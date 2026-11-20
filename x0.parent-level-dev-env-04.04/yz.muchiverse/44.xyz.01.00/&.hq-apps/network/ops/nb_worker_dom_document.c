@@ -1,33 +1,97 @@
 /* nb_worker_dom_document.c - document/DOM factory helpers (mechanical extract, single-TU include) */
 static void nb_set_owner_if_doc(JSContext *ctx, JSValue wrapper, JSValueConst creator);
 
+static char *nb_ascii_lower_dup(const char *s) {
+    size_t n = s ? strlen(s) : 0;
+    char *d = (char *)malloc(n + 1);
+    if (!d) return NULL;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        d[i] = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : (char)c;
+    }
+    d[n] = '\0';
+    return d;
+}
+
+static void nb_split_qname(const char *qname, const char **prefix, size_t *prefix_len, const char **local) {
+    const char *colon = qname ? strchr(qname, ':') : NULL;
+    if (colon) {
+        *prefix = qname;
+        *prefix_len = (size_t)(colon - qname);
+        *local = colon + 1;
+    } else {
+        *prefix = NULL;
+        *prefix_len = 0;
+        *local = qname ? qname : "";
+    }
+}
+
 static JSValue nb_dom_createElement(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *tag = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : "";
+    const char *name_in = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : "";
+    /* In HTML documents, createElement lowercases the local name. */
+    char *local = nb_ascii_lower_dup(name_in);
     NbNode *n = calloc(1, sizeof(*n));
-    if (!n) { JS_FreeCString(ctx, owned); return JS_NULL; }
-    n->tag = strdup(tag);
-    for (char *t = n->tag; *t; t++) *t = (char)((*t >= 'A' && *t <= 'Z') ? *t + 32 : *t);
+    if (!n || !local) {
+        free(local);
+        if (n) free(n);
+        JS_FreeCString(ctx, owned);
+        return JS_NULL;
+    }
+    n->tag = strdup(local);              /* canonical lowercase for internal matching */
+    n->ns = strdup("http://www.w3.org/1999/xhtml");
+    n->local_name = strdup(local);
+    n->qname = strdup(local);
     orphan_add(n);
+    free(local);
     JS_FreeCString(ctx, owned);
     JSValue w = push_node(ctx, n);
     nb_set_owner_if_doc(ctx, w, this_val);
     return w;
 }
+
 static JSValue nb_dom_createElementNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    /* Our element tree is flat (no namespace tracking), so a namespace +
-     * qualified name collapses to the plain tag — same node the browser
-     * would build for e.g. an SVG <svg>. Matches createElement semantics;
-     * real bundles (web-animations-lite calls createElementNS during load)
-     * only need the returned element to exist and accept method calls. */
-    char *owned = NULL;
-    const char *tag = (argc > 1 && JS_IsString(argv[1])) ? (owned = JS_ToCString(ctx, argv[1])) : "";
+    char *ns_owned = NULL;
+    char *qn_owned = NULL;
+    int ns_is_null = 1;
+    const char *ns = NULL;
+    if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0]) && JS_IsString(argv[0])) {
+        ns_owned = JS_ToCString(ctx, argv[0]);
+        ns = ns_owned;
+        ns_is_null = 0;
+    }
+    const char *qname_in = (argc > 1 && JS_IsString(argv[1])) ? (qn_owned = JS_ToCString(ctx, argv[1])) : "";
+
+    /* In HTML documents, qualifiedName is ASCII-lowercased for the HTML namespace. */
+    char *qname_norm = NULL;
+    int is_html_ns = (!ns_is_null && ns && strcmp(ns, "http://www.w3.org/1999/xhtml") == 0);
+    if (is_html_ns)
+        qname_norm = nb_ascii_lower_dup(qname_in);
+    else
+        qname_norm = strdup(qname_in ? qname_in : "");
+
+    const char *prefix = NULL, *local = NULL;
+    size_t prefix_len = 0;
+    nb_split_qname(qname_norm ? qname_norm : "", &prefix, &prefix_len, &local);
+
     NbNode *n = calloc(1, sizeof(*n));
-    if (!n) { JS_FreeCString(ctx, owned); return JS_NULL; }
-    n->tag = strdup(tag);
-    for (char *t = n->tag; *t; t++) *t = (char)((*t >= 'A' && *t <= 'Z') ? *t + 32 : *t);
+    if (!n || !qname_norm) {
+        free(qname_norm);
+        if (n) free(n);
+        JS_FreeCString(ctx, ns_owned);
+        JS_FreeCString(ctx, qn_owned);
+        return JS_NULL;
+    }
+    /* Canonical internal tag: lowercase local name for matching heuristics. */
+    n->tag = nb_ascii_lower_dup(local);
+    n->ns = ns_is_null ? NULL : strdup(ns ? ns : "");
+    n->local_name = strdup(local ? local : "");
+    n->qname = strdup(qname_norm);
+    (void)prefix; (void)prefix_len; /* prefix derived from qname when exposed */
     orphan_add(n);
-    JS_FreeCString(ctx, owned);
+    free(qname_norm);
+    JS_FreeCString(ctx, ns_owned);
+    JS_FreeCString(ctx, qn_owned);
     JSValue w = push_node(ctx, n);
     nb_set_owner_if_doc(ctx, w, this_val);
     return w;

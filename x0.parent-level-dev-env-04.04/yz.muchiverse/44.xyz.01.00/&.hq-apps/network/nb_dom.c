@@ -608,6 +608,7 @@ void nb_node_free(NbNode *root) {
         c=nx;
     }
     free(root->tag); free(root->id); free(root->cls); free(root->attrs); free(root->text);
+    free(root->ns); free(root->local_name); free(root->qname);
     free(root);
 }
 

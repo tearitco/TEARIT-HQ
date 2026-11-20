@@ -6,6 +6,8 @@
         if (JS_IsObject(doc)) {
             JS_SetPrototype(ctx, doc, Dp);
             JS_SetPropertyStr(ctx, doc, "nodeType", JS_NewInt32(ctx, 9));
+            JS_SetPropertyStr(ctx, doc, "nodeName", JS_NewString(ctx, "#document"));
+            JS_SetPropertyStr(ctx, doc, "documentElement", JS_NULL);
             JSValue tl = JS_NewObject(ctx);
             JS_SetPropertyStr(ctx, tl, "currentTime", JS_NewFloat64(ctx, 0));
             JS_SetPropertyStr(ctx, tl, "getAnimations", JS_NewCFunction(ctx, class_noop, "getAnimations", 0));

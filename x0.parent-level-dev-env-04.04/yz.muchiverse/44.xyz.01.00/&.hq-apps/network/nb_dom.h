@@ -23,11 +23,16 @@ extern "C" {
  */
 
 typedef struct NbNode {
-    char *tag;          /* lowercase, e.g. "div" */
+    char *tag;          /* canonical lowercase tag for internal matching, e.g. "div" */
     char *id;           /* id attr value, or NULL */
     char *cls;          /* class attr value (space-joined as-is), or NULL */
     char *attrs;        /* raw attribute blob, or NULL (see nb_attr_get) */
     char *text;         /* concatenated decoded text of this element, or NULL */
+    /* Optional DOM identity metadata for JS-exposed nodes (runtime-created).
+     * When NULL, callers derive legacy/default behavior from tag/context. */
+    char *ns;           /* namespace URI, or NULL */
+    char *local_name;   /* localName, or NULL */
+    char *qname;        /* qualified name, or NULL */
     struct NbNode *parent;
     struct NbNode *first_child;
     struct NbNode *next_sibling;

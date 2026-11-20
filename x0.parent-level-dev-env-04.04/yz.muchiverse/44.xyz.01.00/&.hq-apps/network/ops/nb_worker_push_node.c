@@ -40,21 +40,61 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
     }
     JS_SetPropertyStr(ctx, el, NODEKEY, JS_NewInt32(ctx, nidx));
     {
-        const char *label = (n->tag && n->tag[0]) ? n->tag : "#text";
-        /* nodeType (2026-09-20): kevlar's materializer gate is
-         * BD(O)=_.qh(O)&&"nodeType" in O — elements without a nodeType
-         * property fall through every Qkq branch and the render dies with
-         * Error("Oc"). Browsers expose it on the prototype; our wrappers
-         * are plain objects so an own data property is the equivalent.
-         * #document reports 9, like a browser. */
-        int nt = (n->tag && !strcmp(n->tag, "#document")) ? 9
-               : ((n->tag && !strcmp(n->tag, "#document-fragment")) ? 11
-               : (is_comment ? 8
-               : ((n->tag && n->tag[0]) ? 1 : 3)));
+        const char *tag = (n->tag && n->tag[0]) ? n->tag : NULL;
+        int nt = (tag && !strcmp(tag, "#document")) ? 9
+               : ((tag && !strcmp(tag, "#document-fragment")) ? 11
+               : (is_comment ? 8 : (tag ? 1 : 3)));
         JS_SetPropertyStr(ctx, el, "nodeType", JS_NewInt32(ctx, nt));
-        JS_SetPropertyStr(ctx, el, "nodeName", JS_NewString(ctx, label));
-        if (n->tag && n->tag[0] && !is_comment)
-            JS_SetPropertyStr(ctx, el, "tagName", JS_NewString(ctx, label));
+
+        if (nt == 1) {
+            /* Element identity: prefer explicit DOM metadata (runtime-created),
+             * else derive HTML-namespace defaults from canonical lowercase tag. */
+            int has_meta = (n->qname || n->local_name);
+            const char *ns = has_meta ? n->ns : "http://www.w3.org/1999/xhtml";
+            const char *local = n->local_name ? n->local_name : (tag ? tag : "");
+            const char *qname = n->qname ? n->qname : local;
+            char up[256];
+            const char *tag_name = qname;
+            int is_html_ns = (ns && strcmp(ns, "http://www.w3.org/1999/xhtml") == 0);
+            if (is_html_ns) {
+                size_t i = 0;
+                for (; qname[i] && i + 1 < sizeof(up); i++) {
+                    unsigned char c = (unsigned char)qname[i];
+                    up[i] = (c >= 'a' && c <= 'z') ? (char)(c - 32) : (char)c;
+                }
+                up[i] = '\0';
+                tag_name = up;
+            }
+            JS_SetPropertyStr(ctx, el, "nodeName", JS_NewString(ctx, tag_name));
+            JS_SetPropertyStr(ctx, el, "tagName", JS_NewString(ctx, tag_name));
+            JS_SetPropertyStr(ctx, el, "localName", JS_NewString(ctx, local));
+            if (ns) JS_SetPropertyStr(ctx, el, "namespaceURI", JS_NewString(ctx, ns));
+            else JS_SetPropertyStr(ctx, el, "namespaceURI", JS_NULL);
+            /* prefix: derive from qname if present */
+            {
+                const char *colon = strchr(qname, ':');
+                if (colon) {
+                    char pfx[128];
+                    size_t plen = (size_t)(colon - qname);
+                    if (plen >= sizeof(pfx)) plen = sizeof(pfx) - 1;
+                    memcpy(pfx, qname, plen);
+                    pfx[plen] = '\0';
+                    JS_SetPropertyStr(ctx, el, "prefix", JS_NewString(ctx, pfx));
+                } else {
+                    JS_SetPropertyStr(ctx, el, "prefix", JS_NULL);
+                }
+            }
+        } else {
+            const char *label = tag ? tag : "#text";
+            if (nt == 9) label = "#document";
+            else if (nt == 11) label = "#document-fragment";
+            else if (nt == 8) label = "#comment";
+            else if (nt == 3) label = "#text";
+            JS_SetPropertyStr(ctx, el, "nodeName", JS_NewString(ctx, label));
+            if (nt == 9) {
+                JS_SetPropertyStr(ctx, el, "namespaceURI", JS_NewString(ctx, "http://www.w3.org/1999/xhtml"));
+            }
+        }
     }
 
     JS_SetPropertyStr(ctx, el, "getAttribute", JS_NewCFunction(ctx, nb_el_getAttribute, "getAttribute", 1));
