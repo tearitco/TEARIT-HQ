@@ -19,6 +19,21 @@ PF="$HR/#.desktop/network_browser_page.state.txt"
 UI="$HR/#.desktop/network-browser-hq_ui.txt"
 FAIL=0
 
+# Serve fixtures over local HTTP so the live browser can load them even when
+# file:// navigation is unreliable in this environment (harness resilience).
+FIX_PORT="${NB_SPAN_FIXTURE_PORT:-18765}"
+if command -v python3 >/dev/null 2>&1; then
+    python3 -m http.server "$FIX_PORT" --bind 127.0.0.1 --directory "$HERE/fixtures" >/tmp/nb_span_fixture_http.log 2>&1 &
+    FIX_PID=$!
+    FIX_BASE="http://127.0.0.1:$FIX_PORT"
+    cleanup_fixture_server() { kill "$FIX_PID" 2>/dev/null; wait "$FIX_PID" 2>/dev/null; }
+    trap cleanup_fixture_server EXIT INT TERM
+    sleep 0.5
+else
+    FIX_BASE="file://$HERE/fixtures"
+    trap '' EXIT INT TERM
+fi
+
 # Candidate browser windows from ONE xwininfo call (no per-window
 # forks): unnamed, browser-sized, chrome/tiles skipped, the usual
 # 784x504 first. Prints one id per line. Keeps X-heavy sections fast
@@ -55,24 +70,32 @@ span_fresh_frame() {
 
 [ -f "$UI" ] || { echo "FAIL: no browser running"; exit 1; }
 
-FX="$HERE/fixtures/mini-article.html"
-printf 'go:file://%s\n' "$FX" > "$REQ"
+FX="$FIX_BASE/mini-article.html"
+printf 'go:%s\n' "$FX" > "$REQ"
+LOADED=0
 for _ in $(seq 1 60); do
-    grep -q "^URL|file://$FX\$" "$PF" 2>/dev/null && break
+    if grep -Fq "URL|$FX" "$PF" 2>/dev/null && grep -q "status=Status: ready" "$UI" 2>/dev/null; then
+        LOADED=1; break
+    fi
     sleep 0.5
 done
 sleep 2
 [ -f "$PF" ] || { echo "FAIL: no page state"; exit 1; }
+if [ "$LOADED" -ne 1 ] || ! grep -Fq "URL|$FX" "$PF" 2>/dev/null; then
+    echo "FAIL: mini-article fixture did not load (page.state URL=$(grep '^URL|' "$PF" 2>/dev/null | head -1), ui=$(grep '^status=' "$UI" 2>/dev/null | head -1))"
+    FAIL=1
+fi
 
 echo "== span grouping on mini-article.html"
-GROUPS="$(grep -c '^RICH|' "$PF" 2>/dev/null)"; [ -n "$GROUPS" ] || GROUPS=0
-SEGS="$(grep -c '^RICHSEG|' "$PF" 2>/dev/null)"; [ -n "$SEGS" ] || SEGS=0
+GROUPS="$(grep '^RICH|' "$PF" 2>/dev/null | wc -l | tr -d '[:space:]')"; [ -n "$GROUPS" ] || GROUPS=0
+SEGS="$(grep '^RICHSEG|' "$PF" 2>/dev/null | wc -l | tr -d '[:space:]')"; [ -n "$SEGS" ] || SEGS=0
 
 # 1 + 2: exactly one group, and it is the link's own paragraph.
 if [ "$GROUPS" -eq 1 ]; then
     echo "PASS: exactly one span group (paragraphs are not welded)"
 else
     echo "FAIL: expected 1 span group, got $GROUPS - paragraphs welded?"; FAIL=1
+    echo "  diag: url=$(grep '^URL|' "$PF" 2>/dev/null | head -1) total_lines=$(wc -l < "$PF" 2>/dev/null) rich_lines=$(grep -n '^RICH|' "$PF" 2>/dev/null | head -5 | tr '\n' ';')"
 fi
 if grep -Fxq 'RICHSEG|link|docs|https://example.com' "$PF"; then
     echo "PASS: the link is a link segment with its URL"
@@ -186,10 +209,10 @@ else
         # driving the shared live browser can yank it mid-suite.
         for ATT in 1 2 3; do
             [ "$ATT" -gt 1 ] && sleep 5
-            grep -q "^URL|file://$FX\$" "$PF" 2>/dev/null || {
-                printf 'go:file://%s\n' "$FX" > "$REQ"
+            grep -Fq "URL|$FX" "$PF" 2>/dev/null || {
+                printf 'go:%s\n' "$FX" > "$REQ"
                 for _ in $(seq 1 40); do
-                    grep -q "^URL|file://$FX\$" "$PF" 2>/dev/null \
+                    grep -Fq "URL|$FX" "$PF" 2>/dev/null \
                         && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
                     sleep 0.5
                 done
@@ -233,16 +256,16 @@ else
                         if [ "$NAVED" = "1" ]; then
                             echo "PASS: link-span click navigated to example.com"
                             # back to the fixture, then the TEXT span must NOT navigate
-                            printf 'go:file://%s\n' "$FX" > "$REQ"
+                            printf 'go:%s\n' "$FX" > "$REQ"
                             for _ in $(seq 1 40); do
-                                grep -q "^URL|file://$FX\$" "$PF" 2>/dev/null \
+                                grep -Fq "URL|$FX" "$PF" 2>/dev/null \
                                     && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
                                 sleep 0.5
                             done
                             sleep 2
                             printf 'MOUSE_EVENT: 1 %d %d 1\n' "$TX" "$CY" >> "$HF"; sleep 3
                             printf 'MOUSE_EVENT: 1 %d %d 1\n' "$TX" "$CY" >> "$HF"; sleep 8
-                            if grep -q "^URL|file://$FX\$" "$PF" 2>/dev/null; then
+                            if grep -Fq "URL|$FX" "$PF" 2>/dev/null; then
                                 echo "PASS: text-span click did not navigate"
                                 CLICKDONE=1
                             else
@@ -285,10 +308,10 @@ else
         # Disarm first - see click section: an armed address bar eats
         # every relay key.
         printf '27\n27\n' >> "$HF"; sleep 2
-        grep -q "^URL|file://$FX\$" "$PF" 2>/dev/null || {
-            printf 'go:file://%s\n' "$FX" > "$REQ"
+        grep -Fq "URL|$FX" "$PF" 2>/dev/null || {
+            printf 'go:%s\n' "$FX" > "$REQ"
             for _ in $(seq 1 40); do
-                grep -q "^URL|file://$FX\$" "$PF" 2>/dev/null \
+                grep -Fq "URL|$FX" "$PF" 2>/dev/null \
                     && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
                 sleep 0.5
             done
@@ -312,9 +335,9 @@ else
         for KATT in 1 2; do
                 [ "$KATT" -gt 1 ] && {
                     echo "kbd attempt $KATT: reloading and retrying"
-                    printf 'go:file://%s\n' "$FX" > "$REQ"
+                    printf 'go:%s\n' "$FX" > "$REQ"
                     for _ in $(seq 1 40); do
-                        grep -q "^URL|file://$FX\$" "$PF" 2>/dev/null \
+                        grep -Fq "URL|$FX" "$PF" 2>/dev/null \
                             && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
                         sleep 0.5
                     done
@@ -368,9 +391,9 @@ else
             if [ "$KNAVED" != "1" ]; then
                 echo "FAIL: keyboard span dispatch did not navigate after 2 attempts"; FAIL=1
             fi
-            printf 'go:file://%s\n' "$FX" > "$REQ"
+            printf 'go:%s\n' "$FX" > "$REQ"
             for _ in $(seq 1 40); do
-                grep -q "^URL|file://$FX\$" "$PF" 2>/dev/null \
+                grep -Fq "URL|$FX" "$PF" 2>/dev/null \
                     && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
                 sleep 0.5
             done
@@ -383,13 +406,13 @@ echo "== span wrapping (longlinks fixture, needs X)"
 # line (not just the first), with one underline run per link line, and
 # the following rows intact below the box. Proof by band count in a
 # captured frame: >=2 tall glyph bands + >=1 single-row underline band.
-LONGFX="$HERE/fixtures/longlinks.html"
+LONGFX="$FIX_BASE/longlinks.html"
 if [ -z "${DISPLAY:-}" ] || ! command -v xwininfo >/dev/null 2>&1; then
     echo "SKIP: no X display for the wrap proof"
 else
-    printf 'go:file://%s\n' "$LONGFX" > "$REQ"
+    printf 'go:%s\n' "$LONGFX" > "$REQ"
     for _ in $(seq 1 40); do
-        grep -q "^URL|file://$LONGFX\$" "$PF" 2>/dev/null \
+        grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null \
             && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
         sleep 0.5
     done
@@ -448,10 +471,10 @@ else
     if [ -n "$BPID" ]; then
         printf '27\n27\n' >> "$HF"; sleep 2
     fi
-    grep -q "^URL|file://$LONGFX\$" "$PF" 2>/dev/null || {
-        printf 'go:file://%s\n' "$LONGFX" > "$REQ"
+    grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null || {
+        printf 'go:%s\n' "$LONGFX" > "$REQ"
         for _ in $(seq 1 40); do
-            grep -q "^URL|file://$LONGFX\$" "$PF" 2>/dev/null \
+            grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null \
                 && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
             sleep 0.5
         done
@@ -497,9 +520,9 @@ else
     if [ "$WDONE" != "1" ]; then
         echo "FAIL: wrapped-span click did not navigate"; FAIL=1
     else
-        printf 'go:file://%s\n' "$LONGFX" > "$REQ"
+        printf 'go:%s\n' "$LONGFX" > "$REQ"
         for _ in $(seq 1 40); do
-            grep -q "^URL|file://$LONGFX\$" "$PF" 2>/dev/null \
+            grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null \
                 && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
             sleep 0.5
         done
@@ -520,9 +543,9 @@ else
         # never settles on longlinks. Quiesce first: park the pointer
         # somewhere inert and let the relay drain, THEN read.
         printf 'MOUSE_EVENT: 3 2 2 0\n' >> "$HF"; sleep 2
-        printf 'go:file://%s\n' "$LONGFX" > "$REQ"
+        printf 'go:%s\n' "$LONGFX" > "$REQ"
         for _ in $(seq 1 40); do
-            grep -q "^URL|file://$LONGFX\$" "$PF" 2>/dev/null && break
+            grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null && break
             sleep 0.5
         done
         for _ in $(seq 1 20); do
@@ -559,9 +582,9 @@ else
             else
                 echo "FAIL: wrapped cursor dispatch did not navigate"; FAIL=1
             fi
-            printf 'go:file://%s\n' "$LONGFX" > "$REQ"
+            printf 'go:%s\n' "$LONGFX" > "$REQ"
             for _ in $(seq 1 40); do
-                grep -q "^URL|file://$LONGFX\$" "$PF" 2>/dev/null \
+                grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null \
                     && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
                 sleep 0.5
             done
