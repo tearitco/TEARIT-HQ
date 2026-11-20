@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "browser-compat-sites-v1",
+  "description": "Curated non-gated site sweep baseline v1 (R1 daily-reader/content bias). Prefer publicly accessible pages; avoid required login, CAPTCHA, DRM, or known heavy bot-gating where possible. Sites may change behavior over time; results are network/environment dependent.",
+  "notes": [
+    "Use stable, mostly-static or public content pages when available.",
+    "Record bot-gate/login/interstitial outcomes explicitly rather than treating them as normal loads.",
+    "Keep set bounded (~30 sites) for repeatable runs; expand only with deliberate curation."
+  ],
+  "sites": [
+    { "id": "example", "name": "Example Domain", "url": "https://example.com/", "category": "reference", "expect": "static baseline page" },
+    { "id": "iana-example", "name": "IANA Example Domains", "url": "https://www.iana.org/help/example-domains", "category": "reference", "expect": "simple informational page" },
+    { "id": "wikipedia-main", "name": "Wikipedia Main Page", "url": "https://en.wikipedia.org/wiki/Main_Page", "category": "reference", "expect": "content-heavy public page" },
+    { "id": "wikipedia-article", "name": "Wikipedia Article (HTML)", "url": "https://en.wikipedia.org/wiki/HTML", "category": "reference", "expect": "long-form article" },
+    { "id": "mdn-html", "name": "MDN HTML", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML", "category": "docs", "expect": "developer documentation" },
+    { "id": "mdn-js", "name": "MDN JavaScript", "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript", "category": "docs", "expect": "developer documentation" },
+    { "id": "mdn-css", "name": "MDN CSS", "url": "https://developer.mozilla.org/en-US/docs/Web/CSS", "category": "docs", "expect": "developer documentation" },
+    { "id": "web-dev", "name": "web.dev", "url": "https://web.dev/", "category": "docs", "expect": "public web platform docs" },
+    { "id": "whatwg-html", "name": "WHATWG HTML Standard", "url": "https://html.spec.whatwg.org/multipage/", "category": "docs", "expect": "large specification page" },
+    { "id": "w3c", "name": "W3C", "url": "https://www.w3.org/", "category": "reference", "expect": "standards org homepage" },
+    { "id": "ietf-rfc-http", "name": "RFC 9110 (HTTP Semantics)", "url": "https://www.rfc-editor.org/rfc/rfc9110", "category": "docs", "expect": "technical document" },
+    { "id": "python-docs", "name": "Python Docs", "url": "https://docs.python.org/3/", "category": "docs", "expect": "documentation site" },
+    { "id": "rust-lang", "name": "Rust Language", "url": "https://www.rust-lang.org/", "category": "docs", "expect": "project homepage/docs entry" },
+    { "id": "go-dev", "name": "Go.dev", "url": "https://go.dev/", "category": "docs", "expect": "project homepage/docs entry" },
+    { "id": "nodejs", "name": "Node.js", "url": "https://nodejs.org/en", "category": "docs", "expect": "project homepage" },
+    { "id": "kernel-org", "name": "kernel.org", "url": "https://www.kernel.org/", "category": "reference", "expect": "simple content page" },
+    { "id": "gnu", "name": "GNU Project", "url": "https://www.gnu.org/", "category": "reference", "expect": "content page" },
+    { "id": "debian", "name": "Debian", "url": "https://www.debian.org/", "category": "reference", "expect": "project homepage" },
+    { "id": "archwiki", "name": "ArchWiki", "url": "https://wiki.archlinux.org/", "category": "docs", "expect": "wiki homepage" },
+    { "id": "bbc-news", "name": "BBC News", "url": "https://www.bbc.com/news", "category": "news", "expect": "public news content" },
+    { "id": "npr", "name": "NPR", "url": "https://www.npr.org/", "category": "news", "expect": "public news content" },
+    { "id": "reuters", "name": "Reuters", "url": "https://www.reuters.com/", "category": "news", "expect": "public news content (may vary by region)" },
+    { "id": "apnews", "name": "AP News", "url": "https://apnews.com/", "category": "news", "expect": "public news content" },
+    { "id": "textfiles", "name": "textfiles.com", "url": "http://textfiles.com/", "category": "reference", "expect": "simple legacy content site (HTTP)" },
+    { "id": "info-cern", "name": "info.cern.ch", "url": "http://info.cern.ch/", "category": "reference", "expect": "simple historical page (HTTP)" },
+    { "id": "httpbin-html", "name": "httpbin HTML", "url": "https://httpbin.org/html", "category": "test-endpoint", "expect": "simple deterministic HTML" },
+    { "id": "httpbin-links", "name": "httpbin Links", "url": "https://httpbin.org/links/10/0", "category": "test-endpoint", "expect": "simple link page" },
+    { "id": "example-org", "name": "Example.org", "url": "https://example.org/", "category": "reference", "expect": "static baseline page" },
+    { "id": "lite-cnn", "name": "CNN Lite", "url": "https://lite.cnn.com/", "category": "news", "expect": "lightweight news content when available" },
+    { "id": "wikipedia-text", "name": "Wikipedia Article (Plain text-ish)", "url": "https://en.wikipedia.org/wiki/Plain_text", "category": "reference", "expect": "article with mixed content" }
+  ]
+}
