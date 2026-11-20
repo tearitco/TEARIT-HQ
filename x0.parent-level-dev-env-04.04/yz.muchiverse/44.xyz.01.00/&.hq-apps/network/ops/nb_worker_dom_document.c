@@ -165,8 +165,51 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
 }
 static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     JSValue d = make_fake_doc(ctx);
-    (void)argc; (void)argv;
     JS_SetPropertyStr(ctx, d, "contentType", JS_NewString(ctx, "application/xml"));
+
+    /* Optional document element: createDocument(namespace, qualifiedName, doctype).
+     * Minimal support for WPT DOM tests: create element in given namespace. */
+    if (argc > 1 && !JS_IsNull(argv[1]) && !JS_IsUndefined(argv[1]) && JS_IsString(argv[1])) {
+        char *ns_owned = NULL;
+        char *qn_owned = NULL;
+        const char *ns = NULL;
+        int ns_is_null = 1;
+        if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0]) && JS_IsString(argv[0])) {
+            ns_owned = JS_ToCString(ctx, argv[0]);
+            ns = ns_owned;
+            ns_is_null = 0;
+        }
+        qn_owned = JS_ToCString(ctx, argv[1]);
+        if (qn_owned && qn_owned[0]) {
+            const char *qname_norm = qn_owned;
+            const char *prefix = NULL, *local = NULL;
+            size_t prefix_len = 0;
+            nb_split_qname(qname_norm, &prefix, &prefix_len, &local);
+            NbNode *n = calloc(1, sizeof(*n));
+            if (n) {
+                n->tag = nb_ascii_lower_dup(local);
+                n->ns = ns_is_null ? NULL : strdup(ns ? ns : "");
+                n->local_name = strdup(local ? local : "");
+                n->qname = strdup(qname_norm);
+                (void)prefix; (void)prefix_len;
+                orphan_add(n);
+                JSValue el = push_node(ctx, n);
+                /* XML document: tagName/nodeName are the qualified name as-is. */
+                JS_SetPropertyStr(ctx, el, "tagName", JS_NewString(ctx, qname_norm));
+                JS_SetPropertyStr(ctx, el, "nodeName", JS_NewString(ctx, qname_norm));
+                JS_SetPropertyStr(ctx, el, "ownerDocument", JS_DupValue(ctx, d));
+                JS_SetPropertyStr(ctx, d, "documentElement", el);
+            } else {
+                JS_SetPropertyStr(ctx, d, "documentElement", JS_NULL);
+            }
+        } else {
+            JS_SetPropertyStr(ctx, d, "documentElement", JS_NULL);
+        }
+        JS_FreeCString(ctx, ns_owned);
+        JS_FreeCString(ctx, qn_owned);
+    } else {
+        JS_SetPropertyStr(ctx, d, "documentElement", JS_NULL);
+    }
     return d;
 }
 static JSValue nb_impl_createDocumentType(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
