@@ -60,12 +60,12 @@ Measurement infrastructure: `x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.
 - **Suspected area:** Load lifecycle/finalization (subresource or script completion tracking, navigation/redirect completion, ready-state signaling) in manager/worker integration.
 - **Why:** Affects even simple pages and measurement reliability; may also mask true load completion on other sites.
 
-### G5 (P2) — URL/console WPT seed tests load but yield no detectable harness result (unknown)
+### G5 (P2) — URL/console WPT seed tests: environment mismatch and/or undetected results (unknown)
 
-- **Evidence:** WPT seed `url-a-element`, `url-a-element-origin`, `console-timing-logging`, `console-count-logging` all `unknown` (loaded/ready, 0/0/0/0 tokens). Artifacts per test contain page/console/ui snapshots for inspection.
-- **Symptom:** No projected Pass/Fail/assert/Harness markers detected by current heuristic despite page load.
-- **Suspected area:** Either (a) test result rendering/projection differs so harness heuristics miss it, or (b) underlying URL parsing (`<a>`/URL resolution APIs) or console/testdriver integration gaps prevent tests from producing/reporting results. Requires artifact inspection to disambiguate, then targeted fix or harness refinement.
-- **Why:** Closes observability gap in the seed and may reveal concrete URL/console API compatibility issues.
+- **Evidence:** WPT seed `url-a-element`, `url-a-element-origin`, `console-timing-logging`, `console-count-logging` all `unknown` (loaded/ready, 0/0/0/0 detected tokens, `console_delta_chars=0`).
+- **Artifact investigation:** `console-timing-logging.html` and `console-count-logging.html` depend on WPT WebDriver BiDi/testdriver infrastructure (`testdriver.js?feature=bidi`, `test_driver.bidi.log.entry_added`) not present in this environment — pages load but produce no standard testharness Pass/Fail UI, so "unknown" reflects harness/environment mismatch (seed selection issue) rather than a measured browser result. `url/a-element.html` and `url/a-element-origin.html` load with minimal projected content and no detected testharness result markers despite required resources being served; unclear whether tests executed/reported outside current projection/heuristics or hit compat/runtime issues silently.
+- **Suspected area:** Seed curation (exclude/replace testdriver-BiDi-dependent console tests for this runner) and targeted investigation of URL `<a>` parsing/origin tests (artifacts, script execution, result rendering/projection).
+- **Why:** Improves seed signal quality and may reveal real URL API compatibility gaps once observability is resolved.
 
 ## Recommended next steps
 
