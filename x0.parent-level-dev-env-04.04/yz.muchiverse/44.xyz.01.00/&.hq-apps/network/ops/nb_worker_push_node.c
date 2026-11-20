@@ -173,17 +173,42 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
             } else {
                 static const char *src_tags[] = { "iframe","input",
                     "source","track","embed","video","audio","frame", NULL };
-                static const char *href_tags[] = { "a","link","area","base", NULL };
                 for (int i = 0; src_tags[i]; i++)
                     if (!strcmp(n->tag, src_tags[i])) {
                         JS_SetPropertyStr(ctx, el, "src", JS_NewString(ctx, nb_attr_get(n, "src")));
                         break;
                     }
-                for (int i = 0; href_tags[i]; i++)
-                    if (!strcmp(n->tag, href_tags[i])) {
-                        JS_SetPropertyStr(ctx, el, "href", JS_NewString(ctx, nb_attr_get(n, "href")));
-                        break;
+                if (!strcmp(n->tag, "a") || !strcmp(n->tag, "area")) {
+                    JSAtom nm = JS_NewAtom(ctx, "href");
+                    JS_DefinePropertyGetSet(ctx, el, nm,
+                        JS_NewCFunction(ctx, nb_anchor_href_get, "get href", 0),
+                        JS_NewCFunction(ctx, nb_anchor_href_set, "set href", 1),
+                        JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                    JS_FreeAtom(ctx, nm);
+                    static const char *urlprops[] = {"protocol","host","hostname","port","pathname","search","hash","origin","username","password"};
+                    for (int mi = 0; mi < 10; mi++) {
+                        nm = JS_NewAtom(ctx, urlprops[mi]);
+                        JS_DefinePropertyGetSet(ctx, el, nm,
+                            JS_NewCFunctionMagic(ctx, nb_anchor_urlprop_get, urlprops[mi], 0, JS_CFUNC_generic_magic, mi),
+                            JS_UNDEFINED,
+                            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                        JS_FreeAtom(ctx, nm);
                     }
+                } else if (!strcmp(n->tag, "base")) {
+                    JSAtom nm = JS_NewAtom(ctx, "href");
+                    JS_DefinePropertyGetSet(ctx, el, nm,
+                        JS_NewCFunction(ctx, nb_anchor_href_get, "get href", 0),
+                        JS_NewCFunction(ctx, nb_anchor_href_set, "set href", 1),
+                        JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                    JS_FreeAtom(ctx, nm);
+                } else if (!strcmp(n->tag, "link")) {
+                    JSAtom nm = JS_NewAtom(ctx, "href");
+                    JS_DefinePropertyGetSet(ctx, el, nm,
+                        JS_NewCFunction(ctx, nb_anchor_href_get, "get href", 0),
+                        JS_NewCFunction(ctx, nb_anchor_href_set, "set href", 1),
+                        JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                    JS_FreeAtom(ctx, nm);
+                }
             }
         }
     }

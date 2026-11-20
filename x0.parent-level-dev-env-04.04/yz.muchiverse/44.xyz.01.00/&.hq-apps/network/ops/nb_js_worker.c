@@ -311,6 +311,8 @@ static JSValue push_node(JSContext *ctx, NbNode *n);
 /* DOM node identity/prototype defs and CE upgrade decl extracted (Phase 1, single-TU include). */
 #include "nb_worker_dom_node_identity_defs.c"
 /* Build a JS element object wrapping a C NbNode. */
+/* Anchor/URL property helpers (href, protocol, host, etc.) for hyperlink elements. */
+#include "nb_worker_anchor_url.c"
 /* DOM node wrapper builder extracted (Phase 1, single-TU include). */
 #include "nb_worker_push_node.c"
 

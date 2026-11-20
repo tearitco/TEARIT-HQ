@@ -1,0 +1,174 @@
+/* nb_worker_anchor_url.c - HTMLHyperlinkElementUtils-style URL properties for
+ * <a>/<area> backed by install_location_parts + document-relative resolution.
+ * Single-TU include; best-effort (not full WHATWG URL parsing). */
+
+static NbNode *nb_find_base_href_node(void) {
+    if (!g_dom_root) return NULL;
+    NbNode *stack[512]; int sp = 0;
+    stack[sp++] = g_dom_root;
+    while (sp > 0) {
+        NbNode *n = stack[--sp];
+        if (n->tag && !strcmp(n->tag, "base")) {
+            const char *h = nb_attr_get(n, "href");
+            if (h && h[0]) return n;
+        }
+        for (NbNode *c = n->first_child; c; c = c->next_sibling) {
+            if (sp < 512) stack[sp++] = c;
+        }
+    }
+    return NULL;
+}
+
+/* Resolve `ref` against `base`. */
+static void nb_resolve_against(const char *ref, const char *base, char *out, size_t olen) {
+    out[0] = 0;
+    if (!ref) return;
+    const char *rp = ref;
+    while (*rp && *rp != ':' && *rp != '/' && *rp != '?' && *rp != '#') rp++;
+    if (*rp == ':') { snprintf(out, olen, "%s", ref); return; }
+    if (!base || !base[0]) base = "about:blank";
+    const char *sc = strstr(base, "://");
+    if (strncmp(ref, "//", 2) == 0) {
+        if (sc) snprintf(out, olen, "%.*s%s", (int)(sc - base + 3), base, ref);
+        else snprintf(out, olen, "%s", ref);
+        return;
+    }
+    const char *hp = sc ? sc + 3 : NULL;
+    const char *hostslash = hp ? strchr(hp, '/') : NULL;
+    if (ref[0] == '/') {
+        if (sc && hostslash) snprintf(out, olen, "%.*s%s", (int)(hostslash - base), base, ref);
+        else if (sc) snprintf(out, olen, "%s%s", base, ref);
+        else snprintf(out, olen, "%s", ref);
+        return;
+    }
+    /* relative: against base's directory (path up to last '/' before ?/#) */
+    if (sc && hp) {
+        const char *path_start = hostslash ? hostslash : (base + strlen(base));
+        const char *base_q = strchr(path_start, '?');
+        const char *base_h = strchr(path_start, '#');
+        const char *path_end = base + strlen(base);
+        if (base_q && base_q < path_end) path_end = base_q;
+        if (base_h && base_h < path_end) path_end = base_h;
+        const char *dlast = NULL;
+        for (const char *p = path_start; p < path_end; p++) if (*p == '/') dlast = p;
+        if (dlast)
+            snprintf(out, olen, "%.*s%s", (int)(dlast - base + 1), base, ref);
+        else if (hostslash)
+            snprintf(out, olen, "%.*s%s", (int)(hostslash - base + 1), base, ref);
+        else
+            snprintf(out, olen, "%s/%s", base, ref);
+    } else {
+        const char *lst = strrchr(base, '/');
+        if (lst) snprintf(out, olen, "%.*s%s", (int)(lst - base + 1), base, ref);
+        else snprintf(out, olen, "%s", ref);
+    }
+}
+
+static void nb_document_base_url(char *out, size_t olen) {
+    out[0] = 0;
+    NbNode *b = nb_find_base_href_node();
+    if (b) {
+        const char *bh = nb_attr_get(b, "href");
+        if (bh && bh[0]) {
+            nb_resolve_against(bh, g_href[0] ? g_href : "about:blank", out, olen);
+            if (out[0]) return;
+        }
+    }
+    snprintf(out, olen, "%s", g_href[0] ? g_href : "about:blank");
+}
+
+static void nb_resolve_href(const char *href, char *out, size_t olen) {
+    char base[4096];
+    nb_document_base_url(base, sizeof(base));
+    nb_resolve_against(href, base, out, olen);
+}
+
+static void nb_node_set_attr_raw(NbNode *n, const char *name, const char *val) {
+    if (!n || !name) return;
+    if (!val) val = "";
+    if (!strcasecmp(name, "id")) { free(n->id); n->id = strdup(val); }
+    else if (!strcasecmp(name, "class")) { free(n->cls); n->cls = strdup(val); }
+    char *na = attrs_set(n, name, val);
+    free(n->attrs);
+    n->attrs = na;
+}
+
+static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    if (!n) return JS_NewString(ctx, "");
+    const char *h = nb_attr_get(n, "href");
+    if (!h || !h[0]) {
+        /* If content attribute missing/empty, reflect as empty or resolved empty? 
+         * For <a> with no href, href getter returns empty string in browsers. */
+        return JS_NewString(ctx, h ? h : "");
+    }
+    char resolved[4096];
+    nb_resolve_href(h, resolved, sizeof(resolved));
+    return JS_NewString(ctx, resolved[0] ? resolved : h);
+}
+
+static JSValue nb_anchor_href_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    if (!n) return JS_UNDEFINED;
+    char *vl = NULL;
+    const char *v = (argc > 0) ? (vl = JS_ToCString(ctx, argv[0])) : "";
+    if (!v) return JS_EXCEPTION;
+    nb_node_set_attr_raw(n, "href", v);
+    JS_FreeCString(ctx, vl);
+    return JS_UNDEFINED;
+}
+
+static void nb_url_userinfo(const char *url, char *user, size_t ulen, char *pass, size_t plen) {
+    user[0] = 0; pass[0] = 0;
+    if (!url) return;
+    const char *sc = strstr(url, "://");
+    if (!sc) return;
+    const char *auth = sc + 3;
+    const char *slash = auth;
+    while (*slash && *slash != '/' && *slash != '?' && *slash != '#') slash++;
+    const char *at = NULL;
+    for (const char *p = auth; p < slash; p++) if (*p == '@') at = p;
+    if (!at) return;
+    const char *colon = NULL;
+    for (const char *p = auth; p < at; p++) if (*p == ':') { colon = p; break; }
+    if (colon) {
+        size_t un = (size_t)(colon - auth); if (un >= ulen) un = ulen - 1;
+        memcpy(user, auth, un); user[un] = 0;
+        size_t pn = (size_t)(at - colon - 1); if (pn >= plen) pn = plen - 1;
+        memcpy(pass, colon + 1, pn); pass[pn] = 0;
+    } else {
+        size_t un = (size_t)(at - auth); if (un >= ulen) un = ulen - 1;
+        memcpy(user, auth, un); user[un] = 0;
+    }
+}
+
+static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv, int magic) {
+    /* 0:protocol 1:host 2:hostname 3:port 4:pathname 5:search 6:hash 7:origin 8:username 9:password */
+    static const char *props[] = {"protocol","host","hostname","port","pathname","search","hash","origin","username","password"};
+    NbNode *n = get_this(ctx, this_val);
+    if (!n || magic < 0 || magic > 9) return JS_NewString(ctx, "");
+    const char *h = nb_attr_get(n, "href");
+    if (!h || !h[0]) {
+        if (magic == 0) return JS_NewString(ctx, ":");
+        return JS_NewString(ctx, "");
+    }
+    char resolved[4096];
+    nb_resolve_href(h, resolved, sizeof(resolved));
+    const char *url = resolved[0] ? resolved : h;
+
+    if (magic == 8 || magic == 9) {
+        char user[512], pass[512];
+        nb_url_userinfo(url, user, sizeof(user), pass, sizeof(pass));
+        return JS_NewString(ctx, magic == 8 ? user : pass);
+    }
+
+    JSValue tmp = JS_NewObject(ctx);
+    install_location_parts(ctx, tmp, url);
+    JSValue v = JS_GetPropertyStr(ctx, tmp, props[magic]);
+    if (JS_IsUndefined(v)) {
+        JS_FreeValue(ctx, v);
+        v = JS_NewString(ctx, "");
+    }
+    JS_FreeValue(ctx, tmp);
+    return v;
+}
