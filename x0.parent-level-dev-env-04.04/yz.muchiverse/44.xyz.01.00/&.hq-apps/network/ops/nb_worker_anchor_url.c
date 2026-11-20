@@ -178,11 +178,69 @@ static int nb_url_is_special_scheme(const char *proto) {
            !strcmp(proto, "wss:") || !strcmp(proto, "ftp:") || !strcmp(proto, "file:");
 }
 
+static int nb_url_has_scheme(const char *url) {
+    if (!url) return 0;
+    const char *p = url;
+    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z'))) return 0;
+    p++;
+    while (*p && *p != ':' && *p != '/' && *p != '?' && *p != '#') {
+        char c = *p;
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.')) return 0;
+        p++;
+    }
+    return *p == ':';
+}
+
+/* Best-effort parse for scheme:path URLs without authority (mailto:, data:, javascript:, etc.). */
+static void nb_parse_opaque_url(const char *url, char *proto, size_t plen,
+                                char *path, size_t pathlen,
+                                char *search, size_t slen,
+                                char *hash, size_t hlen) {
+    proto[0]=path[0]=search[0]=hash[0]=0;
+    if (!url) return;
+    const char *col = strchr(url, ':');
+    if (!col) return;
+    size_t pn = (size_t)(col - url + 1);
+    if (pn >= plen) pn = plen - 1;
+    memcpy(proto, url, pn); proto[pn] = 0;
+    for (size_t i = 0; i < pn; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i] - 'A' + 'a');
+    const char *rest = col + 1;
+    const char *q = strchr(rest, '?');
+    const char *h = strchr(rest, '#');
+    const char *pe = rest + strlen(rest);
+    if (q && q < pe) pe = q;
+    if (h && h < pe) pe = h;
+    size_t rn = (size_t)(pe - rest);
+    if (rn >= pathlen) rn = pathlen - 1;
+    memcpy(path, rest, rn); path[rn] = 0;
+    if (q) {
+        const char *se = h && h > q ? h : q + strlen(q);
+        size_t sn = (size_t)(se - q);
+        if (sn >= slen) sn = slen - 1;
+        memcpy(search, q, sn); search[sn] = 0;
+    }
+    if (h) {
+        snprintf(hash, hlen, "%s", h);
+    }
+}
+
 static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, size_t olen) {
     out[0] = 0;
     if (!url || !url[0]) return;
-    /* only reserialize URLs with scheme+authority parsed by install_location_parts */
-    if (!strstr(url, "://")) { snprintf(out, olen, "%s", url); return; }
+    if (!strstr(url, "://")) {
+        /* scheme:path (opaque/non-authority) */
+        if (nb_url_has_scheme(url)) {
+            char proto[64], path[2048], search[2048], hash[2048];
+            nb_parse_opaque_url(url, proto, sizeof(proto), path, sizeof(path), search, sizeof(search), hash, sizeof(hash));
+            if (proto[0]) {
+                snprintf(out, olen, "%s%s%s%s", proto, path, search, hash);
+                return;
+            }
+        }
+        snprintf(out, olen, "%s", url);
+        return;
+    }
     JSValue tmp = JS_NewObject(ctx);
     install_location_parts(ctx, tmp, url);
     char *proto = NULL, *host = NULL, *path = NULL, *search = NULL, *hash = NULL;
@@ -259,6 +317,20 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
     char resolved[4096];
     nb_resolve_href(h, resolved, sizeof(resolved));
     const char *url = resolved[0] ? resolved : h;
+
+    /* opaque/non-authority scheme URLs (mailto:, data:, javascript:, etc.) */
+    if (!strstr(url, "://") && nb_url_has_scheme(url)) {
+        char proto[64], path[2048], search[2048], hash[2048];
+        nb_parse_opaque_url(url, proto, sizeof(proto), path, sizeof(path), search, sizeof(search), hash, sizeof(hash));
+        switch (magic) {
+            case 0: return JS_NewString(ctx, proto[0] ? proto : "");
+            case 1: case 2: case 3: case 8: case 9: return JS_NewString(ctx, "");
+            case 4: return JS_NewString(ctx, path);
+            case 5: return JS_NewString(ctx, search);
+            case 6: return JS_NewString(ctx, hash);
+            case 7: /* opaque origin is implementation-defined; "null" is common */ return JS_NewString(ctx, "null");
+        }
+    }
 
     if (magic == 8 || magic == 9) {
         char user[512], pass[512];
