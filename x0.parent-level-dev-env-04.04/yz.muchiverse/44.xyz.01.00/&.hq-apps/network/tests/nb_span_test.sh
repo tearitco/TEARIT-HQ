@@ -276,10 +276,11 @@ else
                         GY0="$(printf '%s' "$GLYPH" | cut -d' ' -f1)"; GY1="$(printf '%s' "$GLYPH" | cut -d' ' -f2)"
                         GX0="$(printf '%s' "$GLYPH" | cut -d' ' -f3)"; GX1="$(printf '%s' "$GLYPH" | cut -d' ' -f4)"
                         CX=$(( (GX0 + GX1) / 2 )); CY=$(( (GY0 + GY1) / 2 ))
-                        TX=$(( GX0 - 50 ))
-                        if [ "$TX" -lt 0 ]; then TX=$(( GX0 - 20 )); fi
+                        # Probe the TEXT segment after the link (" for more.") rather
+                        # than before it: avoids accidentally hitting the link area.
+                        TX=$(( GX1 + 40 ))
                         if [ "$TX" -lt 0 ]; then
-                            echo "FAIL: span too close to the left edge for a text-span probe"; FAIL=1
+                            echo "FAIL: span too close to the edge for a text-span probe"; FAIL=1
                             rm -f "$PNG"
                             break
                         fi
