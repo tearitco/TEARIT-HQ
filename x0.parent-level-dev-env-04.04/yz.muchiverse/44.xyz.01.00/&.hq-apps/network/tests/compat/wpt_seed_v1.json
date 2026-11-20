@@ -18,8 +18,8 @@
     { "id": "dom-node-textcontent", "path": "dom/nodes/Node-textContent.html", "area": "dom", "expect": "Node.textContent getter/setter behavior", "skip": false },
     { "id": "url-a-element", "path": "url/a-element.html", "area": "url", "expect": "URL parsing via <a> element", "skip": false },
     { "id": "url-a-element-origin", "path": "url/a-element-origin.html", "area": "url", "expect": "origin parsing via <a> element", "skip": false },
-    { "id": "console-timing-logging", "path": "console/console-timing-logging.html", "area": "console", "expect": "console timing methods (capability signal)", "skip": false },
-    { "id": "console-count-logging", "path": "console/console-count-logging.html", "area": "console", "expect": "console count methods (capability signal)", "skip": false },
+    { "id": "console-timing-logging", "path": "console/console-timing-logging.html", "area": "console", "expect": "console timing methods (capability signal)", "skip": true, "skip_reason": "requires WebDriver BiDi/testdriver not available in this harness environment" },
+    { "id": "console-count-logging", "path": "console/console-count-logging.html", "area": "console", "expect": "console count methods (capability signal)", "skip": true, "skip_reason": "requires WebDriver BiDi/testdriver not available in this harness environment" },
     { "id": "encoding-bom-handling", "path": "encoding/bom-handling.html", "area": "encoding", "expect": "BOM handling", "skip": false }
   ]
 }
