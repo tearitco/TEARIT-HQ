@@ -97,6 +97,22 @@ span_fresh_frame() {
     return 1
 }
 
+# Aggressively navigate to a local fixture URL in a shared/live session that may
+# be stuck loading an external page. $1=url. Returns 0 on URL+ready.
+span_go_fixture() {
+    local url="$1" _i
+    for _i in $(seq 1 80); do
+        if grep -Fq "URL|$url" "$PF" 2>/dev/null && grep -q "status=Status: ready" "$UI" 2>/dev/null; then
+            return 0
+        fi
+        # Try to interrupt external loads, then request target.
+        printf 'stop:\n' > "$REQ" 2>/dev/null || true
+        printf 'go:%s\n' "$url" > "$REQ"
+        sleep 0.5
+    done
+    grep -Fq "URL|$url" "$PF" 2>/dev/null && grep -q "status=Status: ready" "$UI" 2>/dev/null
+}
+
 [ -f "$UI" ] || { echo "FAIL: no browser running"; exit 1; }
 
 FX="$FIX_BASE/mini-article.html"
@@ -297,12 +313,10 @@ else
                         if [ "$NAVED" = "1" ]; then
                             echo "PASS: link-span click navigated to example.com"
                             # back to the fixture, then the TEXT span must NOT navigate
-                            printf 'go:%s\n' "$FX" > "$REQ"
-                            for _ in $(seq 1 40); do
-                                grep -Fq "URL|$FX" "$PF" 2>/dev/null \
-                                    && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
-                                sleep 0.5
-                            done
+                            span_go_fixture "$FX" || {
+                                printf 'stop:\n' > "$REQ" 2>/dev/null || true
+                                span_go_fixture "$FX" || true
+                            }
                             sleep 2
                             printf 'MOUSE_EVENT: 1 %d %d 1\n' "$TX" "$CY" >> "$HF"; sleep 3
                             printf 'MOUSE_EVENT: 1 %d %d 1\n' "$TX" "$CY" >> "$HF"; sleep 8
@@ -311,14 +325,10 @@ else
                                 CLICKDONE=1
                             else
                                 echo "FAIL: text-span click navigated (URL:$(grep '^URL|' "$PF" | tail -1), W=$W CX=$CX CY=$CY TX=$TX GX0=$GX0 GX1=$GX1 UY=$UY)"; FAIL=1
+                                cp "$PNG" /tmp/nb_span_textclick_fail.png 2>/dev/null || true
+                                python3 "$BANDPY" "$PNG" 2>/dev/null | head -20 > /tmp/nb_span_textclick_bands.txt 2>/dev/null || true
                                 # recover to fixture so later sections start from known state
-                                printf 'go:%s\n' "$FX" > "$REQ"
-                                for _ in $(seq 1 40); do
-                                    grep -Fq "URL|$FX" "$PF" 2>/dev/null \
-                                        && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
-                                    sleep 0.5
-                                done
-                                sleep 2
+                                span_go_fixture "$FX" || true
                                 CLICKDONE=1
                             fi
                         else
@@ -384,12 +394,7 @@ else
         for KATT in 1 2; do
                 [ "$KATT" -gt 1 ] && {
                     echo "kbd attempt $KATT: reloading and retrying"
-                    printf 'go:%s\n' "$FX" > "$REQ"
-                    for _ in $(seq 1 40); do
-                        grep -Fq "URL|$FX" "$PF" 2>/dev/null \
-                            && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
-                        sleep 0.5
-                    done
+                    span_go_fixture "$FX" || true
                     sleep 2
                 }
                 span_fresh_frame "$HF" "$FF" || {
@@ -440,12 +445,7 @@ else
             if [ "$KNAVED" != "1" ]; then
                 echo "FAIL: keyboard span dispatch did not navigate after 2 attempts"; FAIL=1
             fi
-            printf 'go:%s\n' "$FX" > "$REQ"
-            for _ in $(seq 1 40); do
-                grep -Fq "URL|$FX" "$PF" 2>/dev/null \
-                    && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
-                sleep 0.5
-            done
+            span_go_fixture "$FX" || true
             sleep 2
     fi
 fi
@@ -459,20 +459,11 @@ LONGFX="$FIX_BASE/longlinks.html"
 if [ -z "${DISPLAY:-}" ] || ! command -v xwininfo >/dev/null 2>&1; then
     echo "SKIP: no X display for the wrap proof"
 else
-    if ! grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null; then
-        printf 'go:%s\n' "$LONGFX" > "$REQ"
+    if span_go_fixture "$LONGFX"; then
+        LONG_LOADED=1
+    else
+        LONG_LOADED=0
     fi
-    LONG_LOADED=0
-    for _ in $(seq 1 80); do
-        if grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null && grep -q "status=Status: ready" "$UI" 2>/dev/null; then
-            LONG_LOADED=1; break
-        fi
-        # Nudge if navigation stalled in shared live session.
-        if ! grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null; then
-            printf 'go:%s\n' "$LONGFX" > "$REQ"
-        fi
-        sleep 0.5
-    done
     # UI projection can lag page/state readiness; wait for the rich row.
     LRN=""
     if [ "$LONG_LOADED" -eq 1 ]; then
@@ -537,15 +528,8 @@ else
     if [ -n "$BPID" ]; then
         printf '27\n27\n' >> "$HF"; sleep 2
     fi
-    grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null || {
-        printf 'go:%s\n' "$LONGFX" > "$REQ"
-        for _ in $(seq 1 40); do
-            grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null \
-                && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
-            sleep 0.5
-        done
-        sleep 2
-    }
+    span_go_fixture "$LONGFX" || true
+    sleep 2
     WDONE=0
     SPANWIN=""
     if [ -n "$BPID" ] && [ -x "$DUMPOP" ] && [ -f "$BANDPY" ]; then
@@ -586,12 +570,7 @@ else
     if [ "$WDONE" != "1" ]; then
         echo "FAIL: wrapped-span click did not navigate"; FAIL=1
     else
-        printf 'go:%s\n' "$LONGFX" > "$REQ"
-        for _ in $(seq 1 40); do
-            grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null \
-                && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
-            sleep 0.5
-        done
+        span_go_fixture "$LONGFX" || true
         sleep 2
         span_fresh_frame "$HF" "$FF" || echo "WARN: no fresh frame for badge read"
         # 2026-10-12: this read was racing the reload. page.state swaps
@@ -609,7 +588,7 @@ else
         # never settles on longlinks. Quiesce first: park the pointer
         # somewhere inert and let the relay drain, THEN read.
         printf 'MOUSE_EVENT: 3 2 2 0\n' >> "$HF"; sleep 2
-        printf 'go:%s\n' "$LONGFX" > "$REQ"
+        span_go_fixture "$LONGFX" || true
         for _ in $(seq 1 40); do
             grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null && break
             sleep 0.5
@@ -648,12 +627,7 @@ else
             else
                 echo "FAIL: wrapped cursor dispatch did not navigate"; FAIL=1
             fi
-            printf 'go:%s\n' "$LONGFX" > "$REQ"
-            for _ in $(seq 1 40); do
-                grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null \
-                    && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
-                sleep 0.5
-            done
+            span_go_fixture "$LONGFX" || true
             sleep 2
         fi
     fi
