@@ -105,8 +105,9 @@ span_go_fixture() {
         if grep -Fq "URL|$url" "$PF" 2>/dev/null && grep -q "status=Status: ready" "$UI" 2>/dev/null; then
             return 0
         fi
-        # Try to interrupt external loads, then request target.
+        # Interrupt external loads (consumed during fetch loop) then request target.
         printf 'stop:\n' > "$REQ" 2>/dev/null || true
+        sleep 0.3
         printf 'go:%s\n' "$url" > "$REQ"
         sleep 0.5
     done
