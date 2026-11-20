@@ -34,11 +34,28 @@ else
     trap '' EXIT INT TERM
 fi
 
-# Candidate browser windows from ONE xwininfo call (no per-window
-# forks): unnamed, browser-sized, chrome/tiles skipped, the usual
-# 784x504 first. Prints one id per line. Keeps X-heavy sections fast
-# under a busy shared desktop (2026-10-09: 56 windows, 22 blind
-# captures per attempt).
+# Candidate browser windows from one xwininfo tree pass: unnamed,
+# browser-sized, chrome/tiles skipped, on-screen in root coords (off-screen
+# windows capture as empty/garbage for XGetImage-based band checks), the
+# usual 784x504 first. Prints one id per line.
+span_window_onscreen() {
+    local info ax ay ww hh
+    info="$(xwininfo -id "$1" 2>/dev/null)" || return 1
+    printf '%s' "$info" | grep -q "Map State: IsViewable" || return 1
+    ax="$(printf '%s\n' "$info" | awk '/Absolute upper-left X:/{print $4}')"
+    ay="$(printf '%s\n' "$info" | awk '/Absolute upper-left Y:/{print $4}')"
+    ww="$(printf '%s\n' "$info" | awk '/^  Width:/{print $2}')"
+    hh="$(printf '%s\n' "$info" | awk '/^  Height:/{print $2}')"
+    [ "${ax:-0}" -ge 0 ] 2>/dev/null || return 1
+    [ "${ay:-0}" -ge 0 ] 2>/dev/null || return 1
+    [ "${ax:-0}" -le 2500 ] 2>/dev/null || return 1
+    [ "${ay:-0}" -le 2000 ] 2>/dev/null || return 1
+    # require the window to have some area on a typical display
+    [ $((ax + ${ww:-0})) -gt 0 ] 2>/dev/null || return 1
+    [ $((ay + ${hh:-0})) -gt 0 ] 2>/dev/null || return 1
+    return 0
+}
+
 span_candidate_windows() {
     xwininfo -root -tree 2>/dev/null | grep -E '\(has no name\)' | while read -r tline; do
         W="$(printf '%s' "$tline" | awk '{print $1}')"
@@ -49,6 +66,7 @@ span_candidate_windows() {
         esac
         [ "${WW:-0}" -ge 640 ] 2>/dev/null || continue
         [ "${HH:-0}" -ge 480 ] 2>/dev/null || continue
+        span_window_onscreen "$W" || continue
         if [ "$WW"x"$HH" = "784x504" ]; then printf '1 %s\n' "$W"; else printf '2 %s\n' "$W"; fi
     done | sort -n | awk '{print $2}'
 }
