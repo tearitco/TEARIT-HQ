@@ -41,6 +41,7 @@ static void nb_install_doc_metadata(JSContext *ctx, JSValue doc, const char *con
     JS_SetPropertyStr(ctx, doc, "contentType", JS_NewString(ctx, ct));
     JS_SetPropertyStr(ctx, doc, "URL", JS_NewString(ctx, u));
     JS_SetPropertyStr(ctx, doc, "documentURI", JS_NewString(ctx, u));
+    JS_SetPropertyStr(ctx, doc, "baseURI", JS_NewString(ctx, u));
     JS_SetPropertyStr(ctx, doc, "compatMode", JS_NewString(ctx, "CSS1Compat"));
     JS_SetPropertyStr(ctx, doc, "characterSet", JS_NewString(ctx, "UTF-8"));
     JS_SetPropertyStr(ctx, doc, "charset", JS_NewString(ctx, "UTF-8"));
