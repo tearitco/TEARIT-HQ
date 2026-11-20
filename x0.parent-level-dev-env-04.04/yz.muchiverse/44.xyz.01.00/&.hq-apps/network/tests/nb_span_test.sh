@@ -276,9 +276,11 @@ else
                         GY0="$(printf '%s' "$GLYPH" | cut -d' ' -f1)"; GY1="$(printf '%s' "$GLYPH" | cut -d' ' -f2)"
                         GX0="$(printf '%s' "$GLYPH" | cut -d' ' -f3)"; GX1="$(printf '%s' "$GLYPH" | cut -d' ' -f4)"
                         CX=$(( (GX0 + GX1) / 2 )); CY=$(( (GY0 + GY1) / 2 ))
-                        # Probe the TEXT segment after the link (" for more.") rather
-                        # than before it: avoids accidentally hitting the link area.
-                        TX=$(( GX1 + 40 ))
+                        # Probe a TEXT segment away from the link glyph band.
+                        # Prefer left side ("See the ") which is clearly before the link.
+                        TX=$(( GX0 - 60 ))
+                        if [ "$TX" -lt 20 ]; then TX=$(( GX0 - 30 )); fi
+                        if [ "$TX" -lt 0 ]; then TX=$(( GX1 + 60 )); fi
                         if [ "$TX" -lt 0 ]; then
                             echo "FAIL: span too close to the edge for a text-span probe"; FAIL=1
                             rm -f "$PNG"
@@ -457,18 +459,24 @@ LONGFX="$FIX_BASE/longlinks.html"
 if [ -z "${DISPLAY:-}" ] || ! command -v xwininfo >/dev/null 2>&1; then
     echo "SKIP: no X display for the wrap proof"
 else
-    printf 'go:%s\n' "$LONGFX" > "$REQ"
+    if ! grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null; then
+        printf 'go:%s\n' "$LONGFX" > "$REQ"
+    fi
     LONG_LOADED=0
-    for _ in $(seq 1 60); do
+    for _ in $(seq 1 80); do
         if grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null && grep -q "status=Status: ready" "$UI" 2>/dev/null; then
             LONG_LOADED=1; break
+        fi
+        # Nudge if navigation stalled in shared live session.
+        if ! grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null; then
+            printf 'go:%s\n' "$LONGFX" > "$REQ"
         fi
         sleep 0.5
     done
     # UI projection can lag page/state readiness; wait for the rich row.
     LRN=""
     if [ "$LONG_LOADED" -eq 1 ]; then
-        for _ in $(seq 1 40); do
+        for _ in $(seq 1 60); do
             LRN="$(grep -E '^c_[0-9]+_is_rich=1$' "$UI" 2>/dev/null | head -1 | sed 's/^c_\([0-9]*\)_.*/\1/')"
             if [ -n "$LRN" ] && grep -Eq "^c_${LRN}_text=This is a deliberately" "$UI" 2>/dev/null; then
                 break
