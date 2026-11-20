@@ -120,34 +120,6 @@ static void nb_node_set_attr_raw(NbNode *n, const char *name, const char *val) {
     n->attrs = na;
 }
 
-static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    NbNode *n = get_this(ctx, this_val);
-    if (!n) return JS_NewString(ctx, "");
-    const char *h = nb_attr_get(n, "href");
-    if (!h || !h[0]) {
-        return JS_NewString(ctx, h ? h : "");
-    }
-    char resolved[4096];
-    nb_resolve_href(h, resolved, sizeof(resolved));
-    if (resolved[0]) return JS_NewString(ctx, resolved);
-    {
-        char cleaned[4096];
-        nb_url_clean_input(h, cleaned, sizeof(cleaned));
-        return JS_NewString(ctx, cleaned);
-    }
-}
-
-static JSValue nb_anchor_href_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    NbNode *n = get_this(ctx, this_val);
-    if (!n) return JS_UNDEFINED;
-    char *vl = NULL;
-    const char *v = (argc > 0) ? (vl = JS_ToCString(ctx, argv[0])) : "";
-    if (!v) return JS_EXCEPTION;
-    nb_node_set_attr_raw(n, "href", v);
-    JS_FreeCString(ctx, vl);
-    return JS_UNDEFINED;
-}
-
 static void nb_url_userinfo(const char *url, char *user, size_t ulen, char *pass, size_t plen) {
     user[0] = 0; pass[0] = 0;
     if (!url) return;
@@ -170,6 +142,80 @@ static void nb_url_userinfo(const char *url, char *user, size_t ulen, char *pass
         size_t un = (size_t)(at - auth); if (un >= ulen) un = ulen - 1;
         memcpy(user, auth, un); user[un] = 0;
     }
+}
+
+static int nb_url_is_special_scheme(const char *proto) {
+    if (!proto) return 0;
+    return !strcmp(proto, "http:") || !strcmp(proto, "https:") || !strcmp(proto, "ws:") ||
+           !strcmp(proto, "wss:") || !strcmp(proto, "ftp:") || !strcmp(proto, "file:");
+}
+
+static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, size_t olen) {
+    out[0] = 0;
+    if (!url || !url[0]) return;
+    /* only reserialize URLs with scheme+authority parsed by install_location_parts */
+    if (!strstr(url, "://")) { snprintf(out, olen, "%s", url); return; }
+    JSValue tmp = JS_NewObject(ctx);
+    install_location_parts(ctx, tmp, url);
+    char *proto = NULL, *host = NULL, *path = NULL, *search = NULL, *hash = NULL;
+    JSValue v;
+    v = JS_GetPropertyStr(ctx, tmp, "protocol"); proto = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
+    v = JS_GetPropertyStr(ctx, tmp, "host"); host = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
+    v = JS_GetPropertyStr(ctx, tmp, "pathname"); path = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
+    v = JS_GetPropertyStr(ctx, tmp, "search"); search = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
+    v = JS_GetPropertyStr(ctx, tmp, "hash"); hash = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
+    JS_FreeValue(ctx, tmp);
+    if (!proto || !host) {
+        JS_FreeCString(ctx, proto); JS_FreeCString(ctx, host); JS_FreeCString(ctx, path);
+        JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
+        snprintf(out, olen, "%s", url);
+        return;
+    }
+    /* ensure pathname for special schemes with authority */
+    const char *use_path = path ? path : "";
+    if (nb_url_is_special_scheme(proto) && host[0] && use_path[0] == '\0') use_path = "/";
+    char user[512], pass[512];
+    nb_url_userinfo(url, user, sizeof(user), pass, sizeof(pass));
+    char userinfo[1100]; userinfo[0] = 0;
+    if (user[0] || pass[0]) {
+        if (pass[0]) snprintf(userinfo, sizeof(userinfo), "%s:%s@", user, pass);
+        else snprintf(userinfo, sizeof(userinfo), "%s@", user);
+    }
+    snprintf(out, olen, "%s//%s%s%s%s%s", proto, userinfo, host, use_path, search ? search : "", hash ? hash : "");
+    JS_FreeCString(ctx, proto); JS_FreeCString(ctx, host); JS_FreeCString(ctx, path);
+    JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
+}
+
+static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    if (!n) return JS_NewString(ctx, "");
+    const char *h = nb_attr_get(n, "href");
+    if (!h || !h[0]) {
+        return JS_NewString(ctx, h ? h : "");
+    }
+    char resolved[4096];
+    nb_resolve_href(h, resolved, sizeof(resolved));
+    if (resolved[0]) {
+        char serialized[4096];
+        nb_serialize_url_href(ctx, resolved, serialized, sizeof(serialized));
+        return JS_NewString(ctx, serialized[0] ? serialized : resolved);
+    }
+    {
+        char cleaned[4096];
+        nb_url_clean_input(h, cleaned, sizeof(cleaned));
+        return JS_NewString(ctx, cleaned);
+    }
+}
+
+static JSValue nb_anchor_href_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    if (!n) return JS_UNDEFINED;
+    char *vl = NULL;
+    const char *v = (argc > 0) ? (vl = JS_ToCString(ctx, argv[0])) : "";
+    if (!v) return JS_EXCEPTION;
+    nb_node_set_attr_raw(n, "href", v);
+    JS_FreeCString(ctx, vl);
+    return JS_UNDEFINED;
 }
 
 static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv, int magic) {
