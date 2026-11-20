@@ -1,5 +1,8 @@
 /* nb_worker_dom_document.c - document/DOM factory helpers (mechanical extract, single-TU include) */
 static void nb_set_owner_if_doc(JSContext *ctx, JSValue wrapper, JSValueConst creator);
+static JSValue nb_dom_createTextNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_dom_createComment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_dom_createDocumentFragment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 
 static char *nb_ascii_lower_dup(const char *s) {
     size_t n = s ? strlen(s) : 0;
@@ -96,6 +99,32 @@ static JSValue nb_dom_createElementNS(JSContext *ctx, JSValueConst this_val, int
     nb_set_owner_if_doc(ctx, w, this_val);
     return w;
 }
+static JSValue nb_dom_createProcessingInstruction(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    char *target_owned = NULL;
+    char *data_owned = NULL;
+    const char *target = (argc > 0) ? (target_owned = JS_ToCString(ctx, argv[0])) : "";
+    if (argc > 0 && !target_owned) return JS_EXCEPTION;
+    const char *data = "";
+    if (argc > 1) {
+        data = (data_owned = JS_ToCString(ctx, argv[1]));
+        if (!data_owned) { JS_FreeCString(ctx, target_owned); return JS_EXCEPTION; }
+    }
+    NbNode *n = calloc(1, sizeof(*n));
+    if (!n) {
+        JS_FreeCString(ctx, target_owned);
+        JS_FreeCString(ctx, data_owned);
+        return JS_ThrowOutOfMemory(ctx);
+    }
+    n->tag = strdup("#pi");
+    n->local_name = strdup(target ? target : "");
+    n->text = strdup(data ? data : "");
+    orphan_add(n);
+    JS_FreeCString(ctx, target_owned);
+    JS_FreeCString(ctx, data_owned);
+    JSValue w = push_node(ctx, n);
+    nb_set_owner_if_doc(ctx, w, this_val);
+    return w;
+}
 /* document.implementation (row-31): webcomponents-lite.js does
  * `document.implementation.createHTMLDocument("inert")` at init and uses
  * the result as a scratch document to parse HTML strings via innerHTML
@@ -106,21 +135,39 @@ static JSValue make_fake_doc(JSContext *ctx) {
     JSValue d = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, d, "namespaceURI", JS_NewString(ctx, "http://www.w3.org/1999/xhtml"));
     JS_SetPropertyStr(ctx, d, "contentType", JS_NewString(ctx, "text/html"));
+    JS_SetPropertyStr(ctx, d, "nodeType", JS_NewInt32(ctx, 9));
+    JS_SetPropertyStr(ctx, d, "nodeName", JS_NewString(ctx, "#document"));
+    JS_SetPropertyStr(ctx, d, "textContent", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "ownerDocument", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "doctype", JS_NULL);
     JS_SetPropertyStr(ctx, d, "createElement", JS_NewCFunction(ctx, nb_dom_createElement, "createElement", 1));
     JS_SetPropertyStr(ctx, d, "createElementNS", JS_NewCFunction(ctx, nb_dom_createElementNS, "createElementNS", 2));
+    JS_SetPropertyStr(ctx, d, "createTextNode", JS_NewCFunction(ctx, nb_dom_createTextNode, "createTextNode", 1));
+    JS_SetPropertyStr(ctx, d, "createComment", JS_NewCFunction(ctx, nb_dom_createComment, "createComment", 1));
+    JS_SetPropertyStr(ctx, d, "createDocumentFragment", JS_NewCFunction(ctx, nb_dom_createDocumentFragment, "createDocumentFragment", 0));
+    JS_SetPropertyStr(ctx, d, "createProcessingInstruction", JS_NewCFunction(ctx, nb_dom_createProcessingInstruction, "createProcessingInstruction", 2));
     return d;
 }
 static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    return make_fake_doc(ctx);
+    JSValue d = make_fake_doc(ctx);
+    (void)argc; (void)argv;
+    return d;
 }
 static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    return make_fake_doc(ctx);
+    JSValue d = make_fake_doc(ctx);
+    (void)argc; (void)argv;
+    JS_SetPropertyStr(ctx, d, "contentType", JS_NewString(ctx, "application/xml"));
+    return d;
 }
 static JSValue nb_impl_createDocumentType(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     JSValue t = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, t, "nodeType", JS_NewInt32(ctx, 10));
+    JS_SetPropertyStr(ctx, t, "nodeName", (argc > 0) ? JS_DupValue(ctx, argv[0]) : JS_NewString(ctx, "html"));
     JS_SetPropertyStr(ctx, t, "name", (argc > 0) ? JS_DupValue(ctx, argv[0]) : JS_NewString(ctx, "html"));
-    JS_SetPropertyStr(ctx, t, "publicId", JS_NewString(ctx, ""));
-    JS_SetPropertyStr(ctx, t, "systemId", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, t, "publicId", (argc > 1) ? JS_DupValue(ctx, argv[1]) : JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, t, "systemId", (argc > 2) ? JS_DupValue(ctx, argv[2]) : JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, t, "textContent", JS_NULL);
+    JS_SetPropertyStr(ctx, t, "ownerDocument", JS_NULL);
     return t;
 }
 static JSValue nb_impl_hasFeature(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {

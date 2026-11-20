@@ -22,6 +22,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         return make_fragment_wrapper(ctx, n, "#document-fragment");
     }
     int is_comment = (n->tag && !strcmp(n->tag, "#comment"));
+    int is_pi = (n->tag && !strcmp(n->tag, "#pi"));
     JSValue el = JS_NewObject(ctx);
     /* DOM class prototype (install_dom_classes) so `el instanceof Element`
      * and Element.prototype.* resolve like a browser; falls back to a plain
@@ -32,8 +33,9 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         JS_FreeValue(ctx, g2);
         if (JS_IsObject(holder)) {
             int which = PROTO_TEXT;
-            if (n->tag && n->tag[0] && !is_comment) which = PROTO_EL;
+            if (n->tag && n->tag[0] && !is_comment && !is_pi) which = PROTO_EL;
             else if (is_comment) which = PROTO_COMMENT;
+            /* PI: character-data-like; use Text prototype for CharacterData methods. */
             JSValue p = JS_GetPropertyUint32(ctx, holder, (uint32_t)which);
             if (JS_IsObject(p)) JS_SetPrototype(ctx, el, p);
             JS_FreeValue(ctx, p);
@@ -45,7 +47,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         const char *tag = (n->tag && n->tag[0]) ? n->tag : NULL;
         int nt = (tag && !strcmp(tag, "#document")) ? 9
                : ((tag && !strcmp(tag, "#document-fragment")) ? 11
-               : (is_comment ? 8 : (tag ? 1 : 3)));
+               : (is_comment ? 8 : (is_pi ? 7 : (tag ? 1 : 3))));
         JS_SetPropertyStr(ctx, el, "nodeType", JS_NewInt32(ctx, nt));
 
         if (nt == 1) {
@@ -91,10 +93,14 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
             if (nt == 9) label = "#document";
             else if (nt == 11) label = "#document-fragment";
             else if (nt == 8) label = "#comment";
+            else if (nt == 7) label = (n->local_name && n->local_name[0]) ? n->local_name : "";
             else if (nt == 3) label = "#text";
             JS_SetPropertyStr(ctx, el, "nodeName", JS_NewString(ctx, label));
             if (nt == 9) {
                 JS_SetPropertyStr(ctx, el, "namespaceURI", JS_NewString(ctx, "http://www.w3.org/1999/xhtml"));
+            }
+            if (nt == 7) {
+                JS_SetPropertyStr(ctx, el, "target", JS_NewString(ctx, (n->local_name && n->local_name[0]) ? n->local_name : ""));
             }
         }
     }
@@ -120,10 +126,10 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
     JS_SetPropertyStr(ctx, el, "click", JS_NewCFunction(ctx, nb_el_click, "click", 0));
     JS_SetPropertyStr(ctx, el, "focus", JS_NewCFunction(ctx, nb_el_focus, "focus", 0));
     JS_SetPropertyStr(ctx, el, "blur", JS_NewCFunction(ctx, nb_el_blur, "blur", 0));
-    /* CharacterData (Text/Comment) ChildNode methods. Element wrappers
-     * inherit these from Element.prototype; text/comment wrappers need
+    /* CharacterData (Text/Comment/PI) ChildNode methods. Element wrappers
+     * inherit these from Element.prototype; character-data wrappers need
      * them here because push_node does not install Element.prototype. */
-    if (!n->tag || !n->tag[0] || is_comment) {
+    if (!n->tag || !n->tag[0] || is_comment || is_pi) {
         JS_SetPropertyStr(ctx, el, "remove",      JS_NewCFunction(ctx, nb_el_remove_js, "remove", 0));
         JS_SetPropertyStr(ctx, el, "before",      JS_NewCFunction(ctx, nb_el_before_js, "before", 0));
         JS_SetPropertyStr(ctx, el, "after",       JS_NewCFunction(ctx, nb_el_after_js, "after", 0));

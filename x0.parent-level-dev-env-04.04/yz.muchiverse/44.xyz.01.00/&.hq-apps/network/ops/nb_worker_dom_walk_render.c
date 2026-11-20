@@ -2,7 +2,7 @@
 static void dom_walk_render(const NbNode *n, int *titled, SB *b, int no_text) {
     if (!n) return;
     const char *tg = n->tag;
-    if (tg && !strcmp(tg, "#comment")) return;
+    if (tg && (!strcmp(tg, "#comment") || !strcmp(tg, "#pi"))) return;
     /* Raw-text/RCDATA bodies are data, not visible prose: script/style/
      * noscript/xmp/iframe/noembed/noframes/plaintext text now survives parsing
      * (JSON data islands, style rules, embedded markup strings) and must never

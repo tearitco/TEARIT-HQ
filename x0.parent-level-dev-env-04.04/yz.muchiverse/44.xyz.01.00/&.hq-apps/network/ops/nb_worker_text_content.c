@@ -3,9 +3,9 @@ static JSValue nb_el_textContent_get(JSContext *ctx, JSValueConst this_val, int 
     NbNode *n = get_this(ctx, this_val);
     /* Node.textContent: for a Document this is null, not the concatenated
      * text of the tree. DocumentFragment (nodeType 11) still concatenates.
-     * Comment nodes return their data. */
+     * Comment/PI nodes return their data. */
     if (n && n->tag && !strcmp(n->tag, "#document")) return JS_NULL;
-    if (n && n->tag && !strcmp(n->tag, "#comment"))
+    if (n && n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi")))
         return JS_NewString(ctx, n->text ? n->text : "");
     SB b = {0, 0, 0};
     node_text_content(n, &b);
@@ -22,7 +22,7 @@ static JSValue nb_el_textContent_set(JSContext *ctx, JSValueConst this_val, int 
      * Only null is special-cased to "": undefined converts like any other
      * DOMString ("undefined"), as in a browser. */
     if (n->tag && !strcmp(n->tag, "#document")) return JS_UNDEFINED;
-    if (!n->tag || !n->tag[0] || (n->tag && !strcmp(n->tag, "#comment"))) {   /* character-data node replaces its data */
+    if (!n->tag || !n->tag[0] || (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi")))) {   /* character-data node replaces its data */
         char *vl = NULL;
         const char *v = "";
         if (argc > 0 && !JS_IsNull(argv[0])) {
