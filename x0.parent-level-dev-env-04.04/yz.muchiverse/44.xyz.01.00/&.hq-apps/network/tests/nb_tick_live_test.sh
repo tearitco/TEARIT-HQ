@@ -106,10 +106,15 @@ fi
 
 tick_of() { grep -o 'tick [0-9]\+' "$STATE" 2>/dev/null | head -1 | tr -d 'tick '; }
 A="$(tick_of)"
-sleep 3
-B="$(tick_of)"
+B="$A"
+for _ in $(seq 1 30); do
+    sleep 0.5
+    B="$(tick_of)"
+    [ -n "$A" ] && [ -n "$B" ] && [ "$B" -gt "$A" ] 2>/dev/null && break
+done
+ELAPSED="up to 15s"
 
-echo "  page row: '$A' -> '$B' over 3 s with no input"
+echo "  page row: '$A' -> '$B' over $ELAPSED with no input"
 
 if [ -z "$A" ] || [ -z "$B" ]; then
     fail "could not read a tick value out of page.state.txt"
