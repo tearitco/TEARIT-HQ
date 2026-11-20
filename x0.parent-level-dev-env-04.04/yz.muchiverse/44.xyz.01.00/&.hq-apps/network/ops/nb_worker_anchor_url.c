@@ -2,6 +2,29 @@
  * <a>/<area> backed by install_location_parts + document-relative resolution.
  * Single-TU include; best-effort (not full WHATWG URL parsing). */
 
+/* WHATWG URL: remove all ASCII tab or newline, and trim leading/trailing C0
+ * control or space from input. */
+static void nb_url_clean_input(const char *in, char *out, size_t olen) {
+    if (!in || olen == 0) { if (olen) out[0] = 0; return; }
+    /* strip all \t \n \r */
+    char tmp[4096];
+    size_t j = 0;
+    for (size_t i = 0; in[i] && j + 1 < sizeof(tmp); i++) {
+        unsigned char c = (unsigned char)in[i];
+        if (c == '\t' || c == '\n' || c == '\r') continue;
+        tmp[j++] = (char)c;
+    }
+    tmp[j] = 0;
+    /* trim leading/trailing C0 control or space */
+    size_t s = 0, e = j;
+    while (s < e && ((unsigned char)tmp[s] <= 0x20)) s++;
+    while (e > s && ((unsigned char)tmp[e - 1] <= 0x20)) e--;
+    size_t n = e - s;
+    if (n >= olen) n = olen - 1;
+    memcpy(out, tmp + s, n);
+    out[n] = 0;
+}
+
 static NbNode *nb_find_base_href_node(void) {
     if (!g_dom_root) return NULL;
     NbNode *stack[512]; int sp = 0;
@@ -70,7 +93,9 @@ static void nb_document_base_url(char *out, size_t olen) {
     if (b) {
         const char *bh = nb_attr_get(b, "href");
         if (bh && bh[0]) {
-            nb_resolve_against(bh, g_href[0] ? g_href : "about:blank", out, olen);
+            char cleaned[4096];
+            nb_url_clean_input(bh, cleaned, sizeof(cleaned));
+            nb_resolve_against(cleaned, g_href[0] ? g_href : "about:blank", out, olen);
             if (out[0]) return;
         }
     }
@@ -78,9 +103,11 @@ static void nb_document_base_url(char *out, size_t olen) {
 }
 
 static void nb_resolve_href(const char *href, char *out, size_t olen) {
+    char cleaned[4096];
+    nb_url_clean_input(href ? href : "", cleaned, sizeof(cleaned));
     char base[4096];
     nb_document_base_url(base, sizeof(base));
-    nb_resolve_against(href, base, out, olen);
+    nb_resolve_against(cleaned, base, out, olen);
 }
 
 static void nb_node_set_attr_raw(NbNode *n, const char *name, const char *val) {
@@ -98,13 +125,16 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
     if (!n) return JS_NewString(ctx, "");
     const char *h = nb_attr_get(n, "href");
     if (!h || !h[0]) {
-        /* If content attribute missing/empty, reflect as empty or resolved empty? 
-         * For <a> with no href, href getter returns empty string in browsers. */
         return JS_NewString(ctx, h ? h : "");
     }
     char resolved[4096];
     nb_resolve_href(h, resolved, sizeof(resolved));
-    return JS_NewString(ctx, resolved[0] ? resolved : h);
+    if (resolved[0]) return JS_NewString(ctx, resolved);
+    {
+        char cleaned[4096];
+        nb_url_clean_input(h, cleaned, sizeof(cleaned));
+        return JS_NewString(ctx, cleaned);
+    }
 }
 
 static JSValue nb_anchor_href_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
