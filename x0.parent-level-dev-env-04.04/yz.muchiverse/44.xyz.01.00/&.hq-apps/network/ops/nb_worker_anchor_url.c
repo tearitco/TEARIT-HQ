@@ -46,13 +46,41 @@ static NbNode *nb_find_base_href_node(void) {
 static void nb_resolve_against(const char *ref, const char *base, char *out, size_t olen) {
     out[0] = 0;
     if (!ref) return;
+    if (!base || !base[0]) base = "about:blank";
+    /* fragment-only: keep base path+query, replace fragment */
+    if (ref[0] == '#') {
+        const char *bh = strchr(base, '#');
+        size_t bl = bh ? (size_t)(bh - base) : strlen(base);
+        if (bl >= olen) bl = olen - 1;
+        memcpy(out, base, bl);
+        out[bl] = 0;
+        strncat(out, ref, olen - strlen(out) - 1);
+        return;
+    }
+    /* query-only: keep base path, replace query+fragment */
+    if (ref[0] == '?') {
+        const char *scb = strstr(base, "://");
+        const char *hp = scb ? scb + 3 : base;
+        const char *path_start = strchr(hp, '/');
+        if (!path_start) path_start = base + strlen(base);
+        const char *bq = strchr(path_start, '?');
+        const char *bf = strchr(path_start, '#');
+        const char *end = base + strlen(base);
+        if (bq && bq < end) end = bq;
+        if (bf && bf < end) end = bf;
+        size_t bl = (size_t)(end - base);
+        if (bl >= olen) bl = olen - 1;
+        memcpy(out, base, bl);
+        out[bl] = 0;
+        strncat(out, ref, olen - strlen(out) - 1);
+        return;
+    }
     const char *rp = ref;
     while (*rp && *rp != ':' && *rp != '/' && *rp != '?' && *rp != '#') rp++;
     if (*rp == ':') { snprintf(out, olen, "%s", ref); return; }
-    if (!base || !base[0]) base = "about:blank";
     const char *sc = strstr(base, "://");
     if (strncmp(ref, "//", 2) == 0) {
-        if (sc) snprintf(out, olen, "%.*s%s", (int)(sc - base + 3), base, ref);
+        if (sc) snprintf(out, olen, "%.*s%s", (int)(sc - base + 1), base, ref);
         else snprintf(out, olen, "%s", ref);
         return;
     }
@@ -64,7 +92,7 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
         else snprintf(out, olen, "%s", ref);
         return;
     }
-    /* relative: against base's directory (path up to last '/' before ?/#) */
+    /* relative path: against base's directory (path up to last '/' before ?/#) */
     if (sc && hp) {
         const char *path_start = hostslash ? hostslash : (base + strlen(base));
         const char *base_q = strchr(path_start, '?');
