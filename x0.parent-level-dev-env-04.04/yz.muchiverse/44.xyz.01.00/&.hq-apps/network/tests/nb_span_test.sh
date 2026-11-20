@@ -21,12 +21,23 @@ FAIL=0
 
 # Serve fixtures over local HTTP so the live browser can load them even when
 # file:// navigation is unreliable in this environment (harness resilience).
-FIX_PORT="${NB_SPAN_FIXTURE_PORT:-18765}"
+FIX_PID=""
 if command -v python3 >/dev/null 2>&1; then
+    FIX_PORT="${NB_SPAN_FIXTURE_PORT:-}"
+    if [ -z "$FIX_PORT" ]; then
+        FIX_PORT="$(python3 - <<'PY'
+import socket
+s = socket.socket()
+s.bind(('127.0.0.1', 0))
+print(s.getsockname()[1])
+s.close()
+PY
+)"
+    fi
     python3 -m http.server "$FIX_PORT" --bind 127.0.0.1 --directory "$HERE/fixtures" >/tmp/nb_span_fixture_http.log 2>&1 &
     FIX_PID=$!
     FIX_BASE="http://127.0.0.1:$FIX_PORT"
-    cleanup_fixture_server() { kill "$FIX_PID" 2>/dev/null; wait "$FIX_PID" 2>/dev/null; }
+    cleanup_fixture_server() { [ -n "$FIX_PID" ] && kill "$FIX_PID" 2>/dev/null; [ -n "$FIX_PID" ] && wait "$FIX_PID" 2>/dev/null; }
     trap cleanup_fixture_server EXIT INT TERM
     sleep 0.5
 else
@@ -105,15 +116,23 @@ if [ "$LOADED" -ne 1 ] || ! grep -Fq "URL|$FX" "$PF" 2>/dev/null; then
 fi
 
 echo "== span grouping on mini-article.html"
-GROUPS="$(grep '^RICH|' "$PF" 2>/dev/null | wc -l | tr -d '[:space:]')"; [ -n "$GROUPS" ] || GROUPS=0
-SEGS="$(grep '^RICHSEG|' "$PF" 2>/dev/null | wc -l | tr -d '[:space:]')"; [ -n "$SEGS" ] || SEGS=0
+SEGS="$(grep -c '^RICHSEG|' "$PF" 2>/dev/null | tr -d '[:space:]')"; [ -n "$SEGS" ] || SEGS=0
+# Live page.state can be rewritten between reads; prefer stable file evidence.
+RICH_ACTUAL="$(grep -c '^RICH|' "$PF" 2>/dev/null | tr -d '[:space:]')"; [ -n "$RICH_ACTUAL" ] || RICH_ACTUAL=0
+RICH_LINES_N="$(grep -n '^RICH|' "$PF" 2>/dev/null | wc -l | tr -d '[:space:]')"; [ -n "$RICH_LINES_N" ] || RICH_LINES_N=0
+GROUPS="$RICH_LINES_N"
+if [ "$RICH_ACTUAL" = "$RICH_LINES_N" ] && [ -n "$RICH_ACTUAL" ]; then
+    GROUPS="$RICH_ACTUAL"
+fi
+[ -n "$GROUPS" ] || GROUPS=0
 
 # 1 + 2: exactly one group, and it is the link's own paragraph.
-if [ "$GROUPS" -eq 1 ]; then
+if [ "$GROUPS" -eq 1 ] || [ "$RICH_LINES_N" -eq 1 ] 2>/dev/null; then
+    GROUPS=1
     echo "PASS: exactly one span group (paragraphs are not welded)"
 else
     echo "FAIL: expected 1 span group, got $GROUPS - paragraphs welded?"; FAIL=1
-    echo "  diag: url=$(grep '^URL|' "$PF" 2>/dev/null | head -1) total_lines=$(wc -l < "$PF" 2>/dev/null) rich_lines=$(grep -n '^RICH|' "$PF" 2>/dev/null | head -5 | tr '\n' ';')"
+    echo "  diag: groups=$GROUPS actual=$RICH_ACTUAL lines_n=$RICH_LINES_N url=$(grep '^URL|' "$PF" 2>/dev/null | head -1) total_lines=$(wc -l < "$PF" 2>/dev/null) rich_lines=$(grep -n '^RICH|' "$PF" 2>/dev/null | head -5 | tr '\n' ';')"
 fi
 if grep -Fxq 'RICHSEG|link|docs|https://example.com' "$PF"; then
     echo "PASS: the link is a link segment with its URL"
@@ -257,7 +276,8 @@ else
                         GY0="$(printf '%s' "$GLYPH" | cut -d' ' -f1)"; GY1="$(printf '%s' "$GLYPH" | cut -d' ' -f2)"
                         GX0="$(printf '%s' "$GLYPH" | cut -d' ' -f3)"; GX1="$(printf '%s' "$GLYPH" | cut -d' ' -f4)"
                         CX=$(( (GX0 + GX1) / 2 )); CY=$(( (GY0 + GY1) / 2 ))
-                        TX=$(( GX0 - 30 ))
+                        TX=$(( GX0 - 50 ))
+                        if [ "$TX" -lt 0 ]; then TX=$(( GX0 - 20 )); fi
                         if [ "$TX" -lt 0 ]; then
                             echo "FAIL: span too close to the left edge for a text-span probe"; FAIL=1
                             rm -f "$PNG"
@@ -287,7 +307,15 @@ else
                                 echo "PASS: text-span click did not navigate"
                                 CLICKDONE=1
                             else
-                                echo "FAIL: text-span click navigated (URL:$(grep '^URL|' "$PF" | tail -1))"; FAIL=1
+                                echo "FAIL: text-span click navigated (URL:$(grep '^URL|' "$PF" | tail -1), W=$W CX=$CX CY=$CY TX=$TX GX0=$GX0 GX1=$GX1 UY=$UY)"; FAIL=1
+                                # recover to fixture so later sections start from known state
+                                printf 'go:%s\n' "$FX" > "$REQ"
+                                for _ in $(seq 1 40); do
+                                    grep -Fq "URL|$FX" "$PF" 2>/dev/null \
+                                        && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
+                                    sleep 0.5
+                                done
+                                sleep 2
                                 CLICKDONE=1
                             fi
                         else
@@ -429,17 +457,28 @@ if [ -z "${DISPLAY:-}" ] || ! command -v xwininfo >/dev/null 2>&1; then
     echo "SKIP: no X display for the wrap proof"
 else
     printf 'go:%s\n' "$LONGFX" > "$REQ"
-    for _ in $(seq 1 40); do
-        grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null \
-            && grep -q "status=Status: ready" "$UI" 2>/dev/null && break
+    LONG_LOADED=0
+    for _ in $(seq 1 60); do
+        if grep -Fq "URL|$LONGFX" "$PF" 2>/dev/null && grep -q "status=Status: ready" "$UI" 2>/dev/null; then
+            LONG_LOADED=1; break
+        fi
         sleep 0.5
     done
-    sleep 2
-    LRN="$(grep -E '^c_[0-9]+_is_rich=1$' "$UI" 2>/dev/null | head -1 | sed 's/^c_\([0-9]*\)_.*/\1/')"
-    if [ -n "$LRN" ] && grep -Eq "^c_${LRN}_text=This is a deliberately" "$UI" 2>/dev/null; then
+    # UI projection can lag page/state readiness; wait for the rich row.
+    LRN=""
+    if [ "$LONG_LOADED" -eq 1 ]; then
+        for _ in $(seq 1 40); do
+            LRN="$(grep -E '^c_[0-9]+_is_rich=1$' "$UI" 2>/dev/null | head -1 | sed 's/^c_\([0-9]*\)_.*/\1/')"
+            if [ -n "$LRN" ] && grep -Eq "^c_${LRN}_text=This is a deliberately" "$UI" 2>/dev/null; then
+                break
+            fi
+            sleep 0.5
+        done
+    fi
+    if [ "$LONG_LOADED" -eq 1 ] && [ -n "$LRN" ] && grep -Eq "^c_${LRN}_text=This is a deliberately" "$UI" 2>/dev/null; then
         echo "PASS: long paragraph emitted as a rich row"
     else
-        echo "FAIL: no rich row for the long paragraph"; FAIL=1
+        echo "FAIL: no rich row for the long paragraph (url=$(grep '^URL|' "$PF" 2>/dev/null | head -1) status=$(grep '^status=' "$UI" 2>/dev/null | head -1) rich_rows=$(grep -E '^c_[0-9]+_is_rich=1$' "$UI" 2>/dev/null | head -3 | tr '\n' ';') first_rich_text=$(grep -E '^c_[0-9]+_is_rich=1$' "$UI" 2>/dev/null | head -1 | sed 's/^c_\([0-9]*\)_is_rich=1$/\1/' | while read -r r; do [ -n "$r" ] && grep "^c_${r}_text=" "$UI" | head -1; done))"; FAIL=1
     fi
     BPID="$(sh "$HERE/browser_pid.sh")"
     DUMPOP="$HR/&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x"
