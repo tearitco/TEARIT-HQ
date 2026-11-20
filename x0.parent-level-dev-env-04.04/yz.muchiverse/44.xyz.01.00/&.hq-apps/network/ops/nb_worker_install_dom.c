@@ -14,6 +14,24 @@ static void install_dom(JSContext *ctx) {
         nb_install_doc_factories(ctx, doc);
         nb_install_doc_metadata(ctx, doc, "text/html", g_href);
         JS_SetPropertyStr(ctx, doc, "ownerDocument", JS_NULL);
+        {
+            JSValue dt = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, dt, "nodeType", JS_NewInt32(ctx, 10));
+            JS_SetPropertyStr(ctx, dt, "nodeName", JS_NewString(ctx, "html"));
+            JS_SetPropertyStr(ctx, dt, "name", JS_NewString(ctx, "html"));
+            JS_SetPropertyStr(ctx, dt, "publicId", JS_NewString(ctx, ""));
+            JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, ""));
+            {
+                JSAtom nm = JS_NewAtom(ctx, "textContent");
+                JS_DefinePropertyGetSet(ctx, dt, nm,
+                    JS_NewCFunction(ctx, nb_live_doc_textContent_get, "get textContent", 0),
+                    JS_NewCFunction(ctx, nb_live_doc_textContent_set, "set textContent", 1),
+                    JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_CONFIGURABLE);
+                JS_FreeAtom(ctx, nm);
+            }
+            JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, doc));
+            JS_SetPropertyStr(ctx, doc, "doctype", dt);
+        }
         JS_SetPropertyStr(ctx, g, "DocumentFragment", JS_NewCFunction2(ctx, nb_dom_createDocumentFragment, "DocumentFragment", 0, JS_CFUNC_constructor, 0));
         {
             JSAtom nm = JS_NewAtom(ctx, "textContent");

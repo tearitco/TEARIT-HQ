@@ -66,7 +66,9 @@ cat > "$WORK/probe.js" <<'PROBE'
   check('live-URL', document.URL, 'https://example.invalid/path?q=1');
   check('live-documentURI', document.documentURI, 'https://example.invalid/path?q=1');
   check('live-compatMode', document.compatMode, 'CSS1Compat');
-  check('live-doctype', document.doctype === null, true);
+  check('live-doctype-type', document.doctype && document.doctype.nodeType, 10);
+  check('live-doctype-name', document.doctype && document.doctype.name, 'html');
+  check('live-doctype-tc', document.doctype && document.doctype.textContent === null, true);
   check('live-characterSet', document.characterSet, 'UTF-8');
   check('live-impl-type', typeof document.implementation, 'object');
   check('live-impl-createHTMLDocument', typeof document.implementation.createHTMLDocument, 'function');
@@ -88,7 +90,7 @@ grep -q '^=>TC_TESTDONE' "$WORK/console.txt" \
     || { echo "FAIL: the probe never completed"; sed -n '1,40p' "$WORK/err.log"; exit 1; }
 
 TOTAL=$(grep -o 'TC_TESTRESULT [0-9]*/[0-9]*' "$WORK/console.txt" | tail -1 | sed 's|TC_TESTRESULT ||')
-grep -q '^LOG|TC_TESTRESULT 26/26' "$WORK/console.txt" \
+grep -q '^LOG|TC_TESTRESULT 28/28' "$WORK/console.txt" \
     || { echo "FAIL: not every assertion held (saw ${TOTAL:-none})"; FAIL=1; }
 
 if grep -q '^LOG|TC_TESTFAIL' "$WORK/console.txt"; then

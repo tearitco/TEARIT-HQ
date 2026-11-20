@@ -125,6 +125,9 @@ static JSValue nb_dom_createProcessingInstruction(JSContext *ctx, JSValueConst t
     nb_set_owner_if_doc(ctx, w, this_val);
     return w;
 }
+static JSValue nb_live_doc_textContent_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_live_doc_textContent_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+
 /* document.implementation (row-31): webcomponents-lite.js does
  * `document.implementation.createHTMLDocument("inert")` at init and uses
  * the result as a scratch document to parse HTML strings via innerHTML
@@ -137,7 +140,14 @@ static JSValue make_fake_doc(JSContext *ctx) {
     JS_SetPropertyStr(ctx, d, "contentType", JS_NewString(ctx, "text/html"));
     JS_SetPropertyStr(ctx, d, "nodeType", JS_NewInt32(ctx, 9));
     JS_SetPropertyStr(ctx, d, "nodeName", JS_NewString(ctx, "#document"));
-    JS_SetPropertyStr(ctx, d, "textContent", JS_NULL);
+    {
+        JSAtom nm = JS_NewAtom(ctx, "textContent");
+        JS_DefinePropertyGetSet(ctx, d, nm,
+            JS_NewCFunction(ctx, nb_live_doc_textContent_get, "get textContent", 0),
+            JS_NewCFunction(ctx, nb_live_doc_textContent_set, "set textContent", 1),
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_CONFIGURABLE);
+        JS_FreeAtom(ctx, nm);
+    }
     JS_SetPropertyStr(ctx, d, "ownerDocument", JS_NULL);
     JS_SetPropertyStr(ctx, d, "doctype", JS_NULL);
     JS_SetPropertyStr(ctx, d, "createElement", JS_NewCFunction(ctx, nb_dom_createElement, "createElement", 1));
@@ -166,7 +176,14 @@ static JSValue nb_impl_createDocumentType(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, t, "name", (argc > 0) ? JS_DupValue(ctx, argv[0]) : JS_NewString(ctx, "html"));
     JS_SetPropertyStr(ctx, t, "publicId", (argc > 1) ? JS_DupValue(ctx, argv[1]) : JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, t, "systemId", (argc > 2) ? JS_DupValue(ctx, argv[2]) : JS_NewString(ctx, ""));
-    JS_SetPropertyStr(ctx, t, "textContent", JS_NULL);
+    {
+        JSAtom nm = JS_NewAtom(ctx, "textContent");
+        JS_DefinePropertyGetSet(ctx, t, nm,
+            JS_NewCFunction(ctx, nb_live_doc_textContent_get, "get textContent", 0),
+            JS_NewCFunction(ctx, nb_live_doc_textContent_set, "set textContent", 1),
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_CONFIGURABLE);
+        JS_FreeAtom(ctx, nm);
+    }
     JS_SetPropertyStr(ctx, t, "ownerDocument", JS_NULL);
     return t;
 }

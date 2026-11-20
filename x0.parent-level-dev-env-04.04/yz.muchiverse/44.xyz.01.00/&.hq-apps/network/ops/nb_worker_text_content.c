@@ -19,13 +19,12 @@ static JSValue nb_el_textContent_set(JSContext *ctx, JSValueConst this_val, int 
     /* Node.textContent: Document and DocumentType are a no-op; a Text node
      * (tag is NULL here) replaces its data; everything else replaces all
      * children with one real Text node, and an empty string adds none.
-     * Only null is special-cased to "": undefined converts like any other
-     * DOMString ("undefined"), as in a browser. */
+     * null/undefined become the empty string (nullable DOMString). */
     if (n->tag && !strcmp(n->tag, "#document")) return JS_UNDEFINED;
     if (!n->tag || !n->tag[0] || (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi")))) {   /* character-data node replaces its data */
         char *vl = NULL;
         const char *v = "";
-        if (argc > 0 && !JS_IsNull(argv[0])) {
+        if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) {
             v = (vl = JS_ToCString(ctx, argv[0]));
             if (!v) return JS_EXCEPTION;
         }
@@ -37,7 +36,7 @@ static JSValue nb_el_textContent_set(JSContext *ctx, JSValueConst this_val, int 
     }
     char *vl = NULL;
     const char *v = "";
-    if (argc > 0 && !JS_IsNull(argv[0])) {
+    if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) {
         v = (vl = JS_ToCString(ctx, argv[0]));
         if (!v) return JS_EXCEPTION;
     }

@@ -40,14 +40,13 @@ static void node_detach(NbNode *n) {
     n->parent = NULL;
     n->next_sibling = NULL;
 }
+static void orphan_add(NbNode *n);
 static void clear_children(NbNode *n) {
     while (n->first_child) {
         NbNode *c = n->first_child;
-        n->first_child = c->next_sibling;
-        if (n->last_child == c) n->last_child = NULL;
-        nb_node_free(c);
+        node_detach(c);
+        orphan_add(c);
     }
-    n->last_child = NULL;
 }
 static void orphan_add(NbNode *n) {
     n->next_sibling = (NbNode *)g_orphans;
