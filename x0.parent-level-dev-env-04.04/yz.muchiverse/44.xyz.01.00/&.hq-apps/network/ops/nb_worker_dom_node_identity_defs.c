@@ -6,9 +6,10 @@
  * per-context global object `__nb_protos` holds the constructor-chain
  * prototypes for element/text/document wrappers built by install_dom_classes. */
 #define PROTONAME "__nb_protos"
-#define PROTO_EL 0   /* element wrappers ride HTMLElement.prototype */
-#define PROTO_TEXT 1 /* text nodes ride Text.prototype */
-#define PROTO_DOC 2  /* the document object rides Document.prototype */
+#define PROTO_EL 0      /* element wrappers ride HTMLElement.prototype */
+#define PROTO_TEXT 1    /* text nodes ride Text.prototype */
+#define PROTO_DOC 2     /* the document object rides Document.prototype */
+#define PROTO_COMMENT 3 /* comment nodes ride Comment.prototype */
 
 /* upgrade a freshly built wrapper if a custom-element class is registered
  * for its tag (customElements upgrade-on-creation). Defined in the CE

@@ -468,6 +468,47 @@ static JSValue push_node(JSContext *ctx, NbNode *n);
 /* Node root/ownership helpers extracted (Phase 1, single-TU include). */
 #include "nb_worker_node_root.c"
 
+/* DOM Text/Comment constructors (undefined arg -> default empty per WebIDL). */
+static JSValue nb_Text_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
+    (void)new_target;
+    char *owned = NULL;
+    const char *v = "";
+    if (argc > 0 && !JS_IsUndefined(argv[0])) {
+        v = (owned = JS_ToCString(ctx, argv[0]));
+        if (!owned) return JS_EXCEPTION;
+    }
+    NbNode *n = calloc(1, sizeof(*n));
+    if (!n) { JS_FreeCString(ctx, owned); return JS_NULL; }
+    n->text = strdup(v ? v : "");
+    orphan_add(n);
+    JS_FreeCString(ctx, owned);
+    JSValue w = push_node(ctx, n);
+    JSValue gdoc = nb_global_document(ctx);
+    nb_set_owner_if_doc(ctx, w, gdoc);
+    JS_FreeValue(ctx, gdoc);
+    return w;
+}
+static JSValue nb_Comment_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
+    (void)new_target;
+    char *owned = NULL;
+    const char *v = "";
+    if (argc > 0 && !JS_IsUndefined(argv[0])) {
+        v = (owned = JS_ToCString(ctx, argv[0]));
+        if (!owned) return JS_EXCEPTION;
+    }
+    NbNode *n = calloc(1, sizeof(*n));
+    if (!n) { JS_FreeCString(ctx, owned); return JS_ThrowOutOfMemory(ctx); }
+    n->tag = strdup("#comment");
+    n->text = strdup(v ? v : "");
+    orphan_add(n);
+    JS_FreeCString(ctx, owned);
+    JSValue w = push_node(ctx, n);
+    JSValue gdoc = nb_global_document(ctx);
+    nb_set_owner_if_doc(ctx, w, gdoc);
+    JS_FreeValue(ctx, gdoc);
+    return w;
+}
+
 static void install_dom_classes(JSContext *ctx) {
     /* DOM class hierarchy base setup extracted (Phase 1, single-TU include). */
 #include "nb_worker_install_dom_base_body.c"

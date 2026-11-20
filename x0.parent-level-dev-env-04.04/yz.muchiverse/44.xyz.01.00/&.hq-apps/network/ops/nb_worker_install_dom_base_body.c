@@ -4,7 +4,9 @@
     JSValue Ef = JS_NewCFunction2(ctx, class_noop, "Element", 1, JS_CFUNC_constructor, 0);
     JSValue Hf = JS_NewCFunction2(ctx, class_noop, "HTMLElement", 1, JS_CFUNC_constructor, 0);
     JSValue Sf = JS_NewCFunction2(ctx, class_noop, "SVGElement", 1, JS_CFUNC_constructor, 0);
-    JSValue Tf = JS_NewCFunction2(ctx, class_noop, "Text", 1, JS_CFUNC_constructor, 0);
+    JSValue CDf = JS_NewCFunction2(ctx, class_noop, "CharacterData", 1, JS_CFUNC_constructor, 0);
+    JSValue Tf = JS_NewCFunction2(ctx, nb_Text_ctor, "Text", 1, JS_CFUNC_constructor, 0);
+    JSValue Cf = JS_NewCFunction2(ctx, nb_Comment_ctor, "Comment", 1, JS_CFUNC_constructor, 0);
     JSValue Df = JS_NewCFunction2(ctx, class_noop, "Document", 1, JS_CFUNC_constructor, 0);
     JSValue Af = JS_NewCFunction2(ctx, class_noop, "Animation", 1, JS_CFUNC_constructor, 0);
 

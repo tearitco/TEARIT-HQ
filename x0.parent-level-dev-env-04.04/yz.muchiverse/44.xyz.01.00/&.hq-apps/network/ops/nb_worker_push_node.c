@@ -31,7 +31,9 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         JSValue holder = JS_GetPropertyStr(ctx, g2, PROTONAME);
         JS_FreeValue(ctx, g2);
         if (JS_IsObject(holder)) {
-            int which = (n->tag && n->tag[0] && !is_comment) ? PROTO_EL : PROTO_TEXT;
+            int which = PROTO_TEXT;
+            if (n->tag && n->tag[0] && !is_comment) which = PROTO_EL;
+            else if (is_comment) which = PROTO_COMMENT;
             JSValue p = JS_GetPropertyUint32(ctx, holder, (uint32_t)which);
             if (JS_IsObject(p)) JS_SetPrototype(ctx, el, p);
             JS_FreeValue(ctx, p);

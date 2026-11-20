@@ -2,10 +2,10 @@
 static JSValue nb_dom_createComment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
     const char *v = "";
-    if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0]))
+    if (argc > 0) {
         v = (owned = JS_ToCString(ctx, argv[0]));
-    if (argc > 0 && !owned && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0]))
-        return JS_EXCEPTION;
+        if (!owned) return JS_EXCEPTION;
+    }
     NbNode *n = calloc(1, sizeof(*n));
     if (!n) { JS_FreeCString(ctx, owned); return JS_ThrowOutOfMemory(ctx); }
     n->tag = strdup("#comment");

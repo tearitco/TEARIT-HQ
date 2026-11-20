@@ -174,10 +174,14 @@ static JSValue nb_dom_body(JSContext *ctx, JSValueConst this_val, int argc, JSVa
  * empty <head> is created on first access (stays out of the render path). */
 static JSValue nb_dom_createTextNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *v = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : "";
+    const char *v = "";
+    if (argc > 0) {
+        v = (owned = JS_ToCString(ctx, argv[0]));
+        if (!owned) return JS_EXCEPTION;
+    }
     NbNode *n = calloc(1, sizeof(*n));
     if (!n) { JS_FreeCString(ctx, owned); return JS_NULL; }
-    n->text = strdup(v);
+    n->text = strdup(v ? v : "");
     orphan_add(n);
     JS_FreeCString(ctx, owned);
     JSValue w = push_node(ctx, n);
