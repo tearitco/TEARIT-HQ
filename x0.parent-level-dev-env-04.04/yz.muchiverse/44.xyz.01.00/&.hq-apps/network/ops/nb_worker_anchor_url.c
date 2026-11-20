@@ -178,6 +178,29 @@ static int nb_url_is_special_scheme(const char *proto) {
            !strcmp(proto, "wss:") || !strcmp(proto, "ftp:") || !strcmp(proto, "file:");
 }
 
+static int nb_url_default_port(const char *proto) {
+    if (!proto) return -1;
+    if (!strcmp(proto, "http:") || !strcmp(proto, "ws:")) return 80;
+    if (!strcmp(proto, "https:") || !strcmp(proto, "wss:")) return 443;
+    if (!strcmp(proto, "ftp:")) return 21;
+    return -1;
+}
+
+static void nb_url_normalize_port(const char *proto, char *host, size_t hlen, char *hostname, size_t hnlen, char *port, size_t plen) {
+    (void)host; (void)hlen; (void)hostname; (void)hnlen;
+    if (!proto || !port || !port[0]) return;
+    int dp = nb_url_default_port(proto);
+    if (dp < 0) return;
+    char *end = NULL;
+    long pv = strtol(port, &end, 10);
+    if (!end || *end != '\0') return;
+    if ((int)pv == dp) {
+        port[0] = 0;
+        /* host should be hostname without :port */
+        if (hostname && hostname[0] && host) snprintf(host, hlen, "%s", hostname);
+    }
+}
+
 static int nb_url_has_scheme(const char *url) {
     if (!url) return 0;
     const char *p = url;
@@ -243,23 +266,30 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     }
     JSValue tmp = JS_NewObject(ctx);
     install_location_parts(ctx, tmp, url);
-    char *proto = NULL, *host = NULL, *path = NULL, *search = NULL, *hash = NULL;
+    char *proto = NULL, *host = NULL, *hostname = NULL, *port = NULL, *path = NULL, *search = NULL, *hash = NULL;
     JSValue v;
     v = JS_GetPropertyStr(ctx, tmp, "protocol"); proto = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
     v = JS_GetPropertyStr(ctx, tmp, "host"); host = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
+    v = JS_GetPropertyStr(ctx, tmp, "hostname"); hostname = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
+    v = JS_GetPropertyStr(ctx, tmp, "port"); port = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
     v = JS_GetPropertyStr(ctx, tmp, "pathname"); path = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
     v = JS_GetPropertyStr(ctx, tmp, "search"); search = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
     v = JS_GetPropertyStr(ctx, tmp, "hash"); hash = JS_ToCString(ctx, v); JS_FreeValue(ctx, v);
     JS_FreeValue(ctx, tmp);
-    if (!proto || !host) {
-        JS_FreeCString(ctx, proto); JS_FreeCString(ctx, host); JS_FreeCString(ctx, path);
-        JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
+    if (!proto || !host || !hostname || !port) {
+        JS_FreeCString(ctx, proto); JS_FreeCString(ctx, host); JS_FreeCString(ctx, hostname);
+        JS_FreeCString(ctx, port); JS_FreeCString(ctx, path); JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
         snprintf(out, olen, "%s", url);
         return;
     }
+    char host_buf[1024], hostname_buf[1024], port_buf[16];
+    snprintf(host_buf, sizeof(host_buf), "%s", host);
+    snprintf(hostname_buf, sizeof(hostname_buf), "%s", hostname);
+    snprintf(port_buf, sizeof(port_buf), "%s", port);
+    nb_url_normalize_port(proto, host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
     /* ensure pathname for special schemes with authority */
     const char *use_path = path ? path : "";
-    if (nb_url_is_special_scheme(proto) && host[0] && use_path[0] == '\0') use_path = "/";
+    if (nb_url_is_special_scheme(proto) && host_buf[0] && use_path[0] == '\0') use_path = "/";
     char user[512], pass[512];
     nb_url_userinfo(url, user, sizeof(user), pass, sizeof(pass));
     char userinfo[1100]; userinfo[0] = 0;
@@ -267,9 +297,9 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
         if (pass[0]) snprintf(userinfo, sizeof(userinfo), "%s:%s@", user, pass);
         else snprintf(userinfo, sizeof(userinfo), "%s@", user);
     }
-    snprintf(out, olen, "%s//%s%s%s%s%s", proto, userinfo, host, use_path, search ? search : "", hash ? hash : "");
-    JS_FreeCString(ctx, proto); JS_FreeCString(ctx, host); JS_FreeCString(ctx, path);
-    JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
+    snprintf(out, olen, "%s//%s%s%s%s%s", proto, userinfo, host_buf, use_path, search ? search : "", hash ? hash : "");
+    JS_FreeCString(ctx, proto); JS_FreeCString(ctx, host); JS_FreeCString(ctx, hostname);
+    JS_FreeCString(ctx, port); JS_FreeCString(ctx, path); JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
 }
 
 static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
@@ -340,6 +370,22 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
 
     JSValue tmp = JS_NewObject(ctx);
     install_location_parts(ctx, tmp, url);
+    char *proto_s = NULL, *host_s = NULL, *hostname_s = NULL, *port_s = NULL;
+    if (magic == 1 || magic == 3) {
+        JSValue pv = JS_GetPropertyStr(ctx, tmp, "protocol"); proto_s = JS_ToCString(ctx, pv); JS_FreeValue(ctx, pv);
+        JSValue hv = JS_GetPropertyStr(ctx, tmp, "host"); host_s = JS_ToCString(ctx, hv); JS_FreeValue(ctx, hv);
+        JSValue nv = JS_GetPropertyStr(ctx, tmp, "hostname"); hostname_s = JS_ToCString(ctx, nv); JS_FreeValue(ctx, nv);
+        JSValue rv = JS_GetPropertyStr(ctx, tmp, "port"); port_s = JS_ToCString(ctx, rv); JS_FreeValue(ctx, rv);
+        char host_buf[1024], hostname_buf[1024], port_buf[16];
+        snprintf(host_buf, sizeof(host_buf), "%s", host_s ? host_s : "");
+        snprintf(hostname_buf, sizeof(hostname_buf), "%s", hostname_s ? hostname_s : "");
+        snprintf(port_buf, sizeof(port_buf), "%s", port_s ? port_s : "");
+        nb_url_normalize_port(proto_s ? proto_s : "", host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
+        JS_FreeCString(ctx, proto_s); JS_FreeCString(ctx, host_s); JS_FreeCString(ctx, hostname_s); JS_FreeCString(ctx, port_s);
+        JS_FreeValue(ctx, tmp);
+        if (magic == 1) return JS_NewString(ctx, host_buf);
+        return JS_NewString(ctx, port_buf);
+    }
     JSValue v = JS_GetPropertyStr(ctx, tmp, props[magic]);
     if (JS_IsUndefined(v)) {
         JS_FreeValue(ctx, v);
