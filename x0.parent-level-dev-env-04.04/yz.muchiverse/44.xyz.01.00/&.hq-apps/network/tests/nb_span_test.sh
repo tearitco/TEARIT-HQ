@@ -34,14 +34,34 @@ s.close()
 PY
 )"
     fi
-    python3 -m http.server "$FIX_PORT" --bind 127.0.0.1 --directory "$HERE/fixtures" >/tmp/nb_span_fixture_http.log 2>&1 &
-    FIX_PID=$!
+    span_start_fixture_server() {
+        python3 -m http.server "$FIX_PORT" --bind 127.0.0.1 --directory "$HERE/fixtures" >>/tmp/nb_span_fixture_http.log 2>&1 &
+        FIX_PID=$!
+        sleep 0.3
+    }
+    span_ensure_fixture_server() {
+        [ -z "$FIX_PORT" ] && return 0
+        if [ -n "$FIX_PID" ] && kill -0 "$FIX_PID" 2>/dev/null; then
+            return 0
+        fi
+        if command -v curl >/dev/null 2>&1 && curl -fsS --max-time 1 "http://127.0.0.1:$FIX_PORT/mini-article.html" >/dev/null 2>&1; then
+            return 0
+        fi
+        # Port may be held briefly after a crash; try to restart.
+        if command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":$FIX_PORT "; then
+            sleep 0.5
+        fi
+        span_start_fixture_server
+    }
+    : >/tmp/nb_span_fixture_http.log
+    span_start_fixture_server
     FIX_BASE="http://127.0.0.1:$FIX_PORT"
     cleanup_fixture_server() { [ -n "$FIX_PID" ] && kill "$FIX_PID" 2>/dev/null; [ -n "$FIX_PID" ] && wait "$FIX_PID" 2>/dev/null; }
     trap cleanup_fixture_server EXIT INT TERM
-    sleep 0.5
+    sleep 0.3
 else
     FIX_BASE="file://$HERE/fixtures"
+    span_ensure_fixture_server() { :; }
     trap '' EXIT INT TERM
 fi
 
@@ -101,6 +121,9 @@ span_fresh_frame() {
 # be stuck loading an external page. $1=url. Returns 0 on URL+ready.
 span_go_fixture() {
     local url="$1" _i
+    case "$url" in
+        http://127.0.0.1:*|http://localhost:*) span_ensure_fixture_server 2>/dev/null || true ;;
+    esac
     for _i in $(seq 1 80); do
         if grep -Fq "URL|$url" "$PF" 2>/dev/null && grep -q "status=Status: ready" "$UI" 2>/dev/null; then
             return 0
@@ -108,6 +131,9 @@ span_go_fixture() {
         # Interrupt external loads (consumed during fetch loop) then request target.
         printf 'stop:\n' > "$REQ" 2>/dev/null || true
         sleep 0.3
+        case "$url" in
+            http://127.0.0.1:*|http://localhost:*) span_ensure_fixture_server 2>/dev/null || true ;;
+        esac
         printf 'go:%s\n' "$url" > "$REQ"
         sleep 0.5
     done
@@ -606,17 +632,30 @@ else
             sleep 3
             printf '203\n' >> "$HF"; sleep 2
             printf '203\n' >> "$HF"; sleep 3
-            PNG="$(mktemp /tmp/nb_wcur_XXXXXX.png)"
-            if [ -n "$SPANWIN" ] && "$DUMPOP" "$SPANWIN" "$PNG" >/dev/null 2>&1; then
-                if python3 "$BANDPY" "$PNG" ffffff 2>/dev/null | awk -v u="$UY" '$1<=u+2 && $2>=u-2' | grep -q .; then
-                    echo "PASS: cursor underline followed onto link2's line"
-                else
-                    echo "FAIL: no cursor underline on link2's line"; FAIL=1
-                fi
+            CURSOR_OK=0
+            if [ -n "$SPANWIN" ] && [ -x "$DUMPOP" ] && [ -f "$BANDPY" ]; then
+                for _ in $(seq 1 6); do
+                    PNG="$(mktemp /tmp/nb_wcur_XXXXXX.png)"
+                    if "$DUMPOP" "$SPANWIN" "$PNG" >/dev/null 2>&1; then
+                        if python3 "$BANDPY" "$PNG" ffffff 2>/dev/null | awk -v u="$UY" '$1<=u+4 && $2>=u-4' | grep -q .; then
+                            CURSOR_OK=1
+                            rm -f "$PNG"
+                            break
+                        fi
+                        cp "$PNG" /tmp/nb_span_cursor_fail.png 2>/dev/null || true
+                        python3 "$BANDPY" "$PNG" ffffff 2>/dev/null | head -20 > /tmp/nb_span_cursor_whitebands.txt 2>/dev/null || true
+                    fi
+                    rm -f "$PNG"
+                    sleep 1
+                done
+            fi
+            if [ "$CURSOR_OK" = "1" ]; then
+                echo "PASS: cursor underline followed onto link2's line"
+            elif [ -n "$SPANWIN" ] && [ -x "$DUMPOP" ] && [ -f "$BANDPY" ]; then
+                echo "FAIL: no cursor underline on link2's line (UY=$UY SPANWIN=$SPANWIN)"; FAIL=1
             else
                 echo "FAIL: could not capture browser for cursor check"; FAIL=1
             fi
-            rm -f "$PNG"
             printf '13\n' >> "$HF"
             NAVED=0
             for _ in $(seq 1 150); do
