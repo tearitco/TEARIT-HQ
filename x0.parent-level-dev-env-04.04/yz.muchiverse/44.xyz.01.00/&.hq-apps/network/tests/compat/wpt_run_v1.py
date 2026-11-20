@@ -233,6 +233,42 @@ def infer_result(loaded_ok: bool, timed_out: bool, console_text: str, page_text:
     return "unknown", "no_clear_signal", signal, samples
 
 
+def fetch_dom_log_signal(paths: dict[str, Path], wait_s: float = 2.5) -> str:
+    """Best-effort: ask the browser for WPT harness #log summary via eval.
+    Returns extracted text (may include WPTLOG summary) or empty string."""
+    try:
+        req = paths["request"]
+        con = paths["console"]
+        before = read_text(con)
+        expr = (
+            "eval:(function(){"
+            "var l=document.getElementById('log');"
+            "if(!l)return 'WPTLOG no-log';"
+            "var t=l.textContent||'';"
+            "var m=t.match(/Found\\s+(\\d+)\\s+tests[\\s\\S]*?(\\d+)\\s+Pass[\\s\\S]*?(\\d+)\\s+Fail/);"
+            "if(m)return 'WPTLOG Found '+m[1]+' tests '+m[2]+' Pass '+m[3]+' Fail';"
+            "var p=(t.match(/\\bPass\\b/g)||[]).length;"
+            "var f=(t.match(/\\bFail\\b/g)||[]).length;"
+            "if(p||f)return 'WPTLOG Pass '+p+' Fail '+f;"
+            "return t.slice(0,300).replace(/\\s+/g,' ');"
+            "})()\n"
+        )
+        req.write_text(expr, encoding="utf-8")
+        time.sleep(wait_s)
+        after = read_text(con)
+        delta = console_delta(before, after)
+        # Extract eval result lines (=> ...)
+        out = []
+        for line in delta.splitlines():
+            if line.startswith("=>"):
+                out.append(line[2:])
+            elif "WPTLOG" in line:
+                out.append(line)
+        return "\n".join(out).strip()
+    except Exception:
+        return ""
+
+
 def write_artifacts(test_dir: Path, paths: dict[str, Path], extra: dict | None = None) -> dict[str, str]:
     artifacts: dict[str, str] = {}
     for key, name in [("page", "page.state.txt"), ("ui", "network-browser-hq_ui.txt"), ("status", "network_browser_status.state.txt"), ("console", "network_browser_console.txt")]:
@@ -405,9 +441,17 @@ def main() -> int:
                 loaded_ok = ok and ready and target_match
                 timed_out = (not loaded_ok) and (not ok and wait_ms >= args.timeout * 1000 * 0.95)
                 status, ekind, signal, samples = infer_result(loaded_ok, timed_out, cdelta, page_text)
+                dom_log = ""
+                if status == "unknown" and loaded_ok:
+                    dom_log = fetch_dom_log_signal(paths)
+                    if dom_log:
+                        status, ekind, signal, samples = infer_result(loaded_ok, timed_out, cdelta + "\n" + dom_log, page_text)
+                        entry["notes"].append("dom_log_signal")
                 entry["status"] = status
                 entry["error_kind"] = ekind
                 entry["detection"] = {"signal": signal, "samples": samples}
+                if dom_log:
+                    entry["detection"]["dom_log"] = dom_log[:1000]
                 entry["console_error_samples"] = samples[:5]
                 if not saw_progress:
                     entry["notes"].append("no navigation progress observed")
