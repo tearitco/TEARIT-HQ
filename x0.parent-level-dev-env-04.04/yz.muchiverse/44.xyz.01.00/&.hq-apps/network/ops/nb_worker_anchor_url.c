@@ -613,7 +613,7 @@ static int nb_url_parse_valid(const char *url) {
     if (!url || !url[0]) return 0;
     const char *sc = strstr(url, "://");
     if (sc) {
-        /* authority URL: validate port (narrow check to avoid regressions) */
+        /* authority URL: validate host/port (narrow checks to avoid regressions) */
         const char *auth = sc + 3;
         const char *ae = auth;
         while (*ae && *ae != '/' && *ae != '?' && *ae != '#') ae++;
@@ -624,6 +624,17 @@ static int nb_url_parse_valid(const char *url) {
         for (const char *p = hp; p < ae; p++) if (*p == ']') rb = p;
         const char *colon = NULL;
         for (const char *p = hp; p < ae; p++) if (*p == ':') { if (!rb || p > rb) colon = p; }
+        const char *host_end = colon ? colon : ae;
+        /* special schemes (except file) require non-empty host */
+        if (host_end == hp) {
+            size_t slen = (size_t)(sc - url);
+            char proto[64];
+            if (slen < sizeof(proto) - 1) {
+                memcpy(proto, url, slen); proto[slen] = ':'; proto[slen + 1] = 0;
+                for (size_t i = 0; proto[i]; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i] - 'A' + 'a');
+                if (nb_url_is_special_scheme(proto) && strcmp(proto, "file:") != 0) return 0;
+            }
+        }
         if (colon) {
             const char *port = colon + 1;
             if (*port != '\0') {
