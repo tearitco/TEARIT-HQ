@@ -553,6 +553,41 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     JS_FreeCString(ctx, port); JS_FreeCString(ctx, path); JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
 }
 
+static int nb_url_parse_valid(const char *url) {
+    if (!url || !url[0]) return 0;
+    const char *sc = strstr(url, "://");
+    if (sc) {
+        /* authority URL: validate port (narrow check to avoid regressions) */
+        const char *auth = sc + 3;
+        const char *ae = auth;
+        while (*ae && *ae != '/' && *ae != '?' && *ae != '#') ae++;
+        const char *at = NULL;
+        for (const char *p = auth; p < ae; p++) if (*p == '@') at = p;
+        const char *hp = at ? at + 1 : auth;
+        const char *rb = NULL;
+        for (const char *p = hp; p < ae; p++) if (*p == ']') rb = p;
+        const char *colon = NULL;
+        for (const char *p = hp; p < ae; p++) if (*p == ':') { if (!rb || p > rb) colon = p; }
+        if (colon) {
+            const char *port = colon + 1;
+            if (*port != '\0') {
+                for (const char *p = port; p < ae; p++) {
+                    if (*p < '0' || *p > '9') return 0;
+                }
+                /* parse value; handle overflow/large values as invalid */
+                unsigned long pv = 0;
+                for (const char *p = port; p < ae; p++) {
+                    pv = pv * 10 + (unsigned long)(*p - '0');
+                    if (pv > 65535UL) return 0;
+                }
+            }
+        }
+        return 1;
+    }
+    /* scheme:path (opaque or non-authority) - accept if has valid scheme */
+    return nb_url_has_scheme(url);
+}
+
 static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_NewString(ctx, "");
@@ -563,6 +598,9 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
     char resolved[4096];
     nb_resolve_href(h, resolved, sizeof(resolved));
     if (resolved[0]) {
+        if (!nb_url_parse_valid(resolved)) {
+            return JS_NewString(ctx, h);
+        }
         char serialized[4096];
         nb_serialize_url_href(ctx, resolved, serialized, sizeof(serialized));
         return JS_NewString(ctx, serialized[0] ? serialized : resolved);
@@ -602,6 +640,15 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
     snprintf(urlbuf, sizeof(urlbuf), "%s", url_raw);
     if (nb_url_has_special_scheme_prefix(urlbuf)) nb_url_replace_backslashes(urlbuf);
     const char *url = urlbuf;
+
+    if (resolved[0] && !nb_url_parse_valid(url)) {
+        /* parse failure */
+        switch (magic) {
+            case 0: return JS_NewString(ctx, ":");
+            case 7: return JS_NewString(ctx, "null");
+            default: return JS_NewString(ctx, "");
+        }
+    }
 
     /* opaque/non-authority scheme URLs (mailto:, data:, javascript:, etc.) */
     if (!strstr(url, "://") && nb_url_has_scheme(url)) {
