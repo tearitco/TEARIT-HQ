@@ -75,6 +75,12 @@ static void nb_ascii_lower(char *s) {
 static int nb_is_hex_digit(char c) {
     return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
 }
+static int nb_hex_val(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return 0;
+}
 /* Percent-encode URL component.
  * mode: 0=path, 1=query/search, 2=fragment/hash, 3=userinfo. opaque_path: 1 for opaque (no authority) path.
  * Encodes C0 controls, DEL, bytes >= 0x80, space (context-dependent), and
@@ -767,6 +773,11 @@ static int nb_url_parse_valid(const char *url) {
                     unsigned char c = (unsigned char)*p;
                     if (c <= 0x20 || c == 0x7F) return 0;
                     if (c == '<' || c == '>' || c == '^' || c == '|') return 0;
+                    if (c == '%' && (p + 2) < host_end &&
+                        nb_is_hex_digit(p[1]) && nb_is_hex_digit(p[2])) {
+                        unsigned char decoded = (unsigned char)((nb_hex_val(p[1]) << 4) | nb_hex_val(p[2]));
+                        if (decoded <= 0x20 || decoded == 0x7F) return 0;
+                    }
                 }
                 if (special) {
                     char host_tmp[512];
