@@ -683,7 +683,10 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
             case 0: return JS_NewString(ctx, proto[0] ? proto : "");
             case 1: case 2: case 3: case 8: case 9: return JS_NewString(ctx, "");
             case 4: { char enc[4096]; nb_percent_encode_min(path, enc, sizeof(enc), 0, 1); return JS_NewString(ctx, enc); }
-            case 5: { char enc[4096]; nb_percent_encode_min(search, enc, sizeof(enc), 1, 1); return JS_NewString(ctx, enc); }
+            case 5: {
+                if (strcmp(search, "?") == 0 || search[0] == '\0') return JS_NewString(ctx, "");
+                char enc[4096]; nb_percent_encode_min(search, enc, sizeof(enc), 1, 1); return JS_NewString(ctx, enc);
+            }
             case 6: {
                 if (strcmp(hash, "#") == 0 || hash[0] == '\0') return JS_NewString(ctx, "");
                 char enc[4096]; nb_percent_encode_min(hash, enc, sizeof(enc), 2, 1); return JS_NewString(ctx, enc);
@@ -746,15 +749,30 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
         JS_FreeValue(ctx, v);
         v = JS_NewString(ctx, "");
     }
-    if (magic == 4 || magic == 5) {
+    if (magic == 4) {
         const char *vs = JS_ToCString(ctx, v);
         if (vs) {
             char enc[4096];
-            int mode = (magic == 4) ? 0 : 1;
-            nb_percent_encode_min(vs, enc, sizeof(enc), mode, 0);
+            nb_percent_encode_min(vs, enc, sizeof(enc), 0, 0);
             JS_FreeCString(ctx, vs);
             JS_FreeValue(ctx, v);
             v = JS_NewString(ctx, enc);
+        }
+    } else if (magic == 5) {
+        const char *vs = JS_ToCString(ctx, v);
+        if (vs) {
+            /* empty query: search getter returns "" but serialization keeps "?" */
+            if (strcmp(vs, "?") == 0 || vs[0] == '\0') {
+                JS_FreeCString(ctx, vs);
+                JS_FreeValue(ctx, v);
+                v = JS_NewString(ctx, "");
+            } else {
+                char enc[4096];
+                nb_percent_encode_min(vs, enc, sizeof(enc), 1, 0);
+                JS_FreeCString(ctx, vs);
+                JS_FreeValue(ctx, v);
+                v = JS_NewString(ctx, enc);
+            }
         }
     } else if (magic == 6) {
         const char *vs = JS_ToCString(ctx, v);
