@@ -198,6 +198,10 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
     out[0] = 0;
     if (!ref) return;
     if (!base || !base[0]) base = "about:blank";
+    if (ref[0] == '\0') {
+        snprintf(out, olen, "%s", base);
+        return;
+    }
     /* fragment-only: keep base path+query, replace fragment */
     if (ref[0] == '#') {
         const char *bh = strchr(base, '#');
@@ -591,12 +595,18 @@ static int nb_url_parse_valid(const char *url) {
 static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_NewString(ctx, "");
+    if (!nb_attr_has(n, "href")) return JS_NewString(ctx, "");
     const char *h0 = nb_attr_get(n, "href");
-    if (!h0 || !h0[0]) {
-        return JS_NewString(ctx, h0 ? h0 : "");
-    }
     char href_attr[4096];
-    snprintf(href_attr, sizeof(href_attr), "%s", h0);
+    snprintf(href_attr, sizeof(href_attr), "%s", h0 ? h0 : "");
+    /* if attribute value is empty, resolve to base URL */
+    if (href_attr[0] == '\0') {
+        char base[4096];
+        nb_document_base_url(base, sizeof(base));
+        char serialized[4096];
+        nb_serialize_url_href(ctx, base, serialized, sizeof(serialized));
+        return JS_NewString(ctx, serialized[0] ? serialized : base);
+    }
     char resolved[4096];
     nb_resolve_href(href_attr, resolved, sizeof(resolved));
     if (resolved[0]) {
@@ -610,6 +620,11 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
     {
         char cleaned[4096];
         nb_url_clean_input(href_attr, cleaned, sizeof(cleaned));
+        if (cleaned[0] == '\0') {
+            char base[4096];
+            nb_document_base_url(base, sizeof(base));
+            return JS_NewString(ctx, base);
+        }
         return JS_NewString(ctx, cleaned);
     }
 }
@@ -630,15 +645,19 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
     static const char *props[] = {"protocol","host","hostname","port","pathname","search","hash","origin","username","password"};
     NbNode *n = get_this(ctx, this_val);
     if (!n || magic < 0 || magic > 9) return JS_NewString(ctx, "");
-    const char *h0 = nb_attr_get(n, "href");
-    if (!h0 || !h0[0]) {
+    if (!nb_attr_has(n, "href")) {
         if (magic == 0) return JS_NewString(ctx, ":");
         return JS_NewString(ctx, "");
     }
+    const char *h0 = nb_attr_get(n, "href");
     char href_attr[4096];
-    snprintf(href_attr, sizeof(href_attr), "%s", h0);
+    snprintf(href_attr, sizeof(href_attr), "%s", h0 ? h0 : "");
     char resolved[4096];
-    nb_resolve_href(href_attr, resolved, sizeof(resolved));
+    if (href_attr[0] == '\0') {
+        nb_document_base_url(resolved, sizeof(resolved));
+    } else {
+        nb_resolve_href(href_attr, resolved, sizeof(resolved));
+    }
     const char *url_raw = resolved[0] ? resolved : href_attr;
     char urlbuf[4096];
     snprintf(urlbuf, sizeof(urlbuf), "%s", url_raw);
