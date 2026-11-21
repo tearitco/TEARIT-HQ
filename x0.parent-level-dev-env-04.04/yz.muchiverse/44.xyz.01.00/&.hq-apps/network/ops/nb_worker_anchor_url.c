@@ -119,60 +119,61 @@ static void nb_percent_encode_min(const char *in, char *out, size_t olen, int mo
 
 
 
+static int nb_is_dot_char_seq(const char *s) {
+    if (!s) return 0;
+    if (s[0] == '.') return 1;
+    if (s[0] == '%' && (s[1] == '2') && (s[2] == 'e' || s[2] == 'E')) return 3;
+    return 0;
+}
+static int nb_match_single_dot_seg(const char *s, int *len) {
+    /* "." or "%2e"/"%2E" as a segment */
+    int n = nb_is_dot_char_seq(s);
+    if (!n) return 0;
+    if (n == 3) n = 3; else n = 1;
+    if (s[n] == '\0' || s[n] == '/') { *len = n; return 1; }
+    return 0;
+}
+static int nb_match_double_dot_seg(const char *s, int *len) {
+    int n1 = nb_is_dot_char_seq(s);
+    if (!n1) return 0;
+    int n2 = nb_is_dot_char_seq(s + n1);
+    if (!n2) return 0;
+    int n = n1 + n2;
+    if (s[n] == '\0' || s[n] == '/') { *len = n; return 1; }
+    return 0;
+}
+
 /* Remove dot segments from an absolute path (WHATWG/RFC 3986 merge+remove). */
 static void nb_remove_dot_segments(const char *in, char *out, size_t olen) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
-    char buf[4096];
-    size_t bl = 0;
-    const char *p = in;
-    while (*p) {
-        if (p[0] == '.' && p[1] == '.' && (p[2] == '/' || p[2] == '\0')) {
-            p += (p[2] == '/') ? 3 : 2;
-            while (bl > 0 && buf[bl - 1] != '/') bl--;
-            if (bl > 0) bl--; /* remove '/' */
-            while (bl > 0 && buf[bl - 1] != '/') bl--;
-            continue;
-        }
-        if (p[0] == '.' && (p[1] == '/' || p[1] == '\0')) {
-            p += (p[1] == '/') ? 2 : 1;
-            continue;
-        }
-        if (p[0] == '/' && p[1] == '.' && p[2] == '.' && (p[3] == '/' || p[3] == '\0')) {
-            p += 2; /* keep leading '/' logic by treating as '/../' -> '/..' step */
-            /* actually better handle '/..' as segment: replace with '/' and pop */
-            /* fallthrough to general copy? easier: specific handling */
-            /* restart logic: treat as '/../' equivalent */
-            /* consume '..' */
-            p += 1; /* now at '/' or end after '..' in this form? p was at '/', p+1 '.', p+2 '.', p+3 '/' or 0 */
-            /* easier to standardize: handle patterns on buffer/output logic */
-        }
-        /* copy one segment including leading logic: standard algorithm iterates input buffer */
-        break;
-    }
-    /* Standard remove_dot_segments algorithm */
+    /* Standard remove_dot_segments algorithm (RFC 3986 / WHATWG), recognizing
+     * percent-encoded dot segments (%2e/%2E). */
     char input[4096];
     snprintf(input, sizeof(input), "%s", in);
     char output[4096]; output[0] = 0;
     char *ip = input;
     while (*ip) {
-        if (strncmp(ip, "../", 3) == 0) { ip += 3; continue; }
-        if (strcmp(ip, "..") == 0) { ip += 2; continue; }
-        if (strncmp(ip, "./", 2) == 0) { ip += 2; continue; }
-        if (strcmp(ip, ".") == 0) { ip += 1; continue; }
-        if (strncmp(ip, "/./", 3) == 0) { memmove(ip, ip + 2, strlen(ip + 2) + 1); continue; }
-        if (strcmp(ip, "/.") == 0) { ip[1] = 0; continue; }
-        if (strncmp(ip, "/../", 4) == 0) {
-            memmove(ip, ip + 3, strlen(ip + 3) + 1);
-            /* remove last segment from output */
-            char *ls = strrchr(output, '/');
-            if (ls) *ls = 0; else output[0] = 0;
+        int seglen = 0;
+        if (nb_match_double_dot_seg(ip, &seglen)) {
+            if (ip[seglen] == '/') ip += seglen + 1; else ip += seglen;
             continue;
         }
-        if (strcmp(ip, "/..") == 0) {
-            strcpy(ip, "/");
-            char *ls = strrchr(output, '/');
-            if (ls) *ls = 0; else output[0] = 0;
+        if (nb_match_single_dot_seg(ip, &seglen)) {
+            if (ip[seglen] == '/') ip += seglen + 1; else ip += seglen;
             continue;
+        }
+        if (ip[0] == '/') {
+            if (nb_match_single_dot_seg(ip + 1, &seglen)) {
+                if (ip[1 + seglen] == '/') { memmove(ip, ip + 1 + seglen, strlen(ip + 1 + seglen) + 1); continue; }
+                else { strcpy(ip, "/"); continue; }
+            }
+            if (nb_match_double_dot_seg(ip + 1, &seglen)) {
+                if (ip[1 + seglen] == '/') memmove(ip, ip + 1 + seglen, strlen(ip + 1 + seglen) + 1);
+                else strcpy(ip, "/");
+                char *ls = strrchr(output, '/');
+                if (ls) *ls = 0; else output[0] = 0;
+                continue;
+            }
         }
         /* move first path segment (including initial / if any) to end of output */
         char *seg = ip;
