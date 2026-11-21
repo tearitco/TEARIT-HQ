@@ -745,6 +745,25 @@ static int nb_url_parse_valid(const char *url) {
                 if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f') ||
                       c == ':' || c == '.' || c == '%')) return 0;
             }
+        } else {
+            /* non-bracketed host: reject obvious forbidden ASCII code points for special schemes */
+            size_t slen = (size_t)(sc - url);
+            char proto[64];
+            int special = 0;
+            if (slen < sizeof(proto) - 1) {
+                memcpy(proto, url, slen); proto[slen] = ':'; proto[slen + 1] = 0;
+                for (size_t i = 0; proto[i]; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i] - 'A' + 'a');
+                special = nb_url_is_special_scheme(proto);
+            }
+            if (special) {
+                for (const char *p = hp; p < host_end; p++) {
+                    unsigned char c = (unsigned char)*p;
+                    if (c <= 0x20 || c == 0x7F ||
+                        c == '<' || c == '>' || c == '"' || c == '`' ||
+                        c == '{' || c == '}' || c == '|' || c == '\\' || c == '^')
+                        return 0;
+                }
+            }
         }
         if (colon) {
             const char *port = colon + 1;
