@@ -196,9 +196,19 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
         nb_normalize_url_path(out, olen);
         return;
     }
-    const char *rp = ref;
-    while (*rp && *rp != ':' && *rp != '/' && *rp != '?' && *rp != '#') rp++;
-    if (*rp == ':') {
+    /* detect valid scheme: ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ":" */
+    const char *rp = NULL;
+    if (ref[0] && ((ref[0] >= 'a' && ref[0] <= 'z') || (ref[0] >= 'A' && ref[0] <= 'Z'))) {
+        const char *p = ref + 1;
+        while (*p && *p != ':' && *p != '/' && *p != '?' && *p != '#') {
+            char c = *p;
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                  (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.')) break;
+            p++;
+        }
+        if (*p == ':') rp = p;
+    }
+    if (rp) {
         const char *scb = strstr(base, "://");
         if (scb) {
             /* same-scheme special URL: "http:foo" relative to http base may be path-relative */
