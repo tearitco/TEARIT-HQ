@@ -72,21 +72,44 @@ static void nb_ascii_lower(char *s) {
         if (c >= 'A' && c <= 'Z') *s = (char)(c - 'A' + 'a');
     }
 }
-/* Minimal percent-encoding: encode space as %20.
- * mode: 0=path, 1=query/search, 2=fragment/hash. opaque_path: 1 for opaque (no authority) path. */
+/* Percent-encode URL component.
+ * mode: 0=path, 1=query/search, 2=fragment/hash. opaque_path: 1 for opaque (no authority) path.
+ * Encodes C0 controls, DEL, bytes >= 0x80, space (context-dependent), and
+ * component-specific ASCII delimiters per WHATWG URL (best-effort subset). */
 static void nb_percent_encode_min(const char *in, char *out, size_t olen, int mode, int opaque_path) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
     size_t j = 0;
     for (size_t i = 0; in[i] && j + 1 < olen; i++) {
         unsigned char c = (unsigned char)in[i];
-        int encode_space = 0;
-        if (c == ' ') {
-            if (mode == 0) encode_space = !opaque_path; /* opaque paths keep spaces (best-effort) */
-            else encode_space = 1; /* query and fragment encode spaces */
+        int encode = 0;
+        /* preserve leading delimiter */
+        if (i == 0 && ((mode == 1 && c == '?') || (mode == 2 && c == '#'))) {
+            out[j++] = (char)c;
+            continue;
         }
-        if (encode_space) {
+        /* C0 controls, DEL, and non-ASCII bytes */
+        if (c <= 0x1F || c == 0x7F || c >= 0x80) encode = 1;
+        /* space */
+        if (c == ' ') {
+            if (mode == 0) encode = !opaque_path;
+            else encode = 1;
+        }
+        /* component-specific sets (best-effort WHATWG) */
+        if (!encode) {
+            if (mode == 2) { /* fragment */
+                if (c == '"' || c == '<' || c == '>' || c == '`') encode = 1;
+            } else if (mode == 1) { /* query */
+                if (c == '"' || c == '#' || c == '<' || c == '>') encode = 1;
+            } else { /* path */
+                if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}') encode = 1;
+            }
+        }
+        if (encode) {
             if (j + 3 >= olen) break;
-            out[j++] = '%'; out[j++] = '2'; out[j++] = '0';
+            static const char hex[] = "0123456789ABCDEF";
+            out[j++] = '%';
+            out[j++] = hex[(c >> 4) & 0xF];
+            out[j++] = hex[c & 0xF];
         } else {
             out[j++] = (char)c;
         }
