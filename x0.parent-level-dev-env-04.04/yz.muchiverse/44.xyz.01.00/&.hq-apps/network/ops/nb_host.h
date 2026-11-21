@@ -556,7 +556,7 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
     char protocol[32] = "";
     char host[1024]   = "";   /* hostname[:port] */
     char hostname[1024] = "";
-    char port[16]     = "";
+    char port[64]     = "";
     char pathname[2048] = "";
     char search[2048] = "";
     char hash[2048]   = "";

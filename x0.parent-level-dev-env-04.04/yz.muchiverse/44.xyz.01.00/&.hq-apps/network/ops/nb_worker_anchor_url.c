@@ -525,7 +525,7 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     char proto_buf[64];
     snprintf(proto_buf, sizeof(proto_buf), "%s", proto);
     nb_ascii_lower(proto_buf);
-    char host_buf[1024], hostname_buf[1024], port_buf[16];
+    char host_buf[1024], hostname_buf[1024], port_buf[64];
     snprintf(host_buf, sizeof(host_buf), "%s", host);
     snprintf(hostname_buf, sizeof(hostname_buf), "%s", hostname);
     snprintf(port_buf, sizeof(port_buf), "%s", port);
@@ -631,7 +631,7 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
         JSValue hv = JS_GetPropertyStr(ctx, tmp, "host"); host_s = JS_ToCString(ctx, hv); JS_FreeValue(ctx, hv);
         JSValue nv = JS_GetPropertyStr(ctx, tmp, "hostname"); hostname_s = JS_ToCString(ctx, nv); JS_FreeValue(ctx, nv);
         JSValue rv = JS_GetPropertyStr(ctx, tmp, "port"); port_s = JS_ToCString(ctx, rv); JS_FreeValue(ctx, rv);
-        char host_buf[1024], hostname_buf[1024], port_buf[16];
+        char host_buf[1024], hostname_buf[1024], port_buf[64];
         snprintf(host_buf, sizeof(host_buf), "%s", host_s ? host_s : "");
         snprintf(hostname_buf, sizeof(hostname_buf), "%s", hostname_s ? hostname_s : "");
         snprintf(port_buf, sizeof(port_buf), "%s", port_s ? port_s : "");
