@@ -75,51 +75,77 @@ static void nb_ascii_lower(char *s) {
 static int nb_is_hex_digit(char c) {
     return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
 }
+static int nb_hex_val(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return 0;
+}
+static int nb_url_should_encode(unsigned char c, int mode, int opaque_path) {
+    if (c <= 0x1F || c == 0x7F || c >= 0x80) return 1;
+    if (c == ' ') {
+        if (mode == 0) return !opaque_path;
+        return 1;
+    }
+    if (mode == 2) { /* fragment */
+        if (c == '"' || c == '<' || c == '>' || c == '`') return 1;
+    } else if (mode == 1) { /* query */
+        if (c == '"' || c == '#' || c == '<' || c == '>') return 1;
+    } else if (mode == 0) { /* path */
+        if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}') return 1;
+    } else if (mode == 3) { /* userinfo: path set + / : ; = @ [ \ ] ^ | */
+        if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}' ||
+            c == '/' || c == ':' || c == ';' || c == '=' || c == '@' ||
+            c == '[' || c == '\\' || c == ']' || c == '^' || c == '|') return 1;
+    }
+    return 0;
+}
 /* Percent-encode URL component.
  * mode: 0=path, 1=query/search, 2=fragment/hash, 3=userinfo. opaque_path: 1 for opaque (no authority) path.
  * Encodes C0 controls, DEL, bytes >= 0x80, space (context-dependent), and
  * component-specific ASCII delimiters per WHATWG URL (best-effort subset).
- * Preserves valid %XX sequences. */
+ * Preserves valid %XX sequences; decodes to raw byte if not in encode set. */
 static void nb_percent_encode_min(const char *in, char *out, size_t olen, int mode, int opaque_path) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
     size_t j = 0;
     for (size_t i = 0; in[i] && j + 1 < olen; i++) {
         unsigned char c = (unsigned char)in[i];
-        int encode = 0;
         /* preserve leading delimiter */
         if (i == 0 && ((mode == 1 && c == '?') || (mode == 2 && c == '#'))) {
             out[j++] = (char)c;
             continue;
         }
-        /* preserve valid percent-encoded sequences */
+        /* handle percent-encoded sequences */
         if (c == '%' && nb_is_hex_digit(in[i + 1]) && nb_is_hex_digit(in[i + 2])) {
-            if (j + 3 >= olen) break;
-            out[j++] = '%'; out[j++] = in[i + 1]; out[j++] = in[i + 2];
+            unsigned char decoded = (unsigned char)((nb_hex_val(in[i + 1]) << 4) | nb_hex_val(in[i + 2]));
+            /* preserve %2F in path to avoid creating path separators */
+            if (mode == 0 && decoded == '/') {
+                if (j + 3 >= olen) break;
+                out[j++] = '%'; out[j++] = '2'; out[j++] = 'F';
+                i += 2;
+                continue;
+            }
+            /* preserve percent sign encoding to avoid ambiguous literal % */
+            if (decoded == '%') {
+                if (j + 3 >= olen) break;
+                out[j++] = '%'; out[j++] = '2'; out[j++] = '5';
+                i += 2;
+                continue;
+            }
+            if (nb_url_should_encode(decoded, mode, opaque_path)) {
+                /* keep encoded (normalize to uppercase) */
+                if (j + 3 >= olen) break;
+                static const char hex[] = "0123456789ABCDEF";
+                out[j++] = '%';
+                out[j++] = hex[(decoded >> 4) & 0xF];
+                out[j++] = hex[decoded & 0xF];
+            } else {
+                out[j++] = (char)decoded;
+            }
             i += 2;
             continue;
         }
-        /* C0 controls, DEL, and non-ASCII bytes */
-        if (c <= 0x1F || c == 0x7F || c >= 0x80) encode = 1;
-        /* space */
-        if (c == ' ') {
-            if (mode == 0) encode = !opaque_path;
-            else encode = 1;
-        }
-        /* component-specific sets (best-effort WHATWG) */
-        if (!encode) {
-            if (mode == 2) { /* fragment */
-                if (c == '"' || c == '<' || c == '>' || c == '`') encode = 1;
-            } else if (mode == 1) { /* query */
-                if (c == '"' || c == '#' || c == '<' || c == '>') encode = 1;
-            } else if (mode == 0) { /* path */
-                if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}') encode = 1;
-            } else if (mode == 3) { /* userinfo: path set + / : ; = @ [ \ ] ^ | */
-                if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}' ||
-                    c == '/' || c == ':' || c == ';' || c == '=' || c == '@' ||
-                    c == '[' || c == '\\' || c == ']' || c == '^' || c == '|') encode = 1;
-            }
-        }
-        if (encode) {
+        if (nb_url_should_encode(c, mode, opaque_path)) {
             if (j + 3 >= olen) break;
             static const char hex[] = "0123456789ABCDEF";
             out[j++] = '%';
