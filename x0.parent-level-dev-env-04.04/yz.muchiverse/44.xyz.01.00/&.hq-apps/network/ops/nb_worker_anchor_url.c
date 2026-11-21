@@ -762,6 +762,10 @@ static int nb_url_parse_valid(const char *url) {
                 special = nb_url_is_special_scheme(proto);
             }
             if (special && host_end > hp) {
+                /* space in special-scheme host is invalid */
+                for (const char *p = hp; p < host_end; p++) {
+                    if (*p == ' ') return 0;
+                }
                 char host_tmp[512];
                 size_t hlen = (size_t)(host_end - hp);
                 if (hlen < sizeof(host_tmp)) {
