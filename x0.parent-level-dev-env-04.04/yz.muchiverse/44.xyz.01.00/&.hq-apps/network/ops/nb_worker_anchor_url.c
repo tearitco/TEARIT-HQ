@@ -466,15 +466,7 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
             }
         }
         snprintf(out, olen, "%s", ref);
-        {
-            char _rp[64];
-            size_t _rsl = (size_t)(rp - ref);
-            size_t _rl = _rsl < sizeof(_rp)-2 ? _rsl : sizeof(_rp)-2;
-            memcpy(_rp, ref, _rl); _rp[_rl] = ':'; _rp[_rl+1] = 0;
-            for (size_t _i = 0; _rp[_i]; _i++) if (_rp[_i] >= 'A' && _rp[_i] <= 'Z') _rp[_i] = (char)(_rp[_i]-'A'+'a');
-            if (nb_url_is_special_scheme(_rp) || strstr(out, "://"))
-                nb_normalize_url_path(out, olen);
-        }
+        nb_normalize_url_path(out, olen);
         return;
     }
     const char *sc = strstr(base, "://");
