@@ -721,6 +721,18 @@ static int nb_url_parse_valid(const char *url) {
                 if (nb_url_is_special_scheme(proto) && strcmp(proto, "file:") != 0) return 0;
             }
         }
+        /* bracketed host must look like IPv6 (narrow validation) */
+        if (host_end > hp && *hp == '[') {
+            const char *rb2 = NULL;
+            for (const char *p = hp; p < host_end; p++) if (*p == ']') { rb2 = p; break; }
+            if (!rb2 || rb2 != host_end - 1) return 0;
+            if (rb2 == hp + 1) return 0; /* [] */
+            for (const char *p = hp + 1; p < rb2; p++) {
+                unsigned char c = (unsigned char)*p;
+                if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f') ||
+                      c == ':' || c == '.' || c == '%')) return 0;
+            }
+        }
         if (colon) {
             const char *port = colon + 1;
             if (*port != '\0') {
