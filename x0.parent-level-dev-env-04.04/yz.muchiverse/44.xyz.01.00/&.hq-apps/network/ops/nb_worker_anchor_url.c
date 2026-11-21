@@ -64,6 +64,15 @@ static void nb_url_replace_backslashes(char *s) {
     for (; *s; s++) if (*s == '\\') *s = '/';
 }
 
+static void nb_ascii_lower(char *s) {
+    if (!s) return;
+    for (; *s; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c >= 'A' && c <= 'Z') *s = (char)(c - 'A' + 'a');
+    }
+}
+
+
 /* Remove dot segments from an absolute path (WHATWG/RFC 3986 merge+remove). */
 static void nb_remove_dot_segments(const char *in, char *out, size_t olen) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
@@ -485,14 +494,21 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
         snprintf(out, olen, "%s", url);
         return;
     }
+    char proto_buf[64];
+    snprintf(proto_buf, sizeof(proto_buf), "%s", proto);
+    nb_ascii_lower(proto_buf);
     char host_buf[1024], hostname_buf[1024], port_buf[16];
     snprintf(host_buf, sizeof(host_buf), "%s", host);
     snprintf(hostname_buf, sizeof(hostname_buf), "%s", hostname);
     snprintf(port_buf, sizeof(port_buf), "%s", port);
-    nb_url_normalize_port(proto, host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
+    nb_url_normalize_port(proto_buf, host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
+    nb_ascii_lower(hostname_buf);
+    /* rebuild host_buf from (possibly lowercased) hostname and port */
+    if (port_buf[0]) snprintf(host_buf, sizeof(host_buf), "%s:%s", hostname_buf, port_buf);
+    else snprintf(host_buf, sizeof(host_buf), "%s", hostname_buf);
     /* ensure pathname for special schemes with authority */
     const char *use_path = path ? path : "";
-    if (nb_url_is_special_scheme(proto) && host_buf[0] && use_path[0] == '\0') use_path = "/";
+    if (nb_url_is_special_scheme(proto_buf) && host_buf[0] && use_path[0] == '\0') use_path = "/";
     char user[512], pass[512];
     nb_url_userinfo(url, user, sizeof(user), pass, sizeof(pass));
     char userinfo[1100]; userinfo[0] = 0;
@@ -500,7 +516,7 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
         if (pass[0]) snprintf(userinfo, sizeof(userinfo), "%s:%s@", user, pass);
         else snprintf(userinfo, sizeof(userinfo), "%s@", user);
     }
-    snprintf(out, olen, "%s//%s%s%s%s%s", proto, userinfo, host_buf, use_path, search ? search : "", hash ? hash : "");
+    snprintf(out, olen, "%s//%s%s%s%s%s", proto_buf, userinfo, host_buf, use_path, search ? search : "", hash ? hash : "");
     JS_FreeCString(ctx, proto); JS_FreeCString(ctx, host); JS_FreeCString(ctx, hostname);
     JS_FreeCString(ctx, port); JS_FreeCString(ctx, path); JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
 }
@@ -588,10 +604,35 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
         snprintf(hostname_buf, sizeof(hostname_buf), "%s", hostname_s ? hostname_s : "");
         snprintf(port_buf, sizeof(port_buf), "%s", port_s ? port_s : "");
         nb_url_normalize_port(proto_s ? proto_s : "", host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
+        nb_ascii_lower(hostname_buf);
+        if (port_buf[0]) snprintf(host_buf, sizeof(host_buf), "%s:%s", hostname_buf, port_buf);
+        else snprintf(host_buf, sizeof(host_buf), "%s", hostname_buf);
         JS_FreeCString(ctx, proto_s); JS_FreeCString(ctx, host_s); JS_FreeCString(ctx, hostname_s); JS_FreeCString(ctx, port_s);
         JS_FreeValue(ctx, tmp);
         if (magic == 1) return JS_NewString(ctx, host_buf);
         return JS_NewString(ctx, port_buf);
+    }
+    if (magic == 0) {
+        JSValue pv = JS_GetPropertyStr(ctx, tmp, "protocol");
+        const char *ps = JS_ToCString(ctx, pv);
+        char pbuf[64];
+        snprintf(pbuf, sizeof(pbuf), "%s", ps ? ps : "");
+        nb_ascii_lower(pbuf);
+        JS_FreeCString(ctx, ps);
+        JS_FreeValue(ctx, pv);
+        JS_FreeValue(ctx, tmp);
+        return JS_NewString(ctx, pbuf);
+    }
+    if (magic == 2) {
+        JSValue hv = JS_GetPropertyStr(ctx, tmp, "hostname");
+        const char *hs = JS_ToCString(ctx, hv);
+        char hbuf[1024];
+        snprintf(hbuf, sizeof(hbuf), "%s", hs ? hs : "");
+        nb_ascii_lower(hbuf);
+        JS_FreeCString(ctx, hs);
+        JS_FreeValue(ctx, hv);
+        JS_FreeValue(ctx, tmp);
+        return JS_NewString(ctx, hbuf);
     }
     JSValue v = JS_GetPropertyStr(ctx, tmp, props[magic]);
     if (JS_IsUndefined(v)) {
