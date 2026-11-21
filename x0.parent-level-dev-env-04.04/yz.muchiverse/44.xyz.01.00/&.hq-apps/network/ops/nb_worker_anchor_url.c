@@ -761,18 +761,22 @@ static int nb_url_parse_valid(const char *url) {
                 for (size_t i = 0; proto[i]; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i] - 'A' + 'a');
                 special = nb_url_is_special_scheme(proto);
             }
-            if (special && host_end > hp) {
-                /* space in special-scheme host is invalid */
+            if (host_end > hp) {
+                /* forbidden ASCII in host: space for any scheme; <>^| for non-special and special */
                 for (const char *p = hp; p < host_end; p++) {
-                    if (*p == ' ') return 0;
+                    unsigned char c = (unsigned char)*p;
+                    if (c == ' ') return 0;
+                    if (c == '<' || c == '>' || c == '^' || c == '|') return 0;
                 }
-                char host_tmp[512];
-                size_t hlen = (size_t)(host_end - hp);
-                if (hlen < sizeof(host_tmp)) {
-                    memcpy(host_tmp, hp, hlen); host_tmp[hlen] = 0;
-                    char ipv4[64];
-                    int r = nb_ipv4_parse_host(host_tmp, ipv4, sizeof(ipv4));
-                    if (r < 0) return 0;
+                if (special) {
+                    char host_tmp[512];
+                    size_t hlen = (size_t)(host_end - hp);
+                    if (hlen < sizeof(host_tmp)) {
+                        memcpy(host_tmp, hp, hlen); host_tmp[hlen] = 0;
+                        char ipv4[64];
+                        int r = nb_ipv4_parse_host(host_tmp, ipv4, sizeof(ipv4));
+                        if (r < 0) return 0;
+                    }
                 }
             }
         }
