@@ -749,8 +749,9 @@ static int nb_url_parse_valid(const char *url) {
         const char *colon = NULL;
         for (const char *p = hp; p < ae; p++) if (*p == ':') { if (!rb || p > rb) colon = p; }
         const char *host_end = colon ? colon : ae;
-        /* special schemes (except file) require non-empty host */
+        /* empty host with port is invalid; special schemes (except file) require non-empty host */
         if (host_end == hp) {
+            if (colon) return 0;
             size_t slen = (size_t)(sc - url);
             char proto[64];
             if (slen < sizeof(proto) - 1) {
