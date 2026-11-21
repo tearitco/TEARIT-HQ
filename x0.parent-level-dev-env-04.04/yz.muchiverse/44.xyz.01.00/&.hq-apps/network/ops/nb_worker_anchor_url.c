@@ -48,7 +48,105 @@ static int nb_url_is_special_scheme(const char *proto) {
            !strcmp(proto, "wss:") || !strcmp(proto, "ftp:") || !strcmp(proto, "file:");
 }
 
+/* Remove dot segments from an absolute path (WHATWG/RFC 3986 merge+remove). */
+static void nb_remove_dot_segments(const char *in, char *out, size_t olen) {
+    if (!in || olen == 0) { if (olen) out[0] = 0; return; }
+    char buf[4096];
+    size_t bl = 0;
+    const char *p = in;
+    while (*p) {
+        if (p[0] == '.' && p[1] == '.' && (p[2] == '/' || p[2] == '\0')) {
+            p += (p[2] == '/') ? 3 : 2;
+            while (bl > 0 && buf[bl - 1] != '/') bl--;
+            if (bl > 0) bl--; /* remove '/' */
+            while (bl > 0 && buf[bl - 1] != '/') bl--;
+            continue;
+        }
+        if (p[0] == '.' && (p[1] == '/' || p[1] == '\0')) {
+            p += (p[1] == '/') ? 2 : 1;
+            continue;
+        }
+        if (p[0] == '/' && p[1] == '.' && p[2] == '.' && (p[3] == '/' || p[3] == '\0')) {
+            p += 2; /* keep leading '/' logic by treating as '/../' -> '/..' step */
+            /* actually better handle '/..' as segment: replace with '/' and pop */
+            /* fallthrough to general copy? easier: specific handling */
+            /* restart logic: treat as '/../' equivalent */
+            /* consume '..' */
+            p += 1; /* now at '/' or end after '..' in this form? p was at '/', p+1 '.', p+2 '.', p+3 '/' or 0 */
+            /* easier to standardize: handle patterns on buffer/output logic */
+        }
+        /* copy one segment including leading logic: standard algorithm iterates input buffer */
+        break;
+    }
+    /* Standard remove_dot_segments algorithm */
+    char input[4096];
+    snprintf(input, sizeof(input), "%s", in);
+    char output[4096]; output[0] = 0;
+    char *ip = input;
+    while (*ip) {
+        if (strncmp(ip, "../", 3) == 0) { ip += 3; continue; }
+        if (strcmp(ip, "..") == 0) { ip += 2; continue; }
+        if (strncmp(ip, "./", 2) == 0) { ip += 2; continue; }
+        if (strcmp(ip, ".") == 0) { ip += 1; continue; }
+        if (strncmp(ip, "/./", 3) == 0) { memmove(ip, ip + 2, strlen(ip + 2) + 1); continue; }
+        if (strcmp(ip, "/.") == 0) { ip[1] = 0; continue; }
+        if (strncmp(ip, "/../", 4) == 0) {
+            memmove(ip, ip + 3, strlen(ip + 3) + 1);
+            /* remove last segment from output */
+            char *ls = strrchr(output, '/');
+            if (ls) *ls = 0; else output[0] = 0;
+            continue;
+        }
+        if (strcmp(ip, "/..") == 0) {
+            strcpy(ip, "/");
+            char *ls = strrchr(output, '/');
+            if (ls) *ls = 0; else output[0] = 0;
+            continue;
+        }
+        /* move first path segment (including initial / if any) to end of output */
+        char *seg = ip;
+        if (*seg == '/') seg++;
+        while (*seg && *seg != '/') seg++;
+        size_t n = (size_t)(seg - ip);
+        size_t cur = strlen(output);
+        if (cur + n + 1 < sizeof(output)) {
+            memcpy(output + cur, ip, n);
+            output[cur + n] = 0;
+        }
+        memmove(ip, ip + n, strlen(ip + n) + 1);
+    }
+    snprintf(out, olen, "%s", output[0] ? output : "/");
+}
+
 /* Resolve `ref` against `base`. */
+static void nb_normalize_url_path(char *url, size_t olen) {
+    /* normalize path component (between authority end and ?/#) */
+    char *sc = strstr(url, "://");
+    if (!sc) return;
+    char *hp = sc + 3;
+    char *path_start = strchr(hp, '/');
+    if (!path_start) return;
+    char *q = strchr(path_start, '?');
+    char *h = strchr(path_start, '#');
+    char *path_end = path_start + strlen(path_start);
+    if (q && q < path_end) path_end = q;
+    if (h && h < path_end) path_end = h;
+    char path[4096];
+    size_t pl = (size_t)(path_end - path_start);
+    if (pl >= sizeof(path)) pl = sizeof(path) - 1;
+    memcpy(path, path_start, pl); path[pl] = 0;
+    char norm[4096];
+    nb_remove_dot_segments(path, norm, sizeof(norm));
+    if (strcmp(norm, path) == 0) return;
+    char suffix[4096];
+    snprintf(suffix, sizeof(suffix), "%s", path_end);
+    /* rebuild: prefix + norm + suffix */
+    size_t prefix_len = (size_t)(path_start - url);
+    char rebuilt[4096];
+    snprintf(rebuilt, sizeof(rebuilt), "%.*s%s%s", (int)prefix_len, url, norm, suffix);
+    snprintf(url, olen, "%s", rebuilt);
+}
+
 static void nb_resolve_against(const char *ref, const char *base, char *out, size_t olen) {
     out[0] = 0;
     if (!ref) return;
@@ -79,6 +177,7 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
         memcpy(out, base, bl);
         out[bl] = 0;
         strncat(out, ref, olen - strlen(out) - 1);
+        nb_normalize_url_path(out, olen);
         return;
     }
     const char *rp = ref;
@@ -115,6 +214,7 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
                                 snprintf(out, olen, "%.*s%s", (int)(hostslash - base), base, after);
                             else
                                 snprintf(out, olen, "%s%s", base, after);
+                            nb_normalize_url_path(out, olen);
                             return;
                         }
                         /* path-relative: scheme:path -> merge with base directory */
@@ -140,6 +240,7 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
                         } else {
                             snprintf(out, olen, "%s", ref);
                         }
+                        nb_normalize_url_path(out, olen);
                         return;
                     }
                 }
@@ -151,6 +252,7 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
     if (strncmp(ref, "//", 2) == 0) {
         if (sc) snprintf(out, olen, "%.*s%s", (int)(sc - base + 1), base, ref);
         else snprintf(out, olen, "%s", ref);
+        nb_normalize_url_path(out, olen);
         return;
     }
     const char *hp = sc ? sc + 3 : NULL;
@@ -159,6 +261,7 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
         if (sc && hostslash) snprintf(out, olen, "%.*s%s", (int)(hostslash - base), base, ref);
         else if (sc) snprintf(out, olen, "%s%s", base, ref);
         else snprintf(out, olen, "%s", ref);
+        nb_normalize_url_path(out, olen);
         return;
     }
     /* relative path: against base's directory (path up to last '/' before ?/#) */
@@ -182,6 +285,7 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
         if (lst) snprintf(out, olen, "%.*s%s", (int)(lst - base + 1), base, ref);
         else snprintf(out, olen, "%s", ref);
     }
+    nb_normalize_url_path(out, olen);
 }
 
 static void nb_document_base_url(char *out, size_t olen) {
