@@ -793,6 +793,7 @@ static int nb_url_parse_valid(const char *url) {
                             nb_is_hex_digit(p[1]) && nb_is_hex_digit(p[2])) {
                             unsigned char decoded = (unsigned char)((nb_hex_val(p[1]) << 4) | nb_hex_val(p[2]));
                             if (decoded <= 0x20 || decoded == 0x7F) return 0;
+                            if (special && decoded >= 0x80) return 0;
                             if (decoded == '<' || decoded == '>' || decoded == '"' || decoded == '`' ||
                                 decoded == '{' || decoded == '}' || decoded == '|' || decoded == '\\' || decoded == '^' ||
                                 decoded == '/' || decoded == ':' || decoded == '?' || decoded == '#' ||
