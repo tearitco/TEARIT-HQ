@@ -747,6 +747,14 @@ static int nb_url_parse_valid(const char *url) {
             }
         }
         if (colon) {
+            /* file URLs cannot have a port */
+            size_t slen = (size_t)(sc - url);
+            char proto[64];
+            if (slen < sizeof(proto) - 1) {
+                memcpy(proto, url, slen); proto[slen] = ':'; proto[slen + 1] = 0;
+                for (size_t i = 0; proto[i]; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i] - 'A' + 'a');
+                if (strcmp(proto, "file:") == 0) return 0;
+            }
             const char *port = colon + 1;
             if (*port != '\0') {
                 for (const char *p = port; p < ae; p++) {
