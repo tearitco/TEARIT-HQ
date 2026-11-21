@@ -42,6 +42,12 @@ static NbNode *nb_find_base_href_node(void) {
     return NULL;
 }
 
+static int nb_url_is_special_scheme(const char *proto) {
+    if (!proto) return 0;
+    return !strcmp(proto, "http:") || !strcmp(proto, "https:") || !strcmp(proto, "ws:") ||
+           !strcmp(proto, "wss:") || !strcmp(proto, "ftp:") || !strcmp(proto, "file:");
+}
+
 /* Resolve `ref` against `base`. */
 static void nb_resolve_against(const char *ref, const char *base, char *out, size_t olen) {
     out[0] = 0;
@@ -77,7 +83,70 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
     }
     const char *rp = ref;
     while (*rp && *rp != ':' && *rp != '/' && *rp != '?' && *rp != '#') rp++;
-    if (*rp == ':') { snprintf(out, olen, "%s", ref); return; }
+    if (*rp == ':') {
+        const char *scb = strstr(base, "://");
+        if (scb) {
+            /* same-scheme special URL: "http:foo" relative to http base may be path-relative */
+            size_t rsl = (size_t)(rp - ref);
+            size_t bsl = (size_t)(scb - base);
+            if (rsl == bsl) {
+                int same = 1;
+                for (size_t i = 0; i < rsl; i++) {
+                    unsigned char a = (unsigned char)ref[i], b = (unsigned char)base[i];
+                    if (a >= 'A' && a <= 'Z') a = (unsigned char)(a - 'A' + 'a');
+                    if (b >= 'A' && b <= 'Z') b = (unsigned char)(b - 'A' + 'a');
+                    if (a != b) { same = 0; break; }
+                }
+                char rproto[64]; char bproto[64];
+                size_t rl = rsl < sizeof(rproto)-2 ? rsl : sizeof(rproto)-2;
+                size_t bl = bsl < sizeof(bproto)-2 ? bsl : sizeof(bproto)-2;
+                memcpy(rproto, ref, rl); rproto[rl] = ':'; rproto[rl+1] = 0;
+                memcpy(bproto, base, bl); bproto[bl] = ':'; bproto[bl+1] = 0;
+                for (size_t i = 0; rproto[i]; i++) if (rproto[i] >= 'A' && rproto[i] <= 'Z') rproto[i] = (char)(rproto[i]-'A'+'a');
+                for (size_t i = 0; bproto[i]; i++) if (bproto[i] >= 'A' && bproto[i] <= 'Z') bproto[i] = (char)(bproto[i]-'A'+'a');
+                if (same && nb_url_is_special_scheme(rproto) && nb_url_is_special_scheme(bproto)) {
+                    const char *after = rp + 1;
+                    if (strncmp(after, "//", 2) != 0) {
+                        if (*after == '/') {
+                            /* absolute-path: scheme:/path -> scheme://host/path */
+                            const char *hp = scb + 3;
+                            const char *hostslash = strchr(hp, '/');
+                            if (hostslash)
+                                snprintf(out, olen, "%.*s%s", (int)(hostslash - base), base, after);
+                            else
+                                snprintf(out, olen, "%s%s", base, after);
+                            return;
+                        }
+                        /* path-relative: scheme:path -> merge with base directory */
+                        const char *rel = after;
+                        const char *sc = scb;
+                        const char *hp = sc ? sc + 3 : NULL;
+                        const char *hostslash = hp ? strchr(hp, '/') : NULL;
+                        if (sc && hp) {
+                            const char *path_start = hostslash ? hostslash : (base + strlen(base));
+                            const char *base_q = strchr(path_start, '?');
+                            const char *base_h = strchr(path_start, '#');
+                            const char *path_end = base + strlen(base);
+                            if (base_q && base_q < path_end) path_end = base_q;
+                            if (base_h && base_h < path_end) path_end = base_h;
+                            const char *dlast = NULL;
+                            for (const char *p = path_start; p < path_end; p++) if (*p == '/') dlast = p;
+                            if (dlast)
+                                snprintf(out, olen, "%.*s%s", (int)(dlast - base + 1), base, rel);
+                            else if (hostslash)
+                                snprintf(out, olen, "%.*s%s", (int)(hostslash - base + 1), base, rel);
+                            else
+                                snprintf(out, olen, "%s/%s", base, rel);
+                        } else {
+                            snprintf(out, olen, "%s", ref);
+                        }
+                        return;
+                    }
+                }
+            }
+        }
+        snprintf(out, olen, "%s", ref); return;
+    }
     const char *sc = strstr(base, "://");
     if (strncmp(ref, "//", 2) == 0) {
         if (sc) snprintf(out, olen, "%.*s%s", (int)(sc - base + 1), base, ref);
@@ -170,12 +239,6 @@ static void nb_url_userinfo(const char *url, char *user, size_t ulen, char *pass
         size_t un = (size_t)(at - auth); if (un >= ulen) un = ulen - 1;
         memcpy(user, auth, un); user[un] = 0;
     }
-}
-
-static int nb_url_is_special_scheme(const char *proto) {
-    if (!proto) return 0;
-    return !strcmp(proto, "http:") || !strcmp(proto, "https:") || !strcmp(proto, "ws:") ||
-           !strcmp(proto, "wss:") || !strcmp(proto, "ftp:") || !strcmp(proto, "file:");
 }
 
 static int nb_url_default_port(const char *proto) {
