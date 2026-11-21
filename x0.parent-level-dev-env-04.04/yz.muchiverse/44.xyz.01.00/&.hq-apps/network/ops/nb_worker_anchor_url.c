@@ -787,7 +787,7 @@ static int nb_url_parse_valid(const char *url) {
                     if (c <= 0x20 || c == 0x7F) return 0;
                     if (c == '<' || c == '>' || c == '"' || c == '`' ||
                         c == '{' || c == '}' || c == '|' || c == '\\' || c == '^' ||
-                        c == ':') return 0;
+                        c == ':' || c == '[' || c == ']') return 0;
                     if (c == '%') {
                         if ((p + 2) < host_end &&
                             nb_is_hex_digit(p[1]) && nb_is_hex_digit(p[2])) {
