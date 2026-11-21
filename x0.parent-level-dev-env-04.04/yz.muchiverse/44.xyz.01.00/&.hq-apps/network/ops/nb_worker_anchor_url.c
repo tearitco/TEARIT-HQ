@@ -417,16 +417,18 @@ static int nb_url_default_port(const char *proto) {
 }
 
 static void nb_url_normalize_port(const char *proto, char *host, size_t hlen, char *hostname, size_t hnlen, char *port, size_t plen) {
-    (void)host; (void)hlen; (void)hostname; (void)hnlen;
-    if (!proto || !port || !port[0]) return;
-    int dp = nb_url_default_port(proto);
-    if (dp < 0) return;
+    (void)hlen; (void)hnlen;
+    if (!port || !port[0]) return;
     char *end = NULL;
     long pv = strtol(port, &end, 10);
     if (!end || *end != '\0') return;
-    if ((int)pv == dp) {
+    /* canonicalize numeric port (strip leading zeros) */
+    if (pv >= 0 && pv <= 65535) {
+        snprintf(port, plen, "%ld", pv);
+    }
+    int dp = nb_url_default_port(proto);
+    if (dp >= 0 && (int)pv == dp) {
         port[0] = 0;
-        /* host should be hostname without :port */
         if (hostname && hostname[0] && host) snprintf(host, hlen, "%s", hostname);
     }
 }
