@@ -610,7 +610,15 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
     {
         size_t pl = (size_t)(path_end - rest);
         if (pl && pl < sizeof(pathname)) { memcpy(pathname, rest, pl); pathname[pl] = 0; }
-        else if (!pl) snprintf(pathname, sizeof(pathname), "/");
+        else if (!pl) {
+            char proto_lc[32];
+            snprintf(proto_lc, sizeof(proto_lc), "%s", protocol);
+            for (char *pp = proto_lc; *pp; pp++) if (*pp >= 'A' && *pp <= 'Z') *pp = (char)(*pp - 'A' + 'a');
+            int special = !strcmp(proto_lc, "http:") || !strcmp(proto_lc, "https:") || !strcmp(proto_lc, "ws:") ||
+                          !strcmp(proto_lc, "wss:") || !strcmp(proto_lc, "ftp:") || !strcmp(proto_lc, "file:");
+            if (special) snprintf(pathname, sizeof(pathname), "/");
+            else pathname[0] = 0;
+        }
     }
     if (q) {
         const char *se = h ? h : q + strlen(q);
