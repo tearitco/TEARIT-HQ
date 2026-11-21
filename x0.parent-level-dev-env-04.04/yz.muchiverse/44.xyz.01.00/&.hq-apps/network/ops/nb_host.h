@@ -612,6 +612,28 @@ static int nb_ipv4_parse_host(const char *host, char *out, size_t olen) {
     return 1;
 }
 
+/* Percent-encode opaque host: C0 control percent-encode set + preserve valid %XX. */
+static void nb_opaque_host_encode(const char *in, char *out, size_t olen) {
+    if (!in || olen == 0) { if (olen) out[0] = 0; return; }
+    size_t j = 0;
+    for (size_t i = 0; in[i] && j + 1 < olen; i++) {
+        unsigned char c = (unsigned char)in[i];
+        if (c == '%' && ((in[i+1]>='0'&&in[i+1]<='9')||(in[i+1]>='A'&&in[i+1]<='F')||(in[i+1]>='a'&&in[i+1]<='f')) &&
+                        ((in[i+2]>='0'&&in[i+2]<='9')||(in[i+2]>='A'&&in[i+2]<='F')||(in[i+2]>='a'&&in[i+2]<='f'))) {
+            if (j + 3 >= olen) break;
+            out[j++]='%'; out[j++]=in[i+1]; out[j++]=in[i+2]; i+=2; continue;
+        }
+        if (c <= 0x1F || c == 0x7F || c >= 0x80) {
+            if (j + 3 >= olen) break;
+            static const char hex[] = "0123456789ABCDEF";
+            out[j++]='%'; out[j++]=hex[(c>>4)&0xF]; out[j++]=hex[c&0xF];
+        } else {
+            out[j++] = (char)c;
+        }
+    }
+    out[j] = 0;
+}
+
 /* Push each component of an href as a plain string property on the given
  * object. Rung 1: parsing only, no navigation. */
 static void install_location_parts(JSContext *ctx, JSValue obj, const char *href) {
@@ -706,7 +728,7 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
     }
     if (h) snprintf(hash, sizeof(hash), "%s", h);
 
-    /* normalize IPv4 host for special schemes */
+    /* normalize IPv4 host for special schemes; percent-encode opaque host for non-special */
     {
         int special = (strcmp(protocol, "http:") == 0 || strcmp(protocol, "https:") == 0 ||
                        strcmp(protocol, "ws:") == 0 || strcmp(protocol, "wss:") == 0 ||
@@ -718,6 +740,12 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
                 if (port[0]) snprintf(host, sizeof(host), "%s:%s", hostname, port);
                 else snprintf(host, sizeof(host), "%s", hostname);
             }
+        } else if (!special && hostname[0] && hostname[0] != '[') {
+            char enc[1024];
+            nb_opaque_host_encode(hostname, enc, sizeof(enc));
+            snprintf(hostname, sizeof(hostname), "%s", enc);
+            if (port[0]) snprintf(host, sizeof(host), "%s:%s", hostname, port);
+            else snprintf(host, sizeof(host), "%s", hostname);
         }
     }
 

@@ -688,12 +688,18 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     snprintf(hostname_buf, sizeof(hostname_buf), "%s", hostname);
     snprintf(port_buf, sizeof(port_buf), "%s", port);
     nb_url_normalize_port(proto_buf, host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
-    nb_ascii_lower(hostname_buf);
-    /* normalize IPv4 host for special schemes */
-    if (nb_url_is_special_scheme(proto_buf) && hostname_buf[0] && hostname_buf[0] != '[') {
-        char ipv4[64];
-        int ipv4r = nb_ipv4_parse_host(hostname_buf, ipv4, sizeof(ipv4));
-        if (ipv4r == 1) snprintf(hostname_buf, sizeof(hostname_buf), "%s", ipv4);
+    if (nb_url_is_special_scheme(proto_buf)) {
+        nb_ascii_lower(hostname_buf);
+        /* normalize IPv4 host for special schemes */
+        if (hostname_buf[0] && hostname_buf[0] != '[') {
+            char ipv4[64];
+            int ipv4r = nb_ipv4_parse_host(hostname_buf, ipv4, sizeof(ipv4));
+            if (ipv4r == 1) snprintf(hostname_buf, sizeof(hostname_buf), "%s", ipv4);
+        }
+    } else if (hostname_buf[0] && hostname_buf[0] != '[') {
+        char enc[1024];
+        nb_opaque_host_encode(hostname_buf, enc, sizeof(enc));
+        snprintf(hostname_buf, sizeof(hostname_buf), "%s", enc);
     }
     /* rebuild host_buf from (possibly lowercased/normalized) hostname and port */
     if (port_buf[0]) snprintf(host_buf, sizeof(host_buf), "%s:%s", hostname_buf, port_buf);
@@ -951,13 +957,15 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
         snprintf(hostname_buf, sizeof(hostname_buf), "%s", hostname_s ? hostname_s : "");
         snprintf(port_buf, sizeof(port_buf), "%s", port_s ? port_s : "");
         snprintf(proto_buf, sizeof(proto_buf), "%s", proto_s ? proto_s : "");
-        nb_url_normalize_port(proto_buf, host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
-        nb_ascii_lower(hostname_buf);
         nb_ascii_lower(proto_buf);
-        if (nb_url_is_special_scheme(proto_buf) && hostname_buf[0] && hostname_buf[0] != '[') {
-            char ipv4[64];
-            if (nb_ipv4_parse_host(hostname_buf, ipv4, sizeof(ipv4)) == 1)
-                snprintf(hostname_buf, sizeof(hostname_buf), "%s", ipv4);
+        nb_url_normalize_port(proto_buf, host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
+        if (nb_url_is_special_scheme(proto_buf)) {
+            nb_ascii_lower(hostname_buf);
+            if (hostname_buf[0] && hostname_buf[0] != '[') {
+                char ipv4[64];
+                if (nb_ipv4_parse_host(hostname_buf, ipv4, sizeof(ipv4)) == 1)
+                    snprintf(hostname_buf, sizeof(hostname_buf), "%s", ipv4);
+            }
         }
         if (port_buf[0]) snprintf(host_buf, sizeof(host_buf), "%s:%s", hostname_buf, port_buf);
         else snprintf(host_buf, sizeof(host_buf), "%s", hostname_buf);
@@ -985,12 +993,14 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
         char hbuf[1024], pbuf[64];
         snprintf(hbuf, sizeof(hbuf), "%s", hs ? hs : "");
         snprintf(pbuf, sizeof(pbuf), "%s", ps ? ps : "");
-        nb_ascii_lower(hbuf);
         nb_ascii_lower(pbuf);
-        if (nb_url_is_special_scheme(pbuf) && hbuf[0] && hbuf[0] != '[') {
-            char ipv4[64];
-            if (nb_ipv4_parse_host(hbuf, ipv4, sizeof(ipv4)) == 1)
-                snprintf(hbuf, sizeof(hbuf), "%s", ipv4);
+        if (nb_url_is_special_scheme(pbuf)) {
+            nb_ascii_lower(hbuf);
+            if (hbuf[0] && hbuf[0] != '[') {
+                char ipv4[64];
+                if (nb_ipv4_parse_host(hbuf, ipv4, sizeof(ipv4)) == 1)
+                    snprintf(hbuf, sizeof(hbuf), "%s", ipv4);
+            }
         }
         JS_FreeCString(ctx, hs);
         JS_FreeCString(ctx, ps);
