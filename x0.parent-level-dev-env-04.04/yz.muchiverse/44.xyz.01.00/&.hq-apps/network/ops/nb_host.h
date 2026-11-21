@@ -555,8 +555,26 @@ static int read_file_big(const char *path, char **out, size_t *out_n) {
  * 0 not an IPv4 number host, -1 invalid IPv4-number host (parse failure for special schemes). */
 static int nb_ipv4_parse_host(const char *host, char *out, size_t olen) {
     if (!host || !*host) return 0;
+    /* percent-decode for special-scheme host IPv4 parsing */
+    char decoded[512];
+    {
+        size_t di = 0;
+        for (size_t si = 0; host[si] && di + 1 < sizeof(decoded); si++) {
+            unsigned char c = (unsigned char)host[si];
+            if (c == '%' &&
+                ((host[si+1]>='0'&&host[si+1]<='9')||(host[si+1]>='A'&&host[si+1]<='F')||(host[si+1]>='a'&&host[si+1]<='f')) &&
+                ((host[si+2]>='0'&&host[si+2]<='9')||(host[si+2]>='A'&&host[si+2]<='F')||(host[si+2]>='a'&&host[si+2]<='f'))) {
+                char h1 = host[si+1], h2 = host[si+2];
+                int v1 = (h1>='0'&&h1<='9')?h1-'0':(h1>='A'&&h1<='F')?h1-'A'+10:h1-'a'+10;
+                int v2 = (h2>='0'&&h2<='9')?h2-'0':(h2>='A'&&h2<='F')?h2-'A'+10:h2-'a'+10;
+                decoded[di++] = (char)((v1 << 4) | v2);
+                si += 2;
+            } else decoded[di++] = (char)c;
+        }
+        decoded[di] = 0;
+    }
     int has_digit = 0;
-    for (const char *p = host; *p; p++) {
+    for (const char *p = decoded; *p; p++) {
         unsigned char c = (unsigned char)*p;
         if (c >= '0' && c <= '9') { has_digit = 1; continue; }
         if (c == '.' || c == 'x' || c == 'X' ||
@@ -565,7 +583,7 @@ static int nb_ipv4_parse_host(const char *host, char *out, size_t olen) {
     }
     if (!has_digit) return 0;
     char tmp[512];
-    snprintf(tmp, sizeof(tmp), "%s", host);
+    snprintf(tmp, sizeof(tmp), "%s", decoded);
     char *parts[5];
     int nparts = 0;
     char *p = tmp;
