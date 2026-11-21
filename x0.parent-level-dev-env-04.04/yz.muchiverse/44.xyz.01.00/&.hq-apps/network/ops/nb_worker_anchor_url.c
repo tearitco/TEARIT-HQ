@@ -61,7 +61,8 @@ static int nb_url_has_special_scheme_prefix(const char *url) {
 
 static void nb_url_replace_backslashes(char *s) {
     if (!s) return;
-    for (; *s; s++) if (*s == '\\') *s = '/';
+    /* do not replace in fragment */
+    for (; *s && *s != '#'; s++) if (*s == '\\') *s = '/';
 }
 
 static void nb_ascii_lower(char *s) {
