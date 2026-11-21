@@ -601,8 +601,9 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
 
     /* pathname / search / hash from ae onward */
     const char *rest = ae;
-    const char *q = strchr(rest, '?');
     const char *h = strchr(rest, '#');
+    const char *q = strchr(rest, '?');
+    if (q && h && h < q) q = NULL; /* '?' inside fragment is not a query delimiter */
     const char *path_end = rest + strlen(rest);
     if (q) path_end = q;
     if (h && h < path_end) path_end = h;
@@ -612,7 +613,7 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
         else if (!pl) snprintf(pathname, sizeof(pathname), "/");
     }
     if (q) {
-        const char *se = h && h > q ? h : q + strlen(q);
+        const char *se = h ? h : q + strlen(q);
         size_t sl = (size_t)(se - q);
         if (sl < sizeof(search)) { memcpy(search, q, sl); search[sl] = 0; }
     }

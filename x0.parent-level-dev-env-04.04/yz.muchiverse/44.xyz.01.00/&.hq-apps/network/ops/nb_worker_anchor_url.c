@@ -466,8 +466,9 @@ static void nb_parse_opaque_url(const char *url, char *proto, size_t plen,
     memcpy(proto, url, pn); proto[pn] = 0;
     for (size_t i = 0; i < pn; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i] - 'A' + 'a');
     const char *rest = col + 1;
-    const char *q = strchr(rest, '?');
     const char *h = strchr(rest, '#');
+    const char *q = strchr(rest, '?');
+    if (q && h && h < q) q = NULL; /* '?' inside fragment is not a query delimiter */
     const char *pe = rest + strlen(rest);
     if (q && q < pe) pe = q;
     if (h && h < pe) pe = h;
@@ -475,7 +476,7 @@ static void nb_parse_opaque_url(const char *url, char *proto, size_t plen,
     if (rn >= pathlen) rn = pathlen - 1;
     memcpy(path, rest, rn); path[rn] = 0;
     if (q) {
-        const char *se = h && h > q ? h : q + strlen(q);
+        const char *se = h ? h : q + strlen(q);
         size_t sn = (size_t)(se - q);
         if (sn >= slen) sn = slen - 1;
         memcpy(search, q, sn); search[sn] = 0;
