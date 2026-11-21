@@ -765,7 +765,7 @@ static int nb_url_parse_valid(const char *url) {
                 /* forbidden ASCII in host: space for any scheme; <>^| for non-special and special */
                 for (const char *p = hp; p < host_end; p++) {
                     unsigned char c = (unsigned char)*p;
-                    if (c == ' ') return 0;
+                    if (c <= 0x20 || c == 0x7F) return 0;
                     if (c == '<' || c == '>' || c == '^' || c == '|') return 0;
                 }
                 if (special) {
