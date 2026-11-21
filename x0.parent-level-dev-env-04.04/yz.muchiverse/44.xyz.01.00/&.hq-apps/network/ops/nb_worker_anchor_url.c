@@ -296,31 +296,6 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
         strncat(out, ref, olen - strlen(out) - 1);
         return;
     }
-    /* cannot-be-a-base base: only fragment-only or absolute URL refs are valid */
-    {
-        const char *scb2 = strstr(base, "://");
-        if (!scb2) {
-            const char *bc = strchr(base, ':');
-            if (bc) {
-                const char *rest = bc + 1;
-                if (rest[0] != '/') {
-                    /* base is cannot-be-a-base; check if ref is absolute URL */
-                    const char *rp2 = NULL;
-                    if (ref[0] && ((ref[0] >= 'a' && ref[0] <= 'z') || (ref[0] >= 'A' && ref[0] <= 'Z'))) {
-                        const char *p = ref + 1;
-                        while (*p && *p != ':' && *p != '/' && *p != '?' && *p != '#') {
-                            char c = *p;
-                            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                                  (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.')) break;
-                            p++;
-                        }
-                        if (*p == ':') rp2 = p;
-                    }
-                    if (!rp2) { out[0] = 0; return; }
-                }
-            }
-        }
-    }
     /* query-only: keep base path, replace query+fragment */
     if (ref[0] == '?') {
         const char *scb = strstr(base, "://");
