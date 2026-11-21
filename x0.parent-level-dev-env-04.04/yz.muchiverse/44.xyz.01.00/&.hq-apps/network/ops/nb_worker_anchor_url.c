@@ -108,8 +108,14 @@ static void nb_percent_encode_min(const char *in, char *out, size_t olen, int mo
         if (c <= 0x1F || c == 0x7F || c >= 0x80) encode = 1;
         /* space */
         if (c == ' ') {
-            if (mode == 0) encode = !opaque_path;
-            else encode = 1;
+            if (mode == 0) {
+                if (!opaque_path) encode = 1;
+                else {
+                    /* in opaque path, encode space only when immediately before ? # or end */
+                    unsigned char nc = (unsigned char)in[i + 1];
+                    if (nc == '?' || nc == '#' || nc == '\0') encode = 1;
+                }
+            } else encode = 1;
         }
         /* component-specific sets (best-effort WHATWG) */
         if (!encode) {
