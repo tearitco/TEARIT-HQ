@@ -755,7 +755,7 @@ static int nb_url_parse_valid(const char *url) {
             for (const char *p = hp + 1; p < rb2; p++) {
                 unsigned char c = (unsigned char)*p;
                 if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f') ||
-                      c == ':' || c == '.' || c == '%')) return 0;
+                      c == ':' || c == '.')) return 0;
             }
         } else {
             /* special-scheme non-bracketed host: IPv4-number parse/validation */
