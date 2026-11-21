@@ -23,6 +23,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <time.h>
+#include <limits.h>
 #include <openssl/evp.h>
 #include <strings.h>
 #include <openssl/rand.h>
@@ -550,6 +551,67 @@ static int read_file_big(const char *path, char **out, size_t *out_n) {
     return 1;
 }
 
+/* Minimal WHATWG-like IPv4 parser. Returns: 1 parsed (out_dotted set),
+ * 0 not an IPv4 number host, -1 invalid IPv4-number host (parse failure for special schemes). */
+static int nb_ipv4_parse_host(const char *host, char *out, size_t olen) {
+    if (!host || !*host) return 0;
+    int has_digit = 0;
+    for (const char *p = host; *p; p++) {
+        unsigned char c = (unsigned char)*p;
+        if (c >= '0' && c <= '9') { has_digit = 1; continue; }
+        if (c == '.' || c == 'x' || c == 'X' ||
+            (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) continue;
+        return 0;
+    }
+    if (!has_digit) return 0;
+    char tmp[512];
+    snprintf(tmp, sizeof(tmp), "%s", host);
+    char *parts[5];
+    int nparts = 0;
+    char *p = tmp;
+    while (*p) {
+        if (nparts >= 5) return -1;
+        parts[nparts++] = p;
+        while (*p && *p != '.') p++;
+        if (*p == '.') { *p = 0; p++; if (*p == 0) { break; } }
+    }
+    if (nparts == 0) return 0;
+    if (nparts > 4) return -1;
+    unsigned long vals[4];
+    for (int i = 0; i < nparts; i++) {
+        const char *s2 = parts[i];
+        if (!*s2) return -1;
+        int base = 10;
+        if (s2[0] == '0' && (s2[1] == 'x' || s2[1] == 'X')) { base = 16; s2 += 2; }
+        else if (s2[0] == '0' && s2[1] != '\0') { base = 8; s2 += 1; }
+        if (!*s2) return -1;
+        unsigned long v = 0;
+        for (const char *q = s2; *q; q++) {
+            unsigned char c = (unsigned char)*q;
+            int d = -1;
+            if (c >= '0' && c <= '9') d = c - '0';
+            else if (base == 16 && c >= 'a' && c <= 'f') d = c - 'a' + 10;
+            else if (base == 16 && c >= 'A' && c <= 'F') d = c - 'A' + 10;
+            else return -1;
+            if (d >= base) return -1;
+            if (v > (ULONG_MAX - (unsigned long)d) / (unsigned long)base) return -1;
+            v = v * (unsigned long)base + (unsigned long)d;
+        }
+        vals[i] = v;
+    }
+    for (int i = 0; i < nparts; i++) if (vals[i] > 255UL && i < nparts - 1) return -1;
+    unsigned long last_max = 1UL << (8 * (4 - (nparts - 1)));
+    if (vals[nparts - 1] >= last_max) return -1;
+    unsigned long ipv4 = vals[nparts - 1];
+    for (int i = 0; i < nparts - 1; i++) ipv4 += vals[i] << (8 * (3 - i));
+    unsigned char b0 = (unsigned char)((ipv4 >> 24) & 0xFF);
+    unsigned char b1 = (unsigned char)((ipv4 >> 16) & 0xFF);
+    unsigned char b2 = (unsigned char)((ipv4 >> 8) & 0xFF);
+    unsigned char b3 = (unsigned char)(ipv4 & 0xFF);
+    snprintf(out, olen, "%u.%u.%u.%u", (unsigned)b0, (unsigned)b1, (unsigned)b2, (unsigned)b3);
+    return 1;
+}
+
 /* Push each component of an href as a plain string property on the given
  * object. Rung 1: parsing only, no navigation. */
 static void install_location_parts(JSContext *ctx, JSValue obj, const char *href) {
@@ -643,6 +705,21 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
         if (sl < sizeof(search)) { memcpy(search, q, sl); search[sl] = 0; }
     }
     if (h) snprintf(hash, sizeof(hash), "%s", h);
+
+    /* normalize IPv4 host for special schemes */
+    {
+        int special = (strcmp(protocol, "http:") == 0 || strcmp(protocol, "https:") == 0 ||
+                       strcmp(protocol, "ws:") == 0 || strcmp(protocol, "wss:") == 0 ||
+                       strcmp(protocol, "ftp:") == 0 || strcmp(protocol, "file:") == 0);
+        if (special && hostname[0] && hostname[0] != '[') {
+            char ipv4[64];
+            if (nb_ipv4_parse_host(hostname, ipv4, sizeof(ipv4)) == 1) {
+                snprintf(hostname, sizeof(hostname), "%s", ipv4);
+                if (port[0]) snprintf(host, sizeof(host), "%s:%s", hostname, port);
+                else snprintf(host, sizeof(host), "%s", hostname);
+            }
+        }
+    }
 
     if (protocol[0] && host[0])
         snprintf(origin, sizeof(origin), "%s//%s", protocol, host);
