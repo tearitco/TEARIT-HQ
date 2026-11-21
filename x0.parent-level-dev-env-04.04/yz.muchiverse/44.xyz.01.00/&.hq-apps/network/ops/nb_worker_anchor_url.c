@@ -225,9 +225,23 @@ static int nb_starts_with_windows_drive(const char *s) {
 static void nb_normalize_url_path(char *url, size_t olen) {
     /* normalize path component (between authority end and ?/#) */
     char *sc = strstr(url, "://");
-    if (!sc) return;
-    char *hp = sc + 3;
-    char *path_start = strchr(hp, '/');
+    char *path_start = NULL;
+    const char *scheme_colon = NULL;
+    if (sc) {
+        char *hp = sc + 3;
+        path_start = strchr(hp, '/');
+        scheme_colon = sc;
+    } else {
+        /* non-authority URL: normalize if path starts with '/' (not cannot-be-a-base-URL) */
+        const char *c = strchr(url, ':');
+        if (c) {
+            const char *rest = c + 1;
+            if (rest[0] == '/' && rest[1] != '/') {
+                path_start = (char *)rest;
+                scheme_colon = c;
+            }
+        }
+    }
     if (!path_start) return;
     char *q = strchr(path_start, '?');
     char *h = strchr(path_start, '#');
@@ -235,14 +249,13 @@ static void nb_normalize_url_path(char *url, size_t olen) {
     if (q && q < path_end) path_end = q;
     if (h && h < path_end) path_end = h;
     /* file: normalize Windows drive letter pipe (| -> :) in path /X|/... */
-    {
-        size_t slen = (size_t)(sc - url);
+    if (scheme_colon) {
+        size_t slen = (size_t)(scheme_colon - url);
         char proto[64];
         if (slen < sizeof(proto) - 1) {
             memcpy(proto, url, slen); proto[slen] = ':'; proto[slen + 1] = 0;
             for (size_t i = 0; proto[i]; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i] - 'A' + 'a');
             if (strcmp(proto, "file:") == 0) {
-                /* path_start is "/..." ; check for /X|/ or /X| at end of path component context */
                 if (path_start[0] == '/' && nb_is_windows_drive_letter(path_start + 1)) {
                     if (path_start[2] == '|') path_start[2] = ':';
                 }
@@ -440,7 +453,7 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
             }
         }
         snprintf(out, olen, "%s", ref);
-        if (strstr(out, "://")) nb_normalize_url_path(out, olen);
+        nb_normalize_url_path(out, olen);
         return;
     }
     const char *sc = strstr(base, "://");
