@@ -48,6 +48,22 @@ static int nb_url_is_special_scheme(const char *proto) {
            !strcmp(proto, "wss:") || !strcmp(proto, "ftp:") || !strcmp(proto, "file:");
 }
 
+static int nb_url_has_special_scheme_prefix(const char *url) {
+    if (!url) return 0;
+    /* case-insensitive check for known special schemes followed by ':' */
+    const char *p = url;
+    char tmp[8]; size_t i = 0;
+    while (p[i] && p[i] != ':' && i < 7) { char c = p[i]; if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a'); tmp[i] = c; i++; }
+    tmp[i] = 0;
+    if (p[i] != ':') return 0;
+    return !strcmp(tmp, "http") || !strcmp(tmp, "https") || !strcmp(tmp, "ws") || !strcmp(tmp, "wss") || !strcmp(tmp, "ftp") || !strcmp(tmp, "file");
+}
+
+static void nb_url_replace_backslashes(char *s) {
+    if (!s) return;
+    for (; *s; s++) if (*s == '\\') *s = '/';
+}
+
 /* Remove dot segments from an absolute path (WHATWG/RFC 3986 merge+remove). */
 static void nb_remove_dot_segments(const char *in, char *out, size_t olen) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
@@ -296,7 +312,10 @@ static void nb_document_base_url(char *out, size_t olen) {
         if (bh && bh[0]) {
             char cleaned[4096];
             nb_url_clean_input(bh, cleaned, sizeof(cleaned));
-            nb_resolve_against(cleaned, g_href[0] ? g_href : "about:blank", out, olen);
+            const char *docbase = g_href[0] ? g_href : "about:blank";
+            if (nb_url_has_special_scheme_prefix(cleaned) || nb_url_has_special_scheme_prefix(docbase))
+                nb_url_replace_backslashes(cleaned);
+            nb_resolve_against(cleaned, docbase, out, olen);
             if (out[0]) return;
         }
     }
@@ -308,6 +327,9 @@ static void nb_resolve_href(const char *href, char *out, size_t olen) {
     nb_url_clean_input(href ? href : "", cleaned, sizeof(cleaned));
     char base[4096];
     nb_document_base_url(base, sizeof(base));
+    if (nb_url_has_special_scheme_prefix(cleaned) || nb_url_has_special_scheme_prefix(base)) {
+        nb_url_replace_backslashes(cleaned);
+    }
     nb_resolve_against(cleaned, base, out, olen);
 }
 
@@ -418,6 +440,10 @@ static void nb_parse_opaque_url(const char *url, char *proto, size_t plen,
 static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, size_t olen) {
     out[0] = 0;
     if (!url || !url[0]) return;
+    char urlbuf[4096];
+    snprintf(urlbuf, sizeof(urlbuf), "%s", url);
+    if (nb_url_has_special_scheme_prefix(urlbuf)) nb_url_replace_backslashes(urlbuf);
+    url = urlbuf;
     if (!strstr(url, "://")) {
         /* scheme:path (opaque/non-authority) */
         if (nb_url_has_scheme(url)) {
@@ -513,7 +539,11 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
     }
     char resolved[4096];
     nb_resolve_href(h, resolved, sizeof(resolved));
-    const char *url = resolved[0] ? resolved : h;
+    const char *url_raw = resolved[0] ? resolved : h;
+    char urlbuf[4096];
+    snprintf(urlbuf, sizeof(urlbuf), "%s", url_raw);
+    if (nb_url_has_special_scheme_prefix(urlbuf)) nb_url_replace_backslashes(urlbuf);
+    const char *url = urlbuf;
 
     /* opaque/non-authority scheme URLs (mailto:, data:, javascript:, etc.) */
     if (!strstr(url, "://") && nb_url_has_scheme(url)) {
