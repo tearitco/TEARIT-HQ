@@ -64,6 +64,22 @@ static void nb_url_replace_backslashes(char *s) {
     for (; *s; s++) if (*s == '\\') *s = '/';
 }
 
+/* Minimal percent-encoding: encode space as %20. Leaves existing % sequences as-is. */
+static void nb_percent_encode_min(const char *in, char *out, size_t olen) {
+    if (!in || olen == 0) { if (olen) out[0] = 0; return; }
+    size_t j = 0;
+    for (size_t i = 0; in[i] && j + 1 < olen; i++) {
+        unsigned char c = (unsigned char)in[i];
+        if (c == ' ') {
+            if (j + 3 >= olen) break;
+            out[j++] = '%'; out[j++] = '2'; out[j++] = '0';
+        } else {
+            out[j++] = (char)c;
+        }
+    }
+    out[j] = 0;
+}
+
 /* Remove dot segments from an absolute path (WHATWG/RFC 3986 merge+remove). */
 static void nb_remove_dot_segments(const char *in, char *out, size_t olen) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
@@ -460,7 +476,11 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
             char proto[64], path[2048], search[2048], hash[2048];
             nb_parse_opaque_url(url, proto, sizeof(proto), path, sizeof(path), search, sizeof(search), hash, sizeof(hash));
             if (proto[0]) {
-                snprintf(out, olen, "%s%s%s%s", proto, path, search, hash);
+                char path_enc[4096], search_enc[4096], hash_enc[4096];
+                nb_percent_encode_min(path, path_enc, sizeof(path_enc));
+                nb_percent_encode_min(search, search_enc, sizeof(search_enc));
+                nb_percent_encode_min(hash, hash_enc, sizeof(hash_enc));
+                snprintf(out, olen, "%s%s%s%s", proto, path_enc, search_enc, hash_enc);
                 return;
             }
         }
@@ -493,6 +513,10 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     /* ensure pathname for special schemes with authority */
     const char *use_path = path ? path : "";
     if (nb_url_is_special_scheme(proto) && host_buf[0] && use_path[0] == '\0') use_path = "/";
+    char path_enc[4096], search_enc[4096], hash_enc[4096];
+    nb_percent_encode_min(use_path, path_enc, sizeof(path_enc));
+    nb_percent_encode_min(search ? search : "", search_enc, sizeof(search_enc));
+    nb_percent_encode_min(hash ? hash : "", hash_enc, sizeof(hash_enc));
     char user[512], pass[512];
     nb_url_userinfo(url, user, sizeof(user), pass, sizeof(pass));
     char userinfo[1100]; userinfo[0] = 0;
@@ -500,7 +524,7 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
         if (pass[0]) snprintf(userinfo, sizeof(userinfo), "%s:%s@", user, pass);
         else snprintf(userinfo, sizeof(userinfo), "%s@", user);
     }
-    snprintf(out, olen, "%s//%s%s%s%s%s", proto, userinfo, host_buf, use_path, search ? search : "", hash ? hash : "");
+    snprintf(out, olen, "%s//%s%s%s%s%s", proto, userinfo, host_buf, path_enc, search_enc, hash_enc);
     JS_FreeCString(ctx, proto); JS_FreeCString(ctx, host); JS_FreeCString(ctx, hostname);
     JS_FreeCString(ctx, port); JS_FreeCString(ctx, path); JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
 }
@@ -562,9 +586,9 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
         switch (magic) {
             case 0: return JS_NewString(ctx, proto[0] ? proto : "");
             case 1: case 2: case 3: case 8: case 9: return JS_NewString(ctx, "");
-            case 4: return JS_NewString(ctx, path);
-            case 5: return JS_NewString(ctx, search);
-            case 6: return JS_NewString(ctx, hash);
+            case 4: { char enc[4096]; nb_percent_encode_min(path, enc, sizeof(enc)); return JS_NewString(ctx, enc); }
+            case 5: { char enc[4096]; nb_percent_encode_min(search, enc, sizeof(enc)); return JS_NewString(ctx, enc); }
+            case 6: { char enc[4096]; nb_percent_encode_min(hash, enc, sizeof(enc)); return JS_NewString(ctx, enc); }
             case 7: /* opaque origin is implementation-defined; "null" is common */ return JS_NewString(ctx, "null");
         }
     }
@@ -597,6 +621,16 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
     if (JS_IsUndefined(v)) {
         JS_FreeValue(ctx, v);
         v = JS_NewString(ctx, "");
+    }
+    if (magic == 4 || magic == 5 || magic == 6) {
+        const char *vs = JS_ToCString(ctx, v);
+        if (vs) {
+            char enc[4096];
+            nb_percent_encode_min(vs, enc, sizeof(enc));
+            JS_FreeCString(ctx, vs);
+            JS_FreeValue(ctx, v);
+            v = JS_NewString(ctx, enc);
+        }
     }
     JS_FreeValue(ctx, tmp);
     return v;
