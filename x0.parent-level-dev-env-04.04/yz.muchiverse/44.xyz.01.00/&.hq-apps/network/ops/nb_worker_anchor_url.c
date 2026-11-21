@@ -333,7 +333,9 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
                 }
             }
         }
-        snprintf(out, olen, "%s", ref); return;
+        snprintf(out, olen, "%s", ref);
+        if (strstr(out, "://")) nb_normalize_url_path(out, olen);
+        return;
     }
     const char *sc = strstr(base, "://");
     if (strncmp(ref, "//", 2) == 0) {
