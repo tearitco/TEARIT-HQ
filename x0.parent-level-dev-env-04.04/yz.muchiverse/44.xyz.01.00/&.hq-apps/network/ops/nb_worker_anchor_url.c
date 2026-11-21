@@ -780,7 +780,9 @@ static int nb_url_parse_valid(const char *url) {
                             unsigned char decoded = (unsigned char)((nb_hex_val(p[1]) << 4) | nb_hex_val(p[2]));
                             if (decoded <= 0x20 || decoded == 0x7F) return 0;
                             if (decoded == '<' || decoded == '>' || decoded == '"' || decoded == '`' ||
-                                decoded == '{' || decoded == '}' || decoded == '|' || decoded == '\\' || decoded == '^')
+                                decoded == '{' || decoded == '}' || decoded == '|' || decoded == '\\' || decoded == '^' ||
+                                decoded == '/' || decoded == ':' || decoded == '?' || decoded == '#' ||
+                                decoded == '@' || decoded == '[' || decoded == ']')
                                 return 0;
                         } else {
                             return 0; /* invalid percent-encoding in host */
