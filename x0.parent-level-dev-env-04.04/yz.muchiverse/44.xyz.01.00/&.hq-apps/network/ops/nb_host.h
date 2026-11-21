@@ -599,6 +599,23 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
         }
     }
 
+    /* file: scheme treats "localhost" host as empty */
+    {
+        char proto_lc[32];
+        snprintf(proto_lc, sizeof(proto_lc), "%s", protocol);
+        for (char *pp = proto_lc; *pp; pp++) if (*pp >= 'A' && *pp <= 'Z') *pp = (char)(*pp - 'A' + 'a');
+        if (strcmp(proto_lc, "file:") == 0) {
+            char host_lc[1024];
+            snprintf(host_lc, sizeof(host_lc), "%s", hostname);
+            for (char *pp = host_lc; *pp; pp++) if (*pp >= 'A' && *pp <= 'Z') *pp = (char)(*pp - 'A' + 'a');
+            if (strcmp(host_lc, "localhost") == 0) {
+                hostname[0] = 0;
+                host[0] = 0;
+                port[0] = 0;
+            }
+        }
+    }
+
     /* pathname / search / hash from ae onward */
     const char *rest = ae;
     const char *h = strchr(rest, '#');
