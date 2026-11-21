@@ -553,6 +553,57 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     JS_FreeCString(ctx, port); JS_FreeCString(ctx, path); JS_FreeCString(ctx, search); JS_FreeCString(ctx, hash);
 }
 
+static int nb_url_parse_valid(const char *url) {
+    if (!url || !url[0]) return 0;
+    const char *sc = strstr(url, "://");
+    if (sc) {
+        /* authority URL: basic validation */
+        const char *auth = sc + 3;
+        const char *ae = auth;
+        while (*ae && *ae != '/' && *ae != '?' && *ae != '#') ae++;
+        /* extract authority portion without userinfo for host/port checks */
+        const char *at = NULL;
+        for (const char *p = auth; p < ae; p++) if (*p == '@') at = p;
+        const char *hp = at ? at + 1 : auth;
+        /* find port (last ':' not inside brackets) */
+        const char *rb = NULL;
+        for (const char *p = hp; p < ae; p++) if (*p == ']') rb = p;
+        const char *colon = NULL;
+        for (const char *p = hp; p < ae; p++) if (*p == ':') { if (!rb || p > rb) colon = p; }
+        if (colon) {
+            const char *port = colon + 1;
+            if (*port == '\0') {
+                /* empty port allowed */
+            } else {
+                for (const char *p = port; p < ae; p++) {
+                    if (*p < '0' || *p > '9') return 0; /* non-digit port -> parse failure */
+                }
+                char *end = NULL;
+                long pv = strtol(port, &end, 10);
+                if (pv < 0 || pv > 65535) return 0;
+            }
+        }
+        /* spaces and some forbidden chars in host are invalid for special schemes */
+        {
+            char proto[64]; size_t pn = (size_t)(sc - url);
+            if (pn >= sizeof(proto)-1) pn = sizeof(proto)-1;
+            memcpy(proto, url, pn); proto[pn] = ':'; proto[pn+1] = 0;
+            for (size_t i = 0; proto[i]; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i]-'A'+'a');
+            if (nb_url_is_special_scheme(proto)) {
+                const char *hend = colon ? colon : ae;
+                for (const char *p = hp; p < hend; p++) {
+                    unsigned char c = (unsigned char)*p;
+                    if (c == ' ' || c == '<' || c == '>' || c == '"' || c == '{' || c == '}' || c == '|') return 0;
+                    if (c == '`' || c == '^') return 0;
+                }
+            }
+        }
+        return 1;
+    }
+    /* scheme:path (opaque or non-authority) - accept if has valid scheme */
+    return nb_url_has_scheme(url);
+}
+
 static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_NewString(ctx, "");
@@ -563,6 +614,9 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
     char resolved[4096];
     nb_resolve_href(h, resolved, sizeof(resolved));
     if (resolved[0]) {
+        if (!nb_url_parse_valid(resolved)) {
+            return JS_NewString(ctx, h);
+        }
         char serialized[4096];
         nb_serialize_url_href(ctx, resolved, serialized, sizeof(serialized));
         return JS_NewString(ctx, serialized[0] ? serialized : resolved);
@@ -602,6 +656,15 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
     snprintf(urlbuf, sizeof(urlbuf), "%s", url_raw);
     if (nb_url_has_special_scheme_prefix(urlbuf)) nb_url_replace_backslashes(urlbuf);
     const char *url = urlbuf;
+
+    if (resolved[0] && !nb_url_parse_valid(url)) {
+        /* parse failure */
+        switch (magic) {
+            case 0: return JS_NewString(ctx, ":");
+            case 7: return JS_NewString(ctx, "null");
+            default: return JS_NewString(ctx, "");
+        }
+    }
 
     /* opaque/non-authority scheme URLs (mailto:, data:, javascript:, etc.) */
     if (!strstr(url, "://") && nb_url_has_scheme(url)) {
