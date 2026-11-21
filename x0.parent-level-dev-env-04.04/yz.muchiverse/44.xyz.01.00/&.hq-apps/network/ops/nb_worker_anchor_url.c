@@ -72,10 +72,14 @@ static void nb_ascii_lower(char *s) {
         if (c >= 'A' && c <= 'Z') *s = (char)(c - 'A' + 'a');
     }
 }
+static int nb_is_hex_digit(char c) {
+    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
+}
 /* Percent-encode URL component.
- * mode: 0=path, 1=query/search, 2=fragment/hash. opaque_path: 1 for opaque (no authority) path.
+ * mode: 0=path, 1=query/search, 2=fragment/hash, 3=userinfo. opaque_path: 1 for opaque (no authority) path.
  * Encodes C0 controls, DEL, bytes >= 0x80, space (context-dependent), and
- * component-specific ASCII delimiters per WHATWG URL (best-effort subset). */
+ * component-specific ASCII delimiters per WHATWG URL (best-effort subset).
+ * Preserves valid %XX sequences. */
 static void nb_percent_encode_min(const char *in, char *out, size_t olen, int mode, int opaque_path) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
     size_t j = 0;
@@ -85,6 +89,13 @@ static void nb_percent_encode_min(const char *in, char *out, size_t olen, int mo
         /* preserve leading delimiter */
         if (i == 0 && ((mode == 1 && c == '?') || (mode == 2 && c == '#'))) {
             out[j++] = (char)c;
+            continue;
+        }
+        /* preserve valid percent-encoded sequences */
+        if (c == '%' && nb_is_hex_digit(in[i + 1]) && nb_is_hex_digit(in[i + 2])) {
+            if (j + 3 >= olen) break;
+            out[j++] = '%'; out[j++] = in[i + 1]; out[j++] = in[i + 2];
+            i += 2;
             continue;
         }
         /* C0 controls, DEL, and non-ASCII bytes */
@@ -100,8 +111,12 @@ static void nb_percent_encode_min(const char *in, char *out, size_t olen, int mo
                 if (c == '"' || c == '<' || c == '>' || c == '`') encode = 1;
             } else if (mode == 1) { /* query */
                 if (c == '"' || c == '#' || c == '<' || c == '>') encode = 1;
-            } else { /* path */
+            } else if (mode == 0) { /* path */
                 if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}') encode = 1;
+            } else if (mode == 3) { /* userinfo: path set + / : ; = @ [ \ ] ^ | */
+                if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}' ||
+                    c == '/' || c == ':' || c == ';' || c == '=' || c == '@' ||
+                    c == '[' || c == '\\' || c == ']' || c == '^' || c == '|') encode = 1;
             }
         }
         if (encode) {
@@ -667,10 +682,13 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     nb_percent_encode_min(hash ? hash : "", hash_enc, sizeof(hash_enc), 2, 0);
     char user[512], pass[512];
     nb_url_userinfo(url, user, sizeof(user), pass, sizeof(pass));
-    char userinfo[1100]; userinfo[0] = 0;
-    if (user[0] || pass[0]) {
-        if (pass[0]) snprintf(userinfo, sizeof(userinfo), "%s:%s@", user, pass);
-        else snprintf(userinfo, sizeof(userinfo), "%s@", user);
+    char user_enc[2048], pass_enc[2048];
+    nb_percent_encode_min(user, user_enc, sizeof(user_enc), 3, 0);
+    nb_percent_encode_min(pass, pass_enc, sizeof(pass_enc), 3, 0);
+    char userinfo[4200]; userinfo[0] = 0;
+    if (user_enc[0] || pass[0]) {
+        if (pass[0]) snprintf(userinfo, sizeof(userinfo), "%s:%s@", user_enc, pass_enc);
+        else snprintf(userinfo, sizeof(userinfo), "%s@", user_enc);
     }
     snprintf(out, olen, "%s//%s%s%s%s%s", proto_buf, userinfo, host_buf, path_enc, search_enc, hash_enc);
     JS_FreeCString(ctx, proto); JS_FreeCString(ctx, host); JS_FreeCString(ctx, hostname);
@@ -827,7 +845,9 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
     if (magic == 8 || magic == 9) {
         char user[512], pass[512];
         nb_url_userinfo(url, user, sizeof(user), pass, sizeof(pass));
-        return JS_NewString(ctx, magic == 8 ? user : pass);
+        char enc[2048];
+        nb_percent_encode_min(magic == 8 ? user : pass, enc, sizeof(enc), 3, 0);
+        return JS_NewString(ctx, enc);
     }
 
     JSValue tmp = JS_NewObject(ctx);
