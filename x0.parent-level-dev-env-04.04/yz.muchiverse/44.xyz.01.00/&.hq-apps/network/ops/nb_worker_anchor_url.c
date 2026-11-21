@@ -268,6 +268,11 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
                 if (same && nb_url_is_special_scheme(rproto) && nb_url_is_special_scheme(bproto)) {
                     const char *after = rp + 1;
                     if (strncmp(after, "//", 2) != 0) {
+                        if (*after == '\0') {
+                            /* scheme: with same-scheme special base -> base URL */
+                            snprintf(out, olen, "%s", base);
+                            return;
+                        }
                         if (*after == '/') {
                             /* absolute-path: scheme:/path -> scheme://host/path */
                             const char *hp = scb + 3;
@@ -305,6 +310,26 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
                         nb_normalize_url_path(out, olen);
                         return;
                     }
+                }
+            }
+        }
+        /* special-scheme absolute URL without //: normalize to authority form */
+        if (rp) {
+            char rproto[64];
+            size_t rsl = (size_t)(rp - ref);
+            size_t rl = rsl < sizeof(rproto)-2 ? rsl : sizeof(rproto)-2;
+            memcpy(rproto, ref, rl); rproto[rl] = ':'; rproto[rl+1] = 0;
+            for (size_t i = 0; rproto[i]; i++) if (rproto[i] >= 'A' && rproto[i] <= 'Z') rproto[i] = (char)(rproto[i]-'A'+'a');
+            if (nb_url_is_special_scheme(rproto)) {
+                const char *after = rp + 1;
+                if (strncmp(after, "//", 2) != 0) {
+                    /* scheme:example.com or scheme:/example.com -> scheme://example.com */
+                    if (*after == '/')
+                        snprintf(out, olen, "%.*s//%s", (int)(rp - ref + 1), ref, after + 1);
+                    else
+                        snprintf(out, olen, "%.*s//%s", (int)(rp - ref + 1), ref, after);
+                    nb_normalize_url_path(out, olen);
+                    return;
                 }
             }
         }
