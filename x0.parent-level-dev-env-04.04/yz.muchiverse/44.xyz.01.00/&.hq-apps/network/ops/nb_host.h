@@ -926,6 +926,20 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
     }
     if (h) snprintf(hash, sizeof(hash), "%s", h);
 
+    /* file: //C|/foo or //C:/foo - Windows drive letter in authority */
+    if (strcmp(protocol, "file:") == 0 && port[0] == '\0' && hostname[0] &&
+        ((hostname[0]>='A'&&hostname[0]<='Z')||(hostname[0]>='a'&&hostname[0]<='z')) &&
+        (hostname[1]=='|'||hostname[1]==':') && hostname[2]=='\0') {
+        char drive = hostname[0];
+        if (drive >= 'a' && drive <= 'z') drive = (char)(drive - 'a' + 'A');
+        char newpath[2048];
+        snprintf(newpath, sizeof(newpath), "/%c:%s", drive, pathname[0] ? pathname : "/");
+        /* avoid double slash: /C://foo -> /C:/foo */
+        if (newpath[3]=='/' && newpath[4]=='/') memmove(newpath+3, newpath+4, strlen(newpath+4)+1);
+        snprintf(pathname, sizeof(pathname), "%s", newpath);
+        hostname[0]=0; host[0]=0; port[0]=0;
+    }
+
     /* normalize IPv4 host for special schemes; percent-encode opaque host for non-special */
     {
         int special = (strcmp(protocol, "http:") == 0 || strcmp(protocol, "https:") == 0 ||
@@ -1019,6 +1033,13 @@ static const char g_js_prelude[] =
 "  var qio=rest.indexOf('?'); if(qio>=0){ search=rest.slice(qio); rest=rest.slice(0,qio); }\n"
 "  var aio=rest.indexOf('/'); var raw=aio<0?rest:rest.slice(0,aio);\n"
 "  var uio=raw.indexOf('@'); var auth=uio>=0?raw.slice(uio+1):raw;\n"
+"  /* file: //C:/ or //C|/ is a Windows drive letter, not a host */\n"
+"  if(proto==='file:' && /^[A-Za-z][|:]$/.test(auth)){\n"
+"    path='/'+auth.charAt(0).toUpperCase()+':'+(aio<0?'':rest.slice(aio));\n"
+"    if(path===''||path.charAt(0)!=='/') path='/'+path;\n"
+"    host=''; hostname=''; port=''; origin='file://';\n"
+"    return {protocol:proto,authority:raw,host:host,hostname:hostname,port:port,pathname:path,search:search,hash:hash,origin:origin};\n"
+"  }\n"
 "  var colon=auth.lastIndexOf(':'); if(colon>0 && auth.charAt(0)!=='['){ hostname=auth.slice(0,colon); port=auth.slice(colon+1); }\n"
 "  else hostname=auth;\n"
 "  host=hostname+(port?(':'+port):'');\n"

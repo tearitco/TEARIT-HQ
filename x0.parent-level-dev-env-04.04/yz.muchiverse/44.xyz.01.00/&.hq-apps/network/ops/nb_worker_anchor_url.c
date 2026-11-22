@@ -790,6 +790,18 @@ static int nb_url_parse_valid(const char *url) {
                 if (nb_url_is_special_scheme(proto) && strcmp(proto, "file:") != 0) return 0;
             }
         }
+        /* file: Windows drive letter in authority (//C|/ or //C:/) */
+        {
+            size_t slen = (size_t)(sc - url);
+            char proto_chk[64]; proto_chk[0]=0;
+            if (slen < sizeof(proto_chk)-1) { memcpy(proto_chk,url,slen); proto_chk[slen]=':'; proto_chk[slen+1]=0;
+                for(size_t i=0;proto_chk[i];i++) if(proto_chk[i]>='A'&&proto_chk[i]<='Z') proto_chk[i]=(char)(proto_chk[i]-'A'+'a'); }
+            if (strcmp(proto_chk,"file:")==0 && host_end == hp+2 && colon==NULL &&
+                ((hp[0]>='A'&&hp[0]<='Z')||(hp[0]>='a'&&hp[0]<='z')) && (hp[1]=='|'||hp[1]==':')) {
+                /* treat as drive, not host - valid */
+                goto nb_url_parse_valid_host_ok;
+            }
+        }
         /* bracketed host must look like IPv6 (narrow validation) */
         if (host_end > hp && *hp == '[') {
             const char *rb2 = NULL;
@@ -892,6 +904,7 @@ static int nb_url_parse_valid(const char *url) {
                 }
             }
         }
+    nb_url_parse_valid_host_ok:
         if (colon) {
             /* file URLs cannot have a port */
             size_t slen = (size_t)(sc - url);
