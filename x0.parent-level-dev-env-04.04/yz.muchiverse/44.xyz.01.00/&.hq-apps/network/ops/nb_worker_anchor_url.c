@@ -247,28 +247,13 @@ static void nb_normalize_url_path(char *url, size_t olen) {
         path_start = strchr(hp, '/');
         scheme_colon = sc;
     } else {
-        /* non-authority URL: normalize only for special schemes, or for
-         * non-special schemes that still use path dot-segment shortening
-         * (about/data/javascript/mailto per WPT urltestdata). */
+        /* non-authority URL: normalize if path starts with '/' (not cannot-be-a-base-URL) */
         const char *c = strchr(url, ':');
         if (c) {
-            size_t slen = (size_t)(c - url);
-            char proto[64];
-            int special = 0, shorten = 0;
-            if (slen < sizeof(proto) - 1) {
-                memcpy(proto, url, slen); proto[slen] = ':'; proto[slen + 1] = 0;
-                for (size_t i = 0; proto[i]; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i] - 'A' + 'a');
-                special = nb_url_is_special_scheme(proto);
-                shorten = special ||
-                          strcmp(proto, "about:") == 0 || strcmp(proto, "data:") == 0 ||
-                          strcmp(proto, "javascript:") == 0 || strcmp(proto, "mailto:") == 0;
-            }
-            if (shorten) {
-                const char *rest = c + 1;
-                if (rest[0] == '/' && rest[1] != '/') {
-                    path_start = (char *)rest;
-                    scheme_colon = c;
-                }
+            const char *rest = c + 1;
+            if (rest[0] == '/' && rest[1] != '/') {
+                path_start = (char *)rest;
+                scheme_colon = c;
             }
         }
     }
