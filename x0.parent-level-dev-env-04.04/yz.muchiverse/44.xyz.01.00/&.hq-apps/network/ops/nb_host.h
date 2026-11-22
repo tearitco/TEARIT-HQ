@@ -573,15 +573,38 @@ static int nb_ipv4_parse_host(const char *host, char *out, size_t olen) {
         }
         decoded[di] = 0;
     }
-    int has_digit = 0;
+    int has_digit = 0, has_bad = 0;
     for (const char *p = decoded; *p; p++) {
         unsigned char c = (unsigned char)*p;
         if (c >= '0' && c <= '9') { has_digit = 1; continue; }
         if (c == '.' || c == 'x' || c == 'X' ||
             (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) continue;
-        return 0;
+        has_bad = 1;
     }
     if (!has_digit) return 0;
+    if (has_bad) {
+        /* If it ends in a number, invalid IPv4; otherwise not an IPv4 number host. */
+        const char *last = decoded;
+        const char *end = decoded + strlen(decoded);
+        if (end > last && end[-1] == '.') end--;
+        for (const char *p = last; p < end; p++) if (*p == '.') last = p + 1;
+        int ends_num = 0;
+        if (last < end) {
+            if (last[0] == '0' && (last[1] == 'x' || last[1] == 'X')) {
+                ends_num = 1;
+                for (const char *p = last + 2; p < end; p++) {
+                    unsigned char c = (unsigned char)*p;
+                    if (!((c>='0'&&c<='9')||(c>='a'&&c<='f')||(c>='A'&&c<='F'))) { ends_num = 0; break; }
+                }
+            } else {
+                ends_num = 1;
+                for (const char *p = last; p < end; p++) {
+                    if (*p < '0' || *p > '9') { ends_num = 0; break; }
+                }
+            }
+        }
+        return ends_num ? -1 : 0;
+    }
     char tmp[512];
     snprintf(tmp, sizeof(tmp), "%s", decoded);
     char *parts[5];
