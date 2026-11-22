@@ -15,10 +15,30 @@ static void nb_url_clean_input(const char *in, size_t inlen, char *out, size_t o
         tmp[j++] = (char)c;
     }
     tmp[j] = 0;
-    /* trim leading/trailing C0 control or space */
+    /* trim leading/trailing C0 control or space (also %00-encoded C0) */
     size_t st = 0, e = j;
-    while (st < e && ((unsigned char)tmp[st] <= 0x20)) st++;
-    while (e > st && ((unsigned char)tmp[e - 1] <= 0x20)) e--;
+    while (st < e) {
+        unsigned char c = (unsigned char)tmp[st];
+        if (c <= 0x20) { st++; continue; }
+        if (c == '%' && st + 2 < e) {
+            char h1=tmp[st+1], h2=tmp[st+2];
+            int v1=(h1>='0'&&h1<='9')?h1-'0':(h1>='A'&&h1<='F')?h1-'A'+10:(h1>='a'&&h1<='f')?h1-'a'+10:-1;
+            int v2=(h2>='0'&&h2<='9')?h2-'0':(h2>='A'&&h2<='F')?h2-'A'+10:(h2>='a'&&h2<='f')?h2-'a'+10:-1;
+            if (v1>=0 && v2>=0) { int val=(v1<<4)|v2; if (val <= 0x20 || val==0x7F) { st+=3; continue; } }
+        }
+        break;
+    }
+    while (e > st) {
+        unsigned char c = (unsigned char)tmp[e-1];
+        if (c <= 0x20) { e--; continue; }
+        if (e >= st+3 && tmp[e-3] == '%') {
+            char h1=tmp[e-2], h2=tmp[e-1];
+            int v1=(h1>='0'&&h1<='9')?h1-'0':(h1>='A'&&h1<='F')?h1-'A'+10:(h1>='a'&&h1<='f')?h1-'a'+10:-1;
+            int v2=(h2>='0'&&h2<='9')?h2-'0':(h2>='A'&&h2<='F')?h2-'A'+10:(h2>='a'&&h2<='f')?h2-'a'+10:-1;
+            if (v1>=0 && v2>=0) { int val=(v1<<4)|v2; if (val <= 0x20 || val==0x7F) { e-=3; continue; } }
+        }
+        break;
+    }
     /* copy, encoding embedded NUL as %00 */
     size_t n = 0;
     for (size_t i = st; i < e && n + 1 < olen; i++) {
@@ -251,9 +271,28 @@ static void nb_remove_dot_segments(const char *in, char *out, size_t olen) {
     snprintf(out, olen, "%s", output[0] ? output : "/");
 }
 
+static int nb_url_has_authority(const char *url) {
+    if (!url) return 0;
+    const char *p = url;
+    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z'))) return 0;
+    p++;
+    while (*p && *p != ':' && *p != '/' && *p != '?' && *p != '#') {
+        char c = *p;
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.')) return 0;
+        p++;
+    }
+    return p[0] == ':' && p[1] == '/' && p[2] == '/';
+}
+static const char *nb_url_authority_ptr(const char *url) {
+    if (!nb_url_has_authority(url)) return NULL;
+    const char *c = strchr(url, ':');
+    return c; /* points to ':' of '://' */
+}
+
 static void nb_normalize_url_path(char *url, size_t olen) {
     /* normalize path component (between authority end and ?/#) */
-    char *sc = strstr(url, "://");
+    char *sc = nb_url_authority_ptr(url);
     char *path_start = NULL;
     const char *scheme_colon = NULL;
     if (sc) {
@@ -272,7 +311,7 @@ static void nb_normalize_url_path(char *url, size_t olen) {
                     char rebuilt[4096];
                     snprintf(rebuilt, sizeof(rebuilt), "file://%s", drive_path);
                     snprintf(url, olen, "%s", rebuilt);
-                    sc = strstr(url, "://");
+                    sc = nb_url_authority_ptr(url);
                     hp = sc ? sc + 3 : hp;
                 }
             }
@@ -316,8 +355,9 @@ static void nb_normalize_url_path(char *url, size_t olen) {
     memcpy(path, path_start, pl); path[pl] = 0;
     char norm[4096];
     nb_remove_dot_segments(path, norm, sizeof(norm));
-    /* Non-special, no-authority URLs: a path starting with "//" would be
-     * misparsed as authority. Preserve the "/." prefix (WHATWG URL serializer). */
+    /* Non-special, no-authority URLs: path starting with // would be
+     * misparsed as authority. Preserve "/." prefix in stored/serialized form;
+     * pathname getter strips it. */
     if (!sc && norm[0] == '/' && norm[1] == '/') {
         int special = 0;
         if (scheme_colon) {
@@ -365,6 +405,31 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
         out[bl] = 0;
         strncat(out, ref, olen - strlen(out) - 1);
         return;
+    }
+    /* cannot-be-a-base-URL: non-fragment relative refs fail */
+    {
+        const char *bsc = strstr(base, "://");
+        if (!bsc) {
+            const char *bc = strchr(base, ':');
+            if (bc) {
+                const char *after_bc = bc + 1;
+                if (*after_bc != '/') {
+                    /* opaque path / cannot-be-a-base */
+                    /* allow absolute URL refs */
+                    const char *rp_chk = NULL;
+                    if (ref[0] && ((ref[0]>='a'&&ref[0]<='z')||(ref[0]>='A'&&ref[0]<='Z'))) {
+                        const char *p=ref+1;
+                        while(*p && *p!=':' && *p!='/' && *p!='?' && *p!='#'){char c=*p; if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='+'||c=='-'||c=='.')) break; p++;}
+                        if(*p==':') rp_chk=p;
+                    }
+                    if (!rp_chk) {
+                        /* relative ref against cannot-be-a-base -> failure */
+                        snprintf(out, olen, "%s", ref);
+                        return;
+                    }
+                }
+            }
+        }
     }
     /* query-only: keep base path, replace query+fragment */
     if (ref[0] == '?') {
@@ -677,7 +742,7 @@ static void nb_node_set_attr_raw(NbNode *n, const char *name, const char *val) {
 static void nb_url_userinfo(const char *url, char *user, size_t ulen, char *pass, size_t plen) {
     user[0] = 0; pass[0] = 0;
     if (!url) return;
-    const char *sc = strstr(url, "://");
+    const char *sc = nb_url_authority_ptr(url);
     if (!sc) return;
     const char *auth = sc + 3;
     const char *slash = auth;
@@ -778,14 +843,19 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     snprintf(urlbuf, sizeof(urlbuf), "%s", url);
     if (nb_url_has_special_scheme_prefix(urlbuf)) nb_url_replace_backslashes(urlbuf);
     url = urlbuf;
-    if (!strstr(url, "://")) {
+    if (!nb_url_authority_ptr(url)) {
         /* scheme:path (opaque/non-authority) */
         if (nb_url_has_scheme(url)) {
             char proto[64], path[2048], search[2048], hash[2048];
             nb_parse_opaque_url(url, proto, sizeof(proto), path, sizeof(path), search, sizeof(search), hash, sizeof(hash));
             if (proto[0]) {
                 char path_enc[4096], search_enc[4096], hash_enc[4096];
-                nb_percent_encode_min(path, path_enc, sizeof(path_enc), 0, 1, 0);
+                /* WHATWG URL serializer: prevent // being misparsed as authority */
+                char path_ser[4096];
+                if (path[0]=='/' && path[1]=='/' && !nb_url_is_special_scheme(proto)) {
+                    snprintf(path_ser,sizeof(path_ser),"/.%s",path);
+                } else snprintf(path_ser,sizeof(path_ser),"%s",path);
+                nb_percent_encode_min(path_ser, path_enc, sizeof(path_enc), 0, 1, 0);
                 nb_percent_encode_min(search, search_enc, sizeof(search_enc), 1, 1, 0);
                 nb_percent_encode_min(hash, hash_enc, sizeof(hash_enc), 2, 1, 0);
                 snprintf(out, olen, "%s%s%s%s", proto, path_enc, search_enc, hash_enc);
@@ -880,7 +950,7 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
 
 static int nb_url_parse_valid(const char *url) {
     if (!url || !url[0]) return 0;
-    const char *sc = strstr(url, "://");
+    const char *sc = nb_url_authority_ptr(url);
     if (sc) {
         /* authority URL: validate host/port (narrow checks to avoid regressions) */
         const char *auth = sc + 3;
@@ -1152,13 +1222,17 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
     }
 
     /* opaque/non-authority scheme URLs (mailto:, data:, javascript:, etc.) */
-    if (!strstr(url, "://") && nb_url_has_scheme(url)) {
+    if (!nb_url_authority_ptr(url) && nb_url_has_scheme(url)) {
         char proto[64], path[2048], search[2048], hash[2048];
         nb_parse_opaque_url(url, proto, sizeof(proto), path, sizeof(path), search, sizeof(search), hash, sizeof(hash));
         switch (magic) {
             case 0: return JS_NewString(ctx, proto[0] ? proto : "");
             case 1: case 2: case 3: case 8: case 9: return JS_NewString(ctx, "");
-            case 4: { char enc[4096]; nb_percent_encode_min(path, enc, sizeof(enc), 0, 1, 0); return JS_NewString(ctx, enc); }
+            case 4: {
+                const char *p2 = path;
+                if (p2[0]=='/' && p2[1]=='.' && p2[2]=='/' && !nb_url_is_special_scheme(proto)) p2 += 2;
+                char enc[4096]; nb_percent_encode_min(p2, enc, sizeof(enc), 0, 1, 0); return JS_NewString(ctx, enc);
+            }
             case 5: {
                 if (strcmp(search, "?") == 0 || search[0] == '\0') return JS_NewString(ctx, "");
                 char enc[4096]; nb_percent_encode_min(search, enc, sizeof(enc), 1, 1, 0); return JS_NewString(ctx, enc);
