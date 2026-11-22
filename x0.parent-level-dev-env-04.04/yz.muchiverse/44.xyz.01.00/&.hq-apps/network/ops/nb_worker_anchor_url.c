@@ -6,7 +6,7 @@
  * control or space from input. */
 static void nb_url_clean_input(const char *in, size_t inlen, char *out, size_t olen) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
-    /* strip all \t \n \r */
+    /* strip all \t \n \r; keep NUL for now */
     char tmp[4096];
     size_t j = 0;
     for (size_t i = 0; i < inlen && j + 1 < sizeof(tmp); i++) {
@@ -19,9 +19,17 @@ static void nb_url_clean_input(const char *in, size_t inlen, char *out, size_t o
     size_t st = 0, e = j;
     while (st < e && ((unsigned char)tmp[st] <= 0x20)) st++;
     while (e > st && ((unsigned char)tmp[e - 1] <= 0x20)) e--;
-    size_t n = e - st;
-    if (n >= olen) n = olen - 1;
-    memcpy(out, tmp + st, n);
+    /* copy, encoding embedded NUL as %00 */
+    size_t n = 0;
+    for (size_t i = st; i < e && n + 1 < olen; i++) {
+        unsigned char c = (unsigned char)tmp[i];
+        if (c == 0x00) {
+            if (n + 3 >= olen) break;
+            out[n++]='%'; out[n++]='0'; out[n++]='0';
+        } else {
+            out[n++] = (char)c;
+        }
+    }
     out[n] = 0;
 }
 
