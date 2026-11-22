@@ -125,7 +125,9 @@ static void nb_percent_encode_min(const char *in, char *out, size_t olen, int mo
                 if (c == '"' || c == '#' || c == '<' || c == '>') encode = 1;
                 if (special_scheme && c == '\'') encode = 1;
             } else if (mode == 0) { /* path */
-                if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}' || c == '^') encode = 1;
+                if (!opaque_path) {
+                    if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}' || c == '^') encode = 1;
+                }
             } else if (mode == 3) { /* userinfo: path set + / : ; = @ [ \ ] ^ | */
                 if (c == '"' || c == '#' || c == '<' || c == '>' || c == '?' || c == '`' || c == '{' || c == '}' ||
                     c == '/' || c == ':' || c == ';' || c == '=' || c == '@' ||
