@@ -768,11 +768,14 @@ static int nb_url_parse_valid(const char *url) {
             for (const char *p = hp; p < host_end; p++) if (*p == ']') { rb2 = p; break; }
             if (!rb2 || rb2 != host_end - 1) return 0;
             if (rb2 == hp + 1) return 0; /* [] */
+            int dc = 0;
             for (const char *p = hp + 1; p < rb2; p++) {
                 unsigned char c = (unsigned char)*p;
                 if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f') ||
                       c == ':' || c == '.')) return 0;
+                if (c == ':' && p + 1 < rb2 && p[1] == ':') dc++;
             }
+            if (dc > 1) return 0;
         } else {
             /* special-scheme non-bracketed host: IPv4-number parse/validation */
             size_t slen = (size_t)(sc - url);
