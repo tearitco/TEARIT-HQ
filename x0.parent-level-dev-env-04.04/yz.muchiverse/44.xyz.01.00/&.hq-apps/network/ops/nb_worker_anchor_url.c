@@ -789,6 +789,7 @@ static int nb_url_parse_valid(const char *url) {
                     unsigned char c = (unsigned char)*p;
                     if (c == 0x20) return 0;
                     if (c <= 0x1F || c == 0x7F) { if (special) return 0; }
+                    else if (c >= 0x80) { if (special) return 0; }
                     else if (c == '<' || c == '>' || c == '"' || c == '`' ||
                         c == '{' || c == '}' || c == '|' || c == '\\' || c == '^' ||
                         c == ':' || c == '[' || c == ']') return 0;
