@@ -675,6 +675,147 @@ static void nb_opaque_host_encode(const char *in, char *out, size_t olen) {
     out[j] = 0;
 }
 
+/* Canonicalize a bracketed IPv6 host ([...]). Returns 1 on success. */
+static int nb_ipv6_canonicalize_host(const char *in, char *out, size_t olen) {
+    if (!in || !out || olen < 3) return 0;
+    const char *s = in;
+    if (*s == '[') s++;
+    size_t sl = strlen(s);
+    if (sl > 0 && s[sl - 1] == ']') sl--;
+    if (sl == 0) return 0;
+    char inner[256];
+    if (sl >= sizeof(inner)) return 0;
+    memcpy(inner, s, sl); inner[sl] = 0;
+
+    int has_dot = 0;
+    for (size_t i = 0; inner[i]; i++) if (inner[i] == '.') { has_dot = 1; break; }
+
+    unsigned short pieces[8];
+    int np = 0;
+    int dc_idx = -1; /* index in pieces where :: expands */
+    char *p = inner;
+    char *end = inner + sl;
+
+    if (*p == ':') {
+        if (p + 1 < end && p[1] == ':') { dc_idx = 0; p += 2; }
+        else return 0;
+    }
+
+    while (p < end && np < 8) {
+        if (*p == ':') {
+            if (dc_idx != -1) return 0;
+            dc_idx = np;
+            p++;
+            if (p >= end) break;
+            continue;
+        }
+        char *tok = p;
+        while (p < end && *p != ':') p++;
+        size_t tlen = (size_t)(p - tok);
+        if (tlen == 0) return 0;
+        int tok_has_dot = 0;
+        for (size_t i = 0; i < tlen; i++) if (tok[i] == '.') tok_has_dot = 1;
+        if (tok_has_dot) {
+            if (np > 6) return 0;
+            /* parse IPv4 dotted quad */
+            char ip4[64];
+            if (tlen >= sizeof(ip4)) return 0;
+            memcpy(ip4, tok, tlen); ip4[tlen] = 0;
+            unsigned int oct[4];
+            int oi = 0;
+            char *q = ip4;
+            while (*q && oi < 4) {
+                char *ds = q;
+                unsigned val = 0; int digits = 0;
+                while (*q && *q != '.') {
+                    if (*q < '0' || *q > '9') return 0;
+                    val = val * 10 + (unsigned)(*q - '0');
+                    if (val > 255) return 0;
+                    digits++; q++;
+                }
+                if (digits == 0) return 0;
+                if (digits > 1 && *ds == '0') return 0;
+                oct[oi++] = val;
+                if (*q == '.') q++;
+            }
+            if (oi != 4 || *q != 0) return 0;
+            pieces[np++] = (unsigned short)((oct[0] << 8) | oct[1]);
+            pieces[np++] = (unsigned short)((oct[2] << 8) | oct[3]);
+            if (p < end) { if (*p == ':') { p++; if (p < end) return 0; } else return 0; }
+            break;
+        } else {
+            unsigned val = 0;
+            if (tlen > 4) return 0;
+            for (size_t i = 0; i < tlen; i++) {
+                char c = tok[i];
+                int d;
+                if (c >= '0' && c <= '9') d = c - '0';
+                else if (c >= 'a' && c <= 'f') d = c - 'a' + 10;
+                else if (c >= 'A' && c <= 'F') d = c - 'A' + 10;
+                else return 0;
+                val = (val << 4) | (unsigned)d;
+            }
+            pieces[np++] = (unsigned short)val;
+        }
+        if (p < end && *p == ':') {
+            p++;
+            if (p >= end) return 0;
+        }
+    }
+
+    if (dc_idx != -1) {
+        int zeros = 8 - np;
+        if (zeros < 0) return 0;
+        memmove(pieces + dc_idx + zeros, pieces + dc_idx, (size_t)(np - dc_idx) * sizeof(unsigned short));
+        for (int i = 0; i < zeros; i++) pieces[dc_idx + i] = 0;
+        np = 8;
+    }
+    if (np != 8) return 0;
+
+    /* find longest zero run (length>=2), leftmost on tie */
+    int best_s = -1, best_l = 0;
+    for (int i = 0; i < 8; ) {
+        if (pieces[i] == 0) {
+            int j = i;
+            while (j < 8 && pieces[j] == 0) j++;
+            int l = j - i;
+            if (l > best_l) { best_l = l; best_s = i; }
+            i = j;
+        } else i++;
+    }
+    if (best_l < 2) { best_s = -1; best_l = 0; }
+
+    /* emit */
+    char buf[128];
+    size_t o = 0;
+    buf[o++] = '[';
+    int i = 0;
+    while (i < 8) {
+        if (i == best_s) {
+            if (o + 2 >= sizeof(buf)) return 0;
+            buf[o++] = ':'; buf[o++] = ':';
+            i += best_l;
+            if (i >= 8) break;
+            continue;
+        }
+        if (i > 0 && !(best_s != -1 && i == best_s + best_l)) {
+            if (o + 1 >= sizeof(buf)) return 0;
+            buf[o++] = ':';
+        }
+        char hex[8];
+        snprintf(hex, sizeof(hex), "%x", (unsigned)pieces[i]);
+        size_t hl = strlen(hex);
+        if (o + hl >= sizeof(buf)) return 0;
+        memcpy(buf + o, hex, hl); o += hl;
+        i++;
+    }
+    if (o + 2 > sizeof(buf)) return 0;
+    buf[o++] = ']'; buf[o] = 0;
+    if (o + 1 > olen) return 0;
+    memcpy(out, buf, o + 1);
+    return 1;
+}
+
 /* Push each component of an href as a plain string property on the given
  * object. Rung 1: parsing only, no navigation. */
 static void install_location_parts(JSContext *ctx, JSValue obj, const char *href) {
@@ -781,7 +922,14 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
                 if (port[0]) snprintf(host, sizeof(host), "%s:%s", hostname, port);
                 else snprintf(host, sizeof(host), "%s", hostname);
             }
-        } else if (!special && hostname[0] && hostname[0] != '[') {
+        } else if (hostname[0] == '[') {
+            char ip6[128];
+            if (nb_ipv6_canonicalize_host(hostname, ip6, sizeof(ip6))) {
+                snprintf(hostname, sizeof(hostname), "%s", ip6);
+                if (port[0]) snprintf(host, sizeof(host), "%s:%s", hostname, port);
+                else snprintf(host, sizeof(host), "%s", hostname);
+            }
+        } else if (!special && hostname[0]) {
             char enc[1024];
             nb_opaque_host_encode(hostname, enc, sizeof(enc));
             snprintf(hostname, sizeof(hostname), "%s", enc);

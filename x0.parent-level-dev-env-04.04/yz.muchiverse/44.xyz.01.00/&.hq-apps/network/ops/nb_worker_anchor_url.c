@@ -704,11 +704,19 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
             char ipv4[64];
             int ipv4r = nb_ipv4_parse_host(hostname_buf, ipv4, sizeof(ipv4));
             if (ipv4r == 1) snprintf(hostname_buf, sizeof(hostname_buf), "%s", ipv4);
+        } else if (hostname_buf[0] == '[') {
+            char ip6[128];
+            if (nb_ipv6_canonicalize_host(hostname_buf, ip6, sizeof(ip6)))
+                snprintf(hostname_buf, sizeof(hostname_buf), "%s", ip6);
         }
     } else if (hostname_buf[0] && hostname_buf[0] != '[') {
         char enc[1024];
         nb_opaque_host_encode(hostname_buf, enc, sizeof(enc));
         snprintf(hostname_buf, sizeof(hostname_buf), "%s", enc);
+    } else if (hostname_buf[0] == '[') {
+        char ip6[128];
+        if (nb_ipv6_canonicalize_host(hostname_buf, ip6, sizeof(ip6)))
+            snprintf(hostname_buf, sizeof(hostname_buf), "%s", ip6);
     }
     /* rebuild host_buf from (possibly lowercased/normalized) hostname and port */
     if (port_buf[0]) snprintf(host_buf, sizeof(host_buf), "%s:%s", hostname_buf, port_buf);
