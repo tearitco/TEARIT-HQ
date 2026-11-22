@@ -777,6 +777,12 @@ static int nb_url_parse_valid(const char *url) {
                 if (c == ':' && p + 1 < rb2 && p[1] == ':') dc++;
             }
             if (dc > 1) return 0;
+            {
+                const char *c0 = hp + 1;
+                const char *cl = rb2 - 1;
+                if (*c0 == ':' && !(c0 + 1 < rb2 && c0[1] == ':')) return 0;
+                if (*cl == ':' && !(cl - 1 >= hp + 1 && cl[-1] == ':')) return 0;
+            }
             if (has_dot) {
                 /* IPv4-in-IPv6 tail must be exactly 4 decimal octets */
                 const char *tail = hp + 1;
