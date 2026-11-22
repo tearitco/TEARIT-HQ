@@ -691,13 +691,17 @@ static int nb_host_to_ascii(const char *in, char *out, size_t olen) {
         unsigned char c = (unsigned char)in[i];
         if (c == '%' && in[i+1] && in[i+2]) {
             int h1 = nb_host_hex(in[i+1]), h2 = nb_host_hex(in[i+2]);
-            if (h1 >= 0 && h2 >= 0) { dec[di++] = (char)((h1<<4)|h2); i += 2; continue; }
+            if (h1 >= 0 && h2 >= 0) {
+                unsigned char dv = (unsigned char)((h1<<4)|h2);
+                if (dv == 0) return 0; /* NUL in host */
+                dec[di++] = (char)dv; i += 2; continue;
+            }
         }
         dec[di++] = (char)c;
     }
     dec[di] = 0;
     int all_ascii = 1;
-    for (size_t i = 0; dec[i]; i++) if ((unsigned char)dec[i] >= 0x80) { all_ascii = 0; break; }
+    for (size_t i = 0; i < di; i++) if ((unsigned char)dec[i] >= 0x80) { all_ascii = 0; break; }
 
     UErrorCode status = U_ZERO_ERROR;
     UIDNA *idna = uidna_openUTS46(UIDNA_NONTRANSITIONAL_TO_ASCII, &status);

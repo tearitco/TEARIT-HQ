@@ -1060,7 +1060,6 @@ static int nb_url_parse_valid(const char *url) {
                     }
                     else if (c == '<' || c == '>' || c == '|' || c == '\\' || c == '^' ||
                         c == ':' || c == '[' || c == ']') return 0;
-                    else if (c == '"' || c == '`' || c == '{' || c == '}') { if (special) return 0; }
                     if (c == '%') {
                         if ((p + 2) < host_end &&
                             nb_is_hex_digit(p[1]) && nb_is_hex_digit(p[2])) {
@@ -1074,7 +1073,6 @@ static int nb_url_parse_valid(const char *url) {
                                 decoded == '/' || decoded == ':' || decoded == '?' || decoded == '#' ||
                                 decoded == '@' || decoded == '[' || decoded == ']')
                                 return 0;
-                            if (decoded == '"' || decoded == '`' || decoded == '{' || decoded == '}') { if (special) return 0; }
                         } else {
                             if (special) return 0; /* invalid percent-encoding in special host */
                         }
