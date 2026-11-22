@@ -182,6 +182,23 @@ static int nb_match_double_dot_seg(const char *s, int *len) {
 }
 
 /* Remove dot segments from an absolute path (WHATWG/RFC 3986 merge+remove). */
+
+/* Resolve `ref` against `base`. */
+static int nb_is_windows_drive_letter(const char *s) {
+    if (!s) return 0;
+    unsigned char a = (unsigned char)s[0];
+    unsigned char b = (unsigned char)s[1];
+    if (!((a >= 'A' && a <= 'Z') || (a >= 'a' && a <= 'z'))) return 0;
+    if (b != ':' && b != '|') return 0;
+    char c = s[2];
+    return c == '\0' || c == '/' || c == '\\' || c == '?' || c == '#';
+}
+
+static int nb_starts_with_windows_drive(const char *s) {
+    /* /c:/... or /c|/... in path context */
+    if (!s || s[0] != '/') return 0;
+    return nb_is_windows_drive_letter(s + 1);
+}
 static void nb_remove_dot_segments(const char *in, char *out, size_t olen) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
     /* Standard remove_dot_segments algorithm (RFC 3986 / WHATWG), recognizing
@@ -209,7 +226,13 @@ static void nb_remove_dot_segments(const char *in, char *out, size_t olen) {
                 if (ip[1 + seglen] == '/') memmove(ip, ip + 1 + seglen, strlen(ip + 1 + seglen) + 1);
                 else strcpy(ip, "/");
                 char *ls = strrchr(output, '/');
-                if (ls) *ls = 0; else output[0] = 0;
+                if (ls) {
+                    /* preserve Windows drive letter root (file: /C:/..) */
+                    if (ls == output && nb_is_windows_drive_letter(output + 1) && output[3] == '\0')
+                        { /* keep /C: */ }
+                    else
+                        *ls = 0;
+                } else output[0] = 0;
                 continue;
             }
         }
@@ -228,23 +251,6 @@ static void nb_remove_dot_segments(const char *in, char *out, size_t olen) {
     snprintf(out, olen, "%s", output[0] ? output : "/");
 }
 
-/* Resolve `ref` against `base`. */
-static int nb_is_windows_drive_letter(const char *s) {
-    if (!s) return 0;
-    unsigned char a = (unsigned char)s[0];
-    unsigned char b = (unsigned char)s[1];
-    if (!((a >= 'A' && a <= 'Z') || (a >= 'a' && a <= 'z'))) return 0;
-    if (b != ':' && b != '|') return 0;
-    char c = s[2];
-    return c == '\0' || c == '/' || c == '\\' || c == '?' || c == '#';
-}
-
-static int nb_starts_with_windows_drive(const char *s) {
-    /* /c:/... or /c|/... in path context */
-    if (!s || s[0] != '/') return 0;
-    return nb_is_windows_drive_letter(s + 1);
-}
-
 static void nb_normalize_url_path(char *url, size_t olen) {
     /* normalize path component (between authority end and ?/#) */
     char *sc = strstr(url, "://");
@@ -252,6 +258,25 @@ static void nb_normalize_url_path(char *url, size_t olen) {
     const char *scheme_colon = NULL;
     if (sc) {
         char *hp = sc + 3;
+        /* file: Windows drive letter host -> path (file://C:/ -> file:///C:/) */
+        {
+            size_t slen = (size_t)(sc - url);
+            char proto[64];
+            if (slen < sizeof(proto)-1) {
+                memcpy(proto,url,slen); proto[slen]=':'; proto[slen+1]=0;
+                for(size_t i=0;proto[i];i++) if(proto[i]>='A'&&proto[i]<='Z') proto[i]=(char)(proto[i]-'A'+'a');
+                if (strcmp(proto,"file:")==0 && nb_is_windows_drive_letter(hp)) {
+                    char drive_path[4096];
+                    snprintf(drive_path, sizeof(drive_path), "/%s", hp);
+                    if (drive_path[2] == '|') drive_path[2] = ':';
+                    char rebuilt[4096];
+                    snprintf(rebuilt, sizeof(rebuilt), "file://%s", drive_path);
+                    snprintf(url, olen, "%s", rebuilt);
+                    sc = strstr(url, "://");
+                    hp = sc ? sc + 3 : hp;
+                }
+            }
+        }
         path_start = strchr(hp, '/');
         scheme_colon = sc;
     } else {
@@ -325,7 +350,10 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
     if (!ref) return;
     if (!base || !base[0]) base = "about:blank";
     if (ref[0] == '\0') {
-        snprintf(out, olen, "%s", base);
+        const char *bh = strchr(base, '#');
+        size_t bl = bh ? (size_t)(bh - base) : strlen(base);
+        if (bl >= olen) bl = olen - 1;
+        memcpy(out, base, bl); out[bl] = 0;
         return;
     }
     /* fragment-only: keep base path+query, replace fragment */
@@ -394,8 +422,36 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
                     const char *after = rp + 1;
                     if (strncmp(after, "//", 2) != 0) {
                         if (*after == '\0') {
-                            /* scheme: with same-scheme special base -> base URL */
-                            snprintf(out, olen, "%s", base);
+                            /* scheme: with same-scheme special base -> base without fragment */
+                            const char *bh = strchr(base, '#');
+                            size_t bl = bh ? (size_t)(bh - base) : strlen(base);
+                            if (bl >= olen) bl = olen - 1;
+                            memcpy(out, base, bl); out[bl] = 0;
+                            return;
+                        }
+                        if (*after == '?') {
+                            /* scheme:?query -> base path, replace query, drop fragment */
+                            const char *hp = scb + 3;
+                            const char *path_start = strchr(hp, '/');
+                            if (!path_start) path_start = base + strlen(base);
+                            const char *bq = strchr(path_start, '?');
+                            const char *bf = strchr(path_start, '#');
+                            const char *end = base + strlen(base);
+                            if (bq && bq < end) end = bq;
+                            if (bf && bf < end) end = bf;
+                            size_t bl = (size_t)(end - base);
+                            if (bl >= olen) bl = olen - 1;
+                            memcpy(out, base, bl); out[bl] = 0;
+                            strncat(out, after, olen - strlen(out) - 1);
+                            return;
+                        }
+                        if (*after == '#') {
+                            /* scheme:#frag -> base path+query, replace fragment */
+                            const char *bh = strchr(base, '#');
+                            size_t bl = bh ? (size_t)(bh - base) : strlen(base);
+                            if (bl >= olen) bl = olen - 1;
+                            memcpy(out, base, bl); out[bl] = 0;
+                            strncat(out, after, olen - strlen(out) - 1);
                             return;
                         }
                         /* file: Windows drive letter as absolute path (keep base host) */
@@ -413,9 +469,12 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
                             /* absolute-path: scheme:/path -> scheme://host/path */
                             const char *hp = scb + 3;
                             const char *hostslash = strchr(hp, '/');
-                            if (hostslash)
-                                snprintf(out, olen, "%.*s%s", (int)(hostslash - base), base, after);
-                            else
+                            if (hostslash) {
+                                if (strcmp(rproto,"file:")==0 && nb_is_windows_drive_letter(hostslash+1) && !nb_starts_with_windows_drive(after))
+                                    snprintf(out, olen, "%.*s/%.2s%s", (int)(hostslash - base), base, hostslash+1, after);
+                                else
+                                    snprintf(out, olen, "%.*s%s", (int)(hostslash - base), base, after);
+                            } else
                                 snprintf(out, olen, "%s%s", base, after);
                             nb_normalize_url_path(out, olen);
                             return;
@@ -500,21 +559,59 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
     }
     const char *sc = strstr(base, "://");
     if (strncmp(ref, "//", 2) == 0) {
-        if (sc) snprintf(out, olen, "%.*s%s", (int)(sc - base + 1), base, ref);
-        else snprintf(out, olen, "%s", ref);
+        if (sc) {
+            char bproto[64]; size_t bl=(size_t)(sc-base); if(bl>=sizeof(bproto)-1) bl=sizeof(bproto)-2;
+            memcpy(bproto,base,bl); bproto[bl]=':'; bproto[bl+1]=0;
+            for(size_t i=0;bproto[i];i++) if(bproto[i]>='A'&&bproto[i]<='Z') bproto[i]=(char)(bproto[i]-'A'+'a');
+            const char *rp2 = ref + 2;
+            if (nb_url_is_special_scheme(bproto) && strcmp(bproto, "file:") != 0) {
+                while (*rp2 == '/' || *rp2 == '\\') rp2++;
+            }
+            snprintf(out, olen, "%.*s//%s", (int)(sc - base + 1), base, rp2);
+        } else snprintf(out, olen, "%s", ref);
         nb_normalize_url_path(out, olen);
         return;
     }
     const char *hp = sc ? sc + 3 : NULL;
     const char *hostslash = hp ? strchr(hp, '/') : NULL;
     if (ref[0] == '/') {
-        if (sc && hostslash) snprintf(out, olen, "%.*s%s", (int)(hostslash - base), base, ref);
+        if (sc && hostslash) {
+            /* file: if base path has Windows drive, preserve it unless ref is also drive */
+            char bproto[64]; size_t bl=(size_t)(sc-base); if(bl>=sizeof(bproto)-1) bl=sizeof(bproto)-2;
+            memcpy(bproto,base,bl); bproto[bl]=':'; bproto[bl+1]=0;
+            for(size_t i=0;bproto[i];i++) if(bproto[i]>='A'&&bproto[i]<='Z') bproto[i]=(char)(bproto[i]-'A'+'a');
+            if (strcmp(bproto,"file:")==0 && nb_is_windows_drive_letter(hostslash+1) && !nb_starts_with_windows_drive(ref)) {
+                snprintf(out, olen, "%.*s/%.2s%s", (int)(hostslash - base), base, hostslash+1, ref);
+            } else {
+                snprintf(out, olen, "%.*s%s", (int)(hostslash - base), base, ref);
+            }
+        }
         else if (sc) snprintf(out, olen, "%s%s", base, ref);
-        else snprintf(out, olen, "%s", ref);
+        else {
+            const char *bc = strchr(base, ':');
+            if (bc && bc > base) {
+                /* non-special scheme:path base, absolute-path ref */
+                snprintf(out, olen, "%.*s%s", (int)(bc - base + 1), base, ref);
+            } else snprintf(out, olen, "%s", ref);
+        }
         nb_normalize_url_path(out, olen);
         return;
     }
     /* relative path: against base's directory (path up to last '/' before ?/#) */
+    /* file: Windows drive letter as relative path -> treat as absolute drive */
+    {
+        char bproto[64]; bproto[0]=0;
+        if (sc) { size_t bl=(size_t)(sc-base); if(bl<sizeof(bproto)-1){memcpy(bproto,base,bl);bproto[bl]=0;} }
+        for(size_t i=0;bproto[i];i++) if(bproto[i]>='A'&&bproto[i]<='Z') bproto[i]=(char)(bproto[i]-'A'+'a');
+        if (strcmp(bproto,"file")==0 && nb_is_windows_drive_letter(ref)) {
+            const char *bp = sc ? sc+3 : base;
+            const char *bslash = strchr(bp,'/');
+            if (bslash) snprintf(out, olen, "%.*s/%s", (int)(bslash-base), base, ref);
+            else snprintf(out, olen, "%s/%s", base, ref);
+            nb_normalize_url_path(out, olen);
+            return;
+        }
+    }
     if (sc && hp) {
         const char *path_start = hostslash ? hostslash : (base + strlen(base));
         const char *base_q = strchr(path_start, '?');
@@ -968,13 +1065,15 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
     const char *h0 = nb_attr_get(n, "href");
     char href_attr[4096];
     snprintf(href_attr, sizeof(href_attr), "%s", h0 ? h0 : "");
-    /* if attribute value is empty, resolve to base URL */
+    /* if attribute value is empty, resolve to base URL without fragment */
     if (href_attr[0] == '\0') {
         char base[4096];
         nb_document_base_url(base, sizeof(base));
+        char bf[4096]; snprintf(bf, sizeof(bf), "%s", base);
+        char *h = strchr(bf, '#'); if (h) *h = 0;
         char serialized[4096];
-        nb_serialize_url_href(ctx, base, serialized, sizeof(serialized));
-        return JS_NewString(ctx, serialized[0] ? serialized : base);
+        nb_serialize_url_href(ctx, bf, serialized, sizeof(serialized));
+        return JS_NewString(ctx, serialized[0] ? serialized : bf);
     }
     char resolved[4096];
     nb_resolve_href(href_attr, resolved, sizeof(resolved));
@@ -992,7 +1091,10 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
         if (cleaned[0] == '\0') {
             char base[4096];
             nb_document_base_url(base, sizeof(base));
-            return JS_NewString(ctx, base);
+            char bf[4096]; snprintf(bf,sizeof(bf),"%s",base);
+            char *h=strchr(bf,'#'); if(h)*h=0;
+            char serialized[4096]; nb_serialize_url_href(ctx,bf,serialized,sizeof(serialized));
+            return JS_NewString(ctx, serialized[0]?serialized:bf);
         }
         return JS_NewString(ctx, cleaned);
     }
