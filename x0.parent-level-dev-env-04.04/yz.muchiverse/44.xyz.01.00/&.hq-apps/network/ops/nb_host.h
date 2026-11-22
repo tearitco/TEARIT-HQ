@@ -602,7 +602,7 @@ static int nb_ipv4_parse_host(const char *host, char *out, size_t olen) {
         int base = 10;
         if (s2[0] == '0' && (s2[1] == 'x' || s2[1] == 'X')) { base = 16; s2 += 2; }
         else if (s2[0] == '0' && s2[1] != '\0') { base = 8; s2 += 1; }
-        if (!*s2) return -1;
+        if (!*s2) { vals[i] = 0; continue; }
         unsigned long v = 0;
         for (const char *q = s2; *q; q++) {
             unsigned char c = (unsigned char)*q;
