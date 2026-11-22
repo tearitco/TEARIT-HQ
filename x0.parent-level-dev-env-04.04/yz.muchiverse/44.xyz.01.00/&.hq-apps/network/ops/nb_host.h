@@ -708,7 +708,7 @@ static int nb_host_to_ascii(const char *in, char *out, size_t olen) {
         out[n]=0; return 1;
     }
     UChar src[1024]; int32_t src_len = 0;
-    u_strFromUTF8(src, 1024, &src_len, dec, -1, &status);
+    u_strFromUTF8(src, 1024, &src_len, dec, (int32_t)di, &status);
     if (U_FAILURE(status)) {
         uidna_close(idna);
         if (all_ascii) {

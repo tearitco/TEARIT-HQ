@@ -390,6 +390,12 @@ static void nb_resolve_against(const char *ref, const char *base, char *out, siz
     if (!ref) return;
     if (!base || !base[0]) base = "about:blank";
     if (ref[0] == '\0') {
+        /* cannot-be-a-base: empty relative ref fails */
+        const char *bsc = strstr(base, "://");
+        if (!bsc) {
+            const char *bc = strchr(base, ':');
+            if (bc && bc[1] != '/') { snprintf(out, olen, "%s", ref); return; }
+        }
         const char *bh = strchr(base, '#');
         size_t bl = bh ? (size_t)(bh - base) : strlen(base);
         if (bl >= olen) bl = olen - 1;
@@ -1139,6 +1145,9 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
     if (href_attr[0] == '\0') {
         char base[4096];
         nb_document_base_url(base, sizeof(base));
+        /* cannot-be-a-base: empty relative ref fails */
+        const char *bsc = strstr(base, "://");
+        if (!bsc) { const char *bc=strchr(base,':'); if(bc && bc[1]!='/') return JS_NewString(ctx, ""); }
         char bf[4096]; snprintf(bf, sizeof(bf), "%s", base);
         char *h = strchr(bf, '#'); if (h) *h = 0;
         char serialized[4096];
@@ -1203,6 +1212,9 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
     char resolved[4096];
     if (href_attr[0] == '\0') {
         nb_document_base_url(resolved, sizeof(resolved));
+        /* cannot-be-a-base: empty relative ref fails */
+        const char *bsc2 = strstr(resolved, "://");
+        if (!bsc2) { const char *bc2=strchr(resolved,':'); if(bc2 && bc2[1]!='/') { if(magic==0) return JS_NewString(ctx,":"); if(magic==7) return JS_NewString(ctx,"null"); return JS_NewString(ctx,""); } }
     } else {
         nb_resolve_href(href_attr, resolved, sizeof(resolved));
     }
