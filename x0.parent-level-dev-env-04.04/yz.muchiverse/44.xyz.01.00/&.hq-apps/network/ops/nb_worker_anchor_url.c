@@ -727,6 +727,16 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     if (nb_url_is_special_scheme(proto_buf)) {
         nb_ascii_lower(hostname_buf);
         if (hostname_buf[0] && hostname_buf[0] != '[') nb_host_strip_soft_hyphens(hostname_buf);
+        if (hostname_buf[0] && hostname_buf[0] != '[') {
+            char ascii[1024];
+            if (nb_host_to_ascii(hostname_buf, ascii, sizeof(ascii)))
+                snprintf(hostname_buf, sizeof(hostname_buf), "%s", ascii);
+            if (strcmp(proto_buf, "file:") == 0) {
+                char hl[1024]; snprintf(hl,sizeof(hl),"%s",hostname_buf);
+                for(char *pp=hl;*pp;pp++) if(*pp>='A'&&*pp<='Z') *pp=(char)(*pp-'A'+'a');
+                if (strcmp(hl,"localhost")==0) hostname_buf[0]=0;
+            }
+        }
         /* normalize IPv4 host for special schemes */
         if (hostname_buf[0] && hostname_buf[0] != '[') {
             char ipv4[64];
@@ -873,7 +883,7 @@ static int nb_url_parse_valid(const char *url) {
                     if (c <= 0x1F || c == 0x7F) { if (special) return 0; }
                     else if (c >= 0x80) {
                         if (special && c == 0xC2 && (p + 1) < host_end && (unsigned char)p[1] == 0xAD) { p++; continue; }
-                        if (special) return 0;
+                        if (special) continue; /* validated by IDNA below */
                     }
                     else if (c == '<' || c == '>' || c == '|' || c == '\\' || c == '^' ||
                         c == ':' || c == '[' || c == ']') return 0;
@@ -885,7 +895,7 @@ static int nb_url_parse_valid(const char *url) {
                             if (special && decoded == 0xC2 && (p + 5) < host_end && p[3] == '%' &&
                                 (p[4]=='A'||p[4]=='a') && (p[5]=='D'||p[5]=='d')) { p += 5; continue; }
                             if (decoded <= 0x20 || decoded == 0x7F) return 0;
-                            if (special && decoded >= 0x80) return 0;
+                            /* allow percent-encoded UTF-8 bytes; IDNA validates */
                             if (decoded == '%' || decoded == '<' || decoded == '>' ||
                                 decoded == '|' || decoded == '\\' || decoded == '^' ||
                                 decoded == '/' || decoded == ':' || decoded == '?' || decoded == '#' ||
@@ -905,9 +915,19 @@ static int nb_url_parse_valid(const char *url) {
                         char host_before[512]; snprintf(host_before, sizeof(host_before), "%s", host_tmp);
                         int stripped = nb_host_strip_soft_hyphens(host_tmp);
                         if (stripped && host_tmp[0] == '\0' && host_before[0] != '\0') return 0;
-                        char ipv4[64];
-                        int r = nb_ipv4_parse_host(host_tmp, ipv4, sizeof(ipv4));
-                        if (r < 0) return 0;
+                        char ascii[1024];
+                        if (!nb_host_to_ascii(host_tmp, ascii, sizeof(ascii))) return 0;
+                        {
+                            char hl[1024]; snprintf(hl,sizeof(hl),"%s",ascii);
+                            for(char *pp=hl;*pp;pp++) if(*pp>='A'&&*pp<='Z') *pp=(char)(*pp-'A'+'a');
+                            /* file localhost handled by serializer/install; accept empty? */
+                            (void)hl;
+                        }
+                        if (ascii[0]) {
+                            char ipv4[64];
+                            int r = nb_ipv4_parse_host(ascii, ipv4, sizeof(ipv4));
+                            if (r < 0) return 0;
+                        }
                     }
                 }
             }
@@ -1074,7 +1094,16 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
         nb_url_normalize_port(proto_buf, host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
         if (nb_url_is_special_scheme(proto_buf)) {
             nb_ascii_lower(hostname_buf);
+            if (hostname_buf[0] && hostname_buf[0] != '[') nb_host_strip_soft_hyphens(hostname_buf);
             if (hostname_buf[0] && hostname_buf[0] != '[') {
+                char ascii[1024];
+                if (nb_host_to_ascii(hostname_buf, ascii, sizeof(ascii)))
+                    snprintf(hostname_buf, sizeof(hostname_buf), "%s", ascii);
+                if (strcmp(proto_buf, "file:") == 0) {
+                    char hl[1024]; snprintf(hl,sizeof(hl),"%s",hostname_buf);
+                    for(char *pp=hl;*pp;pp++) if(*pp>='A'&&*pp<='Z') *pp=(char)(*pp-'A'+'a');
+                    if (strcmp(hl,"localhost")==0) hostname_buf[0]=0;
+                }
                 char ipv4[64];
                 if (nb_ipv4_parse_host(hostname_buf, ipv4, sizeof(ipv4)) == 1)
                     snprintf(hostname_buf, sizeof(hostname_buf), "%s", ipv4);

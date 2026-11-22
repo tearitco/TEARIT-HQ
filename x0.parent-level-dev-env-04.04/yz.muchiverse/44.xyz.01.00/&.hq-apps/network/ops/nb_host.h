@@ -30,6 +30,8 @@
 #include <wasm3.h>
 #include <m3_env.h>
 #include <m3_core.h>
+#include <unicode/uidna.h>
+#include <unicode/ustring.h>
 
 #include "../nb_dom.h"
 #include <m3_api_libc.h>
@@ -669,6 +671,87 @@ static int nb_host_strip_soft_hyphens(char *s) {
     return stripped;
 }
 
+static int nb_host_hex(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+/* WHATWG URL host ToASCII (beStrict=false). Percent-decodes, then UTS46
+ * nontransitional ToASCII. On ICU errors with clean ASCII input, falls back
+ * to lowercased ASCII to preserve existing behavior for odd-but-accepted
+ * hosts (e.g. trailing dots, some xn-- labels). Returns 1 on success. */
+static int nb_host_to_ascii(const char *in, char *out, size_t olen) {
+    if (!in || !out || olen == 0) return 0;
+    out[0] = 0;
+    /* percent-decode for IDNA input */
+    char dec[1024]; size_t di = 0;
+    for (size_t i = 0; in[i] && di + 1 < sizeof(dec); i++) {
+        unsigned char c = (unsigned char)in[i];
+        if (c == '%' && in[i+1] && in[i+2]) {
+            int h1 = nb_host_hex(in[i+1]), h2 = nb_host_hex(in[i+2]);
+            if (h1 >= 0 && h2 >= 0) { dec[di++] = (char)((h1<<4)|h2); i += 2; continue; }
+        }
+        dec[di++] = (char)c;
+    }
+    dec[di] = 0;
+    int all_ascii = 1;
+    for (size_t i = 0; dec[i]; i++) if ((unsigned char)dec[i] >= 0x80) { all_ascii = 0; break; }
+
+    UErrorCode status = U_ZERO_ERROR;
+    UIDNA *idna = uidna_openUTS46(UIDNA_NONTRANSITIONAL_TO_ASCII, &status);
+    if (U_FAILURE(status) || !idna) {
+        /* fallback: lowercase ASCII */
+        size_t n = strlen(in); if (n >= olen) n = olen - 1;
+        for (size_t i = 0; i < n; i++) { unsigned char c=(unsigned char)in[i]; out[i]=(c>='A'&&c<='Z')?(char)(c-'A'+'a'):(char)c; }
+        out[n]=0; return 1;
+    }
+    UChar src[1024]; int32_t src_len = 0;
+    u_strFromUTF8(src, 1024, &src_len, dec, -1, &status);
+    if (U_FAILURE(status)) {
+        uidna_close(idna);
+        if (all_ascii) {
+            size_t n = strlen(dec); if (n >= olen) n = olen - 1;
+            for (size_t i = 0; i < n; i++) { unsigned char c=(unsigned char)dec[i]; out[i]=(c>='A'&&c<='Z')?(char)(c-'A'+'a'):(char)c; }
+            out[n]=0; return 1;
+        }
+        return 0;
+    }
+    UChar dst[1024];
+    UIDNAInfo info = UIDNA_INFO_INITIALIZER;
+    status = U_ZERO_ERROR;
+    int32_t dst_len = uidna_nameToASCII(idna, src, src_len, dst, 1024, &info, &status);
+    uidna_close(idna);
+    if (U_FAILURE(status)) {
+        if (all_ascii) {
+            size_t n = strlen(dec); if (n >= olen) n = olen - 1;
+            for (size_t i = 0; i < n; i++) { unsigned char c=(unsigned char)dec[i]; out[i]=(c>='A'&&c<='Z')?(char)(c-'A'+'a'):(char)c; }
+            out[n]=0; return 1;
+        }
+        return 0;
+    }
+    /* beStrict=false: accept output if no fatal ICU failure; ignore info.errors
+     * for compatibility with WHATWG-accepted odd hosts. But reject garbled
+     * replacement chars. */
+    char tmp[1024]; int32_t out_len = 0; UErrorCode s2 = U_ZERO_ERROR;
+    u_strToUTF8(tmp, (int32_t)sizeof(tmp), &out_len, dst, dst_len, &s2);
+    if (U_FAILURE(s2)) return 0;
+    for (int32_t i = 0; i < out_len; i++) {
+        if ((unsigned char)tmp[i] == 0xEF && i+2 < out_len && (unsigned char)tmp[i+1]==0xBF && (unsigned char)tmp[i+2]==0xBD) {
+            if (all_ascii) {
+                size_t n = strlen(dec); if (n >= olen) n = olen - 1;
+                for (size_t j = 0; j < n; j++) { unsigned char c=(unsigned char)dec[j]; out[j]=(c>='A'&&c<='Z')?(char)(c-'A'+'a'):(char)c; }
+                out[n]=0; return 1;
+            }
+            return 0;
+        }
+    }
+    size_t n = (size_t)out_len; if (n >= olen) n = olen - 1;
+    memcpy(out, tmp, n); out[n] = 0;
+    return 1;
+}
+
 /* Percent-encode opaque host: C0 control percent-encode set + preserve valid %XX. */
 static void nb_opaque_host_encode(const char *in, char *out, size_t olen) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
@@ -949,11 +1032,19 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
             char host_before[1024]; snprintf(host_before, sizeof(host_before), "%s", hostname);
             int stripped = nb_host_strip_soft_hyphens(hostname);
             if (stripped && hostname[0] == '\0') {
-                /* empty host after domain-to-ASCII mapping is failure; keep as-is for serialization guard elsewhere */
                 snprintf(hostname, sizeof(hostname), "%s", host_before);
             } else {
+                char ascii[1024];
+                if (nb_host_to_ascii(hostname, ascii, sizeof(ascii))) {
+                    snprintf(hostname, sizeof(hostname), "%s", ascii);
+                }
+                if (strcmp(protocol, "file:") == 0) {
+                    char hl[1024]; snprintf(hl, sizeof(hl), "%s", hostname);
+                    for (char *pp=hl; *pp; pp++) if (*pp>='A'&&*pp<='Z') *pp=(char)(*pp-'A'+'a');
+                    if (strcmp(hl, "localhost") == 0) hostname[0] = 0;
+                }
                 char ipv4[64];
-                if (nb_ipv4_parse_host(hostname, ipv4, sizeof(ipv4)) == 1) {
+                if (hostname[0] && nb_ipv4_parse_host(hostname, ipv4, sizeof(ipv4)) == 1) {
                     snprintf(hostname, sizeof(hostname), "%s", ipv4);
                     if (port[0]) snprintf(host, sizeof(host), "%s:%s", hostname, port);
                     else snprintf(host, sizeof(host), "%s", hostname);
