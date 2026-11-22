@@ -718,6 +718,7 @@ static void nb_serialize_url_href(JSContext *ctx, const char *url, char *out, si
     nb_url_normalize_port(proto_buf, host_buf, sizeof(host_buf), hostname_buf, sizeof(hostname_buf), port_buf, sizeof(port_buf));
     if (nb_url_is_special_scheme(proto_buf)) {
         nb_ascii_lower(hostname_buf);
+        if (hostname_buf[0] && hostname_buf[0] != '[') nb_host_strip_soft_hyphens(hostname_buf);
         /* normalize IPv4 host for special schemes */
         if (hostname_buf[0] && hostname_buf[0] != '[') {
             char ipv4[64];
@@ -850,7 +851,11 @@ static int nb_url_parse_valid(const char *url) {
                     unsigned char c = (unsigned char)*p;
                     if (c == 0x20) return 0;
                     if (c <= 0x1F || c == 0x7F) { if (special) return 0; }
-                    else if (c >= 0x80) { if (special) return 0; }
+                    else if (c >= 0x80) {
+                        /* U+00AD soft hyphen (UTF-8 C2 AD): ignore in host validation */
+                        if (special && c == 0xC2 && (p + 1) < host_end && (unsigned char)p[1] == 0xAD) { p++; continue; }
+                        if (special) return 0;
+                    }
                     else if (c == '<' || c == '>' || c == '|' || c == '\\' || c == '^' ||
                         c == ':' || c == '[' || c == ']') return 0;
                     else if (c == '"' || c == '`' || c == '{' || c == '}') { if (special) return 0; }
@@ -858,6 +863,9 @@ static int nb_url_parse_valid(const char *url) {
                         if ((p + 2) < host_end &&
                             nb_is_hex_digit(p[1]) && nb_is_hex_digit(p[2])) {
                             unsigned char decoded = (unsigned char)((nb_hex_val(p[1]) << 4) | nb_hex_val(p[2]));
+                            /* U+00AD soft hyphen (%C2%AD): ignore in special host validation */
+                            if (special && decoded == 0xC2 && (p + 5) < host_end && p[3] == '%' &&
+                                (p[4]=='A'||p[4]=='a') && (p[5]=='D'||p[5]=='d')) { p += 5; continue; }
                             if (decoded <= 0x20 || decoded == 0x7F) return 0;
                             if (special && decoded >= 0x80) return 0;
                             if (decoded == '%' || decoded == '<' || decoded == '>' ||
