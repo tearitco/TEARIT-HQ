@@ -768,14 +768,39 @@ static int nb_url_parse_valid(const char *url) {
             for (const char *p = hp; p < host_end; p++) if (*p == ']') { rb2 = p; break; }
             if (!rb2 || rb2 != host_end - 1) return 0;
             if (rb2 == hp + 1) return 0; /* [] */
-            int dc = 0;
+            int dc = 0, has_dot = 0;
             for (const char *p = hp + 1; p < rb2; p++) {
                 unsigned char c = (unsigned char)*p;
                 if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f') ||
                       c == ':' || c == '.')) return 0;
+                if (c == '.') has_dot = 1;
                 if (c == ':' && p + 1 < rb2 && p[1] == ':') dc++;
             }
             if (dc > 1) return 0;
+            if (has_dot) {
+                /* IPv4-in-IPv6 tail must be exactly 4 decimal octets */
+                const char *tail = hp + 1;
+                for (const char *p = hp + 1; p < rb2; p++) if (*p == ':') tail = p + 1;
+                int parts = 0;
+                const char *tp = tail;
+                while (tp < rb2) {
+                    if (parts >= 4) { parts = 5; break; }
+                    const char *ds = tp;
+                    int val = 0, digits = 0;
+                    while (tp < rb2 && *tp != '.') {
+                        if (*tp < '0' || *tp > '9') return 0;
+                        val = val * 10 + (*tp - '0');
+                        if (val > 255) return 0;
+                        digits++; tp++;
+                    }
+                    if (digits == 0) return 0;
+                    /* disallow leading zero in IPv4 octets? 192.0.02.1 is failure in batch */
+                    if (digits > 1 && *ds == '0') return 0;
+                    parts++;
+                    if (tp < rb2 && *tp == '.') tp++;
+                }
+                if (parts != 4) return 0;
+            }
         } else {
             /* special-scheme non-bracketed host: IPv4-number parse/validation */
             size_t slen = (size_t)(sc - url);
