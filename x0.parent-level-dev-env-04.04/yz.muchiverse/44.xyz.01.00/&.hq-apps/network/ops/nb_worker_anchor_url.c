@@ -4,24 +4,24 @@
 
 /* WHATWG URL: remove all ASCII tab or newline, and trim leading/trailing C0
  * control or space from input. */
-static void nb_url_clean_input(const char *in, char *out, size_t olen) {
+static void nb_url_clean_input(const char *in, size_t inlen, char *out, size_t olen) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
     /* strip all \t \n \r */
     char tmp[4096];
     size_t j = 0;
-    for (size_t i = 0; in[i] && j + 1 < sizeof(tmp); i++) {
+    for (size_t i = 0; i < inlen && j + 1 < sizeof(tmp); i++) {
         unsigned char c = (unsigned char)in[i];
         if (c == '\t' || c == '\n' || c == '\r') continue;
         tmp[j++] = (char)c;
     }
     tmp[j] = 0;
     /* trim leading/trailing C0 control or space */
-    size_t s = 0, e = j;
-    while (s < e && ((unsigned char)tmp[s] <= 0x20)) s++;
-    while (e > s && ((unsigned char)tmp[e - 1] <= 0x20)) e--;
-    size_t n = e - s;
+    size_t st = 0, e = j;
+    while (st < e && ((unsigned char)tmp[st] <= 0x20)) st++;
+    while (e > st && ((unsigned char)tmp[e - 1] <= 0x20)) e--;
+    size_t n = e - st;
     if (n >= olen) n = olen - 1;
-    memcpy(out, tmp + s, n);
+    memcpy(out, tmp + st, n);
     out[n] = 0;
 }
 
@@ -537,7 +537,7 @@ static void nb_document_base_url(char *out, size_t olen) {
         const char *bh = nb_attr_get(b, "href");
         if (bh && bh[0]) {
             char cleaned[4096];
-            nb_url_clean_input(bh, cleaned, sizeof(cleaned));
+            nb_url_clean_input(bh, strlen(bh), cleaned, sizeof(cleaned));
             const char *docbase = g_href[0] ? g_href : "about:blank";
             if (nb_url_has_special_scheme_prefix(cleaned) || nb_url_has_special_scheme_prefix(docbase))
                 nb_url_replace_backslashes(cleaned);
@@ -550,7 +550,7 @@ static void nb_document_base_url(char *out, size_t olen) {
 
 static void nb_resolve_href(const char *href, char *out, size_t olen) {
     char cleaned[4096];
-    nb_url_clean_input(href ? href : "", cleaned, sizeof(cleaned));
+    nb_url_clean_input(href ? href : "", href ? strlen(href) : 0, cleaned, sizeof(cleaned));
     char base[4096];
     nb_document_base_url(base, sizeof(base));
     if (nb_url_has_special_scheme_prefix(cleaned) || nb_url_has_special_scheme_prefix(base)) {
@@ -960,7 +960,7 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
     }
     {
         char cleaned[4096];
-        nb_url_clean_input(href_attr, cleaned, sizeof(cleaned));
+        nb_url_clean_input(href_attr, strlen(href_attr), cleaned, sizeof(cleaned));
         if (cleaned[0] == '\0') {
             char base[4096];
             nb_document_base_url(base, sizeof(base));
@@ -974,9 +974,16 @@ static JSValue nb_anchor_href_set(JSContext *ctx, JSValueConst this_val, int arg
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_UNDEFINED;
     char *vl = NULL;
-    const char *v = (argc > 0) ? (vl = JS_ToCString(ctx, argv[0])) : "";
-    if (!v) return JS_EXCEPTION;
-    nb_node_set_attr_raw(n, "href", v);
+    size_t vlen = 0;
+    const char *v = "";
+    if (argc > 0) {
+        vl = (char *)JS_ToCStringLen(ctx, &vlen, argv[0]);
+        v = vl ? vl : "";
+    } else { v = ""; vlen = 0; }
+    if (argc > 0 && !vl) return JS_EXCEPTION;
+    char cleaned[4096];
+    nb_url_clean_input(v, vlen, cleaned, sizeof(cleaned));
+    nb_node_set_attr_raw(n, "href", cleaned);
     JS_FreeCString(ctx, vl);
     return JS_UNDEFINED;
 }
