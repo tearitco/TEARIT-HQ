@@ -832,22 +832,23 @@ static int nb_url_parse_valid(const char *url) {
                     if (c == 0x20) return 0;
                     if (c <= 0x1F || c == 0x7F) { if (special) return 0; }
                     else if (c >= 0x80) { if (special) return 0; }
-                    else if (c == '<' || c == '>' || c == '"' || c == '`' ||
-                        c == '{' || c == '}' || c == '|' || c == '\\' || c == '^' ||
+                    else if (c == '<' || c == '>' || c == '|' || c == '\\' || c == '^' ||
                         c == ':' || c == '[' || c == ']') return 0;
+                    else if (c == '"' || c == '`' || c == '{' || c == '}') { if (special) return 0; }
                     if (c == '%') {
                         if ((p + 2) < host_end &&
                             nb_is_hex_digit(p[1]) && nb_is_hex_digit(p[2])) {
                             unsigned char decoded = (unsigned char)((nb_hex_val(p[1]) << 4) | nb_hex_val(p[2]));
                             if (decoded <= 0x20 || decoded == 0x7F) return 0;
                             if (special && decoded >= 0x80) return 0;
-                            if (decoded == '%' || decoded == '<' || decoded == '>' || decoded == '"' || decoded == '`' ||
-                                decoded == '{' || decoded == '}' || decoded == '|' || decoded == '\\' || decoded == '^' ||
+                            if (decoded == '%' || decoded == '<' || decoded == '>' ||
+                                decoded == '|' || decoded == '\\' || decoded == '^' ||
                                 decoded == '/' || decoded == ':' || decoded == '?' || decoded == '#' ||
                                 decoded == '@' || decoded == '[' || decoded == ']')
                                 return 0;
+                            if (decoded == '"' || decoded == '`' || decoded == '{' || decoded == '}') { if (special) return 0; }
                         } else {
-                            return 0; /* invalid percent-encoding in host */
+                            if (special) return 0; /* invalid percent-encoding in special host */
                         }
                     }
                 }
