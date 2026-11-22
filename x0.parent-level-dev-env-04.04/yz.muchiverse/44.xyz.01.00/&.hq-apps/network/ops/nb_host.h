@@ -653,20 +653,6 @@ static int nb_ipv4_parse_host(const char *host, char *out, size_t olen) {
     return 1;
 }
 
-/* Strip U+00AD soft hyphen from host (UTF-8 C2 AD and percent-encoded %C2%AD). */
-static void nb_host_strip_soft_hyphens(char *s) {
-    if (!s) return;
-    size_t j = 0;
-    for (size_t i = 0; s[i]; i++) {
-        unsigned char c = (unsigned char)s[i];
-        if (c == 0xC2 && (unsigned char)s[i + 1] == 0xAD) { i++; continue; }
-        if (c == '%' && (s[i+1]=='C'||s[i+1]=='c') && (s[i+2]=='2') && s[i+3]=='%' &&
-            (s[i+4]=='A'||s[i+4]=='a') && (s[i+5]=='D'||s[i+5]=='d')) { i += 5; continue; }
-        s[j++] = s[i];
-    }
-    s[j] = 0;
-}
-
 /* Percent-encode opaque host: C0 control percent-encode set + preserve valid %XX. */
 static void nb_opaque_host_encode(const char *in, char *out, size_t olen) {
     if (!in || olen == 0) { if (olen) out[0] = 0; return; }
@@ -930,14 +916,12 @@ static void install_location_parts(JSContext *ctx, JSValue obj, const char *href
                        strcmp(protocol, "ws:") == 0 || strcmp(protocol, "wss:") == 0 ||
                        strcmp(protocol, "ftp:") == 0 || strcmp(protocol, "file:") == 0);
         if (special && hostname[0] && hostname[0] != '[') {
-            nb_host_strip_soft_hyphens(hostname);
             char ipv4[64];
             if (nb_ipv4_parse_host(hostname, ipv4, sizeof(ipv4)) == 1) {
                 snprintf(hostname, sizeof(hostname), "%s", ipv4);
                 if (port[0]) snprintf(host, sizeof(host), "%s:%s", hostname, port);
                 else snprintf(host, sizeof(host), "%s", hostname);
-            } else if (port[0]) snprintf(host, sizeof(host), "%s:%s", hostname, port);
-            else snprintf(host, sizeof(host), "%s", hostname);
+            }
         } else if (hostname[0] == '[') {
             char ip6[128];
             if (nb_ipv6_canonicalize_host(hostname, ip6, sizeof(ip6))) {
