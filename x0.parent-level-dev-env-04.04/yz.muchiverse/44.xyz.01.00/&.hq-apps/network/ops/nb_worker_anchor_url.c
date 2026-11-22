@@ -283,6 +283,25 @@ static void nb_normalize_url_path(char *url, size_t olen) {
     memcpy(path, path_start, pl); path[pl] = 0;
     char norm[4096];
     nb_remove_dot_segments(path, norm, sizeof(norm));
+    /* Non-special, no-authority URLs: a path starting with "//" would be
+     * misparsed as authority. Preserve the "/." prefix (WHATWG URL serializer). */
+    if (!sc && norm[0] == '/' && norm[1] == '/') {
+        int special = 0;
+        if (scheme_colon) {
+            size_t slen = (size_t)(scheme_colon - url);
+            char proto[64];
+            if (slen < sizeof(proto) - 1) {
+                memcpy(proto, url, slen); proto[slen] = ':'; proto[slen + 1] = 0;
+                for (size_t i = 0; proto[i]; i++) if (proto[i] >= 'A' && proto[i] <= 'Z') proto[i] = (char)(proto[i] - 'A' + 'a');
+                special = nb_url_is_special_scheme(proto);
+            }
+        }
+        if (!special) {
+            char pref[4096];
+            snprintf(pref, sizeof(pref), "/.%s", norm);
+            snprintf(norm, sizeof(norm), "%s", pref);
+        }
+    }
     if (strcmp(norm, path) == 0) return;
     char suffix[4096];
     snprintf(suffix, sizeof(suffix), "%s", path_end);
