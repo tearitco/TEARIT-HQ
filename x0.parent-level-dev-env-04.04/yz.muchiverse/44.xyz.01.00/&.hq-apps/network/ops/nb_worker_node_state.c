@@ -18,8 +18,9 @@ static void nb_normalize_node(NbNode *n) {
     while (c) {
         NbNode *next = c->next_sibling;
         if (nb_is_text_data_node(c)) {
+            size_t clen = c->text_len ? c->text_len : (c->text ? strlen(c->text) : 0);
             /* Merge adjacent text nodes into c, remove empty/merged ones. */
-            if (!c->text || c->text[0] == '\0') {
+            if (!c->text || clen == 0) {
                 NbNode *nx = next;
                 node_detach(c);
                 orphan_add(c);
@@ -29,14 +30,16 @@ static void nb_normalize_node(NbNode *n) {
             while (next && nb_is_text_data_node(next)) {
                 NbNode *after = next->next_sibling;
                 const char *t2 = next->text ? next->text : "";
-                size_t l1 = strlen(c->text);
-                size_t l2 = strlen(t2);
+                size_t l1 = c->text_len ? c->text_len : (c->text ? strlen(c->text) : 0);
+                size_t l2 = next->text_len ? next->text_len : (next->text ? strlen(next->text) : 0);
                 char *merged = (char *)malloc(l1 + l2 + 1);
                 if (merged) {
                     memcpy(merged, c->text, l1);
-                    memcpy(merged + l1, t2, l2 + 1);
+                    memcpy(merged + l1, t2, l2);
+                    merged[l1 + l2] = 0;
                     free(c->text);
                     c->text = merged;
+                    c->text_len = l1 + l2;
                 }
                 node_detach(next);
                 orphan_add(next);
