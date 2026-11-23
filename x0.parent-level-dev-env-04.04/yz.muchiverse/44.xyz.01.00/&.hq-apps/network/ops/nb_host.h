@@ -751,17 +751,13 @@ static int nb_host_to_ascii(const char *in, char *out, size_t olen) {
             return 0;
         }
     }
-    /* Reject forbidden host code points in IDNA output (special hosts). */
+    /* Reject forbidden domain/host code points in IDNA output (special hosts). */
     for (int32_t i = 0; i < out_len; i++) {
         unsigned char c = (unsigned char)tmp[i];
-        if (c <= 0x20 || c == 0x7F) return 0;
-        if (c == '%' && i+2 < out_len) {
-            int h1 = nb_host_hex(tmp[i+1]), h2 = nb_host_hex(tmp[i+2]);
-            if (h1 >= 0 && h2 >= 0) {
-                unsigned char dv = (unsigned char)((h1<<4)|h2);
-                if (dv <= 0x20 || dv == 0x7F) return 0;
-            }
-        }
+        if (c <= 0x20 || c == 0x7F || c == '%') return 0;
+        if (c == '#' || c == '/' || c == ':' || c == '<' || c == '>' ||
+            c == '?' || c == '@' || c == '[' || c == '\\' || c == ']' ||
+            c == '^' || c == '|') return 0;
     }
     size_t n = (size_t)out_len; if (n >= olen) n = olen - 1;
     memcpy(out, tmp, n); out[n] = 0;
