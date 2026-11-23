@@ -3,10 +3,17 @@
      * O.nodeType === Node.ELEMENT_NODE when deciding to wrap a lone node into
      * an array before materialization. Without these the comparison is
      * false-on-undefined and rendered elements are silently dropped. */
-    JS_SetPropertyStr(ctx, Nf, "ELEMENT_NODE", JS_NewInt32(ctx, 1));
-    JS_SetPropertyStr(ctx, Nf, "TEXT_NODE", JS_NewInt32(ctx, 3));
-    JS_SetPropertyStr(ctx, Nf, "DOCUMENT_NODE", JS_NewInt32(ctx, 9));
-    JS_SetPropertyStr(ctx, Nf, "DOCUMENT_FRAGMENT_NODE", JS_NewInt32(ctx, 11));
-    JS_SetPropertyStr(ctx, Nf, "ATTRIBUTE_NODE", JS_NewInt32(ctx, 2));
-    JS_SetPropertyStr(ctx, Nf, "COMMENT_NODE", JS_NewInt32(ctx, 8));
-    JS_SetPropertyStr(ctx, Nf, "DOCUMENT_TYPE_NODE", JS_NewInt32(ctx, 10));
+    {
+        const struct { const char *name; int v; } nc[] = {
+            {"ELEMENT_NODE", 1}, {"ATTRIBUTE_NODE", 2}, {"TEXT_NODE", 3},
+            {"CDATA_SECTION_NODE", 4}, {"ENTITY_REFERENCE_NODE", 5},
+            {"ENTITY_NODE", 6}, {"PROCESSING_INSTRUCTION_NODE", 7},
+            {"COMMENT_NODE", 8}, {"DOCUMENT_NODE", 9},
+            {"DOCUMENT_TYPE_NODE", 10}, {"DOCUMENT_FRAGMENT_NODE", 11},
+            {"NOTATION_NODE", 12},
+        };
+        for (size_t i = 0; i < sizeof(nc)/sizeof(nc[0]); i++) {
+            JS_SetPropertyStr(ctx, Nf, nc[i].name, JS_NewInt32(ctx, nc[i].v));
+            JS_SetPropertyStr(ctx, Np, nc[i].name, JS_NewInt32(ctx, nc[i].v));
+        }
+    }
