@@ -10,7 +10,11 @@ static NbNode *nbi_clone(const NbNode *n, int deep) {
     if (n->id)         c->id         = strdup(n->id);
     if (n->cls)        c->cls        = strdup(n->cls);
     if (n->attrs)      c->attrs      = strdup(n->attrs);
-    if (n->text)       c->text       = strdup(n->text);
+    if (n->text) {
+        size_t tl = n->text_len ? n->text_len : strlen(n->text);
+        c->text = (char *)malloc(tl + 1);
+        if (c->text) { memcpy(c->text, n->text, tl); c->text[tl] = 0; c->text_len = tl; }
+    }
     if (n->ns)         c->ns         = strdup(n->ns);
     if (n->local_name) c->local_name = strdup(n->local_name);
     if (n->qname)      c->qname      = strdup(n->qname);

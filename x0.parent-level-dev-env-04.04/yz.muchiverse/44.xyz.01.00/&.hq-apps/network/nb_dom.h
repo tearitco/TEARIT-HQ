@@ -27,7 +27,8 @@ typedef struct NbNode {
     char *id;           /* id attr value, or NULL */
     char *cls;          /* class attr value (space-joined as-is), or NULL */
     char *attrs;        /* raw attribute blob, or NULL (see nb_attr_get) */
-    char *text;         /* concatenated decoded text of this element, or NULL */
+    char *text;         /* text data, or NULL; may contain embedded NUL */
+    size_t text_len;    /* byte length of text, valid when text != NULL */
     /* Optional DOM identity metadata for JS-exposed nodes (runtime-created).
      * When NULL, callers derive legacy/default behavior from tag/context. */
     char *ns;           /* namespace URI, or NULL */

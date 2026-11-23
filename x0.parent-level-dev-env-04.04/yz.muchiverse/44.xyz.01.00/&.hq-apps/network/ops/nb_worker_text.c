@@ -3,7 +3,8 @@ static JSValue nb_cdata_length_get(JSContext *ctx, JSValueConst this_val, int ar
     (void)argc; (void)argv;
     NbNode *n = get_this(ctx, this_val);
     if (!n || !n->text) return JS_NewInt32(ctx, 0);
-    JSValue s = JS_NewString(ctx, n->text);
+    size_t nlen = n->text_len ? n->text_len : strlen(n->text);
+    JSValue s = JS_NewStringLen(ctx, n->text, nlen);
     JSValue lv = JS_GetPropertyStr(ctx, s, "length");
     JS_FreeValue(ctx, s);
     return lv;
@@ -16,7 +17,8 @@ static JSValue nb_cdata_substringData(JSContext *ctx, JSValueConst this_val, int
     if (argc > 1) JS_ToInt32(ctx, &cnt, argv[1]);
     if (off < 0) off = 0;
     if (cnt < 0) cnt = 0;
-    JSValue s = JS_NewString(ctx, n->text ? n->text : "");
+    size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
+    JSValue s = JS_NewStringLen(ctx, n->text ? n->text : "", nlen);
     JSAtom aslice = JS_NewAtom(ctx, "slice");
     JSValue args2[2] = { JS_NewInt32(ctx, off), JS_NewInt32(ctx, off + cnt) };
     JSValue sub = JS_Invoke(ctx, s, aslice, 2, args2);
@@ -29,15 +31,17 @@ static JSValue nb_cdata_substringData(JSContext *ctx, JSValueConst this_val, int
 static JSValue nb_cdata_appendData(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_UNDEFINED;
-    char *ad = NULL;
-    const char *a = (argc > 0) ? (ad = JS_ToCString(ctx, argv[0])) : "";
+    size_t alen = 0;
+    const char *a = "";
+    int have_a = 0;
+    if (argc > 0) { a = JS_ToCStringLen(ctx, &alen, argv[0]); if (!a) return JS_EXCEPTION; have_a = 1; }
     const char *cur = n->text ? n->text : "";
-    size_t l1 = strlen(cur), l2 = strlen(a ? a : "");
-    char *nv = (char *)malloc(l1 + l2 + 1);
-    if (nv) { memcpy(nv, cur, l1); memcpy(nv + l1, a ? a : "", l2 + 1); }
-    JS_FreeCString(ctx, ad);
+    size_t l1 = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
+    char *nv = (char *)malloc(l1 + alen + 1);
+    if (nv) { memcpy(nv, cur, l1); memcpy(nv + l1, a ? a : "", alen); nv[l1+alen]=0; }
+    if (have_a) JS_FreeCString(ctx, a);
     if (!nv) return JS_ThrowOutOfMemory(ctx);
-    JSValue argv1[1]; argv1[0] = JS_NewString(ctx, nv);
+    JSValue argv1[1]; argv1[0] = JS_NewStringLen(ctx, nv, l1 + alen);
     JSValue r = nb_text_data_set(ctx, this_val, 1, argv1);
     JS_FreeValue(ctx, argv1[0]); free(nv);
     return r;
@@ -50,10 +54,12 @@ static JSValue nb_cdata_replaceData(JSContext *ctx, JSValueConst this_val, int a
     if (argc > 1) JS_ToInt32(ctx, &cnt, argv[1]);
     if (off < 0) off = 0;
     if (cnt < 0) cnt = 0;
-    char *ds = NULL; const char *d = (argc > 2) ? (ds = JS_ToCString(ctx, argv[2])) : "";
-    JSValue s = JS_NewString(ctx, n->text ? n->text : "");
-    JSValue dstr = JS_NewString(ctx, d ? d : "");
-    JS_FreeCString(ctx, ds);
+    size_t dlen = 0; const char *d = ""; int have_d = 0;
+    if (argc > 2) { d = JS_ToCStringLen(ctx, &dlen, argv[2]); if (!d) return JS_EXCEPTION; have_d = 1; }
+    size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
+    JSValue s = JS_NewStringLen(ctx, n->text ? n->text : "", nlen);
+    JSValue dstr = JS_NewStringLen(ctx, d ? d : "", dlen);
+    if (have_d) JS_FreeCString(ctx, d);
 
     JSAtom aslice = JS_NewAtom(ctx, "slice");
     JSAtom aconcat = JS_NewAtom(ctx, "concat");
@@ -119,7 +125,7 @@ static JSValue nb_text_wholeText(JSContext *ctx, JSValueConst this_val, int argc
     size_t total = 0;
     for (NbNode *p = left; p; p = p->next_sibling) {
         if (!nb_is_text_node(p)) break;
-        total += p->text ? strlen(p->text) : 0;
+        { size_t tl = p->text_len ? p->text_len : (p->text ? strlen(p->text) : 0); total += tl; }
     }
     char *buf = (char *)malloc(total + 1);
     if (!buf) return JS_ThrowOutOfMemory(ctx);
@@ -127,13 +133,13 @@ static JSValue nb_text_wholeText(JSContext *ctx, JSValueConst this_val, int argc
     for (NbNode *p = left; p; p = p->next_sibling) {
         if (!nb_is_text_node(p)) break;
         if (p->text) {
-            size_t l = strlen(p->text);
+            size_t l = p->text_len ? p->text_len : strlen(p->text);
             memcpy(buf + off, p->text, l);
             off += l;
         }
     }
     buf[off] = '\0';
-    JSValue r = JS_NewString(ctx, buf);
+    JSValue r = JS_NewStringLen(ctx, buf, off);
     free(buf);
     return r;
 }
@@ -143,7 +149,8 @@ static JSValue nb_text_splitText(JSContext *ctx, JSValueConst this_val, int argc
     if (!nb_is_text_node(n)) return JS_UNDEFINED;
     int32_t off = 0;
     if (argc > 0) JS_ToInt32(ctx, &off, argv[0]);
-    JSValue s = JS_NewString(ctx, n->text ? n->text : "");
+    size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
+    JSValue s = JS_NewStringLen(ctx, n->text ? n->text : "", nlen);
     JSValue lv = JS_GetPropertyStr(ctx, s, "length");
     int32_t len = 0;
     JS_ToInt32(ctx, &len, lv);
@@ -173,11 +180,13 @@ static JSValue nb_text_splitText(JSContext *ctx, JSValueConst this_val, int argc
     JS_FreeValue(ctx, rs);
     JS_FreeValue(ctx, left);
 
-    char *rstr = JS_ToCString(ctx, right);
+    size_t rlen = 0;
+    const char *rstr = JS_ToCStringLen(ctx, &rlen, right);
     JS_FreeValue(ctx, right);
     NbNode *nn = calloc(1, sizeof(*nn));
     if (!nn) { JS_FreeCString(ctx, rstr); return JS_ThrowOutOfMemory(ctx); }
-    nn->text = strdup(rstr ? rstr : "");
+    nn->text = (char *)malloc(rlen + 1);
+    if (nn->text) { memcpy(nn->text, rstr ? rstr : "", rlen); nn->text[rlen] = 0; nn->text_len = rlen; }
     JS_FreeCString(ctx, rstr);
     orphan_add(nn);
     JSValue w = push_node(ctx, nn);

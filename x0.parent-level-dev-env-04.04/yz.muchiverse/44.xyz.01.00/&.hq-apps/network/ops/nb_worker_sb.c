@@ -9,11 +9,14 @@ static void sb_grow(SB *b, size_t need) {
     if (!nb) abort();
     b->s = nb; b->cap = nc;
 }
-static void sb_put(SB *b, const char *x) {
-    if (!x) return;
-    size_t n = strlen(x);
+static void sb_put_n(SB *b, const char *x, size_t n) {
+    if (!x || n == 0) return;
     sb_grow(b, n);
     memcpy(b->s + b->len, x, n);
     b->len += n;
     b->s[b->len] = 0;
+}
+static void sb_put(SB *b, const char *x) {
+    if (!x) return;
+    sb_put_n(b, x, strlen(x));
 }

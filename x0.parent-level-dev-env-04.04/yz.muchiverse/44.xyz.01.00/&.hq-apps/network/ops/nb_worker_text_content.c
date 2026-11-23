@@ -5,11 +5,13 @@ static JSValue nb_el_textContent_get(JSContext *ctx, JSValueConst this_val, int 
      * text of the tree. DocumentFragment (nodeType 11) still concatenates.
      * Comment/PI nodes return their data. */
     if (n && n->tag && !strcmp(n->tag, "#document")) return JS_NULL;
-    if (n && n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi")))
-        return JS_NewString(ctx, n->text ? n->text : "");
+    if (n && n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi"))) {
+        size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
+        return JS_NewStringLen(ctx, n->text ? n->text : "", nlen);
+    }
     SB b = {0, 0, 0};
     node_text_content(n, &b);
-    JSValue r = JS_NewString(ctx, b.s ? b.s : "");
+    JSValue r = JS_NewStringLen(ctx, b.s ? b.s : "", b.len);
     free(b.s);
     return r;
 }
@@ -22,36 +24,42 @@ static JSValue nb_el_textContent_set(JSContext *ctx, JSValueConst this_val, int 
      * null/undefined become the empty string (nullable DOMString). */
     if (n->tag && !strcmp(n->tag, "#document")) return JS_UNDEFINED;
     if (!n->tag || !n->tag[0] || (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi")))) {   /* character-data node replaces its data */
-        char *vl = NULL;
+        size_t vlen = 0;
         const char *v = "";
         if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) {
-            v = (vl = JS_ToCString(ctx, argv[0]));
+            v = JS_ToCStringLen(ctx, &vlen, argv[0]);
             if (!v) return JS_EXCEPTION;
         }
         free(n->text);
-        n->text = strdup(v);
-        JS_FreeCString(ctx, vl);
+        n->text = (char *)malloc(vlen + 1);
+        if (n->text) { memcpy(n->text, v, vlen); n->text[vlen] = 0; n->text_len = vlen; }
+        else { n->text_len = 0; }
+        if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) JS_FreeCString(ctx, v);
         nb_obs_recheck(ctx);
         return JS_UNDEFINED;
     }
-    char *vl = NULL;
+    size_t vlen = 0;
     const char *v = "";
+    int have_v = 0;
     if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) {
-        v = (vl = JS_ToCString(ctx, argv[0]));
+        v = JS_ToCStringLen(ctx, &vlen, argv[0]);
         if (!v) return JS_EXCEPTION;
+        have_v = 1;
     }
     clear_children(n);
     free(n->text);
     n->text = NULL;
+    n->text_len = 0;
     NbNode *tn = NULL;
-    if (v && v[0]) {
+    if (vlen > 0) {
         tn = calloc(1, sizeof(*tn));
         if (tn) {
-            tn->text = strdup(v);
+            tn->text = (char *)malloc(vlen + 1);
+            if (tn->text) { memcpy(tn->text, v, vlen); tn->text[vlen] = 0; tn->text_len = vlen; }
             local_append(n, tn);
         }
     }
-    JS_FreeCString(ctx, vl);
+    if (have_v) JS_FreeCString(ctx, v);
     /* The added Text node is real, so a childList record reporting it is
      * true. Removed children are not reported: one record carries a single
      * removedNode and a consumer could retain it after its C node is gone.

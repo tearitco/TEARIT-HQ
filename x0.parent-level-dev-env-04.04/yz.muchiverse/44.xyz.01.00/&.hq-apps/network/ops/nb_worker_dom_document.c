@@ -101,26 +101,29 @@ static JSValue nb_dom_createElementNS(JSContext *ctx, JSValueConst this_val, int
 }
 static JSValue nb_dom_createProcessingInstruction(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *target_owned = NULL;
-    char *data_owned = NULL;
     const char *target = (argc > 0) ? (target_owned = JS_ToCString(ctx, argv[0])) : "";
     if (argc > 0 && !target_owned) return JS_EXCEPTION;
+    size_t dlen = 0;
     const char *data = "";
+    int have_data = 0;
     if (argc > 1) {
-        data = (data_owned = JS_ToCString(ctx, argv[1]));
-        if (!data_owned) { JS_FreeCString(ctx, target_owned); return JS_EXCEPTION; }
+        data = JS_ToCStringLen(ctx, &dlen, argv[1]);
+        if (!data) { JS_FreeCString(ctx, target_owned); return JS_EXCEPTION; }
+        have_data = 1;
     }
     NbNode *n = calloc(1, sizeof(*n));
     if (!n) {
         JS_FreeCString(ctx, target_owned);
-        JS_FreeCString(ctx, data_owned);
+        if (have_data) JS_FreeCString(ctx, data);
         return JS_ThrowOutOfMemory(ctx);
     }
     n->tag = strdup("#pi");
     n->local_name = strdup(target ? target : "");
-    n->text = strdup(data ? data : "");
+    n->text = (char *)malloc(dlen + 1);
+    if (n->text) { memcpy(n->text, data ? data : "", dlen); n->text[dlen] = 0; n->text_len = dlen; }
     orphan_add(n);
     JS_FreeCString(ctx, target_owned);
-    JS_FreeCString(ctx, data_owned);
+    if (have_data) JS_FreeCString(ctx, data);
     JSValue w = push_node(ctx, n);
     nb_set_owner_if_doc(ctx, w, this_val);
     return w;
@@ -278,17 +281,20 @@ static JSValue nb_dom_body(JSContext *ctx, JSValueConst this_val, int argc, JSVa
  * document.head. The parser skips <head> wholesale, so browsers' implicit
  * empty <head> is created on first access (stays out of the render path). */
 static JSValue nb_dom_createTextNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    char *owned = NULL;
+    size_t vlen = 0;
     const char *v = "";
+    int have_v = 0;
     if (argc > 0) {
-        v = (owned = JS_ToCString(ctx, argv[0]));
-        if (!owned) return JS_EXCEPTION;
+        v = JS_ToCStringLen(ctx, &vlen, argv[0]);
+        if (!v) return JS_EXCEPTION;
+        have_v = 1;
     }
     NbNode *n = calloc(1, sizeof(*n));
-    if (!n) { JS_FreeCString(ctx, owned); return JS_NULL; }
-    n->text = strdup(v ? v : "");
+    if (!n) { if (have_v) JS_FreeCString(ctx, v); return JS_NULL; }
+    n->text = (char *)malloc(vlen + 1);
+    if (n->text) { memcpy(n->text, v ? v : "", vlen); n->text[vlen] = 0; n->text_len = vlen; }
     orphan_add(n);
-    JS_FreeCString(ctx, owned);
+    if (have_v) JS_FreeCString(ctx, v);
     JSValue w = push_node(ctx, n);
     nb_set_owner_if_doc(ctx, w, this_val);
     return w;
