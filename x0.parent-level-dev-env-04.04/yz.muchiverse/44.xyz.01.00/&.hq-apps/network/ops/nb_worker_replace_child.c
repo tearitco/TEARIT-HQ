@@ -1,20 +1,19 @@
 /* nb_worker_replace_child.c - Node.replaceChild (mechanical extract, single-TU include) */
 static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
-    NbNode *nn = (argc > 0 && JS_IsObject(argv[0])) ? get_node(ctx, argv[0]) : NULL;
-    NbNode *on = (argc > 1 && JS_IsObject(argv[1])) ? get_node(ctx, argv[1]) : NULL;
-    if (!n || !nn || !on || nn == on || nn == n) {
-        JSValue e = JS_NewError(ctx);
-        if (!JS_IsException(e)) JS_SetPropertyStr(ctx, e, "message",
-            JS_NewString(ctx, "HierarchyRequestError: replaceChild needs two distinct real nodes"));
-        return JS_Throw(ctx, e);
-    }
-    if (!is_child_of(n, on)) {
-        JSValue e = JS_NewError(ctx);
-        if (!JS_IsException(e)) JS_SetPropertyStr(ctx, e, "message",
-            JS_NewString(ctx, "NotFoundError: the old child is not a child of this element"));
-        return JS_Throw(ctx, e);
-    }
+    if (argc < 2) return JS_ThrowTypeError(ctx, "replaceChild: two arguments required");
+    NbNode *nn = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
+    if (!nn) return JS_ThrowTypeError(ctx, "replaceChild: new child is not a Node");
+    NbNode *on = JS_IsObject(argv[1]) ? get_node(ctx, argv[1]) : NULL;
+    if (!on) return JS_ThrowTypeError(ctx, "replaceChild: old child is not a Node");
+    if (!n) return JS_NULL;
+    if (nn == n) return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot insert self");
+    if (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi") || !strcmp(n->tag, "#doctype") || !strcmp(n->tag, "#cdata-section")))
+        return nb_throw_hierarchy(ctx, "HierarchyRequestError: parent cannot have children");
+    if (!n->tag || !n->tag[0])
+        return nb_throw_hierarchy(ctx, "HierarchyRequestError: parent cannot have children");
+    if (!is_child_of(n, on))
+        return nb_throw_notfound(ctx, "NotFoundError: the old child is not a child of this element");
     if (nb_is_doc_fragment_node(nn)) {
         if (nb_node_is_ancestor(nn, n))
             return nb_throw_hierarchy(ctx, "HierarchyRequestError: the fragment contains this node");

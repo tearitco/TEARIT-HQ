@@ -4,19 +4,12 @@
  * the orphan list). Mirrors DOM errors for the wrong parent/child cases. */
 static JSValue nb_el_removeChild(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
-    NbNode *ch = (argc > 0 && JS_IsObject(argv[0])) ? get_node(ctx, argv[0]) : NULL;
-    if (!n || !ch) {
-        JSValue e = JS_NewError(ctx);
-        if (!JS_IsException(e)) JS_SetPropertyStr(ctx, e, "message",
-            JS_NewString(ctx, "NotFoundError: removeChild needs an element child"));
-        return JS_Throw(ctx, e);
-    }
-    if (!is_child_of(n, ch)) {
-        JSValue e = JS_NewError(ctx);
-        if (!JS_IsException(e)) JS_SetPropertyStr(ctx, e, "message",
-            JS_NewString(ctx, "NotFoundError: the node is not a child of this element"));
-        return JS_Throw(ctx, e);
-    }
+    if (argc < 1) return JS_ThrowTypeError(ctx, "removeChild: argument required");
+    NbNode *ch = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
+    if (!ch) return JS_ThrowTypeError(ctx, "removeChild: argument is not a Node");
+    if (!n) return JS_NULL;
+    if (!is_child_of(n, ch))
+        return nb_throw_notfound(ctx, "NotFoundError: the node is not a child of this element");
     NbNode *prev = NULL, *next = ch->next_sibling;
     for (NbNode *c = n->first_child; c; c = c->next_sibling) {
         if (c == ch) break;
