@@ -7,6 +7,100 @@ static JSValue nb_list_item(JSContext *ctx, JSValueConst this_val, int argc, JSV
     if (JS_IsUndefined(v)) { JS_FreeValue(ctx, v); return JS_NULL; }
     return v;
 }
+static int nb_html_name_supported(const NbNode *n) {
+    if (!n || !n->tag) return 0;
+    if (n->ns) {
+        if (!n->ns[0] || strcmp(n->ns, "http://www.w3.org/1999/xhtml") != 0) return 0;
+    }
+    const char *t = n->tag;
+    return !strcmp(t,"a")||!strcmp(t,"area")||!strcmp(t,"embed")||!strcmp(t,"form")||
+           !strcmp(t,"frame")||!strcmp(t,"frameset")||!strcmp(t,"iframe")||!strcmp(t,"img")||
+           !strcmp(t,"object")||!strcmp(t,"input")||!strcmp(t,"select")||!strcmp(t,"textarea")||
+           !strcmp(t,"button")||!strcmp(t,"map")||!strcmp(t,"meta")||!strcmp(t,"output")||
+           !strcmp(t,"param");
+}
+static JSValue nb_list_len_sym(JSContext *ctx) {
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Sym = JS_GetPropertyStr(ctx, g, "Symbol");
+    JSValue symFor = JS_GetPropertyStr(ctx, Sym, "for");
+    JSValue name = JS_NewString(ctx, "__nb.list.len");
+    JSValue sym = JS_Call(ctx, symFor, Sym, 1, (JSValueConst[]){name});
+    JS_FreeValue(ctx, name);
+    JS_FreeValue(ctx, symFor);
+    JS_FreeValue(ctx, Sym);
+    JS_FreeValue(ctx, g);
+    return sym; /* caller frees */
+}
+static JSValue nb_list_length(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue sym = nb_list_len_sym(ctx);
+    JSAtom a = JS_ValueToAtom(ctx, sym);
+    JSValue v = JS_GetProperty(ctx, this_val, a);
+    JS_FreeAtom(ctx, a);
+    JS_FreeValue(ctx, sym);
+    if (!JS_IsUndefined(v)) return v;
+    JS_FreeValue(ctx, v);
+    v = JS_GetPropertyStr(ctx, this_val, "length");
+    if (JS_IsUndefined(v)) { JS_FreeValue(ctx, v); return JS_NewInt32(ctx, 0); }
+    return v;
+}
+static JSValue nb_list_namedItem(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc < 1) return JS_NULL;
+    const char *name = JS_ToCString(ctx, argv[0]);
+    if (!name || !name[0]) { if (name) JS_FreeCString(ctx, name); return JS_NULL; }
+    JSValue lv = JS_GetPropertyStr(ctx, this_val, "length");
+    uint32_t len = 0; JS_ToUint32(ctx, &len, lv); JS_FreeValue(ctx, lv);
+    JSValue found = JS_NULL;
+    for (uint32_t i = 0; i < len; i++) {
+        JSValue v = JS_GetPropertyUint32(ctx, this_val, i);
+        NbNode *n = JS_IsObject(v) ? get_node(ctx, v) : NULL;
+        if (n && n->id && strcmp(n->id, name) == 0) { found = v; break; }
+        JS_FreeValue(ctx, v);
+    }
+    if (JS_IsNull(found)) {
+        for (uint32_t i = 0; i < len; i++) {
+            JSValue v = JS_GetPropertyUint32(ctx, this_val, i);
+            NbNode *n = JS_IsObject(v) ? get_node(ctx, v) : NULL;
+            if (n && nb_html_name_supported(n)) {
+                const char *nv = nb_attr_get(n, "name");
+                if (nv && nv[0] && strcmp(nv, name) == 0) { found = v; break; }
+            }
+            JS_FreeValue(ctx, v);
+        }
+    }
+    JS_FreeCString(ctx, name);
+    return found;
+}
+static void nb_list_set_length(JSContext *ctx, JSValue arr, uint32_t len) {
+    JSValue sym = nb_list_len_sym(ctx);
+    JSAtom a = JS_ValueToAtom(ctx, sym);
+    JS_DefinePropertyValue(ctx, arr, a, JS_NewUint32(ctx, len),
+        JS_PROP_HAS_VALUE); /* non-enumerable, non-configurable */
+    JS_FreeAtom(ctx, a);
+    JS_FreeValue(ctx, sym);
+}
+static void nb_list_add_named(JSContext *ctx, JSValue arr, NbNode *n) {
+    if (!n) return;
+    if (n->id && n->id[0]) {
+        JSAtom a = JS_NewAtom(ctx, n->id);
+        JSValue ex = JS_GetProperty(ctx, arr, a);
+        int has = !JS_IsUndefined(ex);
+        JS_FreeValue(ctx, ex);
+        if (!has) JS_DefinePropertyValue(ctx, arr, a, push_node(ctx, n), JS_PROP_HAS_VALUE);
+        JS_FreeAtom(ctx, a);
+    }
+    if (nb_html_name_supported(n)) {
+        const char *nv = nb_attr_get(n, "name");
+        if (nv && nv[0]) {
+            JSAtom a = JS_NewAtom(ctx, nv);
+            JSValue ex = JS_GetProperty(ctx, arr, a);
+            int has = !JS_IsUndefined(ex);
+            JS_FreeValue(ctx, ex);
+            if (!has) JS_DefinePropertyValue(ctx, arr, a, push_node(ctx, n), JS_PROP_HAS_VALUE);
+            JS_FreeAtom(ctx, a);
+        }
+    }
+}
 static void nb_list_proto(JSContext *ctx, JSValue arr, const char *class_name) {
     JSValue cls = get_global_attr(ctx, class_name);
     JSValue proto = JS_GetPropertyStr(ctx, cls, "prototype");

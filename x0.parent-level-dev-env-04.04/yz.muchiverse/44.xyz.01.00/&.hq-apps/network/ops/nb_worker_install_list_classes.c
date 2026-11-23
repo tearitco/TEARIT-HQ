@@ -19,6 +19,11 @@
             p = JS_GetPropertyStr(ctx, f, "prototype");
             JS_SetPropertyStr(ctx, p, "constructor", JS_DupValue(ctx, f));
             JS_SetPropertyStr(ctx, p, "item", JS_NewCFunction(ctx, nb_list_item, "item", 1));
+            {
+                JSAtom ln = JS_NewAtom(ctx, "length");
+                JS_DefinePropertyGetSet(ctx, p, ln, JS_NewCFunction(ctx, nb_list_length, "get length", 0), JS_UNDEFINED, JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE);
+                JS_FreeAtom(ctx, ln);
+            }
             if (JS_IsFunction(ctx, arrForEach))
                 JS_SetPropertyStr(ctx, p, "forEach", JS_DupValue(ctx, arrForEach));
             if (iterAtom != JS_ATOM_NULL && JS_IsFunction(ctx, arrIter))
@@ -30,6 +35,12 @@
             p = JS_GetPropertyStr(ctx, f, "prototype");
             JS_SetPropertyStr(ctx, p, "constructor", JS_DupValue(ctx, f));
             JS_SetPropertyStr(ctx, p, "item", JS_NewCFunction(ctx, nb_list_item, "item", 1));
+            JS_SetPropertyStr(ctx, p, "namedItem", JS_NewCFunction(ctx, nb_list_namedItem, "namedItem", 1));
+            {
+                JSAtom ln = JS_NewAtom(ctx, "length");
+                JS_DefinePropertyGetSet(ctx, p, ln, JS_NewCFunction(ctx, nb_list_length, "get length", 0), JS_UNDEFINED, JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE);
+                JS_FreeAtom(ctx, ln);
+            }
             if (JS_IsFunction(ctx, arrForEach))
                 JS_SetPropertyStr(ctx, p, "forEach", JS_DupValue(ctx, arrForEach));
             if (iterAtom != JS_ATOM_NULL && JS_IsFunction(ctx, arrIter))
