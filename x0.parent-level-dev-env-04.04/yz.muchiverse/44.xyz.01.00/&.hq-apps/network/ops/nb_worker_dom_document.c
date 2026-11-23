@@ -213,6 +213,28 @@ static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int
     }
     return d;
 }
+static JSValue nb_doctype_appendChild_throw(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    if (argc < 1) return JS_ThrowTypeError(ctx, "appendChild: argument required");
+    if (!JS_IsObject(argv[0])) return JS_ThrowTypeError(ctx, "appendChild: argument is not a Node");
+    JSValue glob = JS_GetGlobalObject(ctx);
+    JSValue domex = JS_GetPropertyStr(ctx, glob, "DOMException");
+    JSValue er;
+    if (JS_IsFunction(ctx, domex)) {
+        JSValue args[2] = { JS_NewString(ctx, "HierarchyRequestError"), JS_NewString(ctx, "HierarchyRequestError") };
+        er = JS_CallConstructor(ctx, domex, 2, args);
+        JS_FreeValue(ctx, args[0]); JS_FreeValue(ctx, args[1]);
+        if (JS_IsException(er)) { JS_FreeValue(ctx, er); er = JS_UNDEFINED; }
+    } else er = JS_UNDEFINED;
+    JS_FreeValue(ctx, domex); JS_FreeValue(ctx, glob);
+    if (JS_IsUndefined(er)) {
+        er = JS_NewError(ctx);
+        JS_SetPropertyStr(ctx, er, "name", JS_NewString(ctx, "HierarchyRequestError"));
+        JS_SetPropertyStr(ctx, er, "code", JS_NewInt32(ctx, 3));
+        JS_SetPropertyStr(ctx, er, "message", JS_NewString(ctx, "HierarchyRequestError"));
+    }
+    return JS_Throw(ctx, er);
+}
 static JSValue nb_impl_createDocumentType(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     JSValue t = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, t, "nodeType", JS_NewInt32(ctx, 10));
@@ -228,6 +250,24 @@ static JSValue nb_impl_createDocumentType(JSContext *ctx, JSValueConst this_val,
             JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
+    {
+        JSValue glob = JS_GetGlobalObject(ctx);
+        JSValue dt_ctor = JS_GetPropertyStr(ctx, glob, "DocumentType");
+        JSValue dp = JS_GetPropertyStr(ctx, dt_ctor, "prototype");
+        if (JS_IsObject(dp)) JS_SetPrototype(ctx, t, dp);
+        else {
+            JSValue np_ctor = JS_GetPropertyStr(ctx, glob, "Node");
+            JSValue np = JS_GetPropertyStr(ctx, np_ctor, "prototype");
+            if (JS_IsObject(np)) JS_SetPrototype(ctx, t, np);
+            JS_FreeValue(ctx, np);
+            JS_FreeValue(ctx, np_ctor);
+        }
+        JS_FreeValue(ctx, dp);
+        JS_FreeValue(ctx, dt_ctor);
+        JS_FreeValue(ctx, glob);
+    }
+    /* DocumentType cannot have children. */
+    JS_SetPropertyStr(ctx, t, "appendChild", JS_NewCFunction(ctx, nb_doctype_appendChild_throw, "appendChild", 1));
     JS_SetPropertyStr(ctx, t, "ownerDocument", JS_NULL);
     return t;
 }

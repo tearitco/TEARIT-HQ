@@ -30,6 +30,16 @@ static void install_dom(JSContext *ctx) {
                 JS_FreeAtom(ctx, nm);
             }
             JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, doc));
+            {
+                JSValue glob2 = JS_GetGlobalObject(ctx);
+                JSValue dt_ctor2 = JS_GetPropertyStr(ctx, glob2, "DocumentType");
+                JSValue dp2 = JS_GetPropertyStr(ctx, dt_ctor2, "prototype");
+                if (JS_IsObject(dp2)) JS_SetPrototype(ctx, dt, dp2);
+                JS_FreeValue(ctx, dp2);
+                JS_FreeValue(ctx, dt_ctor2);
+                JS_FreeValue(ctx, glob2);
+            }
+            JS_SetPropertyStr(ctx, dt, "appendChild", JS_NewCFunction(ctx, nb_doctype_appendChild_throw, "appendChild", 1));
             JS_SetPropertyStr(ctx, doc, "doctype", dt);
         }
         JS_SetPropertyStr(ctx, g, "DocumentFragment", JS_NewCFunction2(ctx, nb_dom_createDocumentFragment, "DocumentFragment", 0, JS_CFUNC_constructor, 0));

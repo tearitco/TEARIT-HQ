@@ -29,7 +29,23 @@ static void nb_insert_fragment_children(JSContext *ctx, NbNode *parent, NbNode *
     }
 }
 static JSValue nb_throw_hierarchy(JSContext *ctx, const char *msg) {
-    JSValue e = JS_NewError(ctx);
-    if (!JS_IsException(e)) JS_SetPropertyStr(ctx, e, "message", JS_NewString(ctx, msg));
-    return JS_Throw(ctx, e);
+    JSValue glob = JS_GetGlobalObject(ctx);
+    JSValue domex = JS_GetPropertyStr(ctx, glob, "DOMException");
+    JSValue er;
+    if (JS_IsFunction(ctx, domex)) {
+        JSValue args[2] = { JS_NewString(ctx, msg ? msg : ""), JS_NewString(ctx, "HierarchyRequestError") };
+        er = JS_CallConstructor(ctx, domex, 2, args);
+        JS_FreeValue(ctx, args[0]);
+        JS_FreeValue(ctx, args[1]);
+        if (JS_IsException(er)) { JS_FreeValue(ctx, er); er = JS_UNDEFINED; }
+    } else er = JS_UNDEFINED;
+    JS_FreeValue(ctx, domex);
+    JS_FreeValue(ctx, glob);
+    if (JS_IsUndefined(er)) {
+        er = JS_NewError(ctx);
+        JS_SetPropertyStr(ctx, er, "name", JS_NewString(ctx, "HierarchyRequestError"));
+        JS_SetPropertyStr(ctx, er, "code", JS_NewInt32(ctx, 3));
+        if (!JS_IsException(er)) JS_SetPropertyStr(ctx, er, "message", JS_NewString(ctx, msg ? msg : ""));
+    }
+    return JS_Throw(ctx, er);
 }

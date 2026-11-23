@@ -1,12 +1,22 @@
 /* nb_worker_append_child.c - appendChild helper (mechanical extract, single-TU include) */
 static JSValue nb_el_appendChild(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
-    NbNode *ch = (argc > 0 && JS_IsObject(argv[0])) ? get_node(ctx, argv[0]) : NULL;
+    if (argc < 1) return JS_ThrowTypeError(ctx, "appendChild: argument required");
+    NbNode *ch = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
+    if (!ch) return JS_ThrowTypeError(ctx, "appendChild: argument is not a Node");
     if (n && n->tag && !strcmp(n->tag, "template")) {   /* appends land in content */
         NbNode *frag = nb_template_content_frag(ctx, this_val, n);
         if (frag) n = frag;
     }
-    if (!n || !ch || ch == n) return JS_NULL;
+    if (!n) return JS_NULL;
+    if (ch == n) return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot append self");
+    /* Parent must be able to contain children: Document, DocumentFragment, Element. */
+    if (!n->tag || !n->tag[0]) {
+        return nb_throw_hierarchy(ctx, "HierarchyRequestError: parent cannot have children");
+    } else if (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi") ||
+               !strcmp(n->tag, "#doctype") || !strcmp(n->tag, "#cdata-section")) {
+        return nb_throw_hierarchy(ctx, "HierarchyRequestError: parent cannot have children");
+    }
     if (nb_is_doc_fragment_node(ch)) {
         if (nb_node_is_ancestor(ch, n))
             return nb_throw_hierarchy(ctx, "HierarchyRequestError: the fragment contains this node");
