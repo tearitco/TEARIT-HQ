@@ -1075,11 +1075,12 @@ static int nb_url_parse_valid(const char *url) {
                             if (special && decoded == 0xC2 && (p + 5) < host_end && p[3] == '%' &&
                                 (p[4]=='A'||p[4]=='a') && (p[5]=='D'||p[5]=='d')) { p += 5; continue; }
                             if (decoded <= 0x20 || decoded == 0x7F) return 0;
-                            /* allow percent-encoded UTF-8 bytes; IDNA validates */
-                            if (decoded == '%' || decoded == '<' || decoded == '>' ||
+                            /* allow percent-encoded UTF-8 bytes; IDNA validates.
+                             * For special hosts, decoded forbidden host code points are invalid. */
+                            if (special && (decoded == '%' || decoded == '<' || decoded == '>' ||
                                 decoded == '|' || decoded == '\\' || decoded == '^' ||
                                 decoded == '/' || decoded == ':' || decoded == '?' || decoded == '#' ||
-                                decoded == '@' || decoded == '[' || decoded == ']')
+                                decoded == '@' || decoded == '[' || decoded == ']'))
                                 return 0;
                         } else {
                             if (special) return 0; /* invalid percent-encoding in special host */
