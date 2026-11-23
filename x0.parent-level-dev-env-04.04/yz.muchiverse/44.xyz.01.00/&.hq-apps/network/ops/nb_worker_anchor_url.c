@@ -24,7 +24,7 @@ static void nb_url_clean_input(const char *in, size_t inlen, char *out, size_t o
             char h1=tmp[st+1], h2=tmp[st+2];
             int v1=(h1>='0'&&h1<='9')?h1-'0':(h1>='A'&&h1<='F')?h1-'A'+10:(h1>='a'&&h1<='f')?h1-'a'+10:-1;
             int v2=(h2>='0'&&h2<='9')?h2-'0':(h2>='A'&&h2<='F')?h2-'A'+10:(h2>='a'&&h2<='f')?h2-'a'+10:-1;
-            if (v1>=0 && v2>=0) { int val=(v1<<4)|v2; if (val <= 0x20 || val==0x7F) { st+=3; continue; } }
+            if (v1>=0 && v2>=0) { int val=(v1<<4)|v2; if (val > 0 && (val <= 0x20 || val==0x7F)) { st+=3; continue; } }
         }
         break;
     }
@@ -35,7 +35,7 @@ static void nb_url_clean_input(const char *in, size_t inlen, char *out, size_t o
             char h1=tmp[e-2], h2=tmp[e-1];
             int v1=(h1>='0'&&h1<='9')?h1-'0':(h1>='A'&&h1<='F')?h1-'A'+10:(h1>='a'&&h1<='f')?h1-'a'+10:-1;
             int v2=(h2>='0'&&h2<='9')?h2-'0':(h2>='A'&&h2<='F')?h2-'A'+10:(h2>='a'&&h2<='f')?h2-'a'+10:-1;
-            if (v1>=0 && v2>=0) { int val=(v1<<4)|v2; if (val <= 0x20 || val==0x7F) { e-=3; continue; } }
+            if (v1>=0 && v2>=0) { int val=(v1<<4)|v2; if (val > 0 && (val <= 0x20 || val==0x7F)) { e-=3; continue; } }
         }
         break;
     }
