@@ -5,6 +5,10 @@
     JS_SetPropertyStr(ctx, Np, "cloneNode",      JS_NewCFunction(ctx, nb_el_cloneNode, "cloneNode", 1));
     JS_SetPropertyStr(ctx, Np, "hasChildNodes",  JS_NewCFunction(ctx, nb_el_hasChildNodes, "hasChildNodes", 0));
     JS_SetPropertyStr(ctx, Np, "normalize",      JS_NewCFunction(ctx, nb_el_normalize, "normalize", 0));
+    JS_SetPropertyStr(ctx, Np, "appendChild",    JS_NewCFunction(ctx, nb_el_appendChild, "appendChild", 1));
+    JS_SetPropertyStr(ctx, Np, "removeChild",    JS_NewCFunction(ctx, nb_el_removeChild, "removeChild", 1));
+    JS_SetPropertyStr(ctx, Np, "insertBefore",   JS_NewCFunction(ctx, nb_el_insertBefore, "insertBefore", 2));
+    JS_SetPropertyStr(ctx, Np, "replaceChild",   JS_NewCFunction(ctx, nb_el_replaceChild, "replaceChild", 2));
     {
         JSAtom nm;
         nm = JS_NewAtom(ctx, "lastChild");
