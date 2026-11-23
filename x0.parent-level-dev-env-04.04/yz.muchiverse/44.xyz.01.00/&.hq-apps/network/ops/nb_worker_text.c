@@ -13,15 +13,25 @@ static JSValue nb_cdata_substringData(JSContext *ctx, JSValueConst this_val, int
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_NewString(ctx, "");
     if (argc < 2) return JS_ThrowTypeError(ctx, "not enough arguments");
-    int32_t off = 0, cnt = 0x7fffffff;
-    JS_ToInt32(ctx, &off, argv[0]);
-    JS_ToInt32(ctx, &cnt, argv[1]);
-    if (off < 0) off = 0;
-    if (cnt < 0) cnt = 0;
+    uint32_t off = 0, cnt = 0;
+    JS_ToUint32(ctx, &off, argv[0]);
+    JS_ToUint32(ctx, &cnt, argv[1]);
     size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
     JSValue s = JS_NewStringLen(ctx, n->text ? n->text : "", nlen);
+    JSValue lv = JS_GetPropertyStr(ctx, s, "length");
+    uint32_t slen = 0;
+    JS_ToUint32(ctx, &slen, lv);
+    JS_FreeValue(ctx, lv);
+    if (off > slen) {
+        JS_FreeValue(ctx, s);
+        JSValue er = JS_NewError(ctx);
+        JS_SetPropertyStr(ctx, er, "name", JS_NewString(ctx, "IndexSizeError"));
+        JS_SetPropertyStr(ctx, er, "message", JS_NewString(ctx, "IndexSizeError: offset out of range"));
+        return JS_Throw(ctx, er);
+    }
+    if ((uint64_t)off + (uint64_t)cnt > slen) cnt = slen - off;
     JSAtom aslice = JS_NewAtom(ctx, "slice");
-    JSValue args2[2] = { JS_NewInt32(ctx, off), JS_NewInt32(ctx, off + cnt) };
+    JSValue args2[2] = { JS_NewInt32(ctx, (int32_t)off), JS_NewInt32(ctx, (int32_t)(off + cnt)) };
     JSValue sub = JS_Invoke(ctx, s, aslice, 2, args2);
     JS_FreeAtom(ctx, aslice);
     JS_FreeValue(ctx, args2[0]);
@@ -51,25 +61,36 @@ static JSValue nb_cdata_replaceData(JSContext *ctx, JSValueConst this_val, int a
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_UNDEFINED;
     if (argc < 3) return JS_ThrowTypeError(ctx, "not enough arguments");
-    int32_t off = 0, cnt = 0;
-    JS_ToInt32(ctx, &off, argv[0]);
-    JS_ToInt32(ctx, &cnt, argv[1]);
-    if (off < 0) off = 0;
-    if (cnt < 0) cnt = 0;
+    uint32_t off = 0, cnt = 0;
+    JS_ToUint32(ctx, &off, argv[0]);
+    JS_ToUint32(ctx, &cnt, argv[1]);
     size_t dlen = 0;
     const char *d = JS_ToCStringLen(ctx, &dlen, argv[2]);
     if (!d) return JS_EXCEPTION;
     size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
     JSValue s = JS_NewStringLen(ctx, n->text ? n->text : "", nlen);
+    JSValue lv = JS_GetPropertyStr(ctx, s, "length");
+    uint32_t slen = 0;
+    JS_ToUint32(ctx, &slen, lv);
+    JS_FreeValue(ctx, lv);
+    if (off > slen) {
+        JS_FreeValue(ctx, s);
+        JS_FreeCString(ctx, d);
+        JSValue er = JS_NewError(ctx);
+        JS_SetPropertyStr(ctx, er, "name", JS_NewString(ctx, "IndexSizeError"));
+        JS_SetPropertyStr(ctx, er, "message", JS_NewString(ctx, "IndexSizeError: offset out of range"));
+        return JS_Throw(ctx, er);
+    }
+    if ((uint64_t)off + (uint64_t)cnt > slen) cnt = slen - off;
     JSValue dstr = JS_NewStringLen(ctx, d ? d : "", dlen);
     JS_FreeCString(ctx, d);
 
     JSAtom aslice = JS_NewAtom(ctx, "slice");
     JSAtom aconcat = JS_NewAtom(ctx, "concat");
-    JSValue a1[2] = { JS_NewInt32(ctx, 0), JS_NewInt32(ctx, off) };
+    JSValue a1[2] = { JS_NewInt32(ctx, 0), JS_NewInt32(ctx, (int32_t)off) };
     JSValue s1 = JS_Invoke(ctx, s, aslice, 2, a1);
     JS_FreeValue(ctx, a1[0]); JS_FreeValue(ctx, a1[1]);
-    JSValue a2[1] = { JS_NewInt32(ctx, off + cnt) };
+    JSValue a2[1] = { JS_NewInt32(ctx, (int32_t)(off + cnt)) };
     JSValue s2 = JS_Invoke(ctx, s, aslice, 1, a2);
     JS_FreeValue(ctx, a2[0]);
     JSValue tmp = JS_Invoke(ctx, s1, aconcat, 1, &dstr);
