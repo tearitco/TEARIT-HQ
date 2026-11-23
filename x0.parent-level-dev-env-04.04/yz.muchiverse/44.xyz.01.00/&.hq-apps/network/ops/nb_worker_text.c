@@ -9,6 +9,30 @@ static JSValue nb_cdata_length_get(JSContext *ctx, JSValueConst this_val, int ar
     JS_FreeValue(ctx, s);
     return lv;
 }
+static JSValue nb_throw_dom_exception(JSContext *ctx, const char *name, const char *msg) {
+    JSValue glob = JS_GetGlobalObject(ctx);
+    JSValue domex = JS_GetPropertyStr(ctx, glob, "DOMException");
+    JSValue er;
+    if (JS_IsFunction(ctx, domex)) {
+        JSValue args[2] = { JS_NewString(ctx, msg), JS_NewString(ctx, name) };
+        er = JS_CallConstructor(ctx, domex, 2, args);
+        JS_FreeValue(ctx, args[0]);
+        JS_FreeValue(ctx, args[1]);
+        if (JS_IsException(er)) { JS_FreeValue(ctx, er); er = JS_UNDEFINED; }
+    } else {
+        er = JS_UNDEFINED;
+    }
+    JS_FreeValue(ctx, domex);
+    JS_FreeValue(ctx, glob);
+    if (JS_IsUndefined(er)) {
+        er = JS_NewError(ctx);
+        JS_SetPropertyStr(ctx, er, "name", JS_NewString(ctx, name));
+        JS_SetPropertyStr(ctx, er, "message", JS_NewString(ctx, msg));
+        if (strcmp(name, "IndexSizeError") == 0)
+            JS_SetPropertyStr(ctx, er, "code", JS_NewInt32(ctx, 1));
+    }
+    return JS_Throw(ctx, er);
+}
 static JSValue nb_cdata_substringData(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_NewString(ctx, "");
@@ -24,10 +48,7 @@ static JSValue nb_cdata_substringData(JSContext *ctx, JSValueConst this_val, int
     JS_FreeValue(ctx, lv);
     if (off > slen) {
         JS_FreeValue(ctx, s);
-        JSValue er = JS_NewError(ctx);
-        JS_SetPropertyStr(ctx, er, "name", JS_NewString(ctx, "IndexSizeError"));
-        JS_SetPropertyStr(ctx, er, "message", JS_NewString(ctx, "IndexSizeError: offset out of range"));
-        return JS_Throw(ctx, er);
+        return nb_throw_dom_exception(ctx, "IndexSizeError", "IndexSizeError: offset out of range");
     }
     if ((uint64_t)off + (uint64_t)cnt > slen) cnt = slen - off;
     JSAtom aslice = JS_NewAtom(ctx, "slice");
@@ -76,10 +97,7 @@ static JSValue nb_cdata_replaceData(JSContext *ctx, JSValueConst this_val, int a
     if (off > slen) {
         JS_FreeValue(ctx, s);
         JS_FreeCString(ctx, d);
-        JSValue er = JS_NewError(ctx);
-        JS_SetPropertyStr(ctx, er, "name", JS_NewString(ctx, "IndexSizeError"));
-        JS_SetPropertyStr(ctx, er, "message", JS_NewString(ctx, "IndexSizeError: offset out of range"));
-        return JS_Throw(ctx, er);
+        return nb_throw_dom_exception(ctx, "IndexSizeError", "IndexSizeError: offset out of range");
     }
     if ((uint64_t)off + (uint64_t)cnt > slen) cnt = slen - off;
     JSValue dstr = JS_NewStringLen(ctx, d ? d : "", dlen);
@@ -183,10 +201,7 @@ static JSValue nb_text_splitText(JSContext *ctx, JSValueConst this_val, int argc
     JS_FreeValue(ctx, lv);
     if (off < 0 || off > len) {
         JS_FreeValue(ctx, s);
-        JSValue er = JS_NewError(ctx);
-        JS_SetPropertyStr(ctx, er, "name", JS_NewString(ctx, "IndexSizeError"));
-        JS_SetPropertyStr(ctx, er, "message", JS_NewString(ctx, "IndexSizeError: offset out of range"));
-        return JS_Throw(ctx, er);
+        return nb_throw_dom_exception(ctx, "IndexSizeError", "IndexSizeError: offset out of range");
     }
     JSAtom aslice = JS_NewAtom(ctx, "slice");
     JSValue a1[2] = { JS_NewInt32(ctx, 0), JS_NewInt32(ctx, off) };

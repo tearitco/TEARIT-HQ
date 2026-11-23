@@ -3,6 +3,7 @@
      * X.prototype (Object.create / extends) and branch on instanceof for a
      * long list of names. All inert; prototypes chain onto the hierarchy. */
     {
+        install_DOMException(ctx, g);
         static const char *html_els[] = {
             "HTMLTemplateElement", "HTMLUnknownElement", "HTMLScriptElement",
             "HTMLStyleElement", "HTMLDivElement", "HTMLSpanElement",
