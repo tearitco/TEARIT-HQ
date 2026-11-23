@@ -12,9 +12,10 @@ static JSValue nb_cdata_length_get(JSContext *ctx, JSValueConst this_val, int ar
 static JSValue nb_cdata_substringData(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_NewString(ctx, "");
+    if (argc < 2) return JS_ThrowTypeError(ctx, "not enough arguments");
     int32_t off = 0, cnt = 0x7fffffff;
-    if (argc > 0) JS_ToInt32(ctx, &off, argv[0]);
-    if (argc > 1) JS_ToInt32(ctx, &cnt, argv[1]);
+    JS_ToInt32(ctx, &off, argv[0]);
+    JS_ToInt32(ctx, &cnt, argv[1]);
     if (off < 0) off = 0;
     if (cnt < 0) cnt = 0;
     size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
@@ -31,15 +32,15 @@ static JSValue nb_cdata_substringData(JSContext *ctx, JSValueConst this_val, int
 static JSValue nb_cdata_appendData(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_UNDEFINED;
+    if (argc < 1) return JS_ThrowTypeError(ctx, "not enough arguments");
     size_t alen = 0;
-    const char *a = "";
-    int have_a = 0;
-    if (argc > 0) { a = JS_ToCStringLen(ctx, &alen, argv[0]); if (!a) return JS_EXCEPTION; have_a = 1; }
+    const char *a = JS_ToCStringLen(ctx, &alen, argv[0]);
+    if (!a) return JS_EXCEPTION;
     const char *cur = n->text ? n->text : "";
     size_t l1 = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
     char *nv = (char *)malloc(l1 + alen + 1);
-    if (nv) { memcpy(nv, cur, l1); memcpy(nv + l1, a ? a : "", alen); nv[l1+alen]=0; }
-    if (have_a) JS_FreeCString(ctx, a);
+    if (nv) { memcpy(nv, cur, l1); memcpy(nv + l1, a, alen); nv[l1+alen]=0; }
+    JS_FreeCString(ctx, a);
     if (!nv) return JS_ThrowOutOfMemory(ctx);
     JSValue argv1[1]; argv1[0] = JS_NewStringLen(ctx, nv, l1 + alen);
     JSValue r = nb_text_data_set(ctx, this_val, 1, argv1);
@@ -49,17 +50,19 @@ static JSValue nb_cdata_appendData(JSContext *ctx, JSValueConst this_val, int ar
 static JSValue nb_cdata_replaceData(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_UNDEFINED;
+    if (argc < 3) return JS_ThrowTypeError(ctx, "not enough arguments");
     int32_t off = 0, cnt = 0;
-    if (argc > 0) JS_ToInt32(ctx, &off, argv[0]);
-    if (argc > 1) JS_ToInt32(ctx, &cnt, argv[1]);
+    JS_ToInt32(ctx, &off, argv[0]);
+    JS_ToInt32(ctx, &cnt, argv[1]);
     if (off < 0) off = 0;
     if (cnt < 0) cnt = 0;
-    size_t dlen = 0; const char *d = ""; int have_d = 0;
-    if (argc > 2) { d = JS_ToCStringLen(ctx, &dlen, argv[2]); if (!d) return JS_EXCEPTION; have_d = 1; }
+    size_t dlen = 0;
+    const char *d = JS_ToCStringLen(ctx, &dlen, argv[2]);
+    if (!d) return JS_EXCEPTION;
     size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
     JSValue s = JS_NewStringLen(ctx, n->text ? n->text : "", nlen);
     JSValue dstr = JS_NewStringLen(ctx, d ? d : "", dlen);
-    if (have_d) JS_FreeCString(ctx, d);
+    JS_FreeCString(ctx, d);
 
     JSAtom aslice = JS_NewAtom(ctx, "slice");
     JSAtom aconcat = JS_NewAtom(ctx, "concat");
@@ -84,18 +87,20 @@ static JSValue nb_cdata_replaceData(JSContext *ctx, JSValueConst this_val, int a
     return r;
 }
 static JSValue nb_cdata_insertData(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc < 2) return JS_ThrowTypeError(ctx, "not enough arguments");
     JSValue argv3[3];
-    argv3[0] = (argc > 0) ? JS_DupValue(ctx, argv[0]) : JS_NewInt32(ctx, 0);
+    argv3[0] = JS_DupValue(ctx, argv[0]);
     argv3[1] = JS_NewInt32(ctx, 0);
-    argv3[2] = (argc > 1) ? JS_DupValue(ctx, argv[1]) : JS_NewString(ctx, "");
+    argv3[2] = JS_DupValue(ctx, argv[1]);
     JSValue r = nb_cdata_replaceData(ctx, this_val, 3, argv3);
     JS_FreeValue(ctx, argv3[0]); JS_FreeValue(ctx, argv3[1]); JS_FreeValue(ctx, argv3[2]);
     return r;
 }
 static JSValue nb_cdata_deleteData(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc < 2) return JS_ThrowTypeError(ctx, "not enough arguments");
     JSValue argv3[3];
-    argv3[0] = (argc > 0) ? JS_DupValue(ctx, argv[0]) : JS_NewInt32(ctx, 0);
-    argv3[1] = (argc > 1) ? JS_DupValue(ctx, argv[1]) : JS_NewInt32(ctx, 0);
+    argv3[0] = JS_DupValue(ctx, argv[0]);
+    argv3[1] = JS_DupValue(ctx, argv[1]);
     argv3[2] = JS_NewString(ctx, "");
     JSValue r = nb_cdata_replaceData(ctx, this_val, 3, argv3);
     JS_FreeValue(ctx, argv3[0]); JS_FreeValue(ctx, argv3[1]); JS_FreeValue(ctx, argv3[2]);
