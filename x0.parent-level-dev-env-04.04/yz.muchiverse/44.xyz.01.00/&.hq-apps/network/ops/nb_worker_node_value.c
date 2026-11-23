@@ -3,8 +3,10 @@ static JSValue nb_node_value_get(JSContext *ctx, JSValueConst this_val, int argc
     (void)argc; (void)argv;
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_NULL;
-    if (!n->tag || !n->tag[0] || (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi"))))
-        return JS_NewString(ctx, n->text ? n->text : "");
+    if (!n->tag || !n->tag[0] || (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi")))) {
+        size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
+        return JS_NewStringLen(ctx, n->text ? n->text : "", nlen);
+    }
     return JS_NULL;
 }
 static JSValue nb_node_value_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
