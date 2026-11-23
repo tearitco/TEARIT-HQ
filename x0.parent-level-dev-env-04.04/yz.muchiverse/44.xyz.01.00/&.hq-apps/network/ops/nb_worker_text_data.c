@@ -12,7 +12,8 @@ static JSValue nb_text_data_set(JSContext *ctx, JSValueConst this_val, int argc,
     size_t vlen = 0;
     const char *v = "";
     int have_v = 0;
-    if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) {
+    if (argc > 0 && !JS_IsNull(argv[0])) {
+        /* [LegacyNullToEmptyString] DOMString: null -> "", undefined -> "undefined" */
         v = JS_ToCStringLen(ctx, &vlen, argv[0]);
         if (!v) return JS_EXCEPTION;
         have_v = 1;
