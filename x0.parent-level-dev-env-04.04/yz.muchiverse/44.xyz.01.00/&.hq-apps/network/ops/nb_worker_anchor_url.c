@@ -999,15 +999,19 @@ static int nb_url_parse_valid(const char *url) {
             for (const char *p = hp; p < host_end; p++) if (*p == ']') { rb2 = p; break; }
             if (!rb2 || rb2 != host_end - 1) return 0;
             if (rb2 == hp + 1) return 0; /* [] */
-            int dc = 0, has_dot = 0;
+            int dc = 0, has_dot = 0, colon_count = 0;
             for (const char *p = hp + 1; p < rb2; p++) {
                 unsigned char c = (unsigned char)*p;
                 if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f') ||
                       c == ':' || c == '.')) return 0;
                 if (c == '.') has_dot = 1;
-                if (c == ':' && p + 1 < rb2 && p[1] == ':') dc++;
+                if (c == ':') { colon_count++; if (p + 1 < rb2 && p[1] == ':') dc++; }
             }
             if (dc > 1) return 0;
+            if (!has_dot) {
+                if (dc == 0 && colon_count != 7) return 0;
+                if (dc == 1 && colon_count > 8) return 0;
+            }
             {
                 const char *c0 = hp + 1;
                 const char *cl = rb2 - 1;
@@ -1021,7 +1025,7 @@ static int nb_url_parse_valid(const char *url) {
                 int parts = 0;
                 const char *tp = tail;
                 while (tp < rb2) {
-                    if (parts >= 4) { parts = 5; break; }
+                    if (parts >= 4) return 0;
                     const char *ds = tp;
                     int val = 0, digits = 0;
                     while (tp < rb2 && *tp != '.') {
@@ -1031,10 +1035,14 @@ static int nb_url_parse_valid(const char *url) {
                         digits++; tp++;
                     }
                     if (digits == 0) return 0;
-                    /* disallow leading zero in IPv4 octets? 192.0.02.1 is failure in batch */
                     if (digits > 1 && *ds == '0') return 0;
                     parts++;
-                    if (tp < rb2 && *tp == '.') tp++;
+                    if (parts < 4) {
+                        if (tp < rb2 && *tp == '.') tp++;
+                        else return 0;
+                    } else {
+                        if (tp < rb2) return 0; /* trailing dot or extra */
+                    }
                 }
                 if (parts != 4) return 0;
             }
@@ -1213,6 +1221,7 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
         /* cannot-be-a-base: empty relative ref fails */
         const char *bsc2 = strstr(resolved, "://");
         if (!bsc2) { const char *bc2=strchr(resolved,':'); if(bc2 && bc2[1]!='/') { if(magic==0) return JS_NewString(ctx,":"); if(magic==7) return JS_NewString(ctx,"null"); return JS_NewString(ctx,""); } }
+        char *bh = strchr(resolved, '#'); if (bh) *bh = 0;
     } else {
         nb_resolve_href(href_attr, resolved, sizeof(resolved));
     }
