@@ -1,4 +1,47 @@
 /* nb_worker_push_node.c - DOM node wrapper builder (mechanical extract, single-TU include) */
+static int nb_is_html_document(JSContext *ctx, JSValueConst node) {
+    JSValue owner = JS_GetPropertyStr(ctx, node, "ownerDocument");
+    if (!JS_IsObject(owner)) {
+        /* If no ownerDocument, check if this is the live document itself */
+        JS_FreeValue(ctx, owner);
+        JSValue gdoc = nb_global_document(ctx);
+        int is_live = JS_IsObject(gdoc) && JS_VALUE_GET_PTR(gdoc) == JS_VALUE_GET_PTR(node);
+        JS_FreeValue(ctx, gdoc);
+        if (is_live) return 1;
+        /* fallback: treat as HTML */
+        return 1;
+    }
+    JSValue ct = JS_GetPropertyStr(ctx, owner, "contentType");
+    const char *cts = JS_IsString(ct) ? JS_ToCString(ctx, ct) : NULL;
+    int is_html = (!cts || strcmp(cts, "text/html") == 0);
+    if (cts) JS_FreeCString(ctx, cts);
+    JS_FreeValue(ctx, ct);
+    JS_FreeValue(ctx, owner);
+    return is_html;
+}
+static JSValue nb_node_tagName_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    NbNode *n = get_this(ctx, this_val);
+    if (!n || !n->tag) return JS_UNDEFINED;
+    if (strcmp(n->tag, "#document") == 0 || strcmp(n->tag, "#document-fragment") == 0 ||
+        strcmp(n->tag, "#comment") == 0 || strcmp(n->tag, "#text") == 0) return JS_UNDEFINED;
+    const char *qname = n->qname ? n->qname : (n->local_name ? n->local_name : n->tag);
+    const char *ns = n->ns ? n->ns : "http://www.w3.org/1999/xhtml";
+    int is_html_ns = (strcmp(ns, "http://www.w3.org/1999/xhtml") == 0);
+    if (is_html_ns && nb_is_html_document(ctx, this_val)) {
+        char up[256]; size_t i = 0;
+        for (; qname[i] && i + 1 < sizeof(up); i++) {
+            unsigned char c = (unsigned char)qname[i];
+            up[i] = (c >= 'a' && c <= 'z') ? (char)(c - 32) : (char)c;
+        }
+        up[i] = '\0';
+        return JS_NewString(ctx, up);
+    }
+    return JS_NewString(ctx, qname);
+}
+static JSValue nb_node_nodeName_element_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    return nb_node_tagName_get(ctx, this_val, argc, argv);
+}
 static JSValue push_node(JSContext *ctx, NbNode *n) {
     int nidx = node_index(n);
     /* wrapper identity: one JS object per C node, held in the global
@@ -69,8 +112,20 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
                 up[i] = '\0';
                 tag_name = up;
             }
-            JS_SetPropertyStr(ctx, el, "nodeName", JS_NewString(ctx, tag_name));
-            JS_SetPropertyStr(ctx, el, "tagName", JS_NewString(ctx, tag_name));
+            {
+                JSAtom nm_t = JS_NewAtom(ctx, "tagName");
+                JS_DefinePropertyGetSet(ctx, el, nm_t,
+                    JS_NewCFunction(ctx, nb_node_tagName_get, "get tagName", 0),
+                    JS_UNDEFINED,
+                    JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
+                JS_FreeAtom(ctx, nm_t);
+                JSAtom nm_n = JS_NewAtom(ctx, "nodeName");
+                JS_DefinePropertyGetSet(ctx, el, nm_n,
+                    JS_NewCFunction(ctx, nb_node_nodeName_element_get, "get nodeName", 0),
+                    JS_UNDEFINED,
+                    JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
+                JS_FreeAtom(ctx, nm_n);
+            }
             JS_SetPropertyStr(ctx, el, "localName", JS_NewString(ctx, local));
             if (ns) JS_SetPropertyStr(ctx, el, "namespaceURI", JS_NewString(ctx, ns));
             else JS_SetPropertyStr(ctx, el, "namespaceURI", JS_NULL);

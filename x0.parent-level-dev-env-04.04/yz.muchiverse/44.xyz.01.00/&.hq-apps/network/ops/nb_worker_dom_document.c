@@ -194,10 +194,8 @@ static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int
                 (void)prefix; (void)prefix_len;
                 orphan_add(n);
                 JSValue el = push_node(ctx, n);
-                /* XML document: tagName/nodeName are the qualified name as-is. */
-                JS_SetPropertyStr(ctx, el, "tagName", JS_NewString(ctx, qname_norm));
-                JS_SetPropertyStr(ctx, el, "nodeName", JS_NewString(ctx, qname_norm));
                 JS_SetPropertyStr(ctx, el, "ownerDocument", JS_DupValue(ctx, d));
+                JS_SetPropertyStr(ctx, el, "__nb_owner", JS_DupValue(ctx, d));
                 JS_SetPropertyStr(ctx, d, "documentElement", el);
             } else {
                 JS_SetPropertyStr(ctx, d, "documentElement", JS_NULL);
