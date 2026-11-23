@@ -42,6 +42,14 @@ static JSValue make_fragment_wrapper(JSContext *ctx, NbNode *frag, const char *n
     JS_SetPropertyStr(ctx, w, "contains", JS_NewCFunction(ctx, nb_el_contains, "contains", 1));
     JS_SetPropertyStr(ctx, w, "click", JS_NewCFunction(ctx, nb_el_click, "click", 0));
     {
+        JSAtom nm = JS_NewAtom(ctx, "nodeValue");
+        JS_DefinePropertyGetSet(ctx, w, nm,
+            JS_NewCFunction(ctx, nb_node_value_get, "get nodeValue", 0),
+            JS_NewCFunction(ctx, nb_node_value_set, "set nodeValue", 1),
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+        JS_FreeAtom(ctx, nm);
+    }
+    {
         JSAtom nm;
 #define FRAG_GET(nmstr, fn) do { nm = JS_NewAtom(ctx, nmstr); \
             JS_DefinePropertyGetSet(ctx, w, nm, JS_NewCFunction(ctx, fn, "get " nmstr, 0), JS_UNDEFINED, \
