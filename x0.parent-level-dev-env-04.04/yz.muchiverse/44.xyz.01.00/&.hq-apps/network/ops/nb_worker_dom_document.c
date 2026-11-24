@@ -5,6 +5,7 @@ static JSValue nb_dom_createComment(JSContext *ctx, JSValueConst this_val, int a
 static JSValue nb_dom_createDocumentFragment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_throw_dom_ex(JSContext *ctx, const char *name, int code, const char *msg);
 static JSValue nb_dom_createAttribute(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_make_implementation(JSContext *ctx);
 
 static char *nb_ascii_lower_dup(const char *s) {
     size_t n = s ? strlen(s) : 0;
@@ -207,6 +208,7 @@ static JSValue make_fake_doc(JSContext *ctx) {
     }
     JS_SetPropertyStr(ctx, d, "ownerDocument", JS_NULL);
     JS_SetPropertyStr(ctx, d, "doctype", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "implementation", nb_make_implementation(ctx));
     JS_SetPropertyStr(ctx, d, "createElement", JS_NewCFunction(ctx, nb_dom_createElement, "createElement", 1));
     JS_SetPropertyStr(ctx, d, "createElementNS", JS_NewCFunction(ctx, nb_dom_createElementNS, "createElementNS", 2));
     JS_SetPropertyStr(ctx, d, "createTextNode", JS_NewCFunction(ctx, nb_dom_createTextNode, "createTextNode", 1));
@@ -323,6 +325,7 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
     return d;
 }
 static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc < 2) return JS_ThrowTypeError(ctx, "Not enough arguments to createDocument");
     JSValue d = make_fake_doc(ctx);
     JS_SetPropertyStr(ctx, d, "contentType", JS_NewString(ctx, "application/xml"));
 
