@@ -1,11 +1,21 @@
 /* nb_worker_selector_compound.c - basic selector compound matching helpers (mechanical extract, single-TU include) */
 static int has_class(const NbNode *n, const char *tok) {
-    if (!n->cls || !tok) return 0;
-    char copy[512]; size_t cl = strlen(n->cls); if (cl > 511) cl = 511;
-    memcpy(copy, n->cls, cl); copy[cl] = 0;
-    char *c = strtok(copy, " ");
-    while (c) { if (!strcmp(c, tok)) return 1; c = strtok(NULL, " "); }
-    return 0;
+    if (!n || !n->cls || !tok) return 0;
+    char tcopy[256]; size_t tl = strlen(tok); if (tl > 255) tl = 255;
+    memcpy(tcopy, tok, tl); tcopy[tl] = 0;
+    int any = 0;
+    char *t = strtok(tcopy, " \t\r\n\f");
+    while (t) {
+        any = 1;
+        char copy[512]; size_t cl = strlen(n->cls); if (cl > 511) cl = 511;
+        memcpy(copy, n->cls, cl); copy[cl] = 0;
+        int found = 0;
+        char *c = strtok(copy, " \t\r\n\f");
+        while (c) { if (!strcmp(c, t)) { found = 1; break; } c = strtok(NULL, " \t\r\n\f"); }
+        if (!found) return 0;
+        t = strtok(NULL, " \t\r\n\f");
+    }
+    return any;
 }
 static int match_compound(const NbNode *n, const char *cmp) {
     char tag[64] = "", id[64] = "", clbuf[512] = "";
