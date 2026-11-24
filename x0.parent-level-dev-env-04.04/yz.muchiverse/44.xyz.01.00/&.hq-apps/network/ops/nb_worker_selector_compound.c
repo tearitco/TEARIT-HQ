@@ -4,16 +4,18 @@ static int has_class(const NbNode *n, const char *tok) {
     char tcopy[256]; size_t tl = strlen(tok); if (tl > 255) tl = 255;
     memcpy(tcopy, tok, tl); tcopy[tl] = 0;
     int any = 0;
-    char *t = strtok(tcopy, " \t\r\n\f");
+    char *tsave = NULL;
+    char *t = strtok_r(tcopy, " \t\r\n\f", &tsave);
     while (t) {
         any = 1;
         char copy[512]; size_t cl = strlen(n->cls); if (cl > 511) cl = 511;
         memcpy(copy, n->cls, cl); copy[cl] = 0;
         int found = 0;
-        char *c = strtok(copy, " \t\r\n\f");
-        while (c) { if (!strcmp(c, t)) { found = 1; break; } c = strtok(NULL, " \t\r\n\f"); }
+        char *csave = NULL;
+        char *c = strtok_r(copy, " \t\r\n\f", &csave);
+        while (c) { if (!strcmp(c, t)) { found = 1; break; } c = strtok_r(NULL, " \t\r\n\f", &csave); }
         if (!found) return 0;
-        t = strtok(NULL, " \t\r\n\f");
+        t = strtok_r(NULL, " \t\r\n\f", &tsave);
     }
     return any;
 }
