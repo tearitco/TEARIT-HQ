@@ -22,3 +22,5 @@
         JS_FreeAtom(ctx, nm);
     }
     JS_SetPropertyStr(ctx, Np, "lookupPrefix", JS_NewCFunction(ctx, nb_node_lookupPrefix, "lookupPrefix", 1));
+    JS_SetPropertyStr(ctx, Np, "lookupNamespaceURI", JS_NewCFunction(ctx, nb_node_lookupNamespaceURI, "lookupNamespaceURI", 1));
+    JS_SetPropertyStr(ctx, Np, "isDefaultNamespace", JS_NewCFunction(ctx, nb_node_isDefaultNamespace, "isDefaultNamespace", 1));

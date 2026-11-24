@@ -91,3 +91,84 @@ static JSValue nb_node_lookupPrefix(JSContext *ctx, JSValueConst this_val, int a
     }
     return JS_NULL;
 }
+
+static const char *nb_locate_ns(NbNode *n, const char *prefix) {
+    if (!n) return NULL;
+    const char *XML_NS = "http://www.w3.org/XML/1998/namespace";
+    const char *XMLNS_NS = "http://www.w3.org/2000/xmlns/";
+    if (nb_is_element_node(n)) {
+        const char *ns = nb_node_ns_uri(n);
+        const char *pfx = NULL;
+        char pbuf[128]; pbuf[0]=0;
+        if (n->qname) {
+            const char *col = strchr(n->qname, ':');
+            if (col) { size_t pl=(size_t)(col-n->qname); if(pl>127)pl=127; memcpy(pbuf,n->qname,pl); pbuf[pl]=0; pfx=pbuf; }
+        }
+        if (ns && ((prefix && pfx && strcmp(prefix,pfx)==0) || (!prefix && !pfx)))
+            return ns;
+        if (n->attrs) {
+            const char *p = n->attrs;
+            while (*p) {
+                while (*p && isspace((unsigned char)*p)) p++;
+                if (!*p) break;
+                const char *ks=p;
+                while (*p && !isspace((unsigned char)*p) && *p!='=') p++;
+                size_t kl=(size_t)(p-ks);
+                char kbuf[128]; size_t kc=kl<127?kl:127; memcpy(kbuf,ks,kc); kbuf[kc]=0;
+                char vbuf[512]; vbuf[0]=0;
+                if (*p=='=') {
+                    p++; char qc=0; if(*p=='"'||*p=='\''){qc=*p;p++;}
+                    const char *vs=p;
+                    while (*p && !(qc?(*p==qc):isspace((unsigned char)*p))) p++;
+                    size_t vl=(size_t)(p-vs); size_t vc=vl<511?vl:511; memcpy(vbuf,vs,vc); vbuf[vc]=0;
+                    if(qc && *p) p++;
+                }
+                while (*p && !isspace((unsigned char)*p)) p++;
+                if (strncmp(kbuf,"xmlns:",6)==0) {
+                    if (prefix && strcmp(kbuf+6,prefix)==0) return vbuf[0]?vbuf:NULL;
+                } else if (strcmp(kbuf,"xmlns")==0) {
+                    if (!prefix) return vbuf[0]?vbuf:NULL;
+                }
+            }
+        }
+        return n->parent ? nb_locate_ns(n->parent, prefix) : NULL;
+    }
+    if (n->tag && strcmp(n->tag,"#document")==0) {
+        for (NbNode *c=n->first_child;c;c=c->next_sibling) if (nb_is_element_node(c)) return nb_locate_ns(c,prefix);
+        return NULL;
+    }
+    if (n->tag && (strcmp(n->tag,"#document-fragment")==0 || strcmp(n->tag,"#doctype")==0)) return NULL;
+    return n->parent ? nb_locate_ns(n->parent, prefix) : NULL;
+}
+
+static JSValue nb_node_lookupNamespaceURI(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    if (!n) {
+        JSValue nt = JS_GetPropertyStr(ctx, this_val, "nodeType");
+        int32_t nodeType=0; JS_ToInt32(ctx,&nodeType,nt); JS_FreeValue(ctx,nt);
+        if (nodeType==9) n=g_dom_root; else return JS_NULL;
+    }
+    const char *prefix = NULL;
+    if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) prefix = JS_ToCString(ctx, argv[0]);
+    if (prefix && !prefix[0]) { JS_FreeCString(ctx,prefix); prefix=NULL; }
+    if (prefix && strcmp(prefix,"xml")==0) { JS_FreeCString(ctx,prefix); return JS_NewString(ctx,"http://www.w3.org/XML/1998/namespace"); }
+    if (prefix && strcmp(prefix,"xmlns")==0) { JS_FreeCString(ctx,prefix); return JS_NewString(ctx,"http://www.w3.org/2000/xmlns/"); }
+    const char *ns = nb_locate_ns(n, prefix);
+    if (prefix) JS_FreeCString(ctx,prefix);
+    return ns ? JS_NewString(ctx, ns) : JS_NULL;
+}
+static JSValue nb_node_isDefaultNamespace(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    if (!n) {
+        JSValue nt = JS_GetPropertyStr(ctx, this_val, "nodeType");
+        int32_t nodeType=0; JS_ToInt32(ctx,&nodeType,nt); JS_FreeValue(ctx,nt);
+        if (nodeType==9) n=g_dom_root; else return JS_NewBool(ctx, 0);
+    }
+    const char *ns = NULL;
+    if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) ns = JS_ToCString(ctx, argv[0]);
+    if (ns && !ns[0]) { JS_FreeCString(ctx,ns); ns=NULL; }
+    const char *def = nb_locate_ns(n, NULL);
+    int eq = (!def && !ns) || (def && ns && strcmp(def,ns)==0);
+    if (ns) JS_FreeCString(ctx,ns);
+    return JS_NewBool(ctx, eq);
+}
