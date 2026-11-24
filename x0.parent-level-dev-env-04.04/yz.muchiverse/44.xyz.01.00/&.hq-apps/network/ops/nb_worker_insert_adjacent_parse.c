@@ -11,12 +11,8 @@ static int nb_ia_parse_pos(JSContext *ctx, JSValueConst v) {
     JS_FreeCString(ctx, s);
     return r;
 }
+static JSValue nb_throw_dom_ex(JSContext *ctx, const char *name, int code, const char *msg);
 static JSValue nb_ia_syntax_error(JSContext *ctx) {
-    JSValue e = JS_NewError(ctx);
-    if (!JS_IsException(e)) {
-        JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "SyntaxError"));
-        JS_SetPropertyStr(ctx, e, "message",
-            JS_NewString(ctx, "SyntaxError: the position is not beforebegin, afterbegin, beforeend, or afterend"));
-    }
-    return JS_Throw(ctx, e);
+    return nb_throw_dom_ex(ctx, "SyntaxError", 12,
+        "The position is not beforebegin, afterbegin, beforeend, or afterend");
 }
