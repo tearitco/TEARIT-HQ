@@ -6,7 +6,8 @@ static JSValue nb_el_children(JSContext *ctx, JSValueConst this_val, int argc, J
     if (n) {
         for (const NbNode *c = n->first_child; c; c = c->next_sibling) {
             if (!c->tag || !c->tag[0]) continue;   /* children is element-only (childNodes keeps text) */
-            JS_SetPropertyUint32(ctx, arr, (uint32_t)i, push_node(ctx, (NbNode *)c));
+            JS_DefinePropertyValueUint32(ctx, arr, (uint32_t)i, push_node(ctx, (NbNode *)c),
+                JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE);
             nb_list_add_named(ctx, arr, (NbNode *)c);
             i++;
         }

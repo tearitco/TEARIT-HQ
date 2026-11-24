@@ -13,7 +13,8 @@ static JSValue nb_dom_getElementById(JSContext *ctx, JSValueConst this_val, int 
 static void collect_tag_into(JSContext *ctx, NbNode *n, const char *tag, JSValue arr, int *i) {
     if (!n) return;
     if (!tag || !*tag || !strcmp(tag, "*") || (n->tag && !strcasecmp(n->tag, tag))) {
-        JS_SetPropertyUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, n));
+        JS_DefinePropertyValueUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, n),
+            JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE);
     }
     for (const NbNode *c = n->first_child; c; c = c->next_sibling)
         collect_tag_into(ctx, (NbNode *)c, tag, arr, i);
@@ -36,7 +37,8 @@ static JSValue nb_dom_getElementsByTagName(JSContext *ctx, JSValueConst this_val
 static void qsa_into(JSContext *ctx, NbNode *n, const char *sel, JSValue arr, int *i) {
     if (!n) return;
     if (match_any_selector(n, sel)) {
-        JS_SetPropertyUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, n));
+        JS_DefinePropertyValueUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, n),
+            JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE);
     }
     for (const NbNode *c = n->first_child; c; c = c->next_sibling)
         qsa_into(ctx, (NbNode *)c, sel, arr, i);
