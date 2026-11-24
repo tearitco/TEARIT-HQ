@@ -436,6 +436,31 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         JS_FreeAtom(ctx, nm);
     }
 
+    /* Minimal table DOM (targeted WPT: tBodies/rows/cells/deleteRow). */
+    if (n->tag && n->tag[0]) {
+        if (strcmp(n->tag, "table") == 0) {
+            JSAtom nm = JS_NewAtom(ctx, "tBodies");
+            JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_tBodies, "get tBodies", 0), JS_UNDEFINED,
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_FreeAtom(ctx, nm);
+            nm = JS_NewAtom(ctx, "rows");
+            JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_table_rows, "get rows", 0), JS_UNDEFINED,
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_FreeAtom(ctx, nm);
+            JS_SetPropertyStr(ctx, el, "deleteRow", JS_NewCFunction(ctx, nb_el_table_deleteRow, "deleteRow", 1));
+        } else if (strcmp(n->tag, "thead") == 0 || strcmp(n->tag, "tbody") == 0 || strcmp(n->tag, "tfoot") == 0) {
+            JSAtom nm = JS_NewAtom(ctx, "rows");
+            JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_section_rows, "get rows", 0), JS_UNDEFINED,
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_FreeAtom(ctx, nm);
+        } else if (strcmp(n->tag, "tr") == 0) {
+            JSAtom nm = JS_NewAtom(ctx, "cells");
+            JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_tr_cells, "get cells", 0), JS_UNDEFINED,
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_FreeAtom(ctx, nm);
+        }
+    }
+
     /* rung-2 remainder + rung 7: el.style — identity-cached snapshot of
      * the inline style attribute (reads mirror inline decls; JS writes
      * persist on the snapshot; not fed back into layout metrics). */

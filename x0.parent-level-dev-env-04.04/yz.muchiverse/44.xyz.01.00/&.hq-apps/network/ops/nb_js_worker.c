@@ -315,6 +315,8 @@ static JSValue push_node(JSContext *ctx, NbNode *n);
 /* Build a JS element object wrapping a C NbNode. */
 /* Anchor/URL property helpers (href, protocol, host, etc.) for hyperlink elements. */
 #include "nb_worker_anchor_url.c"
+/* Minimal table DOM helpers (tBodies/rows/cells/deleteRow). */
+#include "nb_worker_table_dom.c"
 /* DOM node wrapper builder extracted (Phase 1, single-TU include). */
 #include "nb_worker_push_node.c"
 
