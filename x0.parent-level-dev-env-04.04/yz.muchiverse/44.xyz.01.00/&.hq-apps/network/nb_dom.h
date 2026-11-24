@@ -34,6 +34,7 @@ typedef struct NbNode {
     char *ns;           /* namespace URI, or NULL */
     char *local_name;   /* localName, or NULL */
     char *qname;        /* qualified name, or NULL */
+    char *ns_attrs;     /* NS attr blob: "ns\x1fqname\x1value\x1e" ... */
     struct NbNode *parent;
     struct NbNode *first_child;
     struct NbNode *next_sibling;

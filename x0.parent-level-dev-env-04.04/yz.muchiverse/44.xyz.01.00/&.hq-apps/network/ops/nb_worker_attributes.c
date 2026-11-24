@@ -34,11 +34,34 @@ static JSValue nb_el_attributes(JSContext *ctx, JSValueConst this_val, int argc,
             char kbuf[64]; size_t kc = kl < 63 ? kl : 63; memcpy(kbuf, ks, kc); kbuf[kc] = 0;
             for (size_t i = 0; i < kc; i++) kbuf[i] = (char)tolower((unsigned char)kbuf[i]);
             const char *v = nb_attr_get(n, kbuf);
+            char *col = strchr(kbuf, ':');
+            const char *lname = col ? col + 1 : kbuf;
             JSValue o = JS_NewObject(ctx);
             JS_SetPropertyStr(ctx, o, "name", JS_NewString(ctx, kbuf));
             JS_SetPropertyStr(ctx, o, "nodeName", JS_NewString(ctx, kbuf));
-            JS_SetPropertyStr(ctx, o, "localName", JS_NewString(ctx, kbuf));
+            JS_SetPropertyStr(ctx, o, "localName", JS_NewString(ctx, lname));
+            if (col) {
+                char pfx[64]; size_t pl = (size_t)(col - kbuf); if (pl > 63) pl = 63; memcpy(pfx, kbuf, pl); pfx[pl] = 0;
+                JS_SetPropertyStr(ctx, o, "prefix", JS_NewString(ctx, pfx));
+            } else JS_SetPropertyStr(ctx, o, "prefix", JS_NULL);
+            /* namespaceURI from ns_attrs blob if present */
+            {
+                const char *nsu = NULL;
+                const char *np = n->ns_attrs ? n->ns_attrs : "";
+                while (*np) {
+                    const char *e_ns=np; while(*np && *np!='\x1f') np++; size_t ns_l=(size_t)(np-e_ns); if(*np=='\x1f')np++;
+                    const char *e_qn=np; while(*np && *np!='\x1f') np++; size_t qn_l=(size_t)(np-e_qn); if(*np=='\x1f')np++;
+                    while(*np && *np!='\x1e') np++; if(*np=='\x1e')np++;
+                    char qbuf2[128]; size_t qc2=qn_l<127?qn_l:127; memcpy(qbuf2,e_qn,qc2); qbuf2[qc2]=0;
+                    const char *e_local2=strchr(qbuf2,':'); e_local2=e_local2?e_local2+1:qbuf2;
+                    if (strcasecmp(e_local2, lname)==0) { static char nsbuf2[256]; size_t nc2=ns_l<255?ns_l:255; memcpy(nsbuf2,e_ns,nc2); nsbuf2[nc2]=0; nsu=nsbuf2; break; }
+                }
+                if (nsu && nsu[0]) JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NewString(ctx, nsu));
+                else JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NULL);
+            }
             JS_SetPropertyStr(ctx, o, "value", JS_NewString(ctx, v ? v : ""));
+            JS_SetPropertyStr(ctx, o, "nodeValue", JS_NewString(ctx, v ? v : ""));
+            JS_SetPropertyStr(ctx, o, "textContent", JS_NewString(ctx, v ? v : ""));
             JS_SetPropertyStr(ctx, o, "specified", JS_NewBool(ctx, 1));
             JS_SetPropertyUint32(ctx, arr, (uint32_t)idx, o);
             idx++;

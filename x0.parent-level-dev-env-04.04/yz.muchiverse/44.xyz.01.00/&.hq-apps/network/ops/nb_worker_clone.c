@@ -18,6 +18,7 @@ static NbNode *nbi_clone(const NbNode *n, int deep) {
     if (n->ns)         c->ns         = strdup(n->ns);
     if (n->local_name) c->local_name = strdup(n->local_name);
     if (n->qname)      c->qname      = strdup(n->qname);
+    if (n->ns_attrs)   c->ns_attrs   = strdup(n->ns_attrs);
     orphan_add(c);
     if (deep) {
         for (const NbNode *k = n->first_child; k; k = k->next_sibling) {
