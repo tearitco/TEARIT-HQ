@@ -17,6 +17,62 @@ static JSValue nb_doc_adoptNode(JSContext *ctx, JSValueConst this_val, int argc,
 static JSValue nb_dom_createComment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 
 static JSValue nb_dom_createProcessingInstruction(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_dom_createAttribute(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc < 1) return JS_ThrowTypeError(ctx, "Not enough arguments");
+    char *name_owned = JS_ToCString(ctx, argv[0]);
+    if (!name_owned) return JS_EXCEPTION;
+    if (name_owned[0] == '\0') {
+        JS_FreeCString(ctx, name_owned);
+        return nb_throw_dom_ex(ctx, "InvalidCharacterError", 5, "InvalidCharacterError");
+    }
+    /* HTML documents lowercase attribute names; XML documents preserve. */
+    int lowercase = 1;
+    JSValue ctype = JS_GetPropertyStr(ctx, this_val, "contentType");
+    if (JS_IsString(ctype)) {
+        char *ct = JS_ToCString(ctx, ctype);
+        if (ct) { if (strcmp(ct, "text/html") != 0) lowercase = 0; JS_FreeCString(ctx, ct); }
+    }
+    JS_FreeValue(ctx, ctype);
+    char *name_use = name_owned;
+    char *lower_buf = NULL;
+    if (lowercase) {
+        size_t n = strlen(name_owned);
+        lower_buf = (char *)malloc(n + 1);
+        if (lower_buf) {
+            for (size_t i = 0; i < n; i++) {
+                unsigned char c = (unsigned char)name_owned[i];
+                lower_buf[i] = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : (char)c;
+            }
+            lower_buf[n] = '\0';
+            name_use = lower_buf;
+        }
+    }
+    JSValue a = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, a, "name", JS_NewString(ctx, name_use));
+    JS_SetPropertyStr(ctx, a, "nodeName", JS_NewString(ctx, name_use));
+    JS_SetPropertyStr(ctx, a, "localName", JS_NewString(ctx, name_use));
+    JS_SetPropertyStr(ctx, a, "value", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, a, "nodeValue", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, a, "textContent", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, a, "namespaceURI", JS_NULL);
+    JS_SetPropertyStr(ctx, a, "prefix", JS_NULL);
+    JS_SetPropertyStr(ctx, a, "ownerElement", JS_NULL);
+    JS_SetPropertyStr(ctx, a, "specified", JS_NewBool(ctx, 1));
+    JS_SetPropertyStr(ctx, a, "nodeType", JS_NewInt32(ctx, 2));
+    {
+        JSValue glob = JS_GetGlobalObject(ctx);
+        JSValue ctor = JS_GetPropertyStr(ctx, glob, "Attr");
+        JSValue proto = JS_GetPropertyStr(ctx, ctor, "prototype");
+        if (JS_IsObject(proto)) JS_SetPrototype(ctx, a, proto);
+        JS_FreeValue(ctx, proto);
+        JS_FreeValue(ctx, ctor);
+        JS_FreeValue(ctx, glob);
+    }
+    free(lower_buf);
+    JS_FreeCString(ctx, name_owned);
+    return a;
+}
+
 static void nb_install_doc_factories(JSContext *ctx, JSValue doc) {
     JS_SetPropertyStr(ctx, doc, "createElement", JS_NewCFunction(ctx, nb_dom_createElement, "createElement", 1));
     JS_SetPropertyStr(ctx, doc, "createElementNS", JS_NewCFunction(ctx, nb_dom_createElementNS, "createElementNS", 2));
@@ -26,6 +82,7 @@ static void nb_install_doc_factories(JSContext *ctx, JSValue doc) {
     JS_SetPropertyStr(ctx, doc, "createDocumentFragment", JS_NewCFunction(ctx, nb_dom_createDocumentFragment, "createDocumentFragment", 0));
     JS_SetPropertyStr(ctx, doc, "importNode", JS_NewCFunction(ctx, nb_doc_importNode, "importNode", 2));
     JS_SetPropertyStr(ctx, doc, "adoptNode", JS_NewCFunction(ctx, nb_doc_adoptNode, "adoptNode", 1));
+    JS_SetPropertyStr(ctx, doc, "createAttribute", JS_NewCFunction(ctx, nb_dom_createAttribute, "createAttribute", 1));
 }
 static JSValue nb_make_implementation(JSContext *ctx) {
     JSValue impl = JS_NewObject(ctx);

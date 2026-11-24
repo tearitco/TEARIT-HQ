@@ -4,6 +4,7 @@ static JSValue nb_dom_createTextNode(JSContext *ctx, JSValueConst this_val, int 
 static JSValue nb_dom_createComment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_dom_createDocumentFragment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_throw_dom_ex(JSContext *ctx, const char *name, int code, const char *msg);
+static JSValue nb_dom_createAttribute(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 
 static char *nb_ascii_lower_dup(const char *s) {
     size_t n = s ? strlen(s) : 0;
@@ -212,6 +213,7 @@ static JSValue make_fake_doc(JSContext *ctx) {
     JS_SetPropertyStr(ctx, d, "createComment", JS_NewCFunction(ctx, nb_dom_createComment, "createComment", 1));
     JS_SetPropertyStr(ctx, d, "createDocumentFragment", JS_NewCFunction(ctx, nb_dom_createDocumentFragment, "createDocumentFragment", 0));
     JS_SetPropertyStr(ctx, d, "createProcessingInstruction", JS_NewCFunction(ctx, nb_dom_createProcessingInstruction, "createProcessingInstruction", 2));
+    JS_SetPropertyStr(ctx, d, "createAttribute", JS_NewCFunction(ctx, nb_dom_createAttribute, "createAttribute", 1));
     {
         JSValue glob = JS_GetGlobalObject(ctx);
         JSValue doc_ctor = JS_GetPropertyStr(ctx, glob, "Document");
