@@ -6,6 +6,7 @@ static void install_dom(JSContext *ctx) {
     if (JS_IsObject(doc)) {
         JS_SetPropertyStr(ctx, doc, "getElementById", JS_NewCFunction(ctx, nb_dom_getElementById, "getElementById", 1));
         JS_SetPropertyStr(ctx, doc, "getElementsByTagName", JS_NewCFunction(ctx, nb_dom_getElementsByTagName, "getElementsByTagName", 1));
+        JS_SetPropertyStr(ctx, doc, "getElementsByTagNameNS", JS_NewCFunction(ctx, nb_dom_getElementsByTagNameNS, "getElementsByTagNameNS", 2));
         JS_SetPropertyStr(ctx, doc, "querySelector", JS_NewCFunction(ctx, nb_dom_querySelector, "querySelector", 1));
         JS_SetPropertyStr(ctx, doc, "querySelectorAll", JS_NewCFunction(ctx, nb_dom_querySelectorAll, "querySelectorAll", 1));
         JS_SetPropertyStr(ctx, doc, "createTreeWalker", JS_NewCFunction(ctx, nb_doc_createTreeWalker, "createTreeWalker", 1));

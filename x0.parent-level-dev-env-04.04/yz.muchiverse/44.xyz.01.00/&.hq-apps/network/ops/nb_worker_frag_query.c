@@ -46,6 +46,23 @@ static JSValue nb_frag_getElementsByTagName(JSContext *ctx, JSValueConst this_va
     JS_FreeCString(ctx, owned);
     return arr;
 }
+static JSValue nb_frag_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    char *ns_owned = NULL, *local_owned = NULL;
+    const char *ns = NULL, *local = NULL;
+    if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) ns = ns_owned = JS_ToCString(ctx, argv[0]);
+    if (argc > 1 && !JS_IsNull(argv[1]) && !JS_IsUndefined(argv[1])) local = local_owned = JS_ToCString(ctx, argv[1]);
+    if (ns && !ns[0]) ns = NULL;
+    JSValue arr = JS_NewArray(ctx);
+    if (n) {
+        int i = 0;
+        collect_tagns_into(ctx, n, ns, local, arr, &i);
+        JS_SetPropertyStr(ctx, arr, "length", JS_NewInt32(ctx, i));
+    }
+    JS_FreeCString(ctx, ns_owned);
+    JS_FreeCString(ctx, local_owned);
+    return arr;
+}
 static JSValue nb_frag_getElementsByClassName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;

@@ -34,6 +34,39 @@ static JSValue nb_dom_getElementsByTagName(JSContext *ctx, JSValueConst this_val
     nb_hc_add_named_props(ctx, arr);
     return arr;
 }
+static void collect_tagns_into(JSContext *ctx, NbNode *n, const char *ns, const char *local, JSValue arr, int *i) {
+    if (!n) return;
+    if (n->tag && n->tag[0] && n->tag[0] != '#') {
+        const char *nns = (n->ns && n->ns[0]) ? n->ns : "http://www.w3.org/1999/xhtml";
+        const char *nlocal = (n->local_name && n->local_name[0]) ? n->local_name : n->tag;
+        int ns_ok = !ns || (ns[0]=='*' && ns[1]==0) || (strcmp(nns, ns) == 0);
+        int local_ok = !local || (local[0]=='*' && local[1]==0) || (strcmp(nlocal, local) == 0);
+        if (ns_ok && local_ok)
+            JS_DefinePropertyValueUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, n),
+                JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE);
+    }
+    for (const NbNode *c = n->first_child; c; c = c->next_sibling)
+        collect_tagns_into(ctx, (NbNode *)c, ns, local, arr, i);
+}
+static JSValue nb_dom_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    char *ns_owned = NULL, *local_owned = NULL;
+    const char *ns = NULL, *local = NULL;
+    if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) ns = ns_owned = JS_ToCString(ctx, argv[0]);
+    if (argc > 1 && !JS_IsNull(argv[1]) && !JS_IsUndefined(argv[1])) local = local_owned = JS_ToCString(ctx, argv[1]);
+    if (ns && !ns[0]) ns = NULL; /* spec: empty string -> null */
+    JSValue arr = JS_NewObject(ctx);
+    int i = 0;
+    if (g_dom_root) {
+        for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling)
+            collect_tagns_into(ctx, (NbNode *)c, ns, local, arr, &i);
+    }
+    JS_FreeCString(ctx, ns_owned);
+    JS_FreeCString(ctx, local_owned);
+    nb_list_set_length(ctx, arr, (uint32_t)i);
+    nb_list_proto(ctx, arr, "HTMLCollection");
+    nb_hc_add_named_props(ctx, arr);
+    return arr;
+}
 static void qsa_into(JSContext *ctx, NbNode *n, const char *sel, JSValue arr, int *i) {
     if (!n) return;
     if (match_any_selector(n, sel)) {

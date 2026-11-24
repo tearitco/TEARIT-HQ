@@ -21,6 +21,7 @@ static JSValue make_fragment_wrapper(JSContext *ctx, NbNode *frag, const char *n
     JS_SetPropertyStr(ctx, w, "querySelectorAll", JS_NewCFunction(ctx, nb_frag_querySelectorAll, "querySelectorAll", 1));
     JS_SetPropertyStr(ctx, w, "getElementById", JS_NewCFunction(ctx, nb_frag_getElementById, "getElementById", 1));
     JS_SetPropertyStr(ctx, w, "getElementsByTagName", JS_NewCFunction(ctx, nb_frag_getElementsByTagName, "getElementsByTagName", 1));
+    JS_SetPropertyStr(ctx, w, "getElementsByTagNameNS", JS_NewCFunction(ctx, nb_frag_getElementsByTagNameNS, "getElementsByTagNameNS", 2));
     JS_SetPropertyStr(ctx, w, "getElementsByClassName", JS_NewCFunction(ctx, nb_frag_getElementsByClassName, "getElementsByClassName", 1));
     JS_SetPropertyStr(ctx, w, "cloneNode", JS_NewCFunction(ctx, nb_frag_clone, "cloneNode", 1));
     JS_SetPropertyStr(ctx, w, "isEqualNode", JS_NewCFunction(ctx, nb_el_isEqualNode, "isEqualNode", 1));
