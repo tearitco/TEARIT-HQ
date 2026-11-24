@@ -21,3 +21,4 @@
             JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
         JS_FreeAtom(ctx, nm);
     }
+    JS_SetPropertyStr(ctx, Np, "lookupPrefix", JS_NewCFunction(ctx, nb_node_lookupPrefix, "lookupPrefix", 1));

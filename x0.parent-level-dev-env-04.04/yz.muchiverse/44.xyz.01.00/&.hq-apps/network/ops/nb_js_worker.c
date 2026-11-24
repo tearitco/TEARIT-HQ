@@ -278,6 +278,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n);
 #include "nb_worker_node_relations_basic.c"
 /* lastChild/previousSibling/parentElement and helper extracted (Phase 1, single-TU include). */
 #include "nb_worker_node_relations_struct.c"
+#include "nb_worker_node_ns.c"
 /* element-only relation getters/count extracted (Phase 1, single-TU include). */
 #include "nb_worker_node_relations_element.c"
 /* DocumentFragment insertion/validation helpers extracted (Phase 1, single-TU include). */
