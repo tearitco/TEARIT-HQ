@@ -60,6 +60,13 @@ static JSValue nb_dom_createElement(JSContext *ctx, JSValueConst this_val, int a
     JS_FreeCString(ctx, owned);
     JSValue w = push_node(ctx, n);
     nb_set_owner_if_doc(ctx, w, this_val);
+    if (!html_doc) {
+        JSValue g = JS_GetGlobalObject(ctx);
+        JSValue Ef = JS_GetPropertyStr(ctx, g, "Element");
+        JSValue Ep = JS_GetPropertyStr(ctx, Ef, "prototype");
+        if (JS_IsObject(Ep)) JS_SetPrototype(ctx, w, Ep);
+        JS_FreeValue(ctx, Ep); JS_FreeValue(ctx, Ef); JS_FreeValue(ctx, g);
+    }
     return w;
 }
 

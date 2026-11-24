@@ -6,6 +6,7 @@ static JSValue add_class(JSContext *ctx, const char *name, JSValueConst parent) 
     JSValue f = JS_NewCFunction2(ctx, class_noop, name, 1, JS_CFUNC_constructor, 0);
     JSValue p = JS_NewObject(ctx);
     if (JS_IsObject(parent)) JS_SetPrototype(ctx, p, parent);
+    JS_SetPropertyStr(ctx, p, "constructor", JS_DupValue(ctx, f));
     JS_SetPropertyStr(ctx, f, "prototype", p);
     return f;
 }

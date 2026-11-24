@@ -11,9 +11,11 @@
     JSValue Af = JS_NewCFunction2(ctx, class_noop, "Animation", 1, JS_CFUNC_constructor, 0);
 
     JSValue ETp = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, ETp, "constructor", JS_DupValue(ctx, ETf));
     JS_SetPropertyStr(ctx, ETf, "prototype", JS_DupValue(ctx, ETp));
     JSValue Np = JS_NewObject(ctx);
     JS_SetPrototype(ctx, Np, ETp);
+    JS_SetPropertyStr(ctx, Np, "constructor", JS_DupValue(ctx, Nf));
     JS_SetPropertyStr(ctx, Nf, "prototype", JS_DupValue(ctx, Np));
     /* Node.DOCUMENT_POSITION_* constants */
     {
@@ -32,6 +34,7 @@
     }
     JSValue Ep = JS_NewObject(ctx);
     JS_SetPrototype(ctx, Ep, Np);
+    JS_SetPropertyStr(ctx, Ep, "constructor", JS_DupValue(ctx, Ef));
     JS_SetPropertyStr(ctx, Ef, "prototype", JS_DupValue(ctx, Ep));
     /* Element.prototype.attachShadow (2026-09-20): C-backed ShadowRoot, see
      * the customElements section. Native path so kevlar can stamp after
