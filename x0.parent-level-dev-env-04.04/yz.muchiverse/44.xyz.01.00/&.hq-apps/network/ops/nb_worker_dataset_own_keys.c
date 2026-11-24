@@ -13,8 +13,8 @@ static JSValue nb_ds_own_keys(JSContext *ctx, JSValueConst this_val, int argc, J
         const char *ks = p;
         while (*p && !isspace((unsigned char)*p) && *p != '=' && *p != '>') p++;
         size_t kl = (size_t)(p - ks);
-        if (kl > 5 && !strncasecmp(ks, "data-", 5)) {
-            /* convert data-x-y -> xY */
+        if (kl >= 5 && !strncasecmp(ks, "data-", 5)) {
+            /* convert data-x-y -> xY; data- -> "" */
             char camel[128]; size_t ci = 0; int first = 1;
             for (size_t i = 5; i < kl && ci + 1 < sizeof(camel); i++) {
                 if (ks[i] == '-' && i + 1 < kl) { camel[ci++] = (char)toupper((unsigned char)ks[i + 1]); i++; continue; }
@@ -22,7 +22,7 @@ static JSValue nb_ds_own_keys(JSContext *ctx, JSValueConst this_val, int argc, J
                 camel[ci++] = ks[i];
             }
             camel[ci] = 0;
-            if (ci) JS_SetPropertyUint32(ctx, arr, (uint32_t)idx++, JS_NewString(ctx, camel));
+            JS_SetPropertyUint32(ctx, arr, (uint32_t)idx++, JS_NewString(ctx, camel));
         }
         while (*p && !isspace((unsigned char)*p)) p++;
     }
