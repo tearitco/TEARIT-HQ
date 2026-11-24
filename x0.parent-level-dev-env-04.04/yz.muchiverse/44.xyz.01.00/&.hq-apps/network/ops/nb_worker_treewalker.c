@@ -8,8 +8,9 @@
 #define WALK_SHOW "__nbw_show"
 #define WALK_FILT "__nbw_filt"
 
+/* returns FILTER_ACCEPT(1), FILTER_REJECT(2), FILTER_SKIP(3), or -1 on JS exception */
 static int walker_accept(JSContext *ctx, JSValueConst walker, NbNode *n) {
-    if (!n) return 0;
+    if (!n) return 2;
     JSValue sv = JS_GetPropertyStr(ctx, walker, WALK_SHOW);
     uint32_t show = 0xFFFFFFFFu;
     if (JS_IsNumber(sv)) { uint32_t v = 0xFFFFFFFFu; JS_ToUint32(ctx, &v, sv); show = v; }
@@ -32,30 +33,42 @@ static int walker_accept(JSContext *ctx, JSValueConst walker, NbNode *n) {
         case 10: bit = 512u; break;     /* SHOW_DOCUMENT_TYPE */
         case 11: bit = 1024u; break;    /* SHOW_DOCUMENT_FRAGMENT */
     }
-    if (!(show & bit)) return 0;
+    if (!(show & bit)) return 3; /* FILTER_SKIP */
     JSValue f = JS_GetPropertyStr(ctx, walker, WALK_FILT);
-    int ok = 1;
+    if (JS_IsNull(f) || JS_IsUndefined(f)) { JS_FreeValue(ctx, f); return 1; }
+    JSValue node = push_node(ctx, n);
+    JSValue r = JS_UNDEFINED;
     if (JS_IsFunction(ctx, f)) {
-        JSValue node = push_node(ctx, n);
-        JSValue r = JS_Call(ctx, f, walker, 1, (JSValueConst *)&node);
-        JS_FreeValue(ctx, node);
-        if (JS_IsException(r)) { JS_FreeValue(ctx, JS_GetException(ctx)); ok = 0; }
-        else { int32_t rv = 0; JS_ToInt32(ctx, &rv, r); ok = (rv == 1); }
-        JS_FreeValue(ctx, r);
+        r = JS_Call(ctx, f, walker, 1, (JSValueConst *)&node);
     } else if (JS_IsObject(f)) {
         JSValue fn = JS_GetPropertyStr(ctx, f, "acceptNode");
-        if (JS_IsFunction(ctx, fn)) {
-            JSValue node = push_node(ctx, n);
-            JSValue r = JS_Call(ctx, fn, f, 1, (JSValueConst *)&node);
+        if (JS_IsException(fn)) {
+            JS_FreeValue(ctx, fn);
             JS_FreeValue(ctx, node);
-            if (JS_IsException(r)) { JS_FreeValue(ctx, JS_GetException(ctx)); ok = 0; }
-            else { int32_t rv = 0; JS_ToInt32(ctx, &rv, r); ok = (rv == 1); }
-            JS_FreeValue(ctx, r);
+            JS_FreeValue(ctx, f);
+            return -1;
         }
+        if (!JS_IsFunction(ctx, fn)) {
+            JS_FreeValue(ctx, fn);
+            JS_FreeValue(ctx, node);
+            JS_FreeValue(ctx, f);
+            return JS_ThrowTypeError(ctx, "NodeFilter.acceptNode is not a function"), -1;
+        }
+        r = JS_Call(ctx, fn, f, 1, (JSValueConst *)&node);
         JS_FreeValue(ctx, fn);
+    } else {
+        JS_FreeValue(ctx, node);
+        JS_FreeValue(ctx, f);
+        return 1;
     }
+    JS_FreeValue(ctx, node);
     JS_FreeValue(ctx, f);
-    return ok;
+    if (JS_IsException(r)) { JS_FreeValue(ctx, r); return -1; }
+    uint32_t rv = 1;
+    JS_ToUint32(ctx, &rv, r);
+    JS_FreeValue(ctx, r);
+    if (rv == 2 || rv == 3) return (int)rv;
+    return 1;
 }
 static NbNode *walker_cur(JSContext *ctx, JSValueConst walker) {
     JSValue c = JS_GetPropertyStr(ctx, walker, WALK_CUR);
@@ -82,77 +95,155 @@ static NbNode *prev_sib(NbNode *n) {
     return p;
 }
 static JSValue nb_walker_next(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
     NbNode *root = walker_root(ctx, this_val);
     NbNode *n = walker_cur(ctx, this_val);
     if (!root || !n) return JS_NULL;
+    int result = 1; /* FILTER_ACCEPT */
     for (;;) {
-        if (n->first_child) { n = n->first_child; }
-        else {
-            while (n != root && !n->next_sibling) n = n->parent;
-            if (n == root) return JS_NULL;
-            n = n->next_sibling;
+        while (result != 2 && n->first_child) { /* not REJECT */
+            n = n->first_child;
+            result = walker_accept(ctx, this_val, n);
+            if (result < 0) return JS_EXCEPTION;
+            if (result == 1) { walker_set_cur(ctx, this_val, n); return push_node(ctx, n); }
         }
-        if (walker_accept(ctx, this_val, n)) { walker_set_cur(ctx, this_val, n); return push_node(ctx, n); }
+        for (;;) {
+            if (n == root) return JS_NULL;
+            if (n->next_sibling) {
+                n = n->next_sibling;
+                result = walker_accept(ctx, this_val, n);
+                if (result < 0) return JS_EXCEPTION;
+                if (result == 1) { walker_set_cur(ctx, this_val, n); return push_node(ctx, n); }
+                if (result == 3) break; /* SKIP: try children */
+                /* REJECT: try next sibling */
+                continue;
+            }
+            if (!n->parent) return JS_NULL;
+            n = n->parent;
+            result = 2; /* treat as REJECT for ascending */
+        }
     }
 }
 static JSValue nb_walker_prev(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
     NbNode *root = walker_root(ctx, this_val);
     NbNode *n = walker_cur(ctx, this_val);
     if (!root || !n) return JS_NULL;
-    while (n != root) {
-        NbNode *ps = prev_sib(n);
-        if (ps) {
+    int result = 1;
+    for (;;) {
+        while (n != root) {
+            NbNode *ps = prev_sib(n);
+            if (!ps) break;
             n = ps;
-            while (n->last_child) n = n->last_child;
-            if (walker_accept(ctx, this_val, n)) { walker_set_cur(ctx, this_val, n); return push_node(ctx, n); }
-            continue;
+            result = walker_accept(ctx, this_val, n);
+            if (result < 0) return JS_EXCEPTION;
+            while (result != 2 && n->last_child) {
+                n = n->last_child;
+                result = walker_accept(ctx, this_val, n);
+                if (result < 0) return JS_EXCEPTION;
+            }
+            if (result == 1) { walker_set_cur(ctx, this_val, n); return push_node(ctx, n); }
+            /* SKIP or REJECT: continue to previous sibling of n */
         }
+        if (n == root) return JS_NULL;
         n = n->parent;
-        if (!n || n == root) return JS_NULL;
-        if (walker_accept(ctx, this_val, n)) { walker_set_cur(ctx, this_val, n); return push_node(ctx, n); }
+        if (!n) return JS_NULL;
+        result = walker_accept(ctx, this_val, n);
+        if (result < 0) return JS_EXCEPTION;
+        if (result == 1) { walker_set_cur(ctx, this_val, n); return push_node(ctx, n); }
     }
-    return JS_NULL;
 }
 static JSValue nb_walker_parent(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
     NbNode *root = walker_root(ctx, this_val);
     NbNode *n = walker_cur(ctx, this_val);
     if (!root || !n) return JS_NULL;
     while (n && n != root) {
         n = n->parent;
-        if (n && n != root && walker_accept(ctx, this_val, n)) { walker_set_cur(ctx, this_val, n); return push_node(ctx, n); }
+        if (!n) return JS_NULL;
+        if (n == root) return JS_NULL;
+        int r = walker_accept(ctx, this_val, n);
+        if (r < 0) return JS_EXCEPTION;
+        if (r == 1) { walker_set_cur(ctx, this_val, n); return push_node(ctx, n); }
     }
     return JS_NULL;
 }
 static JSValue nb_walker_first(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    NbNode *n = walker_cur(ctx, this_val);
-    if (!n) return JS_NULL;
-    for (NbNode *c = n->first_child; c; c = c->next_sibling)
-        if (walker_accept(ctx, this_val, c)) { walker_set_cur(ctx, this_val, c); return push_node(ctx, c); }
+    (void)argc; (void)argv;
+    NbNode *root = walker_root(ctx, this_val);
+    NbNode *cur = walker_cur(ctx, this_val);
+    if (!root || !cur) return JS_NULL;
+    NbNode *node = cur->first_child;
+    while (node) {
+        int r = walker_accept(ctx, this_val, node);
+        if (r < 0) return JS_EXCEPTION;
+        if (r == 1) { walker_set_cur(ctx, this_val, node); return push_node(ctx, node); }
+        if (r == 3 && node->first_child) { node = node->first_child; continue; }
+        while (node) {
+            if (node->next_sibling) { node = node->next_sibling; break; }
+            node = node->parent;
+            if (!node || node == cur || node == root) return JS_NULL;
+        }
+    }
     return JS_NULL;
 }
 static JSValue nb_walker_last(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    NbNode *n = walker_cur(ctx, this_val);
-    if (!n) return JS_NULL;
-    for (NbNode *c = n->last_child; c; c = prev_sib(c))
-        if (walker_accept(ctx, this_val, c)) { walker_set_cur(ctx, this_val, c); return push_node(ctx, c); }
+    (void)argc; (void)argv;
+    NbNode *root = walker_root(ctx, this_val);
+    NbNode *cur = walker_cur(ctx, this_val);
+    if (!root || !cur) return JS_NULL;
+    NbNode *node = cur->last_child;
+    while (node) {
+        int r = walker_accept(ctx, this_val, node);
+        if (r < 0) return JS_EXCEPTION;
+        if (r == 1) { walker_set_cur(ctx, this_val, node); return push_node(ctx, node); }
+        if (r == 3 && node->last_child) { node = node->last_child; continue; }
+        while (node) {
+            NbNode *ps = prev_sib(node);
+            if (ps) { node = ps; break; }
+            node = node->parent;
+            if (!node || node == cur || node == root) return JS_NULL;
+        }
+    }
     return JS_NULL;
 }
 static JSValue nb_walker_nextsib(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
     NbNode *root = walker_root(ctx, this_val);
-    NbNode *n = walker_cur(ctx, this_val);
-    if (!root || !n || n == root) return JS_NULL;
-    for (NbNode *c = n->next_sibling; c; c = c->next_sibling)
-        if (walker_accept(ctx, this_val, c)) { walker_set_cur(ctx, this_val, c); return push_node(ctx, c); }
+    NbNode *cur = walker_cur(ctx, this_val);
+    if (!root || !cur || cur == root) return JS_NULL;
+    NbNode *node = cur->next_sibling;
+    while (node) {
+        int r = walker_accept(ctx, this_val, node);
+        if (r < 0) return JS_EXCEPTION;
+        if (r == 1) { walker_set_cur(ctx, this_val, node); return push_node(ctx, node); }
+        if (r == 3 && node->first_child) { node = node->first_child; continue; }
+        while (node) {
+            if (node->next_sibling) { node = node->next_sibling; break; }
+            node = node->parent;
+            if (!node || node == root || node == cur->parent) return JS_NULL;
+        }
+    }
     return JS_NULL;
 }
 static JSValue nb_walker_prevsib(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
     NbNode *root = walker_root(ctx, this_val);
-    NbNode *n = walker_cur(ctx, this_val);
-    if (!root || !n || n == root || !n->parent) return JS_NULL;
-    NbNode *res = NULL;
-    for (NbNode *c = n->parent->first_child; c && c != n; c = c->next_sibling)
-        if (walker_accept(ctx, this_val, c)) res = c;
-    if (res) { walker_set_cur(ctx, this_val, res); return push_node(ctx, res); }
+    NbNode *cur = walker_cur(ctx, this_val);
+    if (!root || !cur || cur == root) return JS_NULL;
+    NbNode *node = prev_sib(cur);
+    while (node) {
+        int r = walker_accept(ctx, this_val, node);
+        if (r < 0) return JS_EXCEPTION;
+        if (r == 1) { walker_set_cur(ctx, this_val, node); return push_node(ctx, node); }
+        if (r == 3 && node->last_child) { node = node->last_child; continue; }
+        while (node) {
+            NbNode *ps = prev_sib(node);
+            if (ps) { node = ps; break; }
+            node = node->parent;
+            if (!node || node == root || node == cur->parent) return JS_NULL;
+        }
+    }
     return JS_NULL;
 }
 static JSValue nb_walker_get_cur(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
