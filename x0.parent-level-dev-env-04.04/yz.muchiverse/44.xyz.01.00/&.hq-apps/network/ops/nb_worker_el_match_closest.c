@@ -6,6 +6,7 @@
 static JSValue nb_el_localName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
     NbNode *n = get_this(ctx, this_val);
+    if (n && n->local_name && n->local_name[0]) return JS_NewString(ctx, n->local_name);
     return JS_NewString(ctx, (n && n->tag) ? n->tag : "");
 }
 static JSValue nb_el_matches(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {

@@ -7,7 +7,7 @@
     JSValue CDf = JS_NewCFunction2(ctx, class_noop, "CharacterData", 1, JS_CFUNC_constructor, 0);
     JSValue Tf = JS_NewCFunction2(ctx, nb_Text_ctor, "Text", 1, JS_CFUNC_constructor, 0);
     JSValue Cf = JS_NewCFunction2(ctx, nb_Comment_ctor, "Comment", 1, JS_CFUNC_constructor, 0);
-    JSValue Df = JS_NewCFunction2(ctx, class_noop, "Document", 1, JS_CFUNC_constructor, 0);
+    JSValue Df = JS_NewCFunction2(ctx, nb_Document_ctor, "Document", 0, JS_CFUNC_constructor, 0);
     JSValue Af = JS_NewCFunction2(ctx, class_noop, "Animation", 1, JS_CFUNC_constructor, 0);
 
     JSValue ETp = JS_NewObject(ctx);

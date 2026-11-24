@@ -25,4 +25,12 @@
     JS_SetPropertyStr(ctx, g, "Text", Tf);
     JS_SetPropertyStr(ctx, g, "Comment", Cf);
     JS_SetPropertyStr(ctx, g, "Document", Df);
+    {
+        JSValue XDf = JS_NewCFunction2(ctx, class_noop, "XMLDocument", 0, JS_CFUNC_constructor, 0);
+        JSValue XDp = JS_NewObject(ctx);
+        JS_SetPrototype(ctx, XDp, Dp);
+        JS_SetPropertyStr(ctx, XDf, "prototype", JS_DupValue(ctx, XDp));
+        JS_FreeValue(ctx, XDp);
+        JS_SetPropertyStr(ctx, g, "XMLDocument", XDf);
+    }
     JS_SetPropertyStr(ctx, g, "Animation", Af);

@@ -35,8 +35,15 @@ static void nb_split_qname(const char *qname, const char **prefix, size_t *prefi
 static JSValue nb_dom_createElement(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
     const char *name_in = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : "";
-    /* In HTML documents, createElement lowercases the local name. */
-    char *local = nb_ascii_lower_dup(name_in);
+    /* In HTML documents, createElement lowercases the local name; XML preserves. */
+    int html_doc = 1;
+    JSValue ctype = JS_GetPropertyStr(ctx, this_val, "contentType");
+    if (JS_IsString(ctype)) {
+        char *ct = JS_ToCString(ctx, ctype);
+        if (ct) { if (strcmp(ct, "text/html") != 0) html_doc = 0; JS_FreeCString(ctx, ct); }
+    }
+    JS_FreeValue(ctx, ctype);
+    char *local = html_doc ? nb_ascii_lower_dup(name_in) : strdup(name_in ? name_in : "");
     NbNode *n = calloc(1, sizeof(*n));
     if (!n || !local) {
         free(local);
@@ -44,7 +51,7 @@ static JSValue nb_dom_createElement(JSContext *ctx, JSValueConst this_val, int a
         JS_FreeCString(ctx, owned);
         return JS_NULL;
     }
-    n->tag = strdup(local);              /* canonical lowercase for internal matching */
+    n->tag = nb_ascii_lower_dup(local);  /* canonical lowercase for internal matching */
     n->ns = strdup("http://www.w3.org/1999/xhtml");
     n->local_name = strdup(local);
     n->qname = strdup(local);
@@ -238,6 +245,25 @@ static void nb_append_nbnode(NbNode *parent, NbNode *child) {
         parent->first_child = parent->last_child = child;
     }
 }
+static JSValue nb_Document_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue d = make_fake_doc(ctx);
+    JS_SetPropertyStr(ctx, d, "contentType", JS_NewString(ctx, "application/xml"));
+    JS_SetPropertyStr(ctx, d, "URL", JS_NewString(ctx, "about:blank"));
+    JS_SetPropertyStr(ctx, d, "documentURI", JS_NewString(ctx, "about:blank"));
+    JS_SetPropertyStr(ctx, d, "compatMode", JS_NewString(ctx, "CSS1Compat"));
+    JS_SetPropertyStr(ctx, d, "characterSet", JS_NewString(ctx, "UTF-8"));
+    JS_SetPropertyStr(ctx, d, "charset", JS_NewString(ctx, "UTF-8"));
+    JS_SetPropertyStr(ctx, d, "inputEncoding", JS_NewString(ctx, "UTF-8"));
+    JS_SetPropertyStr(ctx, d, "location", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "doctype", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "documentElement", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "firstChild", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "lastChild", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "childNodes", JS_NewArray(ctx));
+    return d;
+}
+
 static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     JSValue d = make_fake_doc(ctx);
 
