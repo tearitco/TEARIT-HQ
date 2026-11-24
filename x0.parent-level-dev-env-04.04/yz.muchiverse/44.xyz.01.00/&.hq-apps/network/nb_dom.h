@@ -59,6 +59,9 @@ NbNode *nb_parse_html_nodes(const char *html, size_t len);
  * and '|'. Returns number of nodes written, or -1 on error. */
 long nb_serialize(FILE *out, const NbNode *root);
 
+/* Quirks-mode flag for the most recently parsed/loaded document. */
+extern int nb_dom_quirks;
+
 /* Deserialize a tree written by nb_serialize back into a fresh NbNode
  * tree (the worker rebuilds the manager's fetch.dom in its own heap —
  * no shared memory / ABI coupling). Returns a root NbNode* (a synthetic

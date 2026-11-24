@@ -1,9 +1,20 @@
 /* nb_worker_selector_compound.c - basic selector compound matching helpers (mechanical extract, single-TU include) */
+static int nb_ascii_ieq(const char *a, const char *b) {
+    while (*a && *b) {
+        unsigned char ca = (unsigned char)*a, cb = (unsigned char)*b;
+        if (ca >= 'A' && ca <= 'Z') ca = (unsigned char)(ca + 32);
+        if (cb >= 'A' && cb <= 'Z') cb = (unsigned char)(cb + 32);
+        if (ca != cb) return 0;
+        a++; b++;
+    }
+    return *a == 0 && *b == 0;
+}
 static int has_class(const NbNode *n, const char *tok) {
     if (!n || !n->cls || !tok) return 0;
     char tcopy[256]; size_t tl = strlen(tok); if (tl > 255) tl = 255;
     memcpy(tcopy, tok, tl); tcopy[tl] = 0;
     int any = 0;
+    int quirks = nb_dom_quirks;
     char *tsave = NULL;
     char *t = strtok_r(tcopy, " \t\r\n\f", &tsave);
     while (t) {
@@ -13,7 +24,10 @@ static int has_class(const NbNode *n, const char *tok) {
         int found = 0;
         char *csave = NULL;
         char *c = strtok_r(copy, " \t\r\n\f", &csave);
-        while (c) { if (!strcmp(c, t)) { found = 1; break; } c = strtok_r(NULL, " \t\r\n\f", &csave); }
+        while (c) {
+            if (quirks ? nb_ascii_ieq(c, t) : !strcmp(c, t)) { found = 1; break; }
+            c = strtok_r(NULL, " \t\r\n\f", &csave);
+        }
         if (!found) return 0;
         t = strtok_r(NULL, " \t\r\n\f", &tsave);
     }

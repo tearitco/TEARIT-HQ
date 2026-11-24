@@ -8,6 +8,8 @@
 
 #define DOM_MAX_NODES 50000   /* roadmap §2 node cap */
 
+int nb_dom_quirks = 0;
+
 static void *xmalloc(size_t n) {
     void *p = malloc(n ? n : 1);
     if (!p) abort();
@@ -144,6 +146,7 @@ typedef struct {
     long count;
     int err;
     int text_nodes;   /* 1: character data becomes child text nodes */
+    int saw_doctype;  /* 1: <!DOCTYPE ...> seen (standards/no-quirks) */
 } Parser;
 
 static void parser_add_raw_text(Parser *ps, NbNode *n, const char *tag,
@@ -220,7 +223,11 @@ static void parse_open(Parser *ps) {
         ps->p = close ? close + 3 : ps->end;
         return;
     }
-    if (p < ps->end && (*p=='!' || *p=='?')) { const char *gt=strchr(p,'>'); ps->p = gt?gt+1:ps->end; return; }
+    if (p < ps->end && (*p=='!' || *p=='?')) {
+        if (*p=='!' && (size_t)(ps->end - p) >= 8 && !strncasecmp(p + 1, "DOCTYPE", 7))
+            ps->saw_doctype = 1;
+        const char *gt=strchr(p,'>'); ps->p = gt?gt+1:ps->end; return;
+    }
     int closing = 0;
     if (p < ps->end && *p=='/') { closing=1; p++; }
     while (p<ps->end && isspace((unsigned char)*p)) p++;
@@ -373,7 +380,7 @@ static void parser_add_raw_text(Parser *ps, NbNode *n, const char *tag,
     }
 }
 
-static NbNode *parse_html_impl(const char *html, size_t len, int text_nodes) {
+static NbNode *parse_html_impl(const char *html, size_t len, int text_nodes, int *out_saw_doctype) {
     Parser ps;
     memset(&ps, 0, sizeof(ps));
     ps.p=html; ps.end=html+len;
@@ -384,11 +391,15 @@ static NbNode *parse_html_impl(const char *html, size_t len, int text_nodes) {
         if (*ps.p=='<') parse_open(&ps);
         else parser_add_text(&ps);
     }
+    if (out_saw_doctype) *out_saw_doctype = ps.saw_doctype;
     return ps.root;
 }
 
 NbNode *nb_parse_html(const char *html, size_t len) {
-    return parse_html_impl(html, len, 0);
+    int saw_doctype = 0;
+    NbNode *root = parse_html_impl(html, len, 0, &saw_doctype);
+    nb_dom_quirks = saw_doctype ? 0 : 1;
+    return root;
 }
 
 /* Browser-shaped variant: character data between tags becomes real #text
@@ -397,7 +408,7 @@ NbNode *nb_parse_html(const char *html, size_t len) {
  * DOMParser); the fetch.dom extraction path keeps the folded form because
  * the wire format and row projector were built around it. */
 NbNode *nb_parse_html_nodes(const char *html, size_t len) {
-    return parse_html_impl(html, len, 1);
+    return parse_html_impl(html, len, 1, NULL);
 }
 
 static long serialize_rec(FILE *out, const NbNode *n, long *cnt) {
@@ -418,7 +429,10 @@ static long serialize_rec(FILE *out, const NbNode *n, long *cnt) {
 
 long nb_serialize(FILE *out, const NbNode *root) {
     long cnt=0;
-    if (root) serialize_rec(out, root, &cnt);
+    if (root) {
+        fprintf(out, "Q|%d\n", nb_dom_quirks ? 1 : 0);
+        serialize_rec(out, root, &cnt);
+    }
     return cnt;
 }
 
@@ -522,10 +536,24 @@ fail:
 
 NbNode *nb_dom_load(FILE *in) {
     if (!in) return NULL;
+    nb_dom_quirks = 0;
     long cnt = 0;
     int err = 0;
     int c = getc(in);
     if (c == EOF) return NULL;
+    if (c == 'Q') {
+        int c2 = getc(in);
+        if (c2 == '|') {
+            int qv = getc(in);
+            nb_dom_quirks = (qv == '1') ? 1 : 0;
+            int nl = getc(in);
+            if (nl != '\n') return NULL;
+        } else {
+            return NULL;
+        }
+        c = getc(in);
+        if (c == EOF) return NULL;
+    }
     if (c != 'N') return NULL;
     ungetc(c, in);
     /* The stream's first record is the root (the #document node the
