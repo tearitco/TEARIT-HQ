@@ -32,7 +32,7 @@ static void ce_registry_push_name(JSContext *ctx, JSValue reg, const char *name)
 
 static JSValue ce_define(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *name = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *name = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     if (!ce_valid_name(name)) {
         JS_FreeCString(ctx, owned);
         JSValue e = JS_NewError(ctx);
@@ -79,7 +79,7 @@ static JSValue ce_define(JSContext *ctx, JSValueConst this_val, int argc, JSValu
 
 static JSValue ce_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *name = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *name = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue reg = ce_registry(ctx, 0);
     JSValue r = JS_UNDEFINED;
     if (JS_IsObject(reg) && name) r = JS_GetPropertyStr(ctx, reg, name);

@@ -2,7 +2,7 @@
 static JSValue nb_frag_querySelector(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *sel = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     if (!n || !sel) { JS_FreeCString(ctx, owned); return JS_NULL; }
     NbNode *r = query_first(n, sel);
     JS_FreeCString(ctx, owned);
@@ -12,7 +12,7 @@ static JSValue nb_frag_querySelector(JSContext *ctx, JSValueConst this_val, int 
 static JSValue nb_frag_querySelectorAll(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *sel = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewArray(ctx);
     if (n && sel) {
         int i = 0;
@@ -26,7 +26,7 @@ static JSValue nb_frag_querySelectorAll(JSContext *ctx, JSValueConst this_val, i
 static JSValue nb_frag_getElementById(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *id = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *id = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     if (!n || !id) { JS_FreeCString(ctx, owned); return JS_NULL; }
     NbNode *r = find_by_id(n, id);
     JS_FreeCString(ctx, owned);
@@ -36,7 +36,7 @@ static JSValue nb_frag_getElementById(JSContext *ctx, JSValueConst this_val, int
 static JSValue nb_frag_getElementsByTagName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *tag = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *tag = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewArray(ctx);
     if (n) {
         int i = 0;
@@ -66,7 +66,7 @@ static JSValue nb_frag_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_
 static JSValue nb_frag_getElementsByClassName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *tok = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *tok = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewArray(ctx);
     if (n && tok && *tok) {
         int i = 0;

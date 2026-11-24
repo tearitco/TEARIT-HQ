@@ -11,7 +11,7 @@ static JSValue nb_el_localName(JSContext *ctx, JSValueConst this_val, int argc, 
 static JSValue nb_el_matches(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *sel = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     int r = (n && sel) ? match_any_selector(n, sel) : 0;
     JS_FreeCString(ctx, owned);
     return JS_NewBool(ctx, r);
@@ -19,7 +19,7 @@ static JSValue nb_el_matches(JSContext *ctx, JSValueConst this_val, int argc, JS
 static JSValue nb_el_closest(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *sel = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     NbNode *hit = NULL;
     if (n && sel)
         for (NbNode *p = n; p; p = p->parent)

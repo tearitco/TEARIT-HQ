@@ -2,7 +2,7 @@
 static JSValue nb_el_querySelector(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *sel = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     NbNode *hit = NULL;
     /* descendants only: query_first() tests the node it is given, so start at
      * the children rather than at n, or an element would match itself. */
@@ -15,7 +15,7 @@ static JSValue nb_el_querySelector(JSContext *ctx, JSValueConst this_val, int ar
 static JSValue nb_el_querySelectorAll(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *sel = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewArray(ctx);
     if (n && sel) {
         int i = 0;
@@ -30,7 +30,7 @@ static JSValue nb_el_querySelectorAll(JSContext *ctx, JSValueConst this_val, int
 static JSValue nb_el_getElementsByTagName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *tag = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *tag = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewObject(ctx);
     int i = 0;
     if (n) {
@@ -66,7 +66,7 @@ static JSValue nb_el_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_va
 static JSValue nb_el_getElementsByClassName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
-    const char *tok = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *tok = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewObject(ctx);
     int i = 0;
     if (n && tok && *tok) {

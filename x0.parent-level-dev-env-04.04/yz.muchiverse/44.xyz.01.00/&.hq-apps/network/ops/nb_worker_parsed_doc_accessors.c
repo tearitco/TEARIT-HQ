@@ -1,7 +1,7 @@
 /* nb_worker_parsed_doc_accessors.c - parsed-document accessors (mechanical extract, single-TU include) */
 static JSValue nb_parsed_getElementById(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *id = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *id = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     NbNode *doc = get_this(ctx, this_val);
     if (!id || !doc) { JS_FreeCString(ctx, owned); return JS_NULL; }
     NbNode *r = NULL;

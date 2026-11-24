@@ -1,7 +1,7 @@
 /* nb_worker_dom_query_helpers.c - document query helpers (mechanical extract, single-TU include) */
 static JSValue nb_dom_getElementById(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *id = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *id = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     if (!id || !g_dom_root) { JS_FreeCString(ctx, owned); return JS_NULL; }
     for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling) {
         NbNode *r = find_by_id(c, id);
@@ -21,7 +21,7 @@ static void collect_tag_into(JSContext *ctx, NbNode *n, const char *tag, JSValue
 }
 static JSValue nb_dom_getElementsByTagName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *tag = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *tag = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewObject(ctx);
     int i = 0;
     if (g_dom_root) {
@@ -78,7 +78,7 @@ static void qsa_into(JSContext *ctx, NbNode *n, const char *sel, JSValue arr, in
 }
 static JSValue nb_dom_querySelector(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *sel = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     if (!sel || !g_dom_root) { JS_FreeCString(ctx, owned); return JS_NULL; }
     for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling) {
         NbNode *r = query_first((NbNode *)c, sel);
@@ -89,7 +89,7 @@ static JSValue nb_dom_querySelector(JSContext *ctx, JSValueConst this_val, int a
 }
 static JSValue nb_dom_querySelectorAll(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *sel = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewArray(ctx);
     if (g_dom_root && sel) {
         int i = 0;

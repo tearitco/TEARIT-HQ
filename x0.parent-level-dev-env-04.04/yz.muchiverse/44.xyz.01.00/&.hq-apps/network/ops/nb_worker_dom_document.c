@@ -351,7 +351,7 @@ static void collect_cls_into(JSContext *ctx, NbNode *n, const char *tok, JSValue
 }
 static JSValue nb_dom_getElementsByClassName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
-    const char *tok = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    const char *tok = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewObject(ctx);
     int i = 0;
     if (g_dom_root && tok && *tok) {
