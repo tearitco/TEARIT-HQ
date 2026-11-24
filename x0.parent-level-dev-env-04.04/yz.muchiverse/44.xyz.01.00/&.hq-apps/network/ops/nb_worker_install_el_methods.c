@@ -16,6 +16,10 @@
     JS_SetPropertyStr(ctx, Ep, "getElementsByTagName",   JS_NewCFunction(ctx, nb_el_getElementsByTagName, "getElementsByTagName", 1));
     JS_SetPropertyStr(ctx, Ep, "getElementsByTagNameNS", JS_NewCFunction(ctx, nb_el_getElementsByTagNameNS, "getElementsByTagNameNS", 2));
     JS_SetPropertyStr(ctx, Ep, "getElementsByClassName", JS_NewCFunction(ctx, nb_el_getElementsByClassName, "getElementsByClassName", 1));
+    JS_SetPropertyStr(ctx, Ep, "getAttributeNS",    JS_NewCFunction(ctx, nb_el_getAttributeNS, "getAttributeNS", 2));
+    JS_SetPropertyStr(ctx, Ep, "setAttributeNS",    JS_NewCFunction(ctx, nb_el_setAttributeNS, "setAttributeNS", 3));
+    JS_SetPropertyStr(ctx, Ep, "removeAttributeNS", JS_NewCFunction(ctx, nb_el_removeAttributeNS, "removeAttributeNS", 2));
+    JS_SetPropertyStr(ctx, Ep, "hasAttributeNS",    JS_NewCFunction(ctx, nb_el_hasAttributeNS, "hasAttributeNS", 2));
     JS_SetPropertyStr(ctx, Ep, "prepend",        JS_NewCFunction(ctx, nb_el_prepend_js, "prepend", 0));
     JS_SetPropertyStr(ctx, Ep, "append",         JS_NewCFunction(ctx, nb_el_append_js, "append", 0));
     JS_SetPropertyStr(ctx, Ep, "before",         JS_NewCFunction(ctx, nb_el_before_js, "before", 0));

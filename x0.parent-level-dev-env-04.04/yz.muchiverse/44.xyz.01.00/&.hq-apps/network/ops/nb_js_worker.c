@@ -216,6 +216,7 @@ static JSValue nb_el_removeAttribute(JSContext *ctx, JSValueConst this_val, int 
  * blob without the named attribute (attrs_set's loop, skipping the match). */
 /* attrs_has/attrs_del/removeAttribute helpers extracted (Phase 1, single-TU include). */
 #include "nb_worker_attr_remove.c"
+#include "nb_worker_attr_ns.c"
 /* id/className property helpers extracted (Phase 1, single-TU include). */
 #include "nb_worker_id_class.c"
 /* textContent get/set helpers extracted (Phase 1, single-TU include). */

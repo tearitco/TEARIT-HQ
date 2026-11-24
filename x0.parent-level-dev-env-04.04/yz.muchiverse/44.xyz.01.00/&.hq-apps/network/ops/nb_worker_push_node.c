@@ -164,6 +164,10 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
     JS_SetPropertyStr(ctx, el, "setAttribute", JS_NewCFunction(ctx, nb_el_setAttribute, "setAttribute", 2));
     JS_SetPropertyStr(ctx, el, "removeAttribute", JS_NewCFunction(ctx, nb_el_removeAttribute, "removeAttribute", 1));
     JS_SetPropertyStr(ctx, el, "hasAttribute", JS_NewCFunction(ctx, nb_el_hasAttribute, "hasAttribute", 1));
+    JS_SetPropertyStr(ctx, el, "getAttributeNS", JS_NewCFunction(ctx, nb_el_getAttributeNS, "getAttributeNS", 2));
+    JS_SetPropertyStr(ctx, el, "setAttributeNS", JS_NewCFunction(ctx, nb_el_setAttributeNS, "setAttributeNS", 3));
+    JS_SetPropertyStr(ctx, el, "removeAttributeNS", JS_NewCFunction(ctx, nb_el_removeAttributeNS, "removeAttributeNS", 2));
+    JS_SetPropertyStr(ctx, el, "hasAttributeNS", JS_NewCFunction(ctx, nb_el_hasAttributeNS, "hasAttributeNS", 2));
     JS_SetPropertyStr(ctx, el, "hasAttributes", JS_NewCFunction(ctx, nb_el_hasAttributes, "hasAttributes", 0));
     JS_SetPropertyStr(ctx, el, "getAttributeNames", JS_NewCFunction(ctx, nb_el_getAttributeNames, "getAttributeNames", 0));
     JS_SetPropertyStr(ctx, el, "toggleAttribute", JS_NewCFunction(ctx, nb_el_toggleAttribute, "toggleAttribute", 2));
