@@ -578,6 +578,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
     {
         JSValue cl = JS_NewObject(ctx);                /* classList */
         JS_SetPropertyStr(ctx, cl, NODEKEY, JS_NewInt32(ctx, nidx));
+        JS_SetPropertyStr(ctx, cl, "__nb_attr", JS_NewString(ctx, "class"));
         JS_SetPropertyStr(ctx, cl, "add", JS_NewCFunction(ctx, nb_cl_add, "add", 1));
         JS_SetPropertyStr(ctx, cl, "remove", JS_NewCFunction(ctx, nb_cl_remove, "remove", 1));
         JS_SetPropertyStr(ctx, cl, "toggle", JS_NewCFunction(ctx, nb_cl_toggle, "toggle", 1));
@@ -591,6 +592,78 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
             JS_FreeValue(ctx, cls);
         }
         JS_SetPropertyStr(ctx, el, "classList", cl);
+    }
+    /* reflected DOMTokenLists */
+    if (n->tag && n->tag[0]) {
+        const char *tl_attr = NULL;
+        const char *tl_prop = NULL;
+        if (strcmp(n->tag, "a") == 0 || strcmp(n->tag, "area") == 0 || strcmp(n->tag, "link") == 0) {
+            int ok_ns = (!n->ns || strcmp(n->ns, "http://www.w3.org/1999/xhtml") == 0);
+            if (strcmp(n->tag, "a") == 0) {
+                ok_ns = ok_ns || (n->ns && (strcmp(n->ns, "http://www.w3.org/2000/svg") == 0 || strcmp(n->ns, "http://www.w3.org/1998/Math/MathML") == 0));
+            }
+            if (ok_ns) { tl_attr = "rel"; tl_prop = "relList"; }
+        }
+        if (tl_attr && tl_prop) {
+            JSValue tl = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, tl, NODEKEY, JS_NewInt32(ctx, nidx));
+            JS_SetPropertyStr(ctx, tl, "__nb_attr", JS_NewString(ctx, tl_attr));
+            JS_SetPropertyStr(ctx, tl, "add", JS_NewCFunction(ctx, nb_cl_add, "add", 1));
+            JS_SetPropertyStr(ctx, tl, "remove", JS_NewCFunction(ctx, nb_cl_remove, "remove", 1));
+            JS_SetPropertyStr(ctx, tl, "toggle", JS_NewCFunction(ctx, nb_cl_toggle, "toggle", 1));
+            JS_SetPropertyStr(ctx, tl, "contains", JS_NewCFunction(ctx, nb_cl_contains, "contains", 1));
+            JS_SetPropertyStr(ctx, tl, "item", JS_NewCFunction(ctx, nb_cl_item, "item", 1));
+            JSValue cls = get_global_attr(ctx, "DOMTokenList");
+            JSValue proto = JS_GetPropertyStr(ctx, cls, "prototype");
+            if (JS_IsObject(proto)) JS_SetPrototype(ctx, tl, proto);
+            JS_FreeValue(ctx, proto); JS_FreeValue(ctx, cls);
+            JS_SetPropertyStr(ctx, el, tl_prop, tl);
+        }
+        if ((!n->ns || strcmp(n->ns, "http://www.w3.org/1999/xhtml") == 0) && strcmp(n->tag, "output") == 0) {
+            JSValue tl = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, tl, NODEKEY, JS_NewInt32(ctx, nidx));
+            JS_SetPropertyStr(ctx, tl, "__nb_attr", JS_NewString(ctx, "for"));
+            JS_SetPropertyStr(ctx, tl, "add", JS_NewCFunction(ctx, nb_cl_add, "add", 1));
+            JS_SetPropertyStr(ctx, tl, "remove", JS_NewCFunction(ctx, nb_cl_remove, "remove", 1));
+            JS_SetPropertyStr(ctx, tl, "toggle", JS_NewCFunction(ctx, nb_cl_toggle, "toggle", 1));
+            JS_SetPropertyStr(ctx, tl, "contains", JS_NewCFunction(ctx, nb_cl_contains, "contains", 1));
+            JS_SetPropertyStr(ctx, tl, "item", JS_NewCFunction(ctx, nb_cl_item, "item", 1));
+            JSValue cls = get_global_attr(ctx, "DOMTokenList");
+            JSValue proto = JS_GetPropertyStr(ctx, cls, "prototype");
+            if (JS_IsObject(proto)) JS_SetPrototype(ctx, tl, proto);
+            JS_FreeValue(ctx, proto); JS_FreeValue(ctx, cls);
+            JS_SetPropertyStr(ctx, el, "htmlFor", tl);
+        }
+        if ((!n->ns || strcmp(n->ns, "http://www.w3.org/1999/xhtml") == 0) && strcmp(n->tag, "iframe") == 0) {
+            JSValue tl = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, tl, NODEKEY, JS_NewInt32(ctx, nidx));
+            JS_SetPropertyStr(ctx, tl, "__nb_attr", JS_NewString(ctx, "sandbox"));
+            JS_SetPropertyStr(ctx, tl, "add", JS_NewCFunction(ctx, nb_cl_add, "add", 1));
+            JS_SetPropertyStr(ctx, tl, "remove", JS_NewCFunction(ctx, nb_cl_remove, "remove", 1));
+            JS_SetPropertyStr(ctx, tl, "toggle", JS_NewCFunction(ctx, nb_cl_toggle, "toggle", 1));
+            JS_SetPropertyStr(ctx, tl, "contains", JS_NewCFunction(ctx, nb_cl_contains, "contains", 1));
+            JS_SetPropertyStr(ctx, tl, "item", JS_NewCFunction(ctx, nb_cl_item, "item", 1));
+            JSValue cls = get_global_attr(ctx, "DOMTokenList");
+            JSValue proto = JS_GetPropertyStr(ctx, cls, "prototype");
+            if (JS_IsObject(proto)) JS_SetPrototype(ctx, tl, proto);
+            JS_FreeValue(ctx, proto); JS_FreeValue(ctx, cls);
+            JS_SetPropertyStr(ctx, el, "sandbox", tl);
+        }
+        if ((!n->ns || strcmp(n->ns, "http://www.w3.org/1999/xhtml") == 0) && strcmp(n->tag, "link") == 0) {
+            JSValue tl = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, tl, NODEKEY, JS_NewInt32(ctx, nidx));
+            JS_SetPropertyStr(ctx, tl, "__nb_attr", JS_NewString(ctx, "sizes"));
+            JS_SetPropertyStr(ctx, tl, "add", JS_NewCFunction(ctx, nb_cl_add, "add", 1));
+            JS_SetPropertyStr(ctx, tl, "remove", JS_NewCFunction(ctx, nb_cl_remove, "remove", 1));
+            JS_SetPropertyStr(ctx, tl, "toggle", JS_NewCFunction(ctx, nb_cl_toggle, "toggle", 1));
+            JS_SetPropertyStr(ctx, tl, "contains", JS_NewCFunction(ctx, nb_cl_contains, "contains", 1));
+            JS_SetPropertyStr(ctx, tl, "item", JS_NewCFunction(ctx, nb_cl_item, "item", 1));
+            JSValue cls = get_global_attr(ctx, "DOMTokenList");
+            JSValue proto = JS_GetPropertyStr(ctx, cls, "prototype");
+            if (JS_IsObject(proto)) JS_SetPrototype(ctx, tl, proto);
+            JS_FreeValue(ctx, proto); JS_FreeValue(ctx, cls);
+            JS_SetPropertyStr(ctx, el, "sizes", tl);
+        }
     }
     /* dataset (DOMStringMap over data-* attributes) */
     JS_SetPropertyStr(ctx, el, "dataset", nb_ds_make(ctx, n, nidx));
