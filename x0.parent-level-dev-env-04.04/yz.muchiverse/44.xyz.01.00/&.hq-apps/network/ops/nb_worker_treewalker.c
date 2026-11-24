@@ -14,8 +14,25 @@ static int walker_accept(JSContext *ctx, JSValueConst walker, NbNode *n) {
     uint32_t show = 0xFFFFFFFFu;
     if (JS_IsNumber(sv)) { uint32_t v = 0xFFFFFFFFu; JS_ToUint32(ctx, &v, sv); show = v; }
     JS_FreeValue(ctx, sv);
-    int bit = (n->tag && n->tag[0]) ? 1 : 4;   /* SHOW_ELEMENT vs SHOW_TEXT */
-    if (!(show & (uint32_t)bit)) return 0;
+    int nt = 1;
+    if (!n->tag || !n->tag[0]) nt = 3;
+    else if (strcmp(n->tag, "#text") == 0) nt = 3;
+    else if (strcmp(n->tag, "#comment") == 0) nt = 8;
+    else if (strcmp(n->tag, "#document") == 0) nt = 9;
+    else if (strcmp(n->tag, "#document-fragment") == 0) nt = 11;
+    else if (strcmp(n->tag, "#doctype") == 0) nt = 10;
+    else if (n->tag[0] == '?' || strncmp(n->tag, "#processing-instruction", 23) == 0) nt = 7;
+    uint32_t bit = 0;
+    switch (nt) {
+        case 1: bit = 1u; break;        /* SHOW_ELEMENT */
+        case 3: bit = 4u; break;        /* SHOW_TEXT */
+        case 7: bit = 64u; break;       /* SHOW_PROCESSING_INSTRUCTION */
+        case 8: bit = 128u; break;      /* SHOW_COMMENT */
+        case 9: bit = 256u; break;      /* SHOW_DOCUMENT */
+        case 10: bit = 512u; break;     /* SHOW_DOCUMENT_TYPE */
+        case 11: bit = 1024u; break;    /* SHOW_DOCUMENT_FRAGMENT */
+    }
+    if (!(show & bit)) return 0;
     JSValue f = JS_GetPropertyStr(ctx, walker, WALK_FILT);
     int ok = 1;
     if (JS_IsFunction(ctx, f)) {
@@ -144,7 +161,8 @@ static JSValue nb_walker_get_cur(JSContext *ctx, JSValueConst this_val, int argc
 }
 static JSValue nb_walker_set_cur(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = (argc > 0 && JS_IsObject(argv[0])) ? get_node(ctx, argv[0]) : NULL;
-    if (n) JS_SetPropertyStr(ctx, this_val, WALK_CUR, JS_DupValue(ctx, argv[0]));
+    if (!n) return JS_ThrowTypeError(ctx, "TreeWalker.currentNode: not a Node");
+    JS_SetPropertyStr(ctx, this_val, WALK_CUR, JS_DupValue(ctx, argv[0]));
     return JS_UNDEFINED;
 }
 static JSValue nb_doc_createTreeWalker(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
