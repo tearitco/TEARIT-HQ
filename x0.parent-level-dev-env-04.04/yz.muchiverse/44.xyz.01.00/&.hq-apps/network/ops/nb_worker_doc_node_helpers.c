@@ -4,10 +4,14 @@ static void nb_set_owner_prop(JSContext *ctx, JSValue wrapper, JSValueConst owne
         JS_SetPropertyStr(ctx, wrapper, "__nb_owner", JS_DupValue(ctx, owner_doc));
 }
 static JSValue nb_doc_throw_dom(JSContext *ctx, const char *name, const char *msg) {
-    JSValue e = JS_NewError(ctx);
-    if (!JS_IsException(e)) {
-        JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, name));
-        JS_SetPropertyStr(ctx, e, "message", JS_NewString(ctx, msg));
+    if (name && strcmp(name, "TypeError") == 0)
+        return JS_ThrowTypeError(ctx, "%s", msg ? msg : "TypeError");
+    int code = 0;
+    if (name) {
+        if (!strcmp(name, "NotFoundError")) code = 8;
+        else if (!strcmp(name, "NotSupportedError")) code = 9;
+        else if (!strcmp(name, "HierarchyRequestError")) code = 3;
+        else if (!strcmp(name, "InvalidStateError")) code = 11;
     }
-    return JS_Throw(ctx, e);
+    return nb_throw_dom_ex(ctx, name ? name : "Error", code, msg);
 }

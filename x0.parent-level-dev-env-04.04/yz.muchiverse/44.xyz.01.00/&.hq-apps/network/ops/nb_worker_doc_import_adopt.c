@@ -3,7 +3,13 @@ static JSValue nb_doc_importNode(JSContext *ctx, JSValueConst this_val, int argc
     if (argc < 1 || !JS_IsObject(argv[0]))
         return nb_doc_throw_dom(ctx, "TypeError", "importNode requires a node");
     NbNode *n = get_node(ctx, argv[0]);
-    if (!n) return nb_doc_throw_dom(ctx, "NotFoundError", "importNode: unknown node");
+    if (!n) {
+        JSValue nt = JS_GetPropertyStr(ctx, argv[0], "nodeType");
+        int32_t nodeType = 0; JS_ToInt32(ctx, &nodeType, nt); JS_FreeValue(ctx, nt);
+        if (nodeType == 9)
+            return nb_doc_throw_dom(ctx, "NotSupportedError", "importNode: cannot import a document");
+        return nb_doc_throw_dom(ctx, "NotFoundError", "importNode: unknown node");
+    }
     if (n->tag && !strcmp(n->tag, "#document"))
         return nb_doc_throw_dom(ctx, "NotSupportedError", "importNode: cannot import a document");
     int deep = 0;
@@ -22,7 +28,13 @@ static JSValue nb_doc_adoptNode(JSContext *ctx, JSValueConst this_val, int argc,
     if (argc < 1 || !JS_IsObject(argv[0]))
         return nb_doc_throw_dom(ctx, "TypeError", "adoptNode requires a node");
     NbNode *n = get_node(ctx, argv[0]);
-    if (!n) return nb_doc_throw_dom(ctx, "NotFoundError", "adoptNode: unknown node");
+    if (!n) {
+        JSValue nt = JS_GetPropertyStr(ctx, argv[0], "nodeType");
+        int32_t nodeType = 0; JS_ToInt32(ctx, &nodeType, nt); JS_FreeValue(ctx, nt);
+        if (nodeType == 9)
+            return nb_doc_throw_dom(ctx, "NotSupportedError", "adoptNode: cannot adopt a document");
+        return nb_doc_throw_dom(ctx, "NotFoundError", "adoptNode: unknown node");
+    }
     if (n->tag && !strcmp(n->tag, "#document"))
         return nb_doc_throw_dom(ctx, "NotSupportedError", "adoptNode: cannot adopt a document");
     if (n->parent) node_detach(n);
