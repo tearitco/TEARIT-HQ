@@ -65,3 +65,22 @@ static JSValue nb_cl_item(JSContext *ctx, JSValueConst this_val, int argc, JSVal
     }
     return JS_NULL;
 }
+static JSValue nb_cl_toString(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    NbNode *n = get_this(ctx, this_val);
+    return JS_NewString(ctx, (n && n->cls) ? n->cls : "");
+}
+static JSValue nb_cl_value_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    return nb_cl_toString(ctx, this_val, argc, argv);
+}
+static JSValue nb_cl_value_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    if (!n) return JS_UNDEFINED;
+    char *owned = NULL;
+    const char *v = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : "";
+    if (!v) return JS_EXCEPTION;
+    free(n->cls);
+    n->cls = strdup(v);
+    JS_FreeCString(ctx, owned);
+    return JS_UNDEFINED;
+}
