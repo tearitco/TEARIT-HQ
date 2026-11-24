@@ -30,14 +30,30 @@ static JSValue nb_list_length(JSContext *ctx, JSValueConst this_val, int argc, J
     (void)argc; (void)argv;
     JSValue sym = nb_list_len_sym(ctx);
     JSAtom a = JS_ValueToAtom(ctx, sym);
-    JSValue v = JS_GetProperty(ctx, this_val, a);
+    JSPropertyDescriptor desc;
+    int has = JS_GetOwnProperty(ctx, &desc, this_val, a);
     JS_FreeAtom(ctx, a);
     JS_FreeValue(ctx, sym);
-    if (!JS_IsUndefined(v)) return v;
-    JS_FreeValue(ctx, v);
-    v = JS_GetPropertyStr(ctx, this_val, "length");
-    if (JS_IsUndefined(v)) { JS_FreeValue(ctx, v); return JS_NewInt32(ctx, 0); }
-    return v;
+    if (has > 0) {
+        JSValue v = JS_DupValue(ctx, desc.value);
+        JS_FreeValue(ctx, desc.value);
+        JS_FreeValue(ctx, desc.getter);
+        JS_FreeValue(ctx, desc.setter);
+        if (!JS_IsUndefined(v)) return v;
+        JS_FreeValue(ctx, v);
+    }
+    JSAtom la = JS_NewAtom(ctx, "length");
+    has = JS_GetOwnProperty(ctx, &desc, this_val, la);
+    JS_FreeAtom(ctx, la);
+    if (has > 0) {
+        JSValue v = JS_DupValue(ctx, desc.value);
+        JS_FreeValue(ctx, desc.value);
+        JS_FreeValue(ctx, desc.getter);
+        JS_FreeValue(ctx, desc.setter);
+        if (!JS_IsUndefined(v)) return v;
+        JS_FreeValue(ctx, v);
+    }
+    return JS_ThrowTypeError(ctx, "Illegal invocation");
 }
 static JSValue nb_list_namedItem(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     if (argc < 1) return JS_NULL;
