@@ -3,6 +3,7 @@ static void nb_set_owner_if_doc(JSContext *ctx, JSValue wrapper, JSValueConst cr
 static JSValue nb_dom_createTextNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_dom_createComment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_dom_createDocumentFragment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_throw_dom_ex(JSContext *ctx, const char *name, int code, const char *msg);
 
 static char *nb_ascii_lower_dup(const char *s) {
     size_t n = s ? strlen(s) : 0;
@@ -99,6 +100,40 @@ static JSValue nb_dom_createElementNS(JSContext *ctx, JSValueConst this_val, int
     nb_set_owner_if_doc(ctx, w, this_val);
     return w;
 }
+static int nb_xml_name_start(unsigned int c) {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_' || c == ':' ||
+           (c >= 0xC0 && c <= 0xD6) || (c >= 0xD8 && c <= 0xF6) || (c >= 0xF8 && c <= 0x2FF) ||
+           (c >= 0x370 && c <= 0x37D) || (c >= 0x37F && c <= 0x1FFF) || (c >= 0x200C && c <= 0x200D) ||
+           (c >= 0x2070 && c <= 0x218F) || (c >= 0x2C00 && c <= 0x2FEF) || (c >= 0x3001 && c <= 0xD7FF) ||
+           (c >= 0xF900 && c <= 0xFDCF) || (c >= 0xFDF0 && c <= 0xFFFD) || (c >= 0x10000 && c <= 0xEFFFF);
+}
+static int nb_xml_name_char(unsigned int c) {
+    return nb_xml_name_start(c) || c == '-' || c == '.' || (c >= '0' && c <= '9') || c == 0xB7 ||
+           (c >= 0x0300 && c <= 0x036F) || (c >= 0x203F && c <= 0x2040);
+}
+static int nb_valid_xml_name(const char *s) {
+    if (!s || !*s) return 0;
+    const unsigned char *p = (const unsigned char *)s;
+    /* decode first codepoint (UTF-8) */
+    unsigned int c = 0; int n = 0;
+    if (*p < 0x80) { c = *p++; n = 1; }
+    else if ((*p & 0xE0) == 0xC0) { c = (*p & 0x1F) << 6; if ((p[1]&0xC0)!=0x80) return 0; c |= (p[1]&0x3F); p+=2; }
+    else if ((*p & 0xF0) == 0xE0) { c = (*p & 0x0F) << 12; if ((p[1]&0xC0)!=0x80||(p[2]&0xC0)!=0x80) return 0; c |= (p[1]&0x3F)<<6; c |= (p[2]&0x3F); p+=3; }
+    else if ((*p & 0xF8) == 0xF0) { c = (*p & 0x07) << 18; if ((p[1]&0xC0)!=0x80||(p[2]&0xC0)!=0x80||(p[3]&0xC0)!=0x80) return 0; c |= (p[1]&0x3F)<<12; c |= (p[2]&0x3F)<<6; c |= (p[3]&0x3F); p+=4; }
+    else return 0;
+    (void)n;
+    if (!nb_xml_name_start(c)) return 0;
+    while (*p) {
+        c = 0;
+        if (*p < 0x80) { c = *p++; }
+        else if ((*p & 0xE0) == 0xC0) { c = (*p & 0x1F) << 6; if ((p[1]&0xC0)!=0x80) return 0; c |= (p[1]&0x3F); p+=2; }
+        else if ((*p & 0xF0) == 0xE0) { c = (*p & 0x0F) << 12; if ((p[1]&0xC0)!=0x80||(p[2]&0xC0)!=0x80) return 0; c |= (p[1]&0x3F)<<6; c |= (p[2]&0x3F); p+=3; }
+        else if ((*p & 0xF8) == 0xF0) { c = (*p & 0x07) << 18; if ((p[1]&0xC0)!=0x80||(p[2]&0xC0)!=0x80||(p[3]&0xC0)!=0x80) return 0; c |= (p[1]&0x3F)<<12; c |= (p[2]&0x3F)<<6; c |= (p[3]&0x3F); p+=4; }
+        else return 0;
+        if (!nb_xml_name_char(c)) return 0;
+    }
+    return 1;
+}
 static JSValue nb_dom_createProcessingInstruction(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *target_owned = NULL;
     const char *target = (argc > 0) ? (target_owned = JS_ToCString(ctx, argv[0])) : "";
@@ -110,6 +145,24 @@ static JSValue nb_dom_createProcessingInstruction(JSContext *ctx, JSValueConst t
         data = JS_ToCStringLen(ctx, &dlen, argv[1]);
         if (!data) { JS_FreeCString(ctx, target_owned); return JS_EXCEPTION; }
         have_data = 1;
+    }
+    /* DOM: InvalidCharacterError if target is not an XML Name, or equals "xml" (case-insensitive),
+     * or if data contains "?>". */
+    int bad = 0;
+    if (!nb_valid_xml_name(target ? target : "")) bad = 1;
+    if (!bad && target) {
+        char low[8]; size_t i = 0;
+        for (; target[i] && i < 3; i++) { char c = target[i]; low[i] = (c>='A'&&c<='Z') ? (char)(c+32) : c; }
+        low[i] = 0;
+        if (i == 3 && strcmp(low, "xml") == 0 && target[3] == 0) bad = 1;
+    }
+    if (!bad && data) {
+        for (size_t i = 0; i + 1 < dlen; i++) { if (data[i]=='?' && data[i+1]=='>') { bad = 1; break; } }
+    }
+    if (bad) {
+        JS_FreeCString(ctx, target_owned);
+        if (have_data) JS_FreeCString(ctx, data);
+        return nb_throw_dom_ex(ctx, "InvalidCharacterError", 5, "InvalidCharacterError");
     }
     NbNode *n = calloc(1, sizeof(*n));
     if (!n) {

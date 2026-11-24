@@ -77,9 +77,14 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
             int which = PROTO_TEXT;
             if (n->tag && n->tag[0] && !is_comment && !is_pi) which = PROTO_EL;
             else if (is_comment) which = PROTO_COMMENT;
-            /* PI: character-data-like; use Text prototype for CharacterData methods. */
             JSValue p = JS_UNDEFINED;
-            if (which == PROTO_EL && n->tag && n->tag[0]) {
+            if (is_pi) {
+                JSValue c = JS_GetPropertyStr(ctx, g2, "ProcessingInstruction");
+                p = JS_GetPropertyStr(ctx, c, "prototype");
+                JS_FreeValue(ctx, c);
+                if (!JS_IsObject(p)) { JS_FreeValue(ctx, p); p = JS_UNDEFINED; }
+            }
+            if (!JS_IsObject(p) && which == PROTO_EL && n->tag && n->tag[0]) {
                 const char *ctor = NULL;
                 const char *tag = n->tag;
                 if (!strcmp(tag,"html")) ctor="HTMLHtmlElement";

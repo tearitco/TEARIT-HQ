@@ -30,9 +30,13 @@
         };
         for (size_t i = 0; i < sizeof(svg_els) / sizeof(svg_els[0]); i++)
             add_global_class(ctx, g, svg_els[i], Ep);
+        static const char *cdata_els[] = {
+            "Comment", "ProcessingInstruction", "CDATASection"
+        };
+        for (size_t i = 0; i < sizeof(cdata_els) / sizeof(cdata_els[0]); i++)
+            add_global_class(ctx, g, cdata_els[i], CDp);
         static const char *node_els[] = {
-            "DocumentFragment", "ShadowRoot", "CharacterData", "Comment",
-            "ProcessingInstruction", "DocumentType", "Attr", "CDATASection"
+            "DocumentFragment", "ShadowRoot", "DocumentType", "Attr"
         };
         for (size_t i = 0; i < sizeof(node_els) / sizeof(node_els[0]); i++)
             add_global_class(ctx, g, node_els[i], Np);
