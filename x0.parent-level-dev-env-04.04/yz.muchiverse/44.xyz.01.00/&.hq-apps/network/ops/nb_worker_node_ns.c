@@ -172,3 +172,21 @@ static JSValue nb_node_isDefaultNamespace(JSContext *ctx, JSValueConst this_val,
     if (ns) JS_FreeCString(ctx,ns);
     return JS_NewBool(ctx, eq);
 }
+
+static JSValue nb_node_baseURI_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue doc = JS_GetPropertyStr(ctx, g, "document");
+    JSValue base = JS_GetPropertyStr(ctx, doc, "baseURI");
+    if (!JS_IsString(base)) {
+        JS_FreeValue(ctx, base);
+        base = JS_GetPropertyStr(ctx, doc, "URL");
+    }
+    if (!JS_IsString(base)) {
+        JS_FreeValue(ctx, base);
+        base = JS_NewString(ctx, "about:blank");
+    }
+    JS_FreeValue(ctx, doc);
+    JS_FreeValue(ctx, g);
+    return base;
+}
