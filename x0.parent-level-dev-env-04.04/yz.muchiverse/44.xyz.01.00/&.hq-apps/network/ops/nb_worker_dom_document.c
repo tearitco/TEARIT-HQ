@@ -159,11 +159,112 @@ static JSValue make_fake_doc(JSContext *ctx) {
     JS_SetPropertyStr(ctx, d, "createComment", JS_NewCFunction(ctx, nb_dom_createComment, "createComment", 1));
     JS_SetPropertyStr(ctx, d, "createDocumentFragment", JS_NewCFunction(ctx, nb_dom_createDocumentFragment, "createDocumentFragment", 0));
     JS_SetPropertyStr(ctx, d, "createProcessingInstruction", JS_NewCFunction(ctx, nb_dom_createProcessingInstruction, "createProcessingInstruction", 2));
+    {
+        JSValue glob = JS_GetGlobalObject(ctx);
+        JSValue doc_ctor = JS_GetPropertyStr(ctx, glob, "Document");
+        JSValue dp = JS_GetPropertyStr(ctx, doc_ctor, "prototype");
+        if (JS_IsObject(dp)) JS_SetPrototype(ctx, d, dp);
+        JS_FreeValue(ctx, dp);
+        JS_FreeValue(ctx, doc_ctor);
+        JS_FreeValue(ctx, glob);
+    }
     return d;
+}
+static void nb_append_nbnode(NbNode *parent, NbNode *child) {
+    if (!parent || !child) return;
+    child->parent = parent;
+    child->next_sibling = NULL;
+    if (parent->last_child) {
+        parent->last_child->next_sibling = child;
+        parent->last_child = child;
+    } else {
+        parent->first_child = parent->last_child = child;
+    }
 }
 static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     JSValue d = make_fake_doc(ctx);
-    (void)argc; (void)argv;
+
+    JS_SetPropertyStr(ctx, d, "URL", JS_NewString(ctx, "about:blank"));
+    JS_SetPropertyStr(ctx, d, "documentURI", JS_NewString(ctx, "about:blank"));
+    JS_SetPropertyStr(ctx, d, "compatMode", JS_NewString(ctx, "CSS1Compat"));
+    JS_SetPropertyStr(ctx, d, "characterSet", JS_NewString(ctx, "UTF-8"));
+    JS_SetPropertyStr(ctx, d, "charset", JS_NewString(ctx, "UTF-8"));
+    JS_SetPropertyStr(ctx, d, "inputEncoding", JS_NewString(ctx, "UTF-8"));
+    JS_SetPropertyStr(ctx, d, "contentType", JS_NewString(ctx, "text/html"));
+    JS_SetPropertyStr(ctx, d, "location", JS_NULL);
+
+    /* doctype */
+    JSValue dt = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, dt, "nodeType", JS_NewInt32(ctx, 10));
+    JS_SetPropertyStr(ctx, dt, "nodeName", JS_NewString(ctx, "html"));
+    JS_SetPropertyStr(ctx, dt, "name", JS_NewString(ctx, "html"));
+    JS_SetPropertyStr(ctx, dt, "publicId", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, d));
+    {
+        JSValue glob = JS_GetGlobalObject(ctx);
+        JSValue dt_ctor = JS_GetPropertyStr(ctx, glob, "DocumentType");
+        JSValue dp = JS_GetPropertyStr(ctx, dt_ctor, "prototype");
+        if (JS_IsObject(dp)) JS_SetPrototype(ctx, dt, dp);
+        else {
+            JSValue np_ctor = JS_GetPropertyStr(ctx, glob, "Node");
+            JSValue np = JS_GetPropertyStr(ctx, np_ctor, "prototype");
+            if (JS_IsObject(np)) JS_SetPrototype(ctx, dt, np);
+            JS_FreeValue(ctx, np); JS_FreeValue(ctx, np_ctor);
+        }
+        JS_FreeValue(ctx, dp); JS_FreeValue(ctx, dt_ctor); JS_FreeValue(ctx, glob);
+    }
+
+    /* html/head/body/title structure */
+    JSValue html_argv[1] = { JS_NewString(ctx, "html") };
+    JSValue html_el = nb_dom_createElement(ctx, d, 1, html_argv);
+    JS_FreeValue(ctx, html_argv[0]);
+    JSValue head_argv[1] = { JS_NewString(ctx, "head") };
+    JSValue head_el = nb_dom_createElement(ctx, d, 1, head_argv);
+    JS_FreeValue(ctx, head_argv[0]);
+    JSValue body_argv[1] = { JS_NewString(ctx, "body") };
+    JSValue body_el = nb_dom_createElement(ctx, d, 1, body_argv);
+    JS_FreeValue(ctx, body_argv[0]);
+
+    NbNode *html_n = get_this(ctx, html_el);
+    NbNode *head_n = get_this(ctx, head_el);
+    NbNode *body_n = get_this(ctx, body_el);
+    if (html_n && head_n) nb_append_nbnode(html_n, head_n);
+    if (html_n && body_n) nb_append_nbnode(html_n, body_n);
+
+    if (argc > 0 && !JS_IsUndefined(argv[0])) {
+        JSValue title_argv[1] = { JS_NewString(ctx, "title") };
+        JSValue title_el = nb_dom_createElement(ctx, d, 1, title_argv);
+        JS_FreeValue(ctx, title_argv[0]);
+        NbNode *title_n = get_this(ctx, title_el);
+        if (title_n && head_n) nb_append_nbnode(head_n, title_n);
+        /* title text content */
+        size_t tlen = 0;
+        const char *tstr = JS_ToCStringLen(ctx, &tlen, argv[0]);
+        if (tstr) {
+            JSValue txt_argv[1] = { JS_NewStringLen(ctx, tstr, tlen) };
+            JSValue txt = nb_dom_createTextNode(ctx, d, 1, txt_argv);
+            JS_FreeValue(ctx, txt_argv[0]);
+            NbNode *txt_n = get_this(ctx, txt);
+            if (txt_n && title_n) nb_append_nbnode(title_n, txt_n);
+            JS_FreeValue(ctx, txt);
+            JS_FreeCString(ctx, tstr);
+        }
+        JS_FreeValue(ctx, title_el);
+    }
+
+    JS_SetPropertyStr(ctx, d, "doctype", JS_DupValue(ctx, dt));
+    JS_SetPropertyStr(ctx, d, "documentElement", JS_DupValue(ctx, html_el));
+
+    JSValue childNodes = JS_NewArray(ctx);
+    JS_SetPropertyUint32(ctx, childNodes, 0, JS_DupValue(ctx, dt));
+    JS_SetPropertyUint32(ctx, childNodes, 1, JS_DupValue(ctx, html_el));
+    JS_SetPropertyStr(ctx, d, "childNodes", childNodes);
+
+    JS_FreeValue(ctx, dt);
+    JS_FreeValue(ctx, head_el);
+    JS_FreeValue(ctx, body_el);
+    JS_FreeValue(ctx, html_el);
     return d;
 }
 static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {

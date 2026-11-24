@@ -73,17 +73,67 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
     {
         JSValue g2 = JS_GetGlobalObject(ctx);
         JSValue holder = JS_GetPropertyStr(ctx, g2, PROTONAME);
-        JS_FreeValue(ctx, g2);
         if (JS_IsObject(holder)) {
             int which = PROTO_TEXT;
             if (n->tag && n->tag[0] && !is_comment && !is_pi) which = PROTO_EL;
             else if (is_comment) which = PROTO_COMMENT;
             /* PI: character-data-like; use Text prototype for CharacterData methods. */
-            JSValue p = JS_GetPropertyUint32(ctx, holder, (uint32_t)which);
+            JSValue p = JS_UNDEFINED;
+            if (which == PROTO_EL && n->tag && n->tag[0]) {
+                const char *ctor = NULL;
+                const char *tag = n->tag;
+                if (!strcmp(tag,"html")) ctor="HTMLHtmlElement";
+                else if (!strcmp(tag,"head")) ctor="HTMLHeadElement";
+                else if (!strcmp(tag,"body")) ctor="HTMLBodyElement";
+                else if (!strcmp(tag,"title")) ctor="HTMLTitleElement";
+                else if (!strcmp(tag,"div")) ctor="HTMLDivElement";
+                else if (!strcmp(tag,"span")) ctor="HTMLSpanElement";
+                else if (!strcmp(tag,"a")) ctor="HTMLAnchorElement";
+                else if (!strcmp(tag,"img")) ctor="HTMLImageElement";
+                else if (!strcmp(tag,"input")) ctor="HTMLInputElement";
+                else if (!strcmp(tag,"button")) ctor="HTMLButtonElement";
+                else if (!strcmp(tag,"form")) ctor="HTMLFormElement";
+                else if (!strcmp(tag,"link")) ctor="HTMLLinkElement";
+                else if (!strcmp(tag,"meta")) ctor="HTMLMetaElement";
+                else if (!strcmp(tag,"canvas")) ctor="HTMLCanvasElement";
+                else if (!strcmp(tag,"video")) ctor="HTMLVideoElement";
+                else if (!strcmp(tag,"audio")) ctor="HTMLAudioElement";
+                else if (!strcmp(tag,"iframe")) ctor="HTMLIFrameElement";
+                else if (!strcmp(tag,"select")) ctor="HTMLSelectElement";
+                else if (!strcmp(tag,"option")) ctor="HTMLOptionElement";
+                else if (!strcmp(tag,"textarea")) ctor="HTMLTextAreaElement";
+                else if (!strcmp(tag,"label")) ctor="HTMLLabelElement";
+                else if (!strcmp(tag,"ul")) ctor="HTMLUListElement";
+                else if (!strcmp(tag,"li")) ctor="HTMLLIElement";
+                else if (!strcmp(tag,"table")) ctor="HTMLTableElement";
+                else if (!strcmp(tag,"p")) ctor="HTMLParagraphElement";
+                else if (!strcmp(tag,"slot")) ctor="HTMLSlotElement";
+                else if (!strcmp(tag,"script")) ctor="HTMLScriptElement";
+                else if (!strcmp(tag,"style")) ctor="HTMLStyleElement";
+                else if (!strcmp(tag,"template")) ctor="HTMLTemplateElement";
+                else if (!strcmp(tag,"br")) ctor="HTMLBRElement";
+                else if (!strcmp(tag,"hr")) ctor="HTMLHRElement";
+                else if (!strcmp(tag,"pre")) ctor="HTMLPreElement";
+                else if (!strcmp(tag,"ol")) ctor="HTMLOListElement";
+                else if (!strcmp(tag,"dl")) ctor="HTMLDListElement";
+                else if (!strcmp(tag,"menu")) ctor="HTMLMenuElement";
+                else if (!strcmp(tag,"dialog")) ctor="HTMLDialogElement";
+                else if (!strcmp(tag,"picture")) ctor="HTMLPictureElement";
+                else if (!strcmp(tag,"source")) ctor="HTMLSourceElement";
+                else if (!strcmp(tag,"track")) ctor="HTMLTrackElement";
+                else if (tag[0]=='h' && tag[1]>='1' && tag[1]<='6' && tag[2]==0) ctor="HTMLHeadingElement";
+                if (ctor) {
+                    JSValue c = JS_GetPropertyStr(ctx, g2, ctor);
+                    p = JS_GetPropertyStr(ctx, c, "prototype");
+                    JS_FreeValue(ctx, c);
+                }
+            }
+            if (!JS_IsObject(p)) { JS_FreeValue(ctx, p); p = JS_GetPropertyUint32(ctx, holder, (uint32_t)which); }
             if (JS_IsObject(p)) JS_SetPrototype(ctx, el, p);
             JS_FreeValue(ctx, p);
         }
         JS_FreeValue(ctx, holder);
+        JS_FreeValue(ctx, g2);
     }
     JS_SetPropertyStr(ctx, el, NODEKEY, JS_NewInt32(ctx, nidx));
     {
