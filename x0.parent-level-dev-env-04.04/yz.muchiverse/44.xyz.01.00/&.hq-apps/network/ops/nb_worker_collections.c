@@ -12,12 +12,7 @@ static int nb_html_name_supported(const NbNode *n) {
     if (n->ns) {
         if (!n->ns[0] || strcmp(n->ns, "http://www.w3.org/1999/xhtml") != 0) return 0;
     }
-    const char *t = n->tag;
-    return !strcmp(t,"a")||!strcmp(t,"area")||!strcmp(t,"embed")||!strcmp(t,"form")||
-           !strcmp(t,"frame")||!strcmp(t,"frameset")||!strcmp(t,"iframe")||!strcmp(t,"img")||
-           !strcmp(t,"object")||!strcmp(t,"input")||!strcmp(t,"select")||!strcmp(t,"textarea")||
-           !strcmp(t,"button")||!strcmp(t,"map")||!strcmp(t,"meta")||!strcmp(t,"output")||
-           !strcmp(t,"param");
+    return 1;
 }
 static JSValue nb_list_len_sym(JSContext *ctx) {
     JSValue g = JS_GetGlobalObject(ctx);
@@ -99,6 +94,16 @@ static void nb_list_add_named(JSContext *ctx, JSValue arr, NbNode *n) {
             if (!has) JS_DefinePropertyValue(ctx, arr, a, push_node(ctx, n), JS_PROP_HAS_VALUE);
             JS_FreeAtom(ctx, a);
         }
+    }
+}
+static void nb_hc_add_named_props(JSContext *ctx, JSValue arr) {
+    JSValue lv = JS_GetPropertyStr(ctx, arr, "length");
+    uint32_t len = 0; JS_ToUint32(ctx, &len, lv); JS_FreeValue(ctx, lv);
+    for (uint32_t i = 0; i < len; i++) {
+        JSValue v = JS_GetPropertyUint32(ctx, arr, i);
+        NbNode *n = JS_IsObject(v) ? get_node(ctx, v) : NULL;
+        JS_FreeValue(ctx, v);
+        if (n) nb_list_add_named(ctx, arr, n);
     }
 }
 static void nb_list_proto(JSContext *ctx, JSValue arr, const char *class_name) {
