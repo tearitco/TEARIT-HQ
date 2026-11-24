@@ -1,6 +1,9 @@
 /* nb_worker_install_dom_exports.c - Document/Animation prototypes and global DOM exports (mechanical extract, single-TU include) */
     JSValue Dp = JS_NewObject(ctx);
     JS_SetPrototype(ctx, Dp, Np);
+    JS_SetPropertyStr(ctx, Dp, "append", JS_NewCFunction(ctx, nb_el_append_js, "append", 0));
+    JS_SetPropertyStr(ctx, Dp, "prepend", JS_NewCFunction(ctx, nb_el_prepend_js, "prepend", 0));
+    JS_SetPropertyStr(ctx, Dp, "replaceChildren", JS_NewCFunction(ctx, nb_el_replaceChildren_js, "replaceChildren", 0));
     JS_SetPropertyStr(ctx, Df, "prototype", JS_DupValue(ctx, Dp));
     JSValue Ap = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, Af, "prototype", JS_DupValue(ctx, Ap));
