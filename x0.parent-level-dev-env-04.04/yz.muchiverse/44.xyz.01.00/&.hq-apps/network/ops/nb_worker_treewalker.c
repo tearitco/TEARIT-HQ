@@ -149,16 +149,19 @@ static JSValue nb_walker_set_cur(JSContext *ctx, JSValueConst this_val, int argc
 }
 static JSValue nb_doc_createTreeWalker(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *root = (argc > 0 && JS_IsObject(argv[0])) ? get_node(ctx, argv[0]) : NULL;
-    if (!root) root = g_dom_root;              /* createTreeWalker(document,...) */
-    if (!root) return JS_NULL;
+    if (!root) return JS_ThrowTypeError(ctx, "createTreeWalker: root is not a Node");
     uint32_t show = 0xFFFFFFFFu;
-    if (argc > 1 && JS_IsNumber(argv[1])) JS_ToUint32(ctx, &show, argv[1]);
+    if (argc > 1 && !JS_IsUndefined(argv[1])) JS_ToUint32(ctx, &show, argv[1]);
+    JSValue filter = JS_NULL;
+    if (argc > 2 && !JS_IsUndefined(argv[2]) && !JS_IsNull(argv[2]))
+        filter = JS_DupValue(ctx, argv[2]);
     JSValue w = JS_NewObject(ctx);
-    JS_SetPropertyStr(ctx, w, "root", push_node(ctx, root));
-    JS_SetPropertyStr(ctx, w, "whatToShow", JS_NewUint32(ctx, show));
+    JS_DefinePropertyValueStr(ctx, w, "root", push_node(ctx, root), JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+    JS_DefinePropertyValueStr(ctx, w, "whatToShow", JS_NewUint32(ctx, show), JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+    JS_DefinePropertyValueStr(ctx, w, "filter", JS_DupValue(ctx, filter), JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
     JS_SetPropertyStr(ctx, w, WALK_CUR, push_node(ctx, root));
     JS_SetPropertyStr(ctx, w, WALK_SHOW, JS_NewUint32(ctx, show));
-    JS_SetPropertyStr(ctx, w, WALK_FILT, (argc > 2) ? JS_DupValue(ctx, argv[2]) : JS_NULL);
+    JS_SetPropertyStr(ctx, w, WALK_FILT, JS_DupValue(ctx, filter));
     JS_SetPropertyStr(ctx, w, "nextNode", JS_NewCFunction(ctx, nb_walker_next, "nextNode", 0));
     JS_SetPropertyStr(ctx, w, "previousNode", JS_NewCFunction(ctx, nb_walker_prev, "previousNode", 0));
     JS_SetPropertyStr(ctx, w, "parentNode", JS_NewCFunction(ctx, nb_walker_parent, "parentNode", 0));
@@ -169,8 +172,20 @@ static JSValue nb_doc_createTreeWalker(JSContext *ctx, JSValueConst this_val, in
     JSAtom ck = JS_NewAtom(ctx, "currentNode");
     JS_DefinePropertyGetSet(ctx, w, ck,
         JS_NewCFunction(ctx, nb_walker_get_cur, "get currentNode", 0),
-        JS_NewCFunction(ctx, nb_walker_set_cur, "set currentNode", 1), 0);
+        JS_NewCFunction(ctx, nb_walker_set_cur, "set currentNode", 1), JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
     JS_FreeAtom(ctx, ck);
+    {
+        JSValue g2 = JS_GetGlobalObject(ctx);
+        JSValue symCtor = JS_GetPropertyStr(ctx, g2, "Symbol");
+        JSValue toStringTag = JS_GetPropertyStr(ctx, symCtor, "toStringTag");
+        JSAtom symAtom = JS_ValueToAtom(ctx, toStringTag);
+        JS_DefinePropertyValue(ctx, w, symAtom, JS_NewString(ctx, "TreeWalker"), JS_PROP_CONFIGURABLE);
+        JS_FreeAtom(ctx, symAtom);
+        JS_FreeValue(ctx, toStringTag);
+        JS_FreeValue(ctx, symCtor);
+        JS_FreeValue(ctx, g2);
+    }
+    JS_FreeValue(ctx, filter);
     return w;
 }
 
