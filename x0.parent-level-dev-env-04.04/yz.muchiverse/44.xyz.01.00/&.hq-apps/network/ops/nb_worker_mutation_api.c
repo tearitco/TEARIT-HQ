@@ -30,12 +30,18 @@ static JSValue nb_mutation_observe(JSContext *ctx, JSValueConst this_val, int ar
     }
     int oi = nb_mut_find_observer(ctx, this_val);
     if (oi < 0) {
-        if (g_mut_obs_count >= NB_MUT_MAX_OBSERVERS) {
-            JS_FreeValue(ctx, opts);
-            JS_FreeValue(ctx, cb);
-            return JS_UNDEFINED;
+        int free_i = -1;
+        for (int i = 0; i < g_mut_obs_count; i++)
+            if (JS_IsUndefined(g_mut_obs[i].self)) { free_i = i; break; }
+        if (free_i >= 0) oi = free_i;
+        else {
+            if (g_mut_obs_count >= NB_MUT_MAX_OBSERVERS) {
+                JS_FreeValue(ctx, opts);
+                JS_FreeValue(ctx, cb);
+                return JS_UNDEFINED;
+            }
+            oi = g_mut_obs_count++;
         }
-        oi = g_mut_obs_count++;
         memset(&g_mut_obs[oi], 0, sizeof(g_mut_obs[oi]));
         g_mut_obs[oi].self = JS_DupValue(ctx, this_val);
         g_mut_obs[oi].callback = JS_DupValue(ctx, cb);
@@ -82,8 +88,8 @@ static JSValue nb_mutation_disconnect(JSContext *ctx, JSValueConst this_val, int
     JS_FreeValue(ctx, g_mut_obs[oi].self);
     JS_FreeValue(ctx, g_mut_obs[oi].callback);
     g_mut_obs[oi].self = g_mut_obs[oi].callback = JS_UNDEFINED;
-    memmove(&g_mut_obs[oi], &g_mut_obs[oi + 1], (size_t)(g_mut_obs_count - oi - 1) * sizeof(g_mut_obs[0]));
-    g_mut_obs_count--;
+    g_mut_obs[oi].target_count = 0;
+    g_mut_obs[oi].scheduled = 0;
     return JS_UNDEFINED;
 }
 static JSValue nb_mutation_take_records(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
