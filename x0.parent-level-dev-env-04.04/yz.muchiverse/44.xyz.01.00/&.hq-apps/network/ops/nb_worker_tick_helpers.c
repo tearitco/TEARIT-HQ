@@ -16,13 +16,15 @@ static void send_render_rows(const char *rows) {
  * ticking is off (the historical indefinite wait), else the gap to the
  * next scheduled timer, capped so a page cannot park the loop for long. */
 static int tick_wait_ms(void) {
-    if (g_tick_cap_ms <= 0) return -1;
+    int jobs = (g_live_ctx && JS_IsJobPending(JS_GetRuntime(g_live_ctx))) ? 1 : 0;
+    if (g_tick_cap_ms <= 0) return jobs ? 0 : -1;
     uint64_t due = timer_min_due();
-    if (!due) return g_tick_cap_ms;            /* nothing scheduled */
+    if (!due) return jobs ? 0 : g_tick_cap_ms;            /* nothing scheduled */
     uint64_t now = now_ms();
     if (due <= now) return 0;                   /* already due: tick now */
     uint64_t gap = due - now;
     if (gap > (uint64_t)g_tick_cap_ms) gap = (uint64_t)g_tick_cap_ms;
+    if (jobs && gap > 0) gap = 0;
     return (int)gap;
 }
 
@@ -32,8 +34,9 @@ static int tick_slice(void) {
     if (!g_live_ctx) return 0;
     uint64_t now = now_ms();
     uint64_t due = timer_min_due();
-    if (!due || due > now) return 0;            /* nothing due yet */
-    run_due_timers(g_live_ctx, now);
+    int jobs = JS_IsJobPending(JS_GetRuntime(g_live_ctx));
+    if ((!due || due > now) && !jobs) return 0;            /* nothing due yet */
+    if (due && due <= now) run_due_timers(g_live_ctx, now);
     drain_jobs(g_live_ctx);
     if (g_pending_err) return 0;
 
