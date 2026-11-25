@@ -345,6 +345,8 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
 
     JS_SetPropertyStr(ctx, d, "doctype", JS_DupValue(ctx, dt));
     JS_SetPropertyStr(ctx, d, "documentElement", JS_DupValue(ctx, html_el));
+    JS_SetPropertyStr(ctx, d, "head", JS_DupValue(ctx, head_el));
+    JS_SetPropertyStr(ctx, d, "body", JS_DupValue(ctx, body_el));
 
     JSValue childNodes = JS_NewArray(ctx);
     JS_SetPropertyUint32(ctx, childNodes, 0, JS_DupValue(ctx, dt));

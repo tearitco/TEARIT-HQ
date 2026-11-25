@@ -27,14 +27,11 @@
 #define NBI_PREPEND 1
 #define NBI_BEFORE  2
 #define NBI_AFTER   3
+#define NBI_REPLACE_CHILDREN 4
 
-/* Resolve argument v into a node ready to be linked in, or NULL. Also
- * performs the two housekeeping steps every insertion needs: detach from any
- * current parent (insertion MOVES a node, it does not copy it) and drop it
- * from the orphan list, whose next_sibling field would otherwise be
- * clobbered by the link. `into` is the subtree the node is being inserted
- * into, used to refuse self/ancestor insertion. */
-static NbNode *nbi_arg(JSContext *ctx, JSValueConst v, NbNode *into) {
+/* Resolve argument v into a DOM node (text node for string, existing node for object).
+ * Does not detach; caller must validate then detach+orphan_remove before linking. */
+static NbNode *nbi_resolve(JSContext *ctx, JSValueConst v) {
     NbNode *n = NULL;
     if (JS_IsString(v)) {
         const char *s = JS_ToCString(ctx, v);
@@ -42,16 +39,31 @@ static NbNode *nbi_arg(JSContext *ctx, JSValueConst v, NbNode *into) {
         n = calloc(1, sizeof(*n));
         if (n) { n->text = strdup(s); orphan_add(n); }
         JS_FreeCString(ctx, s);
-        if (!n) return NULL;
+        return n;
     } else if (JS_IsObject(v)) {
         n = get_node(ctx, v);
-        if (!n) return NULL;
-    } else {
-        return NULL;
+        if (n) return n;
+        /* not a DOM node - fall through to string conversion */
     }
-    for (NbNode *p = into; p; p = p->parent) if (p == n) return NULL;   /* would make a cycle */
-    node_detach(n);
-    orphan_remove(n);
-    return n;
+    /* non-node: DOM spec converts to string; handle common cases */
+    if (!JS_IsUndefined(v) && !JS_IsNull(v)) {
+        const char *s = JS_ToCString(ctx, v);
+        if (!s) return NULL;
+        n = calloc(1, sizeof(*n));
+        if (n) { n->text = strdup(s); orphan_add(n); }
+        JS_FreeCString(ctx, s);
+        return n;
+    }
+    if (JS_IsNull(v)) {
+        n = calloc(1, sizeof(*n));
+        if (n) { n->text = strdup("null"); orphan_add(n); }
+        return n;
+    }
+    if (JS_IsUndefined(v)) {
+        n = calloc(1, sizeof(*n));
+        if (n) { n->text = strdup("undefined"); orphan_add(n); }
+        return n;
+    }
+    return NULL;
 }
 
