@@ -219,10 +219,85 @@ static JSValue nb_el_replaceChildren_js(JSContext *ctx, JSValueConst this_val, i
         }
         return JS_UNDEFINED;
     }
-    clear_children(self);
-    /* Replace ALL children, including the folded direct text a LOAD-tree
-     * element carries in n->text. */
+    /* Validate before mutating. */
+    NbNode **nodes = NULL;
+    if (argc > 0) { nodes = (NbNode **)calloc((size_t)argc, sizeof(NbNode *)); if (!nodes) return JS_EXCEPTION; }
+    for (int i = 0; i < argc; i++) nodes[i] = nbi_resolve(ctx, argv[i]);
+    for (int i = 0; i < argc; i++) {
+        if (nodes[i] && nbi_validate(ctx, self, nodes[i], NBI_REPLACE_CHILDREN) < 0) { free(nodes); return JS_EXCEPTION; }
+    }
+    /* Collect removed children for a single batched mutation record. */
+    int rcap = 0, rcnt = 0; NbNode **removed = NULL;
+    for (NbNode *c = self->first_child; c; c = c->next_sibling) rcap++;
+    if (rcap > 0) removed = (NbNode **)calloc((size_t)rcap, sizeof(NbNode *));
+    while (self->first_child) {
+        NbNode *c = self->first_child;
+        node_detach(c);
+        orphan_add(c);
+        if (removed && rcnt < rcap) removed[rcnt++] = c;
+    }
     free(self->text); self->text = NULL;
-    if (nbi_do(ctx, argc, argv, self, NBI_REPLACE_CHILDREN, this_val) < 0) return JS_EXCEPTION;
+    /* Insert new children, collecting added nodes; notify moves from old parents. */
+    int acap = argc > 0 ? argc : 0, acnt = 0; NbNode **added = NULL;
+    if (acap > 0) added = (NbNode **)calloc((size_t)acap, sizeof(NbNode *));
+    for (int i = 0; i < argc; i++) {
+        NbNode *n = nodes[i];
+        if (!n) continue;
+        if (nb_is_doc_fragment_node(n)) {
+            int fc = 0; for (NbNode *fc2 = n->first_child; fc2; fc2 = fc2->next_sibling) fc++;
+            if (acnt + fc > acap) {
+                int nac = acnt + fc; NbNode **na = (NbNode **)realloc(added, sizeof(NbNode*)*(size_t)nac);
+                if (na) { added = na; acap = nac; }
+            }
+            NbNode **fchildren = fc > 0 ? (NbNode **)malloc(sizeof(NbNode*)*(size_t)fc) : NULL;
+            int fci = 0; for (NbNode *fc2 = n->first_child; fc2; fc2 = fc2->next_sibling) if (fchildren && fci < fc) fchildren[fci++] = fc2;
+            nb_insert_fragment_children(NULL, self, n, NULL);
+            for (int j = 0; j < fci; j++) if (added && acnt < acap) added[acnt++] = fchildren[j];
+            free(fchildren);
+            orphan_add(n);
+            continue;
+        }
+        NbNode *oldp = n->parent;
+        NbNode *oldprev = NULL, *oldnext = n->next_sibling;
+        if (oldp) {
+            for (NbNode *cc = oldp->first_child; cc; cc = cc->next_sibling) { if (cc == n) break; oldprev = cc; }
+        }
+        node_detach(n); orphan_remove(n);
+        if (oldp) nb_mutation_notify_childlist(ctx, oldp, NULL, n, oldprev, oldnext);
+        local_insert_before(self, n, NULL);
+        if (added && acnt < acap) added[acnt++] = n;
+    }
+    /* Emit one batched childList record on self if anything changed. */
+    if (rcnt > 0 || acnt > 0) {
+        for (int oi = 0; oi < g_mut_obs_count; oi++) {
+            NbMutObserver *o = &g_mut_obs[oi];
+            if (JS_IsUndefined(o->self) || !JS_IsFunction(ctx, o->callback)) continue;
+            int match = 0;
+            for (int ti = 0; ti < o->target_count; ti++) {
+                NbMutTarget *t = &o->targets[ti];
+                int direct = (t->target == self);
+                int nested = (t->subtree && t->child_list && nb_mut_node_is_ancestor(t->target, self));
+                if (t->child_list && (direct || nested)) { match = 1; break; }
+            }
+            if (!match) continue;
+            JSValue rec = JS_NewObject(ctx);
+            nb_list_proto(ctx, rec, "MutationRecord");
+            JS_SetPropertyStr(ctx, rec, "type", JS_NewString(ctx, "childList"));
+            JS_SetPropertyStr(ctx, rec, "target", nb_mut_node_value(ctx, self));
+            JSValue added_arr = JS_NewArray(ctx);
+            for (int i = 0; i < acnt; i++) JS_SetPropertyUint32(ctx, added_arr, (uint32_t)i, nb_mut_node_value(ctx, added[i]));
+            JS_SetPropertyStr(ctx, rec, "addedNodes", added_arr);
+            JSValue removed_arr = JS_NewArray(ctx);
+            for (int i = 0; i < rcnt; i++) JS_SetPropertyUint32(ctx, removed_arr, (uint32_t)i, nb_mut_node_value(ctx, removed[i]));
+            JS_SetPropertyStr(ctx, rec, "removedNodes", removed_arr);
+            JS_SetPropertyStr(ctx, rec, "previousSibling", JS_NULL);
+            JS_SetPropertyStr(ctx, rec, "nextSibling", JS_NULL);
+            JS_SetPropertyStr(ctx, rec, "attributeName", JS_NULL);
+            JS_SetPropertyStr(ctx, rec, "oldValue", JS_NULL);
+            nb_mut_append_record(ctx, o, rec);
+        }
+        nb_obs_recheck(ctx);
+    }
+    free(removed); free(added); free(nodes);
     return JS_UNDEFINED;
 }
