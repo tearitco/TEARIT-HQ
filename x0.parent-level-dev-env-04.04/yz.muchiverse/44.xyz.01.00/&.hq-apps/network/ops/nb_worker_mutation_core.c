@@ -54,16 +54,15 @@ static JSValue nb_mut_records_for(JSContext *ctx, JSValue self) {
     }
     return recs;
 }
-static void nb_mut_flush(JSContext *ctx, NbMutObserver *o);
+static JSValue nb_mut_flush(JSContext *ctx, NbMutObserver *o);
 static JSValue nb_mut_flush_job(JSContext *ctx, int argc, JSValueConst *argv) {
     if (argc < 1) return JS_UNDEFINED;
     int oi = nb_mut_find_observer(ctx, argv[0]);
     if (oi < 0) return JS_UNDEFINED; /* disconnected before delivery */
     g_mut_obs[oi].scheduled = 0;
-    nb_mut_flush(ctx, &g_mut_obs[oi]);
-    return JS_UNDEFINED;
+    return nb_mut_flush(ctx, &g_mut_obs[oi]);
 }
-static void nb_mut_flush(JSContext *ctx, NbMutObserver *o) {
+static JSValue nb_mut_flush(JSContext *ctx, NbMutObserver *o) {
     JSValue recs = nb_mut_records_for(ctx, o->self);
     JSValue lenv = JS_GetPropertyStr(ctx, recs, "length");
     uint32_t n = 0;
@@ -71,21 +70,23 @@ static void nb_mut_flush(JSContext *ctx, NbMutObserver *o) {
     JS_FreeValue(ctx, lenv);
     if (n == 0 || !JS_IsFunction(ctx, o->callback)) {
         JS_FreeValue(ctx, recs);
-        return;
+        return JS_UNDEFINED;
     }
     JSValue recarg = JS_DupValue(ctx, recs);
     JSValue selfarg = JS_DupValue(ctx, o->self);
     JSValue av[2] = { recarg, selfarg };
     JSValue r = JS_Call(ctx, o->callback, o->self, 2, av);
-    if (JS_IsException(r)) {
-        JSValue e = JS_GetException(ctx);
-        JS_FreeValue(ctx, e);
-    }
-    JS_FreeValue(ctx, r);
     JS_FreeValue(ctx, recarg);
     JS_FreeValue(ctx, selfarg);
     JS_FreeValue(ctx, recs);
     JS_SetPropertyStr(ctx, o->self, "__nb_mut_records", JS_NewArray(ctx));
+    if (JS_IsException(r)) {
+        JSValue e = JS_GetException(ctx);
+        JS_Throw(ctx, e);
+        return JS_EXCEPTION;
+    }
+    JS_FreeValue(ctx, r);
+    return JS_UNDEFINED;
 }
 static void nb_mut_append_record(JSContext *ctx, NbMutObserver *o, JSValue rec) {
     JSValue recs = nb_mut_records_for(ctx, o->self);
@@ -102,7 +103,9 @@ static void nb_mut_append_record(JSContext *ctx, NbMutObserver *o, JSValue rec) 
         JSValue jv[1] = { o->self };
         if (JS_EnqueueJob(ctx, nb_mut_flush_job, 1, jv) < 0) {
             o->scheduled = 0;
-            nb_mut_flush(ctx, o);
+            JSValue r = nb_mut_flush(ctx, o);
+            if (JS_IsException(r)) { JS_FreeValue(ctx, JS_GetException(ctx)); JS_FreeValue(ctx, r); }
+            else JS_FreeValue(ctx, r);
         }
     }
 }
