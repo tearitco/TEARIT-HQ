@@ -395,10 +395,89 @@ static NbNode *parse_html_impl(const char *html, size_t len, int text_nodes, int
     return ps.root;
 }
 
+static int nb_is_head_tag(const char *tag) {
+    if (!tag) return 0;
+    return !strcmp(tag,"meta")||!strcmp(tag,"title")||!strcmp(tag,"link")||
+           !strcmp(tag,"style")||!strcmp(tag,"base")||!strcmp(tag,"noscript")||
+           !strcmp(tag,"template")||!strcmp(tag,"script");
+}
+static NbNode *nb_make_empty_node(const char *tag) {
+    NbNode *n = xmalloc(sizeof(*n)); memset(n,0,sizeof(*n));
+    n->tag = str_dup(tag); return n;
+}
+static void nb_ensure_implicit_html(NbNode *root) {
+    if (!root) return;
+    NbNode *html = NULL;
+    for (NbNode *c = root->first_child; c; c = c->next_sibling) {
+        if (c->tag && !strcmp(c->tag, "html")) { html = c; break; }
+    }
+    if (!html) {
+        html = nb_make_empty_node("html");
+        /* Move all non-doctype children of #document into html. */
+        NbNode *prev_doc = NULL, *c = root->first_child;
+        root->first_child = root->last_child = NULL;
+        NbNode *html_prev = NULL;
+        while (c) {
+            NbNode *nx = c->next_sibling;
+            c->next_sibling = NULL;
+            if (c->tag && !strcmp(c->tag, "#doctype")) {
+                c->parent = root;
+                if (!root->first_child) root->first_child = c; else prev_doc->next_sibling = c;
+                prev_doc = c; root->last_child = c;
+            } else {
+                c->parent = html;
+                if (!html->first_child) html->first_child = c; else html_prev->next_sibling = c;
+                html_prev = c; html->last_child = c;
+            }
+            c = nx;
+        }
+        html->parent = root;
+        if (!root->first_child) root->first_child = html; else root->last_child->next_sibling = html;
+        root->last_child = html;
+    }
+    /* Ensure head/body exist inside html; only redistribute when missing. */
+    NbNode *head = NULL, *body = NULL;
+    for (NbNode *c = html->first_child; c; c = c->next_sibling) {
+        if (!c->tag) continue;
+        if (!strcmp(c->tag, "head")) head = c;
+        else if (!strcmp(c->tag, "body")) body = c;
+    }
+    if (head && body) return;
+    if (!head) head = nb_make_empty_node("head");
+    if (!body) body = nb_make_empty_node("body");
+    /* Detach all html children, distribute into head/body, then append head,body. */
+    NbNode *cur = html->first_child;
+    html->first_child = html->last_child = NULL;
+    NbNode *ht = NULL, *bt = NULL;
+    /* preserve existing head/body children */
+    for (NbNode *hc = head->first_child; hc; hc = hc->next_sibling) { ht = hc; head->last_child = hc; }
+    for (NbNode *bc = body->first_child; bc; bc = bc->next_sibling) { bt = bc; body->last_child = bc; }
+    int seen_body_context = (body->first_child != NULL);
+    while (cur) {
+        NbNode *nx = cur->next_sibling;
+        cur->next_sibling = NULL;
+        if (cur == head || cur == body) { cur = nx; continue; }
+        if (!seen_body_context && cur->tag && nb_is_head_tag(cur->tag)) {
+            cur->parent = head;
+            if (!head->first_child) head->first_child = cur; else ht->next_sibling = cur;
+            ht = cur; head->last_child = cur;
+        } else {
+            seen_body_context = 1;
+            cur->parent = body;
+            if (!body->first_child) body->first_child = cur; else bt->next_sibling = cur;
+            bt = cur; body->last_child = cur;
+        }
+        cur = nx;
+    }
+    head->parent = html; body->parent = html;
+    html->first_child = head; head->next_sibling = body; body->next_sibling = NULL; html->last_child = body;
+}
+
 NbNode *nb_parse_html(const char *html, size_t len) {
     int saw_doctype = 0;
     NbNode *root = parse_html_impl(html, len, 0, &saw_doctype);
     nb_dom_quirks = saw_doctype ? 0 : 1;
+    nb_ensure_implicit_html(root);
     return root;
 }
 
