@@ -7,7 +7,9 @@ static JSValue nb_el_removeChild(JSContext *ctx, JSValueConst this_val, int argc
     NbNode *n = get_this(ctx, this_val);
     if (argc < 1) return JS_ThrowTypeError(ctx, "removeChild: argument required");
     NbNode *ch = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
-    if (!ch) return JS_ThrowTypeError(ctx, "removeChild: argument is not a Node");
+    int ch_is_node = ch != NULL;
+    if (!ch_is_node && JS_IsObject(argv[0])) { JSValue nt=JS_GetPropertyStr(ctx,argv[0],"nodeType"); int32_t t=0; if(JS_ToInt32(ctx,&t,nt)==0 && t>0) ch_is_node=1; JS_FreeValue(ctx,nt); }
+    if (!ch_is_node) return JS_ThrowTypeError(ctx, "removeChild: argument is not a Node");
     if (!n) {
         JSValue nt = JS_GetPropertyStr(ctx, this_val, "nodeType");
         int32_t t=0; JS_ToInt32(ctx,&t,nt); JS_FreeValue(ctx,nt);
