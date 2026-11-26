@@ -32,6 +32,8 @@ static void nb_split_qname(const char *qname, const char **prefix, size_t *prefi
     }
 }
 
+static JSValue nb_doc_importNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_doc_adoptNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_dom_createElement(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
     const char *name_in = (argc > 0 && JS_IsString(argv[0])) ? (owned = JS_ToCString(ctx, argv[0])) : "";
@@ -397,6 +399,8 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyUint32(ctx, childNodes, 0, JS_DupValue(ctx, dt));
     JS_SetPropertyUint32(ctx, childNodes, 1, JS_DupValue(ctx, html_el));
     JS_SetPropertyStr(ctx, d, "childNodes", childNodes);
+    JS_SetPropertyStr(ctx, d, "importNode", JS_NewCFunction(ctx, nb_doc_importNode, "importNode", 2));
+    JS_SetPropertyStr(ctx, d, "adoptNode", JS_NewCFunction(ctx, nb_doc_adoptNode, "adoptNode", 1));
 
     JS_FreeValue(ctx, dt);
     JS_FreeValue(ctx, head_el);
@@ -450,6 +454,8 @@ static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int
     } else {
         JS_SetPropertyStr(ctx, d, "documentElement", JS_NULL);
     }
+    JS_SetPropertyStr(ctx, d, "importNode", JS_NewCFunction(ctx, nb_doc_importNode, "importNode", 2));
+    JS_SetPropertyStr(ctx, d, "adoptNode", JS_NewCFunction(ctx, nb_doc_adoptNode, "adoptNode", 1));
     return d;
 }
 static JSValue nb_doctype_appendChild_throw(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
