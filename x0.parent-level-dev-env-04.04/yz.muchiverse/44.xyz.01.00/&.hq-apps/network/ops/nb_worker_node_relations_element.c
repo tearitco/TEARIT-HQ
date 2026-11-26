@@ -14,7 +14,7 @@ static JSValue nb_el_lastElementChild(JSContext *ctx, JSValueConst this_val, int
 }
 static JSValue nb_el_nextElementSibling(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
-    if (n) for (const NbNode *c = n->next_sibling; c; c = c->next_sibling)
+    if (n && n->parent) for (const NbNode *c = n->next_sibling; c; c = c->next_sibling)
         if (nb_is_element_node(c)) return push_node(ctx, (NbNode *)c);
     return JS_NULL;
 }

@@ -12,6 +12,6 @@ static JSValue nb_el_firstChild(JSContext *ctx, JSValueConst this_val, int argc,
 }
 static JSValue nb_el_nextSibling(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
-    if (n && n->next_sibling) return push_node(ctx, n->next_sibling);
+    if (n && n->parent && n->next_sibling) return push_node(ctx, n->next_sibling);
     return JS_NULL;
 }
