@@ -43,6 +43,13 @@ static NbNode *nbi_resolve(JSContext *ctx, JSValueConst v) {
     } else if (JS_IsObject(v)) {
         n = get_node(ctx, v);
         if (n) return n;
+        JSValue nt = JS_GetPropertyStr(ctx, v, "nodeType");
+        int32_t nodeType = 0; JS_ToInt32(ctx, &nodeType, nt); JS_FreeValue(ctx, nt);
+        if (nodeType == 10) {
+            n = calloc(1, sizeof(*n));
+            if (n) { n->tag = strdup("#doctype"); orphan_add(n); }
+            return n;
+        }
         /* not a DOM node - fall through to string conversion */
     }
     /* non-node: DOM spec converts to string; handle common cases */

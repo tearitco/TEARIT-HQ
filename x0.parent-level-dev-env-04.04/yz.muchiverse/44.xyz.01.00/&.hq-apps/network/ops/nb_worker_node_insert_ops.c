@@ -212,9 +212,103 @@ static JSValue nb_el_replaceChildren_js(JSContext *ctx, JSValueConst this_val, i
             NbNode **nodes = NULL;
             if (argc > 0) { nodes = (NbNode **)calloc((size_t)argc, sizeof(NbNode *)); if (!nodes) return JS_EXCEPTION; }
             for (int i = 0; i < argc; i++) nodes[i] = nbi_resolve(ctx, argv[i]);
+            int total_elems = 0, total_doctypes = 0;
+            for (int i = 0; i < argc; i++) {
+                NbNode *n = nodes[i]; if (!n) continue;
+                if (nb_is_doc_fragment_node(n)) { total_elems += nbi_frag_elem_count(n); if (nbi_frag_has_text(n)) { free(nodes); nb_throw_hierarchy(ctx, "HierarchyRequestError"); return JS_EXCEPTION; } }
+                else if (nbi_is_elem(n)) total_elems++;
+                else if (n->tag && !strcmp(n->tag, "#doctype")) total_doctypes++;
+                else if (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi"))) {}
+                else { free(nodes); nb_throw_hierarchy(ctx, "HierarchyRequestError"); return JS_EXCEPTION; }
+            }
+            if (total_elems > 1 || total_doctypes > 1) { free(nodes); nb_throw_hierarchy(ctx, "HierarchyRequestError"); return JS_EXCEPTION; }
             for (int i = 0; i < argc; i++) {
                 if (nbi_validate_fake_doc(ctx, this_val, nodes[i], NBI_REPLACE_CHILDREN) < 0) { free(nodes); return JS_EXCEPTION; }
             }
+            /* Mutate fake-doc: replace all children. */
+            JSValue newChildren = JS_NewArray(ctx);
+            uint32_t nc = 0;
+            JSValue newDt = JS_UNDEFINED, newDe = JS_UNDEFINED;
+            for (int i = 0; i < argc; i++) {
+                NbNode *n = nodes[i];
+                JSValue v = JS_DupValue(ctx, argv[i]);
+                if (JS_IsObject(v)) {
+                    NbNode *vn = get_node(ctx, v);
+                    if (vn && nb_is_doc_fragment_node(vn)) {
+                        JS_FreeValue(ctx, v);
+                        /* move fragment children */
+                        for (NbNode *fc = vn->first_child; fc; fc = fc->next_sibling) {
+                            JSValue cv = push_node(ctx, fc);
+                            JS_SetPropertyUint32(ctx, newChildren, nc++, cv);
+                            if (nbi_is_elem(fc)) { JS_FreeValue(ctx, newDe); JSValue tmp = JS_GetPropertyUint32(ctx, newChildren, nc-1); newDe = JS_DupValue(ctx, tmp); JS_FreeValue(ctx, tmp); }
+                        }
+                        /* detach fragment children */
+                        NbNode *fc = vn->first_child;
+                        vn->first_child = vn->last_child = NULL;
+                        while (fc) { NbNode *nx = fc->next_sibling; fc->parent = NULL; fc->next_sibling = NULL; fc = nx; }
+                        orphan_add(vn);
+                        continue;
+                    }
+                    if (vn) {
+                        /* detach from old parent in NbNode tree */
+                        NbNode *oldp = vn->parent;
+                        NbNode *oldprev = NULL, *oldnext = vn->next_sibling;
+                        if (oldp) { for (NbNode *cc = oldp->first_child; cc; cc = cc->next_sibling) { if (cc == vn) break; oldprev = cc; } }
+                        node_detach(vn); orphan_remove(vn);
+                        if (oldp) nb_mutation_notify_childlist(ctx, oldp, NULL, vn, oldprev, oldnext);
+                    }
+                } else if (JS_IsString(v)) {
+                    /* nbi_resolve created a text NbNode; use it */
+                }
+                if (!JS_IsObject(v) || !get_node(ctx, v)) {
+                    /* string/number/null/undefined converted by nbi_resolve to text NbNode */
+                    if (n && !n->tag && n->text) {
+                        JS_FreeValue(ctx, v);
+                        v = push_node(ctx, n);
+                    } else if (!JS_IsObject(JS_DupValue(ctx, argv[i]))) {
+                        JS_FreeValue(ctx, v);
+                        if (n) v = push_node(ctx, n); else v = JS_NewString(ctx, "");
+                    } else {
+                        /* maybe plain JS doctype object */
+                        JSValue ntv = JS_GetPropertyStr(ctx, v, "nodeType");
+                        int32_t nt = 0; JS_ToInt32(ctx, &nt, ntv); JS_FreeValue(ctx, ntv);
+                        if (nt == 10) { JS_FreeValue(ctx, newDt); newDt = JS_DupValue(ctx, v); }
+                    }
+                } else {
+                    NbNode *vn2 = get_node(ctx, v);
+                    if (vn2 && nbi_is_elem(vn2)) { JS_FreeValue(ctx, newDe); newDe = JS_DupValue(ctx, v); }
+                }
+                JS_SetPropertyUint32(ctx, newChildren, nc++, v);
+            }
+            /* clear old childNodes */
+            JSValue oldCn = JS_GetPropertyStr(ctx, this_val, "childNodes");
+            if (JS_IsArray(ctx, oldCn)) {
+                JSValue lenv = JS_GetPropertyStr(ctx, oldCn, "length");
+                uint32_t olen = 0; JS_ToUint32(ctx, &olen, lenv); JS_FreeValue(ctx, lenv);
+                for (uint32_t i = 0; i < olen; i++) {
+                    JSValue cv = JS_GetPropertyUint32(ctx, oldCn, i);
+                    NbNode *cn = get_node(ctx, cv);
+                    if (cn) { node_detach(cn); orphan_add(cn); }
+                    JS_FreeValue(ctx, cv);
+                }
+            }
+            JS_FreeValue(ctx, oldCn);
+            JS_SetPropertyStr(ctx, this_val, "childNodes", newChildren);
+            JS_SetPropertyStr(ctx, this_val, "doctype", JS_IsUndefined(newDt) ? JS_NULL : JS_DupValue(ctx, newDt));
+            JS_SetPropertyStr(ctx, this_val, "documentElement", JS_IsUndefined(newDe) ? JS_NULL : JS_DupValue(ctx, newDe));
+            if (JS_IsObject(newDe)) {
+                JSValue head = JS_GetPropertyStr(ctx, newDe, "head");
+                JSValue body = JS_GetPropertyStr(ctx, newDe, "body");
+                /* fake-doc html_el might not have head/body getters; find them */
+                if (!JS_IsObject(head)) { JS_FreeValue(ctx, head); head = JS_NULL; }
+                if (!JS_IsObject(body)) { JS_FreeValue(ctx, body); body = JS_NULL; }
+                JS_SetPropertyStr(ctx, this_val, "head", head);
+                JS_SetPropertyStr(ctx, this_val, "body", body);
+            } else {
+                JS_SetPropertyStr(ctx, this_val, "head", JS_NULL);
+                JS_SetPropertyStr(ctx, this_val, "body", JS_NULL);
+            }
+            JS_FreeValue(ctx, newDt); JS_FreeValue(ctx, newDe);
             free(nodes);
         }
         return JS_UNDEFINED;
@@ -223,6 +317,18 @@ static JSValue nb_el_replaceChildren_js(JSContext *ctx, JSValueConst this_val, i
     NbNode **nodes = NULL;
     if (argc > 0) { nodes = (NbNode **)calloc((size_t)argc, sizeof(NbNode *)); if (!nodes) return JS_EXCEPTION; }
     for (int i = 0; i < argc; i++) nodes[i] = nbi_resolve(ctx, argv[i]);
+    if (nbi_is_doc(self)) {
+        int total_elems = 0, total_doctypes = 0;
+        for (int i = 0; i < argc; i++) {
+            NbNode *n = nodes[i]; if (!n) continue;
+            if (nb_is_doc_fragment_node(n)) { total_elems += nbi_frag_elem_count(n); if (nbi_frag_has_text(n)) { free(nodes); nb_throw_hierarchy(ctx, "HierarchyRequestError"); return JS_EXCEPTION; } }
+            else if (nbi_is_elem(n)) total_elems++;
+            else if (n->tag && !strcmp(n->tag, "#doctype")) total_doctypes++;
+            else if (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi"))) {}
+            else { free(nodes); nb_throw_hierarchy(ctx, "HierarchyRequestError"); return JS_EXCEPTION; }
+        }
+        if (total_elems > 1 || total_doctypes > 1) { free(nodes); nb_throw_hierarchy(ctx, "HierarchyRequestError"); return JS_EXCEPTION; }
+    }
     for (int i = 0; i < argc; i++) {
         if (nodes[i] && nbi_validate(ctx, self, nodes[i], NBI_REPLACE_CHILDREN) < 0) { free(nodes); return JS_EXCEPTION; }
     }

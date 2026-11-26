@@ -271,6 +271,21 @@ static JSValue nb_Document_ctor(JSContext *ctx, JSValueConst new_target, int arg
     return d;
 }
 
+static JSValue nb_fake_doctype_clone(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue dt = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, dt, "nodeType", JS_NewInt32(ctx, 10));
+    JSValue name = JS_GetPropertyStr(ctx, this_val, "name");
+    JSValue pub = JS_GetPropertyStr(ctx, this_val, "publicId");
+    JSValue sys = JS_GetPropertyStr(ctx, this_val, "systemId");
+    JS_SetPropertyStr(ctx, dt, "nodeName", JS_DupValue(ctx, name));
+    JS_SetPropertyStr(ctx, dt, "name", name);
+    JS_SetPropertyStr(ctx, dt, "publicId", pub);
+    JS_SetPropertyStr(ctx, dt, "systemId", sys);
+    JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_NULL);
+    JS_SetPropertyStr(ctx, dt, "cloneNode", JS_NewCFunction(ctx, nb_fake_doctype_clone, "cloneNode", 1));
+    return dt;
+}
 static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     JSValue d = make_fake_doc(ctx);
 
@@ -291,6 +306,7 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, dt, "publicId", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, d));
+    JS_SetPropertyStr(ctx, dt, "cloneNode", JS_NewCFunction(ctx, nb_fake_doctype_clone, "cloneNode", 1));
     {
         JSValue glob = JS_GetGlobalObject(ctx);
         JSValue dt_ctor = JS_GetPropertyStr(ctx, glob, "DocumentType");
