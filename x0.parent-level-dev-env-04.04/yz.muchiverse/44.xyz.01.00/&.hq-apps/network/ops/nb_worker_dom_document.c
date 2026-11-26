@@ -457,6 +457,26 @@ static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int
     } else {
         JS_SetPropertyStr(ctx, d, "documentElement", JS_NULL);
     }
+    /* optional doctype (3rd arg) */
+    JSValue dt = JS_NULL;
+    if (argc > 2 && !JS_IsNull(argv[2]) && !JS_IsUndefined(argv[2]) && JS_IsObject(argv[2])) {
+        dt = JS_DupValue(ctx, argv[2]);
+        JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, d));
+    } else {
+        dt = JS_NULL;
+    }
+    JS_SetPropertyStr(ctx, d, "doctype", JS_DupValue(ctx, dt));
+    /* build childNodes */
+    {
+        JSValue cn = JS_NewArray(ctx);
+        uint32_t idx=0;
+        if (JS_IsObject(dt)) JS_SetPropertyUint32(ctx, cn, idx++, JS_DupValue(ctx, dt));
+        JSValue de = JS_GetPropertyStr(ctx, d, "documentElement");
+        if (JS_IsObject(de)) JS_SetPropertyUint32(ctx, cn, idx++, JS_DupValue(ctx, de));
+        JS_FreeValue(ctx, de);
+        JS_SetPropertyStr(ctx, d, "childNodes", cn);
+    }
+    JS_FreeValue(ctx, dt);
     JS_SetPropertyStr(ctx, d, "importNode", JS_NewCFunction(ctx, nb_doc_importNode, "importNode", 2));
     JS_SetPropertyStr(ctx, d, "adoptNode", JS_NewCFunction(ctx, nb_doc_adoptNode, "adoptNode", 1));
     JS_SetPropertyStr(ctx, d, "createCDATASection", JS_NewCFunction(ctx, nb_dom_createCDATASection, "createCDATASection", 1));
