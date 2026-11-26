@@ -169,9 +169,10 @@ static JSValue nb_el_isEqualNode(JSContext *ctx, JSValueConst this_val, int argc
     return JS_FALSE;
 }
 static JSValue nb_el_isSameNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    NbNode *a = get_this(ctx, this_val);
-    if (!a) return JS_FALSE;
     if (argc < 1 || !JS_IsObject(argv[0])) return JS_FALSE;
+    NbNode *a = get_this(ctx, this_val);
     NbNode *b = get_node(ctx, argv[0]);
-    return JS_NewBool(ctx, b != NULL && a == b);
+    if (a && b) return JS_NewBool(ctx, a == b);
+    if (!a && !b) return JS_NewBool(ctx, JS_VALUE_GET_PTR(this_val) == JS_VALUE_GET_PTR(argv[0]));
+    return JS_FALSE;
 }
