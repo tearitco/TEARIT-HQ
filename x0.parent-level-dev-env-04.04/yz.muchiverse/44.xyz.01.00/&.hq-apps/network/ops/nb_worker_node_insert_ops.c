@@ -206,8 +206,19 @@ static JSValue nb_el_after_js(JSContext *ctx, JSValueConst this_val, int argc, J
 }
 static JSValue nb_el_replaceWith_js(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *self = get_this(ctx, this_val);
-    if (nbi_do(ctx, argc, argv, self, NBI_BEFORE, this_val) < 0) return JS_EXCEPTION;   /* before(ref) then unlink ref */
-    if (self) { node_detach(self); orphan_add(self); }
+    NbNode *orig_parent = self ? self->parent : NULL;
+    int self_in_args = 0;
+    if (self) for (int i = 0; i < argc; i++) {
+        NbNode *a = get_node(ctx, argv[i]);
+        if (a == self) { self_in_args = 1; break; }
+        /* fragment may contain self: conservative - treat as in args */
+        if (a && nb_is_doc_fragment_node(a)) { for (NbNode *fc = a->first_child; fc; fc = fc->next_sibling) if (fc == self) { self_in_args = 1; break; } }
+        if (self_in_args) break;
+    }
+    if (nbi_do(ctx, argc, argv, self, NBI_BEFORE, this_val) < 0) return JS_EXCEPTION;
+    /* Spec: replace only if this's parent is still the original parent.
+     * If self was in args, conversion moves it into a fragment so parent changes. */
+    if (!self_in_args && self && orig_parent && self->parent == orig_parent) { node_detach(self); orphan_add(self); }
     return JS_UNDEFINED;
 }
 static JSValue nb_el_remove_js(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
