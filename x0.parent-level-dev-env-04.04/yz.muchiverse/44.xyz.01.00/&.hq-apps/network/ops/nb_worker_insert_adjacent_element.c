@@ -1,4 +1,5 @@
 /* nb_worker_insert_adjacent_element.c - Element.insertAdjacentElement (mechanical extract, single-TU include) */
+static int nbi_validate(JSContext *ctx, NbNode *into, NbNode *n, int mode);
 static JSValue nb_el_insertAdjacentElement(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     int pos = (argc > 0) ? nb_ia_parse_pos(ctx, argv[0]) : -1;
@@ -17,6 +18,7 @@ static JSValue nb_el_insertAdjacentElement(JSContext *ctx, JSValueConst this_val
     NbNode *parent = NULL, *ref = NULL;
     if (!nb_ia_place(n, pos, &parent, &ref)) return JS_NULL;
     if (node == n) return JS_NULL;
+    if (nbi_validate(ctx, parent, node, 0 /*NBI_APPEND*/) < 0) return JS_EXCEPTION;
     nb_ia_attach(ctx, parent, ref, node);
     return push_node(ctx, node);
 }

@@ -1,4 +1,5 @@
 /* nb_worker_insert_adjacent_text.c - Element.insertAdjacentText (mechanical extract, single-TU include) */
+static int nbi_validate(JSContext *ctx, NbNode *into, NbNode *n, int mode);
 static JSValue nb_el_insertAdjacentText(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     int pos = (argc > 0) ? nb_ia_parse_pos(ctx, argv[0]) : -1;
@@ -13,6 +14,11 @@ static JSValue nb_el_insertAdjacentText(JSContext *ctx, JSValueConst this_val, i
     if (t) {
         t->text = strdup(text);
         orphan_add(t);
+        if (nbi_validate(ctx, parent, t, 0 /*NBI_APPEND*/) < 0) {
+            orphan_remove(t); free(t->text); free(t);
+            JS_FreeCString(ctx, text);
+            return JS_EXCEPTION;
+        }
         nb_ia_attach(ctx, parent, ref, t);
     }
     JS_FreeCString(ctx, text);

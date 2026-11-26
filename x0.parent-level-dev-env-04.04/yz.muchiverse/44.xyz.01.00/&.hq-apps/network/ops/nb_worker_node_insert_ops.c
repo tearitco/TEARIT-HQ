@@ -22,10 +22,22 @@ static int nbi_has_elem_child(const NbNode *n) {
         if (nbi_is_elem(c)) return 1;
     return 0;
 }
+static int nbi_has_other_elem_child(const NbNode *n, const NbNode *skip) {
+    if (!n) return 0;
+    for (NbNode *c = n->first_child; c; c = c->next_sibling)
+        if (c != skip && nbi_is_elem(c)) return 1;
+    return 0;
+}
 static int nbi_has_doctype_child(const NbNode *n) {
     if (!n) return 0;
     for (NbNode *c = n->first_child; c; c = c->next_sibling)
         if (c->tag && !strcmp(c->tag, "#doctype")) return 1;
+    return 0;
+}
+static int nbi_has_other_doctype_child(const NbNode *n, const NbNode *skip) {
+    if (!n) return 0;
+    for (NbNode *c = n->first_child; c; c = c->next_sibling)
+        if (c != skip && c->tag && !strcmp(c->tag, "#doctype")) return 1;
     return 0;
 }
 static int nbi_frag_elem_count(const NbNode *frag) {
@@ -65,11 +77,11 @@ static int nbi_validate(JSContext *ctx, NbNode *into, NbNode *n, int mode) {
                 }
             }
         } else if (nbi_is_elem(n)) {
-            if (mode != NBI_REPLACE_CHILDREN && nbi_has_elem_child(into)) {
+            if (mode != NBI_REPLACE_CHILDREN && nbi_has_other_elem_child(into, n)) {
                 nb_throw_hierarchy(ctx, "HierarchyRequestError"); return -1;
             }
         } else if (n->tag && !strcmp(n->tag, "#doctype")) {
-            if (mode != NBI_REPLACE_CHILDREN && nbi_has_doctype_child(into)) {
+            if (mode != NBI_REPLACE_CHILDREN && nbi_has_other_doctype_child(into, n)) {
                 nb_throw_hierarchy(ctx, "HierarchyRequestError"); return -1;
             }
             if (mode != NBI_REPLACE_CHILDREN && nbi_has_elem_child(into)) {
