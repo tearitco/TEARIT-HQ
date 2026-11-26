@@ -135,6 +135,54 @@ static JSValue nb_el_getAttributeNS(JSContext *ctx, JSValueConst this_val, int a
     JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
     return JS_NULL;
 }
+static JSValue nb_make_attr_node(JSContext *ctx, const char *ns, const char *qname, const char *value, JSValueConst owner) {
+    JSValue a = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, a, "nodeType", JS_NewInt32(ctx, 2));
+    JS_SetPropertyStr(ctx, a, "nodeName", JS_NewString(ctx, qname ? qname : ""));
+    JS_SetPropertyStr(ctx, a, "name", JS_NewString(ctx, qname ? qname : ""));
+    const char *colon = qname ? strchr(qname, ':') : NULL;
+    if (colon) {
+        char pfx[128]; size_t pl = (size_t)(colon - qname); if (pl > 127) pl = 127; memcpy(pfx, qname, pl); pfx[pl] = 0;
+        JS_SetPropertyStr(ctx, a, "prefix", JS_NewString(ctx, pfx));
+        JS_SetPropertyStr(ctx, a, "localName", JS_NewString(ctx, colon + 1));
+    } else {
+        JS_SetPropertyStr(ctx, a, "prefix", JS_NULL);
+        JS_SetPropertyStr(ctx, a, "localName", JS_NewString(ctx, qname ? qname : ""));
+    }
+    if (ns && ns[0]) JS_SetPropertyStr(ctx, a, "namespaceURI", JS_NewString(ctx, ns));
+    else JS_SetPropertyStr(ctx, a, "namespaceURI", JS_NULL);
+    JS_SetPropertyStr(ctx, a, "value", JS_NewString(ctx, value ? value : ""));
+    JS_SetPropertyStr(ctx, a, "specified", JS_NewBool(ctx, 1));
+    JS_SetPropertyStr(ctx, a, "ownerElement", JS_IsObject(owner) ? JS_DupValue(ctx, owner) : JS_NULL);
+    return a;
+}
+static JSValue nb_el_getAttributeNodeNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    if (!n) return JS_NULL;
+    char *ns_owned=NULL, *local_owned=NULL;
+    const char *ns = (argc>0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) ? (ns_owned=JS_ToCString(ctx,argv[0])) : NULL;
+    const char *local = (argc>1 && JS_IsString(argv[1])) ? (local_owned=JS_ToCString(ctx,argv[1])) : NULL;
+    if (ns && !ns[0]) { JS_FreeCString(ctx,ns_owned); ns_owned=NULL; ns=NULL; }
+    if (!local) { JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned); return JS_NULL; }
+    if (ns) {
+        const char *p = n->ns_attrs ? n->ns_attrs : "";
+        while (*p) {
+            const char *e_ns=p; while(*p && *p!='\x1f') p++; size_t ns_l=(size_t)(p-e_ns); if(*p=='\x1f')p++;
+            const char *e_qn=p; while(*p && *p!='\x1f') p++; size_t qn_l=(size_t)(p-e_qn); if(*p=='\x1f')p++;
+            const char *e_v=p;  while(*p && *p!='\x1e') p++; size_t v_l =(size_t)(p-e_v);  if(*p=='\x1e')p++;
+            char qbuf[128]; size_t qc=qn_l<127?qn_l:127; memcpy(qbuf,e_qn,qc); qbuf[qc]=0;
+            const char *e_local = strchr(qbuf, ':'); e_local = e_local ? e_local + 1 : qbuf;
+            if (ns_l==strlen(ns) && strncmp(e_ns,ns,ns_l)==0 && strcasecmp(e_local,local)==0) {
+                char vbuf[4096]; size_t vc=v_l<4095?v_l:4095; memcpy(vbuf,e_v,vc); vbuf[vc]=0;
+                JSValue a = nb_make_attr_node(ctx, ns, qbuf, vbuf, this_val);
+                JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
+                return a;
+            }
+        }
+    }
+    JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
+    return JS_NULL;
+}
 static JSValue nb_el_hasAttributeNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     JSValue v = nb_el_getAttributeNS(ctx, this_val, argc, argv);
     int has = !JS_IsNull(v);

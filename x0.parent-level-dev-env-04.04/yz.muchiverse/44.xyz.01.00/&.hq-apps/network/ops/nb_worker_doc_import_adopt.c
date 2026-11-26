@@ -8,6 +8,20 @@ static JSValue nb_doc_importNode(JSContext *ctx, JSValueConst this_val, int argc
         int32_t nodeType = 0; JS_ToInt32(ctx, &nodeType, nt); JS_FreeValue(ctx, nt);
         if (nodeType == 9)
             return nb_doc_throw_dom(ctx, "NotSupportedError", "importNode: cannot import a document");
+        if (nodeType == 2) {
+            JSValue a = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, a, "nodeType", JS_NewInt32(ctx, 2));
+            JSValue v;
+            v = JS_GetPropertyStr(ctx, argv[0], "name"); JS_SetPropertyStr(ctx, a, "name", JS_DupValue(ctx, v)); JS_SetPropertyStr(ctx, a, "nodeName", JS_DupValue(ctx, v)); JS_FreeValue(ctx, v);
+            v = JS_GetPropertyStr(ctx, argv[0], "localName"); JS_SetPropertyStr(ctx, a, "localName", v);
+            v = JS_GetPropertyStr(ctx, argv[0], "prefix"); JS_SetPropertyStr(ctx, a, "prefix", v);
+            v = JS_GetPropertyStr(ctx, argv[0], "namespaceURI"); JS_SetPropertyStr(ctx, a, "namespaceURI", v);
+            v = JS_GetPropertyStr(ctx, argv[0], "value"); JS_SetPropertyStr(ctx, a, "value", v);
+            JS_SetPropertyStr(ctx, a, "specified", JS_NewBool(ctx, 1));
+            JS_SetPropertyStr(ctx, a, "ownerElement", JS_NULL);
+            nb_set_owner_prop(ctx, a, this_val);
+            return a;
+        }
         return nb_doc_throw_dom(ctx, "NotFoundError", "importNode: unknown node");
     }
     if (n->tag && !strcmp(n->tag, "#document"))
