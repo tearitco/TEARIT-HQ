@@ -2,6 +2,7 @@
 static void nb_set_owner_if_doc(JSContext *ctx, JSValue wrapper, JSValueConst creator);
 static JSValue nb_dom_createTextNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_dom_createComment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_dom_createCDATASection(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_dom_createDocumentFragment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_throw_dom_ex(JSContext *ctx, const char *name, int code, const char *msg);
 static JSValue nb_dom_createAttribute(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
@@ -229,6 +230,7 @@ static JSValue make_fake_doc(JSContext *ctx) {
     JS_SetPropertyStr(ctx, d, "createElementNS", JS_NewCFunction(ctx, nb_dom_createElementNS, "createElementNS", 2));
     JS_SetPropertyStr(ctx, d, "createTextNode", JS_NewCFunction(ctx, nb_dom_createTextNode, "createTextNode", 1));
     JS_SetPropertyStr(ctx, d, "createComment", JS_NewCFunction(ctx, nb_dom_createComment, "createComment", 1));
+    JS_SetPropertyStr(ctx, d, "createCDATASection", JS_NewCFunction(ctx, nb_dom_createCDATASection, "createCDATASection", 1));
     JS_SetPropertyStr(ctx, d, "createDocumentFragment", JS_NewCFunction(ctx, nb_dom_createDocumentFragment, "createDocumentFragment", 0));
     JS_SetPropertyStr(ctx, d, "createProcessingInstruction", JS_NewCFunction(ctx, nb_dom_createProcessingInstruction, "createProcessingInstruction", 2));
     JS_SetPropertyStr(ctx, d, "createAttribute", JS_NewCFunction(ctx, nb_dom_createAttribute, "createAttribute", 1));
@@ -401,6 +403,7 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, d, "childNodes", childNodes);
     JS_SetPropertyStr(ctx, d, "importNode", JS_NewCFunction(ctx, nb_doc_importNode, "importNode", 2));
     JS_SetPropertyStr(ctx, d, "adoptNode", JS_NewCFunction(ctx, nb_doc_adoptNode, "adoptNode", 1));
+    JS_SetPropertyStr(ctx, d, "createCDATASection", JS_NewCFunction(ctx, nb_dom_createCDATASection, "createCDATASection", 1));
 
     JS_FreeValue(ctx, dt);
     JS_FreeValue(ctx, head_el);
@@ -456,6 +459,7 @@ static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int
     }
     JS_SetPropertyStr(ctx, d, "importNode", JS_NewCFunction(ctx, nb_doc_importNode, "importNode", 2));
     JS_SetPropertyStr(ctx, d, "adoptNode", JS_NewCFunction(ctx, nb_doc_adoptNode, "adoptNode", 1));
+    JS_SetPropertyStr(ctx, d, "createCDATASection", JS_NewCFunction(ctx, nb_dom_createCDATASection, "createCDATASection", 1));
     return d;
 }
 static JSValue nb_doctype_appendChild_throw(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {

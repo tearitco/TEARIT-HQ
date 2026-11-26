@@ -660,6 +660,7 @@ static double nb_ctx_num(JSContext *ctx, JSValueConst o, const char *k, double d
 
 /* document.createComment binding extracted (Phase 1, single-TU include). */
 #include "nb_worker_dom_create_comment.c"
+#include "nb_worker_dom_create_cdatasection.c"
 
 /* document owner/DOM-exception helpers extracted (Phase 1, single-TU include). */
 #include "nb_worker_doc_node_helpers.c"

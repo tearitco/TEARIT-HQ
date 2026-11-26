@@ -15,6 +15,7 @@ static JSValue nb_live_doc_textContent_set(JSContext *ctx, JSValueConst this_val
 static JSValue nb_doc_importNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_doc_adoptNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_dom_createComment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_dom_createCDATASection(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 
 static JSValue nb_dom_createProcessingInstruction(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_dom_createAttribute(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
@@ -78,6 +79,7 @@ static void nb_install_doc_factories(JSContext *ctx, JSValue doc) {
     JS_SetPropertyStr(ctx, doc, "createElementNS", JS_NewCFunction(ctx, nb_dom_createElementNS, "createElementNS", 2));
     JS_SetPropertyStr(ctx, doc, "createTextNode", JS_NewCFunction(ctx, nb_dom_createTextNode, "createTextNode", 1));
     JS_SetPropertyStr(ctx, doc, "createComment", JS_NewCFunction(ctx, nb_dom_createComment, "createComment", 1));
+    JS_SetPropertyStr(ctx, doc, "createCDATASection", JS_NewCFunction(ctx, nb_dom_createCDATASection, "createCDATASection", 1));
     JS_SetPropertyStr(ctx, doc, "createProcessingInstruction", JS_NewCFunction(ctx, nb_dom_createProcessingInstruction, "createProcessingInstruction", 2));
     JS_SetPropertyStr(ctx, doc, "createDocumentFragment", JS_NewCFunction(ctx, nb_dom_createDocumentFragment, "createDocumentFragment", 0));
     JS_SetPropertyStr(ctx, doc, "importNode", JS_NewCFunction(ctx, nb_doc_importNode, "importNode", 2));
