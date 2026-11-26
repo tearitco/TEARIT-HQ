@@ -8,11 +8,16 @@ static JSValue nb_el_insertBefore(JSContext *ctx, JSValueConst this_val, int arg
     NbNode *n = get_this(ctx, this_val);
     if (argc < 1) return JS_ThrowTypeError(ctx, "insertBefore: argument required");
     NbNode *nn = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
-    if (!nn) return JS_ThrowTypeError(ctx, "insertBefore: new node is not a Node");
+    int nn_is_node = nn != NULL;
+    if (!nn_is_node && JS_IsObject(argv[0])) { JSValue nt=JS_GetPropertyStr(ctx,argv[0],"nodeType"); int32_t t=0; if(JS_ToInt32(ctx,&t,nt)==0 && t>0) nn_is_node=1; JS_FreeValue(ctx,nt); }
+    if (!nn_is_node) return JS_ThrowTypeError(ctx, "insertBefore: new node is not a Node");
     NbNode *rn = NULL;
+    int rn_is_node = 1; /* null/undefined is ok */
     if (argc > 1 && !JS_IsNull(argv[1]) && !JS_IsUndefined(argv[1])) {
         rn = JS_IsObject(argv[1]) ? get_node(ctx, argv[1]) : NULL;
-        if (!rn) return JS_ThrowTypeError(ctx, "insertBefore: ref node is not a Node");
+        rn_is_node = rn != NULL;
+        if (!rn_is_node && JS_IsObject(argv[1])) { JSValue nt=JS_GetPropertyStr(ctx,argv[1],"nodeType"); int32_t t=0; if(JS_ToInt32(ctx,&t,nt)==0 && t>0) rn_is_node=1; JS_FreeValue(ctx,nt); }
+        if (!rn_is_node) return JS_ThrowTypeError(ctx, "insertBefore: ref node is not a Node");
     }
     if (!n) {
         JSValue nt = JS_GetPropertyStr(ctx, this_val, "nodeType");

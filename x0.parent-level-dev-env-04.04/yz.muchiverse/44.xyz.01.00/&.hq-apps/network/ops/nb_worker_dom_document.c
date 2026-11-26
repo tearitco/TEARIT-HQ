@@ -209,12 +209,32 @@ static JSValue nb_live_doc_textContent_set(JSContext *ctx, JSValueConst this_val
  * (`Sd.createElement(...); d.innerHTML = b`). Our scratch doc reuses the
  * real createElement/createElementNS (orphan nodes) and advertises the
  * HTML namespace so ShadyDOM's namespace branch takes createElement. */
+static JSValue nb_fake_doc_firstChild(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv){
+    (void)argc;(void)argv; JSValue cn=JS_GetPropertyStr(ctx,this_val,"childNodes");
+    uint32_t len=0; JSValue lv=JS_GetPropertyStr(ctx,cn,"length"); JS_ToUint32(ctx,&len,lv); JS_FreeValue(ctx,lv);
+    if(!len){JS_FreeValue(ctx,cn); return JS_NULL;} JSValue v=JS_GetPropertyUint32(ctx,cn,0); JS_FreeValue(ctx,cn); return v;
+}
+static JSValue nb_fake_doc_lastChild(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv){
+    (void)argc;(void)argv; JSValue cn=JS_GetPropertyStr(ctx,this_val,"childNodes");
+    uint32_t len=0; JSValue lv=JS_GetPropertyStr(ctx,cn,"length"); JS_ToUint32(ctx,&len,lv); JS_FreeValue(ctx,lv);
+    if(!len){JS_FreeValue(ctx,cn); return JS_NULL;} JSValue v=JS_GetPropertyUint32(ctx,cn,len-1); JS_FreeValue(ctx,cn); return v;
+}
+static JSValue nb_fake_doc_null(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv){ (void)ctx;(void)this_val;(void)argc;(void)argv; return JS_NULL; }
 static JSValue make_fake_doc(JSContext *ctx) {
     JSValue d = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, d, "namespaceURI", JS_NewString(ctx, "http://www.w3.org/1999/xhtml"));
     JS_SetPropertyStr(ctx, d, "contentType", JS_NewString(ctx, "text/html"));
     JS_SetPropertyStr(ctx, d, "nodeType", JS_NewInt32(ctx, 9));
     JS_SetPropertyStr(ctx, d, "nodeName", JS_NewString(ctx, "#document"));
+    {
+        JSAtom a;
+        a=JS_NewAtom(ctx,"firstChild"); JS_DefinePropertyGetSet(ctx,d,a,JS_NewCFunction(ctx,nb_fake_doc_firstChild,"get firstChild",0),JS_UNDEFINED,JS_PROP_C_W_E); JS_FreeAtom(ctx,a);
+        a=JS_NewAtom(ctx,"lastChild");  JS_DefinePropertyGetSet(ctx,d,a,JS_NewCFunction(ctx,nb_fake_doc_lastChild,"get lastChild",0),JS_UNDEFINED,JS_PROP_C_W_E); JS_FreeAtom(ctx,a);
+        a=JS_NewAtom(ctx,"parentNode"); JS_DefinePropertyGetSet(ctx,d,a,JS_NewCFunction(ctx,nb_fake_doc_null,"get parentNode",0),JS_UNDEFINED,JS_PROP_C_W_E); JS_FreeAtom(ctx,a);
+        a=JS_NewAtom(ctx,"parentElement"); JS_DefinePropertyGetSet(ctx,d,a,JS_NewCFunction(ctx,nb_fake_doc_null,"get parentElement",0),JS_UNDEFINED,JS_PROP_C_W_E); JS_FreeAtom(ctx,a);
+        a=JS_NewAtom(ctx,"nextSibling"); JS_DefinePropertyGetSet(ctx,d,a,JS_NewCFunction(ctx,nb_fake_doc_null,"get nextSibling",0),JS_UNDEFINED,JS_PROP_C_W_E); JS_FreeAtom(ctx,a);
+        a=JS_NewAtom(ctx,"previousSibling"); JS_DefinePropertyGetSet(ctx,d,a,JS_NewCFunction(ctx,nb_fake_doc_null,"get previousSibling",0),JS_UNDEFINED,JS_PROP_C_W_E); JS_FreeAtom(ctx,a);
+    }
     {
         JSAtom nm = JS_NewAtom(ctx, "textContent");
         JS_DefinePropertyGetSet(ctx, d, nm,
