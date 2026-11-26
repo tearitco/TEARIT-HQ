@@ -271,6 +271,33 @@ static JSValue nb_Document_ctor(JSContext *ctx, JSValueConst new_target, int arg
     return d;
 }
 
+static JSValue nb_fake_doctype_remove(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue doc = JS_GetPropertyStr(ctx, this_val, "ownerDocument");
+    if (JS_IsObject(doc)) {
+        JSValue cn = JS_GetPropertyStr(ctx, doc, "childNodes");
+        if (JS_IsArray(ctx, cn)) {
+            JSValue lenv = JS_GetPropertyStr(ctx, cn, "length");
+            uint32_t n = 0; JS_ToUint32(ctx, &n, lenv); JS_FreeValue(ctx, lenv);
+            JSValue newArr = JS_NewArray(ctx);
+            uint32_t w = 0;
+            for (uint32_t i = 0; i < n; i++) {
+                JSValue c = JS_GetPropertyUint32(ctx, cn, i);
+                if (JS_StrictEq(ctx, c, this_val)) { JS_FreeValue(ctx, c); continue; }
+                JS_SetPropertyUint32(ctx, newArr, w++, c);
+            }
+            JS_SetPropertyStr(ctx, doc, "childNodes", newArr);
+            /* update doctype if it was this node */
+            JSValue dt = JS_GetPropertyStr(ctx, doc, "doctype");
+            if (JS_StrictEq(ctx, dt, this_val)) { JS_FreeValue(ctx, dt); JS_SetPropertyStr(ctx, doc, "doctype", JS_NULL); }
+            else JS_FreeValue(ctx, dt);
+        }
+        JS_FreeValue(ctx, cn);
+    }
+    JS_FreeValue(ctx, doc);
+    JS_SetPropertyStr(ctx, this_val, "parentNode", JS_NULL);
+    return JS_UNDEFINED;
+}
 static JSValue nb_fake_doctype_clone(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
     JSValue dt = JS_NewObject(ctx);
@@ -284,6 +311,7 @@ static JSValue nb_fake_doctype_clone(JSContext *ctx, JSValueConst this_val, int 
     JS_SetPropertyStr(ctx, dt, "systemId", sys);
     JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_NULL);
     JS_SetPropertyStr(ctx, dt, "cloneNode", JS_NewCFunction(ctx, nb_fake_doctype_clone, "cloneNode", 1));
+    JS_SetPropertyStr(ctx, dt, "remove", JS_NewCFunction(ctx, nb_fake_doctype_remove, "remove", 0));
     return dt;
 }
 static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
@@ -307,6 +335,7 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, d));
     JS_SetPropertyStr(ctx, dt, "cloneNode", JS_NewCFunction(ctx, nb_fake_doctype_clone, "cloneNode", 1));
+    JS_SetPropertyStr(ctx, dt, "remove", JS_NewCFunction(ctx, nb_fake_doctype_remove, "remove", 0));
     {
         JSValue glob = JS_GetGlobalObject(ctx);
         JSValue dt_ctor = JS_GetPropertyStr(ctx, glob, "DocumentType");
