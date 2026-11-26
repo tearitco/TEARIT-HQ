@@ -9,6 +9,9 @@ static JSValue nb_el_removeChild(JSContext *ctx, JSValueConst this_val, int argc
     NbNode *ch = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
     if (!ch) return JS_ThrowTypeError(ctx, "removeChild: argument is not a Node");
     if (!n) {
+        JSValue nt = JS_GetPropertyStr(ctx, this_val, "nodeType");
+        int32_t t=0; JS_ToInt32(ctx,&t,nt); JS_FreeValue(ctx,nt);
+        if (t>0 && t!=1 && t!=9 && t!=11) return nb_throw_hierarchy(ctx, "HierarchyRequestError: parent cannot have children");
         if (nbi_js_is_doc(ctx, this_val)) {
             JSValue cn = JS_GetPropertyStr(ctx, this_val, "childNodes");
             uint32_t clen=0; JSValue lv=JS_GetPropertyStr(ctx,cn,"length"); JS_ToUint32(ctx,&clen,lv); JS_FreeValue(ctx,lv);
