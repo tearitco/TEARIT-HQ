@@ -1,14 +1,25 @@
 /* nb_worker_append_child.c - appendChild helper (mechanical extract, single-TU include) */
+#ifndef NBI_APPEND
+#define NBI_APPEND 0
+#endif
+static int nbi_js_is_doc(JSContext *ctx, JSValueConst v);
+static int nbi_do(JSContext *ctx, int argc, JSValueConst *argv, NbNode *self, int mode, JSValueConst this_val);
 static JSValue nb_el_appendChild(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (argc < 1) return JS_ThrowTypeError(ctx, "appendChild: argument required");
+    if (!n) {
+        if (nbi_js_is_doc(ctx, this_val)) {
+            if (nbi_do(ctx, argc, argv, NULL, NBI_APPEND, this_val) < 0) return JS_EXCEPTION;
+            return JS_DupValue(ctx, argv[0]);
+        }
+        return JS_NULL;
+    }
     NbNode *ch = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
     if (!ch) return JS_ThrowTypeError(ctx, "appendChild: argument is not a Node");
-    if (n && n->tag && !strcmp(n->tag, "template")) {   /* appends land in content */
+    if (n->tag && !strcmp(n->tag, "template")) {   /* appends land in content */
         NbNode *frag = nb_template_content_frag(ctx, this_val, n);
         if (frag) n = frag;
     }
-    if (!n) return JS_NULL;
     if (ch == n) return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot append self");
     /* Parent must be able to contain children: Document, DocumentFragment, Element. */
     if (!n->tag || !n->tag[0]) {

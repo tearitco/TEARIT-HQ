@@ -147,6 +147,42 @@ static int nbi_do(JSContext *ctx, int argc, JSValueConst *argv, NbNode *self, in
             for (int i = 0; i < argc; i++) {
                 if (nbi_validate_fake_doc(ctx, this_val, nodes[i], mode) < 0) { free(nodes); return -1; }
             }
+            if (mode == NBI_APPEND || mode == NBI_PREPEND) {
+                JSValue ch = JS_GetPropertyStr(ctx, this_val, "childNodes");
+                if (!JS_IsArray(ctx, ch)) { JS_FreeValue(ctx, ch); ch = JS_NewArray(ctx); JS_SetPropertyStr(ctx, this_val, "childNodes", JS_DupValue(ctx, ch)); }
+                uint32_t clen=0; JSValue lv=JS_GetPropertyStr(ctx,ch,"length"); JS_ToUint32(ctx,&clen,lv); JS_FreeValue(ctx,lv);
+                uint32_t ins = (mode==NBI_PREPEND)?0:clen;
+                /* build insertion list */
+                JSValue insArr = JS_NewArray(ctx); uint32_t ic=0;
+                for (int i=0;i<argc;i++) {
+                    NbNode *n = nodes[i]; JSValue v = JS_DupValue(ctx, argv[i]);
+                    if (n && nb_is_doc_fragment_node(n)) {
+                        JS_FreeValue(ctx,v);
+                        for (NbNode *fc=n->first_child; fc; fc=fc->next_sibling) { JS_SetPropertyUint32(ctx,insArr,ic++,push_node(ctx,fc)); }
+                        NbNode *fc=n->first_child; n->first_child=n->last_child=NULL;
+                        while(fc){NbNode *nx=fc->next_sibling; fc->parent=NULL; fc->next_sibling=NULL; fc=nx;}
+                        orphan_add(n);
+                    } else {
+                        NbNode *vn = JS_IsObject(v) ? get_node(ctx,v) : NULL;
+                        JS_FreeValue(ctx, v);
+                        if (vn) { node_detach(vn); orphan_remove(vn); JS_SetPropertyUint32(ctx, insArr, ic++, push_node(ctx,vn)); }
+                        else if (n) { JS_SetPropertyUint32(ctx, insArr, ic++, push_node(ctx,n)); }
+                    }
+                }
+                /* shift and insert */
+                if (ins < clen) {
+                    for (uint32_t j=clen; j>ins; j--) { JSValue mv=JS_GetPropertyUint32(ctx,ch,j-1); JS_SetPropertyUint32(ctx,ch,j-1+ic,mv); }
+                }
+                for (uint32_t j=0;j<ic;j++){ JSValue iv=JS_GetPropertyUint32(ctx,insArr,j); JS_SetPropertyUint32(ctx,ch,ins+j,iv); }
+                JS_FreeValue(ctx,insArr);
+                /* update documentElement/doctype */
+                JSValue de=JS_UNDEFINED, dt=JS_UNDEFINED;
+                uint32_t nlen=clen+ic;
+                for(uint32_t j=0;j<nlen;j++){ JSValue cv=JS_GetPropertyUint32(ctx,ch,j); JSValue nt=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t t=0; JS_ToInt32(ctx,&t,nt); JS_FreeValue(ctx,nt); if(t==1){JS_FreeValue(ctx,de); de=JS_DupValue(ctx,cv);} if(t==10){JS_FreeValue(ctx,dt); dt=JS_DupValue(ctx,cv);} JS_FreeValue(ctx,cv); }
+                if(!JS_IsUndefined(de)){ JS_SetPropertyStr(ctx,this_val,"documentElement",de);} else {JS_FreeValue(ctx,de);}
+                if(!JS_IsUndefined(dt)){ JS_SetPropertyStr(ctx,this_val,"doctype",dt);} else {JS_FreeValue(ctx,dt);}
+                JS_FreeValue(ctx,ch);
+            }
             free(nodes);
         }
         return 0;
