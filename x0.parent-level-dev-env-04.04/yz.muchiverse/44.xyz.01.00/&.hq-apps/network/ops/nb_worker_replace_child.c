@@ -3,9 +3,13 @@ static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int arg
     NbNode *n = get_this(ctx, this_val);
     if (argc < 2) return JS_ThrowTypeError(ctx, "replaceChild: two arguments required");
     NbNode *nn = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
-    if (!nn) return JS_ThrowTypeError(ctx, "replaceChild: new child is not a Node");
+    int nn_is_node = nn != NULL;
+    if (!nn_is_node && JS_IsObject(argv[0])) { JSValue nt=JS_GetPropertyStr(ctx,argv[0],"nodeType"); int32_t t=0; if(JS_ToInt32(ctx,&t,nt)==0 && t>0) nn_is_node=1; JS_FreeValue(ctx,nt); }
+    if (!nn_is_node) return JS_ThrowTypeError(ctx, "replaceChild: new child is not a Node");
     NbNode *on = JS_IsObject(argv[1]) ? get_node(ctx, argv[1]) : NULL;
-    if (!on) return JS_ThrowTypeError(ctx, "replaceChild: old child is not a Node");
+    int on_is_node = on != NULL;
+    if (!on_is_node && JS_IsObject(argv[1])) { JSValue nt=JS_GetPropertyStr(ctx,argv[1],"nodeType"); int32_t t=0; if(JS_ToInt32(ctx,&t,nt)==0 && t>0) on_is_node=1; JS_FreeValue(ctx,nt); }
+    if (!on_is_node) return JS_ThrowTypeError(ctx, "replaceChild: old child is not a Node");
     if (!n) {
         JSValue nt = JS_GetPropertyStr(ctx, this_val, "nodeType");
         int32_t t=0; JS_ToInt32(ctx,&t,nt); JS_FreeValue(ctx,nt);
@@ -39,11 +43,44 @@ static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int arg
     if (!n->tag || !n->tag[0])
         return nb_throw_hierarchy(ctx, "HierarchyRequestError: parent cannot have children");
     /* spec ordering: ancestor check before checking old child is child of parent */
-    if (nn != on && nb_node_is_ancestor(nn, n))
+    if (nn && nn != on && nb_node_is_ancestor(nn, n))
         return nb_throw_hierarchy(ctx, "HierarchyRequestError: node is an ancestor of parent");
     if (!is_child_of(n, on))
         return nb_throw_notfound(ctx, "NotFoundError: the old child is not a child of this element");
-    if (nn == on) return push_node(ctx, on); /* no-op */
+    if (nn && nn == on) return push_node(ctx, on); /* no-op */
+    /* node type must be insertable */
+    {
+        int ok_type = 0;
+        if (nn) {
+            const char *tg = nn->tag ? nn->tag : "";
+            ok_type = nb_is_doc_fragment_node(nn) || (nn->tag && nn->tag[0] && nn->tag[0] != '#')
+                || !strcmp(tg,"#text") || !strcmp(tg,"#comment") || !strcmp(tg,"#pi")
+                || !strcmp(tg,"#doctype") || !strcmp(tg,"#cdata-section");
+        } else {
+            JSValue ntv = JS_GetPropertyStr(ctx, argv[0], "nodeType");
+            int32_t ntype=0; JS_ToInt32(ctx,&ntype,ntv); JS_FreeValue(ctx,ntv);
+            ok_type = (ntype==1||ntype==3||ntype==4||ntype==7||ntype==8||ntype==10||ntype==11);
+        }
+        if (!ok_type) return nb_throw_hierarchy(ctx, "HierarchyRequestError: node type cannot be inserted");
+    }
+    /* node type valid for parent type */
+    {
+        int parent_is_doc = (n->tag && !strcmp(n->tag,"#document"));
+        int ntype = 0;
+        if (nn) {
+            const char *tg = nn->tag ? nn->tag : "";
+            if (!strcmp(tg,"#text")) ntype=3;
+            else if (!strcmp(tg,"#doctype")) ntype=10;
+        } else {
+            JSValue ntv = JS_GetPropertyStr(ctx, argv[0], "nodeType");
+            JS_ToInt32(ctx,&ntype,ntv); JS_FreeValue(ctx,ntv);
+        }
+        if (ntype==3 && parent_is_doc)
+            return nb_throw_hierarchy(ctx, "HierarchyRequestError: Text cannot be child of Document");
+        if (ntype==10 && !parent_is_doc)
+            return nb_throw_hierarchy(ctx, "HierarchyRequestError: Doctype parent must be Document");
+    }
+    if (!nn) return nb_throw_hierarchy(ctx, "HierarchyRequestError: unsupported node type");
     if (nb_is_doc_fragment_node(nn)) {
         NbNode *on_prev = NULL, *on_next = on->next_sibling;
         for (NbNode *c = n->first_child; c && c != on; c = c->next_sibling)
