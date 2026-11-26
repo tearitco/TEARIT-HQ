@@ -170,17 +170,19 @@ static int nbi_do(JSContext *ctx, int argc, JSValueConst *argv, NbNode *self, in
         if (!n) continue;
         if (nbi_validate(ctx, into, n, mode) < 0) { free(nodes); return -1; }
     }
+    NbNode *ref = (mode == NBI_APPEND || mode == NBI_REPLACE_CHILDREN) ? NULL : anchor;
     for (int i = 0; i < argc; i++) {
         NbNode *n = nodes[i];
         if (!n) continue;
+        if (n == ref) ref = ref->next_sibling;
         if (nb_is_doc_fragment_node(n)) {
-            nb_insert_fragment_children(NULL, into, n, (mode == NBI_APPEND || mode == NBI_REPLACE_CHILDREN) ? NULL : anchor);
+            nb_insert_fragment_children(NULL, into, n, (mode == NBI_APPEND || mode == NBI_REPLACE_CHILDREN) ? NULL : ref);
             orphan_add(n);
             continue;
         }
         node_detach(n);
         orphan_remove(n);
-        local_insert_before(into, n, (mode == NBI_APPEND || mode == NBI_REPLACE_CHILDREN) ? NULL : anchor);
+        local_insert_before(into, n, (mode == NBI_APPEND || mode == NBI_REPLACE_CHILDREN) ? NULL : ref);
     }
     free(nodes);
     return 0;
