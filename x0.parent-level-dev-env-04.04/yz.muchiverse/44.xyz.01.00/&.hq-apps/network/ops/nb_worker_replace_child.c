@@ -1,4 +1,5 @@
 /* nb_worker_replace_child.c - Node.replaceChild (mechanical extract, single-TU include) */
+static int nb_node_type_of(const NbNode *n);
 static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (argc < 2) return JS_ThrowTypeError(ctx, "replaceChild: two arguments required");
@@ -20,14 +21,38 @@ static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int arg
             int oldi=-1;
             for(uint32_t i=0;i<clen;i++){ JSValue cv=JS_GetPropertyUint32(ctx,cn,i); int eq=JS_StrictEq(ctx,cv,argv[1]); JS_FreeValue(ctx,cv); if(eq){oldi=(int)i;break;} }
             if(oldi<0){ JS_FreeValue(ctx,cn); return nb_throw_notfound(ctx, "NotFoundError: the old child is not a child of this element"); }
-            /* simple replace: remove old, insert new at same index */
+            JSValue nnt = JS_GetPropertyStr(ctx, argv[0], "nodeType");
+            int32_t nntype=0; JS_ToInt32(ctx,&nntype,nnt); JS_FreeValue(ctx,nnt);
+            if (nntype==9 || nntype==3 || nntype==4) { JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); }
+            if (nntype==11) {
+                /* fragment: reject if contains text or >1 element or element when doc has element other than old */
+                int frag_elems=0, frag_text=0;
+                NbNode *nnf = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
+                if (nnf) { for(NbNode *fc=nnf->first_child;fc;fc=fc->next_sibling){ int ft=nb_node_type_of(fc); if(ft==1)frag_elems++; if(ft==3||ft==4)frag_text++; } }
+                else {
+                    JSValue fcn=JS_GetPropertyStr(ctx,argv[0],"childNodes"); JSValue flv=JS_GetPropertyStr(ctx,fcn,"length"); uint32_t fl=0; JS_ToUint32(ctx,&fl,flv); JS_FreeValue(ctx,flv);
+                    for(uint32_t fi=0;fi<fl;fi++){ JSValue fcv=JS_GetPropertyUint32(ctx,fcn,fi); JSValue fnt=JS_GetPropertyStr(ctx,fcv,"nodeType"); int32_t ftn=0; JS_ToInt32(ctx,&ftn,fnt); JS_FreeValue(ctx,fnt); JS_FreeValue(ctx,fcv); if(ftn==1)frag_elems++; if(ftn==3||ftn==4)frag_text++; }
+                    JS_FreeValue(ctx,fcn);
+                }
+                if (frag_text>0 || frag_elems>1) { JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); }
+                if (frag_elems==1) {
+                    for(uint32_t i=0;i<clen;i++){ if((int)i==oldi) continue; JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ctn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t ct=0; JS_ToInt32(ctx,&ct,ctn); JS_FreeValue(ctx,ctn); JS_FreeValue(ctx,cv); if(ct==1){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); } }
+                }
+            }
+            if (nntype==1) {
+                for(uint32_t i=0;i<clen;i++){ if((int)i==oldi) continue; JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ctn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t ct=0; JS_ToInt32(ctx,&ct,ctn); JS_FreeValue(ctx,ctn); JS_FreeValue(ctx,cv); if(ct==1){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); } }
+            }
+            if (nntype==10) {
+                for(uint32_t i=0;i<clen;i++){ if((int)i==oldi) continue; JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ctn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t ct=0; JS_ToInt32(ctx,&ct,ctn); JS_FreeValue(ctx,ctn); JS_FreeValue(ctx,cv); if(ct==10){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); } }
+            }
+            /* simple replace: remove old, insert new at same index (no fragment expansion for simplicity) */
             NbNode *nn2 = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
             if (nn2) { node_detach(nn2); orphan_remove(nn2); }
             JSValue oldv = JS_GetPropertyUint32(ctx,cn,(uint32_t)oldi);
             JS_SetPropertyUint32(ctx,cn,(uint32_t)oldi, JS_DupValue(ctx,argv[0]));
             /* update documentElement/doctype */
             JSValue de=JS_NULL, dt=JS_NULL; int hasde=0, hasdt=0;
-            for(uint32_t i=0;i<clen;i++){ JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ntn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t tt=0; JS_ToInt32(ctx,&tt,ntn); JS_FreeValue(ctx,ntn); if(tt==1&&!hasde){JS_FreeValue(ctx,de);de=JS_DupValue(ctx,cv);hasde=1;} if(tt==10&&!hasdt){JS_FreeValue(ctx,dt);dt=JS_DupValue(ctx,cv);hasdt=1;} JS_FreeValue(ctx,cv); }
+            for(uint32_t i=0;i<clen;i++){ JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ntn2=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t tt=0; JS_ToInt32(ctx,&tt,ntn2); JS_FreeValue(ctx,ntn2); if(tt==1&&!hasde){JS_FreeValue(ctx,de);de=JS_DupValue(ctx,cv);hasde=1;} if(tt==10&&!hasdt){JS_FreeValue(ctx,dt);dt=JS_DupValue(ctx,cv);hasdt=1;} JS_FreeValue(ctx,cv); }
             JS_SetPropertyStr(ctx,this_val,"documentElement",de);
             JS_SetPropertyStr(ctx,this_val,"doctype",dt);
             JS_FreeValue(ctx,cn);
