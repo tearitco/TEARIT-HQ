@@ -36,14 +36,20 @@ static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int arg
                 }
                 if (frag_text>0 || frag_elems>1) { JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); }
                 if (frag_elems==1) {
-                    for(uint32_t i=0;i<clen;i++){ if((int)i==oldi) continue; JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ctn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t ct=0; JS_ToInt32(ctx,&ct,ctn); JS_FreeValue(ctx,ctn); JS_FreeValue(ctx,cv); if(ct==1){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); } }
+                    for(uint32_t i=0;i<clen;i++){ if((int)i==oldi) continue; JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ctn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t ct=0; JS_ToInt32(ctx,&ct,ctn); JS_FreeValue(ctx,ctn); JS_FreeValue(ctx,cv); if(ct==1){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); } if(ct==10 && (int)i>oldi){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); } }
                 }
             }
             if (nntype==1) {
-                for(uint32_t i=0;i<clen;i++){ if((int)i==oldi) continue; JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ctn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t ct=0; JS_ToInt32(ctx,&ct,ctn); JS_FreeValue(ctx,ctn); JS_FreeValue(ctx,cv); if(ct==1){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); } }
+                for(uint32_t i=0;i<clen;i++){ if((int)i==oldi) continue; JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ctn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t ct=0; JS_ToInt32(ctx,&ct,ctn); JS_FreeValue(ctx,ctn); JS_FreeValue(ctx,cv);
+                    if(ct==1){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); }
+                    if(ct==10 && (int)i>oldi){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); }
+                }
             }
             if (nntype==10) {
-                for(uint32_t i=0;i<clen;i++){ if((int)i==oldi) continue; JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ctn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t ct=0; JS_ToInt32(ctx,&ct,ctn); JS_FreeValue(ctx,ctn); JS_FreeValue(ctx,cv); if(ct==10){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); } }
+                for(uint32_t i=0;i<clen;i++){ if((int)i==oldi) continue; JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ctn=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t ct=0; JS_ToInt32(ctx,&ct,ctn); JS_FreeValue(ctx,ctn); JS_FreeValue(ctx,cv);
+                    if(ct==10){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); }
+                    if(ct==1 && (int)i<oldi){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); }
+                }
             }
             /* simple replace: remove old, insert new at same index (no fragment expansion for simplicity) */
             NbNode *nn2 = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
