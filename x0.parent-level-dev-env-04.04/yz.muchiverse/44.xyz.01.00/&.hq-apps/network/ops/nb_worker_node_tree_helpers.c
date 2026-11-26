@@ -49,6 +49,7 @@ static void clear_children(NbNode *n) {
     }
 }
 static void orphan_add(NbNode *n) {
+    for (NbNode *o = g_orphans; o; o = o->next_sibling) { if (o == n) return; }
     n->next_sibling = (NbNode *)g_orphans;
     g_orphans = n;
 }
