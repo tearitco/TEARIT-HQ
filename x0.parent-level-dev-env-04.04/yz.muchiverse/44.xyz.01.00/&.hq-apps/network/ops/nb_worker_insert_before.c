@@ -1,4 +1,9 @@
 /* nb_worker_insert_before.c - Node.insertBefore (mechanical extract, single-TU include) */
+#ifndef NBI_APPEND
+#define NBI_APPEND 0
+#endif
+static int nbi_js_is_doc(JSContext *ctx, JSValueConst v);
+static int nbi_do(JSContext *ctx, int argc, JSValueConst *argv, NbNode *self, int mode, JSValueConst this_val);
 static JSValue nb_el_insertBefore(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (argc < 1) return JS_ThrowTypeError(ctx, "insertBefore: argument required");
@@ -9,7 +14,30 @@ static JSValue nb_el_insertBefore(JSContext *ctx, JSValueConst this_val, int arg
         rn = JS_IsObject(argv[1]) ? get_node(ctx, argv[1]) : NULL;
         if (!rn) return JS_ThrowTypeError(ctx, "insertBefore: ref node is not a Node");
     }
-    if (!n) return JS_NULL;
+    if (!n) {
+        if (nbi_js_is_doc(ctx, this_val)) {
+            /* ref null -> append */
+            if (argc < 2 || JS_IsNull(argv[1]) || JS_IsUndefined(argv[1])) {
+                if (nbi_do(ctx, 1, argv, NULL, NBI_APPEND, this_val) < 0) return JS_EXCEPTION;
+                return JS_DupValue(ctx, argv[0]);
+            }
+            JSValue cn = JS_GetPropertyStr(ctx, this_val, "childNodes");
+            uint32_t clen=0; JSValue lv=JS_GetPropertyStr(ctx,cn,"length"); JS_ToUint32(ctx,&clen,lv); JS_FreeValue(ctx,lv);
+            int refi=-1;
+            for(uint32_t i=0;i<clen;i++){ JSValue cv=JS_GetPropertyUint32(ctx,cn,i); int eq=JS_StrictEq(ctx,cv,argv[1]); JS_FreeValue(ctx,cv); if(eq){refi=(int)i;break;} }
+            if(refi<0){ JS_FreeValue(ctx,cn); return nb_throw_notfound(ctx,"NotFoundError: the reference node is not a child of this element"); }
+            /* simple insert: remove from old location in same doc array if present, then insert */
+            NbNode *nn2 = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
+            if (JS_IsObject(argv[0]) && nn2) { node_detach(nn2); orphan_remove(nn2); }
+            /* shift up */
+            for(uint32_t i=clen;i>(uint32_t)refi;i--){ JSValue mv=JS_GetPropertyUint32(ctx,cn,i-1); JS_SetPropertyUint32(ctx,cn,i,mv); }
+            JS_SetPropertyUint32(ctx,cn,(uint32_t)refi, JS_DupValue(ctx,argv[0]));
+            JS_SetPropertyStr(ctx,cn,"length",JS_NewUint32(ctx,clen+1));
+            JS_FreeValue(ctx,cn);
+            return JS_DupValue(ctx,argv[0]);
+        }
+        return JS_NULL;
+    }
     if (nn == n) return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot insert self");
     if (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi") || !strcmp(n->tag, "#doctype") || !strcmp(n->tag, "#cdata-section")))
         return nb_throw_hierarchy(ctx, "HierarchyRequestError: parent cannot have children");
