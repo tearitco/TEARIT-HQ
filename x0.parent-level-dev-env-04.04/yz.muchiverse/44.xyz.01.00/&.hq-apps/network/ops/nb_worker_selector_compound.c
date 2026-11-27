@@ -124,6 +124,22 @@ static int match_compound(const NbNode *n, const char *cmp) {
             char inner[256]; size_t il = (size_t)(p - is); if (il>255) il=255; memcpy(inner,is,il); inner[il]=0;
             if (*p == ')') p++;
             if (match_compound(n, inner)) return 0;
+        } else if (strncmp(p, "first-child", 11) == 0 && (p[11]==0||p[11]==':'||p[11]==' '||p[11]==']'||p[11]==',')) {
+            p += 11;
+            NbNode *par=n->parent; int ok=0; if(par){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s->tag[0]&&s->tag[0]!='#'){ ok=(s==n); break; } } }
+            if(!ok) return 0;
+        } else if (strncmp(p, "last-child", 10) == 0 && (p[10]==0||p[10]==':'||p[10]==' '||p[10]==']'||p[10]==',')) {
+            p += 10;
+            NbNode *par=n->parent; int ok=0; if(par){ NbNode *last=NULL; for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s->tag[0]&&s->tag[0]!='#') last=s; } ok=(last==n); }
+            if(!ok) return 0;
+        } else if (strncmp(p, "only-child", 10) == 0 && (p[10]==0||p[10]==':'||p[10]==' '||p[10]==']'||p[10]==',')) {
+            p += 10;
+            NbNode *par=n->parent; int cnt=0; if(par){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s->tag[0]&&s->tag[0]!='#') cnt++; } }
+            if(cnt!=1) return 0;
+        } else if (strncmp(p, "empty", 5) == 0 && (p[5]==0||p[5]==':'||p[5]==' '||p[5]==']'||p[5]==',')) {
+            p += 5;
+            int has=0; for(NbNode *c=n->first_child;c;c=c->next_sibling){ if(c->tag){ if(strcmp(c->tag,"#comment")==0||strcmp(c->tag,"#pi")==0) continue; has=1; break; } else { has=1; break; } }
+            if(has) return 0;
         } else {
             /* unsupported pseudo -> no false match */
             return 0;
