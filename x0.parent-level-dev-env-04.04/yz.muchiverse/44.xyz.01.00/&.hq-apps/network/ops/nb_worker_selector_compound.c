@@ -37,19 +37,19 @@ static int match_compound(const NbNode *n, const char *cmp) {
     char tag[64] = "", id[64] = "", clbuf[512] = "";
     const char *p = cmp;
     const char *ts = p;
-    while (*ts && (isalnum((unsigned char)*ts) || *ts == '-' || *ts == '_' || *ts == ':')) ts++;
+    while (*ts && (isalnum((unsigned char)*ts) || *ts == '-' || *ts == '_')) ts++;
     size_t tg = (size_t)(ts - p);
     if (tg && tg < 64) { memcpy(tag, p, tg); tag[tg] = 0; p = ts; }
     while (*p == '#' || *p == '.') {
         if (*p == '#') {
             p++; const char *es = p;
-            while (*es && (isalnum((unsigned char)*es) || *es == '-' || *es == '_' || *es == ':')) es++;
+            while (*es && (isalnum((unsigned char)*es) || *es == '-' || *es == '_')) es++;
             size_t d = (size_t)(es - p);
             if (d < 64) { memcpy(id, p, d); id[d] = 0; }
             p = es;
         } else {
             p++; const char *es = p;
-            while (*es && (isalnum((unsigned char)*es) || *es == '-' || *es == '_' || *es == ':')) es++;
+            while (*es && (isalnum((unsigned char)*es) || *es == '-' || *es == '_')) es++;
             size_t d = (size_t)(es - p);
             if (strlen(clbuf) + d < 510) {
                 if (clbuf[0]) strcat(clbuf, " ");
@@ -114,6 +114,20 @@ static int match_compound(const NbNode *n, const char *cmp) {
         while (*p == ' ' || *p == '\t') p++;
         if (*p == ']') p++; else return 0;
         while (*p == ' ' || *p == '\t') p++;
+    }
+    while (*p == ':') {
+        p++;
+        if (strncmp(p, "not(", 4) == 0) {
+            p += 4;
+            const char *is = p; int depth = 1;
+            while (*p && depth > 0) { if (*p=='(') depth++; else if (*p==')') depth--; if (depth>0) p++; }
+            char inner[256]; size_t il = (size_t)(p - is); if (il>255) il=255; memcpy(inner,is,il); inner[il]=0;
+            if (*p == ')') p++;
+            if (match_compound(n, inner)) return 0;
+        } else {
+            /* unsupported pseudo -> no false match */
+            return 0;
+        }
     }
     if (*p) return 0;   /* unsupported selector syntax -> no false match */
     return 1;
