@@ -80,10 +80,12 @@ static JSValue nb_dom_querySelector(JSContext *ctx, JSValueConst this_val, int a
     char *owned = NULL;
     const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     if (!sel || !g_dom_root) { JS_FreeCString(ctx, owned); return JS_NULL; }
-    for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling) {
-        NbNode *r = query_first((NbNode *)c, sel);
-        if (r) { JS_FreeCString(ctx, owned); return push_node(ctx, r); }
-    }
+    NbNode *old_scope=g_sel_scope; g_sel_scope=g_dom_root;
+    NbNode *hit = NULL;
+    for (const NbNode *c = g_dom_root->first_child; c && !hit; c = c->next_sibling)
+        hit = query_first((NbNode *)c, sel);
+    g_sel_scope = old_scope;
+    if (hit) { JS_FreeCString(ctx, owned); return push_node(ctx, hit); }
     JS_FreeCString(ctx, owned);
     return JS_NULL;
 }
@@ -91,12 +93,14 @@ static JSValue nb_dom_querySelectorAll(JSContext *ctx, JSValueConst this_val, in
     char *owned = NULL;
     const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     JSValue arr = JS_NewArray(ctx);
+    NbNode *old_scope=g_sel_scope; g_sel_scope=g_dom_root;
     if (g_dom_root && sel) {
         int i = 0;
         for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling)
             qsa_into(ctx, (NbNode *)c, sel, arr, &i);
         JS_SetPropertyStr(ctx, arr, "length", JS_NewInt32(ctx, i));
     }
+    g_sel_scope = old_scope;
     JS_FreeCString(ctx, owned);
     nb_list_proto(ctx, arr, "NodeList");
     return arr;

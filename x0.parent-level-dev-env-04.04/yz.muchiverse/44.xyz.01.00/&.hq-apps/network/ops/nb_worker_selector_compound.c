@@ -1,4 +1,5 @@
 /* nb_worker_selector_compound.c - basic selector compound matching helpers (mechanical extract, single-TU include) */
+static NbNode *g_sel_scope = NULL;
 static int nb_ascii_ieq(const char *a, const char *b) {
     while (*a && *b) {
         unsigned char ca = (unsigned char)*a, cb = (unsigned char)*b;
@@ -140,6 +141,9 @@ static int match_compound(const NbNode *n, const char *cmp) {
             p += 5;
             int has=0; for(NbNode *c=n->first_child;c;c=c->next_sibling){ if(c->tag){ if(strcmp(c->tag,"#comment")==0||strcmp(c->tag,"#pi")==0) continue; has=1; break; } else { has=1; break; } }
             if(has) return 0;
+        } else if (strncmp(p, "scope", 5) == 0 && (p[5]==0||p[5]==':'||p[5]==' '||p[5]==']'||p[5]==',')) {
+            p += 5;
+            if (n != g_sel_scope) return 0;
         } else {
             /* unsupported pseudo -> no false match */
             return 0;

@@ -13,7 +13,9 @@ static JSValue nb_el_matches(JSContext *ctx, JSValueConst this_val, int argc, JS
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
     const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    NbNode *old_scope = g_sel_scope; g_sel_scope = n;
     int r = (n && sel) ? match_any_selector(n, sel) : 0;
+    g_sel_scope = old_scope;
     JS_FreeCString(ctx, owned);
     return JS_NewBool(ctx, r);
 }
@@ -22,9 +24,11 @@ static JSValue nb_el_closest(JSContext *ctx, JSValueConst this_val, int argc, JS
     char *owned = NULL;
     const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     NbNode *hit = NULL;
+    NbNode *old_scope = g_sel_scope; g_sel_scope = n;
     if (n && sel)
         for (NbNode *p = n; p; p = p->parent)
             if (match_any_selector(p, sel)) { hit = p; break; }
+    g_sel_scope = old_scope;
     JS_FreeCString(ctx, owned);
     return hit ? push_node(ctx, hit) : JS_NULL;
 }
