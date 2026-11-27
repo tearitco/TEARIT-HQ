@@ -60,11 +60,12 @@ static JSValue nb_el_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_va
         for (NbNode *c = n->first_child; c; c = c->next_sibling)
             collect_tagns_into(ctx, c, ns, local, arr, &i);
     }
-    JS_FreeCString(ctx, ns_owned);
-    JS_FreeCString(ctx, local_owned);
     nb_list_set_length(ctx, arr, (uint32_t)i);
     nb_list_proto(ctx, arr, "HTMLCollection");
     nb_hc_add_named_props(ctx, arr);
+    nb_make_live_tagns(ctx, arr, this_val, ns, local);
+    JS_FreeCString(ctx, ns_owned);
+    JS_FreeCString(ctx, local_owned);
     return arr;
 }
 static JSValue nb_el_getElementsByClassName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {

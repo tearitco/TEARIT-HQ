@@ -51,6 +51,41 @@ static void collect_tagns_into(JSContext *ctx, NbNode *n, const char *ns, const 
     for (const NbNode *c = n->first_child; c; c = c->next_sibling)
         collect_tagns_into(ctx, (NbNode *)c, ns, local, arr, i);
 }
+
+static JSValue nb_live_refresh_tagns(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue rv = JS_GetPropertyStr(ctx, this_val, "__nb_live_root");
+    NbNode *root = NULL;
+    if (JS_IsNull(rv) || JS_IsUndefined(rv)) root = g_dom_root; /* document */
+    else if (JS_IsObject(rv)) root = get_node(ctx, rv);
+    JS_FreeValue(ctx, rv);
+    JSValue nv = JS_GetPropertyStr(ctx, this_val, "__nb_live_ns");
+    JSValue lv = JS_GetPropertyStr(ctx, this_val, "__nb_live_local");
+    const char *ns = JS_IsString(nv) ? JS_ToCString(ctx, nv) : NULL;
+    const char *local = JS_IsString(lv) ? JS_ToCString(ctx, lv) : NULL;
+    /* clear old indexed props */
+    JSValue oldlv = JS_GetPropertyStr(ctx, this_val, "length");
+    uint32_t oldlen = 0; JS_ToUint32(ctx, &oldlen, oldlv); JS_FreeValue(ctx, oldlv);
+    for (uint32_t k = 0; k < oldlen; k++) { JSAtom ak = JS_NewAtomUInt32(ctx, k); JS_DeleteProperty(ctx, this_val, ak, 0); JS_FreeAtom(ctx, ak); }
+    int i = 0;
+    if (root) {
+        for (NbNode *c = root->first_child; c; c = c->next_sibling)
+            collect_tagns_into(ctx, c, ns, local, (JSValue)this_val, &i);
+    }
+    JS_FreeCString(ctx, ns); JS_FreeCString(ctx, local);
+    JS_FreeValue(ctx, nv); JS_FreeValue(ctx, lv);
+    nb_list_set_length(ctx, (JSValue)this_val, (uint32_t)i);
+    nb_hc_add_named_props(ctx, (JSValue)this_val);
+    return JS_UNDEFINED;
+}
+static void nb_make_live_tagns(JSContext *ctx, JSValue arr, JSValue root, const char *ns, const char *local) {
+    JS_SetPropertyStr(ctx, arr, "__nb_live_root", JS_DupValue(ctx, root));
+    if (ns) JS_SetPropertyStr(ctx, arr, "__nb_live_ns", JS_NewString(ctx, ns));
+    else JS_SetPropertyStr(ctx, arr, "__nb_live_ns", JS_NULL);
+    if (local) JS_SetPropertyStr(ctx, arr, "__nb_live_local", JS_NewString(ctx, local));
+    else JS_SetPropertyStr(ctx, arr, "__nb_live_local", JS_NULL);
+    JS_SetPropertyStr(ctx, arr, "__nb_live_refresh", JS_NewCFunction(ctx, nb_live_refresh_tagns, "__nb_live_refresh", 0));
+}
 static JSValue nb_dom_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *ns_owned = NULL, *local_owned = NULL;
     const char *ns = NULL, *local = NULL;
@@ -63,11 +98,12 @@ static JSValue nb_dom_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_v
         for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling)
             collect_tagns_into(ctx, (NbNode *)c, ns, local, arr, &i);
     }
-    JS_FreeCString(ctx, ns_owned);
-    JS_FreeCString(ctx, local_owned);
     nb_list_set_length(ctx, arr, (uint32_t)i);
     nb_list_proto(ctx, arr, "HTMLCollection");
     nb_hc_add_named_props(ctx, arr);
+    nb_make_live_tagns(ctx, arr, JS_NULL, ns, local);
+    JS_FreeCString(ctx, ns_owned);
+    JS_FreeCString(ctx, local_owned);
     return arr;
 }
 static void qsa_into(JSContext *ctx, NbNode *n, const char *sel, JSValue arr, int *i) {

@@ -28,6 +28,20 @@ static JSValue nb_list_len_sym(JSContext *ctx) {
 }
 static JSValue nb_list_length(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
+    /* Live collections refresh on length access. */
+    JSValue guard = JS_GetPropertyStr(ctx, this_val, "__nb_live_refreshing");
+    int refreshing = JS_ToBool(ctx, guard);
+    JS_FreeValue(ctx, guard);
+    if (!refreshing) {
+        JSValue refresher = JS_GetPropertyStr(ctx, this_val, "__nb_live_refresh");
+        if (JS_IsFunction(ctx, refresher)) {
+            JS_SetPropertyStr(ctx, this_val, "__nb_live_refreshing", JS_NewBool(ctx, 1));
+            JSValue rv = JS_Call(ctx, refresher, this_val, 0, NULL);
+            JS_FreeValue(ctx, rv);
+            JS_SetPropertyStr(ctx, this_val, "__nb_live_refreshing", JS_NewBool(ctx, 0));
+        }
+        JS_FreeValue(ctx, refresher);
+    }
     JSValue sym = nb_list_len_sym(ctx);
     JSAtom a = JS_ValueToAtom(ctx, sym);
     JSPropertyDescriptor desc;
@@ -85,8 +99,19 @@ static JSValue nb_list_namedItem(JSContext *ctx, JSValueConst this_val, int argc
 static void nb_list_set_length(JSContext *ctx, JSValue arr, uint32_t len) {
     JSValue sym = nb_list_len_sym(ctx);
     JSAtom a = JS_ValueToAtom(ctx, sym);
-    JS_DefinePropertyValue(ctx, arr, a, JS_NewUint32(ctx, len),
-        JS_PROP_HAS_VALUE); /* non-enumerable, non-configurable */
+    JSPropertyDescriptor desc;
+    int has = JS_GetOwnProperty(ctx, &desc, arr, a);
+    if (has > 0) {
+        JS_FreeValue(ctx, desc.value);
+        JS_FreeValue(ctx, desc.getter);
+        JS_FreeValue(ctx, desc.setter);
+        /* update existing writable prop */
+        JS_DefinePropertyValue(ctx, arr, a, JS_NewUint32(ctx, len),
+            JS_PROP_HAS_VALUE | JS_PROP_WRITABLE);
+    } else {
+        JS_DefinePropertyValue(ctx, arr, a, JS_NewUint32(ctx, len),
+            JS_PROP_HAS_VALUE | JS_PROP_WRITABLE);
+    }
     JS_FreeAtom(ctx, a);
     JS_FreeValue(ctx, sym);
 }

@@ -53,12 +53,16 @@ static JSValue nb_frag_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_
     if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) ns = ns_owned = JS_ToCString(ctx, argv[0]);
     if (argc > 1 && !JS_IsNull(argv[1]) && !JS_IsUndefined(argv[1])) local = local_owned = JS_ToCString(ctx, argv[1]);
     /* ns "" means null namespace per DOM; keep as "" */
-    JSValue arr = JS_NewArray(ctx);
+    JSValue arr = JS_NewObject(ctx);
+    int i = 0;
     if (n) {
-        int i = 0;
-        collect_tagns_into(ctx, n, ns, local, arr, &i);
-        JS_SetPropertyStr(ctx, arr, "length", JS_NewInt32(ctx, i));
+        for (NbNode *c = n->first_child; c; c = c->next_sibling)
+            collect_tagns_into(ctx, c, ns, local, arr, &i);
     }
+    nb_list_set_length(ctx, arr, (uint32_t)i);
+    nb_list_proto(ctx, arr, "HTMLCollection");
+    nb_hc_add_named_props(ctx, arr);
+    nb_make_live_tagns(ctx, arr, this_val, ns, local);
     JS_FreeCString(ctx, ns_owned);
     JS_FreeCString(ctx, local_owned);
     return arr;
