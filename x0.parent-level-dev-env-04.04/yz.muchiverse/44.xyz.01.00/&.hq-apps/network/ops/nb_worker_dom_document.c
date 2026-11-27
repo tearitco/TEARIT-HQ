@@ -83,15 +83,11 @@ static JSValue nb_dom_createElementNS(JSContext *ctx, JSValueConst this_val, int
         ns = ns_owned;
         ns_is_null = 0;
     }
+    if (!ns_is_null && ns && ns[0] == 0) ns_is_null = 1; /* empty string -> null namespace */
     const char *qname_in = (argc > 1 && JS_IsString(argv[1])) ? (qn_owned = JS_ToCString(ctx, argv[1])) : "";
 
-    /* In HTML documents, qualifiedName is ASCII-lowercased for the HTML namespace. */
-    char *qname_norm = NULL;
-    int is_html_ns = (!ns_is_null && ns && strcmp(ns, "http://www.w3.org/1999/xhtml") == 0);
-    if (is_html_ns)
-        qname_norm = nb_ascii_lower_dup(qname_in);
-    else
-        qname_norm = strdup(qname_in ? qname_in : "");
+    /* createElementNS preserves qualifiedName case; do not lowercase. */
+    char *qname_norm = strdup(qname_in ? qname_in : "");
 
     const char *prefix = NULL, *local = NULL;
     size_t prefix_len = 0;
@@ -107,7 +103,7 @@ static JSValue nb_dom_createElementNS(JSContext *ctx, JSValueConst this_val, int
     }
     /* Canonical internal tag: lowercase local name for matching heuristics. */
     n->tag = nb_ascii_lower_dup(local);
-    n->ns = ns_is_null ? NULL : strdup(ns ? ns : "");
+    n->ns = ns_is_null ? strdup("") : strdup(ns ? ns : "");
     n->local_name = strdup(local ? local : "");
     n->qname = strdup(qname_norm);
     (void)prefix; (void)prefix_len; /* prefix derived from qname when exposed */
@@ -457,7 +453,7 @@ static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int
             NbNode *n = calloc(1, sizeof(*n));
             if (n) {
                 n->tag = nb_ascii_lower_dup(local);
-                n->ns = ns_is_null ? NULL : strdup(ns ? ns : "");
+                n->ns = ns_is_null ? strdup("") : strdup(ns ? ns : "");
                 n->local_name = strdup(local ? local : "");
                 n->qname = strdup(qname_norm);
                 (void)prefix; (void)prefix_len;
