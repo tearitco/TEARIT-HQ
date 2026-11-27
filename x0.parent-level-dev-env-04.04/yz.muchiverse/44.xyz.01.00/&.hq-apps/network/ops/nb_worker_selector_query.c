@@ -3,7 +3,17 @@ static int match_chain(NbNode *n, char **parts, int idx) {
     if (!n) return 0;
     if (!match_compound(n, parts[idx])) return 0;
     if (idx == 0) return 1;
-    return match_chain(n->parent, parts, idx - 1);
+    /* handle child combinator: parts[idx-1] == ">" */
+    if (idx >= 2 && strcmp(parts[idx-1], ">") == 0) {
+        if (!n->parent) return 0;
+        return match_chain(n->parent, parts, idx - 2);
+    }
+    /* descendant combinator: try any ancestor */
+    if (strcmp(parts[idx-1], ">") == 0) return 0; /* malformed */
+    for (NbNode *p = n->parent; p; p = p->parent) {
+        if (match_chain(p, parts, idx - 1)) return 1;
+    }
+    return 0;
 }
 static int match_any_selector(NbNode *n, const char *sel) {
     if (!n || !sel) return 0;
