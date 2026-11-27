@@ -85,7 +85,7 @@ static int match_compound(const NbNode *n, const char *cmp) {
         } else if (*p == '=') { op = 1; p++; }
         const char *av = nb_attr_get(n, attr);
         if (op == 0) {
-            if (!av || !av[0]) return 0;
+            if (!av) return 0;
         } else {
             while (*p == ' ' || *p == '\t') p++;
             char q = 0;
