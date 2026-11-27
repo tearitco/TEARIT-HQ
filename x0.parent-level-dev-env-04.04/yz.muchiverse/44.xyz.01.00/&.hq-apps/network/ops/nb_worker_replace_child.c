@@ -59,6 +59,7 @@ static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int arg
                 for (NbNode *fc=nn2->first_child; fc; fc=fc->next_sibling) {
                     JSValue fv = push_node(ctx, fc);
                     JS_SetPropertyStr(ctx, fv, "ownerDocument", JS_DupValue(ctx, this_val));
+                    JS_SetPropertyStr(ctx, fv, "parentNode", JS_DupValue(ctx, this_val));
                     JS_SetPropertyUint32(ctx, ins, insc++, fv);
                 }
                 NbNode *fc2=nn2->first_child; nn2->first_child=nn2->last_child=NULL;
@@ -68,7 +69,7 @@ static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int arg
                 JSValue fcn=JS_GetPropertyStr(ctx,argv[0],"childNodes");
                 if (JS_IsArray(ctx,fcn)) {
                     uint32_t fl=0; JSValue flv=JS_GetPropertyStr(ctx,fcn,"length"); JS_ToUint32(ctx,&fl,flv); JS_FreeValue(ctx,flv);
-                    for(uint32_t fi=0;fi<fl;fi++){ JSValue fcv=JS_GetPropertyUint32(ctx,fcn,fi); JS_SetPropertyStr(ctx,fcv,"ownerDocument",JS_DupValue(ctx,this_val)); JS_SetPropertyUint32(ctx,ins,insc++,fcv); }
+                    for(uint32_t fi=0;fi<fl;fi++){ JSValue fcv=JS_GetPropertyUint32(ctx,fcn,fi); JS_SetPropertyStr(ctx,fcv,"ownerDocument",JS_DupValue(ctx,this_val)); JS_SetPropertyStr(ctx,fcv,"parentNode",JS_DupValue(ctx,this_val)); JS_SetPropertyUint32(ctx,ins,insc++,fcv); }
                     JS_SetPropertyStr(ctx,fcn,"length",JS_NewUint32(ctx,0));
                 }
                 JS_FreeValue(ctx,fcn);
@@ -93,7 +94,7 @@ static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int arg
                     JS_FreeValue(ctx,od);
                     JS_SetPropertyStr(ctx, argv[0], "ownerDocument", JS_DupValue(ctx, this_val));
                 }
-                JS_SetPropertyUint32(ctx, ins, insc++, JS_DupValue(ctx, argv[0]));
+                JSValue nv = JS_DupValue(ctx, argv[0]); JS_SetPropertyStr(ctx, nv, "parentNode", JS_DupValue(ctx, this_val)); JS_SetPropertyUint32(ctx, ins, insc++, nv);
             }
             JSValue oldv = JS_GetPropertyUint32(ctx,cn,(uint32_t)oldi);
             if (JS_IsObject(oldv)) { JS_SetPropertyStr(ctx, oldv, "parentNode", JS_NULL); JS_SetPropertyStr(ctx, oldv, "previousSibling", JS_NULL); JS_SetPropertyStr(ctx, oldv, "nextSibling", JS_NULL); }
