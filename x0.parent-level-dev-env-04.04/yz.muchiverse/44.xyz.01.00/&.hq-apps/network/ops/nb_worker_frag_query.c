@@ -37,12 +37,16 @@ static JSValue nb_frag_getElementsByTagName(JSContext *ctx, JSValueConst this_va
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
     const char *tag = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
-    JSValue arr = JS_NewArray(ctx);
+    JSValue arr = JS_NewObject(ctx);
+    int i = 0;
     if (n) {
-        int i = 0;
-        collect_tag_into(ctx, n, tag, arr, &i);
-        JS_SetPropertyStr(ctx, arr, "length", JS_NewInt32(ctx, i));
+        for (NbNode *c = n->first_child; c; c = c->next_sibling)
+            collect_tag_into(ctx, c, tag, arr, &i);
     }
+    nb_list_set_length(ctx, arr, (uint32_t)i);
+    nb_list_proto(ctx, arr, "HTMLCollection");
+    nb_hc_add_named_props(ctx, arr);
+    nb_make_live_tag(ctx, arr, this_val, tag);
     JS_FreeCString(ctx, owned);
     return arr;
 }
@@ -71,12 +75,16 @@ static JSValue nb_frag_getElementsByClassName(JSContext *ctx, JSValueConst this_
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
     const char *tok = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
-    JSValue arr = JS_NewArray(ctx);
+    JSValue arr = JS_NewObject(ctx);
+    int i = 0;
     if (n && tok && *tok) {
-        int i = 0;
-        collect_cls_into(ctx, n, tok, arr, &i);
-        JS_SetPropertyStr(ctx, arr, "length", JS_NewInt32(ctx, i));
+        for (NbNode *c = n->first_child; c; c = c->next_sibling)
+            collect_cls_into(ctx, c, tok, arr, &i);
     }
+    nb_list_set_length(ctx, arr, (uint32_t)i);
+    nb_list_proto(ctx, arr, "HTMLCollection");
+    nb_hc_add_named_props(ctx, arr);
+    nb_make_live_cls(ctx, arr, this_val, tok);
     JS_FreeCString(ctx, owned);
     return arr;
 }

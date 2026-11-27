@@ -41,10 +41,11 @@ static JSValue nb_el_getElementsByTagName(JSContext *ctx, JSValueConst this_val,
         for (NbNode *c = n->first_child; c; c = c->next_sibling)
             collect_tag_into(ctx, c, tag, arr, &i);   /* descendants only, as above */
     }
-    JS_FreeCString(ctx, owned);
     nb_list_set_length(ctx, arr, (uint32_t)i);
     nb_list_proto(ctx, arr, "HTMLCollection");
     nb_hc_add_named_props(ctx, arr);
+    nb_make_live_tag(ctx, arr, this_val, tag);
+    JS_FreeCString(ctx, owned);
     return arr;
 }
 static JSValue nb_el_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
@@ -78,9 +79,10 @@ static JSValue nb_el_getElementsByClassName(JSContext *ctx, JSValueConst this_va
         for (NbNode *c = n->first_child; c; c = c->next_sibling)
             collect_cls_into(ctx, c, tok, arr, &i);
     }
-    JS_FreeCString(ctx, owned);
     nb_list_set_length(ctx, arr, (uint32_t)i);
     nb_list_proto(ctx, arr, "HTMLCollection");
     nb_hc_add_named_props(ctx, arr);
+    nb_make_live_cls(ctx, arr, this_val, tok);
+    JS_FreeCString(ctx, owned);
     return arr;
 }

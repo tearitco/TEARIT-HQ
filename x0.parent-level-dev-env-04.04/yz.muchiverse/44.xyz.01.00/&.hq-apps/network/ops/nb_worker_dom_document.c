@@ -634,6 +634,34 @@ static void collect_cls_into(JSContext *ctx, NbNode *n, const char *tok, JSValue
     for (const NbNode *c = n->first_child; c; c = c->next_sibling)
         collect_cls_into(ctx, (NbNode *)c, tok, arr, i);
 }
+static JSValue nb_live_refresh_cls(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue rv = JS_GetPropertyStr(ctx, this_val, "__nb_live_root");
+    NbNode *root = NULL;
+    if (JS_IsNull(rv) || JS_IsUndefined(rv)) root = g_dom_root;
+    else if (JS_IsObject(rv)) root = get_node(ctx, rv);
+    JS_FreeValue(ctx, rv);
+    JSValue tv = JS_GetPropertyStr(ctx, this_val, "__nb_live_cls");
+    const char *tok = JS_IsString(tv) ? JS_ToCString(ctx, tv) : NULL;
+    JSValue oldlv = JS_GetPropertyStr(ctx, this_val, "length");
+    uint32_t oldlen = 0; JS_ToUint32(ctx, &oldlen, oldlv); JS_FreeValue(ctx, oldlv);
+    for (uint32_t k = 0; k < oldlen; k++) { JSAtom ak = JS_NewAtomUInt32(ctx, k); JS_DeleteProperty(ctx, this_val, ak, 0); JS_FreeAtom(ctx, ak); }
+    int i = 0;
+    if (root && tok && *tok) {
+        for (NbNode *c = root->first_child; c; c = c->next_sibling)
+            collect_cls_into(ctx, c, tok, (JSValue)this_val, &i);
+    }
+    JS_FreeCString(ctx, tok); JS_FreeValue(ctx, tv);
+    nb_list_set_length(ctx, (JSValue)this_val, (uint32_t)i);
+    nb_hc_add_named_props(ctx, (JSValue)this_val);
+    return JS_UNDEFINED;
+}
+static void nb_make_live_cls(JSContext *ctx, JSValue arr, JSValue root, const char *tok) {
+    JS_SetPropertyStr(ctx, arr, "__nb_live_root", JS_DupValue(ctx, root));
+    if (tok) JS_SetPropertyStr(ctx, arr, "__nb_live_cls", JS_NewString(ctx, tok));
+    else JS_SetPropertyStr(ctx, arr, "__nb_live_cls", JS_NULL);
+    JS_SetPropertyStr(ctx, arr, "__nb_live_refresh", JS_NewCFunction(ctx, nb_live_refresh_cls, "__nb_live_refresh", 0));
+}
 static JSValue nb_dom_getElementsByClassName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
     const char *tok = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
@@ -643,10 +671,11 @@ static JSValue nb_dom_getElementsByClassName(JSContext *ctx, JSValueConst this_v
         for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling)
             collect_cls_into(ctx, (NbNode *)c, tok, arr, &i);
     }
-    JS_FreeCString(ctx, owned);
     nb_list_set_length(ctx, arr, (uint32_t)i);
     nb_list_proto(ctx, arr, "HTMLCollection");
     nb_hc_add_named_props(ctx, arr);
+    nb_make_live_cls(ctx, arr, JS_NULL, tok);
+    JS_FreeCString(ctx, owned);
     return arr;
 }
 static JSValue nb_dom_head(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
