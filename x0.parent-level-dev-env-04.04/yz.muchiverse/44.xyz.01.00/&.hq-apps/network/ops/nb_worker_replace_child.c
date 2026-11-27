@@ -51,14 +51,70 @@ static JSValue nb_el_replaceChild(JSContext *ctx, JSValueConst this_val, int arg
                     if(ct==1 && (int)i<oldi){ JS_FreeValue(ctx,cn); return nb_throw_hierarchy(ctx, "HierarchyRequestError"); }
                 }
             }
-            /* simple replace: remove old, insert new at same index (no fragment expansion for simplicity) */
+            /* remove new node from old fake-doc parent if JS-only */
+            /* build insertion list (expand fragments) */
+            JSValue ins = JS_NewArray(ctx); uint32_t insc=0;
             NbNode *nn2 = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
-            if (nn2) { node_detach(nn2); orphan_remove(nn2); }
+            if (nn2 && nb_is_doc_fragment_node(nn2)) {
+                for (NbNode *fc=nn2->first_child; fc; fc=fc->next_sibling) {
+                    JSValue fv = push_node(ctx, fc);
+                    JS_SetPropertyStr(ctx, fv, "ownerDocument", JS_DupValue(ctx, this_val));
+                    JS_SetPropertyUint32(ctx, ins, insc++, fv);
+                }
+                NbNode *fc2=nn2->first_child; nn2->first_child=nn2->last_child=NULL;
+                while(fc2){NbNode *nx=fc2->next_sibling; fc2->parent=NULL; fc2->next_sibling=NULL; fc2=nx;}
+                orphan_add(nn2);
+            } else if (nntype==11) {
+                JSValue fcn=JS_GetPropertyStr(ctx,argv[0],"childNodes");
+                if (JS_IsArray(ctx,fcn)) {
+                    uint32_t fl=0; JSValue flv=JS_GetPropertyStr(ctx,fcn,"length"); JS_ToUint32(ctx,&fl,flv); JS_FreeValue(ctx,flv);
+                    for(uint32_t fi=0;fi<fl;fi++){ JSValue fcv=JS_GetPropertyUint32(ctx,fcn,fi); JS_SetPropertyStr(ctx,fcv,"ownerDocument",JS_DupValue(ctx,this_val)); JS_SetPropertyUint32(ctx,ins,insc++,fcv); }
+                    JS_SetPropertyStr(ctx,fcn,"length",JS_NewUint32(ctx,0));
+                }
+                JS_FreeValue(ctx,fcn);
+            } else {
+                if (nn2) { node_detach(nn2); orphan_remove(nn2); }
+                else if (JS_IsObject(argv[0])) {
+                    JSValue od = JS_GetPropertyStr(ctx, argv[0], "ownerDocument");
+                    if (JS_IsObject(od) && JS_VALUE_GET_PTR(od) != JS_VALUE_GET_PTR(this_val)) {
+                        JSValue ocn = JS_GetPropertyStr(ctx, od, "childNodes");
+                        if (JS_IsArray(ctx, ocn)) {
+                            uint32_t olen=0; JSValue olv=JS_GetPropertyStr(ctx,ocn,"length"); JS_ToUint32(ctx,&olen,olv); JS_FreeValue(ctx,olv);
+                            int ofound=-1;
+                            for(uint32_t oi=0;oi<olen;oi++){ JSValue ocv=JS_GetPropertyUint32(ctx,ocn,oi); int eq=JS_StrictEq(ctx,ocv,argv[0]); JS_FreeValue(ctx,ocv); if(eq){ofound=(int)oi;break;} }
+                            if(ofound>=0){ for(uint32_t oi=(uint32_t)ofound+1;oi<olen;oi++){ JSValue mv=JS_GetPropertyUint32(ctx,ocn,oi); JS_SetPropertyUint32(ctx,ocn,oi-1,mv);} JS_SetPropertyStr(ctx,ocn,"length",JS_NewUint32(ctx,olen-1));
+                                JSValue ont=JS_GetPropertyStr(ctx,argv[0],"nodeType"); int32_t ot=0; JS_ToInt32(ctx,&ot,ont); JS_FreeValue(ctx,ont);
+                                if(ot==1) JS_SetPropertyStr(ctx,od,"documentElement",JS_NULL);
+                                if(ot==10) JS_SetPropertyStr(ctx,od,"doctype",JS_NULL);
+                            }
+                        }
+                        JS_FreeValue(ctx,ocn);
+                    }
+                    JS_FreeValue(ctx,od);
+                    JS_SetPropertyStr(ctx, argv[0], "ownerDocument", JS_DupValue(ctx, this_val));
+                }
+                JS_SetPropertyUint32(ctx, ins, insc++, JS_DupValue(ctx, argv[0]));
+            }
             JSValue oldv = JS_GetPropertyUint32(ctx,cn,(uint32_t)oldi);
-            JS_SetPropertyUint32(ctx,cn,(uint32_t)oldi, JS_DupValue(ctx,argv[0]));
+            if (JS_IsObject(oldv)) { JS_SetPropertyStr(ctx, oldv, "parentNode", JS_NULL); JS_SetPropertyStr(ctx, oldv, "previousSibling", JS_NULL); JS_SetPropertyStr(ctx, oldv, "nextSibling", JS_NULL); }
+            if (insc == 0) {
+                for(uint32_t i=(uint32_t)oldi+1;i<clen;i++){ JSValue mv=JS_GetPropertyUint32(ctx,cn,i); JS_SetPropertyUint32(ctx,cn,i-1,mv);} JS_SetPropertyStr(ctx,cn,"length",JS_NewUint32(ctx,clen-1));
+            } else {
+                JSValue first = JS_GetPropertyUint32(ctx,ins,0);
+                JS_SetPropertyUint32(ctx,cn,(uint32_t)oldi, first);
+                if (insc > 1) {
+                    uint32_t newlen = clen + insc - 1;
+                    for(uint32_t i=clen; i>(uint32_t)oldi+1; i--){ JSValue mv=JS_GetPropertyUint32(ctx,cn,i-1); JS_SetPropertyUint32(ctx,cn,i-1+insc-1,mv); }
+                    for(uint32_t i=1;i<insc;i++){ JSValue iv=JS_GetPropertyUint32(ctx,ins,i); JS_SetPropertyUint32(ctx,cn,(uint32_t)oldi+i,iv); }
+                    JS_SetPropertyStr(ctx,cn,"length",JS_NewUint32(ctx,newlen));
+                    clen = newlen;
+                }
+            }
+            JS_FreeValue(ctx,ins);
             /* update documentElement/doctype */
+            uint32_t nlen=0; { JSValue lv2=JS_GetPropertyStr(ctx,cn,"length"); JS_ToUint32(ctx,&nlen,lv2); JS_FreeValue(ctx,lv2); }
             JSValue de=JS_NULL, dt=JS_NULL; int hasde=0, hasdt=0;
-            for(uint32_t i=0;i<clen;i++){ JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ntn2=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t tt=0; JS_ToInt32(ctx,&tt,ntn2); JS_FreeValue(ctx,ntn2); if(tt==1&&!hasde){JS_FreeValue(ctx,de);de=JS_DupValue(ctx,cv);hasde=1;} if(tt==10&&!hasdt){JS_FreeValue(ctx,dt);dt=JS_DupValue(ctx,cv);hasdt=1;} JS_FreeValue(ctx,cv); }
+            for(uint32_t i=0;i<nlen;i++){ JSValue cv=JS_GetPropertyUint32(ctx,cn,i); JSValue ntn2=JS_GetPropertyStr(ctx,cv,"nodeType"); int32_t tt=0; JS_ToInt32(ctx,&tt,ntn2); JS_FreeValue(ctx,ntn2); if(tt==1&&!hasde){JS_FreeValue(ctx,de);de=JS_DupValue(ctx,cv);hasde=1;} if(tt==10&&!hasdt){JS_FreeValue(ctx,dt);dt=JS_DupValue(ctx,cv);hasdt=1;} JS_FreeValue(ctx,cv); }
             JS_SetPropertyStr(ctx,this_val,"documentElement",de);
             JS_SetPropertyStr(ctx,this_val,"doctype",dt);
             JS_FreeValue(ctx,cn);
