@@ -3,13 +3,36 @@ static int match_chain(NbNode *n, char **parts, int idx) {
     if (!n) return 0;
     if (!match_compound(n, parts[idx])) return 0;
     if (idx == 0) return 1;
-    /* handle child combinator: parts[idx-1] == ">" */
-    if (idx >= 2 && strcmp(parts[idx-1], ">") == 0) {
+    const char *comb = parts[idx-1];
+    if (idx >= 2 && strcmp(comb, ">") == 0) {
         if (!n->parent) return 0;
         return match_chain(n->parent, parts, idx - 2);
     }
+    if (idx >= 2 && (strcmp(comb, "+") == 0 || strcmp(comb, "~") == 0)) {
+        NbNode *par = n->parent; if (!par) return 0;
+        /* find previous element siblings */
+        for (NbNode *s = par->first_child; s && s != n; s = s->next_sibling) {
+            if (!s->tag || s->tag[0]=='#') continue;
+            /* s is a previous element sibling; check if it matches for + (immediate) or ~ (any) */
+        }
+        /* walk again to get in order; for + need immediate previous element sibling */
+        NbNode *prev_el = NULL;
+        for (NbNode *s = par->first_child; s && s != n; s = s->next_sibling) {
+            if (s->tag && s->tag[0] && s->tag[0] != '#') prev_el = s;
+        }
+        if (strcmp(comb, "+") == 0) {
+            if (prev_el && match_chain(prev_el, parts, idx - 2)) return 1;
+            return 0;
+        }
+        /* ~ : any preceding sibling */
+        for (NbNode *s = par->first_child; s && s != n; s = s->next_sibling) {
+            if (!s->tag || !s->tag[0] || s->tag[0]=='#') continue;
+            if (match_chain(s, parts, idx - 2)) return 1;
+        }
+        return 0;
+    }
     /* descendant combinator: try any ancestor */
-    if (strcmp(parts[idx-1], ">") == 0) return 0; /* malformed */
+    if (strcmp(comb, ">") == 0 || strcmp(comb, "+") == 0 || strcmp(comb, "~") == 0) return 0;
     for (NbNode *p = n->parent; p; p = p->parent) {
         if (match_chain(p, parts, idx - 1)) return 1;
     }
