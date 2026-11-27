@@ -165,7 +165,7 @@ static int nbi_do(JSContext *ctx, int argc, JSValueConst *argv, NbNode *self, in
                     } else {
                         NbNode *vn = JS_IsObject(v) ? get_node(ctx,v) : NULL;
                         JS_FreeValue(ctx, v);
-                        if (vn) { node_detach(vn); orphan_remove(vn); JS_SetPropertyUint32(ctx, insArr, ic++, push_node(ctx,vn)); }
+                        if (vn) { node_detach(vn); orphan_remove(vn); JS_SetPropertyUint32(ctx, insArr, ic++, JS_DupValue(ctx, argv[i])); }
                         else if (n) { JS_SetPropertyUint32(ctx, insArr, ic++, push_node(ctx,n)); }
                     }
                 }
@@ -173,7 +173,7 @@ static int nbi_do(JSContext *ctx, int argc, JSValueConst *argv, NbNode *self, in
                 if (ins < clen) {
                     for (uint32_t j=clen; j>ins; j--) { JSValue mv=JS_GetPropertyUint32(ctx,ch,j-1); JS_SetPropertyUint32(ctx,ch,j-1+ic,mv); }
                 }
-                for (uint32_t j=0;j<ic;j++){ JSValue iv=JS_GetPropertyUint32(ctx,insArr,j); JS_SetPropertyUint32(ctx,ch,ins+j,iv); }
+                for (uint32_t j=0;j<ic;j++){ JSValue iv=JS_GetPropertyUint32(ctx,insArr,j); JS_SetPropertyStr(ctx,iv,"parentNode",JS_DupValue(ctx,this_val)); JS_SetPropertyStr(ctx,iv,"__nb_fake_doc_parent",JS_DupValue(ctx,this_val)); JS_SetPropertyUint32(ctx,ch,ins+j,iv); }
                 JS_FreeValue(ctx,insArr);
                 /* update documentElement/doctype */
                 JSValue de=JS_UNDEFINED, dt=JS_UNDEFINED;
@@ -260,10 +260,36 @@ static JSValue nb_el_replaceWith_js(JSContext *ctx, JSValueConst this_val, int a
 static JSValue nb_el_remove_js(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
     NbNode *self = get_this(ctx, this_val);
-    /* orphan_add as well as detach: a detached node is no longer reachable
-     * from g_dom_root, so without it teardown would never free it. A later
-     * re-insertion takes it back off the list. */
     if (self) { node_detach(self); orphan_add(self); }
+    /* also remove from fake-doc JS childNodes if present */
+    {
+        JSValue docs[2];
+        docs[0] = JS_GetPropertyStr(ctx, this_val, "__nb_fake_doc_parent");
+        docs[1] = JS_GetPropertyStr(ctx, this_val, "ownerDocument");
+        for (int di=0; di<2; di++) {
+            JSValue doc = docs[di];
+            if (!(JS_IsObject(doc) && nbi_js_is_doc(ctx, doc))) continue;
+            JSValue cn = JS_GetPropertyStr(ctx, doc, "childNodes");
+            if (!JS_IsArray(ctx, cn)) { JS_FreeValue(ctx, cn); continue; }
+            uint32_t clen=0; JSValue lv=JS_GetPropertyStr(ctx,cn,"length"); JS_ToUint32(ctx,&clen,lv); JS_FreeValue(ctx,lv);
+            int found=-1;
+            for(uint32_t i=0;i<clen;i++){ JSValue cv=JS_GetPropertyUint32(ctx,cn,i); int eq=JS_StrictEq(ctx,cv,this_val); JS_FreeValue(ctx,cv); if(eq){found=(int)i;break;} }
+            if(found>=0){
+                for(uint32_t i=(uint32_t)found+1;i<clen;i++){ JSValue mv=JS_GetPropertyUint32(ctx,cn,i); JS_SetPropertyUint32(ctx,cn,i-1,mv); }
+                JS_SetPropertyStr(ctx,cn,"length",JS_NewUint32(ctx,clen-1));
+                JSValue nt=JS_GetPropertyStr(ctx,this_val,"nodeType"); int32_t t=0; JS_ToInt32(ctx,&t,nt); JS_FreeValue(ctx,nt);
+                if(t==1) JS_SetPropertyStr(ctx,doc,"documentElement",JS_NULL);
+                if(t==10) JS_SetPropertyStr(ctx,doc,"doctype",JS_NULL);
+                JS_SetPropertyStr(ctx,this_val,"parentNode",JS_NULL);
+                JS_SetPropertyStr(ctx,this_val,"__nb_fake_doc_parent",JS_NULL);
+                JS_FreeValue(ctx, cn);
+                break;
+            }
+            JS_FreeValue(ctx, cn);
+        }
+        JS_FreeValue(ctx, docs[0]);
+        JS_FreeValue(ctx, docs[1]);
+    }
     return JS_UNDEFINED;
 }
 static JSValue nb_el_replaceChildren_js(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
