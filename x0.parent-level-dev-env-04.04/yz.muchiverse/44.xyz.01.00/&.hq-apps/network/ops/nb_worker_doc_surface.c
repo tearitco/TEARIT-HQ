@@ -86,12 +86,36 @@ static void nb_install_doc_factories(JSContext *ctx, JSValue doc) {
     JS_SetPropertyStr(ctx, doc, "adoptNode", JS_NewCFunction(ctx, nb_doc_adoptNode, "adoptNode", 1));
     JS_SetPropertyStr(ctx, doc, "createAttribute", JS_NewCFunction(ctx, nb_dom_createAttribute, "createAttribute", 1));
 }
+static JSValue nb_impl_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;(void)argc;(void)argv;
+    return JS_ThrowTypeError(ctx, "Illegal constructor");
+}
 static JSValue nb_make_implementation(JSContext *ctx) {
+    JSValue glob = JS_GetGlobalObject(ctx);
+    JSValue ctor = JS_GetPropertyStr(ctx, glob, "DOMImplementation");
+    if (!JS_IsFunction(ctx, ctor)) {
+        JS_FreeValue(ctx, ctor);
+        ctor = JS_NewCFunction2(ctx, nb_impl_ctor, "DOMImplementation", 0, JS_CFUNC_constructor, 0);
+        JSValue proto = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, proto, "createHTMLDocument", JS_NewCFunction(ctx, nb_impl_createHTMLDocument, "createHTMLDocument", 1));
+        JS_SetPropertyStr(ctx, proto, "createDocument", JS_NewCFunction(ctx, nb_impl_createDocument, "createDocument", 3));
+        JS_SetPropertyStr(ctx, proto, "createDocumentType", JS_NewCFunction(ctx, nb_impl_createDocumentType, "createDocumentType", 3));
+        JS_SetPropertyStr(ctx, proto, "hasFeature", JS_NewCFunction(ctx, nb_impl_hasFeature, "hasFeature", 2));
+        JS_SetPropertyStr(ctx, ctor, "prototype", JS_DupValue(ctx, proto));
+        JS_SetPropertyStr(ctx, proto, "constructor", JS_DupValue(ctx, ctor));
+        JS_SetPropertyStr(ctx, glob, "DOMImplementation", JS_DupValue(ctx, ctor));
+        JS_FreeValue(ctx, proto);
+    }
+    JSValue proto = JS_GetPropertyStr(ctx, ctor, "prototype");
     JSValue impl = JS_NewObject(ctx);
+    if (JS_IsObject(proto)) JS_SetPrototype(ctx, impl, proto);
+    JS_FreeValue(ctx, proto);
     JS_SetPropertyStr(ctx, impl, "createHTMLDocument", JS_NewCFunction(ctx, nb_impl_createHTMLDocument, "createHTMLDocument", 1));
     JS_SetPropertyStr(ctx, impl, "createDocument", JS_NewCFunction(ctx, nb_impl_createDocument, "createDocument", 3));
     JS_SetPropertyStr(ctx, impl, "createDocumentType", JS_NewCFunction(ctx, nb_impl_createDocumentType, "createDocumentType", 3));
     JS_SetPropertyStr(ctx, impl, "hasFeature", JS_NewCFunction(ctx, nb_impl_hasFeature, "hasFeature", 2));
+    JS_FreeValue(ctx, ctor);
+    JS_FreeValue(ctx, glob);
     return impl;
 }
 static void nb_install_doc_metadata(JSContext *ctx, JSValue doc, const char *contentType, const char *url) {
