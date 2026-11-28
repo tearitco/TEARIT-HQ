@@ -114,6 +114,13 @@ static int nb_is_index_prop(JSContext *ctx, JSValueConst prop) {
     JS_FreeCString(ctx, s);
     return ok;
 }
+static int nb_is_internal_live_prop(JSContext *ctx, JSValueConst prop) {
+    if (!JS_IsString(prop)) return 0;
+    const char *s = JS_ToCString(ctx, prop);
+    int ok = s && strncmp(s, "__nb_live_", 10) == 0;
+    JS_FreeCString(ctx, s);
+    return ok;
+}
 static JSValue nb_live_proxy_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     if (argc < 3) return JS_UNDEFINED;
     if (nb_is_index_prop(ctx, argv[1])) nb_list_maybe_refresh(ctx, argv[0]);
@@ -124,12 +131,79 @@ static JSValue nb_live_proxy_get(JSContext *ctx, JSValueConst this_val, int argc
     JS_FreeValue(ctx, getfn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
     return r;
 }
+static JSValue nb_live_proxy_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc >= 2 && nb_is_index_prop(ctx, argv[1])) return JS_NewBool(ctx, 0); /* HTMLCollection indexed props not settable */
+    if (argc < 4) return JS_NewBool(ctx, 0);
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
+    JSValue fn = JS_GetPropertyStr(ctx, Reflect, "set");
+    JSValue r = JS_Call(ctx, fn, Reflect, 4, argv);
+    JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
+    return r;
+}
+static JSValue nb_live_proxy_defineProperty(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc >= 2 && nb_is_index_prop(ctx, argv[1])) return JS_NewBool(ctx, 0);
+    if (argc < 3) return JS_NewBool(ctx, 0);
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
+    JSValue fn = JS_GetPropertyStr(ctx, Reflect, "defineProperty");
+    JSValue r = JS_Call(ctx, fn, Reflect, 3, argv);
+    JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
+    return r;
+}
+static JSValue nb_live_proxy_getOwnPropertyDescriptor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc >= 2 && nb_is_internal_live_prop(ctx, argv[1])) return JS_UNDEFINED;
+    if (argc < 2) return JS_UNDEFINED;
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
+    JSValue fn = JS_GetPropertyStr(ctx, Reflect, "getOwnPropertyDescriptor");
+    JSValue r = JS_Call(ctx, fn, Reflect, 2, argv);
+    JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
+    return r;
+}
+static JSValue nb_live_proxy_has(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc >= 2 && nb_is_internal_live_prop(ctx, argv[1])) return JS_NewBool(ctx, 0);
+    if (argc < 2) return JS_NewBool(ctx, 0);
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
+    JSValue fn = JS_GetPropertyStr(ctx, Reflect, "has");
+    JSValue r = JS_Call(ctx, fn, Reflect, 2, argv);
+    JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
+    return r;
+}
+static JSValue nb_live_proxy_ownKeys(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc < 1) return JS_NewArray(ctx);
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
+    JSValue fn = JS_GetPropertyStr(ctx, Reflect, "ownKeys");
+    JSValue keys = JS_Call(ctx, fn, Reflect, 1, argv);
+    JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
+    if (JS_IsException(keys)) return keys;
+    JSValue arr = JS_NewArray(ctx);
+    JSValue lenv = JS_GetPropertyStr(ctx, keys, "length");
+    uint32_t len = 0; JS_ToUint32(ctx, &len, lenv); JS_FreeValue(ctx, lenv);
+    uint32_t out = 0;
+    for (uint32_t i = 0; i < len; i++) {
+        JSValue k = JS_GetPropertyUint32(ctx, keys, i);
+        if (!nb_is_internal_live_prop(ctx, k))
+            JS_SetPropertyUint32(ctx, arr, out++, k);
+        else
+            JS_FreeValue(ctx, k);
+    }
+    JS_FreeValue(ctx, keys);
+    return arr;
+}
 static JSValue nb_live_wrap_proxy(JSContext *ctx, JSValue arr) {
     JSValue g = JS_GetGlobalObject(ctx);
     JSValue Proxy = JS_GetPropertyStr(ctx, g, "Proxy");
     if (!JS_IsFunction(ctx, Proxy)) { JS_FreeValue(ctx, Proxy); JS_FreeValue(ctx, g); return arr; }
     JSValue handler = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, handler, "get", JS_NewCFunction(ctx, nb_live_proxy_get, "get", 3));
+    JS_SetPropertyStr(ctx, handler, "set", JS_NewCFunction(ctx, nb_live_proxy_set, "set", 4));
+    JS_SetPropertyStr(ctx, handler, "defineProperty", JS_NewCFunction(ctx, nb_live_proxy_defineProperty, "defineProperty", 3));
+    JS_SetPropertyStr(ctx, handler, "getOwnPropertyDescriptor", JS_NewCFunction(ctx, nb_live_proxy_getOwnPropertyDescriptor, "getOwnPropertyDescriptor", 2));
+    JS_SetPropertyStr(ctx, handler, "has", JS_NewCFunction(ctx, nb_live_proxy_has, "has", 2));
+    JS_SetPropertyStr(ctx, handler, "ownKeys", JS_NewCFunction(ctx, nb_live_proxy_ownKeys, "ownKeys", 1));
     JSValue args[2] = { arr, handler };
     JSValue wrapped = JS_CallConstructor(ctx, Proxy, 2, args);
     JS_FreeValue(ctx, handler);
@@ -164,7 +238,7 @@ static void nb_list_add_named(JSContext *ctx, JSValue arr, NbNode *n) {
         JSValue ex = JS_GetProperty(ctx, arr, a);
         int has = !JS_IsUndefined(ex);
         JS_FreeValue(ctx, ex);
-        if (!has) JS_DefinePropertyValue(ctx, arr, a, push_node(ctx, n), JS_PROP_HAS_VALUE);
+        if (!has) JS_DefinePropertyValue(ctx, arr, a, push_node(ctx, n), JS_PROP_HAS_VALUE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, a);
     }
     if (nb_html_name_supported(n)) {
@@ -174,7 +248,7 @@ static void nb_list_add_named(JSContext *ctx, JSValue arr, NbNode *n) {
             JSValue ex = JS_GetProperty(ctx, arr, a);
             int has = !JS_IsUndefined(ex);
             JS_FreeValue(ctx, ex);
-            if (!has) JS_DefinePropertyValue(ctx, arr, a, push_node(ctx, n), JS_PROP_HAS_VALUE);
+            if (!has) JS_DefinePropertyValue(ctx, arr, a, push_node(ctx, n), JS_PROP_HAS_VALUE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, a);
         }
     }

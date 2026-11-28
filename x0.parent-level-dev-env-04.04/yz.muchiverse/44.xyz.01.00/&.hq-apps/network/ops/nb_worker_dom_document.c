@@ -629,7 +629,7 @@ static void collect_cls_into(JSContext *ctx, NbNode *n, const char *tok, JSValue
     if (!n) return;
     if (n->tag && n->tag[0] && has_class(n, tok)) {
         JS_DefinePropertyValueUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, n),
-            JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
     }
     for (const NbNode *c = n->first_child; c; c = c->next_sibling)
         collect_cls_into(ctx, (NbNode *)c, tok, arr, i);

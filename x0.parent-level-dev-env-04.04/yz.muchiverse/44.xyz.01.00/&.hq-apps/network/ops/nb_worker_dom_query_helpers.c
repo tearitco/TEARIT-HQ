@@ -10,11 +10,30 @@ static JSValue nb_dom_getElementById(JSContext *ctx, JSValueConst this_val, int 
     JS_FreeCString(ctx, owned);
     return JS_NULL;
 }
+static int nb_tag_match(NbNode *n, const char *tag) {
+    if (!n || !n->tag || !n->tag[0]) return 0;
+    if (!tag || !*tag || !strcmp(tag, "*")) return n->tag[0] != '#';
+    if (n->tag[0] == '#') return 0;
+    const char *nns = n->ns ? (n->ns[0] ? n->ns : NULL) : "http://www.w3.org/1999/xhtml";
+    const char *qname = (n->qname && n->qname[0]) ? n->qname : n->tag;
+    if (nns && strcmp(nns, "http://www.w3.org/1999/xhtml") == 0) {
+        /* HTML document: match if element qualified name is qualifiedName in ASCII lowercase */
+        const char *a = qname, *b = tag;
+        while (*a && *b) {
+            char cb = (*b >= 'A' && *b <= 'Z') ? (*b + 32) : *b;
+            if (*a != cb) return 0;
+            a++; b++;
+        }
+        return *a == 0 && *b == 0;
+    }
+    /* Non-HTML ns: case-sensitive */
+    return strcmp(qname, tag) == 0;
+}
 static void collect_tag_into(JSContext *ctx, NbNode *n, const char *tag, JSValue arr, int *i) {
     if (!n) return;
-    if (!tag || !*tag || !strcmp(tag, "*") || (n->tag && !strcasecmp(n->tag, tag))) {
+    if (nb_tag_match(n, tag)) {
         JS_DefinePropertyValueUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, n),
-            JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
     }
     for (const NbNode *c = n->first_child; c; c = c->next_sibling)
         collect_tag_into(ctx, (NbNode *)c, tag, arr, i);
@@ -141,7 +160,7 @@ static void qsa_into(JSContext *ctx, NbNode *n, const char *sel, JSValue arr, in
     if (!n) return;
     if (match_any_selector(n, sel)) {
         JS_DefinePropertyValueUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, n),
-            JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
     }
     for (const NbNode *c = n->first_child; c; c = c->next_sibling)
         qsa_into(ctx, (NbNode *)c, sel, arr, i);
