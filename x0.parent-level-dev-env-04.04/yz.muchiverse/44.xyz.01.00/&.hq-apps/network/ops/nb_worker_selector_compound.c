@@ -6,7 +6,10 @@ static size_t nb_css_unescape(const char *s, char *out, size_t outsz) {
         unsigned char c = (unsigned char)s[i];
         if (c != '\\') { out[o++] = (char)c; i++; continue; }
         i++;
-        if (!s[i]) break;
+        if (!s[i]) { /* EOF after backslash: replacement char */ 
+            if (o+3 < outsz) { out[o++]=(char)0xEF; out[o++]=(char)0xBF; out[o++]=(char)0xBD; }
+            break;
+        }
         /* hex escape: 1-6 hex digits, optional trailing whitespace */
         int ishex = (s[i]>='0'&&s[i]<='9')||(s[i]>='a'&&s[i]<='f')||(s[i]>='A'&&s[i]<='F');
         if (ishex) {
@@ -20,7 +23,8 @@ static size_t nb_css_unescape(const char *s, char *out, size_t outsz) {
                 else break;
                 cp = (cp<<4) | (unsigned)hv; nd++; i++;
             }
-            if (s[i]==' ' || s[i]=='\t' || s[i]=='\n' || s[i]=='\r' || s[i]=='\f') i++;
+            if (s[i]=='\r' && s[i+1]=='\n') i += 2;
+            else if (s[i]==' ' || s[i]=='\t' || s[i]=='\n' || s[i]=='\r' || s[i]=='\f') i++;
             if (cp == 0 || cp > 0x10FFFF || (cp>=0xD800 && cp<=0xDFFF)) cp = 0xFFFD;
             /* encode UTF-8 */
             if (cp < 0x80) out[o++] = (char)cp;
