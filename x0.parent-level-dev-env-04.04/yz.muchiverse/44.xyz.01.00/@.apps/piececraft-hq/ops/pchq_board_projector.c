@@ -130,6 +130,25 @@ static int read_pdl_opt(const char *path, const char *name, int def) {
 
 static void read_kv(const char *path, const char *key, char *out, size_t outsz);
 
+/* Dropdown search (one implementation for the Desk list and the Book list, D163): the renderer live-syncs a dropdown's search
+ * cli_io to <pkg>/cli_io_state.txt as `<target_id>=<typed text>`. search_query() reads that key and lowercases it (empty = no
+ * filter); search_hit() is the case-insensitive substring test. */
+static void search_query(const char *pkg, const char *key, char *q_lc, size_t sz) {
+    char qpath[PATH_MAX], raw[64] = "";
+    snprintf(qpath, sizeof(qpath), "%s/cli_io_state.txt", pkg);
+    read_kv(qpath, key, raw, sizeof(raw));
+    size_t i = 0;
+    for (; raw[i] && i < sz - 1; i++) q_lc[i] = (raw[i] >= 'A' && raw[i] <= 'Z') ? (char)(raw[i] + 32) : raw[i];
+    q_lc[i] = '\0';
+}
+static int search_hit(const char *label, const char *q_lc) {
+    if (!q_lc[0]) return 1;
+    char lc[160]; size_t i = 0;
+    for (; label[i] && i < sizeof(lc) - 1; i++) lc[i] = (label[i] >= 'A' && label[i] <= 'Z') ? (char)(label[i] + 32) : label[i];
+    lc[i] = '\0';
+    return strstr(lc, q_lc) != NULL;
+}
+
 /* Entity images: for every "ent_<n>_id=<id>" row already in ui, append "ent_<n>_sprite=<entity dir>" when that entity has a
  * sprite.csv (desk pals: xyzfs/users/<u>/home/livedesk/pals/<id>, #.desktop/entities/<id>, or this board's pieces/<id>). The
  * board draws it with <item sprite="${ent.sprite}">, the same entity-sprite attribute the taskbar cells use. Entities
@@ -1052,11 +1071,17 @@ int main(int argc, char **argv) {
             }
             size_t off_fn = off;                            /* n_file_opts is patched in once the books are counted */
             off += (size_t)snprintf(ui + off, UIBUF - off, "n_file_opts=000\n");
-            off += (size_t)snprintf(ui + off, UIBUF - off,
-                "f_0_label=\xF0\x9F\x95\xB9\xEF\xB8\x8F default\nf_0_verb=load-map\nf_0_arg=default\nf_0_active=%s\n"
+            /* Book search (D163): cli_io bk-search, target_id tb-book, key `tb-book`. With text typed only the BOOK rows whose label contains it are published (the fixed head/tail rows are dropped); book_first_id is the first match (what Enter opens); book_none=no books match when nothing matches. */
+            char book_q_lc[64] = "", book_first_id[64] = "", book_none[32] = "";
+            search_query(pkg, "tb-book", book_q_lc, sizeof(book_q_lc));
+            int nf = 0;
+            if (!book_q_lc[0]) {
+                off += (size_t)snprintf(ui + off, UIBUF - off,
+                    "f_0_label=\xF0\x9F\x95\xB9\xEF\xB8\x8F default\nf_0_verb=load-map\nf_0_arg=default\nf_0_active=%s\n"
                 "f_1_label=Open File Explorer\nf_1_verb=file-hq\nf_1_arg=\nf_1_active=\n",
-                active_level[0] ? "" : "pchq-menu-active");
-            int nf = 2;
+                    active_level[0] ? "" : "pchq-menu-active");
+                nf = 2;
+            }
             for (int bi = 0; bi < n_books; bi++) {
                 char gp[PATH_MAX], bkd[PATH_MAX], icon[32] = "", lbl[64] = "", full[112];
                 bp_book_dir(data_root, house, book_ids[bi], bkd, sizeof bkd); snprintf(gp, sizeof(gp), "%s/game.pdl", bkd);
@@ -1065,16 +1090,22 @@ int main(int argc, char **argv) {
                 if (!lbl[0] || strcmp(lbl, "RPG-Pet") == 0) snprintf(lbl, sizeof(lbl), "%s", book_ids[bi]);
                 if (icon[0]) snprintf(full, sizeof(full), "%s %s", icon, lbl); else snprintf(full, sizeof(full), "%s", lbl);
                 sanitize(full);
+                if (!search_hit(full, book_q_lc)) continue;
+                if (!book_first_id[0] && book_q_lc[0]) snprintf(book_first_id, sizeof(book_first_id), "%s", book_ids[bi]);   /* empty text: Enter opens nothing (a stray Enter must not switch books) */
                 off += (size_t)snprintf(ui + off, UIBUF - off,
                     "f_%d_label=%s\nf_%d_verb=load-map\nf_%d_arg=%s\nf_%d_active=%s\n",
                     nf, full, nf, nf, book_ids[bi], nf,
                     strcmp(active_level, book_ids[bi]) == 0 ? "pchq-menu-active" : "");
                 nf++;
             }
-            off += (size_t)snprintf(ui + off, UIBUF - off,
-                "f_%d_label=default-legacy\nf_%d_verb=file\nf_%d_arg=1\nf_%d_active=%s\n",
-                nf, nf, nf, nf, is_legacy ? "pchq-menu-active" : "");
-            nf++;
+            if (!book_q_lc[0]) {
+                off += (size_t)snprintf(ui + off, UIBUF - off,
+                    "f_%d_label=default-legacy\nf_%d_verb=file\nf_%d_arg=1\nf_%d_active=%s\n",
+                    nf, nf, nf, nf, is_legacy ? "pchq-menu-active" : "");
+                nf++;
+            }
+            if (book_q_lc[0] && !book_first_id[0]) snprintf(book_none, sizeof(book_none), "no books match");
+            off += (size_t)snprintf(ui + off, UIBUF - off, "book_first_id=%s\nbook_none=%s\n", book_first_id, book_none);
             { char cnt[16]; snprintf(cnt, sizeof(cnt), "%03d", nf > 999 ? 999 : nf); memcpy(ui + off_fn + strlen("n_file_opts="), cnt, 3); }
         }
 
@@ -1086,14 +1117,8 @@ int main(int argc, char **argv) {
          * <pkg>/cli_io_state.txt as `tb-desk=<typed text>` on every keystroke. Only desks whose label contains that text
          * (case-insensitive) are published, so the dropdown narrows as the owner types; empty = the full list. desk_first_id
          * (the first match) is what the field's Enter action opens. */
-        char desk_q[64] = "", desk_q_lc[64] = "", desk_first_id[64] = "";
-        {
-            char qpath[PATH_MAX];
-            snprintf(qpath, sizeof(qpath), "%s/cli_io_state.txt", pkg);
-            read_kv(qpath, "tb-desk", desk_q, sizeof(desk_q));
-            for (size_t qi = 0; desk_q[qi] && qi < sizeof(desk_q_lc) - 1; qi++)
-                desk_q_lc[qi] = (desk_q[qi] >= 'A' && desk_q[qi] <= 'Z') ? (char)(desk_q[qi] + 32) : desk_q[qi];
-        }
+        char desk_q_lc[64] = "", desk_first_id[64] = "";
+        search_query(pkg, "tb-desk", desk_q_lc, sizeof(desk_q_lc));
         size_t off_n = off;                              /* n_desk_opts is written after the matches are counted */
         off += (size_t)snprintf(ui + off, UIBUF - off, "n_desk_opts=000\n");
         int n_shown = 0;
@@ -1106,14 +1131,7 @@ int main(int argc, char **argv) {
             read_pdl_kv(game_pdl, k_lbl, d_lbl, sizeof(d_lbl));
             if (!d_id[0]) snprintf(d_id, sizeof(d_id), "desk%d", di);
             if (!d_lbl[0]) snprintf(d_lbl, sizeof(d_lbl), "Page %d", di);
-            if (desk_q_lc[0]) {
-                char lbl_lc[64];
-                size_t li = 0;
-                for (; d_lbl[li] && li < sizeof(lbl_lc) - 1; li++)
-                    lbl_lc[li] = (d_lbl[li] >= 'A' && d_lbl[li] <= 'Z') ? (char)(d_lbl[li] + 32) : d_lbl[li];
-                lbl_lc[li] = '\0';
-                if (!strstr(lbl_lc, desk_q_lc)) continue;
-            }
+            if (!search_hit(d_lbl, desk_q_lc)) continue;
             if (!n_shown) snprintf(desk_first_id, sizeof(desk_first_id), "%s", d_id);
             off += (size_t)snprintf(ui + off, UIBUF - off,
                 "d_%d_id=%s\nd_%d_label=%s\nd_%d_active=%s\n",

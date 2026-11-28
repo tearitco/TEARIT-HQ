@@ -218,6 +218,7 @@ case "$VERB" in
         # an unhandled key 54 replaced with the one real, working
         # CONFIRM_START_MAP inbox command).
         PCHQ="$(real_pchq)"
+        [ -n "$ARG" ] || exit 0   # book search Enter with no match (D163): book_first_id is empty, load nothing
         mkdir -p "$PCHQ/pieces/system/widget_cmds"
         printf 'CONFIRM_START_MAP:%s\n' "$ARG" > "$PCHQ/pieces/system/widget_cmds/inbox.txt"
         printf 'open=\n' > "$PKG_STATE/menu.txt"

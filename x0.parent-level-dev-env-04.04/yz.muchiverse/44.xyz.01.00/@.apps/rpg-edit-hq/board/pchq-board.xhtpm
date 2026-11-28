@@ -60,7 +60,11 @@
       <repeat count="${n_file_opts}" bind="f">
         <item id="fo-${f.#}" class="pchq-menu-row dropdown-child ${f.active}" target_id="tb-book" label="${f.label}" action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' '${f.verb}' '${f.arg}'"/>
       </repeat>
+      <item id="bk-none" class="pchq-menu-row dropdown-child quiet" target_id="tb-book" label="${book_none}" action="void" show="${book_none}"/>
       <item id="bk-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-book" label="- cancel -" action="void"/>
+      <!-- Book search (D163): same generic cli_io as the pc-hq Desk dropdown search (dm-search). State key = target_id = tb-book; pchq_board_projector narrows the book rows and publishes book_first_id, which Enter opens (same load-map verb as a row click). The renderer starts it empty and disarmed on every open/close. -->
+      <cli_io id="bk-search" target_id="tb-book" class="pchq-menu-row dropdown-child" label="search: "
+              action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'load-map' '${book_first_id}'"/>
       <repeat count="${n_desk_opts}" bind="d">
         <item id="do-${d.#}" class="pchq-menu-row dropdown-child ${d.active}" target_id="tb-page" label="${d.label}" action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'desk' '${d.id}'"/>
       </repeat>
