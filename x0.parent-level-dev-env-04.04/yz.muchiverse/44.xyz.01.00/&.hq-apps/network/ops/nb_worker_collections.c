@@ -132,7 +132,24 @@ static JSValue nb_live_proxy_get(JSContext *ctx, JSValueConst this_val, int argc
     return r;
 }
 static JSValue nb_live_proxy_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    if (argc >= 2 && nb_is_index_prop(ctx, argv[1])) return JS_NewBool(ctx, 0); /* HTMLCollection indexed props not settable */
+    if (argc >= 2) {
+        if (nb_is_index_prop(ctx, argv[1])) return JS_NewBool(ctx, 0); /* HTMLCollection indexed props not settable */
+        if (JS_IsString(argv[1]) && !nb_is_internal_live_prop(ctx, argv[1])) {
+            JSAtom a = JS_ValueToAtom(ctx, argv[1]);
+            int has = JS_HasProperty(ctx, argv[0], a);
+            if (has > 0) {
+                JSValue pv = JS_GetProperty(ctx, argv[0], a);
+                int is_node = JS_IsObject(pv) && !JS_IsFunction(ctx, pv);
+                if (is_node) {
+                    JSValue k = JS_GetPropertyStr(ctx, pv, NODEKEY);
+                    if (JS_IsNumber(k)) { JS_FreeValue(ctx, k); JS_FreeValue(ctx, pv); JS_FreeAtom(ctx, a); return JS_NewBool(ctx, 0); }
+                    JS_FreeValue(ctx, k);
+                }
+                JS_FreeValue(ctx, pv);
+            }
+            JS_FreeAtom(ctx, a);
+        }
+    }
     if (argc < 4) return JS_NewBool(ctx, 0);
     JSValue g = JS_GetGlobalObject(ctx);
     JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
@@ -142,11 +159,29 @@ static JSValue nb_live_proxy_set(JSContext *ctx, JSValueConst this_val, int argc
     return r;
 }
 static JSValue nb_live_proxy_defineProperty(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    if (argc >= 2 && nb_is_index_prop(ctx, argv[1])) {
-        JSValue guard = JS_GetPropertyStr(ctx, argv[0], "__nb_live_refreshing");
-        int refreshing = JS_ToBool(ctx, guard);
-        JS_FreeValue(ctx, guard);
-        if (!refreshing) return JS_NewBool(ctx, 0);
+    if (argc >= 2) {
+        if (nb_is_index_prop(ctx, argv[1])) {
+            JSValue guard = JS_GetPropertyStr(ctx, argv[0], "__nb_live_refreshing");
+            int refreshing = JS_ToBool(ctx, guard);
+            JS_FreeValue(ctx, guard);
+            if (!refreshing) return JS_NewBool(ctx, 0);
+        } else if (JS_IsString(argv[1]) && !nb_is_internal_live_prop(ctx, argv[1])) {
+            JSAtom a = JS_ValueToAtom(ctx, argv[1]);
+            int has = JS_HasProperty(ctx, argv[0], a);
+            if (has > 0) {
+                JSValue v = JS_GetPropertyStr(ctx, argv[0], NODEKEY);
+                JS_FreeValue(ctx, v);
+                JSValue pv = JS_GetProperty(ctx, argv[0], a);
+                int is_node = JS_IsObject(pv) && !JS_IsFunction(ctx, pv);
+                if (is_node) {
+                    JSValue k = JS_GetPropertyStr(ctx, pv, NODEKEY);
+                    if (JS_IsNumber(k)) { JS_FreeValue(ctx, k); JS_FreeValue(ctx, pv); JS_FreeAtom(ctx, a); return JS_NewBool(ctx, 0); }
+                    JS_FreeValue(ctx, k);
+                }
+                JS_FreeValue(ctx, pv);
+            }
+            JS_FreeAtom(ctx, a);
+        }
     }
     if (argc < 3) return JS_NewBool(ctx, 0);
     JSValue g = JS_GetGlobalObject(ctx);
