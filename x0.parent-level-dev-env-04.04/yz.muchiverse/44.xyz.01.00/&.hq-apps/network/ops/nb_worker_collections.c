@@ -211,6 +211,7 @@ static JSValue nb_live_proxy_has(JSContext *ctx, JSValueConst this_val, int argc
     JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
     return r;
 }
+static void nb_hc_add_named_props(JSContext *ctx, JSValue arr);
 static JSValue nb_live_proxy_deleteProperty(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     if (argc >= 2) {
         if (nb_is_index_prop(ctx, argv[1])) return JS_NewBool(ctx, 0);
@@ -237,6 +238,8 @@ static JSValue nb_live_proxy_deleteProperty(JSContext *ctx, JSValueConst this_va
     JSValue fn = JS_GetPropertyStr(ctx, Reflect, "deleteProperty");
     JSValue r = JS_Call(ctx, fn, Reflect, 2, argv);
     JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
+    if (JS_IsBool(r) && JS_ToBool(ctx, r) && argc >= 2 && JS_IsString(argv[1]) && !nb_is_internal_live_prop(ctx, argv[1]))
+        nb_hc_add_named_props(ctx, (JSValue)argv[0]);
     return r;
 }
 static JSValue nb_live_proxy_ownKeys(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
