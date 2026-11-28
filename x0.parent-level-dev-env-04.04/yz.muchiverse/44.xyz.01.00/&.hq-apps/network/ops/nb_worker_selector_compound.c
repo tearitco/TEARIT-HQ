@@ -1,5 +1,41 @@
 /* nb_worker_selector_compound.c - basic selector compound matching helpers (mechanical extract, single-TU include) */
 static NbNode *g_sel_scope = NULL;
+static size_t nb_css_unescape(const char *s, char *out, size_t outsz) {
+    size_t o = 0;
+    for (size_t i = 0; s[i] && o + 4 < outsz; ) {
+        unsigned char c = (unsigned char)s[i];
+        if (c != '\\') { out[o++] = (char)c; i++; continue; }
+        i++;
+        if (!s[i]) break;
+        /* hex escape: 1-6 hex digits, optional trailing whitespace */
+        int ishex = (s[i]>='0'&&s[i]<='9')||(s[i]>='a'&&s[i]<='f')||(s[i]>='A'&&s[i]<='F');
+        if (ishex) {
+            unsigned int cp = 0; int nd = 0;
+            while (s[i] && nd < 6) {
+                unsigned char h = (unsigned char)s[i];
+                int hv = -1;
+                if (h>='0'&&h<='9') hv=h-'0';
+                else if (h>='a'&&h<='f') hv=10+h-'a';
+                else if (h>='A'&&h<='F') hv=10+h-'A';
+                else break;
+                cp = (cp<<4) | (unsigned)hv; nd++; i++;
+            }
+            if (s[i]==' ' || s[i]=='\t' || s[i]=='\n' || s[i]=='\r' || s[i]=='\f') i++;
+            if (cp == 0 || cp > 0x10FFFF || (cp>=0xD800 && cp<=0xDFFF)) cp = 0xFFFD;
+            /* encode UTF-8 */
+            if (cp < 0x80) out[o++] = (char)cp;
+            else if (cp < 0x800) { out[o++]=(char)(0xC0|(cp>>6)); out[o++]=(char)(0x80|(cp&0x3F)); }
+            else if (cp < 0x10000) { out[o++]=(char)(0xE0|(cp>>12)); out[o++]=(char)(0x80|((cp>>6)&0x3F)); out[o++]=(char)(0x80|(cp&0x3F)); }
+            else { out[o++]=(char)(0xF0|(cp>>18)); out[o++]=(char)(0x80|((cp>>12)&0x3F)); out[o++]=(char)(0x80|((cp>>6)&0x3F)); out[o++]=(char)(0x80|(cp&0x3F)); }
+            continue;
+        }
+        if (s[i] == '\n' || s[i] == '\r' || s[i] == '\f') { /* invalid */ i++; continue; }
+        /* escaped char */
+        out[o++] = s[i++];
+    }
+    out[o] = 0;
+    return o;
+}
 static int nb_ascii_ieq(const char *a, const char *b) {
     while (*a && *b) {
         unsigned char ca = (unsigned char)*a, cb = (unsigned char)*b;

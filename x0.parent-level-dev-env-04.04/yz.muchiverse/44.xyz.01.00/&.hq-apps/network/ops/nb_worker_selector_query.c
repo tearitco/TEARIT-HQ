@@ -41,8 +41,10 @@ static int match_chain(NbNode *n, char **parts, int idx) {
 static int match_one_selector(NbNode *n, const char *sel) {
     char copy[512]; size_t sl = strlen(sel); if (sl > 511) sl = 511;
     memcpy(copy, sel, sl); copy[sl] = 0;
+    /* unescape CSS escapes for selector matching */
+    char unesc[512]; nb_css_unescape(copy, unesc, sizeof(unesc));
     char *parts[16]; int np = 0;
-    char *tok = strtok(copy, " \t");
+    char *tok = strtok(unesc, " \t");
     while (tok && np < 16) { parts[np++] = tok; tok = strtok(NULL, " \t"); }
     if (np == 0) return 0;
     return match_chain(n, parts, np - 1);
