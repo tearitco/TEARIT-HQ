@@ -47,6 +47,7 @@ static int match_one_selector(NbNode *n, const char *sel) {
         while (*p == ' ' || *p == '\t') p++;
         if (!*p) break;
         char *start = p;
+        int bdepth = 0, pdepth = 0; char qch = 0;
         while (*p) {
             if (*p == '\\') {
                 p++;
@@ -62,7 +63,13 @@ static int match_one_selector(NbNode *n, const char *sel) {
                 }
                 continue;
             }
-            if (*p == ' ' || *p == '\t') break;
+            if (qch) { if (*p == qch) qch = 0; p++; continue; }
+            if (*p == '"' || *p == '\'') { qch = *p; p++; continue; }
+            if (*p == '[') { bdepth++; p++; continue; }
+            if (*p == ']' && bdepth > 0) { bdepth--; p++; continue; }
+            if (*p == '(') { pdepth++; p++; continue; }
+            if (*p == ')' && pdepth > 0) { pdepth--; p++; continue; }
+            if (bdepth == 0 && pdepth == 0 && (*p == ' ' || *p == '\t')) break;
             p++;
         }
         if (*p) *p++ = 0;

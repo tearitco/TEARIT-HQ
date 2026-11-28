@@ -155,22 +155,46 @@ static int match_compound(const NbNode *n, const char *cmp) {
             if (*p == '"' || *p == '\'') { q = *p; p++; }
             const char *vs = p;
             if (q) { while (*p && *p != q) p++; }
-            else { while (*p && *p != ']') p++; }
+            else { while (*p && *p != ']' && *p != ' ' && *p != '\t') p++; }
             size_t vn = (size_t)(p - vs); char val[512];
             size_t vc = vn < 511 ? vn : 511; memcpy(val, vs, vc); val[vc] = 0;
             if (q && *p == q) p++;
+            while (*p == ' ' || *p == '\t') p++;
+            int ci = 0;
+            if (*p == 'i' || *p == 'I') { ci = 1; p++; }
+            else if (*p == 's' || *p == 'S') { ci = 0; p++; }
+            while (*p == ' ' || *p == '\t') p++;
             int ok = 0;
-            switch (op) {
-                case 1: ok = (strcmp(av, val) == 0); break;
-                case 2: ok = (strstr(av, val) != NULL); break;
-                case 3: ok = (strncmp(av, val, strlen(val)) == 0); break;
-                case 4: { size_t al = strlen(av), vl = strlen(val);
-                          ok = (al >= vl && strcmp(av + al - vl, val) == 0); } break;
-                case 5: { const char *s = av; size_t vl = strlen(val);
-                          while (*s) { while (*s == ' ' || *s == '\t') s++;
-                              const char *ws = s;
-                              while (*s && *s != ' ' && *s != '\t') s++;
-                              if ((size_t)(s - ws) == vl && strncmp(ws, val, vl) == 0) { ok = 1; break; } } } break;
+            if (!av) av = "";
+            if (ci) {
+                switch (op) {
+                    case 1: ok = (strcasecmp(av, val) == 0); break;
+                    case 2: {
+                        size_t al = strlen(av), vl = strlen(val);
+                        ok = 0;
+                        if (vl <= al) for (size_t i = 0; i + vl <= al; i++) { if (strncasecmp(av+i, val, vl)==0) { ok=1; break; } }
+                    } break;
+                    case 3: ok = (strncasecmp(av, val, strlen(val)) == 0); break;
+                    case 4: { size_t al = strlen(av), vl = strlen(val); ok = (al >= vl && strncasecmp(av + al - vl, val, vl) == 0); } break;
+                    case 5: { const char *ss = av; size_t vl = strlen(val);
+                              while (*ss) { while (*ss == ' ' || *ss == '\t') ss++;
+                                  const char *ws = ss;
+                                  while (*ss && *ss != ' ' && *ss != '\t') ss++;
+                                  if ((size_t)(ss - ws) == vl && strncasecmp(ws, val, vl) == 0) { ok = 1; break; } } } break;
+                }
+            } else {
+                switch (op) {
+                    case 1: ok = (strcmp(av, val) == 0); break;
+                    case 2: ok = (strstr(av, val) != NULL); break;
+                    case 3: ok = (strncmp(av, val, strlen(val)) == 0); break;
+                    case 4: { size_t al = strlen(av), vl = strlen(val);
+                              ok = (al >= vl && strcmp(av + al - vl, val) == 0); } break;
+                    case 5: { const char *ss = av; size_t vl = strlen(val);
+                              while (*ss) { while (*ss == ' ' || *ss == '\t') ss++;
+                                  const char *ws = ss;
+                                  while (*ss && *ss != ' ' && *ss != '\t') ss++;
+                                  if ((size_t)(ss - ws) == vl && strncmp(ws, val, vl) == 0) { ok = 1; break; } } } break;
+                }
             }
             if (!ok) return 0;
         }
