@@ -84,6 +84,7 @@ static int has_class(const NbNode *n, const char *tok) {
     }
     return any;
 }
+static int match_any_selector(NbNode *n, const char *sel);
 static int match_compound(const NbNode *n, const char *cmp) {
     char tag[64] = "", id[64] = "", clbuf[512] = "";
     const char *p = cmp;
@@ -210,7 +211,7 @@ static int match_compound(const NbNode *n, const char *cmp) {
             while (*p && depth > 0) { if (*p=='(') depth++; else if (*p==')') depth--; if (depth>0) p++; }
             char inner[256]; size_t il = (size_t)(p - is); if (il>255) il=255; memcpy(inner,is,il); inner[il]=0;
             if (*p == ')') p++;
-            if (match_compound(n, inner)) return 0;
+            if (match_any_selector((NbNode*)n, inner)) return 0;
         } else if (strncmp(p, "first-child", 11) == 0 && (p[11]==0||p[11]==':'||p[11]==' '||p[11]==']'||p[11]==',')) {
             p += 11;
             NbNode *par=n->parent; int ok=0; if(par){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s->tag[0]&&s->tag[0]!='#'){ ok=(s==n); break; } } }
