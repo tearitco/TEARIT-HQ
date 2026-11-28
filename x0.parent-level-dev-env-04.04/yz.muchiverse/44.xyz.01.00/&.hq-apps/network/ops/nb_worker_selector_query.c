@@ -38,8 +38,7 @@ static int match_chain(NbNode *n, char **parts, int idx) {
     }
     return 0;
 }
-static int match_any_selector(NbNode *n, const char *sel) {
-    if (!n || !sel) return 0;
+static int match_one_selector(NbNode *n, const char *sel) {
     char copy[512]; size_t sl = strlen(sel); if (sl > 511) sl = 511;
     memcpy(copy, sel, sl); copy[sl] = 0;
     char *parts[16]; int np = 0;
@@ -47,6 +46,26 @@ static int match_any_selector(NbNode *n, const char *sel) {
     while (tok && np < 16) { parts[np++] = tok; tok = strtok(NULL, " \t"); }
     if (np == 0) return 0;
     return match_chain(n, parts, np - 1);
+}
+static int match_any_selector(NbNode *n, const char *sel) {
+    if (!n || !sel) return 0;
+    const char *p = sel;
+    while (*p) {
+        while (*p == ' ' || *p == '\t') p++;
+        if (!*p) break;
+        char part[512]; size_t pi = 0; int depth = 0;
+        while (*p && ( *p != ',' || depth > 0) && pi < 511) {
+            if (*p == '(') depth++;
+            else if (*p == ')' && depth > 0) depth--;
+            part[pi++] = *p++;
+        }
+        part[pi] = 0;
+        if (*p == ',') p++;
+        /* trim end */
+        while (pi > 0 && (part[pi-1]==' '||part[pi-1]=='\t')) part[--pi]=0;
+        if (pi > 0 && match_one_selector(n, part)) return 1;
+    }
+    return 0;
 }
 static NbNode *query_first(NbNode *n, const char *sel) {
     if (!n) return NULL;
