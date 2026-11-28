@@ -1,8 +1,24 @@
 /* nb_worker_collections.c - NodeList/HTMLCollection helpers (mechanical extract, single-TU include) */
+static void nb_list_maybe_refresh(JSContext *ctx, JSValueConst this_val) {
+    JSValue guard = JS_GetPropertyStr(ctx, this_val, "__nb_live_refreshing");
+    int refreshing = JS_ToBool(ctx, guard);
+    JS_FreeValue(ctx, guard);
+    if (!refreshing) {
+        JSValue refresher = JS_GetPropertyStr(ctx, this_val, "__nb_live_refresh");
+        if (JS_IsFunction(ctx, refresher)) {
+            JS_SetPropertyStr(ctx, (JSValue)this_val, "__nb_live_refreshing", JS_NewBool(ctx, 1));
+            JSValue rv = JS_Call(ctx, refresher, this_val, 0, NULL);
+            JS_FreeValue(ctx, rv);
+            JS_SetPropertyStr(ctx, (JSValue)this_val, "__nb_live_refreshing", JS_NewBool(ctx, 0));
+        }
+        JS_FreeValue(ctx, refresher);
+    }
+}
 static JSValue nb_list_item(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     int32_t idx = 0;
     if (argc > 0) JS_ToInt32(ctx, &idx, argv[0]);
     if (idx < 0) return JS_NULL;
+    nb_list_maybe_refresh(ctx, this_val);
     JSValue v = JS_GetPropertyUint32(ctx, this_val, (uint32_t)idx);
     if (JS_IsUndefined(v)) { JS_FreeValue(ctx, v); return JS_NULL; }
     return v;
@@ -28,20 +44,7 @@ static JSValue nb_list_len_sym(JSContext *ctx) {
 }
 static JSValue nb_list_length(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
-    /* Live collections refresh on length access. */
-    JSValue guard = JS_GetPropertyStr(ctx, this_val, "__nb_live_refreshing");
-    int refreshing = JS_ToBool(ctx, guard);
-    JS_FreeValue(ctx, guard);
-    if (!refreshing) {
-        JSValue refresher = JS_GetPropertyStr(ctx, this_val, "__nb_live_refresh");
-        if (JS_IsFunction(ctx, refresher)) {
-            JS_SetPropertyStr(ctx, this_val, "__nb_live_refreshing", JS_NewBool(ctx, 1));
-            JSValue rv = JS_Call(ctx, refresher, this_val, 0, NULL);
-            JS_FreeValue(ctx, rv);
-            JS_SetPropertyStr(ctx, this_val, "__nb_live_refreshing", JS_NewBool(ctx, 0));
-        }
-        JS_FreeValue(ctx, refresher);
-    }
+    nb_list_maybe_refresh(ctx, this_val);
     JSValue sym = nb_list_len_sym(ctx);
     JSAtom a = JS_ValueToAtom(ctx, sym);
     JSPropertyDescriptor desc;
