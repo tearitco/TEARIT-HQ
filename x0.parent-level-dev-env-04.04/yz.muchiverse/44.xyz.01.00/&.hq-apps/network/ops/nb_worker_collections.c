@@ -142,7 +142,12 @@ static JSValue nb_live_proxy_set(JSContext *ctx, JSValueConst this_val, int argc
     return r;
 }
 static JSValue nb_live_proxy_defineProperty(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    if (argc >= 2 && nb_is_index_prop(ctx, argv[1])) return JS_NewBool(ctx, 0);
+    if (argc >= 2 && nb_is_index_prop(ctx, argv[1])) {
+        JSValue guard = JS_GetPropertyStr(ctx, argv[0], "__nb_live_refreshing");
+        int refreshing = JS_ToBool(ctx, guard);
+        JS_FreeValue(ctx, guard);
+        if (!refreshing) return JS_NewBool(ctx, 0);
+    }
     if (argc < 3) return JS_NewBool(ctx, 0);
     JSValue g = JS_GetGlobalObject(ctx);
     JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
