@@ -3,7 +3,7 @@ static int nb_attr_local_match(const char *qname, const char *local) {
     if (!qname || !local) return 0;
     const char *c = strchr(qname, ':');
     const char *ln = c ? c + 1 : qname;
-    return strcasecmp(ln, local) == 0;
+    return strcmp(ln, local) == 0;
 }
 static void nb_nsattr_set(NbNode *n, const char *ns, const char *qname, const char *value) {
     if (!n || !qname) return;
@@ -18,7 +18,7 @@ static void nb_nsattr_set(NbNode *n, const char *ns, const char *qname, const ch
         char qbuf[128]; size_t qc=qn_l<127?qn_l:127; memcpy(qbuf,e_qn,qc); qbuf[qc]=0;
         const char *e_local = strchr(qbuf, ':'); e_local = e_local ? e_local + 1 : qbuf;
         int same_ns = (ns ? (ns_l==strlen(ns) && strncmp(e_ns,ns,ns_l)==0) : ns_l==0);
-        if (same_ns && strcasecmp(e_local, local)==0) continue; /* drop old */
+        if (same_ns && strcmp(e_local, local)==0) continue; /* drop old */
         size_t need = ns_l+1+qn_l+1+v_l+1;
         if (len+need+1 > cap) { cap = (len+need+1)*2; newb = (char*)realloc(newb, cap); }
         if (!newb) return;
@@ -50,7 +50,7 @@ static const char *nb_nsattr_get_ns(NbNode *n, const char *qname) {
         const char *e_v=p;  while(*p && *p!='\x1e') p++; if(*p=='\x1e')p++;
         char qbuf[128]; size_t qc=qn_l<127?qn_l:127; memcpy(qbuf,e_qn,qc); qbuf[qc]=0;
         const char *e_local = strchr(qbuf, ':'); e_local = e_local ? e_local + 1 : qbuf;
-        if (strcasecmp(e_local, local)==0) {
+        if (strcmp(e_local, local)==0) {
             size_t nc = ns_l<255?ns_l:255; memcpy(nsbuf,e_ns,nc); nsbuf[nc]=0;
             return nsbuf;
         }
@@ -68,7 +68,7 @@ static void nb_nsattr_remove(NbNode *n, const char *ns, const char *local) {
         char qbuf[128]; size_t qc=qn_l<127?qn_l:127; memcpy(qbuf,e_qn,qc); qbuf[qc]=0;
         const char *e_local = strchr(qbuf, ':'); e_local = e_local ? e_local + 1 : qbuf;
         int same_ns = (ns ? (ns_l==strlen(ns) && strncmp(e_ns,ns,ns_l)==0) : ns_l==0);
-        if (same_ns && strcasecmp(e_local, local)==0) continue;
+        if (same_ns && strcmp(e_local, local)==0) continue;
         size_t need = ns_l+1+qn_l+1+v_l+1;
         if (len+need+1 > cap) { cap=(len+need+1)*2; newb=(char*)realloc(newb,cap); }
         if(!newb) return;
@@ -96,7 +96,7 @@ static JSValue nb_el_getAttributeNS(JSContext *ctx, JSValueConst this_val, int a
             const char *e_v=p;  while(*p && *p!='\x1e') p++; size_t v_l =(size_t)(p-e_v);  if(*p=='\x1e')p++;
             char qbuf[128]; size_t qc=qn_l<127?qn_l:127; memcpy(qbuf,e_qn,qc); qbuf[qc]=0;
             const char *e_local = strchr(qbuf, ':'); e_local = e_local ? e_local + 1 : qbuf;
-            if (ns_l==strlen(ns) && strncmp(e_ns,ns,ns_l)==0 && strcasecmp(e_local,local)==0) {
+            if (ns_l==strlen(ns) && strncmp(e_ns,ns,ns_l)==0 && strcmp(e_local,local)==0) {
                 char vbuf[4096]; size_t vc=v_l<4095?v_l:4095; memcpy(vbuf,e_v,vc); vbuf[vc]=0;
                 JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
                 return JS_NewString(ctx, vbuf);
@@ -172,7 +172,7 @@ static JSValue nb_el_getAttributeNodeNS(JSContext *ctx, JSValueConst this_val, i
             const char *e_v=p;  while(*p && *p!='\x1e') p++; size_t v_l =(size_t)(p-e_v);  if(*p=='\x1e')p++;
             char qbuf[128]; size_t qc=qn_l<127?qn_l:127; memcpy(qbuf,e_qn,qc); qbuf[qc]=0;
             const char *e_local = strchr(qbuf, ':'); e_local = e_local ? e_local + 1 : qbuf;
-            if (ns_l==strlen(ns) && strncmp(e_ns,ns,ns_l)==0 && strcasecmp(e_local,local)==0) {
+            if (ns_l==strlen(ns) && strncmp(e_ns,ns,ns_l)==0 && strcmp(e_local,local)==0) {
                 char vbuf[4096]; size_t vc=v_l<4095?v_l:4095; memcpy(vbuf,e_v,vc); vbuf[vc]=0;
                 JSValue a = nb_make_attr_node(ctx, ns, qbuf, vbuf, this_val);
                 JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
