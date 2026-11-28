@@ -74,25 +74,41 @@ static int match_compound(const NbNode *n, const char *cmp) {
     char tag[64] = "", id[64] = "", clbuf[512] = "";
     const char *p = cmp;
     const char *ts = p;
-    while (*ts && (isalnum((unsigned char)*ts) || *ts == '-' || *ts == '_')) ts++;
-    size_t tg = (size_t)(ts - p);
-    if (tg && tg < 64) { memcpy(tag, p, tg); tag[tg] = 0; p = ts; }
+    while (*ts) {
+        if (*ts == '\\') { ts++; if (*ts) { /* hex escape? */
+            int hx=0; while(hx<6 && ((*ts>='0'&&*ts<='9')||(*ts>='a'&&*ts<='f')||(*ts>='A'&&*ts<='F'))) { ts++; hx++; }
+            if (hx==0) ts++;
+            else if (*ts==' '||*ts=='\t'||*ts=='\n'||*ts=='\r'||*ts=='\f') ts++;
+        } continue; }
+        if (isalnum((unsigned char)*ts) || *ts == '-' || *ts == '_' || *ts == '*' || (unsigned char)*ts >= 0x80) { ts++; continue; }
+        break;
+    }
+    if (ts > p) {
+        char raw[128]; size_t rl = (size_t)(ts-p); if (rl>127) rl=127; memcpy(raw,p,rl); raw[rl]=0;
+        nb_css_unescape(raw, tag, sizeof(tag));
+        p = ts;
+    }
     while (*p == '#' || *p == '.') {
         if (*p == '#') {
             p++; const char *es = p;
-            while (*es && (isalnum((unsigned char)*es) || *es == '-' || *es == '_')) es++;
-            size_t d = (size_t)(es - p);
-            if (d < 64) { memcpy(id, p, d); id[d] = 0; }
+            while (*es) {
+                if (*es == '\\') { es++; if (*es) { int hx=0; while(hx<6 && ((*es>='0'&&*es<='9')||(*es>='a'&&*es<='f')||(*es>='A'&&*es<='F'))) { es++; hx++; } if(hx==0) es++; else if(*es=='\r'&&es[1]=='\n') es+=2; else if(*es==' '||*es=='\t'||*es=='\n'||*es=='\r'||*es=='\f') es++; } continue; }
+                if (*es=='#'||*es=='.'||*es=='['||*es==':'||*es==' '||*es=='\t'||*es=='>'||*es=='+'||*es=='~'||*es==',') break;
+                es++;
+            }
+            char raw[128]; size_t rl=(size_t)(es-p); if(rl>127) rl=127; memcpy(raw,p,rl); raw[rl]=0;
+            nb_css_unescape(raw, id, sizeof(id));
             p = es;
         } else {
             p++; const char *es = p;
-            while (*es && (isalnum((unsigned char)*es) || *es == '-' || *es == '_')) es++;
-            size_t d = (size_t)(es - p);
-            if (strlen(clbuf) + d < 510) {
-                if (clbuf[0]) strcat(clbuf, " ");
-                memcpy(clbuf + strlen(clbuf), p, d);
-                clbuf[strlen(clbuf) + d] = 0;
+            while (*es) {
+                if (*es == '\\') { es++; if (*es) { int hx=0; while(hx<6 && ((*es>='0'&&*es<='9')||(*es>='a'&&*es<='f')||(*es>='A'&&*es<='F'))) { es++; hx++; } if(hx==0) es++; else if(*es=='\r'&&es[1]=='\n') es+=2; else if(*es==' '||*es=='\t'||*es=='\n'||*es=='\r'||*es=='\f') es++; } continue; }
+                if (*es=='#'||*es=='.'||*es=='['||*es==':'||*es==' '||*es=='\t'||*es=='>'||*es=='+'||*es=='~'||*es==',') break;
+                es++;
             }
+            char raw[256]; size_t rl=(size_t)(es-p); if(rl>255) rl=255; memcpy(raw,p,rl); raw[rl]=0;
+            char cls[256]; nb_css_unescape(raw, cls, sizeof(cls));
+            if (strlen(clbuf) + strlen(cls) < 510) { if (clbuf[0]) strcat(clbuf, " "); strcat(clbuf, cls); }
             p = es;
         }
     }

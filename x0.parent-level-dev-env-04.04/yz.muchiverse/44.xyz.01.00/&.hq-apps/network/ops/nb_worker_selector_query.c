@@ -41,11 +41,33 @@ static int match_chain(NbNode *n, char **parts, int idx) {
 static int match_one_selector(NbNode *n, const char *sel) {
     char copy[512]; size_t sl = strlen(sel); if (sl > 511) sl = 511;
     memcpy(copy, sel, sl); copy[sl] = 0;
-    /* unescape CSS escapes for selector matching */
-    char unesc[512]; nb_css_unescape(copy, unesc, sizeof(unesc));
     char *parts[16]; int np = 0;
-    char *tok = strtok(unesc, " \t");
-    while (tok && np < 16) { parts[np++] = tok; tok = strtok(NULL, " \t"); }
+    char *p = copy;
+    while (*p && np < 16) {
+        while (*p == ' ' || *p == '\t') p++;
+        if (!*p) break;
+        char *start = p;
+        while (*p) {
+            if (*p == '\\') {
+                p++;
+                if (*p) {
+                    int ishex = (*p>='0'&&*p<='9')||(*p>='a'&&*p<='f')||(*p>='A'&&*p<='F');
+                    if (ishex) {
+                        int hx=0;
+                        while(hx<6 && ((*p>='0'&&*p<='9')||(*p>='a'&&*p<='f')||(*p>='A'&&*p<='F'))) { p++; hx++; }
+                        if (*p==' '||*p=='\t'||*p=='\n'||*p=='\r'||*p=='\f') { if (*p=='\r' && p[1]=='\n') p+=2; else p++; }
+                    } else {
+                        p++;
+                    }
+                }
+                continue;
+            }
+            if (*p == ' ' || *p == '\t') break;
+            p++;
+        }
+        if (*p) *p++ = 0;
+        parts[np++] = start;
+    }
     if (np == 0) return 0;
     return match_chain(n, parts, np - 1);
 }
