@@ -176,6 +176,34 @@ static JSValue nb_live_proxy_has(JSContext *ctx, JSValueConst this_val, int argc
     JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
     return r;
 }
+static JSValue nb_live_proxy_deleteProperty(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc >= 2) {
+        if (nb_is_index_prop(ctx, argv[1])) return JS_NewBool(ctx, 0);
+        /* supported named properties are not deletable */
+        if (JS_IsString(argv[1]) && !nb_is_internal_live_prop(ctx, argv[1])) {
+            JSAtom a = JS_ValueToAtom(ctx, argv[1]);
+            int has = JS_HasProperty(ctx, argv[0], a);
+            if (has > 0) {
+                JSValue v = JS_GetProperty(ctx, argv[0], a);
+                int is_node = JS_IsObject(v) && !JS_IsFunction(ctx, v);
+                if (is_node) {
+                    JSValue k = JS_GetPropertyStr(ctx, v, NODEKEY);
+                    if (JS_IsNumber(k)) { JS_FreeValue(ctx, k); JS_FreeValue(ctx, v); JS_FreeAtom(ctx, a); return JS_NewBool(ctx, 0); }
+                    JS_FreeValue(ctx, k);
+                }
+                JS_FreeValue(ctx, v);
+            }
+            JS_FreeAtom(ctx, a);
+        }
+    }
+    if (argc < 2) return JS_NewBool(ctx, 0);
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
+    JSValue fn = JS_GetPropertyStr(ctx, Reflect, "deleteProperty");
+    JSValue r = JS_Call(ctx, fn, Reflect, 2, argv);
+    JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
+    return r;
+}
 static JSValue nb_live_proxy_ownKeys(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     if (argc < 1) return JS_NewArray(ctx);
     JSValue g = JS_GetGlobalObject(ctx);
@@ -209,6 +237,7 @@ static JSValue nb_live_wrap_proxy(JSContext *ctx, JSValue arr) {
     JS_SetPropertyStr(ctx, handler, "getOwnPropertyDescriptor", JS_NewCFunction(ctx, nb_live_proxy_getOwnPropertyDescriptor, "getOwnPropertyDescriptor", 2));
     JS_SetPropertyStr(ctx, handler, "has", JS_NewCFunction(ctx, nb_live_proxy_has, "has", 2));
     JS_SetPropertyStr(ctx, handler, "ownKeys", JS_NewCFunction(ctx, nb_live_proxy_ownKeys, "ownKeys", 1));
+    JS_SetPropertyStr(ctx, handler, "deleteProperty", JS_NewCFunction(ctx, nb_live_proxy_deleteProperty, "deleteProperty", 2));
     JSValue args[2] = { arr, handler };
     JSValue wrapped = JS_CallConstructor(ctx, Proxy, 2, args);
     JS_FreeValue(ctx, handler);
