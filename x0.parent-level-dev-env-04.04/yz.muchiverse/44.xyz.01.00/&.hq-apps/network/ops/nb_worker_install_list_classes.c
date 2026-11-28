@@ -46,8 +46,6 @@
                 JS_DefinePropertyGetSet(ctx, p, ln, JS_NewCFunction(ctx, nb_list_length, "get length", 0), JS_UNDEFINED, JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE);
                 JS_FreeAtom(ctx, ln);
             }
-            if (JS_IsFunction(ctx, arrForEach))
-                JS_SetPropertyStr(ctx, p, "forEach", JS_DupValue(ctx, arrForEach));
             if (iterAtom != JS_ATOM_NULL && JS_IsFunction(ctx, arrIter))
                 JS_SetProperty(ctx, p, iterAtom, JS_DupValue(ctx, arrIter));
             if (tstAtom != JS_ATOM_NULL)
