@@ -99,6 +99,45 @@ static JSValue nb_list_namedItem(JSContext *ctx, JSValueConst this_val, int argc
     JS_FreeCString(ctx, name);
     return found;
 }
+static int nb_is_index_prop(JSContext *ctx, JSValueConst prop) {
+    if (!JS_IsString(prop)) return 0;
+    const char *s = JS_ToCString(ctx, prop);
+    if (!s || !*s) { JS_FreeCString(ctx, s); return 0; }
+    /* canonical uint32 index string */
+    char *end = NULL;
+    unsigned long long v = strtoull(s, &end, 10);
+    int ok = (end && *end == 0 && v <= 0xFFFFFFFEULL);
+    if (ok) {
+        char buf[32]; snprintf(buf, sizeof(buf), "%llu", v);
+        ok = (strcmp(buf, s) == 0);
+    }
+    JS_FreeCString(ctx, s);
+    return ok;
+}
+static JSValue nb_live_proxy_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc < 3) return JS_UNDEFINED;
+    if (nb_is_index_prop(ctx, argv[1])) nb_list_maybe_refresh(ctx, argv[0]);
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
+    JSValue getfn = JS_GetPropertyStr(ctx, Reflect, "get");
+    JSValue r = JS_Call(ctx, getfn, Reflect, 3, argv);
+    JS_FreeValue(ctx, getfn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
+    return r;
+}
+static JSValue nb_live_wrap_proxy(JSContext *ctx, JSValue arr) {
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Proxy = JS_GetPropertyStr(ctx, g, "Proxy");
+    if (!JS_IsFunction(ctx, Proxy)) { JS_FreeValue(ctx, Proxy); JS_FreeValue(ctx, g); return arr; }
+    JSValue handler = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, handler, "get", JS_NewCFunction(ctx, nb_live_proxy_get, "get", 3));
+    JSValue args[2] = { arr, handler };
+    JSValue wrapped = JS_CallConstructor(ctx, Proxy, 2, args);
+    JS_FreeValue(ctx, handler);
+    JS_FreeValue(ctx, Proxy); JS_FreeValue(ctx, g);
+    if (JS_IsException(wrapped)) { JS_FreeValue(ctx, wrapped); return arr; }
+    JS_FreeValue(ctx, arr);
+    return wrapped;
+}
 static void nb_list_set_length(JSContext *ctx, JSValue arr, uint32_t len) {
     JSValue sym = nb_list_len_sym(ctx);
     JSAtom a = JS_ValueToAtom(ctx, sym);

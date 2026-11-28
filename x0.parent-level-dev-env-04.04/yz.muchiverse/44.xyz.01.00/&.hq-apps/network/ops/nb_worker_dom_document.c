@@ -656,11 +656,12 @@ static JSValue nb_live_refresh_cls(JSContext *ctx, JSValueConst this_val, int ar
     nb_hc_add_named_props(ctx, (JSValue)this_val);
     return JS_UNDEFINED;
 }
-static void nb_make_live_cls(JSContext *ctx, JSValue arr, JSValue root, const char *tok) {
+static JSValue nb_make_live_cls(JSContext *ctx, JSValue arr, JSValue root, const char *tok) {
     JS_SetPropertyStr(ctx, arr, "__nb_live_root", JS_DupValue(ctx, root));
     if (tok) JS_SetPropertyStr(ctx, arr, "__nb_live_cls", JS_NewString(ctx, tok));
     else JS_SetPropertyStr(ctx, arr, "__nb_live_cls", JS_NULL);
     JS_SetPropertyStr(ctx, arr, "__nb_live_refresh", JS_NewCFunction(ctx, nb_live_refresh_cls, "__nb_live_refresh", 0));
+    return nb_live_wrap_proxy(ctx, arr);
 }
 static JSValue nb_dom_getElementsByClassName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
@@ -674,7 +675,7 @@ static JSValue nb_dom_getElementsByClassName(JSContext *ctx, JSValueConst this_v
     nb_list_set_length(ctx, arr, (uint32_t)i);
     nb_list_proto(ctx, arr, "HTMLCollection");
     nb_hc_add_named_props(ctx, arr);
-    nb_make_live_cls(ctx, arr, JS_NULL, tok);
+    arr = nb_make_live_cls(ctx, arr, JS_NULL, tok);
     JS_FreeCString(ctx, owned);
     return arr;
 }

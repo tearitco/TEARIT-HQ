@@ -46,7 +46,7 @@ static JSValue nb_frag_getElementsByTagName(JSContext *ctx, JSValueConst this_va
     nb_list_set_length(ctx, arr, (uint32_t)i);
     nb_list_proto(ctx, arr, "HTMLCollection");
     nb_hc_add_named_props(ctx, arr);
-    nb_make_live_tag(ctx, arr, this_val, tag);
+    arr = nb_make_live_tag(ctx, arr, this_val, tag);
     JS_FreeCString(ctx, owned);
     return arr;
 }
@@ -66,7 +66,7 @@ static JSValue nb_frag_getElementsByTagNameNS(JSContext *ctx, JSValueConst this_
     nb_list_set_length(ctx, arr, (uint32_t)i);
     nb_list_proto(ctx, arr, "HTMLCollection");
     nb_hc_add_named_props(ctx, arr);
-    nb_make_live_tagns(ctx, arr, this_val, ns, local);
+    arr = nb_make_live_tagns(ctx, arr, this_val, ns, local);
     JS_FreeCString(ctx, ns_owned);
     JS_FreeCString(ctx, local_owned);
     return arr;
@@ -84,7 +84,7 @@ static JSValue nb_frag_getElementsByClassName(JSContext *ctx, JSValueConst this_
     nb_list_set_length(ctx, arr, (uint32_t)i);
     nb_list_proto(ctx, arr, "HTMLCollection");
     nb_hc_add_named_props(ctx, arr);
-    nb_make_live_cls(ctx, arr, this_val, tok);
+    arr = nb_make_live_cls(ctx, arr, this_val, tok);
     JS_FreeCString(ctx, owned);
     return arr;
 }
