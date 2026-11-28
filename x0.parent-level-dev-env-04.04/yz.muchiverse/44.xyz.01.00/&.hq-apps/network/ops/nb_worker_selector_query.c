@@ -79,6 +79,11 @@ static int match_any_selector(NbNode *n, const char *sel) {
         if (!*p) break;
         char part[512]; size_t pi = 0; int depth = 0;
         while (*p && ( *p != ',' || depth > 0) && pi < 511) {
+            if (*p == '\\') {
+                const char *esc_end = nb_css_skip_escape(p);
+                while (p < esc_end && pi < 511) part[pi++] = *p++;
+                continue;
+            }
             if (*p == '(') depth++;
             else if (*p == ')' && depth > 0) depth--;
             part[pi++] = *p++;

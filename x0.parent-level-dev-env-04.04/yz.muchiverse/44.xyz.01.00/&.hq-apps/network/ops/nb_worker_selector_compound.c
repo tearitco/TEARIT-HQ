@@ -1,41 +1,51 @@
 /* nb_worker_selector_compound.c - basic selector compound matching helpers (mechanical extract, single-TU include) */
 static NbNode *g_sel_scope = NULL;
+static const char *nb_css_skip_escape(const char *p) {
+    if (*p != '\\') return p;
+    p++;
+    if (!*p) return p;
+    int ishex = (*p>='0'&&*p<='9')||(*p>='a'&&*p<='f')||(*p>='A'&&*p<='F');
+    if (ishex) {
+        int hx = 0;
+        while (hx < 6 && ((*p>='0'&&*p<='9')||(*p>='a'&&*p<='f')||(*p>='A'&&*p<='F'))) { p++; hx++; }
+        if (*p=='\r' && p[1]=='\n') p += 2;
+        else if (*p==' '||*p=='\t'||*p=='\n'||*p=='\r'||*p=='\f') p++;
+        return p;
+    }
+    if (*p == '\n' || *p == '\r' || *p == '\f') return p + 1;
+    return p + 1;
+}
 static size_t nb_css_unescape(const char *s, char *out, size_t outsz) {
     size_t o = 0;
-    for (size_t i = 0; s[i] && o + 4 < outsz; ) {
-        unsigned char c = (unsigned char)s[i];
-        if (c != '\\') { out[o++] = (char)c; i++; continue; }
-        i++;
-        if (!s[i]) { /* EOF after backslash: replacement char */ 
-            if (o+3 < outsz) { out[o++]=(char)0xEF; out[o++]=(char)0xBF; out[o++]=(char)0xBD; }
-            break;
-        }
-        /* hex escape: 1-6 hex digits, optional trailing whitespace */
-        int ishex = (s[i]>='0'&&s[i]<='9')||(s[i]>='a'&&s[i]<='f')||(s[i]>='A'&&s[i]<='F');
+    for (const char *p = s; *p && o + 4 < outsz; ) {
+        unsigned char c = (unsigned char)*p;
+        if (c != '\\') { out[o++] = (char)c; p++; continue; }
+        const char *next = nb_css_skip_escape(p);
+        p++;
+        if (!*p) { if (o+3 < outsz) { out[o++]=(char)0xEF; out[o++]=(char)0xBF; out[o++]=(char)0xBD; } break; }
+        int ishex = (*p>='0'&&*p<='9')||(*p>='a'&&*p<='f')||(*p>='A'&&*p<='F');
         if (ishex) {
             unsigned int cp = 0; int nd = 0;
-            while (s[i] && nd < 6) {
-                unsigned char h = (unsigned char)s[i];
+            while (*p && nd < 6) {
+                unsigned char h = (unsigned char)*p;
                 int hv = -1;
                 if (h>='0'&&h<='9') hv=h-'0';
                 else if (h>='a'&&h<='f') hv=10+h-'a';
                 else if (h>='A'&&h<='F') hv=10+h-'A';
                 else break;
-                cp = (cp<<4) | (unsigned)hv; nd++; i++;
+                cp = (cp<<4) | (unsigned)hv; nd++; p++;
             }
-            if (s[i]=='\r' && s[i+1]=='\n') i += 2;
-            else if (s[i]==' ' || s[i]=='\t' || s[i]=='\n' || s[i]=='\r' || s[i]=='\f') i++;
+            if (*p=='\r' && p[1]=='\n') p += 2;
+            else if (*p==' '||*p=='\t'||*p=='\n'||*p=='\r'||*p=='\f') p++;
             if (cp == 0 || cp > 0x10FFFF || (cp>=0xD800 && cp<=0xDFFF)) cp = 0xFFFD;
-            /* encode UTF-8 */
             if (cp < 0x80) out[o++] = (char)cp;
             else if (cp < 0x800) { out[o++]=(char)(0xC0|(cp>>6)); out[o++]=(char)(0x80|(cp&0x3F)); }
             else if (cp < 0x10000) { out[o++]=(char)(0xE0|(cp>>12)); out[o++]=(char)(0x80|((cp>>6)&0x3F)); out[o++]=(char)(0x80|(cp&0x3F)); }
             else { out[o++]=(char)(0xF0|(cp>>18)); out[o++]=(char)(0x80|((cp>>12)&0x3F)); out[o++]=(char)(0x80|((cp>>6)&0x3F)); out[o++]=(char)(0x80|(cp&0x3F)); }
             continue;
         }
-        if (s[i] == '\n' || s[i] == '\r' || s[i] == '\f') { /* invalid */ i++; continue; }
-        /* escaped char */
-        out[o++] = s[i++];
+        if (*p == '\n' || *p == '\r' || *p == '\f') { p = next; continue; }
+        out[o++] = *p++;
     }
     out[o] = 0;
     return o;
@@ -79,11 +89,7 @@ static int match_compound(const NbNode *n, const char *cmp) {
     const char *p = cmp;
     const char *ts = p;
     while (*ts) {
-        if (*ts == '\\') { ts++; if (*ts) { /* hex escape? */
-            int hx=0; while(hx<6 && ((*ts>='0'&&*ts<='9')||(*ts>='a'&&*ts<='f')||(*ts>='A'&&*ts<='F'))) { ts++; hx++; }
-            if (hx==0) ts++;
-            else if (*ts==' '||*ts=='\t'||*ts=='\n'||*ts=='\r'||*ts=='\f') ts++;
-        } continue; }
+        if (*ts == '\\') { ts = nb_css_skip_escape(ts); continue; }
         if (isalnum((unsigned char)*ts) || *ts == '-' || *ts == '_' || *ts == '*' || (unsigned char)*ts >= 0x80) { ts++; continue; }
         break;
     }
@@ -96,7 +102,7 @@ static int match_compound(const NbNode *n, const char *cmp) {
         if (*p == '#') {
             p++; const char *es = p;
             while (*es) {
-                if (*es == '\\') { es++; if (*es) { int hx=0; while(hx<6 && ((*es>='0'&&*es<='9')||(*es>='a'&&*es<='f')||(*es>='A'&&*es<='F'))) { es++; hx++; } if(hx==0) es++; else if(*es=='\r'&&es[1]=='\n') es+=2; else if(*es==' '||*es=='\t'||*es=='\n'||*es=='\r'||*es=='\f') es++; } continue; }
+                if (*es == '\\') { es = nb_css_skip_escape(es); continue; }
                 if (*es=='#'||*es=='.'||*es=='['||*es==':'||*es==' '||*es=='\t'||*es=='>'||*es=='+'||*es=='~'||*es==',') break;
                 es++;
             }
@@ -106,7 +112,7 @@ static int match_compound(const NbNode *n, const char *cmp) {
         } else {
             p++; const char *es = p;
             while (*es) {
-                if (*es == '\\') { es++; if (*es) { int hx=0; while(hx<6 && ((*es>='0'&&*es<='9')||(*es>='a'&&*es<='f')||(*es>='A'&&*es<='F'))) { es++; hx++; } if(hx==0) es++; else if(*es=='\r'&&es[1]=='\n') es+=2; else if(*es==' '||*es=='\t'||*es=='\n'||*es=='\r'||*es=='\f') es++; } continue; }
+                if (*es == '\\') { es = nb_css_skip_escape(es); continue; }
                 if (*es=='#'||*es=='.'||*es=='['||*es==':'||*es==' '||*es=='\t'||*es=='>'||*es=='+'||*es=='~'||*es==',') break;
                 es++;
             }
