@@ -85,6 +85,95 @@ static int has_class(const NbNode *n, const char *tok) {
     return any;
 }
 static int match_any_selector(NbNode *n, const char *sel);
+static int nb_node_is_form_control(const NbNode *n) {
+    if (!n || !n->tag) return 0;
+    return !strcmp(n->tag,"input") || !strcmp(n->tag,"select") || !strcmp(n->tag,"textarea") || !strcmp(n->tag,"button");
+}
+static int nb_option_value_missing(const NbNode *opt) {
+    if (!opt) return 1;
+    if (nb_attr_has(opt, "value")) {
+        const char *v = nb_attr_get(opt, "value");
+        return !(v && *v); /* value="" is missing */
+    }
+    /* no value attr: value is text content */
+    if (opt->text && opt->text[0]) return 0;
+    for (const NbNode *c = opt->first_child; c; c = c->next_sibling) {
+        if (c->text && c->text[0]) return 0;
+        if (c->text_len > 0) return 0;
+    }
+    return 1;
+}
+static int nb_select_value_missing(const NbNode *n) {
+    /* find selected option; if none, first option is placeholder in some cases - be conservative */
+    const NbNode *sel_opt = NULL;
+    const NbNode *first_opt = NULL;
+    for (const NbNode *c = n->first_child; c; c = c->next_sibling) {
+        if (c->tag && !strcmp(c->tag, "option")) {
+            if (!first_opt) first_opt = c;
+            if (nb_attr_has(c, "selected")) { sel_opt = c; break; }
+        } else if (c->tag && !strcmp(c->tag, "optgroup")) {
+            for (const NbNode *gc = c->first_child; gc; gc = gc->next_sibling) {
+                if (gc->tag && !strcmp(gc->tag, "option")) {
+                    if (!first_opt) first_opt = gc;
+                    if (nb_attr_has(gc, "selected")) { sel_opt = gc; break; }
+                }
+            }
+            if (sel_opt) break;
+        }
+    }
+    if (!sel_opt) sel_opt = first_opt;
+    return nb_option_value_missing(sel_opt);
+}
+static int nb_control_value_missing(const NbNode *n) {
+    if (!n || !n->tag) return 0;
+    if (!strcmp(n->tag, "select")) return nb_select_value_missing(n);
+    if (!strcmp(n->tag, "textarea")) {
+        if (n->text && n->text_len > 0) return 0;
+        for (const NbNode *c = n->first_child; c; c = c->next_sibling) if (c->text && c->text_len > 0) return 0;
+        return 1;
+    }
+    if (!strcmp(n->tag, "input")) {
+        const char *type = nb_attr_get(n, "type");
+        if (type && *type) {
+            /* checkbox/radio: required means checked; others: value missing */
+            if (!strcasecmp(type, "checkbox") || !strcasecmp(type, "radio")) return !nb_attr_has(n, "checked");
+        }
+        const char *v = nb_attr_get(n, "value");
+        return !(v && *v);
+    }
+    return 0;
+}
+static int nb_node_is_invalid(const NbNode *n) {
+    if (!n || !n->tag || n->tag[0] == '#') return 0;
+    if (!strcmp(n->tag, "fieldset")) {
+        for (const NbNode *c = n->first_child; c; c = c->next_sibling) {
+            if (nb_node_is_invalid(c)) return 1;
+        }
+        return 0;
+    }
+    if (!strcmp(n->tag, "form")) {
+        /* minimal: check descendant controls */
+        /* simple recursive walk */
+        /* avoid deep recursion issues? tree depth small in tests */
+    }
+    if (nb_node_is_form_control(n)) {
+        if (nb_attr_has(n, "disabled")) return 0;
+        if (!nb_attr_has(n, "required")) return 0;
+        return nb_control_value_missing(n);
+    }
+    /* form/object elements can be invalid via descendants - handle form */
+    if (!strcmp(n->tag, "form")) {
+        const NbNode *stack[512]; int sp=0;
+        for (const NbNode *c=n->first_child;c;c=c->next_sibling) if(sp<512) stack[sp++]=c;
+        while(sp>0){ const NbNode *cur=stack[--sp]; if(!cur||!cur->tag) continue;
+            if(nb_node_is_form_control(cur)){ if(nb_node_is_invalid(cur)) return 1; }
+            else if(!strcmp(cur->tag,"fieldset")){ if(nb_node_is_invalid(cur)) return 1; }
+            else { for(const NbNode *ch=cur->first_child;ch;ch=ch->next_sibling) if(sp<512) stack[sp++]=ch; }
+        }
+        return 0;
+    }
+    return 0;
+}
 static int match_compound(const NbNode *n, const char *cmp) {
     char tag[64] = "", id[64] = "", clbuf[512] = "";
     const char *p = cmp;
@@ -231,6 +320,14 @@ static int match_compound(const NbNode *n, const char *cmp) {
         } else if (strncmp(p, "scope", 5) == 0 && (p[5]==0||p[5]==':'||p[5]==' '||p[5]==']'||p[5]==',')) {
             p += 5;
             if (n != g_sel_scope) return 0;
+        } else if (strncmp(p, "invalid", 7) == 0 && (p[7]==0||p[7]==':'||p[7]==' '||p[7]==']'||p[7]==',')) {
+            p += 7;
+            if (!nb_node_is_invalid(n)) return 0;
+        } else if (strncmp(p, "valid", 5) == 0 && (p[5]==0||p[5]==':'||p[5]==' '||p[5]==']'||p[5]==',')) {
+            p += 5;
+            /* minimal: valid if candidate for constraint validation and not invalid */
+            int candidate = nb_node_is_form_control(n) || !strcmp(n->tag?n->tag:"","fieldset") || !strcmp(n->tag?n->tag:"","form");
+            if (!candidate || nb_node_is_invalid(n)) return 0;
         } else {
             /* unsupported pseudo -> no false match */
             return 0;
