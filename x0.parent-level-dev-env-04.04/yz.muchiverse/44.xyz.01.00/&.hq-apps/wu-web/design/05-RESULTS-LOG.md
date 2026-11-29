@@ -1,5 +1,10 @@
 # Results log (OBS = I ran it and read the output)
 
+## 2026-11-28 second pass: demand screens
+- Read Demand Projection, Brand Judgment, Ad Copy Judgment, Sales, Results of Previous Quarter, Competitive Capacities. They give structure (judgments are per segment; Q2 was capacity-limited with 56% stock-out) but NOT the demand function: the charts and the projection formula did not survive the PDF text.
+- **Found and fixed an off-by-one:** the sim's Quarter N screens show quarter N-1. The rival series is now Q2 = 57/288/290/252, Q3 = 402/914/826/1356. Q6 and the whole replay are unchanged (self-test 16/16 still pass).
+- Our own history now explains the finished game: we LED at the start (31% share, 403 bikes wanted in Q2) but could build only 177 (2 printers), so 226 bikes of demand were lost; ill will and a thinner marketing budget followed while every rival added stores, brands, features and web presence.
+
 ## 2026-11-28 build
 - **Engine self-tests: 16 of 16 pass** under node (`selftest-node.js`) and in the browser (Model page). They include: Q6 replay (units 434 + 113, revenue 708,833 exact, COGS within 0.2%, excess capacity within 1%, advertising / internet / sales-force rebuilt exactly, net income -256,486 vs -256,522), a CONTROL (3 stores must fail the net-income check), the scorecard replay (all ten indicators within 1.5%, total 0.0025 vs 0.002), a CONTROL (10x fewer shares changes Financial Performance), the real Q4 standings identity (product of ten = total, 5 of 5 firms), balance sheet balances for 8 quarters with a printer purchase and an equity raise, stored history sums, cumulative future investment 1,088,556, and the overtime table.
 - **Browser drive test: 16 of 16 pass** (`test-drive.html`): boot, submit a quarter, save text, load, hand-edit flagged, non-WU text refused, new game, balance sheet each quarter, lab runs six plans, model page all PASS, all 37 page entries render with no `undefined` or `NaN`, v1 save accepted, 200% operating capacity does not crash.

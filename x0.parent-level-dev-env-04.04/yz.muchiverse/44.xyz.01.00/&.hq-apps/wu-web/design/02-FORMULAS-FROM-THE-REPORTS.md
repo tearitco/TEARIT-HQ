@@ -37,3 +37,14 @@ Q7 report values for O-Qarbon: 3.871, 0.025, 0.705, 4.797, 0.737, 0.701, 0.195, 
 
 ## Rival data (Competitors' Profiles). READ
 Total demand Q3 / Q4 / Q6 for the four rivals, price, stores, features, brands, pay, morale, reputation (Reputation PDF), web pages, social media, SEM, sales force. The model's `RIVQ` and `RIVP` tables are exactly these; Q2 (10% of Q3) and Q5 (geometric mean of Q4 and Q6) are ASSUMED, and growth after Q6 (+3% a quarter) is ASSUMED.
+
+## Report-label rule (READ, found 2026-11-28 second pass)
+**The sim's "Quarter N" report screens show the results of quarter N-1.** Proof: the q3 Sales screen ("Quarter 3") shows O-Queen revenue 137,764 + O-Qing 70,649 = 208,413 = the income statement's Q2 revenue; the Q7 final reports show Q6 (547 bikes, revenue 708,833). So the profiles printed "Q3" and "Q4" are the results of **Q2 and Q3**. The first build wrongly loaded them as Q3 and Q4 (fixed: `RIVQ`).
+
+## Our own early quarters (READ, from the q3 screens = Q2 results)
+- Q2: demand 403 bikes (O-Queen 283 = 70.2%, O-Qing 120 = 29.8%), but only 177 effective bikes could be built (planned capacity 260, productivity 68.2%): sold O-Queen 124, O-Qing 53; stock-outs 159 + 67 = 226 (56% of demand); utilization 100%; no excess capacity. Revenue 208,413. Market share that quarter 31% (ours), rivals 22 / 20 / 22 / ... (chart text partly lost).
+- Q3: demand 225, revenue 295,080 (about 227 bikes, no stock-out). Ill-will rule: next-quarter demand x (1 - lost%/2) explains part of 403 -> 225; the rest (less advertising: 28,000 vs 40,000) is unexplained.
+- Rivals grew from 57 / 288 / 290 / 252 (Q2) to 402 / 914 / 826 / 1,356 (Q3) to 5,880 / 9,534 / 11,892 / 5,670 (Q6) while stores went 1 -> 4, brands 2 -> 5-6, features 0 -> 4-6.
+- Brand judgment is per segment (Recreation, Mountain, Speed): Q2 O-Queen 75 / 1 / 1, O-Qing 49 / 65 / 1; best rival Recreation 79 (City Breaker), Mountain 69 (Ultimate). So O-Queen is the Recreation brand, O-Qing the Mountain brand. Ad judgment likewise (GO-Queen 75 Recreation, GO-Qing 78 Mountain).
+- Demand Projection screen: "operating capacity required to satisfy projected demand" 728 for 403 bikes (ratio 1.81, formula not recovered).
+- Competitive Capacities (Q2): ours 16 units/day (2 printers), 25% used; rivals 8 / 16 / 8 / 24.

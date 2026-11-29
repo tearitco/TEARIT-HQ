@@ -54,7 +54,9 @@ var K={labor:47,ovh:17,exRate:64.242,qual:62.14,ship:15.54,rebate:0.004415,print
 var OTM={cap:[1,687/617,749/617,804/617,851/617],cost:[1,1.122,1.235,1.343,1.449],lost:[0,0.0099,0.0289,0.0521,0.0795]};
 var MED=[['ins','Regional inserts (newspaper)',1500,25],['leis','Leisure & Entertainment magazines',4000,10],['hlth','Health & Fitness magazines',3000,4],['bike','Biking magazines',2500,8],['sprt','Sport magazines',3500,3],['biz','Business magazines',5000,2],['nv','New Venture magazines',3000,6]];
 var RIVN=['THE GOOD BIKE','Thunder Bike','BIK3D','Back to Bike'];
-var RIVQ={1:[0,0,0,0],2:[6,29,29,25],3:[57,288,290,252],4:[402,914,826,1356],5:[1537,2952,3134,2773],6:[5880,9534,11892,5670]};
+/* The sim's "Quarter N" report screens show the results of quarter N-1 (the Q3 Sales screen shows Q2's 208,413). So the profiles printed as Q3 and Q4 are the results of Q2 and Q3. Q4 and Q5 are ASSUMED: geometric steps between the Q3 and Q6 results. */
+var RIVQ=(function(){var q2=[57,288,290,252],q3=[402,914,826,1356],q6=[5880,9534,11892,5670],o={1:[0,0,0,0],2:q2,3:q3,6:q6};
+  [4,5].forEach(function(n){o[n]=q3.map(function(x,i){return x*Math.pow(q6[i]/x,(n-3)/3);});});return o;})();
 var RIVP={price:[1280,1083,1176,1249],stores:[4,3,4,4],feat:[4,6,6,4],brands:[6,6,5,6],pay:[16690,17534,17508,16972],sfpay:[28046,31802,31845,27836],morale:[72,87,83,77],rep:[68,78,74,67],bsc:[11,20,36,23],sales:[52,21,30,50],web:[6,6,6,6],social:[4,3,3,4]};
 var COMPN=['Financial Performance','Market Performance','Marketing Effectiveness','Investment in Future','Wealth','Human Resource Management','Asset Management','Manufacturing Productivity','Financial Risk','Reputation'];
 var BENCH={best:[80.734,0.170,0.893,4.872,1.153,0.922,1.258,0.830,1.000,0.781],avg:[53.845,0.127,0.812,4.622,0.990,0.845,0.947,0.618,1.000,0.683],bestTP:35.654,avgTP:18.050,

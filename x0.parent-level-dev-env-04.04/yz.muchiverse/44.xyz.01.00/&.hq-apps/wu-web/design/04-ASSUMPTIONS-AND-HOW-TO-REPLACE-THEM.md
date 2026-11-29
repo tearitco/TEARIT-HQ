@@ -14,7 +14,7 @@ All in `<script id="engine">` unless noted. Replacing one: change the value, run
 | A8 | Reliability = 55 + 18 x cumulative system improvement / 105,000 (one data point: 105,000 -> 73) | `rel()` | Reliability Judgment PDF, System Improvement screens |
 | A9 | Worker satisfaction 70 + 21 x (pay ratio - 1); turnover 33 - 21 x (ratio - .765); morale target 65 + 30 x (ratio - .765), moves half the gap a quarter | `step` | Employee Survey Results, Employee Morale PDFs (pay vs satisfaction for all firms) |
 | A10 | Productivity = 0.684 x pay-index^0.6 (cap 95%) | `prod()` | Production Productivity (q3) and Production Payroll |
-| A11 | Rivals: Q2 = 10% of Q3, Q5 = geometric mean of Q4 and Q6, +3% a quarter after Q6, no reaction | `RIVQ`, `rivals()` | Players' standings per quarter, Competitors' Profiles for other quarters |
+| A11 | Rivals: Q2, Q3, Q6 are READ (after the report-label correction); Q4 and Q5 are geometric steps between Q3 and Q6 (ASSUMED); +3% a quarter after Q6; no reaction | `RIVQ`, `rivals()` | Players' standings per quarter, Competitors' Profiles for other quarters |
 | A12 | Segment shares: one market, segment share = total share x 1.84 | `K.shareK` | Market Share by segment (q3 4.1 has the chart text lost; q4 Market Share Q3/Q4) |
 | A13 | Media prices per placement, hire 3,000, lay-off 4,000, store opening 60,000, warranty 35.8% of quality cost for new quarters, tax 30%, conventional loan 2.5% a quarter | `MED`, `K`, `DIAL0` | the Hire Sales People / Open Stores / Major Media Placement screens |
 | A14 | Market growth when offers improve: T = T0 x (sum attractiveness / base)^0.4 | `DIAL0.mkt` | Market Potential + total market series |
