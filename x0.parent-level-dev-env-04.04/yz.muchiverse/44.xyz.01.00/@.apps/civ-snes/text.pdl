@@ -38,3 +38,19 @@ TEXT | civ_8_id | english
 TEXT | civ_8_name | English
 TEXT | civ_8_leader | Elizabeth
 TEXT | civ_8_colour | purple
+# ---- STAGE A (D169): every refusal and result sentence of combat and conquest, at most 40 characters ({U} = the unit's name, {C} = the civ's name)
+TEXT | unit_0_name | Settler
+TEXT | unit_1_name | Warrior
+TEXT | ref_cant_attack | Settlers cannot attack
+TEXT | ref_nothing | Nothing to attack there
+TEXT | ref_cant_take | Only soldiers take cities
+TEXT | ref_cant_fortify | Settlers cannot fortify
+TEXT | ref_already_fort | Already fortified
+TEXT | res_won | {U} won
+TEXT | res_won_vet | {U} won: now a veteran
+TEXT | res_lost | {U} lost
+TEXT | res_fort | {U} fortified
+TEXT | res_taken | City taken
+TEXT | res_taken_last | City taken: {C} are gone
+TEXT | res_rival | Rivals fought this turn
+TEXT | res_over | Game over: {C} win

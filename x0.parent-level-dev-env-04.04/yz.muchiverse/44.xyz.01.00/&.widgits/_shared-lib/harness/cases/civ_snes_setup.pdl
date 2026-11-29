@@ -442,6 +442,12 @@ RUN | od | -An | -tu1 | -v | -w4 | -j | 6144 | -N | 61440 | $T/ds3/cells.rgba
 EXPECT_OUT_LACKS | 40 200 200 255 | SABOTAGE s3 CAUGHT: a piece tile that ignores the owner colour no longer has the Aztec red channel 40 (the real op paints 40 200 200)
 # ================= the ledger is read into a GROWING array and a ledger over 400000 rows is REFUSED, never cut (it was a fixed 8192-row array that dropped rows silently: a 4-civ game passes that near turn 110)
 MKDIR | big
+# D169: this game is about the LEDGER LENGTH, not war: a scratch rules copy where no agent attacks or takes a city (a conquest victory would end the game before 8192 rows)
+COPY | @.apps/civ-snes/rules.pdl | big/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | big/text.pdl
+RUN | sed | -i | s/^RULE \p diff_hard_attack_min_pm \p 500/RULE \p diff_hard_attack_min_pm \p 2000/ | $T/big/rules.pdl
+RUN | sed | -i | s/^RULE \p aiw_capture \p 900/RULE \p aiw_capture \p 0/ | $T/big/rules.pdl
+ENV | CIV_RULES | $T/big/rules.pdl
 RUN | $T/app/ops/+x/civ_op.+x | $T/big/l.txt | new | 4 | small | hard | 3 | random
 RUN | $T/app/ops/+x/civ_op.+x | $T/big/l.txt | seat | civ1 | agent:basic
 RUN | sh | -c | i=0; while [ $i -lt 118 ]; do $T/app/ops/+x/civ_op.+x $T/big/l.txt endturn >/dev/null; i=$((i+1)); done
@@ -460,6 +466,7 @@ RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/q5/ops/+x/civ_op.+x | $T/q5/civ_op.c
 EXPECT_EXIT | 0 | SABOTAGE q5: compiles
 RUN | $T/q5/ops/+x/civ_op.+x | $T/big/l.txt | verify
 EXPECT_EXIT | 14 | SABOTAGE q5 CAUGHT: with the old 8192 cap the same ledger is refused (the real op: exit 0)
+ENV | CIV_RULES |
 MKDIR | huge
 RUN | $T/app/ops/+x/civ_op.+x | $T/huge/l.txt | new | 4 | small
 RUN | sh | -c | yes 'MOVE\pu1' \p head -n 400001 >> $T/huge/l.txt

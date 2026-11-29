@@ -266,7 +266,7 @@ MKDIR | m3/ops/+x
 COPY | @.apps/civ-snes/rules.pdl | m3/rules.pdl
 COPY | @.apps/civ-snes/text.pdl | m3/text.pdl
 COPY | @.apps/civ-snes/ops/civ_op.c | m3/civ_op.c
-RUN | sed | -i | s/if (unit_at(W, nx, ny)) return refuse("a unit is already there");// | $T/m3/civ_op.c
+RUN | sed | -i | s/if (unit_at(W, nx, ny) && !stack_room(W, u, nx, ny)) return refuse("a unit is already there");// | $T/m3/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m3: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3/ops/+x/civ_op.+x | $T/m3/civ_op.c
@@ -404,7 +404,7 @@ MKDIR | m13/ops/+x
 COPY | @.apps/civ-snes/rules.pdl | m13/rules.pdl
 COPY | @.apps/civ-snes/text.pdl | m13/text.pdl
 COPY | @.apps/civ-snes/ops/civ_op.c | m13/civ_op.c
-RUN | sed | -i | s/if (W->seat_agent\[civ\]) agent_turn(W, civ, R);/agent_turn(W, civ, R);/ | $T/m13/civ_op.c
+RUN | sed | -i | s/if (W->seat_agent\[civ\] && !W->elim\[civ\] && !W->victory) agent_turn(W, civ, R);/agent_turn(W, civ, R);/ | $T/m13/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m13/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m13: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m13/ops/+x/civ_op.+x | $T/m13/civ_op.c

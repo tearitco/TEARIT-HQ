@@ -42,3 +42,9 @@ RULE | idle_poll_ms | 120
 RULE | step_ms | 100
 # dup_ms: the engine echoes a key press a second time about 90 ms later; the same code again inside this many ms is dropped (0 = off)
 RULE | dup_ms | 100
+# ---- STAGE A (D169): fortify. An ATTACK is a MOVE onto an enemy (the arrows already do it); F needs a GAMEKEY row in the instance keybinds (civ-snes-pchq has it; the owner's live rpg-edit-hq-pchq keybinds forward it only when a GAMEKEY f 102 row is added there: an owner decision, not done)
+KEYVERB | f         | fortify | -
+# HELP | key | what it does   (data for a Help tab; NOT shown anywhere yet: civ-snes has no Help tab, only rmmc has one)
+HELP | arrows | Move. Moving onto an enemy attacks it
+HELP | f | Fortify the selected soldier: +50% defence
+HELP | space | End the turn; the rivals play

@@ -136,3 +136,40 @@ RULE | size_huge_h | 40
 RULE | size_huge_noise | 7
 RULE | size_huge_edge | 5
 RULE | size_huge_land | 450
+# ---- STAGE A combat and conquest (D169; BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md sections 2 to 4). Source labels: COMBAT-THREAD = the integer algorithm, PC-MAN = the manual, STOPGAP = my choice where the sources have a GAP.
+# the strength scale (COMBAT-THREAD: everything x8 so three 50% steps lose no fraction); terrain on the thread's x2 scale (2 = x1, 3 = x1.5, 4 = x2, 6 = x3: grass and plains x1, forest x1.5, hills x2, mountain x3: the CLONE agrees; the PC-MAN table's "Grassland 50%" is a garbled column and is NOT used)
+RULE | combat_scale | 8
+RULE | terr_base | 2
+RULE | def_terr_grass | 2
+RULE | def_terr_forest | 3
+RULE | def_terr_hills | 4
+RULE | def_terr_mount | 6
+# fortification on the x4 scale (4 = x1, 6 = x1.5); City Walls 12 = x3 and replace fortification; walls do not help against an attack of this nominal strength or more (Artillery and Bomber 12; the thread's own dispute is in the doc); veteran x3/2; the winner becomes a veteran with vet_pct percent (the SAME hash, side v)
+RULE | fort_none | 4
+RULE | fort_fortified | 6
+RULE | wall_mult | 12
+RULE | wall_ignore_att | 12
+RULE | vet_num | 3
+RULE | vet_den | 2
+RULE | vet_pct | 50
+# an attack costs this many move points (STOPGAP: PC-MAN gives no number; the attacker never advances onto the square)
+RULE | attack_cost | 1
+# units a tile may hold: a field tile one (the old civ-snes rule, kept so the first 129 pins hold; real Civ1 stacks anywhere: STOPGAP, raise it when the owner wants it), an own city up to stack_max_city
+RULE | stack_max_field | 1
+RULE | stack_max_city | 6
+# the unit table, attack and defence (PC-MAN section 4). Warrior = Militia 1-1-1. Settlers are a GAP in PC-MAN: STOPGAP 0-0 (an unescorted settler loses almost surely, strength is treated as at least 1; removal: the Civilopedia chart). Phalanx and Legion are DATA for later (no build rows yet)
+RULE | unit_settler_att | 0
+RULE | unit_settler_def | 0
+RULE | unit_warrior_att | 1
+RULE | unit_warrior_def | 1
+RULE | unit_phalanx_att | 1
+RULE | unit_phalanx_def | 2
+RULE | unit_legion_att | 3
+RULE | unit_legion_def | 1
+# the rival agent: it attacks when the exact win chance (per mille, the manual's formula) reaches the difficulty row; it walks into an empty enemy city at aiw_capture
+RULE | aiw_capture | 900
+RULE | diff_easy_attack_min_pm | 900
+RULE | diff_normal_attack_min_pm | 600
+RULE | diff_hard_attack_min_pm | 500
+# the size of a new city (1 in the game; population growth is stage B: a harness copy raises it to test that a defended city loses one point)
+RULE | city_start_size | 1

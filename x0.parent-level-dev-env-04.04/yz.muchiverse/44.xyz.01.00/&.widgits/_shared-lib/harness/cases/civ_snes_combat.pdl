@@ -1,0 +1,703 @@
+# civ_snes_combat - STAGE A of the real Civilization 1 rules in civ-snes (decision D169, BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md section 2 and CIV-SNES-2D-AND-3D-PLAN-2026-11-27.md stage A): combat and conquest through the ONE op civ_op.
+# Everything runs in a scratch folder under $T, never the live house. A pin is one of: HAND = computed by hand from the rules doc or forced by the scene, RULE = a number of rules.pdl, PIN = observed once from the op and kept to detect a later change (the roll VALUES are hashes, so they are PINs; every strength, win count and rule consequence is HAND).
+# Two op folders: app/ has the REAL rules.pdl; fx/ has a FIXTURE copy (no sea, move points 60 so a unit walks across the map, new cities of size 3, three units per field tile) so a scene is reachable by verbs alone (no hand-edited ledger: no ghost data).
+# Fixture world (seed 4 small, sea 0), row 7 = ".T....T.TT...TT.^TTT": civ1 settler u1 on 5,7, warrior u2 on 6,7; civ2 settler u3 on grass 15,7, warrior u4 on HILLS 16,7. u2 walks east 8 steps to 14,7 (forest) beside u3.
+RESULTS | ../results/civ_snes_combat.txt
+CASE | combat
+SCRATCH
+MKDIR | app/ops/+x
+MKDIR | fx/ops/+x
+COPY | @.apps/civ-snes/rules.pdl | app/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | app/text.pdl
+COPY | @.apps/civ-snes/rules.pdl | fx/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | fx/text.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/civ_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | the op compiles with -Wall -Wextra -Werror
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/fx/ops/+x/civ_op.+x
+RUN | sed | -i | s/^RULE \p sea \p 42/RULE \p sea \p 0/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_warrior \p 2/RULE \p mp_warrior \p 60/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p city_start_size \p 1/RULE \p city_start_size \p 3/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p stack_max_field \p 1/RULE \p stack_max_field \p 3/ | $T/fx/rules.pdl
+RUN | diff | $T/app/rules.pdl | $T/fx/rules.pdl
+EXPECT_OUT | stack_max_field \p 3 | the fixture rules differ from the real ones in the stack cap (the sed matched)
+EXPECT_OUT | city_start_size \p 3 | and in the new-city size
+# ================= (1) THE DATA: the rules doc numbers are RULE rows (no number lives in C)
+EXPECT_HAS | app/rules.pdl | RULE \p combat_scale \p 8\n | RULE: the x8 integer scale (COMBAT-THREAD)
+EXPECT_HAS | app/rules.pdl | RULE \p def_terr_forest \p 3\n | RULE: forest 3 on the x2 scale = x1.5
+EXPECT_HAS | app/rules.pdl | RULE \p def_terr_hills \p 4\n | RULE: hills x2
+EXPECT_HAS | app/rules.pdl | RULE \p def_terr_mount \p 6\n | RULE: mountain x3
+EXPECT_HAS | app/rules.pdl | RULE \p def_terr_grass \p 2\n | RULE: grass x1
+EXPECT_HAS | app/rules.pdl | RULE \p fort_fortified \p 6\n | RULE: fortified 6 on the x4 scale = x1.5
+EXPECT_HAS | app/rules.pdl | RULE \p wall_mult \p 12\n | RULE: city walls 12 on the x4 scale = x3
+EXPECT_HAS | app/rules.pdl | RULE \p vet_num \p 3\n | RULE: veteran x3/2
+EXPECT_HAS | app/rules.pdl | RULE \p unit_warrior_att \p 1\n | PC-MAN: Militia 1-1-1, attack 1
+EXPECT_HAS | app/rules.pdl | RULE \p unit_warrior_def \p 1\n | PC-MAN: Militia defence 1
+EXPECT_HAS | app/rules.pdl | RULE \p unit_phalanx_def \p 2\n | PC-MAN: Phalanx 1-2-1 is a DATA row (no build row yet)
+EXPECT_HAS | app/rules.pdl | RULE \p unit_legion_att \p 3\n | PC-MAN: Legion 3-1-1 is a DATA row (no build row yet)
+EXPECT_HAS | app/rules.pdl | RULE \p unit_settler_def \p 0\n | STOPGAP (GAP in PC-MAN): settler defence 0
+# ================= (2) ENUMERATION: every roll pair, the SAME roll_wins the battle uses. wins = pairs (ra in 0..a-1, rd in 0..d-1) with ra > rd; total = a*d
+# (a) the thread's three published odds as a CONTROL that the enumeration is right. Veteran Bomber 12 vs veteran fortified Musketeers 3 on Forest: a = 12*8*1.5 = 144, d = 3*8*1.5(forest)*1.5(fortified)*1.5(veteran) = 81; the Musketeers win 82/288 = 3321/11664, so the Bomber wins 8343/11664 = 103/144
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 12 | 1 | 3 | 1 | 1 | forest | 0
+EXPECT_OUT | a=144 d=81 wins=8343 total=11664 defender=3321 | HAND: Bomber 144 vs Musketeers 81: the attacker wins 8343 of 11664 pairs (103/144 exactly)
+EXPECT_OUT | pm=715 | HAND: 1000*(2*144-81-1)/288 = 715 per mille (the manual formula, integer)
+# Militia 1 vs Phalanx 2 (both plain, grass): a = 8, d = 16; the thread says 7/32 = 28/128
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 2 | 0 | 0 | grass | 0
+EXPECT_OUT | a=8 d=16 wins=28 total=128 defender=100 | HAND: 28 of 128 pairs = 7/32 (the thread's published odds)
+EXPECT_OUT | pm=218 | HAND: 1000*(8-1)/(2*16) = 218
+# Artillery 12 vs veteran fortified Riflemen 5 on open ground: a = 96, d = 5*8*1*1.5*1.5 = 90; the thread says 101/192 = 4545/8640
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 12 | 0 | 5 | 1 | 1 | grass | 0
+EXPECT_OUT | a=96 d=90 wins=4545 total=8640 defender=4095 | HAND: 4545 of 8640 pairs = 101/192 (the thread's published odds)
+# (b) a tie goes to the DEFENDER: equal strengths, the attacker wins fewer than half of the pairs (28 of 64 < 32), the defender wins 36 = 28 + the 8 ties
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 0 | grass | 0
+EXPECT_OUT | a=8 d=8 wins=28 total=64 defender=36 | HAND: wins = 0+1+...+7 = 28; the 8 tied pairs are the defender's
+EXPECT_OUT_LACKS | wins=32 | CONTROL-the-attacker-does-not-get-half-of-the-pairs
+# (c) each modifier ALONE moves the strength by exactly its multiplier (Militia 1 vs Militia 1 on grass is the base a=8 d=8)
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 0 | forest | 0
+EXPECT_OUT | a=8 d=12 | HAND: forest x1.5 = 8 * 1.5 = 12
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 0 | hills | 0
+EXPECT_OUT | a=8 d=16 | HAND: hills x2 = 16
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 0 | mountain | 0
+EXPECT_OUT | a=8 d=24 | HAND: mountain x3 = 24
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 1 | grass | 0
+EXPECT_OUT | a=8 d=12 | HAND: fortified x1.5 = 12
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 1 | 1 | 0 | 0 | grass | 0
+EXPECT_OUT | a=12 d=8 | HAND: a veteran attacker x1.5 = 12
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 1 | 0 | grass | 0
+EXPECT_OUT | a=8 d=12 | HAND: a veteran defender x1.5 = 12
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 0 | grass | 1
+EXPECT_OUT | a=8 d=24 | HAND: City Walls x3 = 24 (they replace fortification)
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 1 | grass | 1
+EXPECT_OUT | a=8 d=24 | HAND: walls and fortified are mutually exclusive: still 24, not 36
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 12 | 0 | 1 | 0 | 0 | grass | 1
+EXPECT_OUT | a=96 d=8 | HAND: an attack of nominal strength 12 (Artillery, Bomber) ignores walls: d stays 8
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 1 | 0 | 0 | 0 | 0 | grass | 0
+EXPECT_OUT | d=1 | HAND: a defender of strength 0 (the settler stopgap) is treated as at least 1
+RUN | $T/app/ops/+x/civ_op.+x | - | odds | 3 | 0 | 2 | 0 | 0 | mountain | 0
+EXPECT_OUT | a=24 d=48 | HAND: the scale is x8 for attack (3 * 8 = 24) and defence (2 * 8 * 3 = 48)
+# ================= (3) THE SCENES, played by verbs only
+RUN | $T/fx/ops/+x/civ_op.+x | - | world | 4 | small
+EXPECT_OUT | .T....T.TT...TT.^TTT | HAND: row 7 of the fixture world (the terrain under the scene: 15,7 grass, 16,7 hills)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | new | 4 | small
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | seat | civ2 | human
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | move | u2 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | move | u2 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | move | u2 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | move | u2 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | move | u2 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | move | u2 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | move | u2 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | move | u2 | e
+EXPECT_OUT | MOVE\pu2\p13\p7\p14\p7\p2 | HAND: the 8th step enters forest 14,7 (cost 2)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/w.txt | units
+EXPECT_OUT | unit u2 civ1 warrior 14 7 mp=48 vet=0 fort=0 | HAND: the walk cost 1+2+2+1+1+1+2+2 = 12 of 60 move points
+# ---- A: a warrior attacks the lone settler (settler defence 0 -> strength 1): a = 8 d = 1
+RUN | cp | $T/w.txt | $T/a1.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a1.txt | attack | u2 | e
+EXPECT_EXIT | 0 | the attack is accepted
+EXPECT_OUT | ATTACK\pu2\p14\p7\p15\p7 | the player's act is one row with where it started and where it hit
+EXPECT_OUT | COMBAT\pu2\pu3\pa=8\pd=1\pra=5\prd=0\pwinner=attacker | the derived row: strengths HAND (a = 1*8, d = max(1, 0)), rolls PIN
+EXPECT_OUT | KILLED\pu3\pciv2\p15\p7 | the loser dies where it stood
+EXPECT_OUT | say=Warrior won | the bar sentence
+EXPECT_OUT_LACKS | VET\p | CONTROL-this-roll-gives-no-promotion (the next scene promotes)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a1.txt | units
+EXPECT_OUT | unit u2 civ1 warrior 14 7 mp=47 vet=0 fort=0 | HAND: an attack costs attack_cost = 1 move point and the attacker does not advance
+EXPECT_OUT_LACKS | u3 | the dead settler is gone
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a1.txt | verify
+EXPECT_EXIT | 0 | the ledger with the battle replays (the derived rows are recomputed and equal)
+# moving onto the enemy IS the attack: the same rows as the verb
+RUN | cp | $T/w.txt | $T/a1m.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a1m.txt | move | u2 | e
+EXPECT_EXIT | 0 | a move onto an enemy is accepted as the attack
+RUN | cmp | $T/a1.txt | $T/a1m.txt
+EXPECT_EXIT | 0 | the ledger of the move equals the ledger of the attack verb, byte for byte
+# ---- (f) the roll is deterministic: the same verbs from scratch give the same bytes
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a1b.txt | new | 4 | small
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a1b.txt | seat | civ2 | human
+RUN | sh | -c | i=0; while [ $i -lt 8 ]; do $T/fx/ops/+x/civ_op.+x $T/a1b.txt move u2 e >/dev/null; i=$((i+1)); done; $T/fx/ops/+x/civ_op.+x $T/a1b.txt attack u2 e >/dev/null
+RUN | cmp | $T/a1.txt | $T/a1b.txt
+EXPECT_EXIT | 0 | the same game played twice gives the same ledger (no clock, no rand)
+# ---- B: the winner may become a veteran (the same hash, side v, 50%): two turns later the same pair rolls differently
+RUN | cp | $T/w.txt | $T/b1.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/b1.txt | endturn
+RUN | $T/fx/ops/+x/civ_op.+x | $T/b1.txt | endturn
+RUN | cp | $T/b1.txt | $T/b0.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/b1.txt | attack | u2 | e
+EXPECT_OUT | COMBAT\pu2\pu3\pa=8\pd=1\pra=1\prd=0\pwinner=attacker | the turn is part of the roll: turn 2 gives other rolls than turn 0 (PIN)
+EXPECT_OUT | VET\pu2 | the winner became a veteran (a derived row from the same hash)
+EXPECT_OUT | say=Warrior won: now a veteran | the bar says so
+RUN | $T/fx/ops/+x/civ_op.+x | $T/b1.txt | units
+EXPECT_OUT | unit u2 civ1 warrior 14 7 mp=59 vet=1 fort=0 | the unit is a veteran now (HAND: two endturns refreshed it to 60, the attack cost 1)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/b1.txt | verify
+EXPECT_EXIT | 0 | replays
+# ---- C: a tie goes to the defender, END TO END (turn 7: both roll 0)
+RUN | cp | $T/w.txt | $T/c1.txt
+RUN | sh | -c | i=0; while [ $i -lt 7 ]; do $T/fx/ops/+x/civ_op.+x $T/c1.txt endturn >/dev/null; i=$((i+1)); done
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c1.txt | attack | u2 | e
+EXPECT_OUT | ra=0\prd=0\pwinner=defender | PIN: both rolled 0, the tie is the defender's
+EXPECT_OUT | KILLED\pu2\pciv1\p14\p7 | the attacker dies
+EXPECT_OUT | say=Warrior lost | the bar says so
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c1.txt | units
+EXPECT_OUT | unit u3 civ2 settler 15 7 | the defender lives
+EXPECT_OUT_LACKS | u2 | the attacker is gone
+# ---- refusals write nothing
+RUN | cp | $T/w.txt | $T/r1.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/r1.txt | attack | u2 | w
+EXPECT_EXIT | 4 | NEGATIVE-attacking-an-empty-square
+EXPECT_OUT | refused: Nothing to attack there | in plain words
+RUN | $T/fx/ops/+x/civ_op.+x | $T/r1.txt | attack | u1 | e
+EXPECT_EXIT | 4 | NEGATIVE-attacking-an-own-unit-or-nothing (u1 is a settler far away)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/r1.txt | attack | u9 | e
+EXPECT_EXIT | 4 | NEGATIVE-a-unit-that-does-not-exist
+RUN | $T/fx/ops/+x/civ_op.+x | $T/r1.txt | attack | u2 | up
+EXPECT_EXIT | 4 | NEGATIVE-a-direction-that-does-not-exist
+RUN | cmp | $T/w.txt | $T/r1.txt
+EXPECT_EXIT | 0 | the refusals wrote no row
+# a settler cannot attack: walk the settler u1 beside the settler u3 (15,6 is north-east of 14,7)
+RUN | cp | $T/w.txt | $T/r2.txt
+RUN | sh | -c | i=0; while [ $i -lt 9 ]; do $T/fx/ops/+x/civ_op.+x $T/r2.txt move u1 e >/dev/null; i=$((i+1)); done
+RUN | $T/fx/ops/+x/civ_op.+x | $T/r2.txt | attack | u1 | e
+EXPECT_EXIT | 4 | NEGATIVE-a-settler-cannot-attack
+EXPECT_OUT | refused: Settlers cannot attack | in plain words
+RUN | $T/fx/ops/+x/civ_op.+x | $T/r2.txt | move | u1 | e
+EXPECT_EXIT | 4 | NEGATIVE-a-settler-moving-onto-an-enemy-is-refused-the-same-way
+# ---- D: the STACK. Outside a city ALL units on the square die with the loser (three rivals so civ2 is eliminated but nobody has won); real rules keep one unit per field tile
+RUN | $T/fx/ops/+x/civ_op.+x | $T/s1.txt | new | 4 | small | normal | 2
+RUN | $T/fx/ops/+x/civ_op.+x | $T/s1.txt | seat | civ2 | human
+RUN | $T/fx/ops/+x/civ_op.+x | $T/s1.txt | seat | civ3 | human
+RUN | sh | -c | i=0; while [ $i -lt 8 ]; do $T/fx/ops/+x/civ_op.+x $T/s1.txt move u2 e >/dev/null; i=$((i+1)); done
+RUN | $T/fx/ops/+x/civ_op.+x | $T/s1.txt | move | u4 | w
+EXPECT_OUT | MOVE\pu4\p16\p7\p15\p7\p1 | the warrior joins the settler on 15,7 (the fixture allows three per field tile)
+RUN | cp | $T/s1.txt | $T/s0.txt
+RUN | cp | $T/s1.txt | $T/s2.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/s1.txt | attack | u2 | e
+EXPECT_OUT | COMBAT\pu2\pu4\pa=8\pd=8\pra=7\prd=6\pwinner=attacker | the BEST defender defends: warrior u4 (d = 1*8 on grass = 8) before the settler u3 (PIN rolls)
+EXPECT_OUT | KILLED\pu3\pciv2\p15\p7 | outside a city the settler dies with it
+EXPECT_OUT | KILLED\pu4\pciv2\p15\p7 | and the warrior
+EXPECT_OUT | ELIMINATED\pciv2 | civ2 has no city and no unit: eliminated
+EXPECT_OUT_LACKS | VICTORY | CONTROL-civ1-and-civ3-are-still-in-so-nobody-has-won
+RUN | $T/fx/ops/+x/civ_op.+x | $T/s1.txt | victory
+EXPECT_OUT | winner=none | the query says so
+RUN | $T/fx/ops/+x/civ_op.+x | $T/s1.txt | verify
+EXPECT_EXIT | 0 | replays
+# the same stack when the DEFENDER wins at turn 1 (tie 3-3): the attacker alone dies, the stack lives
+RUN | $T/fx/ops/+x/civ_op.+x | $T/s2.txt | endturn
+RUN | $T/fx/ops/+x/civ_op.+x | $T/s2.txt | attack | u2 | e
+EXPECT_OUT | ra=3\prd=3\pwinner=defender | PIN: a tie, the defender wins
+EXPECT_OUT_LACKS | KILLED\pu3 | CONTROL-the-defending-stack-lives-when-the-attacker-loses
+# the REAL rules keep one unit per field tile: the same step is refused
+RUN | $T/app/ops/+x/civ_op.+x | $T/s3.txt | new | 4 | small
+RUN | $T/app/ops/+x/civ_op.+x | $T/s3.txt | move | u1 | e
+EXPECT_EXIT | 4 | NEGATIVE-the-real-rules-stack-one-unit-per-field-tile-(stack_max_field-1)-so-the-129-old-pins-hold
+EXPECT_OUT | a unit is already there | in the old words
+# ---- E: a CITY. The best defender dies, the OTHER defenders survive, the city loses one population point (size 3 -> 2); civ2 founds on 15,7, its warriors are born two turns later and walk in
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | new | 4 | small
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | seat | civ2 | human
+RUN | sh | -c | i=0; while [ $i -lt 8 ]; do $T/fx/ops/+x/civ_op.+x $T/e1.txt move u2 e >/dev/null; i=$((i+1)); done
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | found | u3
+EXPECT_OUT | FOUND\pu3\pc1\p15\p7 | civ2 founds c1 on 15,7
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | move | u4 | w
+EXPECT_OUT | MOVE\pu4\p16\p7\p15\p7\p1 | the warrior walks into its own empty city
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | endturn
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | endturn
+EXPECT_OUT | BORN\pu5\pciv2\pwarrior\p15\p6 | the city makes a second warrior beside it
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | move | u5 | s
+EXPECT_OUT | MOVE\pu5\p15\p6\p15\p7\p1 | and it walks in: two defenders in the city (an own city holds up to stack_max_city)
+RUN | sh | -c | i=0; while [ $i -lt 4 ]; do $T/fx/ops/+x/civ_op.+x $T/e1.txt endturn >/dev/null; i=$((i+1)); done
+RUN | cp | $T/e1.txt | $T/e2.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | cities
+EXPECT_OUT | city c1 civ2 15 7 size=3 | HAND: the fixture founds cities of size 3
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | attack | u2 | e
+EXPECT_OUT | COMBAT\pu2\pu4\pa=8\pd=8\pra=7\prd=0\pwinner=attacker | the best defender is the LOWEST id on a tie (u4 before u5); d = 1*8 on grass; rolls PIN (turn 6)
+EXPECT_OUT | KILLED\pu4\pciv2\p15\p7 | the defender dies
+EXPECT_OUT | POP\pc1\p2 | the city loses one population point (3 -> 2): no walls
+EXPECT_OUT_LACKS | KILLED\pu5 | the OTHER defender survives
+EXPECT_OUT_LACKS | ELIMINATED | CONTROL-the-city-is-still-civ2s
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | units
+EXPECT_OUT | unit u5 civ2 warrior 15 7 | u5 still stands in the city
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | cities
+EXPECT_OUT | city c1 civ2 15 7 size=2 | the city is still civ2's, size 2
+RUN | $T/fx/ops/+x/civ_op.+x | $T/e1.txt | verify
+EXPECT_EXIT | 0 | replays
+# a size-1 city loses no point (STOPGAP: the sources do not say; it never disappears): the same scene with new cities of size 1
+RUN | cp | -r | $T/fx | $T/fx1
+RUN | sed | -i | s/^RULE \p city_start_size \p 3/RULE \p city_start_size \p 1/ | $T/fx1/rules.pdl
+RUN | $T/fx1/ops/+x/civ_op.+x | $T/e3.txt | new | 4 | small
+RUN | $T/fx1/ops/+x/civ_op.+x | $T/e3.txt | seat | civ2 | human
+RUN | sh | -c | i=0; while [ $i -lt 8 ]; do $T/fx1/ops/+x/civ_op.+x $T/e3.txt move u2 e >/dev/null; i=$((i+1)); done
+RUN | $T/fx1/ops/+x/civ_op.+x | $T/e3.txt | found | u3
+RUN | $T/fx1/ops/+x/civ_op.+x | $T/e3.txt | move | u4 | w
+RUN | $T/fx1/ops/+x/civ_op.+x | $T/e3.txt | endturn
+RUN | $T/fx1/ops/+x/civ_op.+x | $T/e3.txt | endturn
+RUN | $T/fx1/ops/+x/civ_op.+x | $T/e3.txt | move | u5 | s
+RUN | sh | -c | i=0; while [ $i -lt 4 ]; do $T/fx1/ops/+x/civ_op.+x $T/e3.txt endturn >/dev/null; i=$((i+1)); done
+RUN | $T/fx1/ops/+x/civ_op.+x | $T/e3.txt | attack | u2 | e
+EXPECT_OUT | KILLED\pu4 | the defender dies as before
+EXPECT_OUT_LACKS | POP | CONTROL-a-size-1-city-loses-no-point
+# ---- F: CAPTURE, ELIMINATION and the CONQUEST VICTORY (two civs): civ2 founds, its warrior stays outside, u2 walks into the empty city
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | new | 4 | small
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | seat | civ2 | human
+RUN | sh | -c | i=0; while [ $i -lt 8 ]; do $T/fx/ops/+x/civ_op.+x $T/f1.txt move u2 e >/dev/null; i=$((i+1)); done
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | found | u3
+RUN | sh | -c | i=0; while [ $i -lt 9 ]; do $T/fx/ops/+x/civ_op.+x $T/f1.txt move u1 e >/dev/null; i=$((i+1)); done
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | move | u1 | e
+EXPECT_EXIT | 4 | NEGATIVE-a-settler-cannot-take-a-city
+EXPECT_OUT | refused: Only soldiers take cities | in plain words
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | victory
+EXPECT_OUT | winner=none | before the capture nobody has won
+RUN | cp | $T/f1.txt | $T/f0.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | move | u2 | e
+EXPECT_EXIT | 0 | a soldier walks into the empty enemy city
+EXPECT_OUT | MOVE\pu2\p14\p7\p15\p7\p1 | the move row
+EXPECT_OUT | CAPTURE\pc1\pciv2\pciv1\p3 | the city changes owner and KEEPS its size 3 (STOPGAP: the sources do not say)
+EXPECT_OUT | REMOVED\pu4\pciv2 | civ2's last unit is removed
+EXPECT_OUT | ELIMINATED\pciv2 | civ2 lost its last city: eliminated
+EXPECT_OUT | VICTORY\pciv1\pconquest\p0 | every rival is eliminated: ONE victory row, kind conquest, turn 0
+EXPECT_OUT | say=Game over: Romans win | the bar says so
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | cities
+EXPECT_OUT | city c1 civ1 15 7 size=3 | the city is civ1's now, size kept
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | victory
+EXPECT_OUT | winner=civ1 kind=conquest turn=0 | the query prints winner, kind and turn
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | ui | civ1
+EXPECT_OUT | next=Game over: Romans win | the side panel says it too
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | verify
+EXPECT_EXIT | 0 | the whole game replays (capture, elimination and victory are derived rows)
+# (g) after the victory every mutating verb is refused in plain words and writes nothing
+RUN | cp | $T/f1.txt | $T/f1_before.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | endturn
+EXPECT_EXIT | 4 | NEGATIVE-endturn-after-the-victory
+EXPECT_OUT | refused: Game over: Romans win | in plain words
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | move | u2 | w
+EXPECT_EXIT | 4 | NEGATIVE-move-after-the-victory
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | found | u1
+EXPECT_EXIT | 4 | NEGATIVE-found-after-the-victory
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | build | c1 | settler
+EXPECT_EXIT | 4 | NEGATIVE-build-after-the-victory
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | seat | civ2 | agent:basic
+EXPECT_EXIT | 4 | NEGATIVE-seat-after-the-victory
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | attack | u2 | e
+EXPECT_EXIT | 4 | NEGATIVE-attack-after-the-victory
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | fortify | u2
+EXPECT_EXIT | 4 | NEGATIVE-fortify-after-the-victory
+RUN | cmp | $T/f1.txt | $T/f1_before.txt
+EXPECT_EXIT | 0 | none of the seven refusals wrote a byte
+# a duplicate, a forged, a deleted and a late row are refused on replay with 14
+RUN | cp | $T/f1.txt | $T/f2.txt
+RUN | sh | -c | echo 'VICTORY\pciv1\pconquest\p0' >> $T/f2.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-DUPLICATE-victory-row-is-refused
+RUN | cp | $T/f1.txt | $T/f3.txt
+RUN | sed | -i | s/^VICTORY\pciv1/VICTORY\pciv2/ | $T/f3.txt
+RUN | cmp | -s | $T/f1.txt | $T/f3.txt
+EXPECT_EXIT | 1 | the forgery really changed the file
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f3.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-FORGED-victory-winner-is-refused
+RUN | sh | -c | head -n -1 $T/f1.txt > $T/f4.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f4.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-DELETED-victory-row-is-refused (the derived row is missing)
+RUN | cp | $T/f1.txt | $T/f5.txt
+RUN | sh | -c | echo 'FORTIFY\pu2' >> $T/f5.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f5.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-row-AFTER-the-victory-is-refused
+RUN | cp | $T/f0.txt | $T/f6.txt
+RUN | sh | -c | echo 'VICTORY\pciv1\pconquest\p0' >> $T/f6.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f6.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-victory-row-with-NO-elimination-is-refused
+RUN | cp | $T/f1.txt | $T/f7.txt
+RUN | sed | -i | s/^CAPTURE\pc1\pciv2\pciv1\p3/CAPTURE\pc1\pciv2\pciv1\p2/ | $T/f7.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f7.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-forged-capture-size-is-refused
+# ---- (f) a FORGED COMBAT row is refused (14), each field of it
+RUN | cp | $T/a1.txt | $T/x1.txt
+RUN | sed | -i | s/winner=attacker/winner=defender/ | $T/x1.txt
+RUN | cmp | -s | $T/a1.txt | $T/x1.txt
+EXPECT_EXIT | 1 | the forged winner really changed the file
+RUN | $T/fx/ops/+x/civ_op.+x | $T/x1.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-forged-COMBAT-winner-is-refused
+EXPECT_OUT | ledger refused | and it says so
+RUN | cp | $T/a1.txt | $T/x2.txt
+RUN | sed | -i | s/ra=5/ra=6/ | $T/x2.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/x2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-forged-roll-is-refused (the roll is the hash, not a claim)
+RUN | cp | $T/a1.txt | $T/x3.txt
+RUN | sed | -i | s/a=8\pd=1/a=9\pd=1/ | $T/x3.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/x3.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-forged-strength-is-refused
+RUN | cp | $T/a1.txt | $T/x4.txt
+RUN | sed | -i | /^KILLED/d | $T/x4.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/x4.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-deleted-KILLED-row-is-refused
+RUN | cp | $T/e1.txt | $T/x5.txt
+RUN | sed | -i | /^POP/d | $T/x5.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/x5.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-deleted-POP-row-is-refused
+RUN | cp | $T/a1.txt | $T/x6.txt
+RUN | sh | -c | echo 'COMBAT\pu2\pu3\pa=8\pd=1\pra=5\prd=0\pwinner=attacker' >> $T/x6.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/x6.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-loose-COMBAT-row-with-no-ATTACK-is-refused
+# ---- G: FORTIFY (+50% defence, a ledger row), cleared by moving. u2 kills u3, steps to 15,7 beside u4 on the HILLS 16,7
+RUN | cp | $T/a1.txt | $T/g0.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g0.txt | move | u2 | e
+EXPECT_OUT | MOVE\pu2\p14\p7\p15\p7\p1 | u2 steps onto the freed grass 15,7
+RUN | cp | $T/g0.txt | $T/g1.txt
+RUN | cp | $T/g0.txt | $T/g2.txt
+RUN | cp | $T/g0.txt | $T/g3.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g2.txt | fortify | u4
+EXPECT_EXIT | 0 | the defender digs in
+EXPECT_OUT | FORTIFY\pu4 | the sentry state is a ledger row
+EXPECT_OUT | say=Warrior fortified | the bar sentence
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g2.txt | fortify | u4
+EXPECT_EXIT | 4 | NEGATIVE-fortifying-twice
+EXPECT_OUT | refused: Already fortified | in plain words
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g2.txt | fortify | u1
+EXPECT_EXIT | 4 | NEGATIVE-a-settler-cannot-fortify
+EXPECT_OUT | refused: Settlers cannot fortify | in plain words
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g2.txt | units
+EXPECT_OUT | unit u4 civ2 warrior 16 7 mp=60 vet=0 fort=1 | fort=1 in the fold
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g1.txt | attack | u2 | e
+EXPECT_OUT | COMBAT\pu2\pu4\pa=8\pd=16\pra=7\prd=6\pwinner=attacker | HAND: the warrior on HILLS: d = 1*8*2 = 16 (PIN rolls)
+EXPECT_OUT | KILLED\pu4\pciv2\p16\p7 | it dies
+EXPECT_OUT | VICTORY\pciv1 | and with it civ2's last unit: civ1 wins
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g2.txt | attack | u2 | e
+EXPECT_OUT | COMBAT\pu2\pu4\pa=8\pd=24\pra=7\prd=22\pwinner=defender | HAND: fortified on hills d = 1*8*2*1.5 = 24: the same attacker, the same ra, now loses
+EXPECT_OUT | say=Warrior lost | the bar sentence
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g3.txt | fortify | u2
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g3.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g3.txt | units
+EXPECT_OUT | unit u2 civ1 warrior 14 7 mp=44 vet=0 fort=0 | moving ends fortification (fort=0)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/g2.txt | verify
+EXPECT_EXIT | 0 | replays
+# ================= (3c) THE VERB PAGES of attack, fortify and a move onto an enemy: played through the real play_event.sh in a scratch house; the page answer is the bar sentence
+MKDIR | house/xyzfs
+MKDIR | house/@.apps/civ-snes/ops/+x
+MKDIR | house/@.apps/civ-snes/play/world
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/house/@.apps/civ-snes/ops/+x/civ_op.+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/house/@.apps/civ-snes/ops/+x/civ_verb.+x | $HOUSE/@.apps/civ-snes/ops/civ_verb.c
+EXPECT_EXIT | 0 | the verb engine compiles with -Werror
+RUN | cp | $T/fx/rules.pdl | $T/house/@.apps/civ-snes/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/house/@.apps/civ-snes/text.pdl
+COPYDIR | @.apps/civ-snes/events | house/@.apps/civ-snes/events
+EXPECT_HAS | house/@.apps/civ-snes/events/attack/event_pkg/pages/page_1/event.ir.pdl | type=civ_verb \p verb=attack | the attack page names the registered command
+EXPECT_HAS | house/@.apps/civ-snes/events/fortify/event_pkg/pages/page_1/event.ir.pdl | type=civ_verb \p verb=fortify | the fortify page names the registered command
+ENV | BLUEPRINTZ_DEBUG_FILE | /nonexistent
+ENV | CIV_LEDGER | $T/pg.txt
+ENV | CIV_DESK | $T/pgdesk
+ENV | CIV_SEE | civ1
+ENV | MUCHI_TARGET_ENT | $T/house/@.apps/civ-snes/play/world
+RUN | cp | $T/w.txt | $T/pg.txt
+ENV | GAME_ARG | u2 e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/house/@.apps/civ-snes/events/attack | $T/house | ui
+EXPECT_EXIT | 0 | the attack page was played
+EXPECT_HAS | pg.txt | COMBAT\pu2\pu3\pa=8\pd=1\pra=5\prd=0\pwinner=attacker | the page appended the same rows as the op
+EXPECT_HAS | house/@.apps/civ-snes/play/result.txt | ok: Warrior won | THE BAR SENTENCE: the result file carries the words, not just ok
+RUN | cp | $T/w.txt | $T/pg2.txt
+ENV | CIV_LEDGER | $T/pg2.txt
+ENV | GAME_ARG | u2 e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/house/@.apps/civ-snes/events/move | $T/house | ui
+EXPECT_HAS | house/@.apps/civ-snes/play/result.txt | ok: Warrior won | the MOVE page (the arrow key) onto an enemy gives the same sentence
+RUN | cmp | $T/pg.txt | $T/pg2.txt
+EXPECT_EXIT | 0 | and the same ledger bytes
+ENV | GAME_ARG | u4
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/house/@.apps/civ-snes/events/fortify | $T/house | ui
+EXPECT_HAS | house/@.apps/civ-snes/play/result.txt | ok: Warrior fortified | the fortify page says what happened
+EXPECT_HAS | pg2.txt | FORTIFY\pu4 | and wrote the sentry row
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/house/@.apps/civ-snes/events/fortify | $T/house | ui
+EXPECT_HAS | house/@.apps/civ-snes/play/result.txt | refused: Already fortified | a refused fortify puts the reason on the bar
+ENV | GAME_ARG | u2 e
+RUN | cp | $T/w.txt | $T/pg3.txt
+ENV | CIV_LEDGER | $T/pg3.txt
+RUN | sh | -c | i=0; while [ $i -lt 7 ]; do $T/fx/ops/+x/civ_op.+x $T/pg3.txt endturn >/dev/null; i=$((i+1)); done
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/house/@.apps/civ-snes/events/attack | $T/house | ui
+EXPECT_HAS | house/@.apps/civ-snes/play/result.txt | ok: Warrior lost | a LOST battle is an accepted verb with its own sentence (turn 7, the tie)
+ENV | GAME_ARG |
+ENV | CIV_LEDGER |
+ENV | CIV_DESK |
+ENV | CIV_SEE |
+ENV | MUCHI_TARGET_ENT |
+ENV | BLUEPRINTZ_DEBUG_FILE |
+# ================= (3b) THE RIVAL AGENT: it attacks when the EXACT win chance reaches the difficulty row, takes an empty enemy city, and replays
+# scene: the human settler u1 walks beside the rival warrior u4 (16,7, on hills): u1 stands on 15,6. A settler defends with strength 1: a = 8, d = 1 -> 1000*(2*8-1-1)/16 = 875 per mille
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_easy.txt | new | 4 | small | easy
+RUN | sh | -c | i=0; while [ $i -lt 9 ]; do $T/fx/ops/+x/civ_op.+x $T/h_easy.txt move u1 e >/dev/null; i=$((i+1)); done; $T/fx/ops/+x/civ_op.+x $T/h_easy.txt move u1 ne
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_easy.txt | legal | civ2
+EXPECT_OUT | found | the rival's other candidates are listed (it can act)
+EXPECT_OUT_LACKS | attack | EASY: the row diff_easy_attack_min_pm is 900 and 875 is below it: no attack candidate
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_norm.txt | new | 4 | small | normal
+RUN | sh | -c | i=0; while [ $i -lt 9 ]; do $T/fx/ops/+x/civ_op.+x $T/h_norm.txt move u1 e >/dev/null; i=$((i+1)); done; $T/fx/ops/+x/civ_op.+x $T/h_norm.txt move u1 ne
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_norm.txt | legal | civ2
+EXPECT_OUT | attack u4 score=875 | NORMAL (600): the candidate is scored with the exact win chance, 875 per mille (HAND)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_hard.txt | new | 4 | small | hard
+RUN | sh | -c | i=0; while [ $i -lt 9 ]; do $T/fx/ops/+x/civ_op.+x $T/h_hard.txt move u1 e >/dev/null; i=$((i+1)); done; $T/fx/ops/+x/civ_op.+x $T/h_hard.txt move u1 ne
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_hard.txt | legal | civ2
+EXPECT_OUT | attack u4 score=875 | HARD (500): the same
+# a fair fight is NOT taken: the human WARRIOR on 15,6 (a = 8 against d = 8 or more: at most 437 per mille, below every row)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_neg.txt | new | 4 | small | hard
+RUN | sh | -c | i=0; while [ $i -lt 8 ]; do $T/fx/ops/+x/civ_op.+x $T/h_neg.txt move u2 e >/dev/null; i=$((i+1)); done; $T/fx/ops/+x/civ_op.+x $T/h_neg.txt move u2 ne
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_neg.txt | legal | civ2
+EXPECT_OUT | found | CONTROL-the-rival-lists-candidates
+EXPECT_OUT_LACKS | attack | NEGATIVE-the-agent-never-takes-a-bad-fight
+# the turn: the rival really attacks, the rows replay
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_norm.txt | endturn
+EXPECT_OUT | AGENT\pciv2\pattack\pu4 | the agent's choice is a row
+EXPECT_OUT | ATTACK\pu4\p16\p7\p15\p6 | then the attack
+EXPECT_OUT | COMBAT\pu4\pu1\pa=8\pd=1\pra=5\prd=0\pwinner=attacker | the same derived COMBAT row (PIN rolls)
+EXPECT_OUT | KILLED\pu1\pciv1\p15\p6 | the human settler dies
+EXPECT_OUT | say=Rivals fought this turn | the bar says what happened
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_norm.txt | verify
+EXPECT_EXIT | 0 | the whole turn, agent attack included, replays
+# the rival takes an EMPTY city of the human (score aiw_capture 900) and wins by conquest; the human CAN lose
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_cap.txt | new | 4 | small | normal
+RUN | sh | -c | i=0; while [ $i -lt 9 ]; do $T/fx/ops/+x/civ_op.+x $T/h_cap.txt move u1 e >/dev/null; i=$((i+1)); done; $T/fx/ops/+x/civ_op.+x $T/h_cap.txt move u1 ne
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_cap.txt | found | u1
+EXPECT_OUT | FOUND\pu1\pc1\p15\p6 | the human founds c1 beside the rival warrior and leaves it empty
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_cap.txt | legal | civ2
+EXPECT_OUT | move u4 score=900 | RULE aiw_capture: walking into an empty enemy city
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_cap.txt | endturn
+EXPECT_OUT | CAPTURE\pc1\pciv1\pciv2\p3 | the rival takes the city
+EXPECT_OUT | ELIMINATED\pciv1 | the human has no city left
+EXPECT_OUT | VICTORY\pciv2\pconquest\p1 | and the game is over
+EXPECT_OUT | say=Game over: Egyptians win | the bar sentence
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_cap.txt | verify
+EXPECT_EXIT | 0 | replays
+RUN | $T/fx/ops/+x/civ_op.+x | $T/h_cap.txt | victory
+EXPECT_OUT | winner=civ2 kind=conquest turn=1 | the query
+# ================= (4) THE WORDS: every sentence is data and fits the bar
+RUN | grep | -cE | ^TEXT . re[sf]_[a-z_]+ . .{41,}$ | $T/app/text.pdl
+EXPECT_OUT | 0 | no result or refusal sentence is longer than 40 characters
+RUN | grep | -cE | ^TEXT . re[sf]_[a-z_]+ . .{20,}$ | $T/app/text.pdl
+CAPTURE | nlong
+EXPECT_GE | $nlong | 3 | CONTROL-the-same-grep-with-a-lower-bar-finds-the-longer-sentences-(it-can-fail)
+RUN | grep | -cE | ^TEXT . civ_[0-9]+_name . .{11,}$ | $T/app/text.pdl
+EXPECT_OUT | 0 | civ names are at most 10 characters, so the longest template "City taken: {C} are gone" stays under 40
+RUN | grep | -c | ^TEXT . res_ | $T/app/text.pdl
+CAPTURE | nres
+EXPECT_GE | $nres | 7 | CONTROL-there-are-result-sentences-to-check
+# ================= (5) SABOTAGE: 18 mutants of the op source, each turns a check red. A row "CAUGHT" asserts the WRONG behaviour of the mutant that the real op does not show (the real answer is pinned above)
+# ---- M1
+MKDIR | m1/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m1/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m1/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m1/civ_op.c
+RUN | sed | -i | s/return ra > rd;/return ra >= rd;/ | $T/m1/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m1: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1/ops/+x/civ_op.+x | $T/m1/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m1: the mutant compiles
+RUN | $T/m1/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 0 | grass | 0
+EXPECT_OUT_LACKS | wins=28 total=64 | SABOTAGE m1 CAUGHT: a tie won by the attacker changes the enumerated win count (the real op: 28 of 64)
+# ---- M2
+MKDIR | m2/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m2/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m2/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m2/civ_op.c
+RUN | sed | -i | s/k == FOREST ? rule("def_terr_forest")/k == FOREST ? rule("def_terr_grass")/ | $T/m2/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m2: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m2/ops/+x/civ_op.+x | $T/m2/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m2: the mutant compiles
+RUN | $T/m2/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 0 | forest | 0
+EXPECT_OUT_LACKS | d=12 | SABOTAGE m2 CAUGHT: a wrong terrain multiplier changes forest (the real op: d=12)
+# ---- M3
+MKDIR | m3/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m3/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m3/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m3/civ_op.c
+RUN | sed | -i | s/if (vet) a = a \* rule("vet_num")/if (0) a = a * rule("vet_num")/ | $T/m3/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m3: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3/ops/+x/civ_op.+x | $T/m3/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m3: the mutant compiles
+RUN | $T/m3/ops/+x/civ_op.+x | - | odds | 1 | 1 | 1 | 0 | 0 | grass | 0
+EXPECT_OUT_LACKS | a=12 | SABOTAGE m3 CAUGHT: a veteran attacker ignored (the real op: a=12)
+# ---- M4
+MKDIR | m4/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m4/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m4/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m4/civ_op.c
+RUN | sed | -i | s/if (vet) { d = d \* rule("vet_num")/if (0) { d = d * rule("vet_num")/ | $T/m4/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m4: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m4/ops/+x/civ_op.+x | $T/m4/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m4: the mutant compiles
+RUN | $T/m4/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 1 | 0 | grass | 0
+EXPECT_OUT_LACKS | d=12 | SABOTAGE m4 CAUGHT: a veteran defender ignored (the real op: d=12)
+# ---- M5
+MKDIR | m5/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m5/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m5/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m5/civ_op.c
+RUN | sed | -i | s/k->civ == dciv) kill_unit/k == d) kill_unit/ | $T/m5/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m5: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m5/ops/+x/civ_op.+x | $T/m5/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m5: the mutant compiles
+RUN | cp | $T/s0.txt | $T/m5/l.txt
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | attack | u2 | e
+EXPECT_OUT_LACKS | KILLED\pu3 | SABOTAGE m5 CAUGHT: with the stack rule wrong only the defender dies outside a city (the real op also kills u3)
+# ---- M6
+MKDIR | m6/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m6/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m6/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m6/civ_op.c
+RUN | sed | -i | s/int from = c->civ; c->civ = u->civ; W->hadcity/int from = c->civ; W->hadcity/ | $T/m6/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m6/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m6: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m6/ops/+x/civ_op.+x | $T/m6/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m6: the mutant compiles
+RUN | cp | $T/f0.txt | $T/m6/l.txt
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | move | u2 | e
+EXPECT_OUT_LACKS | ELIMINATED | SABOTAGE m6 CAUGHT: a capture that keeps the old owner eliminates nobody (the real op: ELIMINATED civ2)
+# ---- M7
+MKDIR | m7/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m7/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m7/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m7/civ_op.c
+RUN | sed | -i | s/if (W.victory && (!strcmp(verb, "move")/if (0 \&\& (!strcmp(verb, "move")/ | $T/m7/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m7: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7/ops/+x/civ_op.+x | $T/m7/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m7: the mutant compiles
+RUN | cp | $T/f1.txt | $T/m7/l.txt
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | endturn
+EXPECT_EXIT | 0 | SABOTAGE m7 CAUGHT: without the guard a verb is accepted after the victory (the real op: exit 4)
+# ---- M8
+MKDIR | m8/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m8/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m8/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m8/civ_op.c
+RUN | sed | -i | s/if (W->victory) return bad(at, "a row after the victory: the game is over");// | $T/m8/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m8/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m8: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m8/ops/+x/civ_op.+x | $T/m8/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m8: the mutant compiles
+RUN | $T/m8/ops/+x/civ_op.+x | $T/f5.txt | verify
+EXPECT_EXIT | 0 | SABOTAGE m8 CAUGHT: without the replay clause a row after the victory replays (the real op: exit 14)
+# ---- M9
+MKDIR | m9/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m9/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m9/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m9/civ_op.c
+RUN | sed | -i | s/return (int)(mix(W->seed, W->turn, uid_num(a->id) \* 4096 + uid_num(d->id), side) % (uint32_t)mod); }/return (int)(rand() % mod); }/ | $T/m9/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m9/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m9: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m9/ops/+x/civ_op.+x | $T/m9/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m9: the mutant compiles
+RUN | cp | $T/w.txt | $T/m9/l.txt
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | attack | u2 | e
+EXPECT_OUT_LACKS | ra=5\prd=0 | SABOTAGE m9 CAUGHT: a hidden RNG instead of the hash gives other rolls (the real op: ra=5 rd=0)
+# ---- M10
+MKDIR | m10/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m10/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m10/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m10/civ_op.c
+RUN | sed | -i | s/(long)nom \* rule("combat_scale"); if (vet) a/(long)nom * 1; if (vet) a/ | $T/m10/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m10/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m10: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m10/ops/+x/civ_op.+x | $T/m10/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m10: the mutant compiles
+RUN | $T/m10/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 0 | grass | 0
+EXPECT_OUT_LACKS | a=8 d=8 | SABOTAGE m10 CAUGHT: the x8 scale dropped for the attack (the real op: a=8)
+# ---- M11
+MKDIR | m11/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m11/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m11/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m11/civ_op.c
+RUN | sed | -i | s/if (s > bs) { bs = s; best = d; }/if (bs < 0 \p\p s < bs) { bs = s; best = d; }/ | $T/m11/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m11/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m11: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m11/ops/+x/civ_op.+x | $T/m11/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m11: the mutant compiles
+RUN | cp | $T/s0.txt | $T/m11/l.txt
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | attack | u2 | e
+EXPECT_OUT_LACKS | COMBAT\pu2\pu4 | SABOTAGE m11 CAUGHT: the WEAKEST defender is chosen (the real op: the warrior u4 defends)
+# ---- M12
+MKDIR | m12/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m12/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m12/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m12/civ_op.c
+RUN | sed | -i | s/mix(W->seed, W->turn, uid_num(a->id)/mix(0u, W->turn, uid_num(a->id)/ | $T/m12/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m12/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m12: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m12/ops/+x/civ_op.+x | $T/m12/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m12: the mutant compiles
+RUN | cp | $T/w.txt | $T/m12/l.txt
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | attack | u2 | e
+EXPECT_OUT_LACKS | ra=5\prd=0 | SABOTAGE m12 CAUGHT: a roll that ignores the game seed gives other rolls (the real op: ra=5 rd=0)
+# ---- M13
+MKDIR | m13/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m13/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m13/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m13/civ_op.c
+RUN | sed | -i | s/(fort ? rule("fort_fortified")/(0 ? rule("fort_fortified")/ | $T/m13/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m13/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m13: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m13/ops/+x/civ_op.+x | $T/m13/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m13: the mutant compiles
+RUN | $T/m13/ops/+x/civ_op.+x | - | odds | 1 | 0 | 1 | 0 | 1 | grass | 0
+EXPECT_OUT_LACKS | d=12 | SABOTAGE m13 CAUGHT: fortification ignored (the real op: d=12)
+# ---- M14
+MKDIR | m14/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m14/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m14/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m14/civ_op.c
+RUN | sed | -i | s/c->size--; rowf(R, "POP\p%s\p%d", c->id, c->size);/rowf(R, "POP\p%s\p%d", c->id, c->size);/ | $T/m14/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m14/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m14: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m14/ops/+x/civ_op.+x | $T/m14/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m14: the mutant compiles
+RUN | cp | $T/e2.txt | $T/m14/l.txt
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | attack | u2 | e
+EXPECT_OUT_LACKS | POP\pc1\p2 | SABOTAGE m14 CAUGHT: the city does not lose its population point (the real op: POP c1 2)
+# ---- M15
+MKDIR | m15/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m15/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m15/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m15/civ_op.c
+RUN | sed | -i | s/if (strcmp(g_lines\[at + i - from\], R->r\[i\])) {/if (0) {/ | $T/m15/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m15/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m15: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m15/ops/+x/civ_op.+x | $T/m15/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m15: the mutant compiles
+RUN | $T/m15/ops/+x/civ_op.+x | $T/x1.txt | verify
+EXPECT_EXIT | 0 | SABOTAGE m15 CAUGHT: without the derived-row compare a forged COMBAT winner replays (the real op: exit 14)
+# ---- M16
+MKDIR | m16/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m16/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m16/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m16/civ_op.c
+RUN | sed | -i | s/u->mp -= rule("attack_cost");/u->mp -= 0;/ | $T/m16/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m16/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m16: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m16/ops/+x/civ_op.+x | $T/m16/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m16: the mutant compiles
+RUN | cp | $T/w.txt | $T/m16/l.txt
+RUN | $T/m16/ops/+x/civ_op.+x | $T/m16/l.txt | attack | u2 | e
+RUN | $T/m16/ops/+x/civ_op.+x | $T/m16/l.txt | units
+EXPECT_OUT_LACKS | mp=47 | SABOTAGE m16 CAUGHT: a free attack keeps all the move points (the real op: mp=47)
+# ---- M17
+MKDIR | m17/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m17/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m17/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m17/civ_op.c
+RUN | sed | -i | s/if (left == 1) {/if (left == 99) {/ | $T/m17/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m17/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m17: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m17/ops/+x/civ_op.+x | $T/m17/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m17: the mutant compiles
+RUN | cp | $T/f0.txt | $T/m17/l.txt
+RUN | $T/m17/ops/+x/civ_op.+x | $T/m17/l.txt | move | u2 | e
+EXPECT_OUT_LACKS | VICTORY | SABOTAGE m17 CAUGHT: with the last rival eliminated no victory row is written (the real op: VICTORY civ1)
+# ---- M18
+MKDIR | m18/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m18/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m18/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m18/civ_op.c
+RUN | sed | -i | s/< rule("vet_pct")/< 0/ | $T/m18/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m18/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m18: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m18/ops/+x/civ_op.+x | $T/m18/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m18: the mutant compiles
+RUN | cp | $T/b0.txt | $T/m18/l.txt
+RUN | $T/m18/ops/+x/civ_op.+x | $T/m18/l.txt | attack | u2 | e
+EXPECT_OUT_LACKS | VET\pu2 | SABOTAGE m18 CAUGHT: the veteran chance is 0 (the real op promotes the turn-2 winner)
+CLEAN |

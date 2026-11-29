@@ -67,8 +67,8 @@ static int play_verb(const char *verb, const char *args, char *msg, size_t msz) 
     setenv("GAME_ARG", args, 1); setenv("CIV_LEDGER", led, 1); setenv("CIV_DESK", desk, 1); if (sel[0]) setenv("CIV_SEL", sel, 1); else unsetenv("CIV_SEL");
     if (!held && !stat(pd, &ps) && !access(pl, R_OK)) { char *av[] = { "/bin/bash", pl, pd, house, "ui", NULL }, o[200]; mkdir(play_dir, 0755); unlink(rp); run_out(av, o, sizeof o); FILE *rf = fopen(rp, "r"); if (rf) { if (fgets(rb, sizeof rb, rf)) rb[strcspn(rb, "\r\n")] = 0; fclose(rf); } ran = rb[0] != 0; }
     if (!ran) { char *av[] = { verbb, (char *)verb, NULL }, o[300]; code = run_out(av, o, sizeof o); FILE *rf = fopen(rp, "r"); if (rf) { if (fgets(rb, sizeof rb, rf)) rb[strcspn(rb, "\r\n")] = 0; fclose(rf); } if (!rb[0]) snprintf(rb, sizeof rb, "%s", code ? "refused" : "ok");
-        if (!strcmp(rb, "ok")) snprintf(msg, msz, "%s ok (direct%s)", verb, held ? ", events paused" : ""); else snprintf(msg, msz, "%s", rb); }
-    else { if (!strcmp(rb, "ok")) { code = 0; snprintf(msg, msz, "%s ok", verb); } else { const char *x = strstr(rb, "[exit "); code = x ? atoi(x + 6) : 1; snprintf(msg, msz, "%s", rb); } }
+        if (!strcmp(rb, "ok")) snprintf(msg, msz, "%s ok (direct%s)", verb, held ? ", events paused" : ""); else if (!code && !strncmp(rb, "ok: ", 4)) snprintf(msg, msz, "%s", rb + 4); else snprintf(msg, msz, "%s", rb); }
+    else { if (!strcmp(rb, "ok")) { code = 0; snprintf(msg, msz, "%s ok", verb); } else if (!strncmp(rb, "ok: ", 4)) { code = 0; snprintf(msg, msz, "%s", rb + 4); } else { const char *x = strstr(rb, "[exit "); code = x ? atoi(x + 6) : 1; snprintf(msg, msz, "%s", rb); } }
     unsetenv("GAME_ARG"); return code; }
 static char msg[500] = "waiting for keys"; static const char HINT[] = "ready"; static long g_last_step = 0;
 /* the first city of civ1 (the build key's target): the city of the selection, else the first */
@@ -78,7 +78,7 @@ static int game_key(const char *name) { int kv_ = -1; for (int i = 0; i < nkv; i
     if (!strcmp(verb, "select")) { sel_fix(1); snprintf(msg, sizeof msg, sel[0] ? "selected %s" : "no unit has moves", sel); project_desk(); return 0; }
     if (!strcmp(verb, "move") && step_ms > 0) { long tn = now_ms(); if (g_last_step && tn - g_last_step < step_ms) return 0; }
     sel_fix(0);
-    if (!strcmp(verb, "move") || !strcmp(verb, "found")) { if (!sel[0]) { snprintf(msg, sizeof msg, "no unit selected: press M"); return 1; } snprintf(args, sizeof args, "%s %s", sel, arg); }
+    if (!strcmp(verb, "move") || !strcmp(verb, "found") || !strcmp(verb, "fortify")) { if (!sel[0]) { snprintf(msg, sizeof msg, "no unit selected: press M"); return 1; } snprintf(args, sizeof args, "%s %s", sel, arg); }
     else if (!strcmp(verb, "build")) { char cid[24]; if (!first_city(cid, sizeof cid)) { snprintf(msg, sizeof msg, "you have no city yet: found one with B"); return 1; } snprintf(args, sizeof args, "%s %s", cid, arg); }
     else if (!strcmp(verb, "endturn")) args[0] = 0; else snprintf(args, sizeof args, "%s", arg);
     int rc = play_verb(verb, args, msg, sizeof msg); if (!strcmp(verb, "move")) g_last_step = now_ms();

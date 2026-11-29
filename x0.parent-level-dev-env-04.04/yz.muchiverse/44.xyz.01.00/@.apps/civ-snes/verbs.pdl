@@ -4,9 +4,11 @@
 # The rules are ONE op (civ_op, decision D157): every verb below is a rule of it, the ledger is the only authority.
 GAME | civ-snes | civ_verb | ops/+x/civ_verb.+x | ops/civ_verb.c
 #   VERB | name | page | trigger | args | what it does
-VERB | move    | yes | ui | unit dir  | one step n ne e se s sw w nw (terrain cost against the unit's move points, the last step may overspend; refused 4 on water, an occupied tile, an enemy city, no moves left)
+VERB | move    | yes | ui | unit dir  | one step n ne e se s sw w nw (terrain cost against the unit's move points, the last step may overspend; refused 4 on water, an own-stack that is full, no moves left; onto an ENEMY unit it is the attack, onto an empty enemy city a soldier takes it: D169)
 VERB | found   | yes | ui | unit      | a settler becomes a city on its tile (refused 4 within citygap of another city)
 VERB | build   | yes | ui | city kind | what a city makes: settler or warrior (refused 4 when it already makes that)
 VERB | endturn | yes | ui |           | Next turn: append TURN n+1, then production, births, fresh move points, then the rival agent plays (the only thing that advances time)
 VERB | seat    | yes | ui | civ who   | who plays a civ: human or agent:basic (a row; the last row wins)
 VERB | start   | yes | ui |           | commit the setup (play/setup.txt: size, map, difficulty, rivals, civ, seed) as the one NEW row; refused 4 when a game already exists
+VERB | attack  | yes | ui | unit dir  | D169: the unit attacks the enemy on the next square (the same rows as a move onto an enemy: ATTACK, COMBAT with both strengths and both rolls, KILLED, VET, POP, ELIMINATED, VICTORY); refused 4 when nothing is there, for a settler, with no moves left, after the game is won
+VERB | fortify | yes | ui | unit      | D169: a soldier digs in (+50% defence, a ledger row FORTIFY; moving or attacking ends it); refused 4 for a settler or when already fortified

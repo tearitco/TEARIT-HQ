@@ -48,9 +48,10 @@ static const int DY[8] = { -1, -1, 0, 1, 1, 1, 0, -1 };
 static const char *DN[8] = { "n", "ne", "e", "se", "s", "sw", "w", "nw" };
 
 typedef struct { char name[40]; int v; } Rule;
-typedef struct { char id[20]; int civ, kind, x, y, mp, alive; } Unit;     /* kind 0 settler 1 warrior */
-typedef struct { char id[20]; int civ, x, y, size, build, stock; } City;
+typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
+typedef struct { char id[20]; int civ, x, y, size, build, stock, walls; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet) */
 typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk; int seat_agent[MAXCIV], civid[MAXCIV];
+                 int victory, vturn, elim[MAXCIV], hadcity[MAXCIV];       /* D169: victory = the winning civ (0 none), elim = eliminated, hadcity = founded or took a city once */
                  unsigned seed; int ter[MAXT]; Unit u[MAXU]; City c[MAXC]; unsigned char seen[MAXCIV][MAXT]; } World;
 
 static char rules_path[PATH_MAX + 32];
@@ -175,6 +176,18 @@ static Unit *add_unit(World *W, int civ, int kind, int x, int y) {
     reveal(W, civ, x, y); return u; }
 static void refresh_mp(World *W) { for (int i = 0; i < W->nu; i++) if (W->u[i].alive) W->u[i].mp = W->u[i].kind ? rule("mp_warrior") : rule("mp_settler"); }
 static int refuse(const char *m) { snprintf(msg, sizeof msg, "%s", m); return 4; }
+/* the words of D169 live in text.pdl: a refusal or result sentence is a TEXT row, {U} = the unit's name, {C} = the civ's name */
+static char say[100];                      /* the result sentence of the last accepted verb (the bar line) */
+static void sentence(const char *key, const char *u, const char *c, char *out, size_t n) {
+    char t[160], o[160]; size_t k = 0; text_for(key, t, sizeof t);
+    for (const char *p = t; *p && k + 1 < sizeof o; ) {
+        if (!strncmp(p, "{U}", 3)) { for (const char *q = u ? u : ""; *q && k + 1 < sizeof o; q++) o[k++] = *q; p += 3; }
+        else if (!strncmp(p, "{C}", 3)) { for (const char *q = c ? c : ""; *q && k + 1 < sizeof o; q++) o[k++] = *q; p += 3; }
+        else o[k++] = *p++; }
+    o[k] = 0; snprintf(out, n, "%s", o); }
+static int refuse_t(const char *key) { sentence(key, "", "", msg, sizeof msg); return 4; }
+static void unit_name(int kind, char *o, size_t n) { char k[24]; snprintf(k, sizeof k, "unit_%d_name", kind); text_for(k, o, n); }
+static void civ_name(const World *W, int civ, char *o, size_t n);
 
 /* the rows a verb made are collected here and written (or compared on replay) as one block */
 typedef struct { char r[MAXROWS][LINE]; int n; } Rows;
@@ -221,6 +234,72 @@ static int do_new(World *W, const Setup *S, Rows *R) {
     for (int civ = 1; civ <= W->nciv; civ++) { W->seat_agent[civ] = civ > 1; rowf(R, "SEAT|civ%d|%s", civ, civ > 1 ? "agent:basic" : "human"); }
     return 0; }
 
+/* ---------- RULE: combat (D169; the real Civilization 1 integer algorithm, BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md section 2) ----------
+ * Every number is a RULE row: the x8 scale, the terrain multipliers on the thread's x2 scale (grass 2 = x1, forest 3 = x1.5, hills 4 = x2, mountain 6 = x3), fortified 6 on the x4 scale (x1.5), veteran 3/2, walls 12 on the x4 scale (x3).
+ * A battle is ONE roll each: roll_x = hash(seed, turn, attacker id, defender id, side) mod strength_x (strength at least 1), the higher roll wins, a tie goes to the defender. No clock, no rand(). */
+static int ncity_of(World *W, int civ);
+static int unit_stat(int kind, const char *what) { char n[48]; snprintf(n, sizeof n, "unit_%s_%s", kindname[kind], what); return rule(n); }
+static int terr_mult(int k) { return k == FOREST ? rule("def_terr_forest") : k == HILLS ? rule("def_terr_hills") : k == MOUNT ? rule("def_terr_mount") : rule("def_terr_grass"); }
+static int att_strength(int nom, int vet) {
+    long a = (long)nom * rule("combat_scale"); if (vet) a = a * rule("vet_num") / rule("vet_den"); return a < 1 ? 1 : (int)a; }
+static int def_strength(int nom, int vet, int fort, int terr, int walls) {
+    long d = (long)nom * rule("combat_scale"); d = d * terr / rule("terr_base");
+    if (walls) d = d * rule("wall_mult") / rule("fort_none"); else d = d * (fort ? rule("fort_fortified") : rule("fort_none")) / rule("fort_none");
+    if (vet) { d = d * rule("vet_num") / rule("vet_den"); }
+    return d < 1 ? 1 : (int)d; }
+static int roll_wins(int ra, int rd) { return ra > rd; }       /* the attacker wins only on a strictly higher roll: a tie goes to the defender */
+static long wins_count(int a, int d) { long n = 0; for (int ra = 0; ra < a; ra++) for (int rd = 0; rd < d; rd++) if (roll_wins(ra, rd)) n++; return n; }    /* ENUMERATES every roll pair */
+static int win_pm(int a, int d) { return a > d ? 1000 * (2 * a - d - 1) / (2 * a) : 1000 * (a - 1) / (2 * d); }       /* the manual's exact formula, per mille, integer */
+static int uid_num(const char *id) { return atoi(id + 1); }
+static int roll_for(const World *W, const Unit *a, const Unit *d, int side, int mod) { return (int)(mix(W->seed, W->turn, uid_num(a->id) * 4096 + uid_num(d->id), side) % (uint32_t)mod); }
+static int walls_at(World *W, int x, int y, int civ) { City *c = city_at(W, x, y); return c && c->civ != civ && c->walls; }
+/* the defender of a square: the unit with the highest defence score (terrain, fortified, veteran included), the lowest id on a tie; *dstr = its strength against this attacker */
+static Unit *pick_defender(World *W, int x, int y, int att_civ, int att_nom, int *dstr) {
+    Unit *best = NULL; int bs = -1, walls = walls_at(W, x, y, att_civ) && att_nom < rule("wall_ignore_att");
+    for (int i = 0; i < W->nu; i++) { Unit *d = &W->u[i]; if (!d->alive || d->x != x || d->y != y || d->civ == att_civ) continue;
+        int s = def_strength(unit_stat(d->kind, "def"), d->vet, d->fort, terr_mult(W->ter[y * W->w + x]), walls); if (s > bs) { bs = s; best = d; } }
+    if (dstr) { *dstr = bs; }
+    return best; }
+static void civ_name(const World *W, int civ, char *o, size_t n) { civ_word(W->civid[civ], "name", o, n); }
+static void kill_unit(World *W, Unit *k, Rows *R) { k->alive = 0; rowf(R, "KILLED|%s|civ%d|%d|%d", k->id, k->civ, k->x, k->y); (void)W; }
+/* a civ with no city (and one it once had, or no unit left) is eliminated, its units are removed; when ONE civ is left that is the conquest victory: one derived row */
+static void check_end(World *W, int civ, Rows *R) {
+    if (W->elim[civ] || W->victory || ncity_of(W, civ) > 0) return;
+    int nu = 0; for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == civ) nu++;
+    if (!W->hadcity[civ] && nu > 0) return;
+    W->elim[civ] = 1;
+    for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == civ) { W->u[i].alive = 0; rowf(R, "REMOVED|%s|civ%d", W->u[i].id, civ); }
+    rowf(R, "ELIMINATED|civ%d", civ);
+    int left = 0, last = 0; for (int s = 1; s <= W->nciv; s++) if (!W->elim[s]) { left++; last = s; }
+    if (left == 1) { W->victory = last; W->vturn = W->turn; rowf(R, "VICTORY|civ%d|conquest|%d", last, W->turn); } }
+static void say_over(World *W) { char cn[48]; civ_name(W, W->victory, cn, sizeof cn); sentence("res_over", "", cn, say, sizeof say); }
+static int do_attack(World *W, Unit *u, int nx, int ny, Rows *R) {
+    int an = unit_stat(u->kind, "att"); if (an <= 0) return refuse_t("ref_cant_attack");
+    if (u->mp <= 0) return refuse("no moves left this turn");
+    int dstr; Unit *d = pick_defender(W, nx, ny, u->civ, an, &dstr); if (!d) return refuse_t("ref_nothing");
+    City *c = city_at(W, nx, ny); int incity = c && c->civ != u->civ, walls = walls_at(W, nx, ny, u->civ) && an < rule("wall_ignore_att");
+    int a = att_strength(an, u->vet), ra = roll_for(W, u, d, 'a', a), rd = roll_for(W, u, d, 'd', dstr), awin = roll_wins(ra, rd);
+    rowf(R, "ATTACK|%s|%d|%d|%d|%d", u->id, u->x, u->y, nx, ny);
+    rowf(R, "COMBAT|%s|%s|a=%d|d=%d|ra=%d|rd=%d|winner=%s", u->id, d->id, a, dstr, ra, rd, awin ? "attacker" : "defender");
+    u->fort = 0; u->mp -= rule("attack_cost"); if (u->mp < 0) u->mp = 0;
+    Unit *win = awin ? u : d; char un[24]; unit_name(u->kind, un, sizeof un);
+    int dciv = d->civ, promoted = 0;
+    if (awin) {
+        if (incity) { kill_unit(W, d, R); if (!walls && c->size > 1) { c->size--; rowf(R, "POP|%s|%d", c->id, c->size); } }       /* in a city the other defenders survive, the city loses a population point unless it has walls */
+        else for (int i = 0; i < W->nu; i++) { Unit *k = &W->u[i]; if (k->alive && k->x == nx && k->y == ny && k->civ == dciv) kill_unit(W, k, R); }    /* outside a city ALL units on the square die */ }
+    else kill_unit(W, u, R);
+    if (!win->vet && roll_for(W, u, d, 'v', 100) < rule("vet_pct")) { win->vet = 1; promoted = 1; rowf(R, "VET|%s", win->id); }
+    sentence(awin ? (promoted ? "res_won_vet" : "res_won") : "res_lost", un, "", say, sizeof say);
+    check_end(W, dciv, R); check_end(W, u->civ, R);
+    if (W->victory) { say_over(W); }
+    return 0; }
+static int do_fortify(World *W, Unit *u, Rows *R) {
+    (void)W; if (unit_stat(u->kind, "att") <= 0 && unit_stat(u->kind, "def") <= 0) return refuse_t("ref_cant_fortify");
+    if (u->fort) return refuse_t("ref_already_fort");
+    u->fort = 1; rowf(R, "FORTIFY|%s", u->id); char un[24]; unit_name(u->kind, un, sizeof un); sentence("res_fort", un, "", say, sizeof say); return 0; }
+static int own_here(World *W, int x, int y, int civ) { int n = 0; for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].x == x && W->u[i].y == y && W->u[i].civ == civ) n++; return n; }
+static int stack_room(World *W, Unit *u, int x, int y) { Unit *o = unit_at(W, x, y); if (!o || o->civ != u->civ) return 0; return own_here(W, x, y, u->civ) < (city_at(W, x, y) ? rule("stack_max_city") : rule("stack_max_field")); }
+
 /* ---------- RULE: move ---------- */
 static int dir_of(const char *s) { for (int i = 0; i < 8; i++) if (!strcmp(s, DN[i])) return i; return -1; }
 static int do_move(World *W, Unit *u, int d, Rows *R) {
@@ -229,12 +308,19 @@ static int do_move(World *W, Unit *u, int d, Rows *R) {
     if (!in_map(W, nx, ny)) return refuse("off the map");
     int k = W->ter[ny * W->w + nx];
     if (k == WATER) return refuse("water: land units cannot enter");
-    if (unit_at(W, nx, ny)) return refuse("a unit is already there");
-    City *c = city_at(W, nx, ny); if (c && c->civ != u->civ) return refuse("an enemy city");
+    { Unit *o = unit_at(W, nx, ny); if (o && o->civ != u->civ) return do_attack(W, u, nx, ny, R); }      /* D169: a move onto an enemy IS the attack (the manuals' way) */
+    if (unit_at(W, nx, ny) && !stack_room(W, u, nx, ny)) return refuse("a unit is already there");
+    City *c = city_at(W, nx, ny); int took = c && c->civ != u->civ;
+    if (took && unit_stat(u->kind, "att") <= 0) return refuse_t("ref_cant_take");       /* only a soldier walks into an empty enemy city */
     int cost = tcost(k), ox = u->x, oy = u->y;
     u->mp -= cost; if (u->mp < 0) u->mp = 0;       /* the last step may overspend, as in the reference game */
-    u->x = nx; u->y = ny; reveal(W, u->civ, nx, ny);
-    rowf(R, "MOVE|%s|%d|%d|%d|%d|%d", u->id, ox, oy, nx, ny, cost); return 0; }
+    u->x = nx; u->y = ny; u->fort = 0; reveal(W, u->civ, nx, ny);
+    rowf(R, "MOVE|%s|%d|%d|%d|%d|%d", u->id, ox, oy, nx, ny, cost);
+    if (took) { int from = c->civ; c->civ = u->civ; W->hadcity[u->civ] = 1; reveal(W, u->civ, nx, ny);
+        rowf(R, "CAPTURE|%s|civ%d|civ%d|%d", c->id, from, u->civ, c->size);         /* the city keeps its size (GAP in the sources: stopgap, D169) */
+        char cn[48]; civ_name(W, from, cn, sizeof cn); sentence("res_taken", "", cn, say, sizeof say);
+        check_end(W, from, R); if (W->elim[from]) sentence("res_taken_last", "", cn, say, sizeof say); if (W->victory) say_over(W); }
+    return 0; }
 
 /* ---------- RULE: found ---------- */
 static int do_found(World *W, Unit *u, Rows *R) {
@@ -243,7 +329,7 @@ static int do_found(World *W, Unit *u, Rows *R) {
     for (int i = 0; i < W->nc; i++) if (abs(W->c[i].x - u->x) + abs(W->c[i].y - u->y) < rule("citygap")) return refuse("too close to another city");
     if (W->nc >= MAXC) return refuse("too many cities");
     City *c = &W->c[W->nc++]; snprintf(c->id, sizeof c->id, "c%d", ++W->ncities_made);
-    c->civ = u->civ; c->x = u->x; c->y = u->y; c->size = 1; c->build = rule("default_build"); c->stock = 0;
+    c->civ = u->civ; c->x = u->x; c->y = u->y; c->size = rule("city_start_size"); c->build = rule("default_build"); c->stock = 0; c->walls = 0; W->hadcity[u->civ] = 1;
     u->alive = 0; reveal(W, c->civ, c->x, c->y);
     rowf(R, "FOUND|%s|%s|%d|%d", u->id, c->id, c->x, c->y); return 0; }
 
@@ -255,7 +341,7 @@ static int do_build(World *W, City *c, int kind, Rows *R) {
     c->build = kind; rowf(R, "BUILD|%s|%s", c->id, kindname[kind]); return 0; }
 
 /* ---------- the rival agent (basic): legal moves, weights from rules, a validator that writes the row ---------- */
-typedef struct { int score, verb; Unit *u; City *c; int d, kind; } Cand;  /* verb 0 found 1 build 2 move */
+typedef struct { int score, verb; Unit *u; City *c; int d, kind; } Cand;  /* verb 0 found 1 build 2 move 3 attack (score = the exact win chance per mille, D169) 4 take an empty enemy city */
 static int unseen_at(World *W, int civ, int x, int y) {
     int r = rule("sight"), n = 0;
     for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (in_map(W, x + dx, y + dy) && !W->seen[civ][(y + dy) * W->w + x + dx]) n++;
@@ -274,7 +360,13 @@ static int candidates(World *W, int civ, Cand *out, int max) {
     int n = 0;
     for (int i = 0; i < W->nu && n < max; i++) { Unit *u = &W->u[i]; if (!u->alive || u->civ != civ || u->mp <= 0) continue;
         if (found_ok(W, u)) { out[n++] = (Cand){ rule("aiw_found"), 0, u, NULL, 0, 0 }; }
-        for (int d = 0; d < 8 && n < max; d++) if (mp_ok_move(W, u, d)) {
+        for (int d = 0; d < 8 && n < max; d++) {
+            int ex = u->x + DX[d], ey = u->y + DY[d];
+            if (in_map(W, ex, ey) && W->ter[ey * W->w + ex] != WATER && u->kind && unit_stat(u->kind, "att") > 0) { Unit *e = unit_at(W, ex, ey); City *ec = city_at(W, ex, ey);
+                if (e && e->civ != civ) { int dstr; Unit *df = pick_defender(W, ex, ey, civ, unit_stat(u->kind, "att"), &dstr); int pm = df ? win_pm(att_strength(unit_stat(u->kind, "att"), u->vet), dstr) : 0;
+                    if (pm >= rule_diff(W->diff, "attack_min_pm")) { out[n++] = (Cand){ pm, 3, u, NULL, d, 0 }; } continue; }
+                if (!e && ec && ec->civ != civ && n < max) { out[n++] = (Cand){ rule("aiw_capture"), 4, u, NULL, d, 0 }; continue; } }
+            if (n >= max || !mp_ok_move(W, u, d)) continue;
             int sc = (rule("aiw_explore") * rule_civ(W->civid[civ], "explore_pct") / 100) * unseen_at(W, civ, u->x + DX[d], u->y + DY[d]) + rule("aiw_walk");
             if (u->kind == 0 && ncity_of(W, civ) == 0) sc += rule("aiw_walk");
             out[n++] = (Cand){ sc, 2, u, NULL, d, 0 }; } }
@@ -289,11 +381,13 @@ static int agent_turn(World *W, int civ, Rows *R) {
         for (int i = 0; i < n; i++) if (cs[i].score > 0 && (best < 0 || cs[i].score > cs[best].score)) best = i;
         if (best < 0) break;
         Cand *c = &cs[best]; int rc;
-        if (c->verb == 0) { rowf(R, "AGENT|civ%d|found|%s", civ, c->u->id); rc = do_found(W, c->u, R); }
+        if (c->verb == 3) { rowf(R, "AGENT|civ%d|attack|%s", civ, c->u->id); rc = do_attack(W, c->u, c->u->x + DX[c->d], c->u->y + DY[c->d], R); }
+        else if (c->verb == 4) { rowf(R, "AGENT|civ%d|move|%s", civ, c->u->id); rc = do_move(W, c->u, c->d, R); }
+        else if (c->verb == 0) { rowf(R, "AGENT|civ%d|found|%s", civ, c->u->id); rc = do_found(W, c->u, R); }
         else if (c->verb == 1) { rowf(R, "AGENT|civ%d|build|%s", civ, c->c->id); rc = do_build(W, c->c, c->kind, R); }
         else { rowf(R, "AGENT|civ%d|move|%s", civ, c->u->id); rc = do_move(W, c->u, c->d, R); }
         if (rc) { fprintf(stderr, "civ_op: agent chose an illegal action (%s): a bug\n", msg); exit(5); }
-        acted++; }
+        acted++; if (W->victory || W->elim[civ]) break; }
     return acted; }
 
 /* ---------- RULE: endturn (production, births, mp, then the agents) ---------- */
@@ -310,7 +404,9 @@ static int do_endturn(World *W, Rows *R) {
             for (int d = 0; d < 8 && bx < 0; d++) if (land_free(W, c->x + DX[d], c->y + DY[d])) { bx = c->x + DX[d]; by = c->y + DY[d]; }
             if (bx >= 0) { Unit *u = add_unit(W, c->civ, c->build, bx, by); if (u) { c->stock -= cost; rowf(R, "BORN|%s|civ%d|%s|%d|%d", u->id, c->civ, kindname[c->build], bx, by); } } } }
     refresh_mp(W);
-    for (int civ = 1; civ <= W->nciv; civ++) if (W->seat_agent[civ]) agent_turn(W, civ, R);
+    for (int civ = 1; civ <= W->nciv; civ++) if (W->seat_agent[civ] && !W->elim[civ] && !W->victory) agent_turn(W, civ, R);
+    { int fought = 0; for (int i = 0; i < R->n; i++) if (!strncmp(R->r[i], "COMBAT|", 7)) fought = 1;
+      say[0] = 0; if (fought) sentence("res_rival", "", "", say, sizeof say); if (W->victory) say_over(W); }
     return 0; }
 
 /* ---------- ledger: load, replay (verify), append ---------- */
@@ -340,13 +436,24 @@ static int replay(World *W) {
     if (gh != (unsigned long long)grid_hash(W)) return bad(0, "the map grid differs from the one the game began with (source data changed)");
     int rc = match_block(&R, 0, 0); if (rc) return rc; at = R.n;
     while (at < g_n) { char *l = g_lines[at]; R.n = 0; char a[16], b[16]; int x0, y0, x1, y1, cost, n;
-        if (sscanf(l, "MOVE|%15[^|]|%d|%d|%d|%d|%d", a, &x0, &y0, &x1, &y1, &cost) == 6) {
+        if (W->victory) return bad(at, "a row after the victory: the game is over");
+        if (sscanf(l, "ATTACK|%15[^|]|%d|%d|%d|%d", a, &x0, &y0, &x1, &y1) == 5) {
+            Unit *u = unit_id(W, a); if (!u) return bad(at, "ATTACK by a unit that does not exist");
+            if (u->x != x0 || u->y != y0 || abs(x1 - x0) > 1 || abs(y1 - y0) > 1) return bad(at, "ATTACK does not start where the unit is");
+            if (do_attack(W, u, x1, y1, &R)) return bad(at, msg);
+            if (strcmp(R.r[0], l)) return bad(at, "ATTACK differs from the rules");
+            rc = match_block(&R, 1, at + 1); if (rc) return rc; at += R.n; }
+        else if (sscanf(l, "FORTIFY|%15s", a) == 1) {
+            Unit *u = unit_id(W, a); if (!u) return bad(at, "FORTIFY of a unit that does not exist");
+            if (do_fortify(W, u, &R)) return bad(at, msg);
+            at++; }
+        else if (sscanf(l, "MOVE|%15[^|]|%d|%d|%d|%d|%d", a, &x0, &y0, &x1, &y1, &cost) == 6) {
             Unit *u = unit_id(W, a); int d = -1; if (!u) return bad(at, "MOVE of a unit that does not exist");
             for (int i = 0; i < 8; i++) if (DX[i] == x1 - x0 && DY[i] == y1 - y0) d = i;
             if (d < 0 || u->x != x0 || u->y != y0) return bad(at, "MOVE does not start where the unit is");
             if (do_move(W, u, d, &R)) return bad(at, msg);
             if (strcmp(R.r[0], l)) { return bad(at, "MOVE cost differs from the rules"); }
-            at++; }
+            rc = match_block(&R, 1, at + 1); if (rc) return rc; at += R.n; }
         else if (sscanf(l, "FOUND|%15[^|]|%15[^|]|%d|%d", a, b, &x0, &y0) == 4) {
             Unit *u = unit_id(W, a); if (!u) return bad(at, "FOUND by a unit that does not exist");
             if (do_found(W, u, &R)) { return bad(at, msg); }
@@ -387,13 +494,13 @@ static void cmd_ui(World *W, int civ, const char *sel) {
     char yr[24], t[160]; year_text(W->turn, yr, sizeof yr); Unit *u = sel && *sel ? unit_id(W, sel) : NULL; City *sc = sel && *sel ? city_id(W, sel) : NULL;
     int nus = 0; for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == civ) nus++;
     printf("turn=%d\nyear=%s\nnick_line=Turn %d  %s\n", W->turn, yr, W->turn, yr);
-    if (u) printf("stat_line=%s %s  moves %d\nstat_line2=%s at %d,%d\n", u->id, kindname[u->kind], u->mp, tname[W->ter[u->y * W->w + u->x]], u->x, u->y);
+    if (u) printf("stat_line=%s %s  moves %d%s%s\nstat_line2=%s at %d,%d\n", u->id, kindname[u->kind], u->mp, u->vet ? " vet" : "", u->fort ? " fort" : "", tname[W->ter[u->y * W->w + u->x]], u->x, u->y);
     else if (sc) printf("stat_line=%s size %d  makes %s\nstat_line2=shields %d\n", sc->id, sc->size, kindname[sc->build], sc->stock);
     else printf("stat_line=units %d  cities %d\nstat_line2=press ] for a unit\n", nus, ncity_of(W, civ));
     int has_settler = 0, moves_left = 0, ncity = ncity_of(W, civ);
     for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == civ) { if (W->u[i].kind == 0) has_settler = 1; if (W->u[i].mp > 0) moves_left = 1; }
     const char *key = ncity == 0 && has_settler ? (u && u->kind == 0 ? (found_ok(W, u) ? "next_found" : "next_walk") : "next_pick") : ncity > 0 && W->turn == 0 ? "next_endturn" : moves_left ? "next_move" : "next_end";
-    text_for(key, t, sizeof t); printf("next=%s\n", t);
+    text_for(key, t, sizeof t); if (W->victory) { say_over(W); snprintf(t, sizeof t, "%s", say); } printf("next=%s\n", t);
     { char nm[48], ld[48], co[24]; civ_word(W->civid[civ], "name", nm, sizeof nm); civ_word(W->civid[civ], "leader", ld, sizeof ld); civ_word(W->civid[civ], "colour", co, sizeof co);
       printf("civ=%s\nleader=%s\ncolour=%s\nrgb=%d,%d,%d\n", nm, ld, co, rule_civ(W->civid[civ], "r"), rule_civ(W->civid[civ], "g"), rule_civ(W->civid[civ], "b"));
       for (int s = 1; s <= W->nciv; s++) { civ_word(W->civid[s], "name", nm, sizeof nm); printf("party_%d_label=%s%s\nparty_%d_id=civ_%d\nparty_%d_cls=%s\n", s - 1, s == civ ? "> " : "", nm, s - 1, s, s - 1, s == civ ? "active" : "idle"); }
@@ -608,15 +715,24 @@ int main(int argc, char **argv) {
         if (append_rows(ledger, &R)) { return 5; }
         printf("ok: new game seed %u, %s, %s, %d rival(s), %s map, %d rows\n", S.seed, sizename[S.size], diffname[S.diff], S.rivals, mapname[S.mapk], R.n); return 0; }
     if (!strcmp(verb, "lesson")) { struct stat st; if (argc >= 4 && (stat(ledger, &st) != 0 || st.st_size == 0)) { memset(&W, 0, sizeof W); g_n = 0; return cmd_lesson(&W, argv[3], argc > 4 ? civ_of(argv[4]) : 1); } }
+    if (!strcmp(verb, "odds")) { if (argc < 10) return 2;      /* odds <att nominal> <att vet 0|1> <def nominal> <def vet> <fortified 0|1> <grass|forest|hills|mountain> <walls 0|1>: the strengths and the EXACT count of winning roll pairs over 0..a-1 x 0..d-1 (the SAME roll_wins the battle uses) */
+        int an = atoi(argv[3]), av = atoi(argv[4]), dn = atoi(argv[5]), dv = atoi(argv[6]), df = atoi(argv[7]), wl = atoi(argv[9]);
+        int tk = !strcmp(argv[8], "forest") ? FOREST : !strcmp(argv[8], "hills") ? HILLS : !strcmp(argv[8], "mountain") ? MOUNT : GRASS;
+        if (wl && an >= rule("wall_ignore_att")) wl = 0;
+        int a = att_strength(an, av), d = def_strength(dn, dv, df, terr_mult(tk), wl); long w = wins_count(a, d);
+        printf("a=%d d=%d wins=%ld total=%ld defender=%ld pm=%d\n", a, d, w, (long)a * d, (long)a * d - w, win_pm(a, d)); return 0; }
     int rc = load_world(ledger, &W); if (rc) { printf("ledger refused\n"); free_lines(); return rc; }
     if (!strcmp(verb, "verify")) { printf("ok: %d rows replay\n", g_n); return 0; }
     if (!strcmp(verb, "status")) { cmd_status(&W); return 0; }
-    if (!strcmp(verb, "units")) { for (int i = 0; i < W.nu; i++) if (W.u[i].alive) printf("unit %s civ%d %s %d %d mp=%d\n", W.u[i].id, W.u[i].civ, kindname[W.u[i].kind], W.u[i].x, W.u[i].y, W.u[i].mp); return 0; }
+    if (!strcmp(verb, "victory")) { if (W.victory) printf("winner=civ%d kind=conquest turn=%d\n", W.victory, W.vturn); else printf("winner=none\n"); return 0; }
+    if (W.victory && (!strcmp(verb, "move") || !strcmp(verb, "found") || !strcmp(verb, "build") || !strcmp(verb, "endturn") || !strcmp(verb, "seat") || !strcmp(verb, "attack") || !strcmp(verb, "fortify")))
+        { say_over(&W); printf("refused: %s\n", say); return 4; }          /* D169: after the conquest victory every mutating verb is refused in plain words and writes nothing */
+    if (!strcmp(verb, "units")) { for (int i = 0; i < W.nu; i++) if (W.u[i].alive) printf("unit %s civ%d %s %d %d mp=%d vet=%d fort=%d\n", W.u[i].id, W.u[i].civ, kindname[W.u[i].kind], W.u[i].x, W.u[i].y, W.u[i].mp, W.u[i].vet, W.u[i].fort); return 0; }
     if (!strcmp(verb, "cities")) { for (int i = 0; i < W.nc; i++) printf("city %s civ%d %d %d size=%d build=%s stock=%d\n", W.c[i].id, W.c[i].civ, W.c[i].x, W.c[i].y, W.c[i].size, kindname[W.c[i].build], W.c[i].stock); return 0; }
     if (!strcmp(verb, "map")) { cmd_map(&W, argc > 3 ? civ_of(argv[3]) : 0); return 0; }
     if (!strcmp(verb, "fog")) { int civ = argc > 3 ? civ_of(argv[3]) : 1, n = 0; for (int i = 0; i < W.w * W.h; i++) n += W.seen[civ][i]; printf("seen=%d of %d\n", n, W.w * W.h); return 0; }
     if (!strcmp(verb, "legal")) { int civ = argc > 3 ? civ_of(argv[3]) : 2; static Cand cs[MAXU * 9 + MAXC]; int n = candidates(&W, civ, cs, MAXU * 9 + MAXC);
-        for (int i = 0; i < n; i++) { printf("%s %s score=%d\n", cs[i].verb == 0 ? "found" : cs[i].verb == 1 ? "build" : "move", cs[i].u ? cs[i].u->id : cs[i].c->id, cs[i].score); }
+        for (int i = 0; i < n; i++) { printf("%s %s score=%d\n", cs[i].verb == 0 ? "found" : cs[i].verb == 1 ? "build" : cs[i].verb == 3 ? "attack" : "move", cs[i].u ? cs[i].u->id : cs[i].c->id, cs[i].score); }
         return 0; }
     if (!strcmp(verb, "ui")) { cmd_ui(&W, argc > 3 ? civ_of(argv[3]) : 1, argc > 4 ? argv[4] : ""); return 0; }
     if (!strcmp(verb, "nextunit")) { int civ = argc > 3 ? civ_of(argv[3]) : 1, after = -1; if (argc > 4) for (int i = 0; i < W.nu; i++) if (!strcmp(W.u[i].id, argv[4])) after = i;
@@ -625,6 +741,10 @@ int main(int argc, char **argv) {
     if (!strcmp(verb, "project")) { if (argc < 5) return 2; return cmd_project(&W, civ_of(argv[3]), argv[4], argc > 5 ? argv[5] : ""); }
     if (!strcmp(verb, "move")) { if (argc < 5) return 2; Unit *u = unit_id(&W, argv[3]); int d = dir_of(argv[4]);
         if (!u) rc = refuse("no such unit"); else if (d < 0) rc = refuse("direction is n ne e se s sw w nw"); else rc = do_move(&W, u, d, &R); }
+    else if (!strcmp(verb, "attack")) { if (argc < 5) return 2; Unit *u = unit_id(&W, argv[3]); int d = dir_of(argv[4]);
+        if (!u) rc = refuse("no such unit"); else if (d < 0) rc = refuse("direction is n ne e se s sw w nw"); else { int nx = u->x + DX[d], ny = u->y + DY[d];
+            if (!in_map(&W, nx, ny)) rc = refuse("off the map"); else if (!unit_at(&W, nx, ny) || unit_at(&W, nx, ny)->civ == u->civ) rc = refuse_t("ref_nothing"); else rc = do_attack(&W, u, nx, ny, &R); } }
+    else if (!strcmp(verb, "fortify")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_fortify(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "found")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_found(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "build")) { if (argc < 5) return 2; City *c = city_id(&W, argv[3]); rc = c ? do_build(&W, c, kind_of(argv[4]), &R) : refuse("no such city"); }
     else if (!strcmp(verb, "endturn")) rc = do_endturn(&W, &R);
@@ -633,4 +753,8 @@ int main(int argc, char **argv) {
     else { fprintf(stderr, "civ_op: unknown verb %s\n", verb); return 2; }
     if (rc) { printf("refused: %s\n", msg); return rc; }
     if (append_rows(ledger, &R)) return 5;
-    printf("ok:"); for (int i = 0; i < R.n; i++) printf(" %s%s", R.r[i], i + 1 < R.n ? " ;" : ""); printf("\n"); return 0; }
+    printf("ok:");
+    for (int i = 0; i < R.n; i++) { printf(" %s%s", R.r[i], i + 1 < R.n ? " ;" : ""); }
+    printf("\n");
+    if (say[0]) { printf("say=%s\n", say); }
+    return 0; }
