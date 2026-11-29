@@ -2065,6 +2065,12 @@ static const char *kh_get_var(const char *name) {
         snprintf(kh_pidbuf, sizeof(kh_pidbuf), "%d", (int)getpid());
         return kh_pidbuf;
     }
+    /* ${PID4} = the LAST FOUR digits of that pid, zero-padded (D167, owner 2026-11-28: the strip cell next to the % is supposed to show only the last 4; a 6 or 7 digit pid wrapped inside the cell and pushed the % out of sight). Same shape as the entity window ident (g_entity_ident uses getpid() % 10000). ${PID} stays the full pid for anything that needs the real one. */
+    if (strcmp(name, "PID4") == 0) {
+        static char kh_pid4buf[8];
+        snprintf(kh_pid4buf, sizeof(kh_pid4buf), "%04d", (int)getpid() % 10000);
+        return kh_pid4buf;
+    }
     if (strcmp(name, "ARG3") == 0) return g_arg3_dir;
     for (int i = 0; i < g_kh_nvars; i++)
         if (strcmp(g_kh_vars[i].name, name) == 0) return g_kh_vars[i].value;
