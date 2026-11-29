@@ -216,6 +216,25 @@ static void step(const St *s0, const Dr *d, const double A[2], St *ns, Rs *r) {
         relf(ns), used, sold > 0 ? fmax(0, sold - eff0) / sold * 100 : 0, ns->v[S_conv] + emNew, ns->v[S_rep]);
 }
 
+/* ---------------- rescue plans (the web page strategies A-D and F, ported; G is the player's own draft and needs no verb) ---------------- */
+static double autosize(const St *s, const Dr *d, const double A[2]) {
+    if (s->v[S_printers] <= 0) return 100;
+    double dt = demand(s, d, A).tot, pr = prodf(d->v[D_comp]);
+    return clampd(ceil(1.03 * dt / pr / (s->v[S_printers] * R("k_printerUnits", 0)) * 1000) / 10, 2, 100);
+}
+static void scale_ads(Dr *d, double k) { for (int i = 0; i < 7; i++) d->v[D_m0 + i] = rnd(d->v[D_m0 + i] * k); }
+static int plan_draft(const char *plan, const St *s, int i, const double A[2], Dr *d) {
+    base_draft(d);
+    if (!strcmp(plan, "hold")) return 1;
+    if (!strcmp(plan, "pm")) { scale_ads(d, .5); d->v[D_sfn] = rnd(27 * .5); d->v[D_pq] = rnd(d->v[D_pq] * 1.1); d->v[D_pg] = rnd(d->v[D_pg] * 1.1); d->v[D_op] = autosize(s, d, A); return 1; }
+    if (!strcmp(plan, "size")) { d->v[D_op] = autosize(s, d, A); return 1; }
+    if (!strcmp(plan, "grow")) { scale_ads(d, 1.4); d->v[D_sfn] = 38; d->v[D_pages] = 3; d->v[D_op] = autosize(s, d, A); return 1; }
+    if (!strcmp(plan, "big")) {
+        scale_ads(d, 3); d->v[D_sfn] = 40; d->v[D_pages] = 6; d->v[D_osem] = 36000; d->v[D_psem] = 6000; d->v[D_social] = 4; d->v[D_rdf] = i < 4 ? 1 : 0;
+        d->v[D_comp] = 1.3; d->v[D_pq] = rnd(d->v[D_pq] * 1.1); d->v[D_pg] = rnd(d->v[D_pg] * 1.1); d->v[D_op] = autosize(s, d, A); return 1;
+    }
+    return 0;
+}
 /* ---------------- ledger ---------------- */
 typedef struct { St s; Dr d; double A[2]; int kind_new; int q; char result[LINE]; } Co;
 static char ledger_path[512];
@@ -307,6 +326,25 @@ int main(int argc, char **argv) {
         char res[LINE], out[2 * LINE]; result_row(res, sizeof res, (int)co.s.v[S_q], &rs); snprintf(out, sizeof out, "SUBMIT|%d\n%s\n", (int)co.s.v[S_q], res);
         if (append_rows(out)) { return 5; }
         printf("%s\n", res);
+        return 0;
+    }
+    if (!strcmp(verb, "rescue")) {
+        if (argc < 5) { fprintf(stderr, "usage: wu_op <ledger> rescue <hold|pm|size|grow|big> <quarters>\n"); return 2; }
+        int nq = atoi(argv[4]); Dr probe;
+        if (nq < 1 || nq > 16 || !plan_draft(argv[3], &co.s, 0, co.A, &probe)) { printf("refused: plan must be hold, pm, size, grow or big and quarters 1 to 16\n"); return 4; }
+        static char out[16384]; size_t ol = 0; St s = co.s; Dr cur = co.d; int done = 0;
+        static const int one_shot[] = { D_buy, D_equity, D_cd, D_borrow, D_repay, D_rdf, D_sysimp, D_adinv, D_dq, D_dg };
+        for (int i = 0; i < nq && s.v[S_q] <= R("dial_maxQ", 0); i++) {
+            Dr want; plan_draft(argv[3], &s, i, co.A, &want);
+            for (int k = 0; k < ND; k++) { if (want.v[k] != cur.v[k]) { ol += (size_t)snprintf(out + ol, sizeof out - ol, "DECIDE|%s|%.10g\n", DN[k], want.v[k]); } }
+            St ns; Rs rs; step(&s, &want, co.A, &ns, &rs); const char *b = blockers(&s, &want, &rs);
+            if (b) { if (!done) { printf("refused: %s\n", b); return 4; } break; }
+            char res[LINE]; result_row(res, sizeof res, (int)s.v[S_q], &rs);
+            ol += (size_t)snprintf(out + ol, sizeof out - ol, "SUBMIT|%d\n%s\n", (int)s.v[S_q], res); printf("%s\n", res);
+            cur = want; for (unsigned j = 0; j < sizeof one_shot / sizeof *one_shot; j++) { cur.v[one_shot[j]] = 0; }
+            s = ns; done++;
+        }
+        if (append_rows(out)) { return 5; }
         return 0;
     }
     fprintf(stderr, "unknown verb %s\n", verb); return 2;
