@@ -90,12 +90,20 @@ restore() {
 }
 trap 'restore; cleanup' EXIT INT TERM
 
-printf 'go:http://127.0.0.1:%s/\n' "$PORT" > "$REQ"
-for _ in $(seq 1 60); do
-    grep -q "Paragraph 1 of the gBCR" "$CONSOLE" 2>/dev/null && break
-    sleep 0.5
+PAGE_URL="http://127.0.0.1:${PORT}/"
+printf 'go:%s\n' "$PAGE_URL" > "$REQ"
+for _ in $(seq 1 80); do
+    grep -q "URL|${PAGE_URL}" "$HR/#.desktop/network_browser_page.state.txt" 2>/dev/null && break
+    sleep 0.25
 done
-sleep 3
+# confirm the worker has the fixture DOM (console is append-only, so use a token)
+LOAD_TOKEN="gbcrload$$_$(date +%s)"
+printf 'eval:document.getElementById("p1")?"%s|ok":"%s|no"\n' "$LOAD_TOKEN" "$LOAD_TOKEN" > "$REQ"
+for _ in $(seq 1 80); do
+    grep -q "${LOAD_TOKEN}|ok" "$CONSOLE" 2>/dev/null && break
+    sleep 0.25
+done
+grep -q "${LOAD_TOKEN}|ok" "$CONSOLE" 2>/dev/null || { echo "FAIL: gbcr fixture DOM not ready (p1 missing)"; exit 1; }
 
 [ -f "$PANE" ] || { echo "FAIL: the renderer published no pane box ($PANE)"; fail 1; exit 1; }
 PANEW=$(sed -n 's/^content_w=//p' "$PANE"); PANEX=$(sed -n 's/^content_x=//p' "$PANE"); PANEY=$(sed -n 's/^content_y=//p' "$PANE")
