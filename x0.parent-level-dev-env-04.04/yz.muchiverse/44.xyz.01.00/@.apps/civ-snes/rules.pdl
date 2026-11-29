@@ -173,3 +173,8 @@ RULE | diff_normal_attack_min_pm | 600
 RULE | diff_hard_attack_min_pm | 500
 # the size of a new city (1 in the game; population growth is stage B: a harness copy raises it to test that a defended city loses one point)
 RULE | city_start_size | 1
+# ---- D170 (2026-11-29) east-west wrap and map profiles. map_wrap_x: 1 = the Earth map profiles (earth, earth_classic, earth_world) wrap east-west (the east edge touches the west edge: move, attack, found distance, fog, city gap, the rival agent all work modulo the map width); 0 = no wrap. The random map wraps only in the profile random_wrap.
+RULE | map_wrap_x | 1
+# earth_world: the whole planet, 90 N to 90 S (ETOPO5 covers it), so the Arctic and Antarctica have rows; earth_classic keeps 75 N to 60 S above (its grid hash is unchanged)
+RULE | earthw_lat_north | 90
+RULE | earthw_lat_south | -90

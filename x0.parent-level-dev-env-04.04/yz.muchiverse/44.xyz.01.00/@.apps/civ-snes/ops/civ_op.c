@@ -49,8 +49,8 @@ static const char *DN[8] = { "n", "ne", "e", "se", "s", "sw", "w", "nw" };
 
 typedef struct { char name[40]; int v; } Rule;
 typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
-typedef struct { char id[20]; int civ, x, y, size, build, stock, walls; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet) */
-typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk; int seat_agent[MAXCIV], civid[MAXCIV];
+typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D170 stage B) */
+typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk, wrap; int seat_agent[MAXCIV], civid[MAXCIV], gold[MAXCIV], sci[MAXCIV], rlux[MAXCIV], rtax[MAXCIV], rsci[MAXCIV];
                  int victory, vturn, elim[MAXCIV], hadcity[MAXCIV];       /* D169: victory = the winning civ (0 none), elim = eliminated, hadcity = founded or took a city once */
                  unsigned seed; int ter[MAXT]; Unit u[MAXU]; City c[MAXC]; unsigned char seen[MAXCIV][MAXT]; } World;
 
@@ -82,8 +82,14 @@ static int load_rules(const char *self) {
 static const char *sizename[] = { "small", "medium", "large", "huge" };
 #define NSIZE 4
 static const char *diffname[] = { "easy", "normal", "hard" };
-static const char *mapname[] = { "random", "earth" };
+/* D170 map profiles: 0 random, 1 earth = earth_classic (lat 75 to -60, the first Earth map; its name stays "earth" so every old NEW row and grid hash holds), 2 earth_world (lat 90 to -90: the Arctic and Antarctica), 3 random_wrap (the random terrain on a map that wraps east-west). earth_classic is accepted as another name of 1. */
+static const char *mapname[] = { "random", "earth", "earth_world", "random_wrap" };
+#define NMAP 4
+static int prof_lat(int mapk, int north) { return rule(mapk == 2 ? (north ? "earthw_lat_north" : "earthw_lat_south") : (north ? "earth_lat_north" : "earth_lat_south")); }
+static int is_earth(int mapk) { return mapk == 1 || mapk == 2; }
+static int map_idx(const char *s);
 static int name_idx(const char *const *tab, int n, const char *s) { for (int i = 0; i < n; i++) if (!strcmp(tab[i], s)) return i; return -1; }
+static int map_idx(const char *s) { for (int i = 0; i < NMAP; i++) if (!strcmp(mapname[i], s)) return i; return !strcmp(s, "earth_classic") ? 1 : -1; }
 static int rule_size(int size, const char *what) { char n[80]; snprintf(n, sizeof n, "size_%s_%s", sizename[size], what); return rule(n); }
 static int rule_diff(int diff, const char *what) { char n[80]; snprintf(n, sizeof n, "diff_%s_%s", diffname[diff], what); return rule(n); }
 static void text_for(const char *key, char *out, size_t n);
@@ -112,6 +118,7 @@ static int gen_terrain(World *W) {
         int v = ((a * (S - fx) + b * fx) * (S - fy) + (c * (S - fx) + d * fx) * fy) / (S * S);
         v += (int)(mix(W->seed, x, y, 1) % (uint32_t)fine) - fine / 2;
         int dm = x; if (y < dm) dm = y; if (w - 1 - x < dm) dm = w - 1 - x; if (h - 1 - y < dm) dm = h - 1 - y;
+        if (W->wrap) { dm = y; if (h - 1 - y < dm) dm = h - 1 - y; }      /* D170: on a wrapping map the east and west edges are not coasts: only the north and south edges sink */
         if (dm < em) v -= (em - dm) * ep;
         int k = classify(W, x, y, v, sea, hill, mount);
         W->ter[y * w + x] = k; if (k != WATER) land++; }
@@ -143,8 +150,9 @@ static int elev10(int lat10, int lon10) {
     int col = east * 12 / 10, row = (900 - lat10) * 12 / 10; if (col >= ETW) col = ETW - 1; if (row >= ETH) row = ETH - 1; if (row < 0) row = 0;
     return etopo[(size_t)row * ETW + col]; }
 /* a tile's elevation: the mean of earth_sub x earth_sub samples over the tile's span (integer) */
+static int cur_mapk = 1;      /* the profile the next tile_elev samples (gen_earth sets it) */
 static int tile_elev(int w, int h, int x, int y) {
-    int top = rule("earth_lat_north"), bot = rule("earth_lat_south"), sub = rule("earth_sub"); long sum = 0;
+    int mk = cur_mapk, top = prof_lat(mk, 1), bot = prof_lat(mk, 0), sub = rule("earth_sub"); long sum = 0;
     for (int sy = 0; sy < sub; sy++) for (int sx = 0; sx < sub; sx++) {
         int lon10 = -1800 + (int)(((long)x * sub + sx) * 3600 / ((long)w * sub)) + (int)(3600 / ((long)w * sub * 2));
         int lat10 = top * 10 - (int)(((long)y * sub + sy) * (long)(top - bot) * 10 / ((long)h * sub)) - (int)((long)(top - bot) * 10 / ((long)h * sub * 2));
@@ -152,23 +160,26 @@ static int tile_elev(int w, int h, int x, int y) {
     return (int)(sum / (sub * sub)); }
 static int gen_earth(World *W) {
     if (load_etopo()) return -1;
+    cur_mapk = W->mapk;
     int sea = rule("earth_sea"), hill = rule("earth_hill"), mount = rule("earth_mount"), land = 0;
     for (int y = 0; y < W->h; y++) for (int x = 0; x < W->w; x++) {
         int k = classify(W, x, y, tile_elev(W->w, W->h, x, y), sea, hill, mount); W->ter[y * W->w + x] = k; if (k != WATER) land++; }
     return land; }
 static uint64_t grid_hash(const World *W) { uint64_t h = 1469598103934665603ULL; for (int i = 0; i < W->w * W->h; i++) { h ^= (uint64_t)(W->ter[i] + 1); h *= 1099511628211ULL; } return h; }
-static int in_map(const World *W, int x, int y) { return x >= 0 && y >= 0 && x < W->w && y < W->h; }
+static int wnx(const World *W, int x) { if (!W->wrap) return x; x %= W->w; return x < 0 ? x + W->w : x; }      /* D170: east-west wrap: a column outside the map is the column on the other side (only when the map wraps) */
+static int in_map(const World *W, int x, int y) { x = wnx(W, x); return x >= 0 && y >= 0 && x < W->w && y < W->h; }
+static int wdx(const World *W, int a, int b) { int d = abs(a - b); return W->wrap && W->w - d < d ? W->w - d : d; }      /* the shortest east-west distance (across the seam when wrapping) */
 static int tcost(int k) { return k == GRASS ? rule("cost_grass") : k == FOREST ? rule("cost_forest") : k == HILLS ? rule("cost_hills") : rule("cost_mountain"); }
 
 /* ---------- the fold helpers ---------- */
-static Unit *unit_at(World *W, int x, int y) { for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].x == x && W->u[i].y == y) return &W->u[i]; return NULL; }
-static City *city_at(World *W, int x, int y) { for (int i = 0; i < W->nc; i++) if (W->c[i].x == x && W->c[i].y == y) return &W->c[i]; return NULL; }
+static Unit *unit_at(World *W, int x, int y) { x = wnx(W, x); for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].x == x && W->u[i].y == y) return &W->u[i]; return NULL; }
+static City *city_at(World *W, int x, int y) { x = wnx(W, x); for (int i = 0; i < W->nc; i++) if (W->c[i].x == x && W->c[i].y == y) return &W->c[i]; return NULL; }
 static Unit *unit_id(World *W, const char *id) { for (int i = 0; i < W->nu; i++) if (W->u[i].alive && !strcmp(W->u[i].id, id)) return &W->u[i]; return NULL; }
 static City *city_id(World *W, const char *id) { for (int i = 0; i < W->nc; i++) if (!strcmp(W->c[i].id, id)) return &W->c[i]; return NULL; }
 static int civ_of(const char *s) { return !strncmp(s, "civ", 3) && s[3] >= '1' && s[3] <= '4' && !s[4] ? s[3] - '0' : 0; }
 static void reveal(World *W, int civ, int x, int y) {
     int r = rule("sight");
-    for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (in_map(W, x + dx, y + dy)) W->seen[civ][(y + dy) * W->w + x + dx] = 1; }
+    for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (in_map(W, x + dx, y + dy)) W->seen[civ][(y + dy) * W->w + wnx(W, x + dx)] = 1; }
 static Unit *add_unit(World *W, int civ, int kind, int x, int y) {
     if (W->nu >= MAXU) return NULL;
     Unit *u = &W->u[W->nu++]; snprintf(u->id, sizeof u->id, "u%d", ++W->nunits_made);
@@ -195,16 +206,16 @@ static void rowf(Rows *R, const char *fmt, ...) __attribute__((format(printf, 2,
 static void rowf(Rows *R, const char *fmt, ...) { if (R->n >= MAXROWS) return; va_list ap; va_start(ap, fmt); vsnprintf(R->r[R->n++], LINE, fmt, ap); va_end(ap); }
 
 /* ---------- RULE: new (start units) ---------- */
-static int land_free(World *W, int x, int y) { return in_map(W, x, y) && W->ter[y * W->w + x] != WATER && !unit_at(W, x, y) && !city_at(W, x, y); }
+static int land_free(World *W, int x, int y) { return in_map(W, x, y) && W->ter[y * W->w + wnx(W, x)] != WATER && !unit_at(W, x, y) && !city_at(W, x, y); }
 typedef struct { unsigned seed; int size, diff, rivals, mapk, pick; } Setup;
 static int place_near(World *W, int civ, int kind, int bx, int by, Rows *R) {
     for (int d = 0; d < 8; d++) { int k = (2 + d) & 7;     /* east first, then clockwise */
         if (land_free(W, bx + DX[k], by + DY[k])) {
-            Unit *u = add_unit(W, civ, kind, bx + DX[k], by + DY[k]); rowf(R, "UNIT|%s|civ%d|%s|%d|%d", u->id, civ, kindname[kind], u->x, u->y); return 1; } }
+            Unit *u = add_unit(W, civ, kind, wnx(W, bx + DX[k]), by + DY[k]); rowf(R, "UNIT|%s|civ%d|%s|%d|%d", u->id, civ, kindname[kind], u->x, u->y); return 1; } }
     return 0; }
 /* where a civ wants to start: random maps = four fixed spots of the map, earth = a latitude and longitude of the RULE rows */
 static void start_target(World *W, int civ, int *tx, int *ty) {
-    if (W->mapk == 1) { int lat = rule_civ(W->civid[civ], "lat"), lon = rule_civ(W->civid[civ], "lon"), top = rule("earth_lat_north"), bot = rule("earth_lat_south");
+    if (is_earth(W->mapk)) { int lat = rule_civ(W->civid[civ], "lat"), lon = rule_civ(W->civid[civ], "lon"), top = prof_lat(W->mapk, 1), bot = prof_lat(W->mapk, 0);
         *tx = (lon + 180) * W->w / 360; *ty = (top - lat) * W->h / (top - bot); return; }
     *tx = civ == 1 ? W->w / 4 : civ == 2 ? (3 * W->w) / 4 : W->w / 2; *ty = civ <= 2 ? W->h / 2 : civ == 3 ? W->h / 4 : (3 * W->h) / 4; }
 static int do_new(World *W, const Setup *S, Rows *R) {
@@ -212,13 +223,13 @@ static int do_new(World *W, const Setup *S, Rows *R) {
     if (S->size < 0 || S->size >= NSIZE) return refuse("size is small medium large or huge");
     if (S->diff < 0 || S->diff > 2) return refuse("difficulty is easy normal or hard");
     if (S->rivals < 1 || S->rivals > 3) return refuse("rivals are 1 to 3");
-    if (S->mapk < 0 || S->mapk > 1) return refuse("map is random or earth");
+    if (S->mapk < 0 || S->mapk >= NMAP) return refuse("map is random, earth, earth_world or random_wrap");
     if (S->pick < 0 || S->pick >= rule("civ_count")) return refuse("no such civ to play");
     memset(W, 0, sizeof *W); W->seed = seed; W->size = S->size; W->diff = S->diff; W->mapk = S->mapk; W->nciv = 1 + S->rivals;
-    W->civid[1] = S->pick; { int k = 0; for (int slot = 2; slot <= W->nciv; slot++) { while (k == S->pick) k++; if (k >= rule("civ_count")) return refuse("not enough civs for that many rivals"); W->civid[slot] = k++; } }
+    W->wrap = is_earth(S->mapk) ? rule("map_wrap_x") : S->mapk == 3; W->civid[1] = S->pick; { int k = 0; for (int slot = 2; slot <= W->nciv; slot++) { while (k == S->pick) k++; if (k >= rule("civ_count")) return refuse("not enough civs for that many rivals"); W->civid[slot] = k++; } }
     W->w = rule_size(S->size, "w"); W->h = rule_size(S->size, "h");
     if (W->w * W->h > MAXT || W->w < 8 || W->h < 6) return refuse("map size out of range");
-    int land = W->mapk == 1 ? gen_earth(W) : gen_terrain(W);
+    int land = is_earth(W->mapk) ? gen_earth(W) : gen_terrain(W);
     if (land < 0) return refuse("the ETOPO5 earth data is missing");
     if (land < rule_size(S->size, "land")) return refuse("not enough land for this seed");
     { char cid[48]; civ_word(S->pick, "id", cid, sizeof cid); rowf(R, "NEW|%u|%d|%d|%016llx|%s|%s|%d|%s|%016llx|%s", seed, W->w, W->h, (unsigned long long)rules_hash, sizename[S->size], diffname[S->diff], S->rivals, mapname[S->mapk], (unsigned long long)grid_hash(W), cid); }
@@ -303,7 +314,7 @@ static int stack_room(World *W, Unit *u, int x, int y) { Unit *o = unit_at(W, x,
 /* ---------- RULE: move ---------- */
 static int dir_of(const char *s) { for (int i = 0; i < 8; i++) if (!strcmp(s, DN[i])) return i; return -1; }
 static int do_move(World *W, Unit *u, int d, Rows *R) {
-    int nx = u->x + DX[d], ny = u->y + DY[d];
+    int nx = wnx(W, u->x + DX[d]), ny = u->y + DY[d];
     if (u->mp <= 0) return refuse("no moves left this turn");
     if (!in_map(W, nx, ny)) return refuse("off the map");
     int k = W->ter[ny * W->w + nx];
@@ -326,7 +337,7 @@ static int do_move(World *W, Unit *u, int d, Rows *R) {
 static int do_found(World *W, Unit *u, Rows *R) {
     if (u->kind != 0) return refuse("only a settler can found a city");
     if (W->ter[u->y * W->w + u->x] == WATER) return refuse("not on water");
-    for (int i = 0; i < W->nc; i++) if (abs(W->c[i].x - u->x) + abs(W->c[i].y - u->y) < rule("citygap")) return refuse("too close to another city");
+    for (int i = 0; i < W->nc; i++) if (wdx(W, W->c[i].x, u->x) + abs(W->c[i].y - u->y) < rule("citygap")) return refuse("too close to another city");
     if (W->nc >= MAXC) return refuse("too many cities");
     City *c = &W->c[W->nc++]; snprintf(c->id, sizeof c->id, "c%d", ++W->ncities_made);
     c->civ = u->civ; c->x = u->x; c->y = u->y; c->size = rule("city_start_size"); c->build = rule("default_build"); c->stock = 0; c->walls = 0; W->hadcity[u->civ] = 1;
@@ -344,15 +355,15 @@ static int do_build(World *W, City *c, int kind, Rows *R) {
 typedef struct { int score, verb; Unit *u; City *c; int d, kind; } Cand;  /* verb 0 found 1 build 2 move 3 attack (score = the exact win chance per mille, D169) 4 take an empty enemy city */
 static int unseen_at(World *W, int civ, int x, int y) {
     int r = rule("sight"), n = 0;
-    for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (in_map(W, x + dx, y + dy) && !W->seen[civ][(y + dy) * W->w + x + dx]) n++;
+    for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (in_map(W, x + dx, y + dy) && !W->seen[civ][(y + dy) * W->w + wnx(W, x + dx)]) n++;
     return n; }
 static int mp_ok_move(World *W, Unit *u, int d) {
-    int nx = u->x + DX[d], ny = u->y + DY[d];
+    int nx = wnx(W, u->x + DX[d]), ny = u->y + DY[d];
     if (u->mp <= 0 || !in_map(W, nx, ny) || W->ter[ny * W->w + nx] == WATER || unit_at(W, nx, ny)) return 0;
     City *c = city_at(W, nx, ny); return !c || c->civ == u->civ; }
 static int found_ok(World *W, Unit *u) {
     if (u->kind != 0) return 0;
-    for (int i = 0; i < W->nc; i++) if (abs(W->c[i].x - u->x) + abs(W->c[i].y - u->y) < rule("citygap")) return 0;
+    for (int i = 0; i < W->nc; i++) if (wdx(W, W->c[i].x, u->x) + abs(W->c[i].y - u->y) < rule("citygap")) return 0;
     return W->nc < MAXC; }
 static int ncity_of(World *W, int civ) { int n = 0; for (int i = 0; i < W->nc; i++) if (W->c[i].civ == civ) n++; return n; }
 /* the candidate list in a FIXED order: units by id (found, then n..nw), then cities by id (build). The first highest score wins. */
@@ -361,7 +372,7 @@ static int candidates(World *W, int civ, Cand *out, int max) {
     for (int i = 0; i < W->nu && n < max; i++) { Unit *u = &W->u[i]; if (!u->alive || u->civ != civ || u->mp <= 0) continue;
         if (found_ok(W, u)) { out[n++] = (Cand){ rule("aiw_found"), 0, u, NULL, 0, 0 }; }
         for (int d = 0; d < 8 && n < max; d++) {
-            int ex = u->x + DX[d], ey = u->y + DY[d];
+            int ex = wnx(W, u->x + DX[d]), ey = u->y + DY[d];
             if (in_map(W, ex, ey) && W->ter[ey * W->w + ex] != WATER && u->kind && unit_stat(u->kind, "att") > 0) { Unit *e = unit_at(W, ex, ey); City *ec = city_at(W, ex, ey);
                 if (e && e->civ != civ) { int dstr; Unit *df = pick_defender(W, ex, ey, civ, unit_stat(u->kind, "att"), &dstr); int pm = df ? win_pm(att_strength(unit_stat(u->kind, "att"), u->vet), dstr) : 0;
                     if (pm >= rule_diff(W->diff, "attack_min_pm")) { out[n++] = (Cand){ pm, 3, u, NULL, d, 0 }; } continue; }
@@ -381,7 +392,7 @@ static int agent_turn(World *W, int civ, Rows *R) {
         for (int i = 0; i < n; i++) if (cs[i].score > 0 && (best < 0 || cs[i].score > cs[best].score)) best = i;
         if (best < 0) break;
         Cand *c = &cs[best]; int rc;
-        if (c->verb == 3) { rowf(R, "AGENT|civ%d|attack|%s", civ, c->u->id); rc = do_attack(W, c->u, c->u->x + DX[c->d], c->u->y + DY[c->d], R); }
+        if (c->verb == 3) { rowf(R, "AGENT|civ%d|attack|%s", civ, c->u->id); rc = do_attack(W, c->u, wnx(W, c->u->x + DX[c->d]), c->u->y + DY[c->d], R); }
         else if (c->verb == 4) { rowf(R, "AGENT|civ%d|move|%s", civ, c->u->id); rc = do_move(W, c->u, c->d, R); }
         else if (c->verb == 0) { rowf(R, "AGENT|civ%d|found|%s", civ, c->u->id); rc = do_found(W, c->u, R); }
         else if (c->verb == 1) { rowf(R, "AGENT|civ%d|build|%s", civ, c->c->id); rc = do_build(W, c->c, c->kind, R); }
@@ -391,7 +402,7 @@ static int agent_turn(World *W, int civ, Rows *R) {
     return acted; }
 
 /* ---------- RULE: endturn (production, births, mp, then the agents) ---------- */
-static int rough_nb(World *W, City *c) { int n = 0; for (int d = 0; d < 8; d++) { int x = c->x + DX[d], y = c->y + DY[d]; if (in_map(W, x, y)) { int k = W->ter[y * W->w + x]; if (k == FOREST || k == HILLS || k == MOUNT) n++; } } return n; }
+static int rough_nb(World *W, City *c) { int n = 0; for (int d = 0; d < 8; d++) { int x = wnx(W, c->x + DX[d]), y = c->y + DY[d]; if (in_map(W, x, y)) { int k = W->ter[y * W->w + x]; if (k == FOREST || k == HILLS || k == MOUNT) n++; } } return n; }
 static int do_endturn(World *W, Rows *R) {
     W->turn++; rowf(R, "TURN|%d", W->turn);
     for (int i = 0; i < W->nc; i++) { City *c = &W->c[i];
@@ -401,7 +412,7 @@ static int do_endturn(World *W, Rows *R) {
         if (c->stock >= cost) {
             int bx = -1, by = -1;
             if (!unit_at(W, c->x, c->y)) { bx = c->x; by = c->y; }
-            for (int d = 0; d < 8 && bx < 0; d++) if (land_free(W, c->x + DX[d], c->y + DY[d])) { bx = c->x + DX[d]; by = c->y + DY[d]; }
+            for (int d = 0; d < 8 && bx < 0; d++) if (land_free(W, c->x + DX[d], c->y + DY[d])) { bx = wnx(W, c->x + DX[d]); by = c->y + DY[d]; }
             if (bx >= 0) { Unit *u = add_unit(W, c->civ, c->build, bx, by); if (u) { c->stock -= cost; rowf(R, "BORN|%s|civ%d|%s|%d|%d", u->id, c->civ, kindname[c->build], bx, by); } } } }
     refresh_mp(W);
     for (int civ = 1; civ <= W->nciv; civ++) if (W->seat_agent[civ] && !W->elim[civ] && !W->victory) agent_turn(W, civ, R);
@@ -429,7 +440,7 @@ static int replay(World *W) {
     static Rows R; if (g_n < 1) return bad(0, "empty ledger"); int at = 0; unsigned seed; int w, h, riv; unsigned long long hh, gh; char sz[16], df[16], mp[16], pk[48];
     if (sscanf(g_lines[0], "NEW|%u|%d|%d|%llx|%15[^|]|%15[^|]|%d|%15[^|]|%llx|%47s", &seed, &w, &h, &hh, sz, df, &riv, mp, &gh, pk) != 10) return bad(0, "first row is not NEW (seed, size, difficulty, rivals, map, civ)");
     if (hh != (unsigned long long)rules_hash) return bad(0, "rules.pdl changed after the game began (hash)");
-    Setup S = { seed, name_idx(sizename, NSIZE, sz), name_idx(diffname, 3, df), riv, name_idx(mapname, 2, mp), civ_index(pk) };
+    Setup S = { seed, name_idx(sizename, NSIZE, sz), name_idx(diffname, 3, df), riv, map_idx(mp), civ_index(pk) };
     if (S.size < 0 || S.diff < 0 || S.mapk < 0 || S.pick < 0) return bad(0, "the setup in the NEW row is not a known size, difficulty, map or civ");
     R.n = 0; if (do_new(W, &S, &R)) return bad(0, msg);
     if (w != W->w || h != W->h) return bad(0, "map size differs from the rules");
@@ -439,7 +450,7 @@ static int replay(World *W) {
         if (W->victory) return bad(at, "a row after the victory: the game is over");
         if (sscanf(l, "ATTACK|%15[^|]|%d|%d|%d|%d", a, &x0, &y0, &x1, &y1) == 5) {
             Unit *u = unit_id(W, a); if (!u) return bad(at, "ATTACK by a unit that does not exist");
-            if (u->x != x0 || u->y != y0 || abs(x1 - x0) > 1 || abs(y1 - y0) > 1) return bad(at, "ATTACK does not start where the unit is");
+            if (u->x != x0 || u->y != y0 || wdx(W, x1, x0) > 1 || abs(y1 - y0) > 1 || x1 != wnx(W, x1)) return bad(at, "ATTACK does not start where the unit is");
             if (do_attack(W, u, x1, y1, &R)) return bad(at, msg);
             if (strcmp(R.r[0], l)) return bad(at, "ATTACK differs from the rules");
             rc = match_block(&R, 1, at + 1); if (rc) return rc; at += R.n; }
@@ -449,7 +460,7 @@ static int replay(World *W) {
             at++; }
         else if (sscanf(l, "MOVE|%15[^|]|%d|%d|%d|%d|%d", a, &x0, &y0, &x1, &y1, &cost) == 6) {
             Unit *u = unit_id(W, a); int d = -1; if (!u) return bad(at, "MOVE of a unit that does not exist");
-            for (int i = 0; i < 8; i++) if (DX[i] == x1 - x0 && DY[i] == y1 - y0) d = i;
+            for (int i = 0; i < 8; i++) if (wnx(W, x0 + DX[i]) == x1 && DY[i] == y1 - y0) d = i;
             if (d < 0 || u->x != x0 || u->y != y0) return bad(at, "MOVE does not start where the unit is");
             if (do_move(W, u, d, &R)) return bad(at, msg);
             if (strcmp(R.r[0], l)) { return bad(at, "MOVE cost differs from the rules"); }
@@ -621,7 +632,7 @@ static void draft_load(const char *path, Draft *d) {
     char ln[LINE]; unsigned long v; draft_default(d); FILE *f = fopen(path, "r"); if (!f) return;
     while (fgets(ln, sizeof ln, f)) { char k[24]; if (sscanf(ln, "%23[^=]=%lu", k, &v) == 2) {
         if (!strcmp(k, "size") && v < NSIZE) d->s.size = (int)v; else if (!strcmp(k, "diff") && v <= 2) d->s.diff = (int)v;
-        else if (!strcmp(k, "rivals") && v >= 1 && v <= 3) d->s.rivals = (int)v; else if (!strcmp(k, "map") && v <= 1) d->s.mapk = (int)v;
+        else if (!strcmp(k, "rivals") && v >= 1 && v <= 3) d->s.rivals = (int)v; else if (!strcmp(k, "map") && v < NMAP) d->s.mapk = (int)v;
         else if (!strcmp(k, "seed") && v <= (unsigned long)rule("seed_max")) d->s.seed = (unsigned)v; else if (!strcmp(k, "pick") && v < (unsigned long)rule("civ_count")) d->s.pick = (int)v; else if (!strcmp(k, "opt") && v < NOPT) d->opt = (int)v; } }
     fclose(f); }
 static int draft_save(const char *path, const Draft *d) {
@@ -654,7 +665,7 @@ static int draft_act(Draft *d, const char *act, const char *arg) {
     if (!strcmp(act, "inc") || !strcmp(act, "dec")) { int up = act[0] == 'i';
         switch (d->opt) {
         case 0: d->s.size = (d->s.size + (up ? 1 : NSIZE - 1)) % NSIZE; break;
-        case 1: d->s.mapk = 1 - d->s.mapk; break;
+        case 1: d->s.mapk = (d->s.mapk + (up ? 1 : NMAP - 1)) % NMAP; break;
         case 2: d->s.diff = (d->s.diff + (up ? 1 : 2)) % 3; break;
         case 4: d->s.pick = (d->s.pick + (up ? 1 : rule("civ_count") - 1)) % rule("civ_count"); break;
         case 3: d->s.rivals = d->s.rivals + (up ? 1 : -1); if (d->s.rivals > 3) d->s.rivals = 1; if (d->s.rivals < 1) d->s.rivals = 3; break;
@@ -685,9 +696,9 @@ int main(int argc, char **argv) {
     if (load_rules(argv[0])) { fprintf(stderr, "civ_op: no rules.pdl\n"); return 5; }
     if (!strcmp(verb, "audit")) { if (argc < 5) return 2; return cmd_audit(argv[3], argv[4]); }
     if (!strcmp(verb, "world")) { if (argc < 4) { return 2; }       /* world <seed> [size] [map]: the terrain a setup would give, no ledger */
-        Setup S = { (unsigned)strtoul(argv[3], NULL, 10), argc > 4 ? name_idx(sizename, NSIZE, argv[4]) : rule("default_size"), 1, 1, argc > 5 ? name_idx(mapname, 2, argv[5]) : 0, 0 };
+        Setup S = { (unsigned)strtoul(argv[3], NULL, 10), argc > 4 ? name_idx(sizename, NSIZE, argv[4]) : rule("default_size"), 1, 1, argc > 5 ? map_idx(argv[5]) : 0, 0 };
         if (S.size < 0 || S.mapk < 0) return 2;
-        memset(&W, 0, sizeof W); W.seed = S.seed; W.size = S.size; W.mapk = S.mapk; W.w = rule_size(S.size, "w"); W.h = rule_size(S.size, "h"); int land = S.mapk ? gen_earth(&W) : gen_terrain(&W);
+        memset(&W, 0, sizeof W); W.seed = S.seed; W.size = S.size; W.mapk = S.mapk; W.wrap = is_earth(S.mapk) ? rule("map_wrap_x") : S.mapk == 3; W.w = rule_size(S.size, "w"); W.h = rule_size(S.size, "h"); int land = is_earth(S.mapk) ? gen_earth(&W) : gen_terrain(&W);
         if (land < 0) { printf("refused: the ETOPO5 earth data is missing\n"); return 5; }
         for (int y = 0; y < W.h; y++) { for (int x = 0; x < W.w; x++) { putchar(tglyph[W.ter[y * W.w + x]]); } putchar(10); }
         printf("land=%d of %d\n", land, W.w * W.h); return 0; }
@@ -696,9 +707,9 @@ int main(int argc, char **argv) {
         int e = elev10(atoi(argv[3]), atoi(argv[4])); int k = e < rule("earth_sea") ? WATER : e >= rule("earth_mount") ? MOUNT : e >= rule("earth_hill") ? HILLS : GRASS;
         printf("elev=%d class=%s\n", e, k == WATER ? "water" : k == MOUNT ? "mountain" : k == HILLS ? "hills" : "land"); return 0; }
     if (!strcmp(verb, "earthtile")) { if (argc < 6) return 2;      /* earthtile <size> <lat> <lon>: the tile of the earth world of that preset that holds a coordinate, its class and the grid hash */
-        int sz = name_idx(sizename, NSIZE, argv[3]); if (sz < 0) return 2; memset(&W, 0, sizeof W); W.size = sz; W.mapk = 1; W.w = rule_size(sz, "w"); W.h = rule_size(sz, "h");
+        int sz = name_idx(sizename, NSIZE, argv[3]); if (sz < 0) return 2; memset(&W, 0, sizeof W); W.size = sz; W.mapk = argc > 6 ? map_idx(argv[6]) : 1; if (!is_earth(W.mapk)) return 2; W.wrap = rule("map_wrap_x"); W.w = rule_size(sz, "w"); W.h = rule_size(sz, "h");
         if (gen_earth(&W) < 0) { printf("refused: the ETOPO5 earth data is missing\n"); return 5; }
-        int lat = atoi(argv[4]), lon = atoi(argv[5]), top = rule("earth_lat_north"), bot = rule("earth_lat_south"), x = (lon + 180) * W.w / 360, y = (top - lat) * W.h / (top - bot);
+        int lat = atoi(argv[4]), lon = atoi(argv[5]), top = prof_lat(W.mapk, 1), bot = prof_lat(W.mapk, 0), x = (lon + 180) * W.w / 360, y = (top - lat) * W.h / (top - bot);
         printf("tile=%d,%d water=%d class=%s hash=%016llx\n", x, y, W.ter[y * W.w + x] == WATER, tname[W.ter[y * W.w + x]], (unsigned long long)grid_hash(&W)); return 0; }
     if (!strcmp(verb, "setup")) { if (argc < 5) return 2; Draft d; draft_load(argv[3], &d); int rc0 = draft_act(&d, argv[4], argc > 5 ? argv[5] : NULL);
         if (rc0) { printf("refused: %s\n", msg); return rc0; }
@@ -709,7 +720,7 @@ int main(int argc, char **argv) {
     if (!strcmp(verb, "new") || !strcmp(verb, "start")) {
         Setup S; if (!strcmp(verb, "start")) { if (argc < 4) return 2; Draft d; draft_load(argv[3], &d); S = d.s; }
         else { if (argc < 4) return 2; S.seed = (unsigned)strtoul(argv[3], NULL, 10); S.size = argc > 4 ? name_idx(sizename, NSIZE, argv[4]) : rule("default_size"); S.diff = argc > 5 ? name_idx(diffname, 3, argv[5]) : rule("default_diff");
-            S.rivals = argc > 6 ? atoi(argv[6]) : rule("default_rivals"); S.mapk = argc > 7 ? name_idx(mapname, 2, argv[7]) : rule("default_map"); S.pick = argc > 8 ? civ_index(argv[8]) : rule("default_civ"); }
+            S.rivals = argc > 6 ? atoi(argv[6]) : rule("default_rivals"); S.mapk = argc > 7 ? map_idx(argv[7]) : rule("default_map"); S.pick = argc > 8 ? civ_index(argv[8]) : rule("default_civ"); }
         struct stat st; if (stat(ledger, &st) == 0 && st.st_size > 0) { printf("refused: a ledger already exists\n"); return 4; }
         int rc = do_new(&W, &S, &R); if (rc) { printf("refused: %s\n", msg); return rc; }
         if (append_rows(ledger, &R)) { return 5; }
@@ -742,7 +753,7 @@ int main(int argc, char **argv) {
     if (!strcmp(verb, "move")) { if (argc < 5) return 2; Unit *u = unit_id(&W, argv[3]); int d = dir_of(argv[4]);
         if (!u) rc = refuse("no such unit"); else if (d < 0) rc = refuse("direction is n ne e se s sw w nw"); else rc = do_move(&W, u, d, &R); }
     else if (!strcmp(verb, "attack")) { if (argc < 5) return 2; Unit *u = unit_id(&W, argv[3]); int d = dir_of(argv[4]);
-        if (!u) rc = refuse("no such unit"); else if (d < 0) rc = refuse("direction is n ne e se s sw w nw"); else { int nx = u->x + DX[d], ny = u->y + DY[d];
+        if (!u) rc = refuse("no such unit"); else if (d < 0) rc = refuse("direction is n ne e se s sw w nw"); else { int nx = wnx(&W, u->x + DX[d]), ny = u->y + DY[d];
             if (!in_map(&W, nx, ny)) rc = refuse("off the map"); else if (!unit_at(&W, nx, ny) || unit_at(&W, nx, ny)->civ == u->civ) rc = refuse_t("ref_nothing"); else rc = do_attack(&W, u, nx, ny, &R); } }
     else if (!strcmp(verb, "fortify")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_fortify(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "found")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_found(&W, u, &R) : refuse("no such unit"); }
