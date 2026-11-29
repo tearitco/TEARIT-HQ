@@ -66,3 +66,34 @@ Memory index consolidation (over its size cap; needs the owner's OK), the Japane
 
 ## 4. External references
 Repo `https://github.com/tearitco/TEARIT-HQ.git` (branch `claude`, `main`), approved-apps repo `https://github.com/tearitco/lyfedesk-approved-apps` (pin `147f21128a2b4ad727498f1cad2c12ca09a1b4ea`), NOAA NCEI ETOPO5 (public domain, not for navigation), `@.apps/civ-snes/`, `@.apps/earth-moth/`, `&.widgits/_shared-lib/harness/ops/planet_ball_op.c`, `202.snes-civ/` (the wrap-X torus precedent), the Teario universe plan (radial gravity), the presentations doc section 14.
+
+## 5. Owner decisions 2026-11-28 (later) and the WIN CASES spec (test-first; DOC, nothing below is built)
+**Decisions (SAID):** controls on the round view are **grid-relative** (up is north everywhere; entities move the same way); **wrap east-west is necessary**; **the disc is dropped**; **the SPHERE stays** and must be **playable with proof**; but **harden the win cases first** (science, domination, culture, money, and the rest) before the sphere. So the order of Phase 1 becomes: 1.0 win cases (this section) -> 1.1 wrap -> 1.2 map profiles (Antarctica) -> 1.3 sphere view (the disc item is cancelled) -> 1.4 live proofs and video -> 1.5 art and the rest.
+
+**Finding that shapes the work (OBS, `civ_op.c` 634 lines and `rules.pdl`):** civ-snes has NO victory, NO score, NO economy (no gold, science or culture), NO tech and NO combat. Today a unit can only `move`, `found`, `build` (warrior or settler) and the player `endturn`s. A "win case" therefore needs a minimal economy, a combat verb and a referee, all as ops with RULE rows (D92), derived from the ledger (no ghost data), replayed and refused when forged.
+
+**Proposed rules (numbers are RULE rows the owner may change; every one has a hand-computed pin before code):**
+- **Yields per endturn, per civ (derived rows `YIELD civ gold sci cul`):** each city gives `city_gold` 2, `city_sci` 1, `city_cul` 1; each warrior beyond `free_units` 2 costs `unit_upkeep` 1 gold; the treasury never goes below 0 (the `upkeep_short` behaviour: a warrior is disbanded when the treasury is 0 and upkeep is due: DECISION to confirm). Accumulators per civ: treasury, science points, culture points.
+- **Victories (checked once, at the end of each `endturn`, after every civ has acted; fixed priority when several fire on the same turn: domination, science, culture, money, then score):**
+  1. **Domination:** every rival has 0 cities and 0 units. Needs combat (below).
+  2. **Science:** techs = science points / `tech_cost` 50 (integer); victory at techs >= `win_techs` 8 (400 points). Also the tech count is shown on the bar.
+  3. **Culture:** culture points >= `win_culture` 300.
+  4. **Money:** treasury >= `win_gold` 500.
+  5. **Score at the turn limit** (`turn_limit` 200): score = 10 x cities + 5 x techs + culture / 10 + gold / 50 + units; the highest wins; a tie is a draw (`VICTORY | none | tie`).
+- **Combat (`attack <unit> <dir>`, needed for domination; deterministic, no dice):** a warrior attacks an adjacent enemy unit or city; attacker strength `atk_warrior` 3 against defender strength `def_warrior` 2, +1 on hills, +2 on mountain (RULE `def_hills`, `def_mountain`), +1 in a city (`def_city`); the attacker wins iff attacker strength > defender strength (a tie goes to the defender); the loser is removed; an EMPTY enemy city that a warrior moves into is **captured** (owner changes, size kept). Settlers cannot attack and have defence 0.
+- **After a victory:** one ledger row `VICTORY | civ | kind | turn` is written once; every later mutating verb is refused in plain words ("the game is over: Romans won by science"); a forged or duplicated `VICTORY` row is refused on replay (exit 14); the `victory` query prints the winner, kind, turn, and for every civ its treasury, techs, culture and score (so the HUD and the video can show a scoreboard).
+- **Round and wrap:** nothing here depends on the view; wrap (1.1) changes adjacency only (the east edge touches the west edge), so combat and domination must be re-tested across the seam.
+
+**Harness case `civ_snes_victory` (hand pins; each pin has a control and each rule a sabotage mutant):**
+1. One human city founded at known tile on a fixture map, then `endturn` x 5: treasury = 2 x 5 = 10 (hand), science 5, culture 5; with `win_gold` set to 10 in a scratch rules file the money victory fires exactly on the 5th endturn and not on the 4th (boundary pin); `win_gold` 11 does not (control).
+2. Science: `tech_cost` 5 and `win_techs` 2: victory after 10 points; the tech count at 9 points is 1 (integer floor pin).
+3. Culture: `win_culture` 3 fires on the 3rd endturn.
+4. Priority: set money and culture to fire on the same turn: the winner is culture (fixed order), proving the order rule; swapping the order in a mutant turns the check red.
+5. Combat: warrior 3 vs warrior 2 on grass wins; on hills (2 + 1 = 3) loses (tie goes to the defender); in a city on hills (2 + 1 + 1 = 4) loses; mountain +2; an empty city is captured by moving in; a settler cannot attack.
+6. Domination: a two-civ fixture where the rival has one warrior and no city: killing it ends the game with `VICTORY civ1 domination`; an unrelated unit left alive keeps the game running (control).
+7. Score at the limit: `turn_limit` 3 with known cities and gold: the highest score wins; equal scores give the tie row.
+8. After `VICTORY`: `move`, `found`, `build`, `endturn`, `attack` are all refused with the plain sentence and write NO row (control: the same verbs work one turn earlier); a hand-added second `VICTORY` row and a forged `VICTORY` before its condition are refused on replay (14).
+9. Replay from scratch reproduces treasury, science, culture and the winner byte for byte; deleting the derived `YIELD` rows from the ledger is refused (derived rows must match).
+10. Sabotage mutants (at least 10): yields off by one, tech floor changed to ceiling, tie to attacker, priority order swapped, victory checked before the other civs act, upkeep ignored, `VICTORY` allowed twice, post-victory verbs allowed, capture keeps the old owner, domination ignores units.
+
+**Where each piece lives:** numbers in `@.apps/civ-snes/rules.pdl` (RULE rows, in the NEW row's rules hash: adding rows changes that hash, so the existing pins for the hash must be re-derived by hand, not copied), verbs in `verbs.pdl` plus a page per new verb (`attack`) and the `victory` query, text in `text.pdl` (every refusal and victory sentence fits the 40-character bar: two lines of 20), the case in `&.widgits/_shared-lib/harness/cases/civ_snes_victory.pdl`, a D-log row first (next free number: D168), and the stranger case extended so a stranger can see the scoreboard and the reason a game ended. Effort (DOC): 2 to 3 sessions. Then 1.1 wrap (1 session), 1.2 profiles (small), 1.3 sphere (design row first; the largest item).
