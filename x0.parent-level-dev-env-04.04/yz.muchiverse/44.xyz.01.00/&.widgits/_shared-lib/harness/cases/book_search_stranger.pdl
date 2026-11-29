@@ -4,7 +4,7 @@
 # Hypotheses (before building): H1 the Book cell is on the closed screen and a click on its centre opens a list whose last row is a field labelled "search:" holding the focus; H2 a word taken from a row label ("snes" from "Civ SNES") typed into that field narrows the real projector's list to 1 row and Enter's target (book_first_id) is that row's book;
 # H3 the Player menu shows a row labelled "Save (slot 1)" whose action is `fire save 1`; H4 with the REAL editor op built from source: save, then a second edit that is NOT saved, then load = the saved edit is present and the unsaved one is gone; CONTROL: loading an empty slot changes nothing.
 # Typing is the relay's job on the live window (KEY_PRESSED lines; proven live on debil, see the doc): here it is the same state key the field writes (cli_io_state tb-book), which book_search proves the projector reads. NOT covered: the relay itself, the pixels, the dropdown not closing after Enter (live finding), Backspace (live finding).
-# FINDING (not a sabotage): `load N` on a slot that was never saved prints "loaded from slot N (0 files)" and removes every saved-file name the slot lacks (petslike_core.c: mkdir slots/N happens before the empty check, then `if (!fexists(a)) { if (!saving) remove(bpath)`). The last row of step 6 pins that as observed.
+# FIXED 2026-11-28 (D166, was FINDING D): `load N` on a slot that was never saved prints "loaded from slot N (0 files)" and removes every saved-file name the slot lacks (petslike_core.c: mkdir slots/N happens before the empty check, then `if (!fexists(a)) { if (!saving) remove(bpath)`). The last row of step 6 pins that as observed.
 # Mutants (each a changed COPY restored into the scratch house, each must fail at its step): S1 the screen without the search field, S2 the Save row renamed, S3 no "Civ SNES" row, M4 projector matches only a label PREFIX, M5 save does nothing, M6 load does nothing (it saves again).
 RESULTS | ../results/book_search_stranger.txt
 ENV | LC_ALL | C
@@ -92,7 +92,8 @@ EXPECT_OUT | loaded from slot 1 | H4-load-reports-the-slot
 EXPECT_HAS | $T/h2/@.apps/rpg-edit-hq/state/active.txt | ember | H4-edit-A-(saved)-is-present-after-load
 EXPECT_LACKS | $T/h2/@.apps/rpg-edit-hq/state/active.txt | glacine | H4-edit-B-(not-saved)-is-gone
 RUN | $T/h2/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | load | 2
-EXPECT_NOFILE | $T/h2/@.apps/rpg-edit-hq/state/active.txt | FINDING-D-live-Load-of-a-never-saved-slot-reports-0-files-and-DELETES-the-saved-file-set-(slots-N-is-created-before-the-empty-check);-pinned-as-observed-so-a-fix-turns-this-row-red-on-purpose
+EXPECT_OUT | slot 2 is empty | D166-load-of-a-never-saved-slot-says-the-slot-is-empty
+EXPECT_HAS | $T/h2/@.apps/rpg-edit-hq/state/active.txt | ember | D166-and-REMOVES-NOTHING-(the-saved-edit-A-is-still-there)-(was-FINDING-D-pinned-as-NOTFILE-before-the-fix)
 
 CASE | mutant-s1
 RUN | cp | $T/fx/open.objects.pdl | $T/fx/s1.objects.pdl
