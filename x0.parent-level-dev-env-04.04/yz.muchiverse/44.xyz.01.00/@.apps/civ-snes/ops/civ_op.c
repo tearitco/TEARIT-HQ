@@ -51,7 +51,7 @@ typedef struct { char name[40]; int v; } Rule;
 typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
 typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D173 stage B) */
 typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk, wrap; int seat_agent[MAXCIV], civid[MAXCIV], gold[MAXCIV], sci[MAXCIV], rlux[MAXCIV], rtax[MAXCIV], rsci[MAXCIV];
-                 int peace, vkind, gov[MAXCIV], anarchy[MAXCIV], newgov[MAXCIV];      /* D176 stage F: government 0 despotism 1 anarchy 2 monarchy 3 republic, the anarchy turns left, the government a revolution leads to */
+                 int apollo, parts[MAXCIV][3], launch[MAXCIV][2], peace, vkind, gov[MAXCIV], anarchy[MAXCIV], newgov[MAXCIV];      /* D176 stage F: government 0 despotism 1 anarchy 2 monarchy 3 republic, the anarchy turns left, the government a revolution leads to */
                        /* D175 stage D: turns since the last battle anywhere (a battle resets it); vkind 0 = conquest, 1 = score at the terminal year */
                  int research[MAXCIV], bulbs[MAXCIV], nknown[MAXCIV]; unsigned char known[MAXCIV][96];      /* D174 stage C: the advance being researched (index+1, 0 none), the accumulated science points, the advances known */
                  int victory, vturn, elim[MAXCIV], hadcity[MAXCIV];       /* D169: victory = the winning civ (0 none), elim = eliminated, hadcity = founded or took a city once */
@@ -59,8 +59,9 @@ typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, 
 
 static char rules_path[PATH_MAX + 32];
 static Rule rules[MAXR]; static int nrules; static uint64_t rules_hash;
-static const char *kindname[] = { "settler", "warrior", "phalanx", "legion" };      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
-#define NKIND 4
+static const char *kindname[] = { "settler", "warrior", "phalanx", "legion", "apollo", "structure", "component", "module" };      /* D177 stage E: kinds 4 to 7 are PROJECTS (the Apollo Program wonder and the three spaceship parts), not units */      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
+#define NKIND 8
+#define NUNITKIND 4
 static char msg[160];                      /* the last refusal reason */
 
 /* ---------- data: rules.pdl ---------- */
@@ -393,6 +394,9 @@ static int do_build(World *W, City *c, int kind, Rows *R) {
     if (kind < 0) return refuse("unknown unit kind");
     { char need[48]; if (!unit_unlocked(W, c->civ, kind, need, sizeof need)) { sentence("ref_needs", need, "", msg, sizeof msg); return 4; } }
     if (c->build == kind) return refuse("already building that");
+    if (kind == 4 && W->apollo) return refuse("the Apollo Program already exists somewhere in the world");
+    if (kind >= 5 && !W->apollo) return refuse("the Apollo Program must exist before spaceship parts can be built");
+    if (kind >= 5 && W->launch[c->civ][0]) return refuse("your spaceship has already been launched");
     c->build = kind; rowf(R, "BUILD|%s|%s", c->id, kindname[kind]); return 0; }
 
 /* ---------- the rival agent (basic): legal moves, weights from rules, a validator that writes the row ---------- */
@@ -499,6 +503,12 @@ static int do_revolution(World *W, int civ, const char *to, Rows *R) {
     const char *need = g == 2 ? "monarchy" : g == 3 ? "the_republic" : NULL;
     if (need) { int t = tech_idx(need); if (t < 0 || !W->known[civ][t]) { snprintf(msg, sizeof msg, "you need the advance %s first", need); return 4; } }
     W->gov[civ] = 1; W->anarchy[civ] = rule("anarchy_turns"); W->newgov[civ] = g; rowf(R, "REVOLUTION|civ%d|%s", civ, to); return 0; }
+static int do_launch(World *W, int civ, Rows *R) {
+    if (!W->apollo) return refuse("the Apollo Program does not exist yet");
+    if (W->launch[civ][0]) return refuse("your spaceship has already been launched");
+    if (W->parts[civ][0] < rule("space_min_structure") || W->parts[civ][1] < rule("space_min_component") || W->parts[civ][2] < rule("space_min_module")) return refuse("the ship needs at least one structure, one component and one module");
+    W->launch[civ][0] = W->turn; W->launch[civ][1] = rule("space_flight_turns");      /* STOPGAP: a fixed flight time and certain success (PC-MAN gives no formula) */
+    rowf(R, "LAUNCH|civ%d|%d|%d|%d|%d", civ, W->parts[civ][0], W->parts[civ][1], W->parts[civ][2], W->turn); return 0; }
 static int do_endturn(World *W, Rows *R) {
     W->turn++; W->peace++; rowf(R, "TURN|%d", W->turn);
     static int Y[MAXC][3]; all_yields(W, Y); int lx[MAXCIV] = { 0 }, sc[MAXCIV] = { 0 }, tx[MAXCIV] = { 0 };
@@ -506,8 +516,13 @@ static int do_endturn(World *W, Rows *R) {
         int hp[3]; city_hap(W, Y, i, hp); int dis = disorder(hp); if (dis) rowf(R, "DISORDER|%s|%d|%d", c->id, hp[2], hp[0]);      /* D176: no production, tax, luxury or science while in disorder */
         int sh = dis ? 0 : Y[i][1] + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
         rowf(R, "PROD|%s|%d|%d", c->id, sh, c->stock);
+        if (c->build >= 5 && W->launch[c->civ][0]) c->build = rule("default_build");      /* a launched ship cannot be changed: stop building parts */
         int cost = cost_of(c->build);
-        if (c->stock >= cost) {
+        if (c->build >= NUNITKIND) {      /* D177: a project completes in place, nothing is born */
+            if (c->stock >= cost && !(c->build >= 5 && !W->apollo)) { c->stock -= cost; int pk = c->build;
+                if (pk == 4) { W->apollo = c->civ; c->build = rule("default_build"); } else W->parts[c->civ][pk - 5]++;
+                rowf(R, "PROJECT|%s|civ%d|%s", c->id, c->civ, kindname[pk]); } }
+        else if (c->stock >= cost) {
             int bx = -1, by = -1;
             if (!unit_at(W, c->x, c->y)) { bx = c->x; by = c->y; }
             for (int d = 0; d < 8 && bx < 0; d++) if (land_free(W, c->x + DX[d], c->y + DY[d])) { bx = wnx(W, c->x + DX[d]); by = c->y + DY[d]; }
@@ -526,6 +541,8 @@ static int do_endturn(World *W, Rows *R) {
         if (t >= 0 && W->bulbs[civ] >= tech_cost(W, civ)) { W->bulbs[civ] -= tech_cost(W, civ); W->known[civ][t] = 1; W->nknown[civ]++; W->research[civ] = 0; rowf(R, "LEARN|civ%d|%s|%d|%d", civ, tech[t].id, W->nknown[civ], W->bulbs[civ]); } }
     refresh_mp(W);
     for (int civ = 1; civ <= W->nciv; civ++) if (W->seat_agent[civ] && !W->elim[civ] && !W->victory) agent_turn(W, civ, R);
+    for (int civ = 1; civ <= W->nciv && !W->victory; civ++) if (!W->elim[civ] && W->launch[civ][0] && W->turn >= W->launch[civ][0] + W->launch[civ][1]) {      /* the first ship to arrive wins (PC-MAN) */
+        W->victory = civ; W->vturn = W->turn; W->vkind = 2; rowf(R, "VICTORY|civ%d|space|%d", civ, W->turn); }
     if (!W->victory && rule("year0") + rule("year_step") * W->turn >= rule_diff(W->diff, "term_year")) {      /* the terminal year: the highest score wins, a tie goes to the lowest civ number */
         int best = -1, win = 0; for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { int s = civ_score(W, civ); rowf(R, "SCORE|civ%d|%d", civ, s); if (s > best) { best = s; win = civ; } }
         W->victory = win; W->vturn = W->turn; W->vkind = 1; rowf(R, "VICTORY|civ%d|score|%d", win, W->turn); }
@@ -590,6 +607,11 @@ static int replay(World *W) {
         else if (sscanf(l, "RESEARCH|%15[^|]|%31s", a, b) == 2) {
             int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad RESEARCH row");
             if (do_research(W, civ, b, &R)) return bad(at, msg);
+            at++; }
+        else if (sscanf(l, "LAUNCH|%15[^|]|", a) == 1) {
+            int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad LAUNCH row");
+            if (do_launch(W, civ, &R)) return bad(at, msg);
+            if (strcmp(R.r[0], l)) return bad(at, "LAUNCH differs from the rules");
             at++; }
         else if (sscanf(l, "REVOLUTION|%15[^|]|%15s", a, b) == 2) {
             int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad REVOLUTION row");
@@ -865,13 +887,14 @@ int main(int argc, char **argv) {
     int rc = load_world(ledger, &W); if (rc) { printf("ledger refused\n"); free_lines(); return rc; }
     if (!strcmp(verb, "verify")) { printf("ok: %d rows replay\n", g_n); return 0; }
     if (!strcmp(verb, "status")) { cmd_status(&W); return 0; }
-    if (!strcmp(verb, "victory")) { if (W.victory) printf("winner=civ%d kind=%s turn=%d\n", W.victory, W.vkind ? "score" : "conquest", W.vturn); else printf("winner=none\n"); return 0; }
+    if (!strcmp(verb, "victory")) { if (W.victory) printf("winner=civ%d kind=%s turn=%d\n", W.victory, W.vkind == 2 ? "space" : W.vkind ? "score" : "conquest", W.vturn); else printf("winner=none\n"); return 0; }
     if (W.victory && (!strcmp(verb, "move") || !strcmp(verb, "found") || !strcmp(verb, "build") || !strcmp(verb, "endturn") || !strcmp(verb, "seat") || !strcmp(verb, "attack") || !strcmp(verb, "fortify") || !strcmp(verb, "rates") || !strcmp(verb, "research")))
         { say_over(&W); printf("refused: %s\n", say); return 4; }          /* D169: after the conquest victory every mutating verb is refused in plain words and writes nothing */
     if (!strcmp(verb, "units")) { for (int i = 0; i < W.nu; i++) if (W.u[i].alive) printf("unit %s civ%d %s %d %d mp=%d vet=%d fort=%d\n", W.u[i].id, W.u[i].civ, kindname[W.u[i].kind], W.u[i].x, W.u[i].y, W.u[i].mp, W.u[i].vet, W.u[i].fort); return 0; }
     if (!strcmp(verb, "cities")) { for (int i = 0; i < W.nc; i++) printf("city %s civ%d %d %d size=%d build=%s stock=%d box=%d\n", W.c[i].id, W.c[i].civ, W.c[i].x, W.c[i].y, W.c[i].size, kindname[W.c[i].build], W.c[i].stock, W.c[i].box); return 0; }
     if (!strcmp(verb, "score")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2;      /* score [civ]: the PC-MAN score as far as it is modelled */
         printf("score civ%d content=%d peace=%d total=%d happy=%d\n", civ, civ_content(&W, civ), W.peace, civ_score(&W, civ), civ_happy(&W, civ)); return 0; }
+    if (!strcmp(verb, "space")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2; printf("space civ%d apollo=%d structure=%d component=%d module=%d launched=%d arrives=%d\n", civ, W.apollo, W.parts[civ][0], W.parts[civ][1], W.parts[civ][2], W.launch[civ][0], W.launch[civ][0] ? W.launch[civ][0] + W.launch[civ][1] : 0); return 0; }
     if (!strcmp(verb, "gov")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2; printf("gov civ%d %s anarchy_left=%d\n", civ, govname[W.gov[civ]], W.gov[civ] == 1 ? W.anarchy[civ] : 0); return 0; }
     if (!strcmp(verb, "happy")) { static int Yh[MAXC][3]; all_yields(&W, Yh); for (int i = 0; i < W.nc; i++) { int h[3]; city_hap(&W, Yh, i, h); printf("%s civ%d size=%d happy=%d content=%d unhappy=%d %s\n", W.c[i].id, W.c[i].civ, W.c[i].size, h[0], h[1], h[2], disorder(h) ? "DISORDER" : "ok"); } return 0; }
     if (!strcmp(verb, "terminal")) { int ty = rule_diff(W.diff, "term_year"), st = rule("year_step"); int tt = (ty - rule("year0") + st - 1) / st; printf("term_year=%d term_turn=%d turn=%d\n", ty, tt < 1 ? 1 : tt, W.turn); return 0; }
@@ -901,6 +924,7 @@ int main(int argc, char **argv) {
             if (!in_map(&W, nx, ny)) rc = refuse("off the map"); else if (!unit_at(&W, nx, ny) || unit_at(&W, nx, ny)->civ == u->civ) rc = refuse_t("ref_nothing"); else rc = do_attack(&W, u, nx, ny, &R); } }
     else if (!strcmp(verb, "research")) { if (argc < 5) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_research(&W, civ, argv[4], &R); }
     else if (!strcmp(verb, "rates")) { if (argc < 7) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_rates(&W, civ, atoi(argv[4]), atoi(argv[5]), atoi(argv[6]), &R); }
+    else if (!strcmp(verb, "launch")) { if (argc < 4) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_launch(&W, civ, &R); }
     else if (!strcmp(verb, "revolution")) { if (argc < 5) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_revolution(&W, civ, argv[4], &R); }
     else if (!strcmp(verb, "fortify")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_fortify(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "found")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_found(&W, u, &R) : refuse("no such unit"); }

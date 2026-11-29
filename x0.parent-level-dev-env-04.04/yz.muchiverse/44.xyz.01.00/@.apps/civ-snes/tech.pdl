@@ -72,3 +72,7 @@ TECH | university | mathematics | philosophy
 # UNLOCK | unit | advance   (PC-MAN section 4: the advance a unit needs; the unit's att/def/cost/moves are RULE rows)
 UNLOCK | phalanx | bronze_working
 UNLOCK | legion | iron_working
+UNLOCK | apollo | space_flight
+UNLOCK | structure | space_flight
+UNLOCK | component | plastics
+UNLOCK | module | robotics
