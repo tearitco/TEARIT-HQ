@@ -1,6 +1,7 @@
 # WU as a +phone app: design (2026-11-29, decision D182)
 
 Owner 2026-11-29 (SAID): "do phone, like tsc is done kinda nothing crazy. it can be mostly like html rather than the cli version but w/e" and "doc design first ofc".
+**STATUS 2026-11-29 (later the same day): BUILT at file level, NOT yet seen on a window.** `apps/wu/` exists (manifest, screen, op, stages, state, icon); the case `wu_phone` (48 checks, a mutant with the quarter filter removed makes the Q1 price check fail) passes; real quarter 1 played with buttons only gives net income -184,000 and cash 36,000. Build: `gcc -std=gnu11 -Wall -O2 -o ops/+x/wu_phone_op.+x ops/wu_phone_op.c -lm` (a one-line command, no new .sh). The window photograph (section 7, last bullet) and the owner's look are the next step.
 Labels: **SAID** = the owner told me; **READ** = I opened it this session; **DOC** = my reasoning, not decided; **NOT BUILT** = nothing exists yet.
 Read first: `PLUS-PHONE-LAYOUT-SPEC-2026-11-16.md` (the owner's layering, his words) and `PLUS-PHONE-PLATFORM-DEV-GUIDE-2026-11-15.md` sections 2 and 8 (the 21 pitfalls). The sim itself: `&.hq-apps/wu-web/design/README.md` (formulas, assumptions) and `@.apps/wu/README.md` (the rules op).
 
