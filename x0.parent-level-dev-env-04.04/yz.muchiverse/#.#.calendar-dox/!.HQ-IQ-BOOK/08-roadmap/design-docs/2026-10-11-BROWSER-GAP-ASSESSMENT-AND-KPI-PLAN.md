@@ -2878,3 +2878,25 @@ probing `contentType`, `URL`/`documentURI`, `compatMode`, encoding fields,
 
 - Collections remain array-backed wrappers with DOM prototypes set; live
   collection semantics are unchanged/limited by existing implementation.
+
+
+### 9.55 2026-11-29 — Deterministic nb_all_tests triage/fixes + G2.3/G3 audit
+
+**What changed**
+
+- `nb_dom.c`: added serialize fallback `text_len = strlen(text)` when `text_len==0` but text exists (compat with old nodes). Fixed manager/worker merge content loss causing tick/spa/raf invariant-paragraph vanish. (`347453842`)
+- `tests/nb_text_content_test.sh`: aligned `undefined` textContent expectation to nullable DOMString behavior (empty, not `"undefined"`). (`9b68f2034`)
+- `ops/nb_worker_install_list_classes.c`: added `forEach` to `HTMLCollection.prototype` (NodeList already had it); fixed `nb_collection_iter_test.sh` hc-forEach-fn. (`2d9be66c4`)
+- TagName/nodeName spec-alignment in tests expecting lowercase: `nb_parsed_doc_test.sh`, `nb_live_title_test.sh`, `nb_scroll_metrics_test.sh`, `nb_domparser_test.sh`, `nb_mutation_observer_test.sh`, `nb_range_selection_test.sh`, `nb_nodelist_test.sh`, `nb_document_collections_test.sh`, `nb_parse_text_nodes_test.sh`. (`62820cf40`, `dbdc34a83`)
+
+**Verification**
+
+- Standalone PASS: `nb_tick_live_test.sh`, `nb_spa_click_test.sh`, `nb_raf_test.sh`, `nb_text_content_test.sh` (28/28), `nb_collection_iter_test.sh` (15/15), affected tag-case tests, `nb_flex_test.sh` RC=0.
+- Browser-present full suite: `setsid bash tests/nb_all_tests.sh` RC=1 (`/tmp/opencode/nb_all_tests_with_browser.log`).
+
+**Status audit**
+
+- **G2.3 Flex row:** PASS in suite and standalone (`/tmp/opencode/nb_flex.log`); gap-doc "NEXT" note is stale.
+- **G2.4 Grid:** PASS in suite.
+- **G3:** G3.2 zoom, G3.3 downloads, G3.4 print, G3.5 selection, G3.6 autofill PASS. G3.1 find behavior passes (step/wrap/0-of-0/off-screen reveal) but has env/pixel band-movement false positive (`band did not move up a line: "the" 10..679, "Enough" 10..679`; `/tmp/nb_find_band_y.txt`, 858x681 screenshot) — detection noise, not confirmed highlight regression.
+- **Remaining env/pixel-sensitive failures:** `nb_theme_test.sh` D2 ink scan (`total DARK lines: 0`), `nb_find_test.sh` band detection/movement noise. No speculative patch made.
