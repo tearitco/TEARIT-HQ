@@ -9,7 +9,7 @@ Files to tail when you drive the manager:
 - `&.hq-apps/network/tmp/nb_video0/video.state`, `surface.receipt.txt` — V3 playback
 - `&.hq-apps/network/tmp/fetch.dom`, `tmp/fetch.html`, `tmp/page.js` — raw fetch + extracted DOM/script
 - Relay (inject key events): `#.desktop/entity_menu_history/<pid>.txt`, lines like `KEY_PRESSED: 112` = dump frame, `KEY_PRESSED: 13` = Enter. `p` dumps PNG to `/tmp/entity-menu-frame.png` only via `112`.
-- Request (inject go/back): `#.desktop/network_browser_request.txt`, lines `go:<url>`, `back:`, `forward:`, `reload:`.
+- Request (inject go/back/find): `#.desktop/network_browser_request.txt`, lines `go:<url>`, `back:`, `forward:`, `reload:`, `find:<query>`, `find-next:`, `find-clear:`.
 
 Run a page: `printf 'go:<url>\n' > <house>/#.desktop/network_browser_request.txt`
 Dump the live frame: `printf '112\n' >> <house>/#.desktop/entity_menu_history/<pid>.txt` then read `/tmp/entity-menu-frame.png` + `.txt`.
