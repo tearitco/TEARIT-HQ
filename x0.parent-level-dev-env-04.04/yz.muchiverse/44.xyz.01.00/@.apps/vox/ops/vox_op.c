@@ -78,6 +78,10 @@ typedef struct { char model[NM], id[NM], key[NM]; char side; } Doord; static Doo
 #define OBZ (1 << 20)
 static char OBUF[OBZ]; static int g_ofl;   /* the one output buffer every verb builds its rows in; a verb that would overflow it refuses (21) and writes nothing */
 static Rule DL[MAXD]; static int ndl; static Box BX[MAXX]; static int nx;
+/* BUILDING layer (D179/D180, 2026-11-29): the generated boxes of <data>/building.gen.pdl (bld_op gen), later rows win, air carves; checked by kind_at BEFORE the heightmap so a stair under a floor is seen. Empty when the file is absent: every old behaviour is byte-identical. */
+#define MAXBB 256
+static Box BB[MAXBB]; static int nbb;
+static int bb_covers(int x, int z) { for (int i = 0; i < nbb; i++) if (x >= BB[i].x1 && x <= BB[i].x2 && z >= BB[i].z1 && z <= BB[i].z2) return 1; return 0; }
 typedef struct { char kind[NM]; int slot, r, g, b; } Pic; static Pic PC[MAXB]; static int npc; static int PL[3] = { 255, 255, 0 };
 static int SH_PIT[3], SH_RAISE[3], has_pit, has_raise;   /* SHADE rows of blocks.pdl (2D depth cue of map.png only); absent row = no cue */
 
@@ -152,6 +156,10 @@ static int load_data(const char *dir) {
         if (n >= 8 && !strcmp(f[0], "TERRAIN") && nx < MAXX) { Box *b = &BX[nx++]; b->x1 = atoi(f[1]); b->y1 = atoi(f[2]); b->z1 = atoi(f[3]);
             b->x2 = atoi(f[4]); b->y2 = atoi(f[5]); b->z2 = atoi(f[6]); snprintf(b->kind, NM, "%s", f[7]); } }
     fclose(fp);
+    snprintf(p, sizeof p, "%s/building.gen.pdl", dir);   /* OPTIONAL building layer: BUILD|x1|y1|z1|x2|y2|z2|kind rows, a projection of building.pdl and the seed */
+    if ((fp = fopen(p, "r"))) { while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
+        if (n >= 8 && !strcmp(f[0], "BUILD") && nbb < MAXBB) { Box *b = &BB[nbb++]; b->x1 = atoi(f[1]); b->y1 = atoi(f[2]); b->z1 = atoi(f[3]); b->x2 = atoi(f[4]); b->y2 = atoi(f[5]); b->z2 = atoi(f[6]); snprintf(b->kind, NM, "%s", f[7]); } }
+        fclose(fp); }
     snprintf(p, sizeof p, "%s/terrain.heightmap", dir);   /* OPTIONAL second terrain source (2026-11-25, D137): a generated CONFIG, columns of a whole island */
     if ((fp = fopen(p, "r"))) { int rc = load_heightmap(fp); fclose(fp); if (rc) return -2; }
     return 0;
@@ -173,6 +181,7 @@ static int *bag(Actor *a, const char *item, int make) {
 }
 static const char *kind_at(W *w, int x, int y, int z) {
     for (int i = w->nc - 1; i >= 0; i--) if (w->c[i].x == x && w->c[i].y == y && w->c[i].z == z) return w->c[i].kind;
+    for (int i = nbb - 1; i >= 0; i--) { Box *b = &BB[i]; if (x >= b->x1 && x <= b->x2 && y >= b->y1 && y <= b->y2 && z >= b->z1 && z <= b->z2) return b->kind; }
     { const char *h = hm_kind(x, y, z); if (h) return h; }
     for (int i = nx - 1; i >= 0; i--) { Box *b = &BX[i];
         if (x >= b->x1 && x <= b->x2 && y >= b->y1 && y <= b->y2 && z >= b->z1 && z <= b->z2) return b->kind; }
@@ -399,7 +408,11 @@ static int v_walk(W *w, FILE *L, const char *an, const char *d) {
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     int tx = a->x + dx, tz = a->z + dz; if (tx < 0 || tz < 0 || tx > R("world_x_max") || tz > R("world_z_max")) { fprintf(stderr, "refused: out of bounds\n"); return 11; }
     int top = top_solid(w, tx, tz); if (top < 0) { fprintf(stderr, "refused: no ground there\n"); return 11; }
-    int ny = top + 1, wl = water_top(w, tx, tz, ny), depth = wl >= 0 ? wl - top : 0;
+    int ny = top + 1;
+    /* FLOOR SEARCH (D180): in or next to the building a column has many floors, so the level to stand on is the highest cell within step_up above and fall_max below the actor that has ground under it and two free cells of body (a stair is one level per step, exactly the vox climb rule). Open terrain never gets here. */
+    if (nbb && (bb_covers(tx, tz) || bb_covers(a->x, a->z))) { int found = -1; for (int y = a->y + R("step_up"); y >= a->y - R("fall_max") && y >= 1; y--) if (solid_at(w, tx, y - 1, tz) && !solid_at(w, tx, y, tz) && !solid_at(w, tx, y + 1, tz)) { found = y; break; }
+        if (found < 0) { fprintf(stderr, "refused: no floor there\n"); return 18; } ny = found; }
+    int wl = water_top(w, tx, tz, ny), depth = wl >= 0 ? wl - (ny - 1) : 0;
     if (depth > R("water_max_depth")) { fprintf(stderr, "refused: water %d deep\n", depth); return 18; }
     int up = R("step_up"); if (!strncmp(kind_at(w, a->x, a->y, a->z), "water", 5)) up = R("step_up_wade");   /* climbing out of water may step higher (RULE step_up_wade) */
     int dy = ny - a->y; if (dy > up) { fprintf(stderr, "refused: step up %d\n", dy); return 18; }
