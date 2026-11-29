@@ -348,7 +348,13 @@ static unsigned month_len(long long y, unsigned m) {
 /* (Jan 31 -> Feb 28/29 -> Mar 31), clamped to the month length.         */
 /* ------------------------------------------------------------------ */
 
-#define CATCHUP_CAP 400
+/* Missed occurrences fired in one poll. Every fire launches a full event run (fork+exec+waitpid, about 1.8 s of CPU for the rpg games), so the old cap of 400
+ * was a 12 minute burn at 100% of a core, and the 'caught up N' row that moves the cursor only came AFTER all 400 (2026-11-02: the fast rate, 1 game hour per
+ * second, out-ran its own events; the backlog replayed for ~75 minutes, 28,866 ledger rows, the CPU guard ended the whole house). 12 keeps a short, bounded catch-up. */
+#define CATCHUP_CAP 12
+/* the ledger is append-only and IS the cursor, so it needs a cap of its own (HQ-IQ-BOOK 03-pitfalls/RUNTIME-FILE-GROWTH-STANDARD.md): past this many bytes it is
+ * compacted to the last row of each schedule id (that row is the cursor). LC_CLOCK_LEDGER_MAX_BYTES overrides it (the harness uses a tiny one). */
+#define LEDGER_MAX_BYTES 262144
 #define DAY_MS 86400000LL
 
 typedef struct { int n; long long step_ms; int months; } Repeat; /* months>0 => calendar unit */
@@ -467,13 +473,52 @@ static int ledger_cursor(const char *id, long long *occ) {
     return 0;
 }
 
+/* keep only the LAST row of each schedule id (the cursor), under the caller's flock on the ledger; rename = new inode, ledger_refresh re-folds */
+static void ledger_compact(const char *path) {
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char (*rows)[MAX_LINE] = NULL; char (*ids)[64] = NULL; int n = 0, cap = 0; char line[MAX_LINE];
+    while (fgets(line, sizeof(line), f)) {
+        size_t len = strlen(line);
+        if (len == 0 || line[len - 1] != '\n') break;
+        char id[64]; long long occ;
+        if (sscanf(line, "SCHED|%63[^|]|%lld|", id, &occ) != 2) continue;
+        int at = -1;
+        for (int i = 0; i < n; i++) if (strcmp(ids[i], id) == 0) { at = i; break; }
+        if (at < 0) {
+            if (n == cap) { cap = cap ? cap * 2 : 32; rows = realloc(rows, (size_t)cap * sizeof(*rows)); ids = realloc(ids, (size_t)cap * sizeof(*ids)); if (!rows || !ids) { fclose(f); return; } }
+            at = n++; snprintf(ids[at], 64, "%s", id);
+        }
+        snprintf(rows[at], MAX_LINE, "%s", line);
+    }
+    fclose(f);
+    char tmp[PBUF + 16]; snprintf(tmp, sizeof(tmp), "%s.%ld.tmp", path, (long)getpid());
+    FILE *o = fopen(tmp, "w");
+    if (o) {
+        for (int i = 0; i < n; i++) fputs(rows[i], o);
+        if (fclose(o) == 0) rename(tmp, path); else remove(tmp);
+    }
+    free(rows); free(ids);
+}
+
 static void ledger_append(const char *house, const char *id, long long occ, long long wall, const char *result) {
     char path[PBUF];
     ledger_path(path, sizeof(path), house);
-    int fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    int fd = -1;
+    for (int tries = 0; tries < 4; tries++) {      /* a compaction renames the file: re-open if the one we locked is no longer the ledger */
+        fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0644);
+        if (fd < 0) return;
+        flock(fd, LOCK_EX);
+        struct stat a, b;
+        if (fstat(fd, &a) == 0 && stat(path, &b) == 0 && a.st_ino == b.st_ino && a.st_dev == b.st_dev) break;
+        close(fd); fd = -1;
+    }
     if (fd < 0) return;
-    flock(fd, LOCK_EX);
     dprintf(fd, "SCHED|%s|%lld|%lld|%s\n", id, occ, wall, result);
+    const char *mx = getenv("LC_CLOCK_LEDGER_MAX_BYTES");
+    long long max_bytes = mx && atoll(mx) > 0 ? atoll(mx) : LEDGER_MAX_BYTES;
+    struct stat st;
+    if (fstat(fd, &st) == 0 && st.st_size > max_bytes) ledger_compact(path);
     flock(fd, LOCK_UN);
     close(fd);
     cur_note(id, occ); /* keep the in-memory cursor in step; refresh will skip nothing twice (max) */
@@ -1198,11 +1243,21 @@ static const char *fire_reminder(const char *house, const Reminder *r, int show_
     return "ok";
 }
 
+/* REAL-TIME FIRE BUDGET (2026-11-08, found by the CPU guard: this daemon was 364% of a core, 130+ wakeups/s, and the guard ended 30 house processes). CATCHUP_CAP bounds one POLL, not the work per second:
+ * the rpg clock runs at rate `sec` (1 game hour per real second), so a 5-game-minute reminder falls due 12 times a second, a poll is every 300 ms, and every fire is a full event run (~1.8 s of CPU) even for pages
+ * that are shipped OFF. In the DAEMON only (the harness `step`/`poll` commands keep the old exact behaviour, g_min_gap_ms = 0) a reminder fires AT MOST ONCE per LC_CLOCK_MIN_FIRE_GAP_MS of real time (default 120 s since 2026-11-08 17:5x, was 30 s)
+ * and a batch runs ONE event; the rest of that backlog is collapsed into the usual `caught up N` row (the ledger cursor still moves, nothing is replayed later). Cost bound: reminders / 30 s event runs. */
+static long long g_min_gap_ms = 0;
+/* GLOBAL SPACING (2026-11-08, second guard incident at 19:07: lc_clock 119% of a core in the guard window, six reminder files rewritten in 22 s). The per-reminder gap above only limits how often ONE reminder fires; ten reminders all become due together and
+ * fire back to back, one per 300 ms poll, each a ~1.3 s event run: the average is low (about 3%) but every cycle ends in a burst, and the guard judges short windows. In the daemon NO two fires may be closer than LC_CLOCK_MIN_SPACING_MS (default 12 s,
+ * 0 = off): a burst becomes at most one event run per 12 s (about 11% of a core for that second-long run, never overlapping). Ten reminders at a 120 s gap still all fit in a cycle (10 x 12 s = 120 s). */
+static long long g_spacing_ms = 0, g_last_any_fire_ms = 0;
 static void poll_reminders(const char *house) {
     Reminder list[MAX_REMINDERS];
     int n = reminders_load(house, list, MAX_REMINDERS);
     int changed = 0;
     long long wall = wall_ms_now();
+    if (g_min_gap_ms > 0 && g_spacing_ms > 0 && g_last_any_fire_ms > 0 && wall - g_last_any_fire_ms < g_spacing_ms) return;   /* daemon: a fire happened less than the spacing ago; the cursor stays, nothing is lost */
     ledger_refresh(house);
     for (int i = 0; i < n; i++) {
         Reminder *r = &list[i];
@@ -1237,7 +1292,9 @@ static void poll_reminders(const char *house) {
         long long k0 = have ? rep_kmax(r->at_ms, &rp, last) + 1 : 0;
         long long missed = kmax - k0 + 1;
         if (missed <= 0) continue;
+        if (g_min_gap_ms > 0 && r->fired_ms > 0 && wall - r->fired_ms < g_min_gap_ms) continue;   /* real-time budget: not again yet, the cursor stays and the backlog is collapsed at the next batch */
         long long fire_n = missed > CATCHUP_CAP ? CATCHUP_CAP : missed;
+        if (g_min_gap_ms > 0 && fire_n > 1) fire_n = 1;   /* daemon: one event run per batch, the remainder collapses into "caught up N" */
         for (long long j = 0; j < fire_n; j++) {
             long long occ = rep_occ(r->at_ms, &rp, k0 + j);
             /* one popup per batch (the last fired), events run for every occurrence */
@@ -1253,6 +1310,8 @@ static void poll_reminders(const char *house) {
         }
         r->fired_ms = wall;
         changed = 1;
+        if (g_min_gap_ms > 0) g_last_any_fire_ms = wall;
+        if (g_min_gap_ms > 0) break;   /* DAEMON: ONE reminder fires per poll, the rest wait for the next poll (300 ms): their event runs (~1.3 s CPU each for the phase pages) never overlap, measured 148% of a core when ten fired in the same poll */
     }
     if (changed) reminders_save(house, list, n);
 }
@@ -1331,6 +1390,47 @@ static int cmd_clock_command(const char *house, int argc, char **argv) {
     return 0;
 }
 
+/* Process registry (PROC-REGISTRY-STANDARD-AND-REFACTOR-PLAN-2026-11-02.md): the daemon records itself in #.desktop/proc_registry.pdl by running the one op (plain
+ * fork/exec, nothing linked). Owner = LC_OWNER_PID when the starter set it (an app's resident daemon: the clock then ends with it), else lifetime keep. The house root is
+ * found from this binary's own path (<house>/&.widgits/livedesk-clock/ops/+x/lc_clock.+x); the clock ROOT passed as `house` here is an app's state folder. */
+static int reg_house_root(char *out, size_t n) {
+    char exe[PBUF]; ssize_t l = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+    if (l <= 0) return 0;
+    exe[l] = 0; char *m = strstr(exe, "/&.widgits/livedesk-clock/");
+    if (!m) return 0;
+    *m = 0; snprintf(out, n, "%s", exe);
+    return 1;
+}
+static void reg_run(const char *what, const char *owner_kind, long owner_pid) {
+    char hr[PBUF], op[PBUF + 64];
+    if (!reg_house_root(hr, sizeof hr)) return;
+    snprintf(op, sizeof op, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", hr);
+    if (access(op, X_OK) != 0) return;
+    char pid[24], own[24], cmd[160];
+    snprintf(pid, sizeof pid, "%d", (int)getpid()); snprintf(own, sizeof own, "%ld", owner_pid);
+    const char *app = getenv("LC_APP"); snprintf(cmd, sizeof cmd, "lc_clock.+x daemon");
+    pid_t c = fork();
+    if (c < 0) return;
+    if (c == 0) {
+        int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); }
+        if (!strcmp(what, "register")) execl(op, op, hr, "register", pid, owner_kind, own, "clock", app && *app ? app : "-", "lc-clock", cmd, (char *)NULL);
+        else execl(op, op, hr, "unregister", pid, (char *)NULL);
+        _exit(127);
+    }
+    int st; waitpid(c, &st, 0);
+}
+
+/* Who owns this clock? (2026-11-03) The resident game daemon (petslike_core daemon_main) sets LC_OWNER_PID before it starts the clock, but the clock is ALSO started by short-lived VERB processes
+ * (the In: toggle, clock verbs), which never set it: the clock then registered as `keep`, outlived the window and kept ticking game days and spawning event helpers with nobody watching
+ * (measured: 6 % of a core, D5379 -> D5493 in 3 h with every window closed; part of the 118 % in the 00:54 guard incident). A game folder's resident daemon holds an flock on
+ * <state>/daemon.lock and the clock root is <state>/clock_root: the holder pid, read from /proc/locks by the lock file's inode, is the owner. No resident daemon holding it = unchanged (keep). */
+static long owner_from_daemon_lock(const char *root) {
+    char lp[PBUF]; snprintf(lp, sizeof lp, "%s/../daemon.lock", root); struct stat st; if (stat(lp, &st) != 0) return 0;
+    FILE *f = fopen("/proc/locks", "r"); if (!f) return 0; char ln[512]; long found = 0;
+    while (fgets(ln, sizeof ln, f)) { char kind[16] = ""; long pid = 0; unsigned maj = 0, mnr = 0; unsigned long ino = 0;
+        if (sscanf(ln, "%*d: %15s %*s %*s %ld %x:%x:%lu", kind, &pid, &maj, &mnr, &ino) == 5 && !strcmp(kind, "FLOCK") && ino == (unsigned long)st.st_ino && pid > 1 && kill((pid_t)pid, 0) == 0) { found = pid; break; } }
+    fclose(f); return found;
+}
 static int cmd_daemon(const char *house) {
     signal(SIGTERM, on_sig);
     signal(SIGINT, on_sig);
@@ -1347,7 +1447,10 @@ static int cmd_daemon(const char *house) {
 
     FILE *pf = fopen(pidpath, "w");
     if (pf) { fprintf(pf, "%d\n", (int)getpid()); fclose(pf); }
+    { const char *ow = getenv("LC_OWNER_PID"); long owp = ow ? atol(ow) : 0; if (owp <= 1) owp = owner_from_daemon_lock(house); reg_run("register", owp > 1 ? "owner" : "keep", owp > 1 ? owp : 0); }
 
+    { const char *gp = getenv("LC_CLOCK_MIN_FIRE_GAP_MS"); g_min_gap_ms = gp ? atoll(gp) : 120000; if (g_min_gap_ms < 0) g_min_gap_ms = 0; }   /* daemon only: see g_min_gap_ms; 0 = the old uncapped catch-up */
+    { const char *sp = getenv("LC_CLOCK_MIN_SPACING_MS"); g_spacing_ms = sp ? atoll(sp) : 12000; if (g_spacing_ms < 0) g_spacing_ms = 0; }   /* daemon only: see g_spacing_ms; 0 = no global spacing */
     long long last = mono_ms_now();
     while (!g_exit) {
         long long now = mono_ms_now();
@@ -1363,6 +1466,7 @@ static int cmd_daemon(const char *house) {
         usleep(300000);
     }
     unlink(pidpath);
+    reg_run("unregister", "", 0);
     return 0;
 }
 

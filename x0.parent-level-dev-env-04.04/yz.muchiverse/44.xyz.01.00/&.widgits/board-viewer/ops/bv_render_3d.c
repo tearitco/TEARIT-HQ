@@ -58,12 +58,17 @@
  * pchq_board_projector.c: a real cause whose visible symptom points
  * somewhere else entirely. Kept unconditional, above the GPU guard. */
 #include <time.h>
+#include "../../_shared-lib/load_governor.c"   /* lg_min_interval_ms(): the engine paces frames by the machine load (2026-11-03) */
+#include "../../_shared-lib/xelector_look.c"   /* xel_look_pick(): the free / controlling look of the xelector, shared with bv_render_2d.c (view.pdl xelector_* rows) */
 
 #ifdef BV_HAVE_GPU
 #include "bv_gpu_raymarch.h"   /* Path A - GPU raymarch backend (BV-GPU-RENDER-DESIGN.md) */
 #include "bv_move_range.c"    /* shared Move range finder file helpers */
 #include "../../_shared-lib/khtpm_locations.c"   /* loc_resolve_saved(): saved paths resolved against the live house root */
+#include "../../_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
+#include "../../_shared-lib/khtpm_pin_pick.c"   /* pin_path_pick(): a board obeys its OWN open_book_page.txt before the house-wide one (S3b-1) */
 #include <signal.h>
+#include <fcntl.h>
 #include <unistd.h>
 #include "../../_shared-lib/house_wait.h"
 #include <sys/stat.h>
@@ -113,6 +118,16 @@ static char project_root[MAX_PATH] = ".";
 static void bv_prefer_session_file(char *path, size_t cap, const char *name) {
     char sp[4400]; snprintf(sp, sizeof(sp), "%s/pieces/display/%s", project_root, name);
     struct stat sst; if (stat(sp, &sst) == 0) snprintf(path, cap, "%s", sp);
+}
+/* The first frame of a new session must be drawn at THIS window's canvas size. The window writes the session's own pieces/display/board_view.txt on its first layout; until then the only size on disk is the shared
+ * #.desktop/pchq_board_view.txt (another board's, or the last layout of a closed one: 717x430 against a 1127x741 canvas). A frame drawn from that is stretched into the window, so the HUD text and the corner map come
+ * out too big and partly out of frame for one frame (owner 2026-11-17, "first frame of the hud started with font 2 big out of frame"; same cause as the earlier first-frame minimap scale report). Wait for the
+ * session file (up to max_ms, then fall back to the shared one so a window that never writes it still works). Returns 1 when the session file exists. */
+static int bv_wait_session_size(const char *proj, int max_ms) {
+    char sp[4400]; snprintf(sp, sizeof(sp), "%s/pieces/display/board_view.txt", proj);
+    struct stat sst; int waited = 0;
+    while (stat(sp, &sst) != 0 && waited < max_ms) { struct timespec ts = { 0, 100 * 1000 * 1000 }; nanosleep(&ts, NULL); waited += 100; }
+    return stat(sp, &sst) == 0;
 }
 static char house_root[MAX_PATH] = "";
 /* vertical FOV, degrees. Wider default (was 60) so the sky / sun /
@@ -211,12 +226,20 @@ static int page_pdl_value(const char *path, const char *key, char *out, int n) {
     fclose(f);
     return 0;
 }
-/* 1 = the synch pin's desk file, -1 = the board owns its map, 0 = no pin.
+static char g_board_root[PATH_BUF] = "";      /* the board being drawn (its focused pc-hq folder), set once per frame; empty = unknown: the house-wide pin decides as before */
+static int pin_readable(const char *p) {
+    FILE *f = host_fopen(p, "r");
+    if (!f) return 0;
+    fclose(f);
+    return 1;
+}
+/* 1 = the synch pin's desk file (desk-page mode: the page rows ARE the world), 2 = source=game (the board keeps its own map, floor and 3D set; hero_01 / xelector_01 / camera_01 and
+ * the named rows come from this page), -1 = the board owns its map, 0 = no pin. Callers that mean "desk-page mode" must test == 1, never > 0.
  * A later livedesk page change does not move this view. Synch writes
  * a new pdl= line; that is the only time the desk page changes here. */
 static int page_bound_pdl(const char *house, char *out, int n) {
     char ob[PATH_BUF], line[PATH_BUF], source[32] = "", stored[PATH_BUF] = "";
-    snprintf(ob, sizeof(ob), "%s/@.apps/piececraft-hq/pieces/display/open_book_page.txt", house);
+    pin_path_pick(house, g_board_root, pin_readable, ob, sizeof(ob));      /* the board's own pin first, then the house-wide one (S3b-1) */
     FILE *f = host_fopen(ob, "r");
     if (!f) return 0;
     while (fgets(line, sizeof(line), f)) {
@@ -243,7 +266,7 @@ static int page_bound_pdl(const char *house, char *out, int n) {
     if (!t) return 0;
     fclose(t);
     snprintf(out, n, "%s", resolved);
-    return 1;
+    return strcmp(source, "game") == 0 ? 2 : 1;      /* 2 = source=game: the board keeps its own map, only the entity rows come from this page (S3b-2); 1 = desk-page mode */
 }
 static void page_entity_cells(const char *house, int *xs, int *ys, int *n, int max) {
     *n = 0;
@@ -328,6 +351,24 @@ static void read_kv_str(const char *path, const char *key, char *out, size_t out
     fclose(f);
 }
 
+/* map_id and desk_id of the shown page, read the OLD HARDENED way (CENTROID_GOLD_STD "Atomic state-file publish", HOUSE_CODE_PITFALLS 17: a read that fails or looks partial re-uses the last good copy and a new bad value is acted
+ * on only once it persists). world_01/state.txt is rewritten in place by other processes while the engine runs, so one frame can read it half-written and see an empty map_id or desk_id; every reader used to treat that as "no page"
+ * (the 3D scene went to sky and the corner map to the 256-cell glyph board for one frame; owner 2026-11-16: "sometimes minimap glitches for 1 frame"). Several readers run in ONE frame, so "persists" is a TIME (100 ms; a torn write
+ * lasts microseconds), not a call count. A table of 4 files, keyed by path. No lock, no new file, no change to the writers. */
+static void bv_world_ids(const char *path, char *map_id, size_t mn, char *desk_id, size_t dn) {
+    static struct { char path[4352], map[128], desk[128]; long long bad_since; } T[4]; static int tn = 0;
+    char m[128] = "", d[128] = ""; read_kv_str(path, "map_id", m, sizeof(m)); read_kv_str(path, "desk_id", d, sizeof(d));
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); long long now = (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+    int k = -1; for (int i = 0; i < tn; i++) if (strcmp(T[i].path, path) == 0) k = i;
+    if (k < 0 && tn < 4 && m[0] && d[0]) { k = tn++; snprintf(T[k].path, sizeof(T[k].path), "%s", path); T[k].bad_since = 0; T[k].map[0] = T[k].desk[0] = 0; }
+    if (m[0] && d[0]) { if (k >= 0) { snprintf(T[k].map, sizeof(T[k].map), "%s", m); snprintf(T[k].desk, sizeof(T[k].desk), "%s", d); T[k].bad_since = 0; } }
+    else if (k >= 0 && T[k].map[0] && T[k].desk[0]) {
+        if (!T[k].bad_since) T[k].bad_since = now;
+        if (now - T[k].bad_since < 100) { snprintf(m, sizeof(m), "%s", T[k].map); snprintf(d, sizeof(d), "%s", T[k].desk); }
+    }
+    snprintf(map_id, mn, "%s", m); snprintf(desk_id, dn, "%s", d);
+}
+
 static int read_kv_int(const char *path, const char *key, int def) {
     char buf[64];
     read_kv_str(path, key, buf, sizeof(buf));
@@ -355,14 +396,76 @@ typedef struct {
     unsigned char *para;
     int para_w, para_h, para_lx, para_ly, para_ver;
     long para_stamp;
+    /* Local lights (lights.pdl of the desk, opt-in): rows `AMBIENT | level` and `LIGHT | x | y | z | radius | r | g | b | strength` (x column, y row, z cells above the floor top, r g b 0..1). See BvGpuScene.light_*. */
+    int light_n, light_amb_on; float light_amb, light[8][8];
+    /* Event voxels (hotspots.txt of the desk, opt-in): rows `HOT | x | y | z | label` (x column, y row, z cells above the floor top). While In: is off (pieces/display/active_gui_is_typing.txt is 0) each one is outlined in orange so the owner can see where the events are; with In: on they are not drawn. */
+    int hot_n; float hot[64][3];
     /* Visible map events (events.txt). Capped: the GPU scene holds 128
      * boxes and the selector, hero and range wires share that list. */
-    struct { int x, y, r, g, b, index, dir, pat; char name[40]; } ev[96];
+    struct { int x, y, r, g, b, index, dir, pat, has; float box[6]; char name[40]; } ev[384];
     int ev_n;
     char *glyph;            /* map.txt, w*h. 3D height comes from extrusion.pdl, not from the flat 2D picture. */
     unsigned char zh[128];  /* extrusion height for each glyph. 0 = no row. */
+    unsigned char zs[128];  /* EXTRUDE value < 0: the glyph's surface is SUNK by that many levels (-5 = its top is 5 levels lower than the floor top); a planet seen below a hovering ship. 0 = not sunk. */
+    unsigned char *cdepth;  /* cells.txt third token per cell ("F,Wl,D"): hung blocks under THIS cell, so an island underside can taper; absent = the glyph DEPTH row. */
+    int cdepth_any;
+    /* A SECOND solid run under a column (cells.txt tokens 4..6 per cell: "F,Wl,D,U,UD,US"): tile slot U for it, hung UD levels below the floor level, its top US levels below the floor TOP (zoff + 1 - US). A column is otherwise one contiguous run, so a hull floating over a planet could not keep the planet's own centre under it. 0 = none. */
+    unsigned short *under; unsigned char *udep, *usink; int under_any;
+    int rock;               /* cells.txt rock_slot=: atlas slot painted on the hung (negative z) blocks; 0 = the cell floor tile. */
+    int nocard;             /* cells.txt furniture_cards=0: this desk is TERRAIN, a glyph of height 2 is a 2-high column, never a table card (the editor view.pdl event_draw=billboard turned every height-2 glyph of the rmmc island into a tile-less card over a black fill, seen 2026-11-25). */
+    int evlift;             /* cells.txt event_lift=1 (D114, the voxel desk): a map event stands ON TOP of its column (the extrusion height of its map.txt glyph minus the floor level) instead of inside it. */
+    int side;               /* cells.txt axis=side: a row is the game's up. 3D draws that row as height over the column's ground, not as the next floor cell. */
+    unsigned char depth[128]; /* DEPTH row: blocks hung BELOW the floor (negative z levels), the float depth of an island. */
+    int zoff;               /* the deepest DEPTH in use: every grid level and every box is lifted by this so levels below the floor have a place. With DEPTH in use a cell with no floor and no wall tile has no block (the sky shows), so there is no separate hole key. */
+    unsigned char draw[128]; /* 1 = EXTRUDE value "sprite": opaque pixels of the cell picture, same as a person. */
 } MakerAtlas;
 static MakerAtlas g_mk;
+
+/* "In:" of the toolbar: the session's active_gui_is_typing.txt holds 1 while In: is ON (the projector's interact flag), 0 or missing when it is off. */
+static int bv_in_on(const char *path) { FILE *f = fopen(path, "r"); if (!f) return 0; int c = fgetc(f); fclose(f); return c >= '1' && c <= '9'; }
+
+/* The desk's hotspots.txt (see MakerAtlas.hot_n). Read with the desk and with lights.pdl; a missing file means no hotspots. */
+static void maker_read_hotspots(const char *dir) {
+    char path[4400], line[256]; snprintf(path, sizeof(path), "%s/hotspots.txt", dir); g_mk.hot_n = 0;
+    FILE *f = fopen(path, "r"); if (!f) return;
+    while (fgets(line, sizeof(line), f) && g_mk.hot_n < 64) {
+        if (line[0] == '#') continue;
+        char *fl[5]; int n = 0; char *p = line; while (n < 5) { fl[n++] = p; char *bar = strchr(p, '|'); if (!bar) break; *bar = 0; p = bar + 1; }
+        if (n >= 4 && !strncmp(fl[0], "HOT", 3)) { for (int k = 0; k < 3; k++) g_mk.hot[g_mk.hot_n][k] = (float)atof(fl[k + 1]); g_mk.hot_n++; }
+    }
+    fclose(f);
+}
+
+/* The desk's voxedit.txt (opt-in, D148): single blocks a column desk cannot say. A desk cell is ONE solid run (its glyph height), so a block dug out of the SIDE of a hill, or a block placed in the air
+ * beside one, had no picture (the game's ledger had the row, the screen did not change). Rows `x z level slot`: column x, desk row z, level relative to the floor block (0 = the floor block, the aim
+ * convention), slot 0 = air (carve), >0 = solid (fill; drawn with its column's tiles). Applied to the grid AFTER the columns are built, in file order. Written by the game's projection (rmmc_project_op),
+ * read with the desk (the cells.marker reload); a missing file = no edits, every other desk unchanged. Capped at BV_VOXEDIT_MAX rows. */
+#define BV_VOXEDIT_MAX 4096
+static struct { short x, z, lvl; unsigned short slot; } g_ve[BV_VOXEDIT_MAX]; static int g_ve_n = 0;
+static void maker_read_voxedit(const char *dir) {
+    char path[4400], line[128]; snprintf(path, sizeof(path), "%s/voxedit.txt", dir); g_ve_n = 0;
+    FILE *f = fopen(path, "r"); if (!f) return;
+    while (fgets(line, sizeof(line), f) && g_ve_n < BV_VOXEDIT_MAX) {
+        int x, z, l, s; if (line[0] == '#' || sscanf(line, "%d %d %d %d", &x, &z, &l, &s) != 4) continue;
+        if (x < 0 || z < 0 || x > 32000 || z > 32000 || l < -1000 || l > 1000 || s < 0) continue;
+        g_ve[g_ve_n].x = (short)x; g_ve[g_ve_n].z = (short)z; g_ve[g_ve_n].lvl = (short)l; g_ve[g_ve_n].slot = (unsigned short)(s > 65535 ? 65535 : s); g_ve_n++;
+    }
+    fclose(f);
+}
+
+/* The desk's lights.pdl (see MakerAtlas.light_n). Read again every frame like parallax.pdl, so a skin can change a lamp without a rebuild; a missing file means no lights and no ambient override, the old picture exactly. */
+static void maker_read_lights(const char *dir) {
+    char path[4400], line[256]; snprintf(path, sizeof(path), "%s/lights.pdl", dir);
+    g_mk.light_n = 0; g_mk.light_amb_on = 0; g_mk.light_amb = 0;
+    FILE *f = fopen(path, "r"); if (!f) return;
+    while (fgets(line, sizeof(line), f)) {
+        if (line[0] == '#') continue;
+        char *fl[10]; int n = 0; char *p = line; while (n < 10) { fl[n++] = p; char *bar = strchr(p, '|'); if (!bar) break; *bar = 0; p = bar + 1; }
+        if (n >= 2 && !strncmp(fl[0], "AMBIENT", 7)) { g_mk.light_amb = (float)atof(fl[1]); g_mk.light_amb_on = 1; }
+        else if (n >= 9 && !strncmp(fl[0], "LIGHT", 5) && g_mk.light_n < 8) { for (int k = 0; k < 8; k++) g_mk.light[g_mk.light_n][k] = (float)atof(fl[k + 1]); g_mk.light_n++; }
+    }
+    fclose(f);
+}
 
 /* The parallax sky of a painted desk: parallax.pdl (show, width, height, loop_x, loop_y, stamp) + parallax.rgba (raw RGBA8). A missing file leaves the old flat sky colour.
  * Called at load and again every frame: a changed `stamp` row (rpg-pet bumps it when its day / night phase changes the sky picture) reloads the pixels and bumps para_ver so the
@@ -402,34 +505,78 @@ static void maker_read_parallax(const char *dir) {
 /* Map events (events.txt): x y r g b charset index direction pattern. Colour is the frame center; the charset name is for the 2D blit and the frame file lookup; the box uses r g b.
  * First 96 only. Re-read EVERY frame (the file is tiny): rpg-pet rewrites it as its monsters walk, and the old read-once-per-desk cache froze the sprites while the selector kept moving
  * (owner 2026-10-11: "the sprite stayed still but a blue block moved"). */
+#include "mk_side_place.h"
+/* A side-on level stores up as a row. mk_side_place is the one function (the harness compiles it alone). */
+static int mk_side_lift(int x, int row, int *depth_out) {
+    return mk_side_place(g_mk.side, g_mk.cells, g_mk.w, g_mk.h, x, row, depth_out);
+}
+/* D119 (2026-11-22): ONE snapshot of the shown desk's events.txt per frame. The driver rewrites that file atomically once per move; two reads in one frame (the xelector's token follow, then the drawn rows) could straddle the
+ * write: the car drawn on the new cell, the HUD pos / outline on the old (RTA, one step behind). ev_snap_take() reads once before load_xelector(); desk_token_cell and maker_read_events both parse THIS copy. */
+static char *g_ev_snap = NULL; static size_t g_ev_snap_len = 0; static char g_ev_snap_path[4400] = "";
+#ifdef BV_TEST_HOOKS
+static char g_tst_ev_path[4400] = "";
+#endif
 static void maker_read_events(const char *dir) {
     char path[4400], line[256]; snprintf(path, sizeof(path), "%s/events.txt", dir); g_mk.ev_n = 0;
-    FILE *f = fopen(path, "r"); if (!f) return;
-    while (g_mk.ev_n < 96 && fgets(line, sizeof(line), f)) {
+    FILE *f;
+#ifndef BV_NO_EV_SNAP
+    if (g_ev_snap && !strcmp(g_ev_snap_path, path)) f = fmemopen(g_ev_snap, g_ev_snap_len, "r"); else
+#endif
+    f = fopen(path, "r");
+    if (!f) return;
+    while (g_mk.ev_n < 384 && fgets(line, sizeof(line), f)) {
         int x, y, r, g, b, index, dir_, pat; char name[40];
-        if (sscanf(line, "%d %d %d %d %d %39s %d %d %d", &x, &y, &r, &g, &b, name, &index, &dir_, &pat) != 9) continue;
+        float x0, y0, z0, x1, y1, z1;
+        int got = sscanf(line, "%d %d %d %d %d %39s %d %d %d %f %f %f %f %f %f",
+                         &x, &y, &r, &g, &b, name, &index, &dir_, &pat, &x0, &y0, &z0, &x1, &y1, &z1);
+        if (got != 9 && got != 15) continue;
         g_mk.ev[g_mk.ev_n].x = x; g_mk.ev[g_mk.ev_n].y = y; g_mk.ev[g_mk.ev_n].r = r; g_mk.ev[g_mk.ev_n].g = g; g_mk.ev[g_mk.ev_n].b = b;
         g_mk.ev[g_mk.ev_n].index = index; g_mk.ev[g_mk.ev_n].dir = dir_; g_mk.ev[g_mk.ev_n].pat = pat;
-        snprintf(g_mk.ev[g_mk.ev_n].name, sizeof(g_mk.ev[0].name), "%s", name); g_mk.ev_n++;
+        g_mk.ev[g_mk.ev_n].has = got == 15;
+        if (got == 15) {
+            g_mk.ev[g_mk.ev_n].box[0] = x0; g_mk.ev[g_mk.ev_n].box[1] = y0; g_mk.ev[g_mk.ev_n].box[2] = z0;
+            g_mk.ev[g_mk.ev_n].box[3] = x1; g_mk.ev[g_mk.ev_n].box[4] = y1; g_mk.ev[g_mk.ev_n].box[5] = z1;
+        }
+        snprintf(g_mk.ev[g_mk.ev_n].name, sizeof(g_mk.ev[0].name), "%s", name);
+        if (g_mk.side) { int dep = y; g_mk.ev[g_mk.ev_n].y = dep; /* lift stored in the spare box slot when the row has no box */ if (!g_mk.ev[g_mk.ev_n].has) { int lift = mk_side_lift(x, y, &dep); g_mk.ev[g_mk.ev_n].y = dep; g_mk.ev[g_mk.ev_n].box[1] = (float)lift; g_mk.ev[g_mk.ev_n].has = 2; } }
+        g_mk.ev_n++;
     }
     fclose(f);
 }
 
-static int maker_load(const char *root) {
+static int g_land_box_on = 0; static float g_land_box[6];      /* debug_land=1: the planet page's volume as one wireframe cube (x0 y0 z0 x1 y1 z1 in world cells) */
+static const char *g_ml_dir_override = NULL;      /* set while the land overlay loads its source desk: use this directory, leave the held-desk cache alone */
+static int maker_load_base(const char *root) {
     char wpath[4352], map_id[128] = "", desk_id[128] = "";
     snprintf(wpath, sizeof(wpath), "%s/pieces/world_01/state.txt", root);
-    read_kv_str(wpath, "map_id", map_id, sizeof(map_id));
-    read_kv_str(wpath, "desk_id", desk_id, sizeof(desk_id));
-    if (!map_id[0] || !desk_id[0]) return 0;
-    char dir[4352];
-    snprintf(dir, sizeof(dir), "%s/pieces/system/maps/%s/%s", root, map_id, desk_id);
-    /* Reload when cells.rgba changes. The directory key alone kept a stale atlas after gta-hq re-exported people and buildings. Camera state is not touched. */
-    struct stat cst; char rgba_path[4400]; snprintf(rgba_path, sizeof(rgba_path), "%s/cells.rgba", dir);
-    long long cell_stamp = (stat(rgba_path, &cst) == 0) ? (long long)cst.st_mtime : 0;
+    bv_world_ids(wpath, map_id, sizeof(map_id), desk_id, sizeof(desk_id));
+    /* The old hardened reader rules (CENTROID_GOLD_STD "Atomic state-file publish", HOUSE_CODE_PITFALLS 17): a read that FAILS or LOOKS PARTIAL re-uses the last good copy, and a new bad value is acted on only when it is seen on two
+     * consecutive frames. world_01/state.txt is rewritten by other processes while this runs, so one frame can read an empty or torn map_id/desk_id; that used to return 0 here, maker_ground went false and the corner map sized
+     * itself from the 256-cell glyph board for that one frame (owner 2026-11-16: "sometimes minimap glitches for 1 frame to a different crop size"). No lock, no new file: the reader does not trust one bad frame. */
+    static char s_good_dir[4352] = "", s_good_root[4352] = "", s_seen_bad[4352] = "";
+    int partial = !map_id[0] || !desk_id[0];
+    char dir[4352] = "";
+    if (!partial) snprintf(dir, sizeof(dir), "%s/%s", bp_dir(root, map_id), desk_id);
+    if (g_ml_dir_override) snprintf(dir, sizeof(dir), "%s", g_ml_dir_override);
+    else {
+        int usable = 0;
+        if (!partial) { char ct[4500]; struct stat cs; snprintf(ct, sizeof(ct), "%s/cells.txt", dir); usable = stat(ct, &cs) == 0; }
+        if (usable) s_seen_bad[0] = 0;
+        else if (s_good_dir[0] && strcmp(s_good_root, root) == 0) {
+            char bad[4400]; snprintf(bad, sizeof(bad), "%s", partial ? "(partial)" : dir);
+            if (strcmp(s_seen_bad, bad) != 0) { snprintf(s_seen_bad, sizeof(s_seen_bad), "%s", bad); snprintf(dir, sizeof(dir), "%s", s_good_dir); partial = 0; }      /* first sighting: keep the last good page */
+        }
+        if (partial) return 0;
+    }
+    /* Reload when the book was re-exported. House standard (owner 2026-10-25, "always use the marker size checker"): the exporter appends one byte to <desk>/cells.marker after it wrote cells.rgba, and the stamp is that
+     * file's SIZE (grows = new book, never st_mtime: two exports inside one second looked identical and the engine kept a stale atlas, "right shape, wrong blocks"). A desk with no marker yet (an exporter not converted)
+     * falls back to the old mtime of cells.rgba. The directory key alone kept a stale atlas after gta-hq re-exported people and buildings. Camera state is not touched. */
+    struct stat cst, mst; char rgba_path[4400], mark_path[4400]; snprintf(rgba_path, sizeof(rgba_path), "%s/cells.rgba", dir); snprintf(mark_path, sizeof(mark_path), "%s/cells.marker", dir);
+    long long cell_stamp = (stat(mark_path, &mst) == 0) ? (long long)mst.st_size : (stat(rgba_path, &cst) == 0) ? (long long)cst.st_mtime : 0;
     static long long held_stamp = -1;
-    if (g_mk.key[0] && strcmp(g_mk.key, dir) == 0 && held_stamp == cell_stamp) return g_mk.ok;
-    held_stamp = cell_stamp;
-    free(g_mk.atlas); free(g_mk.cells); free(g_mk.para); free(g_mk.glyph);
+    if (!g_ml_dir_override && g_mk.key[0] && strcmp(g_mk.key, dir) == 0 && held_stamp == cell_stamp) return g_mk.ok;
+    if (!g_ml_dir_override) held_stamp = cell_stamp;
+    free(g_mk.atlas); free(g_mk.cells); free(g_mk.cdepth); free(g_mk.under); free(g_mk.udep); free(g_mk.usink); free(g_mk.para); free(g_mk.glyph);
     int prev_id = g_mk.id;
     memset(&g_mk, 0, sizeof(g_mk));
     g_mk.id = prev_id + 1;
@@ -447,10 +594,16 @@ static int maker_load(const char *root) {
             else if (strncmp(line, "tile_px=", 8) == 0) g_mk.tile_px = atoi(line + 8);
             else if (strncmp(line, "atlas_cols=", 11) == 0) g_mk.cols = atoi(line + 11);
             else if (strncmp(line, "atlas_tiles=", 12) == 0) g_mk.tiles = atoi(line + 12);
+            else if (strncmp(line, "rock_slot=", 10) == 0) g_mk.rock = atoi(line + 10);
+            else if (strncmp(line, "axis=side", 9) == 0) g_mk.side = 1;
+            else if (strncmp(line, "event_lift=1", 12) == 0) g_mk.evlift = 1;
+            else if (strncmp(line, "furniture_cards=0", 17) == 0) g_mk.nocard = 1;
             else if (strncmp(line, "cells", 5) == 0) {
                 if (g_mk.w < 1 || g_mk.h < 1 || g_mk.w > 512 || g_mk.h > 512 || g_mk.cols < 1 || g_mk.tile_px < 1) { fclose(f); return 0; }
                 g_mk.cells = (unsigned short *)calloc((size_t)g_mk.w * (size_t)g_mk.h * 2, sizeof(unsigned short));
-                if (!g_mk.cells) { fclose(f); return 0; }
+                g_mk.cdepth = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1);
+                g_mk.under = (unsigned short *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 2); g_mk.udep = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1); g_mk.usink = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1);
+                if (!g_mk.cells || !g_mk.cdepth || !g_mk.under || !g_mk.udep || !g_mk.usink) { fclose(f); return 0; }
                 in_cells = 1;
             }
             continue;
@@ -464,6 +617,16 @@ static int maker_load(const char *root) {
             q = e + 1;
             long wl = strtol(q, &e, 10);
             q = e;
+            if (*q == ',') {      /* optional per-cell depth */
+                long dv = strtol(q + 1, &e, 10); q = e;
+                if (dv > 0 && dv <= 255) { g_mk.cdepth[(size_t)row * g_mk.w + x] = (unsigned char)dv; g_mk.cdepth_any = 1; if (dv > g_mk.zoff) g_mk.zoff = (int)dv; }
+                if (*q == ',') {      /* optional second run under the column: tile, depth, sink */
+                    long us = strtol(q + 1, &e, 10); q = e; long ud = 0, uk = 0;
+                    if (*q == ',') { ud = strtol(q + 1, &e, 10); q = e; }
+                    if (*q == ',') { uk = strtol(q + 1, &e, 10); q = e; }
+                    if (us > 0 && ud > 0 && ud <= 255 && uk >= 0 && uk < ud) { size_t ci = (size_t)row * g_mk.w + x; g_mk.under[ci] = (unsigned short)us; g_mk.udep[ci] = (unsigned char)ud; g_mk.usink[ci] = (unsigned char)uk; g_mk.under_any = 1; if (ud > g_mk.zoff) g_mk.zoff = (int)ud; }
+                }
+            }
             g_mk.cells[((size_t)row * g_mk.w + x) * 2 + 0] = (unsigned short)fl;
             g_mk.cells[((size_t)row * g_mk.w + x) * 2 + 1] = (unsigned short)wl;
         }
@@ -481,7 +644,7 @@ static int maker_load(const char *root) {
     g_mk.atlas = (unsigned char *)malloc(need);
     if (!g_mk.atlas || fread(g_mk.atlas, 1, need, f) != need) { fclose(f); return 0; }
     fclose(f);
-    g_mk.para_stamp = -1; maker_read_parallax(dir);
+    g_mk.para_stamp = -1; maker_read_parallax(dir); maker_read_lights(dir); maker_read_hotspots(dir); maker_read_voxedit(dir);
     maker_read_events(dir);
     g_mk.glyph = (char *)malloc((size_t)g_mk.w * (size_t)g_mk.h);
     if (g_mk.glyph) {
@@ -489,7 +652,7 @@ static int maker_load(const char *root) {
         snprintf(path, sizeof(path), "%s/map.txt", dir);
         f = fopen(path, "r");
         if (f) {
-            int row = 0; char mline[1024];
+            int row = 0; char mline[4096];
             while (row < g_mk.h && fgets(mline, sizeof mline, f)) {
                 for (int x = 0; x < g_mk.w && mline[x] && mline[x] != '\n'; x++) g_mk.glyph[row * g_mk.w + x] = mline[x];
                 row++;
@@ -502,16 +665,68 @@ static int maker_load(const char *root) {
     if (f) {
         char mline[256];
         while (fgets(mline, sizeof mline, f)) {
-            if (!strstr(mline, "EXTRUDE")) continue;
+            int is_depth = strstr(mline, "DEPTH") != NULL;
+            if (!is_depth && !strstr(mline, "EXTRUDE")) continue;
             char *bar = strchr(mline, '|'); if (!bar) continue;
             bar++; while (*bar == ' ') bar++;
             char g = *bar; char *bar2 = strchr(bar, '|');
-            if (bar2 && g > 32 && g < 127) { int hv = atoi(bar2 + 1); if (hv > 0 && hv <= 64) g_mk.zh[(unsigned char)g] = (unsigned char)hv; }
+            if (bar2 && g > 32 && g < 127) {
+                char *val = bar2 + 1; while (*val == ' ' || *val == '\t') val++;
+                if (is_depth) { int dv = atoi(val); if (dv > 0 && dv <= 255) { g_mk.depth[(unsigned char)g] = (unsigned char)dv; if (dv > g_mk.zoff) g_mk.zoff = dv; } }
+                else if (strncmp(val, "sprite", 6) == 0) g_mk.draw[(unsigned char)g] = 1;
+                else { int hv = atoi(val); if (hv > 0 && hv <= 255) g_mk.zh[(unsigned char)g] = (unsigned char)hv; else if (hv < 0 && hv >= -255) g_mk.zs[(unsigned char)g] = (unsigned char)(-hv); }
+            }
         }
         fclose(f);
     }
     g_mk.ok = 1;
+    if (!g_ml_dir_override) { snprintf(s_good_dir, sizeof(s_good_dir), "%s", dir); snprintf(s_good_root, sizeof(s_good_root), "%s", root); }
     return 1;
+}
+
+/* LAND ENTITY (owner 2026-10-25: "paint it with the old look but still allow the land to be an entity"): pieces/land_01/state.txt = pos_x pos_y (where the planet page's origin lies on this desk, may be negative), alt (levels the ship climbed: the planet sinks further), src (the desk that holds the planet page).
+ * Every EMPTY cell of the shown desk (no floor tile, no wall tile) takes the cell of the src desk at (x - pos_x, y - pos_y): its floor tile, its glyph (trees / rocks flat, as seen from the ship), and a body 10 + its depth levels deep. The old textured, extruded
+ * terrain look, moved by a number, no book rewrite. Applied to a fresh load of the desk; a changed state reloads the desk first. Assumes the desks of one book share one tile atlas (the skin exports one). */
+static int maker_load(const char *root) {
+    char sp[PATH_BUF], line[256], src[64] = ""; int present = 0, px = 0, py = 0, alt = 0; static char sig[160] = "none"; static int applied_id = -1;
+    snprintf(sp, sizeof(sp), "%s/pieces/land_01/state.txt", root);
+    FILE *f = host_fopen(sp, "r");
+    if (f) { while (fgets(line, sizeof(line), f)) { if (!strncmp(line, "pos_x=", 6)) px = atoi(line + 6); else if (!strncmp(line, "pos_y=", 6)) py = atoi(line + 6); else if (!strncmp(line, "alt=", 4)) alt = atoi(line + 4); else if (!strncmp(line, "src=", 4)) { snprintf(src, sizeof(src), "%s", line + 4); src[strcspn(src, "\r\n")] = 0; } } fclose(f); present = src[0] != 0; }
+    char nsig[160]; if (present) snprintf(nsig, sizeof(nsig), "%d %d %d %s", px, py, alt, src); else snprintf(nsig, sizeof(nsig), "none");
+    int changed = strcmp(nsig, sig) != 0; snprintf(sig, sizeof(sig), "%s", nsig);
+    if (changed) g_mk.key[0] = 0;      /* force a fresh, unmodified load of the desk */
+    int ok = maker_load_base(root);
+    if (!ok) return ok;
+    g_land_box_on = 0;
+    if (!present) { applied_id = g_mk.id; return ok; }
+    { char vq0[PATH_BUF]; snprintf(vq0, sizeof(vq0), "%s/pieces/system/view.pdl", root); if (read_kv_int(vq0, "debug_land", 0)) { g_land_box_on = 1; g_land_box[0] = (float)(px - 16); g_land_box[2] = (float)(py - 16); g_land_box[3] = (float)(px + 32); g_land_box[5] = (float)(py + 32); g_land_box[1] = 0.0f; g_land_box[4] = 34.0f; }      /* the MAP LIMIT (owner 2026-10-25): the planet page and its eight neighbours (48 x 48 cells, direct_max = 16 from the planet), from the planet's underside up past the highest ship altitude; it moves with the land, so the hull touches a wall exactly at the limit */ }
+
+    if (!changed && applied_id == g_mk.id) return ok;
+    applied_id = g_mk.id + 0;
+    char wpath[4352], map_id[128] = "", bv_tmp_d[128]; snprintf(wpath, sizeof(wpath), "%s/pieces/world_01/state.txt", root); bv_world_ids(wpath, map_id, sizeof(map_id), bv_tmp_d, sizeof(bv_tmp_d));
+    char sdir[4352]; snprintf(sdir, sizeof(sdir), "%s/%s", bp_dir(root, map_id), src);
+    MakerAtlas prim = g_mk; memset(&g_mk, 0, sizeof(g_mk)); g_ml_dir_override = sdir; int sok = maker_load_base(root); g_ml_dir_override = NULL;
+    MakerAtlas lnd = g_mk; g_mk = prim;
+    int filled = 0, under_n = 0;
+    if (sok && lnd.cells && lnd.glyph && lnd.w > 0 && g_mk.cells && g_mk.glyph) {
+        if (!g_mk.cdepth) g_mk.cdepth = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1);
+        for (int y = 0; y < g_mk.h; y++) for (int x = 0; x < g_mk.w; x++) {
+            size_t ci = (size_t)y * g_mk.w + x; int hull = g_mk.cells[ci * 2] || g_mk.cells[ci * 2 + 1];
+            int sx = x - px, sy = y - py; if (sx < 0 || sy < 0 || sx >= lnd.w || sy >= lnd.h) continue;
+            size_t si = (size_t)sy * lnd.w + sx; if (!lnd.cells[si * 2]) continue;
+            if (hull) {      /* under the hull: the planet's own centre as the SECOND solid run of the column (one run holds the hull floor), so the planet is whole under the ship (the 'missing centre' error of NIGHT 53) */
+                if (g_mk.under && g_mk.udep && g_mk.usink) { int ud = 10 + (lnd.cdepth ? lnd.cdepth[si] : 0) + (alt > 0 ? alt : 0); if (ud > 16) ud = 16; g_mk.under[ci] = lnd.cells[si * 2]; g_mk.udep[ci] = (unsigned char)ud; g_mk.usink[ci] = (unsigned char)(lnd.glyph[si] == '~' ? 9 : 8); under_n++; g_mk.under_any = 1; g_mk.zoff = g_mk.zoff > ud ? g_mk.zoff : ud; }
+                continue; }
+            char gl = lnd.glyph[si]; if (gl == 'T') gl = 'G'; else if (gl == 'r') gl = 'p';
+            g_mk.cells[ci * 2] = lnd.cells[si * 2]; g_mk.cells[ci * 2 + 1] = 0; g_mk.glyph[ci] = gl; filled++;
+            int d = 10 + (lnd.cdepth ? lnd.cdepth[si] : 0) + (alt > 0 ? alt : 0); if (d > 16) d = 16; if (g_mk.cdepth) { g_mk.cdepth[ci] = (unsigned char)d; g_mk.cdepth_any = 1; } if (d > g_mk.zoff) g_mk.zoff = d;      /* the floor level rises to the body depth, as a baked planet does: without it the sunk columns fall below the grid and nothing shows */
+        }
+        if (alt) for (const char *gp = "~pG"; *gp; gp++) { int z = g_mk.zs[(unsigned char)*gp]; if (z > 0) { z += alt; if (z > 16) z = 16; if (z < 1) z = 1; g_mk.zs[(unsigned char)*gp] = (unsigned char)z; } }
+        g_mk.id++; applied_id = g_mk.id;      /* the GPU path re-uploads on a new id */
+    }
+    { char vq[PATH_BUF]; snprintf(vq, sizeof(vq), "%s/pieces/system/view.pdl", root); if (read_kv_int(vq, "debug_land", 0)) { char lq[PATH_BUF]; snprintf(lq, sizeof(lq), "%s/pieces/system/land_debug.txt", root); FILE *df = fopen(lq, "a"); if (df) { fprintf(df, "overlay sig=%s src_ok=%d filled=%d under=%d zoff=%d zs_G=%d id=%d\n", nsig, sok, filled, under_n, g_mk.zoff, g_mk.zs[(unsigned char)'G'], g_mk.id); fclose(df); } } }      /* debug_land=1 in the desk's view.pdl logs every overlay to pieces/system/land_debug.txt */
+    free(lnd.atlas); free(lnd.cells); free(lnd.cdepth); free(lnd.under); free(lnd.udep); free(lnd.usink); free(lnd.para); free(lnd.glyph);
+    return ok;
 }
 
 static long long read_kv_ll(const char *path, const char *key, long long def) {
@@ -560,6 +775,15 @@ static int default_camera_mode(const char *root) {
     int cfg_default = read_kv_int(cfg, "default_camera_mode", 2);
     if (cfg_default >= 1 && cfg_default <= 4) return cfg_default;
     return 2;
+}
+
+/* default_yaw=<0..359> in the host's pieces/system/arrow_config.txt (owner 2026-11-19, Teario: "player should be facing goal"): the yaw a first / third person camera (modes 1 and 2) starts and resets to. Missing, invalid or a host without the key = 180, exactly the old behaviour, so no other board changes. A side-on level that runs along x faces its goal at 90. Modes 3 and 4 (top-down) keep 180 on purpose. */
+static int default_yaw(const char *root) {
+    if (!root || !root[0]) return 180;
+    char cfg[PATH_BUF];
+    snprintf(cfg, sizeof(cfg), "%s/pieces/system/arrow_config.txt", root);
+    int y = read_kv_int(cfg, "default_yaw", 180);
+    return (y >= 0 && y <= 359) ? y : 180;
 }
 
 static int default_current_z(const char *root) {
@@ -642,6 +866,10 @@ static Vec3 v3_norm(Vec3 a) {
  * tactics-txt's own legend files (seeded by their own button.sh, same
  * place board.txt/entities.txt already get touched) reproduce their
  * EXACT prior hardcoded values - this is a pure refactor. */
+static unsigned char *g_bspr; static size_t g_bspr_cap; static int g_bspr_any; static int g_bspr_thick = 80;      /* building_thickness (percent of a cell, 10..100) */
+      /* building_draw=sprite: per-cell flags of this frame (see render_one_frame) */
+#define BSPR_MAX_BOXES 96      /* building_draw=sprite: boxes spent on building slabs (one per cell per level; the GPU scene holds 128 boxes shared with entities) */
+#define BSPR_MAX_SLOTS 20      /* ... and distinct tile pictures (a model each; 80 models shared with entities) */
 #define MAX_TERRAIN_LEGEND 32
 typedef struct {
     char glyph;
@@ -740,7 +968,7 @@ static const char *terrain_asset_hex(char g) {
  * has_z_manifest() and the ORIGINAL single-slice 2D code below is left
  * completely untouched for that case, zero regression, zero shared
  * mutable state between the two paths. */
-#define MAX_VOXEL_Z 64
+#define MAX_VOXEL_Z 256  /* a column plus its underside. Was 64, which cut a sphere off at the floor. */
 static char g_voxel_air_glyph = '_'; /* real sentinel this project's own
     pc_generate_chunk.c writes for empty space - not yet legend-driven
     (a future terrain_legend.txt "is_air" column would be the real
@@ -853,6 +1081,63 @@ static void load_entities(const char *root) {
     fclose(f);
 }
 
+/* VEHICLE PIECES (owner 2026-10-24: the rpg-space ship - and later the land - is meant to be an ENTITY with an xy, not cells painted into the map; "map should be just blank parallax").
+ * pieces/ship_01/state.txt   pos_x / pos_y (cells, may be fractional), pos_z (world height of the underside), size_x / size_y (footprint in cells), size_h (height)
+ * pieces/ship_01/model.txt   first line `dim X Y Z` (voxels along grid x / height / grid y, Y up to 32, Z up to 8), then one row per voxel `lx ly lz r g b`
+ * The engine draws it as one box carrying a dense voxel model (the same GPU path the hero and the trees use), so moving it is a number in state.txt: no book rewrite, no reload. */
+typedef struct { int lx, ly, lz; unsigned char r, g, b; } VehVox;
+#define VEH_MAX 25      /* ship_01 + veh_1..veh_24 (2026-10-27: 1..9 are the space objects, 10..24 the small voxel things lying in a room: remnants, resource nodes; was 10) */
+#define VEH_VOX 4096
+/* TILE-FACED PIECES (owner 2026-10-27: the skiff is tile cubes with real tile pictures like the ship): a piece may also carry pieces/<name>/tile_model.txt (`dim X Y Z`, then `x y z top side` per CELL, top and
+ * side = tile numbers) and pieces/<name>/tiles.rgba (24 x 24 RGBA tiles, one after the other). The GPU path then draws each cell's faces with those pictures (BvGpuScene.ptex); the voxel model.txt stays as
+ * the fallback for the CPU path and for an engine without this. */
+typedef struct { int dim[3], n, selflit; float x, y, z, sx, sy, sh; VehVox *vox; int tn, tdim[3], tex_n; VehVox *tvox; unsigned char *tex; } VehPiece;
+static VehPiece g_veh[VEH_MAX]; static int g_veh_cnt = 0;
+static const char *veh_name(int k) { static char nm[VEH_MAX][10]; if (k == 0) return "ship_01"; snprintf(nm[k], sizeof nm[k], "veh_%d", k); return nm[k]; }
+static void load_vehicle(const char *root) {      /* every vehicle piece that exists, whose desk= (if given) is the desk on show */
+    g_veh_cnt = 0; char path[PATH_BUF], cur[128] = "";
+    snprintf(path, sizeof(path), "%s/pieces/world_01/state.txt", root); { char bv_tmp_m[128]; bv_world_ids(path, bv_tmp_m, sizeof(bv_tmp_m), cur, sizeof(cur)); }
+    for (int k = 0; k < VEH_MAX; k++) {
+        snprintf(path, sizeof(path), "%s/pieces/%s/state.txt", root, veh_name(k));
+        FILE *f = host_fopen(path, "r"); if (!f) continue;
+        VehPiece P; memset(&P, 0, sizeof P); P.sx = P.sy = P.sh = 1; char line[MAX_LINE], vdesk[128] = ""; int have = 0;
+        while (fgets(line, sizeof(line), f)) {
+            if (!strncmp(line, "pos_x=", 6)) { P.x = (float)atof(line + 6); have |= 1; }
+            else if (!strncmp(line, "pos_y=", 6)) { P.y = (float)atof(line + 6); have |= 2; }
+            else if (!strncmp(line, "pos_z=", 6)) P.z = (float)atof(line + 6);
+            else if (!strncmp(line, "size_x=", 7)) P.sx = (float)atof(line + 7);
+            else if (!strncmp(line, "size_y=", 7)) P.sy = (float)atof(line + 7);
+            else if (!strncmp(line, "size_h=", 7)) P.sh = (float)atof(line + 7);
+            else if (!strncmp(line, "selflit=", 8)) P.selflit = atoi(line + 8);
+            else if (!strncmp(line, "desk=", 5)) { line[strcspn(line, "\r\n")] = 0; snprintf(vdesk, sizeof(vdesk), "%s", line + 5); }
+        }
+        fclose(f); if (have != 3 || (vdesk[0] && strcmp(vdesk, "*") && strcmp(cur, vdesk))) continue;      /* desk=* (owner 2026-10-27: the asteroids and the other ship must draw wherever space is visible, not only on the bridge desk): a piece for every desk */
+        snprintf(path, sizeof(path), "%s/pieces/%s/model.txt", root, veh_name(k));
+        f = host_fopen(path, "r"); if (!f) continue;
+        P.vox = (VehVox *)malloc(sizeof(VehVox) * VEH_VOX); if (!P.vox) { fclose(f); continue; }
+        while (fgets(line, sizeof(line), f)) {
+            int a, b, c, r, g, bl;
+            if (!strncmp(line, "dim ", 4)) { sscanf(line + 4, "%d %d %d", &P.dim[0], &P.dim[1], &P.dim[2]); continue; }
+            if (P.n < VEH_VOX && sscanf(line, "%d %d %d %d %d %d", &a, &b, &c, &r, &g, &bl) == 6) { VehVox *v = &P.vox[P.n++]; v->lx = a; v->ly = b; v->lz = c; v->r = (unsigned char)r; v->g = (unsigned char)g; v->b = (unsigned char)bl; }
+        }
+        fclose(f);
+        if (P.n > 0 && P.dim[0] > 0 && P.dim[1] > 0 && P.dim[2] > 0) {
+            char tp[PATH_BUF]; snprintf(tp, sizeof(tp), "%s/pieces/%s/tile_model.txt", root, veh_name(k)); FILE *tf = host_fopen(tp, "r");
+            if (tf) { VehVox *tv = (VehVox *)malloc(sizeof(VehVox) * 1024); int tn = 0, td[3] = {0, 0, 0};
+                while (tv && fgets(line, sizeof(line), tf)) { int a, b, c, tt, ts;
+                    if (!strncmp(line, "dim ", 4)) { sscanf(line + 4, "%d %d %d", &td[0], &td[1], &td[2]); continue; }
+                    if (tn < 1024 && sscanf(line, "%d %d %d %d %d", &a, &b, &c, &tt, &ts) == 5 && tt >= 0 && tt < 128 && ts >= 0 && ts < 128) { tv[tn].lx = a; tv[tn].ly = b; tv[tn].lz = c; tv[tn].r = (unsigned char)tt; tv[tn].g = (unsigned char)ts; tv[tn].b = 0; tn++; } }
+                fclose(tf);
+                snprintf(tp, sizeof(tp), "%s/pieces/%s/tiles.rgba", root, veh_name(k)); FILE *xf = host_fopen(tp, "rb"); unsigned char *tex = NULL; int tex_n = 0;
+                if (xf) { tex = (unsigned char *)malloc(32 * 24 * 24 * 4); if (tex) { size_t got = fread(tex, 1, 32 * 24 * 24 * 4, xf); tex_n = (int)(got / (24 * 24 * 4)); } fclose(xf); }
+                if (tv && tex && tn > 0 && tex_n > 0 && td[0] > 0 && td[1] > 0 && td[2] > 0) { P.tn = tn; P.tdim[0] = td[0]; P.tdim[1] = td[1]; P.tdim[2] = td[2]; P.tvox = tv; P.tex = tex; P.tex_n = tex_n; }
+                else { free(tv); free(tex); } }
+            g_veh[g_veh_cnt++] = P;
+        } else free(P.vox);
+    }
+}
+static void free_vehicles(void) { for (int k = 0; k < g_veh_cnt; k++) { free(g_veh[k].vox); free(g_veh[k].tvox); free(g_veh[k].tex); } g_veh_cnt = 0; }
+
 /* Real xelector cursor marker, added 2026-08-03 (direct user report:
  * "everything looks really great but i cant see the xelector indicator
  * anymore"). Root cause: the OLD selector-highlight code only ever lit
@@ -913,8 +1198,47 @@ static CelestialBody load_celestial_body(const char *root, const char *entity_id
 static int page_row_meta(const char *house, const char *want, int *cx, int *cy,
                          char *glyph, int glen, int *tail);
 static int page_named_cells(const char *house, const char *want, int *xs, int *ys, int max);
+static void bv_set_kv_int(const char *path, const char *key, int val);
+/* D118 (2026-11-22): a GAME-DRIVEN token (a row of the shown desk's events.txt: "x y r g b <name> ...", moved by the game's driver, no engine piece) that the xelector POSSESSES. The game moves it after the
+ * forwarded keys, so the xelector (outline cube, HUD pos, 2D cursor) must follow it: the ENGINE owns the per-frame read, so it re-reads the token row here and writes the xelector's own pos_x/pos_y (the one authority,
+ * the same file the arrow keys write). Returns 1 and the cell when poss names such a token. */
+static int g_tf_set = 0, g_tf_x = 0, g_tf_y = 0;      /* D118: this frame the xelector followed a possessed token to g_tf_x,g_tf_y */
+static void ev_snap_take(const char *root) {      /* D119: call once per frame, before load_xelector() */
+    free(g_ev_snap); g_ev_snap = NULL; g_ev_snap_len = 0; g_ev_snap_path[0] = 0;
+#ifndef BV_NO_EV_SNAP
+    char wp[PATH_BUF], mid[128] = "", did[128] = "";
+    snprintf(wp, sizeof wp, "%s/pieces/world_01/state.txt", root); bv_world_ids(wp, mid, sizeof mid, did, sizeof did);
+    if (!mid[0] || !did[0] || strchr(mid, '/') || strchr(did, '/')) return;
+    snprintf(g_ev_snap_path, sizeof g_ev_snap_path, "%s/%s/events.txt", bp_dir(root, mid), did);
+    FILE *f = host_fopen(g_ev_snap_path, "r"); if (!f) { g_ev_snap_path[0] = 0; return; }
+    size_t cap = 4096, n = 0; char *b = (char *)malloc(cap); if (!b) { fclose(f); g_ev_snap_path[0] = 0; return; }
+    for (;;) { size_t r = fread(b + n, 1, cap - n, f); n += r; if (n < cap) break; cap *= 2; char *nb = (char *)realloc(b, cap); if (!nb) break; b = nb; }
+    fclose(f); g_ev_snap = b; g_ev_snap_len = n;
+#else
+    (void)root;
+#endif
+}
+static int desk_token_cell(const char *root, const char *poss, int *tx, int *ty) {
+    if (!root || !poss || !poss[0] || !strcmp(poss, "none") || !strcmp(poss, ".") || !strcmp(poss, "hero_01") || strchr(poss, '/') || strstr(poss, "..")) return 0;
+    char pp[PATH_BUF]; snprintf(pp, sizeof pp, "%s/pieces/%s/state.txt", root, poss);
+    if (access(pp, F_OK) == 0) return 0;      /* an engine piece: the existing piece rules own it */
+    char wp[PATH_BUF], mid[128] = "", did[128] = "", ep[PATH_BUF], ln[256];
+    snprintf(wp, sizeof wp, "%s/pieces/world_01/state.txt", root); bv_world_ids(wp, mid, sizeof mid, did, sizeof did);
+    if (!mid[0] || !did[0] || strchr(mid, '/') || strchr(did, '/')) return 0;
+    snprintf(ep, sizeof ep, "%s/%s/events.txt", bp_dir(root, mid), did);
+    FILE *f;
+#ifndef BV_NO_EV_SNAP
+    if (g_ev_snap && !strcmp(g_ev_snap_path, ep)) f = fmemopen(g_ev_snap, g_ev_snap_len, "r"); else
+#endif
+    f = host_fopen(ep, "r");
+    if (!f) return 0;
+    int found = 0;
+    while (!found && fgets(ln, sizeof ln, f)) { int ex, ey, r, g, b; char nm[64]; if (sscanf(ln, "%d %d %d %d %d %63s", &ex, &ey, &r, &g, &b, nm) == 6 && !strcmp(nm, poss)) { *tx = ex; *ty = ey; found = 1; } }
+    fclose(f); return found;
+}
 static void load_xelector(const char *root) {
     g_xelector_present = 0;
+    g_tf_set = 0;
     g_xelector_possessed_id[0] = '\0';
     int cx = 0, cy = 0, cz = 0;
     char glyph[64] = "";
@@ -927,6 +1251,15 @@ static void load_xelector(const char *root) {
             if (page_named_cells(house_root, g_xelector_possessed_id, xs, ys, 4) > 0) {
                 g_xelector_x = xs[0];
                 g_xelector_y = ys[0];
+            }
+        }
+        {   /* source=game (S3b-2): x/y come from the page, but a page row carries no height; the board keeps its own selector level */
+            char gp[PATH_BUF];
+            if (house_root[0] && page_bound_pdl(house_root, gp, sizeof(gp)) == 2) {
+                char zp[PATH_BUF];
+                snprintf(zp, sizeof(zp), "%s/pieces/xelector_01/state.txt", root);
+                int pz = bvr_kv_int(zp, "pos_z", -9999);
+                if (pz != -9999) g_xelector_z = pz;
             }
         }
         g_xelector_present = 1;
@@ -948,6 +1281,15 @@ static void load_xelector(const char *root) {
     }
     fclose(f);
     g_xelector_present = (have_x && have_y && have_z);
+#ifndef BV_NO_TOKEN_FOLLOW
+    {   int tx, ty;   /* D118: follow a possessed game-driven token (see desk_token_cell) */
+        if (g_xelector_present && desk_token_cell(root, g_xelector_possessed_id, &tx, &ty) && (tx != g_xelector_x || ty != g_xelector_y)) {
+            g_xelector_x = tx; g_xelector_y = ty;
+            bv_set_kv_int(path, "pos_x", tx); bv_set_kv_int(path, "pos_y", ty);
+            g_tf_set = 1; g_tf_x = tx; g_tf_y = ty;      /* the session bv_state.txt (selector_x/y: the HUD pos) is written where it is read, below */
+        }
+    }
+#endif
 }
 
 /* Real hero marker, added 2026-08-03 (direct user report: "i still dont
@@ -1089,7 +1431,7 @@ static void load_hero(const char *root) {
     g_hero_present = 0;
     char bound[PATH_BUF];
     /* A desk page does not carry the piececraft hero. */
-    if (house_root[0] && page_bound_pdl(house_root, bound, sizeof(bound)) > 0) return;
+    if (house_root[0] && page_bound_pdl(house_root, bound, sizeof(bound)) == 1) return;
     int xs[4], ys[4];
     if (page_named_cells(house_root, "hero_01", xs, ys, 4) > 0) {
         char sp[PATH_BUF];
@@ -1594,7 +1936,7 @@ static int load_sprite_template(const char *fullpath, const char *id) {
 
 static void place_desk_sprites(int z) {
     char pdl[PATH_BUF];
-    if (page_bound_pdl(house_root, pdl, sizeof(pdl)) <= 0) return;
+    if (page_bound_pdl(house_root, pdl, sizeof(pdl)) != 1) return;
     FILE *f = host_fopen(pdl, "r");
     if (!f) return;
     char line[MAX_LINE];
@@ -1641,7 +1983,7 @@ static void load_phymoji_world_entities(const char *root) {
      * default_current_z() is the stable "where the world's ground is" (one below the hero's own z), not the
      * viewed slice. (Still follows the hero if the hero itself changes level; a per-entity z belongs in the
      * page row and is the real fix - see 18.pc-hq/IN-GAME-LAYOUTS-PLAN.md part 3 note.) */
-    int desk_page = house_root[0] && page_bound_pdl(house_root, bound, sizeof(bound)) > 0;
+    int desk_page = house_root[0] && page_bound_pdl(house_root, bound, sizeof(bound)) == 1;
     /* A desk page is ONE floor layer (index 0), so its entities stand on top of it (z = 1). default_current_z() is the chunk
      * world's ground (hero pos_z - 1 = 16): used for a desk page it left every entity 16 voxels above the floor. */
     int z = desk_page ? 1 : default_current_z(root);
@@ -2138,6 +2480,12 @@ static void hud_pdl_str(const char *pdl_path, const char *name, char *out, size_
     }
     fclose(f);
 }
+/* the xelector's look in 3D (owner 2026-11-04): the wire-box COLOUR, lighter while it controls an entity (the box has no thickness knob; the px rows are 2D only). Cached: view.pdl is re-read at most every 60 frames or when the possessed id changes. */
+static XelLook xel_look_3d(const char *view_pdl) {
+    static XelLook cache; static char last_poss[64] = "\x01"; static int age = 999;
+    if (age < 60 && !strcmp(last_poss, g_xelector_possessed_id)) { age++; return cache; }
+    char fr[40] = "", cr[40] = ""; hud_pdl_str(view_pdl, "xelector_free_rgb", fr, sizeof fr, ""); hud_pdl_str(view_pdl, "xelector_ctl_rgb", cr, sizeof cr, "");
+    cache = xel_look_pick(xel_look_controlling(g_xelector_possessed_id), fr, "", cr, ""); snprintf(last_poss, sizeof last_poss, "%s", g_xelector_possessed_id); age = 0; return cache; }
 
 /* Cheap always-on fps (no BV_HAVE_GPU dependency - this file's own
  * bv_now_ms_ profiling helper is GPU-only). One static last-timestamp,
@@ -2170,7 +2518,26 @@ static int bv_hud_fps(void) {
 static char (*g_mm_board3d)[MAX_BOARD_DIM][MAX_BOARD_DIM] = NULL;
 static int (*g_mm_col_top)[MAX_BOARD_DIM] = NULL;
 static int g_mm_board_w = 0, g_mm_board_h = 0, g_mm_selx = 0, g_mm_sely = 0;
+/* Maker pages draw the cells file, not the glyph board. The corner map reads those cells directly, including a page wider than MAX_BOARD_DIM. */
+static int g_mm_maker = 0;
+#include "bv_minimap_fit.h"
+#include "bv_piece_flag.h"
+#include "bv_rig.h"      /* box-limb rig: an event whose charset starts with rig: is six boxes (BOOK 16.game/BOX-LIMB-RIG-FOR-WALKING-CHARACTERS-2026-11-25.md) */
+#include "bv_rig_anim_draw.h"   /* schema-2 rig (PART/ANIM/TRACK/STATE rows in rig_<name>.pdl): the same pure evaluator rig_pose_op tests (decision D140, stage 1) */
+/* the CAMERA on the minimap (owner 2026-10-27: 'camera position should show on minimap (yellow) + view cone'): eye and the ground direction it looks along, in board cells; set with the other minimap data */
+static double g_mm_cam_x = 0, g_mm_cam_z = 0, g_mm_cam_dx = 0, g_mm_cam_dz = 0; static int g_mm_cam_ok = 0;
+/* Where the corner map was last painted, so a click on it can be turned back into a page cell (2026-11-17, owner: "when i click on mini map, it moves my cam / xelector there"). Set by bv_draw_minimap
+ * (valid = 0 when no map was drawn), read by bv_ray_click. The cell maths is bv_minimap_cell in bv_minimap_fit.h (harness minimap_fit). */
+static struct { int valid, x, y, w, h, cellpx, wx0, wy0, ww, wh, fw, fh, pw, ph; } g_mm_hit;
+static int g_mm_click = 0;      /* 1 while the click being handled landed on the corner map (read by the callers that move the camera) */
 static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int text_right_anchor, int text_block_h);
+/* The corner map is sized by the PAINTED page (g_mk.w x g_mk.h) when there is one, not by the 3D glyph board (<= 256). The full frame AND the click's HUD-only repaint (bv_repaint_hud_only)
+ * must both call this: the repaint used the glyph-board size, so after any click the map turned square, cropped to the page's top-left and pinned the eye to the right edge
+ * (owner 2026-11-16: "scale / crop is weird again"; reproduced with a scratch session, before/after in CENTROID-TEST-AND-LIVE). Pass the flag of the last full frame. */
+static void bv_mm_page_dims(int maker_ground) {
+    g_mm_maker = 0;
+    if (maker_ground && g_mk.ok && g_mk.w > 0 && g_mk.h > 0 && g_mk.w <= 512 && g_mk.h <= 512 && g_mk.cells) { g_mm_maker = 1; g_mm_board_w = g_mk.w; g_mm_board_h = g_mk.h; }
+}
 
 /* REAL FIX 2026-09-30, direct live report ("hud/mini map still isn't
  * moving to accommodate smaller window... they should size dynamically
@@ -2244,7 +2611,7 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
     if (hud_pdl_int(pdl, "hud_zlevel", 1) && n < 8)
         snprintf(lines[n++], sizeof(lines[0]), "z=%d", hud_level);
     if (hud_pdl_int(pdl, "hud_possess", 1) && n < 8)
-        snprintf(lines[n++], sizeof(lines[0]), "poss %s", g_hero_present ? "hero_01" : "-");
+        snprintf(lines[n++], sizeof(lines[0]), "poss %s", xel_look_controlling(g_xelector_possessed_id) ? g_xelector_possessed_id : "-");      /* 2026-11-04: the xelector's own possessed_id (it used to print g_hero_present, which said "-" while state.txt said possessed_id=hero_01) */
     if (hud_pdl_int(pdl, "hud_pick", 1) && n < 8) {
         char pickp[PATH_BUF], kind[32] = "-", id[64] = "-";
         snprintf(pickp, sizeof(pickp), "%s/pieces/display/pick.txt", game_root);
@@ -2293,8 +2660,7 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
         if (strcmp(source, "board") == 0 || !book[0] || !page[0]) {
             char worldp[PATH_BUF];
             snprintf(worldp, sizeof(worldp), "%s/pieces/world_01/state.txt", game_root);
-            read_kv_str(worldp, "map_id", book, sizeof(book));
-            read_kv_str(worldp, "desk_id", page, sizeof(page));
+            bv_world_ids(worldp, book, sizeof(book), page, sizeof(page));
         }
         if (!book[0]) snprintf(book, sizeof(book), "-");
         if (!page[0]) snprintf(page, sizeof(page), "-");
@@ -2365,6 +2731,82 @@ static void bv_fill_rect(int x0, int y0, int x1, int y1, unsigned char r, unsign
         }
 }
 
+/* First-person VIEW MODEL (owner 2026-11-26: "can't it just use the real arm"). Minecraft draws the hand in first person as its own small model fixed to the camera, because the body's arm hangs outside the
+ * view; so does this: Asa's right arm (the rig's 4x12x4 limb, sleeve colour from rig_<name>.pdl `arm`, hand = its `head` skin) as real 3D boxes in CAMERA space, rotated, perspective-projected with the engine's
+ * own focal length and face-lit (top light, front mid, side dark), painted over the finished frame in camera mode 1 only. The held item is built from the same boxes in the arm's frame: a tool = handle + head,
+ * anything else = a cube in the block's colour. Input: <root>/pieces/system/held.txt, a PROJECTION the game driver writes (item=, swing= CLOCK_MONOTONIC ms of the last mine/place press, skin=r,g,b, sleeve=r,g,b);
+ * no held.txt = no arm. A 300 ms swing tips the arm up and brings it toward the centre. A CPU rasteriser on purpose: boxes in the GPU scene are axis-aligned and cannot turn with the camera. */
+typedef struct { double x, y, z; } VmV;
+static VmV vm_add(VmV a, VmV b) { VmV r = { a.x + b.x, a.y + b.y, a.z + b.z }; return r; }
+static VmV vm_mul(VmV a, double k) { VmV r = { a.x * k, a.y * k, a.z * k }; return r; }
+static double vm_dot(VmV a, VmV b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static VmV vm_cross(VmV a, VmV b) { VmV r = { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x }; return r; }
+static VmV vm_norm(VmV a) { double l = sqrt(vm_dot(a, a)); if (l < 1e-9) l = 1; return vm_mul(a, 1.0 / l); }
+static void vm_poly(const double sx[4], const double sy[4], unsigned char r, unsigned char g, unsigned char b) {      /* a convex quad, one scanline at a time */
+    double y0 = sy[0], y1 = sy[0]; for (int i = 1; i < 4; i++) { if (sy[i] < y0) y0 = sy[i]; if (sy[i] > y1) y1 = sy[i]; }
+    for (int y = (int)floor(y0); y <= (int)ceil(y1); y++) { double xa = 1e9, xb = -1e9; double yy = y + 0.5;
+        for (int i = 0; i < 4; i++) { int j = (i + 1) & 3; double ya = sy[i], yb = sy[j]; if ((yy < ya && yy < yb) || (yy > ya && yy > yb) || ya == yb) continue;
+            double t = (yy - ya) / (yb - ya), x = sx[i] + (sx[j] - sx[i]) * t; if (x < xa) xa = x; if (x > xb) xb = x; }
+        if (xa <= xb) bv_fill_rect((int)floor(xa), y, (int)ceil(xb), y + 1, r, g, b); }
+}
+/* one box in the arm's frame: origin o, axes ax (right) ay (up) az (along the arm); extents u0..u1, v0..v1, w0..w1; the three faces that face the camera, lit from the upper left */
+static void vm_box(VmV o, VmV ax, VmV ay, VmV az, double u0, double u1, double v0, double v1, double w0, double w1, unsigned char r, unsigned char g, unsigned char b, double focal) {
+    VmV P[8]; for (int i = 0; i < 8; i++) { double u = (i & 1) ? u1 : u0, v = (i & 2) ? v1 : v0, w = (i & 4) ? w1 : w0; P[i] = vm_add(o, vm_add(vm_mul(ax, u), vm_add(vm_mul(ay, v), vm_mul(az, w)))); }
+    static const int F[6][4] = { {0,1,3,2}, {4,6,7,5}, {0,4,5,1}, {2,3,7,6}, {0,2,6,4}, {1,5,7,3} };      /* -w +w? by corner bits: w faces first, then v, then u */
+    const VmV N[6] = { vm_mul(az, -1), az, vm_mul(ay, -1), ay, vm_mul(ax, -1), ax }; const VmV L = vm_norm((VmV){ -0.35, 0.8, -0.45 });
+    for (int f = 0; f < 6; f++) { VmV c = { 0, 0, 0 }; for (int k = 0; k < 4; k++) c = vm_add(c, P[F[f][k]]); c = vm_mul(c, 0.25);
+        if (vm_dot(N[f], c) >= 0) continue;                       /* facing away from the eye at the origin */
+        double sx[4], sy[4]; int ok = 1; for (int k = 0; k < 4; k++) { VmV p = P[F[f][k]]; if (p.z < 0.06) { ok = 0; break; } sx[k] = g_fw * 0.5 + focal * p.x / p.z; sy[k] = g_fh * 0.5 - focal * p.y / p.z; }
+        if (!ok) continue;
+        double sh = 0.58 + 0.42 * (vm_dot(N[f], L) * 0.5 + 0.5); if (sh > 1.15) sh = 1.15;
+        int rr = (int)(r * sh), gg = (int)(g * sh), bb = (int)(b * sh); vm_poly(sx, sy, (unsigned char)(rr > 255 ? 255 : rr), (unsigned char)(gg > 255 ? 255 : gg), (unsigned char)(bb > 255 ? 255 : bb)); }
+}
+static void bv_hand_color(const char *it, unsigned char *r, unsigned char *g, unsigned char *b) {
+    static const struct { const char *n; unsigned char r, g, b; } T[] = { {"dirt",121,85,58}, {"grass",90,150,60}, {"stone",125,125,125}, {"cobble",110,110,110}, {"wood",110,85,50}, {"log",100,75,45},
+        {"plank",170,130,75}, {"sand",219,205,140}, {"water",60,90,200}, {"brick",150,80,70}, {"leaf",50,120,40} };
+    for (size_t i = 0; i < sizeof T / sizeof T[0]; i++) if (strstr(it, T[i].n)) { *r = T[i].r; *g = T[i].g; *b = T[i].b; return; }
+    unsigned h = 7; for (const char *p = it; *p; p++) h = h * 31 + (unsigned char)*p; *r = 90 + h % 120; *g = 90 + (h >> 8) % 120; *b = 90 + (h >> 16) % 120;
+}
+static void bv_draw_hand(const char *root) {
+    static char cached_root[PATH_BUF], item[48], shape[16]; static long long swing = 0; static int have = 0, skin[3] = { 249, 193, 157 }, slv[3] = { 64, 72, 67 }; static struct timespec last;
+    struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now); long long now_ms = (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+    long long since = (long long)(now.tv_sec - last.tv_sec) * 1000 + (now.tv_nsec - last.tv_nsec) / 1000000;
+    if (!g_fbuf || !root || !root[0]) return;
+    if (strcmp(cached_root, root) || since > 150 || since < 0) {
+        snprintf(cached_root, sizeof cached_root, "%s", root); last = now; have = 0; item[0] = 0; shape[0] = 0; swing = 0;
+        char p[PATH_BUF], l[96]; snprintf(p, sizeof p, "%s/pieces/system/held.txt", root); FILE *f = fopen(p, "r");
+        if (f) { have = 1; while (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (!strncmp(l, "item=", 5)) snprintf(item, sizeof item, "%s", l + 5); else if (!strncmp(l, "shape=", 6)) snprintf(shape, sizeof shape, "%s", l + 6); else if (!strncmp(l, "swing=", 6)) swing = atoll(l + 6);
+                else if (!strncmp(l, "skin=", 5)) sscanf(l + 5, "%d,%d,%d", &skin[0], &skin[1], &skin[2]); else if (!strncmp(l, "sleeve=", 7)) sscanf(l + 7, "%d,%d,%d", &slv[0], &slv[1], &slv[2]); } fclose(f); }
+    }
+    if (!have) return;
+    double focal = (g_fh / 2.0) / tan(g_fov_deg * M_PI_LOCAL / 360.0);
+    double sw = 0; long long dt = now_ms - swing; if (swing > 0 && dt >= 0 && dt < 300) sw = sin(M_PI_LOCAL * (double)dt / 300.0);
+    /* the arm: its shoulder end low and right of the eye, pointing forward, a little up and in; the swing tips it up and toward the centre */
+    VmV az = vm_norm((VmV){ -0.30 - 0.45 * sw, 0.38 + 1.10 * sw, 1.0 }); VmV ax = vm_norm(vm_cross((VmV){ 0, 1, 0 }, az)); VmV ay = vm_cross(az, ax);
+    VmV o = { 0.46 - 0.30 * sw, -0.50 + 0.20 * sw, 0.38 + 0.14 * sw };
+    const double A = 0.115, LEN = 0.66;                           /* Minecraft's arm is 4 x 12 x 4: a quarter as wide as it is long (half width 0.115 here) */
+    vm_box(o, ax, ay, az, -A, A, -A, A, LEN * 0.52, LEN, (unsigned char)skin[0], (unsigned char)skin[1], (unsigned char)skin[2], focal);      /* the hand end: skin */
+    vm_box(o, ax, ay, az, -A, A, -A, A, 0.0, LEN * 0.52, (unsigned char)slv[0], (unsigned char)slv[1], (unsigned char)slv[2], focal);          /* the sleeve */
+    VmV hand = vm_add(o, vm_mul(az, LEN * 0.92)); int tool = strstr(item, "axe") || strstr(item, "shovel") || strstr(item, "pick") || strstr(item, "sword") || strstr(item, "hoe");
+    if (shape[0]) {      /* A GUN (rmmc D158 D159; the driver writes shape= from the item's GUN row: pistol, rifle, tube, flame, water): boxes in the hand's frame, a muzzle flash / flame / water jet for the length of the swing */
+        long long gdt = now_ms - swing; int fl = (swing > 0 && gdt >= 0 && gdt < 300); double fi = fl ? 1.0 - (double)gdt / 300.0 : 0.0;
+        if (!strcmp(shape, "tube")) { vm_box(hand, ax, ay, az, -0.10, 0.10, -0.06, 0.14, -0.30, 0.95, 88, 110, 64, focal); vm_box(hand, ax, ay, az, -0.12, 0.12, -0.08, 0.16, 0.85, 1.00, 50, 60, 40, focal); vm_box(hand, ax, ay, az, -0.03, 0.03, -0.20, -0.06, 0.10, 0.30, 60, 50, 40, focal);
+            if (fl) { vm_box(hand, ax, ay, az, -0.16 * (1.2 - fi), 0.16 * (1.2 - fi), 0.0, 0.26, 1.0, 1.0 + 0.5 * (1.3 - fi), 255, 170, 50, focal); vm_box(hand, ax, ay, az, -0.08, 0.08, 0.03, 0.17, 1.0, 1.4, 255, 240, 160, focal); } }
+        else if (!strcmp(shape, "rifle")) { vm_box(hand, ax, ay, az, -0.04, 0.04, -0.06, 0.06, -0.20, 0.50, 44, 44, 52, focal); vm_box(hand, ax, ay, az, -0.02, 0.02, 0.0, 0.04, 0.50, 0.95, 150, 154, 164, focal); vm_box(hand, ax, ay, az, -0.025, 0.025, -0.20, -0.06, 0.10, 0.22, 60, 62, 70, focal); vm_box(hand, ax, ay, az, -0.03, 0.03, -0.12, -0.04, -0.15, -0.02, 140, 92, 46, focal);
+            if (fl) { vm_box(hand, ax, ay, az, -0.045 * (0.6 + fi), 0.045 * (0.6 + fi), -0.005, 0.055, 0.95, 1.05 + 0.15 * fi, 255, 230, 100, focal); } }
+        else if (!strcmp(shape, "flame")) { vm_box(hand, ax, ay, az, -0.08, 0.08, -0.20, -0.02, -0.12, 0.22, 214, 96, 34, focal); vm_box(hand, ax, ay, az, -0.035, 0.035, -0.03, 0.06, -0.05, 0.60, 44, 44, 52, focal); vm_box(hand, ax, ay, az, -0.045, 0.045, -0.04, 0.07, 0.60, 0.70, 150, 154, 164, focal);
+            if (fl) { for (int q = 0; q < 5; q++) { double s0 = 0.70 + 0.18 * q, wd = 0.04 + 0.05 * q; vm_box(hand, ax, ay, az, -wd, wd, -wd * 0.6 + 0.02 * q, wd * 0.9 + 0.03 * q, s0, s0 + 0.2, q % 2 ? 255 : 240, q % 2 ? 214 : 120, q % 2 ? 70 : 30, focal); } } }
+        else if (!strcmp(shape, "water")) { vm_box(hand, ax, ay, az, -0.05, 0.05, -0.06, 0.08, -0.10, 0.40, 60, 110, 214, focal); vm_box(hand, ax, ay, az, -0.035, 0.035, -0.02, 0.05, 0.40, 0.62, 150, 196, 250, focal); vm_box(hand, ax, ay, az, -0.03, 0.03, -0.18, -0.06, -0.02, 0.10, 90, 140, 230, focal);
+            if (fl) { for (int q = 0; q < 6; q++) { double s0 = 0.62 + 0.2 * q; vm_box(hand, ax, ay, az, -0.025 - 0.01 * q, 0.025 + 0.01 * q, -0.02 - 0.02 * q * q * 0.12, 0.04 - 0.02 * q * q * 0.12, s0, s0 + 0.14, 150, 200, 255, focal); } } }
+        else { vm_box(hand, ax, ay, az, -0.04, 0.04, -0.05, 0.06, -0.12, 0.28, 44, 44, 52, focal); vm_box(hand, ax, ay, az, -0.02, 0.02, 0.0, 0.04, 0.28, 0.52, 150, 154, 164, focal); vm_box(hand, ax, ay, az, -0.03, 0.03, -0.17, -0.05, -0.10, 0.06, 140, 92, 46, focal);
+            if (fl) { vm_box(hand, ax, ay, az, -0.04 * (0.6 + fi), 0.04 * (0.6 + fi), -0.005, 0.05, 0.52, 0.62 + 0.12 * fi, 255, 230, 100, focal); } }
+    } else
+    if (tool) { vm_box(hand, ax, ay, az, -0.03, 0.03, -0.03, 0.03, -0.05, 0.50, 120, 85, 45, focal);                                            /* the handle */
+        vm_box(hand, ax, ay, az, -0.02, 0.02, 0.05, 0.30, 0.40, 0.55, 165, 170, 175, focal); }                                                  /* the head, across the end of the handle */
+    else if (item[0]) { unsigned char r, g, b; bv_hand_color(item, &r, &g, &b); VmV top = vm_add(hand, vm_add(vm_mul(ay, 0.0), vm_mul(az, 0.0)));
+        vm_box(top, ax, ay, az, -0.15, 0.15, 0.115, 0.43, -0.05, 0.25, r, g, b, focal); }                                                      /* a block held on the hand */
+}
+
 /* Milestone C - 3D-view minimap (BV-HUD-TEXT-OVERLAY-AND-MINIMAP.md
  * §4b). Reuses render_one_frame()'s OWN col_top[][] empty-space-skip
  * precompute (mc-speed-algos.md) - no second scan, no new geometry.
@@ -2374,6 +2816,7 @@ static void bv_fill_rect(int x0, int y0, int x1, int y1, unsigned char r, unsign
  * none), so the minimap stacks below it in the same corner instead of
  * overlapping. */
 static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int text_right_anchor, int text_block_h) {
+    g_mm_hit.valid = 0;
     if (!hud_pdl_int(pdl, "hud_minimap", 1)) return;
     if (g_mm_board_w <= 0 || g_mm_board_h <= 0) return;
 
@@ -2403,16 +2846,28 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
      * pad now uses, so it shrinks to fit instead of vanishing. */
     max_px = (int)(max_px * cscale);
     if (max_px < 24) max_px = 24;
-    int cellpx = px_per_col;
-    while (cellpx > 1 && (g_mm_board_w * cellpx > max_px || g_mm_board_h * cellpx > max_px)) cellpx--;
-
-    int mm_w = g_mm_board_w * cellpx, mm_h = g_mm_board_h * cellpx;
+    /* THE MAP IS BIGGER THAN THE DESK (owner 2026-10-27: 'minimap isn't moving view finder to accommodate bigger map ... should have ability to do both'). Two knobs in hud.pdl, both off by default (0 = the old desk-only minimap):
+     *   minimap_margin N   show N extra cells on every side of the desk (the land of a 16 x 16 desk with margin 16 is 48 x 48), so the camera and the objects outside the desk are on the map;
+     *   minimap_follow 1   show only a window of minimap_view cells (default 24) that follows the camera, clamped to that area, so a big map stays readable at a small size.
+     * The size itself is minimap_max_px / minimap_px_per_col as before. */
+    int mm_margin = hud_pdl_int(pdl, "minimap_margin", 0); if (mm_margin < 0) mm_margin = 0; if (mm_margin > 64) mm_margin = 64;
+    int wx0 = -mm_margin, wy0 = -mm_margin, ww = g_mm_board_w + 2 * mm_margin, wh = g_mm_board_h + 2 * mm_margin;
+    if (hud_pdl_int(pdl, "minimap_follow", 0) && g_mm_cam_ok) {
+        int view = hud_pdl_int(pdl, "minimap_view", 24); if (view < 4) view = 4;
+        int vw = view < ww ? view : ww, vh = view < wh ? view : wh, cx0 = (int)floor(g_mm_cam_x) - vw / 2, cy0 = (int)floor(g_mm_cam_z) - vh / 2;
+        if (cx0 < wx0) cx0 = wx0; if (cx0 > wx0 + ww - vw) cx0 = wx0 + ww - vw; if (cy0 < wy0) cy0 = wy0; if (cy0 > wy0 + wh - vh) cy0 = wy0 + wh - vh;
+        wx0 = cx0; wy0 = cy0; ww = vw; wh = vh;
+    }
+    int cellpx = 0, mm_w = 0, mm_h = 0;
+    bv_minimap_box(ww, wh, px_per_col, max_px, &mm_w, &mm_h, &cellpx);
     if (mm_w <= 0 || mm_h <= 0 || mm_w > g_fw || mm_h > g_fh) return;
 
     int mm_y = top_anchor ? (pad + text_block_h) : (g_fh - pad - mm_h - text_block_h);
     int mm_x = right_anchor ? (g_fw - mm_w - pad) : pad;
     if (mm_x < 0) mm_x = 0;
     if (mm_y < 0) mm_y = 0;
+    g_mm_hit.valid = 1; g_mm_hit.x = mm_x; g_mm_hit.y = mm_y; g_mm_hit.w = mm_w; g_mm_hit.h = mm_h; g_mm_hit.cellpx = cellpx;
+    g_mm_hit.wx0 = wx0; g_mm_hit.wy0 = wy0; g_mm_hit.ww = ww; g_mm_hit.wh = wh; g_mm_hit.fw = g_fw; g_mm_hit.fh = g_fh; g_mm_hit.pw = g_mm_board_w; g_mm_hit.ph = g_mm_board_h;
 
     /* Real, new (direct user report: "the minimap is fliped along
      * vertical axis. chicken in on right in minimap but left in real
@@ -2436,18 +2891,44 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
     bv_fill_rect(mm_x - 2, mm_y - 2, mm_x - 1, mm_y + mm_h + 2, 150, 150, 160);
     bv_fill_rect(mm_x + mm_w + 1, mm_y - 2, mm_x + mm_w + 2, mm_y + mm_h + 2, 150, 150, 160);
 
-    for (int row = 0; row < g_mm_board_h; row++) {
-        for (int col = 0; col < g_mm_board_w; col++) {
-            int lvl = g_mm_col_top[row][col];
+    /* Real tile colours (2026-11-16, owner: "why dont i see snow on mini map?" on ark-age and live): one average colour per atlas slot, rebuilt only when the atlas is reloaded
+     * (g_mk.id changes on every reload, including a skin swap). A cell paints the colour of its wall tile, else its floor tile; the old flat colours stay as the fallback. */
+    static unsigned char s_mm_col[1024][3]; static unsigned char s_mm_has[1024]; static int s_mm_id = -1;
+    if (g_mm_maker && g_mk.atlas && g_mk.id != s_mm_id) {
+        int nt = g_mk.tiles < 1024 ? g_mk.tiles : 1024;
+        memset(s_mm_has, 0, sizeof s_mm_has);
+        for (int s = 1; s < nt; s++) { int tr, tg, tb; if (bv_minimap_tile_avg(g_mk.atlas, g_mk.aw, g_mk.ah, g_mk.cols, g_mk.tile_px, s, &tr, &tg, &tb)) { s_mm_col[s][0] = (unsigned char)tr; s_mm_col[s][1] = (unsigned char)tg; s_mm_col[s][2] = (unsigned char)tb; s_mm_has[s] = 1; } }
+        s_mm_id = g_mk.id;
+    }
+    /* One sample per output pixel when the page is bigger than the inset. A cell loop at 1px would be the whole 504 page and then get dropped. */
+    int samples_x = cellpx > 0 ? ww : mm_w, samples_y = cellpx > 0 ? wh : mm_h;
+    for (int row = 0; row < samples_y; row++) {
+        for (int col = 0; col < samples_x; col++) {
+            int bx, by, x0, y0, x1, y1;
+            if (cellpx > 0) {
+                bx = wx0 + col; by = wy0 + row;
+                x0 = mm_x + col * cellpx; y0 = mm_y + row * cellpx; x1 = x0 + cellpx; y1 = y0 + cellpx;
+            } else {
+                bx = wx0 + (int)((double)col * (double)ww / (double)mm_w);
+                by = wy0 + (int)((double)row * (double)wh / (double)mm_h);
+                x0 = mm_x + col; y0 = mm_y + row; x1 = x0 + 1; y1 = y0 + 1;
+            }
             unsigned char r, g, b;
-            if (lvl < 0) { r = 18; g = 18; b = 22; } /* empty column - near-black */
+            if (bx < 0 || by < 0 || bx >= g_mm_board_w || by >= g_mm_board_h) { r = 12; g = 12; b = 24; }
+            else if (g_mm_maker && g_mk.cells && bx < g_mk.w && by < g_mk.h) {
+                unsigned short fl = g_mk.cells[((size_t)by * (size_t)g_mk.w + (size_t)bx) * 2];
+                unsigned short wl = g_mk.cells[((size_t)by * (size_t)g_mk.w + (size_t)bx) * 2 + 1];
+                if (!fl && !wl) { r = 90; g = 150; b = 210; }
+                else if (s_mm_id == g_mk.id && bv_cell_top_slot(fl, wl) < 1024 && s_mm_has[bv_cell_top_slot(fl, wl)]) { int sl = bv_cell_top_slot(fl, wl); r = s_mm_col[sl][0]; g = s_mm_col[sl][1]; b = s_mm_col[sl][2]; }
+                else if (wl) { r = 150; g = 100; b = 60; }
+                else { r = 70; g = 160; b = 55; }
+            } else if (!g_mm_col_top || g_mm_col_top[by][bx] < 0 || !g_mm_board3d) { r = 18; g = 18; b = 22; }
             else {
-                char glyph = g_mm_board3d[lvl][row][col];
+                char glyph = g_mm_board3d[g_mm_col_top[by][bx]][by][bx];
                 const TerrainLegendEntry *le = terrain_legend_lookup(glyph);
                 if (le) { r = le->r; g = le->g; b = le->b; } else { r = 110; g = 110; b = 110; }
             }
-            int cx = mm_x + col * cellpx, cy = mm_y + row * cellpx;
-            bv_fill_rect(cx, cy, cx + cellpx, cy + cellpx, r, g, b);
+            bv_fill_rect(x0, y0, x1, y1, r, g, b);
         }
     }
 
@@ -2465,22 +2946,67 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
     int dot = cellpx - inset * 2; if (dot < 1) dot = 1;
     for (int i = 0; i < g_phymoji_world_entity_count; i++) {
         PhymojiWorldEntity *e = &g_phymoji_world_entities[i];
-        if (e->x < 0 || e->x >= g_mm_board_w || e->y < 0 || e->y >= g_mm_board_h) continue;
+        if (e->x < wx0 || e->x >= wx0 + ww || e->y < wy0 || e->y >= wy0 + wh) continue;
         unsigned char r, g, b;
         if (strstr(e->entity_id, "chicken"))     { r = 235; g = 205; b = 70; }  /* yellow */
         else if (strstr(e->entity_id, "tree"))   { r = 18;  g = 80;  b = 24; }  /* dark forest green - direct report: too close to grass at (90,170,60) */
         else                                      { r = 225; g = 225; b = 225; } /* generic - light grey */
-        int cx = mm_x + e->x * cellpx + inset, cy = mm_y + e->y * cellpx + inset;
+        int exi = 0, eyi = 0; bv_minimap_dot((double)e->x, (double)wx0, ww, mm_w, cellpx, &exi); bv_minimap_dot((double)e->y, (double)wy0, wh, mm_h, cellpx, &eyi);
+        int cx = mm_x + exi + (cellpx > 0 ? inset : 0), cy = mm_y + eyi + (cellpx > 0 ? inset : 0);
         bv_fill_rect(cx, cy, cx + dot, cy + dot, r, g, b);
+    }
+
+    /* RIG TOKENS (2026-11-26, owner: "add ava to the level and mini map so i can easily find and posses her"): every rig:<name> event row of the shown desk is a 5 px marker in ITS OWN row colour (the r g b of its events.txt
+     * line: data, so each character is findable at a glance) with a dark outline, above the faint generic dots. The same events the game drives and the keys [ and ] cycle through. */
+    for (int ri = 0; ri < g_mk.ev_n; ri++) {
+        if (strncmp(g_mk.ev[ri].name, "rig:", 4)) continue;
+        if (g_mk.ev[ri].x < wx0 || g_mk.ev[ri].x >= wx0 + ww || g_mk.ev[ri].y < wy0 || g_mk.ev[ri].y >= wy0 + wh) continue;
+        int mxi = 0, myi = 0; bv_minimap_dot((double)g_mk.ev[ri].x, (double)wx0, ww, mm_w, cellpx, &mxi); bv_minimap_dot((double)g_mk.ev[ri].y, (double)wy0, wh, mm_h, cellpx, &myi);
+        int mx = mm_x + mxi - 2, my = mm_y + myi - 2; if (mx < mm_x + 1) mx = mm_x + 1; if (my < mm_y + 1) my = mm_y + 1; if (mx > mm_x + mm_w - 6) mx = mm_x + mm_w - 6; if (my > mm_y + mm_h - 6) my = mm_y + mm_h - 6;
+        bv_fill_rect(mx - 1, my - 1, mx + 6, my + 6, 20, 20, 20);
+        bv_fill_rect(mx, my, mx + 5, my + 5, g_mk.ev[ri].r, g_mk.ev[ri].g, g_mk.ev[ri].b);
     }
 
     /* xelector (the board's own targeting cursor, distinct from the
      * hero/player and from bv_draw_hud's plain "pos" selector) - cyan,
      * full cell so it's easy to find even off the player. */
-    if (g_xelector_present && g_xelector_x >= 0 && g_xelector_x < g_mm_board_w &&
-        g_xelector_y >= 0 && g_xelector_y < g_mm_board_h) {
-        int cx = mm_x + g_xelector_x * cellpx, cy = mm_y + g_xelector_y * cellpx;
-        bv_fill_rect(cx, cy, cx + cellpx, cy + cellpx, 80, 220, 255);
+    if (g_xelector_present && g_xelector_x >= wx0 && g_xelector_x < wx0 + ww &&
+        g_xelector_y >= wy0 && g_xelector_y < wy0 + wh) {
+        int cx0 = 0, cy0 = 0; bv_minimap_dot((double)g_xelector_x, (double)wx0, ww, mm_w, cellpx, &cx0); bv_minimap_dot((double)g_xelector_y, (double)wy0, wh, mm_h, cellpx, &cy0);
+        int cx = mm_x + cx0, cy = mm_y + cy0, cw = cellpx > 0 ? cellpx : 3;
+        bv_fill_rect(cx, cy, cx + cw, cy + cw, 80, 220, 255);
+    }
+
+    /* the desk's own edge when the map is bigger than it, and the voxel pieces (asteroids, other ships) as boxes in their average colour, lightened so they read on the dark space */
+    if (ww != g_mm_board_w || wh != g_mm_board_h || wx0 != 0 || wy0 != 0) {
+        int ex0 = 0, ey0 = 0, ex1 = 0, ey1 = 0;
+        bv_minimap_dot(0, (double)wx0, ww, mm_w, cellpx, &ex0); bv_minimap_dot(0, (double)wy0, wh, mm_h, cellpx, &ey0);
+        bv_minimap_dot((double)g_mm_board_w, (double)wx0, ww, mm_w, cellpx, &ex1); bv_minimap_dot((double)g_mm_board_h, (double)wy0, wh, mm_h, cellpx, &ey1);
+        for (int t = ex0; t <= ex1; t++) { if (t >= 0 && t < mm_w) { if (ey0 >= 0 && ey0 < mm_h) bv_fill_rect(mm_x + t, mm_y + ey0, mm_x + t + 1, mm_y + ey0 + 1, 70, 70, 90); if (ey1 >= 0 && ey1 < mm_h) bv_fill_rect(mm_x + t, mm_y + ey1, mm_x + t + 1, mm_y + ey1 + 1, 70, 70, 90); } }
+        for (int t = ey0; t <= ey1; t++) { if (t >= 0 && t < mm_h) { if (ex0 >= 0 && ex0 < mm_w) bv_fill_rect(mm_x + ex0, mm_y + t, mm_x + ex0 + 1, mm_y + t + 1, 70, 70, 90); if (ex1 >= 0 && ex1 < mm_w) bv_fill_rect(mm_x + ex1, mm_y + t, mm_x + ex1 + 1, mm_y + t + 1, 70, 70, 90); } }
+    }
+    for (int vk = 0; vk < g_veh_cnt; vk++) {
+        VehPiece *V = &g_veh[vk]; long sr = 0, sg = 0, sb = 0; for (int q = 0; q < V->n; q++) { sr += V->vox[q].r; sg += V->vox[q].g; sb += V->vox[q].b; } if (V->n <= 0) continue;
+        int rr = (int)(sr / V->n) + 40, gg = (int)(sg / V->n) + 40, bb = (int)(sb / V->n) + 40; if (rr > 255) rr = 255; if (gg > 255) gg = 255; if (bb > 255) bb = 255;
+        int bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+        bv_minimap_dot(V->x, (double)wx0, ww, mm_w, cellpx, &bx0); bv_minimap_dot(V->y, (double)wy0, wh, mm_h, cellpx, &by0);
+        bv_minimap_dot(V->x + V->sx, (double)wx0, ww, mm_w, cellpx, &bx1); bv_minimap_dot(V->y + V->sy, (double)wy0, wh, mm_h, cellpx, &by1);
+        if (bx1 <= 0 || by1 <= 0 || bx0 >= mm_w || by0 >= mm_h) continue; if (bx0 < 0) bx0 = 0; if (by0 < 0) by0 = 0; if (bx1 > mm_w) bx1 = mm_w; if (by1 > mm_h) by1 = mm_h; if (bx1 - bx0 < 2) bx1 = bx0 + 2; if (by1 - by0 < 2) by1 = by0 + 2;
+        bv_fill_rect(mm_x + bx0, mm_y + by0, mm_x + bx1, mm_y + by1, (unsigned char)rr, (unsigned char)gg, (unsigned char)bb);
+    }
+
+    /* CAMERA: a bright yellow dot (dark outline) at the eye, clamped onto the minimap when the camera is outside the desk, and two yellow rays at +-half the field of view along the ground direction it faces,
+     * clipped to the minimap. Drawn under the hero cell so "you" stays visible. */
+    if (g_mm_cam_ok) {
+        int exi = 0, ezi = 0;
+        int outside = bv_minimap_dot(g_mm_cam_x, (double)wx0, ww, mm_w, cellpx, &exi) | bv_minimap_dot(g_mm_cam_z, (double)wy0, wh, mm_h, cellpx, &ezi);
+        double ex = (double)exi, ez = (double)ezi;
+        double half = g_fov_deg * M_PI_LOCAL / 360.0, len = (mm_w > mm_h ? mm_w : mm_h) * 0.55;
+        for (int side = -1; side <= 1; side += 2) {
+            double a = side * half, ca = cos(a), sa = sin(a), rx = g_mm_cam_dx * ca - g_mm_cam_dz * sa, rz = g_mm_cam_dx * sa + g_mm_cam_dz * ca;
+            for (double t = 2; t < len; t += 0.7) { int px = mm_x + (int)(ex + rx * t), py = mm_y + (int)(ez + rz * t); if (px < mm_x || py < mm_y || px >= mm_x + mm_w || py >= mm_y + mm_h) break; bv_fill_rect(px, py, px + 1, py + 1, 255, 240, 0); } }
+        int dxp = mm_x + (int)ex, dyp = mm_y + (int)ez, rr = outside ? 3 : 2;
+        bv_fill_rect(dxp - rr - 1, dyp - rr - 1, dxp + rr + 2, dyp + rr + 2, 20, 20, 20); bv_fill_rect(dxp - rr, dyp - rr, dxp + rr + 1, dyp + rr + 1, 255, 240, 0);
     }
 
     /* hero/player - red, drawn last (on top of everything else). Falls
@@ -2489,9 +3015,10 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
      * matches bv_draw_hud's own "poss"/"pos" line convention. */
     int mark_x = g_hero_present ? g_hero_x : g_mm_selx;
     int mark_y = g_hero_present ? g_hero_y : g_mm_sely;
-    if (mark_x >= 0 && mark_x < g_mm_board_w && mark_y >= 0 && mark_y < g_mm_board_h) {
-        int cx = mm_x + mark_x * cellpx, cy = mm_y + mark_y * cellpx;
-        bv_fill_rect(cx, cy, cx + cellpx, cy + cellpx, 255, 70, 70);
+    if (mark_x >= wx0 && mark_x < wx0 + ww && mark_y >= wy0 && mark_y < wy0 + wh) {
+        int hx = 0, hy = 0; bv_minimap_dot((double)mark_x, (double)wx0, ww, mm_w, cellpx, &hx); bv_minimap_dot((double)mark_y, (double)wy0, wh, mm_h, cellpx, &hy);
+        int cx = mm_x + hx, cy = mm_y + hy, cw = cellpx > 0 ? cellpx : 3;
+        bv_fill_rect(cx, cy, cx + cw, cy + cw, 255, 70, 70);
     }
 }
 
@@ -2522,7 +3049,7 @@ static unsigned long long bv_fnv1a64(const unsigned char *p, size_t n) {
  * whole, origin 0. Camera yaw, pitch, and the stored eye are not
  * written. The GPU copy of the eye moves with the window. */
 #define BV_VIEW_CHUNK 16
-#define BV_VIEW_DIM   (BV_VIEW_CHUNK * 8)
+#define BV_VIEW_DIM   512      /* a page up to 512 on a side is drawn whole. 256 cut the 504-wide centroid live page down to a corner window. */
 static int g_view_ox, g_view_oy, g_view_w, g_view_h;
 
 static int bv_snap_chunk(int v) {
@@ -2586,6 +3113,9 @@ static void bv_write_scene_receipt(const char *game_root, int board_w, int board
         fprintf(r, "xelector_x=%d\nxelector_y=%d\nxelector_z=%d\npossessed_id=%s\n",
                 g_xelector_x, g_xelector_y, g_xelector_z,
                 g_xelector_possessed_id[0] ? g_xelector_possessed_id : ".");
+#ifdef BV_TEST_HOOKS   /* D119 test only: the cell of the DRAWN event row named like the possessed token (g_mk.ev, what the car is drawn from) */
+    for (int i = 0; i < g_mk.ev_n; i++) if (g_xelector_possessed_id[0] && !strcmp(g_mk.ev[i].name, g_xelector_possessed_id)) { fprintf(r, "drawn_token_x=%d\ndrawn_token_y=%d\n", g_mk.ev[i].x, g_mk.ev[i].y); break; }
+#endif
     {
         char pickp[PATH_BUF], kind[32] = "-", id[64] = "-";
         snprintf(pickp, sizeof(pickp), "%s/pieces/display/pick.txt", game_root);
@@ -2815,6 +3345,8 @@ static char g_click_focus[PATH_BUF];
 /* One canvas click -> one voxel. khtpm writes
  * #.desktop/pchq_canvas_click.txt as "cx cy cw ch". World axes match
  * the rasterizer: world (X, Y, Z) = (grid_x, height, grid_y). */
+static int g_pick_maker = 0, g_pick_mw = 0, g_pick_mh = 0;
+static int g_pick_cw = 0, g_pick_ch = 0;      /* the canvas size of the last click (for the round-trip check) */      /* 2026-11-04: a painted (maker) map has no solid voxels to hit: the click is a ray against the floor plane (top = world Y 1.0) inside the map's w x h */
 static int bv_ray_click(const char *house, const Camera *cam,
                         char board3d[MAX_VOXEL_Z][MAX_BOARD_DIM][MAX_BOARD_DIM],
                         int board_w, int board_h, int z_count,
@@ -2838,8 +3370,20 @@ static int bv_ray_click(const char *house, const Camera *cam,
         fclose(f);
     }
     if (cw < 1 || ch < 1) return 0;
+    g_pick_cw = cw; g_pick_ch = ch;
     if (pcx) *pcx = cx;
     if (pcy) *pcy = cy;
+    g_mm_click = 0;
+    if (g_mm_hit.valid && g_mm_hit.fw > 0 && g_mm_hit.fh > 0) {      /* the corner map: a click inside its box names a page cell, no ray (the box is in frame pixels, the click in canvas pixels) */
+        int mpx = (int)((double)cx * (double)g_mm_hit.fw / (double)cw), mpy = (int)((double)cy * (double)g_mm_hit.fh / (double)ch), mcx = 0, mcy = 0;
+        if (mpx >= g_mm_hit.x && mpy >= g_mm_hit.y && mpx < g_mm_hit.x + g_mm_hit.w && mpy < g_mm_hit.y + g_mm_hit.h) {
+            f = host_fopen(seen_path, "w"); if (f) { fputs(stamp, f); fclose(f); }
+            if (!bv_minimap_cell(mpx, mpy, g_mm_hit.x, g_mm_hit.y, g_mm_hit.w, g_mm_hit.h, g_mm_hit.cellpx, g_mm_hit.wx0, g_mm_hit.wy0, g_mm_hit.ww, g_mm_hit.wh, g_mm_hit.pw, g_mm_hit.ph, &mcx, &mcy)) return -1;      /* the margin or past the page: consumed, nothing moves */
+            *hx = mcx; *hy = mcy; *hz = 0;
+            if (!g_pick_maker && g_mm_col_top && mcx < MAX_BOARD_DIM && mcy < MAX_BOARD_DIM && g_mm_col_top[mcy][mcx] >= 0) *hz = g_mm_col_top[mcy][mcx];
+            g_mm_click = 1; return 1;
+        }
+    }
     /* Match the picture: screen x is mirrored so desk +x stays on the right. */
     double ndc_x = 1.0 - (2.0 * cx / (double)cw);
     double ndc_y = 1.0 - (2.0 * cy / (double)ch);
@@ -2851,6 +3395,15 @@ static int bv_ray_click(const char *house, const Camera *cam,
                v3_scale(cam->up, ndc_y * t))));
     double ox = cam->eye.x, oy = cam->eye.z, oz = cam->eye.y;
     double dx = dir.x, dy = dir.z, dz = dir.y;
+    if (g_pick_maker && g_pick_mw > 0 && g_pick_mh > 0) {      /* floor-plane pick */
+        char seenw[PATH_BUF]; (void)seenw;
+        double t_hit = (fabs(dz) > 1e-9) ? (1.0 - oz) / dz : -1.0;
+        int ok = 0, gx = 0, gy = 0;
+        if (t_hit > 0) { double fx = ox + dx * t_hit, fy = oy + dy * t_hit; gx = (int)floor(fx); gy = (int)floor(fy); ok = gx >= 0 && gx < g_pick_mw && gy >= 0 && gy < g_pick_mh; }
+        f = host_fopen(seen_path, "w"); if (f) { fputs(stamp, f); fclose(f); }
+        if (ok) { *hx = gx; *hy = gy; *hz = 0; return 1; }
+        return -1;
+    }
     if (dx == 0) dx = 1e-9;
     if (dy == 0) dy = 1e-9;
     if (dz == 0) dz = 1e-9;
@@ -2888,6 +3441,27 @@ static int bv_ray_click(const char *house, const Camera *cam,
     return -1; /* new click, ray missed the board */
 }
 
+/* pixel -> ray -> cell -> pixel round trip of the last pick (see click_proj.txt); called from BOTH click paths (the frame loop and the idle poll) */
+static void bv_write_click_proj(const char *focus, int hit, int hx, int hy, int hz, int cx, int cy, const Camera *cam) {
+    if (hit > 0 && g_pick_cw > 0) {      /* 2026-11-04 ROUND TRIP (owner: "make sure all mouse tests align, including raycasting for 3d"): project the picked cell's centre back through the SAME camera and write where it lands on the canvas, so a test (or you, with the pointer marker) can see pixel -> ray -> cell -> pixel; err_px is the distance to the click */
+            double wx = hx + 0.5, wy = g_pick_maker ? 1.0 : hz + 0.5, wz = hy + 0.5;      /* world X = column, Y = up, Z = row (the DDA's own mapping) */
+            Vec3 v = { wx - cam->eye.x, wy - cam->eye.y, wz - cam->eye.z };
+            double dpt = v3_dot(v, cam->forward), tt = tan(g_fov_deg * M_PI_LOCAL / 180.0 / 2.0), asp = (double)g_pick_cw / (double)g_pick_ch;
+            char pp2[PATH_BUF]; snprintf(pp2, sizeof(pp2), "%s/pieces/display/click_proj.txt", focus); FILE *qf = host_fopen(pp2, "w");
+            if (qf) {
+                if (dpt > 1e-6) { double nx = v3_dot(v, cam->right) / (dpt * tt * asp), ny = v3_dot(v, cam->up) / (dpt * tt);
+                    double ux = (1.0 - nx) * 0.5 * g_pick_cw, uy = (1.0 - ny) * 0.5 * g_pick_ch, ex = ux - cx, ey = uy - cy;
+                    double bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; int okc = 0;      /* bounding box of the cell's projected corners (a floor square for a painted map, a cube for a voxel hit) */
+                    for (int k = 0; k < 8; k++) { double cxw = wx + ((k & 1) ? 0.5 : -0.5), czw = wz + ((k & 2) ? 0.5 : -0.5), cyw = g_pick_maker ? 1.0 : wy + ((k & 4) ? 0.5 : -0.5);
+                        Vec3 cv = { cxw - cam->eye.x, cyw - cam->eye.y, czw - cam->eye.z }; double cd = v3_dot(cv, cam->forward); if (cd <= 1e-6) continue;
+                        double qx = (1.0 - v3_dot(cv, cam->right) / (cd * tt * asp)) * 0.5 * g_pick_cw, qy = (1.0 - v3_dot(cv, cam->up) / (cd * tt)) * 0.5 * g_pick_ch;
+                        if (qx < bx0) bx0 = qx; if (qx > bx1) bx1 = qx; if (qy < by0) by0 = qy; if (qy > by1) by1 = qy; okc++; }
+                    int inside = okc == 8 && cx >= bx0 - 1 && cx <= bx1 + 1 && cy >= by0 - 1 && cy <= by1 + 1;
+                    fprintf(qf, "cell=%d,%d,%d\nclick_px=%d,%d\ncell_px=%.1f,%.1f\nerr_px=%.1f\ncell_box=%.0f,%.0f,%.0f,%.0f\ninside=%d\ncanvas=%d,%d\nmaker=%d\n", hx, hy, hz, cx, cy, ux, uy, sqrt(ex * ex + ey * ey), bx0, by0, bx1, by1, inside, g_pick_cw, g_pick_ch, g_pick_maker); }
+                else fprintf(qf, "cell=%d,%d,%d\ncell_px=behind-camera\n", hx, hy, hz);
+                fclose(qf); } }
+}
+
 static void bv_write_click_hud(const char *focus, int hit,
                                int hx, int hy, int hz, int cx, int cy) {
     if (hit == 0 || !focus || !focus[0]) return;
@@ -2911,7 +3485,7 @@ static void bv_write_click_hud(const char *focus, int hit,
  * pos_x/pos_y, then the screen-changed marker so the next frame draws it. Only for a solid-voxel hit (a sky miss moves nothing), and not while possessing
  * (then the xelector is tied to the hero and moving it would need a world tick: arrows own that). */
 static void write_file_atomic(const char *path, const void *data, size_t len);
-static void bv_set_kv_int(const char *path, const char *key, int val) {
+static void bv_set_kv_str(const char *path, const char *key, const char *val) {
     char *buf = NULL; size_t n = 0; long sz = 0; FILE *f = host_fopen(path, "r");
     if (f) { fseek(f, 0, SEEK_END); sz = ftell(f); fseek(f, 0, SEEK_SET); if (sz < 0) sz = 0;
              buf = malloc((size_t)sz + 1); if (buf) { n = fread(buf, 1, (size_t)sz, f); buf[n] = 0; } fclose(f); }
@@ -2919,22 +3493,41 @@ static void bv_set_kv_int(const char *path, const char *key, int val) {
     int done = 0; size_t kl = strlen(key); const char *p = buf ? buf : "";
     while (*p) {
         const char *e = strchr(p, '\n'); size_t ll = e ? (size_t)(e - p) : strlen(p);
-        if (!done && ll > kl && !strncmp(p, key, kl) && p[kl] == '=') { o += (size_t)snprintf(out + o, cap - o, "%s=%d\n", key, val); done = 1; }
+        if (!done && ll > kl && !strncmp(p, key, kl) && p[kl] == '=') { o += (size_t)snprintf(out + o, cap - o, "%s=%s\n", key, val); done = 1; }
         else { memcpy(out + o, p, ll); o += ll; out[o++] = '\n'; }
         p += ll + (e ? 1 : 0);
     }
-    if (!done) o += (size_t)snprintf(out + o, cap - o, "%s=%d\n", key, val);
+    if (!done) o += (size_t)snprintf(out + o, cap - o, "%s=%s\n", key, val);
     write_file_atomic(path, out, o); free(out); free(buf);
 }
+static void bv_set_kv_int(const char *path, const char *key, int val) { char v[32]; snprintf(v, sizeof v, "%d", val); bv_set_kv_str(path, key, v); }
 static void bv_xelector_to(const char *project_root, const char *focus, int hx, int hy) {
     char sp[PATH_BUF], xp[PATH_BUF], mk[PATH_BUF], poss[64] = "";
-    if (!project_root || !project_root[0] || !focus || !focus[0] || hx < 0 || hy < 0 || hx >= MAX_BOARD_DIM || hy >= MAX_BOARD_DIM) return;
+    int lim_x = MAX_BOARD_DIM, lim_y = MAX_BOARD_DIM;      /* a painted page can be wider (live is 504 x 364): the limit is the page, as the arrow keys already do (bv_menu_input) */
+    if (g_mm_maker && g_mk.ok && g_mk.w > 0 && g_mk.w <= 512 && g_mk.h > 0 && g_mk.h <= 512) { if (g_mk.w > lim_x) lim_x = g_mk.w; if (g_mk.h > lim_y) lim_y = g_mk.h; }
+    if (!project_root || !project_root[0] || !focus || !focus[0] || hx < 0 || hy < 0 || hx >= lim_x || hy >= lim_y) return;
     snprintf(xp, sizeof(xp), "%s/pieces/xelector_01/state.txt", focus);
     read_kv_str(xp, "possessed_id", poss, sizeof(poss));
-    if (poss[0] && strcmp(poss, "none") != 0) return;
+    int mm_click = g_mm_click; g_mm_click = 0;      /* consumed: only the move that came from THIS corner-map click may use the minimap rules below */
     snprintf(sp, sizeof(sp), "%s/pieces/system/bv_state.txt", project_root);
+    if (poss[0] && strcmp(poss, "none") != 0) {
+        /* A floor click does nothing while a character is possessed (the xelector is locked to it). A click on the corner map follows the page setting `minimap_click_possessed` (view.pdl of the page, then of the
+         * project; owner 2026-11-17: "depends on desired game mode, keep flexible"): ignore (default) = same as a floor click; release = let go of the character as key 9 does (honouring the piece de_possessible lock), then move. */
+        char pol[32] = "";
+        if (mm_click) {
+            char wp[PATH_BUF], mid[128] = "", did[128] = "", vp[PATH_BUF];
+            snprintf(wp, sizeof(wp), "%s/pieces/world_01/state.txt", focus); bv_world_ids(wp, mid, sizeof(mid), did, sizeof(did));
+            if (mid[0] && did[0] && !strchr(mid, '/') && !strchr(did, '/')) { snprintf(vp, sizeof(vp), "%s/view.pdl", bp_dir(focus, mid)); hud_pdl_str(vp, "minimap_click_possessed", pol, sizeof(pol), ""); }      /* house row form: VIEW | minimap_click_possessed | release, in the book view.pdl (the 2D reader uses the same file) */
+            if (!pol[0]) { snprintf(vp, sizeof(vp), "%s/pieces/system/view.pdl", focus); hud_pdl_str(vp, "minimap_click_possessed", pol, sizeof(pol), ""); }
+        }
+        if (!(mm_click && strcmp(pol, "release") == 0 && !piece_pdl_flag(focus, poss, "de_possessible", 0))) return;
+        bv_set_kv_str(xp, "last_possessed_id", poss); bv_set_kv_str(xp, "possessed_id", "none");
+    }
     bv_set_kv_int(sp, "selector_x", hx); bv_set_kv_int(sp, "selector_y", hy);
     bv_set_kv_int(xp, "pos_x", hx); bv_set_kv_int(xp, "pos_y", hy);
+    if (mm_click && read_kv_int(sp, "camera_mode", default_camera_mode(focus)) == 3 && read_kv_int(sp, "cam_base_x", -99999) != -99999) {      /* the free camera (mode 3) sits on its own base cell, not on the xelector: a click on the corner map moves that base too (mode 4 adds the selector to its pan, modes 1 and 2 follow the xelector) */
+        bv_set_kv_int(sp, "cam_base_x", hx); bv_set_kv_int(sp, "cam_base_z", hy);
+    }
     snprintf(mk, sizeof(mk), "%s/pieces/display/bv_screen_changed.txt", project_root);
     { FILE *m = host_fopen(mk, "a"); if (m) { fputc('.', m); fclose(m); } }
 }
@@ -2975,6 +3568,85 @@ static void write_overlay_receipt(const char *path, int ov_w, int ov_h) {
  * a loop with the GPU context kept resident (Path A v2). */
 #ifdef BV_HAVE_GPU
 static double g_prof_load_ms = 0, g_prof_gpu_ms = 0, g_prof_write_ms = 0;
+/* AIM (D147, owner 2026-11-27: "digging should be what hand literally contacts, or that mine pointer is pointed on. there should be a aim for that like in game"). Opt-in per board: `aim=1` in the host's
+ * pieces/system/arrow_config.txt (no per-book code here; `aim_reach=<cells>`, default 5). In first person the engine casts the SCREEN-CENTRE ray with the same voxel walk as bv_ray_click (world X = column, Y = up,
+ * Z = row), stops at the first solid voxel within reach, remembers the face the ray came in through, outlines that block and draws a crosshair. The hit is a PROJECTION of the camera, written to
+ * pieces/system/aim.txt only when it changes:  cell=<col>,<row>,<level>  face=<dcol>,<drow>,<dlevel>  (the side you look at: a place goes into cell+face)  or  cell=none. Not in first person, or aim off:
+ * the file is deleted, so a game falls back to its own rule. Nothing is decided here: the game reads the file, checks reach and writes the ledger row. */
+static int g_aim_hit = 0, g_aim_x = 0, g_aim_y = 0, g_aim_z = 0, g_aim_fx = 0, g_aim_fy = 0, g_aim_fz = 0;
+static int bv_aim_cfg(const char *root, int *reach) {
+    *reach = 5; if (!root || !root[0]) return 0;
+    char cfg[PATH_BUF]; snprintf(cfg, sizeof(cfg), "%s/pieces/system/arrow_config.txt", root);
+    int r = read_kv_int(cfg, "aim_reach", 5); if (r >= 1 && r <= 32) *reach = r;
+    return read_kv_int(cfg, "aim", 0) == 1;
+}
+static void bv_aim_write(const char *root, int on) {      /* rewrite aim.txt only when what it says changes (a file per frame would be a disk writer at 30 fps) */
+    static char last[PATH_BUF + 96] = ""; char p[PATH_BUF], want[96];
+    snprintf(p, sizeof(p), "%s/pieces/system/aim.txt", root);
+    if (!on) { if (strcmp(last, "off")) { unlink(p); snprintf(last, sizeof(last), "off"); } return; }
+    if (g_aim_hit) snprintf(want, sizeof(want), "cell=%d,%d,%d\nface=%d,%d,%d\n", g_aim_x, g_aim_y, g_aim_z, g_aim_fx, g_aim_fy, g_aim_fz);
+    else snprintf(want, sizeof(want), "cell=none\n");
+    char key[PATH_BUF + 96]; snprintf(key, sizeof(key), "%.900s|%s", root, want);
+    if (!strcmp(key, last)) return;
+    char t[PATH_BUF + 8]; snprintf(t, sizeof(t), "%s.tmp", p); FILE *f = fopen(t, "w"); if (!f) return;
+    fputs(want, f); fclose(f); if (rename(t, p) == 0) snprintf(last, sizeof(last), "%s", key);
+}
+/* the cast walks the grid the GPU path RENDERS (sc.grid), so the block you see is the block you aim at: grid index col + row*W + lvl*W*H, the eye in grid space (x = col, y = level, z = row), a maker
+ * (painted) map cropped by vox/voy and lifted by zo (= sc.zoff; 0 otherwise). Results in world cells: column = col + vox, row = row + voy, level = lvl - zo (0 = the floor level, the convention ADDWIRE uses). */
+static void bv_aim_cast(const unsigned char *grid, int W, int H, int Z, int maker, double ex, double ey, double ez, double dx, double dy, double dz, int reach, int vox, int voy, int zo) {
+    g_aim_hit = 0;
+    if (!grid || W < 1 || H < 1 || Z < 1) return;
+    double ox = ex, oy = ez, oz = ey; double rx = dx, ry = dz, rz = dy;      /* DDA axes: x = col, y = row, z = level */
+    if (rx == 0) rx = 1e-9;
+    if (ry == 0) ry = 1e-9;
+    if (rz == 0) rz = 1e-9;
+    int x = (int)floor(ox), y = (int)floor(oy), z = (int)floor(oz), sx0 = x, sy0 = y, sz0 = z;
+    int sx = rx > 0 ? 1 : -1, sy = ry > 0 ? 1 : -1, sz = rz > 0 ? 1 : -1, axis = -1;
+    double tdx = fabs(1.0 / rx), tdy = fabs(1.0 / ry), tdz = fabs(1.0 / rz);
+    double tmx = ((rx > 0 ? (x + 1) : x) - ox) / rx, tmy = ((ry > 0 ? (y + 1) : y) - oy) / ry, tmz = ((rz > 0 ? (z + 1) : z) - oz) / rz, tcur = 0;
+    for (int n = 0; n < 128 && tcur <= (double)reach; n++) {
+        if (!(x == sx0 && y == sy0 && z == sz0) && x >= 0 && x < W && y >= 0 && y < H && z >= 0 && z < Z) {
+            unsigned char b = grid[(size_t)x + (size_t)y * W + (size_t)z * W * H];
+            if (b && (maker || !voxel_is_air((char)b))) {
+                g_aim_hit = 1; g_aim_x = x + vox; g_aim_y = y + voy; g_aim_z = z - zo;
+                g_aim_fx = axis == 0 ? -sx : 0; g_aim_fy = axis == 1 ? -sy : 0; g_aim_fz = axis == 2 ? -sz : 0;      /* the face the ray came in through: back along the last step */
+                if (axis < 0) g_aim_fz = 1;
+                return;
+            }
+        }
+        if (tmx <= tmy && tmx <= tmz) { tcur = tmx; x += sx; tmx += tdx; axis = 0; }
+        else if (tmy <= tmz) { tcur = tmy; y += sy; tmy += tdy; axis = 1; }
+        else { tcur = tmz; z += sz; tmz += tdz; axis = 2; }
+    }
+}
+static int g_aim_on = 0, g_aim_wired = 0;      /* this frame: aim active / the GPU path already outlined the block in 3D */
+static void bv_aim_line(int x0, int y0, int x1, int y1) {      /* a 2-pixel dark line into the frame (Bresenham), clipped to the frame */
+    int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    for (int n = 0; n < 8192; n++) {
+        for (int t = 0; t < 2; t++) { int px = x0 + (dy < -dx ? t : 0), py = y0 + (dy < -dx ? 0 : t); if (px >= 0 && px < g_fw && py >= 0 && py < g_fh) { unsigned char *p = FB(px, py); p[0] = p[1] = p[2] = 20; p[3] = 255; } }
+        if (x0 == x1 && y0 == y1) break;
+        int e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+static void bv_draw_aim_outline(const Camera *cam) {      /* CPU path: the aimed block's 12 edges projected with the click round-trip maths (bv_write_click_proj); skipped when a corner is behind the eye */
+    if (!g_fbuf || !g_aim_hit) return;
+    double tt = tan(g_fov_deg * M_PI_LOCAL / 180.0 / 2.0), asp = (double)g_fw / (double)g_fh; int px[8], py[8];
+    for (int k = 0; k < 8; k++) {
+        Vec3 v = { g_aim_x + ((k & 1) ? 1.0 : 0.0) - cam->eye.x, g_aim_z + ((k & 4) ? 1.0 : 0.0) - cam->eye.y, g_aim_y + ((k & 2) ? 1.0 : 0.0) - cam->eye.z };      /* world X = column, Y = level, Z = row */
+        double d = v3_dot(v, cam->forward); if (d <= 0.05) return;
+        px[k] = (int)((1.0 - v3_dot(v, cam->right) / (d * tt * asp)) * 0.5 * g_fw); py[k] = (int)((1.0 - v3_dot(v, cam->up) / (d * tt)) * 0.5 * g_fh);
+    }
+    static const int E[12][2] = { {0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7} };
+    for (int e = 0; e < 12; e++) bv_aim_line(px[E[e][0]], py[E[e][0]], px[E[e][1]], py[E[e][1]]);
+}
+static void bv_draw_crosshair(void) {      /* a Minecraft-style "+" at the centre: light with a dark edge, so it shows on sky and on snow */
+    if (!g_fbuf) return;
+    int cx = g_fw / 2, cy = g_fh / 2, arm = g_fh / 60 < 6 ? 6 : g_fh / 60;
+    for (int pass = 0; pass < 2; pass++) for (int d = -arm; d <= arm; d++) for (int w = -1 - (pass == 0); w <= 1 + (pass == 0); w++) {
+        int pts[2][2] = { { cx + d, cy + w }, { cx + w, cy + d } };
+        for (int k = 0; k < 2; k++) { int px = pts[k][0], py = pts[k][1]; if (px < 0 || px >= g_fw || py < 0 || py >= g_fh) continue; unsigned char *p = FB(px, py);
+            unsigned char v = pass == 0 ? 20 : 235; if (pass == 1 && (w < -1 || w > 1)) continue; p[0] = v; p[1] = v; p[2] = v; p[3] = 255; } }
+}
 static double bv_now_ms_(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
     return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
 #endif
@@ -3015,6 +3687,7 @@ static int render_one_frame(void) {
     read_kv_str(state_path, "focused_project_root", focused_raw, sizeof(focused_raw));
     resolve_host_root(focused_raw, focused_project_root, sizeof(focused_project_root));
     if (!focused_project_root[0]) { free(g_fbuf); g_fbuf = NULL; return 2; }
+    snprintf(g_board_root, sizeof(g_board_root), "%s", focused_project_root);
 
     /* REAL FIX 2026-08-04, direct user report ("still blank - map
      * screens are black"): this file's own render_mode default used to
@@ -3032,14 +3705,14 @@ static int render_one_frame(void) {
     if (!render_mode) { free(g_fbuf); g_fbuf = NULL; return 2; } /* 2D mode is chtpm_rgb_render's job */
 
     /* Real unified voxel grid - see load_voxel_chunk()'s own header
-     * comment for the full writeup. static: MAX_VOXEL_Z(64) *
-     * MAX_BOARD_DIM(128) * MAX_BOARD_DIM(128) = 1M chars, too big for
+     * comment for the full writeup. static: MAX_VOXEL_Z(256) *
+     * MAX_BOARD_DIM(256) * MAX_BOARD_DIM(256) is 16M chars, too big for
      * the stack. */
     static char board3d[MAX_VOXEL_Z][MAX_BOARD_DIM][MAX_BOARD_DIM];
     int board_w = 0, board_h = 0;
     int z_count = 0;
     char bound_pdl[PATH_BUF];
-    int desk_page = house_root[0] && page_bound_pdl(house_root, bound_pdl, sizeof(bound_pdl)) > 0;
+    int desk_page = house_root[0] && page_bound_pdl(house_root, bound_pdl, sizeof(bound_pdl)) == 1;
     if (desk_page) {
         /* Same rule as the 2D painter: a desk page is not the chunk
          * grid. One 16x16 floor layer, air everywhere else. */
@@ -3110,8 +3783,19 @@ static int render_one_frame(void) {
     }
 
     load_entities(focused_project_root);
+    ev_snap_take(focused_project_root);
     load_xelector(focused_project_root);
+#ifdef BV_TEST_HOOKS   /* D119 test only: BV_TEST_EV2 names a file copied over the live events.txt RIGHT AFTER the xelector's read, i.e. the driver's atomic rewrite landing mid-frame */
+    {   const char *e2 = getenv("BV_TEST_EV2");
+        if (e2 && e2[0] && g_ev_snap_path[0] == 0) {   /* snapshot off or unreadable: still need the live path */
+            char wp[PATH_BUF], mid[128] = "", did[128] = ""; snprintf(wp, sizeof wp, "%s/pieces/world_01/state.txt", focused_project_root); bv_world_ids(wp, mid, sizeof mid, did, sizeof did);
+            snprintf(g_tst_ev_path, sizeof g_tst_ev_path, "%s/%s/events.txt", bp_dir(focused_project_root, mid), did);
+        } else if (e2 && e2[0]) snprintf(g_tst_ev_path, sizeof g_tst_ev_path, "%s", g_ev_snap_path);
+        if (e2 && e2[0] && g_tst_ev_path[0]) { FILE *s = fopen(e2, "rb"), *d = fopen(g_tst_ev_path, "wb"); if (s && d) { char cb[4096]; size_t r; while ((r = fread(cb, 1, sizeof cb, s)) > 0) fwrite(cb, 1, r, d); } if (s) fclose(s); if (d) fclose(d); }
+    }
+#endif
     load_hero(focused_project_root);
+    free_vehicles(); load_vehicle(focused_project_root);
     if (desk_page) {   /* one floor layer: the cursor stands in the air tile just above it (z = 1) */
         if (g_xelector_present) g_xelector_z = 1;
         if (g_hero_present) g_hero_z = 1;
@@ -3146,9 +3830,20 @@ static int render_one_frame(void) {
      * above that floor, which left it a tile too high. Saved pos_z
      * and the camera keys are not written. */
     int maker_ground = maker_load(focused_project_root);
+    if (desk_page) {      /* after maker_load: the map data of THIS frame (it was read one frame late before, and the camera then never got the floor height) */
+        /* a VOXEL desk (event_lift=1, rmmc): the cursor / controlled character stands ON the top of its cell's column, the same rule the map events use (lift = extrusion - 1), so the follow camera tracks the real floor height
+         * (owner 2026-11-26: the camera ignored the level and the character drifted to the frame edge in the low trench; the driver's sync_view wrote pos_z for the same reason, a stopgap this replaces) */
+        if (g_mk.evlift && g_mk.glyph && g_xelector_present && g_xelector_x >= 0 && g_xelector_y >= 0 && g_xelector_x < g_mk.w && g_xelector_y < g_mk.h) {
+            unsigned char gc = (unsigned char)g_mk.glyph[g_xelector_y * g_mk.w + g_xelector_x]; int gh = gc < 128 ? g_mk.zh[gc] : 0; g_xelector_z = gh > 1 ? gh : 1; }
+    }
     if (maker_ground) {
         g_hero_present = 0;
-        if (g_xelector_present) g_xelector_z = 0;
+        if (g_xelector_present) {      /* the xelector's pos_z in levels relative to where it stands on the floor (board_manifest floor_z + 1 = 0): the camera anchor, the z / x lift and the outline all follow it like pc-hq's stack. It used to be forced to 0 here, so z / x moved pos_z and nothing on screen (and the lift below then read 0 - floor - 1 and sat at the bottom of the hung rock). */
+            char mfq[PATH_BUF]; snprintf(mfq, sizeof(mfq), "%s/pieces/system/board_manifest.txt", focused_project_root);
+            int mfz0 = read_kv_int(mfq, "floor_z", -1);
+            g_xelector_z = mfz0 >= 0 ? g_xelector_z - mfz0 - 1 : 0;
+            if (g_xelector_z < -g_mk.zoff) g_xelector_z = -g_mk.zoff;
+        }
         int kept = 0;
         for (int i = 0; i < g_phymoji_world_entity_count; i++) {
             const char *id = g_phymoji_world_entities[i].entity_id;
@@ -3163,8 +3858,12 @@ static int render_one_frame(void) {
     load_terrain_legend(focused_project_root);
     ensure_digit_glyphs_loaded(project_root);
 
-    int selector_x = read_kv_int(state_path, "selector_x", board_w / 2);
-    int selector_y = read_kv_int(state_path, "selector_y", board_h / 2);
+    /* Where a fresh session starts looking (nothing saved in bv_state.txt yet): the middle of the board, and on a PAINTED page the middle of THAT page, not of the 256 glyph board behind it (2026-11-17, frame glitch: a relaunched editor on centroid:live, 504 x 364, opened on pos 128,128 = open sky beside the island). */
+    int def_sx = board_w / 2, def_sy = board_h / 2;
+    if (maker_ground && g_mk.ok && g_mk.w > 0 && g_mk.h > 0 && g_mk.w <= 512 && g_mk.h <= 512) { def_sx = g_mk.w / 2; def_sy = g_mk.h / 2; }
+    int selector_x = read_kv_int(state_path, "selector_x", def_sx);
+    int selector_y = read_kv_int(state_path, "selector_y", def_sy);
+    if (g_tf_set && (selector_x != g_tf_x || selector_y != g_tf_y)) { selector_x = g_tf_x; selector_y = g_tf_y; bv_set_kv_int(state_path, "selector_x", selector_x); bv_set_kv_int(state_path, "selector_y", selector_y); }   /* D118: HUD pos and 2D cursor follow */
     /* current_z is the SAME real field ops/bv_menu_input.c's own z/x
      * handler writes to the focused host's own pieces/xelector_01/
      * state.txt pos_z (civ-vs-piece.md §6b) - board-viewer's own
@@ -3196,14 +3895,22 @@ static int render_one_frame(void) {
      * bv_menu_input.c's own header comment) and 'f' reset handlers (6
      * for modes 1/2, -90 for free-roam 3 / bird's-eye 4). */
     int default_cam_pitch = (camera_mode == 1 || camera_mode == 2) ? 6 : -90;
-    int cam_yaw = read_kv_int(state_path, "cam_yaw", 180);
+    int cam_yaw = read_kv_int(state_path, "cam_yaw", default_yaw(focused_project_root));
     int cam_pitch = read_kv_int(state_path, "cam_pitch", default_cam_pitch);
     /* Default cam_pan_x/y to the SELECTOR's own position (matches
      * where the 2D view actually starts) - see &.widgits/
      * view-vs-muta.md, real user-caught bug, fixed 2026-08-02. */
-    int cam_pan_x = read_kv_int(state_path, "cam_pan_x", selector_x);
-    int cam_pan_y = read_kv_int(state_path, "cam_pan_y", selector_y);
+    int pan_dflt_follow = maker_ground && (camera_mode == 1 || camera_mode == 2);      /* owner 2026-11-26: in the follow modes the pan is an OFFSET from the cursor, so a fresh session starts it at 0; defaulting it to the cursor cell made the camera drift away by the distance the cursor had moved since the first frame */
+    int cam_pan_x = read_kv_int(state_path, "cam_pan_x", pan_dflt_follow ? 0 : selector_x);
+    int cam_pan_y = read_kv_int(state_path, "cam_pan_y", pan_dflt_follow ? 0 : selector_y);
     int cam_pan_z = read_kv_int(state_path, "cam_pan_z", 0);
+    /* FREE CAMERA BASE (owner 2026-10-27: "arrows move the xelector, not the camera ... same for 3D"): in mode 3 the camera used to sit at selector_x/y + pan, so every arrow press moved the camera. bv_menu_input.c now writes cam_base_x/z (the
+     * camera's own anchor cell) the first time an arrow moves the xelector in mode 3, and pans it only when the xelector would leave the view. Without those keys mode 3 behaves exactly as before. */
+    int cam_base_x = read_kv_int(state_path, "cam_base_x", -99999), cam_base_z = read_kv_int(state_path, "cam_base_z", -99999);
+    int have_cam_base = (camera_mode == 3 && cam_base_x != -99999 && cam_base_z != -99999);
+#ifdef BV_NO_CAM_BASE      /* -DBV_NO_CAM_BASE builds the engine as it was before the free camera base: the harness uses it as the NEGATIVE fixture of the 3D camera gate */
+    have_cam_base = 0;
+#endif
     /* REAL FIX 2026-08-04, direct user report ("still blank - map
      * screens are black"): mode 3/4's own eye.y = 12.0 + z_level*2.0
      * formula (build_camera(), deliberately anchor_h-FREE per this
@@ -3229,15 +3936,19 @@ static int render_one_frame(void) {
      * file, and only the change survives the subtract. Yaw and pitch
      * are not touched. The file itself is not rewritten. */
     {
-        static int floor_cam_desk = -1;
+        static char floor_cam_key[4352] = "";   /* the desk FOLDER, not g_mk.id: a reload of the same desk (the backslash skin swap appends to cells.marker) bumps the id and used to re-baseline the camera, snapping it home */
         static int floor_cam_z = 0, floor_pan_x = 0, floor_pan_y = 0, floor_pan_z = 0;
         if (maker_ground) {
-            if (floor_cam_desk != g_mk.id) {
-                floor_cam_desk = g_mk.id;
+            if (strcmp(floor_cam_key, g_mk.key) != 0) {
+                snprintf(floor_cam_key, sizeof floor_cam_key, "%s", g_mk.key);
                 floor_cam_z = cam_z_level;
                 floor_pan_x = cam_pan_x;
                 floor_pan_y = cam_pan_y;
                 floor_pan_z = cam_pan_z;
+                {   /* the home framing of this desk (what the first view was): the ';' snap in bv_menu_input.c returns the camera to exactly this pan */
+                    char hp[PATH_MAX + 32]; snprintf(hp, sizeof hp, "%s", state_path); char *sl = strrchr(hp, '/');
+                    if (sl) { snprintf(sl + 1, 24, "cam_home.txt"); FILE *hf = fopen(hp, "w"); if (hf) { fprintf(hf, "%d %d %d %d\n", cam_pan_x, cam_pan_y, cam_pan_z, cam_z_level); fclose(hf); } }
+                }
             }
             cam_z_level -= floor_cam_z;
             cam_pan_x -= floor_pan_x;
@@ -3257,6 +3968,7 @@ static int render_one_frame(void) {
         anchor_x = g_xelector_x + 0.5;
         anchor_z = g_xelector_y + 0.5;
     }
+    if (have_cam_base) { anchor_x = cam_base_x + 0.5; anchor_z = cam_base_z + 0.5; }      /* mode 3 with its own base: the xelector no longer drags the camera */
     /* REAL FIX 2026-08-03 (direct user diagnosis: "why doesn't it look
      * like a 3d game"): anchor_h used to come from terrain_height() of
      * a single glyph (the OLD single-slice extrusion model's own
@@ -3301,6 +4013,7 @@ static int render_one_frame(void) {
     double tp_distance = read_kv_double(cam_cfg_path, "tp_distance", 3.0);
     double tp_height = read_kv_double(cam_cfg_path, "tp_height", 4.0);
     double tp_look_down_deg = read_kv_double(cam_cfg_path, "tp_look_down_deg", 20.0);
+    int tp_collide = read_kv_int(cam_cfg_path, "tp_collide", 1);      /* 1 = the third-person eye is pulled toward the character out of solid blocks (spring arm); 0 = old behaviour */
     int use_gpu_render = read_kv_int(cam_cfg_path, "use_gpu_render", 0);
     /* leave a flag bv_dispatch can cheaply stat, so it knows whether to
      * route 3D frames to the resident GPU daemon (no config parsing in
@@ -3354,6 +4067,27 @@ static int render_one_frame(void) {
                                anchor_x, anchor_z, anchor_h,
                                fp_face_dist, fp_eye_height, tp_distance, tp_height,
                                tp_look_down_deg);
+    {   /* DEBUG CAMERA (owner 2026-10-27: "you should be able to jump to whatever camera angle you need"): pieces/system/cam_look.txt of the focused project,
+         * look_on=1 plus eye_x/eye_y/eye_z and at_x/at_y/at_z in WORLD coordinates (X = column, Y = up / level, Z = row; a painted map's floor top is Y 1.0).
+         * It replaces the mode camera for the picture, the click pick and the cutaway; delete the file or look_on=0 to go back. Written by `board_ctl look`. */
+        char lp[PATH_BUF]; snprintf(lp, sizeof(lp), "%s/pieces/system/cam_look.txt", focused_project_root);
+        if (read_kv_int(lp, "look_on", 0) > 0) {
+            Vec3 ey = { read_kv_double(lp, "eye_x", 0), read_kv_double(lp, "eye_y", 10), read_kv_double(lp, "eye_z", 0) };
+            Vec3 at = { read_kv_double(lp, "at_x", 0), read_kv_double(lp, "at_y", 0), read_kv_double(lp, "at_z", 0) };
+            if (read_kv_int(lp, "look_sel", 0) > 0 && g_xelector_present) {      /* look_sel=1: the target is the selector (in rpg-space the character you control), whatever the desk offset */
+                at.x = g_xelector_x + 0.5; at.z = g_xelector_y + 0.5; at.y = (maker_ground ? 1.0 + g_xelector_z + 0.8 : g_xelector_z + 0.5);
+            }
+            {   double ld = read_kv_double(lp, "look_dist", 0);      /* look_dist above 0: orbit the target (look_yaw / look_pitch degrees, pitch negative = looking down) */
+                if (ld > 0) { double yw = read_kv_double(lp, "look_yaw", 180) * M_PI_LOCAL / 180.0, pt = read_kv_double(lp, "look_pitch", -35) * M_PI_LOCAL / 180.0;
+                    ey.x = at.x - ld * cos(pt) * sin(yw); ey.y = at.y - ld * sin(pt); ey.z = at.z - ld * cos(pt) * cos(yw); } }
+            Vec3 dv = { at.x - ey.x, at.y - ey.y, at.z - ey.z };
+            if (dv.x * dv.x + dv.y * dv.y + dv.z * dv.z > 1e-9) {
+                cam.eye = ey; cam.forward = v3_norm(dv);
+                if (fabs(cam.forward.y) > 0.999) { Vec3 fu = { 0, 0, 1 }; Vec3 rr = v3_norm(v3_cross(fu, cam.forward)); cam.up = v3_norm(v3_cross(rr, cam.forward)); cam.right = v3_scale(rr, -1.0); }
+                else { Vec3 wu = { 0, 1, 0 }; cam.right = v3_norm(v3_cross(wu, cam.forward)); cam.up = v3_norm(v3_cross(cam.forward, cam.right)); }
+            }
+        }
+    }
 
     g_click_board = board3d;
     g_click_bw = board_w; g_click_bh = board_h; g_click_zc = z_count;
@@ -3363,9 +4097,15 @@ static int render_one_frame(void) {
     snprintf(g_click_focus, sizeof(g_click_focus), "%s", focused_project_root);
     {
         int hx, hy, hz, cx = 0, cy = 0;
+        g_pick_maker = maker_ground; g_pick_mw = g_mk.w; g_pick_mh = g_mk.h;
         int hit = bv_ray_click(house_root, &cam, board3d, board_w, board_h, z_count,
                                &hx, &hy, &hz, &cx, &cy);
         bv_write_click_hud(focused_project_root, hit, hx, hy, hz, cx, cy);
+        bv_write_click_proj(focused_project_root, hit, hx, hy, hz, cx, cy, &cam);
+        if (hit <= 0 && hit != 0) {      /* 2026-11-04: WHY did the pick miss? one extra line of facts next to the HUD (board size, solid voxels, camera) */
+            long solid = 0; for (int zz = 0; zz < z_count && zz < MAX_VOXEL_Z; zz++) for (int yy = 0; yy < board_h && yy < MAX_BOARD_DIM; yy++) for (int xx = 0; xx < board_w && xx < MAX_BOARD_DIM; xx++) if (!voxel_is_air(board3d[zz][yy][xx])) solid++;
+            char dp[PATH_BUF]; snprintf(dp, sizeof(dp), "%s/pieces/display/click_dbg.txt", focused_project_root); FILE *df = host_fopen(dp, "w");
+            if (df) { fprintf(df, "board=%dx%dx%d solid=%ld maker_ground=%d eye=%.1f,%.1f,%.1f fwd=%.2f,%.2f,%.2f px=%d,%d\n", board_w, board_h, z_count, solid, (int)maker_ground, cam.eye.x, cam.eye.y, cam.eye.z, cam.forward.x, cam.forward.y, cam.forward.z, cx, cy); fclose(df); } }
         if (hit > 0) {
             g_ray_hit = 1; g_ray_x = hx; g_ray_y = hy; g_ray_z = hz;
             bv_xelector_to(project_root, focused_project_root, hx, hy);
@@ -3375,6 +4115,10 @@ static int render_one_frame(void) {
             /* Move range finder open: the click selects / places (desk behaviour). */
             /* Painted (maker) maps have no placer: the arrows must drive the xelector (rpg-pet INT moves its monster from it), and a stored canvas click re-arming the placer on every frame turned them into a giant
              * green selector in the sky. */
+            if (maker_ground) {      /* 2026-11-04: a brush armed from the palettes bar places at the placer cell; on a painted map the click must move that cell too (it stayed where the arrows left it) */
+                char bm2[PATH_BUF]; snprintf(bm2, sizeof(bm2), "%s/pieces/display/brush_mode.txt", project_root);
+                if (access(bm2, F_OK) == 0 && read_kv_int(pp, "armed", 0) > 0) { int pz = read_kv_int(pp, "z", 0); FILE *pf2 = host_fopen(pp, "w"); if (pf2) { fprintf(pf2, "armed=1\nx=%d\ny=%d\nz=%d\n", hx, hy, pz); fclose(pf2); } }
+            }
             if (!bvr_click(focused_project_root, project_root, hx, hy, board_w, board_h) && !maker_ground) {
                 FILE *pf = host_fopen(pp, "w");
                 if (pf) { fprintf(pf, "armed=1\nx=%d\ny=%d\nz=%d\n", hx, hy, hz); fclose(pf); }
@@ -3414,6 +4158,23 @@ static int render_one_frame(void) {
         fog_start = (double)read_kv_int(hqp, "view_fog_start", 0);
         fog_end   = (double)read_kv_int(hqp, "view_fog_end", 0);
         if (fog_start < 0) fog_start = 0;
+    }
+    {   /* a page view.pdl wins, then the project view.pdl. House fog stays 18..48. */
+        char vq[PATH_BUF], mapid[64], deskid[64];
+        mapid[0] = 0; deskid[0] = 0;
+        bv_world_ids(world_state_path_sky, mapid, sizeof(mapid), deskid, sizeof(deskid));
+        int fe = -1, fs = -1;
+        if (mapid[0] && deskid[0]) {
+            snprintf(vq, sizeof(vq), "%s/%s/view.pdl", bp_dir(focused_project_root, mapid), deskid);
+            fe = read_kv_int(vq, "view_fog_end", -1);
+            fs = read_kv_int(vq, "view_fog_start", -1);
+        }
+        if (fe < 0) {
+            snprintf(vq, sizeof(vq), "%s/pieces/system/view.pdl", focused_project_root);
+            fe = read_kv_int(vq, "view_fog_end", -1);
+            fs = read_kv_int(vq, "view_fog_start", -1);
+        }
+        if (fe >= 0) { fog_end = (double)fe; if (fs >= 0) fog_start = (double)fs; }
     }
     { unsigned char *fp = FB(g_fw / 2, g_fh / 2); fog_sky[0] = fp[0]; fog_sky[1] = fp[1]; fog_sky[2] = fp[2]; }   /* sky just filled, before any hit */
 
@@ -3555,6 +4316,8 @@ static int render_one_frame(void) {
      * if the box has no working EGL. v1: terrain + flat-colour AABBs
      * (no phymoji voxel detail, no shadow rays). ---- */
     int gpu_done = 0;
+    static int g_aim_reach = 5;      /* AIM (D147): decided once per frame here; the cast runs in the GPU path where the rendered grid exists (no grid = no aim: the CPU path keeps the game's own rule) */
+    g_aim_on = camera_mode == 1 && bv_aim_cfg(focused_project_root, &g_aim_reach); g_aim_wired = 0; g_aim_hit = 0;
 #ifdef BV_HAVE_GPU
     g_prof_load_ms = bv_now_ms_() - prof_t0;
     if (use_gpu_render) {
@@ -3623,51 +4386,120 @@ static int render_one_frame(void) {
             bv_view_window(g_mk.w, g_mk.h, cam.eye.x, cam.eye.z, &vox, &voy, &vww, &vwh);
             sc.eye[0] = (float)(cam.eye.x - vox);
             sc.eye[2] = (float)(cam.eye.z - voy);
-            static unsigned short view_cells[BV_VIEW_DIM * BV_VIEW_DIM * 2];
+            static unsigned short view_cells[BV_VIEW_DIM * BV_VIEW_DIM * 2], view_under[BV_VIEW_DIM * BV_VIEW_DIM];
             int cropped = (vox || voy || vww != g_mk.w || vwh != g_mk.h);
+            char vp[PATH_BUF], mode[32];
+            snprintf(vp, sizeof(vp), "%s/pieces/system/view.pdl", focused_project_root);
+            read_kv_str(vp, "event_draw", mode, sizeof(mode));
+            int card_furn = strncmp(mode, "billboard", 9) == 0 && !g_mk.nocard;      /* a terrain desk opts out (cells.txt furniture_cards=0) */
+            /* building_draw=sprite (view.pdl, default cubes; building_thickness=10..100 percent of a cell, default 80): tall glyph cells (height >= 3: walls, doors) are drawn like a sprite entity - the picture of the cell's tile, each opaque pixel a column,
+             * transparent pixels left out - instead of a stack of cubes. Budget: at most BSPR_MAX_BOXES slabs (a cell of height h costs h) and BSPR_MAX_SLOTS distinct tile pictures (a model each); cells over the budget stay cubes. */
+            char bmode[32]; read_kv_str(vp, "building_draw", bmode, sizeof(bmode));
+            int bld = strncmp(bmode, "sprite", 6) == 0;
+            g_bspr_any = 0;
+            g_bspr_thick = read_kv_int(vp, "building_thickness", 80); if (g_bspr_thick < 10) g_bspr_thick = 10; if (g_bspr_thick > 100) g_bspr_thick = 100;
+            if (bld) {
+                size_t need = (size_t)g_mk.w * (size_t)g_mk.h;
+                if (need > g_bspr_cap) { free(g_bspr); g_bspr = calloc(need, 1); g_bspr_cap = g_bspr ? need : 0; }
+                if (!g_bspr) bld = 0;
+            }
+            if (bld) {
+                int slots_seen[BSPR_MAX_SLOTS], ns = 0, nbox = 0;
+                memset(g_bspr, 0, (size_t)g_mk.w * (size_t)g_mk.h);
+                if (g_mk.glyph && g_mk.cells) {
+                    for (int my = 0; my < g_mk.h && nbox < BSPR_MAX_BOXES; my++)
+                        for (int mx = 0; mx < g_mk.w && nbox < BSPR_MAX_BOXES; mx++) {
+                            unsigned char zg = (unsigned char)g_mk.glyph[my * g_mk.w + mx];
+                            if (zg >= 128 || g_mk.draw[zg] || g_mk.zh[zg] < 3 || nbox + g_mk.zh[zg] > BSPR_MAX_BOXES) continue;
+                            unsigned short *bc = g_mk.cells + ((size_t)my * g_mk.w + mx) * 2;
+                            int bslot = bc[1] ? bc[1] : bc[0];
+                            if (bslot <= 0) continue;
+                            int known = 0; for (int k = 0; k < ns; k++) if (slots_seen[k] == bslot) known = 1;
+                            if (!known) { if (ns >= BSPR_MAX_SLOTS) continue; slots_seen[ns++] = bslot; }
+                            g_bspr[(size_t)my * g_mk.w + mx] = 1; nbox += g_mk.zh[zg]; g_bspr_any = 1;
+                        }
+                }
+            }
+#define BSPR(mx_, my_) (g_bspr && g_bspr_any && (mx_) >= 0 && (my_) >= 0 && (mx_) < g_mk.w && (my_) < g_mk.h && g_bspr[(size_t)(my_) * g_mk.w + (size_t)(mx_)])
+            if (g_mk.key[0]) maker_read_events(g_mk.key);
             int z_count = 1;
             for (int row = 0; row < vwh; row++)
                 for (int col = 0; col < vww; col++) {
                     int mx = col + vox, my = row + voy;
-                    int h = 1;
+                    int h = 1, sprite = 0;
                     if (g_mk.glyph && mx >= 0 && my >= 0 && mx < g_mk.w && my < g_mk.h) {
                         unsigned char zg = (unsigned char)g_mk.glyph[my * g_mk.w + mx];
-                        if (zg < 128 && g_mk.zh[zg] > 1) h = g_mk.zh[zg];
+                        /* Height 2 is a table or stool. Billboard mode does not stack a cube. */
+                        int furn = card_furn && zg < 128 && g_mk.zh[zg] == 2;
+                        if (zg < 128 && g_mk.draw[zg]) sprite = 1;
+                        else if (furn) sprite = 1;
+                        else if (BSPR(mx, my)) sprite = 1;
+                        else if (zg < 128 && g_mk.zh[zg] > 1) h = g_mk.zh[zg];
                     }
                     size_t src = ((size_t)my * g_mk.w + (size_t)mx) * 2;
-                    if (h <= 1 && my >= 0 && my < g_mk.h && mx >= 0 && mx < g_mk.w && g_mk.cells[src + 1]) h = 3;
-                    if (h > MAX_VOXEL_Z) h = MAX_VOXEL_Z;
-                    if (h > z_count) z_count = h;
+                    if (h <= 1 && !sprite && my >= 0 && my < g_mk.h && mx >= 0 && mx < g_mk.w && g_mk.cells[src + 1] && !g_mk.evlift) h = 3;   /* a voxel desk (event_lift=1, rmmc) has a side tile on EVERY column: the painted-desk "wall tile = 3 high" rule made every 1-high cell 3 high, and the game logic (level +1) buried the character 2 levels deep in it (owner 2026-11-26, Asa invisible in the dirt trench) */
+                    if (h > MAX_VOXEL_Z - g_mk.zoff) h = MAX_VOXEL_Z - g_mk.zoff;
+                    if (h + g_mk.zoff > z_count) z_count = h + g_mk.zoff;
                 }
+            for (int i = 0; i < g_ve_n; i++) if (g_ve[i].slot) { int top = g_mk.zoff + g_ve[i].lvl + 1; if (top > MAX_VOXEL_Z) top = MAX_VOXEL_Z; if (top > z_count) z_count = top; }      /* voxedit (D148): room for a block placed above every column */
             memset(gpu_grid, 0, (size_t)vww * (size_t)vwh * (size_t)z_count);
             for (int row = 0; row < vwh; row++)
                 for (int col = 0; col < vww; col++) {
                     int mx = col + vox, my = row + voy;
                     size_t src = ((size_t)my * g_mk.w + (size_t)mx) * 2;
-                    int h = 1;
+                    int h = 1, sprite = 0, furn = 0;
                     if (g_mk.glyph && mx >= 0 && my >= 0 && mx < g_mk.w && my < g_mk.h) {
                         unsigned char zg = (unsigned char)g_mk.glyph[my * g_mk.w + mx];
-                        if (zg < 128 && g_mk.zh[zg] > 1) h = g_mk.zh[zg];
+                        furn = card_furn && zg < 128 && g_mk.zh[zg] == 2;
+                        if (zg < 128 && g_mk.draw[zg]) sprite = 1;
+                        else if (furn) sprite = 1;
+                        else if (BSPR(mx, my)) sprite = 1;
+                        else if (zg < 128 && g_mk.zh[zg] > 1) h = g_mk.zh[zg];
                     }
-                    if (h <= 1 && my >= 0 && my < g_mk.h && mx >= 0 && mx < g_mk.w && g_mk.cells[src + 1]) h = 3;
-                    if (h > z_count) h = z_count;
-                    for (int lvl = 0; lvl < h; lvl++) gpu_grid[col + row * vww + lvl * vww * vwh] = 1;
-                    if (cropped) {
-                        view_cells[((size_t)row * vww + col) * 2] = g_mk.cells[src];
-                        view_cells[((size_t)row * vww + col) * 2 + 1] = g_mk.cells[src + 1];
+                    if (h <= 1 && !sprite && my >= 0 && my < g_mk.h && mx >= 0 && mx < g_mk.w && g_mk.cells[src + 1] && !g_mk.evlift) h = 3;   /* a voxel desk (event_lift=1, rmmc) has a side tile on EVERY column: the painted-desk "wall tile = 3 high" rule made every 1-high cell 3 high, and the game logic (level +1) buried the character 2 levels deep in it (owner 2026-11-26, Asa invisible in the dirt trench) */
+                    {   /* holes have no block; DEPTH hangs blocks below the floor level (level zoff) */
+                        int zo = g_mk.zoff, lo = zo, hi = zo + h, hole = 0;
+                        if (g_mk.glyph && mx >= 0 && my >= 0 && mx < g_mk.w && my < g_mk.h) {
+                            unsigned char zg = (unsigned char)g_mk.glyph[my * g_mk.w + mx];
+                            if (zg < 128) { lo = zo - g_mk.depth[zg]; hi -= g_mk.zs[zg]; }      /* a sunk glyph: its top is zs levels below the floor top (negative EXTRUDE) */
+                        }
+                        if (g_mk.cdepth_any && mx >= 0 && my >= 0 && mx < g_mk.w && my < g_mk.h) lo = zo - g_mk.cdepth[(size_t)my * g_mk.w + mx];      /* per-cell depth wins: tapered undersides */
+                        if (zo && !g_mk.cells[src] && !g_mk.cells[src + 1]) hole = 1;     /* no tile at all = air, once negative levels are in use */
+                        if (hi <= lo) hole = 1;      /* a sunk surface with no hung body under it is nothing at all */
+                        if (hi > z_count) hi = z_count;
+                        if (!hole) for (int lvl = lo; lvl < hi; lvl++) gpu_grid[col + row * vww + lvl * vww * vwh] = 1;
+                        view_under[(size_t)row * vww + col] = 0;
+                        if (g_mk.under_any && mx >= 0 && my >= 0 && mx < g_mk.w && my < g_mk.h && g_mk.under[(size_t)my * g_mk.w + mx]) {      /* the second run: a planet under a hovering hull */
+                            size_t ci = (size_t)my * g_mk.w + mx; int ulo = zo - g_mk.udep[ci], uhi = zo + 1 - g_mk.usink[ci];
+                            if (uhi > ulo && ulo >= 0) { for (int lvl = ulo; lvl < uhi && lvl < z_count; lvl++) gpu_grid[col + row * vww + lvl * vww * vwh] = 1; view_under[(size_t)row * vww + col] = g_mk.under[ci]; } }
+                    }
+                    if (cropped || card_furn || g_bspr_any) {
+                        unsigned short fl = g_mk.cells[src], wl = g_mk.cells[src + 1];
+                        if (furn) { fl = 0; wl = 0; }   /* the cube's tile moves onto the card */
+                        if (BSPR(mx, my)) wl = 0;       /* the wall tile moves onto the extruded building picture; the floor stays */
+                        view_cells[((size_t)row * vww + col) * 2] = fl;
+                        view_cells[((size_t)row * vww + col) * 2 + 1] = wl;
                     }
                 }
             sc.board_w = vww; sc.board_h = vwh; sc.z_count = z_count;
+            for (int i = 0; i < g_ve_n; i++) {      /* voxedit (D148): single blocks the columns cannot say, after the columns, in file order */
+                int col = g_ve[i].x - vox, row = g_ve[i].z - voy, lvl = g_mk.zoff + g_ve[i].lvl;
+                if (col < 0 || row < 0 || col >= vww || row >= vwh || lvl < 0 || lvl >= z_count) continue;
+                gpu_grid[col + row * vww + lvl * vww * vwh] = g_ve[i].slot ? 1 : 0;
+            }
             sc.grid = gpu_grid;
             sc.legend_n = 1; sc.legend_glyph[0] = 1;
             sc.legend_rgb[0][0] = sc.legend_rgb[0][1] = sc.legend_rgb[0][2] = 0.5f;
             sc.legend_has_tex[0] = 0;
-            sc.maker = 1; sc.maker_id = g_mk.id;
+            sc.maker = 1; sc.maker_id = g_mk.id + (card_furn ? 100000 : 0) + (g_bspr_any ? 200000 : 0); sc.zoff = g_mk.zoff; sc.rock = g_mk.rock;
             sc.atlas = g_mk.atlas; sc.atlas_w = g_mk.aw; sc.atlas_h = g_mk.ah; sc.atlas_cols = g_mk.cols; sc.tile_px = g_mk.tile_px;
-            sc.cells = cropped ? view_cells : g_mk.cells;
-            sc.cells_w = vww; sc.cells_h = vwh;
+            sc.cells = (cropped || card_furn || g_bspr_any) ? view_cells : g_mk.cells;
+            sc.cells_w = vww; sc.cells_h = vwh; sc.under = g_mk.under_any ? view_under : NULL;      /* the under-run tile slots of this view (BvGpuScene.under) */
             sc.para = g_mk.para; sc.para_w = g_mk.para_w; sc.para_h = g_mk.para_h;
             sc.para_loop_x = g_mk.para_lx; sc.para_loop_y = g_mk.para_ly; sc.para_ver = g_mk.para_ver;
+            sc.light_amb_on = g_mk.light_amb_on; sc.light_amb = g_mk.light_amb; sc.light_n = g_mk.light_n;      /* a desk's own lights (lights.pdl); world cell = column + 0.5, floor level + 1 + z, row + 0.5 */
+            for (int li = 0; li < g_mk.light_n; li++) { const float *L = g_mk.light[li]; sc.light_pos[li][0] = L[0] + 0.5f; sc.light_pos[li][1] = (float)g_mk.zoff + 1.0f + L[2]; sc.light_pos[li][2] = L[1] + 0.5f; sc.light_pos[li][3] = L[3];
+                sc.light_col[li][0] = L[4]; sc.light_col[li][1] = L[5]; sc.light_col[li][2] = L[6]; sc.light_col[li][3] = L[7]; }
         }
         double ll = lighting_enabled ? game_light_level_sky : 1.0;
         if (ll < 0.15) ll = 0.15;
@@ -3710,7 +4542,21 @@ static int render_one_frame(void) {
         /* Maker (TSOTS-style painted) maps: the selector, the hero and the map events must be the SAME box - same 0.7 footprint, standing on the floor top (1.0) up to the sprite's 2.6 -
          * not a 0.7 cube floating at the pc-hq z level (owner 2026-10-10: "xelector and other cube should be same size and on same level as sprite"). */
         if (g_xelector_present && camera_mode != 1) {
-            if (sc.maker) ADDWIRE(g_xelector_x+0.15, 1.0, g_xelector_y+0.15, g_xelector_x+0.85, 2.6, g_xelector_y+0.85, 40,255,80);      /* the same box as a sprite, as an outline so the selected sprite inside it stays visible */
+            if (sc.maker) {
+                /* z / x move the selector in levels: the floor (board_manifest floor_z + 1) is where it stands, each level down goes into the hung rock (the grid is lifted by zoff, so that is room for zoff levels) */
+                double mdz = (double)g_xelector_z;      /* already relative to the floor (see maker_ground above) and clamped to the hung depth */
+                double xey = g_xelector_y;
+                if (g_mk.side) { int dep = 0; mdz += mk_side_lift(g_xelector_x, g_xelector_y, &dep); xey = dep; }
+                char xlv[PATH_BUF]; snprintf(xlv, sizeof(xlv), "%s/pieces/system/view.pdl", focused_project_root); XelLook xl3 = xel_look_3d(xlv);      /* bolder while free, lighter while controlling (xelector_look.c) */
+                if (xel_look_controlling(g_xelector_possessed_id)) ADDWIRE(g_xelector_x+0.02, 1.0+mdz, xey+0.02, g_xelector_x+0.98, 1.05+mdz, xey+0.98, xl3.r, xl3.g, xl3.b);      /* controlling someone: only a flat ring round their FEET, in the control colour (owner 2026-11-26: "just the bottom, xelecting yellow highlighting their feet") */
+                else ADDWIRE(g_xelector_x+0.15, 1.0+mdz, xey+0.15, g_xelector_x+0.85, 2.6+mdz, xey+0.85, xl3.r, xl3.g, xl3.b);
+            }      /* event voxels, orange, while In: is off (see MakerAtlas.hot_n); the same lifted box space as the selector above */
+            if (sc.maker && g_mk.hot_n > 0) {
+                char gp[PATH_BUF]; snprintf(gp, sizeof(gp), "%s/pieces/display/active_gui_is_typing.txt", project_root);
+                if (!bv_in_on(gp)) for (int hi = 0; hi < g_mk.hot_n; hi++) {
+                    const float *H = g_mk.hot[hi];
+                    ADDWIRE(H[0] - 0.03, 1.0 + H[2] - 0.03, H[1] - 0.03, H[0] + 1.03, 2.6 + H[2], H[1] + 1.03, 255,140,0); }      /* a hair OUTSIDE the cell and as tall as a sprite box (2.6, like the selector): an event voxel that is a solid block (the console) hides an outline drawn inside it or only as high as itself */
+            }      /* the same box as a sprite, as an outline so the selected sprite inside it stays visible */
             else ADDBOX(g_xelector_x+0.15, g_xelector_z+0.15, g_xelector_y+0.15,
                    g_xelector_x+0.85, g_xelector_z+0.85, g_xelector_y+0.85, 60,220,220, 0);
         }
@@ -3757,12 +4603,120 @@ static int render_one_frame(void) {
                     sc.model_vox[_m][_o+2]=(VOX)[_i].b; sc.model_vox[_m][_o+3]=255; } \
             } _m; })
 
+        { char lbp[PATH_BUF]; snprintf(lbp, sizeof(lbp), "%s/pieces/system/limit_box.txt", focused_project_root); FILE *lf = host_fopen(lbp, "r");      /* debug: the limit of the map as one wireframe box, `x0 y0 z0 x1 y1 z1` in world cells (written by the skin, see rpg-space map_box) */
+          if (lf) { float b[6]; if (fscanf(lf, "%f %f %f %f %f %f", &b[0], &b[1], &b[2], &b[3], &b[4], &b[5]) == 6) ADDWIRE(b[0], b[1], b[2], b[3], b[4], b[5], 200, 200, 210); fclose(lf); } }
+        if (g_land_box_on) ADDWIRE(g_land_box[0], g_land_box[1], g_land_box[2], g_land_box[3], g_land_box[4], g_land_box[5], 235, 235, 255);      /* the land entity's cube (debug_land) */
+        for (int vk = 0; vk < g_veh_cnt; vk++) {      /* vehicle pieces: one box each, a dense voxel model inside; world (X, Y = height, Z) = (grid x, up, grid y) */
+            VehPiece *V = &g_veh[vk]; int vm = -1, tiled = 0;
+            if (V->tn > 0 && V->tex_n > 0 && sc.ptex_n + V->tex_n <= BV_GPU_MAX_PTEX) {      /* a tile-faced piece: its cells carry tile numbers (offset to this frame's tile list) */
+                static VehVox tmp[1024]; int base = sc.ptex_n; memcpy(sc.ptex[base], V->tex, (size_t)V->tex_n * 24 * 24 * 4);
+                for (int q = 0; q < V->tn; q++) { tmp[q] = V->tvox[q]; tmp[q].r = (unsigned char)(tmp[q].r + base); tmp[q].g = (unsigned char)(tmp[q].g + base); }
+                vm = GPU_ADD_MODEL(tmp, V->tn, V->tdim[0] - 1, V->tdim[1] - 1, V->tdim[2] - 1);
+                if (vm >= 0) { tiled = 1; sc.ptex_n += V->tex_n; }
+            }
+            if (!tiled) vm = GPU_ADD_MODEL(V->vox, V->n, V->dim[0] - 1, V->dim[1] - 1, V->dim[2] - 1);
+            ADDBOX(V->x, V->z, V->y, V->x + V->sx, V->z + V->sh, V->y + V->sy, 150, 150, 160, V->selflit);
+            if (vm >= 0 && sc.box_n > 0) sc.box[sc.box_n - 1].model = vm + (tiled ? 256 : 0);
+        }
         /* Map events. A 16x24 frame (written by tsots_events.py) is one
          * voxel slice. The shader stretches that slice through the box,
          * which is the same extrusion a phymoji model gets. No frame
          * file, or no free model slot: the old flat colour box. */
         if (sc.maker) {
-            maker_read_events(g_mk.key); maker_read_parallax(g_mk.key);
+            /* EXTRUDE | glyph | sprite. The cell stays flat. The picture in its wall slot
+             * (else its floor slot) is extruded the same way a person frame is: each opaque
+             * pixel is a column. A number in that column is still a solid slab. */
+            /* event_draw=billboard is for table/stool sprites only. People stay columns. */
+            char vp[PATH_BUF], mode[32];
+            snprintf(vp, sizeof(vp), "%s/pieces/system/view.pdl", focused_project_root);
+            read_kv_str(vp, "event_draw", mode, sizeof(mode));
+            int card = strncmp(mode, "billboard", 9) == 0;
+            /* Extrusion shows the sprite on the X/Y face (depth along Z).
+             * The card keeps that face, and turns onto Z/Y when the camera looks along X. */
+            int face_x = card && fabs(cam.forward.x) > fabs(cam.forward.z);
+            if (g_mk.atlas && g_mk.glyph && g_mk.cells && g_mk.tile_px > 0 && g_mk.cols > 0) {
+                int tp = g_mk.tile_px;
+                int bslot_key[BSPR_MAX_SLOTS], bslot_model[BSPR_MAX_SLOTS], bslot_n = 0;      /* building pictures: one model per distinct tile, shared by every cell that shows it */
+                for (int my = 0; my < g_mk.h && sc.model_n < BV_GPU_MAX_MODEL - 6; my++)
+                    for (int mx = 0; mx < g_mk.w && sc.model_n < BV_GPU_MAX_MODEL - 6; mx++) {
+                        unsigned char zg = (unsigned char)g_mk.glyph[my * g_mk.w + mx];
+                        int furn = card && zg < 128 && g_mk.zh[zg] == 2;
+                        int isb = BSPR(mx, my);
+                        if (zg >= 128 || (!g_mk.draw[zg] && !furn && !isb)) continue;
+                        unsigned short *cell = g_mk.cells + ((size_t)my * g_mk.w + mx) * 2;
+                        int slot = cell[1] ? cell[1] : cell[0];
+                        if (slot <= 0) continue;
+                        if (isb) {
+                            int hmb = -1, kb;
+                            for (kb = 0; kb < bslot_n; kb++) if (bslot_key[kb] == slot) hmb = bslot_model[kb];
+                            if (kb == bslot_n || hmb < 0) {
+                                int bx = (slot % g_mk.cols) * tp, by = (slot / g_mk.cols) * tp;
+                                static PhymojiVoxel bvox[16 * 24 * 8];
+                                int bnv = 0, bcr = 160, bcg = 120, bcb = 70;
+                                for (int py = 0; py < 16; py++)
+                                    for (int px = 0; px < 16; px++) {
+                                        int sx = bx + px * tp / 16, sy = by + py * tp / 16;
+                                        if (sx < 0 || sy < 0 || sx >= g_mk.aw || sy >= g_mk.ah) continue;
+                                        const unsigned char *bs = g_mk.atlas + ((size_t)sy * g_mk.aw + sx) * 4;
+                                        if (bs[3] < 16) continue;
+                                        bcr = bs[0]; bcg = bs[1]; bcb = bs[2];
+                                        for (int z = 0; z < 8 && bnv < 16 * 24 * 8; z++) {
+                                            bvox[bnv].lx = (unsigned char)px; bvox[bnv].ly = (unsigned char)(15 - py); bvox[bnv].lz = (unsigned char)z;
+                                            bvox[bnv].r = bs[0]; bvox[bnv].g = bs[1]; bvox[bnv].b = bs[2]; bnv++;
+                                        }
+                                    }
+                                hmb = (bnv > 0) ? GPU_ADD_MODEL(bvox, bnv, 15, 15, 7) : -1;
+                                if (kb == bslot_n && bslot_n < BSPR_MAX_SLOTS) { bslot_key[bslot_n] = slot; bslot_model[bslot_n] = hmb; bslot_n++; }
+                                (void)bcr; (void)bcg; (void)bcb;
+                            }
+                            if (hmb >= 0) {
+                                int bh = g_mk.zh[zg];      /* one slab per level, each the tile picture 16 x 16 (the same repeat the cube stack had) */
+                                for (int lvl = 0; lvl < bh; lvl++) {
+                                    ADDBOX(mx + 0.0, 1.0 + lvl, my + 0.5 - g_bspr_thick / 200.0, mx + 1.0, 2.0 + lvl, my + 0.5 + g_bspr_thick / 200.0, 160, 120, 70, 0);
+                                    if (sc.box_n > 0) sc.box[sc.box_n - 1].model = hmb;
+                                }
+                            }
+                            continue;
+                        }
+                        int ox = (slot % g_mk.cols) * tp, oy = (slot / g_mk.cols) * tp;
+                        PhymojiVoxel vox[16 * 24 * 8];
+                        int nv = 0, cr = 160, cg = 120, cb = 70;
+                        int depth = card ? 1 : 8;
+                        for (int py = 0; py < 24; py++)
+                            for (int px = 0; px < 16; px++) {
+                                int sx = ox + px * tp / 16, sy = oy + py * tp / 24;
+                                if (sx < 0 || sy < 0 || sx >= g_mk.aw || sy >= g_mk.ah) continue;
+                                const unsigned char *s = g_mk.atlas + ((size_t)sy * g_mk.aw + sx) * 4;
+                                if (s[3] < 16) continue;
+                                cr = s[0]; cg = s[1]; cb = s[2];
+                                for (int z = 0; z < depth && nv < 16 * 24 * 8; z++) {
+                                    vox[nv].lx = (unsigned char)px;
+                                    vox[nv].ly = (unsigned char)(23 - py);
+                                    vox[nv].lz = (unsigned char)z;
+                                    vox[nv].r = s[0]; vox[nv].g = s[1]; vox[nv].b = s[2];
+                                    nv++;
+                                }
+                            }
+                        int hm = (nv > 0) ? GPU_ADD_MODEL(vox, nv, 15, 23, depth - 1) : -1;
+                        if (card) {
+                            if (hm < 0) continue;
+                            float x0, x1, z0, z1;
+                            if (!face_x) {
+                                x0 = mx + 0.10f; x1 = mx + 0.90f;
+                                z0 = my + 0.48f; z1 = my + 0.52f;
+                            } else {
+                                x0 = mx + 0.48f; x1 = mx + 0.52f;
+                                z0 = my + 0.10f; z1 = my + 0.90f;
+                            }
+                            ADDBOX(x0, 1.0, z0, x1, 1.9, z1, cr, cg, cb, 0);
+                            if (sc.box_n > 0) sc.box[sc.box_n - 1].model = hm + (face_x ? 128 : 0);
+                        } else {
+                            ADDBOX(mx + 0.15, 1.0, my + 0.15, mx + 0.85, 1.9, my + 0.85, cr, cg, cb, 0);
+                            if (hm >= 0 && sc.box_n > 0) sc.box[sc.box_n - 1].model = hm;
+                        }
+                    }
+            }
+            maker_read_events(g_mk.key); maker_read_parallax(g_mk.key); maker_read_lights(g_mk.key); maker_read_hotspots(g_mk.key);
             int budget = 80;
             int used_model[96];
             char used_key[96][64];
@@ -3828,16 +4782,15 @@ static int render_one_frame(void) {
                         }
                     }
                     if (got) {
-                        /* Same extrusion as chicken: each opaque pixel
-                         * is a column, z 0..7, every layer the front
-                         * colour. One slice was a flat card. */
+                        /* People stay thick columns. Empty pixels are not written. */
                         PhymojiVoxel vox[16 * 24 * 8];
                         int nv = 0;
                         for (int py = 0; py < 24; py++)
                             for (int px = 0; px < 16; px++) {
                                 const unsigned char *s = frame + ((py * 16 + px) * 4);
                                 if (s[3] < 16) continue;
-                                for (int z = 0; z < 8 && nv < 16 * 24 * 8; z++) {
+                                int zlim = strcmp(g_mk.ev[i].name, "door") == 0 ? 1 : 8;
+                                for (int z = 0; z < zlim && nv < 16 * 24 * 8; z++) {
                                     vox[nv].lx = (unsigned char)px;
                                     vox[nv].ly = (unsigned char)(23 - py);
                                     vox[nv].lz = (unsigned char)z;
@@ -3855,9 +4808,101 @@ static int render_one_frame(void) {
                     }
                 }
                 float top = (g_mk.ev[i].name[0] == '!') ? 1.9f : 2.6f;
-                ADDBOX(g_mk.ev[i].x + 0.15, 1.0, g_mk.ev[i].y + 0.15,
-                       g_mk.ev[i].x + 0.85, top, g_mk.ev[i].y + 0.85,
+                if (!strcmp(g_mk.ev[i].name, "door")) {
+                    /* The wall is 3 cubes. The door is the lower 2. The top cube is a window, not a third door cube. Both are 0.1 thick. */
+                    ADDBOX(g_mk.ev[i].x + 0.08f, 3.05f, g_mk.ev[i].y + 0.45f,
+                           g_mk.ev[i].x + 0.92f, 3.90f, g_mk.ev[i].y + 0.55f,
+                           176, 214, 230, 0);
+                    ADDBOX(g_mk.ev[i].x + 0.08f, 1.0f, g_mk.ev[i].y + 0.45f,
+                           g_mk.ev[i].x + 0.92f, 2.95f, g_mk.ev[i].y + 0.55f,
+                           g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if (!strcmp(g_mk.ev[i].name, "window") && g_mk.ev[i].has == 1) {
+                    /* Box is the cell corner plus the FACE row. dir is only which way it looks out. The wall cubes stay. */
+                    float *b = g_mk.ev[i].box;
+                    ADDBOX(g_mk.ev[i].x + b[0], b[1], g_mk.ev[i].y + b[2],
+                           g_mk.ev[i].x + b[3], b[4], g_mk.ev[i].y + b[5],
+                           g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if (!strcmp(g_mk.ev[i].name, "roof")) {
+                    /* A 0.1 cap on the wall top, one sheet per cell. Not a second voxel stacked on the door. */
+                    ADDBOX(g_mk.ev[i].x, 4.0, g_mk.ev[i].y,
+                           g_mk.ev[i].x + 1.0f, 4.10f, g_mk.ev[i].y + 1.0f,
+                           g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else {
+                float lift = (g_mk.ev[i].has == 2) ? g_mk.ev[i].box[1] : 0.f;
+                if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); }   /* D114: stand on the column top */
+                if (bv_rig_is(g_mk.ev[i].name)) {      /* box-limb rig: 6 boxes, colours from rig_<name>.pdl beside the desk, pose from dir / pat and a 140 ms step of the wall clock */
+                    float rb[BV_RIG_MAX][6]; unsigned char rc[12][3]; int rci[BV_RIG_MAX], rmask = 0, rfb[3] = { g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b }; struct timespec rt; clock_gettime(CLOCK_MONOTONIC, &rt);
+                    bv_rig_colors(g_mk.key, g_mk.ev[i].name, rfb, rc, &rmask);
+                    int rn = 0; { /* SCHEMA 2 (stage 1): a rig file with PART/ANIM/STATE rows is posed by the shared evaluator; no such rows (or not the six named parts) = the old stepped rig below. The phase is the wall clock plus a per-actor offset from the NAME (stable while the actor walks, so no pops, and two actors do not breathe in step). */
+                        long long nms = (long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000; const BvaRig *r2 = bv_rig2_get(g_mk.key, g_mk.ev[i].name, nms);
+                        if (r2) { float rb2[6][6]; int rci2[6]; unsigned nh = 0; for (const char *nc = g_mk.ev[i].name; *nc; nc++) nh = nh * 31u + (unsigned char)*nc;
+                            if (bv_rig2_boxes(r2, g_mk.ev[i].dir, g_mk.ev[i].pat, (float)((nms + (long long)(nh % 2400u)) % 8400000LL), rb2, rci2) == 6) { memcpy(rb, rb2, sizeof rb2); for (int k = 0; k < 6; k++) rci[k] = rci2[k]; rn = 6; } } }
+                    if (!rn) rn = bv_rig_boxes_ex(1, rmask, g_mk.ev[i].dir, g_mk.ev[i].pat, (int)(((long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000) / 140), rb, rci);
+                    /* SKIN: with a rig_<name>.skin.csv beside the desk each of the six limb boxes carries a small voxel MODEL (one box slot, the box size is the voxel scale: 1/16 block pixels), so the sprite's whole pattern shows, not one colour a limb;
+                     * the hair / sleeve / shoe / face extras are in the skin already, so they are skipped. No file: the flat-colour boxes as before. */
+                    const unsigned char *skv = NULL; int sdim[3] = { 0, 0, 0 }, sfx = 0, sfz = 1; bv_rig_facing(g_mk.ev[i].dir, &sfx, &sfz);
+                    int skinned = bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, 0, &skv, sdim) != NULL;
+                    for (int rp = 0; rp < rn; rp++) { const unsigned char *k = rc[rci[rp]]; if (skinned && rp >= 6) break;
+                        int bn0 = sc.box_n;
+                        ADDBOX(g_mk.ev[i].x + 0.5f + rb[rp][0], 1.0f + lift + rb[rp][1], g_mk.ev[i].y + 0.5f + rb[rp][2], g_mk.ev[i].x + 0.5f + rb[rp][3], 1.0f + lift + rb[rp][4], g_mk.ev[i].y + 0.5f + rb[rp][5], k[0], k[1], k[2], 0);
+                        if (skinned && sc.box_n > bn0 && sc.model_n < BV_GPU_MAX_MODEL && bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, rp, &skv, sdim)) {
+                            int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm]));
+                            for (int mz = 0; mz < sdim[2]; mz++) for (int my = 0; my < sdim[1]; my++) memcpy(&sc.model_vox[mm][((mz * BV_GPU_MDL_DIM + my) * BV_GPU_MDL_DIM) * 4], &skv[((mz * sdim[1] + my) * sdim[0]) * 4], (size_t)sdim[0] * 4);
+                            sc.model_dim[mm][0] = sdim[0]; sc.model_dim[mm][1] = sdim[1]; sc.model_dim[mm][2] = sdim[2]; sc.box[sc.box_n - 1].model = mm; } }
+                } else if (!strncmp(g_mk.ev[i].name, "item:", 5)) {      /* a DROPPED item (rmmc): a 0.28 cube in the block's colour hovering above the column top, bobbing on the wall clock; the projection writes it and takes it away when it is collected */
+                    struct timespec it; clock_gettime(CLOCK_MONOTONIC, &it); float bob = 0.06f * sinf((float)(((long long)it.tv_sec * 1000 + it.tv_nsec / 1000000) % 1600) * 6.2831853f / 1600.f), hy = 1.0f + lift + 0.22f + bob;
+                    ADDBOX(g_mk.ev[i].x + 0.33f, hy, g_mk.ev[i].y + 0.33f, g_mk.ev[i].x + 0.67f, hy + 0.34f, g_mk.ev[i].y + 0.67f, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if (!strncmp(g_mk.ev[i].name, "tree:", 5)) {      /* A TREE (rmmc): tree:<trunk>:<crown_r>:<crown_h>. A trunk box (wood brown) stands on the column top and a crown box in the event colour FLOATS on it: the crown spans crown_h blocks and
+                     * its lowest block is crown_h - 1 under the trunk top, so the trunk shows below the leaves (the old column tree had leaves from the ground up and the trunk poking out of the top). Radius 2 or more gets a one block cap. The numbers are TREE rows of biomes.pdl. */
+                    int tk = 5, cr = 1, ch = 3; sscanf(g_mk.ev[i].name + 5, "%d:%d:%d", &tk, &cr, &ch); if (tk < 1) tk = 1; if (tk > 16) tk = 16; if (cr < 0) cr = 0; if (cr > 4) cr = 4; if (ch < 1) ch = 1; if (ch > 8) ch = 8;
+                    float tx = (float)g_mk.ev[i].x, tz = (float)g_mk.ev[i].y, yb = 1.0f + lift, ytop = yb + (float)tk + 1.0f, ybot = ytop - (float)ch;
+                    ADDBOX(tx + 0.32f, yb, tz + 0.32f, tx + 0.68f, ytop - 0.5f, tz + 0.68f, 107, 79, 42, 0);
+                    /* LEAF TEXTURE: each crown box carries an 8x8x8 voxel model (one slot, the box size is the scale) of three leaf shades with about one voxel in ten missing, hashed from the tree's cell so no two crowns match. */
+                    #define LEAFMODEL(bn0) do { if (sc.box_n > (bn0) && sc.model_n < BV_GPU_MAX_MODEL) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm])); \
+                        for (int lz = 0; lz < 8; lz++) for (int ly = 0; ly < 8; ly++) for (int lx = 0; lx < 8; lx++) { \
+                            unsigned hh = (unsigned)(lx * 73856093) ^ (unsigned)(ly * 19349663) ^ (unsigned)(lz * 83492791) ^ (unsigned)((g_mk.ev[i].x * 31 + g_mk.ev[i].y) * 2654435761u); hh ^= hh >> 13; hh *= 1274126177u; hh ^= hh >> 16; \
+                            int vv = (int)(hh % 100); if (vv < 10) continue; float sh = vv < 40 ? 0.74f : vv < 75 ? 1.0f : 1.22f; \
+                            unsigned char *pp = &sc.model_vox[mm][((lz * BV_GPU_MDL_DIM + ly) * BV_GPU_MDL_DIM + lx) * 4]; int c0 = (int)(g_mk.ev[i].r * sh), c1 = (int)(g_mk.ev[i].g * sh), c2 = (int)(g_mk.ev[i].b * sh); \
+                            pp[0] = (unsigned char)(c0 > 255 ? 255 : c0); pp[1] = (unsigned char)(c1 > 255 ? 255 : c1); pp[2] = (unsigned char)(c2 > 255 ? 255 : c2); pp[3] = 255; } \
+                        sc.model_dim[mm][0] = sc.model_dim[mm][1] = sc.model_dim[mm][2] = 8; sc.box[sc.box_n - 1].model = mm; } } while (0)
+                    int lb0 = sc.box_n;
+                    ADDBOX(tx - (float)cr, ybot, tz - (float)cr, tx + (float)cr + 1.0f, ytop, tz + (float)cr + 1.0f, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0); LEAFMODEL(lb0);
+                    if (cr >= 2) { int lb1 = sc.box_n; ADDBOX(tx - (float)cr + 1.0f, ytop, tz - (float)cr + 1.0f, tx + (float)cr, ytop + 1.0f, tz + (float)cr, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0); LEAFMODEL(lb1); }
+                    #undef LEAFMODEL
+                } else if (!strncmp(g_mk.ev[i].name, "chip:", 5)) {      /* BREAK CHIPS (rmmc): chip:<n> = n tiny cubes in the block's colour that fly out of the broken cell, rise, fall and shrink, in a 1.6 s loop on the wall clock (half the loop is the burst, half is calm); the projection writes it next to the item: event and takes it away with it */
+                    int nc = atoi(g_mk.ev[i].name + 5); if (nc < 1) nc = 1; if (nc > 12) nc = 12; struct timespec ct; clock_gettime(CLOCK_MONOTONIC, &ct);
+                    float ph = (float)(((long long)ct.tv_sec * 1000 + ct.tv_nsec / 1000000) % 1600) / 1600.f;
+                    if (ph < 0.5f) { float q = ph / 0.5f;
+                        for (int k = 0; k < nc; k++) { float ang = (float)k * 6.2831853f / (float)nc + (float)k * 0.7f, rad = (0.12f + 0.55f * q) * (0.8f + 0.12f * (float)(k % 3)), hgt = 0.15f + 1.7f * q * (1.0f - q) * (1.0f + 0.3f * (float)(k % 2)), sz = 0.07f * (1.0f - 0.5f * q);
+                            float cx = (float)g_mk.ev[i].x + 0.5f + cosf(ang) * rad, cz = (float)g_mk.ev[i].y + 0.5f + sinf(ang) * rad, cy = 1.0f + lift + 0.35f + hgt;
+                            ADDBOX(cx - sz, cy - sz, cz - sz, cx + sz, cy + sz, cz + sz, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0); } }
+                } else if (!strncmp(g_mk.ev[i].name, "fire:", 5) || !strncmp(g_mk.ev[i].name, "char:", 5) || !strncmp(g_mk.ev[i].name, "wet:", 4)) {      /* FIRE, CHARCOAL and POURED WATER (rmmc D159): <kind>:<level> = ONE block-sized cube at that level of the column (level 0 = the floor block; a block at level L fills y L..L+1), drawn over whatever the grid holds there. The voxel grid draws every solid with its COLUMN's tile, so a burning, burnt or wet block cannot be a tile; the projection writes these events instead (colour = the event's r g b).
+                     * fire: a glowing cube a hair bigger than the block with two flames licking up (flicker on the wall clock; THREE boxes in all: the GPU scene holds only BV_GPU_MAX_BOX 128 boxes, shared with every actor and tree); char: dark with one ember fleck; wet: blue. */
+                    int isf = g_mk.ev[i].name[0] == 'f', isc = g_mk.ev[i].name[0] == 'c', lv = atoi(strchr(g_mk.ev[i].name, ':') + 1); float yb = (float)lv, x0 = (float)g_mk.ev[i].x, z0 = (float)g_mk.ev[i].y, e = isf ? 0.03f : (isc ? 0.02f : 0.04f);
+                    struct timespec ft; clock_gettime(CLOCK_MONOTONIC, &ft); long long fms = (long long)ft.tv_sec * 1000 + ft.tv_nsec / 1000000; float ph = (float)(fms % 700) / 700.f;
+                    float hgt = (!isf && !isc && g_mk.ev[i].pat > 0) ? 0.22f + 0.2f * (float)g_mk.ev[i].pat : 1.f; ADDBOX(x0 - e, yb - e, z0 - e, x0 + 1.f + e, yb + hgt + e, z0 + 1.f + e, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, isf ? 1 : 0);
+                    if (isf) { for (int k = 0; k < 1; k++) { float ang = (float)k * 1.5707963f + ph * 6.2831853f * 0.5f, ox = 0.5f + 0.28f * cosf(ang), oz = 0.5f + 0.28f * sinf(ang), hh = 0.35f + 0.35f * (0.5f + 0.5f * sinf(ph * 6.2831853f + (float)k * 1.7f)); ADDBOX(x0 + ox - 0.12f, yb + 1.f, z0 + oz - 0.12f, x0 + ox + 0.12f, yb + 1.f + hh, z0 + oz + 0.12f, k % 2 ? 255 : 250, k % 2 ? 214 : 150, k % 2 ? 70 : 40, 1); }
+                        ADDBOX(x0 + 0.38f, yb + 1.f, z0 + 0.38f, x0 + 0.62f, yb + 1.f + 0.55f + 0.25f * sinf(ph * 6.2831853f), z0 + 0.62f, 255, 240, 160, 1); }
+                    else if (isc) { ADDBOX(x0 + 0.18f, yb + 1.f, z0 + 0.2f, x0 + 0.34f, yb + 1.f + 0.04f, z0 + 0.36f, 214, 76, 22, 1); }
+                } else if (!strncmp(g_mk.ev[i].name, "crack:", 6)) {      /* BREAK DAMAGE (rmmc): crack:<1..3> = dark slits down all four faces from the top edge, and lines across the top, more and longer with each stage (thin boxes a hair outside the block) */
+                    int st = atoi(g_mk.ev[i].name + 6); if (st < 1) st = 1; if (st > 3) st = 3; float x0 = (float)g_mk.ev[i].x, z0 = (float)g_mk.ev[i].y, yt = 1.0f + lift, e = 0.015f, w = 0.07f;
+                    unsigned char cr = g_mk.ev[i].r, cg = g_mk.ev[i].g, cb = g_mk.ev[i].b;
+                    #define CK_SLIT(u, len) do { \
+                        ADDBOX(x0 + (u) - w / 2, yt - (len), z0 - e, x0 + (u) + w / 2, yt, z0, cr, cg, cb, 0); \
+                        ADDBOX(x0 + (u) - w / 2, yt - (len), z0 + 1.f, x0 + (u) + w / 2, yt, z0 + 1.f + e, cr, cg, cb, 0); \
+                        ADDBOX(x0 - e, yt - (len), z0 + (u) - w / 2, x0, yt, z0 + (u) + w / 2, cr, cg, cb, 0); \
+                        ADDBOX(x0 + 1.f, yt - (len), z0 + (u) - w / 2, x0 + 1.f + e, yt, z0 + (u) + w / 2, cr, cg, cb, 0); } while (0)
+                    CK_SLIT(0.33f, 0.40f); ADDBOX(x0 + 0.04f, yt, z0 + 0.5f - w / 2, x0 + 0.96f, yt + e, z0 + 0.5f + w / 2, cr, cg, cb, 0);
+                    if (st >= 2) { CK_SLIT(0.68f, 0.60f); CK_SLIT(0.50f, 0.25f); ADDBOX(x0 + 0.5f - w / 2, yt, z0 + 0.04f, x0 + 0.5f + w / 2, yt + e, z0 + 0.96f, cr, cg, cb, 0); }
+                    if (st >= 3) { CK_SLIT(0.15f, 0.75f); CK_SLIT(0.85f, 0.70f);
+                        ADDBOX(x0 + 0.08f, yt - 0.38f, z0 - e, x0 + 0.92f, yt - 0.32f, z0, cr, cg, cb, 0); ADDBOX(x0 + 0.08f, yt - 0.38f, z0 + 1.f, x0 + 0.92f, yt - 0.32f, z0 + 1.f + e, cr, cg, cb, 0);
+                        ADDBOX(x0 - e, yt - 0.38f, z0 + 0.08f, x0, yt - 0.32f, z0 + 0.92f, cr, cg, cb, 0); ADDBOX(x0 + 1.f, yt - 0.38f, z0 + 0.08f, x0 + 1.f + e, yt - 0.32f, z0 + 0.92f, cr, cg, cb, 0); }
+                    #undef CK_SLIT
+                } else
+                ADDBOX(g_mk.ev[i].x + 0.15f, 1.0f + lift, g_mk.ev[i].y + 0.15f,
+                       g_mk.ev[i].x + 0.85f, top + lift, g_mk.ev[i].y + 0.85f,
                        g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                }
                 if (hm >= 0 && sc.box_n > 0) sc.box[sc.box_n - 1].model = hm;
             }
         }
@@ -3868,11 +4913,75 @@ static int render_one_frame(void) {
                 hm = GPU_ADD_MODEL(g_hero_phymoji, hero_phymoji_count,
                                    hero_phymoji_max_lx, hero_phymoji_max_ly, hero_phymoji_max_lz);
             double hs = 0.9;
-            if (sc.maker) ADDBOX(g_hero_x+0.15, 1.0, g_hero_y+0.15, g_hero_x+0.85, 2.6, g_hero_y+0.85, 200,90,60, 0);      /* same box as a map event sprite */
+            if (sc.maker) { double hy = g_hero_y, base = 1.0; if (g_mk.side) { int dep = 0; base += mk_side_lift(g_hero_x, g_hero_y, &dep); hy = dep; } ADDBOX(g_hero_x+0.15, base, hy+0.15, g_hero_x+0.85, base + 1.6, hy+0.85, 200,90,60, 0); }      /* same box as a map event sprite; a side level lifts it onto the ground column */
             else
             ADDBOX(g_hero_x+0.5-hs/2.0, g_hero_z+0.0, g_hero_y+0.5-hs/2.0,
                    g_hero_x+0.5+hs/2.0, g_hero_z+hs,  g_hero_y+0.5+hs/2.0, 200,90,60, 0);
             if (hm >= 0) sc.box[sc.box_n-1].model = hm;
+        }
+        if (camera_mode == 2 && tp_collide > 0 && sc.grid) {      /* THIRD-PERSON SPRING ARM (owner 2026-10-28: "cam shouldn't start in floor"; found with scene_shot: the game's reported character height is not a world level (here -8), so eye = that + tp_height
+             * landed INSIDE a tall hull wall and every ray hit its inside face = one flat colour). Pull the eye along the line to the character until it is in air. */
+            double zo = sc.maker ? (double)sc.zoff : 0.0;      /* a maker (desk) map: the grid floor is level zoff but the eye is floor-relative, so test the eye in GRID levels (it was tested 8 levels too low in the rmmc trench, read as "inside the wall", and the arm pulled the camera onto the character; owner 2026-11-26) */
+            double tgt[3] = { anchor_x - vox, 0.0, anchor_z - voy }, eyp[3] = { sc.eye[0], sc.eye[1] + zo, sc.eye[2] };
+            int ft = bv_gpu_column_top(&sc, (int)floor(tgt[0]), (int)floor(tgt[2]));
+            tgt[1] = ft >= 0 ? ft + 1.5 : eyp[1];
+            double kept = bv_gpu_pull_in(&sc, tgt, eyp, 40);
+            if (kept < 1.0) {
+                fprintf(stderr, "tp_collide: eye (%.2f,%.2f,%.2f) was inside a solid block; pulled to (%.2f,%.2f,%.2f), kept %.0f%% of the distance\n", sc.eye[0], sc.eye[1], sc.eye[2], eyp[0], eyp[1], eyp[2], kept * 100.0);
+                sc.eye[0] = (float)eyp[0]; sc.eye[1] = (float)(eyp[1] - zo); sc.eye[2] = (float)eyp[2];
+                cam.eye.x = eyp[0] + vox; cam.eye.y = eyp[1] - zo; cam.eye.z = eyp[2] + voy;
+            }
+        }
+        if (g_aim_on && sc.grid) {      /* AIM (D147): the screen-centre ray through the grid this frame RENDERS (after the camera is final), then a dark outline round the hit block in world cells */
+            double azo = sc.maker ? (double)sc.zoff : 0.0;
+            bv_aim_cast(sc.grid, sc.board_w, sc.board_h, sc.z_count, sc.maker, sc.eye[0], sc.eye[1] + azo, sc.eye[2], cam.forward.x, cam.forward.y, cam.forward.z, g_aim_reach, vox, voy, (int)azo);
+            if (g_aim_hit) { ADDWIRE(g_aim_x - 0.01, g_aim_z - 0.01, g_aim_y - 0.01, g_aim_x + 1.01, g_aim_z + 1.01, g_aim_y + 1.01, 20, 20, 20); g_aim_wired = 1; }
+        }
+        /* See-through cutaway (owner 2026-10-27: "make the wall in front of the camera where the character is highly translucent so we can
+         * see through the building"). view.pdl (this map) or #.desktop/hq_ui.pdl: view_cut_on=1, view_cut_alpha=<percent, default 30>,
+         * view_cut_radius=<half-width of the wall face in tenths of a cell, default 80>, view_cut_depth=<cells toward the camera, default 12>, view_cut_base=<levels above the feet a column must reach to count as a wall, default 1; 0 = no height test>. Cells at or above the character's level inside a tube from the eye to the character
+         * are blended by the GPU shader (u_cut*); off by default. The target is the hero when one is possessed, else the xelector (painted or emoji-tile map): in rpg-space the selector sits on the controlled character. */
+        {
+            /* the three keys are read from two files; look at them once a second, not every frame (a frame is a few ms, a read is a file open) */
+            static int cut_con = 0, cut_ca = 30, cut_cr = 80, cut_cd = 12, cut_cb = 1; static struct timespec cut_t;
+            struct timespec cn; clock_gettime(CLOCK_MONOTONIC, &cn);
+            if (cut_t.tv_sec == 0 || (cn.tv_sec - cut_t.tv_sec) * 1000 + (cn.tv_nsec - cut_t.tv_nsec) / 1000000 >= 1000) {
+                char cvp[PATH_BUF], chp[PATH_BUF]; snprintf(cvp, sizeof(cvp), "%s/pieces/system/view.pdl", focused_project_root);
+                snprintf(chp, sizeof(chp), "%s/#.desktop/hq_ui.pdl", house_root);
+                cut_t = cn;
+                cut_con = read_kv_int(cvp, "view_cut_on", -1); if (cut_con < 0) cut_con = house_root[0] ? read_kv_int(chp, "view_cut_on", 0) : 0;
+                cut_ca = 30; cut_cr = 80; cut_cd = 12; cut_cb = 1;
+                if (cut_con > 0) {
+                    cut_ca = read_kv_int(cvp, "view_cut_alpha", -1); if (cut_ca < 0) cut_ca = house_root[0] ? read_kv_int(chp, "view_cut_alpha", 30) : 30;
+                    cut_cr = read_kv_int(cvp, "view_cut_radius", -1); if (cut_cr < 0) cut_cr = house_root[0] ? read_kv_int(chp, "view_cut_radius", 80) : 80;
+                    cut_cd = read_kv_int(cvp, "view_cut_depth", -1); if (cut_cd < 0) cut_cd = house_root[0] ? read_kv_int(chp, "view_cut_depth", 12) : 12;
+                    cut_cb = read_kv_int(cvp, "view_cut_base", -1); if (cut_cb < 0) cut_cb = house_root[0] ? read_kv_int(chp, "view_cut_base", 1) : 1;
+                }
+            }
+            int con = cut_con;
+            int ctx = -1, cty = -1;      /* pieces/system/cut_target.txt: the game says where the controlled character is (x= y= cell); it wins over the selector, which only follows the character sometimes */
+            if (con > 0) { char ctp[PATH_BUF]; snprintf(ctp, sizeof(ctp), "%s/pieces/system/cut_target.txt", focused_project_root); ctx = read_kv_int(ctp, "x", -1); cty = read_kv_int(ctp, "y", -1); }
+            if (con > 0 && camera_mode != 1 && (g_hero_present || g_xelector_present || (ctx >= 0 && cty >= 0))) {
+                int ca = cut_ca, cr = cut_cr;
+                ca = ca < 5 ? 5 : ca > 95 ? 95 : ca; cr = cr < 5 ? 5 : cr > 400 ? 400 : cr;
+                double fy, ty;   /* feet and head height of the target */
+                double tx, tz;
+                if (ctx >= 0 && cty >= 0 && !g_hero_present) { tx = ctx + 0.5; tz = cty + 0.5; fy = 1.0; ty = 2.6; }      /* feet_guess only matters when the column lookup below finds nothing */
+                else if (g_hero_present) { tx = g_hero_x + 0.5; tz = g_hero_y + 0.5; if (sc.maker) { fy = 1.0; ty = 2.6; } else { fy = g_hero_z; ty = g_hero_z + 0.9; } }
+                else if (sc.maker) { tx = g_xelector_x + 0.5; tz = g_xelector_y + 0.5; fy = 1.0 + g_xelector_z; ty = 2.6 + g_xelector_z; }
+                else { tx = g_xelector_x + 0.5; tz = g_xelector_y + 0.5; fy = g_xelector_z; ty = g_xelector_z + 0.85; }      /* emoji-tile boards (rpg-space bridge): the selector sits on the controlled character, its box stands on level g_xelector_z */
+                sc.cut_on = 1; sc.cut_y = (int)floor(fy + 0.001);
+                {   /* the floor the character really stands on (the selector height this game reports is not a world level: seen 9, 17, -7): one above the highest solid cell of its column. With a wrong floor the floor and a planet below were blended too. */
+                    int top = bv_gpu_column_top(&sc, (int)floor(tx), (int)floor(tz));
+                    if (top >= 0) sc.cut_y = top + 1;
+                    {   /* one line a second to pieces/system/cut_debug.txt: what the cutaway saw (a debugging aid for a wrong floor) */
+                        static struct timespec dbg_t; struct timespec dn; clock_gettime(CLOCK_MONOTONIC, &dn);
+                        if (dbg_t.tv_sec == 0 || dn.tv_sec - dbg_t.tv_sec >= 1) { dbg_t = dn; char dp[PATH_BUF]; snprintf(dp, sizeof(dp), "%s/pieces/system/cut_debug.txt", focused_project_root);
+                            FILE *df = fopen(dp, "w"); if (df) { fprintf(df, "target=%.2f,%.2f feet_guess=%.2f col=%d,%d column_top=%d cut_y=%d grid=%dx%dx%d legend_n=%d maker=%d zoff=%d hero=%d xel=%d,%d,%d\n", tx, tz, fy, (int)floor(tx), (int)floor(tz), top, sc.cut_y, sc.board_w, sc.board_h, sc.z_count, sc.legend_n, sc.maker, sc.zoff, g_hero_present, g_xelector_x, g_xelector_y, g_xelector_z); fclose(df); } }
+                    }
+                } sc.cut_pos[0] = (float)tx; sc.cut_pos[1] = (float)((fy + ty) / 2.0); sc.cut_pos[2] = (float)tz;
+                sc.cut_r = cr / 10.0f; sc.cut_a = ca / 100.0f; sc.cut_depth = (float)(cut_cd < 1 ? 1 : cut_cd > 60 ? 60 : cut_cd); sc.cut_base = cut_cb < 0 ? 0 : cut_cb > 8 ? 8 : cut_cb;
+            }
         }
         int tmpl_model[MAX_PHYMOJI_TEMPLATES];
         for (int t=0; t<MAX_PHYMOJI_TEMPLATES; t++) tmpl_model[t] = -1;
@@ -3924,6 +5033,10 @@ static int render_one_frame(void) {
         #undef ADDWIRE_THIN
         #undef ADDWIRE
         #undef ADDBOX
+        if (sc.maker && g_mk.zoff) {      /* everything stands on level zoff now, not level 0 */
+            sc.eye[1] += (float)g_mk.zoff;
+            for (int bi = 0; bi < sc.box_n; bi++) { sc.box[bi].min_y += (float)g_mk.zoff; sc.box[bi].max_y += (float)g_mk.zoff; }
+        }
         if (vox || voy) {
             for (int bi = 0; bi < sc.box_n; bi++) {
                 sc.box[bi].min_x -= (float)vox; sc.box[bi].max_x -= (float)vox;
@@ -4523,6 +5636,11 @@ static int render_one_frame(void) {
      * g_fbuf, on top of the raymarch, before the atomic write. */
     g_mm_board3d = board3d; g_mm_col_top = col_top;
     g_mm_board_w = board_w; g_mm_board_h = board_h;
+    /* The letter grid stays at MAX_BOARD_DIM. A painted page is allowed up to the same 512 the cells loader already accepts, and the corner map scales it. */
+    bv_mm_page_dims(maker_ground);
+    { double fl = sqrt(cam.forward.x * cam.forward.x + cam.forward.z * cam.forward.z), dx = cam.forward.x, dz = cam.forward.z;
+      if (fl < 0.25) { dx = cam.up.x; dz = cam.up.z; fl = sqrt(dx * dx + dz * dz); }      /* looking straight down: the screen-up direction is the way it faces */
+      g_mm_cam_x = cam.eye.x; g_mm_cam_z = cam.eye.z; g_mm_cam_ok = fl > 1e-6; if (g_mm_cam_ok) { g_mm_cam_dx = dx / fl; g_mm_cam_dz = dz / fl; } }
     /* The selector defaults to the middle of the glyph board. On a
      * painted page the camera follows the xelector, so the minimap
      * marker follows it too. */
@@ -4532,6 +5650,9 @@ static int render_one_frame(void) {
         g_mm_selx = selector_x; g_mm_sely = selector_y;
     }
     bv_draw_hud(focused_project_root, current_z, selector_x, selector_y);
+    if (camera_mode == 1) bv_draw_hand(focused_project_root);      /* first-person held item and arm (held.txt), after the HUD so it paints over the world only */
+    bv_aim_write(focused_project_root, g_aim_on);      /* AIM (D147): publish what the crosshair is on (rewritten only on change) */
+    if (g_aim_on) { if (g_aim_hit && !g_aim_wired) bv_draw_aim_outline(&cam); bv_draw_crosshair(); }      /* AIM (D147): the crosshair (and on the CPU path the block outline), only where aim is on */
 
     size_t byte_count = (size_t)g_fw * (size_t)g_fh * 4;
 
@@ -4586,7 +5707,8 @@ static int bv_sig_changed(const char *p, bv_sig_t *s) {
     if (stat(p, &st) == 0) { sz = (long long)st.st_size; mt = (long long)st.st_mtim.tv_sec * 1000000000LL + st.st_mtim.tv_nsec; struct timespec n; clock_gettime(CLOCK_REALTIME, &n); racy = ((long long)n.tv_sec * 1000000000LL + n.tv_nsec) - mt < 100000000LL; }
     int ch = (sz != s->sz || mt != s->mt || racy); s->sz = sz; s->mt = mt; return ch;
 }
-static void bv_daemon_on_term(int sig) { (void)sig; g_daemon_stop = 1; }
+static void bv_note_death(const char *how, int sig);      /* defined below main-side setup: one line in pieces/display/.engine_exit.log */
+static void bv_daemon_on_term(int sig) { bv_note_death("signal received (told to stop)", sig); g_daemon_stop = 1; }
 
 static long long bv_file_size(const char *p) {
     struct stat st;
@@ -4617,12 +5739,28 @@ static void bv_repaint_hud_only(void) {
     g_fbuf = buf; g_fw = a; g_fh = b;
     g_mm_board3d = g_click_board;
     g_mm_board_w = g_click_bw; g_mm_board_h = g_click_bh;
+    bv_mm_page_dims(g_mm_maker);      /* same page size as the full frame, or the map shrinks to the glyph board after a click */
     g_mm_selx = g_click_sx; g_mm_sely = g_click_sy;
     bv_draw_hud(g_click_focus, g_click_z, g_click_sx, g_click_sy);
     write_file_atomic(overlay, g_fbuf, bytes);
     write_overlay_receipt(receipt, g_fw, g_fh);
     free(g_fbuf); g_fbuf = NULL;
 }
+
+/* EXIT EVIDENCE (owner 2026-10-27: the engine died on a board the owner was driving, with no log line, no core and no kernel message; bv_dispatch double-forks it so nobody waits for its exit status).
+ * One line per death in pieces/display/.engine_exit.log: "<epoch> engine pid N: <how>". how = a crash signal (11 SEGV, 6 ABRT, 7 BUS, 8 FPE, 4 ILL), a termination signal that was sent to it (15 TERM, 2 INT, 1 HUP: someone ended it), or "exit()" (normal end). A death with NO line is SIGKILL (the OOM killer or `kill -9`), which cannot be caught.
+ * The signal path only uses open/write/close/getpid-free formatting (async-signal-safe). */
+static char g_exit_log[PATH_MAX + 40], g_exit_pidtxt[16], g_exit_root[PATH_MAX];
+static void bv_put_num(char *o, long v) { char t[24]; int n = 0, i = 0; if (v <= 0) { o[0] = '0'; o[1] = 0; return; } while (v > 0 && n < 22) { t[n++] = (char)('0' + v % 10); v /= 10; } while (n > 0) o[i++] = t[--n]; o[i] = 0; }
+static void bv_note_death(const char *how, int sig) {      /* the session folder is deleted by teardown, so every line is ALSO appended to /tmp/bv_engine_exit.log (with the session path) */
+    char ts[24], sg[8]; bv_put_num(ts, (long)time(NULL)); bv_put_num(sg, (long)sig);
+    for (int k = 0; k < 2; k++) {
+        int fd = open(k ? "/tmp/bv_engine_exit.log" : g_exit_log, O_WRONLY | O_APPEND | O_CREAT, 0644); if (fd < 0) continue;
+        (void)!write(fd, ts, strlen(ts)); (void)!write(fd, " engine pid ", 12); (void)!write(fd, g_exit_pidtxt, strlen(g_exit_pidtxt)); (void)!write(fd, ": ", 2); (void)!write(fd, how, strlen(how));
+        if (sig) { (void)!write(fd, " signal ", 8); (void)!write(fd, sg, strlen(sg)); }
+        if (k) { (void)!write(fd, " root=", 6); (void)!write(fd, g_exit_root, strlen(g_exit_root)); } (void)!write(fd, "\n", 1); close(fd); } }
+static void bv_death_signal(int sig) { bv_note_death("died on", sig); signal(sig, SIG_DFL); raise(sig); }
+static void bv_death_atexit(void) { bv_note_death("exit()", 0); }
 
 /* Path A v2 - resident GPU renderer. EGL context + shader + textures
  * are created once; each frame is a bv_state re-read + grid upload +
@@ -4644,6 +5782,10 @@ int main(int argc, char **argv) {
     bv_gpu_set_persistent(1);
 
     resolve_root();                       /* sets project_root */
+    if (house_root[0]) { char sp[PATH_BUF]; snprintf(sp, sizeof(sp), "%s/&.widgits/board-viewer/ops/bv_raymarch.frag", house_root); bv_gpu_set_shader_path(sp); }      /* the house copy of the shader file; the session binary copy is not next to it */
+    snprintf(g_exit_log, sizeof g_exit_log, "%s/pieces/display/.engine_exit.log", project_root); bv_put_num(g_exit_pidtxt, (long)getpid()); snprintf(g_exit_root, sizeof g_exit_root, "%s", project_root);
+    { int cs[] = { SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL }; for (unsigned i = 0; i < sizeof cs / sizeof cs[0]; i++) signal(cs[i], bv_death_signal); }
+    atexit(bv_death_atexit);
     char reqp[PATH_BUF], ackp[PATH_BUF], pidp[PATH_BUF], mkp[PATH_BUF];
     snprintf(reqp, sizeof(reqp), "%s/pieces/display/.gpu_render_req", project_root);
     snprintf(ackp, sizeof(ackp), "%s/pieces/display/.gpu_render_ack", project_root);
@@ -4656,6 +5798,7 @@ int main(int argc, char **argv) {
     long long last_req = bv_file_size(reqp);
     long long served = 0;
     /* one render at start so the overlay exists before the first request */
+    if (project_root[0]) bv_wait_session_size(project_root, 15000);      /* the first frame must be drawn at this window's canvas size, not another window's (see bv_wait_session_size) */
     render_one_frame();
 
     /* MILESTONE A (pc-hq board reframe) - the khtpm board window writes
@@ -4687,11 +5830,17 @@ int main(int argc, char **argv) {
      * keep the same real ~270s orphan-cleanup exit at the new rate. */
     #define BV_IDLE_POLL_USEC 30000
     #define BV_IDLE_EXIT_TICKS (270000000 / BV_IDLE_POLL_USEC)
+    long idle_exit_ticks = 0;   /* D150: 0 = never exit on idle (owner 2026-11-27); the 270 s orphan exit is gone, loop_guard and cpu_guard end an engine whose window is gone */ { const char *ie = getenv("BV_IDLE_EXIT_S"); if (ie && atoi(ie) > 0) idle_exit_ticks = (long)atoi(ie) * 1000000L / BV_IDLE_POLL_USEC; }      /* BV_IDLE_EXIT_S: test override (seconds), the only way to get an idle exit */
+    { char ip[PATH_BUF]; snprintf(ip, sizeof ip, "%s/pieces/display/.engine_idle_exit", project_root); unlink(ip); }      /* a NEW engine: the last exit is no longer "idle" */
     int idle_ticks = 0;
     while (!g_daemon_stop) {
         long long now = bv_file_size(reqp);
         int vw = last_vw, vh = last_vh, view_changed = 0;
         static bv_sig_t vsig = { -2, -2 };
+        if (house_root[0] && !strstr(vszp, "/pieces/display/board_view.txt")) {      /* still on the shared file: switch to the session's own the moment it exists, and force a re-read */
+            char t[PATH_BUF]; snprintf(t, sizeof(t), "%s/#.desktop/pchq_board_view.txt", house_root); bv_prefer_session_file(t, sizeof(t), "board_view.txt");
+            if (strcmp(t, vszp) != 0) { snprintf(vszp, sizeof(vszp), "%s", t); vsig.sz = -2; vsig.mt = -2; }
+        }
         if (vszp[0] && bv_sig_changed(vszp, &vsig)) {
             FILE *vf = fopen(vszp, "r");
             if (vf) { if (fscanf(vf, "%d %d", &vw, &vh) == 2 &&
@@ -4713,6 +5862,7 @@ int main(int argc, char **argv) {
                 snprintf(last_click, sizeof(last_click), "%s", stamp);
                 if (hit != 0) {
                     bv_write_click_hud(g_click_focus, hit, hx, hy, hz, cx, cy);
+                    bv_write_click_proj(g_click_focus, hit, hx, hy, hz, cx, cy, &g_click_cam);
                     if (hit > 0) bv_xelector_to(project_root, g_click_focus, hx, hy);
                     bv_repaint_hud_only();
                     idle_ticks = 0;
@@ -4725,8 +5875,12 @@ int main(int argc, char **argv) {
             last_vw = vw; last_vh = vh;
             struct timespec ta, tb;
             clock_gettime(CLOCK_MONOTONIC, &ta);
+            struct timespec ca; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ca);
             int rc = render_one_frame();
             clock_gettime(CLOCK_MONOTONIC, &tb);
+            struct timespec cb; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &cb);
+            /* the engine paces itself by the machine's load (load_governor.c, 2026-11-03): after a frame wait out what is left of the minimum gap (40 ms calm, 80 ms / 150 ms when busy) */
+            { long fu = (tb.tv_sec - ta.tv_sec) * 1000000L + (tb.tv_nsec - ta.tv_nsec) / 1000L; long gap = (long)lg_min_interval_ms() * 1000L - fu; if (gap > 0) house_wait_us((int)gap); }
             /* A slow frame must not be followed at the 30ms floor.
              * house_wait_us is the house wait; back off by the frame
              * itself so a pegged raymarch cannot queue the next one. */
@@ -4736,20 +5890,29 @@ int main(int argc, char **argv) {
                 if (frame_us > BV_IDLE_POLL_USEC)
                     house_wait_us((int)frame_us);
             }
-            if (getenv("BV_GPU_DEBUG"))
-                fprintf(stderr, "bv_gpu daemon frame %lld: %.1f ms  [load %.1f | gpu %.1f | write %.1f] (rc=%d)\n",
-                        served + 1, (tb.tv_sec - ta.tv_sec) * 1e3 + (tb.tv_nsec - ta.tv_nsec) / 1e6,
-                        g_prof_load_ms, g_prof_gpu_ms, g_prof_write_ms, rc);
+            /* Per-frame profile (2026-11-03): the daemon's stderr is /dev/null, so BV_GPU_DEBUG printed nowhere. Now: env BV_GPU_DEBUG OR the marker file pieces/display/.gpu_debug (create/remove it
+             * in a live session, no relaunch) appends one line per frame to pieces/display/engine_debug.log, with the frame's real CPU time next to its wall time; the log is cut to its last
+             * 64 KB past 256 KB. Off by default: one access() per frame. */
+            if (getenv("BV_GPU_DEBUG") || access("pieces/display/.gpu_debug", F_OK) == 0) {
+                const char *dl = "pieces/display/engine_debug.log"; struct stat dst; if (stat(dl, &dst) == 0 && dst.st_size > 256 * 1024) { if (truncate(dl, 0) != 0) { /* best effort */ } }
+                FILE *df = fopen(dl, "a");
+                if (df) { fprintf(df, "frame %lld: wall %.1f ms cpu %.1f ms [load %.1f | gpu %.1f | write %.1f] (rc=%d)\n", served + 1, (tb.tv_sec - ta.tv_sec) * 1e3 + (tb.tv_nsec - ta.tv_nsec) / 1e6,
+                          (cb.tv_sec - ca.tv_sec) * 1e3 + (cb.tv_nsec - ca.tv_nsec) / 1e6, g_prof_load_ms, g_prof_gpu_ms, g_prof_write_ms, rc); fclose(df); }
+            }
             served++;
             { FILE *af = fopen(ackp, "w"); if (af) { fprintf(af, "%lld\n", served); fclose(af); } }
             if (rc == 0) { FILE *mf = fopen(mkp, "a"); if (mf) { fputc('F', mf); fputc('\n', mf); fclose(mf); } }
-        } else if (++idle_ticks > BV_IDLE_EXIT_TICKS) {
+        } else if (idle_ticks < 100000000 && ++idle_ticks > 0 && idle_exit_ticks > 0 && idle_ticks > idle_exit_ticks) {
             fprintf(stderr, "bv_gpu daemon: idle timeout, exiting\n");
+            /* An IDLE self-exit is not a death (owner 2026-10-27: the board froze after ~4.5 min untouched). Say so: .engine_idle_exit tells loop_guard that the dispatcher's keep-alive will respawn the engine on the next request, so a board whose window is still open must keep its loops. */
+            { char ip[PATH_BUF]; snprintf(ip, sizeof ip, "%s/pieces/display/.engine_idle_exit", project_root); FILE *xf = fopen(ip, "w"); if (xf) { fputs("idle\n", xf); fclose(xf); } }
+            bv_note_death("idle timeout (no frame requested), exiting", 0);
             break;
         }
         /* Bottom of every pass, not the idle else. house_wait_us
          * refuses a zero wait. 30ms is this loop's own floor. */
-        house_wait_us(BV_IDLE_POLL_USEC);
+        /* D150 backoff: after about 21 s with no request poll every 120 ms instead of 30 ms (a click or key is read on the next pass, so a wake costs at most 0.12 s) */
+        house_wait_us(idle_ticks > 700 ? 4 * BV_IDLE_POLL_USEC : BV_IDLE_POLL_USEC);
     }
 
     remove(pidp);

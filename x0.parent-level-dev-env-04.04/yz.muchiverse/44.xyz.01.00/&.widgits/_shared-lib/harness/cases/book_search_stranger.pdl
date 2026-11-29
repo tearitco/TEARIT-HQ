@@ -1,0 +1,170 @@
+# book_search_stranger (2026-11-28; BOOK 16.game presentations doc section 14, owner: "a proof is a tutorial"): a STRANGER finds a book by typing part of its name, opens it and saves, using ONLY the words and boxes the window's own screen feed shows.
+# The screen feed is the khtpm renderer's own pair of files per window: <pid>.frame.txt (the words, `[>] 45. search: `) and <pid>.<seq>.objects.pdl (id, x y w h, nav, label). Fixtures: fixtures/book_search_screen/ = REAL captures of the rpg-edit board on debil 2026-11-28
+# (closed, Book dropdown open and armed, Player menu open). The stranger's eyes are ops/screen_find_op.c; it reads no keybinds, no cells, no config. Every click point below is DERIVED from a screen row (nothing hard-coded), and must equal the point the live drive clicked (220,798 and 431,263).
+# Hypotheses (before building): H1 the Book cell is on the closed screen and a click on its centre opens a list whose last row is a field labelled "search:" holding the focus; H2 a word taken from a row label ("snes" from "Civ SNES") typed into that field narrows the real projector's list to 1 row and Enter's target (book_first_id) is that row's book;
+# H3 the Player menu shows a row labelled "Save (slot 1)" whose action is `fire save 1`; H4 with the REAL editor op built from source: save, then a second edit that is NOT saved, then load = the saved edit is present and the unsaved one is gone; CONTROL: loading an empty slot changes nothing.
+# Typing is the relay's job on the live window (KEY_PRESSED lines; proven live on debil, see the doc): here it is the same state key the field writes (cli_io_state tb-book), which book_search proves the projector reads. NOT covered: the relay itself, the pixels, the dropdown not closing after Enter (live finding), Backspace (live finding).
+# FIXED 2026-11-28 (D166, was FINDING D): `load N` on a slot that was never saved prints "loaded from slot N (0 files)" and removes every saved-file name the slot lacks (petslike_core.c: mkdir slots/N happens before the empty check, then `if (!fexists(a)) { if (!saving) remove(bpath)`). The last row of step 6 pins that as observed.
+# Mutants (each a changed COPY restored into the scratch house, each must fail at its step): S1 the screen without the search field, S2 the Save row renamed, S3 no "Civ SNES" row, M4 projector matches only a label PREFIX, M5 save does nothing, M6 load does nothing (it saves again).
+RESULTS | ../results/book_search_stranger.txt
+ENV | LC_ALL | C
+SCRATCH |
+MKDIR | b
+MKDIR | fx
+MKDIR | h/@.apps/pc/pc-pchq/pieces/system/maps/civ-snes
+MKDIR | h/@.apps/pc/pc-pchq/pieces/system/maps/civ-rpgce
+MKDIR | h/@.apps/pc/pc-pchq/pieces/system/maps/teario
+MKDIR | h/@.apps/piececraft-hq/pieces/system/maps
+WRITE | h/@.apps/pc/pc-pchq/pieces/system/maps/civ-snes/game.pdl | GAME   \p label   \p Civ SNES\n
+WRITE | h/@.apps/pc/pc-pchq/pieces/system/maps/civ-rpgce/game.pdl | GAME   \p driver   \p x\n
+WRITE | h/@.apps/pc/pc-pchq/pieces/system/maps/teario/game.pdl | GAME   \p label   \p Teario\n
+MKDIR | p0/state
+MKDIR | p1/state
+MKDIR | p2/state
+WRITE | p1/cli_io_state.txt | tb-book=snes\n
+WRITE | p2/cli_io_state.txt | tb-book=civ\n
+COPY | &.widgits/_shared-lib/harness/fixtures/book_search_screen/closed.frame.txt | fx/closed.frame.txt
+COPY | &.widgits/_shared-lib/harness/fixtures/book_search_screen/closed.objects.pdl | fx/closed.objects.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/book_search_screen/book_open_armed.frame.txt | fx/open.frame.txt
+COPY | &.widgits/_shared-lib/harness/fixtures/book_search_screen/book_open_armed.objects.pdl | fx/open.objects.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/book_search_screen/player_menu.frame.txt | fx/menu.frame.txt
+COPY | &.widgits/_shared-lib/harness/fixtures/book_search_screen/player_menu.objects.pdl | fx/menu.objects.pdl
+
+CASE | build
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/b/sf.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/screen_find_op.c
+EXPECT_EXIT | 0 | the-stranger-eyes-op-compiles
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/b/real.+x | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c
+EXPECT_EXIT | 0 | the-real-projector-compiles
+MKDIR | h2/@.apps/rpg-edit-hq/ops/+x
+MKDIR | h2/@.apps/rpg-edit-hq/state
+MKDIR | h2/&.widgits
+MKDIR | h2/#.NNEST_ASSETS/rmmv-www-img
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/rpg-edit-hq/ops | -o | $T/h2/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | $HOUSE/@.apps/rpg-edit-hq/ops/rpg_edit_hq.c | -lm
+EXPECT_EXIT | 0 | the-real-editor-op-compiles-from-source
+
+CASE | step1-see-the-book-cell
+RUN | $T/b/sf.+x | label | $T/fx/closed.objects.pdl | book:
+EXPECT_EXIT | 0 | H1-the-closed-screen-shows-a-book-cell
+EXPECT_OUT | id=tb-book nav=2 click=218,48 | H1-its-box-centre-is-the-point-the-live-drive-clicked
+RUN | $T/b/sf.+x | has | $T/fx/closed.frame.txt | search:
+EXPECT_EXIT | 1 | CONTROL-the-closed-screen-has-NO-search-field-(the-dropdown-is-what-brings-it)
+
+CASE | step2-open-and-find-the-search-field
+RUN | $T/b/sf.+x | label | $T/fx/open.objects.pdl | search:
+EXPECT_EXIT | 0 | H1-the-open-dropdown-shows-a-field-labelled-search
+EXPECT_OUT | click=220,798 | H1-the-point-to-click-is-the-live-one-(220,798)
+RUN | $T/b/sf.+x | focus | $T/fx/open.frame.txt
+EXPECT_OUT | search: | H1-the-focused-row-is-the-search-field-(live: 6 of 6 opens)
+RUN | $T/b/sf.+x | rows | $T/fx/open.frame.txt | 20 | 43
+EXPECT_OUT | 24 | the-unfiltered-list-has-24-visible-rows-on-the-real-screen
+
+CASE | step3-pick-a-word-from-the-screen
+RUN | $T/b/sf.+x | label | $T/fx/open.objects.pdl | snes
+EXPECT_OUT | label=Civ SNES | H2-the-word-snes-is-read-off-a-row-label-(the-stranger-does-not-know-the-book-list)
+RUN | $T/b/sf.+x | has | $T/fx/open.frame.txt | zzz
+EXPECT_EXIT | 1 | CONTROL-a-word-that-is-NOT-on-the-screen-is-not-found
+
+CASE | step4-type-narrow-and-enter
+RUN | timeout | 2 | $T/b/real.+x | $T/h | $T/p0 | pc
+EXPECT_HAS | $T/p0/state/ui.txt | n_file_opts=006 | H2-before-typing-the-3-books-plus-3-fixed-rows-make-6
+RUN | timeout | 2 | $T/b/real.+x | $T/h | $T/p1 | pc
+EXPECT_HAS | $T/p1/state/ui.txt | n_file_opts=001 | H2-typing-snes-(a-part-in-the-MIDDLE-of-the-name)-leaves-1-row
+EXPECT_HAS | $T/p1/state/ui.txt | f_0_label=Civ SNES | H2-the-row-is-the-one-the-stranger-saw
+EXPECT_HAS | $T/p1/state/ui.txt | book_first_id=civ-snes | H2-Enter-would-open-civ-snes
+RUN | timeout | 2 | $T/b/real.+x | $T/h | $T/p2 | pc
+EXPECT_HAS | $T/p2/state/ui.txt | n_file_opts=002 | H2-typing-civ-leaves-2-rows
+
+CASE | step5-find-the-save-row
+RUN | $T/b/sf.+x | label | $T/fx/menu.objects.pdl | save (slot
+EXPECT_OUT | id=pm-save nav=26 click=431,263 label=Save (slot 1) | H3-the-Player-menu-shows-Save-(slot-1)-at-the-live-click-point
+EXPECT_HAS | $HOUSE/@.apps/rpg-edit-hq/board/pchq-board.xhtpm | label="Save (slot 1)" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire save 1" | H3-that-row-runs-fire-save-1
+EXPECT_HAS | $HOUSE/@.apps/rpg-edit-hq/board/pchq-board.xhtpm | label="Load (slot 1)" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire load 1" | H3-the-Load-row-runs-fire-load-1
+
+CASE | step6-save-then-edit-then-load
+WRITE | h2/@.apps/rpg-edit-hq/state/active.txt | ember\n
+RUN | $T/h2/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | save | 1
+EXPECT_OUT | saved to slot 1 | H4-save-reports-the-slot-(NOTE-the-edit-A-above-is-a-scratch-WRITE-standing-for-the-live-verb-select)
+EXPECT_HAS | $T/h2/@.apps/rpg-edit-hq/state/slots/1/active.txt | ember | H4-the-slot-holds-edit-A
+WRITE | h2/@.apps/rpg-edit-hq/state/active.txt | glacine\n
+EXPECT_HAS | $T/h2/@.apps/rpg-edit-hq/state/slots/1/active.txt | ember | CONTROL-edit-B-(not-saved)-did-not-reach-the-slot
+RUN | $T/h2/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | load | 1
+EXPECT_OUT | loaded from slot 1 | H4-load-reports-the-slot
+EXPECT_HAS | $T/h2/@.apps/rpg-edit-hq/state/active.txt | ember | H4-edit-A-(saved)-is-present-after-load
+EXPECT_LACKS | $T/h2/@.apps/rpg-edit-hq/state/active.txt | glacine | H4-edit-B-(not-saved)-is-gone
+RUN | $T/h2/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | load | 2
+EXPECT_OUT | slot 2 is empty | D166-load-of-a-never-saved-slot-says-the-slot-is-empty
+EXPECT_HAS | $T/h2/@.apps/rpg-edit-hq/state/active.txt | ember | D166-and-REMOVES-NOTHING-(the-saved-edit-A-is-still-there)-(was-FINDING-D-pinned-as-NOTFILE-before-the-fix)
+
+CASE | mutant-s1
+RUN | cp | $T/fx/open.objects.pdl | $T/fx/s1.objects.pdl
+RUN | sed | -i | s@label=search:@label=srch@ | $T/fx/s1.objects.pdl
+RUN | cmp | -s | $T/fx/open.objects.pdl | $T/fx/s1.objects.pdl
+EXPECT_EXIT | 1 | s1-copy-really-differs-(vacuity-guard)
+RUN | $T/b/sf.+x | label | $T/fx/s1.objects.pdl | search:
+EXPECT_EXIT | 1 | SABOTAGE-S1-a-screen-with-no-search-field-stops-the-stranger-at-step-2
+
+CASE | mutant-s2
+RUN | cp | $T/fx/menu.objects.pdl | $T/fx/s2.objects.pdl
+RUN | sed | -i | s@label=Save (slot 1)@label=Store (slot 1)@ | $T/fx/s2.objects.pdl
+RUN | cmp | -s | $T/fx/menu.objects.pdl | $T/fx/s2.objects.pdl
+EXPECT_EXIT | 1 | s2-copy-really-differs-(vacuity-guard)
+RUN | $T/b/sf.+x | label | $T/fx/s2.objects.pdl | save (slot
+EXPECT_EXIT | 1 | SABOTAGE-S2-a-renamed-Save-row-is-not-found-by-its-words
+
+CASE | mutant-s3
+RUN | cp | $T/fx/open.objects.pdl | $T/fx/s3.objects.pdl
+RUN | sed | -i | s@label=Civ SNES@label=Civ@ | $T/fx/s3.objects.pdl
+RUN | cmp | -s | $T/fx/open.objects.pdl | $T/fx/s3.objects.pdl
+EXPECT_EXIT | 1 | s3-copy-really-differs-(vacuity-guard)
+RUN | $T/b/sf.+x | label | $T/fx/s3.objects.pdl | snes
+EXPECT_EXIT | 1 | SABOTAGE-S3-no-row-says-snes-so-the-stranger-has-nothing-to-type
+
+CASE | mutant-m4
+RUN | cp | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m4.c
+RUN | sed | -i | s@return strstr(lc, q_lc) != NULL;@return strncmp(lc, q_lc, strlen(q_lc)) == 0;@ | $T/b/m4.c
+RUN | cmp | -s | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m4.c
+EXPECT_EXIT | 1 | m4-source-really-differs-(vacuity-guard)
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/piececraft-hq/ops | -o | $T/b/m4.+x | $T/b/m4.c
+EXPECT_EXIT | 0 | m4-compiles
+MKDIR | m4/state
+WRITE | m4/cli_io_state.txt | tb-book=snes\n
+RUN | timeout | 2 | $T/b/m4.+x | $T/h | $T/m4 | pc
+EXPECT_HAS | $T/m4/state/ui.txt | n_file_opts= | m4-runs-(a-crash-would-fake-a-catch)
+EXPECT_HAS | $T/m4/state/ui.txt | n_file_opts=000 | SABOTAGE-M4-prefix-only-matching-finds-no-book-for-snes-(real-gives-1)
+
+CASE | mutant-m5
+RUN | cp | $HOUSE/&.widgits/_shared-lib/petslike_core.c | $T/b/petslike_core.c
+RUN | cp | $HOUSE/@.apps/rpg-edit-hq/ops/rpg_edit_hq.c | $T/b/rpg_edit_hq.c
+RUN | sed | -i | s@"../../../&.widgits/_shared-lib/petslike_core.c"@"petslike_core.c"@ | $T/b/rpg_edit_hq.c
+RUN | sed | -i | s@int saving = !strcmp(v, "save");@int saving = 0;@ | $T/b/petslike_core.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/petslike_core.c | $T/b/petslike_core.c
+EXPECT_EXIT | 1 | m5-core-copy-really-differs-(vacuity-guard)
+MKDIR | m5/@.apps/rpg-edit-hq/ops/+x
+MKDIR | m5/@.apps/rpg-edit-hq/state
+MKDIR | m5/&.widgits
+MKDIR | m5/#.NNEST_ASSETS/rmmv-www-img
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $T/b | -I | $HOUSE/@.apps/rpg-edit-hq/ops | -I | $HOUSE/&.widgits/_shared-lib | -o | $T/m5/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | $T/b/rpg_edit_hq.c | -lm
+EXPECT_EXIT | 0 | m5-compiles
+WRITE | m5/@.apps/rpg-edit-hq/state/active.txt | ember\n
+RUN | $T/m5/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | save | 1
+EXPECT_NOFILE | $T/m5/@.apps/rpg-edit-hq/state/slots/1/active.txt | SABOTAGE-M5-a-save-that-does-nothing-leaves-no-slot-file-(real-writes-it)
+
+CASE | mutant-m6
+RUN | cp | $HOUSE/&.widgits/_shared-lib/petslike_core.c | $T/b/petslike_core.c
+RUN | sed | -i | s@int saving = !strcmp(v, "save");@int saving = 1;@ | $T/b/petslike_core.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/petslike_core.c | $T/b/petslike_core.c
+EXPECT_EXIT | 1 | m6-core-copy-really-differs-(vacuity-guard)
+MKDIR | m6/@.apps/rpg-edit-hq/ops/+x
+MKDIR | m6/@.apps/rpg-edit-hq/state
+MKDIR | m6/&.widgits
+MKDIR | m6/#.NNEST_ASSETS/rmmv-www-img
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $T/b | -I | $HOUSE/@.apps/rpg-edit-hq/ops | -I | $HOUSE/&.widgits/_shared-lib | -o | $T/m6/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | $T/b/rpg_edit_hq.c | -lm
+EXPECT_EXIT | 0 | m6-compiles
+WRITE | m6/@.apps/rpg-edit-hq/state/active.txt | ember\n
+RUN | $T/m6/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | save | 1
+EXPECT_HAS | $T/m6/@.apps/rpg-edit-hq/state/slots/1/active.txt | ember | m6-save-still-works-(so-only-load-is-broken)
+WRITE | m6/@.apps/rpg-edit-hq/state/active.txt | glacine\n
+RUN | $T/m6/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | load | 1
+EXPECT_HAS | $T/m6/@.apps/rpg-edit-hq/state/active.txt | glacine | SABOTAGE-M6-a-load-that-saves-again-keeps-edit-B-(real-restores-edit-A)
+
+CLEAN |

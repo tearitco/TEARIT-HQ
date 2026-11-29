@@ -11,7 +11,10 @@
  *        relay_drive <pid> run <cases.pdl> [winid]  run a case file; prints PASS/FAIL per step and a summary; exit 1 on any FAIL
  * Case rows (pipe separated, '#' comments):  STEP | key | <name> ; STEP | type | <text> ; STEP | click | x y ; STEP | tap | x y ; STEP | press | id or label:text ; STEP | tapid | id or label:text ; STEP | sleep | ms ;
  *   STEP | expect | <file> | contains|absent | <text> | <timeout_s> ; STEP | shot | <out.png>
- * Relative file paths in cases resolve against the house root. Keys use the house relay format KEY_PRESSED: <decimal>. Never truncates the relay file. */
+ * Relative file paths in cases resolve against the house root. Keys use the house relay format KEY_PRESSED: <decimal>. Never truncates the relay file.
+ * Env RELAY_DRIVE_NO_ESC=1 = GENTLE mode (added 2026-11-08, for the rpg-edit-hq editor): press sends no Esc and no 'p' key; it finds the element in the window's OWN newest objects dump
+ * (#.desktop/ascii_frames/<pid>.<seq>.objects.pdl, highest seq of that pid), clickable objects only (nav > 0). Why: Esc flipped In: ON to off and closed any open dropdown, and a 'p' typed into an open
+ * dropdown filters its rows, so a menu row (pm-play) could never be found. Leave In: first with ONE key esc step (with In: ON the editor sends digits to the game world). Default mode unchanged. */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,6 +26,7 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <errno.h>
+#include <dirent.h>
 #define PL 4096
 static char g_house[PL];
 static void ms(int n) { usleep((useconds_t)n * 1000); }
@@ -67,7 +71,7 @@ static int split(char *s, char **f, int max) { int n = 0; f[n++] = s; for (char 
 typedef struct { int nav, x, y, w, h; char id[80], label[200]; } Elem1;
 static int frame_dump(long pid, const char *frame) {
     struct stat st; long long before = 0; if (!stat(frame, &st)) before = (long long)st.st_mtim.tv_sec * 1000000000LL + st.st_mtim.tv_nsec;
-    send_key(pid, 27); ms(300); send_key(pid, 'p');
+    if (!getenv("RELAY_DRIVE_NO_ESC")) { send_key(pid, 27); ms(300); } send_key(pid, 'p');
     for (int t = 0; t < 40; t++) { ms(150); if (!stat(frame, &st)) { long long now = (long long)st.st_mtim.tv_sec * 1000000000LL + st.st_mtim.tv_nsec; if (now > before) { ms(200); return 1; } } }
     return 0;
 }
@@ -79,13 +83,47 @@ static int find_elem(const char *frame, const char *key, Elem1 *e) {
         memset(e, 0, sizeof *e); snprintf(e->id, sizeof e->id, "%s", fld[1]); snprintf(e->label, sizeof e->label, "%s", fld[3]); e->nav = atoi(fld[6]); e->x = atoi(fld[8]); e->y = atoi(fld[9]); e->w = atoi(fld[10]); e->h = atoi(fld[11]); found = 1; }
     fclose(f); return found;
 }
+/* GENTLE lookup (env RELAY_DRIVE_NO_ESC=1): the newest <pid>.<seq>.objects.pdl in #.desktop/ascii_frames (the window rewrites one whenever its frame changes; the newest is the highest seq, read by OUR pid
+ * only). One line per object: OBJECT tag=T id=I class=C x= y= w= h= nav=N active=A label=L. Only objects with nav > 0 (clickable) match, so label:START finds the button, never the text that also says START. */
+static int objfield(const char *ln, const char *name, char *out, size_t cap) {
+    char pat[40]; snprintf(pat, sizeof pat, " %s=", name); const char *p = strstr(ln, pat); if (!p) return 0; p += strlen(pat);
+    if (!strcmp(name, "label")) { snprintf(out, cap, "%s", p); size_t n = strlen(out); while (n && (out[n - 1] == '\n' || out[n - 1] == '\r')) out[--n] = 0; return 1; }
+    size_t n = strcspn(p, " \n"); if (n >= cap) n = cap - 1; memcpy(out, p, n); out[n] = 0; return 1;
+}
+static int find_elem_objects(long pid, const char *key, Elem1 *e) {
+    char dir[PL], pre[40], best[PL]; best[0] = 0; long bseq = -1; snprintf(dir, sizeof dir, "%s/#.desktop/ascii_frames", g_house); snprintf(pre, sizeof pre, "%ld.", pid);
+    DIR *d = opendir(dir); if (!d) return 0; struct dirent *de; size_t pl = strlen(pre);
+    while ((de = readdir(d))) { if (strncmp(de->d_name, pre, pl)) continue; char *q; long seq = strtol(de->d_name + pl, &q, 10); if (q == de->d_name + pl || strcmp(q, ".objects.pdl")) continue; if (seq > bseq) { bseq = seq; snprintf(best, sizeof best, "%s/%s", dir, de->d_name); } }
+    closedir(d); if (bseq < 0) return 0;
+    FILE *f = fopen(best, "r"); if (!f) return 0; char ln[4096], id[80], lb[200], t[24]; int found = 0, bylabel = !strncmp(key, "label:", 6); const char *want = bylabel ? key + 6 : key;
+    while (!found && fgets(ln, sizeof ln, f)) { if (strncmp(ln, "OBJECT ", 7)) continue; if (!objfield(ln, "id", id, sizeof id) || !objfield(ln, "label", lb, sizeof lb) || !objfield(ln, "nav", t, sizeof t)) continue;
+        int nav = atoi(t); if (nav <= 0) continue; if (!(bylabel ? strstr(lb, want) != NULL : !strcmp(id, want))) continue;
+        memset(e, 0, sizeof *e); snprintf(e->id, sizeof e->id, "%s", id); snprintf(e->label, sizeof e->label, "%s", lb); e->nav = nav;
+        if (objfield(ln, "x", t, sizeof t)) e->x = atoi(t); if (objfield(ln, "y", t, sizeof t)) e->y = atoi(t); if (objfield(ln, "w", t, sizeof t)) e->w = atoi(t); if (objfield(ln, "h", t, sizeof t)) e->h = atoi(t); found = 1; }
+    fclose(f); return found;
+}
+/* SEE (2026-11-08, owner: "how come u didn't catch no visible players / sidebars"): a STEP asserts what is ON SCREEN, from the window's own newest objects dump. Any object matches (clickable or not): `see pt0` (id), `see label:TEROPOLY` (label contains). `see <key> absent` passes only when it is NOT there. Polls up to 5 s (the dump trails the frame). A data check (ledger, feed) cannot see a screen that is not drawn. */
+static int see_objects(long pid, const char *key) {
+    char dir[PL], pre[40], best[PL]; best[0] = 0; long bseq = -1; snprintf(dir, sizeof dir, "%s/#.desktop/ascii_frames", g_house); snprintf(pre, sizeof pre, "%ld.", pid);
+    DIR *d = opendir(dir); if (!d) return 0; struct dirent *de; size_t pl = strlen(pre);
+    while ((de = readdir(d))) { if (strncmp(de->d_name, pre, pl)) continue; char *q; long seq = strtol(de->d_name + pl, &q, 10); if (q == de->d_name + pl || strcmp(q, ".objects.pdl")) continue; if (seq > bseq) { bseq = seq; snprintf(best, sizeof best, "%s/%s", dir, de->d_name); } }
+    closedir(d); if (bseq < 0) return 0;
+    FILE *f = fopen(best, "r"); if (!f) return 0; char ln[4096], id[80], lb[200]; int found = 0, bylabel = !strncmp(key, "label:", 6); const char *want = bylabel ? key + 6 : key;
+    while (!found && fgets(ln, sizeof ln, f)) { if (strncmp(ln, "OBJECT ", 7)) continue; if (!objfield(ln, "id", id, sizeof id)) id[0] = 0; if (!objfield(ln, "label", lb, sizeof lb)) lb[0] = 0; if (bylabel ? strstr(lb, want) != NULL : !strcmp(id, want)) found = 1; }
+    fclose(f); return found;
+}
 static int press_elem(long pid, const char *key, int by_mouse, char *what, size_t cap) {
     const char *frame = "/tmp/entity-menu-frame.png.frame.txt"; Elem1 e;
+    if (getenv("RELAY_DRIVE_NO_ESC")) {   /* GENTLE mode: read the window's own newest objects dump; no Esc, no 'p' key (a 'p' typed into an open dropdown filters its rows, so menus could never be seen) */
+        /* The dump is rewritten a moment AFTER a frame changes (a menu that was just opened is not in it yet): poll up to 5 s (20 x 250 ms, ~0 CPU: a directory scan per try) before giving up. 2026-11-08: the first run after a rebuild failed at `tapid pm-play` right after `press tb-player` for exactly this reason, the next run passed. */
+        int tries = 0; while (!find_elem_objects(pid, key, &e)) { if (++tries >= 20) { snprintf(what, cap, "no clickable element %s in the newest objects dump of pid %ld (waited 5 s)", key, pid); return 0; } ms(250); }
+    } else {
     if (!frame_dump(pid, frame)) { snprintf(what, cap, "no frame dump after key p (is a field armed, or is the window not responding?)"); return 0; }
     if (!find_elem(frame, key, &e)) { snprintf(what, cap, "no element %s in the frame", key); return 0; }
+    }
     if (by_mouse) { if (e.w <= 0 || e.h <= 0) { snprintf(what, cap, "element %s has no size", key); return 0; } int cx = e.x + e.w / 2, cy = e.y + e.h / 2; send_click(pid, cx, cy, 1); ms(350); send_click(pid, cx, cy, 1); ms(500); snprintf(what, cap, "tapid %s (%d,%d)", key, cx, cy); return 1; }
     if (e.nav <= 0) { snprintf(what, cap, "element %s is not numbered (off screen?)", key); return 0; }
-    char num[16]; snprintf(num, sizeof num, "%d", e.nav); send_key(pid, 27); ms(250); for (const char *c = num; *c; c++) { send_key(pid, (unsigned char)*c); ms(70); } ms(250); send_key(pid, 13); ms(500); snprintf(what, cap, "press %s (nav %d)", key, e.nav); return 1;
+    char num[16]; snprintf(num, sizeof num, "%d", e.nav); if (!getenv("RELAY_DRIVE_NO_ESC")) { send_key(pid, 27); ms(250); } for (const char *c = num; *c; c++) { send_key(pid, (unsigned char)*c); ms(70); } ms(250); send_key(pid, 13); ms(500); snprintf(what, cap, "press %s (nav %d)", key, e.nav); return 1;
 }
 static int run_cases(long pid, const char *cases, const char *win) {
     FILE *f = fopen(cases, "r"); if (!f) { perror(cases); return 2; } char ln[1024], *fd[8]; int no = 0, pass = 0, fail = 0;
@@ -96,6 +134,9 @@ static int run_cases(long pid, const char *cases, const char *win) {
         else if (!strcmp(verb, "tap")) { int x = 0, y = 0; if (sscanf(fd[2], "%d %d", &x, &y) != 2) ok = 0; else { send_click(pid, x, y, 1); ms(350); send_click(pid, x, y, 1); ms(500); } snprintf(what, sizeof what, "tap %s (focus click, then activate click)", fd[2]); }
         else if (!strcmp(verb, "press") || !strcmp(verb, "tapid")) { ok = press_elem(pid, fd[2], !strcmp(verb, "tapid"), what, sizeof what); }
         else if (!strcmp(verb, "sleep")) { ms(atoi(fd[2])); snprintf(what, sizeof what, "sleep %s", fd[2]); }
+        else if (!strcmp(verb, "ensure") && n >= 4) { /* make <target> clickable: press <opener> ONLY when the target is not on screen yet (a blind press on a toggle closes an open menu) */ Elem1 e; if (find_elem_objects(pid, fd[2], &e)) { ok = 1; snprintf(what, sizeof what, "ensure %s (already there)", fd[2]); } else { char w2[200]; ok = press_elem(pid, fd[3], 0, w2, sizeof w2) && find_elem_objects(pid, fd[2], &e); snprintf(what, sizeof what, "ensure %s by %s -> %s", fd[2], fd[3], ok ? "there" : "NOT there"); } }
+        else if (!strcmp(verb, "in") && n >= 3) { /* set the editor's In: toggle to on|off, pressing tb-in only when it is the other way round */ Elem1 e; int want_on = !strcmp(fd[2], "on"); ok = 0; if (find_elem_objects(pid, "tb-in", &e)) { int is_on = strstr(e.label, "ON") != NULL; if (is_on == want_on) ok = 1; else { char w2[200]; if (is_on) { send_key(pid, 27); ok = 1; } else ok = press_elem(pid, "tb-in", 0, w2, sizeof w2); ms(600);   /* In: ON swallows nav digits (they go to the game world): ONE Esc leaves it */ if (ok && find_elem_objects(pid, "tb-in", &e)) ok = (strstr(e.label, "ON") != NULL) == want_on; } } snprintf(what, sizeof what, "in %s -> %s", fd[2], ok ? "ok" : "FAILED"); }
+        else if (!strcmp(verb, "see") && n >= 3) { int absent = n >= 4 && !strcmp(fd[3], "absent"); int hit = 0; for (int t = 0; t < 20; t++) { hit = see_objects(pid, fd[2]); if (hit != absent) break; ms(250); } ok = (hit != absent); snprintf(what, sizeof what, "see %s%s -> %s", fd[2], absent ? " absent" : "", hit ? "on screen" : "NOT on screen"); }
         else if (!strcmp(verb, "shot")) { if (!win) ok = 0; else { char p[PL]; abspath(fd[2], p); ok = shot(win, p) == 0; } snprintf(what, sizeof what, "shot %s", fd[2]); }
         else if (!strcmp(verb, "expect") && n >= 5) { char p[PL]; abspath(fd[2], p); int to = n >= 6 ? atoi(fd[5]) : 5; int want = !strcmp(fd[3], "contains"); ok = 0;
             for (int t = 0; t <= to * 4; t++) { char *b = slurp(p); int has = b && strstr(b, fd[4]); free(b); if (has == want) { ok = 1; break; } ms(250); }

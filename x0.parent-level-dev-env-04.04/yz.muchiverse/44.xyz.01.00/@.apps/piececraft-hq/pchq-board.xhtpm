@@ -62,9 +62,9 @@
            player_menu()) instead of a flat single-click toggle. -->
       <tab id="tb-player" class="pchq-tb skin-bar" label="${player_label} ▾" onclick="ACTIVATE" target_id="tb-player"/>
       <tab id="tb-db" class="pchq-tb skin-bar" label="db ▾" onclick="ACTIVATE" target_id="tb-db"/>
-      <tab id="tb-load" class="pchq-tb" label="${PID} ${load_label}" onclick="void" show="${load_ok}"/>
-      <tab id="tb-loadw" class="pchq-tb pchq-tb-warn" label="${PID} ${load_label}" onclick="void" show="${load_warn}"/>
-      <tab id="tb-clock" class="pchq-tb skin-bar" label="${clock}" onclick="void"/>
+      <tab id="tb-load" class="pchq-tb" label="${load_label}" onclick="void" show="${load_ok}"/>
+      <tab id="tb-loadw" class="pchq-tb pchq-tb-warn" label="${load_label}" onclick="void" show="${load_warn}"/>
+      <tab id="tb-clock" class="pchq-tb skin-bar" label="${clock}" onclick="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' autotick"/>
     </tabbar>
 
     <!-- zero-width rail: satisfies layout_sidebar_panel's sidebar+panel
@@ -80,6 +80,7 @@
               label="${f.label}"
               action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' '${f.verb}' '${f.arg}'"/>
       </repeat>
+      <item id="fm-new" class="pchq-menu-row dropdown-child" target_id="tb-file" label="+ new book" action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' newbook"/>
       <item id="fm-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-file"
             label="- cancel -" action="void"/>
       <repeat count="${n_desk_opts}" bind="d">
@@ -87,6 +88,7 @@
               label="${d.label}"
               action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'desk' '${d.id}'"/>
       </repeat>
+      <item id="dm-new" class="pchq-menu-row dropdown-child" target_id="tb-desk" label="+ new page" action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' newpage"/>
       <item id="dm-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-desk"
             label="- cancel -" action="void"/>
       <!-- Desk search (owner 2026-10-09): pinned under "- cancel -". Typing is live-synced to cli_io_state.txt as tb-desk=<text>

@@ -30,6 +30,7 @@
 #include <fcntl.h>
 #include "win_posix_shim.h"
 #include "../../../&.widgits/_shared-lib/khtpm_locations.c"   /* loc_house_root() / loc_real_root(): one place that finds the house and real roots */
+#include "../../../&.widgits/_shared-lib/pchq_book_path.c"   /* bp_book_dir(): a book is found where its app keeps it, no symlinks (owner 2026-11-18) */
 
 #define MAX_PATH 4096
 #define PATH_BUF (MAX_PATH + 256)
@@ -55,6 +56,12 @@ static char project_root[MAX_PATH] = ".";
  * failure" pitfall - real persistent data must target the REAL root,
  * never the session root, unless a file is individually symlinked. */
 static char real_root[MAX_PATH] = ".";
+/* gbk - the folder of a book (the instance's own, else the app that carries it, else the pc-hq store): pchq_book_path.c. Static buffer, single thread. */
+static const char *gbk(const char *map_id) {
+    static char out[MAX_PATH], hr[MAX_PATH]; static char hr_for[MAX_PATH];
+    if (strcmp(hr_for, real_root) != 0) { hr[0] = 0; loc_house_root(real_root, hr, sizeof hr); snprintf(hr_for, sizeof hr_for, "%s", real_root); }
+    bp_book_dir(real_root, hr, map_id, out, sizeof out); return out;
+}
 
 #ifdef _WIN32
 #include <windows.h>
@@ -251,7 +258,7 @@ static void load_extrusion_table(const char *map_id, const char *desk_id, char g
     *n = 0;
     *default_delta = 0;
     char path[PATH_BUF];
-    snprintf(path, sizeof(path), "%s/pieces/system/maps/%s/%s/extrusion.pdl", real_root, map_id, desk_id);
+    snprintf(path, sizeof(path), "%s/%s/extrusion.pdl", gbk(map_id), desk_id);
     FILE *f = host_fopen(path, "r");
     if (!f) return;
     char line[256];
@@ -290,7 +297,7 @@ static void load_extrusion_table(const char *map_id, const char *desk_id, char g
  * desk is genuinely loadable, not just a folder that's never read. */
 static int load_map_surface(const char *map_id, const char *desk_id, int ox, int oy, int surface[CHUNK_DIM][CHUNK_DIM], char surface_glyph[CHUNK_DIM][CHUNK_DIM]) {
     char map_path[PATH_BUF];
-    snprintf(map_path, sizeof(map_path), "%s/pieces/system/maps/%s/%s/map.txt", real_root, map_id, desk_id);
+    snprintf(map_path, sizeof(map_path), "%s/%s/map.txt", gbk(map_id), desk_id);
     FILE *f = host_fopen(map_path, "r");
     if (!f) return 1;
     char ex_glyphs[MAX_EXTRUDE_GLYPHS]; int ex_deltas[MAX_EXTRUDE_GLYPHS], ex_n, ex_default;
@@ -365,11 +372,13 @@ static void emit_chunk(int cx, int cy, int surface[CHUNK_DIM][CHUNK_DIM], char s
  * take this path, so its chunk files stay the only board. */
 static int emit_full_board(const char *map_id, const char *desk_id) {
     char map_path[PATH_BUF];
-    snprintf(map_path, sizeof(map_path), "%s/pieces/system/maps/%s/%s/map.txt", real_root, map_id, desk_id);
+    snprintf(map_path, sizeof(map_path), "%s/%s/map.txt", gbk(map_id), desk_id);
     FILE *f = host_fopen(map_path, "r");
     if (!f) return 0;
     char ex_glyphs[MAX_EXTRUDE_GLYPHS]; int ex_deltas[MAX_EXTRUDE_GLYPHS], ex_n, ex_default;
     load_extrusion_table(map_id, desk_id, ex_glyphs, ex_deltas, &ex_n, &ex_default);
+    /* 256 matches bv_render_3d.c MAX_BOARD_DIM. Doom at 32 units/cell
+     * is up to about 216 wide. 128 cut that board in half. */
     static char lines[256][260];
     int nrows = 0, ncols = 0;
     char buf[1024];
@@ -448,10 +457,10 @@ int main(int argc, char **argv) {
      * first desk - game.pdl desk_1_id. Without this the File-menu load of such a book fell back to flat. */
     if (map_id) {
         char probe[PATH_BUF];
-        snprintf(probe, sizeof(probe), "%s/pieces/system/maps/%s/%s/map.txt", real_root, map_id, desk_id_buf);
+        snprintf(probe, sizeof(probe), "%s/%s/map.txt", gbk(map_id), desk_id_buf);
         if (host_access(probe) != 0) {
             char gp[PATH_BUF], gl[256];
-            snprintf(gp, sizeof(gp), "%s/pieces/system/maps/%s/game.pdl", real_root, map_id);
+            snprintf(gp, sizeof(gp), "%s/game.pdl", gbk(map_id));
             FILE *gf = host_fopen(gp, "r");
             if (gf) {
                 while (fgets(gl, sizeof(gl), gf)) {
@@ -557,7 +566,7 @@ int main(int argc, char **argv) {
         /* Other 16x16 slices listed in game.pdl. The window reads the
          * full board written above, not one slice. */
         char gp[PATH_BUF];
-        snprintf(gp, sizeof(gp), "%s/pieces/system/maps/%s/game.pdl", real_root, map_id);
+        snprintf(gp, sizeof(gp), "%s/game.pdl", gbk(map_id));
         FILE *gf = host_fopen(gp, "r");
         int cxs[64], cys[64], seen[64];
         for (int i = 0; i < 64; i++) { cxs[i] = cys[i] = 0; seen[i] = 0; }
@@ -626,11 +635,28 @@ int main(int argc, char **argv) {
      * pc_clock_daemon.c's update_celestial_body() then placed the sun
      * below the horizon from the very first frame. +43200s = same date
      * at 12:00:00 UTC (noon), so a new world's sun starts up and lit. */
-    write_kv_int(world_state_path, "game_time_epoch_sec", 1767268800L);
-    write_kv_int(world_state_path, "game_time_epoch_ms", 1767268800000L); /* real ms-precision canonical clock, see pc_clock_daemon.c's own header comment */
-    write_kv_int(world_state_path, "autotick_enabled", 0);
-    write_kv(world_state_path, "autotick_speed", "min");
-    write_kv_int(world_state_path, "autotick_last_real_ms", 0);
+    /* A desk switch used to force noon and autotick off, so a clock the player had started died on every page change. A world that already has the keys keeps them. A new world still starts at noon, paused. */
+    long keep_epoch = 1767268800L;
+    long keep_tick = 0;
+    int have_clock = 0;
+    {
+        FILE *prev = host_fopen(world_state_path, "r");
+        if (prev) {
+            char pl[256];
+            while (fgets(pl, sizeof pl, prev)) {
+                if (!strncmp(pl, "game_time_epoch_sec=", 21)) { keep_epoch = atol(pl + 21); have_clock = 1; }
+                if (!strncmp(pl, "autotick_enabled=", 17)) { keep_tick = atol(pl + 17); have_clock = 1; }
+            }
+            fclose(prev);
+        }
+    }
+    write_kv_int(world_state_path, "game_time_epoch_sec", have_clock ? keep_epoch : 1767268800L);
+    write_kv_int(world_state_path, "game_time_epoch_ms", (have_clock ? keep_epoch : 1767268800L) * 1000L);
+    write_kv_int(world_state_path, "autotick_enabled", have_clock ? keep_tick : 0);
+    if (!have_clock) {
+        write_kv(world_state_path, "autotick_speed", "min");
+        write_kv_int(world_state_path, "autotick_last_real_ms", 0);
+    }
 
     /* REAL, NEW 2026-09-14 (EVENT-TRIGGER-LAYER-PLAN.md §3/§4) - the
      * MOVE handler in pc_menu_input.c reads this back to know which
@@ -722,19 +748,69 @@ int main(int argc, char **argv) {
      * `x=8 y=8 glyph=D` row), so spawning there would land the player
      * directly on an event before the trigger-layer proof even starts
      * moving. Procedural/flat worlds keep the original center spawn. */
-    int spawn_col = map_id ? 1 : 8;
-    int spawn_row = map_id ? 1 : 8;
+    /* No START.txt used to mean (1,1) on every real map. The selector
+     * still defaults to board_w/2, so the edit board opened with the
+     * piece in the corner and the selector at 8,8. The center is the
+     * fallback. (1,1) stays only for a page whose center is an event
+     * (cdda_sample's door, events.pdl `x=8 y=8`). */
+    int spawn_col = 8;
+    int spawn_row = 8;
+    if (map_id && map_id[0]) {
+        char epath[PATH_BUF];
+        snprintf(epath, sizeof(epath), "%s/events.pdl", gbk(map_id));
+        FILE *ef = host_fopen(epath, "r");
+        if (ef) {
+            char eline[256];
+            while (fgets(eline, sizeof(eline), ef)) {
+                if (strstr(eline, "x=8") && strstr(eline, "y=8")) {
+                    spawn_col = 1;
+                    spawn_row = 1;
+                    break;
+                }
+            }
+            fclose(ef);
+        }
+    }
+    /* The S on the page is the player start. START.txt is that cell.
+     * The fallback is above: the center, or (1,1) for a page whose center is an event. The
+     * surface table is one 16x16 chunk, so a start outside it must
+     * not index that table. */
+    if (map_id && desk_id && desk_id[0]) {
+        char spath[PATH_BUF];
+        snprintf(spath, sizeof(spath), "%s/%s/START.txt",
+                 gbk(map_id), desk_id);
+        FILE *sf = host_fopen(spath, "r");
+        if (sf) {
+            char line[128];
+            int sx = -1, sy = -1;
+            while (fgets(line, sizeof(line), sf)) {
+                if (strncmp(line, "x=", 2) == 0) sx = atoi(line + 2);
+                else if (strncmp(line, "y=", 2) == 0) sy = atoi(line + 2);
+            }
+            fclose(sf);
+            if (sx >= 0 && sy >= 0 && sx < 256 && sy < 256) {
+                spawn_col = sx;
+                spawn_row = sy;
+            }
+        }
+    }
+    int spawn_z = 0;
+    if (spawn_row < CHUNK_DIM && spawn_col < CHUNK_DIM)
+        spawn_z = surface[spawn_row][spawn_col] + 1;
+    int spawn_cx = spawn_col / CHUNK_DIM;
+    int spawn_cy = spawn_row / CHUNK_DIM;
 
     char hero_state_path[PATH_BUF];
     snprintf(hero_state_path, sizeof(hero_state_path), "%s/state.txt", hero_dir);
+    { const char *nh = getenv("PCHQ_NO_HERO"); if (nh && nh[0] == '1') { unlink(hero_state_path); } else {   /* PCHQ_NO_HERO=1: a board that drives its own rig: tokens has no hero placeholder (owner 2026-11-26) */
     write_kv(hero_state_path, "entity_type", "hero");
     write_kv_int(hero_state_path, "hp", 20);
     write_kv_int(hero_state_path, "pos_x", spawn_col);
     write_kv_int(hero_state_path, "pos_y", spawn_row);
-    write_kv_int(hero_state_path, "pos_z", surface[spawn_row][spawn_col] + 1);
+    write_kv_int(hero_state_path, "pos_z", spawn_z);
     write_kv(hero_state_path, "owner_id", "player");
-    write_kv_int(hero_state_path, "chunk_x", chunk_x);
-    write_kv_int(hero_state_path, "chunk_y", chunk_y);
+    write_kv_int(hero_state_path, "chunk_x", spawn_cx);
+    write_kv_int(hero_state_path, "chunk_y", spawn_cy); } }
 
     /* pieces/xelector_01/state.txt - real, separate cursor entity, per
      * civ-vs-piece.md §6a's own real precedent citation (fuzz-op's own
@@ -765,14 +841,14 @@ int main(int argc, char **argv) {
     write_kv(xelector_state_path, "entity_type", "xelector");
     write_kv_int(xelector_state_path, "pos_x", spawn_col);
     write_kv_int(xelector_state_path, "pos_y", spawn_row);
-    write_kv_int(xelector_state_path, "pos_z", surface[spawn_row][spawn_col] + 1);
+    write_kv_int(xelector_state_path, "pos_z", spawn_z);
     /* Owner 2026-10-05: the xelector starts as a FREE cursor (possessed_id=none), so
      * the arrow keys move the xelector and it can select the hero, cursword or any
      * entity; possession is explicit (Enter on an entity). It used to be seeded as
      * "hero_01", which made arrows drive the hero from the first keypress. */
     write_kv(xelector_state_path, "possessed_id", "none");
-    write_kv_int(xelector_state_path, "chunk_x", chunk_x);
-    write_kv_int(xelector_state_path, "chunk_y", chunk_y);
+    write_kv_int(xelector_state_path, "chunk_x", spawn_cx);
+    write_kv_int(xelector_state_path, "chunk_y", spawn_cy);
 
     printf("chunk_%d_%d generated: seed=%u surface_center=%d\n", chunk_x, chunk_y, seed, surface[8][8]);
     return 0;

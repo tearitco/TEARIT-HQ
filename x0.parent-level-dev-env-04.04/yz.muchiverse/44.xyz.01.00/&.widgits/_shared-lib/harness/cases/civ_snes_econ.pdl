@@ -1,0 +1,505 @@
+# civ_snes_econ - STAGE B of the real Civilization 1 rules in civ-snes (decision D173, BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md sections 3, 5, 6): terrain yields, city food box and growth, production from worked tiles, the luxury/tax/science split, the treasury.
+# HYPOTHESIS: a city works its centre plus `size` tiles (first best in scan order, a tile once); the yields are the PC-MAN terrain chart as RULE rows; food box (size+1)*10, growth/starvation, shields = worked resources, units cost the PC-MAN 10; trade splits by the rates (sum 10, max 6), tax = trade - lux - sci, derived YIELD/GROW/STARVE/ECON rows replay exactly.
+# CRITERION (measured below, every number derived BY HAND from the fixture row text and the chart, then compared with the op): see each HAND row. A forged derived row is refused with 14; 18 mutants of the source each turn a check red; the same scenes pass on the real op.
+# Fixture world (seed 4 small, sea 0), rows 5-9: "TT..^..T.TT.......TT", "..T..T...TT..T.T.T.T", ".T....T.TT...TT.^TTT", "^.T....T..T.TT.^^..T", "...T...T.T...T..^.TT". civ1 settler u1 5,7 (grass), warrior u2 6,7. A capital on 5,7: centre grass F2; the best tile (score 2F+2R+T, grass 4, forest 6, hills/mountain 2) in scan order (dy -2..2, dx -2..2, dx*dx+dy*dy <= 5) is the forest (5,6).
+# Variants (every one is the real rules with ONE changed number, by sed): fx = sea 0 and 60 move points; fs = start size 2 and food_per_citizen 4 (starvation); fg = food_box_mult 1 (fast growth); fc = fg and city_cap_noaq 1 (the cap); ft = grass trade 5 and work_w_trade 10 (a trade city); ftn = ft with despot_cap 99 (CONTROL for the despot rule); fk = start size 2 and cost_settler 1 (a second civ1 city beside the first).
+RESULTS | ../results/civ_snes_econ.txt
+CASE | econ
+SCRATCH
+MKDIR | app/ops/+x
+MKDIR | fx/ops/+x
+COPY | @.apps/civ-snes/rules.pdl | app/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | app/text.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/civ_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | the op compiles with -Wall -Wextra -Werror
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/fx/ops/+x/civ_op.+x
+RUN | cp | $T/app/rules.pdl | $T/fx/rules.pdl
+RUN | cp | $T/app/text.pdl | $T/fx/text.pdl
+RUN | sed | -i | s/^RULE \p sea \p 42/RULE \p sea \p 0/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_warrior \p 2/RULE \p mp_warrior \p 60/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/fx/rules.pdl
+MKDIR | fs/ops/+x
+RUN | cp | $T/fx/ops/+x/civ_op.+x | $T/fs/ops/+x/civ_op.+x
+RUN | cp | $T/fx/rules.pdl | $T/fs/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/fs/text.pdl
+RUN | sed | -i | s/^RULE \p city_start_size \p 1/RULE \p city_start_size \p 2/ | $T/fs/rules.pdl
+RUN | sed | -i | s/^RULE \p food_per_citizen \p 2/RULE \p food_per_citizen \p 4/ | $T/fs/rules.pdl
+MKDIR | fg/ops/+x
+RUN | cp | $T/fx/ops/+x/civ_op.+x | $T/fg/ops/+x/civ_op.+x
+RUN | cp | $T/fx/rules.pdl | $T/fg/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/fg/text.pdl
+RUN | sed | -i | s/^RULE \p food_box_mult \p 10/RULE \p food_box_mult \p 1/ | $T/fg/rules.pdl
+MKDIR | fc/ops/+x
+RUN | cp | $T/fx/ops/+x/civ_op.+x | $T/fc/ops/+x/civ_op.+x
+RUN | cp | $T/fx/rules.pdl | $T/fc/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/fc/text.pdl
+RUN | sed | -i | s/^RULE \p food_box_mult \p 10/RULE \p food_box_mult \p 1/ | $T/fc/rules.pdl
+RUN | sed | -i | s/^RULE \p city_cap_noaq \p 10/RULE \p city_cap_noaq \p 1/ | $T/fc/rules.pdl
+MKDIR | ft/ops/+x
+RUN | cp | $T/fx/ops/+x/civ_op.+x | $T/ft/ops/+x/civ_op.+x
+RUN | cp | $T/fx/rules.pdl | $T/ft/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/ft/text.pdl
+RUN | sed | -i | s/^RULE \p yield_grass_t \p 0/RULE \p yield_grass_t \p 5/ | $T/ft/rules.pdl
+RUN | sed | -i | s/^RULE \p work_w_trade \p 1/RULE \p work_w_trade \p 10/ | $T/ft/rules.pdl
+MKDIR | ftn/ops/+x
+RUN | cp | $T/fx/ops/+x/civ_op.+x | $T/ftn/ops/+x/civ_op.+x
+RUN | cp | $T/fx/rules.pdl | $T/ftn/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/ftn/text.pdl
+RUN | sed | -i | s/^RULE \p yield_grass_t \p 0/RULE \p yield_grass_t \p 5/ | $T/ftn/rules.pdl
+RUN | sed | -i | s/^RULE \p work_w_trade \p 1/RULE \p work_w_trade \p 10/ | $T/ftn/rules.pdl
+RUN | sed | -i | s/^RULE \p despot_cap \p 3/RULE \p despot_cap \p 99/ | $T/ftn/rules.pdl
+MKDIR | fk/ops/+x
+RUN | cp | $T/fx/ops/+x/civ_op.+x | $T/fk/ops/+x/civ_op.+x
+RUN | cp | $T/fx/rules.pdl | $T/fk/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/fk/text.pdl
+RUN | sed | -i | s/^RULE \p city_start_size \p 1/RULE \p city_start_size \p 2/ | $T/fk/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_settler \p 30/RULE \p cost_settler \p 1/ | $T/fk/rules.pdl
+# ================= (1) THE DATA: the chart numbers are RULE rows; the stage A stopgap formula is gone
+EXPECT_HAS | app/rules.pdl | RULE \p yield_water_f \p 1\n
+EXPECT_HAS | app/rules.pdl | RULE \p yield_water_t \p 2\n
+EXPECT_HAS | app/rules.pdl | RULE \p yield_grass_f \p 2\n
+EXPECT_HAS | app/rules.pdl | RULE \p yield_forest_f \p 1\n
+EXPECT_HAS | app/rules.pdl | RULE \p yield_forest_r \p 2\n
+EXPECT_HAS | app/rules.pdl | RULE \p yield_hills_f \p 1\n
+EXPECT_HAS | app/rules.pdl | RULE \p yield_mount_r \p 1\n
+EXPECT_HAS | app/rules.pdl | RULE \p despot_cap \p 3\n
+EXPECT_HAS | app/rules.pdl | RULE \p food_per_citizen \p 2\n
+EXPECT_HAS | app/rules.pdl | RULE \p city_cap_noaq \p 10\n
+EXPECT_HAS | app/rules.pdl | RULE \p rate_sum \p 10\n
+EXPECT_HAS | app/rules.pdl | RULE \p rate_max \p 6\n
+EXPECT_HAS | app/rules.pdl | RULE \p cost_warrior \p 10\n
+EXPECT_LACKS | app/rules.pdl | RULE \p city_shields
+EXPECT_LACKS | app/rules.pdl | RULE \p rough_div
+# ================= (2) THE CAPITAL, a size-1 city on 5,7 (HAND: centre grass F2 R0 T0 + the forest (5,6) F1 R2 T0 = food 3, resources 2, trade 0, eats 2, surplus 1)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | found | u1
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | worked | c1
+EXPECT_OUT | city c1 centre 5,7 tile 5,6 | HAND: the first forest in scan order (dy -1, dx 0) is the only tile worked at size 1
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | yield
+EXPECT_OUT | city c1 civ1 food=3 res=2 trade=0 surplus=1 size=1 box=0/20 | HAND: food 2+1, resources 0+2, trade 0, surplus 3-2 = 1, the box holds (1+1)*10 = 20
+EXPECT_OUT | civ1 gold=50 science=0 lux=0 tax=5 sci=5 | STOPGAP rows: treasury 50, default rates 0 luxury 5 tax 5 science
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | endturn
+EXPECT_OUT | TURN\p1 ; PROD\pc1\p2\p2 ; YIELD\pc1\p3\p2\p0\p1\p1\p1 ; ECON\pciv1\p0\p0\p0\p50\p0 | HAND: stock 2; yields 3 2 0, surplus 1, size 1, box 1; trade 0 so tax 0 and the treasury stays 50
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | endturn
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | endturn
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | endturn
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | endturn
+EXPECT_OUT | PROD\pc1\p2\p10 ; BORN\pu5\pciv1\pwarrior\p5\p7 ; YIELD\pc1\p3\p2\p0\p1\p1\p5 | HAND: 2 shields x 5 turns = 10 = the PC-MAN cost of a Militia: the warrior is born on TURN 5 (not before: turn 4 had stock 8); the box is 5
+# turns 6 to 19 in one loop, then turn 20: the box reaches 20 and the city grows
+RUN | sh | -c | i=0; while [ $i -lt 14 ]; do $T/fx/ops/+x/civ_op.+x $T/l1.txt endturn >/dev/null; i=$((i+1)); done
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | endturn
+EXPECT_OUT | TURN\p20 ; PROD\pc1\p2\p10 ; BORN\pu10\pciv1\pwarrior\p6\p8 ; YIELD\pc1\p3\p2\p0\p1\p2\p0 ; GROW\pc1\p2 | HAND: surplus 1 a turn from an empty box: 20 turns fill the box of size 1 (20) on TURN 20: size 2, box 0, one GROW row (PIN, not hand: the second warrior is u10 on 6,8)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | worked | c1
+EXPECT_OUT | city c1 centre 5,7 tile 5,6 tile 6,7 | HAND: size 2 works the next forest in scan order: dy 0, dx +1 = (6,7)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | yield
+EXPECT_OUT | city c1 civ1 food=4 res=4 trade=0 surplus=0 size=2 box=0/30 | HAND: food 2+1+1 = 4, resources 0+2+2 = 4, eats 2x2 = 4: surplus 0 (forest food is 1: growth stops here), the box is (2+1)*10 = 30
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | endturn
+EXPECT_OUT | YIELD\pc1\p4\p4\p0\p0\p2\p0 | HAND: at size 2 the next turn shows surplus 0 and the box stays empty
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | ui | civ1 | c1
+EXPECT_OUT | stat_line2=food +0  shields 4  stock 4/10 | the bar of a selected city: food surplus, shields, stock against the cost (HAND: stock 4 after the second warrior was paid)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | ui | civ1
+EXPECT_OUT | stat_line2=Gold 50  Tax 5 Lux 0 Sci 5 | the bar with nothing selected: the treasury and the rates
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | verify
+EXPECT_EXIT | 0 | the 21-turn ledger replays
+# forged derived rows are refused with 14 (every one is a copy of the played ledger)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/l1.txt | endturn
+RUN | cp | $T/l1.txt | $T/f1.txt
+RUN | sed | -i | s/YIELD\pc1\p3\p2\p0\p1\p1\p1/YIELD\pc1\p3\p2\p0\p1\p1\p7/ | $T/f1.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f1.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a hand-edited food box in a YIELD row is refused
+RUN | cp | $T/l1.txt | $T/f2.txt
+RUN | sed | -i | /^GROW/d | $T/f2.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a deleted GROW row (a city that never grew) is refused
+RUN | cp | $T/l1.txt | $T/f3.txt
+RUN | sed | -i | s/ECON\pciv1\p0\p0\p0\p50\p0/ECON\pciv1\p0\p0\p0\p99\p0/ | $T/f3.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f3.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a hand-edited treasury is refused
+RUN | cp | $T/l1.txt | $T/f4.txt
+RUN | sed | -i | $ a RATES\pciv1\p6\p6\p0 | $T/f4.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/f4.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a forged RATES row that adds up to 12 is refused
+# ================= (3) TRADE, THE DESPOT RULE AND THE RATES (ft: grass gives trade 5 and the city prefers trade)
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | new | 4 | small | normal | 1 | random
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | found | u1
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | worked | c1
+EXPECT_OUT | city c1 centre 5,7 tile 5,5 | HAND: grass scores 2*2+10*4 = 44 (trade 5 loses one under Despotism = 4): the first grass in scan order is (5,5) (dy -2: x=4 is hills, x=5 grass)
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | yield
+EXPECT_OUT | food=4 res=0 trade=8 surplus=2 size=1 box=0/20 | HAND: centre grass F2 T4 + worked grass F2 T4 = food 4, trade 8 (each trade 5 lost one: the PC-MAN despotism rule), eats 2
+RUN | $T/ftn/ops/+x/civ_op.+x | $T/t0.txt | new | 4 | small | normal | 1 | random
+RUN | $T/ftn/ops/+x/civ_op.+x | $T/t0.txt | found | u1
+RUN | $T/ftn/ops/+x/civ_op.+x | $T/t0.txt | yield
+EXPECT_OUT | trade=10 | CONTROL: with despot_cap 99 nothing loses one: trade 5 + 5 = 10 (the rule can fail)
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | endturn
+EXPECT_OUT | TURN\p1 ; PROD\pc1\p0\p0 ; YIELD\pc1\p4\p0\p8\p2\p1\p2 ; ECON\pciv1\p4\p0\p4\p54\p4 | HAND: default rates 0/5/5: luxury 8*0/10 = 0, science 8*5/10 = 4, tax = 8-0-4 = 4: treasury 50+4 = 54, science 4; no resources so PROD 0
+RUN | cp | $T/t.txt | $T/tb.txt
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | rates | civ1 | 5 | 5 | 5
+EXPECT_OUT | refused: Rates must add up to 10 | NEGATIVE: 5+5+5 is not 10 (SNES-MAN: the sum is always ten)
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | rates | civ1 | 7 | 0 | 3
+EXPECT_OUT | refused: No rate may be above 6 | NEGATIVE: 7 is above the Despotism maximum (STOPGAP 6)
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | rates | civ1 | -1 | 5 | 6
+EXPECT_OUT | refused: Rates must add up to 10 | NEGATIVE: a negative rate is refused (plain words)
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | rates | civ9 | 3 | 3 | 4
+EXPECT_OUT | refused: no such civ in this game | NEGATIVE: no such civ
+RUN | cmp | -s | $T/t.txt | $T/tb.txt
+EXPECT_EXIT | 0 | the four refusals wrote NOTHING: the ledger is byte-identical to the copy taken before them
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | rates | civ1 | 3 | 3 | 4
+EXPECT_OUT | ok: RATES\pciv1\p3\p3\p4 | an accepted split is one RATES row
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | endturn
+EXPECT_OUT | ECON\pciv1\p3\p2\p3\p57\p7 | HAND: luxury 8*3/10 = 2, science 8*4/10 = 3 (rounded down), tax = 8-2-3 = 3 (the remainder): treasury 54+3 = 57, science 4+3 = 7
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | ui | civ1
+EXPECT_OUT | stat_line2=Gold 57  Tax 3 Lux 3 Sci 4 | the bar shows the treasury and the rates
+RUN | $T/ft/ops/+x/civ_op.+x | $T/t.txt | verify
+EXPECT_EXIT | 0 | the trade ledger with a RATES row replays
+# ================= (4) GROWTH, THE CAP AND STARVATION
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | found | u1
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | endturn
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT | TURN\p2 ; PROD\pc1\p2\p4 ; YIELD\pc1\p3\p2\p0\p1\p2\p0 ; GROW\pc1\p2 | HAND: box size (1+1)*1 = 2; surplus 1 a turn: the box is 1 then 2 = full on TURN 2: size 2, box 0, a GROW row
+RUN | $T/fc/ops/+x/civ_op.+x | $T/c.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fc/ops/+x/civ_op.+x | $T/c.txt | found | u1
+RUN | $T/fc/ops/+x/civ_op.+x | $T/c.txt | endturn
+RUN | $T/fc/ops/+x/civ_op.+x | $T/c.txt | endturn
+RUN | $T/fc/ops/+x/civ_op.+x | $T/c.txt | endturn
+EXPECT_OUT_LACKS | GROW\pc1 | HAND: with city_cap_noaq 1 the full box of a size-1 city does NOT grow it (the PC-MAN limit without an Aqueduct)
+RUN | $T/fc/ops/+x/civ_op.+x | $T/c.txt | yield
+EXPECT_OUT | size=1 box=2/2 | HAND: the box stays full (2 of 2) at the cap
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | found | u1
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | yield
+EXPECT_OUT | food=4 res=4 trade=0 surplus=-4 size=2 box=0/30 | HAND: a size-2 city eats 2*4 = 8 with food 4: surplus -4
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT | YIELD\pc1\p4\p4\p0\p-4\p1\p0 ; STARVE\pc1\p1 | HAND: box 0-4 < 0: the city starves one point, size 1, box 0
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT | YIELD\pc1\p3\p2\p0\p-1\p1\p0 ; | HAND: size 1 works one tile: food 3 against 4 eaten: -1, the box 0 (STOPGAP: a size-1 city never starves away)
+EXPECT_OUT_LACKS | STARVE\pc1 | and no second STARVE row
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | verify
+EXPECT_EXIT | 0 | the starving ledger replays
+# ================= (5) A SECOND CITY: a tile is worked once (cities in id order); fk = both cities start at size 2
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | found | u1
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | build | c1 | settler
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | endturn
+EXPECT_OUT | PROD\pc1\p4\p4 ; BORN\pu5\pciv1\psettler\p5\p7 | HAND: size 2 makes 4 resources, cost_settler 1: a settler is born at once
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | move | u5 | se
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | move | u5 | se
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | found | u5
+EXPECT_OUT | FOUND\pu5\pc3\p7\p9 | the second civ1 city c3 on 7,9 (distance 4 from c1)
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | worked | c1
+EXPECT_OUT | city c1 centre 5,7 tile 5,6 tile 6,7 | HAND: c1 (served first) takes the two nearest forests in scan order
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | worked | c3
+EXPECT_OUT | city c3 centre 7,9 tile 8,7 tile 7,8 | HAND: c3 scans (6,7) first (dy -2, dx -1) but c1 already works it: it takes (8,7) (dx +1) and then (7,8) (dy -1, dx 0)
+RUN | $T/fk/ops/+x/civ_op.+x | $T/k.txt | verify
+EXPECT_EXIT | 0 | the two-city ledger replays
+# ================= (5b) THE VERB PAGE rates: played through the real play_event.sh in a scratch house; the bar words are the op's words
+MKDIR | house/xyzfs
+MKDIR | house/@.apps/civ-snes/ops/+x
+MKDIR | house/@.apps/civ-snes/play/world
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/house/@.apps/civ-snes/ops/+x/civ_op.+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/house/@.apps/civ-snes/ops/+x/civ_verb.+x | $HOUSE/@.apps/civ-snes/ops/civ_verb.c
+EXPECT_EXIT | 0 | the verb engine compiles with -Werror
+RUN | cp | $T/fx/rules.pdl | $T/house/@.apps/civ-snes/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/house/@.apps/civ-snes/text.pdl
+COPYDIR | @.apps/civ-snes/events | house/@.apps/civ-snes/events
+EXPECT_HAS | house/@.apps/civ-snes/events/rates/event_pkg/pages/page_1/event.ir.pdl | type=civ_verb \p verb=rates | the rates page names the registered command
+ENV | BLUEPRINTZ_DEBUG_FILE | /nonexistent
+ENV | CIV_LEDGER | $T/pgr.txt
+ENV | CIV_SEE | civ1
+ENV | MUCHI_TARGET_ENT | $T/house/@.apps/civ-snes/play/world
+RUN | cp | $T/l1.txt | $T/pgr.txt
+ENV | GAME_ARG | civ1 2 2 6
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/house/@.apps/civ-snes/events/rates | $T/house | ui
+EXPECT_EXIT | 0 | the rates page was played
+EXPECT_HAS | pgr.txt | RATES\pciv1\p2\p2\p6 | the page appended the RATES row
+EXPECT_HAS | house/@.apps/civ-snes/play/result.txt | ok | and the bar says ok
+ENV | GAME_ARG | civ1 5 5 5
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/house/@.apps/civ-snes/events/rates | $T/house | ui
+EXPECT_HAS | house/@.apps/civ-snes/play/result.txt | refused: Rates must add up to 10 | STRANGER: a split that does not add up is refused in plain words on the bar
+RUN | grep | -c | RATES | $T/pgr.txt
+EXPECT_OUT | 1 | and the refusal wrote no second row
+# ================= (6) SABOTAGE: 18 mutants of the source (on the real-rules fixture fx unless a variant is named); each CAUGHT row asserts the WRONG behaviour of the mutant; the real answer is pinned above
+# ---- M1
+MKDIR | m1/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m1/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m1/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m1/civ_op.c
+RUN | sed | -i | s/return v >= rule("despot_cap") ? v - 1 : v;/return v;/ | $T/m1/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m1: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1/ops/+x/civ_op.+x | $T/m1/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m1: the mutant compiles
+RUN | sed | -i | s/^RULE \p yield_grass_t \p 0/RULE \p yield_grass_t \p 5/ | $T/m1/rules.pdl
+RUN | sed | -i | s/^RULE \p work_w_trade \p 1/RULE \p work_w_trade \p 10/ | $T/m1/rules.pdl
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | found | u1
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | yield
+EXPECT_OUT_LACKS | trade=8 | SABOTAGE m1 CAUGHT: without the despotism rule a trade-5 square keeps its 5 (the real op: trade=8)
+# ---- M2
+MKDIR | m2/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m2/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m2/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m2/civ_op.c
+RUN | sed | -i | s/if (claimed\[y \* W->w + x\]) continue; int o\[3\];/int o[3];/ | $T/m2/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m2: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m2/ops/+x/civ_op.+x | $T/m2/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m2: the mutant compiles
+RUN | sed | -i | s/^RULE \p city_start_size \p 1/RULE \p city_start_size \p 2/ | $T/m2/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_settler \p 30/RULE \p cost_settler \p 1/ | $T/m2/rules.pdl
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | found | u1
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | build | c1 | settler
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | move | u5 | se
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | move | u5 | se
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | found | u5
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | worked | c3
+EXPECT_OUT_LACKS | tile 8,7 tile 7,8 | SABOTAGE m2 CAUGHT: two cities work the same tile (the real op: c3 takes 8,7 and 7,8)
+# ---- M3
+MKDIR | m3/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m3/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m3/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m3/civ_op.c
+RUN | sed | -i | s/if (c->box >= box_size(c->size)) {/if (c->box > box_size(c->size)) {/ | $T/m3/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m3: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3/ops/+x/civ_op.+x | $T/m3/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m3: the mutant compiles
+RUN | sed | -i | s/^RULE \p food_box_mult \p 10/RULE \p food_box_mult \p 1/ | $T/m3/rules.pdl
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | found | u1
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | endturn
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | endturn
+EXPECT_OUT_LACKS | GROW\pc1 | SABOTAGE m3 CAUGHT: a full box (2 of 2) does not grow the city with > (the real op: GROW on TURN 2)
+# ---- M4
+MKDIR | m4/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m4/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m4/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m4/civ_op.c
+RUN | sed | -i | s/int sur = Y\[i\]\[0\] - c->size \* rule("food_per_citizen")/int sur = Y[i][0] - c->size/ | $T/m4/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m4: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m4/ops/+x/civ_op.+x | $T/m4/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m4: the mutant compiles
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | found | u1
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+EXPECT_OUT_LACKS | YIELD\pc1\p3\p2\p0\p1\p1\p1 | SABOTAGE m4 CAUGHT: a citizen eating 1 instead of 2 changes the surplus (the real op: surplus 1)
+# ---- M5
+MKDIR | m5/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m5/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m5/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m5/civ_op.c
+RUN | sed | -i | s/if (c->size < rule("city_cap_noaq")) {/if (1) {/ | $T/m5/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m5: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m5/ops/+x/civ_op.+x | $T/m5/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m5: the mutant compiles
+RUN | sed | -i | s/^RULE \p food_box_mult \p 10/RULE \p food_box_mult \p 1/ | $T/m5/rules.pdl
+RUN | sed | -i | s/^RULE \p city_cap_noaq \p 10/RULE \p city_cap_noaq \p 1/ | $T/m5/rules.pdl
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | found | u1
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
+EXPECT_OUT | GROW\pc1 | SABOTAGE m5 CAUGHT: the city grows past the cap (the real op: no GROW at the cap)
+# ---- M6
+MKDIR | m6/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m6/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m6/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m6/civ_op.c
+RUN | sed | -i | s/if (c->size > 1) { c->size--; starved = 1; }/if (c->size > 1) { starved = 1; }/ | $T/m6/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m6/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m6: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m6/ops/+x/civ_op.+x | $T/m6/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m6: the mutant compiles
+RUN | sed | -i | s/^RULE \p city_start_size \p 1/RULE \p city_start_size \p 2/ | $T/m6/rules.pdl
+RUN | sed | -i | s/^RULE \p food_per_citizen \p 2/RULE \p food_per_citizen \p 4/ | $T/m6/rules.pdl
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | found | u1
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | endturn
+EXPECT_OUT_LACKS | STARVE\pc1\p1 | SABOTAGE m6 CAUGHT: a starving city keeps its size (the real op: size 1)
+# ---- M7
+MKDIR | m7/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m7/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m7/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m7/civ_op.c
+RUN | sed | -i | s/int sh = Y\[i\]\[1\] + /int sh = Y[i][0] + / | $T/m7/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m7: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7/ops/+x/civ_op.+x | $T/m7/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m7: the mutant compiles
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | found | u1
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | endturn
+EXPECT_OUT_LACKS | PROD\pc1\p2\p2 | SABOTAGE m7 CAUGHT: shields taken from the food column (the real op: PROD 2)
+# ---- M8
+MKDIR | m8/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m8/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m8/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m8/civ_op.c
+RUN | sed | -i | s/tx\[cv\] += Y\[i\]\[2\] - l - s;/tx[cv] += Y[i][2] - l;/ | $T/m8/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m8/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m8: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m8/ops/+x/civ_op.+x | $T/m8/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m8: the mutant compiles
+RUN | sed | -i | s/^RULE \p yield_grass_t \p 0/RULE \p yield_grass_t \p 5/ | $T/m8/rules.pdl
+RUN | sed | -i | s/^RULE \p work_w_trade \p 1/RULE \p work_w_trade \p 10/ | $T/m8/rules.pdl
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | found | u1
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | endturn
+EXPECT_OUT_LACKS | ECON\pciv1\p4\p0\p4\p54\p4 | SABOTAGE m8 CAUGHT: science is not taken out of the tax (the real op: tax 4, treasury 54)
+# ---- M9
+MKDIR | m9/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m9/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m9/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m9/civ_op.c
+RUN | sed | -i | s/l + t + s != rule("rate_sum")/0/ | $T/m9/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m9/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m9: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m9/ops/+x/civ_op.+x | $T/m9/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m9: the mutant compiles
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | rates | civ1 | 5 | 5 | 5
+EXPECT_OUT_LACKS | refused | SABOTAGE m9 CAUGHT: rates that add up to 15 are accepted
+# ---- M10
+MKDIR | m10/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m10/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m10/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m10/civ_op.c
+RUN | sed | -i | s/if (l > rule("rate_max") \p\p t > rule("rate_max") \p\p s > rule("rate_max"))/if (0)/ | $T/m10/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m10/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m10: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m10/ops/+x/civ_op.+x | $T/m10/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m10: the mutant compiles
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | rates | civ1 | 7 | 0 | 3
+EXPECT_OUT_LACKS | refused | SABOTAGE m10 CAUGHT: a rate of 7 is accepted
+# ---- M11
+MKDIR | m11/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m11/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m11/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m11/civ_op.c
+RUN | sed | -i | s/if (strcmp(g_lines\[at + i - from\], R->r\[i\])) {/if (0) {/ | $T/m11/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m11/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m11: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m11/ops/+x/civ_op.+x | $T/m11/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m11: the mutant compiles
+RUN | cp | $T/l1.txt | $T/m11/l.txt
+RUN | sed | -i | s/YIELD\pc1\p3\p2\p0\p1\p1\p1/YIELD\pc1\p3\p2\p0\p1\p1\p7/ | $T/m11/l.txt
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | verify
+EXPECT_EXIT | 0 | SABOTAGE m11 CAUGHT: without the derived-row compare a forged YIELD row replays (the real op: exit 14, shown above)
+# ---- M12
+MKDIR | m12/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m12/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m12/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m12/civ_op.c
+RUN | sed | -i | s/W->gold\[civ\] += tx\[civ\];// | $T/m12/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m12/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m12: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m12/ops/+x/civ_op.+x | $T/m12/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m12: the mutant compiles
+RUN | sed | -i | s/^RULE \p yield_grass_t \p 0/RULE \p yield_grass_t \p 5/ | $T/m12/rules.pdl
+RUN | sed | -i | s/^RULE \p work_w_trade \p 1/RULE \p work_w_trade \p 10/ | $T/m12/rules.pdl
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | found | u1
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+EXPECT_OUT_LACKS | p54\p4 | SABOTAGE m12 CAUGHT: the tax never reaches the treasury (the real op: 54)
+# ---- M13
+MKDIR | m13/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m13/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m13/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m13/civ_op.c
+RUN | sed | -i | s/W->sci\[civ\] += sc\[civ\];// | $T/m13/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m13/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m13: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m13/ops/+x/civ_op.+x | $T/m13/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m13: the mutant compiles
+RUN | sed | -i | s/^RULE \p yield_grass_t \p 0/RULE \p yield_grass_t \p 5/ | $T/m13/rules.pdl
+RUN | sed | -i | s/^RULE \p work_w_trade \p 1/RULE \p work_w_trade \p 10/ | $T/m13/rules.pdl
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | found | u1
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | endturn
+EXPECT_OUT_LACKS | p54\p4 | SABOTAGE m13 CAUGHT: science points never accumulate (the real op: 4)
+# ---- M14
+MKDIR | m14/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m14/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m14/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m14/civ_op.c
+RUN | sed | -i | s/for (int n = 0; n < c->size; n++) {/for (int n = 0; n < 1; n++) {/ | $T/m14/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m14/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m14: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m14/ops/+x/civ_op.+x | $T/m14/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m14: the mutant compiles
+RUN | sed | -i | s/^RULE \p city_start_size \p 1/RULE \p city_start_size \p 2/ | $T/m14/rules.pdl
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | found | u1
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | yield
+EXPECT_OUT_LACKS | food=4 res=4 | SABOTAGE m14 CAUGHT: a size-2 city works only one tile (the real op: food 4 resources 4)
+# ---- M15
+MKDIR | m15/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m15/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m15/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m15/civ_op.c
+RUN | sed | -i | s/tile_yield(W, c->x, c->y, out\[i\]);/out[i][0] = out[i][1] = out[i][2] = 0;/ | $T/m15/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m15/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m15: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m15/ops/+x/civ_op.+x | $T/m15/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m15: the mutant compiles
+RUN | $T/m15/ops/+x/civ_op.+x | $T/m15/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m15/ops/+x/civ_op.+x | $T/m15/l.txt | found | u1
+RUN | $T/m15/ops/+x/civ_op.+x | $T/m15/l.txt | yield
+EXPECT_OUT_LACKS | food=3 res=2 | SABOTAGE m15 CAUGHT: the city centre gives nothing (the real op: food 3 resources 2)
+# ---- M16
+MKDIR | m16/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m16/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m16/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m16/civ_op.c
+RUN | sed | -i | s/if (s > best) {/if (s >= best) {/ | $T/m16/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m16/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m16: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m16/ops/+x/civ_op.+x | $T/m16/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m16: the mutant compiles
+RUN | $T/m16/ops/+x/civ_op.+x | $T/m16/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m16/ops/+x/civ_op.+x | $T/m16/l.txt | found | u1
+RUN | $T/m16/ops/+x/civ_op.+x | $T/m16/l.txt | worked | c1
+EXPECT_OUT_LACKS | tile 5,6 | SABOTAGE m16 CAUGHT: the LAST best tile wins a tie (the real op: the first, 5,6)
+# ---- M17
+MKDIR | m17/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m17/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m17/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m17/civ_op.c
+RUN | sed | -i | s/c->stock += sh;/c->stock += sh + 1;/ | $T/m17/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m17/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m17: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m17/ops/+x/civ_op.+x | $T/m17/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m17: the mutant compiles
+RUN | $T/m17/ops/+x/civ_op.+x | $T/m17/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m17/ops/+x/civ_op.+x | $T/m17/l.txt | found | u1
+RUN | $T/m17/ops/+x/civ_op.+x | $T/m17/l.txt | endturn
+RUN | $T/m17/ops/+x/civ_op.+x | $T/m17/l.txt | endturn
+RUN | $T/m17/ops/+x/civ_op.+x | $T/m17/l.txt | endturn
+RUN | $T/m17/ops/+x/civ_op.+x | $T/m17/l.txt | endturn
+EXPECT_OUT | BORN | SABOTAGE m17 CAUGHT: one extra shield a turn: the warrior is born on turn 4 (the real op: turn 5)
+# ---- M18
+MKDIR | m18/ops/+x
+RUN | cp | $T/fx/rules.pdl | $T/m18/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m18/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m18/civ_op.c
+RUN | sed | -i | s/dx \* dx + dy \* dy > rsq/dx * dx + dy * dy > 1/ | $T/m18/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m18/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m18: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m18/ops/+x/civ_op.+x | $T/m18/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m18: the mutant compiles
+RUN | sed | -i | s/^RULE \p city_start_size \p 1/RULE \p city_start_size \p 2/ | $T/m18/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_settler \p 30/RULE \p cost_settler \p 1/ | $T/m18/rules.pdl
+RUN | $T/m18/ops/+x/civ_op.+x | $T/m18/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m18/ops/+x/civ_op.+x | $T/m18/l.txt | found | u1
+RUN | $T/m18/ops/+x/civ_op.+x | $T/m18/l.txt | build | c1 | settler
+RUN | $T/m18/ops/+x/civ_op.+x | $T/m18/l.txt | endturn
+RUN | $T/m18/ops/+x/civ_op.+x | $T/m18/l.txt | move | u5 | se
+RUN | $T/m18/ops/+x/civ_op.+x | $T/m18/l.txt | move | u5 | se
+RUN | $T/m18/ops/+x/civ_op.+x | $T/m18/l.txt | found | u5
+RUN | $T/m18/ops/+x/civ_op.+x | $T/m18/l.txt | worked | c3
+EXPECT_OUT_LACKS | tile 8,7 tile 7,8 | SABOTAGE m18 CAUGHT: a radius of 1 (the plain cross) has neither 8,7 nor 7,8 for c3 (the real op: the 21-square fat cross has both)
+CLEAN |

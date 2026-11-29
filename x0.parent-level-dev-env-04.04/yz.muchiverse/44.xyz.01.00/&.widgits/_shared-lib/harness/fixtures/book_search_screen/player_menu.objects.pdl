@@ -1,0 +1,68 @@
+OBJECT tag=tab id=tb-in class=pchq-tb x=8 y=33 w=108 h=30 nav=1 active=0 label=In: off
+OBJECT tag=tab id=tb-book class=pchq-tb x=120 y=33 w=196 h=30 nav=2 active=0 label=book:Teropoly ▾
+OBJECT tag=tab id=tb-page class=pchq-tb x=320 y=33 w=158 h=30 nav=3 active=0 label=page:play ▾
+OBJECT tag=tab id=tb-menu class=pchq-tb x=482 y=33 w=127 h=30 nav=4 active=0 label=Menu ▾
+OBJECT tag=tab id=tb-pals class=pchq-tb x=613 y=33 w=116 h=30 nav=5 active=0 label=Pals ▾
+OBJECT tag=tab id=tb-palettes class=pchq-tb x=733 y=33 w=146 h=30 nav=6 active=0 label=palettes ▾
+OBJECT tag=tab id=tb-harness class=pchq-tb x=883 y=33 w=127 h=30 nav=7 active=0 label=Tools ▾
+OBJECT tag=tab id=tb-chat class=pchq-tb x=1014 y=33 w=155 h=30 nav=8 active=0 label=chat: h-ai ▾
+OBJECT tag=tab id=tb-shop class=pchq-tb x=8 y=68 w=125 h=30 nav=9 active=0 label=Shop ▾
+OBJECT tag=tab id=tb-lshop class=pchq-tb x=137 y=68 w=190 h=30 nav=10 active=0 label=Coin shop 50c ▾
+OBJECT tag=tab id=tb-player class=pchq-tb,active x=331 y=68 w=195 h=30 nav=11 active=1 label=Player: playing ▾
+OBJECT tag=tab id=tb-time class=pchq-tb x=530 y=68 w=176 h=30 nav=12 active=0 label=D9061 12:43 ▾
+OBJECT tag=tab id=tb-db class=pchq-tb x=710 y=68 w=105 h=30 nav=13 active=0 label=db ▾
+OBJECT tag=tab id=tb-set class=pchq-tb x=819 y=68 w=146 h=30 nav=14 active=0 label=Settings ▾
+OBJECT tag=tab id=tb-loadw class=pchq-tb,pchq-tb-warn,no-nav x=969 y=68 w=56 h=30 nav=0 active=0 label=!%10
+OBJECT tag=tab id=tb-engine class=pchq-tb,no-nav x=1029 y=68 w=101 h=30 nav=0 active=0 label=Engine: ON
+OBJECT tag=item id=pm-int class=pchq-menu-row,dropdown-child x=331 y=98 w=200 h=30 nav=21 active=0 label=INT on/off (arrow keys drive a pet)
+OBJECT tag=item id=pm-mode class=pchq-menu-row,dropdown-child x=331 y=128 w=200 h=30 nav=22 active=0 label=rogue [live]
+OBJECT tag=item id=pm-play class=pchq-menu-row,dropdown-child x=331 y=158 w=200 h=30 nav=23 active=0 label=Play
+OBJECT tag=item id=pm-stop class=pchq-menu-row,dropdown-child x=331 y=188 w=200 h=30 nav=24 active=0 label=Stop
+OBJECT tag=item id=pm-blueprintz class=pchq-menu-row,dropdown-child x=331 y=218 w=200 h=30 nav=25 active=0 label=blueprintz
+OBJECT tag=item id=pm-save class=pchq-menu-row,dropdown-child x=331 y=248 w=200 h=30 nav=26 active=0 label=Save (slot 1)
+OBJECT tag=item id=pm-load class=pchq-menu-row,dropdown-child x=331 y=278 w=200 h=30 nav=27 active=0 label=Load (slot 1)
+OBJECT tag=item id=pm-synch class=pchq-menu-row,dropdown-child x=331 y=308 w=200 h=30 nav=28 active=0 label=Synch (desk to game)
+OBJECT tag=item id=pm-synch2 class=pchq-menu-row,dropdown-child x=331 y=338 w=200 h=30 nav=29 active=0 label=Synch (game to desk)
+OBJECT tag=item id=pm-cancel class=pchq-menu-row,dropdown-child,quiet x=331 y=368 w=200 h=30 nav=30 active=0 label=- cancel -
+OBJECT tag=text id=- class=hb-quiet,ov-title,theme-3,ov-line x=13 y=111 w=116 h=30 nav=0 active=0 label=. pets · 500c
+OBJECT tag=item id=sl-min class=ov-min,hb-slot,skin-bar,theme-3 x=137 y=111 w=66 h=30 nav=31 active=0 label=_
+OBJECT tag=text id=light class=ph-green,ov-line x=13 y=141 w=190 h=30 nav=0 active=0 label=Player: playing
+OBJECT tag=text id=- class=ph-quiet,ov-line x=13 y=171 w=190 h=30 nav=0 active=0 label=Teropoly players
+OBJECT tag=text id=- class=ph-quiet,ov-line x=13 y=201 w=190 h=30 nav=0 active=0 label=pets play, you watch or take a seat
+OBJECT tag=text id=- class=ph-quiet,ov-line x=13 y=231 w=190 h=30 nav=0 active=0 label=Stop freezes, Play resumes
+OBJECT tag=item id=pt0 class=pchq-ft,skin-bar,active x=13 y=261 w=190 h=40 nav=32 active=0 label=> p1 A $1160
+OBJECT tag=item id=pt1 class=pchq-ft,skin-bar x=13 y=304 w=190 h=40 nav=33 active=0 label=p2 B $730
+OBJECT tag=item id=pt2 class=pchq-ft,skin-bar x=13 y=347 w=190 h=40 nav=34 active=0 label=p3 C $530
+OBJECT tag=item id=sr-min class=ov-min,hb-slot,skin-bar,theme-3 x=1183 y=111 w=66 h=30 nav=35 active=0 label=_
+OBJECT tag=text id=- class=hb-quiet,ov-title,theme-3,ov-line x=1059 y=111 w=190 h=30 nav=0 active=0 label=TEROPOLY table talk
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-pett x=1059 y=141 w=190 h=30 nav=0 active=0 label=B offered A: $20 for
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-pett x=1059 y=171 w=190 h=30 nav=0 active=0 label=Golden Row (offer #3)
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-humt x=1059 y=201 w=190 h=30 nav=0 active=0 label=A countered B: Golden
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-humt x=1059 y=231 w=190 h=30 nav=0 active=0 label=Row for $30 (offer #4)
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-pett x=1059 y=261 w=190 h=30 nav=0 active=0 label=A amended offer #4:
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-pett x=1059 y=291 w=190 h=30 nav=0 active=0 label=Golden Row for $20
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-humt x=1059 y=321 w=190 h=30 nav=0 active=0 label=A cancelled offer #4
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-pett x=1059 y=351 w=190 h=30 nav=0 active=0 label=B rolled 8: Spiral Line
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-pett x=1059 y=381 w=190 h=30 nav=0 active=0 label=IV (rent $50 to C)
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-humt x=1059 y=411 w=190 h=30 nav=0 active=0 label=C is up (round 4)
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-pett x=1059 y=441 w=190 h=30 nav=0 active=0 label=C rolled 9: Spiral Tithe
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-pett x=1059 y=471 w=190 h=30 nav=0 active=0 label=(Start bonus +$200, tax
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-pett x=1059 y=501 w=190 h=30 nav=0 active=0 label=$200)
+OBJECT tag=text id=- class=rp-chat,ov-line,ov-scrolltext,rp-chat-humt x=1059 y=531 w=190 h=30 nav=0 active=0 label=A is up (round 5)
+OBJECT tag=cli_io id=say class=rp-say x=1059 y=561 w=190 h=30 nav=36 active=0 label=> 
+OBJECT tag=text id=- class=hb-quiet,ov-title,theme-3 x=523 y=268 w=215 h=30 nav=0 active=0 label=. TEROPOLY classic
+OBJECT tag=text id=- class=hb-quiet x=523 y=298 w=215 h=30 nav=0 active=0 label=your turn, A: use the buttons
+OBJECT tag=text id=- class=hb-quiet x=523 y=328 w=215 h=30 nav=0 active=0 label=r5 pre  p1 A RUNNING
+OBJECT tag=item id=gmb0 class=rp-menu-row x=523 y=358 w=215 h=40 nav=37 active=0 label=Roll
+OBJECT tag=item id=gmb1 class=rp-menu-row x=523 y=401 w=215 h=40 nav=38 active=0 label=Trade...
+OBJECT tag=item id=gmb2 class=rp-menu-row x=523 y=444 w=215 h=40 nav=39 active=0 label=speed: normal
+OBJECT tag=item id=gmb3 class=rp-menu-row x=523 y=487 w=215 h=40 nav=40 active=0 label=New game
+OBJECT tag=item id=gmb4 class=rp-menu-row x=523 y=530 w=215 h=40 nav=41 active=0 label=Close
+OBJECT tag=item id=gmb5 class=rp-menu-row x=523 y=573 w=215 h=40 nav=42 active=0 label=Find me
+OBJECT tag=text id=- class=quiet x=8 y=784 w=46 h=39 nav=0 active=0 label=ents
+OBJECT tag=item id=sl-toggle class=pchq-ft x=59 y=784 w=160 h=39 nav=15 active=0 label=pets
+OBJECT tag=item id=ss-toggle class=pchq-ft x=224 y=784 w=160 h=39 nav=16 active=0 label=stamps
+OBJECT tag=item id=sp-toggle class=pchq-ft x=389 y=784 w=160 h=39 nav=17 active=0 label=palettes
+OBJECT tag=item id=sr-toggle class=pchq-ft x=554 y=784 w=160 h=39 nav=18 active=0 label=chat
+OBJECT tag=item id=hb-toggle class=pchq-ft x=719 y=784 w=160 h=39 nav=19 active=0 label=hb
+OBJECT tag=item id=gme0 class=pchq-ft x=884 y=784 w=160 h=39 nav=20 active=0 label=>p1 1420   p2 1560   p3 1570

@@ -3,6 +3,8 @@
 - `HOUSE_CODE_PITFALLS.md` — real, live-confirmed problems + fixes,
   general-purpose. Moved verbatim (`git mv`) from
   `44.xyz.01.00/HOUSE_CODE_PITFALLS.md`. **Append new entries here.**
+- `RUNTIME-FILE-GROWTH-STANDARD.md` — every runtime writer needs an enforced cap, an independent second guard (`cpu_guard`
+  `hygiene_sweep()`), and a row in its table. Born from 1.68M frame files / 7.6 GB (2026-11-02).
 - `OPERATIONAL-LANDMINES.md` — habits/judgment landmines (build-script
   overwrites, per-mode file broadcast, xdotool dangers, verification
   discipline). Condensed from `SKILLS.md` §3-4.
@@ -53,6 +55,7 @@ forever — ~10 % of a core, per stack, indefinitely. Two of them survived
 - `HOUSE_CODE_PITFALLS.md` #25 — a wait that does not sleep pegs the
   CPU. No new `sleep`/`usleep` that the loop can skip. No second
   render daemon. The shared wait is `house_wait.h` (`house_wait_us`).
+- `HOUSE_CODE_PITFALLS.md` #28 — centroid test drew two maps because `cells.txt` had a second island under the first; live was 16 by 16 so every building parked at page 8,6. The plan grid is 72 by 52. Read `13.agent-coms/GROK/WEAKNESSES-2026-11-11.md` before another skyland pass.
 - `HOUSE_CODE_PITFALLS.md` #26 — a 256-wide board made every pixel
   walk the whole page. Profile with
   `sh &.widgits/board-viewer/ops/bv_cost_before_run.sh` before

@@ -22,6 +22,20 @@ mkdir -p "$SDIR/+x" "$SDIR/ops/+x"
 CC=${CC:-gcc}
 JSDIR="$SDIR/../js"
 
+
+# 2026-11-23: wasm3 (MIT, v0.5.0, pinned in third_party/wasm3/PINNED.txt) is vendored as
+# source/ + LICENSE; libwasm3.a is built here (gitignored). Without it the worker could
+# not be rebuilt (audit P1-5). Excluded: wasi/uvwasi/meta_wasi/tracer (not used by nb_host.h).
+W3="$SDIR/../../../third_party/wasm3/source"
+if [ ! -f "$W3/m3_env.c" ]; then echo "ERROR: $W3 missing (vendored wasm3, see third_party/wasm3/PINNED.txt)"; exit 1; fi
+if [ ! -f "$W3/libwasm3.a" ]; then
+  echo "-- libwasm3.a"
+  W3O="$(mktemp -d)"
+  for f in m3_api_libc m3_bind m3_code m3_compile m3_core m3_deterministic m3_env m3_exec m3_function m3_info m3_module m3_parse m3_snapshot m3_validate m3_xxh64; do
+    $CC -std=gnu11 -O2 -w -I"$W3" -c "$W3/$f.c" -o "$W3O/$f.o" || exit 1
+  done
+  ar rcs "$W3/libwasm3.a" "$W3O"/*.o && rm -rf "$W3O" && echo "OK libwasm3.a" || exit 1
+fi
 echo "-- network_browser_manager -> +x/network_browser_manager.+x"
 $CC -std=c11 -Wall -O2 -o "$SDIR/+x/network_browser_manager.+x" "$SDIR/network_browser_manager.c" "$SDIR/nb_dom.c" && echo "OK network_browser_manager" || exit 1
 
@@ -66,6 +80,10 @@ fi
 # -rdynamic: NB_CRASH_BT backtraces resolve function names instead of bare
 # addresses (backtrace_symbols_fd uses the dynamic symbol table).
 $CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -DCONFIG_VERSION=\"2026-06-04\" -DNDEBUG -fwrapv -pthread -rdynamic -I"$JSDIR" -I"$SDIR/../../../third_party/wasm3/source" $GL_CFLAGS $ICU_CFLAGS -o "$SDIR/ops/+x/nb_js_worker.+x" "$SDIR/ops/nb_js_worker.c" "$SDIR/nb_dom.c" "$SDIR/nb_css.c" "$JSDIR/quickjs.c" "$JSDIR/cutils.c" "$JSDIR/libregexp.c" "$JSDIR/libunicode.c" "$JSDIR/dtoa.c" "$SDIR/../../../third_party/wasm3/source/libwasm3.a" -lm -lcrypto $GL_LIBS $ICU_LIBS && echo "OK nb_js_worker" || exit 1
+
+# 2026-11-08: C port of tests/nb_probe.py (hermetic page probe over the worker framed RPC; the five nb_*_test.sh use it). Replaces the Python harness.
+echo "-- nb_probe -> ops/+x/nb_probe.+x"
+$CC -std=gnu11 -Wall -O2 -o "$SDIR/ops/+x/nb_probe.+x" "$SDIR/ops/nb_probe.c" && echo "OK nb_probe" || exit 1
 
 echo "-- nb_media_to_sprite -> ops/+x/nb_media_to_sprite.+x"
 $CC -std=c11 -Wall -O2 -I"$JSDIR" -o "$SDIR/ops/+x/nb_media_to_sprite.+x" "$SDIR/ops/nb_media_to_sprite.c" -lm && echo "OK nb_media_to_sprite" || exit 1

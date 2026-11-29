@@ -109,15 +109,9 @@ static XftFont *font_for(const CssStyle *st) {
     int size = zoomed(st->has_font_size ? st->font_size : 12);
     snprintf(spec, sizeof(spec), "%s:pixelsize=%d%s", fam, size, (st->has_font_weight && st->font_weight_bold) ? ":bold" : "");
 
-    static char cached_spec[128] = "";
-    static XftFont *cached_font = NULL;
-    if (cached_font && strcmp(cached_spec, spec) == 0) return cached_font;
-    if (cached_font) XftFontClose(dpy, cached_font);
-    XftFont *f = XftFontOpenName(dpy, screen, spec);
-    if (!f) f = XftFontOpenName(dpy, screen, "DejaVu Sans:pixelsize=10");
-    cached_font = f;
-    snprintf(cached_spec, sizeof(cached_spec), "%s", spec);
-    return f;
+    /* kh_font_cached(): the window's one multi-entry font cache, declared in khtpm_core_render.c before this file is #include'd (owner 2026-10-22: the single slot that used to be here
+     * re-opened a font through fontconfig on every label whenever two specs alternated - 55 percent of a board window's CPU). Callers still must NOT XftFontClose() the result. */
+    return kh_font_cached(spec, "DejaVu Sans:pixelsize=10");
 }
 
 /* ---------- REAL sprite textures (2026-08-25, Stage 2 palettes port -
@@ -161,6 +155,7 @@ static HqSprite g_hq_sprite_cache[HQ_SPRITE_CACHE_N];
  * boot-timeline mark in khtpm_core_render.c; two clock_gettime calls per cell per paint - negligible. */
 static double g_hqs_blit_ms = 0, g_hqs_load_ms = 0;
 static int g_hqs_blits = 0, g_hqs_loads = 0;
+static unsigned long g_paint_gen = 0;     /* bumped at the start of each redraw; keys the per-paint backdrop band in kh_blit_skin_tile */
 static double g_hqs_skin_ms = 0; static int g_hqs_skin_blocks = 0; /* tile-skin blocks painted (kh_draw_skin_rect) */
 static double hqs_now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000.0 + t.tv_nsec / 1e6; }
 static long g_hq_sprite_tick = 0;
@@ -303,6 +298,64 @@ static void hq_blit_sprite(HqSprite *sp, int x0, int y0, int px, unsigned long b
     if (back) XDestroyImage(back);
 }
 
+/* SKIN TILE CACHE (owner 2026-10-22: "cache those and push"). A skin tile is rescaled from its sprite.csv and alpha-blended over a flat colour one pixel at a time, then sent to the server with
+ * XPutImage, on EVERY paint of every skinned tab and button: hq_blit_sprite under kh_draw_skin_rect was about half of the CPU of a board window (SIGPROF profile). With sample_backdrop off the
+ * result depends only on (sprite file + mtime, tile size, background colour), so each distinct tile is rendered ONCE through hq_blit_sprite, captured into a server-side Pixmap, and every later
+ * paint is one XCopyArea (no pixel work, no data over the socket). 128 tiles, least recently used is freed. A tile that would not lie fully inside the buffer is drawn the slow way, uncached. */
+typedef struct { char path[512]; time_t mtime; int px; unsigned long bg; unsigned long long bd; Pixmap pm; long used; } KhSkinTile;
+#define KH_SKIN_TILES 512
+static KhSkinTile g_skin_tiles[KH_SKIN_TILES];
+static long g_skin_tile_tick = 0;
+/* sample != 0 (palette / swatch tiles): the tile is blended over what is ALREADY painted behind it, so the backdrop is part of the key. The region is read back once (small), hashed (FNV-1a), and
+ * the hash joins the key: same sprite over the same backdrop is one XCopyArea, a different backdrop is a different tile, so the result is pixel-identical to the slow path. A tile that is not
+ * fully inside the buffer is drawn the slow way, uncached. */
+static void kh_blit_skin_tile(HqSprite *sp, int x0, int y0, int px, unsigned long bg_pixel, int sample) {
+    /* LIVE THEME CHANGE (owner 2026-10-28: "old theme still rendering behind some entities on the bottom tb where alpha transparency was and didn't update"). The per-row backdrop band below is read ONCE at the
+     * first tile of a row, which is only true for a grid of tiles that nothing paints over. A dock cell paints its own skin right before its icon, i.e. after that band was read, so the cache key could not tell
+     * stone from no skin: after a skin or theme change an icon blended over the OLD backdrop was served again from the cache (a taskbar restart emptied the cache, which is why a restart "fixed" it). Measured:
+     * fresh bar vs the same bar after a live switch differed by 1353 pixels, all inside the icon rows. A dock holds a handful of small icons, so it blends over its true live backdrop every paint and skips the cache. */
+    if (sample && window_is_dock()) { hq_blit_sprite(sp, x0, y0, px, bg_pixel, 1); return; }
+    Window root_ret; int gx, gy; unsigned int gw, gh, gb, gd;
+    int inside = x0 >= 0 && y0 >= 0 && XGetGeometry(dpy, buf, &root_ret, &gx, &gy, &gw, &gh, &gb, &gd) && x0 + px <= (int)gw && y0 + px <= (int)gh;
+    unsigned long long bd = 0;
+    if (sample) {
+        if (!inside) { hq_blit_sprite(sp, x0, y0, px, bg_pixel, 1); return; }
+        /* one XGetImage per ROW of tiles per paint (a round trip costs about 0.3 ms however small the image: 256 per-tile reads were most of a palette paint); tiles of a row are side by side, never overlapping, so
+         * the band read at the first tile of the row still holds the true backdrop of the later ones. g_paint_gen is bumped at the start of every redraw. */
+        static XImage *band = NULL; static unsigned long band_gen = 0; static int band_y = -1, band_h = 0, band_buf_w = 0;
+        if (!band || band_gen != g_paint_gen || band_y != y0 || band_h != px || band_buf_w != (int)gw) {
+            if (band) { XDestroyImage(band); band = NULL; }
+            band = XGetImage(dpy, buf, 0, y0, gw, (unsigned)px, AllPlanes, ZPixmap);
+            band_gen = g_paint_gen; band_y = y0; band_h = px; band_buf_w = (int)gw;
+        }
+        if (!band) { hq_blit_sprite(sp, x0, y0, px, bg_pixel, 1); return; }
+        int bpp = band->bits_per_pixel / 8;
+        bd = 1469598103934665603ULL;
+        for (int yy = 0; yy < px; yy++) {
+            const unsigned char *d = (const unsigned char *)band->data + (size_t)yy * band->bytes_per_line + (size_t)x0 * bpp;
+            for (int i = 0; i < px * bpp; i++) { bd ^= d[i]; bd *= 1099511628211ULL; }
+        }
+        if (!bd) bd = 1;
+    }
+    KhSkinTile *hit = NULL, *free_slot = NULL, *lru = NULL;
+    for (int i = 0; i < KH_SKIN_TILES; i++) {
+        KhSkinTile *t = &g_skin_tiles[i];
+        if (!t->pm) { if (!free_slot) free_slot = t; continue; }
+        if (t->px == px && t->bg == bg_pixel && t->bd == bd && t->mtime == sp->mtime && strcmp(t->path, sp->path) == 0) { hit = t; break; }
+        if (!lru || t->used < lru->used) lru = t;
+    }
+    if (hit) { hit->used = ++g_skin_tile_tick; XCopyArea(dpy, hit->pm, buf, gc, 0, 0, (unsigned)px, (unsigned)px, x0, y0); return; }
+    hq_blit_sprite(sp, x0, y0, px, bg_pixel, sample);      /* the one slow render of this tile */
+    if (!inside) return;
+    KhSkinTile *t = free_slot ? free_slot : lru;
+    if (!t) return;
+    if (t->pm) { XFreePixmap(dpy, t->pm); t->pm = 0; }
+    Pixmap pm = XCreatePixmap(dpy, buf, (unsigned)px, (unsigned)px, gd);
+    if (!pm) return;
+    XCopyArea(dpy, buf, pm, gc, x0, y0, (unsigned)px, (unsigned)px, 0, 0);
+    snprintf(t->path, sizeof(t->path), "%s", sp->path); t->mtime = sp->mtime; t->px = px; t->bg = bg_pixel; t->bd = bd; t->pm = pm; t->used = ++g_skin_tile_tick;
+}
+
 /* ---------- RPG Maker tile bar skin (2026-10-08, owner: "we need these tile renders") ----------
  * bar_skin=<id> in #.desktop/hq_ui.pdl (empty = off = today's solid fills) names a SKIN row in
  * &.widgits/taskbar-settings/bar_skins.pdl: three folders (left cap, repeated middle, right cap) that each hold
@@ -420,7 +473,7 @@ static int kh_draw_skin_rect(const char (*dirs)[400], int x, int y, int w, int h
     int x0 = x + (w - n * b) / 2;
     double _sk0 = hqs_now_ms();
     for (int i = 0; i < n; i++)   /* n == 1: a single middle block (a narrow dock cell) */
-        hq_blit_sprite(n == 1 ? m : (i == 0 ? l : (i == n - 1 ? r : m)), x0 + i * b, y, b, bg_pixel, 0);
+        kh_blit_skin_tile(n == 1 ? m : (i == 0 ? l : (i == n - 1 ? r : m)), x0 + i * b, y, b, bg_pixel, 0);
     g_hqs_skin_ms += hqs_now_ms() - _sk0; g_hqs_skin_blocks += n;
     return 1;
 }
@@ -734,6 +787,15 @@ static int wrap_line_count(XftFont *font, const char *text, int avail_w) {
  * to the element rect. XImage + read buffer cached per (path,w,h). The
  * board-viewer 2D/3D view for piececraft-hq is the first consumer; some
  * other process keeps the .raw fresh (this only ever reads it). */
+/* A canvas with nothing to show yet (no engine session, or its first frame not written): a "loading" panel in the 3D sky colour, so the first real frame replaces it without a black flash
+ * (owner 2026-10-21: "whats the black screen when it first starts up, looks bad"). Was a flat #101014 fill. */
+static void kh_draw_canvas_loading(Elem *e) {
+    XSetForeground(dpy, gc, alloc_pixel("#84aeca"));
+    XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
+    static const char msg[] = "loading...";
+    XSetForeground(dpy, gc, alloc_pixel("#1c2733"));
+    XDrawString(dpy, buf, gc, e->x + e->w / 2 - 30, e->y + e->h / 2, msg, (int)(sizeof msg - 1));
+}
 static void kh_draw_canvas(Elem *e) {
     static char  c_path[512];
     static int   c_w, c_h;
@@ -749,8 +811,7 @@ static void kh_draw_canvas(Elem *e) {
         if (cr && cr[0]) spr = cr;
     }
     if (!spr[0]) {
-        XSetForeground(dpy, gc, alloc_pixel("#101014"));
-        XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
+        kh_draw_canvas_loading(e);
         return;
     }
     /* the board-viewer convention is <base>.raw next to <base>.receipt.txt
@@ -805,8 +866,7 @@ static void kh_draw_canvas(Elem *e) {
         if (c_img && c_w > 0 && c_h > 0) {
             w = c_w; h = c_h;
         } else {
-            XSetForeground(dpy, gc, alloc_pixel("#101014"));
-            XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
+            kh_draw_canvas_loading(e);
             return;
         }
     }
@@ -857,11 +917,10 @@ static void kh_draw_canvas(Elem *e) {
      * on screen, camera should be wider". A larger frame is cropped. */
     if (w == e->w && h == e->h) {
         XPutImage(dpy, buf, gc, c_img, 0, 0, e->x, e->y, (unsigned)w, (unsigned)h);
-    } else if (w > e->w || h > e->h) {
-        /* The frame is bigger than the canvas (a pinned side bar took width out of it, or the window is small; standalone game windows draw a fixed-size frame): scale it DOWN to fit, keeping the aspect ratio, nearest neighbour,
-         * instead of cropping the middle. Cached: the scaled image is rebuilt only for a new decoded frame or a new target size, so an idle repaint costs one XPutImage. A frame smaller than the canvas still draws 1:1, centred. */
-        int sw = w, sh = h;
-        if ((long)e->w * h <= (long)e->h * w) { sw = e->w; sh = (int)((long)h * e->w / w); } else { sh = e->h; sw = (int)((long)w * e->h / h); }
+    } else {
+        /* Cover the canvas, preserving the frame's aspect ratio and cropping the excess. */
+        int sw = e->w, sh = (int)(((long)h * e->w + w - 1) / w);
+        if (sh < e->h) { sh = e->h; sw = (int)(((long)w * e->h + h - 1) / h); }
         if (sw < 1) sw = 1; if (sh < 1) sh = 1;
         static XImage *s_img; static int s_w, s_h; static unsigned long s_gen;
         if (!s_img || s_w != sw || s_h != sh || s_gen != c_gen) {
@@ -883,19 +942,8 @@ static void kh_draw_canvas(Elem *e) {
         }
         XSetForeground(dpy, gc, alloc_pixel("#0c0c0c"));
         XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
-        if (s_img) XPutImage(dpy, buf, gc, s_img, 0, 0, e->x + (e->w - sw) / 2, e->y + (e->h - sh) / 2, (unsigned)sw, (unsigned)sh);
-    } else {
-        int bw = w < e->w ? w : e->w;
-        int bh = h < e->h ? h : e->h;
-        int offx = (e->w - bw) / 2; if (offx < 0) offx = 0;
-        int offy = (e->h - bh) / 2; if (offy < 0) offy = 0;
-        int srcx = w > e->w ? (w - e->w) / 2 : 0;
-        int srcy = h > e->h ? (h - e->h) / 2 : 0;
-        /* fill the letterbox so an old frame doesn't ghost around it */
-        XSetForeground(dpy, gc, alloc_pixel("#0c0c0c"));
-        XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
-        XPutImage(dpy, buf, gc, c_img, srcx, srcy, e->x + offx, e->y + offy,
-                  (unsigned)bw, (unsigned)bh);
+        if (s_img) XPutImage(dpy, buf, gc, s_img, (sw - e->w) / 2, (sh - e->h) / 2,
+                             e->x, e->y, (unsigned)e->w, (unsigned)e->h);
     }
 }
 
@@ -917,7 +965,7 @@ static int kh_elem_badge_label_x(Elem *e) {
     int pad = e->style.has_padding ? e->style.padding : 4;
     int label_x = e->x + pad;
     int badge_label_x = label_x;
-    if (e->nav_index > 0) {
+    if (e->nav_index > 0 || elem_has_class(e, "nav-zero")) {
         char prefix[8];
         int is_scope = (g_dbhq_active_scope_root && e == g_dbhq_active_scope_root) ||
                        (g_default_input_elem && e->id[0] && strcmp(e->id, g_default_input_elem->id) == 0) ||
@@ -927,7 +975,7 @@ static int kh_elem_badge_label_x(Elem *e) {
                         strcmp(e->id, g_default_active_tab_id) == 0) ||
                        (g_interact_relay_on && e->relay[0]) ||
                        elem_has_class(e, "nav-selected");      /* a row the app marks as the selected one (the cast bar's selected character): "^" like the armed In: tab */
-        elem_cursor_prefix(e, g_focus_nav, is_scope, prefix, sizeof(prefix));
+        elem_cursor_prefix(e, e->nav_index > 0 ? g_focus_nav : ((g_focus_zero && g_focus_nav == 0) ? 0 : -1), is_scope, prefix, sizeof(prefix));
         char nav_badge[16];
         snprintf(nav_badge, sizeof(nav_badge), "%s%d.", prefix, e->nav_index + g_nav_display_base);
         static char badge_cached_spec2[48] = "";
@@ -2178,8 +2226,8 @@ static void draw_elem(Elem *e, int hover_id_hash) {
     /* 2026-09-02: always draw "[ ]N." when nav_index>0. Digit-jump
      * and AI control of the window need the visible brackets. class=quiet
      * may still color the fill; it does not hide the badge. */
-    if (e->nav_index > 0) {
-        int focused = (e->nav_index == g_focus_nav);
+    if (e->nav_index > 0 || elem_has_class(e, "nav-zero")) {      /* nav-zero: the "0." badge (2026-11-15) */
+        int focused = (e->nav_index > 0 ? e->nav_index == g_focus_nav : (g_focus_zero && g_focus_nav == 0));
         char prefix[8];
         /* REAL, NEW 2026-08-31 - a real, generic ARMED cli_io field
          * reuses this SAME existing "[^]" active-scope visual (direct
@@ -2224,7 +2272,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                         * declaration comment in khtpm_core_render.c). */
                        (g_interact_relay_on && e->relay[0]) ||
                        elem_has_class(e, "nav-selected");
-        elem_cursor_prefix(e, g_focus_nav, is_scope, prefix, sizeof(prefix));
+        elem_cursor_prefix(e, e->nav_index > 0 ? g_focus_nav : ((g_focus_zero && g_focus_nav == 0) ? 0 : -1), is_scope, prefix, sizeof(prefix));
         snprintf(nav_badge, sizeof(nav_badge), "%s%d.", prefix, e->nav_index + g_nav_display_base);
         (void)focused;
         /* REAL FIX 2026-08-25 (live perf report: "nav is really slow" with
@@ -2287,7 +2335,8 @@ static void draw_elem(Elem *e, int hover_id_hash) {
             int label_reserve = has_under_label ? 18 : 0;
             int box_w = e->w - 2 * pad_s, box_h = e->h - 2 * pad_s - label_reserve;
             int px = box_w < box_h ? box_w : box_h;
-            if (px > HQ_SPRITE_PX_MAX) px = HQ_SPRITE_PX_MAX;
+            /* 2026-11-15 (plus phone: "icons make themselves as big as they can"): a swatch tile whose own css asked for a size above the default may draw its art up to 256px; every other tile keeps the 64px cap */
+            { int pxcap = (elem_has_class(e, "swatch") && e->style.has_width && e->style.width > 34) ? 256 : HQ_SPRITE_PX_MAX; if (px > pxcap) px = pxcap; }
             if (px > 0) {
                 /* REAL FIX 2026-09-03 - sprite alpha is flattened onto
                  * bg_pixel at blit time (this window's visual has no
@@ -2317,7 +2366,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                     /* Taskbar-height cells: sprite LEFT of the label,
                      * after the nav badge — not centered over it. */
                     if (px > 24 && !elem_has_class(e, "sprite-big")) px = 24;   /* sprite-big: fill the cell height (owner 2026-10-06: entity images too small) */
-                    blit_x = e->x + pad_s + (e->nav_index > 0 ? 36 : 0);
+                    blit_x = e->x + pad_s + ((e->nav_index > 0 || elem_has_class(e, "nav-zero")) ? 36 : 0);
                     blit_y = e->y + (e->h - px) / 2;
                     badge_label_x = blit_x + px + 4;
                 } else {
@@ -2327,7 +2376,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                         : (e->y + (e->h - px) / 2);
                 }
                 {   double _b0 = hqs_now_ms();
-                    hq_blit_sprite(sp, blit_x, blit_y, px, bg_pixel, !e->style.has_bg_color);
+                    kh_blit_skin_tile(sp, blit_x, blit_y, px, bg_pixel, !e->style.has_bg_color);
                     g_hqs_blit_ms += hqs_now_ms() - _b0; g_hqs_blits++;
                 }
                 drew_sprite = 1;
@@ -2435,7 +2484,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
          * top-pinned "[^]N." badge sits at e->y; reserve one row for it
          * so the first line of real text starts below it, not under it.
          * Only when the element actually has a badge (nav_index > 0). */
-        int badge_reserve = (e->nav_index > 0) ? line_h : 0;
+        int badge_reserve = (e->nav_index > 0 || elem_has_class(e, "nav-zero")) ? line_h : 0;
         int max_lines = (e->h - badge_reserve) / line_h;
         if (max_lines < 1) max_lines = 1;
         int text_x = e->x + 4;
@@ -2633,12 +2682,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
          * still exactly one line for anything that doesn't need more -
          * this only activates for a box some other real code path
          * already decided needs to be taller. */
-        /* A compact cell opts into the single-line clipped label path
-         * below instead of the multiline wrap path. It is a generic
-         * fixed-width chip contract: the label may shrink to an ellipsis,
-         * but it never occupies a second line inside another row. */
-        int is_multiline_box = !elem_has_class(e, "compact") &&
-            (e->h > (line_h * 3) / 2) && avail_w > 0;
+        int is_multiline_box = (e->h > (line_h * 3) / 2) && avail_w > 0 && !sprite_under_label;      /* 2026-11-15 (plus phone): a sprite tile keeps its caption on ONE line under the art (single-line path), it used to word-wrap from the top over the picture */
         int find_lo = -1, find_hi = -1;
         if (kh_find_active()) kh_find_label_match(shown_label, &find_lo, &find_hi);
         /* INLINE SPANS (phase 2, step 1b/step 3, 2026-10-09) - when the
@@ -3186,12 +3230,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
              * this. */
             char clipped_buf[600];
             const char *draw_label = shown_label;
-            /* In an extra-narrow compact chip the badge itself may already
-             * consume the cell. Paint no label past the element's own right
-             * edge rather than drawing it through the next chip. */
-            if (elem_has_class(e, "compact") && avail_w <= 0) {
-                draw_label = "";
-            } else if (avail_w > 0 && extents.width > avail_w) {
+            if (avail_w > 0 && extents.width > avail_w) {
                 snprintf(clipped_buf, sizeof(clipped_buf), "%s", shown_label);
                 size_t len = strlen(clipped_buf);
                 static const char *ELLIPSIS = "...";
@@ -3282,8 +3321,8 @@ static void draw_elem(Elem *e, int hover_id_hash) {
      * readability - was previously gated on the (permanently
      * unreachable) swatch-picker window-class flag, so it never fired
      * for the real live taskbar-settings-pal.xhtpm window. */
-    if (e->nav_index > 0 && nav_badge_font) {
-        int focused = (e->nav_index == g_focus_nav);
+    if ((e->nav_index > 0 || elem_has_class(e, "nav-zero")) && nav_badge_font) {      /* nav-zero (2026-11-15) */
+        int focused = (e->nav_index > 0 ? e->nav_index == g_focus_nav : (g_focus_zero && g_focus_nav == 0));
         /* REAL FIX 2026-09-05, direct live report ("[the text_area
          * nav badge] is in middle of page and not top") - the badge y
          * is vertically CENTERED in the element, which reads fine for a

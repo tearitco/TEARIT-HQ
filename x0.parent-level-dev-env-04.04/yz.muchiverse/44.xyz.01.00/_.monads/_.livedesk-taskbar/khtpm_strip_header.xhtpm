@@ -3,6 +3,7 @@
 <window class="dock-header" vars="#.desktop/strip_ui.txt">
 <page id="main">
 <row class="toolbar">
+<item id="plus-phone" label="+" class="dock-cell nav-zero" action="'${HOUSE}/&.hq-apps/plus-phone/ops/+x/phone_op.+x' 'new' '${HOUSE}'"/>
 <item id="strip-cell-1" label="HQ" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-2" label="${username}" sprite="${avatar_dir}" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-3" label="${file_label}" class="dock-cell" onclick="ACTIVATE"/>
@@ -13,14 +14,14 @@
 <item id="strip-cell-8" label="edit" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-9" label="player" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-10" label="db" class="dock-cell" onclick="ACTIVATE"/>
-<item id="strip-cell-11" label="plugins" class="dock-cell" onclick="ACTIVATE"/>
+<item id="strip-cell-11" label="tools" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-12" label="toys" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-13" label="store" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-14" label="network" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-15" label="h-ai" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-16" label="${datetime}" class="dock-cell" onclick="ACTIVATE"/>
-<item id="strip-cell-17" label="${PID} ${cpu_label}" class="dock-cell no-nav" show="${cpu_ok}"/>
-<item id="strip-cell-18" label="${PID} ${cpu_label}" class="dock-cell dock-warn no-nav" show="${cpu_warn}"/>
+<item id="strip-cell-17" label="${PID4} ${cpu_label}" class="dock-cell no-nav" show="${cpu_ok}"/>
+<item id="strip-cell-18" label="${PID4} ${cpu_label}" class="dock-cell dock-warn no-nav" show="${cpu_warn}"/>
 </row>
 <repeat count="${n_hqitems}" bind="hi">
 <item class="dropdown-child" target_id="${drop_target}" label="${hi.label}" sprite="${hi.sprite}" action="${hi.cmd}"/>

@@ -128,7 +128,10 @@ void gd_export_office(const char *app) {
         blit48(fr, fw, &floor, tc * S48, tr * S48, x * TW, y * TW);
     }
     static const int desks[] = {2, 5, 8, 11};
-    for (int i = 0; i < 4; i++) blit48(fr, fw, &furn, 1 * S48, 12 * S48, desks[i] * TW, 4 * TW);
+    for (int i = 0; i < 3; i++) {
+        blit48(fr, fw, &furn, 0 * S48, 13 * S48, desks[i] * TW, 3 * TW);
+        blit48(fr, fw, &furn, 1 * S48, 12 * S48, desks[i] * TW, 4 * TW);
+    }
     /* Same door the other RPG rooms use: !Door1 at (0, 192) on the wall row, mat on the cell in front. */
     { Img door = load_img(assets, "characters", "!Door1"); blit48(fr, fw, &door, 0, 192, 6 * TW, 1 * TW); stbi_image_free(door.px); }
     blit48(fr, fw, &floor, 0, 6 * S48, 6 * TW, 2 * TW);
@@ -207,10 +210,11 @@ void gd_export_office(const char *app) {
     char ep[PATH_MAX]; join2(ep, sizeof ep, room, "events.txt");
     FILE *ef = fopen(ep, "w"); if (ef) { fwrite(ev, 1, (size_t)eo, ef); fclose(ef); }
 
-    unsigned char floor24[24 * 24 * 4], wall24[24 * 24 * 4], desk24[24 * 24 * 4];
+    unsigned char floor24[24 * 24 * 4], wall24[24 * 24 * 4], desk24[24 * 24 * 4], chair24[24 * 24 * 4];
     sample24(&floor, 1 * S48, 4 * S48, floor24);
     sample24(&floor, 1 * S48, 3 * S48, wall24);
     sample24(&furn, 1 * S48, 12 * S48, desk24);
+    sample24(&furn, 0 * S48, 13 * S48, chair24);
     int aw = 16 * 24, ah = 24;
     unsigned char *atlas = calloc((size_t)aw * ah, 4);
     if (atlas) {
@@ -218,9 +222,11 @@ void gd_export_office(const char *app) {
             memcpy(atlas + (y * aw + 0) * 4, floor24 + y * 24 * 4, 24 * 4);
             memcpy(atlas + (y * aw + 24) * 4, wall24 + y * 24 * 4, 24 * 4);
             memcpy(atlas + (y * aw + 48) * 4, desk24 + y * 24 * 4, 24 * 4);
+            memcpy(atlas + (y * aw + 96) * 4, chair24 + y * 24 * 4, 24 * 4);
         }
         char cr[PATH_MAX]; join2(cr, sizeof cr, room, "cells.rgba");
         FILE *cf = fopen(cr, "wb"); if (cf) { fwrite(atlas, 1, (size_t)aw * ah * 4, cf); fclose(cf); }
+        { char mk[PATH_MAX]; join2(mk, sizeof mk, room, "cells.marker"); FILE *mf = fopen(mk, "a"); if (mf) { fputc('\n', mf); fclose(mf); } }      /* the engine reloads the atlas when this marker grows */
         char cp[PATH_MAX]; join2(cp, sizeof cp, room, "cells.png");
         snprintf(tmp, sizeof tmp, "%s.tmp", cp);
         if (stbi_write_png(tmp, aw, ah, 4, atlas, aw * 4)) rename(tmp, cp); else remove(tmp);
@@ -229,11 +235,14 @@ void gd_export_office(const char *app) {
     char ct[PATH_MAX]; join2(ct, sizeof ct, room, "cells.txt");
     FILE *tf = fopen(ct, "w");
     if (tf) {
-        fprintf(tf, "width=%d\nheight=%d\ntile_px=24\natlas_cols=16\natlas_tiles=3\ncells\n", COLS, ROWS);
+        fprintf(tf, "width=%d\nheight=%d\ntile_px=24\natlas_cols=16\natlas_tiles=5\ncells\n", COLS, ROWS);
         for (int y = 0; y < ROWS; y++) {
             for (int x = 0; x < COLS; x++) {
                 int fls = 0, wl = (y < 2) ? 1 : 0;
-                for (int i = 0; i < 4; i++) if (x == desks[i] && y == 4) wl = 2;
+                for (int i = 0; i < 3; i++) {
+                    if (x == desks[i] && y == 4) { fls = 2; wl = 2; }
+                    if (x == desks[i] && y == 3) { fls = 4; wl = 4; }
+                }
                 fprintf(tf, "%s%d,%d", x ? " " : "", fls, wl);
             }
             fputc('\n', tf);
@@ -246,7 +255,10 @@ void gd_export_office(const char *app) {
         for (int y = 0; y < ROWS; y++) {
             for (int x = 0; x < COLS; x++) {
                 char g = '.'; if (y < 2) g = 'W'; if (x == 6 && y == 1) g = 'D';
-                for (int i = 0; i < 4; i++) if (x == desks[i] && y == 4) g = 'f';
+                for (int i = 0; i < 3; i++) {
+                    if (x == desks[i] && y == 4) g = 't';
+                    if (x == desks[i] && y == 3) g = 'c';
+                }
                 fputc(g, mf);
             }
             fputc('\n', mf);
@@ -262,7 +274,8 @@ void gd_export_office(const char *app) {
               "META         | desk_id            | office\n"
               "EXTRUDE      | W                  | 3\n"
               "EXTRUDE      | D                  | 3\n"
-              "EXTRUDE      | f                  | 1\n"
+              "EXTRUDE      | t                  | 2\n"
+              "EXTRUDE      | c                  | 2\n"
               "EXTRUDE      | default            | 0\n", xf);
         fclose(xf);
     }
@@ -297,6 +310,7 @@ void gd_export_office(const char *app) {
             fprintf(bf, "%d\t%s\t%d\t5\ton-click\n", idn++, name, desks[k]); k++;
         }
         if (sf2) fclose(sf2);
+        for (int i = 0; i < k && i < 3; i++) fprintf(bf, "%d\tTable %d\t%d\t4\ton-click\n", idn++, i + 1, desks[i]);
         fclose(bf);
     }
     free(fr); stbi_image_free(floor.px); stbi_image_free(furn.px);

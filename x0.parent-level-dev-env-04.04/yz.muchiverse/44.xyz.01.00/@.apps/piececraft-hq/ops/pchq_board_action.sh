@@ -32,6 +32,14 @@ SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 PKG_STATE="$(cd "$SELF_DIR/.." && pwd)/state"
 mkdir -p "$PKG_STATE"
 
+# The game this board shows: the viewer session records it (pieces/system/real_project_root.txt), so a board of another project
+# (rpg-edit-hq-pchq ...) that reuses this script drives ITS OWN inbox and maps, not piececraft-hq's. Falls back to piececraft-hq.
+real_pchq() {
+    R=""
+    [ -n "$BV" ] && [ -f "$BV/pieces/system/real_project_root.txt" ] && R="$(head -n1 "$BV/pieces/system/real_project_root.txt" 2>/dev/null)"
+    if [ -n "$R" ] && [ -d "$R/pieces/system" ]; then printf '%s\n' "$R"; else (cd "$SELF_DIR/.." && pwd); fi
+}
+
 # menu open/close is pure local state for the projector
 if [ "$VERB" = "menu" ]; then
     case "$ARG" in
@@ -40,6 +48,24 @@ if [ "$VERB" = "menu" ]; then
     esac
     exit 0
 fi
+
+# Empty a copied page folder: every cell becomes the page's most common cell (the ground / sky of the page it was copied from), so the page keeps
+# its size, atlas and legend but holds nothing. cells.txt (maker maps: rows of floor,wall[,depth] tokens after the "cells" line) and map.txt (glyph rows).
+blank_page() {
+    D="$1"
+    if [ -f "$D/cells.txt" ]; then
+        TOP="$(awk 'BEGIN{r=0} r==1{for(i=1;i<=NF;i++) c[$i]++} /^cells$/{r=1} END{m=0; for(k in c) if(c[k]>m){m=c[k]; t=k} print t}' "$D/cells.txt")"
+        [ -n "$TOP" ] || TOP="0,0"
+        awk -v t="$TOP" 'BEGIN{r=0} r==1{o=""; for(i=1;i<=NF;i++) o=o (i>1?" ":"") t; print o; next} {print} /^cells$/{r=1}' "$D/cells.txt" > "$D/cells.new" && mv "$D/cells.new" "$D/cells.txt"
+    fi
+    if [ -f "$D/map.txt" ]; then
+        G="$(fold -w1 "$D/map.txt" | grep -v '^$' | sort | uniq -c | sort -rn | head -n1 | awk '{print $2}')"
+        [ -n "$G" ] || G="_"
+        awk -v g="$G" '{o=""; for(i=1;i<=length($0);i++) o=o g; print o}' "$D/map.txt" > "$D/map.new" && mv "$D/map.new" "$D/map.txt"
+    fi
+    [ -f "$D/events.txt" ] && : > "$D/events.txt"
+    return 0
+}
 
 HAVE_BV=0
 if [ -n "$BV" ] && [ -d "$BV" ]; then
@@ -73,6 +99,17 @@ append_key() {
     printf '%s\n' "$1" >> "$H1"
     printf 'KEY_PRESSED: %s\n' "$1" >> "$H2"
 }
+# The ENGAGING Enter goes to the board's parser only (keyboard history, H2), never to the game relay (H1) (2026-11-27, D149): the parser turns Interact on from the history line; a copy in the
+# relay reached the engine as an ordinary Enter, and with KEY possess_enter_anywhere | 1 (the editor) it took the first rig: token, so every editor launch with INT on wrote SEAT asa human
+# before the player pressed anything (tutorial step 1 skipped, "YOU CONTROL ASA" while the arrows moved the cursor). Proven on debil: with the history line only, In: still engaged.
+engage_key() {
+    printf 'KEY_PRESSED: 13\n' >> "$H2"
+}
+# LEAVING In: is Esc to the history, never Enter (2026-11-27, same class as D149): once In: is engaged Enter is only a game key (see the `interact` verb below), so the old "toggle back off" with
+# append_key 13 did not leave In: and its relay copy reached the engine as a game Enter (possess_enter_anywhere takes the first rig: token).
+leave_key() {
+    printf 'KEY_PRESSED: 27\n' >> "$H2"
+}
 
 interact_on() {
     [ -f "$TYPING" ] && [ "$(head -c 8 "$TYPING" 2>/dev/null | tr -dc 0-9)" != "" ] \
@@ -86,7 +123,7 @@ engage_if_needed() {
     if interact_on; then
         ENGAGED=0
     else
-        append_key 13
+        engage_key
         ENGAGED=1
     fi
 }
@@ -102,16 +139,26 @@ restore_interact() {
     i=0
     while [ "$i" -lt 40 ] && ! interact_on; do sleep 0.05; i=$((i + 1)); done
     interact_on || return 0            # engine never engaged / already exited - nothing to undo
-    append_key 13                      # toggle back off
+    leave_key                          # toggle back off (Esc to the history; was append_key 13)
     i=0
     while [ "$i" -lt 40 ] && interact_on; do sleep 0.05; i=$((i + 1)); done
-    interact_on && append_key 13       # toggle was missed under load - one retry
+    interact_on && leave_key         # toggle was missed under load - one retry
     return 0
 }
 
 case "$VERB" in
     interact)
-        append_key 13
+        # A real toggle (owner 2026-11-18: In: must behave like the desktop rpg-edit and pc-hq tab): Enter engages Interact Mode, but once engaged Enter is only a game key, so the way OUT is Esc (27) in the session's keyboard history (the same line petslike_core writes to leave INT). Before this a second click did nothing and only Esc on the keyboard left it.
+        if interact_on; then printf 'KEY_PRESSED: 27\n' >> "$H2"; else engage_key; fi
+        ;;
+    autotick)
+        # The clock tab of the toolbar: play / pause the game clock of THIS board's world (the same flag the pc-hq ']' key flips, world_01 autotick_enabled;
+        # pc_clock_daemon runs the day while it is 1). Starting it resets the baseline so a pause does not count as elapsed time.
+        W="$(real_pchq)/pieces/world_01/state.txt"
+        [ -f "$W" ] || exit 0
+        if grep -q '^autotick_enabled=1' "$W"; then NEW=0; else NEW=1; fi
+        sed -i "s/^autotick_enabled=.*/autotick_enabled=$NEW/" "$W"
+        [ "$NEW" = 1 ] && sed -i 's/^autotick_last_real_ms=.*/autotick_last_real_ms=0/' "$W"
         ;;
     file-hq)
         # REAL FIX 2026-09-15 (direct live report: "pc-hq opens files
@@ -140,7 +187,7 @@ case "$VERB" in
         # so no engage_if_needed/append_key/restore_interact dance is
         # needed here at all.
         HOUSE="$(cd "$SELF_DIR/../../.." && pwd)"
-        PCHQ="$(cd "$SELF_DIR/.." && pwd)"
+        PCHQ="$(real_pchq)"
         printf 'open=\n' > "$PKG_STATE/menu.txt"
         PICK="$(sh "$HOUSE/&.widgits/file-explorer/fe-pick.sh" LOAD "$PCHQ/pieces/system/maps")"
         [ -n "$PICK" ] || exit 0
@@ -170,7 +217,8 @@ case "$VERB" in
         # full story (dead chunk_0_0_z0.txt/board_config.txt writes and
         # an unhandled key 54 replaced with the one real, working
         # CONFIRM_START_MAP inbox command).
-        PCHQ="$(cd "$SELF_DIR/.." && pwd)"
+        PCHQ="$(real_pchq)"
+        [ -n "$ARG" ] || exit 0   # book search Enter with no match (D163): book_first_id is empty, load nothing
         mkdir -p "$PCHQ/pieces/system/widget_cmds"
         printf 'CONFIRM_START_MAP:%s\n' "$ARG" > "$PCHQ/pieces/system/widget_cmds/inbox.txt"
         printf 'open=\n' > "$PKG_STATE/menu.txt"
@@ -206,10 +254,75 @@ case "$VERB" in
         # command (pc_menu_input.c). ARG is the desk_id
         # (pchq-board.xhtpm's repeat now passes ${d.id}, not a bare row
         # index).
-        PCHQ="$(cd "$SELF_DIR/.." && pwd)"
+        PCHQ="$(real_pchq)"
         [ -n "$ARG" ] || exit 0
         mkdir -p "$PCHQ/pieces/system/widget_cmds"
         printf 'CONFIRM_SET_DESK:%s\n' "$ARG" > "$PCHQ/pieces/system/widget_cmds/inbox.txt"
+        printf 'open=\n' > "$PKG_STATE/menu.txt"
+        ;;
+    newpage)
+        # "+ new page": an EMPTY page (desk) in the current book, then switch to it. A copy of the current page's folder (atlas, legend,
+        # extrusion) with the cells cleared, the map blanked, no events; listed in the book's game.pdl (n_desks + desk_N rows).
+        PCHQ="$(real_pchq)"
+        WS="$PCHQ/pieces/world_01/state.txt"
+        MAPID="$(sed -n 's/^map_id=//p' "$WS" | head -n1)"; CUR="$(sed -n 's/^desk_id=//p' "$WS" | head -n1)"
+        BOOK="$("$SELF_DIR/../../../&.widgits/_shared-lib/ops/+x/book_path_op.+x" "$PCHQ" "$(cd "$SELF_DIR/../../.." && pwd)" "$MAPID" 2>/dev/null || true)"
+        [ -n "$MAPID" ] && [ -f "$BOOK/game.pdl" ] || exit 0
+        [ -d "$BOOK/$CUR" ] || CUR="$(sed -n 's/^GAME *| *desk_1_id *| *//p' "$BOOK/game.pdl" | head -n1)"
+        [ -d "$BOOK/$CUR" ] || exit 0
+        N=2; while [ -e "$BOOK/page_$N" ]; do N=$((N + 1)); done
+        NEW="page_$N"
+        # A new page has its own map and touch events, but the party roster
+        # remains part of the editor chrome. The old bar mixes on-click party
+        # rows with page-specific player-touch rows, so preserve only the
+        # former. Also remove both halves of the touch-event representation:
+        # leaving events.pdl while deleting bar.txt creates an event definition
+        # that the touch runner cannot discover.
+        cp -r "$BOOK/$CUR" "$BOOK/$NEW" && rm -f "$BOOK/$NEW/bar.txt" "$BOOK/$NEW/events.pdl"
+        if [ -f "$BOOK/$CUR/bar.txt" ]; then
+            awk -F '\t' 'NF >= 5 && $5 == "on-click"' "$BOOK/$CUR/bar.txt" > "$BOOK/$NEW/bar.txt"
+            [ -s "$BOOK/$NEW/bar.txt" ] || rm -f "$BOOK/$NEW/bar.txt"
+        fi
+        blank_page "$BOOK/$NEW"
+        COUNT="$(sed -n 's/^GAME *| *n_desks *| *//p' "$BOOK/game.pdl" | head -n1)"; COUNT=$((COUNT + 1))
+        sed -i "s/^\(GAME *| *n_desks *| *\).*/\1$COUNT/" "$BOOK/game.pdl"
+        printf 'GAME         | desk_%s_id          | %s\nGAME         | desk_%s_label       | %s\n' "$COUNT" "$NEW" "$COUNT" "$NEW" >> "$BOOK/game.pdl"
+        mkdir -p "$PCHQ/pieces/system/widget_cmds"
+        printf 'CONFIRM_SET_DESK:%s\n' "$NEW" >> "$PCHQ/pieces/system/widget_cmds/inbox.txt"
+        printf 'open=\n' > "$PKG_STATE/menu.txt"
+        ;;
+    copypage)
+        # "copy page": the same folder copy as newpage, without blanking the cells, the map, or the events.
+        # The open page stays put. The copy is a new desk id page_N, listed in game.pdl.
+        PCHQ="$(real_pchq)"
+        WS="$PCHQ/pieces/world_01/state.txt"
+        MAPID="$(sed -n 's/^map_id=//p' "$WS" | head -n1)"; CUR="$(sed -n 's/^desk_id=//p' "$WS" | head -n1)"
+        BOOK="$("$SELF_DIR/../../../&.widgits/_shared-lib/ops/+x/book_path_op.+x" "$PCHQ" "$(cd "$SELF_DIR/../../.." && pwd)" "$MAPID" 2>/dev/null || true)"
+        [ -n "$MAPID" ] && [ -f "$BOOK/game.pdl" ] || exit 0
+        [ -d "$BOOK/$CUR" ] || exit 0
+        N=2; while [ -e "$BOOK/page_$N" ]; do N=$((N + 1)); done
+        NEW="page_$N"
+        cp -a "$BOOK/$CUR" "$BOOK/$NEW" || exit 1
+        COUNT="$(sed -n 's/^GAME *| *n_desks *| *//p' "$BOOK/game.pdl" | head -n1)"; COUNT=$((COUNT + 1))
+        sed -i "s/^\(GAME *| *n_desks *| *\).*/\1$COUNT/" "$BOOK/game.pdl"
+        printf 'GAME         | desk_%s_id          | %s\nGAME         | desk_%s_label       | %s\n' "$COUNT" "$NEW" "$COUNT" "$NEW" >> "$BOOK/game.pdl"
+        printf 'open=\n' > "$PKG_STATE/menu.txt"
+        ;;
+    newbook)
+        # "+ new book": an EMPTY book (map) with one empty page "start", then switch to it (the same inbox command the File menu uses).
+        PCHQ="$(real_pchq)"
+        WS="$PCHQ/pieces/world_01/state.txt"
+        MAPID="$(sed -n 's/^map_id=//p' "$WS" | head -n1)"; CUR="$(sed -n 's/^desk_id=//p' "$WS" | head -n1)"
+        SRC="$("$SELF_DIR/../../../&.widgits/_shared-lib/ops/+x/book_path_op.+x" "$PCHQ" "$(cd "$SELF_DIR/../../.." && pwd)" "$MAPID" 2>/dev/null || true)"
+        [ -n "$MAPID" ] && [ -d "$SRC/$CUR" ] || exit 0
+        N=2; while [ -e "$PCHQ/pieces/system/maps/book_$N" ]; do N=$((N + 1)); done
+        NB="book_$N"; DST="$PCHQ/pieces/system/maps/$NB"
+        mkdir -p "$DST" && cp -r "$SRC/$CUR" "$DST/start" && rm -f "$DST/start/bar.txt"
+        blank_page "$DST/start"
+        sed -e "s/^\(GAME *| *label *| *\).*/\1$NB/" -e "s/^\(GAME *| *n_desks *| *\).*/\11/" -e '/desk_[0-9]*_\(id\|label\)/d' "$SRC/game.pdl" > "$DST/game.pdl"
+        printf 'GAME         | desk_1_id          | start\nGAME         | desk_1_label       | start\n' >> "$DST/game.pdl"
+        mkdir -p "$PCHQ/pieces/system/widget_cmds"
+        printf 'CONFIRM_START_MAP:%s\n' "$NB" >> "$PCHQ/pieces/system/widget_cmds/inbox.txt"
         printf 'open=\n' > "$PKG_STATE/menu.txt"
         ;;
     player)
@@ -251,7 +364,8 @@ case "$VERB" in
                 printf 'mode=%s\n' "$NEXT" > "$PM"
                 ;;
             start|play)
-                # Same verb as the Start Game event command.
+                # Same verb as the Start Game event command (registry
+                # start_game -> doom_event.sh). New Game in RPG Maker.
                 WORLD_STATE="$PCHQ/pieces/world_01/state.txt"
                 MAP_ID=""; DESK_ID=""
                 [ -f "$WORLD_STATE" ] && MAP_ID="$(sed -n 's/^map_id=//p' "$WORLD_STATE" | head -1)"
@@ -279,6 +393,7 @@ case "$VERB" in
                 sh "$PCHQ/ops/doom_event.sh" stop_game
                 ;;
             save:*|load:*)
+                # Player-menu slots 1-16. save:3 / load:3.
                 kind=${SUB%%:*}
                 num=${SUB#*:}
                 if [ "$kind" = save ]; then

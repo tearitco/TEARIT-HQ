@@ -28,6 +28,7 @@
 #include <sys/wait.h>
 #include <sys/time.h>
 #include <libgen.h>
+#include <glob.h>
 #include <limits.h>
 
 #define P 4096
@@ -38,7 +39,7 @@ static char HARN[P];                      /* .../_shared-lib/harness */
 
 typedef struct { char *f[MAXF]; int n; } Row;
 typedef struct { char id[64], title[256], kw[256]; Row body[MAXL]; int nb; } Phase;
-typedef struct { char name[128], game[64], bin[64]; Row init[MAXL], needs[32]; int ninit, nneeds; Phase ph[MAXPH]; int nph; char path[P]; } Table;
+typedef struct { char name[128], game[64], bin[64]; int events, common; Row init[MAXL], needs[32], cflags; int ninit, nneeds, hascf; Phase ph[MAXPH]; int nph; char path[P]; } Table;
 
 static long long now_ms(void) { struct timeval tv; gettimeofday(&tv, NULL); return (long long)tv.tv_sec * 1000 + tv.tv_usec / 1000; }
 static char *trim(char *s) { char *e; while (*s == ' ' || *s == '\t') s++; e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n')) *--e = 0; return s; }
@@ -69,8 +70,11 @@ static int parse_table(const char *path, Table *t) {
         char *p = trim(line); Row r; if (!*p || *p == '#') continue;
         split_row(p, &r); const char *v = r.f[0];
         if (!strcmp(v, "GAME") && r.n >= 3) { snprintf(t->game, sizeof t->game, "%s", r.f[1]); snprintf(t->bin, sizeof t->bin, "%s", r.f[2]); }
+        else if (!strcmp(v, "EVENTS") && r.n >= 2) t->events = !strcmp(r.f[1], "yes");      /* the game folder keeps events/ and the scratch house gets the real event runner, the manager and bp_edit_op (blueprint-programming tables) */
+        else if (!strcmp(v, "COMMON") && r.n >= 2) t->common = !strcmp(r.f[1], "yes");      /* with EVENTS: common_events/ in the scratch house, the fixed call_event_op, mr_change_gold, and a caller entity <app>/ce_caller (BPCE, PLAYCE rows) */
         else if (!strcmp(v, "INIT") && r.n >= 3 && t->ninit < MAXL) t->init[t->ninit++] = r;
         else if (!strcmp(v, "NEEDS") && r.n >= 2 && t->nneeds < 32) t->needs[t->nneeds++] = r;
+        else if (!strcmp(v, "CFLAGS") && r.n >= 2) { t->cflags = r; t->hascf = 1; }      /* CFLAGS | -I$T/@.apps/<game>/ops | ... : extra gcc arguments of the scratch build, one argv entry per field ($T = the scratch house; a skin that text-includes by bare name needs its ops folder as -I) */
         else if (!strcmp(v, "PHASE") && r.n >= 2) {
             if (t->nph >= MAXPH) { fprintf(stderr, "playthrough_op: more than %d phases\n", MAXPH); return -1; }
             if (!valid_id(r.f[1]) || !strcmp(r.f[1], "setup")) { fprintf(stderr, "playthrough_op: bad phase id '%s' (letters digits _ - only, not 'setup')\n", r.f[1]); return -1; }
@@ -133,6 +137,47 @@ static int emit_body_row(const Row *r) {
     else if (!strcmp(v, "CP")) { NEED(3); emit("RUN | cp | $T/%s/%s | $T/%s/%s", CAPP, r->f[1], CAPP, r->f[2]); }
     else if (!strcmp(v, "RM")) { NEED(2); emit("RUN | rm | -f | $T/%s/%s", CAPP, r->f[1]); }
     else if (!strcmp(v, "SLEEP")) { NEED(2); emit("SLEEP | %s", r->f[1]); }
+    else if (!strcmp(v, "BP")) {   /* BP | <event> | edit|append|delete|show | args...: drive one blueprint edit through the real events-hq manager (bp_edit_op); \p = a bar in the params */
+        NEED(3); if (!CT->events) return bad_row("BP needs an `EVENTS | yes` row", r);
+        if (r->n + 3 > 40) return bad_row("BP row has too many arguments", r);
+        char row[P]; size_t o = (size_t)snprintf(row, sizeof row, "RUN | $T/&.hq-apps/blueprintz/ops/+x/bp_edit_op.+x | $T | $T/%s/events/%s/event_pkg | %s | %s", CAPP, r->f[1], r->f[1], r->f[2]);
+        for (int i = 3; i < r->n; i++) o += (size_t)snprintf(row + o, sizeof row - o, " | %s", r->f[i]);
+        emit("%s", row);
+    }
+    else if (!strcmp(v, "BPWIN")) {   /* BPWIN | REQ:<request> | EXPECT:<ui key>~<text> | EXPECTNOT:<ui key>~<text> | ...: drive the blueprintz WINDOW layer (its real manager, the same request lines a click writes) in one session, so undo history is kept between steps; \p = a bar */
+        NEED(2); if (!CT->events) return bad_row("BPWIN needs an `EVENTS | yes` row", r);
+        if (r->n - 1 > 36) return bad_row("BPWIN takes at most 36 steps (the case runner passes at most 48 arguments to a RUN row and now fails loudly beyond that; the table parser holds 40 fields)", r);
+        char row[P]; size_t o = (size_t)snprintf(row, sizeof row, "RUN | $T/&.hq-apps/blueprintz/ops/+x/bp_win_op.+x | $T | $T/&.hq-apps/blueprintz");
+        for (int i = 1; i < r->n; i++) o += (size_t)snprintf(row + o, sizeof row - o, " | %s", r->f[i]);
+        emit("%s", row);
+    }
+    else if (!strcmp(v, "BPCE")) {   /* BPCE | <event>[@<page>] | edit|append|delete|show|new_page|trigger | args...: one edit of a COMMON event (common_events/<event>) through the real events-hq manager (bp_edit_op); \p = a bar */
+        NEED(3); if (!CT->common) return bad_row("BPCE needs `EVENTS | yes` and `COMMON | yes` rows", r);
+        char ev[96], pg[32] = "page_1"; snprintf(ev, sizeof ev, "%s", r->f[1]); char *at = strchr(ev, '@'); if (at) { *at = 0; snprintf(pg, sizeof pg, "%s", at + 1); }
+        char row[P]; size_t o = (size_t)snprintf(row, sizeof row, "RUN | env | BP_PAGE=%s | $T/&.hq-apps/blueprintz/ops/+x/bp_edit_op.+x | $T | $T/common_events/%s/event_pkg | %s | %s", pg, ev, ev, r->f[2]);
+        for (int i = 3; i < r->n; i++) o += (size_t)snprintf(row + o, sizeof row - o, " | %s", r->f[i]);
+        emit("%s", row);
+    }
+    else if (!strcmp(v, "PLAYCE")) {   /* PLAYCE | <trigger>: play_event.sh on the caller entity <app>/ce_caller with that trigger (the way a Play does: the entity's pages, then every common event with the trigger) */
+        NEED(2); if (!CT->common) return bad_row("PLAYCE needs `EVENTS | yes` and `COMMON | yes` rows", r);
+        emit("RUN | bash | $T/&.widgits/events-hq/ops/play_event.sh | $T/%s/ce_caller | $T | %s", CAPP, r->f[1]);
+    }
+    else if (!strcmp(v, "BPCTL")) {   /* BPCTL | <command> [| <arg> [| <arg>]]: run the blueprintz debugger controller bp_ctl against the scratch house (its debug flag and queue live inside the scratch house, where play_event.sh looks for them): pause, resume, status, queue, step-event, step-cmd, run-to-end, abort, clear-queue, detach, fire <event folder> <trigger>; its output is the row's output for SAY / SAYIS / NOSAY */
+        NEED(2); if (!CT->common) return bad_row("BPCTL needs `EVENTS | yes` and `COMMON | yes` rows", r);
+        if (r->n >= 4) emit("RUN | $T/&.hq-apps/blueprintz/ops/+x/bp_ctl.+x | $T | %s | %s | %s", r->f[1], r->f[2], r->f[3]);
+        else if (r->n == 3) emit("RUN | $T/&.hq-apps/blueprintz/ops/+x/bp_ctl.+x | $T | %s | %s", r->f[1], r->f[2]);
+        else emit("RUN | $T/&.hq-apps/blueprintz/ops/+x/bp_ctl.+x | $T | %s", r->f[1]);
+    }
+    else if (!strcmp(v, "BOOKCE")) {   /* BOOKCE | <trigger>: compile the scratch house's common events into book.<trigger>.pal (bp_book_op, B4b) and run that ONE program for the caller <app>/ce_caller: the whole-book twin of PLAYCE */
+        NEED(2); if (!CT->common) return bad_row("BOOKCE needs `EVENTS | yes` and `COMMON | yes` rows", r);
+        emit("RUN | $T/&.hq-apps/blueprintz/ops/+x/bp_book_op.+x | $T | - | $T/book_out");
+        emit("EXIT | 0 | book-compiled");
+        emit("RUN | $T/&.hq-apps/blueprintz/ops/+x/bp_book_op.+x | $T | --run | $T/book_out | %s | $T/%s/ce_caller", r->f[1], CAPP);
+    }
+    else if (!strcmp(v, "HASROOT")) { NEED(4); LAB(3); emit("EXPECT_HAS | %s | %s | %s", r->f[1], r->f[2], lab); }      /* HASROOT | <path relative to the scratch house root> | <text> | <label> */
+    else if (!strcmp(v, "MKDIRROOT")) { NEED(2); emit("MKDIR | %s", r->f[1]); }      /* MKDIRROOT | <dir relative to the scratch house root> */
+    else if (!strcmp(v, "PUTROOT")) { NEED(3); rejoin(r, 2, tx, sizeof tx); emit("WRITE | %s | %s", r->f[1], tx); }      /* PUTROOT | <file relative to the scratch house root> | <one line of text> */
+    else if (!strcmp(v, "NOFILEROOT")) { NEED(3); LAB(2); emit("EXPECT_NOFILE | %s | %s", r->f[1], lab); }
     else if (!strcmp(v, "NOTE")) { /* a comment that travels with the table */ }
     else return bad_row("unknown row verb", r);
     return 0;
@@ -179,7 +224,7 @@ static int cmd_compile(const char *phases, const char *casedir_arg) {
     emit("RESULTS | %s", rel); emit("CASE | %s", t->game); emit("SCRATCH |");
     emit("RUN | %s | mark | %s | RUN", PTOP, MARKS); emit("RUN | %s | mark | %s | setup", PTOP, MARKS);
     emit("# setup: a minimal house skeleton under $T (the game finds its house by walking up to &.widgits and #.NNEST_ASSETS), the game folder without runtime state, the text-included sources, the pet DB, lc_clock");
-    emit("COPYDIR | %s | %s | state,board,audit,+x,saves,%s-pchq,.hq_manager,events", CAPP, CAPP, t->game);
+    emit("COPYDIR | %s | %s | state,board,audit,+x,saves,%s-pchq,.hq_manager%s", CAPP, CAPP, t->game, t->events ? "" : ",events");
     emit("MKDIR | %s/ops/+x", CAPP); emit("MKDIR | %s/state", CAPP); emit("MKDIR | #.NNEST_ASSETS/rmmv-www-img");
     emit("COPY | &.widgits/_shared-lib/stb_image.h | &.widgits/_shared-lib/stb_image.h");
     emit("COPY | &.widgits/_shared-lib/stb_image_write.h | &.widgits/_shared-lib/stb_image_write.h");
@@ -187,8 +232,43 @@ static int cmd_compile(const char *phases, const char *casedir_arg) {
     emit("COPY | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | &.widgits/livedesk-clock/ops/+x/lc_clock.+x");
     emit("COPY | &.widgits/db-hq/data/system.pdl | &.widgits/db-hq/data/system.pdl");
     emit("COPY | &.widgits/db-hq/data/actors.pdl | &.widgits/db-hq/data/actors.pdl");
+    if (t->events) {
+        emit("# EVENTS: a scratch house that can run and edit event pages: xyzfs marker (the pages find the game by walking up to it), the real play_event.sh, the command registry, the events-hq manager, bp_edit_op, and a prisc VM in a 101.mutaclsym*/system dir (play_event.sh walks up to find one)");
+        emit("MKDIR | xyzfs"); emit("MKDIR | #.ref/menu"); emit("MKDIR | 101.mutaclsym-scratch/system");
+        emit("COPY | &.widgits/events-hq/ops/play_event.sh | &.widgits/events-hq/ops/play_event.sh");
+        emit("COPY | #.ref/menu/event_commands.registry.pdl | #.ref/menu/event_commands.registry.pdl");
+        emit("COPY | &.widgits/events-hq/ops/+x/khtpm_events_hq_manager.+x | &.widgits/events-hq/ops/+x/khtpm_events_hq_manager.+x");
+        emit("COPY | &.hq-apps/blueprintz/ops/+x/bp_edit_op.+x | &.hq-apps/blueprintz/ops/+x/bp_edit_op.+x");
+        emit("COPY | &.hq-apps/blueprintz/ops/+x/bp_book_op.+x | &.hq-apps/blueprintz/ops/+x/bp_book_op.+x");
+        emit("COPY | &.hq-apps/blueprintz/ops/+x/bp_win_op.+x | &.hq-apps/blueprintz/ops/+x/bp_win_op.+x");      /* the blueprintz window layer: its manager and the ops it forks */
+        emit("COPY | &.hq-apps/blueprintz/+x/blueprintz_manager.+x | &.hq-apps/blueprintz/+x/blueprintz_manager.+x");
+        emit("COPY | &.hq-apps/blueprintz/ops/+x/bp_scan.+x | &.hq-apps/blueprintz/ops/+x/bp_scan.+x");
+        emit("COPY | &.hq-apps/blueprintz/ops/+x/bp_ctl.+x | &.hq-apps/blueprintz/ops/+x/bp_ctl.+x");
+        { glob_t g; char pat[P], house[P]; snprintf(pat, sizeof pat, "%s/../../../101.mutaclsym*/system/prisc+x", HARN);
+          if (glob(pat, 0, NULL, &g) == 0 && g.gl_pathc >= 1 && realpath(g.gl_pathv[0], house)) {      /* the directory name has emoji in it: take it from the disk, never type it */
+              char *sl = strstr(house, "/101.mutaclsym"); char rel[P]; char root[P]; snprintf(root, sizeof root, "%s/../../..", HARN); char rr[P]; if (sl && realpath(root, rr) && !strncmp(house, rr, strlen(rr))) {
+                  snprintf(rel, sizeof rel, "%s", house + strlen(rr) + 1); char dir[P]; snprintf(dir, sizeof dir, "%s", rel); char *ls = strrchr(dir, '/'); if (ls) *ls = 0;
+                  emit("COPY | %s | 101.mutaclsym-scratch/system/prisc+x", rel); (void)dir; } }      /* no default_op.txt in the house system dir: prisc prints its usual "could not open ops file" line and the page still runs (known, same in the live house) */
+          globfree(&g); }
+        if (t->common) {
+            emit("# COMMON: common_events/ + the call_event op (fixed 2026-10-21), its op registry in the VM's system dir, mr_change_gold, and a caller entity with its own gold");
+            glob_t g2; char pat2[P], real2[P];
+            snprintf(pat2, sizeof pat2, "%s/../../../101.mutaclsym*/default_op.txt", HARN);
+            if (glob(pat2, 0, NULL, &g2) == 0 && g2.gl_pathc >= 1 && realpath(g2.gl_pathv[0], real2)) {
+                char root2[P], rr2[P]; snprintf(root2, sizeof root2, "%s/../../..", HARN);
+                if (realpath(root2, rr2) && !strncmp(real2, rr2, strlen(rr2))) {
+                    char rel2[P]; snprintf(rel2, sizeof rel2, "%s", real2 + strlen(rr2) + 1); char md[P]; snprintf(md, sizeof md, "%s", rel2); char *sl2 = strrchr(md, '/'); if (sl2) *sl2 = 0;
+                    emit("MKDIR | 101.mutaclsym-scratch/system/ops/+x");
+                    emit("COPY | %s | 101.mutaclsym-scratch/system/default_op.txt", rel2);
+                    emit("COPY | %s/ops/+x/call_event_op.+x | 101.mutaclsym-scratch/system/ops/+x/call_event_op.+x", md); } }
+            globfree(&g2);
+            emit("MKDIR | common_events"); emit("COPY | &.widgits/events-hq/ops/+x/mr_change_gold.+x | &.widgits/events-hq/ops/+x/mr_change_gold.+x");
+            emit("MKDIR | %s/ce_caller", CAPP); emit("WRITE | %s/ce_caller/inventory.txt | qolq=35", CAPP);
+        }
+    }
     for (int i = 0; i < t->nneeds; i++) emit("COPY | %s | %s", t->needs[i].f[1], t->needs[i].n >= 3 ? t->needs[i].f[2] : t->needs[i].f[1]);
-    emit("RUN | nice | -n | 15 | gcc | -std=gnu11 | -O0 | -w | -o | %s | $T/%s/ops/%s.c | -lm", CBIN, CAPP, t->bin);
+    { char cf[P] = ""; if (t->hascf) for (int i = 1; i < t->cflags.n; i++) { size_t o = strlen(cf); snprintf(cf + o, sizeof cf - o, " | %s", t->cflags.f[i]); }
+      emit("RUN | nice | -n | 15 | gcc | -std=gnu11 | -O0 | -w%s | -o | %s | $T/%s/ops/%s.c | -lm", cf, CBIN, CAPP, t->bin); }
     emit("EXPECT_EXIT | 0 | setup.build"); emit("EXPECT_EXISTS | %s/ops/+x/%s.+x | setup.binary-exists", CAPP, t->bin);
     emit("# a stand-in window: the game writes ui.txt only while a process named khtpm_core_render with <game>.xhtpm in its command line exists (a copy of tail, no GUI)");
     emit("RUN | cp | /usr/bin/tail | $T/khtpm_core_render"); emit("SPAWN | viewer | $T/khtpm_core_render | -f | /dev/null | %s.xhtpm", t->game); emit("EXPECT_ALIVE | $viewer | setup.viewer-alive");

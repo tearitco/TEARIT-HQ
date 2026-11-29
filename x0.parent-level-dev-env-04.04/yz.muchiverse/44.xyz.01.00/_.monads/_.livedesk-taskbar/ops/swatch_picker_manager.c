@@ -5,6 +5,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <dirent.h>
+#include <ctype.h>
+#include <time.h>
 
 #define PATH_BUF 4096
 #define MAX_SWATCHES 64
@@ -45,6 +48,29 @@ static void load_swatches(const char *house) {
     fclose(f);
 }
 
+/* 1 while a settings window (khtpm_core_render started on taskbar-settings-pal.xhtpm) exists. Closing the window never tells this manager,
+ * and since it stays alive after an applied pair it would otherwise run forever (found as an orphan 2026-11-02). */
+static int settings_window_alive(void) {
+    DIR *d = opendir("/proc");
+    if (!d) return 1;
+    int found = 0;
+    struct dirent *e;
+    while (!found && (e = readdir(d))) {
+        if (!isdigit((unsigned char)e->d_name[0])) continue;
+        char p[64], buf[2048];
+        snprintf(p, sizeof(p), "/proc/%s/cmdline", e->d_name);
+        FILE *f = fopen(p, "r");
+        if (!f) continue;
+        size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+        fclose(f);
+        for (size_t i = 0; i < n; i++) if (buf[i] == '\0') buf[i] = ' ';
+        buf[n] = '\0';
+        if (strstr(buf, "khtpm_core_render") && strstr(buf, "taskbar-settings-pal.xhtpm")) found = 1;
+    }
+    closedir(d);
+    return found;
+}
+
 static void write_state(const char *state_path, int phase, int bg, int fg, int apply) {
     FILE *out = fopen(state_path, "w");
     if (!out) return;
@@ -78,7 +104,14 @@ int main(int argc, char **argv) {
         }
     }
 
+    time_t t_start = time(NULL), t_check = 0;
+    int misses = 0;
     for (;;) {
+        /* every 2 s (after a 15 s start-up grace, the launcher starts us before the window): two misses in a row = window closed */
+        if (time(NULL) - t_start > 15 && time(NULL) - t_check >= 2) {
+            t_check = time(NULL);
+            if (settings_window_alive()) misses = 0; else if (++misses >= 2) return 0;
+        }
         FILE *af = fopen(action_path, "r");
         if (af) {
             unsigned long ck = 5381;
@@ -96,14 +129,16 @@ int main(int argc, char **argv) {
                 char *pick = strstr(buf, "PICK:");
                 char *cls = strstr(buf, "CLOSE");
                 if (cls && (!pick || cls < pick)) return 0;
+                int completed = 0;
                 if (pick) {
                     int idx = atoi(pick + 5);
                     if (idx >= 0 && idx < g_n_swatches) {
                         if (phase == 0) { bg = idx; phase = 1; }
-                        else if (phase == 1) { fg = idx; phase = 2; }
+                        else if (phase == 1) { fg = idx; phase = 2; completed = 1; }
+                        else { bg = idx; fg = -1; phase = 1; } /* a pick after "applied" = start over (don't like the pair) */
                     }
                 }
-                int apply = (phase >= 2 && bg >= 0 && fg >= 0) ? 1 : 0;
+                int apply = (completed && bg >= 0 && fg >= 0) ? 1 : 0;
                 write_state(state_path, phase, bg, fg, apply);
                 if (apply) {
                     char cmd[PATH_BUF * 3];
@@ -111,7 +146,7 @@ int main(int argc, char **argv) {
                              "'%s/_.monads/_.livedesk-taskbar/ops/+x/apply_theme_op.+x' '%s' '%s' '%s'",
                              house, house, g_hex[bg], g_hex[fg]);
                     (void)system(cmd);
-                    return 0;
+                    /* stay alive: the window keeps showing "applied" and the next PICK re-picks */
                 }
             }
         }

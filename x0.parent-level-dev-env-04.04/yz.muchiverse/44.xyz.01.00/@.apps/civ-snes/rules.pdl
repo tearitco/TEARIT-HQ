@@ -1,0 +1,230 @@
+# rules.pdl - the numbers of civ-snes (CONFIG: an input, never written by the game). Read by ops/civ_op.c; the harness may point CIV_RULES at a copy.
+# Integer only (D93). The hash of every RULE row is in the first ledger row: edit a number after a game began and the ledger is refused (exit 14).
+# RULE | name | integer
+# ---- setup presets (the owner's setup step: size, difficulty, rivals, map, seed). Index 0 small, 1 medium, 2 large; the default is the BIGGEST (large).
+# Why 40 x 30 = 1200 tiles: the reference SNES Civilization map is 80 x 50 = 4000 tiles; 202.snes-civ (the repo's own reference) uses 40 x 30; the desk page limit is 64 x 64; the engine stays interactive at that size (measured in the build log).
+RULE | size_small_w | 20
+RULE | size_small_h | 14
+RULE | size_small_noise | 4
+RULE | size_small_edge | 3
+RULE | size_small_land | 60
+RULE | size_medium_w | 30
+RULE | size_medium_h | 22
+RULE | size_medium_noise | 5
+RULE | size_medium_edge | 3
+RULE | size_medium_land | 130
+RULE | size_large_w | 40
+RULE | size_large_h | 30
+RULE | size_large_noise | 6
+RULE | size_large_edge | 4
+RULE | size_large_land | 250
+RULE | default_size | 2
+RULE | default_diff | 1
+RULE | default_rivals | 1
+RULE | default_map | 0
+RULE | default_seed | 4
+RULE | seed_max | 99999999
+# ---- difficulty (easy normal hard): what each level really changes. normal is the base game.
+# rival_shield_add: extra shields a turn in every city of an agent civ; rival_settlers: extra settlers each rival starts with; human_warriors: extra warriors the human starts with; agent_actions: the actions an agent may take a turn
+RULE | diff_easy_rival_shield_add | 0
+RULE | diff_easy_rival_settlers | 0
+RULE | diff_easy_human_warriors | 1
+RULE | diff_easy_agent_actions | 3
+RULE | diff_normal_rival_shield_add | 0
+RULE | diff_normal_rival_settlers | 0
+RULE | diff_normal_human_warriors | 0
+RULE | diff_normal_agent_actions | 6
+RULE | diff_hard_rival_shield_add | 1
+RULE | diff_hard_rival_settlers | 1
+RULE | diff_hard_human_warriors | 0
+RULE | diff_hard_agent_actions | 8
+# ---- the real Earth map (the setup option "map: earth"): sampled from ETOPO5 (the file @.apps/earth-moth reads), the sea level and the sampling are data
+# the map covers earth_lat_north down to earth_lat_south (degrees) over 360 degrees of longitude; a tile is the mean of earth_sub x earth_sub samples (metres); water below earth_sea, hills from earth_hill, mountains from earth_mount
+RULE | earth_lat_north | 75
+RULE | earth_lat_south | -60
+RULE | earth_sub | 3
+RULE | earth_sea | 0
+RULE | earth_hill | 600
+RULE | earth_mount | 1800
+# ---- terrain from a seeded value noise (random maps): fine noise amplitude, border sinking, thresholds (sea < hill < mount), forest share of the rest
+RULE | noise_fine | 14
+RULE | edge_pen | 7
+RULE | sea | 42
+RULE | hill | 70
+RULE | mount | 82
+RULE | forest_pct | 62
+# movement: cost of entering a tile (water is never entered by a land unit); move points per turn; the last step may overspend
+RULE | cost_grass | 1
+RULE | cost_forest | 2
+RULE | cost_hills | 2
+RULE | cost_mountain | 3
+RULE | mp_settler | 1
+RULE | mp_warrior | 2
+# cities and production: citygap = the smallest Manhattan distance between two cities (stage B D173: shields per turn are the worked tiles' resources, see the yield rows below)
+RULE | citygap | 3
+RULE | cost_warrior | 10
+RULE | cost_settler | 30
+# default_build: 0 settler, 1 warrior
+RULE | default_build | 1
+# fog: a unit or city sees this many tiles in every direction (Chebyshev), and remembers
+RULE | sight | 1
+# calendar
+RULE | year0 | -4000
+RULE | year_step | 20
+# the basic agent (every rival civ): the actions per turn are the difficulty rows above; weights (the highest score wins, the first in the list on a tie); it wants ai_cities cities, then builds warriors
+RULE | aiw_found | 100
+RULE | aiw_explore | 4
+RULE | aiw_walk | 1
+RULE | aiw_build | 20
+RULE | ai_cities | 2
+# ---- the civs (data, SNES-Civ style): the player picks one in setup, the rivals are the next civs of this list; rgb = the colour on the board, lat/lon = the home region on the earth map (degrees), explore_pct = how eagerly the rival agent explores (100 = the base weight aiw_explore)
+RULE | civ_count | 8
+RULE | default_civ | 0
+RULE | civ_1_r | 210
+RULE | civ_1_g | 40
+RULE | civ_1_b | 40
+RULE | civ_1_lat | 42
+RULE | civ_1_lon | 12
+RULE | civ_1_explore_pct | 100
+RULE | civ_2_r | 235
+RULE | civ_2_g | 190
+RULE | civ_2_b | 40
+RULE | civ_2_lat | 27
+RULE | civ_2_lon | 31
+RULE | civ_2_explore_pct | 100
+RULE | civ_3_r | 60
+RULE | civ_3_g | 190
+RULE | civ_3_b | 90
+RULE | civ_3_lat | 34
+RULE | civ_3_lon | 108
+RULE | civ_3_explore_pct | 70
+RULE | civ_4_r | 60
+RULE | civ_4_g | 110
+RULE | civ_4_b | 230
+RULE | civ_4_lat | 39
+RULE | civ_4_lon | -95
+RULE | civ_4_explore_pct | 130
+RULE | civ_5_r | 40
+RULE | civ_5_g | 200
+RULE | civ_5_b | 200
+RULE | civ_5_lat | 19
+RULE | civ_5_lon | -99
+RULE | civ_5_explore_pct | 100
+RULE | civ_6_r | 240
+RULE | civ_6_g | 130
+RULE | civ_6_b | 30
+RULE | civ_6_lat | -28
+RULE | civ_6_lon | 30
+RULE | civ_6_explore_pct | 150
+RULE | civ_7_r | 150
+RULE | civ_7_g | 90
+RULE | civ_7_b | 50
+RULE | civ_7_lat | 47
+RULE | civ_7_lon | 105
+RULE | civ_7_explore_pct | 120
+RULE | civ_8_r | 190
+RULE | civ_8_g | 80
+RULE | civ_8_b | 220
+RULE | civ_8_lat | 52
+RULE | civ_8_lon | 0
+RULE | civ_8_explore_pct | 100
+# ---- the huge preset (60 x 40 = 2400 tiles; under the desk limit 64 x 64)
+RULE | size_huge_w | 60
+RULE | size_huge_h | 40
+RULE | size_huge_noise | 7
+RULE | size_huge_edge | 5
+RULE | size_huge_land | 450
+# ---- STAGE A combat and conquest (D169; BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md sections 2 to 4). Source labels: COMBAT-THREAD = the integer algorithm, PC-MAN = the manual, STOPGAP = my choice where the sources have a GAP.
+# the strength scale (COMBAT-THREAD: everything x8 so three 50% steps lose no fraction); terrain on the thread's x2 scale (2 = x1, 3 = x1.5, 4 = x2, 6 = x3: grass and plains x1, forest x1.5, hills x2, mountain x3: the CLONE agrees; the PC-MAN table's "Grassland 50%" is a garbled column and is NOT used)
+RULE | combat_scale | 8
+RULE | terr_base | 2
+RULE | def_terr_grass | 2
+RULE | def_terr_forest | 3
+RULE | def_terr_hills | 4
+RULE | def_terr_mount | 6
+# fortification on the x4 scale (4 = x1, 6 = x1.5); City Walls 12 = x3 and replace fortification; walls do not help against an attack of this nominal strength or more (Artillery and Bomber 12; the thread's own dispute is in the doc); veteran x3/2; the winner becomes a veteran with vet_pct percent (the SAME hash, side v)
+RULE | fort_none | 4
+RULE | fort_fortified | 6
+RULE | wall_mult | 12
+RULE | wall_ignore_att | 12
+RULE | vet_num | 3
+RULE | vet_den | 2
+RULE | vet_pct | 50
+# an attack costs this many move points (STOPGAP: PC-MAN gives no number; the attacker never advances onto the square)
+RULE | attack_cost | 1
+# units a tile may hold: a field tile one (the old civ-snes rule, kept so the first 129 pins hold; real Civ1 stacks anywhere: STOPGAP, raise it when the owner wants it), an own city up to stack_max_city
+RULE | stack_max_field | 1
+RULE | stack_max_city | 6
+# the unit table, attack and defence (PC-MAN section 4). Warrior = Militia 1-1-1. Settlers are a GAP in PC-MAN: STOPGAP 0-0 (an unescorted settler loses almost surely, strength is treated as at least 1; removal: the Civilopedia chart). Phalanx and Legion are DATA for later (no build rows yet)
+RULE | unit_settler_att | 0
+RULE | unit_settler_def | 0
+RULE | unit_warrior_att | 1
+RULE | unit_warrior_def | 1
+RULE | unit_phalanx_att | 1
+RULE | unit_phalanx_def | 2
+RULE | unit_legion_att | 3
+RULE | unit_legion_def | 1
+# the rival agent: it attacks when the exact win chance (per mille, the manual's formula) reaches the difficulty row; it walks into an empty enemy city at aiw_capture
+RULE | aiw_capture | 900
+RULE | diff_easy_attack_min_pm | 900
+RULE | diff_normal_attack_min_pm | 600
+RULE | diff_hard_attack_min_pm | 500
+# the size of a new city (1 in the game; population growth is stage B: a harness copy raises it to test that a defended city loses one point)
+RULE | city_start_size | 1
+# ---- D170 (2026-11-29) east-west wrap and map profiles. map_wrap_x: 1 = the Earth map profiles (earth, earth_classic, earth_world) wrap east-west (the east edge touches the west edge: move, attack, found distance, fog, city gap, the rival agent all work modulo the map width); 0 = no wrap. The random map wraps only in the profile random_wrap.
+RULE | map_wrap_x | 1
+# earth_world: the whole planet, 90 N to 90 S (ETOPO5 covers it), so the Arctic and Antarctica have rows; earth_classic keeps 75 N to 60 S above (its grid hash is unchanged)
+RULE | earthw_lat_north | 90
+RULE | earthw_lat_south | -90
+# ---- STAGE B (D173, 2026-11-29): terrain yields, city growth, production and the trade split. Sources: PC-MAN terrain chart (section 3 of the rules doc), cities (section 6), trade (section 5). Labels: PC-MAN = a manual row; STOPGAP = a GAP in the sources (my choice, removal condition in the D-log row).
+# terrain yields food/resources/trade (PC-MAN terrain chart as printed: Forest F RR, Grassland FF, Hills F, Mountains R, Ocean F TT; the chart's "R?" 50% resource chance of grassland is NOT modelled: STOPGAP 0). Plains/desert/jungle/swamp/tundra/river/arctic kinds do not exist in civ-snes yet.
+RULE | yield_water_f | 1
+RULE | yield_water_r | 0
+RULE | yield_water_t | 2
+RULE | yield_grass_f | 2
+RULE | yield_grass_r | 0
+RULE | yield_grass_t | 0
+RULE | yield_forest_f | 1
+RULE | yield_forest_r | 2
+RULE | yield_forest_t | 0
+RULE | yield_hills_f | 1
+RULE | yield_hills_r | 0
+RULE | yield_hills_t | 0
+RULE | yield_mount_f | 0
+RULE | yield_mount_r | 1
+RULE | yield_mount_t | 0
+# Despotism (the only government yet): a square producing this many of one thing or more loses one of it (PC-MAN)
+RULE | despot_cap | 3
+# the city works its centre plus `size` tiles with dx*dx + dy*dy <= city_radius_sq (5 = the 21-square fat cross of the real game); WHICH tiles is a GAP: STOPGAP the best of w_food*F + w_res*R + w_trade*T, first in scan order, each tile worked once (cities in id order)
+RULE | city_radius_sq | 5
+RULE | work_w_food | 2
+RULE | work_w_res | 2
+RULE | work_w_trade | 1
+# one citizen eats 2 food per turn (PC-MAN); the food box holds (size + 1) * food_box_mult (GAP in my sources: STOPGAP the Civ1 shape); a full box grows the city and empties; a negative box starves one point down to size 1 (STOPGAP: the sources do not say what happens at size 1); city_cap_noaq = the largest size without an Aqueduct (PC-MAN 10; the Aqueduct building is not built yet)
+RULE | food_per_citizen | 2
+RULE | food_box_mult | 10
+RULE | city_cap_noaq | 10
+# trade split: rates in tenths, the sum is always 10 (SNES-MAN p.14); the per-government maximum is a GAP: STOPGAP Despotism 6 each; default rates 0 luxury, 5 tax, 5 science (GAP); the treasury at the start (SNES-MAN: it varies with the level, numbers GAP): STOPGAP 50
+RULE | rate_sum | 10
+RULE | rate_max | 6
+RULE | rate_default_lux | 0
+RULE | rate_default_tax | 5
+RULE | rate_default_sci | 5
+RULE | start_gold | 50
+# ---- STAGE C (D174, 2026-11-29): technology as DATA (tech.pdl: 68 advances, PC-MAN section 8). Unit costs and moves of the two new buildable soldiers (PC-MAN section 4: Phalanx 1-2-1 cost 20, Legion 3-1-1 cost 20; attack/defence are the unit_* rows of stage A). The cost of an advance: tech_cost_base x (advances known + 1) science points; STOPGAP (the sources give no formula), removal: the Civilopedia chart. Leftover points carry to the next advance; rivals research nothing (STOPGAP: the basic agent has no research verb yet).
+RULE | cost_phalanx | 20
+RULE | cost_legion | 20
+RULE | mp_phalanx | 1
+RULE | mp_legion | 1
+RULE | tech_cost_base | 30
+# ---- STAGE D (D175, 2026-11-29): the score and the terminal year. PC-MAN "End of Game": the terminal year is 2100 AD at Chieftain, 2080 Warlord, 2060 Prince, 2040 King, 2020 Emperor. civ-snes has three levels: easy = Chieftain 2100, normal = Prince 2060, hard = Emperor 2020 (STOPGAP mapping; removal: the five SNES levels). The year of a turn is year0 + year_step * turn (the calendar rows above): the year-per-turn rule of the real game is a GAP in my sources (STOPGAP: linear 20 years a turn, so the terminal turns are 305, 303 and 301). The game ends at the endturn that reaches the year: the highest score wins, a tie goes to the lowest civ number.
+RULE | diff_easy_term_year | 2100
+RULE | diff_normal_term_year | 2060
+RULE | diff_hard_term_year | 2020
+# score (PC-MAN "Winning"): 2 per happy citizen, 1 per content citizen, 20 per Wonder, 3 per turn of peace (a battle anywhere resets it), 5 per futuristic advance, minus 10 per polluted square. Modelled now: content citizens (STOPGAP: every citizen is content) and peace; the other terms are 0 until their systems exist (the rows are data for them)
+RULE | score_happy | 2
+RULE | score_content | 1
+RULE | score_wonder | 20
+RULE | score_peace | 3
+RULE | score_future | 5
+RULE | score_pollution | 10

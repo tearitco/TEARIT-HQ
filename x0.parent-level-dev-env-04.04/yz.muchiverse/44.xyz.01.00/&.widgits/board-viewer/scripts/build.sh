@@ -41,13 +41,17 @@ echo "--- Building board-viewer ops ---"
 gcc $CFLAGS -o "ops/+x/bv_compose_frame.+x" "ops/bv_compose_frame.c"
 gcc $CFLAGS -o "ops/+x/bv_menu_input.+x" "ops/bv_menu_input.c" -lm
 gcc $RAYFLAGS $GPU_DEF -fopenmp -o "ops/+x/bv_render_3d.+x" "ops/bv_render_3d.c" $GPU_SRC -lm $GPU_LIB
-gcc $CFLAGS -o "ops/+x/bv_render_2d.+x" "ops/bv_render_2d.c" "ops/bv_cjk_glyph.c" $(pkg-config --cflags freetype2 libpng) $(pkg-config --libs freetype2 libpng)   # PCHQ-2D-TILE-VIEW.md - flat tile grid + ascii/CJK view for render_mode==0; map.png 1:1 blit when a desk has one
+gcc $CFLAGS -o "ops/+x/bv_render_2d.+x" "ops/bv_render_2d.c" "ops/bv_cjk_glyph.c" $(pkg-config --cflags freetype2 libpng) $(pkg-config --libs freetype2 libpng) -lm   # PCHQ-2D-TILE-VIEW.md - flat tile grid + ascii/CJK view for render_mode==0; map.png 1:1 blit when a desk has one
 # TPMOS-diamond game loop (pchq-vs-tpmos.md P-5): pal/main_module.pal is
 # `loop: exec ./ops/+x/bv_dispatch ; sleep 16667`. bv_dispatch drains
 # ALL of interact_relay.txt then renders once (was 1 key + 4 fork-ops +
 # raymarch per 30ms iteration). pal/main_module_legacy.pal is the old
 # loop, kept for rollback.
 gcc $CFLAGS -o "ops/+x/bv_dispatch.+x" "ops/bv_dispatch.c"
+# loop_guard: ends the pal loop when the engine daemon is gone (owner 2026-10-26: "have loops exit as well"); see ops/loop_guard.c
+gcc $CFLAGS -o "ops/+x/loop_guard.+x" "ops/loop_guard.c"
+# bv_session_sync: after a build, copy changed ops/+x binaries into every live session (atomic, only files the session already has); see ops/bv_session_sync.c and harness bv_session_sync.pal
+gcc $CFLAGS -o "ops/+x/bv_session_sync.+x" "ops/bv_session_sync.c"
 # Real house-wide widget discovery/registration (Phase 0 follow-up,
 # 2026-08-03 - see ops/ledger_append.c's own header comment: ported
 # from file-menu's own proven mechanism, "default" xyzfs fallback so

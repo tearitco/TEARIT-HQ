@@ -1,0 +1,322 @@
+# vox_desk (2026-11-22, D112, owner complaint: the voxel app had NO picture). The ledger world projected as a pc-hq DESK (vox_op desk | layer | feed | act) and drawn OFFLINE by bv_gpu_desk_render (the same GPU raymarch and maker-scene rules as the board engine; headless EGL, no window, no live engine).
+# Expected cell rows are HAND-COMPUTED from the data rows (terrain.pdl: stone y0, dirt y1 to y2 over 16x16; blocks.pdl PICTURE slots dirt 1 stone 2 cobble 3): a column of height h has floor slot = its TOP block, wall slot = the block under it (height 1: wall 0), map.txt glyph for h is '2'..'G' (h 1 = '1').
+# Needs a GL driver (the render rows FAIL loudly without one, never silently pass). Everything runs under $T; the live ledger and desk are never named. SABOTAGES: a copy of vox_op.c with ONE clause broken must NOT print what the real op prints; the real source is cmp'd unchanged after.
+RESULTS | ../results/vox_desk.txt
+ENV     | LC_ALL | C
+CASE    | setup
+SCRATCH |
+MKDIR | d
+MKDIR | m
+MKDIR | r
+COPY | @.apps/vox/rules.pdl | d/rules.pdl
+COPY | @.apps/vox/blocks.pdl | d/blocks.pdl
+COPY | @.apps/vox/terrain.pdl | d/terrain.pdl
+COPY | @.apps/vox/ops/vox_op.c | m/orig.c
+COPY | &.widgits/board-viewer/ops/bv_gpu_desk_render.c | r/desk.c
+COPY | &.widgits/board-viewer/ops/bv_gpu_raymarch.c | r/bv_gpu_raymarch.c
+COPY | &.widgits/board-viewer/ops/bv_gpu_raymarch.h | r/bv_gpu_raymarch.h
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/vx | $HOUSE/@.apps/vox/ops/vox_op.c
+EXPECT_EXIT | 0 | vox-op-compiles-without-warnings
+RUN | gcc | -O2 | -I | $T/r | -o | $T/deskr | $T/r/desk.c | $T/r/bv_gpu_raymarch.c | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | the-offline-desk-renderer-compiles
+ENV | BV_SHADER_FILE | $HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag
+RUN | $T/vx | move | $T/d | $T/l | player | 8 | 3 | 8
+RUN | $T/vx | give | $T/d | $T/l | player | cobble | 4 | seed
+RUN | $T/vx | give | $T/d | $T/l | player | apple | 1 | seed
+
+RUN | echo | $HOUSE/&.hq-apps/data-hq/ops/+x/chart_op.+x
+CAPTURE | C
+
+CASE    | top-down
+RUN | $T/vx | desk | $T/d | $T/l | $T/k1 | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+EXPECT_OUT | DESK mode=top 16x16 solid_columns=256 highest=3 | seed-terrain-is-256-columns-3-high-(HAND-y0-to-y2)
+EXPECT_HAS | $T/k1/cells.txt | width=16\nheight=16\ntile_px=24\natlas_cols=16\natlas_tiles=43\nevent_lift=1\ncells\n1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1\n | header-(with-event_lift=1,-D114)-and-first-row-top-dirt-over-dirt
+EXPECT_HAS | $T/k1/map.txt | 3333333333333333 | map-glyph-3-is-height-3
+EXPECT_HAS | $T/k1/extrusion.pdl | EXTRUDE      \p 3                  \p 3 | extrusion-row-glyph-3-is-3-levels-(the-engine-height-path)
+EXPECT_FILE | $T/k1/events.txt | 8 8 240 200 40 People1 0 2 1\n | the-player-is-an-events-row-at-column-8-row-8
+EXPECT_FILE | $T/k1/skin.txt | rmmv\n | skin-file
+EXPECT_EXISTS | $T/k1/map.png | the-2D-picture-map.png-was-made-by-raw_to_png
+RUN | stat | -c | %s | $T/k1/cells.rgba
+EXPECT_OUT_IS | 110592 | atlas-is-16-cols-x-24px-x-3-rows-RGBA-(the-size-of-the-Teario-atlas)
+RUN | stat | -c | %s | $T/k1/cells.marker
+EXPECT_OUT_IS | 1 | marker-has-1-byte-after-the-first-write
+RUN | $T/deskr | $T/k1 | $T/a.raw
+EXPECT_OUT | tallest=3 actors=1 | offline-3D-render-before-any-mine-3-levels-1-actor
+RUN | $T/deskr | $T/k1 | $T/a2.raw
+RUN | cmp | -s | $T/a.raw | $T/a2.raw
+EXPECT_EXIT | 0 | NEGATIVE-CONTROL-no-change-renders-byte-identical
+
+CASE    | mine
+RUN | $T/vx | act | $T/d | $T/l | player | mine | desk=$T/k1 | feed=$T/ui | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+EXPECT_OUT | damaged stage=1 progress=1/2 | first-swing-damages-the-dirt-under-the-feet-(hand-power-1-hardness-2)
+RUN | stat | -c | %s | $T/k1/cells.marker
+EXPECT_OUT_IS | 2 | marker-GREW-to-2-bytes-after-the-first-swing
+RUN | $T/vx | act | $T/d | $T/l | player | mine | desk=$T/k1 | feed=$T/ui | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+EXPECT_OUT | broken stage=3 progress=2/2 | second-swing-breaks-it
+EXPECT_HAS | $T/k1/map.txt | 3333333323333333 | column-8-row-8-is-now-height-2-(HAND-top-dirt-y2-mined)
+EXPECT_HAS | $T/k1/cells.txt | 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,2 1,1 1,1 | the-mined-column-shows-dirt-top-over-a-STONE-side-(floor-1-wall-2)
+RUN | stat | -c | %s | $T/k1/cells.marker
+EXPECT_OUT_IS | 3 | marker-3-bytes-after-the-second-swing
+RUN | $T/deskr | $T/k1 | $T/b.raw
+EXPECT_OUT | tallest=3 actors=1 | render-after-the-mine
+RUN | cmp | -s | $T/a.raw | $T/b.raw
+EXPECT_EXIT | 1 | the-offline-render-AFTER-the-mine-DIFFERS-from-the-render-before
+# D121 depth cue (2D map.png only): hand-computed pixels. Tile centre (px 12,py 12) has no check offset, so a pixel is the PICTURE colour plus the SHADE delta. Pit = stone wall 128 + 1 level x -45 = 83 = 0x53; neighbours dirt 134,96,67 = 866043.
+RUN | $C | pixel | $T/k1/map.png | 204 | 204
+EXPECT_OUT_IS | PIXEL 204 204 535353 | the-mined-column-reads-DARKER-in-2D-(stone-128-minus-45)
+RUN | $C | pixel | $T/k1/map.png | 180 | 204
+EXPECT_OUT_IS | PIXEL 180 204 866043 | NEGATIVE-its-neighbour-keeps-the-plain-dirt-colour
+RUN | $C | pixel | $T/k1/map.png | 12 | 12
+EXPECT_OUT_IS | PIXEL 12 12 866043 | NEGATIVE-a-flat-corner-column-has-no-cue
+MKDIR | dn
+COPY | @.apps/vox/rules.pdl | dn/rules.pdl
+COPY | @.apps/vox/blocks.pdl | dn/blocks.pdl
+COPY | @.apps/vox/terrain.pdl | dn/terrain.pdl
+RUN | sed | -i | /^SHADE/d | $T/dn/blocks.pdl
+RUN | cmp | -s | $T/d/blocks.pdl | $T/dn/blocks.pdl
+EXPECT_EXIT | 1 | vacuity-the-SHADE-rows-really-were-removed-from-the-copy
+RUN | $T/vx | desk | $T/dn | $T/l | $T/kn | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | $C | pixel | $T/kn/map.png | 204 | 204
+EXPECT_OUT_IS | PIXEL 204 204 808080 | NEGATIVE-CONTROL-no-SHADE-rows-the-old-picture-(plain-stone-128)
+RUN | cmp | -s | $T/k1/map.png | $T/kn/map.png
+EXPECT_EXIT | 1 | the-cue-changes-map.png
+RUN | cmp | -s | $T/k1/cells.txt | $T/kn/cells.txt
+EXPECT_EXIT | 0 | 3D-input-cells.txt-is-byte-identical-with-and-without-the-cue
+RUN | cmp | -s | $T/k1/cells.rgba | $T/kn/cells.rgba
+EXPECT_EXIT | 0 | 3D-input-cells.rgba-is-byte-identical-with-and-without-the-cue
+CASE    | refusal-changes-nothing
+SUMTREE | before | k1
+RUN | $T/vx | act | $T/d | $T/l | player | sleep | desk=$T/k1 | feed=$T/ui | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+EXPECT_EXIT | 19 | sleeping-in-daylight-is-refused-(19)
+SUMTREE | after | k1
+EXPECT_EQ | $before | $after | a-refused-act-leaves-every-desk-file-byte-identical-(marker-included)
+
+CASE    | tower
+RUN | $T/vx | act | $T/d | $T/l | player | up | desk=$T/k1 | feed=$T/ui | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | $T/vx | act | $T/d | $T/l | player | place | desk=$T/k1 | feed=$T/ui | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | $T/vx | act | $T/d | $T/l | player | up | desk=$T/k1 | feed=$T/ui | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | $T/vx | act | $T/d | $T/l | player | place | desk=$T/k1 | feed=$T/ui | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | $T/vx | cell | $T/d | $T/l | 8 | 3 | 8
+EXPECT_OUT_IS | cobble | the-tower-is-cobble-at-y3-(HAND-two-places-on-the-pit-floor-y1-then-y2-then-y3)
+EXPECT_HAS | $T/k1/map.txt | 3333333343333333 | the-tower-column-is-glyph-4-(height-4)
+EXPECT_HAS | $T/k1/cells.txt | 1,1 1,1 1,1 1,1 1,1 1,1 1,1 1,1 3,3 1,1 1,1 | the-tower-top-is-cobble-(slot-3)-over-cobble
+EXPECT_FILE | $T/k1/events.txt | 8 8 240 200 40 People1 0 2 1\n | the-player-row-follows-x-z
+EXPECT_HAS | $T/ui | gm_title=Voxel | feed-title
+EXPECT_HAS | $T/ui | gmt_1_text=player at 8,5,8  hunger | feed-shows-the-player-cell-and-hunger
+EXPECT_HAS | $T/ui | gmt_2_text=bag: cobble 2, apple 1 | feed-shows-the-bag-(HAND-4-cobble-given-2-placed)
+EXPECT_HAS | $T/ui | gm_nb=11 | feed-has-11-buttons
+EXPECT_HAS | $T/ui | act '$T/d' '$T/l' 'player' 'mine' 'desk=$T/k1' 'feed=$T/ui' | a-button-runs-vox_op-act-with-the-data-ledger-actor-and-desk
+RUN | $T/deskr | $T/k1 | $T/c.raw
+EXPECT_OUT | tallest=4 actors=1 | offline-3D-render-with-the-tower-is-4-levels-tall-(real-height)
+RUN | cmp | -s | $T/b.raw | $T/c.raw
+EXPECT_EXIT | 1 | the-render-with-the-tower-differs-from-the-one-with-only-the-pit
+RUN | $C | pixel | $T/k1/map.png | 204 | 204
+EXPECT_OUT_IS | PIXEL 204 204 82828a | the-tower-reads-LIGHTER-(cobble-100,100,108-plus-30)
+RUN | $C | pixel | $T/k1/map.png | 180 | 204
+EXPECT_OUT_IS | PIXEL 180 204 866043 | NEGATIVE-the-tower-neighbour-is-not-lower-than-ALL-its-neighbours-so-no-pit-ring
+SUMTREE | final | k1
+EXPECT_NE | $before | $final | vacuity-the-desk-tree-really-changed-between-the-refusal-and-now
+
+CASE    | layer
+RUN | $T/vx | layer | $T/d | $T/l | $T/k2 | 2 | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+EXPECT_OUT | DESK mode=layer 16x16 solid_columns=256 highest=1 | layer-2-has-a-block-in-every-column
+EXPECT_HAS | $T/k2/cells.txt | 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 3,0 1,0 | layer-y2-column-8-row-8-is-the-first-placed-cobble-(slot-3)-wall-slot-0
+EXPECT_HAS | $T/k2/map.txt | 1111111111111111 | layer-map-is-flat-glyphs-(glyph-1-is-height-1)
+RUN | $T/vx | layer | $T/d | $T/l | $T/k3 | 5 | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+EXPECT_OUT | DESK mode=layer 16x16 solid_columns=0 highest=0 | layer-5-is-air-everywhere-(HAND-nothing-above-y3)
+RUN | $T/vx | layer | $T/d | $T/l | $T/k4 | 16
+EXPECT_EXIT | 2 | NEGATIVE-a-layer-above-world_y_max-is-refused
+RUN | $T/deskr | $T/k2 | $T/l2.raw
+EXPECT_OUT | tallest=1 actors=1 | the-layer-slice-renders-flat-(1-level)
+
+CASE    | replay-and-regenerate
+RUN | rm | $T/k1/cells.marker
+SUMTREE | live | k1
+RUN | $T/vx | replay | $T/d | $T/l | $T/r1
+EXPECT_OUT | replayed identical | replay-1-identical-bytes
+RUN | $T/vx | replay | $T/d | $T/l | $T/r2
+EXPECT_OUT | replayed identical | replay-2-identical-bytes
+RUN | cmp | -s | $T/r1 | $T/r2
+EXPECT_EXIT | 0 | the-two-replays-are-byte-identical
+RUN | $T/vx | desk | $T/d | $T/r1 | $T/k5 | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | rm | $T/k5/cells.marker
+SUMTREE | fromreplay | k5
+EXPECT_EQ | $live | $fromreplay | the-desk-projected-from-the-REPLAYED-ledger-is-the-same-tree-as-the-live-one-(marker-excluded)
+RUN | rm | -rf | $T/k1
+RUN | $T/vx | desk | $T/d | $T/l | $T/k1 | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | rm | $T/k1/cells.marker
+SUMTREE | regen | k1
+EXPECT_EQ | $live | $regen | the-deleted-desk-regenerates-the-same-bytes-(map.png-included)
+RUN | $T/vx | desk | $T/d | $T/l | $T/k1
+EXPECT_EXIT | 0 | desk-without-png-still-writes-the-cells
+RUN | $T/deskr | $T/k1 | $T/d1.raw
+RUN | cmp | -s | $T/c.raw | $T/d1.raw
+EXPECT_EXIT | 0 | the-REGENERATED-desk-renders-byte-identical-to-the-render-before-deleting-it
+
+CASE    | hand-edit
+RUN | cp | $T/l | $T/he
+RUN | sed | -i | s/DAMAGE \p player \p hand \p 8 \p 2 \p 8 \p 1 \p 1$/DAMAGE \p player \p hand \p 8 \p 2 \p 8 \p 1 \p 5/ | $T/he
+RUN | cmp | -s | $T/l | $T/he
+EXPECT_EXIT | 1 | vacuity-the-hand-edit-really-changed-the-ledger
+RUN | $T/vx | act | $T/d | $T/he | player | wait | desk=$T/k6
+EXPECT_EXIT | 14 | NEGATIVE-act-refuses-a-hand-edited-ledger
+EXPECT_NOFILE | $T/k6/cells.txt | and-writes-no-desk
+
+CASE    | sabotage
+# each: copy the op, break ONE clause, build, run the SAME first steps on a fresh ledger, require the mutant to LACK what the real op prints; then the real source is cmp'd unchanged.
+RUN | cp | $T/m/orig.c | $T/m/m1.c
+RUN | sed | -i | s/h = top + 1; if (h == 1)/h = top; if (h == 1)/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/orig.c | $T/m/m1.c
+EXPECT_EXIT | 1 | vacuity-mutant-1-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m/m1 | $T/m/m1.c
+EXPECT_EXIT | 0 | mutant-1-builds
+RUN | rm | -rf | $T/mk1 | $T/ml1
+RUN | $T/vx | move | $T/d | $T/ml1 | player | 8 | 3 | 8
+RUN | $T/m/m1 | desk | $T/d | $T/ml1 | $T/mk1
+EXPECT_OUT_LACKS | highest=3 | MUTANT-1-height-off-by-one-does-NOT-report-highest=3
+RUN | $T/vx | desk | $T/d | $T/ml1 | $T/mk1b
+EXPECT_OUT | highest=3 | the-real-op-reports-highest=3-on-the-same-ledger
+RUN | cp | $T/m/orig.c | $T/m/m2.c
+RUN | sed | -i | s/if (!bad) marker_bump(dir);/if (0) marker_bump(dir);/ | $T/m/m2.c
+RUN | cmp | -s | $T/m/orig.c | $T/m/m2.c
+EXPECT_EXIT | 1 | vacuity-mutant-2-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m/m2 | $T/m/m2.c
+EXPECT_EXIT | 0 | mutant-2-builds
+RUN | rm | -rf | $T/mk2 | $T/ml2
+RUN | $T/vx | move | $T/d | $T/ml2 | player | 8 | 3 | 8
+RUN | $T/m/m2 | desk | $T/d | $T/ml2 | $T/mk2
+RUN | stat | -c | %s | $T/mk2/cells.marker
+EXPECT_EXIT | 1 | MUTANT-2-never-bumps-the-marker-so-there-is-no-marker-file
+RUN | $T/vx | desk | $T/d | $T/ml2 | $T/mk2b
+RUN | stat | -c | %s | $T/mk2b/cells.marker
+EXPECT_EXIT | 0 | the-real-op-writes-the-marker
+RUN | cp | $T/m/orig.c | $T/m/m3.c
+RUN | sed | -i | s/if (op.desk\[0\]) r = project(&w, op.desk, -1, op.png);// | $T/m/m3.c
+RUN | cmp | -s | $T/m/orig.c | $T/m/m3.c
+EXPECT_EXIT | 1 | vacuity-mutant-3-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m/m3 | $T/m/m3.c
+EXPECT_EXIT | 0 | mutant-3-builds
+RUN | rm | -rf | $T/mk3 | $T/ml3
+RUN | $T/vx | move | $T/d | $T/ml3 | player | 8 | 3 | 8
+RUN | $T/vx | give | $T/d | $T/ml3 | player | cobble | 1 | seed
+RUN | $T/vx | desk | $T/d | $T/ml3 | $T/mk3
+RUN | $T/m/m3 | act | $T/d | $T/ml3 | player | mine | desk=$T/mk3
+RUN | $T/m/m3 | act | $T/d | $T/ml3 | player | mine | desk=$T/mk3
+EXPECT_EXIT | 0 | mutant-3-mines-(the-ledger-gets-the-rows)
+EXPECT_HAS | $T/mk3/map.txt | 3333333333333333 | MUTANT-3-act-does-not-redraw-so-the-desk-is-STALE
+RUN | $T/vx | act | $T/d | $T/ml3 | player | wait | desk=$T/mk3
+EXPECT_HAS | $T/mk3/map.txt | 3333333323333333 | the-real-op-act-redraws-the-pit-at-once
+RUN | cp | $T/m/orig.c | $T/m/m4.c
+RUN | sed | -i | s/if (w->a\[i\].has) en2/if (0) en2/ | $T/m/m4.c
+RUN | cmp | -s | $T/m/orig.c | $T/m/m4.c
+EXPECT_EXIT | 1 | vacuity-mutant-4-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m/m4 | $T/m/m4.c
+EXPECT_EXIT | 0 | mutant-4-builds
+RUN | rm | -rf | $T/mk4 | $T/ml4
+RUN | $T/vx | move | $T/d | $T/ml4 | player | 8 | 3 | 8
+RUN | $T/m/m4 | desk | $T/d | $T/ml4 | $T/mk4
+EXPECT_LACKS | $T/mk4/events.txt | People1 | MUTANT-4-writes-no-player-figure
+RUN | $T/vx | desk | $T/d | $T/ml4 | $T/mk4b
+EXPECT_HAS | $T/mk4b/events.txt | People1 | the-real-op-writes-the-player-figure
+
+CASE    | board_hook
+# D114: with vox_board.pdl beside the ledger EVERY accepted verb (an event page calls the same CLI) rewrites the desk and the panel; no file = no picture; a refusal changes nothing. Hand-computed: joe at (3,3,3), the shovel (best tool of dirt, power 2) mines the dirt (3,2,3) in ONE swing (hardness 2), map row z=3 char x=3 goes 3 -> 2.
+RUN | rm | -rf | $T/hk | $T/hm
+MKDIR | hk
+MKDIR | hm
+RUN | $T/vx | move | $T/d | $T/hk/l | joe | 3 | 3 | 3
+RUN | $T/vx | give | $T/d | $T/hk/l | joe | shovel | 1 | seed
+RUN | $T/vx | give | $T/d | $T/hk/l | joe | cobble | 2 | seed
+RUN | $T/vx | give | $T/d | $T/hk/l | joe | bread | 1 | seed
+RUN | $T/vx | mine | $T/d | $T/hk/l | joe | shovel | 3,2,3
+EXPECT_EXIT | 0 | no-config-the-mine-works-as-before
+EXPECT_NOFILE | $T/hk/desk/map.txt | NEGATIVE-no-vox_board.pdl-means-no-desk-is-written-by-a-verb
+WRITE | hk/vox_board.pdl | BOARD \p desk \p $T/hk/desk\nBOARD \p feed \p $T/hk/ui.txt\nBOARD \p png \p $HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x\nBOARD \p self \p $T/vx\nBOARD \p actor \p joe\n
+RUN | $T/vx | place | $T/d | $T/hk/l | joe | cobble | 3,3,4
+EXPECT_EXIT | 0 | place-accepted-with-config
+EXPECT_HAS | $T/hk/desk/map.txt | 3332333333333333 | the-mine-of-the-first-call-shows-in-the-hook-written-desk-(row-3-col-3-is-height-2)
+EXPECT_HAS | $T/hk/desk/map.txt | 3333333333333333 | NEGATIVE-other-columns-still-height-3
+EXPECT_HAS | $T/hk/desk/events.txt | 3 3 240 200 40 People1 0 2 1 | the-figure-of-joe-is-at-column-3-row-3
+EXPECT_HAS | $T/hk/ui.txt | gmb_0_label=Mine | the-panel-feed-was-written-by-the-hook
+EXPECT_HAS | $T/hk/ui.txt | joe | the-panel-names-the-actor
+RUN | stat | -c | %s | $T/hk/desk/cells.marker
+EXPECT_OUT_IS | 1 | marker-1-byte-after-the-first-hook-write
+RUN | $T/vx | move | $T/d | $T/hk/l | joe | 4,3,3
+EXPECT_EXIT | 0 | a-page-passes-the-move-target-as-one-word-x-y-z
+EXPECT_HAS | $T/hk/desk/events.txt | 4 3 240 200 40 People1 0 2 1 | the-figure-moved-to-column-4
+RUN | $T/vx | eat | $T/d | $T/hk/l | joe | bread
+EXPECT_EXIT | 0 | eat-accepted
+RUN | $T/vx | wait | $T/d | $T/hk/l | 2
+EXPECT_EXIT | 0 | wait-accepted
+RUN | $T/vx | mine | $T/d | $T/hk/l | joe | shovel | 4,2,3
+EXPECT_EXIT | 0 | second-mine-accepted
+RUN | $T/vx | sleep | $T/d | $T/hk/l | joe
+EXPECT_EXIT | 19 | sleep-refused-not-night-(19)
+RUN | stat | -c | %s | $T/hk/desk/cells.marker
+EXPECT_OUT_IS | 5 | marker-is-5-bytes:-one-per-ACCEPTED-verb-since-the-config-(place-move-eat-wait-mine)-and-the-refused-sleep-wrote-none
+RUN | cp | $T/hk/desk/events.txt | $T/hk/ev_before
+RUN | $T/vx | mine | $T/d | $T/hk/l | joe | shovel | 3,2,99
+EXPECT_EXIT | 11 | out-of-bounds-mine-refused-(11)
+RUN | cmp | -s | $T/hk/desk/events.txt | $T/hk/ev_before
+EXPECT_EXIT | 0 | a-refused-verb-leaves-the-picture-byte-identical
+RUN | grep | -c | -F | COMMAND vox_move | $HOUSE/#.ref/menu/event_commands.registry.pdl
+EXPECT_OUT_IS | 1 | the-vox_move-command-is-registered-once
+EXPECT_HAS | $HOUSE/@.apps/vox/events/vox_move/event_pkg/pages/page_1/event.ir.pdl | type=vox_move \p actor=joe | the-move-page-was-seeded-through-bp_edit_op
+EXPECT_HAS | $HOUSE/@.apps/vox/events/vox_move/event_pkg/pages/page_1/cmd_1.sh | vox_op.+x" move | the-move-page-wrapper-calls-vox_op-move
+EXPECT_HAS | $T/hk/ui.txt | gmb_2_label=Up | the-popup-order-puts-Up-third-(six-buttons-fit-without-scrolling:-Mine-Place-Up-Down-Eat-Wait)
+EXPECT_LACKS | $T/hk/ui.txt | gmb_2_label=Eat | NEGATIVE-Eat-is-no-longer-third-(it-was-before-the-first-live-window)
+RUN | grep | -c | -F | event_lift=1 | $HOUSE/&.widgits/board-viewer/ops/bv_render_3d.c
+EXPECT_OUT_IS | 2 | the-engine-reads-the-event_lift-header-key-(comment-line-plus-parse-line;-figures-stand-on-their-column,-found-live:-buried-in-a-3-high-column)
+EXPECT_HAS | $T/hk/desk/cells.txt | event_lift=1\ncells | the-desk-header-asks-for-it
+RUN | cp | $T/m/orig.c | $T/m/m5.c
+RUN | sed | -i | s/board_hook(&w, L, argv\[3\], argv\[2\], argv\[0\]);/(void)0;/ | $T/m/m5.c
+RUN | cmp | -s | $T/m/orig.c | $T/m/m5.c
+EXPECT_EXIT | 1 | vacuity-mutant-5-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m/m5 | $T/m/m5.c
+EXPECT_EXIT | 0 | mutant-5-builds
+RUN | rm | -rf | $T/hm
+MKDIR | hm
+RUN | $T/vx | move | $T/d | $T/hm/l | joe | 3 | 3 | 3
+RUN | $T/vx | give | $T/d | $T/hm/l | joe | shovel | 1 | seed
+WRITE | hm/vox_board.pdl | BOARD \p desk \p $T/hm/desk\nBOARD \p feed \p $T/hm/ui.txt\nBOARD \p png \p\nBOARD \p self \p $T/vx\nBOARD \p actor \p joe\n
+RUN | $T/vx | desk | $T/d | $T/hm/l | $T/hm/desk
+RUN | $T/m/m5 | mine | $T/d | $T/hm/l | joe | shovel | 3,2,3
+EXPECT_EXIT | 0 | mutant-5-mines
+EXPECT_LACKS | $T/hm/desk/map.txt | 3332333333333333 | MUTANT-5-never-runs-the-hook-so-the-desk-is-STALE
+RUN | $T/vx | wait | $T/d | $T/hm/l | 1
+EXPECT_HAS | $T/hm/desk/map.txt | 3332333333333333 | the-real-op-hook-redraws-the-pit-at-once
+RUN | cmp | -s | $T/m/orig.c | $HOUSE/@.apps/vox/ops/vox_op.c
+EXPECT_EXIT | 0 | RESTORED-the-real-source-is-byte-identical-to-the-pre-sabotage-copy
+CASE    | shade-sabotage
+# a mined pit through the real op, then two mutants of the cue (not applied; wrong sign), each differing from the real picture; the real source is cmp'd unchanged after.
+RUN | rm | -rf | $T/sk | $T/sl
+RUN | $T/vx | move | $T/d | $T/sl | player | 8 | 3 | 8
+RUN | $T/vx | give | $T/d | $T/sl | player | shovel | 1 | seed
+RUN | $T/vx | mine | $T/d | $T/sl | player | shovel | 8,2,8
+EXPECT_EXIT | 0 | shovel-mines-the-dirt-under-the-feet-in-one-swing
+RUN | $T/vx | desk | $T/d | $T/sl | $T/sk | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | $C | pixel | $T/sk/map.png | 204 | 204
+EXPECT_OUT_IS | PIXEL 204 204 535353 | the-real-op-draws-the-pit-dark
+RUN | cp | $T/m/orig.c | $T/m/m6.c
+RUN | sed | -i | s/if (has_pit/if (!has_pit/ | $T/m/m6.c
+RUN | cmp | -s | $T/m/orig.c | $T/m/m6.c
+EXPECT_EXIT | 1 | vacuity-mutant-6-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m/m6 | $T/m/m6.c
+EXPECT_EXIT | 0 | mutant-6-builds
+RUN | rm | -rf | $T/mk6
+RUN | $T/m/m6 | desk | $T/d | $T/sl | $T/mk6 | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | $C | pixel | $T/mk6/map.png | 204 | 204
+EXPECT_OUT_IS | PIXEL 204 204 808080 | MUTANT-6-never-applies-the-pit-cue-so-the-pit-is-plain-stone
+RUN | cp | $T/m/orig.c | $T/m/m7.c
+RUN | sed | -i | s/+= lo/-= lo/ | $T/m/m7.c
+RUN | cmp | -s | $T/m/orig.c | $T/m/m7.c
+EXPECT_EXIT | 1 | vacuity-mutant-7-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m/m7 | $T/m/m7.c
+EXPECT_EXIT | 0 | mutant-7-builds
+RUN | rm | -rf | $T/mk7
+RUN | $T/m/m7 | desk | $T/d | $T/sl | $T/mk7 | png=$HOUSE/&.widgits/_shared-lib/ops/+x/raw_to_png.+x
+RUN | $C | pixel | $T/mk7/map.png | 204 | 204
+EXPECT_OUT_IS | PIXEL 204 204 adadad | MUTANT-7-wrong-sign-makes-the-pit-LIGHTER-(128-plus-45-is-173)
+RUN | cmp | -s | $T/m/orig.c | $HOUSE/@.apps/vox/ops/vox_op.c
+EXPECT_EXIT | 0 | RESTORED-the-real-source-is-byte-identical-to-the-pre-sabotage-copy
+CLEAN |

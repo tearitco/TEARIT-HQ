@@ -40,6 +40,7 @@
 #include <sys/stat.h>
 #include "win_posix_shim.h"
 #include "../../../&.widgits/_shared-lib/khtpm_locations.c"   /* loc_house_root() / loc_real_root(): one place that finds the house and real roots */
+#include "../../../&.widgits/_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
 
 #define MAX_LINE 512
 #define MAX_PATH 4096
@@ -356,13 +357,13 @@ static void check_player_touch_trigger(const char *proj_root, int turn, int px, 
     FILE *f = NULL;
     if (desk_id[0] && !strchr(desk_id, '/') && !strchr(desk_id, '\'')) {
         snprintf(events_path, sizeof(events_path),
-                 "%s/pieces/system/maps/%s/%s/events.pdl",
-                 real_root_local, map_id, desk_id);
+                 "%s/%s/events.pdl",
+                 bp_dir(real_root_local, map_id), desk_id);
         f = fopen(events_path, "r");
     }
     if (!f) {
         snprintf(events_path, sizeof(events_path),
-                 "%s/pieces/system/maps/%s/events.pdl", real_root_local, map_id);
+                 "%s/events.pdl", bp_dir(real_root_local, map_id));
         f = fopen(events_path, "r");
     }
     if (!f) return;
@@ -1468,14 +1469,14 @@ int main(int argc, char **argv) {
                         char c[PATH_BUF * 3];
                         if (strcmp(verb, "EVENTS") == 0) {
                             snprintf(c, sizeof(c),
-                                "setsid sh -c 'exec \"%s/&.widgits/events-hq/button.sh\" \"%s\" \"%s\"' >/dev/null 2>&1 &",
-                                house_root, ent_dir, house_root);
+                                "sh '%s/&.widgits/_shared-lib/kh_spawn.sh' '%s' 0 %s -- sh -c 'exec \"%s/&.widgits/events-hq/button.sh\" \"%s\" \"%s\"' >/dev/null 2>&1 &",
+                                house_root, house_root, "pchq-events-hq", house_root, ent_dir, house_root);
                         } else if (strcmp(verb, "INVENTORY") == 0) {
                             snprintf(c, sizeof(c),
-                                "setsid sh -c 'H=\"%s\"; I=\"$H/&.widgits/file-explorer/instances/inv-pchq-%s\"; mkdir -p \"%s/inventory\" \"$I\"; printf \"mode=LOAD\\nstart_dir=%s/inventory\\n\" > \"$I/fe_request.txt\"; exec sh \"$H/&.widgits/file-explorer/button.sh\" run-instance \"$I\"' >/dev/null 2>&1 &",
-                                house_root, id, ent_dir, ent_dir);
+                                "sh '%s/&.widgits/_shared-lib/kh_spawn.sh' '%s' 0 %s -- sh -c 'H=\"%s\"; I=\"$H/&.widgits/file-explorer/instances/inv-pchq-%s\"; mkdir -p \"%s/inventory\" \"$I\"; printf \"mode=LOAD\\nstart_dir=%s/inventory\\n\" > \"$I/fe_request.txt\"; exec sh \"$H/&.widgits/file-explorer/button.sh\" run-instance \"$I\"' >/dev/null 2>&1 &",
+                                house_root, house_root, "pchq-inventory-fe", house_root, id, ent_dir, ent_dir);
                         } else {
-                            snprintf(c, sizeof(c), "setsid xdg-open '%s' >/dev/null 2>&1 &", ent_dir);
+                            snprintf(c, sizeof(c), "sh '%s/&.widgits/_shared-lib/kh_spawn.sh' '%s' 0 %s -- xdg-open '%s' >/dev/null 2>&1 &", house_root, house_root, "pchq-xdg-open", ent_dir);
                         }
                         int rc = system(c); (void)rc;
 #endif

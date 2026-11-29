@@ -46,7 +46,7 @@
 #define PATH_BUF 4096
 #define MAX_PAGES 16
 #define MAX_CMDS 64
-#define MAX_REGISTRY_CMDS 48
+#define MAX_REGISTRY_CMDS 512      /* was 48: the registry now has 135 commands and load_command_registry stopped reading at the cap with no message, so every command after the 48th (rpg_pvp_hq_verb, game_dev_hq_verb, ...) compiled to a cmd_N.sh with no exec line (found 2026-10-20 editing a verb page) */
 #define MAX_FIELDS 4
 
 static char g_house_root[PATH_BUF];
@@ -181,7 +181,7 @@ static void load_command_registry(void) {
         char *p = line;
         while (*p == ' ') p++;
         if (strncmp(p, "COMMAND ", 8) == 0) {
-            if (g_n_registry >= MAX_REGISTRY_CMDS) break;
+            if (g_n_registry >= MAX_REGISTRY_CMDS) { fprintf(stderr, "khtpm_events_hq_manager: command registry has more than %d commands, the rest are NOT loaded\n", MAX_REGISTRY_CMDS); break; }
             cur = &g_registry[g_n_registry++];
             memset(cur, 0, sizeof(*cur));
             snprintf(cur->type, sizeof(cur->type), "%s", p + 8);
@@ -1015,6 +1015,27 @@ static void handle_action_request(void) {
     fclose(f);
     line[strcspn(line, "\r\n")] = '\0';
     if (line[0] == '\0') return;
+
+    /* "delete_page:<page_N>" (2026-10-21, blueprintz): remove one page folder. Refused (action cleared, nothing touched) when the name is not page_<digits>,
+     * the folder does not exist, it is the ONLY page, or it holds anything but plain files (a page is condition.pdl, event.ir.pdl, event.pal, cmd_N.sh). */
+    if (strncmp(line, "delete_page:", 12) == 0) {
+        const char *nm = line + 12; int ok = strncmp(nm, "page_", 5) == 0 && nm[5] != '\0';
+        for (const char *c = nm + 5; ok && *c; c++) if (*c < '0' || *c > '9') ok = 0;
+        char dir[PATH_BUF]; snprintf(dir, sizeof(dir), "%s/pages/%s", g_pkg_dir, nm);
+        struct stat dst;
+        if (ok && g_n_pages > 1 && stat(dir, &dst) == 0 && S_ISDIR(dst.st_mode)) {
+            int plain = 1; DIR *dd = opendir(dir); struct dirent *de;
+            if (dd) { while ((de = readdir(dd))) { if (de->d_name[0] == '.') continue; char f[PATH_BUF]; snprintf(f, sizeof(f), "%s/%s", dir, de->d_name); struct stat fs; if (lstat(f, &fs) != 0 || !S_ISREG(fs.st_mode)) plain = 0; } closedir(dd); }
+            if (plain && (dd = opendir(dir))) {
+                while ((de = readdir(dd))) { if (de->d_name[0] == '.') continue; char f[PATH_BUF]; snprintf(f, sizeof(f), "%s/%s", dir, de->d_name); unlink(f); }
+                closedir(dd); rmdir(dir);
+                g_current_page = 0; publish_pages(); publish_page_state();
+            }
+        }
+        FILE *cw = fopen(g_action_path, "w");
+        if (cw) fclose(cw);
+        return;
+    }
 
     if (strncmp(line, "new_page", 8) == 0) {
         handle_new_page_request();

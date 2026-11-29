@@ -123,6 +123,12 @@ x0.parent-level-dev-env-04.04_*.7z
 
 # proc-lifecycle registry (runtime, PROC-LIFECYCLE-ORCHESTRATOR-TEARDOWN.md)
 **/#.desktop/livedesk_proc_list.txt
+**/#.desktop/proc_registry.pdl
+**/#.desktop/proc_registry.log.txt
+**/#.desktop/.proc_registry.lock
+**/#.desktop/.proc_orphan_seen
+**/#.desktop/proc_adopt_rules.pdl
+**/#.desktop/proc_violations.txt
 
 # ---------------------------------------------------------------------
 # 2026-09-28 - #.desktop/ascii_frames/ (khtpm_core_render.c's terminal-
@@ -223,3 +229,15 @@ x0.parent-level-dev-env-04.04_*.7z
 # python bytecode from the night class audio converter
 __pycache__/
 *.pyc
+# cpu_gate (2026-11-03): the one-heavy-job lock and its run log
+**/#.desktop/heavy.lock
+**/#.desktop/heavy_runs.txt
+
+# Robot Trap Auto living-entity runtime ledgers (D103): written by the rta_* event pages, never committed
+**/#.desktop/rta_life_ledger.txt
+**/#.desktop/rta_mom_ledger.txt
+**/#.desktop/rta_mom_events.txt
+
+# vox voxel runtime ledger (D105): written by the vox_* event pages, never committed
+**/#.desktop/vox_ledger.txt
+**/#.desktop/vox_board.pdl

@@ -189,7 +189,9 @@ EOSTATE
 
     ./system/renderer &
     RENDERER_PID=$!
-    ./system/chtpm_parser_pal pieces/chtpm/layouts/board_viewer.chtpm >/dev/null 2>&1 &
+    # Keep the parser's own words. A one-second exit used to delete the
+    # session and leave the board on loading... with nothing to read.
+    ./system/chtpm_parser_pal pieces/chtpm/layouts/board_viewer.chtpm > pieces/system/parser.log 2>&1 &
     CHTPM_PID=$!
     # REAL FIX 2026-09-15, direct live report ("they should show up in
     # proc-mon, thats why its there") - these three top-level spawns
@@ -293,6 +295,11 @@ EOSTATE
         # (NO_RGB_COMPOSITOR) - NO_GL alone (the common real case) now
         # still lets a real caller read a real, fully-composited
         # rgb_frame.raw with no window ever mapping.
+        # 2026-11-03 (owner: "cpu is still crazy"): a khtpm board (PCHQ_ENGINE_MODE=1) with no GL mirror (NO_GL=1) has NO reader of rgb_frame.raw: the khtpm window takes its canvas from
+        # rgb_frame_3d_overlay.raw / rgb_frame_2d.raw (pchq_board_projector.c, "replaces the old rgb_frame.raw / chtpm_rgb_render text-chrome hack"). Measured on rpg-dust and rpg-edit-hq with the 3D
+        # camera in use: this compositor took 34-53 % of a core re-composing and rewriting a 2 MB file ~28 times a second for nobody; ending it left the picture updating and the house at
+        # 63 % instead of 106 % of a core. So it is not started there. FORCE_RGB_COMPOSITOR=1 starts it anyway (a tool that does read rgb_frame.raw).
+        if [ -n "$PCHQ_ENGINE_MODE" ] && [ -n "$NO_GL" ] && [ -z "$FORCE_RGB_COMPOSITOR" ]; then NO_RGB_COMPOSITOR=1; fi
         if [ -z "$NO_RGB_COMPOSITOR" ] && [ -x ./system/chtpm_rgb_render ]; then
             ./system/chtpm_rgb_render >/dev/null 2>&1 &
             RGB_PID=$!
@@ -317,7 +324,7 @@ EOSTATE
             (cd "$SESSION_DIR" 2>/dev/null && PRISC_PROJECT_ROOT="$SESSION_DIR" "$SCRIPT_DIR/ops/+x/ledger_append.+x" OFFLINE widget "$LEDGER_PROJECT_ID" "$SESSION_DIR" "$$" "Board Viewer" "pieces/system/bv_state.txt" >/dev/null 2>&1) || true
         fi
     }
-    trap 'mark_offline; kill "$RENDERER_PID" "$CHTPM_PID" "$GL_PID" "$RGB_PID" 2>/dev/null; kill_own_module; rm -rf "$SESSION_DIR"' EXIT INT TERM
+    trap 'cp -p "$SESSION_DIR/pieces/system/parser.log" "/tmp/bv-parser-$SESSION_ID.log" 2>/dev/null; mark_offline; kill "$RENDERER_PID" "$CHTPM_PID" "$GL_PID" "$RGB_PID" 2>/dev/null; kill_own_module; rm -rf "$SESSION_DIR"' EXIT INT TERM
 
     if [ "$PROFILE" = "widget" ]; then
         # Widget profile has NO foreground keyboard_input (GL owns

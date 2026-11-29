@@ -38,8 +38,8 @@ MANIFEST FORMAT (manifest.txt, one row per snapshot, in playback order):
 
 TTS (2026-08-25, direct instruction: "get tts output synch with the
 video that actually explains what the injection/harness is doing as it
-plays"): each caption is synthesized with edge_tts (same engine as
-1-1.HARNECIENT.SMOL/convert_one_session.py elsewhere in this house),
+plays"): each caption is synthesized with the pet voice
+(@.apps/pet-trainer/ops/pet_tts_local.py, Kokoro, offline),
 one clip per frame, silence-padded to exactly that frame's real hold
 duration so audio and video timing always match exactly. All
 intermediate audio files are deleted after muxing into
@@ -54,11 +54,12 @@ Usage:
 
 Requires: ffmpeg on PATH, Pillow (PIL) importable. Both confirmed present
 in this house's environment as of 2026-08-25. TTS additionally needs
-edge_tts + pydub importable (also confirmed present) - if either is
-missing, TTS is silently skipped with a warning, video still renders.
+pydub and the pet voice script. The --voice name is the edge-style
+name from voices.pdl (en-US-AnaNeural maps to af_heart). Edge speech
+answered HTTP 403 since 2026-10-12 and is not used. If the pet script
+or pydub is missing, TTS is skipped with a warning and the video still renders.
 """
 import argparse
-import asyncio
 import shutil
 import subprocess
 import sys
@@ -67,10 +68,13 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+# Pets speak through pet_tts_local.py (Kokoro, offline).
+PET_TTS = Path(__file__).resolve().parents[7] / "44.xyz.01.00" / "@.apps" / "pet-trainer" / "ops" / "pet_tts_local.py"
+if not PET_TTS.is_file():
+    PET_TTS = Path("/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/pet-trainer/ops/pet_tts_local.py")
 try:
-    import edge_tts
     from pydub import AudioSegment
-    TTS_AVAILABLE = True
+    TTS_AVAILABLE = PET_TTS.is_file()
 except ImportError:
     TTS_AVAILABLE = False
 
@@ -81,8 +85,27 @@ FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 CAPTION_BG = (16, 16, 16, 235)   # near-opaque dark strip, readable over any frame
 CAPTION_FG = (240, 240, 240, 255)
+# House palettes (owner 2026-11-18): --theme tearit = gold / red / light purple, tsots = black / red / yellow, harnecient (generic AI / harness decks) = green. Each is (caption strip bg, caption text, frame-number label, accent bar).
+# Default "plain" keeps the old dark strip so older decks re-render unchanged.
+THEMES = {
+    "plain":      {"bg": (16, 16, 16),   "fg": (240, 240, 240), "label": (150, 150, 150), "accent": None},
+    "tearit":     {"bg": (58, 36, 92),   "fg": (255, 215, 90),  "label": (196, 170, 240), "accent": (200, 32, 48)},
+    "tsots":      {"bg": (10, 10, 10),   "fg": (255, 222, 40),  "label": (214, 40, 48),   "accent": (214, 40, 48)},
+    "harnecient": {"bg": (8, 36, 20),    "fg": (200, 255, 214), "label": (80, 200, 120),  "accent": (40, 170, 90)},
+}
+THEME = THEMES["plain"]
 CAPTION_PAD = 18
 CAPTION_MIN_H = 90
+
+
+# Language rule (presentations standard 3b): a caption may be "SUBTITLE ## SPOKEN". The strip shows the SUBTITLE (e.g. Japanese, needs --font),
+# the voice speaks SPOKEN (e.g. English). With no " ## " the same text is shown and spoken, as before.
+NARRATOR_SHEET = None   # set by --narrator <faces sheet png>: second face of the top row (RPG Maker 144x144 cells), standard 3c
+def split_caption(caption: str):
+    if " ## " in caption:
+        shown, spoken = caption.split(" ## ", 1)
+        return shown.strip(), spoken.strip()
+    return caption, caption
 
 
 def parse_manifest(manifest_path: Path):
@@ -110,17 +133,32 @@ def parse_manifest(manifest_path: Path):
 
 
 def wrap_caption(caption: str, font: ImageFont.FreeTypeFont, max_width: int, draw: ImageDraw.ImageDraw):
-    # naive char-count wrap first, then verified/re-wrapped against real
-    # pixel width so long/short characters don't blow the frame
-    approx_chars = max(20, max_width // max(1, font.getlength("m")))
-    lines = textwrap.wrap(caption, width=int(approx_chars)) or [caption]
+    # Greedy fill against the REAL pixel width (2026-11-23). Words (split at spaces) fill each line; a word wider than a whole line (a URL, a path,
+    # or a long Japanese sentence, which has no spaces) is broken after the last character that fits. Nothing is ever cut: the old version
+    # wrapped by a character-count guess and then SHORTENED any line that was too wide and threw the tail away, so a long Japanese caption
+    # silently lost its last characters in every deck.
+    def fits(t):
+        return draw.textlength(t, font=font) <= max_width
     fixed = []
-    for line in lines:
-        while draw.textlength(line, font=font) > max_width and len(line) > 1:
-            # binary-shrink long unbroken tokens (urls/paths) rather than overflow
-            line = line[: len(line) - max(1, len(line) // 8)]
-        fixed.append(line)
-    return fixed
+    cur = ""
+    for word in (caption.split(" ") or [caption]):
+        trial = (cur + " " + word) if cur else word
+        if fits(trial):
+            cur = trial
+            continue
+        if cur:
+            fixed.append(cur)
+            cur = ""
+        while word and not fits(word) and len(word) > 1:
+            k = len(word) - 1
+            while k > 1 and not fits(word[:k]):
+                k -= 1
+            fixed.append(word[:k])
+            word = word[k:]
+        cur = word
+    if cur:
+        fixed.append(cur)
+    return fixed or [caption]
 
 
 def render_captioned_frame(src_path: Path, caption: str, target_w: int, out_path: Path, frame_no: int, total: int):
@@ -129,14 +167,18 @@ def render_captioned_frame(src_path: Path, caption: str, target_w: int, out_path
         new_h = int(img.height * (target_w / img.width))
         img = img.resize((target_w, new_h), Image.LANCZOS)
 
+    caption, _spoken = split_caption(caption)
+    face_w = 0
+    if NARRATOR_SHEET is not None:
+        face_w = 110   # the narrator sits LEFT of the words and the whole screen stays in frame (standard 3c)
     font = ImageFont.truetype(FONT_REGULAR, size=max(14, target_w // 60))
     label_font = ImageFont.truetype(FONT_BOLD, size=max(12, target_w // 80))
 
     draw_probe = ImageDraw.Draw(img)
-    max_text_w = img.width - 2 * CAPTION_PAD
+    max_text_w = img.width - 2 * CAPTION_PAD - face_w
     lines = wrap_caption(caption, font, max_text_w, draw_probe)
     line_h = font.getbbox("Ag")[3] + 6
-    caption_h = max(CAPTION_MIN_H, CAPTION_PAD * 2 + line_h * len(lines) + 22)
+    caption_h = max(CAPTION_MIN_H, CAPTION_PAD * 2 + line_h * len(lines) + 22, (110 + 20) if face_w else 0)
 
     total_h = img.height + caption_h
     # libx264 requires even width/height - round up and pad rather than
@@ -147,31 +189,34 @@ def render_captioned_frame(src_path: Path, caption: str, target_w: int, out_path
     canvas = Image.new("RGB", (canvas_w, total_h), (16, 16, 16))
     canvas.paste(img, (0, 0))
     draw = ImageDraw.Draw(canvas)
-    draw.rectangle([0, img.height, img.width, img.height + caption_h], fill=CAPTION_BG[:3])
+    draw.rectangle([0, img.height, img.width, img.height + caption_h], fill=THEME["bg"])
+    if THEME["accent"]:
+        draw.rectangle([0, img.height, img.width, img.height + 5], fill=THEME["accent"])
 
     label = f"{frame_no}/{total}"
-    draw.text((CAPTION_PAD, img.height + 10), label, font=label_font, fill=(150, 150, 150))
+    draw.text((CAPTION_PAD, img.height + 10), label, font=label_font, fill=THEME["label"])
 
     y = img.height + 10 + label_font.getbbox("Ag")[3] + 8
+    if face_w:
+        sheet = Image.open(NARRATOR_SHEET).convert("RGBA")
+        face = sheet.crop((144, 0, 288, 144)).resize((100, 100), Image.LANCZOS)
+        canvas.paste(face, (CAPTION_PAD, img.height + 16), face)
     for line in lines:
-        draw.text((CAPTION_PAD, y), line, font=font, fill=CAPTION_FG[:3])
+        draw.text((CAPTION_PAD + face_w, y), line, font=font, fill=THEME["fg"])
         y += line_h
 
     canvas.save(out_path)
 
 
-async def _synthesize_one(text: str, voice: str, out_path: Path):
-    communicate = edge_tts.Communicate(text, voice)
-    await communicate.save(str(out_path))
-
-
 def synthesize_caption(caption: str, voice: str, out_path: Path) -> float:
-    """Render caption to out_path via edge_tts, return its duration in
-    seconds (0.0 if synthesis produced nothing - e.g. empty caption)."""
-    asyncio.run(_synthesize_one(caption, voice, out_path))
-    if not out_path.exists() or out_path.stat().st_size == 0:
-        return 0.0
-    return len(AudioSegment.from_mp3(str(out_path))) / 1000.0
+    """Speak the caption with the pet voice. Returns seconds, or 0 if it wrote nothing."""
+    proc = subprocess.run(
+        [sys.executable, str(PET_TTS), "--voice", voice, "--text", caption, "--write-media", str(out_path)],
+        capture_output=True, text=True,
+    )
+    if proc.returncode != 0 or not out_path.exists() or out_path.stat().st_size == 0:
+        raise RuntimeError((proc.stderr or proc.stdout or "pet tts wrote nothing")[-300:])
+    return len(AudioSegment.from_file(str(out_path))) / 1000.0
 
 
 def title_from_feature_name(feature_dir: Path) -> str:
@@ -226,8 +271,7 @@ def build_video(feature_dir: Path, fps: int, width: int, use_tts: bool, voice: s
 
     do_tts = use_tts and TTS_AVAILABLE
     if use_tts and not TTS_AVAILABLE:
-        print("warning: --tts requested but edge_tts/pydub not importable - "
-              "rendering a silent video instead", file=sys.stderr)
+        print("warning: pet voice or pydub is missing - rendering a silent video", file=sys.stderr)
 
     rendered_dir = feature_dir / ".rendered_frames"
     if rendered_dir.exists():
@@ -246,16 +290,16 @@ def build_video(feature_dir: Path, fps: int, width: int, use_tts: bool, voice: s
 
         frame_secs = secs
         if do_tts:
-            audio_path = rendered_dir / f"frame_{i:03d}.mp3"
+            audio_path = rendered_dir / f"frame_{i:03d}.wav"
             try:
-                dur = synthesize_caption(caption, voice, audio_path)
+                dur = synthesize_caption(split_caption(caption)[1], voice, audio_path)
             except Exception as e:
                 print(f"warning: TTS failed for frame {i} ({e!r}) - frame will be silent", file=sys.stderr)
                 dur = 0.0
             frame_secs = max(secs, dur + 0.6 if dur > 0 else secs)
             clip = AudioSegment.silent(duration=0)
             if dur > 0 and audio_path.exists():
-                clip = AudioSegment.from_mp3(str(audio_path))
+                clip = AudioSegment.from_file(str(audio_path))
             pad_ms = int(frame_secs * 1000) - len(clip)
             if pad_ms > 0:
                 clip = clip + AudioSegment.silent(duration=pad_ms)
@@ -340,10 +384,19 @@ def main():
     ap.add_argument("--no-tts", dest="tts", action="store_false", default=True,
                      help="render a silent video (default: narrate captions via TTS)")
     ap.add_argument("--voice", default=DEFAULT_VOICE,
-                     help=f"edge_tts voice name (default: {DEFAULT_VOICE})")
+                     help=f"pet voice name, edge-style from voices.pdl (default: {DEFAULT_VOICE})")
+    ap.add_argument("--font", default=None, help="caption font file (a .ttf or .ttc); needed for Japanese or Chinese captions, the default DejaVuSans has no CJK glyphs (e.g. /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc)")
+    ap.add_argument("--narrator", default=None, help="RPG Maker faces sheet png; shows its second top-row face left of the caption (standard 3c)")
+    ap.add_argument("--theme", default="plain", choices=sorted(THEMES), help="caption palette: tearit (gold/red/light purple), tsots (black/red/yellow), harnecient (green), plain (old dark strip)")
     ap.add_argument("--title", default=None,
                      help="YouTube-ready title (default: derived from the feature dir name)")
     args = ap.parse_args()
+    global THEME, NARRATOR_SHEET
+    THEME = THEMES[args.theme]
+    NARRATOR_SHEET = args.narrator
+    if args.font:
+        global FONT_REGULAR, FONT_BOLD
+        FONT_REGULAR = FONT_BOLD = args.font
     build_video(args.feature_dir.resolve(), args.fps, args.width, args.tts, args.voice, args.title)
 
 

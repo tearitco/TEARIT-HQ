@@ -1,0 +1,73 @@
+--- pchq-board.xhtpm  pid 3352222  2026-11-28 21:34:13 ---
+[POOL] elements 228/1024
+[ZOOM] page=100%
+--- page: main ---
+rpg-edit-hq board
+      [ ] 1. In: off
+      [ ] 2. book:Teropoly ▾
+      [ ] 3. page:play ▾
+      [ ] 4. Menu ▾
+      [ ] 5. Pals ▾
+      [ ] 6. palettes ▾
+      [ ] 7. Tools ▾
+      [ ] 8. chat: h-ai ▾
+      [ ] 9. Shop ▾
+      [ ] 10. Coin shop 50c ▾
+      [ ] 11. * Player: playing ▾
+      [ ] 12. D9061 12:43 ▾
+      [ ] 13. db ▾
+      [ ] 14. Settings ▾
+          !%10
+          Engine: ON
+      [>] 21. INT on/off (arrow keys drive a pet)
+      [ ] 22. rogue [live]
+      [ ] 23. Play
+      [ ] 24. Stop
+      [ ] 25. blueprintz
+      [ ] 26. Save (slot 1)
+      [ ] 27. Load (slot 1)
+      [ ] 28. Synch (desk to game)
+      [ ] 29. Synch (game to desk)
+      [ ] 30. - cancel -
+            . pets · 500c
+        [ ] 31. _
+            Player: playing
+            Teropoly players
+            pets play, you watch or take a seat
+            Stop freezes, Play resumes
+        [ ] 32. * > p1 A $1160
+        [ ] 33. p2 B $730
+        [ ] 34. p3 C $530
+        [ ] 35. _
+            TEROPOLY table talk
+            B offered A: $20 for
+            Golden Row (offer #3)
+            A countered B: Golden
+            Row for $30 (offer #4)
+            A amended offer #4:
+            Golden Row for $20
+            A cancelled offer #4
+            B rolled 8: Spiral Line
+            IV (rent $50 to C)
+            C is up (round 4)
+            C rolled 9: Spiral Tithe
+            (Start bonus +$200, tax
+            $200)
+            A is up (round 5)
+        [ ] 36. > 
+            . TEROPOLY classic
+            your turn, A: use the buttons
+            r5 pre  p1 A RUNNING
+        [ ] 37. Roll
+        [ ] 38. Trade...
+        [ ] 39. speed: normal
+        [ ] 40. New game
+        [ ] 41. Close
+        [ ] 42. Find me
+        ents
+    [ ] 15. pets
+    [ ] 16. stamps
+    [ ] 17. palettes
+    [ ] 18. chat
+    [ ] 19. hb
+    [ ] 20. >p1 1420   p2 1560   p3 1570

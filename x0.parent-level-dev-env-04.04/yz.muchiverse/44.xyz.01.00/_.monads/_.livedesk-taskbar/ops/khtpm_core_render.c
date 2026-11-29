@@ -178,6 +178,7 @@ static void kh_open_cli_io_context_menu(Elem *target, int win_px, int win_py); /
 static void kh_poll_cli_io_ctxmenu_action(void); /* fwd - hq_idle_tick() polls this; defined near kh_open_cli_io_context_menu */
 static pid_t g_khtpm_menu_pid; /* fwd - hq_idle_tick() reaps this; real definition (with initializer) near launch_khtpm_menu() */
 static int kh_key_history_code(KeySym ks, char ch); /* fwd - handle_key()'s interact-relay forward uses it before its real definition, near kh_capture_key */
+static void desktop_sound_action(const char *house_root, const char *action); /* fwd - dispatch()'s SOUND_* settings handler, defined after desktop_toggle_click_two_step */
 static void desktop_toggle_click_two_step(const char *house_root); /* fwd - dispatch()'s CLICK_TWOSTEP_TOGGLE handler uses it before its real definition, near desktop_load_click_two_step */
 static void desktop_set_font_scale(const char *house_root, int pct); /* fwd - dispatch()'s UI_SCALE_MINUS/PLUS handlers */
 static void desktop_set_grid_cell(const char *house_root, int px); /* fwd - GRID_CELL_MINUS/PLUS, desk_grid.pdl cell_px */
@@ -250,6 +251,63 @@ static Elem *g_elem_pool_target = g_pool;
 static int *g_elem_n_target = &g_n_elems;
 static char g_package_dir[PATH_BUF];
 static char g_house_root[PATH_BUF];
+
+/* UI sound cues (BOOK 19.audio/UI-SOUNDS-AND-STARTUP-DESIGN.md, step U3, 2026-10-23). The render loop never plays or forks: a cue is ONE short append of
+ * `<CLOCK_MONOTONIC ms> <pid> <name>` to <house>/#.desktop/ui_cue.txt, which the separate ui_sound_player process (&.widgits/ui-sounds) reads and plays. Keys in
+ * hq_ui.pdl, live-reloaded with the others: sound_enabled (1), sound_ui (1), sound_relay (0 = input written by the agent relay is silent, so tests are quiet; a REAL
+ * click mirrored through the same file carries the `real` tag and is not silenced). LYFEDESK_MUTE=1 in the environment mutes this process. At most one cue per 25 ms per
+ * process (the player also coalesces across processes), and nothing is appended once the file passes 256 KB (the player truncates at 64 KB; a missing player must not
+ * let it grow without bound). Volume, theme and the per-category switches are the PLAYER's business. */
+static int g_sound_enabled = 1, g_sound_ui = 1, g_sound_relay = 0, g_cue_relay = 0;
+/* The player is normally started by autostart (LAUNCH ui-sounds), but a desktop that was never reset since the sounds were added has none, and cues would pile up unheard.
+ * So a process that is about to write a cue checks (at most once a minute) whether state/player.pid names a live process and, if not, starts &.widgits/ui-sounds/start_player.sh run
+ * detached (double fork, no wait). The script is a singleton, so several windows racing is harmless; `run` does not play the startup chime. */
+static void ui_player_ensure(void) {
+    char pidf[PATH_BUF], script[PATH_BUF];
+    snprintf(pidf, sizeof(pidf), "%s/&.widgits/ui-sounds/state/player.pid", g_house_root);
+    snprintf(script, sizeof(script), "%s/&.widgits/ui-sounds/start_player.sh", g_house_root);
+    if (access(script, X_OK) != 0) return;
+    FILE *f = fopen(pidf, "r");
+    long pid = 0;
+    if (f) { if (fscanf(f, "%ld", &pid) != 1) pid = 0; fclose(f); }
+    if (pid > 1 && kill((pid_t)pid, 0) == 0) return;
+    pid_t c = fork();
+    if (c < 0) return;
+    if (c == 0) {
+        if (fork() != 0) _exit(0);
+        setsid();
+        int dn = open("/dev/null", O_RDWR);
+        if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); }
+        execl("/bin/bash", "bash", script, "run", (char *)NULL);
+        _exit(127);
+    }
+    int st;
+    waitpid(c, &st, 0);
+}
+static int g_skip_activate_cue = 0;   /* set by a handler that plays its own cue, so the generic activate cue after it is not added on top */
+static void ui_cue_ex(const char *name, int force) {
+    if (!g_sound_enabled || !g_sound_ui || (g_cue_relay && !g_sound_relay) || !g_house_root[0]) return;
+    static int env_mute = -1;
+    if (env_mute < 0) { const char *e = getenv("LYFEDESK_MUTE"); env_mute = (e && *e && *e != '0'); }
+    if (env_mute) return;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    long ms = (long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+    static long last_ms = -1000;
+    if (!force && ms - last_ms < 25) return;
+    last_ms = ms;
+    static long player_check_ms = -1000000;
+    if (ms - player_check_ms > 60000) { player_check_ms = ms; ui_player_ensure(); }
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/ui_cue.txt", g_house_root);
+    struct stat st;
+    if (stat(path, &st) == 0 && st.st_size > 262144) return;
+    char buf[96];
+    int n = snprintf(buf, sizeof(buf), "%ld %d %s\n", ms, (int)getpid(), name);
+    int fd = open(path, O_WRONLY | O_APPEND | O_CREAT, 0644);
+    if (fd >= 0) { ssize_t w = write(fd, buf, (size_t)n); (void)w; close(fd); }
+}
+static void ui_cue(const char *name) { ui_cue_ex(name, 0); }
 static char g_chtpm_path[PATH_BUF];  /* real, generic (2026-08-31) - the real .chtpm this process was launched against, kept for the generic live-reparse capability below */
 
 /* Entity-menu identity strip for the title bar (2026-09-09, direct
@@ -429,6 +487,10 @@ static int g_dock_dd_drag = 0;   /* 1 while button 1 drags the thumb / track of 
  * the in-window dropdowns (pc-hq tabs). Live: the loader re-runs on the hq_ui_pdl_changed marker. Debug sheet:
  * 08-roadmap/design-docs/DROPDOWN-SCROLL-DEBUG-SHEET.md. */
 static int g_dropdown_max_rows = 0;
+/* POINTER MARKER (owner 2026-11-04: "there should also be a light/cursor on screen where the mouse is; and we will work together to calibrate mouse position"): hq_ui.pdl
+ * `show_pointer=1` draws a crosshair + ring at the live pointer over a <canvas>, and a small square at the last click this window published (the numbers the 3D engine picks
+ * from). OFF by default: it costs one redraw per ~2 px of pointer travel over the canvas while on. */
+static int g_show_pointer = 0, g_ptr_x = -1, g_ptr_y = -1, g_last_click_x = -1, g_last_click_y = -1;
 /* Long dock dropdown furniture: a DD_STRIP_W-wide strip right of the rows holds numbered ^ / v arrows (nav items, like the
  * generic scrollbar's) at its ends and the thumb track between them. */
 #define DD_STRIP_W 62
@@ -709,6 +771,7 @@ static void load_theme_colors(void) {
     FILE *f = fopen(path, "r");
     if (!f) return;
     char line[PATH_BUF];
+    char acc_over[16] = "";      /* optional `COLOR | accent | #rrggbb` row (2026-11-15, owner: the brand video must be yellow/black or black/red, never blue): wins over the derived accent below */
     while (fgets(line, sizeof(line), f)) {
         if (strncmp(line, "COLOR", 5) != 0) continue;
         char *p = strchr(line, '|');
@@ -730,13 +793,14 @@ static void load_theme_colors(void) {
         if (v[0] != '#') continue;
         if (strcmp(key, "bg") == 0) snprintf(g_theme_bg, sizeof(g_theme_bg), "%s", v);
         else if (strcmp(key, "fg") == 0) snprintf(g_theme_fg, sizeof(g_theme_fg), "%s", v);
+        else if (strcmp(key, "accent") == 0 && strlen(v) == 7) snprintf(acc_over, sizeof(acc_over), "%s", v);
     }
     fclose(f);
     /* g_theme_accent tracks g_theme_fg (a +150deg hue rotation - roughly
      * opposite-ish on the wheel without landing exactly on the
      * mathematical complement, which for some hues reads as muddy) -
      * recomputed every time the theme reloads, same as bg/fg. */
-    snprintf(g_theme_accent, sizeof(g_theme_accent), "%s", kh_hue_rotate_hex(g_theme_fg, 150.0));
+    snprintf(g_theme_accent, sizeof(g_theme_accent), "%s", acc_over[0] ? acc_over : kh_hue_rotate_hex(g_theme_fg, 150.0));
 }
 
 static double load_theme_opacity(void) {
@@ -953,6 +1017,22 @@ static pid_t launch_module(const char *src, const char *house_root, const char *
         if (house_root)   setenv("KHTPM_HOUSE", house_root, 1);
         if (package_dir) { setenv("KHTPM_PKG", package_dir, 1);
                            setenv("PRISC_PROJECT_ROOT", package_dir, 1); }
+        /* Process registry (AGENTS.md: every process the house starts is registered in a file, BEFORE it does any work): this module records ITSELF, owned by this
+         * renderer (getppid), so closing the window ends its manager and a stray one shows up in the audit. Plain fork/exec of the one op, no shell; a missing op or
+         * house_root is not an error. */
+        if (house_root && *house_root) {
+            char op[2200], me[32], ow[32]; const char *base = strrchr(argv[0], '/'); base = base ? base + 1 : argv[0];
+            snprintf(op, sizeof op, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", house_root);
+            snprintf(me, sizeof me, "%ld", (long)getpid()); snprintf(ow, sizeof ow, "%ld", (long)getppid());
+            if (access(op, X_OK) == 0) {
+                pid_t rp = fork();
+                if (rp == 0) {
+                    execl(op, op, house_root, "register", me, "owner", ow, "manager", "window-module", base, (char *)NULL);
+                    _exit(127);
+                }
+                if (rp > 0) { int rst; waitpid(rp, &rst, 0); }
+            }
+        }
         execv(argv[0], argv);
         _exit(1);
     } else if (pid < 0) {
@@ -1984,6 +2064,12 @@ static const char *kh_get_var(const char *name) {
         static char kh_pidbuf[16];
         snprintf(kh_pidbuf, sizeof(kh_pidbuf), "%d", (int)getpid());
         return kh_pidbuf;
+    }
+    /* ${PID4} = the LAST FOUR digits of that pid, zero-padded (D167, owner 2026-11-28: the strip cell next to the % is supposed to show only the last 4; a 6 or 7 digit pid wrapped inside the cell and pushed the % out of sight). Same shape as the entity window ident (g_entity_ident uses getpid() % 10000). ${PID} stays the full pid for anything that needs the real one. */
+    if (strcmp(name, "PID4") == 0) {
+        static char kh_pid4buf[8];
+        snprintf(kh_pid4buf, sizeof(kh_pid4buf), "%04d", (int)getpid() % 10000);
+        return kh_pid4buf;
     }
     if (strcmp(name, "ARG3") == 0) return g_arg3_dir;
     for (int i = 0; i < g_kh_nvars; i++)
@@ -3679,6 +3765,8 @@ static int reparse_chtpm_if_changed(void) {
                 }
             }
         }
+        /* 2026-11-16 (Texting): the phone windows use a <page>, not a <panel>, so the same class on a PAGE-level scrolllist starts it at the top too (the Texting contacts/search/thread lists). No existing window has the class there, so nothing else changes. */
+        { Elem *pg = find_by_tag(new_window, "page"); if (pg) { int i, j; for (i = 0; i < pg->n_children; i++) { Elem *c = pg->children[i]; if (strcmp(c->tag, "scrolllist") != 0) continue; for (j = 0; j < c->n_classes; j++) if (strcmp(c->classes[j], "from-top") == 0) g_default_scrolllist_scroll = 0; } } }
     }
     /* FIND IN PAGE: the other half of the promise the reset above makes
      * ("a content change should re-search"). It has to run HERE - once the
@@ -4107,6 +4195,7 @@ static XftDraw *xftdraw_buf;
 static Colormap cmap;
 static XftFont *font_ui;
 static int g_win_x = 300, g_win_y = 300;
+static int g_inst_pos_set = 0;      /* 1 once <instance>/window_pos.txt placed this window: the layouts that hard-set a default x must leave it alone */
 /* g_win_w/g_win_h are NOT static: khtpm_render_core.c's css_layout_pass()
  * reads them via `extern int g_win_w, g_win_h` (three sites: position:fixed,
  * position:absolute top/left clamping, and its flex/grid budget caps). This
@@ -4191,6 +4280,8 @@ static int g_headless = 0;
 static struct timespec g_map_time;
 #define PHANTOM_CLICK_GUARD_MS 150
 static int g_focus_nav = 1;
+static int g_focus_zero = 0;      /* 2026-11-15: the bar's nav-zero cell is focused (typed 0): only meaningful while g_focus_nav == 0, so any nav move ends it; Enter then runs the cell */
+static int g_zero_seen = -1;      /* the manager cursor first seen after the zero focus was set; a different value later means the user moved on (terminal-relay keys only reach the manager) */
 static int g_n_nav = 0;
 static Elem *g_nav[MAX_ELEMS];
 /* REAL, NEW 2026-09-14 (generic `<bar>` click-to-seek) - the raw
@@ -4292,6 +4383,35 @@ static void kh_ui_apply_scale(void);
  * site). Loaded by desktop_load_click_two_step() below, same file/same
  * function font_scale already uses - one settings reload path, not two. */
 static char g_ui_font_family[64] = "M+ 1m"; /* GameFont: RPG Maker's own font is the house default (owner 2026-10-08), registered by kh_bar_skin_load() */
+/* ONE font cache for the whole window (owner 2026-10-22, "check cpu... make sure we fix that everywhere"). draw (khtpm_draw_core.c font_for), text measurement (kh_measure_text_px) and the
+ * dock font each kept their OWN single slot, so a window that alternates two font specs (regular / bold, two sizes - every board) closed and re-opened a font through fontconfig on every label:
+ * a SIGPROF sampler on the live rpg-edit board window put font_for -> XftFontOpenName -> FcFontMatch at 55 percent of its CPU. One slot per distinct spec (a window uses a handful); only past
+ * KH_FONT_CACHE_N distinct specs is the oldest slot closed and reused. Callers must NOT XftFontClose() the result. */
+#define KH_FONT_CACHE_N 48
+static XftFont *kh_font_cached(const char *spec, const char *fallback) {
+    static char specs[KH_FONT_CACHE_N][128];
+    static XftFont *fonts[KH_FONT_CACHE_N];
+    static int nfonts = 0, last_hit = 0, evict = 0;
+    if (nfonts && strcmp(specs[last_hit], spec) == 0) return fonts[last_hit];
+    for (int i = 0; i < nfonts; i++) if (strcmp(specs[i], spec) == 0) { last_hit = i; return fonts[i]; }
+    XftFont *f = XftFontOpenName(dpy, screen, spec);
+    if (!f && fallback) f = XftFontOpenName(dpy, screen, fallback);
+    int slot;
+    if (nfonts < KH_FONT_CACHE_N) slot = nfonts++;
+    else { slot = evict; evict = (evict + 1) % KH_FONT_CACHE_N; if (fonts[slot]) XftFontClose(dpy, fonts[slot]); }
+    snprintf(specs[slot], sizeof(specs[slot]), "%s", spec);
+    fonts[slot] = f; last_hit = slot;
+    return f;
+}
+/* PRESENT: every window shows its back buffer with ONE server-side XCopyArea (owner 2026-10-22: "make the default the most efficient. efficiency is speed"). It was XGetImage + XPutImage: the whole
+ * buffer (about 5.6 MB for a board window) read back through the X socket and sent straight back on every redraw. A SIGPROF sampler on the live rpg-edit board window had that at 32 percent of its CPU;
+ * with the copy the same window settles at about 8 percent instead of 13-14, pixel-identical in a screenshot. KH_PRESENT_XGETIMAGE=1 brings the old path back (for a server where the copy misbehaves). */
+static void kh_present(Pixmap src, Window dst, GC pgc, int w, int h) {
+    static int old_path = -1; if (old_path < 0) old_path = getenv("KH_PRESENT_XGETIMAGE") != NULL;
+    XImage *frame = old_path ? XGetImage(dpy, src, 0, 0, (unsigned)w, (unsigned)h, AllPlanes, ZPixmap) : NULL;
+    if (frame) { XPutImage(dpy, dst, pgc, frame, 0, 0, 0, 0, (unsigned)w, (unsigned)h); XDestroyImage(frame); }
+    else XCopyArea(dpy, src, dst, pgc, 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+}
 /* Curated font-family picker list (Settings' own "Font -/+ " cycle) -
  * real fontconfig names, real TrueType fonts already covered by this
  * house's own font stack (fontconfig substitutes a close match for any
@@ -4329,8 +4449,11 @@ static void dock_relay_focus_code(int code) {
     FILE *hf = fopen(hist, "a");
     if (hf) { fprintf(hf, "%d\n", code); fclose(hf); }
 }
+static void dispatch(const char *action);      /* defined further down */
 static int click_focus_then_activate(Elem *hit) {
     if (!hit) return 0;
+    /* a nav-zero cell (the bar's plus-phone cell) follows the STANDARD two-step (owner 2026-11-16: it fired at once and did not move nav): the first click moves focus to it (like typing 0), a click while it is focused runs it */
+    if (elem_has_class(hit, "nav-zero") && hit->onclick[0]) { if (g_focus_zero && g_focus_nav == 0) { g_focus_zero = 0; g_focus_nav = 1; dispatch(hit->onclick); return 0; } g_focus_zero = 1; g_zero_seen = -1; g_focus_nav = 0; return 1; }
     if (window_is_dock() && strncmp(hit->onclick, "DDSCROLL:", 9) == 0) {
         /* the long dropdown's ^ / v: scroll on the first click. They are not rows the strip manager knows, so the generic
          * "first click = focus + relay focus code 6000+n" step made the manager reset focus to row 1 (owner: "jumping
@@ -4774,8 +4897,7 @@ static int elem_has_class(Elem *e, const char *cls) {
 #define WM_DEFAULT_PCT_H 67
 
 
-/* Real, single-slot font cache for text measurement, ported verbatim
- * (khtpm-merge-how2.md §3.2's own cache pattern, already proven). */
+/* Text measurement through the shared multi-entry font cache kh_font_cached() above (it was a single-slot cache of its own). */
 static int kh_measure_text_px(const CssStyle *st, const char *text) {
     if (g_headless) {
         /* no Xft without a display - estimate: ~0.55em advance per
@@ -4794,18 +4916,7 @@ static int kh_measure_text_px(const CssStyle *st, const char *text) {
     int size = zoomed(st->has_font_size ? st->font_size : 12);
     snprintf(spec, sizeof(spec), "%s:pixelsize=%d%s", fam, size, (st->has_font_weight && st->font_weight_bold) ? ":bold" : "");
 
-    static char cached_spec[128] = "";
-    static XftFont *cached_font = NULL;
-    XftFont *f;
-    if (cached_font && strcmp(cached_spec, spec) == 0) {
-        f = cached_font;
-    } else {
-        if (cached_font) XftFontClose(dpy, cached_font);
-        f = XftFontOpenName(dpy, screen, spec);
-        if (!f) f = XftFontOpenName(dpy, screen, "DejaVu Sans:pixelsize=10");
-        cached_font = f;
-        snprintf(cached_spec, sizeof(cached_spec), "%s", spec);
-    }
+    XftFont *f = kh_font_cached(spec, "DejaVu Sans:pixelsize=10");
     if (!f) return (int)strlen(text) * 8;
     XGlyphInfo ext;
     XftTextExtentsUtf8(dpy, f, (const FcChar8 *)text, (int)strlen(text), &ext);
@@ -5477,6 +5588,13 @@ static int kh_session_display_path(const char *name, char *out, size_t cap) {
     const char *s = kh_get_var("bv_session"); if (!s || !s[0]) return 0;
     snprintf(out, cap, "%s/pieces/display/%s", s, name); return 1;
 }
+/* Which canvas-size file THIS window may write (2026-11-17, phone-embedded editor S0, BOOK 16.game/PLUS-PHONE-RPG-EDIT-EMBEDDED-DESIGN-2026-11-17.md): any window that has a bv_session var writes its OWN session copy (a phone screen hosting an engine session reports its canvas the same way the pc-hq board does); the house-wide
+ * #.desktop/pchq_board_view.txt stays the pc-hq board's alone (another canvas window writing it made the board's 3D frame flip size every pass). Returns 0 when the window may write none. */
+static int kh_canvas_size_path(char *out, size_t cap) {
+    if (kh_session_display_path("board_view.txt", out, cap)) return 1;
+    if (kh_is_pchq_board()) { snprintf(out, cap, "%s/#.desktop/pchq_board_view.txt", g_house_root); return 1; }
+    return 0;
+}
 static int g_win_resizing = 0;
 /* Overlay chrome (IN-GAME-LAYOUTS-PLAN.md 4c): an overlay row with class ov-chrome whose FIRST child is a
  * <text class="ov-title"> can be dragged by that title with the mouse (class ov-slide-x: sideways only,
@@ -5795,10 +5913,44 @@ static int kh_sbar_track_at(int x, int y) {
     return -1;
 }
 
+/* 2026-11-04 ("thumb is misplaced again on book, it is in the middle instead of on the right"): a sidebar's own scrollbar (track + its ^/v nav badges) was painted AFTER an open
+ * dropdown and showed through the middle of the menu. A bar whose track lies under the open dropdown's rows is hidden while the dropdown is open (the dropdown's own bar sits to the
+ * right of its rows, so it is never under them). Called before the frame serialisation (the arrows are drawn from it) and again by draw_generic_scrollbars. */
+static int kh_sbar_under_dropdown(int i) {
+    if (i < 0 || i >= g_n_generic_sbars || g_dock_drop_lo < 1 || g_dock_drop_hi < g_dock_drop_lo || g_dock_drop_hi > g_n_nav) return 0;
+    GenericScrollBar *b = &g_generic_sbars[i];
+    for (int k = g_dock_drop_lo; k <= g_dock_drop_hi; k++) {
+        Elem *r = g_nav[k - 1];
+        if (!r || r->w <= 0 || r->y < 0) continue;
+        if (b->track_x + b->track_w > r->x && b->track_x < r->x + r->w && b->track_y + b->track_h > r->y && b->track_y < r->y + r->h) {
+            if (i < 8) { g_sbar_up_elem[i].w = 0; g_sbar_down_elem[i].w = 0; }
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void kh_draw_pointer_marker(void) {
+    if (!g_show_pointer) return;
+    XSetLineAttributes(dpy, gc, 1, LineSolid, CapButt, JoinMiter);
+    if (g_last_click_x >= 0) {      /* the last published click: an orange square (where the engine thinks you clicked) */
+        XSetForeground(dpy, gc, alloc_pixel("#ff8800")); XDrawRectangle(dpy, buf, gc, g_last_click_x - 5, g_last_click_y - 5, 10, 10);
+    }
+    if (g_ptr_x >= 0) {      /* the live pointer: crosshair + ring, black under magenta so it reads on any picture */
+        for (int pass = 0; pass < 2; pass++) {
+            XSetForeground(dpy, gc, alloc_pixel(pass ? "#ff40ff" : "#000000")); int o = pass ? 0 : 1;
+            XDrawLine(dpy, buf, gc, g_ptr_x - 14 + o, g_ptr_y + o, g_ptr_x + 14 + o, g_ptr_y + o);
+            XDrawLine(dpy, buf, gc, g_ptr_x + o, g_ptr_y - 14 + o, g_ptr_x + o, g_ptr_y + 14 + o);
+            XDrawArc(dpy, buf, gc, g_ptr_x - 8 + o, g_ptr_y - 8 + o, 16, 16, 0, 360 * 64);
+        }
+    }
+}
+
 static void draw_generic_scrollbars(void) {
     int i;
     for (i = 0; i < g_n_generic_sbars; i++) {
         GenericScrollBar *b = &g_generic_sbars[i];
+        if (kh_sbar_under_dropdown(i)) continue;      /* 2026-11-04: see kh_sbar_under_dropdown */
         if (g_sbar_track != 0) {
             XSetForeground(dpy, gc, alloc_pixel("#2a2a2a"));
             XFillRectangle(dpy, buf, gc, b->track_x, b->track_y,
@@ -5853,6 +6005,8 @@ static int g_default_has_sidebar_panel = 0;
  * needing the <sidebar>+<panel> structure that flag is tied to. Set
  * once from the window class in main(). */
 static int g_default_persistent = 0;
+/* a real app window for the taskbar: has an entry, minimizes, restores. Sidebar+panel windows always did; persistent grid windows (class database-window / palettes-pal, e.g. the settings window) were drawn a "_" button that silently did nothing (owner 2026-11-02). */
+#define HQ_APP_WINDOW() (g_default_has_sidebar_panel || g_default_persistent)
 /* REAL, NEW 2026-09-09 - leftmost x of the has_canvas layout's template
  * chrome trio (x / ! / _), captured during layout (post window-frame
  * shift). The ButtonPress drag-start zone uses it to know which part of
@@ -5917,7 +6071,7 @@ static int kh_layout_tabbar_wrap(Elem *tabbar, int x0, int y0) {
         Elem *tab = tabbar->children[i];
         if (strcmp(tab->tag, "tab") != 0) continue;
         css_compute_style(&g_sheet, tab->tag, tab->id, tab->classes, tab->n_classes, 0, &tab->style);
-        int tw = scaled(52);
+        int tw = elem_has_class(tab, "no-nav") ? scaled(14) : scaled(52);      /* class="no-nav": a display-only tab (no badge, no number): narrower */
         if (font_ui && tab->label[0]) {
             XGlyphInfo gi;
             XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)tab->label, (int)strlen(tab->label), &gi);
@@ -5929,6 +6083,7 @@ static int kh_layout_tabbar_wrap(Elem *tabbar, int x0, int y0) {
             rows++;
         }
         tab->x = tx; tab->y = ty; tab->w = tw; tab->h = th;
+        if (elem_has_class(tab, "no-nav")) { tab->nav_index = 0; tx += tw + scaled(3); continue; }      /* display-only tab: not in g_nav[], so the typed digits of the others are unchanged (owner 2026-11-16: the app name in the phone chrome row is not a control) */
         tab->nav_index = ++g_n_nav;
         g_nav[g_n_nav - 1] = tab;
         tx += tw + scaled(3);
@@ -6209,6 +6364,19 @@ static int scroll_row_span(const Elem *c, int w) {
         return span < 1 ? 1 : span;
     }
     return 1;
+}
+/* canvas-overlay text rows that WRAP (owner 2026-11-04/05: "wrap should be auto"): a <text class="ov-wraptext"> in an overlay gets as many ROW_H rows as its label needs at the column width, the popup grows to fit, and the rows below move down (no overlap). OPT-IN per row: every other overlay <text> keeps exactly one row. Uses scroll_row_span() = the same greedy wrap the draw uses. */
+static int kh_ov_text_rows(const Elem *t, int colw, int pad4) {
+    if (!t || strcmp(t->tag, "text") != 0 || !elem_has_class((Elem *)t, "ov-wraptext")) return 1;
+    int r = scroll_row_span(t, colw - 2 * pad4); return r < 1 ? 1 : (r > 8 ? 8 : r);      /* capped at 8 rows: a runaway label cannot fill the canvas */
+}
+/* ESC FIRST (owner 2026-11-05, "esc to leave the xelector, stay In till esc is pressed again"): a board may publish <dir of this window's .xhtpm>/state/esc_first.txt = ONE decimal key code. The next Esc in an engaged Interact window sends THAT code to the game relay instead of Esc, and deletes the file (one shot), so the TPMOS parser never sees the Esc and Interact stays on; with no file Esc is forwarded as always. Generic: this file knows nothing about what the code does (the editor publishes the xelector's release key while something is possessed; petslike_core.c publish_esc_first). Read only on an Esc press, no idle cost. Returns the code (1..255) or 0. */
+static int kh_esc_first_code(void) {
+    char dir[PATH_BUF], p[PATH_BUF + 32]; snprintf(dir, sizeof(dir), "%s", g_chtpm_path); char *sl = strrchr(dir, '/'); if (!sl) return 0; *sl = '\0';
+    snprintf(p, sizeof(p), "%s/state/esc_first.txt", dir);
+    FILE *f = fopen(p, "r"); if (!f) return 0; int c = 0; if (fscanf(f, "%d", &c) != 1) c = 0; fclose(f);
+    unlink(p);      /* consumed even when unreadable: a bad file must not trap Esc */
+    return (c > 0 && c < 256) ? c : 0;
 }
 
 static void layout_scroll_sprite_grid_row(Elem *row, int x, int y, int w, int h_box, int visible, int *out_lo, int *out_hi) {
@@ -6568,9 +6736,15 @@ static void layout_toolbar_row(Elem *row, int x, int y, int w) {
     }
 }
 
+static void layout_dropdown_overlays(Elem *container, int x, int w);
 static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int w, int h, int *scroll, int *out_lo, int *out_hi) {
     int composer_rows = 0;
     Elem *scrolllist = NULL;
+    /* 2026-11-15 (owner: every phone window keeps the top and bottom toolbar, "exactly how it works in rpg-edit, lyfedesk"): a direct child <item class="bar-top"> / "bar-bottom" is a full-width band pinned to the top / bottom edge of this container, OUT of the flow; the rows and the scrolllist then fill what is left. Same classes the swatch-grid path already honours. Idempotent: positions come only from x/y/w/h given here. A band with a label is a nav item (so its action is reachable), an empty one is not. */
+    Elem *kh_bt = NULL, *kh_bb = NULL;
+    for (int i = 0; i < container->n_children; i++) { Elem *c = container->children[i]; if (strcmp(c->tag, "item") != 0) continue; if (elem_has_class(c, "bar-top") && !kh_bt) kh_bt = c; else if (elem_has_class(c, "bar-bottom") && !kh_bb) kh_bb = c; }
+    if (kh_bt) { css_compute_style(&g_sheet, kh_bt->tag, kh_bt->id, kh_bt->classes, kh_bt->n_classes, 0, &kh_bt->style); int bh = (kh_bt->style.has_height && !kh_bt->style.height_is_pct) ? kh_bt->style.height : 28; kh_bt->x = x; kh_bt->y = y; kh_bt->w = w; kh_bt->h = bh; kh_bt->nav_index = 0; if (kh_bt->label[0]) { kh_bt->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = kh_bt; } y += bh + 2; h -= bh + 2; }
+    if (kh_bb) { css_compute_style(&g_sheet, kh_bb->tag, kh_bb->id, kh_bb->classes, kh_bb->n_classes, 0, &kh_bb->style); int bh = (kh_bb->style.has_height && !kh_bb->style.height_is_pct) ? kh_bb->style.height : 28; kh_bb->x = x; kh_bb->y = y + h - bh; kh_bb->w = w; kh_bb->h = bh; kh_bb->nav_index = 0; if (kh_bb->label[0]) { kh_bb->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = kh_bb; } h -= bh + 2; }
     for (int i = 0; i < container->n_children; i++) {
         Elem *c = container->children[i];
         /* REAL, NEW 2026-09-01 (direct instruction: "build word-wrap/
@@ -6604,6 +6778,7 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
     int y_cursor = y;
     for (int i = 0; i < container->n_children; i++) {
         Elem *c = container->children[i];
+        if (c == kh_bt || c == kh_bb) continue;      /* pinned bands, placed above */
         /* REAL, NEW 2026-09-03 - a dropdown-child never consumes fixed-
          * row space of its own; it's positioned as a real overlay,
          * relative to its trigger, in the dedicated pass right after
@@ -6792,6 +6967,22 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
      * the active scope): positioned off-screen, same -100000 sentinel
      * this file's own hidden-element convention already uses
      * everywhere else - real, not just invisible-but-still-clickable. */
+    layout_dropdown_overlays(container, x, w);      /* the pass that used to sit here, now shared with flat pages */
+    if (scrolllist) {
+        int list_h = (y + h) - y_cursor - composer_h;
+        scrolllist->x = x; scrolllist->y = y_cursor; scrolllist->w = w; scrolllist->h = list_h > 0 ? list_h : 0;
+        css_compute_style(&g_sheet, scrolllist->tag, scrolllist->id, scrolllist->classes, scrolllist->n_classes, 0, &scrolllist->style);
+        layout_scroll_region(scrolllist, x, y_cursor, w, list_h, scroll, out_lo, out_hi);
+    } else if (out_lo && out_hi) {
+        /* No nested scrolllist - container has no scrollable region of
+         * its own (e.g. sidebar with no sessions yet, or a page that
+         * only ever needed fixed rows). [0,0] matches layout_scroll_
+         * region()'s own "nothing to scroll" convention. */
+        *out_lo = 0; *out_hi = 0;
+    }
+}
+/* 2026-11-15: the generic dropdown-child overlay pass, lifted out of layout_fixed_rows_and_scrolllist() unchanged so a FLAT page (no sidebar/panel: the phone portrait screens) can open dropdowns too. Needs only the container whose direct children carry the rows, its x and w. See the comment where it is called. */
+static void layout_dropdown_overlays(Elem *container, int x, int w) {
     {
         char last_target[64] = "";
         int stack_n = 0;
@@ -6844,6 +7035,7 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
             /* menu shape: a windowed (long) list is a narrow menu with the bar to the right of the rows, not a full-width
              * strip with the arrows lying on top of the labels */
             int dw = trigger ? (trigger->w > 0 ? trigger->w : w) : w;
+            if (c->style.has_width && c->style.width > dw) dw = c->style.width;
             if (dd_scrolling && dw > 320) dw = 320;
             if (open && shown) {
                 c->x = trigger->x; c->y = trigger->y + trigger->h + slot * ROW_H; c->w = dw; c->h = ROW_H;
@@ -6860,19 +7052,18 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
             stack_n++;
         }
     }
-    if (scrolllist) {
-        int list_h = (y + h) - y_cursor - composer_h;
-        scrolllist->x = x; scrolllist->y = y_cursor; scrolllist->w = w; scrolllist->h = list_h > 0 ? list_h : 0;
-        css_compute_style(&g_sheet, scrolllist->tag, scrolllist->id, scrolllist->classes, scrolllist->n_classes, 0, &scrolllist->style);
-        layout_scroll_region(scrolllist, x, y_cursor, w, list_h, scroll, out_lo, out_hi);
-    } else if (out_lo && out_hi) {
-        /* No nested scrolllist - container has no scrollable region of
-         * its own (e.g. sidebar with no sessions yet, or a page that
-         * only ever needed fixed rows). [0,0] matches layout_scroll_
-         * region()'s own "nothing to scroll" convention. */
-        *out_lo = 0; *out_hi = 0;
-    }
 }
+/* 2026-11-15: a page-level <footer> (rpg-edit's bottom bar shape): ONE row of its items pinned to the window bottom, items side by side, nav-numbered. Shared by the flat-page and the swatch-grid layouts. place=0 only measures: returns the height the footer needs (0 = no footer); place=1 positions it at the current g_win_h and returns the height to reserve (footer + 4). Sizing as in the sidebar path: css height or 24, padding 6, item width from css or text + 18. */
+static int layout_page_footer(Elem *page, int place) {
+    for (int i0 = 0; i0 < page->n_children; i0++) { Elem *ft = page->children[i0]; if (strcmp(ft->tag, "footer") != 0) continue;
+        css_compute_style(&g_sheet, ft->tag, ft->id, ft->classes, ft->n_classes, 0, &ft->style); int rh = ft->style.has_height ? ft->style.height : scaled(24); if (rh < 12) rh = 12; int fh = rh + scaled(4);
+        if (!place) return fh + 4;
+        ft->x = 0; ft->y = g_win_h - fh; ft->w = g_win_w; ft->h = fh; ft->nav_index = 0; int fx = scaled(6);
+        for (int k = 0; k < ft->n_children; k++) { Elem *fi = ft->children[k]; if (strcmp(fi->tag, "item") != 0 && strcmp(fi->tag, "text") != 0) continue; css_compute_style(&g_sheet, fi->tag, fi->id, fi->classes, fi->n_classes, 0, &fi->style);
+            int fw = fi->style.has_width ? fi->style.width : (kh_measure_text_px(&fi->style, fi->label) + scaled(18)); fi->x = fx; fi->w = fw; fi->h = rh - scaled(4); fi->y = ft->y + scaled(2); fx += fw + scaled(4);
+            if (strcmp(fi->tag, "item") == 0 && (fi->onclick[0] || fi->label[0])) { fi->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = fi; } else fi->nav_index = 0; }
+        return fh + 4; }
+    return 0; }
 
 /* Real, generic dual-region layout - fires only when `page` declares
  * BOTH a <sidebar> and a <panel> (see this section's own header
@@ -7165,14 +7356,14 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
      * overlay was dropped at parse). Other children are parked off-screen like the bottom strip. */
     for (int oi = 0; oi < region->n_children; oi++) {
         Elem *ov = region->children[oi];
-        int n_it = 0, n_tx = 0, n_cl = 0, colw = scaled(180), rowh = ROW_H, itemh = ROW_H + scaled(8), k;
+        int n_it = 0, n_tx = 0, n_st = 0, n_cl = 0, colw = scaled(180), rowh = ROW_H, itemh = ROW_H + scaled(8), k;
         int at_pt = elem_has_class(ov, "canvas-overlay-at"), is_left = elem_has_class(ov, "canvas-overlay-left"), pin_i = -1;
         if (!at_pt && !is_left && !elem_has_class(ov, "canvas-overlay-right")) continue;
         for (int pk = 0; pk < npin; pk++) if (pin_ov[pk] == ov) pin_i = pk;
         css_compute_style(&g_sheet, ov->tag, ov->id, ov->classes, ov->n_classes, 0, &ov->style);
         for (k = 0; k < ov->n_children; k++) {
             Elem *it = ov->children[k];
-            if (strcmp(it->tag, "text") == 0) { n_tx++; continue; }
+            if (strcmp(it->tag, "text") == 0) { if (elem_has_class(it, "ov-scrolltext")) n_st++; else n_tx++; continue; }      /* 2026-11-04: ov-scrolltext = a text row that scrolls with the bar (chat history), see the ov-scroll block below */
             if (strcmp(it->tag, "cli_io") == 0) { n_cl++; continue; }
             if (strcmp(it->tag, "item") == 0 && (elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close"))) continue;   /* placed by kh_ov_min_place */
             if (strcmp(it->tag, "item") != 0) { it->x = rx; it->y = -100000; it->w = 0; it->h = 0; it->nav_index = 0; continue; }
@@ -7181,9 +7372,11 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             n_it++;
         }
         if (pin_i >= 0) colw = pin_w[pin_i];
-        if (n_it == 0) continue;
+        if (n_it == 0 && n_cl == 0 && n_st == 0) continue;      /* 2026-11-04: a bar with a text-input line (cli_io) but no item drew NOTHING (the editor's h-ai pane went blank when its last button was removed); an empty bar is still skipped */
         {
-            int pad4 = scaled(4), hh = (n_tx + n_cl) * rowh + n_it * itemh + 2 * pad4 + (n_it ? (n_it - 1) * scaled(2) : 0);
+            int pad4 = scaled(4), wx = 0, hh;
+            for (k = 0; k < ov->n_children; k++) wx += kh_ov_text_rows(ov->children[k], colw, pad4) - 1;      /* extra rows the ov-wraptext rows need */
+            hh = (n_tx + wx + n_st + n_cl) * rowh + n_it * itemh + 2 * pad4 + (n_it ? (n_it - 1) * scaled(2) : 0);
             int x0 = is_left ? cv->x + scaled(10) : cv->x + cv->w - colw - scaled(10), y0 = cv->y + (cv->h - hh) / 2, yy;
             if (at_pt) {   /* class canvas-overlay-at: the point comes from the vars <id>_x / <id>_y (canvas pixels); absent = centred */
                 char kx[80], ky[80];
@@ -7204,20 +7397,46 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             yy = y0 + pad4;
             for (k = 0; k < ov->n_children; k++) {
                 Elem *t = ov->children[k];
-                if (strcmp(t->tag, "text") != 0) continue;
+                if (strcmp(t->tag, "text") != 0 || elem_has_class(t, "ov-scrolltext")) continue;
                 css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
-                t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = rowh; t->nav_index = 0;
-                yy += rowh;
+                int tr = kh_ov_text_rows(t, colw, pad4);
+                t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = tr * rowh; t->nav_index = 0;
+                yy += tr * rowh;
             }
             kh_ov_min_place(ov, x0, y0, colw, rowh, pad4);
+            /* class ov-scroll on a PINNED bar (owner 2026-10-23: "i can't read the other planets in the left bar, we need a scroll thumb if the window is small"):
+             * when the items do not fit the bar's height, only the ones in view are placed, the rest are parked off screen (y = -100000, no nav number: clip, never
+             * translate), and the house's generic scrollbar (track, thumb, ^ v arrows, wheel, page keys) is registered over them. A bar whose items fit, or one
+             * without the class, is laid out exactly as before. The scroll cursor is per pinned bar and is only clamped here, so this pass stays idempotent. */
+            static int s_ov_scroll[8], s_ov_prev_max[8];
+            int per = (n_st > 0 && n_it == 0) ? rowh : itemh + scaled(2), items_top = yy, n_tot = n_it + n_st, n_vis = n_tot, sc0 = 0, bar_w = 0, scr = 0, idx = 0;
+            if (pin_i >= 0 && elem_has_class(ov, "ov-scroll")) {
+                n_vis = ((y0 + hh - pad4) - yy - n_cl * rowh) / per; if (n_vis < 1) n_vis = 1;
+                if (n_tot > n_vis) {
+                    int max_sc = n_tot - n_vis, *sp = &s_ov_scroll[pin_i];
+                    /* a bar of ov-scrolltext rows (a chat) follows its newest row: a cursor that sat at the bottom stays at the bottom when rows are added; one the user moved up stays put */
+                    if (n_st > 0 && *sp >= s_ov_prev_max[pin_i]) *sp = max_sc;
+                    if (*sp > max_sc) *sp = max_sc;
+                    if (*sp < 0) *sp = 0;
+                    s_ov_prev_max[pin_i] = max_sc;
+                    sc0 = *sp; scr = 1; bar_w = scaled(GENERIC_SCROLLBAR_W + 16);
+                    generic_sbar_register(x0, items_top, colw, n_vis * per, sp, n_tot, n_vis, max_sc);
+                } else s_ov_prev_max[pin_i] = 0;
+            }
             for (k = 0; k < ov->n_children; k++) {
                 Elem *it = ov->children[k];
-                if (strcmp(it->tag, "item") != 0 || elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close")) continue;
-                it->x = x0 + pad4; it->y = yy; it->w = colw - 2 * pad4; it->h = itemh;
-                yy += itemh + scaled(2);
+                int is_st = strcmp(it->tag, "text") == 0 && elem_has_class(it, "ov-scrolltext");
+                if (!is_st && (strcmp(it->tag, "item") != 0 || elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close"))) continue;
+                if (scr && (idx < sc0 || idx >= sc0 + n_vis)) { it->x = x0 + pad4; it->y = -100000; it->w = 0; it->h = 0; it->nav_index = 0; idx++; continue; }
+                if (is_st) css_compute_style(&g_sheet, it->tag, it->id, it->classes, it->n_classes, 0, &it->style);
+                it->x = x0 + pad4; it->y = scr ? items_top + (idx - sc0) * per : yy; it->w = colw - 2 * pad4 - bar_w; it->h = is_st ? rowh : itemh;
+                if (!scr) yy += (is_st ? rowh : itemh + scaled(2));
+                idx++;
+                if (is_st) { it->nav_index = 0; continue; }      /* a scrolling text row has no nav number */
                 it->nav_index = ++g_n_nav;
                 g_nav[g_n_nav - 1] = it;
             }
+            if (scr) yy = items_top + n_vis * per;
             for (k = 0; k < ov->n_children; k++) {
                 Elem *t = ov->children[k];
                 if (strcmp(t->tag, "cli_io") != 0) continue;
@@ -7236,11 +7455,9 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
     /* A resizable window writes the fill size later in this same
      * layout. Writing the smaller region size here too makes
      * pchq_board_view.txt flip every pass and the 3D view flicker. */
-    if (kh_is_pchq_board()) {      /* resizable or not: only the board window writes it, and it must (the resizable fill write below belongs to the generic panel path pc-hq does not take) */
+    {      /* resizable or not: the pc-hq board and any window with a bv_session var write it (kh_canvas_size_path); the resizable fill write below belongs to the generic panel path pc-hq does not take */
         char vsz[PATH_BUF];
-        if (!kh_session_display_path("board_view.txt", vsz, sizeof(vsz))) snprintf(vsz, sizeof(vsz), "%s/#.desktop/pchq_board_view.txt", g_house_root);
-        FILE *vf = fopen(vsz, "w");
-        if (vf) { fprintf(vf, "%d %d\n", cv->w, cv->h); fclose(vf); }
+        if (kh_canvas_size_path(vsz, sizeof(vsz))) { FILE *vf = fopen(vsz, "w"); if (vf) { fprintf(vf, "%d %d\n", cv->w, cv->h); fclose(vf); } }
     }
     return 1;
 }
@@ -7384,14 +7601,14 @@ static int layout_sidebar_panel(Elem *page) {
                 }
                 css_compute_style(&g_sheet, tab->tag, tab->id, tab->classes, tab->n_classes, 0, &tab->style);
                 /* [ ]N. badge is ~46px (playbook); 34 left labels clipped. */
-                int tw = scaled(52);
+                int tw = elem_has_class(tab, "no-nav") ? scaled(14) : scaled(52);
                 if (font_ui && tab->label[0]) {
                     XGlyphInfo gi;
                     XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)tab->label, (int)strlen(tab->label), &gi);
                     tw += gi.xOff;
                 }
                 tab->x = tx; tab->y = ty; tab->w = tw; tab->h = th;
-                tab->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = tab;
+                if (elem_has_class(tab, "no-nav")) tab->nav_index = 0; else { tab->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = tab; }
                 tx += tw + scaled(3);
             }
             /* REAL FIX 2026-10-10 (owner: "pet screen flickers"; found by capturing the live window 2 min:
@@ -7438,8 +7655,14 @@ static int layout_sidebar_panel(Elem *page) {
     } else {
         int sidebar_w = SIDEBAR_W;
         if (sidebar->style.has_width && !sidebar->style.width_is_pct) sidebar_w = sidebar->style.width;
-        sidebar->x = 0; sidebar->y = content_top; sidebar->w = sidebar_w; sidebar->h = g_win_h - content_top;
-        panel->x = sidebar_w; panel->y = content_top; panel->w = g_win_w - sidebar_w; panel->h = g_win_h - content_top;
+        /* 2026-11-15: the same top/bottom bands as the flat-page path (owner: every phone window keeps both): direct <item class="bar-top"|"bar-bottom"> children of the page are pinned to the top / bottom edge, out of the flow, and the sidebar and panel fill what is left. */
+        int kh_sbot = 0;
+        for (int bi = 0; bi < page->n_children; bi++) { Elem *b = page->children[bi]; int top = 0, bot = 0; if (strcmp(b->tag, "item") != 0) continue; top = elem_has_class(b, "bar-top"); bot = elem_has_class(b, "bar-bottom"); if (!top && !bot) continue;
+            css_compute_style(&g_sheet, b->tag, b->id, b->classes, b->n_classes, 0, &b->style); int bh = (b->style.has_height && !b->style.height_is_pct) ? b->style.height : 28; b->x = 1; b->w = g_win_w - 2; b->h = bh; b->nav_index = 0;
+            if (top) { b->y = content_top; content_top += bh + 2; } else { b->y = g_win_h - bh - 1; kh_sbot = bh + 4; }
+            if (b->label[0]) { b->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = b; } }
+        sidebar->x = 0; sidebar->y = content_top; sidebar->w = sidebar_w; sidebar->h = g_win_h - content_top - kh_sbot;
+        panel->x = sidebar_w; panel->y = content_top; panel->w = g_win_w - sidebar_w; panel->h = g_win_h - content_top - kh_sbot;
     }
 
     /* MILESTONE B/C (PCHQ-ENTITY-MENU-AND-TASKBAR-DESIGN.md §6a) - a
@@ -7751,7 +7974,7 @@ static int layout_sidebar_panel(Elem *page) {
     }
 
     if (g_focus_nav > g_n_nav) g_focus_nav = g_n_nav > 0 ? g_n_nav : 1;
-    if (g_focus_nav < 1) g_focus_nav = 1;
+    if (g_focus_nav < 1 && !g_focus_zero) g_focus_nav = 1;
     return 1;
 }
 /* ============ end generic sidebar+panel scroll ============ */
@@ -7962,17 +8185,9 @@ static XftFont *dock_font(void) {
     if (g_dock_font_px <= 0) return font_ui;
     /* cache keyed by the whole spec (family + size): a family switch (GameFont while a bar skin is on)
      * must re-measure, or cells get sized with the old font and the new one wraps inside them */
-    static char cached_spec[128] = "";
-    static XftFont *cached = NULL;
     char spec[128];
     snprintf(spec, sizeof(spec), "%s:pixelsize=%d", g_ui_font_family, g_dock_font_px);
-    if (cached && strcmp(cached_spec, spec) == 0) return cached;
-    if (cached) XftFontClose(dpy, cached);
-    XftFont *f = XftFontOpenName(dpy, screen, spec);
-    if (!f) f = XftFontOpenName(dpy, screen, "DejaVu Sans:pixelsize=9");
-    cached = f;
-    snprintf(cached_spec, sizeof(cached_spec), "%s", spec);
-    return f;
+    return kh_font_cached(spec, "DejaVu Sans:pixelsize=9");      /* the shared cache: a family switch just selects another slot */
 }
 
 static int dock_text_px(const char *s) {
@@ -8035,6 +8250,8 @@ static int layout_dock_toolbar_row(Elem *row, int x, int y, int max_w) {
         if (elem_has_class(t, "no-nav")) {
             cw = g_dock_cell_pad_px + dock_text_px(t->label) + g_dock_text_pad_px + dock_skin_slack();
             if (cw < g_dock_status_min_px) cw = g_dock_status_min_px;
+            /* WRAP (2026-11-16, owner: "the %N should be able to wrap", the clock cell already does): this status cell is last and had no width cap, so on a full bar (the + cell, a small screen) it ran past the row and lost its "N". It now takes only the room left in the row (never less than the status minimum) and its text wraps inside the cell. */
+            { int room = max_w - (col_x - x); if (room >= g_dock_status_min_px && cw > room) cw = room; }
             t->x = col_x; t->y = y; t->w = cw; t->h = DOCK_BAR_H; t->nav_index = 0;
             css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
             col_x += cw + DOCK_CELL_GAP;
@@ -8049,8 +8266,12 @@ static int layout_dock_toolbar_row(Elem *row, int x, int y, int max_w) {
         t->h = DOCK_BAR_H;
         css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
         if (g_dock_font_px > 0) { t->style.has_font_size = 1; t->style.font_size = g_dock_font_px; }
+        /* class="nav-zero" (2026-11-15, owner: the plus-phone cell is "0", before 1): drawn with a "0." badge, typed 0 runs it, but it stays OUT of the 1..N sequence so no other cell's number moves. */
+        if (elem_has_class(t, "nav-zero")) { t->nav_index = 0; }
+        else {
         t->nav_index = ++g_n_nav;
         g_nav[g_n_nav - 1] = t;
+        }
         col_x += cw + DOCK_CELL_GAP;
         used = col_x - x;
         if (used > max_w) used = max_w;
@@ -8735,13 +8956,7 @@ static void dock_paint_peer(void) {
                        (unsigned)(g_win_w - 1), (unsigned)(g_win_h - 1));
     }
     {
-        XImage *frame = XGetImage(dpy, buf, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, AllPlanes, ZPixmap);
-        if (frame) {
-            XPutImage(dpy, win, gc, frame, 0, 0, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h);
-            XDestroyImage(frame);
-        } else {
-            XCopyArea(dpy, buf, win, gc, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, 0, 0);
-        }
+        kh_present(buf, win, gc, g_win_w, g_win_h);
     }
     g_window = hold; win = winh; buf = bufh; xftdraw_buf = xh; gc = gch;
     g_win_x = x; g_win_y = y; g_win_w = w; g_win_h = h; g_buf_w = bw; g_buf_h = bh;
@@ -8955,11 +9170,7 @@ static void dock_paint_menu(void) {
             }
         }
         {
-            XImage *frame = XGetImage(dpy, buf, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, AllPlanes, ZPixmap);
-            if (frame) {
-                XPutImage(dpy, win, gc, frame, 0, 0, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h);
-                XDestroyImage(frame);
-            }
+            kh_present(buf, win, gc, g_win_w, g_win_h);
         }
         set_window_opacity(dpy, g_dock_menu_win, load_theme_opacity());
         if (g_dock_menu_op_due) {
@@ -9051,7 +9262,7 @@ static int kh_row_run_extend(int dir) {
     return 1;
 }
 
-static void kh_nav_step(int dir) {
+static void kh_nav_step_impl(int dir) {
     int prev, n;
     if (g_n_nav < 1) return;
     /* ROW-RUN SELECTION (2026-10-12): moving the cursor WITHOUT shift ends
@@ -9116,6 +9327,12 @@ static void kh_nav_step(int dir) {
         if (g_focus_nav < 1) g_focus_nav = n;
         if (g_focus_nav > n) g_focus_nav = 1;
     } while (g_focus_nav != prev && !kh_elem_arrow_stop(g_nav[g_focus_nav - 1]));
+}
+
+static void kh_nav_step(int dir) {      /* UI sound cue wrapper (U3): the focus moved */
+    int before = g_focus_nav;
+    kh_nav_step_impl(dir);
+    if (g_focus_nav != before) ui_cue("nav_move");
 }
 static void kh_apply_scope_confine(void) {
     /* Do not shrink g_nav[] or zero nav_index. Snap focus if the
@@ -9321,6 +9538,7 @@ static void kh_publish_canvas_click(int px, int py, int button) {
     Elem *cv = kh_canvas_at(px, py);
     if (!cv || cv->w < 1 || cv->h < 1) return;
     int cx = px - cv->x, cy = py - cv->y;
+    g_last_click_x = px; g_last_click_y = py;
     char path[PATH_BUF];
     history_path(path, sizeof(path));
     FILE *f = fopen(path, "a");
@@ -9478,7 +9696,7 @@ static void assign_nav_and_layout(void) {
             g_win_x = hx; g_win_y = hy; g_win_w = hw; g_win_h = hh;
             if (g_window) { g_window->w = hw; g_window->h = hh; }
         }
-        if (g_focus_nav < 1 || g_focus_nav > g_n_nav)
+        if ((g_focus_nav < 1 && !g_focus_zero) || g_focus_nav > g_n_nav)      /* zero focus (the bar's nav-zero cell) is allowed to sit at 0 */
             g_focus_nav = g_n_nav > 0 ? 1 : 0;
         if (g_dock_drop_lo && g_default_active_scope_id[0] &&
             (g_focus_nav < g_dock_drop_lo || g_focus_nav > g_dock_drop_hi))
@@ -9515,7 +9733,7 @@ static void assign_nav_and_layout(void) {
          * IS the real detection. g_default_has_sidebar_panel latching
          * true is the correct "first time" signal already used one
          * line below for a different real fix, same real idea reused. */
-        if (!g_default_has_sidebar_panel) { g_win_x = 80; g_win_y = g_win_top_y; }
+        if (!g_default_has_sidebar_panel && !g_inst_pos_set) { g_win_x = 80; g_win_y = g_win_top_y; }
         g_default_has_sidebar_panel = 1;
         if (g_dock_drop_lo && g_default_active_scope_id[0] &&
             (g_focus_nav < g_dock_drop_lo || g_focus_nav > g_dock_drop_hi))
@@ -9526,7 +9744,7 @@ static void assign_nav_and_layout(void) {
          * never took (all 15 tabs stayed navigable after activating one). */
         kh_apply_scope_confine();
         if (g_focus_nav > g_n_nav) g_focus_nav = g_n_nav > 0 ? g_n_nav : 1;
-        if (g_focus_nav < 1) g_focus_nav = 1;
+        if (g_focus_nav < 1 && !g_focus_zero) g_focus_nav = 1;
         publish_pane_geometry();   /* every exit path - see the trap note below */
         return;
     }
@@ -9567,25 +9785,36 @@ static void assign_nav_and_layout(void) {
                 g_win_x = scr_w - 16 - want;
                 if (g_win_x < 0) { g_win_x = 0; want = scr_w - 16; }
             }
+            /* 2026-11-15 (plus phone, owner: a phone-shaped window): an explicit pixel width in the window's own CSS wins over the 5/8-screen default; a window without one is unchanged. Generic, no app names. */
+            CssStyle kws; memset(&kws, 0, sizeof kws); if (g_window) css_compute_style(&g_sheet, g_window->tag, g_window->id[0] ? g_window->id : NULL, g_window->classes, g_window->n_classes, 0, &kws);
+            if (g_window && kws.has_width && !kws.width_is_pct && kws.width >= 200) want = kws.width;
             g_win_w = want;
             if (g_window) g_window->w = g_win_w;
         }
         /* scrollbar region right edge kept a comfortable 20px inside the
          * window so the track + thumb never crowd the frame/screen edge */
         int sbar_right = g_win_w - 20;
+        /* 2026-11-15 (plus phone, owner: "the app tiles can be larger"): a swatch whose OWN css asks for a pixel size above the default (width/height on .swatch) sets the tile size of the whole grid; no such rule = the old 34px tiles, so every palette picker is unchanged. */
+        int kh_tw = SWATCH, kh_th = SWATCH;
+        for (i = 0; i < page->n_children; i++) { Elem *it0 = page->children[i]; if (strcmp(it0->tag, "item") != 0) continue; int sw0 = 0, c0; for (c0 = 0; c0 < it0->n_classes; c0++) if (strcmp(it0->classes[c0], "swatch") == 0) sw0 = 1; if (!sw0) continue;
+            CssStyle s0; memset(&s0, 0, sizeof s0); css_compute_style(&g_sheet, it0->tag, it0->id, it0->classes, it0->n_classes, 0, &s0);
+            if (s0.has_width && !s0.width_is_pct && s0.width > SWATCH) kh_tw = s0.width; if (s0.has_height && !s0.height_is_pct && s0.height > SWATCH) kh_th = s0.height; break; }
+        pitch = kh_tw + SWATCH_GAP;
         int cols = (sbar_right - x0 - GENERIC_SCROLLBAR_W - 4) / pitch;
         if (cols < 1) cols = 1;
         int grid_w = cols * pitch;
-        int tile_w = SWATCH, tile_h = SWATCH;
-        int pitch_x = pitch, pitch_y = pitch;
+        int tile_w = kh_tw, tile_h = kh_th;
+        int pitch_x = pitch, pitch_y = kh_th + SWATCH_GAP;
         int n_sw = 0;
         int chrome_x = g_win_w - 8;   /* right-to-left cursor for chrome buttons */
         int found_close = 0;
         Elem *sw_items[MAX_CHILDREN];
+        Elem *kh_bar_top = NULL, *kh_bar_bottom = NULL;      /* 2026-11-15: class bar-top / bar-bottom = a full-width toolbar band (no nav number), see below */
         for (i = 0; i < page->n_children; i++) {
             Elem *item = page->children[i];
             int is_sw = 0, is_close = 0, c;
             if (strcmp(item->tag, "item") != 0) continue;
+            if (elem_has_class(item, "dropdown-child")) continue;      /* dropdown rows are placed by the shared overlay pass at the end of this layout */
             for (c = 0; c < item->n_classes; c++) {
                 if (strcmp(item->classes[c], "swatch") == 0) is_sw = 1;
                 if (strcmp(item->classes[c], "close-btn") == 0 ||
@@ -9593,6 +9822,8 @@ static void assign_nav_and_layout(void) {
             }
             if (strcmp(item->id, "close") == 0) is_close = 1;
             if (is_close) found_close = 1;
+            { int bt = 0, bb = 0; for (c = 0; c < item->n_classes; c++) { if (strcmp(item->classes[c], "bar-top") == 0) bt = 1; if (strcmp(item->classes[c], "bar-bottom") == 0) bb = 1; }
+              if (bt || bb) { css_compute_style(&g_sheet, item->tag, item->id, item->classes, item->n_classes, 0, &item->style); item->nav_index = 0; if (bt) kh_bar_top = item; else kh_bar_bottom = item; continue; } }      /* a toolbar band: not a nav item */
             css_compute_style(&g_sheet, item->tag, item->id, item->classes, item->n_classes, 0, &item->style);
             item->nav_index = ++g_n_nav;
             g_nav[g_n_nav - 1] = item;
@@ -9618,7 +9849,7 @@ static void assign_nav_and_layout(void) {
                  * sprite, label is icon+name+size same as list mode.
                  * Blanking those made a field of empty (often yellow)
                  * 34px tiles. Keep the label when there is no sprite. */
-                if (item->sprite[0])
+                if (item->sprite[0] && !(item->style.has_width && !item->style.width_is_pct && item->style.width > SWATCH))      /* a tile that asked for a bigger size keeps its name (2026-11-15) */
                     item->label[0] = '\0';
                 if (n_sw < MAX_CHILDREN) sw_items[n_sw] = item;
                 n_sw++;
@@ -9670,6 +9901,7 @@ static void assign_nav_and_layout(void) {
         /* pass 2a: sheet (A/B/C) + tileset choosers, above the grid,
          * each family on its own row */
         int chips_top = CHROME_H + 6;
+        if (kh_bar_top) { int bh = (kh_bar_top->style.has_height && !kh_bar_top->style.height_is_pct) ? kh_bar_top->style.height : 28; kh_bar_top->x = 1; kh_bar_top->y = CHROME_H; kh_bar_top->w = g_win_w - 2; kh_bar_top->h = bh; chips_top = CHROME_H + bh + 6; }      /* snapped flush under the title strip (owner 2026-11-15) */      /* the phone's own top toolbar, empty at first */
         {
             int crumb_h = 0;
             for (i = 0; i < page->n_children; i++) {
@@ -9692,7 +9924,8 @@ static void assign_nav_and_layout(void) {
                         strcmp(item->classes[c], "chrome-btn") == 0) is_close = 1;
                 }
                 if (strcmp(item->id, "close") == 0) is_close = 1;
-                if (is_sw || is_close || KH_IS_FOOTER_CHIP(item)) continue;
+                if (item == kh_bar_top || item == kh_bar_bottom) continue;      /* toolbar bands are placed separately */
+                if (is_sw || is_close || KH_IS_FOOTER_CHIP(item) || elem_has_class(item, "dropdown-child")) continue;
                 const char *fam = item->n_classes ? item->classes[0] : "";
                 /* room for draw_elem's "[ ]NN. " nav badge (~46px) PLUS
                  * the whole label, or the CSS width if it asks for more -
@@ -9763,7 +9996,7 @@ static void assign_nav_and_layout(void) {
             for (i = 0; i < page->n_children; i++) {
                 Elem *item = page->children[i];
                 if (strcmp(item->tag, "item") != 0) continue;
-                if (!KH_IS_FOOTER_CHIP(item)) continue;
+                if (!KH_IS_FOOTER_CHIP(item) || elem_has_class(item, "dropdown-child")) continue;
                 /* room for draw_elem's "[ ]NN. " nav badge (~46px) PLUS
                  * the whole label, or the CSS width if it asks for more -
                  * a too-narrow chip clipped "A"/"B" to just the badge. */
@@ -9779,7 +10012,14 @@ static void assign_nav_and_layout(void) {
             if (cx > x0 || cy > foot0) max_y = cy + ROW_H;
         }
         #undef KH_IS_FOOTER_CHIP
+        if (kh_bar_bottom) { int bbh = (kh_bar_bottom->style.has_height && !kh_bar_bottom->style.height_is_pct) ? kh_bar_bottom->style.height : 28; max_y += bbh + 6; }      /* room for the bottom toolbar */
+        max_y += layout_page_footer(page, 0);      /* room for a <footer> (measure only) */
         g_win_h = max_y + 8;
+        /* same rule for height: an explicit pixel height in the window's CSS is a MINIMUM (a phone is taller than its few tiles) */
+        { CssStyle khs; memset(&khs, 0, sizeof khs); if (g_window) css_compute_style(&g_sheet, g_window->tag, g_window->id[0] ? g_window->id : NULL, g_window->classes, g_window->n_classes, 0, &khs);
+          if (g_window && khs.has_height && !khs.height_is_pct && khs.height > g_win_h) g_win_h = khs.height; }
+        if (kh_bar_bottom) { int bbh = (kh_bar_bottom->style.has_height && !kh_bar_bottom->style.height_is_pct) ? kh_bar_bottom->style.height : 28; kh_bar_bottom->x = 1; kh_bar_bottom->y = g_win_h - bbh - 1; kh_bar_bottom->w = g_win_w - 2; kh_bar_bottom->h = bbh; }      /* pinned to the bottom edge */
+        layout_page_footer(page, 1); layout_dropdown_overlays(page, 0, g_win_w);      /* footer pinned at the final height, then the shared dropdown pass */
         } else {
         /* A page carrying a <canvas> is a live-framebuffer window (the
          * piececraft-hq board). It gets a horizontal toolbar row, top-
@@ -9819,11 +10059,19 @@ static void assign_nav_and_layout(void) {
 
         int y = CHROME_H + canvas_tabbar_h;
         if (window_is_entity_menu()) y = CHROME_H * 2; /* chrome row, nametag row, then items */
+        /* 2026-11-15 (owner: every phone window keeps the top and bottom toolbar, like rpg-edit/lyfedesk): a direct <item class="bar-top"|"bar-bottom"> of a flat page is a full-width band pinned to the top / bottom edge, OUT of the flow; the scrolllist below gets only what is left. Same classes as the swatch-grid path. A labelled band is a nav item. */
+        Elem *kh_fbt = NULL, *kh_fbb = NULL; int kh_fbot = 0;
+        for (int bi = 0; bi < page->n_children; bi++) { Elem *b = page->children[bi]; if (strcmp(b->tag, "item") != 0) continue; if (elem_has_class(b, "bar-top") && !kh_fbt) kh_fbt = b; else if (elem_has_class(b, "bar-bottom") && !kh_fbb) kh_fbb = b; }
+        if (kh_fbt) { css_compute_style(&g_sheet, kh_fbt->tag, kh_fbt->id, kh_fbt->classes, kh_fbt->n_classes, 0, &kh_fbt->style); int bh = (kh_fbt->style.has_height && !kh_fbt->style.height_is_pct) ? kh_fbt->style.height : 28; kh_fbt->x = 1; kh_fbt->y = y; kh_fbt->w = g_win_w - 2; kh_fbt->h = bh; kh_fbt->nav_index = 0; if (kh_fbt->label[0]) { kh_fbt->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = kh_fbt; } y += bh + 2; }
+        if (kh_fbb) { css_compute_style(&g_sheet, kh_fbb->tag, kh_fbb->id, kh_fbb->classes, kh_fbb->n_classes, 0, &kh_fbb->style); int bh = (kh_fbb->style.has_height && !kh_fbb->style.height_is_pct) ? kh_fbb->style.height : 28; kh_fbb->x = 1; kh_fbb->y = g_win_h - bh - 1; kh_fbb->w = g_win_w - 2; kh_fbb->h = bh; kh_fbb->nav_index = 0; if (kh_fbb->label[0]) { kh_fbb->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = kh_fbb; } kh_fbot = bh + 4; }
+        { int fb = layout_page_footer(page, 1); if (fb > kh_fbot) kh_fbot = fb; }      /* 2026-11-15: a <footer> on a flat page (rpg-edit's bottom bar shape) */
         int chrome_x = g_win_w - 8;      /* has_canvas only */
         int row_x = 0, row_h = 0;        /* has_canvas horizontal-row cursor */
         int found_close = 0;
         for (int i = 0; i < page->n_children; i++) {
             Elem *item = page->children[i];
+            if (item == kh_fbt || item == kh_fbb) continue;      /* pinned bands, placed above */
+            if (elem_has_class(item, "dropdown-child")) continue;      /* dropdown rows are placed by the shared overlay pass after the loop */
             /* REAL FIX 2026-09-15, direct live report ("we dont need a
              * sidbar at all" - file-explorer's own list needed real
              * scrolling, which this flat-page path never had at all
@@ -9843,7 +10091,7 @@ static void assign_nav_and_layout(void) {
              * the whole window, not one region sharing it with a
              * sidebar. */
             if (strcmp(item->tag, "scrolllist") == 0) {
-                int room = g_win_h - y - 8;
+                int room = g_win_h - y - 8 - kh_fbot;
                 if (room < ROW_H) room = ROW_H;
                 css_compute_style(&g_sheet, item->tag, item->id, item->classes, item->n_classes, 0, &item->style);
                 layout_scroll_region(item, 0, y, g_win_w, room,
@@ -9911,11 +10159,9 @@ static void assign_nav_and_layout(void) {
                     item->h = g_win_h - item->y - 8;
                     if (item->w < 64) item->w = 64;
                     if (item->h < 64) item->h = 64;
-                    if (kh_is_pchq_board()) {      /* the GLOBAL file belongs to the pc-hq board only: any other canvas window (rpg-pet, pet-trainer) writing it made the board's 3D frame flip size every pass and letterbox (2026-10-10) */
+                    {      /* the pc-hq board writes the house-wide file, any window with a bv_session var writes its session copy (kh_canvas_size_path); another canvas window (rpg-pet, pet-trainer) with neither writes nothing: the GLOBAL file made the board's 3D frame flip size every pass */
                     char vsz[PATH_BUF];
-                    if (!kh_session_display_path("board_view.txt", vsz, sizeof(vsz))) snprintf(vsz, sizeof(vsz), "%s/#.desktop/pchq_board_view.txt", g_house_root);
-                    FILE *vf = fopen(vsz, "w");
-                    if (vf) { fprintf(vf, "%d %d\n", item->w, item->h); fclose(vf); }
+                    if (kh_canvas_size_path(vsz, sizeof(vsz))) { FILE *vf = fopen(vsz, "w"); if (vf) { fprintf(vf, "%d %d\n", item->w, item->h); fclose(vf); } }
                     }
                     if (g_package_dir[0]) {   /* the same size for THIS app, next to its package (the global file above belongs to the pc-hq board): canvas_view.txt */
                         char vp2[PATH_BUF], vtmp[PATH_BUF + 8]; static int last_w = -1, last_h = -1;
@@ -9924,6 +10170,14 @@ static void assign_nav_and_layout(void) {
                 } else {
                     /* not user-owned: grow the window to the framebuffer */
                     if (cw + 12 > g_win_w) { g_win_w = cw + 12; g_window->w = g_win_w; }
+                    /* a fixed-size canvas (CSS width/height, e.g. the editor inside a phone screen) in a window that has a bv_session var tells THAT session its pixel size, so the engine renders exactly that and the canvas blits 1:1;
+                     * written only when it changes (kh_canvas_size_path: no session var and not the pc-hq board = nothing is written) */
+                    {
+                        char vsz2[PATH_BUF]; static int last_sw = -1, last_sh = -1; static char last_sp[PATH_BUF];
+                        if (kh_session_display_path("board_view.txt", vsz2, sizeof(vsz2)) && (item->w != last_sw || item->h != last_sh || strcmp(vsz2, last_sp) != 0)) {
+                            FILE *vf2 = fopen(vsz2, "w"); if (vf2) { fprintf(vf2, "%d %d\n", item->w, item->h); fclose(vf2); last_sw = item->w; last_sh = item->h; snprintf(last_sp, sizeof(last_sp), "%s", vsz2); }
+                        }
+                    }
                 }
                 y += item->h + 4;
                 continue;
@@ -10008,6 +10262,7 @@ static void assign_nav_and_layout(void) {
             y += item_h;
         }
         if (row_x) y += row_h + 4;
+        layout_dropdown_overlays(page, 0, g_win_w);      /* 2026-11-15: a flat page opens dropdowns too (same pass as the sidebar+panel path) */
         /* Same real "every window MUST have a way out" fallback the
          * swatch-grid path already has (~line 6026, "make sure x11-hq
          * windows all have a default x button") - a flat page that
@@ -10059,7 +10314,7 @@ static void assign_nav_and_layout(void) {
     kh_scan_interact_relay();
     kh_apply_scope_confine();
     if (g_focus_nav > g_n_nav) g_focus_nav = g_n_nav > 0 ? g_n_nav : 1;
-    if (g_focus_nav < 1) g_focus_nav = 1;
+    if (g_focus_nav < 1 && !g_focus_zero) g_focus_nav = 1;
     publish_pane_geometry();
 }
 
@@ -10175,6 +10430,7 @@ static long kh_win_spawn_shell_action(const char *action) {
  * real shell command run with package_dir/house_root as args, same
  * "%s '%s' '%s'" shape). */
 static void apply_theme(const char *bg_hex, const char *fg_hex);
+static Elem *kh_find_nav_zero(Elem *e) { if (!e) return NULL; if (strcmp(e->tag, "item") == 0 && elem_has_class(e, "nav-zero")) return e; for (int i = 0; i < e->n_children; i++) { Elem *r = kh_find_nav_zero(e->children[i]); if (r) return r; } return NULL; }
 static void dispatch(const char *action) {
     /* REAL, NEW 2026-09-03 (HQ-WINDOW-TASKBAR-ENTRIES-AND-MINIMIZE-2026-09-
      * 03.md §2.2) - HQ window taskbar entry click, handled LOCALLY in the
@@ -10573,6 +10829,13 @@ static void dispatch(const char *action) {
         if (!g_quit) { assign_nav_and_layout(); redraw(); }
         return;
     }
+    if (strncmp(action, "SOUND_", 6) == 0) {
+        /* UI sound settings (BOOK 19.audio/UI-SOUNDS-AND-STARTUP-DESIGN.md): volume -/+ , on/off, menu sounds, startup sound, theme < >.
+         * Each rewrites ONE key of hq_ui.pdl (the player and every window re-read it) - same shape as the scale and click handlers above. */
+        desktop_sound_action(g_house_root, action);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
     if (strcmp(action, "UI_FONT_FAMILY_NEXT") == 0 || strcmp(action, "UI_FONT_FAMILY_PREV") == 0) {
         /* direct instruction 2026-09-10 ("when should we add font
          * picker to settings... lets do the build") - same real
@@ -10609,7 +10872,7 @@ static void dispatch(const char *action) {
         return;
     }
     if (strcmp(action, "MINIMIZE") == 0) {
-        if (!window_is_dock() && g_default_has_sidebar_panel) {
+        if (!window_is_dock() && HQ_APP_WINDOW()) {
             g_hq_minimized = 1;
             if (g_window && elem_has_class(g_window, "vars-positioned")) hq_min_put(g_window->label, 1);
             {
@@ -11666,7 +11929,7 @@ static void default_grid_handle_key(KeySym ks, char ch) {
     }
 }
 
-static void activate_focused(void) {
+static void activate_focused_impl(void) {
     if (g_focus_nav < 1 || g_focus_nav > g_n_nav) return;
     Elem *item = g_nav[g_focus_nav - 1];
     /* REAL FIX 2026-09-30 (live report: "after i clicked pc-hq, it
@@ -11905,6 +12168,14 @@ static void activate_focused(void) {
     if (item->onclick[0]) dispatch(item->onclick);
 }
 
+static void activate_focused(void) {      /* UI sound cue wrapper (U3): Enter / click on the focused row. The cue goes AFTER the action, so a click that changes volume or theme is heard with the new setting. */
+    int valid = (g_focus_nav >= 1 && g_focus_nav <= g_n_nav);
+    g_skip_activate_cue = 0;
+    activate_focused_impl();
+    if (valid && !g_skip_activate_cue) ui_cue("activate");
+    g_skip_activate_cue = 0;
+}
+
 /* REAL, NEW 2026-09-06 - restore the HQ-menu "cli" terminal mirror.
  * khtpm_strip_render_ascii.+x read #.desktop/strip_frame.cells.pdl, which
  * the retired khtpm_strip_parser.+x wrote; both went away 2026-09-01 when
@@ -11973,6 +12244,11 @@ static void dock_poll_strip_state(void) {
     int nv_mgr = 0;
     if (sfc >= 0) nv_mgr = sfc + 1;
     else if (sfc == -1) nv_mgr = g_dock_header_nav_hi + 1 + tfi;
+    if (g_focus_zero && g_focus_nav == 0 && nv_mgr >= 1) {      /* zero focus: ignore the manager's cursor until it MOVES (then the user went elsewhere) */
+        if (g_zero_seen < 0) { g_zero_seen = nv_mgr; nv_mgr = 0; }
+        else if (nv_mgr == g_zero_seen) nv_mgr = 0;
+        else g_focus_zero = 0;
+    }
     if (nv_mgr >= 1 && nv_mgr <= g_n_nav) {
         /* DROPDOWN CLICK JUMP (2026-10-13, grok's note livedesk-dropdown-jump.txt): the manager only stores a header cell
          * or a bottom-tab index, never a dropdown row. While a menu is open and focus is already on one of its rows, a
@@ -12256,6 +12532,15 @@ static void kh_write_frame_receipt(const char *dir, int pid, const char *base, u
       if (fi) {
           long sz; fseek(fi, 0, SEEK_END); sz = ftell(fi); fseek(fi, 0, SEEK_SET);
           if (sz > 0 && sz < (long)sizeof(all) - 1) { alln = (size_t)fread(all, 1, (size_t)sz, fi); all[alln] = '\0'; }
+          else if (sz > 0) {
+              /* index grew past the buffer (it reached 58 MB / 840k lines once the trim stopped running, 2026-10-09 to 11-02, and 1.68M
+               * snapshot files piled up): read only the newest half-buffer, drop the cut first line, and let the trim below shrink it. */
+              long keep = (long)sizeof(all) / 2;
+              fseek(fi, sz - keep, SEEK_SET);
+              alln = (size_t)fread(all, 1, (size_t)keep, fi); all[alln] = '\0';
+              char *nlp = strchr(all, '\n');
+              if (nlp) { memmove(all, nlp + 1, strlen(nlp + 1) + 1); }
+          }
           fclose(fi); } }
     int nl = 0;
     for (char *p = all; (p = strchr(p, '\n')) != NULL; p++) nl++;
@@ -12486,6 +12771,7 @@ static void redraw_body(void) {
         else kh_write_ascii_frame();
         return;
     }
+    g_paint_gen++;
     if (getenv("KH_REDRAW_TRACE")) {
         static int rc = 0; struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
         void *ra = __builtin_return_address(0);
@@ -12677,7 +12963,7 @@ static void redraw_body(void) {
          * every tick for the title bar right above), so the taskbar's
          * own poll (not yet built, §2.1) always sees fresh focus/
          * position state with zero new IPC beyond a plain text file. */
-        if (g_default_has_sidebar_panel && !window_is_dock()) {
+        if (HQ_APP_WINDOW() && !window_is_dock()) {
             char reg_path[PATH_BUF], reg_tmp[PATH_BUF];
             snprintf(reg_path, sizeof(reg_path), "%s/#.desktop/livedesk_hq_windows_%d.txt", g_house_root, (int)getpid());
             snprintf(reg_tmp, sizeof(reg_tmp), "%s.tmp", reg_path);
@@ -12743,6 +13029,7 @@ static void redraw_body(void) {
         snprintf(tmpp, sizeof(tmpp), "%s.tmp", fpath);
         FILE *ff = fopen(tmpp, "w");
         if (ff) {
+            for (int sbq = 0; sbq < g_n_generic_sbars; sbq++) kh_sbar_under_dropdown(sbq);
             g_ser_dd_n = 0;
             kh_serialize_frame_subtree(ff, page);
             /* REAL, NEW 2026-09-01 - the sidebar+panel chrome "X"/"!"
@@ -12792,6 +13079,7 @@ static void redraw_body(void) {
             }
         }
         draw_generic_scrollbars();
+        kh_draw_pointer_marker();
         if (window_is_dock()) dock_draw_separators(page);
         /* Drop-hover UX: fill already used drop color for the file
          * area; paint a dashed frame + name on TOP of the list so it
@@ -13023,13 +13311,7 @@ static void redraw_body(void) {
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &tcol); XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &hcol);
     }
     XSync(dpy, False);
-    XImage *frame = XGetImage(dpy, buf, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, AllPlanes, ZPixmap);
-    if (frame) {
-        XPutImage(dpy, win, gc, frame, 0, 0, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h);
-        XDestroyImage(frame);
-    } else {
-        XCopyArea(dpy, buf, win, gc, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, 0, 0);
-    }
+    kh_present(buf, win, gc, g_win_w, g_win_h);      /* one server-side copy; see kh_present() */
     XFlush(dpy);
     dock_write_ascii_frame();   /* strip: the "cli" mirror (dock only, else no-op) */
     kh_write_ascii_frame();     /* every other window: per-PID text mirror */
@@ -13039,7 +13321,16 @@ static void redraw_body(void) {
  * tiles were left for later (sprite_cache.c), schedule one more paint through the same g_frame_dirty flag every other repaint request
  * uses, so the grid fills in over a few frames instead of freezing the window for one long paint. g_frame_dirty is cleared by the loop
  * BEFORE it calls redraw(), so setting it here survives to the next pass. */
+/* 2026-11-15 (plus phone, owner: phones must not open on top of each other): a window opened with an instance dir may be PLACED by <instance>/window_pos.txt ("x y", first line). Read when the file's size changes (one stat per redraw otherwise); the position-apply step below moves the window when g_win_x/g_win_y change. A window without that file is unchanged. */
+static void kh_instance_window_pos(void) {
+    static long seen = -2; if (!g_arg3_dir[0]) return;
+    char f[PATH_BUF]; snprintf(f, sizeof f, "%s/window_pos.txt", g_arg3_dir); struct stat sb; long sz = stat(f, &sb) ? -1 : (long)sb.st_size;
+    if (sz == seen) return; seen = sz; if (sz <= 0) return;
+    FILE *fp = fopen(f, "r"); if (!fp) return; int x = -1, y = -1; int ok = fscanf(fp, "%d %d", &x, &y) == 2; fclose(fp);
+    if (ok && x >= 0 && y >= 0 && x < 20000 && y < 20000) { g_win_x = x; g_win_y = y; g_inst_pos_set = 1; }
+}
 static void redraw(void) {
+    kh_instance_window_pos();
     static int trace = -1;                 /* KH_REDRAW_TRACE=1: one cost line per paint (where the time went), next to the [REDRAW n] line */
     if (trace < 0) trace = getenv("KH_REDRAW_TRACE") != NULL;
     double t0 = trace ? hqs_now_ms() : 0, l0 = g_hqs_load_ms, b0 = g_hqs_blit_ms;
@@ -13345,7 +13636,24 @@ static void handle_key(KeySym ks, char ch) {
     /* An ARMED typing field takes priority over Interact forwarding (owner 2026-10-05, the pc-hq hotbar's
      * cli_io): arming it is an explicit act, Esc disarms it (handled below), and only then do keys go
      * back to the game. Without this the board forwarded every key and the field never got one. */
-    if (g_interact_relay_on && !g_default_input_elem && ks == XK_Escape) {
+    /* An open menu is closed by Escape before the board relay sees it.
+     * The close itself is the block further down. Without this guard
+     * the relay returns here and the menu stays up. */
+    int menu_open = (g_default_active_scope_root || g_default_active_scope_id[0]);
+    if (g_interact_relay_on && !g_default_input_elem && ks == XK_Escape && !menu_open) {
+        int ec = kh_esc_first_code();      /* ESC FIRST: the board asked for another key before Esc leaves Interact (see kh_esc_first_code) */
+        if (ec) {
+            struct timespec ets; clock_gettime(CLOCK_MONOTONIC, &ets); long long ems = (long long)ets.tv_sec * 1000 + ets.tv_nsec / 1000000;
+            g_x11_window_focused = 1;
+            for (int i = 0; i < g_interact_relay_n; i++) {
+                const char *p = g_interact_relay_paths[i];
+                if (!p[0] || strstr(p, "keyboard/history.txt")) continue;      /* a game key goes to the camera relay only, like every non-parser key below */
+                FILE *f = fopen(p, "a"); if (f) { fprintf(f, "%d %lld\n", ec, ems); fclose(f); }
+            }
+            return;
+        }
+    }
+    if (g_interact_relay_on && !g_default_input_elem && ks == XK_Escape && !menu_open) {
         /* 27 goes ONLY to keyboard/history.txt - see the double-arrow
          * comment in the general branch below. */
         g_x11_window_focused = 1;
@@ -13358,7 +13666,7 @@ static void handle_key(KeySym ks, char ch) {
         }
         return;
     }
-    if (g_interact_relay_on && g_x11_window_focused && !g_default_input_elem) {
+    if (g_interact_relay_on && g_x11_window_focused && !g_default_input_elem && !(ks == XK_Escape && menu_open)) {
         int code = kh_key_history_code(ks, ch);
         /* REAL FIX 2026-09-04 (see PLAN-pchq-interact-camera-pov.md
          * Part A for the full citation trail) - tpmos/board-viewer's
@@ -13550,6 +13858,12 @@ static void handle_key(KeySym ks, char ch) {
      * pending multi-digit nav jump (tpmos digit_accum "reset on
      * non-digit keys"). */
     if (!(ch >= '0' && ch <= '9')) g_nav_digit_accum = 0;
+    if ((ks == XK_Return || ks == XK_KP_Enter) && g_focus_zero && g_focus_nav == 0 && g_window) {      /* Enter on the focused nav-zero cell runs it */
+        Elem *zq = kh_find_nav_zero(g_window); g_focus_zero = 0; g_focus_nav = 1;
+        if (zq && zq->onclick[0]) dispatch(zq->onclick);
+        if (!g_quit) redraw();
+        return;
+    }
     if (ks == XK_Return || ks == XK_KP_Enter) {
         /* INLINE SPANS step 5: Enter on a segment cursor dispatches that
          * span's own action instead of the row's. A stale cursor (reparse
@@ -13738,6 +14052,8 @@ static void handle_key(KeySym ks, char ch) {
         g_seg_dot_armed = 1;
         return;
     }
+    /* "+" (or "=", the same key without Shift) MOVES focus to the bar's nav-zero cell, exactly like typing 0, and waits for Enter (owner 2026-11-16: standard, nothing fires on its own); only a window that HAS such a cell reacts */
+    if ((ch == '+' || ch == '=') && g_window && !g_dock_drop_lo) { Elem *zp = kh_find_nav_zero(g_window); if (zp && zp->onclick[0]) { g_focus_zero = 1; g_zero_seen = -1; g_focus_nav = 0; redraw(); return; } }
     if (ch >= '0' && ch <= '9') {
         int d = ch - '0';
         if (g_dock_drop_lo && g_default_active_scope_id[0]) {
@@ -13804,6 +14120,8 @@ static void handle_key(KeySym ks, char ch) {
                 }
             }
         }
+        /* a typed 0 (nothing typed before it) runs the one nav-zero cell of the window, if any (the bar's plus-phone cell) */
+        if (d == 0 && g_nav_digit_accum == 0 && g_window) { Elem *z = kh_find_nav_zero(g_window); if (z && z->onclick[0]) { g_focus_zero = 1; g_zero_seen = -1; g_focus_nav = 0; redraw(); return; } }      /* 0 MOVES focus to the cell and waits for Enter (owner: hybrid, + and = open at once) */
         /* multi-digit accumulate: "15" jumps to 15, not 5 (tpmos
          * chtpm_parser.c.bak digit_accum). Take accum*10+d when it's a
          * real nav index; else restart the accumulator with just d. */
@@ -14335,6 +14653,9 @@ static void kh_focus_debug_log(const char *fmt, ...) {
     if (!g_package_dir[0]) return;
     char path[PATH_BUF];
     snprintf(path, sizeof(path), "%s/kh_focus_debug.log", g_package_dir);
+    /* 2026-11-04 cap (RUNTIME-FILE-GROWTH-STANDARD.md): this "temporary" probe had grown to 16 MB in one window (49 files, 25 MB house-wide). Every 100 lines check the size; past 256 KB move
+     * the log to kh_focus_debug.log.old (replacing the previous one), so at most ~512 KB per window stays on disk. */
+    { static int n_calls = 0; if (++n_calls % 100 == 1) { struct stat cst; if (stat(path, &cst) == 0 && cst.st_size > 256 * 1024) { char old[PATH_BUF + 8]; snprintf(old, sizeof(old), "%s.old", path); rename(path, old); } } }
     FILE *f = fopen(path, "a");
     if (!f) return;
     struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
@@ -14471,7 +14792,7 @@ static int span_press_hit(int px, int py, int *nav_out, int *idx_out,
     }
     return 0;
 }
-static int poll_agent_history(void) {
+static int poll_agent_history_impl(void) {
     char path[PATH_BUF];
     history_path(path, sizeof(path));
     struct stat st;
@@ -14499,6 +14820,7 @@ static int poll_agent_history(void) {
         *nl = '\0';
         long here = ftell(f);
         if (line[0] != '#') { /* '#'-prefixed lines are audit comments, not commands */
+            g_cue_relay = 1;   /* U3: relay-written until a `real` tag says otherwise */
             if (strncmp(line, "MOUSE_EVENT: ", 13) == 0) {
                 int button = 0, mx = 0, my = 0, is_press = 1;
 #ifdef _WIN32
@@ -14532,6 +14854,7 @@ static int poll_agent_history(void) {
                 char msrc[16] = "";
                 int nf = sscanf(line + 13, "%d %d %d %d %15s", &button, &mx, &my, &is_press, msrc);
                 int is_real = (strcmp(msrc, "real") == 0);
+                g_cue_relay = !is_real;
 #endif
                 if (nf >= 3 && is_press && (button == 4 || button == 5)) {
                     if (generic_sbar_wheel(mx, my, (button == 5) ? 1 : -1))
@@ -14702,6 +15025,12 @@ static int poll_agent_history(void) {
     fclose(f);
     g_history_cursor = consumed;
     return n;
+}
+
+static int poll_agent_history(void) {      /* UI sound cue wrapper (U3): input read from the relay file is silent unless tagged `real` or sound_relay=1 */
+    int r = poll_agent_history_impl();
+    g_cue_relay = 0;
+    return r;
 }
 
 /* ---- XDND drop target (see the g_drop_action block comment) ---- */
@@ -15366,7 +15695,7 @@ static void hq_idle_tick(void) {
     }
     if (poll_agent_history() > 0 && !g_quit) hq_request_redraw();
     dock_poll_strip_state();   /* mirror terminal-driven nav into strip_ascii_current_frame.txt promptly */
-    if (g_default_has_sidebar_panel && !window_is_dock() && dpy && win) {
+    if (HQ_APP_WINDOW() && !window_is_dock() && dpy && win) {
         char restore_path[PATH_BUF];
         snprintf(restore_path, sizeof(restore_path),
                  "%s/#.desktop/livedesk_hq_restore_%d.txt", g_house_root, (int)getpid());
@@ -15503,15 +15832,38 @@ static void popup_handle_click(int px, int py) {
      * direct instruction was for uniformity over that distinction, so
      * this follows it rather than silently keeping an exception. */
     int i0 = 0, i1 = g_n_nav;
+    /* An open in-window menu paints over the footer. The footer rows
+     * have the lower nav numbers, and this loop returns on the first
+     * hit, so a cancel row that sits on the bottom bar never ran.
+     * Test the open menu first. A miss still falls through to the bar. */
+    int prefer_dd = 0, dd0 = 0, dd1 = 0;
     if (g_dock_click_menu && g_dock_drop_lo) {
         i0 = g_dock_drop_lo - 1;
         i1 = g_dock_drop_hi;
+    } else if (g_default_active_scope_id[0] && g_dock_drop_lo) {
+        prefer_dd = 1;
+        dd0 = g_dock_drop_lo - 1;
+        dd1 = g_dock_drop_hi;
     } else if (g_dock_peer && g_dock_header_nav_hi > 0) {
         if (g_dock_click_peer) { i0 = g_dock_header_nav_hi; i1 = g_n_nav; }
         else { i0 = 0; i1 = g_dock_header_nav_hi; }
     }
-    for (int i = i0; i < i1; i++) {
+    /* the nav-zero cell (the bar's plus-phone cell) is not in g_nav, so the scan below can never hit it: test it first (not while a dropdown is open) */
+    if (window_is_dock() && !g_dock_drop_lo && g_window) { Elem *z0 = kh_find_nav_zero(g_window); if (z0 && z0->w > 0 && px >= z0->x && px < z0->x + z0->w && py >= z0->y && py < z0->y + z0->h) { click_focus_then_activate(z0); redraw(); return; } }
+    int nscan = i1 - i0;
+    if (prefer_dd) nscan = (dd1 - dd0) + (i1 - i0);
+    for (int k = 0; k < nscan; k++) {
+        int i = i0 + k;
+        if (prefer_dd) {
+            if (k < dd1 - dd0) i = dd0 + k;
+            else {
+                i = i0 + (k - (dd1 - dd0));
+                if (i >= dd0 && i < dd1) continue;
+            }
+        }
+        if (i < 0 || i >= g_n_nav) continue;
         Elem *it = g_nav[i];
+        if (!it) continue;
         if (px >= it->x && px < it->x + it->w && py >= it->y && py < it->y + it->h) {
             /* INLINE SPANS step 4: a click landing on a link segment runs
              * THAT segment's action (baked by the projector - the same
@@ -16138,6 +16490,13 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         while (XCheckTypedWindowEvent(dpy, ev->xmotion.window, MotionNotify, &mdd)) *ev = mdd;
         dock_dd_scroll_from_y(ev->xmotion.y);
         if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
+    if (ev->type == MotionNotify && g_show_pointer && !(ev->xmotion.state & Button1Mask)) {      /* pointer marker: follow the pointer over a canvas, one redraw per >= 2 px */
+        XEvent mp; while (XCheckTypedWindowEvent(dpy, ev->xmotion.window, MotionNotify, &mp)) *ev = mp;
+        int nx = ev->xmotion.x, ny = ev->xmotion.y, over = kh_canvas_hit(nx, ny);
+        if (!over) nx = ny = -1;
+        if ((nx < 0) != (g_ptr_x < 0) || abs(nx - g_ptr_x) >= 2 || abs(ny - g_ptr_y) >= 2) { g_ptr_x = nx; g_ptr_y = ny; if (!g_quit) redraw(); }
         return;
     }
     if (ev->type == MotionNotify && g_canvas_drag && (ev->xmotion.state & Button1Mask)) {
@@ -16818,6 +17177,125 @@ static void desktop_toggle_click_two_step(const char *house_root) {
     hq_ui_pdl_touch_marker(house_root);
 }
 
+/* ---- UI sound settings (BOOK 19.audio/UI-SOUNDS-AND-STARTUP-DESIGN.md) ---- */
+/* value of key=... in hq_ui.pdl; 1 if present */
+static int hq_ui_read_key(const char *house_root, const char *key, char *out, size_t n) {
+    char path[PATH_BUF], line[512];
+    snprintf(path, sizeof(path), "%s/#.desktop/hq_ui.pdl", house_root);
+    FILE *f = fopen(path, "r");
+    size_t kl = strlen(key);
+    int found = 0;
+    if (!f) return 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, key, kl) == 0 && line[kl] == '=') {
+            line[strcspn(line, "\r\n")] = 0;
+            snprintf(out, n, "%s", line + kl + 1);
+            found = 1;
+        }
+    }
+    fclose(f);
+    return found;
+}
+/* replace (or append) one key=value line, keeping every other byte of the file as it is */
+static void hq_ui_write_key(const char *house_root, const char *key, const char *val) {
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/hq_ui.pdl", house_root);
+    FILE *f = fopen(path, "rb");
+    char *buf = NULL;
+    long len = 0;
+    if (f) {
+        fseek(f, 0, SEEK_END);
+        len = ftell(f);
+        fseek(f, 0, SEEK_SET);
+        if (len < 0 || len > 1048576) { fclose(f); return; }
+        buf = malloc((size_t)len + 1);
+        if (!buf || fread(buf, 1, (size_t)len, f) != (size_t)len) { free(buf); fclose(f); return; }
+        buf[len] = 0;
+        fclose(f);
+    }
+    FILE *wf = fopen(path, "wb");
+    if (!wf) { free(buf); return; }
+    size_t kl = strlen(key);
+    int replaced = 0;
+    for (char *p = buf; p && *p; ) {
+        char *nl = strchr(p, '\n');
+        size_t ll = nl ? (size_t)(nl - p) + 1 : strlen(p);
+        if (!replaced && strncmp(p, key, kl) == 0 && p[kl] == '=') {
+            fprintf(wf, "%s=%s\n", key, val);
+            replaced = 1;
+        } else {
+            fwrite(p, 1, ll, wf);
+        }
+        p += ll;
+    }
+    if (!replaced) {
+        if (len > 0 && buf[len - 1] != '\n') fputc('\n', wf);
+        fprintf(wf, "%s=%s\n", key, val);
+    }
+    fclose(wf);
+    free(buf);
+}
+static int hq_ui_read_int(const char *house_root, const char *key, int dflt) {
+    char v[64], *e;
+    if (!hq_ui_read_key(house_root, key, v, sizeof(v))) return dflt;
+    long n = strtol(v, &e, 10);
+    return (*v && !*e) ? (int)n : dflt;
+}
+static void desktop_sound_action(const char *house_root, const char *action) {
+    char v[64];
+    if (strcmp(action, "SOUND_VOL_MINUS") == 0 || strcmp(action, "SOUND_VOL_PLUS") == 0) {
+        int n = hq_ui_read_int(house_root, "sound_volume", 40) + (strcmp(action, "SOUND_VOL_PLUS") == 0 ? 10 : -10);
+        if (n < 0) n = 0;
+        if (n > 100) n = 100;
+        snprintf(v, sizeof(v), "%d", n);
+        hq_ui_write_key(house_root, "sound_volume", v);
+    } else if (strcmp(action, "SOUND_TOGGLE") == 0) {
+        g_sound_enabled = !hq_ui_read_int(house_root, "sound_enabled", 1);
+        hq_ui_write_key(house_root, "sound_enabled", g_sound_enabled ? "1" : "0");
+    } else if (strcmp(action, "SOUND_UI_TOGGLE") == 0) {
+        g_sound_ui = !hq_ui_read_int(house_root, "sound_ui", 1);
+        hq_ui_write_key(house_root, "sound_ui", g_sound_ui ? "1" : "0");
+    } else if (strcmp(action, "SOUND_STARTUP_TOGGLE") == 0) {
+        hq_ui_write_key(house_root, "sound_startup", hq_ui_read_int(house_root, "sound_startup", 1) ? "0" : "1");
+    } else if (strcmp(action, "SOUND_THEME_DEMO") == 0) {
+        /* clicking the "Sound theme: ..." row itself previews the CURRENT theme (no change) */
+        ui_cue_ex("theme_demo", 1);
+        g_skip_activate_cue = 1;
+        return;
+    } else if (strcmp(action, "SOUND_THEME_NEXT") == 0 || strcmp(action, "SOUND_THEME_PREV") == 0) {
+        char pdl[PATH_BUF], line[512], ids[16][48];
+        int n = 0;
+        snprintf(pdl, sizeof(pdl), "%s/&.widgits/ui-sounds/ui_sounds.pdl", house_root);
+        FILE *f = fopen(pdl, "r");
+        if (!f) return;
+        while (n < 16 && fgets(line, sizeof(line), f)) {
+            if (strncmp(line, "THEME", 5) != 0) continue;
+            char *a = strchr(line, '|');
+            if (!a) continue;
+            a++;
+            while (*a == ' ') a++;
+            size_t l = strcspn(a, " |\r\n");
+            if (l == 0 || l >= sizeof(ids[0])) continue;
+            memcpy(ids[n], a, l);
+            ids[n][l] = 0;
+            n++;
+        }
+        fclose(f);
+        if (n == 0) return;
+        char cur[64] = "";
+        int ci = 0;
+        hq_ui_read_key(house_root, "sound_theme", cur, sizeof(cur));
+        for (int i = 0; i < n; i++) if (strcmp(ids[i], cur) == 0) ci = i;
+        ci = (ci + (strcmp(action, "SOUND_THEME_NEXT") == 0 ? 1 : n - 1)) % n;
+        hq_ui_write_key(house_root, "sound_theme", ids[ci]);
+        ui_cue_ex("theme_demo", 1);      /* the demo of the NEW theme (the key above is written first, so the player reads it); replaces the plain activate blip for this click */
+        g_skip_activate_cue = 1;
+    } else {
+        return;
+    }
+    hq_ui_pdl_touch_marker(house_root);
+}
+
 /* Rewrite hq_ui.pdl's font_scale row in place (same shape as
  * desktop_toggle_click_two_step). pct is 75..200; stored as a decimal
  * multiplier. Updates g_ui_scale_pct in this process; other open
@@ -16936,6 +17414,7 @@ static void desktop_load_click_two_step(const char *house_root) {
     if (!f) return;
     char line[128];
     g_dropdown_max_rows = 0;   /* key removed from the pdl = back to screen-limited */
+    g_show_pointer = 0;
     g_sbar_track = -1;         /* key removed = auto */
     while (fgets(line, sizeof(line), f)) {
         char *eq = strchr(line, '=');
@@ -16950,7 +17429,11 @@ static void desktop_load_click_two_step(const char *house_root) {
             else if (strcmp(val, "0") == 0 || strcmp(val, "off") == 0) g_sbar_track = 0;
             else g_sbar_track = -1; /* auto */
         }
+        else if (strcmp(line, "sound_enabled") == 0) g_sound_enabled = atoi(val) != 0;
+        else if (strcmp(line, "sound_ui") == 0) g_sound_ui = atoi(val) != 0;
+        else if (strcmp(line, "sound_relay") == 0) g_sound_relay = atoi(val) != 0;
         else if (strcmp(line, "dropdown_max_rows") == 0) g_dropdown_max_rows = atoi(val) >= 3 ? atoi(val) : 0;
+        else if (strcmp(line, "show_pointer") == 0) g_show_pointer = atoi(val) > 0;
         /* 2026-09-11, CHTPM-INCREMENTAL-REPARSE-DESIGN.md - runtime
          * toggle for the incremental reparse path, OFF (0) unless this
          * key is present and non-zero. A real PDL key, not a
@@ -20920,6 +21403,22 @@ static int tp_main(int argc, char **argv) {
     if (!g_house_root[0]) snprintf(g_house_root, sizeof(g_house_root), ".");
 #endif
     snprintf(g_house_root_for_lock, sizeof(g_house_root_for_lock), "%s", g_house_root);
+#ifndef _WIN32
+    /* Process registry (AGENTS.md: every process the house starts is registered in a file): EVERY way a desk entity is started (the taskbar manager, the palette's place, a
+     * pet's button.sh, openall) ends up here, so the entity records ITSELF once, as a `house` row (role entity, app = its pal folder). `register-v1` never touches the v1
+     * ledger, so a manager-made row/owner there is left alone. Plain fork/exec of the one op, no shell; a missing op or house root is not an error. */
+    if (g_house_root[0] && strcmp(g_house_root, ".") != 0) {
+        char rop[TP_PATH_BUF + 64], rme[32], rpk[TP_PATH_BUF]; snprintf(rop, sizeof rop, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", g_house_root);
+        snprintf(rme, sizeof rme, "%ld", (long)getpid()); snprintf(rpk, sizeof rpk, "%s", package_dir);
+        size_t rl = strlen(rpk); while (rl > 1 && rpk[rl - 1] == '/') rpk[--rl] = 0;
+        const char *rapp = strrchr(rpk, '/'); rapp = rapp ? rapp + 1 : rpk;
+        if (access(rop, X_OK) == 0) {
+            pid_t rp = fork();
+            if (rp == 0) { execl(rop, rop, g_house_root, "register-v1", rme, "entity", "entity", rapp, (char *)NULL); _exit(127); }
+            if (rp > 0) { int rst; waitpid(rp, &rst, 0); }
+        }
+    }
+#endif
     /* REAL FIX 2026-09-09, direct report ("bookstack ... its this part
      * that hasn't changed color ... look deeper"): tile/entity mode
      * (tp_main) - which hosts every desktop entity incl. book-stack and
@@ -23365,13 +23864,7 @@ static int tp_main(int argc, char **argv) {
              * exactly WIN_PX otherwise/for every other entity. */
             int present_h = WIN_PX + (g_is_cursword && g_cursword_armed ? CURSWORD_LOG_H : 0);
             int present_w = (g_is_cursword && g_cursword_armed) ? CURSWORD_LOG_W : WIN_PX;
-            XImage *frame = XGetImage(dpy, g_buf, 0, 0, present_w, present_h, AllPlanes, ZPixmap);
-            if (frame) {
-                XPutImage(dpy, win, g_buf_gc, frame, 0, 0, 0, 0, present_w, present_h);
-                XDestroyImage(frame);
-            } else {
-                XCopyArea(dpy, g_buf, win, g_buf_gc, 0, 0, (unsigned)present_w, (unsigned)present_h, 0, 0);
-            }
+            kh_present(g_buf, win, g_buf_gc, present_w, present_h);
         }
         skip_zfiltered_draw:
         last_frame = now;

@@ -1,0 +1,105 @@
+<!-- tear-offline.xhtpm - X11-HQ window under the "network" cell: the in-house twin of the tearit web chain page (https://tearitco.github.io/tearit-web/).
+     Shared khtpm_core_render.+x, class="tear-window database-window" (generic sidebar/panel path, ZERO renderer C). Shape copied from chain-hq.xhtpm.
+     One <module>: ops/+x/tear_offline_manager.+x keeps <pkg>/data/web_chain.txt and publishes tear_ui.txt; every rule is ops/+x/tear_chain_op.+x
+     (C port of docs/chain.js, graded by harness case tear_offline). Actions: ops/+x/tear_item_op.+x writes tear_action.txt (no shell). -->
+<window label="tear-off  ·  ${wallet_id}  ·  ${balance} mc" class="tear-window database-window" vars="tear_ui.txt">
+  <module src="&.hq-apps/tear-offline/ops/+x/tear_offline_manager.+x"/>
+  <page name="main">
+
+    <sidebar id="sidebar" class="tear-sidebar">
+      <text id="who" label="wallet: ${wallet_id}" class="tear-who"/>
+      <item id="tc" class="tear-tab ${cls_chain}"    label="Chain"    action="'${PKG}/ops/+x/tear_item_op.+x' 'TAB chain'"/>
+      <item id="tw" class="tear-tab ${cls_wallet}"   label="Wallet"   action="'${PKG}/ops/+x/tear_item_op.+x' 'TAB wallet'"/>
+      <item id="ts" class="tear-tab ${cls_send}"     label="Send"     action="'${PKG}/ops/+x/tear_item_op.+x' 'TAB send'"/>
+      <item id="tm" class="tear-tab ${cls_messages}" label="Messages" action="'${PKG}/ops/+x/tear_item_op.+x' 'TAB messages'"/>
+      <item id="te" class="tear-tab ${cls_explorer}" label="Explorer" action="'${PKG}/ops/+x/tear_item_op.+x' 'TAB explorer'"/>
+      <item id="tr" class="tear-tab ${cls_ranch}"    label="Ranch"    action="'${PKG}/ops/+x/tear_item_op.+x' 'TAB ranch'"/>
+      <item id="ta" class="tear-tab ${cls_arena}"    label="Arena"    action="'${PKG}/ops/+x/tear_item_op.+x' 'TAB arena'"/>
+      <item id="ty" class="tear-tab ${cls_sync}"     label="Sync"     action="'${PKG}/ops/+x/tear_item_op.+x' 'TAB sync'"/>
+      <item id="rf" class="tear-tab" label="refresh" action="'${PKG}/ops/+x/tear_item_op.+x' 'REFRESH'"/>
+    </sidebar>
+
+    <panel id="content" class="tear-panel">
+      <text id="status" class="tear-status" label="${status}"/>
+      <text id="result" class="tear-quiet"  label="last: ${result}"/>
+
+      <!-- Chain -->
+      <text id="c-line" class="tear-big"   label="${chain_line}"  show="${tab_chain}"/>
+      <text id="c-path" class="tear-kv"    label="your copy:  ${chain_path}" show="${tab_chain}"/>
+      <text id="c-hint" class="tear-quiet" label="Every block is re-checked here with the same rules as the web page. Nothing leaves this computer unless you use Sync." show="${tab_chain}"/>
+
+      <!-- Wallet -->
+      <text id="w-bal"  class="tear-big"   label="${balance} millicones" show="${tab_wallet}"/>
+      <text id="w-id"   class="tear-kv"    label="wallet name:  ${wallet_id}" show="${tab_wallet}"/>
+      <cli_io id="walletline" target_id="walletline" rows="1" class="tear-send top" label="wallet name" action="'${PKG}/ops/+x/tear_item_op.+x' wallet" show="${tab_wallet}"/>
+      <item id="w-mine"   class="tear-btn" label="Mine a block (reward to you)" action="'${PKG}/ops/+x/tear_item_op.+x' 'MINE'"   show="${tab_wallet}"/>
+      <item id="w-faucet" class="tear-btn" label="Claim faucet (1000)"          action="'${PKG}/ops/+x/tear_item_op.+x' 'FAUCET'" show="${tab_wallet}"/>
+
+      <!-- Send -->
+      <text id="s-hint" class="tear-quiet" label="Send millicones. Type:  &lt;to-wallet&gt; &lt;amount&gt;  then Enter." show="${tab_send}"/>
+      <cli_io id="sendline" target_id="sendline" rows="1" class="tear-send top" label="to  amount" action="'${PKG}/ops/+x/tear_item_op.+x' send" show="${tab_send}"/>
+      <text id="s-bal" class="tear-kv" label="balance: ${balance} mc" show="${tab_send}"/>
+
+      <!-- Messages -->
+      <text id="m-hint" class="tear-quiet" label="Type  [general|forum|irc] your message  then Enter. A message is a row on the chain." show="${tab_messages}"/>
+      <cli_io id="postline" target_id="postline" rows="1" class="tear-send top" label="say" action="'${PKG}/ops/+x/tear_item_op.+x' post" show="${tab_messages}"/>
+      <scrolllist class="from-top" show="${tab_messages}">
+        <repeat count="${n_msgs}" bind="m">
+          <text id="m${m.#}" class="tear-hrow" label="${m.text}"/>
+        </repeat>
+        <text id="m-empty" class="tear-quiet" label="${msgs_empty}" show="${msgs_empty}"/>
+      </scrolllist>
+
+      <!-- Explorer -->
+      <scrolllist class="from-top" show="${tab_explorer}">
+        <repeat count="${n_blks}" bind="b">
+          <text id="b${b.#}" class="tear-hrow" label="${b.text}"/>
+        </repeat>
+        <text id="b-empty" class="tear-quiet" label="${blks_empty}" show="${blks_empty}"/>
+      </scrolllist>
+
+      <!-- Ranch: the 12x8 grid in text (2D), the selected pet, and the actions -->
+      <text id="r-l1" class="tear-big" label="${pet_line1}" show="${tab_ranch}"/>
+      <text id="r-l2" class="tear-kv" label="${pet_line2}" show="${tab_ranch}"/>
+      <text id="r-l3" class="tear-kv" label="${pet_line3}" show="${tab_ranch}"/>
+      <repeat count="${n_grid}" bind="g">
+        <text id="g${g.#}" class="tear-grid" label="${g.text}"/>
+      </repeat>
+      <text id="r-key" class="tear-quiet" label="@ your pet, letters other pets, G gym, B barn, . grass" show="${tab_ranch}"/>
+      <cli_io id="hatchline" target_id="hatchline" rows="1" class="tear-send top" label="hatch: name words" action="'${PKG}/ops/+x/tear_item_op.+x' hatch" show="${tab_ranch}"/>
+      <item id="r-pf" class="tear-btn" label="Pet faucet (+1000, hourly)" action="'${PKG}/ops/+x/tear_item_op.+x' 'PFAUCET'" show="${tab_ranch}"/>
+      <item id="r-fb" class="tear-btn" label="Feed bread (5)" action="'${PKG}/ops/+x/tear_item_op.+x' 'FEED bread'" show="${tab_ranch}"/>
+      <item id="r-fm" class="tear-btn" label="Feed meat (20)" action="'${PKG}/ops/+x/tear_item_op.+x' 'FEED meat'" show="${tab_ranch}"/>
+      <item id="r-t1" class="tear-btn" label="Train sprint" action="'${PKG}/ops/+x/tear_item_op.+x' 'TRAIN sprint'" show="${tab_ranch}"/>
+      <item id="r-t2" class="tear-btn" label="Train lift" action="'${PKG}/ops/+x/tear_item_op.+x' 'TRAIN lift'" show="${tab_ranch}"/>
+      <item id="r-t3" class="tear-btn" label="Train study" action="'${PKG}/ops/+x/tear_item_op.+x' 'TRAIN study'" show="${tab_ranch}"/>
+      <item id="r-rs" class="tear-btn" label="Rest (free)" action="'${PKG}/ops/+x/tear_item_op.+x' 'REST'" show="${tab_ranch}"/>
+      <item id="r-rk" class="tear-btn" label="Next ranked fight" action="'${PKG}/ops/+x/tear_item_op.+x' 'RANK'" show="${tab_ranch}"/>
+      <item id="r-np" class="tear-btn" label="Next pet" action="'${PKG}/ops/+x/tear_item_op.+x' 'NEXTPET'" show="${tab_ranch}"/>
+
+      <!-- Arena: 1v1, 2v2 and free for all; the floor in text (same fighter places as the web map), the rules are rows of the chain -->
+      <text id="a-l1" class="tear-big" label="${arena_l1}" show="${tab_arena}"/>
+      <text id="a-l2" class="tear-kv" label="${arena_l2}" show="${tab_arena}"/>
+      <text id="a-l3" class="tear-kv" label="${arena_l3}" show="${tab_arena}"/>
+      <repeat count="${n_agrid}" bind="ag">
+        <text id="ag${ag.#}" class="tear-grid" label="${ag.text}"/>
+      </repeat>
+      <text id="a-l4" class="tear-quiet" label="${arena_l4}" show="${tab_arena}"/>
+      <item id="a-o1" class="tear-btn" label="Open a 1v1" action="'${PKG}/ops/+x/tear_item_op.+x' 'AOPEN 1v1'" show="${tab_arena}"/>
+      <item id="a-o2" class="tear-btn" label="Open a 2v2 (teams)" action="'${PKG}/ops/+x/tear_item_op.+x' 'AOPEN 2v2'" show="${tab_arena}"/>
+      <item id="a-o3" class="tear-btn" label="Open a free for all (3 to 8)" action="'${PKG}/ops/+x/tear_item_op.+x' 'AOPEN ffa'" show="${tab_arena}"/>
+      <item id="a-j" class="tear-btn" label="Join with my pet (fee 20)" action="'${PKG}/ops/+x/tear_item_op.+x' 'AJOIN'" show="${tab_arena}"/>
+      <item id="a-f" class="tear-btn" label="Fill with default fighters" action="'${PKG}/ops/+x/tear_item_op.+x' 'AFILL'" show="${tab_arena}"/>
+      <item id="a-g" class="tear-btn" label="FIGHT!" action="'${PKG}/ops/+x/tear_item_op.+x' 'AFIGHT'" show="${tab_arena}"/>
+      <item id="a-lv" class="tear-btn" label="Leave (fee back)" action="'${PKG}/ops/+x/tear_item_op.+x' 'ALEAVE'" show="${tab_arena}"/>
+      <item id="a-n" class="tear-btn" label="Next arena" action="'${PKG}/ops/+x/tear_item_op.+x' 'ANEXT'" show="${tab_arena}"/>
+
+      <!-- Sync -->
+      <text id="y-hint" class="tear-quiet" label="Merge another copy by the fork rule (most work wins, a tie keeps yours). Type a file path then Enter." show="${tab_sync}"/>
+      <cli_io id="importline" target_id="importline" rows="1" class="tear-send top" label="import file" action="'${PKG}/ops/+x/tear_item_op.+x' import" show="${tab_sync}"/>
+      <item id="y-export" class="tear-btn" label="Export my copy (to the export folder)" action="'${PKG}/ops/+x/tear_item_op.+x' 'EXPORT'" show="${tab_sync}"/>
+      <item id="y-fetch"  class="tear-btn" label="Fetch the published copy (needs internet)" action="'${PKG}/ops/+x/tear_item_op.+x' 'FETCH'" show="${tab_sync}"/>
+
+    </panel>
+  </page>
+</window>

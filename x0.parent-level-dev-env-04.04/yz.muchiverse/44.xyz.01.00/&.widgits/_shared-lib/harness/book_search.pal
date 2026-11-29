@@ -1,0 +1,4 @@
+# book_search.pal - pal harness for cases/book_search.pdl (BOOK dropdown search, D163). Read results/book_search.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/book_search.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/book_search.pdl
+halt

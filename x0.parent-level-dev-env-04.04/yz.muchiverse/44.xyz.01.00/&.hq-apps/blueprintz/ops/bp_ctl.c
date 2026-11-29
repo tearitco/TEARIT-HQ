@@ -8,6 +8,7 @@
  *   step-event             run the oldest queued event (all of it), stay paused
  *   step-cmd               if a VM run is held, let it run ONE instruction (one marker byte);
  *                          otherwise start the oldest queued event in command-stepping mode
+ *   clear-queue            drop every queued event without running it (moves the release cursor to the end; queue.txt is not truncated)
  *   run-to-end | abort     free-run / stop the held VM run
  *   fire <pkg_dir> <trigger>   send a trigger the way a click would (goes through the pause gate)
  * State (all append-only text, change detection by size growth, never mtime):
@@ -21,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
 #include <sys/stat.h>
@@ -90,6 +92,25 @@ static int cursor_get(void) { char c[P], l[64]; join(c, state, "queue.cursor"); 
 static void cursor_set(int v) { char c[P], t[32]; join(c, state, "queue.cursor"); snprintf(t, sizeof t, "%d\n", v); write_text(c, t); }
 static int queue_total(void) { char q[P]; join(q, state, "queue.txt"); return count_lines(q); }
 
+/* Process registry (AGENTS.md: every process the house starts is recorded in a file): the detached play_event.sh run records itself through the one op (plain fork/exec),
+ * owned by the blueprintz window when state/renderer.pid names a live process (closing the window then ends a held run: the registry kills a setsid leader's whole
+ * group), otherwise `keep` (visible in the registry; ended by a house quit or an explicit reap). A missing op is not an error. */
+static void register_run(void) {
+    char op[P], rp[P], rb[64] = ""; snprintf(op, P, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", house);
+    if (access(op, X_OK) != 0) return;
+    join(rp, state, "renderer.pid"); long owner = 0;
+    if (last_line(rp, rb, sizeof rb)) owner = atol(rb);
+    char ownp[32], me[32], proc[64]; snprintf(me, sizeof me, "%d", (int)getpid()); snprintf(ownp, sizeof ownp, "%ld", owner); snprintf(proc, sizeof proc, "/proc/%ld", owner);
+    int owned = owner > 1 && access(proc, F_OK) == 0;
+    pid_t c = fork(); if (c < 0) return;
+    if (c == 0) {
+        int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); }
+        execl(op, op, house, "register", me, owned ? "owner" : "keep", owned ? ownp : "0", "tool", "blueprintz", "bp-step-run", "play_event.sh", (char *)NULL);
+        _exit(127);
+    }
+    int st; waitpid(c, &st, 0);
+}
+
 /* run play_event.sh for pkg/trigger. release: pass BLUEPRINTZ_RELEASE=1. stepcmd: BLUEPRINTZ_STEPCMD=1.
  * background: detach and return at once. Returns the exit status (foreground) or 0. */
 static int run_play(const char *pkg, const char *trig, int release, int stepcmd, int background) {
@@ -99,6 +120,7 @@ static int run_play(const char *pkg, const char *trig, int release, int stepcmd,
         if (background) {
             if (setsid() < 0) _exit(1);
             pid_t p2 = fork(); if (p2 != 0) _exit(0);
+            register_run();       /* this detached run (it may be HELD between steps) is a house process: record it in the process registry before it does any work */
         }
         if (release) setenv("BLUEPRINTZ_RELEASE", "1", 1); else unsetenv("BLUEPRINTZ_RELEASE");
         if (stepcmd) setenv("BLUEPRINTZ_STEPCMD", "1", 1);
@@ -138,6 +160,7 @@ int main(int argc, char **argv) {
     }
     if (!strcmp(cmd, "pause")) { if (write_text(flagp, "paused=1\n")) { perror("debug file"); return 4; } printf("ok paused\n"); return 0; }
     if (!strcmp(cmd, "detach")) { unlink(flagp); printf("ok detached\n"); return 0; }
+    if (!strcmp(cmd, "clear-queue")) { int n = queue_total(), c = cursor_get(); int pend = n > c ? n - c : 0; cursor_set(n); printf("ok cleared %d queued event(s)\n", pend); return 0; }   /* release every queued row WITHOUT running it; queue.txt itself stays append-only */
     if (!strcmp(cmd, "resume")) {
         if (write_text(flagp, "paused=0\n")) { perror("debug file"); return 4; }
         int n = 0, i;

@@ -23,9 +23,11 @@
 
 #define BV_GPU_MAX_LEGEND 64
 #define BV_GPU_MAX_BOX    128
+#define BV_GPU_MAX_PTEX   32     /* tile pictures a frame can carry for tile-faced pieces */
+#define BV_GPU_PTEX_PX    24
 #define BV_GPU_MAX_MODEL  80     /* charset extrusions share this list with hero/trees; 24 left classic-board people as flat boxes */
 #define BV_GPU_MDL_DIM    32     /* max local grid side */
-#define BV_GPU_MDL_DEPTH  8      /* phymoji lz is always 0..7 */
+#define BV_GPU_MDL_DEPTH  16     /* phymoji lz is 0..7; vehicle pieces (ship_01) use up to 16 */
 
 typedef struct {
     float min_x, min_y, min_z;   /* world-space AABB */
@@ -61,13 +63,21 @@ typedef struct {
     float legend_bbox[BV_GPU_MAX_LEGEND][4];  /* u0,v0,u1,v1 in 0..1 */
 
     float light_level;           /* ground light 0..1 (ambient floor already applied) */
+    /* Local lights (a desk's lights.pdl, opt-in): light_amb_on != 0 REPLACES the sun's light_level with light_amb for this desk (a ship interior is lit by its own lamps, not the clock); each light adds colour * strength * (1 - d / radius)^2 at a hit point d cells away.
+     * pos = x, y, z (world cells, the same space as the grid and the boxes), radius; col = r, g, b (0..1), strength. light_n == 0 and light_amb_on == 0 draws exactly as before. */
+#define BV_GPU_MAX_LIGHT 8
+    int   light_n, light_amb_on; float light_amb;
+    float light_pos[BV_GPU_MAX_LIGHT][4], light_col[BV_GPU_MAX_LIGHT][4];
     float sky[3];                /* 0..1 */
 
     /* maker_view (RPG Maker tile terrain): per-cell atlas. When maker != 0 the grid holds solid voxels (legend glyph 1) and each hit
      * voxel is textured from the atlas: level 0 uses the cell's floor slot, levels above use its wall slot. cells = cells_w*cells_h
      * pairs of uint16 {floor_slot, wall_slot} (slot 0 = blank); atlas = RGBA8 atlas_w x atlas_h, atlas_cols tiles per row of tile_px px.
      * maker_id changes whenever the atlas/cell data changes (the GL textures are re-uploaded only then). */
+    int   rock;                 /* maker maps: atlas slot of the hung (negative z) blocks, 0 = none */
+    int   zoff;                 /* maker maps: grid level of the floor (levels below it are DEPTH blocks) */
     int   maker, maker_id, atlas_w, atlas_h, atlas_cols, tile_px, cells_w, cells_h;
+    const unsigned short *under;   /* maker maps, optional: cells_w * cells_h tile slots of a second solid run under a column (see the cells.txt tokens 4..6 in bv_render_3d.c); a voxel below the floor level minus one in such a column is painted with this slot. NULL = none. */
     const unsigned char  *atlas;
     const unsigned short *cells;
     /* Far-plane sky. Sampled only when a ray misses. para == NULL keeps u_sky.
@@ -78,6 +88,10 @@ typedef struct {
     int see_through;             /* view.pdl see_through=1: no sky, no parallax, miss alpha 0 */
     float fog_start, fog_end;    /* distance fog in cells: hits fade to the sky colour between start and end; fog_end <= fog_start = off */
     float wire_edge, wire_thin;  /* edge half-widths in cells for wire 1 / wire 2; 0 = defaults (0.10 / 0.03) */
+    int   cut_on, cut_y;         /* see-through cutaway: cells with level >= cut_y between the eye and cut_pos are blended over what is behind them */
+    float cut_pos[3], cut_r, cut_a;  /* cut_pos = world point to keep visible (the character); cut_r = half-width of the blended wall face in cells (0 = 8); cut_a = opacity of the blended cells (0 = 0.3) */
+    float cut_depth;            /* how many cells toward the camera the face reaches (0 = 12) */
+    int   cut_base;             /* a column must reach this many levels above cut_y to count as a wall (the map's own extrusion height); 0 = no height test */
     int   box_n;
     BvGpuBox box[BV_GPU_MAX_BOX];
 
@@ -85,6 +99,11 @@ typedef struct {
      * = {lx_count, ly_count, lz_count}; voxel (x,y,z) at
      * model_vox[m][((z*BV_GPU_MDL_DIM + y)*BV_GPU_MDL_DIM + x)*4],
      * RGBA, a=255 solid. */
+    /* TILE-FACED MODEL PIECES (owner 2026-10-27: the skiff is tile cubes with real tile textures like the ship, not a mosaic of voxel colours): a box whose .model is
+     * (model id + 256) carries a model whose voxels are CELLS: r = tile index for the top face, g = tile index for the side faces (into ptex), a = 255 solid. The shader gives each
+     * cell's faces the picture of that tile (BV_GPU_PTEX_PX x BV_GPU_PTEX_PX RGBA, uv across the whole face), exactly how the ship's own tile cubes are drawn. ptex_n tiles are used. */
+    int   ptex_n;
+    unsigned char ptex[BV_GPU_MAX_PTEX][BV_GPU_PTEX_PX * BV_GPU_PTEX_PX * 4];
     int   model_n;
     int   model_dim[BV_GPU_MAX_MODEL][3];
     unsigned char model_vox[BV_GPU_MAX_MODEL][BV_GPU_MDL_DIM * BV_GPU_MDL_DIM * BV_GPU_MDL_DEPTH * 4];
@@ -96,6 +115,14 @@ int  bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out);
 /* Keep the EGL context + GL objects alive across bv_gpu_raymarch()
  * calls (daemon mode). Passing 0 tears them down. */
 void bv_gpu_set_persistent(int on);
+int bv_gpu_column_top(const BvGpuScene *s, int gx, int gz);   /* highest solid level of a grid column, -1 = none / outside; the cutaway floor */
+/* 1 when the point (x = column, y = up / level, z = row, grid coordinates) lies inside a solid voxel of the grid; 0 for air and for anything outside the grid. */
+int bv_gpu_solid_at(const BvGpuScene *s, double x, double y, double z);
+/* Third-person spring arm (owner 2026-10-28: "the camera must not start in the floor"): eye[3] is the camera, target[3] the character. If the eye is in a solid voxel it is pulled toward the
+ * target along the straight line, in `steps` equal steps, to the first point that is clear, plus one more step of slack. Returns the fraction of the original distance kept (1.0 = untouched,
+ * 0.0 = no clear point on the line, eye left where it was). Pure: reads the grid only. */
+double bv_gpu_pull_in(const BvGpuScene *s, const double target[3], double eye[3], int steps);
+void bv_gpu_set_shader_path(const char *path);   /* where ops/bv_raymarch.frag is (the fragment shader lives in that file, read when the GL context is created; BV_SHADER_FILE overrides) */
 
 /* Explicit teardown (called on daemon exit; also implied by
  * set_persistent(0)). Safe to call when nothing is initialised. */
