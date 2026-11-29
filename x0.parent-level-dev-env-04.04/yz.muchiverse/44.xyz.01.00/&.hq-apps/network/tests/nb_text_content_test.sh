@@ -66,7 +66,7 @@ cat > "$WORK/probe.js" <<'PROBE'
   d.textContent=null;
   check('null-is-empty', d.childNodes.length+':'+d.textContent, '0:');
   d.textContent=undefined;
-  check('undefined-is-string', d.childNodes.length+':'+d.textContent, '1:undefined');
+  check('undefined-is-empty', d.childNodes.length+':'+d.textContent, '0:');
   d.textContent=0;
   check('number-is-string', d.childNodes.length+':'+d.textContent, '1:0');
 
