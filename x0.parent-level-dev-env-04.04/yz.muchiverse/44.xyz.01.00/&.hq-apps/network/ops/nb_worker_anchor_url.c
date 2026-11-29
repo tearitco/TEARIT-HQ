@@ -163,6 +163,17 @@ static void nb_percent_encode_min(const char *in, char *out, size_t olen, int mo
             }
         }
         if (encode) {
+            /* WHATWG URL: lone surrogates in JS strings are CESU-8 bytes; percent-encode as U+FFFD UTF-8. */
+            if (c == 0xED && in[i + 1] && in[i + 2]) {
+                unsigned char c2 = (unsigned char)in[i + 1];
+                unsigned char c3 = (unsigned char)in[i + 2];
+                if (c2 >= 0xA0 && c2 <= 0xBF && c3 >= 0x80 && c3 <= 0xBF) {
+                    if (j + 9 >= olen) break;
+                    out[j++]='%'; out[j++]='E'; out[j++]='F'; out[j++]='%'; out[j++]='B'; out[j++]='F'; out[j++]='%'; out[j++]='B'; out[j++]='D';
+                    i += 2;
+                    continue;
+                }
+            }
             if (j + 3 >= olen) break;
             static const char hex[] = "0123456789ABCDEF";
             out[j++] = '%';
