@@ -90,7 +90,7 @@ cat > "$WORK/probe.js" <<'PROBE'
   var t=document.getElementById('t');
   t.innerHTML='<a href="/x">hi</a> tail';
   check('set-kids', t.childNodes.length, 2);
-  check('set-first-name', t.firstChild ? t.firstChild.nodeName : 'none', 'a');
+  check('set-first-name', t.firstChild ? t.firstChild.nodeName : 'none', 'A');
   check('set-last-text', val(t.lastChild), ' tail');
   check('set-text-content', t.textContent, 'hi tail');
   check('set-inner-html', t.innerHTML, '<a href="/x">hi</a> tail');
