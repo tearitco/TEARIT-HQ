@@ -28,24 +28,24 @@ RUN | $T/b/bld.+x | gen | $T/v | 7
 EXPECT_EXIT | 0 | gen writes building.gen.pdl at ox 24 oz 31 oy 5 (seed 7)
 RUN | $T/b/rp.+x | project | $T/s | $T/out | $T/led.txt | $T/pose.pdl | $T/v/terrain.heightmap
 EXPECT_EXIT | 0 | the projection of the island with the building succeeds
-EXPECT_OUT | solid=981 columns=81 tiles=5 | HAND: 901 solid cells above the ground (see the header), 81 columns of the footprint
+EXPECT_OUT | solid=981 columns=81 tiles=2 | HAND: 901 solid cells above the ground (see the header), 81 columns of the footprint, 2 flat tiles painted (brick, glass; D184: roof, stair, door are aliases)
 EXPECT_OUT | building rows=901 carves=0 solid=981 | HAND: 981 solid cells in all, no air cell cuts into the ground at oy 5, five flat tiles painted
 # ---- PIN: an awk emulation of the same fact from the BUILD rows and the seed map (no code of the op): the whole voxedit.txt must be the same set of rows
-RUN | sh | -c | awk -v st=$T/pin_stat.txt 'BEGIN{FS=sprintf("%c",124); SL["brick"]=17; SL["roof"]=18; SL["stair"]=19; SL["glass"]=20; SL["door_closed"]=21; SL["stone"]=4; SL["sandstone"]=14} FILENAME ~ /legend.txt$/ {if($1 ~ /GLYPH/){g=$2; gsub(/ /,"",g); h=$3; gsub(/ /,"",h); H[g]=h+0}; next} FILENAME ~ /map.txt$/ {for(i=1;i<=length($0);i++) M[i-1,FNR-1]=substr($0,i,1); next} $1=="BUILD"{for(x=$2;x<=$5;x++)for(y=$3;y<=$6;y++)for(z=$4;z<=$7;z++)K[x,y,z]=$8; next} END{for(k in K){split(k,a,SUBSEP); x=a[1]; y=a[2]; z=a[3]; top=H[M[x,z]]-1+3; if(K[k]=="air"){if(y<=top){c++; print x, z, y-3, 0}} else {s++; if(y>top){r++; print x, z, y-3, SL[K[k]]}}} print "rows=" r+0 " carves=" c+0 " solid=" s+0 > st}' $T/s/legend.txt $T/s/map.txt $T/v/building.gen.pdl > $T/pin_raw.txt; sort -o $T/pin.txt $T/pin_raw.txt; sort -o $T/act.txt $T/out/voxedit.txt; cmp $T/pin.txt $T/act.txt
+RUN | sh | -c | awk -v st=$T/pin_stat.txt 'BEGIN{FS=sprintf("%c",124); SL["brick"]=17; SL["roof"]=14; SL["stair"]=15; SL["glass"]=20; SL["door_closed"]=10; SL["stone"]=4; SL["sandstone"]=14} FILENAME ~ /legend.txt$/ {if($1 ~ /GLYPH/){g=$2; gsub(/ /,"",g); h=$3; gsub(/ /,"",h); H[g]=h+0}; next} FILENAME ~ /map.txt$/ {for(i=1;i<=length($0);i++) M[i-1,FNR-1]=substr($0,i,1); next} $1=="BUILD"{for(x=$2;x<=$5;x++)for(y=$3;y<=$6;y++)for(z=$4;z<=$7;z++)K[x,y,z]=$8; next} END{for(k in K){split(k,a,SUBSEP); x=a[1]; y=a[2]; z=a[3]; top=H[M[x,z]]-1+3; if(K[k]=="air"){if(y<=top){c++; print x, z, y-3, 0}} else {s++; if(y>top){r++; print x, z, y-3, SL[K[k]]}}} print "rows=" r+0 " carves=" c+0 " solid=" s+0 > st}' $T/s/legend.txt $T/s/map.txt $T/v/building.gen.pdl > $T/pin_raw.txt; sort -o $T/pin.txt $T/pin_raw.txt; sort -o $T/act.txt $T/out/voxedit.txt; cmp $T/pin.txt $T/act.txt
 EXPECT_EXIT | 0 | PIN: the 901 voxedit rows of the op are exactly the rows the awk emulation computes from the BUILD rows and the seed map
 RUN | cat | $T/pin_stat.txt
 EXPECT_OUT | rows=901 carves=0 solid=981 | PIN: the emulation counts the same 901 rows and 981 solid cells (agrees with HAND)
 RUN | sh | -c | wc -l < $T/out/voxedit.txt
 EXPECT_OUT_IS | 901 | the projected voxedit.txt has 901 rows (the island has no other edit)
 # ---- the five kinds and the wall land on the right tiles (rows are `x z level slot`, level = vox y - shift 3)
-RUN | grep | -cx | 28 31 3 21 | $T/out/voxedit.txt
-EXPECT_OUT_IS | 1 | HAND: the door is door_closed (slot 21) at x 28 z 31, y 6 (level 3)
-RUN | grep | -cx | 28 31 4 21 | $T/out/voxedit.txt
+RUN | grep | -cx | 28 31 3 10 | $T/out/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: the door is door_closed, ALIASed to wood_side (slot 10) at x 28 z 31, y 6 (level 3)
+RUN | grep | -cx | 28 31 4 10 | $T/out/voxedit.txt
 EXPECT_OUT_IS | 1 | HAND: and its second cell at y 7 (level 4)
-RUN | grep | -cx | 28 33 3 19 | $T/out/voxedit.txt
-EXPECT_OUT_IS | 1 | HAND: the first stair step (lane x 28, z 33, y 6) is stair (slot 19)
-RUN | grep | -cx | 24 31 22 18 | $T/out/voxedit.txt
-EXPECT_OUT_IS | 1 | HAND: the corner roof cell (x 24, z 31, y 25) is roof (slot 18)
+RUN | grep | -cx | 28 33 3 15 | $T/out/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: the first stair step (lane x 28, z 33, y 6) is stair, ALIASed to planks (slot 15)
+RUN | grep | -cx | 24 31 22 14 | $T/out/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: the corner roof cell (x 24, z 31, y 25) is roof, ALIASed to sandstone (slot 14)
 RUN | grep | -c | -e | ^24 31 9 4$ | -e | ^24 31 9 14$ | -e | ^24 31 9 17$ | $T/out/voxedit.txt
 EXPECT_OUT_IS | 1 | HAND: a storey-1 wall cell (x 24 z 31 y 12) carries one of the wall tiles stone 4, sandstone 14 or brick 17 (the storey kind is chosen by the seed: looks only)
 RUN | grep | -cE | ^26 32 2 [0-9]+$ | $T/out/voxedit.txt
@@ -56,23 +56,23 @@ RUN | grep | -cE | ^[0-9]+ [0-9]+ -?[0-9]+ 20$ | $T/out/voxedit.txt
 EXPECT_OUT_IS | 5 | HAND: one glass pane per storey = 5 rows with the glass slot 20
 # ---- the column tiles (the engine draws a voxedit cell with its COLUMN's tiles): cells.txt row z is line 10 + z, token x is field x + 1
 RUN | awk | NR==44{print $29} | $T/out/cells.txt
-EXPECT_OUT_IS | 19,19,3 | HAND: the stair-well column (x 28 z 34) has only stair cells above the ground: floor and wall tile are stair (19), depth of the seed kept (3)
+EXPECT_OUT_IS | 15,4,3 | HAND: the stair-well column (x 28 z 34) has only stair cells above the ground: the floor tile is the stair alias planks (15), the wall tile is the building-wide stone (4) because stair is a WALLTILE kind (D184), depth of the seed kept (3)
 RUN | awk | NR==41{print $25} | $T/out/cells.txt
-EXPECT_OUT | 18, | HAND: the corner column (x 24 z 31) has a roof cell on top: its floor tile is roof (18)
+EXPECT_OUT | 14, | HAND: the corner column (x 24 z 31) has a roof cell on top: its floor tile is the roof alias sandstone (14)
 RUN | awk | NR==41{print $25} | $T/out/cells.txt
-EXPECT_OUT_LACKS | 18,18, | the corner column's wall tile is its most frequent kind (a wall kind), not the roof
+EXPECT_OUT_LACKS | 14,14, | the corner column's wall tile is its most frequent kind (a wall kind), not the roof
 RUN | sh | -c | diff $T/s/cells.txt $T/out/cells.txt > $T/dc.txt; grep -c '^<' $T/dc.txt
 EXPECT_OUT_IS | 10 | HAND: only the 9 rows z 31..39 of the footprint and the atlas_tiles header line differ from the seed cells.txt (the street and the island are untouched)
-EXPECT_HAS | out/cells.txt | atlas_tiles=22 | the header counts the five new tiles: 17 + 5 = 22
+EXPECT_HAS | out/cells.txt | atlas_tiles=21 | HAND: the header counts the atlas up to the highest flat tile, glass slot 20 (D184: roof, stair, door are ALIASes and add no slot): 20 + 1 = 21
 # ---- the atlas and the legend (projection copies with the new tiles; the seed is never written)
-RUN | od | -An | -tx1 | -w4 | -j16704 | -N4 | $T/out/cells.rgba
-EXPECT_OUT | 5c 3a 22 ff | HAND: slot 21 (row 1, col 5) first pixel = door_closed 92 58 34 255 from building_tiles.pdl
-RUN | od | -An | -tx1 | -w4 | -j16704 | -N4 | $T/s/cells.rgba
+RUN | od | -An | -tx1 | -w4 | -j16640 | -N4 | $T/out/cells.rgba
+EXPECT_OUT | aa d2 eb ff | HAND: slot 20 (row 1, col 4, byte 16384 + 4 x 64) first pixel = glass 170 210 235 255 from building_tiles.pdl
+RUN | od | -An | -tx1 | -w4 | -j16640 | -N4 | $T/s/cells.rgba
 EXPECT_OUT | 00 00 00 00 | CONTROL: the same pixel of the seed atlas is empty (so the tile was really painted, not inherited)
 RUN | sh | -c | cmp -l $T/s/cells.rgba $T/out/cells.rgba > $T/cl.txt; wc -l < $T/cl.txt
-EXPECT_OUT_IS | 5120 | HAND: 5 tiles x 16 x 16 pixels x 4 bytes = 5120 bytes differ from the seed atlas, nothing else
+EXPECT_OUT_IS | 2048 | HAND: 2 flat tiles (brick, glass) x 16 x 16 pixels x 4 bytes = 2048 bytes differ from the seed atlas: the three ALIASed kinds paint nothing
 RUN | grep | -c | building_tiles.pdl | $T/out/legend.txt
-EXPECT_OUT_IS | 5 | five SLOT rows were appended to the projected legend
+EXPECT_OUT_IS | 2 | two SLOT rows (brick, glass) were appended to the projected legend
 RUN | grep | -cE | ^SLOT .{2}17.{3}brick | $T/out/legend.txt
 EXPECT_OUT_IS | 1 | the brick tile is named in the legend (so a PLACE of brick finds its tile)
 EXPECT_HAS | s/legend.txt | rock_slot | CONTROL: the seed legend is the original (no building row in it)
@@ -127,7 +127,7 @@ RUN | $T/b/bld.+x | gen | $T/w | 7
 EXPECT_EXIT | 0 | gen at oy 3
 RUN | $T/b/rp.+x | project | $T/s | $T/outw | $T/led.txt | $T/pose.pdl | $T/w/terrain.heightmap
 EXPECT_EXIT | 0 | the sunk building projects
-RUN | sh | -c | awk -v st=$T/pinw_stat.txt 'BEGIN{FS=sprintf("%c",124); SL["brick"]=17; SL["roof"]=18; SL["stair"]=19; SL["glass"]=20; SL["door_closed"]=21; SL["stone"]=4; SL["sandstone"]=14} FILENAME ~ /legend.txt$/ {if($1 ~ /GLYPH/){g=$2; gsub(/ /,"",g); h=$3; gsub(/ /,"",h); H[g]=h+0}; next} FILENAME ~ /map.txt$/ {for(i=1;i<=length($0);i++) M[i-1,FNR-1]=substr($0,i,1); next} $1=="BUILD"{for(x=$2;x<=$5;x++)for(y=$3;y<=$6;y++)for(z=$4;z<=$7;z++)K[x,y,z]=$8; next} END{for(k in K){split(k,a,SUBSEP); x=a[1]; y=a[2]; z=a[3]; top=H[M[x,z]]-1+3; if(K[k]=="air"){if(y<=top){c++; print x, z, y-3, 0}} else {s++; if(y>top){r++; print x, z, y-3, SL[K[k]]}}} print "rows=" r+0 " carves=" c+0 " solid=" s+0 > st}' $T/s/legend.txt $T/s/map.txt $T/w/building.gen.pdl > $T/pinw_raw.txt; sort -o $T/pinw.txt $T/pinw_raw.txt; sort -o $T/actw.txt $T/outw/voxedit.txt; cmp $T/pinw.txt $T/actw.txt
+RUN | sh | -c | awk -v st=$T/pinw_stat.txt 'BEGIN{FS=sprintf("%c",124); SL["brick"]=17; SL["roof"]=14; SL["stair"]=15; SL["glass"]=20; SL["door_closed"]=10; SL["stone"]=4; SL["sandstone"]=14} FILENAME ~ /legend.txt$/ {if($1 ~ /GLYPH/){g=$2; gsub(/ /,"",g); h=$3; gsub(/ /,"",h); H[g]=h+0}; next} FILENAME ~ /map.txt$/ {for(i=1;i<=length($0);i++) M[i-1,FNR-1]=substr($0,i,1); next} $1=="BUILD"{for(x=$2;x<=$5;x++)for(y=$3;y<=$6;y++)for(z=$4;z<=$7;z++)K[x,y,z]=$8; next} END{for(k in K){split(k,a,SUBSEP); x=a[1]; y=a[2]; z=a[3]; top=H[M[x,z]]-1+3; if(K[k]=="air"){if(y<=top){c++; print x, z, y-3, 0}} else {s++; if(y>top){r++; print x, z, y-3, SL[K[k]]}}} print "rows=" r+0 " carves=" c+0 " solid=" s+0 > st}' $T/s/legend.txt $T/s/map.txt $T/w/building.gen.pdl > $T/pinw_raw.txt; sort -o $T/pinw.txt $T/pinw_raw.txt; sort -o $T/actw.txt $T/outw/voxedit.txt; cmp $T/pinw.txt $T/actw.txt
 EXPECT_EXIT | 0 | PIN: the sunk building's voxedit rows (solid above ground AND the slot-0 carves into the ground) equal the awk emulation
 RUN | cat | $T/pinw_stat.txt
 EXPECT_OUT | carves= | PIN stat line exists
@@ -186,7 +186,7 @@ RUN | sh | -c | wc -l < $T/od/o_open/voxedit.txt
 EXPECT_OUT_IS | 899 | the voxedit.txt of the open door has 899 rows
 RUN | grep | -cE | ^28 31 [34] [0-9]+$ | $T/od/o_open/voxedit.txt
 EXPECT_OUT_IS | 0 | HAND: the open door has NO row at levels 3 and 4 of column (28,31): it is air
-RUN | grep | -cx | 28 31 3 21 | $T/out/voxedit.txt
+RUN | grep | -cx | 28 31 3 10 | $T/out/voxedit.txt
 EXPECT_OUT_IS | 1 | CONTROL: the closed door of the ledger-less run above still has its door_closed row (so the line above can fail)
 RUN | $T/b/rp.+x | project | $T/s | $T/od/o_oc | $T/od/led_openclose.txt | $T/pose.pdl | $T/v/terrain.heightmap
 EXPECT_OUT | building rows=901 carves=0 solid=981 | HAND: open then close = the later row wins: closed again, 901 rows
@@ -203,16 +203,53 @@ EXPECT_EXIT | 1 | CONTROL: the open-door voxedit.txt differs from the closed one
 RUN | cmp | -s | $T/od/o_open/map.txt | $T/out/map.txt
 EXPECT_EXIT | 0 | the map.txt is unchanged by an open door (only the picture cells change)
 RUN | awk | NR==41{print $29} | $T/od/o_open/cells.txt
-EXPECT_OUT_IS | 18,4,2 | HAND: the door column has the roof top and the building-wide wall tile (stone 4, COLUMN_WALL dominant, D183), no door tile: the open door adds no other tile
+EXPECT_OUT_IS | 14,4,2 | HAND: the door column has the roof alias (sandstone 14) on top and the building-wide wall tile (stone 4, COLUMN_WALL dominant, D183), no door tile: the open door adds no other tile
 RUN | sh | -c | cp -r $T/v $T/v2 && grep -v COLUMN_WALL $T/v/building_tiles.pdl > $T/v2/building_tiles.pdl
 EXPECT_EXIT | 0 | the old-rule copy of the data (no COLUMN_WALL row) is made
 RUN | $T/b/rp.+x | project | $T/s | $T/od/o_old | $T/od/led_open.txt | $T/pose.pdl | $T/v2/terrain.heightmap
 RUN | awk | NR==41{print $29} | $T/od/o_old/cells.txt
-EXPECT_OUT_IS | 18,17,2 | CONTROL: without the COLUMN_WALL row the old most-frequent rule gives the door column brick (17): the red strip the new rule removes
+EXPECT_OUT_IS | 14,17,2 | CONTROL: without the COLUMN_WALL row the old most-frequent rule gives the door column brick (17): the red strip the new rule removes
 RUN | awk | NR==41{print $25} | $T/od/o_open/cells.txt
-EXPECT_OUT_IS | 18,4,2 | HAND: a plain corner column takes the same dominant wall tile (stone 4)
+EXPECT_OUT_IS | 14,4,2 | HAND: a plain corner column takes the same dominant wall tile (stone 4)
 RUN | awk | NR==44{print $29} | $T/od/o_open/cells.txt
-EXPECT_OUT_IS | 19,19,3 | NEGATIVE: the stair-well column stays stair (the rule only replaces a wall-material winner)
+EXPECT_OUT_IS | 15,4,3 | HAND (D184, was NEGATIVE): with WALLTILE stair the stair-well column takes the building-wide stone as wall, only its tread tile (15) stays its own
+# ---- D184 (2026-11-29): ALIAS | kind | tilename in building_tiles.pdl draws a building kind with one of the island's OWN textured tiles (legend name), no painting, no slot. LABELS: HAND = the island legend (stone 4, wood_side 10, sandstone 14, planks 15); CONTROL = a tile file with NO ALIAS row (the five flat D182 TILE rows) gives the old pictures byte for byte.
+CASE | alias
+MKDIR | al_old
+MKDIR | al_bad
+MKDIR | al_both
+COPY | @.apps/rmmc/vox/terrain.heightmap | al_old/terrain.heightmap
+COPY | @.apps/rmmc/vox/terrain.heightmap | al_bad/terrain.heightmap
+COPY | @.apps/rmmc/vox/terrain.heightmap | al_both/terrain.heightmap
+RUN | cp | $T/v/building.gen.pdl | $T/al_old/building.gen.pdl
+RUN | cp | $T/v/building.gen.pdl | $T/al_bad/building.gen.pdl
+RUN | cp | $T/v/building.gen.pdl | $T/al_both/building.gen.pdl
+WRITE | al_old/building_tiles.pdl | TILE\pbrick\p17\p150\p72\p52\p255\nTILE\proof\p18\p58\p68\p84\p255\nTILE\pstair\p19\p205\p170\p110\p255\nTILE\pglass\p20\p170\p210\p235\p255\nTILE\pdoor_closed\p21\p92\p58\p34\p255\nWALLTILE\pbrick\nWALLTILE\pstone\nWALLTILE\psandstone\nCOLUMN_WALL\pdominant\n
+RUN | $T/b/rp.+x | project | $T/s | $T/out_old | $T/led.txt | $T/pose.pdl | $T/al_old/terrain.heightmap
+EXPECT_EXIT | 0 | CONTROL: a tile file with no ALIAS row projects
+EXPECT_OUT | solid=981 columns=81 tiles=5 | CONTROL: five flat tiles painted, the D182 behaviour
+RUN | grep | -cx | 28 31 3 21 | $T/out_old/voxedit.txt
+EXPECT_OUT_IS | 1 | CONTROL: with no ALIAS row the door is the flat door_closed slot 21 again (so the alias rows above can fail)
+RUN | sh | -c | cmp -l $T/s/cells.rgba $T/out_old/cells.rgba > $T/cl2.txt; wc -l < $T/cl2.txt
+EXPECT_OUT_IS | 5120 | CONTROL: five painted tiles = 5120 differing atlas bytes (the ALIASed run above has 2048)
+RUN | awk | NR==44{print $29} | $T/out_old/cells.txt
+EXPECT_OUT_IS | 19,19,3 | CONTROL: and the stair-well column is flat stair again (no WALLTILE stair row)
+WRITE | al_bad/building_tiles.pdl | TILE\pbrick\p17\p150\p72\p52\p255\nTILE\pglass\p20\p170\p210\p235\p255\nALIAS\proof\punobtainium\nALIAS\pstair\pplanks\nALIAS\pdoor_closed\pwood_side\n
+RUN | $T/b/rp.+x | project | $T/s | $T/out_bad | $T/led.txt | $T/pose.pdl | $T/al_bad/terrain.heightmap
+EXPECT_EXIT | 4 | NEGATIVE: an ALIAS to a tile name the legend does not have is refused (4), never drawn as slot 0
+EXPECT_OUT | has no atlas tile | NEGATIVE: and the message says in words which kind has no tile
+EXPECT_NOFILE | out_bad/voxedit.txt | NEGATIVE: nothing is written
+WRITE | al_both/building_tiles.pdl | TILE\pbrick\p17\p150\p72\p52\p255\nTILE\pglass\p20\p170\p210\p235\p255\nTILE\proof\p18\p58\p68\p84\p255\nALIAS\proof\psandstone\nALIAS\pstair\pplanks\nALIAS\pdoor_closed\pwood_side\n
+RUN | $T/b/rp.+x | project | $T/s | $T/out_both | $T/led.txt | $T/pose.pdl | $T/al_both/terrain.heightmap
+EXPECT_EXIT | 0 | a kind with both a TILE row and an ALIAS row projects
+RUN | grep | -cx | 24 31 22 18 | $T/out_both/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: the TILE row wins over the ALIAS row for the same kind (roof stays flat slot 18)
+RUN | grep | -cx | 28 31 3 10 | $T/out_both/voxedit.txt
+EXPECT_OUT_IS | 1 | and the other ALIASed kind (door) still takes wood_side 10
+RUN | sh | -c | cmp -l $T/s/cells.rgba $T/out_both/cells.rgba > $T/cl3.txt; wc -l < $T/cl3.txt
+EXPECT_OUT_IS | 3072 | HAND: three flat tiles (brick, glass, roof) = 3072 differing atlas bytes
+RUN | grep | -c | ALIAS | $T/out/legend.txt
+EXPECT_OUT_IS | 0 | an alias is a CONFIG word only: it never lands in the projected legend
 # ---- sabotage: eleven mutants (1 to 7 D182, 8 to 11 D183) of the NEW projector code, each cmp-checked as changed, compiled, and caught. The CONTROL is the unmutated binary on the same scenario (above).
 CASE | sabotage
 COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m1.c
@@ -233,7 +270,7 @@ RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p2.+x | $T/m/m2.c
 EXPECT_EXIT | 0 | mutant 2 compiles
 RUN | $T/m/p2.+x | project | $T/s | $T/om2 | $T/led.txt | $T/pose.pdl | $T/v/terrain.heightmap
 RUN | awk | NR==41{print $25} | $T/om2/cells.txt
-EXPECT_OUT | 18,18, | SABOTAGE-caught: mutant 2 gives the corner column wall tile roof (18,18,) where the real op gives a wall kind
+EXPECT_OUT | 14,14, | SABOTAGE-caught: mutant 2 gives the corner column wall tile roof (14,14,) where the real op gives a wall kind
 COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m3.c
 RUN | cp | $T/m/m3.c | $T/m/o3.c
 RUN | sed | -i | s/else ve_over = 1; }/else ve_over = 0; }/ | $T/m/m3.c
@@ -252,7 +289,7 @@ RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p4.+x | $T/m/m4.c
 EXPECT_EXIT | 0 | mutant 4 compiles
 RUN | $T/m/p4.+x | project | $T/s | $T/om4 | $T/led.txt | $T/pose.pdl | $T/v/terrain.heightmap
 RUN | od | -An | -tx1 | -w4 | -j16704 | -N4 | $T/om4/cells.rgba
-EXPECT_OUT_LACKS | 5c | SABOTAGE-caught: mutant 4 paints the door tile without its red value 92
+EXPECT_OUT_LACKS | aa | SABOTAGE-caught: mutant 4 paints the glass tile without its red value 170 (aa)
 COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m5.c
 RUN | cp | $T/m/m5.c | $T/m/o5.c
 RUN | sed | -i | s/if (yy <= top) { ve_set(xx, yy, zz, 0);/if (yy < top) { ve_set(xx, yy, zz, 0);/ | $T/m/m5.c
@@ -318,4 +355,51 @@ RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p11.+x | $T/m/m11.c
 EXPECT_EXIT | 0 | mutant 11 compiles
 RUN | $T/m/p11.+x | project | $T/s | $T/om11 | $T/od/led_open.txt | $T/pose.pdl | $T/v/terrain.heightmap
 RUN | awk | NR==41{print $29} | $T/om11/cells.txt
-EXPECT_OUT_IS | 18,17,2 | SABOTAGE-caught: mutant 11 leaves the door column brick (the red strip) where the real op gives stone 4
+EXPECT_OUT_IS | 14,17,2 | SABOTAGE-caught: mutant 11 leaves the door column brick (the red strip) where the real op gives stone 4
+# ---- D184 mutants 12 and 13 (ALIAS)
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m12.c
+RUN | cp | $T/m/m12.c | $T/m/o12.c
+RUN | sed | -i | s/for (int i = 0; i < nal; i++) if (!strcmp(AL\[i\].kind, kind)) return slot_by_name(AL\[i\].name);// | $T/m/m12.c
+RUN | cmp | -s | $T/m/m12.c | $T/m/o12.c
+EXPECT_EXIT | 1 | VACUITY-mutant-12-(alias-table-never-consulted)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p12.+x | $T/m/m12.c
+EXPECT_EXIT | 0 | mutant 12 compiles
+RUN | $T/m/p12.+x | project | $T/s | $T/om12 | $T/led.txt | $T/pose.pdl | $T/v/terrain.heightmap
+EXPECT_EXIT | 4 | SABOTAGE-caught: mutant 12 ignores ALIAS rows, so the aliased kinds have no tile and the projection is refused (4) where the real op exits 0
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m13.c
+RUN | cp | $T/m/m13.c | $T/m/o13.c
+RUN | sed | -i | s/return slot_by_name(AL\[i\].name);/return slot_by_name("stone");/ | $T/m/m13.c
+RUN | cmp | -s | $T/m/m13.c | $T/m/o13.c
+EXPECT_EXIT | 1 | VACUITY-mutant-13-(every-alias-is-stone)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p13.+x | $T/m/m13.c
+EXPECT_EXIT | 0 | mutant 13 compiles
+RUN | $T/m/p13.+x | project | $T/s | $T/om13 | $T/led.txt | $T/pose.pdl | $T/v/terrain.heightmap
+RUN | grep | -cx | 28 31 3 10 | $T/om13/voxedit.txt
+EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 13 draws the door as stone, not wood_side (no row at slot 10)
+# ---- D184 (2026-11-29): the actor's events.txt field 7 is the standing LEVEL (vox y - shift) when it stands above the ground column of its cell (inside or on top of the building), else 0. HAND: ledger MOVE y 10 at (28,36): level 7; y 26: level 23; y 5 at (28,28) (the seed ground standing cell): 0. The engine lifts a rig to that level (bv_render_3d.c, photographed on debil, no harness case for the engine half).
+CASE | actor-level
+MKDIR | lv
+WRITE | lv/in.txt | MOVE\p asa\p 28\p 10\p 36\n
+WRITE | lv/roof.txt | MOVE\p asa\p 28\p 26\p 36\n
+WRITE | lv/gnd.txt | MOVE\p asa\p 28\p 5\p 28\n
+RUN | $T/b/rp.+x | project | $T/s | $T/lv/o_in | $T/lv/in.txt | $T/pose.pdl | $T/v/terrain.heightmap
+RUN | grep | -c | rig:asa 7 | $T/lv/o_in/events.txt
+EXPECT_OUT_IS | 1 | HAND: an actor at vox y 10 inside the tower has level 7 in field 7 (10 - shift 3)
+RUN | $T/b/rp.+x | project | $T/s | $T/lv/o_roof | $T/lv/roof.txt | $T/pose.pdl | $T/v/terrain.heightmap
+RUN | grep | -c | rig:asa 23 | $T/lv/o_roof/events.txt
+EXPECT_OUT_IS | 1 | HAND: an actor on the roof (vox y 26) has level 23
+RUN | $T/b/rp.+x | project | $T/s | $T/lv/o_gnd | $T/lv/gnd.txt | $T/pose.pdl | $T/v/terrain.heightmap
+RUN | grep | -c | rig:asa 0 | $T/lv/o_gnd/events.txt
+EXPECT_OUT_IS | 1 | CONTROL: an actor on the ground standing cell keeps field 7 = 0 (the old row)
+RUN | grep | -c | rig:asa 7 | $T/lv/o_gnd/events.txt
+EXPECT_OUT_IS | 0 | CONTROL: and the inside-level row is not there (the count above can fail)
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m14.c
+RUN | cp | $T/m/m14.c | $T/m/o14.c
+RUN | sed | -i | s/fl = (a->y > Hc + shift \&\& ve_solid(a->x, a->y - 1, a->z)) ? a->y - shift : 0;/fl = 0;/ | $T/m/m14.c
+RUN | cmp | -s | $T/m/m14.c | $T/m/o14.c
+EXPECT_EXIT | 1 | VACUITY-mutant-14-(the-actor-level-is-never-written)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p14.+x | $T/m/m14.c
+EXPECT_EXIT | 0 | mutant 14 compiles
+RUN | $T/m/p14.+x | project | $T/s | $T/om14 | $T/lv/in.txt | $T/pose.pdl | $T/v/terrain.heightmap
+RUN | grep | -c | rig:asa 7 | $T/om14/events.txt
+EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 14 writes level 0 for the actor inside the tower (the engine would bury him again)

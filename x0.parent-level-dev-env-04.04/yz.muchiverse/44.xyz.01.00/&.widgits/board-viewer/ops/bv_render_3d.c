@@ -4830,6 +4830,7 @@ static int render_one_frame(void) {
                 } else {
                 float lift = (g_mk.ev[i].has == 2) ? g_mk.ev[i].box[1] : 0.f;
                 if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); }   /* D114: stand on the column top */
+                if (g_mk.evlift && g_mk.ev[i].index > 0 && bv_rig_is(g_mk.ev[i].name)) lift = (float)(g_mk.ev[i].index - 1);   /* D184: a rig whose events.txt field 7 is a level L (rmmc_project_op writes it when the actor stands inside or on top of the building) stands at level L: lift = L - 1, as the column rule above gives gh - 1 for the ground */
                 if (bv_rig_is(g_mk.ev[i].name)) {      /* box-limb rig: 6 boxes, colours from rig_<name>.pdl beside the desk, pose from dir / pat and a 140 ms step of the wall clock */
                     float rb[BV_RIG_MAX][6]; unsigned char rc[12][3]; int rci[BV_RIG_MAX], rmask = 0, rfb[3] = { g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b }; struct timespec rt; clock_gettime(CLOCK_MONOTONIC, &rt);
                     bv_rig_colors(g_mk.key, g_mk.ev[i].name, rfb, rc, &rmask);

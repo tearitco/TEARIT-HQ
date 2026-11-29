@@ -94,6 +94,7 @@ static int load_seed(const char *dir) {
 static struct { int x, y, z, slot; } VE[MAXVE]; static int nve, ve_over;   /* ve_over: a row did not fit: the projection REFUSES (exit 6) and writes nothing, it never truncates silently */
 static void ve_set(int x, int y, int z, int slot) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) { VE[i].slot = slot; return; } if (nve < MAXVE) { VE[nve].x = x; VE[nve].y = y; VE[nve].z = z; VE[nve++].slot = slot; } else ve_over = 1; }
 static void ve_drop(int x, int y, int z) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) { VE[i] = VE[--nve]; return; } }
+static int ve_solid(int x, int y, int z) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) return VE[i].slot > 0; return 0; }   /* D184: a placed block (tread, slab, roof) under the cell */
 static int edit_col_top(int x, int z, int y, int mine, const char *item) {   /* the top block of a column (or one on top of it): the column changes height. 1 = done */
     if (x < 0 || z < 0 || x >= W || z >= Hh || glyph[z][x] == '.' || !gh_ok[(unsigned char)glyph[z][x]]) return 0;
     int H = gh[(unsigned char)glyph[z][x]], top = H - 1 + shift; int fl, wl, dp; if (sscanf(tok[z][x], "%d,%d,%d", &fl, &wl, &dp) < 3) return 0;
@@ -139,7 +140,8 @@ static void scan_bdoors(const char *p) { FILE *f = fopen(p, "r"); char l[512], *
 static void fold_bdoors(void) { for (int r = 0; r < nbdr; r++) { int i = dc_find(BDR[r][0], BDR[r][1], BDR[r][2]); if (i < 0) continue; int o = BDR[r][3]; DCO[i] = (char)o;
     for (int yy = BDR[r][1] + 1, j; (j = dc_find(BDR[r][0], yy, BDR[r][2])) >= 0; yy++) DCO[j] = (char)o; for (int yy = BDR[r][1] - 1, j; (j = dc_find(BDR[r][0], yy, BDR[r][2])) >= 0; yy--) DCO[j] = (char)o; } }
 static int door_open_at(int x, int y, int z) { int i = ndc ? dc_find(x, y, z) : -1; return i >= 0 && DCO[i]; }
-static int bt_slot(const char *kind) { for (int i = 0; i < nbt; i++) if (!strcmp(BT[i].kind, kind)) return BT[i].slot; return slot_by_name(kind); }
+static struct { char kind[NM], name[NM]; } AL[MAXBT]; static int nal;   /* ALIAS|kind|tilename rows of building_tiles.pdl: a building kind drawn with one of the island's own textured tiles (no painting) */
+static int bt_slot(const char *kind) { for (int i = 0; i < nbt; i++) if (!strcmp(BT[i].kind, kind)) return BT[i].slot; for (int i = 0; i < nal; i++) if (!strcmp(AL[i].kind, kind)) return slot_by_name(AL[i].name); return slot_by_name(kind); }
 static int apply_building(const char *vdir, const char *seed) {
     char p[1300], l[512], *x[10]; FILE *f; snprintf(p, sizeof p, "%s/building.gen.pdl", vdir); if (!(f = fopen(p, "r"))) return 0;
     static struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } B[MAXBB]; int nb = 0;
@@ -152,6 +154,7 @@ static int apply_building(const char *vdir, const char *seed) {
     snprintf(p, sizeof p, "%s/building_tiles.pdl", vdir);
     if ((f = fopen(p, "r"))) { while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
         if (n >= 2 && !strcmp(x[0], "WALLTILE") && nwt < 8) snprintf(WT[nwt++], NM, "%s", x[1]); else if (n >= 2 && !strcmp(x[0], "COLUMN_WALL") && !strcmp(x[1], "dominant")) colwall_dom = 1;
+        if (n >= 3 && !strcmp(x[0], "ALIAS") && nal < MAXBT) { snprintf(AL[nal].kind, NM, "%s", x[1]); snprintf(AL[nal++].name, NM, "%s", x[2]); }
         if (n >= 6 && !strcmp(x[0], "TILE") && nbt < MAXBT) { snprintf(BT[nbt].kind, NM, "%s", x[1]); BT[nbt].slot = atoi(x[2]); BT[nbt].r = atoi(x[3]); BT[nbt].g = atoi(x[4]); BT[nbt].b = atoi(x[5]); BT[nbt].a = n >= 7 ? atoi(x[6]) : 255; nbt++; } } fclose(f); }
     /* the atlas: the seed's bytes plus the flat tiles (the engine reads <out>/cells.rgba); the legend gets SLOT rows; the header says how many tiles there are now */
     int tpx = 16, cols = 16, tiles = 0; { char *s;
@@ -241,7 +244,8 @@ int main(int argc, char **argv) {
         int ex, ey, cr, cg, cb2, fl, dir, pat; char nm[NM] = "";
         if (sscanf(ln, "%d %d %d %d %d %31s %d %d %d", &ex, &ey, &cr, &cg, &cb2, nm, &fl, &dir, &pat) == 9 && !strncmp(nm, "rig:", 4)) {
             Act *a = NULL; for (int i = 0; i < na; i++) if (!strcmp(A[i].name, nm + 4)) a = &A[i];
-            if (a && a->has) { ex = a->x; ey = a->z; if (a->dir >= 0) dir = a->dir; int pt = pose_of(idle ? "IDLE" : (a->last[0] ? a->last : "FACE")); if (pt < 0) { fprintf(stderr, "pose.pdl has no row for %s\n", a->last); return 4; } pat = pt; projected++; lastpat = pat; }
+            if (a && a->has) { ex = a->x; ey = a->z; { int Hc = gh[(unsigned char)glyph[a->z][a->x]]; fl = (a->y > Hc + shift && ve_solid(a->x, a->y - 1, a->z)) ? a->y - shift : 0; }   /* D184: field 7 = the standing LEVEL (vox y - shift) when the actor stands above its ground column ON a placed block (a tread, a slab, the roof); 0 = on the ground or over air (a mined column), the old row byte for byte. The engine (bv_render_3d.c, rig events) lifts the figure to that level */
+            if (a->dir >= 0) dir = a->dir; int pt = pose_of(idle ? "IDLE" : (a->last[0] ? a->last : "FACE")); if (pt < 0) { fprintf(stderr, "pose.pdl has no row for %s\n", a->last); return 4; } pat = pt; projected++; lastpat = pat; }
             else if (idle) { int pt = pose_of("IDLE"); if (pt >= 0) pat = pt; }
             en += (size_t)snprintf(ev + en, 200, "%d %d %d %d %d %s %d %d %d\n", ex, ey, cr, cg, cb2, nm, fl, dir, pat); }
         else en += (size_t)snprintf(ev + en, 600, "%s\n", ln); }
