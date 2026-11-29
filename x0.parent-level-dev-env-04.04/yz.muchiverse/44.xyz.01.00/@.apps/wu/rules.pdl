@@ -100,3 +100,53 @@ RULE | need_20 | 117 | 103 | 119   # High visibility
 RULE | need_21 | 107 | 131 | 113   # Easily handles change in incline
 RULE | need_22 | 110 | 109 | 134   # Speed
 RULE | need_23 | 118 | 118 | 118   # Shifts smoothly
+# ---- game options (D183). OPT | name | default | min | max | step | label. Written to the ledger as OPT|name|value rows right after NEW; fixed once the first decision exists.
+OPT | staged | 1 | 0 | 1 | 1 | Stage unlock: screens and decisions open by quarter (off = everything open from quarter 1)
+OPT | cashfloor | 1 | 0 | 1 | 1 | Keep at least 300,000 in cash and CD in the first quarters
+OPT | autostock | 1 | 0 | 1 | 1 | Sell 500,000 of stock to your team automatically in quarters 2 and 3
+OPT | quarters | 16 | 8 | 24 | 2 | Game length in quarters
+# ---- the stage rule as data (D183): STAGE | decision key | first quarter it is open (READ from the q1 menu text and the Overview of Activities; borrow/repay and sysimp are ASSUMED). A key with no row is open from quarter 1.
+STAGE | dq | 1
+STAGE | dg | 1
+STAGE | c_ams | 1
+STAGE | c_nyc | 1
+STAGE | c_rio | 1
+STAGE | c_blr | 1
+STAGE | buy | 1
+STAGE | cd | 1
+STAGE | segq | 1
+STAGE | segg | 1
+STAGE | comp | 1
+STAGE | op | 1
+STAGE | pq | 2
+STAGE | pg | 2
+STAGE | prq | 2
+STAGE | prg | 2
+STAGE | sfn | 2
+STAGE | sfpay | 2
+STAGE | ot | 2
+STAGE | m_ins | 2
+STAGE | m_leis | 2
+STAGE | m_hlth | 2
+STAGE | m_bike | 2
+STAGE | m_sprt | 2
+STAGE | m_biz | 2
+STAGE | m_nv | 2
+STAGE | split | 2
+STAGE | adinv | 2
+STAGE | research | 2
+STAGE | sfa_ams | 2
+STAGE | sfa_nyc | 2
+STAGE | sfa_rio | 2
+STAGE | sfa_blr | 2
+STAGE | ncq | 2
+STAGE | ncg | 2
+STAGE | sysimp | 2
+STAGE | pages | 3
+STAGE | osem | 3
+STAGE | psem | 3
+STAGE | social | 3
+STAGE | rdf | 4
+STAGE | equity | 4
+STAGE | borrow | 4
+STAGE | repay | 4

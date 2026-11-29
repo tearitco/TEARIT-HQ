@@ -28,8 +28,24 @@ EXPECT_OUT_IS | 0 | NEGATIVE-a-screen-with-the-wrong-op-path-fails-the-same-grep
 # ---- no company yet
 RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
 EXPECT_EXIT | 0 | the module publishes once
-EXPECT_HAS | $T/inst/.hq_manager/ui.txt | i_0_text=No company yet. | with no ledger the screen says there is no company
-EXPECT_HAS | $T/inst/.hq_manager/ui.txt | a_1_verb=ui_new | and offers the two ways to start
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | page_title=Game setup | with no ledger the screen is the Game setup page
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | More options will be added here | and it carries the (for now short) open section line
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Game length in quarters | the options come from wu_op options (a data row, not phone code)
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | a_0_verb=ui_setopt | the options are buttons
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | verb=ui_new | and the two start buttons follow
+# ---- a switch writes the PREFERENCE only (setup.txt), never the ledger; the start commits it as an OPT row
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_setopt | staged | $T/inst
+EXPECT_EXIT | 0 | a switch press is accepted
+EXPECT_HAS | $T/inst/wu/setup.txt | staged=0 | the choice is in the preference file
+EXPECT_NOFILE | $T/inst/wu/ledger.txt | NEGATIVE-no-ledger-exists-yet-so-the-switch-changed-no-game-fact
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_setopt | quarters:-1 | $T/inst
+EXPECT_HAS | $T/inst/wu/setup.txt | quarters=14 | a stepper moves by its step (16 to 14)
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_new | new | $T/inst
+EXPECT_HAS | $T/inst/wu/ledger.txt | OPT\pstaged\p0 | the start commits the switch as a ledger row
+EXPECT_HAS | $T/inst/wu/ledger.txt | OPT\pquarters\p14 | and the stepper
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_setopt | staged | $T/inst
+EXPECT_HAS | $T/inst/.hq_manager/last.txt | options are fixed | NEGATIVE-an-option-cannot-change-after-the-game-began
+RUN | rm | -rf | $T/inst/wu
 # ---- start a new company; the second start is refused
 RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_new | new | $T/inst
 EXPECT_EXIT | 0 | a new company starts

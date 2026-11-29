@@ -8,7 +8,8 @@
  *
  * Ledger rows (no spaces around the bars):
  *   NEW|kind|rules_hash16              kind = new (quarter 1, 1,500,000 cash) or q6 (the finished O-Qarbon game, quarter 7)
- *   DECIDE|key|value                   one decision for the coming quarter (the last row for a key wins)
+ *   OPT|name|value                     a game option (rules.pdl OPT rows); legal ONLY right after NEW, before the first DECIDE: a later OPT row refuses the ledger (D183)
+ *   DECIDE|key|value                   one decision for the coming quarter (the last row for a key wins; with the `staged` option a key must be open: rules.pdl STAGE rows)
  *   SUBMIT|q                           runs quarter q with the current draft; then the derived row, recomputed on replay:
  *   RESULT|q|uq|ug|revenue|ni|cash|tp1e6   bikes of brand 1 and 2, revenue, net income, cash, Total Performance x 1e6 (all integers)
  * usage: wu_op <ledger> <verb> [args]      env WU_RULES overrides the rules path (a harness copy)
@@ -28,6 +29,8 @@
 
 /* ---------------- rules ---------------- */
 typedef struct { char k[40]; double v[8]; int n; } Rule;
+typedef struct { char name[24]; double def, mn, mx, step; char label[120]; } Opt; static Opt OPTS[16]; static int NOPT; static double OPTV[16];
+typedef struct { char key[24]; int from; } Stg; static Stg STG[80]; static int NSTG;
 static Rule RL[MAXRULE]; static int NR;
 static char rules_hash[17];
 
@@ -42,6 +45,8 @@ static int load_rules(const char *path) {
     snprintf(rules_hash, sizeof rules_hash, "%016llx", (unsigned long long)fnv(buf, n));
     char *save = NULL;
     for (char *ln = strtok_r((char *)buf, "\n", &save); ln; ln = strtok_r(NULL, "\n", &save)) {
+        if (!strncmp(ln, "OPT |", 5) && NOPT < 16) { char *f[6]; int k = 0; char *p = ln + 5; while (k < 6) { f[k++] = p; char *b = strchr(p, '|'); if (!b) break; *b = 0; p = b + 1; } if (k == 6) { for (int j = 0; j < 6; j++) { while (*f[j] == ' ') f[j]++; char *e = f[j] + strlen(f[j]); while (e > f[j] && e[-1] == ' ') *--e = 0; } Opt *o = &OPTS[NOPT++]; snprintf(o->name, sizeof o->name, "%s", f[0]); o->def = atof(f[1]); o->mn = atof(f[2]); o->mx = atof(f[3]); o->step = atof(f[4]); snprintf(o->label, sizeof o->label, "%s", f[5]); } continue; }
+        if (!strncmp(ln, "STAGE |", 7) && NSTG < 80) { char k[24]; int fr; if (sscanf(ln + 7, " %23[^| ] | %d", k, &fr) == 2) { snprintf(STG[NSTG].key, sizeof STG[NSTG].key, "%s", k); STG[NSTG++].from = fr; } continue; }
         if (strncmp(ln, "RULE |", 6)) continue;
         char *p = ln + 6, *sv2 = NULL; Rule r; memset(&r, 0, sizeof r);
         char *tok = strtok_r(p, "|", &sv2); int first = 1;
@@ -69,6 +74,11 @@ static const char *SN[NS] = { "q", "cash", "cd", "em", "conv", "stock", "shares"
 typedef struct { double v[NS]; } St;
 typedef struct { double v[ND]; } Dr;
 
+static int opt_i(const char *n) { for (int i = 0; i < NOPT; i++) if (!strcmp(OPTS[i].name, n)) return i; return -1; }
+static double optv(const char *n) { int i = opt_i(n); return i < 0 ? 0 : OPTV[i]; }
+static void opts_default(void) { for (int i = 0; i < NOPT; i++) OPTV[i] = OPTS[i].def; }
+static int stage_from(const char *key) { for (int i = 0; i < NSTG; i++) if (!strcmp(STG[i].key, key)) return STG[i].from; return 1; }
+static int stage_open(const char *key, int q) { return optv("staged") == 0 || q >= stage_from(key); }
 static void base_draft(Dr *d) {
     memset(d, 0, sizeof *d);
     d->v[D_pq] = R("base_price", 0); d->v[D_pg] = R("base_price", 1); d->v[D_prq] = 1; d->v[D_prg] = 2; d->v[D_split] = 80;
@@ -267,24 +277,32 @@ static const char *blockers(const St *s, const Dr *d, const Rs *r) {
     int dq = s->v[S_bq] != 0 || d->v[D_dq] != 0, dg = s->v[S_bg] != 0 || d->v[D_dg] != 0;
     if (!dq && !dg) return "design at least one brand (30,000 each) before you can sell anything";
     if (s->v[S_q] >= 2 && s->v[S_auto] != 0) { if (dq && !(d->v[D_pq] > 0)) return "set a price for brand 1 (O-Queen)"; if (dg && !(d->v[D_pg] > 0)) return "set a price for brand 2 (O-Qing)"; }
-    if (s->v[S_auto] != 0 && s->v[S_q] <= 2 && r->cash + r->cd < R("k_cashMin", 0)) { snprintf(msg, sizeof msg, "cash + CD would be %.0f: keep at least %.0f", r->cash + r->cd, R("k_cashMin", 0)); return msg; }
+    if (optv("cashfloor") != 0 && s->v[S_auto] != 0 && s->v[S_q] <= 2 && r->cash + r->cd < R("k_cashMin", 0)) { snprintf(msg, sizeof msg, "cash + CD would be %.0f: keep at least %.0f", r->cash + r->cd, R("k_cashMin", 0)); return msg; }
     return NULL;
 }
 /* fold the whole ledger; returns 0 ok, else 14. If check_only==0 the caller wants the final company in co. */
 static int fold(Co *co, char rows[][LINE], int n, char *why, size_t wl) {
-    memset(co, 0, sizeof *co); calibrate(co->A); int seen_new = 0; (void)seen_new;
+    memset(co, 0, sizeof *co); calibrate(co->A); int started = 0; opts_default();
     for (int i = 0; i < n; i++) {
         char *r = rows[i];
         if (!strncmp(r, "NEW|", 4)) {
             if (i != 0) { snprintf(why, wl, "row %d: NEW is only the first row", i + 1); return 14; }
             char kind[16], hash[40]; if (sscanf(r, "NEW|%15[^|]|%39s", kind, hash) != 2) { snprintf(why, wl, "row 1: bad NEW"); return 14; }
             if (strcmp(hash, rules_hash)) { snprintf(why, wl, "the rules changed since this game began (hash %s, now %s)", hash, rules_hash); return 14; }
-            co->kind_new = !strcmp(kind, "new"); start_state(&co->s, co->kind_new); if (co->kind_new) blank_draft(&co->d); else base_draft(&co->d); co->q = (int)co->s.v[S_q];
+            co->kind_new = !strcmp(kind, "new"); opts_default(); start_state(&co->s, co->kind_new); if (co->kind_new) blank_draft(&co->d); else base_draft(&co->d); co->q = (int)co->s.v[S_q];
         } else if (i == 0) { snprintf(why, wl, "the first row must be NEW"); return 14; }
+        else if (!strncmp(r, "OPT|", 4)) {
+            char k[24]; double v; if (started) { snprintf(why, wl, "row %d: an option after the first decision (the game's rules are fixed once it begins)", i + 1); return 14; }
+            if (sscanf(r, "OPT|%23[^|]|%lf", k, &v) != 2 || opt_i(k) < 0 || v < OPTS[opt_i(k)].mn || v > OPTS[opt_i(k)].mx) { snprintf(why, wl, "row %d: bad option", i + 1); return 14; }
+            OPTV[opt_i(k)] = v; if (!strcmp(k, "autostock") && co->kind_new) co->s.v[S_auto] = v;
+        }
         else if (!strncmp(r, "DECIDE|", 7)) {
-            char k[40]; double v; if (sscanf(r, "DECIDE|%39[^|]|%lf", k, &v) != 2 || dkey(k) < 0) { snprintf(why, wl, "row %d: bad DECIDE", i + 1); return 14; } co->d.v[dkey(k)] = v;
+            started = 1;
+            char k[40]; double v; if (sscanf(r, "DECIDE|%39[^|]|%lf", k, &v) != 2 || dkey(k) < 0) { snprintf(why, wl, "row %d: bad DECIDE", i + 1); return 14; }
+            if (!stage_open(k, (int)co->s.v[S_q])) { snprintf(why, wl, "row %d: %s is not open until quarter %d (the stage option is on)", i + 1, k, stage_from(k)); return 14; }
+            co->d.v[dkey(k)] = v;
         } else if (!strncmp(r, "SUBMIT|", 7)) {
-            int q = atoi(r + 7); if (q != (int)co->s.v[S_q]) { snprintf(why, wl, "row %d: SUBMIT %d but the company is in quarter %d", i + 1, q, (int)co->s.v[S_q]); return 14; }
+            started = 1; int q = atoi(r + 7); if (q != (int)co->s.v[S_q]) { snprintf(why, wl, "row %d: SUBMIT %d but the company is in quarter %d", i + 1, q, (int)co->s.v[S_q]); return 14; }
             St ns; Rs rs; step(&co->s, &co->d, co->A, &ns, &rs); char want[LINE]; result_row(want, sizeof want, q, &rs);
             if (i + 1 >= n || strcmp(rows[i + 1], want)) { snprintf(why, wl, "row %d: SUBMIT %d must be followed by %.150s", i + 1, q, want); return 14; }
             snprintf(co->result, sizeof co->result, "%s", want); co->s = ns;
@@ -313,13 +331,24 @@ int main(int argc, char **argv) {
     if (!strcmp(verb, "new")) {
         if (argc < 4 || (strcmp(argv[3], "new") && strcmp(argv[3], "q6"))) { printf("refused: kind must be new or q6\n"); return 4; }
         if (n > 0) { printf("refused: the ledger already has a game\n"); return 4; }
-        char row[LINE]; snprintf(row, sizeof row, "NEW|%s|%s\n", argv[3], rules_hash); return append_rows(row) ? 5 : 0;
+        char out[LINE * 8]; int ol = snprintf(out, sizeof out, "NEW|%s|%s\n", argv[3], rules_hash);
+        for (int a = 4; a < argc; a++) { char *eq = strchr(argv[a], '='); if (!eq) { printf("refused: an option is name=value, not %s\n", argv[a]); return 4; } char nm[24]; snprintf(nm, sizeof nm, "%.*s", (int)(eq - argv[a]), argv[a]); int oi = opt_i(nm); char *e; double v = strtod(eq + 1, &e);
+            if (oi < 0) { printf("refused: unknown option %s\n", nm); return 4; } if (*e || v < OPTS[oi].mn || v > OPTS[oi].mx) { printf("refused: option %s must be a number from %g to %g\n", nm, OPTS[oi].mn, OPTS[oi].mx); return 4; }
+            if (v != OPTS[oi].def && ol + 60 < (int)sizeof out) ol += snprintf(out + ol, sizeof out - ol, "OPT|%s|%.10g\n", nm, v); }
+        return append_rows(out) ? 5 : 0;
+    }
+    if (!strcmp(verb, "options")) {   /* name|default|current|min|max|step|label: from the ledger when there is a game, else the defaults (a setup screen before the start) */
+        if (n > 0) { int r0 = fold(&co, rows, n, why, sizeof why); if (r0) { printf("ledger refused: %s\n", why); return 14; } } else opts_default();
+        for (int i = 0; i < NOPT; i++) printf("%s|%g|%g|%g|%g|%g|%s\n", OPTS[i].name, OPTS[i].def, OPTV[i], OPTS[i].mn, OPTS[i].mx, OPTS[i].step, OPTS[i].label);
+        return 0;
     }
     if (n == 0) { printf("refused: no game yet (new)\n"); return 4; }
     int rc = fold(&co, rows, n, why, sizeof why); if (rc) { printf("ledger refused: %s\n", why); return 14; }
+    if (!strcmp(verb, "stage")) { int q = (int)co.s.v[S_q]; for (int i = 0; i < ND; i++) if (stage_open(DN[i], q)) printf("%s\n", DN[i]); return 0; }
     if (!strcmp(verb, "verify")) { printf("ok: %d rows replay, quarter %d, rules %s\n", n, (int)co.s.v[S_q], rules_hash); return 0; }
     if (!strcmp(verb, "status")) {
         printf("kind=%s quarter=%d rules=%s\n", co.kind_new ? "new" : "q6", (int)co.s.v[S_q], rules_hash);
+        for (int i = 0; i < NOPT; i++) printf("opt.%s=%g%s", OPTS[i].name, OPTV[i], i == NOPT - 1 ? "\n" : " ");
         for (int i = 0; i < NS; i++) { printf("%s=%.4f%s", SN[i], co.s.v[i], (i % 6 == 5) ? "\n" : " "); }
         printf("\n");
         for (int i = 0; i < ND; i++) { printf("d.%s=%g%s", DN[i], co.d.v[i], (i % 8 == 7) ? "\n" : " "); }
@@ -332,11 +361,12 @@ int main(int argc, char **argv) {
         if (argc < 5) { fprintf(stderr, "usage: wu_op <ledger> decide <key> <value>\n"); return 2; }
         if (dkey(argv[3]) < 0) { printf("refused: unknown decision %s\n", argv[3]); return 4; }
         char *e; double v = strtod(argv[4], &e); if (*e || !isfinite(v)) { printf("refused: %s is not a number\n", argv[4]); return 4; }
-        if (co.s.v[S_q] > R("dial_maxQ", 0)) { printf("refused: the game is over\n"); return 4; }
+        if (!stage_open(argv[3], (int)co.s.v[S_q])) { printf("refused: %s is not open until quarter %d (the stage option is on; start a game with staged=0 to open everything)\n", argv[3], stage_from(argv[3])); return 4; }
+        if (co.s.v[S_q] > optv("quarters")) { printf("refused: the game is over\n"); return 4; }
         char row[LINE]; snprintf(row, sizeof row, "DECIDE|%s|%s\n", argv[3], argv[4]); return append_rows(row) ? 5 : 0;
     }
     if (!strcmp(verb, "submit")) {
-        if (co.s.v[S_q] > R("dial_maxQ", 0)) { printf("refused: the game is over\n"); return 4; }
+        if (co.s.v[S_q] > optv("quarters")) { printf("refused: the game is over\n"); return 4; }
         St ns; Rs rs; step(&co.s, &co.d, co.A, &ns, &rs); const char *b = blockers(&co.s, &co.d, &rs); if (b) { printf("refused: %s\n", b); return 4; }
         char res[LINE], out[2 * LINE]; result_row(res, sizeof res, (int)co.s.v[S_q], &rs); snprintf(out, sizeof out, "SUBMIT|%d\n%s\n", (int)co.s.v[S_q], res);
         if (append_rows(out)) { return 5; }
@@ -345,11 +375,12 @@ int main(int argc, char **argv) {
     }
     if (!strcmp(verb, "rescue")) {
         if (argc < 5) { fprintf(stderr, "usage: wu_op <ledger> rescue <hold|pm|size|grow|big> <quarters>\n"); return 2; }
+        if (co.kind_new) { printf("refused: the rescue lab is for the finished company (start one with new q6)\n"); return 4; }
         int nq = atoi(argv[4]); Dr probe;
         if (nq < 1 || nq > 16 || !plan_draft(argv[3], &co.s, 0, co.A, &probe)) { printf("refused: plan must be hold, pm, size, grow or big and quarters 1 to 16\n"); return 4; }
         static char out[16384]; size_t ol = 0; St s = co.s; Dr cur = co.d; int done = 0;
         static const int one_shot[] = { D_buy, D_equity, D_cd, D_borrow, D_repay, D_rdf, D_sysimp, D_adinv, D_dq, D_dg };
-        for (int i = 0; i < nq && s.v[S_q] <= R("dial_maxQ", 0); i++) {
+        for (int i = 0; i < nq && s.v[S_q] <= optv("quarters"); i++) {
             Dr want; plan_draft(argv[3], &s, i, co.A, &want);
             for (int k = 0; k < ND; k++) { if (want.v[k] != cur.v[k]) { ol += (size_t)snprintf(out + ol, sizeof out - ol, "DECIDE|%s|%.10g\n", DN[k], want.v[k]); } }
             St ns; Rs rs; step(&s, &want, co.A, &ns, &rs); const char *b = blockers(&s, &want, &rs);

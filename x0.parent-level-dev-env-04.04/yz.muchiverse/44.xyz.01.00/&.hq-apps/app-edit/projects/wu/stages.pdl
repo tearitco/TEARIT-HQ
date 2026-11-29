@@ -1,23 +1,22 @@
-# stages.pdl - which decisions the phone offers in which quarter, and how a step control moves (the web page's stage rule as data; a STOPGAP, see wu_phone_op.c and D182).
-# STAGE | from_quarter | key (a wu_op decision) | label | step | min | max | kind (step or toggle)
-# Quarter 1 is set-up only (READ: the q1 menu text); quarter 2 opens the test market; quarter 3 the internet; quarter 4 R&D and investors; the finished company (quarter 7) has all.
-STAGE | 1 | dq | Design brand O-Queen (30,000) | 1 | 0 | 1 | toggle
-STAGE | 1 | dg | Design brand O-Qing (30,000) | 1 | 0 | 1 | toggle
-STAGE | 1 | c_ams | Store in Amsterdam | 1 | 0 | 1 | toggle
-STAGE | 1 | c_nyc | Store in New York City | 1 | 0 | 1 | toggle
-STAGE | 1 | c_rio | Store in Rio de Janeiro | 1 | 0 | 1 | toggle
-STAGE | 1 | c_blr | Store in Bangalore | 1 | 0 | 1 | toggle
-STAGE | 1 | buy | Printers to buy | 1 | 0 | 20 | step
-STAGE | 1 | cd | CD move (dollars) | 400000 | 0 | 10000000 | step
-STAGE | 2 | pq | Price O-Queen | 10 | 500 | 4000 | step
-STAGE | 2 | pg | Price O-Qing | 10 | 500 | 4000 | step
-STAGE | 2 | sfn | Sales people | 1 | 0 | 80 | step
-STAGE | 2 | m_ins | Ads: insert placements | 2 | 0 | 200 | step
-STAGE | 2 | m_leis | Ads: leisure magazine | 2 | 0 | 100 | step
-STAGE | 2 | m_bike | Ads: bike magazine | 2 | 0 | 100 | step
-STAGE | 2 | comp | Worker pay index | 0.05 | 0.5 | 2.5 | step
-STAGE | 2 | op | Operating capacity (percent) | 2.5 | 2 | 100 | step
-STAGE | 3 | pages | Web pages | 1 | 0 | 12 | step
-STAGE | 3 | osem | Search ads (dollars) | 1000 | 0 | 100000 | step
-STAGE | 4 | rdf | R&D features this quarter | 1 | 0 | 3 | step
-STAGE | 4 | equity | Sell stock (dollars) | 100000 | 0 | 10000000 | step
+# stages.pdl - how the phone SHOWS each decision: label and step size. WHICH decisions are open in a quarter is NOT here any more: it is the rules op's (wu_op `stage`, rules.pdl STAGE rows and the `staged` option, D183).
+# STAGE | key (a wu_op decision) | label | step | min | max | kind (step or toggle)
+STAGE | dq | Design brand O-Queen (30,000) | 1 | 0 | 1 | toggle
+STAGE | dg | Design brand O-Qing (30,000) | 1 | 0 | 1 | toggle
+STAGE | c_ams | Store in Amsterdam | 1 | 0 | 1 | toggle
+STAGE | c_nyc | Store in New York City | 1 | 0 | 1 | toggle
+STAGE | c_rio | Store in Rio de Janeiro | 1 | 0 | 1 | toggle
+STAGE | c_blr | Store in Bangalore | 1 | 0 | 1 | toggle
+STAGE | buy | Printers to buy | 1 | 0 | 20 | step
+STAGE | cd | CD move (dollars) | 400000 | 0 | 10000000 | step
+STAGE | pq | Price O-Queen | 10 | 500 | 4000 | step
+STAGE | pg | Price O-Qing | 10 | 500 | 4000 | step
+STAGE | sfn | Sales people | 1 | 0 | 80 | step
+STAGE | comp | Worker pay index | 0.05 | 0.5 | 2.5 | step
+STAGE | op | Operating capacity (percent) | 2.5 | 2 | 100 | step
+STAGE | m_ins | Ads: insert placements | 2 | 0 | 200 | step
+STAGE | m_leis | Ads: leisure magazine | 2 | 0 | 100 | step
+STAGE | m_bike | Ads: bike magazine | 2 | 0 | 100 | step
+STAGE | pages | Web pages | 1 | 0 | 12 | step
+STAGE | osem | Search ads (dollars) | 1000 | 0 | 100000 | step
+STAGE | rdf | R&D features this quarter | 1 | 0 | 3 | step
+STAGE | equity | Sell stock (dollars) | 100000 | 0 | 10000000 | step

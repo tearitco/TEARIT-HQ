@@ -4,9 +4,10 @@
  * State: <instance>/wu/ledger.txt is the ONLY fact. ui.txt, last.txt, marker.txt are PROJECTIONS; page.txt and dpage.txt (the page the player looks at) are PREFERENCES that never change an outcome.
  * usage (the window's module, the harness, and every button):
  *   wu_phone_op <house> <package dir> [--once <instance>]       module launch (KHTPM_ARG3 = the instance when started by the window); --once publishes once and exits
- *   wu_phone_op ui_new|ui_restart|ui_page|ui_dpage|ui_step|ui_toggle|ui_submit|ui_rescue <arg> <instance>      one button press; writes <instance>/.hq_manager/last.txt (one line, words) and appends one byte to marker.txt
+ *   wu_phone_op ui_new|ui_restart|ui_page|ui_dpage|ui_step|ui_toggle|ui_setopt|ui_submit|ui_rescue <arg> <instance>      one button press; writes <instance>/.hq_manager/last.txt (one line, words) and appends one byte to marker.txt
  * env: WU_OP overrides the rules op path (harness), WU_STAGES overrides stages.pdl, WU_RULES is passed through to wu_op.
- * The decision list is filtered by quarter from stages.pdl: a STOPGAP (the stage rule lives in the web page's JS, not in an op); removal: when it is a RULE row and a refusal in wu_op.
+ * WHICH decisions are open is the rules op's (wu_op `stage`: rules.pdl STAGE rows + the `staged` option, D183); stages.pdl here only carries the label and the step size of each control.
+ * Game setup (D183): before a company exists the screen is the Game setup page, built from `wu_op options`; the choices are a PREFERENCE (<instance>/wu/setup.txt) until a start button commits them as OPT rows (`wu_op new <kind> name=value ...`).
  * Exit: 0 ok, 1 refused (nothing written, last.txt says why), 2 usage or io.
  * Build: gcc -std=gnu11 -Wall -O2 -o +x/wu_phone_op.+x wu_phone_op.c */
 #define _GNU_SOURCE
@@ -37,16 +38,20 @@ static int runv(char *const argv[], char *out, size_t cap) {
     close(fd[1]); size_t n = 0; ssize_t r; while (n + 1 < cap && (r = read(fd[0], out + n, cap - 1 - n)) > 0) n += (size_t)r;
     out[n] = 0; close(fd[0]); int st = 0; waitpid(pid, &st, 0); return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
+static int wuv(char *const extra[], int ne, const char *verb, char *out, size_t cap) {   /* wu_op <ledger> <verb> <extra...> */
+    char *av[24]; int k = 0; av[k++] = WUOP; av[k++] = LEDGER; av[k++] = (char *)verb; for (int i = 0; i < ne && k < 22; i++) av[k++] = extra[i]; av[k] = NULL; return runv(av, out, cap);
+}
 static int wu(const char *verb, const char *a, const char *b, char *out, size_t cap) {
-    char *av[8]; int k = 0; av[k++] = WUOP; av[k++] = LEDGER; av[k++] = (char *)verb; if (a) av[k++] = (char *)a; if (b) av[k++] = (char *)b; av[k] = NULL;
-    return runv(av, out, cap);
+    char *ex[2]; int n = 0; if (a) ex[n++] = (char *)a; if (b) ex[n++] = (char *)b; return wuv(ex, n, verb, out, cap);
 }
 
 /* ---------------- status of the company (parsed text of `wu_op status`) ---------------- */
 static struct { char k[32]; char v[48]; } KV[MAXV]; static int NKV;
 static const char *get(const char *k) { for (int i = 0; i < NKV; i++) if (!strcmp(KV[i].k, k)) return KV[i].v; return NULL; }
 static double getd(const char *k) { const char *v = get(k); return v ? atof(v) : 0; }
+static void load_open(void);
 static int load_status(void) {
+    load_open();
     static char out[16384]; NKV = 0; if (wu("status", NULL, NULL, out, sizeof out) != 0) return 0;
     for (char *t = strtok(out, " \n"); t && NKV < MAXV; t = strtok(NULL, " \n")) { char *e = strchr(t, '='); if (!e || e == t) continue; *e = 0;
         snprintf(KV[NKV].k, sizeof KV[NKV].k, "%s", t); snprintf(KV[NKV].v, sizeof KV[NKV].v, "%s", e + 1); NKV++; }
@@ -54,20 +59,23 @@ static int load_status(void) {
 }
 
 /* ---------------- the decision table (stages.pdl) ---------------- */
-typedef struct { int from; char key[24]; char label[72]; double step, mn, mx; int toggle; } Stage;
+typedef struct { char key[24]; char label[72]; double step, mn, mx; int toggle; } Stage;
 static Stage ST[MAXST]; static int NST;
 static void load_stages(void) {
     FILE *f = fopen(STAGES, "r"); char ln[512]; NST = 0; if (!f) return;
     while (fgets(ln, sizeof ln, f) && NST < MAXST) {
-        if (strncmp(ln, "STAGE", 5)) continue; ln[strcspn(ln, "\r\n")] = 0; char *fld[8]; int n = 0; char *s = ln;
-        while (n < 8) { fld[n++] = s; char *b = strchr(s, '|'); if (!b) break; *b = 0; s = b + 1; }
-        if (n < 8) continue; for (int i = 0; i < 8; i++) { while (*fld[i] == ' ') fld[i]++; char *e = fld[i] + strlen(fld[i]); while (e > fld[i] && e[-1] == ' ') *--e = 0; }
-        Stage *g = &ST[NST++]; g->from = atoi(fld[1]); snprintf(g->key, sizeof g->key, "%s", fld[2]); snprintf(g->label, sizeof g->label, "%s", fld[3]);
-        g->step = atof(fld[4]); g->mn = atof(fld[5]); g->mx = atof(fld[6]); g->toggle = !strcmp(fld[7], "toggle");
+        if (strncmp(ln, "STAGE", 5)) continue; ln[strcspn(ln, "\r\n")] = 0; char *fld[7]; int n = 0; char *s = ln;
+        while (n < 7) { fld[n++] = s; char *b = strchr(s, '|'); if (!b) break; *b = 0; s = b + 1; }
+        if (n < 7) continue; for (int i = 0; i < 7; i++) { while (*fld[i] == ' ') fld[i]++; char *e = fld[i] + strlen(fld[i]); while (e > fld[i] && e[-1] == ' ') *--e = 0; }
+        Stage *g = &ST[NST++]; snprintf(g->key, sizeof g->key, "%s", fld[1]); snprintf(g->label, sizeof g->label, "%s", fld[2]);
+        g->step = atof(fld[3]); g->mn = atof(fld[4]); g->mx = atof(fld[5]); g->toggle = !strcmp(fld[6], "toggle");
     }
     fclose(f);
 }
-static Stage *stage_of(const char *key, int quarter) { for (int i = 0; i < NST; i++) if (!strcmp(ST[i].key, key) && ST[i].from <= quarter) return &ST[i]; return NULL; }
+static char OPENK[4096];   /* the keys wu_op says are open this quarter, one per line, wrapped in newlines */
+static void load_open(void) { static char out[4096]; OPENK[0] = 0; if (wu("stage", NULL, NULL, out, sizeof out) != 0) return; snprintf(OPENK, sizeof OPENK, "\n%s", out); }
+static int is_open(const char *key) { char pat[40]; snprintf(pat, sizeof pat, "\n%s\n", key); return strstr(OPENK, pat) != NULL; }
+static Stage *stage_of(const char *key, int quarter) { (void)quarter; if (!is_open(key)) return NULL; for (int i = 0; i < NST; i++) if (!strcmp(ST[i].key, key)) return &ST[i]; return NULL; }
 
 /* ---------------- small helpers ---------------- */
 static void bumpq(void) { char f[P]; snprintf(f, sizeof f, "%s/marker.txt", HQD); struct stat sb; if (!stat(f, &sb) && sb.st_size > 4096) unlink(f); FILE *m = fopen(f, "a"); if (m) { fputc('x', m); fclose(m); } }
@@ -109,13 +117,26 @@ static void result_words(const char *row, char *out, size_t cap) {
     long q, uq, ug; long long rev, ni, cash, tp; if (sscanf(row, "RESULT|%ld|%ld|%ld|%lld|%lld|%lld|%lld", &q, &uq, &ug, &rev, &ni, &cash, &tp) != 7) { snprintf(out, cap, "%s", row); return; }
     char a[24], b[24], c[24]; commas(rev, a, sizeof a); commas(ni, b, sizeof b); commas(cash, c, sizeof c); snprintf(out, cap, "Quarter %ld done: sold %ld + %ld bikes, revenue %s, net income %s, cash %s.", q, uq, ug, a, b, c);
 }
+/* ---- the game setup preference: <instance>/wu/setup.txt, lines name=value; read ONLY to build the setup page and the start command, never as a game fact ---- */
+static double setup_get(const char *name, double dflt) { char f[P], ln[200]; snprintf(f, sizeof f, "%s/setup.txt", WUD); FILE *r = fopen(f, "r"); double v = dflt; size_t nl = strlen(name); while (r && fgets(ln, sizeof ln, r)) if (!strncmp(ln, name, nl) && ln[nl] == '=') v = atof(ln + nl + 1); if (r) fclose(r); return v; }
+static void setup_put(const char *name, double v) { char f[P], t[P], all[2048] = "", ln[200]; snprintf(f, sizeof f, "%s/setup.txt", WUD); FILE *r = fopen(f, "r"); size_t nl = strlen(name); while (r && fgets(ln, sizeof ln, r)) if (!(!strncmp(ln, name, nl) && ln[nl] == '=') && strlen(all) + strlen(ln) < sizeof all - 1) strcat(all, ln); if (r) fclose(r); snprintf(ln, sizeof ln, "%s=%.10g\n", name, v); if (strlen(all) + strlen(ln) < sizeof all - 1) strcat(all, ln); snprintf(t, sizeof t, "%s.tmp", f); FILE *w = fopen(t, "w"); if (w) { fputs(all, w); fclose(w); rename(t, f); } }
+static int options_list(char names[][24], double def[], double mn[], double mx[], double step[], char labels[][120], int max) {   /* from `wu_op options` (defaults when there is no game) */
+    static char out[4096]; int n = 0; if (wu("options", NULL, NULL, out, sizeof out) != 0) return 0;
+    for (char *ln = strtok(out, "\n"); ln && n < max; ln = strtok(NULL, "\n")) { char *f[7]; int k = 0; char *p = ln; while (k < 7) { f[k++] = p; char *b = strchr(p, '|'); if (!b) break; *b = 0; p = b + 1; } if (k < 7) continue;
+        snprintf(names[n], 24, "%s", f[0]); def[n] = atof(f[1]); mn[n] = atof(f[3]); mx[n] = atof(f[4]); step[n] = atof(f[5]); snprintf(labels[n], 120, "%s", f[6]); n++; }
+    return n;
+}
 static void publish(void) {
     NI = NA = 0; UN = 0; UI[0] = 0; static char old[32768]; char t[200], lastmsg[300];
     UN += snprintf(UI + UN, sizeof UI - UN, "window_title=WU Sim\n"); book_vars("wu");
     { char f[P]; snprintf(f, sizeof f, "%s/last.txt", HQD); FILE *r = fopen(f, "r"); lastmsg[0] = 0; if (r) { if (fgets(lastmsg, sizeof lastmsg, r)) lastmsg[strcspn(lastmsg, "\r\n")] = 0; fclose(r); } }
     if (!have_ledger()) {
-        UN += snprintf(UI + UN, sizeof UI - UN, "page_title=WU Sim\n"); info("No company yet."); info("A new company opens like the real first quarter: cash only."); info("The finished O-Qarbon company (quarter 7) is the one to rescue.");
-        act("new company", "ui_new", "new"); act("finished company (rescue it)", "ui_new", "q6");
+        UN += snprintf(UI + UN, sizeof UI - UN, "page_title=Game setup\n"); info("Choose how this game works. These are fixed once you start."); info("More options will be added here.");
+        { char nm[16][24], lb[16][120]; double df[16], mn[16], mx[16], st[16]; int no = options_list(nm, df, mn, mx, st, lb, 16);
+          for (int i = 0; i < no; i++) { double v = setup_get(nm[i], df[i]); char row[200], arg[64];
+              if (mn[i] == 0 && mx[i] == 1) { snprintf(row, sizeof row, "[%s] %s", v != 0 ? "x" : " ", lb[i]); act(row, "ui_setopt", nm[i]); }
+              else { char vv[24]; snprintf(vv, sizeof vv, "%.10g", v); snprintf(row, sizeof row, "- %s (%s)", lb[i], vv); snprintf(arg, sizeof arg, "%s:-1", nm[i]); act(row, "ui_setopt", arg); snprintf(row, sizeof row, "+ %s (%s)", lb[i], vv); snprintf(arg, sizeof arg, "%s:+1", nm[i]); act(row, "ui_setopt", arg); } } }
+        act("start: new company", "ui_new", "new"); act("start: the finished company (rescue it)", "ui_new", "q6");
     } else {
         char chk[600]; int vrc = wu("verify", NULL, NULL, chk, sizeof chk);
         if (vrc != 0) { UN += snprintf(UI + UN, sizeof UI - UN, "page_title=WU Sim\n"); info("This ledger does not replay."); info("It was edited, so nothing is shown from it."); info("%.100s", chk); act("start over (the old file is kept)", "ui_restart", "-"); }
@@ -134,7 +155,7 @@ static void publish(void) {
                 else if (q <= 6 && !strcmp(get("kind"), "new")) info("Quarter %d: set prices, advertising and sales people, then check and submit.", q);
                 act("start over (the old file is kept)", "ui_restart", "-");
             } else if (pi == 1) {
-                int ndec = 0; Stage *rows[MAXST]; for (int i = 0; i < NST; i++) if (ST[i].from <= q) { if (ST[i].toggle && (!strcmp(ST[i].key, "dq") && getd("bq") != 0)) continue; if (ST[i].toggle && (!strcmp(ST[i].key, "dg") && getd("bg") != 0)) continue; rows[ndec++] = &ST[i]; }
+                int ndec = 0; Stage *rows[MAXST]; for (int i = 0; i < NST; i++) if (is_open(ST[i].key)) { if (ST[i].toggle && (!strcmp(ST[i].key, "dq") && getd("bq") != 0)) continue; if (ST[i].toggle && (!strcmp(ST[i].key, "dg") && getd("bg") != 0)) continue; rows[ndec++] = &ST[i]; }
                 int per = PERPAGE, npg = (ndec + per - 1) / per; if (npg < 1) npg = 1; char dp[16]; read_small("dpage.txt", dp, sizeof dp, "0"); int d = atoi(dp); if (d < 0 || d >= npg) d = 0;
                 info("Decisions for quarter %d  (page %d of %d)", q, d + 1, npg);
                 for (int i = d * per; i < ndec && i < (d + 1) * per; i++) { Stage *g = rows[i]; char key[40], arg[64], lb[160]; snprintf(key, sizeof key, "d.%s", g->key); double v = getd(key);
@@ -174,8 +195,18 @@ static int ui_verb(const char *v, const char *arg, const char *inst) {
     char out[4096], msg[700];
     if (!strcmp(v, "ui_new")) {
         if (have_ledger()) { say("A company already exists. Use start over first (your old game is kept)."); return 1; }
-        mkdir(WUD, 0755); if (strcmp(arg, "new") && strcmp(arg, "q6")) { say("Unknown company kind."); return 1; } int rc = wu("new", arg, NULL, out, sizeof out); if (rc) { say("Could not start the company."); return 1; }
+        mkdir(WUD, 0755); if (strcmp(arg, "new") && strcmp(arg, "q6")) { say("Unknown company kind."); return 1; } char nm[16][24], lb[16][120]; double df[16], mn[16], mx[16], st[16]; int no = options_list(nm, df, mn, mx, st, lb, 16); char optarg[16][60]; char *ex[18]; int ne = 0; ex[ne++] = (char *)arg;
+        for (int i = 0; i < no; i++) { double sv = setup_get(nm[i], df[i]); if (sv != df[i]) { snprintf(optarg[i], sizeof optarg[i], "%s=%.10g", nm[i], sv); ex[ne++] = optarg[i]; } }   /* the preference becomes ledger rows here, and only here */
+        int rc = wuv(ex, ne, "new", out, sizeof out); if (rc) { say("Could not start the company."); return 1; }
         say(!strcmp(arg, "q6") ? "The finished O-Qarbon company is ready at quarter 7. Try to rescue it." : "A new company has started."); put_file("page.txt", "start"); return 0;
+    }
+    if (!strcmp(v, "ui_setopt")) {   /* arg = name (a switch) or name:+1 / name:-1 (a stepper); touches setup.txt only, never the ledger */
+        if (have_ledger()) { say("The game has begun; its options are fixed."); return 1; }
+        char nm[16][24], lb[16][120]; double df[16], mn[16], mx[16], st[16]; int no = options_list(nm, df, mn, mx, st, lb, 16); char key[40]; snprintf(key, sizeof key, "%s", arg); int dir = 0; char *co = strchr(key, ':'); if (co) { *co = 0; dir = atoi(co + 1); }
+        for (int i = 0; i < no; i++) if (!strcmp(nm[i], key)) { double cur = setup_get(key, df[i]), nv;
+            if (mn[i] == 0 && mx[i] == 1) nv = cur != 0 ? 0 : 1; else { nv = cur + dir * st[i]; if (nv < mn[i]) nv = mn[i]; if (nv > mx[i]) nv = mx[i]; }
+            setup_put(key, nv); char m[160]; snprintf(m, sizeof m, "%.60s is now %.10g.", lb[i], nv); say(m); return 0; }
+        say("Unknown option."); return 1;
     }
     if (!strcmp(v, "ui_restart")) {
         if (!have_ledger()) { say("There is no company to start over."); return 1; } char to[P]; int n = 1; do { snprintf(to, sizeof to, "%s/ledger-prev-%d.txt", WUD, n++); } while (!access(to, F_OK) && n < 1000);
