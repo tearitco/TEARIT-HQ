@@ -31,6 +31,10 @@ setTimeout(function(){try{var w=document.getElementById('f').contentWindow;funct
  var pe=[];w.PAGES.filter(function(p){return p[0]!=='g';}).forEach(function(p){try{w.go(p[0]);if(/undefined|NaN/.test(w.document.getElementById('main').textContent))pe.push(p[0]);}catch(e){pe.push(p[0]+': '+e.message);}});ok('finished game: every page renders, no undefined or NaN',pe.length===0,pe.join('; ')||w.PAGES.length+' entries');
  w.newGame('new');var pe2=[];['start','company','research','strategy','hr','brand','channel','mfg','acct','fin','summary','check','results','model','file'].forEach(function(p){try{w.go(p);if(/undefined|NaN/.test(w.document.getElementById('main').textContent))pe2.push(p);}catch(e){pe2.push(p+': '+e.message);}});ok('new game Q1: every open page renders, no undefined or NaN',pe2.length===0,pe2.join('; ')||'15 pages');
  var oldv1=w.loadText(w.saveText(w.G).replace('WU-SAVE v2','WU-SAVE v1'));ok('v1 header accepted',oldv1.edited===true);
+ w.newGame('q6');var M=function(p){w.go(p);return w.document.getElementById('main').textContent;};var pj=M('proj');ok('demand projection by city: four cities and a total that equals the model demand',/Amsterdam/.test(pj)&&/Bangalore/.test(pj)&&/Both/.test(pj)&&(function(){var dm=w.demandOf(w.G.s,w.G.d,w.DI,w.A);return pj.replace(/,/g,'').indexOf('Total'+Math.round(dm.q.dem)+Math.round(dm.g.dem)+Math.round(dm.tot))>=0;})());
+ ok('employee survey page shows satisfaction, turnover and morale',/turnover/i.test(M('survey'))&&/morale/i.test(M('survey')));
+ ok('ads page has the advertising judgment card; quality page has the inspection report',/Advertising judgment/.test(M('ads'))&&/Quality inspection report/.test(M('quality')));
+ w.newGame('new');ok('new game quarter 1: the demand projection is not offered',w.allowed().indexOf('proj')<0);
  w.newGame('q6');w.G.d.op=200;var r=w.projection().r;ok('edge: operating capacity 200% does not crash',isFinite(r.ni));
 }catch(e){R.push('ERROR '+e.stack);}document.getElementById('o').textContent=R.join('\n');document.title='done';},1500);
 </script></body></html>

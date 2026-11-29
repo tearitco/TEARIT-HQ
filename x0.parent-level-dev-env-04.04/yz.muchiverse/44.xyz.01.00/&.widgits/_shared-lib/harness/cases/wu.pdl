@@ -64,3 +64,20 @@ RUN | $T/app/ops/+x/wu_op.+x | $T/f.txt | verify
 EXPECT_EXIT | 0 | the three-quarter ledger replays
 RUN | grep | -c | ^RESULT | $T/f.txt
 EXPECT_OUT | 3 | VACUITY: three RESULT rows were written, so the three quarters really ran
+# ---- the Rescue lab in the house: `rescue <plan> <quarters>` runs a named plan as ordinary DECIDE / SUBMIT / RESULT rows (PIN JS: runStrategy of the web page, two quarters each)
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; for k in hold pm size grow big; do $B $T/r_$k.txt new q6; $B $T/r_$k.txt rescue $k 2; done
+EXPECT_OUT | RESULT\p7\p434\p113\p708833\p-256486\p629901\p2623 | PIN JS plan A (do nothing): the Q6 decisions again, quarter 7
+EXPECT_OUT | RESULT\p8\p276\p70\p493026\p-69391\p878130\p6077 | PIN JS plan B (post-mortem plan) quarter 8: cutting marketing shrinks sales and the loss does not close
+EXPECT_OUT | RESULT\p7\p434\p113\p708833\p-104307\p782080\p18733 | PIN JS plan C (right-size only): same sales, the loss falls by 152,000
+EXPECT_OUT | RESULT\p8\p567\p151\p930772\p-94651\p735127\p36970 | PIN JS plan D (grow marketing 40%) quarter 8
+EXPECT_OUT | RESULT\p8\p939\p265\p | PIN JS plan F (rescue like the rivals) quarter 8 sells 939 + 265 after quarter 7 (two quarters shown)
+RUN | $T/app/ops/+x/wu_op.+x | $T/r_big.txt | verify
+EXPECT_EXIT | 0 | a rescue-plan ledger replays like any other
+RUN | grep | -c | ^RESULT | $T/r_pm.txt
+EXPECT_OUT | 2 | VACUITY: plan B wrote exactly two RESULT rows
+RUN | $T/app/ops/+x/wu_op.+x | $T/r_hold.txt | rescue | nonsense | 2
+EXPECT_EXIT | 4 | NEGATIVE-an-unknown-plan-is-refused
+RUN | $T/app/ops/+x/wu_op.+x | $T/r_hold.txt | rescue | big | 99
+EXPECT_EXIT | 4 | NEGATIVE-99-quarters-is-refused
+RUN | $T/app/ops/+x/wu_op.+x | $T/none.txt | rescue | big | 2
+EXPECT_EXIT | 4 | NEGATIVE-a-plan-with-no-game-is-refused

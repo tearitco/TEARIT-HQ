@@ -228,3 +228,23 @@ RULE | score_wonder | 20
 RULE | score_peace | 3
 RULE | score_future | 5
 RULE | score_pollution | 10
+# ---- STAGE F (D176, 2026-11-29): governments and happiness. Governments: despotism (start), anarchy (a revolution lasts anarchy_turns endturns; all trade is luxury: STOPGAP, the real split is a GAP), monarchy (advance monarchy: no despotism penalty, martial law), republic (advance the_republic: +1 trade on a square with trade). Rate maxima per government are DOC (Civ1 FAQ 60/70/80%); the PC manual does not state them.
+RULE | anarchy_turns | 2
+RULE | rate_max_monarchy | 7
+RULE | rate_max_republic | 8
+RULE | republic_trade_bonus | 1
+# happiness (PC-MAN "Cities"): content citizens by difficulty (Chieftain 6 ... Emperor 2; civ-snes easy = Chieftain 6, normal = Prince 4, hard = Emperor 2), 2 luxury = one step, monarchy martial law up to martial_max units. Temples, Colosseums, Cathedrals and units abroad (republic) are NOT modelled yet.
+RULE | diff_easy_content | 6
+RULE | diff_normal_content | 4
+RULE | diff_hard_content | 2
+RULE | lux_step | 2
+RULE | martial_max | 3
+# ---- STAGE E (D177, 2026-11-29): the space race (PC-MAN section 7). The Apollo Program wonder (Space Flight, 600 resources) must exist anywhere in the world before anyone builds spaceship parts: Structures (Space Flight, 80), Components (Plastics, 160), Modules (Robotics, 320). A civ launches once it has at least the minimum of each; the first ship to arrive wins. GAPS: the success probability and the flight time formulas are not in the sources: STOPGAP a fixed flight time and certain success; the ship is not destroyed when the capital is captured (no capital yet); parts are not connected or counted by fuel, energy or life support.
+RULE | cost_apollo | 600
+RULE | cost_structure | 80
+RULE | cost_component | 160
+RULE | cost_module | 320
+RULE | space_min_structure | 1
+RULE | space_min_component | 1
+RULE | space_min_module | 1
+RULE | space_flight_turns | 15

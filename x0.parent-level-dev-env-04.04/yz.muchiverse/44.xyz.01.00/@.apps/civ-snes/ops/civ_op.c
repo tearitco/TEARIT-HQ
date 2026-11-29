@@ -51,15 +51,17 @@ typedef struct { char name[40]; int v; } Rule;
 typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
 typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D173 stage B) */
 typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk, wrap; int seat_agent[MAXCIV], civid[MAXCIV], gold[MAXCIV], sci[MAXCIV], rlux[MAXCIV], rtax[MAXCIV], rsci[MAXCIV];
-                 int peace, vkind;      /* D175 stage D: turns since the last battle anywhere (a battle resets it); vkind 0 = conquest, 1 = score at the terminal year */
+                 int apollo, parts[MAXCIV][3], launch[MAXCIV][2], peace, vkind, gov[MAXCIV], anarchy[MAXCIV], newgov[MAXCIV];      /* D176 stage F: government 0 despotism 1 anarchy 2 monarchy 3 republic, the anarchy turns left, the government a revolution leads to */
+                       /* D175 stage D: turns since the last battle anywhere (a battle resets it); vkind 0 = conquest, 1 = score at the terminal year */
                  int research[MAXCIV], bulbs[MAXCIV], nknown[MAXCIV]; unsigned char known[MAXCIV][96];      /* D174 stage C: the advance being researched (index+1, 0 none), the accumulated science points, the advances known */
                  int victory, vturn, elim[MAXCIV], hadcity[MAXCIV];       /* D169: victory = the winning civ (0 none), elim = eliminated, hadcity = founded or took a city once */
                  unsigned seed; int ter[MAXT]; Unit u[MAXU]; City c[MAXC]; unsigned char seen[MAXCIV][MAXT]; } World;
 
 static char rules_path[PATH_MAX + 32];
 static Rule rules[MAXR]; static int nrules; static uint64_t rules_hash;
-static const char *kindname[] = { "settler", "warrior", "phalanx", "legion" };      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
-#define NKIND 4
+static const char *kindname[] = { "settler", "warrior", "phalanx", "legion", "apollo", "structure", "component", "module" };      /* D177 stage E: kinds 4 to 7 are PROJECTS (the Apollo Program wonder and the three spaceship parts), not units */      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
+#define NKIND 8
+#define NUNITKIND 4
 static char msg[160];                      /* the last refusal reason */
 
 /* ---------- data: rules.pdl ---------- */
@@ -392,6 +394,9 @@ static int do_build(World *W, City *c, int kind, Rows *R) {
     if (kind < 0) return refuse("unknown unit kind");
     { char need[48]; if (!unit_unlocked(W, c->civ, kind, need, sizeof need)) { sentence("ref_needs", need, "", msg, sizeof msg); return 4; } }
     if (c->build == kind) return refuse("already building that");
+    if (kind == 4 && W->apollo) return refuse("the Apollo Program already exists somewhere in the world");
+    if (kind >= 5 && !W->apollo) return refuse("the Apollo Program must exist before spaceship parts can be built");
+    if (kind >= 5 && W->launch[c->civ][0]) return refuse("your spaceship has already been launched");
     c->build = kind; rowf(R, "BUILD|%s|%s", c->id, kindname[kind]); return 0; }
 
 /* ---------- the rival agent (basic): legal moves, weights from rules, a validator that writes the row ---------- */
@@ -448,18 +453,19 @@ static int agent_turn(World *W, int civ, Rows *R) {
  * A city works its centre tile (free) and `size` more tiles of its radius (RULE city_radius_sq: 5 = the 21-square fat cross). WHICH tiles is a GAP in the sources (the manual does not give the governor): STOPGAP, the best score
  * work_w_food*F + work_w_res*R + work_w_trade*T, the first in scan order on a tie, a tile worked once, a centre never worked by another city, cities served in id order. Removal: the Civilopedia/governor rule when found.
  * Terrain yields are RULE rows (PC-MAN terrain chart); under Despotism a square producing despot_cap or more of one thing loses one (PC-MAN). Nothing here is stored: yields are a pure function of the fold. */
-static int yl(int k, int what) { static const char *tn[] = { "water", "grass", "forest", "hills", "mount" }, *wn[] = { "f", "r", "t" }; char n[40]; snprintf(n, sizeof n, "yield_%s_%s", tn[k], wn[what]); int v = rule(n); return v >= rule("despot_cap") ? v - 1 : v; }
+static int yl(int k, int what, int gov) { static const char *tn[] = { "water", "grass", "forest", "hills", "mount" }, *wn[] = { "f", "r", "t" }; char n[40]; snprintf(n, sizeof n, "yield_%s_%s", tn[k], wn[what]); int v = rule(n); if (gov <= 1) return v >= rule("despot_cap") ? v - 1 : v;      /* despotism and anarchy: a square of 3 or more loses one (PC-MAN) */
+    return (gov == 3 && what == 2 && v >= 1) ? v + rule("republic_trade_bonus") : v; }      /* the republic: +1 trade on a square that already has trade (PC-MAN) */
 static int wk[MAXC][32][2], wkn[MAXC];      /* the tiles each city works (the last all_yields): the query `worked` prints them */
-static void tile_yield(World *W, int x, int y, int o[3]) { int k = W->ter[y * W->w + wnx(W, x)]; for (int i = 0; i < 3; i++) o[i] = yl(k, i); }
+static void tile_yield(World *W, int civ, int x, int y, int o[3]) { int k = W->ter[y * W->w + wnx(W, x)]; for (int i = 0; i < 3; i++) o[i] = yl(k, i, W->gov[civ]); }
 /* the yields of every city (out[ci][0..2] = food resources trade), tiles claimed in city id order */
 static void all_yields(World *W, int out[MAXC][3]) {
     static unsigned char claimed[MAXT]; memset(claimed, 0, sizeof claimed);
     for (int i = 0; i < W->nc; i++) claimed[W->c[i].y * W->w + W->c[i].x] = 1;
     int wf = rule("work_w_food"), wr = rule("work_w_res"), wt = rule("work_w_trade"), rsq = rule("city_radius_sq");
-    for (int i = 0; i < W->nc; i++) { City *c = &W->c[i]; tile_yield(W, c->x, c->y, out[i]); wkn[i] = 0;
+    for (int i = 0; i < W->nc; i++) { City *c = &W->c[i]; tile_yield(W, c->civ, c->x, c->y, out[i]); wkn[i] = 0;
         for (int n = 0; n < c->size; n++) { int best = -1, bx = 0, by = 0, bo[3] = { 0, 0, 0 };
             for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) { if ((!dx && !dy) || dx * dx + dy * dy > rsq || !in_map(W, c->x + dx, c->y + dy)) continue;
-                int x = wnx(W, c->x + dx), y = c->y + dy; if (claimed[y * W->w + x]) continue; int o[3]; tile_yield(W, x, y, o); int s = wf * o[0] + wr * o[1] + wt * o[2];
+                int x = wnx(W, c->x + dx), y = c->y + dy; if (claimed[y * W->w + x]) continue; int o[3]; tile_yield(W, c->civ, x, y, o); int s = wf * o[0] + wr * o[1] + wt * o[2];
                 if (s > best) { best = s; bx = x; by = y; bo[0] = o[0]; bo[1] = o[1]; bo[2] = o[2]; } }
             if (best < 0) break;
             claimed[by * W->w + bx] = 1; for (int k = 0; k < 3; k++) out[i][k] += bo[k];
@@ -467,21 +473,56 @@ static void all_yields(World *W, int out[MAXC][3]) {
 static int box_size(int size) { return (size + 1) * rule("food_box_mult"); }
 static int do_rates(World *W, int civ, int l, int t, int s, Rows *R) {
     if (l < 0 || t < 0 || s < 0 || l + t + s != rule("rate_sum")) return refuse_t("ref_rates_sum");
-    if (l > rule("rate_max") || t > rule("rate_max") || s > rule("rate_max")) return refuse_t("ref_rates_max");
+    if (W->gov[civ] == 1) return refuse("anarchy: all trade goes to luxury, the rates cannot be set");
+    int mx = W->gov[civ] == 3 ? rule("rate_max_republic") : W->gov[civ] == 2 ? rule("rate_max_monarchy") : rule("rate_max");      /* D176: the maximum rate depends on the government (DOC: Civ1 FAQ 60/70/80%, not in the PC manual) */
+    if (l > mx || t > mx || s > mx) return refuse_t("ref_rates_max");
     W->rlux[civ] = l; W->rtax[civ] = t; W->rsci[civ] = s; rowf(R, "RATES|civ%d|%d|%d|%d", civ, l, t, s); return 0; }
 
 /* ---------- RULE: endturn (production, births, mp, then the agents) ---------- */
 /* ---------- D175 stage D: the score and the terminal year (PC-MAN "Winning", SNES-MAN pp.66-68) ---------- */
-static int civ_content(World *W, int civ) { int n = 0; for (int i = 0; i < W->nc; i++) if (W->c[i].civ == civ) n += W->c[i].size; return n; }      /* STOPGAP: every citizen is content (no happiness model yet): 1 point each */
-static int civ_score(World *W, int civ) { return civ_content(W, civ) * rule("score_content") + W->peace * rule("score_peace"); }      /* the happy, Wonder, futuristic-advance and pollution terms of the manual are 0: nothing of them exists yet */
+/* ---------- D176 stage F: governments and happiness (PC-MAN "Cities": content by difficulty, luxury, martial law, disorder) ---------- */
+static const char *govname[] = { "despotism", "anarchy", "monarchy", "republic" };
+static int mil_here(World *W, const City *c) { int n = 0; for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == c->civ && W->u[i].x == c->x && W->u[i].y == c->y && W->u[i].kind != 0) n++; return n; }
+static void eff_rates(const World *W, int civ, int *l, int *t, int *s) { if (W->gov[civ] == 1) { *l = rule("rate_sum"); *t = 0; *s = 0; return; } *l = W->rlux[civ]; *t = W->rtax[civ]; *s = W->rsci[civ]; }      /* STOPGAP: under anarchy all trade is luxury (PC-MAN: no tax, no research; the real split is a GAP) */
+/* o = happy, content, unhappy of city i: the first base citizens are content (difficulty), the rest unhappy; every lux_step luxury makes an unhappy content, else a content happy; under monarchy each military unit in the city calms one unhappy (to martial_max) */
+static void city_hap(World *W, int Y[MAXC][3], int i, int o[3]) {
+    City *c = &W->c[i]; int l, t, s; eff_rates(W, c->civ, &l, &t, &s); int base = rule_diff(W->diff, "content"), con = c->size < base ? c->size : base, unh = c->size - con, hap = 0;
+    int lux = Y[i][2] * l / rule("rate_sum");
+    for (int k = lux / rule("lux_step"); k > 0; k--) { if (unh > 0) { unh--; con++; } else if (con > 0) { con--; hap++; } }
+    if (W->gov[c->civ] == 2) { int m = mil_here(W, c); if (m > rule("martial_max")) m = rule("martial_max"); while (m-- > 0 && unh > 0) { unh--; con++; } }
+    o[0] = hap; o[1] = con; o[2] = unh; }
+static int disorder(const int h[3]) { return h[2] > h[0]; }      /* disorder when the unhappy outnumber the happy (content ignored) */
+static int civ_count(World *W, int civ, int what) { static int Y[MAXC][3]; all_yields(W, Y); int n = 0; for (int i = 0; i < W->nc; i++) if (W->c[i].civ == civ) { int h[3]; city_hap(W, Y, i, h); n += h[what]; } return n; }
+static int civ_content(World *W, int civ) { return civ_count(W, civ, 1); }
+static int civ_happy(World *W, int civ) { return civ_count(W, civ, 0); }
+static int civ_score(World *W, int civ) { return civ_happy(W, civ) * rule("score_happy") + civ_content(W, civ) * rule("score_content") + W->peace * rule("score_peace"); }      /* the Wonder, futuristic-advance and pollution terms of the manual are 0: nothing of them exists yet */
+static int do_revolution(World *W, int civ, const char *to, Rows *R) {
+    int g = !strcmp(to, "monarchy") ? 2 : !strcmp(to, "republic") ? 3 : !strcmp(to, "despotism") ? 0 : -1; if (g < 0) return refuse("the governments are despotism, monarchy and republic");
+    if (W->gov[civ] == 1) return refuse("a revolution is already under way");
+    if (W->gov[civ] == g) return refuse("you already have that government");
+    const char *need = g == 2 ? "monarchy" : g == 3 ? "the_republic" : NULL;
+    if (need) { int t = tech_idx(need); if (t < 0 || !W->known[civ][t]) { snprintf(msg, sizeof msg, "you need the advance %s first", need); return 4; } }
+    W->gov[civ] = 1; W->anarchy[civ] = rule("anarchy_turns"); W->newgov[civ] = g; rowf(R, "REVOLUTION|civ%d|%s", civ, to); return 0; }
+static int do_launch(World *W, int civ, Rows *R) {
+    if (!W->apollo) return refuse("the Apollo Program does not exist yet");
+    if (W->launch[civ][0]) return refuse("your spaceship has already been launched");
+    if (W->parts[civ][0] < rule("space_min_structure") || W->parts[civ][1] < rule("space_min_component") || W->parts[civ][2] < rule("space_min_module")) return refuse("the ship needs at least one structure, one component and one module");
+    W->launch[civ][0] = W->turn; W->launch[civ][1] = rule("space_flight_turns");      /* STOPGAP: a fixed flight time and certain success (PC-MAN gives no formula) */
+    rowf(R, "LAUNCH|civ%d|%d|%d|%d|%d", civ, W->parts[civ][0], W->parts[civ][1], W->parts[civ][2], W->turn); return 0; }
 static int do_endturn(World *W, Rows *R) {
     W->turn++; W->peace++; rowf(R, "TURN|%d", W->turn);
     static int Y[MAXC][3]; all_yields(W, Y); int lx[MAXCIV] = { 0 }, sc[MAXCIV] = { 0 }, tx[MAXCIV] = { 0 };
     for (int i = 0; i < W->nc; i++) { City *c = &W->c[i];
-        int sh = Y[i][1] + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
+        int hp[3]; city_hap(W, Y, i, hp); int dis = disorder(hp); if (dis) rowf(R, "DISORDER|%s|%d|%d", c->id, hp[2], hp[0]);      /* D176: no production, tax, luxury or science while in disorder */
+        int sh = dis ? 0 : Y[i][1] + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
         rowf(R, "PROD|%s|%d|%d", c->id, sh, c->stock);
+        if (c->build >= 5 && W->launch[c->civ][0]) c->build = rule("default_build");      /* a launched ship cannot be changed: stop building parts */
         int cost = cost_of(c->build);
-        if (c->stock >= cost) {
+        if (c->build >= NUNITKIND) {      /* D177: a project completes in place, nothing is born */
+            if (c->stock >= cost && !(c->build >= 5 && !W->apollo)) { c->stock -= cost; int pk = c->build;
+                if (pk == 4) { W->apollo = c->civ; c->build = rule("default_build"); } else W->parts[c->civ][pk - 5]++;
+                rowf(R, "PROJECT|%s|civ%d|%s", c->id, c->civ, kindname[pk]); } }
+        else if (c->stock >= cost) {
             int bx = -1, by = -1;
             if (!unit_at(W, c->x, c->y)) { bx = c->x; by = c->y; }
             for (int d = 0; d < 8 && bx < 0; d++) if (land_free(W, c->x + DX[d], c->y + DY[d])) { bx = wnx(W, c->x + DX[d]); by = c->y + DY[d]; }
@@ -492,13 +533,16 @@ static int do_endturn(World *W, Rows *R) {
         rowf(R, "YIELD|%s|%d|%d|%d|%d|%d|%d", c->id, Y[i][0], Y[i][1], Y[i][2], sur, c->size, c->box);
         if (grew) rowf(R, "GROW|%s|%d", c->id, c->size);
         if (starved) rowf(R, "STARVE|%s|%d", c->id, c->size);
-        int cv = c->civ, l = Y[i][2] * W->rlux[cv] / rule("rate_sum"), s = Y[i][2] * W->rsci[cv] / rule("rate_sum"); lx[cv] += l; sc[cv] += s; tx[cv] += Y[i][2] - l - s; }
+        int cv = c->civ, el, et, es; eff_rates(W, cv, &el, &et, &es); (void)et; int tr = dis ? 0 : Y[i][2], l = tr * el / rule("rate_sum"), s = tr * es / rule("rate_sum"); lx[cv] += l; sc[cv] += s; tx[cv] += tr - l - s; }
     for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { W->gold[civ] += tx[civ]; W->sci[civ] += sc[civ]; rowf(R, "ECON|civ%d|%d|%d|%d|%d|%d", civ, tx[civ], lx[civ], sc[civ], W->gold[civ], W->sci[civ]); }
+    for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ] && W->gov[civ] == 1 && --W->anarchy[civ] <= 0) { W->gov[civ] = W->newgov[civ]; rowf(R, "GOV|civ%d|%s", civ, govname[W->gov[civ]]); }      /* the revolution ends after anarchy_turns endturns */
     for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { W->bulbs[civ] += sc[civ];
         int t = W->research[civ] - 1;
         if (t >= 0 && W->bulbs[civ] >= tech_cost(W, civ)) { W->bulbs[civ] -= tech_cost(W, civ); W->known[civ][t] = 1; W->nknown[civ]++; W->research[civ] = 0; rowf(R, "LEARN|civ%d|%s|%d|%d", civ, tech[t].id, W->nknown[civ], W->bulbs[civ]); } }
     refresh_mp(W);
     for (int civ = 1; civ <= W->nciv; civ++) if (W->seat_agent[civ] && !W->elim[civ] && !W->victory) agent_turn(W, civ, R);
+    for (int civ = 1; civ <= W->nciv && !W->victory; civ++) if (!W->elim[civ] && W->launch[civ][0] && W->turn >= W->launch[civ][0] + W->launch[civ][1]) {      /* the first ship to arrive wins (PC-MAN) */
+        W->victory = civ; W->vturn = W->turn; W->vkind = 2; rowf(R, "VICTORY|civ%d|space|%d", civ, W->turn); }
     if (!W->victory && rule("year0") + rule("year_step") * W->turn >= rule_diff(W->diff, "term_year")) {      /* the terminal year: the highest score wins, a tie goes to the lowest civ number */
         int best = -1, win = 0; for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { int s = civ_score(W, civ); rowf(R, "SCORE|civ%d|%d", civ, s); if (s > best) { best = s; win = civ; } }
         W->victory = win; W->vturn = W->turn; W->vkind = 1; rowf(R, "VICTORY|civ%d|score|%d", win, W->turn); }
@@ -563,6 +607,16 @@ static int replay(World *W) {
         else if (sscanf(l, "RESEARCH|%15[^|]|%31s", a, b) == 2) {
             int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad RESEARCH row");
             if (do_research(W, civ, b, &R)) return bad(at, msg);
+            at++; }
+        else if (sscanf(l, "LAUNCH|%15[^|]|", a) == 1) {
+            int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad LAUNCH row");
+            if (do_launch(W, civ, &R)) return bad(at, msg);
+            if (strcmp(R.r[0], l)) return bad(at, "LAUNCH differs from the rules");
+            at++; }
+        else if (sscanf(l, "REVOLUTION|%15[^|]|%15s", a, b) == 2) {
+            int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad REVOLUTION row");
+            if (do_revolution(W, civ, b, &R)) return bad(at, msg);
+            if (strcmp(R.r[0], l)) return bad(at, "REVOLUTION differs from the rules");
             at++; }
         else if (sscanf(l, "RATES|%15[^|]|%d|%d|%d", a, &x0, &y0, &x1) == 4) {
             int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad RATES row");
@@ -833,13 +887,16 @@ int main(int argc, char **argv) {
     int rc = load_world(ledger, &W); if (rc) { printf("ledger refused\n"); free_lines(); return rc; }
     if (!strcmp(verb, "verify")) { printf("ok: %d rows replay\n", g_n); return 0; }
     if (!strcmp(verb, "status")) { cmd_status(&W); return 0; }
-    if (!strcmp(verb, "victory")) { if (W.victory) printf("winner=civ%d kind=%s turn=%d\n", W.victory, W.vkind ? "score" : "conquest", W.vturn); else printf("winner=none\n"); return 0; }
+    if (!strcmp(verb, "victory")) { if (W.victory) printf("winner=civ%d kind=%s turn=%d\n", W.victory, W.vkind == 2 ? "space" : W.vkind ? "score" : "conquest", W.vturn); else printf("winner=none\n"); return 0; }
     if (W.victory && (!strcmp(verb, "move") || !strcmp(verb, "found") || !strcmp(verb, "build") || !strcmp(verb, "endturn") || !strcmp(verb, "seat") || !strcmp(verb, "attack") || !strcmp(verb, "fortify") || !strcmp(verb, "rates") || !strcmp(verb, "research")))
         { say_over(&W); printf("refused: %s\n", say); return 4; }          /* D169: after the conquest victory every mutating verb is refused in plain words and writes nothing */
     if (!strcmp(verb, "units")) { for (int i = 0; i < W.nu; i++) if (W.u[i].alive) printf("unit %s civ%d %s %d %d mp=%d vet=%d fort=%d\n", W.u[i].id, W.u[i].civ, kindname[W.u[i].kind], W.u[i].x, W.u[i].y, W.u[i].mp, W.u[i].vet, W.u[i].fort); return 0; }
     if (!strcmp(verb, "cities")) { for (int i = 0; i < W.nc; i++) printf("city %s civ%d %d %d size=%d build=%s stock=%d box=%d\n", W.c[i].id, W.c[i].civ, W.c[i].x, W.c[i].y, W.c[i].size, kindname[W.c[i].build], W.c[i].stock, W.c[i].box); return 0; }
     if (!strcmp(verb, "score")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2;      /* score [civ]: the PC-MAN score as far as it is modelled */
-        printf("score civ%d content=%d peace=%d total=%d\n", civ, civ_content(&W, civ), W.peace, civ_score(&W, civ)); return 0; }
+        printf("score civ%d content=%d peace=%d total=%d happy=%d\n", civ, civ_content(&W, civ), W.peace, civ_score(&W, civ), civ_happy(&W, civ)); return 0; }
+    if (!strcmp(verb, "space")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2; printf("space civ%d apollo=%d structure=%d component=%d module=%d launched=%d arrives=%d\n", civ, W.apollo, W.parts[civ][0], W.parts[civ][1], W.parts[civ][2], W.launch[civ][0], W.launch[civ][0] ? W.launch[civ][0] + W.launch[civ][1] : 0); return 0; }
+    if (!strcmp(verb, "gov")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2; printf("gov civ%d %s anarchy_left=%d\n", civ, govname[W.gov[civ]], W.gov[civ] == 1 ? W.anarchy[civ] : 0); return 0; }
+    if (!strcmp(verb, "happy")) { static int Yh[MAXC][3]; all_yields(&W, Yh); for (int i = 0; i < W.nc; i++) { int h[3]; city_hap(&W, Yh, i, h); printf("%s civ%d size=%d happy=%d content=%d unhappy=%d %s\n", W.c[i].id, W.c[i].civ, W.c[i].size, h[0], h[1], h[2], disorder(h) ? "DISORDER" : "ok"); } return 0; }
     if (!strcmp(verb, "terminal")) { int ty = rule_diff(W.diff, "term_year"), st = rule("year_step"); int tt = (ty - rule("year0") + st - 1) / st; printf("term_year=%d term_turn=%d turn=%d\n", ty, tt < 1 ? 1 : tt, W.turn); return 0; }
     if (!strcmp(verb, "tech")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2;      /* tech [civ]: the advances known, the one being researched, the points and the cost of the next */
         printf("known=%d:", W.nknown[civ]); for (int t = 0; t < ntech; t++) if (W.known[civ][t]) printf(" %s", tech[t].id);
@@ -867,6 +924,8 @@ int main(int argc, char **argv) {
             if (!in_map(&W, nx, ny)) rc = refuse("off the map"); else if (!unit_at(&W, nx, ny) || unit_at(&W, nx, ny)->civ == u->civ) rc = refuse_t("ref_nothing"); else rc = do_attack(&W, u, nx, ny, &R); } }
     else if (!strcmp(verb, "research")) { if (argc < 5) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_research(&W, civ, argv[4], &R); }
     else if (!strcmp(verb, "rates")) { if (argc < 7) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_rates(&W, civ, atoi(argv[4]), atoi(argv[5]), atoi(argv[6]), &R); }
+    else if (!strcmp(verb, "launch")) { if (argc < 4) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_launch(&W, civ, &R); }
+    else if (!strcmp(verb, "revolution")) { if (argc < 5) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_revolution(&W, civ, argv[4], &R); }
     else if (!strcmp(verb, "fortify")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_fortify(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "found")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_found(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "build")) { if (argc < 5) return 2; City *c = city_id(&W, argv[3]); rc = c ? do_build(&W, c, kind_of(argv[4]), &R) : refuse("no such city"); }

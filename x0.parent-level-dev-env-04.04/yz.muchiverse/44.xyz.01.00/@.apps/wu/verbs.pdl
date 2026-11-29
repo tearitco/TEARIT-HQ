@@ -6,3 +6,4 @@ VERB | status | wu_op <ledger> status | the state of the company and the current
 VERB | proforma | wu_op <ledger> proforma | what the current draft would do, nothing written (the yellow bar)
 VERB | score | wu_op <ledger> score | the ten indicators and Total Performance of the current draft
 VERB | verify | wu_op <ledger> verify | replay the whole ledger from the rules; exit 14 if a row was forged or a rule number changed
+VERB | rescue | wu_op <ledger> rescue <hold|pm|size|grow|big> <quarters> | run a named rescue plan (the web page strategies A, B, C, D, F) as ordinary DECIDE / SUBMIT / RESULT rows; stops at a must-fix item

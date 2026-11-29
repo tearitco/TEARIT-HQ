@@ -59,7 +59,8 @@ var SEGS=['Recreation','Mountain','Speed'];
 function nOpen(o){var n=0;CITIES.forEach(function(c){n+=o['c_'+c[0]]?1:0;});return n;}
 function segTot(sg){var t=0;CITIES.forEach(function(c){t+=c[4][sg];});return t;}
 /* share of a segment's potential reached by the open cities; the web reaches 25% of the rest (ASSUMED) */
-function coverage(o,sg){var t=0,u=0;CITIES.forEach(function(c){t+=c[4][sg];if(o['c_'+c[0]])u+=c[4][sg];});return u/t+0.25*(1-u/t);}
+var WEBF=0.25;
+function coverage(o,sg){var t=0,u=0;CITIES.forEach(function(c){t+=c[4][sg];if(o['c_'+c[0]])u+=c[4][sg];});return u/t+WEBF*(1-u/t);}
 var ALLOPEN={c_ams:1,c_nyc:1,c_rio:1,c_blr:1};
 var OTM={cap:[1,687/617,749/617,804/617,851/617],cost:[1,1.122,1.235,1.343,1.449],lost:[0,0.0099,0.0289,0.0521,0.0795]};
 var MED=[['ins','Regional inserts (newspaper)',1500,25],['leis','Leisure & Entertainment magazines',4000,10],['hlth','Health & Fitness magazines',3000,4],['bike','Biking magazines',2500,8],['sprt','Sport magazines',3500,3],['biz','Business magazines',5000,2],['nv','New Venture magazines',3000,6]];
@@ -231,8 +232,8 @@ function pc(n){return (n*100).toFixed(1)+'%';}
 function cls(n){return n<0?' class="neg"':'';}
 var G,DI,A,page='summary',tab='is',labRes=null,labN=8,lastRes=null;
 var PAGES=[['g','Corporate'],['company','Company name, personal goals'],['strategy','Goals and strategy'],
- ['g','Reports'],['news','Industry news, top concerns'],['mshare','Market share and sales'],['comp','Competitors\' profiles'],['impact','Demand impact factors'],['bsc','Balanced scorecard'],['standings','Players\' standings'],['ratios','Financial ratios, reputation'],['graphs','Strategic graphs'],
- ['g','Human Resources'],['hr','Employee compensation and survey'],['hire','Hire sales people'],
+ ['g','Reports'],['news','Industry news, top concerns'],['mshare','Market share and sales'],['comp','Competitors\' profiles'],['impact','Demand impact factors'],['proj','Demand projection by city'],['bsc','Balanced scorecard'],['standings','Players\' standings'],['ratios','Financial ratios, reputation'],['graphs','Strategic graphs'],
+ ['g','Human Resources'],['hr','Employee compensation and survey'],['hire','Hire sales people'],['survey','Employee survey'],
  ['g','Marketing'],['brand','Brand management, R&D, customer needs'],['price','Set price and priority'],['ads','Advertising and media placement'],['web','Web pages, search, social media'],['channel','Sales channel (stores)'],
  ['g','Manufacturing'],['mfg','Set fixed capacity'],['opcap','Operating capacity and overtime'],['quality','Quality, system improvement'],
  ['g','Accounting'],['acct','Cash flow, income statement, balance sheet'],['g','Finance'],['fin','Stock, CD, loans'],
@@ -385,16 +386,16 @@ function doLoad(f){if(!f)return;var rd=new FileReader();rd.onload=function(){try
    The finished-game rescue keeps the whole menu. */
 PAGES=[['g','Start here'],['start','Getting started: this quarter'],
  ['g','Corporate'],['company','Company name, personal goals'],['research','Market research'],['strategy','Goals and strategy'],
- ['g','Reports'],['news','Industry news, top concerns'],['mshare','Market share and sales'],['comp','Competitors\' profiles'],['impact','Demand impact factors'],['bsc','Balanced scorecard'],['standings','Players\' standings'],['ratios','Financial ratios, reputation'],['graphs','Strategic graphs'],
- ['g','Human Resources'],['hr','Employee compensation'],['hire','Hire sales people'],
+ ['g','Reports'],['news','Industry news, top concerns'],['mshare','Market share and sales'],['comp','Competitors\' profiles'],['impact','Demand impact factors'],['proj','Demand projection by city'],['bsc','Balanced scorecard'],['standings','Players\' standings'],['ratios','Financial ratios, reputation'],['graphs','Strategic graphs'],
+ ['g','Human Resources'],['hr','Employee compensation'],['hire','Hire sales people'],['survey','Employee survey'],
  ['g','Marketing'],['brand','Brand management (design)'],['price','Set price and priority'],['ads','Advertising and media placement'],['web','Web pages, search, social media'],['channel','Sales channel (stores)'],
  ['g','Manufacturing'],['mfg','Set fixed capacity'],['opcap','Operating capacity and overtime'],['quality','Quality, system improvement'],
  ['g','Accounting'],['acct','Cash flow, income statement, balance sheet'],['g','Finance'],['fin','Stock, CD, loans'],
  ['g','Decide'],['summary','Summary of decisions'],['check','Final check and submit'],['results','Last quarter results'],
  ['g','Rescue'],['lab','Rescue lab (compare plans)'],['g','Game'],['model','Model, assumptions, self-test'],['file','New game, save, load']];
 var S1P=['start','company','research','strategy','hr','brand','channel','mfg','acct','fin','summary','check','results','model','file'];
-var S2P=S1P.concat(['news','price','ads','hire','opcap','quality']);
-var S3P=S2P.concat(['web','mshare','comp','impact','bsc','ratios','standings','graphs']);
+var S2P=S1P.concat(['news','price','ads','hire','opcap','quality','survey']);
+var S3P=S2P.concat(['proj','web','mshare','comp','impact','bsc','ratios','standings','graphs']);
 function isFinished(){return /^finished/.test(G.scenario||'');}
 function stage(){if(isFinished())return 9;var q=G.s.q;return q<=1?1:q===2?2:q===3?3:4;}
 function allowed(){var st=stage();return st===9?null:st===1?S1P:st===2?S2P:S3P;}
@@ -488,6 +489,15 @@ VIEW.brand=function(){var st=stage(),s=G.s,d=G.d;function sel(k,flag){var cur=fl
   var html='<h2>Brand management</h2>'+card('Design your brands','<p>You need at least one brand for each target segment before you can sell. Designing costs 30,000 per brand, paid this quarter, and the brand can be sold the quarter after. The segment you pick is fixed once the brand is designed; it decides which market potential the brand can reach (segments: '+SEGS.map(function(n,i){return n+' '+fmt(segTot(i));}).join(', ')+' bikes a year in total).</p><table><tr><th>Brand</th><th>Target segment</th><th>Status</th></tr>'+row('O-Queen',s.bq,'dq','segq')+row('O-Qing',s.bg,'dg','segg')+'</table><div class="note">Brand names are fixed in this build; the rivals sell 5 to 6 brands.</div>');
   if(st>=4||st===9)html+=card('R&D features (permanent, available next quarter)',inp('rdf','Features to develop now','each '+fmt(K.featCost)+'; you have '+(s.feat||0)+' of 6; rivals have 4 to 6')+'<p>Best brand judgment now <b>'+f2(Math.min(98,K.bj0+3.5*(s.feat||0)),1)+'</b>. Each feature adds about 3.5 judgment points and lifts demand '+pc(DI.featW)+' (assumptions).</p>');
   return html+card('Customer needs (importance index by segment)',tbl(['Need','Recreation','Mountain','Speed'],CN.map(function(c){return [c[0],c[1],c[2],c[3]];})));};
+VIEW.proj=function(){var s=G.s,d=G.d,r=projection().r,dm=demandOf(s,d,DI,A);
+  function alloc(b,sg){var open=CITIES.map(function(c){return (s['c_'+c[0]]&&d['c_'+c[0]])?1:0;}),w=CITIES.map(function(c,i){return c[4][sg]*(open[i]?1:WEBF);}),t=w.reduce(function(a,b){return a+b;},0);return w.map(function(x){return dm[b].dem*x/t;});}
+  var aq=alloc('q',s.segq||0),ag=alloc('g',s.segg||1),rows=CITIES.map(function(c,i){var op=(s['c_'+c[0]]&&d['c_'+c[0]]);return [c[1],op?'store open':'web only',f2(aq[i],0),f2(ag[i],0),f2(aq[i]+ag[i],0)];});
+  rows.push(['<b>Total</b>','',f2(dm.q.dem,0),f2(dm.g.dem,0),f2(dm.tot,0)]);
+  return '<h2>Demand projection</h2>'+card('Projected demand this quarter by city (bikes)',tbl(['City','Reached by','O-Queen ('+SEGS[s.segq||0]+')','O-Qing ('+SEGS[s.segg||1]+')','Both'],rows)+'<div class="note">The total is the model\'s demand for your current draft. Splitting it by city is an ASSUMPTION: each brand\'s demand is shared in proportion to its segment\'s potential in each city, and a city with no open store counts '+pc(WEBF)+' of its potential (the web). The real screen was not in the reports.</div>')+card('Market',tbl(['','Bikes'],[['Total market this quarter',fmt(dm.T)],['Your projected demand',fmt(dm.tot)],['Rivals\' demand (report, then +3% a quarter)',fmt(dm.rivals.reduce(function(a,b){return a+b;},0))],['You can make this quarter',fmt(r.eff)]]));};
+VIEW.survey=function(){var k=G.d.comp,r=projection().r,ratio=payRatio(k),ssat=clamp(86+21*(G.d.sfpay/30974-1),30,95);
+  return '<h2>Employee survey</h2>'+card('Satisfaction, turnover and morale (model values, 0 to 100)',tbl(['Measure','Value','What moves it in this model'],[['Production worker compensation satisfaction',f2(r.wsat,1),'pay index '+f2(k,2)+' (yearly pay '+fmt(13134*k)+'; the rivals average about 1.31)'],['Sales force compensation satisfaction',f2(ssat,1),'sales pay '+fmt(G.d.sfpay)+' a year'],['Annual turnover',f2(r.turn,1)+'%','falls as pay rises toward the rivals\''],['Employee morale',f2(r.morale,1),'drifts toward a target set by the pay ratio, half the gap each quarter']])+'<div class="note">The three feed the Human Resources indicator of the scorecard: average of (compensation satisfaction, 100 - turnover, morale). The formulas for the satisfaction and turnover curves are FITTED to the reports, not read from a survey screen.</div>');};
+var oAds=VIEW.ads;VIEW.ads=function(){var s=G.s,d=G.d,nx=Math.min(95,(s.adj||K.adj0)+(d.adinv||0)/5000);return oAds()+card('Advertising judgment',tbl(['','Value'],[['Ad judgment now (0-100)',f2(s.adj||K.adj0,1)],['Next quarter with this draft',f2(nx,1)],['Effect','demand scales with judgment / '+K.adj0+'; it is half of the Marketing Effectiveness indicator']])+'<div class="note">Ad copy is not modelled word for word: extra ad investment (the "adinv" dollars) raises the judgment by 1 point per 5,000 dollars, up to 95 (ASSUMED).</div>');};
+var oQual=VIEW.quality;VIEW.quality=function(){var s=G.s,r=projection().r;return oQual()+card('Quality inspection report',tbl(['','Value'],[['Reliability of the product line',f2(rel(s),1)],['Quality cost this quarter (inspection and warranty)',fmt(r.quality)],['Of which counted as investment in the future',fmt(r.quality-r.warr)],['Capacity used',f2(r.used,1)+'%']])+'<div class="note">Quality cost is FITTED to the reports (it grows with bikes sold and falls as reliability rises). There is no separate inspection dial in this build.</div>');};
 (function(){var saved=null;try{saved=localStorage.getItem('wu.sim.save');}catch(e){}
   if(saved){try{var L=loadText(saved);if(!L.v1){applyLoaded(L);}else newGame('q6');}catch(e){newGame('q6');}}else newGame('q6');
   var p=location.hash.slice(1);if(p&&VIEW[p]){page=p;if(p==='lab')runLab();else draw();}})();

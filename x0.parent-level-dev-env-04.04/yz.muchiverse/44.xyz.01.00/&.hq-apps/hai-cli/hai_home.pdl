@@ -1,3 +1,5 @@
 # hai-cli: where the hai package (the separate harnecient-hai repo) lives on this machine.
 # DEV WIRING until the installer (hai book 08, M7) puts hai under the house itself. Change this one row, nowhere else.
 HAI_HOME | /home/no/Desktop/github/work/#.hai/harnecient-hai
+# EXPERIMENTAL (owner 2026-11-29): when the package folder is missing, the hai-cli taskbar click CLONES it from the public repo and compiles three small programs (button.sh, install on click). `off` = never download, only print how.
+HAI_AUTO_INSTALL | on

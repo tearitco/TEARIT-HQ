@@ -3,4 +3,5 @@ The in-house port of the HTML sim `&.hq-apps/wu-web/docs/index.html` (published 
 - `ops/wu_op.c`: the rules, one op (decision D172). Integer-rounded RESULT rows; the ledger is the only authority; `verify` replays it and refuses a forged row (exit 14) or an edited rule number.
 - `rules.pdl`: every number, READ / FITTED / ASSUMED as labelled there.
 - Harness: case `wu` (`&.widgits/_shared-lib/harness/cases/wu.pdl`).
-- NOT built (honest): the editor / +phone screens, event pages and blueprintz view; the page's Rescue lab and strategies; the save-as-txt file (the ledger is the save). The op is the verified core; the screens are the next step (`+phone` layout spec first).
+- Rescue lab: `wu_op <ledger> rescue <hold|pm|size|grow|big> <n>` (plans A-D and F), pinned to the web engine by case `wu`.
+- NOT built (honest): the editor / +phone screens, event pages and blueprintz view;  the save-as-txt file (the ledger is the save). The op is the verified core; the screens are the next step (`+phone` layout spec first).
