@@ -180,7 +180,7 @@ static int match_compound(const NbNode *n, const char *cmp) {
     const char *ts = p;
     while (*ts) {
         if (*ts == '\\') { ts = nb_css_skip_escape(ts); continue; }
-        if (isalnum((unsigned char)*ts) || *ts == '-' || *ts == '_' || *ts == '*' || (unsigned char)*ts >= 0x80) { ts++; continue; }
+        if (isalnum((unsigned char)*ts) || *ts == '-' || *ts == '_' || *ts == '*' || *ts == '|' || (unsigned char)*ts >= 0x80) { ts++; continue; }
         break;
     }
     if (ts > p) {
@@ -212,7 +212,37 @@ static int match_compound(const NbNode *n, const char *cmp) {
             p = es;
         }
     }
-    if (tag[0] && (!n->tag || strcasecmp(n->tag, tag))) return 0;
+    if (tag[0]) {
+        if (!n->tag || !n->tag[0] || n->tag[0] == '#') return 0;
+        const char *pipe = strchr(tag, '|');
+        if (pipe) {
+            char ns_sel[64] = "", local_sel[64] = "";
+            size_t nl = (size_t)(pipe - tag); if (nl > 63) nl = 63; memcpy(ns_sel, tag, nl); ns_sel[nl] = 0;
+            strncpy(local_sel, pipe + 1, 63); local_sel[63] = 0;
+            const char *nns = n->ns ? (n->ns[0] ? n->ns : NULL) : "http://www.w3.org/1999/xhtml";
+            const char *nlocal = (n->local_name && n->local_name[0]) ? n->local_name : n->tag;
+            if (!(local_sel[0] == '*' && local_sel[1] == 0)) {
+                if (nns && strcmp(nns, "http://www.w3.org/1999/xhtml") == 0) {
+                    if (!nb_ascii_ieq(nlocal, local_sel)) return 0;
+                } else {
+                    if (strcmp(nlocal, local_sel) != 0) return 0;
+                }
+            }
+            if (ns_sel[0] == '*' && ns_sel[1] == 0) { /* any namespace */ }
+            else if (ns_sel[0] == 0) { if (nns != NULL) return 0; }
+            else { if (!nns || strcmp(nns, ns_sel) != 0) return 0; }
+        } else if (tag[0] == '*' && tag[1] == 0) {
+            /* universal selector */
+        } else {
+            const char *nns = n->ns ? (n->ns[0] ? n->ns : NULL) : "http://www.w3.org/1999/xhtml";
+            const char *nlocal = (n->local_name && n->local_name[0]) ? n->local_name : n->tag;
+            if (nns && strcmp(nns, "http://www.w3.org/1999/xhtml") == 0) {
+                if (!nb_ascii_ieq(nlocal, tag)) return 0;
+            } else {
+                if (strcmp(nlocal, tag) != 0) return 0;
+            }
+        }
+    }
     if (id[0] && (!n->id || strcmp(n->id, id))) return 0;
     char *tok = strtok(clbuf, " ");
     while (tok) { if (!has_class(n, tok)) return 0; tok = strtok(NULL, " "); }

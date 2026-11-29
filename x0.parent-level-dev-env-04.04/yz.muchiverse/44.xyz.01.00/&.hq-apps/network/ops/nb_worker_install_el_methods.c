@@ -4,6 +4,7 @@
      * which is how a browser behaves. See the block above for what these do
      * and what is deliberately not-to-spec. */
     JS_SetPropertyStr(ctx, Ep, "matches",        JS_NewCFunction(ctx, nb_el_matches, "matches", 1));
+    JS_SetPropertyStr(ctx, Ep, "webkitMatchesSelector", JS_NewCFunction(ctx, nb_el_matches, "webkitMatchesSelector", 1));
     {
         JSAtom nm = JS_NewAtom(ctx, "localName");
         JS_DefinePropertyGetSet(ctx, Ep, nm, JS_NewCFunction(ctx, nb_el_localName, "get localName", 0), JS_UNDEFINED,
