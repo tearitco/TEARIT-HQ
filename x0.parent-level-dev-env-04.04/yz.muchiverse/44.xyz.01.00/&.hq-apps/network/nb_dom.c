@@ -498,6 +498,7 @@ NbNode *nb_parse_html_nodes(const char *html, size_t len) {
 static long serialize_rec(FILE *out, const NbNode *n, long *cnt) {
     (*cnt)++;
     size_t tlen = n->text ? n->text_len : 0;
+    if (n->text && tlen == 0) tlen = strlen(n->text); /* compat for old nodes */
     size_t alen = n->attrs ? n->attrs_len : 0;
     if (n->attrs && alen == 0) alen = strlen(n->attrs); /* compat for old nodes */
     fprintf(out, "N|%s|%s|%s|%zu|",
