@@ -1,0 +1,16 @@
+# building.pdl: the multi-storey building as DATA (D179). CONFIG, read by @.apps/rmmc/vox/ops/bld_op.c (gen). Every number is a row.
+# Layout (x,z ground plane, y up): footprint width x depth from (ox,oz); slab at y = s*storey_h; standing level of storey s is 1 + s*storey_h;
+# stair core = two lanes (x = ox+core_dx and +1) starting z = oz+core_dz, one flight per storey of storey_h steps, lanes alternate.
+RULE|storeys|5
+RULE|storey_h|4
+RULE|width|9
+RULE|depth|9
+RULE|ox|10
+RULE|oz|10
+RULE|core_dx|4
+RULE|core_dz|1
+RULE|door_dx|4
+# the wall material of a storey is chosen from these by the seed (looks only; the structure never depends on it)
+WALLKIND|brick
+WALLKIND|stone
+WALLKIND|sandstone

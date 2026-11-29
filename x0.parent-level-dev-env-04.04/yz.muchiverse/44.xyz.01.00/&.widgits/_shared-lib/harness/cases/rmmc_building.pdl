@@ -1,0 +1,252 @@
+# rmmc_building (2026-11-29, D179): the multi-storey building and its ascent, op @.apps/rmmc/vox/ops/bld_op.c, data @.apps/rmmc/vox/building.pdl.
+# HYPOTHESIS (written before the code): a seeded generator that writes BUILD boxes from RULE rows (5 storeys of 4, a 9x9 footprint, a two-lane stair core, a door at ground level,
+#   a flat roof) yields a world in which a walker that obeys ONE movement rule (a step is one horizontal cell, up or down at most one cell, two free cells of body, never into a solid cell
+#   or a closed door) can climb from the street to the roof, every step a derived row (AT n x y z), replayed byte for byte.
+# PASS CRITERIA (HAND = computed by hand from the rows BEFORE running, never read back from the op; PIN = observed once and frozen):
+#   HAND floors 5 (rule storeys); windows 5 (one per storey); street cell (14,1,9) = (ox+door_dx, 1, oz-1); roof cell (14,21,15): y = 1 + storeys*storey_h = 21, lane x = core x 14 (the last flight, number 4, is even),
+#        z = core z 11 + storey_h 4 = 15. Steps street to roof = 2 (door cell, first stair cell) + 5 flights x 4 steps + 4 lane switches (one between flights) = 26. The 6-storey variant: 2 + 24 + 5 = 31, roof (15,25,11) (flight 5 is odd: lane 15, z 11).
+#        every consecutive pair of AT rows (and the spawn) differs by exactly one horizontal cell (dx+dz = 1) and dy in -1..1; the closed door refuses "the door is closed"; a wall refuses "a solid wall is in the way"; a door out of reach refuses;
+#        a refused verb appends not one byte; a forged AT row or a forged walk through a wall (hand-written rows) is exit 14; replay equals the ledger; same seed = same bytes, other seed = other bytes but the same 26 steps.
+#   PIN  solid cell count 900 for seed 7 (observed).
+#   VACUITY: the awk step check is run on a forged file with a jump of 5 cells and must report bad=1; the AT row count is checked equal to 26 so an empty file cannot pass.
+#   SABOTAGE: 8 mutants of bld_op.c (sed, cmp that it changed, compile) must each break a named check (headroom of the body, headroom of a climb, closed door passable, forgery check off, step counter, reach check, hole length, roof row).
+RESULTS | ../results/rmmc_building.txt
+CASE | build-and-generate
+SCRATCH
+MKDIR | b
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/b/bld.+x | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c
+EXPECT_EXIT | 0 | the real bld_op compiles with -Wall -Wextra -Werror
+MKDIR | dA
+COPY | @.apps/rmmc/vox/building.pdl | dA/building.pdl
+RUN | $T/b/bld.+x | gen | $T/dA | 7
+EXPECT_EXIT | 0 | gen seed 7 succeeds
+RUN | $T/b/bld.+x | stats | $T/dA
+EXPECT_OUT | floors=5 seed=7 | HAND: 5 storeys from the data rows, seed echoed
+EXPECT_OUT | doors=2 windows=5 | HAND: a door is two cells high, one window per storey
+EXPECT_OUT | street=14,1,9 roof=14,21,15 | HAND: street (ox+4, 1, oz-1); roof (14, 1+5*4, 11+4)
+EXPECT_OUT | solid=900 | PIN: solid cells (observed once for seed 7)
+RUN | $T/b/bld.+x | cell | $T/dA | 14 | 1 | 10
+EXPECT_OUT_IS | door_closed | HAND: the ground-floor door starts closed (lower cell)
+RUN | $T/b/bld.+x | cell | $T/dA | 14 | 2 | 10
+EXPECT_OUT_IS | door_closed | HAND: and the upper cell
+RUN | $T/b/bld.+x | cell | $T/dA | 14 | 21 | 15
+EXPECT_OUT_IS | air | HAND: the roof cell is free to stand in
+RUN | $T/b/bld.+x | cell | $T/dA | 14 | 20 | 15
+EXPECT_OUT_IS | roof | HAND: and the roof slab (y 20) is under it
+RUN | $T/b/bld.+x | cell | $T/dA | 12 | 20 | 12
+EXPECT_OUT_IS | roof | HAND: the flat roof covers the footprint
+RUN | $T/b/bld.+x | cell | $T/dA | 14 | 4 | 12
+EXPECT_OUT_IS | air | HAND: the slab of storey 1 has a hole over the first flight (lane 14, z 12)
+RUN | $T/b/bld.+x | cell | $T/dA | 14 | 0 | 2
+EXPECT_OUT_IS | ground | HAND: the street is ground
+RUN | $T/b/bld.+x | cell | $T/dA | 14 | 2 | 13
+EXPECT_OUT_IS | stair | HAND: flight 0 step k=2 stands on a stair block at z 13 filling y 1..2
+RUN | grep | -c | WINDOW | $T/dA/building.gen.pdl
+EXPECT_OUT_IS | 5 | HAND: five WINDOW rows
+MKDIR | dS
+COPY | @.apps/rmmc/vox/building.pdl | dS/building.pdl
+RUN | $T/b/bld.+x | gen | $T/dS | 7
+RUN | cmp | -s | $T/dA/building.gen.pdl | $T/dS/building.gen.pdl
+EXPECT_EXIT | 0 | the same seed gives the same bytes
+RUN | $T/b/bld.+x | gen | $T/dS | 8
+RUN | cmp | -s | $T/dA/building.gen.pdl | $T/dS/building.gen.pdl
+EXPECT_EXIT | 1 | another seed gives other bytes (the control that the comparison can fail)
+RUN | $T/b/bld.+x | spawn | $T/dS | $T/ls | a
+RUN | $T/b/bld.+x | plan | $T/dS | $T/ls | a
+EXPECT_OUT | steps=26 | HAND: the other seed has the same structure: 26 steps (only the looks change)
+
+CASE | the-ascent
+WRITE | step.awk | BEGIN{FS="\p"}\n$1=="AT"{c++; dx=$4-px; dz=$6-pz; dy=$5-py; if(dx<0)dx=-dx; if(dz<0)dz=-dz; if(dy<-1\p\pdy>1\p\pdx+dz!=1)bad++; px=$4; py=$5; pz=$6}\nEND{print "rows=" c " bad=" bad+0}\n
+RUN | $T/b/bld.+x | spawn | $T/dA | $T/l1 | a
+EXPECT_EXIT | 0 | the walker appears at the street cell
+EXPECT_HAS | l1 | SPAWN\pa\p14\p1\p9 | HAND: the SPAWN row is the street cell
+RUN | $T/b/bld.+x | plan | $T/dA | $T/l1 | a
+EXPECT_OUT | steps=26 path=ssssssennnnwssssennnnwssss | HAND: 26 steps: the route is the BFS shortest path (door, 4 up, lane switch e, 4 back n ...)
+RUN | $T/b/bld.+x | ascend | $T/dA | $T/l1 | a
+EXPECT_EXIT | 0 | the ascent succeeds
+EXPECT_OUT | ascended steps=26 at=14,21,15 | HAND: 26 steps, ends on the roof cell
+RUN | $T/b/bld.+x | where | $T/dA | $T/l1 | a
+EXPECT_OUT_IS | at=14,21,15 steps=26 | where agrees
+EXPECT_HAS | l1 | OPEN\pa\p14\p1\p10 | the door was opened on the way (a row)
+EXPECT_HAS | l1 | AT\pa\p1\p14\p1\p10 | HAND: step 1 is the door cell (14,1,10)
+EXPECT_HAS | l1 | AT\pa\p2\p14\p1\p11 | HAND: step 2 is the first stair cell (14,1,11)
+EXPECT_HAS | l1 | AT\pa\p5\p14\p4\p14 | HAND: step 5 is the third stair cell of flight 0: y 1+3 = 4, z 11+3 = 14
+EXPECT_HAS | l1 | AT\pa\p6\p14\p5\p15 | HAND: step 6 reaches the first landing (y 1+4 = 5, z 11+4 = 15)
+EXPECT_HAS | l1 | AT\pa\p7\p15\p5\p15 | HAND: step 7 is the lane switch on the landing
+EXPECT_HAS | l1 | AT\pa\p26\p14\p21\p15 | HAND: step 26 is the roof cell (14,21,15)
+RUN | grep | -c | ^AT | $T/l1
+EXPECT_OUT_IS | 26 | exactly 26 AT rows (vacuity guard for the awk check below)
+RUN | awk | -v | px=14 | -v | py=1 | -v | pz=9 | -f | $T/step.awk | $T/l1
+EXPECT_OUT_IS | rows=26 bad=0 | every step moves exactly one horizontal cell and at most one cell up or down
+WRITE | forgedjump | AT\pa\p1\p14\p1\p10\nAT\pa\p2\p19\p1\p10\n
+RUN | awk | -v | px=14 | -v | py=1 | -v | pz=9 | -f | $T/step.awk | $T/forgedjump
+EXPECT_OUT_IS | rows=2 bad=1 | VACUITY: the same awk check reports bad=1 on a file with a 5-cell jump
+RUN | $T/b/bld.+x | verify | $T/dA | $T/l1
+EXPECT_OUT | verified | the ledger replays byte for byte
+RUN | $T/b/bld.+x | replay | $T/dA | $T/l1 | $T/l1r
+RUN | cmp | -s | $T/l1 | $T/l1r
+EXPECT_EXIT | 0 | replay into a new file equals the ledger
+RUN | $T/b/bld.+x | spawn | $T/dA | $T/l1 | a
+EXPECT_EXIT | 4 | a second spawn is refused
+RUN | $T/b/bld.+x | where | $T/dA | $T/l1 | nobody
+EXPECT_EXIT | 10 | an unknown walker is refused
+
+CASE | refusals-in-words
+RUN | $T/b/bld.+x | spawn | $T/dA | $T/l2 | a
+RUN | $T/b/bld.+x | step | $T/dA | $T/l2 | a | s
+EXPECT_EXIT | 4 | NEGATIVE: the closed door blocks the walker
+EXPECT_OUT | the door is closed | in words
+RUN | $T/b/bld.+x | open | $T/dA | $T/l2 | a | 14 | 1 | 12
+EXPECT_EXIT | 4 | NEGATIVE: a door three cells away is out of reach
+EXPECT_OUT | out of reach | in words
+RUN | $T/b/bld.+x | step | $T/dA | $T/l2 | a | w
+EXPECT_EXIT | 0 | one step west along the street is fine
+RUN | $T/b/bld.+x | step | $T/dA | $T/l2 | a | s
+EXPECT_EXIT | 4 | NEGATIVE: the brick wall (13,1,10) refuses
+EXPECT_OUT | a solid wall is in the way | in words
+RUN | cp | $T/l2 | $T/l2c
+RUN | $T/b/bld.+x | step | $T/dA | $T/l2 | a | s
+RUN | cmp | -s | $T/l2 | $T/l2c
+EXPECT_EXIT | 0 | a refused step appended not one byte
+RUN | $T/b/bld.+x | step | $T/dA | $T/l2 | a | e
+RUN | $T/b/bld.+x | open | $T/dA | $T/l2 | a | 14 | 1 | 10
+EXPECT_EXIT | 0 | back at the door cell column: the door opens
+RUN | $T/b/bld.+x | step | $T/dA | $T/l2 | a | s
+EXPECT_EXIT | 0 | the open door can be entered
+RUN | $T/b/bld.+x | close | $T/dA | $T/l2 | a | 14 | 1 | 10
+EXPECT_EXIT | 0 | and be closed again from inside (standing in the doorway cell is next to it: reach 0)
+RUN | $T/b/bld.+x | step | $T/dA | $T/l2 | a | s
+EXPECT_EXIT | 0 | the walker inside moves on
+RUN | $T/b/bld.+x | step | $T/dA | $T/l2 | a | n
+EXPECT_EXIT | 4 | NEGATIVE: going back north hits the door that was closed
+EXPECT_OUT | the door is closed | in words
+
+CASE | forgery
+WRITE | f_ok | SPAWN\pa\p14\p1\p9\nSTEP\pa\pw\nAT\pa\p1\p13\p1\p9\nSTEP\pa\pw\nAT\pa\p2\p12\p1\p9\n
+RUN | $T/b/bld.+x | verify | $T/dA | $T/f_ok
+EXPECT_EXIT | 0 | CONTROL: a hand-written ledger of two legal steps verifies
+WRITE | f_wall | SPAWN\pa\p14\p1\p9\nSTEP\pa\pw\nAT\pa\p1\p13\p1\p9\nSTEP\pa\ps\nAT\pa\p2\p13\p1\p10\n
+RUN | $T/b/bld.+x | verify | $T/dA | $T/f_wall
+EXPECT_EXIT | 14 | NEGATIVE: a hand-written step through the wall is not reproducible
+RUN | $T/b/bld.+x | step | $T/dA | $T/f_wall | a | w
+EXPECT_EXIT | 14 | and a verb on that ledger refuses with 14 before adding anything
+RUN | cp | $T/l1 | $T/l1f
+RUN | sed | -i | s#AT\pa\p5\p#AT\pa\p9\p# | $T/l1f
+RUN | cmp | -s | $T/l1 | $T/l1f
+EXPECT_EXIT | 1 | the forgery really changed the ledger
+RUN | $T/b/bld.+x | verify | $T/dA | $T/l1f
+EXPECT_EXIT | 14 | NEGATIVE: a forged AT row (step number) is exit 14
+
+CASE | other-data-6-storeys
+MKDIR | dB
+WRITE | dB/building.pdl | RULE\pstoreys\p6\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\n
+RUN | $T/b/bld.+x | gen | $T/dB | 3
+RUN | $T/b/bld.+x | stats | $T/dB
+EXPECT_OUT | floors=6 | HAND: six storeys
+EXPECT_OUT | roof=15,25,11 | HAND: y 1+24, flight 5 is odd: lane 15, z 11
+RUN | $T/b/bld.+x | spawn | $T/dB | $T/l6 | a
+RUN | $T/b/bld.+x | ascend | $T/dB | $T/l6 | a
+EXPECT_OUT | ascended steps=31 at=15,25,11 | HAND: 2 + 24 + 5 = 31
+MKDIR | dC
+WRITE | dC/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p6\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\n
+RUN | $T/b/bld.+x | gen | $T/dC | 1
+EXPECT_EXIT | 3 | NEGATIVE: a stair core that does not fit the footprint is refused
+
+CASE | sabotage
+MKDIR | m
+MKDIR | w1
+MKDIR | w2
+WRITE | w1/building.gen.pdl | SEED\p1\nFLOORS\p1\nBUILD\p21\p2\p20\p21\p2\p20\pbrick\nSTREET\p20\p1\p20\nROOF\p0\p0\p0\n
+WRITE | w2/building.gen.pdl | SEED\p1\nFLOORS\p1\nBUILD\p21\p1\p20\p21\p1\p20\pstone\nBUILD\p20\p3\p20\p20\p3\p20\pbrick\nSTREET\p20\p1\p20\nROOF\p0\p0\p0\n
+RUN | $T/b/bld.+x | spawn | $T/w1 | $T/w1l | a
+RUN | $T/b/bld.+x | step | $T/w1 | $T/w1l | a | e
+EXPECT_EXIT | 4 | CONTROL world 1: a low ceiling (a block at y 2) refuses the step under it
+RUN | $T/b/bld.+x | spawn | $T/w2 | $T/w2l | a
+RUN | $T/b/bld.+x | step | $T/w2 | $T/w2l | a | e
+EXPECT_EXIT | 4 | CONTROL world 2: a climb onto a block with a ceiling over the start cell is refused
+RUN | cp | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m1.c
+RUN | sed | -i | s#!solid(x, y, z) \&\& !solid(x, y + 1, z);#!solid(x, y, z);# | $T/m/m1.c
+RUN | cmp | -s | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m1.c
+EXPECT_EXIT | 1 | mutant 1 (no headroom for the body) really differs
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/m1.+x | $T/m/m1.c
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | $T/m/m1.+x | spawn | $T/w1 | $T/m1l | a
+RUN | $T/m/m1.+x | step | $T/w1 | $T/m1l | a | e
+EXPECT_EXIT | 0 | SABOTAGE 1 caught: without body headroom the walker squeezes under the low ceiling (the real op refuses with 4)
+RUN | cp | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m2.c
+RUN | sed | -i | s#ord\[i\] == 1 \&\& solid(ax, ay + 2, az)#ord[i] == 1 \&\& 0# | $T/m/m2.c
+RUN | cmp | -s | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m2.c
+EXPECT_EXIT | 1 | mutant 2 (no headroom for a climb) really differs
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/m2.+x | $T/m/m2.c
+EXPECT_EXIT | 0 | mutant 2 compiles
+RUN | $T/m/m2.+x | spawn | $T/w2 | $T/m2l | a
+RUN | $T/m/m2.+x | step | $T/w2 | $T/m2l | a | e
+EXPECT_EXIT | 0 | SABOTAGE 2 caught: the climb under a ceiling is allowed (the real op refuses with 4)
+RUN | cp | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m3.c
+RUN | sed | -i | s#if (k == K_DC \&\& ghost_open) return 0;#if (k == K_DC) return 0;# | $T/m/m3.c
+RUN | cmp | -s | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m3.c
+EXPECT_EXIT | 1 | mutant 3 (a closed door is passable) really differs
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/m3.+x | $T/m/m3.c
+EXPECT_EXIT | 0 | mutant 3 compiles
+RUN | $T/m/m3.+x | spawn | $T/dA | $T/m3l | a
+RUN | $T/m/m3.+x | step | $T/dA | $T/m3l | a | n
+EXPECT_EXIT | 0 | SABOTAGE 3 caught: the walker walks through the closed door (the real op refuses with 4)
+RUN | cp | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m4.c
+RUN | sed | -i | s# \&\& !memcmp(txt, out, olen)## | $T/m/m4.c
+RUN | cmp | -s | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m4.c
+EXPECT_EXIT | 1 | mutant 4 (the byte comparison is off) really differs
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/m4.+x | $T/m/m4.c
+EXPECT_EXIT | 0 | mutant 4 compiles
+RUN | $T/m/m4.+x | verify | $T/dA | $T/l1f
+EXPECT_EXIT | 0 | SABOTAGE 4 caught: the forged AT row passes verify (the real op says 14)
+RUN | cp | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m5.c
+RUN | sed | -i | s#w->n++;#w->n += 2;# | $T/m/m5.c
+RUN | cmp | -s | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m5.c
+EXPECT_EXIT | 1 | mutant 5 (the step counter jumps by 2) really differs
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/m5.+x | $T/m/m5.c
+EXPECT_EXIT | 0 | mutant 5 compiles
+RUN | $T/m/m5.+x | spawn | $T/dA | $T/m5l | a
+RUN | $T/m/m5.+x | ascend | $T/dA | $T/m5l | a
+RUN | grep | -c | AT.a.26.14.21.15 | $T/l1
+EXPECT_OUT_IS | 1 | POSITIVE CONTROL: the real ledger has exactly one row for step 26
+RUN | grep | -c | AT.a.26.14.21.15 | $T/m5l
+EXPECT_OUT_IS | 0 | SABOTAGE 5 caught: with the counter jumping by 2 no row says step 26 is the roof cell (the ledger says 52)
+RUN | cp | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m6.c
+RUN | sed | -i | s#abs(x - w->x) + abs(z - w->z) > 1#abs(x - w->x) + abs(z - w->z) > 99# | $T/m/m6.c
+RUN | cmp | -s | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m6.c
+EXPECT_EXIT | 1 | mutant 6 (no reach limit) really differs
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/m6.+x | $T/m/m6.c
+EXPECT_EXIT | 0 | mutant 6 compiles
+MKDIR | w3
+WRITE | w3/building.gen.pdl | SEED\p1\nFLOORS\p1\nBUILD\p30\p1\p20\p30\p1\p20\pdoor_closed\nDOOR\p30\p1\p20\nSTREET\p20\p1\p20\nROOF\p0\p0\p0\n
+RUN | $T/b/bld.+x | spawn | $T/w3 | $T/w3l | a
+RUN | $T/b/bld.+x | open | $T/w3 | $T/w3l | a | 30 | 1 | 20
+EXPECT_EXIT | 4 | CONTROL: the real op refuses a closed door 10 cells away
+RUN | $T/m/m6.+x | spawn | $T/w3 | $T/m6l | a
+RUN | $T/m/m6.+x | open | $T/w3 | $T/m6l | a | 30 | 1 | 20
+EXPECT_EXIT | 0 | SABOTAGE 6 caught: without the reach limit the far door opens
+RUN | cp | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m7.c
+RUN | sed | -i | s#cz + H - 1, "air")#cz + H - 2, "air")# | $T/m/m7.c
+RUN | cmp | -s | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m7.c
+EXPECT_EXIT | 1 | mutant 7 (holes one cell short) really differs
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/m7.+x | $T/m/m7.c
+EXPECT_EXIT | 0 | mutant 7 compiles
+MKDIR | d7
+RUN | cp | $T/dA/building.pdl | $T/d7/building.pdl
+RUN | $T/m/m7.+x | gen | $T/d7 | 7
+RUN | $T/m/m7.+x | spawn | $T/d7 | $T/m7l | a
+RUN | $T/m/m7.+x | ascend | $T/d7 | $T/m7l | a
+EXPECT_EXIT | 4 | SABOTAGE 7 caught: with the holes one cell short the stair hits the ceiling and the route to the roof is refused (the real op: 0)
+RUN | cp | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m8.c
+RUN | sed | -i | s#lane, 1 + S#lane, S# | $T/m/m8.c
+RUN | cmp | -s | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | $T/m/m8.c
+EXPECT_EXIT | 1 | mutant 8 (the roof row one low) really differs
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/m8.+x | $T/m/m8.c
+EXPECT_EXIT | 0 | mutant 8 compiles
+MKDIR | d8
+RUN | cp | $T/dA/building.pdl | $T/d8/building.pdl
+RUN | $T/m/m8.+x | gen | $T/d8 | 7
+RUN | $T/m/m8.+x | stats | $T/d8
+EXPECT_OUT | roof=14,20,15 | the mutant stats print a low roof row
+EXPECT_OUT_LACKS | roof=14,21,15 | SABOTAGE 8 caught: the roof row is no longer (14,21,15)
+CLEAN |
