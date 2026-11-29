@@ -50,7 +50,7 @@ cat > "$WORK/probe.js" <<'PROBE'
   var t3 = document.querySelector('title');
   check('created-exists', !!t3, true);
   check('created-text', t3 ? t3.textContent : 'NONE', 'Created');
-  check('created-parent', t3 && t3.parentNode ? t3.parentNode.tagName : 'NONE', 'head');
+  check('created-parent', t3 && t3.parentNode ? t3.parentNode.tagName : 'NONE', 'HEAD');
   check('get-created', document.title, 'Created');
 
   console.log('TC_TESTRESULT '+pass+'/'+total);
@@ -131,7 +131,7 @@ cat > "$WORK/probe2.js" <<'PROBE'
   var t = document.querySelector('title');
   check('made-exists', !!t, true);
   check('made-text', t ? t.textContent : 'NONE', 'Made');
-  check('made-parent', t && t.parentNode ? t.parentNode.tagName : 'NONE', 'head');
+  check('made-parent', t && t.parentNode ? t.parentNode.tagName : 'NONE', 'HEAD');
   console.log('TC_TESTRESULT '+pass+'/'+total);
   return 'TC_TESTDONE';
 })();

@@ -47,7 +47,7 @@ cat > "$WORK/probe.js" <<'PROBE'
   check('initial-pagex', window.pageXOffset, 0);
   check('initial-pagey', window.pageYOffset, 0);
   check('scrolling-element-is-root', document.scrollingElement===de, true);
-  check('scrolling-element-tag', document.scrollingElement?document.scrollingElement.tagName:'missing', 'html');
+  check('scrolling-element-tag', document.scrollingElement?document.scrollingElement.tagName:'missing', 'HTML');
 
   /* --- root client box is the viewport, not an unstyled <html> box --- */
   check('root-client-width', de.clientWidth, 800);

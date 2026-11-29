@@ -65,8 +65,8 @@ cat > "$WORK/probe.js" <<'PROBE'
       'text/html');
   check('parsed-node-type', doc.nodeType, 9);
   check('parsed-tc-null', doc.textContent === null, true);
-  check('parsed-documentElement', doc.documentElement && doc.documentElement.tagName, 'html');
-  check('parsed-body', doc.body && doc.body.tagName, 'body');
+  check('parsed-documentElement', doc.documentElement && doc.documentElement.tagName, 'HTML');
+  check('parsed-body', doc.body && doc.body.tagName, 'BODY');
   check('parsed-title', doc.title, 'P\u00a0T');
 
   /* --- factories exist and build nodes the parsed tree accepts -------- */
@@ -78,7 +78,7 @@ cat > "$WORK/probe.js" <<'PROBE'
   var el = doc.createElement('span');
   el.id = 's1';
   el.textContent = 'hi & bye';
-  check('created-element-tag', el.tagName, 'span');
+  check('created-element-tag', el.tagName, 'SPAN');
   check('created-element-nodeType', el.nodeType, 1);
   doc.body.appendChild(el);
   check('append-element-html', doc.body.innerHTML,
@@ -115,7 +115,7 @@ cat > "$WORK/probe.js" <<'PROBE'
   check('nohead-title-empty', nh.title, '');
   nh.title = 'Made';
   check('nohead-title-set', nh.title, 'Made');
-  check('nohead-head-first', nh.documentElement.firstChild.tagName, 'head');
+  check('nohead-head-first', nh.documentElement.firstChild.tagName, 'HEAD');
   check('nohead-head-html', nh.head.innerHTML, '<title>Made</title>');
   check('nohead-body-html', nh.body.innerHTML, '<p>x</p>');
 
@@ -125,7 +125,7 @@ cat > "$WORK/probe.js" <<'PROBE'
   fr.title = 'Frag';
   check('frag-title-set', fr.title, 'Frag');
   check('frag-root-intact', fr.documentElement.innerHTML, 'x');
-  check('frag-title-node', fr.querySelector('title') && fr.querySelector('title').tagName, 'title');
+  check('frag-title-node', fr.querySelector('title') && fr.querySelector('title').tagName, 'TITLE');
 
   /* --- a document that is only a title element ------------------------ */
   var ot = new DOMParser().parseFromString('<title>Only</title>', 'text/html');
