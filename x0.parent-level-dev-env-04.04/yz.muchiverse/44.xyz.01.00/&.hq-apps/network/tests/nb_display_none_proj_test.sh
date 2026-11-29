@@ -49,7 +49,7 @@ cat > "$WORK/probe.js" <<'PROBE'
   var host=document.getElementById('host');
   var el=document.createElement('p');
   el.id='js-hid';
-  el.setAttribute('style','display:none');
+  el.style.display='none';
   el.textContent='js hidden';
   host.appendChild(el);
   var vis2=document.createElement('p');
