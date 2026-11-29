@@ -1,0 +1,69 @@
+# wu_tutorial - the two WU tutorial play-through videos (XO/31.Nov/nov-28/15 = the web page, 16 = the in-house wu_op, 17 = photographs, 18 = narration). Checks the DELIVERABLES (the builders are deck_video / video_sync).
+# Same standard as wu_deck: voiced (never silent), the mp3 beside the mp4, real pictures, a control that must fail for every check. SKIPs unless XO_DECK names the XO folder.
+RESULTS | ../results/wu_tutorial.txt
+CASE | wu_tutorial
+NEEDENV | XO_DECK
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/gs | $HOUSE/&.widgits/_shared-lib/harness/ops/gray_spread_op.c
+EXPECT_EXIT | 0 | the picture-contrast op compiles with -Werror
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 3 | $T/silent.mp3
+RUN | ffmpeg | -v | error | -y | -i | $T/silent.mp3 | -ac | 1 | -ar | 16000 | $T/silent.wav
+RUN | sh | -c | '$HOUSE/&.widgits/_shared-lib/ops/+x/audio_probe.+x' $T/silent.wav > $T/silent.txt; sed -n 's/^rms=//p' $T/silent.txt
+CAPTURE | srms
+EXPECT_LE | $srms | 0.001 | CONTROL-a-silent-track-reads-as-silent-so-the-audible-checks-can-fail
+RUN | ffprobe | -v | error | -show_entries | format=duration | -of | csv=p=0 | $T/silent.mp3
+CAPTURE | sdur
+# ---- the web page tutorial (15): at least 2 minutes, 14 slides
+EXPECT_EXISTS | $XO_DECK/15.wu-sim-tutorial-playthrough-web-en-voice-ja-subs.mp4 | the web tutorial video is in XO
+EXPECT_EXISTS | $XO_DECK/15.wu-sim-tutorial-playthrough-web-en-voice-ja-subs.mp3 | its mp3 sits beside it
+RUN | ffprobe | -v | error | -show_entries | format=duration | -of | csv=p=0 | $XO_DECK/15.wu-sim-tutorial-playthrough-web-en-voice-ja-subs.mp4
+CAPTURE | wv
+RUN | ffprobe | -v | error | -show_entries | format=duration | -of | csv=p=0 | $XO_DECK/15.wu-sim-tutorial-playthrough-web-en-voice-ja-subs.mp3
+CAPTURE | wa
+CALC | wgap | $wv | - | $wa
+RUN | sh | -c | echo "$wgap" > $T/g1.txt; sed s/-// $T/g1.txt
+CAPTURE | wabs
+EXPECT_LE | $wabs | 1.5 | the web tutorial video and mp3 differ by at most 1.5 s
+EXPECT_GE | $wv | 120 | the web tutorial is at least two minutes
+CALC | wsg | $wv | - | $sdur
+EXPECT_GE | $wsg | 100 | NEGATIVE-the-3-second-silent-file-does-NOT-match-the-web-tutorial-length
+RUN | ffmpeg | -v | error | -y | -i | $XO_DECK/15.wu-sim-tutorial-playthrough-web-en-voice-ja-subs.mp3 | -ac | 1 | -ar | 16000 | $T/w.wav
+RUN | sh | -c | '$HOUSE/&.widgits/_shared-lib/ops/+x/audio_probe.+x' $T/w.wav > $T/w.txt; sed -n 's/^rms=//p' $T/w.txt
+CAPTURE | wrms
+EXPECT_GE | $wrms | 0.02 | the web tutorial narration is audible
+RUN | ffprobe | -v | error | -show_entries | stream=codec_type | -of | csv=p=0 | $XO_DECK/15.wu-sim-tutorial-playthrough-web-en-voice-ja-subs.mp4
+EXPECT_OUT | audio | the web tutorial carries an audio stream
+EXPECT_OUT | video | the web tutorial carries a picture stream
+# ---- the in-house tutorial (16): at least one minute, seven slides
+EXPECT_EXISTS | $XO_DECK/16.wu-sim-tutorial-playthrough-inhouse-en-voice-ja-subs.mp4 | the in-house tutorial video is in XO
+EXPECT_EXISTS | $XO_DECK/16.wu-sim-tutorial-playthrough-inhouse-en-voice-ja-subs.mp3 | its mp3 sits beside it
+RUN | ffprobe | -v | error | -show_entries | format=duration | -of | csv=p=0 | $XO_DECK/16.wu-sim-tutorial-playthrough-inhouse-en-voice-ja-subs.mp4
+CAPTURE | hv
+RUN | ffprobe | -v | error | -show_entries | format=duration | -of | csv=p=0 | $XO_DECK/16.wu-sim-tutorial-playthrough-inhouse-en-voice-ja-subs.mp3
+CAPTURE | ha
+CALC | hgap | $hv | - | $ha
+RUN | sh | -c | echo "$hgap" > $T/g2.txt; sed s/-// $T/g2.txt
+CAPTURE | habs
+EXPECT_LE | $habs | 1.5 | the in-house tutorial video and mp3 differ by at most 1.5 s
+EXPECT_GE | $hv | 60 | the in-house tutorial is at least a minute
+RUN | ffmpeg | -v | error | -y | -i | $XO_DECK/16.wu-sim-tutorial-playthrough-inhouse-en-voice-ja-subs.mp3 | -ac | 1 | -ar | 16000 | $T/h.wav
+RUN | sh | -c | '$HOUSE/&.widgits/_shared-lib/ops/+x/audio_probe.+x' $T/h.wav > $T/h.txt; sed -n 's/^rms=//p' $T/h.txt
+CAPTURE | hrms
+EXPECT_GE | $hrms | 0.02 | the in-house tutorial narration is audible
+RUN | ffprobe | -v | error | -show_entries | stream=codec_type | -of | csv=p=0 | $XO_DECK/16.wu-sim-tutorial-playthrough-inhouse-en-voice-ja-subs.mp4
+EXPECT_OUT | audio | the in-house tutorial carries an audio stream
+# ---- the 14 web photographs are real pictures; a flat black one reads as flat
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | color=c=black:s=320x180 | -frames:v | 1 | $T/black.png
+RUN | ffmpeg | -v | error | -y | -i | $T/black.png | -vf | scale=64:36,format=gray | -f | rawvideo | $T/black.gray
+RUN | $T/gs | $T/black.gray
+CAPTURE | bs
+EXPECT_LE | $bs | 2 | CONTROL-a-flat-black-picture-has-spread-at-most-2
+MKDIR | g
+RUN | sh | -c | n=0; for p in $XO_DECK/17.wu-sim-tutorial-photos/*.png; do ffmpeg -v error -y -i "$p" -vf scale=64:36,format=gray -f rawvideo $T/g/$(basename $p).gray; s=$($T/gs $T/g/$(basename $p).gray); if [ "$s" -ge 30 ]; then n=$((n+1)); fi; done; echo $n
+EXPECT_OUT_IS | 14 | all fourteen web slide photographs have real contrast
+# ---- the narration has all 21 lines, the card texts hold REAL wu_op output, and no school email is in any text
+RUN | grep | -c | ^[0-9]*[.] | $XO_DECK/18.wu-sim-tutorial-narration-en.txt
+EXPECT_OUT_IS | 21 | the narration has 21 numbered lines
+EXPECT_HAS | $XO_DECK/17.wu-sim-tutorial-photos/17.txt | RESULT\p1\p0\p0\p0\p-184000\p36000\p0 | card 17 shows the real quarter-1 result row
+EXPECT_HAS | $XO_DECK/17.wu-sim-tutorial-photos/19.txt | ledger refused | card 19 shows the real refusal
+EXPECT_LACKS | $XO_DECK/18.wu-sim-tutorial-narration-en.txt | jbro885@wgu.edu | the narration does not carry the owner's school email
