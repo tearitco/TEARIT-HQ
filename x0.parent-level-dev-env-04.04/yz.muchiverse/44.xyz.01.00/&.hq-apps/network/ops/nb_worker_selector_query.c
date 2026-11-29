@@ -46,6 +46,7 @@ static int match_one_selector(NbNode *n, const char *sel) {
     while (*p && np < 16) {
         while (*p == ' ' || *p == '\t') p++;
         if (!*p) break;
+        if (*p == '>' || *p == '+' || *p == '~') { parts[np++] = (*p=='>')?">":(*p=='+')?"+":"~"; p++; continue; }
         char *start = p;
         int bdepth = 0, pdepth = 0; char qch = 0;
         while (*p) {
@@ -70,10 +71,12 @@ static int match_one_selector(NbNode *n, const char *sel) {
             if (*p == '(') { pdepth++; p++; continue; }
             if (*p == ')' && pdepth > 0) { pdepth--; p++; continue; }
             if (bdepth == 0 && pdepth == 0 && (*p == ' ' || *p == '\t')) break;
+            if (bdepth == 0 && pdepth == 0 && (*p == '>' || *p == '+' || *p == '~')) break;
             p++;
         }
-        if (*p) *p++ = 0;
-        parts[np++] = start;
+        if (*p && (*p == ' ' || *p == '\t')) { *p++ = 0; parts[np++] = start; }
+        else if (*p && (*p == '>' || *p == '+' || *p == '~')) { char comb = *p; *p++ = 0; parts[np++] = start; if (np < 16) parts[np++] = (comb=='>')?">":(comb=='+')?"+":"~"; }
+        else { if (*p) { *p++ = 0; } parts[np++] = start; }
     }
     if (np == 0) return 0;
     return match_chain(n, parts, np - 1);
