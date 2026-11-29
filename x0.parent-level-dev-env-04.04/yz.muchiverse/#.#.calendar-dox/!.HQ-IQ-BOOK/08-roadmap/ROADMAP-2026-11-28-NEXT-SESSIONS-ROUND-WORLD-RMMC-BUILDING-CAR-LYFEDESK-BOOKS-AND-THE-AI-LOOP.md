@@ -100,3 +100,18 @@ Repo `https://github.com/tearitco/TEARIT-HQ.git` (branch `claude`, `main`), appr
 
 ## 6. CORRECTION 2026-11-28 (owner): the win-case rules in section 5 are WITHDRAWN
 The owner said that is not how Civilization for the SNES works. Section 5's "culture victory", "money victory", the flat combat numbers and the invented yields were my invention and are superseded by `16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md` (sources: the PC manual, the SNES manual text, the reverse-engineered combat thread; every row labelled, gaps marked). Real endings: conquest (all rival cities taken), space race (a spaceship reaches Alpha Centauri), and the highest score at the terminal year (2100, 2080, 2060, 2040, 2020 AD by difficulty); there is no culture or money victory. The decisions that stand: grid-relative controls, wrap east-west necessary, disc dropped, sphere kept, win cases first. Phase 1.0 is now the staged plan A to F in section 10 of the rules doc (A = combat and conquest first).
+
+## 7. RESUME HERE (kept current; last updated 2026-11-29, start of the "finish the civ line" push)
+**Owner order 2026-11-29:** finish the civ line end to end (real rules stages B to F, wrap, Antarctica profile, flat and SPHERE views in 2D and 3D, the start tutorial, the voiced presentation with the meta report), then resume this roadmap immediately (Phase 0.3/0.4, rmmc, LyfeDesk books). The roadmap stays the authority; each agent below updates its row here when it stops.
+| Track | State | Evidence |
+|---|---|---|
+| 0.1 Earth ops read the dep | DONE (not a real store install) | `9069545ef`, D168 |
+| 0.2 PID4 header case | DONE | `24e494f02`, 34/34 |
+| 0.3 petslike Load fix rebuilt in other skins | NOT started (touches the live house: needs a go) | handoff section 10 |
+| 0.4 live projector binary record | NOT started | handoff |
+| Civ stage A combat + conquest | BUILT, live photos NOT done | `aa3a8b050`, D169, `civ_snes_combat` 239 |
+| Civ wrap + `earth_world` profile + stage B | RUNNING (agent R) | row updated on stop |
+| Civ sphere + flat view, 2D and 3D | RUNNING (agent S) | row updated on stop |
+| Civ stages C to F, tutorial, video | QUEUED after R and S | spec: rules doc section 10 |
+| rmmc building / car / guns visuals, LyfeDesk book cell | WAITING (Phases 2, 3) | sections 2 |
+Unpushed commits are listed by `git log origin/claude..claude`; push only on a plain "push".
