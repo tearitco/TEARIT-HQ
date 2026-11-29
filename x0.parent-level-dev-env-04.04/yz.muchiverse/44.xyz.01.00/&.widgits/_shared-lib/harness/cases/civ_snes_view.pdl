@@ -1,0 +1,272 @@
+# civ_snes_view - the FLAT and SPHERE view of one civ desk (decision D171, BOOK 16.game/CIV-SNES-2D-AND-3D-PLAN-2026-11-27.md section 14): the pure op civ_sphere_op.
+# Everything runs in a scratch folder under $T. The sphere is a PROJECTION of the flat desk civ_op project wrote; no ledger row is written or read by it, the only state is a PREFERENCE (view.txt).
+# Labels: HAND = worked out on paper from the formula in the op header (lon = (x+.5)/W*360-180, lat = 90-(y+.5)/H*180, ball column = R+R*cos(lat)*sin(dl), R-R*sin(lat), R=20), PIN = observed once and kept, CONTROL = a check built to be able to fail.
+RESULTS | ../results/civ_snes_view.txt
+CASE | the-view
+SCRATCH
+MKDIR | app/ops/+x
+COPY | @.apps/civ-snes/rules.pdl | app/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | app/text.pdl
+COPY | @.apps/civ-snes/state.pdl | app/state.pdl
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/app/ops/+x/civ_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | the sim op compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/civ_sphere_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | -lm
+EXPECT_EXIT | 0 | the sphere op compiles with -Wall -Wextra -Werror
+# ---- the flat desk (all-seeing, 4 pieces) and the uniform grass desk U
+RUN | $T/app/ops/+x/civ_op.+x | $T/g.txt | new | 4 | small
+RUN | $T/app/ops/+x/civ_op.+x | $T/g.txt | project | 0 | $T/deskA
+EXPECT_EXIT | 0 | the flat desk is written
+MKDIR | U
+RUN | cp | $T/deskA/cells.txt | $T/deskA/map.txt | $T/deskA/events.txt | $T/deskA/ascii_legend.txt | $T/deskA/cells.rgba | $T/U
+RUN | sed | -i | s/./\p./g | $T/U/map.txt
+RUN | sed | -i | -E | s/[0-9]+,0/2,0/g | $T/U/cells.txt
+# ---- HAND pins of the forward map (tile -> ball), W=40 H=30 R=20, lon0=0 unless said
+RUN | $T/app/ops/+x/civ_sphere_op.+x | tile2ball | 40 | 30 | 0 | 20 | 20 | 15
+EXPECT_OUT | ball 22 21 | HAND: x=20 is lon 4.5, y=15 is lat -3: cx=20+round(20*cos3*sin4.5)=22, cy=20+round(20*sin3)=21
+RUN | $T/app/ops/+x/civ_sphere_op.+x | tile2ball | 40 | 30 | 0 | 20 | 20 | 0
+EXPECT_OUT | ball 20 0 | HAND: the top tile row (lat 87) is the pole: the very top of the ball, north is UP
+RUN | $T/app/ops/+x/civ_sphere_op.+x | tile2ball | 40 | 30 | 0 | 20 | 20 | 29
+EXPECT_OUT | ball 20 40 | HAND: the bottom tile row is the south pole, the very bottom (grid-relative: south is down)
+RUN | $T/app/ops/+x/civ_sphere_op.+x | tile2ball | 40 | 30 | 0 | 20 | 0 | 15
+EXPECT_OUT | far | HAND: x=0 is lon -175.5, 175.5 degrees from the centre: the far side, not drawn
+RUN | $T/app/ops/+x/civ_sphere_op.+x | tile2ball | 20 | 14 | 0 | 20 | 5 | 7
+EXPECT_OUT | ball 1 22 | HAND: the raw cell is 0,22 (outside the disc by rounding); the limb clamp pulls it to 1,22
+# ---- the SEAM (x wraps): at lon0=180 the tiles x=39 and x=0 are neighbours across the seam, 4.5 degrees either side of the centre
+RUN | $T/app/ops/+x/civ_sphere_op.+x | tile2ball | 40 | 30 | 180 | 20 | 39 | 15
+EXPECT_OUT | ball 18 21 | HAND: x=39 is lon 175.5, dl=-4.5: cx=20-round(1.567)=18
+RUN | $T/app/ops/+x/civ_sphere_op.+x | tile2ball | 40 | 30 | 180 | 20 | 0 | 15
+EXPECT_OUT | ball 22 21 | HAND: x=0 is lon -175.5, dl=+4.5 across the seam: cx=22, two columns right of x=39
+RUN | $T/app/ops/+x/civ_sphere_op.+x | ball2tile | 40 | 30 | -190 | 20 | 20 | 20
+EXPECT_OUT | tile 38 15 | HAND: the centre looks at lon -190 = 170: x=floor(350/360*40)=38 (negative longitude wraps)
+# ---- HAND pins of the back map (ball -> tile)
+RUN | $T/app/ops/+x/civ_sphere_op.+x | ball2tile | 40 | 30 | 0 | 20 | 20 | 0
+EXPECT_OUT | tile 20 0 | HAND: the top of the ball is lat 90, y=0, lon 0 is x=20
+RUN | $T/app/ops/+x/civ_sphere_op.+x | ball2tile | 40 | 30 | 0 | 20 | 30 | 20
+EXPECT_OUT | tile 23 15 | HAND: dx=10, z=sqrt(300), dl=30 degrees, lon 30: x=floor(210/360*40)=23, lat 0: y=15 (east of centre is EAST)
+RUN | $T/app/ops/+x/civ_sphere_op.+x | ball2tile | 40 | 30 | 0 | 20 | 20 | 10
+EXPECT_OUT | tile 20 10 | HAND: dy=10 lat 30: y=floor(60/180*30)=10
+RUN | $T/app/ops/+x/civ_sphere_op.+x | ball2tile | 40 | 30 | 0 | 20 | 40 | 20
+EXPECT_OUT | tile 30 15 | HAND: the rim column (d2 = R*R) is on the disc: lon 90 is x=30
+RUN | $T/app/ops/+x/civ_sphere_op.+x | ball2tile | 40 | 30 | 0 | 20 | 0 | 0
+EXPECT_OUT | empty | HAND: a corner of the square desk is outside the disc
+# ---- round trip tile -> ball -> tile (HAND: (18,14) -> (15,19) -> (18,14); the equator centre pair is exact too)
+RUN | $T/app/ops/+x/civ_sphere_op.+x | tile2ball | 40 | 30 | 0 | 20 | 18 | 14
+EXPECT_OUT | ball 15 19 | HAND: lon -13.5 lat 3
+RUN | $T/app/ops/+x/civ_sphere_op.+x | ball2tile | 40 | 30 | 0 | 20 | 15 | 19
+EXPECT_OUT | tile 18 14 | round trip: back to the same tile
+RUN | $T/app/ops/+x/civ_sphere_op.+x | ball2tile | 40 | 30 | 0 | 20 | 22 | 21
+EXPECT_OUT | tile 20 15 | round trip of the first pin
+# ---- poles and counts on the small desk (PIN: measured, kept; the stated limit of the sphere)
+RUN | $T/app/ops/+x/civ_sphere_op.+x | poles | $T/deskA | 0
+EXPECT_OUT | row 0 tile_row=0 ball_columns=1 distinct_tile_columns=1 | PIN: the north pole row of the ball is ONE column, all 20 tiles of the top row squeezed into it
+EXPECT_OUT_LACKS | tile_row=14 | CONTROL: the 14 tile rows only reach tile_row=13 (the south pole row of a 14-row map is sampled at ball row 40 only at lat -90: row 13)
+RUN | $T/app/ops/+x/civ_sphere_op.+x | stats | $T/deskA | 0
+EXPECT_OUT | columns=1257 tiles_reached=121 of 280 round_trip_exact=110 | PIN: 1257 ball columns, 121 of 280 tiles reached at one longitude (the front half is 140), 110 of the tiles round-trip to themselves
+# ---- the projected desk: bands, legend, pieces
+RUN | $T/app/ops/+x/civ_sphere_op.+x | project | $T/U | $T/Us | 0
+EXPECT_EXIT | 0 | the sphere desk of the uniform grass desk is written
+RUN | sed | -n | 18p | $T/Us/map.txt
+EXPECT_OUT | .,-.//00111111222222222222211111100//.-,. | PIN: ball row 17; HAND ends: column 1 and 39 have up=5 so band 1 (comma), the centre column up=20 is band 7 (the digit 2 glyph of class grass)
+RUN | sed | -n | 21p | $T/Us/map.txt
+EXPECT_OUT | 2222222222222 | the equator row reaches the top band over the middle (the dome is highest at the centre)
+RUN | grep | -c | EXTRUDE | $T/Us/extrusion.pdl
+EXPECT_OUT | 81 | 10 classes x 8 bands + the empty row
+RUN | $T/app/ops/+x/civ_sphere_op.+x | project | $T/deskA | $T/sphA | 0
+EXPECT_OUT | pieces drawn=2 hidden=2 | HAND: at lon0=0 the pieces at x=5,6 (lon -81, -63) face us, x=15,16 (lon 99, 117) are on the far side
+EXPECT_HAS | sphA/events.txt | 1 22 225 115 115 item:settler 0 0 0 | HAND: the settler at 5,7 stands on ball column 1,22 (clamped from 0,22), its kind and colour unchanged
+EXPECT_HAS | sphA/extrusion.pdl | EXTRUDE \p * \p 18 | HAND: water class, band 7: (7+1)*20/8 = 20 minus 2 = 18
+RUN | $T/app/ops/+x/civ_sphere_op.+x | project | $T/deskA | $T/sphB | 90
+EXPECT_OUT | pieces drawn=2 hidden=2 | rotating by 90 degrees shows the other two pieces
+RUN | cmp | -s | $T/sphA/events.txt | $T/sphB/events.txt
+EXPECT_EXIT | 1 | CONTROL: a rotation changes the picture (events differ)
+RUN | cmp | -s | $T/sphA/map.txt | $T/sphB/map.txt
+EXPECT_EXIT | 1 | CONTROL: a rotation changes the map picture
+RUN | $T/app/ops/+x/civ_sphere_op.+x | project | $T/deskA | $T/sphC | 360
+RUN | cmp | -s | $T/sphA/map.txt | $T/sphC/map.txt
+EXPECT_EXIT | 0 | rotating a full turn gives the same picture (periodic, no drift)
+RUN | $T/app/ops/+x/civ_sphere_op.+x | project | $T/deskA | $T/sphD | -180
+RUN | $T/app/ops/+x/civ_sphere_op.+x | project | $T/deskA | $T/sphE | 180
+RUN | cmp | -s | $T/sphD/map.txt | $T/sphE/map.txt
+EXPECT_EXIT | 0 | the seam: looking at -180 and at 180 is the same view
+RUN | $T/app/ops/+x/civ_sphere_op.+x | project | $T/deskA | $T/sphF | 0
+RUN | cmp | -s | $T/sphA/cells.txt | $T/sphF/cells.txt
+EXPECT_EXIT | 0 | the same input and angle twice give the same bytes (no clock, no rand)
+# ---- same data in both modes: the flat desk is untouched by the sphere, a toggle is a preference, the ledger is untouched, the sim still verifies
+RUN | $T/app/ops/+x/civ_op.+x | $T/g.txt | project | 0 | $T/deskB
+RUN | cmp | -s | $T/deskA/map.txt | $T/deskB/map.txt
+EXPECT_EXIT | 0 | the flat map.txt regenerates byte for byte after the sphere was projected
+RUN | cmp | -s | $T/deskA/cells.txt | $T/deskB/cells.txt
+EXPECT_EXIT | 0 | the flat cells.txt is unchanged by the sphere
+RUN | cmp | -s | $T/deskA/events.txt | $T/deskB/events.txt
+EXPECT_EXIT | 0 | the flat events.txt is unchanged by the sphere
+RUN | cp | $T/g.txt | $T/g_before.txt
+RUN | $T/app/ops/+x/civ_sphere_op.+x | view | $T/vs | show
+RUN | mkdir | -p | $T/vs
+RUN | $T/app/ops/+x/civ_sphere_op.+x | view | $T/vs | show
+EXPECT_OUT | mode=flat lon=0 | the default view is flat, centre 0
+RUN | $T/app/ops/+x/civ_sphere_op.+x | view | $T/vs | sphere
+EXPECT_OUT | mode=sphere lon=0 | the toggle to sphere
+RUN | $T/app/ops/+x/civ_sphere_op.+x | view | $T/vs | east | 30
+EXPECT_OUT | mode=sphere lon=30 | rotate east by 30
+RUN | $T/app/ops/+x/civ_sphere_op.+x | view | $T/vs | west | 60
+EXPECT_OUT | mode=sphere lon=-30 | rotate west by 60: -30
+RUN | $T/app/ops/+x/civ_sphere_op.+x | view | $T/vs | east | 170
+EXPECT_OUT | mode=sphere lon=140 | -30 + 170
+RUN | $T/app/ops/+x/civ_sphere_op.+x | view | $T/vs | east | 60
+EXPECT_OUT | mode=sphere lon=-160 | 140 + 60 wraps to -160 (the seam)
+RUN | $T/app/ops/+x/civ_sphere_op.+x | view | $T/vs | flat
+EXPECT_OUT | mode=flat lon=-160 | back to flat: the centre is remembered
+RUN | $T/app/ops/+x/civ_sphere_op.+x | view | $T/vs | spin
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-view-word-is-refused
+RUN | cmp | -s | $T/g.txt | $T/g_before.txt
+EXPECT_EXIT | 0 | the ledger bytes are identical after every sphere and view call (the view is a projection)
+RUN | $T/app/ops/+x/civ_op.+x | $T/g.txt | verify
+EXPECT_EXIT | 0 | the sim still verifies its ledger
+RUN | $T/app/ops/+x/civ_sphere_op.+x | project | $T/nodir | $T/x | 0
+EXPECT_EXIT | 5 | NEGATIVE-a-missing-input-desk-is-refused
+RUN | $T/app/ops/+x/civ_sphere_op.+x | project | $T/deskA | $T/x | 0 | 3
+EXPECT_EXIT | 2 | NEGATIVE-a-ball-radius-below-4-is-refused
+# ---- SABOTAGE m1
+MKDIR | m1/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m1/s.c
+RUN | sed | -i | s#return (int)(r < 0 ? r + m : r);#return (int)r;# | $T/m1/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m1/s.c
+EXPECT_EXIT | 1 | SABOTAGE m1: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1/ops/+x/m.+x | $T/m1/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m1: the mutant compiles
+RUN | $T/m1/ops/+x/m.+x | ball2tile | 40 | 30 | -190 | 20 | 20 | 20
+EXPECT_OUT_LACKS | tile 38 15 | SABOTAGE m1 CAUGHT: without the modulo the longitude -190 is a negative column
+# ---- SABOTAGE m2
+MKDIR | m2/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m2/s.c
+RUN | sed | -i | s#dy = R - cy,#dy = cy - R,# | $T/m2/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m2/s.c
+EXPECT_EXIT | 1 | SABOTAGE m2: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m2/ops/+x/m.+x | $T/m2/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m2: the mutant compiles
+RUN | $T/m2/ops/+x/m.+x | ball2tile | 40 | 30 | 0 | 20 | 20 | 0
+EXPECT_OUT_LACKS | tile 20 0 | SABOTAGE m2 CAUGHT: with north flipped the top of the ball is the south pole
+# ---- SABOTAGE m3
+MKDIR | m3/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m3/s.c
+RUN | sed | -i | s#atan2((double)dx, z)#atan2((double)-dx, z)# | $T/m3/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m3/s.c
+EXPECT_EXIT | 1 | SABOTAGE m3: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3/ops/+x/m.+x | $T/m3/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m3: the mutant compiles
+RUN | $T/m3/ops/+x/m.+x | ball2tile | 40 | 30 | 0 | 20 | 30 | 20
+EXPECT_OUT_LACKS | tile 23 15 | SABOTAGE m3 CAUGHT: with east flipped the right of the ball is west
+# ---- SABOTAGE m4
+MKDIR | m4/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m4/s.c
+RUN | sed | -i | s#fabs(dl) >= 90.0#fabs(dl) >= 180.0# | $T/m4/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m4/s.c
+EXPECT_EXIT | 1 | SABOTAGE m4: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m4/ops/+x/m.+x | $T/m4/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m4: the mutant compiles
+RUN | $T/m4/ops/+x/m.+x | tile2ball | 40 | 30 | 0 | 20 | 0 | 15
+EXPECT_OUT_LACKS | far | SABOTAGE m4 CAUGHT: without the horizon test a far-side tile is drawn
+# ---- SABOTAGE m5
+MKDIR | m5/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m5/s.c
+RUN | sed | -i | s#(x + 0.5) / W#x / W# | $T/m5/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m5/s.c
+EXPECT_EXIT | 1 | SABOTAGE m5: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m5/ops/+x/m.+x | $T/m5/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m5: the mutant compiles
+RUN | $T/m5/ops/+x/m.+x | tile2ball | 40 | 30 | 0 | 20 | 20 | 15
+EXPECT_OUT_LACKS | ball 22 21 | SABOTAGE m5 CAUGHT: the tile centre offset moves the piece
+# ---- SABOTAGE m6
+MKDIR | m6/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m6/s.c
+RUN | sed | -i | s#return (b + 1) \* R / NBAND;#return b * R / NBAND;# | $T/m6/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m6/s.c
+EXPECT_EXIT | 1 | SABOTAGE m6: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m6/ops/+x/m.+x | $T/m6/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m6: the mutant compiles
+RUN | $T/m6/ops/+x/m.+x | project | $T/deskA | $T/m6/o | 0
+EXPECT_LACKS | m6/o/extrusion.pdl | EXTRUDE \p * \p 18 | SABOTAGE m6 CAUGHT: the band heights change
+# ---- SABOTAGE m7
+MKDIR | m7/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m7/s.c
+RUN | sed | -i | s#(up - 1) \* NBAND / R#up * NBAND / R# | $T/m7/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m7/s.c
+EXPECT_EXIT | 1 | SABOTAGE m7: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7/ops/+x/m.+x | $T/m7/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m7: the mutant compiles
+RUN | $T/m7/ops/+x/m.+x | project | $T/U | $T/m7/o | 0
+RUN | sed | -n | 18p | $T/m7/o/map.txt
+EXPECT_OUT_LACKS | .,-.//00111111222222222222211111100//.-,. | SABOTAGE m7 CAUGHT: the band of a limb column changes
+# ---- SABOTAGE m8
+MKDIR | m8/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m8/s.c
+RUN | sed | -i | s#d2 > (long)R \* R) return 0;#d2 >= (long)R * R) return 0;# | $T/m8/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m8/s.c
+EXPECT_EXIT | 1 | SABOTAGE m8: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m8/ops/+x/m.+x | $T/m8/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m8: the mutant compiles
+RUN | $T/m8/ops/+x/m.+x | ball2tile | 40 | 30 | 0 | 20 | 40 | 20
+EXPECT_OUT_LACKS | tile 30 15 | SABOTAGE m8 CAUGHT: the rim column is lost
+# ---- SABOTAGE m9
+MKDIR | m9/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m9/s.c
+RUN | sed | -i | s#{ -2, 0, 1#{ 0, 0, 1# | $T/m9/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m9/s.c
+EXPECT_EXIT | 1 | SABOTAGE m9: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m9/ops/+x/m.+x | $T/m9/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m9: the mutant compiles
+RUN | $T/m9/ops/+x/m.+x | project | $T/deskA | $T/m9/o | 0
+EXPECT_LACKS | m9/o/extrusion.pdl | EXTRUDE \p * \p 18 | SABOTAGE m9 CAUGHT: the water dip is gone
+# ---- SABOTAGE m10
+MKDIR | m10/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m10/s.c
+RUN | sed | -i | s#> (long)R \* R) { /\* rounding#> (long)R * R * 9) { /* rounding# | $T/m10/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m10/s.c
+EXPECT_EXIT | 1 | SABOTAGE m10: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m10/ops/+x/m.+x | $T/m10/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m10: the mutant compiles
+RUN | $T/m10/ops/+x/m.+x | tile2ball | 20 | 14 | 0 | 20 | 5 | 7
+EXPECT_OUT_LACKS | ball 1 22 | SABOTAGE m10 CAUGHT: without the clamp a limb piece stands outside the disc
+# ---- SABOTAGE m11
+MKDIR | m11/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m11/s.c
+RUN | sed | -i | s#lon + (a\[0\] == 'e' ? d : -d)#lon - (a[0] == 'e' ? d : -d)# | $T/m11/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m11/s.c
+EXPECT_EXIT | 1 | SABOTAGE m11: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m11/ops/+x/m.+x | $T/m11/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m11: the mutant compiles
+MKDIR | m11/vs
+RUN | $T/m11/ops/+x/m.+x | view | $T/m11/vs | east | 30
+EXPECT_OUT_LACKS | lon=30 | SABOTAGE m11 CAUGHT: east rotates west
+# ---- SABOTAGE m12
+MKDIR | m12/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m12/s.c
+RUN | sed | -i | s#char mode\[16\] = "flat"#char mode[16] = "sphere"# | $T/m12/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m12/s.c
+EXPECT_EXIT | 1 | SABOTAGE m12: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m12/ops/+x/m.+x | $T/m12/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m12: the mutant compiles
+MKDIR | m12/vs
+RUN | $T/m12/ops/+x/m.+x | view | $T/m12/vs | show
+EXPECT_OUT_LACKS | mode=flat | SABOTAGE m12 CAUGHT: the default view is no longer flat
+# ---- SABOTAGE m13
+MKDIR | m13/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m13/s.c
+RUN | sed | -i | s#(90.0 - lat) / 180.0 \* H#(90.0 + lat) / 180.0 * H# | $T/m13/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m13/s.c
+EXPECT_EXIT | 1 | SABOTAGE m13: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m13/ops/+x/m.+x | $T/m13/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m13: the mutant compiles
+RUN | $T/m13/ops/+x/m.+x | ball2tile | 40 | 30 | 0 | 20 | 20 | 10
+EXPECT_OUT_LACKS | tile 20 10 | SABOTAGE m13 CAUGHT: latitude is mirrored in the back map
+# ---- SABOTAGE m14
+MKDIR | m14/ops/+x
+COPY | @.apps/civ-snes/ops/civ_sphere_op.c | m14/s.c
+RUN | sed | -i | s#\&\& tile2ball(F.W, F.H, lon0, R, x, y, \&cx, \&cy)) {#\&\& 0) {# | $T/m14/s.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_sphere_op.c | $T/m14/s.c
+EXPECT_EXIT | 1 | SABOTAGE m14: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m14/ops/+x/m.+x | $T/m14/s.c | -lm
+EXPECT_EXIT | 0 | SABOTAGE m14: the mutant compiles
+RUN | $T/m14/ops/+x/m.+x | project | $T/deskA | $T/m14/o | 0
+EXPECT_OUT_LACKS | pieces drawn=2 | SABOTAGE m14 CAUGHT: no piece is drawn on the ball
+CLEAN

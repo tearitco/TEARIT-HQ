@@ -111,7 +111,7 @@ The owner said that is not how Civilization for the SNES works. Section 5's "cul
 | 0.4 live projector binary record | NOT started | handoff |
 | Civ stage A combat + conquest | BUILT, live photos NOT done | `aa3a8b050`, D169, `civ_snes_combat` 239 |
 | Civ wrap + `earth_world` profile + stage B | RUNNING (agent R) | row updated on stop |
-| Civ sphere + flat view, 2D and 3D | RUNNING (agent S) | row updated on stop |
+| Civ sphere + flat view, 2D and 3D | PART: projection op BUILT + harness; keys, board page and live proof NOT done (agent S stopped) | `civ_sphere_op`, case `civ_snes_view` 92 PASS x2, 14 mutants, D171, plan doc section 16; needs agent R driver/keys for rotate and toggle, then the debil real-window run |
 | Civ stages C to F, tutorial, video | QUEUED after R and S | spec: rules doc section 10 |
 | rmmc building / car / guns visuals, LyfeDesk book cell | WAITING (Phases 2, 3) | sections 2 |
 Unpushed commits are listed by `git log origin/claude..claude`; push only on a plain "push".
