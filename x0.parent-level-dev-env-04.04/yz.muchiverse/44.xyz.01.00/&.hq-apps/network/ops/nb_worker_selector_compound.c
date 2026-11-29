@@ -89,6 +89,47 @@ static int nb_node_is_form_control(const NbNode *n) {
     if (!n || !n->tag) return 0;
     return !strcmp(n->tag,"input") || !strcmp(n->tag,"select") || !strcmp(n->tag,"textarea") || !strcmp(n->tag,"button");
 }
+static int nb_node_can_be_disabled(const NbNode *n) {
+    if (!n || !n->tag) return 0;
+    return !strcmp(n->tag,"button") || !strcmp(n->tag,"input") || !strcmp(n->tag,"select") ||
+           !strcmp(n->tag,"textarea") || !strcmp(n->tag,"fieldset") || !strcmp(n->tag,"option") ||
+           !strcmp(n->tag,"optgroup");
+}
+static int nb_node_in_disabled_fieldset_legend(const NbNode *n) {
+    for (const NbNode *p = n ? n->parent : NULL; p; p = p->parent) {
+        if (p->tag && !strcmp(p->tag, "legend")) {
+            /* is this legend the first legend element child of its fieldset parent? */
+            const NbNode *fs = p->parent;
+            if (fs && fs->tag && !strcmp(fs->tag, "fieldset")) {
+                for (const NbNode *c = fs->first_child; c; c = c->next_sibling) {
+                    if (c->tag && !strcmp(c->tag, "legend")) return c == p;
+                    if (c->tag && c->tag[0] && c->tag[0] != '#') { /* first element child not legend? still check */ }
+                }
+            }
+            return 0;
+        }
+    }
+    return 0;
+}
+static int nb_node_is_disabled(const NbNode *n) {
+    if (!n || !n->tag || !nb_node_can_be_disabled(n)) return 0;
+    if (nb_attr_has(n, "disabled")) return 1;
+    if (!strcmp(n->tag, "option")) {
+        for (const NbNode *p = n->parent; p; p = p->parent) {
+            if (p->tag && !strcmp(p->tag, "optgroup") && nb_attr_has(p, "disabled")) return 1;
+            if (p->tag && !strcmp(p->tag, "select")) break;
+        }
+    }
+    /* disabled fieldset ancestor: disables descendants except first-legend descendants */
+    if (!strcmp(n->tag, "fieldset")) return 0; /* own attr checked above */
+    for (const NbNode *p = n->parent; p; p = p->parent) {
+        if (p->tag && !strcmp(p->tag, "fieldset") && nb_attr_has(p, "disabled")) {
+            if (nb_node_in_disabled_fieldset_legend(n)) continue;
+            return 1;
+        }
+    }
+    return 0;
+}
 static int nb_option_value_missing(const NbNode *opt) {
     if (!opt) return 1;
     if (nb_attr_has(opt, "value")) {
@@ -358,6 +399,12 @@ static int match_compound(const NbNode *n, const char *cmp) {
             /* minimal: valid if candidate for constraint validation and not invalid */
             int candidate = nb_node_is_form_control(n) || !strcmp(n->tag?n->tag:"","fieldset") || !strcmp(n->tag?n->tag:"","form");
             if (!candidate || nb_node_is_invalid(n)) return 0;
+        } else if (strncmp(p, "disabled", 8) == 0 && (p[8]==0||p[8]==':'||p[8]==' '||p[8]==']'||p[8]==',')) {
+            p += 8;
+            if (!nb_node_is_disabled(n)) return 0;
+        } else if (strncmp(p, "enabled", 7) == 0 && (p[7]==0||p[7]==':'||p[7]==' '||p[7]==']'||p[7]==',')) {
+            p += 7;
+            if (!nb_node_can_be_disabled(n) || nb_node_is_disabled(n)) return 0;
         } else {
             /* unsupported pseudo -> no false match */
             return 0;
