@@ -22,7 +22,7 @@ static JSValue nb_el_innerHTML_set(JSContext *ctx, JSValueConst this_val, int ar
     /* innerHTML replaces ALL content. A LOAD-tree element keeps its direct
      * text in n->text (the folded model), so clearing children alone left the
      * old page text behind and the assignment appeared to append. */
-    free(n->text); n->text = NULL;
+    free(n->text); n->text = NULL; n->text_len = 0;
     if (child) {
         frag->first_child = frag->last_child = NULL;
         NbNode *cur = child;

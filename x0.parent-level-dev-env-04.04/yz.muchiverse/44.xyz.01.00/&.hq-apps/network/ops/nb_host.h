@@ -232,7 +232,7 @@ static JSValue native_set_title(JSContext *ctx, JSValueConst this_val,
         if (te) {
             nbh_clear_children(te);
             free(te->text);
-            te->text = strdup(s);
+            te->text = strdup(s); te->text_len = te->text ? strlen(te->text) : 0;
         } else {
             NbNode *head = nbh_find_tag(g_dom_root, "head");
             NbNode *parent = head;
@@ -253,7 +253,7 @@ static JSValue native_set_title(JSContext *ctx, JSValueConst this_val,
             te = (NbNode *)calloc(1, sizeof(*te));
             if (te) {
                 te->tag = strdup("title");
-                te->text = strdup(s);
+                te->text = strdup(s); te->text_len = te->text ? strlen(te->text) : 0;
                 nbh_append(parent, te);
             }
         }

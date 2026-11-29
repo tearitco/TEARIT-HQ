@@ -37,7 +37,7 @@ static NbNode *nbi_resolve(JSContext *ctx, JSValueConst v) {
         const char *s = JS_ToCString(ctx, v);
         if (!s) return NULL;
         n = calloc(1, sizeof(*n));
-        if (n) { n->text = strdup(s); orphan_add(n); }
+        if (n) { n->text = strdup(s); n->text_len = n->text ? strlen(n->text) : 0; orphan_add(n); }
         JS_FreeCString(ctx, s);
         return n;
     } else if (JS_IsObject(v)) {
@@ -57,18 +57,18 @@ static NbNode *nbi_resolve(JSContext *ctx, JSValueConst v) {
         const char *s = JS_ToCString(ctx, v);
         if (!s) return NULL;
         n = calloc(1, sizeof(*n));
-        if (n) { n->text = strdup(s); orphan_add(n); }
+        if (n) { n->text = strdup(s); n->text_len = n->text ? strlen(n->text) : 0; orphan_add(n); }
         JS_FreeCString(ctx, s);
         return n;
     }
     if (JS_IsNull(v)) {
         n = calloc(1, sizeof(*n));
-        if (n) { n->text = strdup("null"); orphan_add(n); }
+        if (n) { n->text = strdup("null"); n->text_len = n->text ? strlen(n->text) : 0; orphan_add(n); }
         return n;
     }
     if (JS_IsUndefined(v)) {
         n = calloc(1, sizeof(*n));
-        if (n) { n->text = strdup("undefined"); orphan_add(n); }
+        if (n) { n->text = strdup("undefined"); n->text_len = n->text ? strlen(n->text) : 0; orphan_add(n); }
         return n;
     }
     return NULL;

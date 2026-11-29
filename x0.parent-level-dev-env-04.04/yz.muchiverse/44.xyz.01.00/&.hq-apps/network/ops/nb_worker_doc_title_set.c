@@ -41,11 +41,11 @@ static JSValue nb_doc_title_set(JSContext *ctx, JSValueConst this_val, int argc,
      * keeps it on ->text, the tree path as a #text child. */
     clear_children(te);
     free(te->text);
-    te->text = NULL;
+    te->text = NULL; te->text_len = 0;
     NbNode *tn = NULL;
     if (v[0]) {
         tn = calloc(1, sizeof(*tn));
-        if (tn) { tn->text = strdup(v); local_append(te, tn); }
+        if (tn) { tn->text = strdup(v); tn->text_len = tn->text ? strlen(tn->text) : 0; local_append(te, tn); }
     }
     if (tn) nb_mutation_notify_childlist(ctx, te, tn, NULL, NULL, NULL);
     else nb_obs_recheck(ctx);

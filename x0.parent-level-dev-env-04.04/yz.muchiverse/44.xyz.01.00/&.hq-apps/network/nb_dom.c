@@ -369,10 +369,11 @@ static void parser_add_raw_text(Parser *ps, NbNode *n, const char *tag,
         NbNode *t = xmalloc(sizeof(*t));
         memset(t, 0, sizeof(*t));
         t->text = txt;
+        t->text_len = strlen(txt);
         ps->count++;
         append_child(n, t);
     } else {
-        size_t oldn = n->text ? strlen(n->text) : 0;
+        size_t oldn = n->text ? n->text_len : 0;
         size_t add = strlen(txt);
         char *dst = xmalloc(oldn + add + 1);
         if (oldn) memcpy(dst, n->text, oldn);
@@ -380,6 +381,7 @@ static void parser_add_raw_text(Parser *ps, NbNode *n, const char *tag,
         free(n->text);
         free(txt);
         n->text = dst;
+        n->text_len = oldn + add;
     }
 }
 

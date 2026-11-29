@@ -429,7 +429,7 @@ static JSValue nb_el_replaceChildren_js(JSContext *ctx, JSValueConst this_val, i
         orphan_add(c);
         if (removed && rcnt < rcap) removed[rcnt++] = c;
     }
-    free(self->text); self->text = NULL;
+    free(self->text); self->text = NULL; self->text_len = 0;
     /* Insert new children, collecting added nodes; notify moves from old parents. */
     int acap = argc > 0 ? argc : 0, acnt = 0; NbNode **added = NULL;
     if (acap > 0) added = (NbNode **)calloc((size_t)acap, sizeof(NbNode *));

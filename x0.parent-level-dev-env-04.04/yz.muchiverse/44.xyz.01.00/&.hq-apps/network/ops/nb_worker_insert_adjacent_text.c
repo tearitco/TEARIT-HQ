@@ -12,7 +12,7 @@ static JSValue nb_el_insertAdjacentText(JSContext *ctx, JSValueConst this_val, i
     if (!text) return JS_EXCEPTION;
     NbNode *t = calloc(1, sizeof(*t));
     if (t) {
-        t->text = strdup(text);
+        t->text = strdup(text); t->text_len = t->text ? strlen(t->text) : 0;
         orphan_add(t);
         if (nbi_validate(ctx, parent, t, 0 /*NBI_APPEND*/) < 0) {
             orphan_remove(t); free(t->text); free(t);

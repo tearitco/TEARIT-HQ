@@ -41,7 +41,7 @@ static void nb_clone_walk(NbNode *src, NbNode *dst, long ls, long le) {
     orphan_remove(c);
     long own_s = low, own_e = low + (src->text ? (long)strlen(src->text) : 0);
     if (own_e <= ls || own_s >= le) {
-        free(c->text); c->text = NULL;
+        free(c->text); c->text = NULL; c->text_len = 0;
     } else if (!(own_s >= ls && own_e <= le) && src->text) {
         long cs = ls > own_s ? ls : own_s;
         long ce = le < own_e ? le : own_e;
