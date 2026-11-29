@@ -12,7 +12,8 @@
  *   cells.marker grows: new size = (old size mod 4000) + 1 byte of '1', on EVERY run (the engine reloads the desk when the SIZE changes, never on mtime). --no-marker skips it (an events-only refresh if a full reload hitches).
  * `event_lift=1` stays because cells.txt is the seed's header. Axes: desk(x, row) = vox(x, y height, z = row). Prints: projected actors=<n> pattern=<last> marker=<size>.
    D158 D159: HIT = a crack like DAMAGE; SHOT = the swing pose; IGNITE SPREAD BURNOUT EXTING WATER FLOW DRY draw `fire:<L>` `char:<L>` `wet:<L>` event cubes (see paint_kind); a burnt-away cell is a carve.
- * Exit: 0 ok, 2 usage, 3 a seed file is missing, 4 a bad row, 5 cannot write.
+ * D182: an optional building layer (<heightmap folder>/building.gen.pdl + building_tiles.pdl) is projected too, see BUILDING LAYER below.
+ * Exit: 0 ok, 2 usage, 3 a seed file is missing, 4 a bad row, 5 cannot write, 6 more voxedit rows than MAXVE (nothing written).
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -o +x/rmmc_project_op.+x rmmc_project_op.c */
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -89,9 +90,9 @@ static int load_seed(const char *dir) {
 /* VOXEDIT (D148, 2026-11-27): a column desk cell is ONE solid run, so a MINE in the side of a hill (first person aims at a wall, D147) or a PLACE in the air beside one had no picture. What edit_col
  * cannot say as a column goes to <out>/voxedit.txt, rows `x z level slot` (level = vox y - shift: 0 = the floor block; slot 0 = air, else the placed item's atlas slot, 1 when unknown), last row per cell
  * wins; the engine applies them over the columns (bv_render_3d maker_read_voxedit). Capped at MAXVE rows. */
-#define MAXVE 4096
-static struct { int x, y, z, slot; } VE[MAXVE]; static int nve;
-static void ve_set(int x, int y, int z, int slot) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) { VE[i].slot = slot; return; } if (nve < MAXVE) { VE[nve].x = x; VE[nve].y = y; VE[nve].z = z; VE[nve++].slot = slot; } }
+#define MAXVE 16384   /* D182: was 4096; the building layer alone is 900+ solid cells. bv_render_3d.c BV_VOXEDIT_MAX is the same number: keep them equal. */
+static struct { int x, y, z, slot; } VE[MAXVE]; static int nve, ve_over;   /* ve_over: a row did not fit: the projection REFUSES (exit 6) and writes nothing, it never truncates silently */
+static void ve_set(int x, int y, int z, int slot) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) { VE[i].slot = slot; return; } if (nve < MAXVE) { VE[nve].x = x; VE[nve].y = y; VE[nve].z = z; VE[nve++].slot = slot; } else ve_over = 1; }
 static void ve_drop(int x, int y, int z) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) { VE[i] = VE[--nve]; return; } }
 static int edit_col_top(int x, int z, int y, int mine, const char *item) {   /* the top block of a column (or one on top of it): the column changes height. 1 = done */
     if (x < 0 || z < 0 || x >= W || z >= Hh || glyph[z][x] == '.' || !gh_ok[(unsigned char)glyph[z][x]]) return 0;
@@ -116,6 +117,61 @@ static void paint_kind(int x, int y, int z, const char *kind) {   /* the kind th
     if (!strcmp(kind, "fire")) de_set(x, y, z, "fire", 0); else if (!strcmp(kind, "charcoal")) de_set(x, y, z, "char", 0); else if (!strncmp(kind, "water", 5)) de_set(x, y, z, "wet", strlen(kind) > 7 ? atoi(kind + 7) : 0);
     else if (!strcmp(kind, "air")) edit_col(x, z, y, 1, "");   /* a block burnt away */
     /* any other kind (the planks a douse saved): the grid already draws it */
+}
+/* BUILDING LAYER (D182, 2026-11-29): the multi-storey building (D179/D180) on the board. vox_op reads <voxdir>/building.gen.pdl (BUILD|x1|y1|z1|x2|y2|z2|kind boxes, later rows win, `air` carves) and is the rules authority; this is its PICTURE.
+ * <voxdir> = the folder of the heightmap argument. No building.gen.pdl = nothing here runs and every output is byte-identical to before. <voxdir>/building_tiles.pdl (CONFIG) = rows `TILE|kind|slot|r|g|b|a`: a flat-colour atlas tile for a kind
+ * the island atlas does not have (slot must be inside the atlas rows the seed already has). Written, all PROJECTIONS (never read back): voxedit.txt rows for the solid cells above the ground (the cell's tile slot), a slot-0 row for an air cell
+ * that cuts into the ground, the tiles in <out>/cells.rgba, SLOT rows in <out>/legend.txt, atlas_tiles in <out>/cells.txt. The ENGINE draws a voxedit cell with its COLUMN's tiles (D158 note), so the column token `floor,wall,depth` of every column
+ * the building stands in is set: floor = the slot of its TOP building cell (roof, stair), wall = its most frequent slot (ties: the lower slot). A per-cell tile (a glass pane in a brick wall) needs an engine change: NOT done. */
+#define MAXBB 256
+#define MAXBT 16
+static struct { char kind[NM]; int slot, r, g, b, a; } BT[MAXBT]; static int nbt;
+static unsigned char *atlas_out; static size_t atlas_out_n; static char *legend_out; static size_t legend_out_n;
+static int bld_active, bld_rows, bld_carves, bld_solid, bld_cols;
+static int bt_slot(const char *kind) { for (int i = 0; i < nbt; i++) if (!strcmp(BT[i].kind, kind)) return BT[i].slot; return slot_by_name(kind); }
+static int apply_building(const char *vdir, const char *seed) {
+    char p[1300], l[512], *x[10]; FILE *f; snprintf(p, sizeof p, "%s/building.gen.pdl", vdir); if (!(f = fopen(p, "r"))) return 0;
+    static struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } B[MAXBB]; int nb = 0;
+    while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
+        if (n >= 8 && !strcmp(x[0], "BUILD")) { if (nb >= MAXBB) { fclose(f); fprintf(stderr, "building: more than %d BUILD rows\n", MAXBB); return 4; }
+            int a[6]; for (int k = 0; k < 6; k++) a[k] = atoi(x[1 + k]); B[nb].x1 = a[0] < a[3] ? a[0] : a[3]; B[nb].x2 = a[0] < a[3] ? a[3] : a[0]; B[nb].y1 = a[1] < a[4] ? a[1] : a[4]; B[nb].y2 = a[1] < a[4] ? a[4] : a[1];
+            B[nb].z1 = a[2] < a[5] ? a[2] : a[5]; B[nb].z2 = a[2] < a[5] ? a[5] : a[2]; snprintf(B[nb++].kind, NM, "%s", x[7]); } }
+    fclose(f); bld_active = 1;
+    snprintf(p, sizeof p, "%s/building_tiles.pdl", vdir);
+    if ((f = fopen(p, "r"))) { while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
+        if (n >= 6 && !strcmp(x[0], "TILE") && nbt < MAXBT) { snprintf(BT[nbt].kind, NM, "%s", x[1]); BT[nbt].slot = atoi(x[2]); BT[nbt].r = atoi(x[3]); BT[nbt].g = atoi(x[4]); BT[nbt].b = atoi(x[5]); BT[nbt].a = n >= 7 ? atoi(x[6]) : 255; nbt++; } } fclose(f); }
+    /* the atlas: the seed's bytes plus the flat tiles (the engine reads <out>/cells.rgba); the legend gets SLOT rows; the header says how many tiles there are now */
+    int tpx = 16, cols = 16, tiles = 0; { char *s;
+        if ((s = strstr(cells_head, "tile_px="))) tpx = atoi(s + 8); if ((s = strstr(cells_head, "atlas_cols="))) cols = atoi(s + 11); if ((s = strstr(cells_head, "atlas_tiles="))) tiles = atoi(s + 12); }
+    snprintf(p, sizeof p, "%s/cells.rgba", seed); atlas_out = (unsigned char *)slurp(p, &atlas_out_n); if (!atlas_out || tpx < 1 || cols < 1) return 3;
+    int arows = (int)(atlas_out_n / ((size_t)cols * (size_t)tpx * 4)) / tpx, maxslot = tiles - 1;
+    snprintf(p, sizeof p, "%s/legend.txt", seed); size_t ll; char *lg = slurp(p, &ll); if (!lg) return 3; legend_out = malloc(ll + 200 * MAXBT + 1); memcpy(legend_out, lg, ll); legend_out_n = ll; free(lg);
+    if (legend_out_n && legend_out[legend_out_n - 1] != '\n') legend_out[legend_out_n++] = '\n';
+    for (int i = 0; i < nbt; i++) { int sl = BT[i].slot; if (sl < 1 || sl >= arows * cols) { fprintf(stderr, "building: tile %s slot %d is outside the atlas (%d tiles)\n", BT[i].kind, sl, arows * cols); return 4; }
+        for (int py = 0; py < tpx; py++) for (int px = 0; px < tpx; px++) { size_t o = ((size_t)((sl / cols) * tpx + py) * (size_t)cols * (size_t)tpx + (size_t)(sl % cols) * (size_t)tpx + (size_t)px) * 4;
+            atlas_out[o] = (unsigned char)BT[i].r; atlas_out[o + 1] = (unsigned char)BT[i].g; atlas_out[o + 2] = (unsigned char)BT[i].b; atlas_out[o + 3] = (unsigned char)BT[i].a; }
+        if (!slot_by_name(BT[i].kind) && slot_of_name_n < 64) { snprintf(SL[slot_of_name_n].name, NM, "%s", BT[i].kind); SL[slot_of_name_n++].slot = sl;
+            legend_out_n += (size_t)snprintf(legend_out + legend_out_n, 200, "SLOT | %d | %s | flat colour %d %d %d %d (building_tiles.pdl, D182)\n", sl, BT[i].kind, BT[i].r, BT[i].g, BT[i].b, BT[i].a); }
+        if (sl > maxslot) maxslot = sl; }
+    if (maxslot + 1 > tiles) { char *s = strstr(cells_head, "atlas_tiles="), *e = s ? strchr(s, '\n') : NULL; if (!s || !e) return 4; char *nh = malloc(cells_head_len + 16); size_t pre = (size_t)(s - cells_head);
+        memcpy(nh, cells_head, pre); size_t k = pre + (size_t)sprintf(nh + pre, "atlas_tiles=%d", maxslot + 1); strcpy(nh + k, e); free(cells_head); cells_head = nh; cells_head_len = strlen(nh); }
+    if (!nb) return 0;
+    int x0 = 1 << 30, y0 = x0, z0 = x0, x1 = -x0, y1 = x1, z1 = x1;
+    for (int i = 0; i < nb; i++) { if (B[i].x1 < x0) x0 = B[i].x1; if (B[i].y1 < y0) y0 = B[i].y1; if (B[i].z1 < z0) z0 = B[i].z1; if (B[i].x2 > x1) x1 = B[i].x2; if (B[i].y2 > y1) y1 = B[i].y2; if (B[i].z2 > z1) z1 = B[i].z2; }
+    long dx = x1 - x0 + 1L, dy = y1 - y0 + 1L, dz = z1 - z0 + 1L; if (dx > 256 || dy > 256 || dz > 256 || dx * dy * dz > (1L << 21)) { fprintf(stderr, "building: bounding box %ldx%ldx%ld is too large\n", dx, dy, dz); return 4; }
+    if (x0 < 0 || z0 < 0 || x1 >= W || z1 >= Hh) { fprintf(stderr, "building: the footprint (%d..%d, %d..%d) is outside the %dx%d desk\n", x0, x1, z0, z1, W, Hh); return 4; }
+    unsigned char *g = malloc((size_t)(dx * dy * dz)); char kn[32][NM]; int nk = 1; snprintf(kn[0], NM, "air"); if (!g) return 5; memset(g, 0xFF, (size_t)(dx * dy * dz));   /* 255 = no box touched the cell: it is left alone (only an explicit `air` box carves) */
+    for (int i = 0; i < nb; i++) { int k = -1; for (int j = 0; j < nk; j++) if (!strcmp(kn[j], B[i].kind)) k = j; if (k < 0) { if (nk >= 32) { free(g); return 4; } snprintf(kn[nk], NM, "%s", B[i].kind); k = nk++; }
+        for (int xx = B[i].x1; xx <= B[i].x2; xx++) for (int yy = B[i].y1; yy <= B[i].y2; yy++) for (int zz = B[i].z1; zz <= B[i].z2; zz++) g[((long)(xx - x0) * dy + (yy - y0)) * dz + (zz - z0)] = (unsigned char)k; }
+    for (int k = 1; k < nk; k++) if (!bt_slot(kn[k])) { fprintf(stderr, "building: kind %s has no atlas tile (no SLOT in the legend, no TILE row)\n", kn[k]); free(g); return 4; }
+    for (int xx = x0; xx <= x1; xx++) for (int zz = z0; zz <= z1; zz++) {
+        int top = (glyph[zz][xx] != '.' && gh_ok[(unsigned char)glyph[zz][xx]]) ? gh[(unsigned char)glyph[zz][xx]] - 1 + shift : -(1 << 20); int cnt[64] = {0}, topslot = 0;
+        for (int yy = y0; yy <= y1; yy++) { int k = g[((long)(xx - x0) * dy + (yy - y0)) * dz + (zz - z0)]; if (k == 255) continue;
+            if (!k) { if (yy <= top) { ve_set(xx, yy, zz, 0); bld_carves++; } continue; }
+            int sl = bt_slot(kn[k]); bld_solid++; topslot = sl; if (sl >= 0 && sl < 64) cnt[sl]++; if (yy > top) { ve_set(xx, yy, zz, sl); bld_rows++; } }
+        if (topslot) { int wall = topslot, best = 0, fl, wl, dp; for (int s = 1; s < 64; s++) if (cnt[s] > best) { best = cnt[s]; wall = s; }
+            if (sscanf(tok[zz][xx], "%d,%d,%d", &fl, &wl, &dp) < 3) dp = 0; snprintf(tok[zz][xx], 20, "%d,%d,%d", topslot, wall, dp); bld_cols++; } }
+    free(g); return 0;
 }
 static int fold_ledger(const char *p) {
     FILE *f = fopen(p, "r"); if (!f) return 3; char l[512], *x[10];
@@ -150,10 +206,16 @@ int main(int argc, char **argv) {
     const char *seed = pa[1], *out = pa[2]; int r;
     if ((r = load_pose(pa[4]))) { fprintf(stderr, "bad pose file\n"); return r; } if ((r = load_heightmap_shift(pa[5]))) { fprintf(stderr, "bad heightmap (no META shift)\n"); return r; }
     if ((r = load_seed(seed))) { fprintf(stderr, "bad seed desk %s\n", seed); return r; }
+    { char vd[1300]; snprintf(vd, sizeof vd, "%s", pa[5]); char *sl = strrchr(vd, '/'); if (sl) *sl = 0; else snprintf(vd, sizeof vd, ".");   /* the vox data folder = the heightmap's folder (building.gen.pdl lives there, D182) */
+      if ((r = apply_building(vd, seed))) { fprintf(stderr, "building layer refused (%d)\n", r); return r; } }
     if ((r = fold_ledger(pa[3]))) { fprintf(stderr, "cannot read ledger\n"); return r; }
+    if (ve_over) { fprintf(stderr, "refused: more than %d voxedit rows; nothing written (raise MAXVE here and BV_VOXEDIT_MAX in bv_render_3d.c together)\n", MAXVE); return 6; }
     char p[1300], q[1300]; mkdir(out, 0775);
     { const char *sup[] = { "extrusion.pdl", "legend.txt", "cells.rgba", "skin.txt" }; for (int i = 0; i < 4; i++) { snprintf(p, sizeof p, "%s/%s", seed, sup[i]); snprintf(q, sizeof q, "%s/%s", out, sup[i]); if ((r = copy_if_differs(p, q))) return r; } }
     { DIR *d = opendir(seed); struct dirent *e; if (d) { while ((e = readdir(d))) if (!strncmp(e->d_name, "rig_", 4)) { snprintf(p, sizeof p, "%s/%s", seed, e->d_name); snprintf(q, sizeof q, "%s/%s", out, e->d_name); if ((r = copy_if_differs(p, q))) { closedir(d); return r; } } closedir(d); } }
+    if (bld_active) { snprintf(p, sizeof p, "%s/cells.rgba", out); size_t on; char *od = slurp(p, &on); if (!od || on != atlas_out_n || memcmp(od, atlas_out, on)) { if (write_atomic(p, atlas_out, atlas_out_n)) return 5; } free(od);
+        snprintf(p, sizeof p, "%s/legend.txt", out); od = slurp(p, &on); if (!od || on != legend_out_n || memcmp(od, legend_out, on)) { if (write_atomic(p, legend_out, legend_out_n)) return 5; } free(od);
+        printf("building rows=%d carves=%d solid=%d columns=%d tiles=%d\n", bld_rows, bld_carves, bld_solid, bld_cols, nbt); }
     size_t cap = (size_t)W * Hh * 20 + cells_head_len + 64; char *cb = malloc(cap), *mb = malloc((size_t)(W + 1) * Hh + 1); if (!cb || !mb) return 5; size_t cn = 0, mn = 0;
     memcpy(cb, cells_head, cells_head_len); cn = cells_head_len;
     for (int z = 0; z < Hh; z++) { for (int xx = 0; xx < W; xx++) { if (xx) cb[cn++] = ' '; size_t k = strlen(tok[z][xx]); memcpy(cb + cn, tok[z][xx], k); cn += k; mb[mn++] = glyph[z][xx]; } cb[cn++] = '\n'; mb[mn++] = '\n'; }

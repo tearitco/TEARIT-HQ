@@ -1,0 +1,8 @@
+# building_tiles.pdl (D182): CONFIG read by @.apps/rmmc/ops/rmmc_project_op.c when <this folder>/building.gen.pdl exists. A flat-colour atlas tile for each building block kind the island atlas does not have.
+# TILE | kind | slot | r | g | b | a      slot = a free tile of the island atlas (the seed uses 1..16, rock_slot 4; the atlas has room for 32); the projector paints it into the PROJECTED cells.rgba and adds a SLOT row to the projected legend.
+# stone (4) and sandstone (14) are the island's own tiles and have no row here.
+TILE|brick|17|150|72|52|255
+TILE|roof|18|58|68|84|255
+TILE|stair|19|205|170|110|255
+TILE|glass|20|170|210|235|255
+TILE|door_closed|21|92|58|34|255
