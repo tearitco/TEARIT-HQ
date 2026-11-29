@@ -94,6 +94,10 @@ echo "########## Parsed text is a real #text node + renders once (hermetic)"
 bash "$HERE/nb_parse_text_nodes_test.sh" || RC=1
 
 echo
+echo "########## display:none subtrees do not project RENDER rows (hermetic)"
+bash "$HERE/nb_display_none_proj_test.sh" || RC=1
+
+echo
 echo "########## textContent assignment authors a real Text node (hermetic)"
 bash "$HERE/nb_text_content_test.sh" || RC=1
 
