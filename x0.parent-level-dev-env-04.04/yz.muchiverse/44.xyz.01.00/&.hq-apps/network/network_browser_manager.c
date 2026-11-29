@@ -78,6 +78,8 @@
 #include <strings.h>
 #include <ctype.h>
 #include <time.h>
+#include <dirent.h>
+#include <unistd.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -5267,6 +5269,71 @@ static void do_print_page(void) {
     write_chtpm_projection();
 }
 
+static int nb_renderer_pid(void) {
+    DIR *d = opendir("/proc");
+    if (!d) return -1;
+    int best = -1;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) {
+        char *end = NULL;
+        long pid = strtol(e->d_name, &end, 10);
+        if (!end || *end || pid <= 0) continue;
+        char exep[64], exe[PATH_BUF];
+        snprintf(exep, sizeof(exep), "/proc/%ld/exe", pid);
+        ssize_t n = readlink(exep, exe, sizeof(exe) - 1);
+        if (n <= 0) continue;
+        exe[n] = '\0';
+        const char *base = strrchr(exe, '/');
+        base = base ? base + 1 : exe;
+        if (strncmp(base, "khtpm_core_render", 17) != 0) continue;
+        char cmdp[64], cmd[4096];
+        snprintf(cmdp, sizeof(cmdp), "/proc/%ld/cmdline", pid);
+        FILE *cf = fopen(cmdp, "rb");
+        if (!cf) continue;
+        size_t r = fread(cmd, 1, sizeof(cmd) - 1, cf);
+        fclose(cf);
+        if (r == 0) continue;
+        cmd[r] = '\0';
+        int match = 0;
+        for (size_t i = 0; i < r; ) {
+            const char *arg = cmd + i;
+            size_t al = strlen(arg);
+            if (al == 0) { i++; continue; }
+            if (strstr(arg, "network-browser-hq")) { match = 1; break; }
+            i += al + 1;
+        }
+        if (match && (int)pid > best) best = (int)pid;
+    }
+    closedir(d);
+    return best;
+}
+
+static int nb_relay_send_codes(const int *codes, int n) {
+    int pid = nb_renderer_pid();
+    if (pid <= 0) return 0;
+    char rp[PATH_BUF];
+    snprintf(rp, sizeof(rp), "%s/#.desktop/entity_menu_history/%d.txt", g_house, pid);
+    FILE *rf = fopen(rp, "a");
+    if (!rf) return 0;
+    for (int i = 0; i < n; i++) fprintf(rf, "%d\n", codes[i]);
+    fclose(rf);
+    return 1;
+}
+
+static void nb_relay_send_text(const char *text) {
+    if (!text) return;
+    int pid = nb_renderer_pid();
+    if (pid <= 0) return;
+    char rp[PATH_BUF];
+    snprintf(rp, sizeof(rp), "%s/#.desktop/entity_menu_history/%d.txt", g_house, pid);
+    FILE *rf = fopen(rp, "a");
+    if (!rf) return;
+    for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
+        if (*p >= 32 && *p < 127) fprintf(rf, "%d\n", (int)*p);
+    }
+    fclose(rf);
+}
+
 static void handle_request(void) {
     FILE *f = fopen(g_request_path, "r");
     if (!f) return;
@@ -5424,6 +5491,19 @@ static void handle_request(void) {
         else publish_status("error: nothing to reload");
     } else if (strcmp(line, "print:") == 0 || strcmp(line, "print") == 0) {
         do_print_page();
+    } else if (strncmp(line, "find:", 5) == 0) {
+        const char *q = line + 5;
+        int seq[2] = {27, 6}; /* Esc clear, Ctrl+F arm */
+        nb_relay_send_codes(seq, 2);
+        nb_relay_send_text(q);
+        int enter = 13;
+        nb_relay_send_codes(&enter, 1);
+    } else if (strcmp(line, "find-next:") == 0 || strcmp(line, "find-next") == 0) {
+        int enter = 13;
+        nb_relay_send_codes(&enter, 1);
+    } else if (strcmp(line, "find-clear:") == 0 || strcmp(line, "find-clear") == 0) {
+        int esc = 27;
+        nb_relay_send_codes(&esc, 1);
     } else if (strcmp(line, "bookmark:") == 0 || strcmp(line, "bookmark") == 0) {
         char title[512];
         load_page_title(title, sizeof(title));
