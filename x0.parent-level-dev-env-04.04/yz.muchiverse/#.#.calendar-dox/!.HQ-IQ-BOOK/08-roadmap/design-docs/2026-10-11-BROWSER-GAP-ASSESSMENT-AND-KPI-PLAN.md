@@ -2900,3 +2900,20 @@ probing `contentType`, `URL`/`documentURI`, `compatMode`, encoding fields,
 - **G2.4 Grid:** PASS in suite.
 - **G3:** G3.2 zoom, G3.3 downloads, G3.4 print, G3.5 selection, G3.6 autofill PASS. G3.1 find behavior passes (step/wrap/0-of-0/off-screen reveal) but has env/pixel band-movement false positive (`band did not move up a line: "the" 10..679, "Enough" 10..679`; `/tmp/nb_find_band_y.txt`, 858x681 screenshot) — detection noise, not confirmed highlight regression.
 - **Remaining env/pixel-sensitive failures:** `nb_theme_test.sh` D2 ink scan (`total DARK lines: 0`), `nb_find_test.sh` band detection/movement noise. No speculative patch made.
+
+
+### 9.56 2026-11-29 — 9.16 defect 2 (display:none projection) closed
+
+**What changed**
+
+- `ops/nb_worker_dom_walk_render.c`: skip `css_hidden(n)` subtrees (excluding `#document`) during DOM render projection, so display:none/visibility:hidden/collapse nodes do not emit RENDER rows. (`fcd0f0912`)
+- `tests/nb_display_none_proj_test.sh`: hermetic nb_probe regression gate; checks parsed hidden text omitted, JS-created hidden element (setAttribute style) omitted, visible siblings present. Wired into `nb_all_tests.sh`. (`0965f6b4d`)
+
+**Verification**
+
+- `./build.sh` RC=0.
+- `nb_display_none_proj_test.sh` PASS (2/2 + rows) (`/tmp/opencode/nb_display_none_proj6.log`).
+
+**Honest limits**
+
+- Covers `css_hidden`/nb_css_resolve-visible hiding (attribute/stylesheet). JS `.style.display='none'` reflection into computed/projection hiding is not claimed here.
