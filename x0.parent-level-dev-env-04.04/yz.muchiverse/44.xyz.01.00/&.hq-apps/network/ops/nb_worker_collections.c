@@ -99,18 +99,18 @@ static JSValue nb_list_namedItem(JSContext *ctx, JSValueConst this_val, int argc
     JS_FreeCString(ctx, name);
     return found;
 }
+static int nb_is_array_index_cstr(const char *s) {
+    if (!s || !*s) return 0;
+    char *end = NULL;
+    unsigned long long v = strtoull(s, &end, 10);
+    if (!(end && *end == 0 && v <= 0xFFFFFFFEULL)) return 0;
+    char buf[32]; snprintf(buf, sizeof(buf), "%llu", v);
+    return strcmp(buf, s) == 0;
+}
 static int nb_is_index_prop(JSContext *ctx, JSValueConst prop) {
     if (!JS_IsString(prop)) return 0;
     const char *s = JS_ToCString(ctx, prop);
-    if (!s || !*s) { JS_FreeCString(ctx, s); return 0; }
-    /* canonical uint32 index string */
-    char *end = NULL;
-    unsigned long long v = strtoull(s, &end, 10);
-    int ok = (end && *end == 0 && v <= 0xFFFFFFFEULL);
-    if (ok) {
-        char buf[32]; snprintf(buf, sizeof(buf), "%llu", v);
-        ok = (strcmp(buf, s) == 0);
-    }
+    int ok = nb_is_array_index_cstr(s);
     JS_FreeCString(ctx, s);
     return ok;
 }
@@ -123,7 +123,12 @@ static int nb_is_internal_live_prop(JSContext *ctx, JSValueConst prop) {
 }
 static JSValue nb_live_proxy_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     if (argc < 3) return JS_UNDEFINED;
-    if (nb_is_index_prop(ctx, argv[1])) nb_list_maybe_refresh(ctx, argv[0]);
+    if (JS_IsString(argv[1])) {
+        if (!nb_is_internal_live_prop(ctx, argv[1]))
+            nb_list_maybe_refresh(ctx, argv[0]);
+    } else if (nb_is_index_prop(ctx, argv[1])) {
+        nb_list_maybe_refresh(ctx, argv[0]);
+    }
     JSValue g = JS_GetGlobalObject(ctx);
     JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
     JSValue getfn = JS_GetPropertyStr(ctx, Reflect, "get");
@@ -214,7 +219,22 @@ static JSValue nb_live_proxy_has(JSContext *ctx, JSValueConst this_val, int argc
 static void nb_hc_add_named_props(JSContext *ctx, JSValue arr);
 static JSValue nb_live_proxy_deleteProperty(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     if (argc >= 2) {
-        if (nb_is_index_prop(ctx, argv[1])) return JS_NewBool(ctx, 0);
+        if (nb_is_index_prop(ctx, argv[1])) {
+            /* Supported indexed properties are not deletable; out-of-range index deletes succeed if absent. */
+            const char *s = JS_ToCString(ctx, argv[1]);
+            unsigned long long idxv = s ? strtoull(s, NULL, 10) : 0;
+            JS_FreeCString(ctx, s);
+            JSValue lv = JS_GetPropertyStr(ctx, argv[0], "length");
+            uint32_t len = 0; JS_ToUint32(ctx, &len, lv); JS_FreeValue(ctx, lv);
+            if (idxv < (unsigned long long)len) return JS_NewBool(ctx, 0);
+            if (argc < 2) return JS_NewBool(ctx, 0);
+            JSValue g = JS_GetGlobalObject(ctx);
+            JSValue Reflect = JS_GetPropertyStr(ctx, g, "Reflect");
+            JSValue fn = JS_GetPropertyStr(ctx, Reflect, "deleteProperty");
+            JSValue r = JS_Call(ctx, fn, Reflect, 2, argv);
+            JS_FreeValue(ctx, fn); JS_FreeValue(ctx, Reflect); JS_FreeValue(ctx, g);
+            return r;
+        }
         /* supported named properties are not deletable */
         if (JS_IsString(argv[1]) && !nb_is_internal_live_prop(ctx, argv[1])) {
             JSAtom a = JS_ValueToAtom(ctx, argv[1]);
@@ -305,7 +325,7 @@ static void nb_list_set_length(JSContext *ctx, JSValue arr, uint32_t len) {
 }
 static void nb_list_add_named(JSContext *ctx, JSValue arr, NbNode *n) {
     if (!n) return;
-    if (n->id && n->id[0]) {
+    if (n->id && n->id[0] && !nb_is_array_index_cstr(n->id)) {
         JSAtom a = JS_NewAtom(ctx, n->id);
         JSValue ex = JS_GetProperty(ctx, arr, a);
         int has = !JS_IsUndefined(ex);
@@ -315,7 +335,7 @@ static void nb_list_add_named(JSContext *ctx, JSValue arr, NbNode *n) {
     }
     if (nb_html_name_supported(n)) {
         const char *nv = nb_attr_get(n, "name");
-        if (nv && nv[0]) {
+        if (nv && nv[0] && !nb_is_array_index_cstr(nv)) {
             JSAtom a = JS_NewAtom(ctx, nv);
             JSValue ex = JS_GetProperty(ctx, arr, a);
             int has = !JS_IsUndefined(ex);
