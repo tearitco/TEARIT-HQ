@@ -3,6 +3,7 @@ RULE | world_x_max | 215
 RULE | world_y_max | 40
 RULE | world_z_max | 155
 RULE | reach | 4
+RULE | bdoor_reach | 3
 RULE | stack_max | 64
 RULE | place_needs_support | 1
 RULE | move_max | 4

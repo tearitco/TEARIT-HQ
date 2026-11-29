@@ -18,6 +18,7 @@
  *   walk <actor> <n|e|s|w>               MOVE one column on, resolving the target height from the terrain (highest solid + 1): refused 11 off the map or over no ground, 18 for a step up above RULE step_up, a fall above fall_max, water deeper than water_max_depth (D137)
  *   face <actor> <n|e|s|w>               FACE row (a turn on the spot; no cell change, no turn counted)      jump <actor>   two MOVE rows (up RULE jump_height, back down) in ONE write; 15 no ground under the feet, 18 no room
  *   seat <actor> <human|harness>         SEAT row: who drives the actor (a row, never a file); `seat <actor>` prints seat=human|harness (no row = harness)
+ *   bdoor <actor> open|close <x y z>     BDOOR row: open or close a door of the building layer (D181; DOOR rows of building.gen.pdl; reach RULE bdoor_reach); refused 12 out of reach, 13 no door there or already that state, 18 someone in the doorway
  *   reset <actor>                        RESET row: back to the spawn point (the first MOVE, or the last SPAWNPOINT)      ground <x> <z>  top=<highest solid y> kind=<kind> water=<highest water y or -1>      where <actor>
  *   (data_dir may also hold terrain.heightmap: a second terrain source, see load_heightmap; limits DMAX 216 for the desk projection, HMAX 256 columns for the heightmap)
  *   status | cell <x y z> | inv <actor> | hunger <actor>  read only (hunger: rises hunger_per_turn on every TURN row for a spawned actor, cap hunger_max; at starve_at mine/place refuse 22)
@@ -57,7 +58,7 @@ typedef struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } Box;
 typedef struct { int x, y, z, start; } Ent;   /* a burning cell or a flowing-water cell: where it is and the TURN it began */
 #define MAXV 4
 typedef struct { char id[NM], model[NM]; int x, y, z, cd; char dir; long v, rem; int dst[8]; } Veh;   /* a vehicle of the fold (D178): cell of the rear-left corner, heading, speed (um/s), the sub-cell remainder (um), the turn cooldown, door states (0 locked, 1 closed, 2 open) */
-typedef struct { Actor a[MAXA]; int na; Veh v[MAXV]; int nv; Cell c[MAXC]; int nc; Dmg d[MAXC]; int nd; int turn; Ent fire[MAXF]; int nf; Ent flow[MAXF]; int nfl; } W;
+typedef struct { Actor a[MAXA]; int na; Veh v[MAXV]; int nv; Cell c[MAXC]; int nc; Dmg d[MAXC]; int nd; int turn; Ent fire[MAXF]; int nf; Ent flow[MAXF]; int nfl; char bdo[64]; } W;   /* bdo = open state of each building DOOR cell (D181), folded from BDOOR rows */
 
 static FILE *OUT; /* stdout, or /dev/null while verify and replay re-run verbs */
 static Blk BL[MAXB]; static int nb; static Rule RU[MAXR]; static int nr; static Rule TL[MAXT]; static int nt;
@@ -82,6 +83,12 @@ static Rule DL[MAXD]; static int ndl; static Box BX[MAXX]; static int nx;
 #define MAXBB 256
 static Box BB[MAXBB]; static int nbb;
 static int bb_covers(int x, int z) { for (int i = 0; i < nbb; i++) if (x >= BB[i].x1 && x <= BB[i].x2 && z >= BB[i].z1 && z <= BB[i].z2) return 1; return 0; }
+/* BUILDING DOORS (D181): the DOOR|x|y|z cells of building.gen.pdl. Closed = the BUILD box kind (door_closed); OPEN is a LEDGER fact (BDOOR rows) folded into W.bdo and read by kind_at as air. */
+#define MAXBD 64
+static int BD[MAXBD][3]; static int nbd;
+static int bd_find(int x, int y, int z) { for (int i = 0; i < nbd; i++) if (BD[i][0] == x && BD[i][1] == y && BD[i][2] == z) return i; return -1; }
+static void bd_set(char *st, int x, int y, int z, int open) { int i = bd_find(x, y, z); if (i < 0) return; st[i] = (char)open;   /* a door is its whole vertical run of DOOR cells */
+    for (int yy = y + 1, j; (j = bd_find(x, yy, z)) >= 0; yy++) st[j] = (char)open; for (int yy = y - 1, j; (j = bd_find(x, yy, z)) >= 0; yy--) st[j] = (char)open; }
 typedef struct { char kind[NM]; int slot, r, g, b; } Pic; static Pic PC[MAXB]; static int npc; static int PL[3] = { 255, 255, 0 };
 static int SH_PIT[3], SH_RAISE[3], has_pit, has_raise;   /* SHADE rows of blocks.pdl (2D depth cue of map.png only); absent row = no cue */
 
@@ -158,6 +165,7 @@ static int load_data(const char *dir) {
     fclose(fp);
     snprintf(p, sizeof p, "%s/building.gen.pdl", dir);   /* OPTIONAL building layer: BUILD|x1|y1|z1|x2|y2|z2|kind rows, a projection of building.pdl and the seed */
     if ((fp = fopen(p, "r"))) { while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
+        if (n == 4 && !strcmp(f[0], "DOOR") && nbd < MAXBD) { BD[nbd][0] = atoi(f[1]); BD[nbd][1] = atoi(f[2]); BD[nbd][2] = atoi(f[3]); nbd++; }
         if (n >= 8 && !strcmp(f[0], "BUILD") && nbb < MAXBB) { Box *b = &BB[nbb++]; b->x1 = atoi(f[1]); b->y1 = atoi(f[2]); b->z1 = atoi(f[3]); b->x2 = atoi(f[4]); b->y2 = atoi(f[5]); b->z2 = atoi(f[6]); snprintf(b->kind, NM, "%s", f[7]); } }
         fclose(fp); }
     snprintf(p, sizeof p, "%s/terrain.heightmap", dir);   /* OPTIONAL second terrain source (2026-11-25, D137): a generated CONFIG, columns of a whole island */
@@ -181,6 +189,7 @@ static int *bag(Actor *a, const char *item, int make) {
 }
 static const char *kind_at(W *w, int x, int y, int z) {
     for (int i = w->nc - 1; i >= 0; i--) if (w->c[i].x == x && w->c[i].y == y && w->c[i].z == z) return w->c[i].kind;
+    if (nbd) { int j = bd_find(x, y, z); if (j >= 0 && w->bdo[j]) return "air"; }   /* an OPEN building door (a BDOOR fact) is air */
     for (int i = nbb - 1; i >= 0; i--) { Box *b = &BB[i]; if (x >= b->x1 && x <= b->x2 && y >= b->y1 && y <= b->y2 && z >= b->z1 && z <= b->z2) return b->kind; }
     { const char *h = hm_kind(x, y, z); if (h) return h; }
     for (int i = nx - 1; i >= 0; i--) { Box *b = &BX[i];
@@ -232,6 +241,7 @@ static void fold_rows(W *w, FILE *L) {   /* the row loop alone: folds from L's C
             if (a) { a->hunger -= atoi(f[3]); if (a->hunger < 0) a->hunger = 0; } }
         else if (n >= 7 && !strcmp(f[0], "VSPAWN")) { Mdl *m = mdl_find(f[2]); if (m && w->nv < MAXV) { Veh *v = &w->v[w->nv++]; memset(v, 0, sizeof *v); snprintf(v->id, NM, "%s", f[1]); snprintf(v->model, NM, "%s", f[2]); v->x = atoi(f[3]); v->y = atoi(f[4]); v->z = atoi(f[5]); v->dir = f[6][0];
             for (int i = 0; i < ndr; i++) if (!strcmp(DR[i].model, f[2])) { int k = door_slot(f[2], i); if (k < 8) v->dst[k] = strcmp(DR[i].key, "-") ? 0 : 1; } } }   /* a door with a key row starts locked, one without starts closed */
+        else if (n >= 6 && !strcmp(f[0], "BDOOR")) bd_set(w->bdo, atoi(f[2]), atoi(f[3]), atoi(f[4]), !strcmp(f[5], "open"));
         else if (n >= 5 && !strcmp(f[0], "VDOOR")) { Veh *v = veh_find(w, f[2]); int di = v ? door_idx(v->model, f[3]) : -1; if (di >= 0) v->dst[door_slot(v->model, di)] = !strcmp(f[4], "open") ? 2 : 1; }
         else if (n >= 4 && !strcmp(f[0], "VENTER")) { Actor *a = actor(w, f[1], 1); if (a) { snprintf(a->rveh, NM, "%s", f[2]); snprintf(a->rseat, NM, "%s", f[3]); } }
         else if (n >= 3 && !strcmp(f[0], "VEXIT")) { Actor *a = actor(w, f[1], 1); Veh *v = veh_find(w, f[2]); Seatd *s = v && a ? seat_find(v->model, a->rseat) : NULL; int di = s ? door_idx(v->model, s->door) : -1;
@@ -615,6 +625,16 @@ static int v_vdoor(W *w, FILE *L, const char *an, const char *vid, const char *d
     if (!strcmp(what, "open") && st == 0) { int *c = DR[di].key[0] != '-' ? bag(a, DR[di].key, 0) : NULL; if (!c || *c < 1) { fprintf(stderr, "refused: the door is locked (you need the %s)\n", DR[di].key); return 27; } }
     char o[200]; snprintf(o, sizeof o, "VDOOR | %s | %s | %s | %s\n", an, vid, door, what); commit(L, o); fprintf(OUT, "door=%s %s\n", door, !strcmp(what, "open") ? "open" : "closed"); return 0;
 }
+/* bdoor <actor> open|close <x y z>: the building door (D181). BDOOR|actor|x|y|z|open or close. Refused: 10 unknown actor, 13 no DOOR row there or already that state, 12 out of reach (RULE bdoor_reach), 18 someone stands in the doorway (close). */
+static int v_bdoor(W *w, FILE *L, const char *an, const char *what, int x, int y, int z) {
+    if (!word_ok(an) || (strcmp(what, "open") && strcmp(what, "close"))) return 2;
+    Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
+    int i = bd_find(x, y, z); if (i < 0) { fprintf(stderr, "refused: no door there\n"); return 13; }
+    int want = !strcmp(what, "open"); if ((w->bdo[i] != 0) == want) { fprintf(stderr, "refused: the door is already %s\n", want ? "open" : "closed"); return 13; }
+    if (!in_reach(a, x, y, z, R("bdoor_reach"))) { fprintf(stderr, "refused: out of reach of the door\n"); return 12; }
+    if (!want) for (int k = 0; k < w->na; k++) { Actor *o = &w->a[k]; if (o->has && o->x == x && o->z == z && bd_find(x, o->y, z) >= 0) { fprintf(stderr, "refused: someone is in the doorway\n"); return 18; } }
+    char o[200]; snprintf(o, sizeof o, "BDOOR | %s | %d | %d | %d | %s\n", an, x, y, z, what); commit(L, o); fprintf(OUT, "bdoor=%d,%d,%d %s\n", x, y, z, want ? "open" : "closed"); return 0;
+}
 static int v_venter(W *w, FILE *L, const char *an, const char *vid, const char *seat) {
     if (!word_ok(an) || !word_ok(vid) || !word_ok(seat)) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
@@ -687,6 +707,7 @@ static int intent(FILE *dst, const char *line) {
     else if (n >= 4 && !strcmp(f[0], "EAT")) r = v_eat(wp, dst, f[1], f[2]);
     else if (n >= 5 && !strcmp(f[0], "CRAFT")) r = v_craft(wp, dst, f[1], f[2]);
     else if (n >= 7 && !strcmp(f[0], "VSPAWN")) r = v_vspawn(wp, dst, f[1], f[2], atoi(f[3]), atoi(f[4]), atoi(f[5]), f[6]);
+    else if (n >= 6 && !strcmp(f[0], "BDOOR")) r = v_bdoor(wp, dst, f[1], f[5], atoi(f[2]), atoi(f[3]), atoi(f[4]));
     else if (n >= 5 && !strcmp(f[0], "VDOOR")) r = v_vdoor(wp, dst, f[1], f[2], f[3], f[4]);
     else if (n >= 4 && !strcmp(f[0], "VENTER")) r = v_venter(wp, dst, f[1], f[2], f[3]);
     else if (n >= 3 && !strcmp(f[0], "VEXIT")) r = v_vexit(wp, dst, f[1], f[2]);
@@ -695,7 +716,7 @@ static int intent(FILE *dst, const char *line) {
 }
 static int is_intent(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
-    return n >= 3 && (!strcmp(f[0], "SHOT") || !strcmp(f[0], "GIVE") || !strcmp(f[0], "MOVE") || !strcmp(f[0], "FACE") || !strcmp(f[0], "RESET") || !strcmp(f[0], "SEAT") || !strcmp(f[0], "DAMAGE") || !strcmp(f[0], "PLACE") || !strcmp(f[0], "SLEEP") || !strcmp(f[0], "EAT") || !strcmp(f[0], "CRAFT") || !strcmp(f[0], "VSPAWN") || !strcmp(f[0], "VDOOR") || !strcmp(f[0], "VENTER") || !strcmp(f[0], "VEXIT") || !strcmp(f[0], "VDRIVE") || (!strcmp(f[0], "TURN") && !strcmp(f[2], "wait")));
+    return n >= 3 && (!strcmp(f[0], "SHOT") || !strcmp(f[0], "GIVE") || !strcmp(f[0], "MOVE") || !strcmp(f[0], "FACE") || !strcmp(f[0], "RESET") || !strcmp(f[0], "SEAT") || !strcmp(f[0], "DAMAGE") || !strcmp(f[0], "PLACE") || !strcmp(f[0], "SLEEP") || !strcmp(f[0], "EAT") || !strcmp(f[0], "CRAFT") || !strcmp(f[0], "VSPAWN") || !strcmp(f[0], "VDOOR") || !strcmp(f[0], "BDOOR") || !strcmp(f[0], "VENTER") || !strcmp(f[0], "VEXIT") || !strcmp(f[0], "VDRIVE") || (!strcmp(f[0], "TURN") && !strcmp(f[2], "wait")));
 }
 static int is_derived(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
@@ -860,7 +881,7 @@ int main(int argc, char **argv) {
             if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else av[k++] = o; }
         ac = k > 2 ? 2 : k; }
     else while (ac > 0 && strchr(av[ac - 1], (int)'=')) { char *o = av[ac - 1]; if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else break; ac--; }
-    int mut = !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || (!strcmp(v, "seat") && argc == 6);
+    int mut = !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || (!strcmp(v, "seat") && argc == 6);
     if (mut && (r = verify(L))) { fclose(L); return r; }
     char cx[3][32]; char *av5[5];   /* a page passes the cell as one word x,y,z (the registry allows 4 params) */
     if ((!strcmp(v, "mine") || !strcmp(v, "place")) && ac == 3 && sscanf(av[2], "%31[-0-9],%31[-0-9],%31[-0-9]", cx[0], cx[1], cx[2]) == 3) {
@@ -883,6 +904,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "seat") && ac == 2) r = v_seat(&w, L, av[0], av[1]);
     else if (!strcmp(v, "vspawn") && ac == 6) r = v_vspawn(&w, L, av[0], av[1], atoi(av[2]), atoi(av[3]), atoi(av[4]), av[5]);
     else if (!strcmp(v, "door") && ac == 4) r = v_vdoor(&w, L, av[0], av[1], av[2], av[3]);
+    else if (!strcmp(v, "bdoor") && ac == 5) r = v_bdoor(&w, L, av[0], av[1], atoi(av[2]), atoi(av[3]), atoi(av[4]));
     else if (!strcmp(v, "enter") && ac == 3) r = v_venter(&w, L, av[0], av[1], av[2]);
     else if (!strcmp(v, "exit") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->rveh[0]) { fprintf(stderr, "refused: you are not in a car\n"); r = 30; } else r = v_vexit(&w, L, av[0], a->rveh); }
     else if (!strcmp(v, "drive") && ac == 4) r = v_vdrive(&w, L, av[0], atoi(av[1]), av[2], atoi(av[3]));
