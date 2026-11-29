@@ -51,6 +51,7 @@ typedef struct { char name[40]; int v; } Rule;
 typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
 typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D173 stage B) */
 typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk, wrap; int seat_agent[MAXCIV], civid[MAXCIV], gold[MAXCIV], sci[MAXCIV], rlux[MAXCIV], rtax[MAXCIV], rsci[MAXCIV];
+                 int peace, vkind;      /* D175 stage D: turns since the last battle anywhere (a battle resets it); vkind 0 = conquest, 1 = score at the terminal year */
                  int research[MAXCIV], bulbs[MAXCIV], nknown[MAXCIV]; unsigned char known[MAXCIV][96];      /* D174 stage C: the advance being researched (index+1, 0 none), the accumulated science points, the advances known */
                  int victory, vturn, elim[MAXCIV], hadcity[MAXCIV];       /* D169: victory = the winning civ (0 none), elim = eliminated, hadcity = founded or took a city once */
                  unsigned seed; int ter[MAXT]; Unit u[MAXU]; City c[MAXC]; unsigned char seen[MAXCIV][MAXT]; } World;
@@ -318,6 +319,7 @@ static int do_attack(World *W, Unit *u, int nx, int ny, Rows *R) {
     if (u->mp <= 0) return refuse("no moves left this turn");
     int dstr; Unit *d = pick_defender(W, nx, ny, u->civ, an, &dstr); if (!d) return refuse_t("ref_nothing");
     City *c = city_at(W, nx, ny); int incity = c && c->civ != u->civ, walls = walls_at(W, nx, ny, u->civ) && an < rule("wall_ignore_att");
+    W->peace = 0;      /* SNES-MAN: even one battle resets the peace points */
     int a = att_strength(an, u->vet), ra = roll_for(W, u, d, 'a', a), rd = roll_for(W, u, d, 'd', dstr), awin = roll_wins(ra, rd);
     rowf(R, "ATTACK|%s|%d|%d|%d|%d", u->id, u->x, u->y, nx, ny);
     rowf(R, "COMBAT|%s|%s|a=%d|d=%d|ra=%d|rd=%d|winner=%s", u->id, d->id, a, dstr, ra, rd, awin ? "attacker" : "defender");
@@ -469,8 +471,11 @@ static int do_rates(World *W, int civ, int l, int t, int s, Rows *R) {
     W->rlux[civ] = l; W->rtax[civ] = t; W->rsci[civ] = s; rowf(R, "RATES|civ%d|%d|%d|%d", civ, l, t, s); return 0; }
 
 /* ---------- RULE: endturn (production, births, mp, then the agents) ---------- */
+/* ---------- D175 stage D: the score and the terminal year (PC-MAN "Winning", SNES-MAN pp.66-68) ---------- */
+static int civ_content(World *W, int civ) { int n = 0; for (int i = 0; i < W->nc; i++) if (W->c[i].civ == civ) n += W->c[i].size; return n; }      /* STOPGAP: every citizen is content (no happiness model yet): 1 point each */
+static int civ_score(World *W, int civ) { return civ_content(W, civ) * rule("score_content") + W->peace * rule("score_peace"); }      /* the happy, Wonder, futuristic-advance and pollution terms of the manual are 0: nothing of them exists yet */
 static int do_endturn(World *W, Rows *R) {
-    W->turn++; rowf(R, "TURN|%d", W->turn);
+    W->turn++; W->peace++; rowf(R, "TURN|%d", W->turn);
     static int Y[MAXC][3]; all_yields(W, Y); int lx[MAXCIV] = { 0 }, sc[MAXCIV] = { 0 }, tx[MAXCIV] = { 0 };
     for (int i = 0; i < W->nc; i++) { City *c = &W->c[i];
         int sh = Y[i][1] + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
@@ -494,6 +499,9 @@ static int do_endturn(World *W, Rows *R) {
         if (t >= 0 && W->bulbs[civ] >= tech_cost(W, civ)) { W->bulbs[civ] -= tech_cost(W, civ); W->known[civ][t] = 1; W->nknown[civ]++; W->research[civ] = 0; rowf(R, "LEARN|civ%d|%s|%d|%d", civ, tech[t].id, W->nknown[civ], W->bulbs[civ]); } }
     refresh_mp(W);
     for (int civ = 1; civ <= W->nciv; civ++) if (W->seat_agent[civ] && !W->elim[civ] && !W->victory) agent_turn(W, civ, R);
+    if (!W->victory && rule("year0") + rule("year_step") * W->turn >= rule_diff(W->diff, "term_year")) {      /* the terminal year: the highest score wins, a tie goes to the lowest civ number */
+        int best = -1, win = 0; for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { int s = civ_score(W, civ); rowf(R, "SCORE|civ%d|%d", civ, s); if (s > best) { best = s; win = civ; } }
+        W->victory = win; W->vturn = W->turn; W->vkind = 1; rowf(R, "VICTORY|civ%d|score|%d", win, W->turn); }
     { int fought = 0; for (int i = 0; i < R->n; i++) if (!strncmp(R->r[i], "COMBAT|", 7)) fought = 1;
       say[0] = 0; if (fought) sentence("res_rival", "", "", say, sizeof say); if (W->victory) say_over(W); }
     return 0; }
@@ -598,6 +606,7 @@ static void cmd_ui(World *W, int civ, const char *sel) {
     int has_settler = 0, moves_left = 0, ncity = ncity_of(W, civ);
     for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == civ) { if (W->u[i].kind == 0) has_settler = 1; if (W->u[i].mp > 0) moves_left = 1; }
     const char *key = ncity == 0 && has_settler ? (u && u->kind == 0 ? (found_ok(W, u) ? "next_found" : "next_walk") : "next_pick") : ncity > 0 && W->turn == 0 ? "next_endturn" : moves_left ? "next_move" : "next_end";
+    printf("score_line=Score %d  ends %d AD\n", civ_score(W, civ), rule_diff(W->diff, "term_year"));
     if (W->research[civ]) { char nm[48]; tech_name(W->research[civ] - 1, nm, sizeof nm); printf("research_line=Research %s %d/%d\n", nm, W->bulbs[civ], tech_cost(W, civ)); } else printf("research_line=No research chosen\n");
     text_for(key, t, sizeof t); if (W->victory) { say_over(W); snprintf(t, sizeof t, "%s", say); } printf("next=%s\n", t);
     { char nm[48], ld[48], co[24]; civ_word(W->civid[civ], "name", nm, sizeof nm); civ_word(W->civid[civ], "leader", ld, sizeof ld); civ_word(W->civid[civ], "colour", co, sizeof co);
@@ -824,11 +833,14 @@ int main(int argc, char **argv) {
     int rc = load_world(ledger, &W); if (rc) { printf("ledger refused\n"); free_lines(); return rc; }
     if (!strcmp(verb, "verify")) { printf("ok: %d rows replay\n", g_n); return 0; }
     if (!strcmp(verb, "status")) { cmd_status(&W); return 0; }
-    if (!strcmp(verb, "victory")) { if (W.victory) printf("winner=civ%d kind=conquest turn=%d\n", W.victory, W.vturn); else printf("winner=none\n"); return 0; }
+    if (!strcmp(verb, "victory")) { if (W.victory) printf("winner=civ%d kind=%s turn=%d\n", W.victory, W.vkind ? "score" : "conquest", W.vturn); else printf("winner=none\n"); return 0; }
     if (W.victory && (!strcmp(verb, "move") || !strcmp(verb, "found") || !strcmp(verb, "build") || !strcmp(verb, "endturn") || !strcmp(verb, "seat") || !strcmp(verb, "attack") || !strcmp(verb, "fortify") || !strcmp(verb, "rates") || !strcmp(verb, "research")))
         { say_over(&W); printf("refused: %s\n", say); return 4; }          /* D169: after the conquest victory every mutating verb is refused in plain words and writes nothing */
     if (!strcmp(verb, "units")) { for (int i = 0; i < W.nu; i++) if (W.u[i].alive) printf("unit %s civ%d %s %d %d mp=%d vet=%d fort=%d\n", W.u[i].id, W.u[i].civ, kindname[W.u[i].kind], W.u[i].x, W.u[i].y, W.u[i].mp, W.u[i].vet, W.u[i].fort); return 0; }
     if (!strcmp(verb, "cities")) { for (int i = 0; i < W.nc; i++) printf("city %s civ%d %d %d size=%d build=%s stock=%d box=%d\n", W.c[i].id, W.c[i].civ, W.c[i].x, W.c[i].y, W.c[i].size, kindname[W.c[i].build], W.c[i].stock, W.c[i].box); return 0; }
+    if (!strcmp(verb, "score")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2;      /* score [civ]: the PC-MAN score as far as it is modelled */
+        printf("score civ%d content=%d peace=%d total=%d\n", civ, civ_content(&W, civ), W.peace, civ_score(&W, civ)); return 0; }
+    if (!strcmp(verb, "terminal")) { int ty = rule_diff(W.diff, "term_year"), st = rule("year_step"); int tt = (ty - rule("year0") + st - 1) / st; printf("term_year=%d term_turn=%d turn=%d\n", ty, tt < 1 ? 1 : tt, W.turn); return 0; }
     if (!strcmp(verb, "tech")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2;      /* tech [civ]: the advances known, the one being researched, the points and the cost of the next */
         printf("known=%d:", W.nknown[civ]); for (int t = 0; t < ntech; t++) if (W.known[civ][t]) printf(" %s", tech[t].id);
         printf("\nresearch=%s bulbs=%d cost=%d\n", W.research[civ] ? tech[W.research[civ] - 1].id : "none", W.bulbs[civ], tech_cost(&W, civ)); return 0; }

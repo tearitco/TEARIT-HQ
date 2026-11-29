@@ -217,3 +217,14 @@ RULE | cost_legion | 20
 RULE | mp_phalanx | 1
 RULE | mp_legion | 1
 RULE | tech_cost_base | 30
+# ---- STAGE D (D175, 2026-11-29): the score and the terminal year. PC-MAN "End of Game": the terminal year is 2100 AD at Chieftain, 2080 Warlord, 2060 Prince, 2040 King, 2020 Emperor. civ-snes has three levels: easy = Chieftain 2100, normal = Prince 2060, hard = Emperor 2020 (STOPGAP mapping; removal: the five SNES levels). The year of a turn is year0 + year_step * turn (the calendar rows above): the year-per-turn rule of the real game is a GAP in my sources (STOPGAP: linear 20 years a turn, so the terminal turns are 305, 303 and 301). The game ends at the endturn that reaches the year: the highest score wins, a tie goes to the lowest civ number.
+RULE | diff_easy_term_year | 2100
+RULE | diff_normal_term_year | 2060
+RULE | diff_hard_term_year | 2020
+# score (PC-MAN "Winning"): 2 per happy citizen, 1 per content citizen, 20 per Wonder, 3 per turn of peace (a battle anywhere resets it), 5 per futuristic advance, minus 10 per polluted square. Modelled now: content citizens (STOPGAP: every citizen is content) and peace; the other terms are 0 until their systems exist (the rows are data for them)
+RULE | score_happy | 2
+RULE | score_content | 1
+RULE | score_wonder | 20
+RULE | score_peace | 3
+RULE | score_future | 5
+RULE | score_pollution | 10
