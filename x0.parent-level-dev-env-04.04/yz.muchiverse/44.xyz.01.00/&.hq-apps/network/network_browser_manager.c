@@ -7521,7 +7521,9 @@ static int parent_still_alive(void) {
 int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "usage: %s <house_root> [pkg_dir] [ui]\n", argv[0]); return 1; }
     signal(SIGPIPE, SIG_IGN);   /* plan step 5: dying worker writes must not kill us */
-    snprintf(g_house, sizeof(g_house), "%s", argv[1]);
+    { char *rp = realpath(argv[1], NULL);
+      if (rp) { snprintf(g_house, sizeof(g_house), "%s", rp); free(rp); }
+      else snprintf(g_house, sizeof(g_house), "%s", argv[1]); }
     snprintf(g_package_dir, sizeof(g_package_dir), "%s/&.hq-apps/network", g_house);
     for (int ai = 2; ai < argc; ai++)
         if (strcmp(argv[ai], "ui") == 0) g_mode_ui = 1;
