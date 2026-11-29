@@ -33,7 +33,8 @@ static JSValue nb_el_attributes(JSContext *ctx, JSValueConst this_val, int argc,
         if (kl > 0 && (had_eq || idx > 0)) {
             char kbuf[64]; size_t kc = kl < 63 ? kl : 63; memcpy(kbuf, ks, kc); kbuf[kc] = 0;
             for (size_t i = 0; i < kc; i++) kbuf[i] = (char)tolower((unsigned char)kbuf[i]);
-            const char *v = nb_attr_get(n, kbuf);
+            size_t vlen = 0;
+            const char *v = nb_attr_get_len(n, kbuf, &vlen);
             char *col = strchr(kbuf, ':');
             const char *lname = col ? col + 1 : kbuf;
             JSValue o = JS_NewObject(ctx);
@@ -59,9 +60,9 @@ static JSValue nb_el_attributes(JSContext *ctx, JSValueConst this_val, int argc,
                 if (nsu && nsu[0]) JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NewString(ctx, nsu));
                 else JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NULL);
             }
-            JS_SetPropertyStr(ctx, o, "value", JS_NewString(ctx, v ? v : ""));
-            JS_SetPropertyStr(ctx, o, "nodeValue", JS_NewString(ctx, v ? v : ""));
-            JS_SetPropertyStr(ctx, o, "textContent", JS_NewString(ctx, v ? v : ""));
+            JS_SetPropertyStr(ctx, o, "value", JS_NewStringLen(ctx, v ? v : "", vlen));
+            JS_SetPropertyStr(ctx, o, "nodeValue", JS_NewStringLen(ctx, v ? v : "", vlen));
+            JS_SetPropertyStr(ctx, o, "textContent", JS_NewStringLen(ctx, v ? v : "", vlen));
             JS_SetPropertyStr(ctx, o, "specified", JS_NewBool(ctx, 1));
             JS_SetPropertyUint32(ctx, arr, (uint32_t)idx, o);
             idx++;

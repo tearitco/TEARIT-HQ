@@ -1,9 +1,10 @@
 /* nb_worker_attrs_set.c - attribute set helper (mechanical extract, single-TU include) */
-static char *attrs_set(const NbNode *n, const char *name, const char *val) {
+static char *attrs_set(const NbNode *n, const char *name, const char *val, size_t vlen, size_t *out_len) {
     SB b = {0, 0, 0};
     const char *p = n->attrs ? n->attrs : "";
     size_t nl = strlen(name);
     int found = 0, first = 1;
+    if (out_len) *out_len = 0;
     while (*p) {
         while (*p && isspace((unsigned char)*p)) p++;
         if (!*p) break;
@@ -30,7 +31,7 @@ static char *attrs_set(const NbNode *n, const char *name, const char *val) {
             found = 1;
             if (!first) sb_put(&b, " ");
             sb_put(&b, name); sb_put(&b, "=\"");
-            sb_put_attr_escaped(&b, val ? val : "");
+            sb_put_attr_escaped_len(&b, val ? val : "", val ? vlen : 0);
             sb_put(&b, "\"");
         } else {
             const char *after = hasv ? p : savep;
@@ -46,8 +47,10 @@ static char *attrs_set(const NbNode *n, const char *name, const char *val) {
     if (!found) {
         if (!first) sb_put(&b, " ");
         sb_put(&b, name); sb_put(&b, "=\"");
-        sb_put_attr_escaped(&b, val ? val : "");
+        sb_put_attr_escaped_len(&b, val ? val : "", val ? vlen : 0);
         sb_put(&b, "\"");
     }
-    return b.s ? b.s : strdup("");
+    char *r = b.s ? b.s : strdup("");
+    if (out_len) *out_len = b.s ? strlen(b.s) : 0;
+    return r;
 }

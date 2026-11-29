@@ -28,7 +28,7 @@ static void rw_wrap(SB *b, char *s, const NbNode *n) {
         else { char save = s[RWS_TEXT]; s[RWS_TEXT] = 0; rw_sel(b, n); rw_row(b, "TEXT", s); s[RWS_TEXT] = save; s += RWS_TEXT; }
     }
 }
-static char *attrs_set(const NbNode *n, const char *name, const char *val);
+static char *attrs_set(const NbNode *n, const char *name, const char *val, size_t vlen, size_t *out_len);
 
 /* Every row the walk emits is preceded by a SEL row naming a selector that
  * document.querySelector() can resolve back to the same element, so the
@@ -44,9 +44,10 @@ static void rw_sel(SB *b, const NbNode *n) {
     if (!id || !id[0]) {
         snprintf(auto_id, sizeof(auto_id), "nb-auto-%d", ++g_auto_id_seq);
         NbNode *w = (NbNode *)n;
-        char *na = attrs_set(w, "id", auto_id);
+        size_t na_len=0; char *na = attrs_set(w, "id", auto_id, strlen(auto_id), &na_len);
         free(w->attrs);
         w->attrs = na;
+        w->attrs_len = na_len;
         if (w->id) { free(w->id); }
         w->id = strdup(auto_id);
         id = auto_id;

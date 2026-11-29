@@ -57,7 +57,7 @@ static void sb_put_attrs_canonical(SB *b, const NbNode *n) {
              * serialization (avoids double-escaping already-escaped entities
              * while making raw '&' safe). */
             char dec[4096];
-            size_t dl = nb_decode_entities(vraw, vr, dec);
+            size_t dl = nb_decode_entities(vraw, vr, dec, 0);
             (void)dl;
             sb_put_attr_escaped(b, dec);
             sb_put(b, "\"");

@@ -11,8 +11,8 @@ static JSValue nb_el_id_set(JSContext *ctx, JSValueConst this_val, int argc, JSV
         free(n->id); n->id = strdup(v);
         /* The attribute blob is what innerHTML/outerHTML serialize, so the
          * property must move it too - not just the selector field. */
-        char *na = attrs_set(n, "id", v);
-        free(n->attrs); n->attrs = na;
+        size_t na_len=0; char *na = attrs_set(n, "id", v, strlen(v), &na_len);
+        free(n->attrs); n->attrs = na; n->attrs_len = na_len;
     }
     JS_FreeCString(ctx, vl);
     return JS_UNDEFINED;
@@ -27,8 +27,8 @@ static JSValue nb_el_className_set(JSContext *ctx, JSValueConst this_val, int ar
     const char *v = (argc > 0 && JS_IsString(argv[0])) ? (vl = JS_ToCString(ctx, argv[0])) : "";
     if (n) {
         free(n->cls); n->cls = strdup(v);
-        char *na = attrs_set(n, "class", v);
-        free(n->attrs); n->attrs = na;
+        size_t na_len=0; char *na = attrs_set(n, "class", v, strlen(v), &na_len);
+        free(n->attrs); n->attrs = na; n->attrs_len = na_len;
     }
     JS_FreeCString(ctx, vl);
     return JS_UNDEFINED;

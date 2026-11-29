@@ -122,7 +122,7 @@ static JSValue nb_el_getAttributeNS(JSContext *ctx, JSValueConst this_val, int a
             if (match) {
                 static char dec[1200];
                 char vbuf[1200]; size_t vc=vl<1199?vl:1199; memcpy(vbuf,vs,vc); vbuf[vc]=0;
-                nb_decode_entities(vbuf, strlen(vbuf), dec);
+                nb_decode_entities(vbuf, strlen(vbuf), dec, 0);
                 JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
                 return JS_NewString(ctx, dec);
             }
@@ -207,8 +207,8 @@ static JSValue nb_el_setAttributeNS(JSContext *ctx, JSValueConst this_val, int a
         char *old_value = old0 ? strdup(old0) : NULL;
         if (!strcasecmp(qname, "id")) { free(n->id); n->id=strdup(vstore); }
         else if (!strcasecmp(qname, "class")) { free(n->cls); n->cls=strdup(vstore); }
-        char *na = attrs_set(n, qname, vstore);
-        free(n->attrs); n->attrs=na;
+        size_t na_len=0; char *na = attrs_set(n, qname, vstore, vstore?strlen(vstore):0, &na_len);
+        free(n->attrs); n->attrs=na; n->attrs_len=na_len;
         if (ns) nb_nsattr_set(n, ns, qname, vstore);
         nb_mutation_notify_attribute(ctx, n, qname, old_value);
         free(old_value);

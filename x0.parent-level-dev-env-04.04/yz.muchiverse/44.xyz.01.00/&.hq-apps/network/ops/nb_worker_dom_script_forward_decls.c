@@ -19,4 +19,4 @@ static void nb_mutation_notify_attribute(JSContext *ctx, NbNode *target, const c
 static void nb_mutation_notify_characterData(JSContext *ctx, NbNode *target, const char *old_value);
 static void nb_obs_recheck(JSContext *ctx);
 static NbNode *get_this(JSContext *ctx, JSValueConst this_val);
-static char *attrs_set(const NbNode *n, const char *name, const char *val);
+static char *attrs_set(const NbNode *n, const char *name, const char *val, size_t vlen, size_t *out_len);

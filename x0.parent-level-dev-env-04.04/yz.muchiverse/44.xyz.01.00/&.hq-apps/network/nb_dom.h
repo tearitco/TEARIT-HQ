@@ -27,6 +27,7 @@ typedef struct NbNode {
     char *id;           /* id attr value, or NULL */
     char *cls;          /* class attr value (space-joined as-is), or NULL */
     char *attrs;        /* raw attribute blob, or NULL (see nb_attr_get) */
+    size_t attrs_len;   /* byte length of attrs blob, valid when attrs != NULL */
     char *text;         /* text data, or NULL; may contain embedded NUL */
     size_t text_len;    /* byte length of text, valid when text != NULL */
     /* Optional DOM identity metadata for JS-exposed nodes (runtime-created).
@@ -70,10 +71,12 @@ extern int nb_dom_quirks;
 NbNode *nb_dom_load(FILE *in);
 
 /* Decode HTML entities in [p,p+n) into out (caller provides buffer, typically >= 4*n+1). */
-size_t nb_decode_entities(const char *p, size_t n, char *out);
+size_t nb_decode_entities(const char *p, size_t n, char *out, int allow_nul);
 
 /* Value (decoded) of a single named attribute, or "" if absent. */
 const char *nb_attr_get(const NbNode *n, const char *name);
+/* Like nb_attr_get but returns value length (decoded). out may be NULL. */
+const char *nb_attr_get_len(const NbNode *n, const char *name, size_t *out_len);
 
 /* Presence of a named attribute, including bare valueless ones
  * (`<option selected>`). nb_attr_get() returns "" for those, so it cannot

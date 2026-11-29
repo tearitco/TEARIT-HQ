@@ -50,7 +50,7 @@ static size_t utf8_put(long cp, char *out) {
     out[3] = (char)(0x80 | (cp & 0x3F));
     return 4;
 }
-size_t nb_decode_entities(const char *p, size_t n, char *out) {
+size_t nb_decode_entities(const char *p, size_t n, char *out, int allow_nul) {
     size_t o = 0, i = 0;
     while (i < n) {
         if (p[i] == '&' && i + 1 < n) {
@@ -99,7 +99,10 @@ size_t nb_decode_entities(const char *p, size_t n, char *out) {
                     else if (!strcasecmp(name,"ndash")) cp = 0x2013;
                     else if (!strcasecmp(name,"hellip"))cp = 0x2026;
                 }
-                if (cp >= 0) { o += utf8_put(cp, out + o); i = off; continue; }
+                if (cp >= 0) {
+                    if (cp == 0 && allow_nul) { out[o++] = '\0'; i = off; continue; }
+                    o += utf8_put(cp, out + o); i = off; continue;
+                }
             }
         }
         out[o++] = p[i];
@@ -270,7 +273,7 @@ static void parse_open(Parser *ps) {
                 if (qc && aw<gt) aw++;
                 char key[64]; size_t kc=kl<63?kl:63; memcpy(key,ks,kc); key[kc]=0; my_tolower(key);
                 char val[1200]; size_t vc=vl<1199?vl:1199; memcpy(val,vs,vc); val[vc]=0;
-                char decv[1200]; nb_decode_entities(val, strlen(val), decv);
+                char decv[1200]; nb_decode_entities(val, strlen(val), decv, 0);
                 if (!strcmp(key,"id")) { size_t d=strlen(decv)<255?strlen(decv):255; memcpy(idbuf,decv,d); idbuf[d]=0; }
                 else if (!strcmp(key,"class")) { size_t d=strlen(decv)<1023?strlen(decv):1023; memcpy(clsbuf,decv,d); clsbuf[d]=0; }
             }
@@ -284,7 +287,7 @@ static void parse_open(Parser *ps) {
     if (!n) return;
     if (idbuf[0]) n->id = str_dup(idbuf);
     if (clsbuf[0]) n->cls = str_dup(clsbuf);
-    if (rn) n->attrs = str_dup_n(raw, rn);
+    if (rn) { n->attrs = str_dup_n(raw, rn); n->attrs_len = rn; }
     NbNode *parent = ps->depth>0 ? ps->stack[ps->depth-1] : ps->root;
     append_child(parent, n);
     if (is_rawtext(tag)) {
@@ -309,7 +312,7 @@ static void parser_add_text(Parser *ps) {
     char *buf = xmalloc(n+1);
     memcpy(buf, ps->p, n); buf[n]=0;
     char *dec = xmalloc(n*4+1);
-    size_t d = nb_decode_entities(buf, n, dec);
+    size_t d = nb_decode_entities(buf, n, dec, 0);
     /* Keep decoded text verbatim (entities only, no whitespace folding):
      * extra/separator whitespace is a display concern, not data. Folding
      * here would irrecoverably join words across element boundaries. */
@@ -357,7 +360,7 @@ static void parser_add_raw_text(Parser *ps, NbNode *n, const char *tag,
     txt[len] = 0;
     if (!strcasecmp(tag, "title") || !strcasecmp(tag, "textarea")) {
         char *dec = xmalloc(len * 4 + 1);
-        nb_decode_entities(txt, len, dec);
+        nb_decode_entities(txt, len, dec, 0);
         free(txt);
         txt = dec;
     }
@@ -492,11 +495,15 @@ NbNode *nb_parse_html_nodes(const char *html, size_t len) {
 
 static long serialize_rec(FILE *out, const NbNode *n, long *cnt) {
     (*cnt)++;
-    size_t tlen = n->text ? strlen(n->text) : 0;
-    size_t alen = n->attrs ? strlen(n->attrs) : 0;
-    fprintf(out, "N|%s|%s|%s|%zu|%s|%zu|%s\n",
-        n->tag?n->tag:"", n->id?n->id:"", n->cls?n->cls:"",
-        tlen, n->text?n->text:"", alen, n->attrs?n->attrs:"");
+    size_t tlen = n->text ? n->text_len : 0;
+    size_t alen = n->attrs ? n->attrs_len : 0;
+    if (n->attrs && alen == 0) alen = strlen(n->attrs); /* compat for old nodes */
+    fprintf(out, "N|%s|%s|%s|%zu|",
+        n->tag?n->tag:"", n->id?n->id:"", n->cls?n->cls:"", tlen);
+    if (tlen && n->text) fwrite(n->text, 1, tlen, out);
+    fprintf(out, "|%zu|", alen);
+    if (alen && n->attrs) fwrite(n->attrs, 1, alen, out);
+    fputc('\n', out);
     if (n->first_child) {
         fprintf(out, "D\n");
         for (const NbNode *c=n->first_child; c; c=c->next_sibling)
@@ -586,7 +593,9 @@ static NbNode *load_node(FILE *in, long *cnt, int *err) {
     if (cls[0]) n->cls = cls; else { free(cls); cls = NULL; }
     n->text = text;   /* keep even if empty string — null vs empty is
                          intentionally preserved for textContent */
+    n->text_len = (size_t)tlen;
     n->attrs = attrs;  /* empty raw blob is fine */
+    n->attrs_len = (size_t)alen;
     (*cnt)++;
 
     /* children: 'D\n' ... 'U\n' */
@@ -643,37 +652,69 @@ NbNode *nb_dom_load(FILE *in) {
     return root;
 }
 
-const char *nb_attr_get(const NbNode *n, const char *name) {
+const char *nb_attr_get_len(const NbNode *n, const char *name, size_t *out_len) {
+    if (out_len) *out_len = 0;
     if (!n || !n->attrs || !name) return "";
-    /* parse raw exactly like parse_open did */
     size_t nlen=strlen(name);
     const char *p=n->attrs;
-    while (*p) {
-        while (*p && isspace((unsigned char)*p)) p++;
+    const char *end = n->attrs + (n->attrs_len ? n->attrs_len : strlen(n->attrs));
+    while (p < end && *p) {
+        while (p < end && *p && isspace((unsigned char)*p)) p++;
+        if (p >= end) break;
         const char *ks=p;
-        while (*p && !isspace((unsigned char)*p) && *p!='=' && *p!='>') p++;
+        while (p < end && *p && !isspace((unsigned char)*p) && *p!='=' && *p!='>') p++;
         size_t kl=(size_t)(p-ks);
-        if (kl==0) { p++; continue; }
-        char key[64]; size_t kc=kl<63?kl:63; memcpy(key,ks,kc); key[kc]=0; my_tolower(key);
-        if (*p=='=') {
+        if (kl==0) { if (p < end) p++; continue; }
+        if (p < end && *p=='=') {
             p++;
-            while (*p && isspace((unsigned char)*p)) p++;
+            while (p < end && *p && isspace((unsigned char)*p)) p++;
             char qc=0;
-            if (*p=='"'||*p=='\'') { qc=*p; p++; }
+            if (p < end && (*p=='"'||*p=='\'')) { qc=*p; p++; }
             const char *vs=p;
-            if (qc) { while (*p && *p!=qc) p++; }
-            else    { while (*p && !isspace((unsigned char)*p)) p++; }
+            if (qc) { while (p < end && *p!=qc) p++; }
+            else    { while (p < end && *p && !isspace((unsigned char)*p)) p++; }
             size_t vl=(size_t)(p-vs);
-            if (qc && *p) p++;
+            if (qc && p < end && *p) p++;
             if (kl==nlen && !strncasecmp(ks,name,nlen)) {
-                static char dec[1200];
-                char vbuf[1200]; size_t vc=vl<1199?vl:1199; memcpy(vbuf,vs,vc); vbuf[vc]=0;
-                nb_decode_entities(vbuf, strlen(vbuf), dec);
+                static char dec[4096];
+                char vbuf[4096]; size_t vc=vl<4095?vl:4095; memcpy(vbuf,vs,vc); vbuf[vc]=0;
+                size_t dl = nb_decode_entities(vbuf, vc, dec, 1);
+                if (dl >= sizeof(dec)) dl = sizeof(dec)-1;
+                dec[dl] = 0;
+                if (out_len) *out_len = dl;
                 return dec;
+            }
+        } else {
+            /* bare attribute: value is empty */
+            if (kl==nlen && !strncasecmp(ks,name,nlen)) {
+                static char empty[1] = "";
+                if (out_len) *out_len = 0;
+                return empty;
             }
         }
     }
+    if (out_len) *out_len = 0;
     return "";
+}
+
+const char *nb_attr_get(const NbNode *n, const char *name) {
+    size_t len = 0;
+    const char *v = nb_attr_get_len(n, name, &len);
+    /* C-string callers: if embedded NUL present, return a sanitized copy with %00 */
+    for (size_t i = 0; i < len; i++) {
+        if (v[i] == '\0') {
+            static char enc[8192];
+            size_t j = 0;
+            for (size_t k = 0; k < len && j + 4 < sizeof(enc); k++) {
+                unsigned char c = (unsigned char)v[k];
+                if (c == 0) { enc[j++]='%'; enc[j++]='0'; enc[j++]='0'; }
+                else enc[j++] = (char)c;
+            }
+            enc[j] = 0;
+            return enc;
+        }
+    }
+    return v;
 }
 
 /* Presence test for a bare (valueless) attribute. nb_attr_get() cannot answer
@@ -687,20 +728,22 @@ int nb_attr_has(const NbNode *n, const char *name) {
     if (!n || !n->attrs || !name) return 0;
     size_t nlen = strlen(name);
     const char *p = n->attrs;
-    while (*p) {
-        while (*p && isspace((unsigned char)*p)) p++;
+    const char *end = n->attrs + (n->attrs_len ? n->attrs_len : strlen(n->attrs));
+    while (p < end && *p) {
+        while (p < end && *p && isspace((unsigned char)*p)) p++;
+        if (p >= end) break;
         const char *ks = p;
-        while (*p && !isspace((unsigned char)*p) && *p!='=' && *p!='>') p++;
+        while (p < end && *p && !isspace((unsigned char)*p) && *p!='=' && *p!='>') p++;
         size_t kl = (size_t)(p - ks);
-        if (kl == 0) { p++; continue; }
+        if (kl == 0) { if (p < end) p++; continue; }
         if (kl == nlen && !strncasecmp(ks, name, nlen)) return 1;
-        if (*p == '=') {           /* skip the value so it cannot match a key */
+        if (p < end && *p == '=') {           /* skip the value so it cannot match a key */
             p++;
-            while (*p && isspace((unsigned char)*p)) p++;
+            while (p < end && *p && isspace((unsigned char)*p)) p++;
             char qc = 0;
-            if (*p=='"' || *p=='\'') { qc = *p; p++; }
-            if (qc) { while (*p && *p != qc) p++; if (*p) p++; }
-            else    { while (*p && !isspace((unsigned char)*p)) p++; }
+            if (p < end && (*p=='"' || *p=='\'')) { qc = *p; p++; }
+            if (qc) { while (p < end && *p != qc) p++; if (p < end && *p) p++; }
+            else    { while (p < end && *p && !isspace((unsigned char)*p)) p++; }
         }
     }
     return 0;

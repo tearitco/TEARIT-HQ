@@ -9,9 +9,10 @@ static JSValue nb_script_src_set(JSContext *ctx, JSValueConst this_val, int argc
     fprintf(stderr, "DEBUG: script src set to: %s\n", s);
 
     /* Update the attribute and our cache */
-    char *new_attrs = attrs_set(n, "src", s);
+    size_t na_len=0; char *new_attrs = attrs_set(n, "src", s, s?strlen(s):0, &na_len);
     free(n->attrs);
     n->attrs = new_attrs;
+    n->attrs_len = na_len;
     script_set_src(n, s);
 
     /* Resolve URL against current page URL */

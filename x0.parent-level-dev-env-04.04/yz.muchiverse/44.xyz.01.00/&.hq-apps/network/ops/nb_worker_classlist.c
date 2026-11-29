@@ -18,16 +18,16 @@ static void nb_cl_set_value(JSContext *ctx, NbNode *n, const char *attr, const c
         const char *old0 = nb_attr_get(n, "class");
         char *oldv = old0 ? strdup(old0) : NULL;
         free(n->cls); n->cls = strdup(val ? val : "");
-        char *na = attrs_set(n, "class", n->cls);
-        free(n->attrs); n->attrs = na;
+        size_t na_len=0; char *na = attrs_set(n, "class", n->cls ? n->cls : "", n->cls ? strlen(n->cls) : 0, &na_len);
+        free(n->attrs); n->attrs = na; n->attrs_len = na_len;
         nb_mutation_notify_attribute(ctx, n, "class", oldv);
         free(oldv);
         return;
     }
     const char *old0 = nb_attr_get(n, attr);
     char *oldv = old0 ? strdup(old0) : NULL;
-    char *na = attrs_set(n, attr, val ? val : "");
-    free(n->attrs); n->attrs = na;
+    size_t na_len=0; char *na = attrs_set(n, attr, val ? val : "", val ? strlen(val) : 0, &na_len);
+    free(n->attrs); n->attrs = na; n->attrs_len = na_len;
     nb_mutation_notify_attribute(ctx, n, attr, oldv);
     free(oldv);
 }

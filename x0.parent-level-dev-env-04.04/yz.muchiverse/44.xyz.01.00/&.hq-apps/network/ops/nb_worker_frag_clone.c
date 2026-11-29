@@ -5,7 +5,7 @@ static NbNode *node_deep_copy(const NbNode *n) {
     if (n->tag) c->tag = strdup(n->tag);
     if (n->id) c->id = strdup(n->id);
     if (n->cls) c->cls = strdup(n->cls);
-    if (n->attrs) c->attrs = strdup(n->attrs);
+    if (n->attrs) { c->attrs = strdup(n->attrs); c->attrs_len = n->attrs_len ? n->attrs_len : strlen(n->attrs); }
     if (n->text) c->text = strdup(n->text);
     for (const NbNode *ch = n->first_child; ch; ch = ch->next_sibling) {
         NbNode *cc = node_deep_copy(ch);

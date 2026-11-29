@@ -735,9 +735,9 @@ static void nb_document_base_url(char *out, size_t olen) {
     snprintf(out, olen, "%s", g_href[0] ? g_href : "about:blank");
 }
 
-static void nb_resolve_href(const char *href, char *out, size_t olen) {
+static void nb_resolve_href(const char *href, size_t href_len, char *out, size_t olen) {
     char cleaned[4096];
-    nb_url_clean_input(href ? href : "", href ? strlen(href) : 0, cleaned, sizeof(cleaned));
+    nb_url_clean_input(href ? href : "", href_len, cleaned, sizeof(cleaned));
     char base[4096];
     nb_document_base_url(base, sizeof(base));
     if (nb_url_has_special_scheme_prefix(cleaned) || nb_url_has_special_scheme_prefix(base)) {
@@ -749,11 +749,14 @@ static void nb_resolve_href(const char *href, char *out, size_t olen) {
 static void nb_node_set_attr_raw(NbNode *n, const char *name, const char *val) {
     if (!n || !name) return;
     if (!val) val = "";
+    size_t vlen = strlen(val);
     if (!strcasecmp(name, "id")) { free(n->id); n->id = strdup(val); }
     else if (!strcasecmp(name, "class")) { free(n->cls); n->cls = strdup(val); }
-    char *na = attrs_set(n, name, val);
+    size_t alen = 0;
+    char *na = attrs_set(n, name, val, vlen, &alen);
     free(n->attrs);
     n->attrs = na;
+    n->attrs_len = alen;
 }
 
 static void nb_url_userinfo(const char *url, char *user, size_t ulen, char *pass, size_t plen) {
@@ -1156,11 +1159,14 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
     NbNode *n = get_this(ctx, this_val);
     if (!n) return JS_NewString(ctx, "");
     if (!nb_attr_has(n, "href")) return JS_NewString(ctx, "");
-    const char *h0 = nb_attr_get(n, "href");
+    size_t h0len = 0;
+    const char *h0 = nb_attr_get_len(n, "href", &h0len);
     char href_attr[4096];
-    snprintf(href_attr, sizeof(href_attr), "%s", h0 ? h0 : "");
+    size_t hcopy = h0len < sizeof(href_attr)-1 ? h0len : sizeof(href_attr)-1;
+    if (h0 && hcopy) memcpy(href_attr, h0, hcopy);
+    href_attr[h0 ? hcopy : 0] = '\0';
     /* if attribute value is empty, resolve to base URL without fragment */
-    if (href_attr[0] == '\0') {
+    if (hcopy == 0) {
         char base[4096];
         nb_document_base_url(base, sizeof(base));
         /* cannot-be-a-base: empty relative ref fails */
@@ -1173,10 +1179,10 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
         return JS_NewString(ctx, serialized[0] ? serialized : bf);
     }
     char resolved[4096];
-    nb_resolve_href(href_attr, resolved, sizeof(resolved));
+    nb_resolve_href(href_attr, hcopy, resolved, sizeof(resolved));
     if (resolved[0]) {
         if (!nb_url_parse_valid(resolved)) {
-            return JS_NewString(ctx, href_attr);
+            return JS_NewStringLen(ctx, href_attr, hcopy);
         }
         char serialized[4096];
         nb_serialize_url_href(ctx, resolved, serialized, sizeof(serialized));
@@ -1184,7 +1190,7 @@ static JSValue nb_anchor_href_get(JSContext *ctx, JSValueConst this_val, int arg
     }
     {
         char cleaned[4096];
-        nb_url_clean_input(href_attr, strlen(href_attr), cleaned, sizeof(cleaned));
+        nb_url_clean_input(href_attr, hcopy, cleaned, sizeof(cleaned));
         if (cleaned[0] == '\0') {
             char base[4096];
             nb_document_base_url(base, sizeof(base));
@@ -1224,18 +1230,21 @@ static JSValue nb_anchor_urlprop_get(JSContext *ctx, JSValueConst this_val, int 
         if (magic == 0) return JS_NewString(ctx, ":");
         return JS_NewString(ctx, "");
     }
-    const char *h0 = nb_attr_get(n, "href");
+    size_t h0len = 0;
+    const char *h0 = nb_attr_get_len(n, "href", &h0len);
     char href_attr[4096];
-    snprintf(href_attr, sizeof(href_attr), "%s", h0 ? h0 : "");
+    size_t hcopy = h0len < sizeof(href_attr)-1 ? h0len : sizeof(href_attr)-1;
+    if (h0 && hcopy) memcpy(href_attr, h0, hcopy);
+    href_attr[h0 ? hcopy : 0] = '\0';
     char resolved[4096];
-    if (href_attr[0] == '\0') {
+    if (hcopy == 0) {
         nb_document_base_url(resolved, sizeof(resolved));
         /* cannot-be-a-base: empty relative ref fails */
         const char *bsc2 = strstr(resolved, "://");
         if (!bsc2) { const char *bc2=strchr(resolved,':'); if(bc2 && bc2[1]!='/') { if(magic==0) return JS_NewString(ctx,":"); if(magic==7) return JS_NewString(ctx,"null"); return JS_NewString(ctx,""); } }
         char *bh = strchr(resolved, '#'); if (bh) *bh = 0;
     } else {
-        nb_resolve_href(href_attr, resolved, sizeof(resolved));
+        nb_resolve_href(href_attr, hcopy, resolved, sizeof(resolved));
     }
     const char *url_raw = resolved[0] ? resolved : href_attr;
     char urlbuf[4096];

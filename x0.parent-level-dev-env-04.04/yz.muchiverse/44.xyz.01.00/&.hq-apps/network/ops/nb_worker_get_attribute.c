@@ -5,7 +5,8 @@ static JSValue nb_el_getAttribute(JSContext *ctx, JSValueConst this_val, int arg
     const char *name = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     if (!n || !name) { JS_FreeCString(ctx, owned); return JS_NULL; }
     if (!attrs_has(n, name)) { JS_FreeCString(ctx, owned); return JS_NULL; }
-    const char *v = nb_attr_get(n, name);
+    size_t vlen = 0;
+    const char *v = nb_attr_get_len(n, name, &vlen);
     JS_FreeCString(ctx, owned);
-    return JS_NewString(ctx, v ? v : "");
+    return JS_NewStringLen(ctx, v ? v : "", vlen);
 }
