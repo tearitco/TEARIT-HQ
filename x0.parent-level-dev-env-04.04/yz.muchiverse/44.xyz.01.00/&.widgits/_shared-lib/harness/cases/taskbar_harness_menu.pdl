@@ -87,3 +87,12 @@ RUN | /usr/bin/grep | -qF | execl(op, op, "launcher", house_root, | $HOUSE/_.mon
 EXPECT_EXIT | 0 | the-bar-asks-for-the-launcher
 RUN | /usr/bin/grep | -cF | execl(op, op, "list", house_root | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_taskbar_manager.c
 EXPECT_OUT | 0 | NEGATIVE-the-bar-no-longer-asks-for-the-full-list
+# 2026-11-28 D167: the header CPU cells show the LAST FOUR pid digits (${PID4}) then the % label; WIRING only (the render itself was photographed on the live desk).
+RUN | /usr/bin/grep | -cF | label="${PID4} ${cpu_label}" | $HOUSE/_.monads/_.livedesk-taskbar/khtpm_strip_header.xhtpm
+EXPECT_OUT | 2 | both-cpu-cells-17-and-18-use-PID4-then-the-label
+RUN | /usr/bin/grep | -cF | label="${PID} ${cpu_label}" | $HOUSE/_.monads/_.livedesk-taskbar/khtpm_strip_header.xhtpm
+EXPECT_OUT | 0 | NEGATIVE-no-cell-uses-the-full-pid-any-more
+RUN | /usr/bin/grep | -cF | "PID4" | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_core_render.c
+EXPECT_OUT | 1 | the-renderer-defines-the-PID4-builtin-once
+RUN | /usr/bin/grep | -cF | "%04d", (int)getpid() % 10000 | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_core_render.c
+EXPECT_OUT | 1 | PID4-is-pid-modulo-10000
