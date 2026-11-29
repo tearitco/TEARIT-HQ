@@ -8,7 +8,7 @@ STAGE | 1 | c_nyc | Store in New York City | 1 | 0 | 1 | toggle
 STAGE | 1 | c_rio | Store in Rio de Janeiro | 1 | 0 | 1 | toggle
 STAGE | 1 | c_blr | Store in Bangalore | 1 | 0 | 1 | toggle
 STAGE | 1 | buy | Printers to buy | 1 | 0 | 20 | step
-STAGE | 1 | cd | CD move (dollars) | 100000 | -10000000 | 10000000 | step
+STAGE | 1 | cd | CD move (dollars) | 400000 | 0 | 10000000 | step
 STAGE | 2 | pq | Price O-Queen | 10 | 500 | 4000 | step
 STAGE | 2 | pg | Price O-Qing | 10 | 500 | 4000 | step
 STAGE | 2 | sfn | Sales people | 1 | 0 | 80 | step

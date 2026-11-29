@@ -12,6 +12,9 @@
       <repeat count="${n_a}" bind="a">
         <item id="a${a.#}" class="btn" label="${a.label}" action="'${PKG}/../ops/+x/wu_phone_op.+x' '${a.verb}' '${a.arg}' '${ARG3}'"/>
       </repeat>
+      <repeat count="${n_m}" bind="m">
+        <text label="${m.text}" class="verse"/>
+      </repeat>
     </scrolllist>
     ${PHONE_FOOTER}
   </page>

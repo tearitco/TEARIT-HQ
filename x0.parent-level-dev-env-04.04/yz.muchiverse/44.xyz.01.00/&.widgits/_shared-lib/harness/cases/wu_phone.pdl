@@ -52,19 +52,31 @@ CAPTURE | rows2
 EXPECT_NE | $rows1 | $rows2 | and it wrote a DECIDE row
 # ---- play the real quarter 1 with buttons only
 WRITE | play.sh | export WU_OP=$T/bin/wu_op.+x WU_RULES=$T/rules.pdl WU_STAGES=$T/stages.pdl; while [ -n "$1" ]; do if ! $T/bin/wu_phone_op.+x $1 $2 $T/inst; then echo FAILED $1 $2; fi; shift; shift; done; echo played
-RUN | sh | $T/play.sh | ui_toggle | dg | ui_toggle | c_ams | ui_step | buy:+1 | ui_step | buy:+1 | ui_step | cd:+1 | ui_step | cd:+1 | ui_step | cd:+1 | ui_step | cd:+1 | ui_step | cd:+1 | ui_step | cd:+1 | ui_step | cd:+1 | ui_step | cd:+1
-EXPECT_OUT_IS | played | twelve button presses are accepted (no FAILED line)
+RUN | sh | $T/play.sh | ui_toggle | dg | ui_toggle | c_ams | ui_step | buy:+1 | ui_step | buy:+1 | ui_step | cd:+1 | ui_step | cd:+1
+EXPECT_OUT_IS | played | six button presses are accepted (no FAILED line)
 RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_submit | - | $T/inst
 EXPECT_EXIT | 0 | the quarter is submitted
 EXPECT_HAS | $T/inst/.hq_manager/last.txt | net income -184,000 | HAND: the loss is brand design 60,000 + Amsterdam opening 136,000 - CD interest 12,000 = 184,000 (the real Q1 report)
 EXPECT_HAS | $T/inst/wu/ledger.txt | RESULT\p1\p0\p0\p0\p-184000\p36000\p0 | HAND: cash 36,000 (the real Q1 balance sheet shows 36,001)
 RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
-EXPECT_HAS | $T/inst/.hq_manager/ui.txt | cash 36,000 | the screen shows the new cash after the quarter
-EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Quarter 2 | and the company is in quarter 2
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Cash 36,000 | the screen shows the new cash after the quarter
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | quarter 2 | and the company is in quarter 2
 WRITE | inst/wu/page.txt | decide
 RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
 EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Price O-Queen | quarter 2 opens the price controls
 EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Sales people | and the sales force
+# ---- LAYOUT STABILITY (found on the real window 2026-11-29: a message row that appeared after a press pushed every button down one row, so fixed clicks drifted onto the wrong buttons): the number of rows is the same with and without a message
+RUN | sh | -c | rm -f $T/inst/.hq_manager/last.txt; env WU_OP=$T/bin/wu_op.+x WU_RULES=$T/rules.pdl WU_STAGES=$T/stages.pdl $T/bin/wu_phone_op.+x / / --once $T/inst; grep -c '^i_[0-9]*_text' $T/inst/.hq_manager/ui.txt
+CAPTURE | nrows0
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_step | sfn:+1 | $T/inst
+EXPECT_EXIT | 0 | a step press on the Decide page is accepted
+RUN | sh | -c | env WU_OP=$T/bin/wu_op.+x WU_RULES=$T/rules.pdl WU_STAGES=$T/stages.pdl $T/bin/wu_phone_op.+x / / --once $T/inst; grep -c '^i_[0-9]*_text' $T/inst/.hq_manager/ui.txt
+CAPTURE | nrows1
+EXPECT_EQ | $nrows0 | $nrows1 | the info rows are the same before and after the press, so no button moves
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | is now | and the message did appear (vacuity: the second screen really carries a message)
+RUN | grep | -c | ^i_[0-9]*_text=.*is now | $T/inst/.hq_manager/ui.txt
+EXPECT_OUT_IS | 0 | the message is NOT among the rows above the buttons: it is its own row below them (m_0_text), so it can never move a button
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | m_0_text=
 # ---- submitting with nothing to sell is refused in words: a fresh company, no brand
 MKDIR | inst_b
 RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_new | new | $T/inst_b
@@ -106,7 +118,7 @@ EXPECT_EXIT | 0 | the ledger did not change
 RUN | sh | -c | rm -f $T/inst/.hq_manager/last.txt $T/inst/wu/page.txt; echo gone2
 EXPECT_OUT_IS | gone2 | last.txt and page.txt (a message and a page preference) are deleted
 RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
-EXPECT_HAS | $T/inst/.hq_manager/ui.txt | cash 36,000 | the numbers on screen come from the ledger alone: deleting the message and the page changes none
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Cash 36,000 | the numbers on screen come from the ledger alone: deleting the message and the page changes none
 RUN | cmp | $T/ledger.before | $T/inst/wu/ledger.txt
 EXPECT_EXIT | 0 | and the ledger is still the same bytes
 RUN | find | $T/inst/wu | -type | f
@@ -115,3 +127,11 @@ RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.
 EXPECT_EXIT | 0 | start over is accepted
 EXPECT_EXISTS | $T/inst/wu/ledger-prev-1.txt | the old game is kept as a file
 EXPECT_NOFILE | $T/inst/wu/ledger.txt | and the ledger slot is free for the new company
+# ---- the scorecard opens in quarter 3 (the web page rule): hidden for a quarter-1 company, shown for the finished one (found on the real window: Q1 showed 'Investment in future 1960001')
+WRITE | inst_b/wu/page.txt | check
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst_b
+EXPECT_HAS | $T/inst_b/.hq_manager/ui.txt | If you submit now | the Check page shows the projection in quarter 1
+EXPECT_LACKS | $T/inst_b/.hq_manager/ui.txt | Total Performance | NEGATIVE-the-scorecard-is-hidden-in-quarter-1
+WRITE | inst_r/wu/page.txt | check
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst_r
+EXPECT_HAS | $T/inst_r/.hq_manager/ui.txt | Total Performance | POSITIVE-CONTROL-the-finished-company-shows-the-scorecard

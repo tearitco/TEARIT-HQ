@@ -115,7 +115,7 @@ static void publish(void) {
     { char f[P]; snprintf(f, sizeof f, "%s/last.txt", HQD); FILE *r = fopen(f, "r"); lastmsg[0] = 0; if (r) { if (fgets(lastmsg, sizeof lastmsg, r)) lastmsg[strcspn(lastmsg, "\r\n")] = 0; fclose(r); } }
     if (!have_ledger()) {
         UN += snprintf(UI + UN, sizeof UI - UN, "page_title=WU Sim\n"); info("No company yet."); info("A new company opens like the real first quarter: cash only."); info("The finished O-Qarbon company (quarter 7) is the one to rescue.");
-        if (lastmsg[0]) info("%s", lastmsg); act("new company", "ui_new", "new"); act("finished company (rescue it)", "ui_new", "q6");
+        act("new company", "ui_new", "new"); act("finished company (rescue it)", "ui_new", "q6");
     } else {
         char chk[600]; int vrc = wu("verify", NULL, NULL, chk, sizeof chk);
         if (vrc != 0) { UN += snprintf(UI + UN, sizeof UI - UN, "page_title=WU Sim\n"); info("This ledger does not replay."); info("It was edited, so nothing is shown from it."); info("%.100s", chk); act("start over (the old file is kept)", "ui_restart", "-"); }
@@ -124,9 +124,8 @@ static void publish(void) {
             int q = (int)getd("quarter"); char pg[40]; read_small("page.txt", pg, sizeof pg, "start"); int pi = page_idx(pg); if (!page_ok(pi)) pi = 0;
             char cash[24], cd[24]; commas((long long)llround(getd("cash")), cash, sizeof cash); commas((long long)llround(getd("cd")), cd, sizeof cd);
             UN += snprintf(UI + UN, sizeof UI - UN, "page_title=%s\n", PTITLE[pi]);
-            snprintf(t, sizeof t, "%s  Quarter %d  cash %s  CD %s", !strcmp(get("kind"), "q6") ? "O-Qarbon" : "Your company", q, cash, cd); info("%s", t);
+            snprintf(t, sizeof t, "%s, quarter %d", !strcmp(get("kind"), "q6") ? "O-Qarbon" : "Your company", q); info("%s", t); snprintf(t, sizeof t, "Cash %s   CD %s", cash, cd); info("%s", t);
             if (q > 16) info("The game is over (16 quarters). The ledger is your record.");
-            if (lastmsg[0]) info("%s", lastmsg);
             act("<< previous page", "ui_page", "prev"); { char nx[40]; snprintf(nx, sizeof nx, "%s >>", PTITLE[step_page(pi, 1)]); act(nx, "ui_page", "next"); }
             if (pi == 0) {
                 info("Pages: Decide, Check and submit, Results%s, Help.", page_ok(4) ? ", Rescue lab" : "");
@@ -146,7 +145,7 @@ static void publish(void) {
                 static char pf[4096]; wu("proforma", NULL, NULL, pf, sizeof pf); char *l2 = strchr(pf, '\n'); char *l3 = l2 ? strchr(l2 + 1, '\n') : NULL; if (l2) *l2 = 0; if (l3) *l3 = 0;
                 { char *p = pf; double uq = 0, ug = 0, rev = 0, ni = 0, cs = 0; char *x; if ((x = strstr(p, "uq="))) uq = atof(x + 3); if ((x = strstr(p, "ug="))) ug = atof(x + 3); if ((x = strstr(p, "revenue="))) rev = atof(x + 8); if ((x = strstr(p, "ni="))) ni = atof(x + 3); if ((x = strstr(p, "cash="))) cs = atof(x + 5);
                   char a[24], b[24], c[24]; commas((long long)rev, a, sizeof a); commas((long long)ni, b, sizeof b); commas((long long)cs, c, sizeof c); info("If you submit now: sold %.0f + %.0f bikes, revenue %s, net income %s, cash %s.", uq, ug, a, b, c); }
-                if (l2) { static const char *nm[10] = { "Financial", "Market", "Marketing", "Investment in future", "Wealth", "Human resources", "Asset management", "Manufacturing", "Financial risk", "Reputation" }; char *s = l2 + 1; char *x = strstr(s, "tp="); if (x) info("Total Performance %.4f", atof(x + 3));
+                if (l2 && (q >= 3 || !strcmp(get("kind"), "q6"))) { /* the scorecard opens in quarter 3 (the web page rule; a stage filter, see stages.pdl) */ static const char *nm[10] = { "Financial", "Market", "Marketing", "Investment in future", "Wealth", "Human resources", "Asset management", "Manufacturing", "Financial risk", "Reputation" }; char *s = l2 + 1; char *x = strstr(s, "tp="); if (x) info("Total Performance %.4f", atof(x + 3));
                     for (int i = 0; i < 10; i++) { char key[40]; const char *ks[10] = { "financial=", "market=", "marketing=", "future=", "wealth=", "hr=", "asset=", "mfg=", "risk=", "reputation=" }; snprintf(key, sizeof key, " %s", ks[i]); x = strstr(s, key); if (x) info("  %s  %.3f", nm[i], atof(x + strlen(key))); } }
                 { static char pf2[4096]; wu("proforma", NULL, NULL, pf2, sizeof pf2); char *m = strstr(pf2, "must fix: "); if (m) { m += 10; m[strcspn(m, "\r\n")] = 0; info("MUST FIX: %.150s", m); } else info("Nothing to fix. Ready to submit."); }
                 { char lb[60]; snprintf(lb, sizeof lb, "submit quarter %d", q); act(lb, "ui_submit", "-"); }
@@ -160,7 +159,8 @@ static void publish(void) {
             }
         }
     }
-    UN += snprintf(UI + UN, sizeof UI - UN, "n_i=%d\nn_a=%d\n", NI, NA);
+    /* the message of the last button goes BELOW the buttons (its own repeat in the screen): a message that appears or wraps can never move a button (found on the real window 2026-11-29) */
+    UN += snprintf(UI + UN, sizeof UI - UN, "m_0_text=%s\nn_m=1\nn_i=%d\nn_a=%d\n", lastmsg[0] ? lastmsg : " ", NI, NA);
     char uf[P], tf[P]; snprintf(uf, sizeof uf, "%s/ui.txt", HQD); FILE *fp = fopen(uf, "r"); old[0] = 0; if (fp) { size_t r = fread(old, 1, sizeof old - 1, fp); old[r] = 0; fclose(fp); }
     if (strcmp(old, UI)) { snprintf(tf, sizeof tf, "%s/ui.txt.tmp", HQD); fp = fopen(tf, "w"); if (fp) { fputs(UI, fp); fclose(fp); rename(tf, uf); } }
 }
@@ -175,7 +175,7 @@ static int ui_verb(const char *v, const char *arg, const char *inst) {
     if (!strcmp(v, "ui_new")) {
         if (have_ledger()) { say("A company already exists. Use start over first (your old game is kept)."); return 1; }
         mkdir(WUD, 0755); if (strcmp(arg, "new") && strcmp(arg, "q6")) { say("Unknown company kind."); return 1; } int rc = wu("new", arg, NULL, out, sizeof out); if (rc) { say("Could not start the company."); return 1; }
-        say(!strcmp(arg, "q6") ? "The finished O-Qarbon company is ready at quarter 7. Try to rescue it." : "A new company. Quarter 1 is set-up only: design a brand, schedule a store, place cash in a CD."); put_file("page.txt", "start"); return 0;
+        say(!strcmp(arg, "q6") ? "The finished O-Qarbon company is ready at quarter 7. Try to rescue it." : "A new company has started."); put_file("page.txt", "start"); return 0;
     }
     if (!strcmp(v, "ui_restart")) {
         if (!have_ledger()) { say("There is no company to start over."); return 1; } char to[P]; int n = 1; do { snprintf(to, sizeof to, "%s/ledger-prev-%d.txt", WUD, n++); } while (!access(to, F_OK) && n < 1000);
