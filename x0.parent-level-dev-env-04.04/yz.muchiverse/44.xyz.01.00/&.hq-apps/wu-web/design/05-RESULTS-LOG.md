@@ -1,5 +1,9 @@
 # Results log (OBS = I ran it and read the output)
 
+## 2026-11-28 deck
+- Ten real photographs opened and read (new-game start, final check blocking, Q1 result -168,000, Q2 price page, scorecard, competitors, rescue lab, model self-test 21/21, assumptions, GitHub design folder). Found and fixed two page defects while photographing: new-game price page said "Q6 price"; lab table clipped (labels now wrap).
+- Audio verification is in the build report (see the XO folder note in D20).
+
 ## 2026-11-28 third pass: new-game experience
 - Engine self-tests now 21/21 (added: new-game Q1 loss exactly 168,000 with 2 stores, 2 printers, CD 800,000 and two brands; Q1 cash 52,000; a CONTROL that skipping brand design changes the quarter by exactly 60,000; Q2 auto stock 500,000 with the 2 scheduled stores running at 2 x 34,000; a CONTROL that with no brand ever designed Q2 sells 0 vs 80).
 - Browser drive test: 25 checks, all PASS, including: Q1 menu has no price / ads / hire / scorecard / competitors / lab; bottom bar has no revenue or Total Performance in Q1; Submit blocked until a brand is designed; all 7 tasks tick; Q1 loses exactly 168,000; Q2 opens price / ads / hire, still hides scorecard and web; Submit blocked until prices are set; Q3 opens web and reports; balance sheet balances every quarter; R&D opens from Q4.
