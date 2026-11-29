@@ -1,5 +1,11 @@
 # Results log (OBS = I ran it and read the output)
 
+## 2026-11-28 third pass: new-game experience
+- Engine self-tests now 21/21 (added: new-game Q1 loss exactly 168,000 with 2 stores, 2 printers, CD 800,000 and two brands; Q1 cash 52,000; a CONTROL that skipping brand design changes the quarter by exactly 60,000; Q2 auto stock 500,000 with the 2 scheduled stores running at 2 x 34,000; a CONTROL that with no brand ever designed Q2 sells 0 vs 80).
+- Browser drive test: 25 checks, all PASS, including: Q1 menu has no price / ads / hire / scorecard / competitors / lab; bottom bar has no revenue or Total Performance in Q1; Submit blocked until a brand is designed; all 7 tasks tick; Q1 loses exactly 168,000; Q2 opens price / ads / hire, still hides scorecard and web; Submit blocked until prices are set; Q3 opens web and reports; balance sheet balances every quarter; R&D opens from Q4.
+- Found while testing: in Q1 the share formula divided 0 by 0 (no sales, rivals at 0) and the 402 "ad production" constant was charged with no ads; both fixed.
+- Screenshots read: Getting started and Brand management for a new company.
+
 ## 2026-11-28 second pass: demand screens
 - Read Demand Projection, Brand Judgment, Ad Copy Judgment, Sales, Results of Previous Quarter, Competitive Capacities. They give structure (judgments are per segment; Q2 was capacity-limited with 56% stock-out) but NOT the demand function: the charts and the projection formula did not survive the PDF text.
 - **Found and fixed an off-by-one:** the sim's Quarter N screens show quarter N-1. The rival series is now Q2 = 57/288/290/252, Q3 = 402/914/826/1356. Q6 and the whole replay are unchanged (self-test 16/16 still pass).

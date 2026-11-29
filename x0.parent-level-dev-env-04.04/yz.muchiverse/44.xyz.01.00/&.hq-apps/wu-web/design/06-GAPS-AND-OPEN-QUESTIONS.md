@@ -15,3 +15,11 @@ Three market segments (Recreation, Mountain, Speed) and cities (New York, Amster
 3. Add the three segments and the two target-segment shares (Market Performance uses them).
 4. Replace rival growth with the actual per-quarter rival numbers if more profiles exist.
 5. Then port the engine into the house (a C op + event pages per the house rules: every rule is an op, the ledger is the authority). The engine's pure functions are the spec.
+
+## New-game gaps (2026-11-28 third pass)
+- The real Q1 expense lines (store 136,000, brand design 60,000, loss 184,000) are not reproduced exactly: the model charges 60,000 to open a store and 34,000 a quarter to run it. The Q1 / Q2 store expense in the reports (136,000 / 134,000) with 1-2 stores suggests ~68,000 per store early; reconcile from the Open Stores screens.
+- Q2 menu items not built: employee survey plan, inspection of key components (shown as the Quality page without choices), purchase of market research (no screen), a second store for Q3 is the Stores page only.
+- Market research screens (price willing to pay, market potential, industry news Q1) lost their charts in the PDFs; only the customer-needs table is shown.
+- Brand names, several brands per segment, brand attributes (customer needs) are not designable.
+- Hire sales people is a total count, not per city.
+- Segments and cities remain unmodelled; the Strategy page records the two target segments but the model does not use them.

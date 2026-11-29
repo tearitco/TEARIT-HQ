@@ -4,7 +4,7 @@
 `node design/selftest-node.js` extracts `<script id="engine">` from `docs/index.html`, runs `selfTests()` and prints PASS / FAIL per check. Exit code 1 on any FAIL.
 
 ## Browser drive test
-`google-chrome --headless=new --no-sandbox --allow-file-access-from-files --virtual-time-budget=8000 --dump-dom "file://$PWD/design/test-drive.html"` and read the `<pre id="o">` block. It iframes `../docs/index.html`, calls the page's own functions and prints PASS / FAIL lines. Use a FRESH `--user-data-dir` each time: the page autosaves to `localStorage` and a reused profile starts in an old game (a stale profile once gave screenshots of the wrong game).
+`google-chrome --headless=new --no-sandbox --allow-file-access-from-files --virtual-time-budget=8000 --dump-dom "file://$PWD/design/test-drive.html"` and read the `<pre id="o">` block. It iframes `../docs/index.html`, calls the page's own functions and prints PASS / FAIL lines (25 checks: finished game, save/load, the whole new-game Q1 to Q6 path, lab, every page). Use a FRESH `--user-data-dir` each time: the page autosaves to `localStorage` and a reused profile starts in an old game (a stale profile once gave screenshots of the wrong game).
 Screenshots: `--screenshot=out.png "file://.../docs/index.html#bsc"` (`#<page>` deep-links any page; `#lab` also runs the lab).
 
 ## Save format (`WU-SAVE v2`)

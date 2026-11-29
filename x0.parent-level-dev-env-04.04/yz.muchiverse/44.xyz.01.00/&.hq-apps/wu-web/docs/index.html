@@ -41,6 +41,7 @@ svg text{font:11px sans-serif;fill:#3b4a58}
 <div id="pf"></div>
 
 <script id="engine">
+
 /* ===== WU engine v3: pure functions, no DOM. Tested under node. =====
    FROM THE REPORTS (exact): scorecard formulas (Total Performance = product of 10 indicators), overtime table, ill-will rule,
    printer/labor/overhead/excess-capacity/depreciation/store/CD/emergency-loan numbers, loan-shark shares at 100.
@@ -50,7 +51,7 @@ var DIAL0={x0:3000000,decay:0.4,wtp:0.10,elD:0.6,elU:3,repExp:1.5,tax:0.30,em:0.
 var BASE={pq:1269,pg:1399};
 var BR={q:{mat:190,w:0.8,name:'O-Queen'},g:{mat:332,w:0.2,name:'O-Qing'}};
 var K={labor:47,ovh:17,exRate:64.242,qual:62.14,ship:15.54,rebate:0.004415,printerCost:240000,printerUnits:520,life:24,storeCost:34000,storeOpen:60000,
-  featCost:40000,prod0:0.684,rep0:55,cashMin:300000,shareK:1.84,bj0:64.5,adj0:76.5,sfFactor:1.04461,hire:3000,lay:4000,warr:0.358,payRef:17176,payBase:13134,adBase:402};
+  featCost:40000,designCost:30000,prod0:0.684,rep0:55,cashMin:300000,shareK:1.84,bj0:64.5,adj0:76.5,sfFactor:1.04461,hire:3000,lay:4000,warr:0.358,payRef:17176,payBase:13134,adBase:402};
 var OTM={cap:[1,687/617,749/617,804/617,851/617],cost:[1,1.122,1.235,1.343,1.449],lost:[0,0.0099,0.0289,0.0521,0.0795]};
 var MED=[['ins','Regional inserts (newspaper)',1500,25],['leis','Leisure & Entertainment magazines',4000,10],['hlth','Health & Fitness magazines',3000,4],['bike','Biking magazines',2500,8],['sprt','Sport magazines',3500,3],['biz','Business magazines',5000,2],['nv','New Venture magazines',3000,6]];
 var RIVN=['THE GOOD BIKE','Thunder Bike','BIK3D','Back to Bike'];
@@ -66,9 +67,9 @@ function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
 function prod(comp){return Math.min(0.95,K.prod0*Math.pow(comp,0.6));}
 function rel(s){return Math.min(98,55+18*(s.sysC||0)/105000);}
 function payRatio(comp){return K.payBase*comp/K.payRef;}
-function baseDraft(){var d={pq:1269,pg:1399,prq:1,prg:2,split:80,adinv:0,pages:2,osem:2000,psem:42,social:1,sfn:27,sfpay:30974,comp:1,stores:4,op:82.5,ot:0,research:15000,rdf:0,sysimp:0,buy:0,equity:0,cd:0,borrow:0,repay:0};
+function baseDraft(){var d={pq:1269,pg:1399,prq:1,prg:2,split:80,adinv:0,dq:0,dg:0,pages:2,osem:2000,psem:42,social:1,sfn:27,sfpay:30974,comp:1,stores:4,op:82.5,ot:0,research:15000,rdf:0,sysimp:0,buy:0,equity:0,cd:0,borrow:0,repay:0};
   MED.forEach(function(m){d['m_'+m[0]]=m[3];});return d;}
-function exps(d,s){var med=K.adBase;MED.forEach(function(m){med+=m[2]*(d['m_'+m[0]]||0);});
+function exps(d,s){var med=0;MED.forEach(function(m){med+=m[2]*(d['m_'+m[0]]||0);});if(med>0)med+=K.adBase;
   var net=d.pages*1000+d.osem+d.psem+d.social*1500,hire=Math.max(0,d.sfn-s.sfn)*K.hire,lay=Math.max(0,s.sfn-d.sfn)*K.lay;
   return {adsReach:med,ads:med+(d.adinv||0),net:net,sf:d.sfn*d.sfpay/4*K.sfFactor+hire+lay};}
 function spendOf(b,x,d,DI){var sp=d.split/100;return x.adsReach*(b==='q'?sp:1-sp)+BR[b].w*(x.sf+DI.netW*x.net);}
@@ -76,16 +77,16 @@ function priceG(p,key,DI){var W=BASE[key]*(1+DI.wtp);return p<=W?Math.min(1.25,M
 function priceF(p,key,DI){return priceG(p,key,DI)/priceG(BASE[key],key,DI);}
 function rivals(q){if(q<=6)return RIVQ[q];var g=Math.pow(1.03,q-6);return RIVQ[6].map(function(x){return x*g;});}
 function startState(kind){
-  if(kind==='new')return {q:1,cash:1500000,cd:0,em:0,conv:0,stock:1500000,shares:15000,ls:0,re:0,loss:0,printers:0,gross:0,accDep:0,stores:0,rep:60,awq:0,awg:0,lost:0,feat:0,sfn:0,sysC:0,adj:60,morale:65,cFut:0,cNet:0};
-  var s={q:7,cash:786387,cd:799999,em:0,conv:0,stock:5000000,shares:50000,ls:2185,re:-1313614,loss:1313614,printers:10,gross:2400000,accDep:300000,stores:4,rep:55,awq:0,awg:0,lost:0,feat:0,sfn:27,sysC:105000,adj:K.adj0,morale:65,cFut:1088556,cNet:2866607};
+  if(kind==='new')return {q:1,cash:1500000,cd:0,em:0,conv:0,stock:1500000,shares:15000,ls:0,re:0,loss:0,printers:0,gross:0,accDep:0,stores:0,rep:60,awq:0,awg:0,lost:0,feat:0,sfn:0,sysC:0,adj:60,morale:65,cFut:0,cNet:0,bq:0,bg:0,auto:1,vc:0};
+  var s={q:7,cash:786387,cd:799999,em:0,conv:0,stock:5000000,shares:50000,ls:2185,re:-1313614,loss:1313614,printers:10,gross:2400000,accDep:300000,stores:4,rep:55,awq:0,awg:0,lost:0,feat:0,sfn:27,sysC:105000,adj:K.adj0,morale:65,cFut:1088556,cNet:2866607,bq:1,bg:1,auto:0,vc:2500000};
   var bd=baseDraft(),x=exps(bd,s);s.awq=spendOf('q',x,bd,DIAL0)/(1-DIAL0.decay);s.awg=spendOf('g',x,bd,DIAL0)/(1-DIAL0.decay);return s;}
 function calibrate(DI){var bd=baseDraft(),s=startState('q6'),x=exps(bd,s),A={};
   [['q',434],['g',113]].forEach(function(t){var S=spendOf(t[0],x,bd,DI)/(1-DI.decay);A[t[0]]=t[1]/(1-Math.exp(-S/DI.x0));});return A;}
 function demandOf(s,d,DI,A){var o={tot:0},x=exps(d,s),R=rivals(s.q),sr=R.reduce(function(a,b){return a+b;},0),a={},sa=sr;
   ['q','g'].forEach(function(b){var S=spendOf(b,x,d,DI)+DI.decay*s['aw'+b],reach=1-Math.exp(-S/DI.x0);
-    var repF=Math.min(1.6,Math.pow(s.rep/K.rep0,DI.repExp)),storeF=0.5+0.5*Math.min(d.stores,5)/4,featF=1+DI.featW*Math.min(6,s.feat||0),adF=(s.adj||K.adj0)/K.adj0;
-    var f=priceF(b==='q'?d.pq:d.pg,b==='q'?'pq':'pg',DI)*repF*storeF*featF*adF*(1-s.lost/2);a[b]=A[b]*reach*f;sa+=a[b];o[b]={S:S};});
-  var a0=sr+547,T=a0*Math.pow(sa/a0,DI.mkt);['q','g'].forEach(function(b){o[b].dem=a[b]*T/sa;o.tot+=o[b].dem;});o.share=o.tot/T;o.T=T;o.rivals=R;o.x=x;return o;}
+    var repF=Math.min(1.6,Math.pow(s.rep/K.rep0,DI.repExp)),storeF=0.5+0.5*Math.min(s.stores,d.stores,5)/4,featF=1+DI.featW*Math.min(6,s.feat||0),adF=(s.adj||K.adj0)/K.adj0;
+    var f=priceF(b==='q'?d.pq:d.pg,b==='q'?'pq':'pg',DI)*repF*storeF*featF*adF*(1-s.lost/2);a[b]=((b==='q'?s.bq:s.bg)?1:0)*A[b]*reach*f;sa+=a[b];o[b]={S:S};});
+  var a0=sr+547,sg=Math.max(sa,1e-9),T=a0*Math.pow(sg/a0,DI.mkt);['q','g'].forEach(function(b){o[b].dem=a[b]*T/sg;o.tot+=o[b].dem;});o.share=o.tot/T;o.T=T;o.rivals=R;o.x=x;return o;}
 /* the ten indicators, exactly as the Q7 report states them */
 function scoreCalc(i){var c={};
   c.fp=((i.npco+i.gp)/2)/i.shares;c.mp=(i.avgShare/100)*(i.served/100);c.me=(i.bj/100+i.adj/100)/2;c.inf=(i.cumFut/i.cumNet)*10+1;
@@ -103,8 +104,8 @@ function step(s0,d,DI,A){
   uq=Math.round(uq);ug=Math.round(ug);var sold=uq+ug,short=Math.max(0,dt-sold);
   r.uq=uq;r.ug=ug;r.dem=Math.round(dt);r.eff=Math.round(eff);r.planned=Math.round(planned);r.pr=pr;r.share=dm.share;r.mkt=Math.round(dm.T);r.ot=h;
   r.revenue=uq*d.pq+ug*d.pg;r.rebates=r.revenue*K.rebate;r.cogs=uq*(BR.q.mat+lab+K.ovh)+ug*(BR.g.mat+lab+K.ovh);
-  r.rd=Math.max(0,Math.round(d.rdf||0))*K.featCost;r.quality=K.qual*sold*Math.pow(K.prod0/pr,2)*(73/rl);r.sysimp=Math.max(0,d.sysimp||0);
-  r.ads=x.ads;r.net=x.net;r.sf=x.sf;var opened=Math.max(0,d.stores-s.stores);r.store=d.stores*K.storeCost+opened*K.storeOpen;
+  var dn={q:(!s.bq&&d.dq)?1:0,g:(!s.bg&&d.dg)?1:0};r.rd=Math.max(0,Math.round(d.rdf||0))*K.featCost+(dn.q+dn.g)*K.designCost;r.quality=K.qual*sold*Math.pow(K.prod0/pr,2)*(73/rl);r.sysimp=Math.max(0,d.sysimp||0);
+  r.ads=x.ads;r.net=x.net;r.sf=x.sf;var opened=Math.max(0,d.stores-s.stores),opStores=Math.min(s.stores,d.stores);r.store=opStores*K.storeCost+opened*K.storeOpen;
   r.research=d.research;r.shipping=K.ship*sold;r.excess=Math.max(0,eff-sold)*K.exRate*((lab+K.ovh)/(K.labor+K.ovh));r.dep=printers*K.printerCost/K.life;
   var cdMove=Math.max(-s.cd,d.cd),cdEnd=s.cd+cdMove,borrow=clamp(d.borrow,0,Math.max(0,DI.convMax-s.conv)),repay=clamp(d.repay,0,s.conv);
   r.intInc=DI.cd*cdEnd;r.intChg=DI.em*s.em+DI.conv*s.conv;
@@ -112,12 +113,12 @@ function step(s0,d,DI,A){
   var pt=gp-exp+r.intInc-r.intChg,loss=s.loss,tax=0;
   if(pt<0)loss+=-pt;else{var use=Math.min(loss,pt);loss-=use;tax=DI.tax*(pt-use);}
   r.tax=tax;r.ni=pt-tax;r.gp=gp;r.opp=gp-exp;
-  var capex=Math.max(0,Math.round(d.buy))*K.printerCost,equity=Math.max(0,d.equity);
+  var capex=Math.max(0,Math.round(d.buy))*K.printerCost,autoEq=(s.auto&&(s.q===2||s.q===3))?500000:0,equity=(s.q>=4?Math.max(0,d.equity):0)+autoEq;
   var cash=s.cash+pt+r.dep-tax-capex+equity+borrow-repay-s.em-cdMove,emNew=0;if(cash<0){emNew=-cash;cash=0;}
   r.capex=capex;r.equity=equity;r.cdMove=cdMove;r.borrow=borrow;r.repay=repay;r.emNew=emNew;
   var lost=dt>0?short/dt:0,ns=clone(s);
   ns.q=s.q+1;ns.cash=cash;ns.cd=cdEnd;ns.em=emNew;ns.conv=s.conv+borrow-repay;ns.stock=s.stock+equity;ns.shares=s.shares+equity/100;ns.ls=(s.ls||0)+emNew/100;
-  ns.re=s.re+r.ni;ns.loss=loss;ns.printers=printers+Math.max(0,Math.round(d.buy));ns.gross=s.gross+capex;ns.accDep=s.accDep+r.dep;ns.stores=d.stores;
+  ns.re=s.re+r.ni;ns.loss=loss;ns.printers=printers+Math.max(0,Math.round(d.buy));ns.gross=s.gross+capex;ns.accDep=s.accDep+r.dep;ns.stores=d.stores;ns.bq=(s.bq||dn.q)?1:0;ns.bg=(s.bg||dn.g)?1:0;
   ns.feat=Math.min(6,(s.feat||0)+Math.max(0,Math.round(d.rdf||0)));ns.sfn=d.sfn;ns.sysC=(s.sysC||0)+r.sysimp;ns.adj=Math.min(95,(s.adj||K.adj0)+(d.adinv||0)/5000);
   ns.awq=dm.q.S;ns.awg=dm.g.S;ns.lost=lost;
   var ratio=payRatio(d.comp),mt=clamp(65+30*(ratio-0.765),30,95);ns.morale=clamp((s.morale||65)+0.5*(mt-(s.morale||65)),30,95);
@@ -163,8 +164,8 @@ function selfTests(){var DI=clone(DIAL0),A=calibrate(DI),out=[],s6=startState('q
   T('Q6 excess-capacity cost within 1% of 153,411',Math.abs(r.excess/153411-1)<0.01,Math.round(r.excess));
   T('Q6 advertising 148,402, internet 5,542, sales force 218,393 rebuilt from media / pages / people',Math.abs(r.ads-148402)<1&&Math.abs(r.net-5542)<1&&Math.abs(r.sf-218393)<30,Math.round(r.ads)+' / '+Math.round(r.net)+' / '+Math.round(r.sf));
   T('Q6 net income within 1% of -256,522',Math.abs(r.ni/-256522-1)<0.01,Math.round(r.ni));
-  var wrong=baseDraft();wrong.stores=3;var w=step(s6,wrong,DI,A).r;
-  T('CONTROL: a wrong input (3 stores) must FAIL the net-income check',!(Math.abs(w.ni/-256522-1)<0.01),'net income '+Math.round(w.ni));
+  var wrong=baseDraft();wrong.pq=1459;wrong.pg=1599;var w=step(s6,wrong,DI,A).r;
+  T('CONTROL: a wrong input (prices +15%) must FAIL the net-income check',!(Math.abs(w.ni/-256522-1)<0.01),'net income '+Math.round(w.ni));
   var rep={npco:-146702,gp:550715,shares:52185,avgShare:2.5,served:100,bj:64.5,adj:76.5,cumFut:1088556,cumNet:2866607,stock:5000000,re:-1313614,compSat:77.81,turn:33,morale:65,netRevInt:717704,assets:3686386,rel:73,used:547/2935*100,otPct:0,debt:0,rep:55.1};
   var sc=scoreCalc(rep),pdf=[3.871,0.025,0.705,4.797,0.737,0.701,0.195,0.136,1.0,0.551],bad=[];sc.v.forEach(function(v,i){if(Math.abs(v/pdf[i]-1)>0.015)bad.push(COMPN[i]+' '+v.toFixed(3));});
   T('scorecard: the Q7 report inputs reproduce all ten indicators within 1.5%',bad.length===0,bad.join('; ')||'ten of ten');
@@ -181,6 +182,15 @@ function selfTests(){var DI=clone(DIAL0),A=calibrate(DI),out=[],s6=startState('q
   var h5=h[5];T('stored Q6 balance sheet balances',Math.abs(h5.cash+h5.cd+h5.nfa-(h5.conv+h5.emLoan+h5.stockEq+h5.re))<2,'ok');
   var so=baseDraft();so.ot=4;var big=baseDraft();big.op=100;var a1=step(s6,big,DI,A).r,so2=baseDraft();so2.op=5;so2.ot=4;var a2=step(s6,so2,DI,A).r,so3=baseDraft();so3.op=5;var a3=step(s6,so3,DI,A).r;
   T('overtime: at 5% capacity, 4 overtime hours sell more bikes than none (table 617 -> 851)',a2.uq+a2.ug>a3.uq+a3.ug,(a3.uq+a3.ug)+' -> '+(a2.uq+a2.ug));
+  /* new-game quarter 1: set-up only */
+  var n1=startState('new'),q1=baseDraft();q1.dq=1;q1.dg=1;q1.stores=2;q1.buy=2;q1.cd=800000;q1.sfn=0;q1.sfpay=30974;q1.research=0;q1.op=100;MED.forEach(function(m){q1['m_'+m[0]]=0;});q1.pages=0;q1.osem=0;q1.psem=0;q1.social=0;q1.pq=0;q1.pg=0;
+  var o1=step(n1,q1,DI,A),r1=o1.r;
+  T('new game Q1: no sales and the loss is exactly brand design 60,000 + two store openings 120,000 - CD interest 12,000',r1.revenue===0&&Math.abs(r1.ni+168000)<1,'revenue '+r1.revenue+', net income '+Math.round(r1.ni));
+  T('new game Q1: cash 1,500,000 - 180,000 - 480,000 (printers) - 800,000 (CD) + 12,000 interest = 52,000',Math.abs(r1.cash-52000)<1,Math.round(r1.cash));
+  var q1b=clone(q1);q1b.dq=0;q1b.dg=0;var o1b=step(n1,q1b,DI,A);T('CONTROL: without designing brands the same quarter costs 60,000 less',Math.abs((o1b.r.ni-r1.ni)-60000)<1,Math.round(o1b.r.ni-r1.ni));
+  var q2=clone(q1);q2.dq=0;q2.dg=0;q2.buy=0;q2.cd=0;q2.stores=2;q2.pq=1269;q2.pg=1399;q2.sfn=8;q2.m_leis=4;q2.pages=2;var o2=step(o1.s,q2,DI,A);
+  T('new game Q2: 500,000 stock sold automatically; the 2 stores scheduled in Q1 are open and cost 2 x 34,000 to run',o2.r.equity===500000&&Math.abs(o2.r.store-68000)<1,'equity '+o2.r.equity+', store cost '+Math.round(o2.r.store));
+  var q2n=clone(q2);var u1=clone(o1.s);u1.bq=0;u1.bg=0;var o2n=step(u1,q2n,DI,A);T('CONTROL: if no brand was ever designed, Q2 sells nothing',o2n.r.uq+o2n.r.ug===0&&o2.r.uq+o2.r.ug>0,(o2.r.uq+o2.r.ug)+' vs '+(o2n.r.uq+o2n.r.ug));
   return out;}
 function fnv(str){var h=0x811c9dc5;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=(h*0x01000193)>>>0;}return ('00000000'+h.toString(16)).slice(-8);}
 function enc(o){return Object.keys(o).map(function(k){return k+'='+o[k];}).join('|');}
@@ -200,6 +210,7 @@ if(typeof module!=='undefined')module.exports={DIAL0,BASE,K,step,calibrate,baseD
 </script>
 
 <script id="ui">
+
 var $=function(s){return document.querySelector(s);};
 function fmt(n){return n==null||isNaN(n)?'-':Math.round(n).toLocaleString('en-US');}
 function f2(n,d){return n==null||isNaN(n)?'-':(+n).toFixed(d==null?2:d);}
@@ -356,6 +367,106 @@ function applyLoaded(L){G={name:L.name,scenario:L.scenario,s:L.s,d:L.d,di:L.di,n
 function doLoad(f){if(!f)return;var rd=new FileReader();rd.onload=function(){try{var L=loadText(rd.result);
   if(L.edited&&!confirm('The checksum does not match: this file was edited. Load it anyway?')){$('#fmsg').innerHTML='<span class="warn">Load cancelled.</span>';return;}applyLoaded(L);}
   catch(e){$('#fmsg').innerHTML='<span class="bad">Could not load: '+e.message+'</span>';}};rd.readAsText(f);}
+/* ===== New-game experience (2026-11-28): the menu and the figures follow the quarter, like the real sim =====
+   Q1 set-up only (no sales, no price, no ads); Q2 test market; Q3 internet + reports; Q4 R&D, investors, expansion.
+   The finished-game rescue keeps the whole menu. */
+PAGES=[['g','Start here'],['start','Getting started: this quarter'],
+ ['g','Corporate'],['company','Company name, personal goals'],['research','Market research'],['strategy','Goals and strategy'],
+ ['g','Reports'],['news','Industry news, top concerns'],['mshare','Market share and sales'],['comp','Competitors\' profiles'],['impact','Demand impact factors'],['bsc','Balanced scorecard'],['standings','Players\' standings'],['ratios','Financial ratios, reputation'],['graphs','Strategic graphs'],
+ ['g','Human Resources'],['hr','Employee compensation'],['hire','Hire sales people'],
+ ['g','Marketing'],['brand','Brand management (design)'],['price','Set price and priority'],['ads','Advertising and media placement'],['web','Web pages, search, social media'],['channel','Sales channel (stores)'],
+ ['g','Manufacturing'],['mfg','Set fixed capacity'],['opcap','Operating capacity and overtime'],['quality','Quality, system improvement'],
+ ['g','Accounting'],['acct','Cash flow, income statement, balance sheet'],['g','Finance'],['fin','Stock, CD, loans'],
+ ['g','Decide'],['summary','Summary of decisions'],['check','Final check and submit'],['results','Last quarter results'],
+ ['g','Rescue'],['lab','Rescue lab (compare plans)'],['g','Game'],['model','Model, assumptions, self-test'],['file','New game, save, load']];
+var S1P=['start','company','research','strategy','hr','brand','channel','mfg','acct','fin','summary','check','results','model','file'];
+var S2P=S1P.concat(['news','price','ads','hire','opcap','quality']);
+var S3P=S2P.concat(['web','mshare','comp','impact','bsc','ratios','standings','graphs']);
+function isFinished(){return /^finished/.test(G.scenario||'');}
+function stage(){if(isFinished())return 9;var q=G.s.q;return q<=1?1:q===2?2:q===3?3:4;}
+function allowed(){var st=stage();return st===9?null:st===1?S1P:st===2?S2P:S3P;}
+function blankDraft(){var d=baseDraft();d.pq=0;d.pg=0;MED.forEach(function(m){d['m_'+m[0]]=0;});d.pages=0;d.osem=0;d.psem=0;d.social=0;d.sfn=0;d.sfpay=30974;d.comp=1;d.stores=0;d.op=100;d.ot=0;d.research=0;d.buy=0;d.dq=0;d.dg=0;d.split=80;return d;}
+function newGame(kind){DI=clone(DIAL0);A=calibrate(DI);
+  if(kind==='new'){G={name:'My Company',scenario:'new game',s:startState('new'),d:blankDraft(),di:clone(DI),notes:'',goals:{},hist:[]};page='start';}
+  else{G={name:'O-Qarbon',scenario:'finished game O-Qarbon, continue from Q7',s:startState('q6'),d:baseDraft(),di:clone(DI),notes:'Rescue run: the company that lost 1.3M in six quarters.',goals:{},hist:history0()};page='summary';}
+  lastRes=null;labRes=null;draw();}
+function draw(){var al=allowed();if(al&&al.indexOf(page)<0)page=al[0];
+  $('#hdr').textContent=G.name+'   Quarter '+Math.min(G.s.q,DI.maxQ)+(lock()?' (game over)':'');
+  var out='',pendingG=null;PAGES.forEach(function(p){if(p[0]==='g'){pendingG=p[1];return;}if(al&&al.indexOf(p[0])<0)return;if(pendingG){out+='<div class="g">'+pendingG+'</div>';pendingG=null;}out+='<a class="'+(page===p[0]?'on':'')+'" onclick="go(\''+p[0]+'\')">'+p[1]+'</a>';});
+  $('#nav').innerHTML=out;var v=VIEW[page]();v=v.replace(/<h2>(.*?)<\/h2>/,'<div class="ph"><h2>$1</h2><span>'+G.name+'&nbsp;&nbsp;&nbsp;Quarter '+Math.min(G.s.q,DI.maxQ)+'</span></div>');$('#main').innerHTML=v;pf();}
+function designed(){return {q:G.s.bq||G.d.dq?1:0,g:G.s.bg||G.d.dg?1:0};}
+function issues(r){var w=[],st=stage(),ds=designed(),d=G.d,s=G.s;
+  if(st===1||st===2||st===3||st===4||st===9){
+    if(st!==9&&ds.q+ds.g===0)w.push(['bad','Design at least one brand (30,000 each) before you can sell anything.',1]);
+    else if(st!==9&&ds.q+ds.g===1&&s.q<=2)w.push(['warn','You target two segments: design a brand for each.',0]);}
+  if(st>=2&&st!==9){if(ds.q&&!(d.pq>0))w.push(['bad','Set a price for O-Queen.',1]);if(ds.g&&!(d.pg>0))w.push(['bad','Set a price for O-Qing.',1]);
+    if(s.printers===0)w.push(['warn','You have no printers yet, so nothing can be built this quarter (printers bought last quarter arrive now).',0]);
+    if(d.sfn===0)w.push(['warn','No sales people hired.',0]);var x=exps(d,s);if(x.ads<=0)w.push(['warn','No ads placed: few customers will hear of you.',0]);}
+  if(st===1){if(d.stores+s.stores<1)w.push(['warn','No bike store scheduled: a store takes a full quarter to open, so you could not sell next quarter.',0]);
+    if(s.printers+Math.round(d.buy)<1)w.push(['warn','No production facility: buy printers now so they are ready next quarter.',0]);}
+  if(r.cash+r.cd<K.cashMin&&(st<=2||st===9))w.push([st<=2?'bad':'warn','Cash + CD would be '+fmt(r.cash+r.cd)+': keep at least '+fmt(K.cashMin)+' (the sim requires it).',st<=2?1:0]);
+  else if(r.cash+r.cd<K.cashMin)w.push(['warn','Cash + CD is below the '+fmt(K.cashMin)+' minimum.',0]);
+  if(r.dem>r.eff+1&&s.printers>0)w.push(['warn','Capacity-limited: '+fmt(r.dem-r.eff)+' bikes of demand cannot be built (stock-out, ill will next quarter).',0]);
+  if(r.emNew>0)w.push(['bad','Cash short: emergency loan of '+fmt(r.emNew)+' at '+pc(DI.em)+' a quarter; it also issues '+fmt(r.emNew/100)+' loan-shark shares that dilute Financial Performance for good.',0]);
+  if(r.used<50&&r.eff>0&&st>=3)w.push(['warn','Only '+f2(r.used,0)+'% of operating capacity is used: excess capacity cost '+fmt(r.excess)+' and a low Manufacturing Productivity indicator.',0]);
+  if(r.ni<0&&st>=3)w.push(['warn','This draft loses '+fmt(-r.ni)+' this quarter.',0]);return w;}
+function pf(){var o=projection(),r=o.r,st=stage(),w=issues(r),b=w.filter(function(x){return x[2];}).length,cc=r.cash+r.cd;
+  var s='<b>Quarter '+G.s.q+':</b> cash after your decisions <b>'+fmt(r.cash)+'</b> + CD '+fmt(r.cd)+' = <b class="'+(cc<K.cashMin?'bad':'ok')+'">'+fmt(cc)+'</b> <span class="note">(keep at least '+fmt(K.cashMin)+')</span>';
+  if(st>=2)s+=' &middot; bikes '+fmt(r.uq+r.ug)+' &middot; revenue '+fmt(r.revenue)+' &middot; net income <b'+cls(r.ni)+'>'+fmt(r.ni)+'</b>';
+  if(st>=3)s+=' &middot; capacity used '+f2(r.used,0)+'% &middot; <b>Total Performance '+f2(r.sTP,3)+'</b>';
+  if(b)s+=' &middot; <span class="bad">'+b+' thing'+(b>1?'s':'')+' to fix before you can submit</span>';else if(w.length)s+=' &middot; <span class="warn">'+w.length+' warning'+(w.length>1?'s':'')+' (Final check)</span>';$('#pf').innerHTML=s;}
+function submitQ(){if(lock())return;var r0=projection().r,bl=issues(r0).filter(function(x){return x[2];});if(bl.length){go('check');return;}
+  var d=clone(G.d),o=step(G.s,d,DI,A);o.r.pq=d.pq;o.r.pg=d.pg;lastRes=o.r;G.hist.push(Object.assign({},o.r));G.s=o.s;
+  ['buy','equity','cd','borrow','repay','rdf','sysimp','adinv','dq','dg'].forEach(function(k){G.d[k]=0;});labRes=null;autoKeep();go('results');}
+function tasks(){var st=stage(),s=G.s,d=G.d,ds=designed(),r=projection().r,x=exps(d,s),ok=r.cash+r.cd>=K.cashMin,L=[];
+  if(st===1){L=[['Name your company',!!G.goals.named,'company'],['Review the market research',!!G.goals.seenResearch,'research'],['Set your goals and strategy, and pick two target segments',!!(G.goals.mission||G.goals.seg1),'strategy'],['Design a brand for each target segment (30,000 each)',ds.q&&ds.g,'brand'],['Schedule your first bike store (it takes a full quarter to open)',d.stores>=1,'channel'],['Set up a production facility: buy printers (ready next quarter)',s.printers+Math.round(d.buy)>=1,'mfg'],['Keep at least 300,000 in cash plus certificate of deposit',ok,'fin']];}
+  else if(st===2){L=[['Finish any brand design you skipped',ds.q&&ds.g,'brand'],['Set the price of each brand',(!ds.q||d.pq>0)&&(!ds.g||d.pg>0),'price'],['Place ads in the media',x.ads>0,'ads'],['Hire sales and service people',d.sfn>0,'hire'],['Set pay for your employees',true,'hr'],['Schedule production (operating capacity)',s.printers>0&&d.op>0,'opcap'],['Optional: schedule a new store for later, or buy market research',true,'channel'],['Keep at least 300,000 in cash plus CD',ok,'fin']];}
+  else if(st===3){L=[['Read last quarter\'s results and reports',true,'news'],['Build your internet campaign (web pages, search, social media)',d.pages>0||d.social>0||d.osem>0,'web'],['Adjust brands, prices, ads and sales force to what you learned',true,'price'],['Optional: schedule another store',true,'channel'],['Check your projections',ok,'acct']];}
+  else{L=[['Invest in R&D to add brand features',(s.feat||0)>0||d.rdf>0,'brand'],['Raise investment: sell stock (business plan to investors)',true,'fin'],['Expand coverage with new stores and fixed capacity',true,'channel'],['Review your balanced scorecard',true,'bsc']];}
+  return L;}
+VIEW.start=function(){var st=stage(),q=G.s.q,L=tasks(),intro={1:'<p>Quarter 1 is <b>set-up</b>. You have cash and nothing else: no product, no inventory, no sales. This quarter you decide who you are and build the foundations; you earn nothing, so the quarter will show a loss. (In the real sim, quarter 1 lost 184,000 for exactly this reason.)</p>',2:'<p>Quarter 2 is the <b>test market</b>. Your brands and first store exist; now you set prices, advertise, hire people, pay your staff and schedule production. 500,000 more stock is sold to your executive team automatically.</p>',3:'<p>Quarter 3: read what happened, add an <b>internet campaign</b> and adjust. Another 500,000 of stock is sold automatically. The market reports are now open.</p>',4:'<p>Quarter 4 on: you can invest in <b>R&amp;D</b>, raise money from investors, and expand stores and printers. Every report is open, and you are scored on Total Performance.</p>',9:'<p>This is the finished O-Qarbon game. Every screen is open. Try the Rescue lab.</p>'}[st];
+  var done=L.filter(function(x){return x[1];}).length;
+  return '<h2>Getting started: this quarter</h2>'+card('Quarter '+q+(st===9?'':' of your company'),intro+'<p class="note">The menu on the left shows only what this quarter needs; more opens as you go.</p>')+
+  card('Your tasks ('+done+' of '+L.length+' done)','<table>'+L.map(function(x){return '<tr><td style="width:28px">'+(x[1]?'<span class="ok">&#10003;</span>':'&#9675;')+'</td><td style="white-space:normal;text-align:left">'+x[0]+'</td><td><a href="#" onclick="go(\''+x[2]+'\');return false">open</a></td></tr>';}).join('')+'</table><p class="note">When you are happy, go to <b>Final check and submit</b>.</p>');};
+VIEW.research=function(){G.goals.seenResearch=1;return '<h2>Market research</h2>'+card('What the market survey says','<p>Your market research firm asked customers what they want in a bike. The index is how much each need matters to each segment (100 is average). Use it to pick two target segments and to decide what to build. The next screens (price people will pay, size of the market) were charts in the original and are not reproduced here: the rival numbers on the Competitors page, once it opens, show how big the market is. In the real game the four rivals later sold 5,670 to 11,892 bikes a quarter.</p>')+
+  card('Customer needs by segment',tbl(['Need','Recreation','Mountain','Speed'],CN.map(function(c){return [c[0],c[1],c[2],c[3]];})));};
+VIEW.company=function(){return '<h2>Company name, personal goals</h2>'+card('Company name','<input type="text" value="'+G.name+'" oninput="G.name=this.value;G.goals.named=1;$(\'#hdr\').textContent=G.name+\'   Quarter \'+G.s.q">')+
+  card('Personal goals','<textarea oninput="goalSet(\'personal\',this.value)" placeholder="What do you want out of this?">'+(G.goals.personal||'')+'</textarea>')+card('Notes (saved in the .txt file)','<textarea oninput="G.notes=this.value">'+G.notes+'</textarea><div class="note">Scenario: '+G.scenario+'</div>')+
+  card('How this works','<p>Each quarter you make decisions, check the yellow bar at the bottom, fix anything the <b>Final check</b> flags, then submit. Bikes are built to order: there is no inventory. In the end you are scored on <b>Total Performance</b>, the product of ten indicators (it opens in quarter 3), not on profit alone. This is a calibrated reconstruction, not the school simulation; how customers react to your decisions is an assumption (Model page).</p>');};
+VIEW.brand=function(){var st=stage(),s=G.s,d=G.d,segs=['Recreation','Mountain','Speed'];function seg(k,def){return '<select onchange="goalSet(\''+k+'\',this.value)">'+segs.map(function(o){return '<option'+((G.goals[k]||def)===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select>';}
+  function row(nm,flag,dk,sk,def){return '<tr><td>'+nm+'</td><td>'+seg(sk,def)+'</td><td>'+(flag?'<span class="ok">designed</span>':'<label><input type="checkbox" '+(d[dk]?'checked':'')+' onchange="setNum(\''+dk+'\',this.checked?1:0);draw()"> design now (30,000)</label>')+'</td></tr>';}
+  var html='<h2>Brand management</h2>'+card('Design your brands','<p>You need at least one brand for each target segment before you can sell. Designing costs 30,000 per brand, paid this quarter. A brand can be sold the quarter after it is designed.</p><table><tr><th>Brand</th><th>Target segment</th><th>Status</th></tr>'+row('O-Queen',s.bq,'dq','bseg1','Recreation')+row('O-Qing',s.bg,'dg','bseg2','Mountain')+'</table><div class="note">Brand names are fixed in this build. In the original you can design several brands and name them; the rivals sell 5 to 6.</div>');
+  if(st>=4||st===9)html+=card('R&D features (permanent, available next quarter)',inp('rdf','Features to develop now','each '+fmt(K.featCost)+'; you have '+(s.feat||0)+' of 6; rivals have 4 to 6')+'<p>Best brand judgment now <b>'+f2(Math.min(98,K.bj0+3.5*(s.feat||0)),1)+'</b>. Each feature adds about 3.5 judgment points and lifts demand '+pc(DI.featW)+' (assumptions).</p>');
+  html+=card('Customer needs (importance index by segment)',tbl(['Need','Recreation','Mountain','Speed'],CN.map(function(c){return [c[0],c[1],c[2],c[3]];})));return html;};
+VIEW.channel=function(){var s=G.s,d=G.d,opening=Math.max(0,d.stores-s.stores);return '<h2>Sales channel</h2>'+card('Stores',inp('stores','Stores you want in total','you have '+s.stores+' open')+'<p>Open now: <b>'+s.stores+'</b> &middot; opening for next quarter: <b>'+opening+'</b> ('+fmt(opening*K.storeOpen)+' to open) &middot; running cost once open '+fmt(K.storeCost)+' a quarter each.</p><div class="note">A store takes a full quarter to open, so schedule it one quarter ahead. Rivals run 3 to 4 stores. Reach: 0 stores = half, 4 = the Q6 level, 5 = 112%.</div>');};
+VIEW.hr=function(){var k=G.d.comp,st=stage(),r=projection().r,ratio=payRatio(k);
+  var html='<h2>Employee compensation</h2>'+card('Production worker pay','<label class="r"><span>Pay index (1.00 = 13,134 a year, what O-Qarbon paid)</span><input type="number" step="0.05" min="0.8" max="1.6" value="'+k+'" oninput="setNum(\'comp\',this.value);draw()"></label><p>Annual pay <b>'+fmt(K.payBase*k)+'</b> (rivals 16,690 to 17,534; industry-average index about 1.31) &middot; productivity <b>'+pc(prod(k))+'</b> &middot; labor cost per bike <b>'+f2(K.labor*k,1)+'</b></p><div class="note">Better pay: more productive workers and happier staff, but a higher cost per bike.</div>')+
+  card('Sales force pay',inp('sfpay','Annual pay per sales person','rivals 27,836 to 31,845; O-Qarbon 30,974'));
+  if(st>=3)html+=card('Employee survey (projected)',tbl(['','Value','Note'],[['Worker pay satisfaction',f2(r.wsat,0),'O-Qarbon 65'],['Turnover % of workers',f2(r.turn,0),'O-Qarbon 33; rivals 28 to 31'],['Morale',f2(r.morale,0),'O-Qarbon 65; rivals 72 to 87']]));return html;};
+VIEW.fin=function(){var s=G.s,st=stage(),html='<h2>Finance</h2>';
+  html+=card('Closely held stock','<p>'+(s.q<=1?'1,500,000 of stock was sold to start the company (automatic).':s.q<=3?'500,000 more is sold to your executive team automatically this quarter.':'')+' '+fmt(s.shares)+' shares'+(s.ls?', plus '+fmt(s.ls)+' loan-shark shares from emergency loans':'')+'.</p>'+((st>=4||st===9)?inp('equity','Sell new shares for','dollars at 100 per share; book value '+f2((s.stock+s.re)/s.shares,2)+' a share'):'<div class="note">You can raise more money from investors from quarter 4.</div>'));
+  html+=card('3 month certificate of deposit',inp('cd','Deposit (+) or withdraw (-)','dollars')+'<div class="note">Balance '+fmt(s.cd)+', pays '+pc(DI.cd)+' a quarter. Keep at least '+fmt(K.cashMin)+' in cash plus CD together.</div>');
+  if(st>=3)html+=card('Loans',inp('borrow','Borrow, conventional','dollars, up to '+fmt(DI.convMax))+inp('repay','Repay, conventional','dollars')+'<div class="note">Conventional balance '+fmt(s.conv)+' at '+pc(DI.conv)+' (assumed). Emergency loan '+fmt(s.em)+': automatic when cash runs out, '+pc(DI.em)+' a quarter, and it <b>issues loan-shark shares at 100</b> (report), which lowers Financial Performance forever.</div>');return html;};
+VIEW.summary=function(){var d=G.d,r=projection().r,x=exps(d,G.s),st=stage(),ds=designed();function R(a,b){return '<tr><td>'+a+'</td><td>'+b+'</td></tr>';}
+  var rows=R('Brands designed',(ds.q?'O-Queen ':'')+(ds.g?'O-Qing':'')||'none');
+  if(st>=2)rows+=R('Prices (O-Queen / O-Qing), priority',fmt(d.pq)+' / '+fmt(d.pg)+', '+d.prq+' / '+d.prg)+R('Advertising',fmt(x.ads))+R('Sales force ('+d.sfn+' people)',fmt(x.sf));
+  if(st>=3)rows+=R('Internet (pages '+d.pages+', social '+d.social+')',fmt(x.net));
+  rows+=R('Stores wanted / open now',d.stores+' / '+G.s.stores)+R('Printers bought',d.buy)+R('Worker pay index',d.comp);
+  if(st>=2)rows+=R('Operating capacity / overtime',d.op+'% / '+d.ot+' h');
+  if(st>=4||st===9)rows+=R('R&D features / system improvement',d.rdf+' / '+fmt(d.sysimp));
+  rows+=R('CD deposit',fmt(d.cd));var kp=[['Cash',fmt(r.cash)],['CD',fmt(r.cd)]];if(st>=2)kp=[['Bikes',fmt(r.uq+r.ug)],['Revenue',fmt(r.revenue)],['Net income',fmt(r.ni)]].concat(kp);if(st>=3)kp.push(['Total Performance',f2(r.sTP,3)]);
+  return '<h2>Summary of decisions</h2>'+card('Decisions for quarter '+G.s.q,'<table>'+rows+'</table>')+card('Expected result',kpis(kp));};
+VIEW.check=function(){var r=projection().r,w=issues(r),bl=w.filter(function(x){return x[2];}).length;
+  return '<h2>Final check and submit</h2>'+card('Final check',(w.length?'<ul>'+w.map(function(x){return '<li class="'+x[0]+'">'+(x[2]?'<b>Must fix:</b> ':'')+x[1]+'</li>';}).join('')+'</ul>':'<p class="ok">Nothing to fix.</p>')+'<div class="note">Warnings do not stop you; "must fix" items do.</div>')+
+  '<div class="card"><button onclick="submitQ()" '+(lock()||bl?'disabled':'')+'>Submit quarter '+G.s.q+'</button> <span class="note">'+(bl?'Fix the items marked "must fix" first.':'The result is final: save first if you want to branch.')+'</span></div>';};
+VIEW.results=function(){if(!lastRes)return '<h2>Results</h2><div class="card">Submit a quarter first.</div>';var r=lastRes,n=issuesRes(r),st=stage();
+  var body=r.q===1?'<p>Quarter 1 was set-up, so nothing was sold: the loss is brand design, store opening and the rest of your start-up spending, less the interest on your CD.</p>':tbl(['','sold','revenue'],[['O-Queen',fmt(r.uq),fmt(r.uq*r.pq)],['O-Qing',fmt(r.ug),fmt(r.ug*r.pg)],['Total (demand '+fmt(r.dem)+')',fmt(r.uq+r.ug),fmt(r.revenue)]])+'<div class="note">Market share '+(r.share?pc(r.share):'-')+' of '+fmt(r.mkt||0)+' bikes; capacity used '+f2(r.used,0)+'%; overtime '+r.ot+' h.</div>';
+  var html='<h2>Quarter '+r.q+' results</h2>'+card(r.q===1?'What happened':'Sales and production',body)+card('Money',kpis([['Net income',fmt(r.ni)],['Cash',fmt(r.cash)],['CD',fmt(r.cd)],['Equity',fmt(r.stockEq+r.re)]]));
+  if(r.q>=3||isFinished())html+=card('Score',kpis([['Total Performance',f2(r.sTP,3)]].concat(COMPN.map(function(nm,i){return [nm.split(' ')[0],f2([r.sFP,r.sMP,r.sME,r.sIF,r.sW,r.sHR,r.sAM,r.sMF,r.sFR,r.sREP][i],3)];}))));
+  if(n.length&&r.q>1)html+=card('Notes','<ul><li>'+n.join('</li><li>')+'</li></ul>');
+  return html+'<div class="card"><button onclick="go(\'start\')">Continue to quarter '+G.s.q+'</button></div>';};
+function applyLoaded(L){G={name:L.name,scenario:L.scenario,s:L.s,d:L.d,di:L.di,notes:L.notes,goals:L.goals||{},hist:L.hist};DI=Object.assign(clone(DIAL0),L.di);A=calibrate(DI);lastRes=null;labRes=null;page=isFinished()?'summary':'start';draw();}
+
 (function(){var saved=null;try{saved=localStorage.getItem('wu.sim.save');}catch(e){}
   if(saved){try{var L=loadText(saved);if(!L.v1){applyLoaded(L);}else newGame('q6');}catch(e){newGame('q6');}}else newGame('q6');
   var p=location.hash.slice(1);if(p&&VIEW[p]){page=p;if(p==='lab')runLab();else draw();}})();
