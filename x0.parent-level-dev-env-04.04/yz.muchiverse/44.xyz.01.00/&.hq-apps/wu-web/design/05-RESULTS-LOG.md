@@ -26,3 +26,7 @@
 
 ## 2026-11-29 cities and segments
 - Found the real store model in the q1 Open Stores / Market Potential screens (four cities, opening and running costs, potential by segment). Engine self-tests 22/22 (added: the six reported store expenses reproduced exactly; the new-game Q1 loss is now exactly 184,000, the real Q1 net income, cash 36,000 vs the real 36,001). Browser drive test 25/25 after updating it to the city flow. The finished-game replay is unchanged (net income -256,486 vs -256,522).
+
+## 2026-11-29 read-out pages and the in-house Rescue lab
+- New pages: Demand projection by city, Employee survey, an advertising-judgment card on Ads and a quality inspection card on Quality. They show numbers the model already computes; the city split of demand, the 25% web reach (`WEBF`) and the ad-judgment rule are ASSUMPTIONS and say so on the page. A page that printed NaN (a missing dial) was caught by the drive test and fixed. Browser drive test: 32 checks, all PASS. Engine self-tests unchanged (22/22).
+- In-house: `wu_op rescue <plan> <quarters>` ports plans A-D and F; the house case `wu` (38 checks) pins each against the web engine.
