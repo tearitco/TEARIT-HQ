@@ -127,18 +127,31 @@ static void paint_kind(int x, int y, int z, const char *kind) {   /* the kind th
 #define MAXBT 16
 static struct { char kind[NM]; int slot, r, g, b, a; } BT[MAXBT]; static int nbt;
 static unsigned char *atlas_out; static size_t atlas_out_n; static char *legend_out; static size_t legend_out_n;
+/* COLUMN WALL RULE (D183): the engine draws a whole column with ONE wall tile, so the "most frequent slot of the column" rule made the door column (more brick than its neighbours) a red strip up the whole tower. building_tiles.pdl rows `WALLTILE|kind` (the kinds that are wall material) and `COLUMN_WALL|dominant` switch a second rule on: a footprint column that holds any WALLTILE cell gets the building-wide most frequent WALLTILE slot as its wall tile (ties: the lower slot), so a wall reads as one material. Absent rows = the old rule, byte for byte. */
+static char WT[8][NM]; static int nwt, colwall_dom;
 static int bld_active, bld_rows, bld_carves, bld_solid, bld_cols;
+/* OPEN DOORS (2026-11-29, D183): the BDOOR rows of the ledger (BDOOR|actor|x|y|z|open or close, as vox_op folds them: later rows win, a door is its whole vertical run of DOOR cells). A BDOOR row whose cell is not a DOOR cell of building.gen.pdl is ignored (a forged row projects nothing). An OPEN door cell is left out of the picture (air); a closed one is the building box kind (door_closed). */
+#define MAXBDR 512
+static int BDR[MAXBDR][4]; static int nbdr;   /* ledger BDOOR rows in order: x y z open */
+static int DC[64][3]; static char DCO[64]; static int ndc;   /* the DOOR cells of building.gen.pdl and their folded open state */
+static int dc_find(int x, int y, int z) { for (int i = 0; i < ndc; i++) if (DC[i][0] == x && DC[i][1] == y && DC[i][2] == z) return i; return -1; }
+static void scan_bdoors(const char *p) { FILE *f = fopen(p, "r"); char l[512], *x[10]; if (!f) return; while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n >= 6 && !strcmp(x[0], "BDOOR") && nbdr < MAXBDR) { BDR[nbdr][0] = atoi(x[2]); BDR[nbdr][1] = atoi(x[3]); BDR[nbdr][2] = atoi(x[4]); BDR[nbdr][3] = !strcmp(x[5], "open"); nbdr++; } } fclose(f); }
+static void fold_bdoors(void) { for (int r = 0; r < nbdr; r++) { int i = dc_find(BDR[r][0], BDR[r][1], BDR[r][2]); if (i < 0) continue; int o = BDR[r][3]; DCO[i] = (char)o;
+    for (int yy = BDR[r][1] + 1, j; (j = dc_find(BDR[r][0], yy, BDR[r][2])) >= 0; yy++) DCO[j] = (char)o; for (int yy = BDR[r][1] - 1, j; (j = dc_find(BDR[r][0], yy, BDR[r][2])) >= 0; yy--) DCO[j] = (char)o; } }
+static int door_open_at(int x, int y, int z) { int i = ndc ? dc_find(x, y, z) : -1; return i >= 0 && DCO[i]; }
 static int bt_slot(const char *kind) { for (int i = 0; i < nbt; i++) if (!strcmp(BT[i].kind, kind)) return BT[i].slot; return slot_by_name(kind); }
 static int apply_building(const char *vdir, const char *seed) {
     char p[1300], l[512], *x[10]; FILE *f; snprintf(p, sizeof p, "%s/building.gen.pdl", vdir); if (!(f = fopen(p, "r"))) return 0;
     static struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } B[MAXBB]; int nb = 0;
     while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
+        if (n == 4 && !strcmp(x[0], "DOOR") && ndc < 64) { DC[ndc][0] = atoi(x[1]); DC[ndc][1] = atoi(x[2]); DC[ndc][2] = atoi(x[3]); DCO[ndc++] = 0; }
         if (n >= 8 && !strcmp(x[0], "BUILD")) { if (nb >= MAXBB) { fclose(f); fprintf(stderr, "building: more than %d BUILD rows\n", MAXBB); return 4; }
             int a[6]; for (int k = 0; k < 6; k++) a[k] = atoi(x[1 + k]); B[nb].x1 = a[0] < a[3] ? a[0] : a[3]; B[nb].x2 = a[0] < a[3] ? a[3] : a[0]; B[nb].y1 = a[1] < a[4] ? a[1] : a[4]; B[nb].y2 = a[1] < a[4] ? a[4] : a[1];
             B[nb].z1 = a[2] < a[5] ? a[2] : a[5]; B[nb].z2 = a[2] < a[5] ? a[5] : a[2]; snprintf(B[nb++].kind, NM, "%s", x[7]); } }
-    fclose(f); bld_active = 1;
+    fclose(f); bld_active = 1; fold_bdoors();
     snprintf(p, sizeof p, "%s/building_tiles.pdl", vdir);
     if ((f = fopen(p, "r"))) { while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
+        if (n >= 2 && !strcmp(x[0], "WALLTILE") && nwt < 8) snprintf(WT[nwt++], NM, "%s", x[1]); else if (n >= 2 && !strcmp(x[0], "COLUMN_WALL") && !strcmp(x[1], "dominant")) colwall_dom = 1;
         if (n >= 6 && !strcmp(x[0], "TILE") && nbt < MAXBT) { snprintf(BT[nbt].kind, NM, "%s", x[1]); BT[nbt].slot = atoi(x[2]); BT[nbt].r = atoi(x[3]); BT[nbt].g = atoi(x[4]); BT[nbt].b = atoi(x[5]); BT[nbt].a = n >= 7 ? atoi(x[6]) : 255; nbt++; } } fclose(f); }
     /* the atlas: the seed's bytes plus the flat tiles (the engine reads <out>/cells.rgba); the legend gets SLOT rows; the header says how many tiles there are now */
     int tpx = 16, cols = 16, tiles = 0; { char *s;
@@ -164,12 +177,15 @@ static int apply_building(const char *vdir, const char *seed) {
     for (int i = 0; i < nb; i++) { int k = -1; for (int j = 0; j < nk; j++) if (!strcmp(kn[j], B[i].kind)) k = j; if (k < 0) { if (nk >= 32) { free(g); return 4; } snprintf(kn[nk], NM, "%s", B[i].kind); k = nk++; }
         for (int xx = B[i].x1; xx <= B[i].x2; xx++) for (int yy = B[i].y1; yy <= B[i].y2; yy++) for (int zz = B[i].z1; zz <= B[i].z2; zz++) g[((long)(xx - x0) * dy + (yy - y0)) * dz + (zz - z0)] = (unsigned char)k; }
     for (int k = 1; k < nk; k++) if (!bt_slot(kn[k])) { fprintf(stderr, "building: kind %s has no atlas tile (no SLOT in the legend, no TILE row)\n", kn[k]); free(g); return 4; }
+    int gcnt[64] = {0}, gwall = 0;   /* the building-wide wall material count (COLUMN_WALL|dominant) */
+    if (colwall_dom) { for (long q = 0; q < dx * dy * dz; q++) { int k = g[q]; if (k == 0 || k == 255) continue; int w = 0; for (int j = 0; j < nwt; j++) if (!strcmp(WT[j], kn[k])) w = 1; int sl = bt_slot(kn[k]); if (w && sl > 0 && sl < 64) gcnt[sl]++; }
+        int best = 0; for (int s = 1; s < 64; s++) if (gcnt[s] > best) { best = gcnt[s]; gwall = s; } }
     for (int xx = x0; xx <= x1; xx++) for (int zz = z0; zz <= z1; zz++) {
         int top = (glyph[zz][xx] != '.' && gh_ok[(unsigned char)glyph[zz][xx]]) ? gh[(unsigned char)glyph[zz][xx]] - 1 + shift : -(1 << 20); int cnt[64] = {0}, topslot = 0;
-        for (int yy = y0; yy <= y1; yy++) { int k = g[((long)(xx - x0) * dy + (yy - y0)) * dz + (zz - z0)]; if (k == 255) continue;
+        for (int yy = y0; yy <= y1; yy++) { int k = g[((long)(xx - x0) * dy + (yy - y0)) * dz + (zz - z0)]; if (k == 255 || door_open_at(xx, yy, zz)) continue;
             if (!k) { if (yy <= top) { ve_set(xx, yy, zz, 0); bld_carves++; } continue; }
             int sl = bt_slot(kn[k]); bld_solid++; topslot = sl; if (sl >= 0 && sl < 64) cnt[sl]++; if (yy > top) { ve_set(xx, yy, zz, sl); bld_rows++; } }
-        if (topslot) { int wall = topslot, best = 0, fl, wl, dp; for (int s = 1; s < 64; s++) if (cnt[s] > best) { best = cnt[s]; wall = s; }
+        if (topslot) { int wall = topslot, best = 0, fl, wl, dp; for (int s = 1; s < 64; s++) if (cnt[s] > best) { best = cnt[s]; wall = s; } if (colwall_dom && gwall) { int isw = 0; for (int j = 0; j < nwt; j++) if (bt_slot(WT[j]) == wall) isw = 1; if (isw) wall = gwall; }   /* only a column whose own winner is wall material (a stair column stays stair) */
             if (sscanf(tok[zz][xx], "%d,%d,%d", &fl, &wl, &dp) < 3) dp = 0; snprintf(tok[zz][xx], 20, "%d,%d,%d", topslot, wall, dp); bld_cols++; } }
     free(g); return 0;
 }
@@ -206,6 +222,7 @@ int main(int argc, char **argv) {
     const char *seed = pa[1], *out = pa[2]; int r;
     if ((r = load_pose(pa[4]))) { fprintf(stderr, "bad pose file\n"); return r; } if ((r = load_heightmap_shift(pa[5]))) { fprintf(stderr, "bad heightmap (no META shift)\n"); return r; }
     if ((r = load_seed(seed))) { fprintf(stderr, "bad seed desk %s\n", seed); return r; }
+    scan_bdoors(pa[3]);   /* D183: the open doors, before the building is drawn */
     { char vd[1300]; snprintf(vd, sizeof vd, "%s", pa[5]); char *sl = strrchr(vd, '/'); if (sl) *sl = 0; else snprintf(vd, sizeof vd, ".");   /* the vox data folder = the heightmap's folder (building.gen.pdl lives there, D182) */
       if ((r = apply_building(vd, seed))) { fprintf(stderr, "building layer refused (%d)\n", r); return r; } }
     if ((r = fold_ledger(pa[3]))) { fprintf(stderr, "cannot read ledger\n"); return r; }

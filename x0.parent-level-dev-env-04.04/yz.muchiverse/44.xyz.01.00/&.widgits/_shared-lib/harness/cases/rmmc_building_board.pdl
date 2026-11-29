@@ -172,7 +172,48 @@ EXPECT_EXIT | 4 | NEGATIVE: a TILE slot (40) outside the 32-tile atlas is refuse
 WRITE | c5/building.gen.pdl | BUILD\p24\p10\p30\p25\p11\p31\pbrick\nBUILD\p300\p10\p30\p300\p10\p30\pbrick\n
 RUN | $T/b/rp.+x | project | $T/s | $T/outc5 | $T/led.txt | $T/pose.pdl | $T/c5/terrain.heightmap
 EXPECT_EXIT | 4 | NEGATIVE: a building outside the 216 x 156 desk is refused (4)
-# ---- sabotage: seven mutants of the NEW projector code, each cmp-checked as changed, compiled, and caught. The CONTROL is the unmutated binary on the same scenario (above).
+# ---- D183 (2026-11-29): an OPEN building door is a LEDGER fact (BDOOR rows, as vox_op folds them) and projects as air; a closed one stays door_closed. The ledger argument of the op is the vox ledger that was always there: no new argument.
+# LABELS: HAND = the door is the two DOOR cells (28,6,31) and (28,7,31) of building.gen.pdl (levels 3 and 4, slot 21 door_closed); open = the two voxedit rows are gone: 901 - 2 = 899 rows, 981 - 2 = 979 solid. CONTROL = the ledger without a BDOOR row is byte for byte the run above. NEGATIVE = BDOOR rows for cells that are no DOOR cell project nothing (a forged row).
+CASE | open-door-folds-from-the-ledger
+MKDIR | od
+WRITE | od/led_open.txt | BDOOR\p asa\p 28\p 6\p 31\p open\n
+WRITE | od/led_openclose.txt | BDOOR\p asa\p 28\p 6\p 31\p open\nBDOOR\p asa\p 28\p 6\p 31\p close\n
+WRITE | od/led_forged.txt | BDOOR\p asa\p 30\p 6\p 31\p open\nBDOOR\p asa\p 28\p 9\p 31\p open\nBDOOR\p asa\p 28\p 6\p 34\p open\n
+RUN | $T/b/rp.+x | project | $T/s | $T/od/o_open | $T/od/led_open.txt | $T/pose.pdl | $T/v/terrain.heightmap
+EXPECT_EXIT | 0 | the projection with an OPEN door row succeeds
+EXPECT_OUT | building rows=899 carves=0 solid=979 | HAND: the two door cells of the open door are left out: 899 rows, 979 solid
+RUN | sh | -c | wc -l < $T/od/o_open/voxedit.txt
+EXPECT_OUT_IS | 899 | the voxedit.txt of the open door has 899 rows
+RUN | grep | -cE | ^28 31 [34] [0-9]+$ | $T/od/o_open/voxedit.txt
+EXPECT_OUT_IS | 0 | HAND: the open door has NO row at levels 3 and 4 of column (28,31): it is air
+RUN | grep | -cx | 28 31 3 21 | $T/out/voxedit.txt
+EXPECT_OUT_IS | 1 | CONTROL: the closed door of the ledger-less run above still has its door_closed row (so the line above can fail)
+RUN | $T/b/rp.+x | project | $T/s | $T/od/o_oc | $T/od/led_openclose.txt | $T/pose.pdl | $T/v/terrain.heightmap
+EXPECT_OUT | building rows=901 carves=0 solid=981 | HAND: open then close = the later row wins: closed again, 901 rows
+RUN | cmp | -s | $T/od/o_oc/voxedit.txt | $T/out/voxedit.txt
+EXPECT_EXIT | 0 | open then close projects the same voxedit.txt as no BDOOR row (byte for byte)
+RUN | $T/b/rp.+x | project | $T/s | $T/od/o_forged | $T/od/led_forged.txt | $T/pose.pdl | $T/v/terrain.heightmap
+EXPECT_EXIT | 0 | NEGATIVE: BDOOR rows for a wall cell, a cell above the door and a cell in the room are accepted as rows and project nothing
+RUN | cmp | -s | $T/od/o_forged/voxedit.txt | $T/out/voxedit.txt
+EXPECT_EXIT | 0 | NEGATIVE: a forged BDOOR row (no DOOR cell there) changes no voxedit row
+RUN | cmp | -s | $T/od/o_forged/cells.txt | $T/out/cells.txt
+EXPECT_EXIT | 0 | NEGATIVE: and no column tile
+RUN | cmp | -s | $T/od/o_open/voxedit.txt | $T/out/voxedit.txt
+EXPECT_EXIT | 1 | CONTROL: the open-door voxedit.txt differs from the closed one (cmp can fail)
+RUN | cmp | -s | $T/od/o_open/map.txt | $T/out/map.txt
+EXPECT_EXIT | 0 | the map.txt is unchanged by an open door (only the picture cells change)
+RUN | awk | NR==41{print $29} | $T/od/o_open/cells.txt
+EXPECT_OUT_IS | 18,4,2 | HAND: the door column has the roof top and the building-wide wall tile (stone 4, COLUMN_WALL dominant, D183), no door tile: the open door adds no other tile
+RUN | sh | -c | cp -r $T/v $T/v2 && grep -v COLUMN_WALL $T/v/building_tiles.pdl > $T/v2/building_tiles.pdl
+EXPECT_EXIT | 0 | the old-rule copy of the data (no COLUMN_WALL row) is made
+RUN | $T/b/rp.+x | project | $T/s | $T/od/o_old | $T/od/led_open.txt | $T/pose.pdl | $T/v2/terrain.heightmap
+RUN | awk | NR==41{print $29} | $T/od/o_old/cells.txt
+EXPECT_OUT_IS | 18,17,2 | CONTROL: without the COLUMN_WALL row the old most-frequent rule gives the door column brick (17): the red strip the new rule removes
+RUN | awk | NR==41{print $25} | $T/od/o_open/cells.txt
+EXPECT_OUT_IS | 18,4,2 | HAND: a plain corner column takes the same dominant wall tile (stone 4)
+RUN | awk | NR==44{print $29} | $T/od/o_open/cells.txt
+EXPECT_OUT_IS | 19,19,3 | NEGATIVE: the stair-well column stays stair (the rule only replaces a wall-material winner)
+# ---- sabotage: eleven mutants (1 to 7 D182, 8 to 11 D183) of the NEW projector code, each cmp-checked as changed, compiled, and caught. The CONTROL is the unmutated binary on the same scenario (above).
 CASE | sabotage
 COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m1.c
 RUN | cp | $T/m/m1.c | $T/m/o1.c
@@ -241,3 +282,40 @@ EXPECT_EXIT | 0 | mutant 7 compiles
 RUN | $T/m/p7.+x | project | $T/s | $T/om7 | $T/led.txt | $T/pose.pdl | $T/v/terrain.heightmap
 RUN | grep | -cx | 28 31 3 21 | $T/om7/voxedit.txt
 EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 7 has no door row at level 3 (it writes the vox y, 6)
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m8.c
+RUN | cp | $T/m/m8.c | $T/m/o8.c
+RUN | sed | -i | s/if (k == 255 \p\p door_open_at(xx, yy, zz)) continue;/if (k == 255) continue;/ | $T/m/m8.c
+RUN | cmp | -s | $T/m/m8.c | $T/m/o8.c
+EXPECT_EXIT | 1 | VACUITY-mutant-8-(an-open-door-is-still-drawn)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p8.+x | $T/m/m8.c
+EXPECT_EXIT | 0 | mutant 8 compiles
+RUN | $T/m/p8.+x | project | $T/s | $T/om8 | $T/od/led_open.txt | $T/pose.pdl | $T/v/terrain.heightmap
+EXPECT_OUT_LACKS | building rows=899 | SABOTAGE-caught: mutant 8 still draws the open door (901 rows, not 899)
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m9.c
+RUN | cp | $T/m/m9.c | $T/m/o9.c
+RUN | sed | -i | s/if (i < 0) continue; int o = BDR/if (i < 0) i = 0; int o = BDR/ | $T/m/m9.c
+RUN | cmp | -s | $T/m/m9.c | $T/m/o9.c
+EXPECT_EXIT | 1 | VACUITY-mutant-9-(a-forged-BDOOR-row-opens-the-first-door)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p9.+x | $T/m/m9.c
+EXPECT_EXIT | 0 | mutant 9 compiles
+RUN | $T/m/p9.+x | project | $T/s | $T/om9 | $T/od/led_forged.txt | $T/pose.pdl | $T/v/terrain.heightmap
+EXPECT_OUT | building rows=900 | SABOTAGE-caught: mutant 9 lets a forged row open one door cell (900 rows where the real op keeps 901)
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m10.c
+RUN | cp | $T/m/m10.c | $T/m/o10.c
+RUN | sed | -i | s/DCO\[i\] = (char)o;/DCO[i] = 0;/ | $T/m/m10.c
+RUN | cmp | -s | $T/m/m10.c | $T/m/o10.c
+EXPECT_EXIT | 1 | VACUITY-mutant-10-(the-open-state-is-never-kept)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p10.+x | $T/m/m10.c
+EXPECT_EXIT | 0 | mutant 10 compiles
+RUN | $T/m/p10.+x | project | $T/s | $T/om10 | $T/od/led_open.txt | $T/pose.pdl | $T/v/terrain.heightmap
+EXPECT_OUT_LACKS | building rows=899 | SABOTAGE-caught: mutant 10 never opens the door
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m11.c
+RUN | cp | $T/m/m11.c | $T/m/o11.c
+RUN | sed | -i | s/if (isw) wall = gwall;/if (0) wall = gwall;/ | $T/m/m11.c
+RUN | cmp | -s | $T/m/m11.c | $T/m/o11.c
+EXPECT_EXIT | 1 | VACUITY-mutant-11-(the-building-wide-wall-tile-is-never-used)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p11.+x | $T/m/m11.c
+EXPECT_EXIT | 0 | mutant 11 compiles
+RUN | $T/m/p11.+x | project | $T/s | $T/om11 | $T/od/led_open.txt | $T/pose.pdl | $T/v/terrain.heightmap
+RUN | awk | NR==41{print $29} | $T/om11/cells.txt
+EXPECT_OUT_IS | 18,17,2 | SABOTAGE-caught: mutant 11 leaves the door column brick (the red strip) where the real op gives stone 4
