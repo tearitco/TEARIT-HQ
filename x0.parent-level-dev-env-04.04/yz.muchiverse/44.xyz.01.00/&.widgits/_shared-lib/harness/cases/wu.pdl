@@ -81,3 +81,12 @@ RUN | $T/app/ops/+x/wu_op.+x | $T/r_hold.txt | rescue | big | 99
 EXPECT_EXIT | 4 | NEGATIVE-99-quarters-is-refused
 RUN | $T/app/ops/+x/wu_op.+x | $T/none.txt | rescue | big | 2
 EXPECT_EXIT | 4 | NEGATIVE-a-plan-with-no-game-is-refused
+# ---- sales people by city and ad copy (ASSUMED rules, neutral at the default; PIN JS: the web engine's selfTests give 547 vs 369 and 547 vs 511 for the same drafts)
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; $B $T/sa.txt new q6; for kv in sfa_ams=0 sfa_nyc=0 sfa_rio=27 sfa_blr=0; do $B $T/sa.txt decide ${kv%%=*} ${kv##*=}; done; $B $T/sa.txt proforma
+EXPECT_OUT | demand=369 | PIN JS: everyone in Rio (a lopsided sales split) cuts demand from 547 to 369
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; $B $T/ad.txt new q6; $B $T/ad.txt decide ncq 13; $B $T/ad.txt proforma
+EXPECT_OUT | demand=511 | PIN JS: stressing the least-wanted need for the Recreation brand cuts demand from 547 to 511
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; $B $T/nd.txt new q6; $B $T/nd.txt decide sfa_ams 8; $B $T/nd.txt decide ncq -1; $B $T/nd.txt proforma
+EXPECT_OUT | demand=547 | CONTROL: the default sales split and the default (best) ad need change nothing, so the two effects above are really the draft, not the model
+RUN | $T/app/ops/+x/wu_op.+x | $T/sa.txt | verify
+EXPECT_EXIT | 0 | a ledger with the new decisions replays

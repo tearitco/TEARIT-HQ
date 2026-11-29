@@ -69,3 +69,34 @@ RULE | riv_q2 | 57 | 288 | 290 | 252
 RULE | riv_q3 | 402 | 914 | 826 | 1356
 RULE | riv_q6 | 5880 | 9534 | 11892 | 5670
 RULE | riv_growth | 1.03
+# sales people by city and ad copy (ASSUMED, neutral at the default; see wu-web design 04)
+RULE | base_alloc | 8 | 8 | 6 | 5
+RULE | dial_allocExp | 0.3
+RULE | dial_allocMin | 0.5
+RULE | dial_allocMax | 1.25
+RULE | dial_adCopy | 0.5
+# customer needs: importance index Recreation | Mountain | Speed (READ, q1 Customer Needs screen); row order is the pick index
+RULE | need_00 | 116 | 120 | 109   # Colorful
+RULE | need_01 | 116 | 113 | 116   # Fits rider's personality
+RULE | need_02 | 121 | 102 | 69   # Simple to use
+RULE | need_03 | 121 | 112 | 113   # Safety
+RULE | need_04 | 117 | 98 | 70   # Low price point
+RULE | need_05 | 104 | 83 | 119   # Sleek
+RULE | need_06 | 111 | 118 | 116   # Stylish
+RULE | need_07 | 124 | 100 | 102   # Easy to ride
+RULE | need_08 | 124 | 95 | 101   # Comfortable
+RULE | need_09 | 115 | 89 | 87   # Soft ride
+RULE | need_10 | 119 | 121 | 120   # Repair, parts, support nearby
+RULE | need_11 | 111 | 128 | 82   # Can handle rough terrain
+RULE | need_12 | 114 | 123 | 110   # Can stop quickly
+RULE | need_13 | 103 | 106 | 117   # Precise speed control, turns, hills
+RULE | need_14 | 114 | 95 | 69   # On-road and off-road capabilities
+RULE | need_15 | 117 | 104 | 69   # Can carry things
+RULE | need_16 | 108 | 127 | 117   # Durable
+RULE | need_17 | 120 | 115 | 117   # Feel young at heart
+RULE | need_18 | 113 | 124 | 115   # Can turn sharply
+RULE | need_19 | 115 | 121 | 133   # Light weight
+RULE | need_20 | 117 | 103 | 119   # High visibility
+RULE | need_21 | 107 | 131 | 113   # Easily handles change in incline
+RULE | need_22 | 110 | 109 | 134   # Speed
+RULE | need_23 | 118 | 118 | 118   # Shifts smoothly

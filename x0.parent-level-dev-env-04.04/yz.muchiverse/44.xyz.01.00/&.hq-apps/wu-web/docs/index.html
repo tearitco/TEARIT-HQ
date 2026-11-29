@@ -59,8 +59,14 @@ var SEGS=['Recreation','Mountain','Speed'];
 function nOpen(o){var n=0;CITIES.forEach(function(c){n+=o['c_'+c[0]]?1:0;});return n;}
 function segTot(sg){var t=0;CITIES.forEach(function(c){t+=c[4][sg];});return t;}
 /* share of a segment's potential reached by the open cities; the web reaches 25% of the rest (ASSUMED) */
-var WEBF=0.25;
-function coverage(o,sg){var t=0,u=0;CITIES.forEach(function(c){t+=c[4][sg];if(o['c_'+c[0]])u+=c[4][sg];});return u/t+WEBF*(1-u/t);}
+var CN=[['Colorful',116,120,109],['Fits rider\'s personality',116,113,116],['Simple to use',121,102,69],['Safety',121,112,113],['Low price point',117,98,70],['Sleek',104,83,119],['Stylish',111,118,116],['Easy to ride',124,100,102],['Comfortable',124,95,101],['Soft ride',115,89,87],['Repair, parts, support nearby',119,121,120],['Can handle rough terrain',111,128,82],['Can stop quickly',114,123,110],['Precise speed control, turns, hills',103,106,117],['On-road and off-road capabilities',114,95,69],['Can carry things',117,104,69],['Durable',108,127,117],['Feel young at heart',120,115,117],['Can turn sharply',113,124,115],['Light weight',115,121,133],['High visibility',117,103,119],['Easily handles change in incline',107,131,113],['Speed',110,109,134],['Shifts smoothly',118,118,118]];
+/* Sales people per city and ad copy (2026-11-29). Both ASSUMED and neutral at the default, so the Q6 replay and every rescue plan are unchanged.
+   Sales: the draft splits the sales force by city (weights, default 8/8/6/5); a city is reached in proportion to how its share compares with the baseline share (^0.3, kept between 0.5 and 1.25).
+   Ad copy: the need the ads stress, per brand (-1 = the segment's best need); a need the segment cares less about cuts the ad effect by half the shortfall. */
+var BASEALLOC=[8,8,6,5],ALLOCEXP=0.3,WEBF=0.25;
+function gfac(d,i){var a=[],ta=0,tb=0;CITIES.forEach(function(c,j){var v=d['sfa_'+c[0]];a.push(v==null?BASEALLOC[j]:Math.max(0,v));ta+=a[j];tb+=BASEALLOC[j];});if(ta<=0)return 1;return clamp(Math.pow((a[i]/ta)/(BASEALLOC[i]/tb),ALLOCEXP),0.5,1.25);}
+function adCopyF(d,b,sg){var v=d[b==='q'?'ncq':'ncg'];if(v==null||v<0||v>=CN.length)return 1;var mx=0;CN.forEach(function(r){mx=Math.max(mx,r[1+sg]);});return 1-0.5*(1-CN[v][1+sg]/mx);}
+function coverage(o,sg,d){var t=0,u=0;CITIES.forEach(function(c,i){t+=c[4][sg];u+=c[4][sg]*(o['c_'+c[0]]?(d?gfac(d,i):1):WEBF);});return u/t;}
 var ALLOPEN={c_ams:1,c_nyc:1,c_rio:1,c_blr:1};
 var OTM={cap:[1,687/617,749/617,804/617,851/617],cost:[1,1.122,1.235,1.343,1.449],lost:[0,0.0099,0.0289,0.0521,0.0795]};
 var MED=[['ins','Regional inserts (newspaper)',1500,25],['leis','Leisure & Entertainment magazines',4000,10],['hlth','Health & Fitness magazines',3000,4],['bike','Biking magazines',2500,8],['sprt','Sport magazines',3500,3],['biz','Business magazines',5000,2],['nv','New Venture magazines',3000,6]];
@@ -77,7 +83,7 @@ function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
 function prod(comp){return Math.min(0.95,K.prod0*Math.pow(comp,0.6));}
 function rel(s){return Math.min(98,55+18*(s.sysC||0)/105000);}
 function payRatio(comp){return K.payBase*comp/K.payRef;}
-function baseDraft(){var d={pq:1269,pg:1399,prq:1,prg:2,split:80,adinv:0,dq:0,dg:0,pages:2,osem:2000,psem:42,social:1,sfn:27,sfpay:30974,comp:1,c_ams:1,c_nyc:1,c_rio:1,c_blr:1,segq:0,segg:1,op:82.5,ot:0,research:15000,rdf:0,sysimp:0,buy:0,equity:0,cd:0,borrow:0,repay:0};
+function baseDraft(){var d={pq:1269,pg:1399,prq:1,prg:2,split:80,adinv:0,dq:0,dg:0,pages:2,osem:2000,psem:42,social:1,sfn:27,sfpay:30974,comp:1,c_ams:1,c_nyc:1,c_rio:1,c_blr:1,sfa_ams:8,sfa_nyc:8,sfa_rio:6,sfa_blr:5,ncq:-1,ncg:-1,segq:0,segg:1,op:82.5,ot:0,research:15000,rdf:0,sysimp:0,buy:0,equity:0,cd:0,borrow:0,repay:0};
   MED.forEach(function(m){d['m_'+m[0]]=m[3];});return d;}
 function exps(d,s){var med=0;MED.forEach(function(m){med+=m[2]*(d['m_'+m[0]]||0);});if(med>0)med+=K.adBase;
   var net=d.pages*1000+d.osem+d.psem+d.social*1500,hire=Math.max(0,d.sfn-s.sfn)*K.hire,lay=Math.max(0,s.sfn-d.sfn)*K.lay;
@@ -94,7 +100,7 @@ function calibrate(DI){var bd=baseDraft(),s=startState('q6'),x=exps(bd,s),A={};
   [['q',434],['g',113]].forEach(function(t){var S=spendOf(t[0],x,bd,DI)/(1-DI.decay);A[t[0]]=t[1]/(1-Math.exp(-S/DI.x0));});return A;}
 function demandOf(s,d,DI,A){var o={tot:0},x=exps(d,s),R=rivals(s.q),sr=R.reduce(function(a,b){return a+b;},0),a={},sa=sr;
   ['q','g'].forEach(function(b){var S=spendOf(b,x,d,DI)+DI.decay*s['aw'+b],reach=1-Math.exp(-S/DI.x0);
-    var repF=Math.min(1.6,Math.pow(s.rep/K.rep0,DI.repExp)),sgi=(b==='q'?(s.segq||0):(s.segg||0)),op={};CITIES.forEach(function(c){op['c_'+c[0]]=(s['c_'+c[0]]&&d['c_'+c[0]])?1:0;});var storeF=coverage(op,sgi)*(segTot(sgi)/segTot(b==='q'?0:1)),featF=1+DI.featW*Math.min(6,s.feat||0),adF=(s.adj||K.adj0)/K.adj0;
+    var repF=Math.min(1.6,Math.pow(s.rep/K.rep0,DI.repExp)),sgi=(b==='q'?(s.segq||0):(s.segg||0)),op={};CITIES.forEach(function(c){op['c_'+c[0]]=(s['c_'+c[0]]&&d['c_'+c[0]])?1:0;});var storeF=coverage(op,sgi,d)*(segTot(sgi)/segTot(b==='q'?0:1)),featF=1+DI.featW*Math.min(6,s.feat||0),adF=(s.adj||K.adj0)/K.adj0*adCopyF(d,b,sgi);
     var f=priceF(b==='q'?d.pq:d.pg,b==='q'?'pq':'pg',DI)*repF*storeF*featF*adF*(1-s.lost/2);a[b]=((b==='q'?s.bq:s.bg)?1:0)*A[b]*reach*f;sa+=a[b];o[b]={S:S};});
   var a0=sr+547,sg=Math.max(sa,1e-9),T=a0*Math.pow(sg/a0,DI.mkt);['q','g'].forEach(function(b){o[b].dem=a[b]*T/sg;o.tot+=o[b].dem;});o.share=o.tot/T;o.T=T;o.rivals=R;o.x=x;return o;}
 /* the ten indicators, exactly as the Q7 report states them */
@@ -204,6 +210,10 @@ function selfTests(){var DI=clone(DIAL0),A=calibrate(DI),out=[],s6=startState('q
   /* the real store expenses Q1..Q6 from the city table */
   var sched=['ams','rio','nyc','blr'],opn={},exp6=[],ok6=true;for(var qq=1;qq<=6;qq++){var run=0,opc=0;CITIES.forEach(function(c){if(opn[c[0]])run+=c[3];});var nw=sched[qq-1];if(nw){CITIES.forEach(function(c){if(c[0]===nw)opc+=c[2];});}exp6.push(run+opc);if(nw)opn[nw]=1;}
   var real6=[136000,134000,261000,207000,136000,136000];exp6.forEach(function(v,i){if(v!==real6[i])ok6=false;});
+  var sb=startState('q6'),dd=baseDraft(),base=demandOf(sb,dd,DI,A).tot,ds=baseDraft();ds.sfa_ams=0;ds.sfa_nyc=0;ds.sfa_rio=27;ds.sfa_blr=0;
+  T('sales people by city: the default split is neutral (same demand as the Q6 replay) and a lopsided split (everyone in Rio) sells less',Math.abs(base-547)<0.5&&demandOf(sb,ds,DI,A).tot<base*0.95,Math.round(base)+' vs '+Math.round(demandOf(sb,ds,DI,A).tot));
+  var dn=baseDraft(),worst=0;CN.forEach(function(r,i){if(r[1]<CN[worst][1])worst=i;});dn.ncq=worst;
+  T('ad copy: the default (best need) is neutral and stressing the least-wanted need sells less',adCopyF(baseDraft(),'q',0)===1&&demandOf(sb,dn,DI,A).tot<base*0.97,Math.round(demandOf(sb,dn,DI,A).tot)+' vs '+Math.round(base));
   T('city store model reproduces the real store expense of all six quarters (136,000 / 134,000 / 261,000 / 207,000 / 136,000 / 136,000)',ok6,exp6.join(' / '));
   return out;}
 function fnv(str){var h=0x811c9dc5;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=(h*0x01000193)>>>0;}return ('00000000'+h.toString(16)).slice(-8);}
@@ -269,7 +279,6 @@ function allRows(){return G.hist;}
 function goalSet(k,v){G.goals[k]=v;}
 function chk(k,v){var a=(G.goals.forces||'').split(',').filter(Boolean),i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);G.goals.forces=a.join(',');}
 var FORCES=['Selective distribution (develop markets with greatest potential)','Employee empowerment','Prudent cash management (good cash reserves)','Strong asset management (productive use of resources)','Willing to challenge even the best competitors','Embrace conscious capitalism'];
-var CN=[['Colorful',116,120,109],['Fits rider\'s personality',116,113,116],['Simple to use',121,102,69],['Safety',121,112,113],['Low price point',117,98,70],['Sleek',104,83,119],['Stylish',111,118,116],['Easy to ride',124,100,102],['Comfortable',124,95,101],['Soft ride',115,89,87],['Repair, parts, support nearby',119,121,120],['Can handle rough terrain',111,128,82],['Can stop quickly',114,123,110],['Precise speed control, turns, hills',103,106,117],['On-road and off-road capabilities',114,95,69],['Can carry things',117,104,69],['Durable',108,127,117],['Feel young at heart',120,115,117],['Can turn sharply',113,124,115],['Light weight',115,121,133],['High visibility',117,103,119],['Easily handles change in incline',107,131,113],['Speed',110,109,134],['Shifts smoothly',118,118,118]];
 var VIEW={
 company:function(){return '<h2>Company name, personal goals</h2>'+card('Company name','<input type="text" value="'+G.name+'" oninput="G.name=this.value;$(\'#hdr\').textContent=G.name+\'   Quarter \'+G.s.q">')+
   card('Personal goals','<textarea oninput="goalSet(\'personal\',this.value)">'+(G.goals.personal||'')+'</textarea>')+card('Notes (saved in the .txt file)','<textarea oninput="G.notes=this.value">'+G.notes+'</textarea><div class="note">Scenario: '+G.scenario+'</div>')+
@@ -498,6 +507,12 @@ VIEW.survey=function(){var k=G.d.comp,r=projection().r,ratio=payRatio(k),ssat=cl
   return '<h2>Employee survey</h2>'+card('Satisfaction, turnover and morale (model values, 0 to 100)',tbl(['Measure','Value','What moves it in this model'],[['Production worker compensation satisfaction',f2(r.wsat,1),'pay index '+f2(k,2)+' (yearly pay '+fmt(13134*k)+'; the rivals average about 1.31)'],['Sales force compensation satisfaction',f2(ssat,1),'sales pay '+fmt(G.d.sfpay)+' a year'],['Annual turnover',f2(r.turn,1)+'%','falls as pay rises toward the rivals\''],['Employee morale',f2(r.morale,1),'drifts toward a target set by the pay ratio, half the gap each quarter']])+'<div class="note">The three feed the Human Resources indicator of the scorecard: average of (compensation satisfaction, 100 - turnover, morale). The formulas for the satisfaction and turnover curves are FITTED to the reports, not read from a survey screen.</div>');};
 var oAds=VIEW.ads;VIEW.ads=function(){var s=G.s,d=G.d,nx=Math.min(95,(s.adj||K.adj0)+(d.adinv||0)/5000);return oAds()+card('Advertising judgment',tbl(['','Value'],[['Ad judgment now (0-100)',f2(s.adj||K.adj0,1)],['Next quarter with this draft',f2(nx,1)],['Effect','demand scales with judgment / '+K.adj0+'; it is half of the Marketing Effectiveness indicator']])+'<div class="note">Ad copy is not modelled word for word: extra ad investment (the "adinv" dollars) raises the judgment by 1 point per 5,000 dollars, up to 95 (ASSUMED).</div>');};
 var oQual=VIEW.quality;VIEW.quality=function(){var s=G.s,r=projection().r;return oQual()+card('Quality inspection report',tbl(['','Value'],[['Reliability of the product line',f2(rel(s),1)],['Quality cost this quarter (inspection and warranty)',fmt(r.quality)],['Of which counted as investment in the future',fmt(r.quality-r.warr)],['Capacity used',f2(r.used,1)+'%']])+'<div class="note">Quality cost is FITTED to the reports (it grows with bikes sold and falls as reliability rises). There is no separate inspection dial in this build.</div>');};
+var oHire=VIEW.hire;VIEW.hire=function(){var d=G.d,tot=0;CITIES.forEach(function(c,i){tot+=d['sfa_'+c[0]]==null?BASEALLOC[i]:d['sfa_'+c[0]];});
+  var rows=CITIES.map(function(c,i){var v=d['sfa_'+c[0]]==null?BASEALLOC[i]:d['sfa_'+c[0]];return [c[1],'<input type="number" min="0" step="1" value="'+v+'" onchange="setNum(\'sfa_'+c[0]+'\',this.value);draw()">',tot>0?pc(v/tot):'-',pc(BASEALLOC[i]/BASEALLOC.reduce(function(a,b){return a+b;},0)),f2(gfac(d,i),2)];});
+  return oHire()+card('Sales people by city (share of the sales force)',tbl(['City','Weight','Your share','Baseline share','Reach factor'],rows)+'<div class="note">The weights split your sales force between the cities; only the SHARES matter, the total is the number above. A city staffed in proportion to the baseline (8 / 8 / 6 / 5) has factor 1.00; the factor moves with the ratio to the power 0.3 and stays between 0.5 and 1.25. ASSUMED: the reports do not give a city split.</div>');};
+var oAds2=VIEW.ads;VIEW.ads=function(){var s=G.s,d=G.d;function sel(b,sg,k){var cur=d[k]==null?-1:d[k];return '<select onchange="setNum(\''+k+'\',this.value);draw()"><option value="-1"'+(cur<0?' selected':'')+'>Best need for the segment</option>'+CN.map(function(r,i){return '<option value="'+i+'"'+(cur===i?' selected':'')+'>'+r[0]+' ('+r[1+sg]+')</option>';}).join('')+'</select>';}
+  var sq=s.segq||0,sg=s.segg||1;
+  return oAds2()+card('Ad copy: which customer need the ads stress',tbl(['Brand','Segment','Ad stresses (importance index)','Ad effect'],[['O-Queen',SEGS[sq],sel('q',sq,'ncq'),pc(adCopyF(d,'q',sq))],['O-Qing',SEGS[sg],sel('g',sg,'ncg'),pc(adCopyF(d,'g',sg))]])+'<div class="note">Ad copy is a choice of message, not text. Stressing a need the segment cares less about cuts the ad effect by half of the shortfall against its best need (ASSUMED; the real Design an Ad and Check Ad Claims screens were not in the reports). The default is the best need, so it changes nothing until you pick another.</div>');};
 (function(){var saved=null;try{saved=localStorage.getItem('wu.sim.save');}catch(e){}
   if(saved){try{var L=loadText(saved);if(!L.v1){applyLoaded(L);}else newGame('q6');}catch(e){newGame('q6');}}else newGame('q6');
   var p=location.hash.slice(1);if(p&&VIEW[p]){page=p;if(p==='lab')runLab();else draw();}})();

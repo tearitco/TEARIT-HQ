@@ -58,10 +58,10 @@ static const char *MEDK[7] = { "media_ins", "media_leis", "media_hlth", "media_b
 static const char *CITK[4] = { "city_ams", "city_nyc", "city_rio", "city_blr" };
 enum { D_pq, D_pg, D_prq, D_prg, D_split, D_adinv, D_dq, D_dg, D_pages, D_osem, D_psem, D_social, D_sfn, D_sfpay, D_comp,
        D_c0, D_c1, D_c2, D_c3, D_segq, D_segg, D_op, D_ot, D_research, D_rdf, D_sysimp, D_buy, D_equity, D_cd, D_borrow, D_repay,
-       D_m0, D_m1, D_m2, D_m3, D_m4, D_m5, D_m6, ND };
+       D_m0, D_m1, D_m2, D_m3, D_m4, D_m5, D_m6, D_sf0, D_sf1, D_sf2, D_sf3, D_ncq, D_ncg, ND };
 static const char *DN[ND] = { "pq", "pg", "prq", "prg", "split", "adinv", "dq", "dg", "pages", "osem", "psem", "social", "sfn", "sfpay", "comp",
        "c_ams", "c_nyc", "c_rio", "c_blr", "segq", "segg", "op", "ot", "research", "rdf", "sysimp", "buy", "equity", "cd", "borrow", "repay",
-       "m_ins", "m_leis", "m_hlth", "m_bike", "m_sprt", "m_biz", "m_nv" };
+       "m_ins", "m_leis", "m_hlth", "m_bike", "m_sprt", "m_biz", "m_nv", "sfa_ams", "sfa_nyc", "sfa_rio", "sfa_blr", "ncq", "ncg" };
 enum { S_q, S_cash, S_cd, S_em, S_conv, S_stock, S_shares, S_ls, S_re, S_loss, S_printers, S_gross, S_accDep, S_c0, S_c1, S_c2, S_c3, S_segq, S_segg,
        S_rep, S_awq, S_awg, S_lost, S_feat, S_sfn, S_sysC, S_adj, S_morale, S_cFut, S_cNet, S_bq, S_bg, S_auto, S_vc, NS };
 static const char *SN[NS] = { "q", "cash", "cd", "em", "conv", "stock", "shares", "ls", "re", "loss", "printers", "gross", "accDep", "c_ams", "c_nyc", "c_rio", "c_blr", "segq", "segg",
@@ -76,6 +76,8 @@ static void base_draft(Dr *d) {
     for (int i = 0; i < 4; i++) d->v[D_c0 + i] = 1;
     d->v[D_segg] = 1; d->v[D_op] = 82.5; d->v[D_research] = 15000;
     for (int i = 0; i < 7; i++) d->v[D_m0 + i] = R(MEDK[i], 1);
+    for (int i = 0; i < 4; i++) d->v[D_sf0 + i] = R("base_alloc", i);
+    d->v[D_ncq] = -1; d->v[D_ncg] = -1;
 }
 static void blank_draft(Dr *d) {
     base_draft(d); d->v[D_pq] = 0; d->v[D_pg] = 0; for (int i = 0; i < 7; i++) d->v[D_m0 + i] = 0;
@@ -118,9 +120,22 @@ static void rivals(double q, double out[4]) {
     }
 }
 static double segtot(int sg) { double t = 0; for (int i = 0; i < 4; i++) t += R(CITK[i], 2 + sg); return t; }
-static double coverage(const int op[4], int sg) {
-    double t = 0, u = 0; for (int i = 0; i < 4; i++) { t += R(CITK[i], 2 + sg); if (op[i]) u += R(CITK[i], 2 + sg); }
-    return u / t + R("dial_web", 0) * (1 - u / t);
+static double gfac(const Dr *d, int i) {
+    double a[4], ta = 0, tb = 0;
+    for (int j = 0; j < 4; j++) { a[j] = fmax(0, d->v[D_sf0 + j]); ta += a[j]; tb += R("base_alloc", j); }
+    if (ta <= 0) return 1;
+    return clampd(pow((a[i] / ta) / (R("base_alloc", i) / tb), R("dial_allocExp", 0)), R("dial_allocMin", 0), R("dial_allocMax", 0));
+}
+static double adcopy(const Dr *d, int b, int sg) {
+    int v = (int)d->v[b ? D_ncg : D_ncq]; if (v < 0 || v >= 24) return 1;
+    char k[16]; double mx = 0, imp = 0;
+    for (int i = 0; i < 24; i++) { snprintf(k, sizeof k, "need_%02d", i); double x = R(k, sg); if (x > mx) mx = x; if (i == v) imp = x; }
+    return 1 - R("dial_adCopy", 0) * (1 - imp / mx);
+}
+static double coverage(const int op[4], int sg, const Dr *d) {
+    double t = 0, u = 0;
+    for (int i = 0; i < 4; i++) { t += R(CITK[i], 2 + sg); u += R(CITK[i], 2 + sg) * (op[i] ? gfac(d, i) : R("dial_web", 0)); }
+    return u / t;
 }
 static void start_state(St *s, int kind_new) {
     memset(s, 0, sizeof *s);
@@ -146,8 +161,8 @@ static Dm demand(const St *s, const Dr *d, const double A[2]) {
         double repF = fmin(1.6, pow(s->v[S_rep] / R("k_rep0", 0), R("dial_repExp", 0)));
         int sgi = (int)(b ? s->v[S_segg] : s->v[S_segq]), op[4];
         for (int i = 0; i < 4; i++) op[i] = (s->v[S_c0 + i] != 0 && d->v[D_c0 + i] != 0);
-        double storeF = coverage(op, sgi) * (segtot(sgi) / segtot(b ? 1 : 0));
-        double featF = 1 + R("dial_featW", 0) * fmin(6, s->v[S_feat]), adF = s->v[S_adj] / R("k_adj0", 0);
+        double storeF = coverage(op, sgi, d) * (segtot(sgi) / segtot(b ? 1 : 0));
+        double featF = 1 + R("dial_featW", 0) * fmin(6, s->v[S_feat]), adF = s->v[S_adj] / R("k_adj0", 0) * adcopy(d, b, sgi);
         double f = priceF(d->v[b ? D_pg : D_pq], b) * repF * storeF * featF * adF * (1 - s->v[S_lost] / 2);
         a[b] = (s->v[b ? S_bg : S_bq] != 0 ? 1 : 0) * A[b] * reach * f; sa += a[b]; o.S[b] = S;
     }
