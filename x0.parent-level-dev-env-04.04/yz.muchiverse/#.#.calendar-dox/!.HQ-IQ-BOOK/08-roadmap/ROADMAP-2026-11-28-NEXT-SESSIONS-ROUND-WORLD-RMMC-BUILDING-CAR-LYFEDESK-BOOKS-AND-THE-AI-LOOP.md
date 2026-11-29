@@ -110,8 +110,10 @@ The owner said that is not how Civilization for the SNES works. Section 5's "cul
 | 0.3 petslike Load fix rebuilt in other skins | NOT started (touches the live house: needs a go) | handoff section 10 |
 | 0.4 live projector binary record | NOT started | handoff |
 | Civ stage A combat + conquest | BUILT, live photos NOT done | `aa3a8b050`, D169, `civ_snes_combat` 239 |
-| Civ wrap + `earth_world` profile + stage B | RUNNING (agent R) | row updated on stop |
+| Civ wrap + `earth_world` profile + stage B | BUILT | `370fcc117` D170, `9f72e6716` D173 |
+| Civ stage C technology (68 advances) | BUILT | `033f71f67` D174 |
+| Civ stage D score and terminal year | BUILT (2026-11-29), live photos NOT done | `a445c9c10` D175, case `civ_snes_score` 114; `civ_snes` 129, `civ_snes_combat` 239, `civ_snes_setup` 161, `civ_snes_view` 92 still PASS |
 | Civ sphere + flat view, 2D and 3D | PART: projection op BUILT + harness; keys, board page and live proof NOT done (agent S stopped) | `civ_sphere_op`, case `civ_snes_view` 92 PASS x2, 14 mutants, D171, plan doc section 16; needs agent R driver/keys for rotate and toggle, then the debil real-window run |
-| Civ stages C to F, tutorial, video | QUEUED after R and S | spec: rules doc section 10 |
-| rmmc building / car / guns visuals, LyfeDesk book cell | WAITING (Phases 2, 3) | sections 2 |
+| Civ stages E (space race), F (governments, happiness, wonders), sphere keys + board page, tutorial, video | DEFERRED by the owner 2026-11-29: civ was a DETOUR from this roadmap; resume only after Phases 2 and 3 | spec: rules doc section 10 |
+| rmmc building / car / guns visuals, LyfeDesk book cell | NEXT (owner 2026-11-29: cars, buildings, guns come right after civ stage D) | Phase 2; heavy-sprint plan `16.game/HEAVY-SPRINT-PLAN-...2026-11-27.md` section 10: car = design + data only (D161), building = not built (D162), guns built but water-in-first-person and flat fire visuals open |
 Unpushed commits are listed by `git log origin/claude..claude`; push only on a plain "push".
