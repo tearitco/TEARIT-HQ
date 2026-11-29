@@ -48,3 +48,13 @@ Total demand Q3 / Q4 / Q6 for the four rivals, price, stores, features, brands, 
 - Brand judgment is per segment (Recreation, Mountain, Speed): Q2 O-Queen 75 / 1 / 1, O-Qing 49 / 65 / 1; best rival Recreation 79 (City Breaker), Mountain 69 (Ultimate). So O-Queen is the Recreation brand, O-Qing the Mountain brand. Ad judgment likewise (GO-Queen 75 Recreation, GO-Qing 78 Mountain).
 - Demand Projection screen: "operating capacity required to satisfy projected demand" 728 for 403 bikes (ratio 1.81, formula not recovered).
 - Competitive Capacities (Q2): ours 16 units/day (2 printers), 25% used; rivals 8 / 16 / 8 / 24.
+
+## Cities, stores and segments (READ, 2026-11-29, from q1 Open Stores and Market Potential)
+Four cities. Cost to open (one time, paid the quarter you schedule it; the store opens the NEXT quarter) / cost to run (a quarter, once open) / 12-month potential demand by segment (Recreation, Mountain, Speed):
+| City | Open | Run | Recreation | Mountain | Speed |
+|---|---|---|---|---|---|
+| Amsterdam | 136,000 | 44,000 | 5,468 | 3,447 | 3,659 |
+| New York City | 200,000 | 62,000 | 5,114 | 4,757 | 3,826 |
+| Rio de Janeiro | 90,000 | 17,000 | 4,194 | 3,177 | 1,942 |
+| Bangalore | 84,000 | 13,000 | 3,491 | 2,438 | 2,447 |
+**OBS check (exact):** scheduling Amsterdam in Q1, Rio in Q2, New York in Q3, Bangalore in Q4 gives store expense 136,000 / 134,000 / 261,000 / 207,000 / 136,000 / 136,000, which are the six reported quarters. The old "4 stores x 34,000" was a coincidence. With Amsterdam scheduled in Q1, the new-game Q1 loss is exactly 184,000 (the real Q1 net income) and cash is 36,000 (the real Q1 balance sheet shows 36,001). Test: `city store model reproduces ...` and `new game Q1 reproduces the REAL first-quarter loss`.

@@ -14,9 +14,9 @@ setTimeout(function(){try{var w=document.getElementById('f').contentWindow;funct
  ok('new game Q1: no price, ads, hire, scorecard, competitors or lab in the menu',!/Set price|Advertising|Hire sales|Balanced scorecard|Competitors|Rescue lab|Demand impact/.test(n1),'menu: '+n1.replace(/\s+/g,' ').slice(0,200));
  ok('new game Q1: bottom bar shows cash only (no revenue / Total Performance)',!/revenue|Total Performance/.test(w.document.getElementById('pf').textContent),w.document.getElementById('pf').textContent.slice(0,120));
  w.submitQ();ok('new game Q1: submit is blocked until a brand is designed',w.G.s.q===1&&/Must fix/.test(w.document.getElementById('main').textContent));
- w.G.d.dq=1;w.G.d.dg=1;w.G.d.stores=2;w.G.d.buy=2;w.G.d.cd=800000;w.G.goals.named=1;w.G.goals.seenResearch=1;w.G.goals.mission='x';w.go('start');
+ w.G.d.dq=1;w.G.d.dg=1;w.G.d.c_ams=1;w.G.d.buy=2;w.G.d.cd=800000;w.G.goals.named=1;w.G.goals.seenResearch=1;w.G.goals.mission='x';w.go('start');
  ok('new game Q1: all 7 tasks tick',/\(7 of 7 done\)/.test(w.document.getElementById('main').textContent));
- w.submitQ();ok('new game Q1 submitted: no sales, loss 168,000',w.G.s.q===2&&w.G.hist[0].revenue===0&&Math.round(w.G.hist[0].ni)===-168000,'NI '+Math.round(w.G.hist[0].ni));
+ w.submitQ();ok('new game Q1 submitted: no sales, loss 184,000 (the real Q1)',w.G.s.q===2&&w.G.hist[0].revenue===0&&Math.round(w.G.hist[0].ni)===-184000,'NI '+Math.round(w.G.hist[0].ni));
  w.go('start');var n2=nav();ok('new game Q2: price, ads, hire sales people now open; scorecard and web still closed',/Set price/.test(n2)&&/Advertising/.test(n2)&&/Hire sales/.test(n2)&&!/Balanced scorecard/.test(n2)&&!/Web pages/.test(n2));
  w.submitQ();ok('new game Q2: submit blocked while prices are not set',w.G.s.q===2);
  w.G.d.pq=1269;w.G.d.pg=1399;w.G.d.sfn=8;w.G.d.m_leis=4;w.G.d.m_ins=6;w.submitQ();

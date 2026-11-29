@@ -23,3 +23,6 @@
 - **Reading:** the post-mortem's "cut ads and sales force 50%" loses in this model at every dial setting tried (it shrinks gross profit while stores 136k, depreciation 100k and research 15k stay). The scorecard explains why: Manufacturing Productivity = reliability x capacity used (19% -> ~97% when right-sized, x5) and Market Performance is share-based; neither improves by shrinking. The lever that matters most in the model is volume into the idle printers via the channels the rivals use (internet, features, pay). **This conclusion rests on assumption A1-A6**; see `04`.
 - Dial sensitivity (earlier model version, same ordering): plan F beat plan B for x0 in {2M, 3M, 5M}, decay 0.2, wtp 0, elU 5; it was profitable in all of them.
 - Published: https://jbro885wgu.github.io/wu-sim/ (HTTP 200, header link present, screenshot read).
+
+## 2026-11-29 cities and segments
+- Found the real store model in the q1 Open Stores / Market Potential screens (four cities, opening and running costs, potential by segment). Engine self-tests 22/22 (added: the six reported store expenses reproduced exactly; the new-game Q1 loss is now exactly 184,000, the real Q1 net income, cash 36,000 vs the real 36,001). Browser drive test 25/25 after updating it to the city flow. The finished-game replay is unchanged (net income -256,486 vs -256,522).

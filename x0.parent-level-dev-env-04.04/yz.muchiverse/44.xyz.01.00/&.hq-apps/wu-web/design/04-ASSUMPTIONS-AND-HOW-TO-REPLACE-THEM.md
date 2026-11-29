@@ -8,7 +8,7 @@ All in `<script id="engine">` unless noted. Replacing one: change the value, run
 | A2 | Internet dollar = 4 ad dollars in reach | `DIAL0.netW` | Organic SEM Results PDFs (clicks per budget) |
 | A3 | Price: customers tolerate +10% over Q6 price, then lose demand with elasticity 3; below it a mild bonus (0.6, capped 1.25) | `DIAL0.wtp/elU/elD`, `priceG` | Price Willing to Pay (graphs lost), Price Judgment, Competitors' Prices |
 | A4 | Reputation drives demand as (rep/55)^1.5 (capped 1.6) | `DIAL0.repExp` | Reputation history vs demand across quarters |
-| A5 | Stores: 0 stores = half reach, 5 = 112% | `demandOf` storeF | Market Potential / Open Stores / Competitors in City |
+| A5 | Reach of stores: share of the brand segment's potential in OPEN cities + 25% web floor for the rest; segment potential used as a relative weight (city table itself is READ) | `coverage()`, `demandOf` storeF | Competitors in City, per-city demand (the q4 Detail-by-city profiles) |
 | A6 | R&D feature = +7% demand and +3.5 brand-judgment points, max 6, cost 40,000 | `DIAL0.featW`, `K.featCost`, `bj0 + 3.5 x feat` | Brand Judgment, Product Review PDFs; the real price of a feature (Design Brand screen) |
 | A7 | Ad design: 5,000 per ad-judgment point, permanent | `step` (`ns.adj`), ads page | Ad Copy Judgment, Design an Ad |
 | A8 | Reliability = 55 + 18 x cumulative system improvement / 105,000 (one data point: 105,000 -> 73) | `rel()` | Reliability Judgment PDF, System Improvement screens |
