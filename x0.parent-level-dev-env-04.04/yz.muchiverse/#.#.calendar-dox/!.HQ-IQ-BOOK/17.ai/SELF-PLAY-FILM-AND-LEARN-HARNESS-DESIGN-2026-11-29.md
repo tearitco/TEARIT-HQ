@@ -66,10 +66,10 @@ A page (md and html, in XO) with: the batch's seeds and option sets; a table of 
 
 ## 8. Open questions for the owner
 1. ~~Which sessions get filmed~~ **ANSWERED:** one session when epochs are off; best and last when epochs are on (a data rule). On or off, and when, is also settled.
-2. **What counts as "smart":** a hand-written sense table first (ASSUMED), or start fully random and let the learner find it (slower, a better test of the learner)?
-3. **Which score is the loss:** WU's Total Performance (product of ten indicators), final cash, or a blend?
+2. ~~What counts as smart~~ **ANSWERED (owner 2026-11-29: "smart should have weighted biases"):** smart = weighted biases. The starting weights are hand-set per concept (section 10), the learner moves them inside an allowed range, and a pure-random policy stays as the control that must score lower.
+3. ~~Which score is the loss~~ **ANSWERED (owner: "blend is good"):** a blend. The blend is a CONFIG row set (`LOSS | term | weight`, terms such as Total Performance, final cash, quarters survived, refusals avoided), so changing it is a data edit, and every session row stores the blend's hash so scores from different blends are never compared.
 4. ~~Avatar~~ **ANSWERED (direction):** the avatar depends on its personality (weights and concepts), eventually; first build has one avatar and the personality slot.
-5. **Where the batches live:** a house folder under `@.apps/wu/` (like the ledger state) or a new shared place, so a second game can use it?
+5. ~~Where the batches live~~ **ANSWERED (direction; owner: a folder like assets, maybe a different repo in the future):** see section 11.
 
 ## 10. Personality: weights and concepts decide (why this shape)
 - **A personality is a row of weights over named concepts** (a CONFIG file: `PERS | name | concept | weight`), the same kind of table the house already keeps for concept weights (DOC: the concept bank and the attrition model in the meta-strategy doc). A session row records which personality played it.
@@ -78,6 +78,12 @@ A page (md and html, in XO) with: the batch's seeds and option sets; a table of 
 - **Learning per personality.** The learner updates weights inside a personality's allowed range, so the meta report can say which personality scored best, which concept paid off, and whether a learned personality drifted somewhere odd. A population of personalities playing the same seeds is also a fair test of the learner (a league, not one lucky run).
 - **Avatars become entities.** The same personality row can later belong to a hai or pal entity (DOC: hai/pals reuse guide), so an avatar that plays WU is one the owner can meet elsewhere; that is the long-term pull toward the house's entity and civilization plans.
 - **Promotion stays human.** A learned personality is a projection; the personality the owner approves is a separate CONFIG file (section 5).
+
+## 11. Where batches live, and how big they get (sizes are ESTIMATES, not measured; measure with the first batch)
+- **Rule:** batches are NOT code and NOT game state of the live desk. They go in one assets-style folder, `<house>/assets/self-play/<game>/<batch-id>/`, shared by every game (the second game adds a sibling folder, no new place). It is gitignored in the code repo, capped on disk with a second guard and a row in `RUNTIME-FILE-GROWTH-STANDARD.md` (DOC: runtime files must have an enforced cap).
+- **What a batch holds:** `sessions.txt` (one pipe row per session: seed, personality, options, loss-blend hash, per-quarter scores, final loss), `ledgers/<session>.txt` (the game's own ledger, the only authority for a replay), `weights/` (projections), `report.md` and `.html`, and `films/` (the mp4s, if made).
+- **Size estimate (ASSUMED, to be measured):** a session row about 1 KB; a WU ledger about 16 quarters x 20 to 40 rows x about 30 bytes = 10 to 20 KB. So 10,000 sessions of rows and ledgers is on the order of 100 to 200 MB and can live on disk; 1,000 sessions is about 15 MB. Films are the heavy part: tens of MB each, so a handful per epoch run, never one per session, which is why filming is a switch and a late replay.
+- **A separate repo in the future (owner's idea):** a good fit for the ROWS side: `sessions.txt`, ledgers, weights and reports are small, text, append-only and reproducible, so a data repo (for example `self-play-data`) can hold them with history, like the house's `user/*` data branches but PUBLIC-safe only after a check that no private data is in a row. Films stay OUT of git (large binaries; keep on disk or a release asset). Not decided: build the folder first, measure, then move to a repo when a batch size or a second consumer makes it worth it. Never push anything to a public repo without the owner.
 
 ## 9. Not built
 Everything above. Do not describe any of it as existing.
