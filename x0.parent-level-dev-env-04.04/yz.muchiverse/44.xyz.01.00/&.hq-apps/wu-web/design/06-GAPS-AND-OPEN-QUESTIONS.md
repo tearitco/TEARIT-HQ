@@ -1,0 +1,17 @@
+# Gaps and open questions
+
+## Screens / rules the real sim has that are not built
+Three market segments (Recreation, Mountain, Speed) and cities (New York, Amsterdam, Rio de Janeiro ...) with per-city stores, sales people and demand; brand design attributes (the Customer Needs table is shown but not used); designing new brands; ad copy and ad claims (Design an Ad, Check Ad Claims), ad judgment per segment; Organic / Paid SEM mechanics and Number of Searches; web page management; quality inspection by component; production simulation and brand production; supervisor compensation as a decision; employee morale drivers; Conscious scorecard; Stock History and Market Cap (the stock price); Players' Standings across quarters; Follow-up Study / Buy Market Research; the loss of demand "Competitors in City" detail; Demand Projection screens (current / next quarter).
+
+## Contradictions and unknowns in the data (do not paper over)
+1. **Q3 / Q4 "Total Demand" for O-Qarbon (403, 225)** does not match the revenue-implied units (~227, ~595): the profiles may be city-level or a different quarter index. Not resolved; the model uses only Q6 (547, which matches the revenue).
+2. **Store count:** the Q6 profile says 4 stores for us, the Q3 / Q4 profiles say 1-2, but store expense is 261k / 207k then and 136k in Q5-Q6. The 4 x 34k reading fits Q5-Q6 only; Q1-Q4 are opening costs, split unknown.
+3. **Q7 report market performance 0.025 vs the worked example 0.03** (rounded shares 3 vs 2.5): the test uses the unrounded 2.5.
+4. The post-mortem docs (`XO/31.Nov/nov-28/agy-28/3.wu-post-mortem`) conclude "cut and shrink"; the model says otherwise. Treat both as hypotheses until the demand screens (A1-A6) are read.
+
+## Suggested next steps (cheapest evidence first)
+1. Read the unread q3 / q4 PDFs listed in `01`; rebuild A1, A3, A6, A9 from them and re-run the Rescue lab.
+2. Fit the demand curve to our own six quarters (spend vs units) with the Demand Projection series.
+3. Add the three segments and the two target-segment shares (Market Performance uses them).
+4. Replace rival growth with the actual per-quarter rival numbers if more profiles exist.
+5. Then port the engine into the house (a C op + event pages per the house rules: every rule is an op, the ledger is the authority). The engine's pure functions are the spec.

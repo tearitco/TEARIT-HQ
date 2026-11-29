@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><body><iframe id=f src="../docs/index.html"file:///home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.hq-apps/wu-web/docs/index.html".hq-apps/wu-web/docs/index.html" width=1200 height=900></iframe><pre id=o></pre><script>
+var R=[];function ok(n,c,d){R.push((c?'PASS ':'FAIL ')+n+(d?' | '+d:''));}
+setTimeout(function(){try{var w=document.getElementById('f').contentWindow;
+ ok('page boots on the finished game, Q7',w.G.s.q===7&&w.G.hist.length===6&&/Quarter 7/.test(w.document.getElementById('hdr').textContent));
+ w.G.d=w.clone(w.baseDraft());w.submitQ();
+ ok('submit advances to Q8 and stores a 7th history row',w.G.s.q===8&&w.G.hist.length===7,'NI '+Math.round(w.G.hist[6].ni));
+ ok('results page shows quarter 7',/Quarter 7 results/.test(w.document.getElementById('main').innerHTML));
+ var t=w.saveText(w.G);ok('save text starts with header and ends with checksum',/^WU-SAVE v2/.test(t)&&/sum=[0-9a-f]{8}\n$/.test(t),t.split('\n').length+' lines');
+ var L=w.loadText(t);ok('load of untouched file: not flagged edited, Q8, 7 rows',!L.edited&&L.s.q===8&&L.hist.length===7);
+ var L2=w.loadText(t.replace(/cash=[0-9.]+/,'cash=1'));ok('CONTROL: hand-edited file is flagged',L2.edited);
+ var bad='';try{w.loadText('hello');}catch(e){bad=e.message;}ok('CONTROL: non-WU text is refused',bad==='not a WU save file',bad);
+ w.newGame('new');ok('new game starts Q1 with 1.5M cash, 0 printers',w.G.s.q===1&&w.G.s.cash===1500000&&w.G.s.printers===0);
+ for(var i=0;i<4;i++){w.submitQ();}
+ var h=w.G.hist;ok('new game: Q1 revenue 0 (no printers yet), Q2 has sales',h[0].revenue===0&&h[1].revenue>0,'Q2 rev '+Math.round(h[1].revenue)+' units '+(h[1].uq+h[1].ug));
+ var bs=true;h.forEach(function(x){if(Math.abs(x.cash+x.cd+x.nfa-(x.conv+x.emLoan+x.stockEq+x.re))>1)bs=false;});ok('new game balance sheet balances every quarter',bs);
+ w.newGame('q6');w.go('lab');w.runLab();ok('lab: 6 plans run',Object.keys(w.labRes).length===6);
+ ok('lab: plan F ends above plan B and is profitable at the end',w.labRes.big.s.cash+w.labRes.big.s.cd>w.labRes.pm.s.cash+w.labRes.pm.s.cd&&w.labRes.big.rows[7].sTP>w.labRes.pm.rows[7].sTP&&w.labRes.big.rows[7].ni>0&&w.labRes.pm.rows[7].ni<0);
+ w.go('model');ok('model page self-test: all PASS',(w.document.getElementById('main').innerHTML.match(/>FAIL</g)||[]).length===0);
+ w.PAGES.filter(function(p){return p[0]!=='g';}).map(function(p){return p[0];}).forEach(function(p){try{w.go(p);}catch(e){ok('page '+p+' renders',false,e.message);}});
+ var pe=[];w.PAGES.filter(function(p){return p[0]!=='g';}).forEach(function(p){try{w.go(p[0]);if(p[0]!=='results'&&w.document.getElementById('main').innerHTML.length<200)pe.push(p[0]+' empty');if(/undefined|NaN/.test(w.document.getElementById('main').textContent))pe.push(p[0]+' has undefined/NaN');}catch(e){pe.push(p[0]+': '+e.message);}});ok('every page renders with no undefined or NaN',pe.length===0,pe.join('; ')||w.PAGES.length+' entries');
+ var oldv1=w.loadText(w.saveText(w.G).replace('WU-SAVE v2','WU-SAVE v1'));ok('v1 header accepted, edited flag set (checksum changed)',oldv1.edited===true);
+ w.newGame('q6');w.G.d.op=200;var r=w.projection().r;ok('edge: operating capacity 200% does not crash',isFinite(r.ni));
+}catch(e){R.push('ERROR '+e.stack);}document.getElementById('o').textContent=R.join('\n');document.title='done';},1500);
+</script></body></html>
