@@ -1,4 +1,4 @@
-# rules.pdl - every number of the WU business simulation (decision D170). One rule = one op (wu_op.c); the numbers are DATA.
+# rules.pdl - every number of the WU business simulation (decision D172). One rule = one op (wu_op.c); the numbers are DATA.
 # Their hash is stamped in the NEW row of a game's ledger: edit a number after a game began and `verify` refuses that ledger.
 # Source labels: READ = a number in the school simulation's reports; FITTED = solved so a reported figure is reproduced; ASSUMED = a choice (see wu-web/design/04).
 # RULE | name | value ...

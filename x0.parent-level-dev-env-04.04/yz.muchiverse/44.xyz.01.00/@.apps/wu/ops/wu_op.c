@@ -1,4 +1,4 @@
-/* wu_op: the rules of the WU business simulation (decision D170; web copy and its design record: &.hq-apps/wu-web/design/).
+/* wu_op: the rules of the WU business simulation (decision D172; web copy and its design record: &.hq-apps/wu-web/design/).
  * ONE op, one VERB per rule: new decide submit, and the read-only queries status proforma score verify.
  * The ledger is the ONLY authority. The company is the FOLD of the NEW row (kind) over the RULE rows of rules.pdl
  * (their hash is in the NEW row: edit a number after a game began and verify refuses it). Every mutating verb replays the

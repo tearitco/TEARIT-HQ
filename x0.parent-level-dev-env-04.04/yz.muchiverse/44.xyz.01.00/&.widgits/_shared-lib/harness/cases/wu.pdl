@@ -1,4 +1,4 @@
-# wu - the in-house WU business simulation (decision D170): the rules op @.apps/wu/ops/wu_op.c, its data rules.pdl, its ledger.
+# wu - the in-house WU business simulation (decision D172): the rules op @.apps/wu/ops/wu_op.c, its data rules.pdl, its ledger.
 # It is the C port of the web copy (&.hq-apps/wu-web/docs/index.html, design record in wu-web/design/). PINS marked JS were produced by the web engine, which the web page's own
 # self-test ties to the school simulation's reports (Q6 replay, scorecard replay, real store expenses, real Q1 loss). HAND = a number in the reports. Everything runs in a scratch folder under $T.
 RESULTS | ../results/wu.txt
