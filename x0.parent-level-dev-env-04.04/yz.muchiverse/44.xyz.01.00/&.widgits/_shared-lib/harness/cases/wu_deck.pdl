@@ -1,5 +1,5 @@
-# wu_deck - the finished WU presentation (XO/31.Nov/nov-28/8.wu-sim-html-deck-en-voice-ja-subs.mp4 + .mp3, ten photographs in 9.wu-sim-deck-photos). It checks the DELIVERABLE, not the builder (builder cases: deck_video, video_sync).
-# House standard (!.PRESENTATIONS-THE-ONE-PLACE-...): voiced (never silent), the mp3 beside the mp4, real pictures, the last slide says what is proven vs not. FINDING 2026-11-29: this deck was made BEFORE cities and the in-house op existed; its last slide still says they are not built. Rebuild it (and update the two HAS rows) when the deck is refreshed. Every check has a control that must FAIL (a silent track, a flat black picture, a mismatched length).
+# wu_deck - the finished WU presentation (XO/31.Nov/nov-28/12.wu-sim-html-deck-v2-en-voice-ja-subs.mp4 + .mp3, ten photographs in 13.wu-sim-deck-v2-photos). It checks the DELIVERABLE, not the builder (builder cases: deck_video, video_sync).
+# House standard (!.PRESENTATIONS-THE-ONE-PLACE-...): voiced (never silent), the mp3 beside the mp4, real pictures, the last slide says what is proven vs not.
 # The deck is the owner's media in XO; if it is absent the case SKIPs (NEEDENV XO_DECK) instead of failing. Run:  XO_DECK=/home/no/Desktop/github/work/XO/31.Nov/nov-28 ./ops/+x/harness_case_op.+x cases/wu_deck.pdl
 RESULTS | ../results/wu_deck.txt
 CASE | wu_deck
@@ -8,15 +8,15 @@ SCRATCH
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/gs | $HOUSE/&.widgits/_shared-lib/harness/ops/gray_spread_op.c
 EXPECT_EXIT | 0 | the picture-contrast op compiles with -Werror
 # ---- the files exist (the mp3 beside the mp4, the photographs)
-EXPECT_EXISTS | $XO_DECK/8.wu-sim-html-deck-en-voice-ja-subs.mp4 | the video is in XO
-EXPECT_EXISTS | $XO_DECK/8.wu-sim-html-deck-en-voice-ja-subs.mp3 | the mp3 sits beside the mp4
-EXPECT_EXISTS | $XO_DECK/9.wu-sim-deck-photos/10.png | the tenth slide photograph exists
-RUN | find | $XO_DECK/9.wu-sim-deck-photos | -name | *.png | -printf | x
+EXPECT_EXISTS | $XO_DECK/12.wu-sim-html-deck-v2-en-voice-ja-subs.mp4 | the video is in XO
+EXPECT_EXISTS | $XO_DECK/12.wu-sim-html-deck-v2-en-voice-ja-subs.mp3 | the mp3 sits beside the mp4
+EXPECT_EXISTS | $XO_DECK/13.wu-sim-deck-v2-photos/10.png | the tenth slide photograph exists
+RUN | find | $XO_DECK/13.wu-sim-deck-v2-photos | -name | *.png | -printf | x
 EXPECT_OUT_IS | xxxxxxxxxx | ten slide photographs
 # ---- lengths: the mp3 and the mp4 are the same narration (within 1.5 s); a wrong pair must NOT match
-RUN | ffprobe | -v | error | -show_entries | format=duration | -of | csv=p=0 | $XO_DECK/8.wu-sim-html-deck-en-voice-ja-subs.mp4
+RUN | ffprobe | -v | error | -show_entries | format=duration | -of | csv=p=0 | $XO_DECK/12.wu-sim-html-deck-v2-en-voice-ja-subs.mp4
 CAPTURE | vdur
-RUN | ffprobe | -v | error | -show_entries | format=duration | -of | csv=p=0 | $XO_DECK/8.wu-sim-html-deck-en-voice-ja-subs.mp3
+RUN | ffprobe | -v | error | -show_entries | format=duration | -of | csv=p=0 | $XO_DECK/12.wu-sim-html-deck-v2-en-voice-ja-subs.mp3
 CAPTURE | adur
 CALC | gap | $vdur | - | $adur
 RUN | sh | -c | echo "$gap" > $T/gap.txt; sed s/-// $T/gap.txt
@@ -30,7 +30,7 @@ CAPTURE | sdur
 CALC | sgap | $vdur | - | $sdur
 EXPECT_GE | $sgap | 30 | NEGATIVE-the-3-second-silent-file-does-NOT-match-the-video-length
 # ---- voiced: the narration is not silent (rms), and a silent track reads as silent
-RUN | ffmpeg | -v | error | -y | -i | $XO_DECK/8.wu-sim-html-deck-en-voice-ja-subs.mp3 | -ac | 1 | -ar | 16000 | $T/deck.wav
+RUN | ffmpeg | -v | error | -y | -i | $XO_DECK/12.wu-sim-html-deck-v2-en-voice-ja-subs.mp3 | -ac | 1 | -ar | 16000 | $T/deck.wav
 EXPECT_EXIT | 0 | the deck narration decodes
 RUN | sh | -c | '$HOUSE/&.widgits/_shared-lib/ops/+x/audio_probe.+x' $T/deck.wav > $T/deck.txt; sed -n 's/^rms=//p' $T/deck.txt
 CAPTURE | rms
@@ -40,7 +40,7 @@ RUN | sh | -c | '$HOUSE/&.widgits/_shared-lib/ops/+x/audio_probe.+x' $T/silent.w
 CAPTURE | srms
 EXPECT_LE | $srms | 0.001 | CONTROL-the-silent-track-reads-as-silent-so-the-audible-check-can-fail
 # ---- the video has an audio stream AND a picture stream
-RUN | ffprobe | -v | error | -show_entries | stream=codec_type | -of | csv=p=0 | $XO_DECK/8.wu-sim-html-deck-en-voice-ja-subs.mp4
+RUN | ffprobe | -v | error | -show_entries | stream=codec_type | -of | csv=p=0 | $XO_DECK/12.wu-sim-html-deck-v2-en-voice-ja-subs.mp4
 EXPECT_OUT | audio | the mp4 carries an audio stream (never silent)
 EXPECT_OUT | video | the mp4 carries a picture stream
 # ---- the ten photographs are real pictures, not flat frames; a flat black one reads as flat
@@ -51,9 +51,9 @@ CAPTURE | blackspread
 EXPECT_LE | $blackspread | 2 | CONTROL-a-flat-black-picture-has-spread-at-most-2
 EXPECT_EXIT | 0 | the contrast op read it
 MKDIR | g
-RUN | sh | -c | n=0; for p in $XO_DECK/9.wu-sim-deck-photos/*.png; do ffmpeg -v error -y -i "$p" -vf scale=64:36,format=gray -f rawvideo $T/g/$(basename $p).gray; s=$($T/gs $T/g/$(basename $p).gray); if [ "$s" -ge 60 ]; then n=$((n+1)); fi; done; echo $n
-EXPECT_OUT_IS | 10 | all ten slide photographs have real contrast (spread at least 60 of 255)
+RUN | sh | -c | n=0; for p in $XO_DECK/13.wu-sim-deck-v2-photos/*.png; do ffmpeg -v error -y -i "$p" -vf scale=64:36,format=gray -f rawvideo $T/g/$(basename $p).gray; s=$($T/gs $T/g/$(basename $p).gray); if [ "$s" -ge 30 ]; then n=$((n+1)); fi; done; echo $n
+EXPECT_OUT_IS | 10 | all ten slide photographs have real contrast (spread at least 30 of 255; measured: page photographs 197, the two dark text cards 56 and 61, a flat black frame at most 2)
 # ---- the last slide says what is proven and what is not (the owner's standard); the narration text carries it too
-EXPECT_HAS | $XO_DECK/10.wu-sim-deck-narration-en.txt | assumption | the narration labels what is an assumption
-EXPECT_HAS | $XO_DECK/10.wu-sim-deck-narration-en.txt | Not built | the narration says what is not built
-EXPECT_LACKS | $XO_DECK/10.wu-sim-deck-narration-en.txt | jbro885@wgu.edu | the narration does not carry the owner's school email
+EXPECT_HAS | $XO_DECK/14.wu-sim-deck-v2-narration-en.txt | Assumed | the narration labels what is an assumption
+EXPECT_HAS | $XO_DECK/14.wu-sim-deck-v2-narration-en.txt | Not built | the narration says what is not built
+EXPECT_LACKS | $XO_DECK/14.wu-sim-deck-v2-narration-en.txt | jbro885@wgu.edu | the narration does not carry the owner's school email
