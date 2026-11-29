@@ -150,6 +150,7 @@ int main(int argc, char **argv) {
     house = argv[1]; book = argv[2]; edit = argv[3];
     snprintf(op, sizeof op, "%s/ops/+x/earth_moth_op.+x", book);
     snprintf(etopo, sizeof etopo, "%s/../../../#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT", house);
+    if (access(etopo, R_OK) != 0) snprintf(etopo, sizeof etopo, "%s/&.hq-apps/plus-phone/deps/etopo5/ETOPO5.DAT", house);      /* D168: the file is not in git; a fresh install gets it as the etopo5 dep of the approved-apps store (data-only package, tree hash verified) */
     snprintf(mine, sizeof mine, "%s/../../../#.NNEST_ASSETS/mineclonia/mods", house);
     snprintf(sw, sizeof sw, "%s/state/world/switches.txt", edit);
     snprintf(feed, sizeof feed, "%s/state/game_ui.txt", edit);

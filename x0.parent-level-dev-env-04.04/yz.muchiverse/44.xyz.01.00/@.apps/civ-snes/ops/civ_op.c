@@ -126,6 +126,8 @@ static int find_etopo(void) {
     for (;;) { char *s = strrchr(r, '/'); if (!s) return 1; *s = 0;
         snprintf(etopo_path, sizeof etopo_path, "%s/#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT", r);
         if (access(etopo_path, R_OK) == 0) return 0;
+        snprintf(etopo_path, sizeof etopo_path, "%s/&.hq-apps/plus-phone/deps/etopo5/ETOPO5.DAT", r);      /* D168: the published etopo5 dep (not in git otherwise) */
+        if (access(etopo_path, R_OK) == 0) return 0;
         if (!r[0]) return 1; } }
 static int load_etopo(void) {            /* big-endian int16, ETW x ETH, row 0 = 90N, col 0 = 0E (earth_moth_op.c load_etopo) */
     if (etopo) return 0;
