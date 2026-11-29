@@ -19,6 +19,9 @@ RUN | sed | -i | s/^RULE \p mp_warrior \p 2/RULE \p mp_warrior \p 60/ | $T/fx/ru
 RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/fx/rules.pdl
 RUN | sed | -i | s/^RULE \p city_start_size \p 1/RULE \p city_start_size \p 3/ | $T/fx/rules.pdl
 RUN | sed | -i | s/^RULE \p stack_max_field \p 1/RULE \p stack_max_field \p 3/ | $T/fx/rules.pdl
+# STAGE B (D173) isolation: the stage A scenes keep their size-3 cities, so the fixture turns starvation and growth OFF (nobody eats, the food box is huge); stage B has its own case civ_snes_econ
+RUN | sed | -i | s/^RULE \p food_per_citizen \p 2/RULE \p food_per_citizen \p 0/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p food_box_mult \p 10/RULE \p food_box_mult \p 1000/ | $T/fx/rules.pdl
 RUN | diff | $T/app/rules.pdl | $T/fx/rules.pdl
 EXPECT_OUT | stack_max_field \p 3 | the fixture rules differ from the real ones in the stack cap (the sed matched)
 EXPECT_OUT | city_start_size \p 3 | and in the new-city size

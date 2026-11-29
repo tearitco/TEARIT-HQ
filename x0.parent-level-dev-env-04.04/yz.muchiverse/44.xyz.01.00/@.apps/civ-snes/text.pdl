@@ -54,3 +54,6 @@ TEXT | res_taken | City taken
 TEXT | res_taken_last | City taken: {C} are gone
 TEXT | res_rival | Rivals fought this turn
 TEXT | res_over | Game over: {C} win
+# ---- STAGE B (D173): rates refusals (at most 40 characters)
+TEXT | ref_rates_sum | Rates must add up to 10
+TEXT | ref_rates_max | No rate may be above 6

@@ -15,7 +15,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
-static int known(const char *v) { return !strcmp(v, "move") || !strcmp(v, "found") || !strcmp(v, "build") || !strcmp(v, "endturn") || !strcmp(v, "seat") || !strcmp(v, "start") || !strcmp(v, "attack") || !strcmp(v, "fortify"); }
+static int known(const char *v) { return !strcmp(v, "move") || !strcmp(v, "found") || !strcmp(v, "build") || !strcmp(v, "endturn") || !strcmp(v, "seat") || !strcmp(v, "start") || !strcmp(v, "attack") || !strcmp(v, "fortify") || !strcmp(v, "rates"); }
 static char g_say[100];
 static int run(char *const av[], char *out, size_t osz) {
     int p[2]; if (pipe(p)) return 2; pid_t c = fork(); if (c < 0) return 2;
@@ -27,9 +27,10 @@ int main(int argc, char **argv) {
     if (argc < 2 || !known(argv[1])) { fprintf(stderr, "civ_verb: unknown verb\n"); return 2; }
     const char *v = argv[1], *arg = getenv("GAME_ARG"); if (!arg) arg = "";
     for (const char *c = arg; *c; c++) if (*c == '\n' || *c == '\r' || *c == '\'' || *c == '|' || (unsigned char)*c < 32) { fprintf(stderr, "civ_verb: bad argument\n"); return 2; }
-    char a1[64] = "", a2[64] = ""; if (sscanf(arg, "%63s %63s", a1, a2) < 0) a1[0] = 0;
+    char a1[64] = "", a2[64] = "", a3[64] = "", a4[64] = ""; if (sscanf(arg, "%63s %63s %63s %63s", a1, a2, a3, a4) < 0) a1[0] = 0;
     if ((!strcmp(v, "move") || !strcmp(v, "build") || !strcmp(v, "seat") || !strcmp(v, "attack")) && (!a1[0] || !a2[0])) { fprintf(stderr, "civ_verb: %s needs two arguments\n", v); return 2; }
     if ((!strcmp(v, "found") || !strcmp(v, "fortify")) && !a1[0]) { fprintf(stderr, "civ_verb: found needs a unit\n"); return 2; }
+    if (!strcmp(v, "rates") && (!a1[0] || !a2[0] || !a3[0] || !a4[0])) { fprintf(stderr, "civ_verb: rates needs civ luxury tax science\n"); return 2; }
     char self[PATH_MAX]; if (!realpath(argv[0], self)) return 2;
     char house[PATH_MAX]; snprintf(house, sizeof house, "%s", self); for (int i = 0; i < 5; i++) { char *s = strrchr(house, '/'); if (!s) return 2; *s = 0; }   /* <house>/@.apps/civ-snes/ops/+x/<this> */
     char xo[PATH_MAX + 16]; snprintf(xo, sizeof xo, "%s/xyzfs", house); struct stat st; if (stat(xo, &st) != 0) { fprintf(stderr, "civ_verb: house not found above %s\n", self); return 2; }
@@ -42,6 +43,7 @@ int main(int argc, char **argv) {
     char out[600] = ""; int code;
     if (!strcmp(v, "move")) { char *av[] = { op, led, "move", a1, a2, NULL }; code = run(av, out, sizeof out); }
     else if (!strcmp(v, "attack")) { char *av[] = { op, led, "attack", a1, a2, NULL }; code = run(av, out, sizeof out); }
+    else if (!strcmp(v, "rates")) { char *av[] = { op, led, "rates", a1, a2, a3, a4, NULL }; code = run(av, out, sizeof out); }
     else if (!strcmp(v, "fortify")) { char *av[] = { op, led, "fortify", a1, NULL }; code = run(av, out, sizeof out); }
     else if (!strcmp(v, "found")) { char *av[] = { op, led, "found", a1, NULL }; code = run(av, out, sizeof out); }
     else if (!strcmp(v, "build")) { char *av[] = { op, led, "build", a1, a2, NULL }; code = run(av, out, sizeof out); }

@@ -94,7 +94,7 @@ EXPECT_OUT | BUILD\pc1\psettler | a BUILD row
 # ---- endturn: production, births, fresh move points
 RUN | $T/app/ops/+x/civ_op.+x | $T/g/ledger.txt | endturn
 EXPECT_EXIT | 0 | end turn
-EXPECT_OUT | TURN\p1 ; PROD\pc1\p1\p1 ; AGENT\pciv2\pfound\pu3 ; FOUND\pu3\pc2\p15\p7 | HAND: a city on forest 6,7 (the city 6,7 has one rough neighbour, forest 5,6: 1 divided by rough_div 3 is 0, so 1 shield a turn = city_shields); the rival settler founds at once (aiw_found 100 beats any move)
+EXPECT_OUT | TURN\p1 ; PROD\pc1\p4\p4 ; YIELD\pc1\p2\p4\p0\p0\p1\p0 ; ECON\pciv1\p0\p0\p0\p50\p0 ; ECON\pciv2\p0\p0\p0\p50\p0 ; AGENT\pciv2\pfound\pu3 ; FOUND\pu3\pc2\p15\p7 | HAND (stage B, D173): a capital on forest 6,7 works the centre (F1 R2) and the first forest in scan order (7,5) (F1 R2): resources 4, food 2 = 2 eaten, surplus 0, trade 0 so the treasury stays 50; the rival settler founds at once (aiw_found 100 beats any move); the rival settler founds at once (aiw_found 100 beats any move)
 RUN | $T/app/ops/+x/civ_op.+x | $T/g/ledger.txt | move | u2 | n
 EXPECT_EXIT | 0 | move points came back at the turn (mp 2 again)
 RUN | $T/app/ops/+x/civ_op.+x | $T/g/ledger.txt | status
@@ -116,7 +116,7 @@ RUN | sed | -i | s/MOVE\pu2\p6\p7\p6\p6\p1/MOVE\pu2\p6\p7\p6\p6\p7/ | $T/f1.txt
 RUN | $T/app/ops/+x/civ_op.+x | $T/f1.txt | verify
 EXPECT_EXIT | 14 | NEGATIVE-a-hand-edited-move-cost-is-refused
 RUN | cp | $T/g/ledger.txt | $T/f2.txt
-RUN | sed | -i | s/PROD\pc1\p1\p1/PROD\pc1\p1\p9/ | $T/f2.txt
+RUN | sed | -i | s/PROD\pc1\p4\p4/PROD\pc1\p4\p9/ | $T/f2.txt
 RUN | $T/app/ops/+x/civ_op.+x | $T/f2.txt | verify
 EXPECT_EXIT | 14 | NEGATIVE-a-hand-edited-production-stock-is-refused
 RUN | cp | $T/g/ledger.txt | $T/f3.txt
@@ -217,7 +217,7 @@ EXPECT_OUT | AGENT\pciv2\pmove | and it still does something (the agent lists th
 MKDIR | sc1/ops/+x
 COPY | @.apps/civ-snes/rules.pdl | sc1/rules.pdl
 COPY | @.apps/civ-snes/text.pdl | sc1/text.pdl
-RUN | sed | -i | s/cost_settler \p 5/cost_settler \p 1/ | $T/sc1/rules.pdl
+RUN | sed | -i | s/cost_settler \p 30/cost_settler \p 1/ | $T/sc1/rules.pdl
 RUN | sed | -i | s/default_build \p 1/default_build \p 0/ | $T/sc1/rules.pdl
 RUN | sed | -i | s/mp_settler \p 1/mp_settler \p 6/ | $T/sc1/rules.pdl
 RUN | cp | $T/app/ops/+x/civ_op.+x | $T/sc1/ops/+x/civ_op.+x
@@ -303,13 +303,15 @@ RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/ledger.txt | new | 4 | small
 RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/ledger.txt | move | u2 | n
 RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/ledger.txt | move | u1 | e
 EXPECT_EXIT | 4 | SABOTAGE m5 CAUGHT: forbidding the overspend refuses the forest step (the real op: exit 0, MOVE cost 2)
-# ---- M6 production threshold: a capital at 5,7 (rough neighbours 2, 2 divided by 3 is 0: 1 shield a turn) bears a warrior at stock 3 (cost_warrior 3), on the THIRD TURN row
+# ---- M6 production threshold (stage B D173): a capital at 5,7 works its grass centre (R0) and the forest 5,6 (R2): 2 shields a turn, so the stock 2 4 6 8 10 reaches cost_warrior 10 on the FIFTH TURN row
 RUN | $T/app/ops/+x/civ_op.+x | $T/da/p.txt | new | 4 | small
 RUN | $T/app/ops/+x/civ_op.+x | $T/da/p.txt | found | u1
 RUN | $T/app/ops/+x/civ_op.+x | $T/da/p.txt | endturn
 RUN | $T/app/ops/+x/civ_op.+x | $T/da/p.txt | endturn
 RUN | $T/app/ops/+x/civ_op.+x | $T/da/p.txt | endturn
-EXPECT_OUT | PROD\pc1\p1\p3 ; BORN\pu5\pciv1\pwarrior\p5\p7 | HAND: stock 1, 2, 3 reaches cost_warrior 3 on TURN 3; the warrior appears on the capital tile
+RUN | $T/app/ops/+x/civ_op.+x | $T/da/p.txt | endturn
+RUN | $T/app/ops/+x/civ_op.+x | $T/da/p.txt | endturn
+EXPECT_OUT | PROD\pc1\p2\p10 ; BORN\pu5\pciv1\pwarrior\p5\p7 | HAND: stock 2, 4, 6, 8, 10 reaches cost_warrior 10 on TURN 5; the warrior appears on the capital tile
 MKDIR | m6/ops/+x
 COPY | @.apps/civ-snes/rules.pdl | m6/rules.pdl
 COPY | @.apps/civ-snes/text.pdl | m6/text.pdl
@@ -321,6 +323,8 @@ RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m6/ops/+x/civ_op.+x | $T/m6/civ_op.c
 EXPECT_EXIT | 0 | SABOTAGE m6: the mutant compiles
 RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/ledger.txt | new | 4 | small
 RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/ledger.txt | found | u1
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/ledger.txt | endturn
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/ledger.txt | endturn
 RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/ledger.txt | endturn
 RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/ledger.txt | endturn
 RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/ledger.txt | endturn
@@ -365,8 +369,8 @@ EXPECT_EXIT | 0 | SABOTAGE m9: the mutant compiles
 RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/ledger.txt | new | 4 | small
 RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/ledger.txt | found | u1
 RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/ledger.txt | endturn
-RUN | sed | -i | s/PROD\pc1\p1\p1/PROD\pc1\p1\p9/ | $T/m9/ledger.txt
-RUN | grep | -c | PROD.c1.1.9 | $T/m9/ledger.txt
+RUN | sed | -i | s/PROD\pc1\p2\p2/PROD\pc1\p2\p9/ | $T/m9/ledger.txt
+RUN | grep | -c | PROD.c1.2.9 | $T/m9/ledger.txt
 EXPECT_OUT | 1 | the forged production row is in the file
 RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/ledger.txt | verify
 EXPECT_EXIT | 0 | SABOTAGE m9 CAUGHT: without the derived-row compare a forged PROD row replays (the real op: exit 14, shown above on f2)

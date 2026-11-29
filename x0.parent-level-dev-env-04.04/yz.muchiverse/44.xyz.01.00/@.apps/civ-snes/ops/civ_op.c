@@ -49,7 +49,7 @@ static const char *DN[8] = { "n", "ne", "e", "se", "s", "sw", "w", "nw" };
 
 typedef struct { char name[40]; int v; } Rule;
 typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
-typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D170 stage B) */
+typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D173 stage B) */
 typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk, wrap; int seat_agent[MAXCIV], civid[MAXCIV], gold[MAXCIV], sci[MAXCIV], rlux[MAXCIV], rtax[MAXCIV], rsci[MAXCIV];
                  int victory, vturn, elim[MAXCIV], hadcity[MAXCIV];       /* D169: victory = the winning civ (0 none), elim = eliminated, hadcity = founded or took a city once */
                  unsigned seed; int ter[MAXT]; Unit u[MAXU]; City c[MAXC]; unsigned char seen[MAXCIV][MAXT]; } World;
@@ -242,7 +242,7 @@ static int do_new(World *W, const Setup *S, Rows *R) {
         if (!place_near(W, civ, 1, bx, by, R)) return refuse("no room for the warrior");
         if (civ == 1) for (int i = 0; i < rule_diff(S->diff, "human_warriors"); i++) { if (!place_near(W, civ, 1, bx, by, R)) return refuse("no room for the extra warrior"); }
         else for (int i = 0; i < rule_diff(S->diff, "rival_settlers"); i++) { if (!place_near(W, civ, 0, bx, by, R)) return refuse("no room for the extra settler"); } }
-    for (int civ = 1; civ <= W->nciv; civ++) { W->seat_agent[civ] = civ > 1; rowf(R, "SEAT|civ%d|%s", civ, civ > 1 ? "agent:basic" : "human"); }
+    for (int civ = 1; civ <= W->nciv; civ++) { W->gold[civ] = rule("start_gold"); W->rlux[civ] = rule("rate_default_lux"); W->rtax[civ] = rule("rate_default_tax"); W->rsci[civ] = rule("rate_default_sci"); W->seat_agent[civ] = civ > 1; rowf(R, "SEAT|civ%d|%s", civ, civ > 1 ? "agent:basic" : "human"); }
     return 0; }
 
 /* ---------- RULE: combat (D169; the real Civilization 1 integer algorithm, BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md section 2) ----------
@@ -340,7 +340,7 @@ static int do_found(World *W, Unit *u, Rows *R) {
     for (int i = 0; i < W->nc; i++) if (wdx(W, W->c[i].x, u->x) + abs(W->c[i].y - u->y) < rule("citygap")) return refuse("too close to another city");
     if (W->nc >= MAXC) return refuse("too many cities");
     City *c = &W->c[W->nc++]; snprintf(c->id, sizeof c->id, "c%d", ++W->ncities_made);
-    c->civ = u->civ; c->x = u->x; c->y = u->y; c->size = rule("city_start_size"); c->build = rule("default_build"); c->stock = 0; c->walls = 0; W->hadcity[u->civ] = 1;
+    c->civ = u->civ; c->x = u->x; c->y = u->y; c->size = rule("city_start_size"); c->build = rule("default_build"); c->stock = 0; c->walls = 0; c->box = 0; W->hadcity[u->civ] = 1;
     u->alive = 0; reveal(W, c->civ, c->x, c->y);
     rowf(R, "FOUND|%s|%s|%d|%d", u->id, c->id, c->x, c->y); return 0; }
 
@@ -401,19 +401,53 @@ static int agent_turn(World *W, int civ, Rows *R) {
         acted++; if (W->victory || W->elim[civ]) break; }
     return acted; }
 
+/* ---------- RULE: yields, growth, production, trade (D173 stage B; BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md sections 3, 5, 6) ----------
+ * A city works its centre tile (free) and `size` more tiles of its radius (RULE city_radius_sq: 5 = the 21-square fat cross). WHICH tiles is a GAP in the sources (the manual does not give the governor): STOPGAP, the best score
+ * work_w_food*F + work_w_res*R + work_w_trade*T, the first in scan order on a tie, a tile worked once, a centre never worked by another city, cities served in id order. Removal: the Civilopedia/governor rule when found.
+ * Terrain yields are RULE rows (PC-MAN terrain chart); under Despotism a square producing despot_cap or more of one thing loses one (PC-MAN). Nothing here is stored: yields are a pure function of the fold. */
+static int yl(int k, int what) { static const char *tn[] = { "water", "grass", "forest", "hills", "mount" }, *wn[] = { "f", "r", "t" }; char n[40]; snprintf(n, sizeof n, "yield_%s_%s", tn[k], wn[what]); int v = rule(n); return v >= rule("despot_cap") ? v - 1 : v; }
+static int wk[MAXC][32][2], wkn[MAXC];      /* the tiles each city works (the last all_yields): the query `worked` prints them */
+static void tile_yield(World *W, int x, int y, int o[3]) { int k = W->ter[y * W->w + wnx(W, x)]; for (int i = 0; i < 3; i++) o[i] = yl(k, i); }
+/* the yields of every city (out[ci][0..2] = food resources trade), tiles claimed in city id order */
+static void all_yields(World *W, int out[MAXC][3]) {
+    static unsigned char claimed[MAXT]; memset(claimed, 0, sizeof claimed);
+    for (int i = 0; i < W->nc; i++) claimed[W->c[i].y * W->w + W->c[i].x] = 1;
+    int wf = rule("work_w_food"), wr = rule("work_w_res"), wt = rule("work_w_trade"), rsq = rule("city_radius_sq");
+    for (int i = 0; i < W->nc; i++) { City *c = &W->c[i]; tile_yield(W, c->x, c->y, out[i]); wkn[i] = 0;
+        for (int n = 0; n < c->size; n++) { int best = -1, bx = 0, by = 0, bo[3] = { 0, 0, 0 };
+            for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) { if ((!dx && !dy) || dx * dx + dy * dy > rsq || !in_map(W, c->x + dx, c->y + dy)) continue;
+                int x = wnx(W, c->x + dx), y = c->y + dy; if (claimed[y * W->w + x]) continue; int o[3]; tile_yield(W, x, y, o); int s = wf * o[0] + wr * o[1] + wt * o[2];
+                if (s > best) { best = s; bx = x; by = y; bo[0] = o[0]; bo[1] = o[1]; bo[2] = o[2]; } }
+            if (best < 0) break;
+            claimed[by * W->w + bx] = 1; for (int k = 0; k < 3; k++) out[i][k] += bo[k];
+            if (wkn[i] < 32) { wk[i][wkn[i]][0] = bx; wk[i][wkn[i]++][1] = by; } } } }
+static int box_size(int size) { return (size + 1) * rule("food_box_mult"); }
+static int do_rates(World *W, int civ, int l, int t, int s, Rows *R) {
+    if (l < 0 || t < 0 || s < 0 || l + t + s != rule("rate_sum")) return refuse_t("ref_rates_sum");
+    if (l > rule("rate_max") || t > rule("rate_max") || s > rule("rate_max")) return refuse_t("ref_rates_max");
+    W->rlux[civ] = l; W->rtax[civ] = t; W->rsci[civ] = s; rowf(R, "RATES|civ%d|%d|%d|%d", civ, l, t, s); return 0; }
+
 /* ---------- RULE: endturn (production, births, mp, then the agents) ---------- */
-static int rough_nb(World *W, City *c) { int n = 0; for (int d = 0; d < 8; d++) { int x = wnx(W, c->x + DX[d]), y = c->y + DY[d]; if (in_map(W, x, y)) { int k = W->ter[y * W->w + x]; if (k == FOREST || k == HILLS || k == MOUNT) n++; } } return n; }
 static int do_endturn(World *W, Rows *R) {
     W->turn++; rowf(R, "TURN|%d", W->turn);
+    static int Y[MAXC][3]; all_yields(W, Y); int lx[MAXCIV] = { 0 }, sc[MAXCIV] = { 0 }, tx[MAXCIV] = { 0 };
     for (int i = 0; i < W->nc; i++) { City *c = &W->c[i];
-        int sh = rule("city_shields") + rough_nb(W, c) / rule("rough_div") + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
+        int sh = Y[i][1] + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
         rowf(R, "PROD|%s|%d|%d", c->id, sh, c->stock);
         int cost = c->build ? rule("cost_warrior") : rule("cost_settler");
         if (c->stock >= cost) {
             int bx = -1, by = -1;
             if (!unit_at(W, c->x, c->y)) { bx = c->x; by = c->y; }
             for (int d = 0; d < 8 && bx < 0; d++) if (land_free(W, c->x + DX[d], c->y + DY[d])) { bx = wnx(W, c->x + DX[d]); by = c->y + DY[d]; }
-            if (bx >= 0) { Unit *u = add_unit(W, c->civ, c->build, bx, by); if (u) { c->stock -= cost; rowf(R, "BORN|%s|civ%d|%s|%d|%d", u->id, c->civ, kindname[c->build], bx, by); } } } }
+            if (bx >= 0) { Unit *u = add_unit(W, c->civ, c->build, bx, by); if (u) { c->stock -= cost; rowf(R, "BORN|%s|civ%d|%s|%d|%d", u->id, c->civ, kindname[c->build], bx, by); } } }
+        int sur = Y[i][0] - c->size * rule("food_per_citizen"), grew = 0, starved = 0; c->box += sur;
+        if (c->box >= box_size(c->size)) { if (c->size < rule("city_cap_noaq")) { c->size++; c->box = 0; grew = 1; } else c->box = box_size(c->size); }
+        else if (c->box < 0) { if (c->size > 1) { c->size--; starved = 1; } c->box = 0; }
+        rowf(R, "YIELD|%s|%d|%d|%d|%d|%d|%d", c->id, Y[i][0], Y[i][1], Y[i][2], sur, c->size, c->box);
+        if (grew) rowf(R, "GROW|%s|%d", c->id, c->size);
+        if (starved) rowf(R, "STARVE|%s|%d", c->id, c->size);
+        int cv = c->civ, l = Y[i][2] * W->rlux[cv] / rule("rate_sum"), s = Y[i][2] * W->rsci[cv] / rule("rate_sum"); lx[cv] += l; sc[cv] += s; tx[cv] += Y[i][2] - l - s; }
+    for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { W->gold[civ] += tx[civ]; W->sci[civ] += sc[civ]; rowf(R, "ECON|civ%d|%d|%d|%d|%d|%d", civ, tx[civ], lx[civ], sc[civ], W->gold[civ], W->sci[civ]); }
     refresh_mp(W);
     for (int civ = 1; civ <= W->nciv; civ++) if (W->seat_agent[civ] && !W->elim[civ] && !W->victory) agent_turn(W, civ, R);
     { int fought = 0; for (int i = 0; i < R->n; i++) if (!strncmp(R->r[i], "COMBAT|", 7)) fought = 1;
@@ -474,6 +508,11 @@ static int replay(World *W) {
             City *c = city_id(W, a); if (!c) return bad(at, "BUILD of a city that does not exist");
             if (do_build(W, c, kind_of(b), &R)) { return bad(at, msg); }
             at++; }
+        else if (sscanf(l, "RATES|%15[^|]|%d|%d|%d", a, &x0, &y0, &x1) == 4) {
+            int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad RATES row");
+            if (do_rates(W, civ, x0, y0, x1, &R)) return bad(at, msg);
+            if (strcmp(R.r[0], l)) return bad(at, "RATES differs from the rules");
+            at++; }
         else if (sscanf(l, "SEAT|%15[^|]|%15s", a, b) == 2) {
             int civ = civ_of(a); if (!civ || civ > W->nciv || (strcmp(b, "human") && strcmp(b, "agent:basic"))) return bad(at, "bad SEAT row"); W->seat_agent[civ] = strcmp(b, "human") != 0; at++; }
         else if (sscanf(l, "TURN|%d", &n) == 1) {
@@ -506,8 +545,8 @@ static void cmd_ui(World *W, int civ, const char *sel) {
     int nus = 0; for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == civ) nus++;
     printf("turn=%d\nyear=%s\nnick_line=Turn %d  %s\n", W->turn, yr, W->turn, yr);
     if (u) printf("stat_line=%s %s  moves %d%s%s\nstat_line2=%s at %d,%d\n", u->id, kindname[u->kind], u->mp, u->vet ? " vet" : "", u->fort ? " fort" : "", tname[W->ter[u->y * W->w + u->x]], u->x, u->y);
-    else if (sc) printf("stat_line=%s size %d  makes %s\nstat_line2=shields %d\n", sc->id, sc->size, kindname[sc->build], sc->stock);
-    else printf("stat_line=units %d  cities %d\nstat_line2=press ] for a unit\n", nus, ncity_of(W, civ));
+    else if (sc) { static int Y[MAXC][3]; all_yields(W, Y); int ci = (int)(sc - W->c); printf("stat_line=%s size %d  makes %s\nstat_line2=food %+d  shields %d  stock %d/%d\n", sc->id, sc->size, kindname[sc->build], Y[ci][0] - sc->size * rule("food_per_citizen"), Y[ci][1], sc->stock, sc->build ? rule("cost_warrior") : rule("cost_settler")); }
+    else printf("stat_line=units %d  cities %d\nstat_line2=Gold %d  Tax %d Lux %d Sci %d\n", nus, ncity_of(W, civ), W->gold[civ], W->rtax[civ], W->rlux[civ], W->rsci[civ]);
     int has_settler = 0, moves_left = 0, ncity = ncity_of(W, civ);
     for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == civ) { if (W->u[i].kind == 0) has_settler = 1; if (W->u[i].mp > 0) moves_left = 1; }
     const char *key = ncity == 0 && has_settler ? (u && u->kind == 0 ? (found_ok(W, u) ? "next_found" : "next_walk") : "next_pick") : ncity > 0 && W->turn == 0 ? "next_endturn" : moves_left ? "next_move" : "next_end";
@@ -736,10 +775,16 @@ int main(int argc, char **argv) {
     if (!strcmp(verb, "verify")) { printf("ok: %d rows replay\n", g_n); return 0; }
     if (!strcmp(verb, "status")) { cmd_status(&W); return 0; }
     if (!strcmp(verb, "victory")) { if (W.victory) printf("winner=civ%d kind=conquest turn=%d\n", W.victory, W.vturn); else printf("winner=none\n"); return 0; }
-    if (W.victory && (!strcmp(verb, "move") || !strcmp(verb, "found") || !strcmp(verb, "build") || !strcmp(verb, "endturn") || !strcmp(verb, "seat") || !strcmp(verb, "attack") || !strcmp(verb, "fortify")))
+    if (W.victory && (!strcmp(verb, "move") || !strcmp(verb, "found") || !strcmp(verb, "build") || !strcmp(verb, "endturn") || !strcmp(verb, "seat") || !strcmp(verb, "attack") || !strcmp(verb, "fortify") || !strcmp(verb, "rates")))
         { say_over(&W); printf("refused: %s\n", say); return 4; }          /* D169: after the conquest victory every mutating verb is refused in plain words and writes nothing */
     if (!strcmp(verb, "units")) { for (int i = 0; i < W.nu; i++) if (W.u[i].alive) printf("unit %s civ%d %s %d %d mp=%d vet=%d fort=%d\n", W.u[i].id, W.u[i].civ, kindname[W.u[i].kind], W.u[i].x, W.u[i].y, W.u[i].mp, W.u[i].vet, W.u[i].fort); return 0; }
-    if (!strcmp(verb, "cities")) { for (int i = 0; i < W.nc; i++) printf("city %s civ%d %d %d size=%d build=%s stock=%d\n", W.c[i].id, W.c[i].civ, W.c[i].x, W.c[i].y, W.c[i].size, kindname[W.c[i].build], W.c[i].stock); return 0; }
+    if (!strcmp(verb, "cities")) { for (int i = 0; i < W.nc; i++) printf("city %s civ%d %d %d size=%d build=%s stock=%d box=%d\n", W.c[i].id, W.c[i].civ, W.c[i].x, W.c[i].y, W.c[i].size, kindname[W.c[i].build], W.c[i].stock, W.c[i].box); return 0; }
+    if (!strcmp(verb, "worked")) { if (argc < 4) return 2; static int Y[MAXC][3]; all_yields(&W, Y); City *c = city_id(&W, argv[3]); if (!c) { printf("refused: no such city\n"); return 4; }       /* worked <city>: the centre, then the worked tiles in the order they were chosen */
+        int ci = (int)(c - W.c); printf("city %s centre %d,%d", c->id, c->x, c->y); for (int k = 0; k < wkn[ci]; k++) printf(" tile %d,%d", wk[ci][k][0], wk[ci][k][1]); printf("\n"); return 0; }
+    if (!strcmp(verb, "yield")) { static int Y[MAXC][3]; all_yields(&W, Y);       /* yield: one line per city (food resources trade, surplus, size, box and its size), then one line per civ (gold, science, rates) */
+        for (int i = 0; i < W.nc; i++) printf("city %s civ%d food=%d res=%d trade=%d surplus=%d size=%d box=%d/%d\n", W.c[i].id, W.c[i].civ, Y[i][0], Y[i][1], Y[i][2], Y[i][0] - W.c[i].size * rule("food_per_citizen"), W.c[i].size, W.c[i].box, box_size(W.c[i].size));
+        for (int civ = 1; civ <= W.nciv; civ++) printf("civ%d gold=%d science=%d lux=%d tax=%d sci=%d\n", civ, W.gold[civ], W.sci[civ], W.rlux[civ], W.rtax[civ], W.rsci[civ]);
+        return 0; }
     if (!strcmp(verb, "map")) { cmd_map(&W, argc > 3 ? civ_of(argv[3]) : 0); return 0; }
     if (!strcmp(verb, "fog")) { int civ = argc > 3 ? civ_of(argv[3]) : 1, n = 0; for (int i = 0; i < W.w * W.h; i++) n += W.seen[civ][i]; printf("seen=%d of %d\n", n, W.w * W.h); return 0; }
     if (!strcmp(verb, "legal")) { int civ = argc > 3 ? civ_of(argv[3]) : 2; static Cand cs[MAXU * 9 + MAXC]; int n = candidates(&W, civ, cs, MAXU * 9 + MAXC);
@@ -755,6 +800,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "attack")) { if (argc < 5) return 2; Unit *u = unit_id(&W, argv[3]); int d = dir_of(argv[4]);
         if (!u) rc = refuse("no such unit"); else if (d < 0) rc = refuse("direction is n ne e se s sw w nw"); else { int nx = wnx(&W, u->x + DX[d]), ny = u->y + DY[d];
             if (!in_map(&W, nx, ny)) rc = refuse("off the map"); else if (!unit_at(&W, nx, ny) || unit_at(&W, nx, ny)->civ == u->civ) rc = refuse_t("ref_nothing"); else rc = do_attack(&W, u, nx, ny, &R); } }
+    else if (!strcmp(verb, "rates")) { if (argc < 7) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_rates(&W, civ, atoi(argv[4]), atoi(argv[5]), atoi(argv[6]), &R); }
     else if (!strcmp(verb, "fortify")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_fortify(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "found")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_found(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "build")) { if (argc < 5) return 2; City *c = city_id(&W, argv[3]); rc = c ? do_build(&W, c, kind_of(argv[4]), &R) : refuse("no such city"); }

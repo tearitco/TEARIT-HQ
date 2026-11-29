@@ -60,12 +60,10 @@ RULE | cost_hills | 2
 RULE | cost_mountain | 3
 RULE | mp_settler | 1
 RULE | mp_warrior | 2
-# cities and production: citygap = the smallest Manhattan distance between two cities; shields per turn = city_shields + (rough neighbours / rough_div)
+# cities and production: citygap = the smallest Manhattan distance between two cities (stage B D173: shields per turn are the worked tiles' resources, see the yield rows below)
 RULE | citygap | 3
-RULE | city_shields | 1
-RULE | rough_div | 3
-RULE | cost_warrior | 3
-RULE | cost_settler | 5
+RULE | cost_warrior | 10
+RULE | cost_settler | 30
 # default_build: 0 settler, 1 warrior
 RULE | default_build | 1
 # fog: a unit or city sees this many tiles in every direction (Chebyshev), and remembers
@@ -178,3 +176,38 @@ RULE | map_wrap_x | 1
 # earth_world: the whole planet, 90 N to 90 S (ETOPO5 covers it), so the Arctic and Antarctica have rows; earth_classic keeps 75 N to 60 S above (its grid hash is unchanged)
 RULE | earthw_lat_north | 90
 RULE | earthw_lat_south | -90
+# ---- STAGE B (D173, 2026-11-29): terrain yields, city growth, production and the trade split. Sources: PC-MAN terrain chart (section 3 of the rules doc), cities (section 6), trade (section 5). Labels: PC-MAN = a manual row; STOPGAP = a GAP in the sources (my choice, removal condition in the D-log row).
+# terrain yields food/resources/trade (PC-MAN terrain chart as printed: Forest F RR, Grassland FF, Hills F, Mountains R, Ocean F TT; the chart's "R?" 50% resource chance of grassland is NOT modelled: STOPGAP 0). Plains/desert/jungle/swamp/tundra/river/arctic kinds do not exist in civ-snes yet.
+RULE | yield_water_f | 1
+RULE | yield_water_r | 0
+RULE | yield_water_t | 2
+RULE | yield_grass_f | 2
+RULE | yield_grass_r | 0
+RULE | yield_grass_t | 0
+RULE | yield_forest_f | 1
+RULE | yield_forest_r | 2
+RULE | yield_forest_t | 0
+RULE | yield_hills_f | 1
+RULE | yield_hills_r | 0
+RULE | yield_hills_t | 0
+RULE | yield_mount_f | 0
+RULE | yield_mount_r | 1
+RULE | yield_mount_t | 0
+# Despotism (the only government yet): a square producing this many of one thing or more loses one of it (PC-MAN)
+RULE | despot_cap | 3
+# the city works its centre plus `size` tiles with dx*dx + dy*dy <= city_radius_sq (5 = the 21-square fat cross of the real game); WHICH tiles is a GAP: STOPGAP the best of w_food*F + w_res*R + w_trade*T, first in scan order, each tile worked once (cities in id order)
+RULE | city_radius_sq | 5
+RULE | work_w_food | 2
+RULE | work_w_res | 2
+RULE | work_w_trade | 1
+# one citizen eats 2 food per turn (PC-MAN); the food box holds (size + 1) * food_box_mult (GAP in my sources: STOPGAP the Civ1 shape); a full box grows the city and empties; a negative box starves one point down to size 1 (STOPGAP: the sources do not say what happens at size 1); city_cap_noaq = the largest size without an Aqueduct (PC-MAN 10; the Aqueduct building is not built yet)
+RULE | food_per_citizen | 2
+RULE | food_box_mult | 10
+RULE | city_cap_noaq | 10
+# trade split: rates in tenths, the sum is always 10 (SNES-MAN p.14); the per-government maximum is a GAP: STOPGAP Despotism 6 each; default rates 0 luxury, 5 tax, 5 science (GAP); the treasury at the start (SNES-MAN: it varies with the level, numbers GAP): STOPGAP 50
+RULE | rate_sum | 10
+RULE | rate_max | 6
+RULE | rate_default_lux | 0
+RULE | rate_default_tax | 5
+RULE | rate_default_sci | 5
+RULE | start_gold | 50
