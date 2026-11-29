@@ -1,8 +1,12 @@
 /* nb_worker_dom_walk_render.c - DOM walk/render serializer (mechanical extract, single-TU include) */
+static int css_hidden(const NbNode *n);
 static void dom_walk_render(const NbNode *n, int *titled, SB *b, int no_text) {
     if (!n) return;
     const char *tg = n->tag;
     if (tg && (!strcmp(tg, "#comment") || !strcmp(tg, "#pi"))) return;
+    /* display:none/visibility:hidden collapse the subtree from projection,
+     * matching browser layout. Applies to parsed and JS-created nodes. */
+    if (tg && strcmp(tg, "#document") != 0 && css_hidden(n)) return;
     /* Raw-text/RCDATA bodies are data, not visible prose: script/style/
      * noscript/xmp/iframe/noembed/noframes/plaintext text now survives parsing
      * (JSON data islands, style rules, embedded markup strings) and must never
