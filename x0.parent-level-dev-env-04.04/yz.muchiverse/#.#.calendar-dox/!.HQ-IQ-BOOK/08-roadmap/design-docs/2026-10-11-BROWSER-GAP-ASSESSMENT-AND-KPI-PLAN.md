@@ -2916,4 +2916,4 @@ probing `contentType`, `URL`/`documentURI`, `compatMode`, encoding fields,
 
 **Honest limits**
 
-- Covers `css_hidden`/nb_css_resolve-visible hiding (attribute/stylesheet). JS `.style.display='none'` reflection into computed/projection hiding is not claimed here.
+- Initial gate used `setAttribute('style','display:none')`; follow-up `d8e9e89cd` added a Proxy-backed `el.style` setter that syncs writes to the DOM style attribute, so `.style.display='none'` also affects getComputedStyle/projection. Style Proxy is minimal (get/set/ownKeys/getOwnPropertyDescriptor); full CSSStyleDeclaration semantics remain incomplete.
