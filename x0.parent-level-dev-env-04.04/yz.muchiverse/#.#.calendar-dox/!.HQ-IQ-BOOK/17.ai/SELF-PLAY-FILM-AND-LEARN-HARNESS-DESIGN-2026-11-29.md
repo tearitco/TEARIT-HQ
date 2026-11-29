@@ -7,6 +7,10 @@ A harness that plays a game many times by itself. Each session is different (a n
 
 **Owner addendum, SAID 2026-11-29 (same day): "the filming can be turned on or off" and "since everything is replayed compilation / film can be made after ofc".** Two consequences, both adopted: (1) **filming is a switch** (a setting of the batch, off by default, so a learning batch costs no window time); (2) **a film is never a live recording but a REPLAY of a session's ledger rows**, so it can be made at any time after the batch (an hour or a week later), for any session, on demand, and a session that was not filmed is not lost. The film pass is therefore a separate step that reads session rows; the play pass never needs a window or a camera.
 
+**Owner answers, SAID 2026-11-29 (review round):** "if filming epochs show best/last or w/e otherwise just 1 session but yes epochs option is good for rl etc. avatars depend on personality eventually. can have weights/concepts 2 decide imo i love that." Adopted:
+- **Epochs are an option.** A run is either ONE session (default; film that one session if filming is on) or N EPOCHS (a batch, learning between epochs, for RL-style training). With epochs and filming on, the film pass shows the **best and the last** session of the run (the owner's "best/last or w/e": the rule is data, so it can be changed to first/best/last/worst). With epochs off and filming on, exactly the one session is filmed.
+- **Personality is weights and concepts.** An avatar's personality is a set of concept weights (for example cautious, aggressive, thrifty, greedy for market share, loves advertising). The SAME weights (a) bias the player policy's choices and (b) select the narrator's template lines. "Eventually": the first build has one neutral personality and a hand-written sense table; the personality slot exists in the session row from day one so nothing has to be redesigned later (section 10).
+
 ## 2. The pieces and what the house already has
 | Piece | Job | Exists today (READ unless noted) |
 |---|---|---|
@@ -53,7 +57,7 @@ A page (md and html, in XO) with: the batch's seeds and option sets; a table of 
 
 ## 7. Build order (each step ends with a harness verdict that can fail)
 1. **Read first:** the three `tool_*` ops and the meta-strategy doc; decide fit or replace.
-2. **Policy + fast runner + session rows** for WU (a C op over `wu_op`); case: same seed gives the same session; bad policy vs smart policy; a refusal is logged, not fatal.
+2. **Policy + fast runner + session rows** for WU (a C op over `wu_op`; the session row has a personality slot and an epochs option from day one, one neutral personality); case: same seed gives the same session; bad policy vs smart policy; a refusal is logged, not fatal.
 3. **Learner + weights projection** (delete and regenerate byte for byte; a hand-edited session row is refused).
 4. **Meta report op** and the first real report from a batch.
 5. **Film lane (switchable, runs after the batch):** replay a chosen session on the real phone window; case: the replay's final row equals the session's; case: with filming off no window is touched (control: with it on, one is).
@@ -61,11 +65,19 @@ A page (md and html, in XO) with: the batch's seeds and option sets; a table of 
 7. **Second game** to test the "10th consumer" claim (candidate: a game whose rules op already has the same verbs).
 
 ## 8. Open questions for the owner
-1. **Which sessions get filmed when the switch is on:** all, or best, worst and one random per batch (ASSUMED)? (On or off, and when, is settled: a switch, and any time later.)
+1. ~~Which sessions get filmed~~ **ANSWERED:** one session when epochs are off; best and last when epochs are on (a data rule). On or off, and when, is also settled.
 2. **What counts as "smart":** a hand-written sense table first (ASSUMED), or start fully random and let the learner find it (slower, a better test of the learner)?
 3. **Which score is the loss:** WU's Total Performance (product of ten indicators), final cash, or a blend?
-4. **Avatar:** reuse the existing avatar decks' look, or a new one per session so each film feels different?
+4. ~~Avatar~~ **ANSWERED (direction):** the avatar depends on its personality (weights and concepts), eventually; first build has one avatar and the personality slot.
 5. **Where the batches live:** a house folder under `@.apps/wu/` (like the ledger state) or a new shared place, so a second game can use it?
+
+## 10. Personality: weights and concepts decide (why this shape)
+- **A personality is a row of weights over named concepts** (a CONFIG file: `PERS | name | concept | weight`), the same kind of table the house already keeps for concept weights (DOC: the concept bank and the attrition model in the meta-strategy doc). A session row records which personality played it.
+- **One source for play and voice.** The policy picks a move by weighted score; the narrator picks the sentence from the concept that carried the most weight in that decision ("I am keeping cash high because I weigh caution 0.8"). The line is true because it is derived from the same numbers that caused the move; the narrator never invents a reason and a model never sets a number.
+- **Variety without noise.** Each session differs because a personality, a seed and an option set differ, so two films look and sound different for a reason a viewer can follow, not because dice rolled.
+- **Learning per personality.** The learner updates weights inside a personality's allowed range, so the meta report can say which personality scored best, which concept paid off, and whether a learned personality drifted somewhere odd. A population of personalities playing the same seeds is also a fair test of the learner (a league, not one lucky run).
+- **Avatars become entities.** The same personality row can later belong to a hai or pal entity (DOC: hai/pals reuse guide), so an avatar that plays WU is one the owner can meet elsewhere; that is the long-term pull toward the house's entity and civilization plans.
+- **Promotion stays human.** A learned personality is a projection; the personality the owner approves is a separate CONFIG file (section 5).
 
 ## 9. Not built
 Everything above. Do not describe any of it as existing.
