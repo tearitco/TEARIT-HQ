@@ -12,6 +12,7 @@ RULE | section_fraction | 0.5
 RULE | explore_extra_reads | 1
 RULE | explore_extra_calls | 2
 EST | work.ab_tool | with=600 | without=5805 | ratio=0.10 | exec=1 read=0
+EST | work.book_search_save | with=2603 | without=7808 | ratio=0.33 | exec=1 read=1
 EST | work.build_gated | with=2603 | without=7808 | ratio=0.33 | exec=1 read=1
 EST | work.chain_wallet | with=2003 | without=7208 | ratio=0.28 | exec=0 read=1
 EST | work.commit_scoped | with=2603 | without=7808 | ratio=0.33 | exec=1 read=1

@@ -1,0 +1,19 @@
+# Behavior Bank entry for the harness `book_search_stranger` (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Weights on SYNONYM / SLOT / CORPUS rows are hand-seeded; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.book_search_stranger
+KIND | spoke
+KEYWORDS | book, dropdown, search, stranger, save, slot, screen
+SYNONYM | narrow | 0.60
+SYNONYM | persist | 0.60
+SYNONYM | tutorial | 0.50
+SENTENCE | A stranger who reads only the window's screen feed finds a book by typing part of its name, sees the Enter target, finds the Save row and proves save-then-edit-then-load with the real editor op built from source.
+SENTENCE | Six mutants (a screen without the search field, a renamed Save row, no row to read a word from, prefix-only matching, a save that does nothing, a load that saves again) must each fail at their step; one finding is pinned (loading an empty slot deletes the saved files).
+SLOT | 0 | POINTS_TO=book-dropdown | WEIGHT=0.90
+SLOT | 1 | POINTS_TO=save-slot | WEIGHT=0.80
+SLOT | 2 | POINTS_TO=tutorial | WEIGHT=0.60
+CORPUS | rpg-edit | WEIGHT=0.80
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/book_search_stranger.pdl
+SEQUENCE | 2 | exec ./ops/+x/harness_verdict_op.+x cases/book_search_stranger.pdl
+SEQUENCE | 3 | exec ./ops/+x/harness_bank_op.+x cases/book_search_stranger.pdl
+SOURCE | hand-authored 2026-11-28 (claude, Sonnet); masters/synonyms/weights are seeds awaiting owner validation
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

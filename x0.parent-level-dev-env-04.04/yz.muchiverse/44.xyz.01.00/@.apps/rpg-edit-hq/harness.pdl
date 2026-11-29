@@ -1,0 +1,7 @@
+# harness.pdl - the rpg-edit book's own tools (2026-11-28). The Tutorial rows are the PROOF of the Book dropdown search and the Save row, written as a harness case a stranger could pass (presentations doc section 14: a proof is a tutorial).
+# HARNESS | id | page | kind | label | target | args | writes | confirm | note      (grammar: the header of &.widgits/_shared-lib/ops/harness_menu_op.c)
+# Steps the case replays (each a CASE row of cases/book_search_stranger.pdl, in order): 1 look at the top bar for the cell labelled "book:" and click it; 2 the list shows a last row "search:" holding the focus; click it (or press Enter on it) to arm it;
+# 3 type part of a book name you can read in the list, for example snes from "Civ SNES"; the list narrows; 4 Enter opens the first match (or Esc twice to leave); 5 open the "Player:" menu and click "Save (slot 1)" (the first click only focuses, click again); 6 "Load (slot 1)" brings the saved state back.
+# Live finding 2026-11-28: Load on a slot you never saved deletes the saved files (the case pins it); save once before you load.
+HARNESS | tut_search_check | * | CASE | Tutorial: find a book by typing, save (stranger check) | book_search_stranger | - | - | no | replays the tutorial from the screen words only: 44 checks, 6 mutants; the same steps as the lesson in the presentation proof
+HARNESS | tut_search_rows | * | CASE | Check the Book dropdown search rows | book_search | - | - | no | the projector side of the same lesson: narrowing, no-match row, first-match id, stale value (47 checks, 6 mutants)
