@@ -1,5 +1,5 @@
-# wu_phone - the WU Sim +phone app (design BOOK 16.game/PLUS-PHONE-WU-APP-DESIGN-2026-11-29.md, D182): the thin phone op @ &.hq-apps/plus-phone/apps/wu/ops/wu_phone_op.c over the rules op @.apps/wu/ops/wu_op.c.
-# FILE-LEVEL checks only (a scratch instance, no window): the on-screen proof is a separate photograph (see the design doc section 7). HAND = a number in the school reports; PIN = a number the rules op produced and the case `wu` pins.
+# wu_phone - the WU Sim +phone app (design BOOK 16.game/PLUS-PHONE-WU-APP-DESIGN-2026-11-29.md, D182): the thin phone op @ &.hq-apps/app-edit/projects/wu/ops/wu_phone_op.c over the rules op @.apps/wu/ops/wu_op.c.
+# SOURCE OF TRUTH is the app-edit project (&.hq-apps/app-edit/projects/wu); the phone's apps/wu is the installed copy made by `phone_op install` (untracked). FILE-LEVEL checks only (a scratch instance, no window): the on-screen proof is a separate photograph (see the design doc section 7). HAND = a number in the school reports; PIN = a number the rules op produced and the case `wu` pins.
 # Every negative has a positive control; the phone op holds no rule, so every number below is the rules op's.
 RESULTS | ../results/wu_phone.txt
 CASE | wu_phone
@@ -7,23 +7,23 @@ SCRATCH
 MKDIR | bin
 MKDIR | inst
 COPY | @.apps/wu/rules.pdl | rules.pdl
-COPY | &.hq-apps/plus-phone/apps/wu/stages.pdl | stages.pdl
+COPY | &.hq-apps/app-edit/projects/wu/stages.pdl | stages.pdl
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/wu_op.+x | $HOUSE/@.apps/wu/ops/wu_op.c | -lm
 EXPECT_EXIT | 0 | the rules op compiles
-RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/wu_phone_op.+x | $HOUSE/&.hq-apps/plus-phone/apps/wu/ops/wu_phone_op.c | -lm
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/wu_phone_op.+x | $HOUSE/&.hq-apps/app-edit/projects/wu/ops/wu_phone_op.c | -lm
 EXPECT_EXIT | 0 | the phone op compiles
-RUN | $HOUSE/&.hq-apps/plus-phone/ops/+x/app_check.+x | $HOUSE/&.hq-apps/plus-phone/apps/wu | $HOUSE
+RUN | $HOUSE/&.hq-apps/plus-phone/ops/+x/app_check.+x | $HOUSE/&.hq-apps/app-edit/projects/wu | $HOUSE
 EXPECT_OUT | CHECK-OK wu | the platform's own package check accepts the app
 # ---- the screen carries the phone's tokens and every button points at this app's op (pitfall 10: a wrong path = dead buttons)
-RUN | grep | -c | PHONE_BARS | $HOUSE/&.hq-apps/plus-phone/apps/wu/screens/wu.xhtpm
+RUN | grep | -c | PHONE_BARS | $HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm
 EXPECT_OUT_IS | 1 | the screen uses the phone's top-bar token (it never draws the phone's bars)
-RUN | grep | -c | PHONE_FOOTER | $HOUSE/&.hq-apps/plus-phone/apps/wu/screens/wu.xhtpm
+RUN | grep | -c | PHONE_FOOTER | $HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm
 EXPECT_OUT_IS | 1 | the screen uses the phone's bottom-bar token
-RUN | grep | -c | APP_CHROME | $HOUSE/&.hq-apps/plus-phone/apps/wu/screens/wu.xhtpm
+RUN | grep | -c | APP_CHROME | $HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm
 EXPECT_OUT_IS | 1 | the screen uses the app chrome token
-RUN | grep | -c | PKG}/../ops/+x/wu_phone_op.+x | $HOUSE/&.hq-apps/plus-phone/apps/wu/screens/wu.xhtpm
+RUN | grep | -c | PKG}/../ops/+x/wu_phone_op.+x | $HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm
 EXPECT_OUT_IS | 1 | the button action points at the app's own op through ${PKG}/../ops
-RUN | sh | -c | sed 's#/../ops/#/ops/#' '$HOUSE/&.hq-apps/plus-phone/apps/wu/screens/wu.xhtpm' > $T/wrong.xhtpm; grep -c 'PKG}/../ops/+x/wu_phone_op' $T/wrong.xhtpm
+RUN | sh | -c | sed 's#/../ops/#/ops/#' '$HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm' > $T/wrong.xhtpm; grep -c 'PKG}/../ops/+x/wu_phone_op' $T/wrong.xhtpm
 EXPECT_OUT_IS | 0 | NEGATIVE-a-screen-with-the-wrong-op-path-fails-the-same-grep
 # ---- no company yet
 RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst

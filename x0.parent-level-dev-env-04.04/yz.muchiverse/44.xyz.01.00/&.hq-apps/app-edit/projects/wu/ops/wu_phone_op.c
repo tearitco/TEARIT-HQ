@@ -216,7 +216,7 @@ static void find_paths(void) {
     snprintf(PKGD, sizeof PKGD, "%s/../..", self);
     const char *e = getenv("WU_STAGES"); if (e && e[0]) snprintf(STAGES, sizeof STAGES, "%s", e); else snprintf(STAGES, sizeof STAGES, "%s/stages.pdl", PKGD);
     e = getenv("WU_OP"); if (e && e[0]) snprintf(WUOP, sizeof WUOP, "%s", e);
-    else { const char *k = strstr(self, "/&.hq-apps/plus-phone/"); char house[P] = ""; if (k) snprintf(house, sizeof house, "%.*s", (int)(k - self), self); snprintf(WUOP, sizeof WUOP, "%s/@.apps/wu/ops/+x/wu_op.+x", house); }
+    else { const char *k = strstr(self, "/&.hq-apps/");   /* the installed copy (plus-phone/apps/wu) and the app-edit project (app-edit/projects/wu) are both under the house */ char house[P] = ""; if (k) snprintf(house, sizeof house, "%.*s", (int)(k - self), self); snprintf(WUOP, sizeof WUOP, "%s/@.apps/wu/ops/+x/wu_op.+x", house); }
 }
 static int module_main(const char *inst, int once) {
     ui_set(inst); find_paths(); load_stages(); if (once) { publish(); return 0; }
