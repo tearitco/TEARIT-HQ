@@ -211,3 +211,9 @@ RULE | rate_default_lux | 0
 RULE | rate_default_tax | 5
 RULE | rate_default_sci | 5
 RULE | start_gold | 50
+# ---- STAGE C (D174, 2026-11-29): technology as DATA (tech.pdl: 68 advances, PC-MAN section 8). Unit costs and moves of the two new buildable soldiers (PC-MAN section 4: Phalanx 1-2-1 cost 20, Legion 3-1-1 cost 20; attack/defence are the unit_* rows of stage A). The cost of an advance: tech_cost_base x (advances known + 1) science points; STOPGAP (the sources give no formula), removal: the Civilopedia chart. Leftover points carry to the next advance; rivals research nothing (STOPGAP: the basic agent has no research verb yet).
+RULE | cost_phalanx | 20
+RULE | cost_legion | 20
+RULE | mp_phalanx | 1
+RULE | mp_legion | 1
+RULE | tech_cost_base | 30

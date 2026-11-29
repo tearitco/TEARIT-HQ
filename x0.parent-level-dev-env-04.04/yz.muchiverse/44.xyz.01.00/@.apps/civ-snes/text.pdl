@@ -57,3 +57,9 @@ TEXT | res_over | Game over: {C} win
 # ---- STAGE B (D173): rates refusals (at most 40 characters)
 TEXT | ref_rates_sum | Rates must add up to 10
 TEXT | ref_rates_max | No rate may be above 6
+# ---- STAGE C (D174): advances (at most 40 characters)
+TEXT | unit_2_name | Phalanx
+TEXT | unit_3_name | Legion
+TEXT | ref_no_tech | No such advance
+TEXT | ref_tech_known | Already known
+TEXT | ref_needs | Needs {U}

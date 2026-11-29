@@ -51,12 +51,14 @@ typedef struct { char name[40]; int v; } Rule;
 typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
 typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D173 stage B) */
 typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk, wrap; int seat_agent[MAXCIV], civid[MAXCIV], gold[MAXCIV], sci[MAXCIV], rlux[MAXCIV], rtax[MAXCIV], rsci[MAXCIV];
+                 int research[MAXCIV], bulbs[MAXCIV], nknown[MAXCIV]; unsigned char known[MAXCIV][96];      /* D174 stage C: the advance being researched (index+1, 0 none), the accumulated science points, the advances known */
                  int victory, vturn, elim[MAXCIV], hadcity[MAXCIV];       /* D169: victory = the winning civ (0 none), elim = eliminated, hadcity = founded or took a city once */
                  unsigned seed; int ter[MAXT]; Unit u[MAXU]; City c[MAXC]; unsigned char seen[MAXCIV][MAXT]; } World;
 
 static char rules_path[PATH_MAX + 32];
 static Rule rules[MAXR]; static int nrules; static uint64_t rules_hash;
-static const char *kindname[] = { "settler", "warrior" };
+static const char *kindname[] = { "settler", "warrior", "phalanx", "legion" };      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
+#define NKIND 4
 static char msg[160];                      /* the last refusal reason */
 
 /* ---------- data: rules.pdl ---------- */
@@ -77,6 +79,31 @@ static int load_rules(const char *self) {
         char t[80]; int n = snprintf(t, sizeof t, "%s=%d;", nm, v);
         for (int i = 0; i < n; i++) { h ^= (unsigned char)t[i]; h *= 1099511628211ULL; } }
     fclose(f); rules_hash = h; return nrules ? 0 : 1; }
+
+/* ---------- D174 stage C: the advances are DATA (tech.pdl, next to rules.pdl; optional: without that file no advance exists). Its rows are folded into rules_hash, so an edit after a game began refuses the ledger. ---------- */
+#define MAXTECH 96
+typedef struct { char id[32]; int p1, p2; } Tech;
+static Tech tech[MAXTECH]; static int ntech; static struct { char unit[16]; int tech; } unlock_[8]; static int nunlock;
+static int tech_idx(const char *id) { for (int i = 0; i < ntech; i++) if (!strcmp(tech[i].id, id)) return i; return -1; }
+static void tech_name(int t, char *o, size_t n) { size_t k = 0; int up = 1; for (const char *p = tech[t].id; *p && k + 1 < n; p++) { o[k++] = *p == '_' ? ' ' : up ? (char)toupper((unsigned char)*p) : *p; up = *p == '_'; } o[k] = 0; }
+static void fold(const char *s) { for (; *s; s++) { rules_hash ^= (unsigned char)*s; rules_hash *= 1099511628211ULL; } }
+static int tech_cycle(void) {      /* 1 when the prerequisites are cyclic: repeatedly peel the advances whose prerequisites are all peeled */
+    int done[MAXTECH] = { 0 }, n = 0, prog = 1;
+    while (prog) { prog = 0; for (int i = 0; i < ntech; i++) if (!done[i] && (tech[i].p1 < 0 || done[tech[i].p1]) && (tech[i].p2 < 0 || done[tech[i].p2])) { done[i] = 1; n++; prog = 1; } }
+    return n != ntech; }
+static int load_tech(void) {      /* 0 ok (or no file), 1 a bad table: a prerequisite that is no advance, a duplicate, a cycle */
+    char p[PATH_MAX + 32], ln[LINE], a[40], b[40], c[40]; const char *e = getenv("CIV_TECH"); ntech = nunlock = 0;
+    if (e && *e) snprintf(p, sizeof p, "%s", e); else { snprintf(p, sizeof p, "%s", rules_path); char *s = strrchr(p, '/'); if (!s) return 0; snprintf(s, 16, "/tech.pdl"); }
+    FILE *f = fopen(p, "r"); if (!f) return 0; static char pre[MAXTECH][2][40], unl_t[8][40]; int bad = 0;
+    while (fgets(ln, sizeof ln, f)) {
+        if (sscanf(ln, "TECH | %39s | %39s | %39s", a, b, c) == 3) { if (ntech >= MAXTECH || tech_idx(a) >= 0) { bad = 1; continue; }
+            snprintf(tech[ntech].id, 32, "%.31s", a); snprintf(pre[ntech][0], 40, "%s", b); snprintf(pre[ntech][1], 40, "%s", c); ntech++; char t[160]; snprintf(t, sizeof t, "tech=%s,%s,%s;", a, b, c); fold(t); }
+        else if (sscanf(ln, "UNLOCK | %15s | %39s", a, b) == 2 && nunlock < 8) { snprintf(unlock_[nunlock].unit, 16, "%.15s", a); unlock_[nunlock].tech = -1; snprintf(unl_t[nunlock], 40, "%s", b); char t[160]; snprintf(t, sizeof t, "unlock=%s,%s;", a, b); fold(t); nunlock++; } }
+    fclose(f);
+    for (int i = 0; i < nunlock; i++) { unlock_[i].tech = tech_idx(unl_t[i]); if (unlock_[i].tech < 0) bad = 1; }
+    for (int i = 0; i < ntech; i++) { for (int k = 0; k < 2; k++) { const char *q = pre[i][k]; int t = !strcmp(q, "-") ? -1 : tech_idx(q); if (strcmp(q, "-") && t < 0) bad = 1; if (k) tech[i].p2 = t; else tech[i].p1 = t; } }
+    if (!bad && tech_cycle()) bad = 1;
+    return bad; }
 
 /* ---------- setup names and presets (every number is a RULE row; D157 setup) ---------- */
 static const char *sizename[] = { "small", "medium", "large", "huge" };
@@ -180,12 +207,14 @@ static int civ_of(const char *s) { return !strncmp(s, "civ", 3) && s[3] >= '1' &
 static void reveal(World *W, int civ, int x, int y) {
     int r = rule("sight");
     for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (in_map(W, x + dx, y + dy)) W->seen[civ][(y + dy) * W->w + wnx(W, x + dx)] = 1; }
+static int mp_of(int kind) { char n[32]; snprintf(n, sizeof n, "mp_%s", kindname[kind]); return rule(n); }
+static int cost_of(int kind) { char n[32]; snprintf(n, sizeof n, "cost_%s", kindname[kind]); return rule(n); }
 static Unit *add_unit(World *W, int civ, int kind, int x, int y) {
     if (W->nu >= MAXU) return NULL;
     Unit *u = &W->u[W->nu++]; snprintf(u->id, sizeof u->id, "u%d", ++W->nunits_made);
-    u->civ = civ; u->kind = kind; u->x = x; u->y = y; u->alive = 1; u->mp = kind ? rule("mp_warrior") : rule("mp_settler");
+    u->civ = civ; u->kind = kind; u->x = x; u->y = y; u->alive = 1; u->mp = mp_of(kind);
     reveal(W, civ, x, y); return u; }
-static void refresh_mp(World *W) { for (int i = 0; i < W->nu; i++) if (W->u[i].alive) W->u[i].mp = W->u[i].kind ? rule("mp_warrior") : rule("mp_settler"); }
+static void refresh_mp(World *W) { for (int i = 0; i < W->nu; i++) if (W->u[i].alive) W->u[i].mp = mp_of(W->u[i].kind); }
 static int refuse(const char *m) { snprintf(msg, sizeof msg, "%s", m); return 4; }
 /* the words of D169 live in text.pdl: a refusal or result sentence is a TEXT row, {U} = the unit's name, {C} = the civ's name */
 static char say[100];                      /* the result sentence of the last accepted verb (the bar line) */
@@ -344,10 +373,22 @@ static int do_found(World *W, Unit *u, Rows *R) {
     u->alive = 0; reveal(W, c->civ, c->x, c->y);
     rowf(R, "FOUND|%s|%s|%d|%d", u->id, c->id, c->x, c->y); return 0; }
 
+/* ---------- D174 stage C: research, learning, what an advance unlocks ---------- */
+static int tech_cost(const World *W, int civ) { return rule("tech_cost_base") * (W->nknown[civ] + 1); }      /* STOPGAP: the sources give no cost formula; removal: the Civilopedia chart */
+static int unit_unlocked(const World *W, int civ, int kind, char *need, size_t n) {
+    for (int i = 0; i < nunlock; i++) if (!strcmp(unlock_[i].unit, kindname[kind]) && !W->known[civ][unlock_[i].tech]) { tech_name(unlock_[i].tech, need, n); return 0; }
+    return 1; }
+static int do_research(World *W, int civ, const char *id, Rows *R) {
+    int t = tech_idx(id); if (t < 0) return refuse_t("ref_no_tech");
+    if (W->known[civ][t]) return refuse_t("ref_tech_known");
+    for (int k = 0; k < 2; k++) { int q = k ? tech[t].p2 : tech[t].p1; if (q >= 0 && !W->known[civ][q]) { char nm[48]; tech_name(q, nm, sizeof nm); sentence("ref_needs", nm, "", msg, sizeof msg); return 4; } }
+    W->research[civ] = t + 1; rowf(R, "RESEARCH|civ%d|%s", civ, tech[t].id); return 0; }
+
 /* ---------- RULE: build ---------- */
-static int kind_of(const char *s) { return !strcmp(s, "settler") ? 0 : !strcmp(s, "warrior") ? 1 : -1; }
+static int kind_of(const char *s) { for (int k = 0; k < NKIND; k++) if (!strcmp(s, kindname[k])) return k; return -1; }
 static int do_build(World *W, City *c, int kind, Rows *R) {
-    (void)W; if (kind < 0) return refuse("unknown unit kind");
+    if (kind < 0) return refuse("unknown unit kind");
+    { char need[48]; if (!unit_unlocked(W, c->civ, kind, need, sizeof need)) { sentence("ref_needs", need, "", msg, sizeof msg); return 4; } }
     if (c->build == kind) return refuse("already building that");
     c->build = kind; rowf(R, "BUILD|%s|%s", c->id, kindname[kind]); return 0; }
 
@@ -434,7 +475,7 @@ static int do_endturn(World *W, Rows *R) {
     for (int i = 0; i < W->nc; i++) { City *c = &W->c[i];
         int sh = Y[i][1] + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
         rowf(R, "PROD|%s|%d|%d", c->id, sh, c->stock);
-        int cost = c->build ? rule("cost_warrior") : rule("cost_settler");
+        int cost = cost_of(c->build);
         if (c->stock >= cost) {
             int bx = -1, by = -1;
             if (!unit_at(W, c->x, c->y)) { bx = c->x; by = c->y; }
@@ -448,6 +489,9 @@ static int do_endturn(World *W, Rows *R) {
         if (starved) rowf(R, "STARVE|%s|%d", c->id, c->size);
         int cv = c->civ, l = Y[i][2] * W->rlux[cv] / rule("rate_sum"), s = Y[i][2] * W->rsci[cv] / rule("rate_sum"); lx[cv] += l; sc[cv] += s; tx[cv] += Y[i][2] - l - s; }
     for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { W->gold[civ] += tx[civ]; W->sci[civ] += sc[civ]; rowf(R, "ECON|civ%d|%d|%d|%d|%d|%d", civ, tx[civ], lx[civ], sc[civ], W->gold[civ], W->sci[civ]); }
+    for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { W->bulbs[civ] += sc[civ];
+        int t = W->research[civ] - 1;
+        if (t >= 0 && W->bulbs[civ] >= tech_cost(W, civ)) { W->bulbs[civ] -= tech_cost(W, civ); W->known[civ][t] = 1; W->nknown[civ]++; W->research[civ] = 0; rowf(R, "LEARN|civ%d|%s|%d|%d", civ, tech[t].id, W->nknown[civ], W->bulbs[civ]); } }
     refresh_mp(W);
     for (int civ = 1; civ <= W->nciv; civ++) if (W->seat_agent[civ] && !W->elim[civ] && !W->victory) agent_turn(W, civ, R);
     { int fought = 0; for (int i = 0; i < R->n; i++) if (!strncmp(R->r[i], "COMBAT|", 7)) fought = 1;
@@ -508,6 +552,10 @@ static int replay(World *W) {
             City *c = city_id(W, a); if (!c) return bad(at, "BUILD of a city that does not exist");
             if (do_build(W, c, kind_of(b), &R)) { return bad(at, msg); }
             at++; }
+        else if (sscanf(l, "RESEARCH|%15[^|]|%31s", a, b) == 2) {
+            int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad RESEARCH row");
+            if (do_research(W, civ, b, &R)) return bad(at, msg);
+            at++; }
         else if (sscanf(l, "RATES|%15[^|]|%d|%d|%d", a, &x0, &y0, &x1) == 4) {
             int civ = civ_of(a); if (!civ || civ > W->nciv) return bad(at, "bad RATES row");
             if (do_rates(W, civ, x0, y0, x1, &R)) return bad(at, msg);
@@ -545,11 +593,12 @@ static void cmd_ui(World *W, int civ, const char *sel) {
     int nus = 0; for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == civ) nus++;
     printf("turn=%d\nyear=%s\nnick_line=Turn %d  %s\n", W->turn, yr, W->turn, yr);
     if (u) printf("stat_line=%s %s  moves %d%s%s\nstat_line2=%s at %d,%d\n", u->id, kindname[u->kind], u->mp, u->vet ? " vet" : "", u->fort ? " fort" : "", tname[W->ter[u->y * W->w + u->x]], u->x, u->y);
-    else if (sc) { static int Y[MAXC][3]; all_yields(W, Y); int ci = (int)(sc - W->c); printf("stat_line=%s size %d  makes %s\nstat_line2=food %+d  shields %d  stock %d/%d\n", sc->id, sc->size, kindname[sc->build], Y[ci][0] - sc->size * rule("food_per_citizen"), Y[ci][1], sc->stock, sc->build ? rule("cost_warrior") : rule("cost_settler")); }
+    else if (sc) { static int Y[MAXC][3]; all_yields(W, Y); int ci = (int)(sc - W->c); printf("stat_line=%s size %d  makes %s\nstat_line2=food %+d  shields %d  stock %d/%d\n", sc->id, sc->size, kindname[sc->build], Y[ci][0] - sc->size * rule("food_per_citizen"), Y[ci][1], sc->stock, cost_of(sc->build)); }
     else printf("stat_line=units %d  cities %d\nstat_line2=Gold %d  Tax %d Lux %d Sci %d\n", nus, ncity_of(W, civ), W->gold[civ], W->rtax[civ], W->rlux[civ], W->rsci[civ]);
     int has_settler = 0, moves_left = 0, ncity = ncity_of(W, civ);
     for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].civ == civ) { if (W->u[i].kind == 0) has_settler = 1; if (W->u[i].mp > 0) moves_left = 1; }
     const char *key = ncity == 0 && has_settler ? (u && u->kind == 0 ? (found_ok(W, u) ? "next_found" : "next_walk") : "next_pick") : ncity > 0 && W->turn == 0 ? "next_endturn" : moves_left ? "next_move" : "next_end";
+    if (W->research[civ]) { char nm[48]; tech_name(W->research[civ] - 1, nm, sizeof nm); printf("research_line=Research %s %d/%d\n", nm, W->bulbs[civ], tech_cost(W, civ)); } else printf("research_line=No research chosen\n");
     text_for(key, t, sizeof t); if (W->victory) { say_over(W); snprintf(t, sizeof t, "%s", say); } printf("next=%s\n", t);
     { char nm[48], ld[48], co[24]; civ_word(W->civid[civ], "name", nm, sizeof nm); civ_word(W->civid[civ], "leader", ld, sizeof ld); civ_word(W->civid[civ], "colour", co, sizeof co);
       printf("civ=%s\nleader=%s\ncolour=%s\nrgb=%d,%d,%d\n", nm, ld, co, rule_civ(W->civid[civ], "r"), rule_civ(W->civid[civ], "g"), rule_civ(W->civid[civ], "b"));
@@ -623,7 +672,7 @@ static int cmd_project(World *W, int civ, const char *dir, const char *sel) {
     mkdir(dir, 0755);
     nc += (size_t)snprintf(cells + nc, sizeof cells - nc, "width=%d\nheight=%d\ntile_px=16\natlas_cols=1\natlas_tiles=%d\ncells\n", W->w, W->h, NTILES);
     for (int y = 0; y < W->h; y++) { for (int x = 0; x < W->w; x++) { int t, g; City *c = city_at(W, x, y);
-            if (!vis(W, civ, x, y)) { t = NTILES - NFOG + ((x * 3 + y * 5) & 7); g = '#'; } else if (c) { t = piece_tile(c->civ, 2, W->ter[y * W->w + x]); g = "ABCD"[c->civ - 1]; } else { int k = W->ter[y * W->w + x]; Unit *pu = unit_at(W, x, y); t = pu ? piece_tile(pu->civ, pu->kind, k) : k + 1; g = tglyph[k]; }
+            if (!vis(W, civ, x, y)) { t = NTILES - NFOG + ((x * 3 + y * 5) & 7); g = '#'; } else if (c) { t = piece_tile(c->civ, 2, W->ter[y * W->w + x]); g = "ABCD"[c->civ - 1]; } else { int k = W->ter[y * W->w + x]; Unit *pu = unit_at(W, x, y); t = pu ? piece_tile(pu->civ, pu->kind ? 1 : 0, k) : k + 1; g = tglyph[k]; }
             nc += (size_t)snprintf(cells + nc, sizeof cells - nc, "%s%d,0", x ? " " : "", t); mapt[nm++] = (char)g; }
         cells[nc++] = '\n'; mapt[nm++] = '\n'; }
     for (int i = 0; i < W->nu; i++) { Unit *u = &W->u[i]; if (!u->alive || !vis(W, civ, u->x, u->y)) continue;
@@ -733,6 +782,7 @@ int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: civ_op <ledger> <verb> [args] (new move found build endturn seat | status units cities map fog legal ui nextunit verify project audit)\n"); return 2; }
     const char *ledger = argv[1], *verb = argv[2];
     if (load_rules(argv[0])) { fprintf(stderr, "civ_op: no rules.pdl\n"); return 5; }
+    if (load_tech()) { fprintf(stderr, "civ_op: tech.pdl is not a sound table (a prerequisite that is no advance, a duplicate or a cycle)\n"); return 5; }
     if (!strcmp(verb, "audit")) { if (argc < 5) return 2; return cmd_audit(argv[3], argv[4]); }
     if (!strcmp(verb, "world")) { if (argc < 4) { return 2; }       /* world <seed> [size] [map]: the terrain a setup would give, no ledger */
         Setup S = { (unsigned)strtoul(argv[3], NULL, 10), argc > 4 ? name_idx(sizename, NSIZE, argv[4]) : rule("default_size"), 1, 1, argc > 5 ? map_idx(argv[5]) : 0, 0 };
@@ -775,10 +825,13 @@ int main(int argc, char **argv) {
     if (!strcmp(verb, "verify")) { printf("ok: %d rows replay\n", g_n); return 0; }
     if (!strcmp(verb, "status")) { cmd_status(&W); return 0; }
     if (!strcmp(verb, "victory")) { if (W.victory) printf("winner=civ%d kind=conquest turn=%d\n", W.victory, W.vturn); else printf("winner=none\n"); return 0; }
-    if (W.victory && (!strcmp(verb, "move") || !strcmp(verb, "found") || !strcmp(verb, "build") || !strcmp(verb, "endturn") || !strcmp(verb, "seat") || !strcmp(verb, "attack") || !strcmp(verb, "fortify") || !strcmp(verb, "rates")))
+    if (W.victory && (!strcmp(verb, "move") || !strcmp(verb, "found") || !strcmp(verb, "build") || !strcmp(verb, "endturn") || !strcmp(verb, "seat") || !strcmp(verb, "attack") || !strcmp(verb, "fortify") || !strcmp(verb, "rates") || !strcmp(verb, "research")))
         { say_over(&W); printf("refused: %s\n", say); return 4; }          /* D169: after the conquest victory every mutating verb is refused in plain words and writes nothing */
     if (!strcmp(verb, "units")) { for (int i = 0; i < W.nu; i++) if (W.u[i].alive) printf("unit %s civ%d %s %d %d mp=%d vet=%d fort=%d\n", W.u[i].id, W.u[i].civ, kindname[W.u[i].kind], W.u[i].x, W.u[i].y, W.u[i].mp, W.u[i].vet, W.u[i].fort); return 0; }
     if (!strcmp(verb, "cities")) { for (int i = 0; i < W.nc; i++) printf("city %s civ%d %d %d size=%d build=%s stock=%d box=%d\n", W.c[i].id, W.c[i].civ, W.c[i].x, W.c[i].y, W.c[i].size, kindname[W.c[i].build], W.c[i].stock, W.c[i].box); return 0; }
+    if (!strcmp(verb, "tech")) { int civ = argc > 3 ? civ_of(argv[3]) : 1; if (!civ || civ > W.nciv) return 2;      /* tech [civ]: the advances known, the one being researched, the points and the cost of the next */
+        printf("known=%d:", W.nknown[civ]); for (int t = 0; t < ntech; t++) if (W.known[civ][t]) printf(" %s", tech[t].id);
+        printf("\nresearch=%s bulbs=%d cost=%d\n", W.research[civ] ? tech[W.research[civ] - 1].id : "none", W.bulbs[civ], tech_cost(&W, civ)); return 0; }
     if (!strcmp(verb, "worked")) { if (argc < 4) return 2; static int Y[MAXC][3]; all_yields(&W, Y); City *c = city_id(&W, argv[3]); if (!c) { printf("refused: no such city\n"); return 4; }       /* worked <city>: the centre, then the worked tiles in the order they were chosen */
         int ci = (int)(c - W.c); printf("city %s centre %d,%d", c->id, c->x, c->y); for (int k = 0; k < wkn[ci]; k++) printf(" tile %d,%d", wk[ci][k][0], wk[ci][k][1]); printf("\n"); return 0; }
     if (!strcmp(verb, "yield")) { static int Y[MAXC][3]; all_yields(&W, Y);       /* yield: one line per city (food resources trade, surplus, size, box and its size), then one line per civ (gold, science, rates) */
@@ -800,6 +853,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "attack")) { if (argc < 5) return 2; Unit *u = unit_id(&W, argv[3]); int d = dir_of(argv[4]);
         if (!u) rc = refuse("no such unit"); else if (d < 0) rc = refuse("direction is n ne e se s sw w nw"); else { int nx = wnx(&W, u->x + DX[d]), ny = u->y + DY[d];
             if (!in_map(&W, nx, ny)) rc = refuse("off the map"); else if (!unit_at(&W, nx, ny) || unit_at(&W, nx, ny)->civ == u->civ) rc = refuse_t("ref_nothing"); else rc = do_attack(&W, u, nx, ny, &R); } }
+    else if (!strcmp(verb, "research")) { if (argc < 5) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_research(&W, civ, argv[4], &R); }
     else if (!strcmp(verb, "rates")) { if (argc < 7) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_rates(&W, civ, atoi(argv[4]), atoi(argv[5]), atoi(argv[6]), &R); }
     else if (!strcmp(verb, "fortify")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_fortify(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "found")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_found(&W, u, &R) : refuse("no such unit"); }

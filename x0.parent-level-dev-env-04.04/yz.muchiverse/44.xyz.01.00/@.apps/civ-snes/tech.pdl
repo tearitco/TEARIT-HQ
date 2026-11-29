@@ -1,0 +1,74 @@
+# tech.pdl - the advances of civ-snes (CONFIG, D174 stage C). Read by ops/civ_op.c; its bytes are folded into the rules hash of the NEW row (edit it after a game began and the ledger is refused, exit 14).
+# Source: the PC-MAN copy-protection answer key (BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md section 8): 54 advances with two prerequisites, transcribed in full. The doc counts 68 advances: the other 14 are the BASE advances named in the key's prerequisites or in the doc text (Alphabet, Ceremonial Burial, Code of Laws, Currency, Horseback Riding, Iron Working, Map Making, Masonry, Mysticism, The Wheel, Writing, Bronze Working, Pottery, Warrior Code). Their own prerequisite rows are NOT in my sources: STOPGAP no prerequisite; removal: read the Civilopedia chart and give them their real prerequisites.
+# TECH | id | prerequisite 1 | prerequisite 2      ('-' = none; ids are the names in lower case with _ for a space)
+TECH | alphabet | - | -
+TECH | bronze_working | - | -
+TECH | ceremonial_burial | - | -
+TECH | code_of_laws | - | -
+TECH | currency | - | -
+TECH | horseback_riding | - | -
+TECH | iron_working | - | -
+TECH | map_making | - | -
+TECH | masonry | - | -
+TECH | mysticism | - | -
+TECH | pottery | - | -
+TECH | the_wheel | - | -
+TECH | warrior_code | - | -
+TECH | writing | - | -
+TECH | advanced_flight | flight | electricity
+TECH | astronomy | mysticism | mathematics
+TECH | atomic_theory | theory_of_gravity | physics
+TECH | automobile | combustion | steel
+TECH | banking | trade | the_republic
+TECH | bridge_building | construction | iron_working
+TECH | chemistry | university | medicine
+TECH | chivalry | horseback_riding | feudalism
+TECH | combustion | refining | explosives
+TECH | communism | philosophy | industrialization
+TECH | computers | mathematics | electronics
+TECH | conscription | the_republic | explosives
+TECH | construction | masonry | currency
+TECH | democracy | philosophy | literacy
+TECH | electricity | metallurgy | magnetism
+TECH | electronics | engineering | electricity
+TECH | engineering | the_wheel | construction
+TECH | explosives | gunpowder | chemistry
+TECH | feudalism | masonry | monarchy
+TECH | flight | combustion | physics
+TECH | fusion_power | nuclear_power | superconductor
+TECH | genetic_engineering | medicine | the_corporation
+TECH | gunpowder | invention | iron_working
+TECH | industrialization | railroad | banking
+TECH | invention | engineering | literacy
+TECH | labor_union | mass_production | communism
+TECH | literacy | writing | code_of_laws
+TECH | magnetism | navigation | physics
+TECH | mass_production | automobile | the_corporation
+TECH | mathematics | alphabet | masonry
+TECH | medicine | philosophy | trade
+TECH | metallurgy | gunpowder | university
+TECH | monarchy | ceremonial_burial | code_of_laws
+TECH | navigation | map_making | astronomy
+TECH | nuclear_fission | atomic_theory | mass_production
+TECH | nuclear_power | electronics | nuclear_fission
+TECH | philosophy | mysticism | literacy
+TECH | physics | mathematics | navigation
+TECH | plastics | refining | space_flight
+TECH | railroad | steam_engine | bridge_building
+TECH | recycling | mass_production | democracy
+TECH | refining | chemistry | the_corporation
+TECH | religion | philosophy | writing
+TECH | robotics | plastics | computers
+TECH | rocketry | advanced_flight | electronics
+TECH | space_flight | computers | rocketry
+TECH | steam_engine | physics | invention
+TECH | steel | metallurgy | industrialization
+TECH | superconductor | plastics | mass_production
+TECH | the_corporation | banking | industrialization
+TECH | the_republic | code_of_laws | literacy
+TECH | theory_of_gravity | astronomy | university
+TECH | trade | currency | code_of_laws
+TECH | university | mathematics | philosophy
+# UNLOCK | unit | advance   (PC-MAN section 4: the advance a unit needs; the unit's att/def/cost/moves are RULE rows)
+UNLOCK | phalanx | bronze_working
+UNLOCK | legion | iron_working

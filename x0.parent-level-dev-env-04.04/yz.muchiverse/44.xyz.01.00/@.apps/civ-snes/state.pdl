@@ -24,3 +24,4 @@ FILE | game.pdl | CONFIG | nobody at run time: what the editor's Play starts | -
 FILE | rooms.pdl | CONFIG | nobody at run time | -
 # the view choice (agent S, D171): flat or sphere and the centre longitude; a user's window choice, no outcome reads it. The ball desk is a PROJECTION written by civ_sphere_op project to its own folder.
 FILE | view.txt | PREFERENCE | civ_sphere_op view (mode=, lon=) | deleted any time (flat, longitude 0)
+FILE | tech.pdl | CONFIG | nobody at run time: the 68 advances and the units they unlock (its rows are part of the rules hash in the NEW row) | -
