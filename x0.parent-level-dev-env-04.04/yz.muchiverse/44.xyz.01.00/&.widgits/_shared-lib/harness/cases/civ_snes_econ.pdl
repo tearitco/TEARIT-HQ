@@ -324,7 +324,7 @@ MKDIR | m7/ops/+x
 RUN | cp | $T/fx/rules.pdl | $T/m7/rules.pdl
 RUN | cp | $T/fx/text.pdl | $T/m7/text.pdl
 COPY | @.apps/civ-snes/ops/civ_op.c | m7/civ_op.c
-RUN | sed | -i | s/int sh = Y\[i\]\[1\] + /int sh = Y[i][0] + / | $T/m7/civ_op.c
+RUN | sed | -i | s/int sh = dis ? 0 : Y\[i\]\[1\] + /int sh = dis ? 0 : Y[i][0] + / | $T/m7/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m7: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7/ops/+x/civ_op.+x | $T/m7/civ_op.c
@@ -338,7 +338,7 @@ MKDIR | m8/ops/+x
 RUN | cp | $T/fx/rules.pdl | $T/m8/rules.pdl
 RUN | cp | $T/fx/text.pdl | $T/m8/text.pdl
 COPY | @.apps/civ-snes/ops/civ_op.c | m8/civ_op.c
-RUN | sed | -i | s/tx\[cv\] += Y\[i\]\[2\] - l - s;/tx[cv] += Y[i][2] - l;/ | $T/m8/civ_op.c
+RUN | sed | -i | s/tx\[cv\] += tr - l - s;/tx[cv] += tr - l;/ | $T/m8/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m8/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m8: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m8/ops/+x/civ_op.+x | $T/m8/civ_op.c
@@ -367,7 +367,7 @@ MKDIR | m10/ops/+x
 RUN | cp | $T/fx/rules.pdl | $T/m10/rules.pdl
 RUN | cp | $T/fx/text.pdl | $T/m10/text.pdl
 COPY | @.apps/civ-snes/ops/civ_op.c | m10/civ_op.c
-RUN | sed | -i | s/if (l > rule("rate_max") \p\p t > rule("rate_max") \p\p s > rule("rate_max"))/if (0)/ | $T/m10/civ_op.c
+RUN | sed | -i | s/if (l > mx \p\p t > mx \p\p s > mx)/if (0)/ | $T/m10/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m10/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m10: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m10/ops/+x/civ_op.+x | $T/m10/civ_op.c
@@ -441,7 +441,7 @@ MKDIR | m15/ops/+x
 RUN | cp | $T/fx/rules.pdl | $T/m15/rules.pdl
 RUN | cp | $T/fx/text.pdl | $T/m15/text.pdl
 COPY | @.apps/civ-snes/ops/civ_op.c | m15/civ_op.c
-RUN | sed | -i | s/tile_yield(W, c->x, c->y, out\[i\]);/out[i][0] = out[i][1] = out[i][2] = 0;/ | $T/m15/civ_op.c
+RUN | sed | -i | s/tile_yield(W, c->civ, c->x, c->y, out\[i\]);/out[i][0] = out[i][1] = out[i][2] = 0;/ | $T/m15/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m15/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m15: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m15/ops/+x/civ_op.+x | $T/m15/civ_op.c

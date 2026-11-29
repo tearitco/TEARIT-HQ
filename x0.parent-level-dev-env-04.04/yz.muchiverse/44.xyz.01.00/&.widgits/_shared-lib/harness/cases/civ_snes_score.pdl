@@ -310,7 +310,7 @@ MKDIR | m10/ops/+x
 RUN | cp | $T/fd/rules.pdl | $T/m10/rules.pdl
 RUN | cp | $T/fd/text.pdl | $T/m10/text.pdl
 COPY | @.apps/civ-snes/ops/civ_op.c | m10/civ_op.c
-RUN | sed | -i | s/if (W->c\[i\].civ == civ) n += W->c\[i\].size;/n += W->c[i].size;/ | $T/m10/civ_op.c
+RUN | sed | -i | s/if (W->c\[i\].civ == civ) { int h\[3\]/if (1) { int h[3]/ | $T/m10/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m10/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m10: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m10/ops/+x/civ_op.+x | $T/m10/civ_op.c
