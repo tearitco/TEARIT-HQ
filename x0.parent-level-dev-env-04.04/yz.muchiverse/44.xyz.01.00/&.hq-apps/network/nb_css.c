@@ -972,6 +972,12 @@ void nb_css_resolve(const NbCss *css, const NbNode *el,
 
 int nb_css_hidden(const NbCss *css, const NbNode *el) {
     for (const NbNode *n = el; n; n = n->parent) {
+        const char *tag = n->tag ? n->tag : "";
+        if (strcasecmp(tag, "head") == 0 || strcasecmp(tag, "style") == 0 ||
+            strcasecmp(tag, "script") == 0 || strcasecmp(tag, "meta") == 0 ||
+            strcasecmp(tag, "link") == 0 || strcasecmp(tag, "title") == 0 ||
+            strcasecmp(tag, "noscript") == 0 || strcasecmp(tag, "template") == 0)
+            return 1;
         NbCssStyle st;
         nb_css_resolve(css, n, nb_attr_get(n, "style"), &st);
         if (strcmp(st.display, "none") == 0) return 1;
