@@ -1,7 +1,17 @@
 /* nb_worker_install_events_timers.c - global event/timer/install helper (mechanical extract, single-TU include) */
 static JSValue nb_stub_eventsource_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
-    (void)new_target; (void)argc; (void)argv;
-    return JS_ThrowTypeError(ctx, "EventSource not supported");
+    (void)new_target;
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "readyState", JS_NewInt32(ctx, 2));
+    JS_SetPropertyStr(ctx, o, "url", argc > 0 ? JS_DupValue(ctx, argv[0]) : JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, o, "withCredentials", JS_NewBool(ctx, 0));
+    JS_SetPropertyStr(ctx, o, "onopen", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "onmessage", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "onerror", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "close", JS_NewCFunction(ctx, native_noop, "close", 0));
+    JS_SetPropertyStr(ctx, o, "addEventListener", JS_NewCFunction(ctx, native_noop, "addEventListener", 2));
+    JS_SetPropertyStr(ctx, o, "removeEventListener", JS_NewCFunction(ctx, native_noop, "removeEventListener", 2));
+    return o;
 }
 static JSValue nb_stub_offscreen_canvas_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
     (void)new_target;
@@ -15,16 +25,53 @@ static JSValue nb_stub_offscreen_canvas_ctor(JSContext *ctx, JSValueConst new_ta
     return o;
 }
 static JSValue nb_stub_websocket_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
-    (void)new_target; (void)argc; (void)argv;
-    return JS_ThrowTypeError(ctx, "WebSocket not supported");
+    (void)new_target;
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "url", argc > 0 ? JS_DupValue(ctx, argv[0]) : JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, o, "readyState", JS_NewInt32(ctx, 3));
+    JS_SetPropertyStr(ctx, o, "bufferedAmount", JS_NewInt32(ctx, 0));
+    JS_SetPropertyStr(ctx, o, "extensions", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, o, "protocol", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, o, "binaryType", JS_NewString(ctx, "blob"));
+    JS_SetPropertyStr(ctx, o, "onopen", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "onmessage", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "onerror", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "onclose", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "close", JS_NewCFunction(ctx, native_noop, "close", 0));
+    JS_SetPropertyStr(ctx, o, "send", JS_NewCFunction(ctx, native_noop, "send", 1));
+    JS_SetPropertyStr(ctx, o, "addEventListener", JS_NewCFunction(ctx, native_noop, "addEventListener", 2));
+    JS_SetPropertyStr(ctx, o, "removeEventListener", JS_NewCFunction(ctx, native_noop, "removeEventListener", 2));
+    return o;
 }
 static JSValue nb_stub_worker_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
     (void)new_target; (void)argc; (void)argv;
-    return JS_ThrowTypeError(ctx, "Worker not supported");
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "onmessage", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "onerror", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "terminate", JS_NewCFunction(ctx, native_noop, "terminate", 0));
+    JS_SetPropertyStr(ctx, o, "postMessage", JS_NewCFunction(ctx, native_noop, "postMessage", 1));
+    JS_SetPropertyStr(ctx, o, "addEventListener", JS_NewCFunction(ctx, native_noop, "addEventListener", 2));
+    JS_SetPropertyStr(ctx, o, "removeEventListener", JS_NewCFunction(ctx, native_noop, "removeEventListener", 2));
+    return o;
 }
 static JSValue nb_stub_rtc_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
     (void)new_target; (void)argc; (void)argv;
-    return JS_ThrowTypeError(ctx, "RTCPeerConnection not supported");
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "localDescription", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "remoteDescription", JS_NULL);
+    JS_SetPropertyStr(ctx, o, "signalingState", JS_NewString(ctx, "stable"));
+    JS_SetPropertyStr(ctx, o, "iceConnectionState", JS_NewString(ctx, "new"));
+    JS_SetPropertyStr(ctx, o, "connectionState", JS_NewString(ctx, "new"));
+    JS_SetPropertyStr(ctx, o, "close", JS_NewCFunction(ctx, native_noop, "close", 0));
+    JS_SetPropertyStr(ctx, o, "createOffer", JS_NewCFunction(ctx, _nb_promise_not_supported, "createOffer", 0));
+    JS_SetPropertyStr(ctx, o, "createAnswer", JS_NewCFunction(ctx, _nb_promise_not_supported, "createAnswer", 0));
+    JS_SetPropertyStr(ctx, o, "setLocalDescription", JS_NewCFunction(ctx, _nb_promise_not_supported, "setLocalDescription", 1));
+    JS_SetPropertyStr(ctx, o, "setRemoteDescription", JS_NewCFunction(ctx, _nb_promise_not_supported, "setRemoteDescription", 1));
+    JS_SetPropertyStr(ctx, o, "addIceCandidate", JS_NewCFunction(ctx, _nb_promise_not_supported, "addIceCandidate", 1));
+    JS_SetPropertyStr(ctx, o, "createDataChannel", JS_NewCFunction(ctx, native_noop, "createDataChannel", 1));
+    JS_SetPropertyStr(ctx, o, "addEventListener", JS_NewCFunction(ctx, native_noop, "addEventListener", 2));
+    JS_SetPropertyStr(ctx, o, "removeEventListener", JS_NewCFunction(ctx, native_noop, "removeEventListener", 2));
+    return o;
 }
 static void install_events_timers(JSContext *ctx) {
     g_perf_mark_hook = nb_po_on_mark;
@@ -139,9 +186,18 @@ static void install_events_timers(JSContext *ctx) {
         JS_SetPropertyStr(ctx, idb, "cmp", JS_NewCFunction(ctx, native_noop, "cmp", 2));
         JS_SetPropertyStr(ctx, g, "indexedDB", idb);
     }
-    JS_SetPropertyStr(ctx, g, "EventSource", JS_NewCFunction2(ctx, nb_stub_eventsource_ctor, "EventSource", 1, JS_CFUNC_constructor, 0));
+    { JSValue es = JS_NewCFunction2(ctx, nb_stub_eventsource_ctor, "EventSource", 1, JS_CFUNC_constructor, 0);
+      JS_SetPropertyStr(ctx, es, "CONNECTING", JS_NewInt32(ctx, 0));
+      JS_SetPropertyStr(ctx, es, "OPEN", JS_NewInt32(ctx, 1));
+      JS_SetPropertyStr(ctx, es, "CLOSED", JS_NewInt32(ctx, 2));
+      JS_SetPropertyStr(ctx, g, "EventSource", es); }
     JS_SetPropertyStr(ctx, g, "OffscreenCanvas", JS_NewCFunction2(ctx, nb_stub_offscreen_canvas_ctor, "OffscreenCanvas", 2, JS_CFUNC_constructor, 0));
-    JS_SetPropertyStr(ctx, g, "WebSocket", JS_NewCFunction2(ctx, nb_stub_websocket_ctor, "WebSocket", 2, JS_CFUNC_constructor, 0));
+    { JSValue ws = JS_NewCFunction2(ctx, nb_stub_websocket_ctor, "WebSocket", 2, JS_CFUNC_constructor, 0);
+      JS_SetPropertyStr(ctx, ws, "CONNECTING", JS_NewInt32(ctx, 0));
+      JS_SetPropertyStr(ctx, ws, "OPEN", JS_NewInt32(ctx, 1));
+      JS_SetPropertyStr(ctx, ws, "CLOSING", JS_NewInt32(ctx, 2));
+      JS_SetPropertyStr(ctx, ws, "CLOSED", JS_NewInt32(ctx, 3));
+      JS_SetPropertyStr(ctx, g, "WebSocket", ws); }
     JS_SetPropertyStr(ctx, g, "Worker", JS_NewCFunction2(ctx, nb_stub_worker_ctor, "Worker", 1, JS_CFUNC_constructor, 0));
     { JSValue rtc = JS_NewCFunction2(ctx, nb_stub_rtc_ctor, "RTCPeerConnection", 1, JS_CFUNC_constructor, 0);
       JS_SetPropertyStr(ctx, g, "RTCPeerConnection", JS_DupValue(ctx, rtc));
