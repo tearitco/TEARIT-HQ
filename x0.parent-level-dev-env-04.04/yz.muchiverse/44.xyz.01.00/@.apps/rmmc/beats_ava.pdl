@@ -1,0 +1,6 @@
+# beats_ava.pdl (2026-11-30, D199 step A2): Ava's autonomous walk on the main board as DATA, played by the SAME controller as Asa's beats (rmmc_beat_op) with RMMC_ACTOR=ava. Format and rules as beats.pdl; it refuses (exit 24, nothing written) while her seat is human, i.e. while the owner possesses her.
+# Route: her seed cell 149 102 on the grass plain, west toward Asa (row 102, x 149 down to 143), turn east and look back.
+# BEAT | n | seconds | verb | arg | count | expect | note
+BEAT | 1  | 1.0 | spawn | 149 102 | 1 | grass_top | Ava appears on the grass plain beside Asa's start
+BEAT | 2  | 2.0 | walk  | w       | 6 | grass_top | she walks west across the grass (x 143)
+BEAT | 3  | 1.0 | face  | e       | 1 | grass_top | and turns to look back east
