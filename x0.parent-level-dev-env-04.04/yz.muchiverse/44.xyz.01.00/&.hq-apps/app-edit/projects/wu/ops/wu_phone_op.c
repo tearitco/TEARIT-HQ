@@ -146,7 +146,8 @@ static void publish(void) {
             char cash[24], cd[24]; commas((long long)llround(getd("cash")), cash, sizeof cash); commas((long long)llround(getd("cd")), cd, sizeof cd);
             UN += snprintf(UI + UN, sizeof UI - UN, "page_title=%s\n", PTITLE[pi]);
             snprintf(t, sizeof t, "%s, quarter %d", !strcmp(get("kind"), "q6") ? "O-Qarbon" : "Your company", q); info("%s", t); snprintf(t, sizeof t, "Cash %s   CD %s", cash, cd); info("%s", t);
-            if (q > 16) info("The game is over (16 quarters). The ledger is your record.");
+            int oq = get("opt.quarters") ? (int)getd("opt.quarters") : 16, over = q > oq;   /* the game length is an OPTION of the rules op (D183), not a constant of the screen */
+            if (over) info("The game is over (%d quarters). Open Results to see how it went, or start over.", oq);
             act("<< previous page", "ui_page", "prev"); { char nx[40]; snprintf(nx, sizeof nx, "%s >>", PTITLE[step_page(pi, 1)]); act(nx, "ui_page", "next"); }
             if (pi == 0) {
                 info("Pages: Decide, Check and submit, Results%s, Help.", page_ok(4) ? ", Rescue lab" : "");
@@ -154,6 +155,8 @@ static void publish(void) {
                     info("[%s] a brand is designed", brand ? "x" : " "); info("[%s] a store is scheduled", store ? "x" : " "); info("[%s] cash is in a CD", (getd("d.cd") > 0 || getd("cd") > 0) ? "x" : " "); }
                 else if (q <= 6 && !strcmp(get("kind"), "new")) info("Quarter %d: set prices, advertising and sales people, then check and submit.", q);
                 act("start over (the old file is kept)", "ui_restart", "-");
+            } else if (over && (pi == 1 || pi == 2)) {   /* game over: no decision or submit buttons that can only be refused (found by the coverage walk 2026-11-29: 1,549 refused presses) */
+                info("Nothing more to decide: the game is over."); act("start over (the old file is kept)", "ui_restart", "-");
             } else if (pi == 1) {
                 int ndec = 0; Stage *rows[MAXST]; for (int i = 0; i < NST; i++) if (is_open(ST[i].key)) { if (ST[i].toggle && (!strcmp(ST[i].key, "dq") && getd("bq") != 0)) continue; if (ST[i].toggle && (!strcmp(ST[i].key, "dg") && getd("bg") != 0)) continue; rows[ndec++] = &ST[i]; }
                 int per = PERPAGE, npg = (ndec + per - 1) / per; if (npg < 1) npg = 1; char dp[16]; read_small("dpage.txt", dp, sizeof dp, "0"); int d = atoi(dp); if (d < 0 || d >= npg) d = 0;
@@ -172,9 +175,11 @@ static void publish(void) {
                 { char lb[60]; snprintf(lb, sizeof lb, "submit quarter %d", q); act(lb, "ui_submit", "-"); }
             } else if (pi == 3) {
                 static char hl[16][160]; int m = history(hl, 12); if (!m) info("No quarter has been played yet."); for (int i = 0; i < m; i++) info("%s", hl[i]);
+                if (over) act("start over (the old file is kept)", "ui_restart", "-");
             } else if (pi == 4) {
+                if (over) { info("The game is over: no plan can be run now."); act("start over (the old file is kept)", "ui_restart", "-"); } else {
                 info("Run ONE quarter of a plan on the finished company. Compare the results quarter by quarter."); act("plan A: do nothing", "ui_rescue", "hold"); act("plan B: post-mortem advice (cut marketing)", "ui_rescue", "pm"); act("plan C: right-size capacity only", "ui_rescue", "size");
-                act("plan D: right-size and grow marketing", "ui_rescue", "grow"); act("plan F: the rivals' way", "ui_rescue", "big");
+                act("plan D: right-size and grow marketing", "ui_rescue", "grow"); act("plan F: the rivals' way", "ui_rescue", "big"); }
             } else {
                 info("The ledger is your save: it is plain rows, and nothing else holds the game."); info("Verify replays every row from the rules and refuses an edited one."); info("Demand is an assumption (every other number is read from the school reports or fitted); see the web copy."); info("Web copy: jbro885wgu.github.io/wu-sim");
             }

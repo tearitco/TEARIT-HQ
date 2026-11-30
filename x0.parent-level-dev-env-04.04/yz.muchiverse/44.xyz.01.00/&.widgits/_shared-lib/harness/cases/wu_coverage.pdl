@@ -1,0 +1,33 @@
+# wu_coverage - MENU COVERAGE of the WU phone app, measured (BOOK 17.ai/SELF-PLAY-FILM-AND-LEARN-HARNESS-DESIGN-2026-11-29.md section 14). ui_walk_op presses every button the screens show, like a person, against an EXPECTED set derived from data
+# (stages.pdl, `wu_op options`) plus the fixed ids in cases/wu_coverage.spec.pdl. A button on a screen that no data row announced is UNEXPECTED and fails too. File level (the real window is a separate walk).
+RESULTS | ../results/wu_coverage.txt
+CASE | wu_coverage
+SCRATCH
+MKDIR | bin
+MKDIR | inst/wu
+MKDIR | inst/.hq_manager
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/ui_walk_op.+x | $HOUSE/&.widgits/_shared-lib/ops/ui_walk_op.c
+EXPECT_EXIT | 0 | the walker compiles
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/wu_op.+x | $HOUSE/@.apps/wu/ops/wu_op.c | -lm
+EXPECT_EXIT | 0 | the rules op compiles
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/wu_phone_op.+x | $HOUSE/&.hq-apps/app-edit/projects/wu/ops/wu_phone_op.c | -lm
+EXPECT_EXIT | 0 | the phone op compiles (from the app-edit project, the source of truth)
+RUN | nice | -n | 15 | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$HOUSE/@.apps/wu/rules.pdl | WU_STAGES=$HOUSE/&.hq-apps/app-edit/projects/wu/stages.pdl | $T/bin/ui_walk_op.+x | $HOUSE | $T/bin/wu_phone_op.+x | $T/inst | $HOUSE/&.widgits/_shared-lib/harness/cases/wu_coverage.spec.pdl | 12000
+EXPECT_EXIT | 0 | the walk covers every expected button, with no defect answer and no unexpected button
+EXPECT_OUT | COVERAGE\p | and reports its coverage line
+EXPECT_OUT_LACKS | MISSING | no expected button was left unpressed
+EXPECT_OUT_LACKS | UNEXPECTED | no button appeared that the data did not announce
+EXPECT_OUT_LACKS | BUG\p | no answer meant a defect
+EXPECT_OUT | The finished O-Qarbon company is ready | the finished-company path was reached (the rescue lab)
+EXPECT_HAS | $T/inst/wu/setup.txt | quarters= | the setup preference file was written by the walk
+# ---- CONTROL: a button the spec expects but the app does not have must be reported missing and fail the run
+RUN | cp | $HOUSE/&.widgits/_shared-lib/harness/cases/wu_coverage.spec.pdl | $T/spec_bad.pdl
+APPEND | spec_bad.pdl | FIXED|ui_nonexistent:button
+EXPECT_HAS | $T/spec_bad.pdl | ui_nonexistent | VACUITY-the-bogus-expected-button-is-really-in-the-spec
+RUN | mkdir | -p | $T/inst2/wu | $T/inst2/.hq_manager
+RUN | nice | -n | 15 | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$HOUSE/@.apps/wu/rules.pdl | WU_STAGES=$HOUSE/&.hq-apps/app-edit/projects/wu/stages.pdl | $T/bin/ui_walk_op.+x | $HOUSE | $T/bin/wu_phone_op.+x | $T/inst2 | $T/spec_bad.pdl | 4000
+EXPECT_EXIT | 3 | NEGATIVE-a spec that expects a button the app lacks fails the coverage run
+EXPECT_OUT | MISSING\pui_nonexistent:button | and names the missing button
+# ---- a spec with nothing to expect is refused, not passed
+RUN | $T/bin/ui_walk_op.+x | $HOUSE | $T/bin/wu_phone_op.+x | $T/inst2 | $T/none.pdl
+EXPECT_EXIT | 2 | NEGATIVE-an unreadable spec is refused (exit 2)
