@@ -32,6 +32,7 @@ static int runv(char *const av[], char *out, size_t cap) {
 static int split(char *ln, char **f, int max) { int n = 0; char *s = ln; while (n < max) { f[n++] = s; char *b = strchr(s, '|'); if (!b) break; *b = 0; s = b + 1; } for (int i = 0; i < n; i++) { while (*f[i] == ' ') f[i]++; char *e = f[i] + strlen(f[i]); while (e > f[i] && (e[-1] == ' ' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; } return n; }
 static void expect(const char *id) { Id *i = find(id, 1); if (i) i->expected = 1; }
 typedef struct { char verb[40], arg[80], label[100]; } Btn;
+/* FILM MODE (live mode plus env UI_SHOT_ALL=1): photograph EVERY successful press (after the screen settles) and append one row to <UI_SHOT_DIR>/shots.tsv: step, button id, button label, page title, the app's answer, png name. The film builder reads that manifest; the narrator turns each row into a fixed template line (no free text, no model). */
 /* LIVE MODE (env UI_LIVE_PID = the window's pid, UI_LIVE_WIN, UI_SHOT_DIR, UI_SHOT_OP, UI_LIVE_XY "x y"): the window's own module publishes ui.txt, a press is the button's TYPED NAV NUMBER (10 + its index) and Enter through the per-pid relay file
  * (proven 2026-11-29: digits 1,3 + Enter fired nav 13 once); after each press wait (blocking nanosleep, never a spin) for ui.txt to change, then photograph the first press of every id. A hot machine pauses the walk. */
 static void nap(long ms) { struct timespec t = { ms / 1000, (ms % 1000) * 1000000L }; nanosleep(&t, NULL); }
@@ -94,7 +95,8 @@ int main(int argc, char **argv) {
                 nap(900);
             }
             nap(900); if (!done) { d->count--; if (d->count < 0) d->count = 0; }
-            else if (d->count == 1 && shotdir && shotop && lwin) { char png[P], nm[120]; snprintf(nm, sizeof nm, "%s", id); for (char *q = nm; *q; q++) if (*q == ':' || *q == '/' || *q == '+') *q = '_'; snprintf(png, sizeof png, "%s/%03d-%s.png", shotdir, steps, nm); char *sh[] = { (char *)shotop, (char *)lwin, png, NULL }; runv(sh, NULL, 0); shots++; }
+            else if (shotdir && shotop && lwin && (d->count == 1 || getenv("UI_SHOT_ALL"))) { char png[P], nm[120]; snprintf(nm, sizeof nm, "%s", id); for (char *q = nm; *q; q++) if (*q == ':' || *q == '/' || *q == '+') *q = '_'; snprintf(png, sizeof png, "%s/%03d-%s.png", shotdir, steps, nm); char *sh[] = { (char *)shotop, (char *)lwin, png, NULL }; runv(sh, NULL, 0); shots++;
+                if (getenv("UI_SHOT_ALL")) { char lastm[220] = ""; { FILE *lf2 = fopen(last, "r"); if (lf2) { if (fgets(lastm, sizeof lastm, lf2)) lastm[strcspn(lastm, "\r\n")] = 0; fclose(lf2); } } char lab[100]; snprintf(lab, sizeof lab, "%s", B[pick].label); char *lp2 = lab; while (*lp2 == ' ') lp2++; size_t ll = strlen(lp2); while (ll && lp2[ll - 1] == ' ') lp2[--ll] = 0; char mf[P]; snprintf(mf, sizeof mf, "%s/shots.tsv", shotdir); FILE *mfp = fopen(mf, "a"); if (mfp) { fprintf(mfp, "%d\t%s\t%s\t%s\t%s\t%03d-%s.png\n", steps, id, lp2, title, lastm, steps, nm); fclose(mfp); } } }
         } else { char *av[] = { (char *)proj, B[pick].verb, B[pick].arg, (char *)inst, NULL }; runv(av, NULL, 0); }
         if (getenv("WALK_TRACE")) fprintf(stderr, "STEP|%d|%s|group %d\n", steps, id, g);
         char msg[220] = "";   /* (the answer of the press just made) */ { FILE *f = fopen(last, "r"); if (f) { if (fgets(msg, sizeof msg, f)) msg[strcspn(msg, "\r\n")] = 0; fclose(f); } }
