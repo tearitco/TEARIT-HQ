@@ -292,6 +292,37 @@ static JSValue nb_nav_sendBeacon(JSContext *ctx, JSValueConst this_val,
     return JS_NewBool(ctx, 1);
 }
 
+static JSValue nb_dtf_resolved_options(JSContext *ctx, JSValueConst this_val,
+                                       int argc, JSValueConst *argv) {
+    (void)this_val; (void)argc; (void)argv;
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "locale", JS_NewString(ctx, "en-US"));
+    JS_SetPropertyStr(ctx, o, "calendar", JS_NewString(ctx, "gregory"));
+    JS_SetPropertyStr(ctx, o, "numberingSystem", JS_NewString(ctx, "latn"));
+    JS_SetPropertyStr(ctx, o, "timeZone", JS_NewString(ctx, "UTC"));
+    return o;
+}
+static JSValue nb_dtf_supported(JSContext *ctx, JSValueConst this_val,
+                                int argc, JSValueConst *argv) {
+    (void)this_val;
+    JSValue arr = JS_NewArray(ctx);
+    if (argc > 0 && JS_IsString(argv[0])) {
+        JS_SetPropertyUint32(ctx, arr, 0, JS_DupValue(ctx, argv[0]));
+    } else {
+        JS_SetPropertyUint32(ctx, arr, 0, JS_NewString(ctx, "en-US"));
+    }
+    return arr;
+}
+static JSValue nb_dtf_ctor(JSContext *ctx, JSValueConst new_target,
+                           int argc, JSValueConst *argv) {
+    (void)new_target; (void)argc; (void)argv;
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "resolvedOptions", JS_NewCFunction(ctx, nb_dtf_resolved_options, "resolvedOptions", 0));
+    JS_SetPropertyStr(ctx, o, "format", JS_NewCFunction(ctx, native_noop, "format", 1));
+    JS_SetPropertyStr(ctx, o, "formatToParts", JS_NewCFunction(ctx, native_noop, "formatToParts", 1));
+    return o;
+}
+
 /* ---- performance (browser host). youtube's kevlar + every real SPA call
  * performance.now()/mark() at boot; a bare ReferenceError otherwise. now()
  * is monotonic ms (same base as the worker's timers). User marks are kept
@@ -2972,10 +3003,13 @@ static void install_host(JSContext *ctx) {
     JSValue table_ctor = JS_NewCFunction2(ctx, nb_wasm_table_ctor, "Table", 1, JS_CFUNC_constructor, 0);
     JS_SetPropertyStr(ctx, wasm, "Table", table_ctor);   /* takes ownership */
 
-    /* Intl — stub for locale detection */
+    /* Intl — minimal shims for locale/timezone detection */
     JSValue intl = JS_NewObject(ctx);
-    JS_SetPropertyStr(ctx, intl, "DateTimeFormat",
-                      JS_NewCFunction(ctx, native_noop, "DateTimeFormat", 2));
+    {
+        JSValue dtf = JS_NewCFunction(ctx, nb_dtf_ctor, "DateTimeFormat", 0);
+        JS_SetPropertyStr(ctx, dtf, "supportedLocalesOf", JS_NewCFunction(ctx, nb_dtf_supported, "supportedLocalesOf", 1));
+        JS_SetPropertyStr(ctx, intl, "DateTimeFormat", dtf);
+    }
     JS_SetPropertyStr(ctx, intl, "NumberFormat",
                       JS_NewCFunction(ctx, native_noop, "NumberFormat", 2));
     JS_SetPropertyStr(ctx, intl, "Collator",
