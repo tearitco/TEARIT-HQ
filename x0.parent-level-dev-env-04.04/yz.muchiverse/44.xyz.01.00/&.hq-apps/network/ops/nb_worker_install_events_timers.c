@@ -1,4 +1,19 @@
 /* nb_worker_install_events_timers.c - global event/timer/install helper (mechanical extract, single-TU include) */
+static JSValue nb_stub_eventsource_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
+    (void)new_target; (void)argc; (void)argv;
+    return JS_ThrowTypeError(ctx, "EventSource not supported");
+}
+static JSValue nb_stub_offscreen_canvas_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
+    (void)new_target;
+    int32_t w = 0, h = 0;
+    if (argc > 0) JS_ToInt32(ctx, &w, argv[0]);
+    if (argc > 1) JS_ToInt32(ctx, &h, argv[1]);
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "width", JS_NewInt32(ctx, w));
+    JS_SetPropertyStr(ctx, o, "height", JS_NewInt32(ctx, h));
+    JS_SetPropertyStr(ctx, o, "getContext", JS_NewCFunction(ctx, (JSCFunction *)native_noop, "getContext", 1));
+    return o;
+}
 static void install_events_timers(JSContext *ctx) {
     g_perf_mark_hook = nb_po_on_mark;
     JSValue doc = get_global_attr(ctx, "document");
@@ -112,5 +127,7 @@ static void install_events_timers(JSContext *ctx) {
         JS_SetPropertyStr(ctx, idb, "cmp", JS_NewCFunction(ctx, native_noop, "cmp", 2));
         JS_SetPropertyStr(ctx, g, "indexedDB", idb);
     }
+    JS_SetPropertyStr(ctx, g, "EventSource", JS_NewCFunction2(ctx, nb_stub_eventsource_ctor, "EventSource", 1, JS_CFUNC_constructor, 0));
+    JS_SetPropertyStr(ctx, g, "OffscreenCanvas", JS_NewCFunction2(ctx, nb_stub_offscreen_canvas_ctor, "OffscreenCanvas", 2, JS_CFUNC_constructor, 0));
     JS_FreeValue(ctx, g);
 }
