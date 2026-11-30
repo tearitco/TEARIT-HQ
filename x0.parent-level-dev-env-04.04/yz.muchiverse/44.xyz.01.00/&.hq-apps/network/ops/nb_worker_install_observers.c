@@ -24,4 +24,8 @@
         JS_SetPropertyStr(ctx, p, "observe", JS_NewCFunction(ctx, nb_po_observe, "observe", 1));
         JS_SetPropertyStr(ctx, p, "disconnect", JS_NewCFunction(ctx, nb_po_disconnect, "disconnect", 0));
         JS_SetPropertyStr(ctx, p, "takeRecords", JS_NewCFunction(ctx, nb_po_take_records, "takeRecords", 0));
+        { JSValue se = JS_NewArray(ctx);
+          const char *types[] = {"mark","measure","navigation","resource","paint","longtask",NULL};
+          for (int si=0; types[si]; si++) JS_SetPropertyUint32(ctx, se, (uint32_t)si, JS_NewString(ctx, types[si]));
+          JS_SetPropertyStr(ctx, f, "supportedEntryTypes", se); }
         JS_SetPropertyStr(ctx, g, "PerformanceObserver", f);
