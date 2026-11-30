@@ -42,10 +42,10 @@
     rank: { E: { entry: 10, prize: 60, rival: 90 }, D: { entry: 20, prize: 130, rival: 125 }, C: { entry: 40, prize: 280, rival: 160 }, B: { entry: 80, prize: 600, rival: 200 }, A: { entry: 160, prize: 1300, rival: 245 }, S: { entry: 320, prize: 3000, rival: 295 } },
     items: { dumbbell: { cost: 30, n: 2 }, charm: { cost: 40, n: 20 }, elixir: { cost: 60, n: 0 } },
     facilities: { gym: { base: 100, max: 3 }, barn: { base: 80, max: 3 } },
-    restFat: 40, barnRest: 10, tiredHalf: 60, tiredMax: 100, statCap: 99, compFat: 20, roll: 40, ai: ['Gruff', 'Mira', 'Tobo', 'Vexa', 'Bram', 'Lune', 'Oko', 'Pip', 'Rask', 'Sable', 'Tamsin', 'Yuki'], maxPets: 16, maxActive: 6, arena: { modes: { '1v1': { min: 2, max: 2 }, '2v2': { min: 4, max: 4 }, ffa: { min: 3, max: 8 } }, entry: 20, rake: 10, aiBase: 90, aiSpan: 40 }, cols: 12, rows: 8, blocked: [[1, 1], [10, 1]]  /* the ranch grid (hai-style: positions are rows); the gym stands on (1,1) and the barn on (10,1); at most maxActive pets are out at once, the rest are frozen in storage */
+    restFat: 40, barnRest: 10, tiredHalf: 60, tiredMax: 100, statCap: 99, compFat: 20, roll: 40, ai: ['Gruff', 'Mira', 'Tobo', 'Vexa', 'Bram', 'Lune', 'Oko', 'Pip', 'Rask', 'Sable', 'Tamsin', 'Yuki'], maxPets: 16, maxActive: 6, auction: { rake: 5, minBlocks: 2, maxBlocks: 500 }, arena: { modes: { '1v1': { min: 2, max: 2 }, '2v2': { min: 4, max: 4 }, ffa: { min: 3, max: 8 } }, entry: 20, rake: 10, aiBase: 90, aiSpan: 40 }, cols: 12, rows: 8, blocked: [[1, 1], [10, 1]]  /* the ranch grid (hai-style: positions are rows); the gym stands on (1,1) and the barn on (10,1); at most maxActive pets are out at once, the rest are frozen in storage */
   };
-  var VERBS = ['TX', 'MSG', 'FAUCET', 'SIGNED', 'KEY', 'SIGNING', 'PET', 'FEED', 'TRAIN', 'REST', 'COMPETE', 'UPGRADE', 'FREEZE', 'THAW', 'TRANSFER', 'LIST', 'UNLIST', 'BUY', 'BUYITEM', 'USEITEM', 'GIVEITEM', 'CHALLENGE', 'MOVE', 'ARENA', 'JOIN', 'LEAVE', 'FIGHT', 'FILL', 'WOPT'];
-  var RLEN = { FEED: 5, TRAIN: 5, REST: 4, COMPETE: 5, UPGRADE: 5, FREEZE: 4, THAW: 4, TRANSFER: 5, LIST: 6, UNLIST: 4, BUY: 5, BUYITEM: 5, USEITEM: 5, GIVEITEM: 6, CHALLENGE: 5, MOVE: 6, ARENA: 5, JOIN: 5, LEAVE: 5, FIGHT: 4, FILL: 4, WOPT: 6 };
+  var VERBS = ['TX', 'MSG', 'FAUCET', 'SIGNED', 'KEY', 'SIGNING', 'PET', 'FEED', 'TRAIN', 'REST', 'COMPETE', 'UPGRADE', 'FREEZE', 'THAW', 'TRANSFER', 'LIST', 'UNLIST', 'BUY', 'BUYITEM', 'USEITEM', 'GIVEITEM', 'CHALLENGE', 'MOVE', 'ARENA', 'JOIN', 'LEAVE', 'FIGHT', 'FILL', 'WOPT', 'AUCTION', 'BID'];
+  var RLEN = { FEED: 5, TRAIN: 5, REST: 4, COMPETE: 5, UPGRADE: 5, FREEZE: 4, THAW: 4, TRANSFER: 5, LIST: 6, UNLIST: 4, BUY: 5, BUYITEM: 5, USEITEM: 5, GIVEITEM: 6, CHALLENGE: 5, MOVE: 6, ARENA: 5, JOIN: 5, LEAVE: 5, FIGHT: 4, FILL: 4, WOPT: 6, AUCTION: 9, BID: 6 };
   function isVerb(v) { for (var i = 0; i < VERBS.length; i++) if (VERBS[i] === v) return true; return false; }
   function okId(s) { return /^[a-z0-9_-]{1,24}$/.test(s); }
   /* ---- SIGNED ROWS (owner 2026-11-30, design 16.game/TEAR-IT-WEB-WALLETS-KEYS-AND-ONE-SHARED-CHAIN-DESIGN-2026-11-30.md): a chain whose block 0 holds the row SIGNING|1|<world salt> accepts only
@@ -78,7 +78,7 @@
     return { blocks: out }; }
   /* verify(text, cfg) -> { ok, height, work, balances, messages, pets, error, at } ; every rule the C chain enforces on receipt, plus MSG, FAUCET and the RANCH rows. */
   function verify(text, cfg) {
-    var c = cfgOf(cfg), P = parse(text), bal = {}, msgs = [], last = {}, pets = {}, arenas = {}, minted = 0, work = 0, i, b, rows, j, f, r, why, keys = Object.create(null), used = Object.create(null), signed = false, cid = '', sg = '', inner, w;
+    var c = cfgOf(cfg), P = parse(text), bal = {}, msgs = [], last = {}, pets = {}, arenas = {}, auctions = {}, aorder = [], minted = 0, work = 0, i, b, rows, j, f, r, why, keys = Object.create(null), used = Object.create(null), signed = false, cid = '', sg = '', inner, w;
     function ownerKey(wl) { var p = pets[wl]; return keys[p ? p.owner : wl]; }
     function fail(at, w) { return { ok: false, error: w, at: at, height: i, balances: bal, messages: msgs, pets: pets, arenas: arenas, work: work, keys: keys, signed: signed }; }
     /* wallet options of one pet (rows WOPT): cap = most it may spend at once, reserve = coins it must keep, sale = 0 locks it from sale */
@@ -99,7 +99,7 @@
       a = arenas[id]; if (!a) return 'no such arena'; if (f.length !== RLEN[v]) return 'bad ' + v + ' row'; if (!a.open) return 'that arena is closed'; md = RANCH.arena.modes[a.mode];
       function inArena(pn) { for (var j = 0; j < a.members.length; j++) if (a.members[j].name === pn) return true; return false; }
       function owns() { var j, o = f[f.length - 2]; if (o === a.owner) return true; for (j = 0; j < a.members.length; j++) if (!a.members[j].ai && pets[a.members[j].name].owner === o) return true; return false; }
-      if (v === 'JOIN') { p = pets[f[2]]; if (!p) return 'no such pet'; if (f[3] !== p.owner) return 'not the owner of ' + p.name; if (p.frozen) return p.name + ' is frozen'; if (p.retired) return p.name + ' has retired'; if (p.fat >= RANCH.tiredMax) return p.name + ' is too tired';
+      if (v === 'JOIN') { p = pets[f[2]]; if (!p) return 'no such pet'; if (f[3] !== p.owner) return 'not the owner of ' + p.name; if (p.auction) return p.name + ' is up for auction'; if (p.frozen) return p.name + ' is frozen'; if (p.retired) return p.name + ' has retired'; if (p.fat >= RANCH.tiredMax) return p.name + ' is too tired';
         for (k in arenas) if (arenas[k].open) for (i = 0; i < arenas[k].members.length; i++) if (arenas[k].members[i].name === p.name) return p.name + ' is already in an arena';
         if (a.members.length >= md.max) return 'the arena is full'; why = spend2(p.name, RANCH.arena.entry); if (why) return why; a.pot += RANCH.arena.entry; a.members.push({ name: p.name, ai: false }); return ''; }
       if (v === 'LEAVE') { p = pets[f[2]]; if (!p) return 'no such pet'; if (f[3] !== p.owner) return 'not the owner of ' + p.name; if (!inArena(p.name)) return p.name + ' is not in that arena'; for (i = 0; i < a.members.length; i++) if (a.members[i].name === p.name) a.members.splice(i, 1); a.pot -= RANCH.arena.entry; bal[p.name] = (bal[p.name] || 0) + RANCH.arena.entry; return ''; }
@@ -117,12 +117,39 @@
       for (i = 0; i < a.members.length; i++) { m = a.members[i]; if (!m.ai) { q = pets[m.name]; if (a.winners.indexOf(m.name) < 0) q.arenaL++; q.fat = Math.min(RANCH.tiredMax, q.fat + RANCH.compFat); week(q); } }
       a.scores = sc; a.pot = 0; a.open = false; return '';
     }
+    /* ---- the AUCTION (owner 2026-11-30): a pet is sold to the highest bid after a number of BLOCKS (time is block height, so every replayer settles the same way).
+     * AUCTION|id|pet|start|reserve|blocks|payee pet|owner|ts   BID|id|amount|bidding pet|owner|ts
+     * A bid is taken from the bidding pet at once (escrow); the previous high bid goes back to its pet. When the block that ends the auction is verified the high bid is paid (the house keeps RANCH.auction.rake percent)
+     * and the pet changes owner, or, below the reserve (or when the winner has no room), the bid is refunded and the pet stays. ---- */
+    function auctionRow(f) {
+      var v = f[0], A = RANCH.auction, id = f[1], a, p, q, n, k, pr, bd, cnt, hi;
+      function whole(s, lo, hi2) { var x = +s; return /^[0-9]{1,9}$/.test(s) && x >= lo && x <= hi2; }
+      if (v === 'AUCTION') { if (f.length !== 9) return 'bad AUCTION row'; if (!okId(id) || id.charAt(0) === '_') return 'bad auction name'; if (auctions[id]) return 'auction name already used';
+        p = pets[f[2]]; if (!p) return 'no such pet'; if (p.owner !== f[7]) return 'not the owner of ' + p.name; if (p.retired) return p.name + ' has retired'; if (p.opts.sale === 0) return p.name + ' is locked from sale'; if (p.price > 0) return p.name + ' is on the market: take it off first'; if (p.auction) return p.name + ' is already up for auction';
+        for (k in arenas) if (arenas[k].open) for (n = 0; n < arenas[k].members.length; n++) if (arenas[k].members[n].name === p.name) return p.name + ' is in an arena';
+        if (!whole(f[3], 1, 1000000)) return 'bad start price'; if (!whole(f[4], 0, 1000000)) return 'bad reserve'; if (!whole(f[5], A.minBlocks, A.maxBlocks)) return 'blocks must be ' + A.minBlocks + ' to ' + A.maxBlocks; q = pets[f[6]]; if (!q || q.owner !== p.owner) return 'the payee must be one of your pets';
+        auctions[id] = { id: id, pet: p.name, seller: p.owner, payee: q.name, start: +f[3], reserve: +f[4], opened: i, end: i + (+f[5]), open: true, hi: 0, hiPet: '', hiOwner: '', bids: 0, result: '' }; aorder.push(id); p.auction = id; return ''; }
+      a = auctions[id]; if (!a) return 'no such auction'; if (f.length !== 6) return 'bad BID row'; if (!a.open) return 'that auction is over'; bd = pets[f[3]]; if (!bd) return 'no such bidding pet'; if (bd.owner !== f[4]) return 'not the owner of ' + bd.name;
+      if (f[4] === a.seller) return 'you cannot bid on your own pet'; if (!whole(f[2], 1, 1000000000)) return 'bad bid'; pr = +f[2]; if (pr < a.start) return 'the bid is under the start price ' + a.start; if (a.hi && pr <= a.hi) return 'the bid must beat ' + a.hi;
+      cnt = 0; for (k in pets) if (pets[k].owner === f[4]) cnt++; if (cnt >= RANCH.maxPets) return 'too many pets for ' + f[4];
+      hi = (a.hiPet === bd.name ? a.hi : 0); if ((bal[bd.name] || 0) + hi < pr) return 'not enough coins in ' + bd.name; if (walletRule(bd.name, pr - hi)) return walletRule(bd.name, pr - hi);
+      if (a.hiPet) bal[a.hiPet] = (bal[a.hiPet] || 0) + a.hi; bal[bd.name] -= pr; a.hi = pr; a.hiPet = bd.name; a.hiOwner = f[4]; a.bids++; return ''; }
+    function settleAuctions(h) {
+      var n, a, p, rake, cnt, k;
+      for (n = 0; n < aorder.length; n++) { a = auctions[aorder[n]]; if (!a.open || a.end > h) continue; a.open = false; p = pets[a.pet]; p.auction = '';
+        if (!a.hiPet) { a.result = 'no bids'; continue; }
+        cnt = 0; for (k in pets) if (pets[k].owner === a.hiOwner) cnt++;
+        if (a.hi < a.reserve) { bal[a.hiPet] = (bal[a.hiPet] || 0) + a.hi; a.result = 'reserve not met'; continue; }
+        if (cnt >= RANCH.maxPets) { bal[a.hiPet] = (bal[a.hiPet] || 0) + a.hi; a.result = 'winner has no room'; continue; }
+        rake = Math.floor(a.hi * RANCH.auction.rake / 100); bal._ranch = (bal._ranch || 0) + rake; bal[a.payee] = (bal[a.payee] || 0) + a.hi - rake;
+        p.owner = a.hiOwner; p.price = 0; p.payee = ''; if (!p.frozen && active(a.hiOwner) > RANCH.maxActive) p.frozen = true; a.result = 'sold to ' + a.hiOwner; } }
     /* one ranch row: returns '' when allowed (and applied) else the reason. f = fields of the row. Row shapes (owner is always the second-last field, ts the last):
      *   PET|name|seed words|owner|ts            FEED|pet|food|owner|ts     TRAIN|pet|drill|owner|ts     REST|pet|owner|ts      COMPETE|pet|rank|owner|ts   UPGRADE|pet|facility|owner|ts
      *   FREEZE|pet|owner|ts  THAW|pet|owner|ts  TRANSFER|pet|newowner|owner|ts
      *   LIST|pet|price|payee pet|owner|ts       UNLIST|pet|owner|ts        BUY|pet|payer pet|buyer owner|ts  (the payer pays the price to the payee, the pet changes owner)
      *   BUYITEM|pet|item|owner|ts   USEITEM|pet|item|owner|ts   GIVEITEM|pet|item|to pet|owner|ts      CHALLENGE|pet|other pet|owner|ts */
     function ranch(f) {
+      if (f[0] === 'AUCTION' || f[0] === 'BID') return auctionRow(f);
       if (f[0] === 'ARENA' || f[0] === 'JOIN' || f[0] === 'LEAVE' || f[0] === 'FIGHT' || f[0] === 'FILL') return arenaRow(f);
       var v = f[0], p, g, nm = f[1], len = RLEN[v], d, e, why, cost, sc, rv, prize, q, k, cnt;
       if (v === 'PET') {
@@ -132,6 +159,7 @@
         g = genes(f[2], nm); pets[nm] = { name: nm, owner: f[3], seed: f[2], species: g.species, g: g, stats: JSON.parse(JSON.stringify(g.stats)), age: 0, life: g.life, fat: 0, frozen: false, retired: false, fac: { gym: 0, barn: 0 }, wins: 0, cups: 0, best: -1, items: {}, buffT: 0, buffF: 0, price: 0, payee: '', pvpW: 0, pvpL: 0, arenaW: 0, arenaL: 0, opts: { cap: 0, reserve: 0, sale: 1 }, x: 0, y: 0 }; place(pets[nm]); return '';
       }
       p = pets[nm]; if (!p) return 'no such pet'; if (f.length !== len) return 'bad ' + v + ' row';
+      if (p.auction && (v === 'TRANSFER' || v === 'LIST' || v === 'BUY')) return nm + ' is up for auction';
       if (v === 'BUY') { q = pets[f[2]]; if (!(p.price > 0)) return nm + ' is not for sale'; if (!q) return 'no such paying pet'; if (q.owner !== f[3]) return 'the paying pet is not yours'; if (p.owner === f[3]) return 'you already own ' + nm; if (!p.frozen && active(f[3]) >= RANCH.maxActive) return 'six pets are already out: freeze one first';
         if ((bal[f[2]] || 0) < p.price) return 'not enough coins in ' + f[2]; if (walletRule(f[2], p.price)) return walletRule(f[2], p.price); bal[f[2]] -= p.price; bal[p.payee] = (bal[p.payee] || 0) + p.price; p.owner = f[3]; p.price = 0; p.payee = ''; return ''; }
       if (f[len - 2] !== p.owner) return 'not the owner of ' + nm;
@@ -186,8 +214,9 @@
         else if (f[0] === 'FAUCET') { var fa = +f[2], ft = +f[3]; if (!(fa > 0) || fa > c.faucetMax) return fail(i, 'faucet amount over the cap'); if (last[f[1]] !== undefined && ft - last[f[1]] < c.faucetGap) return fail(i, 'faucet cooldown'); last[f[1]] = ft; bal[f[1]] = (bal[f[1]] || 0) + fa; }
         else if (f[0] === 'MSG') { if (f.length !== 5) return fail(i, 'bad MSG row'); msgs.push({ block: i, from: f[1], channel: f[2], text: f[3], ts: +f[4] }); }
         else { why = ranch(f); if (why) return fail(i, why); } }
+      settleAuctions(i);
       r = reward(i, c); if (minted + r > c.supply) r = c.supply - minted; minted += r; bal[b.miner] = (bal[b.miner] || 0) + r; work += Math.pow(16, c.zeros); }
-    return { ok: true, height: P.blocks.length, work: work, keys: keys, signed: signed, chain: cid, balances: bal, messages: msgs, pets: pets, arenas: arenas, tip: P.blocks.length ? P.blocks[P.blocks.length - 1].hash : ZERO }; }
+    return { ok: true, height: P.blocks.length, work: work, keys: keys, signed: signed, chain: cid, balances: bal, messages: msgs, pets: pets, arenas: arenas, auctions: auctions, tip: P.blocks.length ? P.blocks[P.blocks.length - 1].hash : ZERO }; }
   function lineOf(b) { return 'BLOCK|' + b.index + '|' + b.prev + '|' + b.nonce + '|' + b.hash + '|' + b.ts + '|' + b.miner + '|' + b.txl; }
   /* mine(text, miner, rows, ts, cfg, maxTries) -> { ok, line, tries } : rows are strings ; ts is passed in so tests are deterministic. */
   function mine(text, miner, rows, ts, cfg, maxTries) { var c = cfgOf(cfg), P = parse(text), n = P.blocks ? P.blocks.length : 0, prev = n ? P.blocks[n - 1].hash : ZERO, txl = rows.join(';'), nonce = 0, h;

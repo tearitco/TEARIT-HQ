@@ -37,6 +37,12 @@ var TearHelp = (function () {
       '<li>The house keeps <b>' + ar.rake + ' percent</b> of the pot (the ranch pool); the rest is paid out as above. <b>Fill</b> (arena owner only) puts default fighters in empty chairs: their power is ' + ar.aiBase + ' to ' + (ar.aiBase + ar.aiSpan - 1) + ', fixed by the arena name; a default fighter that wins pays its share to the ranch pool.</li>' +
       '<li>Any player in the arena can press <b>FIGHT</b>. Each fighter scores power minus half tiredness plus a roll from the pet and the arena name (no luck at fight time: the same chain always replays the same result). Every real fighter gains ' + R.compFat + ' tiredness and ages one week.</li>' +
       '<li>A pet must not be frozen, retired or at ' + R.tiredMax + ' tiredness to join, and can be in only one open arena at a time.</li></ul>';
+    var au = R.auction; h += '<h3>Auctions (selling a pet to the highest bid)</h3><ul>' +
+      '<li>Open an auction for one of your pets on the <a href="auction.html">Auctions</a> page: a start price, a <b>reserve</b> (the lowest price you accept, 0 for none), how many <b>blocks</b> it lasts (' + au.minBlocks + ' to ' + au.maxBlocks + ') and which of your pets is <b>paid</b>.</li>' +
+      '<li><b>Time is block height, not a clock.</b> The auction ends when the chain reaches its end block. Blocks are added when players Submit rows, so a quiet world ends auctions slowly.</li>' +
+      '<li>A bid must be at least the start price and beat the top bid. It is <b>taken from the bidding pet at once</b> and given back if someone outbids it. You cannot bid on your own pet; a pet in an auction cannot be listed, transferred or sent to the arena.</li>' +
+      '<li>At the end block the top bid is paid to the seller\'s pet, <b>the house keeps ' + au.rake + ' percent</b>, and the pet changes owner. Under the reserve, with no bids, or when the winner already has ' + R.maxPets + ' pets, the pet stays and the bid is refunded.</li></ul>' +
+      '<h3>The store</h3><p>The <a href="store.html">Store</a> page lists every food, drill, item and upgrade with the price the game uses; a button writes the same signed row as the buttons on the ranch page. The pet pays from its own coins and the coins go to the ranch pool.</p>';
     return h;
   }
   var api = { rules: rules, esc: esc };

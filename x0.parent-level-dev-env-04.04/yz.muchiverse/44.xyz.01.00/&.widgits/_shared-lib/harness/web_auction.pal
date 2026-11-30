@@ -1,0 +1,4 @@
+# web_auction.pal - LOCKED acceptance harness: the tearit-web AUCTION rules (JS) and their C twin agree. Read results/web_auction.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/web_auction.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/web_auction.pdl
+halt

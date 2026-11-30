@@ -65,6 +65,20 @@ async function main() {
   var ar2 = B.TA.state().arenas[arena], win = ar2.winners[0], lose = win === pA ? pB : pA, bl = B.TA.state().balances;
   check('one-winner-takes-the-pot-minus-the-rake', ar2.winners.length + ' ' + ar2.pot + ' ' + (bl[win] - bl[lose]), '1 0 36');
   console.log('  arena ' + arena + ': winner ' + win + ', scores ' + ar2.scores.join(' vs '));
+  /* ---- the STORE and an AUCTION across players: A buys food in the store (same signed row as the ranch buttons), hatches a second pet and auctions it for 2 blocks; B bids; a later block (A's chat line) settles it */
+  var pq = 'zzq' + stamp, auc = 'auc' + stamp, before0 = 0;
+  check('A-buys-bread-in-the-store-and-opens-an-auction', [A.TA.act('_ranch', ['FEED|' + pA + '|bread|' + nA + '|' + A.TA.ts()]).ok, A.TA.act('_ranch', ['PET|' + pq + '|golden auction words|' + nA + '|' + A.TA.ts()]).ok, A.TA.act('_ranch', ['AUCTION|' + auc + '|' + pq + '|50|55|2|' + pq + '|' + nA + '|' + A.TA.ts()]).ok].join(' '), 'true true true');
+  v = await submit(A.TA.unsentRows(), 'live proof: ' + nA + ' store purchase and auction ' + auc); A.TA.markSent(A.TA.unsentRows()); check('bot-accepts-the-store-and-auction-rows', v.accepted + ' ' + v.rejected.length, '3 0');
+  check('B-SEES-the-open-auction', (await until('B Sync', async function () { await B.TA.sync(); var x = B.TA.state().auctions && B.TA.state().auctions[auc]; return x && x.open; }, MAX)) >= 0, true);
+  before0 = B.TA.state().balances[pB];
+  check('B-bids-60', B.TA.act('_ranch', ['BID|' + auc + '|60|' + pB + '|' + nB + '|' + B.TA.ts()]).ok, true);
+  check('the-page-refuses-A-bidding-on-its-own-pet', A.TA.act('_ranch', ['BID|' + auc + '|99|' + pA + '|' + nA + '|' + A.TA.ts()]).why, 'you cannot bid on your own pet');
+  v = await submit(B.TA.unsentRows(), 'live proof: ' + nB + ' bids on ' + auc); B.TA.markSent(B.TA.unsentRows()); check('bot-accepts-the-bid', v.accepted + ' ' + v.rejected.length, '1 0');
+  check('A-SEES-the-bid', (await until('A Sync', async function () { await A.TA.sync(); return A.TA.state().auctions[auc].hiOwner === nB; }, MAX)) >= 0, true);
+  check('A-adds-the-block-that-ends-the-auction-with-a-chat-line', A.TA.say('general', 'auction ' + auc + ' should end now').ok, true);
+  v = await submit(A.TA.unsentRows(), 'live proof: ' + nA + ' chat line (the block that ends ' + auc + ')'); A.TA.markSent(A.TA.unsentRows()); check('bot-accepts-the-chat-line', v.accepted + ' ' + v.rejected.length, '1 0');
+  check('B-SEES-the-auction-settle-and-OWNS-the-pet', (await until('B Sync', async function () { await B.TA.sync(); var x = B.TA.state().auctions[auc]; return x && !x.open; }, MAX)) >= 0 && B.TA.state().pets[pq].owner === nB, true);
+  check('result-and-coins', B.TA.state().auctions[auc].result + ' ' + B.TA.state().balances[pq] + ' ' + (before0 - B.TA.state().balances[pB]), 'sold to ' + nB + ' 57 60');
   /* ---- the original attack, against the LIVE bot */
   check('the-page-itself-refuses-to-move-As-pet-for-B', B.TA.act('_ranch', ['TRANSFER|' + pA + '|' + nB + '|' + nA + '|' + B.TA.ts()]).why, 'the signer does not hold ' + nA);
   check('the-page-refuses-B-posting-as-A', B.TA.say(ch, 'i am ' + nA, nA).why, 'the signer does not hold ' + nA);
