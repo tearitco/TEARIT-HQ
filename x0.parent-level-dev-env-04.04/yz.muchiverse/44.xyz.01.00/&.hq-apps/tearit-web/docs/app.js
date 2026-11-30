@@ -21,7 +21,8 @@ var TA = (function () {
     if (!t) return { ok: false, why: 'no world loaded yet: press Sync on the Home page' };
     if (!v0.ok) return { ok: false, why: v0.error };
     if (!v0.signed) return { ok: false, why: 'this is an old unsigned save (read only): press Sync on the Home page to join the shared signed world' };
-    if (rows.length && !TearWallet.unlocked()) return { ok: false, why: 'your wallet is locked: unlock it on the Home page' };
+    if (!rows.length) return { ok: false, why: 'mining belongs to the steward in the shared world (a block you mine here could never be on the shared chain): use the Faucet for coins' };
+    if (!TearWallet.unlocked()) return { ok: false, why: 'your wallet is locked: unlock it on the Home page' };
     cid = TearChain.chainId(t); for (i = 0; i < rows.length; i++) signed.push(TearWallet.sign(cid, rows[i]));
     var m = TearChain.mine(t, miner, signed, ts(), CFG, 3000000); if (!m.ok) return { ok: false, why: 'mining gave up' };
     var n = t + m.line + '\n', v = TearChain.verify(n, CFG); if (!v.ok) return { ok: false, why: v.error };

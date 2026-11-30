@@ -9,7 +9,7 @@ COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
 COPY    | &.widgits/_shared-lib/harness/fixtures/web_wallet_test.js | t.js
 RUN | node | $T/t.js | $T/docs
 EXPECT_EXIT | 0 | the-test-ran
-EXPECT_OUT | WALLET_RESULT 30/30 | all-30-assertions-held
+EXPECT_OUT | WALLET_RESULT 31/31 | all-31-assertions-held
 EXPECT_OUT_LACKS | WALLET_FAIL | no-assertion-named-a-failure
 EXPECT_OUT | WALLET_OK ATTACK-bob-moves-alices-pet | the-page-refuses-moving-another-owners-pet
 EXPECT_OUT | WALLET_OK upload-of-same-world-does-not-make-bob-the-owner-of-rex | an-upload-does-not-grant-ownership
@@ -21,7 +21,7 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/web_wallet_test.js | t.js
 APPEND  | docs/wallet.js | \n;TearWallet.sign=function(c,r){return r;};\n
 RUN | node | $T/t.js | $T/docs
 EXPECT_OUT | WALLET_FAIL hatch-signed | unsigned-rows-are-caught
-EXPECT_OUT_LACKS | WALLET_RESULT 30/30 | the-sabotaged-page-does-not-pass-everything
+EXPECT_OUT_LACKS | WALLET_RESULT 31/31 | the-sabotaged-page-does-not-pass-everything
 CLEAN   |
 CASE    | sabotage-upload-takeover-restored
 SCRATCH |
@@ -30,5 +30,5 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/web_wallet_test.js | t.js
 APPEND  | docs/app.js | \n;TA.owner=function(){var P=TA.state().pets,q;for(q in P)return P[q].owner;return '';};\n
 RUN | node | $T/t.js | $T/docs
 EXPECT_OUT | WALLET_FAIL upload-of-same-world-does-not-make-bob-the-owner-of-rex | the-old-takeover-is-caught
-EXPECT_OUT_LACKS | WALLET_RESULT 30/30 | the-sabotaged-page-does-not-pass-everything
+EXPECT_OUT_LACKS | WALLET_RESULT 31/31 | the-sabotaged-page-does-not-pass-everything
 CLEAN   |

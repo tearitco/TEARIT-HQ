@@ -31,6 +31,7 @@ async function main() {
   check('private-key-is-only-stored-encrypted', JSON.stringify(A.localStorage.dump).indexOf(A.sessionStorage.getItem('tearit_sec')) < 0, true);
   check('act-with-no-world-says-sync', A.TA.act('_ranch', []).why, 'no world loaded yet: press Sync on the Home page');
   var cr = await A.TA.claim(); check('claim-syncs-then-binds-name', cr.ok + ' ' + A.TA.owner(), 'true alice');
+  check('local-mining-is-refused-in-the-shared-world', A.TA.act('_ranch', []).why.indexOf('mining belongs to the steward') === 0, true);
   check('hatch-signed', A.TA.act('_ranch', ['PET|rex|red dragon words|alice|' + A.TA.ts()]).ok, true);
   check('two-rows-pending', A.TA.pendingRows().length, 2);
   var links = A.TA.submitLinks(); check('submit-link-holds-the-rows-and-no-secret', links.length + ' ' + (decodeURIComponent(links[0].url).indexOf('SIGNED|' + A.TearWallet.pub()) > 0) + ' ' + (links[0].url.indexOf(A.sessionStorage.getItem('tearit_sec')) < 0), '1 true true');
