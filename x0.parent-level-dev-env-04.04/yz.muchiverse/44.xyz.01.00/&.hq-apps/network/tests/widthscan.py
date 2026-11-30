@@ -92,12 +92,14 @@ def main():
         if s is not None:
             runs.append((s, w - 1, sum(col[s:])))
         # A lone speckle pixel (border/antialias breaching the ink
-        # band for one row) is not a column: real glyphs deposit an
-        # order of magnitude more ink across the band.
-        runs = [(a, b) for (a, b, m) in runs if m >= 10]
+        # band for one row) is not a column. Keep the threshold low so
+        # small glyphs ("a", "1") in a computed-width column are not
+        # dropped (dropping them turns the next word into a fake column
+        # start). Real column gaps are >= TABLE_COL_GAP (16px).
+        runs = [(a, b) for (a, b, m) in runs if m >= 2]
         starts = [runs[0][0]] if runs else []
         for i in range(1, len(runs)):
-            if runs[i][0] - runs[i - 1][1] - 1 >= 10:
+            if runs[i][0] - runs[i - 1][1] - 1 >= 16:
                 starts.append(runs[i][0])
         print('%s|%d|%d|%d|%s' % (lab, x, ww, len(starts), ','.join(map(str, starts))))
 
