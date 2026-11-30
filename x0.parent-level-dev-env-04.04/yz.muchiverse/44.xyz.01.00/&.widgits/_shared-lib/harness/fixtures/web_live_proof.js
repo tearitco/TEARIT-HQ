@@ -53,10 +53,10 @@ async function main() {
   check('B-READS-the-direct-message-from-the-live-chain', (await until('B Sync', async function () { await B.TA.sync(); return B.TA.thread(ch).length === 1; }, MAX)) >= 0 && B.TA.thread(ch)[0].from === nA && B.TA.channels(nB).indexOf(ch) >= 0, true);
   /* ---- the ARENA across players: A opens a 1v1 and joins, B joins, A fights; both see the same winner and the coins settle (entry 20 each, rake 10 percent, the winner takes the rest) */
   var arena = 'arz' + stamp, ts0 = A.TA.ts();
-  check('A-funds-its-pet-opens-an-arena-and-joins', [A.TA.act('_ranch', ['FAUCET|' + pA + '|1000|' + ts0]).ok, A.TA.act('_ranch', ['ARENA|' + arena + '|1v1|' + nA + '|' + ts0]).ok, A.TA.act('_ranch', ['JOIN|' + arena + '|' + pA + '|' + nA + '|' + ts0]).ok].join(' '), 'true true true');
+  check('A-funds-its-pet-opens-an-arena-and-joins', [A.TA.coins(pA).ok, A.TA.act('_ranch', ['ARENA|' + arena + '|1v1|' + nA + '|' + ts0]).ok, A.TA.act('_ranch', ['JOIN|' + arena + '|' + pA + '|' + nA + '|' + ts0]).ok].join(' '), 'true true true');
   v = await submit(A.TA.unsentRows(), 'live proof: ' + nA + ' opens arena ' + arena + ' and joins'); A.TA.markSent(A.TA.unsentRows()); check('bot-accepts-the-arena-rows', v.accepted + ' ' + v.rejected.length, '3 0');
   check('B-SEES-the-arena-that-A-opened', (await until('B Sync', async function () { await B.TA.sync(); return !!(B.TA.state().arenas && B.TA.state().arenas[arena]); }, MAX)) >= 0, true);
-  check('B-funds-its-pet-and-joins-As-arena', [B.TA.act('_ranch', ['FAUCET|' + pB + '|1000|' + B.TA.ts()]).ok, B.TA.act('_ranch', ['JOIN|' + arena + '|' + pB + '|' + nB + '|' + B.TA.ts()]).ok].join(' '), 'true true');
+  check('B-funds-its-pet-and-joins-As-arena', [B.TA.coins(pB).ok, B.TA.act('_ranch', ['JOIN|' + arena + '|' + pB + '|' + nB + '|' + B.TA.ts()]).ok].join(' '), 'true true');
   v = await submit(B.TA.unsentRows(), 'live proof: ' + nB + ' joins arena ' + arena); B.TA.markSent(B.TA.unsentRows()); check('bot-accepts-the-join', v.accepted + ' ' + v.rejected.length, '2 0');
   check('A-SEES-B-in-the-arena', (await until('A Sync', async function () { await A.TA.sync(); var ar = A.TA.state().arenas[arena]; return ar && ar.members.length === 2; }, MAX)) >= 0, true);
   check('A-presses-FIGHT', A.TA.act('_ranch', ['FIGHT|' + arena + '|' + nA + '|' + A.TA.ts()]).ok, true);
@@ -66,7 +66,8 @@ async function main() {
   check('one-winner-takes-the-pot-minus-the-rake', ar2.winners.length + ' ' + ar2.pot + ' ' + (bl[win] - bl[lose]), '1 0 36');
   console.log('  arena ' + arena + ': winner ' + win + ', scores ' + ar2.scores.join(' vs '));
   /* ---- the STORE and an AUCTION across players: A buys food in the store (same signed row as the ranch buttons), hatches a second pet and auctions it for 2 blocks; B bids; a later block (A's chat line) settles it */
-  var pq = 'zzq' + stamp, auc = 'auc' + stamp, before0 = 0;
+  var pq0 = pA, pq = 'zzq' + stamp, auc = 'auc' + stamp, before0 = 0;
+  check('the-same-key-cannot-claim-twice-in-an-hour', A.TA.coins(pq0).why, 'claim cooldown');
   check('A-buys-bread-in-the-store-and-opens-an-auction', [A.TA.act('_ranch', ['FEED|' + pA + '|bread|' + nA + '|' + A.TA.ts()]).ok, A.TA.act('_ranch', ['PET|' + pq + '|golden auction words|' + nA + '|' + A.TA.ts()]).ok, A.TA.act('_ranch', ['AUCTION|' + auc + '|' + pq + '|50|55|2|' + pq + '|' + nA + '|' + A.TA.ts()]).ok].join(' '), 'true true true');
   v = await submit(A.TA.unsentRows(), 'live proof: ' + nA + ' store purchase and auction ' + auc); A.TA.markSent(A.TA.unsentRows()); check('bot-accepts-the-store-and-auction-rows', v.accepted + ' ' + v.rejected.length, '3 0');
   check('B-SEES-the-open-auction', (await until('B Sync', async function () { await B.TA.sync(); var x = B.TA.state().auctions && B.TA.state().auctions[auc]; return x && x.open; }, MAX)) >= 0, true);

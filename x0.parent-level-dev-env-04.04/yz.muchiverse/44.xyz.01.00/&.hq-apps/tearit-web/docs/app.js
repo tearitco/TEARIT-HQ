@@ -52,6 +52,8 @@ var TA = (function () {
   /* submitLinks(): prefilled GitHub issues (labelled tx) holding at most 6 signed rows each; the steward bot verifies each row ALONE with the same chain.js and mines the good ones into the shared chain */
   function submitLinks(all) { var rows = all ? pendingRows() : unsentRows(), out = [], i, ch; for (i = 0; i < rows.length; i += 6) { ch = rows.slice(i, i + 6); out.push({ n: ch.length, url: 'https://github.com/' + REPO + '/issues/new?labels=tx&title=' + encodeURIComponent('tx: ' + ch.length + ' signed row(s)') + '&body=' + encodeURIComponent(ch.join('\n')) }); } return out; }
   /* claim(): bind the name chosen at wallet creation to my key (a signed KEY row; the shared chain keeps the first claim) */
+  /* coins(wallet): the hourly Faucet row (CLAIM|wallet|ts|proof of work), signed like every row */
+  function coins(w) { var t = ts(); return act('_ranch', ['CLAIM|' + w + '|' + t + '|' + TearChain.claimPow(w, t)]); }
   function claim() { var nm = localStorage.getItem('tearit_want'), pub = TearWallet.pub();
     function go() { var s = state(), r; if (!s.ok || !s.signed) return { ok: false, why: 'no signed world loaded: press Sync' }; if ((s.keys || {})[nm] === pub) { localStorage.removeItem('tearit_want'); setOwner(nm); return { ok: true }; }
       r = act('_ranch', ['KEY|' + nm + '|' + pub + '|' + ts()]); if (r.ok) { localStorage.removeItem('tearit_want'); setOwner(nm); } return r; }
@@ -112,5 +114,5 @@ var TA = (function () {
     draw();
   }
   return { $: $, load: load, save: save, ts: ts, id: id, owner: owner, setOwner: setOwner, curPet: curPet, setPet: setPet, state: state, act: act, merge: merge, header: header, esc: esc, petImg: petImg, bar: bar, download: download, CFG: CFG,
-           sync: sync, rebase: rebase, pendingRows: pendingRows, unsentRows: unsentRows, markSent: markSent, clearSent: clearSent, submitLinks: submitLinks, dmChannel: dmChannel, dmPeer: dmPeer, thread: thread, channels: channels, say: say, claim: claim, panel: panel };
+           coins: coins, sync: sync, rebase: rebase, pendingRows: pendingRows, unsentRows: unsentRows, markSent: markSent, clearSent: clearSent, submitLinks: submitLinks, dmChannel: dmChannel, dmPeer: dmPeer, thread: thread, channels: channels, say: say, claim: claim, panel: panel };
 })();

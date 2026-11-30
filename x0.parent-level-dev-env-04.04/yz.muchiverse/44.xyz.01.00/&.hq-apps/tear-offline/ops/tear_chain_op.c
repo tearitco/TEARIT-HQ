@@ -73,8 +73,8 @@ static int blocked_cell(int x, int y) { return (x == 1 && y == 1) || (x == 10 &&
 static int cell_free(Pets *P, int x, int y, Pet *self) { if (x < 0 || y < 0 || x >= GCOLS || y >= GROWS || blocked_cell(x, y)) return 0; for (int i = 0; i < P->n; i++) { Pet *q = &P->p[i]; if (q != self && !q->frozen && q->x == x && q->y == y) return 0; } return 1; }
 static void place_pet(Pets *P, Pet *p) { for (int i = 0; i < GCOLS * GROWS; i++) { int x = (p->sx + i) % GCOLS, y = (p->sy + (p->sx + i) / GCOLS) % GROWS; if (cell_free(P, x, y, p)) { p->x = x; p->y = y; return; } } p->x = 0; p->y = 0; }
 static int active_of(Pets *P, const char *o) { int n = 0; for (int i = 0; i < P->n; i++) if (!strcmp(P->p[i].owner, o) && !P->p[i].frozen) n++; return n; }
-static const char *VERBS[30] = { "SIGNED", "KEY", "SIGNING", "TX", "MSG", "FAUCET", "PET", "FEED", "TRAIN", "REST", "COMPETE", "UPGRADE", "FREEZE", "THAW", "TRANSFER", "LIST", "UNLIST", "BUY", "BUYITEM", "USEITEM", "GIVEITEM", "CHALLENGE", "ARENA", "JOIN", "LEAVE", "FIGHT", "FILL", "WOPT", "AUCTION", "BID" };
-static int is_verb(const char *v) { for (int i = 0; i < 30; i++) if (!strcmp(VERBS[i], v)) return 1; return !strcmp(v, "MOVE"); }
+static const char *VERBS[31] = { "SIGNED", "KEY", "SIGNING", "TX", "MSG", "FAUCET", "PET", "FEED", "TRAIN", "REST", "COMPETE", "UPGRADE", "FREEZE", "THAW", "TRANSFER", "LIST", "UNLIST", "BUY", "BUYITEM", "USEITEM", "GIVEITEM", "CHALLENGE", "ARENA", "JOIN", "LEAVE", "FIGHT", "FILL", "WOPT", "AUCTION", "BID", "CLAIM" };
+static int is_verb(const char *v) { for (int i = 0; i < 31; i++) if (!strcmp(VERBS[i], v)) return 1; return !strcmp(v, "MOVE"); }
 static int row_len(const char *v) { static const struct { const char *v; int n; } T[] = { { "FEED", 5 }, { "TRAIN", 5 }, { "REST", 4 }, { "COMPETE", 5 }, { "UPGRADE", 5 }, { "FREEZE", 4 }, { "THAW", 4 }, { "TRANSFER", 5 }, { "LIST", 6 }, { "UNLIST", 4 }, { "BUY", 5 }, { "BUYITEM", 5 }, { "USEITEM", 5 }, { "GIVEITEM", 6 }, { "CHALLENGE", 5 }, { "MOVE", 6 }, { "WOPT", 6 } }; for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) if (!strcmp(T[i].v, v)) return T[i].n; return 0; }
 /* ---- THE ARENA (port of arenaRow in chain.js: same checks in the same order, same reasons, same arithmetic) ---- */
 typedef struct { char name[NAMEL]; int ai, power; } AMem;
@@ -122,6 +122,11 @@ static const char *arena_row(Bal *bal, Pets *P, Arenas *AR, char **f, int nf, ch
 /* ---- THE AUCTION (port of auctionRow / settleAuctions in chain.js: same checks in the same order, same reasons, same arithmetic; time is block height) ---- */
 typedef struct { char id[NAMEL], pet[NAMEL], seller[NAMEL], payee[NAMEL], hipet[NAMEL], hiowner[NAMEL], result[40]; long start, reserve, opened, end, hi; int open, bids; } Auc;
 typedef struct { Auc a[256]; int n; } Aucs;
+#define CLAIM_REWARD 100
+#define CLAIM_ZEROS 4
+#define FAUCET_END 40
+typedef struct { char k[72]; long t; } ClaimK; static ClaimK g_claim[4096]; static int g_nclaim;
+static int whole_in12(const char *s) { size_t l = strlen(s); if (l < 1 || l > 12) return 0; for (size_t i = 0; i < l; i++) if (s[i] < '0' || s[i] > '9') return 0; return 1; }
 static Aucs g_auc; static long g_blk;   /* g_blk = the index of the block being verified (set by the block loop); both reset at the start of verify() */
 #define AUC_RAKE 5
 #define AUC_MINB 2
@@ -249,7 +254,7 @@ static const char *owner_key(Sig *s, Pets *P, const char *w) { Pet *p = pet_of(P
 static int nonce_seen(Sig *s, const char *kn) { for (int i = 0; i < s->nu; i++) if (!strcmp(s->used[i], kn)) return 1; return 0; }
 
 static void verify(char *text, Ver *v) {
-    memset(v, 0, sizeof *v); v->ok = 1; snprintf(v->tip, 72, "%s", ZERO); v->ar = calloc(1, sizeof(Arenas)); memset(&g_auc, 0, sizeof g_auc); g_blk = 0;
+    memset(v, 0, sizeof *v); v->ok = 1; snprintf(v->tip, 72, "%s", ZERO); v->ar = calloc(1, sizeof(Arenas)); memset(&g_auc, 0, sizeof g_auc); g_blk = 0; g_nclaim = 0;
     char err[160]; Blk *bl; long n = parse(text, &bl, err, sizeof err); if (n < 0) { fail(v, 0, err); return; }
     long minted = 0; char pre[20000]; Sig *S = calloc(1, sizeof(Sig)); S->used = calloc(8192, 100);
     if (n > 0) { char **r0; int n0 = split_rows(bl[0].txl, &r0); S->on = n0 && sign_row_ok(r0[0]); for (int q = 0; q < n0; q++) free(r0[q]); free(r0); if (S->on) snprintf(S->cid, 72, "%s", bl[0].hash); }
@@ -276,14 +281,18 @@ static void verify(char *text, Ver *v) {
                 sg = w5[1]; snprintf(tmp2, sizeof tmp2, "%s", w5[4]); k = fields(tmp2, f, 12);
                 if (!strcmp(f[0], "SIGNED") || !strcmp(f[0], "SIGNING")) { snprintf(err, sizeof err, "a signed row cannot wrap %.20s", f[0]); fail(v, i, err); break; }
                 if (!is_verb(f[0])) { snprintf(err, sizeof err, "unknown row %s", f[0]); fail(v, i, err); break; }
-                if (strcmp(f[0], "KEY")) { const char *w = (!strcmp(f[0], "TX") || !strcmp(f[0], "MSG") || !strcmp(f[0], "FAUCET")) ? f[1] : (k >= 2 ? f[k - 2] : ""); const char *ok = k >= 2 ? owner_key(S, &v->pets, w) : NULL;
+                if (strcmp(f[0], "KEY")) { const char *w = (!strcmp(f[0], "TX") || !strcmp(f[0], "MSG") || !strcmp(f[0], "FAUCET") || !strcmp(f[0], "CLAIM")) ? f[1] : (k >= 2 ? f[k - 2] : ""); const char *ok = k >= 2 ? owner_key(S, &v->pets, w) : NULL;
                     if (!ok || strcmp(ok, sg)) { snprintf(err, sizeof err, "the signer does not hold %.60s", w); fail(v, i, err); break; } }
             } else k = fields(tmp, f, 12);
             if (!strcmp(f[0], "KEY")) { if (k != 4) { fail(v, i, "bad KEY row"); break; } if (!ok_pet_id(f[1]) || f[1][0] == '_') { fail(v, i, "bad name"); break; } if (strcmp(f[2], sg)) { fail(v, i, "a KEY row must be signed by the key it binds"); break; }
                 if (key_find(S, f[1]) >= 0 || pet_of(&v->pets, f[1])) { fail(v, i, "name already taken"); break; } if (S->nk < 512) { snprintf(S->k[S->nk].name, NAMEL, "%s", f[1]); snprintf(S->k[S->nk].pub, 65, "%s", sg); S->nk++; } }
             else if (!strcmp(f[0], "TX")) { char *e; double amt = k > 3 ? strtod(f[3], &e) : 0; if (k < 4 || !(amt > 0) || floor(amt) != amt) { fail(v, i, "bad amount"); break; }
                 W *a = wal(&v->bal, f[1]); if (!a || a->bal < (long)amt) { snprintf(err, sizeof err, "insufficient balance for %s", f[1]); fail(v, i, err); break; } a->bal -= (long)amt; W *c = wal(&v->bal, f[2]); if (c) c->bal += (long)amt; }
-            else if (!strcmp(f[0], "FAUCET")) { double fa = k > 2 ? atof(f[2]) : 0; long ft = k > 3 ? atol(f[3]) : 0; if (!(fa > 0) || fa > (double)C.fmax) { fail(v, i, "faucet amount over the cap"); break; }
+            else if (!strcmp(f[0], "CLAIM")) { if (k != 4) { fail(v, i, "bad CLAIM row"); break; } if (!ok_pet_id(f[1]) || f[1][0] == '_') { fail(v, i, "bad wallet"); break; } if (!whole_in12(f[2]) || !whole_in12(f[3])) { fail(v, i, "bad CLAIM row"); break; }
+                { char pre[200], hh[65]; snprintf(pre, sizeof pre, "claim|%s|%s|%s", f[1], f[2], f[3]); sha_hex(pre, hh); if (!meets(hh, CLAIM_ZEROS)) { fail(v, i, "claim proof of work not met"); break; } }
+                { const char *ck = S->on ? sg : f[1]; long ct = atol(f[2]); int fi = -1; for (int q = 0; q < g_nclaim; q++) if (!strcmp(g_claim[q].k, ck)) fi = q; if (fi >= 0 && ct - g_claim[fi].t < C.fgap) { fail(v, i, "claim cooldown"); break; } if (fi < 0 && g_nclaim < 4096) { fi = g_nclaim++; snprintf(g_claim[fi].k, 72, "%s", ck); } if (fi >= 0) g_claim[fi].t = ct; }
+                { W *cw = wal(&v->bal, f[1]); if (cw) cw->bal += CLAIM_REWARD; } }
+            else if (!strcmp(f[0], "FAUCET")) { if (S->on && i >= FAUCET_END) { fail(v, i, "the faucet is closed: use CLAIM"); break; } double fa = k > 2 ? atof(f[2]) : 0; long ft = k > 3 ? atol(f[3]) : 0; if (!(fa > 0) || fa > (double)C.fmax) { fail(v, i, "faucet amount over the cap"); break; }
                 W *w = wal(&v->bal, f[1]); if (!w) break; if (w->has_last && ft - w->last < C.fgap) { fail(v, i, "faucet cooldown"); break; } w->last = ft; w->has_last = 1; w->bal += (long)fa; }
             else if (!strcmp(f[0], "MSG")) { if (k != 5) { fail(v, i, "bad MSG row"); break; } if (v->nm < 256) { v->mf[v->nm] = strdup(f[1]); v->mc[v->nm] = strdup(f[2]); v->mt[v->nm] = strdup(f[3]); v->mts[v->nm] = atol(f[4]); v->nm++; } }
             else if (!is_verb(f[0])) { snprintf(err, sizeof err, "unknown row %s", f[0]); fail(v, i, err); break; }

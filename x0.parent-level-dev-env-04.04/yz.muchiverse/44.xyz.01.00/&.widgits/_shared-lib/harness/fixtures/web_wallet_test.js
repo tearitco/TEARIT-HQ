@@ -80,6 +80,11 @@ async function main() {
   var D = browser(); var old = TearChain.mine('', 'olduser', [], SEED, { zeros: 2 }).line + '\n'; D.localStorage.setItem('tearit_web_chain_v1', old);
   await D.TearWallet.create('yet another phrase'); check('old-unsigned-save-is-read-only', D.TA.act('_ranch', []).why, 'this is an old unsigned save (read only): press Sync on the Home page to join the shared signed world');
   var ds = await D.TA.sync(); check('sync-replaces-it-and-parks-the-old-save', ds.replaced + ' ' + (D.localStorage.getItem('tearit_legacy_chain') === old), 'true true');
+  /* the hourly CLAIM faucet is per KEY: a second pet of the same owner cannot claim inside the hour, and the claim is signed like every row */
+  var b0 = A.TA.state().balances.rex || 0, r1 = A.TA.coins('rex'); check('alice-claims-the-hourly-coins', r1.ok + ' ' + ((A.TA.state().balances.rex || 0) - b0), 'true ' + TearChain.DEF.claim);
+  check('alice-hatches-a-second-pet', A.TA.act('_ranch', ['PET|rex2|green forest words|alice|' + A.TA.ts()]).ok, true);
+  check('the-same-key-cannot-claim-again-for-another-pet', A.TA.coins('rex2').why, 'claim cooldown');
+  check('bob-another-key-can-claim-the-same-hour', B.TA.coins('fido').ok, true);
   console.log('WALLET_RESULT ' + pass + '/' + total);
 }
 main().catch(function (e) { console.log('WALLET_FAIL exception ' + (e && e.stack || e)); console.log('WALLET_RESULT ' + pass + '/' + total); });

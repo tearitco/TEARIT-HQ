@@ -24,7 +24,7 @@ var TearHelp = (function () {
     h += '<h3>Gym and barn</h3>' + table(['facility', 'upgrade cost', 'maximum', 'effect'], rows);
     h += '<h3>Coins, wallets and the Faucet</h3><ul>' +
       '<li><b>The pet is the wallet.</b> Food, drills, items, upgrades and entry fees are paid from the pet\'s own coins.</li>' +
-      '<li><b>The Faucet</b> gives up to ' + D.faucetMax + ' coins to a wallet, once every ' + hours(D.faucetGap) + '. Blocks are mined by the steward bot, so there is no local mining in the shared world.</li>' +
+      '<li><b>The Faucet</b> pays a fixed <b>' + D.claim + ' coins</b> to a wallet (a pet) <b>once every ' + hours(D.faucetGap) + ' for each key</b>, not for each pet: more pets or names do not multiply it. Each claim costs your browser about a second of real work (a small proof of work). Blocks are mined by the steward bot, so there is no local mining in the shared world.</li>' +
       '<li><b>Wallet options</b> per pet: <i>cap</i> (the most one spend may cost, 0 = no cap), <i>reserve</i> (coins the pet must keep) and <i>sale</i> (0 = locked from sale). They are enforced on every spend.</li></ul>';
     h += '<h3>The ranch</h3><ul>' +
       '<li>The grid is ' + R.cols + ' by ' + R.rows + ' cells; the gym and barn stand on blocked cells. At most <b>' + R.maxActive + ' pets</b> are out at once (freeze the others into storage); an owner can have up to <b>' + R.maxPets + ' pets</b>.</li>' +

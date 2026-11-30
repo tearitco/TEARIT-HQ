@@ -28,7 +28,7 @@
     var out = ''; for (i = 0; i < 8; i++) out += ('00000000' + (H[i] >>> 0).toString(16)).slice(-8); return out;
   }
   var ZERO = new Array(65).join('0');
-  var DEF = { zeros: 2, initial: 10500, halving: 1000, supply: 21000000, faucetMax: 1000, faucetGap: 3600 };
+  var DEF = { zeros: 2, initial: 10500, halving: 1000, supply: 21000000, faucetMax: 1000, faucetGap: 3600, claim: 100, claimZeros: 4, faucetEnd: 40 };
   function cfgOf(c) { var o = {}, k; for (k in DEF) o[k] = (c && c[k] !== undefined) ? c[k] : DEF[k]; return o; }
   function reward(i, c) { c = cfgOf(c); var e = Math.floor(i / c.halving); return e > 40 ? 0 : Math.floor(c.initial / Math.pow(2, e)); }
   function meets(h, z) { for (var i = 0; i < z; i++) if (h.charAt(i) !== '0') return false; return true; }
@@ -44,7 +44,7 @@
     facilities: { gym: { base: 100, max: 3 }, barn: { base: 80, max: 3 } },
     restFat: 40, barnRest: 10, tiredHalf: 60, tiredMax: 100, statCap: 99, compFat: 20, roll: 40, ai: ['Gruff', 'Mira', 'Tobo', 'Vexa', 'Bram', 'Lune', 'Oko', 'Pip', 'Rask', 'Sable', 'Tamsin', 'Yuki'], maxPets: 16, maxActive: 6, auction: { rake: 5, minBlocks: 2, maxBlocks: 500 }, arena: { modes: { '1v1': { min: 2, max: 2 }, '2v2': { min: 4, max: 4 }, ffa: { min: 3, max: 8 } }, entry: 20, rake: 10, aiBase: 90, aiSpan: 40 }, cols: 12, rows: 8, blocked: [[1, 1], [10, 1]]  /* the ranch grid (hai-style: positions are rows); the gym stands on (1,1) and the barn on (10,1); at most maxActive pets are out at once, the rest are frozen in storage */
   };
-  var VERBS = ['TX', 'MSG', 'FAUCET', 'SIGNED', 'KEY', 'SIGNING', 'PET', 'FEED', 'TRAIN', 'REST', 'COMPETE', 'UPGRADE', 'FREEZE', 'THAW', 'TRANSFER', 'LIST', 'UNLIST', 'BUY', 'BUYITEM', 'USEITEM', 'GIVEITEM', 'CHALLENGE', 'MOVE', 'ARENA', 'JOIN', 'LEAVE', 'FIGHT', 'FILL', 'WOPT', 'AUCTION', 'BID'];
+  var VERBS = ['TX', 'MSG', 'FAUCET', 'CLAIM', 'SIGNED', 'KEY', 'SIGNING', 'PET', 'FEED', 'TRAIN', 'REST', 'COMPETE', 'UPGRADE', 'FREEZE', 'THAW', 'TRANSFER', 'LIST', 'UNLIST', 'BUY', 'BUYITEM', 'USEITEM', 'GIVEITEM', 'CHALLENGE', 'MOVE', 'ARENA', 'JOIN', 'LEAVE', 'FIGHT', 'FILL', 'WOPT', 'AUCTION', 'BID'];
   var RLEN = { FEED: 5, TRAIN: 5, REST: 4, COMPETE: 5, UPGRADE: 5, FREEZE: 4, THAW: 4, TRANSFER: 5, LIST: 6, UNLIST: 4, BUY: 5, BUYITEM: 5, USEITEM: 5, GIVEITEM: 6, CHALLENGE: 5, MOVE: 6, ARENA: 5, JOIN: 5, LEAVE: 5, FIGHT: 4, FILL: 4, WOPT: 6, AUCTION: 9, BID: 6 };
   function isVerb(v) { for (var i = 0; i < VERBS.length; i++) if (VERBS[i] === v) return true; return false; }
   function okId(s) { return /^[a-z0-9_-]{1,24}$/.test(s); }
@@ -78,7 +78,7 @@
     return { blocks: out }; }
   /* verify(text, cfg) -> { ok, height, work, balances, messages, pets, error, at } ; every rule the C chain enforces on receipt, plus MSG, FAUCET and the RANCH rows. */
   function verify(text, cfg) {
-    var c = cfgOf(cfg), P = parse(text), bal = {}, msgs = [], last = {}, pets = {}, arenas = {}, auctions = {}, aorder = [], minted = 0, work = 0, i, b, rows, j, f, r, why, keys = Object.create(null), used = Object.create(null), signed = false, cid = '', sg = '', inner, w;
+    var c = cfgOf(cfg), P = parse(text), bal = {}, msgs = [], last = {}, pets = {}, arenas = {}, auctions = {}, aorder = [], claimed = {}, minted = 0, work = 0, i, b, rows, j, f, r, why, keys = Object.create(null), used = Object.create(null), signed = false, cid = '', sg = '', inner, w;
     function ownerKey(wl) { var p = pets[wl]; return keys[p ? p.owner : wl]; }
     function fail(at, w) { return { ok: false, error: w, at: at, height: i, balances: bal, messages: msgs, pets: pets, arenas: arenas, work: work, keys: keys, signed: signed }; }
     /* wallet options of one pet (rows WOPT): cap = most it may spend at once, reserve = coins it must keep, sale = 0 locks it from sale */
@@ -208,15 +208,19 @@
           used[sg + ':' + f[2]] = 1; f = inner.split('|');
           if (f[0] === 'SIGNED' || f[0] === 'SIGNING') return fail(i, 'a signed row cannot wrap ' + f[0]); }
         if (!isVerb(f[0])) return fail(i, 'unknown row ' + f[0]);
-        if (signed && f[0] !== 'KEY') { w = (f[0] === 'TX' || f[0] === 'MSG' || f[0] === 'FAUCET') ? f[1] : f[f.length - 2]; if (!w || ownerKey(w) !== sg) return fail(i, 'the signer does not hold ' + w); }
+        if (signed && f[0] !== 'KEY') { w = (f[0] === 'TX' || f[0] === 'MSG' || f[0] === 'FAUCET' || f[0] === 'CLAIM') ? f[1] : f[f.length - 2]; if (!w || ownerKey(w) !== sg) return fail(i, 'the signer does not hold ' + w); }
         if (f[0] === 'KEY') { if (f.length !== 4) return fail(i, 'bad KEY row'); if (!okId(f[1]) || f[1].charAt(0) === '_') return fail(i, 'bad name'); if (f[2] !== sg) return fail(i, 'a KEY row must be signed by the key it binds'); if (keys[f[1]] || pets[f[1]]) return fail(i, 'name already taken'); keys[f[1]] = sg; }
         else if (f[0] === 'TX') { var amt = +f[3]; if (!(amt > 0) || Math.floor(amt) !== amt) return fail(i, 'bad amount'); if ((bal[f[1]] || 0) < amt) return fail(i, 'insufficient balance for ' + f[1]); bal[f[1]] -= amt; bal[f[2]] = (bal[f[2]] || 0) + amt; }
-        else if (f[0] === 'FAUCET') { var fa = +f[2], ft = +f[3]; if (!(fa > 0) || fa > c.faucetMax) return fail(i, 'faucet amount over the cap'); if (last[f[1]] !== undefined && ft - last[f[1]] < c.faucetGap) return fail(i, 'faucet cooldown'); last[f[1]] = ft; bal[f[1]] = (bal[f[1]] || 0) + fa; }
+        else if (f[0] === 'CLAIM') { var ct = f[2]; if (f.length !== 4) return fail(i, 'bad CLAIM row'); if (!okId(f[1]) || f[1].charAt(0) === '_') return fail(i, 'bad wallet'); if (!/^[0-9]{1,12}$/.test(ct) || !/^[0-9]{1,12}$/.test(f[3])) return fail(i, 'bad CLAIM row');
+          if (!meets(sha256('claim|' + f[1] + '|' + ct + '|' + f[3]), c.claimZeros)) return fail(i, 'claim proof of work not met'); var ck = signed ? sg : f[1]; if (claimed[ck] !== undefined && +ct - claimed[ck] < c.faucetGap) return fail(i, 'claim cooldown'); claimed[ck] = +ct; bal[f[1]] = (bal[f[1]] || 0) + c.claim; }
+        else if (f[0] === 'FAUCET') { if (signed && i >= c.faucetEnd) return fail(i, 'the faucet is closed: use CLAIM'); var fa = +f[2], ft = +f[3]; if (!(fa > 0) || fa > c.faucetMax) return fail(i, 'faucet amount over the cap'); if (last[f[1]] !== undefined && ft - last[f[1]] < c.faucetGap) return fail(i, 'faucet cooldown'); last[f[1]] = ft; bal[f[1]] = (bal[f[1]] || 0) + fa; }
         else if (f[0] === 'MSG') { if (f.length !== 5) return fail(i, 'bad MSG row'); msgs.push({ block: i, from: f[1], channel: f[2], text: f[3], ts: +f[4] }); }
         else { why = ranch(f); if (why) return fail(i, why); } }
       settleAuctions(i);
       r = reward(i, c); if (minted + r > c.supply) r = c.supply - minted; minted += r; bal[b.miner] = (bal[b.miner] || 0) + r; work += Math.pow(16, c.zeros); }
     return { ok: true, height: P.blocks.length, work: work, keys: keys, signed: signed, chain: cid, balances: bal, messages: msgs, pets: pets, arenas: arenas, auctions: auctions, tip: P.blocks.length ? P.blocks[P.blocks.length - 1].hash : ZERO }; }
+  /* claimPow(wallet, ts): the nonce that makes a CLAIM row cost a little real work (about 65000 hashes, a second in a browser) so scripted claiming is not free */
+  function claimPow(w, ts) { var n = 0; while (!meets(sha256('claim|' + w + '|' + ts + '|' + n), DEF.claimZeros)) n++; return n; }
   function lineOf(b) { return 'BLOCK|' + b.index + '|' + b.prev + '|' + b.nonce + '|' + b.hash + '|' + b.ts + '|' + b.miner + '|' + b.txl; }
   /* mine(text, miner, rows, ts, cfg, maxTries) -> { ok, line, tries } : rows are strings ; ts is passed in so tests are deterministic. */
   function mine(text, miner, rows, ts, cfg, maxTries) { var c = cfgOf(cfg), P = parse(text), n = P.blocks ? P.blocks.length : 0, prev = n ? P.blocks[n - 1].hash : ZERO, txl = rows.join(';'), nonce = 0, h;
@@ -246,5 +250,5 @@
   function isSigned(t) { return policyOf(parse(t)); }
   function newKey() { var k = NACL().sign.keyPair(); return { pub: b2hex(k.publicKey), sec: b2hex(k.secretKey) }; }
   function signRow(secHex, cid, inner, nonce) { var N = NACL(), sec = hex2b(secHex), pub = secHex.slice(64); nonce = String(nonce); return 'SIGNED|' + pub + '|' + nonce + '|' + b2hex(N.sign.detached(sigMsg(cid, inner, nonce), new Uint8Array(sec))) + '|' + inner; }
-  root.TearChain = { rowList: rowList, chainId: chainId, isSigned: isSigned, newKey: newKey, signRow: signRow, canon: canon, RLEN: RLEN, sha256: sha256, verify: verify, mine: mine, merge: merge, applyRows: applyRows, messages: messages, reward: reward, cleanText: cleanText, genes: genes, power: power, okId: okId, RANCH: RANCH, VERBS: VERBS, ZERO: ZERO, DEF: DEF };
+  root.TearChain = { rowList: rowList, chainId: chainId, isSigned: isSigned, newKey: newKey, signRow: signRow, claimPow: claimPow, canon: canon, RLEN: RLEN, sha256: sha256, verify: verify, mine: mine, merge: merge, applyRows: applyRows, messages: messages, reward: reward, cleanText: cleanText, genes: genes, power: power, okId: okId, RANCH: RANCH, VERBS: VERBS, ZERO: ZERO, DEF: DEF };
 })(typeof window !== 'undefined' ? window : (typeof self !== 'undefined' ? self : this));
