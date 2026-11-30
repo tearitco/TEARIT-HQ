@@ -22,6 +22,8 @@ COPY | @.apps/rmmc/pose.pdl | pose.pdl
 COPY | @.apps/rmmc/vox/terrain.heightmap | v/terrain.heightmap
 COPY | @.apps/rmmc/vox/terrain.pdl | v/terrain.pdl
 COPY | @.apps/rmmc/vox/building_tiles.pdl | v/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_brick.rgba | v/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | v/tex_glass.rgba
 WRITE | v/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p24\nRULE\poz\p31\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nRULE\poy\p5\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 RUN | touch | $T/led.txt
 RUN | $T/b/bld.+x | gen | $T/v | 7
@@ -66,11 +68,11 @@ EXPECT_OUT_IS | 10 | HAND: only the 9 rows z 31..39 of the footprint and the atl
 EXPECT_HAS | out/cells.txt | atlas_tiles=21 | HAND: the header counts the atlas up to the highest flat tile, glass slot 20 (D184: roof, stair, door are ALIASes and add no slot): 20 + 1 = 21
 # ---- the atlas and the legend (projection copies with the new tiles; the seed is never written)
 RUN | od | -An | -tx1 | -w4 | -j16640 | -N4 | $T/out/cells.rgba
-EXPECT_OUT | aa d2 eb ff | HAND: slot 20 (row 1, col 4, byte 16384 + 4 x 64) first pixel = glass 170 210 235 255 from building_tiles.pdl
+EXPECT_OUT | df df f0 ff | HAND: slot 20 (row 1, col 4, byte 16384 + 4 x 64) first pixel = the Mineclonia glass texture 223 223 240 255 (D193: was the flat 170 210 235)
 RUN | od | -An | -tx1 | -w4 | -j16640 | -N4 | $T/s/cells.rgba
 EXPECT_OUT | 00 00 00 00 | CONTROL: the same pixel of the seed atlas is empty (so the tile was really painted, not inherited)
 RUN | sh | -c | cmp -l $T/s/cells.rgba $T/out/cells.rgba > $T/cl.txt; wc -l < $T/cl.txt
-EXPECT_OUT_IS | 2048 | HAND: 2 flat tiles (brick, glass) x 16 x 16 pixels x 4 bytes = 2048 bytes differ from the seed atlas: the three ALIASed kinds paint nothing
+EXPECT_OUT_IS | 1264 | HAND (D193, counted with tr -d NUL on the two texture files): the atlas bytes that differ from the empty seed tiles are the non-zero bytes of the textures: brick 1024 + glass 240 (glass is mostly transparent, alpha 0 = zero bytes) = 1264; the three ALIASed kinds paint nothing
 RUN | grep | -c | building_tiles.pdl | $T/out/legend.txt
 EXPECT_OUT_IS | 2 | two SLOT rows (brick, glass) were appended to the projected legend
 RUN | grep | -cE | ^SLOT .{2}17.{3}brick | $T/out/legend.txt
@@ -111,6 +113,8 @@ EXPECT_EXIT | 0 | CONTROL: so is the legend
 MKDIR | e
 COPY | @.apps/rmmc/vox/terrain.heightmap | e/terrain.heightmap
 COPY | @.apps/rmmc/vox/building_tiles.pdl | e/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_brick.rgba | e/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | e/tex_glass.rgba
 WRITE | e/building.gen.pdl | # an empty building\nSEED\p1\nFLOORS\p0\n
 RUN | $T/b/rp.+x | project | $T/s | $T/oute | $T/led.txt | $T/pose.pdl | $T/e/terrain.heightmap
 EXPECT_OUT | building rows=0 carves=0 solid=0 columns=0 | VACUITY: a building with no BUILD row gives zero building cells
@@ -122,6 +126,8 @@ MKDIR | w
 COPY | @.apps/rmmc/vox/terrain.heightmap | w/terrain.heightmap
 COPY | @.apps/rmmc/vox/terrain.pdl | w/terrain.pdl
 COPY | @.apps/rmmc/vox/building_tiles.pdl | w/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_brick.rgba | w/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | w/tex_glass.rgba
 WRITE | w/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p24\nRULE\poz\p31\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nRULE\poy\p3\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 RUN | $T/b/bld.+x | gen | $T/w | 7
 EXPECT_EXIT | 0 | gen at oy 3
@@ -142,14 +148,22 @@ MKDIR | c4
 MKDIR | c5
 COPY | @.apps/rmmc/vox/terrain.heightmap | c1/terrain.heightmap
 COPY | @.apps/rmmc/vox/building_tiles.pdl | c1/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_brick.rgba | c1/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | c1/tex_glass.rgba
 COPY | @.apps/rmmc/vox/terrain.heightmap | c2/terrain.heightmap
 COPY | @.apps/rmmc/vox/building_tiles.pdl | c2/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_brick.rgba | c2/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | c2/tex_glass.rgba
 COPY | @.apps/rmmc/vox/terrain.heightmap | c3/terrain.heightmap
 COPY | @.apps/rmmc/vox/building_tiles.pdl | c3/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_brick.rgba | c3/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | c3/tex_glass.rgba
 COPY | @.apps/rmmc/vox/terrain.heightmap | c4/terrain.heightmap
 WRITE | c4/building_tiles.pdl | TILE\pbrick\p40\p1\p2\p3\p255\n
 COPY | @.apps/rmmc/vox/terrain.heightmap | c5/terrain.heightmap
 COPY | @.apps/rmmc/vox/building_tiles.pdl | c5/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_brick.rgba | c5/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | c5/tex_glass.rgba
 # exactly 16384 cells: x 24..55 (32) by y 10..41 (32) by z 30..45 (16), all above the ground top
 WRITE | c1/building.gen.pdl | BUILD\p24\p10\p30\p55\p41\p45\pstone\n
 RUN | $T/b/rp.+x | project | $T/s | $T/outc1 | $T/led.txt | $T/pose.pdl | $T/c1/terrain.heightmap
@@ -250,6 +264,35 @@ RUN | sh | -c | cmp -l $T/s/cells.rgba $T/out_both/cells.rgba > $T/cl3.txt; wc -
 EXPECT_OUT_IS | 3072 | HAND: three flat tiles (brick, glass, roof) = 3072 differing atlas bytes
 RUN | grep | -c | ALIAS | $T/out/legend.txt
 EXPECT_OUT_IS | 0 | an alias is a CONFIG word only: it never lands in the projected legend
+# ---- D193: textured tiles (TILE|kind|slot|file:name.rgba): the real Mineclonia brick and glass pixels land in the atlas
+RUN | od | -An | -tx1 | -w4 | -j16448 | -N4 | $T/out/cells.rgba
+EXPECT_OUT | 91 47 38 ff | HAND: slot 17 (row 1, col 1, byte 16384 + 64) first pixel = Mineclonia brick 145 71 56 255 = 91 47 38 ff
+RUN | cmp | -n | 64 | -i | 16448:0 | $T/out/cells.rgba | $T/v/tex_brick.rgba
+EXPECT_EXIT | 0 | HAND: slot 17 pixel row 0 is byte for byte the first 64 bytes of tex_brick.rgba
+RUN | cmp | -n | 64 | -i | 31808:960 | $T/out/cells.rgba | $T/v/tex_brick.rgba
+EXPECT_EXIT | 0 | HAND: slot 17 pixel row 15 (byte (16 + 15) x 1024 + 64) is byte for byte the last 64 bytes of tex_brick.rgba
+RUN | cmp | -n | 64 | -i | 23808:448 | $T/out/cells.rgba | $T/v/tex_glass.rgba
+EXPECT_EXIT | 0 | HAND: slot 20 pixel row 7 (byte (16 + 7) x 1024 + 256) is byte for byte row 7 of tex_glass.rgba
+RUN | cmp | -s | -n | 64 | -i | 16448:0 | $T/out/cells.rgba | $T/v/tex_glass.rgba
+EXPECT_EXIT | 1 | CONTROL: the brick tile is NOT the glass texture (the byte compare can fail)
+RUN | grep | -c | texture tex_brick.rgba | $T/out/legend.txt
+EXPECT_OUT_IS | 1 | the legend says the brick slot is a texture, with its file name
+MKDIR | tx_miss
+MKDIR | tx_bad
+COPY | @.apps/rmmc/vox/terrain.heightmap | tx_miss/terrain.heightmap
+COPY | @.apps/rmmc/vox/terrain.heightmap | tx_bad/terrain.heightmap
+RUN | cp | $T/v/building.gen.pdl | $T/tx_miss/building.gen.pdl
+RUN | cp | $T/v/building.gen.pdl | $T/tx_bad/building.gen.pdl
+WRITE | tx_miss/building_tiles.pdl | TILE\pbrick\p17\pfile:nope.rgba\nTILE\pglass\p20\p170\p210\p235\p255\nALIAS\proof\psandstone\nALIAS\pstair\pplanks\nALIAS\pdoor_closed\pwood_side\n
+RUN | $T/b/rp.+x | project | $T/s | $T/out_tx1 | $T/led.txt | $T/pose.pdl | $T/tx_miss/terrain.heightmap
+EXPECT_EXIT | 4 | NEGATIVE: a TILE file that does not exist is refused (4)
+EXPECT_OUT | is missing or not 16x16 RGBA | NEGATIVE: and the message says in words what is wrong
+EXPECT_NOFILE | out_tx1/voxedit.txt | NEGATIVE: nothing is written
+RUN | sh | -c | head -c 10 $T/v/tex_brick.rgba > $T/tx_bad/short.rgba
+WRITE | tx_bad/building_tiles.pdl | TILE\pbrick\p17\pfile:short.rgba\nTILE\pglass\p20\p170\p210\p235\p255\nALIAS\proof\psandstone\nALIAS\pstair\pplanks\nALIAS\pdoor_closed\pwood_side\n
+RUN | $T/b/rp.+x | project | $T/s | $T/out_tx2 | $T/led.txt | $T/pose.pdl | $T/tx_bad/terrain.heightmap
+EXPECT_EXIT | 4 | NEGATIVE: a texture file of the wrong size (10 bytes, not 1024) is refused (4)
+EXPECT_NOFILE | out_tx2/voxedit.txt | NEGATIVE: nothing is written
 # ---- sabotage: eleven mutants (1 to 7 D182, 8 to 11 D183) of the NEW projector code, each cmp-checked as changed, compiled, and caught. The CONTROL is the unmutated binary on the same scenario (above).
 CASE | sabotage
 COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m1.c
@@ -403,3 +446,13 @@ EXPECT_EXIT | 0 | mutant 14 compiles
 RUN | $T/m/p14.+x | project | $T/s | $T/om14 | $T/lv/in.txt | $T/pose.pdl | $T/v/terrain.heightmap
 RUN | grep | -c | rig:asa 7 | $T/om14/events.txt
 EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 14 writes level 0 for the actor inside the tower (the engine would bury him again)
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m15.c
+RUN | cp | $T/m/m15.c | $T/m/o15.c
+RUN | sed | -i | s/if (tex) memcpy/if (0) memcpy/ | $T/m/m15.c
+RUN | cmp | -s | $T/m/m15.c | $T/m/o15.c
+EXPECT_EXIT | 1 | VACUITY-mutant-15-(texture-never-copied)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p15.+x | $T/m/m15.c
+EXPECT_EXIT | 0 | mutant 15 compiles
+RUN | $T/m/p15.+x | project | $T/s | $T/om15 | $T/led.txt | $T/pose.pdl | $T/v/terrain.heightmap
+RUN | od | -An | -tx1 | -w4 | -j16448 | -N4 | $T/om15/cells.rgba
+EXPECT_OUT_LACKS | 91 47 38 ff | SABOTAGE-caught: mutant 15 never copies the texture, so the brick tile is a flat colour where the real op gives the Mineclonia pixel

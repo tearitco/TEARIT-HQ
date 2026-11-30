@@ -126,7 +126,7 @@ static void paint_kind(int x, int y, int z, const char *kind) {   /* the kind th
  * the building stands in is set: floor = the slot of its TOP building cell (roof, stair), wall = its most frequent slot (ties: the lower slot). A per-cell tile (a glass pane in a brick wall) needs an engine change: NOT done. */
 #define MAXBB 256
 #define MAXBT 16
-static struct { char kind[NM]; int slot, r, g, b, a; } BT[MAXBT]; static int nbt;
+static struct { char kind[NM]; int slot, r, g, b, a; char file[NM]; } BT[MAXBT]; static int nbt;   /* file = TILE|kind|slot|file:name.rgba: a raw tile_px x tile_px RGBA texture beside building_tiles.pdl is copied into the slot instead of a flat colour (D193) */
 static unsigned char *atlas_out; static size_t atlas_out_n; static char *legend_out; static size_t legend_out_n;
 /* COLUMN WALL RULE (D183): the engine draws a whole column with ONE wall tile, so the "most frequent slot of the column" rule made the door column (more brick than its neighbours) a red strip up the whole tower. building_tiles.pdl rows `WALLTILE|kind` (the kinds that are wall material) and `COLUMN_WALL|dominant` switch a second rule on: a footprint column that holds any WALLTILE cell gets the building-wide most frequent WALLTILE slot as its wall tile (ties: the lower slot), so a wall reads as one material. Absent rows = the old rule, byte for byte. */
 static char WT[8][NM]; static int nwt, colwall_dom;
@@ -155,6 +155,7 @@ static int apply_building(const char *vdir, const char *seed) {
     if ((f = fopen(p, "r"))) { while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
         if (n >= 2 && !strcmp(x[0], "WALLTILE") && nwt < 8) snprintf(WT[nwt++], NM, "%s", x[1]); else if (n >= 2 && !strcmp(x[0], "COLUMN_WALL") && !strcmp(x[1], "dominant")) colwall_dom = 1;
         if (n >= 3 && !strcmp(x[0], "ALIAS") && nal < MAXBT) { snprintf(AL[nal].kind, NM, "%s", x[1]); snprintf(AL[nal++].name, NM, "%s", x[2]); }
+        if (n == 4 && !strcmp(x[0], "TILE") && !strncmp(x[3], "file:", 5) && nbt < MAXBT) { snprintf(BT[nbt].kind, NM, "%s", x[1]); BT[nbt].slot = atoi(x[2]); snprintf(BT[nbt].file, NM, "%s", x[3] + 5); BT[nbt].r = BT[nbt].g = BT[nbt].b = BT[nbt].a = -1; nbt++; }
         if (n >= 6 && !strcmp(x[0], "TILE") && nbt < MAXBT) { snprintf(BT[nbt].kind, NM, "%s", x[1]); BT[nbt].slot = atoi(x[2]); BT[nbt].r = atoi(x[3]); BT[nbt].g = atoi(x[4]); BT[nbt].b = atoi(x[5]); BT[nbt].a = n >= 7 ? atoi(x[6]) : 255; nbt++; } } fclose(f); }
     /* the atlas: the seed's bytes plus the flat tiles (the engine reads <out>/cells.rgba); the legend gets SLOT rows; the header says how many tiles there are now */
     int tpx = 16, cols = 16, tiles = 0; { char *s;
@@ -164,10 +165,12 @@ static int apply_building(const char *vdir, const char *seed) {
     snprintf(p, sizeof p, "%s/legend.txt", seed); size_t ll; char *lg = slurp(p, &ll); if (!lg) return 3; legend_out = malloc(ll + 200 * MAXBT + 1); memcpy(legend_out, lg, ll); legend_out_n = ll; free(lg);
     if (legend_out_n && legend_out[legend_out_n - 1] != '\n') legend_out[legend_out_n++] = '\n';
     for (int i = 0; i < nbt; i++) { int sl = BT[i].slot; if (sl < 1 || sl >= arows * cols) { fprintf(stderr, "building: tile %s slot %d is outside the atlas (%d tiles)\n", BT[i].kind, sl, arows * cols); return 4; }
+        unsigned char *tex = NULL; if (BT[i].file[0]) { size_t tn; snprintf(p, sizeof p, "%s/%s", vdir, BT[i].file); tex = (unsigned char *)slurp(p, &tn); if (!tex || tn != (size_t)tpx * (size_t)tpx * 4) { fprintf(stderr, "building: tile %s texture %s is missing or not %dx%d RGBA (%d bytes)\n", BT[i].kind, BT[i].file, tpx, tpx, tpx * tpx * 4); free(tex); return 4; } }
         for (int py = 0; py < tpx; py++) for (int px = 0; px < tpx; px++) { size_t o = ((size_t)((sl / cols) * tpx + py) * (size_t)cols * (size_t)tpx + (size_t)(sl % cols) * (size_t)tpx + (size_t)px) * 4;
-            atlas_out[o] = (unsigned char)BT[i].r; atlas_out[o + 1] = (unsigned char)BT[i].g; atlas_out[o + 2] = (unsigned char)BT[i].b; atlas_out[o + 3] = (unsigned char)BT[i].a; }
+            if (tex) memcpy(atlas_out + o, tex + ((size_t)py * (size_t)tpx + (size_t)px) * 4, 4); else { atlas_out[o] = (unsigned char)BT[i].r; atlas_out[o + 1] = (unsigned char)BT[i].g; atlas_out[o + 2] = (unsigned char)BT[i].b; atlas_out[o + 3] = (unsigned char)BT[i].a; } }
+        free(tex);
         if (!slot_by_name(BT[i].kind) && slot_of_name_n < 64) { snprintf(SL[slot_of_name_n].name, NM, "%s", BT[i].kind); SL[slot_of_name_n++].slot = sl;
-            legend_out_n += (size_t)snprintf(legend_out + legend_out_n, 200, "SLOT | %d | %s | flat colour %d %d %d %d (building_tiles.pdl, D182)\n", sl, BT[i].kind, BT[i].r, BT[i].g, BT[i].b, BT[i].a); }
+            if (BT[i].file[0]) legend_out_n += (size_t)snprintf(legend_out + legend_out_n, 200, "SLOT | %d | %s | texture %s (building_tiles.pdl, D193)\n", sl, BT[i].kind, BT[i].file); else legend_out_n += (size_t)snprintf(legend_out + legend_out_n, 200, "SLOT | %d | %s | flat colour %d %d %d %d (building_tiles.pdl, D182)\n", sl, BT[i].kind, BT[i].r, BT[i].g, BT[i].b, BT[i].a); }
         if (sl > maxslot) maxslot = sl; }
     if (maxslot + 1 > tiles) { char *s = strstr(cells_head, "atlas_tiles="), *e = s ? strchr(s, '\n') : NULL; if (!s || !e) return 4; char *nh = malloc(cells_head_len + 16); size_t pre = (size_t)(s - cells_head);
         memcpy(nh, cells_head, pre); size_t k = pre + (size_t)sprintf(nh + pre, "atlas_tiles=%d", maxslot + 1); strcpy(nh + k, e); free(cells_head); cells_head = nh; cells_head_len = strlen(nh); }

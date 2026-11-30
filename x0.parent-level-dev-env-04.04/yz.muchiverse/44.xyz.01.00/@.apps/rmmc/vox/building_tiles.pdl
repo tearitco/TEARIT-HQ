@@ -1,8 +1,9 @@
 # building_tiles.pdl (D182): CONFIG read by @.apps/rmmc/ops/rmmc_project_op.c when <this folder>/building.gen.pdl exists. A flat-colour atlas tile for each building block kind the island atlas does not have.
 # TILE | kind | slot | r | g | b | a      slot = a free tile of the island atlas (the seed uses 1..16, rock_slot 4; the atlas has room for 32); the projector paints it into the PROJECTED cells.rgba and adds a SLOT row to the projected legend.
 # stone (4) and sandstone (14) are the island's own tiles and have no row here.
-TILE|brick|17|150|72|52|255
-TILE|glass|20|170|210|235|255
+# D193: file:<name> = a real 16x16 RGBA texture (Mineclonia default_brick.png / default_glass.png, MIT-licensed assets of this repo, converted once to raw RGBA beside this file) copied into the slot instead of a flat colour.
+TILE|brick|17|file:tex_brick.rgba
+TILE|glass|20|file:tex_glass.rgba
 # D183: the engine draws a whole column with ONE wall tile. These rows turn on the building-wide wall rule (rmmc_project_op.c COLUMN WALL RULE): a column that holds any of the WALLTILE kinds gets the most frequent of them in the whole building as its wall tile, so the door column is no longer a red strip up the tower. Delete the COLUMN_WALL row for the old per-column rule.
 WALLTILE|brick
 WALLTILE|stone
