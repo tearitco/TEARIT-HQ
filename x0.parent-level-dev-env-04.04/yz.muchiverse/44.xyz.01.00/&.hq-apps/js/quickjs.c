@@ -9088,8 +9088,18 @@ static JSValue JS_GetPropertyValue(JSContext *ctx, JSValueConst this_obj,
     slow_path:
         /* ToObject() must be done before ToPropertyKey() */
         if (JS_IsNull(this_obj) || JS_IsUndefined(this_obj)) {
+            const char *pname = JS_ToCString(ctx, prop);
+            JSValue err;
+            if (pname) {
+                err = JS_ThrowTypeError(ctx, "cannot read property '%s' of %s",
+                                        pname, JS_IsNull(this_obj) ? "null" : "undefined");
+                JS_FreeCString(ctx, pname);
+            } else {
+                err = JS_ThrowTypeError(ctx, "cannot read property of %s",
+                                        JS_IsNull(this_obj) ? "null" : "undefined");
+            }
             JS_FreeValue(ctx, prop);
-            return JS_ThrowTypeError(ctx, "cannot read property of %s", JS_IsNull(this_obj) ? "null" : "undefined");
+            return err;
         }
         atom = JS_ValueToAtom(ctx, prop);
         JS_FreeValue(ctx, prop);
