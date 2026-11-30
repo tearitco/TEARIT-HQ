@@ -1,0 +1,3 @@
+# vehicle_tiles.pdl (D204, 2026-11-30): CONFIG, the same TILE|kind|slot|file:name.rgba grammar as building_tiles.pdl, read by rmmc_project_op.c as a SECOND file. The car's textures (own 16x16 RGBA, generated, no outside asset): a seamless red body and a dark roof with a glass panel. Slots 18 and 19 are free in the island atlas (brick 17, glass 20). Delete this file and the car falls back to the planks tile.
+TILE|car_body|18|file:tex_car_body.rgba
+TILE|car_top|19|file:tex_car_top.rgba

@@ -138,6 +138,7 @@ static int BDR[MAXBDR][4]; static int nbdr;   /* ledger BDOOR rows in order: x y
 static int DC[64][3]; static char DCO[64]; static int ndc;   /* the DOOR cells of building.gen.pdl and their folded open state */
 static int dc_find(int x, int y, int z) { for (int i = 0; i < ndc; i++) if (DC[i][0] == x && DC[i][1] == y && DC[i][2] == z) return i; return -1; }
 /* VEHICLES (D203, roadmap Track C step C2): a car of the ledger (VSPAWN|vid|model|x|y|z|dir, then the derived VPOS|vid|x|y|z|dir|... rows, later rows win) is drawn as the cells of its footprint, from the MODEL row of <voxdir>/rules.pdl (length f along the heading, width r to the right, height h), each one a voxedit cell of the wooden planks tile. Local (f,r) to world as vox_op does: origin = the rear-left cell, x = ox + f*fx - r*fz, z = oz + f*fz + r*fx. Plain boxes: a STOPGAP look, no wheels or windows. A ledger with no car draws nothing and changes no byte. */
+static int bt_slot(const char *kind);
 static void draw_vehicles(const char *led, const char *hm) {
     char vd[1300], rp[1400], l[512], *x[10]; snprintf(vd, sizeof vd, "%s", hm); char *sl = strrchr(vd, '/'); if (sl) *sl = 0; else snprintf(vd, sizeof vd, ".");
     struct { char id[32], model[32], dir; int x, y, z; } V[8]; int nv = 0; FILE *f = fopen(led, "r"); if (!f) return;
@@ -146,10 +147,12 @@ static void draw_vehicles(const char *led, const char *hm) {
         else if (n >= 6 && !strcmp(x[0], "VPOS")) for (int i = 0; i < nv; i++) if (!strcmp(V[i].id, x[1])) { V[i].x = atoi(x[2]); V[i].y = atoi(x[3]); V[i].z = atoi(x[4]); V[i].dir = x[5][0]; } }
     fclose(f); if (!nv) return;
     snprintf(rp, sizeof rp, "%s/rules.pdl", vd); f = fopen(rp, "r"); if (!f) return;
-    int sn = slot_by_name("planks"); if (!sn) sn = 1;
+    int sn = bt_slot("car_body"), st = bt_slot("car_top"); if (!sn) sn = slot_by_name("planks"); if (!sn) sn = 1; if (!st) st = sn;   /* D204: the textured tiles of building_tiles.pdl (red body, dark roof); planks when a rules folder has none */
     while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n < 5 || strcmp(x[0], "MODEL")) continue; int L = atoi(x[2]), W = atoi(x[3]), H = atoi(x[4]);
         for (int i = 0; i < nv; i++) if (!strcmp(V[i].model, x[1])) { int fx = V[i].dir == 'e' ? 1 : V[i].dir == 'w' ? -1 : 0, fz = V[i].dir == 's' ? 1 : V[i].dir == 'n' ? -1 : 0;
-            for (int ff = 0; ff < L; ff++) for (int rr = 0; rr < W; rr++) for (int hh = 0; hh < H; hh++) ve_set(V[i].x + ff * fx - rr * fz, V[i].y + hh, V[i].z + ff * fz + rr * fx, sn); } }
+            for (int ff = 0; ff < L; ff++) for (int rr = 0; rr < W; rr++) for (int hh = 0; hh < H; hh++) { int cx = V[i].x + ff * fx - rr * fz, cz = V[i].z + ff * fz + rr * fx; ve_set(cx, V[i].y + hh, cz, sn);
+                if (H >= 2 && hh == H - 1 && ff == L - 1) for (int q = 0; q < nve; q++) if (VE[q].x == cx && VE[q].y == V[i].y + hh && VE[q].z == cz) VE[q].shape = 1;   /* the HOOD: the top cell of the nose is a slab (shape 1, D195), so the car has a lower bonnet than cabin: relative sizing through the existing shape hook */
+                if (hh == 0 && cx >= 0 && cz >= 0 && cx < MAXD && cz < MAXD) { int fl, wl, dp; if (sscanf(tok[cz][cx], "%d,%d,%d", &fl, &wl, &dp) < 3) dp = 0; snprintf(tok[cz][cx], 20, "%d,%d,%d", st, sn, dp); } } } }   /* the engine draws a placed cell with its COLUMN tiles (floor = top face, wall = sides), so the car's columns get the roof and body tiles, as the building does (D182) */
     fclose(f);
 }
 static void scan_bdoors(const char *p) { FILE *f = fopen(p, "r"); char l[512], *x[10]; if (!f) return; while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n >= 6 && !strcmp(x[0], "BDOOR") && nbdr < MAXBDR) { BDR[nbdr][0] = atoi(x[2]); BDR[nbdr][1] = atoi(x[3]); BDR[nbdr][2] = atoi(x[4]); BDR[nbdr][3] = !strcmp(x[5], "open"); nbdr++; } } fclose(f); }
@@ -168,12 +171,13 @@ static int apply_building(const char *vdir, const char *seed) {
             int a[6]; for (int k = 0; k < 6; k++) a[k] = atoi(x[1 + k]); B[nb].x1 = a[0] < a[3] ? a[0] : a[3]; B[nb].x2 = a[0] < a[3] ? a[3] : a[0]; B[nb].y1 = a[1] < a[4] ? a[1] : a[4]; B[nb].y2 = a[1] < a[4] ? a[4] : a[1];
             B[nb].z1 = a[2] < a[5] ? a[2] : a[5]; B[nb].z2 = a[2] < a[5] ? a[5] : a[2]; snprintf(B[nb++].kind, NM, "%s", x[7]); } }
     fclose(f); bld_active = 1; fold_bdoors();
-    snprintf(p, sizeof p, "%s/building_tiles.pdl", vdir);
+    for (int tp = 0; tp < 2; tp++) {   /* D204: the SAME TILE/ALIAS grammar from a second optional file, vehicle_tiles.pdl (the car's body and roof); a house without it behaves byte for byte as before */
+    snprintf(p, sizeof p, "%s/%s", vdir, tp ? "vehicle_tiles.pdl" : "building_tiles.pdl");
     if ((f = fopen(p, "r"))) { while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
         if (n >= 2 && !strcmp(x[0], "WALLTILE") && nwt < 8) snprintf(WT[nwt++], NM, "%s", x[1]); else if (n >= 2 && !strcmp(x[0], "COLUMN_WALL") && !strcmp(x[1], "dominant")) colwall_dom = 1;
         if (n >= 3 && !strcmp(x[0], "ALIAS") && nal < MAXBT) { snprintf(AL[nal].kind, NM, "%s", x[1]); snprintf(AL[nal++].name, NM, "%s", x[2]); }
         if (n == 4 && !strcmp(x[0], "TILE") && !strncmp(x[3], "file:", 5) && nbt < MAXBT) { snprintf(BT[nbt].kind, NM, "%s", x[1]); BT[nbt].slot = atoi(x[2]); snprintf(BT[nbt].file, NM, "%s", x[3] + 5); BT[nbt].r = BT[nbt].g = BT[nbt].b = BT[nbt].a = -1; nbt++; }
-        if (n >= 6 && !strcmp(x[0], "TILE") && nbt < MAXBT) { snprintf(BT[nbt].kind, NM, "%s", x[1]); BT[nbt].slot = atoi(x[2]); BT[nbt].r = atoi(x[3]); BT[nbt].g = atoi(x[4]); BT[nbt].b = atoi(x[5]); BT[nbt].a = n >= 7 ? atoi(x[6]) : 255; nbt++; } } fclose(f); }
+        if (n >= 6 && !strcmp(x[0], "TILE") && nbt < MAXBT) { snprintf(BT[nbt].kind, NM, "%s", x[1]); BT[nbt].slot = atoi(x[2]); BT[nbt].r = atoi(x[3]); BT[nbt].g = atoi(x[4]); BT[nbt].b = atoi(x[5]); BT[nbt].a = n >= 7 ? atoi(x[6]) : 255; nbt++; } } fclose(f); } }
     /* the atlas: the seed's bytes plus the flat tiles (the engine reads <out>/cells.rgba); the legend gets SLOT rows; the header says how many tiles there are now */
     int tpx = 16, cols = 16, tiles = 0; { char *s;
         if ((s = strstr(cells_head, "tile_px="))) tpx = atoi(s + 8); if ((s = strstr(cells_head, "atlas_cols="))) cols = atoi(s + 11); if ((s = strstr(cells_head, "atlas_tiles="))) tiles = atoi(s + 12); }
