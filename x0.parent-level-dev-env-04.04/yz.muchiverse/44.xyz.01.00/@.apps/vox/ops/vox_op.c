@@ -665,6 +665,21 @@ static int v_venter(W *w, FILE *L, const char *an, const char *vid, const char *
     char *o = OBUF; snprintf(o, OBZ, "VENTER | %s | %s | %s\n", an, vid, seat); int sx, sz; seat_xz(v, s, &sx, &sz); ap(o, "RIDE | %s | %s | %s | %d | %d | %d\n", an, vid, seat, sx, v->y, sz);
     commit(L, o); fprintf(OUT, "seated=%s at=%d,%d,%d\n", seat, sx, v->y, sz); return 0;
 }
+static int v_vexit(W *w, FILE *L, const char *an, const char *vid);
+/* ride <actor> (D201, C1: ONE key for get in and get out; a convenience over door + enter + exit, no new ledger row kind): in a car it is `exit`; on foot it picks the nearest car whose DRIVER door cell is within RULE veh_enter_reach,
+ * opens that door when it is not open (a locked door needs the key item exactly as `door` does: refused 27) and sits down as the driver (`enter`). Refused 13 when no car is in reach, plus every refusal of door, enter and exit. */
+static int v_ride(W *w, FILE *L, const char *an) {
+    if (!word_ok(an)) return 2;
+    Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
+    if (a->rveh[0]) return v_vexit(w, L, an, a->rveh);
+    Veh *best = NULL; Seatd *bs = NULL; int bd = 1 << 30;
+    for (int i = 0; i < w->nv; i++) { Veh *v = &w->v[i]; Seatd *s = seat_find(v->model, "driver"); int dx, dz; if (!s || door_cell(v, s, &dx, &dz) < 0) continue;
+        if (!in_reach(a, dx, v->y, dz, R("veh_enter_reach"))) continue; int d = (a->x - dx) * (a->x - dx) + (a->z - dz) * (a->z - dz); if (d < bd) { bd = d; best = v; bs = s; } }
+    if (!best) { fprintf(stderr, "refused: no car within reach\n"); return 13; }
+    int di = door_idx(best->model, bs->door), slot = di >= 0 ? door_slot(best->model, di) : -1; if (slot < 0) return 13;
+    if (best->dst[slot] != 2) { int r = v_vdoor(w, L, an, best->id, bs->door, "open"); if (r) return r; best->dst[slot] = 2; }
+    return v_venter(w, L, an, best->id, "driver");
+}
 static int v_vexit(W *w, FILE *L, const char *an, const char *vid) {
     if (!word_ok(an) || !word_ok(vid)) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
@@ -899,7 +914,7 @@ int main(int argc, char **argv) {
             if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else av[k++] = o; }
         ac = k > 2 ? 2 : k; }
     else while (ac > 0 && strchr(av[ac - 1], (int)'=')) { char *o = av[ac - 1]; if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else break; ac--; }
-    int mut = !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "recipes") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || (!strcmp(v, "seat") && argc == 6);
+    int mut = !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "recipes") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || !strcmp(v, "ride") || (!strcmp(v, "seat") && argc == 6);
     if (mut && (r = verify(L))) { fclose(L); return r; }
     char cx[3][32]; char *av5[5];   /* a page passes the cell as one word x,y,z (the registry allows 4 params) */
     if ((!strcmp(v, "mine") || !strcmp(v, "place")) && ac == 3 && sscanf(av[2], "%31[-0-9],%31[-0-9],%31[-0-9]", cx[0], cx[1], cx[2]) == 3) {
@@ -925,6 +940,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "door") && ac == 4) r = v_vdoor(&w, L, av[0], av[1], av[2], av[3]);
     else if (!strcmp(v, "bdoor") && ac == 5) r = v_bdoor(&w, L, av[0], av[1], atoi(av[2]), atoi(av[3]), atoi(av[4]));
     else if (!strcmp(v, "enter") && ac == 3) r = v_venter(&w, L, av[0], av[1], av[2]);
+    else if (!strcmp(v, "ride") && ac == 1) r = v_ride(&w, L, av[0]);
     else if (!strcmp(v, "exit") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->rveh[0]) { fprintf(stderr, "refused: you are not in a car\n"); r = 30; } else r = v_vexit(&w, L, av[0], a->rveh); }
     else if (!strcmp(v, "drive") && ac == 4) r = v_vdrive(&w, L, av[0], atoi(av[1]), av[2], atoi(av[3]));
     else if (!strcmp(v, "derive") && ac == 1) { if (!mdl_find(av[0])) { fprintf(stderr, "unknown model\n"); r = 13; } else { v_derive(av[0]); r = 0; } }
@@ -932,7 +948,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "seat") && ac == 1) { Actor *a = actor(&w, av[0], 0); fprintf(OUT, "seat=%s\n", a && a->seat == 1 ? "human" : "harness"); r = 0; }   /* no SEAT row = harness */
     else if (!strcmp(v, "ground") && ac == 2) { int x = atoi(av[0]), z = atoi(av[1]); if (!inb(x, 0, z)) { fprintf(stderr, "out of bounds\n"); r = 11; } else { int t = top_solid(&w, x, z), wl = t >= 0 ? water_top(&w, x, z, t + 1) : -1;
         fprintf(OUT, "top=%d kind=%s water=%d\n", t, t >= 0 ? kind_at(&w, x, t, z) : "none", wl); r = 0; } }
-    else if (!strcmp(v, "where") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->has) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fprintf(OUT, "at=%d,%d,%d spawn=%d,%d,%d face=%c\n", a->x, a->y, a->z, a->sx, a->sy, a->sz, a->dir ? a->dir : '-'); r = 0; } }
+    else if (!strcmp(v, "where") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->has) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fprintf(OUT, "at=%d,%d,%d spawn=%d,%d,%d face=%c%s%s\n", a->x, a->y, a->z, a->sx, a->sy, a->sz, a->dir ? a->dir : '-', a->rveh[0] ? " car=" : "", a->rveh); r = 0; } }
     else if (!strcmp(v, "bag") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->has) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fputs("bag=", OUT); int first = 1; for (int i = 0; i < a->ni; i++) if (a->cnt[i] > 0) { fprintf(OUT, "%s%s:%d", first ? "" : ",", a->item[i], a->cnt[i]); first = 0; } if (first) fputc('-', OUT); fputc('\n', OUT); r = 0; } }
     else if (!strcmp(v, "hunger") && ac == 1) { Actor *a = actor(&w, av[0], 0);
         if (!a) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fprintf(OUT, "hunger=%d max=%d starved=%d\n", a->hunger, R("hunger_max"), a->hunger >= R("starve_at")); r = 0; } }

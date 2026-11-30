@@ -12,6 +12,7 @@ GAMEKEY      | mine | 98
 GAMEKEY      | place | 103
 GAMEKEY      | craft | 109   # m: craft (it was c, which is the engine camera key: c/v lower and raise the camera)
 GAMEKEY      | panel | 107   # k: the CRAFT panel (D192)
+GAMEKEY      | ride | 104   # h: get in or out of a car (D201); while seated the arrow keys drive
 GAMEKEY      | slot1 | 49
 GAMEKEY      | slot2 | 50
 GAMEKEY      | slot3 | 51

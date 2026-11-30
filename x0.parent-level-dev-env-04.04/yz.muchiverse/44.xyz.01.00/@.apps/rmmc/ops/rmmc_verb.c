@@ -77,7 +77,11 @@ int main(int argc, char **argv) {
         int top = -1; if (c2 == 0) sscanf(o2, "top=%d", &top);
         if (c2 != 0 || top < 0) { snprintf(out, sizeof out, "no ground at %d,%d", sx, sz); code = 11; }
         else { char my[32]; snprintf(my, sizeof my, "%d", top + 1); char *av[] = { vop, "move", data, led, (char *)actor, gx, my, gz, NULL }; code = run(av, out, sizeof out); } }
-    else if (!strcmp(v, "walk")) { char *av[] = { vop, "walk", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }
+    else if (!strcmp(v, "walk")) {   /* D201 (C1): in a car the arrow keys DRIVE: up = throttle 100, down = throttle -100 (brakes, then reverses), left or right = throttle 100 with a steer; on foot it is the walk it always was */
+        char o2[200]; char *wa[] = { vop, "where", data, led, (char *)actor, NULL }; int incar = run(wa, o2, sizeof o2) == 0 && strstr(o2, " car=") != NULL;
+        if (incar) { const char *thr = a1[0] == 's' ? "-100" : "100", *st = a1[0] == 'w' ? "l" : a1[0] == 'e' ? "r" : "-"; char *av[] = { vop, "drive", data, led, (char *)actor, (char *)thr, (char *)st, "0", NULL }; code = run(av, out, sizeof out); }
+        else { char *av[] = { vop, "walk", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); } }
+    else if (!strcmp(v, "ride")) { char *av[] = { vop, "ride", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }   /* D201 (C1): one key to get in (nearest car in reach, opens the driver door, sits) and out */
     else if (!strcmp(v, "face")) { char *av[] = { vop, "face", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }
     else if (!strcmp(v, "jump")) { char *av[] = { vop, "jump", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }
     else if (!strcmp(v, "reset")) { char *av[] = { vop, "reset", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }
