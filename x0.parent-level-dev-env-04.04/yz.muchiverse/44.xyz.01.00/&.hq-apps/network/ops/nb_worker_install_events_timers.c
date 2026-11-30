@@ -36,6 +36,9 @@ static void install_events_timers(JSContext *ctx) {
      * silently corrupts every page that does arithmetic on it. */
     JS_SetPropertyStr(ctx, g, "innerWidth", JS_NewFloat64(ctx, g_viewport_px));
     JS_SetPropertyStr(ctx, g, "innerHeight", JS_NewFloat64(ctx, g_viewport_h > 0.0 ? g_viewport_h : 600.0));
+    JS_SetPropertyStr(ctx, g, "outerWidth", JS_NewFloat64(ctx, g_viewport_px));
+    JS_SetPropertyStr(ctx, g, "outerHeight", JS_NewFloat64(ctx, g_viewport_h > 0.0 ? g_viewport_h : 600.0));
+    JS_SetPropertyStr(ctx, g, "devicePixelRatio", JS_NewFloat64(ctx, 1.0));
     /* matchMedia: real evaluator (see nb_mq_*). The prelude used to install
      * a constant-false stub; that line is gone so this one is what pages see. */
     JS_SetPropertyStr(ctx, g, "matchMedia", JS_NewCFunction(ctx, nb_match_media, "matchMedia", 1));

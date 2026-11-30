@@ -286,6 +286,12 @@ static JSValue native_noop(JSContext *ctx, JSValueConst this_val,
     return JS_UNDEFINED;
 }
 
+static JSValue nb_nav_sendBeacon(JSContext *ctx, JSValueConst this_val,
+                                 int argc, JSValueConst *argv) {
+    (void)this_val; (void)argc; (void)argv;
+    return JS_NewBool(ctx, 1);
+}
+
 /* ---- performance (browser host). youtube's kevlar + every real SPA call
  * performance.now()/mark() at boot; a bare ReferenceError otherwise. now()
  * is monotonic ms (same base as the worker's timers). User marks are kept
@@ -2836,6 +2842,15 @@ static void install_host(JSContext *ctx) {
     JS_SetPropertyStr(ctx, nav, "webdriver", JS_NewBool(ctx, 0));
     JS_SetPropertyStr(ctx, nav, "permissions", JS_NULL);
     JS_SetPropertyStr(ctx, nav, "connection", JS_NULL);
+    {
+        JSValue plugins = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, plugins, "length", JS_NewInt32(ctx, 0));
+        JS_SetPropertyStr(ctx, nav, "plugins", plugins);
+        JSValue mimes = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, mimes, "length", JS_NewInt32(ctx, 0));
+        JS_SetPropertyStr(ctx, nav, "mimeTypes", mimes);
+    }
+    JS_SetPropertyStr(ctx, nav, "sendBeacon", JS_NewCFunction(ctx, nb_nav_sendBeacon, "sendBeacon", 2));
     JS_SetPropertyStr(ctx, g, "navigator", nav);
 
     /* screen */
