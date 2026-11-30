@@ -2753,11 +2753,24 @@ static int worker_load(const char *js_path, const char *dom_path,
      * column scrolls, and only a scrolling column loses its 8px scrollbar
      * gutter. 0 = not measured, and the worker then leaves the gutter off. */
     double pane_h = read_pane_height();
-    int n = snprintf(payload, sizeof(payload), "LOAD\n%s\n%s\n%s\n%s\n%s\n%d\n%d",
+    /* Field 8: renderer-published scrollbar gutter (px). -1 when unknown. */
+    int pane_g = -1;
+    if (g_pane_geom_path[0]) {
+        FILE *gf = fopen(g_pane_geom_path, "rb");
+        if (gf) {
+            char gl[256];
+            while (fgets(gl, sizeof(gl), gf)) {
+                const char *k = strstr(gl, "content_gutter=");
+                if (k && (k == gl || k[-1] == '\n')) { pane_g = atoi(k + strlen("content_gutter=")); break; }
+            }
+            fclose(gf);
+        }
+    }
+    int n = snprintf(payload, sizeof(payload), "LOAD\n%s\n%s\n%s\n%s\n%s\n%d\n%d\n%d",
                      js_path ? js_path : "", dom_path ? dom_path : "",
                      href ? href : "", title ? title : "",
                      css_path ? css_path : "", (int)(pane_w > 0 ? pane_w : 0),
-                     (int)(pane_h > 0 ? pane_h : 0));
+                     (int)(pane_h > 0 ? pane_h : 0), pane_g);
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
 
     g_worker_render[0] = 0;

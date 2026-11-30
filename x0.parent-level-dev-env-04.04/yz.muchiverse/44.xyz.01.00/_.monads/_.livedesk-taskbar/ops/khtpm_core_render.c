@@ -9611,16 +9611,25 @@ static void publish_pane_geometry(void) {
     }
     if (!best || best->w <= 0) return;
 
-    static int last_x = -1, last_y = -1, last_w = -1;
-    if (best->x == last_x && best->y == last_y && best->w == last_w) return;
-    last_x = best->x; last_y = best->y; last_w = best->w;
+    int gutter = 0;
+    for (int si = 0; si < g_n_generic_sbars; si++) {
+        GenericScrollBar *sb = &g_generic_sbars[si];
+        if (sb->vx == best->x && sb->vy == best->y && sb->vw == best->w && sb->vh == best->h) {
+            if (sb->max_scroll > 0 && best->w > GENERIC_SCROLLBAR_W + 8) gutter = GENERIC_SCROLLBAR_W;
+            break;
+        }
+    }
+
+    static int last_x = -1, last_y = -1, last_w = -1, last_h = -1, last_gutter = -1;
+    if (best->x == last_x && best->y == last_y && best->w == last_w && best->h == last_h && gutter == last_gutter) return;
+    last_x = best->x; last_y = best->y; last_w = best->w; last_h = best->h; last_gutter = gutter;
 
     char path[PATH_BUF];
     snprintf(path, sizeof(path), "%s/#.desktop/khtpm_pane_geom.state.txt", g_house_root);
     FILE *f = fopen(path, "wb");
     if (!f) return;
-    fprintf(f, "content_x=%d\ncontent_y=%d\ncontent_w=%d\ncontent_h=%d\n",
-            best->x, best->y, best->w, best->h);
+    fprintf(f, "content_x=%d\ncontent_y=%d\ncontent_w=%d\ncontent_h=%d\ncontent_gutter=%d\n",
+            best->x, best->y, best->w, best->h, gutter);
     fclose(f);
 }
 

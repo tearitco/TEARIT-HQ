@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
             continue;
         }
 
-        char *f[8];           split_lines(f);
+        char *f[9];           split_lines(f);
         const char *cmd = f[0] ? f[0] : "";
         if (strcmp(cmd, "QUIT") == 0) {
             live_teardown();
@@ -91,6 +91,10 @@ int main(int argc, char **argv) {
              * previous page's verdict in place would carry a scrollbar
              * decision across a navigation onto a page that may not scroll. */
             g_gutter_state = -1;
+            if (f[8] && *f[8]) {
+                int gw = atoi(f[8]);
+                if (gw >= 0) g_gutter_state = (gw > 0) ? 1 : 0; /* renderer authority */
+            }
             free(g_last_push); g_last_push = NULL;   /* rows are per-page */
             run_page();
             if (g_module_page_loaded) {
