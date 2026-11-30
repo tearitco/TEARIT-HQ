@@ -67,6 +67,13 @@ static void run_page(void) {
         static const char empty_html[] = "<html><body></body></html>";
         g_dom_root = nb_parse_html(empty_html, sizeof(empty_html) - 1);
     }
+    if (!g_dom_root) {
+        /* Scripts need at least a document scaffold (head/body) to run.
+         * CF managed-challenge bootstrap appends to document.head and
+         * crashes on a NULL DOM (2026-11-30 diag: pexels challenge). */
+        static const char empty_html[] = "<html><head></head><body></body></html>";
+        g_dom_root = nb_parse_html(empty_html, sizeof(empty_html) - 1);
+    }
 
     /* rung 7: parse the LOAD-delivered stylesheet into a rule cache.
      * nb_css_parse accepts empty files (nr==0), so no special casing
@@ -303,6 +310,7 @@ static void run_page(void) {
         /* devtools console EVAL: keep the heap + DOM tree resident so an
          * eval:<js> snippet can run against this page context (see cmd_eval);
          * live_teardown() reclaims it at the next LOAD / QUIT / error. */
+        fprintf(stderr, "DEBUG: run_page end g_live_ctx=%p\n", (void*)g_live_ctx);
         send_status("STATUS ok");
     }
 }
