@@ -3,3 +3,4 @@
 # A page with no row is looked at, never written (the driver says so in the game bar). The vox rules directory is still shared by every page (NOT separable yet: a rule experiment on rmmc-alpha changes both).
 DESK | rmmc-0001  | ledger.txt
 DESK | rmmc-alpha | ledger_alpha.txt
+DESK | rmmc-museum | ledger_museum.txt   # the MUSEUM page (D209 v0, 2026-11-30): a copy of the island page with its own ledger; the exhibits are vehicles spawned on it (museum.pdl lists them)

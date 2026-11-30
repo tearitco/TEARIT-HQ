@@ -1,0 +1,4 @@
+# museum.pdl (D209 v0, 2026-11-30): the exhibits of the MUSEUM page (desk rmmc-museum, ledger ledger_museum.txt under @.apps/rpg-edit-hq/state/games/rmmc/game/). CONFIG: it says what stands where; the game state is the ledger (vspawn rows made by vox_op). To rebuild the ledger from this list: for each row run  vox_op vspawn <rules dir> <ledger> <id> <model> <x> <level> <z> <face>.
+# EXHIBIT | id | model | x | level | z | face | caption
+EXHIBIT | m_car    | car    | 143 | 6 | 100 | e | The car (D161/D204): 4 x 2 x 2 cells, red body, stepped top. No wheels or windows yet.
+EXHIBIT | m_rocket | rocket | 149 | 6 | 100 | e | The rocket (D207): 1 x 1 x 6 cells, 30 kN, 1500 kg of fuel, real gravity.
