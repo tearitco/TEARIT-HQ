@@ -1,0 +1,83 @@
+# rmmc_fuel (2026-11-30, D202, roadmap Track C step C3): the car burns FUEL. ABSTRACT numbers, all RULE rows (veh_fuel_on, veh_fuel_per_item 20, veh_burn_per_drive 1, veh_tank_max 100). Intent row VFUEL (bag items into the tank) and derived row VBURN (what is left after a drive row with a throttle); the gauge is derived from the ledger, a forged VBURN refuses the ledger (exit 14). veh_fuel_on defaults to 0 in the real rules.pdl, so every older case and ledger is unchanged. Scratch house and ledger only.
+RESULTS | ../results/rmmc_fuel.txt
+CASE | fuel-is-burned-per-drive-and-refilled-from-the-bag
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | sed | -i | s/^RULE \p veh_fuel_on \p 0$/RULE \p veh_fuel_on \p 1/ | $T/h/@.apps/rmmc/vox/rules.pdl
+EXPECT_HAS | h/@.apps/rmmc/vox/rules.pdl | RULE \p veh_fuel_on \p 1 | the scratch rules switch fuel ON (the sed really changed it)
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | c1 | car | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 144 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | car_key | 1 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_EXIT | 0 | seated in the car (D201)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vstate | $T/h/@.apps/rmmc/vox | $T/led.txt | c1
+EXPECT_OUT | fuel=0/100 | HAND: a new car has an empty tank, the gauge is 0 of 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0
+EXPECT_EXIT | 32 | NEGATIVE CONTROL: an empty tank refuses the throttle (32)
+RUN | grep | -c | VDRIVE | $T/led.txt
+EXPECT_OUT_IS | 0 | and the refused drive wrote NOTHING
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 2
+EXPECT_EXIT | 16 | NEGATIVE CONTROL: no fuel in the bag, nothing to put in (16)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | fuel | 3 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 2
+EXPECT_OUT | tank=40 | HAND: 2 items x 20 units = 40
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vstate | $T/h/@.apps/rmmc/vox | $T/led.txt | c1
+EXPECT_OUT | fuel=37/100 | HAND: 40 minus three drive rows x 1 = 37
+RUN | grep | -c | VBURN | $T/led.txt
+EXPECT_OUT_IS | 3 | one derived VBURN row per drive row with a throttle
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 0 | - | 0
+EXPECT_EXIT | 0 | coasting (throttle 0) is allowed
+RUN | grep | -c | VBURN | $T/led.txt
+EXPECT_OUT_IS | 3 | and burns nothing: still 3 VBURN rows
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | fuel | 5 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 5
+EXPECT_EXIT | 33 | NEGATIVE CONTROL: 37 + 5 x 20 = 137 passes the tank maximum 100 (33)
+RUN | cp | $T/led.txt | $T/led2.txt
+RUN | sh | -c | echo "VBURN \p c1 \p 999" >> $T/led2.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led2.txt | asa | car_key | 1 | bag
+EXPECT_EXIT | 14 | NEGATIVE CONTROL: a forged VBURN row (a tank that is not what the drive rows say) refuses the ledger at the next MUTATING verb (read-only verbs do not verify)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vstate | $T/h/@.apps/rmmc/vox | $T/led.txt | c1
+EXPECT_OUT | fuel=37/100 | the honest ledger replays to the same 37
+CASE | fuel-is-off-by-default
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | c1 | car | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 144 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | car_key | 1 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0
+EXPECT_EXIT | 0 | CONTROL: with the real rules.pdl (veh_fuel_on 0) an empty tank does not matter
+RUN | grep | -c | VBURN | $T/led.txt
+EXPECT_OUT_IS | 0 | and no VBURN row is written: older ledgers are byte-compatible
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vstate | $T/h/@.apps/rmmc/vox | $T/led.txt | c1
+EXPECT_OUT | doors=door_l:open | and the vstate line has no fuel field (the old line)
+CASE | sabotage
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/vox/ops/vox_op.c | m/m1.c
+RUN | sed | -i | s/^RULE \p veh_fuel_on \p 0$/RULE \p veh_fuel_on \p 1/ | $T/h/@.apps/rmmc/vox/rules.pdl
+RUN | cp | $T/m/m1.c | $T/m/o1.c
+RUN | sed | -i | s/if (fuel_on \&\& burn > v0->fuel)/if (0 \&\& burn > v0->fuel)/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/m1.c | $T/m/o1.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(the-empty-tank-refusal-removed)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v1.+x | $T/m/m1.c
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | c1 | car | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 144 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | car_key | 1 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/m/v1.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0
+RUN | grep | -c | VDRIVE | $T/led.txt
+EXPECT_OUT_IS | 1 | SABOTAGE-caught: without the empty-tank refusal the mutant drives on nothing (one VDRIVE row) where the real op writes none

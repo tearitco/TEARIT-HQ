@@ -81,6 +81,7 @@ int main(int argc, char **argv) {
         char o2[200]; char *wa[] = { vop, "where", data, led, (char *)actor, NULL }; int incar = run(wa, o2, sizeof o2) == 0 && strstr(o2, " car=") != NULL;
         if (incar) { const char *thr = a1[0] == 's' ? "-100" : "100", *st = a1[0] == 'w' ? "l" : a1[0] == 'e' ? "r" : "-"; char *av[] = { vop, "drive", data, led, (char *)actor, (char *)thr, (char *)st, "0", NULL }; code = run(av, out, sizeof out); }
         else { char *av[] = { vop, "walk", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); } }
+    else if (!strcmp(v, "refuel")) { char nn[16]; snprintf(nn, sizeof nn, "%d", a1[0] ? atoi(a1) : 1); char *av[] = { vop, "refuel", data, led, (char *)actor, nn, NULL }; code = run(av, out, sizeof out); }   /* D202 (C3): fuel items from the bag into the nearest car */
     else if (!strcmp(v, "ride")) { char *av[] = { vop, "ride", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }   /* D201 (C1): one key to get in (nearest car in reach, opens the driver door, sits) and out */
     else if (!strcmp(v, "face")) { char *av[] = { vop, "face", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }
     else if (!strcmp(v, "jump")) { char *av[] = { vop, "jump", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }

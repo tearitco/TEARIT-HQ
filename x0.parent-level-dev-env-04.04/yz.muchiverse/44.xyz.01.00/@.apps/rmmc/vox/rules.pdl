@@ -155,3 +155,8 @@ RULE | veh_fall_max | 1
 RULE | veh_water_max_depth | 0
 RULE | veh_notice | 4
 RULE | turns_drive | 0
+# fuel (D202, roadmap Track C step C3, 2026-11-30): ABSTRACT first (owner: choose by precedent). veh_fuel_on 0 = no fuel needed (every older case and ledger behaves as before); 1 = a drive row with a throttle burns veh_burn_per_drive tank units and an empty tank refuses it (exit 32). One FUEL item (RECIPE fuelrec above: 4 leaves make 6) fills veh_fuel_per_item tank units through `refuel` (exit 33 over veh_tank_max). The gauge is derived from the ledger (VFUEL rows in, VBURN rows out), never stored.
+RULE | veh_fuel_on | 0
+RULE | veh_fuel_per_item | 20
+RULE | veh_burn_per_drive | 1
+RULE | veh_tank_max | 100
