@@ -81,6 +81,8 @@ static int nb_watchdog_cb(JSRuntime *rt, void *opaque) {
 }
 static void nb_watchdog_install(JSRuntime *rt) {
     JS_SetInterruptHandler(rt, nb_watchdog_cb, NULL);
+    const char *tc = getenv("NB_TRACE_CB");
+    if (tc && tc[0] == '1') g_trace_cb = 1;
 }
 static void nb_watchdog_begin(void) {
     g_watchdog_deadline = now_ms() + (uint64_t)nb_budget() * 1000u;
