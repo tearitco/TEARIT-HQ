@@ -1688,7 +1688,7 @@ static int curl_url_to_file(const char *url, const char *out_path) {
     fclose(uf);
     char cmd[PATH_BUF * 2];
     snprintf(cmd, sizeof(cmd),
-        "curl -sL --max-time 8 -A 'Mozilla/5.0 (NNEST network-browser-hq)'"
+        "curl -sL --max-time 8 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'"
         " -b '%s' -c '%s' -o '%s' -K '%s'",
         g_curl_cookie_path, g_curl_cookie_path, out_path, g_curl_url_path);
     return system(cmd) == 0;
@@ -2052,7 +2052,7 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
     fclose(uf);
     char cmd[PATH_BUF * 2];
     snprintf(cmd, sizeof(cmd),
-        "curl -sL --max-time 8 -A 'Mozilla/5.0 (NNEST network-browser-hq)' -o '%s' -K '%s'",
+        "curl -sL --max-time 8 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' -o '%s' -K '%s'",
         raw, cfg);
     if (system(cmd) != 0) return 0;
     struct stat st;
@@ -3839,7 +3839,7 @@ static int run_curl_interruptible(const char *out_path, const char *cfg_path) {
     snprintf(g_curl_hdr_path, sizeof(g_curl_hdr_path), "%s.hdr", out_path);
     if (pid == 0) {
         execlp("curl", "curl", "-sL", "--max-time", "12",
-               "-A", "Mozilla/5.0 (NNEST network-browser-hq)",
+               "-A", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
                "-b", g_curl_cookie_path, "-c", g_curl_cookie_path,
                "-D", g_curl_hdr_path,
                "-o", out_path, "-K", cfg_path, (char *)NULL);
@@ -4305,7 +4305,7 @@ static int ingest_4chan_catalog(const char *page_url) {
     }
     char cmd[PATH_BUF * 2];
     snprintf(cmd, sizeof(cmd),
-        "curl -sL --max-time 12 -A 'Mozilla/5.0 (NNEST network-browser-hq)' -o '%s' -K '%s'",
+        "curl -sL --max-time 12 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' -o '%s' -K '%s'",
         jsonpath, g_curl_url_path);
     if (system(cmd) != 0) return 0;
     FILE *jf = fopen(jsonpath, "r");

@@ -80,7 +80,7 @@ static JSValue nb_el_appendChild(JSContext *ctx, JSValueConst this_val, int argc
                         snprintf(errbuf, sizeof(errbuf), "cannot write curl config");
                     } else {
                         cfg_line(cf, "url", resolved_url);
-                        cfg_line(cf, "user-agent", "Mozilla/5.0 (NNEST network-browser-hq nb-js-worker rung4)");
+                        cfg_line(cf, "user-agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
                         cfg_line(cf, "max-time", "8");
                         fputs("silent\nlocation\nfail\n", cf);
                         {
