@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TEAR-IT Ranch: Chat</title><link rel="stylesheet" href="style.css">
+<style>.chan{display:block;width:100%;text-align:left;margin:3px 0}.chan.on{outline:2px solid var(--gold2)}.msgl{margin:5px 0;padding:5px 8px;border-radius:8px;background:#ffffff66}.msgl.me{background:#d9a44144}.msgl small{color:#7a6540}.tag2{color:#a8322d;font-size:12px}#thread{max-height:420px;overflow:auto;margin-bottom:8px}</style></head><body>
+<div id="hdr"></div><main>
+<div class="card"><h2>Chat on the chain</h2>
+<p>Every message is a <b>signed row on the public chain</b>: only your key can post as you, so a message really is from who it says. <b>But everyone can read everything, forever.</b> Do not write secrets, passwords or private details here.</p>
+<p class="dim">It is slow mail, not live chat: a message reaches the other player after you press <b>Submit</b> in the wallet card and the bot and the site catch up (about 1 to 3 minutes). This page checks for new messages once a minute.</p><div id="chatwho"></div></div>
+<div class="opts">
+ <div class="card"><h3>Conversations</h3><div id="chans"></div>
+  <label>message a player<input id="dmto" maxlength="24" placeholder="their name"></label><button id="dmgo" class="sec">Open conversation</button> <span id="dmmsg"></span></div>
+ <div class="card" style="grid-column:span 2"><h3 id="ctitle"></h3><div id="thread"></div>
+  <label>your message (up to 280 characters)<input id="ctext" maxlength="280" placeholder="say something"></label><button id="csend">Send</button> <span id="cmsg"></span></div>
+ <div class="card"><h3>Wallet and shared world</h3><div id="walbody"></div></div>
+</div></main><script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script>
+TA.header('chat');var $=TA.$,cur=localStorage.getItem('tearit_chan')||'general';
+function me(){return TA.owner()}
+function label(ch){var p=TA.dmPeer(ch,me());return ch==='general'?'General (everyone)':(p?'Direct: '+p:ch)}
+function draw(){var who=me(),h='',cs=TA.channels(who);if(cs.indexOf(cur)<0)cs.push(cur);
+ $('chatwho').innerHTML=who?'You are <b>'+TA.esc(who)+'</b>.':'<span class="dim">Make and unlock a wallet (card below) to send messages. You can read without one.</span>';
+ cs.forEach(function(c){h+='<button class="sec chan'+(c===cur?' on':'')+'" data-ch="'+TA.esc(c)+'">'+TA.esc(label(c))+'</button>'});$('chans').innerHTML=h;
+ $('ctitle').textContent=label(cur);var th=TA.thread(cur),o='';
+ th.forEach(function(m){o+='<div class="msgl'+(m.from===who?' me':'')+'"><b>'+TA.esc(m.from)+'</b> <small>'+new Date(m.ts*1000).toLocaleString()+'</small>'+(m.pending?' <span class="tag2">not on the shared chain yet: press Submit in the wallet card</span>':'')+'<br>'+TA.esc(m.text)+'</div>'});
+ $('thread').innerHTML=o||'<span class="dim">no messages here yet</span>';$('thread').scrollTop=$('thread').scrollHeight;$('csend').disabled=!who}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-ch]');if(b){cur=b.dataset.ch;localStorage.setItem('tearit_chan',cur);draw()}});
+$('csend').onclick=function(){var r=TA.say(cur,$('ctext').value);$('cmsg').textContent=r.ok?'saved on your copy: press Submit in the wallet card so others see it':'refused: '+r.why;$('cmsg').className=r.ok?'ok':'bad';if(r.ok)$('ctext').value='';TA.panel('walbody',draw);draw()};
+$('ctext').onkeydown=function(e){if(e.key==='Enter')$('csend').onclick()};
+$('dmgo').onclick=function(){var n=TA.id($('dmto').value),w=me();if(!w){$('dmmsg').textContent='make a wallet first';return}if(!n||n===w){$('dmmsg').textContent='type another player\'s name';return}
+ var known=(TA.state().keys||{})[n];$('dmmsg').textContent=known?'':'no player called '+n+' on your copy of the chain yet (Sync first); you can still write, they will see it once both of you have synced';cur=TA.dmChannel(w,n);localStorage.setItem('tearit_chan',cur);draw()};
+TA.panel('walbody',draw);draw();
+setInterval(function(){if(document.hidden||!TA.state().signed)return;TA.sync().then(function(r){if(r.ok)draw()}).catch(function(){})},60000);
+</script></body></html>

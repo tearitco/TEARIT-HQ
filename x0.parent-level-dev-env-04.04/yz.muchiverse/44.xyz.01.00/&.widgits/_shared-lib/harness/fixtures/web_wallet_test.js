@@ -52,6 +52,21 @@ async function main() {
   submitAll(A); var bs2 = await B.TA.sync(); check('race-loser-gets-a-refusal-not-the-name', bs2.dropped.map(function (d) { return d.why; }).join(',') + ' ' + (B.TA.state().keys.zed === A.TearWallet.pub()), 'name already taken true');
   // --- bob submits, alice sees bob's pet
   check('bob-hatches', B.TA.act('_ranch', ['PET|fido|blue river words|bob|' + B.TA.ts()]).ok, true); submitAll(B); await A.TA.sync(); check('alice-sees-bobs-pet', Object.keys(A.TA.state().pets).sort().join(','), 'fido,rex');
+  // --- CHAT through the chain: a direct message alice -> bob, spoofing, a stranger in the channel, "sent" tracking
+  var ch = A.TA.dmChannel('alice', 'bob'); check('dm-channel-name-is-the-same-for-both-ends', ch + ' ' + (ch === B.TA.dmChannel('bob', 'alice')), 'dm:alice:bob true');
+  check('alice-says-hello-to-bob', A.TA.say(ch, 'hello bob', 'alice').ok, true);
+  check('the-message-shows-as-pending-on-alices-copy', JSON.stringify(A.TA.thread(ch).map(function (m) { return [m.from, m.text, m.pending]; })), '[["alice","hello bob",true]]');
+  A.TA.markSent(A.TA.unsentRows()); check('sent-rows-are-not-offered-again-but-stay-pending', A.TA.unsentRows().length + ' ' + (A.TA.pendingRows().length > 0) + ' ' + A.TA.submitLinks().length + ' ' + (A.TA.submitLinks(true).length >= 1), '0 true 0 true');
+  A.TA.clearSent(); check('send-them-again-offers-them-again', A.TA.unsentRows().length > 0, true);
+  submitAll(A); await A.TA.sync(); await B.TA.sync();
+  check('bob-reads-it-from-the-shared-chain-and-it-is-not-pending', JSON.stringify(B.TA.thread(ch).map(function (m) { return [m.from, m.text, m.pending]; })), '[["alice","hello bob",false]]');
+  check('the-dm-is-in-bobs-channel-list', B.TA.channels('bob').indexOf(ch) >= 0, true);
+  check('CONTROL a-third-player-does-not-see-the-dm-in-the-channel-list', B.TA.channels('mal').indexOf(ch) < 0, true);
+  check('ATTACK-bob-cannot-post-as-alice', B.TA.say(ch, 'i am alice', 'alice').why, 'the signer does not hold alice');
+  var M = browser(); await M.TearWallet.create('mallory long phrase'); M.localStorage.setItem('tearit_want', 'mal'); await M.TA.claim(); submitAll(M); await M.TA.sync();
+  check('a-stranger-can-write-into-the-channel-but-it-is-signed-as-the-stranger', M.TA.say(ch, 'psst, buy my coin').ok, true); submitAll(M); await A.TA.sync();
+  check('the-stranger-line-is-on-the-chain-but-hidden-from-the-dm-thread', TearChain.messages(A.TA.load(), ch, A.TA.CFG).length + ' ' + A.TA.thread(ch).length, '2 1');
+  check('say-with-no-text-or-a-bad-channel-is-refused', A.TA.say(ch, '   ').why + ' / ' + A.TA.say('a|b', 'x').why, 'type a message / bad channel name');
   // --- locked wallet, wrong passphrase, key file import (carol's browser)
   A.TearWallet.lock(); check('locked-wallet-cannot-act', A.TA.act('_ranch', ['FEED|rex|bread|alice|' + A.TA.ts()]).why, 'your wallet is locked: unlock it on the Home page');
   check('CONTROL wrong-passphrase-refused', await A.TearWallet.unlock('not the passphrase').then(function () { return 'unlocked'; }, function (e) { return e.message; }), 'wrong passphrase or damaged key file');

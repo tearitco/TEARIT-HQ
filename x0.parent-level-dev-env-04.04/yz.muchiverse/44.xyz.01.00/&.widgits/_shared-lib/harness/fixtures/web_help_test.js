@@ -15,12 +15,17 @@ check('limits', [R.maxActive + ' pets', R.maxPets + ' pets', R.cols + ' by ' + R
 var R2 = JSON.parse(JSON.stringify(R)); R2.foods.bread.cost = 7; check('CONTROL changing-the-data-changes-the-help', H.rules(R2, D) !== out && H.rules(R2, D).indexOf('<td>bread</td><td>7 coins</td>') >= 0, true);
 var lo = 99, hi = 0, llo = 999, lhi = 0; for (i = 0; i < 300; i++) { var g = TearChain.genes('words ' + i, 'pet' + i); R.stats.forEach(function (s) { lo = Math.min(lo, g.stats[s]); hi = Math.max(hi, g.stats[s]); }); llo = Math.min(llo, g.life); lhi = Math.max(lhi, g.life); }
 check('stated-stat-range-10-to-30-holds', lo >= 10 && hi <= 30, true); check('stated-lifespan-120-to-180-holds', llo >= 120 && lhi <= 180, true); check('help-text-states-those-ranges', out.indexOf('between 10 and 30') >= 0 && out.indexOf('120 to 180 weeks') >= 0, true);
-var page = rd('help.html'), app = rd('app.js'), idx = rd('index.html'), ranch = rd('ranch.html'), chain = rd('chain.html'), market = rd('market.html');
+var page = rd('help.html'), app = rd('app.js'), idx = rd('index.html'), ranch = rd('ranch.html'), chain = rd('chain.html'), market = rd('market.html'), chat = rd('chat.html');
 check('help-page-exists', page.length > 4000, true);
-['Create wallet', 'Sync with the published world', 'Submit my rows (GitHub)', 'Unlock', 'Lock', 'Download key file', 'Hatch it', 'Faucet', 'Claim my name'].forEach(function (b) { check('button-exists-' + b, (app + idx + ranch).indexOf('>' + b + '<') >= 0 || (app + idx + ranch).indexOf('>' + b + ' ') >= 0 || (app + idx + ranch).indexOf(b + '</button>') >= 0, true); });
+['Create wallet', 'Sync with the published world', 'Submit my rows (GitHub)', 'Unlock', 'Lock', 'Download key file', 'Hatch it', 'Faucet', 'Claim my name', 'Open conversation', 'Send', 'Challenge'].forEach(function (b) { var all = app + idx + ranch + chat; check('button-exists-' + b, all.indexOf('>' + b + '<') >= 0 || all.indexOf('>' + b + ' ') >= 0 || all.indexOf(b + '</button>') >= 0, true); });
 ['Create wallet', 'Sync with the published world', 'Submit my rows (GitHub)', 'Unlock', 'Hatch it', 'Faucet'].forEach(function (b) { check('help-names-' + b, page.indexOf(b) >= 0, true); });
 var re = /href="([^"]+)"/g, m, bad = []; while ((m = re.exec(page))) { var h = m[1]; if (/^https?:/.test(h)) continue; if (h.charAt(0) === '#') { if (page.indexOf('id="' + h.slice(1) + '"') < 0) bad.push(h); } else if (!fs.existsSync(path.join(DOCS, h.split('#')[0]))) bad.push(h); }
 check('every-link-and-anchor-in-help-resolves', bad.join(','), '');
+['Open conversation', 'Pressing <b>Send</b>', 'Chat', 'Test it with a friend', 'Unlock', 'Lock'].forEach(function (b) { check('help-mentions-' + b, page.indexOf(b) >= 0, true); });
+check('the-test-steps-name-what-you-should-see', (page.match(/You should see:/g) || []).length >= 6, true);
+check('chat-page-exists-and-loads-the-app', chat.indexOf('TA.header(\'chat\')') >= 0 && chat.indexOf('app.js') >= 0 && chat.indexOf('wallet.js') >= 0, true);
+check('chat-page-warns-everything-is-public', chat.indexOf('everyone can read everything, forever') >= 0, true);
+check('nav-has-chat', app.indexOf("a('chat.html', 'Chat', 'chat')") >= 0, true);
 check('nav-has-help', app.indexOf("a('help.html', 'Help', 'help')") >= 0, true);
 check('chain-page-has-no-stale-unsigned-instructions', chain.indexOf('<code>TX|from|to|amount|ts|id</code>') < 0 && chain.indexOf('Submit my rows (GitHub)') >= 0, true);
 check('every-page-links-the-help-through-the-nav', ['index.html', 'ranch.html', 'market.html', 'chain.html'].filter(function (f) { return rd(f).indexOf('TA.header(') < 0; }).join(','), '');
