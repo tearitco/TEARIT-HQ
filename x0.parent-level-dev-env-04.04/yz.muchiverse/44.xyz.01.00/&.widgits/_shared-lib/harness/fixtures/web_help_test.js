@@ -12,6 +12,8 @@ for (i = 0; i < R.ranks.length; i++) { k = R.ranks[i]; check('rank-' + k, out.in
 for (k in R.items) check('item-' + k, out.indexOf('<td>' + k + '</td><td>' + R.items[k].cost + ' coins</td>') >= 0, true);
 for (k in R.facilities) check('facility-' + k, out.indexOf('<td>' + k + '</td><td>' + R.facilities[k].base + ' x (level + 1) coins</td><td>top level ' + R.facilities[k].max + '</td>') >= 0, true);
 check('limits', [R.maxActive + ' pets', R.maxPets + ' pets', R.cols + ' by ' + R.rows + ' cells', 'up to ' + D.faucetMax + ' coins', 'once every ' + (D.faucetGap === 3600 ? '1 hour' : D.faucetGap + ' seconds'), 'Tiredness</b> runs from 0 to ' + R.tiredMax].filter(function (s) { return out.indexOf(s) < 0; }).join(','), '');
+var ar = R.arena, src = rd('chain.js'); check('arena-entry-and-rake', [ar.entry + ' coins', ar.rake + ' percent', ar.aiBase + ' to ' + (ar.aiBase + ar.aiSpan - 1)].filter(function (s) { return out.indexOf(s) < 0; }).join(','), ''); for (k in ar.modes) check('arena-mode-' + k, out.indexOf('<td>' + (k === 'ffa' ? 'free for all' : k) + '</td><td>' + (ar.modes[k].min === ar.modes[k].max ? ar.modes[k].max : ar.modes[k].min + ' to ' + ar.modes[k].max) + '</td>') >= 0, true);
+check('the-help-states-the-ffa-split-50-30-20-and-the-code-pays-it', out.indexOf('50 / 30 / 20') >= 0 && src.indexOf('net * 50 / 100') >= 0 && src.indexOf('net * 30 / 100') >= 0 && src.indexOf('net * 20 / 100') >= 0, true);
 var R2 = JSON.parse(JSON.stringify(R)); R2.foods.bread.cost = 7; check('CONTROL changing-the-data-changes-the-help', H.rules(R2, D) !== out && H.rules(R2, D).indexOf('<td>bread</td><td>7 coins</td>') >= 0, true);
 var lo = 99, hi = 0, llo = 999, lhi = 0; for (i = 0; i < 300; i++) { var g = TearChain.genes('words ' + i, 'pet' + i); R.stats.forEach(function (s) { lo = Math.min(lo, g.stats[s]); hi = Math.max(hi, g.stats[s]); }); llo = Math.min(llo, g.life); lhi = Math.max(lhi, g.life); }
 check('stated-stat-range-10-to-30-holds', lo >= 10 && hi <= 30, true); check('stated-lifespan-120-to-180-holds', llo >= 120 && lhi <= 180, true); check('help-text-states-those-ranges', out.indexOf('between 10 and 30') >= 0 && out.indexOf('120 to 180 weeks') >= 0, true);
@@ -25,6 +27,7 @@ check('every-link-and-anchor-in-help-resolves', bad.join(','), '');
 check('the-test-steps-name-what-you-should-see', (page.match(/You should see:/g) || []).length >= 6, true);
 check('chat-page-exists-and-loads-the-app', chat.indexOf('TA.header(\'chat\')') >= 0 && chat.indexOf('app.js') >= 0 && chat.indexOf('wallet.js') >= 0, true);
 check('chat-page-warns-everything-is-public', chat.indexOf('everyone can read everything, forever') >= 0, true);
+check('nav-has-arena', rd('app.js').indexOf("a('arena.html', 'Arena', 'arena')") >= 0 && fs.existsSync(path.join(DOCS, 'arena.html')), true);
 check('nav-has-chat', app.indexOf("a('chat.html', 'Chat', 'chat')") >= 0, true);
 check('nav-has-help', app.indexOf("a('help.html', 'Help', 'help')") >= 0, true);
 check('chain-page-has-no-stale-unsigned-instructions', chain.indexOf('<code>TX|from|to|amount|ts|id</code>') < 0 && chain.indexOf('Submit my rows (GitHub)') >= 0, true);

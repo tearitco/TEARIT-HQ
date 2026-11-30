@@ -31,6 +31,12 @@ var TearHelp = (function () {
       '<li><b>Challenge</b> another pet: both score power minus half tiredness plus a roll; the winner gets a win on its record (no coins move).</li>' +
       '<li><b>Market:</b> List a pet for a price and choose which of YOUR pets receives the money. Anyone can buy it with a pet that has the coins; the pet then changes owner.</li>' +
       '<li><b>Freeze / Thaw</b> moves a pet into or out of storage; <b>Transfer</b> gives a pet to another owner name.</li></ul>';
+    var mk, ar = R.arena; rows = []; for (mk in ar.modes) rows.push([mk === 'ffa' ? 'free for all' : mk, ar.modes[mk].min === ar.modes[mk].max ? String(ar.modes[mk].max) : ar.modes[mk].min + ' to ' + ar.modes[mk].max, mk === '1v1' ? 'the winner takes the pot' : mk === '2v2' ? 'the winning team splits the pot' : 'top three: 50 / 30 / 20 percent']);
+    h += '<h3>The arena (battles for a pot)</h3>' + table(['mode', 'fighters', 'who is paid'], rows) + '<ul>' +
+      '<li>Open an arena, then each owner <b>joins with a pet of their own</b>; joining costs <b>' + ar.entry + ' coins</b> from the pet, paid into the arena\'s pot. <b>Leave</b> gives the entry back until the fight.</li>' +
+      '<li>The house keeps <b>' + ar.rake + ' percent</b> of the pot (the ranch pool); the rest is paid out as above. <b>Fill</b> (arena owner only) puts default fighters in empty chairs: their power is ' + ar.aiBase + ' to ' + (ar.aiBase + ar.aiSpan - 1) + ', fixed by the arena name; a default fighter that wins pays its share to the ranch pool.</li>' +
+      '<li>Any player in the arena can press <b>FIGHT</b>. Each fighter scores power minus half tiredness plus a roll from the pet and the arena name (no luck at fight time: the same chain always replays the same result). Every real fighter gains ' + R.compFat + ' tiredness and ages one week.</li>' +
+      '<li>A pet must not be frozen, retired or at ' + R.tiredMax + ' tiredness to join, and can be in only one open arena at a time.</li></ul>';
     return h;
   }
   var api = { rules: rules, esc: esc };
