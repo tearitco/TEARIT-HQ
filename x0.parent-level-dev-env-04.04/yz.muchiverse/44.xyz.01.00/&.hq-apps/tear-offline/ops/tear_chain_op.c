@@ -1,7 +1,11 @@
 /* tear_chain_op - the C side of the tearit WEB chain (same rules, same bytes as &.hq-apps/tearit-web/docs/chain.js; graded against it by harness case tear_offline).
  * Block line (the pal-chain format): BLOCK|index|prev_hash|nonce|hash|timestamp|miner|tx_list ; hash = SHA-256("index|prev|nonce|tx_list"), N leading hex zeros.
  * Rows in tx_list: TX|from|to|amount|ts|id (balance checked)  MSG|from|channel|text|ts  FAUCET|wallet|amount|ts (<= faucetMax, faucetGap seconds apart per wallet).
- * Reward halves; supply capped. Fork rule: both copies verified, most work wins, a tie keeps the first. No signatures yet (owner 2026-11-24).
+ * Reward halves; supply capped. Fork rule: both copies verified, most work wins, a tie keeps the first.
+ * SIGNED ROWS (2026-11-30, design 16.game/TEAR-IT-WEB-WALLETS-KEYS-AND-ONE-SHARED-CHAIN-DESIGN-2026-11-30.md, same bytes as chain.js): a chain whose block 0 starts with SIGNING|1|<world salt> accepts only
+ *   SIGNED|<pubkey 64 hex>|<nonce>|<sig 128 hex>|<inner row>   (Ed25519 over "chain:<block 0 hash>" 0x00 "<VERB>|<chain id>|<rest of the inner row>|<nonce>", verified with OpenSSL EVP)
+ *   KEY|name|pubkey|ts (inner row: binds a name to the signing key, first claim wins); the signer must hold the row's actor (owner field, or the from wallet of TX/MSG/FAUCET; a pet wallet is held by its owner's key).
+ *   Chains without the SIGNING row are LEGACY and behave exactly as before. merge refuses an unsigned or other-world chain against a signed one. Option: `--initial N` (block reward, the web page uses 50).
  *
  * Usage (every command prints ONE result line on stdout, exit 0 ok / 1 refused / 2 usage; add `--zeros N` anywhere, default 2):
  *   tear_chain_op verify   <file>                      OK height=H tip=<hash> work=W   |   BAD at=I why=<text>
@@ -20,6 +24,7 @@
 #include <unistd.h>
 #include <ctype.h>
 #include <openssl/sha.h>
+#include <openssl/evp.h>
 
 #define MAXW 512
 #define NAMEL 64
@@ -30,7 +35,7 @@ typedef struct { char name[NAMEL]; long bal, last; int has_last; } W;
 typedef struct { W w[MAXW]; int n; } Bal;
 typedef struct { char name[NAMEL], owner[NAMEL], seed[48], payee[NAMEL]; int spec, sx, sy, x, y, stats[6], age, life, fat, frozen, retired, gym, barn, wins, cups, best, items[3], buffT, buffF, pvpW, pvpL, arenaW, arenaL, cap, reserve, nosale; long price; } Pet;
 typedef struct { Pet p[64]; int n; } Pets;
-typedef struct { int ok; long height; double work; char tip[72]; char why[160]; long at; Bal bal; Pets pets; void *ar; char **mf, **mc, **mt; long *mts; int nm; } Ver;
+typedef struct { int ok; long height; double work; char tip[72]; char why[160]; long at; Bal bal; Pets pets; void *ar; char **mf, **mc, **mt; long *mts; int nm; int on; char cid[72]; } Ver;
 
 static void sha_hex(const char *s, char out[65]) { unsigned char d[32]; SHA256((const unsigned char *)s, strlen(s), d); for (int i = 0; i < 32; i++) sprintf(out + 2 * i, "%02x", d[i]); out[64] = 0; }
 static const char ZERO[] = "0000000000000000000000000000000000000000000000000000000000000000";
@@ -68,8 +73,8 @@ static int blocked_cell(int x, int y) { return (x == 1 && y == 1) || (x == 10 &&
 static int cell_free(Pets *P, int x, int y, Pet *self) { if (x < 0 || y < 0 || x >= GCOLS || y >= GROWS || blocked_cell(x, y)) return 0; for (int i = 0; i < P->n; i++) { Pet *q = &P->p[i]; if (q != self && !q->frozen && q->x == x && q->y == y) return 0; } return 1; }
 static void place_pet(Pets *P, Pet *p) { for (int i = 0; i < GCOLS * GROWS; i++) { int x = (p->sx + i) % GCOLS, y = (p->sy + (p->sx + i) / GCOLS) % GROWS; if (cell_free(P, x, y, p)) { p->x = x; p->y = y; return; } } p->x = 0; p->y = 0; }
 static int active_of(Pets *P, const char *o) { int n = 0; for (int i = 0; i < P->n; i++) if (!strcmp(P->p[i].owner, o) && !P->p[i].frozen) n++; return n; }
-static const char *VERBS[25] = { "TX", "MSG", "FAUCET", "PET", "FEED", "TRAIN", "REST", "COMPETE", "UPGRADE", "FREEZE", "THAW", "TRANSFER", "LIST", "UNLIST", "BUY", "BUYITEM", "USEITEM", "GIVEITEM", "CHALLENGE", "ARENA", "JOIN", "LEAVE", "FIGHT", "FILL", "WOPT" };
-static int is_verb(const char *v) { for (int i = 0; i < 25; i++) if (!strcmp(VERBS[i], v)) return 1; return !strcmp(v, "MOVE"); }
+static const char *VERBS[28] = { "SIGNED", "KEY", "SIGNING", "TX", "MSG", "FAUCET", "PET", "FEED", "TRAIN", "REST", "COMPETE", "UPGRADE", "FREEZE", "THAW", "TRANSFER", "LIST", "UNLIST", "BUY", "BUYITEM", "USEITEM", "GIVEITEM", "CHALLENGE", "ARENA", "JOIN", "LEAVE", "FIGHT", "FILL", "WOPT" };
+static int is_verb(const char *v) { for (int i = 0; i < 28; i++) if (!strcmp(VERBS[i], v)) return 1; return !strcmp(v, "MOVE"); }
 static int row_len(const char *v) { static const struct { const char *v; int n; } T[] = { { "FEED", 5 }, { "TRAIN", 5 }, { "REST", 4 }, { "COMPETE", 5 }, { "UPGRADE", 5 }, { "FREEZE", 4 }, { "THAW", 4 }, { "TRANSFER", 5 }, { "LIST", 6 }, { "UNLIST", 4 }, { "BUY", 5 }, { "BUYITEM", 5 }, { "USEITEM", 5 }, { "GIVEITEM", 6 }, { "CHALLENGE", 5 }, { "MOVE", 6 }, { "WOPT", 6 } }; for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) if (!strcmp(T[i].v, v)) return T[i].n; return 0; }
 /* ---- THE ARENA (port of arenaRow in chain.js: same checks in the same order, same reasons, same arithmetic) ---- */
 typedef struct { char name[NAMEL]; int ai, power; } AMem;
@@ -184,10 +189,31 @@ static int split_rows(const char *t, char ***rows) {
 static int fields(char *s, char **f, int max) { int k = 0; f[k++] = s; for (char *p = s; *p && k < max; p++) if (*p == '|') { *p = 0; f[k++] = p + 1; } return k; }
 static void fail(Ver *v, long at, const char *why) { v->ok = 0; v->at = at; snprintf(v->why, sizeof v->why, "%s", why); }
 
+/* ---- signed rows (see the header) ---- */
+typedef struct { int on; char cid[72]; int nk; struct { char name[NAMEL], pub[65]; } k[512]; int nu; char (*used)[100]; } Sig;
+static int lowhex(const char *s, size_t n) { if (strlen(s) != n) return 0; for (; *s; s++) if (!((*s >= '0' && *s <= '9') || (*s >= 'a' && *s <= 'f'))) return 0; return 1; }
+static void unhex(const char *h, unsigned char *o, size_t n) { for (size_t i = 0; i < n; i++) { char two[3] = { h[2 * i], h[2 * i + 1], 0 }; o[i] = (unsigned char)strtol(two, NULL, 16); } }
+static int sign_row_ok(const char *r) { if (strncmp(r, "SIGNING|1|", 10)) return 0; const char *s = r + 10; size_t l = strlen(s); if (l < 4 || l > 40) return 0; for (; *s; s++) if (!((*s >= 'a' && *s <= 'z') || (*s >= '0' && *s <= '9') || *s == '_' || *s == '-')) return 0; return 1; }
+static int nonce_ok(const char *s) { size_t l = strlen(s); if (l < 1 || l > 16) return 0; for (; *s; s++) if (*s < '0' || *s > '9') return 0; return 1; }
+/* Ed25519 over "chain:<cid>" 0x00 "<VERB>|<cid>|<rest>|<nonce>" (the web chain's canonical message; the context and primitive are the house sig_op's) */
+static int ed_ok(const char *pubhex, const char *sighex, const char *cid, const char *inner, const char *nonce) {
+    const char *bar = strchr(inner, '|'); if (!bar || !lowhex(pubhex, 64) || !lowhex(sighex, 128)) return 0;
+    static char msg[8192]; size_t o = 0; int n = snprintf(msg, sizeof msg, "chain:%s", cid); if (n < 0 || (size_t)n >= sizeof msg) return 0; o = (size_t)n + 1;
+    n = snprintf(msg + o, sizeof msg - o, "%.*s|%s|%s|%s", (int)(bar - inner), inner, cid, bar + 1, nonce); if (n < 0 || o + (size_t)n >= sizeof msg) return 0; o += (size_t)n;
+    unsigned char pub[32], sig[64]; unhex(pubhex, pub, 32); unhex(sighex, sig, 64);
+    EVP_PKEY *k = EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, NULL, pub, 32); if (!k) return 0; EVP_MD_CTX *c = EVP_MD_CTX_new(); int ok = 0;
+    if (c && EVP_DigestVerifyInit(c, NULL, NULL, NULL, k) == 1 && EVP_DigestVerify(c, sig, 64, (const unsigned char *)msg, o) == 1) ok = 1;
+    EVP_MD_CTX_free(c); EVP_PKEY_free(k); return ok; }
+static int key_find(Sig *s, const char *name) { for (int i = 0; i < s->nk; i++) if (!strcmp(s->k[i].name, name)) return i; return -1; }
+static const char *owner_key(Sig *s, Pets *P, const char *w) { Pet *p = pet_of(P, w); int i = key_find(s, p ? p->owner : w); return i >= 0 ? s->k[i].pub : NULL; }
+static int nonce_seen(Sig *s, const char *kn) { for (int i = 0; i < s->nu; i++) if (!strcmp(s->used[i], kn)) return 1; return 0; }
+
 static void verify(char *text, Ver *v) {
     memset(v, 0, sizeof *v); v->ok = 1; snprintf(v->tip, 72, "%s", ZERO); v->ar = calloc(1, sizeof(Arenas));
     char err[160]; Blk *bl; long n = parse(text, &bl, err, sizeof err); if (n < 0) { fail(v, 0, err); return; }
-    long minted = 0; char pre[8192]; v->mf = calloc(256, sizeof(char *)); v->mc = calloc(256, sizeof(char *)); v->mt = calloc(256, sizeof(char *)); v->mts = calloc(256, sizeof(long));
+    long minted = 0; char pre[20000]; Sig *S = calloc(1, sizeof(Sig)); S->used = calloc(8192, 100);
+    if (n > 0) { char **r0; int n0 = split_rows(bl[0].txl, &r0); S->on = n0 && sign_row_ok(r0[0]); for (int q = 0; q < n0; q++) free(r0[q]); free(r0); if (S->on) snprintf(S->cid, 72, "%s", bl[0].hash); }
+    v->on = S->on; snprintf(v->cid, 72, "%s", S->cid); v->mf = calloc(256, sizeof(char *)); v->mc = calloc(256, sizeof(char *)); v->mt = calloc(256, sizeof(char *)); v->mts = calloc(256, sizeof(long));
     for (long i = 0; i < n && v->ok; i++) { Blk *b = &bl[i]; v->height = i;
         if (b->index != i) { snprintf(err, sizeof err, "index %ld expected %ld", b->index, i); fail(v, i, err); break; }
         if (strcmp(b->prev, i ? bl[i - 1].hash : ZERO)) { fail(v, i, "prev_hash does not match the tip"); break; }
@@ -195,14 +221,34 @@ static void verify(char *text, Ver *v) {
         if (strcmp(h, b->hash)) { fail(v, i, "hash does not recompute"); break; }
         if (!meets(b->hash, C.zeros)) { fail(v, i, "difficulty not met"); break; }
         char **rows; int nr = split_rows(b->txl, &rows);
-        for (int j = 0; j < nr && v->ok; j++) { char tmp[4096]; snprintf(tmp, sizeof tmp, "%s", rows[j]); char *f[8]; int k = fields(tmp, f, 8);
-            if (!strcmp(f[0], "TX")) { char *e; double amt = k > 3 ? strtod(f[3], &e) : 0; if (k < 4 || !(amt > 0) || floor(amt) != amt) { fail(v, i, "bad amount"); break; }
+        for (int j = 0; j < nr && v->ok; j++) { char tmp[4096], tmp2[4096]; snprintf(tmp, sizeof tmp, "%s", rows[j]); char *f[12]; int k; const char *sg = "";
+            if (!strncmp(rows[j], "SIGNING|", 8)) { if (i != 0 || j != 0 || !sign_row_ok(rows[j])) { fail(v, i, "SIGNING is only the first row of block 0, as SIGNING|1|<world salt>"); break; } continue; }
+            if (S->on && i == 0) { fail(v, i, "block 0 of a signed chain holds only the SIGNING row"); break; }
+            int is_wrap = !strncmp(rows[j], "SIGNED|", 7), is_key = !strncmp(rows[j], "KEY|", 4);
+            if (!S->on && (is_wrap || is_key)) { fail(v, i, "signing is not enabled on this chain"); break; }
+            if (S->on) {
+                if (!is_wrap) { fail(v, i, "unsigned row on a signed chain"); break; }
+                char *w5[5]; int k5 = fields(tmp, w5, 5);
+                if (k5 < 5 || !strchr(w5[4], '|') || !nonce_ok(w5[2])) { fail(v, i, "bad SIGNED row"); break; }
+                char kn[100]; snprintf(kn, sizeof kn, "%.64s:%.16s", w5[1], w5[2]); if (nonce_seen(S, kn)) { fail(v, i, "nonce already used"); break; }
+                if (!ed_ok(w5[1], w5[3], S->cid, w5[4], w5[2])) { fail(v, i, "bad signature"); break; }
+                if (S->nu < 8192) snprintf(S->used[S->nu++], 100, "%s", kn);
+                sg = w5[1]; snprintf(tmp2, sizeof tmp2, "%s", w5[4]); k = fields(tmp2, f, 12);
+                if (!strcmp(f[0], "SIGNED") || !strcmp(f[0], "SIGNING")) { snprintf(err, sizeof err, "a signed row cannot wrap %.20s", f[0]); fail(v, i, err); break; }
+                if (!is_verb(f[0])) { snprintf(err, sizeof err, "unknown row %s", f[0]); fail(v, i, err); break; }
+                if (strcmp(f[0], "KEY")) { const char *w = (!strcmp(f[0], "TX") || !strcmp(f[0], "MSG") || !strcmp(f[0], "FAUCET")) ? f[1] : (k >= 2 ? f[k - 2] : ""); const char *ok = k >= 2 ? owner_key(S, &v->pets, w) : NULL;
+                    if (!ok || strcmp(ok, sg)) { snprintf(err, sizeof err, "the signer does not hold %.60s", w); fail(v, i, err); break; } }
+            } else k = fields(tmp, f, 12);
+            if (!strcmp(f[0], "KEY")) { if (k != 4) { fail(v, i, "bad KEY row"); break; } if (!ok_pet_id(f[1]) || f[1][0] == '_') { fail(v, i, "bad name"); break; } if (strcmp(f[2], sg)) { fail(v, i, "a KEY row must be signed by the key it binds"); break; }
+                if (key_find(S, f[1]) >= 0 || pet_of(&v->pets, f[1])) { fail(v, i, "name already taken"); break; } if (S->nk < 512) { snprintf(S->k[S->nk].name, NAMEL, "%s", f[1]); snprintf(S->k[S->nk].pub, 65, "%s", sg); S->nk++; } }
+            else if (!strcmp(f[0], "TX")) { char *e; double amt = k > 3 ? strtod(f[3], &e) : 0; if (k < 4 || !(amt > 0) || floor(amt) != amt) { fail(v, i, "bad amount"); break; }
                 W *a = wal(&v->bal, f[1]); if (!a || a->bal < (long)amt) { snprintf(err, sizeof err, "insufficient balance for %s", f[1]); fail(v, i, err); break; } a->bal -= (long)amt; W *c = wal(&v->bal, f[2]); if (c) c->bal += (long)amt; }
             else if (!strcmp(f[0], "FAUCET")) { double fa = k > 2 ? atof(f[2]) : 0; long ft = k > 3 ? atol(f[3]) : 0; if (!(fa > 0) || fa > (double)C.fmax) { fail(v, i, "faucet amount over the cap"); break; }
                 W *w = wal(&v->bal, f[1]); if (!w) break; if (w->has_last && ft - w->last < C.fgap) { fail(v, i, "faucet cooldown"); break; } w->last = ft; w->has_last = 1; w->bal += (long)fa; }
             else if (!strcmp(f[0], "MSG")) { if (k != 5) { fail(v, i, "bad MSG row"); break; } if (v->nm < 256) { v->mf[v->nm] = strdup(f[1]); v->mc[v->nm] = strdup(f[2]); v->mt[v->nm] = strdup(f[3]); v->mts[v->nm] = atol(f[4]); v->nm++; } }
             else if (!is_verb(f[0])) { snprintf(err, sizeof err, "unknown row %s", f[0]); fail(v, i, err); break; }
-            else { char wb[160]; const char *rs = ranch_row(&v->bal, &v->pets, (Arenas *)v->ar, f, k, wb); if (rs) { fail(v, i, rs); break; } } }
+            else { char wb[160]; if (S->on && !strcmp(f[0], "PET") && k == 5 && ok_pet_id(f[1]) && f[1][0] != '_' && key_find(S, f[1]) >= 0) { fail(v, i, "name already used"); break; }
+                const char *rs = ranch_row(&v->bal, &v->pets, (Arenas *)v->ar, f, k, wb); if (rs) { fail(v, i, rs); break; } } }
         for (int j = 0; j < nr; j++) { free(rows[j]); }
         free(rows); if (!v->ok) break;
         long r = reward(i); if (minted + r > C.supply) r = C.supply - minted; minted += r; W *m = wal(&v->bal, b->miner); if (m) m->bal += r; v->work += pow(16, C.zeros); }
@@ -211,10 +257,10 @@ static void verify(char *text, Ver *v) {
 
 static int do_mine(const char *file, const char *miner, long ts, char **rows, int nr, long *idx_out, long *tries_out) {
     size_t n; char *t = slurp(file, &n); if (!t) { t = strdup(""); } char *copy = strdup(t); Blk *bl; char err[160]; long nb = parse(copy, &bl, err, sizeof err); if (nb < 0) return 1;
-    char prev[72]; snprintf(prev, 72, "%s", nb ? bl[nb - 1].hash : ZERO); char txl[8192] = ""; for (int i = 0; i < nr; i++) { if (i) strcat(txl, ";"); strncat(txl, rows[i], sizeof txl - strlen(txl) - 1); }
-    char pre[9000], h[65]; long nonce; for (nonce = 0; nonce < 4000000; nonce++) { snprintf(pre, sizeof pre, "%ld|%s|%ld|%s", nb, prev, nonce, txl); sha_hex(pre, h); if (meets(h, C.zeros)) break; }
+    char prev[72]; snprintf(prev, 72, "%s", nb ? bl[nb - 1].hash : ZERO); char txl[16384] = ""; for (int i = 0; i < nr; i++) { if (i) strcat(txl, ";"); strncat(txl, rows[i], sizeof txl - strlen(txl) - 1); }
+    char pre[17000], h[65]; long nonce; for (nonce = 0; nonce < 4000000; nonce++) { snprintf(pre, sizeof pre, "%ld|%s|%ld|%s", nb, prev, nonce, txl); sha_hex(pre, h); if (meets(h, C.zeros)) break; }
     if (nonce >= 4000000) return 1;
-    char line[10000]; snprintf(line, sizeof line, "BLOCK|%ld|%s|%ld|%s|%ld|%s|%s\n", nb, prev, nonce, h, ts, miner, txl);
+    char line[18000]; snprintf(line, sizeof line, "BLOCK|%ld|%s|%ld|%s|%ld|%s|%s\n", nb, prev, nonce, h, ts, miner, txl);
     char *nt = malloc(strlen(t) + strlen(line) + 1); strcpy(nt, t); strcat(nt, line); Ver v; verify(nt, &v); if (!v.ok) { snprintf(err, sizeof err, "%s", v.why); fprintf(stderr, "refused: %s\n", err); return 1; }
     FILE *f = fopen(file, "a"); if (!f) return 1; fputs(line, f); fclose(f); *idx_out = nb; *tries_out = nonce + 1; return 0; }
 
@@ -246,7 +292,7 @@ static int desk_write(Ver *v, const char *page, const char *dir, const char *atl
 static int ok_id(const char *s) { size_t l = strlen(s); if (!l || l >= NAMEL) return 0; for (; *s; s++) if (!(isalnum((unsigned char)*s) || *s == '_' || *s == '-')) return 0; return 1; }
 
 int main(int argc, char **argv) {
-    char *av[64]; int ac = 0; for (int i = 1; i < argc && ac < 64; i++) { if (!strcmp(argv[i], "--zeros") && i + 1 < argc) { C.zeros = atoi(argv[++i]); continue; } av[ac++] = argv[i]; }
+    char *av[64]; int ac = 0; for (int i = 1; i < argc && ac < 64; i++) { if (!strcmp(argv[i], "--zeros") && i + 1 < argc) { C.zeros = atoi(argv[++i]); continue; } if (!strcmp(argv[i], "--initial") && i + 1 < argc) { C.initial = atol(argv[++i]); continue; } av[ac++] = argv[i]; }
     if (ac < 2) { fprintf(stderr, "usage: tear_chain_op verify|balance|mine|apply|merge|messages|tail <file> ...\n"); return 2; }
     const char *cmd = av[0], *file = av[1]; size_t n; Ver v;
     if (!strcmp(cmd, "verify") || !strcmp(cmd, "balance") || !strcmp(cmd, "messages") || !strcmp(cmd, "tail") || !strcmp(cmd, "pets") || !strcmp(cmd, "arenas") || !strcmp(cmd, "desk") || !strcmp(cmd, "wopts")) {
@@ -264,7 +310,7 @@ int main(int argc, char **argv) {
     if (!strcmp(cmd, "apply")) { if (ac < 5 || !ok_id(av[2])) return 2; size_t rn; char *rt = slurp(av[4], &rn); if (!rt) return 2; char *good[20]; int ng = 0, nbad = 0; long ts = atol(av[3]), idx, tries;
         char *tmpf = strdup("/tmp/tear_chain_apply.XXXXXX"); int fd = mkstemp(tmpf); if (fd < 0) return 2; close(fd);
         for (char *p = rt; *p;) { char *e = strchr(p, '\n'); if (e) *e = 0; while (isspace((unsigned char)*p)) p++; size_t l = strlen(p); while (l && isspace((unsigned char)p[l - 1])) p[--l] = 0;
-            if (ng + nbad < 20 && l) { int okrow = (!strncmp(p, "TX|", 3) || !strncmp(p, "MSG|", 4) || !strncmp(p, "FAUCET|", 7)) && l <= 400 && !strchr(p, ';');
+            if (ng + nbad < 20 && l) { int okrow = (!strncmp(p, "TX|", 3) || !strncmp(p, "MSG|", 4) || !strncmp(p, "FAUCET|", 7) || !strncmp(p, "SIGNED|", 7)) && l <= 700 && !strchr(p, ';');
                 if (!okrow) nbad++; else { size_t cn; char *cur = slurp(file, &cn); FILE *f = fopen(tmpf, "w"); if (cur) fputs(cur, f); fclose(f); char *rows[21]; for (int i = 0; i < ng; i++) rows[i] = good[i]; rows[ng] = p;
                     if (do_mine(tmpf, av[2], ts, rows, ng + 1, &idx, &tries)) nbad++; else good[ng++] = p; } }
             if (!e) { break; }
@@ -272,6 +318,6 @@ int main(int argc, char **argv) {
         remove(tmpf); int mined = 0; if (ng) { if (!do_mine(file, av[2], ts, good, ng, &idx, &tries)) mined = 1; }
         printf("APPLIED accepted=%d rejected=%d mined=%d\n", ng, nbad, mined); return 0; }
     if (!strcmp(cmd, "merge")) { if (ac < 4) return 2; size_t na, nb2; char *a = slurp(file, &na); if (!a) a = strdup(""); char *b = slurp(av[2], &nb2); if (!b) b = strdup(""); char *ak = strdup(a), *bk = strdup(b); Ver va, vb; verify(a, &va); verify(b, &vb);
-        const char *win, *why; if (!va.ok && !vb.ok) { printf("REFUSED neither copy verifies\n"); return 1; } if (!vb.ok) { win = "a"; why = "b rejected"; } else if (!va.ok) { win = "b"; why = "a rejected"; } else if (vb.work > va.work) { win = "b"; why = "more work"; } else { win = "a"; why = va.work == vb.work ? "tie keeps a" : "more work"; }
+        const char *win, *why; if (!va.ok && !vb.ok) { printf("REFUSED neither copy verifies\n"); return 1; } if (!vb.ok) { win = "a"; why = "b rejected"; } else if (!va.ok) { win = "b"; why = "a rejected"; } else if (va.height > 0 && va.on && !vb.on) { win = "a"; why = "b rejected: an unsigned chain can never replace a signed one"; } else if (va.height > 0 && va.on && vb.height > 0 && strcmp(va.cid, vb.cid)) { win = "a"; why = "b rejected: a different world (other block 0)"; } else if (va.height > 0 && !va.on && vb.on) { win = "b"; why = "a signed chain replaces an unsigned save (keep the old text yourself)"; } else if (vb.work > va.work) { win = "b"; why = "more work"; } else { win = "a"; why = va.work == vb.work ? "tie keeps a" : "more work"; }
         FILE *f = fopen(av[3], "w"); if (!f) return 1; fputs(*win == 'a' ? ak : bk, f); fclose(f); printf("MERGE winner=%s reason=%s\n", win, why); return 0; }
     fprintf(stderr, "unknown command %s\n", cmd); return 2; }
