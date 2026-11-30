@@ -160,3 +160,24 @@ RULE | veh_fuel_on | 0
 RULE | veh_fuel_per_item | 20
 RULE | veh_burn_per_drive | 1
 RULE | veh_tank_max | 100
+# ROCKET (D207, 2026-11-30, owner: "hop and land, orbit asap, using fuel, real gravity, from 2d platformer/jumping"): a rocket is a D161 vehicle (same rows, ride, refuel, drive) whose model has a THRUSTER row. The flight is one integer step (ops/rocket_phys.inc, tested alone by ops/rocket_phys_op): the platformer law (velocity += acceleration x dt, position += velocity x dt) on a round planet with real gravity g(r) = g0 (R/r)^2 and thrust split by the pitch; the fuel burn is DERIVED, thrust x dt / (isp x g0), and the mass falls as it burns. The planet is a SMALL one (radius 600 km, surface gravity the same 9.81 m/s2): circular orbit at 100 km is 2246 m/s, the planet is a game planet, not Earth (Earth would need 7800 m/s and 3x more fuel).
+# THRUSTER | model | part | force N | isp s          TANK | model | max units | grams per unit | units per fuel item (here 1 unit = 1 gram: 1500 kg of fuel, one FUEL item = 20 kg)
+RULE | planet_radius_m | 600000
+RULE | rocket_land_mms | 3000
+RULE | rocket_orbit_min_alt_m | 20000
+RULE | rocket_pitch_step_deg | 5
+RULE | rocket_rows_max | 600
+RULE | rocket_key_rows | 50
+MODEL | rocket | 1 | 1 | 6
+# dry mass = density x volume: hull 312 kg, tank shell 162, engine 216, nose cone 27, seat 12, door 27 = 756 kg
+PART | rocket | hull    | chassis | steel  | 40 | -
+PART | rocket | shell   | chassis | alloy  | 60 | -
+PART | rocket | engine  | engine  | iron   | 30 | -
+PART | rocket | cone    | chassis | alloy  | 10 | -
+PART | rocket | seat_l  | seat    | fabric | 20 | -
+PART | rocket | door_l  | door    | alloy  | 10 | -
+ENGINE | rocket | engine | 0 | 0
+THRUSTER | rocket | engine | 30000 | 300
+TANK | rocket | 1500000 | 1 | 20000
+SEAT | rocket | driver | seat_l | 0 | 0 | door_l | driver
+DOOR | rocket | door_l | l | -

@@ -18,6 +18,11 @@
 #include <unistd.h>
 static int known(const char *v) {
     return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot"); }
+static int rule_int(const char *dir, const char *key, int def) {   /* one number of the vox rules.pdl (RULE | key | value), def when absent: the keys read it, the rule is data (D207) */
+    char p[PATH_MAX + 32], l[300]; snprintf(p, sizeof p, "%s/rules.pdl", dir); FILE *f = fopen(p, "r"); if (!f) return def; int v = def;
+    while (fgets(l, sizeof l, f)) { char k[64], n[16]; if (sscanf(l, " RULE | %63[^| ] | %15s", k, n) == 2 && !strcmp(k, key)) { v = atoi(n); break; } }
+    fclose(f); return v;
+}
 static int run(char *const av[], char *out, size_t osz) {
     int p[2]; if (pipe(p)) return 2; pid_t c = fork(); if (c < 0) return 2;
     if (c == 0) { alarm(20); dup2(p[1], 1); dup2(p[1], 2); close(p[0]); close(p[1]); execv(av[0], av); _exit(127); }
@@ -79,7 +84,14 @@ int main(int argc, char **argv) {
         else { char my[32]; snprintf(my, sizeof my, "%d", top + 1); char *av[] = { vop, "move", data, led, (char *)actor, gx, my, gz, NULL }; code = run(av, out, sizeof out); } }
     else if (!strcmp(v, "walk")) {   /* D201 (C1): in a car the arrow keys DRIVE: up = throttle 100, down = throttle -100 (brakes, then reverses), left or right = throttle 100 with a steer; on foot it is the walk it always was */
         char o2[200]; char *wa[] = { vop, "where", data, led, (char *)actor, NULL }; int incar = run(wa, o2, sizeof o2) == 0 && strstr(o2, " car=") != NULL;
-        if (incar) { const char *thr = a1[0] == 's' ? "-100" : "100", *st = a1[0] == 'w' ? "l" : a1[0] == 'e' ? "r" : "-"; char *av[] = { vop, "drive", data, led, (char *)actor, (char *)thr, (char *)st, "0", NULL }; code = run(av, out, sizeof out); }
+        if (incar) {
+            char vid[32] = "", vo[600] = ""; const char *cp = strstr(o2, " car="); snprintf(vid, sizeof vid, "%.30s", cp + 5); vid[strcspn(vid, " \n")] = 0;
+            { char *vs[] = { vop, "vstate", data, led, vid, NULL }; run(vs, vo, sizeof vo); }
+            if (strstr(vo, " flight=1")) {   /* D207: a ROCKET (a model with a thruster): up = full thrust for RULE rocket_key_rows steps, down = engine off for as many (coast), left or right = pitch the nose one step, one step of time */
+                char rows[16] = "1", *thr = "0", *st = "-"; int nr = rule_int(data, "rocket_key_rows", 50);
+                if (a1[0] == 'n') { thr = "100"; snprintf(rows, sizeof rows, "%d", nr); } else if (a1[0] == 's') snprintf(rows, sizeof rows, "%d", nr); else st = a1[0] == 'w' ? "l" : "r";
+                char *av[] = { vop, "drive", data, led, (char *)actor, thr, st, "0", rows, NULL }; code = run(av, out, sizeof out); }
+            else { const char *thr = a1[0] == 's' ? "-100" : "100", *st = a1[0] == 'w' ? "l" : a1[0] == 'e' ? "r" : "-"; char *av[] = { vop, "drive", data, led, (char *)actor, (char *)thr, (char *)st, "0", NULL }; code = run(av, out, sizeof out); } }
         else { char *av[] = { vop, "walk", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); } }
     else if (!strcmp(v, "refuel")) { char nn[16]; snprintf(nn, sizeof nn, "%d", a1[0] ? atoi(a1) : 1); char *av[] = { vop, "refuel", data, led, (char *)actor, nn, NULL }; code = run(av, out, sizeof out); }   /* D202 (C3): fuel items from the bag into the nearest car */
     else if (!strcmp(v, "ride")) { char *av[] = { vop, "ride", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }   /* D201 (C1): one key to get in (nearest car in reach, opens the driver door, sits) and out */

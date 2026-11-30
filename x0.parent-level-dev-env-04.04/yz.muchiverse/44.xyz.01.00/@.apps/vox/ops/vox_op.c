@@ -58,7 +58,7 @@ typedef struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } Box;
 #define MAXF 512
 typedef struct { int x, y, z, start; } Ent;   /* a burning cell or a flowing-water cell: where it is and the TURN it began */
 #define MAXV 4
-typedef struct { char id[NM], model[NM]; int x, y, z, cd; char dir; long v, rem; int dst[8]; long fuel; } Veh;   /* a vehicle of the fold (D178): cell of the rear-left corner, heading, speed (um/s), the sub-cell remainder (um), the turn cooldown, door states (0 locked, 1 closed, 2 open) */
+typedef struct { char id[NM], model[NM]; int x, y, z, cd; char dir; long v, rem; int dst[8]; long fuel; long alt, vr, vt, down; int pitch, fst; } Veh;   /* a vehicle of the fold (D178): cell of the rear-left corner, heading, speed (um/s), the sub-cell remainder (um), the turn cooldown, door states (0 locked, 1 closed, 2 open) */
 typedef struct { Actor a[MAXA]; int na; Veh v[MAXV]; int nv; Cell c[MAXC]; int nc; Dmg d[MAXC]; int nd; int turn; Ent fire[MAXF]; int nf; Ent flow[MAXF]; int nfl; char bdo[64]; } W;   /* bdo = open state of each building DOOR cell (D181), folded from BDOOR rows */
 
 static FILE *OUT; /* stdout, or /dev/null while verify and replay re-run verbs */
@@ -75,6 +75,43 @@ typedef struct { char id[NM]; int l, w, h; } Mdl; static Mdl MD[4]; static int n
 typedef struct { char model[NM], id[NM], kind[NM], mat[NM], att[NM]; int vol; } Part; static Part PT[48]; static int npt;
 typedef struct { char model[NM], part[NM]; int steered, driven; } Axl; static Axl AX[8]; static int nax;
 typedef struct { char model[NM], part[NM]; int power, fmax; } Eng; static Eng EN[4]; static int nen;
+/* D207: THRUSTER | model | part | force N | isp s  (a rocket engine: the burn is DERIVED, thrust / (isp x g0)) and TANK | model | max units | grams per unit | units per fuel item (a model with no TANK row uses RULE veh_tank_max, massless abstract fuel, RULE veh_fuel_per_item: the car, D202) */
+typedef struct { char model[NM], part[NM]; long force_N; int isp; } Thr; static Thr TH[4]; static int nth;
+typedef struct { char model[NM]; long max, gpu, per_item; } Tnk; static Tnk TK[4]; static int ntk;
+/* ROCKET PHYSICS (D207): the flight of a rocket as ONE integer step, pure (no I/O, no libm), inline in vox_op because it has ONE consumer (house rule); its harness face is the read-only verb `flight`.
+ * The model is the platformer integrator on a round planet (Newton, polar coordinates around the centre): velocity += acceleration x dt, position += velocity x dt (semi-implicit Euler: the new velocity moves the body, which keeps an orbit closed), the SAME law a 2D platformer jump uses; gravity is real, g(r) = g0 (R / r)^2.
+ * Radial (up) and tangential (along the ground) channels, r = R + alt:   a_r = F_r / m - g(r) + v_t^2 / r      a_t = F_t / m - v_r v_t / r      with the thrust split by the pitch (0 = straight up, 90 = along the ground): F_r = F cos, F_t = F sin.
+ * Units, all integers: mass g, force micronewton (g x mm/s2 = uN), acceleration and speed in mm/s2 and mm/s, altitude and ground distance in micrometres, time ms, pitch degrees. (1 mm/s x 1 ms = 1 um.)
+ * Status st: 0 on the ground (the pad, or landed), 1 in flight, 2 WRECKED (touched down faster than land_mms in either channel), 3 in ORBIT (bound, and the lowest point of the ellipse stays above the surface by orbit_alt_um: computed with long double, a yes/no only).
+ * On the ground the surface pushes back: no sinking and no sliding, so a rocket with less thrust than weight stays put. */
+typedef struct { long R_um, g0_mms2, dt_ms, land_mms, orbit_alt_um; } RkP;
+typedef struct { long alt_um, vr, vt, down_um; int pitch, st; } RkS;
+static const long RK_SIN6[91] = {0,17452,34899,52336,69756,87156,104528,121869,139173,156434,173648,190809,207912,224951,241922,258819,275637,292372,309017,325568,342020,358368,374607,390731,406737,422618,438371,453990,469472,484810,500000,515038,529919,544639,559193,573576,587785,601815,615661,629320,642788,656059,669131,681998,694658,707107,719340,731354,743145,754710,766044,777146,788011,798636,809017,819152,829038,838671,848048,857167,866025,874620,882948,891007,898794,906308,913545,920505,927184,933580,939693,945519,951057,956305,961262,965926,970296,974370,978148,981627,984808,987688,990268,992546,994522,996195,997564,998630,999391,999848,1000000};   /* sin(deg) x 1e6 */
+static long rk_div(long a, long b) { return (a >= 0 ? a + b / 2 : a - b / 2) / b; }   /* round to nearest, half away from zero: no drift from truncation */
+static long rk_sin6(int d) { if (d < 0) d = 0; if (d > 90) d = 90; return RK_SIN6[d]; }
+static long rk_cos6(int d) { if (d < 0) d = 0; if (d > 90) d = 90; return RK_SIN6[90 - d]; }
+static long double rk_sqrtl(long double x) { if (x <= 0) return 0; long double g = x > 1 ? x / 2 : 1; for (int i = 0; i < 200; i++) { long double n = (g + x / g) / 2; if (n == g) break; g = n; } return g; }
+static int rk_orbit(const RkP *p, const RkS *s) {   /* bound, and periapsis clear of the surface by orbit_alt_um */
+    long double R = (long double)p->R_um / 1000.0L, r = ((long double)p->R_um + (long double)s->alt_um) / 1000.0L, mu = (long double)p->g0_mms2 * R * R;
+    long double v2 = (long double)s->vr * s->vr + (long double)s->vt * s->vt, eps = v2 / 2 - mu / r, h = r * (long double)s->vt;
+    if (eps >= 0 || s->alt_um <= 0) return 0;
+    long double disc = mu * mu + 2 * eps * h * h; if (disc < 0) disc = 0;
+    long double rp = (-mu + rk_sqrtl(disc)) / (2 * eps);   /* mm: the smaller root */
+    return rp * 1000.0L >= (long double)p->R_um + (long double)p->orbit_alt_um;
+}
+static void rk_step(const RkP *p, RkS *s, long F_uN, long mass_g) {
+    long R_mm = p->R_um / 1000, r_mm = (p->R_um + s->alt_um) / 1000;
+    long Fr = F_uN * rk_cos6(s->pitch) / 1000000, Ft = F_uN * rk_sin6(s->pitch) / 1000000;
+    long g = (long)(((__int128)p->g0_mms2 * R_mm * R_mm + (__int128)r_mm * r_mm / 2) / ((__int128)r_mm * r_mm));   /* g0 (R/r)^2 exactly: no truncation drift */
+    long ar = rk_div(Fr, mass_g) - g + rk_div(s->vt * s->vt, r_mm), at = rk_div(Ft, mass_g) - rk_div(s->vr * s->vt, r_mm);
+    if (s->alt_um <= 0 && ar <= 0) { s->alt_um = 0; s->vr = 0; s->vt = 0; s->st = s->st == 2 ? 2 : 0; return; }   /* the ground holds it */
+    s->vr += rk_div(ar * p->dt_ms, 1000); s->vt += rk_div(at * p->dt_ms, 1000); s->alt_um += s->vr * p->dt_ms; s->down_um += s->vt * p->dt_ms * R_mm / r_mm;
+    if (s->alt_um <= 0) { s->alt_um = 0; long avr = s->vr < 0 ? -s->vr : s->vr, avt = s->vt < 0 ? -s->vt : s->vt; s->st = (avr <= p->land_mms && avt <= p->land_mms) ? 0 : 2; s->vr = 0; s->vt = 0; return; }
+    s->st = rk_orbit(p, s) ? 3 : 1;
+}
+
+static Thr *thr_of(const char *model) { for (int i = 0; i < nth; i++) if (!strcmp(TH[i].model, model)) return &TH[i]; return NULL; }
+static Tnk *tnk_of(const char *model) { for (int i = 0; i < ntk; i++) if (!strcmp(TK[i].model, model)) return &TK[i]; return NULL; }
 typedef struct { char model[NM], id[NM], part[NM], door[NM], role[NM]; int f, r; } Seatd; static Seatd SD[8]; static int nsd;
 typedef struct { char model[NM], id[NM], key[NM]; char side; } Doord; static Doord DR[8]; static int ndr;
 #define OBZ (1 << 20)
@@ -144,6 +181,8 @@ static int load_data(const char *dir) {
         else if (n >= 7 && !strcmp(f[0], "PART") && npt < 48) { Part *p = &PT[npt++]; snprintf(p->model, NM, "%s", f[1]); snprintf(p->id, NM, "%s", f[2]); snprintf(p->kind, NM, "%s", f[3]); snprintf(p->mat, NM, "%s", f[4]); p->vol = atoi(f[5]); snprintf(p->att, NM, "%s", f[6]); }
         else if (n >= 5 && !strcmp(f[0], "AXLE") && nax < 8) { Axl *x = &AX[nax++]; snprintf(x->model, NM, "%s", f[1]); snprintf(x->part, NM, "%s", f[2]); x->steered = atoi(f[3]); x->driven = atoi(f[4]); }
         else if (n >= 5 && !strcmp(f[0], "ENGINE") && nen < 4) { Eng *e = &EN[nen++]; snprintf(e->model, NM, "%s", f[1]); snprintf(e->part, NM, "%s", f[2]); e->power = atoi(f[3]); e->fmax = atoi(f[4]); }
+        else if (n >= 5 && !strcmp(f[0], "THRUSTER") && nth < 4) { Thr *t = &TH[nth++]; snprintf(t->model, NM, "%s", f[1]); snprintf(t->part, NM, "%s", f[2]); t->force_N = atol(f[3]); t->isp = atoi(f[4]); }
+        else if (n >= 5 && !strcmp(f[0], "TANK") && ntk < 4) { Tnk *t = &TK[ntk++]; snprintf(t->model, NM, "%s", f[1]); t->max = atol(f[2]); t->gpu = atol(f[3]); t->per_item = atol(f[4]); }
         else if (n >= 8 && !strcmp(f[0], "SEAT") && nsd < 8) { Seatd *s = &SD[nsd++]; snprintf(s->model, NM, "%s", f[1]); snprintf(s->id, NM, "%s", f[2]); snprintf(s->part, NM, "%s", f[3]); s->f = atoi(f[4]); s->r = atoi(f[5]); snprintf(s->door, NM, "%s", f[6]); snprintf(s->role, NM, "%s", f[7]); }
         else if (n >= 5 && !strcmp(f[0], "DOOR") && ndr < 8) { Doord *d = &DR[ndr++]; snprintf(d->model, NM, "%s", f[1]); snprintf(d->id, NM, "%s", f[2]); d->side = f[3][0]; snprintf(d->key, NM, "%s", f[4]); }
         else if (n >= 3 && !strcmp(f[0], "DAYLIGHT") && ndl < MAXD) { snprintf(DL[ndl].k, NM, "%s", f[1]); DL[ndl++].v = atoi(f[2]); } }
@@ -174,6 +213,8 @@ static int load_data(const char *dir) {
     return 0;
 }
 static int R(const char *k) { for (int i = 0; i < nr; i++) if (!strcmp(RU[i].k, k)) return RU[i].v; fprintf(stderr, "missing rule %s\n", k); exit(9); }
+static long tank_pi(const char *model) { Tnk *t = tnk_of(model); return t ? t->per_item : R("veh_fuel_per_item"); }   /* D207: fuel units one FUEL item makes, per model */
+static long tank_max(const char *model) { Tnk *t = tnk_of(model); return t ? t->max : R("veh_tank_max"); }
 static int R0(const char *k) { for (int i = 0; i < nr; i++) if (!strcmp(RU[i].k, k)) return RU[i].v; return 0; }   /* an OPTIONAL rule: absent = 0 (D203: a rules.pdl written before veh_fuel_on existed keeps its cars driving, fuel off) */
 static Blk *blk(const char *kind) { for (int i = 0; i < nb; i++) if (!strcmp(BL[i].kind, kind)) return &BL[i]; return NULL; }
 static Rcp *rcp(const char *k) { for (int i = 0; i < nrc; i++) if (!strcmp(RC[i].k, k)) return &RC[i]; return NULL; }
@@ -250,7 +291,8 @@ static void fold_rows(W *w, FILE *L) {   /* the row loop alone: folds from L's C
             if (di >= 0) { v->dst[door_slot(v->model, di)] = 2; } /* getting out opens the door by itself */
             if (a) { a->rveh[0] = 0; a->rseat[0] = 0; } }
         else if (n >= 9 && !strcmp(f[0], "VPOS")) { Veh *v = veh_find(w, f[1]); if (v) { v->x = atoi(f[2]); v->y = atoi(f[3]); v->z = atoi(f[4]); v->dir = f[5][0]; v->v = atol(f[6]); v->rem = atol(f[7]); v->cd = atoi(f[8]); } }
-        else if (n >= 4 && !strcmp(f[0], "VFUEL")) { Actor *a = actor(w, f[1], 1); Veh *v = veh_find(w, f[2]); int *c = a ? bag(a, "fuel", 0) : NULL; if (c) *c -= atoi(f[3]); if (v) v->fuel += atol(f[3]) * R("veh_fuel_per_item"); }   /* D202: refuelling moves bag items into the tank */
+        else if (n >= 4 && !strcmp(f[0], "VFUEL")) { Actor *a = actor(w, f[1], 1); Veh *v = veh_find(w, f[2]); int *c = a ? bag(a, "fuel", 0) : NULL; if (c) *c -= atoi(f[3]); if (v) v->fuel += atol(f[3]) * tank_pi(v->model); }
+        else if (n >= 8 && !strcmp(f[0], "VFLY")) { Veh *v = veh_find(w, f[1]); if (v) { v->alt = atol(f[2]); v->vr = atol(f[3]); v->vt = atol(f[4]); v->down = atol(f[5]); v->pitch = atoi(f[6]); v->fst = atoi(f[7]); } }   /* D207: derived, the flight state after a drive row of a rocket */   /* D202: refuelling moves bag items into the tank */
         else if (n >= 3 && !strcmp(f[0], "VBURN")) { Veh *v = veh_find(w, f[1]); if (v) v->fuel = atol(f[2]); }   /* D202: derived, what is left after a drive row */
         else if (n >= 7 && !strcmp(f[0], "RIDE")) { Actor *a = actor(w, f[1], 1); if (a) { a->x = atoi(f[4]); a->y = atoi(f[5]); a->z = atoi(f[6]); a->has = 1; } }
         else if (n >= 5 && !strcmp(f[0], "LAND")) { Actor *a = actor(w, f[1], 1); if (a) { a->x = atoi(f[2]); a->y = atoi(f[3]); a->z = atoi(f[4]); a->has = 1; } }
@@ -676,8 +718,8 @@ static int v_vfuel(W *w, FILE *L, const char *an, const char *vid, int n) {
     Veh *v = veh_find(w, vid); Seatd *s = v ? seat_find(v->model, "driver") : NULL; int dx, dz; if (!s || door_cell(v, s, &dx, &dz) < 0) { fprintf(stderr, "refused: no such car\n"); return 13; }
     if (!in_reach(a, dx, v->y, dz, R("veh_enter_reach")) && !(a->rveh[0] && !strcmp(a->rveh, vid))) { fprintf(stderr, "refused: out of reach of the car\n"); return 12; }
     int *c = bag(a, "fuel", 0); if (!c || *c < n) { fprintf(stderr, "refused: need %d fuel\n", n); return 16; }
-    if (v->fuel + (long)n * R("veh_fuel_per_item") > R("veh_tank_max")) { fprintf(stderr, "refused: the tank would overflow\n"); return 33; }
-    char o[200]; snprintf(o, sizeof o, "VFUEL | %s | %s | %d\n", an, vid, n); commit(L, o); fprintf(OUT, "fuelled=%s tank=%ld\n", vid, v->fuel + (long)n * R("veh_fuel_per_item")); return 0;
+    if (v->fuel + (long)n * tank_pi(v->model) > tank_max(v->model)) { fprintf(stderr, "refused: the tank would overflow\n"); return 33; }
+    char o[200]; snprintf(o, sizeof o, "VFUEL | %s | %s | %d\n", an, vid, n); commit(L, o); fprintf(OUT, "fuelled=%s tank=%ld\n", vid, v->fuel + (long)n * tank_pi(v->model)); return 0;
 }
 static int v_refuel(W *w, FILE *L, const char *an, int n) {
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
@@ -704,17 +746,37 @@ static int v_vexit(W *w, FILE *L, const char *an, const char *vid) {
     if (!word_ok(an) || !word_ok(vid)) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     Veh *v = veh_find(w, vid); if (!v || strcmp(a->rveh, vid)) { fprintf(stderr, "refused: you are not in that car\n"); return 30; }
+    if (v->alt > 0) { fprintf(stderr, "refused: in flight\n"); return 28; }
     long sp = v->v < 0 ? -v->v : v->v; if (sp > R("veh_exit_max_um")) { fprintf(stderr, "refused: too fast to get out\n"); return 28; }
     Seatd *s = seat_find(v->model, a->rseat); int dx, dz; if (!s || door_cell(v, s, &dx, &dz) < 0) return 13;
     int y = v->y, ok = 0; if (inb(dx, y, dz) && !solid_at(w, dx, y, dz) && !solid_at(w, dx, y + 1, dz)) for (int k = 0; k <= R("veh_fall_max") && y - k >= 0; k++) if (solid_at(w, dx, y - k - 1, dz)) { y -= k; ok = 1; break; }
     if (!ok) { fprintf(stderr, "refused: the way out is blocked\n"); return 18; }
     char *o = OBUF; snprintf(o, OBZ, "VEXIT | %s | %s\n", an, vid); ap(o, "LAND | %s | %d | %d | %d\n", an, dx, y, dz); commit(L, o); fprintf(OUT, "landed=%d,%d,%d\n", dx, y, dz); return 0;
 }
-static int v_vdrive(W *w, FILE *L, const char *an, int thr, const char *steer, int brake) {
+/* D207: the flight of a rocket (a model with a THRUSTER row). One drive row = `rows` steps of RULE veh_dt_ms (time compression: a row may be up to RULE rocket_rows_max steps, the ledger stays short); thr 0..100 scales the thrust, steer l or r turns the pitch by RULE rocket_pitch_step_deg (0 up .. 90 along the ground) before the steps. The burn is DERIVED: thrust x dt / (isp x g0) grams per step out of the tank, the mass falls with it. An engine that runs dry inside a row stops burning and the rocket coasts for the rest of it; an empty tank at the start of a row refuses a throttle (32); a wrecked rocket refuses everything (34). Rows: VDRIVE (7th field = rows when > 1), VPOS (position unchanged), VFLY (alt_um vr vt down pitch st), VBURN (what is left). */
+static int v_fly(W *w, FILE *L, const char *an, Veh *v0, int thr, const char *steer, int brake, int rows) {
+    Thr *th = thr_of(v0->model); if (thr < 0 || rows < 1 || rows > R("rocket_rows_max")) return 2;
+    if (v0->fst == 2) { fprintf(stderr, "refused: the rocket is wrecked\n"); return 34; }
+    Tnk *tk = tnk_of(v0->model); long gpu = tk ? tk->gpu : 1; long dry = veh_model(v0->model).mass;
+    RkP p = { (long)R("planet_radius_m") * 1000000L, R("veh_g_mms2"), R("veh_dt_ms"), R("rocket_land_mms"), (long)R("rocket_orbit_min_alt_m") * 1000000L };
+    RkS st = { v0->alt, v0->vr, v0->vt, v0->down, v0->pitch, v0->fst };
+    if (steer[0] != '-') { int d = R("rocket_pitch_step_deg"); st.pitch += steer[0] == 'r' ? d : -d; if (st.pitch < 0) st.pitch = 0; if (st.pitch > 90) st.pitch = 90; }
+    long Fmax = th->force_N * 1000000L / 100 * thr, burn_g = thr > 0 ? Fmax * p.dt_ms / ((long)th->isp * p.g0_mms2 * 1000) : 0, units = burn_g / gpu; if (units < 1 && burn_g > 0) units = 1;
+    if (thr > 0 && units > v0->fuel) { fprintf(stderr, "refused: out of fuel\n"); return 32; }
+    long fuel = v0->fuel; for (int k = 0; k < rows; k++) { long F = 0, mass = dry + fuel * gpu; /* the mass at the START of the step */ if (thr > 0 && units <= fuel) { F = Fmax; fuel -= units; } rk_step(&p, &st, F, mass); }
+    Veh t = *v0; t.fuel = fuel; t.alt = st.alt_um; t.vr = st.vr; t.vt = st.vt; t.down = st.down_um; t.pitch = st.pitch; t.fst = st.st;
+    char *o = OBUF; if (rows > 1) snprintf(o, OBZ, "VDRIVE | %s | %s | %d | %s | %d | %d\n", an, t.id, thr, steer, brake, rows); else snprintf(o, OBZ, "VDRIVE | %s | %s | %d | %s | %d\n", an, t.id, thr, steer, brake);
+    ap(o, "VPOS | %s | %d | %d | %d | %c | 0 | 0 | 0\n", t.id, t.x, t.y, t.z, t.dir); ap(o, "VFLY | %s | %ld | %ld | %ld | %ld | %d | %d\n", t.id, t.alt, t.vr, t.vt, t.down, t.pitch, t.fst); if (fuel != v0->fuel) ap(o, "VBURN | %s | %ld\n", t.id, t.fuel);
+    Veh keep = *v0; *v0 = t; ride_rows(w, v0, o); *v0 = keep; if (g_ofl) { fprintf(stderr, "refused: too many rows\n"); return 21; }
+    commit(L, o); fprintf(OUT, "alt_m=%ld.%03ld vr_mms=%ld vt_mms=%ld down_m=%ld pitch=%d st=%d fuel=%ld rows=%d\n", t.alt / 1000000, (t.alt % 1000000) / 1000, t.vr, t.vt, t.down / 1000000, t.pitch, t.fst, t.fuel, rows); return 0;
+}
+static int v_vdrive(W *w, FILE *L, const char *an, int thr, const char *steer, int brake, int rows) {
     if (!word_ok(an) || thr < -100 || thr > 100 || (brake != 0 && brake != 1) || (strcmp(steer, "-") && strcmp(steer, "l") && strcmp(steer, "r"))) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     Veh *v0 = a->rveh[0] ? veh_find(w, a->rveh) : NULL; if (!v0) { fprintf(stderr, "refused: you are not in a car\n"); return 30; }
     Seatd *s = seat_find(v0->model, a->rseat); if (!s || strcmp(s->role, "driver")) { fprintf(stderr, "refused: this seat cannot drive\n"); return 31; }
+    if (thr_of(v0->model)) return v_fly(w, L, an, v0, thr, steer, brake, rows);
+    if (rows != 1) return 2;   /* time compression is for rockets only */
     int fuel_on = R0("veh_fuel_on") != 0, burn = fuel_on && thr != 0 ? R("veh_burn_per_drive") : 0;   /* D202: a drive row with a throttle burns RULE veh_burn_per_drive tank units; an empty tank refuses 32 and writes nothing */
     if (fuel_on && burn > v0->fuel) { fprintf(stderr, "refused: out of fuel\n"); return 32; }
     Veh t = *v0; Mdl *md = mdl_find(t.model); VM m = veh_model(t.model); const char *words = ""; t.fuel -= burn;
@@ -743,7 +805,8 @@ static int v_vstate(W *w, const char *vid) {
     fputs(" seats=", OUT); first = 1;
     for (int i = 0; i < nsd; i++) if (!strcmp(SD[i].model, v->model)) { const char *who = "-"; for (int k = 0; k < w->na; k++) if (!strcmp(w->a[k].rveh, v->id) && !strcmp(w->a[k].rseat, SD[i].id)) who = w->a[k].name;
         fprintf(OUT, "%s%s:%s", first ? "" : ",", SD[i].id, who); first = 0; }
-    if (R0("veh_fuel_on")) fprintf(OUT, " fuel=%ld/%d", v->fuel, R("veh_tank_max"));   /* D202: the gauge, derived
+    if (R0("veh_fuel_on") || tnk_of(v->model)) fprintf(OUT, " fuel=%ld/%ld", v->fuel, tank_max(v->model));
+    if (thr_of(v->model)) fprintf(OUT, " flight=1 alt_m=%ld.%03ld vr_mms=%ld vt_mms=%ld down_m=%ld pitch=%d st=%d", v->alt / 1000000, (v->alt % 1000000) / 1000, v->vr, v->vt, v->down / 1000000, v->pitch, v->fst);   /* D202: the gauge, derived
 */
     fputc('\n', OUT); return 0;
 }
@@ -769,7 +832,7 @@ static int intent(FILE *dst, const char *line) {
     else if (n >= 4 && !strcmp(f[0], "VFUEL")) r = v_vfuel(wp, dst, f[1], f[2], atoi(f[3]));
     else if (n >= 4 && !strcmp(f[0], "VENTER")) r = v_venter(wp, dst, f[1], f[2], f[3]);
     else if (n >= 3 && !strcmp(f[0], "VEXIT")) r = v_vexit(wp, dst, f[1], f[2]);
-    else if (n >= 6 && !strcmp(f[0], "VDRIVE")) r = v_vdrive(wp, dst, f[1], atoi(f[3]), f[4], atoi(f[5]));
+    else if (n >= 6 && !strcmp(f[0], "VDRIVE")) r = v_vdrive(wp, dst, f[1], atoi(f[3]), f[4], atoi(f[5]), n >= 7 ? atoi(f[6]) : 1);
     return r;
 }
 static int is_intent(const char *s) {
@@ -778,7 +841,7 @@ static int is_intent(const char *s) {
 }
 static int is_derived(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
-    return n >= 2 && (!strcmp(f[0], "HIT") || !strcmp(f[0], "VBURN") || !strcmp(f[0], "IGNITE") || !strcmp(f[0], "SPREAD") || !strcmp(f[0], "BURNOUT") || !strcmp(f[0], "EXTING") || !strcmp(f[0], "WATER") || !strcmp(f[0], "FLOW") || !strcmp(f[0], "DRY") || !strcmp(f[0], "MINE") || !strcmp(f[0], "DROP") || !strcmp(f[0], "DAY") || !strcmp(f[0], "SPAWNPOINT") || !strcmp(f[0], "VPOS") || !strcmp(f[0], "RIDE") || !strcmp(f[0], "LAND") || (!strcmp(f[0], "TURN") && n >= 3));
+    return n >= 2 && (!strcmp(f[0], "HIT") || !strcmp(f[0], "VBURN") || !strcmp(f[0], "VFLY") || !strcmp(f[0], "IGNITE") || !strcmp(f[0], "SPREAD") || !strcmp(f[0], "BURNOUT") || !strcmp(f[0], "EXTING") || !strcmp(f[0], "WATER") || !strcmp(f[0], "FLOW") || !strcmp(f[0], "DRY") || !strcmp(f[0], "MINE") || !strcmp(f[0], "DROP") || !strcmp(f[0], "DAY") || !strcmp(f[0], "SPAWNPOINT") || !strcmp(f[0], "VPOS") || !strcmp(f[0], "RIDE") || !strcmp(f[0], "LAND") || (!strcmp(f[0], "TURN") && n >= 3));
 }
 static W g_replay_w;   /* the one running fold of a replay (D151); zero at program start, cleared again here for a second replay */
 static int replay_into(FILE *src, FILE *dst) {
@@ -968,12 +1031,15 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "ride") && ac == 1) r = v_ride(&w, L, av[0]);
     else if (!strcmp(v, "refuel") && ac == 2) r = v_refuel(&w, L, av[0], atoi(av[1]));
     else if (!strcmp(v, "exit") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->rveh[0]) { fprintf(stderr, "refused: you are not in a car\n"); r = 30; } else r = v_vexit(&w, L, av[0], a->rveh); }
-    else if (!strcmp(v, "drive") && ac == 4) r = v_vdrive(&w, L, av[0], atoi(av[1]), av[2], atoi(av[3]));
+    else if (!strcmp(v, "drive") && (ac == 4 || ac == 5)) r = v_vdrive(&w, L, av[0], atoi(av[1]), av[2], atoi(av[3]), ac == 5 ? atoi(av[4]) : 1);
     else if (!strcmp(v, "derive") && ac == 1) { if (!mdl_find(av[0])) { fprintf(stderr, "unknown model\n"); r = 13; } else { v_derive(av[0]); r = 0; } }
     else if (!strcmp(v, "vstate") && ac == 1) r = v_vstate(&w, av[0]);
     else if (!strcmp(v, "seat") && ac == 1) { Actor *a = actor(&w, av[0], 0); fprintf(OUT, "seat=%s\n", a && a->seat == 1 ? "human" : "harness"); r = 0; }   /* no SEAT row = harness */
     else if (!strcmp(v, "ground") && ac == 2) { int x = atoi(av[0]), z = atoi(av[1]); if (!inb(x, 0, z)) { fprintf(stderr, "out of bounds\n"); r = 11; } else { int t = top_solid(&w, x, z), wl = t >= 0 ? water_top(&w, x, z, t + 1) : -1;
         fprintf(OUT, "top=%d kind=%s water=%d\n", t, t >= 0 ? kind_at(&w, x, t, z) : "none", wl); r = 0; } }
+    else if (!strcmp(v, "flight") && ac == 12) {   /* D207, read-only harness face of the rocket physics: flight <R_m> <g0_mms2> <dt_ms> <land_mms> <orbit_alt_m> <alt_um> <vr> <vt> <pitch> <thrust_uN> <mass_g> <steps>: n steps at a CONSTANT thrust and mass, one line  alt_um=.. vr=.. vt=.. down_um=.. st=..  (0 ground, 1 flight, 2 wrecked, 3 orbit) */
+        RkP p = { atol(av[0]) * 1000000L, atol(av[1]), atol(av[2]), atol(av[3]), atol(av[4]) * 1000000L }; RkS st = { atol(av[5]), atol(av[6]), atol(av[7]), 0, atoi(av[8]), 0 }; long F = atol(av[9]), m = atol(av[10]), n = atol(av[11]);
+        if (m < 1 || n < 0 || p.R_um < 1 || p.dt_ms < 1) r = 2; else { for (long i = 0; i < n; i++) rk_step(&p, &st, F, m); fprintf(OUT, "alt_um=%ld vr=%ld vt=%ld down_um=%ld st=%d\n", st.alt_um, st.vr, st.vt, st.down_um, st.st); r = 0; } }
     else if (!strcmp(v, "where") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->has) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fprintf(OUT, "at=%d,%d,%d spawn=%d,%d,%d face=%c%s%s\n", a->x, a->y, a->z, a->sx, a->sy, a->sz, a->dir ? a->dir : '-', a->rveh[0] ? " car=" : "", a->rveh); r = 0; } }
     else if (!strcmp(v, "bag") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->has) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fputs("bag=", OUT); int first = 1; for (int i = 0; i < a->ni; i++) if (a->cnt[i] > 0) { fprintf(OUT, "%s%s:%d", first ? "" : ",", a->item[i], a->cnt[i]); first = 0; } if (first) fputc('-', OUT); fputc('\n', OUT); r = 0; } }
     else if (!strcmp(v, "hunger") && ac == 1) { Actor *a = actor(&w, av[0], 0);
