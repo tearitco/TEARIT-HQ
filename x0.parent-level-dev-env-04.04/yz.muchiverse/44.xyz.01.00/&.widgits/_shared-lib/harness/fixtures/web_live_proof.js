@@ -4,7 +4,8 @@
  * "Submit new issue" press on GitHub: it opens the same prefilled issue with `gh issue create --label tx` and waits for the bot. Proves: wallet, name claim, Sync from the live CDN copy, signed rows accepted by the live bot,
  * the other player SEES the pet (multiplayer without sneakernet), a PvP Challenge across players, and the original attack (move someone else's pet; unsigned rows) REFUSED by the live bot. Names are zz-prefixed test names. */
 var vm = require('vm'), cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-var BASE = (process.argv[2] || 'https://tearitco.github.io/tearit-web').replace(/\/$/, ''), REPO = process.argv[3] || 'tearitco/tearit-web', pass = 0, total = 0, SRC = {};
+var DOCS = null, ARGS = process.argv.slice(2).filter(function (a, i, all) { if (a === '--docs') { DOCS = all[i + 1]; return false; } return all[i - 1] !== '--docs'; });
+var BASE = (ARGS[0] || 'https://tearitco.github.io/tearit-web').replace(/\/$/, ''), REPO = ARGS[1] || 'tearitco/tearit-web', pass = 0, total = 0, SRC = {};   /* --docs <dir>: load the CLIENT code from a local docs folder (the chain and the bot stay live): use it to test code that is not published yet */
 function check(n, got, want) { total++; if (got === want) { pass++; console.log('PROOF_OK ' + n); } else console.log('PROOF_FAIL ' + n + ' got=[' + got + '] want=[' + want + ']'); }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function store() { var m = {}; return { getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; } }; }
@@ -27,9 +28,9 @@ async function submit(rows, title) {
   throw new Error('the bot did not answer issue ' + num);
 }
 async function main() {
-  for (var f of ['nacl-fast.js', 'chain.js', 'wallet.js', 'app.js']) SRC[f] = await get(f);
+  for (var f of ['nacl-fast.js', 'chain.js', 'wallet.js', 'app.js']) SRC[f] = DOCS ? fs.readFileSync(path.join(DOCS, f), 'utf8') : await get(f);
   var stamp = Date.now().toString(36).slice(-5), nA = 'zza' + stamp, nB = 'zzb' + stamp, pA = 'zzpa' + stamp, pB = 'zzpb' + stamp, A = browser(), B = browser(), v, lag, MAX = 480000;
-  console.log('base ' + BASE + ' repo ' + REPO + ' names ' + nA + ' ' + nB + ' (the app.js under test has chat: ' + (SRC['app.js'].indexOf('function say(') >= 0) + ')');
+  console.log('client code from ' + (DOCS ? 'LOCAL ' + DOCS : 'the PUBLISHED site') + '; base ' + BASE + ' repo ' + REPO + ' names ' + nA + ' ' + nB + ' (the app.js under test has chat: ' + (SRC['app.js'].indexOf('function say(') >= 0) + ')');
   check('the-published-world-is-signed', String((await get('chain/latest.txt')).indexOf('SIGNING|1|') > 0), 'true');
   /* ---- player A */
   await A.TearWallet.create('proof passphrase A'); A.localStorage.setItem('tearit_want', nA); var c = await A.TA.claim(); check('A-claims-name-after-an-automatic-sync', c.ok + ' ' + A.TA.owner(), 'true ' + nA);
