@@ -1,0 +1,14 @@
+# PERSONALITY - cautious (self-play, game wu): weights over master concepts; the SAME weights choose the move and the narrator line
+NODE | cautious
+KIND | personality
+N_SLOTS | 10
+SLOT | 0 | POINTS_TO=caution | WEIGHT=0.9
+SLOT | 1 | POINTS_TO=growth | WEIGHT=0.2
+SLOT | 2 | POINTS_TO=thrift | WEIGHT=0.8
+SLOT | 3 | POINTS_TO=marketing | WEIGHT=0.3
+SLOT | 4 | POINTS_TO=liquidity | WEIGHT=0.9
+SLOT | 5 | POINTS_TO=quality | WEIGHT=0.5
+SLOT | 6 | POINTS_TO=hiring | WEIGHT=0.2
+SLOT | 7 | POINTS_TO=expansion | WEIGHT=0.1
+SLOT | 8 | POINTS_TO=price | WEIGHT=0.5
+SLOT | 9 | POINTS_TO=patience | WEIGHT=0.7

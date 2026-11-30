@@ -1,0 +1,7 @@
+# CONCEPT_SPOKE - wu_cd_move (self-play, game wu): a decision family and the master concepts it serves
+NODE | wu_cd_move
+KIND | spoke
+N_SLOTS | 3
+SLOT | 0 | POINTS_TO=liquidity | WEIGHT=0.8
+SLOT | 1 | POINTS_TO=caution | WEIGHT=0.7
+SLOT | 2 | POINTS_TO=patience | WEIGHT=0.4

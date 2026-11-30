@@ -1,0 +1,6 @@
+# game.pdl - the self-play harness (selfplay_op) reads a game through its rules op. GAME | key | value
+GAME | op | @.apps/wu/ops/+x/wu_op.+x
+GAME | rules | @.apps/wu/rules.pdl
+GAME | kind | new
+GAME | candidates | 20
+GAME | max_retries | 3

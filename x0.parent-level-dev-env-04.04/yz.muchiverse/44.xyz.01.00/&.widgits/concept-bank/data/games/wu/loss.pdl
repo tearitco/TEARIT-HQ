@@ -1,0 +1,6 @@
+# loss.pdl - the loss BLEND (owner 2026-11-29: a blend). Higher is better. LOSS | term | scale | weight. Terms are fields of the final RESULT row (tp, cash, ni, rev) or counters of the session (refusals, quarters).
+# A session row stores the hash of this file, so scores of different blends are never compared.
+LOSS | tp | 1 | 400
+LOSS | cash | 1000000 | 1
+LOSS | ni | 1000000 | 0.5
+LOSS | refusals | 1 | -2
