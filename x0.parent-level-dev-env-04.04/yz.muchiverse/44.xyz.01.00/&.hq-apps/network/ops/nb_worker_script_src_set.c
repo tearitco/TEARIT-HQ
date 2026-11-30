@@ -80,13 +80,16 @@ static JSValue nb_script_src_set(JSContext *ctx, JSValueConst this_val, int argc
                                 rn = fread(rb, 1, (size_t)fsize, bf);
                                 rb[rn] = 0;
                                 status = 200;
+                                fprintf(stderr, "DEBUG: script loaded %s (%zu bytes)\n", resolved_url, rn);
                             }
                         }
                         fclose(bf);
                     }
                     unlink("/tmp/nbfetchbody");
-                    if (hdrpath[0]) unlink(hdrpath);
+                } else {
+                    snprintf(errbuf, sizeof(errbuf), "curl rc=%d", rc);
                 }
+                if (hdrpath[0]) unlink(hdrpath);
             }
         }
     }
