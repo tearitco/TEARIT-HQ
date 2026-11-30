@@ -17,7 +17,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 static int known(const char *v) {
-    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot"); }
+    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot") || !strcmp(v, "ride") || !strcmp(v, "refuel"); }   /* D208: the helm popup's Yes button runs the CLI, so the vehicle verbs are known to it */
 static int rule_int(const char *dir, const char *key, int def) {   /* one number of the vox rules.pdl (RULE | key | value), def when absent: the keys read it, the rule is data (D207) */
     char p[PATH_MAX + 32], l[300]; snprintf(p, sizeof p, "%s/rules.pdl", dir); FILE *f = fopen(p, "r"); if (!f) return def; int v = def;
     while (fgets(l, sizeof l, f)) { char k[64], n[16]; if (sscanf(l, " RULE | %63[^| ] | %15s", k, n) == 2 && !strcmp(k, key)) { v = atoi(n); break; } }

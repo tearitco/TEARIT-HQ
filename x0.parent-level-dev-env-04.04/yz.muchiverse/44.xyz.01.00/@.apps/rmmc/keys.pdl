@@ -10,7 +10,8 @@ KEYVERB | place | place | -
 KEYVERB | craft | craft | -
 # k opens the CRAFT panel (D192): a popup of every recipe, the ones you can make now as buttons, the others with the reason in words; a preference switch (rmmc_pick_op __craft_toggle), never a ledger row. m (craft) works as before
 KEYVERB | panel | panel | craft
-KEYVERB | ride  | ride  | -
+KEYVERB | helm  | helm  | -
+KEYVERB | release | release | -
 KEYVERB | refuel | refuel | 1
 # RULE rows: poll_ms = how often the driver looks at the relay file; idle_after_ms = how long after the last key the pose goes back to idle (the ledger has no clock, so the DRIVER owns the expiry: it re-projects with --idle)
 RULE | poll_ms | 50
