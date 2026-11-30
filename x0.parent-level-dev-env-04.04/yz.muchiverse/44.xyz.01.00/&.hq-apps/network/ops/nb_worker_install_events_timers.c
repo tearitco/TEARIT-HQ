@@ -14,6 +14,18 @@ static JSValue nb_stub_offscreen_canvas_ctor(JSContext *ctx, JSValueConst new_ta
     JS_SetPropertyStr(ctx, o, "getContext", JS_NewCFunction(ctx, (JSCFunction *)native_noop, "getContext", 1));
     return o;
 }
+static JSValue nb_stub_websocket_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
+    (void)new_target; (void)argc; (void)argv;
+    return JS_ThrowTypeError(ctx, "WebSocket not supported");
+}
+static JSValue nb_stub_worker_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
+    (void)new_target; (void)argc; (void)argv;
+    return JS_ThrowTypeError(ctx, "Worker not supported");
+}
+static JSValue nb_stub_rtc_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
+    (void)new_target; (void)argc; (void)argv;
+    return JS_ThrowTypeError(ctx, "RTCPeerConnection not supported");
+}
 static void install_events_timers(JSContext *ctx) {
     g_perf_mark_hook = nb_po_on_mark;
     JSValue doc = get_global_attr(ctx, "document");
@@ -129,5 +141,10 @@ static void install_events_timers(JSContext *ctx) {
     }
     JS_SetPropertyStr(ctx, g, "EventSource", JS_NewCFunction2(ctx, nb_stub_eventsource_ctor, "EventSource", 1, JS_CFUNC_constructor, 0));
     JS_SetPropertyStr(ctx, g, "OffscreenCanvas", JS_NewCFunction2(ctx, nb_stub_offscreen_canvas_ctor, "OffscreenCanvas", 2, JS_CFUNC_constructor, 0));
+    JS_SetPropertyStr(ctx, g, "WebSocket", JS_NewCFunction2(ctx, nb_stub_websocket_ctor, "WebSocket", 2, JS_CFUNC_constructor, 0));
+    JS_SetPropertyStr(ctx, g, "Worker", JS_NewCFunction2(ctx, nb_stub_worker_ctor, "Worker", 1, JS_CFUNC_constructor, 0));
+    { JSValue rtc = JS_NewCFunction2(ctx, nb_stub_rtc_ctor, "RTCPeerConnection", 1, JS_CFUNC_constructor, 0);
+      JS_SetPropertyStr(ctx, g, "RTCPeerConnection", JS_DupValue(ctx, rtc));
+      JS_SetPropertyStr(ctx, g, "webkitRTCPeerConnection", rtc); }
     JS_FreeValue(ctx, g);
 }
