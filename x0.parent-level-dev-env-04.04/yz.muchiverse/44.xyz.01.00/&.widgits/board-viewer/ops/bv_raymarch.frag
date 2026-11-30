@@ -106,6 +106,7 @@ void main() {
   vec3  gacc = vec3(0.0);
   float mshade = -1.0;
   float gA = 0.0;
+  float wT = 1e30; vec3 wC = vec3(0.0);   // D196: the nearest translucent box (poured water), blended after the terrain hit is known
 
   for (int i = 0; i < u_nbox; i++) {
     float t; int f;
@@ -116,6 +117,7 @@ void main() {
     bool swp = raw >= 128;
     int mdl = swp ? raw - 128 : raw;
     if (mdl < 0) {
+      if (u_bcol[i].a > 0.6 && u_bcol[i].a < 0.8) { if (t < wT) { wT = t; wC = u_bcol[i].rgb; } continue; }   // D196 translucent box: do not stop the ray
       bool wire = (u_bcol[i].a > 0.12 && u_bcol[i].a < 0.4);
       float we = (u_bcol[i].a < 0.2) ? u_wire_thin : u_wire_edge;
       if (wire && !on_edge(ro + rd * t, u_bmin[i], u_bmax[i], we)) continue;
@@ -289,6 +291,7 @@ void main() {
     }
     col *= L;
   }
+  if (wT < bestT && gA < 0.001) { const float WATER_A = 0.6; gacc = WATER_A * wC * vec3(u_amb_on != 0 ? u_amb : u_light); gA = WATER_A; }   // D196 looks-only constant: poured water shows 60 percent water over what lies behind it
   if (gA > 0.0) col = gacc + (1.0 - gA) * col;
   float fa = (!hit && u_clear != 0) ? 0.0 : 1.0;
   if (gA > 0.0) fa = max(fa, gA);
