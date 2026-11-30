@@ -25,6 +25,24 @@ static char *str_dup(const char *s) {
     return str_dup_n(s, strlen(s));
 }
 
+typedef struct { const char *name; unsigned int cp1; unsigned int cp2; } NbEntity;
+static const NbEntity NB_NAMED_ENTITIES[] = {
+#include "nb_named_entities.inc"
+};
+
+/* NB_NAMED_ENTITIES table is generated; keep lookup small and case-insensitive. */
+static int nb_named_entity_cmp(const void *k, const void *e) {
+    const char *name = (const char *)k;
+    const NbEntity *ent = (const NbEntity *)e;
+    return strcasecmp(name, ent->name);
+}
+static const NbEntity *nb_named_entity_lookup(const char *name) {
+    /* Table generated in case-insensitive sorted order by Python lower(). */
+    return (const NbEntity *)bsearch(name, NB_NAMED_ENTITIES,
+        sizeof(NB_NAMED_ENTITIES)/sizeof(NB_NAMED_ENTITIES[0]),
+        sizeof(NB_NAMED_ENTITIES[0]), nb_named_entity_cmp);
+}
+
 /* ---- html entity decode: returns decoded length, writes to out (>= n+1) ---- */
 /* Emit one code point as UTF-8. Invalid code points (NUL, surrogates,
  * out-of-range) become U+FFFD, matching the HTML input stream rules. An
@@ -79,25 +97,20 @@ size_t nb_decode_entities(const char *p, size_t n, char *out, int allow_nul) {
                         if (d == semi) cp = v;
                     }
                 } else if (body >= 2) {
-                    char name[16];
+                    char name[64];
                     size_t bl = body < sizeof(name)-1 ? body : sizeof(name)-1;
                     memcpy(name, p + i + 1, bl); name[bl] = 0;
-                    /* Named references decode to code points, not to bytes:
-                     * &nbsp; is U+00A0 (2 UTF-8 bytes), not a plain space,
-                     * and &mdash; is U+2014 (3 bytes), not 0x97. */
-                    if      (!strcasecmp(name,"amp"))   cp = 0x26;
-                    else if (!strcasecmp(name,"lt"))    cp = 0x3C;
-                    else if (!strcasecmp(name,"gt"))    cp = 0x3E;
-                    else if (!strcasecmp(name,"quot"))  cp = 0x22;
-                    else if (!strcasecmp(name,"apos"))  cp = 0x27;
-                    else if (!strcasecmp(name,"nbsp"))  cp = 0xA0;
-                    else if (!strcasecmp(name,"copy"))  cp = 0xA9;
-                    else if (!strcasecmp(name,"reg"))   cp = 0xAE;
-                    else if (!strcasecmp(name,"times")) cp = 0xD7;
-                    else if (!strcasecmp(name,"divide"))cp = 0xF7;
-                    else if (!strcasecmp(name,"mdash")) cp = 0x2014;
-                    else if (!strcasecmp(name,"ndash")) cp = 0x2013;
-                    else if (!strcasecmp(name,"hellip"))cp = 0x2026;
+                    const NbEntity *ent = nb_named_entity_lookup(name);
+                    if (ent) {
+                        unsigned int cps[2] = { ent->cp1, ent->cp2 };
+                        int ncp = ent->cp2 ? 2 : 1;
+                        for (int ci = 0; ci < ncp; ci++) {
+                            long cpi = (long)cps[ci];
+                            if (cpi == 0 && allow_nul) { out[o++] = '\0'; continue; }
+                            o += utf8_put(cpi, out + o);
+                        }
+                        i = off; continue;
+                    }
                 }
                 if (cp >= 0) {
                     if (cp == 0 && allow_nul) { out[o++] = '\0'; i = off; continue; }
