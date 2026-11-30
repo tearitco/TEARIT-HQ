@@ -211,7 +211,8 @@ static int ui_verb(const char *v, const char *arg, const char *inst) {
         char nm[16][24], lb[16][120]; double df[16], mn[16], mx[16], st[16]; int no = options_list(nm, df, mn, mx, st, lb, 16); char key[40]; snprintf(key, sizeof key, "%s", arg); int dir = 0; char *co = strchr(key, ':'); if (co) { *co = 0; dir = atoi(co + 1); }
         for (int i = 0; i < no; i++) if (!strcmp(nm[i], key)) { double cur = setup_get(key, df[i]), nv;
             if (mn[i] == 0 && mx[i] == 1) nv = cur != 0 ? 0 : 1; else { nv = cur + dir * st[i]; if (nv < mn[i]) nv = mn[i]; if (nv > mx[i]) nv = mx[i]; }
-            setup_put(key, nv); char m[160]; snprintf(m, sizeof m, "%.60s is now %.10g.", lb[i], nv); say(m); return 0; }
+            setup_put(key, nv); char short_lb[120]; snprintf(short_lb, sizeof short_lb, "%s", lb[i]); { char *par = strstr(short_lb, " ("); if (par) *par = 0; }   /* the label without its parenthesis: a message must never be cut mid-word (the film showed 'off = e is now 0') */
+            char m[200]; snprintf(m, sizeof m, "%s is now %.10g.", short_lb, nv); say(m); return 0; }
         say("Unknown option."); return 1;
     }
     if (!strcmp(v, "ui_restart")) {
