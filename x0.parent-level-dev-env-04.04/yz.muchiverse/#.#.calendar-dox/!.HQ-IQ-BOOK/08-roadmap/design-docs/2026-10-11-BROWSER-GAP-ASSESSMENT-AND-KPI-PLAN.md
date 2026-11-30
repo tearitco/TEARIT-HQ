@@ -2939,3 +2939,20 @@ probing `contentType`, `URL`/`documentURI`, `compatMode`, encoding fields,
 
 - Gutter authority is now live-updated; it still depends on renderer publishing pane geom and manager polling. No immediate push channel from renderer to worker.
 - Attribute-name validation is a pragmatic invalid-char check (not full XML Name production).
+
+
+### 9.58 2026-11-30 — Full HTML5 named character references
+
+**What changed**
+
+- `nb_dom.c`, `nb_named_entities.inc`: replaced small hardcoded named-entity if/else with generated HTML5 semicolon entity table (2125 entries). Case-insensitive bsearch lookup; supports 2-codepoint entities. (`c16ab0670`)
+
+**Verification**
+
+- `./build.sh` RC=0.
+- nb_probe `innerHTML='&euro;|&middot;|&AMP;|&nvlt;'` => `8364,183,&,60,8402,2`.
+
+**Honest limits**
+
+- Table covers HTML5 semicolon-terminated named refs from Python `html.entities.html5`; legacy no-semicolon attribute forms are not added.
+- Entity decode remains in `nb_dom.c` text/attr decode path; other parsers/paths should be checked if they decode entities independently.
