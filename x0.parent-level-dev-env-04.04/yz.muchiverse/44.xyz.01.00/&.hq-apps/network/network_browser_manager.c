@@ -1900,6 +1900,7 @@ static int merge_render_rows(void) {
         if (pf) fclose(pf);
         return 0;
     }
+    int wrote_title = 0;
     if (pf) {
         /* Worker authority is per-domain: when its render carries no
          * image rows at all (file:// pages, image fetch disabled), keep
@@ -1928,7 +1929,13 @@ static int merge_render_rows(void) {
                 ((strncmp(row, "IMG|", 4) == 0 || strncmp(row, "MEDIA|", 6) == 0) && worker_has_images))
                 continue;
             /* TITLE| from the manager stays: the worker RENDER usually
-             * only covers TEXT/LINK/IMG, not document.title. */
+             * only covers TEXT/LINK/IMG, not document.title. Keep only
+             * the first TITLE to prevent duplicate title rows from
+             * accumulating across merge cycles. */
+            if (strncmp(row, "TITLE|", 6) == 0) {
+                if (wrote_title) continue;
+                wrote_title = 1;
+            }
             fprintf(wf, "%s\n", row);
         }
         fclose(pf);
@@ -1963,6 +1970,10 @@ static int merge_render_rows(void) {
                     fprintf(wf, "MEDIA|I|%s|%s\n", src, alt);
                     continue;
                 }
+            }
+            if (strncmp(wline, "TITLE|", 6) == 0) {
+                if (wrote_title) continue;
+                wrote_title = 1;
             }
             fprintf(wf, "%s\n", wline);
         }
@@ -5372,10 +5383,12 @@ static void handle_request(void) {
         /* eval-drawn canvases arrive as MEDIA rows - sprite them here;
          * the fetch path collects in do_fetch, eval never goes there. */
         collect_page_media(NULL, NULL);
+        write_chtpm_projection();
     } else if (strncmp(line, "eval:", 5) == 0) {
         publish_status(worker_eval(line + 5) ? "ready" : "eval error");
         (void)merge_render_rows();
         collect_page_media(NULL, NULL);
+        write_chtpm_projection();
     } else if (strncmp(line, "click:", 6) == 0) {
         /* khtpm click on a rendered content row -> a real DOM event in the
          * worker. Payload: "click:<selector>[:<type>]". The worker resolves the
