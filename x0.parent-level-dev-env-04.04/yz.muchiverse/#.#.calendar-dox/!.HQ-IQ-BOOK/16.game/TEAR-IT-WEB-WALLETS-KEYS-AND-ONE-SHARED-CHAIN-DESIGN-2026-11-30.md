@@ -1,6 +1,8 @@
 # TEAR-IT web chain: wallets, keys and one shared chain (design, 2026-11-30)
 
-Status: DESIGN ONLY, nothing built. Labels: RAN = I ran it today; READ = read in code; NOT BUILT = no. Paths from the house `H` = `.../yz.muchiverse/44.xyz.01.00`; web files in `H/&.hq-apps/tearit-web/docs/`.
+Status 2026-11-30 (late): **steps 1 and 2 BUILT and tested** (`chain.js`, vendored `docs/nacl-fast.js`, `steward.js`, harness `web_chain_signed` 12 pass incl. sabotage; legacy `web_chain` still passes); steps 3 to 5 (page, new genesis published, C twin) NOT BUILT. Corrections found by building: (a) block hashes cover only `index|prev|nonce|tx_list`, so two genesis blocks with the same rows are the SAME chain id: the policy row is `SIGNING|1|<world salt>` (a-z 0-9 _ - , 4 to 40) and the salt makes the id unique (the control that caught it: a signature for "another chain" verified); (b) the signed message is `<VERB>|<chain id>|<rest of the inner row incl. ts>|<nonce>` under context `chain:<chain id>`, i.e. the WHOLE row (ts and id included), not the shorter `TX|chain|from|to|amount|nonce` of `chain_send`; the primitive and context are the same, so `sig_op verify` accepts it (RAN both directions).
+
+Original status: DESIGN ONLY, nothing built. Labels: RAN = I ran it today; READ = read in code; NOT BUILT = no. Paths from the house `H` = `.../yz.muchiverse/44.xyz.01.00`; web files in `H/&.hq-apps/tearit-web/docs/`.
 Owner, 2026-11-30: "anyone who uploads to blockchain has ownership of that chain and its pets ... no wallets / public private key gen on the page ... it should map to our own blockchain's in-house data format"; "owner name seems to be whoever uploads the blockchain, this doesn't allow multiplayer. also can't the blockchain be stored in a cdn or repo so people can pull it without needing to know the other person?"
 
 ## 1. What is wrong (investigation)
@@ -28,7 +30,7 @@ Not a bug in itself: the pet being the wallet (`bal[petName]`). It is the author
 ### 2.2 Signature format = the in-house format (owner: "map to our own blockchain's data format")
 * Same primitive as `chain_send`/`sig_op`: **Ed25519, signed bytes `<context> 0x00 <message>`, context `chain:<chain_id>`**, nonce per signer, replay refused. `chain_id` = the hash of block 0 (so a signature on one chain is dead on another).
 * The C chain appends `n=<nonce>|s=<sig>` to a TX line. Web rows have a fixed shape (`owner` is second-last), so appending would break them; the web chain therefore uses a **wrapper row** `SIGNED|<pubkey64>|<nonce>|<sig128>|<inner row, pipes kept>`. The signed MESSAGE is the same text the C chain signs for a TX (`TX|<chain_id>|<from>|<to>|<amount>|<nonce>`) and, for every other verb, `<VERB>|<chain_id>|<inner fields after the verb>|<nonce>`. So a TX signed in the browser verifies under `sig_op verify` and the reverse (acceptance test below), which is the "maps to our format" proof.
-* Policy row in block 0 (first block's tx_list): `SIGNING|1`. A chain without it is **legacy** (today's unsigned chains). Policy is read from the chain itself, never from a page flag.
+* Policy row = the FIRST row of block 0: `SIGNING|1|<world salt>`. A chain without it is **legacy** (today's unsigned chains). Policy is read from the chain itself, never from a page flag.
 
 ### 2.3 One shared chain, many players (the multiplayer half)
 * **Canonical chain = `docs/chain/latest.txt` in the repo, served by Pages/CDN.** Anyone pulls it by URL; nobody needs to know anybody (owner's question: yes, that is already where it lives; the page just does not use it).
