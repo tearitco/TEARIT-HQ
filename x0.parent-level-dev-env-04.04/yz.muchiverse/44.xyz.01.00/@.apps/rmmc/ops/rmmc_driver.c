@@ -116,8 +116,8 @@ static void held_poll(const char *pkg, const char *book, const char *actor) {
     if (strcmp(item, g_held_item)) { held_write(pkg, book, actor, "", 0); bump_view(pkg); g_pick_dirty = 1; } }
 /* IDLE COST (owner 2026-11-26: "its costing on idle"): the 2 s bar feed forked four helpers (vox_op where, seat, bag and rmmc_tutorial_op status, each replaying the whole ledger) even when nothing had changed: about 7% of a core at rest, measured. Everything the feed shows derives from the LEDGER and two small files, so it now runs only when one of them changed (the ledger path or size, the tutorial preference size, a pick change) or a key arrived, never more often than every 300 ms (a held pad would run it every step), plus a 30 s safety refresh. Size is the marker, never mtime. */
 static int feed_inputs_changed(const char *led, const char *book) {
-    static char seen_led[PATH_MAX]; static long seen_sz = -2, seen_tut = -2; struct stat st; long sz = stat(led, &st) ? -1 : (long)st.st_size; char tp[PATH_MAX + 64]; snprintf(tp, sizeof tp, "%.4000s/play/tutorial.txt", book); long tz = stat(tp, &st) ? -1 : (long)st.st_size;
-    int ch = strcmp(seen_led, led) || sz != seen_sz || tz != seen_tut; snprintf(seen_led, sizeof seen_led, "%.4000s", led); seen_sz = sz; seen_tut = tz; return ch; }
+    static char seen_led[PATH_MAX]; static long seen_sz = -2, seen_tut = -2, seen_pan = -2; struct stat st; long sz = stat(led, &st) ? -1 : (long)st.st_size; char tp[PATH_MAX + 64]; snprintf(tp, sizeof tp, "%.4000s/play/tutorial.txt", book); long tz = stat(tp, &st) ? -1 : (long)st.st_size; snprintf(tp, sizeof tp, "%.4000s/play/craft_panel.txt", book); long pz = stat(tp, &st) ? -1 : (long)st.st_size;
+    int ch = strcmp(seen_led, led) || sz != seen_sz || tz != seen_tut || pz != seen_pan; snprintf(seen_led, sizeof seen_led, "%.4000s", led); seen_sz = sz; seen_tut = tz; seen_pan = pz; return ch; }
 static void sync_view(const char *pkg, const char *vop, const char *data, const char *led, const char *actor) {
     if (!pkg || !pkg[0]) return;
     char p[PATH_MAX + 160], ln[300], o[200]; int floor_z = -1, shift = 0, ay = 0, ax, az;
@@ -168,6 +168,29 @@ static int aim_env(const char *pkg, const char *data) {
 static long g_last_step = 0;      /* when the last walk step finished (RULE step_ms) */
 static const char HINT[] = "ready: the Help menu lists the keys";      /* the idle message line; while a lesson runs the tutorial sentence shows in its place (chrome_feed) */
 static const char *g_tut_led = NULL;      /* the ledger the tutorial op reads (set by main; the lesson progress is derived from it, never stored) */
+/* THE CRAFT PANEL (D192): while play/craft_panel.txt exists (a PREFERENCE written by rmmc_pick_op __craft_open / __craft_close / __craft_toggle, key k) the game popup shows the recipes. The derivation is ONE read-only verb of vox_op (`recipes <actor>`: rules + ledger, nothing stored);
+ * this only draws it into the generic popup feed (gm_pop=1, gm_title, gmt_<i>_text rows, gmb_<i>_label / gmb_<i>_act buttons; no new window code). A craftable recipe is a BUTTON whose action is the craft verb of rmmc_verb for that recipe (GAME_ARG = the recipe name, the same engine the m key runs: one CRAFT row,
+ * the same refusals); the others are TEXT rows with the reason in words. The last button closes the panel. The popup is a projection of the ledger: it is redrawn when the ledger or the panel file changes (feed_inputs_changed). */
+static const char *g_vop = "", *g_desk = "", *g_seed = "", *g_led = "", *g_data = "";
+static int run_all(char *const av[], char *out, size_t osz) {   /* like run_out but keeps every line */
+    int p[2]; if (pipe(p)) return 99; pid_t c = fork(); if (c < 0) return 99; if (c == 0) { dup2(p[1], 1); dup2(p[1], 2); close(p[0]); close(p[1]); execv(av[0], av); _exit(127); }
+    close(p[1]); size_t n = 0; ssize_t k; while (n < osz - 1 && (k = read(p[0], out + n, osz - 1 - n)) > 0) n += (size_t)k; out[n] = 0; close(p[0]); int st = 0; waitpid(c, &st, 0); return WIFEXITED(st) ? WEXITSTATUS(st) : 99; }
+static int craft_panel_open(const char *book) { char p[PATH_MAX + 64]; snprintf(p, sizeof p, "%.4000s/play/craft_panel.txt", book); return access(p, F_OK) == 0; }
+static void cost_words(const char *cost, char *out, size_t osz) {   /* "planks:3,stone:6" -> "3 planks + 6 stone" */
+    char c[160]; snprintf(c, sizeof c, "%s", cost); out[0] = 0; size_t n = 0; for (char *s = strtok(c, ","); s; s = strtok(NULL, ",")) { char *col = strchr(s, ':'); if (!col) continue; *col = 0; n += (size_t)snprintf(out + n, osz - n, "%s%s %s", n ? " + " : "", col + 1, s); } }
+static void craft_panel(const char *book, const char *actor, char *tx, size_t txz, int *ntx, char *bt, size_t btz, int *nbt, int first_text) {
+    char o[6000]; char *av[] = { (char *)g_vop, (char *)"recipes", (char *)g_data, (char *)g_led, (char *)actor, NULL }; tx[0] = bt[0] = 0; size_t tn = 0, bn = 0; *ntx = 0; *nbt = 0;
+    int rc = run_all(av, o, sizeof o);
+    if (rc) { o[strcspn(o, "\r\n")] = 0; tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=cannot list the recipes: %.100s (exit %d)\n", first_text, o, rc); (*ntx)++; }
+    else { int total = 0, can = 0, reach = 0; sscanf(o, "recipes=%d craftable=%d reach=%d", &total, &can, &reach); char *save = NULL;
+        tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=You can make %d of %d things now (a station must be within %d cells)\n", first_text, can, total, reach); (*ntx)++;
+        for (char *ln = strtok_r(o, "\n", &save); ln; ln = strtok_r(NULL, "\n", &save)) { char *f[7]; int nf = 0; char *s = ln; if (!strncmp(ln, "recipes=", 8)) continue;
+            while (nf < 7) { f[nf++] = s; char *b = strchr(s, '|'); if (!b) break; *b = 0; s = b + 1; } if (nf < 7) continue;
+            char cw[160]; cost_words(f[4], cw, sizeof cw);
+            if (f[0][0] == '1') { if (bn + 700 > btz) break; bn += (size_t)snprintf(bt + bn, btz - bn, "gmb_%d_label=Make %s x%s  (costs %s%s%s)\ngmb_%d_act=sh -c \"RMMC_LEDGER='%s' RMMC_DESK='%s' RMMC_SEED='%s' RMMC_ACTOR='%s' RMMC_CALLER=human GAME_ARG='%s' '%s/ops/+x/rmmc_verb.+x' craft\"\n",
+                    *nbt, f[2], f[3], cw, strcmp(f[5], "-") ? ", at a " : "", strcmp(f[5], "-") ? f[5] : "", *nbt, g_led, g_desk, g_seed, actor, f[1], book); (*nbt)++; }
+            else { if (tn + 400 > txz) break; tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=%s x%s: %s\n", first_text + *ntx, f[2], f[3], f[6]); (*ntx)++; } } }
+    bn += (size_t)snprintf(bt + bn, btz - bn, "gmb_%d_label=Close\ngmb_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __craft_close\"\n", *nbt, *nbt, book); (*nbt)++; }
 static int chrome_feed(char *fb, size_t cap, const char *book, const char *actor, const char *where, const char *seatn, const char *msg) {
     size_t n = 0; char p[PATH_MAX + 64], line[256], pick[64] = ""; char wh[64]; snprintf(wh, sizeof wh, "%.60s", where); { char *sp = strchr(wh, ' '); if (sp) *sp = 0; }      /* the bar line is only the position: the reason a key did nothing needs the room below it */ char nick[96]; if (!strcmp(seatn, "human")) { snprintf(nick, sizeof nick, "YOU CONTROL %s", actor); for (char *c = nick + 12; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32; } else snprintf(nick, sizeof nick, "%s (not controlled)", actor);
     char tshort[128] = "", tgoal[220] = "", tline[220] = "";      /* the in-game tutorial (tutorial.pdl, ops/rmmc_tutorial_op.c): the current step's short text goes to the left bar, its goal sentence to the game feed; off = all empty */
@@ -178,7 +201,8 @@ static int chrome_feed(char *fb, size_t cap, const char *book, const char *actor
      * a tutorial sentence. The LEFT BAR's message line now carries it whenever no key result is fresh (a key result shows for 8 s, then the line falls back to the sentence instead of the idle hint). Display only: nothing is decided by it. */
     const char *sline = msg; if (tline[0] && (!strcmp(msg, HINT) || !strcmp(msg, "waiting for keys"))) sline = tline;
     snprintf(p, sizeof p, "%.4000s/play/pick.txt", book); { FILE *f = fopen(p, "r"); if (f) { if (fgets(pick, sizeof pick, f)) pick[strcspn(pick, "\r\n")] = 0; fclose(f); } }
-    n += (size_t)snprintf(fb + n, cap - n, "gm_on=1\ngm_pid=%ld\ngm_title=rmmc\ngmt_0_text=%s: %s\ngmt_1_text=seat %s | %s\ngmt_2_text=%s\ngm_nt=%d\ngm_nb=0\ngm_ne=0\ngm_nl=0\n", (long)getpid(), actor, where, seatn, msg, tgoal, tgoal[0] ? 3 : 2);      /* gm_pid: the editor watchdog (petslike_core.c GAME DRIVER WATCHDOG) restarts a DEAD driver only when the feed names its pid; without it a crashed rmmc driver never came back (found 2026-11-27, every other book driver writes it) */
+    char ptx[5000], pbt[12000]; int pnt = 0, pnb = 0, pan = craft_panel_open(book); if (pan) craft_panel(book, actor, ptx, sizeof ptx, &pnt, pbt, sizeof pbt, &pnb, 3); else ptx[0] = pbt[0] = 0;      /* the CRAFT panel (D192): popup rows only while play/craft_panel.txt exists */
+    n += (size_t)snprintf(fb + n, cap - n, "gm_on=1\ngm_pid=%ld\ngm_title=%s\ngmt_0_text=%s: %s\ngmt_1_text=seat %s | %s\ngmt_2_text=%s\ngm_nt=%d\ngm_nb=%d\ngm_ne=0\ngm_nl=0\n%s%s", (long)getpid(), pan ? "Craft" : "rmmc", actor, where, seatn, msg, tgoal, pan ? 3 + pnt : (tgoal[0] ? 3 : 2), pnb, ptx, pbt);      /* gm_pid: the editor watchdog (petslike_core.c GAME DRIVER WATCHDOG) restarts a DEAD driver only when the feed names its pid; without it a crashed rmmc driver never came back (found 2026-11-27, every other book driver writes it) */
     n += (size_t)snprintf(fb + n, cap - n, "side_pal=\nside_left=1\nparty_0_label=> %s\nparty_0_id=rmmc_%s\nparty_0_cls=active\nn_party=1\ncoins=0\nnick_line=%s\nstat_line=%s\nstat_line2=%s\n", actor, actor, nick, sline, tshort[0] ? tshort : wh);
     int k = 0; char slots[12000] = ""; size_t sn = 0;
     int page = 0, ri = 0; { char pg[PATH_MAX + 32]; snprintf(pg, sizeof pg, "%.4000s/play/page.txt", book); FILE *pf = fopen(pg, "r"); if (pf) { if (fscanf(pf, "%d", &page) != 1) page = 0; fclose(pf); } if (page < 0) page = 0; }   /* the hotbar shows 9 slots a page and a flip slot: 14 slots are wider than the bar (a PREFERENCE, play/page.txt) */
@@ -194,7 +218,7 @@ static int chrome_feed(char *fb, size_t cap, const char *book, const char *actor
     }
     if (f) fclose(f);
     if (ri > 9) sn += (size_t)snprintf(slots + sn, sizeof slots - sn, "gmbar_%d_label=»  more\ngmbar_%d_sprite=\ngmbar_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __page\"\n", k, k, k, book), k++;
-    n += (size_t)snprintf(fb + n, cap - n, "gm_pop=0\ngmbar_on=%s\ngmbar_title=Blocks  (picked: %s)\ngmbar_min_act=void\ngmbar_n=%d\n%s", k ? "1" : "", pick[0] ? pick : "none", k, slots);
+    n += (size_t)snprintf(fb + n, cap - n, "gm_pop=%d\ngmbar_on=%s\ngmbar_title=Blocks  (picked: %s)\ngmbar_min_act=void\ngmbar_n=%d\n%s", pan, k ? "1" : "", pick[0] ? pick : "none", k, slots);
     return (int)(n < cap ? n : cap - 1);
 }
 int main(int argc, char **argv) {
@@ -253,6 +277,8 @@ int main(int argc, char **argv) {
             fseek(f, cur, SEEK_SET); while (fgets(ln, sizeof ln, f)) { if (!strchr(ln, '\n')) break; cur += (long)strlen(ln); int code = 0; long ms = 0; if (sscanf(ln, "%d %ld", &code, &ms) < 1) continue; (void)ms;
                 const char *gk = NULL; for (int i = 0; i < ngk; i++) if (GK[i].code == code) gk = GK[i].name; if (!gk) continue;
                 int kv = -1; for (int i = 0; i < nkv; i++) if (!strcmp(KV[i].name, gk)) kv = i; if (kv < 0) continue;
+                if (!strcmp(KV[kv].verb, "panel")) {   /* k: the CRAFT panel switch (D192): a PREFERENCE like pick (no seat check, no ledger row, no pose); the feed redraws at once */
+                    char pk[PATH_MAX + 64], o4[200]; snprintf(pk, sizeof pk, "%.4000s/ops/+x/rmmc_pick_op.+x", book); char *av[] = { pk, "__craft_toggle", NULL }; run_out(av, o4, sizeof o4); last_key = now_ms(); last_feed = 0; continue; }
                 if (!strcmp(KV[kv].verb, "pick")) {   /* the hotbar number keys: a PREFERENCE (play/pick.txt, play/page.txt), never the ledger, so no seat check and no pose; 1..9 pick that slot of the current page, 0 flips the page */
                     char pk[PATH_MAX + 64], o4[200]; snprintf(pk, sizeof pk, "%.4000s/ops/+x/rmmc_pick_op.+x", book);
                     if (!strcmp(KV[kv].arg, "page")) { char *av[] = { pk, "__page", NULL }; run_out(av, o4, sizeof o4); } else { char *av[] = { pk, "__slot", KV[kv].arg, NULL }; run_out(av, o4, sizeof o4); }
@@ -270,7 +296,7 @@ int main(int argc, char **argv) {
             fclose(f); }
         if (strcmp(msg, shown)) { snprintf(shown, sizeof shown, "%s", msg); shown_at = now_ms(); } else if (now_ms() - shown_at > 8000 && strncmp(msg, "page ", 5) && strcmp(msg, HINT) && strcmp(msg, "waiting for keys")) { snprintf(msg, sizeof msg, "%s", HINT); last_feed = 0; }
         if ((last_feed == 0 || now_ms() - last_feed >= 300) && (last_key > last_feed || g_pick_dirty || feed_inputs_changed(led, book) || now_ms() - last_feed >= 30000)) { last_feed = now_ms(); g_pick_dirty = 0; char o2[300]; char *av[] = { vop, "where", data, led, (char *)actor, NULL }; run_out(av, o2, sizeof o2); snprintf(where, sizeof where, "%s", o2[0] ? o2 : "not spawned"); char o3[100]; char *a3[] = { vop, "seat", data, led, (char *)actor, NULL }; run_out(a3, o3, sizeof o3); snprintf(seatn, sizeof seatn, "%s", strncmp(o3, "seat=", 5) ? "harness" : o3 + 5); { char ob[400]; char *ab[] = { vop, "bag", data, led, (char *)actor, NULL }; run_out(ab, ob, sizeof ob); snprintf(g_bag, sizeof g_bag, "%s", strncmp(ob, "bag=", 4) ? "" : ob + 4); }
-        if (feed) { char fb[16384]; g_tut_led = led[0] ? led : NULL; int n = chrome_feed(fb, sizeof fb, book, actor, where, seatn, msg); put_if_changed(feed, fb, (size_t)n); } }
+        if (feed) { char fb[32768]; g_tut_led = led[0] ? led : NULL; g_vop = vop; g_desk = desk; g_seed = seed; g_led = led; g_data = data; int n = chrome_feed(fb, sizeof fb, book, actor, where, seatn, msg); put_if_changed(feed, fb, (size_t)n); } }
         if (once) return first_refusal;
         if (idle_pending && now_ms() - last_key >= idle_ms) { char o2[200]; char *av[] = { pop, "project", seed, desk, led, pose, hm, "--idle", "--no-marker", NULL }; run_out(av, o2, sizeof o2); idle_pending = 0; }
         if (stop_ || (owner > 0 && owner_gone(owner))) return 0;

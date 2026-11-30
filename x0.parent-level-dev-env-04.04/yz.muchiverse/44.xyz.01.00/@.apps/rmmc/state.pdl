@@ -15,10 +15,12 @@ FILE | vox/rules.pdl, vox/blocks.pdl, vox/terrain.pdl, heightmap.pdl, pose.pdl, 
 FILE | events/<verb>/ | CONFIG | verbgen gen from verbs.pdl (a page runs rmmc_verb) | verbgen gen @.apps/rmmc
 FILE | play/result.txt (beside this book) | PROJECTION | rmmc_verb writes "ok" or "refused: <reason> [exit N]" after each verb | deleted any time
 FILE | play/beat.txt (beside this book) | PREFERENCE | rmmc_beat_op writes the number of the last beat played: only a bookmark that picks which row `next` plays, it never changes an outcome | deleted any time (next starts at beat 1)
-FILE | EDIT state/game_ui.txt (the --feed path) | PROJECTION | rmmc_driver writes it only when its bytes change (who, where, the seat, the last message) | rewritten by the driver
+FILE | EDIT state/game_ui.txt (the --feed path) | PROJECTION | rmmc_driver writes it only when its bytes change (who, where, the seat, the last message) and, while the CRAFT panel is open, the popup rows (gmt_/gmb_) listing every recipe (D192) | rewritten by the driver
 FILE | hotbar.pdl (beside this book) | CONFIG | a human | - (the Minecraft hotbar slots: item, label, sprite)
 FILE | hotbar/*-bgr.png (beside this book) | CONFIG | cut from the atlas of rmmc-0001 (ffmpeg, see hotbar.pdl) | regenerate with the ffmpeg line in hotbar.pdl
 FILE | play/pick.txt (beside this book) | PREFERENCE | rmmc_pick_op writes the picked block (the hotbar click); it changes no outcome | deleted any time
 FILE | play/tutorial.txt (beside this book) | PREFERENCE | rmmc_tutorial_op writes lesson=<id> and offset=<ledger bytes at start>: only WHERE the lesson started; the progress is always derived from the ledger | deleted any time (the tutorial is off; Tutorial: stop does it)
 FILE | play/creative.txt (beside this book) | CONFIG | rmmc_mode_op writes creative=1 or creative=0 (menu: Tools, Game: creative mode); rmmc_verb.c reads it only to decide whether to WRITE the hotbar GIVE rows, so replay never needs it (the rows carry the effect); default OFF | deleted any time = off
 FILE | EDIT state/games/rmmc/game/ledger_alpha.txt | LEDGER | the rmmc-alpha page ledger (a copy of ledger.txt made 2026-11-25, then its own); chosen by desks.pdl; same rows as ledger.txt | none
+# 2026-11-29 the CRAFT panel (D192): the recipe list is DERIVED on every draw from rules.pdl + the ledger (vox_op recipes, read only); only the switch is a file.
+FILE | play/craft_panel.txt (beside this book) | PREFERENCE | rmmc_pick_op __craft_open / __craft_close / __craft_toggle (key k): the file exists = the panel is open; it changes no outcome | deleted any time (the panel is closed)

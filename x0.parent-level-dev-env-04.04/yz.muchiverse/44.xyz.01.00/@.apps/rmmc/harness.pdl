@@ -22,3 +22,4 @@ HARNESS | help_10 | * | ACTION | ] [ : take control | @.apps/rmmc/ops/+x/rmmc_mo
 HARNESS | help_11 | * | ACTION | L: let go | @.apps/rmmc/ops/+x/rmmc_mode_op.+x | status ${APP} | - | no | Help row: reads only, changes nothing (the keys come from rmmc-pchq/pieces/system/keybinds.pdl)
 HARNESS | help_12 | * | ACTION | Home x2: spawn | @.apps/rmmc/ops/+x/rmmc_mode_op.+x | status ${APP} | - | no | Help row: reads only, changes nothing (the keys come from rmmc-pchq/pieces/system/keybinds.pdl)
 HARNESS | help_13 | * | ACTION | Tutorial: lesson 1 | @.apps/rmmc/ops/+x/rmmc_mode_op.+x | status ${APP} | - | no | Help row: reads only, changes nothing (the keys come from rmmc-pchq/pieces/system/keybinds.pdl)
+HARNESS | help_14 | * | ACTION | K: craft panel (what you can make) | @.apps/rmmc/ops/+x/rmmc_mode_op.+x | status ${APP} | - | no | Help row: reads only, changes nothing (the keys come from rmmc-pchq/pieces/system/keybinds.pdl)

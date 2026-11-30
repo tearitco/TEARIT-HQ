@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 int main(int argc, char **argv) {
     if (argc != 2 && !(argc == 3 && !strcmp(argv[1], "__slot"))) { fprintf(stderr, "usage: rmmc_pick_op <item> | __page | __slot <1..9>\n"); return 2; }
     const char *item = argv[1]; int slotn = argc == 3 ? atoi(argv[2]) : 0;   /* __slot N = the Nth slot of the CURRENT hotbar page (the number keys 1..9) */
@@ -18,6 +19,11 @@ int main(int argc, char **argv) {
     char self[PATH_MAX]; if (!realpath(argv[0], self)) return 2;
     char book[PATH_MAX + 8]; snprintf(book, sizeof book, "%s", self);
     for (int i = 0; i < 3; i++) { char *s = strrchr(book, '/'); if (!s) return 2; *s = 0; }          /* <book>/ops/+x/<this> */
+    if (!strncmp(item, "__craft_", 8)) {   /* the CRAFT panel switch (D192): a PREFERENCE (play/craft_panel.txt exists = open, absent = closed); __craft_open | __craft_close | __craft_toggle. It decides nothing in the game, only whether the driver draws the panel */
+        char dir3[PATH_MAX + 32], p3[PATH_MAX + 56], t3[PATH_MAX + 64]; snprintf(dir3, sizeof dir3, "%s/play", book); mkdir(dir3, 0755); snprintf(p3, sizeof p3, "%s/craft_panel.txt", dir3); snprintf(t3, sizeof t3, "%s.tmp", p3);
+        int isopen = access(p3, F_OK) == 0, want = !strcmp(item, "__craft_open") ? 1 : !strcmp(item, "__craft_close") ? 0 : !strcmp(item, "__craft_toggle") ? !isopen : -1; if (want < 0) { fprintf(stderr, "rmmc_pick_op: unknown panel word\n"); return 2; }
+        if (want && !isopen) { FILE *o3 = fopen(t3, "w"); if (!o3) return 6; fputs("open\n", o3); if (fclose(o3) || rename(t3, p3)) { remove(t3); return 6; } } else if (!want && isopen && remove(p3)) return 6;
+        printf("craft panel %s\n", want ? "open" : "closed"); return 0; }
     char hp[PATH_MAX + 32]; snprintf(hp, sizeof hp, "%s/hotbar.pdl", book);
     FILE *f = fopen(hp, "r"); if (!f) { fprintf(stderr, "rmmc_pick_op: %s missing\n", hp); return 3; }
     char line[256]; int ok = 0; static char names[64][64];

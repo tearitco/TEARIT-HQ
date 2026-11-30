@@ -28,6 +28,9 @@ EXPECT_HAS | $HOUSE/@.apps/rmmc/harness.pdl | Y U I O P: camera | the Help row s
 EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | possess_next            \p 93 | ] takes control
 EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | possess_release_alt     \p 108 | l lets go
 EXPECT_HAS | $HOUSE/@.apps/rmmc/harness.pdl | L: let go | the Help row says L
+EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | GAMEKEY      \p panel \p 107 | key binding panel is code 107 (k opens the craft panel, D192)
+EXPECT_HAS | $HOUSE/@.apps/rmmc/harness.pdl | K: craft panel (what you can make) | the Help row says: K: craft panel
+EXPECT_HAS | $HOUSE/@.apps/rmmc/keys.pdl | KEYVERB \p panel \p panel \p craft | keys.pdl maps the panel key to the panel verb
 EXPECT_LACKS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | GAMEKEY      \p mine \p 99 | CONTROL: a wrong code for mine is not there, so the checks above can fail
 EXPECT_LACKS | $HOUSE/@.apps/rmmc/harness.pdl | B: place block | CONTROL: a swapped Help line is not there
 EXPECT_LACKS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | pov_mode_1         \p 49 | CONTROL: the digit 1 is no longer the first person key (digits are the hotbar)

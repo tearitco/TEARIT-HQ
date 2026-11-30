@@ -9,6 +9,7 @@
  *   place <actor> <item> <x> <y> <z>     PLACE row (removes one item from the bag) + TURN
  *   wait <n>                             TURN row (a manual turn, n turns)         sleep <actor>   SLEEP + SPAWNPOINT + TURN skipping to the wake minute
  *   eat <actor> <item>                   EAT row (removes one food item from the bag, lowers hunger by RULE food_<item>) + TURN; refused: not food/none in bag (16), hunger 0 (23)
+ *   recipes <actor>                      READ ONLY (D192): every RECIPE with ok 1|0, what it makes and costs, the station and the reason in words, craftable first; verifies the ledger first (14 when forged)
  *   craft <actor> <recipe>               CRAFT row: RECIPE rows of rules.pdl (name out outn in1 n1 in2 n2 station): inputs leave the bag, the output enters it, a station block (craft_table) must be within RULE craft_reach; refused 10 unknown actor, 16 no such recipe or inputs missing, 20 no station near; needs RULE turns_craft and craft_reach
 
  *   shoot <actor> <weapon> <aim>         SHOT row + HIT / MINE / IGNITE / EXTING / WATER rows + fire and water ticks + TURN (GUN rows of rules.pdl, D158 D159): aim = n|e|s|w[+-1..9] or x,y,z; refused 16 no such weapon or not in the bag, 25 out of ammo, 13 bad aim, 21 table full
@@ -524,14 +525,31 @@ static int v_shoot(W *w, FILE *L, const char *an, const char *wn, const char *ai
 }
 /* intent dispatch shared by replay and verify: derived rows (MINE DROP DAY SPAWNPOINT, TURN other than wait) are regenerated, never replayed */
 /* craft: one RECIPE of rules.pdl (inputs from the bag, output into the bag, a station block such as craft_table within RULE craft_reach); the row is CRAFT|actor|recipe|out|n, the fold looks the inputs up again */
+static int station_near(W *w, Actor *a, const char *st, int reach) {   /* 1 when a block of kind st is within reach of the actor (the one scan both craft and recipes use) */
+    for (int dx = -reach; dx <= reach; dx++) for (int dy = -reach; dy <= reach; dy++) for (int dz = -reach; dz <= reach; dz++) {
+        int x = a->x + dx, y = a->y + dy, z = a->z + dz; if (inb(x, y, z) && !strcmp(kind_at(w, x, y, z), st) && in_reach(a, x, y, z, reach)) return 1; }
+    return 0; }
+/* recipes <actor> (read only, D192): every RECIPE row with whether the actor can craft it NOW and why not, in plain words, craftable first (rule order inside each group). Derived from the rules and the folded ledger on every call, nothing stored.
+ * Output: first line `recipes=<n> craftable=<k> reach=<craft_reach>`, then one line per recipe `<ok 1|0>|<name>|<out>|<outn>|<in1:n1[,in2:n2]>|<station or ->|<why: - when craftable>` */
+static int v_recipes(W *w, const char *an) {
+    int reach = R("craft_reach"); if (!word_ok(an)) return 2;
+    Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
+    char why[nrc > 0 ? nrc : 1][200]; int ok[nrc > 0 ? nrc : 1], nok = 0;
+    for (int i = 0; i < nrc; i++) { Rcp *r = &RC[i]; char *p = why[i]; size_t pl = 0; p[0] = 0; int miss = 0;
+        for (int k = 0; k < 2; k++) { const char *it = k ? r->i2 : r->i1; int need = k ? r->n2 : r->n1; if (!strcmp(it, "-")) continue;
+            int *c = bag(a, it, 0), have = c ? *c : 0; if (have >= need) continue;
+            pl += (size_t)snprintf(p + pl, sizeof why[i] - pl, "%s%d %s", miss ? " and " : "missing ", need - have, it); miss++; }
+        if (strcmp(r->st, "-") && !station_near(w, a, r->st, reach)) snprintf(p + pl, sizeof why[i] - pl, "%sneeds a %s within %d cells", miss ? "; " : "", r->st, reach), miss++;
+        ok[i] = !miss; if (!miss) { snprintf(p, sizeof why[i], "-"); nok++; } }
+    fprintf(OUT, "recipes=%d craftable=%d reach=%d\n", nrc, nok, reach);
+    for (int pass = 1; pass >= 0; pass--) for (int i = 0; i < nrc; i++) if (ok[i] == pass) { Rcp *r = &RC[i];
+        fprintf(OUT, "%d|%s|%s|%d|%s:%d", ok[i], r->k, r->out, r->on, r->i1, r->n1); if (strcmp(r->i2, "-")) fprintf(OUT, ",%s:%d", r->i2, r->n2); fprintf(OUT, "|%s|%s\n", r->st, why[i]); }
+    return 0; }
 static int v_craft(W *w, FILE *L, const char *an, const char *rc) {
     int tm = R("turns_craft"), reach = R("craft_reach"); if (!word_ok(an) || !word_ok(rc)) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     Rcp *r = rcp(rc); if (!r) { fprintf(stderr, "refused: no such recipe\n"); return 16; }
-    if (strcmp(r->st, "-")) { int found = 0;
-        for (int dx = -reach; dx <= reach && !found; dx++) for (int dy = -reach; dy <= reach && !found; dy++) for (int dz = -reach; dz <= reach && !found; dz++) {
-            int x = a->x + dx, y = a->y + dy, z = a->z + dz; if (inb(x, y, z) && !strcmp(kind_at(w, x, y, z), r->st) && in_reach(a, x, y, z, reach)) found = 1; }
-        if (!found) { fprintf(stderr, "refused: no %s near\n", r->st); return 20; } }
+    if (strcmp(r->st, "-")) { if (!station_near(w, a, r->st, reach)) { fprintf(stderr, "refused: no %s near\n", r->st); return 20; } }
     int *c1 = bag(a, r->i1, 0); if (!c1 || *c1 < r->n1) { fprintf(stderr, "refused: need %d %s\n", r->n1, r->i1); return 16; }
     if (strcmp(r->i2, "-")) { int *c2 = bag(a, r->i2, 0); if (!c2 || *c2 < r->n2) { fprintf(stderr, "refused: need %d %s\n", r->n2, r->i2); return 16; } }
     char *o = OBUF; snprintf(o, OBZ, "CRAFT | %s | %s | %s | %d\n", an, rc, r->out, r->on); adv(o, w->turn, tm, "craft"); commit(L, o); fprintf(OUT, "crafted=%s n=%d\n", r->out, r->on); return 0;
@@ -881,7 +899,7 @@ int main(int argc, char **argv) {
             if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else av[k++] = o; }
         ac = k > 2 ? 2 : k; }
     else while (ac > 0 && strchr(av[ac - 1], (int)'=')) { char *o = av[ac - 1]; if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else break; ac--; }
-    int mut = !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || (!strcmp(v, "seat") && argc == 6);
+    int mut = !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "recipes") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || (!strcmp(v, "seat") && argc == 6);
     if (mut && (r = verify(L))) { fclose(L); return r; }
     char cx[3][32]; char *av5[5];   /* a page passes the cell as one word x,y,z (the registry allows 4 params) */
     if ((!strcmp(v, "mine") || !strcmp(v, "place")) && ac == 3 && sscanf(av[2], "%31[-0-9],%31[-0-9],%31[-0-9]", cx[0], cx[1], cx[2]) == 3) {
@@ -896,6 +914,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "sleep") && ac == 1) r = v_sleep(&w, L, av[0]);
     else if (!strcmp(v, "eat") && ac == 2) r = v_eat(&w, L, av[0], av[1]);
     else if (!strcmp(v, "craft") && ac == 2) r = v_craft(&w, L, av[0], av[1]);
+    else if (!strcmp(v, "recipes") && ac == 1) r = v_recipes(&w, av[0]);
     else if (!strcmp(v, "walk") && ac == 2) r = v_walk(&w, L, av[0], av[1]);
     else if (!strcmp(v, "shoot") && ac == 3) r = v_shoot(&w, L, av[0], av[1], av[2]);
     else if (!strcmp(v, "face") && ac == 2) r = v_face(&w, L, av[0], av[1]);
