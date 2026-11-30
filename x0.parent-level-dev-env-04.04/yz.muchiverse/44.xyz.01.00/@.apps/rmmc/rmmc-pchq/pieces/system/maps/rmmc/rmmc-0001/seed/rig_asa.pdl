@@ -7,3 +7,52 @@ RIG | arm | 21 22 26
 RIG | leg | 14 16 20
 RIG | shoe | 14 16 21
 RIG | face | 20 20 30
+# D205 (2026-11-30): schema 2 rows appended from rigs/biped_anim.pdl (the template says: append them, the RIG colour rows above stay): the idle breath and sway play whenever the pose pattern is 0, walk/jump/mine/place by their patterns. Edit a TRACK row, save, and the next frame shows it.
+SCHEMA | rig | 2
+PART | torso | -     | voxel | 8 | 0.45 0.675 0.225 | 0.225 0 0.1125     | 0 0.675 0       | 0 0 0 | 1 1 1 | 255 | skin
+PART | head  | torso | voxel | 8 | 0.45 0.45 0.45   | 0.225 0 0.225      | 0 0.675 0       | 0 0 0 | 1 1 1 | 255 | skin
+PART | arm_r | torso | voxel | 4 | 0.225 0.675 0.225 | 0.1125 0.675 0.1125 | 0.3375 0.675 0  | 0 0 0 | 1 1 1 | 255 | skin
+PART | arm_l | torso | voxel | 4 | 0.225 0.675 0.225 | 0.1125 0.675 0.1125 | -0.3375 0.675 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_r | torso | voxel | 4 | 0.225 0.675 0.225 | 0.1125 0.675 0.1125 | 0.1125 0 0      | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_l | torso | voxel | 4 | 0.225 0.675 0.225 | 0.1125 0.675 0.1125 | -0.1125 0 0     | 0 0 0 | 1 1 1 | 255 | skin
+ANIM | idle  | 2400 | loop
+ANIM | walk  | 800  | loop
+ANIM | jump  | 600  | loop
+ANIM | mine  | 600  | loop
+ANIM | place | 700  | loop
+STATE | 0 | idle  | 120
+STATE | 1 | walk  | 120
+STATE | 2 | walk  | 120
+STATE | 3 | jump  | 80
+STATE | 4 | mine  | 80
+STATE | 5 | place | 80
+TRACK | idle | head  | pos_y | 0    | 0.675 | sine
+TRACK | idle | head  | pos_y | 1200 | 0.684 | sine
+TRACK | idle | arm_r | rot_z | 0    | 2     | sine
+TRACK | idle | arm_r | rot_z | 1200 | -2    | sine
+TRACK | idle | arm_l | rot_z | 0    | -2    | sine
+TRACK | idle | arm_l | rot_z | 1200 | 2     | sine
+TRACK | walk | arm_r | rot_x | 0   | -45 | sine
+TRACK | walk | arm_r | rot_x | 400 | 45  | sine
+TRACK | walk | arm_l | rot_x | 0   | 45  | sine
+TRACK | walk | arm_l | rot_x | 400 | -45 | sine
+TRACK | walk | leg_r | rot_x | 0   | 45  | sine
+TRACK | walk | leg_r | rot_x | 400 | -45 | sine
+TRACK | walk | leg_l | rot_x | 0   | -45 | sine
+TRACK | walk | leg_l | rot_x | 400 | 45  | sine
+TRACK | walk | torso | pos_y | 0   | 0.675 | sine
+TRACK | walk | torso | pos_y | 200 | 0.70  | sine
+TRACK | walk | torso | pos_y | 400 | 0.675 | sine
+TRACK | walk | torso | pos_y | 600 | 0.70  | sine
+TRACK | jump | arm_r | rot_x | 0 | -160
+TRACK | jump | arm_l | rot_x | 0 | -160
+TRACK | jump | leg_r | rot_x | 0 | -15
+TRACK | jump | leg_l | rot_x | 0 | 15
+TRACK | mine | arm_r | rot_x | 0   | -100 | ease_in
+TRACK | mine | arm_r | rot_x | 250 | -30  | ease_out
+TRACK | mine | arm_l | rot_x | 0   | 12   | sine
+TRACK | mine | arm_l | rot_x | 300 | -6   | sine
+TRACK | place | arm_r | rot_x | 0   | -70 | sine
+TRACK | place | arm_r | rot_x | 350 | -40 | sine
+TRACK | place | arm_l | rot_x | 0   | -70 | sine
+TRACK | place | arm_l | rot_x | 350 | -40 | sine
