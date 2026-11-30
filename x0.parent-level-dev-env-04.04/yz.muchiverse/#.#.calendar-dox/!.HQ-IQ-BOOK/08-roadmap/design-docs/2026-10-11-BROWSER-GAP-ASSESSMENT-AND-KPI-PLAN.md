@@ -2917,3 +2917,26 @@ probing `contentType`, `URL`/`documentURI`, `compatMode`, encoding fields,
 **Honest limits**
 
 - Initial gate used `setAttribute('style','display:none')`; follow-up `d8e9e89cd` added a Proxy-backed `el.style` setter that syncs writes to the DOM style attribute, so `.style.display='none'` also affects getComputedStyle/projection. Style Proxy is minimal (get/set/ownKeys/getOwnPropertyDescriptor); full CSSStyleDeclaration semantics remain incomplete.
+
+
+### 9.57 2026-11-30 — Gutter live authority, stale-test cleanup, DOM correctness
+
+**What changed**
+
+- `khtpm_core_render.c`, `network_browser_manager.c`, `ops/nb_worker_main.c`: renderer publishes `content_gutter` in `khtpm_pane_geom.state.txt`; manager forwards live `GUTTER\n<px>\n` updates when gutter changes; worker handles `GUTTER`. Fixes LOAD-time stale gutter authority while keeping renderer/worker width aligned. (`1d3883a57`)
+- `tests/nb_all_tests.sh`: removed 5 stale shell test refs converted to pal cases in 41606fe36 (`nb_atob`, `nb_element_methods`, `nb_crypto_random`, `nb_text_blob`, `nb_media`). (`04026dd60`)
+- `tests/widthscan.py`: mass threshold 10→2, gap threshold 10→16 (TABLE_COL_GAP) to avoid dropping small glyphs at computed table column starts. (`a981485db`)
+- `ops/nb_worker_el_set_attribute.c`, `ops/nb_worker_attr_ns.c`: throw `InvalidCharacterError` for empty/illegal attribute names. (`3438ecbf6`)
+- `nb_dom.c`: HTML numeric char ref C1 controls `0x80-0x9F` map to Windows-1252 replacements. (`1a764e738`)
+
+**Verification**
+
+- `nb_gutter_test.sh` PASS, `nb_gbcr_test.sh` PASS 12/12 100% (`/tmp/opencode/nb_gutter_live.log`, `/tmp/opencode/nb_gbcr_live.log`).
+- `nb_table_width_test.sh` PASS after widthscan fix.
+- Attr tests PASS (24/24, 20/20, 34/34+rows); nb_probe: `setAttribute('a b')` => `InvalidCharacterError`; `&#x80;&#8364;` => `8364,8364`; `&#x110000;&#xD800;` => `65533,65533`.
+- Full suite: `setsid bash tests/nb_all_tests.sh` **RC=0, ALL TESTS PASS** (`/tmp/opencode/nb_all_tests_after_gutter_live.log`, `/tmp/opencode/nb_all_tests_after_missingfix.log`).
+
+**Honest limits**
+
+- Gutter authority is now live-updated; it still depends on renderer publishing pane geom and manager polling. No immediate push channel from renderer to worker.
+- Attribute-name validation is a pragmatic invalid-char check (not full XML Name production).
