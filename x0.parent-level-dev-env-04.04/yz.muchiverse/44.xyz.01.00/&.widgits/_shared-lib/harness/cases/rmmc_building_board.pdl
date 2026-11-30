@@ -293,6 +293,33 @@ WRITE | tx_bad/building_tiles.pdl | TILE\pbrick\p17\pfile:short.rgba\nTILE\pglas
 RUN | $T/b/rp.+x | project | $T/s | $T/out_tx2 | $T/led.txt | $T/pose.pdl | $T/tx_bad/terrain.heightmap
 EXPECT_EXIT | 4 | NEGATIVE: a texture file of the wrong size (10 bytes, not 1024) is refused (4)
 EXPECT_NOFILE | out_tx2/voxedit.txt | NEGATIVE: nothing is written
+# ---- D195: stair SHAPE rows (RULE stair_shape 1 in building.pdl): the tread cell of each step is a shaped cell for the engine (visual only)
+MKDIR | ss
+COPY | @.apps/rmmc/vox/terrain.heightmap | ss/terrain.heightmap
+COPY | @.apps/rmmc/vox/building_tiles.pdl | ss/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_brick.rgba | ss/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | ss/tex_glass.rgba
+WRITE | ss/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p24\nRULE\poz\p31\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nRULE\poy\p5\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\nRULE\pstair_shape\p1\n
+RUN | $T/b/bld.+x | gen | $T/ss | 7
+EXPECT_EXIT | 0 | gen with RULE stair_shape 1 succeeds
+RUN | grep | -c | ^SHAPE | $T/ss/building.gen.pdl
+EXPECT_OUT_IS | 15 | HAND: 5 storeys x (storey_h 4 - 1) = 15 treads, one SHAPE row each
+RUN | grep | -c | ^SHAPE | $T/v/building.gen.pdl
+EXPECT_OUT_IS | 0 | CONTROL: without the rule the generated file has no SHAPE row (byte-identical to before D195)
+RUN | grep | -cx | SHAPE.28.8.35.2 | $T/ss/building.gen.pdl
+EXPECT_OUT_IS | 1 | HAND: storey 0 step k=3 (the last tread of the first flight): lane 28, y 0 x 4 + 3 + oy 5 = 8, z = cz 32 + 3 = 35, shape 2 (climbs toward +z)
+RUN | $T/b/rp.+x | project | $T/s | $T/out_ss | $T/led.txt | $T/pose.pdl | $T/ss/terrain.heightmap
+EXPECT_EXIT | 0 | the projection with shaped treads succeeds
+RUN | sh | -c | awk 'NF==5' $T/out_ss/voxedit.txt > $T/n5.txt; wc -l < $T/n5.txt
+EXPECT_OUT_IS | 15 | HAND: exactly the 15 tread cells carry a 5th (shape) column
+RUN | sh | -c | awk 'NF==5' $T/out/voxedit.txt > $T/n5c.txt; wc -l < $T/n5c.txt
+EXPECT_OUT_IS | 0 | CONTROL: the projection without the rule has no 5-column row (byte-identical to D193)
+RUN | grep | -cx | 28 33 3 15 2 | $T/out_ss/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: first tread = x 28 (ox 24 + core_dx 4), z 33 (cz 32 + k 1), level (0 x 4 + 1 + oy 5) - shift 3 = 3, planks slot 15, shape 2 (high side toward +z)
+RUN | grep | -cx | 29 35 7 15 4 | $T/out_ss/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: first tread of storey 1 = lane 29, z = cz 32 + 4 - 1 = 35, level (1 x 4 + 1 + 5) - 3 = 7, shape 4 (odd storeys climb toward -z)
+RUN | sh | -c | cut -d' ' -f1-4 $T/out_ss/voxedit.txt > $T/c4.txt; cmp -s $T/c4.txt $T/out/voxedit.txt && echo same
+EXPECT_OUT_IS | same | HAND: the shape is a pure addition: the same cells with the same slots, only the 5th column is new
 # ---- sabotage: eleven mutants (1 to 7 D182, 8 to 11 D183) of the NEW projector code, each cmp-checked as changed, compiled, and caught. The CONTROL is the unmutated binary on the same scenario (above).
 CASE | sabotage
 COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m1.c
@@ -456,3 +483,25 @@ EXPECT_EXIT | 0 | mutant 15 compiles
 RUN | $T/m/p15.+x | project | $T/s | $T/om15 | $T/led.txt | $T/pose.pdl | $T/v/terrain.heightmap
 RUN | od | -An | -tx1 | -w4 | -j16448 | -N4 | $T/om15/cells.rgba
 EXPECT_OUT_LACKS | 91 47 38 ff | SABOTAGE-caught: mutant 15 never copies the texture, so the brick tile is a flat colour where the real op gives the Mineclonia pixel
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m16.c
+RUN | cp | $T/m/m16.c | $T/m/o16.c
+RUN | sed | -i | s/n == 5 [&][&] !strcmp(x\[0\], "SHAPE")/n == 9 \&\& !strcmp(x[0], "SHAPE")/ | $T/m/m16.c
+RUN | cmp | -s | $T/m/m16.c | $T/m/o16.c
+EXPECT_EXIT | 1 | VACUITY-mutant-16-(SHAPE-rows-never-parsed)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p16.+x | $T/m/m16.c
+EXPECT_EXIT | 0 | mutant 16 compiles
+RUN | $T/m/p16.+x | project | $T/s | $T/om16 | $T/led.txt | $T/pose.pdl | $T/ss/terrain.heightmap
+RUN | sh | -c | awk 'NF==5' $T/om16/voxedit.txt > $T/n16.txt; wc -l < $T/n16.txt
+EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 16 never reads SHAPE rows, so no tread is shaped where the real op writes 15
+COPY | @.apps/rmmc/vox/ops/bld_op.c | m/m17.c
+RUN | cp | $T/m/m17.c | $T/m/o17.c
+RUN | sed | -i | s/(s [&] 1) ? 4 : 2); }/2); }/ | $T/m/m17.c
+RUN | cmp | -s | $T/m/m17.c | $T/m/o17.c
+EXPECT_EXIT | 1 | VACUITY-mutant-17-(every-tread-faces-+z)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p17.+x | $T/m/m17.c
+EXPECT_EXIT | 0 | mutant 17 compiles
+MKDIR | ss17
+RUN | cp | $T/ss/building.pdl | $T/ss17/building.pdl
+RUN | $T/m/p17.+x | gen | $T/ss17 | 7
+RUN | grep | -c | SHAPE.29.10.35.4 | $T/ss17/building.gen.pdl
+EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 17 gives every tread the +z shape, so the odd storey tread (x 29, vox y 10, z 35) is not shape 4 where the real generator writes it

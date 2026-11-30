@@ -67,7 +67,7 @@ bool slab(vec3 ro, vec3 rd, vec3 bn, vec3 bx, out float t, out int face) {
 
 bool solid_at(ivec3 c) {
   if (c.x < 0 || c.y < 0 || c.z < 0 || c.x >= int(u_wext.x) || c.y >= int(u_wext.y) || c.z >= int(u_wext.z)) return false;
-  uint g = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r;
+  uint g = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r & 31u;   // D195: the top 3 bits are the cell shape, the legend index is the low 5
   return int(texelFetch(u_leg, ivec2(int(g), 0), 0).a * 255.0 + 0.5) > 0;
 }
 
@@ -189,7 +189,9 @@ void main() {
       if (u_fog_end > u_fog_start && tcur > u_fog_end) break;
       if (c.x < 0 || c.y < 0 || c.z < 0 ||
           c.x >= int(u_wext.x) || c.y >= int(u_wext.y) || c.z >= int(u_wext.z)) break;
-      uint g = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r;
+      uint gv = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r;
+      uint gs = gv >> 5;      // D195 cell shape: 0 full cube, 1 slab (low half), 2..5 stair with its high half toward +z +x -z -x
+      uint g = gv & 31u;
       vec4 L = texelFetch(u_leg, ivec2(int(g), 0), 0);
       int lay = int(L.a * 255.0 + 0.5) - 1;
       if (lay >= 0) {
@@ -199,9 +201,22 @@ void main() {
          * entry face, not this voxel's). Matches the CPU DDA. */
         float ct; int cf;
         /* SEAM FIX (2026-11-08): the DDA has just stepped INTO this solid cell, so the ray hits it. The exact slab test can fail by a rounding error exactly on a cell edge or corner (a low camera over a flat floor, columns of different thickness); the old code then fell through to "!ghosted -> break" with NO hit and the pixel showed the SKY: a one-pixel dotted line in the exact sky colour (reproduced offline, bv_gpu_seam_test). Fall back to the DDA's own entry distance and face (stepping +axis enters a cell through its min face 2*ax, stepping -axis through its max face 2*ax+1). */
-        bool slab_ok = slab(ro, rd, vec3(c), vec3(c) + 1.0, ct, cf);
-        if (!slab_ok) { ct = tcur; cf = 2 * ax + ((st[ax] < 0) ? 1 : 0); }
-        if (ct < bestT) {
+        bool slab_ok = false, shaped_pass = false;
+        if (gs != 0u) {
+          // D195: a shaped cell is up to two boxes (the low half slab, plus the high half of a stair); the nearest hit is the surface, no hit = the ray passes through the empty part and keeps marching
+          vec3 cn = vec3(c); float bt = 1e30; int bfc = -1; float t1; int f1;
+          if (slab(ro, rd, cn, cn + vec3(1.0, 0.5, 1.0), t1, f1) && t1 < bt) { bt = t1; bfc = f1; }
+          if (gs >= 2u) {
+            vec3 un = cn + vec3(0.0, 0.5, 0.0), ux = cn + vec3(1.0);
+            if (gs == 2u) un.z += 0.5; else if (gs == 3u) un.x += 0.5; else if (gs == 4u) ux.z -= 0.5; else ux.x -= 0.5;
+            if (slab(ro, rd, un, ux, t1, f1) && t1 < bt) { bt = t1; bfc = f1; }
+          }
+          if (bfc >= 0) { ct = bt; cf = bfc; slab_ok = true; } else { ct = 1e30; cf = 0; shaped_pass = true; }
+        } else {
+          slab_ok = slab(ro, rd, vec3(c), vec3(c) + 1.0, ct, cf);
+          if (!slab_ok) { ct = tcur; cf = 2 * ax + ((st[ax] < 0) ? 1 : 0); }
+        }
+        if (!shaped_pass && ct < bestT) {
           float b0 = bestT, m0 = mshade; bool h0 = hit, s0 = self_lit; int f0 = face; vec3 c0 = col;
           bestT = ct; hit = true; self_lit = false; face = cf; mshade = -1.0;
           vec3 wp = ro + rd * ct;
@@ -242,7 +257,7 @@ void main() {
             bestT = b0; hit = h0; self_lit = s0; face = f0; col = c0; mshade = m0; ghosted = true;
           }
         }
-        if (!ghosted) break;
+        if (!ghosted && !shaped_pass) break;
       }
       if (tmax.x < tmax.y) { if (tmax.x < tmax.z) ax = 0; else ax = 2; }
       else               { if (tmax.y < tmax.z) ax = 1; else ax = 2; }

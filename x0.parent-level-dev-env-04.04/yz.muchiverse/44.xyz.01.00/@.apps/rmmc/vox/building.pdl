@@ -13,3 +13,5 @@ RULE|door_dx|4
 # the wall material of a storey is chosen from these by the seed (looks only; the structure never depends on it).
 # D193 (2026-11-29): brick only. The engine draws a whole column with one tile and the mix of stone/sandstone showed as a grey slab; with brick only the real Mineclonia brick texture shows (photographed, XO nov-29 item 17). Add WALLKIND rows back for a mixed tower.
 WALLKIND|brick
+# D195: the tread cell of every step is drawn by the engine as a stair shape (low half slab plus the high half toward the climb). Visual only; remove this row for plain cube steps.
+RULE|stair_shape|1

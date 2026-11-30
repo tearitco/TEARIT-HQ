@@ -441,14 +441,14 @@ static void maker_read_hotspots(const char *dir) {
  * convention), slot 0 = air (carve), >0 = solid (fill; drawn with its column's tiles). Applied to the grid AFTER the columns are built, in file order. Written by the game's projection (rmmc_project_op),
  * read with the desk (the cells.marker reload); a missing file = no edits, every other desk unchanged. Capped at BV_VOXEDIT_MAX rows. */
 #define BV_VOXEDIT_MAX 16384   /* D182: was 4096 (the multi-storey building alone is 900+ cells); equal to MAXVE in rmmc_project_op.c, which refuses (exit 6) above it */
-static struct { short x, z, lvl; unsigned short slot; } g_ve[BV_VOXEDIT_MAX]; static int g_ve_n = 0;
+static struct { short x, z, lvl; unsigned short slot; unsigned char shape; } g_ve[BV_VOXEDIT_MAX];   /* shape (D195): optional 5th column, 0 full cube, 1 slab, 2..5 stair (high side +z +x -z -x): the GPU shader draws the cell as that shape; the CPU fallback still draws a full cube (STOPGAP, remove when the OpenMP loop gets the same sub-box test) */ static int g_ve_n = 0;
 static void maker_read_voxedit(const char *dir) {
     char path[4400], line[128]; snprintf(path, sizeof(path), "%s/voxedit.txt", dir); g_ve_n = 0;
     FILE *f = fopen(path, "r"); if (!f) return;
     while (fgets(line, sizeof(line), f) && g_ve_n < BV_VOXEDIT_MAX) {
-        int x, z, l, s; if (line[0] == '#' || sscanf(line, "%d %d %d %d", &x, &z, &l, &s) != 4) continue;
+        int x, z, l, s, sh = 0; if (line[0] == '#' || sscanf(line, "%d %d %d %d %d", &x, &z, &l, &s, &sh) < 4) continue;
         if (x < 0 || z < 0 || x > 32000 || z > 32000 || l < -1000 || l > 1000 || s < 0) continue;
-        g_ve[g_ve_n].x = (short)x; g_ve[g_ve_n].z = (short)z; g_ve[g_ve_n].lvl = (short)l; g_ve[g_ve_n].slot = (unsigned short)(s > 65535 ? 65535 : s); g_ve_n++;
+        g_ve[g_ve_n].x = (short)x; g_ve[g_ve_n].z = (short)z; g_ve[g_ve_n].lvl = (short)l; g_ve[g_ve_n].slot = (unsigned short)(s > 65535 ? 65535 : s); g_ve[g_ve_n].shape = (unsigned char)((sh >= 0 && sh <= 7) ? sh : 0); g_ve_n++;
     }
     fclose(f);
 }
@@ -4485,7 +4485,7 @@ static int render_one_frame(void) {
             for (int i = 0; i < g_ve_n; i++) {      /* voxedit (D148): single blocks the columns cannot say, after the columns, in file order */
                 int col = g_ve[i].x - vox, row = g_ve[i].z - voy, lvl = g_mk.zoff + g_ve[i].lvl;
                 if (col < 0 || row < 0 || col >= vww || row >= vwh || lvl < 0 || lvl >= z_count) continue;
-                gpu_grid[col + row * vww + lvl * vww * vwh] = g_ve[i].slot ? 1 : 0;
+                gpu_grid[col + row * vww + lvl * vww * vwh] = g_ve[i].slot ? (unsigned char)(1 | (g_ve[i].shape << 5)) : 0;   /* D195: the shape rides in the top 3 bits, the legend index stays in the low 5 (the shader masks it) */
             }
             sc.grid = gpu_grid;
             sc.legend_n = 1; sc.legend_glyph[0] = 1;

@@ -91,8 +91,9 @@ static int load_seed(const char *dir) {
  * cannot say as a column goes to <out>/voxedit.txt, rows `x z level slot` (level = vox y - shift: 0 = the floor block; slot 0 = air, else the placed item's atlas slot, 1 when unknown), last row per cell
  * wins; the engine applies them over the columns (bv_render_3d maker_read_voxedit). Capped at MAXVE rows. */
 #define MAXVE 16384   /* D182: was 4096; the building layer alone is 900+ solid cells. bv_render_3d.c BV_VOXEDIT_MAX is the same number: keep them equal. */
-static struct { int x, y, z, slot; } VE[MAXVE]; static int nve, ve_over;   /* ve_over: a row did not fit: the projection REFUSES (exit 6) and writes nothing, it never truncates silently */
-static void ve_set(int x, int y, int z, int slot) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) { VE[i].slot = slot; return; } if (nve < MAXVE) { VE[nve].x = x; VE[nve].y = y; VE[nve].z = z; VE[nve++].slot = slot; } else ve_over = 1; }
+static struct { int x, y, z, slot, shape; } VE[MAXVE]; static int nve, ve_over;   /* shape (D195): 0 = a full cube; 1 slab (low half), 2..5 stair with its high side toward +z, +x, -z, -x: the engine draws the cell as that shape (visual only, the cell is still solid for every rule); written as an optional 5th voxedit column ONLY when non-zero */
+static int SHP[512][4], nshp;   /* SHAPE|x|y|z|id rows of building.gen.pdl (bld_op gen with RULE stair_shape 1) */   /* ve_over: a row did not fit: the projection REFUSES (exit 6) and writes nothing, it never truncates silently */
+static void ve_set(int x, int y, int z, int slot) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) { VE[i].slot = slot; VE[i].shape = 0; return; } if (nve < MAXVE) { VE[nve].x = x; VE[nve].y = y; VE[nve].z = z; VE[nve].shape = 0; VE[nve++].slot = slot; } else ve_over = 1; }
 static void ve_drop(int x, int y, int z) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) { VE[i] = VE[--nve]; return; } }
 static int ve_solid(int x, int y, int z) { for (int i = 0; i < nve; i++) if (VE[i].x == x && VE[i].y == y && VE[i].z == z) return VE[i].slot > 0; return 0; }   /* D184: a placed block (tread, slab, roof) under the cell */
 static int edit_col_top(int x, int z, int y, int mine, const char *item) {   /* the top block of a column (or one on top of it): the column changes height. 1 = done */
@@ -146,6 +147,7 @@ static int apply_building(const char *vdir, const char *seed) {
     char p[1300], l[512], *x[10]; FILE *f; snprintf(p, sizeof p, "%s/building.gen.pdl", vdir); if (!(f = fopen(p, "r"))) return 0;
     static struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } B[MAXBB]; int nb = 0;
     while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
+        if (n == 5 && !strcmp(x[0], "SHAPE") && nshp < 512) { SHP[nshp][0] = atoi(x[1]); SHP[nshp][1] = atoi(x[2]); SHP[nshp][2] = atoi(x[3]); SHP[nshp++][3] = atoi(x[4]); }
         if (n == 4 && !strcmp(x[0], "DOOR") && ndc < 64) { DC[ndc][0] = atoi(x[1]); DC[ndc][1] = atoi(x[2]); DC[ndc][2] = atoi(x[3]); DCO[ndc++] = 0; }
         if (n >= 8 && !strcmp(x[0], "BUILD")) { if (nb >= MAXBB) { fclose(f); fprintf(stderr, "building: more than %d BUILD rows\n", MAXBB); return 4; }
             int a[6]; for (int k = 0; k < 6; k++) a[k] = atoi(x[1 + k]); B[nb].x1 = a[0] < a[3] ? a[0] : a[3]; B[nb].x2 = a[0] < a[3] ? a[3] : a[0]; B[nb].y1 = a[1] < a[4] ? a[1] : a[4]; B[nb].y2 = a[1] < a[4] ? a[4] : a[1];
@@ -190,7 +192,7 @@ static int apply_building(const char *vdir, const char *seed) {
         int top = (glyph[zz][xx] != '.' && gh_ok[(unsigned char)glyph[zz][xx]]) ? gh[(unsigned char)glyph[zz][xx]] - 1 + shift : -(1 << 20); int cnt[64] = {0}, topslot = 0;
         for (int yy = y0; yy <= y1; yy++) { int k = g[((long)(xx - x0) * dy + (yy - y0)) * dz + (zz - z0)]; if (k == 255 || door_open_at(xx, yy, zz)) continue;
             if (!k) { if (yy <= top) { ve_set(xx, yy, zz, 0); bld_carves++; } continue; }
-            int sl = bt_slot(kn[k]); bld_solid++; topslot = sl; if (sl >= 0 && sl < 64) cnt[sl]++; if (yy > top) { ve_set(xx, yy, zz, sl); bld_rows++; } }
+            int sl = bt_slot(kn[k]); bld_solid++; topslot = sl; if (sl >= 0 && sl < 64) cnt[sl]++; if (yy > top) { ve_set(xx, yy, zz, sl); bld_rows++; for (int q = 0; q < nshp; q++) if (SHP[q][0] == xx && SHP[q][1] == yy && SHP[q][2] == zz) for (int v = 0; v < nve; v++) if (VE[v].x == xx && VE[v].y == yy && VE[v].z == zz) VE[v].shape = SHP[q][3]; } }
         if (topslot) { int wall = topslot, best = 0, fl, wl, dp; for (int s = 1; s < 64; s++) if (cnt[s] > best) { best = cnt[s]; wall = s; } if (colwall_dom && gwall) { int isw = 0; for (int j = 0; j < nwt; j++) if (bt_slot(WT[j]) == wall) isw = 1; if (isw) wall = gwall; }   /* only a column whose own winner is wall material (a stair column stays stair) */
             if (sscanf(tok[zz][xx], "%d,%d,%d", &fl, &wl, &dp) < 3) dp = 0; snprintf(tok[zz][xx], 20, "%d,%d,%d", topslot, wall, dp); bld_cols++; } }
     free(g); return 0;
@@ -258,7 +260,7 @@ int main(int argc, char **argv) {
     snprintf(p, sizeof p, "%s/cells.txt", out); if (write_atomic(p, cb, cn)) return 5;
     snprintf(p, sizeof p, "%s/map.txt", out); if (write_atomic(p, mb, mn)) return 5;
     snprintf(p, sizeof p, "%s/events.txt", out); if (write_atomic(p, ev, en)) return 5;
-    { char *vb = malloc((size_t)nve * 48 + 1); if (!vb) return 5; size_t vn = 0; for (int i = 0; i < nve; i++) vn += (size_t)snprintf(vb + vn, 48, "%d %d %d %d\n", VE[i].x, VE[i].z, VE[i].y - shift, VE[i].slot);
+    { char *vb = malloc((size_t)nve * 48 + 1); if (!vb) return 5; size_t vn = 0; for (int i = 0; i < nve; i++) vn += (size_t)(VE[i].shape ? snprintf(vb + vn, 48, "%d %d %d %d %d\n", VE[i].x, VE[i].z, VE[i].y - shift, VE[i].slot, VE[i].shape) : snprintf(vb + vn, 48, "%d %d %d %d\n", VE[i].x, VE[i].z, VE[i].y - shift, VE[i].slot));
       snprintf(p, sizeof p, "%s/voxedit.txt", out); if (write_atomic(p, vb, vn)) { free(vb); return 5; } free(vb); }      /* D148: always written (empty = none), before the marker */
     long msz = -1;
     if (!nomarker) { snprintf(p, sizeof p, "%s/cells.marker", out); struct stat st; long old = stat(p, &st) == 0 ? (long)st.st_size : 0; msz = old % 4000 + 1; char *mk = malloc((size_t)msz); memset(mk, '1', (size_t)msz); if (write_atomic(p, mk, (size_t)msz)) return 5; free(mk); }
