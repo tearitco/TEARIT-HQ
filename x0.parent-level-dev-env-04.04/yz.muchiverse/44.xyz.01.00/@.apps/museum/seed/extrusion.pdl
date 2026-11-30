@@ -1,7 +1,7 @@
 SECTION      | KEY                | VALUE
 ----------------------------------------------------------------------
 META         | map_id             | rmmc
-META         | desk_id            | rmmc-alpha
+META         | desk_id            | rmmc-0001
 EXTRUDE      | c                  | -1
 EXTRUDE      | 1                  | 1
 EXTRUDE      | 2                  | 2

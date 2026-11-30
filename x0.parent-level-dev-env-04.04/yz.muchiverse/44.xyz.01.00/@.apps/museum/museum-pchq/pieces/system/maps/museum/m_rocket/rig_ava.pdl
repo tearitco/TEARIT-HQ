@@ -1,12 +1,13 @@
-# rig colours from asa.png (char 0, frame 48x48, figure rows 2..45) by rig_from_charset_op; no texture, boxes only
-RIG | head | 138 90 58
-RIG | hair | 192 57 43
+# rig colours from ava.png (char 0, frame 48x48, figure rows 7..45) by rig_from_charset_op; no texture, boxes only
+RIG | head | 230 191 160
+RIG | hair | 90 58 36
 RIG | torso | 21 22 26
-RIG | sleeve | 21 22 26
-RIG | arm | 21 22 26
-RIG | leg | 14 16 20
+RIG | sleeve | 90 58 36
+RIG | arm | 90 58 36
+RIG | leg | 21 22 26
 RIG | shoe | 14 16 21
 RIG | face | 20 20 30
+RIG | eyes | 20 20 30
 
 # Biped rig, schema 2 (decision D140; BOOK 16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md sections 9 and 11). Template: append these rows to an actor's rig_<name>.pdl (the RIG colour rows stay in that file).
 # Proportions are Minecraft's in 1/16 (1 px = 0.05625 block): head 8x8x8, torso 8x12x4, arms 4x12x4, legs 4x12x4, 32 px = 1.8 blocks. Actor space: origin at the feet centre, +x the figure's RIGHT, +y up, +z FORWARD. rot_x positive swings a limb BACK, negative swings it forward and up.

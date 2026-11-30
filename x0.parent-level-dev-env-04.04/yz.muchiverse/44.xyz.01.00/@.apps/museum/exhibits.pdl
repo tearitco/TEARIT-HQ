@@ -1,0 +1,4 @@
+# exhibits.pdl (D209 v0): CONFIG. One row per PAGE: what stands on it. The fact itself is the LEDGER of the page (ledgers/<page>.txt: a VSPAWN row of vox_op); the page folder is the PROJECTION of seed + ledger (rebuild: rmmc_project_op project <book>/seed <page folder> <book>/ledgers/<page>.txt <rmmc>/pose.pdl <rmmc>/vox/terrain.heightmap). The BODY of an item (MODEL/PART rows) is still read from the rmmc vox rules: the copy-or-reference question of D209 is open.
+# EXHIBIT | page | model | x | level | z | face | caption
+EXHIBIT | m_car    | car    | 143 | 6 | 100 | e | The car (D161): 4 x 2 x 2 cells, red body, glass cabin, dark wheels, a lower hood.
+EXHIBIT | m_rocket | rocket | 143 | 6 | 100 | e | The rocket (D207): 1 x 1 x 6 cells, 30 kN, 1500 kg of fuel, real gravity.
