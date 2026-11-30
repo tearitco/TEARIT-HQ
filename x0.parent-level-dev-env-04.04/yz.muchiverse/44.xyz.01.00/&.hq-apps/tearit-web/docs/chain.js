@@ -212,9 +212,10 @@
     if (!good.length) return { text: text, accepted: [], rejected: bad, mined: false };
     m = mine(text, miner, good, ts, cfg, 4000000); return { text: text + m.line + '\n', accepted: good, rejected: bad, mined: true }; }
   function messages(text, channel, cfg) { var v = verify(text, cfg), o = [], i; if (!v.ok) return o; for (i = 0; i < v.messages.length; i++) if (!channel || v.messages[i].channel === channel) o.push(v.messages[i]); return o; }
+  function rowList(t) { var P = parse(t), o = [], i, r, k; if (!P.blocks) return o; for (i = 0; i < P.blocks.length; i++) { r = splitRows(P.blocks[i].txl); for (k = 0; k < r.length; k++) o.push(r[k]); } return o; }
   function chainId(t) { var P = parse(t); return P.blocks && P.blocks.length ? P.blocks[0].hash : ''; }
   function isSigned(t) { return policyOf(parse(t)); }
   function newKey() { var k = NACL().sign.keyPair(); return { pub: b2hex(k.publicKey), sec: b2hex(k.secretKey) }; }
   function signRow(secHex, cid, inner, nonce) { var N = NACL(), sec = hex2b(secHex), pub = secHex.slice(64); nonce = String(nonce); return 'SIGNED|' + pub + '|' + nonce + '|' + b2hex(N.sign.detached(sigMsg(cid, inner, nonce), new Uint8Array(sec))) + '|' + inner; }
-  root.TearChain = { chainId: chainId, isSigned: isSigned, newKey: newKey, signRow: signRow, canon: canon, RLEN: RLEN, sha256: sha256, verify: verify, mine: mine, merge: merge, applyRows: applyRows, messages: messages, reward: reward, cleanText: cleanText, genes: genes, power: power, okId: okId, RANCH: RANCH, VERBS: VERBS, ZERO: ZERO, DEF: DEF };
+  root.TearChain = { rowList: rowList, chainId: chainId, isSigned: isSigned, newKey: newKey, signRow: signRow, canon: canon, RLEN: RLEN, sha256: sha256, verify: verify, mine: mine, merge: merge, applyRows: applyRows, messages: messages, reward: reward, cleanText: cleanText, genes: genes, power: power, okId: okId, RANCH: RANCH, VERBS: VERBS, ZERO: ZERO, DEF: DEF };
 })(typeof window !== 'undefined' ? window : (typeof self !== 'undefined' ? self : this));

@@ -18,7 +18,7 @@
    <h3>Care and trade</h3><div class="acts"><button id="freeze" class="sec">Freeze</button><input id="to" placeholder="new owner" style="width:120px"><button id="xfer" class="sec">Transfer</button></div>
    <div class="acts"><input id="price" placeholder="price" style="width:90px"><button id="list" class="sec">List for sale</button><button id="unlist" class="sec">Unlist</button><button id="dl" class="sec">Download my save</button></div></div></div></div>
  <div class="card log" style="margin-top:14px"><h3>What happened</h3><div id="log"></div></div></div></main>
-<script src="chain.js"></script><script src="app.js"></script><script>
+<script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script>
 TA.header('ranch');var $=TA.$,R=TearChain.RANCH,CAP=R.statCap,view=localStorage.getItem('tearit_view')||'2d',imgs={},CW=640,CH=420;
 for(var i=0;i<10;i++){imgs[i]=new Image();imgs[i].onload=function(){if(window.__s)drawGrid(window.__s)};imgs[i].src='img/pets/'+i+'.png'}
 function mine(s){var o=TA.owner(),k,l=[];for(k in s.pets)if(s.pets[k].owner===o)l.push(k);return l}

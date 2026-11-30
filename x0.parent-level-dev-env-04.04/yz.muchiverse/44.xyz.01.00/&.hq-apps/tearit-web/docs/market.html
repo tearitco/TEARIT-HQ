@@ -4,7 +4,7 @@
  <p>Pay with: <select id="payer" style="width:auto"></select> <span id="who" class="dim"></span></p><div id="msg"></div></div>
 <div id="list" class="opts" style="margin-top:14px"></div>
 <div class="card"><h3>Your pets for sale</h3><div id="mine"></div></div></main>
-<script src="chain.js"></script><script src="app.js"></script><script>
+<script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script>
 TA.header('market');var $=TA.$,R=TearChain.RANCH;
 function msg(t,ok){var m=$('msg');m.textContent=t;m.className=ok?'ok':'bad'}
 function draw(){var s=TA.state(),o=TA.owner(),k,h='',mine='',opts='';if(!s.ok){$('list').innerHTML='<div class="card">the chain does not verify</div>';return}

@@ -9,7 +9,7 @@
 <div class="card" style="margin-top:14px"><h2>Explorer</h2><div id="blocks" class="log"></div></div>
 <div class="card" style="margin-top:14px"><h2>Install the house on your computer</h2><p>Linux, a terminal, a C compiler. This is the house's original install location:</p><pre>curl -fsSL https://raw.githubusercontent.com/tearitco/tearit-install/main/install.sh | sh -s -- tearit-hq</pre><small>It builds into <code>~/tearit-hq</code> and writes a <code>tearit-hq</code> launcher to <code>~/.local/bin</code>.</small></div>
 <div class="card" style="margin-top:14px"><h2>Submit without a server</h2><p>Open an issue labelled <code>tx</code> on the repo with rows, one per line (<code>TX|from|to|amount|ts|id</code>, <code>MSG|from|channel|text|ts</code>, <code>FAUCET|wallet|amount|ts</code>, or a ranch row). The steward bot verifies each, mines a block and closes the issue. Machine-readable list: <a href="commands.json">commands.json</a>.</p></div>
-</main><script src="chain.js"></script><script src="app.js"></script><script>
+</main><script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script>
 TA.header('chain');var $=TA.$;
 function who(){return TA.curPet()||'guest'}
 function render(){var v=TA.state();$('status').innerHTML=v.ok?'<span style="color:#2f7d4a">verified</span>: '+v.height+' blocks, tip <code>'+(v.tip||'').slice(0,12)+'</code>, work '+v.work:'<span style="color:#a8322d">does not verify: '+v.error+' (block '+v.at+')</span>';

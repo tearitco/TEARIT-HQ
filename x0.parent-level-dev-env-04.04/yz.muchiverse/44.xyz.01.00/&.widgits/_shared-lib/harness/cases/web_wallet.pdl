@@ -1,0 +1,34 @@
+# web_wallet (2026-11-30): the REAL tearit-web page code (nacl-fast.js, chain.js, wallet.js, app.js) run under node with one fake browser per player (own localStorage / sessionStorage, Web Crypto from node) against ONE
+# published chain and the steward rule (applyRows): wallet create / lock / unlock / key-file import, name claim, Sync + rebase of pending rows, Submit links, a name race, the bug-report attacks through the page's own act()
+# (moving or spending another owner's pet, an upload making you the owner) and an old unsigned save. The house JS worker has no WebCrypto or localStorage, hence node (an outside program, like ssh or ffmpeg in other cases).
+# SABOTAGE cases: a wallet whose sign() returns the raw row, and an owner() that hands you the first pet's owner (the old upload takeover); both must make named assertions fail.
+RESULTS | ../results/web_wallet.txt
+CASE    | wallet-flow-with-four-browsers
+SCRATCH |
+COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
+COPY    | &.widgits/_shared-lib/harness/fixtures/web_wallet_test.js | t.js
+RUN | node | $T/t.js | $T/docs
+EXPECT_EXIT | 0 | the-test-ran
+EXPECT_OUT | WALLET_RESULT 30/30 | all-30-assertions-held
+EXPECT_OUT_LACKS | WALLET_FAIL | no-assertion-named-a-failure
+EXPECT_OUT | WALLET_OK ATTACK-bob-moves-alices-pet | the-page-refuses-moving-another-owners-pet
+EXPECT_OUT | WALLET_OK upload-of-same-world-does-not-make-bob-the-owner-of-rex | an-upload-does-not-grant-ownership
+CLEAN   |
+CASE    | sabotage-signing-removed
+SCRATCH |
+COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
+COPY    | &.widgits/_shared-lib/harness/fixtures/web_wallet_test.js | t.js
+APPEND  | docs/wallet.js | \n;TearWallet.sign=function(c,r){return r;};\n
+RUN | node | $T/t.js | $T/docs
+EXPECT_OUT | WALLET_FAIL hatch-signed | unsigned-rows-are-caught
+EXPECT_OUT_LACKS | WALLET_RESULT 30/30 | the-sabotaged-page-does-not-pass-everything
+CLEAN   |
+CASE    | sabotage-upload-takeover-restored
+SCRATCH |
+COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
+COPY    | &.widgits/_shared-lib/harness/fixtures/web_wallet_test.js | t.js
+APPEND  | docs/app.js | \n;TA.owner=function(){var P=TA.state().pets,q;for(q in P)return P[q].owner;return '';};\n
+RUN | node | $T/t.js | $T/docs
+EXPECT_OUT | WALLET_FAIL upload-of-same-world-does-not-make-bob-the-owner-of-rex | the-old-takeover-is-caught
+EXPECT_OUT_LACKS | WALLET_RESULT 30/30 | the-sabotaged-page-does-not-pass-everything
+CLEAN   |
