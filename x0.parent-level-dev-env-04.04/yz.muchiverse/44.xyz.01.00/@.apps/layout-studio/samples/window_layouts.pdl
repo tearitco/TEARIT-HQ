@@ -1,0 +1,37 @@
+# window_layouts.pdl - windows declared as DATA (2026-11-29). Compiled by &.widgits/_shared-lib/ops/+x/layout_window_op.+x (its header lists every column).
+# Design: BOOK 16.game/WINDOW-LAYOUTS-AS-DATA-THE-RECURSIVE-SURFACE-DESIGN-2026-11-29.md.
+RULE   | max_depth | 3
+# SOURCE | id | command (the game's verb, NOT run by the compiler) | bind | fields | count_key
+SOURCE | recipes | canvascraft_manager list-recipes | rc | id,name,cls | n_recipes
+SOURCE | ingredients | canvascraft_manager ingredients | ing | have,need,name,bar | n_ing
+SOURCE | inventory | canvascraft_manager list-inventory | iv | handle,id,name,count,price,cls | n_inv
+# WINDOW | id | title | class | size | vars | module | key | modes
+WINDOW | canvas-craft-data | Canvas-Craft | canvas-craft-window database-window | 1040x640 | canvas-craft_ui.txt | &.widgits/canvas-craft/ops/+x/canvascraft_manager.+x | - | -
+COLUMN | canvas-craft-data | recipes   | 220px  | recipes   | sidebar | cc-sidebar
+COLUMN | canvas-craft-data | bench     | grow=2 | -         | panel   | cc-panel
+COLUMN | canvas-craft-data | inventory | grow=1 | inventory | panel   | cc-invpanel
+TEXT   | canvas-craft-data.recipes | side-hdr | Recipes | - | cc-side-hdr
+# LIST | window.column | source | label | action | scroll | class | empty_id | empty_label | empty_show | empty_class
+LIST   | canvas-craft-data.recipes | recipes | ${rc.name} | '${PKG}/ops/cc_item.sh' 'SELECT ${rc.id}' | yes | cc-recipe ${rc.cls} | - | - | - | -
+TEXT   | canvas-craft-data.bench | pick-hint | Pick a recipe on the left. | ${sel_empty} | cc-quiet
+TEXT   | canvas-craft-data.bench | sel-name | ${sel_name}   x${sel_yield} | ${sel_show} | cc-sel-name
+TEXT   | canvas-craft-data.bench | sel-sub | ${sel_tier}   -   ${sel_pne} | ${sel_show} | cc-sel-sub
+TEXT   | canvas-craft-data.bench | ing-hdr | Ingredients (highest common denominator): | ${sel_show} | cc-ing-hdr
+LIST   | canvas-craft-data.bench | ingredients | ${ing.have} / ${ing.need}   ${ing.name}   ${ing.bar} | - | no | cc-ing | - | - | - | -
+TEXT   | canvas-craft-data.bench | sel-note | ${sel_note} | ${sel_note} | cc-note
+BUTTON | canvas-craft-data.bench | craft-btn | CRAFT | ${sel_show} | '${PKG}/ops/cc_item.sh' 'CRAFT' | cc-craft
+TEXT   | canvas-craft-data.bench | craft-msg | ${craft_msg} | ${craft_msg} | cc-craftmsg
+TEXT   | canvas-craft-data.inventory | inv-hdr | Inventory | - | cc-side-hdr
+LIST   | canvas-craft-data.inventory | inventory | []${iv.handle}  ${iv.name}  x${iv.count}   $${iv.price} | '${PKG}/ops/cc_item.sh' 'SELECT ${iv.id}' | yes | cc-inv ${iv.cls} | inv-empty | Inventory empty. | ${inv_empty} | cc-quiet
+
+# a second, tiny window (reuse): one column, one list, over the same inventory source
+WINDOW | bag-list | Bag | database-window | 300x400 | bag_ui.txt | - | side_bag | edit,play
+COLUMN | bag-list | items | grow=1 | inventory | panel | bag-panel
+LIST   | bag-list.items | inventory | ${iv.name} x${iv.count} | '${PKG}/ops/bag.sh' 'USE ${iv.id}' | yes | bag-item | bag-empty | Nothing in the bag. | ${inv_empty} | bag-quiet
+
+# the recursion: a window whose right column IS the bag-list window (depth 1)
+WINDOW | craft-with-bag | Craft and bag | database-window | 900x500 | craft_bag_ui.txt | - | - | -
+COLUMN | craft-with-bag | recipes | 200px | recipes | sidebar | cc-sidebar
+COLUMN | craft-with-bag | bag | grow=1 | - | panel | cc-panel
+LIST   | craft-with-bag.recipes | recipes | ${rc.name} | '${PKG}/ops/cc_item.sh' 'SELECT ${rc.id}' | yes | cc-recipe | - | - | - | -
+EMBED  | craft-with-bag.bag | bag-list
