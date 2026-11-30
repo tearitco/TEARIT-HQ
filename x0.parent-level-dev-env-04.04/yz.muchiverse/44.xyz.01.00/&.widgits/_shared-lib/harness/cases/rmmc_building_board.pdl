@@ -320,6 +320,35 @@ RUN | grep | -cx | 29 35 7 15 4 | $T/out_ss/voxedit.txt
 EXPECT_OUT_IS | 1 | HAND: first tread of storey 1 = lane 29, z = cz 32 + 4 - 1 = 35, level (1 x 4 + 1 + 5) - 3 = 7, shape 4 (odd storeys climb toward -z)
 RUN | sh | -c | cut -d' ' -f1-4 $T/out_ss/voxedit.txt > $T/c4.txt; cmp -s $T/c4.txt $T/out/voxedit.txt && echo same
 EXPECT_OUT_IS | same | HAND: the shape is a pure addition: the same cells with the same slots, only the 5th column is new
+# ---- D197: window SHAPE rows (RULE window_shape 1): each WINDOW cell is a glass cell (shape 6) for the engine (visual only, see-through)
+MKDIR | ws
+COPY | @.apps/rmmc/vox/terrain.heightmap | ws/terrain.heightmap
+COPY | @.apps/rmmc/vox/building_tiles.pdl | ws/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_brick.rgba | ws/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | ws/tex_glass.rgba
+WRITE | ws/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p24\nRULE\poz\p31\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nRULE\poy\p5\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\nRULE\pwindow_shape\p1\n
+RUN | $T/b/bld.+x | gen | $T/ws | 7
+EXPECT_EXIT | 0 | gen with RULE window_shape 1 succeeds
+RUN | grep | -c | ^SHAPE.*6$ | $T/ws/building.gen.pdl
+EXPECT_OUT_IS | 5 | HAND: one glass SHAPE row (id 6) per storey, five storeys
+RUN | grep | -c | ^SHAPE | $T/ws/building.gen.pdl
+EXPECT_OUT_IS | 5 | HAND: no stair SHAPE rows in this scenario (only the window rule is on)
+RUN | grep | -c | ^SHAPE.*6$ | $T/v/building.gen.pdl
+EXPECT_OUT_IS | 0 | CONTROL: without the rule the generated file has no glass SHAPE row (byte-identical to before D197)
+RUN | grep | -cx | SHAPE.32.7.33.6 | $T/ws/building.gen.pdl
+EXPECT_OUT_IS | 1 | storey 0 window: x 32 = ox 24 + width 9 - 1 and y 7 = 0 x 4 + 2 + oy 5 are HAND; z 33 is OBSERVED (the seed 7 hash picks it)
+RUN | grep | -cx | SHAPE.32.23.37.6 | $T/ws/building.gen.pdl
+EXPECT_OUT_IS | 1 | storey 4 window: x 32 and y 23 = 4 x 4 + 2 + 5 are HAND; z 37 is OBSERVED
+RUN | $T/b/rp.+x | project | $T/s | $T/out_ws | $T/led.txt | $T/pose.pdl | $T/ws/terrain.heightmap
+EXPECT_EXIT | 0 | the projection with glass window cells succeeds
+RUN | sh | -c | awk 'NF==5 && $5==6' $T/out_ws/voxedit.txt > $T/n6.txt; wc -l < $T/n6.txt
+EXPECT_OUT_IS | 5 | HAND: five voxedit rows carry shape 6
+RUN | grep | -cx | 32 33 4 20 6 | $T/out_ws/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: the storey 0 window cell = x 32, z 33, level (7 - shift 3) = 4, slot 20 (the glass tile), shape 6
+RUN | grep | -cx | 32 37 20 20 6 | $T/out_ws/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: the storey 4 window cell = x 32, z 37, level (23 - 3) = 20, slot 20, shape 6
+RUN | sh | -c | cut -d' ' -f1-4 $T/out_ws/voxedit.txt > $T/c6.txt; cmp -s $T/c6.txt $T/out/voxedit.txt && echo same
+EXPECT_OUT_IS | same | HAND: the shape is a pure addition: the same cells with the same slots, only the 5th column is new
 # ---- sabotage: eleven mutants (1 to 7 D182, 8 to 11 D183) of the NEW projector code, each cmp-checked as changed, compiled, and caught. The CONTROL is the unmutated binary on the same scenario (above).
 CASE | sabotage
 COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m1.c
@@ -505,3 +534,15 @@ RUN | cp | $T/ss/building.pdl | $T/ss17/building.pdl
 RUN | $T/m/p17.+x | gen | $T/ss17 | 7
 RUN | grep | -c | SHAPE.29.10.35.4 | $T/ss17/building.gen.pdl
 EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 17 gives every tread the +z shape, so the odd storey tread (x 29, vox y 10, z 35) is not shape 4 where the real generator writes it
+COPY | @.apps/rmmc/vox/ops/bld_op.c | m/m18.c
+RUN | cp | $T/m/m18.c | $T/m/o18.c
+RUN | sed | -i | s/\(SHAPE.%d.%d.%d.\)6/\15/ | $T/m/m18.c
+RUN | cmp | -s | $T/m/m18.c | $T/m/o18.c
+EXPECT_EXIT | 1 | VACUITY-mutant-18-(windows-get-shape-5)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p18.+x | $T/m/m18.c
+EXPECT_EXIT | 0 | mutant 18 compiles
+MKDIR | ws18
+RUN | cp | $T/ws/building.pdl | $T/ws18/building.pdl
+RUN | $T/m/p18.+x | gen | $T/ws18 | 7
+RUN | grep | -c | ^SHAPE.*6$ | $T/ws18/building.gen.pdl
+EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 18 writes shape 5 for the windows, so no glass row (id 6) exists where the real generator writes 5

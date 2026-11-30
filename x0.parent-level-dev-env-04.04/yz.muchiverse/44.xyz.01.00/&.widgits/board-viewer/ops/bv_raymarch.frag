@@ -204,7 +204,7 @@ void main() {
         float ct; int cf;
         /* SEAM FIX (2026-11-08): the DDA has just stepped INTO this solid cell, so the ray hits it. The exact slab test can fail by a rounding error exactly on a cell edge or corner (a low camera over a flat floor, columns of different thickness); the old code then fell through to "!ghosted -> break" with NO hit and the pixel showed the SKY: a one-pixel dotted line in the exact sky colour (reproduced offline, bv_gpu_seam_test). Fall back to the DDA's own entry distance and face (stepping +axis enters a cell through its min face 2*ax, stepping -axis through its max face 2*ax+1). */
         bool slab_ok = false, shaped_pass = false;
-        if (gs != 0u) {
+        if (gs != 0u && gs < 6u) {
           // D195: a shaped cell is up to two boxes (the low half slab, plus the high half of a stair); the nearest hit is the surface, no hit = the ray passes through the empty part and keeps marching
           vec3 cn = vec3(c); float bt = 1e30; int bfc = -1; float t1; int f1;
           if (slab(ro, rd, cn, cn + vec3(1.0, 0.5, 1.0), t1, f1) && t1 < bt) { bt = t1; bfc = f1; }
@@ -253,9 +253,11 @@ void main() {
             col = (slot != 0u && at.a > 0.5) ? at.rgb : vec3(0.10, 0.10, 0.12);
             if (c.y < u_zoff && u_rock <= 0 && cf != 3) col *= vec3(0.62, 0.50, 0.42);
           }
-          if (is_ghost(c) && gA < 0.97) {
-            vec3 gc = col * (cf != 3 ? 0.75 : 1.0) * vec3(u_amb_on != 0 ? u_amb : u_light);
-            if (gA < 0.001) { gacc = u_cuta * gc; gA = u_cuta; }
+          bool isglass = (gs == 6u);   // D197: shape 6 = a glass window cell, drawn see-through (about 35 percent glass over what lies behind)
+          if ((is_ghost(c) || isglass) && gA < 0.97) {
+            vec3 gc = isglass ? vec3(0.62, 0.80, 0.92) * (cf != 3 ? 0.85 : 1.0) * vec3(u_amb_on != 0 ? u_amb : u_light) : col * (cf != 3 ? 0.75 : 1.0) * vec3(u_amb_on != 0 ? u_amb : u_light);
+            float ga = isglass ? 0.35 : u_cuta;
+            if (gA < 0.001) { gacc = ga * gc; gA = ga; }
             bestT = b0; hit = h0; self_lit = s0; face = f0; col = c0; mshade = m0; ghosted = true;
           }
         }

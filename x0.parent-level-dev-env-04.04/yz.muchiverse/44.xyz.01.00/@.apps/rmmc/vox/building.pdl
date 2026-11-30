@@ -15,3 +15,5 @@ RULE|door_dx|4
 WALLKIND|brick
 # D195: the tread cell of every step is drawn by the engine as a stair shape (low half slab plus the high half toward the climb). Visual only; remove this row for plain cube steps.
 RULE|stair_shape|1
+# D197: the WINDOW cells are drawn by the engine as see-through glass (shape 6). Visual only; remove this row for plain glass-coloured blocks.
+RULE|window_shape|1
