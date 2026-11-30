@@ -27,7 +27,7 @@
 #define P 4096
 #define MAXV 160
 #define MAXST 48
-#define PERPAGE 10
+#define ROWBUD 7   /* button rows per Decide page: a stepper is 2 rows, a switch 1; with the title, company lines, two page buttons, 'more decisions' and the message the page must fit the phone screen with every button visible (rows below the fold have NO nav number and need scrolling: found on the real window 2026-11-29) */
 
 static char INSTD[P], HQD[P], WUD[P], LEDGER[P], HOUSED[P], PKGD[P], WUOP[P], STAGES[P];
 
@@ -159,9 +159,10 @@ static void publish(void) {
                 info("Nothing more to decide: the game is over."); act("start over (the old file is kept)", "ui_restart", "-");
             } else if (pi == 1) {
                 int ndec = 0; Stage *rows[MAXST]; for (int i = 0; i < NST; i++) if (is_open(ST[i].key)) { if (ST[i].toggle && (!strcmp(ST[i].key, "dq") && getd("bq") != 0)) continue; if (ST[i].toggle && (!strcmp(ST[i].key, "dg") && getd("bg") != 0)) continue; rows[ndec++] = &ST[i]; }
-                int per = PERPAGE, npg = (ndec + per - 1) / per; if (npg < 1) npg = 1; char dp[16]; read_small("dpage.txt", dp, sizeof dp, "0"); int d = atoi(dp); if (d < 0 || d >= npg) d = 0;
+                int pst[MAXST + 2], npg = 0; { int acc = 0; pst[0] = 0; npg = 1; for (int i = 0; i < ndec; i++) { int need = rows[i]->toggle ? 1 : 2; if (acc + need > ROWBUD) { pst[npg++] = i; acc = 0; } acc += need; } pst[npg] = ndec; }
+                char dp[16]; read_small("dpage.txt", dp, sizeof dp, "0"); int d = atoi(dp); if (d < 0 || d >= npg) d = 0;
                 info("Decisions for quarter %d  (page %d of %d)", q, d + 1, npg);
-                for (int i = d * per; i < ndec && i < (d + 1) * per; i++) { Stage *g = rows[i]; char key[40], arg[64], lb[160]; snprintf(key, sizeof key, "d.%s", g->key); double v = getd(key);
+                for (int i = pst[d]; i < pst[d + 1]; i++) { Stage *g = rows[i]; char key[40], arg[64], lb[160]; snprintf(key, sizeof key, "d.%s", g->key); double v = getd(key);
                     if (g->toggle) { snprintf(lb, sizeof lb, "[%s] %s", v != 0 ? "x" : " ", g->label); act(lb, "ui_toggle", g->key); }
                     else { char vv[32]; snprintf(vv, sizeof vv, "%.10g", v); snprintf(lb, sizeof lb, "- %s (%s)", g->label, vv); snprintf(arg, sizeof arg, "%s:-1", g->key); act(lb, "ui_step", arg); snprintf(lb, sizeof lb, "+ %s (%s)", g->label, vv); snprintf(arg, sizeof arg, "%s:+1", g->key); act(lb, "ui_step", arg); } }
                 if (npg > 1) act("more decisions >>", "ui_dpage", "next");
@@ -169,12 +170,12 @@ static void publish(void) {
                 static char pf[4096]; wu("proforma", NULL, NULL, pf, sizeof pf); char *l2 = strchr(pf, '\n'); char *l3 = l2 ? strchr(l2 + 1, '\n') : NULL; if (l2) *l2 = 0; if (l3) *l3 = 0;
                 { char *p = pf; double uq = 0, ug = 0, rev = 0, ni = 0, cs = 0; char *x; if ((x = strstr(p, "uq="))) uq = atof(x + 3); if ((x = strstr(p, "ug="))) ug = atof(x + 3); if ((x = strstr(p, "revenue="))) rev = atof(x + 8); if ((x = strstr(p, "ni="))) ni = atof(x + 3); if ((x = strstr(p, "cash="))) cs = atof(x + 5);
                   char a[24], b[24], c[24]; commas((long long)rev, a, sizeof a); commas((long long)ni, b, sizeof b); commas((long long)cs, c, sizeof c); info("If you submit now: sold %.0f + %.0f bikes, revenue %s, net income %s, cash %s.", uq, ug, a, b, c); }
-                if (l2 && (q >= 3 || !strcmp(get("kind"), "q6"))) { /* the scorecard opens in quarter 3 (the web page rule; a stage filter, see stages.pdl) */ static const char *nm[10] = { "Financial", "Market", "Marketing", "Investment in future", "Wealth", "Human resources", "Asset management", "Manufacturing", "Financial risk", "Reputation" }; char *s = l2 + 1; char *x = strstr(s, "tp="); if (x) info("Total Performance %.4f", atof(x + 3));
-                    for (int i = 0; i < 10; i++) { char key[40]; const char *ks[10] = { "financial=", "market=", "marketing=", "future=", "wealth=", "hr=", "asset=", "mfg=", "risk=", "reputation=" }; snprintf(key, sizeof key, " %s", ks[i]); x = strstr(s, key); if (x) info("  %s  %.3f", nm[i], atof(x + strlen(key))); } }
+                if (l2 && (q >= 3 || !strcmp(get("kind"), "q6"))) { /* the scorecard opens in quarter 3; on the phone it is COMPACT (the total and the three weakest of ten) so the submit button stays on the screen */ static const char *nm[10] = { "Financial", "Market", "Marketing", "Investment in future", "Wealth", "Human resources", "Asset management", "Manufacturing", "Financial risk", "Reputation" }; static const char *ks[10] = { "financial=", "market=", "marketing=", "future=", "wealth=", "hr=", "asset=", "mfg=", "risk=", "reputation=" }; char *s2 = l2 + 1; char *x = strstr(s2, "tp="); double iv[10]; int have = 0; for (int i = 0; i < 10; i++) { char key[40]; snprintf(key, sizeof key, " %s", ks[i]); char *y = strstr(s2, key); iv[i] = y ? atof(y + strlen(key)) : 1e9; if (y) have++; }
+                    if (x) { char w3[200] = ""; int used[10] = {0}; for (int k = 0; k < 3 && have; k++) { int bi = -1; for (int i = 0; i < 10; i++) if (!used[i] && iv[i] < 1e8 && (bi < 0 || iv[i] < iv[bi])) bi = i; if (bi < 0) break; used[bi] = 1; char t[60]; snprintf(t, sizeof t, "%s%s %.2f", k ? ", " : "", nm[bi], iv[bi]); if (strlen(w3) + strlen(t) < sizeof w3 - 1) strcat(w3, t); } info("Total Performance %.4f. Weakest: %s.", atof(x + 3), w3); } }
                 { static char pf2[4096]; wu("proforma", NULL, NULL, pf2, sizeof pf2); char *m = strstr(pf2, "must fix: "); if (m) { m += 10; m[strcspn(m, "\r\n")] = 0; info("MUST FIX: %.150s", m); } else info("Nothing to fix. Ready to submit."); }
                 { char lb[60]; snprintf(lb, sizeof lb, "submit quarter %d", q); act(lb, "ui_submit", "-"); }
             } else if (pi == 3) {
-                static char hl[16][160]; int m = history(hl, 12); if (!m) info("No quarter has been played yet."); for (int i = 0; i < m; i++) info("%s", hl[i]);
+                static char hl[16][160]; int m = history(hl, 3); if (!m) info("No quarter has been played yet."); for (int i = 0; i < m; i++) info("%s", hl[i]); if (m >= 3) info("(last three quarters; the ledger has all)");
                 if (over) act("start over (the old file is kept)", "ui_restart", "-");
             } else if (pi == 4) {
                 if (over) { info("The game is over: no plan can be run now."); act("start over (the old file is kept)", "ui_restart", "-"); } else {
@@ -265,6 +266,8 @@ int main(int argc, char **argv) {
         if (argc >= 5 && !strcmp(argv[3], "--once")) return module_main(argv[4], 1);
         if (!ki || !ki[0]) { fprintf(stderr, "wu_phone_op: no KHTPM_ARG3\n"); return 2; } return module_main(ki, 0);
     }
-    if (argc >= 4 && !strncmp(argv[1], "ui_", 3)) { ui_set(argv[3]); find_paths(); load_stages(); int rc = ui_verb(argv[1], argv[2], argv[3]); bumpq(); return rc; }
+    if (argc >= 4 && !strncmp(argv[1], "ui_", 3)) { ui_set(argv[3]); find_paths(); load_stages();
+        { char lp[P]; snprintf(lp, sizeof lp, "%s/lastpress.txt", HQD); FILE *w = fopen(lp, "w"); if (w) { fprintf(w, "%s:%s\n", argv[1], argv[2]); fclose(w); } }   /* a projection: WHICH button the app executed last (a coverage walk on the real window checks its press landed on the intended button) */
+        int rc = ui_verb(argv[1], argv[2], argv[3]); bumpq(); return rc; }
     fprintf(stderr, "usage: wu_phone_op <house> <pkg> [--once <inst>] | ui_<verb> <arg> <instance>\n"); return 2;
 }

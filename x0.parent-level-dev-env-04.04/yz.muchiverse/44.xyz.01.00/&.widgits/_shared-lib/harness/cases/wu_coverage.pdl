@@ -15,6 +15,8 @@ EXPECT_EXIT | 0 | the phone op compiles (from the app-edit project, the source o
 RUN | nice | -n | 15 | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$HOUSE/@.apps/wu/rules.pdl | WU_STAGES=$HOUSE/&.hq-apps/app-edit/projects/wu/stages.pdl | $T/bin/ui_walk_op.+x | $HOUSE | $T/bin/wu_phone_op.+x | $T/inst | $HOUSE/&.widgits/_shared-lib/harness/cases/wu_coverage.spec.pdl | 12000
 EXPECT_EXIT | 0 | the walk covers every expected button, with no defect answer and no unexpected button
 EXPECT_OUT | COVERAGE\p | and reports its coverage line
+EXPECT_OUT | ROWS\pDecide\p | the walk measured the row count of every page it showed
+EXPECT_OUT_LACKS | OVERFLOW | no page is taller than the phone screen
 EXPECT_OUT_LACKS | MISSING | no expected button was left unpressed
 EXPECT_OUT_LACKS | UNEXPECTED | no button appeared that the data did not announce
 EXPECT_OUT_LACKS | BUG\p | no answer meant a defect
@@ -31,3 +33,14 @@ EXPECT_OUT | MISSING\pui_nonexistent:button | and names the missing button
 # ---- a spec with nothing to expect is refused, not passed
 RUN | $T/bin/ui_walk_op.+x | $HOUSE | $T/bin/wu_phone_op.+x | $T/inst2 | $T/none.pdl
 EXPECT_EXIT | 2 | NEGATIVE-an unreadable spec is refused (exit 2)
+# ---- FITS ON SCREEN (found on the real window 2026-11-29: rows below the fold have no nav number and need scrolling; the Check page pushed submit off the screen from quarter 3)
+# CONTROL: the same app with a 40-row Decide page must be reported as overflowing
+RUN | cp | $HOUSE/&.hq-apps/app-edit/projects/wu/ops/wu_phone_op.c | $T/mut_phone.c
+RUN | sed | -i | s/#define ROWBUD 7/#define ROWBUD 40/ | $T/mut_phone.c
+EXPECT_HAS | $T/mut_phone.c | ROWBUD 40 | VACUITY-the-mutant-source-really-has-the-40-row-page
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/mut_phone_op.+x | $T/mut_phone.c | -lm
+EXPECT_EXIT | 0 | the mutant compiles
+RUN | mkdir | -p | $T/inst3/wu | $T/inst3/.hq_manager
+RUN | nice | -n | 15 | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$HOUSE/@.apps/wu/rules.pdl | WU_STAGES=$HOUSE/&.hq-apps/app-edit/projects/wu/stages.pdl | $T/bin/ui_walk_op.+x | $HOUSE | $T/bin/mut_phone_op.+x | $T/inst3 | $HOUSE/&.widgits/_shared-lib/harness/cases/wu_coverage.spec.pdl | 1500
+EXPECT_EXIT | 3 | NEGATIVE-an app whose Decide page is 40 rows tall fails the run
+EXPECT_OUT | OVERFLOW\pDecide | and the overflowing page is named
