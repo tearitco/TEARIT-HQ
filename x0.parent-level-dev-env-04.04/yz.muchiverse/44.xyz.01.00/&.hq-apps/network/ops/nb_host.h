@@ -2841,7 +2841,16 @@ static void install_host(JSContext *ctx) {
     JS_SetPropertyStr(ctx, nav, "productSub", JS_NewString(ctx, "20030107"));
     JS_SetPropertyStr(ctx, nav, "webdriver", JS_NewBool(ctx, 0));
     JS_SetPropertyStr(ctx, nav, "permissions", JS_NULL);
-    JS_SetPropertyStr(ctx, nav, "connection", JS_NULL);
+    {
+        JSValue conn = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, conn, "effectiveType", JS_NewString(ctx, "4g"));
+        JS_SetPropertyStr(ctx, conn, "rtt", JS_NewInt32(ctx, 50));
+        JS_SetPropertyStr(ctx, conn, "downlink", JS_NewFloat64(ctx, 10.0));
+        JS_SetPropertyStr(ctx, conn, "saveData", JS_NewBool(ctx, 0));
+        JS_SetPropertyStr(ctx, conn, "addEventListener", JS_NewCFunction(ctx, native_noop, "addEventListener", 2));
+        JS_SetPropertyStr(ctx, conn, "removeEventListener", JS_NewCFunction(ctx, native_noop, "removeEventListener", 2));
+        JS_SetPropertyStr(ctx, nav, "connection", conn);
+    }
     {
         JSValue plugins = JS_NewObject(ctx);
         JS_SetPropertyStr(ctx, plugins, "length", JS_NewInt32(ctx, 0));
