@@ -19,9 +19,9 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation
 EXPECT_EXIT | 0 | the real vox_op (with the building layer) compiles with -Werror (the three old warning classes demoted, as in rmmc_car)
 COPY | @.apps/rmmc/vox/rules.pdl | dV/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | dV/blocks.pdl
-COPY | @.apps/rmmc/vox/building.pdl | dV/building.pdl
+WRITE | dV/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 WRITE | dV/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
-COPY | @.apps/rmmc/vox/building.pdl | dG/building.pdl
+WRITE | dG/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 COPY | @.apps/rmmc/vox/rules.pdl | dN/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | dN/blocks.pdl
 WRITE | dN/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
@@ -157,7 +157,7 @@ MKDIR | m
 MKDIR | d0
 COPY | @.apps/rmmc/vox/rules.pdl | d0/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | d0/blocks.pdl
-COPY | @.apps/rmmc/vox/building.pdl | d0/building.pdl
+WRITE | d0/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 WRITE | d0/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
 RUN | $T/b/bld.+x | gen | $T/d0 | 7
 RUN | cp | $T/b/vox.+x | $T/m/v0.+x
@@ -166,7 +166,7 @@ EXPECT_OUT | at=14,2,12 | CONTROL: the unmutated vox_op (control) reaches (14,2,
 MKDIR | d1
 COPY | @.apps/rmmc/vox/rules.pdl | d1/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | d1/blocks.pdl
-COPY | @.apps/rmmc/vox/building.pdl | d1/building.pdl
+WRITE | d1/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 WRITE | d1/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
 RUN | $T/b/bld.+x | gen | $T/d1 | 7
 COPY | @.apps/vox/ops/vox_op.c | m/m1.c
@@ -181,7 +181,7 @@ EXPECT_OUT_LACKS | at=14,2,12 | SABOTAGE-caught: mutant 1 (floor search off) doe
 MKDIR | d2
 COPY | @.apps/rmmc/vox/rules.pdl | d2/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | d2/blocks.pdl
-COPY | @.apps/rmmc/vox/building.pdl | d2/building.pdl
+WRITE | d2/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 WRITE | d2/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
 RUN | $T/b/bld.+x | gen | $T/d2 | 7
 COPY | @.apps/vox/ops/vox_op.c | m/m2.c
@@ -196,7 +196,7 @@ EXPECT_OUT_LACKS | at=14,2,12 | SABOTAGE-caught: mutant 2 (building layer not co
 MKDIR | d3
 COPY | @.apps/rmmc/vox/rules.pdl | d3/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | d3/blocks.pdl
-COPY | @.apps/rmmc/vox/building.pdl | d3/building.pdl
+WRITE | d3/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 WRITE | d3/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
 RUN | $T/b/bld.+x | gen | $T/d3 | 7
 COPY | @.apps/vox/ops/vox_op.c | m/m3.c
@@ -221,7 +221,7 @@ EXPECT_EXIT | 14 | and a mutating verb on a forged ledger refuses with 14 before
 MKDIR | d4
 COPY | @.apps/rmmc/vox/rules.pdl | d4/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | d4/blocks.pdl
-COPY | @.apps/rmmc/vox/building.pdl | d4/building.pdl
+WRITE | d4/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 WRITE | d4/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
 RUN | $T/b/bld.+x | gen | $T/d4 | 7
 RUN | sh | -c | V=$T/m/v0.+x; D=$T/d0; L=$T/d0/led2; $V move $D $L bo 14 1 2; $V bdoor $D $L bo open 14 1 10
@@ -238,7 +238,7 @@ EXPECT_EXIT | 0 | SABOTAGE-caught: mutant 4 opens the door from 7 cells away (th
 MKDIR | d5
 COPY | @.apps/rmmc/vox/rules.pdl | d5/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | d5/blocks.pdl
-COPY | @.apps/rmmc/vox/building.pdl | d5/building.pdl
+WRITE | d5/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 WRITE | d5/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
 RUN | $T/b/bld.+x | gen | $T/d5 | 7
 RUN | sh | -c | V=$T/m/v0.+x; D=$T/d0; L=$T/d0/led3; $V move $D $L asa 14 1 9; $V bdoor $D $L asa open 14 1 10; $V cell $D $L 14 1 10

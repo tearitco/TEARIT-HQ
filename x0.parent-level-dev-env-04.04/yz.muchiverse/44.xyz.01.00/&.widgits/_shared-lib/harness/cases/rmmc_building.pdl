@@ -17,7 +17,7 @@ MKDIR | b
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/b/bld.+x | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c
 EXPECT_EXIT | 0 | the real bld_op compiles with -Wall -Wextra -Werror
 MKDIR | dA
-COPY | @.apps/rmmc/vox/building.pdl | dA/building.pdl
+WRITE | dA/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 RUN | $T/b/bld.+x | gen | $T/dA | 7
 EXPECT_EXIT | 0 | gen seed 7 succeeds
 RUN | $T/b/bld.+x | stats | $T/dA
@@ -44,7 +44,7 @@ EXPECT_OUT_IS | stair | HAND: flight 0 step k=2 stands on a stair block at z 13 
 RUN | grep | -c | WINDOW | $T/dA/building.gen.pdl
 EXPECT_OUT_IS | 5 | HAND: five WINDOW rows
 MKDIR | dS
-COPY | @.apps/rmmc/vox/building.pdl | dS/building.pdl
+WRITE | dS/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
 RUN | $T/b/bld.+x | gen | $T/dS | 7
 RUN | cmp | -s | $T/dA/building.gen.pdl | $T/dS/building.gen.pdl
 EXPECT_EXIT | 0 | the same seed gives the same bytes
