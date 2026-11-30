@@ -17,3 +17,5 @@ WALLKIND|brick
 RULE|stair_shape|1
 # D197: the WINDOW cells are drawn by the engine as see-through glass (shape 6). Visual only; remove this row for plain glass-coloured blocks.
 RULE|window_shape|1
+# D198: one mirror cell on the west wall of storey 0 (shape 7, the shader reflects the ray once). Visual only; remove this row for no mirror.
+RULE|mirror_shape|1

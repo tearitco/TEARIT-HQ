@@ -42,6 +42,7 @@ static void box(int x1, int y1, int z1, int x2, int y2, int z2, int k) { for (in
 
 static int cmd_gen(const char *d, long seed) {
   load_rules(d); int S = rule("storeys"), H = rule("storey_h"), W = rule("width"), D = rule("depth"), ox = rule("ox"), oz = rule("oz");
+  int mshaped = rule_or("mirror_shape", 0);   /* optional RULE (D198): 1 = one mirror cell on the west wall of storey 0 (glass kind, SHAPE id 7); absent = byte-identical */
   int wshaped = rule_or("window_shape", 0);   /* optional RULE (D197): 1 = the WINDOW cells also get a SHAPE row (id 6, glass); absent = byte-identical */
   int shaped = rule_or("stair_shape", 0);   /* optional RULE (D195): 1 = also write SHAPE rows for the stair treads; absent = the file is byte-identical to before */
   int oy = rule_or("oy", 0), cx = ox + rule("core_dx"), cz = oz + rule("core_dz"), dx = ox + rule("door_dx");
@@ -55,6 +56,7 @@ static int cmd_gen(const char *d, long seed) {
   B(ox, S * H, oz, ox + W - 1, S * H, oz + D - 1, "roof");
   for (int s = 0; s < S; s++) { int lane = cx + (s & 1); B(lane, (s + 1) * H, cz + 1, lane, (s + 1) * H, cz + H - 1, "air"); }
   for (int s = 0; s < S; s++) { int lane = cx + (s & 1); for (int k = 1; k <= H - 1; k++) { int z = (s & 1) ? cz + H - k : cz + k; B(lane, 1 + s * H, z, lane, s * H + k, z, "stair"); if (shaped) fprintf(o, "SHAPE|%d|%d|%d|%d\n", lane, s * H + k + oy, z, (s & 1) ? 4 : 2); } }   /* D195: the tread cell (top of the pillar) of a step is drawn as an engine stair shape: 2 = high side toward +z (even storeys climb +z), 4 = toward -z (odd storeys) */
+  if (mshaped) { B(ox, 2, oz + 4, ox, 2, oz + 4, "glass"); fprintf(o, "SHAPE|%d|%d|%d|7\n", ox, 2 + oy, oz + 4); }   /* D198: the mirror cell, x = ox (the west wall), y = 2 above the storey-0 floor, z = oz + 4 */
   B(dx, 1, oz, dx, 2, oz, "door_closed"); fprintf(o, "DOOR|%d|%d|%d\nDOOR|%d|%d|%d\n", dx, 1 + oy, oz, dx, 2 + oy, oz);
   for (int s = 0; s < S; s++) { int z = oz + 2 + (int)(mix((uint64_t)seed * 2654435761ULL + 977 + s) % (uint64_t)(D - 4)); B(ox + W - 1, s * H + 2, z, ox + W - 1, s * H + 2, z, "glass"); fprintf(o, "WINDOW|%d|%d|%d\n", ox + W - 1, s * H + 2 + oy, z); if (wshaped) fprintf(o, "SHAPE|%d|%d|%d|6\n", ox + W - 1, s * H + 2 + oy, z); }   /* D197: shape 6 = a see-through glass cell for the engine */
   int lane = cx + ((S - 1) & 1), rz = ((S - 1) & 1) ? cz : cz + H;

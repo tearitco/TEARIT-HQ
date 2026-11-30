@@ -107,6 +107,8 @@ void main() {
   float mshade = -1.0;
   float gA = 0.0;
   float wT = 1e30; vec3 wC = vec3(0.0);   // D196: the nearest translucent box (poured water), blended after the terrain hit is known
+  bool mirror_hit = false; vec3 mp = vec3(0.0), mn = vec3(0.0); float mir_tint = 1.0;   // D198: a pixel that hits a mirror cell (shape 7) is traced ONCE more along the reflected ray; every other pixel runs this loop once
+  for (int bounce = 0; bounce < 2; bounce++) {
 
   for (int i = 0; i < u_nbox; i++) {
     float t; int f;
@@ -222,6 +224,7 @@ void main() {
           float b0 = bestT, m0 = mshade; bool h0 = hit, s0 = self_lit; int f0 = face; vec3 c0 = col;
           bestT = ct; hit = true; self_lit = false; face = cf; mshade = -1.0;
           vec3 wp = ro + rd * ct;
+          if (gs == 7u && bounce == 0) { mirror_hit = true; mp = wp; mn = vec3(0.0); mn[cf / 2] = ((cf & 1) == 0) ? -1.0 : 1.0; }   // D198: remember the mirror face point and its normal (a face index even = entered through the min plane)
           vec3 fr = wp - vec3(c);
           vec2 uv;
           if (cf == 2 || cf == 3)      uv = vec2(fr.x, fr.z);
@@ -271,6 +274,14 @@ void main() {
     }
   }
 
+  if (mirror_hit && bounce == 0) {   // D198: restart from the mirror along the reflected ray; the accumulated see-through layers stay, bounce cap 1
+    ro = mp + mn * 1e-3; rd = reflect(rd, mn); mir_tint = 0.9;
+    bestT = 1e30; col = u_sky; hit = false; self_lit = false; face = -1; mshade = -1.0; wT = 1e30; mirror_hit = false;
+    continue;
+  }
+  break;
+  }
+
   /* Missed rays show the whole parallax picture. A screen-pixel
    * fetch only ever showed two rows, which wrapped as stripes.
    * u and v come from the ray that was already cast. This does not
@@ -293,6 +304,7 @@ void main() {
     }
     col *= L;
   }
+  if (mir_tint < 1.0) col *= mir_tint;   // D198: a mirror reflects a little less than it receives
   if (wT < bestT && gA < 0.001) { const float WATER_A = 0.6; gacc = WATER_A * wC * vec3(u_amb_on != 0 ? u_amb : u_light); gA = WATER_A; }   // D196 looks-only constant: poured water shows 60 percent water over what lies behind it
   if (gA > 0.0) col = gacc + (1.0 - gA) * col;
   float fa = (!hit && u_clear != 0) ? 0.0 : 1.0;
