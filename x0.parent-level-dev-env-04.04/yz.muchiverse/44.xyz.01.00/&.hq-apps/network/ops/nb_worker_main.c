@@ -117,6 +117,14 @@ int main(int argc, char **argv) {
             /* devtools console: eval:<js> — js is field 1 (address-bar single
              * line; embedded '\n' is split out by split_lines, fine for REPL) */
             cmd_eval(f[1] ? f[1] : "");
+        } else if (strcmp(cmd, "GUTTER") == 0) {
+            /* Update scrollbar-gutter authority after LOAD. Renderer publishes
+             * pane geom asynchronously; manager forwards the change so worker
+             * gBCR/layout width stays aligned without stale LOAD-time authority. */
+            int gw = f[1] ? atoi(f[1]) : -1;
+            if (gw < 0) g_gutter_state = -1;
+            else g_gutter_state = (gw > 0) ? 1 : 0;
+            send_status("STATUS ok");
         } else if (strcmp(cmd, "EVENT") == 0) {
             cmd_event(f[1] ? f[1] : "", f[2] ? f[2] : "click");
         } else {

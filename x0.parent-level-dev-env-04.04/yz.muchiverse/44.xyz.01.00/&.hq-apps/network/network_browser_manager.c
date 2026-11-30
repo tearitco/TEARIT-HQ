@@ -7705,6 +7705,26 @@ int main(int argc, char **argv) {
     for (;;) {
         handle_request();
         consume_pending_nav();
+        {
+            static int last_gutter_sent = -2;
+            int pg = -1;
+            if (g_pane_geom_path[0]) {
+                FILE *gf = fopen(g_pane_geom_path, "rb");
+                if (gf) {
+                    char gl[256];
+                    while (fgets(gl, sizeof(gl), gf)) {
+                        const char *k = strstr(gl, "content_gutter=");
+                        if (k && (k == gl || k[-1] == '\n')) { pg = atoi(k + strlen("content_gutter=")); break; }
+                    }
+                    fclose(gf);
+                }
+            }
+            if (pg >= 0 && pg != last_gutter_sent) {
+                char gcmd[32];
+                int n = snprintf(gcmd, sizeof(gcmd), "GUTTER\n%d\n", pg);
+                if (worker_send(gcmd, (size_t)n)) last_gutter_sent = pg;
+            }
+        }
         /* Pushed RENDER frames from the worker's tick loop. Drained HERE,
          * in the idle path, before the projection is written - otherwise a
          * page that updates itself while idle would only ever be seen on
