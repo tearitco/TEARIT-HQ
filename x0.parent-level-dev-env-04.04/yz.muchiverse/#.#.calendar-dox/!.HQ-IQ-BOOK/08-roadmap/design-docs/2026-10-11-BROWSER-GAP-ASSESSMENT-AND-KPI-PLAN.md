@@ -2135,8 +2135,7 @@ returning `null` as the Document spec requires.
 - Parsed documents still lack several Document members (`implementation`,
   `documentURI`/`URL`, `contentType`, `compatMode`, `doctype`,
   `createComment`, `createAttribute`, `importNode`, `adoptNode`).
-- `createElement`/`createTextNode` do not set `ownerDocument` (not tracked
-  on house nodes).
+- `createElement`/`createTextNode` set ownerDocument via `nb_set_owner_if_doc` (verified 2026-11-30: `ownerDocument===document` true for both; earlier note stale after 9.38).
 - Live `document.title` remains the host `g_title` accessor; setting it does
   not rewrite the `<title>` element node in the live DOM.
 
