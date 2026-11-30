@@ -798,6 +798,31 @@ static JSValue nb_gl_new_context(JSContext *ctx, JSValueConst elem, int cid, int
     }
     return c;
 }
+static JSValue nb_gl_ctor_stub(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val; (void)argc; (void)argv;
+    return JS_NewObject(ctx);
+}
+static void nb_gl_install_globals(JSContext *ctx) {
+    JSValue g = JS_GetGlobalObject(ctx);
+    /* Expose constructors so feature-detects like typeof WebGLRenderingContext work.
+     * getContext() returns a real WebGL object when NB_HAVE_GLES is available. */
+    JSValue ctor = JS_NewCFunction2(ctx, nb_gl_ctor_stub, "WebGLRenderingContext", 0, JS_CFUNC_constructor, 0);
+    JSValue proto = JS_NewObject(ctx);
+    nb_gl_consts(ctx, proto);
+    JS_SetPropertyStr(ctx, ctor, "prototype", JS_DupValue(ctx, proto));
+    JS_SetPropertyStr(ctx, proto, "constructor", JS_DupValue(ctx, ctor));
+    JS_SetPropertyStr(ctx, g, "WebGLRenderingContext", ctor);
+    JS_FreeValue(ctx, proto);
+    JSValue ctor2 = JS_NewCFunction2(ctx, nb_gl_ctor_stub, "WebGL2RenderingContext", 0, JS_CFUNC_constructor, 0);
+    JSValue proto2 = JS_NewObject(ctx);
+    nb_gl_consts(ctx, proto2);
+    JS_SetPropertyStr(ctx, ctor2, "prototype", JS_DupValue(ctx, proto2));
+    JS_SetPropertyStr(ctx, proto2, "constructor", JS_DupValue(ctx, ctor2));
+    JS_SetPropertyStr(ctx, g, "WebGL2RenderingContext", ctor2);
+    JS_FreeValue(ctx, proto2);
+    JS_FreeValue(ctx, g);
+}
 #else
 static void nb_gl_end_all(void) { }
+static void nb_gl_install_globals(JSContext *ctx) { (void)ctx; }
 #endif /* NB_HAVE_GLES */

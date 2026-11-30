@@ -91,5 +91,6 @@ static void install_events_timers(JSContext *ctx) {
             JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
         JS_FreeAtom(ctx, key);
     }
+    nb_gl_install_globals(ctx);
     JS_FreeValue(ctx, g);
 }
