@@ -115,5 +115,14 @@ A page (md and html, in XO) with: the batch's seeds and option sets; a table of 
 **Build-order impact (section 7):** step 1 now also reads the concept-bank node format and `harness_bank_op` (the lookup op) and decides which of the personality, decision and narration rows can be real bank nodes on day one (ASSUMED: all of them); step 2's session row stores concept activations next to the move so the training rows exist from the first batch.
 **Open for the owner:** the master concept list for WU (the first ten concepts are ASSUMED: caution, growth, thrift, marketing, hiring, expansion, liquidity, quality, price, patience); where the self-play nodes live (a new `data/` branch for games, ASSUMED) so they never mix with the chemistry and audio banks.
 
+## 14. Product acceptance before any presentation (owner 2026-11-29: "wait till we have something to present ... even a full playthru presentation to show its bug free, can do all menu options etc ... this is a product not just code")
+A presentation is made only when the product passes its own acceptance, and the film IS the acceptance evidence, not a trailer. The bar, per product (WU Sim phone app first, then the self-play harness's own screens):
+1. **Menu coverage is measured, not claimed.** Every page, every button verb and every option of the product is listed from the product's own projection (`ui.txt` rows and the `wu_op options` list), and a coverage harness walks them all: coverage = reached / existing, and the case FAILS below 100 percent (control: remove one button from the walk and it must fail).
+2. **Both lanes.** The file-level walk (fast, every combination of options such as staged on/off, game length, rescue) and a real-window walk (the screens a person sees; photograph after each step, open the PNGs, look).
+3. **Bugs are findings, listed.** Anything wrong found on the way (a shifted button, a nonsense number, a stale screen) is fixed and turned into a harness check with a mutant, or listed as OPEN in the film's own closing card. "Bug free" is only said when the coverage run is green AND the real-window walk was photographed with nothing left open; otherwise the film says what is open.
+4. **A stranger test.** Someone who did not build it plays a session from the Help page alone; what they could not do is a finding (the owner's completion standard in the HEAVY-SPRINT plan).
+5. **Then the film:** the full play-through (setup, every page, every option, a complete game and the results, the rescue lab, Help), EN voice and JA subs, avatar, built on debil; plus the self-play meta report as the second act once learning is shown on held-out seeds.
+Not started: items 1 to 5. The WU phone app today has been walked only for quarter 1 on a real window (plus setup at file level).
+
 ## 9. Not built
 Everything above. Do not describe any of it as existing.
