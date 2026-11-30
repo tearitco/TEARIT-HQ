@@ -174,6 +174,7 @@ static int load_data(const char *dir) {
     return 0;
 }
 static int R(const char *k) { for (int i = 0; i < nr; i++) if (!strcmp(RU[i].k, k)) return RU[i].v; fprintf(stderr, "missing rule %s\n", k); exit(9); }
+static int R0(const char *k) { for (int i = 0; i < nr; i++) if (!strcmp(RU[i].k, k)) return RU[i].v; return 0; }   /* an OPTIONAL rule: absent = 0 (D203: a rules.pdl written before veh_fuel_on existed keeps its cars driving, fuel off) */
 static Blk *blk(const char *kind) { for (int i = 0; i < nb; i++) if (!strcmp(BL[i].kind, kind)) return &BL[i]; return NULL; }
 static Rcp *rcp(const char *k) { for (int i = 0; i < nrc; i++) if (!strcmp(RC[i].k, k)) return &RC[i]; return NULL; }
 static int tool_power(const char *t) { for (int i = 0; i < nt; i++) if (!strcmp(TL[i].k, t)) return TL[i].v; fprintf(stderr, "missing tool %s\n", t); exit(9); }
@@ -714,7 +715,7 @@ static int v_vdrive(W *w, FILE *L, const char *an, int thr, const char *steer, i
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     Veh *v0 = a->rveh[0] ? veh_find(w, a->rveh) : NULL; if (!v0) { fprintf(stderr, "refused: you are not in a car\n"); return 30; }
     Seatd *s = seat_find(v0->model, a->rseat); if (!s || strcmp(s->role, "driver")) { fprintf(stderr, "refused: this seat cannot drive\n"); return 31; }
-    int fuel_on = R("veh_fuel_on") != 0, burn = fuel_on && thr != 0 ? R("veh_burn_per_drive") : 0;   /* D202: a drive row with a throttle burns RULE veh_burn_per_drive tank units; an empty tank refuses 32 and writes nothing */
+    int fuel_on = R0("veh_fuel_on") != 0, burn = fuel_on && thr != 0 ? R("veh_burn_per_drive") : 0;   /* D202: a drive row with a throttle burns RULE veh_burn_per_drive tank units; an empty tank refuses 32 and writes nothing */
     if (fuel_on && burn > v0->fuel) { fprintf(stderr, "refused: out of fuel\n"); return 32; }
     Veh t = *v0; Mdl *md = mdl_find(t.model); VM m = veh_model(t.model); const char *words = ""; t.fuel -= burn;
     long av = t.v < 0 ? -t.v : t.v;
@@ -742,7 +743,7 @@ static int v_vstate(W *w, const char *vid) {
     fputs(" seats=", OUT); first = 1;
     for (int i = 0; i < nsd; i++) if (!strcmp(SD[i].model, v->model)) { const char *who = "-"; for (int k = 0; k < w->na; k++) if (!strcmp(w->a[k].rveh, v->id) && !strcmp(w->a[k].rseat, SD[i].id)) who = w->a[k].name;
         fprintf(OUT, "%s%s:%s", first ? "" : ",", SD[i].id, who); first = 0; }
-    if (R("veh_fuel_on")) fprintf(OUT, " fuel=%ld/%d", v->fuel, R("veh_tank_max"));   /* D202: the gauge, derived
+    if (R0("veh_fuel_on")) fprintf(OUT, " fuel=%ld/%d", v->fuel, R("veh_tank_max"));   /* D202: the gauge, derived
 */
     fputc('\n', OUT); return 0;
 }

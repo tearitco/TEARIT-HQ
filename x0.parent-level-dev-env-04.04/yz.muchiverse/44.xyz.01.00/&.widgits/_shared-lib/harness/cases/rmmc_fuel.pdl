@@ -81,3 +81,18 @@ RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.tx
 RUN | $T/m/v1.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0
 RUN | grep | -c | VDRIVE | $T/led.txt
 EXPECT_OUT_IS | 1 | SABOTAGE-caught: without the empty-tank refusal the mutant drives on nothing (one VDRIVE row) where the real op writes none
+CASE | old-rules-without-the-fuel-rows-still-drive
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | sed | -i | /^RULE \p veh_fuel_on /d;/^RULE \p veh_fuel_per_item /d;/^RULE \p veh_burn_per_drive /d;/^RULE \p veh_tank_max /d | $T/h/@.apps/rmmc/vox/rules.pdl
+RUN | grep | -c | ^RULE.*veh_fuel | $T/h/@.apps/rmmc/vox/rules.pdl
+EXPECT_OUT_IS | 0 | CONTROL: the scratch rules have none of the four fuel rows (an older rules.pdl)
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | c1 | car | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 144 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | car_key | 1 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0
+EXPECT_EXIT | 0 | with no fuel rows at all the drive works (fuel off), not exit 9 missing rule

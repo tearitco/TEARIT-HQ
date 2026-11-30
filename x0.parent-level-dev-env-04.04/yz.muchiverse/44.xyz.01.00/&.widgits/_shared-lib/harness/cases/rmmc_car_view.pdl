@@ -1,0 +1,59 @@
+# rmmc_car_view (2026-11-30, D203, roadmap Track C steps C2 and C4): the car is DRAWN and its gauge is SHOWN. The projector draws a ledger car as the cells of its footprint (voxedit rows: x z level slot, level = vox y - 3; slot 15 = the planks tile), and the left bar line becomes the car's gauge while seated (id, speed, tank). Both are projections of the ledger; nothing is stored. Scratch house and ledger only.
+RESULTS | ../results/rmmc_car_view.txt
+CASE | the-car-is-drawn-by-its-footprint
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out0 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap
+RUN | grep | -c | ^143 100 3 15$ | $T/out0/voxedit.txt
+EXPECT_OUT_IS | 0 | CONTROL: with no car in the ledger no car cell is drawn
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | c1 | car | 143 | 6 | 100 | n
+EXPECT_EXIT | 0 | a car of the model car (4 long, 2 wide, 2 high) at 143,100 facing NORTH
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out1 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap
+RUN | grep | -c | . | $T/out1/voxedit.txt
+EXPECT_OUT_IS | 16 | HAND: 4 x 2 x 2 = 16 footprint cells
+RUN | grep | -c | ^143 100 3 15$ | $T/out1/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: the rear-left cell 143,100 at level 3 (vox y 6 minus the shift 3), slot 15
+RUN | grep | -c | ^144 97 4 15$ | $T/out1/voxedit.txt
+EXPECT_OUT_IS | 1 | HAND: facing north the nose is 3 cells toward -z (z 97) and the right side is +x (144), top level 4, slot 15
+RUN | grep | -c | ^145 | $T/out1/voxedit.txt
+EXPECT_OUT_IS | 0 | and nothing is drawn east of x 144
+CASE | the-gauge-shows-while-seated
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | sed | -i | s/^RULE \p veh_fuel_on \p 0$/RULE \p veh_fuel_on \p 1/ | $T/h/@.apps/rmmc/vox/rules.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | c1 | car | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 144 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | human
+WRITE | bp.txt | paused=1\n
+ENV | BLUEPRINTZ_DEBUG_FILE | $T/bp.txt
+WRITE | relay.txt | 
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt
+RUN | grep | -c | stat_line2=at=144,6,99 | $T/feed.txt
+EXPECT_OUT_IS | 1 | CONTROL: on foot the bar line is only the position
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | car_key | 1 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | fuel | 2 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 2
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt
+RUN | grep | -c | stat_line2=c1 0.2m/s fuel 39/100 | $T/feed.txt
+EXPECT_OUT_IS | 1 | HAND: tank 2 x 20 = 40 minus one drive row = 39; the speed pin 289897 um/s shows as 0.2 m/s (OBSERVED speed, derived fuel)
+CASE | sabotage
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m1.c
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | c1 | car | 143 | 6 | 100 | n
+RUN | cp | $T/m/m1.c | $T/m/o1.c
+RUN | sed | -i | s/V\[i\].x + ff \* fx - rr \* fz,/V[i].x + ff * fx + rr * fz,/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/m1.c | $T/m/o1.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(the-right-side-is-mirrored)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p1.+x | $T/m/m1.c
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | $T/m/p1.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/o1 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap
+RUN | grep | -c | ^144 97 4 15$ | $T/o1/voxedit.txt
+EXPECT_OUT_IS | 0 | SABOTAGE-caught: with the width mirrored the cell 144,97 is not drawn where the real op draws it

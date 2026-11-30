@@ -137,6 +137,21 @@ static int bld_active, bld_rows, bld_carves, bld_solid, bld_cols;
 static int BDR[MAXBDR][4]; static int nbdr;   /* ledger BDOOR rows in order: x y z open */
 static int DC[64][3]; static char DCO[64]; static int ndc;   /* the DOOR cells of building.gen.pdl and their folded open state */
 static int dc_find(int x, int y, int z) { for (int i = 0; i < ndc; i++) if (DC[i][0] == x && DC[i][1] == y && DC[i][2] == z) return i; return -1; }
+/* VEHICLES (D203, roadmap Track C step C2): a car of the ledger (VSPAWN|vid|model|x|y|z|dir, then the derived VPOS|vid|x|y|z|dir|... rows, later rows win) is drawn as the cells of its footprint, from the MODEL row of <voxdir>/rules.pdl (length f along the heading, width r to the right, height h), each one a voxedit cell of the wooden planks tile. Local (f,r) to world as vox_op does: origin = the rear-left cell, x = ox + f*fx - r*fz, z = oz + f*fz + r*fx. Plain boxes: a STOPGAP look, no wheels or windows. A ledger with no car draws nothing and changes no byte. */
+static void draw_vehicles(const char *led, const char *hm) {
+    char vd[1300], rp[1400], l[512], *x[10]; snprintf(vd, sizeof vd, "%s", hm); char *sl = strrchr(vd, '/'); if (sl) *sl = 0; else snprintf(vd, sizeof vd, ".");
+    struct { char id[32], model[32], dir; int x, y, z; } V[8]; int nv = 0; FILE *f = fopen(led, "r"); if (!f) return;
+    while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
+        if (n >= 7 && !strcmp(x[0], "VSPAWN") && nv < 8) { snprintf(V[nv].id, 32, "%s", x[1]); snprintf(V[nv].model, 32, "%s", x[2]); V[nv].x = atoi(x[3]); V[nv].y = atoi(x[4]); V[nv].z = atoi(x[5]); V[nv].dir = x[6][0]; nv++; }
+        else if (n >= 6 && !strcmp(x[0], "VPOS")) for (int i = 0; i < nv; i++) if (!strcmp(V[i].id, x[1])) { V[i].x = atoi(x[2]); V[i].y = atoi(x[3]); V[i].z = atoi(x[4]); V[i].dir = x[5][0]; } }
+    fclose(f); if (!nv) return;
+    snprintf(rp, sizeof rp, "%s/rules.pdl", vd); f = fopen(rp, "r"); if (!f) return;
+    int sn = slot_by_name("planks"); if (!sn) sn = 1;
+    while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n < 5 || strcmp(x[0], "MODEL")) continue; int L = atoi(x[2]), W = atoi(x[3]), H = atoi(x[4]);
+        for (int i = 0; i < nv; i++) if (!strcmp(V[i].model, x[1])) { int fx = V[i].dir == 'e' ? 1 : V[i].dir == 'w' ? -1 : 0, fz = V[i].dir == 's' ? 1 : V[i].dir == 'n' ? -1 : 0;
+            for (int ff = 0; ff < L; ff++) for (int rr = 0; rr < W; rr++) for (int hh = 0; hh < H; hh++) ve_set(V[i].x + ff * fx - rr * fz, V[i].y + hh, V[i].z + ff * fz + rr * fx, sn); } }
+    fclose(f);
+}
 static void scan_bdoors(const char *p) { FILE *f = fopen(p, "r"); char l[512], *x[10]; if (!f) return; while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n >= 6 && !strcmp(x[0], "BDOOR") && nbdr < MAXBDR) { BDR[nbdr][0] = atoi(x[2]); BDR[nbdr][1] = atoi(x[3]); BDR[nbdr][2] = atoi(x[4]); BDR[nbdr][3] = !strcmp(x[5], "open"); nbdr++; } } fclose(f); }
 static void fold_bdoors(void) { for (int r = 0; r < nbdr; r++) { int i = dc_find(BDR[r][0], BDR[r][1], BDR[r][2]); if (i < 0) continue; int o = BDR[r][3]; DCO[i] = (char)o;
     for (int yy = BDR[r][1] + 1, j; (j = dc_find(BDR[r][0], yy, BDR[r][2])) >= 0; yy++) DCO[j] = (char)o; for (int yy = BDR[r][1] - 1, j; (j = dc_find(BDR[r][0], yy, BDR[r][2])) >= 0; yy--) DCO[j] = (char)o; } }
@@ -234,6 +249,7 @@ int main(int argc, char **argv) {
     { char vd[1300]; snprintf(vd, sizeof vd, "%s", pa[5]); char *sl = strrchr(vd, '/'); if (sl) *sl = 0; else snprintf(vd, sizeof vd, ".");   /* the vox data folder = the heightmap's folder (building.gen.pdl lives there, D182) */
       if ((r = apply_building(vd, seed))) { fprintf(stderr, "building layer refused (%d)\n", r); return r; } }
     if ((r = fold_ledger(pa[3]))) { fprintf(stderr, "cannot read ledger\n"); return r; }
+    draw_vehicles(pa[3], pa[5]);   /* D203: cars of the ledger as footprint cells */
     if (ve_over) { fprintf(stderr, "refused: more than %d voxedit rows; nothing written (raise MAXVE here and BV_VOXEDIT_MAX in bv_render_3d.c together)\n", MAXVE); return 6; }
     char p[1300], q[1300]; mkdir(out, 0775);
     { const char *sup[] = { "extrusion.pdl", "legend.txt", "cells.rgba", "skin.txt" }; for (int i = 0; i < 4; i++) { snprintf(p, sizeof p, "%s/%s", seed, sup[i]); snprintf(q, sizeof q, "%s/%s", out, sup[i]); if ((r = copy_if_differs(p, q))) return r; } }
