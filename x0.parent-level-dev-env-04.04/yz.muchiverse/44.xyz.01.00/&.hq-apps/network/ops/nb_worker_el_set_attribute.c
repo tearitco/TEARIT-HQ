@@ -1,4 +1,5 @@
 /* nb_worker_el_set_attribute.c - setAttribute helper (mechanical extract, single-TU include) */
+static JSValue nb_throw_dom_ex(JSContext *ctx, const char *name, int code, const char *msg);
 static JSValue nb_el_setAttribute(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     char *nm = NULL, *vl = NULL;
@@ -7,6 +8,14 @@ static JSValue nb_el_setAttribute(JSContext *ctx, JSValueConst this_val, int arg
     const char *val = NULL;
     if (argc > 1) { vl = (char *)JS_ToCStringLen(ctx, &vlen, argv[1]); val = vl ? vl : ""; }
     if (!n || !name) { JS_FreeCString(ctx, nm); JS_FreeCString(ctx, vl); return JS_UNDEFINED; }
+    if (!name[0]) { JS_FreeCString(ctx, nm); JS_FreeCString(ctx, vl); return nb_throw_dom_ex(ctx, "InvalidCharacterError", 5, "InvalidCharacterError"); }
+    for (const char *p = name; *p; p++) {
+        unsigned char c = (unsigned char)*p;
+        if (c <= 0x20 || c == '"' || c == '\'' || c == '>' || c == '/' || c == '=') {
+            JS_FreeCString(ctx, nm); JS_FreeCString(ctx, vl);
+            return nb_throw_dom_ex(ctx, "InvalidCharacterError", 5, "InvalidCharacterError");
+        }
+    }
     /* HTML namespace + HTML doc: lowercase attribute name */
     char *name_lc = NULL;
     const char *use_name = name;

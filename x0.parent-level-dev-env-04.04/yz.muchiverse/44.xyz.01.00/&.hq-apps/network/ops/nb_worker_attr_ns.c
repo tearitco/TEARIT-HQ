@@ -189,6 +189,7 @@ static JSValue nb_el_hasAttributeNS(JSContext *ctx, JSValueConst this_val, int a
     JS_FreeValue(ctx, v);
     return JS_NewBool(ctx, has);
 }
+static JSValue nb_throw_dom_ex(JSContext *ctx, const char *name, int code, const char *msg);
 static JSValue nb_el_setAttributeNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     if (argc < 3) return JS_UNDEFINED;
     NbNode *n = get_this(ctx, this_val);
@@ -197,6 +198,16 @@ static JSValue nb_el_setAttributeNS(JSContext *ctx, JSValueConst this_val, int a
     const char *qname = (argc>1 && JS_IsString(argv[1])) ? (qn_owned=JS_ToCString(ctx,argv[1])) : NULL;
     const char *val = ""; if (argc>2) { vl=(char*)JS_ToCStringLen(ctx,&vlen,argv[2]); val = vl?vl:""; }
     if (ns && !ns[0]) { JS_FreeCString(ctx,ns_owned); ns_owned=NULL; ns=NULL; }
+    if (qname) {
+        if (!qname[0]) { JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,qn_owned); JS_FreeCString(ctx,vl); return nb_throw_dom_ex(ctx, "InvalidCharacterError", 5, "InvalidCharacterError"); }
+        for (const char *p = qname; *p; p++) {
+            unsigned char c = (unsigned char)*p;
+            if (c <= 0x20 || c == '"' || c == '\'' || c == '>' || c == '/' || c == '=') {
+                JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,qn_owned); JS_FreeCString(ctx,vl);
+                return nb_throw_dom_ex(ctx, "InvalidCharacterError", 5, "InvalidCharacterError");
+            }
+        }
+    }
     if (n && qname) {
         /* store in flat attrs for compatibility */
         char vbuf[4096]; const char *vstore=val;
