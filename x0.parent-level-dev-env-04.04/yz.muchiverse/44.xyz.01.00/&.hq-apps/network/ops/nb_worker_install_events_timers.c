@@ -43,15 +43,118 @@ static JSValue nb_stub_websocket_ctor(JSContext *ctx, JSValueConst new_target, i
     JS_SetPropertyStr(ctx, o, "removeEventListener", JS_NewCFunction(ctx, native_noop, "removeEventListener", 2));
     return o;
 }
+static JSValue nb_worker_post_to_main(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    /* Worker scope postMessage -> dispatch to main worker object's onmessage. */
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue main_w = JS_GetPropertyStr(ctx, g, "__nb_main_worker_obj");
+    JS_FreeValue(ctx, g);
+    if (JS_IsObject(main_w)) {
+        JSValue onmsg = JS_GetPropertyStr(ctx, main_w, "onmessage");
+        if (JS_IsFunction(ctx, onmsg)) {
+            JSValue ev = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, ev, "data", argc > 0 ? JS_DupValue(ctx, argv[0]) : JS_NULL);
+            JSValue r = JS_Call(ctx, onmsg, main_w, 1, (JSValueConst *)&ev);
+            if (JS_IsException(r)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+            JS_FreeValue(ctx, r);
+            JS_FreeValue(ctx, ev);
+        }
+        JS_FreeValue(ctx, onmsg);
+    }
+    JS_FreeValue(ctx, main_w);
+    return JS_UNDEFINED;
+}
+static JSValue nb_worker_main_post(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    /* Main worker.postMessage -> dispatch to worker scope onmessage. */
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue scope = JS_GetPropertyStr(ctx, g, "__nb_worker_scope");
+    JS_FreeValue(ctx, g);
+    if (JS_IsObject(scope)) {
+        JSValue onmsg = JS_GetPropertyStr(ctx, scope, "onmessage");
+        if (JS_IsFunction(ctx, onmsg)) {
+            JSValue ev = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, ev, "data", argc > 0 ? JS_DupValue(ctx, argv[0]) : JS_NULL);
+            JSValue r = JS_Call(ctx, onmsg, scope, 1, (JSValueConst *)&ev);
+            if (JS_IsException(r)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+            JS_FreeValue(ctx, r);
+            JS_FreeValue(ctx, ev);
+        }
+        JS_FreeValue(ctx, onmsg);
+    }
+    JS_FreeValue(ctx, scope);
+    return JS_UNDEFINED;
+}
 static JSValue nb_stub_worker_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
-    (void)new_target; (void)argc; (void)argv;
+    (void)new_target;
     JSValue o = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, o, "onmessage", JS_NULL);
     JS_SetPropertyStr(ctx, o, "onerror", JS_NULL);
     JS_SetPropertyStr(ctx, o, "terminate", JS_NewCFunction(ctx, native_noop, "terminate", 0));
-    JS_SetPropertyStr(ctx, o, "postMessage", JS_NewCFunction(ctx, native_noop, "postMessage", 1));
+    JS_SetPropertyStr(ctx, o, "postMessage", JS_NewCFunction(ctx, nb_worker_main_post, "postMessage", 1));
     JS_SetPropertyStr(ctx, o, "addEventListener", JS_NewCFunction(ctx, native_noop, "addEventListener", 2));
     JS_SetPropertyStr(ctx, o, "removeEventListener", JS_NewCFunction(ctx, native_noop, "removeEventListener", 2));
+
+    const char *url = (argc > 0) ? JS_ToCString(ctx, argv[0]) : NULL;
+    if (url && strncmp(url, "blob:", 5) == 0) {
+        JSValue g = JS_GetGlobalObject(ctx);
+        JSValue store = JS_GetPropertyStr(ctx, g, "__nbBlobUrls");
+        JSValue blob = JS_IsObject(store) ? JS_GetPropertyStr(ctx, store, url) : JS_UNDEFINED;
+        if (JS_IsObject(blob)) {
+            JSValue bstr = JS_GetPropertyStr(ctx, blob, "__nb_bytes");
+            size_t blen = 0;
+            const char *bsrc = JS_ToCStringLen(ctx, &blen, bstr);
+            fprintf(stderr, "DEBUG: blob worker %s (%zu bytes)\n", url, bsrc ? blen : (size_t)0);
+            if (bsrc && blen > 0) {
+                fprintf(stderr, "DEBUG: blob src preview: %.80s\n", bsrc);
+                /* Minimal same-context worker shim: run blob code with worker scope. */
+                JSValue scope = JS_NewObject(ctx);
+                JS_SetPropertyStr(ctx, scope, "self", JS_DupValue(ctx, scope));
+                JS_SetPropertyStr(ctx, scope, "onmessage", JS_NULL);
+                JS_SetPropertyStr(ctx, scope, "onerror", JS_NULL);
+                JS_SetPropertyStr(ctx, scope, "postMessage", JS_NewCFunction(ctx, nb_worker_post_to_main, "postMessage", 1));
+                JS_SetPropertyStr(ctx, scope, "close", JS_NewCFunction(ctx, native_noop, "close", 0));
+                JS_SetPropertyStr(ctx, scope, "addEventListener", JS_NewCFunction(ctx, native_noop, "addEventListener", 2));
+                JS_SetPropertyStr(ctx, scope, "removeEventListener", JS_NewCFunction(ctx, native_noop, "removeEventListener", 2));
+                JS_SetPropertyStr(ctx, g, "__nb_worker_scope", JS_DupValue(ctx, scope));
+                JS_SetPropertyStr(ctx, g, "__nb_main_worker_obj", JS_DupValue(ctx, o));
+                /* Eval blob in a function scope to avoid polluting globals. */
+                const char *pre = "(function(){var self=globalThis.__nb_worker_scope;"
+                                  "var postMessage=self.postMessage;"
+                                  "var close=self.close;"
+                                  "var addEventListener=function(t,f){self.addEventListener(t,f)};"
+                                  "var removeEventListener=function(t,f){self.removeEventListener(t,f)};";
+                const char *suf = "\n}).call(globalThis.__nb_worker_scope);";
+                size_t plen = strlen(pre), slen = strlen(suf);
+                char *wrap = (char *)malloc(plen + blen + slen + 1);
+                if (wrap) {
+                    memcpy(wrap, pre, plen);
+                    memcpy(wrap + plen, bsrc, blen);
+                    memcpy(wrap + plen + blen, suf, slen);
+                    wrap[plen + blen + slen] = 0;
+                    JSValue rv = JS_Eval(ctx, wrap, plen + blen + slen, url, JS_EVAL_TYPE_GLOBAL);
+                    if (JS_IsException(rv)) {
+                        JSValue ex = JS_GetException(ctx);
+                        const char *es = JS_ToCString(ctx, ex);
+                        fprintf(stderr, "DEBUG: blob worker eval err: %s\n", es ? es : "?");
+                        if (es) JS_FreeCString(ctx, es);
+                        JS_FreeValue(ctx, ex);
+                    } else {
+                        fprintf(stderr, "DEBUG: blob worker eval ok\n");
+                    }
+                    JS_FreeValue(ctx, rv);
+                    free(wrap);
+                }
+                JS_FreeValue(ctx, scope);
+            }
+            if (bsrc) JS_FreeCString(ctx, bsrc);
+            JS_FreeValue(ctx, bstr);
+        } else {
+            fprintf(stderr, "DEBUG: blob worker url not found: %s\n", url);
+        }
+        JS_FreeValue(ctx, blob);
+        JS_FreeValue(ctx, store);
+        JS_FreeValue(ctx, g);
+    }
+    if (url) JS_FreeCString(ctx, url);
     return o;
 }
 static JSValue nb_stub_rtc_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {

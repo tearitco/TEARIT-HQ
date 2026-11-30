@@ -1306,6 +1306,7 @@ static const char g_js_prelude[] =
 "     bindings; we record the id and hand it back. */\n"
 "  if (typeof URL !== 'undefined' && typeof URL.createObjectURL !== 'function') {\n"
 "    var __nbBlobUrls = {}, __nbBlobSeq = 0;\n"
+"    window.__nbBlobUrls = __nbBlobUrls;\n"
 "    URL.createObjectURL = function(blob){\n"
 "      var id = 'blob:nb-' + (++__nbBlobSeq);\n"
 "      __nbBlobUrls[id] = blob;\n"
