@@ -80,7 +80,13 @@ static void install_events_timers(JSContext *ctx) {
     JS_SetPropertyStr(ctx,g,"atob",JS_NewCFunction(ctx,_nb_atob,"atob",1));
     JS_SetPropertyStr(ctx,g,"btoa",JS_NewCFunction(ctx,_nb_btoa,"btoa",1));
     { JSValue p=JS_GetPropertyStr(ctx,g,"performance"); if(!JS_IsObject(p)){ JS_FreeValue(ctx,p); p=JS_NewObject(ctx); JS_SetPropertyStr(ctx,g,"performance",JS_DupValue(ctx,p)); } JS_SetPropertyStr(ctx,p,"now",JS_NewCFunction(ctx,_nb_perfnow,"now",0)); JS_FreeValue(ctx,p); }
-    { JSValue c=JS_NewObject(ctx); JS_SetPropertyStr(ctx,c,"getRandomValues",JS_NewCFunction(ctx,_nb_grv,"getRandomValues",1)); JS_SetPropertyStr(ctx,c,"randomUUID",JS_NewCFunction(ctx,_nb_uuid,"randomUUID",0)); JS_SetPropertyStr(ctx,g,"crypto",c); }
+    { JSValue c=JS_NewObject(ctx); JS_SetPropertyStr(ctx,c,"getRandomValues",JS_NewCFunction(ctx,_nb_grv,"getRandomValues",1)); JS_SetPropertyStr(ctx,c,"randomUUID",JS_NewCFunction(ctx,_nb_uuid,"randomUUID",0));
+      { JSValue sub = JS_NewObject(ctx);
+        const char *m[] = {"digest","importKey","exportKey","sign","verify","generateKey","deriveBits","deriveKey","encrypt","decrypt","wrapKey","unwrapKey",NULL};
+        for (int mi=0; m[mi]; mi++) JS_SetPropertyStr(ctx, sub, m[mi], JS_NewCFunction(ctx, _nb_subtle_unimpl, m[mi], 1));
+        JS_SetPropertyStr(ctx, c, "subtle", sub);
+      }
+      JS_SetPropertyStr(ctx,g,"crypto",c); }
     for (int i = 0; ONPROPS[i]; i++) {
         char onname[64];
         snprintf(onname, sizeof(onname), "on%s", ONPROPS[i]);
