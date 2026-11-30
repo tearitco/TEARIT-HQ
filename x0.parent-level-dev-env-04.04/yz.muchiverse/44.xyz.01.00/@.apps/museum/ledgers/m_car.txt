@@ -1,1 +1,1 @@
-VSPAWN | m_car | car | 143 | 6 | 100 | e
+VSPAWN | m_car | car | 5 | 6 | 3 | e

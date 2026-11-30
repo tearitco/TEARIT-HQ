@@ -47,3 +47,5 @@ SLOT | 14 | sandstone | ITEMS/mcl_core/textures/mcl_core_sandstone_normal.png
 SLOT | 15 | planks | ITEMS/mcl_core/textures/default_wood.png
 SLOT | 16 | craft_table | ITEMS/mcl_crafting_table/textures/crafting_workbench_top.png
 SLOT | rock_slot | stone | blocks hung under the island
+SLOT | 18 | car_body | texture tex_car_body.rgba (building_tiles.pdl, D193)
+SLOT | 19 | car_top | texture tex_car_top.rgba (building_tiles.pdl, D193)
