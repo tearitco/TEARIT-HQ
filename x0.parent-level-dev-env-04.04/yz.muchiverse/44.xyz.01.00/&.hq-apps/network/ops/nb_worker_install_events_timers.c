@@ -98,5 +98,19 @@ static void install_events_timers(JSContext *ctx) {
         JS_FreeAtom(ctx, key);
     }
     nb_gl_install_globals(ctx);
+    {
+        JSValue caches = JS_NewObject(ctx);
+        const char *cm[] = {"open","match","has","delete","keys",NULL};
+        for (int ci=0; cm[ci]; ci++) JS_SetPropertyStr(ctx, caches, cm[ci], JS_NewCFunction(ctx, _nb_promise_not_supported, cm[ci], 1));
+        JS_SetPropertyStr(ctx, g, "caches", caches);
+    }
+    {
+        JSValue idb = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, idb, "open", JS_NewCFunction(ctx, _nb_promise_not_supported, "open", 1));
+        JS_SetPropertyStr(ctx, idb, "deleteDatabase", JS_NewCFunction(ctx, _nb_promise_not_supported, "deleteDatabase", 1));
+        JS_SetPropertyStr(ctx, idb, "databases", JS_NewCFunction(ctx, _nb_promise_not_supported, "databases", 0));
+        JS_SetPropertyStr(ctx, idb, "cmp", JS_NewCFunction(ctx, native_noop, "cmp", 2));
+        JS_SetPropertyStr(ctx, g, "indexedDB", idb);
+    }
     JS_FreeValue(ctx, g);
 }
