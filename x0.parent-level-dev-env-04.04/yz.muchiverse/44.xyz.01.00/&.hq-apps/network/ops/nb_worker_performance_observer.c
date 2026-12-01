@@ -289,8 +289,10 @@ static JSValue nb_po_observe(JSContext *ctx, JSValueConst this_val, int argc, JS
         o->consumed = g_perf_mark_n;
         nb_po_schedule(ctx, o);
     }
-    if (o->uses_navigation) { nb_po_push_navigation(ctx, o); nb_po_schedule(ctx, o); nb_po_flush(ctx, o); o->scheduled = 0; }
-    if (o->uses_resource) { nb_po_push_resource(ctx, o); nb_po_schedule(ctx, o); nb_po_flush(ctx, o); o->scheduled = 0; }
+    int pushed = 0;
+    if (o->uses_navigation) { nb_po_push_navigation(ctx, o); pushed = 1; }
+    if (o->uses_resource) { nb_po_push_resource(ctx, o); pushed = 1; }
+    if (pushed) { nb_po_schedule(ctx, o); nb_po_flush(ctx, o); o->scheduled = 0; }
     return JS_UNDEFINED;
 }
 static JSValue nb_po_disconnect(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {

@@ -368,7 +368,24 @@ static JSValue nb_perf_mark(JSContext *ctx, JSValueConst this_val,
 }
 static JSValue nb_perf_tojson(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
-    return JS_DupValue(ctx, this_val); /* minimal: non-undefined, avoids toJSON crashes */
+    /* Return a plain JSON object; avoid recursion by hiding toJSON during stringify. */
+    JSValue obj = JS_DupValue(ctx, this_val);
+    JSValue saved = JS_GetPropertyStr(ctx, obj, "toJSON");
+    JS_SetPropertyStr(ctx, obj, "toJSON", JS_UNDEFINED);
+    JSValue json = JS_JSONStringify(ctx, obj, JS_UNDEFINED, JS_UNDEFINED);
+    JS_SetPropertyStr(ctx, obj, "toJSON", saved);
+    JS_FreeValue(ctx, obj);
+    if (JS_IsString(json)) {
+        const char *s = JS_ToCString(ctx, json);
+        JSValue parsed = s ? JS_ParseJSON(ctx, s, strlen(s), "<perf>") : JS_EXCEPTION;
+        if (s) JS_FreeCString(ctx, s);
+        JS_FreeValue(ctx, json);
+        if (!JS_IsException(parsed)) return parsed;
+        JS_FreeValue(ctx, parsed);
+    } else {
+        JS_FreeValue(ctx, json);
+    }
+    return JS_NewObject(ctx);
 }
 static void nb_perf_set_proto(JSContext *ctx, JSValue obj, const char *ctor_name) {
     JSValue g = JS_GetGlobalObject(ctx);
@@ -3154,6 +3171,17 @@ static void install_host(JSContext *ctx) {
         JSValue ppt = JS_NewCFunction(ctx, native_noop, "PerformancePaintTiming", 0);
         JSValue plt = JS_NewCFunction(ctx, native_noop, "PerformanceLongTaskTiming", 0);
         JSValue pel = JS_NewCFunction(ctx, native_noop, "PerformanceObserverEntryList", 0);
+        /* Prototype chains: NavigationTiming -> ResourceTiming -> Entry */
+        JSValue pe_p  = JS_GetPropertyStr(ctx, pe,  "prototype");
+        JSValue prt_p = JS_GetPropertyStr(ctx, prt, "prototype");
+        JSValue pnt_p = JS_GetPropertyStr(ctx, pnt, "prototype");
+        JSValue ppt_p = JS_GetPropertyStr(ctx, ppt, "prototype");
+        JSValue plt_p = JS_GetPropertyStr(ctx, plt, "prototype");
+        if (JS_IsObject(pe_p) && JS_IsObject(prt_p)) JS_SetPrototype(ctx, prt_p, JS_DupValue(ctx, pe_p));
+        if (JS_IsObject(prt_p) && JS_IsObject(pnt_p)) JS_SetPrototype(ctx, pnt_p, JS_DupValue(ctx, prt_p));
+        if (JS_IsObject(pe_p) && JS_IsObject(ppt_p)) JS_SetPrototype(ctx, ppt_p, JS_DupValue(ctx, pe_p));
+        if (JS_IsObject(pe_p) && JS_IsObject(plt_p)) JS_SetPrototype(ctx, plt_p, JS_DupValue(ctx, pe_p));
+        JS_FreeValue(ctx, pe_p); JS_FreeValue(ctx, prt_p); JS_FreeValue(ctx, pnt_p); JS_FreeValue(ctx, ppt_p); JS_FreeValue(ctx, plt_p);
         JS_SetPropertyStr(ctx, g, "PerformanceEntry", pe);
         JS_SetPropertyStr(ctx, g, "PerformanceNavigationTiming", pnt);
         JS_SetPropertyStr(ctx, g, "PerformanceResourceTiming", prt);
