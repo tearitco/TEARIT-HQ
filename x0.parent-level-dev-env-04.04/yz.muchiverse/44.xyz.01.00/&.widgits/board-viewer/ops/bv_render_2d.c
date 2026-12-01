@@ -1372,6 +1372,46 @@ static void p2d_cells_minimap(unsigned char *px, int W, int H, int view_x, int v
         for (int y = dy - 2; y <= dy + 2; y++) for (int x = dx - 2; x <= dx + 2; x++) if (x >= ox && x < ox + mw && y >= oy && y < oy + mh) { unsigned char *d = px + ((size_t)y * W + x) * 4; d[0] = 240; d[1] = 220; d[2] = 40; } }
 }
 
+/* events.txt rows on a cells desk (the atlas path had no event drawing at all: draw_map_events() only runs for a desk with map.png).
+ * A row whose charset sheet exists (#.NNEST_ASSETS/tsots-characters/<name>.png, looked up the same way draw_map_events() does) is
+ * left alone, as before. A row with NO sheet (the Doom hangar's rig:asa, rig:imp1, pool, tracer rows) is drawn as one solid
+ * square in the row's own r g b, the flat convention of this file (entities are solid colour squares). (2026-12-01, owner: the
+ * 2D view must show the rig rows, the tracer and the blood pool like 3D does.) */
+static int p2d_sheet_exists(const char *dd, const char *name) {
+    char dirn[PATH_BUF], sheet[PATH_BUF];
+    snprintf(dirn, sizeof(dirn), "%s/x", dd);      /* one fake leaf so the walk starts inside the desk dir */
+    for (int up = 0; up < 16; up++) {
+        char *sl = strrchr(dirn, '/');
+        if (!sl) break;
+        *sl = 0;
+        snprintf(sheet, sizeof(sheet), "%s/#.NNEST_ASSETS/tsots-characters/%s.png", dirn, name);
+        struct stat st; if (stat(sheet, &st) == 0) return 1;
+    }
+    return 0;
+}
+static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int ox, int oy, int cell) {
+    if (cell < 1) return;
+    char path[PATH_BUF]; snprintf(path, sizeof(path), "%s/events.txt", dd);
+    FILE *f = host_fopen(path, "r"); if (!f) return;
+    char line[256];
+    while (fgets(line, sizeof(line), f)) {
+        int ex, ey, r, g, b; char name[64];
+        if (sscanf(line, "%d %d %d %d %d %63s", &ex, &ey, &r, &g, &b, name) != 6) continue;
+        if (p2d_sheet_exists(dd, name)) continue;
+        int x0 = (ex - ox) * cell, y0 = (ey - oy) * cell;
+        int ins = cell / 6;
+        for (int y = y0 + ins; y < y0 + cell - ins; y++) {
+            if (y < 0 || y >= H) continue;
+            for (int x = x0 + ins; x < x0 + cell - ins; x++) {
+                if (x < 0 || x >= W) continue;
+                unsigned char *d = px + ((size_t)y * W + x) * 4;
+                d[0] = (unsigned char)r; d[1] = (unsigned char)g; d[2] = (unsigned char)b; d[3] = 255;
+            }
+        }
+    }
+    fclose(f);
+}
+
 /* Mode 0 for a desk that has cells.txt + cells.rgba but no map.png (centroid). rpg-space and Teropoly blit that atlas as the 2D picture (preview + map.png). This is the same picture, sampled straight from the atlas, so a 504-wide page does not need a 12k-pixel PNG. view_2d_style "color" is the flat grid; '\' sets that. "tiles" and an empty style are this picture. */
 static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, int zoom, int selx, int sely, int cur_z, int floor_z, int *oox, int *ooy, int *ocell, int *ocols, int *orows) {
     if (style && (strcmp(style, "color") == 0 || strcmp(style, "ascii") == 0 || strcmp(style, "emoji") == 0 || strcmp(style, "scene") == 0)) return 0;
@@ -1487,6 +1527,15 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
             if (cn > 0) write_atomic(cpath, cb, (size_t)cn);
         }
     }
+    /* Two passes over the frame. Pass 0 draws the slice at the xelector's level (cur_z). A flat cells desk has tiles only at its
+     * surface (floor_z+1, the level the 3D default and a possess-commit use) and in rock under it, so a stale cur_z below the
+     * surface (the xelector at z=0 under a z=17 floor) made pass 0 blank. If pass 0 draws no tile at all, pass 1 draws the
+     * surface slice. Same rule as the 3D default_current_z() comment: an empty Z-slice reads as a broken view. (2026-12-01,
+     * Doom e1m1_hangar: a blank blue field in 2D while 3D drew the hangar.) */
+    int shown = 0;
+    for (int pass = 0; pass < 2; pass++) {
+    const int slice_z = pass ? floor_z + 1 : cur_z;
+    if (pass == 1 && (shown || floor_z < 0 || slice_z == cur_z)) break;
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         int cx = ox + x / draw, cy = oy + y / draw;
         unsigned char *d = px + ((size_t)y * W + x) * 4;
@@ -1497,9 +1546,9 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
         if (floor_z >= 0 && gly && gly[ci] && gly[ci] != ' ') {
             int eh = gly[ci] == 'c' ? ec : gly[ci] == 'b' ? eb : ea;
             int top = floor_z + eh;
-            if (cur_z > top) t = 0;
-            else if (cur_z == top) t = wallv && wallv[ci] ? wallv[ci] : slot[ci];
-            else if (dep && cur_z >= top - (int)dep[ci]) t = rock;
+            if (slice_z > top) t = 0;
+            else if (slice_z == top) t = wallv && wallv[ci] ? wallv[ci] : slot[ci];
+            else if (dep && slice_z >= top - (int)dep[ci]) t = rock;
             else t = 0;
         }
         int sx = (t % acols) * tpx, sy = (t / acols) * tpx;
@@ -1507,8 +1556,10 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
         if (sy + v >= ah || sx + u >= aw) { d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255; continue; }
         const unsigned char *s = atlas + ((size_t)(sy + v) * aw + (sx + u)) * 4;
         if (s[3] == 0 || t == 0) { d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255; }
-        else { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; }
+        else { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; shown++; }
     }
+    }
+    p2d_events_flat(px, W, H, dd, ox, oy, draw);
     *oox = ox; *ooy = oy; *ocell = draw; *ocols = vcols; *orows = vrows;
     return 1;
 }
