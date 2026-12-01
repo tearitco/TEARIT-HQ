@@ -366,25 +366,108 @@ static JSValue nb_perf_mark(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, o, "duration", JS_NewFloat64(ctx, 0));
     return o;
 }
+static void nb_perf_set_proto(JSContext *ctx, JSValue obj, const char *ctor_name) {
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue ctor = JS_GetPropertyStr(ctx, g, ctor_name);
+    if (JS_IsFunction(ctx, ctor)) {
+        JSValue proto = JS_GetPropertyStr(ctx, ctor, "prototype");
+        if (JS_IsObject(proto)) JS_SetPrototype(ctx, obj, proto);
+        JS_FreeValue(ctx, proto);
+    }
+    JS_FreeValue(ctx, ctor);
+    JS_FreeValue(ctx, g);
+}
+static JSValue nb_perf_make_nav_entry(JSContext *ctx) {
+    JSValue e = JS_NewObject(ctx);
+    const char *href = g_href[0] ? g_href : "about:blank";
+    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, href));
+    JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "navigation"));
+    JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 100));
+    JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "navigation"));
+    JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
+    JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "redirectEnd", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 1));
+    JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 1));
+    JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 2));
+    JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 2));
+    JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 5));
+    JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 3));
+    JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 5));
+    JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 10));
+    JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 20));
+    JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 1024));
+    JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 512));
+    JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 1024));
+    JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
+    JS_SetPropertyStr(ctx, e, "domInteractive", JS_NewFloat64(ctx, 30));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventStart", JS_NewFloat64(ctx, 40));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 50));
+    JS_SetPropertyStr(ctx, e, "domComplete", JS_NewFloat64(ctx, 90));
+    JS_SetPropertyStr(ctx, e, "loadEventStart", JS_NewFloat64(ctx, 95));
+    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 100));
+    JS_SetPropertyStr(ctx, e, "type", JS_NewString(ctx, "navigate"));
+    JS_SetPropertyStr(ctx, e, "redirectCount", JS_NewInt32(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, native_noop, "toJSON", 0));
+    nb_perf_set_proto(ctx, e, "PerformanceNavigationTiming");
+    return e;
+}
 static JSValue nb_perf_get_mark_entries(JSContext *ctx, JSValueConst this_val,
                                         int argc, JSValueConst *argv) {
     (void)this_val;
-    const char *type = argc > 0 ? JS_ToCString(ctx, argv[0]) : NULL;
-    int only_mark = !type || strcmp(type, "mark") == 0;
-    if (type) JS_FreeCString(ctx, type);
+    const char *type = argc > 0 && JS_IsString(argv[0]) ? JS_ToCString(ctx, argv[0]) : NULL;
+    int want_all = (type == NULL);
+    int want_mark = want_all || (type && strcmp(type, "mark") == 0);
+    int want_nav  = want_all || (type && strcmp(type, "navigation") == 0);
+    int want_res  = want_all || (type && strcmp(type, "resource") == 0);
     JSValue a = JS_NewArray(ctx);
-    int k = 0;
-    for (int i = 0; i < g_perf_mark_n; i++) {
-        if (!only_mark) continue;
-        JSValue o = JS_NewObject(ctx);
-        JS_SetPropertyStr(ctx, o, "name",      JS_NewString(ctx, g_perf_mark_name[i]));
-        JS_SetPropertyStr(ctx, o, "entryType", JS_NewString(ctx, "mark"));
-        JS_SetPropertyStr(ctx, o, "startTime", JS_NewFloat64(ctx, g_perf_mark_t[i]));
-        JS_SetPropertyStr(ctx, o, "duration",  JS_NewFloat64(ctx, 0));
-        JS_SetPropertyUint32(ctx, a, (uint32_t)k, o);
-        k++;
-        if (k > NB_PERF_MARKS_MAX) break;
+    uint32_t k = 0;
+    if (want_nav) {
+        JS_SetPropertyUint32(ctx, a, k++, nb_perf_make_nav_entry(ctx));
     }
+    if (want_res) {
+        JSValue e = JS_NewObject(ctx);
+        const char *href = g_href[0] ? g_href : "about:blank";
+        JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, href));
+        JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "resource"));
+        JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 1));
+        JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 10));
+        JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "document"));
+        JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
+        JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
+        JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
+        JS_SetPropertyStr(ctx, e, "redirectEnd", JS_NewFloat64(ctx, 0));
+        JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 1));
+        JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 1));
+        JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 2));
+        JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 2));
+        JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 3));
+        JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 2));
+        JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 3));
+        JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 5));
+        JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 11));
+        JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 1024));
+        JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 512));
+        JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 1024));
+        JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
+        JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, native_noop, "toJSON", 0));
+        nb_perf_set_proto(ctx, e, "PerformanceResourceTiming");
+        JS_SetPropertyUint32(ctx, a, k++, e);
+    }
+    if (want_mark) {
+        for (int i = 0; i < g_perf_mark_n; i++) {
+            JSValue o = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, o, "name",      JS_NewString(ctx, g_perf_mark_name[i]));
+            JS_SetPropertyStr(ctx, o, "entryType", JS_NewString(ctx, "mark"));
+            JS_SetPropertyStr(ctx, o, "startTime", JS_NewFloat64(ctx, g_perf_mark_t[i]));
+            JS_SetPropertyStr(ctx, o, "duration",  JS_NewFloat64(ctx, 0));
+            JS_SetPropertyUint32(ctx, a, k++, o);
+            if (k > (uint32_t)NB_PERF_MARKS_MAX + 8) break;
+        }
+    }
+    if (type) JS_FreeCString(ctx, type);
     return a;
 }
 
@@ -3045,6 +3128,19 @@ static void install_host(JSContext *ctx) {
     JS_SetPropertyStr(ctx, ptime, "navigationStart", JS_NewInt64(ctx, 0));
     JS_SetPropertyStr(ctx, perf, "timing", ptime);
     JS_SetPropertyStr(ctx, g, "performance", perf);
+    /* Performance entry constructors (CF/feature probes expect these). */
+    {
+        JSValue pe  = JS_NewCFunction(ctx, native_noop, "PerformanceEntry", 0);
+        JSValue pnt = JS_NewCFunction(ctx, native_noop, "PerformanceNavigationTiming", 0);
+        JSValue prt = JS_NewCFunction(ctx, native_noop, "PerformanceResourceTiming", 0);
+        JSValue ppt = JS_NewCFunction(ctx, native_noop, "PerformancePaintTiming", 0);
+        JSValue plt = JS_NewCFunction(ctx, native_noop, "PerformanceLongTaskTiming", 0);
+        JS_SetPropertyStr(ctx, g, "PerformanceEntry", pe);
+        JS_SetPropertyStr(ctx, g, "PerformanceNavigationTiming", pnt);
+        JS_SetPropertyStr(ctx, g, "PerformanceResourceTiming", prt);
+        JS_SetPropertyStr(ctx, g, "PerformancePaintTiming", ppt);
+        JS_SetPropertyStr(ctx, g, "PerformanceLongTaskTiming", plt);
+    }
 
     /* crypto — real implementation using OpenSSL */
     JSValue crypto = JS_NewObject(ctx);
