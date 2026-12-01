@@ -1,3 +1,6 @@
 # vehicle_tiles.pdl (D204, 2026-11-30): CONFIG, the same TILE|kind|slot|file:name.rgba grammar as building_tiles.pdl, read by rmmc_project_op.c as a SECOND file. The car's textures (own 16x16 RGBA, generated, no outside asset): a seamless red body and a dark roof with a glass panel. Slots 18 and 19 are free in the island atlas (brick 17, glass 20). Delete this file and the car falls back to the planks tile.
 TILE|car_body|18|file:tex_car_body.rgba
 TILE|car_top|19|file:tex_car_top.rgba
+# D205 (2026-12-01): the two wheel tiles. The wheel turns a quarter each move: the projection picks A or B by the car's (x+z) parity (a derived view, no new state). Slots 21 and 22 (glass is 20). A house without these rows draws no wheel cells (the old output).
+TILE|car_wheel_a|21|file:tex_car_wheel_a.rgba
+TILE|car_wheel_b|22|file:tex_car_wheel_b.rgba

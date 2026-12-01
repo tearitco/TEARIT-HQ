@@ -153,6 +153,22 @@ static void draw_vehicles(const char *led, const char *hm) {
             for (int ff = 0; ff < L; ff++) for (int rr = 0; rr < W; rr++) for (int hh = 0; hh < H; hh++) { int cx = V[i].x + ff * fx - rr * fz, cz = V[i].z + ff * fz + rr * fx; ve_set(cx, V[i].y + hh, cz, sn);
                 if (H >= 2 && hh == H - 1 && ff == L - 1) for (int q = 0; q < nve; q++) if (VE[q].x == cx && VE[q].y == V[i].y + hh && VE[q].z == cz) VE[q].shape = 1;   /* the HOOD: the top cell of the nose is a slab (shape 1, D195), so the car has a lower bonnet than cabin: relative sizing through the existing shape hook */
                 if (hh == 0 && cx >= 0 && cz >= 0 && cx < MAXD && cz < MAXD) { int fl, wl, dp; if (sscanf(tok[cz][cx], "%d,%d,%d", &fl, &wl, &dp) < 3) dp = 0; snprintf(tok[cz][cx], 20, "%d,%d,%d", st, sn, dp); } } } }   /* the engine draws a placed cell with its COLUMN tiles (floor = top face, wall = sides), so the car's columns get the roof and body tiles, as the building does (D182) */
+    /* D205 (2026-12-01): the WHEELS. The VBODY rows named wheel_* of a model are drawn as the cells OUTSIDE the body footprint (sixteenths of a cell, floor division), at ground height, with tile A or B by the car (x+z) parity: a quarter turn per move. No car_wheel_a/b tile = no wheel cells (the old output). */
+    int sa = bt_slot("car_wheel_a"), sb = bt_slot("car_wheel_b");
+    if (sa && sb) { char mn[8][32]; int mL[8], mW[8], nmd = 0; rewind(f);
+        while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
+            if (n >= 5 && !strcmp(x[0], "MODEL") && nmd < 8) { snprintf(mn[nmd], 32, "%s", x[1]); mL[nmd] = atoi(x[2]); mW[nmd] = atoi(x[3]); nmd++; continue; }
+            if (n < 9 || strcmp(x[0], "VBODY") || strncmp(x[2], "wheel_", 6)) continue;
+            int L = 0, W = 0; for (int m = 0; m < nmd; m++) if (!strcmp(mn[m], x[1])) { L = mL[m]; W = mW[m]; }
+            if (!L) continue;
+            int f0 = atoi(x[3]), r0 = atoi(x[4]), f1 = atoi(x[6]), r1 = atoi(x[7]);
+            #define FDIV16(v) ((v) >= 0 ? (v) / 16 : ((v) - 15) / 16)
+            int fa = FDIV16(f0), fb = FDIV16(f1 - 1), ra = FDIV16(r0), rb = FDIV16(r1 - 1);
+            for (int i = 0; i < nv; i++) { if (strcmp(V[i].model, x[1])) continue;
+                int fx = V[i].dir == 'e' ? 1 : V[i].dir == 'w' ? -1 : 0, fz = V[i].dir == 's' ? 1 : V[i].dir == 'n' ? -1 : 0;
+                int slot = ((V[i].x + V[i].z) & 1) ? sb : sa;
+                for (int ff = fa; ff <= fb; ff++) for (int rr = ra; rr <= rb; rr++) { if (rr >= 0 && rr < W) continue;
+                    ve_set(V[i].x + ff * fx - rr * fz, V[i].y, V[i].z + ff * fz + rr * fx, slot); } } } }
     fclose(f);
 }
 static void scan_bdoors(const char *p) { FILE *f = fopen(p, "r"); char l[512], *x[10]; if (!f) return; while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n >= 6 && !strcmp(x[0], "BDOOR") && nbdr < MAXBDR) { BDR[nbdr][0] = atoi(x[2]); BDR[nbdr][1] = atoi(x[3]); BDR[nbdr][2] = atoi(x[4]); BDR[nbdr][3] = !strcmp(x[5], "open"); nbdr++; } } fclose(f); }
@@ -162,15 +178,15 @@ static int door_open_at(int x, int y, int z) { int i = ndc ? dc_find(x, y, z) : 
 static struct { char kind[NM], name[NM]; } AL[MAXBT]; static int nal;   /* ALIAS|kind|tilename rows of building_tiles.pdl: a building kind drawn with one of the island's own textured tiles (no painting) */
 static int bt_slot(const char *kind) { for (int i = 0; i < nbt; i++) if (!strcmp(BT[i].kind, kind)) return BT[i].slot; for (int i = 0; i < nal; i++) if (!strcmp(AL[i].kind, kind)) return slot_by_name(AL[i].name); return slot_by_name(kind); }
 static int apply_building(const char *vdir, const char *seed) {
-    char p[1300], l[512], *x[10]; FILE *f; snprintf(p, sizeof p, "%s/building.gen.pdl", vdir); if (!(f = fopen(p, "r"))) return 0;
+    char p[1300], l[512], *x[10]; FILE *f; snprintf(p, sizeof p, "%s/building.gen.pdl", vdir); int have_bg = (f = fopen(p, "r")) != NULL;   /* D205: no building.gen.pdl no longer returns early: the car tiles (vehicle_tiles.pdl) still load, so a map with cars and no building draws the car in its own tiles, not planks */
     static struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } B[MAXBB]; int nb = 0;
-    while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
+    if (have_bg) while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
         if (n == 5 && !strcmp(x[0], "SHAPE") && nshp < 512) { SHP[nshp][0] = atoi(x[1]); SHP[nshp][1] = atoi(x[2]); SHP[nshp][2] = atoi(x[3]); SHP[nshp++][3] = atoi(x[4]); }
         if (n == 4 && !strcmp(x[0], "DOOR") && ndc < 64) { DC[ndc][0] = atoi(x[1]); DC[ndc][1] = atoi(x[2]); DC[ndc][2] = atoi(x[3]); DCO[ndc++] = 0; }
         if (n >= 8 && !strcmp(x[0], "BUILD")) { if (nb >= MAXBB) { fclose(f); fprintf(stderr, "building: more than %d BUILD rows\n", MAXBB); return 4; }
             int a[6]; for (int k = 0; k < 6; k++) a[k] = atoi(x[1 + k]); B[nb].x1 = a[0] < a[3] ? a[0] : a[3]; B[nb].x2 = a[0] < a[3] ? a[3] : a[0]; B[nb].y1 = a[1] < a[4] ? a[1] : a[4]; B[nb].y2 = a[1] < a[4] ? a[4] : a[1];
             B[nb].z1 = a[2] < a[5] ? a[2] : a[5]; B[nb].z2 = a[2] < a[5] ? a[5] : a[2]; snprintf(B[nb++].kind, NM, "%s", x[7]); } }
-    fclose(f); bld_active = 1; fold_bdoors();
+    if (have_bg) fclose(f); bld_active = have_bg; fold_bdoors();
     for (int tp = 0; tp < 2; tp++) {   /* D204: the SAME TILE/ALIAS grammar from a second optional file, vehicle_tiles.pdl (the car's body and roof); a house without it behaves byte for byte as before */
     snprintf(p, sizeof p, "%s/%s", vdir, tp ? "vehicle_tiles.pdl" : "building_tiles.pdl");
     if ((f = fopen(p, "r"))) { while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
