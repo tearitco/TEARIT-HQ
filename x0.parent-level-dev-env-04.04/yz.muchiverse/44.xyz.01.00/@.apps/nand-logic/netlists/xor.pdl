@@ -1,0 +1,8 @@
+# XOR from four NANDs (the classic four-gate form)
+INPUT | a | 0
+INPUT | b | 0
+GATE | g1 | a | b | m
+GATE | g2 | a | m | p
+GATE | g3 | b | m | q
+GATE | g4 | p | q | y
+OUTPUT | y | y
