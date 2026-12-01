@@ -1,0 +1,9 @@
+# The playground latch from 0.HDLb0 playground/x/gate_d_latch]grok.txt, hand-converted (its four NAND tape words, RAM[16] = Q):
+# t = NAND(D, En); t33 = NAND(t, Q); t34 = NAND(t, t33); Q_next = NAND(t33, t34).   Written to TEST it, not to reuse it.
+INPUT | d | 0
+INPUT | en | 0
+GATE | g1 | d | en | t
+GATE | g2 | t | q | t33
+GATE | g3 | t | t33 | t34
+GATE | g4 | t33 | t34 | q
+OUTPUT | q | q

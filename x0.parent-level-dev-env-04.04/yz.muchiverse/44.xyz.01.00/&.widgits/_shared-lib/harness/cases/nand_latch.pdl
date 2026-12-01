@@ -1,0 +1,21 @@
+# nand_latch (2026-12-01): a clocked memory from NANDs. The standard gated D latch (@.apps/nand-logic/netlists/dlatch.pdl) follows D while En=1 and HOLDS while En=0; the stored Q is fed in as @q=<value>. The HDL0 playground latch (0.hdl0+prisc-bootstrap, playground/x/gate_d_latch]grok.txt, hand-converted to dlatch_playground.pdl) does NOT hold: with En=0 it goes to 1. Recorded as a finding, so it is not reused. Negative control: remove the feedback gate and the hold fails.
+RESULTS | ../results/nand_latch.txt
+CASE | standard-latch-holds-and-follows
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | nets
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | fixture: nand_sim compiles
+RUN | $T/nand_sim.+x | $T/nets/dlatch.pdl | d=1 | en=0 | @q=0
+EXPECT_OUT | q 0 | HOLD: stored 0, En 0, D 1: stays 0
+RUN | $T/nand_sim.+x | $T/nets/dlatch.pdl | d=0 | en=0 | @q=1
+EXPECT_OUT | q 1 | HOLD: stored 1, En 0, D 0: stays 1
+RUN | $T/nand_sim.+x | $T/nets/dlatch.pdl | d=1 | en=1 | @q=0
+EXPECT_OUT | q 1 | FOLLOW: En 1 takes D=1
+RUN | $T/nand_sim.+x | $T/nets/dlatch.pdl | d=0 | en=1 | @q=1
+EXPECT_OUT | q 0 | FOLLOW: En 1 takes D=0
+RUN | $T/nand_sim.+x | $T/nets/dlatch_playground.pdl | d=0 | en=0 | @q=0
+EXPECT_OUT | q 1 | FINDING (known): the HDL0 playground latch does not hold: stored 0 goes to 1 with En 0
+RUN | sed | -i | /\p rn$/d | $T/nets/dlatch.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the reset gate (the NAND that makes r) from the standard latch
+RUN | $T/nand_sim.+x | $T/nets/dlatch.pdl | d=1 | en=0 | @q=1
+EXPECT_OUT | q 0 | with r gone the latch no longer holds: stored 1 falls to 0 (sabotage shows)
