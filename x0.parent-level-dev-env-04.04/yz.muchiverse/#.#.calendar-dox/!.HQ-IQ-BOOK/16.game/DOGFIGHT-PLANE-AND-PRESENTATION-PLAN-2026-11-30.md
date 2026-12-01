@@ -31,7 +31,7 @@ Rules as numbers in RULE rows; each rule an op; event pages call the ops; a harn
 
 ## 4. DECIDE (owner)
 1. **Plane physics depth:** a simple lift/drag model (integer, close to the rocket's style) or a fuller sim (D210 says close and physical, simplifications logged). Recommend the simple model first, with the simplifications written in the log.
-2. **Who flies the second plane:** option A, Asa is the human and Ava is an AI pilot (fits the one-controller rule now); option B, two humans (needs a new controller model). Recommend A first.
+2. **Who flies the second plane: DECIDED 2026-11-30: option A (D212).** Asa is the human; Ava is the AI pilot, using the same verb pages as the AI mode (the beat-op path).
 3. **Round rule:** a round ends when one plane's hp is gone, or after a time limit (how many ticks? I suggest 600 ticks). Confirm the time limit.
 
 ## 5. Presentations (MP4): the standard and the plan (PLAN)
