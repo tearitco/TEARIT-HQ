@@ -366,6 +366,10 @@ static JSValue nb_perf_mark(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, o, "duration", JS_NewFloat64(ctx, 0));
     return o;
 }
+static JSValue nb_perf_tojson(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    return JS_DupValue(ctx, this_val); /* minimal: non-undefined, avoids toJSON crashes */
+}
 static void nb_perf_set_proto(JSContext *ctx, JSValue obj, const char *ctor_name) {
     JSValue g = JS_GetGlobalObject(ctx);
     JSValue ctor = JS_GetPropertyStr(ctx, g, ctor_name);
@@ -410,7 +414,11 @@ static JSValue nb_perf_make_nav_entry(JSContext *ctx) {
     JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 100));
     JS_SetPropertyStr(ctx, e, "type", JS_NewString(ctx, "navigate"));
     JS_SetPropertyStr(ctx, e, "redirectCount", JS_NewInt32(ctx, 0));
-    JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, native_noop, "toJSON", 0));
+    JS_SetPropertyStr(ctx, e, "responseStatus", JS_NewInt32(ctx, 200));
+    JS_SetPropertyStr(ctx, e, "deliveryType", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, e, "renderBlockingStatus", JS_NewString(ctx, "non-blocking"));
+    JS_SetPropertyStr(ctx, e, "firstInterimResponseStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, nb_perf_tojson, "toJSON", 0));
     nb_perf_set_proto(ctx, e, "PerformanceNavigationTiming");
     return e;
 }
@@ -430,11 +438,17 @@ static JSValue nb_perf_get_mark_entries(JSContext *ctx, JSValueConst this_val,
     if (want_res) {
         JSValue e = JS_NewObject(ctx);
         const char *href = g_href[0] ? g_href : "about:blank";
-        JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, href));
+        char rname[512]; snprintf(rname, sizeof(rname), "%s", href);
+        /* give resource a distinct plausible name */
+        char *q = strchr(rname, '?'); if (q) *q = 0;
+        size_t ln = strlen(rname);
+        if (ln > 0 && rname[ln-1] == '/') snprintf(rname+ln, sizeof(rname)-ln, "favicon.ico");
+        else snprintf(rname+ln, sizeof(rname)-ln, "/favicon.ico");
+        JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, rname));
         JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "resource"));
         JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 1));
         JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 10));
-        JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "document"));
+        JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "link"));
         JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
         JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
         JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
@@ -448,11 +462,15 @@ static JSValue nb_perf_get_mark_entries(JSContext *ctx, JSValueConst this_val,
         JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 3));
         JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 5));
         JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 11));
-        JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 1024));
-        JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 512));
-        JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 1024));
+        JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 512));
+        JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 256));
+        JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 512));
         JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
-        JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, native_noop, "toJSON", 0));
+        JS_SetPropertyStr(ctx, e, "responseStatus", JS_NewInt32(ctx, 200));
+        JS_SetPropertyStr(ctx, e, "deliveryType", JS_NewString(ctx, ""));
+        JS_SetPropertyStr(ctx, e, "renderBlockingStatus", JS_NewString(ctx, "non-blocking"));
+        JS_SetPropertyStr(ctx, e, "firstInterimResponseStart", JS_NewFloat64(ctx, 0));
+        JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, nb_perf_tojson, "toJSON", 0));
         nb_perf_set_proto(ctx, e, "PerformanceResourceTiming");
         JS_SetPropertyUint32(ctx, a, k++, e);
     }

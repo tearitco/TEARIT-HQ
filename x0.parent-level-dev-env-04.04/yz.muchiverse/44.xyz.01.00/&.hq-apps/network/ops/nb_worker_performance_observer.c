@@ -67,16 +67,33 @@ static void nb_po_push_navigation(JSContext *ctx, NbPoObserver *o) {
     JSValue lenv = JS_GetPropertyStr(ctx, recs, "length");
     uint32_t n = 0; JS_ToUint32(ctx, &n, lenv); JS_FreeValue(ctx, lenv);
     JSValue e = JS_NewObject(ctx);
-    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "https://www.pexels.com/"));
+    const char *href = g_href[0] ? g_href : "about:blank";
+    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, href));
     JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "navigation"));
     JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 0));
     JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 100));
     JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "navigation"));
-    JS_SetPropertyStr(ctx, e, "type", JS_NewString(ctx, "navigate"));
-    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 50));
-    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 100));
+    JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
+    JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "redirectEnd", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 1));
+    JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 5));
     JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 10));
     JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 20));
+    JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 1024));
+    JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 512));
+    JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 1024));
+    JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
+    JS_SetPropertyStr(ctx, e, "type", JS_NewString(ctx, "navigate"));
+    JS_SetPropertyStr(ctx, e, "responseStatus", JS_NewInt32(ctx, 200));
+    JS_SetPropertyStr(ctx, e, "deliveryType", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, e, "renderBlockingStatus", JS_NewString(ctx, "non-blocking"));
+    JS_SetPropertyStr(ctx, e, "firstInterimResponseStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 50));
+    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 100));
+    JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, nb_perf_tojson, "toJSON", 0));
+    nb_perf_set_proto(ctx, e, "PerformanceNavigationTiming");
     JS_SetPropertyUint32(ctx, recs, n, e);
     JS_FreeValue(ctx, recs);
 }
@@ -85,13 +102,61 @@ static void nb_po_push_resource(JSContext *ctx, NbPoObserver *o) {
     JSValue lenv = JS_GetPropertyStr(ctx, recs, "length");
     uint32_t n = 0; JS_ToUint32(ctx, &n, lenv); JS_FreeValue(ctx, lenv);
     JSValue e = JS_NewObject(ctx);
-    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "https://www.pexels.com/"));
+    const char *href = g_href[0] ? g_href : "about:blank";
+    char rname[512]; snprintf(rname, sizeof(rname), "%s", href);
+    char *q = strchr(rname, '?'); if (q) *q = 0;
+    size_t ln = strlen(rname);
+    if (ln > 0 && rname[ln-1] == '/') snprintf(rname+ln, sizeof(rname)-ln, "favicon.ico");
+    else snprintf(rname+ln, sizeof(rname)-ln, "/favicon.ico");
+    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, rname));
     JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "resource"));
     JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 1));
     JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 10));
-    JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "script"));
+    JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "link"));
+    JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
+    JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 3));
+    JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 5));
+    JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 11));
+    JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 512));
+    JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 256));
+    JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 512));
+    JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
+    JS_SetPropertyStr(ctx, e, "responseStatus", JS_NewInt32(ctx, 200));
+    JS_SetPropertyStr(ctx, e, "deliveryType", JS_NewString(ctx, ""));
+    JS_SetPropertyStr(ctx, e, "renderBlockingStatus", JS_NewString(ctx, "non-blocking"));
+    JS_SetPropertyStr(ctx, e, "firstInterimResponseStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, nb_perf_tojson, "toJSON", 0));
+    nb_perf_set_proto(ctx, e, "PerformanceResourceTiming");
     JS_SetPropertyUint32(ctx, recs, n, e);
     JS_FreeValue(ctx, recs);
+}
+static JSValue nb_po_list_getEntries(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue arr = JS_GetPropertyStr(ctx, this_val, "__nb_po_arr");
+    if (!JS_IsArray(ctx, arr)) { JS_FreeValue(ctx, arr); return JS_NewArray(ctx); }
+    return arr;
+}
+static JSValue nb_po_list_getEntriesByType(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    const char *type = argc > 0 && JS_IsString(argv[0]) ? JS_ToCString(ctx, argv[0]) : NULL;
+    JSValue arr = JS_GetPropertyStr(ctx, this_val, "__nb_po_arr");
+    JSValue out = JS_NewArray(ctx);
+    if (JS_IsArray(ctx, arr)) {
+        JSValue lenv = JS_GetPropertyStr(ctx, arr, "length");
+        uint32_t n = 0; JS_ToUint32(ctx, &n, lenv); JS_FreeValue(ctx, lenv);
+        uint32_t k = 0;
+        for (uint32_t i = 0; i < n; i++) {
+            JSValue e = JS_GetPropertyUint32(ctx, arr, i);
+            JSValue tv = JS_GetPropertyStr(ctx, e, "entryType");
+            const char *ts = JS_ToCString(ctx, tv);
+            if (!type || (ts && strcmp(ts, type) == 0)) JS_SetPropertyUint32(ctx, out, k++, JS_DupValue(ctx, e));
+            if (ts) JS_FreeCString(ctx, ts);
+            JS_FreeValue(ctx, tv);
+            JS_FreeValue(ctx, e);
+        }
+    }
+    JS_FreeValue(ctx, arr);
+    if (type) JS_FreeCString(ctx, type);
+    return out;
 }
 static void nb_po_flush(JSContext *ctx, NbPoObserver *o) {
     JSValue recs = nb_po_records_for(ctx, o->self);
@@ -103,7 +168,16 @@ static void nb_po_flush(JSContext *ctx, NbPoObserver *o) {
         JS_FreeValue(ctx, recs);
         return;
     }
-    JSValue recarg = JS_DupValue(ctx, recs);
+    JSValue recarg = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, recarg, "__nb_po_arr", JS_DupValue(ctx, recs));
+    JS_SetPropertyStr(ctx, recarg, "getEntries", JS_NewCFunction(ctx, nb_po_list_getEntries, "getEntries", 0));
+    JS_SetPropertyStr(ctx, recarg, "getEntriesByType", JS_NewCFunction(ctx, nb_po_list_getEntriesByType, "getEntriesByType", 1));
+    JS_SetPropertyStr(ctx, recarg, "getEntriesByName", JS_NewCFunction(ctx, nb_po_list_getEntries, "getEntriesByName", 1));
+    JS_SetPropertyStr(ctx, recarg, "length", JS_NewUint32(ctx, n));
+    for (uint32_t i = 0; i < n; i++) {
+        JSValue ev = JS_GetPropertyUint32(ctx, recs, i);
+        JS_SetPropertyUint32(ctx, recarg, i, ev);
+    }
     JSValue selfarg = JS_DupValue(ctx, o->self);
     JSValue av[2] = { recarg, selfarg };
     JSValue r = JS_Call(ctx, o->callback, o->self, 2, av);
