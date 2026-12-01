@@ -66,6 +66,7 @@ static int cmd_gen(const char *d, long seed) {
   fprintf(o, "STREET|%d|%d|%d\nROOF|%d|%d|%d\n", dx, 1 + oy, oz - 1, lane, 1 + S * H + oy, rz); fclose(o); return 0;
 }
 static void load_gen(const char *d) {
+  load_rules(d);   /* D216: the walker reads the shaft rules too (LIFT) */
   char p[1024], *b; pathjoin(p, d, "building.gen.pdl"); if (rd(p, &b) < 0) { fprintf(stderr, "missing building.gen.pdl (run gen)\n"); exit(9); }
   NK = 0; K_AIR = kind("air"); K_DC = kind("door_closed"); K_DO = kind("door_open"); K_GROUND = kind("ground"); memset(G, 0, sizeof G);
   for (int x = 0; x < N; x++) for (int z = 0; z < N; z++) G[x][0][z] = (unsigned char)K_GROUND;
@@ -113,6 +114,15 @@ static int run_intent(W_t *w, char *line, FILE *out, char *msg) {
     int ny; if (!try_step(w->x, w->y, w->z, d, &ny)) { int tx = w->x + DDX[d], tz = w->z + DDZ[d];
       if (cellk(tx, w->y, tz) == K_DC || cellk(tx, w->y + 1, tz) == K_DC) strcpy(msg, "the door is closed"); else strcpy(msg, "a solid wall is in the way"); return 4; }
     w->x += DDX[d]; w->z += DDZ[d]; w->y = ny; w->n++; if (out) fprintf(out, "STEP|%s|%c\nAT|%s|%d|%d|%d|%d\n", w->actor, DIRS[d], w->actor, w->n, w->x, w->y, w->z); return 0; }
+  if (!strcmp(f[0], "LIFT") && n == 3) {   /* D216 (2026-12-01): the ELEVATOR RIDE: the walker stands in the shaft cell and goes to the standing level of storey s (one row, the shaft is air between). Refused when not in the shaft, when s is not a storey, or when the shaft is blocked. */
+    int shx = rule_or("shaft_dx", -1), shz = rule_or("shaft_dz", -1), S = rule_or("storeys", 0), H = rule_or("storey_h", 4), ox = rule_or("ox", 0), oz = rule_or("oz", 0);
+    int s = atoi(f[2]); if (shx < 0 || shz < 0) { strcpy(msg, "no shaft in this building"); return 4; }
+    if (w->x != ox + shx || w->z != oz + shz) { strcpy(msg, "not in the shaft"); return 4; }
+    if (s < 0 || s >= S) { strcpy(msg, "no such storey"); return 2; }
+    int ty = s * H + 1; if (ty == w->y) return 0;
+    if (ty > w->y) { for (int y = w->y + 1; y <= ty; y++) if (solid(w->x, y, w->z)) { strcpy(msg, "the shaft is blocked"); return 4; } }
+    else { for (int y = ty; y < w->y; y++) if (solid(w->x, y, w->z)) { strcpy(msg, "the shaft is blocked"); return 4; } }
+    w->y = ty; return 0; }
   strcpy(msg, "unknown row"); return 14;
 }
 static FILE *MS; static char *MBUF; static size_t MLEN;
@@ -164,6 +174,7 @@ int main(int ac, char **av) {
   if (!strcmp(v, "spawn") && ac == 5) snprintf(row, sizeof row, "SPAWN|%s|%d|%d|%d", actor, SX, SY, SZ);
   else if ((!strcmp(v, "open") || !strcmp(v, "close")) && ac == 8) snprintf(row, sizeof row, "%s|%s|%s|%s|%s", v[0] == 'o' ? "OPEN" : "CLOSE", actor, av[5], av[6], av[7]);
   else if (!strcmp(v, "step") && ac == 6) snprintf(row, sizeof row, "STEP|%s|%s", actor, av[5]);
+  else if (!strcmp(v, "lift") && ac == 6) snprintf(row, sizeof row, "LIFT|%s|%s", actor, av[5]);   /* D216: lift <data> <ledger> <actor> <storey> */
   if (row[0]) { char rw[256]; strcpy(rw, row); FILE *o = open_memstream((char **)&MBUF, &MLEN); int rc = run_intent(&w, rw, o, msg); fclose(o);
     if (rc) { fprintf(stderr, "refused: %s\n", msg); return rc; }
     if (strncmp(row, "STEP|", 5)) snprintf(buf, sizeof buf, "%s\n", row); else snprintf(buf, sizeof buf, "%s", MBUF);

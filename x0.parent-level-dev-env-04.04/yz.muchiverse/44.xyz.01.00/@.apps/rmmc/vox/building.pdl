@@ -19,3 +19,5 @@ RULE|stair_shape|1
 RULE|window_shape|1
 # D198: one mirror cell on the west wall of storey 0 (shape 7, the shader reflects the ray once). Visual only; remove this row for no mirror.
 RULE|mirror_shape|1
+RULE|shaft_dx|6
+RULE|shaft_dz|4
