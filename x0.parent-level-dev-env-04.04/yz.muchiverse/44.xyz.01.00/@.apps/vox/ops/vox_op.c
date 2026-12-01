@@ -415,7 +415,7 @@ static int v_path(W *w, FILE *L, const char *an, int tx, int ty, int tz) {
     if (!found) { free(prev); free(q); fprintf(stderr, "refused: no route within the search box\n"); return 19; }
     long chain[4096]; int n = 0; long at = goal; while (at >= 0 && n < 4096) { chain[n++] = at; at = prev[at]; }
     int rc = 0;
-    for (int i = n - 2; i >= 0 && rc == 0; i--) { long rr = chain[i]; int y = (int)(rr % HH); rr /= HH; int z = (int)(rr % D2) + z0, x = (int)(rr / D2) + x0; rc = v_move(w, L, an, x, y, z); }
+    for (int i = n - 2; i >= 0 && rc == 0; i--) { long rr = chain[i]; int y = (int)(rr % HH); rr /= HH; int z = (int)(rr % D2) + z0, x = (int)(rr / D2) + x0; rc = v_move(w, L, an, x, y, z); if (!rc) { w->turn += R("turns_move"); a->x = x; a->y = y; a->z = z; } else fprintf(OUT, "vpath stopped at %d,%d,%d (refused %d)\n", x, y, z, rc); }   /* each step passes its turns, so the TURN rows count up */
     free(prev); free(q); return rc;
 }
 static int v_mine(W *w, FILE *L, const char *an, const char *tool, int x, int y, int z) {
