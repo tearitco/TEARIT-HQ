@@ -73,3 +73,14 @@ If your Doom level still names a "hero" that the game controls by a special case
 2. Read `DOOM-GAME-START-BOOTSTRAP-FOR-GROK-2026-12-01.md`, then take the HUD `pos` question (section 2, blocker 3) as your first task. It decides whether the map can be trusted.
 3. Do not run `open.sh` live. Do not touch the owner's running piececraft session.
 4. Report with PNGs you have opened, and say what you did not verify.
+
+## 7. CORRECTIONS after the debil run (2026-12-01, RAN, pictures opened)
+
+Two claims above are wrong. Corrected here; the earlier text stays for the record.
+- **HUD `pos` is the XELECTOR cell, not the selector.** The HUD `pos x,y,z` equals `pieces/xelector_01/state.txt` `pos_x`, `pos_y`, `pos_z` (RAN: xelector 63,54 gave HUD 63,54; 9,66 gave HUD 9,66). The stuck `31,27,-16` earlier happened while In was OFF, so the HUD did not follow.
+- **In engages with ONE click** on the In cell (window 0x200003 on Xephyr `:7`, relay `MOUSE_EVENT: 1 60 46 1` then `0`): the label went from "In: off" to "In: ON" (picture opened). The "two clicks toggle twice" claim was NOT reproduced.
+- **`pieces/display/active_gui_is_typing.txt` read 0 while the label said In: ON.** Do not use that file as the In state. Read the label in the picture.
+- **Arrow keys work with In ON** (`KEY_PRESSED: 202` left, `203` right, `200` up, `201` down): the xelector moves and the view changes (RAN: left x54 then down x13 took the xelector to 9,66; pictures `spawn_66.png`, `after_right.png`).
+- **Goal 1 is partial:** the hangar shows as a distant grey wedge at the top right of the main view, not from inside it. Walking the player into the hangar is NOT done.
+
+Still NOT done: New Game re-check with In on, shooting on the real map, a first-person view inside the hangar.
