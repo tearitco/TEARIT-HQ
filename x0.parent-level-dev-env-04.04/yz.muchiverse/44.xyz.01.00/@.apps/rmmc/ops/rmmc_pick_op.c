@@ -25,6 +25,11 @@ int main(int argc, char **argv) {
         int isopen = access(p3, F_OK) == 0, want = !strcmp(sfx, "open") ? 1 : !strcmp(sfx, "close") ? 0 : !strcmp(sfx, "toggle") ? !isopen : -1; if (want < 0) { fprintf(stderr, "rmmc_pick_op: unknown panel word\n"); return 2; }
         if (want && !isopen) { FILE *o3 = fopen(t3, "w"); if (!o3) return 6; fputs("open\n", o3); if (fclose(o3) || rename(t3, p3)) { remove(t3); return 6; } } else if (!want && isopen && remove(p3)) return 6;
         printf("%s %s\n", hm ? "helm popup" : "craft panel", want ? "open" : "closed"); return 0; }
+    if (!strncmp(item, "__panel_", 8)) {   /* D215 (2026-12-01): the CABIN panel popup, the same marker pattern as the helm popup: play/panel_ask.txt (words __panel_open | __panel_close | __panel_toggle). A PREFERENCE: it only shows the floor menu; the press itself is the panel verb (rmmc_verb panel <floor>), which writes the CALL row. */
+        const char *sfx = item + 8; char dir4[PATH_MAX + 32], p4[PATH_MAX + 56], t4[PATH_MAX + 64]; snprintf(dir4, sizeof dir4, "%s/play", book); mkdir(dir4, 0755); snprintf(p4, sizeof p4, "%s/panel_ask.txt", dir4); snprintf(t4, sizeof t4, "%s.tmp", p4);
+        int isopen = access(p4, F_OK) == 0, want = !strcmp(sfx, "open") ? 1 : !strcmp(sfx, "close") ? 0 : !strcmp(sfx, "toggle") ? !isopen : -1; if (want < 0) { fprintf(stderr, "rmmc_pick_op: unknown panel word\n"); return 2; }
+        if (want && !isopen) { FILE *o4 = fopen(t4, "w"); if (!o4) return 6; fputs("open\n", o4); if (fclose(o4) || rename(t4, p4)) { remove(t4); return 6; } } else if (!want && isopen && remove(p4)) return 6;
+        printf("cabin panel %s\n", want ? "open" : "closed"); return 0; }
     char hp[PATH_MAX + 32]; snprintf(hp, sizeof hp, "%s/hotbar.pdl", book);
     FILE *f = fopen(hp, "r"); if (!f) { fprintf(stderr, "rmmc_pick_op: %s missing\n", hp); return 3; }
     char line[256]; int ok = 0; static char names[64][64];
