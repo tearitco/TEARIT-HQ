@@ -1,0 +1,7 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+FILE         | ledger.txt         | LEDGER | doom_start_op start | (source of truth; append-only RESET and START rows)
+FILE         | state.pdl          | PROJECTION | doom_start_op start, project | doom_start_op project
+FILE         | ../../../pieces/world_01/state.txt | PROJECTION | doom_start_op start | rewritten by doom_start_op start (map_id, desk_id only)
+FILE         | ../../../pieces/system/widget_cmds/inbox.txt | PROJECTION | doom_start_op start | one line CONFIRM_SET_DESK, consumed by the window
+FILE         | ../../../#.desktop/khtpm_play_mode.state.txt | PROJECTION | doom_start_op start | mode=on (house play mode)

@@ -1,0 +1,243 @@
+/* doom_start_op — the Doom start verb as an op (replaces the start_game
+ * branch of piececraft-hq/ops/doom_event.sh for new callers).
+ *
+ *   doom_start_op <house> start <desk>   append START rows, project, point the window
+ *   doom_start_op <house> project        rebuild state.pdl from the ledger (no other write)
+ *
+ * The ledger is the authority: <book>/ledger.txt, rows `KIND | key | value`.
+ * start appends: START | desk | <desk>, RESET | hp | 100, RESET | ammo | 50,
+ * RESET | keys | 0, RESET | battle | 0, RESET | armor | 0.
+ * state.pdl is a PROJECTION (declared in @.apps/doom/state.pdl), folded from
+ * the ledger's last value per key; deleting it and running project regenerates
+ * the same bytes. The window files (inbox, mode, world) are projections too:
+ * they are written only by start, from the same desk value.
+ *
+ * Exit 0 ok. Exit 2 usage. Exit 3 unknown desk (nothing written). Exit 4 ledger
+ * line refused (nothing written).
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#define PB 4096
+
+/* Create every component of p (scratch trees only). */
+static void mkdir_p(const char *p) {
+    char tmp[PB];
+    snprintf(tmp, sizeof tmp, "%s", p);
+    for (char *s = tmp + 1; *s; s++) {
+        if (*s == '/') { *s = 0; mkdir(tmp, 0775); *s = '/'; }
+    }
+    mkdir(tmp, 0775);
+}
+#define NKEY 5
+static const char *KEYS[NKEY] = { "hp", "ammo", "keys", "battle", "armor" };
+static const char *DEFAULTS[NKEY] = { "100", "50", "0", "0", "0" };
+
+static void usage(void) {
+    fprintf(stderr, "usage: doom_start_op <house> start <desk> | project\n");
+    exit(2);
+}
+
+static void paths(const char *house, char *book, char *world, char *inbox, char *mode) {
+    snprintf(book, PB, "%s/@.apps/piececraft-hq/pieces/system/maps/doom", house);
+    snprintf(world, PB, "%s/@.apps/piececraft-hq/pieces/world_01/state.txt", house);
+    snprintf(inbox, PB, "%s/@.apps/piececraft-hq/pieces/system/widget_cmds/inbox.txt", house);
+    snprintf(mode, PB, "%s/#.desktop/khtpm_play_mode.state.txt", house);
+}
+
+static int desk_known(const char *book, const char *desk) {
+    char p[PB];
+    FILE *f;
+    if (!desk[0] || strchr(desk, '/') || strchr(desk, '.')) return 0;
+    snprintf(p, sizeof p, "%s/%s/events.pdl", book, desk);
+    f = fopen(p, "r");
+    if (!f) return 0;
+    fclose(f);
+    return 1;
+}
+
+/* Parse one ledger line. Returns 0 ok, 4 refused. Comments and blanks pass. */
+static int check_row(const char *line) {
+    char kind[32], key[32], val[64];
+    if (line[0] == 0 || line[0] == '#') return 0;
+    if (sscanf(line, "%31s | %31s | %63[^\n]", kind, key, val) != 3) return 4;
+    if (!strcmp(kind, "START")) return strcmp(key, "desk") ? 4 : 0;
+    if (!strcmp(kind, "RESET")) {
+        for (int i = 0; i < NKEY; i++) if (!strcmp(key, KEYS[i])) return 0;
+    }
+    return 4;
+}
+
+/* Fold the ledger: last RESET value per key wins; absent keys keep defaults. */
+static int fold(const char *ledger, char vals[NKEY][64], int *rc) {
+    FILE *f = fopen(ledger, "r");
+    char line[256];
+    *rc = 0;
+    for (int i = 0; i < NKEY; i++) snprintf(vals[i], 64, "%s", DEFAULTS[i]);
+    if (!f) return 0;
+    while (fgets(line, sizeof line, f)) {
+        char kind[32], key[32], val[64];
+        if (check_row(line) != 0) { *rc = 4; break; }
+        if (sscanf(line, "%31s | %31s | %63[^\n]", kind, key, val) == 3 && !strcmp(kind, "RESET")) {
+            for (int i = 0; i < NKEY; i++)
+                if (!strcmp(key, KEYS[i])) snprintf(vals[i], 64, "%s", val);
+        }
+    }
+    fclose(f);
+    return *rc ? 4 : 0;
+}
+
+static int write_state(const char *book) {
+    char p[PB], tmp[PB], vals[NKEY][64];
+    FILE *f;
+    int rc;
+    snprintf(p, sizeof p, "%s/ledger.txt", book);
+    if (fold(p, vals, &rc) != 0) return 4;
+    snprintf(p, sizeof p, "%s/state.pdl", book);
+    snprintf(tmp, sizeof tmp, "%s.tmp", p);
+    f = fopen(tmp, "w");
+    if (!f) return 1;
+    for (int i = 0; i < NKEY; i++) fprintf(f, "%s=%s\n", KEYS[i], vals[i]);
+    fclose(f);
+    return rename(tmp, p) == 0 ? 0 : 1;
+}
+
+/* Set key=value in a KEY=VALUE text file, keeping other lines. */
+static int set_kv(const char *path, const char *key, const char *value) {
+    char lines[256][PB];
+    int n = 0, found = 0;
+    FILE *f = fopen(path, "r");
+    if (f) {
+        while (n < 256 && fgets(lines[n], PB, f)) n++;
+        fclose(f);
+    }
+    for (int i = 0; i < n; i++) {
+        size_t kl = strlen(key);
+        if (!strncmp(lines[i], key, kl) && lines[i][kl] == '=') {
+            snprintf(lines[i], PB, "%s=%s\n", key, value);
+            found = 1;
+        }
+    }
+    f = fopen(path, "w");
+    if (!f) return 1;
+    for (int i = 0; i < n; i++) fputs(lines[i], f);
+    if (!found) fprintf(f, "%s=%s\n", key, value);
+    fclose(f);
+    return 0;
+}
+
+static int do_start(const char *house, const char *desk) {
+    char book[PB], world[PB], inbox[PB], mode[PB], ledger[PB], line[PB];
+    FILE *f;
+    paths(house, book, world, inbox, mode);
+    if (!desk_known(book, desk)) return 3;
+    snprintf(ledger, sizeof ledger, "%s/ledger.txt", book);
+    /* Refuse before appending: an existing bad ledger must not grow. */
+    {
+        char vals[NKEY][64];
+        int rc;
+        if (fold(ledger, vals, &rc) != 0) return 4;
+    }
+    f = fopen(ledger, "a");
+    if (!f) return 1;
+    fprintf(f, "START | desk | %s\n", desk);
+    for (int i = 0; i < NKEY; i++) fprintf(f, "RESET | %s | %s\n", KEYS[i], DEFAULTS[i]);
+    fclose(f);
+    if (write_state(book) != 0) return 1;
+    /* Window projections, the files the piececraft window reads. */
+    snprintf(line, sizeof line, "CONFIRM_SET_DESK:%s\n", desk);
+    f = fopen(inbox, "w");
+    if (!f) return 1;
+    fputs(line, f);
+    fclose(f);
+    if (set_kv(mode, "mode", "on")) return 1;
+    if (set_kv(world, "map_id", "doom")) return 1;
+    if (set_kv(world, "desk_id", desk)) return 1;
+    return 0;
+}
+
+/* Read a whole small file into buf; returns 0 on success. */
+static int slurp(const char *p, char *buf, size_t n) {
+    FILE *f = fopen(p, "r");
+    size_t k;
+    if (!f) { buf[0] = 0; return 1; }
+    k = fread(buf, 1, n - 1, f);
+    buf[k] = 0;
+    fclose(f);
+    return 0;
+}
+
+static void put(const char *p, const char *text) {
+    FILE *f = fopen(p, "w");
+    if (f) { fputs(text, f); fclose(f); }
+}
+
+static int count_lines(const char *p) {
+    char buf[8192];
+    int n = 0;
+    if (slurp(p, buf, sizeof buf)) return -1;
+    for (char *s = buf; *s; s++) if (*s == '\n') n++;
+    return n;
+}
+
+/* selftest <scratch dir>: builds a tree in the dir and checks the start.
+ * VERDICT lines per check, exit 0 when all pass. Scratch only. */
+static int selftest(const char *d) {
+    char book[PB], world[PB], inbox[PB], mode[PB], buf[8192], first[8192], p[PB];
+    int fails = 0, n0;
+    paths(d, book, world, inbox, mode);
+    mkdir_p(book);
+    snprintf(p, sizeof p, "%s/@.apps/piececraft-hq/pieces/world_01", d); mkdir_p(p);
+    snprintf(p, sizeof p, "%s/@.apps/piececraft-hq/pieces/system/widget_cmds", d); mkdir_p(p);
+    snprintf(p, sizeof p, "%s/#.desktop", d); mkdir_p(p);
+    snprintf(p, sizeof p, "%s/title", book); mkdir_p(p);
+    snprintf(p, sizeof p, "%s/e1m1_hangar", book); mkdir_p(p);
+    snprintf(p, sizeof p, "%s/title/events.pdl", book); put(p, "EVENT | x=3 y=7 | trigger=on-click cmds=start_game\n");
+    snprintf(p, sizeof p, "%s/e1m1_hangar/events.pdl", book); put(p, "EVENT | x=9 y=66 | trigger=player-touch cmds=next_level\n");
+    put(world, "map_id=doom\ndesk_id=title\n");
+    put(mode, "mode=off\n");
+    put(inbox, "");
+    snprintf(p, sizeof p, "%s/ledger.txt", book); put(p, "# ledger\n");
+
+#define VERDICT(cond, name) do { int _ok = (cond); printf("VERDICT %s | %s\n", _ok ? "PASS" : "FAIL", name); if (!_ok) fails++; } while (0)
+
+    VERDICT(do_start(d, "e1m1_hangar") == 0, "start-ok");
+    snprintf(p, sizeof p, "%s/state.pdl", book); slurp(p, first, sizeof first);
+    VERDICT(!strcmp(first, "hp=100\nammo=50\nkeys=0\nbattle=0\narmor=0\n"), "state-projection");
+    slurp(inbox, buf, sizeof buf);
+    VERDICT(!strcmp(buf, "CONFIRM_SET_DESK:e1m1_hangar\n"), "inbox-set-desk");
+    slurp(mode, buf, sizeof buf);
+    VERDICT(!strcmp(buf, "mode=on\n"), "mode-on");
+    slurp(world, buf, sizeof buf);
+    VERDICT(strstr(buf, "desk_id=e1m1_hangar\n") != NULL && strstr(buf, "map_id=doom\n") != NULL, "world-desk");
+    snprintf(p, sizeof p, "%s/ledger.txt", book);
+    n0 = count_lines(p);
+    VERDICT(n0 == 7, "ledger-rows-start-plus-five-resets");
+    snprintf(p, sizeof p, "%s/state.pdl", book);
+    remove(p);
+    VERDICT(write_state(book) == 0, "project-runs");
+    snprintf(p, sizeof p, "%s/state.pdl", book); slurp(p, buf, sizeof buf);
+    VERDICT(!strcmp(buf, first), "project-regenerates-identical-bytes");
+    VERDICT(do_start(d, "nope") == 3, "unknown-desk-refused");
+    snprintf(p, sizeof p, "%s/ledger.txt", book);
+    VERDICT(count_lines(p) == n0, "refused-start-appends-nothing");
+    put(p, "# ledger\nBOGUS | hp | 1\n");
+    VERDICT(do_start(d, "e1m1_hangar") == 4, "bad-ledger-refused");
+    VERDICT(count_lines(p) == 2, "bad-ledger-not-grown");
+#undef VERDICT
+    printf("VERDICT %s | summary fails=%d\n", fails ? "FAIL" : "PASS", fails);
+    return fails ? 1 : 0;
+}
+
+int main(int argc, char **argv) {
+    char book[PB], world[PB], inbox[PB], mode[PB];
+    if (argc == 3 && !strcmp(argv[1], "selftest")) return selftest(argv[2]);
+    if (argc < 3) usage();
+    paths(argv[1], book, world, inbox, mode);
+    if (!strcmp(argv[2], "start") && argc == 4) return do_start(argv[1], argv[3]);
+    if (!strcmp(argv[2], "project") && argc == 3) return write_state(book);
+    usage();
+    return 2;
+}
