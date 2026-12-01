@@ -48,7 +48,7 @@ int main(int argc, char **argv) {
             /* OR(acc, cur) = NAND(NOT acc, NOT cur) = NAND(NAND(acc,acc), NAND(cur,cur)) */
             char a1[NMAX], a2[NMAX], nx[NMAX]; newnet(a1); gate(acc, acc, a1); newnet(a2); gate(cur, cur, a2); newnet(nx); gate(a1, a2, nx); snprintf(acc, NMAX, "%s", nx); }
         if (!terms) { /* constant 0: AND(x, NOT x) of the first input */
-            char nt[NMAX], z[NMAX]; make_not(0, nt); newnet(z); gate(INN[0], nt, z); newnet(nt); gate(z, z, nt); snprintf(acc, NMAX, "%s", z); }
+            char nt[NMAX], z[NMAX]; make_not(0, nt); newnet(z); gate(INN[0], nt, z); newnet(nt); gate(z, z, nt); snprintf(acc, NMAX, "%s", nt); }   /* 2026-12-01 fix: z = AND-NAND (always 1); its NOT is the constant 0, which is the net to use (was z: a constant 1) */
         fprintf(o, "WIRE | %s | %s\n", OUTN[y], acc);
         fprintf(o, "OUTPUT | %s | %s\n", OUTN[y], OUTN[y]);
     }

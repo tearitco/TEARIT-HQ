@@ -1,0 +1,11 @@
+# SABOTAGE: sel=1 a=0 b=1 gives 0 (a wrong pick).
+IN sel a b
+OUT out
+0 0 0 | 0
+0 0 1 | 0
+0 1 0 | 1
+0 1 1 | 1
+1 0 0 | 0
+1 0 1 | 0
+1 1 0 | 0
+1 1 1 | 1

@@ -1,0 +1,4 @@
+IN sel a b
+OUT out
+# no 1-rows: the constant 0 (regression for tt_to_nand)
+0 0 0 | 0
