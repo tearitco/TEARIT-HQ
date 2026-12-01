@@ -1,0 +1,240 @@
+/* dw_op.c - Dope Wars rules (classic MVP, 2026-12-01). Design: 16.game/DOPE-WARS-PHONE-APP-DESIGN-AND-QUESTIONS-2026-12-01.md
+
+   Usage:
+     dw_op show   <rules.pdl>
+     dw_op price  <rules.pdl> <city> <good> <day>
+     dw_op replay <rules.pdl> <ledger.txt>
+     dw_op act    <rules.pdl> <ledger.txt> buy <good> <qty>
+                                           sell <good> <qty>
+                                           travel <city>
+                                           wait
+                                           pay <amount>
+
+   The ledger is the ONLY state. Cash, debt, day, city and stock are derived by replaying its rows
+   (no stored state). Events (police) are derived from the seed and the day, not stored.
+   `act` replays the ledger, checks the new row with the SAME rule function replay uses, and only
+   then appends it. A refused act writes nothing (exit 1). replay refuses a ledger that breaks a rule
+   (exit 2), so a hand-edited row is caught.
+   Every number is a RULE / CITY / GOOD row in rules.pdl. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+
+#define MAXC 16
+#define MAXG 16
+#define MAXR 64
+#define LINE 512
+
+typedef struct { char id[32], label[64], focus[32]; long pct; } City;
+typedef struct { char id[32], label[64]; long base; } Good;
+typedef struct { char name[32], value[128]; } Rule;
+
+static City cities[MAXC]; static int ncities;
+static Good goods[MAXG];  static int ngoods;
+static Rule rules[MAXR];  static int nrules;
+
+static long R(const char *name, long dflt) {
+    for (int i = 0; i < nrules; i++) if (!strcmp(rules[i].name, name)) return atol(rules[i].value);
+    return dflt;
+}
+static const char *Rs(const char *name, const char *dflt) {
+    for (int i = 0; i < nrules; i++) if (!strcmp(rules[i].name, name)) return rules[i].value;
+    return dflt;
+}
+
+static void put(char *dst, size_t n, const char *src) {
+    size_t i = 0; for (; i + 1 < n && src[i]; i++) dst[i] = src[i]; dst[i] = 0;
+}
+
+static void trim(char *s) {
+    char *p = s; while (*p == ' ' || *p == '\t') p++;
+    memmove(s, p, strlen(p) + 1);
+    size_t n = strlen(s);
+    while (n && (s[n-1] == ' ' || s[n-1] == '\t' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0;
+}
+
+/* split a pipe row into up to 6 trimmed fields; returns the field count */
+static int split(char *line, char f[][128], int max) {
+    int n = 0; char *tok = strtok(line, "|");
+    while (tok && n < max) { put(f[n], 128, tok); trim(f[n]); n++; tok = strtok(NULL, "|"); }
+    return n;
+}
+
+static int load_rules(const char *path) {
+    FILE *fp = fopen(path, "r"); if (!fp) { fprintf(stderr, "cannot open rules %s\n", path); return 0; }
+    char line[LINE], f[6][128];
+    while (fgets(line, sizeof line, fp)) {
+        trim(line);
+        if (!line[0] || line[0] == '#') continue;
+        int n = split(line, f, 6);
+        if (n >= 3 && !strcmp(f[0], "RULE") && nrules < MAXR) {
+            put(rules[nrules].name, 32, f[1]); put(rules[nrules].value, 128, f[2]); nrules++;
+        } else if (n >= 5 && !strcmp(f[0], "CITY") && ncities < MAXC) {
+            put(cities[ncities].id, 32, f[1]); put(cities[ncities].label, 64, f[2]);
+            put(cities[ncities].focus, 32, f[3]); cities[ncities].pct = atol(f[4]); ncities++;
+        } else if (n >= 4 && !strcmp(f[0], "GOOD") && ngoods < MAXG) {
+            put(goods[ngoods].id, 32, f[1]); put(goods[ngoods].label, 64, f[2]);
+            goods[ngoods].base = atol(f[3]); ngoods++;
+        }
+    }
+    fclose(fp); return 1;
+}
+
+static int city_idx(const char *id) { for (int i = 0; i < ncities; i++) if (!strcmp(cities[i].id, id)) return i; return -1; }
+static int good_idx(const char *id) { for (int i = 0; i < ngoods; i++) if (!strcmp(goods[i].id, id)) return i; return -1; }
+
+/* splitmix-style integer hash: the same inputs give the same number on any machine */
+static uint64_t mix(uint64_t x) {
+    x += 0x9E3779B97F4A7C15ULL; x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL; return x ^ (x >> 31);
+}
+static uint64_t hkey(int ci, int gi, long day, long salt) {
+    return mix((uint64_t)R("seed", 1) ^ mix((uint64_t)(ci + 1) * 1000003ULL ^ (uint64_t)(gi + 1) * 7919ULL
+                                            ^ (uint64_t)(day + 1) * 104729ULL ^ (uint64_t)salt * 15485863ULL));
+}
+
+/* price of one unit: base x city economy x a daily swing (100 - swing .. 100 + swing) */
+static long price_of(int ci, int gi, long day) {
+    long swing = R("price_swing_pct", 30);
+    long factor = 100 - swing + (long)(hkey(ci, gi, day, 1) % (uint64_t)(2 * swing + 1));
+    return goods[gi].base * cities[ci].pct / 100 * factor / 100;
+}
+
+/* a police check on arrival: derived from the seed, so replay gives the same answer every time */
+static int cop_today(int ci, long day) {
+    return (long)(hkey(ci, 0, day, 2) % 100) < R("cop_odds_pct", 15);
+}
+
+typedef struct {
+    long day, cash, debt, stock[MAXG];
+    int loc; int over; int refused;
+} State;
+
+static long days_total(void) { return R("days", 30); }
+
+static void new_state(State *s) {
+    memset(s, 0, sizeof *s);
+    s->day = 1; s->cash = R("start_cash", 1000); s->debt = R("start_debt", 5000); s->loc = 0;
+}
+
+/* a new day: debt grows, a police check may take a fine, the game may end */
+static void next_day(State *s) {
+    s->debt += s->debt * R("debt_interest_pct", 10) / 100;
+    if (cop_today(s->loc, s->day + 1)) {
+        long fine = s->cash * R("fine_pct_of_cash", 20) / 100;
+        s->cash -= fine;
+    }
+    s->day++;
+    if (s->day > days_total()) s->over = 1;
+}
+
+/* ONE rule function, used by replay and by act. Returns 0 if ok, else sets why. */
+static int apply(State *s, char f[][128], int n, char *why) {
+    if (n < 1) { snprintf(why, 128, "empty row"); return 1; }
+    if (s->over) { snprintf(why, 128, "game over"); return 1; }
+    if (!strcmp(f[0], "BUY") && n >= 3) {
+        int g = good_idx(f[1]); long qty = atol(f[2]);
+        if (g < 0 || qty <= 0) { snprintf(why, 128, "bad good or quantity"); return 1; }
+        long total = 0; for (int i = 0; i < ngoods; i++) total += s->stock[i];
+        if (total + qty > R("max_stock", 100)) { snprintf(why, 128, "over the stock limit"); return 1; }
+        long cost = price_of(s->loc, g, s->day) * qty;
+        if (cost > s->cash) { snprintf(why, 128, "not enough cash (need %ld)", cost); return 1; }
+        s->cash -= cost; s->stock[g] += qty; return 0;
+    }
+    if (!strcmp(f[0], "SELL") && n >= 3) {
+        int g = good_idx(f[1]); long qty = atol(f[2]);
+        if (g < 0 || qty <= 0) { snprintf(why, 128, "bad good or quantity"); return 1; }
+        if (qty > s->stock[g]) { snprintf(why, 128, "you hold only %ld", s->stock[g]); return 1; }
+        s->cash += price_of(s->loc, g, s->day) * qty; s->stock[g] -= qty; return 0;
+    }
+    if (!strcmp(f[0], "TRAVEL") && n >= 2) {
+        int c = city_idx(f[1]);
+        if (c < 0 || c == s->loc) { snprintf(why, 128, "not a city you can travel to"); return 1; }
+        long cost = R("fare", 200) + R("hotel", 50);
+        if (cost > s->cash) { snprintf(why, 128, "a fare and a hotel cost %ld" , cost); return 1; }
+        s->cash -= cost; s->loc = c; next_day(s); return 0;
+    }
+    if (!strcmp(f[0], "WAIT")) {
+        long cost = R("hotel", 50);
+        if (cost > s->cash) { snprintf(why, 128, "a hotel night costs %ld", cost); return 1; }
+        s->cash -= cost; next_day(s); return 0;
+    }
+    if (!strcmp(f[0], "PAY") && n >= 2) {
+        long amt = atol(f[1]);
+        if (amt <= 0 || amt > s->cash || amt > s->debt) { snprintf(why, 128, "pay between 1 and the smaller of cash and debt"); return 1; }
+        s->cash -= amt; s->debt -= amt; return 0;
+    }
+    snprintf(why, 128, "unknown row %s", f[0]); return 1;
+}
+
+static void print_state(const State *s) {
+    printf("day=%ld/%ld city=%s cash=%ld debt=%ld stock=", s->day, days_total(), cities[s->loc].id, s->cash, s->debt);
+    int first = 1;
+    for (int i = 0; i < ngoods; i++) if (s->stock[i]) { printf("%s%s:%ld", first ? "" : ",", goods[i].id, s->stock[i]); first = 0; }
+    if (first) printf("none");
+    printf(" status=%s score=%ld\n", s->over ? "over" : "playing", s->cash - s->debt);
+}
+
+/* replay the ledger; returns the number of rows that break a rule */
+static int replay(const char *ledger, State *s) {
+    new_state(s);
+    FILE *fp = fopen(ledger, "r");
+    if (!fp) return 0;               /* no ledger yet = a new game */
+    char line[LINE], raw[LINE], f[6][128]; int bad = 0, lineno = 0;
+    while (fgets(line, sizeof line, fp)) {
+        lineno++; trim(line);
+        if (!line[0] || line[0] == '#') continue;
+        snprintf(raw, sizeof raw, "%s", line);
+        int n = split(line, f, 6); char why[128];
+        if (apply(s, f, n, why)) { fprintf(stderr, "ledger line %d refused: %s (%s)\n", lineno, raw, why); bad++; }
+    }
+    fclose(fp); return bad;
+}
+
+static int cmd_price(const char *city, const char *good, long day) {
+    int c = city_idx(city), g = good_idx(good);
+    if (c < 0 || g < 0) { fprintf(stderr, "unknown city or good\n"); return 1; }
+    printf("%ld\n", price_of(c, g, day)); return 0;
+}
+
+static int cmd_act(const char *ledger, int argc, char **argv) {
+    State s; int bad = replay(ledger, &s);
+    if (bad) { printf("REFUSED ledger has %d bad rows; fix it first\n", bad); return 2; }
+    char row[LINE], f[6][128], why[128];
+    /* build the row exactly as it will be stored */
+    if (argc < 1) { printf("REFUSED no verb\n"); return 1; }
+    if (!strcmp(argv[0], "buy") && argc >= 3) snprintf(row, sizeof row, "BUY|%s|%s", argv[1], argv[2]);
+    else if (!strcmp(argv[0], "sell") && argc >= 3) snprintf(row, sizeof row, "SELL|%s|%s", argv[1], argv[2]);
+    else if (!strcmp(argv[0], "travel") && argc >= 2) snprintf(row, sizeof row, "TRAVEL|%s", argv[1]);
+    else if (!strcmp(argv[0], "wait")) snprintf(row, sizeof row, "WAIT");
+    else if (!strcmp(argv[0], "pay") && argc >= 2) snprintf(row, sizeof row, "PAY|%s", argv[1]);
+    else { printf("REFUSED unknown verb %s\n", argv[0]); return 1; }
+    char stored[LINE];
+    snprintf(stored, sizeof stored, "%s", row);     /* split() edits its input, so keep the stored text */
+    int n = split(row, f, 6);
+    if (apply(&s, f, n, why)) { printf("REFUSED %s\n", why); return 1; }
+    FILE *fp = fopen(ledger, "a");
+    if (!fp) { printf("REFUSED cannot write %s\n", ledger); return 1; }
+    fprintf(fp, "%s\n", stored); fclose(fp);
+    printf("OK %s\n", stored);
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc < 3) { fprintf(stderr, "usage: dw_op show|price|replay|act <rules.pdl> ...\n"); return 1; }
+    if (!load_rules(argv[2])) return 1;
+    if (!strcmp(argv[1], "show")) {
+        printf("cities=%d goods=%d rules=%d days=%ld mode=%s\n", ncities, ngoods, nrules, days_total(), Rs("mode", "classic"));
+        return 0;
+    }
+    if (!strcmp(argv[1], "price") && argc >= 6) return cmd_price(argv[3], argv[4], atol(argv[5]));
+    if (!strcmp(argv[1], "replay") && argc >= 4) {
+        State s; int bad = replay(argv[3], &s);
+        print_state(&s);
+        return bad ? 2 : 0;
+    }
+    if (!strcmp(argv[1], "act") && argc >= 5) return cmd_act(argv[3], argc - 4, argv + 4);
+    fprintf(stderr, "bad usage\n");
+    return 1;
+}
