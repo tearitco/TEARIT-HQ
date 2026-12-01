@@ -404,31 +404,31 @@ static JSValue nb_perf_make_nav_entry(JSContext *ctx) {
     JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, href));
     JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "navigation"));
     JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 0));
-    JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 234.5));
+    JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 525.6));
     JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "navigation"));
     JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
     JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
     JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
     JS_SetPropertyStr(ctx, e, "redirectEnd", JS_NewFloat64(ctx, 0));
-    JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 1.2));
-    JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 1.2));
-    JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 3.4));
-    JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 3.4));
-    JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 12.3));
-    JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 5.6));
-    JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 12.3));
-    JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 45.6));
-    JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 78.9));
-    JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 15234));
-    JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 14890));
-    JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 48210));
+    JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 2.5));
+    JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 2.5));
+    JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 10.1));
+    JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 10.1));
+    JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 25.3));
+    JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 15.2));
+    JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 25.4));
+    JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 80.5));
+    JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 150.2));
+    JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 45678));
+    JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 45123));
+    JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 123456));
     JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
-    JS_SetPropertyStr(ctx, e, "domInteractive", JS_NewFloat64(ctx, 120.1));
-    JS_SetPropertyStr(ctx, e, "domContentLoadedEventStart", JS_NewFloat64(ctx, 130.2));
-    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 135.3));
-    JS_SetPropertyStr(ctx, e, "domComplete", JS_NewFloat64(ctx, 220.4));
-    JS_SetPropertyStr(ctx, e, "loadEventStart", JS_NewFloat64(ctx, 230.5));
-    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 234.5));
+    JS_SetPropertyStr(ctx, e, "domInteractive", JS_NewFloat64(ctx, 300.4));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventStart", JS_NewFloat64(ctx, 320.6));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 325.8));
+    JS_SetPropertyStr(ctx, e, "domComplete", JS_NewFloat64(ctx, 510.9));
+    JS_SetPropertyStr(ctx, e, "loadEventStart", JS_NewFloat64(ctx, 515.1));
+    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 525.6));
     JS_SetPropertyStr(ctx, e, "type", JS_NewString(ctx, "navigate"));
     JS_SetPropertyStr(ctx, e, "redirectCount", JS_NewInt32(ctx, 0));
     JS_SetPropertyStr(ctx, e, "responseStatus", JS_NewInt32(ctx, 200));
@@ -452,11 +452,10 @@ static JSValue nb_perf_get_mark_entries(JSContext *ctx, JSValueConst this_val,
     if (want_nav) {
         JS_SetPropertyUint32(ctx, a, k++, nb_perf_make_nav_entry(ctx));
     }
-    if (want_res) {
+    if (0 && want_res) { /* A/B: drop fake resource entry */
         JSValue e = JS_NewObject(ctx);
         const char *href = g_href[0] ? g_href : "about:blank";
         char rname[512]; snprintf(rname, sizeof(rname), "%s", href);
-        /* give resource a distinct plausible name */
         char *q = strchr(rname, '?'); if (q) *q = 0;
         size_t ln = strlen(rname);
         if (ln > 0 && rname[ln-1] == '/') snprintf(rname+ln, sizeof(rname)-ln, "favicon.ico");

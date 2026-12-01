@@ -71,27 +71,36 @@ static void nb_po_push_navigation(JSContext *ctx, NbPoObserver *o) {
     JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, href));
     JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "navigation"));
     JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 0));
-    JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 234.5));
+    JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 525.6));
     JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "navigation"));
     JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
     JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
     JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
     JS_SetPropertyStr(ctx, e, "redirectEnd", JS_NewFloat64(ctx, 0));
-    JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 1.2));
-    JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 12.3));
-    JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 45.6));
-    JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 78.9));
-    JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 15234));
-    JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 14890));
-    JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 48210));
+    JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 2.5));
+    JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 2.5));
+    JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 10.1));
+    JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 10.1));
+    JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 25.3));
+    JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 15.2));
+    JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 25.4));
+    JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 80.5));
+    JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 150.2));
+    JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 45678));
+    JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 45123));
+    JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 123456));
     JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
     JS_SetPropertyStr(ctx, e, "type", JS_NewString(ctx, "navigate"));
     JS_SetPropertyStr(ctx, e, "responseStatus", JS_NewInt32(ctx, 200));
     JS_SetPropertyStr(ctx, e, "deliveryType", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, e, "renderBlockingStatus", JS_NewString(ctx, "non-blocking"));
     JS_SetPropertyStr(ctx, e, "firstInterimResponseStart", JS_NewFloat64(ctx, 0));
-    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 135.3));
-    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 234.5));
+    JS_SetPropertyStr(ctx, e, "domInteractive", JS_NewFloat64(ctx, 300.4));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventStart", JS_NewFloat64(ctx, 320.6));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 325.8));
+    JS_SetPropertyStr(ctx, e, "domComplete", JS_NewFloat64(ctx, 510.9));
+    JS_SetPropertyStr(ctx, e, "loadEventStart", JS_NewFloat64(ctx, 515.1));
+    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 525.6));
     JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, nb_perf_tojson, "toJSON", 0));
     nb_perf_set_proto(ctx, e, "PerformanceNavigationTiming");
     JS_SetPropertyUint32(ctx, recs, n, e);
@@ -300,7 +309,7 @@ static JSValue nb_po_observe(JSContext *ctx, JSValueConst this_val, int argc, JS
     }
     int pushed = 0;
     if (o->uses_navigation) { nb_po_push_navigation(ctx, o); pushed = 1; }
-    if (o->uses_resource) { nb_po_push_resource(ctx, o); pushed = 1; }
+    if (0 && o->uses_resource) { nb_po_push_resource(ctx, o); pushed = 1; } /* A/B: drop fake resource */
     if (pushed) { nb_po_schedule(ctx, o); nb_po_flush(ctx, o); o->scheduled = 0; }
     return JS_UNDEFINED;
 }
