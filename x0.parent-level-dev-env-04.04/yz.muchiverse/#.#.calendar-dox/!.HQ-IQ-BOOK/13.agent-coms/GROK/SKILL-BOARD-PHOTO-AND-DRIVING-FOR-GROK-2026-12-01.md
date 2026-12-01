@@ -49,3 +49,10 @@ For every step: the command, the exit code, the photo path, and what the photo s
 ## Status (2026-12-01)
 - Elevator: the first-person view from Asa's seat cell works (photo `s2-prev-asa.png`). The cabin and the rise are NOT in any photo yet: the eye is inside a block. Next: `camset` to a third-person spot outside the building, then photos of storey 0 and storey 4, then the exit.
 - Doom: a real-key kill of the imp in scratch was done by a subagent; the `hero_01` hand edit must be removed first.
+
+## 9. Whole-screen photo with the P key (verified 2026-12-01, owner's suggestion)
+- Append `KEY_PRESSED: 112` (`p`) to the board's relay file. The board writes a full-screen PNG to `/tmp/entity-menu-frame.png` on debil (RUN: the file matched the live screen, HUD and all). Copy it with `scp` and open it.
+- Use it when a window-id dump is not enough, or to check the whole screen (HUD, minimap, the book bar). It is the same picture as `dump_frame_png_op`, and costs one key.
+- Trap: the file is overwritten on each `p`; copy it straight away and name your copy.
+- Outside camera frames that worked (RUN): `camset camera_mode=2 cam_yaw=180 cam_pitch=-32 cam_pan_z=6 cam_z_level=4` shows the building from outside. Third person adds the pan OFFSET to the cabin cell; the pan is not an absolute cell.
+- What did NOT work yet (RUN): the cabin is not visible from outside or from above: the building's walls and roof hide the shaft. That is a building-design question, not a camera one.
