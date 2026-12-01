@@ -42,8 +42,8 @@ static const char *ST_NAME[] = { "alive", "dead", "complete" };
 typedef struct { char id[32]; int x, y, hp, state; } Mon;
 
 /* numbers come only from RULE rows; every one is required */
-enum { R_AMMO_PER_SHOT, R_PISTOL_DAMAGE, R_SHOT_RANGE, R_IMP_SIGHT, R_IMP_DAMAGE, R_IMP_ATTACK_RANGE, R_COUNT };
-static const char *RULE_NAME[R_COUNT] = { "ammo_per_shot", "pistol_damage", "shot_range", "imp_sight", "imp_damage", "imp_attack_range" };
+enum { R_AMMO_PER_SHOT, R_PISTOL_DAMAGE, R_SHOT_RANGE, R_IMP_SIGHT, R_IMP_DAMAGE, R_IMP_ATTACK_RANGE, R_START_FACING, R_COUNT };
+static const char *RULE_NAME[R_COUNT] = { "ammo_per_shot", "pistol_damage", "shot_range", "imp_sight", "imp_damage", "imp_attack_range", "start_facing" };
 
 typedef struct {
     int rv[R_COUNT], rset[R_COUNT];
@@ -81,7 +81,7 @@ static const char DIRCH[4] = { 'N', 'E', 'S', 'W' };
 static const char *DIRNAME = "NESW";
 
 static void usage(void) {
-    fprintf(stderr, "usage: doom_hangar_op <house> move <N|E|S|W> | shoot <N|E|S|W> | project | status\n");
+    fprintf(stderr, "usage: doom_hangar_op <house> move <N|E|S|W> | shoot <N|E|S|W> | fire | project | status\n");
     exit(2);
 }
 
@@ -188,6 +188,7 @@ static int load_rules(const char *house) {
         return 4;
     }
     fclose(f);
+    if (R.rv[R_START_FACING] < 0 || R.rv[R_START_FACING] > 3) return 4;
     if (nset != R_COUNT || !R.have_exit || !R.solid[0] || !R.desk[0]) return 4;
     return 1;
 }
@@ -428,6 +429,9 @@ int main(int argc, char **argv) {
         for (i = 0; i < 4; i++) if (argv[3][0] == DIRNAME[i] && !argv[3][1]) new_dir = i;
         if (new_dir < 0) usage();
         new_kind = verb[0] == 'm' ? 0 : 1;
+    } else if (!strcmp(verb, "fire")) {
+        if (argc != 3) usage();
+        new_kind = 1; /* the direction is the facing, derived after the replay */
     } else if (strcmp(verb, "project") && strcmp(verb, "status")) {
         usage();
     }
@@ -468,6 +472,11 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (!strcmp(verb, "project")) { write_projection(proj, &w); return 0; }
+    if (!strcmp(verb, "fire")) {
+        /* facing = the direction of the last move input, else RULE start_facing. Derived, never stored. */
+        new_dir = R.rv[R_START_FACING];
+        for (i = nin - 1; i >= 0; i--) if (ins[i].kind == 0) { new_dir = ins[i].dir; break; }
+    }
     /* 2. a player verb: the new input is refused by a rule (exit 3, nothing written) or appended */
     ins[nin].kind = new_kind;
     ins[nin].dir = new_dir;

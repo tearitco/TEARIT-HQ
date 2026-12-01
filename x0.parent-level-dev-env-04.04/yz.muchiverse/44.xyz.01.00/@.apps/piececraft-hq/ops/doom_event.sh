@@ -144,6 +144,22 @@ is_dead() {
     ' "$DP"
 }
 
+# build_op <bin> <source>: compile a house op on first use (small C, no optimisation flags beyond -O2)
+build_op() {
+    [ -x "$1" ] && return 0
+    mkdir -p "$(dirname "$1")"
+    gcc -std=gnu11 -O2 -w -o "$1" "$2"
+}
+
+# hangar_start: a new hangar play. doom_start_op writes the START and RESET rows; the old play ledger is archived (renamed), never deleted.
+hangar_start() {
+    build_op "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE/@.apps/doom/ops/doom_start_op.c" || return 0
+    PL="$BOOKDIR/e1m1_hangar/play.txt"
+    [ -f "$PL" ] && mv "$PL" "$BOOKDIR/e1m1_hangar/play.$(date +%s).archived.txt"
+    "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" start e1m1_hangar >/dev/null 2>&1
+    return 0
+}
+
 kill_event() {
     desk="$1"; id="$2"
     [ -n "$desk" ] && [ -n "$id" ] || return 0
@@ -201,6 +217,7 @@ case "$VERB" in
         reset_state
         set_world_desk e1m1_hangar
         one_desk e1m1_hangar
+        hangar_start
         autosave
         ;;
     player_start)
@@ -242,6 +259,30 @@ case "$VERB" in
         esac
         set_world_desk "$nxt"
         one_desk "$nxt"
+        ;;
+    hangar)
+        # 2026-12-01 (owner: the hangar keys): doom_hangar_op owns the play ledger (e1m1_hangar/play.txt) and its projection. This verb
+        # runs the op, mirrors hp and ammo into state.pdl (the file the HUD reads) and sends a death to died, a completed hangar to
+        # next_level. It does nothing outside the Doom hangar desk.
+        [ "$(sed -n 's/^map_id=//p' "$WORLD" 2>/dev/null | head -1)" = doom ] || exit 0
+        [ "$(sed -n 's/^desk_id=//p' "$WORLD" 2>/dev/null | head -1)" = e1m1_hangar ] || exit 0
+        OPBIN="$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x"
+        build_op "$OPBIN" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || exit 9
+        case "$A2" in
+            move|shoot) "$OPBIN" "$HOUSE" "$A2" "$A3" || exit $? ;;
+            fire) "$OPBIN" "$HOUSE" fire || exit $? ;;
+            *) exit 2 ;;
+        esac
+        PS="$BOOKDIR/e1m1_hangar/play_state.txt"
+        "$OPBIN" "$HOUSE" project >/dev/null 2>&1
+        for k in hp ammo; do
+            v=$(sed -n "s/^$k=//p" "$PS" | head -1)
+            if grep -q "^$k=" "$ST"; then sed -i "s/^$k=.*/$k=$v/" "$ST"; else printf '%s=%s\n' "$k" "$v" >> "$ST"; fi
+        done
+        case "$(sed -n 's/^status=//p' "$PS" | head -1)" in
+            dead) died ;;
+            complete) sh "$0" next_level ;;
+        esac
         ;;
     kill_event) kill_event "$A2" "$A3" ;;
     revive_all) revive_all ;;

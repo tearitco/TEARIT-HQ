@@ -57,6 +57,13 @@ VERB         | 44                 | CYCLE_TICK_SPEED
 OPT          | ctx_menu_enabled   | 1
 VERB         | 109                | CTX_MENU
 
+# ── Doom hangar (2026-12-01, owner: the keys): these fire only with In: on; doom_event.sh hangar does nothing outside the Doom hangar desk ──
+VERB         | 106                | DOOM_HANGAR:move:N
+VERB         | 107                | DOOM_HANGAR:move:S
+VERB         | 108                | DOOM_HANGAR:move:E
+VERB         | 98                 | DOOM_HANGAR:move:W
+VERB         | 122                | DOOM_HANGAR:fire
+
 # ── input options ──
 # multipress_compensator: 1 = bv_dispatch drops stale queued keys (a
 #   held key that piled up behind a slow 3D render) so movement stops

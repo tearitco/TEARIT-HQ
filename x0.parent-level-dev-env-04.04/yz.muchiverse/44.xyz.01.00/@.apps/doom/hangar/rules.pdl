@@ -13,5 +13,6 @@ RULE         | shot_range         | 8
 RULE         | imp_sight          | 8
 RULE         | imp_damage         | 10
 RULE         | imp_attack_range   | 1
+RULE         | start_facing       | 2
 MONSTER      | imp1               | 11 | 70 | 30 | idle
 EXIT         | 15                 | 66
