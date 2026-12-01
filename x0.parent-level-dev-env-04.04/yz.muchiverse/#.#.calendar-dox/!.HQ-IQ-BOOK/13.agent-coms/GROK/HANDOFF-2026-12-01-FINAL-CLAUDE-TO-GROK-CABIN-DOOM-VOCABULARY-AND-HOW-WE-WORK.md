@@ -95,3 +95,9 @@ We tried to make the rmmc book appear in the editor's book dropdown. The first a
 - **Not yet verified:** that the row shows in the dropdown. The search typed `rmmq` instead of `rmmc` while old text was still in the field, so it proved nothing. Verify by a fresh dropdown open, then "search" with the field cleared (Backspace enough times first), and a picture.
 - **Still open for the owner (NOT changed):** the LIVE laptop repo has these symlinks. Replacing them with real folders is a live change and needs his go.
 - **Lesson:** before you write under a path, `ls -la` it and check for a symlink; then confirm the target by its own folder listing, before and after.
+
+## 9. OWNER DIRECTION (2026-12-01): Doom hero is ASA, and the order of work
+
+- **Doom's hero is Asa.** The player in the Doom level is Asa: first-person POV, with guns and the house's normal controls. Do not build the Doom player as a placeholder piece or a cursor. The Doom work so far used a placeholder, and the owner counts that as a regression.
+- **Order of work:** finish the elevator (the cabin ride, photographed in first person) first. Then the simple machines. Then the plane, the rocket and the rest of the roadmap.
+- **Simple-machine gyms:** designed in `16.game/SIMPLE-MACHINE-GYM-DESIGN-2026-12-01.md` (commit `a6b6e8b0a`). Not built.
