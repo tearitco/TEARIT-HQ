@@ -1,0 +1,18 @@
+# doom_hangar_start (item 2): doom_start_op start is the start; the hangar op places the player from its START row and START.txt.
+# Scratch dir only.
+RESULTS | ../results/doom_hangar_start.txt
+ENV | LC_ALL | C
+CASE | start
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dh.+x | $T/house | status
+EXPECT_EXIT | 4 | no-start-row-refused
+EXPECT_NOFILE | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | no-start-writes-no-projection
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | doom-start-runs
+RUN | $T/dh.+x | $T/house | status
+EXPECT_EXIT | 0 | status-after-start-ok
+EXPECT_OUT_IS | status=alive pos_x=9 pos_y=66 hp=100 ammo=50 turns=0 | player-placed-at-spawn-by-start
+RUN | $T/dstart.+x | $T/house | start | e9m9_nope
+EXPECT_EXIT | 3 | unknown-desk-refused-by-start
+CLEAN |

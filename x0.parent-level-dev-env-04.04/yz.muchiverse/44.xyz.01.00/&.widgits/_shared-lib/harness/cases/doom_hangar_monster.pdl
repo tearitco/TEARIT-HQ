@@ -1,0 +1,28 @@
+# doom_hangar_monster (item 3): one imp placed by a MONSTER row in rules.pdl; idle until it sees the player (RULE imp_sight, a
+# Bresenham line with open cells); then chase one greedy cell per turn; adjacent (RULE imp_attack_range) it hits for RULE imp_damage.
+# Scratch dir only.
+RESULTS | ../results/doom_hangar_monster.txt
+ENV | LC_ALL | C
+CASE | monster
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-monster
+RUN | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | project-before-any-move
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.state=idle | placed-idle-at-start
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.x=11 | placed-by-data-row-x
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.y=70 | placed-by-data-row-y
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.hp=30 | placed-by-data-row-hp
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_OUT_IS | ok move E status=alive pos_x=10 pos_y=66 hp=100 ammo=50 | first-move-ok
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MON \p imp1 \p chase \p 11 \p 70 | sees-player-in-line-of-sight-within-range
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MON \p imp1 \p chase \p 11 \p 69 | chase-steps-one-cell-toward-player
+RUN | $T/dh.+x | $T/house | move | S
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MON \p imp1 \p chase \p 11 \p 68 | chase-keeps-closing-in
+RUN | $T/dh.+x | $T/house | shoot | S
+EXPECT_OUT_IS | ok shoot S status=alive pos_x=11 pos_y=67 hp=90 ammo=49 | shot-into-the-imp-and-the-imp-hits-back
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | HURT \p player \p 100 \p 90 \p imp1 | adjacent-imp-hits-for-rule-damage
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | HIT \p imp1 \p 30 \p 20 | the-shot-hit-the-imp
+CLEAN |

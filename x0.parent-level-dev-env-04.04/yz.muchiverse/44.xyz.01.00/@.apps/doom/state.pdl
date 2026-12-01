@@ -5,3 +5,6 @@ FILE         | state.pdl          | PROJECTION | doom_start_op start, project | 
 FILE         | ../../../pieces/world_01/state.txt | PROJECTION | doom_start_op start | rewritten by doom_start_op start (map_id, desk_id only)
 FILE         | ../../../pieces/system/widget_cmds/inbox.txt | PROJECTION | doom_start_op start | one line CONFIRM_SET_DESK, consumed by the window
 FILE         | ../../../#.desktop/khtpm_play_mode.state.txt | PROJECTION | doom_start_op start | mode=on (house play mode)
+FILE         | e1m1_hangar/play.txt | LEDGER | doom_hangar_op move, shoot | source of truth: IN rows and the rows each input causes; the replay regenerates the whole file and must equal it
+FILE         | e1m1_hangar/play_state.txt | PROJECTION | doom_hangar_op move, shoot, project | doom_hangar_op project (never read back: status replays the ledger)
+FILE         | hangar/rules.pdl | CONFIG | (hand-written data) | none: RULE, MONSTER and EXIT rows, never written by the game

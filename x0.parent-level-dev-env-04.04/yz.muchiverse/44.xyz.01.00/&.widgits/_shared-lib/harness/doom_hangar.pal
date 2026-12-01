@@ -1,0 +1,17 @@
+exec ./ops/+x/harness_case_op.+x cases/doom_hangar_start.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_start.pdl
+exec ./ops/+x/harness_case_op.+x cases/doom_hangar_walk.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_walk.pdl
+exec ./ops/+x/harness_case_op.+x cases/doom_hangar_monster.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_monster.pdl
+exec ./ops/+x/harness_case_op.+x cases/doom_hangar_shoot.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_shoot.pdl
+exec ./ops/+x/harness_case_op.+x cases/doom_hangar_death.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_death.pdl
+exec ./ops/+x/harness_case_op.+x cases/doom_hangar_complete.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_complete.pdl
+exec ./ops/+x/harness_case_op.+x cases/doom_hangar_ledger.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_ledger.pdl
+exec ./ops/+x/harness_case_op.+x cases/doom_hangar_los.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_los.pdl
+halt

@@ -1,0 +1,488 @@
+/* doom_hangar_op - the E1M1 hangar play: walk, one pistol, one imp, death, exit.
+ *
+ *   doom_hangar_op <house> move <N|E|S|W>     one cell (refused: exit 3, nothing written)
+ *   doom_hangar_op <house> shoot <N|E|S|W>    one pistol shot along the real map cells
+ *   doom_hangar_op <house> project            replay the play ledger, rebuild play_state.txt
+ *   doom_hangar_op <house> status             replay the play ledger, print the state
+ *
+ * One authority per fact:
+ *   start facts  <book>/ledger.txt        START | desk | e1m1_hangar, RESET | hp | n, RESET | ammo | n
+ *                                         (written by doom_start_op start; read here, never written here)
+ *   spawn        <desk>/START.txt         x=, y= (the spawn event; the player is placed by doom_start's START row)
+ *   map          <desk>/map.txt           one char per cell; glyphs in RULE solid block
+ *   rules        @.apps/doom/hangar/rules.pdl   RULE | key | value (solid, desk, numbers), MONSTER | id | x | y | hp | state, EXIT | x | y
+ *   play ledger  <desk>/play.txt          LEDGER: IN | move|shoot | dir rows (the inputs) and the rows each input causes
+ *   projection   <desk>/play_state.txt    PROJECTION: rebuilt from the play ledger, never read back
+ *
+ * The replay regenerates the WHOLE play ledger from its IN rows with the same code that plays a turn. The file must equal that text
+ * line for line: a hand edit, a forged result, or an illegal input appended by hand is refused (exit 4) and nothing is written.
+ * A verb appends only the new suffix. Exit: 0 ok; 2 usage; 3 refused by a rule (nothing written); 4 ledger, rules, map or start
+ * refused; 9 IO.
+ *
+ * Sabotage builds (harness cases run them to show each case can fail): -DDH_MUT_NO_WALL, -DDH_MUT_NO_LOS, -DDH_MUT_NO_AMMO,
+ * -DDH_MUT_NO_DEATH, -DDH_MUT_NO_EXIT, -DDH_MUT_NO_SIGHT, -DDH_MUT_NO_REPLAY. Never defined in a normal build.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdarg.h>
+
+#define PB 4096
+#define MAPW 256
+#define MAPH 256
+#define MAXMON 8
+#define MAXLINES 8192
+#define LINEW 200
+
+enum { MS_IDLE, MS_CHASE, MS_DEAD };
+enum { ST_ALIVE, ST_DEAD, ST_COMPLETE };
+static const char *MS_NAME[] = { "idle", "chase", "dead" };
+static const char *ST_NAME[] = { "alive", "dead", "complete" };
+
+typedef struct { char id[32]; int x, y, hp, state; } Mon;
+
+/* numbers come only from RULE rows; every one is required */
+enum { R_AMMO_PER_SHOT, R_PISTOL_DAMAGE, R_SHOT_RANGE, R_IMP_SIGHT, R_IMP_DAMAGE, R_IMP_ATTACK_RANGE, R_COUNT };
+static const char *RULE_NAME[R_COUNT] = { "ammo_per_shot", "pistol_damage", "shot_range", "imp_sight", "imp_damage", "imp_attack_range" };
+
+typedef struct {
+    int rv[R_COUNT], rset[R_COUNT];
+    char solid[64];
+    char desk[64];
+    int exit_x, exit_y, have_exit;
+    int nmon;
+    Mon mons0[MAXMON];
+} Rules;
+
+typedef struct {
+    int desk_ok, hp0, ammo0, have_hp, have_ammo;
+    int spawn_x, spawn_y;
+} Start;
+
+typedef struct {
+    int px, py, hp, ammo, status;
+    int nmon;
+    Mon mons[MAXMON];
+    int turns;
+} World;
+
+typedef struct { int kind; int dir; } Input; /* kind 0 move, 1 shoot; dir 0 N,1 E,2 S,3 W */
+
+static Rules R;
+static Start ST;
+static char map[MAPH][MAPW];
+static int map_len[MAPH];
+static int map_h;
+static char outl[MAXLINES][LINEW];
+static int nout;
+static const int DX[4] = { 0, 1, 0, -1 };
+static const int DY[4] = { -1, 0, 1, 0 };
+static const char DIRCH[4] = { 'N', 'E', 'S', 'W' };
+static const char *DIRNAME = "NESW";
+
+static void usage(void) {
+    fprintf(stderr, "usage: doom_hangar_op <house> move <N|E|S|W> | shoot <N|E|S|W> | project | status\n");
+    exit(2);
+}
+
+static void emit(const char *fmt, ...) {
+    va_list ap;
+    if (nout >= MAXLINES) { fprintf(stderr, "play ledger full (%d rows): refused\n", MAXLINES); exit(4); }
+    va_start(ap, fmt);
+    vsnprintf(outl[nout], LINEW, fmt, ap);
+    va_end(ap);
+    nout++;
+}
+
+static char *trim(char *s) {
+    char *e;
+    while (*s == ' ' || *s == '\t') s++;
+    e = s + strlen(s);
+    while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n')) *--e = 0;
+    return s;
+}
+
+/* split on '|' into at most max fields, each trimmed; returns the count */
+static int split(char *line, char *f[], int max) {
+    int n = 0;
+    char *p = line;
+    while (n < max) {
+        char *bar = strchr(p, '|');
+        if (bar) *bar = 0;
+        f[n++] = trim(p);
+        if (!bar) break;
+        p = bar + 1;
+    }
+    return n;
+}
+
+static int parse_int(const char *s, int *out) {
+    char *end;
+    long v;
+    if (!*s) return 0;
+    v = strtol(s, &end, 10);
+    if (*end) return 0;
+    *out = (int)v;
+    return 1;
+}
+
+static int read_lines(const char *path, char lines[][LINEW], int max, int *n) {
+    FILE *f = fopen(path, "r");
+    char buf[LINEW];
+    *n = 0;
+    if (!f) return 0;
+    while (fgets(buf, sizeof buf, f)) {
+        size_t L = strlen(buf);
+        if (L && buf[L - 1] != '\n' && !feof(f)) { fclose(f); return 4; }
+        buf[strcspn(buf, "\r\n")] = 0;
+        if (*n >= max) { fclose(f); return 4; }
+        snprintf(lines[*n], LINEW, "%s", buf);
+        (*n)++;
+    }
+    fclose(f);
+    return 1;
+}
+
+static int load_rules(const char *house) {
+    char path[PB], buf[LINEW];
+    FILE *f;
+    int i, nset = 0;
+    snprintf(path, sizeof path, "%s/@.apps/doom/hangar/rules.pdl", house);
+    f = fopen(path, "r");
+    if (!f) return 4;
+    memset(&R, 0, sizeof R);
+    while (fgets(buf, sizeof buf, f)) {
+        char line[LINEW], *fl[8];
+        int n;
+        snprintf(line, sizeof line, "%s", buf);
+        line[strcspn(line, "\r\n")] = 0;
+        if (!line[0] || line[0] == '#') continue;
+        n = split(line, fl, 8);
+        if (!strcmp(fl[0], "SECTION")) continue;
+        if (!strcmp(fl[0], "RULE") && n == 3) {
+            if (!strcmp(fl[1], "solid")) { snprintf(R.solid, sizeof R.solid, "%s", fl[2]); continue; }
+            if (!strcmp(fl[1], "desk")) { snprintf(R.desk, sizeof R.desk, "%s", fl[2]); continue; }
+            for (i = 0; i < R_COUNT; i++) {
+                if (!strcmp(fl[1], RULE_NAME[i]) && parse_int(fl[2], &R.rv[i])) { R.rset[i] = 1; nset++; break; }
+            }
+            if (i == R_COUNT) { fclose(f); return 4; }
+            continue;
+        }
+        if (!strcmp(fl[0], "EXIT") && n == 3 && parse_int(fl[1], &R.exit_x) && parse_int(fl[2], &R.exit_y)) {
+            R.have_exit = 1;
+            continue;
+        }
+        if (!strcmp(fl[0], "MONSTER") && n == 6 && R.nmon < MAXMON) {
+            Mon *m = &R.mons0[R.nmon];
+            int st = -1;
+            if (!parse_int(fl[2], &m->x) || !parse_int(fl[3], &m->y) || !parse_int(fl[4], &m->hp)) { fclose(f); return 4; }
+            if (!strcmp(fl[5], "idle")) st = MS_IDLE;
+            else if (!strcmp(fl[5], "chase")) st = MS_CHASE;
+            if (st < 0 || m->hp <= 0 || !fl[1][0]) { fclose(f); return 4; }
+            snprintf(m->id, sizeof m->id, "%s", fl[1]);
+            m->state = st;
+            R.nmon++;
+            continue;
+        }
+        fclose(f);
+        return 4;
+    }
+    fclose(f);
+    if (nset != R_COUNT || !R.have_exit || !R.solid[0] || !R.desk[0]) return 4;
+    return 1;
+}
+
+/* Start facts from the book ledger (doom_start_op's rows). The last START and RESET rows win. Returns 1 when the last START
+ * names the hangar desk and both hp and ammo are set; 4 otherwise (doom_start has not run, or it started another desk). */
+static int load_start(const char *book, const char *want_desk) {
+    char path[PB], raw[LINEW], *fl[4];
+    int desk_seen = 0, k;
+    char desk[64] = "";
+    FILE *f;
+    snprintf(path, sizeof path, "%s/ledger.txt", book);
+    f = fopen(path, "r");
+    if (!f) return 4;
+    while (fgets(raw, sizeof raw, f)) {
+        raw[strcspn(raw, "\r\n")] = 0;
+        if (!raw[0] || raw[0] == '#') continue;
+        k = split(raw, fl, 4);
+        if (k == 3 && !strcmp(fl[0], "START") && !strcmp(fl[1], "desk")) {
+            snprintf(desk, sizeof desk, "%s", fl[2]);
+            desk_seen = 1;
+        } else if (k == 3 && !strcmp(fl[0], "RESET") && !strcmp(fl[1], "hp")) {
+            if (!parse_int(fl[2], &ST.hp0)) { fclose(f); return 4; }
+            ST.have_hp = 1;
+        } else if (k == 3 && !strcmp(fl[0], "RESET") && !strcmp(fl[1], "ammo")) {
+            if (!parse_int(fl[2], &ST.ammo0)) { fclose(f); return 4; }
+            ST.have_ammo = 1;
+        }
+    }
+    fclose(f);
+    if (!desk_seen || !ST.have_hp || !ST.have_ammo) return 4;
+    return strcmp(desk, want_desk) ? 4 : 1;
+}
+
+static int load_spawn(const char *desk) {
+    char path[PB], lines[64][LINEW];
+    int n = 0, i, hx = 0, hy = 0;
+    snprintf(path, sizeof path, "%s/START.txt", desk);
+    if (read_lines(path, lines, 64, &n) != 1) return 4;
+    for (i = 0; i < n; i++) {
+        if (!strncmp(lines[i], "x=", 2)) hx = (parse_int(lines[i] + 2, &ST.spawn_x), 1);
+        if (!strncmp(lines[i], "y=", 2)) hy = (parse_int(lines[i] + 2, &ST.spawn_y), 1);
+    }
+    return (hx && hy) ? 1 : 4;
+}
+
+static int load_map(const char *desk) {
+    char path[PB], lines[MAPH][LINEW];
+    int n = 0, y;
+    snprintf(path, sizeof path, "%s/map.txt", desk);
+    if (read_lines(path, lines, MAPH, &n) != 1 || n == 0) return 4;
+    memset(map, '.', sizeof map);
+    for (y = 0; y < n; y++) {
+        int L = (int)strlen(lines[y]);
+        if (L >= MAPW) return 4;
+        memcpy(map[y], lines[y], (size_t)L);
+        map_len[y] = L;
+    }
+    map_h = n;
+    return 1;
+}
+
+static int cell_solid(int x, int y) {
+    if (y < 0 || y >= map_h || x < 0 || x >= map_len[y]) return 1;
+#ifdef DH_MUT_NO_WALL
+    return 0;
+#else
+    return strchr(R.solid, map[y][x]) != NULL;
+#endif
+}
+
+static int mon_at(const World *w, int x, int y) {
+    for (int i = 0; i < w->nmon; i++)
+        if (w->mons[i].state != MS_DEAD && w->mons[i].x == x && w->mons[i].y == y) return i;
+    return -1;
+}
+
+static int cheb(int x0, int y0, int x1, int y1) {
+    int dx = abs(x1 - x0), dy = abs(y1 - y0);
+    return dx > dy ? dx : dy;
+}
+
+/* Bresenham: every cell strictly between the two ends must be open */
+static int los(int x0, int y0, int x1, int y1) {
+    int dx = abs(x1 - x0), dy = -abs(y1 - y0);
+    int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    int err = dx + dy, x = x0, y = y0;
+    for (;;) {
+        int e2;
+        if (x == x1 && y == y1) return 1;
+#ifndef DH_MUT_NO_LOS
+        if (!(x == x0 && y == y0) && cell_solid(x, y)) return 0;
+#endif
+        e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x += sx; }
+        if (e2 <= dx) { err += dx; y += sy; }
+    }
+}
+
+static void world_init(World *w) {
+    memset(w, 0, sizeof *w);
+    w->px = ST.spawn_x; w->py = ST.spawn_y;
+    w->hp = ST.hp0; w->ammo = ST.ammo0; w->status = ST_ALIVE;
+    w->nmon = R.nmon;
+    memcpy(w->mons, R.mons0, sizeof(Mon) * (size_t)R.nmon);
+}
+
+/* One monster phase after a player action. Idle sees -> chase (no move this turn). Chase: adjacent -> hit,
+ * else one greedy step. Only rows that change something are emitted. */
+static void mon_phase(World *w) {
+    if (w->status != ST_ALIVE) return;
+    for (int i = 0; i < w->nmon; i++) {
+        Mon *m = &w->mons[i];
+        int seen, dx, dy, sx, sy, moved = 0;
+        if (m->state == MS_DEAD) continue;
+        seen = cheb(m->x, m->y, w->px, w->py) <= R.rv[R_IMP_SIGHT] && los(m->x, m->y, w->px, w->py);
+#ifdef DH_MUT_NO_SIGHT
+        seen = 1;
+#endif
+        if (m->state == MS_IDLE) {
+            if (seen) { m->state = MS_CHASE; emit("MON | %s | chase | %d | %d", m->id, m->x, m->y); }
+            continue;
+        }
+        if (abs(w->px - m->x) + abs(w->py - m->y) <= R.rv[R_IMP_ATTACK_RANGE]) {
+            int before = w->hp;
+            w->hp -= R.rv[R_IMP_DAMAGE];
+            if (w->hp < 0) w->hp = 0;
+            emit("HURT | player | %d | %d | %s", before, w->hp, m->id);
+#ifndef DH_MUT_NO_DEATH
+            if (w->hp == 0) { w->status = ST_DEAD; emit("DEAD | player | %s", m->id); return; }
+#endif
+            continue;
+        }
+        dx = w->px - m->x; dy = w->py - m->y;
+        sx = dx > 0 ? 1 : (dx < 0 ? -1 : 0);
+        sy = dy > 0 ? 1 : (dy < 0 ? -1 : 0);
+        for (int pass = 0; pass < 2 && !moved; pass++) {
+            int stepx = pass == 0 ? sx : 0, stepy = pass == 0 ? 0 : sy;
+            int tx, ty;
+            if (abs(dx) < abs(dy)) { stepx = pass == 0 ? 0 : sx; stepy = pass == 0 ? sy : 0; }
+            tx = m->x + stepx; ty = m->y + stepy;
+            if ((stepx || stepy) && !cell_solid(tx, ty) && !(tx == w->px && ty == w->py) && mon_at(w, tx, ty) < 0) {
+                m->x = tx; m->y = ty; moved = 1;
+            }
+        }
+        if (moved) emit("MON | %s | chase | %d | %d", m->id, m->x, m->y);
+    }
+}
+
+/* Apply one input; 0 ok (rows emitted), 3 refused by a rule (rows of this input are discarded by the caller). */
+static int apply_input(World *w, Input in) {
+    if (w->status != ST_ALIVE) return 3;
+    if (in.kind == 0) {
+        int nx = w->px + DX[in.dir], ny = w->py + DY[in.dir];
+        if (cell_solid(nx, ny) || mon_at(w, nx, ny) >= 0) return 3;
+        w->px = nx; w->py = ny;
+        emit("MOVE | player | %d | %d", nx, ny);
+        if (nx == R.exit_x && ny == R.exit_y) {
+#ifndef DH_MUT_NO_EXIT
+            w->status = ST_COMPLETE;
+            emit("COMPLETE | player | %d | %d", nx, ny);
+            return 0;
+#endif
+        }
+    } else {
+        int cost = R.rv[R_AMMO_PER_SHOT], s;
+        const char *res = "none";
+        char rid[32];
+#ifdef DH_MUT_NO_AMMO
+        if (0) {
+#else
+        if (w->ammo < cost) {
+#endif
+            return 3;
+        }
+        w->ammo -= cost;
+        for (s = 1; s <= R.rv[R_SHOT_RANGE]; s++) {
+            int cx = w->px + DX[in.dir] * s, cy = w->py + DY[in.dir] * s, mi;
+            if (cell_solid(cx, cy)) { res = "wall"; break; }
+            mi = mon_at(w, cx, cy);
+            if (mi >= 0) {
+                Mon *m = &w->mons[mi];
+                int before = m->hp;
+                m->hp -= R.rv[R_PISTOL_DAMAGE];
+                if (m->hp < 0) m->hp = 0;
+                snprintf(rid, sizeof rid, "%s", m->id);
+                res = rid;
+                emit("SHOT | player | %c | %d | %s | %d", DIRCH[in.dir], w->ammo, res, R.rv[R_PISTOL_DAMAGE]);
+                emit("HIT | %s | %d | %d", m->id, before, m->hp);
+                if (m->hp == 0) { m->state = MS_DEAD; emit("DEAD | %s", m->id); }
+                mon_phase(w);
+                return 0;
+            }
+        }
+        emit("SHOT | player | %c | %d | %s | 0", DIRCH[in.dir], w->ammo, res);
+    }
+    mon_phase(w);
+    return 0;
+}
+
+/* Replay the inputs from the start. Returns 0 ok, or 1 + index of the input that a rule refused. */
+static int generate(const Input *ins, int n, World *w) {
+    nout = 0;
+    world_init(w);
+    for (int i = 0; i < n; i++) {
+        int rc;
+        emit("IN | %s | %c", ins[i].kind ? "shoot" : "move", DIRCH[ins[i].dir]);
+        rc = apply_input(w, ins[i]);
+        if (rc) return 1 + i;
+        w->turns++;
+    }
+    return 0;
+}
+
+static void write_projection(const char *path, const World *w) {
+    FILE *f = fopen(path, "w");
+    if (!f) { fprintf(stderr, "cannot write %s\n", path); exit(9); }
+    fprintf(f, "status=%s\npos_x=%d\npos_y=%d\nhp=%d\nammo=%d\nturns=%d\n", ST_NAME[w->status], w->px, w->py, w->hp, w->ammo, w->turns);
+    for (int i = 0; i < w->nmon; i++) {
+        fprintf(f, "mon.%s.state=%s\nmon.%s.x=%d\nmon.%s.y=%d\nmon.%s.hp=%d\n",
+                w->mons[i].id, MS_NAME[w->mons[i].state], w->mons[i].id, w->mons[i].x,
+                w->mons[i].id, w->mons[i].y, w->mons[i].id, w->mons[i].hp);
+    }
+    fclose(f);
+}
+
+int main(int argc, char **argv) {
+    char house[PB], book[PB], desk[PB], play[PB], proj[PB], rawl[MAXLINES][LINEW];
+    int nraw = 0, rc, i, nin = 0, new_dir = -1, new_kind = -1;
+    Input ins[MAXLINES];
+    World w;
+    const char *verb;
+    if (argc < 3) usage();
+    snprintf(house, sizeof house, "%s", argv[1]);
+    verb = argv[2];
+    if (!strcmp(verb, "move") || !strcmp(verb, "shoot")) {
+        if (argc != 4) usage();
+        for (i = 0; i < 4; i++) if (argv[3][0] == DIRNAME[i] && !argv[3][1]) new_dir = i;
+        if (new_dir < 0) usage();
+        new_kind = verb[0] == 'm' ? 0 : 1;
+    } else if (strcmp(verb, "project") && strcmp(verb, "status")) {
+        usage();
+    }
+    snprintf(book, sizeof book, "%s/@.apps/piececraft-hq/pieces/system/maps/doom", house);
+    if (load_rules(house) != 1) { fprintf(stderr, "rules refused\n"); return 4; }
+    snprintf(desk, sizeof desk, "%s/%s", book, R.desk);
+    snprintf(play, sizeof play, "%s/play.txt", desk);
+    snprintf(proj, sizeof proj, "%s/play_state.txt", desk);
+    if (load_start(book, R.desk) != 1) { fprintf(stderr, "start refused: run doom_start_op start %s first\n", R.desk); return 4; }
+    if (load_spawn(desk) != 1) { fprintf(stderr, "spawn refused (START.txt)\n"); return 4; }
+    if (load_map(desk) != 1) { fprintf(stderr, "map refused\n"); return 4; }
+    if (cell_solid(ST.spawn_x, ST.spawn_y)) { fprintf(stderr, "spawn is a solid cell\n"); return 4; }
+    if (read_lines(play, rawl, MAXLINES, &nraw) == 4) { fprintf(stderr, "play ledger refused: too long\n"); return 4; }
+    for (i = 0; i < nraw; i++) {
+        char raw[LINEW], *fl[4];
+        int k;
+        if (!rawl[i][0] || rawl[i][0] == '#') continue;
+        snprintf(raw, sizeof raw, "%s", rawl[i]);
+        k = split(raw, fl, 4);
+        /* a malformed IN row is not parsed here: the whole-file replay below refuses it (it cannot match what the replay makes) */
+        if (k != 3 || strcmp(fl[0], "IN") || (strcmp(fl[1], "move") && strcmp(fl[1], "shoot")) || !fl[2][0] || fl[2][1]) continue;
+        if (!strchr(DIRNAME, fl[2][0])) continue;
+        ins[nin].kind = strcmp(fl[1], "move") ? 1 : 0;
+        ins[nin].dir = (int)(strchr(DIRNAME, fl[2][0]) - DIRNAME);
+        nin++;
+    }
+    /* 1. replay the ledger as it is and demand the file match the replay line for line */
+    rc = generate(ins, nin, &w);
+    if (rc) { fprintf(stderr, "play ledger refused: input %d is illegal in the replay\n", rc); return 4; }
+#ifndef DH_MUT_NO_REPLAY
+    if (nraw != nout) { fprintf(stderr, "play ledger refused: %d rows, replay makes %d\n", nraw, nout); return 4; }
+    for (i = 0; i < nout; i++) {
+        if (strcmp(rawl[i], outl[i])) { fprintf(stderr, "play ledger refused at line %d (not what the replay makes)\n", i + 1); return 4; }
+    }
+#endif
+    if (!strcmp(verb, "status")) {
+        printf("status=%s pos_x=%d pos_y=%d hp=%d ammo=%d turns=%d\n", ST_NAME[w.status], w.px, w.py, w.hp, w.ammo, w.turns);
+        return 0;
+    }
+    if (!strcmp(verb, "project")) { write_projection(proj, &w); return 0; }
+    /* 2. a player verb: the new input is refused by a rule (exit 3, nothing written) or appended */
+    ins[nin].kind = new_kind;
+    ins[nin].dir = new_dir;
+    {
+        int nold = nout;
+        rc = generate(ins, nin + 1, &w);
+        if (rc) { fprintf(stderr, "refused by a rule: %s %c\n", verb, DIRCH[new_dir]); return 3; }
+        {
+            FILE *f = fopen(play, "a");
+            if (!f) return 9;
+            for (i = nold; i < nout; i++) fprintf(f, "%s\n", outl[i]);
+            fclose(f);
+        }
+    }
+    write_projection(proj, &w);
+    printf("ok %s %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", verb, DIRCH[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
+    return 0;
+}

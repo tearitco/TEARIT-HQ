@@ -1,0 +1,37 @@
+# doom_hangar_ledger (item 7): the play ledger (e1m1_hangar/play.txt) is the authority. The replay regenerates the whole file from its
+# IN rows with the same code that plays a turn; the file must equal it line for line. A projection (play_state.txt) is rebuilt
+# from the ledger, is never read back (a hand-written projection changes nothing), and a forged row is refused with nothing written.
+# Scratch dir only.
+RESULTS | ../results/doom_hangar_ledger.txt
+ENV | LC_ALL | C
+CASE | ledger
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-ledger
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_EXIT | 0 | two-inputs-appended
+RUN | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | projection-built-from-ledger
+RUN | cp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | $T/saved_state.txt
+RUN | rm | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+RUN | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | projection-rebuilt-after-delete
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | $T/saved_state.txt
+EXPECT_EXIT | 0 | rebuilt-projection-identical-bytes
+WRITE | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | status=dead hp=999 ammo=0 turns=0
+RUN | $T/dh.+x | $T/house | status
+EXPECT_OUT_IS | status=alive pos_x=11 pos_y=66 hp=100 ammo=50 turns=2 | file-beside-the-ledger-changes-nothing
+RUN | $T/dh.+x | $T/house | project
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | $T/saved_state.txt
+EXPECT_EXIT | 0 | project-overwrites-the-hand-projection
+APPEND | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MOVE \p player \p 3 \p 3
+RUN | $T/dh.+x | $T/house | status
+EXPECT_EXIT | 4 | forged-move-row-refused-by-replay
+SUMTREE | before | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_EXIT | 4 | hand-edited-ledger-blocks-verbs
+SUMTREE | after | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EQ | $before | $after | refused-hand-edit-writes-nothing
+CLEAN |
