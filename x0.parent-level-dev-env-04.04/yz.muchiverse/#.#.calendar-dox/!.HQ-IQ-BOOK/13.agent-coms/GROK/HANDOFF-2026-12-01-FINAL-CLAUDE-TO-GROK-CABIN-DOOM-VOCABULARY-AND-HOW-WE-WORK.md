@@ -84,3 +84,14 @@ Two claims above are wrong. Corrected here; the earlier text stays for the recor
 - **Goal 1 is partial:** the hangar shows as a distant grey wedge at the top right of the main view, not from inside it. Walking the player into the hangar is NOT done.
 
 Still NOT done: New Game re-check with In on, shooting on the real map, a first-person view inside the hangar.
+
+## 8. TRAP: a book "registered" in the wrong place (learned 2026-12-01, RAN on debil)
+
+We tried to make the rmmc book appear in the editor's book dropdown. The first attempt wrote into the wrong instance, and nothing changed in the rmmc game.
+
+- **Where the book list comes from:** the editor's dropdown reads `pieces/system/maps.pdl` in the instance folder `@.apps/rpg-edit-hq/rpg-edit-hq-pchq/`. Each `MAP | key | path | kind` row is one book. The rmmc instance has its own index in `@.apps/rmmc/rmmc-pchq/`. These are two different instances; do not mix them.
+- **The trap: `pieces/system/maps/<book>` can be a SYMLINK.** In the editor instance, `maps/rmmc` is a symlink that points into the rmmc instance (created 2026-11-25). Copying into it then lands in the rmmc instance. That breaks the no-symlinks-in-code rule (memory: symlinks only in tests). The same kind of link exists for bay-slice, centon, chicago-loop, giza-plateau, jerusalem-old and nyc-fidi. Check with `ls -la` before any copy.
+- **The fix we did (scratch only, on debil):** remove the link itself with `rm <link>` (no trailing slash, no `-r`; this deletes the link, not the folder it points to), copy the book in as a REAL folder, then append one row to the editor's `maps.pdl`. The rmmc folder was checked after: unchanged (game.pdl, page_2, rmmc-0000, rmmc-0001, rmmc-alpha).
+- **Not yet verified:** that the row shows in the dropdown. The search typed `rmmq` instead of `rmmc` while old text was still in the field, so it proved nothing. Verify by a fresh dropdown open, then "search" with the field cleared (Backspace enough times first), and a picture.
+- **Still open for the owner (NOT changed):** the LIVE laptop repo has these symlinks. Replacing them with real folders is a live change and needs his go.
+- **Lesson:** before you write under a path, `ls -la` it and check for a symlink; then confirm the target by its own folder listing, before and after.
