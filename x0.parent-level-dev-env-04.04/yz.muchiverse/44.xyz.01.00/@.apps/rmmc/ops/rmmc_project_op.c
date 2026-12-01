@@ -141,10 +141,11 @@ static int dc_find(int x, int y, int z) { for (int i = 0; i < ndc; i++) if (DC[i
 static int bt_slot(const char *kind);
 static void draw_vehicles(const char *led, const char *hm) {
     char vd[1300], rp[1400], l[512], *x[10]; snprintf(vd, sizeof vd, "%s", hm); char *sl = strrchr(vd, '/'); if (sl) *sl = 0; else snprintf(vd, sizeof vd, ".");
-    struct { char id[32], model[32], dir; int x, y, z; } V[8]; int nv = 0; FILE *f = fopen(led, "r"); if (!f) return;
+    struct { char id[32], model[32], dir; int x, y, z; long odo; } V[8]; int nv = 0; FILE *f = fopen(led, "r"); if (!f) return;
     while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
-        if (n >= 7 && !strcmp(x[0], "VSPAWN") && nv < 8) { snprintf(V[nv].id, 32, "%s", x[1]); snprintf(V[nv].model, 32, "%s", x[2]); V[nv].x = atoi(x[3]); V[nv].y = atoi(x[4]); V[nv].z = atoi(x[5]); V[nv].dir = x[6][0]; nv++; }
-        else if (n >= 6 && !strcmp(x[0], "VPOS")) for (int i = 0; i < nv; i++) if (!strcmp(V[i].id, x[1])) { V[i].x = atoi(x[2]); V[i].y = atoi(x[3]); V[i].z = atoi(x[4]); V[i].dir = x[5][0]; } }
+        if (n >= 7 && !strcmp(x[0], "VSPAWN") && nv < 8) { snprintf(V[nv].id, 32, "%s", x[1]); snprintf(V[nv].model, 32, "%s", x[2]); V[nv].x = atoi(x[3]); V[nv].y = atoi(x[4]); V[nv].z = atoi(x[5]); V[nv].dir = x[6][0]; V[nv].odo = 0; nv++; }   /* D213: a car starts with no distance (its slot was not zeroed before) */
+        else if (n >= 6 && !strcmp(x[0], "VPOS")) { for (int i = 0; i < nv; i++) if (!strcmp(V[i].id, x[1])) { V[i].x = atoi(x[2]); V[i].y = atoi(x[3]); V[i].z = atoi(x[4]); V[i].dir = x[5][0]; } }   /* braces: an else must not bind to the loop body (D213) */
+        else if (n >= 3 && !strcmp(x[0], "VODO")) for (int i = 0; i < nv; i++) if (!strcmp(V[i].id, x[1])) V[i].odo = atol(x[2]); }   /* D213: the distance driven, for the tread */
     fclose(f); if (!nv) return;
     snprintf(rp, sizeof rp, "%s/rules.pdl", vd); f = fopen(rp, "r"); if (!f) return;
     int sn = bt_slot("car_body"), st = bt_slot("car_top"), sg = bt_slot("car_glass"); if (!sn) sn = slot_by_name("planks"); if (!sn) sn = 1; if (!st) st = sn;   /* D204: the textured tiles of building_tiles.pdl (red body, dark roof); planks when a rules folder has none */
@@ -155,7 +156,10 @@ static void draw_vehicles(const char *led, const char *hm) {
                 if (hh == 0 && cx >= 0 && cz >= 0 && cx < MAXD && cz < MAXD) { int fl, wl, dp; if (sscanf(tok[cz][cx], "%d,%d,%d", &fl, &wl, &dp) < 3) dp = 0; snprintf(tok[cz][cx], 20, "%d,%d,%d", st, sn, dp); } } } }   /* the engine draws a placed cell with its COLUMN tiles (floor = top face, wall = sides), so the car's columns get the roof and body tiles, as the building does (D182) */
     /* D205/D209 (2026-12-01): the WHEELS. The VBODY rows named wheel_* of ANY model are drawn as cells at ground level (every cell the box covers) (sixteenths of a cell, floor division), at ground height, with tile A or B by the car (x+z) parity: a quarter turn per move. No car_wheel_a/b tile = no wheel cells (the old output). */
     int sa = bt_slot("car_wheel_a"), sb = bt_slot("car_wheel_b");
-    if (sa && sb) { char mn[8][32]; int mL[8], mW[8], nmd = 0; rewind(f);
+    if (sa && sb) { char mn[8][32]; int mL[8], mW[8], nmd = 0;
+        char wn[8][32]; long wr[8]; int nwr = 0;   /* D213: the wheel radius of each model (RULE veh_wheel_r_<model>), read first so a VBODY row may come before it */
+        rewind(f); while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n >= 3 && !strcmp(x[0], "RULE") && !strncmp(x[1], "veh_wheel_r_", 12) && nwr < 8) { snprintf(wn[nwr], 32, "%s", x[1] + 12); wr[nwr++] = atol(x[2]); } }
+        rewind(f);
         while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
             if (n >= 5 && !strcmp(x[0], "MODEL") && nmd < 8) { snprintf(mn[nmd], 32, "%s", x[1]); mL[nmd] = atoi(x[2]); mW[nmd] = atoi(x[3]); nmd++; continue; }
             if (n < 9 || strcmp(x[0], "VBODY") || strncmp(x[2], "wheel_", 6)) continue;
@@ -166,7 +170,10 @@ static void draw_vehicles(const char *led, const char *hm) {
             int fa = FDIV16(f0), fb = FDIV16(f1 - 1), ra = FDIV16(r0), rb = FDIV16(r1 - 1);
             for (int i = 0; i < nv; i++) { if (strcmp(V[i].model, x[1])) continue;
                 int fx = V[i].dir == 'e' ? 1 : V[i].dir == 'w' ? -1 : 0, fz = V[i].dir == 's' ? 1 : V[i].dir == 'n' ? -1 : 0;
-                int slot = ((V[i].x + V[i].z) & 1) ? sb : sa;
+                int slot = ((V[i].x + V[i].z) & 1) ? sb : sa;   /* no drive yet: the parity pattern (the old view) */
+                long rr_um = 0; for (int q = 0; q < nwr; q++) if (!strcmp(wn[q], V[i].model)) rr_um = wr[q];
+                long circ = 2L * 314159 * rr_um / 100000;   /* D213: a drive with a known radius turns the tread each QUARTER turn (odo / (circumference / 4)) */
+                if (V[i].odo > 0 && circ > 0) slot = ((V[i].odo * 4 / circ) & 1) ? sb : sa;
                 for (int ff = fa; ff <= fb; ff++) for (int rr = ra; rr <= rb; rr++) { /* D209: a wheel is any wheel_* box of any model: drawn wherever it sits (outside the body for a car, under the body for a bike or a plane gear) */
                     ve_set(V[i].x + ff * fx - rr * fz, V[i].y, V[i].z + ff * fz + rr * fx, slot); } } } }
     fclose(f);
