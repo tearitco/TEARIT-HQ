@@ -189,3 +189,11 @@ RECIPE | rubber | rubber | 2 | leaves | 4 | charcoal | 1 | craft_table
 RECIPE | wheel | wheel | 1 | rubber | 2 | planks | 2 | craft_table
 RECIPE | seat | seat | 1 | planks | 3 | leaves | 2 | craft_table
 RECIPE | engine | engine | 1 | stone | 4 | charcoal | 2 | craft_table
+
+# D213/D214: wheel radius and glass per model (read by vox_op and rmmc_project_op)
+RULE | veh_glass_car | 1
+RULE | veh_glass_moto | 0
+RULE | veh_glass_plane | 0
+RULE | veh_wheel_r_car | 330000
+RULE | veh_wheel_r_moto | 300000
+RULE | veh_wheel_r_plane | 400000
