@@ -181,3 +181,11 @@ THRUSTER | rocket | engine | 30000 | 300
 TANK | rocket | 1500000 | 1 | 20000
 SEAT | rocket | driver | seat_l | 0 | 0 | door_l | driver
 DOOR | rocket | door_l | l | -
+
+# D210 (2026-12-01): recipes for the vehicle and building parts, from the items the player can already get. STAND-INS, said plainly: no furnace station yet (craft_table stands in), rubber comes from leaves and charcoal (no rubber tree), iron comes from stone and charcoal (no mine for iron). Each part can be made from crafting now; the real materials (steel, rubber, iron, clay) replace these rows later, with their own mines and stations.
+RECIPE | glass | glass | 1 | sand | 2 | charcoal | 1 | craft_table
+RECIPE | brick | brick | 2 | stone | 3 | charcoal | 1 | craft_table
+RECIPE | rubber | rubber | 2 | leaves | 4 | charcoal | 1 | craft_table
+RECIPE | wheel | wheel | 1 | rubber | 2 | planks | 2 | craft_table
+RECIPE | seat | seat | 1 | planks | 3 | leaves | 2 | craft_table
+RECIPE | engine | engine | 1 | stone | 4 | charcoal | 2 | craft_table
