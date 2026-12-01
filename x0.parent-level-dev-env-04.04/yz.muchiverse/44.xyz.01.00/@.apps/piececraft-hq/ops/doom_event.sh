@@ -157,6 +157,12 @@ hangar_start() {
     PL="$BOOKDIR/e1m1_hangar/play.txt"
     [ -f "$PL" ] && mv "$PL" "$BOOKDIR/e1m1_hangar/play.$(date +%s).archived.txt"
     "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" start e1m1_hangar >/dev/null 2>&1
+    # 2026-12-01 (owner: a relaunch starts a new game by itself): with the old play ledger archived, rebuild the play projection
+    # (no ledger = the start state, imp alive) and the events the board draws, so the board never shows the last game's dead imp.
+    build_op "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || return 0
+    build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || return 0
+    "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE" project >/dev/null 2>&1
+    "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" >/dev/null 2>&1
     return 0
 }
 
@@ -275,6 +281,9 @@ case "$VERB" in
         esac
         PS="$BOOKDIR/e1m1_hangar/play_state.txt"
         "$OPBIN" "$HOUSE" project >/dev/null 2>&1
+        # 2026-12-01: redraw the board's events after every action, so a dead imp is no longer drawn (the board reads events.txt).
+        build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || exit 9
+        "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" >/dev/null 2>&1
         for k in hp ammo; do
             v=$(sed -n "s/^$k=//p" "$PS" | head -1)
             if grep -q "^$k=" "$ST"; then sed -i "s/^$k=.*/$k=$v/" "$ST"; else printf '%s=%s\n' "$k" "$v" >> "$ST"; fi
