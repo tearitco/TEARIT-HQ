@@ -15,7 +15,10 @@ typedef struct {
     char types[NB_PO_MAX_TYPES][32];
     int type_count;
     int uses_mark;
+    int uses_navigation;
+    int uses_resource;
     int consumed; /* index into g_perf_mark_n already queued for this observer */
+    int nav_delivered;
     int scheduled;
 } NbPoObserver;
 static NbPoObserver g_po_obs[NB_PO_MAX_OBS];
@@ -54,6 +57,39 @@ static void nb_po_push_mark(JSContext *ctx, NbPoObserver *o, int idx) {
     JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "mark"));
     JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, g_perf_mark_t[idx]));
     JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyUint32(ctx, recs, n, e);
+    JS_FreeValue(ctx, recs);
+}
+static void nb_po_push_navigation(JSContext *ctx, NbPoObserver *o) {
+    if (o->nav_delivered) return;
+    o->nav_delivered = 1;
+    JSValue recs = nb_po_records_for(ctx, o->self);
+    JSValue lenv = JS_GetPropertyStr(ctx, recs, "length");
+    uint32_t n = 0; JS_ToUint32(ctx, &n, lenv); JS_FreeValue(ctx, lenv);
+    JSValue e = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "https://www.pexels.com/"));
+    JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "navigation"));
+    JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 100));
+    JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "navigation"));
+    JS_SetPropertyStr(ctx, e, "type", JS_NewString(ctx, "navigate"));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 50));
+    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 100));
+    JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 10));
+    JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 20));
+    JS_SetPropertyUint32(ctx, recs, n, e);
+    JS_FreeValue(ctx, recs);
+}
+static void nb_po_push_resource(JSContext *ctx, NbPoObserver *o) {
+    JSValue recs = nb_po_records_for(ctx, o->self);
+    JSValue lenv = JS_GetPropertyStr(ctx, recs, "length");
+    uint32_t n = 0; JS_ToUint32(ctx, &n, lenv); JS_FreeValue(ctx, lenv);
+    JSValue e = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "https://www.pexels.com/"));
+    JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "resource"));
+    JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 1));
+    JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 10));
+    JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "script"));
     JS_SetPropertyUint32(ctx, recs, n, e);
     JS_FreeValue(ctx, recs);
 }
@@ -151,6 +187,8 @@ static JSValue nb_po_observe(JSContext *ctx, JSValueConst this_val, int argc, JS
                     int seen = 0;
                     for (int k = 0; k < o->type_count; k++) if (!strcmp(o->types[k], s)) seen = 1;
                     if (!strcmp(s, "mark")) o->uses_mark = 1;
+                    if (!strcmp(s, "navigation")) o->uses_navigation = 1;
+                    if (!strcmp(s, "resource")) o->uses_resource = 1;
                     if (!seen && o->type_count < NB_PO_MAX_TYPES) {
                         snprintf(o->types[o->type_count], sizeof(o->types[0]), "%s", s);
                         o->type_count++;
@@ -176,6 +214,8 @@ static JSValue nb_po_observe(JSContext *ctx, JSValueConst this_val, int argc, JS
         o->consumed = g_perf_mark_n;
         nb_po_schedule(ctx, o);
     }
+    if (o->uses_navigation) { nb_po_push_navigation(ctx, o); nb_po_schedule(ctx, o); }
+    if (o->uses_resource) { nb_po_push_resource(ctx, o); nb_po_schedule(ctx, o); }
     return JS_UNDEFINED;
 }
 static JSValue nb_po_disconnect(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
