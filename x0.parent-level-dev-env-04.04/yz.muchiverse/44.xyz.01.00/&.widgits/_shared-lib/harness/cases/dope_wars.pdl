@@ -8,7 +8,7 @@ COPY | &.hq-apps/plus-phone/apps/dope-wars/rules.pdl | rules.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/dw_op.+x | $HOUSE/&.hq-apps/plus-phone/apps/dope-wars/ops/dw_op.c
 EXPECT_EXIT | 0 | fixture: dw_op compiles with -Werror
 RUN | $T/dw_op.+x | show | $T/rules.pdl
-EXPECT_OUT | cities=3 goods=4 recipes=1 rules=14 days=30 mode=classic | the rules are read from the rules file
+EXPECT_OUT | cities=3 goods=5 recipes=2 rules=17 days=30 mode=classic | the rules are read from the rules file
 RUN | $T/dw_op.+x | price | $T/rules.pdl | sf_dogpatch | weed | 1
 EXPECT_OUT | 34 | the price of weed in SF on day 1 (base 40 x 90 percent x the day's swing)
 RUN | $T/dw_op.+x | price | $T/rules.pdl | sf_dogpatch | weed | 5
