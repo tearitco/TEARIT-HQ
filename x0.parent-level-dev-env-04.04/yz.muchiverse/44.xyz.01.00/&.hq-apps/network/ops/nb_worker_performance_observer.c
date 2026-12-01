@@ -114,6 +114,15 @@ static void nb_po_push_resource(JSContext *ctx, NbPoObserver *o) {
     JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 44.4));
     JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "link"));
     JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
+    JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "redirectEnd", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 23.4));
+    JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 23.4));
+    JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 25.1));
+    JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 25.1));
+    JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 34.5));
+    JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 28.2));
     JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 34.5));
     JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 56.7));
     JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 67.8));
