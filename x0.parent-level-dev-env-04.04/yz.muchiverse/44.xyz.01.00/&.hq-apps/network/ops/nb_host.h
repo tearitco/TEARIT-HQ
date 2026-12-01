@@ -404,31 +404,31 @@ static JSValue nb_perf_make_nav_entry(JSContext *ctx) {
     JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, href));
     JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "navigation"));
     JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 0));
-    JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 100));
+    JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 234.5));
     JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "navigation"));
     JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
     JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
     JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
     JS_SetPropertyStr(ctx, e, "redirectEnd", JS_NewFloat64(ctx, 0));
-    JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 1));
-    JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 1));
-    JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 2));
-    JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 2));
-    JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 5));
-    JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 3));
-    JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 5));
-    JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 10));
-    JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 20));
-    JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 1024));
-    JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 512));
-    JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 1024));
+    JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 1.2));
+    JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 1.2));
+    JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 3.4));
+    JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 3.4));
+    JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 12.3));
+    JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 5.6));
+    JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 12.3));
+    JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 45.6));
+    JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 78.9));
+    JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 15234));
+    JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 14890));
+    JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 48210));
     JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
-    JS_SetPropertyStr(ctx, e, "domInteractive", JS_NewFloat64(ctx, 30));
-    JS_SetPropertyStr(ctx, e, "domContentLoadedEventStart", JS_NewFloat64(ctx, 40));
-    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 50));
-    JS_SetPropertyStr(ctx, e, "domComplete", JS_NewFloat64(ctx, 90));
-    JS_SetPropertyStr(ctx, e, "loadEventStart", JS_NewFloat64(ctx, 95));
-    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 100));
+    JS_SetPropertyStr(ctx, e, "domInteractive", JS_NewFloat64(ctx, 120.1));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventStart", JS_NewFloat64(ctx, 130.2));
+    JS_SetPropertyStr(ctx, e, "domContentLoadedEventEnd", JS_NewFloat64(ctx, 135.3));
+    JS_SetPropertyStr(ctx, e, "domComplete", JS_NewFloat64(ctx, 220.4));
+    JS_SetPropertyStr(ctx, e, "loadEventStart", JS_NewFloat64(ctx, 230.5));
+    JS_SetPropertyStr(ctx, e, "loadEventEnd", JS_NewFloat64(ctx, 234.5));
     JS_SetPropertyStr(ctx, e, "type", JS_NewString(ctx, "navigate"));
     JS_SetPropertyStr(ctx, e, "redirectCount", JS_NewInt32(ctx, 0));
     JS_SetPropertyStr(ctx, e, "responseStatus", JS_NewInt32(ctx, 200));
@@ -463,25 +463,25 @@ static JSValue nb_perf_get_mark_entries(JSContext *ctx, JSValueConst this_val,
         else snprintf(rname+ln, sizeof(rname)-ln, "/favicon.ico");
         JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, rname));
         JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "resource"));
-        JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 1));
-        JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 10));
+        JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 23.4));
+        JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 44.4));
         JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "link"));
         JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
         JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
         JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
         JS_SetPropertyStr(ctx, e, "redirectEnd", JS_NewFloat64(ctx, 0));
-        JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 1));
-        JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 1));
-        JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 2));
-        JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 2));
-        JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 3));
-        JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 2));
-        JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 3));
-        JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 5));
-        JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 11));
-        JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 512));
-        JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 256));
-        JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 512));
+        JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 23.4));
+        JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 23.4));
+        JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 25.1));
+        JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 25.1));
+        JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 34.5));
+        JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 28.2));
+        JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 34.5));
+        JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 56.7));
+        JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 67.8));
+        JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 1234));
+        JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 987));
+        JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 2048));
         JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
         JS_SetPropertyStr(ctx, e, "responseStatus", JS_NewInt32(ctx, 200));
         JS_SetPropertyStr(ctx, e, "deliveryType", JS_NewString(ctx, ""));
@@ -3171,17 +3171,26 @@ static void install_host(JSContext *ctx) {
         JSValue ppt = JS_NewCFunction(ctx, native_noop, "PerformancePaintTiming", 0);
         JSValue plt = JS_NewCFunction(ctx, native_noop, "PerformanceLongTaskTiming", 0);
         JSValue pel = JS_NewCFunction(ctx, native_noop, "PerformanceObserverEntryList", 0);
-        /* Prototype chains: NavigationTiming -> ResourceTiming -> Entry */
-        JSValue pe_p  = JS_GetPropertyStr(ctx, pe,  "prototype");
-        JSValue prt_p = JS_GetPropertyStr(ctx, prt, "prototype");
-        JSValue pnt_p = JS_GetPropertyStr(ctx, pnt, "prototype");
-        JSValue ppt_p = JS_GetPropertyStr(ctx, ppt, "prototype");
-        JSValue plt_p = JS_GetPropertyStr(ctx, plt, "prototype");
-        if (JS_IsObject(pe_p) && JS_IsObject(prt_p)) JS_SetPrototype(ctx, prt_p, JS_DupValue(ctx, pe_p));
-        if (JS_IsObject(prt_p) && JS_IsObject(pnt_p)) JS_SetPrototype(ctx, pnt_p, JS_DupValue(ctx, prt_p));
-        if (JS_IsObject(pe_p) && JS_IsObject(ppt_p)) JS_SetPrototype(ctx, ppt_p, JS_DupValue(ctx, pe_p));
-        if (JS_IsObject(pe_p) && JS_IsObject(plt_p)) JS_SetPrototype(ctx, plt_p, JS_DupValue(ctx, pe_p));
-        JS_FreeValue(ctx, pe_p); JS_FreeValue(ctx, prt_p); JS_FreeValue(ctx, pnt_p); JS_FreeValue(ctx, ppt_p); JS_FreeValue(ctx, plt_p);
+        /* Ensure each constructor has a proper prototype object (QuickJS C functions may lack one). */
+        JSValue ctors[] = {pe, pnt, prt, ppt, plt, pel};
+        JSValue protos[6];
+        for (int i = 0; i < 6; i++) {
+            protos[i] = JS_GetPropertyStr(ctx, ctors[i], "prototype");
+            if (!JS_IsObject(protos[i])) {
+                JS_FreeValue(ctx, protos[i]);
+                protos[i] = JS_NewObject(ctx);
+                JS_SetPropertyStr(ctx, ctors[i], "prototype", JS_DupValue(ctx, protos[i]));
+            }
+            JS_SetPropertyStr(ctx, protos[i], "constructor", JS_DupValue(ctx, ctors[i]));
+        }
+        /* toJSON on PerformanceEntry.prototype so entries inherit it */
+        JS_SetPropertyStr(ctx, protos[0], "toJSON", JS_NewCFunction(ctx, nb_perf_tojson, "toJSON", 0));
+        /* Prototype chains: NavigationTiming -> ResourceTiming -> Entry; Paint/LongTask -> Entry */
+        JS_SetPrototype(ctx, protos[2], JS_DupValue(ctx, protos[0])); /* PRT -> PE */
+        JS_SetPrototype(ctx, protos[1], JS_DupValue(ctx, protos[2])); /* PNT -> PRT */
+        JS_SetPrototype(ctx, protos[3], JS_DupValue(ctx, protos[0])); /* PPT -> PE */
+        JS_SetPrototype(ctx, protos[4], JS_DupValue(ctx, protos[0])); /* PLT -> PE */
+        for (int i = 0; i < 6; i++) JS_FreeValue(ctx, protos[i]);
         JS_SetPropertyStr(ctx, g, "PerformanceEntry", pe);
         JS_SetPropertyStr(ctx, g, "PerformanceNavigationTiming", pnt);
         JS_SetPropertyStr(ctx, g, "PerformanceResourceTiming", prt);
