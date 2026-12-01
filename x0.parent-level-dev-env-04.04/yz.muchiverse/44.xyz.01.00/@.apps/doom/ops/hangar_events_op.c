@@ -1,7 +1,8 @@
 /* hangar_events_op - projects the hangar actors from play_state.txt into the desk's events.txt, so the board draws them.
  *   hangar_events_op <desk folder>
  * The hero (status alive) becomes one row `x y r g b rig:asa 0 <dir> 0` (box-limb rig from rig_asa.pdl beside the desk).
- * Each live monster (state not dead) becomes `x y r g b rig:<id> 0 2 0` (rig_<id>.pdl beside the desk). A dead monster leaves a blood prop `x y 120 0 0 !blood 0 0 0`.
+ * Each live monster (state not dead) becomes `x y r g b rig:<id> 0 2 0` (rig_<id>.pdl beside the desk). A dead monster leaves a blood POOL row
+ * (`pool`, a flat box on its floor cell). The last shot (shot_dir / shot_len in the projection) is a `tracer` row: a thin yellow box along the shot.
  * Writes events.txt whole (temp + rename). Exit 0 ok, 2 usage, 4 no state, 9 IO. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +19,7 @@ int main(int argc, char **argv) {
     char sp[1024], tp[1100], ep[1024], line[256];
     FILE *f;
     int hx = 0, hy = 0, have_h = 0, halive = 0;
+    char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
     if (argc != 2) { fprintf(stderr, "usage: hangar_events_op <desk folder>\n"); return 2; }
     snprintf(sp, sizeof sp, "%s/play_state.txt", argv[1]);
     snprintf(ep, sizeof ep, "%s/events.txt", argv[1]);
@@ -27,6 +29,8 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "pos_x=", 6)) { hx = atoi(line + 6); have_h |= 1; continue; }
         if (!strncmp(line, "pos_y=", 6)) { hy = atoi(line + 6); have_h |= 2; continue; }
         if (!strcmp(line, "status=alive")) halive = 1;
+        if (!strncmp(line, "shot_dir=", 9)) { sdir = line[9] == 'N' || line[9] == 'E' || line[9] == 'S' || line[9] == 'W' ? line[9] : 0; continue; }
+        if (!strncmp(line, "shot_len=", 9)) { slen = atoi(line + 9); continue; }
         if (strncmp(line, "mon.", 4)) continue;
         char *eq = strchr(line, '='); if (!eq) continue;
         *eq = 0; char *val = eq + 1; char *dot = strrchr(line, '.'); if (!dot) continue;
@@ -42,9 +46,18 @@ int main(int argc, char **argv) {
     f = fopen(tp, "w"); if (!f) return 9;
     fprintf(f, "SECTION | KEY | VALUE\n");
     if (have_h == 3 && halive) fprintf(f, "%d %d 200 40 40 rig:asa 0 2 0\n", hx, hy);
+    /* The last shot is a TRACER: a thin yellow box from the shooter's cell along the shot (y 0.95 to 1.05, chest height). The row is
+     * anchored at the shooter; the box runs dx/dy * shot_len cells. A move clears shot_len, so the tracer lasts one action. */
+    if (have_h == 3 && sdir && slen > 0) {
+        int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
+        float x0 = 0.42f + (dx * slen < 0 ? (float)(dx * slen) : 0.f), x1 = 0.58f + (dx * slen > 0 ? (float)(dx * slen) : 0.f);
+        float z0 = 0.42f + (dy * slen < 0 ? (float)(dy * slen) : 0.f), z1 = 0.58f + (dy * slen > 0 ? (float)(dy * slen) : 0.f);
+        fprintf(f, "%d %d 255 230 80 tracer 0 0 0 %.2f 0.95 %.2f %.2f 1.05 %.2f\n", hx, hy, x0, z0, x1, z1);
+    }
     for (int i = 0; i < nm; i++) {
         if (!m[i].has_x || !m[i].has_y || !m[i].has_s) continue;
-        if (!strcmp(m[i].state, "dead")) { fprintf(f, "%d %d 120 0 0 !blood 0 0 0\n", m[i].x, m[i].y); continue; }   /* 2026-12-01 (owner): a dead monster leaves a blood puddle (a dark red prop) on its cell */
+        /* 2026-12-01 (owner): a dead monster leaves a BLOOD POOL: a flat dark-red box on the floor of its cell (y 1.00 to 1.04, 0.76 of the cell wide). */
+        if (!strcmp(m[i].state, "dead")) { fprintf(f, "%d %d 120 0 0 pool 0 0 0 0.12 1.00 0.12 0.88 1.04 0.88\n", m[i].x, m[i].y); continue; }
         fprintf(f, "%d %d 200 40 40 rig:%s 0 2 0\n", m[i].x, m[i].y, m[i].id);
     }
     if (fclose(f) != 0) return 9;

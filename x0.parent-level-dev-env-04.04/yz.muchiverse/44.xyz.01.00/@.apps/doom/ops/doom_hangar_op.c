@@ -64,6 +64,7 @@ typedef struct {
     int nmon;
     Mon mons[MAXMON];
     int turns;
+    int shot_dir, shot_len;   /* 2026-12-01: the path of the LAST input only (a shot's tracer; 0 length after a move). Derived by the replay, never stored. */
 } World;
 
 typedef struct { int kind; int dir; } Input; /* kind 0 move, 1 shoot; dir 0 N,1 E,2 S,3 W */
@@ -341,6 +342,7 @@ static void mon_phase(World *w) {
 /* Apply one input; 0 ok (rows emitted), 3 refused by a rule (rows of this input are discarded by the caller). */
 static int apply_input(World *w, Input in) {
     if (w->status != ST_ALIVE) return 3;
+    w->shot_dir = -1; w->shot_len = 0;   /* 2026-12-01: only a shot sets a tracer; a move clears it */
     if (in.kind == 0) {
         int nx = w->px + DX[in.dir], ny = w->py + DY[in.dir];
         if (cell_solid(nx, ny) || mon_at(w, nx, ny) >= 0) return 3;
@@ -365,9 +367,10 @@ static int apply_input(World *w, Input in) {
             return 3;
         }
         w->ammo -= cost;
+        w->shot_dir = in.dir; w->shot_len = R.rv[R_SHOT_RANGE];   /* a miss flies the full range */
         for (s = 1; s <= R.rv[R_SHOT_RANGE]; s++) {
             int cx = w->px + DX[in.dir] * s, cy = w->py + DY[in.dir] * s, mi;
-            if (cell_solid(cx, cy)) { res = "wall"; break; }
+            if (cell_solid(cx, cy)) { res = "wall"; w->shot_len = s - 1; break; }
             mi = mon_at(w, cx, cy);
             if (mi >= 0) {
                 Mon *m = &w->mons[mi];
@@ -376,6 +379,7 @@ static int apply_input(World *w, Input in) {
                 if (m->hp < 0) m->hp = 0;
                 snprintf(rid, sizeof rid, "%s", m->id);
                 res = rid;
+                w->shot_len = s;   /* the tracer reaches the target cell */
                 emit("SHOT | player | %c | %d | %s | %d", DIRCH[in.dir], w->ammo, res, R.rv[R_PISTOL_DAMAGE]);
                 emit("HIT | %s | %d | %d", m->id, before, m->hp);
                 if (m->hp == 0) { m->state = MS_DEAD; emit("DEAD | %s", m->id); }
@@ -407,6 +411,11 @@ static void write_projection(const char *path, const World *w) {
     FILE *f = fopen(path, "w");
     if (!f) { fprintf(stderr, "cannot write %s\n", path); exit(9); }
     fprintf(f, "status=%s\npos_x=%d\npos_y=%d\nhp=%d\nammo=%d\nturns=%d\n", ST_NAME[w->status], w->px, w->py, w->hp, w->ammo, w->turns);
+    {
+        char sd[8] = "none";   /* the direction letter of the last shot, or none after a move */
+        if (w->shot_dir >= 0) { sd[0] = DIRCH[w->shot_dir]; sd[1] = 0; }
+        fprintf(f, "shot_dir=%s\nshot_len=%d\n", sd, w->shot_len);
+    }
     for (int i = 0; i < w->nmon; i++) {
         fprintf(f, "mon.%s.state=%s\nmon.%s.x=%d\nmon.%s.y=%d\nmon.%s.hp=%d\n",
                 w->mons[i].id, MS_NAME[w->mons[i].state], w->mons[i].id, w->mons[i].x,
