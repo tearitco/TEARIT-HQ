@@ -178,6 +178,7 @@ static void nb_po_flush(JSContext *ctx, NbPoObserver *o) {
         JSValue ev = JS_GetPropertyUint32(ctx, recs, i);
         JS_SetPropertyUint32(ctx, recarg, i, ev);
     }
+    nb_perf_set_proto(ctx, recarg, "PerformanceObserverEntryList");
     JSValue selfarg = JS_DupValue(ctx, o->self);
     JSValue av[2] = { recarg, selfarg };
     JSValue r = JS_Call(ctx, o->callback, o->self, 2, av);

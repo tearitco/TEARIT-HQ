@@ -3153,11 +3153,13 @@ static void install_host(JSContext *ctx) {
         JSValue prt = JS_NewCFunction(ctx, native_noop, "PerformanceResourceTiming", 0);
         JSValue ppt = JS_NewCFunction(ctx, native_noop, "PerformancePaintTiming", 0);
         JSValue plt = JS_NewCFunction(ctx, native_noop, "PerformanceLongTaskTiming", 0);
+        JSValue pel = JS_NewCFunction(ctx, native_noop, "PerformanceObserverEntryList", 0);
         JS_SetPropertyStr(ctx, g, "PerformanceEntry", pe);
         JS_SetPropertyStr(ctx, g, "PerformanceNavigationTiming", pnt);
         JS_SetPropertyStr(ctx, g, "PerformanceResourceTiming", prt);
         JS_SetPropertyStr(ctx, g, "PerformancePaintTiming", ppt);
         JS_SetPropertyStr(ctx, g, "PerformanceLongTaskTiming", plt);
+        JS_SetPropertyStr(ctx, g, "PerformanceObserverEntryList", pel);
     }
 
     /* crypto — real implementation using OpenSSL */
