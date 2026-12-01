@@ -15,6 +15,9 @@ RUN | $T/ops/+x/dw_op.+x | ui | travel | new_york | $T/inst
 EXPECT_OUT | OK TRAVEL\pnew_york | a fly button is accepted
 EXPECT_HAS | $T/inst/.hq_manager/ui.txt | line_city=New York | the screen shows the city after the fly
 EXPECT_HAS | $T/inst/.hq_manager/ui.txt | n_b=5 | the buy buttons are one per good (five goods with Tabs)
+RUN | $T/ops/+x/dw_op.+x | ui | buy | weed | $T/inst
+EXPECT_OUT | OK BUY\pweed\p1 | bag test: one weed
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | g_0_text=  Weed x2 | the bag lists each good held with its count (two weed now)
 RUN | $T/ops/+x/dw_op.+x | ui | realty | - | $T/inst
 EXPECT_OUT | REFUSED property is sim mode only | the property button is refused in classic mode
 EXPECT_HAS | $T/inst/.hq_manager/ui.txt | r_show=0 | in classic the property button is hidden

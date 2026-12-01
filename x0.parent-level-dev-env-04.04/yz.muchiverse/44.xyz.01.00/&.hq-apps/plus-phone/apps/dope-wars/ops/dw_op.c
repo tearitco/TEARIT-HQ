@@ -289,7 +289,7 @@ static void money(long v, char *o, size_t cap) { snprintf(o, cap, "$%ld", v); }
 
 /* the phone window reads ONE ui.txt: keep the phone's own keys, replace only the keys this app writes (stock+x does the same). */
 static int ours(const char *k) {
-    static const char *pre[] = { "line_", "b_", "s_", "t_", "w_", "p_", "r_", "x_", "y_", "show_", "r_show", "x_show", "y_show", "cur_only", "status", "n_b", "n_s", "n_t" };
+    static const char *pre[] = { "line_", "b_", "s_", "t_", "w_", "p_", "r_", "x_", "y_", "show_", "r_show", "x_show", "y_show", "cur_only", "status", "n_b", "n_s", "n_t", "n_g", "g_" };
     for (size_t i = 0; i < sizeof pre / sizeof pre[0]; i++) if (!strncmp(k, pre[i], strlen(pre[i]))) return 1;
     return 0;
 }
@@ -315,6 +315,7 @@ static int write_screen(const char *rules_path, const char *ledger, const char *
     int first = 1; line[0] = 0;
     for (int i = 0; i < ncities; i++) if (s.owned[i]) { char q[80]; snprintf(q, sizeof q, "%s%s", first ? "" : ", ", cities[i].label); strncat(line, q, sizeof line - strlen(line) - 1); first = 0; }
     fprintf(fp, "line_prop=%s\n", first ? "no property" : line);
+    { int gn = 0; for (int i = 0; i < ngoods; i++) if (s.stock[i] > 0) { fprintf(fp, "g_%d_text=  %s x%ld  \n", gn, goods[i].label, s.stock[i]); gn++; } if (gn == 0) { fprintf(fp, "g_0_text=  bag is empty  \n"); gn = 1; } fprintf(fp, "n_g=%d\n", gn); }
     fprintf(fp, "status=%s\n", bad ? "LEDGER BROKEN: see the terminal" : (s.over ? "the game is over" : "playing"));
     fprintf(fp, "show_new=0\nshow_acct=1\nshow_over=%d\n", s.over ? 1 : 0);
     int n = 0;

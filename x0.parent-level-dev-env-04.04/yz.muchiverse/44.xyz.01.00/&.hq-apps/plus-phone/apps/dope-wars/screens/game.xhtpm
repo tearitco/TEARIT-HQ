@@ -11,6 +11,9 @@
     <text label="${line_stock}" class="hp-line"/>
     <text label="${line_prop}" class="quiet"/>
     <text label="${status}" class="quiet"/>
+    <repeat count="${n_g}" bind="g">
+      <text label="${g.text}" class="verse"/>
+    </repeat>
     <scrolllist>
       <repeat count="${n_b}" bind="b">
         <item id="b${b.#}" class="btn" label="${b.label}" action="'${PKG}/../ops/+x/dw_op.+x' 'ui' '${b.verb}' '${b.arg}' '${ARG3}'"/>
