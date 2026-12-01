@@ -127,9 +127,12 @@ static JSValue nb_el_appendChild(JSContext *ctx, JSValueConst this_val, int argc
 
             if (status == 200 && rb && rn > 0) {
                 char errbuf2[512];
+                NbNode *prev_cs = g_current_script_node;
+                g_current_script_node = ch;
                 if (peval_budget(ctx, rb, rn, errbuf2, sizeof(errbuf2)) != 0) {
                     fprintf(stderr, "WERR| dynamic script appendChild %s: %s\n", resolved_url, errbuf2[0] ? errbuf2 : "eval error");
                 }
+                g_current_script_node = prev_cs;
                 free(rb);
             } else {
                 if (rb) free(rb);

@@ -113,7 +113,12 @@ static void install_dom(JSContext *ctx) {
         JS_SetPropertyStr(ctx, doc, "visibilityState", JS_NewString(ctx, "visible"));
         JS_SetPropertyStr(ctx, doc, "hidden", JS_NewBool(ctx, 0));
         JS_SetPropertyStr(ctx, doc, "readyState", JS_NewString(ctx, "complete"));
-        JS_SetPropertyStr(ctx, doc, "currentScript", JS_NULL);
+        {
+            JSAtom nm = JS_NewAtom(ctx, "currentScript");
+            JS_DefinePropertyGetSet(ctx, doc, nm, JS_NewCFunction(ctx, nb_doc_currentScript, "get currentScript", 0), JS_UNDEFINED,
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_FreeAtom(ctx, nm);
+        }
         JS_SetPropertyStr(ctx, doc, "createEvent",
                           JS_NewCFunction(ctx, nb_dom_createEvent, "createEvent", 1));
         JS_SetPropertyStr(ctx, doc, "addEventListener",

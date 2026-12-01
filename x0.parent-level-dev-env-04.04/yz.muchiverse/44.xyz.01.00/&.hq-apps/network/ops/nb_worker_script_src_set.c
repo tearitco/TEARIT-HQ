@@ -96,7 +96,7 @@ static JSValue nb_script_src_set(JSContext *ctx, JSValueConst this_val, int argc
 
     if (status == 200 && rb && rn > 0) {
         /* Execute the script in the worker context */
-        nb_execute_script_in_worker(ctx, resolved_url, rb);
+        nb_execute_script_in_worker(ctx, resolved_url, rb, n);
         free(rb);
     } else {
         if (rb) free(rb);
