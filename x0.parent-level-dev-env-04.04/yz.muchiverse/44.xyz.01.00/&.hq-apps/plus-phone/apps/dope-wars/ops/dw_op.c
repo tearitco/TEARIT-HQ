@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <sys/stat.h>
 
 #define MAXC 16
 #define MAXG 16
@@ -276,7 +277,97 @@ static int cmd_act(const char *ledger, int argc, char **argv) {
     return 0;
 }
 
+/* ---- the phone screen (2026-12-01): `screen` writes the screen's variables to a ui.txt file (the same
+   key=value shape stock+x uses: n_b=N, b_0_label=..., read by screens/game.xhtpm). `ui` runs ONE action
+   from a button and then rewrites the screen. The ledger is <instance>/dope/ledger.txt. The rules are
+   <app>/rules.pdl, found from this binary's own path (<app>/ops/+x/dw_op.+x). ---- */
+static void money(long v, char *o, size_t cap) { snprintf(o, cap, "$%ld", v); }
+
+static int write_screen(const char *rules_path, const char *ledger, const char *ui_path, int cur_only_note) {
+    State s; int bad = replay(ledger, &s);
+    char t[64], u[64], line[256]; FILE *fp = fopen(ui_path, "w"); if (!fp) return 0;
+    fprintf(fp, "# ui.txt written by dw_op screen (derived from the ledger; never edit)\n");
+    fprintf(fp, "line_day=day %ld of %ld\n", s.day, days_total());
+    fprintf(fp, "line_city=%s\n", cities[s.loc].label);
+    money(s.cash, t, sizeof t); money(s.debt, u, sizeof u);
+    fprintf(fp, "line_cash=cash %s\nline_debt=debt %s\n", t, u);
+    long total = 0; for (int i = 0; i < ngoods; i++) total += s.stock[i];
+    fprintf(fp, "line_stock=bag %ld of %ld\n", total, R("max_stock", 100));
+    int first = 1; line[0] = 0;
+    for (int i = 0; i < ncities; i++) if (s.owned[i]) { char q[80]; snprintf(q, sizeof q, "%s%s", first ? "" : ", ", cities[i].label); strncat(line, q, sizeof line - strlen(line) - 1); first = 0; }
+    fprintf(fp, "line_prop=%s\n", first ? "no property" : line);
+    fprintf(fp, "status=%s\n", bad ? "LEDGER BROKEN: see the terminal" : (s.over ? "the game is over" : "playing"));
+    fprintf(fp, "show_new=0\nshow_acct=1\nshow_over=%d\n", s.over ? 1 : 0);
+    int n = 0;
+    for (int i = 0; i < ngoods; i++) {
+        long p = price_of(s.loc, i, s.day);
+        fprintf(fp, "b_%d_label=  buy 1 %s ($%ld)  \nb_%d_verb=buy\nb_%d_arg=%s\n", n, goods[i].label, p, n, n, goods[i].id);
+        fprintf(fp, "s_%d_label=  sell 1 %s  \ns_%d_verb=sell\ns_%d_arg=%s\n", n, goods[i].label, n, n, goods[i].id);
+        n++;
+    }
+    fprintf(fp, "n_b=%d\nn_s=%d\n", n, n);
+    int t_n = 0;
+    for (int i = 0; i < ncities; i++) if (i != s.loc) {
+        fprintf(fp, "t_%d_label=  fly to %s ($%ld)  \nt_%d_verb=travel\nt_%d_arg=%s\n", t_n, cities[i].label, R("fare", 200) + hotel_here(&s, i), t_n, t_n, cities[i].id);
+        t_n++;
+    }
+    fprintf(fp, "n_t=%d\n", t_n);
+    fprintf(fp, "w_label=  stay a day here  \n");
+    fprintf(fp, "p_label=  pay $500 of debt  \n");
+    fprintf(fp, "r_label=  buy property here ($%ld)  \nr_show=%d\n", R("realty_cost", 2000), sim_mode() ? 1 : 0);
+    fprintf(fp, "x_label=  brew pills (weed + coke)  \nx_show=%d\n", sim_mode() ? 1 : 0);
+    fprintf(fp, "cur_only_note=%d\n", cur_only_note);
+    fclose(fp);
+    (void)rules_path;
+    return 1;
+}
+
+/* the app folder = the parent of ops/+x/ (this binary's own path) */
+static int app_dir(const char *argv0, char *out, size_t cap) {
+    char p[1024]; put(p, sizeof p, argv0);
+    char *s = strrchr(p, '/'); if (!s) return 0; *s = 0;          /* .../ops/+x */
+    s = strrchr(p, '/'); if (!s) return 0; *s = 0;                 /* .../ops */
+    s = strrchr(p, '/'); if (!s) return 0; *s = 0;                 /* .../app */
+    put(out, cap, p); return 1;
+}
+
+static int ui_main(int argc, char **argv) {
+    /* dw_op screen <rules.pdl> <ledger> <ui.txt>      |  dw_op ui <verb> <arg> <instance dir> */
+    if (!strcmp(argv[1], "screen") && argc >= 5) {
+        if (!load_rules(argv[2])) return 1;
+        return write_screen(argv[2], argv[3], argv[4], 0) ? 0 : 1;
+    }
+    if (!strcmp(argv[1], "ui") && argc >= 5) {
+        char app[1024]; if (!app_dir(argv[0], app, sizeof app)) { printf("REFUSED cannot find the app folder\n"); return 1; }
+        char rules[1100], ledger[1100], ui[1100];
+        snprintf(rules, sizeof rules, "%s/rules.pdl", app);
+        snprintf(ledger, sizeof ledger, "%s/dope/ledger.txt", argv[4]);
+        snprintf(ui, sizeof ui, "%s/.hq_manager/ui.txt", argv[4]);
+        if (!load_rules(rules)) return 1;
+        char verb[32]; put(verb, sizeof verb, argv[2]);
+        char *av[3] = { verb, argv[3], NULL }; int ac = 2;
+        if (!strcmp(verb, "pay")) { av[1] = "500"; ac = 2; }
+        if (!strcmp(verb, "wait")) ac = 1;
+        if (!strcmp(verb, "realty")) ac = 1;
+        if (!strcmp(verb, "brew")) { av[1] = "weed"; av[2] = "coke"; ac = 3; }
+        if (!strcmp(verb, "travel") || !strcmp(verb, "buy") || !strcmp(verb, "sell")) {
+            if (!strcmp(verb, "buy") || !strcmp(verb, "sell")) { av[2] = "1"; ac = 3; }
+        }
+        { char dir[1100]; snprintf(dir, sizeof dir, "%s/dope", argv[4]); mkdir(dir, 0755); }
+        { char hq[1100]; snprintf(hq, sizeof hq, "%s/.hq_manager", argv[4]); mkdir(hq, 0755); }
+        int rc = cmd_act(ledger, ac, av);
+        write_screen(rules, ledger, ui, rc);
+        return rc;
+    }
+    return -1;
+}
+
 int main(int argc, char **argv) {
+    if (argc >= 2 && argv[1][0] == '/') return 0;   /* the phone projector launch (house, app dir): the screen is written on each action */
+    if (argc >= 2 && (!strcmp(argv[1], "ui") || !strcmp(argv[1], "screen"))) {
+        int rc = ui_main(argc, argv);
+        if (rc >= 0) return rc;
+    }
     if (argc < 3) { fprintf(stderr, "usage: dw_op show|price|replay|act <rules.pdl> ...\n"); return 1; }
     if (!load_rules(argv[2])) return 1;
     if (!strcmp(argv[1], "show")) {

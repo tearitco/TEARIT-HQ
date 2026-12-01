@@ -1,0 +1,31 @@
+<!-- game.xhtpm - Dope Wars first screen (2026-12-01): every line and button comes from <instance>/.hq_manager/ui.txt, written by dw_op screen/ui from the ledger. Buttons call dw_op ui <verb> <arg> <instance>. -->
+<window label="${window_title}" class="dopewars database-window phone-portrait managed">
+  <module id="projector" src="&.hq-apps/plus-phone/apps/dope-wars/ops/+x/dw_op.+x"/>
+  <page name="main">
+    ${PHONE_BARS}
+    ${APP_CHROME}
+    <text label="${line_day}" class="hp-line"/>
+    <text label="${line_city}" class="hp-line"/>
+    <text label="${line_cash}" class="hp-line"/>
+    <text label="${line_debt}" class="hp-line"/>
+    <text label="${line_stock}" class="hp-line"/>
+    <text label="${line_prop}" class="quiet"/>
+    <text label="${status}" class="quiet"/>
+    <scrolllist>
+      <repeat count="${n_b}" bind="b">
+        <item id="b${b.#}" class="btn" label="${b.label}" action="'${PKG}/../ops/+x/dw_op.+x' 'ui' '${b.verb}' '${b.arg}' '${ARG3}'"/>
+      </repeat>
+      <repeat count="${n_s}" bind="s">
+        <item id="s${s.#}" class="btn" label="${s.label}" action="'${PKG}/../ops/+x/dw_op.+x' 'ui' '${s.verb}' '${s.arg}' '${ARG3}'"/>
+      </repeat>
+      <repeat count="${n_t}" bind="t">
+        <item id="t${t.#}" class="btn" label="${t.label}" action="'${PKG}/../ops/+x/dw_op.+x' 'ui' '${t.verb}' '${t.arg}' '${ARG3}'"/>
+      </repeat>
+      <item id="w" class="btn" label="${w_label}" action="'${PKG}/../ops/+x/dw_op.+x' 'ui' 'wait' '-' '${ARG3}'"/>
+      <item id="p" class="btn" label="${p_label}" action="'${PKG}/../ops/+x/dw_op.+x' 'ui' 'pay' '-' '${ARG3}'"/>
+      <item id="r" class="btn" label="${r_label}" show="${r_show}" action="'${PKG}/../ops/+x/dw_op.+x' 'ui' 'realty' '-' '${ARG3}'"/>
+      <item id="x" class="btn" label="${x_label}" show="${x_show}" action="'${PKG}/../ops/+x/dw_op.+x' 'ui' 'brew' '-' '${ARG3}'"/>
+    </scrolllist>
+    ${PHONE_FOOTER}
+  </page>
+</window>
