@@ -725,10 +725,13 @@ static int v_vfuel(W *w, FILE *L, const char *an, const char *vid, int n) {
     if (v->fuel + (long)n * tank_pi(v->model) > tank_max(v->model)) { fprintf(stderr, "refused: the tank would overflow\n"); return 33; }
     char o[200]; snprintf(o, sizeof o, "VFUEL | %s | %s | %d\n", an, vid, n); commit(L, o); fprintf(OUT, "fuelled=%s tank=%ld\n", vid, v->fuel + (long)n * tank_pi(v->model)); return 0;
 }
-/* hit <vehicle> <dmg> (D216, 2026-12-01: the dogfight step 1): a HIT row is a SOURCE row (what happened); the hit points left are derived from it, never stored. */
+/* down (D218, 2026-12-01: the dogfight step 3): a vehicle with a veh_hp_<model> rule is DOWN when its hit points left (the rule minus the VHIT sum, derived) are 0 or fewer. A model with no hp rule is never down. */
+static int veh_is_down(const Veh *v) { char key[64]; snprintf(key, sizeof key, "veh_hp_%s", v->model); long hp = R0(key); return hp > 0 && hp - v->hit <= 0; }
+/* hit <vehicle> <dmg> (D216, 2026-12-01: the dogfight step 1): a HIT row is a SOURCE row (what happened); the hit points left are derived from it, never stored. A down vehicle refuses (35, D218). */
 static int v_hit(W *w, FILE *L, const char *vid, long dmg) {
     Veh *v = veh_find(w, vid); if (!v) { fprintf(stderr, "refused: unknown vehicle\n"); return 13; }
     if (dmg <= 0) { fprintf(stderr, "refused: damage must be above 0\n"); return 2; }
+    if (veh_is_down(v)) { fprintf(stderr, "refused: the vehicle is down\n"); return 35; }
     char o[200]; snprintf(o, sizeof o, "VHIT | %s | %ld\n", vid, dmg); commit(L, o); fprintf(OUT, "hit=%s dmg=%ld\n", vid, dmg); return 0;
 }
 /* shootveh <actor> <gun> <vehicle> (D217, 2026-12-01: the dogfight step 2, the minimal honest version): the actor must hold the gun (16) and stand within RULE gun_range_cells of the vehicle (12, Chebyshev distance in cells from the actor to the vehicle's rear-left cell); the damage is RULE gun_dmg_<gun>, written as a VHIT row through v_hit. NOT built: the aim line, ammo use and the SHOT row (the shoot verb does not hit vehicles yet). */
@@ -800,6 +803,7 @@ static int v_vdrive(W *w, FILE *L, const char *an, int thr, const char *steer, i
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     Veh *v0 = a->rveh[0] ? veh_find(w, a->rveh) : NULL; if (!v0) { fprintf(stderr, "refused: you are not in a car\n"); return 30; }
     Seatd *s = seat_find(v0->model, a->rseat); if (!s || strcmp(s->role, "driver")) { fprintf(stderr, "refused: this seat cannot drive\n"); return 31; }
+    if (veh_is_down(v0)) { fprintf(stderr, "refused: the vehicle is down\n"); return 35; }   /* D218 */
     if (thr_of(v0->model)) return v_fly(w, L, an, v0, thr, steer, brake, rows);
     if (rows != 1) return 2;   /* time compression is for rockets only */
     int fuel_on = R0("veh_fuel_on") != 0, burn = fuel_on && thr != 0 ? R("veh_burn_per_drive") : 0;   /* D202: a drive row with a throttle burns RULE veh_burn_per_drive tank units; an empty tank refuses 32 and writes nothing */
@@ -829,7 +833,7 @@ static int v_vstate(W *w, const char *vid) {
     fprintf(OUT, "vehicle=%s model=%s at=%d,%d,%d dir=%c speed_um=%ld rem_um=%ld cd=%d mass_g=%ld top_um=%ld doors=", v->id, v->model, v->x, v->y, v->z, v->dir, v->v, v->rem, v->cd, m.mass, veh_top_um(&m));
     { char key[64]; snprintf(key, sizeof key, "veh_wheel_r_%s", v->model); long r = R0(key); if (r > 0) { long circ = 2L * 314159 * r / 100000;   /* D212w: the wheel turns = odo / (2 pi r), in thousandths */
         fprintf(OUT, "\nwheel_r_um=%ld odo_um=%ld turns_milli=%ld\n", r, v->odo, circ > 0 ? v->odo * 1000 / circ : 0); } }
-    { char key[64]; snprintf(key, sizeof key, "veh_hp_%s", v->model); long hp = R0(key); if (hp > 0) fprintf(OUT, "hp=%ld of %ld\n", hp - v->hit, hp); }   /* D216: hit points = the rule minus the derived hits */
+    { char key[64]; snprintf(key, sizeof key, "veh_hp_%s", v->model); long hp = R0(key); if (hp > 0) fprintf(OUT, "hp=%ld of %ld down=%s\n", hp - v->hit, hp, veh_is_down(v) ? "yes" : "no"); }   /* D216: hit points = the rule minus the derived hits; D218: down when they reach 0 */
     int first = 1; for (int i = 0; i < ndr; i++) if (!strcmp(DR[i].model, v->model)) { fprintf(OUT, "%s%s:%s", first ? "" : ",", DR[i].id, dstate_name(v->dst[door_slot(v->model, i)])); first = 0; }
     fputs(" seats=", OUT); first = 1;
     for (int i = 0; i < nsd; i++) if (!strcmp(SD[i].model, v->model)) { const char *who = "-"; for (int k = 0; k < w->na; k++) if (!strcmp(w->a[k].rveh, v->id) && !strcmp(w->a[k].rseat, SD[i].id)) who = w->a[k].name;
