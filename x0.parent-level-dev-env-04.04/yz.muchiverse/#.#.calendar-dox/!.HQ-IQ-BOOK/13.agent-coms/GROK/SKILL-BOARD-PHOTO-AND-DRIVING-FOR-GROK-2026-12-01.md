@@ -62,3 +62,9 @@ For every step: the command, the exit code, the photo path, and what the photo s
 - Worked example for the cabin at storey 4 (anchor 12,14; anchor_h about 14, to be measured): with yaw 180, z_level 4, pan_z 6, the eye is about (12, 26, 23): outside and above the south wall. Aim with cam_pitch about -33 so the effective pitch is about -53. This is a CANDIDATE, not yet photographed to a pass.
 - P key (112): writes the whole screen to /tmp/entity-menu-frame.png AND toggles 2D/3D. Press it once to dump, again to go back. RUN 2026-12-01: two presses left the board in 2D; a third press restored 3D.
 - What is in the data now (RUN): shaft_glass (glass walls, east side is the stair core and stays stone) and shaft_open_roof (the roof is air over the shaft). The ride ledger verifies with these rules, and the rig row is 12 14 level 13.
+
+## 11. Check the frame is fresh before you trust a photo (learned 2026-12-01)
+- A board can keep drawing the TEXT (HUD, pos, poss) while the 3D picture is frozen. Check the frame file's time before and after the action: `stat -c %Y <session>/pieces/display/current_frame.txt`. If it does not change, the picture is stale; the photo is not evidence.
+- Session folders under `&.widgits/board-viewer/pieces/sessions/` vanish when the board window is closed. `board_ctl recover` CLOSED the Doom board on 2026-12-01 and the picture froze; relaunch the board to recover (for the Doom app, `sh @.apps/doom/open.sh` starts a new game by itself).
+- `board_ctl preflight` reads `board/state/ui.txt`; the piece apps (piececraft-hq) keep theirs in `state/ui.txt`, so preflight reports "control lost" for them even when the board is fine. Check by hand: the frame time, plus a before and after photo.
+- Verified 2026-12-01: after a relaunch, three fire presses changed the frame time and removed the imp from the 3D picture; a blood mark is drawn on its cell.
