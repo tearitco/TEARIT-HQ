@@ -12,8 +12,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define MAXNET 256
-#define MAXROW 256
+#define MAXNET 4096
+#define MAXROW 4096
 #define NM 32
 static char NET[MAXNET][NM]; static int nnet;
 static int net_id(const char *s) { for (int i = 0; i < nnet; i++) if (!strcmp(NET[i], s)) return i; if (nnet >= MAXNET) return -1; snprintf(NET[nnet], NM, "%s", s); return nnet++; }

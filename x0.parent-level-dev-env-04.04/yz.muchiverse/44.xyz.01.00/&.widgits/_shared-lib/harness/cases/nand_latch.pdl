@@ -19,3 +19,19 @@ RUN | sed | -i | /\p rn$/d | $T/nets/dlatch.pdl
 EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the reset gate (the NAND that makes r) from the standard latch
 RUN | $T/nand_sim.+x | $T/nets/dlatch.pdl | d=1 | en=0 | @q=1
 EXPECT_OUT | q 0 | with r gone the latch no longer holds: stored 1 falls to 0 (sabotage shows)
+CASE | hdl0-latch-tape-fixed
+COPYDIR | @.apps/nand-logic/netlists/tapes | tapes
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/tape.+x | $HOUSE/@.apps/nand-logic/ops/tape_to_netlist.c
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+RUN | $T/tape.+x | $T/tapes/hdl0/gate_d_latch_fixed.txt | $T/fixed.pdl
+EXPECT_EXIT | 0 | the fixed HDL0-format tape converts
+RUN | $T/nand_sim.+x | $T/fixed.pdl | r5=1 | r6=0 | @r16=0
+EXPECT_OUT | out_r16 0 | fixed tape: En 0, D 1, stored 0 stays 0 (D is ignored while closed)
+RUN | $T/nand_sim.+x | $T/fixed.pdl | r5=0 | r6=0 | @r16=1
+EXPECT_OUT | out_r16 1 | fixed tape HOLD: En 0, stored 1 stays 1
+RUN | $T/nand_sim.+x | $T/fixed.pdl | r5=0 | r6=0 | @r16=0
+EXPECT_OUT | out_r16 0 | fixed tape HOLD: En 0, stored 0 stays 0
+RUN | $T/nand_sim.+x | $T/fixed.pdl | r5=1 | r6=1 | @r16=0
+EXPECT_OUT | out_r16 1 | fixed tape FOLLOW: En 1, D 1 takes 1
+RUN | $T/nand_sim.+x | $T/fixed.pdl | r5=0 | r6=1 | @r16=1
+EXPECT_OUT | out_r16 0 | fixed tape FOLLOW: En 1, D 0 takes 0

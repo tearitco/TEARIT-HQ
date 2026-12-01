@@ -1,0 +1,118 @@
+# elevator3 (2026-12-01): the 3-floor elevator controller. The rule is in @.apps/nand-logic/netlists/elevator3_table.txt (a call at the current floor stops; else up toward a call above; else down); tt_to_nand builds the NAND netlist from the TABLE, and nand_sim evaluates it. Every table row is checked, then a 3-tick trip feeds the floor back each tick (the caller keeps the state: the controller has no memory of its own yet, that is the ledger step). Negative control: a sabotaged netlist.
+RESULTS | ../results/elevator3.txt
+CASE | table-rows-and-a-trip
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | nets
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | fixture: nand_sim compiles
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/tt.+x | $HOUSE/@.apps/nand-logic/ops/tt_to_nand.c
+EXPECT_EXIT | 0 | fixture: tt_to_nand compiles
+RUN | $T/tt.+x | $T/nets/elevator3_table.txt | $T/elev.pdl
+EXPECT_EXIT | 0 | the netlist is built from the table
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=0 | r1=0 | r2=0
+EXPECT_OUT | n1 0 | row f=00 calls=000: next floor high bit 0
+EXPECT_OUT | n0 0 | row f=00 calls=000: next floor low bit 0
+EXPECT_OUT | arrived 0 | row f=00 calls=000: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=0 | r1=0 | r2=1
+EXPECT_OUT | n1 0 | row f=00 calls=001: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=00 calls=001: next floor low bit 1
+EXPECT_OUT | arrived 0 | row f=00 calls=001: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=0 | r1=1 | r2=0
+EXPECT_OUT | n1 0 | row f=00 calls=010: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=00 calls=010: next floor low bit 1
+EXPECT_OUT | arrived 0 | row f=00 calls=010: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=0 | r1=1 | r2=1
+EXPECT_OUT | n1 0 | row f=00 calls=011: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=00 calls=011: next floor low bit 1
+EXPECT_OUT | arrived 0 | row f=00 calls=011: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=1 | r1=0 | r2=0
+EXPECT_OUT | n1 0 | row f=00 calls=100: next floor high bit 0
+EXPECT_OUT | n0 0 | row f=00 calls=100: next floor low bit 0
+EXPECT_OUT | arrived 1 | row f=00 calls=100: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=1 | r1=0 | r2=1
+EXPECT_OUT | n1 0 | row f=00 calls=101: next floor high bit 0
+EXPECT_OUT | n0 0 | row f=00 calls=101: next floor low bit 0
+EXPECT_OUT | arrived 1 | row f=00 calls=101: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=1 | r1=1 | r2=0
+EXPECT_OUT | n1 0 | row f=00 calls=110: next floor high bit 0
+EXPECT_OUT | n0 0 | row f=00 calls=110: next floor low bit 0
+EXPECT_OUT | arrived 1 | row f=00 calls=110: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=1 | r1=1 | r2=1
+EXPECT_OUT | n1 0 | row f=00 calls=111: next floor high bit 0
+EXPECT_OUT | n0 0 | row f=00 calls=111: next floor low bit 0
+EXPECT_OUT | arrived 1 | row f=00 calls=111: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=1 | r0=0 | r1=0 | r2=0
+EXPECT_OUT | n1 0 | row f=01 calls=000: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=01 calls=000: next floor low bit 1
+EXPECT_OUT | arrived 0 | row f=01 calls=000: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=1 | r0=0 | r1=0 | r2=1
+EXPECT_OUT | n1 1 | row f=01 calls=001: next floor high bit 1
+EXPECT_OUT | n0 0 | row f=01 calls=001: next floor low bit 0
+EXPECT_OUT | arrived 0 | row f=01 calls=001: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=1 | r0=0 | r1=1 | r2=0
+EXPECT_OUT | n1 0 | row f=01 calls=010: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=01 calls=010: next floor low bit 1
+EXPECT_OUT | arrived 1 | row f=01 calls=010: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=1 | r0=0 | r1=1 | r2=1
+EXPECT_OUT | n1 0 | row f=01 calls=011: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=01 calls=011: next floor low bit 1
+EXPECT_OUT | arrived 1 | row f=01 calls=011: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=1 | r0=1 | r1=0 | r2=0
+EXPECT_OUT | n1 0 | row f=01 calls=100: next floor high bit 0
+EXPECT_OUT | n0 0 | row f=01 calls=100: next floor low bit 0
+EXPECT_OUT | arrived 0 | row f=01 calls=100: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=1 | r0=1 | r1=0 | r2=1
+EXPECT_OUT | n1 1 | row f=01 calls=101: next floor high bit 1
+EXPECT_OUT | n0 0 | row f=01 calls=101: next floor low bit 0
+EXPECT_OUT | arrived 0 | row f=01 calls=101: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=1 | r0=1 | r1=1 | r2=0
+EXPECT_OUT | n1 0 | row f=01 calls=110: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=01 calls=110: next floor low bit 1
+EXPECT_OUT | arrived 1 | row f=01 calls=110: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=1 | r0=1 | r1=1 | r2=1
+EXPECT_OUT | n1 0 | row f=01 calls=111: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=01 calls=111: next floor low bit 1
+EXPECT_OUT | arrived 1 | row f=01 calls=111: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=1 | f0=0 | r0=0 | r1=0 | r2=0
+EXPECT_OUT | n1 1 | row f=10 calls=000: next floor high bit 1
+EXPECT_OUT | n0 0 | row f=10 calls=000: next floor low bit 0
+EXPECT_OUT | arrived 0 | row f=10 calls=000: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=1 | f0=0 | r0=0 | r1=0 | r2=1
+EXPECT_OUT | n1 1 | row f=10 calls=001: next floor high bit 1
+EXPECT_OUT | n0 0 | row f=10 calls=001: next floor low bit 0
+EXPECT_OUT | arrived 1 | row f=10 calls=001: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=1 | f0=0 | r0=0 | r1=1 | r2=0
+EXPECT_OUT | n1 0 | row f=10 calls=010: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=10 calls=010: next floor low bit 1
+EXPECT_OUT | arrived 0 | row f=10 calls=010: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=1 | f0=0 | r0=0 | r1=1 | r2=1
+EXPECT_OUT | n1 1 | row f=10 calls=011: next floor high bit 1
+EXPECT_OUT | n0 0 | row f=10 calls=011: next floor low bit 0
+EXPECT_OUT | arrived 1 | row f=10 calls=011: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=1 | f0=0 | r0=1 | r1=0 | r2=0
+EXPECT_OUT | n1 0 | row f=10 calls=100: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=10 calls=100: next floor low bit 1
+EXPECT_OUT | arrived 0 | row f=10 calls=100: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=1 | f0=0 | r0=1 | r1=0 | r2=1
+EXPECT_OUT | n1 1 | row f=10 calls=101: next floor high bit 1
+EXPECT_OUT | n0 0 | row f=10 calls=101: next floor low bit 0
+EXPECT_OUT | arrived 1 | row f=10 calls=101: arrived 1
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=1 | f0=0 | r0=1 | r1=1 | r2=0
+EXPECT_OUT | n1 0 | row f=10 calls=110: next floor high bit 0
+EXPECT_OUT | n0 1 | row f=10 calls=110: next floor low bit 1
+EXPECT_OUT | arrived 0 | row f=10 calls=110: arrived 0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=1 | f0=0 | r0=1 | r1=1 | r2=1
+EXPECT_OUT | n1 1 | row f=10 calls=111: next floor high bit 1
+EXPECT_OUT | n0 0 | row f=10 calls=111: next floor low bit 0
+EXPECT_OUT | arrived 1 | row f=10 calls=111: arrived 1
+# TRIP: a call to floor 2 (calls 001) from floor 0: tick 1 floor 0 -> 1, tick 2 floor 1 -> 2, tick 3 arrives
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=0 | r1=0 | r2=1
+EXPECT_OUT | n0 1 | tick 1: from floor 0 the controller answers n0=1 (floor 1)
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=1 | r0=0 | r1=0 | r2=1
+EXPECT_OUT | n1 1 | tick 2: from floor 1 the controller answers n1=1 (floor 2)
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=1 | f0=0 | r0=0 | r1=0 | r2=1
+EXPECT_OUT | arrived 1 | tick 3: at floor 2 the call stops the car (arrived)
+RUN | sed | -i | /WIRE \p n0 \p/d | $T/elev.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: delete the wire that drives the floor bit n0
+RUN | $T/nand_sim.+x | $T/elev.pdl | f1=0 | f0=0 | r0=0 | r1=0 | r2=1
+EXPECT_OUT | n0 0 | sabotage shows: without the wire, tick 1 loses its floor bit (n0 reads 0 instead of 1)
