@@ -36,3 +36,8 @@ description: How presentations were made from REAL windows on debil (debil@10.0.
 ## 4. What is NOT covered
 - Whether `dump_frame_png_op` works against an Xephyr window on debil today: the Civ photos say yes on 2026-11-27, but re-run one dump first (step 6) and open it.
 - The Doom Xephyr run: not done as of 2026-12-01 (goals 1-4 unproven). Use this skill for it, with a scratch PCHQ instance so the launcher cannot match the owner's board.
+
+## 5. Camera for the shot (added 2026-12-01)
+- Frame the subject with `board_ctl camset <app> key=value ...` (exact camera numbers), not with relative camera keys. Presets live in `&.widgits/board-viewer/tools/camera_presets.pdl`; add a row for a new view. Source: `board_ctl.c` header.
+- Photograph after a fresh frame: a nudge, a short wait, then `dump_frame_png_op`. `board_ctl snap` can report "stale" on a camera change; then use the direct dump.
+- Full index with the traps: `02-architecture/FEATURE-INDEX-CHECK-BEFORE-BUILDING-2026-12-01.md`.
