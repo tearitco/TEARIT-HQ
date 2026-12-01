@@ -194,3 +194,23 @@ RULE | plane_cl_post_x1000 | 400
 RULE | plane_cd_x1000 | 40
 RULE | plane_isp_s | 300
 RULE | plane_burn_g_per_s_x1000 | 2000000
+
+# D208 (2026-12-01): a MOTORCYCLE, the second vehicle, to show what changes between a car and a bike. Two cells long, ONE cell wide, one seat, no cab, no glass, no key: the rider swings a leg over from the left (the door is open, "-"). One wheel per axle, in line: the wheels sit IN the footprint, so the car's outside-footprint wheel cells do not draw them (a gap, see the motorcycle note).
+MODEL | moto | 2 | 1 | 2
+PART | moto | chassis | chassis | steel  | 40 | -
+PART | moto | axle_f  | axle    | alloy  | 10 | -
+PART | moto | axle_r  | axle    | alloy  | 10 | -
+PART | moto | wheel_f | wheel   | rubber | 15 | axle_f
+PART | moto | wheel_r | wheel   | rubber | 15 | axle_r
+PART | moto | engine  | engine  | iron   | 20 | -
+PART | moto | seat    | seat    | fabric | 10 | -
+AXLE | moto | axle_f | 1 | 0
+AXLE | moto | axle_r | 0 | 1
+ENGINE | moto | engine | 4000 | 1200
+SEAT | moto | rider | seat | 1 | 0 | door_l | driver
+DOOR | moto | door_l | l | -
+VBODY | moto | chassis | 4  | 0  | 2  | 28 | 16 | 9  | 60 60 66
+VBODY | moto | tank    | 10 | 2  | 9  | 20 | 14 | 13 | 200 40 40
+VBODY | moto | seat    | 8  | 3  | 13 | 16 | 13 | 15 | 40 40 50
+VBODY | moto | wheel_f | 27 | 3  | 0  | 31 | 13 | 11 | 20 20 20
+VBODY | moto | wheel_r | 1  | 3  | 0  | 5  | 13 | 11 | 20 20 20
