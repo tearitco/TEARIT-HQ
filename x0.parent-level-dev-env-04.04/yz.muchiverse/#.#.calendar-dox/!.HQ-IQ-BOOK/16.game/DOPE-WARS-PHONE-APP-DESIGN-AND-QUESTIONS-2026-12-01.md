@@ -85,3 +85,4 @@ Status: DESIGN ONLY. Nothing is built. The owner asked for a document and questi
 ## 12. Market shocks in both modes (2026-12-01, RAN)
 - The shocks from section 11 were sim-only. They now apply in classic too: the same rule (`shock_odds_pct` 20, spike 150, glut 60), with no mode check. Classic SF Weed on day 5 is 55 (it was 37).
 - Harness: `dope_wars` 22/22 (a classic shock check and a negative control at 37), `dope_wars_sim` 26/26, `dope_wars_screen` 15/15.
+- **On debil (RAN 2026-12-01, debian12, x86_64, gcc):** the same three cases on a copy of the app and the case runner in `~/dope-house` (not the live house): `dope_wars` 22/22, `dope_wars_sim` 26/26, `dope_wars_screen` 15/15. The op compiles there with -Werror.
