@@ -36,3 +36,20 @@ RUN | sed | -i | /CLEAR/d | $T/led.txt
 EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the CLEAR rows
 RUN | $T/elev.+x | tick | $T/led.txt | $T/nets/elevator3.pdl | $T/nand_sim.+x
 EXPECT_OUT | arrived 1 | with no CLEAR the served call comes back: the car arrives again (sabotage shows)
+CASE | museum-text-page-is-a-projection
+RUN | $T/elev.+x | call | $T/led2.txt | 0
+EXPECT_OUT | call 0 | a press at floor 0 on a fresh ledger
+RUN | $T/elev.+x | tick | $T/led2.txt | $T/nets/elevator3.pdl | $T/nand_sim.+x
+EXPECT_OUT | arrived 1 | the car is already at the call: it stops and the call is served
+RUN | $T/elev.+x | page | $T/led2.txt | $T/page1.txt
+EXPECT_OUT | page | the museum text page is written from the rows
+RUN | $T/elev.+x | page | $T/led2.txt | $T/page2.txt
+EXPECT_OUT | page | the museum text page is written again
+RUN | cmp | $T/page1.txt | $T/page2.txt
+EXPECT_EXIT | 0 | the projection rebuilds to the same bytes
+RUN | rm | -f | $T/page1.txt
+RUN | $T/elev.+x | page | $T/led2.txt | $T/page1.txt
+RUN | cmp | $T/page1.txt | $T/page2.txt
+EXPECT_EXIT | 0 | deleted and rebuilt: the same bytes again
+RUN | grep | -c | CAR | $T/page1.txt
+EXPECT_OUT | 1 | the page shows the car once

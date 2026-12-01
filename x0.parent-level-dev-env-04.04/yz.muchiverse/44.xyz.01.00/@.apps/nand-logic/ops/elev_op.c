@@ -6,6 +6,7 @@
  *                                                         stopped at a call, CLEAR | <floor>  (that call is served).
  *   elev_op show  <ledger>                               floor and tick count
  *   elev_op panel <ledger>                               the car and the pending calls, drawn as text (the museum panel's data)
+ *   elev_op page  <ledger> <out.txt>                     the museum text page, written from the rows (a projection: delete it, rebuild it, same bytes)
  * Exit: 0 ok, 2 usage, 3 cannot read/write, 4 the netlist did not answer, 5 a bad row. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,5 +39,12 @@ int main(int argc, char **argv) {
         if (arr) fprintf(f, "CLEAR | %d\n", s.floor);
         fclose(f);
         printf("floor %d -> %d arrived %d\n", s.floor, n1 * 2 + n0, arr); return 0; }
+    if (argc == 4 && !strcmp(argv[1], "page")) { /* the museum text page (a PROJECTION: rebuilt from the rows, byte for byte) */
+        St s; scan(argv[2], &s); if (s.bad) return 5; FILE *o = fopen(argv[3], "w"); if (!o) return 3;
+        fprintf(o, "THE THREE-FLOOR ELEVATOR (museum text page, projection of the ledger)\n");
+        for (int k = 2; k >= 0; k--) fprintf(o, "floor %d  %s%s%s\n", k, k == s.floor ? "[CAR]" : "     ", s.on[k] ? "  call pending" : "", "");
+        fprintf(o, "buttons: call 0 | call 1 | call 2 | tick\n");
+        fprintf(o, "ticks so far: %d\n", s.ticks);
+        fclose(o); printf("page %s\n", argv[3]); return 0; }
     fprintf(stderr, "usage: elev_op call <ledger> <0|1|2> | tick <ledger> <netlist> <nand_sim> | show <ledger> | panel <ledger>\n"); return 2;
 }
