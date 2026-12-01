@@ -32,7 +32,7 @@ static JSValue nb_queueMicrotask(JSContext *ctx, JSValueConst this_val, int argc
 static JSValue nb_raf(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     if (argc > 0 && JS_IsFunction(ctx, argv[0]) && g_raf_fires < MAX_RAF_FRAMES) {
         g_raf_fires++;
-        timer_schedule(ctx, argv[0], RAF_MS, 0);
+        timer_schedule(ctx, argv[0], RAF_MS, 0, 0, NULL);
     }
     return JS_UNDEFINED;
 }

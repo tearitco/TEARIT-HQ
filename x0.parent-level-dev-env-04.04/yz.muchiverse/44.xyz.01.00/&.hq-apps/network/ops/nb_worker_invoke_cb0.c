@@ -1,7 +1,7 @@
-/* nb_worker_invoke_cb0.c - 0-arg callback invocation helper (mechanical extract, single-TU include) */
-static int invoke_cb0(JSContext *ctx, JSValue cb) {
+/* nb_worker_invoke_cb0.c - callback invocation helper (mechanical extract, single-TU include) */
+static int invoke_cb(JSContext *ctx, JSValue cb, int argc, JSValue *argv) {
     JSValue g = JS_GetGlobalObject(ctx);
-    JSValue r = JS_Call(ctx, cb, g, 0, NULL);
+    JSValue r = JS_Call(ctx, cb, g, argc, argv);
     JS_FreeValue(ctx, g);
     if (JS_IsException(r)) {
         if (!g_pending_err) {
@@ -24,3 +24,4 @@ static int invoke_cb0(JSContext *ctx, JSValue cb) {
     JS_FreeValue(ctx, r);
     return 0;
 }
+static int invoke_cb0(JSContext *ctx, JSValue cb) { return invoke_cb(ctx, cb, 0, NULL); }

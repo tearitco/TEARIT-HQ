@@ -23,7 +23,8 @@ static int nb_budget(void) {
 #define MAX_RAF_FRAMES 120           /* plan §2: ~2s of rAF */
 #define RAF_MS 16
 
-typedef struct { int id, active; long interval; uint64_t due; int slot; JSValue cb; } Timer;
+#define MAX_TIMER_ARGS 8
+typedef struct { int id, active; long interval; uint64_t due; int slot; JSValue cb; int argc; JSValue argv[MAX_TIMER_ARGS]; } Timer;
 typedef struct { int kind; NbNode *node; char type[48]; int slot, active; JSValue cb; } EvL;
 /* el.on<type> handlers CANNOT live as data props on the wrapper objects:
  * push_node() creates a fresh JS object per wrap, so the C side must own the
