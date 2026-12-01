@@ -252,3 +252,7 @@ MODEL | cabin | 3 | 3 | 3
 PANEL | cabin | 2 | 1 | 0 | 0
 PANEL | cabin | 2 | 1 | 1 | 1
 PANEL | cabin | 2 | 1 | 2 | 2
+
+# D216 (2026-12-01): hit points per model (the dogfight step 1): hp = this minus the HIT rows of the ledger, derived, never stored
+RULE | veh_hp_plane | 100
+RULE | veh_hp_car | 200

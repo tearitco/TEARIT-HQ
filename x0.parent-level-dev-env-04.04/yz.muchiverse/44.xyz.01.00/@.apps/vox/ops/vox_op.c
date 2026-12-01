@@ -58,7 +58,7 @@ typedef struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } Box;
 #define MAXF 512
 typedef struct { int x, y, z, start; } Ent;   /* a burning cell or a flowing-water cell: where it is and the TURN it began */
 #define MAXV 4
-typedef struct { char id[NM], model[NM]; int x, y, z, cd; char dir; long v, rem; int dst[8]; long fuel; long alt, vr, vt, down; int pitch, fst; long odo; } Veh;   /* D212w: odo = the distance driven (um), a derived VODO row */   /* a vehicle of the fold (D178): cell of the rear-left corner, heading, speed (um/s), the sub-cell remainder (um), the turn cooldown, door states (0 locked, 1 closed, 2 open) */
+typedef struct { char id[NM], model[NM]; int x, y, z, cd; char dir; long v, rem; int dst[8]; long fuel; long alt, vr, vt, down; int pitch, fst; long odo, hit; } Veh;   /* D216: hit = the damage of the HIT rows (a source row); hit points are RULE veh_hp_<model> minus this */   /* D212w: odo = the distance driven (um), a derived VODO row */   /* a vehicle of the fold (D178): cell of the rear-left corner, heading, speed (um/s), the sub-cell remainder (um), the turn cooldown, door states (0 locked, 1 closed, 2 open) */
 typedef struct { Actor a[MAXA]; int na; Veh v[MAXV]; int nv; Cell c[MAXC]; int nc; Dmg d[MAXC]; int nd; int turn; Ent fire[MAXF]; int nf; Ent flow[MAXF]; int nfl; char bdo[64]; } W;   /* bdo = open state of each building DOOR cell (D181), folded from BDOOR rows */
 
 static FILE *OUT; /* stdout, or /dev/null while verify and replay re-run verbs */
@@ -293,6 +293,7 @@ static void fold_rows(W *w, FILE *L) {   /* the row loop alone: folds from L's C
             if (a) { a->rveh[0] = 0; a->rseat[0] = 0; } }
         else if (n >= 3 && !strcmp(f[0], "VODO")) { Veh *v = veh_find(w, f[1]); if (v) v->odo = atol(f[2]); }
         else if (n >= 9 && !strcmp(f[0], "VPOS")) { Veh *v = veh_find(w, f[1]); if (v) { v->x = atoi(f[2]); v->y = atoi(f[3]); v->z = atoi(f[4]); v->dir = f[5][0]; v->v = atol(f[6]); v->rem = atol(f[7]); v->cd = atoi(f[8]); } }
+        else if (n >= 3 && !strcmp(f[0], "VHIT")) { Veh *v = veh_find(w, f[1]); if (v) v->hit += atol(f[2]); }   /* D216: a hit is a source row; the fold keeps the sum */
         else if (n >= 4 && !strcmp(f[0], "VFUEL")) { Actor *a = actor(w, f[1], 1); Veh *v = veh_find(w, f[2]); int *c = a ? bag(a, "fuel", 0) : NULL; if (c) *c -= atoi(f[3]); if (v) v->fuel += atol(f[3]) * tank_pi(v->model); }
         else if (n >= 8 && !strcmp(f[0], "VFLY")) { Veh *v = veh_find(w, f[1]); if (v) { v->alt = atol(f[2]); v->vr = atol(f[3]); v->vt = atol(f[4]); v->down = atol(f[5]); v->pitch = atoi(f[6]); v->fst = atoi(f[7]); } }   /* D207: derived, the flight state after a drive row of a rocket */   /* D202: refuelling moves bag items into the tank */
         else if (n >= 3 && !strcmp(f[0], "VBURN")) { Veh *v = veh_find(w, f[1]); if (v) v->fuel = atol(f[2]); }   /* D202: derived, what is left after a drive row */
@@ -723,6 +724,12 @@ static int v_vfuel(W *w, FILE *L, const char *an, const char *vid, int n) {
     if (v->fuel + (long)n * tank_pi(v->model) > tank_max(v->model)) { fprintf(stderr, "refused: the tank would overflow\n"); return 33; }
     char o[200]; snprintf(o, sizeof o, "VFUEL | %s | %s | %d\n", an, vid, n); commit(L, o); fprintf(OUT, "fuelled=%s tank=%ld\n", vid, v->fuel + (long)n * tank_pi(v->model)); return 0;
 }
+/* hit <vehicle> <dmg> (D216, 2026-12-01: the dogfight step 1): a HIT row is a SOURCE row (what happened); the hit points left are derived from it, never stored. */
+static int v_hit(W *w, FILE *L, const char *vid, long dmg) {
+    Veh *v = veh_find(w, vid); if (!v) { fprintf(stderr, "refused: unknown vehicle\n"); return 13; }
+    if (dmg <= 0) { fprintf(stderr, "refused: damage must be above 0\n"); return 2; }
+    char o[200]; snprintf(o, sizeof o, "VHIT | %s | %ld\n", vid, dmg); commit(L, o); fprintf(OUT, "hit=%s dmg=%ld\n", vid, dmg); return 0;
+}
 static int v_refuel(W *w, FILE *L, const char *an, int n) {
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     Veh *best = NULL; int bd = 1 << 30;
@@ -806,6 +813,7 @@ static int v_vstate(W *w, const char *vid) {
     fprintf(OUT, "vehicle=%s model=%s at=%d,%d,%d dir=%c speed_um=%ld rem_um=%ld cd=%d mass_g=%ld top_um=%ld doors=", v->id, v->model, v->x, v->y, v->z, v->dir, v->v, v->rem, v->cd, m.mass, veh_top_um(&m));
     { char key[64]; snprintf(key, sizeof key, "veh_wheel_r_%s", v->model); long r = R0(key); if (r > 0) { long circ = 2L * 314159 * r / 100000;   /* D212w: the wheel turns = odo / (2 pi r), in thousandths */
         fprintf(OUT, "\nwheel_r_um=%ld odo_um=%ld turns_milli=%ld\n", r, v->odo, circ > 0 ? v->odo * 1000 / circ : 0); } }
+    { char key[64]; snprintf(key, sizeof key, "veh_hp_%s", v->model); long hp = R0(key); if (hp > 0) fprintf(OUT, "hp=%ld of %ld\n", hp - v->hit, hp); }   /* D216: hit points = the rule minus the derived hits */
     int first = 1; for (int i = 0; i < ndr; i++) if (!strcmp(DR[i].model, v->model)) { fprintf(OUT, "%s%s:%s", first ? "" : ",", DR[i].id, dstate_name(v->dst[door_slot(v->model, i)])); first = 0; }
     fputs(" seats=", OUT); first = 1;
     for (int i = 0; i < nsd; i++) if (!strcmp(SD[i].model, v->model)) { const char *who = "-"; for (int k = 0; k < w->na; k++) if (!strcmp(w->a[k].rveh, v->id) && !strcmp(w->a[k].rseat, SD[i].id)) who = w->a[k].name;
@@ -820,6 +828,7 @@ static int intent(FILE *dst, const char *line) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", line); int n = split(l, f, 10); W wl, *wp = &wl; if (g_inc_w) { fseek(dst, g_inc_pos, SEEK_SET); fold_rows(g_inc_w, dst); g_inc_pos = ftell(dst); wp = g_inc_w; } else fold(&wl, dst); int r = 0;
     sim_begin(wp);
     if (n >= 6 && !strcmp(f[0], "SHOT")) r = v_shoot(wp, dst, f[1], f[2], f[5]);
+    else if (n >= 3 && !strcmp(f[0], "VHIT")) r = v_hit(wp, dst, f[1], atol(f[2]));   /* D216: a vehicle hit is an intent row; the fold keeps the sum */
     else if (n >= 5 && !strcmp(f[0], "GIVE")) r = v_give(wp, dst, f[1], f[2], atoi(f[3]), f[4]);
     else if (n >= 5 && !strcmp(f[0], "MOVE")) r = v_move(wp, dst, f[1], atoi(f[2]), atoi(f[3]), atoi(f[4]));
     else if (n >= 3 && !strcmp(f[0], "FACE")) r = v_face(wp, dst, f[1], f[2]);
@@ -842,7 +851,7 @@ static int intent(FILE *dst, const char *line) {
 }
 static int is_intent(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
-    return n >= 3 && (!strcmp(f[0], "SHOT") || !strcmp(f[0], "GIVE") || !strcmp(f[0], "MOVE") || !strcmp(f[0], "FACE") || !strcmp(f[0], "RESET") || !strcmp(f[0], "SEAT") || !strcmp(f[0], "DAMAGE") || !strcmp(f[0], "PLACE") || !strcmp(f[0], "SLEEP") || !strcmp(f[0], "EAT") || !strcmp(f[0], "CRAFT") || !strcmp(f[0], "VSPAWN") || !strcmp(f[0], "VFUEL") || !strcmp(f[0], "VDOOR") || !strcmp(f[0], "BDOOR") || !strcmp(f[0], "VENTER") || !strcmp(f[0], "VEXIT") || !strcmp(f[0], "VDRIVE") || (!strcmp(f[0], "TURN") && !strcmp(f[2], "wait")));
+    return n >= 3 && (!strcmp(f[0], "VHIT") || !strcmp(f[0], "SHOT") || !strcmp(f[0], "GIVE") || !strcmp(f[0], "MOVE") || !strcmp(f[0], "FACE") || !strcmp(f[0], "RESET") || !strcmp(f[0], "SEAT") || !strcmp(f[0], "DAMAGE") || !strcmp(f[0], "PLACE") || !strcmp(f[0], "SLEEP") || !strcmp(f[0], "EAT") || !strcmp(f[0], "CRAFT") || !strcmp(f[0], "VSPAWN") || !strcmp(f[0], "VFUEL") || !strcmp(f[0], "VDOOR") || !strcmp(f[0], "BDOOR") || !strcmp(f[0], "VENTER") || !strcmp(f[0], "VEXIT") || !strcmp(f[0], "VDRIVE") || (!strcmp(f[0], "TURN") && !strcmp(f[2], "wait")));
 }
 static int is_derived(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
@@ -1007,7 +1016,7 @@ int main(int argc, char **argv) {
             if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else av[k++] = o; }
         ac = k > 2 ? 2 : k; }
     else while (ac > 0 && strchr(av[ac - 1], (int)'=')) { char *o = av[ac - 1]; if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else break; ac--; }
-    int mut = !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "recipes") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || !strcmp(v, "ride") || !strcmp(v, "refuel") || (!strcmp(v, "seat") && argc == 6);
+    int mut = !strcmp(v, "hit") || !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "recipes") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || !strcmp(v, "ride") || !strcmp(v, "refuel") || (!strcmp(v, "seat") && argc == 6);
     if (mut && (r = verify(L))) { fclose(L); return r; }
     char cx[3][32]; char *av5[5];   /* a page passes the cell as one word x,y,z (the registry allows 4 params) */
     if ((!strcmp(v, "mine") || !strcmp(v, "place")) && ac == 3 && sscanf(av[2], "%31[-0-9],%31[-0-9],%31[-0-9]", cx[0], cx[1], cx[2]) == 3) {
@@ -1034,6 +1043,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "bdoor") && ac == 5) r = v_bdoor(&w, L, av[0], av[1], atoi(av[2]), atoi(av[3]), atoi(av[4]));
     else if (!strcmp(v, "enter") && ac == 3) r = v_venter(&w, L, av[0], av[1], av[2]);
     else if (!strcmp(v, "ride") && ac == 1) r = v_ride(&w, L, av[0]);
+    else if (!strcmp(v, "hit") && ac == 2) r = v_hit(&w, L, av[0], atol(av[1]));
     else if (!strcmp(v, "refuel") && ac == 2) r = v_refuel(&w, L, av[0], atoi(av[1]));
     else if (!strcmp(v, "exit") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->rveh[0]) { fprintf(stderr, "refused: you are not in a car\n"); r = 30; } else r = v_vexit(&w, L, av[0], a->rveh); }
     else if (!strcmp(v, "drive") && (ac == 4 || ac == 5)) r = v_vdrive(&w, L, av[0], atoi(av[1]), av[2], atoi(av[3]), ac == 5 ? atoi(av[4]) : 1);
