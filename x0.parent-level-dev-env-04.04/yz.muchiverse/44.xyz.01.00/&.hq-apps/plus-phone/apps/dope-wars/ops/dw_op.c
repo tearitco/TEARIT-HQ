@@ -23,6 +23,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #define MAXC 16
 #define MAXG 16
@@ -283,10 +284,25 @@ static int cmd_act(const char *ledger, int argc, char **argv) {
    <app>/rules.pdl, found from this binary's own path (<app>/ops/+x/dw_op.+x). ---- */
 static void money(long v, char *o, size_t cap) { snprintf(o, cap, "$%ld", v); }
 
+/* the phone window reads ONE ui.txt: keep the phone's own keys, replace only the keys this app writes (stock+x does the same). */
+static int ours(const char *k) {
+    static const char *pre[] = { "line_", "b_", "s_", "t_", "w_", "p_", "r_", "x_", "show_", "r_show", "x_show", "cur_only", "status", "n_b", "n_s", "n_t" };
+    for (size_t i = 0; i < sizeof pre / sizeof pre[0]; i++) if (!strncmp(k, pre[i], strlen(pre[i]))) return 1;
+    return 0;
+}
+static void merge_screen(const char *ui_path, const char *mine_path) {
+    static char old[4096][256]; int n = 0; FILE *fp = fopen(ui_path, "r"); char l[256];
+    if (fp) { while (n < 4096 && fgets(l, sizeof l, fp)) { char k[128]; size_t j = 0; for (; l[j] && l[j] != '=' && j < sizeof k - 1; j++) k[j] = l[j]; k[j] = 0; if (!ours(k) && l[0] != '#') { snprintf(old[n], sizeof old[n], "%s", l); n++; } } fclose(fp); }
+    FILE *out = fopen(ui_path, "w"); if (!out) return;
+    for (int i = 0; i < n; i++) fputs(old[i], out);
+    fp = fopen(mine_path, "r"); if (fp) { while (fgets(l, sizeof l, fp)) fputs(l, out); fclose(fp); }
+    fclose(out); unlink(mine_path);
+}
+
 static int write_screen(const char *rules_path, const char *ledger, const char *ui_path, int cur_only_note) {
+    char mine[1100]; snprintf(mine, sizeof mine, "%s.dope", ui_path);
     State s; int bad = replay(ledger, &s);
-    char t[64], u[64], line[256]; FILE *fp = fopen(ui_path, "w"); if (!fp) return 0;
-    fprintf(fp, "# ui.txt written by dw_op screen (derived from the ledger; never edit)\n");
+    char t[64], u[64], line[256]; FILE *fp = fopen(mine, "w"); if (!fp) return 0;
     fprintf(fp, "line_day=day %ld of %ld\n", s.day, days_total());
     fprintf(fp, "line_city=%s\n", cities[s.loc].label);
     money(s.cash, t, sizeof t); money(s.debt, u, sizeof u);
@@ -302,7 +318,7 @@ static int write_screen(const char *rules_path, const char *ledger, const char *
     for (int i = 0; i < ngoods; i++) {
         long p = price_of(s.loc, i, s.day);
         fprintf(fp, "b_%d_label=  buy 1 %s ($%ld)  \nb_%d_verb=buy\nb_%d_arg=%s\n", n, goods[i].label, p, n, n, goods[i].id);
-        fprintf(fp, "s_%d_label=  sell 1 %s  \ns_%d_verb=sell\ns_%d_arg=%s\n", n, goods[i].label, n, n, goods[i].id);
+        { long sp = price_of(s.loc, i, s.day); fprintf(fp, "s_%d_label=  sell 1 %s ($%ld)  \ns_%d_verb=sell\ns_%d_arg=%s\n", n, goods[i].label, sp, n, n, goods[i].id); }
         n++;
     }
     fprintf(fp, "n_b=%d\nn_s=%d\n", n, n);
@@ -318,7 +334,7 @@ static int write_screen(const char *rules_path, const char *ledger, const char *
     fprintf(fp, "x_label=  brew pills (weed + coke)  \nx_show=%d\n", sim_mode() ? 1 : 0);
     fprintf(fp, "cur_only_note=%d\n", cur_only_note);
     fclose(fp);
-    (void)rules_path;
+    (void)rules_path; merge_screen(ui_path, mine);
     return 1;
 }
 
@@ -363,7 +379,16 @@ static int ui_main(int argc, char **argv) {
 }
 
 int main(int argc, char **argv) {
-    if (argc >= 2 && argv[1][0] == '/') return 0;   /* the phone projector launch (house, app dir): the screen is written on each action */
+    if (argc >= 2 && argv[1][0] == '/') {   /* the phone projector launch: write this app's lines into the window's ui.txt */
+        const char *inst = getenv("KHTPM_ARG3"); if (!inst || !*inst) return 0;
+        char rules[1100], ledger[1100], ui[1100]; char app[1024];
+        if (!app_dir(argv[0], app, sizeof app)) return 0;
+        snprintf(rules, sizeof rules, "%s/rules.pdl", app); snprintf(ledger, sizeof ledger, "%s/dope/ledger.txt", inst);
+        snprintf(ui, sizeof ui, "%s/.hq_manager/ui.txt", inst); mkdir(inst, 0755);
+        if (!load_rules(rules)) return 1;
+        return write_screen(rules, ledger, ui, 0) ? 0 : 1;
+    }
+
     if (argc >= 2 && (!strcmp(argv[1], "ui") || !strcmp(argv[1], "screen"))) {
         int rc = ui_main(argc, argv);
         if (rc >= 0) return rc;
