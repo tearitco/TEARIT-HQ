@@ -8,7 +8,7 @@
  *   ffmpeg -framerate 1 -i labeled/f%03d.png -c:v libx264 -pix_fmt yuv420p out.mp4
  *
  * Source of the numbers: the verified scratch ledger rows (VENTER, RIDE, VPOS 11 0 13 / 11 8 13 / 11 16 13),
- * and the walk cells of the MOVE rows. The EXIT at storey 4 is NOT in the ledger; it is drawn and must be
+ * and the walk cells of the MOVE rows. The EXIT at storey 4 is the LAND row (12,16,12) recorded by vox_op exit; the walk is 12,13 then 12,12. Labels must say so.
  * labelled as such in any caption. In-between heights (2, 4, ... 14) are interpolated, not recorded.
  * To reuse for another ride, change the WALK and HEIGHTS tables below (they are the only inputs).
  */
@@ -76,8 +76,8 @@ int main(int argc, char **argv) {
     clear(); draw_plan(1, 12, 14, 1); draw_section(0, 1, 0); snprintf(path, sizeof path, "%s/f%03d.ppm", dir, n++); ppm(path);
     /* ride: heights 0,2,4,...,16 (storey 0 to storey 4); the ledger has 0, 8, 16, the in-between heights are drawn */
     for (int y = 0; y <= 16; y += 2) { clear(); draw_plan(1, 12, 14, 0); draw_section(y, 1, 0); snprintf(path, sizeof path, "%s/f%03d.ppm", dir, n++); ppm(path); }
-    /* exit at storey 4: 3 frames, drawn (NOT in the ledger) */
-    for (int i = 0; i < 3; i++) { clear(); draw_plan(1, 12, 13 - i, 1); draw_section(16, 0, 0); snprintf(path, sizeof path, "%s/f%03d.ppm", dir, n++); ppm(path); }
+    /* exit at storey 4: 3 frames. The exit cell 12,16,12 is the LAND row written by vox_op exit (scratch ledger, verified). */
+    for (int i = 0; i < 3; i++) { clear(); draw_plan(1, 12, i == 0 ? 13 : 12, i == 2 ? 0 : 1); draw_section(16, 0, 0); snprintf(path, sizeof path, "%s/f%03d.ppm", dir, n++); ppm(path); }
     printf("%d frames\n", n);
     return 0;
 }
