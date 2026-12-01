@@ -449,6 +449,8 @@ static JSValue nb_perf_make_nav_entry(JSContext *ctx) {
     JS_SetPropertyStr(ctx, d, "type", JS_NewString(ctx, "navigate"));
     JS_SetPropertyStr(ctx, d, "redirectCount", JS_NewInt32(ctx, 0));
     JS_SetPropertyStr(ctx, d, "activationStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, d, "notRestoredReasons", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "criticalCHRestart", JS_NewFloat64(ctx, 0));
     JS_SetPropertyStr(ctx, d, "responseStatus", JS_NewInt32(ctx, 200));
     JS_SetPropertyStr(ctx, d, "deliveryType", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, d, "renderBlockingStatus", JS_NewString(ctx, "non-blocking"));
@@ -470,41 +472,42 @@ static JSValue nb_perf_get_mark_entries(JSContext *ctx, JSValueConst this_val,
     if (want_nav) {
         JS_SetPropertyUint32(ctx, a, k++, nb_perf_make_nav_entry(ctx));
     }
-    if (0 && want_res) { /* A/B: drop fake resource entry */
+    if (want_res) { /* realistic resource */
         JSValue e = JS_NewObject(ctx);
+        JSValue d = JS_NewObject(ctx);
         const char *href = g_href[0] ? g_href : "about:blank";
         char rname[512]; snprintf(rname, sizeof(rname), "%s", href);
         char *q = strchr(rname, '?'); if (q) *q = 0;
         size_t ln = strlen(rname);
         if (ln > 0 && rname[ln-1] == '/') snprintf(rname+ln, sizeof(rname)-ln, "favicon.ico");
         else snprintf(rname+ln, sizeof(rname)-ln, "/favicon.ico");
-        JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, rname));
-        JS_SetPropertyStr(ctx, e, "entryType", JS_NewString(ctx, "resource"));
-        JS_SetPropertyStr(ctx, e, "startTime", JS_NewFloat64(ctx, 23.4));
-        JS_SetPropertyStr(ctx, e, "duration", JS_NewFloat64(ctx, 44.4));
-        JS_SetPropertyStr(ctx, e, "initiatorType", JS_NewString(ctx, "link"));
-        JS_SetPropertyStr(ctx, e, "nextHopProtocol", JS_NewString(ctx, "h2"));
-        JS_SetPropertyStr(ctx, e, "workerStart", JS_NewFloat64(ctx, 0));
-        JS_SetPropertyStr(ctx, e, "redirectStart", JS_NewFloat64(ctx, 0));
-        JS_SetPropertyStr(ctx, e, "redirectEnd", JS_NewFloat64(ctx, 0));
-        JS_SetPropertyStr(ctx, e, "fetchStart", JS_NewFloat64(ctx, 23.4));
-        JS_SetPropertyStr(ctx, e, "domainLookupStart", JS_NewFloat64(ctx, 23.4));
-        JS_SetPropertyStr(ctx, e, "domainLookupEnd", JS_NewFloat64(ctx, 25.1));
-        JS_SetPropertyStr(ctx, e, "connectStart", JS_NewFloat64(ctx, 25.1));
-        JS_SetPropertyStr(ctx, e, "connectEnd", JS_NewFloat64(ctx, 34.5));
-        JS_SetPropertyStr(ctx, e, "secureConnectionStart", JS_NewFloat64(ctx, 28.2));
-        JS_SetPropertyStr(ctx, e, "requestStart", JS_NewFloat64(ctx, 34.5));
-        JS_SetPropertyStr(ctx, e, "responseStart", JS_NewFloat64(ctx, 56.7));
-        JS_SetPropertyStr(ctx, e, "responseEnd", JS_NewFloat64(ctx, 67.8));
-        JS_SetPropertyStr(ctx, e, "transferSize", JS_NewInt32(ctx, 1234));
-        JS_SetPropertyStr(ctx, e, "encodedBodySize", JS_NewInt32(ctx, 987));
-        JS_SetPropertyStr(ctx, e, "decodedBodySize", JS_NewInt32(ctx, 2048));
-        JS_SetPropertyStr(ctx, e, "serverTiming", JS_NewArray(ctx));
-        JS_SetPropertyStr(ctx, e, "responseStatus", JS_NewInt32(ctx, 200));
-        JS_SetPropertyStr(ctx, e, "deliveryType", JS_NewString(ctx, ""));
-        JS_SetPropertyStr(ctx, e, "renderBlockingStatus", JS_NewString(ctx, "non-blocking"));
-        JS_SetPropertyStr(ctx, e, "firstInterimResponseStart", JS_NewFloat64(ctx, 0));
-        JS_SetPropertyStr(ctx, e, "toJSON", JS_NewCFunction(ctx, nb_perf_tojson, "toJSON", 0));
+        JS_SetPropertyStr(ctx, d, "name", JS_NewString(ctx, rname));
+        JS_SetPropertyStr(ctx, d, "entryType", JS_NewString(ctx, "resource"));
+        JS_SetPropertyStr(ctx, d, "startTime", JS_NewFloat64(ctx, 23.4));
+        JS_SetPropertyStr(ctx, d, "duration", JS_NewFloat64(ctx, 44.4));
+        JS_SetPropertyStr(ctx, d, "initiatorType", JS_NewString(ctx, "link"));
+        JS_SetPropertyStr(ctx, d, "nextHopProtocol", JS_NewString(ctx, "h2"));
+        JS_SetPropertyStr(ctx, d, "workerStart", JS_NewFloat64(ctx, 0));
+        JS_SetPropertyStr(ctx, d, "redirectStart", JS_NewFloat64(ctx, 0));
+        JS_SetPropertyStr(ctx, d, "redirectEnd", JS_NewFloat64(ctx, 0));
+        JS_SetPropertyStr(ctx, d, "fetchStart", JS_NewFloat64(ctx, 23.4));
+        JS_SetPropertyStr(ctx, d, "domainLookupStart", JS_NewFloat64(ctx, 23.4));
+        JS_SetPropertyStr(ctx, d, "domainLookupEnd", JS_NewFloat64(ctx, 25.1));
+        JS_SetPropertyStr(ctx, d, "connectStart", JS_NewFloat64(ctx, 25.1));
+        JS_SetPropertyStr(ctx, d, "connectEnd", JS_NewFloat64(ctx, 34.5));
+        JS_SetPropertyStr(ctx, d, "secureConnectionStart", JS_NewFloat64(ctx, 28.2));
+        JS_SetPropertyStr(ctx, d, "requestStart", JS_NewFloat64(ctx, 34.5));
+        JS_SetPropertyStr(ctx, d, "responseStart", JS_NewFloat64(ctx, 56.7));
+        JS_SetPropertyStr(ctx, d, "responseEnd", JS_NewFloat64(ctx, 67.8));
+        JS_SetPropertyStr(ctx, d, "transferSize", JS_NewInt32(ctx, 1234));
+        JS_SetPropertyStr(ctx, d, "encodedBodySize", JS_NewInt32(ctx, 987));
+        JS_SetPropertyStr(ctx, d, "decodedBodySize", JS_NewInt32(ctx, 2048));
+        JS_SetPropertyStr(ctx, d, "serverTiming", JS_NewArray(ctx));
+        JS_SetPropertyStr(ctx, d, "responseStatus", JS_NewInt32(ctx, 200));
+        JS_SetPropertyStr(ctx, d, "deliveryType", JS_NewString(ctx, ""));
+        JS_SetPropertyStr(ctx, d, "renderBlockingStatus", JS_NewString(ctx, "non-blocking"));
+        JS_SetPropertyStr(ctx, d, "firstInterimResponseStart", JS_NewFloat64(ctx, 0));
+        JS_DefinePropertyValueStr(ctx, e, "__nb_data", d, JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
         nb_perf_set_proto(ctx, e, "PerformanceResourceTiming");
         JS_SetPropertyUint32(ctx, a, k++, e);
     }
@@ -1672,6 +1675,25 @@ static const char g_js_prelude[] =
 "  try{ if(typeof PerformanceObserver!=='undefined' && !PerformanceObserver.supportedEntryTypes) PerformanceObserver.supportedEntryTypes=['navigation','resource','paint','longtask']; }catch(e){}\n"
 "  /* ReadableStream prototype methods omitted: fake getReader/pipeThrough caused CF orchestrate hostname crash. */\n"
 "})();\n"
+"/* ---- safety: ensure URL/ReadableStream exist (prelude may have failed partially) ---- */\n"
+"(function(){try{\n"
+"  if(typeof URL==='undefined'){\n"
+"    var _nb_split=function(u,b){var s=String(u||'');if(!s)return{protocol:'',host:'',hostname:'',port:'',pathname:'/',search:'',hash:'',href:''};var m=s.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):\\/\\/([^\\/?#]*)([^?#]*)(\\?[^#]*)?(#.*)?$/);if(m){var host=m[2]||'',hp=host.split(':');return{protocol:m[1]+':',host:host,hostname:hp[0]||'',port:hp[1]||'',pathname:m[3]||'/',search:m[4]||'',hash:m[5]||'',href:s};}return{protocol:'',host:'',hostname:'',port:'',pathname:s,search:'',hash:'',href:s};};\n"
+"    var _URL=function(u,b){var p=_nb_split(u,b);this.protocol=p.protocol;this.host=p.host;this.hostname=p.hostname;this.port=p.port;this.pathname=p.pathname;this.search=p.search;this.hash=p.hash;this.href=p.href||(p.protocol?(p.protocol+'//'+p.host+p.pathname+p.search+p.hash):String(u||''));this.origin=p.protocol?(p.protocol+'//'+p.host):'null';try{this.searchParams=new URLSearchParams(this.search.replace(/^\\?/,''));}catch(e){this.searchParams={get:function(){return null;},has:function(){return false;},toString:function(){return '';}};}};\n"
+"    _URL.prototype.toString=function(){return this.href;};\n"
+"    _URL.prototype.toJSON=function(){return this.href;};\n"
+"    globalThis.URL=_URL;\n"
+"  }\n"
+"  if(typeof URL!=='undefined'){if(!URL.createObjectURL)URL.createObjectURL=function(){return 'blob:null/'+Math.random().toString(36).slice(2);}; if(!URL.revokeObjectURL)URL.revokeObjectURL=function(){};}\n"
+"  if(typeof ReadableStream==='undefined'){globalThis.ReadableStream=function ReadableStream(){};}\n"
+"  if(typeof ReadableStream!=='undefined'&&ReadableStream.prototype){\n"
+"    if(!ReadableStream.prototype.getReader)ReadableStream.prototype.getReader=function(){return{read:function(){return Promise.resolve({done:true,value:undefined});},releaseLock:function(){},cancel:function(){return Promise.resolve();},closed:Promise.resolve(undefined)};};\n"
+"    if(!ReadableStream.prototype.pipeThrough)ReadableStream.prototype.pipeThrough=function(ts){try{return(ts&&ts.readable)||this;}catch(e){return this;}};\n"
+"    if(!ReadableStream.prototype.pipeTo)ReadableStream.prototype.pipeTo=function(){return Promise.resolve();};\n"
+"  }\n"
+"  if(typeof WritableStream==='undefined'){globalThis.WritableStream=function WritableStream(){};}\n"
+"  if(typeof TransformStream==='undefined'){globalThis.TransformStream=function TransformStream(){};}\n"
+"}catch(e){}})();\n"
 "/* ---- setTimeout / setInterval / clearTimeout / clearInterval stubs ---- */\n"
 "/* The one-shot nb_js_eval process exits right after eval; there is no\n"
 " * event loop. Scripts that call setTimeout(fn,0) to defer work (common\n"
@@ -3424,6 +3446,21 @@ static void install_host(JSContext *ctx) {
     JS_SetPropertyStr(ctx, g, "name", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, g, "closed", JS_NewBool(ctx, 0));
     JS_SetPropertyStr(ctx, g, "length", JS_NewInt32(ctx, 0));
+
+    /* Safety: ensure URL/ReadableStream/pipeTo exist even if prelude is broken */
+    {
+        const char *safety =
+            "(function(){try{"
+            "if(typeof URL==='undefined'){var _nb_split=function(u,b){var s=String(u||'');var m=s.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):\\/\\/([^\\/?#]*)([^?#]*)(\\?[^#]*)?(#.*)?$/);if(m){var host=m[2]||'',hp=host.split(':');return{protocol:m[1]+':',host:host,hostname:hp[0]||'',port:hp[1]||'',pathname:m[3]||'/',search:m[4]||'',hash:m[5]||'',href:s};}return{protocol:'',host:'',hostname:'',port:'',pathname:s,search:'',hash:'',href:s};};"
+            "var _URL=function(u,b){var p=_nb_split(u,b);this.protocol=p.protocol;this.host=p.host;this.hostname=p.hostname;this.port=p.port;this.pathname=p.pathname;this.search=p.search;this.hash=p.hash;this.href=p.href||(p.protocol?(p.protocol+'//'+p.host+p.pathname+p.search+p.hash):String(u||''));this.origin=p.protocol?(p.protocol+'//'+p.host):'null';try{this.searchParams=new URLSearchParams(this.search.replace(/^\\?/,''));}catch(e){this.searchParams={get:function(){return null;},has:function(){return false;},toString:function(){return '';}};}};"
+            "_URL.prototype.toString=function(){return this.href;};_URL.prototype.toJSON=function(){return this.href;};globalThis.URL=_URL;}"
+            "if(typeof URL!=='undefined'){if(!URL.createObjectURL)URL.createObjectURL=function(){return 'blob:null/'+Math.random().toString(36).slice(2);};if(!URL.revokeObjectURL)URL.revokeObjectURL=function(){};}"
+            "if(typeof ReadableStream==='undefined'){globalThis.ReadableStream=function ReadableStream(){};}"
+            "if(typeof ReadableStream!=='undefined'&&ReadableStream.prototype){if(!ReadableStream.prototype.pipeTo)ReadableStream.prototype.pipeTo=function(){return Promise.resolve();};if(!ReadableStream.prototype.pipeThrough)ReadableStream.prototype.pipeThrough=function(ts){try{return(ts&&ts.readable)||this;}catch(e){return this;}};if(!ReadableStream.prototype.getReader)ReadableStream.prototype.getReader=function(){return{read:function(){return Promise.resolve({done:true,value:undefined});},releaseLock:function(){},cancel:function(){return Promise.resolve();},closed:Promise.resolve(undefined)};};}"
+            "}catch(e){}})();";
+        JSValue rv2 = JS_Eval(ctx, safety, strlen(safety), "<safety>", JS_EVAL_TYPE_GLOBAL);
+        JS_FreeValue(ctx, rv2);
+    }
 
     JS_FreeValue(ctx, g);
 }

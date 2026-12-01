@@ -105,6 +105,8 @@ static void nb_po_push_navigation(JSContext *ctx, NbPoObserver *o) {
     JS_SetPropertyStr(ctx, d, "type", JS_NewString(ctx, "navigate"));
     JS_SetPropertyStr(ctx, d, "redirectCount", JS_NewInt32(ctx, 0));
     JS_SetPropertyStr(ctx, d, "activationStart", JS_NewFloat64(ctx, 0));
+    JS_SetPropertyStr(ctx, d, "notRestoredReasons", JS_NULL);
+    JS_SetPropertyStr(ctx, d, "criticalCHRestart", JS_NewFloat64(ctx, 0));
     JS_SetPropertyStr(ctx, d, "responseStatus", JS_NewInt32(ctx, 200));
     JS_SetPropertyStr(ctx, d, "deliveryType", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, d, "renderBlockingStatus", JS_NewString(ctx, "non-blocking"));
@@ -318,7 +320,7 @@ static JSValue nb_po_observe(JSContext *ctx, JSValueConst this_val, int argc, JS
     }
     int pushed = 0;
     if (o->uses_navigation) { nb_po_push_navigation(ctx, o); pushed = 1; }
-    if (0 && o->uses_resource) { nb_po_push_resource(ctx, o); pushed = 1; } /* A/B: drop fake resource */
+    if (o->uses_resource) { nb_po_push_resource(ctx, o); pushed = 1; }
     if (pushed) { nb_po_schedule(ctx, o); nb_po_flush(ctx, o); o->scheduled = 0; }
     return JS_UNDEFINED;
 }
