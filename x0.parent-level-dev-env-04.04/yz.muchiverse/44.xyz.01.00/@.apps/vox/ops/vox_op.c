@@ -393,6 +393,31 @@ static int v_move(W *w, FILE *L, const char *an, int x, int y, int z) {
     else if (!actor(w, an, 1)) return 2;
     char *o = OBUF; snprintf(o, OBZ, "MOVE | %s | %d | %d | %d\n", an, x, y, z); adv(o, w->turn, tm, "move"); commit(L, o); fprintf(OUT, "at=%d,%d,%d\n", x, y, z); return 0;
 }
+/* vpath <actor> <x> <y> <z> (2026-12-01, a reusable walk): breadth-first search over walkable cells (air with solid ground below, one cell up or down per step) inside a box around the actor and the target, then one MOVE row per step through v_move. Refused 19 when no route exists in the box; the search runs before any row is written, so a missing route writes nothing. */
+static int v_path(W *w, FILE *L, const char *an, int tx, int ty, int tz) {
+    Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
+    if (!inb(tx, ty, tz) || solid_at(w, tx, ty, tz)) { fprintf(stderr, "refused: target is solid or out of bounds\n"); return 18; }
+    int x0 = (a->x < tx ? a->x : tx) - 6, x1 = (a->x > tx ? a->x : tx) + 6, z0 = (a->z < tz ? a->z : tz) - 6, z1 = (a->z > tz ? a->z : tz) + 6;
+    int ymax = (a->y > ty ? a->y : ty) + 3; int W2 = x1 - x0 + 1, D2 = z1 - z0 + 1, HH = ymax + 1;
+    long N = (long)W2 * D2 * HH; int *prev = malloc(sizeof(int) * N); int *q = malloc(sizeof(int) * N);
+    if (!prev || !q) { free(prev); free(q); return 19; }
+    for (long i = 0; i < N; i++) prev[i] = -2;
+    long start = ((long)(a->x - x0) * D2 + (a->z - z0)) * HH + a->y, goal = ((long)(tx - x0) * D2 + (tz - z0)) * HH + ty;
+    int h = 0, t = 0, found = 0; q[t++] = (int)start; prev[start] = -1;
+    static const int dxs[4] = { 1, -1, 0, 0 }, dzs[4] = { 0, 0, 1, -1 };
+    while (h < t && !found) { long cur = q[h++]; int y = (int)(cur % HH); long rr = cur / HH; int z = (int)(rr % D2) + z0, x = (int)(rr / D2) + x0;
+        for (int k = 0; k < 4 && !found; k++) for (int dy = -1; dy <= 1 && !found; dy++) {
+            int nx = x + dxs[k], nz = z + dzs[k], ny = y + dy;
+            if (nx < x0 || nx > x1 || nz < z0 || nz > z1 || ny < 0 || ny > ymax) continue;
+            if (solid_at(w, nx, ny, nz) || !solid_at(w, nx, ny - 1, nz)) continue;
+            long id = ((long)(nx - x0) * D2 + (nz - z0)) * HH + ny; if (prev[id] != -2) continue;
+            prev[id] = (int)cur; q[t++] = (int)id; if (id == goal) found = 1; } }
+    if (!found) { free(prev); free(q); fprintf(stderr, "refused: no route within the search box\n"); return 19; }
+    long chain[4096]; int n = 0; long at = goal; while (at >= 0 && n < 4096) { chain[n++] = at; at = prev[at]; }
+    int rc = 0;
+    for (int i = n - 2; i >= 0 && rc == 0; i--) { long rr = chain[i]; int y = (int)(rr % HH); rr /= HH; int z = (int)(rr % D2) + z0, x = (int)(rr / D2) + x0; rc = v_move(w, L, an, x, y, z); }
+    free(prev); free(q); return rc;
+}
 static int v_mine(W *w, FILE *L, const char *an, const char *tool, int x, int y, int z) {
     int reach = R("reach"), tm = R("turns_mine"), smax = R("stack_max"); if (!word_ok(an) || !word_ok(tool)) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
@@ -1078,6 +1103,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "ride") && ac == 1) r = v_ride(&w, L, av[0]);
     else if (!strcmp(v, "hit") && ac == 2) r = v_hit(&w, L, av[0], atol(av[1]));
     else if (!strcmp(v, "vlift") && ac == 3) r = v_vlift(&w, L, av[0], av[1], atoi(av[2]));
+    else if (!strcmp(v, "vpath") && ac == 4) r = v_path(&w, L, av[0], atoi(av[1]), atoi(av[2]), atoi(av[3]));   /* vpath: walk to a cell by a route */
     else if (!strcmp(v, "shootveh") && ac == 3) r = v_shootveh(&w, L, av[0], av[1], av[2]);
     else if (!strcmp(v, "refuel") && ac == 2) r = v_refuel(&w, L, av[0], atoi(av[1]));
     else if (!strcmp(v, "exit") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->rveh[0]) { fprintf(stderr, "refused: you are not in a car\n"); r = 30; } else r = v_vexit(&w, L, av[0], a->rveh); }

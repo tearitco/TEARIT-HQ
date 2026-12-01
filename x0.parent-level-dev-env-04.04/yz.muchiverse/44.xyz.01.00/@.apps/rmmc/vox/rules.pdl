@@ -203,3 +203,16 @@ MODEL | cabin | 3 | 3 | 3
 PANEL | cabin | 2 | 1 | 0 | 0
 PANEL | cabin | 2 | 1 | 1 | 1
 PANEL | cabin | 2 | 1 | 2 | 2
+
+# D216 (2026-12-01): the elevator cabin lift keys and its part, engine, seat and door rows (vox_op vlift)
+RULE | veh_lift_x | 11
+RULE | veh_lift_z | 13
+RULE | veh_storeys | 5
+RULE | veh_storey_h | 4
+PART | cabin | chassis | chassis | steel | 60 | -
+PART | cabin | engine | engine | iron | 25 | -
+PART | cabin | door_l | door | alloy | 25 | -
+PART | cabin | seat_r | seat | fabric | 60 | -
+ENGINE | cabin | engine | 0 | 0
+SEAT | cabin | passenger | seat_r | 1 | 1 | door_l | passenger
+DOOR | cabin | door_l | l | -
