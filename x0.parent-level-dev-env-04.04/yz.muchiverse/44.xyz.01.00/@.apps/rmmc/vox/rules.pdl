@@ -197,3 +197,9 @@ RULE | veh_glass_plane | 0
 RULE | veh_wheel_r_car | 330000
 RULE | veh_wheel_r_moto | 300000
 RULE | veh_wheel_r_plane | 400000
+
+# D215 (2026-12-01): the elevator cabin: 3 x 3 x 3 cells; panel buttons on the front face, one per floor (height 0 = floor 0, 1 = floor 1, 2 = floor 2)
+MODEL | cabin | 3 | 3 | 3
+PANEL | cabin | 2 | 1 | 0 | 0
+PANEL | cabin | 2 | 1 | 1 | 1
+PANEL | cabin | 2 | 1 | 2 | 2
