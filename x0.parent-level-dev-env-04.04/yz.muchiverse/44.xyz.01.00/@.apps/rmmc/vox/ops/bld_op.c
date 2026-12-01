@@ -62,7 +62,14 @@ static int cmd_gen(const char *d, long seed) {
     if (shx >= 0 && shz >= 0) { int sx = ox + shx, sz = oz + shz; int hw = (rule_or("shaft_w", 1) - 1) / 2;   /* shaft_w (2026-12-01): the cabin is 3 x 3 cells, so the shaft can be a w x w box centred on the cell; absent or 1 = the one-cell column, byte-identical */
       int inside = sx - hw > ox && sx + hw < ox + W - 1 && sz - hw > oz && sz + hw < oz + D - 1;
       for (int qx = sx - hw; qx <= sx + hw && inside; qx++) for (int qz = sz - hw; qz <= sz + hw; qz++) if (qx >= cx && qx <= cx + 1 && qz >= cz && qz <= cz + H) inside = 0;
-      if (inside) B(sx - hw, 1, sz - hw, sx + hw, S * H - 1, sz + hw, "air"); else fprintf(stderr, "bld_op: shaft skipped (on the outer wall or the stair core)\n"); } }
+      if (inside) B(sx - hw, 1, sz - hw, sx + hw, S * H - 1, sz + hw, "air"); else fprintf(stderr, "bld_op: shaft skipped (on the outer wall or the stair core)\n");
+      /* shaft_glass (2026-12-01, original glass-elevator spec): glass walls around the shaft, the ground door column kept open, and shaft_open_roof opens the roof over it. Absent = byte-identical. */
+      if (inside && rule_or("shaft_glass", 0)) { int gx0 = sx - hw - 1, gz0 = sz - hw - 1, gz1 = sz + hw + 1, top = S * H - 1;
+        B(gx0, 1, gz0, sx + hw, top, gz0, "glass"); B(gx0, 1, gz1, sx + hw, top, gz1, "glass"); B(gx0, 1, gz0, gx0, top, gz1, "glass");   /* the east side is the stair core (x sx+hw+1): not glassed, the stairs stay */
+        B(sx, 1, gz0, sx, 2, gz0, "air");
+        if (rule_or("shaft_open_roof", 0)) B(sx - hw, S * H, sz - hw, sx + hw, S * H, sz + hw, "air"); }
+      /* shaft_landing (2026-12-01): one floor cell beside the shaft on the TOP storey, so the cabin door has ground to step onto: brick at y (top floor - 1), air above it. Absent = byte-identical. */
+      if (inside && rule_or("shaft_landing", 0)) { int lz = sz - hw - 1, ly = (S - 1) * H; B(sx, ly - 1, lz, sx, ly - 1, lz, "brick"); B(sx, ly, lz, sx, ly + 1, lz, "air"); } } }
   if (mshaped) { B(ox, 2, oz + 4, ox, 2, oz + 4, "glass"); fprintf(o, "SHAPE|%d|%d|%d|7\n", ox, 2 + oy, oz + 4); }   /* D198: the mirror cell, x = ox (the west wall), y = 2 above the storey-0 floor, z = oz + 4 */
   B(dx, 1, oz, dx, 2, oz, "door_closed"); fprintf(o, "DOOR|%d|%d|%d\nDOOR|%d|%d|%d\n", dx, 1 + oy, oz, dx, 2 + oy, oz);
   for (int s = 0; s < S; s++) { int z = oz + 2 + (int)(mix((uint64_t)seed * 2654435761ULL + 977 + s) % (uint64_t)(D - 4)); B(ox + W - 1, s * H + 2, z, ox + W - 1, s * H + 2, z, "glass"); fprintf(o, "WINDOW|%d|%d|%d\n", ox + W - 1, s * H + 2 + oy, z); if (wshaped) fprintf(o, "SHAPE|%d|%d|%d|6\n", ox + W - 1, s * H + 2 + oy, z); }   /* D197: shape 6 = a see-through glass cell for the engine */

@@ -22,3 +22,6 @@ RULE|mirror_shape|1
 RULE|shaft_dx|2
 RULE|shaft_dz|4
 RULE|shaft_w|3
+RULE|shaft_landing|1   # 2026-12-01: a landing cell beside the shaft on the top storey, so the cabin door has a floor to stand on (exit)
+RULE|shaft_glass|1   # 2026-12-01: glass walls around the elevator shaft (the original glass-elevator spec); the east side is the stair core, not glassed
+RULE|shaft_open_roof|1   # 2026-12-01: the roof over the shaft is open, so the cabin can be seen from outside
