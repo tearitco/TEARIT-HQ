@@ -679,6 +679,63 @@ static JSValue nb_dom_getElementsByClassName(JSContext *ctx, JSValueConst this_v
     JS_FreeCString(ctx, owned);
     return arr;
 }
+static void collect_name_into(JSContext *ctx, NbNode *n, const char *name, JSValue arr, int *i) {
+    if (!n) return;
+    if (n->tag && n->tag[0] && n->tag[0] != '#') {
+        const char *nv = nb_attr_get(n, "name");
+        if (nv && strcmp(nv, name) == 0) {
+            JS_DefinePropertyValueUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, n),
+                JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
+        }
+    }
+    for (const NbNode *c = n->first_child; c; c = c->next_sibling)
+        collect_name_into(ctx, (NbNode *)c, name, arr, i);
+}
+static JSValue nb_live_refresh_name(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue rv = JS_GetPropertyStr(ctx, this_val, "__nb_live_root");
+    NbNode *root = NULL;
+    if (JS_IsNull(rv) || JS_IsUndefined(rv)) root = g_dom_root;
+    else if (JS_IsObject(rv)) root = get_node(ctx, rv);
+    JS_FreeValue(ctx, rv);
+    JSValue tv = JS_GetPropertyStr(ctx, this_val, "__nb_live_name");
+    const char *name = JS_IsString(tv) ? JS_ToCString(ctx, tv) : NULL;
+    JSValue oldlv = JS_GetPropertyStr(ctx, this_val, "length");
+    uint32_t oldlen = 0; JS_ToUint32(ctx, &oldlen, oldlv); JS_FreeValue(ctx, oldlv);
+    for (uint32_t k = 0; k < oldlen; k++) { JSAtom ak = JS_NewAtomUInt32(ctx, k); JS_DeleteProperty(ctx, this_val, ak, 0); JS_FreeAtom(ctx, ak); }
+    int i = 0;
+    if (root && name && *name) {
+        for (NbNode *c = root->first_child; c; c = c->next_sibling)
+            collect_name_into(ctx, c, name, (JSValue)this_val, &i);
+    }
+    JS_FreeCString(ctx, name); JS_FreeValue(ctx, tv);
+    nb_list_set_length(ctx, (JSValue)this_val, (uint32_t)i);
+    nb_hc_add_named_props(ctx, (JSValue)this_val);
+    return JS_UNDEFINED;
+}
+static JSValue nb_make_live_name(JSContext *ctx, JSValue arr, JSValue root, const char *name) {
+    JS_SetPropertyStr(ctx, arr, "__nb_live_root", JS_DupValue(ctx, root));
+    if (name) JS_SetPropertyStr(ctx, arr, "__nb_live_name", JS_NewString(ctx, name));
+    else JS_SetPropertyStr(ctx, arr, "__nb_live_name", JS_NULL);
+    JS_SetPropertyStr(ctx, arr, "__nb_live_refresh", JS_NewCFunction(ctx, nb_live_refresh_name, "__nb_live_refresh", 0));
+    return nb_live_wrap_proxy(ctx, arr);
+}
+static JSValue nb_dom_getElementsByName(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    char *owned = NULL;
+    const char *name = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    JSValue arr = JS_NewObject(ctx);
+    int i = 0;
+    if (g_dom_root && name && *name) {
+        for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling)
+            collect_name_into(ctx, (NbNode *)c, name, arr, &i);
+    }
+    nb_list_set_length(ctx, arr, (uint32_t)i);
+    nb_list_proto(ctx, arr, "NodeList");
+    nb_hc_add_named_props(ctx, arr);
+    arr = nb_make_live_name(ctx, arr, JS_NULL, name);
+    JS_FreeCString(ctx, owned);
+    return arr;
+}
 static JSValue nb_dom_head(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     if (!g_dom_root) return JS_NULL;
     NbNode *head = find_tag_first(g_dom_root, "head");

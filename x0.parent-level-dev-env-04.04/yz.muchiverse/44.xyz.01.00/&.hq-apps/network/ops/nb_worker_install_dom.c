@@ -53,6 +53,7 @@ static void install_dom(JSContext *ctx) {
             JS_FreeAtom(ctx, nm);
         }
         JS_SetPropertyStr(ctx, doc, "getElementsByClassName", JS_NewCFunction(ctx, nb_dom_getElementsByClassName, "getElementsByClassName", 1));
+        JS_SetPropertyStr(ctx, doc, "getElementsByName", JS_NewCFunction(ctx, nb_dom_getElementsByName, "getElementsByName", 1));
         {
             JSAtom nm = JS_NewAtom(ctx, "documentElement");
             JS_DefinePropertyGetSet(ctx, doc, nm, JS_NewCFunction(ctx, nb_dom_documentElement, "get documentElement", 0), JS_UNDEFINED,

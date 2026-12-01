@@ -5,6 +5,13 @@
     JS_SetPropertyStr(ctx, Dp, "append", JS_NewCFunction(ctx, nb_el_append_js, "append", 0));
     JS_SetPropertyStr(ctx, Dp, "prepend", JS_NewCFunction(ctx, nb_el_prepend_js, "prepend", 0));
     JS_SetPropertyStr(ctx, Dp, "replaceChildren", JS_NewCFunction(ctx, nb_el_replaceChildren_js, "replaceChildren", 0));
+    JS_SetPropertyStr(ctx, Dp, "querySelector", JS_NewCFunction(ctx, nb_dom_querySelector, "querySelector", 1));
+    JS_SetPropertyStr(ctx, Dp, "querySelectorAll", JS_NewCFunction(ctx, nb_dom_querySelectorAll, "querySelectorAll", 1));
+    JS_SetPropertyStr(ctx, Dp, "getElementById", JS_NewCFunction(ctx, nb_dom_getElementById, "getElementById", 1));
+    JS_SetPropertyStr(ctx, Dp, "getElementsByTagName", JS_NewCFunction(ctx, nb_dom_getElementsByTagName, "getElementsByTagName", 1));
+    JS_SetPropertyStr(ctx, Dp, "getElementsByTagNameNS", JS_NewCFunction(ctx, nb_dom_getElementsByTagNameNS, "getElementsByTagNameNS", 2));
+    JS_SetPropertyStr(ctx, Dp, "getElementsByClassName", JS_NewCFunction(ctx, nb_dom_getElementsByClassName, "getElementsByClassName", 1));
+    JS_SetPropertyStr(ctx, Dp, "getElementsByName", JS_NewCFunction(ctx, nb_dom_getElementsByName, "getElementsByName", 1));
     JS_SetPropertyStr(ctx, Df, "prototype", JS_DupValue(ctx, Dp));
     JSValue Ap = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, Ap, "constructor", JS_DupValue(ctx, Af));
