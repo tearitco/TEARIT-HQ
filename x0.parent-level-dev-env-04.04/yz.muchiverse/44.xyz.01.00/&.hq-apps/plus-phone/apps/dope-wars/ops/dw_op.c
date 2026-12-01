@@ -124,8 +124,8 @@ static long price_of(int ci, int gi, long day) {
     long swing = R("price_swing_pct", 30);
     long factor = 100 - swing + (long)(hkey(ci, gi, day, 1) % (uint64_t)(2 * swing + 1));
     long p = goods[gi].base * cities[ci].pct / 100 * factor / 100;
-    /* sim mode: a seeded market shock, per city, good and day (a spike or a glut), derived not stored */
-    if (sim_mode() && (long)(hkey(ci, gi, day, 3) % 100) < R("shock_odds_pct", 0))
+    /* a seeded market shock, per city, good and day (a spike or a glut), derived not stored; the same in both modes */
+    if ((long)(hkey(ci, gi, day, 3) % 100) < R("shock_odds_pct", 0))
         p = p * (hkey(ci, gi, day, 4) & 1 ? R("shock_up_pct", 150) : R("shock_down_pct", 60)) / 100;
     return p;
 }

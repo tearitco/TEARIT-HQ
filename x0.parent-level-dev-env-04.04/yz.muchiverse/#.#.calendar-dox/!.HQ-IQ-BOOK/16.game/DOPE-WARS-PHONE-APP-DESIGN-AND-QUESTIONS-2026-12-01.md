@@ -81,3 +81,7 @@ Status: DESIGN ONLY. Nothing is built. The owner asked for a document and questi
 - **Second recipe (chemistry):** Tabs from Coke and Heroin, lab cost 90 (`RECIPE | tabs | coke | heroin | 90`). RAN: $1000 - Coke 159 - Heroin 446 - lab 90 = $305, one Tabs in the bag. A pair with no recipe is refused.
 - **Tests:** `dope_wars_sim` 26/26 (the shock and a negative control with shocks off, which gives 37 where the shock gives 55; the tabs brew and its refusal). `dope_wars` 18/18 and `dope_wars_screen` 12/12 (updated for the new good and recipe counts).
 - **Not built:** shocks on the phone screen (the screen shows the price, which already includes the shock); a screen for brewing tabs; the chemistry beyond two recipes.
+
+## 12. Market shocks in both modes (2026-12-01, RAN)
+- The shocks from section 11 were sim-only. They now apply in classic too: the same rule (`shock_odds_pct` 20, spike 150, glut 60), with no mode check. Classic SF Weed on day 5 is 55 (it was 37).
+- Harness: `dope_wars` 22/22 (a classic shock check and a negative control at 37), `dope_wars_sim` 26/26, `dope_wars_screen` 15/15.

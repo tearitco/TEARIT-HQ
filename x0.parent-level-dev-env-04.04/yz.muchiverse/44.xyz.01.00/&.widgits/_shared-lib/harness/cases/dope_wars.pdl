@@ -9,12 +9,20 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/dw_op.+x | $H
 EXPECT_EXIT | 0 | fixture: dw_op compiles with -Werror
 RUN | $T/dw_op.+x | show | $T/rules.pdl
 EXPECT_OUT | cities=3 goods=5 recipes=2 rules=17 days=30 mode=classic | the rules are read from the rules file
+RUN | $T/dw_op.+x | price | $T/rules.pdl | sf_dogpatch | weed | 5
+EXPECT_OUT | 55 | MARKET SHOCK IN CLASSIC: on day 5 the weed price in SF spikes (37 base x 150 percent), as in sim mode
+RUN | cp | $T/rules.pdl | $T/off.pdl
+EXPECT_EXIT | 0 | the copy of the classic rules for the negative control
+RUN | sed | -i | s/^RULE \p shock_odds_pct \p 20$/RULE \p shock_odds_pct \p 0/ | $T/off.pdl
+EXPECT_EXIT | 0 | SABOTAGE: shock odds zero in the copy
+RUN | $T/dw_op.+x | price | $T/off.pdl | sf_dogpatch | weed | 5
+EXPECT_OUT | 37 | NEGATIVE CONTROL: without shocks the classic price is 37, so the shock is what the 55 measures
 RUN | $T/dw_op.+x | price | $T/rules.pdl | sf_dogpatch | weed | 1
 EXPECT_OUT | 34 | the price of weed in SF on day 1 (base 40 x 90 percent x the day's swing)
 RUN | $T/dw_op.+x | price | $T/rules.pdl | sf_dogpatch | weed | 5
-EXPECT_OUT | 37 | a different day, a different swing from the same seed
+EXPECT_OUT | 55 | a different day, a different swing from the same seed (the day-5 shock, see the check below)
 RUN | $T/dw_op.+x | price | $T/rules.pdl | sf_dogpatch | weed | 5
-EXPECT_OUT | 37 | DETERMINISM: the same input gives the same price (run twice)
+EXPECT_OUT | 55 | DETERMINISM: the same input gives the same price (run twice)
 RUN | $T/dw_op.+x | price | $T/rules.pdl | new_york | heroin | 2
 EXPECT_OUT | 538 | New York heroin on day 2: base 400 x 115 percent x the swing
 RUN | $T/dw_op.+x | replay | $T/rules.pdl | $T/l.txt
