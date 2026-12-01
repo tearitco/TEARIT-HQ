@@ -240,6 +240,6 @@ VBODY | plane | wheel_ml   | 28 | -6 | 0 | 40 | -1 | 11 | 20 20 20
 VBODY | plane | wheel_mr   | 28 | 64 | 0 | 40 | 69 | 11 | 20 20 20
 
 # D211w (2026-12-01): the wheel RADIUS of each model, in micrometres (WHEELR | model | radius_um). A real car wheel is about 0.33 m; the bike's about 0.30 m; the plane's gear about 0.40 m. Distance per turn is 2 pi r (about 2.07 m for the car). These are the numbers the physics will read for the turn of a wheel (not wired into the drive yet: the drive still uses grip and rolling numbers).
-WHEELR | car | 330000
-WHEELR | moto | 300000
-WHEELR | plane | 400000
+RULE | veh_wheel_r_car | 330000
+RULE | veh_wheel_r_moto | 300000
+RULE | veh_wheel_r_plane | 400000

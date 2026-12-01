@@ -58,7 +58,7 @@ typedef struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } Box;
 #define MAXF 512
 typedef struct { int x, y, z, start; } Ent;   /* a burning cell or a flowing-water cell: where it is and the TURN it began */
 #define MAXV 4
-typedef struct { char id[NM], model[NM]; int x, y, z, cd; char dir; long v, rem; int dst[8]; long fuel; long alt, vr, vt, down; int pitch, fst; } Veh;   /* a vehicle of the fold (D178): cell of the rear-left corner, heading, speed (um/s), the sub-cell remainder (um), the turn cooldown, door states (0 locked, 1 closed, 2 open) */
+typedef struct { char id[NM], model[NM]; int x, y, z, cd; char dir; long v, rem; int dst[8]; long fuel; long alt, vr, vt, down; int pitch, fst; long odo; } Veh;   /* D212w: odo = the distance driven (um), a derived VODO row */   /* a vehicle of the fold (D178): cell of the rear-left corner, heading, speed (um/s), the sub-cell remainder (um), the turn cooldown, door states (0 locked, 1 closed, 2 open) */
 typedef struct { Actor a[MAXA]; int na; Veh v[MAXV]; int nv; Cell c[MAXC]; int nc; Dmg d[MAXC]; int nd; int turn; Ent fire[MAXF]; int nf; Ent flow[MAXF]; int nfl; char bdo[64]; } W;   /* bdo = open state of each building DOOR cell (D181), folded from BDOOR rows */
 
 static FILE *OUT; /* stdout, or /dev/null while verify and replay re-run verbs */
@@ -290,6 +290,7 @@ static void fold_rows(W *w, FILE *L) {   /* the row loop alone: folds from L's C
         else if (n >= 3 && !strcmp(f[0], "VEXIT")) { Actor *a = actor(w, f[1], 1); Veh *v = veh_find(w, f[2]); Seatd *s = v && a ? seat_find(v->model, a->rseat) : NULL; int di = s ? door_idx(v->model, s->door) : -1;
             if (di >= 0) { v->dst[door_slot(v->model, di)] = 2; } /* getting out opens the door by itself */
             if (a) { a->rveh[0] = 0; a->rseat[0] = 0; } }
+        else if (n >= 3 && !strcmp(f[0], "VODO")) { Veh *v = veh_find(w, f[1]); if (v) v->odo = atol(f[2]); }
         else if (n >= 9 && !strcmp(f[0], "VPOS")) { Veh *v = veh_find(w, f[1]); if (v) { v->x = atoi(f[2]); v->y = atoi(f[3]); v->z = atoi(f[4]); v->dir = f[5][0]; v->v = atol(f[6]); v->rem = atol(f[7]); v->cd = atoi(f[8]); } }
         else if (n >= 4 && !strcmp(f[0], "VFUEL")) { Actor *a = actor(w, f[1], 1); Veh *v = veh_find(w, f[2]); int *c = a ? bag(a, "fuel", 0) : NULL; if (c) *c -= atoi(f[3]); if (v) v->fuel += atol(f[3]) * tank_pi(v->model); }
         else if (n >= 8 && !strcmp(f[0], "VFLY")) { Veh *v = veh_find(w, f[1]); if (v) { v->alt = atol(f[2]); v->vr = atol(f[3]); v->vt = atol(f[4]); v->down = atol(f[5]); v->pitch = atoi(f[6]); v->fst = atoi(f[7]); } }   /* D207: derived, the flight state after a drive row of a rocket */   /* D202: refuelling moves bag items into the tank */
@@ -787,9 +788,10 @@ static int v_vdrive(W *w, FILE *L, const char *an, int thr, const char *steer, i
     int fx, fz; dvec(t.dir, &fx, &fz); int sgn = cells < 0 ? -1 : 1, moved = 0;
     for (int k = 0; k < (cells < 0 ? -cells : cells); k++) { int nx = t.x + sgn * fx, nz = t.z + sgn * fz, ny;
         if (!fp_place(w, md, nx, t.y, nz, t.dir, &ny)) { t.v = 0; t.rem = 0; words = " blocked"; break; } t.x = nx; t.y = ny; t.z = nz; moved++; }
+    t.odo += (long)moved * 1000000;   /* D212w: one cell is one metre */
     if (t.cd > 0) t.cd--;
     char *o = OBUF; snprintf(o, OBZ, "VDRIVE | %s | %s | %d | %s | %d\n", an, t.id, thr, steer, brake);
-    ap(o, "VPOS | %s | %d | %d | %d | %c | %ld | %ld | %d\n", t.id, t.x, t.y, t.z, t.dir, t.v, t.rem, t.cd); if (burn) ap(o, "VBURN | %s | %ld\n", t.id, t.fuel);
+    ap(o, "VPOS | %s | %d | %d | %d | %c | %ld | %ld | %d\n", t.id, t.x, t.y, t.z, t.dir, t.v, t.rem, t.cd); ap(o, "VODO | %s | %ld\n", t.id, t.odo); if (burn) ap(o, "VBURN | %s | %ld\n", t.id, t.fuel);
     Veh keep = *v0; *v0 = t; ride_rows(w, v0, o); *v0 = keep;   /* the rider rows use the NEW position; the fold in w is put back (the verb never edits the fold) */
     if (g_ofl) { fprintf(stderr, "refused: too many rows\n"); return 21; }
     commit(L, o); fprintf(OUT, "at=%d,%d,%d dir=%c speed_um=%ld moved=%d%s\n", t.x, t.y, t.z, t.dir, t.v, moved, words); return 0;
@@ -801,6 +803,8 @@ static void v_derive(const char *model) {
 static int v_vstate(W *w, const char *vid) {
     Veh *v = veh_find(w, vid); if (!v) { fprintf(stderr, "unknown vehicle\n"); return 13; } VM m = veh_model(v->model);
     fprintf(OUT, "vehicle=%s model=%s at=%d,%d,%d dir=%c speed_um=%ld rem_um=%ld cd=%d mass_g=%ld top_um=%ld doors=", v->id, v->model, v->x, v->y, v->z, v->dir, v->v, v->rem, v->cd, m.mass, veh_top_um(&m));
+    { char key[64]; snprintf(key, sizeof key, "veh_wheel_r_%s", v->model); long r = R0(key); if (r > 0) { long circ = 2L * 314159 * r / 100000;   /* D212w: the wheel turns = odo / (2 pi r), in thousandths */
+        fprintf(OUT, "\nwheel_r_um=%ld odo_um=%ld turns_milli=%ld\n", r, v->odo, circ > 0 ? v->odo * 1000 / circ : 0); } }
     int first = 1; for (int i = 0; i < ndr; i++) if (!strcmp(DR[i].model, v->model)) { fprintf(OUT, "%s%s:%s", first ? "" : ",", DR[i].id, dstate_name(v->dst[door_slot(v->model, i)])); first = 0; }
     fputs(" seats=", OUT); first = 1;
     for (int i = 0; i < nsd; i++) if (!strcmp(SD[i].model, v->model)) { const char *who = "-"; for (int k = 0; k < w->na; k++) if (!strcmp(w->a[k].rveh, v->id) && !strcmp(w->a[k].rseat, SD[i].id)) who = w->a[k].name;
@@ -841,7 +845,7 @@ static int is_intent(const char *s) {
 }
 static int is_derived(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
-    return n >= 2 && (!strcmp(f[0], "HIT") || !strcmp(f[0], "VBURN") || !strcmp(f[0], "VFLY") || !strcmp(f[0], "IGNITE") || !strcmp(f[0], "SPREAD") || !strcmp(f[0], "BURNOUT") || !strcmp(f[0], "EXTING") || !strcmp(f[0], "WATER") || !strcmp(f[0], "FLOW") || !strcmp(f[0], "DRY") || !strcmp(f[0], "MINE") || !strcmp(f[0], "DROP") || !strcmp(f[0], "DAY") || !strcmp(f[0], "SPAWNPOINT") || !strcmp(f[0], "VPOS") || !strcmp(f[0], "RIDE") || !strcmp(f[0], "LAND") || (!strcmp(f[0], "TURN") && n >= 3));
+    return n >= 2 && (!strcmp(f[0], "HIT") || !strcmp(f[0], "VODO") || !strcmp(f[0], "VBURN") || !strcmp(f[0], "VFLY") || !strcmp(f[0], "IGNITE") || !strcmp(f[0], "SPREAD") || !strcmp(f[0], "BURNOUT") || !strcmp(f[0], "EXTING") || !strcmp(f[0], "WATER") || !strcmp(f[0], "FLOW") || !strcmp(f[0], "DRY") || !strcmp(f[0], "MINE") || !strcmp(f[0], "DROP") || !strcmp(f[0], "DAY") || !strcmp(f[0], "SPAWNPOINT") || !strcmp(f[0], "VPOS") || !strcmp(f[0], "RIDE") || !strcmp(f[0], "LAND") || (!strcmp(f[0], "TURN") && n >= 3));
 }
 static W g_replay_w;   /* the one running fold of a replay (D151); zero at program start, cleared again here for a second replay */
 static int replay_into(FILE *src, FILE *dst) {

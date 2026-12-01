@@ -27,11 +27,11 @@ RUN | grep | -c | -F | \p PARTIAL | $T/concepts.pdl
 EXPECT_OUT | 5 | five are PARTIAL
 RUN | grep | -c | -F | \p PLAN | $T/concepts.pdl
 EXPECT_OUT | 4 | four are PLAN (round wheel, steel, weight, bias)
-RUN | grep | -c | -F | WHEELR \p car \p | $T/veh/rules.pdl
+RUN | grep | -c | -F | veh_wheel_r_car | $T/veh/rules.pdl
 EXPECT_OUT | 1 | the wheel radius of car is set
-RUN | grep | -c | -F | WHEELR \p moto \p | $T/veh/rules.pdl
+RUN | grep | -c | -F | veh_wheel_r_moto | $T/veh/rules.pdl
 EXPECT_OUT | 1 | the wheel radius of moto is set
-RUN | grep | -c | -F | WHEELR \p plane \p | $T/veh/rules.pdl
+RUN | grep | -c | -F | veh_wheel_r_plane | $T/veh/rules.pdl
 EXPECT_OUT | 1 | the wheel radius of plane is set
 RUN | sed | -i | /glass \p glass \p/s/sand/unobtainium/ | $T/vox/rules.pdl
 EXPECT_EXIT | 0 | NEGATIVE CONTROL: give the glass recipe an unknown ingredient
