@@ -52,12 +52,14 @@ Read `HANDOFF-2026-12-01-FINAL-CLAUDE-TO-GROK-CABIN-DOOM-VOCABULARY-AND-HOW-WE-W
 - **Proven (RAN, photos opened):** the Doom 2D view after the floor fix; the Doom hangar's kill and tracer and pool in 3D; the elevator's rider cell in 2D (storey 0 at 12,12; storey 4 at 11,13; landing back at 12,12); the apostrophe dump on the board with the relay armed; Teario and rpg-space 2D unchanged by the fix (byte-identical).
 - **Not proven:** the elevator's height in 3D (no cabin in any 3D photo); the Doom blood pool and tracer in 2D; the event-row drawing on desks other than Doom; the `'` dump on khtpm windows (chunk 2, wip commit b74fc8b68, blocked by a permission denial on the test window); the 3D dump of the engine (it dumps the 2D frame only).
 
-## 7. Do this next, in this order
-1. Chunk 2: prove the window's `'` dump on one non-board khtpm window in the scratch copy. Ask the owner for the launch permission first; it was denied to an agent today. Then squash or keep the wip commit.
-2. Chunk 3: move every dump-only `112` caller to `39` (scripts and tests), one commit. Keep the toggle uses.
-3. Chunk 4: remove the OPEN notes from the pchq skill and the photo skill once 1 and 2 are proven.
-4. Elevator: a 3D camera that frames the shaft from outside at storey 4, or a first-person view from inside the cab. Prove the cabin with a control.
-5. Doom: the blood pool and the tracer in 2D, with a dead imp and a shot on the screen.
+## 7. Your work: DOOM ONLY (revised 2026-12-01 by the owner's correction)
+Scope: the Doom hangar. Beef it up, polish it, and give it a 4-pane mode. NOT the elevator (that is Claude's, parked), and NOT the dump-key chunks (Claude's, in progress). If you find yourself in either, stop and say so.
+
+1. **Beef up Doom (2D and 3D).** Show the blood pool and the shot's tracer in 2D, with a dead imp and one shot on the screen. Acceptance: a 2D photo, opened by you, with both visible and the frame time changed after the shot. Start from the 2D fix (commit f96608658) and the Doom pages (commit 6d034d181). Read `16.game/BOARD-2D-3D-VIEW-CHECKLIST-AND-TEMPLATE-2026-12-01.md` first.
+2. **Polish the Doom loop.** Known gaps, in order: (a) the new-game and start path is still in `@.apps/piececraft-hq/ops/doom_event.sh` (shell), not an event page; (b) the monster phase is still inside `@.apps/doom/ops/doom_hangar_op.c`, one rule op, not split into pages (decision D195, open item). Before you split (b), answer the five design-choice questions in `02-architecture/DESIGN-CHOICE-TEST-AND-DECISION-LOG.md` and add a row. Acceptance for each: the harness `doom_hangar` cases and `doom_pages` still pass on fresh verdicts (check the verdict file time), and a real window photo.
+3. **The 4-pane mode, like the 007 project.** Reference: `44.xyz.01.00/007-goldeye+01.00/src/main.c`, function `layout_panes()` (about lines 1323-1345): one GL window, one viewport per pane. 1 or 2 panes side by side, 3 as two over one, 4 as a 2x2 grid. For Doom, a plausible 2x2 is: (a) the 3D board from Asa's view, (b) the 2D flat view of the same desk, (c) the minimap or the HUD, (d) the play log (the state of the hangar as text, from `play_state.txt`). Every pane is a PROJECTION of the same scene: one authority, no second render path (house rule: 3D has 2D parity). Status: PLAN, nothing built. Decide with the design-choice test first: is the 4-pane a mode inside the board engine (one window, like 007) or four khtpm panes? Recommend the one that keeps one authority per fact and the shared renderer free of per-project C. Acceptance: one photo of the 2x2 with each pane opened and described, the frame time changes, and a control that the single-pane view still works.
+
+Every result: commit only your paths, and say what you did NOT prove.
 
 ## 8. Do not
 - Do not run anything on the owner's live engine (pid 3172495) or send keys to his live session.
