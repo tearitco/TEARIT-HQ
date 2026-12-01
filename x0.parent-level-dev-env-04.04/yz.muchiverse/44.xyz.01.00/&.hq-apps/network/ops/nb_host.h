@@ -3464,8 +3464,16 @@ static void install_host(JSContext *ctx) {
             "if(typeof URL!=='undefined'){if(typeof globalThis.__nbBlobUrls==='undefined')globalThis.__nbBlobUrls={};if(typeof globalThis.__nbBlobId==='undefined')globalThis.__nbBlobId=1;if(!URL.createObjectURL)URL.createObjectURL=function(blob){var id='blob:null/'+(globalThis.__nbBlobId++);globalThis.__nbBlobUrls[id]=blob;return id;};if(!URL.revokeObjectURL)URL.revokeObjectURL=function(id){try{delete globalThis.__nbBlobUrls[id];}catch(e){}};}"
             "if(typeof ReadableStream==='undefined'){globalThis.ReadableStream=function ReadableStream(){};}"
             "if(typeof ReadableStream!=='undefined'&&ReadableStream.prototype){if(!ReadableStream.prototype.pipeTo)ReadableStream.prototype.pipeTo=function(){return Promise.resolve();};if(!ReadableStream.prototype.pipeThrough)ReadableStream.prototype.pipeThrough=function(ts){try{return(ts&&ts.readable)||this;}catch(e){return this;}};if(!ReadableStream.prototype.getReader)ReadableStream.prototype.getReader=function(){return{read:function(){return Promise.resolve({done:true,value:undefined});},releaseLock:function(){},cancel:function(){return Promise.resolve();},closed:Promise.resolve(undefined)};};}"
+            "try{if(typeof Intl!=='undefined'&&typeof Intl.DateTimeFormat==='function'&&!Intl.DateTimeFormat.__nbTz){var _ODTF=Intl.DateTimeFormat;var _NDTF=function(locales,opts){var inst;try{inst=new _ODTF(locales,opts);}catch(e){inst=_ODTF(locales,opts);}var _ro=inst.resolvedOptions.bind(inst);inst.resolvedOptions=function(){var o=_ro();try{if(o&&o.timeZone==='UTC'){var off=new Date().getTimezoneOffset();if(off===420)o.timeZone='America/Denver';else if(off===480)o.timeZone='America/Los_Angeles';else if(off===360)o.timeZone='America/Chicago';else if(off===300)o.timeZone='America/New_York';else if(off===240)o.timeZone='America/New_York';}}catch(e){}return o;};return inst;};_NDTF.supportedLocalesOf=_ODTF.supportedLocalesOf;_NDTF.__nbTz=1;Intl.DateTimeFormat=_NDTF;}}catch(e){}"
             "}catch(e){}})();";
         JSValue rv2 = JS_Eval(ctx, safety, strlen(safety), "<safety>", JS_EVAL_TYPE_GLOBAL);
+        if (JS_IsException(rv2)) {
+            JSValue ex = JS_GetException(ctx);
+            const char *em = JS_ToCString(ctx, ex);
+            fprintf(stderr, "NB_SAFETY_EVAL_ERR: %s\n", em ? em : "?");
+            if (em) JS_FreeCString(ctx, em);
+            JS_FreeValue(ctx, ex);
+        }
         JS_FreeValue(ctx, rv2);
     }
 
