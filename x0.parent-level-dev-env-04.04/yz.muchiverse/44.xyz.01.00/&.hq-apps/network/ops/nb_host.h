@@ -3183,8 +3183,19 @@ static void install_host(JSContext *ctx) {
             }
             JS_SetPropertyStr(ctx, protos[i], "constructor", JS_DupValue(ctx, ctors[i]));
         }
-        /* toJSON on PerformanceEntry.prototype so entries inherit it */
+        /* toJSON and Symbol.toStringTag on prototypes */
         JS_SetPropertyStr(ctx, protos[0], "toJSON", JS_NewCFunction(ctx, nb_perf_tojson, "toJSON", 0));
+        {
+            JSValue gsym = JS_GetPropertyStr(ctx, g, "Symbol");
+            JSValue tst  = JS_GetPropertyStr(ctx, gsym, "toStringTag");
+            JSAtom  tat  = JS_ValueToAtom(ctx, tst);
+            const char *tags[6] = {"PerformanceEntry","PerformanceNavigationTiming","PerformanceResourceTiming","PerformancePaintTiming","PerformanceLongTaskTiming","PerformanceObserverEntryList"};
+            for (int i = 0; i < 6; i++)
+                JS_DefinePropertyValue(ctx, protos[i], tat, JS_NewString(ctx, tags[i]), JS_PROP_CONFIGURABLE);
+            JS_FreeAtom(ctx, tat);
+            JS_FreeValue(ctx, tst);
+            JS_FreeValue(ctx, gsym);
+        }
         /* Prototype chains: NavigationTiming -> ResourceTiming -> Entry; Paint/LongTask -> Entry */
         JS_SetPrototype(ctx, protos[2], JS_DupValue(ctx, protos[0])); /* PRT -> PE */
         JS_SetPrototype(ctx, protos[1], JS_DupValue(ctx, protos[2])); /* PNT -> PRT */
