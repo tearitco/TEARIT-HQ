@@ -41,3 +41,8 @@ Which key reaches 2D "platform" play (none: platform mode is a GAME mode, not a 
 
 ## 5. Update 2026-11-19 (late): the facing fix exists
 `default_yaw=<0..359>` in a package's `pieces/system/arrow_config.txt` sets the yaw that camera modes 1 and 2 start at and `f` / the POV keys reset to (missing = 180, every other board unchanged; modes 3 and 4 keep 180). The Teario launcher sets it to 90, so a fresh first-person view looks along the level at the goal. Engine change in `bv_menu_input.c` and `bv_render_3d.c`, built with `scripts/build.sh` through `cpu_gate`; an OPEN board needs a NEW session (relaunch) to get the new binary. Proof recipe (RAN): fresh session -> key `1` gives yaw 90 -> `qq` then `f` gives 90; negative control: delete the line, `f` and `1` give 180, restore the line and byte-compare the file. The key is reread on every key press, so no relaunch is needed to toggle the config. Decision D96.
+
+## 6. Photograph a played board: read this first (added 2026-12-01)
+- The step-by-step recipe for a photo of a played board from the scratch copy on debil (nested display, open the board, relay keys `]` `[` `y`, the `board_ctl camset` camera, the stale-copy trap, the hand-edit ban) is in the book: `13.agent-coms/GROK/SKILL-BOARD-PHOTO-AND-DRIVING-FOR-GROK-2026-12-01.md`. It was run on 2026-12-01.
+- `board_ctl camset <app> key=value` writes exact camera numbers. Use it instead of relative keys. A raised eye can still sit inside a solid block: place the camera outside the building in third person.
+- Why this section exists: the 2026-12-01 session spent hours steering the camera with guessed keys before this tool was found. See `16.game/ELEVATOR-RIDE-SESSION-POSTMORTEM-WHY-IT-TOOK-SO-LONG-2026-12-01.md`.
