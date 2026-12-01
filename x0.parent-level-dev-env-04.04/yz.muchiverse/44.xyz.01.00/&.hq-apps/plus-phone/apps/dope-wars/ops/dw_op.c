@@ -1,4 +1,4 @@
-/* dw_op.c - Dope Wars rules (classic MVP, 2026-12-01). Design: 16.game/DOPE-WARS-PHONE-APP-DESIGN-AND-QUESTIONS-2026-12-01.md
+/* dw_op.c - Dope Wars rules (2026-12-01): classic mode, and sim mode (realty, rent, brewing). Design: 16.game/DOPE-WARS-PHONE-APP-DESIGN-AND-QUESTIONS-2026-12-01.md
 
    Usage:
      dw_op show   <rules.pdl>
@@ -9,13 +9,15 @@
                                            travel <city>
                                            wait
                                            pay <amount>
+                                           realty            (sim mode only: buy property in the current city)
+                                           brew <good> <good> (sim mode only: a RECIPE row turns two goods into one)
 
-   The ledger is the ONLY state. Cash, debt, day, city and stock are derived by replaying its rows
+   The ledger is the ONLY state. Cash, debt, day, city, stock and property are derived by replaying its rows
    (no stored state). Events (police) are derived from the seed and the day, not stored.
    `act` replays the ledger, checks the new row with the SAME rule function replay uses, and only
    then appends it. A refused act writes nothing (exit 1). replay refuses a ledger that breaks a rule
    (exit 2), so a hand-edited row is caught.
-   Every number is a RULE / CITY / GOOD row in rules.pdl. */
+   Every number is a RULE / CITY / GOOD / RECIPE row in rules.pdl. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,15 +26,18 @@
 #define MAXC 16
 #define MAXG 16
 #define MAXR 64
+#define MAXRC 16
 #define LINE 512
 
 typedef struct { char id[32], label[64], focus[32]; long pct; } City;
 typedef struct { char id[32], label[64]; long base; } Good;
 typedef struct { char name[32], value[128]; } Rule;
+typedef struct { int out, a, b; long cost; } Recipe;
 
 static City cities[MAXC]; static int ncities;
 static Good goods[MAXG];  static int ngoods;
 static Rule rules[MAXR];  static int nrules;
+static Recipe recipes[MAXRC]; static int nrecipes;
 
 static long R(const char *name, long dflt) {
     for (int i = 0; i < nrules; i++) if (!strcmp(rules[i].name, name)) return atol(rules[i].value);
@@ -42,6 +47,7 @@ static const char *Rs(const char *name, const char *dflt) {
     for (int i = 0; i < nrules; i++) if (!strcmp(rules[i].name, name)) return rules[i].value;
     return dflt;
 }
+static int sim_mode(void) { return !strcmp(Rs("mode", "classic"), "sim"); }
 
 static void put(char *dst, size_t n, const char *src) {
     size_t i = 0; for (; i + 1 < n && src[i]; i++) dst[i] = src[i]; dst[i] = 0;
@@ -54,7 +60,7 @@ static void trim(char *s) {
     while (n && (s[n-1] == ' ' || s[n-1] == '\t' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0;
 }
 
-/* split a pipe row into up to 6 trimmed fields; returns the field count */
+/* split a pipe row into up to max trimmed fields; returns the field count */
 static int split(char *line, char f[][128], int max) {
     int n = 0; char *tok = strtok(line, "|");
     while (tok && n < max) { put(f[n], 128, tok); trim(f[n]); n++; tok = strtok(NULL, "|"); }
@@ -76,6 +82,24 @@ static int load_rules(const char *path) {
         } else if (n >= 4 && !strcmp(f[0], "GOOD") && ngoods < MAXG) {
             put(goods[ngoods].id, 32, f[1]); put(goods[ngoods].label, 64, f[2]);
             goods[ngoods].base = atol(f[3]); ngoods++;
+        }
+    }
+    /* second pass for RECIPE rows, which name goods and so need the GOOD table first */
+    rewind(fp);
+    while (fgets(line, sizeof line, fp)) {
+        trim(line);
+        if (!line[0] || line[0] == '#') continue;
+        int n = split(line, f, 6);
+        if (n >= 5 && !strcmp(f[0], "RECIPE") && nrecipes < MAXRC) {
+            int o = -1, a = -1, b = -1;
+            for (int i = 0; i < ngoods; i++) {
+                if (!strcmp(goods[i].id, f[1])) o = i;
+                if (!strcmp(goods[i].id, f[2])) a = i;
+                if (!strcmp(goods[i].id, f[3])) b = i;
+            }
+            if (o < 0 || a < 0 || b < 0) { fprintf(stderr, "RECIPE names an unknown good: %s\n", line); continue; }
+            recipes[nrecipes].out = o; recipes[nrecipes].a = a; recipes[nrecipes].b = b;
+            recipes[nrecipes].cost = atol(f[4]); nrecipes++;
         }
     }
     fclose(fp); return 1;
@@ -108,7 +132,8 @@ static int cop_today(int ci, long day) {
 
 typedef struct {
     long day, cash, debt, stock[MAXG];
-    int loc; int over; int refused;
+    int owned[MAXC];
+    int loc; int over;
 } State;
 
 static long days_total(void) { return R("days", 30); }
@@ -118,15 +143,21 @@ static void new_state(State *s) {
     s->day = 1; s->cash = R("start_cash", 1000); s->debt = R("start_debt", 5000); s->loc = 0;
 }
 
-/* a new day: debt grows, a police check may take a fine, the game may end */
+/* a new day: debt grows, rent comes in (sim), a police check may take a fine, the game may end */
 static void next_day(State *s) {
     s->debt += s->debt * R("debt_interest_pct", 10) / 100;
+    for (int i = 0; i < ncities; i++) if (s->owned[i]) s->cash += R("realty_rent", 40);
     if (cop_today(s->loc, s->day + 1)) {
         long fine = s->cash * R("fine_pct_of_cash", 20) / 100;
         s->cash -= fine;
     }
     s->day++;
     if (s->day > days_total()) s->over = 1;
+}
+
+static long hotel_here(const State *s, int city) {
+    if (sim_mode() && s->owned[city]) return 0;   /* your own property: no hotel */
+    return R("hotel", 50);
 }
 
 /* ONE rule function, used by replay and by act. Returns 0 if ok, else sets why. */
@@ -151,12 +182,12 @@ static int apply(State *s, char f[][128], int n, char *why) {
     if (!strcmp(f[0], "TRAVEL") && n >= 2) {
         int c = city_idx(f[1]);
         if (c < 0 || c == s->loc) { snprintf(why, 128, "not a city you can travel to"); return 1; }
-        long cost = R("fare", 200) + R("hotel", 50);
-        if (cost > s->cash) { snprintf(why, 128, "a fare and a hotel cost %ld" , cost); return 1; }
+        long cost = R("fare", 200) + hotel_here(s, c);
+        if (cost > s->cash) { snprintf(why, 128, "a fare and a hotel cost %ld", cost); return 1; }
         s->cash -= cost; s->loc = c; next_day(s); return 0;
     }
     if (!strcmp(f[0], "WAIT")) {
-        long cost = R("hotel", 50);
+        long cost = hotel_here(s, s->loc);
         if (cost > s->cash) { snprintf(why, 128, "a hotel night costs %ld", cost); return 1; }
         s->cash -= cost; next_day(s); return 0;
     }
@@ -164,6 +195,24 @@ static int apply(State *s, char f[][128], int n, char *why) {
         long amt = atol(f[1]);
         if (amt <= 0 || amt > s->cash || amt > s->debt) { snprintf(why, 128, "pay between 1 and the smaller of cash and debt"); return 1; }
         s->cash -= amt; s->debt -= amt; return 0;
+    }
+    if (!strcmp(f[0], "REALTY")) {
+        if (!sim_mode()) { snprintf(why, 128, "property is sim mode only"); return 1; }
+        if (s->owned[s->loc]) { snprintf(why, 128, "you already own property here"); return 1; }
+        long cost = R("realty_cost", 2000);
+        if (cost > s->cash) { snprintf(why, 128, "property costs %ld", cost); return 1; }
+        s->cash -= cost; s->owned[s->loc] = 1; return 0;
+    }
+    if (!strcmp(f[0], "BREW") && n >= 3) {
+        if (!sim_mode()) { snprintf(why, 128, "brewing is sim mode only"); return 1; }
+        int a = good_idx(f[1]), b = good_idx(f[2]), r = -1;
+        for (int i = 0; i < nrecipes; i++)
+            if ((recipes[i].a == a && recipes[i].b == b) || (recipes[i].a == b && recipes[i].b == a)) r = i;
+        if (r < 0) { snprintf(why, 128, "no recipe for those two goods"); return 1; }
+        if (a == b ? s->stock[a] < 2 : (s->stock[a] < 1 || s->stock[b] < 1)) { snprintf(why, 128, "you do not hold the ingredients"); return 1; }
+        if (recipes[r].cost > s->cash) { snprintf(why, 128, "the lab costs %ld", recipes[r].cost); return 1; }
+        s->cash -= recipes[r].cost; s->stock[a]--; s->stock[b]--; s->stock[recipes[r].out]++;
+        return 0;
     }
     snprintf(why, 128, "unknown row %s", f[0]); return 1;
 }
@@ -173,7 +222,11 @@ static void print_state(const State *s) {
     int first = 1;
     for (int i = 0; i < ngoods; i++) if (s->stock[i]) { printf("%s%s:%ld", first ? "" : ",", goods[i].id, s->stock[i]); first = 0; }
     if (first) printf("none");
-    printf(" status=%s score=%ld\n", s->over ? "over" : "playing", s->cash - s->debt);
+    printf(" property=");
+    first = 1;
+    for (int i = 0; i < ncities; i++) if (s->owned[i]) { printf("%s%s", first ? "" : ",", cities[i].id); first = 0; }
+    if (first) printf("none");
+    printf(" status=%s score=%ld\n", s->over ? "over" : "playing", s->cash - s->debt + 0);
 }
 
 /* replay the ledger; returns the number of rows that break a rule */
@@ -209,6 +262,8 @@ static int cmd_act(const char *ledger, int argc, char **argv) {
     else if (!strcmp(argv[0], "travel") && argc >= 2) snprintf(row, sizeof row, "TRAVEL|%s", argv[1]);
     else if (!strcmp(argv[0], "wait")) snprintf(row, sizeof row, "WAIT");
     else if (!strcmp(argv[0], "pay") && argc >= 2) snprintf(row, sizeof row, "PAY|%s", argv[1]);
+    else if (!strcmp(argv[0], "realty")) snprintf(row, sizeof row, "REALTY");
+    else if (!strcmp(argv[0], "brew") && argc >= 3) snprintf(row, sizeof row, "BREW|%s|%s", argv[1], argv[2]);
     else { printf("REFUSED unknown verb %s\n", argv[0]); return 1; }
     char stored[LINE];
     snprintf(stored, sizeof stored, "%s", row);     /* split() edits its input, so keep the stored text */
@@ -225,7 +280,7 @@ int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: dw_op show|price|replay|act <rules.pdl> ...\n"); return 1; }
     if (!load_rules(argv[2])) return 1;
     if (!strcmp(argv[1], "show")) {
-        printf("cities=%d goods=%d rules=%d days=%ld mode=%s\n", ncities, ngoods, nrules, days_total(), Rs("mode", "classic"));
+        printf("cities=%d goods=%d recipes=%d rules=%d days=%ld mode=%s\n", ncities, ngoods, nrecipes, nrules, days_total(), Rs("mode", "classic"));
         return 0;
     }
     if (!strcmp(argv[1], "price") && argc >= 6) return cmd_price(argv[3], argv[4], atol(argv[5]));

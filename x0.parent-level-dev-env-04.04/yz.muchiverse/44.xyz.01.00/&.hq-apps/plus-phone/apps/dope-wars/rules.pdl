@@ -15,6 +15,8 @@ RULE | fine_pct_of_cash | 20
 RULE | price_swing_pct | 30
 RULE | max_stock | 100
 RULE | mode | classic
+RULE | realty_cost | 2000
+RULE | realty_rent | 40
 
 # Scene label (the owner's list, 2026-12-01): focus = what the city trades in; price_pct = its resource economy.
 CITY | sf_dogpatch | SF Dogpatch | soft | 90
@@ -24,3 +26,7 @@ CITY | tokyo | Tokyo | int | 105
 GOOD | weed | Weed | 40
 GOOD | coke | Coke | 150
 GOOD | heroin | Heroin | 400
+GOOD | pills | Pills | 120
+
+# RECIPE | out | good a | good b | lab cost (sim mode only): two goods brewed into one
+RECIPE | pills | weed | coke | 60

@@ -8,7 +8,7 @@ COPY | &.hq-apps/plus-phone/apps/dope-wars/rules.pdl | rules.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/dw_op.+x | $HOUSE/&.hq-apps/plus-phone/apps/dope-wars/ops/dw_op.c
 EXPECT_EXIT | 0 | fixture: dw_op compiles with -Werror
 RUN | $T/dw_op.+x | show | $T/rules.pdl
-EXPECT_OUT | cities=3 goods=3 rules=12 days=30 mode=classic | the rules are read from the rules file
+EXPECT_OUT | cities=3 goods=4 recipes=1 rules=14 days=30 mode=classic | the rules are read from the rules file
 RUN | $T/dw_op.+x | price | $T/rules.pdl | sf_dogpatch | weed | 1
 EXPECT_OUT | 34 | the price of weed in SF on day 1 (base 40 x 90 percent x the day's swing)
 RUN | $T/dw_op.+x | price | $T/rules.pdl | sf_dogpatch | weed | 5
@@ -18,7 +18,7 @@ EXPECT_OUT | 37 | DETERMINISM: the same input gives the same price (run twice)
 RUN | $T/dw_op.+x | price | $T/rules.pdl | new_york | heroin | 2
 EXPECT_OUT | 538 | New York heroin on day 2: base 400 x 115 percent x the swing
 RUN | $T/dw_op.+x | replay | $T/rules.pdl | $T/l.txt
-EXPECT_OUT | day=1/30 city=sf_dogpatch cash=1000 debt=5000 stock=none status=playing score=-4000 | an empty ledger is a new game: start cash, start debt, day 1
+EXPECT_OUT | day=1/30 city=sf_dogpatch cash=1000 debt=5000 stock=none property=none status=playing score=-4000 | an empty ledger is a new game: start cash, start debt, day 1
 RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | buy | weed | 10
 EXPECT_OUT | OK BUY\pweed\p10 | a legal buy is accepted and appended
 RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | sell | weed | 50
@@ -28,7 +28,7 @@ EXPECT_OUT | OK TRAVEL\pnew_york | travel is accepted (fare and hotel are paid)
 RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | wait
 EXPECT_OUT | OK WAIT | a hotel night is accepted
 RUN | $T/dw_op.+x | replay | $T/rules.pdl | $T/l.txt
-EXPECT_OUT | day=3/30 city=new_york cash=288 debt=5202 stock=weed:10 status=playing score=-4914 | the state is derived from the three rows: day 3, New York, debt grown 2 percent a day
+EXPECT_OUT | day=3/30 city=new_york cash=288 debt=5202 stock=weed:10 property=none status=playing score=-4914 | the state is derived from the three rows: day 3, New York, debt grown 2 percent a day
 EXPECT_EXIT | 0 | a clean ledger replays with exit 0
 RUN | grep | -c | ^ | $T/l.txt
 EXPECT_OUT | 3 | the ledger holds exactly the three accepted rows (the refused act wrote nothing)
