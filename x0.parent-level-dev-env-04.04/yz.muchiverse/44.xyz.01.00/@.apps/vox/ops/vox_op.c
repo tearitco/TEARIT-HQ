@@ -14,6 +14,7 @@
 
  *   shoot <actor> <weapon> <aim>         SHOT row + HIT / MINE / IGNITE / EXTING / WATER rows + fire and water ticks + TURN (GUN rows of rules.pdl, D158 D159): aim = n|e|s|w[+-1..9] or x,y,z; refused 16 no such weapon or not in the bag, 25 out of ammo, 13 bad aim, 21 table full
 
+ *   shootveh <actor> <gun> <vehicle>     VHIT row (D217): the gun must be in the bag (16), the vehicle within RULE gun_range_cells (12), damage RULE gun_dmg_<gun>; refused 10 unknown actor, 13 unknown vehicle, 9 no rule
  *   fire                                 read only: fire=x,y,z@start;... flow=x,y,z@start;... (the burning and flowing cells the fold knows, sorted z y x; - = none)
  *   bag <actor>                          read-only: bag=item:n,item:n (counts above 0; - when empty); refused 10 unknown actor
  *   walk <actor> <n|e|s|w>               MOVE one column on, resolving the target height from the terrain (highest solid + 1): refused 11 off the map or over no ground, 18 for a step up above RULE step_up, a fall above fall_max, water deeper than water_max_depth (D137)
@@ -730,6 +731,18 @@ static int v_hit(W *w, FILE *L, const char *vid, long dmg) {
     if (dmg <= 0) { fprintf(stderr, "refused: damage must be above 0\n"); return 2; }
     char o[200]; snprintf(o, sizeof o, "VHIT | %s | %ld\n", vid, dmg); commit(L, o); fprintf(OUT, "hit=%s dmg=%ld\n", vid, dmg); return 0;
 }
+/* shootveh <actor> <gun> <vehicle> (D217, 2026-12-01: the dogfight step 2, the minimal honest version): the actor must hold the gun (16) and stand within RULE gun_range_cells of the vehicle (12, Chebyshev distance in cells from the actor to the vehicle's rear-left cell); the damage is RULE gun_dmg_<gun>, written as a VHIT row through v_hit. NOT built: the aim line, ammo use and the SHOT row (the shoot verb does not hit vehicles yet). */
+static int v_shootveh(W *w, FILE *L, const char *an, const char *gn, const char *vid) {
+    if (!word_ok(an) || !word_ok(gn) || !word_ok(vid)) return 2;
+    Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
+    int *wc = bag(a, gn, 0); if (!wc || *wc < 1) { fprintf(stderr, "refused: no %s in the bag\n", gn); return 16; }
+    Veh *v = veh_find(w, vid); if (!v) { fprintf(stderr, "refused: unknown vehicle\n"); return 13; }
+    char key[64]; snprintf(key, sizeof key, "gun_dmg_%s", gn); long dmg = R0(key); if (dmg <= 0) { fprintf(stderr, "refused: no damage rule %s\n", key); return 9; }
+    long range = R0("gun_range_cells"); if (range < 1) { fprintf(stderr, "refused: no rule gun_range_cells\n"); return 9; }
+    long ddx = labs((long)v->x - a->x), ddy = labs((long)v->y - a->y), ddz = labs((long)v->z - a->z), dist = ddx > ddy ? ddx : ddy; if (ddz > dist) dist = ddz;
+    if (dist > range) { fprintf(stderr, "refused: out of range (%ld cells, reach %ld)\n", dist, range); return 12; }
+    return v_hit(w, L, vid, dmg);
+}
 static int v_refuel(W *w, FILE *L, const char *an, int n) {
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     Veh *best = NULL; int bd = 1 << 30;
@@ -1016,7 +1029,7 @@ int main(int argc, char **argv) {
             if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else av[k++] = o; }
         ac = k > 2 ? 2 : k; }
     else while (ac > 0 && strchr(av[ac - 1], (int)'=')) { char *o = av[ac - 1]; if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else break; ac--; }
-    int mut = !strcmp(v, "hit") || !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "recipes") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || !strcmp(v, "ride") || !strcmp(v, "refuel") || (!strcmp(v, "seat") && argc == 6);
+    int mut = !strcmp(v, "hit") || !strcmp(v, "shootveh") || !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "recipes") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || !strcmp(v, "ride") || !strcmp(v, "refuel") || (!strcmp(v, "seat") && argc == 6);
     if (mut && (r = verify(L))) { fclose(L); return r; }
     char cx[3][32]; char *av5[5];   /* a page passes the cell as one word x,y,z (the registry allows 4 params) */
     if ((!strcmp(v, "mine") || !strcmp(v, "place")) && ac == 3 && sscanf(av[2], "%31[-0-9],%31[-0-9],%31[-0-9]", cx[0], cx[1], cx[2]) == 3) {
@@ -1044,6 +1057,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "enter") && ac == 3) r = v_venter(&w, L, av[0], av[1], av[2]);
     else if (!strcmp(v, "ride") && ac == 1) r = v_ride(&w, L, av[0]);
     else if (!strcmp(v, "hit") && ac == 2) r = v_hit(&w, L, av[0], atol(av[1]));
+    else if (!strcmp(v, "shootveh") && ac == 3) r = v_shootveh(&w, L, av[0], av[1], av[2]);
     else if (!strcmp(v, "refuel") && ac == 2) r = v_refuel(&w, L, av[0], atoi(av[1]));
     else if (!strcmp(v, "exit") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->rveh[0]) { fprintf(stderr, "refused: you are not in a car\n"); r = 30; } else r = v_vexit(&w, L, av[0], a->rveh); }
     else if (!strcmp(v, "drive") && (ac == 4 || ac == 5)) r = v_vdrive(&w, L, av[0], atoi(av[1]), av[2], atoi(av[3]), ac == 5 ? atoi(av[4]) : 1);

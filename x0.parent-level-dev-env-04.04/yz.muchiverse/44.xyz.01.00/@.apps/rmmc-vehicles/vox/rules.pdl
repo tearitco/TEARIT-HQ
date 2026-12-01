@@ -256,3 +256,9 @@ PANEL | cabin | 2 | 1 | 2 | 2
 # D216 (2026-12-01): hit points per model (the dogfight step 1): hp = this minus the HIT rows of the ledger, derived, never stored
 RULE | veh_hp_plane | 100
 RULE | veh_hp_car | 200
+
+# D217 (2026-12-01, the dogfight step 2, test rules only): what a gun does to a VEHICLE (shootveh): damage per shot and the reach in cells (Chebyshev, actor to the vehicle rear-left cell)
+RULE | gun_dmg_pistol22 | 30
+RULE | gun_dmg_autogun | 10
+RULE | gun_dmg_bazooka | 80
+RULE | gun_range_cells | 24

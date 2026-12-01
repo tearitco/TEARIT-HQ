@@ -1,0 +1,38 @@
+# dogfight_guns (2026-12-01, D217, the dogfight step 2): a gun shoots a vehicle through the shootveh verb (vox_op, the minimal honest version). It appends a VHIT row (v_hit) with the gun's RULE gun_dmg_<gun> ONLY when the gun is in the shooter's bag and the vehicle is within RULE gun_range_cells of the shooter. Checks: a pistol22 (30 dmg) in range takes a plane from 100 to 70; a shooter 40 cells away is REFUSED (exit 12) and the plane stays at 70 (NEGATIVE CONTROL 1); a shooter with no gun in the bag is refused (exit 16, NEGATIVE CONTROL 2); removing the VHIT rows restores 100 (NEGATIVE CONTROL 3).
+RESULTS | ../results/dogfight_guns.txt
+CASE | gun-in-range-hits-plane-out-of-range-refused
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | rules load (the gun rules are in the test rules)
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | pl1 | plane | 20 | 4 | 18 | n
+EXPECT_EXIT | 0 | a plane on the test map
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | gunner | 20 | 4 | 10
+EXPECT_EXIT | 0 | the shooter stands 8 cells from the plane
+RUN | $T/vox_op.+x | give | $T/data | $T/led.txt | gunner | pistol22 | 1 | harness_seed
+EXPECT_EXIT | 0 | the shooter holds a pistol
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | far | 60 | 4 | 10
+EXPECT_EXIT | 0 | a second shooter 40 cells away
+RUN | $T/vox_op.+x | give | $T/data | $T/led.txt | far | pistol22 | 1 | harness_seed
+EXPECT_EXIT | 0 | the far shooter holds a pistol
+RUN | $T/vox_op.+x | shootveh | $T/data | $T/led.txt | gunner | pistol22 | pl1
+EXPECT_EXIT | 0 | a gun in range is accepted
+EXPECT_OUT | hit=pl1 dmg=30 | the gun's RULE damage (30) goes in as a VHIT row
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | pl1
+EXPECT_OUT | hp=70 of 100 | 100 hp minus 30 is 70
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the ledger replays with the gun hit
+RUN | $T/vox_op.+x | shootveh | $T/data | $T/led.txt | far | pistol22 | pl1
+EXPECT_EXIT | 12 | NEGATIVE CONTROL 1: a shooter 40 cells away is refused (reach 24)
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | pl1
+EXPECT_OUT | hp=70 of 100 | NEGATIVE CONTROL 1: the refused shot writes nothing, the plane stays at 70
+RUN | $T/vox_op.+x | shootveh | $T/data | $T/led.txt | gunner | autogun | pl1
+EXPECT_EXIT | 16 | NEGATIVE CONTROL 2: a gun not in the bag is refused
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | pl1
+EXPECT_OUT | hp=70 of 100 | NEGATIVE CONTROL 2: still 70 after the refused shot
+RUN | sh | -c | grep -v ^VHIT $T/led.txt > $T/led2.txt
+EXPECT_EXIT | 0 | NEGATIVE CONTROL 3: the VHIT rows are removed into a second ledger (led2)
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led2.txt | pl1
+EXPECT_OUT | hp=100 of 100 | NEGATIVE CONTROL 3: with no VHIT rows the plane is back to 100 hp
