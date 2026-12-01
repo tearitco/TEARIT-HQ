@@ -1,0 +1,42 @@
+# wheel_rule (2026-12-01, D209): ONE reusable rule draws every wheel of every model. A wheel is a VBODY row named wheel_* (any model): the projection draws the cells that box covers at ground level, outside the body (a car's wheels), under the body (a bike's, a plane's nose and main gear). Learned here: the car's wheels stay outside, the bike's are in line, the plane has three. Each is a row, not code. Negative control: remove the wheel tile and no wheel cell is drawn.
+RESULTS | ../results/wheel_rule.txt
+CASE | one-rule-for-car-bike-and-plane
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+COPY | @.apps/rmmc/vox/vehicle_tiles.pdl | data/vehicle_tiles.pdl
+COPY | @.apps/rmmc/vox/building_tiles.pdl | data/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_car_body.rgba | data/tex_car_body.rgba
+COPY | @.apps/rmmc/vox/tex_car_top.rgba | data/tex_car_top.rgba
+COPY | @.apps/rmmc/vox/tex_car_wheel_a.rgba | data/tex_car_wheel_a.rgba
+COPY | @.apps/rmmc/vox/tex_car_wheel_b.rgba | data/tex_car_wheel_b.rgba
+COPY | @.apps/rmmc/vox/tex_car_glass.rgba | data/tex_car_glass.rgba
+COPY | @.apps/rmmc/vox/tex_brick.rgba | data/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | data/tex_glass.rgba
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/proj.+x | $HOUSE/@.apps/rmmc/ops/rmmc_project_op.c | -lm
+EXPECT_EXIT | 0 | fixture: rmmc_project_op compiles
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the rules load: car, bike and plane
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | cz1 | car | 7 | 4 | 18 | n
+EXPECT_OUT | vehicle=cz1 | the car spawns
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | mc1 | moto | 12 | 4 | 18 | n
+EXPECT_OUT | vehicle=mc1 | the bike spawns
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | pl1 | plane | 20 | 4 | 18 | n
+EXPECT_OUT | vehicle=pl1 | the plane spawns
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the projection draws all three
+RUN | awk | BEGIN{n=0} ($4==21\p\p$4==22) && ($1==6\p\p$1==10){n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 8 | the car: 8 wheel cells, outside its body on both sides (x 6 and x 10)
+RUN | awk | BEGIN{n=0} ($4==21\p\p$4==22) && $1>=11 && $1<=13{n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 2 | the bike: 2 wheel cells, IN LINE under its body (not outside it)
+RUN | awk | BEGIN{n=0} ($4==21\p\p$4==22) && $1>=19 && $1<=25{n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 5 | the plane: nose gear 1 and main gear 4 (2 each side, on the wings)
+RUN | awk | BEGIN{n=0} ($4==21\p\p$4==22){n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 15 | one rule, every wheel: 8 + 2 + 5 cells
+RUN | sed | -i | /car_wheel_/d | $T/data/vehicle_tiles.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the wheel tile rows
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out2 | $T/led.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the projection still runs
+RUN | awk | BEGIN{n=0} ($4==21\p\p$4==22){n++} END{print n} | $T/out2/voxedit.txt
+EXPECT_OUT | 0 | NEGATIVE CONTROL: no wheel tiles, no wheel cells

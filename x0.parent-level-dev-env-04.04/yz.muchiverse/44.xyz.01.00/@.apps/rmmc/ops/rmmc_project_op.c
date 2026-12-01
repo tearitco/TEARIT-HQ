@@ -153,7 +153,7 @@ static void draw_vehicles(const char *led, const char *hm) {
             for (int ff = 0; ff < L; ff++) for (int rr = 0; rr < W; rr++) for (int hh = 0; hh < H; hh++) { int cx = V[i].x + ff * fx - rr * fz, cz = V[i].z + ff * fz + rr * fx; ve_set(cx, V[i].y + hh, cz, (sg && hh == H - 1 && (ff == 0 || ff == L - 2 || ((rr == 0 || rr == W - 1) && ff == 1))) ? sg : sn);   /* D206 (2026-12-01): the back window (ff 0), the windshield (ff L-2) and the side windows (the outer columns at ff 1) of the cab are car_glass; the roof (the middle column at ff 1) and the nose stay body (D207: the car is 3 wide) */
                 if (H >= 2 && hh == H - 1 && ff == L - 1) for (int q = 0; q < nve; q++) if (VE[q].x == cx && VE[q].y == V[i].y + hh && VE[q].z == cz) VE[q].shape = 1;   /* the HOOD: the top cell of the nose is a slab (shape 1, D195), so the car has a lower bonnet than cabin: relative sizing through the existing shape hook */
                 if (hh == 0 && cx >= 0 && cz >= 0 && cx < MAXD && cz < MAXD) { int fl, wl, dp; if (sscanf(tok[cz][cx], "%d,%d,%d", &fl, &wl, &dp) < 3) dp = 0; snprintf(tok[cz][cx], 20, "%d,%d,%d", st, sn, dp); } } } }   /* the engine draws a placed cell with its COLUMN tiles (floor = top face, wall = sides), so the car's columns get the roof and body tiles, as the building does (D182) */
-    /* D205 (2026-12-01): the WHEELS. The VBODY rows named wheel_* of a model are drawn as the cells OUTSIDE the body footprint (sixteenths of a cell, floor division), at ground height, with tile A or B by the car (x+z) parity: a quarter turn per move. No car_wheel_a/b tile = no wheel cells (the old output). */
+    /* D205/D209 (2026-12-01): the WHEELS. The VBODY rows named wheel_* of ANY model are drawn as cells at ground level (every cell the box covers) (sixteenths of a cell, floor division), at ground height, with tile A or B by the car (x+z) parity: a quarter turn per move. No car_wheel_a/b tile = no wheel cells (the old output). */
     int sa = bt_slot("car_wheel_a"), sb = bt_slot("car_wheel_b");
     if (sa && sb) { char mn[8][32]; int mL[8], mW[8], nmd = 0; rewind(f);
         while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
@@ -167,7 +167,7 @@ static void draw_vehicles(const char *led, const char *hm) {
             for (int i = 0; i < nv; i++) { if (strcmp(V[i].model, x[1])) continue;
                 int fx = V[i].dir == 'e' ? 1 : V[i].dir == 'w' ? -1 : 0, fz = V[i].dir == 's' ? 1 : V[i].dir == 'n' ? -1 : 0;
                 int slot = ((V[i].x + V[i].z) & 1) ? sb : sa;
-                for (int ff = fa; ff <= fb; ff++) for (int rr = ra; rr <= rb; rr++) { if (rr >= 0 && rr < W) continue;
+                for (int ff = fa; ff <= fb; ff++) for (int rr = ra; rr <= rb; rr++) { /* D209: a wheel is any wheel_* box of any model: drawn wherever it sits (outside the body for a car, under the body for a bike or a plane gear) */
                     ve_set(V[i].x + ff * fx - rr * fz, V[i].y, V[i].z + ff * fz + rr * fx, slot); } } } }
     fclose(f);
 }

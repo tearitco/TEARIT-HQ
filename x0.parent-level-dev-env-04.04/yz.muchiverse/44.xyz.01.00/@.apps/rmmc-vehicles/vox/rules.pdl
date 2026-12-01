@@ -214,3 +214,27 @@ VBODY | moto | tank    | 10 | 2  | 9  | 20 | 14 | 13 | 200 40 40
 VBODY | moto | seat    | 8  | 3  | 13 | 16 | 13 | 15 | 40 40 50
 VBODY | moto | wheel_f | 27 | 3  | 0  | 31 | 13 | 11 | 20 20 20
 VBODY | moto | wheel_r | 1  | 3  | 0  | 5  | 13 | 11 | 20 20 20
+
+# D209 (2026-12-01): a PLANE on the test map, with its landing gear as wheel_* boxes (the same reusable rule as the car and the bike: any wheel_* VBODY box is a wheel). Six long, four wide, two high. A nose wheel under the nose and a main wheel each side under the wings. This is the GEAR and the look; the flight physics is plane_phys (D212), not these rows.
+MODEL | plane | 6 | 4 | 2
+PART | plane | fuselage | chassis | alloy | 300 | -
+PART | plane | wing_l | chassis | alloy | 120 | -
+PART | plane | wing_r | chassis | alloy | 120 | -
+PART | plane | axle_nose | axle | alloy | 10 | -
+PART | plane | axle_main | axle | alloy | 10 | -
+PART | plane | wheel_nose | wheel | rubber | 15 | axle_nose
+PART | plane | wheel_ml | wheel | rubber | 15 | axle_main
+PART | plane | wheel_mr | wheel | rubber | 15 | axle_main
+PART | plane | engine | engine | iron | 150 | -
+PART | plane | seat | seat | fabric | 20 | -
+AXLE | plane | axle_nose | 1 | 0
+AXLE | plane | axle_main | 0 | 1
+ENGINE | plane | engine | 20000 | 4000
+SEAT | plane | pilot | seat | 3 | 1 | door_l | driver
+DOOR | plane | door_l | l | -
+VBODY | plane | fuselage | 0   | 1  | 2  | 96 | 60 | 10 | 200 200 210
+VBODY | plane | wing_l   | 28  | -4 | 6  | 40 | 0  | 8  | 160 160 170
+VBODY | plane | wing_r   | 28  | 64 | 6  | 40 | 68 | 8  | 160 160 170
+VBODY | plane | wheel_nose | 80 | 20 | 0 | 90 | 28 | 11 | 20 20 20
+VBODY | plane | wheel_ml   | 28 | -6 | 0 | 40 | -1 | 11 | 20 20 20
+VBODY | plane | wheel_mr   | 28 | 64 | 0 | 40 | 69 | 11 | 20 20 20
