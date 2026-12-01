@@ -665,6 +665,7 @@ static int handle_one_key(int key) {
     int key_pov_5 = 9;
     int key_pov_6 = '7';   /* maker_view: RPG Maker tile terrain (writes bv_state.txt maker_view=1; POV 1-4 write 0) */
     int key_cjk_view = '`';   /* 96 - always -> 2D Chinese/ASCII view */
+    int key_quad_view = 80;   /* 'P' (Shift+P) - toggles the 2x2 four-pane view: bv_state view_quad 1/0 (KEY row quad_view) */
     int key_file_menu = '5', key_desk_menu = '6';
     if (focused_project_root[0]) {
         snprintf(arrow_cfg_path, sizeof(arrow_cfg_path), "%s/pieces/system/arrow_config.txt", focused_project_root);
@@ -698,6 +699,7 @@ static int handle_one_key(int key) {
         up_dy    = pdl_bind_int(kb_pdl_path, "AXIS", "up_dy",    up_dy);
         down_dy  = pdl_bind_int(kb_pdl_path, "AXIS", "down_dy",  down_dy);
         key_toggle_render_mode = pdl_bind_int(kb_pdl_path, "KEY", "render_mode_toggle", key_toggle_render_mode);
+        key_quad_view = pdl_bind_int(kb_pdl_path, "KEY", "quad_view", key_quad_view);
         key_possess        = pdl_bind_int(kb_pdl_path, "KEY", "possess",         key_possess);
         key_possess_commit = pdl_bind_int(kb_pdl_path, "KEY", "possess_commit",  key_possess_commit);
         key_poss_next = pdl_bind_int(kb_pdl_path, "KEY", "possess_next", key_poss_next);          /* optional rows: absent = 0 = off, the old behaviour */
@@ -998,6 +1000,16 @@ static int handle_one_key(int key) {
      * persists correctly regardless of whether the 3D pass exists yet,
      * so this is independently testable via bv_state.txt/receipts
      * before any 3D pixels are drawn. */
+    /* Shift+P (KEY row quad_view): the 2x2 four-pane view. A pure view
+     * flag in bv_state.txt (view_quad 1/0), read by the renderers on the
+     * next frame; it changes no game state and works in every render_mode. */
+    if (key == key_quad_view) {
+        int view_quad = read_kv_int(state_path, "view_quad", 0);
+        write_kv_int(state_path, "view_quad", !view_quad);
+        bump_screen_changed(project_root);
+        return 0;
+    }
+
     if (key == key_toggle_render_mode) {
         int render_mode = read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root));
         write_kv_int(state_path, "render_mode", !render_mode);

@@ -1288,11 +1288,17 @@ static const unsigned char p2d_font[][7] = {
     {0x1F,0x01,0x02,0x04,0x08,0x10,0x1F}, {0x00,0x00,0x04,0x00,0x04,0x00,0x00},
     {0x00,0x00,0x00,0x1F,0x00,0x00,0x00}, {0x11,0x11,0x0A,0x04,0x04,0x04,0x04},
     {0x0E,0x11,0x11,0x11,0x1F,0x11,0x11}, {0x0E,0x11,0x10,0x10,0x10,0x11,0x0E},
+    /* 16..21: q u o n d f - for the Shift+P marker "quad: on" / "quad: off" (bv_menu_input.c view_quad) */
+    {0x00,0x00,0x0D,0x13,0x13,0x0D,0x01}, {0x00,0x00,0x11,0x11,0x11,0x13,0x0D},
+    {0x00,0x00,0x0E,0x11,0x11,0x11,0x0E}, {0x00,0x00,0x16,0x19,0x11,0x11,0x11},
+    {0x01,0x01,0x0D,0x13,0x11,0x13,0x0D}, {0x06,0x09,0x08,0x1C,0x08,0x08,0x08},
 };
 static int p2d_font_i(char ch) {
     if (ch >= '0' && ch <= '9') return ch - '0';
     if (ch == 'z') return 10; if (ch == ':') return 11; if (ch == '-') return 12;
     if (ch == 'v') return 13; if (ch == 'a') return 14; if (ch == 'c') return 15;
+    if (ch == 'q') return 16; if (ch == 'u') return 17; if (ch == 'o') return 18;
+    if (ch == 'n') return 19; if (ch == 'd') return 20; if (ch == 'f') return 21;
     return -1;
 }
 static void p2d_hud_line(unsigned char *px, int W, int H, int x, int y, const char *s) {
@@ -2017,6 +2023,12 @@ int main(void) {
         int shown = (fz >= 0) ? cur_z - fz : cur_z;
         char lab[48]; snprintf(lab, sizeof(lab), "z:%d", shown);
         p2d_hud_line(px, W, H, W - 8 - (int)strlen(lab) * 6, 8 + 144 + 6, lab);
+    }
+    /* Shift+P (bv_state view_quad, bv_menu_input.c): the same marker as the 3D HUD, so a flat-view photo proves the toggle too. */
+    {
+        char vqp[PATH_BUF]; snprintf(vqp, sizeof(vqp), "%s/pieces/system/bv_state.txt", project_root);
+        const char *vql = read_kv_int(vqp, "view_quad", 0) ? "quad: on" : "quad: off";
+        p2d_hud_line(px, W, H, W - 8 - (int)strlen(vql) * 6, 8 + 144 + 6 + 14, vql);
     }
 
     /* --- xelector: 2px inset border, bright accent ---

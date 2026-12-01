@@ -2620,6 +2620,12 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
         if (!kind[0]) snprintf(kind, sizeof(kind), "-");
         snprintf(lines[n++], sizeof(lines[0]), "pick %s%s%s", kind, id[0] ? " " : "", id);
     }
+    /* Shift+P (bv_state view_quad, see bv_menu_input.c): a visible marker of the 2x2 view flag, so a photo proves the toggle. */
+    if (n < 8) {
+        char vqp[PATH_BUF];
+        snprintf(vqp, sizeof(vqp), "%s/pieces/system/bv_state.txt", project_root);
+        snprintf(lines[n++], sizeof(lines[0]), "quad: %s", read_kv_int(vqp, "view_quad", 0) ? "on" : "off");
+    }
     if (hud_pdl_int(pdl, "hud_fps", 0) && n < 8)
         snprintf(lines[n++], sizeof(lines[0]), "fps %d", fps);
     /* free-form extension: game-owned pieces/display/hud.txt line1..line4 */
