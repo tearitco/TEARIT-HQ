@@ -75,3 +75,9 @@ Status: DESIGN ONLY. Nothing is built. The owner asked for a document and questi
 - Sim mode, avatars, 2D and 3D views, Moon and Mars, realty, stocks, the WSR/WU merge, civ government, and chemistry for new goods.
 - The events are a fixed seed roll (15 percent police on arrival); the police fine and the mugger event are only the police.
 
+
+## 11. Sim round 2 (2026-12-01, RAN)
+- **Market shocks (sim only):** a seeded roll per city, good and day (`shock_odds_pct` 20). A shock is a spike (`shock_up_pct` 150) or a glut (`shock_down_pct` 60), chosen by one bit of the hash. It is derived, never stored, so replay gives the same prices. Example, RAN: SF weed on day 5 is 55 (37 base, spiked), and on day 2 New York tabs drop from 241 to 144.
+- **Second recipe (chemistry):** Tabs from Coke and Heroin, lab cost 90 (`RECIPE | tabs | coke | heroin | 90`). RAN: $1000 - Coke 159 - Heroin 446 - lab 90 = $305, one Tabs in the bag. A pair with no recipe is refused.
+- **Tests:** `dope_wars_sim` 26/26 (the shock and a negative control with shocks off, which gives 37 where the shock gives 55; the tabs brew and its refusal). `dope_wars` 18/18 and `dope_wars_screen` 12/12 (updated for the new good and recipe counts).
+- **Not built:** shocks on the phone screen (the screen shows the price, which already includes the shock); a screen for brewing tabs; the chemistry beyond two recipes.

@@ -51,3 +51,8 @@ Commits (branch `claude`): `7e0f5b224` (classic rules), `9cb75a3e3` (sim rules),
 - No `git add -A`; explicit paths only; the commit tool used on every commit.
 - The owner's `xyzfs/users` was not copied into the scratch house, and no phone of his was started.
 - Presentation: real photographs of the live window (the house rule). No faked frames.
+
+## 7. Update 2026-12-01 (sim round 2, RAN)
+- Built: seeded market shocks in sim mode (spikes and gluts per city, good and day) and a second recipe, Tabs (Coke + Heroin, lab 90). Commit `aa9700f05`, corrections `follow-up` (case expectations).
+- Harness now: classic 18/18, sim 26/26, screen 12/12.
+- Still open: the phone screen for brewing Tabs; a real window photo of sim mode; the sell-price video re-shoot; the top-bar overlap in the phone chrome.
