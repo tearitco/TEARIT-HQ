@@ -56,3 +56,9 @@ For every step: the command, the exit code, the photo path, and what the photo s
 - Trap: the file is overwritten on each `p`; copy it straight away and name your copy.
 - Outside camera frames that worked (RUN): `camset camera_mode=2 cam_yaw=180 cam_pitch=-32 cam_pan_z=6 cam_z_level=4` shows the building from outside. Third person adds the pan OFFSET to the cabin cell; the pan is not an absolute cell.
 - What did NOT work yet (RUN): the cabin is not visible from outside or from above: the building's walls and roof hide the shaft. That is a building-design question, not a camera one.
+
+## 10. Third-person camera math and the P-key trap (read in code and run 2026-12-01)
+- Third person (camera_mode 2) places the eye at: eye = (anchor_x - tp_distance*sin(yaw) + pan_x, anchor_h + tp_height + 2*z_level, anchor_z - tp_distance*cos(yaw) + pan_z). The pan is an OFFSET, not a cell. Engine defaults (READ, bv_render_3d.c lines 4013-4015): tp_distance 3, tp_height 4, tp_look_down_deg 20 (the pitch you set is reduced by 20 in mode 2).
+- Worked example for the cabin at storey 4 (anchor 12,14; anchor_h about 14, to be measured): with yaw 180, z_level 4, pan_z 6, the eye is about (12, 26, 23): outside and above the south wall. Aim with cam_pitch about -33 so the effective pitch is about -53. This is a CANDIDATE, not yet photographed to a pass.
+- P key (112): writes the whole screen to /tmp/entity-menu-frame.png AND toggles 2D/3D. Press it once to dump, again to go back. RUN 2026-12-01: two presses left the board in 2D; a third press restored 3D.
+- What is in the data now (RUN): shaft_glass (glass walls, east side is the stair core and stays stone) and shaft_open_roof (the roof is air over the shaft). The ride ledger verifies with these rules, and the rig row is 12 14 level 13.
