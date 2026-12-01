@@ -52,8 +52,13 @@ static int load_pose(const char *p) { FILE *f = fopen(p, "r"); if (!f) return 3;
         else if (n >= 3 && !strcmp(x[0], "DIR") && ndr < 4 && x[1][0]) { DR[ndr].l = x[1][0]; DR[ndr++].code = atoi(x[2]); } }
     fclose(f); return npo && ndr ? 0 : 4; }
 
-typedef struct { char name[NM]; int has, x, y, z, sx, sy, sz, dir, ground, key; char last[16]; } Act;
+typedef struct { char name[NM]; int has, x, y, z, sx, sy, sz, dir, ground, key; char last[16]; char ride[32]; } Act;
 static Act A[MAXA]; static int na;
+/* 2026-12-01 (elevator, Asa's ride): the cab's position from VSPAWN/VPOS rows. A rider (VENTER sets Act.ride) is drawn AT the cab. */
+typedef struct { char id[32]; int x, y, z; } CabPos;
+static CabPos CB[8]; static int ncb;
+static CabPos *cab_at(const char *id, int create) { for (int i = 0; i < ncb; i++) if (!strcmp(CB[i].id, id)) return &CB[i]; if (!create || ncb >= 8) return NULL; snprintf(CB[ncb].id, sizeof CB[ncb].id, "%s", id); return &CB[ncb++]; }
+static CabPos *cab_find(const char *id) { return cab_at(id, 0); }
 static Act *act(const char *n) { for (int i = 0; i < na; i++) if (!strcmp(A[i].name, n)) return &A[i]; if (na >= MAXA) return NULL; memset(&A[na], 0, sizeof A[na]); snprintf(A[na].name, NM, "%s", n); A[na].dir = -1; return &A[na++]; }
 
 /* the seed desk */
@@ -261,6 +266,12 @@ static int fold_ledger(const char *p) {
         else if (n >= 3 && !strcmp(x[0], "FACE")) { Act *a = act(x[1]); lastact = 0; if (a) { int c = dir_code(x[2][0]); if (c >= 0) a->dir = c; snprintf(a->last, sizeof a->last, "FACE"); } }
         else if (n >= 5 && !strcmp(x[0], "SPAWNPOINT")) { Act *a = act(x[1]); if (a) { a->sx = atoi(x[2]); a->sy = atoi(x[3]); a->sz = atoi(x[4]); } }
         else if (n >= 3 && !strcmp(x[0], "RESET")) { Act *a = act(x[1]); lastact = 0; if (a && a->has) { a->x = a->sx; a->y = a->sy; a->z = a->sz; snprintf(a->last, sizeof a->last, "RESET"); } }
+        /* 2026-12-01 (elevator ride): VENTER puts the actor in a cab (the rig follows the cab), VEXIT takes it out, LAND puts it on a
+         * cell (the exit's landing row). VSPAWN and VPOS keep the cab's own position. Before this, the ride left Asa at the door. */
+        else if (n >= 4 && !strcmp(x[0], "VENTER")) { Act *a = act(x[1]); if (a) snprintf(a->ride, sizeof a->ride, "%s", x[2]); lastact = 0; }
+        else if (n >= 3 && !strcmp(x[0], "VEXIT")) { Act *a = act(x[1]); if (a) a->ride[0] = 0; lastact = 0; }
+        else if (n >= 5 && !strcmp(x[0], "LAND")) { Act *a = act(x[1]); if (a) { a->x = atoi(x[2]); a->y = atoi(x[3]); a->z = atoi(x[4]); a->has = 1; a->ride[0] = 0; a->last[0] = 0; } lastact = 0; }
+        else if (n >= 6 && (!strcmp(x[0], "VSPAWN") || !strcmp(x[0], "VPOS"))) { CabPos *c = cab_at(x[1], 1); if (c && !strcmp(x[0], "VSPAWN") && n >= 7) { c->x = atoi(x[3]); c->y = atoi(x[4]); c->z = atoi(x[5]); } else if (c) { c->x = atoi(x[2]); c->y = atoi(x[3]); c->z = atoi(x[4]); } }
         else if (n >= 8 && !strcmp(x[0], "DAMAGE")) { Act *a = act(x[1]); if (a) snprintf(a->last, sizeof a->last, "DAMAGE"); dm_set(atoi(x[3]), atoi(x[5]), atoi(x[7])); lastact = 0; }
         else if (n >= 8 && !strcmp(x[0], "HIT")) { dm_set(atoi(x[3]), atoi(x[5]), atoi(x[7])); lastact = 0; }
         else if (n >= 6 && !strcmp(x[0], "SHOT")) { Act *a = act(x[1]); if (a && pose_of("DAMAGE") >= 0) snprintf(a->last, sizeof a->last, "DAMAGE"); lastact = 0; }
@@ -302,7 +313,9 @@ int main(int argc, char **argv) {
         int ex, ey, cr, cg, cb2, fl, dir, pat; char nm[NM] = "";
         if (sscanf(ln, "%d %d %d %d %d %31s %d %d %d", &ex, &ey, &cr, &cg, &cb2, nm, &fl, &dir, &pat) == 9 && !strncmp(nm, "rig:", 4)) {
             Act *a = NULL; for (int i = 0; i < na; i++) if (!strcmp(A[i].name, nm + 4)) a = &A[i];
-            if (a && a->has) { ex = a->x; ey = a->z; { int Hc = gh[(unsigned char)glyph[a->z][a->x]]; fl = (a->y > Hc + shift && ve_solid(a->x, a->y - 1, a->z)) ? a->y - shift : 0; }   /* D184: field 7 = the standing LEVEL (vox y - shift) when the actor stands above its ground column ON a placed block (a tread, a slab, the roof); 0 = on the ground or over air (a mined column), the old row byte for byte. The engine (bv_render_3d.c, rig events) lifts the figure to that level */
+            if (a && a->has) { const CabPos *cp = a->ride[0] ? cab_find(a->ride) : NULL;
+                if (cp) { ex = cp->x; ey = cp->z; fl = cp->y - shift; }   /* 2026-12-01: a rider is drawn at the cab's cell and level (a cab floor is not a ground cell, so no solid test) */
+                else { ex = a->x; ey = a->z; { int Hc = gh[(unsigned char)glyph[a->z][a->x]]; fl = (a->y > Hc + shift && ve_solid(a->x, a->y - 1, a->z)) ? a->y - shift : 0; } }   /* D184: field 7 = the standing LEVEL (vox y - shift) when the actor stands above its ground column ON a placed block (a tread, a slab, the roof); 0 = on the ground or over air (a mined column), the old row byte for byte. The engine (bv_render_3d.c, rig events) lifts the figure to that level */
             if (a->dir >= 0) dir = a->dir; int pt = pose_of(idle ? "IDLE" : (a->last[0] ? a->last : "FACE")); if (pt < 0) { fprintf(stderr, "pose.pdl has no row for %s\n", a->last); return 4; } pat = pt; projected++; lastpat = pat; }
             else if (idle) { int pt = pose_of("IDLE"); if (pt >= 0) pat = pt; }
             en += (size_t)snprintf(ev + en, 200, "%d %d %d %d %d %s %d %d %d\n", ex, ey, cr, cg, cb2, nm, fl, dir, pat); }
