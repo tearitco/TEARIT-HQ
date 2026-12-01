@@ -97,7 +97,7 @@ MATERIAL | alloy | 2700
 MATERIAL | rubber | 1100
 MATERIAL | fabric | 600
 # MODEL | id | length (cells, front-to-back) | width (cells) | height (cells)       the footprint; local cell (f, r): f = 0 at the rear .. length-1 at the nose, r = 0 at the left .. width-1 at the right; the origin is the rear-left cell
-MODEL | car | 4 | 2 | 2
+MODEL | car | 4 | 3 | 2   # D207 (2026-12-01): 3 cells wide, the cab is the middle with glass at the sides
 # PART | model | id | kind | material | volume (dm3) | attached to (axle id for a wheel, - none)       kinds: chassis axle wheel engine seat door (mass = density x volume, summed)
 PART | car | chassis | chassis | steel  | 60 | -
 PART | car | axle_f  | axle    | alloy  | 30 | -
@@ -118,21 +118,21 @@ AXLE | car | axle_r | 0 | 1
 ENGINE | car | engine | 14000 | 3500
 # SEAT | model | seat id (the word the player uses) | part id | f | r | door id | role (driver can drive)
 SEAT | car | driver    | seat_l | 1 | 0 | door_l | driver
-SEAT | car | passenger | seat_r | 1 | 1 | door_r | passenger
+SEAT | car | passenger | seat_r | 1 | 2 | door_r | passenger
 # DOOR | model | door part id | side (l = left, r = right: the cell beside the car at the seat's f) | key item (a locked door needs it in the bag to be unlocked; - none)
 DOOR | car | door_l | l | car_key
 DOOR | car | door_r | r | car_key
 # VBODY | model | name | f0 | r0 | y0 | f1 | r1 | y1 (sixteenths of a cell from the rear-left-bottom corner, heading local) | r | g | b : the boxes the engine draws (the generic box: event cube), no code per model
-VBODY | car | floor  | 0  | 0  | 2  | 64 | 32 | 9  | 60 60 66
-VBODY | car | hood   | 40 | 1  | 9  | 64 | 31 | 17 | 200 40 40
-VBODY | car | trunk  | 0  | 1  | 9  | 14 | 31 | 17 | 200 40 40
+VBODY | car | floor  | 0  | 0  | 2  | 64 | 48 | 9  | 60 60 66
+VBODY | car | hood   | 40 | 1  | 9  | 64 | 47 | 17 | 200 40 40
+VBODY | car | trunk  | 0  | 1  | 9  | 14 | 47 | 17 | 200 40 40
 VBODY | car | seat_l | 16 | 4  | 9  | 22 | 14 | 19 | 40 40 50
-VBODY | car | seat_r | 16 | 18 | 9  | 22 | 28 | 19 | 40 40 50
-VBODY | car | screen | 36 | 1  | 17 | 38 | 31 | 27 | 150 200 230
-VBODY | car | wheel_fl | 44 | -2 | 0 | 58 | 4  | 11 | 20 20 20
-VBODY | car | wheel_fr | 44 | 28 | 0 | 58 | 34 | 11 | 20 20 20
-VBODY | car | wheel_rl | 6  | -2 | 0 | 20 | 4  | 11 | 20 20 20
-VBODY | car | wheel_rr | 6  | 28 | 0 | 20 | 34 | 11 | 20 20 20
+VBODY | car | seat_r | 16 | 34 | 9  | 22 | 44 | 19 | 40 40 50
+VBODY | car | screen | 36 | 1  | 17 | 38 | 47 | 27 | 150 200 230
+VBODY | car | wheel_fl | 44 | -6 | 0 | 58 | -1 | 11 | 20 20 20
+VBODY | car | wheel_fr | 44 | 48 | 0 | 58 | 54 | 11 | 20 20 20
+VBODY | car | wheel_rl | 6  | -6 | 0 | 20 | -1 | 11 | 20 20 20
+VBODY | car | wheel_rr | 6  | 48 | 0 | 20 | 54 | 11 | 20 20 20
 # vehicle rules (all numbers): dt per drive row, cell size, the most cells one row may move, gravity, rolling resistance (per mille of weight), air drag (milli newtons per (m/s)^2), tyre grip (percent of the driven weight), full brake force,
 # reverse drive (percent of forward, speed cap), steering (slowest speed that can turn, speed kept after a turn in percent, drive rows before the next turn), enter reach, the fastest speed one may get out at, ground following, deepest water a car may enter (0 = none)
 RULE | veh_dt_ms | 100
