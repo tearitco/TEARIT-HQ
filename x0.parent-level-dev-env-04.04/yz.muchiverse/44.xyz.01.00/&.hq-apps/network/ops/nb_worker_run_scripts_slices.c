@@ -2,7 +2,7 @@
 static void run_scripts_slices(JSContext *ctx, char *src, size_t src_n) {
     const char *p = src, *end = src + src_n;
     const char *after = NULL;
-    char errbuf[512];
+    char errbuf[2048];
     char *probe = NULL; size_t probe_n = 0;
     if (nb_bundle_probe(src, src_n, &probe, &probe_n) && probe) {
         src = probe; src_n = probe_n;

@@ -14,7 +14,7 @@ static int peval_budget(JSContext *ctx, const char *src, size_t src_n,
     nb_watchdog_pause();
     if (JS_IsException(r)) {
         if (errbuf && errlen) {
-            char tmp[512];
+            char tmp[2048];
             const char *m = js_error_to_cstr(ctx, tmp, sizeof(tmp));
             snprintf(errbuf, errlen, "%s", m);
         } else {
@@ -44,7 +44,7 @@ static int peval_budget_module(JSContext *ctx, const char *src, size_t src_n,
     nb_watchdog_pause();
     if (JS_IsException(r)) {
         if (errbuf && errlen) {
-            char tmp[512];
+            char tmp[2048];
             const char *m = js_error_to_cstr(ctx, tmp, sizeof(tmp));
             snprintf(errbuf, errlen, "%s", m);
         } else {
