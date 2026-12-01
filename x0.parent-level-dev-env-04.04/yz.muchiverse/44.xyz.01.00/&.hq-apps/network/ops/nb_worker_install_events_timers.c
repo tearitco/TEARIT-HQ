@@ -298,6 +298,20 @@ static void install_events_timers(JSContext *ctx) {
         JS_FreeAtom(ctx, key);
     }
     nb_gl_install_globals(ctx);
+    /* Minimal iframe shim: CF/orchestrate probes contentWindow.eval */
+    {
+        const char *ijs =
+            "(function(){try{"
+            "if(typeof HTMLIFrameElement!=='undefined'&&HTMLIFrameElement.prototype){"
+            "var p=HTMLIFrameElement.prototype;"
+            "if(!Object.getOwnPropertyDescriptor(p,'contentWindow'))Object.defineProperty(p,'contentWindow',{get:function(){return window;},configurable:true});"
+            "if(!Object.getOwnPropertyDescriptor(p,'contentDocument'))Object.defineProperty(p,'contentDocument',{get:function(){return window.document;},configurable:true});"
+            "}"
+            "}catch(e){}})();";
+        JSValue rv = JS_Eval(ctx, ijs, strlen(ijs), "<worker_iframe>", JS_EVAL_TYPE_GLOBAL);
+        if (JS_IsException(rv)) { JSValue ex=JS_GetException(ctx); JS_FreeValue(ctx,ex); }
+        JS_FreeValue(ctx, rv);
+    }
     {
         JSValue caches = JS_NewObject(ctx);
         const char *cm[] = {"open","match","has","delete","keys",NULL};
