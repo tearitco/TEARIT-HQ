@@ -197,6 +197,14 @@ static void install_events_timers(JSContext *ctx) {
             JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
         JS_FreeAtom(ctx, key);
     }
+    JS_SetPropertyStr(ctx, doc, "defaultView", JS_GetGlobalObject(ctx));
+    {
+        JSValue gtmp = JS_GetGlobalObject(ctx);
+        JSValue loc = JS_GetPropertyStr(ctx, gtmp, "location");
+        if (!JS_IsUndefined(loc)) JS_SetPropertyStr(ctx, doc, "location", loc);
+        else JS_FreeValue(ctx, loc);
+        JS_FreeValue(ctx, gtmp);
+    }
     JS_FreeValue(ctx, doc);
     JSValue g = JS_GetGlobalObject(ctx);
     JS_SetPropertyStr(ctx, g, "__nb_sha1",   JS_NewCFunction(ctx, nb_sha1_native, "__nb_sha1", 1));
