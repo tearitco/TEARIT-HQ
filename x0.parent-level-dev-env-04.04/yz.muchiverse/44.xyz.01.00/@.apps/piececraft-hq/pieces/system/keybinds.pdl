@@ -8,6 +8,9 @@ META         | note               | Unified board-viewer keybinds. Read by &.wid
 # (work from any mode). q/e/r/t rotate, w/a/s/d pan and c/v height now
 # work in EVERY 3D camera mode (2026-09-09).
 KEY          | render_mode_toggle | 112 # 'p'  toggle 2D <-> 3D (was 0; D152)
+# PNG dump of the board is the APOSTROPHE (39), hard-coded in bv_menu_input.c (not a KEY row). It was 'p' until 2026-12-01:
+# 'p' was both the toggle and the dump, so every dump flipped the view. The apostrophe is the one free key with no other meaning.
+# The engine only gets keys while In: is ON (same gate as every board key), and its dump is the 2D frame: in 3D it writes nothing.
 KEY          | cjk_view           | 96        # '`'  always -> 2D Chinese / ASCII terminal view
 KEY          | pov_mode_1         | 121 # 'y'  first person (was 1; D152)
 KEY          | pov_mode_2         | 117 # 'u'  third person (was 2; D152)

@@ -1106,10 +1106,10 @@ static int handle_one_key(int key) {
         return 0;
     }
 
-    /* 'p' (112) - house PNG dump. Same path as khtpm dump_frame_png():
-     * /tmp/entity-menu-frame.png. The board has no X window id of its
+    /* ''' (39, apostrophe) - house PNG dump. 2026-12-01: moved off 'p', which is the 2D/3D toggle since D152 (both ran on one press).
+     * Same path as khtpm dump_frame_png(): /tmp/entity-menu-frame.png. The board has no X window id of its
      * own, so the bytes are the 2D frame it just painted. */
-    if (key == 'p' && g_dump_sh[0]) {
+    if (key == 39 && g_dump_sh[0]) {
         char cmd[PATH_BUF * 2];
         snprintf(cmd, sizeof(cmd), "sh '%s' '%s' >/tmp/entity-menu-frame.log 2>&1", g_dump_sh, project_root);
         if (system(cmd)) {}
