@@ -37,7 +37,7 @@ Run: `cd H/&.widgits/_shared-lib/harness && nice -n 15 ./ops/+x/harness_case_op.
 |---|---|---|
 | `web_chain` | 15 | the legacy chain library against the real C chain ops (unsigned chains unchanged) |
 | `web_chain_signed` | 12 | signed rows in the house JS worker; attacks refused; `sig_op` cross-check both directions; sabotage caught |
-| `web_wallet` | 9 (43 assertions) | the real page code with four fake browsers sharing one chain: wallet, key file, Sync, Submit, name race, attacks via `act()`, upload not granting ownership, chat DMs, sent tracking, sabotage |
+| `web_wallet` | 9 (47 assertions) | the real page code with four fake browsers sharing one chain: wallet, key file, Sync, Submit, name race, attacks via `act()`, upload not granting ownership, chat DMs, sent tracking, sabotage |
 | `web_auction` | 7 (50 checks) | the AUCTION rules in `chain.js` (29 checks) and their C twin (21 parity checks: same tip and balances, 14 refused rows give the same block and reason); sabotage: a rake changed in JS only, an old C binary |
 | `web_help` | 8 (70 checks) | Help numbers equal the game data, every named button exists, links resolve, test steps present |
 | `tear_offline_signed` | 25 | the C op gives the same verdict as JS on 18 signed / attack / legacy chains; fails 23 of 25 on the pre-patch binary |
