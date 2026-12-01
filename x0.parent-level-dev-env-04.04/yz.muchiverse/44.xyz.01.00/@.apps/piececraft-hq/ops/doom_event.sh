@@ -274,10 +274,30 @@ case "$VERB" in
         [ "$(sed -n 's/^desk_id=//p' "$WORLD" 2>/dev/null | head -1)" = e1m1_hangar ] || exit 0
         OPBIN="$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x"
         build_op "$OPBIN" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || exit 9
+        build_op "$HOUSE/@.apps/doom/ops/+x/doom_page_op.+x" "$HOUSE/@.apps/doom/ops/doom_page_op.c" || exit 9
+        # 2026-12-01 (D195, EVENT-VERB-PAGES-DESIGN.md 3.4): the player verbs move and fire run their EVENT PAGE
+        # (events/<verb>/, generated from verbs.pdl), and the page calls doom_page_op, which calls the same rule op. shoot stays raw
+        # (harness and manual use). A page that cannot run (126/127, or missing) falls back to the raw op and logs ONE line to
+        # e1m1_hangar/page_log.txt (a LOG: never read back). A refused rule (exit 3) exits as before.
+        PAGE=""
         case "$A2" in
-            move|shoot) "$OPBIN" "$HOUSE" "$A2" "$A3" || exit $? ;;
-            fire) "$OPBIN" "$HOUSE" fire || exit $? ;;
+            move) PAGE="move_$(printf '%s' "$A3" | tr 'NESW' 'nesw')" ;;
+            fire) PAGE=fire ;;
+            shoot) ;;
             *) exit 2 ;;
+        esac
+        RC=127
+        if [ -n "$PAGE" ] && [ -f "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh" ]; then
+            sh "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh"; RC=$?
+        fi
+        case "$RC" in
+            126|127)
+                if [ -n "$PAGE" ]; then printf 'fallback %s rc=%s\n' "$PAGE" "$RC" >> "$BOOKDIR/e1m1_hangar/page_log.txt"; fi
+                case "$A2" in
+                    move|shoot) "$OPBIN" "$HOUSE" "$A2" "$A3" || exit $? ;;
+                    fire) "$OPBIN" "$HOUSE" fire || exit $? ;;
+                esac ;;
+            *) [ "$RC" = 0 ] || exit "$RC" ;;
         esac
         PS="$BOOKDIR/e1m1_hangar/play_state.txt"
         "$OPBIN" "$HOUSE" project >/dev/null 2>&1

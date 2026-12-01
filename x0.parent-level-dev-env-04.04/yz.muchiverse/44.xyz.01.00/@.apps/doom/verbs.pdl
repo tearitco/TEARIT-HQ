@@ -1,0 +1,10 @@
+# verbs.pdl - the Doom hangar's PLAYER verbs (EVENT-VERB-PAGES-DESIGN.md, decision D195).
+# One source of truth: `verbgen gen @.apps/doom` writes events/<verb>/ for every page=yes row; `verbgen check @.apps/doom`
+# fails when a row is missing from ops/doom_page_op.c (the dispatcher) or a dispatcher verb is missing here.
+# The RULES are not in these pages: they are in ops/doom_hangar_op.c (numbers in hangar/rules.pdl). A page holds no rule.
+GAME | doom | doom_verb | ops/+x/doom_page_op.+x | ops/doom_page_op.c
+VERB | move_n | yes | ui | - | step one cell north (doom_hangar_op move N)
+VERB | move_e | yes | ui | - | step one cell east (doom_hangar_op move E)
+VERB | move_s | yes | ui | - | step one cell south (doom_hangar_op move S)
+VERB | move_w | yes | ui | - | step one cell west (doom_hangar_op move W)
+VERB | fire | yes | ui | - | one pistol shot along the facing (doom_hangar_op fire)

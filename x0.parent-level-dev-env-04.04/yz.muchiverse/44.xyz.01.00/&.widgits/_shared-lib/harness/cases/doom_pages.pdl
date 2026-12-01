@@ -1,0 +1,25 @@
+# doom_pages (D195): the Doom player verbs are EVENT PAGES. verbgen check must pass on the manifest, the pages and the dispatcher;
+# gen must change nothing twice; a manifest missing one verb must FAIL the check (negative); the dispatcher refuses an unknown
+# verb (exit 2) and refuses to run with no house above it (exit 4). Scratch dir only. The page-in-path proof (a fallback line when
+# a page is missing, and the move still happens) was run on debil's scratch copy on 2026-12-01 and is recorded in the decision log.
+RESULTS | ../results/doom_pages.txt
+ENV | LC_ALL | C
+CASE | pages
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $HOUSE/&.widgits/events-hq/ops/+x/verbgen.+x | check | $T/house/@.apps/doom
+EXPECT_EXIT | 0 | the-five-verbs-match-manifest-dispatcher-and-pages
+RUN | $HOUSE/&.widgits/events-hq/ops/+x/verbgen.+x | gen | $T/house/@.apps/doom
+EXPECT_EXIT | 0 | gen-runs-clean
+RUN | $HOUSE/&.widgits/events-hq/ops/+x/verbgen.+x | check | $T/house/@.apps/doom
+EXPECT_EXIT | 0 | check-still-passes-after-gen
+COPY | &.widgits/_shared-lib/harness/fixtures/doom_verbs_no_fire.pdl | house/@.apps/doom/verbs.pdl
+RUN | $HOUSE/&.widgits/events-hq/ops/+x/verbgen.+x | check | $T/house/@.apps/doom
+EXPECT_EXIT | 1 | negative-manifest-missing-fire-fails-the-check
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/pp.+x | $HOUSE/@.apps/doom/ops/doom_page_op.c
+EXPECT_EXIT | 0 | page-dispatcher-compiles
+RUN | $T/pp.+x | bogus
+EXPECT_EXIT | 2 | negative-unknown-verb-refused
+RUN | $T/pp.+x | fire
+EXPECT_EXIT | 4 | negative-no-house-above-scratch-refused
+CLEAN |
