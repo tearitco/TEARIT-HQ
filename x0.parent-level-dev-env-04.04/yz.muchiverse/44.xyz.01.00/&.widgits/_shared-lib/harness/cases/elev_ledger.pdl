@@ -1,0 +1,25 @@
+# elev_ledger (2026-12-01): the elevator's floor is a LEDGER fact (@.apps/nand-logic/ops/elev_op.c). A trip is appended tick by tick and the floor is read from the last row. Ghost-data proofs: (a) removing the last row drops one tick from the count, so the ledger is the only authority; (b) a stray floor file beside the ledger changes nothing.
+RESULTS | ../results/elev_ledger.txt
+CASE | trip-is-in-the-ledger
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | nets
+COPYDIR | @.apps/nand-logic/ops | ops
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | fixture: nand_sim compiles
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/elev.+x | $HOUSE/@.apps/nand-logic/ops/elev_op.c
+EXPECT_EXIT | 0 | fixture: elev_op compiles
+RUN | $T/elev.+x | tick | $T/led.txt | $T/nets/elevator3.pdl | 001 | $T/nand_sim.+x
+EXPECT_OUT | floor 0 -> 1 | tick 1: from floor 0 the car goes to 1
+RUN | $T/elev.+x | tick | $T/led.txt | $T/nets/elevator3.pdl | 001 | $T/nand_sim.+x
+EXPECT_OUT | floor 1 -> 2 | tick 2: from floor 1 the car goes to 2
+RUN | $T/elev.+x | tick | $T/led.txt | $T/nets/elevator3.pdl | 001 | $T/nand_sim.+x
+EXPECT_OUT | arrived 1 | tick 3: the call at floor 2 arrives
+RUN | $T/elev.+x | show | $T/led.txt
+EXPECT_OUT | floor 2 ticks 3 | the ledger holds three ticks and the car is at 2
+RUN | sed | -i | $ d | $T/led.txt
+EXPECT_EXIT | 0 | GHOST CONTROL: delete the last FLOOR row from the ledger
+RUN | $T/elev.+x | show | $T/led.txt
+EXPECT_OUT | floor 2 ticks 2 | the ledger lost its last row, so the count is 2: the ledger is the only state
+WRITE | $T/led.state | floor=0
+RUN | $T/elev.+x | show | $T/led.txt
+EXPECT_OUT | floor 2 ticks 2 | a stray file beside the ledger changes nothing
