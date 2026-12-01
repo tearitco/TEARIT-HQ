@@ -1,5 +1,4 @@
 /* dw_op.c - Dope Wars rules (2026-12-01): classic mode, and sim mode (realty, rent, brewing). Design: 16.game/DOPE-WARS-PHONE-APP-DESIGN-AND-QUESTIONS-2026-12-01.md
-
    Usage:
      dw_op show   <rules.pdl>
      dw_op price  <rules.pdl> <city> <good> <day>
@@ -290,7 +289,7 @@ static void money(long v, char *o, size_t cap) { snprintf(o, cap, "$%ld", v); }
 
 /* the phone window reads ONE ui.txt: keep the phone's own keys, replace only the keys this app writes (stock+x does the same). */
 static int ours(const char *k) {
-    static const char *pre[] = { "line_", "b_", "s_", "t_", "w_", "p_", "r_", "x_", "show_", "r_show", "x_show", "cur_only", "status", "n_b", "n_s", "n_t" };
+    static const char *pre[] = { "line_", "b_", "s_", "t_", "w_", "p_", "r_", "x_", "y_", "show_", "r_show", "x_show", "y_show", "cur_only", "status", "n_b", "n_s", "n_t" };
     for (size_t i = 0; i < sizeof pre / sizeof pre[0]; i++) if (!strncmp(k, pre[i], strlen(pre[i]))) return 1;
     return 0;
 }
@@ -335,7 +334,8 @@ static int write_screen(const char *rules_path, const char *ledger, const char *
     fprintf(fp, "w_label=  stay a day here  \n");
     fprintf(fp, "p_label=  pay $500 of debt  \n");
     fprintf(fp, "r_label=  buy property here ($%ld)  \nr_show=%d\n", R("realty_cost", 2000), sim_mode() ? 1 : 0);
-    fprintf(fp, "x_label=  brew pills (weed + coke)  \nx_show=%d\n", sim_mode() ? 1 : 0);
+    fprintf(fp, "x_label=  brew pills (weed + coke)  \nx_show=%d\nx_arg=weed+coke\n", sim_mode() ? 1 : 0);
+    fprintf(fp, "y_label=  brew tabs (coke + heroin)  \ny_show=%d\ny_arg=coke+heroin\n", sim_mode() ? 1 : 0);
     fprintf(fp, "cur_only_note=%d\n", cur_only_note);
     fclose(fp);
     (void)rules_path; merge_screen(ui_path, mine);
@@ -352,6 +352,7 @@ static int app_dir(const char *argv0, char *out, size_t cap) {
 }
 
 static int ui_main(int argc, char **argv) {
+    char verb_arg_a[64] = "weed", verb_arg_b[64] = "coke";
     /* dw_op screen <rules.pdl> <ledger> <ui.txt>      |  dw_op ui <verb> <arg> <instance dir> */
     if (!strcmp(argv[1], "screen") && argc >= 5) {
         if (!load_rules(argv[2])) return 1;
@@ -369,7 +370,13 @@ static int ui_main(int argc, char **argv) {
         if (!strcmp(verb, "pay")) { av[1] = "500"; ac = 2; }
         if (!strcmp(verb, "wait")) ac = 1;
         if (!strcmp(verb, "realty")) ac = 1;
-        if (!strcmp(verb, "brew")) { av[1] = "weed"; av[2] = "coke"; ac = 3; }
+        if (!strcmp(verb, "brew")) {
+            /* the button arg is "good+good" (one recipe per button) */
+            char pair[64]; put(pair, sizeof pair, argv[3]); char *plus = strchr(pair, '+');
+            if (plus) { *plus = 0; put(verb_arg_a, sizeof verb_arg_a, pair); put(verb_arg_b, sizeof verb_arg_b, plus + 1); }
+            else { put(verb_arg_a, sizeof verb_arg_a, "weed"); put(verb_arg_b, sizeof verb_arg_b, "coke"); }
+            av[1] = verb_arg_a; av[2] = verb_arg_b; ac = 3;
+        }
         if (!strcmp(verb, "travel") || !strcmp(verb, "buy") || !strcmp(verb, "sell")) {
             if (!strcmp(verb, "buy") || !strcmp(verb, "sell")) { av[2] = "1"; ac = 3; }
         }

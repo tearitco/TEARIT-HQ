@@ -22,6 +22,7 @@ EXPECT_HAS | $T/inst/.hq_manager/ui.txt | line_cash=cash $ | the cash line is wr
 RUN | $T/ops/+x/dw_op.+x | ui | buy | heroin | $T/inst
 EXPECT_OUT | OK BUY\pheroin\p1 | a heroin buy is accepted by the rules (the cash allows it); the screen is rewritten after it (the next lines check it)
 EXPECT_HAS | $T/inst/.hq_manager/ui.txt | status= | the status line is always written
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | y_arg=coke+heroin | the tabs brew button carries its recipe pair (sim mode shows it)
 RUN | $T/ops/+x/dw_op.+x | screen | $T/rules.pdl | $T/inst/dope/ledger.txt | $T/inst/.hq_manager/ui2.txt
 EXPECT_EXIT | 0 | the screen command writes a screen from a ledger
 EXPECT_HAS | $T/inst/.hq_manager/ui2.txt | line_day=day 2 of 30 | the day is derived from the ledger: one travel moves day 1 to day 2
