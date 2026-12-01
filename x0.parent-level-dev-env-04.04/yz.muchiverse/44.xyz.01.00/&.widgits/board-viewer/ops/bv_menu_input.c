@@ -201,7 +201,10 @@ static int piece_exists(const char *host_root, const char *entity_id) {
     char p[PATH_BUF]; snprintf(p, sizeof(p), "%s/pieces/%s/state.txt", host_root, entity_id); return access(p, F_OK) == 0;
 }
 /* The entity standing on cell (x,y): any pieces/<id>/state.txt with entity_type and that pos_x/pos_y (owner 2026-11-05: ALL possession is controlling, there is no special hero; before this Enter could only possess hero_01). hero_01 is tried first so a cell shared with it behaves as before; the xelector and the world piece are never targets. Returns 1 and fills out. */
+static int desk_tokens(const char *root, char names[][48], int *tx, int *ty, int max);
 static int entity_at_cell(const char *root, int x, int y, char *out, size_t osz) {
+    /* 2026-12-01: a rig: token (Asa, Ava) on the cell wins over an engine piece (the voxel hero_01), so Enter possesses the rig and no state file is hand-moved */
+    { char rn[16][48]; int rx[16], ry[16]; int nr = desk_tokens(root, rn, rx, ry, 16); for (int i = 0; i < nr; i++) if (rx[i] == x && ry[i] == y) { snprintf(out, osz, "%s", rn[i]); return 1; } }
     char dir[PATH_BUF]; snprintf(dir, sizeof(dir), "%s/pieces", root);
     const char *first = "hero_01"; char best[64] = "";
     for (int pass = 0; pass < 2 && !best[0]; pass++) {
@@ -1700,7 +1703,8 @@ static int handle_one_key(int key) {
                 fclose(kf);
             }
         }
-        if (action[0] && (possessing_hero || verb_always_allowed)) {
+        int possessing_rig = (!strncmp(possessed_id_verb, "rig:", 4));   /* 2026-12-01 (owner: Asa plays the Doom hangar): a rig: token takes the DOOM_HANGAR verbs and nothing else */
+        if (action[0] && (possessing_hero || verb_always_allowed || (possessing_rig && !strncmp(action, "DOOM_HANGAR:", 12)))) {
             send_action_to_host(focused_project_root, action);
         }
     }
