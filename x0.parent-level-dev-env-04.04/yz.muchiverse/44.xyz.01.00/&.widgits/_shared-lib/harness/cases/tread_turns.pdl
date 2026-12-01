@@ -10,6 +10,7 @@ COPY | @.apps/rmmc/vox/tex_car_top.rgba | data/tex_car_top.rgba
 COPY | @.apps/rmmc/vox/tex_car_wheel_a.rgba | data/tex_car_wheel_a.rgba
 COPY | @.apps/rmmc/vox/tex_car_wheel_b.rgba | data/tex_car_wheel_b.rgba
 COPY | @.apps/rmmc/vox/tex_car_glass.rgba | data/tex_car_glass.rgba
+COPY | @.apps/rmmc/vox/tex_car_panel.rgba | data/tex_car_panel.rgba
 COPY | @.apps/rmmc/vox/tex_brick.rgba | data/tex_brick.rgba
 COPY | @.apps/rmmc/vox/tex_glass.rgba | data/tex_glass.rgba
 RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm

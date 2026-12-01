@@ -141,6 +141,9 @@ static int dc_find(int x, int y, int z) { for (int i = 0; i < ndc; i++) if (DC[i
 static int bt_slot(const char *kind);
 /* D214: glass is a per-model rule (RULE | veh_glass_<model> | 1), read like the wheel radius; a model without the row has no glass (a bike and a plane have none) */
 static char GL_NAME[8][32]; static int GL_ON[8], nGL;
+/* D215: a PANEL row puts one numbered button on a model: PANEL | model | f | r | h | floor (local cell, as in MODEL) */
+static char PN_M[32][32]; static int PN_F[32], PN_R[32], PN_H[32], PN_FL[32], nPN;
+static int panel_at(const char *model, int f, int r, int h) { for (int q = 0; q < nPN; q++) if (PN_F[q] == f && PN_R[q] == r && PN_H[q] == h && !strcmp(PN_M[q], model)) return 1; return 0; }
 static int glass_flag(const char *model) { for (int q = 0; q < nGL; q++) if (!strcmp(GL_NAME[q], model)) return GL_ON[q]; return 0; }
 static void draw_vehicles(const char *led, const char *hm) {
     char vd[1300], rp[1400], l[512], *x[10]; snprintf(vd, sizeof vd, "%s", hm); char *sl = strrchr(vd, '/'); if (sl) *sl = 0; else snprintf(vd, sizeof vd, ".");
@@ -152,11 +155,13 @@ static void draw_vehicles(const char *led, const char *hm) {
     fclose(f); if (!nv) return;
     snprintf(rp, sizeof rp, "%s/rules.pdl", vd); f = fopen(rp, "r"); if (!f) return;
     nGL = 0; while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n >= 3 && !strcmp(x[0], "RULE") && !strncmp(x[1], "veh_glass_", 10) && nGL < 8) { snprintf(GL_NAME[nGL], 32, "%s", x[1] + 10); GL_ON[nGL++] = atoi(x[2]); } }
+    rewind(f);   /* the glass loop above read to the end (D215) */
+    nPN = 0; while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n >= 5 && !strcmp(x[0], "PANEL") && nPN < 32) { snprintf(PN_M[nPN], 32, "%s", x[1]); PN_F[nPN] = atoi(x[2]); PN_R[nPN] = atoi(x[3]); PN_H[nPN] = atoi(x[4]); PN_FL[nPN] = n >= 6 ? atoi(x[5]) : nPN; nPN++; } }
     rewind(f);
-    int sn = bt_slot("car_body"), st = bt_slot("car_top"), sg = bt_slot("car_glass"); if (!sn) sn = slot_by_name("planks"); if (!sn) sn = 1; if (!st) st = sn;   /* D204: the textured tiles of building_tiles.pdl (red body, dark roof); planks when a rules folder has none */
+    int sn = bt_slot("car_body"), st = bt_slot("car_top"), sg = bt_slot("car_glass"), sp = bt_slot("car_panel"); if (!sn) sn = slot_by_name("planks"); if (!sn) sn = 1; if (!st) st = sn;   /* D204: the textured tiles of building_tiles.pdl (red body, dark roof); planks when a rules folder has none */
     while (fgets(l, sizeof l, f)) { int n = split(l, x, 10); if (n < 5 || strcmp(x[0], "MODEL")) continue; int L = atoi(x[2]), W = atoi(x[3]), H = atoi(x[4]);
         for (int i = 0; i < nv; i++) if (!strcmp(V[i].model, x[1])) { int fx = V[i].dir == 'e' ? 1 : V[i].dir == 'w' ? -1 : 0, fz = V[i].dir == 's' ? 1 : V[i].dir == 'n' ? -1 : 0;
-            for (int ff = 0; ff < L; ff++) for (int rr = 0; rr < W; rr++) for (int hh = 0; hh < H; hh++) { int cx = V[i].x + ff * fx - rr * fz, cz = V[i].z + ff * fz + rr * fx; ve_set(cx, V[i].y + hh, cz, (sg && glass_flag(V[i].model) && hh == H - 1 && (ff == 0 || ff == L - 2 || ((rr == 0 || rr == W - 1) && ff == 1))) ? sg : sn);   /* D206 (2026-12-01): the back window (ff 0), the windshield (ff L-2) and the side windows (the outer columns at ff 1) of the cab are car_glass; the roof (the middle column at ff 1) and the nose stay body (D207: the car is 3 wide) */
+            for (int ff = 0; ff < L; ff++) for (int rr = 0; rr < W; rr++) for (int hh = 0; hh < H; hh++) { int cx = V[i].x + ff * fx - rr * fz, cz = V[i].z + ff * fz + rr * fx; ve_set(cx, V[i].y + hh, cz, (panel_at(V[i].model, ff, rr, hh) ? (sp ? sp : sn) : ((sg && glass_flag(V[i].model) && hh == H - 1 && (ff == 0 || ff == L - 2 || ((rr == 0 || rr == W - 1) && ff == 1)))) ? sg : sn));   /* D206 (2026-12-01): the back window (ff 0), the windshield (ff L-2) and the side windows (the outer columns at ff 1) of the cab are car_glass; the roof (the middle column at ff 1) and the nose stay body (D207: the car is 3 wide) */
                 if (H >= 2 && hh == H - 1 && ff == L - 1) for (int q = 0; q < nve; q++) if (VE[q].x == cx && VE[q].y == V[i].y + hh && VE[q].z == cz) VE[q].shape = 1;   /* the HOOD: the top cell of the nose is a slab (shape 1, D195), so the car has a lower bonnet than cabin: relative sizing through the existing shape hook */
                 if (hh == 0 && cx >= 0 && cz >= 0 && cx < MAXD && cz < MAXD) { int fl, wl, dp; if (sscanf(tok[cz][cx], "%d,%d,%d", &fl, &wl, &dp) < 3) dp = 0; snprintf(tok[cz][cx], 20, "%d,%d,%d", st, sn, dp); } } } }   /* the engine draws a placed cell with its COLUMN tiles (floor = top face, wall = sides), so the car's columns get the roof and body tiles, as the building does (D182) */
     /* D205/D209 (2026-12-01): the WHEELS. The VBODY rows named wheel_* of ANY model are drawn as cells at ground level (every cell the box covers) (sixteenths of a cell, floor division), at ground height, with tile A or B by the car (x+z) parity: a quarter turn per move. No car_wheel_a/b tile = no wheel cells (the old output). */

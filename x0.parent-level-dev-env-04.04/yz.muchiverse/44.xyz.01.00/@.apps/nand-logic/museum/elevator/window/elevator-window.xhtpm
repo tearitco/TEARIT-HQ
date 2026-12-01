@@ -1,0 +1,24 @@
+<!-- elevator-window.xhtpm - the museum window of the three-floor elevator (2026-12-01). Static layout: every word is ${var} from instances/elevator/.hq_manager/ui.txt,
+     which ops/elev_win.c rewrites from the LEDGER (museum/elevator/ledger.txt) after each press. No state lives here or in ui.txt: the rows are the authority.
+     Buttons: call floor 0/1/2 appends a CALL row; tick runs one step of the netlist (elevator3.pdl through nand_sim). Launched as
+     khtpm_core_render <house> <this file> <instance dir>, so ${ARG3} is the instance dir. -->
+<window label="${window_title}" class="database-window">
+  <page name="main">
+    <sidebar id="floors" class="sidebar">
+      <text label="${floors_title}" class="block-title"/>
+      <text label="${panel_2}"/>
+      <text label="${panel_1}"/>
+      <text label="${panel_0}"/>
+      <text label="${panel_note}" class="quiet"/>
+    </sidebar>
+    <panel id="controls" class="settings-block">
+      <text label="${car_line}" class="block-title"/>
+      <item id="call0" class="btn" label="panel button 0" action="'${PKG}/ops/+x/elev_win.+x' 'call' '0' '${ARG3}'"/>
+      <item id="call1" class="btn" label="panel button 1" action="'${PKG}/ops/+x/elev_win.+x' 'call' '1' '${ARG3}'"/>
+      <item id="call2" class="btn" label="panel button 2" action="'${PKG}/ops/+x/elev_win.+x' 'call' '2' '${ARG3}'"/>
+      <item id="tick" class="btn" label="panel: step" action="'${PKG}/ops/+x/elev_win.+x' 'tick' '-' '${ARG3}'"/>
+      <text label="${last_result}" class="quiet"/>
+      <text label="${status_line}" class="quiet"/>
+    </panel>
+  </page>
+</window>

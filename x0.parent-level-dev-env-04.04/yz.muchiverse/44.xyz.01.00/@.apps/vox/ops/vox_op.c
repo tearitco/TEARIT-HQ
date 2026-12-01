@@ -71,7 +71,7 @@ typedef struct { char name[NM], ammo[NM], eff[NM], dep[NM]; int dmg, range, roun
 typedef struct { char kind[NM], into[NM]; int turns, catch_pct; } Bn; static Bn BN[MAXG]; static int nbn;
 /* vehicle data rows of rules.pdl (D161, D178): MATERIAL id density | MODEL id l w h | PART model id kind material volume attached | AXLE model part steered driven | ENGINE model part power fmax | SEAT model id part f r door role | DOOR model id side key */
 typedef struct { char id[NM]; int dens; } Mat; static Mat MT[16]; static int nmt;
-typedef struct { char id[NM]; int l, w, h; } Mdl; static Mdl MD[4]; static int nmd;
+typedef struct { char id[NM]; int l, w, h; } Mdl; static Mdl MD[16]; static int nmd;   /* D215: 16 models (was 4: a fifth was dropped without a word) */
 typedef struct { char model[NM], id[NM], kind[NM], mat[NM], att[NM]; int vol; } Part; static Part PT[48]; static int npt;
 typedef struct { char model[NM], part[NM]; int steered, driven; } Axl; static Axl AX[8]; static int nax;
 typedef struct { char model[NM], part[NM]; int power, fmax; } Eng; static Eng EN[4]; static int nen;
@@ -177,7 +177,8 @@ static int load_data(const char *dir) {
         else if (n >= 12 && !strcmp(f[0], "GUN") && ngn < MAXG) { Gun *g = &GN[ngn++]; snprintf(g->name, NM, "%s", f[1]); snprintf(g->ammo, NM, "%s", f[2]); snprintf(g->eff, NM, "%s", f[3]); g->dmg = atoi(f[4]); g->range = atoi(f[5]); g->rounds = atoi(f[6]); g->blast = atoi(f[7]); g->fall = atoi(f[8]); g->maxh = atoi(f[9]); g->turns = atoi(f[10]); snprintf(g->dep, NM, "%s", f[11]); }
         else if (n >= 5 && !strcmp(f[0], "BURN") && nbn < MAXG) { Bn *b = &BN[nbn++]; snprintf(b->kind, NM, "%s", f[1]); b->turns = atoi(f[2]); b->catch_pct = atoi(f[3]); snprintf(b->into, NM, "%s", f[4]); }
         else if (n >= 3 && !strcmp(f[0], "MATERIAL") && nmt < 16) { snprintf(MT[nmt].id, NM, "%s", f[1]); MT[nmt++].dens = atoi(f[2]); }
-        else if (n >= 5 && !strcmp(f[0], "MODEL") && nmd < 4) { Mdl *m = &MD[nmd++]; snprintf(m->id, NM, "%s", f[1]); m->l = atoi(f[2]); m->w = atoi(f[3]); m->h = atoi(f[4]); }
+        else if (n >= 5 && !strcmp(f[0], "MODEL") && nmd >= 16) { fprintf(stderr, "vox_op: more than 16 MODEL rows, the rest are refused\n"); }
+        else if (n >= 5 && !strcmp(f[0], "MODEL")) { Mdl *m = &MD[nmd++]; snprintf(m->id, NM, "%s", f[1]); m->l = atoi(f[2]); m->w = atoi(f[3]); m->h = atoi(f[4]); }
         else if (n >= 7 && !strcmp(f[0], "PART") && npt < 48) { Part *p = &PT[npt++]; snprintf(p->model, NM, "%s", f[1]); snprintf(p->id, NM, "%s", f[2]); snprintf(p->kind, NM, "%s", f[3]); snprintf(p->mat, NM, "%s", f[4]); p->vol = atoi(f[5]); snprintf(p->att, NM, "%s", f[6]); }
         else if (n >= 5 && !strcmp(f[0], "AXLE") && nax < 8) { Axl *x = &AX[nax++]; snprintf(x->model, NM, "%s", f[1]); snprintf(x->part, NM, "%s", f[2]); x->steered = atoi(f[3]); x->driven = atoi(f[4]); }
         else if (n >= 5 && !strcmp(f[0], "ENGINE") && nen < 4) { Eng *e = &EN[nen++]; snprintf(e->model, NM, "%s", f[1]); snprintf(e->part, NM, "%s", f[2]); e->power = atoi(f[3]); e->fmax = atoi(f[4]); }

@@ -17,7 +17,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 static int known(const char *v) {
-    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot") || !strcmp(v, "ride") || !strcmp(v, "refuel"); }   /* D208: the helm popup's Yes button runs the CLI, so the vehicle verbs are known to it */
+    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot") || !strcmp(v, "ride") || !strcmp(v, "refuel") || !strcmp(v, "panel"); }   /* D208: the helm popup's Yes button runs the CLI, so the vehicle verbs are known to it */
 static int rule_int(const char *dir, const char *key, int def) {   /* one number of the vox rules.pdl (RULE | key | value), def when absent: the keys read it, the rule is data (D207) */
     char p[PATH_MAX + 32], l[300]; snprintf(p, sizeof p, "%s/rules.pdl", dir); FILE *f = fopen(p, "r"); if (!f) return def; int v = def;
     while (fgets(l, sizeof l, f)) { char k[64], n[16]; if (sscanf(l, " RULE | %63[^| ] | %15s", k, n) == 2 && !strcmp(k, key)) { v = atoi(n); break; } }
@@ -66,6 +66,9 @@ int main(int argc, char **argv) {
     char house[PATH_MAX]; snprintf(house, sizeof house, "%s", self); for (int i = 0; i < 5; i++) { char *s = strrchr(house, '/'); if (!s) return 2; *s = 0; }   /* <house>/@.apps/rmmc/ops/+x/<this> */
     char xo[PATH_MAX + 16]; snprintf(xo, sizeof xo, "%s/xyzfs", house); struct stat st; if (stat(xo, &st) != 0) { fprintf(stderr, "rmmc_verb: house not found above %s\n", self); return 2; }
     static char book[PATH_MAX + 32], vop[PATH_MAX + 64], pop[PATH_MAX + 64], data[PATH_MAX + 64], led[PATH_MAX + 128], desk[PATH_MAX + 160], seed[PATH_MAX + 200], pose[PATH_MAX + 64], hm[PATH_MAX + 96], rp[PATH_MAX + 80], dir[PATH_MAX + 64];
+    static char ewin[PATH_MAX + 128], einst[PATH_MAX + 128];   /* D215: the cabin panel talks to the elevator window op (its instance and op) */
+    snprintf(ewin, sizeof ewin, "%s/@.apps/nand-logic/museum/elevator/window/ops/+x/elev_win.+x", house); snprintf(einst, sizeof einst, "%s/@.apps/nand-logic/museum/elevator/window/instances/elevator", house);
+    if (getenv("RMMC_ELEV_INSTANCE") && *getenv("RMMC_ELEV_INSTANCE")) snprintf(einst, sizeof einst, "%s", getenv("RMMC_ELEV_INSTANCE"));   /* a harness points the panel at a scratch elevator */
     snprintf(book, sizeof book, "%s/@.apps/rmmc", house); snprintf(vop, sizeof vop, "%s/@.apps/vox/ops/+x/vox_op.+x", house); snprintf(pop, sizeof pop, "%s/ops/+x/rmmc_project_op.+x", book);
     snprintf(data, sizeof data, "%s/vox", book); snprintf(pose, sizeof pose, "%s/pose.pdl", book); snprintf(hm, sizeof hm, "%s/vox/terrain.heightmap", book);
     const char *e = getenv("RMMC_LEDGER"); if (e && *e) snprintf(led, sizeof led, "%s", e); else snprintf(led, sizeof led, "%s/@.apps/rpg-edit-hq/state/games/rmmc/game/ledger.txt", house);
@@ -93,6 +96,10 @@ int main(int argc, char **argv) {
                 char *av[] = { vop, "drive", data, led, (char *)actor, thr, st, "0", rows, NULL }; code = run(av, out, sizeof out); }
             else { const char *thr = a1[0] == 's' ? "-100" : "100", *st = a1[0] == 'w' ? "l" : a1[0] == 'e' ? "r" : "-"; char *av[] = { vop, "drive", data, led, (char *)actor, (char *)thr, (char *)st, "0", NULL }; code = run(av, out, sizeof out); } }
         else { char *av[] = { vop, "walk", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); } }
+    else if (!strcmp(v, "panel")) {   /* D215 (2026-12-01): a press on the numbered cabin panel: floor a1 (0, 1 or 2) is a CALL through elev_win (the window and the game share one ledger op) */
+        if (strlen(a1) != 1 || a1[0] < 48 || a1[0] > 50) { fprintf(stderr, "rmmc_verb: panel needs a floor 0, 1 or 2\n"); return 2; }
+        char *av[] = { ewin, "call", a1, einst, NULL }; code = run(av, out, sizeof out);
+    }
     else if (!strcmp(v, "refuel")) { char nn[16]; snprintf(nn, sizeof nn, "%d", a1[0] ? atoi(a1) : 1); char *av[] = { vop, "refuel", data, led, (char *)actor, nn, NULL }; code = run(av, out, sizeof out); }   /* D202 (C3): fuel items from the bag into the nearest car */
     else if (!strcmp(v, "ride")) { char *av[] = { vop, "ride", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }   /* D201 (C1): one key to get in (nearest car in reach, opens the driver door, sits) and out */
     else if (!strcmp(v, "face")) { char *av[] = { vop, "face", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }

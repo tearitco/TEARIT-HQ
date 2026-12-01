@@ -4,5 +4,7 @@ TILE|car_top|19|file:tex_car_top.rgba
 # D205 (2026-12-01): the two wheel tiles. The wheel turns a quarter each move: the projection picks A or B by the car's (x+z) parity (a derived view, no new state). Slots 21 and 22 (glass is 20). A house without these rows draws no wheel cells (the old output).
 TILE|car_wheel_a|21|file:tex_car_wheel_a.rgba
 TILE|car_wheel_b|22|file:tex_car_wheel_b.rgba
+# D215: the numbered cabin panel buttons (a PANEL row draws tile car_panel)
+TILE|car_panel|24|file:tex_car_panel.rgba
 TILE|car_glass|23|file:tex_car_glass.rgba
 # D206 (2026-12-01): the glass tile, teal at 40 percent alpha (102 of 255). The engine may ignore alpha: the see-through effect is a PHOTO check, not claimed here.
