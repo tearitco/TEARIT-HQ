@@ -52,3 +52,17 @@ Why this exists: we rebuilt things that were already in the house (a second poss
 1. Search it for the feature (grep the table).
 2. Open the file it names, and run its harness case if it has one.
 3. Only then write new code, and add a row here for anything new.
+
+## Camera tools for presentations (checked 2026-12-01)
+| Tool | What it does | Where | Use it for |
+|---|---|---|---|
+| `board_ctl camset <app> key=value ... \| show` | Writes EXACT camera numbers (camera_mode, cam_yaw, cam_pitch, cam_pan_x/y/z, cam_z_level, current_z) into the session's bv_state.txt, then a redraw nudge | `&.widgits/board-viewer/tools/board_ctl.c` (header line 12) | Framing a specific cell (the cabin, Asa) without guessing keys. USE THIS FIRST. |
+| `board_ctl camera <app> <preset>` | Applies a named absolute camera from a preset table | `&.widgits/board-viewer/tools/camera_presets.pdl` (rows `CAM | name | mode | yaw | pitch | pan x | pan y | pan z | level | current_z`) | Repeatable shots; add a row for a new view (for example `cabin-behind`) |
+| `board_ctl snap <app> <out.png>` | Waits for a fresh frame after a nudge, dumps the window, writes a receipt (hash + state values) | `board_ctl.c` | Photos with proof of the state they show |
+| `board_ctl manifest <dir> <steps.txt>` | Builds a film manifest from receipts, so caption numbers are real | `board_ctl.c` | Presentations |
+| `bv_keys <session> <text>` | Relative engine keys (one char = one key) | `&.widgits/board-viewer/tools/bv_keys.+x` | Small nudges only; not for framing |
+| `bv_look` | Look control | `&.widgits/board-viewer/tools/` | Not read yet for this use |
+
+**Traps (RAN, from the rmmc attempts):** the engine's relative keys (v, c, r, pan) move the camera a little per press and drift, so repeated key runs never land on a known spot. A new session is needed after an engine change, or the frame is stale. A preset or camset must be followed by a fresh frame before the photo.
+
+**Gap (what to build if the existing tools are not enough):** a preset row for the rmmc cabin (`cabin-behind`, `cabin-inside`) in the rmmc book's camera table, if the rmmc book has one; otherwise a row in the board tool's table. No new code is needed for that.
