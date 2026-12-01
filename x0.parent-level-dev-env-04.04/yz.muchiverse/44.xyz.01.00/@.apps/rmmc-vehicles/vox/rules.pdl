@@ -262,3 +262,16 @@ RULE | gun_dmg_pistol22 | 30
 RULE | gun_dmg_autogun | 10
 RULE | gun_dmg_bazooka | 80
 RULE | gun_range_cells | 24
+
+# D216 (2026-12-01): the elevator cabin lift keys (vox_op vlift) and the cabin part, engine, seat and door rows (test map only)
+RULE | veh_lift_x | 7
+RULE | veh_lift_z | 18
+RULE | veh_storeys | 5
+RULE | veh_storey_h | 4
+PART | cabin | chassis | chassis | steel | 60 | -
+PART | cabin | engine | engine | iron | 25 | -
+PART | cabin | door_l | door | alloy | 25 | -
+PART | cabin | seat_r | seat | fabric | 60 | -
+ENGINE | cabin | engine | 0 | 0
+SEAT | cabin | passenger | seat_r | 1 | 1 | door_l | passenger
+DOOR | cabin | door_l | l | -

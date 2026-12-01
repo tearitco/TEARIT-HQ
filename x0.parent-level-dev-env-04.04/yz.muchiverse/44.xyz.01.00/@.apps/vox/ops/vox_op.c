@@ -73,9 +73,9 @@ typedef struct { char kind[NM], into[NM]; int turns, catch_pct; } Bn; static Bn 
 /* vehicle data rows of rules.pdl (D161, D178): MATERIAL id density | MODEL id l w h | PART model id kind material volume attached | AXLE model part steered driven | ENGINE model part power fmax | SEAT model id part f r door role | DOOR model id side key */
 typedef struct { char id[NM]; int dens; } Mat; static Mat MT[16]; static int nmt;
 typedef struct { char id[NM]; int l, w, h; } Mdl; static Mdl MD[16]; static int nmd;   /* D215: 16 models (was 4: a fifth was dropped without a word) */
-typedef struct { char model[NM], id[NM], kind[NM], mat[NM], att[NM]; int vol; } Part; static Part PT[48]; static int npt;
+typedef struct { char model[NM], id[NM], kind[NM], mat[NM], att[NM]; int vol; } Part; static Part PT[128]; static int npt;   /* D216: 128 parts (was 48: rows past the cap were dropped silently) */
 typedef struct { char model[NM], part[NM]; int steered, driven; } Axl; static Axl AX[8]; static int nax;
-typedef struct { char model[NM], part[NM]; int power, fmax; } Eng; static Eng EN[4]; static int nen;
+typedef struct { char model[NM], part[NM]; int power, fmax; } Eng; static Eng EN[16]; static int nen;   /* D216: 16 engines (was 4: the fifth model had no engine row and refused to exist) */
 /* D207: THRUSTER | model | part | force N | isp s  (a rocket engine: the burn is DERIVED, thrust / (isp x g0)) and TANK | model | max units | grams per unit | units per fuel item (a model with no TANK row uses RULE veh_tank_max, massless abstract fuel, RULE veh_fuel_per_item: the car, D202) */
 typedef struct { char model[NM], part[NM]; long force_N; int isp; } Thr; static Thr TH[4]; static int nth;
 typedef struct { char model[NM]; long max, gpu, per_item; } Tnk; static Tnk TK[4]; static int ntk;
@@ -180,9 +180,9 @@ static int load_data(const char *dir) {
         else if (n >= 3 && !strcmp(f[0], "MATERIAL") && nmt < 16) { snprintf(MT[nmt].id, NM, "%s", f[1]); MT[nmt++].dens = atoi(f[2]); }
         else if (n >= 5 && !strcmp(f[0], "MODEL") && nmd >= 16) { fprintf(stderr, "vox_op: more than 16 MODEL rows, the rest are refused\n"); }
         else if (n >= 5 && !strcmp(f[0], "MODEL")) { Mdl *m = &MD[nmd++]; snprintf(m->id, NM, "%s", f[1]); m->l = atoi(f[2]); m->w = atoi(f[3]); m->h = atoi(f[4]); }
-        else if (n >= 7 && !strcmp(f[0], "PART") && npt < 48) { Part *p = &PT[npt++]; snprintf(p->model, NM, "%s", f[1]); snprintf(p->id, NM, "%s", f[2]); snprintf(p->kind, NM, "%s", f[3]); snprintf(p->mat, NM, "%s", f[4]); p->vol = atoi(f[5]); snprintf(p->att, NM, "%s", f[6]); }
+        else if (n >= 7 && !strcmp(f[0], "PART") && npt < 128) { Part *p = &PT[npt++]; snprintf(p->model, NM, "%s", f[1]); snprintf(p->id, NM, "%s", f[2]); snprintf(p->kind, NM, "%s", f[3]); snprintf(p->mat, NM, "%s", f[4]); p->vol = atoi(f[5]); snprintf(p->att, NM, "%s", f[6]); }
         else if (n >= 5 && !strcmp(f[0], "AXLE") && nax < 8) { Axl *x = &AX[nax++]; snprintf(x->model, NM, "%s", f[1]); snprintf(x->part, NM, "%s", f[2]); x->steered = atoi(f[3]); x->driven = atoi(f[4]); }
-        else if (n >= 5 && !strcmp(f[0], "ENGINE") && nen < 4) { Eng *e = &EN[nen++]; snprintf(e->model, NM, "%s", f[1]); snprintf(e->part, NM, "%s", f[2]); e->power = atoi(f[3]); e->fmax = atoi(f[4]); }
+        else if (n >= 5 && !strcmp(f[0], "ENGINE") && nen < 16) { Eng *e = &EN[nen++]; snprintf(e->model, NM, "%s", f[1]); snprintf(e->part, NM, "%s", f[2]); e->power = atoi(f[3]); e->fmax = atoi(f[4]); }
         else if (n >= 5 && !strcmp(f[0], "THRUSTER") && nth < 4) { Thr *t = &TH[nth++]; snprintf(t->model, NM, "%s", f[1]); snprintf(t->part, NM, "%s", f[2]); t->force_N = atol(f[3]); t->isp = atoi(f[4]); }
         else if (n >= 5 && !strcmp(f[0], "TANK") && ntk < 4) { Tnk *t = &TK[ntk++]; snprintf(t->model, NM, "%s", f[1]); t->max = atol(f[2]); t->gpu = atol(f[3]); t->per_item = atol(f[4]); }
         else if (n >= 8 && !strcmp(f[0], "SEAT") && nsd < 8) { Seatd *s = &SD[nsd++]; snprintf(s->model, NM, "%s", f[1]); snprintf(s->id, NM, "%s", f[2]); snprintf(s->part, NM, "%s", f[3]); s->f = atoi(f[4]); s->r = atoi(f[5]); snprintf(s->door, NM, "%s", f[6]); snprintf(s->role, NM, "%s", f[7]); }
@@ -746,6 +746,18 @@ static int v_shootveh(W *w, FILE *L, const char *an, const char *gn, const char 
     if (dist > range) { fprintf(stderr, "refused: out of range (%ld cells, reach %ld)\n", dist, range); return 12; }
     return v_hit(w, L, vid, dmg);
 }
+/* vlift <actor> <vehicle> <storey> (D216, 2026-12-01: THE ELEVATOR RIDE in the vox ledger): the actor must be riding the cabin (VENTER), the cabin must stand in the shaft (RULE veh_lift_x, veh_lift_z), the storey must exist (RULE veh_storeys), and the height becomes storey x RULE veh_storey_h. One VPOS row carries the new height; the rider follows (seat cells are derived from the vehicle). Exit codes: 36 not riding this vehicle, 37 no such storey, 38 not in the shaft. */
+static int v_vlift(W *w, FILE *L, const char *an, const char *vid, int storey) {
+    Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
+    if (strcmp(a->rveh, vid)) { fprintf(stderr, "refused: you are not riding this cabin\n"); return 36; }
+    Veh *v = veh_find(w, vid); if (!v) { fprintf(stderr, "refused: unknown vehicle\n"); return 13; }
+    if (storey < 0 || storey >= R("veh_storeys")) { fprintf(stderr, "refused: no such storey\n"); return 37; }
+    if (v->x != R("veh_lift_x") || v->z != R("veh_lift_z")) { fprintf(stderr, "refused: the cabin is not in the shaft\n"); return 38; }
+    int ty = storey * R("veh_storey_h"); v->y = ty;
+    char o0[256]; snprintf(o0, sizeof o0, "VLIFT | %s | %s | %d\n", an, vid, storey); commit(L, o0);   /* the intent row, like VHIT */
+    for (int i = 0; i < w->na; i++) if (!strcmp(w->a[i].rveh, v->id)) { Seatd *s = seat_find(v->model, w->a[i].rseat); int x, z; if (!s) continue; seat_xz(v, s, &x, &z); char rr[200]; snprintf(rr, sizeof rr, "RIDE | %s | %s | %s | %d | %d | %d\n", w->a[i].name, v->id, w->a[i].rseat, x, v->y, z); commit(L, rr); }   /* the riders follow: a RIDE row each, like a drive */
+    char o[256]; snprintf(o, sizeof o, "VPOS | %s | %d | %d | %d | %c | %ld | %ld | %d\n", v->id, v->x, v->y, v->z, v->dir, v->v, v->rem, v->cd); commit(L, o); return 0;
+}
 static int v_refuel(W *w, FILE *L, const char *an, int n) {
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     Veh *best = NULL; int bd = 1 << 30;
@@ -866,12 +878,13 @@ static int intent(FILE *dst, const char *line) {
     else if (n >= 4 && !strcmp(f[0], "VFUEL")) r = v_vfuel(wp, dst, f[1], f[2], atoi(f[3]));
     else if (n >= 4 && !strcmp(f[0], "VENTER")) r = v_venter(wp, dst, f[1], f[2], f[3]);
     else if (n >= 3 && !strcmp(f[0], "VEXIT")) r = v_vexit(wp, dst, f[1], f[2]);
+    else if (n >= 4 && !strcmp(f[0], "VLIFT")) r = v_vlift(wp, dst, f[1], f[2], atoi(f[3]));   /* D216: the elevator ride (a cabin in the shaft) */
     else if (n >= 6 && !strcmp(f[0], "VDRIVE")) r = v_vdrive(wp, dst, f[1], atoi(f[3]), f[4], atoi(f[5]), n >= 7 ? atoi(f[6]) : 1);
     return r;
 }
 static int is_intent(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
-    return n >= 3 && (!strcmp(f[0], "VHIT") || !strcmp(f[0], "SHOT") || !strcmp(f[0], "GIVE") || !strcmp(f[0], "MOVE") || !strcmp(f[0], "FACE") || !strcmp(f[0], "RESET") || !strcmp(f[0], "SEAT") || !strcmp(f[0], "DAMAGE") || !strcmp(f[0], "PLACE") || !strcmp(f[0], "SLEEP") || !strcmp(f[0], "EAT") || !strcmp(f[0], "CRAFT") || !strcmp(f[0], "VSPAWN") || !strcmp(f[0], "VFUEL") || !strcmp(f[0], "VDOOR") || !strcmp(f[0], "BDOOR") || !strcmp(f[0], "VENTER") || !strcmp(f[0], "VEXIT") || !strcmp(f[0], "VDRIVE") || (!strcmp(f[0], "TURN") && !strcmp(f[2], "wait")));
+    return n >= 3 && (!strcmp(f[0], "VLIFT") || !strcmp(f[0], "VHIT") || !strcmp(f[0], "SHOT") || !strcmp(f[0], "GIVE") || !strcmp(f[0], "MOVE") || !strcmp(f[0], "FACE") || !strcmp(f[0], "RESET") || !strcmp(f[0], "SEAT") || !strcmp(f[0], "DAMAGE") || !strcmp(f[0], "PLACE") || !strcmp(f[0], "SLEEP") || !strcmp(f[0], "EAT") || !strcmp(f[0], "CRAFT") || !strcmp(f[0], "VSPAWN") || !strcmp(f[0], "VFUEL") || !strcmp(f[0], "VDOOR") || !strcmp(f[0], "BDOOR") || !strcmp(f[0], "VENTER") || !strcmp(f[0], "VEXIT") || !strcmp(f[0], "VDRIVE") || (!strcmp(f[0], "TURN") && !strcmp(f[2], "wait")));
 }
 static int is_derived(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
@@ -1064,6 +1077,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "enter") && ac == 3) r = v_venter(&w, L, av[0], av[1], av[2]);
     else if (!strcmp(v, "ride") && ac == 1) r = v_ride(&w, L, av[0]);
     else if (!strcmp(v, "hit") && ac == 2) r = v_hit(&w, L, av[0], atol(av[1]));
+    else if (!strcmp(v, "vlift") && ac == 3) r = v_vlift(&w, L, av[0], av[1], atoi(av[2]));
     else if (!strcmp(v, "shootveh") && ac == 3) r = v_shootveh(&w, L, av[0], av[1], av[2]);
     else if (!strcmp(v, "refuel") && ac == 2) r = v_refuel(&w, L, av[0], atoi(av[1]));
     else if (!strcmp(v, "exit") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->rveh[0]) { fprintf(stderr, "refused: you are not in a car\n"); r = 30; } else r = v_vexit(&w, L, av[0], a->rveh); }
