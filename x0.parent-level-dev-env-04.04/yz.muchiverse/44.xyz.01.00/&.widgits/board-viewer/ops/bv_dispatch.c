@@ -419,12 +419,17 @@ int main(void) {
          * bv_render_2d pipeline as mode 0 - see that file's own
          * load_side_board() header comment for the real reasoning. */
         int rm = read_state_int("render_mode", 1);
-        if (rm == 0 || rm == 2) {
+        /* Shift+P (bv_state view_quad, bv_menu_input.c): the 2x2 view shows the flat pane AND the 3D pane, so a quad tick renders both.
+         * The projector composes them (quad_compose in pchq_board_projector.c). The 3D daemon renders async, so its frame arrives later and the projector picks it up on its own pass. */
+        int vq = read_state_int("view_quad", 0) == 1;
+        int flat_mode = (rm == 0 || rm == 2);
+        if (flat_mode || vq) {
             pj(op_path, sizeof(op_path), "ops/+x/bv_render_2d.+x");
             run_op(op_path, NULL);
             FILE *mk = fopen(marker_path, "a");
             if (mk) { fputc('F', mk); fputc('\n', mk); fclose(mk); }
-        } else {
+        }
+        if (!flat_mode || vq) {
         /* did more keys already queue while we were dispatching? */
         long still = file_size(relay_path);
         int burst_ongoing = (still > 0);

@@ -660,6 +660,45 @@ static void book_display(const char *house, const char *id, char *out, size_t ca
     }
     fclose(f);
 }
+/* quad_compose - the Shift+P 2x2 view (bv_state view_quad, bv_menu_input.c; owner's Doom hangar request 2026-12-01).
+ * One RGBA frame of w*h pixels is built from two RGBA frames of the same size: pane a = the 3D frame (top-left) and pane b = the
+ * flat 2D frame (top-right), each 2x2-averaged down to (w/2)x(h/2). The bottom two panes (c = HUD text, d = play state) are NOT
+ * BUILT yet and stay dark. Writes <out>.tmp then renames, so the window never reads a half-written frame. Returns 0, or -1 when a
+ * source is missing or short. Cost: two reads and one write of w*h*4 bytes (1116x401: about 1.8 MB each), called only when a source changed. */
+static int quad_compose(const char *p3d, const char *p2d, const char *out, int w, int h) {
+    if (w < 4 || h < 4 || w > 8192 || h > 8192) return -1;
+    size_t n = (size_t)w * (size_t)h * 4;
+    unsigned char *a = malloc(n), *b = malloc(n), *o = malloc(n);
+    int ok = (a && b && o);
+    if (ok) { FILE *f = fopen(p3d, "rb"); ok = f && fread(a, 1, n, f) == n; if (f) fclose(f); }
+    if (ok) { FILE *f = fopen(p2d, "rb"); ok = f && fread(b, 1, n, f) == n; if (f) fclose(f); }
+    if (ok) {
+        int hw = w / 2, hh = h / 2;
+        for (size_t i = 0; i < n; i += 4) { o[i] = 24; o[i + 1] = 24; o[i + 2] = 28; o[i + 3] = 255; }
+        for (int py = 0; py < hh; py++) for (int px = 0; px < hw; px++) {
+            for (int pane = 0; pane < 2; pane++) {
+                const unsigned char *src = pane ? b : a;
+                int ox = pane ? hw : 0;
+                const unsigned char *p00 = src + ((size_t)(py * 2) * w + (size_t)(px * 2)) * 4;
+                const unsigned char *p01 = p00 + 4, *p10 = p00 + (size_t)w * 4, *p11 = p10 + 4;
+                unsigned char *d = o + ((size_t)py * w + (size_t)(ox + px)) * 4;
+                for (int c = 0; c < 3; c++) d[c] = (unsigned char)((p00[c] + p01[c] + p10[c] + p11[c] + 2) / 4);
+                d[3] = 255;
+            }
+        }
+        for (int y = 0; y < h; y++) for (int dx = 0; dx < 2; dx++) {   /* 2 px black divider between the columns */
+            int x = hw - 1 + dx; if (x < w) { unsigned char *d = o + ((size_t)y * w + x) * 4; d[0] = d[1] = d[2] = 0; d[3] = 255; } }
+        for (int x = 0; x < w; x++) for (int dy = 0; dy < 2; dy++) {   /* and between the rows */
+            int y = hh - 1 + dy; if (y < h) { unsigned char *d = o + ((size_t)y * w + x) * 4; d[0] = d[1] = d[2] = 0; d[3] = 255; } }
+        char tmp[PATH_MAX + 8]; snprintf(tmp, sizeof(tmp), "%s.tmp", out);
+        FILE *g = fopen(tmp, "wb");
+        ok = g && fwrite(o, 1, n, g) == n; if (g) fclose(g);
+        if (ok) ok = rename(tmp, out) == 0;
+    }
+    free(a); free(b); free(o);
+    return ok ? 0 : -1;
+}
+
 int main(int argc, char **argv) {
     if (argc == 4 && !strcmp(argv[1], "--book-label")) { char d[80]; book_display(argv[2], argv[3], d, sizeof d); printf("book:%s\n", d); return 0; }   /* test mode: the label a book would get (see harness case book_label) */
     /* 2026-10-02, real live catch (board window went BLACK): the board
@@ -805,6 +844,20 @@ int main(int argc, char **argv) {
             else if (!mode3d && have_c) snprintf(raw, sizeof(raw), "%s", flat2d);
             else if (have_o)            snprintf(raw, sizeof(raw), "%s", overlay);
             else                       snprintf(raw, sizeof(raw), "%s", flat2d);
+            /* Shift+P 2x2 view (bv_state view_quad): the window shows one composed frame, pane a = 3D, pane b = flat (quad_compose above).
+             * Same size as the 3D overlay (its receipt holds overlay_w/overlay_h). A failed compose keeps the normal canvas choice above. */
+            {
+                char vq[8] = "";
+                read_kv(st_path, "view_quad", vq, sizeof(vq));
+                if (atoi(vq) == 1 && have_o && have_c) {
+                    char quadp[PATH_MAX], rec3[PATH_MAX], ws[16] = "", hs[16] = "";
+                    snprintf(quadp, sizeof(quadp), "%s/pieces/display/rgb_frame_quad.raw", bv);
+                    snprintf(rec3, sizeof(rec3), "%s/pieces/display/rgb_frame_3d_overlay.receipt.txt", bv);
+                    read_kv(rec3, "overlay_w", ws, sizeof(ws));
+                    read_kv(rec3, "overlay_h", hs, sizeof(hs));
+                    if (quad_compose(overlay, flat2d, quadp, atoi(ws), atoi(hs)) == 0) snprintf(raw, sizeof(raw), "%s", quadp);
+                }
+            }
             snprintf(typing, sizeof(typing), "%s/pieces/display/active_gui_is_typing.txt", bv);
             /* REAL FIX 2026-09-04 (live debug: relayed keys landed in
              * player_app/history.txt - confirmed via direct byte-level
