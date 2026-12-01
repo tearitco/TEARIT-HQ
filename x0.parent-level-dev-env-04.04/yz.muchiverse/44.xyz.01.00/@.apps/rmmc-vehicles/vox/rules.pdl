@@ -181,3 +181,16 @@ THRUSTER | rocket | engine | 30000 | 300
 TANK | rocket | 1500000 | 1 | 20000
 SEAT | rocket | driver | seat_l | 0 | 0 | door_l | driver
 DOOR | rocket | door_l | l | -
+
+# PLANE (D212, hybrid model, 2026-11-30): the numbers of vox/ops/plane_phys.c (lift and drag now, a fuller sim later behind the same rows). Units: see plane_phys.c header.
+RULE | plane_dt_ms | 100
+RULE | plane_mass_kg | 1200
+RULE | plane_thrust_N | 6000
+RULE | plane_area_dm2 | 1600
+RULE | air_rho_x1000 | 1225
+RULE | plane_cl_x1000_per_deg | 100
+RULE | plane_stall_deg | 15
+RULE | plane_cl_post_x1000 | 400
+RULE | plane_cd_x1000 | 40
+RULE | plane_isp_s | 300
+RULE | plane_burn_g_per_s_x1000 | 2000000
