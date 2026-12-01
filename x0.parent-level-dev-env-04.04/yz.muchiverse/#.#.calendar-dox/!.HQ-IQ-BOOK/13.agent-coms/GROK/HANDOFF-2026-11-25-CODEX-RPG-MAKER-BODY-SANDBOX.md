@@ -94,6 +94,15 @@ The cyan box is the event color `40 90 200`, not the charset. `Actor1_0_2_1.rgba
 
 Reference frames from the video, and the house dump that is not one of them, are in `XO/31.Nov/nov-25/3.rmc-expected/`.
 
+## Note: the body on screen is not Harold, and it is not a Minecraft body
+
+The owner said this is the big miss (2026-11-25). The cyan rectangle in `9-pov2-field.png` is the xelector outline. Two bodies the house already has were not used:
+
+- **Harold** is the house hero (`hero_01`, the trainer). Enter possesses him. The HUD on this page says `poss hero_01`, and a painted desk then hides `hero_01`, so Harold is not the thing standing in the picture.
+- **The Minecraft body shape** is the block person (the phymoji `hero_humanoid`, or the same cube proportions as the video's walker). An Actor1 charset row was written. The frame file is on disk. The picture never became that sprite, and it never became a blocky person.
+
+The next body has to be one of those two, named in the dump. A new cube is not a substitute.
+
 ## The body
 
 Use an RPG Maker charset the house already has (the Actor sheets under the RMMV tileset cache, `#.NNEST_ASSETS`, the same family as `World_A2.png`). The character on the video is the standard blue-tunic walker: three frames of a walk cycle, four directions.
