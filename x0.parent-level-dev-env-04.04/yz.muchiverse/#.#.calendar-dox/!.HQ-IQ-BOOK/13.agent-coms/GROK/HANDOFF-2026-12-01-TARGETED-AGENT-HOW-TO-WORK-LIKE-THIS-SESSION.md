@@ -63,7 +63,11 @@ Read `HANDOFF-2026-12-01-FINAL-CLAUDE-TO-GROK-CABIN-DOOM-VOCABULARY-AND-HOW-WE-W
 - **Deck (2026-12-01):** XO nov-30, `64-doom-feel-presentation-en-voice-ja-subs` (MP4 and MP3, 92 s): English narration, Japanese subtitles, real photos and the real cues. The reverse pair (Japanese voice) is OPEN: no Japanese voice verified.
 - Two findings to check before you build on them: (1) the 3D picture re-renders only when `bv_screen_changed.txt` grows, so a photo can show the frame from one action earlier unless you bump that file; the owner should confirm this on his own board. (2) `ui_cue.txt` grows by one line per fire when no sound player runs, with no cap. House rule: runtime files need a cap. OPEN.
 - Not proven: any 2D view of the new feel parts (the subagent checked only 3D); the flash's own colour against the tracer in a zoom (the tracer is clearly visible, the flash box is small).
-- **Roadmap steps 3 to 5 (second enemy, monster phase into pages, second level):** a subagent was running when this was written. Its result is NOT in this file. Read its commits and photos before you state any of it. The roadmap's status lines are the place to look: `ROADMAP-DOOM-2026-12-01-FOR-GROK.md`.
+- **Roadmap steps 3 to 5 (2026-12-01, the status is in `ROADMAP-DOOM-2026-12-01-FOR-GROK.md`):**
+  - Step 3, second enemy `imp2` (13,62; 40 hp; hits for 15): PARTLY. Data row, rig file, harness `doom_hangar_imp2` 18/18 (commit 947b04bb4). OPEN: a photo of both monsters on the real board.
+  - Step 4, monster behaviours as event pages `mon_sight`, `mon_attack`, `mon_chase` (decision D196): DONE (27486f506). Harness `doom_hangar_phase` 17/17, sabotage FAILs. One behaviour change: a monster that kills the player mid-turn stops the later monsters that turn.
+  - Step 5, second desk `e1m2_annex` (15x15, one imp1, decision D197): PARTLY (d9591201a). Harness `doom_hangar_level2` 16/16. OPEN: no photo of desk 2; its floor is from a skeleton, so the 3D floor will not match the room.
+  - Nothing here has a photo of the new monster or the new desk. Do not claim one.
 - **Narrator face (2026-12-01):** a random Monster or Evil face per deck (15072ad08). No deck has been rendered with it yet.
 Scope: the Doom hangar. Beef it up, polish it, and give it a 4-pane mode. NOT the elevator (that is Claude's, parked), and NOT the dump-key chunks (Claude's, in progress). If you find yourself in either, stop and say so.
 

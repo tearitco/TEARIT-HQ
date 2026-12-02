@@ -24,7 +24,7 @@
 - The XO deck `64-doom-feel-presentation-en-voice-ja-subs` (English voice, Japanese subtitles, 92 s): the owner has watched it and said it looks good so far.
 
 ### What is open (in the roadmap order)
-- Roadmap steps 3 to 5 (a second enemy type, the monster phase split into event pages, a second level) were in progress when this section was written. Their status is in the roadmap file; look for the commits before you start them again.
+- Roadmap steps 3 to 5 are committed (imp2 947b04bb4 PARTLY, the monster event pages 27486f506 DONE, the second desk e1m2_annex d9591201a PARTLY). Still open: a photo of both monsters on the real board, and a photo of desk 2. The real board is launched with `open_pchq_board.sh`, which uses `pgrep -f` across the whole house: do NOT run it without first replacing that match (it kills other processes).
 - Shot sound: the recording used in the deck is not confirmed as the live path.
 - Music and enemy sprites: no music exists; the MIDI source is the owner's decision (roadmap section 5). Doom's own music and WADs are not ours to ship.
 - Japanese voice: not verified. Do not claim a Japanese deck.
