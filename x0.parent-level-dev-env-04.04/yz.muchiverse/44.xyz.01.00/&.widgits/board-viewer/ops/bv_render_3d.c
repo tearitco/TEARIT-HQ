@@ -4840,6 +4840,9 @@ static int render_one_frame(void) {
                     ADDBOX(g_mk.ev[i].x, 4.0, g_mk.ev[i].y,
                            g_mk.ev[i].x + 1.0f, 4.10f, g_mk.ev[i].y + 1.0f,
                            g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if (!strncmp(g_mk.ev[i].name, "hurt:", 5)) {
+                    /* 2026-12-01 (Doom hit flash): a hurt:<id> row has NO geometry of its own; the rig branch of the rig row on the same cell
+                     * reads it and draws that rig red for this action (see the rig branch below). */
                 } else {
                 float lift = (g_mk.ev[i].has == 2) ? g_mk.ev[i].box[1] : 0.f;
                 if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); }   /* D114: stand on the column top */
@@ -4847,6 +4850,11 @@ static int render_one_frame(void) {
                 if (bv_rig_is(g_mk.ev[i].name)) {      /* box-limb rig: 6 boxes, colours from rig_<name>.pdl beside the desk, pose from dir / pat and a 140 ms step of the wall clock */
                     float rb[BV_RIG_MAX][6]; unsigned char rc[12][3]; int rci[BV_RIG_MAX], rmask = 0, rfb[3] = { g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b }; struct timespec rt; clock_gettime(CLOCK_MONOTONIC, &rt);
                     bv_rig_colors(g_mk.key, g_mk.ev[i].name, rfb, rc, &rmask);
+                    { /* 2026-12-01 (Doom hit flash): a hurt:<id> row on this rig's cell (written by hangar_events_op for one action) turns every
+                       * part of the rig red. The rig keeps its own pose; only the colour changes. No such row = the rig as before. */
+                        char hn[48]; int hit = 0; snprintf(hn, sizeof(hn), "hurt:%s", g_mk.ev[i].name + 4);
+                        for (int hj = 0; hj < g_mk.ev_n && !hit; hj++) hit = !strcmp(g_mk.ev[hj].name, hn) && g_mk.ev[hj].x == g_mk.ev[i].x && g_mk.ev[hj].y == g_mk.ev[i].y;
+                        if (hit) for (int k = 0; k < 12; k++) { rc[k][0] = 255; rc[k][1] = 32; rc[k][2] = 32; } }
                     int rn = 0; { /* SCHEMA 2 (stage 1): a rig file with PART/ANIM/STATE rows is posed by the shared evaluator; no such rows (or not the six named parts) = the old stepped rig below. The phase is the wall clock plus a per-actor offset from the NAME (stable while the actor walks, so no pops, and two actors do not breathe in step). */
                         long long nms = (long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000; const BvaRig *r2 = bv_rig2_get(g_mk.key, g_mk.ev[i].name, nms);
                         if (r2) { float rb2[6][6]; int rci2[6]; unsigned nh = 0; for (const char *nc = g_mk.ev[i].name; *nc; nc++) nh = nh * 31u + (unsigned char)*nc;

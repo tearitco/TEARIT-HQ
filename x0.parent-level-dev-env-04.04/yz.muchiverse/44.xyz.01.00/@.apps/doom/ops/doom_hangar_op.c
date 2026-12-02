@@ -21,7 +21,8 @@
  *
  * Sabotage builds (harness cases run them to show each case can fail): -DDH_MUT_NO_WALL, -DDH_MUT_NO_LOS, -DDH_MUT_NO_AMMO,
  * -DDH_MUT_NO_DEATH, -DDH_MUT_NO_EXIT, -DDH_MUT_NO_SIGHT, -DDH_MUT_NO_REPLAY, -DDH_MUT_STICKY_LAST (a move keeps last_action=fire,
- * so the muzzle flash would stay after a move). Never defined in a normal build.
+ * so the muzzle flash would stay after a move), -DDH_MUT_NO_HIT_MARK (a hit leaves no last_hit), -DDH_MUT_STICKY_HIT (a move keeps
+ * the hit mark). Never defined in a normal build.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -67,6 +68,7 @@ typedef struct {
     int turns;
     int shot_dir, shot_len;   /* 2026-12-01: the path of the LAST input only (a shot's tracer; 0 length after a move). Derived by the replay, never stored. */
     int last_action;          /* 2026-12-01 (muzzle flash): 0 none (no input yet), 1 move, 2 fire: the kind of the LAST input. Derived by the replay. */
+    char last_hit[32];        /* 2026-12-01 (hit flash): the id of the monster the LAST input hit, or empty. Derived by the replay, never stored. */
 } World;
 
 typedef struct { int kind; int dir; } Input; /* kind 0 move, 1 shoot; dir 0 N,1 E,2 S,3 W */
@@ -350,6 +352,11 @@ static int apply_input(World *w, Input in) {
 #else
     w->last_action = in.kind ? 2 : 1;
 #endif
+#ifdef DH_MUT_STICKY_HIT
+    if (in.kind) w->last_hit[0] = 0;     /* sabotage: a move does not clear the hit mark */
+#else
+    w->last_hit[0] = 0;                  /* 2026-12-01: a hit lasts one action */
+#endif
     if (in.kind == 0) {
         int nx = w->px + DX[in.dir], ny = w->py + DY[in.dir];
         if (cell_solid(nx, ny) || mon_at(w, nx, ny) >= 0) return 3;
@@ -386,6 +393,9 @@ static int apply_input(World *w, Input in) {
                 if (m->hp < 0) m->hp = 0;
                 snprintf(rid, sizeof rid, "%s", m->id);
                 res = rid;
+#ifndef DH_MUT_NO_HIT_MARK
+                snprintf(w->last_hit, sizeof w->last_hit, "%s", m->id);   /* 2026-12-01 (hit flash): this input hit m */
+#endif
                 w->shot_len = s;   /* the tracer reaches the target cell */
                 emit("SHOT | player | %c | %d | %s | %d", DIRCH[in.dir], w->ammo, res, R.rv[R_PISTOL_DAMAGE]);
                 emit("HIT | %s | %d | %d", m->id, before, m->hp);
@@ -423,6 +433,7 @@ static void write_projection(const char *path, const World *w) {
         if (w->shot_dir >= 0) { sd[0] = DIRCH[w->shot_dir]; sd[1] = 0; }
         fprintf(f, "shot_dir=%s\nshot_len=%d\n", sd, w->shot_len);
         fprintf(f, "last_action=%s\n", w->last_action == 2 ? "fire" : w->last_action == 1 ? "move" : "none");
+        fprintf(f, "last_hit=%s\n", w->last_hit[0] ? w->last_hit : "none");
     }
     for (int i = 0; i < w->nmon; i++) {
         fprintf(f, "mon.%s.state=%s\nmon.%s.x=%d\nmon.%s.y=%d\nmon.%s.hp=%d\n",

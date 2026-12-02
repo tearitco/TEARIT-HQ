@@ -3,6 +3,7 @@
  * The hero (status alive) becomes one row `x y r g b rig:asa 0 <dir> 0` (box-limb rig from rig_asa.pdl beside the desk).
  * Each live monster (state not dead) becomes `x y r g b rig:<id> 0 2 0` (rig_<id>.pdl beside the desk). A dead monster leaves a blood POOL row
  * (`pool`, a flat box on its floor cell). The last shot (shot_dir / shot_len in the projection) is a `tracer` row: a thin yellow box along the shot.
+ * 2026-12-01: a `flash` row (muzzle, after a fire) and a `hurt:<id>` row (the monster the last fire hit, one action) are written too.
  * Writes events.txt whole (temp + rename). Exit 0 ok, 2 usage, 4 no state, 9 IO. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,6 +22,7 @@ int main(int argc, char **argv) {
     int hx = 0, hy = 0, have_h = 0, halive = 0;
     char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
     int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
+    char hitid[32] = "";           /* 2026-12-01 (hit flash): last_hit in the projection: the monster the last input hit ("" = none) */
     if (argc != 2) { fprintf(stderr, "usage: hangar_events_op <desk folder>\n"); return 2; }
     snprintf(sp, sizeof sp, "%s/play_state.txt", argv[1]);
     snprintf(ep, sizeof ep, "%s/events.txt", argv[1]);
@@ -33,6 +35,7 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "shot_dir=", 9)) { sdir = line[9] == 'N' || line[9] == 'E' || line[9] == 'S' || line[9] == 'W' ? line[9] : 0; continue; }
         if (!strncmp(line, "shot_len=", 9)) { slen = atoi(line + 9); continue; }
         if (!strncmp(line, "last_action=", 12)) { lact = !strcmp(line + 12, "fire") ? 2 : !strcmp(line + 12, "move") ? 1 : 0; continue; }
+        if (!strncmp(line, "last_hit=", 9)) { snprintf(hitid, sizeof hitid, "%s", strcmp(line + 9, "none") ? line + 9 : ""); continue; }
         if (strncmp(line, "mon.", 4)) continue;
         char *eq = strchr(line, '='); if (!eq) continue;
         *eq = 0; char *val = eq + 1; char *dot = strrchr(line, '.'); if (!dot) continue;
@@ -62,6 +65,13 @@ int main(int argc, char **argv) {
         int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
         float cx = 0.5f + 0.3f * (float)dx, cz = 0.5f + 0.3f * (float)dy;
         fprintf(f, "%d %d 255 240 120 flash 0 0 0 %.2f 1.00 %.2f %.2f 1.45 %.2f\n", hx, hy, cx - 0.14f, cz - 0.14f, cx + 0.14f, cz + 0.14f);
+    }
+    /* The HIT MARK (2026-12-01): one `hurt:<id>` row on the hit monster's cell. It exists only while the projection's last_hit names
+     * the monster (a move clears it, so the mark lasts one action). bv_render_3d draws no box for it: it recolours the rig row on the
+     * same cell red. */
+    if (have_h == 3 && hitid[0]) {
+        for (int i = 0; i < nm; i++)
+            if (!strcmp(m[i].id, hitid) && m[i].has_x && m[i].has_y) fprintf(f, "%d %d 255 32 32 hurt:%s 0 0 0\n", m[i].x, m[i].y, m[i].id);
     }
     for (int i = 0; i < nm; i++) {
         if (!m[i].has_x || !m[i].has_y || !m[i].has_s) continue;
