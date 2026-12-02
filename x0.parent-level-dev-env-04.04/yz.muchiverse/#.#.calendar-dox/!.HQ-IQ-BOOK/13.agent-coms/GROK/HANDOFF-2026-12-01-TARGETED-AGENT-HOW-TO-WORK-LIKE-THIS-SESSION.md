@@ -53,6 +53,13 @@ Read `HANDOFF-2026-12-01-FINAL-CLAUDE-TO-GROK-CABIN-DOOM-VOCABULARY-AND-HOW-WE-W
 - **Not proven:** the elevator's height in 3D (no cabin in any 3D photo); the Doom blood pool and tracer in 2D; the event-row drawing on desks other than Doom; the `'` dump on khtpm windows (chunk 2, wip commit b74fc8b68, blocked by a permission denial on the test window); the 3D dump of the engine (it dumps the 2D frame only).
 
 ## 7. Your work: DOOM ONLY (revised 2026-12-01 by the owner's correction)
+
+**Status (updated 2026-12-01, after roadmap step 2; details in ROADMAP-DOOM-2026-12-01-FOR-GROK.md):**
+- Step 0, panes a to d of the 2x2 with Shift+P: DONE (27bf010a3, fe729b257, 5accdacf4).
+- Step 1, rig files in git as CONFIG: DONE (a87ade74c).
+- Step 2, feel of a shot: (a) muzzle flash DONE (dff3faf4b); (c) hit flash DONE (cb6be0427, the rig turns bright red; the normal rig is already red-brown, so it is a brightness change); (d) death pose DONE (14761d555, flat box on the pool); (b) shot sound PARTLY (9f99dcdfc): the tone and the cue are tested, but the live recording stayed silent (-91 dB) in three live runs while a direct pw-play was captured. OPEN: why the live feed is silent.
+- Two findings to check before you build on them: (1) the 3D picture re-renders only when `bv_screen_changed.txt` grows, so a photo can show the frame from one action earlier unless you bump that file; the owner should confirm this on his own board. (2) `ui_cue.txt` grows by one line per fire when no sound player runs, with no cap. House rule: runtime files need a cap. OPEN.
+- Not proven: any 2D view of the new feel parts (the subagent checked only 3D); the flash's own colour against the tracer in a zoom (the tracer is clearly visible, the flash box is small).
 Scope: the Doom hangar. Beef it up, polish it, and give it a 4-pane mode. NOT the elevator (that is Claude's, parked), and NOT the dump-key chunks (Claude's, in progress). If you find yourself in either, stop and say so.
 
 1. **Beef up Doom (2D and 3D).** Show the blood pool and the shot's tracer in 2D, with a dead imp and one shot on the screen. Acceptance: a 2D photo, opened by you, with both visible and the frame time changed after the shot. Start from the 2D fix (commit f96608658) and the Doom pages (commit 6d034d181). Read `16.game/BOARD-2D-3D-VIEW-CHECKLIST-AND-TEMPLATE-2026-12-01.md` first.
