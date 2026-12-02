@@ -1,0 +1,18 @@
+# E1M2 annex: the second desk, reached through the exit of E1M1 (hangar/rules.pdl NEXT row, decision D197, roadmap step 5).
+# Data only: the op reads every number here. Same RULE keys as the first desk (every RULE is required by the loader).
+# The desk folder is the book's e1m2_annex (START.txt, map.txt 15 x 15, rig_asa.pdl, rig_imp1.pdl). Its cells, atlas and extrusion came
+# from the game_new_op board skeleton (2026-12-01); the map is a hand-written room, not an imported level. Authority: the ledger
+# (the play.txt of e1m1_hangar), not this file: a change here changes the replay, and the byte compare refuses a play made with the old one.
+SECTION      | KEY                | VALUE
+RULE         | solid              | W
+RULE         | desk               | e1m2_annex
+RULE         | ammo_per_shot      | 1
+RULE         | pistol_damage      | 10
+RULE         | shot_range         | 8
+RULE         | imp_sight          | 8
+RULE         | imp_damage         | 10
+RULE         | imp_attack_range   | 1
+RULE         | start_facing       | 1
+MONSTER      | imp1               | 10 | 3 | 30 | idle
+MONSTER      | bolt               | 13 | 13 | 30 | idle | 10 | 4
+EXIT         | 13                 | 13

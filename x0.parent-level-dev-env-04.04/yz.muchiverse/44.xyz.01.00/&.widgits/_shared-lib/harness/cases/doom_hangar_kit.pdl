@@ -1,0 +1,37 @@
+# doom_hangar_kit (2026-12-01, D200): turn, a red door, a key, a clip, armor, a stim,
+# a ledger save slot, and restart after death. Scratch house only.
+RESULTS | ../results/doom_hangar_kit.txt
+ENV | LC_ALL | C
+CASE | kit
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-kit
+RUN | $T/dh.+x | $T/house | turn | L
+EXPECT_OUT_IS | ok turn L status=alive pos_x=9 pos_y=66 hp=100 ammo=50 | turn-left-does-not-step
+RUN | $T/dh.+x | $T/house | use
+EXPECT_EXIT | 3 | use-with-no-door-in-front-writes-nothing
+RUN | $T/dh.+x | $T/house | move | N
+RUN | $T/dh.+x | $T/house | move | N
+EXPECT_OUT_IS | ok move N status=alive pos_x=9 pos_y=64 hp=100 ammo=50 | step-onto-the-red-key
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | GOT \p key \p red \p 0 | key-is-a-ledger-row
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | GOT \p ammo \p clip \p 10 | clip-adds-ammo
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_EXIT | 3 | closed-red-door-refuses-the-step
+RUN | $T/dh.+x | $T/house | use
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | OPEN \p red1 | use-opens-the-door
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_OUT_IS | ok move E status=alive pos_x=11 pos_y=64 hp=100 ammo=60 | walk-through-the-open-door
+RUN | $T/dh.+x | $T/house | save | 1
+EXPECT_OUT_IS | ok save 1 | slot-is-a-copy-of-the-ledger
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | load | 1
+EXPECT_OUT_IS | ok load 1 | load-writes-the-slot-back
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/saves/slot1.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_EXIT | 0 | the-loaded-ledger-matches-the-slot
+RUN | $T/dh.+x | $T/house | restart
+EXPECT_EXIT | 3 | restart-while-alive-writes-nothing
+CLEAN |
