@@ -20,4 +20,6 @@ exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_fire0.pdl
 exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_fire.pdl
 exec ./ops/+x/harness_case_op.+x cases/doom_hangar_fire0.pdl
 exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_fire0.pdl
+exec ./ops/+x/harness_case_op.+x cases/doom_hangar_imp2.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_hangar_imp2.pdl
 halt

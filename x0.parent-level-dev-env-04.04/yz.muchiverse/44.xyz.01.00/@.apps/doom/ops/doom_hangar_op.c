@@ -10,7 +10,7 @@
  *                                         (written by doom_start_op start; read here, never written here)
  *   spawn        <desk>/START.txt         x=, y= (the spawn event; the player is placed by doom_start's START row)
  *   map          <desk>/map.txt           one char per cell; glyphs in RULE solid block
- *   rules        @.apps/doom/hangar/rules.pdl   RULE | key | value (solid, desk, numbers), MONSTER | id | x | y | hp | state, EXIT | x | y
+ *   rules        @.apps/doom/hangar/rules.pdl   RULE | key | value (solid, desk, numbers), MONSTER | id | x | y | hp | state [| damage], EXIT | x | y
  *   play ledger  <desk>/play.txt          LEDGER: IN | move|shoot | dir rows (the inputs) and the rows each input causes
  *   projection   <desk>/play_state.txt    PROJECTION: rebuilt from the play ledger, never read back
  *
@@ -22,7 +22,7 @@
  * Sabotage builds (harness cases run them to show each case can fail): -DDH_MUT_NO_WALL, -DDH_MUT_NO_LOS, -DDH_MUT_NO_AMMO,
  * -DDH_MUT_NO_DEATH, -DDH_MUT_NO_EXIT, -DDH_MUT_NO_SIGHT, -DDH_MUT_NO_REPLAY, -DDH_MUT_STICKY_LAST (a move keeps last_action=fire,
  * so the muzzle flash would stay after a move), -DDH_MUT_NO_HIT_MARK (a hit leaves no last_hit), -DDH_MUT_STICKY_HIT (a move keeps
- * the hit mark). Never defined in a normal build.
+ * the hit mark), -DDH_MUT_NO_MON_DAMAGE (every monster hits for RULE imp_damage, the row's own damage is ignored). Never defined in a normal build.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -41,7 +41,8 @@ enum { ST_ALIVE, ST_DEAD, ST_COMPLETE };
 static const char *MS_NAME[] = { "idle", "chase", "dead" };
 static const char *ST_NAME[] = { "alive", "dead", "complete" };
 
-typedef struct { char id[32]; int x, y, hp, state; } Mon;
+/* damage: the hit of this monster (MONSTER row field 7, 2026-12-01 step 3); 0 in the row = RULE imp_damage */
+typedef struct { char id[32]; int x, y, hp, state, damage; } Mon;
 
 /* numbers come only from RULE rows; every one is required */
 enum { R_AMMO_PER_SHOT, R_PISTOL_DAMAGE, R_SHOT_RANGE, R_IMP_SIGHT, R_IMP_DAMAGE, R_IMP_ATTACK_RANGE, R_START_FACING, R_COUNT };
@@ -177,13 +178,18 @@ static int load_rules(const char *house) {
             R.have_exit = 1;
             continue;
         }
-        if (!strcmp(fl[0], "MONSTER") && n == 6 && R.nmon < MAXMON) {
+        if (!strcmp(fl[0], "MONSTER") && (n == 6 || n == 7) && R.nmon < MAXMON) {
             Mon *m = &R.mons0[R.nmon];
             int st = -1;
             if (!parse_int(fl[2], &m->x) || !parse_int(fl[3], &m->y) || !parse_int(fl[4], &m->hp)) { fclose(f); return 4; }
             if (!strcmp(fl[5], "idle")) st = MS_IDLE;
             else if (!strcmp(fl[5], "chase")) st = MS_CHASE;
             if (st < 0 || m->hp <= 0 || !fl[1][0]) { fclose(f); return 4; }
+            /* optional 7th field: this monster's own hit (absent = RULE imp_damage, applied in mon_phase) */
+            m->damage = 0;
+            if (n == 7) {
+                if (!parse_int(fl[6], &m->damage) || m->damage <= 0) { fclose(f); return 4; }
+            }
             snprintf(m->id, sizeof m->id, "%s", fl[1]);
             m->state = st;
             R.nmon++;
@@ -319,7 +325,12 @@ static void mon_phase(World *w) {
         }
         if (abs(w->px - m->x) + abs(w->py - m->y) <= R.rv[R_IMP_ATTACK_RANGE]) {
             int before = w->hp;
-            w->hp -= R.rv[R_IMP_DAMAGE];
+            /* 2026-12-01 step 3: a monster's own damage (MONSTER row field 7); the RULE is the default for a row without it */
+#ifdef DH_MUT_NO_MON_DAMAGE
+            w->hp -= R.rv[R_IMP_DAMAGE];         /* sabotage: every monster hits for imp_damage, the row's damage is ignored */
+#else
+            w->hp -= m->damage ? m->damage : R.rv[R_IMP_DAMAGE];
+#endif
             if (w->hp < 0) w->hp = 0;
             emit("HURT | player | %d | %d | %s", before, w->hp, m->id);
 #ifndef DH_MUT_NO_DEATH
