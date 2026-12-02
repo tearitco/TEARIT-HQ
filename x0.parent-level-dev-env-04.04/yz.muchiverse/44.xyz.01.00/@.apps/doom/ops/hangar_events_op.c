@@ -76,7 +76,15 @@ int main(int argc, char **argv) {
     for (int i = 0; i < nm; i++) {
         if (!m[i].has_x || !m[i].has_y || !m[i].has_s) continue;
         /* 2026-12-01 (owner): a dead monster leaves a BLOOD POOL: a flat dark-red box on the floor of its cell (y 1.00 to 1.04, 0.76 of the cell wide). */
-        if (!strcmp(m[i].state, "dead")) { fprintf(f, "%d %d 120 0 0 pool 0 0 0 0.12 1.00 0.12 0.88 1.04 0.88\n", m[i].x, m[i].y); continue; }
+        /* 2026-12-01 (Doom death pose): a dead monster keeps its POOL and its RIG, the rig in pose 6 (the lying pose: no STATE row in the
+         * rig file, so the rest pose; bv_render_3d BV_RIG_POSE_LYING flattens it onto the floor along its facing). */
+        if (!strcmp(m[i].state, "dead")) {
+            fprintf(f, "%d %d 120 0 0 pool 0 0 0 0.12 1.00 0.12 0.88 1.04 0.88\n", m[i].x, m[i].y);
+#ifndef HE_MUT_NO_LYING   /* sabotage build (harness doom_dead): the dead monster has no lying rig row */
+            fprintf(f, "%d %d 200 40 40 rig:%s 0 6 0\n", m[i].x, m[i].y, m[i].id);
+#endif
+            continue;
+        }
         fprintf(f, "%d %d 200 40 40 rig:%s 0 2 0\n", m[i].x, m[i].y, m[i].id);
     }
     if (fclose(f) != 0) return 9;

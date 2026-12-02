@@ -2523,6 +2523,8 @@ static int g_mm_maker = 0;
 #include "bv_minimap_fit.h"
 #include "bv_piece_flag.h"
 #include "bv_rig.h"      /* box-limb rig: an event whose charset starts with rig: is six boxes (BOOK 16.game/BOX-LIMB-RIG-FOR-WALKING-CHARACTERS-2026-11-25.md) */
+/* 2026-12-01 (Doom death pose): a rig row whose pattern is 6 lies flat along its facing (the rig's rest pose, squashed: see the rig branch). */
+#define BV_RIG_POSE_LYING 6
 #include "bv_rig_anim_draw.h"   /* schema-2 rig (PART/ANIM/TRACK/STATE rows in rig_<name>.pdl): the same pure evaluator rig_pose_op tests (decision D140, stage 1) */
 /* the CAMERA on the minimap (owner 2026-10-27: 'camera position should show on minimap (yellow) + view cone'): eye and the ground direction it looks along, in board cells; set with the other minimap data */
 static double g_mm_cam_x = 0, g_mm_cam_z = 0, g_mm_cam_dx = 0, g_mm_cam_dz = 0; static int g_mm_cam_ok = 0;
@@ -4860,6 +4862,15 @@ static int render_one_frame(void) {
                         if (r2) { float rb2[6][6]; int rci2[6]; unsigned nh = 0; for (const char *nc = g_mk.ev[i].name; *nc; nc++) nh = nh * 31u + (unsigned char)*nc;
                             if (bv_rig2_boxes(r2, g_mk.ev[i].dir, g_mk.ev[i].pat, (float)((nms + (long long)(nh % 2400u)) % 8400000LL), rb2, rci2) == 6) { memcpy(rb, rb2, sizeof rb2); for (int k = 0; k < 6; k++) rci[k] = rci2[k]; rn = 6; } } }
                     if (!rn) rn = bv_rig_boxes_ex(1, rmask, g_mk.ev[i].dir, g_mk.ev[i].pat, (int)(((long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000) / 140), rb, rci);
+                    if (g_mk.ev[i].pat == BV_RIG_POSE_LYING) {   /* 2026-12-01 (Doom death pose): the figure lies on the floor along its facing. Its height (0 to 1.8 blocks above the feet) becomes its
+                       * distance along the facing (x 0.55, centred on the cell: the 1.8 block figure fits in the cell); each box is 0.12 high; the side extents (the width) stay. Numbers here are presentation only. */
+                        int lfx = 0, lfz = 1; bv_rig_facing(g_mk.ev[i].dir, &lfx, &lfz);
+                        int fi = lfx ? 0 : 2, sg = lfx ? lfx : lfz;   /* the forward min index in rb (x0 or z0); the sign of the forward axis */
+                        for (int rp = 0; rp < rn; rp++) {
+                            float d0 = rb[rp][1] * 0.55f - 0.5f, d1 = rb[rp][4] * 0.55f - 0.5f, lo = d0 < d1 ? d0 : d1, hi = d0 < d1 ? d1 : d0;
+                            if (sg > 0) { rb[rp][fi] = lo; rb[rp][fi + 3] = hi; } else { rb[rp][fi] = -hi; rb[rp][fi + 3] = -lo; }
+                            rb[rp][1] = 0.f; rb[rp][4] = 0.12f;
+                        } }
                     /* SKIN: with a rig_<name>.skin.csv beside the desk each of the six limb boxes carries a small voxel MODEL (one box slot, the box size is the voxel scale: 1/16 block pixels), so the sprite's whole pattern shows, not one colour a limb;
                      * the hair / sleeve / shoe / face extras are in the skin already, so they are skipped. No file: the flat-colour boxes as before. */
                     const unsigned char *skv = NULL; int sdim[3] = { 0, 0, 0 }, sfx = 0, sfz = 1; bv_rig_facing(g_mk.ev[i].dir, &sfx, &sfz);

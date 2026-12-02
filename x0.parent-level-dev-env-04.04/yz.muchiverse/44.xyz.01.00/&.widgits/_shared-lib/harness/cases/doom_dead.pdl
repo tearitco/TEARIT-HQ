@@ -1,0 +1,40 @@
+# doom_dead (2026-12-01, feel of a shot, step 2d): the DEATH POSE. A dead monster keeps its pool and its rig in pose 6 (the lying pose,
+# `rig:<id> x y ... 0 6 0`, written by hangar_events_op from the projection's mon.<id>.state=dead). The engine flattens that rig along its
+# facing. Before the kill the rig row is the standing pose (0 2 0) and there is no pool. Scratch dir only.
+# Sequence: start, move E, move E, fire E (miss), move S, fire S (hit, 30 to 20), fire S (hit, 10), fire S (DEAD). The imp hits the
+# player for 10 on each action it survives (hp 100 to 70): the player lives.
+# Negative control: a sabotaged events op (-DHE_MUT_NO_LYING) writes the pool and no lying rig row, so the presence check would fail.
+RESULTS | ../results/doom_dead.txt
+ENV | LC_ALL | C
+CASE | dead
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | events-op-compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -DHE_MUT_NO_LYING | -o | $T/hem.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | no-lying-sabotage-compiles
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-dead
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | fire
+RUN | $T/dh.+x | $T/house | move | S
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_OUT_IS | ok fire S status=alive pos_x=11 pos_y=67 hp=80 ammo=48 | first-hit-leaves-the-imp-alive
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | pool | control-no-pool-while-the-imp-lives
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | rig:imp1 0 6 0 | control-no-lying-rig-while-the-imp-lives
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | rig:imp1 0 2 0 | control-the-imp-stands-while-alive
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_OUT_IS | ok fire S status=alive pos_x=11 pos_y=67 hp=70 ammo=47 | second-hit-leaves-the-imp-alive
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_OUT_IS | ok fire S status=alive pos_x=11 pos_y=67 hp=70 ammo=46 | third-hit-kills-the-imp-the-player-lives
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | DEAD \p imp1 | the-death-row-is-in-the-ledger
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.state=dead | projection-says-dead
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 120 0 0 pool | the-pool-stays-on-the-cell
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 200 40 40 rig:imp1 0 6 0 | the-rig-lies-in-pose-6-on-the-same-cell
+RUN | $T/hem.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -qF | rig:imp1 0 6 0 | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_EXIT | 1 | negative-control-no-lying-op-writes-no-lying-rig-so-the-presence-check-would-fail
+CLEAN |
