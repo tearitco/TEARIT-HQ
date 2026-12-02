@@ -7,6 +7,7 @@
 VERB="${1:-}"
 A2="${2:-}"
 A3="${3:-}"
+A4="${4:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PCHQ="$(cd "$HERE/.." && pwd)"
 HOUSE="$(cd "$HERE/../../.." && pwd)"
@@ -409,7 +410,10 @@ case "$VERB" in
             case "$RC" in
                 126|127)
                     printf 'fallback %s rc=%s\n' "$PAGE" "$RC" >> "$BOOKDIR/e1m1_hangar/page_log.txt"
-                    if [ "$A2" = move ]; then "$OPBIN" "$HOUSE" player move "$A3" || exit $?
+                    if [ "$A2" = move ]; then
+                        if [ -n "$A4" ]; then "$OPBIN" "$HOUSE" player move "$A3" "$A4" || exit $?
+                        else "$OPBIN" "$HOUSE" player move "$A3" || exit $?
+                        fi
                     elif [ "$A2" = fire ]; then "$OPBIN" "$HOUSE" player fire || exit $?
                     elif [ "$A2" = turn ]; then "$OPBIN" "$HOUSE" player turn "$A3" || exit $?
                     elif [ "$A2" = use ]; then "$OPBIN" "$HOUSE" player use || exit $?

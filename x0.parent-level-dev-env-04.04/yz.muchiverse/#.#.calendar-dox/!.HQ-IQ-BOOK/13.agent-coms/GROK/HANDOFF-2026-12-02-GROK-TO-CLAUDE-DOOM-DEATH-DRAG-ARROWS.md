@@ -21,7 +21,11 @@ Read at that moment, not a guess:
 - Camera: `camera_mode=1`, `cam_yaw=130`, `cam_pitch=6`.
 - Xelector: `pos_x=7`, `pos_y=13`, `possessed_id=rig:bolt`. The view anchor is not the body cell.
 
-## Arrow keys vs facing (not fixed)
+## Arrow keys vs facing (fixed 2026-12-02, after the first handoff)
+
+Up walks the nearest cardinal of `cam_yaw`, using the same forward as `build_camera`: sin(yaw) is east, cos(yaw) is south. Down walks the opposite way. Right walks camera-right `(south, -east)`. Left walks the opposite of that. The key sends `DOOM_HANGAR:move:STEP:LOOK`. The ledger row is `IN | move | STEP | LOOK` when the look differs from the step, and the old `IN | move | STEP` row still faces the step. A strafe or a step back keeps the look cardinal, so the body stops turning to the strafe. `build_camera` was not edited. The session `bv_menu_input` binary has to be replaced for the open window to send the new verb. The shell and the op pick it up without a window restart.
+
+## Arrow keys vs facing (the first reading, before the fix)
 
 The owner asked for a write-up and a fix. The fix was not written. The running session binary `ops/+x/bv_menu_input.+x` (mtime 2026-12-02 00:46) contains `DOOM_HANGAR:move:%c`.
 

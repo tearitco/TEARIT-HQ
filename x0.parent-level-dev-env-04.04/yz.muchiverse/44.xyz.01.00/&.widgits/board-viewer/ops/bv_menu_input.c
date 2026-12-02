@@ -865,8 +865,21 @@ static int handle_one_key(int key) {
         snprintf(wmap, sizeof wmap, "%s/pieces/world_01/state.txt", focused_project_root);
         read_kv_str(wmap, "map_id", mid, sizeof mid);
         if (!strcmp(mid, "doom")) {
+            /* Look cardinal from the same forward as build_camera (do not change that function):
+             * sin(yaw) is east, cos(yaw) is south. Up walks that cardinal. Down walks the opposite.
+             * Right walks the camera's right, which is (south, -east). The body keeps the look
+             * cardinal, so a strafe or a step back does not turn it. */
+            int yaw = read_kv_int(state_path, "cam_yaw", 180);
+            double rad = yaw * M_PI / 180.0;
+            double east = sin(rad), south = cos(rad);
+            int look = (fabs(east) >= fabs(south)) ? (east >= 0 ? 1 : 3) : (south >= 0 ? 2 : 0);
+            int step = look;
+            static const char *NESW = "NESW";
+            if (key == ARROW_DOWN) step = (look + 2) & 3;
+            else if (key == ARROW_RIGHT) step = (look + 3) & 3;
+            else if (key == ARROW_LEFT) step = (look + 1) & 3;
             char act[40];
-            snprintf(act, sizeof act, "DOOM_HANGAR:move:%c", dx > 0 ? 'E' : dx < 0 ? 'W' : dy > 0 ? 'S' : 'N');
+            snprintf(act, sizeof act, "DOOM_HANGAR:move:%c:%c", NESW[step], NESW[look]);
             send_action_to_host(focused_project_root, act);
             return 0;
         }

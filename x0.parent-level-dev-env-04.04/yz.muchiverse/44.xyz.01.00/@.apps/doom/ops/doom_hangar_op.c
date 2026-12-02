@@ -118,7 +118,7 @@ typedef struct {
 enum { IN_MOVE, IN_SHOOT, IN_MELEE, IN_PHASE, IN_LEVEL, IN_TURN, IN_USE, IN_RESTART, IN_TICK };
 enum { PH_SIGHT, PH_ATTACK, PH_CHASE, PH_COUNT };
 static const char *PH_NAME[PH_COUNT] = { "sight", "attack", "chase" };
-typedef struct { int kind; int dir; } Input; /* kind IN_MOVE / IN_SHOOT (dir 0 N,1 E,2 S,3 W) or IN_PHASE (dir = phase index) */
+typedef struct { int kind; int dir; int face; } Input; /* face is -1, or the look cardinal kept while strafing or stepping back */
 
 static Rules R;
 static char map[MAPH][MAPW];
@@ -701,7 +701,8 @@ static int apply_input(World *w, Input in) {
     }
     if (in.kind == IN_MOVE) {
         int nx = w->px + DX[in.dir], ny = w->py + DY[in.dir];
-        w->facing = in.dir;
+        /* A step back or a strafe keeps the look. An old 3-field row has face -1 and still faces the step. */
+        w->facing = (in.face >= 0 && in.face < 4) ? in.face : in.dir;
         if (cell_solid(nx, ny) || mon_at(w, nx, ny) >= 0) return 3;
         w->px = nx; w->py = ny;
         emit("MOVE | player | %d | %d", nx, ny);
@@ -787,7 +788,10 @@ static int generate(const Input *ins, int n, World *w) {
         } else if (ins[i].kind == IN_TICK) {
             emit("IN | tick | 0");
         } else {
-            emit("IN | %s | %c", ins[i].kind == IN_MELEE ? "melee" : ins[i].kind == IN_SHOOT ? "shoot" : "move", DIRCH[ins[i].dir]);
+            if (ins[i].kind == IN_MOVE && ins[i].face >= 0 && ins[i].face < 4 && ins[i].face != ins[i].dir)
+                emit("IN | move | %c | %c", DIRCH[ins[i].dir], DIRCH[ins[i].face]);
+            else
+                emit("IN | %s | %c", ins[i].kind == IN_MELEE ? "melee" : ins[i].kind == IN_SHOOT ? "shoot" : "move", DIRCH[ins[i].dir]);
         }
         rc = apply_input(w, ins[i]);
         if (rc) return 1 + i;
@@ -819,7 +823,7 @@ static void write_projection(const char *path, const World *w) {
 
 int main(int argc, char **argv) {
     char house[PB], book[PB], desk[PB], play[PB], proj[PB], rawl[MAXLINES][LINEW];
-    int nraw = 0, rc, i, nin = 0, new_dir = -1, new_kind = -1;
+    int nraw = 0, rc, i, nin = 0, new_dir = -1, new_kind = -1, new_face = -1;
     int full = 0;             /* 1 = a full turn: the player input, then the three monster phases (the raw verbs move, shoot, fire) */
     int want_fire = 0;        /* the direction is the facing, derived after the replay (fire, player fire) */
     const char *pl_verb = "";  /* the player's verb, for the ok and refused lines */
@@ -830,8 +834,13 @@ int main(int argc, char **argv) {
     snprintf(house, sizeof house, "%s", argv[1]);
     verb = argv[2];
     if (!strcmp(verb, "move") || !strcmp(verb, "shoot")) {
-        if (argc != 4) usage();
+        if (argc != 4 && !(argc == 5 && !strcmp(verb, "move"))) usage();
         for (i = 0; i < 4; i++) if (argv[3][0] == DIRNAME[i] && !argv[3][1]) new_dir = i;
+        if (argc == 5) {
+            new_face = -1;
+            for (i = 0; i < 4; i++) if (argv[4][0] == DIRNAME[i] && !argv[4][1]) new_face = i;
+            if (new_face < 0) usage();
+        }
         if (new_dir < 0) usage();
         new_kind = verb[0] == 'm' ? IN_MOVE : IN_SHOOT;
         pl_verb = verb; full = 1;
@@ -845,8 +854,13 @@ int main(int argc, char **argv) {
         /* 2026-12-01 (D196, the page path): the player's action ALONE, no monster phase (the phase pages run next) */
         if (argc < 4) usage();
         if (!strcmp(argv[3], "move") || !strcmp(argv[3], "shoot")) {
-            if (argc != 5) usage();
+            if (argc != 5 && !(argc == 6 && !strcmp(argv[3], "move"))) usage();
             for (i = 0; i < 4; i++) if (argv[4][0] == DIRNAME[i] && !argv[4][1]) new_dir = i;
+            if (argc == 6) {
+                new_face = -1;
+                for (i = 0; i < 4; i++) if (argv[5][0] == DIRNAME[i] && !argv[5][1]) new_face = i;
+                if (new_face < 0) usage();
+            }
             if (new_dir < 0) usage();
             new_kind = argv[3][0] == 'm' ? IN_MOVE : IN_SHOOT;
             pl_verb = argv[3];
@@ -933,7 +947,7 @@ int main(int argc, char **argv) {
         snprintf(raw, sizeof raw, "%s", rawl[i]);
         k = split(raw, fl, 4);
         /* a malformed IN row is not parsed here: the whole-file replay below refuses it (it cannot match what the replay makes) */
-        if (k != 3 || strcmp(fl[0], "IN")) continue;
+        if ((k != 3 && k != 4) || strcmp(fl[0], "IN")) continue;
         if (!strcmp(fl[1], "phase")) {
             int ph;
             for (ph = 0; ph < PH_COUNT; ph++) if (!strcmp(fl[2], PH_NAME[ph])) break;
@@ -977,6 +991,9 @@ int main(int argc, char **argv) {
         if (!strchr(DIRNAME, fl[2][0])) continue;
         ins[nin].kind = strcmp(fl[1], "move") ? IN_SHOOT : IN_MOVE;
         ins[nin].dir = (int)(strchr(DIRNAME, fl[2][0]) - DIRNAME);
+        ins[nin].face = -1;
+        if (ins[nin].kind == IN_MOVE && k == 4 && fl[3][0] && !fl[3][1] && strchr(DIRNAME, fl[3][0]))
+            ins[nin].face = (int)(strchr(DIRNAME, fl[3][0]) - DIRNAME);
         nin++;
     }
     /* 1. replay the ledger as it is and demand the file match the replay line for line */
@@ -1023,6 +1040,7 @@ int main(int argc, char **argv) {
      * (move, shoot, fire) appends the player input and then the three monster phases in the same order the pages run them (D196). */
     ins[nin].kind = new_kind;
     ins[nin].dir = new_dir;
+    ins[nin].face = new_face;
     {
         int nold = nout, ncount = nin + 1;
         if (full) {
