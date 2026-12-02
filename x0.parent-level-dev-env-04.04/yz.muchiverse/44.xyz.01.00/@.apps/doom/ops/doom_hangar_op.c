@@ -57,8 +57,14 @@ static const char *ST_NAME[] = { "alive", "dead", "complete" };
 typedef struct { char id[32]; int x, y, hp, state, damage, range; } Mon;
 typedef struct { char id[32]; int x, y; char key[16]; } Door;
 typedef struct { char id[32]; int x, y, amount; char kind[16]; } Pick;
+typedef struct { char id[32]; int x, y, hp, radius; } Barrel;
+typedef struct { char id[16]; int x, y; } Secret;
+typedef struct { char id[32]; int x, y; char opens[32]; } Switch;
 #define MAXDOOR 8
 #define MAXPICK 8
+#define MAXBRL 4
+#define MAXSEC 4
+#define MAXSW 4
 
 /* numbers come only from RULE rows; every one is required */
 enum { R_AMMO_PER_SHOT, R_PISTOL_DAMAGE, R_SHOT_RANGE, R_IMP_SIGHT, R_IMP_DAMAGE, R_IMP_ATTACK_RANGE, R_START_FACING, R_COUNT };
@@ -74,8 +80,12 @@ typedef struct {
     char next[64];            /* 2026-12-01 (D197): NEXT | <desk>, the desk the exit leads to (its rules are hangar/<desk>.pdl); empty = last desk */
     int have_next;
     int ndoor, npick, max_hp, armor_div;   /* D200: optional. max_hp 0 means 100, armor_div 0 means 2. */
+    int nbrl, nsec, nsw;
     Door doors[MAXDOOR];
     Pick picks[MAXPICK];
+    Barrel barrels[MAXBRL];
+    Secret secrets[MAXSEC];
+    Switch switches[MAXSW];
 } Rules;
 
 /* 2026-12-01 (D197, step 5): one desk's data, kept while the replay runs (the globals R, map, ST are the CURRENT desk). Level 0 is the
@@ -99,13 +109,13 @@ typedef struct {
     int level;                /* 2026-12-01 (D197): 0 = the start desk, 1 = the desk the exit led to (derived from the IN | level row) */
     int facing;               /* 0 N 1 E 2 S 3 W. Starts at RULE start_facing. A move sets it. A turn rotates it. */
     int armor, has_red;
-    int door_open[MAXDOOR], picked[MAXPICK];
+    int door_open[MAXDOOR], picked[MAXPICK], barrel_hp[MAXBRL], found[MAXSEC];
     unsigned bolted;          /* bit i: monster i fired a bolt this player action, so chase skips it */
 } World;
 
 /* 2026-12-01 (D196, roadmap step 4): one ledger input is a player step, a player shot, or ONE monster behaviour (a phase).
  * A phase has no direction: dir is the phase index (PH_SIGHT, PH_ATTACK, PH_CHASE). Every monster action is an IN | phase row. */
-enum { IN_MOVE, IN_SHOOT, IN_PHASE, IN_LEVEL, IN_TURN, IN_USE, IN_RESTART };
+enum { IN_MOVE, IN_SHOOT, IN_PHASE, IN_LEVEL, IN_TURN, IN_USE, IN_RESTART, IN_TICK };
 enum { PH_SIGHT, PH_ATTACK, PH_CHASE, PH_COUNT };
 static const char *PH_NAME[PH_COUNT] = { "sight", "attack", "chase" };
 typedef struct { int kind; int dir; } Input; /* kind IN_MOVE / IN_SHOOT (dir 0 N,1 E,2 S,3 W) or IN_PHASE (dir = phase index) */
@@ -264,6 +274,34 @@ static int load_rules_file(const char *path) {
             R.npick++;
             continue;
         }
+        if (!strcmp(fl[0], "BARREL") && n == 6 && R.nbrl < MAXBRL) {
+            Barrel *b = &R.barrels[R.nbrl];
+            if (!parse_int(fl[2], &b->x) || !parse_int(fl[3], &b->y) || !parse_int(fl[4], &b->hp) || !parse_int(fl[5], &b->radius) || b->hp <= 0) { fclose(f); return 4; }
+            snprintf(b->id, sizeof b->id, "%s", fl[1]);
+            R.nbrl++;
+            continue;
+        }
+        if (!strcmp(fl[0], "SECRET") && n == 4 && R.nsec < MAXSEC) {
+            if (!parse_int(fl[2], &R.secrets[R.nsec].x) || !parse_int(fl[3], &R.secrets[R.nsec].y)) { fclose(f); return 4; }
+            snprintf(R.secrets[R.nsec].id, sizeof R.secrets[R.nsec].id, "%s", fl[1]);
+            R.nsec++;
+            continue;
+        }
+        if (!strcmp(fl[0], "SWITCH") && n == 5 && R.nsw < MAXSW) {
+            if (!parse_int(fl[2], &R.switches[R.nsw].x) || !parse_int(fl[3], &R.switches[R.nsw].y) || !fl[4][0]) { fclose(f); return 4; }
+            snprintf(R.switches[R.nsw].id, sizeof R.switches[R.nsw].id, "%s", fl[1]);
+            snprintf(R.switches[R.nsw].opens, sizeof R.switches[R.nsw].opens, "%s", fl[4]);
+            R.nsw++;
+            continue;
+        }
+        if (!strcmp(fl[0], "LIFT") && n == 4 && R.ndoor < MAXDOOR) {
+            /* a lift is a door with no key: it stays shut until a SWITCH names it */
+            if (!parse_int(fl[2], &R.doors[R.ndoor].x) || !parse_int(fl[3], &R.doors[R.ndoor].y)) { fclose(f); return 4; }
+            snprintf(R.doors[R.ndoor].id, sizeof R.doors[R.ndoor].id, "%s", fl[1]);
+            snprintf(R.doors[R.ndoor].key, sizeof R.doors[R.ndoor].key, "%s", "switch");
+            R.ndoor++;
+            continue;
+        }
         if (!strcmp(fl[0], "MONSTER") && n >= 6 && n <= 8 && R.nmon < MAXMON) {
             Mon *m = &R.mons0[R.nmon];
             int st = -1;
@@ -408,6 +446,7 @@ static void world_init(World *w) {
     memcpy(w->mons, R.mons0, sizeof(Mon) * (size_t)R.nmon);
     w->facing = R.rv[R_START_FACING];
     w->shot_dir = -1;
+    for (int i = 0; i < R.nbrl; i++) w->barrel_hp[i] = R.barrels[i].hp;
 }
 
 /* 2026-12-01 (D196, roadmap step 4): the monster behaviours are three PHASES, each one ledger input (IN | phase | <name>) and one
@@ -519,6 +558,8 @@ static void enter_level(World *w, int k) {
     w->level = k;
     memset(w->door_open, 0, sizeof w->door_open);
     memset(w->picked, 0, sizeof w->picked);
+    memset(w->found, 0, sizeof w->found);
+    for (int i = 0; i < R.nbrl; i++) w->barrel_hp[i] = R.barrels[i].hp;
     w->facing = R.rv[R_START_FACING];
     emit("LEVEL | %s | %d | %d", R.desk, w->px, w->py);
 }
@@ -535,6 +576,33 @@ static void take_pick(World *w) {
         else if (!strcmp(p->kind, "armor")) w->armor += p->amount;
         else { w->picked[i] = 0; continue; }
         emit("GOT | %s | %s | %d", p->kind, p->id, p->amount);
+    }
+    for (i = 0; i < R.nsec; i++) {
+        if (w->found[i] || R.secrets[i].x != w->px || R.secrets[i].y != w->py) continue;
+        w->found[i] = 1;
+        emit("FOUND | %s", R.secrets[i].id);
+    }
+}
+
+static void boom(World *w, int bi) {
+    Barrel *b = &R.barrels[bi];
+    int i;
+    w->barrel_hp[bi] = 0;
+    emit("BOOM | %s | %d | %d", b->id, b->x, b->y);
+    if (abs(w->px - b->x) + abs(w->py - b->y) <= b->radius && w->hp > 0) {
+        int before = w->hp;
+        w->hp -= R.rv[R_PISTOL_DAMAGE];
+        if (w->hp < 0) w->hp = 0;
+        emit("HURT | player | %d | %d | %s", before, w->hp, b->id);
+        if (w->hp == 0) { w->status = ST_DEAD; emit("DEAD | player | %s", b->id); }
+    }
+    for (i = 0; i < w->nmon; i++) {
+        Mon *m = &w->mons[i];
+        if (m->state == MS_DEAD) continue;
+        if (abs(m->x - b->x) + abs(m->y - b->y) > b->radius) continue;
+        m->hp -= R.rv[R_PISTOL_DAMAGE];
+        if (m->hp < 0) m->hp = 0;
+        if (m->hp == 0) { m->state = MS_DEAD; emit("DEAD | %s", m->id); }
     }
 }
 
@@ -574,14 +642,28 @@ static int apply_input(World *w, Input in) {
         return 0;
     }
     if (in.kind == IN_USE) {
-        int fx = w->px + DX[w->facing], fy = w->py + DY[w->facing], i, di = -1;
+        int fx = w->px + DX[w->facing], fy = w->py + DY[w->facing], i, di = -1, s;
         for (i = 0; i < R.ndoor; i++) if (R.doors[i].x == fx && R.doors[i].y == fy) di = i;
-        if (di < 0 || w->door_open[di]) return 3;
-        if (strcmp(R.doors[di].key, "none")) {
-            if (strcmp(R.doors[di].key, "red") || !w->has_red) return 3;
+        if (di >= 0) {
+            if (w->door_open[di]) return 3;
+            if (!strcmp(R.doors[di].key, "none") || (!strcmp(R.doors[di].key, "red") && w->has_red)) {
+                w->door_open[di] = 1;
+                emit("OPEN | %s", R.doors[di].id);
+                return 0;
+            }
+            return 3;
         }
-        w->door_open[di] = 1;
-        emit("OPEN | %s", R.doors[di].id);
+        for (s = 0; s < R.nsw; s++) if (R.switches[s].x == fx && R.switches[s].y == fy) {
+            for (i = 0; i < R.ndoor; i++) if (!strcmp(R.doors[i].id, R.switches[s].opens) && !w->door_open[i]) {
+                w->door_open[i] = 1;
+                emit("OPEN | %s", R.doors[i].id);
+                return 0;
+            }
+        }
+        return 3;
+    }
+    if (in.kind == IN_TICK) {
+        emit("TICK | player");
         return 0;
     }
     if (in.kind == IN_MOVE) {
@@ -614,6 +696,18 @@ static int apply_input(World *w, Input in) {
         for (s = 1; s <= R.rv[R_SHOT_RANGE]; s++) {
             int cx = w->px + DX[in.dir] * s, cy = w->py + DY[in.dir] * s, mi;
             if (cell_solid(cx, cy)) { res = "wall"; w->shot_len = s - 1; break; }
+            {
+                int bi;
+                for (bi = 0; bi < R.nbrl; bi++) {
+                    if (R.barrels[bi].x == cx && R.barrels[bi].y == cy && w->barrel_hp[bi] > 0) {
+                        w->shot_len = s;
+                        emit("SHOT | player | %c | %d | %s | %d", DIRCH[in.dir], w->ammo, R.barrels[bi].id, R.rv[R_PISTOL_DAMAGE]);
+                        w->barrel_hp[bi] -= R.rv[R_PISTOL_DAMAGE];
+                        if (w->barrel_hp[bi] <= 0) boom(w, bi);
+                        return 0;
+                    }
+                }
+            }
             mi = mon_at(w, cx, cy);
             if (mi >= 0) {
                 Mon *m = &w->mons[mi];
@@ -657,6 +751,8 @@ static int generate(const Input *ins, int n, World *w) {
             emit("IN | use | F");
         } else if (ins[i].kind == IN_RESTART) {
             emit("IN | restart | 0");
+        } else if (ins[i].kind == IN_TICK) {
+            emit("IN | tick | 0");
         } else {
             emit("IN | %s | %c", ins[i].kind == IN_SHOOT ? "shoot" : "move", DIRCH[ins[i].dir]);
         }
@@ -748,6 +844,9 @@ int main(int argc, char **argv) {
     } else if (!strcmp(verb, "restart")) {
         if (argc != 3) usage();
         new_kind = IN_RESTART; pl_verb = "restart";
+    } else if (!strcmp(verb, "tick")) {
+        if (argc != 3) usage();
+        new_kind = IN_TICK; full = 1; pl_verb = "tick";
     } else if (!strcmp(verb, "save") || !strcmp(verb, "load")) {
         if (argc != 4 || argv[3][0] < '1' || argv[3][0] > '3' || argv[3][1]) usage();
     } else if (!strcmp(verb, "next")) {
@@ -824,6 +923,11 @@ int main(int argc, char **argv) {
             nin++;
             continue;
         }
+        if (!strcmp(fl[1], "tick")) {
+            ins[nin].kind = IN_TICK; ins[nin].dir = 0;
+            nin++;
+            continue;
+        }
         if ((strcmp(fl[1], "move") && strcmp(fl[1], "shoot")) || !fl[2][0] || fl[2][1]) continue;
         if (!strchr(DIRNAME, fl[2][0])) continue;
         ins[nin].kind = strcmp(fl[1], "move") ? IN_SHOOT : IN_MOVE;
@@ -882,7 +986,7 @@ int main(int argc, char **argv) {
         rc = generate(ins, ncount, &w);
         if (rc) {
             if (new_kind == IN_TURN) fprintf(stderr, "refused by a rule: turn %c\n", new_dir ? 'R' : 'L');
-            else if (new_kind == IN_LEVEL || new_kind == IN_PHASE || new_kind == IN_USE || new_kind == IN_RESTART)
+            else if (new_kind == IN_LEVEL || new_kind == IN_PHASE || new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK)
                 fprintf(stderr, "refused by a rule: %s\n", pl_verb[0] ? pl_verb : verb);
             else fprintf(stderr, "refused by a rule: %s %c\n", pl_verb[0] ? pl_verb : verb, DIRCH[new_dir]);
             return 3;
@@ -901,7 +1005,7 @@ int main(int argc, char **argv) {
         printf("ok phase %s status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", PH_NAME[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
     else if (new_kind == IN_TURN)
         printf("ok turn %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", new_dir ? 'R' : 'L', ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
-    else if (new_kind == IN_USE || new_kind == IN_RESTART)
+    else if (new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK)
         printf("ok %s status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", pl_verb, ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
     else
         printf("ok %s %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", pl_verb, DIRCH[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);

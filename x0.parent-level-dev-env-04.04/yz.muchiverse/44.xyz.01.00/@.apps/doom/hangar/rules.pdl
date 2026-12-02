@@ -24,5 +24,9 @@ PICKUP       | red                | 9 | 64 | key | 0
 PICKUP       | clip               | 8 | 64 | ammo | 10
 PICKUP       | suit               | 7 | 64 | armor | 20
 PICKUP       | stim               | 10 | 64 | hp | 10
+SECRET       | alcove             | 4 | 65
+BARREL       | drum               | 4 | 64 | 10 | 1
+LIFT         | lift1              | 3 | 65
+SWITCH       | sw1                | 4 | 65 | lift1
 EXIT         | 15                 | 66
 NEXT         | e1m2_annex
