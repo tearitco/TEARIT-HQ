@@ -33,9 +33,11 @@
 static int try_fetch_via_manager(const char *method, const char *url,
                                   const char *headers, const char *body,
                                   char **out_body, size_t *out_len,
-                                  int *out_status, char *errbuf, size_t errcap) {
+                                  int *out_status, char *errbuf, size_t errcap,
+                                  char *out_hdrs, size_t out_hdrs_cap) {
     if (g_cli) return 0;
     if (isatty(STDIN_FILENO)) return 0;
+    if (out_hdrs && out_hdrs_cap) out_hdrs[0] = '\0';
     static int next_id = 1;
     int id = next_id++;
 
@@ -119,6 +121,14 @@ static int try_fetch_via_manager(const char *method, const char *url,
         for (int i = 0; i < nresp; i++) {
             char *e = strchr(cur, '\n');
             size_t hl = e ? (size_t)(e - cur) : strlen(cur);
+            if (hl && out_hdrs && out_hdrs_cap) {
+                size_t used = strlen(out_hdrs);
+                if (used + hl + 2 < out_hdrs_cap) {
+                    memcpy(out_hdrs + used, cur, hl);
+                    out_hdrs[used + hl] = '\n';
+                    out_hdrs[used + hl + 1] = '\0';
+                }
+            }
             if (hl && strncasecmp(cur, "Set-Cookie:", 11) == 0) {
                 char val[512];
                 if (hl - 11 < sizeof(val)) {

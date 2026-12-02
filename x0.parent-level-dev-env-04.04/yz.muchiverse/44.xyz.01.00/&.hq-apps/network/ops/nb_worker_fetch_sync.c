@@ -19,7 +19,7 @@ static JSValue nb_fetch_sync(JSContext *ctx, JSValueConst this_val, int argc, JS
     resolve_doc_url(url, urlb, sizeof(urlb));
     url = urlb;
 
-    char *rb = NULL; size_t rn = 0; int status = 0; char errbuf[256] = "";
+    char *rb = NULL; size_t rn = 0; int status = 0; char errbuf[256] = ""; char resp_hdrs[8192] = "";
 
     nb_watchdog_pause();   /* a blocking curl must never trip the EVAL_BUDGET_SEC watchdog */
 
@@ -38,12 +38,12 @@ static JSValue nb_fetch_sync(JSContext *ctx, JSValueConst this_val, int argc, JS
          * text frame: a 200 with an empty body means "too big for RPC",
          * not success - fall through to direct curl below (2026-10-07:
          * every remote image died exactly this way). */
-        if (try_fetch_via_manager(method, url, headers, body, &mgr_body, &mgr_len, &mgr_status, mgr_err, sizeof(mgr_err)) &&
+        if (try_fetch_via_manager(method, url, headers, body, &mgr_body, &mgr_len, &mgr_status, mgr_err, sizeof(mgr_err), resp_hdrs, sizeof(resp_hdrs)) &&
             !(mgr_status == 200 && mgr_len == 0)) {
             rb = mgr_body; rn = mgr_len; status = mgr_status;
             if (mgr_err[0]) snprintf(errbuf, sizeof(errbuf), "%s", mgr_err);
         } else {
-            free(mgr_body);
+            free(mgr_body); resp_hdrs[0] = '\0';
         char cfgpath[1024] = "", bodypath[1024] = "";
         char t1[] = "/tmp/nbfetch.XXXXXX", t2[] = "/tmp/nbfetchbody.XXXXXX";
         int fd1 = mkstemp(t1), fd2 = mkstemp(t2);
@@ -120,7 +120,7 @@ static JSValue nb_fetch_sync(JSContext *ctx, JSValueConst this_val, int argc, JS
                                       rc, status, url);
                 } else snprintf(errbuf, sizeof(errbuf), "popen curl failed");
                 /* ingest Set-Cookie response headers into the unified jar */
-                if (hdrpath[0] && status >= 200 && status < 400) {
+                if (hdrpath[0]) {
                     char *hbuf = NULL; size_t hbn = 0;
                     if (read_file(hdrpath, &hbuf, &hbn)) {
                         char *hp = hbuf;
@@ -129,7 +129,16 @@ static JSValue nb_fetch_sync(JSContext *ctx, JSValueConst this_val, int argc, JS
                             if (nl) *nl = 0;
                             char *cr = hp + strlen(hp);
                             if (cr > hp && cr[-1] == '\r') cr[-1] = 0;
-                            if (strncasecmp(hp, "Set-Cookie:", 11) == 0) {
+                            if (*hp && strchr(hp, ':')) {
+                                size_t used = strlen(resp_hdrs);
+                                size_t hl = strlen(hp);
+                                if (used + hl + 2 < sizeof(resp_hdrs)) {
+                                    memcpy(resp_hdrs + used, hp, hl);
+                                    resp_hdrs[used + hl] = '\n';
+                                    resp_hdrs[used + hl + 1] = '\0';
+                                }
+                            }
+                            if (status >= 200 && status < 400 && strncasecmp(hp, "Set-Cookie:", 11) == 0) {
                                 const char *val = hp + 11;
                                 while (*val == ' ') val++;
                                 cookie_set_from_wire(val, url);
@@ -183,6 +192,7 @@ static JSValue nb_fetch_sync(JSContext *ctx, JSValueConst this_val, int argc, JS
         JS_SetPropertyStr(ctx, o, "byteLength", JS_NewInt32(ctx, (int32_t)(rn > INT32_MAX ? INT32_MAX : rn)));
     }
     JS_SetPropertyStr(ctx, o, "error", JS_NewString(ctx, errbuf[0] ? errbuf : ""));
+    JS_SetPropertyStr(ctx, o, "headers", JS_NewString(ctx, resp_hdrs));
     free(rb);
     JS_FreeCString(ctx, m_own); JS_FreeCString(ctx, u_own);
     JS_FreeCString(ctx, h_own); JS_FreeCString(ctx, b_own);
