@@ -7,6 +7,7 @@ FILE         | ../../../pieces/system/widget_cmds/inbox.txt | PROJECTION | doom_
 FILE         | ../../../#.desktop/khtpm_play_mode.state.txt | PROJECTION | doom_start_op start | mode=on (house play mode)
 FILE         | e1m1_hangar/play.txt | LEDGER | doom_hangar_op move, shoot | source of truth: IN rows and the rows each input causes; the replay regenerates the whole file and must equal it
 FILE         | e1m1_hangar/saves/slot1.txt | LEDGER | doom_hangar_op save | a byte copy of play.txt; load writes it back over play.txt. Slots 2 and 3 are the same file with the digit changed.
+FILE         | play/tutorial.txt | PREFERENCE | doom_tutorial_op start | lesson id and byte offset only; progress is derived from the play ledger
 FILE         | e1m1_hangar/play_state.txt | PROJECTION | doom_hangar_op move, shoot, project | doom_hangar_op project (never read back: status replays the ledger)
 FILE         | hangar/rules.pdl | CONFIG | (hand-written data) | none: RULE, MONSTER and EXIT rows, never written by the game
 FILE         | e1m1_hangar/page_log.txt | PROJECTION | doom_event.sh hangar (fallback only) | none: a log line per fallback to the raw op (D195), deleted freely, never read back
