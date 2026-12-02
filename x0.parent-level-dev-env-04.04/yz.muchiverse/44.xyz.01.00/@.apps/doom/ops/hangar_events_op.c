@@ -20,6 +20,7 @@ int main(int argc, char **argv) {
     FILE *f;
     int hx = 0, hy = 0, have_h = 0, halive = 0;
     char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
+    int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
     if (argc != 2) { fprintf(stderr, "usage: hangar_events_op <desk folder>\n"); return 2; }
     snprintf(sp, sizeof sp, "%s/play_state.txt", argv[1]);
     snprintf(ep, sizeof ep, "%s/events.txt", argv[1]);
@@ -31,6 +32,7 @@ int main(int argc, char **argv) {
         if (!strcmp(line, "status=alive")) halive = 1;
         if (!strncmp(line, "shot_dir=", 9)) { sdir = line[9] == 'N' || line[9] == 'E' || line[9] == 'S' || line[9] == 'W' ? line[9] : 0; continue; }
         if (!strncmp(line, "shot_len=", 9)) { slen = atoi(line + 9); continue; }
+        if (!strncmp(line, "last_action=", 12)) { lact = !strcmp(line + 12, "fire") ? 2 : !strcmp(line + 12, "move") ? 1 : 0; continue; }
         if (strncmp(line, "mon.", 4)) continue;
         char *eq = strchr(line, '='); if (!eq) continue;
         *eq = 0; char *val = eq + 1; char *dot = strrchr(line, '.'); if (!dot) continue;
@@ -53,6 +55,13 @@ int main(int argc, char **argv) {
         float x0 = 0.42f + (dx * slen < 0 ? (float)(dx * slen) : 0.f), x1 = 0.58f + (dx * slen > 0 ? (float)(dx * slen) : 0.f);
         float z0 = 0.42f + (dy * slen < 0 ? (float)(dy * slen) : 0.f), z1 = 0.58f + (dy * slen > 0 ? (float)(dy * slen) : 0.f);
         fprintf(f, "%d %d 255 230 80 tracer 0 0 0 %.2f 0.95 %.2f %.2f 1.05 %.2f\n", hx, hy, x0, z0, x1, z1);
+    }
+    /* The MUZZLE FLASH (2026-12-01): a small bright box at chest height, inside the shooter's own cell on the muzzle side (0.3 cell
+     * toward the shot). Written only when the LAST input was a fire, so a move clears it. Box offsets are from the cell corner. */
+    if (have_h == 3 && lact == 2) {
+        int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
+        float cx = 0.5f + 0.3f * (float)dx, cz = 0.5f + 0.3f * (float)dy;
+        fprintf(f, "%d %d 255 240 120 flash 0 0 0 %.2f 1.00 %.2f %.2f 1.45 %.2f\n", hx, hy, cx - 0.14f, cz - 0.14f, cx + 0.14f, cz + 0.14f);
     }
     for (int i = 0; i < nm; i++) {
         if (!m[i].has_x || !m[i].has_y || !m[i].has_s) continue;

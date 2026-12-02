@@ -1,0 +1,43 @@
+# doom_flash (2026-12-01, feel of a shot, step 2a): the MUZZLE FLASH is an event row that exists only after a fire. The projection
+# field last_action (derived by the replay, never stored) says what the LAST input was; hangar_events_op writes a `flash` row at the
+# shooter's cell only when it is fire. Scratch dir only.
+# Sequence: start, two moves east, FIRE (flash row at 11,66), one move south (flash gone), FIRE facing south (flash at 11,67),
+# then the negative control: a SABOTAGED op (-DDH_MUT_STICKY_LAST: a move keeps last_action=fire) moves north and the flash row
+# STAYS at 11,66. That is exactly what the absence check above would catch.
+RESULTS | ../results/doom_flash.txt
+ENV | LC_ALL | C
+CASE | flash
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | events-op-compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -DDH_MUT_STICKY_LAST | -o | $T/dhm.+x | $HOUSE/@.apps/doom/ops/doom_hangar_op.c
+EXPECT_EXIT | 0 | sabotaged-hangar-op-compiles
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-flash
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_EXIT | 0 | fire-after-two-moves
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EXIT | 0 | events-after-fire
+RUN | test | -f | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_EXIT | 0 | events-file-exists-so-the-absence-check below is not vacuous
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 66 255 240 120 flash | flash-row-after-fire-at-the-shooter-cell
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | last_action=fire | projection-says-fire
+RUN | $T/dh.+x | $T/house | move | S
+EXPECT_EXIT | 0 | move-south-is-open
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EXIT | 0 | events-after-move
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | flash | flash-gone-after-a-move
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | last_action=move | projection-says-move
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_EXIT | 0 | fire-again-facing-south
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 67 255 240 120 flash | flash-back-after-the-second-fire-at-11-67
+RUN | $T/dhm.+x | $T/house | move | N
+EXPECT_EXIT | 0 | negative-control-sabotaged-move-north
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -qF | 11 66 255 240 120 flash | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_EXIT | 0 | negative-control-sabotage-keeps-the-flash-after-a-move-so-the-absence-check-would-fail
+CLEAN |

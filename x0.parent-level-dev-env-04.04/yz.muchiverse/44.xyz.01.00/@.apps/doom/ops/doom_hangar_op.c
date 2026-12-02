@@ -20,7 +20,8 @@
  * refused; 9 IO.
  *
  * Sabotage builds (harness cases run them to show each case can fail): -DDH_MUT_NO_WALL, -DDH_MUT_NO_LOS, -DDH_MUT_NO_AMMO,
- * -DDH_MUT_NO_DEATH, -DDH_MUT_NO_EXIT, -DDH_MUT_NO_SIGHT, -DDH_MUT_NO_REPLAY. Never defined in a normal build.
+ * -DDH_MUT_NO_DEATH, -DDH_MUT_NO_EXIT, -DDH_MUT_NO_SIGHT, -DDH_MUT_NO_REPLAY, -DDH_MUT_STICKY_LAST (a move keeps last_action=fire,
+ * so the muzzle flash would stay after a move). Never defined in a normal build.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,6 +66,7 @@ typedef struct {
     Mon mons[MAXMON];
     int turns;
     int shot_dir, shot_len;   /* 2026-12-01: the path of the LAST input only (a shot's tracer; 0 length after a move). Derived by the replay, never stored. */
+    int last_action;          /* 2026-12-01 (muzzle flash): 0 none (no input yet), 1 move, 2 fire: the kind of the LAST input. Derived by the replay. */
 } World;
 
 typedef struct { int kind; int dir; } Input; /* kind 0 move, 1 shoot; dir 0 N,1 E,2 S,3 W */
@@ -343,6 +345,11 @@ static void mon_phase(World *w) {
 static int apply_input(World *w, Input in) {
     if (w->status != ST_ALIVE) return 3;
     w->shot_dir = -1; w->shot_len = 0;   /* 2026-12-01: only a shot sets a tracer; a move clears it */
+#ifdef DH_MUT_STICKY_LAST
+    if (in.kind) w->last_action = 2;     /* sabotage: a move does not clear the flash */
+#else
+    w->last_action = in.kind ? 2 : 1;
+#endif
     if (in.kind == 0) {
         int nx = w->px + DX[in.dir], ny = w->py + DY[in.dir];
         if (cell_solid(nx, ny) || mon_at(w, nx, ny) >= 0) return 3;
@@ -415,6 +422,7 @@ static void write_projection(const char *path, const World *w) {
         char sd[8] = "none";   /* the direction letter of the last shot, or none after a move */
         if (w->shot_dir >= 0) { sd[0] = DIRCH[w->shot_dir]; sd[1] = 0; }
         fprintf(f, "shot_dir=%s\nshot_len=%d\n", sd, w->shot_len);
+        fprintf(f, "last_action=%s\n", w->last_action == 2 ? "fire" : w->last_action == 1 ? "move" : "none");
     }
     for (int i = 0; i < w->nmon; i++) {
         fprintf(f, "mon.%s.state=%s\nmon.%s.x=%d\nmon.%s.y=%d\nmon.%s.hp=%d\n",
