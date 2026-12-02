@@ -13,6 +13,7 @@ RULE         | imp_sight          | 8
 RULE         | imp_damage         | 10
 RULE         | imp_attack_range   | 1
 RULE         | start_facing       | 1
+RULE         | melee_damage       | 2
 MONSTER      | imp1               | 10 | 3 | 30 | idle
 MONSTER      | bolt               | 13 | 13 | 30 | idle | 10 | 4
 EXIT         | 13                 | 13

@@ -3,6 +3,7 @@
  *   doom_tutorial_op stop   <book>
  *   doom_tutorial_op status <book> <ledger>
  *   doom_tutorial_op check  <book>
+ *   doom_tutorial_op keys   <book>
  * start writes <book>/play/tutorial.txt (lesson and byte offset). status derives the step.
  * check refuses a goal that needs more than RULE goal_lines lines of RULE bar_width.
  * Exit 0 ok, 1 a line is too long, 2 usage or missing lesson. */
@@ -108,8 +109,18 @@ static int wraps(const char *s, int width) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "usage: doom_tutorial_op start|stop|status|check <book> [ledger] [lesson]\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: doom_tutorial_op start|stop|status|check|keys <book> [ledger] [lesson]\n"); return 2; }
     const char *verb = argv[1], *book = argv[2];
+    if (!strcmp(verb, "keys")) {
+        printf("start: book Doom, page E1M1 Hangar, In on, then Y\n");
+        printf("Q or E: turn the view. A button-1 drag does the same look once the board renderer with drag-look is running. Teropoly and rmmc use that same drag.\n");
+        printf("Arrows: up and down walk forward and back. Left and right strafe. The camera stays put.\n");
+        printf("N: shoot. The bottom bar picks the gun, or Left or Right for a bare fist (2 damage, no ammo).\n");
+        printf("space: door or switch\n");
+        printf("When you die you stay on the map. A red YOU DIED line and a Reset button appear. Reset, or Z, starts E1M1 again. Do not reset the whole desktop.\n");
+        printf("Z: restart. On the hangar, the annex, or the title desk after a death, Z starts E1M1 again.\n");
+        return 0;
+    }
     if (!strcmp(verb, "check")) {
         if (load(book, "lesson1")) return 2;
         int bad = 0;

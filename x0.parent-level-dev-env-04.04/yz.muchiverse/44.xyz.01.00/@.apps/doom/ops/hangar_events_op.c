@@ -1,0 +1,100 @@
+/* hangar_events_op - projects the hangar actors from play_state.txt into the desk's events.txt, so the board draws them.
+ *   hangar_events_op <desk folder>
+ * The hero (status alive) becomes one row `x y r g b rig:asa 0 <dir> 0` (box-limb rig from rig_asa.pdl beside the desk).
+ * Each live monster (state not dead) becomes `x y r g b rig:<id> 0 2 0` (rig_<id>.pdl beside the desk). A dead monster leaves a blood POOL row
+ * (`pool`, a flat box on its floor cell). The last shot (shot_dir / shot_len in the projection) is a `tracer` row: a thin yellow box along the shot.
+ * 2026-12-01: a `flash` row (muzzle, after a fire) and a `hurt:<id>` row (the monster the last fire hit, one action) are written too.
+ * Writes events.txt whole (temp + rename). Exit 0 ok, 2 usage, 4 no state, 9 IO. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define MAXM 16
+typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s; } Mon;
+static Mon m[MAXM]; static int nm;
+static Mon *get(const char *id) {
+    for (int i = 0; i < nm; i++) if (!strcmp(m[i].id, id)) return &m[i];
+    if (nm >= MAXM) return NULL;
+    snprintf(m[nm].id, sizeof m[nm].id, "%s", id); return &m[nm++];
+}
+int main(int argc, char **argv) {
+    char sp[1024], tp[1100], ep[1024], line[256];
+    FILE *f;
+    int hx = 0, hy = 0, have_h = 0, halive = 0;
+    char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
+    int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
+    char hitid[32] = "";           /* 2026-12-01 (hit flash): last_hit in the projection: the monster the last input hit ("" = none) */
+    /* 2026-12-01 (D197, step 5): an optional second folder is where events.txt goes (the rig files sit beside it); the state is always argv[1] */
+    if (argc < 2 || argc > 3) { fprintf(stderr, "usage: hangar_events_op <play folder> [events folder]\n"); return 2; }
+    snprintf(sp, sizeof sp, "%s/play_state.txt", argv[1]);
+    snprintf(ep, sizeof ep, "%s/events.txt", argc == 3 ? argv[2] : argv[1]);
+    f = fopen(sp, "r"); if (!f) return 4;
+    while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        if (!strncmp(line, "pos_x=", 6)) { hx = atoi(line + 6); have_h |= 1; continue; }
+        if (!strncmp(line, "pos_y=", 6)) { hy = atoi(line + 6); have_h |= 2; continue; }
+        if (!strcmp(line, "status=alive")) halive = 1;
+        if (!strncmp(line, "shot_dir=", 9)) { sdir = line[9] == 'N' || line[9] == 'E' || line[9] == 'S' || line[9] == 'W' ? line[9] : 0; continue; }
+        if (!strncmp(line, "shot_len=", 9)) { slen = atoi(line + 9); continue; }
+        if (!strncmp(line, "last_action=", 12)) { lact = !strcmp(line + 12, "fire") ? 2 : !strcmp(line + 12, "move") ? 1 : 0; continue; }
+        if (!strncmp(line, "last_hit=", 9)) { snprintf(hitid, sizeof hitid, "%s", strcmp(line + 9, "none") ? line + 9 : ""); continue; }
+        if (strncmp(line, "mon.", 4)) continue;
+        char *eq = strchr(line, '='); if (!eq) continue;
+        *eq = 0; char *val = eq + 1; char *dot = strrchr(line, '.'); if (!dot) continue;
+        char key[32]; snprintf(key, sizeof key, "%s", dot + 1);
+        char id[32]; size_t L = (size_t)(dot - (line + 4)); if (L >= sizeof id) continue; memcpy(id, line + 4, L); id[L] = 0;
+        Mon *q = get(id); if (!q) continue;
+        if (!strcmp(key, "state")) { snprintf(q->state, sizeof q->state, "%s", val); q->has_s = 1; }
+        else if (!strcmp(key, "x")) { q->x = atoi(val); q->has_x = 1; }
+        else if (!strcmp(key, "y")) { q->y = atoi(val); q->has_y = 1; }
+    }
+    fclose(f);
+    snprintf(tp, sizeof tp, "%s.tmp", ep);
+    f = fopen(tp, "w"); if (!f) return 9;
+    fprintf(f, "SECTION | KEY | VALUE\n");
+    if (have_h == 3 && halive) fprintf(f, "%d %d 200 40 40 rig:asa 0 2 0\n", hx, hy);
+    /* The last shot is a TRACER: a thin yellow box along the shot at eye height, starting 0.35 cells in front of the
+     * cell centre so the eye (HUD z 1, centre of the cell) is not inside it. Ankle height 0.20 sat on the floor and
+     * read as no bullet. A move clears shot_len, so the tracer lasts one action. */
+    /* slen 0 and a fire means the wall is the next cell: still draw the bullet, stopped on that face.
+     * A monster or barrel hit stops on the near face of its cell. A wall stop is the face after the last open cell. */
+    if (have_h == 3 && sdir && (slen > 0 || lact == 2)) {
+        int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
+        float near = 0.85f, far = hitid[0] ? ((float)slen - 0.5f) : (0.5f + (float)slen);
+        float x0 = 0.46f, x1 = 0.54f, z0 = 0.46f, z1 = 0.54f;
+        if (far < 0.5f) far = 0.5f;
+        if (dx) { x0 = 0.5f + (float)dx * near; x1 = 0.5f + (float)dx * far; if (x0 > x1) { float t = x0; x0 = x1; x1 = t; } }
+        if (dy) { z0 = 0.5f + (float)dy * near; z1 = 0.5f + (float)dy * far; if (z0 > z1) { float t = z0; z0 = z1; z1 = t; } }
+        fprintf(f, "%d %d 255 230 80 tracer 0 0 0 %.2f 0.92 %.2f %.2f 1.08 %.2f\n", hx, hy, x0, z0, x1, z1);
+    }
+    /* The MUZZLE FLASH (2026-12-01): a small bright box at chest height, inside the shooter's own cell on the muzzle side (0.3 cell
+     * toward the shot). Written only when the LAST input was a fire, so a move clears it. Box offsets are from the cell corner. */
+    if (have_h == 3 && lact == 2) {
+        int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
+        float cx = 0.5f + 0.3f * (float)dx, cz = 0.5f + 0.3f * (float)dy;
+        fprintf(f, "%d %d 255 240 120 flash 0 0 0 %.2f 0.40 %.2f %.2f 0.70 %.2f\n", hx, hy, cx - 0.14f, cz - 0.14f, cx + 0.14f, cz + 0.14f);
+    }
+    /* The HIT MARK (2026-12-01): one `hurt:<id>` row on the hit monster's cell. It exists only while the projection's last_hit names
+     * the monster (a move clears it, so the mark lasts one action). bv_render_3d draws no box for it: it recolours the rig row on the
+     * same cell red. */
+    if (have_h == 3 && hitid[0]) {
+        for (int i = 0; i < nm; i++)
+            if (!strcmp(m[i].id, hitid) && m[i].has_x && m[i].has_y) fprintf(f, "%d %d 255 32 32 hurt:%s 0 0 0\n", m[i].x, m[i].y, m[i].id);
+    }
+    for (int i = 0; i < nm; i++) {
+        if (!m[i].has_x || !m[i].has_y || !m[i].has_s) continue;
+        /* 2026-12-01 (owner): a dead monster leaves a BLOOD POOL: a flat dark-red box on the floor of its cell (y 1.00 to 1.04, 0.76 of the cell wide). */
+        /* 2026-12-01 (Doom death pose): a dead monster keeps its POOL and its RIG, the rig in pose 6 (the lying pose: no STATE row in the
+         * rig file, so the rest pose; bv_render_3d BV_RIG_POSE_LYING flattens it onto the floor along its facing). */
+        if (!strcmp(m[i].state, "dead")) {
+            fprintf(f, "%d %d 120 0 0 pool 0 0 0 0.12 1.00 0.12 0.88 1.04 0.88\n", m[i].x, m[i].y);
+#ifndef HE_MUT_NO_LYING   /* sabotage build (harness doom_dead): the dead monster has no lying rig row */
+            fprintf(f, "%d %d 200 40 40 rig:%s 0 6 0\n", m[i].x, m[i].y, m[i].id);
+#endif
+            continue;
+        }
+        fprintf(f, "%d %d 200 40 40 rig:%s 0 2 0\n", m[i].x, m[i].y, m[i].id);
+    }
+    if (fclose(f) != 0) return 9;
+    if (rename(tp, ep) != 0) return 9;
+    return 0;
+}

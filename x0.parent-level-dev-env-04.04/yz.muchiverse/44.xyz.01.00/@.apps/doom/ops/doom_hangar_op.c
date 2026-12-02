@@ -67,8 +67,8 @@ typedef struct { char id[32]; int x, y; char opens[32]; } Switch;
 #define MAXSW 4
 
 /* numbers come only from RULE rows; every one is required */
-enum { R_AMMO_PER_SHOT, R_PISTOL_DAMAGE, R_SHOT_RANGE, R_IMP_SIGHT, R_IMP_DAMAGE, R_IMP_ATTACK_RANGE, R_START_FACING, R_COUNT };
-static const char *RULE_NAME[R_COUNT] = { "ammo_per_shot", "pistol_damage", "shot_range", "imp_sight", "imp_damage", "imp_attack_range", "start_facing" };
+enum { R_AMMO_PER_SHOT, R_PISTOL_DAMAGE, R_SHOT_RANGE, R_IMP_SIGHT, R_IMP_DAMAGE, R_IMP_ATTACK_RANGE, R_START_FACING, R_MELEE_DAMAGE, R_COUNT };
+static const char *RULE_NAME[R_COUNT] = { "ammo_per_shot", "pistol_damage", "shot_range", "imp_sight", "imp_damage", "imp_attack_range", "start_facing", "melee_damage" };
 
 typedef struct {
     int rv[R_COUNT], rset[R_COUNT];
@@ -115,7 +115,7 @@ typedef struct {
 
 /* 2026-12-01 (D196, roadmap step 4): one ledger input is a player step, a player shot, or ONE monster behaviour (a phase).
  * A phase has no direction: dir is the phase index (PH_SIGHT, PH_ATTACK, PH_CHASE). Every monster action is an IN | phase row. */
-enum { IN_MOVE, IN_SHOOT, IN_PHASE, IN_LEVEL, IN_TURN, IN_USE, IN_RESTART, IN_TICK };
+enum { IN_MOVE, IN_SHOOT, IN_MELEE, IN_PHASE, IN_LEVEL, IN_TURN, IN_USE, IN_RESTART, IN_TICK };
 enum { PH_SIGHT, PH_ATTACK, PH_CHASE, PH_COUNT };
 static const char *PH_NAME[PH_COUNT] = { "sight", "attack", "chase" };
 typedef struct { int kind; int dir; } Input; /* kind IN_MOVE / IN_SHOOT (dir 0 N,1 E,2 S,3 W) or IN_PHASE (dir = phase index) */
@@ -627,9 +627,9 @@ static int apply_input(World *w, Input in) {
     w->bolted = 0;
     w->shot_dir = -1; w->shot_len = 0;   /* 2026-12-01: only a shot sets a tracer; a move clears it */
 #ifdef DH_MUT_STICKY_LAST
-    if (in.kind == IN_SHOOT) w->last_action = 2;   /* sabotage: a move does not clear the flash */
+    if (in.kind == IN_SHOOT || in.kind == IN_MELEE) w->last_action = 2;   /* sabotage: a move does not clear the flash */
 #else
-    w->last_action = in.kind == IN_SHOOT ? 2 : 1;
+    w->last_action = (in.kind == IN_SHOOT || in.kind == IN_MELEE) ? 2 : 1;
 #endif
 #ifdef DH_MUT_STICKY_HIT
     if (in.kind == IN_SHOOT) w->last_hit[0] = 0;   /* sabotage: a move does not clear the hit mark */
@@ -664,6 +664,39 @@ static int apply_input(World *w, Input in) {
     }
     if (in.kind == IN_TICK) {
         emit("TICK | player");
+        return 0;
+    }
+    if (in.kind == IN_MELEE) {
+        /* Bare hands: the next cell only, no ammo. Damage is RULE melee_damage. A wall or an empty cell takes none. */
+        int cx = w->px + DX[in.dir], cy = w->py + DY[in.dir], dmg = R.rv[R_MELEE_DAMAGE], mi, bi;
+        const char *res = "none";
+        w->shot_dir = in.dir; w->shot_len = 1;
+        if (cell_solid(cx, cy)) { w->shot_len = 0; emit("MELEE | player | %c | wall | 0", DIRCH[in.dir]); return 0; }
+        for (bi = 0; bi < R.nbrl; bi++) {
+            if (R.barrels[bi].x == cx && R.barrels[bi].y == cy && w->barrel_hp[bi] > 0) {
+                emit("MELEE | player | %c | %s | %d", DIRCH[in.dir], R.barrels[bi].id, dmg);
+                w->barrel_hp[bi] -= dmg;
+                if (w->barrel_hp[bi] <= 0) boom(w, bi);
+                return 0;
+            }
+        }
+        mi = mon_at(w, cx, cy);
+        if (mi >= 0) {
+            Mon *m = &w->mons[mi];
+            int before = m->hp;
+            m->hp -= dmg;
+            if (m->hp < 0) m->hp = 0;
+            res = m->id;
+#ifndef DH_MUT_NO_HIT_MARK
+            snprintf(w->last_hit, sizeof w->last_hit, "%s", m->id);
+#endif
+            emit("MELEE | player | %c | %s | %d", DIRCH[in.dir], res, dmg);
+            emit("HIT | %s | %d | %d", m->id, before, m->hp);
+            if (m->hp == 0) { m->state = MS_DEAD; emit("DEAD | %s", m->id); }
+            return 0;
+        }
+        w->shot_len = 0;
+        emit("MELEE | player | %c | none | 0", DIRCH[in.dir]);
         return 0;
     }
     if (in.kind == IN_MOVE) {
@@ -754,7 +787,7 @@ static int generate(const Input *ins, int n, World *w) {
         } else if (ins[i].kind == IN_TICK) {
             emit("IN | tick | 0");
         } else {
-            emit("IN | %s | %c", ins[i].kind == IN_SHOOT ? "shoot" : "move", DIRCH[ins[i].dir]);
+            emit("IN | %s | %c", ins[i].kind == IN_MELEE ? "melee" : ins[i].kind == IN_SHOOT ? "shoot" : "move", DIRCH[ins[i].dir]);
         }
         rc = apply_input(w, ins[i]);
         if (rc) return 1 + i;
@@ -805,6 +838,9 @@ int main(int argc, char **argv) {
     } else if (!strcmp(verb, "fire")) {
         if (argc != 3) usage();
         new_kind = IN_SHOOT; want_fire = 1; full = 1; pl_verb = "fire";
+    } else if (!strcmp(verb, "melee")) {
+        if (argc != 3) usage();
+        new_kind = IN_MELEE; want_fire = 1; full = 1; pl_verb = "melee";
     } else if (!strcmp(verb, "player")) {
         /* 2026-12-01 (D196, the page path): the player's action ALONE, no monster phase (the phase pages run next) */
         if (argc < 4) usage();
@@ -817,6 +853,9 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[3], "fire")) {
             if (argc != 4) usage();
             new_kind = IN_SHOOT; want_fire = 1; pl_verb = "fire";
+        } else if (!strcmp(argv[3], "melee")) {
+            if (argc != 4) usage();
+            new_kind = IN_MELEE; want_fire = 1; pl_verb = "melee";
         } else if (!strcmp(argv[3], "turn")) {
             if (argc != 5) usage();
             if (argv[4][0] == 'L' && !argv[4][1]) new_dir = 0;
@@ -925,6 +964,12 @@ int main(int argc, char **argv) {
         }
         if (!strcmp(fl[1], "tick")) {
             ins[nin].kind = IN_TICK; ins[nin].dir = 0;
+            nin++;
+            continue;
+        }
+        if (!strcmp(fl[1], "melee") && fl[2][0] && !fl[2][1] && strchr(DIRNAME, fl[2][0])) {
+            ins[nin].kind = IN_MELEE;
+            ins[nin].dir = (int)(strchr(DIRNAME, fl[2][0]) - DIRNAME);
             nin++;
             continue;
         }
