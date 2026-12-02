@@ -390,8 +390,12 @@ int main(int argc, char **argv) {
         pa_sample_spec ss = { PA_SAMPLE_S16LE, 44100, 1 };
         int err = 0;
         pa_buffer_attr ba;
+        /* prebuf must be SET: an unset field is uninitialized stack memory (0 on this build). With prebuf 0 a resident stream that sat idle for seconds stayed
+         * silent when the first cue came (2026-12-01: recording of the default sink -91 dB; the same build with prebuf = server default -16 dB, same cue, same wait). */
+        memset(&ba, 0, sizeof ba);
+        ba.prebuf = (uint32_t)-1;   /* the server default (= tlength) */
         ba.maxlength = (uint32_t)-1;
-        ba.tlength = 4410;      /* 50 ms at 44.1 kHz mono s16; prebuf is left at the default (= tlength). MEASURED on this machine's sink: prebuf=0 makes NOTHING play, and a sound shorter than the prebuf never starts (a 20/70 ms blip is lost, or comes out later when more audio arrives), so every sound is padded with silence up to PAD_SAMPLES (load_snd) so that it always reaches the prebuf and starts at once */
+        ba.tlength = 4410;      /* 4410 BYTES = 2205 samples = 50 ms at 44.1 kHz mono s16 (the sound pad below is 100 ms); prebuf is the default (= tlength). MEASURED on this machine's sink: prebuf=0 makes NOTHING play, and a sound shorter than the prebuf never starts (a 20/70 ms blip is lost, or comes out later when more audio arrives), so every sound is padded with silence up to PAD_SAMPLES (load_snd) so that it always reaches the prebuf and starts at once */
         ba.minreq = (uint32_t)-1;
         ba.fragsize = (uint32_t)-1;
         g_pa = pa_simple_new(NULL, "LyfeDesk", PA_STREAM_PLAYBACK, NULL, "ui sounds", &ss, NULL, &ba, &err);
