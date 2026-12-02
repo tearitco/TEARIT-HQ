@@ -7,6 +7,7 @@
 VERB="${1:-}"
 A2="${2:-}"
 A3="${3:-}"
+A4="${4:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PCHQ="$(cd "$HERE/.." && pwd)"
 HOUSE="$(cd "$HERE/../../.." && pwd)"
@@ -40,15 +41,30 @@ add_key() {
     fi
 }
 
+# The book lives under piececraft-hq. The rpg-edit window that shows it keeps its own
+# world_01 and its own widget inbox. Writing only the book copy leaves the page tab behind.
+mirror_open_board() {
+    desk="$1"
+    root="$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq"
+    w="$root/pieces/world_01/state.txt"
+    [ -f "$w" ] || return 0
+    grep -q '^map_id=doom$' "$w" || return 0
+    grep -q '^desk_id=' "$w" && sed -i "s/^desk_id=.*/desk_id=$desk/" "$w" || printf 'desk_id=%s\n' "$desk" >> "$w"
+    ib="$root/pieces/system/widget_cmds/inbox.txt"
+    [ -d "$(dirname "$ib")" ] && printf 'CONFIRM_SET_DESK:%s\n' "$desk" >> "$ib"
+}
+
 set_world_desk() {
     desk="$1"
     [ -f "$WORLD" ] || return 0
     grep -q '^map_id=' "$WORLD" && sed -i 's/^map_id=.*/map_id=doom/' "$WORLD" || printf 'map_id=doom\n' >> "$WORLD"
     grep -q '^desk_id=' "$WORLD" && sed -i "s/^desk_id=.*/desk_id=$desk/" "$WORLD" || printf 'desk_id=%s\n' "$desk" >> "$WORLD"
+    mirror_open_board "$desk"
 }
 
 one_desk() {
     printf 'CONFIRM_SET_DESK:%s\n' "$1" > "$INBOX"
+    mirror_open_board "$1"
 }
 
 hero_xy() {
@@ -84,10 +100,22 @@ autosave() {
     cp "$DP" "$BOOKDIR/autosave/deadpool.pdl"
 }
 
+death_screen() {
+    feed="$HOUSE/@.apps/rpg-edit-hq/state/game_ui.txt"
+    script="$HERE/doom_event.sh"
+    act="sh \"$script\" restart_game doom e1m1_hangar"
+    {
+        printf 'gm_on=1\ndoom_dead=1\ngm_pop=1\ngmbar_on=1\n'
+        printf 'gm_title=YOU DIED\ngm_nt=1\ngmt_0_text=Your body is still on the map.\n'
+        printf 'gm_nb=1\ngmb_0_label=Reset\ngmb_0_act=%s\n' "$act"
+        printf 'gmbar_title=YOU DIED\ngmbar_n=1\ngmbar_min_act=%s\n' "$act"
+        printf 'gmbar_0_label=Reset\ngmbar_0_sprite=\ngmbar_0_act=%s\n' "$act"
+    } > "$feed"
+}
+
 died() {
     printf 'mode=off\n' > "$PM"
-    set_world_desk title
-    one_desk title
+    death_screen
 }
 
 reset_state() {
@@ -144,13 +172,34 @@ is_dead() {
     ' "$DP"
 }
 
+# A killed verb must not leave gcc running. Reap only an orphan whose command is a Doom op.
+reap_orphan_gcc() {
+    ps -eo pid,ppid,cmd | awk '/gcc/ && /@\.apps\/doom\/ops/ && $2 == 1 { print $1 }' | while read -r p; do
+        [ -n "$p" ] && kill "$p" 2>/dev/null
+    done
+}
+
 # build_op <bin> <source>: compile a house op on first use (small C, no optimisation flags beyond -O2)
 build_op() {
     # 2026-12-01 (D196): rebuilt when the source is newer than the binary (a stale page dispatcher would refuse the mon_* verbs)
     [ -x "$1" ] && [ ! "$2" -nt "$1" ] && return 0
+    lock="$BOOKDIR/.build.lock"
+    if ! mkdir "$lock" 2>/dev/null; then
+        old=$(cat "$lock/pid" 2>/dev/null)
+        if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
+            echo "doom build already running" >&2
+            return 9
+        fi
+    fi
+    echo $$ > "$lock/pid"
     mkdir -p "$(dirname "$1")"
     gcc -std=gnu11 -O2 -w -o "$1" "$2"
+    rc=$?
+    rm -f "$lock/pid"
+    rmdir "$lock" 2>/dev/null
+    return $rc
 }
+reap_orphan_gcc
 
 # hangar_start: a new hangar play. doom_start_op writes the START and RESET rows; the old play ledger is archived (renamed), never deleted.
 hangar_start() {
@@ -217,7 +266,46 @@ slot_dir() {
     fi
 }
 
+# The first-person hand reads pieces/system/held.txt (shape= pistol rifle tube flame water).
+# The bottom strip is the editor game bar. A click runs this verb. Digits stay the rmmc hotbar.
+write_gun() {
+    name="$1"
+    case "$name" in
+        pistol) item=pistol22; shape=pistol ;;
+        rifle) item=autogun; shape=rifle ;;
+        tube) item=bazooka; shape=tube ;;
+        flame) item=flamer; shape=flame ;;
+        water) item=watergun; shape=water ;;
+        left|fist_l) item=fist_l; shape= ;;
+        right|fist_r) item=fist_r; shape= ;;
+        *) return 0 ;;
+    esac
+    root="$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq"
+    held="$root/pieces/system/held.txt"
+    mkdir -p "$(dirname "$held")"
+    printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\n' "$item" "$shape" > "$held"
+    feed="$HOUSE/@.apps/rpg-edit-hq/state/game_ui.txt"
+    script="$HERE/doom_event.sh"
+    {
+        printf 'gm_on=1\ngm_pop=0\ngmbar_on=1\ngmbar_n=7\n'
+        printf 'gmbar_title=Held  (held: %s)\n' "$item"
+        printf 'gmbar_min_act=sh "%s" gun pistol\n' "$script"
+        i=0
+        for pair in "1 pistol:pistol" "2 rifle:rifle" "3 tube:tube" "4 flame:flame" "5 water:water" "6 left:left" "7 right:right"; do
+            lab=${pair%%:*}
+            key=${pair##*:}
+            mark=""
+            [ "$key" = "$name" ] && mark=" *"
+            printf 'gmbar_%d_label=%s%s\ngmbar_%d_sprite=\ngmbar_%d_act=sh "%s" gun %s\n' "$i" "$lab" "$mark" "$i" "$i" "$script" "$key"
+            i=$((i + 1))
+        done
+    } > "$feed"
+}
+
 case "$VERB" in
+    gun)
+        write_gun "${A2:-pistol}"
+        ;;
     start_game|restart_game)
         printf 'mode=on\n' > "$PM"
         revive_all
@@ -226,6 +314,7 @@ case "$VERB" in
         one_desk e1m1_hangar
         hangar_start
         autosave
+        write_gun pistol
         ;;
     player_start)
         printf 'mode=on\n' > "$PM"
@@ -274,6 +363,11 @@ case "$VERB" in
         [ "$(sed -n 's/^map_id=//p' "$WORLD" 2>/dev/null | head -1)" = doom ] || exit 0
         # 2026-12-01 (D197): the hangar desks are the start desk and the NEXT desk; the ledger stays in the start desk's folder.
         DESK_NOW="$(sed -n 's/^desk_id=//p' "$WORLD" 2>/dev/null | head -1)"
+        # Death opens the title desk, so Z would otherwise no-op. Z there is the restart.
+        if [ "$DESK_NOW" = title ] && [ "$A2" = restart ]; then
+            sh "$0" restart_game doom title
+            exit $?
+        fi
         case "$DESK_NOW" in e1m1_hangar|e1m2_annex) ;; *) exit 0 ;; esac
         OPBIN="$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x"
         build_op "$OPBIN" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || exit 9
@@ -283,9 +377,19 @@ case "$VERB" in
         # (harness and manual use). A page that cannot run (126/127, or missing) falls back to the raw op and logs ONE line to
         # e1m1_hangar/page_log.txt (a LOG: never read back). A refused rule (exit 3) exits as before.
         PAGE=""
+        # Bare hands (fist_l / fist_r) punch. A gun still fires.
+        if [ "$A2" = fire ]; then
+            helditem=$(sed -n 's/^item=//p' "$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/held.txt" 2>/dev/null | head -1)
+            case "$helditem" in fist_l|fist_r) A2=melee ;; esac
+        fi
         case "$A2" in
             move) PAGE="move_$(printf '%s' "$A3" | tr 'NESW' 'nesw')" ;;
             fire) PAGE=fire ;;
+            melee) ;;
+            turn) case "$A3" in L) PAGE=turn_l ;; R) PAGE=turn_r ;; *) exit 2 ;; esac ;;
+            use) PAGE=use ;;
+            restart) PAGE=restart ;;
+            tick) ;;
             shoot) ;;
             *) exit 2 ;;
         esac
@@ -294,6 +398,10 @@ case "$VERB" in
         # full turn in the raw op (harness and manual use), which runs the same three phases in-process, so both paths write the same ledger.
         if [ "$A2" = shoot ]; then
             "$OPBIN" "$HOUSE" shoot "$A3" || exit $?
+        elif [ "$A2" = melee ]; then
+            "$OPBIN" "$HOUSE" melee || exit $?
+        elif [ "$A2" = tick ]; then
+            "$OPBIN" "$HOUSE" tick || exit $?
         else
             RC=127
             if [ -f "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh" ]; then
@@ -302,7 +410,15 @@ case "$VERB" in
             case "$RC" in
                 126|127)
                     printf 'fallback %s rc=%s\n' "$PAGE" "$RC" >> "$BOOKDIR/e1m1_hangar/page_log.txt"
-                    if [ "$A2" = move ]; then "$OPBIN" "$HOUSE" player move "$A3" || exit $?; else "$OPBIN" "$HOUSE" player fire || exit $?; fi ;;
+                    if [ "$A2" = move ]; then
+                        if [ -n "$A4" ]; then "$OPBIN" "$HOUSE" player move "$A3" "$A4" || exit $?
+                        else "$OPBIN" "$HOUSE" player move "$A3" || exit $?
+                        fi
+                    elif [ "$A2" = fire ]; then "$OPBIN" "$HOUSE" player fire || exit $?
+                    elif [ "$A2" = turn ]; then "$OPBIN" "$HOUSE" player turn "$A3" || exit $?
+                    elif [ "$A2" = use ]; then "$OPBIN" "$HOUSE" player use || exit $?
+                    elif [ "$A2" = restart ]; then "$OPBIN" "$HOUSE" player restart || exit $?
+                    else exit 2; fi ;;
                 *) [ "$RC" = 0 ] || exit "$RC" ;;
             esac
             for MP in mon_sight mon_attack mon_chase; do

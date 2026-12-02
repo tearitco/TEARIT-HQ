@@ -748,10 +748,20 @@ static int handle_one_key(int key) {
         snprintf(xsp, sizeof(xsp), "%s/pieces/xelector_01/state.txt", focused_project_root);
         read_kv_str(xsp, "possessed_id", pid_, sizeof(pid_));
         if (pid_[0] && strcmp(pid_, "none") != 0 && !piece_exists(focused_project_root, pid_)) {
+            /* Doom arrows are the walk (up/down forward/back, left/right strafe). They are listed as GAMEKEYs for the rmmc hotbar, which would swallow them here. */
+            int doom_arrow = 0;
+            if (key >= ARROW_LEFT && key <= ARROW_DOWN) {
+                char wmap[PATH_BUF], mid[32] = "";
+                snprintf(wmap, sizeof wmap, "%s/pieces/world_01/state.txt", focused_project_root);
+                read_kv_str(wmap, "map_id", mid, sizeof mid);
+                doom_arrow = !strcmp(mid, "doom");
+            }
+            if (!doom_arrow) {
             char relay[PATH_BUF]; snprintf(relay, sizeof(relay), "%s/../state/interact_relay.txt", focused_project_root);
             FILE *rf = fopen(relay, "a");
             if (rf) { struct timespec gts; clock_gettime(CLOCK_MONOTONIC, &gts); fprintf(rf, "%d %lld\n", key, (long long)gts.tv_sec * 1000 + gts.tv_nsec / 1000000); fclose(rf); }
             return 0;
+            }
         }
     }
 #endif
@@ -844,6 +854,34 @@ static int handle_one_key(int key) {
              * impossible - human expectation is that pressing left-arrow
              * moves the view left. Re-enabled correct baseline behavior. */
             /* dx = -dx;  REVERTED - see note above */
+        }
+    }
+
+    /* Doom (2026-12-02): arrows walk the player, they do not pan the camera.
+     * Up/down are forward/back and left/right are strafe, in the facing the
+     * block above already snapped to one grid step. +x is east, +y is south. */
+    if ((dx || dy) && focused_project_root[0]) {
+        char wmap[PATH_BUF], mid[32] = "";
+        snprintf(wmap, sizeof wmap, "%s/pieces/world_01/state.txt", focused_project_root);
+        read_kv_str(wmap, "map_id", mid, sizeof mid);
+        if (!strcmp(mid, "doom")) {
+            /* Look cardinal from the same forward as build_camera (do not change that function):
+             * sin(yaw) is east, cos(yaw) is south. Up walks that cardinal. Down walks the opposite.
+             * Right walks the camera's right, which is (south, -east). The body keeps the look
+             * cardinal, so a strafe or a step back does not turn it. */
+            int yaw = read_kv_int(state_path, "cam_yaw", 180);
+            double rad = yaw * M_PI / 180.0;
+            double east = sin(rad), south = cos(rad);
+            int look = (fabs(east) >= fabs(south)) ? (east >= 0 ? 1 : 3) : (south >= 0 ? 2 : 0);
+            int step = look;
+            static const char *NESW = "NESW";
+            if (key == ARROW_DOWN) step = (look + 2) & 3;
+            else if (key == ARROW_RIGHT) step = (look + 3) & 3;
+            else if (key == ARROW_LEFT) step = (look + 1) & 3;
+            char act[40];
+            snprintf(act, sizeof act, "DOOM_HANGAR:move:%c:%c", NESW[step], NESW[look]);
+            send_action_to_host(focused_project_root, act);
+            return 0;
         }
     }
 
