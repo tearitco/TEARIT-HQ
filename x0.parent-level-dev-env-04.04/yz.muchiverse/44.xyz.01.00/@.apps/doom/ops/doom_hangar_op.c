@@ -7,6 +7,7 @@
  *                                             the player's action ALONE (the move and fire pages, D196); no monster phase
  *   doom_hangar_op <house> phase <sight|attack|chase>
  *                                             one monster behaviour for every monster in data order (the mon_* pages, D196)
+ *   doom_hangar_op <house> next               the exit led to the NEXT desk (D197): one IN | level row, refused unless status is complete
  *   doom_hangar_op <house> project            replay the play ledger, rebuild play_state.txt
  *   doom_hangar_op <house> status             replay the play ledger, print the state
  *
@@ -64,7 +65,13 @@ typedef struct {
     int exit_x, exit_y, have_exit;
     int nmon;
     Mon mons0[MAXMON];
+    char next[64];            /* 2026-12-01 (D197): NEXT | <desk>, the desk the exit leads to (its rules are hangar/<desk>.pdl); empty = last desk */
+    int have_next;
 } Rules;
+
+/* 2026-12-01 (D197, step 5): one desk's data, kept while the replay runs (the globals R, map, ST are the CURRENT desk). Level 0 is the
+ * start desk (hangar/rules.pdl), level 1 the desk the exit leads to. A switch is one memcpy; nothing is read back from a file mid-replay. */
+typedef struct { Rules r; char map[256][256]; int map_len[256]; int map_h; int sx, sy; } Level;
 
 typedef struct {
     int desk_ok, hp0, ammo0, have_hp, have_ammo;
@@ -80,20 +87,41 @@ typedef struct {
     int last_action;          /* 2026-12-01 (muzzle flash): 0 none (no input yet), 1 move, 2 fire: the kind of the LAST input. Derived by the replay. */
     char last_hit[32];        /* 2026-12-01 (hit flash): the id of the monster the LAST input hit, or empty. Derived by the replay, never stored. */
     unsigned woke;            /* 2026-12-01 (D196): bit i = monster i woke in THIS player action (sight); attack and chase skip it. Reset by each player input. */
+    int level;                /* 2026-12-01 (D197): 0 = the start desk, 1 = the desk the exit led to (derived from the IN | level row) */
 } World;
 
 /* 2026-12-01 (D196, roadmap step 4): one ledger input is a player step, a player shot, or ONE monster behaviour (a phase).
  * A phase has no direction: dir is the phase index (PH_SIGHT, PH_ATTACK, PH_CHASE). Every monster action is an IN | phase row. */
-enum { IN_MOVE, IN_SHOOT, IN_PHASE };
+enum { IN_MOVE, IN_SHOOT, IN_PHASE, IN_LEVEL };   /* IN_LEVEL (D197): the change to the desk the exit leads to */
 enum { PH_SIGHT, PH_ATTACK, PH_CHASE, PH_COUNT };
 static const char *PH_NAME[PH_COUNT] = { "sight", "attack", "chase" };
 typedef struct { int kind; int dir; } Input; /* kind IN_MOVE / IN_SHOOT (dir 0 N,1 E,2 S,3 W) or IN_PHASE (dir = phase index) */
 
 static Rules R;
-static Start ST;
 static char map[MAPH][MAPW];
 static int map_len[MAPH];
 static int map_h;
+static Start ST;
+static Level LV[2];       /* 2026-12-01 (D197): LV[0] start desk, LV[1] the NEXT desk; nlv = how many are loaded */
+static int nlv;
+static int cur_level;     /* which of LV the globals hold (0 or 1) */
+
+static void save_level(int k) {
+    LV[k].r = R;
+    memcpy(LV[k].map, map, sizeof map);
+    memcpy(LV[k].map_len, map_len, sizeof map_len);
+    LV[k].map_h = map_h;
+    LV[k].sx = ST.spawn_x; LV[k].sy = ST.spawn_y;
+}
+
+static void use_level(int k) {
+    R = LV[k].r;
+    memcpy(map, LV[k].map, sizeof map);
+    memcpy(map_len, LV[k].map_len, sizeof map_len);
+    map_h = LV[k].map_h;
+    ST.spawn_x = LV[k].sx; ST.spawn_y = LV[k].sy;
+    cur_level = k;
+}
 static char outl[MAXLINES][LINEW];
 static int nout;
 static const int DX[4] = { 0, 1, 0, -1 };
@@ -102,7 +130,7 @@ static const char DIRCH[4] = { 'N', 'E', 'S', 'W' };
 static const char *DIRNAME = "NESW";
 
 static void usage(void) {
-    fprintf(stderr, "usage: doom_hangar_op <house> move <N|E|S|W> | shoot <N|E|S|W> | fire | player move <D> | player shoot <D> | player fire | phase <sight|attack|chase> | project | status\n");
+    fprintf(stderr, "usage: doom_hangar_op <house> move <N|E|S|W> | shoot <N|E|S|W> | fire | player move <D> | player shoot <D> | player fire | phase <sight|attack|chase> | next | project | status\n");
     exit(2);
 }
 
@@ -164,11 +192,18 @@ static int read_lines(const char *path, char lines[][LINEW], int max, int *n) {
     return 1;
 }
 
+/* 2026-12-01 (D197, step 5): the rules of ONE desk from a file. load_rules(house) is the first desk (hangar/rules.pdl). */
+static int load_rules_file(const char *path);
 static int load_rules(const char *house) {
-    char path[PB], buf[LINEW];
+    char path[PB];
+    snprintf(path, sizeof path, "%s/@.apps/doom/hangar/rules.pdl", house);
+    return load_rules_file(path);
+}
+
+static int load_rules_file(const char *path) {
+    char buf[LINEW];
     FILE *f;
     int i, nset = 0;
-    snprintf(path, sizeof path, "%s/@.apps/doom/hangar/rules.pdl", house);
     f = fopen(path, "r");
     if (!f) return 4;
     memset(&R, 0, sizeof R);
@@ -187,6 +222,11 @@ static int load_rules(const char *house) {
                 if (!strcmp(fl[1], RULE_NAME[i]) && parse_int(fl[2], &R.rv[i])) { R.rset[i] = 1; nset++; break; }
             }
             if (i == R_COUNT) { fclose(f); return 4; }
+            continue;
+        }
+        if (!strcmp(fl[0], "NEXT") && n == 2 && fl[1][0] && !R.have_next) {   /* 2026-12-01 (D197): the desk the exit leads to */
+            snprintf(R.next, sizeof R.next, "%s", fl[1]);
+            R.have_next = 1;
             continue;
         }
         if (!strcmp(fl[0], "EXIT") && n == 3 && parse_int(fl[1], &R.exit_x) && parse_int(fl[2], &R.exit_y)) {
@@ -394,10 +434,34 @@ static void run_phase(World *w, int ph) {
     else phase_chase(w);
 }
 
+/* 2026-12-01 (D197, step 5): the exit led to the NEXT desk. The player starts at that desk's START, its monsters are that desk's
+ * MONSTER rows, the hp and the ammo are carried over, the last-action marks are cleared. Nothing is written but the LEVEL row. */
+static void enter_level(World *w, int k) {
+    use_level(k);
+#ifndef DH_MUT_NO_LEVEL_RESET   /* sabotage build (harness doom_hangar_level2): the player and the monsters stay where the first desk left them */
+    w->px = ST.spawn_x; w->py = ST.spawn_y;
+    w->nmon = R.nmon;
+    memcpy(w->mons, R.mons0, sizeof(Mon) * (size_t)R.nmon);
+    w->status = ST_ALIVE;
+    w->woke = 0;
+    w->shot_dir = -1; w->shot_len = 0;
+    w->last_action = 0;
+    w->last_hit[0] = 0;
+#endif
+    w->level = k;
+    emit("LEVEL | %s | %d | %d", R.desk, w->px, w->py);
+}
+
 /* Apply one input; 0 ok (rows emitted), 3 refused by a rule (rows of this input are discarded by the caller).
  * A phase input (D196) is never refused: it runs one monster behaviour and leaves the player's last-action fields alone. */
 static int apply_input(World *w, Input in) {
     if (in.kind == IN_PHASE) { run_phase(w, in.dir); return 0; }
+    if (in.kind == IN_LEVEL) {
+        /* D197: only from the exit (status complete), only once, and only when a NEXT desk is loaded; otherwise refused (exit 3) */
+        if (w->status != ST_COMPLETE || w->level != 0 || nlv < 2) return 3;
+        enter_level(w, 1);
+        return 0;
+    }
     if (w->status != ST_ALIVE) return 3;
     w->woke = 0;                         /* a new player action: nobody has woken in it yet (D196) */
     w->shot_dir = -1; w->shot_len = 0;   /* 2026-12-01: only a shot sets a tracer; a move clears it */
@@ -465,6 +529,7 @@ static int apply_input(World *w, Input in) {
 /* Replay the inputs from the start. Returns 0 ok, or 1 + index of the input that a rule refused. */
 static int generate(const Input *ins, int n, World *w) {
     nout = 0;
+    use_level(0);            /* every replay starts at the start desk (D197) */
     world_init(w);
     for (int i = 0; i < n; i++) {
         int rc;
@@ -472,12 +537,14 @@ static int generate(const Input *ins, int n, World *w) {
 #ifndef DH_MUT_NO_PHASE_ROW
             emit("IN | phase | %s", PH_NAME[ins[i].dir]);   /* sabotage build (harness doom_hangar_phase): the phase row is not written */
 #endif
+        } else if (ins[i].kind == IN_LEVEL) {
+            emit("IN | level | %s", LV[1].r.desk);          /* the NEXT desk's name (D197); a refused row is not kept */
         } else {
             emit("IN | %s | %c", ins[i].kind == IN_SHOOT ? "shoot" : "move", DIRCH[ins[i].dir]);
         }
         rc = apply_input(w, ins[i]);
         if (rc) return 1 + i;
-        if (ins[i].kind != IN_PHASE) w->turns++;   /* a turn is a player input; a phase is one behaviour inside it (D196) */
+        if (ins[i].kind != IN_PHASE && ins[i].kind != IN_LEVEL) w->turns++;   /* a turn is a player input; a phase or a level row is not (D196, D197) */
     }
     return 0;
 }
@@ -486,6 +553,7 @@ static void write_projection(const char *path, const World *w) {
     FILE *f = fopen(path, "w");
     if (!f) { fprintf(stderr, "cannot write %s\n", path); exit(9); }
     fprintf(f, "status=%s\npos_x=%d\npos_y=%d\nhp=%d\nammo=%d\nturns=%d\n", ST_NAME[w->status], w->px, w->py, w->hp, w->ammo, w->turns);
+    fprintf(f, "desk=%s\nlevel=%d\n", R.desk, w->level);   /* 2026-12-01 (D197): the desk the play is on (a PROJECTION of the LEVEL rows, never read back) */
     {
         char sd[8] = "none";   /* the direction letter of the last shot, or none after a move */
         if (w->shot_dir >= 0) { sd[0] = DIRCH[w->shot_dir]; sd[1] = 0; }
@@ -537,6 +605,10 @@ int main(int argc, char **argv) {
         } else {
             usage();
         }
+    } else if (!strcmp(verb, "next")) {
+        /* 2026-12-01 (D197): the exit led to the NEXT desk: one IN | level row, refused unless the exit was reached (status complete) */
+        if (argc != 3) usage();
+        new_kind = IN_LEVEL; pl_verb = "next";
     } else if (!strcmp(verb, "phase")) {
         /* 2026-12-01 (D196): one monster behaviour (sight, attack, chase) for every monster, in data order; one IN | phase row */
         if (argc != 4) usage();
@@ -555,6 +627,21 @@ int main(int argc, char **argv) {
     if (load_spawn(desk) != 1) { fprintf(stderr, "spawn refused (START.txt)\n"); return 4; }
     if (load_map(desk) != 1) { fprintf(stderr, "map refused\n"); return 4; }
     if (cell_solid(ST.spawn_x, ST.spawn_y)) { fprintf(stderr, "spawn is a solid cell\n"); return 4; }
+    /* 2026-12-01 (D197, step 5): the NEXT desk, loaded once from its own rules, START and map. The globals stay on the start desk. */
+    save_level(0);
+    nlv = 1;
+    if (LV[0].r.have_next) {
+        char p2[PB], d2[PB];
+        snprintf(p2, sizeof p2, "%s/@.apps/doom/hangar/%s.pdl", house, LV[0].r.next);
+        snprintf(d2, sizeof d2, "%s/%s", book, LV[0].r.next);
+        if (load_rules_file(p2) != 1) { fprintf(stderr, "next desk rules refused (%s)\n", p2); return 4; }
+        if (strcmp(R.desk, LV[0].r.next) || R.have_next) { fprintf(stderr, "next desk refused: its RULE desk is not the NEXT name, or it names a further desk\n"); return 4; }
+        if (load_spawn(d2) != 1 || load_map(d2) != 1) { fprintf(stderr, "next desk refused: START or map\n"); return 4; }
+        if (cell_solid(ST.spawn_x, ST.spawn_y)) { fprintf(stderr, "next desk: spawn is a solid cell\n"); return 4; }
+        save_level(1);
+        nlv = 2;
+        use_level(0);
+    }
     if (read_lines(play, rawl, MAXLINES, &nraw) == 4) { fprintf(stderr, "play ledger refused: too long\n"); return 4; }
     for (i = 0; i < nraw; i++) {
         char raw[LINEW], *fl[4];
@@ -569,6 +656,11 @@ int main(int argc, char **argv) {
             for (ph = 0; ph < PH_COUNT; ph++) if (!strcmp(fl[2], PH_NAME[ph])) break;
             if (ph == PH_COUNT) continue;
             ins[nin].kind = IN_PHASE; ins[nin].dir = ph;
+            nin++;
+            continue;
+        }
+        if (!strcmp(fl[1], "level")) {   /* D197: the desk name is checked by the byte compare with the replay */
+            ins[nin].kind = IN_LEVEL; ins[nin].dir = 0;
             nin++;
             continue;
         }
@@ -595,7 +687,7 @@ int main(int argc, char **argv) {
     if (want_fire) {
         /* facing = the direction of the last move input, else RULE start_facing. Derived, never stored. */
         new_dir = R.rv[R_START_FACING];
-        for (i = nin - 1; i >= 0; i--) if (ins[i].kind == IN_MOVE) { new_dir = ins[i].dir; break; }
+        for (i = nin - 1; i >= 0; i--) { if (ins[i].kind == IN_LEVEL) break; if (ins[i].kind == IN_MOVE) { new_dir = ins[i].dir; break; } }   /* a new desk starts facing the start direction (D197) */
     }
     /* 2. a player verb (or a phase): the new input is refused by a rule (exit 3, nothing written) or appended. A full turn
      * (move, shoot, fire) appends the player input and then the three monster phases in the same order the pages run them (D196). */
@@ -607,7 +699,11 @@ int main(int argc, char **argv) {
             for (i = 0; i < PH_COUNT; i++) { ins[ncount].kind = IN_PHASE; ins[ncount].dir = i; ncount++; }
         }
         rc = generate(ins, ncount, &w);
-        if (rc) { fprintf(stderr, "refused by a rule: %s %c\n", pl_verb[0] ? pl_verb : verb, DIRCH[new_dir]); return 3; }
+        if (rc) {
+            if (new_kind == IN_LEVEL || new_kind == IN_PHASE) fprintf(stderr, "refused by a rule: %s\n", pl_verb[0] ? pl_verb : verb);
+            else fprintf(stderr, "refused by a rule: %s %c\n", pl_verb[0] ? pl_verb : verb, DIRCH[new_dir]);
+            return 3;
+        }
         {
             FILE *f = fopen(play, "a");
             if (!f) return 9;
@@ -616,7 +712,9 @@ int main(int argc, char **argv) {
         }
     }
     write_projection(proj, &w);
-    if (new_kind == IN_PHASE)
+    if (new_kind == IN_LEVEL)
+        printf("ok next level=%s status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", R.desk, ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
+    else if (new_kind == IN_PHASE)
         printf("ok phase %s status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", PH_NAME[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
     else
         printf("ok %s %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", pl_verb, DIRCH[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);

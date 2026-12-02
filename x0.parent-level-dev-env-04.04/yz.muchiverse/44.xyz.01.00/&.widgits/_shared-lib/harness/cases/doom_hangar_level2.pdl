@@ -1,0 +1,48 @@
+# doom_hangar_level2 (2026-12-01, roadmap step 5, decision D197): a playthrough from E1M1 to the SECOND desk (e1m2_annex) in one play
+# ledger. Proven: (1) `next` is refused before the exit (exit 3, nothing written); (2) six moves east reach the exit at 15,66 (status
+# complete, hp and ammo carried); (3) `next` writes ONE IN | level row and the second desk starts at its own START (2,7), hp 100 kept;
+# (4) a second `next` is refused (exit 3); (5) moves on the second desk are rows of the same ledger; (6) the replay reproduces the
+# state: status exits 0, and the projection deleted and rebuilt is byte-identical (cmp). Scratch dir only.
+# Sabotage (run by hand, see the report): a build with -DDH_MUT_NO_LEVEL_RESET keeps the player where the first desk left it, so the
+# check "second-desk-starts-at-its-own-START" FAILs.
+RESULTS | ../results/doom_hangar_level2.txt
+ENV | LC_ALL | C
+CASE | level2
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-level2
+RUN | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | project-before-any-action
+RUN | $T/dh.+x | $T/house | next
+EXPECT_EXIT | 3 | next-refused-before-the-exit
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_OUT_IS | ok move E status=complete pos_x=15 pos_y=66 hp=100 ammo=50 | six-steps-east-reach-the-exit
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_EXIT | 3 | no-move-after-the-exit-completes-the-desk
+RUN | $T/dh.+x | $T/house | next
+EXPECT_OUT_IS | ok next level=e1m2_annex status=alive pos_x=2 pos_y=7 hp=100 ammo=50 | the-exit-leads-to-the-second-desk-at-its-own-start
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | IN \p level \p e1m2_annex | the-change-is-one-ledger-row
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | LEVEL \p e1m2_annex \p 2 \p 7 | the-level-row-carries-the-start
+RUN | $T/dh.+x | $T/house | next
+EXPECT_EXIT | 3 | second-next-refused-the-desk-is-already-changed
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_OUT_IS | ok move E status=alive pos_x=5 pos_y=7 hp=100 ammo=50 | moves-on-the-second-desk-are-rows-of-the-same-ledger
+RUN | $T/dh.+x | $T/house | project
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | desk=e1m2_annex | the-projection-names-the-desk
+RUN | $T/dh.+x | $T/house | status
+EXPECT_EXIT | 0 | the-replay-of-the-whole-ledger-reproduces-the-file
+RUN | cp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | $T/ps_before.txt
+RUN | rm | -f | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+RUN | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | the-projection-rebuilt-from-the-ledger
+RUN | cmp | -s | $T/ps_before.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_EXIT | 0 | rebuilt-projection-is-byte-identical-to-the-one-before
+CLEAN |

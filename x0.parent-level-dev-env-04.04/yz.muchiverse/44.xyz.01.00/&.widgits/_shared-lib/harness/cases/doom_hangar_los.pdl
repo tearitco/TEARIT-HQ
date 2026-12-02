@@ -6,7 +6,7 @@ ENV | LC_ALL | C
 CASE | los
 SCRATCH |
 INCLUDE | ../fixtures/doom_hangar_house.pdl
-RUN | sed | -i | s/^MONSTER.*/MONSTER \p imp1 \p 2 \p 62 \p 30 \p idle/ | $T/house/@.apps/doom/hangar/rules.pdl
+RUN | sed | -i | s/^MONSTER[ ]*\p[ ]*imp1 .*/MONSTER \p imp1 \p 2 \p 62 \p 30 \p idle/ | $T/house/@.apps/doom/hangar/rules.pdl
 EXPECT_EXIT | 0 | rules-variant-imp-behind-the-wall
 RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
 EXPECT_EXIT | 0 | start-for-los

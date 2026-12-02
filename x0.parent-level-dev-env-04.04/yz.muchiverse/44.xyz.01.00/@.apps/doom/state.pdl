@@ -12,3 +12,7 @@ FILE         | e1m1_hangar/page_log.txt | PROJECTION | doom_event.sh hangar (fal
 FILE         | e1m1_hangar/rig_asa.pdl | CONFIG | (hand-written data, copied into the repo 2026-12-01) | none: the box rig of rig:asa, read by hangar_events and the board, never written by the game
 FILE         | e1m1_hangar/rig_imp1.pdl | CONFIG | (hand-written data, copied into the repo 2026-12-01) | none: the box rig of rig:imp1, read by the board, never written by the game
 FILE         | e1m1_hangar/rig_imp2.pdl | CONFIG | (hand-written data, 2026-12-01 step 3, imp1 shape with green-grey colours) | none: the box rig of rig:imp2, read by the board, never written by the game
+FILE         | e1m2_annex/START.txt | CONFIG | (hand-written data, 2026-12-01 step 5: the second desk start) | none: read by doom_hangar_op when the NEXT row loads the desk
+FILE         | e1m2_annex/map.txt | CONFIG | (hand-written room, 2026-12-01 step 5) | none: read by doom_hangar_op, never written by the game
+FILE         | e1m2_annex/rig_asa.pdl | CONFIG | (copy of e1m1_hangar/rig_asa.pdl) | none: the box rig of rig:asa, read by the board
+FILE         | e1m2_annex/rig_imp1.pdl | CONFIG | (copy of e1m1_hangar/rig_imp1.pdl) | none: the box rig of rig:imp1, read by the board

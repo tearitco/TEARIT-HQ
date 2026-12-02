@@ -254,7 +254,7 @@ case "$VERB" in
     next_level)
         cur=$(sed -n 's/^desk_id=//p' "$WORLD" 2>/dev/null | head -1)
         case "$cur" in
-            e1m1_hangar) nxt=e1m2_nukage ;;
+            e1m1_hangar) nxt=e1m2_annex ;;   # 2026-12-01 (D197): the exit of E1M1 leads to the second desk (the ledger row is written first by the hangar verb)
             e1m2_nukage) nxt=e1m3_toxin ;;
             e1m3_toxin) nxt=e1m4_command ;;
             e1m4_command) nxt=e1m5_lab ;;
@@ -272,7 +272,9 @@ case "$VERB" in
         # runs the op, mirrors hp and ammo into state.pdl (the file the HUD reads) and sends a death to died, a completed hangar to
         # next_level. It does nothing outside the Doom hangar desk.
         [ "$(sed -n 's/^map_id=//p' "$WORLD" 2>/dev/null | head -1)" = doom ] || exit 0
-        [ "$(sed -n 's/^desk_id=//p' "$WORLD" 2>/dev/null | head -1)" = e1m1_hangar ] || exit 0
+        # 2026-12-01 (D197): the hangar desks are the start desk and the NEXT desk; the ledger stays in the start desk's folder.
+        DESK_NOW="$(sed -n 's/^desk_id=//p' "$WORLD" 2>/dev/null | head -1)"
+        case "$DESK_NOW" in e1m1_hangar|e1m2_annex) ;; *) exit 0 ;; esac
         OPBIN="$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x"
         build_op "$OPBIN" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || exit 9
         build_op "$HOUSE/@.apps/doom/ops/+x/doom_page_op.+x" "$HOUSE/@.apps/doom/ops/doom_page_op.c" || exit 9
@@ -320,7 +322,7 @@ case "$VERB" in
         "$OPBIN" "$HOUSE" project >/dev/null 2>&1
         # 2026-12-01: redraw the board's events after every action, so a dead imp is no longer drawn (the board reads events.txt).
         build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || exit 9
-        "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" >/dev/null 2>&1
+        "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/$DESK_NOW" >/dev/null 2>&1
         for k in hp ammo; do
             v=$(sed -n "s/^$k=//p" "$PS" | head -1)
             if grep -q "^$k=" "$ST"; then sed -i "s/^$k=.*/$k=$v/" "$ST"; else printf '%s=%s\n' "$k" "$v" >> "$ST"; fi
@@ -335,7 +337,13 @@ case "$VERB" in
         esac
         case "$(sed -n 's/^status=//p' "$PS" | head -1)" in
             dead) died ;;
-            complete) sh "$0" next_level ;;
+            complete)
+                # 2026-12-01 (D197): the exit writes the IN | level row (refused if the desk is already changed), then the window follows it.
+                if [ "$DESK_NOW" = e1m1_hangar ] && "$OPBIN" "$HOUSE" next >/dev/null 2>&1; then
+                    sh "$0" next_level
+                    "$OPBIN" "$HOUSE" project >/dev/null 2>&1
+                    "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/e1m2_annex" >/dev/null 2>&1
+                fi ;;
         esac
         ;;
     kill_event) kill_event "$A2" "$A3" ;;

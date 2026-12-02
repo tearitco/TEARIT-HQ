@@ -23,9 +23,10 @@ int main(int argc, char **argv) {
     char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
     int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
     char hitid[32] = "";           /* 2026-12-01 (hit flash): last_hit in the projection: the monster the last input hit ("" = none) */
-    if (argc != 2) { fprintf(stderr, "usage: hangar_events_op <desk folder>\n"); return 2; }
+    /* 2026-12-01 (D197, step 5): an optional second folder is where events.txt goes (the rig files sit beside it); the state is always argv[1] */
+    if (argc < 2 || argc > 3) { fprintf(stderr, "usage: hangar_events_op <play folder> [events folder]\n"); return 2; }
     snprintf(sp, sizeof sp, "%s/play_state.txt", argv[1]);
-    snprintf(ep, sizeof ep, "%s/events.txt", argv[1]);
+    snprintf(ep, sizeof ep, "%s/events.txt", argc == 3 ? argv[2] : argv[1]);
     f = fopen(sp, "r"); if (!f) return 4;
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;

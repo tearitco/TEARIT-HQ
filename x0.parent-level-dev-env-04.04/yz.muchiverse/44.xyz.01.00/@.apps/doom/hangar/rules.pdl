@@ -3,6 +3,8 @@
 # MONSTER | id | x | y | hp | state [| damage]   one row per monster (state: idle, chase, dead); damage is that monster's own hit,
 #                                                  absent = RULE imp_damage (2026-12-01 step 3: imp2 hits for 15, imp1 for the RULE 10)
 # EXIT | x | y                           the exit cell: reaching it completes the level
+# NEXT | <desk>                         the desk the exit leads to (2026-12-01 D197): its rules are hangar/<desk>.pdl, its START and map are
+#                                              in the book folder <desk>. The change is one IN | level row, written only after the exit.
 # Cells: (x, y) with y growing SOUTH. Glyphs not in RULE solid are walkable floor
 # (events, pickups and doors are NOT run by this op yet).
 SECTION      | KEY                | VALUE
@@ -18,3 +20,4 @@ RULE         | start_facing       | 2
 MONSTER      | imp1               | 11 | 70 | 30 | idle
 MONSTER      | imp2               | 13 | 62 | 40 | idle | 15
 EXIT         | 15                 | 66
+NEXT         | e1m2_annex
