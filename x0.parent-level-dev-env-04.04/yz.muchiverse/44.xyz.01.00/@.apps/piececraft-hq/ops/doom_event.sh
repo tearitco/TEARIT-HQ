@@ -171,13 +171,34 @@ is_dead() {
     ' "$DP"
 }
 
+# A killed verb must not leave gcc running. Reap only an orphan whose command is a Doom op.
+reap_orphan_gcc() {
+    ps -eo pid,ppid,cmd | awk '/gcc/ && /@\.apps\/doom\/ops/ && $2 == 1 { print $1 }' | while read -r p; do
+        [ -n "$p" ] && kill "$p" 2>/dev/null
+    done
+}
+
 # build_op <bin> <source>: compile a house op on first use (small C, no optimisation flags beyond -O2)
 build_op() {
     # 2026-12-01 (D196): rebuilt when the source is newer than the binary (a stale page dispatcher would refuse the mon_* verbs)
     [ -x "$1" ] && [ ! "$2" -nt "$1" ] && return 0
+    lock="$BOOKDIR/.build.lock"
+    if ! mkdir "$lock" 2>/dev/null; then
+        old=$(cat "$lock/pid" 2>/dev/null)
+        if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
+            echo "doom build already running" >&2
+            return 9
+        fi
+    fi
+    echo $$ > "$lock/pid"
     mkdir -p "$(dirname "$1")"
     gcc -std=gnu11 -O2 -w -o "$1" "$2"
+    rc=$?
+    rm -f "$lock/pid"
+    rmdir "$lock" 2>/dev/null
+    return $rc
 }
+reap_orphan_gcc
 
 # hangar_start: a new hangar play. doom_start_op writes the START and RESET rows; the old play ledger is archived (renamed), never deleted.
 hangar_start() {
