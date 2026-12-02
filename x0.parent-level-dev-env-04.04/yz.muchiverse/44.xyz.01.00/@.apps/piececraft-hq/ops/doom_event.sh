@@ -146,7 +146,8 @@ is_dead() {
 
 # build_op <bin> <source>: compile a house op on first use (small C, no optimisation flags beyond -O2)
 build_op() {
-    [ -x "$1" ] && return 0
+    # 2026-12-01 (D196): rebuilt when the source is newer than the binary (a stale page dispatcher would refuse the mon_* verbs)
+    [ -x "$1" ] && [ ! "$2" -nt "$1" ] && return 0
     mkdir -p "$(dirname "$1")"
     gcc -std=gnu11 -O2 -w -o "$1" "$2"
 }
@@ -286,19 +287,35 @@ case "$VERB" in
             shoot) ;;
             *) exit 2 ;;
         esac
-        RC=127
-        if [ -n "$PAGE" ] && [ -f "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh" ]; then
-            sh "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh"; RC=$?
+        # 2026-12-01 (D196, roadmap step 4): a player move or fire is the PLAYER page alone (`player move|fire`, no monster phase), then the
+        # three monster PHASE pages run in order (mon_sight, mon_attack, mon_chase), each one IN | phase row in the ledger. A shot stays one
+        # full turn in the raw op (harness and manual use), which runs the same three phases in-process, so both paths write the same ledger.
+        if [ "$A2" = shoot ]; then
+            "$OPBIN" "$HOUSE" shoot "$A3" || exit $?
+        else
+            RC=127
+            if [ -f "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh" ]; then
+                sh "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh"; RC=$?
+            fi
+            case "$RC" in
+                126|127)
+                    printf 'fallback %s rc=%s\n' "$PAGE" "$RC" >> "$BOOKDIR/e1m1_hangar/page_log.txt"
+                    if [ "$A2" = move ]; then "$OPBIN" "$HOUSE" player move "$A3" || exit $?; else "$OPBIN" "$HOUSE" player fire || exit $?; fi ;;
+                *) [ "$RC" = 0 ] || exit "$RC" ;;
+            esac
+            for MP in mon_sight mon_attack mon_chase; do
+                MRC=127
+                if [ -f "$HOUSE/@.apps/doom/events/$MP/event_pkg/pages/page_1/cmd_1.sh" ]; then
+                    sh "$HOUSE/@.apps/doom/events/$MP/event_pkg/pages/page_1/cmd_1.sh"; MRC=$?
+                fi
+                case "$MRC" in
+                    126|127)
+                        printf 'fallback %s rc=%s\n' "$MP" "$MRC" >> "$BOOKDIR/e1m1_hangar/page_log.txt"
+                        "$OPBIN" "$HOUSE" phase "${MP#mon_}" || exit $? ;;
+                    *) [ "$MRC" = 0 ] || exit "$MRC" ;;
+                esac
+            done
         fi
-        case "$RC" in
-            126|127)
-                if [ -n "$PAGE" ]; then printf 'fallback %s rc=%s\n' "$PAGE" "$RC" >> "$BOOKDIR/e1m1_hangar/page_log.txt"; fi
-                case "$A2" in
-                    move|shoot) "$OPBIN" "$HOUSE" "$A2" "$A3" || exit $? ;;
-                    fire) "$OPBIN" "$HOUSE" fire || exit $? ;;
-                esac ;;
-            *) [ "$RC" = 0 ] || exit "$RC" ;;
-        esac
         PS="$BOOKDIR/e1m1_hangar/play_state.txt"
         "$OPBIN" "$HOUSE" project >/dev/null 2>&1
         # 2026-12-01: redraw the board's events after every action, so a dead imp is no longer drawn (the board reads events.txt).

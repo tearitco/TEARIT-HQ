@@ -1,9 +1,18 @@
 /* doom_hangar_op - the E1M1 hangar play: walk, one pistol, one imp, death, exit.
  *
- *   doom_hangar_op <house> move <N|E|S|W>     one cell (refused: exit 3, nothing written)
- *   doom_hangar_op <house> shoot <N|E|S|W>    one pistol shot along the real map cells
+ *   doom_hangar_op <house> move <N|E|S|W>     a full turn: one cell, then the three monster phases (refused: exit 3, nothing written)
+ *   doom_hangar_op <house> shoot <N|E|S|W>    a full turn: one pistol shot along the real map cells, then the three phases
+ *   doom_hangar_op <house> fire               a full turn: a shot along the facing (the last move, else RULE start_facing)
+ *   doom_hangar_op <house> player move <N|E|S|W> | player shoot <N|E|S|W> | player fire
+ *                                             the player's action ALONE (the move and fire pages, D196); no monster phase
+ *   doom_hangar_op <house> phase <sight|attack|chase>
+ *                                             one monster behaviour for every monster in data order (the mon_* pages, D196)
  *   doom_hangar_op <house> project            replay the play ledger, rebuild play_state.txt
  *   doom_hangar_op <house> status             replay the play ledger, print the state
+ *
+ * The three phases are the monster behaviours: sight (idle -> chase when the player is in RULE imp_sight with an open line),
+ * attack (a chasing monster next to the player hits for its damage), chase (a chasing monster not next to the player steps once).
+ * A monster that woke in this action does not attack or step in it. Every phase is one IN | phase row in the ledger (D196).
  *
  * One authority per fact:
  *   start facts  <book>/ledger.txt        START | desk | e1m1_hangar, RESET | hp | n, RESET | ammo | n
@@ -70,9 +79,15 @@ typedef struct {
     int shot_dir, shot_len;   /* 2026-12-01: the path of the LAST input only (a shot's tracer; 0 length after a move). Derived by the replay, never stored. */
     int last_action;          /* 2026-12-01 (muzzle flash): 0 none (no input yet), 1 move, 2 fire: the kind of the LAST input. Derived by the replay. */
     char last_hit[32];        /* 2026-12-01 (hit flash): the id of the monster the LAST input hit, or empty. Derived by the replay, never stored. */
+    unsigned woke;            /* 2026-12-01 (D196): bit i = monster i woke in THIS player action (sight); attack and chase skip it. Reset by each player input. */
 } World;
 
-typedef struct { int kind; int dir; } Input; /* kind 0 move, 1 shoot; dir 0 N,1 E,2 S,3 W */
+/* 2026-12-01 (D196, roadmap step 4): one ledger input is a player step, a player shot, or ONE monster behaviour (a phase).
+ * A phase has no direction: dir is the phase index (PH_SIGHT, PH_ATTACK, PH_CHASE). Every monster action is an IN | phase row. */
+enum { IN_MOVE, IN_SHOOT, IN_PHASE };
+enum { PH_SIGHT, PH_ATTACK, PH_CHASE, PH_COUNT };
+static const char *PH_NAME[PH_COUNT] = { "sight", "attack", "chase" };
+typedef struct { int kind; int dir; } Input; /* kind IN_MOVE / IN_SHOOT (dir 0 N,1 E,2 S,3 W) or IN_PHASE (dir = phase index) */
 
 static Rules R;
 static Start ST;
@@ -87,7 +102,7 @@ static const char DIRCH[4] = { 'N', 'E', 'S', 'W' };
 static const char *DIRNAME = "NESW";
 
 static void usage(void) {
-    fprintf(stderr, "usage: doom_hangar_op <house> move <N|E|S|W> | shoot <N|E|S|W> | fire | project | status\n");
+    fprintf(stderr, "usage: doom_hangar_op <house> move <N|E|S|W> | shoot <N|E|S|W> | fire | player move <D> | player shoot <D> | player fire | phase <sight|attack|chase> | project | status\n");
     exit(2);
 }
 
@@ -185,7 +200,7 @@ static int load_rules(const char *house) {
             if (!strcmp(fl[5], "idle")) st = MS_IDLE;
             else if (!strcmp(fl[5], "chase")) st = MS_CHASE;
             if (st < 0 || m->hp <= 0 || !fl[1][0]) { fclose(f); return 4; }
-            /* optional 7th field: this monster's own hit (absent = RULE imp_damage, applied in mon_phase) */
+            /* optional 7th field: this monster's own hit (absent = RULE imp_damage, applied in phase_attack) */
             m->damage = 0;
             if (n == 7) {
                 if (!parse_int(fl[6], &m->damage) || m->damage <= 0) { fclose(f); return 4; }
@@ -307,37 +322,55 @@ static void world_init(World *w) {
     memcpy(w->mons, R.mons0, sizeof(Mon) * (size_t)R.nmon);
 }
 
-/* One monster phase after a player action. Idle sees -> chase (no move this turn). Chase: adjacent -> hit,
- * else one greedy step. Only rows that change something are emitted. */
-static void mon_phase(World *w) {
+/* 2026-12-01 (D196, roadmap step 4): the monster behaviours are three PHASES, each one ledger input (IN | phase | <name>) and one
+ * event page (mon_sight, mon_attack, mon_chase). Each phase runs over the monsters in data order. The old single loop is the same
+ * decisions: a monster's sight and its adjacency depend only on its own cell and the player's cell, and the moves of others only
+ * block cells, so the order of the three phases gives the same rows, except for one case the split changes on purpose: a monster
+ * that WOKE this action does not attack or step in it (w->woke), as before.
+ * Every phase is a no-op once the player is dead (no rows, no refusal). */
+static void phase_sight(World *w) {
     if (w->status != ST_ALIVE) return;
     for (int i = 0; i < w->nmon; i++) {
         Mon *m = &w->mons[i];
-        int seen, dx, dy, sx, sy, moved = 0;
-        if (m->state == MS_DEAD) continue;
+        int seen;
+        if (m->state != MS_IDLE) continue;
         seen = cheb(m->x, m->y, w->px, w->py) <= R.rv[R_IMP_SIGHT] && los(m->x, m->y, w->px, w->py);
 #ifdef DH_MUT_NO_SIGHT
         seen = 1;
 #endif
-        if (m->state == MS_IDLE) {
-            if (seen) { m->state = MS_CHASE; emit("MON | %s | chase | %d | %d", m->id, m->x, m->y); }
-            continue;
-        }
-        if (abs(w->px - m->x) + abs(w->py - m->y) <= R.rv[R_IMP_ATTACK_RANGE]) {
-            int before = w->hp;
-            /* 2026-12-01 step 3: a monster's own damage (MONSTER row field 7); the RULE is the default for a row without it */
+        if (seen) { m->state = MS_CHASE; w->woke |= 1u << i; emit("MON | %s | chase | %d | %d", m->id, m->x, m->y); }
+    }
+}
+
+static void phase_attack(World *w) {
+    if (w->status != ST_ALIVE) return;
+    for (int i = 0; i < w->nmon; i++) {
+        Mon *m = &w->mons[i];
+        int before;
+        if (m->state != MS_CHASE || (w->woke >> i & 1u)) continue;
+        if (abs(w->px - m->x) + abs(w->py - m->y) > R.rv[R_IMP_ATTACK_RANGE]) continue;
+        /* 2026-12-01 step 3: a monster's own damage (MONSTER row field 7); the RULE is the default for a row without it */
+        before = w->hp;
 #ifdef DH_MUT_NO_MON_DAMAGE
-            w->hp -= R.rv[R_IMP_DAMAGE];         /* sabotage: every monster hits for imp_damage, the row's damage is ignored */
+        w->hp -= R.rv[R_IMP_DAMAGE];         /* sabotage: every monster hits for imp_damage, the row's damage is ignored */
 #else
-            w->hp -= m->damage ? m->damage : R.rv[R_IMP_DAMAGE];
+        w->hp -= m->damage ? m->damage : R.rv[R_IMP_DAMAGE];
 #endif
-            if (w->hp < 0) w->hp = 0;
-            emit("HURT | player | %d | %d | %s", before, w->hp, m->id);
+        if (w->hp < 0) w->hp = 0;
+        emit("HURT | player | %d | %d | %s", before, w->hp, m->id);
 #ifndef DH_MUT_NO_DEATH
-            if (w->hp == 0) { w->status = ST_DEAD; emit("DEAD | player | %s", m->id); return; }
+        if (w->hp == 0) { w->status = ST_DEAD; emit("DEAD | player | %s", m->id); return; }
 #endif
-            continue;
-        }
+    }
+}
+
+static void phase_chase(World *w) {
+    if (w->status != ST_ALIVE) return;
+    for (int i = 0; i < w->nmon; i++) {
+        Mon *m = &w->mons[i];
+        int dx, dy, sx, sy, moved = 0;
+        if (m->state != MS_CHASE || (w->woke >> i & 1u)) continue;
+        if (abs(w->px - m->x) + abs(w->py - m->y) <= R.rv[R_IMP_ATTACK_RANGE]) continue;   /* adjacent: attack phase owns it */
         dx = w->px - m->x; dy = w->py - m->y;
         sx = dx > 0 ? 1 : (dx < 0 ? -1 : 0);
         sy = dy > 0 ? 1 : (dy < 0 ? -1 : 0);
@@ -354,21 +387,31 @@ static void mon_phase(World *w) {
     }
 }
 
-/* Apply one input; 0 ok (rows emitted), 3 refused by a rule (rows of this input are discarded by the caller). */
+/* Run one phase by its index (PH_SIGHT, PH_ATTACK, PH_CHASE). */
+static void run_phase(World *w, int ph) {
+    if (ph == PH_SIGHT) phase_sight(w);
+    else if (ph == PH_ATTACK) phase_attack(w);
+    else phase_chase(w);
+}
+
+/* Apply one input; 0 ok (rows emitted), 3 refused by a rule (rows of this input are discarded by the caller).
+ * A phase input (D196) is never refused: it runs one monster behaviour and leaves the player's last-action fields alone. */
 static int apply_input(World *w, Input in) {
+    if (in.kind == IN_PHASE) { run_phase(w, in.dir); return 0; }
     if (w->status != ST_ALIVE) return 3;
+    w->woke = 0;                         /* a new player action: nobody has woken in it yet (D196) */
     w->shot_dir = -1; w->shot_len = 0;   /* 2026-12-01: only a shot sets a tracer; a move clears it */
 #ifdef DH_MUT_STICKY_LAST
-    if (in.kind) w->last_action = 2;     /* sabotage: a move does not clear the flash */
+    if (in.kind == IN_SHOOT) w->last_action = 2;   /* sabotage: a move does not clear the flash */
 #else
-    w->last_action = in.kind ? 2 : 1;
+    w->last_action = in.kind == IN_SHOOT ? 2 : 1;
 #endif
 #ifdef DH_MUT_STICKY_HIT
-    if (in.kind) w->last_hit[0] = 0;     /* sabotage: a move does not clear the hit mark */
+    if (in.kind == IN_SHOOT) w->last_hit[0] = 0;   /* sabotage: a move does not clear the hit mark */
 #else
     w->last_hit[0] = 0;                  /* 2026-12-01: a hit lasts one action */
 #endif
-    if (in.kind == 0) {
+    if (in.kind == IN_MOVE) {
         int nx = w->px + DX[in.dir], ny = w->py + DY[in.dir];
         if (cell_solid(nx, ny) || mon_at(w, nx, ny) >= 0) return 3;
         w->px = nx; w->py = ny;
@@ -411,13 +454,11 @@ static int apply_input(World *w, Input in) {
                 emit("SHOT | player | %c | %d | %s | %d", DIRCH[in.dir], w->ammo, res, R.rv[R_PISTOL_DAMAGE]);
                 emit("HIT | %s | %d | %d", m->id, before, m->hp);
                 if (m->hp == 0) { m->state = MS_DEAD; emit("DEAD | %s", m->id); }
-                mon_phase(w);
                 return 0;
             }
         }
         emit("SHOT | player | %c | %d | %s | 0", DIRCH[in.dir], w->ammo, res);
     }
-    mon_phase(w);
     return 0;
 }
 
@@ -427,10 +468,16 @@ static int generate(const Input *ins, int n, World *w) {
     world_init(w);
     for (int i = 0; i < n; i++) {
         int rc;
-        emit("IN | %s | %c", ins[i].kind ? "shoot" : "move", DIRCH[ins[i].dir]);
+        if (ins[i].kind == IN_PHASE) {
+#ifndef DH_MUT_NO_PHASE_ROW
+            emit("IN | phase | %s", PH_NAME[ins[i].dir]);   /* sabotage build (harness doom_hangar_phase): the phase row is not written */
+#endif
+        } else {
+            emit("IN | %s | %c", ins[i].kind == IN_SHOOT ? "shoot" : "move", DIRCH[ins[i].dir]);
+        }
         rc = apply_input(w, ins[i]);
         if (rc) return 1 + i;
-        w->turns++;
+        if (ins[i].kind != IN_PHASE) w->turns++;   /* a turn is a player input; a phase is one behaviour inside it (D196) */
     }
     return 0;
 }
@@ -457,6 +504,9 @@ static void write_projection(const char *path, const World *w) {
 int main(int argc, char **argv) {
     char house[PB], book[PB], desk[PB], play[PB], proj[PB], rawl[MAXLINES][LINEW];
     int nraw = 0, rc, i, nin = 0, new_dir = -1, new_kind = -1;
+    int full = 0;             /* 1 = a full turn: the player input, then the three monster phases (the raw verbs move, shoot, fire) */
+    int want_fire = 0;        /* the direction is the facing, derived after the replay (fire, player fire) */
+    const char *pl_verb = "";  /* the player's verb, for the ok and refused lines */
     Input ins[MAXLINES];
     World w;
     const char *verb;
@@ -467,10 +517,32 @@ int main(int argc, char **argv) {
         if (argc != 4) usage();
         for (i = 0; i < 4; i++) if (argv[3][0] == DIRNAME[i] && !argv[3][1]) new_dir = i;
         if (new_dir < 0) usage();
-        new_kind = verb[0] == 'm' ? 0 : 1;
+        new_kind = verb[0] == 'm' ? IN_MOVE : IN_SHOOT;
+        pl_verb = verb; full = 1;
     } else if (!strcmp(verb, "fire")) {
         if (argc != 3) usage();
-        new_kind = 1; /* the direction is the facing, derived after the replay */
+        new_kind = IN_SHOOT; want_fire = 1; full = 1; pl_verb = "fire";
+    } else if (!strcmp(verb, "player")) {
+        /* 2026-12-01 (D196, the page path): the player's action ALONE, no monster phase (the phase pages run next) */
+        if (argc < 4) usage();
+        if (!strcmp(argv[3], "move") || !strcmp(argv[3], "shoot")) {
+            if (argc != 5) usage();
+            for (i = 0; i < 4; i++) if (argv[4][0] == DIRNAME[i] && !argv[4][1]) new_dir = i;
+            if (new_dir < 0) usage();
+            new_kind = argv[3][0] == 'm' ? IN_MOVE : IN_SHOOT;
+            pl_verb = argv[3];
+        } else if (!strcmp(argv[3], "fire")) {
+            if (argc != 4) usage();
+            new_kind = IN_SHOOT; want_fire = 1; pl_verb = "fire";
+        } else {
+            usage();
+        }
+    } else if (!strcmp(verb, "phase")) {
+        /* 2026-12-01 (D196): one monster behaviour (sight, attack, chase) for every monster, in data order; one IN | phase row */
+        if (argc != 4) usage();
+        for (i = 0; i < PH_COUNT; i++) if (!strcmp(argv[3], PH_NAME[i])) new_dir = i;
+        if (new_dir < 0) usage();
+        new_kind = IN_PHASE;
     } else if (strcmp(verb, "project") && strcmp(verb, "status")) {
         usage();
     }
@@ -491,9 +563,18 @@ int main(int argc, char **argv) {
         snprintf(raw, sizeof raw, "%s", rawl[i]);
         k = split(raw, fl, 4);
         /* a malformed IN row is not parsed here: the whole-file replay below refuses it (it cannot match what the replay makes) */
-        if (k != 3 || strcmp(fl[0], "IN") || (strcmp(fl[1], "move") && strcmp(fl[1], "shoot")) || !fl[2][0] || fl[2][1]) continue;
+        if (k != 3 || strcmp(fl[0], "IN")) continue;
+        if (!strcmp(fl[1], "phase")) {
+            int ph;
+            for (ph = 0; ph < PH_COUNT; ph++) if (!strcmp(fl[2], PH_NAME[ph])) break;
+            if (ph == PH_COUNT) continue;
+            ins[nin].kind = IN_PHASE; ins[nin].dir = ph;
+            nin++;
+            continue;
+        }
+        if ((strcmp(fl[1], "move") && strcmp(fl[1], "shoot")) || !fl[2][0] || fl[2][1]) continue;
         if (!strchr(DIRNAME, fl[2][0])) continue;
-        ins[nin].kind = strcmp(fl[1], "move") ? 1 : 0;
+        ins[nin].kind = strcmp(fl[1], "move") ? IN_SHOOT : IN_MOVE;
         ins[nin].dir = (int)(strchr(DIRNAME, fl[2][0]) - DIRNAME);
         nin++;
     }
@@ -511,18 +592,22 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (!strcmp(verb, "project")) { write_projection(proj, &w); return 0; }
-    if (!strcmp(verb, "fire")) {
+    if (want_fire) {
         /* facing = the direction of the last move input, else RULE start_facing. Derived, never stored. */
         new_dir = R.rv[R_START_FACING];
-        for (i = nin - 1; i >= 0; i--) if (ins[i].kind == 0) { new_dir = ins[i].dir; break; }
+        for (i = nin - 1; i >= 0; i--) if (ins[i].kind == IN_MOVE) { new_dir = ins[i].dir; break; }
     }
-    /* 2. a player verb: the new input is refused by a rule (exit 3, nothing written) or appended */
+    /* 2. a player verb (or a phase): the new input is refused by a rule (exit 3, nothing written) or appended. A full turn
+     * (move, shoot, fire) appends the player input and then the three monster phases in the same order the pages run them (D196). */
     ins[nin].kind = new_kind;
     ins[nin].dir = new_dir;
     {
-        int nold = nout;
-        rc = generate(ins, nin + 1, &w);
-        if (rc) { fprintf(stderr, "refused by a rule: %s %c\n", verb, DIRCH[new_dir]); return 3; }
+        int nold = nout, ncount = nin + 1;
+        if (full) {
+            for (i = 0; i < PH_COUNT; i++) { ins[ncount].kind = IN_PHASE; ins[ncount].dir = i; ncount++; }
+        }
+        rc = generate(ins, ncount, &w);
+        if (rc) { fprintf(stderr, "refused by a rule: %s %c\n", pl_verb[0] ? pl_verb : verb, DIRCH[new_dir]); return 3; }
         {
             FILE *f = fopen(play, "a");
             if (!f) return 9;
@@ -531,6 +616,9 @@ int main(int argc, char **argv) {
         }
     }
     write_projection(proj, &w);
-    printf("ok %s %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", verb, DIRCH[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
+    if (new_kind == IN_PHASE)
+        printf("ok phase %s status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", PH_NAME[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
+    else
+        printf("ok %s %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", pl_verb, DIRCH[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
     return 0;
 }
