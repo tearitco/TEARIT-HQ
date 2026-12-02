@@ -8,6 +8,7 @@ CASE | shot_cue
 SCRATCH |
 INCLUDE | ../fixtures/doom_hangar_house.pdl
 COPY | @.apps/piececraft-hq/ops/doom_event.sh | house/@.apps/piececraft-hq/ops/doom_event.sh
+COPY | &.widgits/ui-sounds/ops/ui_cue_op.c | house/&.widgits/ui-sounds/ops/ui_cue_op.c
 RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
 EXPECT_EXIT | 0 | start-for-the-shot-cue
 APPEND | house/@.apps/piececraft-hq/pieces/world_01/state.txt | desk_id=e1m1_hangar
