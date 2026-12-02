@@ -308,6 +308,12 @@ case "$VERB" in
             v=$(sed -n "s/^$k=//p" "$PS" | head -1)
             if grep -q "^$k=" "$ST"; then sed -i "s/^$k=.*/$k=$v/" "$ST"; else printf '%s=%s\n' "$k" "$v" >> "$ST"; fi
         done
+        # 2026-12-01 (feel of a shot, 2b): this branch is reached only when the rule op accepted the input (a refused fire exits above), so
+        # every fire writes ONE `shot` cue to the desktop's UI cue file (`<CLOCK ms> <pid> <name>`, the marker ui_sound_player reads; /proc/uptime
+        # is the same clock as CLOCK_MONOTONIC here). Nothing reads the cue back; the sound is a presentation of the event.
+        case "$A2" in
+            fire|shoot) [ -d "$HOUSE/#.desktop" ] && printf '%s %s shot\n' "$(awk '{printf "%.0f", $1 * 1000}' /proc/uptime)" "$$" >> "$HOUSE/#.desktop/ui_cue.txt" ;;
+        esac
         case "$(sed -n 's/^status=//p' "$PS" | head -1)" in
             dead) died ;;
             complete) sh "$0" next_level ;;

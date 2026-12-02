@@ -14,6 +14,7 @@ SOUND | soft | activate | blip | wave=triangle f0=660 f1=880 dur=0.07 attack=0.0
 SOUND | soft | focus_win | blip | wave=sine f0=440 f1=520 dur=0.05 attack=0.002 decay=0.038 vol=0.25 | a window took focus
 SOUND | soft | open_win | blip | wave=triangle f0=392 f1=784 dur=0.12 attack=0.002 decay=0.09 vol=0.35 | a window opened
 SOUND | soft | close_win | blip | wave=triangle f0=784 f1=392 dur=0.12 attack=0.002 decay=0.09 vol=0.3 | a window closed
+SOUND | soft | shot | blip | wave=triangle f0=200 f1=50 dur=0.12 attack=0.001 decay=0.11 vol=0.3 lp=1200 | the Doom pistol shot: a short falling triangle thump (generated, no sample file; 2026-12-01)
 SOUND | soft | refused | blip | wave=square f0=180 dur=0.09 attack=0.002 decay=0.068 vol=0.3 lp=900 | nothing to do / blocked
 SOUND | soft | toggle_on | blip | wave=sine f0=600 f1=800 dur=0.06 attack=0.002 decay=0.045 vol=0.3 | a switch turned on
 SOUND | soft | toggle_off | blip | wave=sine f0=800 f1=600 dur=0.06 attack=0.002 decay=0.045 vol=0.3 | a switch turned off
@@ -24,6 +25,7 @@ SOUND | retro | activate | blip | wave=square f0=660 f1=990 dur=0.06 attack=0.00
 SOUND | retro | focus_win | blip | wave=square f0=523 dur=0.04 attack=0.002 decay=0.03 vol=0.12 lp=3500 | a window took focus
 SOUND | retro | open_win | blip | wave=square f0=392 f1=784 dur=0.1 attack=0.002 decay=0.075 vol=0.14 lp=4000 | a window opened
 SOUND | retro | close_win | blip | wave=square f0=784 f1=392 dur=0.1 attack=0.002 decay=0.075 vol=0.14 lp=4000 | a window closed
+SOUND | retro | shot | blip | wave=square f0=180 f1=45 dur=0.12 attack=0.001 decay=0.10 vol=0.2 lp=1500 | the Doom pistol shot: a short falling square thump (generated, no sample file; 2026-12-01)
 SOUND | retro | refused | blip | wave=square f0=150 f1=110 dur=0.12 attack=0.002 decay=0.09 vol=0.14 lp=1500 | nothing to do / blocked
 SOUND | retro | toggle_on | blip | wave=square f0=600 f1=800 dur=0.05 attack=0.002 decay=0.038 vol=0.13 lp=4000 | a switch turned on
 SOUND | retro | toggle_off | blip | wave=square f0=800 f1=600 dur=0.05 attack=0.002 decay=0.038 vol=0.13 lp=4000 | a switch turned off
@@ -34,6 +36,7 @@ CUE   | activate | activate | 40 | ui
 CUE   | focus_win | focus_win | 80 | ui
 CUE   | open_win | open_win | 100 | ui
 CUE   | close_win | close_win | 100 | ui
+CUE   | shot | shot | 60 | ui
 CUE   | refused | refused | 200 | ui
 CUE   | toggle_on | toggle_on | 80 | ui
 CUE   | toggle_off | toggle_off | 80 | ui
