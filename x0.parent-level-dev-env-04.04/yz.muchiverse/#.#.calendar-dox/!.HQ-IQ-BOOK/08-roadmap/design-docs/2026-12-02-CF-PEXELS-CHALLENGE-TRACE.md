@@ -67,3 +67,13 @@ V8 concepts worth stealing into our C/+x arch: native function branding/toString
 2. **Compare decode semantics**: run the same checksum snippet in Node/V8 vs QuickJS worker for the same inputs; check bitwise/32-bit, string indexing/charCodeAt, atob/TextDecoder, TypedArray, Math.imul/number coercion.
 3. **V8 side-by-side for testing/science**: feasible in-house as a parallel runtime to compare behavior/fingerprints; keep NB C/+x architecture and worker protocol, swap/compare JS engine behind it.
 4. Implement minimal fix from evidence, verify fresh pexels challenge progression/cookie, clean build, scoped commit only.
+
+
+## Status update (2026-12-03, opencode)
+
+- **Browser-owned manager path landed**: `NB_JS_WORKER` override plus `NB_BROWSER_WORKER_AUTO`/`NB_BROWSER_WORKER_DOMAINS` policy in `network_browser_manager.c`. For allowed http(s) GET/POST(non-multipart), manager skips curl/extract, lets chrome worker live-navigate, merges worker RENDER (URL/TITLE/TEXT/LINK/IMG), adopts final URL, exports cookies to `NB_CURL_COOKIES_FILE`, and falls back to curl on worker failure. Multipart remains curl fallback.
+- **Framing hardening**: manager ignores spurious empty worker frames and waits 100ms for optional trailing frame delimiter to avoid empty-length-line desync.
+- **Chrome worker richer RENDER**: live nav emits URL/TITLE/TEXT/LINK/IMG; always emits RENDER even if CF interstitial title unresolved.
+- **Verified**: temp-house pexels AUTO+domains browser-owned ok; example.com excluded from pexels-only domain; bad worker falls back; browser-owned POST echo returns correct method/body; example.com extraction includes TEXT/LINK; local IMG test becomes MEDIA sprite through normal pipeline.
+- **Commits (opencode, unpushed)**: `78ca76b07`, `ebd03cf64`, `6f557125c`, `193970b55`, `cc660bc71`, `1a77ad0a1`, `d671acb66`.
+- **Still open**: multipart browser-owned POST; richer form/control/DOM state and interactive parity for browser-owned pages; default-policy/cost/stability measurement and docs; exact empty-frame producer if it recurs.
