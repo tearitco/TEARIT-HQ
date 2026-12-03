@@ -1549,6 +1549,9 @@ static int g_lock_fd = -1;                 /* single-instance flock fd (held for
 static char g_js_worker_path[PATH_BUF];
 static char g_js_script_path[PATH_BUF];
 static char g_js_style_path[PATH_BUF];
+static int  g_browser_worker = 0; /* NB_JS_WORKER override: worker owns live nav/fetch */
+static int  g_browser_worker_auto = 0; /* NB_BROWSER_WORKER_AUTO=1: enable for CF-heavy domains */
+static char g_browser_worker_domains[1024] = ""; /* comma/space list, empty=all */
 /* The renderer publishes the box of the pane it actually laid the content
  * into (the browser window has a 200px sidebar and a console panel, so the
  * content pane is neither the window nor anything derivable from it - it
@@ -1934,7 +1937,17 @@ static int merge_render_rows(void) {
              * accumulating across merge cycles. */
             if (strncmp(row, "TITLE|", 6) == 0) {
                 if (wrote_title) continue;
+                /* Browser-owned/CF nav: let worker RENDER override
+                 * interstitial or loading placeholders. */
+                if (strstr(row, "Just a moment") ||
+                    strstr(row, "Attention Required! | Cloudflare") ||
+                    strcmp(row, "TITLE|Loading...") == 0 ||
+                    strcmp(row, "TITLE|Loading") == 0) continue;
                 wrote_title = 1;
+            }
+            if (strncmp(row, "URL|", 4) == 0) {
+                /* Worker may report final URL after live nav/redirect. */
+                if (strstr(g_worker_render, "\nURL|") || strncmp(g_worker_render, "URL|", 4) == 0) continue;
             }
             fprintf(wf, "%s\n", row);
         }
@@ -4887,6 +4900,31 @@ static void append_rich_rows(void) {
     free(pending);
 }
 
+static int browser_worker_url_allowed(const char *url) {
+    if (!g_browser_worker) return 0;
+    if (!g_browser_worker_domains[0]) return 1;
+    const char *h = strstr(url, "://");
+    h = h ? h + 3 : url;
+    char host[256]; size_t i = 0;
+    while (h[i] && h[i] != '/' && h[i] != ':' && h[i] != '?' && h[i] != '#' && i + 1 < sizeof(host)) { host[i] = h[i]; i++; }
+    host[i] = 0;
+    for (char *p = host; *p; p++) if (*p >= 'A' && *p <= 'Z') *p = (char)(*p - 'A' + 'a');
+    const char *dl = g_browser_worker_domains;
+    while (*dl) {
+        while (*dl == ' ' || *dl == ',' || *dl == ';' || *dl == '\t') dl++;
+        if (!*dl) break;
+        const char *e = dl;
+        while (*e && *e != ' ' && *e != ',' && *e != ';' && *e != '\t') e++;
+        char dom[256]; size_t n = (size_t)(e - dl); if (n >= sizeof(dom)) n = sizeof(dom)-1;
+        memcpy(dom, dl, n); dom[n] = 0;
+        for (char *p = dom; *p; p++) if (*p >= 'A' && *p <= 'Z') *p = (char)(*p - 'A' + 'a');
+        size_t hl = strlen(host), dl2 = strlen(dom);
+        if (dl2 > 0 && (strcmp(host, dom) == 0 || (hl > dl2 + 1 && host[hl-dl2-1]=='.' && strcmp(host+hl-dl2, dom)==0))) return 1;
+        dl = e;
+    }
+    return 0;
+}
+
 static void do_fetch(const char *url_in, int record_history) {
     char url[PATH_BUF];
     if (g_current_url[0]) resolve_url(g_current_url, url_in, url, sizeof(url));
@@ -4930,6 +4968,38 @@ static void do_fetch(const char *url_in, int record_history) {
         }
         publish_status("error: video start failed");
         return;
+    }
+
+    /* Browser-owned navigation (NB_JS_WORKER): skip manager curl/fetch for
+     * http(s) GET. Browser worker live-navigates, handles CF/interstitials,
+     * exports cookies to NB_CURL_COOKIES_FILE, and emits RENDER. On hard
+     * failure, fall back to normal curl/QuickJS path. */
+    if (browser_worker_url_allowed(url) && !g_post_body[0] && !g_multipart[0] &&
+        (strncmp(url, "http://", 7) == 0 || strncmp(url, "https://", 8) == 0)) {
+        struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
+        char btmp[PATH_BUF];
+        FILE *bout = atomic_open(g_page_state_path, btmp, sizeof(btmp));
+        if (bout) {
+            fprintf(bout, "URL|%s\nTITLE|Loading...\n", url);
+            fclose(bout);
+            atomic_commit(g_page_state_path, btmp);
+        }
+        { FILE *js = fopen(g_js_script_path, "w"); if (js) fclose(js); }
+        { FILE *dm = fopen(g_tmp_dom_path, "w"); if (dm) fclose(dm); }
+        { FILE *sf = fopen(g_js_style_path, "w"); if (sf) fclose(sf); }
+        g_worker_render[0] = 0;
+        int bok = worker_load(g_js_script_path, g_tmp_dom_path, url, "Loading...", g_js_style_path);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        long bw_ms = (t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000;
+        if (bok) {
+            (void)merge_render_rows();
+            collect_page_media(NULL, url);
+            video_start_if_page_has_video();
+            fprintf(stderr, "[browser-worker] ok ms=%ld url=%s\n", bw_ms, url);
+            goto do_fetch_publish_done;
+        }
+        fprintf(stderr, "[browser-worker] fail ms=%ld url=%s; falling back to curl\n", bw_ms, url);
+        publish_status("loading");
     }
 
     {
@@ -7680,7 +7750,26 @@ int main(int argc, char **argv) {
     path_join(g_fetch_pid_path, sizeof(g_fetch_pid_path), tmpdir, "fetch.pid");
     path_join(g_js_script_path, sizeof(g_js_script_path), tmpdir, "page.js");
     path_join(g_js_style_path, sizeof(g_js_style_path), tmpdir, "style.css");
-    snprintf(g_js_worker_path, sizeof(g_js_worker_path), "%s/ops/+x/nb_js_worker.+x", g_package_dir);
+    {
+        const char *wenv = getenv("NB_JS_WORKER");
+        const char *aenv = getenv("NB_BROWSER_WORKER_AUTO");
+        const char *denv = getenv("NB_BROWSER_WORKER_DOMAINS");
+        g_browser_worker_auto = (aenv && aenv[0] && strcmp(aenv, "0") != 0) ? 1 : 0;
+        if (denv && denv[0]) snprintf(g_browser_worker_domains, sizeof(g_browser_worker_domains), "%s", denv);
+        if (wenv && wenv[0]) {
+            snprintf(g_js_worker_path, sizeof(g_js_worker_path), "%s", wenv);
+            g_browser_worker = 1;
+        } else if (g_browser_worker_auto) {
+            char cpath[PATH_BUF];
+            snprintf(cpath, sizeof(cpath), "%s/ops/+x/nb_js_worker_chrome.+x", g_package_dir);
+            FILE *cp = fopen(cpath, "r");
+            if (cp) { fclose(cp); snprintf(g_js_worker_path, sizeof(g_js_worker_path), "%s", cpath); g_browser_worker = 1; }
+            else { snprintf(g_js_worker_path, sizeof(g_js_worker_path), "%s/ops/+x/nb_js_worker.+x", g_package_dir); g_browser_worker = 0; }
+        } else {
+            snprintf(g_js_worker_path, sizeof(g_js_worker_path), "%s/ops/+x/nb_js_worker.+x", g_package_dir);
+            g_browser_worker = 0;
+        }
+    }
     snprintf(g_media_op_path, sizeof(g_media_op_path), "%s/ops/+x/nb_media_to_sprite.+x", g_package_dir);
     path_join(g_media_root, sizeof(g_media_root), desktop, "nb_sprites");
     mkdir_p_local(g_media_root);

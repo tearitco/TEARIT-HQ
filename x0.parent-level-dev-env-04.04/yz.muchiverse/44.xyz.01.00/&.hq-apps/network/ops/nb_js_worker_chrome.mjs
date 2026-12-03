@@ -1,0 +1,157 @@
+#!/usr/bin/env node
+import fs from 'fs';
+import {createRequire} from 'module';
+const require = createRequire(process.cwd() + '/package.json');
+let puppeteer;
+try { puppeteer = require('puppeteer'); } catch(e){ puppeteer = (await import('puppeteer')).default; }
+
+const MAX_FRAME = 1 << 21;
+function clog(msg){ try{ if(process.env.NBW_CONSOLE) fs.appendFileSync(process.env.NBW_CONSOLE, String(msg)+'\n'); }catch(_e){} process.stderr.write(String(msg)+'\n'); }
+function sendFrame(payload){ const buf=Buffer.from(String(payload),'utf8'); process.stdout.write(Buffer.from(String(buf.length).padStart(6,'0')+'\n','utf8')); process.stdout.write(buf); process.stdout.write(Buffer.from('\n')); }
+function sendStatus(s){ sendFrame('STATUS '+s); }
+async function exportCookies(){
+  try{
+    const jar=process.env.NB_CURL_COOKIES_FILE;
+    if(!jar || !page) return;
+    const cookies=await page.cookies();
+    if(!cookies || !cookies.length) return;
+    let lines=['# Netscape HTTP Cookie File'];
+    try{ const old=fs.readFileSync(jar,'utf8').split(/\r?\n/); for(const l of old){ if(l && !l.startsWith('#')) lines.push(l); } }catch(_e){}
+    // merge: replace same domain+path+name
+    const map=new Map();
+    for(const l of lines){ if(l.startsWith('#')) continue; const f=l.split('\t'); if(f.length>=7) map.set(f[0]+'|'+f[2]+'|'+f[5], l); }
+    for(const c of cookies){
+      const dom=c.domain||''; const flag=dom.startsWith('.')?'TRUE':'FALSE';
+      const exp=c.session?0:Math.floor(c.expires||0);
+      const key=dom+'|'+(c.path||'/')+'|'+(c.name||'');
+      map.set(key, [dom,flag,c.path||'/',c.secure?'TRUE':'FALSE',String(exp),c.name||'',c.value||''].join('\t'));
+    }
+    const out=['# Netscape HTTP Cookie File'];
+    for(const v of map.values()) out.push(v);
+    fs.writeFileSync(jar, out.join('\n')+'\n');
+    clog('DBG|cookies.export|'+cookies.length+'|'+jar);
+  }catch(e){ clog('DBG|cookies.err|'+String(e&&e.message||e)); }
+}
+
+let browser=null, page=null, href='', title='';
+async function ensureBrowser(){
+  if(browser) return;
+  browser = await puppeteer.launch({headless:'new', args:['--no-sandbox','--disable-setuid-sandbox']});
+}
+async function doLoad(url, html, pagejs){
+  clog('DBG|LOAD|'+String(url||'')+'|cf='+String(String(pagejs||'').includes('_cf_chl_opt'))+'|jslen='+String((pagejs||'').length));
+  await ensureBrowser();
+  if(page){ try{ await page.close(); }catch(_e){} page=null; }
+  page = await browser.newPage();
+  href = String(url||'');
+  clog('DBG|href|'+href);
+  await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+  page.on('console', msg=>clog('LOG|'+msg.type()+'|'+msg.text()));
+  page.on('pageerror', e=>clog('DBG|pageerror|'+String(e&&e.stack||e)));
+  page.on('requestfailed', r=>{ const u=r.url(); if(u.includes('challenge-platform')) clog('DBG|reqfail|'+u.slice(0,180)); });
+  page.on('response', r=>{ const u=r.url(); if(u.includes('challenge-platform')) clog('DBG|cp.res|'+r.status()+'|'+u.slice(0,180)); });
+  try {
+    const cfChallenge = String(pagejs||'').includes('_cf_chl_opt');
+    const live = (!(html && String(html).length>0) && !(pagejs && String(pagejs).trim())) || (cfChallenge && !(html && String(html).length>0));
+    if(live){
+      page.on('request', r=>{ const u=r.url(); if(u.includes('challenge-platform')) clog('DBG|cp.req|'+r.method()+'|'+u.slice(0,180)); });
+      await page.goto(href, {waitUntil:'domcontentloaded', timeout:45000});
+      // CF/browser-owned nav: wait for interstitial to resolve, then emit RENDER.
+      for(let i=0;i<30;i++){
+        try{
+          const t=await page.title();
+          if(t && !/Just a moment|Attention Required/i.test(t)) break;
+        }catch(_e){}
+        await new Promise(r=>setTimeout(r,1000));
+      }
+      // allow CF oneshot/set-cookie to settle before exporting
+      await new Promise(r=>setTimeout(r,2000));
+      await exportCookies();
+      try{
+        const t=await page.title();
+        if(t && !/Just a moment|Attention Required/i.test(t)){
+          const safe=t.replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,300);
+          let body='';
+          let finalUrl=href;
+          try{ finalUrl=await page.url(); }catch(_e){}
+          try{ body=await page.evaluate(()=>{ const t=document.body?document.body.innerText||'':''; return t.replace(/\s+/g,' ').trim().slice(0,2000); }); }catch(_e){}
+          let render='RENDER\nURL|'+String(finalUrl||href).replace(/[\r\n|]/g,' ').slice(0,1000)+'\n';
+          render+='TITLE|'+safe+'\n';
+          if(body) render+='TEXT|'+body.replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,1000)+'\n';
+          sendFrame(render);
+        }
+      }catch(_e){}
+    } else {
+      await page.setRequestInterception(true);
+      page.on('request', async (r)=>{
+        try{
+          const u=r.url();
+          if(u.includes('challenge-platform')) clog('DBG|cp.req|'+r.method()+'|'+u.slice(0,180));
+          if(r.isInterceptResolutionHandled()) return;
+          if((r.resourceType()==='document') && (u===href || u===href+'/' || u.split('#')[0].split('?')[0]===href.split('#')[0].split('?')[0])){
+            const body = (html && String(html).length>0) ? String(html) : '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>';
+            await r.respond({status:200, contentType:'text/html; charset=utf-8', body});
+          } else {
+            await r.continue();
+          }
+        }catch(_e){ try{ if(!r.isInterceptResolutionHandled()) await r.continue(); }catch(_e2){} }
+      });
+      await page.goto(href, {waitUntil:'domcontentloaded', timeout:30000});
+      if(pagejs && String(pagejs).trim()) { try{ await page.evaluate(String(pagejs)); }catch(e){ clog('DBG|pagejs.err|'+String(e&&e.message||e)); } }
+    }
+    await exportCookies();
+    title = await page.title().catch(()=>'');
+  } catch(e){ clog('DBG|load.err|'+String(e&&e.message||e)); }
+  sendStatus('ok');
+}
+async function doEval(code){
+  if(!page){ sendStatus('err no page'); return; }
+  try{
+    const r = await page.evaluate((c)=>{ try{ return (0,eval)(c); }catch(e){ return 'ERR:'+String(e&&e.stack||e); } }, String(code||''));
+    const s = typeof r==='string'?r:JSON.stringify(r);
+    clog('DBG|EVAL.ok|'+String(s).slice(0,4000));
+    sendStatus('ok');
+  }catch(e){ clog('DBG|EVAL.err|'+String(e&&e.stack||e)); sendStatus('err'); }
+}
+async function doQuit(){
+  try{ sendStatus('ok'); }catch(_e){}
+  try{ if(page) await page.close(); }catch(_e){} page=null;
+  try{ if(browser) await browser.close(); }catch(_e){} browser=null;
+  process.exit(0);
+}
+
+let inBuf=Buffer.alloc(0);
+function feed(c){ inBuf=Buffer.concat([inBuf,c]); }
+function tryRead(){
+  while(inBuf.length>0&&inBuf[0]===10) inBuf=inBuf.slice(1);
+  if(inBuf.length<7) return null;
+  const le=inBuf.indexOf(10); if(le<0) return null;
+  const hdr=inBuf.slice(0,le).toString('utf8').trim();
+  if(!/^\d+$/.test(hdr)){ inBuf=inBuf.slice(le+1); return null; }
+  const n=parseInt(hdr,10); if(n<0||n>MAX_FRAME){ inBuf=inBuf.slice(le+1); return null; }
+  const need=le+1+n; if(inBuf.length<need) return null;
+  let p=inBuf.slice(le+1,need).toString('utf8');
+  let rest=inBuf.slice(need); if(rest.length>0&&rest[0]===10) rest=rest.slice(1);
+  inBuf=rest; return p;
+}
+async function handleFrame(frame){
+  if(frame.startsWith('LOAD\n')){
+    const parts=frame.split('\n');
+    const pageJsPath=parts[1]||''; const fetchDom=parts[2]||''; const url=parts[3]||''; 
+    let pageJs='';
+    try{ if(pageJsPath && fs.existsSync(pageJsPath)) pageJs=fs.readFileSync(pageJsPath,'utf8'); else pageJs=pageJsPath; }catch(_e){ pageJs=''; }
+    // nb_probe gives pageJs as script; run as pagejs in real browser context
+    await doLoad(url, '', pageJs);
+  } else if(frame.startsWith('EVAL\n')){
+    await doEval(frame.slice(5));
+  } else if(frame.trim()==='QUIT'){
+    await doQuit();
+  } else if(frame.startsWith('TICK')){
+    sendStatus('ok');
+  } else {
+    sendStatus('ok');
+  }
+}
+let queue=Promise.resolve();
+process.stdin.on('data',c=>{ feed(c); let f; while((f=tryRead())!==null){ const fr=f; queue=queue.then(()=>handleFrame(fr)).catch(e=>clog('DBG|handle.err|'+String(e&&e.stack||e))); } });
+process.stdin.on('end',()=>{ doQuit(); });
