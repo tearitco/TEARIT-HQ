@@ -38,7 +38,7 @@ async function ensureBrowser(){
   if(browser) return;
   browser = await puppeteer.launch({headless:'new', args:['--no-sandbox','--disable-setuid-sandbox']});
 }
-async function doLoad(url, html, pagejs){
+async function doLoad(url, html, pagejs, method, postBody){
   clog('DBG|LOAD|'+String(url||'')+'|cf='+String(String(pagejs||'').includes('_cf_chl_opt'))+'|jslen='+String((pagejs||'').length));
   await ensureBrowser();
   if(page){ try{ await page.close(); }catch(_e){} page=null; }
@@ -54,7 +54,27 @@ async function doLoad(url, html, pagejs){
     const cfChallenge = String(pagejs||'').includes('_cf_chl_opt');
     const live = (!(html && String(html).length>0) && !(pagejs && String(pagejs).trim())) || (cfChallenge && !(html && String(html).length>0));
     if(live){
-      page.on('request', r=>{ const u=r.url(); if(u.includes('challenge-platform')) clog('DBG|cp.req|'+r.method()+'|'+u.slice(0,180)); });
+      const isPost = String(method||'GET').toUpperCase()==='POST' && String(postBody||'').length>0;
+      if(isPost){
+        await page.setRequestInterception(true);
+        let postSent=false;
+        page.on('request', async (r)=>{
+          try{
+            const u=r.url();
+            if(u.includes('challenge-platform')) clog('DBG|cp.req|'+r.method()+'|'+u.slice(0,180));
+            if(r.isInterceptResolutionHandled()) return;
+            if(!postSent && r.isNavigationRequest() && (r.resourceType()==='document')){
+              postSent=true;
+              const headers = Object.assign({}, r.headers(), {'content-type': r.headers()['content-type'] || 'application/x-www-form-urlencoded'});
+              await r.continue({method:'POST', postData:String(postBody), headers});
+              return;
+            }
+            await r.continue();
+          }catch(_e){ try{ if(!r.isInterceptResolutionHandled()) await r.continue(); }catch(_e2){} }
+        });
+      } else {
+        page.on('request', r=>{ const u=r.url(); if(u.includes('challenge-platform')) clog('DBG|cp.req|'+r.method()+'|'+u.slice(0,180)); });
+      }
       await page.goto(href, {waitUntil:'domcontentloaded', timeout:45000});
       // CF/browser-owned nav: wait for interstitial to resolve, then emit RENDER.
       for(let i=0;i<30;i++){
@@ -137,11 +157,12 @@ function tryRead(){
 async function handleFrame(frame){
   if(frame.startsWith('LOAD\n')){
     const parts=frame.split('\n');
-    const pageJsPath=parts[1]||''; const fetchDom=parts[2]||''; const url=parts[3]||''; 
+    const pageJsPath=parts[1]||''; const url=parts[3]||'';
+    const method=(parts[9]||'GET').trim().toUpperCase();
+    const postBody=parts.slice(10).join('\n');
     let pageJs='';
     try{ if(pageJsPath && fs.existsSync(pageJsPath)) pageJs=fs.readFileSync(pageJsPath,'utf8'); else pageJs=pageJsPath; }catch(_e){ pageJs=''; }
-    // nb_probe gives pageJs as script; run as pagejs in real browser context
-    await doLoad(url, '', pageJs);
+    await doLoad(url, '', pageJs, method, postBody);
   } else if(frame.startsWith('EVAL\n')){
     await doEval(frame.slice(5));
   } else if(frame.trim()==='QUIT'){

@@ -2759,23 +2759,15 @@ static char g_push_buf[65536];
  * into g_worker_render[] then the STATUS frame. Returns 1 on "STATUS ok". */
 static int worker_load(const char *js_path, const char *dom_path,
                        const char *href, const char *title,
-                       const char *css_path) {
-    fprintf(stderr, "DEBUG MANAGER: worker_load called with href='%s'\n", href ? href : "NULL");
+                       const char *css_path,
+                       const char *method, const char *post_body) {
+    fprintf(stderr, "DEBUG MANAGER: worker_load called with href='%s' method='%s'\n", href ? href : "NULL", method ? method : "GET");
     worker_spawn();
     if (g_worker_fd < 0) return 0;
-    char payload[8192];
-    /* SEVEN fields now: js/dom/href/title/css/viewport. The viewport is
-     * the width of the pane the renderer laid this page into, so the
-     * worker's box tree is computed against a real column instead of its
-     * 640px default (G2.2). 0 means "not measured" and the worker keeps
-     * its default - a wrong-but-supplied width is worse than an obviously
-     * default one. */
+    /* Fields: js/dom/href/title/css/viewport_w/viewport_h/gutter/method/post_body.
+     * method/post_body are optional (GET when empty) for browser-owned POST. */
     double pane_w = read_pane_width();
-    /* Field 7: the pane's content HEIGHT. Width alone cannot decide whether the
-     * column scrolls, and only a scrolling column loses its 8px scrollbar
-     * gutter. 0 = not measured, and the worker then leaves the gutter off. */
     double pane_h = read_pane_height();
-    /* Field 8: renderer-published scrollbar gutter (px). -1 when unknown. */
     int pane_g = -1;
     if (g_pane_geom_path[0]) {
         FILE *gf = fopen(g_pane_geom_path, "rb");
@@ -2788,12 +2780,21 @@ static int worker_load(const char *js_path, const char *dom_path,
             fclose(gf);
         }
     }
-    int n = snprintf(payload, sizeof(payload), "LOAD\n%s\n%s\n%s\n%s\n%s\n%d\n%d\n%d",
+    const char *meth = (method && method[0]) ? method : "GET";
+    const char *pbody = post_body ? post_body : "";
+    size_t pcap = 8192 + strlen(pbody) + 256;
+    char *payload = (char *)malloc(pcap);
+    if (!payload) { worker_close(); return 0; }
+    int n = snprintf(payload, pcap, "LOAD\n%s\n%s\n%s\n%s\n%s\n%d\n%d\n%d\n%s\n%s",
                      js_path ? js_path : "", dom_path ? dom_path : "",
                      href ? href : "", title ? title : "",
                      css_path ? css_path : "", (int)(pane_w > 0 ? pane_w : 0),
-                     (int)(pane_h > 0 ? pane_h : 0), pane_g);
-    if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
+                     (int)(pane_h > 0 ? pane_h : 0), pane_g,
+                     meth, pbody);
+    if (n < 0 || (size_t)n >= pcap) { free(payload); worker_close(); return 0; }
+    int sent = worker_send(payload, (size_t)n);
+    free(payload);
+    if (!sent) { worker_close(); return 0; }
 
     g_worker_render[0] = 0;
     g_pending_nav_kind[0] = 0; g_pending_nav_url[0] = 0; g_pending_nav_count = 1;
@@ -3044,7 +3045,7 @@ static void run_page_scripts(const char *html, const char *url, const char *titl
      * (document.title=, el.textContent=, appendChild, ...). The legacy
      * one-shot nb_js_eval effects path is gone — the worker is the single
      * DOM writer. A worker that fails leaves the static DOM in place. */
-    if (!worker_load(g_js_script_path, g_tmp_dom_path, url, title, g_js_style_path) &&
+    if (!worker_load(g_js_script_path, g_tmp_dom_path, url, title, g_js_style_path, g_post_body[0] ? "POST" : "GET", g_post_body) &&
         g_worker_pid <= 0) {
         /* The worker is GONE (worker_load closed it), not merely reporting
          * "STATUS err" from a live one. Until 2026-10-26 this failure was
@@ -4978,7 +4979,7 @@ static void do_fetch(const char *url_in, int record_history) {
      * http(s) GET. Browser worker live-navigates, handles CF/interstitials,
      * exports cookies to NB_CURL_COOKIES_FILE, and emits RENDER. On hard
      * failure, fall back to normal curl/QuickJS path. */
-    if (browser_worker_url_allowed(url) && !g_post_body[0] && !g_multipart[0] &&
+    if (browser_worker_url_allowed(url) && !g_multipart[0] &&
         (strncmp(url, "http://", 7) == 0 || strncmp(url, "https://", 8) == 0)) {
         struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
         char btmp[PATH_BUF];
@@ -4992,7 +4993,7 @@ static void do_fetch(const char *url_in, int record_history) {
         { FILE *dm = fopen(g_tmp_dom_path, "w"); if (dm) fclose(dm); }
         { FILE *sf = fopen(g_js_style_path, "w"); if (sf) fclose(sf); }
         g_worker_render[0] = 0;
-        int bok = worker_load(g_js_script_path, g_tmp_dom_path, url, "Loading...", g_js_style_path);
+        int bok = worker_load(g_js_script_path, g_tmp_dom_path, url, "Loading...", g_js_style_path, g_post_body[0] ? "POST" : "GET", g_post_body);
         clock_gettime(CLOCK_MONOTONIC, &t1);
         long bw_ms = (t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000;
         if (bok) {
