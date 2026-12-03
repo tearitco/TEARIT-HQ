@@ -7680,7 +7680,11 @@ int main(int argc, char **argv) {
     path_join(g_fetch_pid_path, sizeof(g_fetch_pid_path), tmpdir, "fetch.pid");
     path_join(g_js_script_path, sizeof(g_js_script_path), tmpdir, "page.js");
     path_join(g_js_style_path, sizeof(g_js_style_path), tmpdir, "style.css");
-    snprintf(g_js_worker_path, sizeof(g_js_worker_path), "%s/ops/+x/nb_js_worker.+x", g_package_dir);
+    {
+        const char *wenv = getenv("NB_JS_WORKER");
+        if (wenv && wenv[0]) snprintf(g_js_worker_path, sizeof(g_js_worker_path), "%s", wenv);
+        else snprintf(g_js_worker_path, sizeof(g_js_worker_path), "%s/ops/+x/nb_js_worker.+x", g_package_dir);
+    }
     snprintf(g_media_op_path, sizeof(g_media_op_path), "%s/ops/+x/nb_media_to_sprite.+x", g_package_dir);
     path_join(g_media_root, sizeof(g_media_root), desktop, "nb_sprites");
     mkdir_p_local(g_media_root);

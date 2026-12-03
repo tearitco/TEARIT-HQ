@@ -81,6 +81,11 @@ fi
 # addresses (backtrace_symbols_fd uses the dynamic symbol table).
 $CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -DCONFIG_VERSION=\"2026-06-04\" -DNDEBUG -fwrapv -pthread -rdynamic -I"$JSDIR" -I"$SDIR/../../../third_party/wasm3/source" $GL_CFLAGS $ICU_CFLAGS -o "$SDIR/ops/+x/nb_js_worker.+x" "$SDIR/ops/nb_js_worker.c" "$SDIR/nb_dom.c" "$SDIR/nb_css.c" "$JSDIR/quickjs.c" "$JSDIR/cutils.c" "$JSDIR/libregexp.c" "$JSDIR/libunicode.c" "$JSDIR/dtoa.c" "$SDIR/../../../third_party/wasm3/source/libwasm3.a" -lm -lcrypto $GL_LIBS $ICU_LIBS && echo "OK nb_js_worker" || exit 1
 
+# 2026-12-02: V8 (Node) side-by-side worker launcher for CF/engine A/B.
+# Same framed NB protocol as nb_js_worker.+x; script selected by NB_V8_WORKER_SCRIPT.
+echo "-- nb_js_worker_v8 -> ops/+x/nb_js_worker_v8.+x"
+$CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -o "$SDIR/ops/+x/nb_js_worker_v8.+x" "$SDIR/ops/nb_js_worker_v8.c" && echo "OK nb_js_worker_v8" || exit 1
+
 # 2026-11-08: C port of tests/nb_probe.py (hermetic page probe over the worker framed RPC; the five nb_*_test.sh use it). Replaces the Python harness.
 echo "-- nb_probe -> ops/+x/nb_probe.+x"
 $CC -std=gnu11 -Wall -O2 -o "$SDIR/ops/+x/nb_probe.+x" "$SDIR/ops/nb_probe.c" && echo "OK nb_probe" || exit 1
