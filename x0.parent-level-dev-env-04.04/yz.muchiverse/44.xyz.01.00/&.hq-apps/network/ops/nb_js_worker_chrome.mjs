@@ -91,13 +91,44 @@ async function doLoad(url, html, pagejs, method, postBody){
         const t=await page.title();
         if(t && !/Just a moment|Attention Required/i.test(t)){
           const safe=t.replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,300);
-          let body='';
           let finalUrl=href;
           try{ finalUrl=await page.url(); }catch(_e){}
-          try{ body=await page.evaluate(()=>{ const t=document.body?document.body.innerText||'':''; return t.replace(/\s+/g,' ').trim().slice(0,2000); }); }catch(_e){}
+          let rows=[];
+          try{
+            rows = await page.evaluate(() => {
+              const out=[];
+              const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+              const seen=new Set();
+              const blocks = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,td,th,pre,blockquote,figcaption,label,article,section'));
+              for(const el of blocks){
+                const txt=clean(el.innerText||el.textContent||'');
+                if(txt.length<2 || txt.length>500) continue;
+                const k='T|'+txt;
+                if(seen.has(k)) continue; seen.add(k);
+                out.push({k:'TEXT', v:txt.slice(0,500)});
+                if(out.length>=120) break;
+              }
+              const links = Array.from(document.querySelectorAll('a[href]'));
+              for(const a of links){
+                let h=a.getAttribute('href')||''; if(!h) continue;
+                try{ h=new URL(h, document.baseURI).href; }catch(_e){ continue; }
+                if(!/^https?:/i.test(h)) continue;
+                const txt=clean(a.innerText||a.textContent||a.getAttribute('aria-label')||h).slice(0,200);
+                const k='L|'+h+'|'+txt;
+                if(seen.has(k)) continue; seen.add(k);
+                out.push({k:'LINK', h:h.slice(0,1000), v:txt});
+                if(out.length>=240) break;
+              }
+              return out;
+            });
+          }catch(_e){}
           let render='RENDER\nURL|'+String(finalUrl||href).replace(/[\r\n|]/g,' ').slice(0,1000)+'\n';
           render+='TITLE|'+safe+'\n';
-          if(body) render+='TEXT|'+body.replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,1000)+'\n';
+          for(const r of (rows||[])){
+            if(r.k==='TEXT') render+='TEXT|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,500)+'\n';
+            else if(r.k==='LINK') render+='LINK|'+String(r.h||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,200)+'\n';
+            if(render.length>60000) break;
+          }
           sendFrame(render);
         }
       }catch(_e){}

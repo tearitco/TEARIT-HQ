@@ -4998,6 +4998,17 @@ static void do_fetch(const char *url_in, int record_history) {
         long bw_ms = (t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000;
         if (bok) {
             (void)merge_render_rows();
+            /* Adopt worker final URL (redirects) so history/current URL match. */
+            {
+                const char *wu = strstr(g_worker_render, "\nURL|");
+                if (!wu) wu = (strncmp(g_worker_render, "URL|", 4) == 0) ? g_worker_render : NULL;
+                else wu++;
+                if (wu) {
+                    wu += 4;
+                    size_t wl = strcspn(wu, "\n");
+                    if (wl > 0 && wl < sizeof(url)) { memcpy(url, wu, wl); url[wl] = 0; }
+                }
+            }
             collect_page_media(NULL, url);
             video_start_if_page_has_video();
             fprintf(stderr, "[browser-worker] ok ms=%ld url=%s\n", bw_ms, url);
