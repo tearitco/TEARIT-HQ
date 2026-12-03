@@ -2573,15 +2573,13 @@ static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
         got += (size_t)r;
     }
     out[got] = 0;
-    /* The trailing '\n' is optional and must never be stolen (same defect
-     * fixed in the worker's own reader the same day): peek without
-     * blocking, eat a newline if that is what is there, push anything else
-     * back for the next frame. Reading one byte unconditionally both ate
-     * the next frame's first length digit and could BLOCK forever against
-     * a worker that omits the newline and then goes quiet. */
+    /* Consume optional trailing '\n'. A non-blocking poll(0) can miss it
+     * when payload and delimiter arrive in separate reads, leaving '\n' as
+     * the next frame's length line and producing a spurious empty frame.
+     * Use a short timeout; push back any non-newline byte. */
     {
         struct pollfd q = { g_worker_fd, POLLIN, 0 };
-        int qr = poll(&q, 1, 0);
+        int qr = poll(&q, 1, 100);
         if (qr > 0 && read(g_worker_fd, &c, 1) == 1 && c != '\n')
             g_worker_pb = (unsigned char)c;
     }
