@@ -117,7 +117,18 @@ async function doLoad(url, html, pagejs, method, postBody){
                 const k='L|'+h+'|'+txt;
                 if(seen.has(k)) continue; seen.add(k);
                 out.push({k:'LINK', h:h.slice(0,1000), v:txt});
-                if(out.length>=240) break;
+                if(out.length>=220) break;
+              }
+              const imgs = Array.from(document.querySelectorAll('img[src]'));
+              for(const im of imgs){
+                let src=im.getAttribute('src')||''; if(!src) continue;
+                try{ src=new URL(src, document.baseURI).href; }catch(_e){ continue; }
+                if(!/^https?:/i.test(src)) continue;
+                const alt=clean(im.getAttribute('alt')||'').slice(0,200);
+                const k='I|'+src;
+                if(seen.has(k)) continue; seen.add(k);
+                out.push({k:'IMG', h:src.slice(0,1000), v:alt});
+                if(out.length>=260) break;
               }
               return out;
             });
@@ -127,6 +138,7 @@ async function doLoad(url, html, pagejs, method, postBody){
           for(const r of (rows||[])){
             if(r.k==='TEXT') render+='TEXT|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,500)+'\n';
             else if(r.k==='LINK') render+='LINK|'+String(r.h||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,200)+'\n';
+            else if(r.k==='IMG') render+='IMG|'+String(r.h||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,200)+'\n';
             if(render.length>60000) break;
           }
           sendFrame(render);
