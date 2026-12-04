@@ -30,17 +30,30 @@ static const NbEntity NB_NAMED_ENTITIES[] = {
 #include "nb_named_entities.inc"
 };
 
-/* NB_NAMED_ENTITIES table is generated; keep lookup small and case-insensitive. */
-static int nb_named_entity_cmp(const void *k, const void *e) {
+/* NB_NAMED_ENTITIES table is generated in case-insensitive sorted order
+ * (Python lower()). HTML5 named entities are case-sensitive (e.g. lt != Lt),
+ * so bsearch can land on a case-insensitive equal but wrong-case entry.
+ * Find the case-insensitive group, then prefer exact match. */
+static int nb_named_entity_cmp_ci(const void *k, const void *e) {
     const char *name = (const char *)k;
     const NbEntity *ent = (const NbEntity *)e;
     return strcasecmp(name, ent->name);
 }
 static const NbEntity *nb_named_entity_lookup(const char *name) {
-    /* Table generated in case-insensitive sorted order by Python lower(). */
-    return (const NbEntity *)bsearch(name, NB_NAMED_ENTITIES,
-        sizeof(NB_NAMED_ENTITIES)/sizeof(NB_NAMED_ENTITIES[0]),
-        sizeof(NB_NAMED_ENTITIES[0]), nb_named_entity_cmp);
+    const size_t n = sizeof(NB_NAMED_ENTITIES)/sizeof(NB_NAMED_ENTITIES[0]);
+    const NbEntity *hit = (const NbEntity *)bsearch(name, NB_NAMED_ENTITIES,
+        n, sizeof(NB_NAMED_ENTITIES[0]), nb_named_entity_cmp_ci);
+    if (!hit) return NULL;
+    if (strcmp(hit->name, name) == 0) return hit;
+    /* Scan case-insensitive-equal neighborhood for exact match. */
+    const NbEntity *p = hit;
+    while (p > NB_NAMED_ENTITIES && strcasecmp((p - 1)->name, name) == 0) p--;
+    for (; p < NB_NAMED_ENTITIES + n && strcasecmp(p->name, name) == 0; p++) {
+        if (strcmp(p->name, name) == 0) return p;
+    }
+    /* No exact case match. Keep legacy case-insensitive match (hit) for
+     * compatibility where only one case exists in practice. */
+    return hit;
 }
 
 /* ---- html entity decode: returns decoded length, writes to out (>= n+1) ---- */
