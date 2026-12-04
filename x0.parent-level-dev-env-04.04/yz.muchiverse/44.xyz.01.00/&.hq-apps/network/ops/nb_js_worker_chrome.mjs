@@ -18,7 +18,7 @@ function sendFrame(payload){
   if(!s){ clog('DBG|send.empty.skip'); return; }
   const buf=Buffer.from(s,'utf8');
   const kind=s.slice(0, s.indexOf('\n')>=0 ? s.indexOf('\n') : Math.min(16,s.length)).slice(0,16);
-  // clog('DBG|send|'+kind+'|'+buf.length); // enable for frame-debug
+  if(process.env.NBW_FRAME_DEBUG) clog('DBG|send|'+kind+'|'+buf.length);
   process.stdout.write(Buffer.from(String(buf.length).padStart(6,'0')+'\n','utf8'));
   process.stdout.write(buf);
   process.stdout.write(Buffer.from('\n'));
@@ -338,12 +338,21 @@ function tryRead(){
   if(inBuf.length<7) return null;
   const le=inBuf.indexOf(10); if(le<0) return null;
   const hdr=inBuf.slice(0,le).toString('utf8').trim();
-  if(!/^\d+$/.test(hdr)){ inBuf=inBuf.slice(le+1); return null; }
-  const n=parseInt(hdr,10); if(n<0||n>MAX_FRAME){ inBuf=inBuf.slice(le+1); return null; }
+  if(!/^\d+$/.test(hdr)){
+    if(process.env.NBW_FRAME_DEBUG) clog('DBG|recv.bad_hdr|'+JSON.stringify(hdr.slice(0,40)));
+    inBuf=inBuf.slice(le+1); return null;
+  }
+  const n=parseInt(hdr,10);
+  if(n<0||n>MAX_FRAME){
+    if(process.env.NBW_FRAME_DEBUG) clog('DBG|recv.bad_len|'+hdr);
+    inBuf=inBuf.slice(le+1); return null;
+  }
   const need=le+1+n; if(inBuf.length<need) return null;
   let p=inBuf.slice(le+1,need).toString('utf8');
   let rest=inBuf.slice(need); if(rest.length>0&&rest[0]===10) rest=rest.slice(1);
-  inBuf=rest; return p;
+  inBuf=rest;
+  if(process.env.NBW_FRAME_DEBUG) clog('DBG|recv|'+n+'|'+p.slice(0,24).replace(/\n/g,'\\n'));
+  return p;
 }
 async function handleFrame(frame){
   if(frame.startsWith('LOAD\n')){
