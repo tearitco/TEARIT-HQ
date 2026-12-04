@@ -72,6 +72,7 @@ V8 concepts worth stealing into our C/+x arch: native function branding/toString
 ## Status update (2026-12-03, opencode)
 
 - **Browser-owned manager path landed**: `NB_JS_WORKER` override plus `NB_BROWSER_WORKER_AUTO`/`NB_BROWSER_WORKER_DOMAINS` policy in `network_browser_manager.c`. For allowed http(s) GET/POST(non-multipart), manager skips curl/extract, lets chrome worker live-navigate, merges worker RENDER (URL/TITLE/TEXT/LINK/IMG), adopts final URL, exports cookies to `NB_CURL_COOKIES_FILE`, and falls back to curl on worker failure. Multipart remains curl fallback.
+- **Dependency**: default NB worker is QuickJS (`nb_js_worker.+x`) and does **not** require V8/Chromium. The CF-passing/browser-owned live-nav path uses `nb_js_worker_chrome.+x` + `nb_js_worker_chrome.mjs`, which **requires Node + Puppeteer + Chromium**; it is opt-in/auto-domain, not default.
 - **Framing hardening**: manager ignores spurious empty worker frames and waits 100ms for optional trailing frame delimiter to avoid empty-length-line desync.
 - **Chrome worker richer RENDER**: live nav emits URL/TITLE/TEXT/LINK/IMG; always emits RENDER even if CF interstitial title unresolved.
 - **Verified**: temp-house pexels AUTO+domains browser-owned ok; example.com excluded from pexels-only domain; bad worker falls back; browser-owned POST echo returns correct method/body; example.com extraction includes TEXT/LINK; local IMG test becomes MEDIA sprite through normal pipeline.

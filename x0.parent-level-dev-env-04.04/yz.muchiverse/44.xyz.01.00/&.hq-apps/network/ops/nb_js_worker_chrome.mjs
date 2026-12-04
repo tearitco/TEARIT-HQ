@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// NB chrome worker: framed NB protocol over stdin/stdout, drives headless Chromium
+// via Puppeteer. DEPENDENCY: requires Node + Puppeteer + Chromium. Not the
+// default NB worker (QuickJS nb_js_worker.+x is default); selected by NB_JS_WORKER
+// or NB_BROWSER_WORKER_AUTO=1 + NB_BROWSER_WORKER_DOMAINS.
 import fs from 'fs';
 import {createRequire} from 'module';
 const require = createRequire(process.cwd() + '/package.json');

@@ -2,6 +2,10 @@
  * NB worker. Speaks the same framed NB protocol on stdin/stdout; the Node script
  * drives headless Chrome. Used for CF/engine A/B against nb_js_worker.+x (QuickJS).
  *
+ * DEPENDENCY: requires Node + Puppeteer + Chromium. This is NOT the default NB
+ * worker; default is QuickJS nb_js_worker.+x. Select via NB_JS_WORKER or
+ * NB_BROWSER_WORKER_AUTO=1 + NB_BROWSER_WORKER_DOMAINS.
+ *
  * Script resolution: NB_CHROME_WORKER_SCRIPT env, else NB_V8_WORKER_SCRIPT env, else
  * <dirname(argv[0])>/nb_js_worker_chrome.mjs, else
  * <dirname(argv[0])>/../nb_js_worker_chrome.mjs.
