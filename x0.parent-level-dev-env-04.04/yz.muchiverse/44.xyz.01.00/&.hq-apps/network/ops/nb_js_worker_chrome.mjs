@@ -57,7 +57,23 @@ async function emitRender(){
         const out=[];
         const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
         const seen=new Set();
-        const blocks = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,td,th,pre,blockquote,figcaption,label,article,section'));
+        const roots=[];
+        const addRoot=(root, base)=>{ if(root) roots.push({root, base: base||document.baseURI}); };
+        addRoot(document, document.baseURI);
+        // same-origin iframes + open shadow roots (bounded)
+        for(let ri=0; ri<roots.length && ri<20; ri++){
+          const {root} = roots[ri];
+          const all = Array.from((root.querySelectorAll?root.querySelectorAll('*'):[])).slice(0,1500);
+          for(const el of all){
+            if(el.shadowRoot) addRoot(el.shadowRoot, root.baseURI||document.baseURI);
+            if((el.tagName||'').toLowerCase()==='iframe'){
+              try{ const d=el.contentDocument; if(d) addRoot(d, d.baseURI||document.baseURI); }catch(_e){}
+            }
+            if(roots.length>=20) break;
+          }
+        }
+        const qsa=(sel)=>{ const a=[]; for(const {root} of roots){ try{ a.push(...Array.from(root.querySelectorAll(sel))); }catch(_e){} } return a; };
+        const blocks = qsa('h1,h2,h3,h4,h5,h6,p,li,td,th,pre,blockquote,figcaption,label,article,section');
         for(const el of blocks){
           const txt=clean(el.innerText||el.textContent||'');
           if(txt.length<2 || txt.length>500) continue;
@@ -66,10 +82,11 @@ async function emitRender(){
           out.push({k:'TEXT', v:txt.slice(0,500)});
           if(out.length>=120) break;
         }
-        const links = Array.from(document.querySelectorAll('a[href]'));
+        const links = qsa('a[href]');
         for(const a of links){
           let h=a.getAttribute('href')||''; if(!h) continue;
-          try{ h=new URL(h, document.baseURI).href; }catch(_e){ continue; }
+          const base=(a.ownerDocument&&a.ownerDocument.baseURI)||document.baseURI;
+          try{ h=new URL(h, base).href; }catch(_e){ continue; }
           if(!/^https?:/i.test(h)) continue;
           const txt=clean(a.innerText||a.textContent||a.getAttribute('aria-label')||h).slice(0,200);
           const k='L|'+h+'|'+txt;
@@ -77,28 +94,30 @@ async function emitRender(){
           out.push({k:'LINK', h:h.slice(0,1000), v:txt});
           if(out.length>=220) break;
         }
-        const imgs = Array.from(document.querySelectorAll('img[src]'));
+        const imgs = qsa('img[src]');
         for(const im of imgs){
           let src=im.getAttribute('src')||''; if(!src) continue;
-          try{ src=new URL(src, document.baseURI).href; }catch(_e){ continue; }
+          const base=(im.ownerDocument&&im.ownerDocument.baseURI)||document.baseURI;
+          try{ src=new URL(src, base).href; }catch(_e){ continue; }
           if(!/^https?:/i.test(src)) continue;
           const alt=clean(im.getAttribute('alt')||'').slice(0,200);
           const k='I|'+src;
           if(seen.has(k)) continue; seen.add(k);
           out.push({k:'IMG', h:src.slice(0,1000), v:alt});
-          if(out.length>=240) break;
+          if(out.length>=260) break;
         }
-        const formEls = Array.from(document.querySelectorAll('input,textarea,select,button'));
+        const formEls = qsa('input,textarea,select,button');
         for(const el of formEls){
           const tag=(el.tagName||'').toLowerCase();
           const form=el.form;
           let action=''; let method='get';
-          try{ action=form ? new URL(form.getAttribute('action')||'', document.baseURI).href : document.baseURI; }catch(_e){ action=String(document.baseURI||''); }
+          const base=(el.ownerDocument&&el.ownerDocument.baseURI)||document.baseURI;
+          try{ action=form ? new URL(form.getAttribute('action')||'', base).href : base; }catch(_e){ action=String(base||''); }
           try{ method=String((form?(form.getAttribute('method')||'get'):'get')).toLowerCase(); }catch(_e){ method='get'; }
           if(tag==='button' || (tag==='input' && ['submit','button','image'].includes(String(el.type||'').toLowerCase()))){
             const type=String(el.type||'submit').toLowerCase();
             if(type==='button') continue;
-            const lab=clean(el.innerText||el.value||'Submit').slice(0,200);
+            const lab=clean(el.innerText||el.value||el.getAttribute('aria-label')||'Submit').slice(0,200);
             out.push({k:'BUTTON', action:action.slice(0,1000), method:method.slice(0,16), v:lab||'Submit'});
           } else if(tag==='select'){
             const name=clean(el.getAttribute('name')||'').slice(0,200);
@@ -108,7 +127,7 @@ async function emitRender(){
               const val=clean(o.value||o.textContent||'').slice(0,500);
               const lab=clean(o.textContent||o.value||'').slice(0,200);
               out.push({k:'SELECT', name, val, lab, sel:o.selected?1:0});
-              if(out.length>=300) break;
+              if(out.length>=320) break;
             }
             out.push({k:'SELECTEND', name});
           } else if(tag==='input' || tag==='textarea'){
@@ -126,10 +145,45 @@ async function emitRender(){
               out.push({k:'HIDDEN', name, val:clean(el.value||'').slice(0,500)});
             }
           }
-          if(out.length>=300) break;
+          if(out.length>=320) break;
         }
         return out;
       });
+    }catch(_e){}
+    // cross-origin iframes: extract from each frame separately
+    try{
+      const seenK=new Set((rows||[]).map(r=>r.k+'|'+(r.v||r.h||r.name||'')));
+      for(const f of (page.frames? page.frames():[])){
+        try{
+          if(f===page.mainFrame()) continue;
+          const fr = await f.evaluate(() => {
+            const out=[]; const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+            const blocks = Array.from(document.querySelectorAll('h1,h2,h3,p,li,a[href],img[src],input,textarea,select,button')).slice(0,300);
+            for(const el of blocks){
+              const tag=(el.tagName||'').toLowerCase();
+              if(['h1','h2','h3','p','li'].includes(tag)){
+                const txt=clean(el.innerText||el.textContent||''); if(txt.length<2||txt.length>400) continue;
+                out.push({k:'TEXT',v:txt.slice(0,400)});
+              } else if(tag==='a'){
+                let h=el.getAttribute('href')||''; if(!h) continue; try{h=new URL(h,document.baseURI).href;}catch(_e){continue;} if(!/^https?:/i.test(h)) continue;
+                out.push({k:'LINK',h:h.slice(0,1000),v:clean(el.innerText||el.textContent||h).slice(0,200)});
+              } else if(tag==='img'){
+                let src=el.getAttribute('src')||''; if(!src) continue; try{src=new URL(src,document.baseURI).href;}catch(_e){continue;} if(!/^https?:/i.test(src)) continue;
+                out.push({k:'IMG',h:src.slice(0,1000),v:clean(el.getAttribute('alt')||'').slice(0,200)});
+              }
+              if(out.length>=80) break;
+            }
+            return out;
+          });
+          for(const r of (fr||[])){
+            const k=r.k+'|'+(r.v||r.h||r.name||'');
+            if(seenK.has(k)) continue; seenK.add(k);
+            rows.push(r);
+            if(rows.length>=360) break;
+          }
+        }catch(_e){}
+        if((rows||[]).length>=360) break;
+      }
     }catch(_e){}
     let render='RENDER\nURL|'+String(finalUrl||href).replace(/[\r\n|]/g,' ').slice(0,1000)+'\n';
     if(safe) render+='TITLE|'+safe+'\n';
@@ -296,6 +350,29 @@ async function handleFrame(frame){
     const parts=frame.split('\n');
     const selector=parts[1]||'';
     const type=(parts[2]||'click').trim().toLowerCase();
+    const deepFind = async (sel)=>{
+      const frames=[page, ...page.frames()].filter(Boolean);
+      for(const f of frames){
+        try{ const h=await f.$(sel); if(h) return {frame:f, handle:h}; }catch(_e){}
+      }
+      // shadow DOM/open roots fallback via evaluate in each frame
+      for(const f of frames){
+        try{
+          const found = await f.evaluateHandle((s)=>{
+            const walk=(root)=>{ try{ const el=root.querySelector(s); if(el) return el; }catch(_e){}
+              const all=Array.from((root.querySelectorAll?root.querySelectorAll('*'):[])).slice(0,800);
+              for(const n of all){ if(n.shadowRoot){ const r=walk(n.shadowRoot); if(r) return r; } }
+              return null;
+            };
+            return walk(document);
+          }, sel);
+          const el = found.asElement ? found.asElement() : null;
+          if(el) return {frame:f, handle:el, deep:true};
+          try{ await found.dispose(); }catch(_e){}
+        }catch(_e){}
+      }
+      return null;
+    };
     try{
       if(page && selector){
         if(type==='click'){
@@ -303,34 +380,57 @@ async function handleFrame(frame){
           let clicked=false;
           try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
           if(!clicked){
-            try{ clicked = await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el){ el.click(); return true; } const t=String(sel||'').toLowerCase(); const nodes=Array.from(document.querySelectorAll('a,button,input,[role="button"]')); for(const n of nodes){ const txt=(n.innerText||n.value||n.getAttribute('aria-label')||'').trim().toLowerCase(); if(txt && (txt===t || txt.includes(t))) { n.click(); return true; } } return false; }, selector); }catch(_e){}
+            try{
+              const found = await deepFind(selector);
+              if(found && found.handle){ await found.frame.evaluate(el => el.click(), found.handle); clicked=true; }
+            }catch(_e){}
+          }
+          if(!clicked){
+            try{ clicked = await page.evaluate((sel)=>{ const t=String(sel||'').toLowerCase(); const nodes=Array.from(document.querySelectorAll('a,button,input,[role="button"],[onclick]')); for(const n of nodes){ const txt=(n.innerText||n.value||n.getAttribute('aria-label')||'').trim().toLowerCase(); if(txt && (txt===t || txt.includes(t))) { n.click(); return true; } } return false; }, selector); }catch(_e){}
           }
           await navP;
           await new Promise(r=>setTimeout(r,300));
         } else if(type==='input' || type==='change'){
           const val=parts.slice(3).join('\n');
           let done=false;
-          try{
-            const tag = await page.evaluate((sel)=>{ const el=document.querySelector(sel); return el?el.tagName.toLowerCase():''; }, selector);
-            if(tag==='select'){
-              try{ await page.select(selector, String(val)); done=true; }catch(_e){}
-            } else if(tag==='input'){
-              const itype = await page.evaluate((sel)=>{ const el=document.querySelector(sel); return el?(el.type||'').toLowerCase():''; }, selector);
-              if(itype==='checkbox' || itype==='radio'){
-                await page.evaluate((sel,v)=>{ const el=document.querySelector(sel); if(!el) return; const want=(v==='1'||v==='true'||v==='checked'||v==='on'); if(el.checked!==want) el.click(); }, selector, String(val));
-                done=true;
+          const setOnHandle = async (handle, f)=>{
+            try{
+              const tag = await f.evaluate(el=>el?el.tagName.toLowerCase():'', handle);
+              if(tag==='select'){
+                try{ await handle.select(String(val)); done=true; return; }catch(_e){}
+              } else if(tag==='input'){
+                const itype = await f.evaluate(el=>el?(el.type||'').toLowerCase():'', handle);
+                if(itype==='checkbox' || itype==='radio'){
+                  await f.evaluate((el,v)=>{ const want=(v==='1'||v==='true'||v==='checked'||v==='on'); if(el.checked!==want) el.click(); }, handle, String(val));
+                  done=true; return;
+                }
+              }
+            }catch(_e){}
+            if(!done){
+              try{ await handle.click({clickCount:3}); await f.keyboard.type(String(val)); done=true; }
+              catch(_e){
+                try{ await f.evaluate((el,v)=>{ el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }, handle, String(val)); done=true; }catch(_e2){}
               }
             }
+          };
+          try{
+            const found = await deepFind(selector);
+            if(found && found.handle) await setOnHandle(found.handle, found.frame);
           }catch(_e){}
           if(!done){
-            try{ await page.focus(selector); await page.click(selector, {clickCount:3}); await page.keyboard.type(String(val)); }
+            try{ await page.focus(selector); await page.click(selector, {clickCount:3}); await page.keyboard.type(String(val)); done=true; }
             catch(_e){ await page.evaluate((sel,v)=>{ const el=document.querySelector(sel); if(!el) return; el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }, selector, String(val)); }
           }
           await new Promise(r=>setTimeout(r,200));
         } else if(type==='focus'){
-          try{ await page.focus(selector); }catch(_e){ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.focus(); }, selector).catch(()=>{}); }
+          let done=false;
+          try{ await page.focus(selector); done=true; }catch(_e){}
+          if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.handle.focus(); done=true; } }catch(_e){} }
+          if(!done){ try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.focus(); }, selector); }catch(_e){} }
         } else if(type==='blur'){
-          try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.blur(); }, selector); }catch(_e){}
+          let done=false;
+          try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) { el.blur(); return true; } return false; }, selector).then(v=>{done=!!v;}); }catch(_e){}
+          if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.frame.evaluate(el=>el.blur(), found.handle); } }catch(_e){} }
         } else {
           await new Promise(r=>setTimeout(r,200));
         }
