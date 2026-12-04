@@ -2900,6 +2900,15 @@ static int worker_eval(const char *js) {
     return worker_pump_reply(WORKER_LOAD_QUIET_MS);
 }
 
+static int worker_scroll(int dy) {
+    worker_spawn();
+    if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    char payload[64];
+    int n = snprintf(payload, sizeof(payload), "SCROLL\n%d", dy);
+    if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
+    return worker_pump_reply(WORKER_LOAD_QUIET_MS);
+}
+
 /* Dispatch a real DOM event on the worker (EVENT|<selector>|<type>) and wait
  * for its reply, so the RENDER rows captured here are the POST-event ones.
  * worker_send_event() only writes the request; without this pump the caller
@@ -5496,6 +5505,15 @@ static void handle_request(void) {
         publish_status(worker_eval(line + 5) ? "ready" : "eval error");
         (void)merge_render_rows();
         collect_page_media(NULL, NULL);
+        write_chtpm_projection();
+    } else if (strncmp(line, "scroll:", 7) == 0) {
+        const char *arg = line + 7;
+        int dy = 0;
+        if (strcmp(arg, "down") == 0) dy = 600;
+        else if (strcmp(arg, "up") == 0) dy = -600;
+        else dy = atoi(arg);
+        publish_status(worker_scroll(dy) ? "ready" : "scroll error");
+        (void)merge_render_rows();
         write_chtpm_projection();
     } else if (strncmp(line, "click:", 6) == 0) {
         /* khtpm click on a rendered content row -> a real DOM event in the

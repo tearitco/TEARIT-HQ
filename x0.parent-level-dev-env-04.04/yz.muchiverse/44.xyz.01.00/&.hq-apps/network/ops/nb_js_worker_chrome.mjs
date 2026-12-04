@@ -244,6 +244,7 @@ async function doEval(code){
     const r = await page.evaluate((c)=>{ try{ return (0,eval)(c); }catch(e){ return 'ERR:'+String(e&&e.stack||e); } }, String(code||''));
     const s = typeof r==='string'?r:JSON.stringify(r);
     clog('DBG|EVAL.ok|'+String(s).slice(0,4000));
+    await emitRender();
     sendStatus('ok');
   }catch(e){ clog('DBG|EVAL.err|'+String(e&&e.stack||e)); sendStatus('err'); }
 }
@@ -300,6 +301,12 @@ async function handleFrame(frame){
         }
       }
     }catch(e){ clog('DBG|EVENT.err|'+String(e&&e.message||e)); }
+    await emitRender();
+    sendStatus('ok');
+  } else if(frame.startsWith('SCROLL\n')){
+    const dy=parseInt(frame.split('\n')[1]||'0',10)||0;
+    try{ if(page) await page.evaluate((d)=>{ window.scrollBy(0,d); }, dy); }catch(_e){}
+    await new Promise(r=>setTimeout(r,150));
     await emitRender();
     sendStatus('ok');
   } else if(frame.startsWith('EVAL\n')){
