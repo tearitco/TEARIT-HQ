@@ -4,6 +4,8 @@
 // default NB worker (QuickJS nb_js_worker.+x is default); selected by NB_JS_WORKER
 // or NB_BROWSER_WORKER_AUTO=1 + NB_BROWSER_WORKER_DOMAINS.
 import fs from 'fs';
+import crypto from 'crypto';
+import path from 'path';
 import {createRequire} from 'module';
 const require = createRequire(process.cwd() + '/package.json');
 let puppeteer;
@@ -42,7 +44,33 @@ async function ensureBrowser(){
   if(browser) return;
   browser = await puppeteer.launch({headless:'new', args:['--no-sandbox','--disable-setuid-sandbox']});
 }
-async function doLoad(url, html, pagejs, method, postBody){
+function buildMultipart(postBody, multipartSpec){
+  const boundary = '----nbform' + crypto.randomBytes(12).toString('hex');
+  const chunks=[];
+  const push=s=>chunks.push(Buffer.from(s,'utf8'));
+  const addField=(name,val)=>{ push(`--${boundary}\r\nContent-Disposition: form-data; name="${String(name).replace(/"/g,'%22')}"\r\n\r\n${String(val)}\r\n`); };
+  try{
+    const params=new URLSearchParams(String(postBody||''));
+    for(const [k,v] of params.entries()) addField(k,v);
+  }catch(_e){}
+  const specs=String(multipartSpec||'').split('\x1f').filter(Boolean);
+  for(const spec of specs){
+    const eq=spec.indexOf('=');
+    if(eq<=0) continue;
+    const name=spec.slice(0,eq);
+    const fpath=spec.slice(eq+1);
+    let data=Buffer.alloc(0);
+    try{ data=fs.readFileSync(fpath); }catch(_e){ data=Buffer.alloc(0); }
+    const fname=path.basename(fpath||'upload.bin');
+    push(`--${boundary}\r\nContent-Disposition: form-data; name="${String(name).replace(/"/g,'%22')}"; filename="${String(fname).replace(/"/g,'%22')}"\r\nContent-Type: application/octet-stream\r\n\r\n`);
+    chunks.push(data);
+    push('\r\n');
+  }
+  push(`--${boundary}--\r\n`);
+  return {contentType:'multipart/form-data; boundary='+boundary, body:Buffer.concat(chunks)};
+}
+
+async function doLoad(url, html, pagejs, method, postBody, multipartSpec){
   clog('DBG|LOAD|'+String(url||'')+'|cf='+String(String(pagejs||'').includes('_cf_chl_opt'))+'|jslen='+String((pagejs||'').length));
   await ensureBrowser();
   if(page){ try{ await page.close(); }catch(_e){} page=null; }
@@ -58,10 +86,12 @@ async function doLoad(url, html, pagejs, method, postBody){
     const cfChallenge = String(pagejs||'').includes('_cf_chl_opt');
     const live = (!(html && String(html).length>0) && !(pagejs && String(pagejs).trim())) || (cfChallenge && !(html && String(html).length>0));
     if(live){
-      const isPost = String(method||'GET').toUpperCase()==='POST' && String(postBody||'').length>0;
-      if(isPost){
+      const hasPost = String(method||'GET').toUpperCase()==='POST' && (String(postBody||'').length>0 || String(multipartSpec||'').length>0);
+      if(hasPost){
         await page.setRequestInterception(true);
         let postSent=false;
+        let mp=null;
+        if(String(multipartSpec||'').length>0) { try{ mp=buildMultipart(postBody, multipartSpec); }catch(_e){ mp=null; } }
         page.on('request', async (r)=>{
           try{
             const u=r.url();
@@ -69,8 +99,9 @@ async function doLoad(url, html, pagejs, method, postBody){
             if(r.isInterceptResolutionHandled()) return;
             if(!postSent && r.isNavigationRequest() && (r.resourceType()==='document')){
               postSent=true;
-              const headers = Object.assign({}, r.headers(), {'content-type': r.headers()['content-type'] || 'application/x-www-form-urlencoded'});
-              await r.continue({method:'POST', postData:String(postBody), headers});
+              const headers = Object.assign({}, r.headers());
+              if(mp){ headers['content-type']=mp.contentType; await r.continue({method:'POST', postData:mp.body.toString('binary'), headers}); }
+              else { headers['content-type']=headers['content-type'] || 'application/x-www-form-urlencoded'; await r.continue({method:'POST', postData:String(postBody), headers}); }
               return;
             }
             await r.continue();
@@ -237,10 +268,11 @@ async function handleFrame(frame){
     const parts=frame.split('\n');
     const pageJsPath=parts[1]||''; const url=parts[3]||'';
     const method=(parts[9]||'GET').trim().toUpperCase();
-    const postBody=parts.slice(10).join('\n');
+    const postBody=parts[10]||'';
+    const multipartSpec=parts[11]||'';
     let pageJs='';
     try{ if(pageJsPath && fs.existsSync(pageJsPath)) pageJs=fs.readFileSync(pageJsPath,'utf8'); else pageJs=pageJsPath; }catch(_e){ pageJs=''; }
-    await doLoad(url, '', pageJs, method, postBody);
+    await doLoad(url, '', pageJs, method, postBody, multipartSpec);
   } else if(frame.startsWith('EVAL\n')){
     await doEval(frame.slice(5));
   } else if(frame.trim()==='QUIT'){
