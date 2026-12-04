@@ -289,6 +289,7 @@ async function handleFrame(frame){
           try{ await page.click(selector, {timeout:2000}); }
           catch(_e){ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.click(); }, selector); }
           await navP;
+          await new Promise(r=>setTimeout(r,300));
         } else if(type==='input' || type==='change'){
           const val=parts.slice(3).join('\n');
           try{ await page.focus(selector); await page.click(selector, {clickCount:3}); await page.keyboard.type(String(val)); }
