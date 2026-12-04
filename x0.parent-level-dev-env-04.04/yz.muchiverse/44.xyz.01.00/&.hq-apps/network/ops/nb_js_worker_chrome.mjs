@@ -481,8 +481,22 @@ async function handleFrame(frame){
     await emitRender();
     sendStatus('ok');
   } else if(frame.startsWith('KEY\n')){
-    const key=(frame.split('\n')[1]||'').trim();
-    try{ if(page && key) await page.keyboard.press(key); }catch(_e){}
+    const keyRaw=(frame.split('\n')[1]||'').trim();
+    try{
+      if(page && keyRaw){
+        const parts=keyRaw.split('+').map(x=>x.trim()).filter(Boolean);
+        const mods=new Set(['Control','Shift','Alt','Meta']);
+        const hasMod = parts.length>1 && parts.slice(0,-1).every(p=>mods.has(p));
+        if(hasMod){
+          const k=parts[parts.length-1];
+          for(const m of parts.slice(0,-1)) await page.keyboard.down(m);
+          await page.keyboard.press(k);
+          for(const m of parts.slice(0,-1).reverse()) await page.keyboard.up(m);
+        } else {
+          await page.keyboard.press(keyRaw);
+        }
+      }
+    }catch(_e){}
     await new Promise(r=>setTimeout(r,150));
     await emitRender();
     sendStatus('ok');
