@@ -2598,6 +2598,12 @@ static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
         if (qr > 0 && read(g_worker_fd, &c, 1) == 1 && c != '\n')
             g_worker_pb = (unsigned char)c;
     }
+    if (getenv("NBW_FRAME_DEBUG")) {
+        char kind[24]; size_t k = 0;
+        while (out[k] && out[k] != '\n' && k + 1 < sizeof(kind)) { kind[k] = out[k]; k++; }
+        kind[k] = 0;
+        fprintf(stderr, "[worker] recv len=%ld kind=%.20s\n", (long)got, kind);
+    }
     return 1;
 }
 
