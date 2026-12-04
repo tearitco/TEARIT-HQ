@@ -1550,6 +1550,7 @@ static char g_js_worker_path[PATH_BUF];
 static char g_js_script_path[PATH_BUF];
 static char g_js_style_path[PATH_BUF];
 static int  g_browser_worker = 0; /* NB_JS_WORKER override: worker owns live nav/fetch */
+static int  g_browser_worker_explicit = 0; /* NB_JS_WORKER explicitly set */
 static int  g_browser_worker_auto = 0; /* NB_BROWSER_WORKER_AUTO=1: enable for CF-heavy domains */
 static char g_browser_worker_domains[1024] = ""; /* comma/space list, empty=all */
 static char g_browser_worker_loaded_url[PATH_BUF] = ""; /* last URL loaded in browser-owned worker */
@@ -4924,6 +4925,7 @@ static void append_rich_rows(void) {
 
 static int browser_worker_url_allowed(const char *url) {
     if (!g_browser_worker) return 0;
+    if (g_browser_worker_explicit) return 1; /* explicit NB_JS_WORKER: all http(s) */
     if (!g_browser_worker_domains[0]) return 1;
     const char *h = strstr(url, "://");
     h = h ? h + 3 : url;
@@ -7795,6 +7797,7 @@ int main(int argc, char **argv) {
         if (wenv && wenv[0]) {
             snprintf(g_js_worker_path, sizeof(g_js_worker_path), "%s", wenv);
             g_browser_worker = 1;
+            g_browser_worker_explicit = 1;
         } else if (g_browser_worker_auto) {
             char cpath[PATH_BUF];
             snprintf(cpath, sizeof(cpath), "%s/ops/+x/nb_js_worker_chrome.+x", g_package_dir);
