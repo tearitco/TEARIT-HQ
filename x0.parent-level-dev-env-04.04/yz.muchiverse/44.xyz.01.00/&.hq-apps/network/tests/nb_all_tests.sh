@@ -355,6 +355,10 @@ echo "########## G2.4 grid-template-columns honoured (live browser)"
 sh "$HERE/nb_grid_test.sh" || RC=1
 
 echo
+echo "########## G2.5 @media rules apply by viewport (live browser)"
+sh "$HERE/nb_media_test.sh" || RC=1
+
+echo
 echo "########## content-row reachability (live browser + own opt-in fixture)"
 sh "$HERE/nb_reach_test.sh" || RC=1
 
