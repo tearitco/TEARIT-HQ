@@ -1957,6 +1957,7 @@ static int merge_render_rows(void) {
     }
     /* Worker rows bypass the extractor, so its IMG/MEDIA lines need the
      * same furniture filter here (manager side, no worker changes). */
+    char worker_url[PATH_BUF]; worker_url[0] = 0;
     {
         const char *wr = g_worker_render;
         char wline[PATH_BUF + 512];
@@ -1990,11 +1991,23 @@ static int merge_render_rows(void) {
                 if (wrote_title) continue;
                 wrote_title = 1;
             }
+            if (strncmp(wline, "URL|", 4) == 0 && wline[4]) {
+                snprintf(worker_url, sizeof(worker_url), "%s", wline + 4);
+            }
             fprintf(wf, "%s\n", wline);
         }
     }
     fclose(wf);
     atomic_commit(g_page_state_path, tmp);
+    /* Adopt worker-reported final URL so click-driven navigation keeps
+     * manager state/promotion coherent. History push is caller-owned
+     * (do_fetch_publish_done handles do_fetch; click handler handles events). */
+    if (worker_url[0] && (strncmp(worker_url, "http://", 7) == 0 || strncmp(worker_url, "https://", 8) == 0)) {
+        if (strcmp(worker_url, g_current_url) != 0) {
+            snprintf(g_current_url, sizeof(g_current_url), "%s", worker_url);
+        }
+        snprintf(g_browser_worker_loaded_url, sizeof(g_browser_worker_loaded_url), "%s", worker_url);
+    }
     return 1;
 }
 
@@ -5567,12 +5580,17 @@ static void handle_request(void) {
             snprintf(type, sizeof(type), "%s", colon + 1);
             if (!type[0]) snprintf(type, sizeof(type), "click");
         }
-        if (worker_event(sel, type, value)) {
-            publish_status("ready");
-            (void)merge_render_rows();
-            write_ui_projection();
-        } else {
-            publish_status("event failed");
+        {
+            char prev_url[PATH_BUF]; snprintf(prev_url, sizeof(prev_url), "%s", g_current_url);
+            if (worker_event(sel, type, value)) {
+                publish_status("ready");
+                (void)merge_render_rows();
+                if (g_current_url[0] && prev_url[0] && strcmp(g_current_url, prev_url) != 0)
+                    stack_push(g_back_path, prev_url);
+                write_ui_projection();
+            } else {
+                publish_status("event failed");
+            }
         }
     } else if (strncmp(line, "go:", 3) == 0) {
         char target[PATH_BUF];
