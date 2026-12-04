@@ -131,7 +131,36 @@ async function doLoad(url, html, pagejs, method, postBody){
               const k='I|'+src;
               if(seen.has(k)) continue; seen.add(k);
               out.push({k:'IMG', h:src.slice(0,1000), v:alt});
-              if(out.length>=260) break;
+              if(out.length>=240) break;
+            }
+            const formEls = Array.from(document.querySelectorAll('input,textarea,select,button'));
+            for(const el of formEls){
+              const tag=(el.tagName||'').toLowerCase();
+              const form=el.form;
+              let action=''; let method='get';
+              try{ action=form ? new URL(form.getAttribute('action')||'', document.baseURI).href : document.baseURI; }catch(_e){ action=String(document.baseURI||''); }
+              try{ method=String((form?(form.getAttribute('method')||'get'):'get')).toLowerCase(); }catch(_e){ method='get'; }
+              if(tag==='button' || (tag==='input' && ['submit','button','image'].includes(String(el.type||'').toLowerCase()))){
+                const type=String(el.type||'submit').toLowerCase();
+                if(type==='button') continue;
+                const lab=clean(el.innerText||el.value||'Submit').slice(0,200);
+                out.push({k:'BUTTON', action:action.slice(0,1000), method:method.slice(0,16), v:lab||'Submit'});
+              } else if(tag==='input' || tag==='textarea'){
+                const name=clean(el.getAttribute('name')||'').slice(0,200);
+                if(!name) continue;
+                let type=String(el.type||'text').toLowerCase(); if(tag==='textarea') type='textarea';
+                const ph=clean(el.getAttribute('placeholder')||'').slice(0,200);
+                const req=el.hasAttribute('required')?1:0;
+                if(['text','search','email','url','number','tel','password','textarea'].includes(type)){
+                  const val=type==='password' ? '' : clean(el.value||'').slice(0,500);
+                  out.push({k:'INPUT', name, type, val, ph, req});
+                } else if(['checkbox','radio'].includes(type)){
+                  out.push({k:'TOGGLE', name, type, checked:el.checked?1:0, val:clean(el.value||'on').slice(0,200)});
+                } else if(type==='hidden'){
+                  out.push({k:'HIDDEN', name, val:clean(el.value||'').slice(0,500)});
+                }
+              }
+              if(out.length>=300) break;
             }
             return out;
           });
@@ -142,6 +171,10 @@ async function doLoad(url, html, pagejs, method, postBody){
           if(r.k==='TEXT') render+='TEXT|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,500)+'\n';
           else if(r.k==='LINK') render+='LINK|'+String(r.h||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,200)+'\n';
           else if(r.k==='IMG') render+='IMG|'+String(r.h||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,200)+'\n';
+          else if(r.k==='INPUT') render+='INPUT|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.type||'text').replace(/[\r\n|]/g,' ').slice(0,32)+'|'+String(r.val||'').replace(/[\r\n|]/g,' ').slice(0,500)+'|'+String(r.ph||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+(r.req?1:0)+'\n';
+          else if(r.k==='TOGGLE') render+='INPUT|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.type||'checkbox').replace(/[\r\n|]/g,' ').slice(0,32)+'|'+(r.checked?'checked':'')+'|'+String(r.val||'on').replace(/[\r\n|]/g,' ').slice(0,200)+'\n';
+          else if(r.k==='HIDDEN') render+='HIDDEN|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.val||'').replace(/[\r\n|]/g,' ').slice(0,500)+'\n';
+          else if(r.k==='BUTTON') render+='BUTTON|'+String(r.action||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.method||'get').replace(/[\r\n|]/g,' ').slice(0,16)+'|'+String(r.v||'Submit').replace(/[\r\n|]/g,' ').slice(0,200)+'\n';
           if(render.length>60000) break;
         }
         sendFrame(render);
