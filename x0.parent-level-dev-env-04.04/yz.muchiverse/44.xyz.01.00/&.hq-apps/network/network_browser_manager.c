@@ -2876,7 +2876,7 @@ static int worker_load(const char *js_path, const char *dom_path,
             fprintf(stderr, "[worker] %s\n", resp);
             continue;
         }
-        if (resp[0] == '\0') continue; /* ignore empty frame */
+        if (resp[0] == '\0') { fprintf(stderr, "[worker] ignored empty frame\n"); continue; } /* ignore empty frame */
         int ok = strncmp(resp, "STATUS ok", 9) == 0;
         if (ok && !g_tick_armed) {
             /* LOAD left the page's timers pending in the resident worker.
@@ -2892,6 +2892,7 @@ static int worker_load(const char *js_path, const char *dom_path,
             return 0;
         }
         if (ok) return 1;
+        fprintf(stderr, "[worker] ignored unknown frame: %.40s\n", resp);
         /* Unknown non-status frame: ignore and keep waiting. */
     }
 }
