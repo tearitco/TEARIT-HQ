@@ -248,6 +248,7 @@ async function doLoad(url, html, pagejs, method, postBody, multipartSpec){
   await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
   page.on('console', msg=>clog('LOG|'+msg.type()+'|'+msg.text()));
   page.on('pageerror', e=>clog('DBG|pageerror|'+String(e&&e.stack||e)));
+  page.on('popup', async (p)=>{ try{ const np=await p; if(np){ page=np; clog('DBG|popup.switched'); page.on('console', msg=>clog('LOG|'+msg.type()+'|'+msg.text())); page.on('pageerror', e=>clog('DBG|pageerror|'+String(e&&e.stack||e))); } }catch(_e){ clog('DBG|popup.err|'+String(_e&&_e.message||_e)); } });
   page.on('requestfailed', r=>{ const u=r.url(); if(u.includes('challenge-platform')) clog('DBG|reqfail|'+u.slice(0,180)); });
   page.on('response', r=>{ const u=r.url(); if(u.includes('challenge-platform')) clog('DBG|cp.res|'+r.status()+'|'+u.slice(0,180)); });
   try {
