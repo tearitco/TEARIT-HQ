@@ -13,7 +13,16 @@ try { puppeteer = require('puppeteer'); } catch(e){ puppeteer = (await import('p
 
 const MAX_FRAME = 1 << 21;
 function clog(msg){ try{ if(process.env.NBW_CONSOLE) fs.appendFileSync(process.env.NBW_CONSOLE, String(msg)+'\n'); }catch(_e){} process.stderr.write(String(msg)+'\n'); }
-function sendFrame(payload){ const buf=Buffer.from(String(payload),'utf8'); process.stdout.write(Buffer.from(String(buf.length).padStart(6,'0')+'\n','utf8')); process.stdout.write(buf); process.stdout.write(Buffer.from('\n')); }
+function sendFrame(payload){
+  const s=String(payload ?? '');
+  if(!s){ clog('DBG|send.empty.skip'); return; }
+  const buf=Buffer.from(s,'utf8');
+  const kind=s.slice(0, s.indexOf('\n')>=0 ? s.indexOf('\n') : Math.min(16,s.length)).slice(0,16);
+  // clog('DBG|send|'+kind+'|'+buf.length); // enable for frame-debug
+  process.stdout.write(Buffer.from(String(buf.length).padStart(6,'0')+'\n','utf8'));
+  process.stdout.write(buf);
+  process.stdout.write(Buffer.from('\n'));
+}
 function sendStatus(s){ sendFrame('STATUS '+s); }
 async function exportCookies(){
   try{
