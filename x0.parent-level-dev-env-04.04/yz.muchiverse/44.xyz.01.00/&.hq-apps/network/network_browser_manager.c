@@ -2941,7 +2941,7 @@ static int worker_event(const char *selector, const char *type, const char *valu
         strcmp(g_browser_worker_loaded_url, g_current_url) != 0) {
         fprintf(stderr, "[browser-worker] promote for event url=%s\n", g_current_url);
         g_worker_render[0] = 0;
-        if (!worker_load(g_js_script_path, g_tmp_dom_path, g_current_url, "Loading...", g_js_style_path, NULL, "GET", NULL)) {
+        if (!worker_load(g_js_script_path, g_tmp_dom_path, g_current_url, "Loading...", g_js_style_path, g_post_body[0] ? "POST" : "GET", g_post_body, g_multipart)) {
             publish_status("event: browser-worker promote failed");
             return 0;
         }
