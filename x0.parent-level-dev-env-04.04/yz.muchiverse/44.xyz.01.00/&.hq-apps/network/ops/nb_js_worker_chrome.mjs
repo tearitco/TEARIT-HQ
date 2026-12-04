@@ -100,6 +100,17 @@ async function emitRender(){
             if(type==='button') continue;
             const lab=clean(el.innerText||el.value||'Submit').slice(0,200);
             out.push({k:'BUTTON', action:action.slice(0,1000), method:method.slice(0,16), v:lab||'Submit'});
+          } else if(tag==='select'){
+            const name=clean(el.getAttribute('name')||'').slice(0,200);
+            if(!name) continue;
+            const opts=Array.from(el.options||[]);
+            for(const o of opts){
+              const val=clean(o.value||o.textContent||'').slice(0,500);
+              const lab=clean(o.textContent||o.value||'').slice(0,200);
+              out.push({k:'SELECT', name, val, lab, sel:o.selected?1:0});
+              if(out.length>=300) break;
+            }
+            out.push({k:'SELECTEND', name});
           } else if(tag==='input' || tag==='textarea'){
             const name=clean(el.getAttribute('name')||'').slice(0,200);
             if(!name) continue;
@@ -129,6 +140,8 @@ async function emitRender(){
       else if(r.k==='INPUT') render+='INPUT|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.type||'text').replace(/[\r\n|]/g,' ').slice(0,32)+'|'+String(r.val||'').replace(/[\r\n|]/g,' ').slice(0,500)+'|'+String(r.ph||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+(r.req?1:0)+'\n';
       else if(r.k==='TOGGLE') render+='INPUT|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.type||'checkbox').replace(/[\r\n|]/g,' ').slice(0,32)+'|'+(r.checked?'checked':'')+'|'+String(r.val||'on').replace(/[\r\n|]/g,' ').slice(0,200)+'\n';
       else if(r.k==='HIDDEN') render+='HIDDEN|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.val||'').replace(/[\r\n|]/g,' ').slice(0,500)+'\n';
+      else if(r.k==='SELECT') render+='SELECT|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.val||'').replace(/[\r\n|]/g,' ').slice(0,500)+'|'+String(r.lab||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+(r.sel?1:0)+'\n';
+      else if(r.k==='SELECTEND') render+='SELECTEND|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'\n';
       else if(r.k==='BUTTON') render+='BUTTON|'+String(r.action||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.method||'get').replace(/[\r\n|]/g,' ').slice(0,16)+'|'+String(r.v||'Submit').replace(/[\r\n|]/g,' ').slice(0,200)+'\n';
       if(render.length>60000) break;
     }
@@ -296,8 +309,23 @@ async function handleFrame(frame){
           await new Promise(r=>setTimeout(r,300));
         } else if(type==='input' || type==='change'){
           const val=parts.slice(3).join('\n');
-          try{ await page.focus(selector); await page.click(selector, {clickCount:3}); await page.keyboard.type(String(val)); }
-          catch(_e){ await page.evaluate((sel,v)=>{ const el=document.querySelector(sel); if(!el) return; el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }, selector, String(val)); }
+          let done=false;
+          try{
+            const tag = await page.evaluate((sel)=>{ const el=document.querySelector(sel); return el?el.tagName.toLowerCase():''; }, selector);
+            if(tag==='select'){
+              try{ await page.select(selector, String(val)); done=true; }catch(_e){}
+            } else if(tag==='input'){
+              const itype = await page.evaluate((sel)=>{ const el=document.querySelector(sel); return el?(el.type||'').toLowerCase():''; }, selector);
+              if(itype==='checkbox' || itype==='radio'){
+                await page.evaluate((sel,v)=>{ const el=document.querySelector(sel); if(!el) return; const want=(v==='1'||v==='true'||v==='checked'||v==='on'); if(el.checked!==want) el.click(); }, selector, String(val));
+                done=true;
+              }
+            }
+          }catch(_e){}
+          if(!done){
+            try{ await page.focus(selector); await page.click(selector, {clickCount:3}); await page.keyboard.type(String(val)); }
+            catch(_e){ await page.evaluate((sel,v)=>{ const el=document.querySelector(sel); if(!el) return; el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }, selector, String(val)); }
+          }
           await new Promise(r=>setTimeout(r,200));
         } else if(type==='focus'){
           try{ await page.focus(selector); }catch(_e){ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.focus(); }, selector).catch(()=>{}); }
