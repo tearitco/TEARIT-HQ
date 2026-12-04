@@ -426,7 +426,7 @@ async function handleFrame(frame){
           if(!clicked){
             try{
               const found = await deepFind(selector);
-              if(found && found.handle){ await found.frame.evaluate(el => el.click(), found.handle); clicked=true; }
+              if(found && found.handle){ await found.frame.evaluate(el => { try{ el.scrollIntoView({block:'center',inline:'nearest'}); }catch(_e){} el.click(); }, found.handle); clicked=true; }
             }catch(_e){}
           }
           if(!clicked){
@@ -472,7 +472,7 @@ async function handleFrame(frame){
           let direct=null;
           if(!frameScope){ try{ direct = await page.$(selector); }catch(_e){} }
           if(direct){ try{ await page.focus(selector); done=true; }catch(_e){} }
-          if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.frame.evaluate(el=>{ if(el&&el.focus) el.focus(); }, found.handle); done=true; } }catch(_e){} }
+          if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.frame.evaluate(el=>{ try{ el.scrollIntoView({block:'center',inline:'nearest'}); }catch(_e){} if(el&&el.focus) el.focus(); }, found.handle); done=true; } }catch(_e){} }
           if(!done && !frameScope){ try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.focus(); }, selector); }catch(_e){} }
         } else if(type==='blur'){
           let done=false;
