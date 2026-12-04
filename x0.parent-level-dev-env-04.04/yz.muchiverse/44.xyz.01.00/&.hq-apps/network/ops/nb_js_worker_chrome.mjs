@@ -287,8 +287,11 @@ async function handleFrame(frame){
       if(page && selector){
         if(type==='click'){
           const navP = page.waitForNavigation({waitUntil:'domcontentloaded', timeout:4000}).catch(()=>null);
-          try{ await page.click(selector, {timeout:2000}); }
-          catch(_e){ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.click(); }, selector); }
+          let clicked=false;
+          try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
+          if(!clicked){
+            try{ clicked = await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el){ el.click(); return true; } const t=String(sel||'').toLowerCase(); const nodes=Array.from(document.querySelectorAll('a,button,input,[role="button"]')); for(const n of nodes){ const txt=(n.innerText||n.value||n.getAttribute('aria-label')||'').trim().toLowerCase(); if(txt && (txt===t || txt.includes(t))) { n.click(); return true; } } return false; }, selector); }catch(_e){}
+          }
           await navP;
           await new Promise(r=>setTimeout(r,300));
         } else if(type==='input' || type==='change'){
@@ -296,6 +299,10 @@ async function handleFrame(frame){
           try{ await page.focus(selector); await page.click(selector, {clickCount:3}); await page.keyboard.type(String(val)); }
           catch(_e){ await page.evaluate((sel,v)=>{ const el=document.querySelector(sel); if(!el) return; el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }, selector, String(val)); }
           await new Promise(r=>setTimeout(r,200));
+        } else if(type==='focus'){
+          try{ await page.focus(selector); }catch(_e){ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.focus(); }, selector).catch(()=>{}); }
+        } else if(type==='blur'){
+          try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.blur(); }, selector); }catch(_e){}
         } else {
           await new Promise(r=>setTimeout(r,200));
         }
@@ -306,6 +313,18 @@ async function handleFrame(frame){
   } else if(frame.startsWith('SCROLL\n')){
     const dy=parseInt(frame.split('\n')[1]||'0',10)||0;
     try{ if(page) await page.evaluate((d)=>{ window.scrollBy(0,d); }, dy); }catch(_e){}
+    await new Promise(r=>setTimeout(r,150));
+    await emitRender();
+    sendStatus('ok');
+  } else if(frame.startsWith('KEY\n')){
+    const key=(frame.split('\n')[1]||'').trim();
+    try{ if(page && key) await page.keyboard.press(key); }catch(_e){}
+    await new Promise(r=>setTimeout(r,150));
+    await emitRender();
+    sendStatus('ok');
+  } else if(frame.startsWith('TYPE\n')){
+    const txt=frame.slice(5).replace(/\n$/,'');
+    try{ if(page && txt) await page.keyboard.type(txt); }catch(_e){}
     await new Promise(r=>setTimeout(r,150));
     await emitRender();
     sendStatus('ok');
