@@ -111,7 +111,8 @@ int main(int argc, char **argv) {
             int want = f[1] ? atoi(f[1]) : 0;
             if (want < 0) want = 0;
             g_tick_cap_ms = want;
-            free(g_last_push); g_last_push = NULL;
+            /* Keep g_last_push: tick_slice() compares against it and only
+             * pushes when rows actually change (G1.3 idle-page silence). */
             send_status(want ? "STATUS ok" : "STATUS err:TICK wants ms >= 1");
         } else if (strcmp(cmd, "EVAL") == 0) {
             /* devtools console: eval:<js> — js is field 1 (address-bar single

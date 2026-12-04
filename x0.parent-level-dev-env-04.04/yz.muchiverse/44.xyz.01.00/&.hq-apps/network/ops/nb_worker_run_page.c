@@ -200,6 +200,11 @@ static void run_page(void) {
                 }
             }
             free(pay);
+            /* Record what we just pushed so tick_slice() does not resend an
+             * identical frame when ticking is armed (G1.3 idle-page silence). */
+            free(g_last_push);
+            g_last_push = r.s;
+            r.s = NULL;
         }
         free(r.s);
 
@@ -283,6 +288,11 @@ static void run_page(void) {
                 }
             }
             free(pay);
+            /* Record what we just pushed so tick_slice() does not resend an
+             * identical frame when ticking is armed (G1.3 idle-page silence). */
+            free(g_last_push);
+            g_last_push = r.s;
+            r.s = NULL;
         }
         free(r.s);
 
