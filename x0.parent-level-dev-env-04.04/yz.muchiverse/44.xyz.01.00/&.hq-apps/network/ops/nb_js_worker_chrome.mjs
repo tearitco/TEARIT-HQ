@@ -348,15 +348,32 @@ async function handleFrame(frame){
     await doLoad(url, '', pageJs, method, postBody, multipartSpec);
   } else if(frame.startsWith('EVENT\n')){
     const parts=frame.split('\n');
-    const selector=parts[1]||'';
+    let selector=parts[1]||'';
     const type=(parts[2]||'click').trim().toLowerCase();
+    // Optional frame scope: "frame=<name|url-substr|index>|||<selector>"
+    let frameScope='';
+    if(selector.includes('|||')){
+      const i=selector.indexOf('|||');
+      frameScope=selector.slice(0,i).trim();
+      selector=selector.slice(i+3);
+      if(frameScope.toLowerCase().startsWith('frame=')) frameScope=frameScope.slice(6);
+    }
+    const frameMatches=(f, idx)=>{
+      if(!frameScope) return true;
+      if(String(idx)===frameScope) return true;
+      try{ const n=f.name&&f.name(); if(n && n===frameScope) return true; }catch(_e){}
+      try{ const u=f.url&&f.url(); if(u && u.includes(frameScope)) return true; }catch(_e){}
+      return false;
+    };
     const deepFind = async (sel)=>{
-      const frames=[page, ...page.frames()].filter(Boolean);
-      for(const f of frames){
+      const frames=page.frames ? page.frames() : [page];
+      for(let i=0;i<frames.length;i++){
+        const f=frames[i]; if(!f || !frameMatches(f,i)) continue;
         try{ const h=await f.$(sel); if(h) return {frame:f, handle:h}; }catch(_e){}
       }
       // shadow DOM/open roots fallback via evaluate in each frame
-      for(const f of frames){
+      for(let i=0;i<frames.length;i++){
+        const f=frames[i]; if(!f || !frameMatches(f,i)) continue;
         try{
           const found = await f.evaluateHandle((s)=>{
             const walk=(root)=>{ try{ const el=root.querySelector(s); if(el) return el; }catch(_e){}
@@ -380,9 +397,11 @@ async function handleFrame(frame){
           const navP = page.waitForNavigation({waitUntil:'domcontentloaded', timeout:4000}).catch(()=>null);
           let clicked=false;
           let direct=null;
-          try{ direct = await page.$(selector); }catch(_e){}
-          if(direct){
-            try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
+          if(!frameScope){
+            try{ direct = await page.$(selector); }catch(_e){}
+            if(direct){
+              try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
+            }
           }
           if(!clicked){
             try{
@@ -423,7 +442,7 @@ async function handleFrame(frame){
             const found = await deepFind(selector);
             if(found && found.handle) await setOnHandle(found.handle, found.frame);
           }catch(_e){}
-          if(!done){
+          if(!done && !frameScope){
             try{ await page.focus(selector); await page.click(selector, {clickCount:3}); await page.keyboard.type(String(val)); done=true; }
             catch(_e){ await page.evaluate((sel,v)=>{ const el=document.querySelector(sel); if(!el) return; el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }, selector, String(val)); }
           }
@@ -431,13 +450,13 @@ async function handleFrame(frame){
         } else if(type==='focus'){
           let done=false;
           let direct=null;
-          try{ direct = await page.$(selector); }catch(_e){}
+          if(!frameScope){ try{ direct = await page.$(selector); }catch(_e){} }
           if(direct){ try{ await page.focus(selector); done=true; }catch(_e){} }
           if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.frame.evaluate(el=>{ if(el&&el.focus) el.focus(); }, found.handle); done=true; } }catch(_e){} }
-          if(!done){ try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.focus(); }, selector); }catch(_e){} }
+          if(!done && !frameScope){ try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.focus(); }, selector); }catch(_e){} }
         } else if(type==='blur'){
           let done=false;
-          try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) { el.blur(); return true; } return false; }, selector).then(v=>{done=!!v;}); }catch(_e){}
+          if(!frameScope){ try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) { el.blur(); return true; } return false; }, selector).then(v=>{done=!!v;}); }catch(_e){} }
           if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.frame.evaluate(el=>{ if(el&&el.blur) el.blur(); }, found.handle); done=true; } }catch(_e){} }
         } else {
           await new Promise(r=>setTimeout(r,200));
