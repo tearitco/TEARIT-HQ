@@ -1552,6 +1552,7 @@ static char g_js_style_path[PATH_BUF];
 static int  g_browser_worker = 0; /* NB_JS_WORKER override: worker owns live nav/fetch */
 static int  g_browser_worker_auto = 0; /* NB_BROWSER_WORKER_AUTO=1: enable for CF-heavy domains */
 static char g_browser_worker_domains[1024] = ""; /* comma/space list, empty=all */
+static char g_browser_worker_loaded_url[PATH_BUF] = ""; /* last URL loaded in browser-owned worker */
 /* The renderer publishes the box of the pane it actually laid the content
  * into (the browser window has a 200px sidebar and a console panel, so the
  * content pane is neither the window nor anything derivable from it - it
@@ -2905,6 +2906,20 @@ static int worker_eval(const char *js) {
 static int worker_event(const char *selector, const char *type) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    /* Browser-owned chrome worker: if current page wasn't loaded in this worker,
+     * promote by loading it first so EVENT has a live page. */
+    if (g_browser_worker && g_current_url[0] &&
+        (strncmp(g_current_url, "http://", 7) == 0 || strncmp(g_current_url, "https://", 8) == 0) &&
+        strcmp(g_browser_worker_loaded_url, g_current_url) != 0) {
+        fprintf(stderr, "[browser-worker] promote for event url=%s\n", g_current_url);
+        g_worker_render[0] = 0;
+        if (!worker_load(g_js_script_path, g_tmp_dom_path, g_current_url, "Loading...", g_js_style_path, NULL, "GET", NULL)) {
+            publish_status("event: browser-worker promote failed");
+            return 0;
+        }
+        (void)merge_render_rows();
+        snprintf(g_browser_worker_loaded_url, sizeof(g_browser_worker_loaded_url), "%s", g_current_url);
+    }
     char payload[4096];
     int n = snprintf(payload, sizeof(payload), "EVENT\n%s\n%s",
                      selector ? selector : "", type && *type ? type : "click");
@@ -5014,12 +5029,14 @@ static void do_fetch(const char *url_in, int record_history) {
             }
             collect_page_media(NULL, url);
             video_start_if_page_has_video();
+            snprintf(g_browser_worker_loaded_url, sizeof(g_browser_worker_loaded_url), "%s", url);
             fprintf(stderr, "[browser-worker] ok ms=%ld url=%s\n", bw_ms, url);
             goto do_fetch_publish_done;
         }
         fprintf(stderr, "[browser-worker] fail ms=%ld url=%s; falling back to curl\n", bw_ms, url);
         publish_status("loading");
     }
+    g_browser_worker_loaded_url[0] = 0;
 
     {
         FILE *uf = fopen(g_curl_url_path, "w");
