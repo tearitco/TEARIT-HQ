@@ -16,7 +16,7 @@ suites. Where a claim is not backed by one of those, it says so.
 
 ---
 
-## 1. The re-baseline: 18 KPIs, 17 done, 1 open (G2.5 partial: min/max-width covered 2026-12-04)
+## 1. The re-baseline: 18 KPIs, 18 done, 0 open (G2.5 partial: min/max-width covered 2026-12-04)
 
 | KPI | state | evidence |
 |---|---|---|
@@ -36,7 +36,7 @@ suites. Where a claim is not backed by one of those, it says so.
 | G3.1 find in page | ✅ | `nb_find_test.sh` (`cdc514b98`, 2026-10-13) |
 | G3.2 zoom | ✅ | `nb_zoom_test.sh` (`b03bb8e7f`, 2026-10-13, per-window text zoom) |
 | G3.3 downloads | ✅ | `nb_download_test.sh` (`1754df49e`, 2026-10-13) |
-| **G3.4 print** | ❌ | no suite and no feature — `grep nb_print` finds nothing |
+| G3.4 print | ✅ | `nb_print_page.sh` + manager `do_print_page()` + `nb_print_test.sh` PASS (2026-12-04 verified), wired in `nb_all_tests.sh`. |
 | G3.5 multi-row selection | ✅ | `nb_selrun_test.sh` (`7ee6ee3c7`, 2026-10-13) |
 | G3.6 autofill | ✅ | `nb_autofill_test.sh` (`71cd4e89b`, 2026-10-12) |
 
@@ -64,7 +64,7 @@ line; they are real work that no KPI currently scores, which is itself a
 finding.
 
 ```
-18 |*                                    <- 2026-12-04: 1 open (G3.4 print); G2.3/G2.4/G2.5(min/max-width)/G2.6 green
+18 |*                                    <- 2026-12-04: 0 open by table; G2.3/G2.4/G2.5(min/max-width)/G2.6/G3.4 verified green
    | *                                   sprint A: flex + test baseline
 15 |
    |  *
