@@ -434,7 +434,9 @@ async function handleFrame(frame){
           }
           await new Promise(r=>setTimeout(r,300));
           const afterUrl = (()=>{ try{ return page.url(); }catch(_e){ return beforeUrl; } })();
-          if(afterUrl !== beforeUrl) { await navP; await new Promise(r=>setTimeout(r,200)); }
+          const beforeBase = String(beforeUrl||'').replace(/#.*$/,'');
+          const afterBase = String(afterUrl||'').replace(/#.*$/,'');
+          if(afterUrl !== beforeUrl && afterBase !== beforeBase) { await navP; await new Promise(r=>setTimeout(r,200)); }
         } else if(type==='input' || type==='change'){
           const val=parts.slice(3).join('\n');
           let done=false;
