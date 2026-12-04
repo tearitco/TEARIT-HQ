@@ -1937,8 +1937,8 @@ static int merge_render_rows(void) {
              * accumulating across merge cycles. */
             if (strncmp(row, "TITLE|", 6) == 0) {
                 if (wrote_title) continue;
-                /* Browser-owned/CF nav: let worker RENDER override
-                 * interstitial or loading placeholders. */
+                /* Worker TITLE is authoritative when present (browser-owned nav/clicks). */
+                if (strstr(g_worker_render, "\nTITLE|") || strncmp(g_worker_render, "TITLE|", 6) == 0) continue;
                 if (strstr(row, "Just a moment") ||
                     strstr(row, "Attention Required! | Cloudflare") ||
                     strcmp(row, "TITLE|Loading...") == 0 ||

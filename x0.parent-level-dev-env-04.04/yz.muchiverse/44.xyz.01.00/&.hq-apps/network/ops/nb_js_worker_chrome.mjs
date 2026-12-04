@@ -285,16 +285,20 @@ async function handleFrame(frame){
     try{
       if(page && selector){
         if(type==='click'){
+          const navP = page.waitForNavigation({waitUntil:'domcontentloaded', timeout:4000}).catch(()=>null);
           try{ await page.click(selector, {timeout:2000}); }
           catch(_e){ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.click(); }, selector); }
+          await navP;
         } else if(type==='input' || type==='change'){
           const val=parts.slice(3).join('\n');
           try{ await page.focus(selector); await page.click(selector, {clickCount:3}); await page.keyboard.type(String(val)); }
           catch(_e){ await page.evaluate((sel,v)=>{ const el=document.querySelector(sel); if(!el) return; el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }, selector, String(val)); }
+          await new Promise(r=>setTimeout(r,200));
+        } else {
+          await new Promise(r=>setTimeout(r,200));
         }
       }
     }catch(e){ clog('DBG|EVENT.err|'+String(e&&e.message||e)); }
-    await new Promise(r=>setTimeout(r,300));
     await emitRender();
     sendStatus('ok');
   } else if(frame.startsWith('EVAL\n')){
