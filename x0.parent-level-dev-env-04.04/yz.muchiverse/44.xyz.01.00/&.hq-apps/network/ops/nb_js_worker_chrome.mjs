@@ -378,7 +378,11 @@ async function handleFrame(frame){
         if(type==='click'){
           const navP = page.waitForNavigation({waitUntil:'domcontentloaded', timeout:4000}).catch(()=>null);
           let clicked=false;
-          try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
+          let direct=null;
+          try{ direct = await page.$(selector); }catch(_e){}
+          if(direct){
+            try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
+          }
           if(!clicked){
             try{
               const found = await deepFind(selector);
@@ -424,13 +428,15 @@ async function handleFrame(frame){
           await new Promise(r=>setTimeout(r,200));
         } else if(type==='focus'){
           let done=false;
-          try{ await page.focus(selector); done=true; }catch(_e){}
-          if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.handle.focus(); done=true; } }catch(_e){} }
+          let direct=null;
+          try{ direct = await page.$(selector); }catch(_e){}
+          if(direct){ try{ await page.focus(selector); done=true; }catch(_e){} }
+          if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.frame.evaluate(el=>{ if(el&&el.focus) el.focus(); }, found.handle); done=true; } }catch(_e){} }
           if(!done){ try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.focus(); }, selector); }catch(_e){} }
         } else if(type==='blur'){
           let done=false;
           try{ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) { el.blur(); return true; } return false; }, selector).then(v=>{done=!!v;}); }catch(_e){}
-          if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.frame.evaluate(el=>el.blur(), found.handle); } }catch(_e){} }
+          if(!done){ try{ const found=await deepFind(selector); if(found&&found.handle){ await found.frame.evaluate(el=>{ if(el&&el.blur) el.blur(); }, found.handle); done=true; } }catch(_e){} }
         } else {
           await new Promise(r=>setTimeout(r,200));
         }
