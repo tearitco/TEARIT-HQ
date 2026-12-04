@@ -44,6 +44,98 @@ async function ensureBrowser(){
   if(browser) return;
   browser = await puppeteer.launch({headless:'new', args:['--no-sandbox','--disable-setuid-sandbox']});
 }
+async function emitRender(){
+  if(!page) return;
+  try{
+    const t=await page.title();
+    const safe=(t||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,300);
+    let finalUrl=href;
+    try{ finalUrl=await page.url(); }catch(_e){}
+    let rows=[];
+    try{
+      rows = await page.evaluate(() => {
+        const out=[];
+        const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+        const seen=new Set();
+        const blocks = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,td,th,pre,blockquote,figcaption,label,article,section'));
+        for(const el of blocks){
+          const txt=clean(el.innerText||el.textContent||'');
+          if(txt.length<2 || txt.length>500) continue;
+          const k='T|'+txt;
+          if(seen.has(k)) continue; seen.add(k);
+          out.push({k:'TEXT', v:txt.slice(0,500)});
+          if(out.length>=120) break;
+        }
+        const links = Array.from(document.querySelectorAll('a[href]'));
+        for(const a of links){
+          let h=a.getAttribute('href')||''; if(!h) continue;
+          try{ h=new URL(h, document.baseURI).href; }catch(_e){ continue; }
+          if(!/^https?:/i.test(h)) continue;
+          const txt=clean(a.innerText||a.textContent||a.getAttribute('aria-label')||h).slice(0,200);
+          const k='L|'+h+'|'+txt;
+          if(seen.has(k)) continue; seen.add(k);
+          out.push({k:'LINK', h:h.slice(0,1000), v:txt});
+          if(out.length>=220) break;
+        }
+        const imgs = Array.from(document.querySelectorAll('img[src]'));
+        for(const im of imgs){
+          let src=im.getAttribute('src')||''; if(!src) continue;
+          try{ src=new URL(src, document.baseURI).href; }catch(_e){ continue; }
+          if(!/^https?:/i.test(src)) continue;
+          const alt=clean(im.getAttribute('alt')||'').slice(0,200);
+          const k='I|'+src;
+          if(seen.has(k)) continue; seen.add(k);
+          out.push({k:'IMG', h:src.slice(0,1000), v:alt});
+          if(out.length>=240) break;
+        }
+        const formEls = Array.from(document.querySelectorAll('input,textarea,select,button'));
+        for(const el of formEls){
+          const tag=(el.tagName||'').toLowerCase();
+          const form=el.form;
+          let action=''; let method='get';
+          try{ action=form ? new URL(form.getAttribute('action')||'', document.baseURI).href : document.baseURI; }catch(_e){ action=String(document.baseURI||''); }
+          try{ method=String((form?(form.getAttribute('method')||'get'):'get')).toLowerCase(); }catch(_e){ method='get'; }
+          if(tag==='button' || (tag==='input' && ['submit','button','image'].includes(String(el.type||'').toLowerCase()))){
+            const type=String(el.type||'submit').toLowerCase();
+            if(type==='button') continue;
+            const lab=clean(el.innerText||el.value||'Submit').slice(0,200);
+            out.push({k:'BUTTON', action:action.slice(0,1000), method:method.slice(0,16), v:lab||'Submit'});
+          } else if(tag==='input' || tag==='textarea'){
+            const name=clean(el.getAttribute('name')||'').slice(0,200);
+            if(!name) continue;
+            let type=String(el.type||'text').toLowerCase(); if(tag==='textarea') type='textarea';
+            const ph=clean(el.getAttribute('placeholder')||'').slice(0,200);
+            const req=el.hasAttribute('required')?1:0;
+            if(['text','search','email','url','number','tel','password','textarea'].includes(type)){
+              const val=type==='password' ? '' : clean(el.value||'').slice(0,500);
+              out.push({k:'INPUT', name, type, val, ph, req});
+            } else if(['checkbox','radio'].includes(type)){
+              out.push({k:'TOGGLE', name, type, checked:el.checked?1:0, val:clean(el.value||'on').slice(0,200)});
+            } else if(type==='hidden'){
+              out.push({k:'HIDDEN', name, val:clean(el.value||'').slice(0,500)});
+            }
+          }
+          if(out.length>=300) break;
+        }
+        return out;
+      });
+    }catch(_e){}
+    let render='RENDER\nURL|'+String(finalUrl||href).replace(/[\r\n|]/g,' ').slice(0,1000)+'\n';
+    if(safe) render+='TITLE|'+safe+'\n';
+    for(const r of (rows||[])){
+      if(r.k==='TEXT') render+='TEXT|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,500)+'\n';
+      else if(r.k==='LINK') render+='LINK|'+String(r.h||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,200)+'\n';
+      else if(r.k==='IMG') render+='IMG|'+String(r.h||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,200)+'\n';
+      else if(r.k==='INPUT') render+='INPUT|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.type||'text').replace(/[\r\n|]/g,' ').slice(0,32)+'|'+String(r.val||'').replace(/[\r\n|]/g,' ').slice(0,500)+'|'+String(r.ph||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+(r.req?1:0)+'\n';
+      else if(r.k==='TOGGLE') render+='INPUT|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.type||'checkbox').replace(/[\r\n|]/g,' ').slice(0,32)+'|'+(r.checked?'checked':'')+'|'+String(r.val||'on').replace(/[\r\n|]/g,' ').slice(0,200)+'\n';
+      else if(r.k==='HIDDEN') render+='HIDDEN|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.val||'').replace(/[\r\n|]/g,' ').slice(0,500)+'\n';
+      else if(r.k==='BUTTON') render+='BUTTON|'+String(r.action||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.method||'get').replace(/[\r\n|]/g,' ').slice(0,16)+'|'+String(r.v||'Submit').replace(/[\r\n|]/g,' ').slice(0,200)+'\n';
+      if(render.length>60000) break;
+    }
+    sendFrame(render);
+  }catch(_e){}
+}
+
 function buildMultipart(postBody, multipartSpec){
   const boundary = '----nbform' + crypto.randomBytes(12).toString('hex');
   const chunks=[];
@@ -122,94 +214,7 @@ async function doLoad(url, html, pagejs, method, postBody, multipartSpec){
       // allow CF oneshot/set-cookie to settle before exporting
       await new Promise(r=>setTimeout(r,2000));
       await exportCookies();
-      try{
-        const t=await page.title();
-        const safe=(t||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,300);
-        let finalUrl=href;
-        try{ finalUrl=await page.url(); }catch(_e){}
-        let rows=[];
-        try{
-          rows = await page.evaluate(() => {
-            const out=[];
-            const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
-            const seen=new Set();
-            const blocks = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,td,th,pre,blockquote,figcaption,label,article,section'));
-            for(const el of blocks){
-              const txt=clean(el.innerText||el.textContent||'');
-              if(txt.length<2 || txt.length>500) continue;
-              const k='T|'+txt;
-              if(seen.has(k)) continue; seen.add(k);
-              out.push({k:'TEXT', v:txt.slice(0,500)});
-              if(out.length>=120) break;
-            }
-            const links = Array.from(document.querySelectorAll('a[href]'));
-            for(const a of links){
-              let h=a.getAttribute('href')||''; if(!h) continue;
-              try{ h=new URL(h, document.baseURI).href; }catch(_e){ continue; }
-              if(!/^https?:/i.test(h)) continue;
-              const txt=clean(a.innerText||a.textContent||a.getAttribute('aria-label')||h).slice(0,200);
-              const k='L|'+h+'|'+txt;
-              if(seen.has(k)) continue; seen.add(k);
-              out.push({k:'LINK', h:h.slice(0,1000), v:txt});
-              if(out.length>=220) break;
-            }
-            const imgs = Array.from(document.querySelectorAll('img[src]'));
-            for(const im of imgs){
-              let src=im.getAttribute('src')||''; if(!src) continue;
-              try{ src=new URL(src, document.baseURI).href; }catch(_e){ continue; }
-              if(!/^https?:/i.test(src)) continue;
-              const alt=clean(im.getAttribute('alt')||'').slice(0,200);
-              const k='I|'+src;
-              if(seen.has(k)) continue; seen.add(k);
-              out.push({k:'IMG', h:src.slice(0,1000), v:alt});
-              if(out.length>=240) break;
-            }
-            const formEls = Array.from(document.querySelectorAll('input,textarea,select,button'));
-            for(const el of formEls){
-              const tag=(el.tagName||'').toLowerCase();
-              const form=el.form;
-              let action=''; let method='get';
-              try{ action=form ? new URL(form.getAttribute('action')||'', document.baseURI).href : document.baseURI; }catch(_e){ action=String(document.baseURI||''); }
-              try{ method=String((form?(form.getAttribute('method')||'get'):'get')).toLowerCase(); }catch(_e){ method='get'; }
-              if(tag==='button' || (tag==='input' && ['submit','button','image'].includes(String(el.type||'').toLowerCase()))){
-                const type=String(el.type||'submit').toLowerCase();
-                if(type==='button') continue;
-                const lab=clean(el.innerText||el.value||'Submit').slice(0,200);
-                out.push({k:'BUTTON', action:action.slice(0,1000), method:method.slice(0,16), v:lab||'Submit'});
-              } else if(tag==='input' || tag==='textarea'){
-                const name=clean(el.getAttribute('name')||'').slice(0,200);
-                if(!name) continue;
-                let type=String(el.type||'text').toLowerCase(); if(tag==='textarea') type='textarea';
-                const ph=clean(el.getAttribute('placeholder')||'').slice(0,200);
-                const req=el.hasAttribute('required')?1:0;
-                if(['text','search','email','url','number','tel','password','textarea'].includes(type)){
-                  const val=type==='password' ? '' : clean(el.value||'').slice(0,500);
-                  out.push({k:'INPUT', name, type, val, ph, req});
-                } else if(['checkbox','radio'].includes(type)){
-                  out.push({k:'TOGGLE', name, type, checked:el.checked?1:0, val:clean(el.value||'on').slice(0,200)});
-                } else if(type==='hidden'){
-                  out.push({k:'HIDDEN', name, val:clean(el.value||'').slice(0,500)});
-                }
-              }
-              if(out.length>=300) break;
-            }
-            return out;
-          });
-        }catch(_e){}
-        let render='RENDER\nURL|'+String(finalUrl||href).replace(/[\r\n|]/g,' ').slice(0,1000)+'\n';
-        if(safe) render+='TITLE|'+safe+'\n';
-        for(const r of (rows||[])){
-          if(r.k==='TEXT') render+='TEXT|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,500)+'\n';
-          else if(r.k==='LINK') render+='LINK|'+String(r.h||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,200)+'\n';
-          else if(r.k==='IMG') render+='IMG|'+String(r.h||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.v||'').replace(/\|/g,' ').replace(/[\r\n]/g,' ').slice(0,200)+'\n';
-          else if(r.k==='INPUT') render+='INPUT|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.type||'text').replace(/[\r\n|]/g,' ').slice(0,32)+'|'+String(r.val||'').replace(/[\r\n|]/g,' ').slice(0,500)+'|'+String(r.ph||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+(r.req?1:0)+'\n';
-          else if(r.k==='TOGGLE') render+='INPUT|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.type||'checkbox').replace(/[\r\n|]/g,' ').slice(0,32)+'|'+(r.checked?'checked':'')+'|'+String(r.val||'on').replace(/[\r\n|]/g,' ').slice(0,200)+'\n';
-          else if(r.k==='HIDDEN') render+='HIDDEN|'+String(r.name||'').replace(/[\r\n|]/g,' ').slice(0,200)+'|'+String(r.val||'').replace(/[\r\n|]/g,' ').slice(0,500)+'\n';
-          else if(r.k==='BUTTON') render+='BUTTON|'+String(r.action||'').replace(/[\r\n|]/g,' ').slice(0,1000)+'|'+String(r.method||'get').replace(/[\r\n|]/g,' ').slice(0,16)+'|'+String(r.v||'Submit').replace(/[\r\n|]/g,' ').slice(0,200)+'\n';
-          if(render.length>60000) break;
-        }
-        sendFrame(render);
-      }catch(_e){}
+      await emitRender();
     } else {
       await page.setRequestInterception(true);
       page.on('request', async (r)=>{
@@ -273,6 +278,25 @@ async function handleFrame(frame){
     let pageJs='';
     try{ if(pageJsPath && fs.existsSync(pageJsPath)) pageJs=fs.readFileSync(pageJsPath,'utf8'); else pageJs=pageJsPath; }catch(_e){ pageJs=''; }
     await doLoad(url, '', pageJs, method, postBody, multipartSpec);
+  } else if(frame.startsWith('EVENT\n')){
+    const parts=frame.split('\n');
+    const selector=parts[1]||'';
+    const type=(parts[2]||'click').trim().toLowerCase();
+    try{
+      if(page && selector){
+        if(type==='click'){
+          try{ await page.click(selector, {timeout:2000}); }
+          catch(_e){ await page.evaluate((sel)=>{ const el=document.querySelector(sel); if(el) el.click(); }, selector); }
+        } else if(type==='input' || type==='change'){
+          const val=parts.slice(3).join('\n');
+          try{ await page.focus(selector); await page.click(selector, {clickCount:3}); await page.keyboard.type(String(val)); }
+          catch(_e){ await page.evaluate((sel,v)=>{ const el=document.querySelector(sel); if(!el) return; el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }, selector, String(val)); }
+        }
+      }
+    }catch(e){ clog('DBG|EVENT.err|'+String(e&&e.message||e)); }
+    await new Promise(r=>setTimeout(r,300));
+    await emitRender();
+    sendStatus('ok');
   } else if(frame.startsWith('EVAL\n')){
     await doEval(frame.slice(5));
   } else if(frame.trim()==='QUIT'){
