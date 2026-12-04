@@ -413,6 +413,7 @@ async function handleFrame(frame){
     try{
       if(page && selector){
         if(type==='click'){
+          const beforePage = page;
           const beforeUrl = (()=>{ try{ return page.url(); }catch(_e){ return ''; } })();
           const navP = page.waitForNavigation({waitUntil:'domcontentloaded', timeout:4000}).catch(()=>null);
           let clicked=false;
@@ -433,10 +434,16 @@ async function handleFrame(frame){
             try{ clicked = await page.evaluate((sel)=>{ const t=String(sel||'').toLowerCase(); const nodes=Array.from(document.querySelectorAll('a,button,input,[role="button"],[onclick]')); for(const n of nodes){ const txt=(n.innerText||n.value||n.getAttribute('aria-label')||'').trim().toLowerCase(); if(txt && (txt===t || txt.includes(t))) { n.click(); return true; } } return false; }, selector); }catch(_e){}
           }
           await new Promise(r=>setTimeout(r,300));
-          const afterUrl = (()=>{ try{ return page.url(); }catch(_e){ return beforeUrl; } })();
-          const beforeBase = String(beforeUrl||'').replace(/#.*$/,'');
-          const afterBase = String(afterUrl||'').replace(/#.*$/,'');
-          if(afterUrl !== beforeUrl && afterBase !== beforeBase) { await navP; await new Promise(r=>setTimeout(r,200)); }
+          if(page !== beforePage){
+            // Popup switched active page; give it a moment to settle.
+            try{ await page.waitForNavigation({waitUntil:'domcontentloaded', timeout:1500}); }catch(_e){}
+            await new Promise(r=>setTimeout(r,300));
+          } else {
+            const afterUrl = (()=>{ try{ return page.url(); }catch(_e){ return beforeUrl; } })();
+            const beforeBase = String(beforeUrl||'').replace(/#.*$/,'');
+            const afterBase = String(afterUrl||'').replace(/#.*$/,'');
+            if(afterUrl !== beforeUrl && afterBase !== beforeBase) { await navP; await new Promise(r=>setTimeout(r,200)); }
+          }
         } else if(type==='input' || type==='change'){
           const val=parts.slice(3).join('\n');
           let done=false;
