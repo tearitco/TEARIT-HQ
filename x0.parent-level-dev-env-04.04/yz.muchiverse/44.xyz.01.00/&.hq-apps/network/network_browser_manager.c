@@ -2931,7 +2931,7 @@ static int worker_type(const char *txt) {
  * for its reply, so the RENDER rows captured here are the POST-event ones.
  * worker_send_event() only writes the request; without this pump the caller
  * would merge the previous page's rows and the click would look like a no-op. */
-static int worker_event(const char *selector, const char *type) {
+static int worker_event(const char *selector, const char *type, const char *value) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
     /* Browser-owned chrome worker: if current page wasn't loaded in this worker,
@@ -2948,9 +2948,15 @@ static int worker_event(const char *selector, const char *type) {
         (void)merge_render_rows();
         snprintf(g_browser_worker_loaded_url, sizeof(g_browser_worker_loaded_url), "%s", g_current_url);
     }
-    char payload[4096];
-    int n = snprintf(payload, sizeof(payload), "EVENT\n%s\n%s",
+    char payload[8192];
+    int n;
+    if (value && *value)
+        n = snprintf(payload, sizeof(payload), "EVENT\n%s\n%s\n%s",
+                     selector ? selector : "", type && *type ? type : "click", value);
+    else
+        n = snprintf(payload, sizeof(payload), "EVENT\n%s\n%s",
                      selector ? selector : "", type && *type ? type : "click");
+    if (n < 0 || (size_t)n >= sizeof(payload)) return 0;
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
     return worker_pump_reply(WORKER_LOAD_QUIET_MS);
 }
@@ -5550,12 +5556,18 @@ static void handle_request(void) {
         char *sel = line + 6;
         char *colon = strchr(sel, ':');
         char type[32] = "click";
+        const char *value = NULL;
         if (colon) {
             *colon = 0;
+            char *vcolon = strchr(colon + 1, ':');
+            if (vcolon) {
+                *vcolon = 0;
+                value = vcolon + 1;
+            }
             snprintf(type, sizeof(type), "%s", colon + 1);
             if (!type[0]) snprintf(type, sizeof(type), "click");
         }
-        if (worker_event(sel, type)) {
+        if (worker_event(sel, type, value)) {
             publish_status("ready");
             (void)merge_render_rows();
             write_ui_projection();
