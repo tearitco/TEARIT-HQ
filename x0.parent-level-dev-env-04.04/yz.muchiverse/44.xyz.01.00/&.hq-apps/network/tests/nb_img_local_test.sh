@@ -102,6 +102,64 @@ else
   fail "alt text missing from page.state"
 fi
 
+# ---- HTTP case (local throwaway server, no external net) -------------
+note "== HTTP image fetch =="
+command -v python3 >/dev/null || { echo "SKIP: python3 missing for http case"; echo "nb_img_local_test.sh PASS"; exit 0; }
+cat > "$WORK/server.py" <<'PY'
+import http.server, socketserver, os, sys
+ROOT = sys.argv[2] if len(sys.argv) > 2 else '.'
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def translate_path(self, path):
+        name = path.split('?',1)[0].split('#',1)[0].lstrip('/')
+        if not name: name = 'index.html'
+        return os.path.join(ROOT, name)
+socketserver.TCPServer.allow_reuse_address = True
+with socketserver.TCPServer(("127.0.0.1", 0), H) as httpd:
+    print(httpd.server_address[1], flush=True)
+    httpd.serve_forever()
+PY
+cp "$WORK/pix.png" "$WORK/pix2.png"
+cat > "$WORK/page2.html" <<HTML
+<html><head><title>ImgHttp</title></head>
+<body><p>hbefore</p><img src="/pix2.png" alt="httpix"><p>hafter</p></body></html>
+HTML
+python3 "$WORK/server.py" 0 "$WORK" > "$WORK/port.txt" 2>"$WORK/server.err" &
+SPID=$!; KILLPIDS="$KILLPIDS $SPID"
+PORT=""
+for _ in $(seq 1 40); do PORT="$(head -1 "$WORK/port.txt" 2>/dev/null)"; [ -n "$PORT" ] && break; sleep 0.25; done
+[ -n "$PORT" ] || { fail "http test server never reported a port"; PORT=""; }
+
+if [ -n "$PORT" ]; then
+  printf 'go:http://127.0.0.1:%s/page2.html\n' "$PORT" > "$REQ"
+  ok=0
+  for _ in $(seq 1 80); do
+    if grep -q "^URL|http://127.0.0.1:${PORT}/page2.html$" "$PF" 2>/dev/null \
+       && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok=1; break; fi
+    sleep 0.5
+  done
+  if [ "$ok" != "1" ]; then
+    fail "http image page did not become ready"
+  else
+    grep '^IMG|' "$PF" || true
+    if grep -q '^IMG|.*/#.desktop/nb_sprites/m[0-9][0-9]*|' "$PF" 2>/dev/null; then
+      note "PASS: http image became sprite-backed IMG row"
+    else
+      fail "http image not sprite-backed"
+    fi
+    if ls "$S"/#.desktop/nb_sprites/m*/sprite.csv >/dev/null 2>&1; then
+      note "PASS: sprite.csv exists after http image"
+    else
+      fail "no sprite.csv after http image"
+    fi
+    if grep -q 'httpix' "$PF" 2>/dev/null; then
+      note "PASS: http image alt text present"
+    else
+      fail "http image alt text missing"
+    fi
+  fi
+fi
+
 if [ "$FAIL" -eq 0 ]; then
   echo "nb_img_local_test.sh PASS"
   exit 0
