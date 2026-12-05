@@ -350,6 +350,32 @@ else
   fi
 fi
 
+# ---- VID2 lazy source/data-src (local) -------------------------------
+note "== VID2 lazy video source =="
+cat > "$WORK/page8.html" <<HTML
+<html><head><title>Vid2</title></head>
+<body>
+<video poster="file://$WORK/pix.png"><source data-src="file://$WORK/nope2.mp4"></video>
+</body></html>
+HTML
+printf 'go:file://%s\n' "$WORK/page8.html" > "$REQ"
+ok=0
+for _ in $(seq 1 80); do
+  if grep -q "^URL|file://$WORK/page8.html$" "$PF" 2>/dev/null \
+     && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok=1; break; fi
+  sleep 0.5
+done
+if [ "$ok" != "1" ]; then
+  fail "VID2 page did not become ready"
+else
+  grep '^VIDEO|' "$PF" || true
+  if grep -q '^VIDEO|.*/#.desktop/nb_sprites/m[0-9][0-9]*|.*nope2.mp4|video' "$PF" 2>/dev/null; then
+    note "PASS: lazy video source produced VIDEO row"
+  else
+    fail "lazy video source missing VIDEO row/action URL"
+  fi
+fi
+
 if [ "$FAIL" -eq 0 ]; then
   echo "nb_img_local_test.sh PASS"
   exit 0
