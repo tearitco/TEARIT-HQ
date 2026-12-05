@@ -2263,6 +2263,85 @@ static int write_placeholder_sprite(const char *out_dir) {
     return stat(csv_path, &st) == 0 && st.st_size > 20;
 }
 
+static void append_css_bg_media(const char *html, const char *page_url) {
+    if (!html || !page_url) return;
+    FILE *pf = fopen(g_page_state_path, "a");
+    if (!pf) return;
+    const char *p = html;
+    /* inline <style> blocks */
+    while (p && *p) {
+        const char *tag = strcasestr_local(p, "<style");
+        if (!tag) break;
+        if (tag[6] != '>' && tag[6] != ' ' && tag[6] != '\t' && tag[6] != '\n' && tag[6] != '/') { p = tag + 6; continue; }
+        const char *gt = strchr(tag, '>'); if (!gt) break;
+        const char *close = strcasestr_local(gt, "</style>"); if (!close) break;
+        const char *body = gt + 1;
+        for (const char *u = body; u + 4 < close; u++) {
+            if (strncasecmp(u, "url(", 4) != 0) continue;
+            const char *back = u; int found = 0;
+            for (int k = 0; k < 120 && back > body; k++, back--) { if (strncasecmp(back, "background", 10) == 0) { found = 1; break; } if (*back == ';' || *back == '{' || *back == '}') break; }
+            if (!found) continue;
+            const char *v = u + 4; while (v < close && (*v == ' ' || *v == '\t' || *v == '"' || *v == '\'')) v++;
+            char burl[PATH_BUF] = ""; size_t bi = 0; while (v < close && *v != ')' && *v != '"' && *v != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
+            if (!burl[0] || strncasecmp(burl, "javascript:", 11) == 0) continue;
+            if (strncasecmp(burl, "data:", 5) == 0 && strncasecmp(burl, "data:image/", 11) != 0) continue;
+            char resolved[PATH_BUF]; if (strncasecmp(burl, "data:", 5) == 0) snprintf(resolved, sizeof(resolved), "%s", burl); else resolve_url(page_url, burl, resolved, sizeof(resolved));
+            if (!img_url_is_furniture(resolved)) fprintf(pf, "MEDIA|I|%s|\n", resolved);
+        }
+        p = close + 8;
+    }
+    /* linked stylesheets */
+    p = html;
+    int n_link = 0;
+    while (p && *p && n_link < 4) {
+        const char *tag = strcasestr_local(p, "<link"); if (!tag) break;
+        if (tag[5] != '>' && tag[5] != ' ' && tag[5] != '\t' && tag[5] != '\n' && tag[5] != '/') { p = tag + 5; continue; }
+        const char *gt = strchr(tag, '>'); if (!gt) break;
+        const char *rel = strcasestr_local(tag, "rel="); if (!(rel && rel < gt)) { p = gt + 1; continue; }
+        const char *rv = rel + 4; char q = 0; if (*rv == '"' || *rv == '\'') { q = *rv; rv++; }
+        const char *rvend = rv; if (q) { while (*rvend && *rvend != q) rvend++; } else { while (*rvend && !isspace((unsigned char)*rvend) && *rvend != '>') rvend++; }
+        char relv[64]; size_t rn = (size_t)(rvend-rv); if (rn >= sizeof(relv)) rn = sizeof(relv)-1; memcpy(relv,rv,rn); relv[rn]=0;
+        if (!strcasestr_local(relv, "stylesheet")) { p = gt + 1; continue; }
+        const char *href = strcasestr_local(tag, "href="); if (!(href && href < gt)) { p = gt + 1; continue; }
+        const char *hv = href + 5; q = 0; if (*hv == '"' || *hv == '\'') { q = *hv; hv++; }
+        const char *hvend = hv; if (q) { while (*hvend && *hvend != q) hvend++; } else { while (*hvend && !isspace((unsigned char)*hvend) && *hvend != '>') hvend++; }
+        char hs[PATH_BUF]; size_t hn = (size_t)(hvend-hv); if (hn >= sizeof(hs)) hn = sizeof(hs)-1; memcpy(hs,hv,hn); hs[hn]=0; html_decode_entities(hs);
+        char resolved[PATH_BUF]; resolve_url(page_url, hs, resolved, sizeof(resolved));
+        char *css = NULL; size_t cap=0,len=0;
+        const char *local = resolved; if (strncmp(local,"file://",7)==0) local += 7;
+        if (local[0] == '/') {
+            FILE *cf = fopen(local,"rb"); if (cf) { int ch; while ((ch=fgetc(cf))!=EOF){ if(len+2>cap){size_t nc=cap?cap*2:4096; char *nb=(char*)realloc(css,nc); if(!nb) break; css=nb; cap=nc;} css[len++]=(char)ch;} if(css) css[len]=0; fclose(cf);} 
+        } else {
+            char tmp[PATH_BUF]; snprintf(tmp, sizeof(tmp), "%s/.nb_cssbg_%d.css", g_media_root[0]?g_media_root:"/tmp", n_link);
+            mkdir_p_local(g_media_root[0]?g_media_root:"/tmp");
+            char cfg[PATH_BUF]; snprintf(cfg,sizeof(cfg),"%s.cfg",tmp); FILE *uf=fopen(cfg,"w");
+            if (uf) { fprintf(uf,"url = \""); for(const char *u2=resolved;*u2;u2++){ if(*u2=='"'||*u2=='\\') fputc('\\',uf); fputc(*u2,uf);} fprintf(uf,"\"\n"); fclose(uf);
+                char cmd[PATH_BUF*2]; snprintf(cmd,sizeof(cmd),"curl -sL --max-time 8 -A 'Mozilla/5.0' -o '%s' -K '%s'", tmp, cfg);
+                if (system(cmd)==0) { FILE *cf=fopen(tmp,"rb"); if(cf){ int ch; while((ch=fgetc(cf))!=EOF){ if(len+2>cap){size_t nc=cap?cap*2:4096; char *nb=(char*)realloc(css,nc); if(!nb) break; css=nb; cap=nc;} css[len++]=(char)ch;} if(css) css[len]=0; fclose(cf);} }
+                unlink(tmp); unlink(cfg);
+            }
+        }
+        if (css) {
+            for (const char *u = css; *u; u++) {
+                if (strncasecmp(u, "url(", 4) != 0) continue;
+                const char *back = u; int found = 0;
+                for (int k = 0; k < 120 && back > css; k++, back--) { if (strncasecmp(back, "background", 10) == 0) { found = 1; break; } if (*back == ';' || *back == '{' || *back == '}') break; }
+                if (!found) continue;
+                const char *v = u + 4; while (*v == ' ' || *v == '\t' || *v == '"' || *v == '\'') v++;
+                char burl[PATH_BUF] = ""; size_t bi = 0; while (*v && *v != ')' && *v != '"' && *v != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
+                if (!burl[0] || strncasecmp(burl, "javascript:", 11) == 0) continue;
+                if (strncasecmp(burl, "data:", 5) == 0 && strncasecmp(burl, "data:image/", 11) != 0) continue;
+                char r2[PATH_BUF]; if (strncasecmp(burl, "data:", 5) == 0) snprintf(r2, sizeof(r2), "%s", burl); else resolve_url(resolved, burl, r2, sizeof(r2));
+                if (!img_url_is_furniture(r2)) fprintf(pf, "MEDIA|I|%s|\n", r2);
+            }
+            free(css);
+        }
+        n_link++;
+        p = gt + 1;
+    }
+    fclose(pf);
+}
+
 static void collect_page_media(const char *html, const char *page_url) {
     (void)html; (void)page_url;
     if (!g_media_op_path[0]) return;
@@ -3257,7 +3336,6 @@ static void run_page_scripts(const char *html, const char *url, const char *titl
         collect_styles(html, url, sf);
         fclose(sf);
     }
-
     /* NB-JS worker authoritative: LOAD the page into the resident worker
      * and, when it reports RENDER rows, overlay them onto page.state.txt
      * (document.title=, el.textContent=, appendChild, ...). The legacy
@@ -5459,6 +5537,7 @@ static void do_fetch(const char *url_in, int record_history) {
             fclose(outy);
             if (yt_ok) {
                 atomic_commit(g_page_state_path, tmpy);
+                append_css_bg_media(html, url);
                 collect_page_media(html, url);
                 video_start_if_page_has_video();
                 goto do_fetch_publish_done;
@@ -5508,6 +5587,7 @@ static void do_fetch(const char *url_in, int record_history) {
             fclose(tf);
         }
         run_page_scripts(html, url, title);
+        append_css_bg_media(html, url);
         collect_page_media(html, url);
         video_start_if_page_has_video();
     }

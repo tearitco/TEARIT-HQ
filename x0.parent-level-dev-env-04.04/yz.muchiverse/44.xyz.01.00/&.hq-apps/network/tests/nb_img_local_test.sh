@@ -402,6 +402,34 @@ else
   fi
 fi
 
+# ---- IMG6 external stylesheet background-image (local) ----------------
+note "== IMG6 external stylesheet background-image =="
+cat > "$WORK/style6.css" <<CSS
+.hero2{background-image:url('pix.png');width:64px;height:64px}
+CSS
+cat > "$WORK/page10.html" <<HTML
+<html><head><title>Img6</title>
+<link rel="stylesheet" href="file://$WORK/style6.css">
+</head><body><div class="hero2">hero2</div></body></html>
+HTML
+printf 'go:file://%s\n' "$WORK/page10.html" > "$REQ"
+ok=0
+for _ in $(seq 1 80); do
+  if grep -q "^URL|file://$WORK/page10.html$" "$PF" 2>/dev/null \
+     && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok=1; break; fi
+  sleep 0.5
+done
+if [ "$ok" != "1" ]; then
+  fail "IMG6 page did not become ready"
+else
+  grep '^IMG|' "$PF" || true
+  if grep -q '^IMG|.*/#.desktop/nb_sprites/m[0-9][0-9]*|' "$PF" 2>/dev/null; then
+    note "PASS: external stylesheet background-image produced sprite IMG row"
+  else
+    fail "external stylesheet background-image missing sprite IMG row"
+  fi
+fi
+
 if [ "$FAIL" -eq 0 ]; then
   echo "nb_img_local_test.sh PASS"
   exit 0
