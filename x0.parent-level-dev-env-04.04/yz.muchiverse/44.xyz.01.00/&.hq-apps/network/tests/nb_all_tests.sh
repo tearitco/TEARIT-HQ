@@ -325,6 +325,9 @@ echo
 echo "########## G1.6 canvas liveness (>= 2 distinct PNGs in 5 s)"
 sh "$HERE/nb_canvas_test.sh" || RC=1
 
+echo "########## IMG1 local <img> -> sprite end-to-end (scratch manager)"
+sh "$HERE/nb_img_local_test.sh" || RC=1
+
 echo
 echo "########## G1.2 rAF loop (>= 10 fps for 3 s, no CPU runaway)"
 sh "$HERE/nb_raf_test.sh" || RC=1

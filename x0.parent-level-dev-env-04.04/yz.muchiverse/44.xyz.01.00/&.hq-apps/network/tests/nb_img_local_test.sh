@@ -1,0 +1,114 @@
+#!/bin/bash
+# nb_img_local_test.sh - IMG1 local image end-to-end (red/green).
+#
+# Contract: a local <img src="file://..."> in a local HTML page becomes a
+# visible sprite-backed IMG row in page.state (manager media pipeline decodes
+# it into #.desktop/nb_sprites/mN/sprite.csv) and the projection references it.
+# No network. Runs against a scratch house.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PKG="$(cd "$HERE/.." && pwd)"
+MANAGER="$PKG/+x/network_browser_manager.+x"
+MEDIA="$PKG/ops/+x/nb_media_to_sprite.+x"
+WORK=/tmp/nb_img_local_test
+FAIL=0
+fail() { echo "FAIL: $*"; FAIL=1; }
+note() { printf '%s\n' "$*"; }
+[ -x "$MANAGER" ] || { echo "FAIL: manager not built ($MANAGER)"; exit 1; }
+[ -x "$MEDIA" ] || { echo "FAIL: media op not built ($MEDIA)"; exit 1; }
+
+KILLPIDS=""
+cleanup() { for p in $KILLPIDS; do kill "$p" 2>/dev/null; done; }
+trap cleanup EXIT INT TERM
+
+rm -rf "$WORK"; mkdir -p "$WORK"
+S="$WORK/house"; mkdir -p "$S/#.desktop" "$S/&.hq-apps/network/tmp" "$S/&.hq-apps/network/ops/+x"
+# manager expects media op at <package_dir>/ops/+x/nb_media_to_sprite.+x
+cp "$MEDIA" "$S/&.hq-apps/network/ops/+x/nb_media_to_sprite.+x"
+chmod +x "$S/&.hq-apps/network/ops/+x/nb_media_to_sprite.+x"
+# provide the package dir structure the manager resolves from house
+mkdir -p "$S/&.hq-apps/network"
+ln -s "$PKG/ops" "$S/&.hq-apps/network/ops_real" 2>/dev/null || true
+
+UI="$S/#.desktop/network-browser-hq_ui.txt"
+REQ="$S/#.desktop/network_browser_request.txt"
+PF="$S/#.desktop/network_browser_page.state.txt"
+
+# local fixture image (repo PNG) + local HTML page
+IMG_SRC="$PKG/../_.monads/_.cursword/entities/cursword/anim/frame_01.png"
+[ -f "$IMG_SRC" ] || IMG_SRC="$PKG/../../_.monads/_.cursword/entities/cursword/anim/frame_01.png"
+[ -f "$IMG_SRC" ] || { echo "FAIL: fixture png missing"; exit 1; }
+cp "$IMG_SRC" "$WORK/pix.png"
+cat > "$WORK/page.html" <<HTML
+<html><head><title>ImgLocal</title></head>
+<body><p>before</p><img src="file://$WORK/pix.png" alt="pix"><p>after</p></body></html>
+HTML
+
+# start manager on scratch house (ui mode, like download test)
+"$MANAGER" "$S" "$PKG" ui >/tmp/nb_img_local_manager.out 2>&1 &
+MPID=$!; KILLPIDS="$KILLPIDS $MPID"
+
+# wait for manager to come up
+for _ in $(seq 1 80); do grep -q 'status=' "$UI" 2>/dev/null && break; sleep 0.25; done
+grep -q 'status=' "$UI" 2>/dev/null || { echo "FAIL: manager did not start (no ui status)"; tail -30 /tmp/nb_img_local_manager.out; exit 1; }
+
+# navigate to local page
+printf 'go:file://%s\n' "$WORK/page.html" > "$REQ"
+ok=0
+for _ in $(seq 1 60); do
+  if grep -q "^URL|file://$WORK/page.html$" "$PF" 2>/dev/null \
+     && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok=1; break; fi
+  sleep 0.5
+done
+[ "$ok" = "1" ] || { echo "FAIL: page did not become ready"; echo "--- ui ---"; tail -20 "$UI"; echo "--- state ---"; tail -40 "$PF"; echo "--- mgr ---"; tail -30 /tmp/nb_img_local_manager.out; exit 1; }
+
+note "== page.state IMG rows =="
+grep '^IMG|' "$PF" || true
+grep '^MEDIA|' "$PF" || true
+
+# Assert: a sprite-backed IMG row exists (manager converted media to sprite dir)
+if grep -q '^IMG|.*/#.desktop/nb_sprites/m[0-9][0-9]*|' "$PF" 2>/dev/null; then
+  note "PASS: sprite-backed IMG row present"
+else
+  # also accept decoded/local sprite path form
+  if grep -q '^IMG|.*sprite.*|pix' "$PF" 2>/dev/null; then
+    note "PASS: IMG row present (sprite path)"
+  else
+    fail "no sprite-backed IMG row in page.state"
+  fi
+fi
+
+# Assert: sprite.csv was actually produced
+SPRITE="$(ls "$S"/#.desktop/nb_sprites/m*/sprite.csv 2>/dev/null | head -1)"
+if [ -n "$SPRITE" ] && [ -f "$SPRITE" ]; then
+  note "PASS: sprite.csv exists: $SPRITE"
+else
+  fail "no sprite.csv produced under $S/#.desktop/nb_sprites/"
+fi
+
+# Assert: projection references the sprite (ui mode writes ui.txt; chtpm mode writes .chtpm)
+if grep -q '_sprite=' "$UI" 2>/dev/null; then
+  note "PASS: ui projection contains sprite reference"
+elif [ -f "$S/&.hq-apps/network/network-browser-hq.chtpm" ] && grep -q 'sprite=' "$S/&.hq-apps/network/network-browser-hq.chtpm"; then
+  note "PASS: chtpm projection contains sprite reference"
+else
+  fail "projection missing sprite reference"
+fi
+
+# Assert: alt/label survived
+if grep -q 'pix' "$PF" 2>/dev/null; then
+  note "PASS: alt text present"
+else
+  fail "alt text missing from page.state"
+fi
+
+if [ "$FAIL" -eq 0 ]; then
+  echo "nb_img_local_test.sh PASS"
+  exit 0
+else
+  echo "--- status ---"; tail -20 "$UI" 2>/dev/null || true
+  echo "--- state ---"; tail -60 "$PF" 2>/dev/null || true
+  echo "--- mgr ---"; tail -40 /tmp/nb_img_local_manager.out 2>/dev/null || true
+  echo "nb_img_local_test.sh FAIL"
+  exit 1
+fi
