@@ -245,6 +245,11 @@ else
   else
     fail "ui projection missing video item"
   fi
+  if grep -q "c_[0-9]*_action=.*ffplay" "$UI" 2>/dev/null; then
+    note "PASS: ui projection wires ffplay action"
+  else
+    fail "ui projection missing ffplay action"
+  fi
 fi
 
 if [ "$FAIL" -eq 0 ]; then
