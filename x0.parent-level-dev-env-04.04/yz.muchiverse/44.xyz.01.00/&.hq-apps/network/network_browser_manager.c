@@ -1475,7 +1475,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                 }
                 const char *po = NULL;
                 for (const char *a = p; a + 7 < tag_end; a++) {
-                    if (strncasecmp(a, "poster=", 7) == 0 && (a == p || isspace((unsigned char)a[-1]) || a[-1]=='"' || a[-1]==''')) { po = a; break; }
+                    if (strncasecmp(a, "poster=", 7) == 0 && (a == p || isspace((unsigned char)a[-1]) || a[-1]=='"' || a[-1]=='\'')) { po = a; break; }
                     if (strncasecmp(a, "data-poster=", 12) == 0) { po = a + 5; break; }
                 }
                 if (po && po < tag_end) {
@@ -1500,7 +1500,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                         const char *sv = NULL;
                         if (se) {
                             for (const char *a = src_tag; a + 4 < se; a++) {
-                                if (strncasecmp(a, "src=", 4) == 0 && (a == src_tag || isspace((unsigned char)a[-1]) || a[-1] == '"' || a[-1] == ''' || a[-1] == '<')) { sv = a; break; }
+                                if (strncasecmp(a, "src=", 4) == 0 && (a == src_tag || isspace((unsigned char)a[-1]) || a[-1] == '"' || a[-1] == '\'' || a[-1] == '<')) { sv = a; break; }
                                 if (strncasecmp(a, "data-src=", 9) == 0) { sv = a + 5; break; } /* points to src= within data-src= */
                             }
                         }
@@ -2803,14 +2803,23 @@ static int g_worker_pb = -1;
 static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
     if (g_worker_fd < 0) return 0;
     if (g_worker_pb < 0) {
-        struct pollfd p = { g_worker_fd, POLLIN, 0 };
-        int pr = poll(&p, 1, timeout_ms);
+        struct pollfd pfd = { g_worker_fd, POLLIN, 0 };
+        int pr;
+        for (;;) {
+            pr = poll(&pfd, 1, timeout_ms);
+            if (pr < 0 && errno == EINTR) continue;
+            break;
+        }
         if (pr <= 0) return 0;   /* worker stalled: caller closes + respawns */
     }
     char lb[16]; size_t i = 0; char c;
     for (;;) {
         if (g_worker_pb >= 0) { c = (char)g_worker_pb; g_worker_pb = -1; }
-        else if (read(g_worker_fd, &c, 1) != 1) break;
+        else {
+            ssize_t rr = read(g_worker_fd, &c, 1);
+            if (rr < 0 && errno == EINTR) continue;
+            if (rr != 1) break;
+        }
         if (c == '\n') break;
         if (i < sizeof(lb) - 1) lb[i++] = c;
     }
@@ -2820,6 +2829,7 @@ static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
     size_t got = 0;
     while (got < (size_t)n) {
         ssize_t r = read(g_worker_fd, out + got, (size_t)n - got);
+        if (r < 0 && errno == EINTR) continue;
         if (r <= 0) return 0;
         got += (size_t)r;
     }
@@ -2830,9 +2840,13 @@ static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
      * Use a short timeout; push back any non-newline byte. */
     {
         struct pollfd q = { g_worker_fd, POLLIN, 0 };
-        int qr = poll(&q, 1, 100);
-        if (qr > 0 && read(g_worker_fd, &c, 1) == 1 && c != '\n')
-            g_worker_pb = (unsigned char)c;
+        int qr;
+        for (;;) { qr = poll(&q, 1, 100); if (qr < 0 && errno == EINTR) continue; break; }
+        if (qr > 0) {
+            ssize_t rr2;
+            for (;;) { rr2 = read(g_worker_fd, &c, 1); if (rr2 < 0 && errno == EINTR) continue; break; }
+            if (rr2 == 1 && c != '\n') g_worker_pb = (unsigned char)c;
+        }
     }
     if (getenv("NBW_FRAME_DEBUG")) {
         char kind[24]; size_t k = 0;

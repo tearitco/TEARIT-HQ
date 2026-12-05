@@ -293,6 +293,11 @@ async function doLoad(url, html, pagejs, method, postBody, multipartSpec){
       await new Promise(r=>setTimeout(r,2000));
       await exportCookies();
       await emitRender();
+      // Send STATUS immediately after RENDER. Post-render page calls (title/cookies)
+      // can hang on some browser-owned pages and block the manager waiting for STATUS.
+      sendStatus('ok');
+      try{ title = await Promise.race([page.title().catch(()=>''), new Promise(r=>setTimeout(()=>r(title||''), 3000))]); }catch(_e){}
+      return;
     } else {
       await page.setRequestInterception(true);
       page.on('request', async (r)=>{
@@ -312,7 +317,7 @@ async function doLoad(url, html, pagejs, method, postBody, multipartSpec){
       if(pagejs && String(pagejs).trim()) { try{ await page.evaluate(String(pagejs)); }catch(e){ clog('DBG|pagejs.err|'+String(e&&e.message||e)); } }
     }
     await exportCookies();
-    title = await page.title().catch(()=>'');
+    try{ title = await Promise.race([page.title().catch(()=>''), new Promise(r=>setTimeout(()=>r(title||''), 3000))]); }catch(_e){}
   } catch(e){ clog('DBG|load.err|'+String(e&&e.message||e)); }
   sendStatus('ok');
 }
