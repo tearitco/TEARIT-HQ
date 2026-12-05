@@ -1345,6 +1345,34 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                     memcpy(alt, v, n); alt[n] = 0;
                     html_decode_entities(alt); collapse_ws(alt);
                 }
+                if (!src[0]) {
+                    /* lazy/srcset fallbacks */
+                    const char *attrs[] = {"data-src=", "data-lazy-src=", "data-original=", "srcset=", "data-srcset=", NULL};
+                    for (int ai = 0; attrs[ai] && !src[0]; ai++) {
+                        const char *kv = strcasestr_local(p, attrs[ai]);
+                        if (!kv || kv >= tag_end) continue;
+                        const char *v = kv + strlen(attrs[ai]);
+                        char q = 0; if (*v == '"' || *v == '\'') { q = *v; v++; }
+                        const char *vend = v;
+                        if (q) { while (*vend && *vend != q) vend++; }
+                        else { while (*vend && !isspace((unsigned char)*vend) && *vend != '>') vend++; }
+                        char raw[PATH_BUF] = "";
+                        size_t n = (size_t)(vend - v); if (n >= sizeof(raw)) n = sizeof(raw) - 1;
+                        memcpy(raw, v, n); raw[n] = 0;
+                        html_decode_entities(raw);
+                        char *pick = raw;
+                        if (strstr(attrs[ai], "srcset")) {
+                            /* pick last candidate URL */
+                            char *last = raw;
+                            for (char *c = raw; *c; c++) if (*c == ',') last = c + 1;
+                            while (*last == ' ' || *last == '\t') last++;
+                            pick = last;
+                            char *sp = pick; while (*sp && *sp != ' ' && *sp != '\t') sp++; *sp = 0;
+                        }
+                        while (*pick == ' ' || *pick == '\t') pick++;
+                        if (*pick) snprintf(src, sizeof(src), "%s", pick);
+                    }
+                }
                 if (src[0] && strncasecmp(src, "javascript:", 11) != 0 &&
                     (strncasecmp(src, "data:", 5) != 0 || strncasecmp(src, "data:image/", 11) == 0)) {
                     char resolved[PATH_BUF];

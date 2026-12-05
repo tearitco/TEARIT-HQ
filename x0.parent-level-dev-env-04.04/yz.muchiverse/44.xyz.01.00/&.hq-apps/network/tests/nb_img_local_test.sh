@@ -252,6 +252,51 @@ else
   fi
 fi
 
+# ---- IMG3 srcset/data-src/picture (local) ----------------------------
+note "== IMG3 srcset/data-src/picture =="
+cat > "$WORK/page5.html" <<HTML
+<html><head><title>Img3</title></head>
+<body>
+<p>s1</p><img srcset="file://$WORK/pix.png 1x, file://$WORK/pix3.png 2x" alt="srcsetimg">
+<p>s2</p><img data-src="file://$WORK/pix.png" alt="lazysrc">
+<p>s3</p><picture><source srcset="file://$WORK/pix3.png"><img src="file://$WORK/pix.png" alt="pictureimg"></picture>
+<p>s4</p>
+</body></html>
+HTML
+printf 'go:file://%s\n' "$WORK/page5.html" > "$REQ"
+ok=0
+for _ in $(seq 1 80); do
+  if grep -q "^URL|file://$WORK/page5.html$" "$PF" 2>/dev/null \
+     && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok=1; break; fi
+  sleep 0.5
+done
+if [ "$ok" != "1" ]; then
+  fail "IMG3 page did not become ready"
+else
+  grep '^IMG|' "$PF" || true
+  if grep -q 'srcsetimg' "$PF" 2>/dev/null; then
+    note "PASS: srcset image row present"
+  else
+    fail "srcset image missing"
+  fi
+  if grep -q 'lazysrc' "$PF" 2>/dev/null; then
+    note "PASS: data-src lazy image row present"
+  else
+    fail "data-src lazy image missing"
+  fi
+  if grep -q 'pictureimg' "$PF" 2>/dev/null; then
+    note "PASS: picture image row present"
+  else
+    fail "picture image missing"
+  fi
+  NIMG3=$(grep -c '^IMG|.*/#.desktop/nb_sprites/m[0-9][0-9]*|' "$PF" 2>/dev/null || echo 0)
+  if [ "$NIMG3" -ge 3 ]; then
+    note "PASS: IMG3 sprite-backed rows ($NIMG3)"
+  else
+    fail "expected >=3 sprite-backed IMG3 rows, got $NIMG3"
+  fi
+fi
+
 if [ "$FAIL" -eq 0 ]; then
   echo "nb_img_local_test.sh PASS"
   exit 0
