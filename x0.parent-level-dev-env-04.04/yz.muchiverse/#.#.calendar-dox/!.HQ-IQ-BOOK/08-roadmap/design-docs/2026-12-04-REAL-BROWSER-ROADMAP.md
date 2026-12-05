@@ -25,10 +25,13 @@ Primary references (read before changing scope):
 | G1/G2 core | gap plan marks G1 complete and G2.1/G2.2 closed (2026-10-14/17) | closed historically; keep regression gates green |
 | CF managed-challenge path | chrome worker (Puppeteer+Chromium) passes CF on Pexels trace; QuickJS does not | opt-in path exists, not default |
 | Default runtime | QuickJS worker remains default; chrome worker explicit/auto+allowlist | by design (see rollout evidence) |
+| YouTube watch (live, 2026-12-04) | scratch manager loaded `https://www.youtube.com/watch?v=jNQXAC9IVRw` (ready): title `Me at the zoo`, main `VIDEO` row + sprite + ffplay action, related thumbnail `IMG` sprite rows (`m1`..`m23`), text/metadata rows. Evidence: `/tmp/nb_yt/house/#.desktop/network-browser-hq_ui.txt` + `page.state.txt` | projected/parsed, **NOT** visually verified as "same as regular browser in window" |
 
 This baseline is "real browser engine progress", not "Chrome replacement".
 
 ## 2. Definition of "completely real browser"
+
+**Real goal (owner, 2026-12-04):** a page must show **in the NB window the same as a regular browser** (visible/rendered result the user sees), not merely "loaded" in page.state/projection/UI text rows. Projection/row evidence is useful for debugging, but it is not the acceptance criterion; the acceptance criterion is the rendered window.
 
 Use tiers. A tier is only claimed when its gate artifact exists.
 
@@ -102,12 +105,12 @@ Goal: make "green" unambiguous.
 Exit: K3 has no SKIP on prepared machine.
 
 ### Phase 1 - Images real (first visible "real browser" gap)
-Goal: common pages show images.
+Goal: common pages show images **in the rendered NB window** (same visible outcome as a regular browser for the supported case), not just as rows.
 - KPI IMG1: local fixture page with `<img src>` (png/jpg/svg/static) renders pixels in browser window; red-before-green harness.
 - KPI IMG2: remote http(s) image fixture (localhost server) renders with correct size/alt fallback.
 - KPI IMG3: file:// image resolves.
 - KPI IMG4: broken image shows deterministic fallback (no crash/hang).
-Evidence: screenshots/frame dumps + harness case.
+Evidence: screenshots/frame dumps + harness case. **A passing projection/row test is not enough for this phase's real goal.**
 
 ### Phase 2 - Layout/CSS for mainstream sites
 Goal: top content sites look structurally right.
@@ -172,3 +175,9 @@ Can claim "real browser" (Tier B/C) only when:
 - No orphan process / no unbounded runtime file growth / CPU guard quiet under normal browsing.
 
 Anything beyond that is Chrome-replacement work and must be tracked against R1-R4, not implied.
+
+## 8. Named real-site target (owner, 2026-12-04)
+
+- Real goal: pages such as YouTube must **show in the NB window the same as a regular browser** (visible rendered outcome). Projection/page.state/UI-row evidence is debugging evidence only.
+- 2026-12-04 live probe (scratch manager, explicit user request): `https://www.youtube.com/watch?v=jNQXAC9IVRw` loaded ready; page.state/UI showed title `Me at the zoo`, main `VIDEO` row + sprite + ffplay action, and related thumbnail `IMG` sprite rows (`m1`..`m23`), plus metadata/text. This proves fetch/parse/projection, **not** visual in-window parity.
+- Next proof required for YouTube: rendered NB window screenshot/frame dump showing the watch page content visibly (video/thumbnail/text layout) comparable to a regular browser for the supported subset.
