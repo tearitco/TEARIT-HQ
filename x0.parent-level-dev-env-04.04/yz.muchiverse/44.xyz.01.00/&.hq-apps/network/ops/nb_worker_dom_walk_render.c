@@ -55,6 +55,24 @@ static void dom_walk_render(const NbNode *n, int *titled, SB *b, int no_text) {
         char srcbuf[1024] = "", altbuf[1024] = "";
         snprintf(srcbuf, sizeof(srcbuf), "%s", img_get_src(n));
         snprintf(altbuf, sizeof(altbuf), "%s", nb_attr_get(n, "alt"));
+        if (!srcbuf[0]) {
+            const char *attrs[] = {"data-src", "data-lazy-src", "data-original", "srcset", "data-srcset", NULL};
+            for (int ai = 0; attrs[ai] && !srcbuf[0]; ai++) {
+                const char *v = nb_attr_get(n, attrs[ai]);
+                if (!v || !v[0]) continue;
+                char raw[1024] = ""; snprintf(raw, sizeof(raw), "%s", v);
+                char *pick = raw;
+                if (strstr(attrs[ai], "srcset")) {
+                    char *last = raw;
+                    for (char *c = raw; *c; c++) if (*c == ',') last = c + 1;
+                    while (*last == ' ' || *last == '\t') last++;
+                    pick = last;
+                    char *sp = pick; while (*sp && *sp != ' ' && *sp != '\t') sp++; *sp = 0;
+                }
+                while (*pick == ' ' || *pick == '\t') pick++;
+                if (*pick) snprintf(srcbuf, sizeof(srcbuf), "%s", pick);
+            }
+        }
         if (srcbuf[0]) {
             int dw = 0, dh = 0;
             if (!img_get_decoded(n, &dw, &dh) && srcbuf[0]) {
