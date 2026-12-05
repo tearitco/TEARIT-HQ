@@ -1,5 +1,11 @@
 # 02 — Architecture
 
+
+- `AGENT-TOOLBOX-AND-CONTROLS.md` — **start here when you drive, test or commit**: every agent tool (commit_scoped, cpu_gate --stop-engines, bv_session_sync, growth_probe, xo_export, board_ctl freeze/thaw/engine-key, harness INCLUDE/SNAPSHOT) with its proof case, the three key paths, the board controls (Enter, Tab, 9, Esc-first, lock to hero) and the runtime files already capped.
+- `PLAYTEST-DESK-AND-PCHQ.md` — how a book:page is playtested. Taskbar
+  cell 9 (play / stop / reset) and the PC-HQ Player dropdown write
+  the same `khtpm_play_mode.state.txt`. An entity's own play control
+  is the individual test. `play_event.sh` is not this button.
 - `CENTROID_GOLD_STD.md` — **the current gold-standard rendering
   architecture.** Read this before touching any khtpm-family
   renderer/manager code. Moved verbatim (`git mv`) from
@@ -19,6 +25,9 @@
   a concrete "could this convert to the ops/manager+projector pattern
   events-hq and pchq-board already prove out" assessment for `tp_main()`
   (TILE MODE). Audit only, nothing fixed as part of it.
+- `XHTPM-WINDOW-BUILD-GUIDE.md` — **how to build an HQ window the blueprintz way** (2026-10-20): the three-part shape (static template, manager, click side), why each technical choice, the palette and layout rules, cli_io arming, how to test headless then through the relay, the pitfalls hit, a new-window checklist.
+- `BLUEPRINT-EVENT-PAGES-GUIDE.md` — **what a blueprint is, incl. common events and plugins** (2026-10-21): event package = IR + trigger + compiled pal + per-command wrapper, run by prisc, which execs C ops; the registry as the command vocabulary; game verb pages (`fire`, manifest, verbgen, safety net); three ways to edit through one write path; pitfalls; what a blueprint can and cannot do; checklist for a new game.
+- `X11-HQ-LINUX-DEFAULTS.md` — how the house image, video, and audio windows get onto the Linux application list, and what is still missing before one of them can be the default instead of VLC. Document only. Not installed.
 - `X11-HQ-APP-DESIGN-WISDOMS.md` — **"how it actually feels to build
   one."** §0 points at the runnable copy-paste skeleton
   (`44.xyz.01.00/&.hq-apps/_template-hq/`) and the five non-obvious
@@ -61,3 +70,6 @@ Condensed from: `44.xyz.01.00/CENTROID_GOLD_STD.md` (moved),
 `#.#.calendar-dox/1.^V-hq/SKILLS.md` §2, `HOUSE_FAQ.md` (Architecture/
 Files-Compliance/Nav-Input/Assets sections), `44.xyz.01.00/
 !.HOUSE_STDS.md` §A.7/§B.
+- `EVENT-ARCHITECTURE-ONBOARDING-2026-11-05.md` — START HERE for events: the four layers (clock, event pages, ledgers, projection), one traced path, where a new thing goes, and the traps hit so far; routes to the detailed docs
+- `DESIGN-CHOICE-TEST-AND-DECISION-LOG.md` — **ask this before building anything with two possible shapes** (owner 2026-11-05): the six-question test (one authority per fact, modular, scalable, long term, house shapes, cost/risk) and the decision log; D1 = how a chosen pet shows as possessed.
+- `CODEBASE-AUDIT-MODULARITY-AI-CHAIN-2026-11-08.md` — **read for the real state of the AI / social / chain pipeline** (designed vs built vs tested), ranked red flags with evidence (new Python, wallet hashes, no AI callers, shell-per-event-step, copy-paste duplicates, untested ops, uncapped runtime files) and the backup-size analysis for `rezip-house.sh`.

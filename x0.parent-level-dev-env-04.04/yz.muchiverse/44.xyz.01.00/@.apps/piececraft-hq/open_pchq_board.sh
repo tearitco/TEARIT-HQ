@@ -35,6 +35,24 @@ if [ ! -d "$HOUSE_ROOT/#.desktop" ]; then
 fi
 HOUSE_ROOT="$(cd "$HOUSE_ROOT" && pwd)"
 
+# pc-hq sessions (PCHQ-SESSIONS-DESIGN.md): PCHQ_PKG = the DATA root of one pc-hq instance (a game's own world / hero / xelector / maps / engine sessions); the PROGRAMS stay in $PKG (shared, no symlinks).
+# Unset = the default instance (this folder), exactly as before. Everything that used to be "the" board is now scoped to the instance: the single-instance guard, the stale-session reaping, the engine check.
+DATA="$PKG"
+if [ -n "${PCHQ_PKG:-}" ]; then
+    mkdir -p "$PCHQ_PKG" && DATA="$(cd "$PCHQ_PKG" && pwd)"
+    [ "$DATA" = "$PKG" ] || [ -f "$DATA/pieces/system/.instance-ready" ] || sh "$PKG/ops/pchq_instance_init.sh" "$DATA" || { echo "open_pchq_board: could not initialise instance $DATA" >&2; exit 1; }
+fi
+INST="$(basename "$DATA")"
+# Process registry (PROC-REGISTRY-STANDARD-AND-REFACTOR-PLAN-2026-11-02.md): every process this script starts is recorded in #.desktop/proc_registry.pdl by the op
+# (plain exec, no header); the op also mirrors the legacy ledger line the taskbar quit reaper reads. Without the op built, the old ledger line is written as before.
+PREG="$HOUSE_ROOT/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x"
+proc_reg_op_register() {   # proc_reg_op_register <pid> <owner|keep> <owner_pid> <role> <name>
+    if [ -x "$PREG" ]; then "$PREG" "$HOUSE_ROOT" register "$1" "$2" "$3" "$4" "$INST" "$5" >/dev/null 2>&1 || true
+    else printf '%s %s 0 0 %s\n' "$1" "$1" "$5" >> "$HOUSE_ROOT/#.desktop/livedesk_proc_list.txt" 2>/dev/null || true; fi
+}
+# which instance does a running pc-hq process belong to? Its environment carries PCHQ_PKG (empty = the default instance).
+same_instance() { _v="$(tr '\0' '\n' < "/proc/$1/environ" 2>/dev/null | sed -n 's/^PCHQ_PKG=//p' | head -1)"; [ -n "$_v" ] && _v="$(cd "$_v" 2>/dev/null && pwd)"; [ "${_v:-$PKG}" = "$DATA" ]; }
+
 OPS_DIR="$HOUSE_ROOT/_.monads/_.livedesk-taskbar/ops"
 BIN="$OPS_DIR/+x/khtpm_core_render.+x"
 PROJECTOR="$PKG/ops/+x/pchq_board_projector.+x"
@@ -45,6 +63,39 @@ if [ -n "${PCHQ_BOARD_HASCANVAS:-}" ] && [ -f "$PKG/pchq-board.hascanvas.xhtpm" 
     BOARD_TPL="$PKG/pchq-board.hascanvas.xhtpm"
 else
     BOARD_TPL="$PKG/pchq-board.xhtpm"
+fi
+# PCHQ_BOARD_TPL=<path to a template named pchq-board.xhtpm> launches that template instead (the in-game layouts
+# sandbox, @.apps/layout-studio/sandbox/); the name must stay pchq-board.xhtpm so the kill/match patterns still hit.
+if [ -n "${PCHQ_BOARD_TPL:-}" ] && [ -f "$PCHQ_BOARD_TPL" ]; then BOARD_TPL="$PCHQ_BOARD_TPL"; fi
+# which folder the running board treats as its package dir (state/ lives there): pc_entity_ctx.sh publishes an
+# in-board context menu there when <dir>/state/ctx_overlay.on exists (IN-GAME-LAYOUTS-PLAN.md, context menus)
+if [ "$DATA" = "$PKG" ]; then
+    dirname "$BOARD_TPL" > "$HOUSE_ROOT/#.desktop/pchq_ctx_dir.txt" 2>/dev/null || true
+else
+    mkdir -p "$DATA/pieces/system"; dirname "$BOARD_TPL" > "$DATA/pieces/system/ctx_dir.txt" 2>/dev/null || true   # a second instance must not repoint the default board's context menus
+fi
+
+# ── locations: generated at EVERY launch from this script's own folder (TPMOS pattern: its location_kvp is generated,
+# never checked in; here pieces/system/locations.pdl). Nothing below depends on where the checkout lives: a saved pointer
+# is house-relative and resolved against house_root (_shared-lib/khtpm_locations.c). house_root.txt, which many ops read,
+# is refreshed here too (it used to be a tracked file with one machine's absolute path in it).
+mkdir -p "$DATA/pieces/system"
+_UH="$(ls -d "$HOUSE_ROOT"/xyzfs/users/*/home/livedesk 2>/dev/null | head -1)"
+{
+    printf 'SECTION      | KEY                | VALUE\n----------------------------------------\n'
+    printf 'LOCATION     | house_root         | %s\n' "$HOUSE_ROOT"
+    printf 'LOCATION     | pchq_root          | %s\n' "$DATA"
+    printf 'LOCATION     | board_dir          | %s\n' "$(dirname "$BOARD_TPL")"
+    printf 'LOCATION     | desk_user_home     | %s\n' "$_UH"
+} > "$DATA/pieces/system/locations.pdl" 2>/dev/null || true
+printf '%s\n' "$HOUSE_ROOT" > "$DATA/pieces/system/house_root.txt" 2>/dev/null || true
+# a template that carries the in-board menu row (id="ctx") needs its state files; <dir>/state/ is gitignored for the
+# live board, so create them when missing (the menu stays hidden until pc_entity_ctx.sh writes ctx_visible=1)
+if grep -q 'id="ctx"' "$BOARD_TPL" 2>/dev/null; then
+    _CD="$(dirname "$BOARD_TPL")/state"; mkdir -p "$_CD"
+    [ -f "$_CD/ctx.txt" ] || printf 'ctx_visible=0\n' > "$_CD/ctx.txt"
+    [ -f "$_CD/ctx_menu.chtpm" ] || printf '<window class="entity-menu"><page name="main"><text label="menu"/></page></window>\n' > "$_CD/ctx_menu.chtpm"
+    [ -f "$_CD/ctx_overlay.on" ] || echo 1 > "$_CD/ctx_overlay.on"
 fi
 
 # ── build-on-demand (same shape as open_stats_hq.sh) ─────────────────
@@ -57,10 +108,67 @@ if [ ! -x "$BIN" ]; then
 fi
 [ -x "$PROJECTOR" ] || \
     sh "$PKG/ops/build_pchq_board_projector.sh" >/dev/null 2>&1 || true
+
+# ── board-viewer build-on-demand (2026-10-01) ─────────────────────────
+# .gitignore:9 is `*.+x`, so EVERY compiled binary in the house is
+# untracked build output. A `git clean -xdf`, a branch switch, or a fresh
+# clone therefore empties board-viewer's ops/+x/ while git still reports
+# a perfectly clean tree - which is why this looked like it correlated
+# with merging two near-identical branches (the merge was innocent; it
+# just pruned ignored files).
+#
+# When ops/+x/ is empty, THREE separate guards fail SILENTLY and the
+# board opens blank with no error anywhere:
+#   1. board-viewer/button.sh's `if [ -x ./ops/+x/ledger_append.+x ]`
+#      skips ONLINE registration, so the live session never reaches the
+#      ledger and is undiscoverable;
+#   2. pchq_board_projector.c's `popen("...ledger_peers.+x... 2>/dev/null")`
+#      swallows the missing binary, yielding no_session=1;
+#   3. with no session, canvas_raw resolves empty, so the renderer's
+#      canvas blits nothing - the 2D/3D view simply never appears.
+#
+# So build board-viewer's ops the same way we already build BIN and
+# PROJECTOR above: if any binary it needs is missing, rebuild the lot.
+BV_OPS="$HOUSE_ROOT/&.widgits/board-viewer/ops"
+BV_MISSING=""
+for _bv in ledger_append ledger_peers bv_render_2d bv_render_3d bv_compose_frame; do
+    [ -x "$BV_OPS/+x/$_bv.+x" ] || BV_MISSING="$_bv "
+done
+if [ -n "$BV_MISSING" ]; then
+    echo "open_pchq_board: board-viewer ops missing ($BV_MISSING)- building" >&2
+    (cd "$HOUSE_ROOT/&.widgits/board-viewer" && sh scripts/build.sh) \
+        >/tmp/pchq_board_viewer_build.log 2>&1 || true
+    # Re-check and FAIL LOUDLY if still absent. Better a clear refusal to
+    # open than a silently blank board that looks like a rendering bug.
+    for _bv in $BV_MISSING; do
+        if [ ! -x "$BV_OPS/+x/$_bv.+x" ]; then
+            echo "open_pchq_board: board-viewer $_bv.+x STILL missing after build" >&2
+            echo "open_pchq_board: see /tmp/pchq_board_viewer_build.log" >&2
+            exit 1
+        fi
+    done
+    echo "open_pchq_board: board-viewer ops rebuilt ok" >&2
+fi
+
 if [ ! -f "$BOARD_TPL" ]; then
     echo "open_pchq_board: missing $BOARD_TPL" >&2
     exit 1
 fi
+
+# ── always load at level 1 ────────────────────────────────────────
+# Owner 2026-10-05: the floor is level 0 and a board always opens at level 1 (the layer the hero, xelector and
+# entities live on), never up in the sky where the last session left the xelector. The world publishes
+# floor_z in board_manifest.txt (pc_generate_chunk.c); reset the hero and xelector to floor_z + 1 before
+# the engine starts. A world without floor_z is left exactly as it was.
+_FZ="$(sed -n 's/^floor_z=//p' "$DATA/pieces/system/board_manifest.txt" 2>/dev/null | head -1)"
+case "$_FZ" in
+    ""|*[!0-9]*) ;;
+    *) _LV=$((_FZ + 1))
+       for _p in xelector_01 hero_01; do
+           _f="$DATA/pieces/$_p/state.txt"
+           [ -f "$_f" ] && sed -i "s/^pos_z=.*/pos_z=$_LV/" "$_f"
+       done ;;
+esac
 
 # ── reap stale/orphaned engine sessions ────────────────────────────
 # `button.sh run`'s own EXIT trap (rm -rf $SESSION_DIR + kill_own_*)
@@ -72,7 +180,7 @@ fi
 # the live engine). Reap any engine proc whose cwd is under one of
 # this project's session dirs and whose parent is gone (ppid 1), then
 # drop the dead session dir.
-SESS_BASES="$PKG/pieces/sessions
+SESS_BASES="$DATA/pieces/sessions
 $HOUSE_ROOT/&.widgits/board-viewer/pieces/sessions"
 _live_sessions=""
 for _p in $(pgrep -f "keyboard_input|system/orchestrator|board-viewer/button.sh run-widget" 2>/dev/null); do
@@ -82,7 +190,7 @@ done
 for _p in $(pgrep -f "chtpm_parser_pal|system/renderer|prisc\+x|system/orchestrator" 2>/dev/null); do
     _c="$(readlink "/proc/$_p/cwd" 2>/dev/null)" || continue
     case "$_c" in
-        "$PKG/pieces/sessions/"*|"$HOUSE_ROOT/&.widgits/board-viewer/pieces/sessions/"*) : ;;
+        "$DATA/pieces/sessions/"*|"$HOUSE_ROOT/&.widgits/board-viewer/pieces/sessions/"*) : ;;
         *) continue ;;
     esac
     _b="$(basename "$_c")"
@@ -100,7 +208,18 @@ for _p in $(pgrep -f "chtpm_parser_pal|system/renderer|prisc\+x|system/orchestra
     _sid="$(ps -o sid= -p "$_p" 2>/dev/null | tr -d ' ')"
     [ -n "$_sid" ] || continue
     _leader_pp="$(ps -o ppid= -p "$_sid" 2>/dev/null | tr -d ' ')"
-    [ "$_leader_pp" = "1" ] || [ "$_leader_pp" = "1003" ] || continue   # orphaned only
+    # setsid parents the engine shell to init on purpose. Parent 1 while
+    # that shell is alive is not an orphan (2026-10-29: a second open
+    # during the first second SIGKILLed the new stack, pane stayed on
+    # loading...). Orphan means the leader is gone, or it is alive and
+    # is not the engine shell.
+    if kill -0 "$_sid" 2>/dev/null; then
+        _lcmd="$(ps -o cmd= -p "$_sid" 2>/dev/null || true)"
+        case "$_lcmd" in
+            *button.sh*|*orchestrator*) continue ;;
+        esac
+        [ "$_leader_pp" = "1" ] || [ "$_leader_pp" = "1003" ] || continue
+    fi
     kill -KILL "$_p" 2>/dev/null || true
 done
 # drop session dirs with nothing live in them
@@ -108,7 +227,15 @@ echo "$SESS_BASES" | while IFS= read -r _base; do
     [ -d "$_base" ] || continue
     for _d in "$_base"/*/; do
         [ -d "$_d" ] || continue
-        case " $_live_sessions " in *" $(basename "$_d") "*) continue ;; esac
+        _bn="$(basename "$_d")"
+        case " $_live_sessions " in *" $_bn "*) continue ;; esac
+        # A session created this same second is the launch in progress.
+        # Its orchestrator is not in pgrep yet. Do not delete it.
+        _sts="${_bn%%-*}"
+        case "$_sts" in ''|*[!0-9]*) ;; *)
+            _age=$(( $(date +%s) - _sts ))
+            [ "$_age" -ge 0 ] && [ "$_age" -lt 5 ] && continue ;;
+        esac
         rm -rf "$_d" 2>/dev/null || true
     done
 done
@@ -119,22 +246,25 @@ done
 # its PID lives, so the projector latches a deleted bv_session -> blank
 # canvas). If no live prisc VM has a cwd under an existing board-viewer
 # session dir, the widget is dead weight - kill it.
-for _w in $(pgrep -f "board-viewer/button.sh run-widget .*/piececraft-hq" 2>/dev/null); do
-    _ok=0
-    for _p in $(pgrep -f "prisc\+x pal/main_module" 2>/dev/null); do
-        _c="$(readlink "/proc/$_p/cwd" 2>/dev/null)"
-        case "$_c" in
-            "$HOUSE_ROOT/&.widgits/board-viewer/pieces/sessions/"*) [ -d "$_c" ] && _ok=1 ;;
-        esac
-    done
-    [ "$_ok" = 1 ] || { echo "open_pchq_board: reaping orphan board-viewer widget $_w (no live session)"; kill -KILL "$_w" 2>/dev/null || true; }
+for _w in $(pgrep -f "piececraft-hq/button.sh run(-widget)? [^ ]*/$INST( |\$)" 2>/dev/null); do
+    _c="$(readlink "/proc/$_w/cwd" 2>/dev/null)" || _c=""
+    case "$_c" in
+        *'(deleted)') ;;
+        *) [ -n "$_c" ] && [ -d "$_c" ] && continue ;;
+    esac
+    echo "open_pchq_board: reaping orphan board-viewer widget $_w (session dir gone)"
+    kill -KILL "$_w" 2>/dev/null || true
 done
 
 # ── single-instance guard: clean-restart the board window ────────────
 # Match the shared binary by its OWN chtpm path (bare-name match would
 # hit every other khtpm_core_render window) + the projector.
-board_pids() { pgrep -f "khtpm_core_render\.\+x .*pchq-board\.xhtpm" 2>/dev/null || true; }
-proj_pids()  { pgrep -f "pchq_board_projector\.\+x" 2>/dev/null || true; }
+# A window that runs EXACTLY this launch'"'"'s custom template (a game'"'"'s own board, PCHQ_BOARD_TPL) is this game'"'"'s board whatever its environment says: one started without PCHQ_PKG (owner 2026-10-12, a cdda-hq board with no
+# engine session and no INT, left open beside the good one) used to survive the replace because same_instance() only matches the environment.
+board_pids() { for _bp in $(pgrep -f "khtpm_core_render\.\+x .*pchq-board\.xhtpm" 2>/dev/null); do
+    if same_instance "$_bp"; then echo "$_bp"; elif [ -n "${PCHQ_BOARD_TPL:-}" ] && tr '\0' '\n' < "/proc/$_bp/cmdline" 2>/dev/null | grep -qxF "$BOARD_TPL"; then echo "$_bp"; fi
+done; true; }
+proj_pids()  { for _bp in $(pgrep -f "pchq_board_projector\.\+x" 2>/dev/null); do same_instance "$_bp" && echo "$_bp"; done; true; }
 
 existing="$(board_pids) $(proj_pids)"
 existing="$(echo "$existing" | tr ' ' '\n' | grep -v '^$' | sort -u || true)"
@@ -156,7 +286,7 @@ fi
 # an ON-DISK board-viewer session (a bash wrapper alone is not enough -
 # see the orphan-reap above).
 engine_up() {
-    pgrep -f "board-viewer/button.sh run-widget .*/piececraft-hq" >/dev/null 2>&1 || return 1
+    pgrep -f "piececraft-hq/button.sh run(-widget)? [^ ]*/$INST( |\$)" >/dev/null 2>&1 || return 1
     for _p in $(pgrep -f "prisc\+x pal/main_module" 2>/dev/null); do
         _c="$(readlink "/proc/$_p/cwd" 2>/dev/null)"
         case "$_c" in
@@ -165,11 +295,19 @@ engine_up() {
     done
     return 1
 }
+# One engine launch; its output is KEPT in $ENGLOG (until 2026-10-26 it went to /dev/null: a launch that died left the board window on "loading..." with nothing to read). Sets _eng to its pid.
+start_engine() {
+    if [ "$DATA" = "$PKG" ]; then setsid nohup env PCHQ_ENGINE_MODE=1 PCHQ_FOCUS_PROJECT_ROOT="$DATA" sh -c 'sh "$0" run "$1"' "$PKG/button.sh" "$DATA" >>"$ENGLOG" 2>&1 &
+    else setsid nohup env PCHQ_ENGINE_MODE=1 PCHQ_PKG="$DATA" PCHQ_FOCUS_PROJECT_ROOT="$DATA" sh -c 'sh "$0" run "$1"' "$PKG/button.sh" "$DATA" >>"$ENGLOG" 2>&1 &
+    fi
+    _eng=$!
+}
+ENGLOG="/tmp/pchq-engine-$INST.log"
 if ! engine_up; then
     # serialize concurrent launches (rapid double-click) through a
     # short-lived mkdir lock so we start exactly one engine.
-    LOCK="$PKG/pieces/system/.engine-start.lock"
-    mkdir -p "$PKG/pieces/system" 2>/dev/null || true
+    LOCK="$DATA/pieces/system/.engine-start.lock"
+    mkdir -p "$DATA/pieces/system" 2>/dev/null || true
     if mkdir "$LOCK" 2>/dev/null; then
         trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT INT TERM
         if ! engine_up; then
@@ -179,16 +317,15 @@ if ! engine_up; then
             # keyboard_input reader - that early exit is what fired the
             # rm -rf trap and left the board window blank. Its teardown
             # trap still runs on a real SIGTERM (taskbar reap) / Ctrl-C.
-            setsid nohup env PCHQ_ENGINE_MODE=1 sh -c 'sh "$0" run' "$PKG/button.sh" >/dev/null 2>&1 &
-            _eng=$!
+            : > "$ENGLOG" 2>/dev/null || true
+            start_engine
             # button.sh's own EXIT/INT/TERM trap does a clean rm -rf +
             # kill_own_* - nothing ever SIGTERM'd it under the old
             # taskbar launch, so it orphaned. Register its group in the
             # proc-ledger: a taskbar quit (ktb_reap_launched) now
             # kill(-pgid, SIGTERM)s it -> its trap fires -> clean.
-            printf '%s\n' "$_eng" > "$PKG/pieces/system/engine.pid" 2>/dev/null || true
-            printf '%s %s 0 0 pchq-engine\n' "$_eng" "$_eng" \
-                >> "$HOUSE_ROOT/#.desktop/livedesk_proc_list.txt" 2>/dev/null || true
+            printf '%s\n' "$_eng" > "$DATA/pieces/system/engine.pid" 2>/dev/null || true
+            proc_reg_op_register "$_eng" keep 0 engine pchq-engine      # re-registered below as owned by the window once it exists
         fi
     fi
     # wait up to ~8s for the widget session to register
@@ -198,15 +335,43 @@ if ! engine_up; then
         sleep 0.2
         i=$((i + 1))
     done
+    # SELF-HEAL (2026-10-26: a board sat on "loading..." for good because its engine session never came up and nothing said so): a slow start gets 12 s more, then ONE retry; every step is told on stderr (the app's board log) and the launch output is in $ENGLOG.
+    if ! engine_up && [ -n "${_eng:-}" ]; then
+        echo "open_pchq_board: engine not registered after 8 s (launch output: $ENGLOG); waiting 12 s more" >&2
+        i=0; while [ "$i" -lt 60 ]; do engine_up && break; sleep 0.2; i=$((i + 1)); done
+        if ! engine_up; then
+            echo "open_pchq_board: still no engine after 20 s; ending that launch and retrying once" >&2
+            kill "$_eng" 2>/dev/null || true; sleep 3
+            start_engine; printf '%s\n' "$_eng" > "$DATA/pieces/system/engine.pid" 2>/dev/null || true
+            i=0; while [ "$i" -lt 100 ]; do engine_up && break; sleep 0.2; i=$((i + 1)); done
+            if engine_up; then echo "open_pchq_board: engine up after the retry" >&2; else echo "open_pchq_board: engine still not up after the retry; read $ENGLOG" >&2; fi
+        fi
+    fi
     rmdir "$LOCK" 2>/dev/null || true
     trap - EXIT INT TERM
 fi
 
+# ── engine only (2026-11-17, the phone-embedded editor): PCHQ_ENGINE_ONLY=1 stops here, after the engine session is up and BEFORE any board window is started: the caller hosts the canvas in its OWN window (a phone screen).
+# PCHQ_OWNER_PID=<pid> hands the engine to that process (the phone window): the registry ends the engine when it is gone, the same rule the board window gives its engine below.
+if [ -n "${PCHQ_ENGINE_ONLY:-}" ]; then
+    _ep="$(cat "$DATA/pieces/system/engine.pid" 2>/dev/null)"
+    case "$_ep" in ''|*[!0-9]*) ;; *) if [ -n "${PCHQ_OWNER_PID:-}" ] && [ -d "/proc/$PCHQ_OWNER_PID" ] && [ -d "/proc/$_ep" ]; then proc_reg_op_register "$_ep" owner "$PCHQ_OWNER_PID" engine pchq-engine; fi ;; esac
+    if engine_up; then echo "open_pchq_board: engine only, up (no board window)"; exit 0; else echo "open_pchq_board: engine only, NOT up (read $ENGLOG)" >&2; exit 1; fi
+fi
+
 # ── launch the board window — standard x11-hq shape ─────────────────
-setsid nohup "$BIN" "$HOUSE_ROOT" "$BOARD_TPL" piececraft-hq \
-    >/tmp/pchq-board.log 2>&1 < /dev/null &
-printf '%s %s 0 0 pchq-board\n' "$!" "$!" \
-    >> "$HOUSE_ROOT/#.desktop/livedesk_proc_list.txt" 2>/dev/null || true
+if [ "$DATA" = "$PKG" ]; then
+    setsid nohup "$BIN" "$HOUSE_ROOT" "$BOARD_TPL" piececraft-hq >/tmp/pchq-board.log 2>&1 < /dev/null &
+    WPID=$!; proc_reg_op_register "$WPID" keep 0 window pchq-board
+else   # another instance: its window carries PCHQ_PKG in its environment (that is how same_instance() tells the windows apart)
+    setsid nohup env PCHQ_PKG="$DATA" "$BIN" "$HOUSE_ROOT" "$BOARD_TPL" piececraft-hq >"/tmp/pchq-board-$INST.log" 2>&1 < /dev/null &
+    WPID=$!; proc_reg_op_register "$WPID" keep 0 window "pchq-board-$INST"
+fi
 disown 2>/dev/null || true
+# The window is the OWNER of this board's engine (and, through the app's own launcher, of its daemon): the window's pid is written next to engine.pid, and the engine row
+# is re-registered as owner=window, so closing the window ends the engine within ~35 s (the guard's registry pass; 15-20 s orphan grace covers a window relaunch).
+printf '%s\n' "$WPID" > "$DATA/pieces/system/board_window.pid" 2>/dev/null || true
+_ep="$(cat "$DATA/pieces/system/engine.pid" 2>/dev/null)"
+case "$_ep" in ''|*[!0-9]*) ;; *) [ -d "/proc/$_ep" ] && proc_reg_op_register "$_ep" owner "$WPID" engine pchq-engine ;; esac
 
 echo "open_pchq_board: board window launched"

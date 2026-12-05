@@ -21,12 +21,14 @@ SECTION      | hq_menu_7_label     | stats
 SECTION      | hq_menu_7_cmd       | livedesk:open-stats
 SECTION      | hq_menu_8_label     | cli
 SECTION      | hq_menu_8_cmd       | sh _.monads/_.livedesk-taskbar/ops/open_cli.sh
-SECTION      | hq_menu_9_label     | cursword
-SECTION      | hq_menu_9_cmd       | livedesk:spawn-cursword
-SECTION      | hq_menu_10_label    | !kill hq
-SECTION      | hq_menu_10_cmd      | sh _.monads/_.livedesk-taskbar/ops/kill_hq_windows.sh .
-SECTION      | hq_menu_11_label    | debug
-SECTION      | hq_menu_11_cmd      | livedesk:open-palette:debug
+SECTION      | hq_menu_9_label     | tpmos
+SECTION      | hq_menu_9_cmd       | sh _.monads/_.livedesk-taskbar/ops/open_tpmos.sh
+SECTION      | hq_menu_10_label     | cursword
+SECTION      | hq_menu_10_cmd       | livedesk:spawn-cursword
+SECTION      | hq_menu_11_label    | !kill hq
+SECTION      | hq_menu_11_cmd      | sh _.monads/_.livedesk-taskbar/ops/kill_hq_windows.sh .
+SECTION      | hq_menu_12_label    | debug
+SECTION      | hq_menu_12_cmd      | livedesk:open-palette:debug
 # proc-mon - "session monitor": lists every board/engine/hq process the
 # house spawned, classifies each (shell/pal/singleton/child/orphan/
 # detached), marks the stray ones, one-click KILL ALL STRAY. Wrapper
@@ -36,9 +38,11 @@ SECTION      | hq_menu_11_cmd      | livedesk:open-palette:debug
 # why the button in dropdown doesn't say proc-mon?") - this label was
 # never tied to the mon-hq -> proc-mon rename (a separate, standalone
 # string), just never updated for consistency until now.
-SECTION      | hq_menu_13_label    | proc-mon
-SECTION      | hq_menu_13_cmd      | sh _.monads/_.livedesk-taskbar/ops/open_mon.sh
-SECTION      | hq_menu_14_label    | cancel
+SECTION      | hq_menu_14_label    | proc-mon
+SECTION      | hq_menu_14_cmd      | sh _.monads/_.livedesk-taskbar/ops/open_mon.sh
+SECTION      | hq_menu_15_label    | tomom
+SECTION      | hq_menu_15_cmd      | sh _.monads/_.livedesk-taskbar/ops/open_tomom.sh
+SECTION      | hq_menu_16_label    | cancel
 
 SECTION      | file_menu_1_label   | new-desk
 SECTION      | file_menu_1_cmd     | livedesk:new-desk
@@ -81,7 +85,27 @@ SECTION      | ai_menu_3_cmd         | livedesk:open-colab-hai
 # H-AI-LAB-DESIGN.md Part 3 - the real, first row for h-ai-lab.
 SECTION      | ai_menu_4_label       | h-ai-lab
 SECTION      | ai_menu_4_cmd         | livedesk:open-h-ai-lab
-SECTION      | ai_menu_5_label       | Cancel
+# Boards (Q006, @.apps/board-hq): the quest board (graveyard), the ghost roster and the phone directory. Each runs open_board_menu.sh, one window per board.
+SECTION      | ai_menu_5_label       | Quest board
+SECTION      | ai_menu_5_cmd         | sh @.apps/board-hq/ops/open_board_menu.sh quests
+SECTION      | ai_menu_6_label       | Ghost roster
+SECTION      | ai_menu_6_cmd         | sh @.apps/board-hq/ops/open_board_menu.sh ghosts
+SECTION      | ai_menu_7_label       | Phones
+SECTION      | ai_menu_7_cmd         | sh @.apps/board-hq/ops/open_board_menu.sh phones
+SECTION      | ai_menu_8_label       | tomom
+SECTION      | ai_menu_8_cmd         | sh _.monads/_.livedesk-taskbar/ops/open_tomom.sh
+SECTION      | ai_menu_9_label       | Concept Bank
+SECTION      | ai_menu_9_cmd         | sh _.monads/_.livedesk-taskbar/ops/open_concept_bank.sh
+# Knowledge HQ (2026-10-07): browse/label/score the chemistry data and accept or reject proposed rows (review_owner.txt). Data-driven row, no C change.
+SECTION      | ai_menu_10_label      | Knowledge
+SECTION      | ai_menu_10_cmd        | sh _.monads/_.livedesk-taskbar/ops/open_knowledge.sh
+# img-hai is an h-ai window. toy.pdl used to put it under toys. That file is gone.
+SECTION      | ai_menu_11_label      | img-hai
+SECTION      | ai_menu_11_cmd        | sh &.hq-apps/img-hai/button.sh run
+# hai-cli (2026-11-22, owner: "call it hai-cli and add it"): the hai FSM chat window; launcher only, the package is the separate harnecient-hai repo (see &.hq-apps/hai-cli/hai_home.pdl).
+SECTION      | ai_menu_12_label      | hai-cli
+SECTION      | ai_menu_12_cmd        | livedesk:open-hai-cli
+SECTION      | ai_menu_13_label      | Cancel
 
 # db cell (9.db) - converted from C-hardcoded 2026-09-08. The builder
 # still gates on an active livedesk session (no session -> no menu).
@@ -94,7 +118,11 @@ SECTION      | db_menu_2_cmd         | livedesk:open-db-hq-pal
 # sql-hq: SQL over .csv / .pdl (wired 2026-09-08). SQL-HQ-DESIGN.md.
 SECTION      | db_menu_3_label       | sql-hq
 SECTION      | db_menu_3_cmd         | livedesk:open-sql-hq
-SECTION      | db_menu_4_label       | Cancel
+# blueprintz is under the player menu now (it is the debugger), not here.
+# data-hq (Data Studio, 2026-11-09): charts and tables of the games' data, read only. BOOK 08-roadmap/design-docs/DATA-HQ-DATA-STUDIO-PLAN-2026-11-09.md
+SECTION      | db_menu_4_label       | data-hq
+SECTION      | db_menu_4_cmd         | livedesk:open-data-hq
+SECTION      | db_menu_5_label       | Cancel
 
 SECTION      | palettes_menu_1_label  | canvas-craft
 SECTION      | palettes_menu_1_cmd    | livedesk:open-palette:user-pallet
@@ -110,13 +138,19 @@ SECTION      | palettes_menu_6_label  | cdda tiles
 SECTION      | palettes_menu_6_cmd    | livedesk:open-palette:cdda
 SECTION      | palettes_menu_7_label  | dwarf fortress
 SECTION      | palettes_menu_7_cmd    | livedesk:open-palette:df
-SECTION      | palettes_menu_8_label  | kenney 3d
-SECTION      | palettes_menu_8_cmd    | livedesk:open-palette:kenney
-SECTION      | palettes_menu_9_label  | paint colors
-SECTION      | palettes_menu_9_cmd    | livedesk:open-palette:paint
-SECTION      | palettes_menu_10_label | generate
-SECTION      | palettes_menu_10_cmd   | livedesk:open-palette:generate
-SECTION      | palettes_menu_11_label | cancel
+SECTION      | palettes_menu_8_label  | doom
+SECTION      | palettes_menu_8_cmd    | livedesk:open-palette:doom
+SECTION      | palettes_menu_9_label  | kenney 3d
+SECTION      | palettes_menu_9_cmd    | livedesk:open-palette:kenney
+SECTION      | palettes_menu_10_label | paint colors
+SECTION      | palettes_menu_10_cmd   | livedesk:open-palette:paint
+SECTION      | palettes_menu_11_label | palette-studio
+SECTION      | palettes_menu_11_cmd   | livedesk:open-palette:studio
+SECTION      | palettes_menu_12_label | my palettes
+SECTION      | palettes_menu_12_cmd   | livedesk:open-palette:my-palettes
+SECTION      | palettes_menu_13_label | terumon
+SECTION      | palettes_menu_13_cmd   | livedesk:open-palette:my-palettes
+SECTION      | palettes_menu_14_label | cancel
 
 # network cell (13.network, NETWORK-CELL-HQ-WINDOWS-DESIGN.md) - real
 # rows wired 2026-08-31, dispatching via livedesk:open-network:<key> to
@@ -130,7 +164,19 @@ SECTION      | network_menu_3_label  | Chain
 SECTION      | network_menu_3_cmd    | livedesk:open-network:chain
 SECTION      | network_menu_4_label  | Browser
 SECTION      | network_menu_4_cmd    | livedesk:open-network:browser
-SECTION      | network_menu_5_label  | cancel
+SECTION      | network_menu_5_label  | Exchange
+SECTION      | network_menu_5_cmd    | livedesk:open-network:exchange
+SECTION      | network_menu_6_label  | Auction
+SECTION      | network_menu_6_cmd    | livedesk:open-network:auction
+SECTION      | network_menu_7_label  | hq-ftp (LAN drop, not built)
+SECTION      | network_menu_7_cmd    | livedesk:open-network:hqftp
+SECTION      | network_menu_8_label  | court (mockup)
+SECTION      | network_menu_8_cmd    | livedesk:open-network:court
+SECTION      | network_menu_9_label  | tear-off
+SECTION      | network_menu_9_cmd    | livedesk:open-network:tearoffline
+SECTION      | network_menu_10_label | tear-on (rpg-edit board)
+SECTION      | network_menu_10_cmd   | livedesk:open-network:tearon
+SECTION      | network_menu_11_label | cancel
 
 # top-left command strip (2do task #4). Defaults match what's written
 # below, so editing here is the only thing needed to change labels or
@@ -145,8 +191,34 @@ SECTION      | network_menu_5_label  | cancel
 # wired to a user-switcher - DIRECT INSTRUCTION 2026-08-08).
 SECTION      | strip_x_offset         | 200
 SECTION      | strip_y_offset         | 50
+# header_snap_px: the top bar can be dragged by its left margin (where the focus marker "." / "^" is), within the top half of the screen. When it is
+# let go this close (pixels, straight-line distance) to the home position above, it snaps back; further away it stays, and the offset is saved in
+# #.desktop/strip_header_pos.txt (not here: this file keeps the home position). 0 = never snap.
+SECTION      | header_snap_px         | 90
+# Dock cell metrics - REFERENCE (base) pixels, same units the old C literals
+# used. They are multiplied by the screen-relative UI scale at load time
+# (hq_ui.pdl ui_scale / ui_ref_width / ui_ref_height), so on a small monitor
+# every one of these shrinks together. Change a value here, no recompile.
+# The cell is: pad + nav_badge + (sprite + sprite_gap) + label + text_pad,
+# clamped to cell_min..cell_max (hq_max for hqwin cells).
+SECTION      | dock_cell_sprite_px    | 24
+SECTION      | dock_cell_gap_px       | 6
+SECTION      | dock_cell_pad_px       | 6
+SECTION      | dock_sprite_gap_px     | 4
+SECTION      | dock_text_pad_px       | 10
+SECTION      | dock_cell_min_px       | 52
+SECTION      | dock_status_min_px     | 40
+SECTION      | dock_font_px           | 12
+SECTION      | dock_cell_max_px       | 180
+SECTION      | dock_hq_max_px         | 240
+SECTION      | dock_nav_badge_px      | 30
+SECTION      | dock_focus_box_px      | 64
+SECTION      | dock_pager_px          | 110
 SECTION      | strip_user_cmd         |
 SECTION      | datetime_lang          | zh
+SECTION      | warn_windows           | 7
+SECTION      | warn_cpu               | 85
+SECTION      | warn_temp              | 80
 SECTION      | strip_btn_0_label       | file
 SECTION      | strip_btn_0_menu_0_label | new
 SECTION      | strip_btn_0_menu_0_cmd   | livedesk:new
@@ -182,3 +254,86 @@ SECTION      | strip_btn_14_menu_0_cmd      | setsid nohup bash '&.widgits/open-
 SECTION      | strip_btn_14_menu_1_label    | Chat-h-ai
 SECTION      | strip_btn_14_menu_1_cmd      | livedesk:open-chat-hai
 SECTION      | strip_btn_14_menu_2_label    | cancel
+
+# ---- moved out of C 2026-10-21 (owner: "we will need to move those hardcoded to pdl"; the 1.hq search over every top-tb sub reads these rows) ----
+# Tokens in a label or cmd are expanded each time the menu opens: {play} {playtest} (ON|OFF), {clock_sel} (clock chosen in the clocks menu).
+# blueprintz lives under player (it is the debugger), same script as before.
+# player cell
+SECTION      | player_menu_1_label   | 1.play: {play}
+SECTION      | player_menu_1_cmd     | livedesk:play-toggle
+SECTION      | player_menu_2_label   | play-test: {playtest}
+SECTION      | player_menu_2_cmd     | livedesk:playtest-toggle
+SECTION      | player_menu_3_label   | stop
+SECTION      | player_menu_3_cmd     | livedesk:play-stop
+SECTION      | player_menu_4_label   | blueprintz
+SECTION      | player_menu_4_cmd     | sh _.monads/_.livedesk-taskbar/ops/open_blueprintz.sh
+SECTION      | player_menu_5_label   | reset
+SECTION      | player_menu_5_cmd     | livedesk:reset-entities
+SECTION      | player_menu_6_label   | new-game
+SECTION      | player_menu_6_cmd     | livedesk:new-game
+SECTION      | player_menu_7_label   | Synch
+SECTION      | player_menu_7_cmd     | livedesk:synch-from-pchq
+SECTION      | player_menu_8_label   | save-game
+SECTION      | player_menu_8_cmd     | livedesk:savegame-menu:save
+SECTION      | player_menu_9_label   | load-game
+SECTION      | player_menu_9_cmd     | livedesk:savegame-menu:load
+SECTION      | player_menu_10_label  | Cancel
+# clock cell
+SECTION      | clock_menu_1_label    | clocks & cals
+SECTION      | clock_menu_1_cmd      | livedesk:clock:clocks
+SECTION      | clock_menu_2_label    | reminders
+SECTION      | clock_menu_2_cmd      | livedesk:clock:reminders
+SECTION      | clock_menu_3_label    | game clocks
+SECTION      | clock_menu_3_cmd      | livedesk:clock:game
+SECTION      | clock_menu_4_label    | clock as event…
+SECTION      | clock_menu_4_cmd      | livedesk:clock:event-ez:{clock_sel}
+SECTION      | clock_menu_5_label    | Cancel
+# user cell: the account list between these rows is scanned from 0.user-pal/users (Switch / Logout stay C: they depend on who is logged in)
+SECTION      | user_menu_pre_1_label | New User...
+SECTION      | user_menu_pre_1_cmd   | user:new
+SECTION      | user_menu_post_1_label | Cancel
+
+# ---- second batch moved out of C 2026-10-21: the rows that close a scanned or stateful menu (<cell>_menu_post_N), and the static db-ez list ----
+# A cell without post rows still gets one Cancel (livedesk_pdl_tail). The scanned part (pals, toys, sessions, slots, common events, clocks) stays C.
+SECTION      | pals_menu_post_1_label| Cancel
+SECTION      | toys_menu_post_1_label| Cancel
+SECTION      | session_menu_post_1_label| Cancel
+SECTION      | clock_cals_menu_post_1_label| new game clock…
+SECTION      | clock_cals_menu_post_1_cmd| livedesk:clock:new-clock
+SECTION      | clock_cals_menu_post_2_label| back
+SECTION      | clock_cals_menu_post_2_cmd| livedesk:clock:back
+SECTION      | clock_cals_menu_post_3_label| Cancel
+SECTION      | clock_reminders_menu_post_1_label| new reminder…
+SECTION      | clock_reminders_menu_post_1_cmd| livedesk:clock:new-reminder
+SECTION      | clock_reminders_menu_post_2_label| back
+SECTION      | clock_reminders_menu_post_2_cmd| livedesk:clock:back
+SECTION      | clock_reminders_menu_post_3_label| Cancel
+SECTION      | clock_game_menu_post_1_label| back
+SECTION      | clock_game_menu_post_1_cmd| livedesk:clock:back
+SECTION      | clock_game_menu_post_2_label| Cancel
+SECTION      | slots_menu_post_1_label| Cancel (back)
+SECTION      | slots_menu_post_1_cmd | livedesk:savegame-back
+SECTION      | db_ce_menu_post_1_label| + new common event
+SECTION      | db_ce_menu_post_1_cmd | livedesk:new-common-event
+SECTION      | db_ce_menu_post_2_label| back
+SECTION      | db_ce_menu_post_2_cmd | livedesk:db-ez-common-events-back
+SECTION      | db_ce_menu_post_3_label| Cancel
+# db-ez sections (the internal 101 sub-list of the db menu)
+SECTION      | db_ez_menu_1_label    | Actors
+SECTION      | db_ez_menu_2_label    | Classes
+SECTION      | db_ez_menu_3_label    | Skills
+SECTION      | db_ez_menu_4_label    | Items
+SECTION      | db_ez_menu_5_label    | Weapons
+SECTION      | db_ez_menu_6_label    | Armors
+SECTION      | db_ez_menu_7_label    | Enemies
+SECTION      | db_ez_menu_8_label    | Troops
+SECTION      | db_ez_menu_9_label    | States
+SECTION      | db_ez_menu_10_label   | Animations
+SECTION      | db_ez_menu_11_label   | Tilesets
+SECTION      | db_ez_menu_12_label   | System
+SECTION      | db_ez_menu_13_label   | Types
+SECTION      | db_ez_menu_14_label   | Common Events
+SECTION      | db_ez_menu_14_cmd     | livedesk:db-ez-common-events
+SECTION      | db_ez_menu_15_label   | back
+SECTION      | db_ez_menu_15_cmd     | livedesk:db-ez-back
+SECTION      | db_ez_menu_16_label   | Cancel

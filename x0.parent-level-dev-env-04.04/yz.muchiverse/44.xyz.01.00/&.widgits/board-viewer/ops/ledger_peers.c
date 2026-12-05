@@ -60,6 +60,7 @@ static void resolve_house_root(void) {
     char path[MAX_PATH];
     snprintf(path, sizeof(path), "%s/pieces/system/house_root.txt", prisc_root);
     FILE *f = fopen(path, "r");
+#ifdef _WIN32
     if (!f) {
         /* That anchor is a PER-SESSION file, so a house root does not
          * always carry one. But callers legitimately pass the house root
@@ -71,6 +72,9 @@ static void resolve_house_root(void) {
         snprintf(house_root, sizeof(house_root), "%s", prisc_root);
         return;
     }
+#else
+    if (!f) return;
+#endif
     if (!fgets(house_root, sizeof(house_root), f)) { fclose(f); return; }
     fclose(f);
     size_t ln = strlen(house_root);

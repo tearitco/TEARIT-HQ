@@ -103,18 +103,15 @@ static XftFont *font_for(const CssStyle *st) {
      * window's own real CSS font-family (st->has_font_family) always
      * wins - this is only the default this file used to hard-literal. */
     const char *fam = st->has_font_family ? st->font_family : g_ui_font_family;
-    int size = scaled(st->has_font_size ? st->font_size : 12);
+    /* PAGE ZOOM (2026-10-13): through zoomed(), not scaled(), so a zoom
+     * changes glyphs and re-wraps without moving ROW_H (which IS a
+     * scaled() macro - see zoomed()'s own comment for why that matters). */
+    int size = zoomed(st->has_font_size ? st->font_size : 12);
     snprintf(spec, sizeof(spec), "%s:pixelsize=%d%s", fam, size, (st->has_font_weight && st->font_weight_bold) ? ":bold" : "");
 
-    static char cached_spec[128] = "";
-    static XftFont *cached_font = NULL;
-    if (cached_font && strcmp(cached_spec, spec) == 0) return cached_font;
-    if (cached_font) XftFontClose(dpy, cached_font);
-    XftFont *f = XftFontOpenName(dpy, screen, spec);
-    if (!f) f = XftFontOpenName(dpy, screen, "DejaVu Sans:pixelsize=10");
-    cached_font = f;
-    snprintf(cached_spec, sizeof(cached_spec), "%s", spec);
-    return f;
+    /* kh_font_cached(): the window's one multi-entry font cache, declared in khtpm_core_render.c before this file is #include'd (owner 2026-10-22: the single slot that used to be here
+     * re-opened a font through fontconfig on every label whenever two specs alternated - 55 percent of a board window's CPU). Callers still must NOT XftFontClose() the result. */
+    return kh_font_cached(spec, "DejaVu Sans:pixelsize=10");
 }
 
 /* ---------- REAL sprite textures (2026-08-25, Stage 2 palettes port -
@@ -125,6 +122,12 @@ static XftFont *font_for(const CssStyle *st) {
  * stateless, X11-drawing code with zero db-hq/palettes-specific
  * dependencies - any future mode gets it for free. */
 #define HQ_SPRITE_PX_MAX 64
+#include "sprite_cache.c" /* decoded-sprite disk cache + per-frame load budget (palette tile lag, BOOK 03-pitfalls/palette-tile-load-lag.md) */
+/* Display-only offset for the nav badge number (owner 2026-10-05, 18.pc-hq/CURSWORD-POSSESSION-
+ * DESIGN.md): a window of class "nav-after-top" (the hotbar) shows its cells numbered AFTER the top
+ * bar's, i.e. local index + base. Internal nav indexes (g_nav[], nav_index) stay local 1..N; only the
+ * drawn number and the typed-number lookup in handle_key add / subtract this base. 0 = unchanged. */
+static int g_nav_display_base = 0;
 typedef struct {
     char path[512];
     unsigned char *rgba;
@@ -148,9 +151,19 @@ typedef struct {
  * smallest stamp is the one nothing has touched longest. */
 #define HQ_SPRITE_CACHE_N 512
 static HqSprite g_hq_sprite_cache[HQ_SPRITE_CACHE_N];
+/* startup-cost counters (owner 2026-10-06: bottom bar entity cells ~20 s to draw; is it sprite load or blit?). Read by the dock's
+ * boot-timeline mark in khtpm_core_render.c; two clock_gettime calls per cell per paint - negligible. */
+static double g_hqs_blit_ms = 0, g_hqs_load_ms = 0;
+static int g_hqs_blits = 0, g_hqs_loads = 0;
+static unsigned long g_paint_gen = 0;     /* bumped at the start of each redraw; keys the per-paint backdrop band in kh_blit_skin_tile */
+static double g_hqs_skin_ms = 0; static int g_hqs_skin_blocks = 0; /* tile-skin blocks painted (kh_draw_skin_rect) */
+static double hqs_now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000.0 + t.tv_nsec / 1e6; }
 static long g_hq_sprite_tick = 0;
 
-static HqSprite *hq_sprite(const char *dir) {
+/* defer_ok=1 (palette/swatch grid tiles only): when this paint has already spent its load budget (sprite_cache.c), a COLD tile is not
+ * decoded now; NULL comes back, the cell stays empty and spc_frame_deferred() makes redraw() schedule another paint. Cache hits
+ * and callers with defer_ok=0 behave exactly as before. */
+static HqSprite *hq_sprite_ex(const char *dir, int defer_ok) {
     if (!dir || !dir[0]) return NULL;
     char pth[512];
     snprintf(pth, sizeof(pth), "%s", dir);
@@ -162,7 +175,8 @@ static HqSprite *hq_sprite(const char *dir) {
     snprintf(csv_path, sizeof(csv_path), "%s/sprite.csv", pth);
     struct stat st;
     time_t mt = 0;
-    if (stat(csv_path, &st) == 0) mt = st.st_mtime;
+    int have_st = (stat(csv_path, &st) == 0);
+    if (have_st) mt = st.st_mtime;
     for (int i = 0; i < HQ_SPRITE_CACHE_N; i++) {
         if (g_hq_sprite_cache[i].rgba && strcmp(g_hq_sprite_cache[i].path, pth) == 0) {
             if (mt != g_hq_sprite_cache[i].mtime) {
@@ -174,29 +188,12 @@ static HqSprite *hq_sprite(const char *dir) {
             return &g_hq_sprite_cache[i];
         }
     }
-    FILE *f = fopen(csv_path, "r");
-    if (!f) return NULL;
-    char line[256];
-    int res = 0;
-    while (fgets(line, sizeof(line), f)) {
-        if (strncmp(line, "# resolution=", 13) == 0) { res = atoi(line + 13); break; }
-    }
-    if (res <= 0 || res > 256) { fclose(f); return NULL; }
-    unsigned char *pixels = malloc((size_t)res * (size_t)res * 4);
-    if (!pixels) { fclose(f); return NULL; }
-    int count = 0;
-    while (count < res * res && fgets(line, sizeof(line), f)) {
-        int rr, gg, bb, aa;
-        if (sscanf(line, "%d,%d,%d,%d", &rr, &gg, &bb, &aa) == 4) {
-            pixels[count * 4 + 0] = (unsigned char)rr;
-            pixels[count * 4 + 1] = (unsigned char)gg;
-            pixels[count * 4 + 2] = (unsigned char)bb;
-            pixels[count * 4 + 3] = (unsigned char)aa;
-            count++;
-        }
-    }
-    fclose(f);
-    if (count != res * res) { free(pixels); return NULL; }
+    if (!have_st) return NULL;
+    if (defer_ok && !spc_may_load()) return NULL; /* progressive load: budget spent, redraw() repaints for the rest */
+    double _hqs_t0 = hqs_now_ms();
+    int res = 0, _src = 0;
+    unsigned char *pixels = spc_load(pth, &st, &res, &_src);
+    if (!pixels) return NULL;
     int slot = -1;
     for (int i = 0; i < HQ_SPRITE_CACHE_N; i++) {
         if (!g_hq_sprite_cache[i].rgba) { slot = i; break; }
@@ -221,8 +218,11 @@ static HqSprite *hq_sprite(const char *dir) {
     g_hq_sprite_cache[slot].res = res;
     g_hq_sprite_cache[slot].mtime = mt;
     g_hq_sprite_cache[slot].last_used = ++g_hq_sprite_tick;
+    spc_loaded(hqs_now_ms() - _hqs_t0);
+    g_hqs_load_ms += hqs_now_ms() - _hqs_t0; g_hqs_loads++;
     return &g_hq_sprite_cache[slot];
 }
+static HqSprite *hq_sprite(const char *dir) { return hq_sprite_ex(dir, 0); }
 
 /* sample_backdrop: when set, composite transparent pixels over the pixels
  * ACTUALLY already painted in `buf` behind the sprite (read back with
@@ -296,6 +296,206 @@ static void hq_blit_sprite(HqSprite *sp, int x0, int y0, int px, unsigned long b
         free(bufpx);
     }
     if (back) XDestroyImage(back);
+}
+
+/* SKIN TILE CACHE (owner 2026-10-22: "cache those and push"). A skin tile is rescaled from its sprite.csv and alpha-blended over a flat colour one pixel at a time, then sent to the server with
+ * XPutImage, on EVERY paint of every skinned tab and button: hq_blit_sprite under kh_draw_skin_rect was about half of the CPU of a board window (SIGPROF profile). With sample_backdrop off the
+ * result depends only on (sprite file + mtime, tile size, background colour), so each distinct tile is rendered ONCE through hq_blit_sprite, captured into a server-side Pixmap, and every later
+ * paint is one XCopyArea (no pixel work, no data over the socket). 128 tiles, least recently used is freed. A tile that would not lie fully inside the buffer is drawn the slow way, uncached. */
+typedef struct { char path[512]; time_t mtime; int px; unsigned long bg; unsigned long long bd; Pixmap pm; long used; } KhSkinTile;
+#define KH_SKIN_TILES 512
+static KhSkinTile g_skin_tiles[KH_SKIN_TILES];
+static long g_skin_tile_tick = 0;
+/* sample != 0 (palette / swatch tiles): the tile is blended over what is ALREADY painted behind it, so the backdrop is part of the key. The region is read back once (small), hashed (FNV-1a), and
+ * the hash joins the key: same sprite over the same backdrop is one XCopyArea, a different backdrop is a different tile, so the result is pixel-identical to the slow path. A tile that is not
+ * fully inside the buffer is drawn the slow way, uncached. */
+static void kh_blit_skin_tile(HqSprite *sp, int x0, int y0, int px, unsigned long bg_pixel, int sample) {
+    /* LIVE THEME CHANGE (owner 2026-10-28: "old theme still rendering behind some entities on the bottom tb where alpha transparency was and didn't update"). The per-row backdrop band below is read ONCE at the
+     * first tile of a row, which is only true for a grid of tiles that nothing paints over. A dock cell paints its own skin right before its icon, i.e. after that band was read, so the cache key could not tell
+     * stone from no skin: after a skin or theme change an icon blended over the OLD backdrop was served again from the cache (a taskbar restart emptied the cache, which is why a restart "fixed" it). Measured:
+     * fresh bar vs the same bar after a live switch differed by 1353 pixels, all inside the icon rows. A dock holds a handful of small icons, so it blends over its true live backdrop every paint and skips the cache. */
+    if (sample && window_is_dock()) { hq_blit_sprite(sp, x0, y0, px, bg_pixel, 1); return; }
+    Window root_ret; int gx, gy; unsigned int gw, gh, gb, gd;
+    int inside = x0 >= 0 && y0 >= 0 && XGetGeometry(dpy, buf, &root_ret, &gx, &gy, &gw, &gh, &gb, &gd) && x0 + px <= (int)gw && y0 + px <= (int)gh;
+    unsigned long long bd = 0;
+    if (sample) {
+        if (!inside) { hq_blit_sprite(sp, x0, y0, px, bg_pixel, 1); return; }
+        /* one XGetImage per ROW of tiles per paint (a round trip costs about 0.3 ms however small the image: 256 per-tile reads were most of a palette paint); tiles of a row are side by side, never overlapping, so
+         * the band read at the first tile of the row still holds the true backdrop of the later ones. g_paint_gen is bumped at the start of every redraw. */
+        static XImage *band = NULL; static unsigned long band_gen = 0; static int band_y = -1, band_h = 0, band_buf_w = 0;
+        if (!band || band_gen != g_paint_gen || band_y != y0 || band_h != px || band_buf_w != (int)gw) {
+            if (band) { XDestroyImage(band); band = NULL; }
+            band = XGetImage(dpy, buf, 0, y0, gw, (unsigned)px, AllPlanes, ZPixmap);
+            band_gen = g_paint_gen; band_y = y0; band_h = px; band_buf_w = (int)gw;
+        }
+        if (!band) { hq_blit_sprite(sp, x0, y0, px, bg_pixel, 1); return; }
+        int bpp = band->bits_per_pixel / 8;
+        bd = 1469598103934665603ULL;
+        for (int yy = 0; yy < px; yy++) {
+            const unsigned char *d = (const unsigned char *)band->data + (size_t)yy * band->bytes_per_line + (size_t)x0 * bpp;
+            for (int i = 0; i < px * bpp; i++) { bd ^= d[i]; bd *= 1099511628211ULL; }
+        }
+        if (!bd) bd = 1;
+    }
+    KhSkinTile *hit = NULL, *free_slot = NULL, *lru = NULL;
+    for (int i = 0; i < KH_SKIN_TILES; i++) {
+        KhSkinTile *t = &g_skin_tiles[i];
+        if (!t->pm) { if (!free_slot) free_slot = t; continue; }
+        if (t->px == px && t->bg == bg_pixel && t->bd == bd && t->mtime == sp->mtime && strcmp(t->path, sp->path) == 0) { hit = t; break; }
+        if (!lru || t->used < lru->used) lru = t;
+    }
+    if (hit) { hit->used = ++g_skin_tile_tick; XCopyArea(dpy, hit->pm, buf, gc, 0, 0, (unsigned)px, (unsigned)px, x0, y0); return; }
+    hq_blit_sprite(sp, x0, y0, px, bg_pixel, sample);      /* the one slow render of this tile */
+    if (!inside) return;
+    KhSkinTile *t = free_slot ? free_slot : lru;
+    if (!t) return;
+    if (t->pm) { XFreePixmap(dpy, t->pm); t->pm = 0; }
+    Pixmap pm = XCreatePixmap(dpy, buf, (unsigned)px, (unsigned)px, gd);
+    if (!pm) return;
+    XCopyArea(dpy, buf, pm, gc, x0, y0, (unsigned)px, (unsigned)px, 0, 0);
+    snprintf(t->path, sizeof(t->path), "%s", sp->path); t->mtime = sp->mtime; t->px = px; t->bg = bg_pixel; t->bd = bd; t->pm = pm; t->used = ++g_skin_tile_tick;
+}
+
+/* ---------- RPG Maker tile bar skin (2026-10-08, owner: "we need these tile renders") ----------
+ * bar_skin=<id> in #.desktop/hq_ui.pdl (empty = off = today's solid fills) names a SKIN row in
+ * &.widgits/taskbar-settings/bar_skins.pdl: three folders (left cap, repeated middle, right cap) that each hold
+ * a sprite.csv, drawn through the same hq_sprite()/hq_blit_sprite() the Palettes tiles use. An element opts in
+ * with class="skin-bar". The bar is WHOLE BLOCKS: block = the element's height (square), count = width / block,
+ * the run is centred and the sub-block remainder keeps the element's own fill. No stretching, ever; fewer than
+ * 2 blocks wide draws nothing special. Includers that never call kh_bar_skin_load() just see the skin off. */
+static char g_bar_skin_id[48];
+static char g_bar_skin_dir[3][400]; /* the SELECTED skin: left, middle, right - house-absolute */
+static int g_bar_skin_light; /* middle tile of the selected skin is bright: labels on it go dark */
+
+/* Average opaque luminance of a skin part's sprite.csv. Same cutoff the settings chips use (140). */
+static int kh_sprite_csv_light(const char *dir) {
+    char path[512], line[80];
+    long sum = 0;
+    int n = 0;
+    FILE *f;
+    if (!dir || !dir[0]) return 0;
+    snprintf(path, sizeof(path), "%s/sprite.csv", dir);
+    f = fopen(path, "r");
+    if (!f) return 0;
+    while (fgets(line, sizeof(line), f)) {
+        int r, g, b, a;
+        if (sscanf(line, "%d,%d,%d,%d", &r, &g, &b, &a) != 4) continue;
+        if (a < 16) continue;
+        sum += (r * 299 + g * 587 + b * 114) / 1000;
+        n++;
+    }
+    fclose(f);
+    return n > 0 && (sum / n) >= 140;
+}
+
+/* Label color for text that sits on the selected bar skin. NULL when the skin is off. */
+static const char *kh_skin_label_hex(void) {
+    if (!g_bar_skin_id[0]) return NULL;
+    return g_bar_skin_light ? "#111111" : "#ffffff";
+}
+/* the whole catalog, so a swatch can draw ITS OWN skin (class="skin-bar skin-for-<id>") */
+#define KH_SKIN_MAX 24
+static struct { char id[48]; char dir[3][400]; } g_skin_cat[KH_SKIN_MAX];
+static int g_n_skin_cat = 0;
+
+static void kh_bar_skin_load(const char *house_root) {
+    char want[48] = "";
+    char path[1024], line[1200];
+    /* GameFont (M+ 1m, the TTF RPG Maker MV ships as fonts/mplus-1m-regular.ttf) is the house default font: register it
+     * with fontconfig from the settings folder, always (skin on or off). Missing file = fontconfig substitutes. */
+    {
+        static int font_registered = 0;
+        if (!font_registered && house_root && house_root[0]) {
+            snprintf(path, sizeof(path), "%s/&.widgits/taskbar-settings/fonts/mplus-1m-regular.ttf", house_root);
+            if (access(path, R_OK) == 0 && FcConfigAppFontAddFile(NULL, (const FcChar8 *)path)) font_registered = 1;
+        }
+    }
+    g_bar_skin_id[0] = '\0';
+    g_bar_skin_light = 0;
+    g_bar_skin_dir[0][0] = g_bar_skin_dir[1][0] = g_bar_skin_dir[2][0] = '\0';
+    g_n_skin_cat = 0;
+    if (!house_root || !house_root[0]) return;
+    snprintf(path, sizeof(path), "%s/#.desktop/hq_ui.pdl", house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "bar_skin=", 9) == 0) {
+            snprintf(want, sizeof(want), "%s", line + 9);
+            want[strcspn(want, "\r\n")] = '\0';
+            break;
+        }
+    }
+    fclose(f);
+    snprintf(path, sizeof(path), "%s/&.widgits/taskbar-settings/bar_skins.pdl", house_root);
+    f = fopen(path, "r");
+    if (!f) return;
+    while (g_n_skin_cat < KH_SKIN_MAX && fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "SKIN", 4) != 0) continue;
+        char *fld[6]; int n = 0; char *p = line;
+        while (n < 6) {
+            fld[n++] = p;
+            char *bar = strchr(p, '|');
+            if (!bar) break;
+            *bar = '\0'; p = bar + 1;
+        }
+        if (n < 6) continue;
+        for (int i = 1; i < 6; i++) {
+            while (*fld[i] == ' ') fld[i]++;
+            size_t l = strcspn(fld[i], "\r\n");
+            while (l > 0 && fld[i][l - 1] == ' ') l--;
+            fld[i][l] = '\0';
+        }
+        snprintf(g_skin_cat[g_n_skin_cat].id, sizeof(g_skin_cat[0].id), "%s", fld[1]);
+        for (int k = 0; k < 3; k++)
+            snprintf(g_skin_cat[g_n_skin_cat].dir[k], sizeof(g_skin_cat[0].dir[k]), "%s/%s", house_root, fld[3 + k]);
+        if (want[0] && strcmp(fld[1], want) == 0) {
+            snprintf(g_bar_skin_id, sizeof(g_bar_skin_id), "%s", want);
+            for (int k = 0; k < 3; k++)
+                snprintf(g_bar_skin_dir[k], sizeof(g_bar_skin_dir[k]), "%s", g_skin_cat[g_n_skin_cat].dir[k]);
+            g_bar_skin_light = kh_sprite_csv_light(g_bar_skin_dir[1]);
+        }
+        g_n_skin_cat++;
+    }
+    fclose(f);
+}
+
+/* Paint a run of whole blocks into any rectangle: block = height (square), n = width / block (>= 2), the run is
+ * centred, the sub-block remainder keeps whatever is already painted there. Returns 1 when it painted. */
+static int kh_draw_skin_rect(const char (*dirs)[400], int x, int y, int w, int h, unsigned long bg_pixel) {
+    int b = h;
+    if (b < 8) return 0;
+    int n = w / b;
+    if (n < 1) return 0;
+    HqSprite *l = hq_sprite(dirs[0]);
+    HqSprite *m = hq_sprite(dirs[1]);
+    HqSprite *r = hq_sprite(dirs[2]);
+    if (!l || !m || !r) return 0;
+    int x0 = x + (w - n * b) / 2;
+    double _sk0 = hqs_now_ms();
+    for (int i = 0; i < n; i++)   /* n == 1: a single middle block (a narrow dock cell) */
+        kh_blit_skin_tile(n == 1 ? m : (i == 0 ? l : (i == n - 1 ? r : m)), x0 + i * b, y, b, bg_pixel, 0);
+    g_hqs_skin_ms += hqs_now_ms() - _sk0; g_hqs_skin_blocks += n;
+    return 1;
+}
+
+/* the selected skin over a rectangle (window header strips, bars); no-op while the skin is off */
+static int kh_draw_selected_skin(int x, int y, int w, int h, unsigned long bg_pixel) {
+    if (!g_bar_skin_id[0]) return 0;
+    return kh_draw_skin_rect((const char (*)[400])g_bar_skin_dir, x, y, w, h, bg_pixel);
+}
+
+/* true when it painted the blocks (caller still draws border + label on top). An element with
+ * class="skin-for-<id>" draws that catalog skin even when the global skin is off (the picker's swatches). */
+static int kh_draw_bar_skin(Elem *e, unsigned long bg_pixel) {
+    if (!elem_has_class(e, "skin-bar")) return 0;
+    const char (*dirs)[400] = g_bar_skin_dir;
+    int own = 0;
+    for (int c = 0; c < e->n_classes && !own; c++)
+        if (strncmp(e->classes[c], "skin-for-", 9) == 0)
+            for (int k = 0; k < g_n_skin_cat; k++)
+                if (strcmp(g_skin_cat[k].id, e->classes[c] + 9) == 0) { dirs = (const char (*)[400])g_skin_cat[k].dir; own = 1; break; }
+    if (!own && !g_bar_skin_id[0]) return 0;
+    return kh_draw_skin_rect(dirs, e->x, e->y, e->w, e->h, bg_pixel);
 }
 
 /* Real, generic, CSS-driven single-element draw: background fill,
@@ -538,10 +738,19 @@ static void khtpm_decode_label_entities(char *s) {
  * ever runs, without duplicating the wrap logic or re-deriving it by
  * guesswork. Real, generic, not co-lab-hai-specific - any future
  * scrolllist consumer with long text gets this for free. */
-static int wrap_line_count(XftFont *font, const char *text, int avail_w) {
-    if (!font || !text || !text[0] || avail_w <= 0) return 1;
+static int wrap_line_bounds(XftFont *font, const char *text, int avail_w,
+                            int (*cuts)[2], int maxlines) {
+    /* INLINE SPANS step 6 (wrapping): the greedy wrap stepping, factored
+     * so the line COUNT (layout, via wrap_line_count below) and the line
+     * BOUNDS (wrapped span draw, below) cannot drift apart - one loop,
+     * two views. cuts[] gets [start,end) byte offsets per line (end
+     * exclusive; the consumed break space never starts the next line,
+     * exactly the plain convention). maxlines caps STORAGE; extra lines
+     * still COUNT, the caller clips to its own box. Stepping copied
+     * verbatim from the original wrap_line_count loop. */
     int n = 0;
     const char *p = text;
+    if (!font || !text || !text[0] || avail_w <= 0) return 1;
     while (*p) {
         int i = 0, last_good_space = -1;
         for (;;) {
@@ -557,11 +766,19 @@ static int wrap_line_count(XftFont *font, const char *text, int avail_w) {
         int has_more_after = (p[i] != '\0');
         if (has_more_after && last_good_space >= 0) cut = last_good_space;
         if (cut == 0 && p[i] != '\0') cut = 1;
+        if (cuts && n < maxlines) {
+            cuts[n][0] = (int)(p - text);
+            cuts[n][1] = (int)(p - text) + cut;
+        }
         n++;
         p += cut;
         while (*p == ' ') p++;
     }
     return n < 1 ? 1 : n;
+}
+
+static int wrap_line_count(XftFont *font, const char *text, int avail_w) {
+    return wrap_line_bounds(font, text, avail_w, NULL, 0);
 }
 
 /* <canvas sprite="<raw-RGBA-path>"/> - a live pixel framebuffer element.
@@ -570,19 +787,31 @@ static int wrap_line_count(XftFont *font, const char *text, int avail_w) {
  * to the element rect. XImage + read buffer cached per (path,w,h). The
  * board-viewer 2D/3D view for piececraft-hq is the first consumer; some
  * other process keeps the .raw fresh (this only ever reads it). */
+/* A canvas with nothing to show yet (no engine session, or its first frame not written): a "loading" panel in the 3D sky colour, so the first real frame replaces it without a black flash
+ * (owner 2026-10-21: "whats the black screen when it first starts up, looks bad"). Was a flat #101014 fill. */
+static void kh_draw_canvas_loading(Elem *e) {
+    XSetForeground(dpy, gc, alloc_pixel("#84aeca"));
+    XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
+    static const char msg[] = "loading...";
+    XSetForeground(dpy, gc, alloc_pixel("#1c2733"));
+    XDrawString(dpy, buf, gc, e->x + e->w / 2 - 30, e->y + e->h / 2, msg, (int)(sizeof msg - 1));
+}
 static void kh_draw_canvas(Elem *e) {
     static char  c_path[512];
     static int   c_w, c_h;
     static XImage *c_img;
     static unsigned char *c_buf;
+    /* CPU safety (hq-cpu-safety.md): the decoded frame is reused while the file is unchanged. A repaint caused by anything else (a label, a bar) used to re-read the whole raw file and convert
+     * every pixel through XPutPixel (about 25 ms for 660x430) before blitting the same picture. Identity = inode + size + mtime (the producers replace the file by rename). */
+    static unsigned long c_gen = 0;      /* bumped on every decoded frame: the scaled copy below is rebuilt only when this or the target size changes */
+    static int c_valid = 0; static unsigned long c_ino = 0; static long c_size = -1, c_mt_s = 0, c_mt_ns = 0;
     const char *spr = e->sprite;
     {
         const char *cr = kh_get_var("canvas_raw");
         if (cr && cr[0]) spr = cr;
     }
     if (!spr[0]) {
-        XSetForeground(dpy, gc, alloc_pixel("#101014"));
-        XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
+        kh_draw_canvas_loading(e);
         return;
     }
     /* the board-viewer convention is <base>.raw next to <base>.receipt.txt
@@ -637,15 +866,14 @@ static void kh_draw_canvas(Elem *e) {
         if (c_img && c_w > 0 && c_h > 0) {
             w = c_w; h = c_h;
         } else {
-            XSetForeground(dpy, gc, alloc_pixel("#101014"));
-            XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
+            kh_draw_canvas_loading(e);
             return;
         }
     }
     if (strcmp(c_path, spr) != 0 || c_w != w || c_h != h || !c_img) {
         snprintf(c_path, sizeof(c_path), "%s", spr);
         c_w = w; c_h = h;
-        free(c_buf); c_buf = (unsigned char *)malloc((size_t)w * h * 4);
+        free(c_buf); c_buf = (unsigned char *)malloc((size_t)w * h * 4); c_valid = 0;
         if (c_img) { XDestroyImage(c_img); c_img = NULL; }
         char *data = (char *)malloc((size_t)w * h * 4);
         c_img = data ? XCreateImage(dpy, DefaultVisual(dpy, screen),
@@ -654,20 +882,34 @@ static void kh_draw_canvas(Elem *e) {
                      : NULL;
     }
     if (!c_img || !c_buf) return;
+    struct stat c_st; int c_same = (c_valid && stat(spr, &c_st) == 0 && (unsigned long)c_st.st_ino == c_ino && (long)c_st.st_size == c_size &&
+                                    (long)c_st.st_mtim.tv_sec == c_mt_s && (long)c_st.st_mtim.tv_nsec == c_mt_ns);
+    if (!c_same) {
     FILE *of = fopen(spr, "rb");
     if (of) {
         size_t need = (size_t)w * h * 4, got = fread(c_buf, 1, need, of);
         fclose(of);
         if (got == need) {
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++) {
-                    size_t o = ((size_t)y * w + x) * 4;
-                    unsigned long px = ((unsigned long)c_buf[o]   << 16) |
-                                       ((unsigned long)c_buf[o+1] <<  8) |
-                                        (unsigned long)c_buf[o+2];
-                    XPutPixel(c_img, x, y, px);
+            c_gen++; const unsigned int one = 1; int little = *(const unsigned char *)&one == 1;
+            if (little && c_img->bits_per_pixel == 32 && c_img->byte_order == LSBFirst && c_img->red_mask == 0xff0000UL && c_img->green_mask == 0xff00UL && c_img->blue_mask == 0xffUL) {
+                for (int y = 0; y < h; y++) {          /* direct 32-bit stores: the same 0xRRGGBB value XPutPixel would store, without a call per pixel */
+                    unsigned int *dst = (unsigned int *)(c_img->data + (size_t)y * (size_t)c_img->bytes_per_line);
+                    const unsigned char *s = c_buf + (size_t)y * w * 4;
+                    for (int x = 0; x < w; x++, s += 4) dst[x] = ((unsigned int)s[0] << 16) | ((unsigned int)s[1] << 8) | (unsigned int)s[2];
                 }
+            } else {
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++) {
+                        size_t o = ((size_t)y * w + x) * 4;
+                        unsigned long px = ((unsigned long)c_buf[o]   << 16) |
+                                           ((unsigned long)c_buf[o+1] <<  8) |
+                                            (unsigned long)c_buf[o+2];
+                        XPutPixel(c_img, x, y, px);
+                    }
+            }
+            if (stat(spr, &c_st) == 0) { c_valid = 1; c_ino = (unsigned long)c_st.st_ino; c_size = (long)c_st.st_size; c_mt_s = (long)c_st.st_mtim.tv_sec; c_mt_ns = (long)c_st.st_mtim.tv_nsec; } else c_valid = 0;
         }
+    }
     }
     /* A frame the exact size of its canvas box blits 1:1 (bv_render_2d).
      * A smaller frame (bv_render_3d's fixed 640x480) is CENTRED, never
@@ -676,17 +918,32 @@ static void kh_draw_canvas(Elem *e) {
     if (w == e->w && h == e->h) {
         XPutImage(dpy, buf, gc, c_img, 0, 0, e->x, e->y, (unsigned)w, (unsigned)h);
     } else {
-        int bw = w < e->w ? w : e->w;
-        int bh = h < e->h ? h : e->h;
-        int offx = (e->w - bw) / 2; if (offx < 0) offx = 0;
-        int offy = (e->h - bh) / 2; if (offy < 0) offy = 0;
-        int srcx = w > e->w ? (w - e->w) / 2 : 0;
-        int srcy = h > e->h ? (h - e->h) / 2 : 0;
-        /* fill the letterbox so an old frame doesn't ghost around it */
+        /* Cover the canvas, preserving the frame's aspect ratio and cropping the excess. */
+        int sw = e->w, sh = (int)(((long)h * e->w + w - 1) / w);
+        if (sh < e->h) { sh = e->h; sw = (int)(((long)w * e->h + h - 1) / h); }
+        if (sw < 1) sw = 1; if (sh < 1) sh = 1;
+        static XImage *s_img; static int s_w, s_h; static unsigned long s_gen;
+        if (!s_img || s_w != sw || s_h != sh || s_gen != c_gen) {
+            if (!s_img || s_w != sw || s_h != sh) {
+                if (s_img) { XDestroyImage(s_img); s_img = NULL; }
+                char *sd = (char *)malloc((size_t)sw * sh * 4);
+                s_img = sd ? XCreateImage(dpy, DefaultVisual(dpy, screen), (unsigned)DefaultDepth(dpy, screen), ZPixmap, 0, sd, (unsigned)sw, (unsigned)sh, 32, 0) : NULL;
+                s_w = sw; s_h = sh;
+            }
+            if (s_img) {
+                const unsigned int one = 1; int fast = *(const unsigned char *)&one == 1 && s_img->bits_per_pixel == 32 && s_img->byte_order == LSBFirst && s_img->red_mask == 0xff0000UL && s_img->green_mask == 0xff00UL && s_img->blue_mask == 0xffUL;
+                for (int y = 0; y < sh; y++) {
+                    const unsigned char *srow = c_buf + (size_t)((long)y * h / sh) * w * 4;
+                    unsigned int *dst = (unsigned int *)(s_img->data + (size_t)y * (size_t)s_img->bytes_per_line);
+                    for (int x = 0; x < sw; x++) { const unsigned char *s = srow + (size_t)((long)x * w / sw) * 4; unsigned int px = ((unsigned int)s[0] << 16) | ((unsigned int)s[1] << 8) | (unsigned int)s[2]; if (fast) dst[x] = px; else XPutPixel(s_img, x, y, px); }
+                }
+                s_gen = c_gen;
+            }
+        }
         XSetForeground(dpy, gc, alloc_pixel("#0c0c0c"));
         XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
-        XPutImage(dpy, buf, gc, c_img, srcx, srcy, e->x + offx, e->y + offy,
-                  (unsigned)bw, (unsigned)bh);
+        if (s_img) XPutImage(dpy, buf, gc, s_img, (sw - e->w) / 2, (sh - e->h) / 2,
+                             e->x, e->y, (unsigned)e->w, (unsigned)e->h);
     }
 }
 
@@ -708,7 +965,7 @@ static int kh_elem_badge_label_x(Elem *e) {
     int pad = e->style.has_padding ? e->style.padding : 4;
     int label_x = e->x + pad;
     int badge_label_x = label_x;
-    if (e->nav_index > 0) {
+    if (e->nav_index > 0 || elem_has_class(e, "nav-zero")) {
         char prefix[8];
         int is_scope = (g_dbhq_active_scope_root && e == g_dbhq_active_scope_root) ||
                        (g_default_input_elem && e->id[0] && strcmp(e->id, g_default_input_elem->id) == 0) ||
@@ -716,10 +973,11 @@ static int kh_elem_badge_label_x(Elem *e) {
                         strcmp(e->id, g_default_active_scope_id) == 0) ||
                        (g_default_scope_confine && g_default_active_tab_id[0] && e->id[0] &&
                         strcmp(e->id, g_default_active_tab_id) == 0) ||
-                       (g_interact_relay_on && e->relay[0]);
-        elem_cursor_prefix(e, g_focus_nav, is_scope, prefix, sizeof(prefix));
+                       (g_interact_relay_on && e->relay[0]) ||
+                       elem_has_class(e, "nav-selected");      /* a row the app marks as the selected one (the cast bar's selected character): "^" like the armed In: tab */
+        elem_cursor_prefix(e, e->nav_index > 0 ? g_focus_nav : ((g_focus_zero && g_focus_nav == 0) ? 0 : -1), is_scope, prefix, sizeof(prefix));
         char nav_badge[16];
-        snprintf(nav_badge, sizeof(nav_badge), "%s%d.", prefix, e->nav_index);
+        snprintf(nav_badge, sizeof(nav_badge), "%s%d.", prefix, e->nav_index + g_nav_display_base);
         static char badge_cached_spec2[48] = "";
         static XftFont *badge_cached_font2 = NULL;
         char numspec[48];
@@ -765,8 +1023,789 @@ static int kh_text_offset_at_x(XftFont *f, const char *text, int target_x) {
     return best;
 }
 
+/* Theme classes (owner 2026-10-06: the in-game menus/hotbar must take the livedesk theme, not hard-coded greys; a css
+ * rule cannot name a theme colour). class "theme" = the theme background, "theme-2" = 14% lighter (rows),
+ * "theme-3" = 28% lighter (title bars, chrome buttons); text = the theme foreground (dark on a light theme, as the dock
+ * does), border = 45% lighter. Applied at draw, so it is idempotent and follows a live theme change. */
+static void kh_theme_shade(const char *hex, int pct, char *out, size_t n) {
+    unsigned r = 0x1c, g = 0x1c, b = 0x1c;
+    if (hex && hex[0] == '#' && strlen(hex) >= 7) sscanf(hex + 1, "%2x%2x%2x", &r, &g, &b);
+    r += (255 - r) * pct / 100; g += (255 - g) * pct / 100; b += (255 - b) * pct / 100;
+    snprintf(out, n, "#%02x%02x%02x", r, g, b);
+}
+static void kh_theme_classes(Elem *e) {
+    int lv = elem_has_class(e, "theme-3") ? 28 : elem_has_class(e, "theme-2") ? 14 : elem_has_class(e, "theme") ? 0 : -1;
+    if (lv < 0) return;
+    kh_theme_shade(g_theme_bg, lv, e->style.bg_color, sizeof(e->style.bg_color));
+    e->style.has_bg_color = 1;
+    snprintf(e->style.fg_color, sizeof(e->style.fg_color), "%s", kh_hex_luma(g_theme_bg) > 140 ? "#1c1c1c" : g_theme_fg);
+    e->style.has_fg_color = 1;
+    kh_theme_shade(g_theme_bg, 45, e->style.border_color, sizeof(e->style.border_color));
+    e->style.has_border_color = 1;
+}
+
+/* INLINE SPANS step 4 (2026-10-09): one shared segment walker for the
+ * draw branch (draw_elem, below) AND click hit-testing
+ * (seg_hit_action, below; called from popup_handle_click() in
+ * khtpm_core_render.c - this file is text-included there, same TU).
+ *
+ * Encoding (see Elem.segments' own field comment): kind \x1F text \x1F
+ * url [\x1F action] per segment, segments joined by \x1E. The action
+ * field is optional: 3-field segments (old payloads, text-only rows)
+ * parse with act == "". A segment of any other shape makes the WHOLE
+ * payload unusable (return -1: caller falls back to the plain label
+ * path) - skipping one segment would shift every later span off its
+ * text, which is worse than no tint at all.
+ *
+ * Each text is measured with the SAME XftTextExtentsUtf8 xOff advance
+ * the draw loop always used, so runs[] screen ranges are exactly where
+ * the glyphs land. Zero-width (empty-text) segments produce no run.
+ * Pointers aim INTO e->segments: valid for synchronous use (draw now,
+ * copy-out for dispatch). Actions longer than 1023 bytes arrive as ""
+ * (tinted but unclickable) - the projector bakes ~150 bytes; anything
+ * longer is hostile, not real. */
+typedef struct {
+    int x0, x1;          /* screen pixels, x1 exclusive */
+    int is_link;
+    const char *text;    /* into e->segments, NOT NUL-terminated */
+    size_t tlen;         /* capped to 1023, matching the draw buffer */
+    const char *act;     /* into e->segments, "" when absent */
+    size_t actlen;
+} SegRun;
+/* cached white, one X round-trip ever: the keyboard cursor's underline,
+ * shared by the single-line and wrapped span draw loops. Same convention
+ * as the badge font caches. */
+static unsigned long seg_focus_px = 0;
+static int seg_measure_runs(Elem *e, XftFont *font, int x0, SegRun *runs, int maxruns) {
+    const char *sp = e->segments;
+    int n = 0;
+    if (!sp || !*sp || !font || !runs || maxruns <= 0) return -1;
+    while (*sp) {
+        const char *seg_end = strchr(sp, '\x1e');
+        size_t seg_len = seg_end ? (size_t)(seg_end - sp) : strlen(sp);
+        const char *f1 = (const char *)memchr(sp, '\x1f', seg_len);
+        const char *f2 = f1 ? (const char *)memchr(f1 + 1, '\x1f',
+                              seg_len - (size_t)(f1 + 1 - sp)) : NULL;
+        const char *f3 = f2 ? (const char *)memchr(f2 + 1, '\x1f',
+                              seg_len - (size_t)(f2 + 1 - sp)) : NULL;
+        if (!f1 || !f2) return -1;
+        /* field order: kind is the FIRST field (sp..f1), visible text
+         * the second (f1+1..f2), url the third (f2+1..f3-or-end),
+         * action the optional fourth (f3+1..end). */
+        size_t klen = (size_t)(f1 - sp);
+        int is_link;
+        if (klen == 4 && strncmp(sp, "link", 4) == 0) is_link = 1;
+        else if (klen == 4 && strncmp(sp, "text", 4) == 0) is_link = 0;
+        else return -1;
+        size_t tlen = (size_t)(f2 - (f1 + 1));
+        const char *uend = f3 ? f3 : (seg_end ? seg_end : sp + seg_len);
+        const char *aend = seg_end ? seg_end : sp + seg_len;
+        const char *act = f3 ? f3 + 1 : "";
+        size_t actlen = f3 ? (size_t)(aend - (f3 + 1)) : 0;
+        (void)uend;
+        if (tlen > 1023) tlen = 1023;
+        if (actlen > 1023) { act = ""; actlen = 0; }
+        if (tlen > 0) {
+            XGlyphInfo sx_ext;
+            XftTextExtentsUtf8(dpy, font, (const FcChar8 *)(f1 + 1), (int)tlen, &sx_ext);
+            if (n >= maxruns) return -1;
+            runs[n].x0 = x0;
+            runs[n].x1 = x0 + sx_ext.xOff;
+            runs[n].is_link = is_link;
+            runs[n].text = f1 + 1;
+            runs[n].tlen = tlen;
+            runs[n].act = act;
+            runs[n].actlen = actlen;
+            n++;
+            x0 += sx_ext.xOff;
+        }
+        if (!seg_end) break;
+        sp = seg_end + 1;
+    }
+    return n;
+}
+
+/* INLINE SPANS step 4: click resolution for a segments row. Recomputes
+ * the draw branch's own fit gate (full-label extents vs avail_w) with
+ * the SAME inputs - when draw fell back to plain (overlong row), the
+ * on-screen text sits at the plain path's positions, so segment
+ * geometry MUST NOT apply. Start-x comes from kh_elem_badge_label_x(),
+ * the same helper the cli_io click-offset path already trusts, not a
+ * second copy of the badge math. Returns 1 with the link segment's
+ * action copied out when px lands inside one, else 0 (caller falls
+ * through to row-level behavior). */
+static int seg_fitting_runs(Elem *e, XftFont **font_out, SegRun *runs, int maxruns) {
+    /* one gate implementation shared by click (below), keyboard cursor
+     * and Enter (step 5, further below): run count, or -1 when span
+     * geometry must not apply. */
+    XftFont *font;
+    int pad, x0, avail_w;
+    XGlyphInfo extents;
+    /* draw's own gate measures shown_label (entity-decoded copy), not
+     * the raw label - mirror it exactly (same function, same buffer
+     * size) or a label carrying "&" disagrees about the fit. Click/keys
+     * only, never the per-frame draw path (which measures inline). */
+    char shown[2048];
+    if (!e || !e->segments[0] || e->sprite[0]) return -1;
+    /* sprite gate: draw's own segments branch requires !drew_sprite
+     * (the start-x helper has no sprite branch) - a row carrying both
+     * falls back to the sprite path on screen, so span geometry must
+     * not apply to clicks or keys either. */
+    font = font_for(&e->style);
+    if (!font) return -1;
+    snprintf(shown, sizeof(shown), "%s", e->label);
+    khtpm_decode_label_entities(shown);
+    x0 = kh_elem_badge_label_x(e);
+    pad = e->style.has_padding ? e->style.padding : 4;
+    avail_w = e->w > 0 ? (e->x + e->w) - x0 - pad : -1;
+    XftTextExtentsUtf8(dpy, font, (const FcChar8 *)shown, (int)strlen(shown), &extents);
+    if (!(avail_w > 0 && extents.width <= avail_w)) return -1;
+    if (font_out) *font_out = font;
+    return seg_measure_runs(e, font, x0, runs, maxruns);
+}
+
+/* step 8: index-carrying twin is defined right below - declared here so
+ * the thin wrapper below it can stay a one-liner. */
+static int seg_hit_action_idx(Elem *e, int px, int *seg_idx_out,
+                              char *actout, size_t actsz);
+
+static int seg_hit_action(Elem *e, int px, char *actout, size_t actsz) {
+    return seg_hit_action_idx(e, px, NULL, actout, actsz);
+}
+
+/* step 8: same with the actionable-run index out (NULL-tolerant, so
+ * the click path is untouched). */
+static int seg_hit_action_idx(Elem *e, int px, int *seg_idx_out,
+                              char *actout, size_t actsz) {
+    SegRun runs[64];
+    int nrun, ri, nact = 0;
+    if (!actout || actsz == 0) return 0;
+    nrun = seg_fitting_runs(e, NULL, runs, 64);
+    if (nrun < 0) return 0;
+    for (ri = 0; ri < nrun; ri++) {
+        size_t n;
+        if (!runs[ri].is_link || runs[ri].actlen == 0) continue;
+        if (px >= runs[ri].x0 && px < runs[ri].x1) {
+            if (seg_idx_out) *seg_idx_out = nact;
+            n = runs[ri].actlen;
+            if (n >= actsz) n = actsz - 1;
+            memcpy(actout, runs[ri].act, n);
+            actout[n] = '\0';
+            return 1;
+        }
+        nact++;
+    }
+    return 0;
+}
+
+/* INLINE SPANS step 5 (keyboard nav): segment cursor state. One cursor
+ * per window (a window shows one focused row at a time, so one cursor
+ * is exact, not a shortcut): g_seg_idx indexes the focused row's
+ * ACTIONABLE link runs (link kind AND carrying an action - text spans
+ * are never stops). Lazy invalidation - valid only while nav, index
+ * AND element id all still match, so a row step, click elsewhere, or
+ * reorder clears it with zero hooks into kh_nav_step, the click path,
+ * or the layout passes (reparse_chtpm_if_changed() clears it outright
+ * on rebuild - the state lives in khtpm_render_core.c for exactly that
+ * reason, before draw_core's text-include). Up/Down leave the row
+ * (cursor dies by mismatch); Left/Right walk spans; Enter dispatches
+ * the cursor's span; Esc drops back to row-level. Relay
+ * arrows/digits/Enter reach all of it unmodified (codes 200-203/13). */
+static int seg_cursor_on(const Elem *e) {
+    return e && g_seg_idx >= 0 && g_seg_nav == e->nav_index &&
+           e->nav_index > 0 && e->id[0] && strcmp(g_seg_id, e->id) == 0;
+}
+/* INLINE SPANS step 10: an active SELECTION is a non-collapsed anchor
+ * on the cursor's own row (anchor == cursor draws nothing and copies
+ * the whole label, exactly like no anchor). Validity rides the cursor
+ * triple, so no second identity to invalidate anywhere. */
+static int seg_anchor_on(const Elem *e) {
+    return seg_cursor_on(e) && g_seg_anchor >= 0 && g_seg_anchor != g_seg_idx;
+}
+
+/* ================= FIND IN PAGE (2026-10-12) =================
+ *
+ * Generic across every window (same contract as the span/hover state
+ * above it): Ctrl+F arms a query, Enter steps to the next match,
+ * Escape clears. Deliberately NOT an app feature - it searches
+ * whatever rows the window already has.
+ *
+ * WHY IT LIVES HERE AND NOT IN THE MANAGER: a match is a property of
+ * the RENDERED ROW, and this TU already owns "which row is focused" and
+ * "how a row's text is measured". Doing it here means the highlight
+ * lands under the exact glyph run the user can see, with no frame-
+ * protocol field and nothing for the state files to carry.
+ *
+ * Case-insensitive substring match on the row's own label. Honest
+ * about what it is NOT: no regex, no whole-word mode, and no match
+ * inside a rich row's LINK RUNS beyond its label text - a query for a
+ * domain does not match a row whose visible text is the link label. */
+static int kh_find_active(void) { return g_find_mode; }
+static int kh_find_label_match(const char *label, int *lo, int *hi) {
+    if (!g_find_query[0] || !label || !label[0]) return 0;
+    size_t ql = strlen(g_find_query);
+    if (ql == 0) return 0;
+    for (size_t i = 0; label[i]; i++) {
+        size_t k = 0;
+        while (k < ql && label[i + k]) {
+            int a = tolower((unsigned char)label[i + k]);
+            int b = tolower((unsigned char)g_find_query[k]);
+            if (a != b) break;
+            k++;
+        }
+        if (k == ql) { if (lo) *lo = (int)i; if (hi) *hi = (int)(i + ql); return 1; }
+    }
+    return 0;
+}
+static int kh_find_row_is_match(const Elem *e) {
+    return e && kh_find_active() && g_find_query[0] && kh_find_label_match(e->label, NULL, NULL);
+}
+int kh_find_is_armed(void) { return kh_find_active(); }
+
+/* ROW-RUN SELECTION, draw side (2026-10-12): is this row inside the
+ * contiguous run the user is selecting? Pure arithmetic on the two nav
+ * indices the renderer owns (the anchor and the focused row), so the
+ * draw pass asks one question per row and holds no state of its own.
+ * A run of one row answers true for that row alone - which is why the
+ * suite distinguishes "selected several rows" from "highlighted one" by
+ * the band spanning several visual rows, not by this predicate. */
+int kh_row_in_sel_run(const Elem *e) {
+    if (!e || g_sel_run_anchor <= 0 || g_focus_nav < 1) return 0;
+    int lo = g_sel_run_anchor < g_focus_nav ? g_sel_run_anchor : g_focus_nav;
+    int hi = g_sel_run_anchor < g_focus_nav ? g_focus_nav : g_sel_run_anchor;
+    return e->nav_index >= lo && e->nav_index <= hi;
+}
+
+/* Fill a selection band behind one visual line of text. Same colour as
+ * the in-row span selection (#2f5f8f) because it IS a selection to the
+ * user; drawn before the glyphs so the text stays readable on top, the
+ * same order the span band and the find band already use. */
+static void sel_band_fill(Drawable d, GC gc, int x, int y, int w, int h) {
+    if (w <= 0 || h <= 0) return;
+    XSetForeground(dpy, gc, alloc_pixel("#2f5f8f"));
+    XFillRectangle(dpy, d, gc, x, y, (unsigned)w, (unsigned)h);
+}
+
+/* Count matches over a WHOLE scroll region, not just the rows laid out
+ * right now.
+ *
+ * Why this exists: only rows inside the viewport get a nav slot (the
+ * rest are parked at y=-100000 with nav 0), so a search that walked
+ * g_nav[] alone could only ever find what was already on screen. On a
+ * long article - the entire reason find-in-page exists - the needle is
+ * almost always below the fold, and find would report "0 matches" on the
+ * one page class it was built for. Measured live: a 124-row article, the
+ * single needle paragraph sat off-screen and find found nothing.
+ *
+ * Walks the container's children the same way the layout does, sprite-
+ * flow runs included, so every row counted here is a row the user could
+ * actually scroll to. first_out receives the matches (up to cap) so the
+ * caller can reveal the chosen one. */
+/* Recursive on purpose: a page's rows are NOT direct children of the
+ * page element. They sit inside <scrolllist>, which itself sits inside
+ * a <sidebar>/<panel> - so a direct-children walk sees the containers
+ * and none of the content, which is why the first version of this
+ * reported "0 matches" on a page whose needle was plainly there.
+ * Depth is bounded by the tree itself; every real row is a leaf-ish
+ * child so this cannot run away. */
+static int kh_find_walk(Elem *node, Elem **out, int cap, int n) {
+    if (!node) return n;
+    for (int i = 0; i < node->n_children; i++) {
+        Elem *c = node->children[i];
+        /* Same sprite-flow run skip the layout does. Inlined rather than
+         * calling the renderer's static helpers: this file is text-
+         * included after them, so they are not in scope here. */
+        if ((strcmp(c->tag, "item") == 0 || strcmp(c->tag, "text") == 0) &&
+            c->sprite[0] && elem_has_class(c, "sprite-flow")) {
+            int run = 1;
+            while (i + run < node->n_children) {
+                Elem *n2 = node->children[i + run];
+                if (!((strcmp(n2->tag, "item") == 0 || strcmp(n2->tag, "text") == 0) &&
+                      n2->sprite[0] && elem_has_class(n2, "sprite-flow"))) break;
+                run++;
+            }
+            i += run - 1;
+            continue;
+        }
+        int is_row = (strcmp(c->tag, "item") == 0 || strcmp(c->tag, "text") == 0 ||
+                      strcmp(c->tag, "cli_io") == 0 || strcmp(c->tag, "text_area") == 0 ||
+                      strcmp(c->tag, "bar") == 0);
+        if (is_row) {
+            if (kh_find_label_match(c->label, NULL, NULL)) {
+                if (out && n < cap) out[n] = c;
+                n++;
+            }
+        } else {
+            n = kh_find_walk(c, out, cap, n);
+        }
+    }
+    return n;
+}
+
+int kh_find_count_in(Elem *root, Elem **out, int cap, int *n_out) {
+    int n = 0;
+    if (out) out[0] = NULL;
+    if (n_out) *n_out = 0;
+    if (!root || !kh_find_active() || !g_find_query[0]) return 0;
+    n = kh_find_walk(root, out, cap, n);
+    /* Honest about the cap: report the true total even when the list
+     * filled up, so a page with 700 matches of a 512 slot never claims
+     * 512 and lets Enter walk off the end of nothing. */
+    if (n_out) *n_out = n;
+    return n;
+}
+/* seg_any_runs is defined further below (single-fit first, else
+ * wrapped); the range helpers need it here. */
+static int seg_any_runs(Elem *e, SegRun *runs, int maxruns);
+/* Label-offset span of the selected range, inclusive of everything
+ * between the anchor and cursor links (intermediate text spans ride
+ * along, so the copy is contiguous visible text). Same seg_any_runs
+ * domain as walk/digits/dispatch - single-line first, else wrapped -
+ * so the offsets agree with what those paths address. Returns 1 with
+ * [lo,hi) character offsets, else 0 (no selection). */
+static int seg_range_offsets(Elem *e, int *lo_out, int *hi_out) {
+    SegRun runs[64];
+    int nrun, ri, nact = 0, lo, hi, off = 0;
+    int slo = -1, shi = -1;
+    if (!e || !seg_anchor_on(e)) return 0;
+    lo = g_seg_anchor < g_seg_idx ? g_seg_anchor : g_seg_idx;
+    hi = g_seg_anchor < g_seg_idx ? g_seg_idx : g_seg_anchor;
+    nrun = seg_any_runs(e, runs, 64);
+    if (nrun < 0) return 0;
+    /* boundary links contribute their full text; text runs strictly
+     * between them ride by position (off-range overlap); trailing
+     * text past the hi-boundary link is NOT included. */
+    for (ri = 0; ri < nrun; ri++) {
+        int ai = -1;
+        if (runs[ri].is_link && runs[ri].actlen > 0) ai = nact++;
+        if (ai == lo && slo < 0) slo = off;
+        if (ai == hi) shi = off + (int)runs[ri].tlen;
+        off += (int)runs[ri].tlen;
+    }
+    if (slo < 0 || shi <= slo) return 0;
+    if (lo_out) *lo_out = slo;
+    if (hi_out) *hi_out = shi;
+    return 1;
+}
+/* Plain visible text of the selected range into buf (link text as
+ * text, never URLs - same contract as row-label copy). Returns 1 on
+ * success, else 0. */
+static int seg_range_text(Elem *e, char *buf, size_t bufsz) {
+    SegRun runs[64];
+    int nrun, ri, nact = 0, lo, hi;
+    size_t pos = 0;
+    int started = 0, done = 0;
+    if (!buf || bufsz == 0 || !e || !seg_anchor_on(e)) return 0;
+    lo = g_seg_anchor < g_seg_idx ? g_seg_anchor : g_seg_idx;
+    hi = g_seg_anchor < g_seg_idx ? g_seg_idx : g_seg_anchor;
+    nrun = seg_any_runs(e, runs, 64);
+    if (nrun < 0) return 0;
+    for (ri = 0; ri < nrun && !done; ri++) {
+        int ai = -1;
+        if (runs[ri].is_link && runs[ri].actlen > 0) {
+            ai = nact++;
+            if (ai == lo) started = 1;
+        }
+        if (started && !done) {
+            size_t tl = runs[ri].tlen;
+            if (pos + tl + 1 >= bufsz) return 0;
+            memcpy(buf + pos, runs[ri].text, tl);
+            pos += tl;
+        }
+        if (ai == hi) done = 1;
+    }
+    if (!started || !done) return 0;
+    buf[pos] = '\0';
+    return pos > 0;
+}
+/* INLINE SPANS step 7 (wrapped hit-testing): wrapped geometry for
+ * click/keys, mirroring the segwrap draw block's own entry conditions
+ * exactly (segments, label, sprite, font, decoded fit-miss, multiline
+ * box, parseable, storable, box-fitting). Fills runs (absolute screen
+ * x via the badge helper), line cuts, line count, first-baseline ty
+ * and line_h. Returns run count, or -1 when the row does NOT draw
+ * wrapped spans (single-line case included - seg_fitting_runs owns
+ * that; unparseable/unstorable rows fall back to plain). Click maps py
+ * to a line then x to a slice; keys only need to know spans draw at
+ * all (Enter dispatches by run index, geometry-free). */
+static int seg_wrapped_geom(Elem *e, SegRun *runs, int maxruns,
+                            int (*cuts)[2], int maxlines,
+                            int *nlines_out, int *ty0_out, int *line_h_out) {
+    XftFont *font;
+    int pad, x0, avail_w, line_h, nlines, max_ln, nrun;
+    XGlyphInfo extents;
+    char shown[2048];
+    if (!e || !e->segments[0] || !e->label[0] || e->sprite[0] ||
+        !runs || maxruns <= 0 || !cuts || !nlines_out) return -1;
+    font = font_for(&e->style);
+    if (!font) return -1;
+    snprintf(shown, sizeof(shown), "%s", e->label);
+    khtpm_decode_label_entities(shown);
+    if (!shown[0]) return -1;
+    x0 = kh_elem_badge_label_x(e);
+    pad = e->style.has_padding ? e->style.padding : 4;
+    avail_w = e->w > 0 ? (e->x + e->w) - x0 - pad : -1;
+    if (avail_w <= 0) return -1;
+    XftTextExtentsUtf8(dpy, font, (const FcChar8 *)shown, (int)strlen(shown), &extents);
+    if (extents.width <= avail_w) return -1; /* single-line owns this row */
+    line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
+    line_h += 4;
+    if (!((e->h > (line_h * 3) / 2) && avail_w > 0)) return -1;
+    nrun = seg_measure_runs(e, font, x0, runs, maxruns);
+    if (nrun <= 0) return -1;
+    nlines = wrap_line_bounds(font, shown, avail_w, cuts, maxlines);
+    max_ln = (e->h + line_h - 1) / line_h;
+    if (max_ln < 1) max_ln = 1;
+    if (nlines > max_ln) nlines = max_ln;
+    /* storable check mirrors draw: more lines than storage falls back
+     * to the plain path (which ellipsizes honestly). */
+    {
+        int full = wrap_line_bounds(font, shown, avail_w, NULL, 0);
+        if (full > maxlines) return -1;
+    }
+    *nlines_out = nlines;
+    if (ty0_out) *ty0_out = e->y + font->ascent + 2;
+    if (line_h_out) *line_h_out = line_h;
+    return nrun;
+}
+
+/* step 7: click resolution on a WRAPPED spans row. py selects the
+ * visual line (clamped - box padding past the text belongs to the
+ * edge lines, the same whole-row mapping single-line uses for x),
+ * then x walks that line's slices with the draw loop's own
+ * (ri,rstart)/pos discipline, measuring each slice identically. */
+static int seg_hit_wrapped_idx(Elem *e, int px, int py, int *seg_idx_out,
+                               char *actout, size_t actsz);
+
+static int seg_hit_wrapped(Elem *e, int px, int py, char *actout, size_t actsz) {
+    return seg_hit_wrapped_idx(e, px, py, NULL, actout, actsz);
+}
+
+/* step 8: same with the actionable-run index out (NULL-tolerant). */
+static int seg_hit_wrapped_idx(Elem *e, int px, int py, int *seg_idx_out,
+                               char *actout, size_t actsz) {
+    SegRun runs[64];
+    int cuts[64][2];
+    int nlines = 0, ty0 = 0, line_h = 0;
+    int nrun, li, ls, le, ri, lx;
+    size_t rstart, pos;
+    XftFont *font;
+    if (!actout || actsz == 0) return 0;
+    nrun = seg_wrapped_geom(e, runs, 64, cuts, 64, &nlines, &ty0, &line_h);
+    if (nrun < 0 || nlines < 1 || line_h <= 0) return 0;
+    /* Glyphs render ABOVE their baseline (ty-ascent..ty+descent), so a
+     * bare floor((py-ty0)/line_h) credits the top ~ascent pixels of
+     * every line to the line above - almost every click landed one
+     * line high (live symptom: wrapped span clicks never dispatched).
+     * Offset by the ascent first, then clamp (box padding past the text
+     * belongs to the edge lines). */
+    {
+        XftFont *font = font_for(&e->style);
+        int ascent = font ? font->ascent : 12;
+        li = (py - ty0 + ascent) / line_h;
+    }
+    if (li < 0) li = 0;
+    if (li >= nlines) li = nlines - 1;
+    ls = cuts[li][0]; le = cuts[li][1];
+    font = font_for(&e->style);
+    if (!font) return 0;
+    lx = kh_elem_badge_label_x(e);
+    ri = 0; rstart = 0;
+    while (ri < nrun && rstart + runs[ri].tlen <= (size_t)ls) {
+        rstart += runs[ri].tlen;
+        ri++;
+    }
+    pos = rstart > (size_t)ls ? rstart : (size_t)ls;
+    while (ri < nrun && pos < (size_t)le) {
+        size_t rend = rstart + runs[ri].tlen;
+        size_t se = rend < (size_t)le ? rend : (size_t)le;
+        if (se > pos) {
+            size_t slen = se - pos;
+            char slice[2048];
+            XGlyphInfo sl_ext;
+            if (slen >= sizeof(slice)) slen = sizeof(slice) - 1;
+            memcpy(slice, runs[ri].text + (pos - rstart), slen);
+            slice[slen] = '\0';
+            XftTextExtentsUtf8(dpy, font, (const FcChar8 *)slice, (int)slen, &sl_ext);
+            if (runs[ri].is_link && runs[ri].actlen > 0 &&
+                px >= lx && px < lx + sl_ext.xOff) {
+                size_t n = runs[ri].actlen;
+                if (seg_idx_out) {
+                    /* payload-order index: actionable runs before ri. */
+                    int kk, kkact = 0;
+                    for (kk = 0; kk < ri; kk++)
+                        if (runs[kk].is_link && runs[kk].actlen > 0) kkact++;
+                    *seg_idx_out = kkact;
+                }
+                if (n >= actsz) n = actsz - 1;
+                memcpy(actout, runs[ri].act, n);
+                actout[n] = '\0';
+                return 1;
+            }
+            lx += sl_ext.xOff;
+            pos = se;
+        }
+        if (se >= rend) {
+            rstart = rend;
+            ri++;
+            pos = rstart;
+        } else {
+            break;
+        }
+    }
+    return 0;
+}
+
+/* runs for an element by EITHER geometry (single fit first, then
+ * wrapped-drawn): the payload walk behind the cursor count and
+ * Enter-dispatch, both geometry-free once runs exist. -1 when span
+ * geometry must not apply anywhere. */
+static int seg_any_runs(Elem *e, SegRun *runs, int maxruns) {
+    int nrun;
+    nrun = seg_fitting_runs(e, NULL, runs, maxruns);
+    if (nrun < 0) {
+        int cuts[64][2], nl = 0;
+        nrun = seg_wrapped_geom(e, runs, maxruns, cuts, 64, &nl, NULL, NULL);
+    }
+    return nrun;
+}
+
+/* actionable runs for an element: single-line fit first (the common
+ * case, one walk), else wrapped-drawn (step 7). 0 when span geometry
+ * must not apply anywhere - row-level keys/clicks proceed. */
+static int seg_actionable_count(Elem *e) {
+    SegRun runs[64];
+    int nrun, ri, n = 0;
+    nrun = seg_any_runs(e, runs, 64);
+    if (nrun < 0) return 0;
+    for (ri = 0; ri < nrun; ri++)
+        if (runs[ri].is_link && runs[ri].actlen > 0) n++;
+    return n;
+}
+/* copy the idx-th actionable run's action out (cursor order, not run
+ * order - text runs are skipped). */
+static int seg_action_at_idx(Elem *e, int idx, char *actout, size_t actsz) {
+    SegRun runs[64];
+    int nrun, ri, n = 0;
+    if (!actout || actsz == 0 || idx < 0) return 0;
+    nrun = seg_any_runs(e, runs, 64);
+    if (nrun < 0) return 0;
+    for (ri = 0; ri < nrun; ri++) {
+        size_t len;
+        if (!runs[ri].is_link || runs[ri].actlen == 0) continue;
+        if (n++ != idx) continue;
+        len = runs[ri].actlen;
+        if (len >= actsz) len = actsz - 1;
+        memcpy(actout, runs[ri].act, len);
+        actout[len] = '\0';
+        return 1;
+    }
+    return 0;
+}
+/* step 8: hover validity. Same id rule intent as seg_cursor_on above,
+ * but the id check is OPTIONAL rather than required. A row whose markup
+ * carries no id= attribute (every hand-written fixture, and any generic
+ * window not built by the browser template) must still be able to
+ * highlight: nav_index is already unique per row per reparse, and
+ * reparse clears the whole triple outright, so an id-less row keyed on
+ * (nav,idx) alone can never go stale across a rebuild. */
+static int seg_hover_on(const Elem *e) {
+    return e && g_hover_idx >= 0 && g_hover_nav == e->nav_index &&
+           e->nav_index > 0 && (!e->id[0] || strcmp(g_hover_id, e->id) == 0);
+}
+/* step 8: pointer tracking. Tries single-line geometry first, then
+ * wrapped - the click path's own order. Sets (nav,idx,id) on a link
+ * span, clears otherwise. Redraws ONLY on change: a motion storm must
+ * not repaint (PITFALL #52), so callers never redraw around this. The
+ * dummy action buffer is never dispatched - hover only ever tints. */
+static int seg_hover_move(int px, int py) {
+    int i, nh_nav = 0, nh_idx = -1;
+    char nh_id[64] = "";
+    char dummy[1024];
+    for (i = 0; i < g_n_nav; i++) {
+        Elem *it = g_nav[i];
+        int idx = -1;
+        if (px < it->x || px >= it->x + it->w || py < it->y || py >= it->y + it->h) continue;
+        if (!it->segments[0] || it->nav_index <= 0) continue;
+        if (!kh_elem_in_scope(it)) continue;
+        if (seg_hit_action_idx(it, px, &idx, dummy, sizeof(dummy))) {
+            /* single-line span */
+        } else if (!seg_hit_wrapped_idx(it, px, py, &idx, dummy, sizeof(dummy))) {
+            continue;
+        }
+        nh_nav = it->nav_index; nh_idx = idx;
+        snprintf(nh_id, sizeof(nh_id), "%s", it->id);
+        break;
+    }
+    if (nh_nav == g_hover_nav && nh_idx == g_hover_idx &&
+        (nh_nav == 0 || strcmp(nh_id, g_hover_id) == 0)) return 0;
+    g_hover_nav = nh_nav; g_hover_idx = nh_idx;
+    snprintf(g_hover_id, sizeof(g_hover_id), "%s", nh_id);
+    redraw();
+    return 1;
+}
+/* Left/Right on a focused segments row: enter the spans (Right: first
+ * link, Left: last), walk them, walk off either end back to row-level.
+ * Returns 1 when consumed (already redrawn), 0 for normal row stepping
+ * (plain rows, overlong rows, grids - anything without spans). */
+static int seg_cursor_step(Elem *focused, int dir) {
+    int nact, cur;
+    if (!focused || !focused->segments[0]) return 0;
+    nact = seg_actionable_count(focused);
+    if (nact <= 0) return 0;
+    cur = seg_cursor_on(focused) ? g_seg_idx : -1;
+    if (cur < 0) cur = (dir > 0) ? 0 : nact - 1;
+    else cur += dir;
+    /* a plain (unshifted) walk collapses any selection: the range
+     * cannot survive its endpoint moving without Shift. */
+    g_seg_anchor = -1;
+    if (cur < 0 || cur >= nact) {
+        g_seg_idx = -1;
+    } else {
+        g_seg_nav = focused->nav_index;
+        g_seg_idx = cur;
+        snprintf(g_seg_id, sizeof(g_seg_id), "%s", focused->id);
+    }
+    redraw();
+    return 1;
+}
+/* INLINE SPANS step 10: Shift+Left/Right extends a selection anchor
+ * across the focused row's links. Entry mirrors seg_cursor_step
+ * (dir>0 at the first link, dir<0 at the last) with the anchor
+ * collapsed onto the cursor; further shifted steps move the cursor
+ * while the anchor holds, so the range grows and shrinks like any
+ * text selection. Walking off either end drops both (same honesty as
+ * the plain walk-off). Returns 1 when consumed, else 0 for normal row
+ * stepping (plain rows, overlong rows, grids). */
+static int seg_anchor_extend(Elem *focused, int dir) {
+    int nact, cur, fresh, prev;
+    if (!focused || !focused->segments[0]) return 0;
+    nact = seg_actionable_count(focused);
+    if (nact <= 0) return 0;
+    /* read freshness BEFORE touching state: setting nav/id first and
+     * asking after would resurrect a stale idx from another row. */
+    fresh = !seg_cursor_on(focused);
+    prev = g_seg_idx;                 /* cursor BEFORE this move */
+    if (fresh) {
+        /* A Shift+move onto a row with no cursor ENTERS that row first: the
+         * cursor lands on the first (or last) span with the anchor on it, so
+         * that press selects nothing. I "fixed" this on 2026-10-17 to make the
+         * press select immediately instead - and it took nb_span_select_test.sh
+         * from 7/10 to 0/8, because every step's expectation is written
+         * against enter-then-extend. Reverted, with the measurement recorded:
+         * the apparent off-by-one was the suite's contract, not a bug. */
+        cur = (dir > 0) ? 0 : nact - 1;
+    } else {
+        cur = g_seg_idx + dir;
+    }
+    if (cur < 0 || cur >= nact) {
+        g_seg_idx = -1;
+        g_seg_anchor = -1;
+    } else {
+        g_seg_nav = focused->nav_index;
+        g_seg_idx = cur;
+        snprintf(g_seg_id, sizeof(g_seg_id), "%s", focused->id);
+        /* REAL FIX 2026-10-17. This used to be `if (fresh) g_seg_anchor = cur;`
+         * and that is wrong for the most ordinary sequence there is. A plain
+         * Right walks the cursor and sets g_seg_anchor = -1 (seg_cursor_step
+         * does it deliberately: an unshifted walk collapses the selection).
+         * A Shift+Right AFTER that is NOT `fresh` - the cursor is already on
+         * the row - so the anchor was never re-established: the index moved,
+         * the anchor stayed -1, seg_anchor_on() went false, and the row drew
+         * no band at all. Ctrl+C then took the no-selection path and copied
+         * the WHOLE label. Measured live: a 205-character copy where a
+         * two-character range had just been asked for.
+         *
+         * Which is why the suites were flaky rather than plainly broken: it
+         * only fires when a plain walk happened to precede the Shift, and
+         * that differs per test step. Right then Shift+Right selects one
+         * character in every real editor; here it selected nothing. */
+        if (fresh || g_seg_anchor < 0 || g_seg_anchor == cur)
+            g_seg_anchor = (prev >= 0 && prev < nact) ? prev : cur;
+    }
+    redraw();
+    return 1;
+}
+
+/* INLINE TABLE COLUMNS step 2 (computed widths, 2026-10-11): the
+ * equal split (avail_w / ncols, toolbar-row precedent, no cross-row
+ * state) is the honest fallback, but a [Team|<empty>] row should not
+ * spend half the pane on an empty column while [a & b|1] squeezes.
+ * Column widths come from content: the projector measures each table
+ * run's per-column code-point maxima (it holds the whole table; the
+ * draw path paints deserialized tmp Elems with parent == NULL, so no
+ * sibling scan can ever work there) and they ride the row as ccounts=
+ * ("n0,n1,..."), exactly like cells= itself. Leftover space goes back
+ * PROPORTIONALLY to content, not equally: on a wide pane equal shares
+ * wash short/long columns back toward equal, which is the thing being
+ * replaced. Both directions are deterministic functions of (counts,
+ * avail_w), so every row of the run computes identical widths and
+ * column starts stay aligned across rows - the table-test contract. */
+#define TABLE_COL_GAP 16
+#define TABLE_MAX_COLS 64
+
+/* "12,4,37" -> nat[], exactly ncols numbers in [0,1000000] with a
+ * nonzero total. Anything else (stale arity, hostile text, all-empty)
+ * returns 0 and the caller keeps the equal split. */
+static int table_parse_counts(const char *s, int ncols, int nat[64]) {
+    int i, total = 0;
+    const char *p;
+    if (!s || !s[0] || ncols < 1 || ncols > TABLE_MAX_COLS) return 0;
+    p = s;
+    for (i = 0; i < ncols; i++) {
+        long v = 0;
+        int ndig = 0;
+        while (*p >= '0' && *p <= '9') {
+            v = v * 10 + (*p - '0');
+            if (v > 1000000) return 0;
+            p++; ndig++;
+        }
+        if (ndig == 0) return 0;
+        nat[i] = (int)v;
+        total += nat[i];
+        if (i + 1 < ncols) {
+            if (*p != ',') return 0;
+            p++;
+        }
+    }
+    if (*p != '\0') return 0;
+    return total > 0;
+}
+
+/* Pure width math: nat[] maxima + avail_w -> col_w[]. Returns 0 when
+ * the grid cannot honor content (a non-empty column would starve below
+ * one "..." ellipsis) - the caller draws the joined label instead of
+ * "..." past its budget. */
+static int table_widths_from_nat(const int *nat, int ncols, int avail_w,
+                                 int ellw, int col_w[64]) {
+    int ci, total = 0, gaps, slack, budget, sum = 0, last_full = 0;
+    for (ci = 0; ci < ncols; ci++) total += nat[ci];
+    if (total <= 0) return 0;
+    gaps = TABLE_COL_GAP * (ncols - 1);
+    if (total + gaps <= avail_w) {
+        slack = avail_w - total - gaps;
+        for (ci = 0; ci < ncols; ci++) {
+            col_w[ci] = nat[ci] + (int)((long)slack * nat[ci] / total);
+            if (nat[ci] > 0) last_full = ci;
+        }
+        /* integer-division remainder lands on the last non-empty
+         * column so the grid still ends exactly at avail_w. */
+        for (ci = 0; ci < ncols; ci++) sum += col_w[ci];
+        col_w[last_full] += avail_w - gaps - sum;
+    } else {
+        budget = avail_w - gaps;
+        if (budget <= 0) return 0;
+        for (ci = 0; ci < ncols; ci++) {
+            col_w[ci] = (int)((long)nat[ci] * budget / total);
+            if (nat[ci] > 0 && col_w[ci] < ellw) return 0;
+        }
+    }
+    return 1;
+}
+
 static void draw_elem(Elem *e, int hover_id_hash) {
     (void)hover_id_hash;
+    kh_theme_classes(e);
     /* REAL FIX 2026-08-29 (EVENTS-HQ-RENDER-UNIFICATION-PLAN.md's own
      * open "ghosting" regression, root-caused: evhq_zero_subtree()
      * zeros an Elem's w/h to hide a whole subtree when a view mode
@@ -848,6 +1887,28 @@ static void draw_elem(Elem *e, int hover_id_hash) {
         for (int i = 0; i < bw; i++)
             XDrawRectangle(dpy, buf, gc, e->x + i, e->y + i, e->w - 1 - 2 * i, e->h - 1 - 2 * i);
     }
+    /* livedesk top + bottom bars: every dock cell (an <item> in a dock window) wears the selected skin */
+    if (g_bar_skin_id[0] && window_is_dock() && strcmp(e->tag, "item") == 0) {
+        /* readable on the tile itself: dark writing on a bright skin, white on a dark one */
+        snprintf(e->style.fg_color, sizeof(e->style.fg_color), "%s", g_bar_skin_light ? "#111111" : "#ffffff");
+        e->style.has_fg_color = 1;
+        kh_draw_selected_skin(e->x, e->y, e->w, e->h, alloc_pixel(e->style.has_bg_color ? e->style.bg_color : "#2c2c2c"));
+    }
+    if (elem_has_class(e, "skin-bar") &&
+        kh_draw_bar_skin(e, alloc_pixel(e->style.has_bg_color ? e->style.bg_color : "#2c2c2c"))) {
+        {
+            /* A picker chip names its own tone. A board row just wears the selected skin, so use that skin's brightness. */
+            int light = elem_has_class(e, "tone-light");
+            if (!light && !elem_has_class(e, "tone-dark")) {
+                int own = 0;
+                for (int c = 0; c < e->n_classes && !own; c++)
+                    if (strncmp(e->classes[c], "skin-for-", 9) == 0) own = 1;
+                light = !own && g_bar_skin_light;
+            }
+            snprintf(e->style.fg_color, sizeof(e->style.fg_color), "%s", light ? "#111111" : "#ffffff");
+        }
+        e->style.has_fg_color = 1;
+    }
     /* REAL, NEW 2026-09-14 (network-browser video V4 "Nav row with
      * play/pause + progress" request) - a real, generic `<bar>` element:
      * progress/playhead strip (see Elem's own bar_value/bar_max comment
@@ -887,7 +1948,68 @@ static void draw_elem(Elem *e, int hover_id_hash) {
             int lx = e->x + (e->w - ext.width) / 2;
             if (lx < e->x) lx = e->x;
             int ly = e->y + (e->h + (font->ascent - font->descent)) / 2;
-            draw_text_emoji(font, &col, lx, ly, e->label);
+            /* VIDEO PLAYHEAD readability (2026-10-11): the centered
+             * label used to draw in one color, so wherever it crossed
+             * the green fill it read ~2.4:1. Split it at the fill edge
+             * instead: the part over the fill draws in a fill-luma-
+             * picked dark-or-light both chosen against the fill's own
+             * color (custom fills included, not just the default
+             * green), the rest exactly as before. Split point walks
+             * character starts only, so no multibyte glyph is ever cut.
+             * (The track side keeps today's color unconditionally - a
+             * custom light track with default text is still on the
+             * app to fix, same as any other element's own bg.) */
+            {
+                int fpx = 0;
+                if (e->bar_max > 0) {
+                    int fr = e->bar_value;
+                    if (fr < 0) fr = 0;
+                    if (fr > e->bar_max) fr = e->bar_max;
+                    fpx = (int)((long long)e->w * fr / e->bar_max);
+                }
+                int edge = e->x + fpx;
+                if (fpx > 0 && edge > lx && edge < lx + (int)ext.width) {
+                    const char *fill_hex = e->style.has_fg_color ? e->style.fg_color : "#2f8f5f";
+                    XftColor fcol = xft_color(kh_hex_luma(fill_hex) > 140 ? "#1c1c1c" : "#0e0e0e");
+                    size_t llen = strlen(e->label);
+                    size_t cut = 0;
+                    int cw = 0;
+                    char p1[2048], p2[2048];
+                    size_t i = 0;
+                    XGlyphInfo cur;
+                    if (llen >= sizeof(p1)) llen = sizeof(p1) - 1;
+                    /* measure prefixes at character ends only - never
+                     * mid-glyph (continuation bytes advance the end,
+                     * never start a measurement). */
+                    while (i < llen) {
+                        size_t en = i + 1;
+                        while (en < llen && ((unsigned char)e->label[en] & 0xC0) == 0x80) en++;
+                        XftTextExtentsUtf8(dpy, font, (const FcChar8 *)e->label, (int)en, &cur);
+                        if (lx + (int)cur.width > edge) break;
+                        cw = cur.width;
+                        i = en;
+                    }
+                    cut = i;
+                    memcpy(p1, e->label, cut);
+                    p1[cut] = '\0';
+                    snprintf(p2, sizeof(p2), "%s", e->label + cut);
+                    /* left part sits on the fill (dark-or-light above),
+                     * right part on the track (today's color). Which
+                     * side is which never depends on direction: edge is
+                     * always right of lx here. */
+                    draw_text_emoji(font, &fcol, lx, ly, p1);
+                    draw_text_emoji(font, &col, lx + cw, ly, p2);
+                    XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &fcol);
+                } else if (fpx > 0 && edge >= lx + (int)ext.width) {
+                    /* label fully over the fill: one dark-on-fill draw. */
+                    const char *fill_hex = e->style.has_fg_color ? e->style.fg_color : "#2f8f5f";
+                    XftColor fcol = xft_color(kh_hex_luma(fill_hex) > 140 ? "#1c1c1c" : "#0e0e0e");
+                    draw_text_emoji(font, &fcol, lx, ly, e->label);
+                    XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &fcol);
+                } else {
+                    draw_text_emoji(font, &col, lx, ly, e->label);
+                }
+            }
             XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &col);
         }
         return;
@@ -991,7 +2113,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
             if (armed && !edit_mode)
                 snprintf(status_line, sizeof(status_line), "%s%d. jump: %s_", prefix, e->nav_index, g_default_input_elem->grid_jump_buffer);
             else
-                snprintf(status_line, sizeof(status_line), "%s%d.", prefix, e->nav_index);
+                snprintf(status_line, sizeof(status_line), "%s%d.", prefix, e->nav_index + g_nav_display_base);
             const char *badge_fg = armed ? (edit_mode ? "#ffcc00" : g_theme_accent) :
                                     (e->nav_index == g_focus_nav ? g_theme_accent : "#888888");
             XftColor bcol = xft_color(badge_fg);
@@ -1104,8 +2226,8 @@ static void draw_elem(Elem *e, int hover_id_hash) {
     /* 2026-09-02: always draw "[ ]N." when nav_index>0. Digit-jump
      * and AI control of the window need the visible brackets. class=quiet
      * may still color the fill; it does not hide the badge. */
-    if (e->nav_index > 0) {
-        int focused = (e->nav_index == g_focus_nav);
+    if (e->nav_index > 0 || elem_has_class(e, "nav-zero")) {      /* nav-zero: the "0." badge (2026-11-15) */
+        int focused = (e->nav_index > 0 ? e->nav_index == g_focus_nav : (g_focus_zero && g_focus_nav == 0));
         char prefix[8];
         /* REAL, NEW 2026-08-31 - a real, generic ARMED cli_io field
          * reuses this SAME existing "[^]" active-scope visual (direct
@@ -1148,9 +2270,10 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                         * the keyboard (matches run_pchq_board_mode's own
                         * is_engaged badge, see g_interact_relay_on's own
                         * declaration comment in khtpm_core_render.c). */
-                       (g_interact_relay_on && e->relay[0]);
-        elem_cursor_prefix(e, g_focus_nav, is_scope, prefix, sizeof(prefix));
-        snprintf(nav_badge, sizeof(nav_badge), "%s%d.", prefix, e->nav_index);
+                       (g_interact_relay_on && e->relay[0]) ||
+                       elem_has_class(e, "nav-selected");
+        elem_cursor_prefix(e, e->nav_index > 0 ? g_focus_nav : ((g_focus_zero && g_focus_nav == 0) ? 0 : -1), is_scope, prefix, sizeof(prefix));
+        snprintf(nav_badge, sizeof(nav_badge), "%s%d.", prefix, e->nav_index + g_nav_display_base);
         (void)focused;
         /* REAL FIX 2026-08-25 (live perf report: "nav is really slow" with
          * 113 palette tiles on screen) - this was opening a fresh XftFont
@@ -1205,14 +2328,15 @@ static void draw_elem(Elem *e, int hover_id_hash) {
             if (!drew_sprite) free(rgba);
         }
     } else if (e->sprite[0]) {
-        HqSprite *sp = hq_sprite(e->sprite);
+        HqSprite *sp = hq_sprite_ex(e->sprite, elem_has_class(e, "swatch") || elem_has_class(e, "pal-tile"));
         if (sp) {
             int pad_s = e->style.has_padding ? e->style.padding : 4;
             int has_under_label = (e->h >= 64 && e->label[0] && !(e->label[0] == ' ' && e->label[1] == '\0'));
             int label_reserve = has_under_label ? 18 : 0;
             int box_w = e->w - 2 * pad_s, box_h = e->h - 2 * pad_s - label_reserve;
             int px = box_w < box_h ? box_w : box_h;
-            if (px > HQ_SPRITE_PX_MAX) px = HQ_SPRITE_PX_MAX;
+            /* 2026-11-15 (plus phone: "icons make themselves as big as they can"): a swatch tile whose own css asked for a size above the default may draw its art up to 256px; every other tile keeps the 64px cap */
+            { int pxcap = (elem_has_class(e, "swatch") && e->style.has_width && e->style.width > 34) ? 256 : HQ_SPRITE_PX_MAX; if (px > pxcap) px = pxcap; }
             if (px > 0) {
                 /* REAL FIX 2026-09-03 - sprite alpha is flattened onto
                  * bg_pixel at blit time (this window's visual has no
@@ -1241,8 +2365,8 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                 if (short_bar) {
                     /* Taskbar-height cells: sprite LEFT of the label,
                      * after the nav badge — not centered over it. */
-                    if (px > 24) px = 24;
-                    blit_x = e->x + pad_s + (e->nav_index > 0 ? 36 : 0);
+                    if (px > 24 && !elem_has_class(e, "sprite-big")) px = 24;   /* sprite-big: fill the cell height (owner 2026-10-06: entity images too small) */
+                    blit_x = e->x + pad_s + ((e->nav_index > 0 || elem_has_class(e, "nav-zero")) ? 36 : 0);
                     blit_y = e->y + (e->h - px) / 2;
                     badge_label_x = blit_x + px + 4;
                 } else {
@@ -1251,7 +2375,10 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                         ? (e->y + pad_s)
                         : (e->y + (e->h - px) / 2);
                 }
-                hq_blit_sprite(sp, blit_x, blit_y, px, bg_pixel, !e->style.has_bg_color);
+                {   double _b0 = hqs_now_ms();
+                    kh_blit_skin_tile(sp, blit_x, blit_y, px, bg_pixel, !e->style.has_bg_color);
+                    g_hqs_blit_ms += hqs_now_ms() - _b0; g_hqs_blits++;
+                }
                 drew_sprite = 1;
             }
         }
@@ -1264,7 +2391,18 @@ static void draw_elem(Elem *e, int hover_id_hash) {
      * draw path. */
     char cli_io_shown[256 + 300];
     static char text_area_shown[4096 + 300]; /* static: too big for this function's own stack budget alongside everything else already declared here */
-    char label_decoded[600];
+    /* REAL FIX 2026-09-23, direct live report (co-lab-hai long messages
+     * STILL cutting off after both the Elem.label[] cap and the
+     * wrap-loop's own local buf[] were already bumped to match) - this
+     * is the real, third choke point: EVERY plain <text> label (not
+     * text_area, per the branch below) gets silently re-truncated to
+     * 600 bytes here for entity-decoding, downstream of Elem.label but
+     * upstream of the wrap loop that draws it - so neither earlier fix
+     * could have shown any visible difference. Same exact reasoning the
+     * comment right below already applies to text_area_shown (~4400B) -
+     * never extended to this plain-<text> path. Sized to match
+     * Elem.label. */
+    char label_decoded[2048];
     const char *shown_label = e->label;
     int cli_io_armed = 0;
     if (strcmp(e->tag, "text_area") == 0) {
@@ -1346,7 +2484,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
          * top-pinned "[^]N." badge sits at e->y; reserve one row for it
          * so the first line of real text starts below it, not under it.
          * Only when the element actually has a badge (nav_index > 0). */
-        int badge_reserve = (e->nav_index > 0) ? line_h : 0;
+        int badge_reserve = (e->nav_index > 0 || elem_has_class(e, "nav-zero")) ? line_h : 0;
         int max_lines = (e->h - badge_reserve) / line_h;
         if (max_lines < 1) max_lines = 1;
         int text_x = e->x + 4;
@@ -1421,6 +2559,14 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                         XFillRectangle(dpy, buf, gc, hx, ty - font->ascent, (unsigned)hw, (unsigned)line_h);
                     }
                 }
+                if (kh_row_in_sel_run(e)) {
+                    /* the row's own right edge, not the wrap width: the
+                     * band should read as "this row is selected", which
+                     * is what a browser paints, and a band that stops at
+                     * the last glyph looks like a text selection. */
+                    int rw = e->x + e->w - text_x;
+                    sel_band_fill(buf, gc, text_x, ty - font->ascent, rw, line_h);
+                }
                 draw_text_emoji(font, &col, text_x, ty, row_buf);
                 if (cursor_off >= 0) {
                     int row_start_off = (int)(sp - shown_label);
@@ -1491,7 +2637,24 @@ static void draw_elem(Elem *e, int hover_id_hash) {
         XftColor col = xft_color(e->style.has_fg_color ? e->style.fg_color : default_fg);
         XGlyphInfo extents;
         XftTextExtentsUtf8(dpy, font, (const FcChar8 *)shown_label, (int)strlen(shown_label), &extents);
-        int avail_w = e->w > 0 ? (e->x + e->w) - badge_label_x : -1;
+        /* REAL FIX 2026-09-23, direct live report (co-lab-hai long
+         * messages overlapping/leaving gaps once real long text stopped
+         * getting silently truncated at the old 256-byte label[] cap):
+         * this MUST match scroll_row_span()'s own avail_w exactly
+         * (w - pad*2, khtpm_core_render.c) - that function decides how
+         * many ROW_H units this row gets laid out with, this is what
+         * actually draws into that space. It was previously only
+         * subtracting pad ONCE (the left side, via badge_label_x),
+         * never the matching right-side pad - invisible at 1-2 lines,
+         * but a small width drift changes word-wrap decisions right at
+         * a line boundary, so a long multi-line label could compute a
+         * different line count here than the layout pass reserved
+         * height for: MORE lines overflowed into the next row's own
+         * space (the overlap in the live report); FEWER lines left a
+         * gap. int pad mirrors scroll_row_span()'s own default (4) when
+         * no explicit CSS padding is set. */
+        int pad = e->style.has_padding ? e->style.padding : 4;
+        int avail_w = e->w > 0 ? (e->x + e->w) - badge_label_x - pad : -1;
         int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
         line_h += 4; /* real, small leading - matches this file's own general text-row spacing feel */
         /* REAL, NEW 2026-09-01 (direct instruction: "build word-wrap/
@@ -1519,8 +2682,350 @@ static void draw_elem(Elem *e, int hover_id_hash) {
          * still exactly one line for anything that doesn't need more -
          * this only activates for a box some other real code path
          * already decided needs to be taller. */
-        int is_multiline_box = (e->h > (line_h * 3) / 2) && avail_w > 0;
-        if (is_multiline_box) {
+        int is_multiline_box = (e->h > (line_h * 3) / 2) && avail_w > 0 && !sprite_under_label;      /* 2026-11-15 (plus phone): a sprite tile keeps its caption on ONE line under the art (single-line path), it used to word-wrap from the top over the picture */
+        int find_lo = -1, find_hi = -1;
+        if (kh_find_active()) kh_find_label_match(shown_label, &find_lo, &find_hi);
+        /* INLINE SPANS (phase 2, step 1b/step 3, 2026-10-09) - when the
+         * element carries a segments= payload (see khtpm_render_core.c's
+         * own Elem.segments field comment for the encoding) and the whole
+         * plain label fits this row, paint the label one segment at a
+         * time so a "link" segment is tinted. This is checked BEFORE the
+         * multiline/single-line split right below, deliberately: a real
+         * flat-list row is ROW_H tall, so it ALWAYS takes the multiline
+         * wrap path - a segment branch living in the single-line else
+         * would never run for the real rows the browser emits.
+         *
+         * Honest scope: a segments row is drawn single-line only while the
+         * whole label fits (extents.width <= avail_w). If it does not fit,
+         * this block is skipped entirely and the normal wrap/ellipsis path
+         * below draws the plain label - i.e. no coloured spans on an
+         * overlong row, rather than drawing past the box (the 2026-09-23
+         * avail_w overlap incident). Wrapping coloured spans is real
+         * future work and needs scroll_row_span() taught about segments
+         * first. Runs are measured once by seg_measure_runs() (above) so
+         * click hit-testing resolves the exact same x-ranges the glyphs
+         * landed on. Link runs also get a 1px GC underline under the
+         * baseline. Keyboard/relay nav per link segment is not here yet
+         * (mouse click first, deliberately). */
+        int drew_segments = 0;
+        if (e->segments[0] && !drew_sprite && avail_w > 0 && extents.width <= avail_w) {
+            XftColor link_col = xft_color("#8fb8ff");
+            int sty = e->y + (e->h + font->ascent - font->descent) / 2;
+            SegRun runs[64];
+            int nrun;
+            if (sty < e->y + font->ascent) sty = e->y + font->ascent + pad / 2;
+            /* start-x here is badge_label_x; seg_hit_action() resolves
+             * clicks from kh_elem_badge_label_x() - the two agree because
+             * segments rows never carry sprites (the helper has no sprite
+             * branch, hence the !drew_sprite gate above). */
+            nrun = seg_measure_runs(e, font, badge_label_x, runs, 64);
+            if (nrun >= 0) {
+                /* step 10: selection band behind the anchor..cursor
+                 * span - the fields' own convention (solid #2f5f8f
+                 * under the glyphs, same alloc_pixel+fill as every
+                 * other rect here). Edges come from the boundary
+                 * links' own measured x-ranges, so the band agrees
+                 * with the glyphs by construction. */
+                if (seg_anchor_on(e)) {
+                    int loA = g_seg_anchor < g_seg_idx ? g_seg_anchor : g_seg_idx;
+                    int hiA = g_seg_anchor < g_seg_idx ? g_seg_idx : g_seg_anchor;
+                    int ai, ai_n = 0, xs = -1, xe = -1, q;
+                    for (q = 0; q < nrun; q++) {
+                        if (runs[q].is_link && runs[q].actlen > 0) {
+                            ai = ai_n++;
+                            if (ai == loA) xs = runs[q].x0;
+                            if (ai == hiA) xe = runs[q].x1;
+                        }
+                    }
+                    if (xs >= 0 && xe > xs) {
+                        XSetForeground(dpy, gc, alloc_pixel("#2f5f8f"));
+                        XFillRectangle(dpy, buf, gc, xs, sty - font->ascent,
+                                       (unsigned)(xe - xs), (unsigned)line_h);
+                    }
+                }
+                int ri, link_no = -1;
+                XftColor hov_col;
+                if (!seg_focus_px) seg_focus_px = alloc_pixel("#ffffff");
+                hov_col = xft_color("#ffffff");
+                for (ri = 0; ri < nrun; ri++) {
+                    char seg_text[1024];
+                    size_t tl = runs[ri].tlen;
+                    XftColor sc;
+                    if (tl >= sizeof(seg_text)) tl = sizeof(seg_text) - 1;
+                    memcpy(seg_text, runs[ri].text, tl);
+                    seg_text[tl] = '\0';
+                    /* link_no counts actionable runs in payload order
+                     * (same domain as cursor/hover indices and
+                     * seg_action_at_idx); incremented here so both the
+                     * text tint below and the underline focus check see
+                     * this run's own index. */
+                    if (runs[ri].is_link && runs[ri].actlen > 0) link_no++;
+                    sc = runs[ri].is_link ? link_col : col;
+                    /* step 8: hovered link span draws white TEXT (the
+                     * keyboard cursor instead whitens the underline) -
+                     * the two marks compose, never collide. */
+                    if (runs[ri].is_link && runs[ri].actlen > 0 &&
+                        seg_hover_on(e) && link_no == g_hover_idx)
+                        sc = hov_col;
+                    draw_text_emoji(font, &sc, runs[ri].x0, sty, seg_text);
+                    if (runs[ri].is_link && runs[ri].x1 > runs[ri].x0) {
+                        int focused = 0;
+                        /* underline: 1px GC rect just under the baseline,
+                         * same GC+fill convention as every other rect in
+                         * this file (cursor bar, badges), never
+                         * XRenderFillRectangle. White when the keyboard
+                         * cursor sits on this span (step 5). */
+                        if (runs[ri].actlen > 0) {
+                            focused = seg_cursor_on(e) && link_no == g_seg_idx;
+                        }
+                        XSetForeground(dpy, gc, focused ? seg_focus_px : link_col.pixel);
+                        XFillRectangle(dpy, buf, gc, runs[ri].x0, sty + 2,
+                                       (unsigned)(runs[ri].x1 - runs[ri].x0), 1);
+                    }
+                }
+                drew_segments = 1;
+            }
+        }
+        int drew_segwrap = 0;
+        if (!drew_segments && is_multiline_box && e->segments[0] && e->label[0] && !drew_sprite) {
+            /* INLINE SPANS step 6 (wrapping): overlong span rows wrap
+             * tinted instead of falling back to plain. Lines split with
+             * wrap_line_bounds() - the SAME greedy loop the layout counts
+             * with, so the box always fits (layout input is the raw label
+             * which entity-decoding only ever shrinks; the badge estimate
+             * keeps layout avail <= draw avail). Each line's [start,end)
+             * maps back onto segments by text offset (label == concat of
+             * segment texts by projector contract) and draws span by
+             * span. Start-x/ty/line_h mirror the plain multiline path
+             * exactly (badge_label_x, e->y+ascent+2, line_h) so wrapped
+             * rows sit on the same grid. No ellipsis and no per-line
+             * capacity math beyond max_lines: with the layout upper bound
+             * every line fits; the cap is dead insurance that clips
+             * instead of overlapping (the 2026-09-23 class). Payloads
+             * needing more than 64 stored lines fall back to the plain
+             * path (which ellipsizes honestly) - our projector caps
+             * labels at 1500 chars (~30 lines), so only hostile input
+             * takes that branch. Clicks map py to a line then x to a
+             * slice (seg_hit_wrapped); the keyboard cursor walks
+             * actionable runs in payload order with its underline
+             * following across lines. */
+            SegRun sgruns[64];
+            int sgn = seg_measure_runs(e, font, 0, sgruns, 64);
+            if (sgn > 0) {
+                char wrapbuf[2048];
+                int cuts[64][2];
+                int nlines, max_ln, li;
+                XftColor link_col = xft_color("#8fb8ff");
+                XftColor hov_col = xft_color("#ffffff");
+                snprintf(wrapbuf, sizeof(wrapbuf), "%s", shown_label);
+                if (wrapbuf[0]) {
+                    nlines = wrap_line_bounds(font, wrapbuf, avail_w, cuts, 64);
+                    max_ln = (e->h + line_h - 1) / line_h;
+                    if (max_ln < 1) max_ln = 1;
+                    if (nlines > max_ln) nlines = max_ln;
+                    if (nlines <= 64) {
+                        /* (ri, rstart): runs[ri] starts at label offset
+                         * rstart - persistent across lines. rstart is the
+                         * RUN's start, never the draw cursor: deriving run
+                         * ends from the cursor (roff + tlen) silently
+                         * stretched every run by its already-drawn prefix
+                         * and froze ri at 0 forever - live symptom: full
+                         * grey box, zero tint, reads past run ends.
+                         * act_seen counts actionable runs strictly before
+                         * runs[ri] (payload order = cursor index domain,
+                         * same as the single-line loop's link_no). */
+                        int ri = 0;
+                        size_t rstart = 0;
+                        int act_seen = 0;
+                        /* step 10: selection offsets once per frame (not
+                         * per slice) - seg_range_offsets rewalks the
+                         * same runs, but only while a range is active. */
+                        int sel_loO = 0, sel_hiO = 0;
+                        int have_sel = seg_range_offsets(e, &sel_loO, &sel_hiO);
+                        for (li = 0; li < nlines; li++) {
+                            int ty_line = e->y + font->ascent + 2 + li * line_h;
+                            int lx = badge_label_x;
+                            int ls = cuts[li][0], le = cuts[li][1];
+                            size_t pos;
+                            while (ri < sgn && rstart + sgruns[ri].tlen <= (size_t)ls) {
+                                if (sgruns[ri].is_link && sgruns[ri].actlen > 0) act_seen++;
+                                rstart += sgruns[ri].tlen;
+                                ri++;
+                            }
+                            pos = rstart > (size_t)ls ? rstart : (size_t)ls;
+                            while (ri < sgn && pos < (size_t)le) {
+                                size_t rend = rstart + sgruns[ri].tlen;
+                                size_t se = rend < (size_t)le ? rend : (size_t)le;
+                                if (se > pos) {
+                                    size_t slen = se - pos;
+                                    char slice[2048];
+                                    XGlyphInfo sl_ext;
+                                    XftColor ssc;
+                                    int focused = 0;
+                                    if (slen >= sizeof(slice)) slen = sizeof(slice) - 1;
+                                    memcpy(slice, sgruns[ri].text + (pos - rstart), slen);
+                                    slice[slen] = '\0';
+                                    ssc = sgruns[ri].is_link ? link_col : col;
+                                    /* step 8: hovered link slice draws
+                                     * white text (cursor whitens the
+                                     * underline instead). act_seen is
+                                     * this slice's payload-order index,
+                                     * same domain as g_hover_idx. */
+                                    if (sgruns[ri].is_link && sgruns[ri].actlen > 0 &&
+                                        seg_hover_on(e) && act_seen == g_hover_idx)
+                                        ssc = hov_col;
+                                    /* step 10: selection band for the
+                                     * overlapped part of this slice -
+                                     * same #2f5f8f-under-glyphs as the
+                                     * fields. All four candidate edges
+                                     * (slice ends, link boundaries) are
+                                     * character-safe, so the sub-ranges
+                                     * measure exactly. */
+                                    if (have_sel) {
+                                        size_t olo = pos > (size_t)sel_loO ? pos : (size_t)sel_loO;
+                                        size_t ohi = se < (size_t)sel_hiO ? se : (size_t)sel_hiO;
+                                        if (ohi > olo) {
+                                            XGlyphInfo pre_ext, sub_ext;
+                                            int dx = 0;
+                                            if (olo > pos) {
+                                                XftTextExtentsUtf8(dpy, font, (const FcChar8 *)slice,
+                                                                   (int)(olo - pos), &pre_ext);
+                                                dx = pre_ext.xOff;
+                                            }
+                                            XftTextExtentsUtf8(dpy, font,
+                                                               (const FcChar8 *)(slice + (olo - pos)),
+                                                               (int)(ohi - olo), &sub_ext);
+                                            if (sub_ext.xOff > 0) {
+                                                XSetForeground(dpy, gc, alloc_pixel("#2f5f8f"));
+                                                XFillRectangle(dpy, buf, gc, lx + dx, ty_line - font->ascent,
+                                                               (unsigned)sub_ext.xOff, (unsigned)line_h);
+                                            }
+                                        }
+                                    }
+                                    draw_text_emoji(font, &ssc, lx, ty_line, slice);
+                                    XftTextExtentsUtf8(dpy, font, (const FcChar8 *)slice,
+                                                       (int)slen, &sl_ext);
+                                    if (sgruns[ri].is_link) {
+                                        if (sgruns[ri].actlen > 0)
+                                            focused = seg_cursor_on(e) && act_seen == g_seg_idx;
+                                        XSetForeground(dpy, gc, focused ? seg_focus_px : link_col.pixel);
+                                        XFillRectangle(dpy, buf, gc, lx, ty_line + 2,
+                                                       (unsigned)sl_ext.xOff, 1);
+                                    }
+                                    lx += sl_ext.xOff;
+                                    pos = se;
+                                }
+                                if (se >= rend) {
+                                    if (sgruns[ri].is_link && sgruns[ri].actlen > 0) act_seen++;
+                                    rstart = rend;
+                                    ri++;
+                                    pos = rstart;
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                        drew_segwrap = 1;
+                    }
+                }
+            }
+        }
+        int drew_cells = 0;
+        if (!drew_segments && !drew_segwrap && e->cells[0] && !drew_sprite && avail_w > 0) {
+            /* INLINE TABLE COLUMNS (2026-10-09, widths computed
+             * 2026-10-11): cells= carries \x1F-joined cell texts
+             * (positional - empty cells significant, ragged rows grid
+             * differently per row, honestly). ccounts= carries the
+             * run's per-column code-point maxima ("n0,n1,..."); the
+             * widths below are a deterministic function of (counts,
+             * avail_w), so every row of the run computes identical
+             * widths and column starts stay aligned. No counts, stale
+             * arity, or a starved pane falls back to the plain equal
+             * split (avail_w / ncols, the 2026-10-09 behavior,
+             * pixel-identical: gap 0 and x == badge_label_x + ci * cw
+             * exactly). Cells draw left-aligned on the row's first
+             * line, ellipsis-clipped to their column. The clip mirrors
+             * the single-line path's own measure/back-off/UTF-8-safe
+             * logic - duplicated, not refactored, so the proven hot
+             * path stays byte-identical. No wrapping, no per-cell
+             * clicks (cell links are already folded at extract), no nav
+             * change. Overlong payloads (>64 cells) or hairline columns
+             * fall back to the joined label exactly as today. */
+            int ncols = 1;
+            const char *cc;
+            for (cc = e->cells; *cc; cc++) if (*cc == '\x1f') ncols++;
+            if (ncols >= 1 && ncols <= 64) {
+                int col_w[64], col_x[64], ci, cgap = 0;
+                int nat[64];
+                XGlyphInfo cw_ell;
+                int cw_ellw = 0;
+                /* the '...' floor for the starvation check below. */
+                XftTextExtentsUtf8(dpy, font, (const FcChar8 *)"...", 3, &cw_ell);
+                cw_ellw = cw_ell.width;
+                if (e->ccounts[0] && table_parse_counts(e->ccounts, ncols, nat) &&
+                    table_widths_from_nat(nat, ncols, avail_w, cw_ellw, col_w)) {
+                    cgap = TABLE_COL_GAP;
+                } else {
+                    int cw = avail_w / ncols;
+                    if (cw <= 0) cw = 0;
+                    for (ci = 0; ci < ncols; ci++) col_w[ci] = cw;
+                }
+                /* Gate matches the old `cw > 0` exactly on the fallback
+                 * path (all col_w equal cw there); on the computed path
+                 * at least one non-empty column always carries width
+                 * (the starvation check above guarantees it), while an
+                 * all-empty LEADING column legitimately holds 0 - so
+                 * the gate is "any width", never "first width". */
+                { int ci_any, any_w = 0;
+                  for (ci_any = 0; ci_any < ncols; ci_any++)
+                      if (col_w[ci_any] > 0) { any_w = 1; break; }
+                  if (any_w) {
+                    int cty = is_multiline_box ? e->y + font->ascent + 2                              : e->y + (e->h + font->ascent - font->descent) / 2;
+                    const char *cp = e->cells;
+                    if (cty < e->y + font->ascent) cty = e->y + font->ascent + pad / 2;
+                    col_x[0] = badge_label_x;
+                    for (ci = 1; ci < ncols; ci++)
+                        col_x[ci] = col_x[ci-1] + col_w[ci-1] + cgap;
+                    for (ci = 0; ci < ncols; ci++) {
+                        const char *ce = strchr(cp, '\x1f');
+                        size_t clen = ce ? (size_t)(ce - cp) : strlen(cp);
+                        if (clen > 0 && col_w[ci] > 0) {
+                            char cellbuf[1024];
+                            XGlyphInfo cw_ext;
+                            static const char *CELL_ELLIPSIS = "...";
+                            if (clen >= sizeof(cellbuf)) clen = sizeof(cellbuf) - 1;
+                            memcpy(cellbuf, cp, clen);
+                            cellbuf[clen] = '\0';
+                            XftTextExtentsUtf8(dpy, font, (const FcChar8 *)cellbuf, (int)clen, &cw_ext);
+                            if (cw_ext.width > col_w[ci]) {
+                                XGlyphInfo ell_ext;
+                                size_t len = clen;
+                                XftTextExtentsUtf8(dpy, font, (const FcChar8 *)CELL_ELLIPSIS, 3, &ell_ext);
+                                {
+                                    int target_w = col_w[ci] - ell_ext.width;
+                                    if (target_w < 0) target_w = 0;
+                                    while (len > 0) {
+                                        XGlyphInfo cur_ext;
+                                        XftTextExtentsUtf8(dpy, font, (const FcChar8 *)cellbuf, (int)len, &cur_ext);
+                                        if (cur_ext.width <= target_w) break;
+                                        len--;
+                                        while (len > 0 && ((unsigned char)cellbuf[len] & 0xC0) == 0x80) len--;
+                                    }
+                                }
+                                cellbuf[len] = '\0';
+                                snprintf(cellbuf + len, sizeof(cellbuf) - len, "%s", CELL_ELLIPSIS);
+                            }
+                            draw_text_emoji(font, &col, col_x[ci], cty, cellbuf);
+                        }
+                        if (!ce) break;
+                        cp = ce + 1;
+                    }
+                    drew_cells = 1;
+                    } /* if (any_w) */
+                } /* widths scope */
+            }
+        }
+        if (!drew_segments && !drew_segwrap && !drew_cells && is_multiline_box) {
             /* Real, generic greedy word-wrap: pack words onto each line
              * (measuring real glyph width via Xft, not a char-count
              * guess - same discipline chai_measure_text_px() already
@@ -1530,10 +3035,45 @@ static void draw_elem(Elem *e, int hover_id_hash) {
              * line gets a real "..." ellipsis if there's more text than
              * fits, same real convention the single-line clip path
              * already uses). */
-            Pixmap wrap_target_buf = buf; /* captured BEFORE the local `char buf[600]` below shadows the outer Pixmap `buf` for the rest of this block */
-            char buf[600];
+            Pixmap wrap_target_buf = buf; /* captured BEFORE the local `char buf[]` below shadows the outer Pixmap `buf` for the rest of this block */
+            /* REAL FIX 2026-09-23, direct live report (co-lab-hai long
+             * messages still cutting off mid-sentence, no "..." shown,
+             * even after the Elem.label[] cap and the avail_w drift
+             * above were both fixed): this local copy was still only
+             * 600 bytes - shown_label itself can legitimately be up to
+             * ~2047 bytes now (matches Elem.label[2048]), so THIS
+             * snprintf was silently re-truncating before a single word
+             * got wrapped, independent of both earlier fixes. Sized to
+             * match Elem.label exactly, same reasoning as that bump.
+             *
+             * REAL FIX 2026-09-29, direct live report + real screenshot
+             * ("do u see how the message was cut off even tho there
+             * was plenty of space") - a THIRD occurrence of this exact
+             * bug class, missed by the fix just above: shown_label for
+             * a <text_area> comes from text_area_shown (4396 bytes, see
+             * its own declaration comment - "text_area's own shown_
+             * label (up to ~4400 bytes)"), not from the smaller
+             * Elem.label[2048] this buf was actually sized to match.
+             * A real ~2170-byte pending-approval message sailed straight
+             * past this 2048 cap - every fix so far (content= sourcing,
+             * text_area_buffer, text_area_shown, the layout-side wrap
+             * measurement) was already correct all the way up to this
+             * exact line, which then quietly cut it again right before
+             * drawing. Matched to text_area_shown's own real size. */
+            char buf[4096 + 300];
             snprintf(buf, sizeof(buf), "%s", shown_label);
-            int max_lines = e->h / line_h;
+            /* REAL FIX 2026-09-23 - scroll_row_span() (khtpm_core_render.c)
+             * sizes e->h via CEILING division (lines*line_h+ROW_H-1)/ROW_H
+             * so a real message never gets less height than it needs. This
+             * floor division (e->h/line_h) could under-report by exactly
+             * one line whenever e->h isn't a clean multiple of line_h -
+             * silently dropping the box's own last real line of content
+             * with no ellipsis (the ellipsis path only fires when max_lines
+             * itself is already the final line, never sees the dropped
+             * one). Matching ceiling division here removes that
+             * asymmetry - this box is guaranteed enough real pixel height
+             * for one extra partial line if rounding needs it. */
+            int max_lines = (e->h + line_h - 1) / line_h;
             if (max_lines < 1) max_lines = 1;
             int ty = e->y + font->ascent + 2;
             int line_no = 0;
@@ -1598,6 +3138,60 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                 } else {
                     snprintf(line_buf, sizeof(line_buf), "%.*s", cut, p);
                 }
+                /* ROW-RUN SELECTION (2026-10-12): the band for a selected
+                 * row goes on EVERY visual line of that row, drawn
+                 * before the glyphs so the text stays readable - the same
+                 * order the in-row span band and the find band use.
+                 *
+                 * This is the site that actually paints a content
+                 * paragraph. The two other band sites in this function
+                 * (the span-wrap path and the single-line path) cover
+                 * link rows and single-line rows respectively; a plain
+                 * multi-line <text> row takes THIS one, which is why the
+                 * first version of this feature painted nothing at all
+                 * on an article while looking perfectly correct on a
+                 * one-line row - found by measuring pixels, not by
+                 * reading the diff.
+                 *
+                 * The drawable is wrap_target_buf, NOT `buf`: this block
+                 * declares its own `char buf[]` for the text being
+                 * wrapped, which shadows the Pixmap `buf` for the rest
+                 * of the block (see the capture just above it). */
+                if (kh_row_in_sel_run(e)) {
+                    int band_h = font->ascent + (font->descent > 0 ? font->descent : 2);
+                    int rw = e->x + e->w - badge_label_x;
+                    sel_band_fill(wrap_target_buf, gc, badge_label_x, ty - font->ascent, rw, band_h);
+                }
+                /* FIND IN PAGE (2026-10-12): paint the match band
+                 * behind the glyphs on THIS visual row only, clipped to
+                 * the row's own span and measured with the same
+                 * XftTextExtentsUtf8 prefix trick the cursor and the
+                 * selection band already use here, so the band agrees
+                 * with the glyphs by construction rather than by eye.
+                 *
+                 * The drawable is wrap_target_buf, NOT `buf`: this
+                 * block declares its own `char buf[]` (the text being
+                 * wrapped) which shadows the Pixmap `buf` for the rest
+                 * of the block - passing that char* to XFillRectangle
+                 * is a BadDrawable on every match, with no band painted
+                 * and an X-error spew per frame. The shadowing already
+                 * bit this file once, which is why the block above
+                 * captures the real drawable under that name. */
+                if (find_lo >= 0) {
+                    int fs = (int)(p - buf), fe = fs + (int)strlen(line_buf);
+                    int hl = find_lo > fs ? find_lo : fs;
+                    int hh2 = find_hi < fe ? find_hi : fe;
+                    if (hh2 > hl) {
+                        XGlyphInfo pre, span2;
+                        XftTextExtentsUtf8(dpy, font, (const FcChar8 *)p, hl - fs, &pre);
+                        XftTextExtentsUtf8(dpy, font, (const FcChar8 *)p, hh2 - fs, &span2);
+                        int hw = span2.width - pre.width;
+                        if (hw < 2) hw = 2;
+                        XSetForeground(dpy, gc, alloc_pixel("#7a5c00"));
+                        XFillRectangle(dpy, wrap_target_buf, gc, badge_label_x + pre.width,
+                                       ty - font->ascent, (unsigned)hw, (unsigned)line_h);
+                    }
+                }
                 draw_text_emoji(font, &col, badge_label_x, ty, line_buf);
                 if (cursor_off >= 0) {
                     int line_start_off = (int)(p - buf);
@@ -1619,7 +3213,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                 while (*p == ' ') p++; /* real, plain word-wrap convention - a consumed break space never starts the next line */
                 if (is_last_visible_line) break;
             }
-        } else {
+        } else if (!drew_segments && !drew_segwrap && !drew_cells) {
             /* REAL, NEW 2026-09-01 (found live testing open-hai's own
              * real sidebar - a real session snippet longer than the
              * sidebar's own real 220px width drew straight past its own
@@ -1661,6 +3255,27 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                 ty = e->y + e->h - 4;
                 if (ty < e->y + font->ascent) ty = e->y + font->ascent;
                 badge_label_x = e->x + pad;
+            }
+            if (find_lo >= 0) {
+                int dlen = (int)strlen(draw_label);
+                int hl = find_lo < dlen ? find_lo : dlen;
+                int hh2 = find_hi < dlen ? find_hi : dlen;
+                if (hh2 > hl) {
+                    XGlyphInfo pre, span2;
+                    XftTextExtentsUtf8(dpy, font, (const FcChar8 *)draw_label, hl, &pre);
+                    XftTextExtentsUtf8(dpy, font, (const FcChar8 *)draw_label, hh2, &span2);
+                    int hw = span2.width - pre.width;
+                    if (hw < 2) hw = 2;
+                    int band_h = font->ascent + (font->descent > 0 ? font->descent : 2);
+                    XSetForeground(dpy, gc, alloc_pixel("#7a5c00"));
+                    XFillRectangle(dpy, buf, gc, badge_label_x + pre.width,
+                                   ty - font->ascent, (unsigned)hw, (unsigned)band_h);
+                }
+            }
+            if (kh_row_in_sel_run(e)) {
+                int band_h = font->ascent + (font->descent > 0 ? font->descent : 2);
+                int rw = e->x + e->w - badge_label_x;
+                sel_band_fill(buf, gc, badge_label_x, ty - font->ascent, rw, band_h);
             }
             draw_text_emoji(font, &col, badge_label_x, ty, draw_label);
             /* REAL, NEW 2026-09-05 (CLI_IO-CURSOR-AND-TEXT_AREA-
@@ -1706,8 +3321,8 @@ static void draw_elem(Elem *e, int hover_id_hash) {
      * readability - was previously gated on the (permanently
      * unreachable) swatch-picker window-class flag, so it never fired
      * for the real live taskbar-settings-pal.xhtpm window. */
-    if (e->nav_index > 0 && nav_badge_font) {
-        int focused = (e->nav_index == g_focus_nav);
+    if ((e->nav_index > 0 || elem_has_class(e, "nav-zero")) && nav_badge_font) {      /* nav-zero (2026-11-15) */
+        int focused = (e->nav_index > 0 ? e->nav_index == g_focus_nav : (g_focus_zero && g_focus_nav == 0));
         /* REAL FIX 2026-09-05, direct live report ("[the text_area
          * nav badge] is in middle of page and not top") - the badge y
          * is vertically CENTERED in the element, which reads fine for a
@@ -1741,7 +3356,8 @@ static void draw_elem(Elem *e, int hover_id_hash) {
             XFillRectangle(dpy, buf, gc, chip_x0, chip_y0, (unsigned)chip_w, (unsigned)chip_h);
             chip_drawn = 1;
         } else if ((e->sprite[0] || is_swatch_tile) && e->y >= 16 && !elem_has_class(e, "dock-cell") &&
-                   !elem_has_class(e, "sprite-inline")) { /* sprite-inline rows keep the inline chip */
+                   !elem_has_class(e, "dropdown-child") &&
+                   !elem_has_class(e, "sprite-inline")) { /* sprite-inline rows keep the inline chip; REAL FIX 2026-09-23 (bug_bounty.md "tax_robot nav badge missing") - dropdown-child rows (khtpm_core_render.c's dock-menu popup, layout_dock_bar()'s stacking loop) pack with ZERO vertical gap exactly like dock-cell rows already excluded above on 2026-09-15, but that exclusion never covered this newer row class - a dropdown-child WITH a real (even if unloadable, e.g. tax_robot's sprite path pointing at a pal dir with no sprite.csv) e->sprite path fell into this above-tile bleed branch, shifting its badge chip up into the PREVIOUS row's box where it visually vanished. Every dropdown row shares this zero-gap packing, so exclude the whole class the same way dock-cell already is. */
             /* Sprite tiles and swatch-picker tiles: draw badge ABOVE the tile
              * with a dark backing chip for contrast.
              *

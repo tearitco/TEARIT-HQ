@@ -69,14 +69,80 @@
 #include <string.h>
 #include <stdio.h>
 
-#define MAX_CHILDREN 320  /* was 64 - a <repeat> tile grid (rmmv/emoji: up to 256 tiles) + choosers + chrome overflowed it, silently dropping children past 64 */
+/* was 64, then 320. 320 was itself the browser's ceiling once the pool
+ * stopped being the limiter: the network browser's content <scrolllist>
+ * holds one child per visible content row, and at 320 children a
+ * 682-row article lost 364 of its rows (measured 2026-10-12, now
+ * reported as [WARN] children overflow instead of vanishing). 1024 puts
+ * the ceiling above the manager's own projection cap for a big page
+ * (content_count 683 on the 1500-paragraph fixture).
+ *
+ * WHAT IT COSTS, measured not guessed: this array is inline in Elem, so
+ * every element grows by 8 bytes per slot - Elem goes 29,408 -> 35,040
+ * bytes, and elem_new() memsets sizeof(Elem) per element. Measured on a
+ * FRESH renderer process: VmSize 173,828 kB, VmRSS 19,636 kB on the small
+ * article fixture (73 elements in use). The 683-row page peaks higher, but
+ * that peak is reached by allocating elements, not by the array being
+ * bigger - a window that uses 40 rows commits the same pages it always
+ * did.
+ *
+ * The alternative - a growable child list - would remove the ceiling for
+ * good instead of moving it, at the cost of one pointer chase per child
+ * on every layout, hit-test and draw pass. Not taken unilaterally. */
+#define MAX_CHILDREN 1024
 
 typedef struct Elem {
     char tag[32];
     char id[64];
     char classes[CSS_MAX_CLASSES][32];
     int n_classes;
-    char label[256];
+    /* REAL FIX 2026-09-23, direct live report (co-lab-hai long agent
+     * posts clipping): the actual root cause was NOT missing word-wrap -
+     * a generic wrap for any <text>/<item> row tall enough to need it
+     * already existed house-wide since 2026-08-16/2026-09-03 (see
+     * wrap_line_count()/scroll_row_span() in this file's own siblings).
+     * The real cut point was upstream of wrap entirely: this field's
+     * old 256-byte size truncated a long ${pend_msg}/${msg.text} token
+     * substitution before the wrap logic ever saw the full string.
+     * colab_hai_manager.c itself keeps up to ~2048 bytes per real
+     * conversation line - sized to match, same reasoning as the
+     * 2026-08-16 action[] bump just below (grep-confirmed no fixed-256
+     * assumption reads this field elsewhere; every real site already
+     * uses sizeof(e->label)). */
+    char label[2048];
+    /* REAL, NEW 2026-10-08 (inline clickable spans, phase 2 step 1) -
+     * OPTIONAL inline segment payload on a <text> element. Additive by
+     * construction: empty (the default, and the case for every existing
+     * element in the house) means the element draws exactly as it always
+     * has, from `label`. Nothing switches on a new tag, so the ~137
+     * tag-dispatch sites are untouched.
+     *
+     * Encoding is mandatory and was ambiguous in the first draft:
+     *   segments joined by \x1E (record separator)
+     *   the three fields inside a segment by \x1F
+     * Using one byte for both makes the stream unparseable - a 3-segment
+     * group then emits 8 separators with no way to find a segment
+     * boundary. See 2026-10-07-INLINE-SPANS-DESIGN.md.
+     * Sizes are deliberately generous: a paragraph with two links runs to
+     * a few hundred bytes once URLs are shell-quoted into the payload. */
+    char segments[8192];
+    /* INLINE TABLE COLUMNS (2026-10-09): positional cell payload for
+     * equal-column table rows. Cells joined by \x1F (no kinds/urls -
+     * plain text per cell, same escaping contract as segments: the
+     * template splice escapes, apply_attr decodes). Empty cells are
+     * significant (column i must mean the same column in every row),
+     * so a trailing delimiter still opens a column. Rows without this
+     * attribute draw from `label` exactly as before. */
+    char cells[8192];
+    /* TABLE COMPUTED WIDTHS (2026-10-11): per-column code-point width
+     * maxima of this row's table run ("n0,n1,...", one number per
+     * column), computed by the projector where the whole table is in
+     * memory. The draw path paints deserialized tmp Elems (parent ==
+     * NULL), so no sibling scan can ever work there - the maxima ride
+     * the row like cells= itself. Empty (default) means the equal
+     * split; arity or total mismatch also falls back, so stale or
+     * hostile values degrade to the old grid, never to garbage. */
+    char ccounts[512];
     /* REAL FIX 2026-08-16 (found live building khtpm_core_render.c,
      * Stage 2c proof): 64 was too small for a real objects.pdl-style
      * action= shell command (e.g. ava's real "Play" action is 200+
@@ -167,6 +233,10 @@ typedef struct Elem {
      * branch). Empty/unused = zero behavior change for every existing
      * consumer - nothing currently reads or sets this. */
     char backspace_action[1536];
+    /* 2026-10-06 (direct request: "give the existing backspaces popup safeties"): optional confirm="Delete X?" on an <item>.
+     * When set, Backspace does NOT run backspace_action at once: the renderer shows a confirm popup and runs it only on Enter or y;
+     * any other key cancels. Empty = unchanged behaviour (items whose Backspace is a harmless toggle simply leave it unset). */
+    char confirm[200];
     /* REAL, NEW 2026-09-01 (direct instruction: "build word-wrap/multi-
      * line/emoji into the generic cli_io first" - real generic
      * capability, not chat-hai-specific) - a real, generic <cli_io
@@ -270,6 +340,86 @@ typedef struct Elem {
     CssStyle style;
 } Elem;
 
+/* INLINE SPANS step 5 (keyboard nav): segment cursor state. One cursor
+ * per window (a window shows one focused row at a time). Lives HERE
+ * (not in khtpm_draw_core.c with its accessors) so the reparse path in
+ * khtpm_core_render.c - which runs BEFORE draw_core's text-include -
+ * can clear it when the tree it names is discarded. See seg_cursor_on's
+ * own comment in draw_core for the validity contract. */
+static int g_seg_nav = 0;
+static int g_seg_idx = -1;
+static char g_seg_id[64] = "";
+
+/* INLINE SPANS step 10 (keyboard range selection, 2026-10-11):
+ * selection anchor as an actionable-run index on the cursor's own row.
+ * Valid if and only if seg_cursor_on() holds for the same element -
+ * the anchor borrows the cursor's (nav,index,id) identity instead of
+ * carrying its own, so every place that kills the cursor (reparse,
+ * dispatch, Esc, walk-off, clicks) kills the anchor with zero extra
+ * hooks. -1 means none (including collapsed: anchor == cursor draws
+ * no highlight and copies the whole label, exactly like no anchor).
+ * Plain cursor moves and digit selects reset it explicitly - otherwise
+ * a stale range would survive on the same row. */
+static int g_seg_anchor = -1;
+
+/* ROW-RUN SELECTION (2026-10-12): a contiguous run of whole rows, the
+ * thing a browser user means by "select these paragraphs". Until now
+ * selection was a character range INSIDE one row (sel_anchor/cursor,
+ * seg_anchor/seg_idx), so "copy these three paragraphs" was impossible:
+ * copy took the focused row's label, or the span range within it.
+ *
+ * One nav index is the whole state: the row the run STARTED on. The
+ * running end is the focused row, g_focus_nav, which every other path
+ * already maintains - so there is no second copy of the cursor to keep
+ * honest. 0 means "no run".
+ *
+ * Nav indices, not Elem pointers, because the run is a DOCUMENT-ORDER
+ * range over rows that are laid out and therefore clickable: a row
+ * parked off screen has nav 0 and cannot be an endpoint of a selection a
+ * user made by clicking. It also means the run is contiguous in nav
+ * order, which is what a browser selects, chrome rows included.
+ *
+ * Dies with the tree on a reparse (cleared with the span cursor, right
+ * below): after a rebuild those numbers may address different rows, and a
+ * selection that silently re-points itself is worse than none. */
+static int g_sel_run_anchor = 0;
+
+/* INLINE SPANS step 8 (hover highlight, 2026-10-09): pointer hover
+ * target. Same (nav, index, id) shape and lazy contract as the
+ * keyboard cursor, but set by pointer motion instead of keys and
+ * cleared the same places (reparse rebuild, plus any motion landing
+ * outside a link span). Hover only ever TINTS (link text goes white);
+ * clicks/keys/dispatch never consult it, so a stale hover is cosmetic
+ * for at most one frame. No LeaveNotify handling: leaving the window
+ * freezes the last highlight until the next motion lands - harmless,
+ * documented. */
+static int g_hover_nav = 0;
+static int g_hover_idx = -1;
+static char g_hover_id[64] = "";
+
+/* FIND IN PAGE (2026-10-12): the query the user is typing, plus which
+ * match is current. Lives beside the span/hover state because it obeys
+ * the same contract: renderer-side transient state that a reparse
+ * invalidates (khtpm_core_render.c clears it where it clears g_seg_*),
+ * never a frame-protocol field and never persisted.
+ *
+ * g_find_query is the ARMED query: non-empty means a find is active and
+ * matches are highlighted. g_find_hits counts matches on the CURRENT
+ * page; g_find_at is the 1-based index of the current one (0 = none
+ * selected yet), so the UI can say "2 of 7" without re-searching. */
+static char g_find_query[128] = "";
+static int g_find_hits = 0;
+static int g_find_at = 0;
+/* g_find_mode is the ARMED flag and is deliberately NOT the same thing
+ * as "the query is non-empty": Ctrl+F arms find BEFORE the user has
+ * typed anything, and a mode that only existed once a character was in
+ * it could never receive that first character (the key handler asks
+ * "is find armed?" to decide whether this keystroke is text, so an
+ * empty-query find would drop every letter on the floor). Highlights
+ * still key off the query being non-empty - arming with nothing typed
+ * highlights nothing, which is correct. */
+static int g_find_mode = 0;
+
 /* Pure Elem-tree geometry - topmost-child-first hit test (children drawn
  * later win the hit, matching draw order), no X11/global dependency.
  * Verified byte-identical across db-hq/events-hq/chat-hai before being
@@ -354,6 +504,7 @@ int elem_flatten(Elem *root, ElemFlatEntry *out, int cap) {
  * is_active_scope is the LayDoc [^] active-index branch. */
 void elem_cursor_prefix(const Elem *e, int focus_nav, int is_active_scope, char *out, size_t outsz) {
     if (!out || outsz == 0) return;
+    if (e && e->nav_index == 0 && focus_nav == 0) { for (int zi = 0; zi < e->n_classes; zi++) if (strcmp(e->classes[zi], "nav-zero") == 0) { snprintf(out, outsz, "[>]"); return; } }      /* the bar's nav-zero cell, focused by typing 0 (2026-11-15) */
     if (!e || e->nav_index <= 0) { snprintf(out, outsz, "[ ]"); return; }
     if (is_active_scope) { snprintf(out, outsz, "[^]"); return; }
     if (e->nav_index == focus_nav) { snprintf(out, outsz, "[>]"); return; }
@@ -450,8 +601,13 @@ static void css_layout_pass(Elem *e, int x, int y, int avail_w, int avail_h) {
 
     int is_flex = e->style.has_display && e->style.display_flex;
     if (!is_flex) return; /* block: children untouched, caller manages them by hand */
+    /* display:flex = 1, display:grid = 2 */
+    int is_grid = (e->style.display_flex == 2);
 
-    int is_row = e->style.has_flex_direction ? e->style.flex_row : 0;
+    /* CSS default: flex-direction is row when unset. The worker mirrors this
+     * (nb_css.c/nb_js_worker.c) after the first cut got it backwards. Treat
+     * an explicit column as column; everything else is row. */
+    int is_row = !(e->style.has_flex_direction && !e->style.flex_row);
     int n = e->n_children;
 
     /* flex-wrap:wrap on a row container = a wrapping grid (periodic
@@ -460,6 +616,58 @@ static void css_layout_pass(Elem *e, int x, int y, int avail_w, int avail_h) {
      * width, it starts a fresh line one (tallest-so-far + gap) below.
      * flex-grow is ignored in this mode (a wrapped grid has fixed
      * cells); nowrap / column keep the original path below. */
+    if (is_grid) {
+        int wpad = e->style.has_padding ? e->style.padding : 0;
+        int wgap = e->style.has_gap ? e->style.gap : 0;
+        int x0 = e->x + wpad, y0 = e->y + wpad;
+        int cols = e->style.has_grid_template_columns ? e->style.grid_cols : 1;
+        if (cols <= 0) cols = 1;
+        int cw_eff[8];
+        int avail_inner = e->w - 2 * wpad;
+        if (cols <= 1) {
+            cw_eff[0] = avail_inner;
+            for (int i = 1; i < cols && i < 8; i++) cw_eff[i] = avail_inner;
+        } else {
+            int fixed = 0, fr_count = 0;
+            for (int i = 0; i < cols && i < 8; i++) {
+                if (e->style.grid_col_w[i] > 0) fixed += e->style.grid_col_w[i];
+                else fr_count++;
+            }
+            int remain = avail_inner - fixed - (cols - 1) * wgap;
+            if (remain < 0) remain = avail_inner - (cols - 1) * wgap;
+            for (int i = 0; i < cols && i < 8; i++) {
+                if (e->style.grid_col_w[i] > 0) cw_eff[i] = e->style.grid_col_w[i];
+                else cw_eff[i] = fr_count > 0 ? remain / fr_count : 0;
+            }
+        }
+        int cx = x0, cy = y0, line_h = 0;
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            Elem *c = e->children[i];
+            if (c->style.has_position && (c->style.position_absolute || c->style.position_fixed)) {
+                int t = c->style.has_top ? c->style.top : 0;
+                int l = c->style.has_left ? c->style.left : 0;
+                if (c->style.position_fixed) {
+                    /* fixed: relative to viewport (window), not parent */
+                    css_layout_pass(c, l, t, c->w, c->h);
+                } else {
+                    css_layout_pass(c, e->x + l, e->y + t, c->w, c->h);
+                }
+                continue;
+            }
+            int col = k % cols;
+            if (col == 0 && k > 0) {
+                cx = x0; cy += line_h + wgap; line_h = 0;
+            }
+            int chh = c->style.has_height ? c->style.height : (c->h > 0 ? c->h : 24);
+            css_layout_pass(c, cx, cy, cw_eff[col], chh);
+            cx += cw_eff[col] + wgap;
+            if (chh > line_h) line_h = chh;
+            k++;
+        }
+        return;
+    }
+
     if (e->style.has_flex_wrap && e->style.flex_wrap && is_row) {
         int wpad = e->style.has_padding ? e->style.padding : 0;
         int wgap = e->style.has_gap ? e->style.gap : 0;
@@ -468,10 +676,14 @@ static void css_layout_pass(Elem *e, int x, int y, int avail_w, int avail_h) {
         int cx = x0, cy = y0, line_h = 0;
         for (int i = 0; i < n; i++) {
             Elem *c = e->children[i];
-            if (c->style.has_position && c->style.position_absolute) {
+            if (c->style.has_position && (c->style.position_absolute || c->style.position_fixed)) {
                 int t = c->style.has_top ? c->style.top : 0;
                 int l = c->style.has_left ? c->style.left : 0;
-                css_layout_pass(c, e->x + l, e->y + t, c->w, c->h);
+                if (c->style.position_fixed) {
+                    css_layout_pass(c, l, t, c->w, c->h);
+                } else {
+                    css_layout_pass(c, e->x + l, e->y + t, c->w, c->h);
+                }
                 continue;
             }
             int cw = c->style.has_width  ? c->style.width  : (c->w > 0 ? c->w : 40);
@@ -500,7 +712,7 @@ static void css_layout_pass(Elem *e, int x, int y, int avail_w, int avail_h) {
     int fixed_total = 0, grow_total = 0, flow_count = 0;
     for (int i = 0; i < n; i++) {
         Elem *c = e->children[i];
-        if (c->style.has_position && c->style.position_absolute) continue; /* real pattern #5 - out of flow entirely */
+        if (c->style.has_position && (c->style.position_absolute || c->style.position_fixed)) continue; /* out of flow entirely */
         flow_count++;
         int c_grow = c->style.has_flex_grow ? c->style.flex_grow : 0;
         if (c_grow > 0) { grow_total += c_grow; continue; }
@@ -519,10 +731,14 @@ static void css_layout_pass(Elem *e, int x, int y, int avail_w, int avail_h) {
     int cross_size = (is_row ? e->h : e->w) - 2 * pad;
     for (int i = 0; i < n; i++) {
         Elem *c = e->children[i];
-        if (c->style.has_position && c->style.position_absolute) {
+        if (c->style.has_position && (c->style.position_absolute || c->style.position_fixed)) {
             int t = c->style.has_top ? c->style.top : 0;
             int l = c->style.has_left ? c->style.left : 0;
-            css_layout_pass(c, e->x + l, e->y + t, c->w, c->h);
+            if (c->style.position_fixed) {
+                css_layout_pass(c, l, t, c->w, c->h);
+            } else {
+                css_layout_pass(c, e->x + l, e->y + t, c->w, c->h);
+            }
             continue;
         }
         int c_grow = c->style.has_flex_grow ? c->style.flex_grow : 0;

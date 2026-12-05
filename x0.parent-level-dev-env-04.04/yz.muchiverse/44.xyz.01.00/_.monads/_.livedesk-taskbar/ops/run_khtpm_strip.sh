@@ -66,19 +66,12 @@ run_build_logged() {
     return "$_rc"
 }
 
+# One pgrep over the whole process table. The old version walked /proc in shell and forked tr+sed+printf+grep per process:
+# 1.9 s PER CALL on a 349-process box (measured 2026-10-06, HQ-IQ-BOOK 04-bugs/TASKBAR-STARTUP-LATENCY-RESEARCH-2026-10-06.md),
+# and a start called it 3+ times before launching anything - that was the startup wait, not the bar itself.
+# Same match as before: argv[0] ends in khtpm_core_render.+x and the args name a strip template.
 strip_parser_pids() {
-    for p in /proc/[0-9]*; do
-        pid="${p#/proc/}"
-        [ -r "$p/cmdline" ] || continue
-        args="$(tr '\0' '\n' < "$p/cmdline" 2>/dev/null)"
-        [ -z "$args" ] && continue
-        a0="$(printf '%s\n' "$args" | sed -n 1p)"
-        case "$a0" in
-            */khtpm_core_render.+x|khtpm_core_render.+x)
-                printf '%s\n' "$args" | grep -q 'khtpm_strip_header.xhtpm\|khtpm_strip_bottom.xhtpm\|strip_header.chtpm\|strip_bottom.chtpm' && echo "$pid"
-                ;;
-        esac
-    done
+    pgrep -f '^([^ ]*/)?khtpm_core_render\.\+x .*(khtpm_strip_header\.xhtpm|khtpm_strip_bottom\.xhtpm|strip_header\.chtpm|strip_bottom\.chtpm)' 2>/dev/null
 }
 
 khtpm_pids() { { strip_parser_pids; pgrep -f "khtpm_taskbar_manager_main\.\+x" 2>/dev/null; } 2>/dev/null; }
@@ -125,12 +118,15 @@ case "$ACTION" in
         # Single-restart lock (2026-09-09, direct report: "i clicked
         # restart 3 times ... it took a very long time ... shouldn't
         # allow restarts while others are in progress"). Each restart
-        # runs a full KHTPM_FORCE_BUILD=1 gcc of the ~15k-line
-        # khtpm_core_render.c and then kill+relaunch; N concurrent ones
-        # race on the same +x/ output and the same PIDs. mkdir is an
-        # atomic test-and-set on every POSIX fs; a dead holder (crashed
-        # mid-build) is reclaimed by its recorded pid. `boot` (autostart)
-        # is exempt - it never rebuilds and only runs once at login.
+        # runs build_khtpm_strip.sh (hash-gated per binary as of
+        # 2026-09-28 - fast when nothing changed, a real gcc of
+        # whichever binaries actually need it otherwise) then
+        # kill+relaunch; N concurrent ones race on the same +x/ output
+        # and the same PIDs. mkdir is an atomic test-and-set on every
+        # POSIX fs; a dead holder (crashed mid-build) is reclaimed by
+        # its recorded pid. `boot` (autostart) is exempt - it never
+        # calls build_khtpm_strip.sh at all when both key binaries
+        # already exist, and only runs once at login.
         if [ "$ACTION" != "boot" ]; then
             _RS_LOCK="$HOUSE/#.desktop/.khtpm_restart.lock"
             if ! mkdir "$_RS_LOCK" 2>/dev/null; then
@@ -147,17 +143,43 @@ case "$ACTION" in
         fi
         # `boot` = launch-only, NO rebuild - for $.crypts/autostart.pdl so
         # the desktop start button is snappy. `new`/`run`/`test` are an
-        # explicit "build fresh" verb, so FORCE past build_khtpm_strip.sh's
-        # freshness gate (2026-09-09) - the desktop start button relies on
-        # that gate for speed, but a dev typing `new` wants an unconditional
-        # rebuild. LIVEDESK_START_SPLASH=1: same "Building livedesk…" window
-        # the desktop start button shows (build_khtpm_strip.sh gates it on
-        # actually needing a build) so a restart click isn't a silent
-        # 30-second freeze.
+        # explicit "build fresh" verb - they always RUN build_khtpm_strip.sh
+        # (unlike `boot`, which skips calling it at all when both key
+        # binaries already exist), but no longer FORCE past a gate.
+        #
+        # REAL FIX 2026-09-28 (direct instruction: "extend gate and not
+        # ignore it"): KHTPM_FORCE_BUILD used to bypass
+        # build_khtpm_strip.sh's old coarse, all-or-nothing mtime gate,
+        # because mtime alone couldn't distinguish "a real source edit"
+        # from "nothing actually changed" - so a dev typing `new` had no
+        # way to get a real rebuild without forcing EVERYTHING to
+        # recompile. That gate is gone; every binary build_khtpm_strip.sh
+        # builds is now individually hash-gated (content hash, not
+        # mtime - EVENT-MODULARITY-AND-BUILD-SPEED.md §2), so there is
+        # nothing left to force past: a real edit rebuilds exactly what
+        # depends on it, every time, with no flag needed, and a no-op
+        # `new` is now just as fast as `boot`. LIVEDESK_START_SPLASH=1:
+        # same "Building livedesk…" window the desktop start button
+        # shows, so a restart click is never a silent freeze on the rare
+        # case something genuinely does need rebuilding.
         if [ "$ACTION" != "boot" ]; then
-            KHTPM_FORCE_BUILD=1 LIVEDESK_START_SPLASH=1 run_build_logged sh "$SCRIPT_DIR/build_khtpm_strip.sh" || { echo "BUILD FAILED — not launching (full output: $BUILD_LOG)"; exit 1; }
-        elif [ ! -x "$SCRIPT_DIR/+x/khtpm_core_render.+x" ] || [ ! -x "$SCRIPT_DIR/+x/khtpm_taskbar_manager_main.+x" ]; then
-            # first-ever boot with no binaries: fall back to a build
+            LIVEDESK_START_SPLASH=1 run_build_logged sh "$SCRIPT_DIR/build_khtpm_strip.sh" || { echo "BUILD FAILED — not launching (full output: $BUILD_LOG)"; exit 1; }
+        elif [ ! -s "$SCRIPT_DIR/+x/khtpm_core_render.+x" ] || [ ! -s "$SCRIPT_DIR/+x/khtpm_taskbar_manager_main.+x" ]; then
+            # first-ever boot with no binaries: fall back to a build.
+            # REAL FIX 2026-09-23, direct live report ("hq no longer
+            # starting from desktop shortcut"): -x alone is true for a
+            # 0-byte file that still carries the executable bit (exactly
+            # what a build killed mid-link/mid-write leaves behind, e.g.
+            # an interrupted `new` racing a CPU crash) - boot then tried
+            # to exec an empty "binary", failed instantly and silently in
+            # the background, and autostart reported success regardless
+            # (it only checks its OWN launch step, not whether khtpm
+            # actually came up). -s (non-empty) catches that dead-file
+            # case too, not just "missing outright" - a real, deliberate
+            # edge case fix, not just the common path. Independent of
+            # (and kept despite) not carrying over this same commit's
+            # KHTPM_FORCE_BUILD - that part is superseded by 2026-09-28's
+            # per-binary hash gating, this -s fix is not.
             run_build_logged sh "$SCRIPT_DIR/build_khtpm_strip.sh" || { echo "BUILD FAILED — not launching (full output: $BUILD_LOG)"; exit 1; }
         fi
         kill_khtpm
@@ -165,19 +187,34 @@ case "$ACTION" in
         # cd into HOUSE first — the parser's own children (the manager)
         # inherit this cwd, and relative menu commands (livedesk_taskbar.pdl)
         # depend on it being house root, not wherever this script was invoked from.
+        # the app icon follows the current theme colors after any (re)start (also the HQ "$.restart" = `new`)
+        [ -f "$HOUSE/\$.crypts/livedesk-icon-refresh.sh" ] && sh "$HOUSE/\$.crypts/livedesk-icon-refresh.sh" </dev/null >/dev/null 2>&1 &
+        # startup timeline (kh_boot_mark.h): reset at the start of a boot; the manager and the bottom dock append their own marks
+        rm -f "$HOUSE/#.desktop/dock_stack/draw_stamp.txt" 2>/dev/null
+        { : > "$HOUSE/#.desktop/boot_timeline.txt"; echo "$(date +%s%3N) script boot started" >> "$HOUSE/#.desktop/boot_timeline.txt"; } 2>/dev/null
+        # (The "Loading livedesk..." strip is started by build_khtpm_strip.sh / livedesk-launch.sh and exists only for a COMPILE - owner 2026-10-06:
+        #  entities load fast now - so nothing is started here.)
         MANAGER="$SCRIPT_DIR/+x/khtpm_taskbar_manager_main.+x"
         HEADER_CHTPM="$(cd "$SCRIPT_DIR/.." && pwd)/khtpm_strip_header.xhtpm"
-        (cd "$HOUSE" && $SETSID env DISPLAY="${DISPLAY:-:0}" "$MANAGER" "$HOUSE" \
-            >> "$KHTPM_LOG" 2>&1 < /dev/null &)
+        # Started through the spawn funnel (AGENTS.md: every process the house starts is registered in a file, before it does any work): lifetime `house`, log kept.
+        FUNNEL="$HOUSE/&.widgits/_shared-lib/kh_spawn.sh"
+        tb_spawn() { # <name> <cmd...>
+            _n="$1"; shift
+            [ -f "$FUNNEL" ] || { echo "run_khtpm_strip: missing the spawn funnel $FUNNEL" >&2; return 1; }
+            (cd "$HOUSE" && KH_ROLE=manager KH_APP=taskbar KH_LIFETIME=house sh "$FUNNEL" "$HOUSE" 0 "$_n" -- sh -c 'log="$1"; shift; exec "$@" >> "$log" 2>&1 < /dev/null' tb_launch "$KHTPM_LOG" env DISPLAY="${DISPLAY:-:0}" "$@" >/dev/null)
+        }
+        tb_spawn taskbar-manager "$MANAGER" "$HOUSE"
         i=0
         while [ "$i" -lt 50 ]; do
             [ -s "$HOUSE/#.desktop/strip_ui.txt" ] && break
             sleep 0.1
             i=$((i + 1))
         done
-        (cd "$HOUSE" && $SETSID env DISPLAY="${DISPLAY:-:0}" "$PARSER" "$HOUSE" "$HEADER_CHTPM" \
-            >> "$KHTPM_LOG" 2>&1 < /dev/null &)
+        tb_spawn taskbar-strip "$PARSER" "$HOUSE" "$HEADER_CHTPM"
         sleep 2
+        # restart the HQ windows listed in $.crypts/close_on_restart.pdl too (the hotbar): `new` only restarts the strip, so the OLD hotbar stayed on screen and nothing relaunched it
+        # (owner report 2026-10-06). Only rows that were running are brought back. Proof: the pal harness harness/close_listed.pal (run from &.widgits/_shared-lib/harness, README there)
+        [ -f "$HOUSE/\$.crypts/close_listed.sh" ] && sh "$HOUSE/\$.crypts/close_listed.sh" "$HOUSE" --relaunch </dev/null >/dev/null 2>&1
         pids="$(khtpm_pids)"
         if [ -n "$pids" ]; then
             echo "OK — khtpm running, PID(s): $(echo $pids | tr '\n' ' ')"
@@ -227,7 +264,12 @@ case "$ACTION" in
         fi
         ;;
     build)
-        KHTPM_FORCE_BUILD=1 sh "$SCRIPT_DIR/build_khtpm_strip.sh"
+        # KHTPM_FORCE_BUILD no longer means anything (2026-09-28,
+        # "extend gate and not ignore it" - build_khtpm_strip.sh's old
+        # coarse gate it used to bypass is gone, replaced by per-binary
+        # hash gating with nothing left to force past). Kept as a plain
+        # call for the same "just run the build directly" use case.
+        sh "$SCRIPT_DIR/build_khtpm_strip.sh"
         ;;
     help|h|-h|--help|*)
         cat <<EOF

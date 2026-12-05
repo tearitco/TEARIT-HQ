@@ -25,13 +25,22 @@
  * Self-contained, no shared headers.
  * Usage: pc_menu_input.+x <keycode> */
 #define _GNU_SOURCE
+#ifndef _WIN32
+#include <sys/wait.h>
+#else
+#define WIFEXITED(x) 1   /* system() returns the exit code directly on Windows */
+#define WEXITSTATUS(x) (x)
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <fcntl.h>
 #include <time.h>
 #include <signal.h>
+#include <sys/stat.h>
 #include "win_posix_shim.h"
+#include "../../../&.widgits/_shared-lib/khtpm_locations.c"   /* loc_house_root() / loc_real_root(): one place that finds the house and real roots */
+#include "../../../&.widgits/_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
 
 #define MAX_LINE 512
 #define MAX_PATH 4096
@@ -339,19 +348,33 @@ static void check_player_touch_trigger(const char *proj_root, int turn, int px, 
     char world_state_path[PATH_BUF];
     snprintf(world_state_path, sizeof(world_state_path), "%s/pieces/world_01/state.txt", real_root_local);
     char map_id[128];
+    char desk_id[128];
     read_kv_str_local(world_state_path, "map_id", map_id, sizeof(map_id));
-    if (!map_id[0]) return;
+    read_kv_str_local(world_state_path, "desk_id", desk_id, sizeof(desk_id));
+    if (!map_id[0] || strchr(map_id, '/') || strchr(map_id, '\'')) return;
 
     char events_path[PATH_BUF];
-    snprintf(events_path, sizeof(events_path), "%s/pieces/system/maps/%s/events.pdl", real_root_local, map_id);
-    FILE *f = fopen(events_path, "r");
+    FILE *f = NULL;
+    if (desk_id[0] && !strchr(desk_id, '/') && !strchr(desk_id, '\'')) {
+        snprintf(events_path, sizeof(events_path),
+                 "%s/%s/events.pdl",
+                 bp_dir(real_root_local, map_id), desk_id);
+        f = fopen(events_path, "r");
+    }
+    if (!f) {
+        snprintf(events_path, sizeof(events_path),
+                 "%s/events.pdl", bp_dir(real_root_local, map_id));
+        f = fopen(events_path, "r");
+    }
     if (!f) return;
 
     char line[MAX_LINE];
+    int ev_n = 0;
     while (fgets(line, sizeof(line), f)) {
         char *p = line;
         while (*p == ' ' || *p == '\t') p++;
         if (strncmp(p, "EVENT", 5) != 0) continue;
+        ev_n++;
 
         char *bar1 = strchr(p, '|');
         if (!bar1) continue;
@@ -382,7 +405,53 @@ static void check_player_touch_trigger(const char *proj_root, int turn, int px, 
         char details[128];
         snprintf(details, sizeof(details), "x:%d,y:%d", px, py);
         ledger_append(proj_root, turn, "player", "touched_npc", details);
-        break; /* one trigger per move - the real, smallest provable slice (plan §3 Step 3) */
+
+        /* Doom pages: same verb the hotbar runs from this events.pdl row.
+         * Play has to be on. Start and stop stay on the bar. */
+        if (strcmp(map_id, "doom") == 0 && desk_id[0]) {
+            char cmd_name[64] = "";
+            for (char *t = strtok(NULL, " \t"); t; t = strtok(NULL, " \t")) {
+                if (strncmp(t, "cmds=", 5) == 0) {
+                    snprintf(cmd_name, sizeof(cmd_name), "%s", t + 5);
+                    break;
+                }
+            }
+            int known = !strcmp(cmd_name, "change_hp") || !strcmp(cmd_name, "change_armor")
+                || !strcmp(cmd_name, "nukage") || !strcmp(cmd_name, "change_ammo")
+                || !strcmp(cmd_name, "change_items") || !strcmp(cmd_name, "start_battle")
+                || !strcmp(cmd_name, "next_level") || !strcmp(cmd_name, "player_start");
+            char pm[PATH_BUF];
+            snprintf(pm, sizeof(pm), "%s/../../#.desktop/khtpm_play_mode.state.txt", real_root_local);
+            FILE *pf = fopen(pm, "r");
+            int play_on = 0;
+            if (pf) {
+                char mb[32];
+                if (fgets(mb, sizeof(mb), pf) && strncmp(mb, "mode=on", 7) == 0) play_on = 1;
+                fclose(pf);
+            }
+            if (play_on) {
+                char shcmd[PATH_BUF * 2];
+                /* 2026-10-15 (owner: all events go through play_event.sh): try the event page first. tsots_touch_event.sh finds the
+                 * event on this cell through the desk's bar.txt and runs it with play_event.sh (so the blueprintz pause / step / trace
+                 * gate sees it) but only when the page's own verb equals this tile's cmds= (the same thing the old call below would do; many
+                 * imported pages carry a different verb). It exits 3 when it does not apply (no bar.txt, no touch row on this cell, a different
+                 * verb, or nothing ran), and only then does the old direct verb call below run, so nothing runs twice. */
+                snprintf(shcmd, sizeof(shcmd), "sh '%s/ops/tsots_touch_event.sh' '%s' '%d' '%d' '%s'", real_root_local, real_root_local, px, py, cmd_name);
+                int rc0 = system(shcmd);
+                int handled = (rc0 != -1 && WIFEXITED(rc0) && WEXITSTATUS(rc0) != 3);
+                if (!handled && known) {
+                    if (!strcmp(cmd_name, "player_start") || !strcmp(cmd_name, "next_level"))
+                        snprintf(shcmd, sizeof(shcmd), "sh '%s/ops/doom_event.sh' '%s'", real_root_local, cmd_name);
+                    else
+                        snprintf(shcmd, sizeof(shcmd),
+                            "sh '%s/ops/doom_event.sh' '%s'; sh '%s/ops/doom_event.sh' kill_event '%s' '%d'",
+                            real_root_local, cmd_name, real_root_local, desk_id, ev_n);
+                    int rc = system(shcmd);
+                    (void)rc;
+                }
+            }
+        }
+        break; /* one trigger per move */
     }
     fclose(f);
 }
@@ -478,6 +547,8 @@ static void launch_trigger_watcher_if_needed(const char *proj_root) {
 
 /* Host project id for board-viewer ledger scoping (board-viewer:<host>). */
 static const char *host_project_id(void) {
+    const char *hid = getenv("PCHQ_HOST_ID");      /* pc-hq sessions: the instance folder name (set by button.sh); unset = the default instance */
+    if (hid && hid[0]) return hid;
     const char *pid = getenv("PRISC_PROJECT_ID");
     if (pid && pid[0]) return pid;
     return "piececraft-hq";
@@ -491,28 +562,11 @@ static const char *host_project_id(void) {
  * the "View Board" button; that drift is removed here). */
 static void open_board_widget(const char *project_root, char *message, size_t message_sz) {
     char house_root_path[PATH_BUF], house_root[PATH_BUF] = "";
-    snprintf(house_root_path, sizeof(house_root_path), "%s/pieces/system/house_root.txt", project_root);
-    FILE *hf = fopen(house_root_path, "r");
-    if (hf) {
-        if (fgets(house_root, sizeof(house_root), hf))
-            house_root[strcspn(house_root, "\r\n")] = '\0';
-        fclose(hf);
-    }
+    (void)house_root_path;
+    loc_house_root(project_root, house_root, sizeof(house_root));   /* shared resolver, no file required */
 
-    char real_root_path[PATH_BUF], real_root[PATH_BUF] = "";
-    snprintf(real_root_path, sizeof(real_root_path), "%s/pieces/system/real_project_root.txt", project_root);
-    FILE *rf = fopen(real_root_path, "r");
-    if (rf) {
-        if (fgets(real_root, sizeof(real_root), rf))
-            real_root[strcspn(real_root, "\r\n")] = '\0';
-        fclose(rf);
-    }
-    if (!real_root[0]) {
-        /* session may only have "." root — fall back to real_root file or CWD */
-        char rr[PATH_BUF];
-        resolve_real_root(project_root, rr, sizeof(rr));
-        snprintf(real_root, sizeof(real_root), "%s", rr);
-    }
+    char real_root[PATH_BUF] = "";
+    loc_real_root(project_root, real_root, sizeof(real_root));   /* shared: absolute / house-relative / stale (rebased); falls back to project_root */
 
     const char *host = host_project_id();
     char ledger_id[256];
@@ -661,18 +715,7 @@ static void open_board_widget(const char *project_root, char *message, size_t me
  * (now actor-parameterized so an animal's own entries say so
  * honestly, not "player"). */
 static void resolve_real_root(const char *proj_root, char *out, size_t out_sz) {
-    snprintf(out, out_sz, "%s", proj_root);
-    char real_root_path[PATH_BUF];
-    snprintf(real_root_path, sizeof(real_root_path), "%s/pieces/system/real_project_root.txt", proj_root);
-    FILE *rf = fopen(real_root_path, "r");
-    if (rf) {
-        char buf[PATH_BUF];
-        if (fgets(buf, sizeof(buf), rf)) {
-            buf[strcspn(buf, "\r\n")] = '\0';
-            if (buf[0]) snprintf(out, out_sz, "%s", buf);
-        }
-        fclose(rf);
-    }
+    loc_real_root(proj_root, out, out_sz);   /* shared: _shared-lib/khtpm_locations.c */
 }
 
 static void tick_animals(const char *proj_root, int tick) {
@@ -1083,6 +1126,15 @@ int main(int argc, char **argv) {
              * itself was the break). Fixed to the real, counted length
              * (18) - cmd+18 (not +19) just below for the same reason. */
             write_kv(config_path, "game_state", "playing");
+            /* This pick is the board's own page. Synch's pin must not
+             * keep the name and the strip on the desk page. */
+            {
+                char pin_root[PATH_BUF], pin_path[PATH_BUF];
+                resolve_real_root(project_root, pin_root, sizeof(pin_root));
+                snprintf(pin_path, sizeof(pin_path), "%s/pieces/display/open_book_page.txt", pin_root);
+                FILE *pf = fopen(pin_path, "w");
+                if (pf) { fputs("source=board\n", pf); fclose(pf); }
+            }
 
             char map_id_arg[128];
             snprintf(map_id_arg, sizeof(map_id_arg), "%s", cmd + 18);
@@ -1139,6 +1191,13 @@ int main(int argc, char **argv) {
                 snprintf(message, sizeof(message), "No map loaded - nothing to switch desks on.");
             } else {
                 write_kv(config_path, "game_state", "playing");
+                {
+                    char pin_root[PATH_BUF], pin_path[PATH_BUF];
+                    resolve_real_root(project_root, pin_root, sizeof(pin_root));
+                    snprintf(pin_path, sizeof(pin_path), "%s/pieces/display/open_book_page.txt", pin_root);
+                    FILE *pf = fopen(pin_path, "w");
+                    if (pf) { fputs("source=board\n", pf); fclose(pf); }
+                }
                 char desk_id_arg[64];
                 snprintf(desk_id_arg, sizeof(desk_id_arg), "%s", cmd + (sizeof("CONFIRM_SET_DESK:") - 1));
                 unsigned int world_seed = (unsigned int)time(NULL) ^ (unsigned int)getpid();
@@ -1369,6 +1428,61 @@ int main(int argc, char **argv) {
                     snprintf(message, sizeof(message), "Clipboard empty - Copy something first");
             } else if (strcmp(verb, "PLACE") == 0) {
                 snprintf(message, sizeof(message), "Place: pick a block palette (todo)");
+            } else if (strcmp(verb, "STOP") == 0) {
+                /* REAL, NEW 2026-09-29 - matches asa/ava's own meta.pdl:
+                 * Stop is a real, deliberate `void` everywhere in this
+                 * house (no pal anywhere implements a real Stop yet) -
+                 * matched here, not invented as a fake promise this menu
+                 * doesn't keep. (ACT used to be handled in this same
+                 * branch via the CTX_ inbox - removed 2026-09-29: Act is
+                 * a pure UI launch now wired directly as the menu item's
+                 * own action= via act_menu_row.sh, same real
+                 * dispatch_action() path a desk entity's Act uses,
+                 * bypassing this inbox entirely - see pc_entity_ctx.sh's
+                 * own header comment on that item.) */
+                snprintf(message, sizeof(message), "Stop: not implemented (house-wide - see asa/meta.pdl's own Stop=void)");
+            } else if (strcmp(verb, "EVENTS") == 0 || strcmp(verb, "INVENTORY") == 0 || strcmp(verb, "DIR") == 0) {
+                /* REAL FIX 2026-09-30, direct instruction ("when i click
+                 * their entity i expect to see same kind of context menu
+                 * that the desk entities get, nothing different") -
+                 * these three exactly mirror the real METHOD rows a desk
+                 * pal's own meta.pdl already uses (see e.g.
+                 * xyzfs/.../pals/door_civ/meta.pdl's Events (hq)/
+                 * Inventory/Dir rows) - same events-hq/button.sh call,
+                 * same file-explorer inventory-instance shape, same
+                 * xdg-open. Only reachable for entity-like kinds (hero/
+                 * tree/chicken/entity, see pc_entity_ctx.sh's VERBS) - a
+                 * bare voxel/air cell has no real pieces/<id> dir for
+                 * any of these three to act on. */
+                if (!id[0]) {
+                    snprintf(message, sizeof(message), "%s - no entity here", verb);
+                } else {
+                    char house_root_path[PATH_BUF], house_root[PATH_BUF] = "";
+                    (void)house_root_path;
+                    loc_house_root(rr_c, house_root, sizeof(house_root));   /* shared resolver, no file required */
+                    if (!house_root[0]) {
+                        snprintf(message, sizeof(message), "%s - cannot find the house root for this project", verb);
+                    } else {
+                        char ent_dir[PATH_BUF];
+                        snprintf(ent_dir, sizeof(ent_dir), "%s/pieces/%s", rr_c, id);
+#ifndef _WIN32
+                        char c[PATH_BUF * 3];
+                        if (strcmp(verb, "EVENTS") == 0) {
+                            snprintf(c, sizeof(c),
+                                "sh '%s/&.widgits/_shared-lib/kh_spawn.sh' '%s' 0 %s -- sh -c 'exec \"%s/&.widgits/events-hq/button.sh\" \"%s\" \"%s\"' >/dev/null 2>&1 &",
+                                house_root, house_root, "pchq-events-hq", house_root, ent_dir, house_root);
+                        } else if (strcmp(verb, "INVENTORY") == 0) {
+                            snprintf(c, sizeof(c),
+                                "sh '%s/&.widgits/_shared-lib/kh_spawn.sh' '%s' 0 %s -- sh -c 'H=\"%s\"; I=\"$H/&.widgits/file-explorer/instances/inv-pchq-%s\"; mkdir -p \"%s/inventory\" \"$I\"; printf \"mode=LOAD\\nstart_dir=%s/inventory\\n\" > \"$I/fe_request.txt\"; exec sh \"$H/&.widgits/file-explorer/button.sh\" run-instance \"$I\"' >/dev/null 2>&1 &",
+                                house_root, house_root, "pchq-inventory-fe", house_root, id, ent_dir, ent_dir);
+                        } else {
+                            snprintf(c, sizeof(c), "sh '%s/&.widgits/_shared-lib/kh_spawn.sh' '%s' 0 %s -- xdg-open '%s' >/dev/null 2>&1 &", house_root, house_root, "pchq-xdg-open", ent_dir);
+                        }
+                        int rc = system(c); (void)rc;
+#endif
+                        snprintf(message, sizeof(message), "%s: %s", verb, id);
+                    }
+                }
             } else {
                 snprintf(message, sizeof(message), "%s - not implemented yet", verb);
             }

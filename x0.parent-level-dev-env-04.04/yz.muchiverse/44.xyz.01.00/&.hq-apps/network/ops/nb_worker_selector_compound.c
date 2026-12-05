@@ -1,0 +1,415 @@
+/* nb_worker_selector_compound.c - basic selector compound matching helpers (mechanical extract, single-TU include) */
+static NbNode *g_sel_scope = NULL;
+static const char *nb_css_skip_escape(const char *p) {
+    if (*p != '\\') return p;
+    p++;
+    if (!*p) return p;
+    int ishex = (*p>='0'&&*p<='9')||(*p>='a'&&*p<='f')||(*p>='A'&&*p<='F');
+    if (ishex) {
+        int hx = 0;
+        while (hx < 6 && ((*p>='0'&&*p<='9')||(*p>='a'&&*p<='f')||(*p>='A'&&*p<='F'))) { p++; hx++; }
+        if (*p=='\r' && p[1]=='\n') p += 2;
+        else if (*p==' '||*p=='\t'||*p=='\n'||*p=='\r'||*p=='\f') p++;
+        return p;
+    }
+    if (*p == '\n' || *p == '\r' || *p == '\f') return p + 1;
+    return p + 1;
+}
+static size_t nb_css_unescape(const char *s, char *out, size_t outsz) {
+    size_t o = 0;
+    for (const char *p = s; *p && o + 4 < outsz; ) {
+        unsigned char c = (unsigned char)*p;
+        if (c != '\\') { out[o++] = (char)c; p++; continue; }
+        const char *next = nb_css_skip_escape(p);
+        p++;
+        if (!*p) { if (o+3 < outsz) { out[o++]=(char)0xEF; out[o++]=(char)0xBF; out[o++]=(char)0xBD; } break; }
+        int ishex = (*p>='0'&&*p<='9')||(*p>='a'&&*p<='f')||(*p>='A'&&*p<='F');
+        if (ishex) {
+            unsigned int cp = 0; int nd = 0;
+            while (*p && nd < 6) {
+                unsigned char h = (unsigned char)*p;
+                int hv = -1;
+                if (h>='0'&&h<='9') hv=h-'0';
+                else if (h>='a'&&h<='f') hv=10+h-'a';
+                else if (h>='A'&&h<='F') hv=10+h-'A';
+                else break;
+                cp = (cp<<4) | (unsigned)hv; nd++; p++;
+            }
+            if (*p=='\r' && p[1]=='\n') p += 2;
+            else if (*p==' '||*p=='\t'||*p=='\n'||*p=='\r'||*p=='\f') p++;
+            if (cp == 0 || cp > 0x10FFFF || (cp>=0xD800 && cp<=0xDFFF)) cp = 0xFFFD;
+            if (cp < 0x80) out[o++] = (char)cp;
+            else if (cp < 0x800) { out[o++]=(char)(0xC0|(cp>>6)); out[o++]=(char)(0x80|(cp&0x3F)); }
+            else if (cp < 0x10000) { out[o++]=(char)(0xE0|(cp>>12)); out[o++]=(char)(0x80|((cp>>6)&0x3F)); out[o++]=(char)(0x80|(cp&0x3F)); }
+            else { out[o++]=(char)(0xF0|(cp>>18)); out[o++]=(char)(0x80|((cp>>12)&0x3F)); out[o++]=(char)(0x80|((cp>>6)&0x3F)); out[o++]=(char)(0x80|(cp&0x3F)); }
+            continue;
+        }
+        if (*p == '\n' || *p == '\r' || *p == '\f') { p = next; continue; }
+        out[o++] = *p++;
+    }
+    out[o] = 0;
+    return o;
+}
+static int nb_ascii_ieq(const char *a, const char *b) {
+    while (*a && *b) {
+        unsigned char ca = (unsigned char)*a, cb = (unsigned char)*b;
+        if (ca >= 'A' && ca <= 'Z') ca = (unsigned char)(ca + 32);
+        if (cb >= 'A' && cb <= 'Z') cb = (unsigned char)(cb + 32);
+        if (ca != cb) return 0;
+        a++; b++;
+    }
+    return *a == 0 && *b == 0;
+}
+static int has_class(const NbNode *n, const char *tok) {
+    if (!n || !n->cls || !tok) return 0;
+    char tcopy[256]; size_t tl = strlen(tok); if (tl > 255) tl = 255;
+    memcpy(tcopy, tok, tl); tcopy[tl] = 0;
+    int any = 0;
+    int quirks = nb_dom_quirks;
+    char *tsave = NULL;
+    char *t = strtok_r(tcopy, " \t\r\n\f", &tsave);
+    while (t) {
+        any = 1;
+        char copy[512]; size_t cl = strlen(n->cls); if (cl > 511) cl = 511;
+        memcpy(copy, n->cls, cl); copy[cl] = 0;
+        int found = 0;
+        char *csave = NULL;
+        char *c = strtok_r(copy, " \t\r\n\f", &csave);
+        while (c) {
+            if (quirks ? nb_ascii_ieq(c, t) : !strcmp(c, t)) { found = 1; break; }
+            c = strtok_r(NULL, " \t\r\n\f", &csave);
+        }
+        if (!found) return 0;
+        t = strtok_r(NULL, " \t\r\n\f", &tsave);
+    }
+    return any;
+}
+static int match_any_selector(NbNode *n, const char *sel);
+static int nb_node_is_form_control(const NbNode *n) {
+    if (!n || !n->tag) return 0;
+    return !strcmp(n->tag,"input") || !strcmp(n->tag,"select") || !strcmp(n->tag,"textarea") || !strcmp(n->tag,"button");
+}
+static int nb_node_can_be_disabled(const NbNode *n) {
+    if (!n || !n->tag) return 0;
+    return !strcmp(n->tag,"button") || !strcmp(n->tag,"input") || !strcmp(n->tag,"select") ||
+           !strcmp(n->tag,"textarea") || !strcmp(n->tag,"fieldset") || !strcmp(n->tag,"option") ||
+           !strcmp(n->tag,"optgroup");
+}
+static int nb_node_in_disabled_fieldset_legend(const NbNode *n) {
+    for (const NbNode *p = n ? n->parent : NULL; p; p = p->parent) {
+        if (p->tag && !strcmp(p->tag, "legend")) {
+            /* is this legend the first legend element child of its fieldset parent? */
+            const NbNode *fs = p->parent;
+            if (fs && fs->tag && !strcmp(fs->tag, "fieldset")) {
+                for (const NbNode *c = fs->first_child; c; c = c->next_sibling) {
+                    if (c->tag && !strcmp(c->tag, "legend")) return c == p;
+                    if (c->tag && c->tag[0] && c->tag[0] != '#') { /* first element child not legend? still check */ }
+                }
+            }
+            return 0;
+        }
+    }
+    return 0;
+}
+static int nb_node_is_disabled(const NbNode *n) {
+    if (!n || !n->tag || !nb_node_can_be_disabled(n)) return 0;
+    if (nb_attr_has(n, "disabled")) return 1;
+    if (!strcmp(n->tag, "option")) {
+        for (const NbNode *p = n->parent; p; p = p->parent) {
+            if (p->tag && !strcmp(p->tag, "optgroup") && nb_attr_has(p, "disabled")) return 1;
+            if (p->tag && !strcmp(p->tag, "select")) break;
+        }
+    }
+    /* disabled fieldset ancestor: disables descendants except first-legend descendants */
+    if (!strcmp(n->tag, "fieldset")) return 0; /* own attr checked above */
+    for (const NbNode *p = n->parent; p; p = p->parent) {
+        if (p->tag && !strcmp(p->tag, "fieldset") && nb_attr_has(p, "disabled")) {
+            if (nb_node_in_disabled_fieldset_legend(n)) continue;
+            return 1;
+        }
+    }
+    return 0;
+}
+static int nb_option_value_missing(const NbNode *opt) {
+    if (!opt) return 1;
+    if (nb_attr_has(opt, "value")) {
+        const char *v = nb_attr_get(opt, "value");
+        return !(v && *v); /* value="" is missing */
+    }
+    /* no value attr: value is text content */
+    if (opt->text && opt->text[0]) return 0;
+    for (const NbNode *c = opt->first_child; c; c = c->next_sibling) {
+        if (c->text && c->text[0]) return 0;
+        if (c->text_len > 0) return 0;
+    }
+    return 1;
+}
+static int nb_select_value_missing(const NbNode *n) {
+    /* find selected option; if none, first option is placeholder in some cases - be conservative */
+    const NbNode *sel_opt = NULL;
+    const NbNode *first_opt = NULL;
+    for (const NbNode *c = n->first_child; c; c = c->next_sibling) {
+        if (c->tag && !strcmp(c->tag, "option")) {
+            if (!first_opt) first_opt = c;
+            if (nb_attr_has(c, "selected")) { sel_opt = c; break; }
+        } else if (c->tag && !strcmp(c->tag, "optgroup")) {
+            for (const NbNode *gc = c->first_child; gc; gc = gc->next_sibling) {
+                if (gc->tag && !strcmp(gc->tag, "option")) {
+                    if (!first_opt) first_opt = gc;
+                    if (nb_attr_has(gc, "selected")) { sel_opt = gc; break; }
+                }
+            }
+            if (sel_opt) break;
+        }
+    }
+    if (!sel_opt) sel_opt = first_opt;
+    return nb_option_value_missing(sel_opt);
+}
+static int nb_control_value_missing(const NbNode *n) {
+    if (!n || !n->tag) return 0;
+    if (!strcmp(n->tag, "select")) return nb_select_value_missing(n);
+    if (!strcmp(n->tag, "textarea")) {
+        if (n->text && n->text_len > 0) return 0;
+        for (const NbNode *c = n->first_child; c; c = c->next_sibling) if (c->text && c->text_len > 0) return 0;
+        return 1;
+    }
+    if (!strcmp(n->tag, "input")) {
+        const char *type = nb_attr_get(n, "type");
+        if (type && *type) {
+            /* checkbox/radio: required means checked; others: value missing */
+            if (!strcasecmp(type, "checkbox") || !strcasecmp(type, "radio")) return !nb_attr_has(n, "checked");
+        }
+        const char *v = nb_attr_get(n, "value");
+        return !(v && *v);
+    }
+    return 0;
+}
+static int nb_node_is_invalid(const NbNode *n) {
+    if (!n || !n->tag || n->tag[0] == '#') return 0;
+    if (!strcmp(n->tag, "fieldset")) {
+        for (const NbNode *c = n->first_child; c; c = c->next_sibling) {
+            if (nb_node_is_invalid(c)) return 1;
+        }
+        return 0;
+    }
+    if (!strcmp(n->tag, "form")) {
+        /* minimal: check descendant controls */
+        /* simple recursive walk */
+        /* avoid deep recursion issues? tree depth small in tests */
+    }
+    if (nb_node_is_form_control(n)) {
+        if (nb_attr_has(n, "disabled")) return 0;
+        if (!nb_attr_has(n, "required")) return 0;
+        return nb_control_value_missing(n);
+    }
+    /* form/object elements can be invalid via descendants - handle form */
+    if (!strcmp(n->tag, "form")) {
+        const NbNode *stack[512]; int sp=0;
+        for (const NbNode *c=n->first_child;c;c=c->next_sibling) if(sp<512) stack[sp++]=c;
+        while(sp>0){ const NbNode *cur=stack[--sp]; if(!cur||!cur->tag) continue;
+            if(nb_node_is_form_control(cur)){ if(nb_node_is_invalid(cur)) return 1; }
+            else if(!strcmp(cur->tag,"fieldset")){ if(nb_node_is_invalid(cur)) return 1; }
+            else { for(const NbNode *ch=cur->first_child;ch;ch=ch->next_sibling) if(sp<512) stack[sp++]=ch; }
+        }
+        return 0;
+    }
+    return 0;
+}
+static int match_compound(const NbNode *n, const char *cmp) {
+    char tag[64] = "", id[64] = "", clbuf[512] = "";
+    const char *p = cmp;
+    const char *ts = p;
+    while (*ts) {
+        if (*ts == '\\') { ts = nb_css_skip_escape(ts); continue; }
+        if (isalnum((unsigned char)*ts) || *ts == '-' || *ts == '_' || *ts == '*' || *ts == '|' || (unsigned char)*ts >= 0x80) { ts++; continue; }
+        break;
+    }
+    if (ts > p) {
+        char raw[128]; size_t rl = (size_t)(ts-p); if (rl>127) rl=127; memcpy(raw,p,rl); raw[rl]=0;
+        nb_css_unescape(raw, tag, sizeof(tag));
+        p = ts;
+    }
+    while (*p == '#' || *p == '.') {
+        if (*p == '#') {
+            p++; const char *es = p;
+            while (*es) {
+                if (*es == '\\') { es = nb_css_skip_escape(es); continue; }
+                if (*es=='#'||*es=='.'||*es=='['||*es==':'||*es==' '||*es=='\t'||*es=='>'||*es=='+'||*es=='~'||*es==',') break;
+                es++;
+            }
+            char raw[128]; size_t rl=(size_t)(es-p); if(rl>127) rl=127; memcpy(raw,p,rl); raw[rl]=0;
+            nb_css_unescape(raw, id, sizeof(id));
+            p = es;
+        } else {
+            p++; const char *es = p;
+            while (*es) {
+                if (*es == '\\') { es = nb_css_skip_escape(es); continue; }
+                if (*es=='#'||*es=='.'||*es=='['||*es==':'||*es==' '||*es=='\t'||*es=='>'||*es=='+'||*es=='~'||*es==',') break;
+                es++;
+            }
+            char raw[256]; size_t rl=(size_t)(es-p); if(rl>255) rl=255; memcpy(raw,p,rl); raw[rl]=0;
+            char cls[256]; nb_css_unescape(raw, cls, sizeof(cls));
+            if (strlen(clbuf) + strlen(cls) < 510) { if (clbuf[0]) strcat(clbuf, " "); strcat(clbuf, cls); }
+            p = es;
+        }
+    }
+    if (tag[0]) {
+        if (!n->tag || !n->tag[0] || n->tag[0] == '#') return 0;
+        const char *pipe = strchr(tag, '|');
+        if (pipe) {
+            char ns_sel[64] = "", local_sel[64] = "";
+            size_t nl = (size_t)(pipe - tag); if (nl > 63) nl = 63; memcpy(ns_sel, tag, nl); ns_sel[nl] = 0;
+            strncpy(local_sel, pipe + 1, 63); local_sel[63] = 0;
+            const char *nns = n->ns ? (n->ns[0] ? n->ns : NULL) : "http://www.w3.org/1999/xhtml";
+            const char *nlocal = (n->local_name && n->local_name[0]) ? n->local_name : n->tag;
+            if (!(local_sel[0] == '*' && local_sel[1] == 0)) {
+                if (nns && strcmp(nns, "http://www.w3.org/1999/xhtml") == 0) {
+                    if (!nb_ascii_ieq(nlocal, local_sel)) return 0;
+                } else {
+                    if (strcmp(nlocal, local_sel) != 0) return 0;
+                }
+            }
+            if (ns_sel[0] == '*' && ns_sel[1] == 0) { /* any namespace */ }
+            else if (ns_sel[0] == 0) { if (nns != NULL) return 0; }
+            else { if (!nns || strcmp(nns, ns_sel) != 0) return 0; }
+        } else if (tag[0] == '*' && tag[1] == 0) {
+            /* universal selector */
+        } else {
+            const char *nns = n->ns ? (n->ns[0] ? n->ns : NULL) : "http://www.w3.org/1999/xhtml";
+            const char *nlocal = (n->local_name && n->local_name[0]) ? n->local_name : n->tag;
+            if (nns && strcmp(nns, "http://www.w3.org/1999/xhtml") == 0) {
+                if (!nb_ascii_ieq(nlocal, tag)) return 0;
+            } else {
+                if (strcmp(nlocal, tag) != 0) return 0;
+            }
+        }
+    }
+    if (id[0] && (!n->id || strcmp(n->id, id))) return 0;
+    char *tok = strtok(clbuf, " ");
+    while (tok) { if (!has_class(n, tok)) return 0; tok = strtok(NULL, " "); }
+    /* attribute selectors: [attr], [attr=v], [attr*=v], [attr^=v],
+     * [attr$=v], [attr~=v]. Real bundles depend on exact matching
+     * (webcomponents-lite.js: script[src*="webcomponents-lite.js"]), and
+     * unsupported trailing syntax must FAIL rather than match by tag —
+     * otherwise querySelector returns a wrong (truthy) element and the
+     * caller dereferences it. */
+    while (*p == '[') {
+        p++;
+        const char *as = p;
+        while (*as && *as != '=' && *as != ']' && *as != '~' &&
+               *as != '^' && *as != '$' && *as != '*') as++;
+        char attr[64]; size_t ac = (size_t)(as - p); if (ac > 63) ac = 63;
+        memcpy(attr, p, ac); attr[ac] = 0;
+        for (char *t = attr; *t; t++) *t = (char)tolower((unsigned char)*t);
+        p = as;
+        int op = 0;
+        if (*p == '~' || *p == '^' || *p == '$' || *p == '*') {
+            op = (*p == '~') ? 5 : (*p == '^') ? 3 : (*p == '$') ? 4 : 2;
+            p++; if (*p == '=') p++;
+        } else if (*p == '=') { op = 1; p++; }
+        const char *av = nb_attr_get(n, attr);
+        if (op == 0) {
+            if (!nb_attr_has(n, attr)) return 0;
+        } else {
+            while (*p == ' ' || *p == '\t') p++;
+            char q = 0;
+            if (*p == '"' || *p == '\'') { q = *p; p++; }
+            const char *vs = p;
+            if (q) { while (*p && *p != q) p++; }
+            else { while (*p && *p != ']' && *p != ' ' && *p != '\t') p++; }
+            size_t vn = (size_t)(p - vs); char val[512];
+            size_t vc = vn < 511 ? vn : 511; memcpy(val, vs, vc); val[vc] = 0;
+            if (q && *p == q) p++;
+            while (*p == ' ' || *p == '\t') p++;
+            int ci = 0;
+            if (*p == 'i' || *p == 'I') { ci = 1; p++; }
+            else if (*p == 's' || *p == 'S') { ci = 0; p++; }
+            while (*p == ' ' || *p == '\t') p++;
+            int ok = 0;
+            if (!av) av = "";
+            if (ci) {
+                switch (op) {
+                    case 1: ok = (strcasecmp(av, val) == 0); break;
+                    case 2: {
+                        size_t al = strlen(av), vl = strlen(val);
+                        ok = 0;
+                        if (vl <= al) for (size_t i = 0; i + vl <= al; i++) { if (strncasecmp(av+i, val, vl)==0) { ok=1; break; } }
+                    } break;
+                    case 3: ok = (strncasecmp(av, val, strlen(val)) == 0); break;
+                    case 4: { size_t al = strlen(av), vl = strlen(val); ok = (al >= vl && strncasecmp(av + al - vl, val, vl) == 0); } break;
+                    case 5: { const char *ss = av; size_t vl = strlen(val);
+                              while (*ss) { while (*ss == ' ' || *ss == '\t') ss++;
+                                  const char *ws = ss;
+                                  while (*ss && *ss != ' ' && *ss != '\t') ss++;
+                                  if ((size_t)(ss - ws) == vl && strncasecmp(ws, val, vl) == 0) { ok = 1; break; } } } break;
+                }
+            } else {
+                switch (op) {
+                    case 1: ok = (strcmp(av, val) == 0); break;
+                    case 2: ok = (strstr(av, val) != NULL); break;
+                    case 3: ok = (strncmp(av, val, strlen(val)) == 0); break;
+                    case 4: { size_t al = strlen(av), vl = strlen(val);
+                              ok = (al >= vl && strcmp(av + al - vl, val) == 0); } break;
+                    case 5: { const char *ss = av; size_t vl = strlen(val);
+                              while (*ss) { while (*ss == ' ' || *ss == '\t') ss++;
+                                  const char *ws = ss;
+                                  while (*ss && *ss != ' ' && *ss != '\t') ss++;
+                                  if ((size_t)(ss - ws) == vl && strncmp(ws, val, vl) == 0) { ok = 1; break; } } } break;
+                }
+            }
+            if (!ok) return 0;
+        }
+        while (*p == ' ' || *p == '\t') p++;
+        if (*p == ']') p++; else return 0;
+        while (*p == ' ' || *p == '\t') p++;
+    }
+    while (*p == ':') {
+        p++;
+        if (strncmp(p, "not(", 4) == 0) {
+            p += 4;
+            const char *is = p; int depth = 1;
+            while (*p && depth > 0) { if (*p=='(') depth++; else if (*p==')') depth--; if (depth>0) p++; }
+            char inner[256]; size_t il = (size_t)(p - is); if (il>255) il=255; memcpy(inner,is,il); inner[il]=0;
+            if (*p == ')') p++;
+            if (match_any_selector((NbNode*)n, inner)) return 0;
+        } else if (strncmp(p, "first-child", 11) == 0 && (p[11]==0||p[11]==':'||p[11]==' '||p[11]==']'||p[11]==',')) {
+            p += 11;
+            NbNode *par=n->parent; int ok=0; if(par){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s->tag[0]&&s->tag[0]!='#'){ ok=(s==n); break; } } }
+            if(!ok) return 0;
+        } else if (strncmp(p, "last-child", 10) == 0 && (p[10]==0||p[10]==':'||p[10]==' '||p[10]==']'||p[10]==',')) {
+            p += 10;
+            NbNode *par=n->parent; int ok=0; if(par){ NbNode *last=NULL; for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s->tag[0]&&s->tag[0]!='#') last=s; } ok=(last==n); }
+            if(!ok) return 0;
+        } else if (strncmp(p, "only-child", 10) == 0 && (p[10]==0||p[10]==':'||p[10]==' '||p[10]==']'||p[10]==',')) {
+            p += 10;
+            NbNode *par=n->parent; int cnt=0; if(par){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s->tag[0]&&s->tag[0]!='#') cnt++; } }
+            if(cnt!=1) return 0;
+        } else if (strncmp(p, "empty", 5) == 0 && (p[5]==0||p[5]==':'||p[5]==' '||p[5]==']'||p[5]==',')) {
+            p += 5;
+            int has=0; for(NbNode *c=n->first_child;c;c=c->next_sibling){ if(c->tag){ if(strcmp(c->tag,"#comment")==0||strcmp(c->tag,"#pi")==0) continue; has=1; break; } else { has=1; break; } }
+            if(has) return 0;
+        } else if (strncmp(p, "scope", 5) == 0 && (p[5]==0||p[5]==':'||p[5]==' '||p[5]==']'||p[5]==',')) {
+            p += 5;
+            if (n != g_sel_scope) return 0;
+        } else if (strncmp(p, "invalid", 7) == 0 && (p[7]==0||p[7]==':'||p[7]==' '||p[7]==']'||p[7]==',')) {
+            p += 7;
+            if (!nb_node_is_invalid(n)) return 0;
+        } else if (strncmp(p, "valid", 5) == 0 && (p[5]==0||p[5]==':'||p[5]==' '||p[5]==']'||p[5]==',')) {
+            p += 5;
+            /* minimal: valid if candidate for constraint validation and not invalid */
+            int candidate = nb_node_is_form_control(n) || !strcmp(n->tag?n->tag:"","fieldset") || !strcmp(n->tag?n->tag:"","form");
+            if (!candidate || nb_node_is_invalid(n)) return 0;
+        } else if (strncmp(p, "disabled", 8) == 0 && (p[8]==0||p[8]==':'||p[8]==' '||p[8]==']'||p[8]==',')) {
+            p += 8;
+            if (!nb_node_is_disabled(n)) return 0;
+        } else if (strncmp(p, "enabled", 7) == 0 && (p[7]==0||p[7]==':'||p[7]==' '||p[7]==']'||p[7]==',')) {
+            p += 7;
+            if (!nb_node_can_be_disabled(n) || nb_node_is_disabled(n)) return 0;
+        } else {
+            /* unsupported pseudo -> no false match */
+            return 0;
+        }
+    }
+    if (*p) return 0;   /* unsupported selector syntax -> no false match */
+    return 1;
+}

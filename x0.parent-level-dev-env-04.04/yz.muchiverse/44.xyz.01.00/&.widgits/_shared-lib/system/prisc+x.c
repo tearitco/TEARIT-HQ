@@ -231,6 +231,7 @@ typedef struct {
     char custom_name[32];
     char literal_arg[1024];
     char literal_arg2[1024];
+    char exec_extra[1024];  /* exec: every literal token after the first two (space-separated, so no token may contain a space); see the exec parser */
     /* string-op operands (dest + up to 3 source string regs). Unused
      * by every non-s* opcode; memset to 0 with the rest of Inst. */
     int sd, ss1, ss2, ss3;
@@ -669,6 +670,24 @@ void parse_line(char *line, int pass) {
             int count = sscanf(args, "%255s %255s %255s", arg1, arg2, arg3);
             if (count >= 1) {
                 snprintf(i->literal_arg, sizeof(i->literal_arg), "%s", arg1);
+            }
+            /* MANY ARGUMENTS (owner 2026-10-07: "should be able to accept many args"; the old comment below said "we don't have literal_arg3 yet"):
+             * `exec <path> <a1> <a2> <a3> ...` - a1 stays the literal-or-register first argument and a2 the register-valued second one exactly as before; every
+             * remaining token (a3 when it is not a register, and every token after it) is a LITERAL passed through as an extra argument, in order. Additive: no
+             * existing .pal has a fourth exec token (183 scanned 2026-10-07) and a third token that is a register behaves as before. Tokens are whitespace-split. */
+            {
+                char *tp = args; int tn = 0; i->exec_extra[0] = '\0';
+                while (*tp) {
+                    char tok[256]; int tl = 0;
+                    while (*tp == ' ' || *tp == '\t') tp++;
+                    if (!*tp || *tp == '\n' || *tp == '\r' || *tp == '#') break;
+                    while (*tp && *tp != ' ' && *tp != '\t' && *tp != '\n' && *tp != '\r' && tl < 255) tok[tl++] = *tp++;
+                    tok[tl] = '\0'; tn++;
+                    if (tn >= 4 || (tn == 3 && sscanf(tok, "r%d", &(int){0}) != 1 && sscanf(tok, "x%d", &(int){0}) != 1)) {
+                        size_t el = strlen(i->exec_extra);
+                        if (el + tl + 2 < sizeof(i->exec_extra)) snprintf(i->exec_extra + el, sizeof(i->exec_extra) - el, "%s%s", el ? " " : "", tok);
+                    }
+                }
             }
             if (count >= 2) {
                 if (sscanf(arg2, "r%d", &i->rs1) != 1 && sscanf(arg2, "x%d", &i->rs1) != 1) {
@@ -1114,6 +1133,68 @@ void exec_custom_op(Inst *i) {
     }
 }
 
+/* STEP / TRACE HOOK (2026-10-15, blueprintz debugger; BOOK BLUEPRINTZ-DESIGN.md
+ * sections 12.8 and 12.11). OFF unless the environment names a directory in
+ * PRISC_STEP_DIR, so every existing run is byte-for-byte unchanged.
+ * When on, BEFORE each instruction the VM appends one row to <dir>/vm.trace
+ *     STEP | <n> | <pc> | <OPNAME> | <target or name>
+ * and then waits until <dir>/step.marker has grown by one byte (append-only
+ * marker, never mtime): the controller appends a byte per instruction it
+ * allows. If <dir>/run exists the VM does not wait (free run, still traced).
+ * If <dir>/abort exists the VM stops with an ABORT row. A wait longer than
+ * PRISC_STEP_TIMEOUT_S (default 600) stops with a TIMEOUT row so a forgotten
+ * variable cannot hang an event forever. END | <n> is written when the
+ * program ends. Not compiled on Windows (the hook is a no-op there). */
+#ifndef _WIN32
+#include <stdarg.h>
+static const char *g_step_dir = NULL;
+static long g_step_seen = 0, g_step_n = 0;
+static void step_row(const char *fmt, ...) {
+    char path[MAX_PATH]; snprintf(path, sizeof(path), "%s/vm.trace", g_step_dir);
+    FILE *f = fopen(path, "a"); if (!f) return;
+    va_list ap; va_start(ap, fmt); vfprintf(f, fmt, ap); va_end(ap);
+    fclose(f);
+}
+static int step_exists(const char *name) {
+    char path[MAX_PATH]; snprintf(path, sizeof(path), "%s/%s", g_step_dir, name);
+    struct stat st; return stat(path, &st) == 0;
+}
+static long step_marker_size(void) {
+    char path[MAX_PATH]; snprintf(path, sizeof(path), "%s/step.marker", g_step_dir);
+    struct stat st; return stat(path, &st) == 0 ? (long)st.st_size : 0;
+}
+static const char *step_opname(OpBase op) {
+#define N(x) case x: return #x + 3;
+    switch (op) {
+        N(OP_ADDI) N(OP_BEQ) N(OP_BNE) N(OP_LW) N(OP_SW) N(OP_JALR) N(OP_J) N(OP_HALT)
+        N(OP_CUSTOM) N(OP_READ_HISTORY) N(OP_EXEC) N(OP_HIT_FRAME) N(OP_READ_STATE)
+        N(OP_READ_ACTIVE_TARGET) N(OP_READ_ENV_KEY) N(OP_SLEEP) N(OP_READ_LAYOUT)
+        N(OP_READ_POS) N(OP_ECALL) N(OP_SLIT) N(OP_SCPY) N(OP_SAPPEND) N(OP_SGETENV)
+        N(OP_SFMT) N(OP_SREAD) N(OP_SSPLIT) N(OP_SFIND) N(OP_SLEN) N(OP_SFOPEN)
+        N(OP_SFAPPEND) N(OP_SWRITE) N(OP_SFCLOSE) N(OP_SBEQ) N(OP_SBNE) N(OP_STRIM) N(OP_SATOI)
+        default: return "?";
+    }
+#undef N
+}
+static void step_gate(int pc, const Inst *i) {
+    if (!g_step_dir) return;
+    const char *what = i->op == OP_CUSTOM ? i->custom_name : i->literal_arg;
+    step_row("STEP | %ld | %d | %s | %.200s\n", ++g_step_n, pc, step_opname(i->op), what);
+    if (step_exists("run")) return;
+    const char *tm = getenv("PRISC_STEP_TIMEOUT_S");
+    long cap_ms = (tm && atol(tm) > 0 ? atol(tm) : 600) * 1000L, waited = 0;
+    while (step_marker_size() <= g_step_seen) {
+        if (step_exists("abort")) { step_row("ABORT | %ld\n", g_step_n); exit(3); }
+        if (step_exists("run")) return;
+        if (waited >= cap_ms) { step_row("TIMEOUT | %ld\n", g_step_n); exit(4); }
+        usleep(10000); waited += 10;
+    }
+    g_step_seen++;
+}
+#else
+#define step_gate(pc, i) ((void)0)
+#endif
+
 int main(int argc, char **argv) {
     if (argc < 2) return printf("Usage: %s <prog> [mem_in] [mem_out] [ops_file]\n", argv[0]), 1;
     
@@ -1141,7 +1222,8 @@ int main(int argc, char **argv) {
                 *last_slash = '\0';
                 char *alt_path = NULL;
                 if (asprintf(&alt_path, "%s/default_op.txt", binary_path) >= 0) {
-                    parse_ops_file(alt_path);
+                    /* the fallback default_op.txt next to the binary is OPTIONAL: a project without one is normal (2026-11-05: every event page played through the mutaclsym prisc wrote "Could not open ops file" to its ledger, half of five 13,000-line ledgers). An EXPLICIT ops file (argv[4]) and a bad include stay loud. */
+                    { FILE *optf = fopen(alt_path, "r"); if (optf) { fclose(optf); parse_ops_file(alt_path); } }
                     free(alt_path);
                 }
             }
@@ -1204,9 +1286,15 @@ int main(int argc, char **argv) {
     if (argc > 2) load_mem(argv[2]);
     
     int pc = 0;
+#ifndef _WIN32
+    /* hook stays OFF unless the variable names an existing directory (a typo must not stall an event) */
+    { const char *sd = getenv("PRISC_STEP_DIR"); struct stat sst;
+      if (sd && sd[0] && stat(sd, &sst) == 0 && S_ISDIR(sst.st_mode)) g_step_dir = sd; }
+#endif
     while (pc < inst_count) {
         Inst i = program[pc];
         regs[0] = 0;
+        step_gate(pc, &i);
         int next_pc = pc + 1;
         
         if (i.op == OP_CUSTOM) {
@@ -1294,6 +1382,14 @@ int main(int argc, char **argv) {
             char exec_target_buf[512];
             int is_abs = (exec_target[0] == '/' || exec_target[0] == '\\');
 #ifdef _WIN32
+            /* On Windows a leading '/' means root-of-the-current-drive, not
+             * an absolute path - "C:\ops\foo" is the absolute form. Without
+             * this a genuinely absolute Windows target looks relative, gets
+             * re-resolved against g_pal_dir, and the path it builds does not
+             * exist. Lifted from 014.wsr-pal's own local prisc+x.c. */
+            if (!is_abs && exec_target[0] != '\0' && exec_target[1] == ':') is_abs = 1;
+#endif
+#ifdef _WIN32
             if (!is_abs && exec_target[0] != '\0' && exec_target[1] == ':') is_abs = 1;
 #endif
             if (!is_abs && exec_target[0] != '\0' && g_pal_dir[0] != '\0') {
@@ -1309,8 +1405,108 @@ int main(int argc, char **argv) {
             else if (strlen(arg1) > 0) sprintf(cmd, "%s %s > /dev/null 2>&1", exec_target, arg1);
             else sprintf(cmd, "%s > /dev/null 2>&1", exec_target);
 
-            int exec_rc = system(cmd);
-            (void)exec_rc; /* exec op's own exit status isn't consulted here */
+            /* Use fork/execvp instead of system() to avoid shell interpretation
+             * of special characters (e.g., & in paths). This is critical for
+             * projects in directories like &.hq-apps/ where & would be
+             * interpreted as a background operator by the shell. */
+#ifdef _WIN32
+            /* Windows equivalent of the POSIX branch below, and CreateProcess
+             * rather than system() for exactly the same reason the POSIX side
+             * avoids system(): a shell mangles '&' in a path, and '&' is a
+             * command separator in cmd.exe just as it is in sh. This house has
+             * projects living under "&.widgits\_shared-lib" and "&.hq-apps",
+             * so a system() call against an exec target inside one of those
+             * directories would run the wrong command or nothing at all.
+             *
+             * The program is passed as lpApplicationName rather than as the
+             * first token of the command line, which matters twice over:
+             * cmd.exe resolves executables through PATHEXT, and this house's
+             * op convention is a ".+x" suffix that appears nowhere in it,
+             * while CreateProcess with an explicit lpApplicationName loads a
+             * PE by content and does not consult PATHEXT at all.
+             *
+             * Semantics are kept identical to the fork branch: start the
+             * child, do not consult its exit status, and stay silent if it
+             * cannot be started. The POSIX branch builds `cmd` with a
+             * "> /dev/null 2>&1" redirect; the Windows counterpart of
+             * /dev/null is the NUL device, handled by the STARTUPINFOA
+             * handles below. `cmd` itself is deliberately unused here, since
+             * it is a shell command line and everything on this path is
+             * deliberately not going through a shell. */
+            {
+                char cmdline[1400];
+                int n = 0;
+                n += snprintf(cmdline + n, sizeof(cmdline) - n, "\"%s\"", exec_target);
+                if (strlen(arg2) > 0)
+                    n += snprintf(cmdline + n, sizeof(cmdline) - n, " \"%s\" \"%s\"", arg1, arg2);
+                else if (strlen(arg1) > 0)
+                    n += snprintf(cmdline + n, sizeof(cmdline) - n, " \"%s\"", arg1);
+                {   /* extra literal arguments, same as the POSIX branch */
+                    char xb[1024]; char *xs;
+                    snprintf(xb, sizeof(xb), "%s", i.exec_extra);
+                    for (xs = strtok(xb, " "); xs; xs = strtok(NULL, " "))
+                        n += snprintf(cmdline + n, sizeof(cmdline) - n, " \"%s\"", xs);
+                }
+
+                STARTUPINFOA si;
+                PROCESS_INFORMATION pi;
+                memset(&si, 0, sizeof(si));
+                memset(&pi, 0, sizeof(pi));
+                si.cb = sizeof(si);
+                si.dwFlags = STARTF_USESTDHANDLES;
+                si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+                si.hStdOutput = CreateFileA("NUL", GENERIC_WRITE,
+                                            FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                            NULL, OPEN_EXISTING, 0, NULL);
+                si.hStdError = si.hStdOutput;
+                if (si.hStdOutput != INVALID_HANDLE_VALUE) {
+                    CreateProcessA(exec_target, cmdline, NULL, NULL, TRUE,
+                                   CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
+                    if (pi.hThread) CloseHandle(pi.hThread);
+                    if (pi.hProcess) CloseHandle(pi.hProcess);
+                    CloseHandle(si.hStdOutput);
+                }
+            }
+#else
+            pid_t exec_pid = fork();
+            if (exec_pid == 0) {
+                /* Child process: prepare args and exec */
+                char *argv_arr[40];
+                char extra_buf[1024];
+                int argc = 1;
+                argv_arr[0] = exec_target;
+                
+                if (strlen(arg2) > 0) {
+                    argv_arr[1] = arg1;
+                    argv_arr[2] = arg2;
+                    argc = 3;
+                } else if (strlen(arg1) > 0) {
+                    argv_arr[1] = arg1;
+                    argc = 2;
+                }
+                /* extra literal arguments (see the exec parser): appended in order after the first two */
+                snprintf(extra_buf, sizeof(extra_buf), "%s", i.exec_extra);
+                for (char *xs = strtok(extra_buf, " "); xs && argc < 38; xs = strtok(NULL, " ")) argv_arr[argc++] = xs;
+                argv_arr[argc] = NULL;
+                
+                /* Redirect stdout/stderr to /dev/null */
+                int devnull = open("/dev/null", O_WRONLY);
+                if (devnull >= 0) {
+                    dup2(devnull, STDOUT_FILENO);
+                    dup2(devnull, STDERR_FILENO);
+                    close(devnull);
+                }
+                
+                execvp(exec_target, argv_arr);
+                exit(1);  /* execvp only returns on error */
+            } else if (exec_pid > 0) {
+                /* Parent process: wait for child */
+                int exec_rc;
+                waitpid(exec_pid, &exec_rc, 0);
+                (void)exec_rc; /* exec op's own exit status isn't consulted here */
+            }
+#endif
+
         } else if (i.op == OP_HIT_FRAME) {
             char *proj_root = getenv("PRISC_PROJECT_ROOT");
             char *path = NULL;
@@ -1487,6 +1683,9 @@ int main(int argc, char **argv) {
         pc = next_pc;
     }
     
+#ifndef _WIN32
+    if (g_step_dir) step_row("END | %ld\n", g_step_n);
+#endif
     if (argc > 3) save_mem(argv[3]);
     exit(0);
 }

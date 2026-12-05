@@ -64,6 +64,11 @@ gcc -Wall -O2 -o "ops/+x/tp_rmmv_character_extract.+x" "ops/tp_rmmv_character_ex
 gcc $CFLAGS -o "ops/+x/tp_set_brush_rmmv.+x" "ops/tp_set_brush_rmmv.c"
 gcc $CFLAGS -o "ops/+x/tp_place_desktop_rmmv.+x" "ops/tp_place_desktop_rmmv.c"
 gcc $CFLAGS -I "$SHARED_LIB" -o "ops/+x/tp_arm_placer_rmmv.+x" "ops/tp_arm_placer_rmmv.c" -lX11
+# Real, 2026-09-30 - the writer half of the range-matrix writer/renderer
+# split (tp_arm_placer_rmmv.c is the renderer, reads whatever this op
+# wrote, no shape math of its own). See tp_gen_range_matrix.c's own
+# header.
+gcc $CFLAGS -o "ops/+x/tp_gen_range_matrix.+x" "ops/tp_gen_range_matrix.c"
 # Real standalone debug tool, 2026-08-29, direct instruction ("a simple
 # op that, when on, detects clicks on desktop, and writes them to
 # debug/debug.txt") - built to isolate the real Mutter/XWayland click-
@@ -85,6 +90,13 @@ SHARED_LIB="$(cd "$SCRIPT_DIR/../_shared-lib" && pwd)"
 # choices.c text-includes khtpm_render_core.c and #includes
 # khtpm_css_parser.h, both resolved from $SHARED_LIB.
 gcc -Wall -O2 -I "$SHARED_LIB" -o "ops/+x/khtpm_show_choices.+x" "ops/khtpm_show_choices.c" -lX11
+
+# khtpm_show_text.+x - the Show Text event command (book-stack's Bible verse
+# and Tao branches call it at ops/+x/khtpm_show_text.+x). It was never in
+# this script, so any fresh clone / wipe / rebuild left it missing and the
+# branches silently fell back to `cat` (verse never appeared in the window,
+# 2026-10-07). Pure libc, no X11 link, writes a relay command only.
+gcc -Wall -O2 -o "ops/+x/khtpm_show_text.+x" "ops/khtpm_show_text.c"
 
 echo "--- Copying system binaries (local copies for dev) ---"
 WSR="$(cd "$SCRIPT_DIR/../.." && pwd)/014.wsr-pal💸️📌️+2"

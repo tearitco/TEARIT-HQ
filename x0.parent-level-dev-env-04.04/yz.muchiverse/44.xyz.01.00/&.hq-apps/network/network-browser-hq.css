@@ -1,20 +1,98 @@
 /* network-browser-hq.css - REAL, applied via sibling .css merge in
    khtpm_core_render.c (same stem as network-browser-hq.chtpm).
    Window width/height are CSS; other geometry stays in C layout.
-   Colors/borders only besides window size. */
-window { width: 960px; height: 640px; }
-window.network-browser { width: 960px; height: 640px; background-color: #141414; color: #dddddd; }
-.network-browser { width: 960px; height: 640px; background-color: #141414; color: #dddddd; }
+   Colors/borders only besides window size.
+
+   784x504 is the size the owner wants this window at (1360x768-era
+   choice, kept deliberately). At this width the nine toolbar slots are
+   ~43px each against a ~44px nav badge, so every label is painted over
+   by the next chip - the 2026-11-05 "toolbar labels are clipped"
+   report. Rather than override that size choice, the window now carries
+   class="user-resizable" (network-browser-hq.xhtpm): a ⌟ grip in the
+   bottom-right corner drags the window bigger, and the size is saved
+   to .hq_manager/win_size.txt and restored on every relaunch (clamped
+   to the screen). Drag it once to whatever size you want; it sticks. */
+window { width: 784px; height: 504px; }
+window.network-browser { width: 784px; height: 504px; background-color: #141414; color: #dddddd; }
+.network-browser { width: 784px; height: 504px; background-color: #141414; color: #dddddd; }
 .close-btn { background-color: #2a2a2a; color: #ff8888; }
 .fullscreen-btn { background-color: #2a2a2a; color: #cccccc; }
 .toolbar { background-color: #2a2a2a; color: #eeeeee; }
 .quiet { background-color: #333333; color: #ffffff; }
+/* Toolbar/tab labels are child items, not inherited font-size on the
+ * surrounding <row>; compact opts them into the shared generic clipped
+ * single-line label path instead of word wrap inside fixed-width cells. */
+.compact { font-size: 8px; }
 .nb-address { background-color: #0e0e0e; color: #ffffff; border: 1px solid #666666; }
+.nb-input { background-color: #0e0e0e; color: #ffffff; border: 1px solid #444444; }
+.nb-button { background-color: #2a4a2a; color: #ffffff; }
+.nb-check { background-color: #1a1a1a; color: #8fb8ff; }
 .nb-status { background-color: #101010; color: #88cc88; }
 .nb-content { background-color: #1a1a1a; color: #cccccc; }
-.bar { background-color: #222222; color: #2f8f5f; }
-.bar.play-bar { background-color: #222222; color: #2f8f5f; }
+/* Milestone 1 (2026-10-05): keep a readable measure like a real page column. \
+   The FLEX children grow, so cap the body's own max-width instead. */
+.nb-body { max-width: 720px; }
 sidebar { width: 200px; background-color: #1a1a1a; color: #cccccc; }
+
+/* REAL FIX 2026-10-04, live report ("black text on black background
+   for bookmarks/history/navs"): every element WITHOUT its own class
+   rule was falling through to g_theme_fg (#000000 on this light
+   user theme) while the window's own CSS forces a dark chrome -
+   apply_theme_op's bg==fg guard only checks the theme pdl against
+   itself, never against a window's darker CSS background. Explicit
+   rules here keep every unstyled row readable regardless of the
+   user's picked theme. */
+.nb-side { color: #cccccc; }
+.block-title { color: #9a9a9a; }
+.nb-link { color: #8fb8ff; }
+.nb-text { color: #cccccc; }
+/* 2026-10-09: inline-span sentence rows. Same body color as nb-text -
+ * without its own rule the row falls through to g_theme_fg (#000000)
+ * and its non-link spans draw black-on-black (the 2026-10-04 trap
+ * above); the link spans carry their own tint from segments=. */
+.nb-rich { color: #cccccc; }
+/* DOWNLOADS (2026-10-13): the saved-file row. A cooler tint than body
+   text so "you saved something" reads differently from "you read
+   something" at a glance - and every class used in the .xhtpm needs a
+   colour rule here or themecheck.py (correctly) fails the build. */
+.nb-download { color: #9fd0ff; }
+/* 2026-10-07: <pre> rows. Monospace family + a dimmer tint than body
+   text so a code block reads as a different kind of content; the row
+   itself already carries one source line and its indentation. */
+.nb-code { color: #a8c8a8; font-family: DejaVu Sans Mono; }
+/* 2026-10-07: <select> option rows. */
+.nb-selopt { color: #d8c8a8; }
+/* 2026-10-08: <input type=file> picker rows. */
+.nb-file { color: #c8a8d8; }
+/* 2026-10-09: <table> rows. Header tinted apart so the eye can find the
+   column names without a real grid. */
+.nb-trow { color: #b8c8d8; }
+.nb-trow.thead { color: #8fb8ff; }
+/* 2026-10-09: Word bank viewer weight/source tints (classes emitted by
+   wordbank_view_op): high (user-confirmed) green, low (rejected) red,
+   seed rows on neutral yellow. User-scored canon rows bold. */
+.wb-weight-high { background-color: #1a2e1a; color: #b8e8b8; }
+.wb-weight-low { background-color: #2e1a1a; color: #e8b8b8; }
+.wb-weight-mid { background-color: #1e1e12; color: #d8d8a8; }
+.wb-source-user { font-weight: 700; }
+/* 2026-10-08: <ul>/<ol> items, marker + indent carried from the extractor. */
+.nb-list { color: #c8c8c8; }
+/* 2026-10-08: <dl> pairs and collapsed-<details> labels. */
+.nb-drow { color: #c8d0b8; }
+.nb-summary { color: #9ab8d8; }
+/* 2026-10-08: renderer truncation warning (render_warn var). Amber so it
+   reads as a caveat about the page, not as page content. */
+.nb-warn { color: #d8a83a; }
+/* 2026-10-08: <h1>..<h6>. Real size steps so an article's outline reads as
+   an outline; body text is 12px, so these climb from just above it. */
+.nb-h1 { color: #ffffff; font-size: 19px; }
+.nb-h2 { color: #f0f0f0; font-size: 17px; }
+.nb-h3 { color: #e4e4e4; font-size: 15px; }
+.nb-h4 { color: #d8d8d8; font-size: 14px; }
+.nb-h5 { color: #d0d0d0; font-size: 13px; }
+.nb-h6 { color: #c8c8c8; font-size: 12px; }
+.nb-console-text { color: #8fbf8f; }
+.page-title { color: #eeeeee; }
 
 /* devtools console (2026-09-10): flex 3-column layout, canvas-craft
    recipe — page is a flex row; sidebar keeps its fixed width, content

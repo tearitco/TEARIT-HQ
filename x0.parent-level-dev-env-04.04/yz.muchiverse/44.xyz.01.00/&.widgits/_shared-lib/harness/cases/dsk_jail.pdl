@@ -1,0 +1,252 @@
+# dsk_jail: deskopoly classic milestone M4 (spec 4.4 and 6.1: doubles roll again, the third double goes to Jail without moving, Go To Jail, the Jail turn: pay 50, a card, or roll for doubles, forced fine on the third failed turn).
+# Method: one 3-pet classic game (seed 7) is played by autoplay inside the case; each scenario copies its ledger and cuts it after row N (a ledger prefix is itself a valid game), then drives the next move BY HAND. The row numbers and every output below were OBSERVED on 2026-11-08.
+# Known LIMIT pinned as documentation: a forced Jail fine the player cannot pay opens a debt and only bankrupt ends it until M8 (pay_debt after selling) exists.
+RESULTS | ../results/dsk_jail.txt
+ENV | LC_ALL | C
+
+CASE    | base
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+# M7 (2026-11-08): this case tests the game WITHOUT auctions (RULE auctions=off in its scratch ruleset: a declined tile stays with the bank, exactly the pre-M7 game, so its pinned winners and rounds stay valid). Auctions are tested in dsk_auction.
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | m
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+EXPECT_OUT | AUTOPLAY events=2643 rounds=400 over=1 stalemate=p1 | the-base-game-with-doubles-and-jail-ends-at-the-safety-cap
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | check
+EXPECT_OUT | CHECK ok schema=2 events=2643 sum=4500 | invariants-hold-over-the-whole-base-game-including-jail-and-doubles
+RUN | /usr/bin/grep | -cF | roll\p2,2\p10\pto=30;jail | $T/m/ledger.txt
+EXPECT_OUT_IS | 2 | two-go-to-jail-landings-from-the-gotojail-tile-are-in-the-base-ledger
+
+CASE    | gotojail
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | m
+MKDIR   | p
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+RUN | /usr/bin/cp | $T/m/ledger.txt | $T/p/ledger.txt
+RUN | /usr/bin/sed | -i | 67,$d | $T/p/ledger.txt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | roll
+EXPECT_OUT | p2 roll: to=30;jail | landing-on-gotojail-sends-the-player-to-jail
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | status
+EXPECT_OUT | pos=10 out=0 jail=1 | the-player-stands-on-the-jail-tile-and-is-jailed
+EXPECT_OUT | phase=post | the-turn-is-over
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | roll
+EXPECT_EXIT | 2 | NEGATIVE-no-roll-after-being-sent-to-jail
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | end_turn
+EXPECT_OUT | p2 end_turn: next=p3 | end-turn-is-the-only-way-on
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | check
+EXPECT_OUT | CHECK ok | invariants-hold-with-a-jailed-player
+
+CASE    | jailturn
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | m
+MKDIR   | p
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+RUN | /usr/bin/cp | $T/m/ledger.txt | $T/p/ledger.txt
+RUN | /usr/bin/sed | -i | 73,$d | $T/p/ledger.txt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | roll
+EXPECT_EXIT | 2 | NEGATIVE-a-jailed-player-cannot-roll-normally
+EXPECT_OUT | you are in Jail | NEGATIVE-the-refusal-says-why
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | jail_card
+EXPECT_EXIT | 2 | NEGATIVE-no-get-out-card-yet-so-the-card-route-is-refused
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | jail_pay | as=p3
+EXPECT_EXIT | 2 | NEGATIVE-paying-as-another-player-is-refused
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | jail_pay
+EXPECT_OUT | p2 jail_pay: paid-50 | paying-the-fine-frees-the-player
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | status
+EXPECT_OUT | cash=868 pos=10 out=0 jail=0 | cash-went-from-918-to-868-and-jail-cleared
+EXPECT_OUT | bank=2005 | the-fine-went-to-the-bank-1955-plus-50
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | jail_pay
+EXPECT_EXIT | 2 | NEGATIVE-paying-twice-is-refused
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | roll
+EXPECT_OUT | p2 roll: to=19;rent-16->p1 | after-paying-the-player-rolls-normally-and-pays-rent
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | check
+EXPECT_OUT | CHECK ok | money-still-conserved
+
+CASE    | jailfree
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | m
+MKDIR   | p
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+RUN | /usr/bin/cp | $T/m/ledger.txt | $T/p/ledger.txt
+RUN | /usr/bin/sed | -i | 80,$d | $T/p/ledger.txt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | status
+EXPECT_OUT | jail=2 | second-turn-in-jail-after-one-failure
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | jail_roll
+EXPECT_OUT | p2 jail_roll: free;to=14;for-sale | doubles-in-jail-free-you-and-you-move-that-total
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | roll
+EXPECT_EXIT | 2 | NEGATIVE-doubles-from-jail-give-no-extra-roll-so-the-player-must-buy-or-skip-first
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | skip
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | end_turn
+EXPECT_OUT | next=p3 | the-turn-passes-after-a-jail-escape-by-doubles
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | check
+EXPECT_OUT | CHECK ok | invariants
+
+CASE    | jailforced
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | m
+MKDIR   | p
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+RUN | /usr/bin/cp | $T/m/ledger.txt | $T/p/ledger.txt
+RUN | /usr/bin/sed | -i | 96,$d | $T/p/ledger.txt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | status
+EXPECT_OUT | jail=3 | third-turn-in-jail
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | jail_roll
+EXPECT_OUT | p3 jail_roll: forced-fine-50;to=17;card=fund:1;to=0;go+200;start | the-third-failure-forces-the-fine-moves-the-total-then-a-card-moves-again-and-collects-start-money
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | check
+EXPECT_OUT | CHECK ok | invariants
+
+CASE    | jail3
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | m
+MKDIR   | p
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+RUN | /usr/bin/cp | $T/m/ledger.txt | $T/p/ledger.txt
+RUN | /usr/bin/sed | -i | 2241,$d | $T/p/ledger.txt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | roll
+EXPECT_OUT | p1 roll: jail3 | the-third-double-goes-to-jail-without-moving
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | status
+EXPECT_OUT | pos=10 out=0 jail=1 | stands-on-jail
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | roll
+EXPECT_EXIT | 2 | NEGATIVE-no-further-roll-after-the-third-double
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | end_turn
+EXPECT_OUT | next=p2 | the-turn-ends
+
+CASE    | doubles
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | m
+MKDIR   | p
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+RUN | /usr/bin/cp | $T/m/ledger.txt | $T/p/ledger.txt
+RUN | /usr/bin/sed | -i | 347,$d | $T/p/ledger.txt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | roll
+EXPECT_OUT | p1 roll: to=15;rent-50->p3;doubles=2 | the-second-double-is-counted-and-rent-is-still-paid
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | end_turn
+EXPECT_EXIT | 2 | NEGATIVE-after-doubles-the-player-must-roll-again-not-end-the-turn
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | status
+EXPECT_OUT | phase=pre current=p1 round=49 pending=-1 debt=0 doubles=2 | owed-a-third-roll-with-doubles-2-recorded
+
+CASE    | debt
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+COPYDIR | @.apps/deskopoly/rulesets/classic | app/rulesets/tiny
+APPEND  | app/rulesets/tiny/rules.pdl | RULE \p auctions \p off\n
+RUN | /usr/bin/sed | -i | s/start_cash    \p 1500/start_cash    \p 70/ | $T/app/rulesets/tiny/rules.pdl
+RUN | /usr/bin/sed | -i | s/pass_go       \p 200/pass_go       \p 0/ | $T/app/rulesets/tiny/rules.pdl
+RUN | /usr/bin/sed | -i | s/\p LevyA    \p tax      \p -1 \p 200/\p LevyA    \p tax      \p -1 \p 1  / | $T/app/rulesets/tiny/board.pdl
+RUN | /usr/bin/sed | -i | s/\p LevyB    \p tax      \p -1 \p 100/\p LevyB    \p tax      \p -1 \p 1  / | $T/app/rulesets/tiny/board.pdl
+MKDIR   | m
+MKDIR   | p
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | tiny
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 25
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+EXPECT_OUT | AUTOPLAY events=108 rounds=16 over=1 winner=p1 | the-tiny-seed-25-game-ends-in-a-bankruptcy-after-a-card-debt
+RUN | /usr/bin/cp | $T/m/ledger.txt | $T/p/ledger.txt
+RUN | /usr/bin/sed | -i | 107,$d | $T/p/ledger.txt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | status
+EXPECT_OUT | phase=debt current=p2 round=15 pending=-1 debt=50 doubles=1 | a-pay-every-player-card-the-player-cannot-cover-opens-a-debt-to-the-first-other-player
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | roll
+EXPECT_EXIT | 2 | NEGATIVE-no-roll-while-in-debt-even-with-a-double-owed
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | end_turn
+EXPECT_EXIT | 2 | NEGATIVE-no-end-turn-while-in-debt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | bankrupt
+EXPECT_OUT | out;cash=10;props=1;cards=0 | bankrupt-to-the-creditor-hands-over-cash-and-the-tile
+EXPECT_OUT | over: winner=p1 | and-the-game-ends-with-the-over-row
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | bankrupt
+EXPECT_EXIT | 2 | NEGATIVE-bankrupt-twice-is-refused
+
+CASE    | nodebt
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | m
+MKDIR   | p
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+RUN | /usr/bin/cp | $T/m/ledger.txt | $T/p/ledger.txt
+RUN | /usr/bin/sed | -i | 101,$d | $T/p/ledger.txt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/p | bankrupt
+EXPECT_EXIT | 2 | NEGATIVE-you-cannot-declare-bankruptcy-with-no-debt
+CASE    | tamper
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | m
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | autoplay
+RUN | /usr/bin/cp | $T/m/ledger.txt | $T/m/good.keep
+RUN | /usr/bin/sed | -i | s/\pjail_roll\p2,2\p14\pfree/\pjail_roll\p3,3\p14\pfree/ | $T/m/ledger.txt
+RUN | /usr/bin/cmp | -s | $T/m/good.keep | $T/m/ledger.txt
+EXPECT_EXIT | 1 | the-tamper-changed-the-ledger
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | replay
+EXPECT_EXIT | 1 | NEGATIVE-a-lucky-jail-roll-is-refused
+EXPECT_OUT | does not match the seeded dice | NEGATIVE-says-so
+RUN | /usr/bin/cp | $T/m/good.keep | $T/m/ledger.txt
+RUN | /usr/bin/sed | -i | s/\pjail3$/\pto=10;visit/ | $T/m/ledger.txt
+RUN | /usr/bin/cmp | -s | $T/m/good.keep | $T/m/ledger.txt
+EXPECT_EXIT | 1 | the-tamper-changed-the-ledger-2
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | replay
+EXPECT_EXIT | 1 | NEGATIVE-hiding-the-third-double-is-refused
+RUN | /usr/bin/cp | $T/m/good.keep | $T/m/ledger.txt
+RUN | /usr/bin/sed | -i | s/forced-fine-50/paid-50/ | $T/m/ledger.txt
+RUN | /usr/bin/cmp | -s | $T/m/good.keep | $T/m/ledger.txt
+EXPECT_EXIT | 1 | the-tamper-changed-the-ledger-3
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/m | replay
+EXPECT_EXIT | 1 | NEGATIVE-renaming-the-forced-fine-is-refused

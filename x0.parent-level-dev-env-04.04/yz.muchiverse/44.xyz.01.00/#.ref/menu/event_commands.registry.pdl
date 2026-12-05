@@ -76,6 +76,27 @@ END
 # on the very next poll tick with no restart. Reuses mr_change_gold.+x
 # (a negative delta) rather than needing a new op - see
 # EVENT-COMMAND-REGISTRY-ARCHITECTURE.md for the full test record.
+COMMAND run_script
+  LABEL Run Script
+  FIELD1 Script in this event's folder:
+  FIELD2 -
+  PARAMS script
+  PAL exec ./{script}
+END
+# run_script (2026-11-02, book-stack reader phase R2): runs <script> from the folder of the event's own page (the VM resolves a relative exec target against the
+# .pal's directory, which is how the reader's event.pal has always called ./dispatch.sh). General: any event can hand a step to a script that lives beside it.
+
+COMMAND run_menu
+  LABEL Run Menu
+  FIELD1 Menu file (relative to the house root):
+  FIELD2 -
+  PARAMS menu
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/+x/mr_run_menu.+x" "$ENT" "$D" '{menu}'
+END
+# run_menu (2026-11-02, book-stack reader phase R2b): shows a DATA-driven menu (rows `SOURCE | order | action | label` in the menu file) in the shared picker, waits with no
+# timeout (show_choices auto-picks its default after 30 s), and runs <dir of the menu file>/../branches/<action>/run.sh for the picked row. Only a listed action with a script
+# is run. See ops/mr_run_menu.c.
+
 COMMAND take_gold
   LABEL Take Gold
   FIELD1 Amount:
@@ -104,13 +125,29 @@ COMMAND control_variable
   PAL ecall "{STATE_DIR}/variables.txt" "{var_name}"
 END
 
+# RPG Maker "Control Variables" with the ADD operation (2026-10-07, digipet build): control_variable above only SETS. Same get/addi/set
+# shape as change_items/change_hp; negative {amount} subtracts. A tunable-sized step has no registry form (addi takes a literal): see
+# &.widgits/digipet/README.md "idioms".
+COMMAND change_variable
+  LABEL Change Variable (add)
+  FIELD1 Variable name:
+  FIELD2 Amount (+/-):
+  PARAMS var_name,amount
+  PAL li x15, 6
+  PAL li x13, 0
+  PAL ecall "{STATE_DIR}/variables.txt" "{var_name}"
+  PAL addi x12, x12, {amount}
+  PAL li x15, 7
+  PAL ecall "{STATE_DIR}/variables.txt" "{var_name}"
+END
+
 COMMAND call_common_event
   LABEL Call Common Event
   FIELD1 Target event name:
   FIELD2 Trigger:
   SELECT2 None:on-click:autorun:parallel
   PARAMS event_name,trigger
-  PAL OP call_event "{event_name}" [{trigger}]
+  PAL call_event "{event_name}[|{trigger}]"
 END
 
 COMMAND if
@@ -216,6 +253,104 @@ COMMAND send_input
   PAL addi x12, x14, 0
   PAL li x15, 2
   PAL ecall
+END
+
+# send_window_key: append KEY_PRESSED: <code> the way entity_menu_history
+# is read. send_input above is unchanged and still writes the bare code.
+COMMAND send_window_key
+  LABEL Send Window Key
+  FIELD1 Relay file path (absolute):
+  FIELD2 Decimal key code:
+  PARAMS relay,key
+  TEMPLATE exec sh "$D/&.widgits/events-hq/ops/mr_send_window_key.sh" '{relay}' '{key}'
+END
+
+# ai_relay_key: attrition pages inject Enter only. Down (201) is refused
+# because it moves the Database highlight and does not lock the row.
+COMMAND ai_relay_key
+  LABEL AI Relay Key
+  FIELD1 Relay file path (absolute):
+  FIELD2 Key code (only 13):
+  PARAMS relay,key
+  TEMPLATE exec sh "$D/&.widgits/events-hq/ops/ai_relay_key.sh" '{relay}' '{key}'
+END
+
+# advance_fact: add 1 to page_value or numeric_value. weight file
+# which=page|numeric chooses. Unknown which exits 1 and does not write.
+COMMAND advance_fact
+  LABEL Advance Fact
+  FIELD1 Facts file:
+  FIELD2 Weight file:
+  PARAMS facts,weight
+  TEMPLATE exec sh "$D/#.desktop/harnesses/two-facts/advance.sh" '{facts}' '{weight}'
+END
+
+# apply_range: NxN square from origin cell. A target cell inside it
+# subtracts 1 from that actor's page_value. Out of range changes nothing.
+COMMAND apply_range
+  LABEL Apply Range
+  FIELD1 Origin cell:
+  FIELD2 Target cell:
+  PARAMS origin,target,range,actor
+  TEMPLATE exec sh "$D/#.desktop/harnesses/two-facts/apply_range.sh" '{origin}' '{target}' '{range}' '{actor}' "$D/#.desktop/db_hq_actors.state.txt" "$D/&.widgits/db-hq/data/actors.pdl"
+END
+
+# read_receipt: copy one key=value line from a frame receipt into
+# variables.txt, and optionally set a switch to 1 or 0 so `if` can
+# branch. Does not describe or classify the frame. ai_* stays absent.
+COMMAND read_receipt
+  LABEL Read Receipt
+  FIELD1 Receipt path:
+  FIELD2 Key:
+  PARAMS receipt,key,var_name,match
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/+x/mr_read_receipt.+x" "$ENT" "$D" '{receipt}' '{key}' '{var_name}' '{match}'
+END
+
+# ai_describe: REAL first ai_* command (2026-09-28, AI-PUSH-ROADMAP-
+# AND-NUANCES.md Track 1). House law unchanged - DESCRIBE, never
+# CLASSIFY: Gemma picks ONLY from the real, existing Concept Bank
+# master nodes (read live from &.widgits/concept-bank/data/masters/,
+# never hardcoded/invented), in a fixed constrained-line format tested
+# against the real production LAN model. No fields needed - $ENT/$D
+# are already real shell vars this TEMPLATE reuses like every other
+# command here; the op reads the entity's OWN real history.txt as its
+# observation input, never user-typed event-authoring data.
+#
+# Scope, deliberately minimal, matching this house's own established
+# precedent (ai_lab_concept_bank_propose.sh's own header comment):
+# this proves the Gemma call + writes ONE candidate line to the
+# entity's own pending_review.txt. It does NOT call
+# concept_edit_validate.+x and does NOT touch any real spoke/master
+# file - promotion is a separate, later, not-yet-built step.
+COMMAND ai_describe
+  LABEL AI Describe
+  FIELD1 -
+  FIELD2 -
+  TEMPLATE exec "$D/&.widgits/entity-cli/ops/ai_describe.+x" "$ENT" "$D"
+END
+
+# ai_chat: MVP free-text chat round trip (2026-09-28, AI-PUSH-ROADMAP-
+# AND-NUANCES.md "Track 1's Natural Test Surface: the Drop-In Chatbot
+# Entity"). Direct correction the same day: chat is a registered
+# COMMAND like every other event action here, NOT a hardcoded binary
+# call - this entry is that fix. $ENT resolves to whichever pal this
+# event actually runs on (the real host-context bridge, 2do.md §8b/8c -
+# so a robot pal's own event, run from an inventory right-click,
+# resolves to the robot itself, not the host it's sitting inside).
+# ai_chat.+x appends the real turn to $ENT/chat_history.txt and prints
+# the reply - same real gemma_ask()/connect_op.+x/json_parser.+x
+# plumbing ai_describe.+x already proved live, genuinely free text (no
+# TARGET/STRENGTH parse - chat is meant to be free-form per the
+# roadmap's own "Free natural-language chat" mode). Scope, same
+# honesty checkpoint as ai_describe: this is ONLY the round trip, not
+# the instance-scoped personality bank / template-delta split - both
+# still real designs, not yet built.
+COMMAND ai_chat
+  LABEL AI Chat
+  FIELD1 Message:
+  FIELD2 -
+  PARAMS message
+  TEMPLATE exec "$D/&.widgits/entity-cli/ops/ai_chat.+x" "$ENT" "$D" '{message}'
 END
 
 # ------------------------------------------------------------------
@@ -744,4 +879,1132 @@ COMMAND change_encounter
   PAL li x15, 7
   PAL li x12, {enabled}
   PAL ecall "{STATE_DIR}/system_flags.txt" "encounter_enabled"
+END
+
+COMMAND phone_send
+  LABEL Phone: Send Message
+  FIELD1 To number (NNN-NNNN-NNNN):
+  FIELD2 Text:
+  PARAMS to,text
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/phone_send_op.+x" "$ENT/inventory/zz.phone" '{to}' say '' '{text}'
+END
+
+# Clock commands (CLOCK-AS-THE-PLAY-SPINE-DESIGN.md 3.4): an event changes game time from inside the game. Each row only QUEUES a command in the clock's
+# mailbox through the lc_clock control plane; the clock daemon pass applies it (sole writer) under that clock's limits (limit_min_rate / limit_max_rate /
+# allow_settime_back / allow_commands) and appends an audit row (clock_audit.txt) whether accepted or refused. Time never runs backwards by command
+# (set_clock_time earlier than now is refused unless the clock sets allow_settime_back=1). rate: off|cent|sec|min|hour|day|x<ratio> (x1 = real time).
+# advance amount: milliseconds, or N + s|m|h|d (e.g. 8h). A chained child clock follows its parent: give rate/pause to the parent.
+COMMAND set_clock_rate
+  LABEL Clock: Set Rate
+  FIELD1 Clock id:
+  FIELD2 Rate (off|cent|sec|min|hour|day|x<ratio>):
+  PARAMS clock,rate
+  TEMPLATE exec "$D/&.widgits/livedesk-clock/ops/+x/lc_clock.+x" "$D" cmd '{clock}' rate '{rate}' --source "event:$ENT"
+END
+
+COMMAND pause_clock
+  LABEL Clock: Pause
+  FIELD1 Clock id:
+  FIELD2 -
+  PARAMS clock
+  TEMPLATE exec "$D/&.widgits/livedesk-clock/ops/+x/lc_clock.+x" "$D" cmd '{clock}' pause --source "event:$ENT"
+END
+
+COMMAND resume_clock
+  LABEL Clock: Resume
+  FIELD1 Clock id:
+  FIELD2 -
+  PARAMS clock
+  TEMPLATE exec "$D/&.widgits/livedesk-clock/ops/+x/lc_clock.+x" "$D" cmd '{clock}' resume --source "event:$ENT"
+END
+
+COMMAND advance_clock
+  LABEL Clock: Advance
+  FIELD1 Clock id:
+  FIELD2 Amount (ms or Ns|Nm|Nh|Nd):
+  PARAMS clock,amount
+  TEMPLATE exec "$D/&.widgits/livedesk-clock/ops/+x/lc_clock.+x" "$D" cmd '{clock}' advance '{amount}' --source "event:$ENT"
+END
+
+COMMAND set_clock_time
+  LABEL Clock: Set Time
+  FIELD1 Clock id:
+  FIELD2 Game epoch ms:
+  PARAMS clock,time
+  TEMPLATE exec "$D/&.widgits/livedesk-clock/ops/+x/lc_clock.+x" "$D" cmd '{clock}' settime '{time}' --source "event:$ENT"
+END
+
+# ---- ring board game ops (ring-board-rmmv, 2026-10-07): five tiny single-verb compiled ops; each takes the entity state dir ($ENT) first and reads/writes the same
+# `key=int` variables.txt mechanism change_variable uses. Operands: an integer, or [file:]name read as a variable; a name may hold {var} (cash_{current}).
+# Headers in &.widgits/ring-board-rmmv/ops/*.c list the exit codes. (Pages in that widget call the ops from event.pal with `exec ops/+x/<op>.+x . ...`.)
+COMMAND variable_math
+  LABEL Variable Math
+  FIELD1 Operation (set add sub mul mod lt le gt ge eq ne):
+  FIELD2 Target variable:
+  PARAMS op,target,a,b
+  TEMPLATE exec "$D/&.widgits/ring-board-rmmv/ops/+x/var_math.+x" "$ENT" '{op}' '{target}' '{a}'[ '{b}']
+END
+
+COMMAND roll_dice
+  LABEL Roll Dice (seeded 2d6)
+  FIELD1 Seed (number or variable):
+  FIELD2 Counter (number or variable):
+  PARAMS seed,counter
+  TEMPLATE exec "$D/&.widgits/ring-board-rmmv/ops/+x/dice_roll.+x" "$ENT" '{seed}' '{counter}'
+END
+
+COMMAND cash_transfer
+  LABEL Cash Transfer
+  FIELD1 From (bank, mint, seat or variable):
+  FIELD2 To:
+  PARAMS from,to,amount,reason
+  TEMPLATE exec "$D/&.widgits/ring-board-rmmv/ops/+x/cash_transfer.+x" "$ENT" '{from}' '{to}' '{amount}'[ '{reason}']
+END
+
+COMMAND tile_lookup
+  LABEL Tile Lookup
+  FIELD1 Tile (number or variable):
+  FIELD2 Field (kind kindname name price rent group tax):
+  PARAMS tile,field,var_name
+  TEMPLATE exec "$D/&.widgits/ring-board-rmmv/ops/+x/tile_lookup.+x" "$ENT" '{tile}' '{field}'[ '{var_name}']
+END
+
+COMMAND variable_sweep
+  LABEL Variable Sweep (rewrite matching values)
+  FIELD1 Name prefix:
+  FIELD2 From value:
+  PARAMS prefix,from,to
+  TEMPLATE exec "$D/&.widgits/ring-board-rmmv/ops/+x/var_sweep.+x" "$ENT" '{prefix}' '{from}' '{to}'
+END
+
+COMMAND random_roll
+  LABEL Random Roll (seeded die of N sides, 2 = coin)
+  FIELD1 Seed (number or variable):
+  FIELD2 Counter (number or variable):
+  PARAMS seed,counter,sides,out
+  TEMPLATE exec "$D/&.widgits/footrace-fu/ops/+x/rand_roll.+x" "$ENT" '{seed}' '{counter}' '{sides}' '{out}'
+END
+
+COMMAND variable_find
+  LABEL Variable Find (nearest variable by name prefix and value window)
+  FIELD1 Name prefix:
+  FIELD2 Center value:
+  PARAMS prefix,skip,center,dmin,dmax,out
+  TEMPLATE exec "$D/&.widgits/footrace-fu/ops/+x/var_find.+x" "$ENT" '{prefix}' '{skip}' '{center}' '{dmin}' '{dmax}' '{out}'
+END
+
+COMMAND row_append
+  LABEL Ledger Row (append one pipe row, {var} expanded)
+  FIELD1 Ledger file:
+  FIELD2 Fields:
+  PARAMS file,fields
+  TEMPLATE exec "$D/&.widgits/footrace-fu/ops/+x/row_append.+x" "$ENT" '{file}' {fields}
+END
+
+COMMAND eden_verb
+  LABEL Eden Conductor Verb (setup, daytick, act, save, load, ... see eden_op.c)
+  FIELD1 Verb:
+  FIELD2 Arguments:
+  PARAMS verb,args
+  TEMPLATE exec "$D/&.widgits/eden/ops/+x/eden_op.+x" "$ENT" '{verb}'[ {args}]
+END
+
+# ---- entity as learner (grades, levels, MP; 2026-10-07): one compiled op, &.widgits/concept-bank/ops/entity_grade.c (header lists exit codes). $ENT is the entity's state dir
+# (its variables.txt gets rpg_level / rpg_exp / rpg_mp / rpg_mp_max / grade_*, so a page can branch on them with variable_math lt/ge/eq). Data: ^.hai-horn/skillbook.pdl, curriculum.pdl.
+COMMAND use_skill
+  LABEL Use Skill (costs MP, gives EXP)
+  FIELD1 Skill name (observe describe propose_edit review_edit author_new_node):
+  FIELD2 -
+  PARAMS skill
+  TEMPLATE exec "$D/&.widgits/concept-bank/ops/+x/entity_grade.+x" use "$ENT" "$D/^.hai-horn/skillbook.pdl" '{skill}'
+END
+
+COMMAND rest_mp
+  LABEL Rest (refill MP)
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/concept-bank/ops/+x/entity_grade.+x" rest "$ENT" "$D/^.hai-horn/skillbook.pdl"
+END
+
+COMMAND grade_report
+  LABEL Report Card (grade check)
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/concept-bank/ops/+x/entity_grade.+x" check "$ENT" "$D/^.hai-horn/curriculum.pdl"
+END
+
+COMMAND start_game
+  LABEL Start Game
+  FIELD1 Book id:
+  FIELD2 First desk id:
+  PARAMS book,desk
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" start_game '{book}' '{desk}'
+END
+
+COMMAND stop_game
+  LABEL Stop Game
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" stop_game
+END
+
+COMMAND save_game
+  LABEL Save Game
+  FIELD1 Slot 1-16:
+  FIELD2 -
+  PARAMS slot
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" save_slot '{slot}'
+END
+
+COMMAND load_game
+  LABEL Load Game
+  FIELD1 Slot 1-16:
+  FIELD2 -
+  PARAMS slot
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" load_slot '{slot}'
+END
+
+COMMAND restart_game
+  LABEL Restart Game
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" restart_game
+END
+
+COMMAND continue_game
+  LABEL Continue
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" continue_game
+END
+
+COMMAND kill_event
+  LABEL Send To Deadpool
+  FIELD1 Desk id:
+  FIELD2 Event id:
+  PARAMS desk,ev
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" kill_event '{desk}' '{ev}'
+END
+
+COMMAND revive_all
+  LABEL Revive All
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" revive_all
+END
+
+COMMAND autosave
+  LABEL Autosave
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" autosave
+END
+
+COMMAND change_armor
+  LABEL Change Armor
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" change_armor
+END
+
+COMMAND nukage
+  LABEL Nukage
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/@.apps/piececraft-hq/ops/doom_event.sh" nukage
+END
+
+COMMAND graduate
+  LABEL Graduate (advance one grade)
+  FIELD1 Signed by (auto, or a person's name for grades that need a person):
+  FIELD2 -
+  PARAMS by
+  TEMPLATE exec "$D/&.widgits/concept-bank/ops/+x/entity_grade.+x" advance "$ENT" "$D/^.hai-horn/curriculum.pdl" '{by}'
+END
+
+COMMAND pet_verb
+  LABEL Pet: do verb
+  FIELD1 Verb (give feed sleep wash play touch chat teach praise scold self_care grant):
+  FIELD2 Argument (item, part, text):
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/pet-house/ops/pet_event.sh" '{verb}' '{arg}'
+END
+
+COMMAND pet_start
+  LABEL Pet: start (Play)
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/@.apps/pet-house/ops/pet_event.sh" start
+END
+
+COMMAND pet_stop
+  LABEL Pet: stop
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/@.apps/pet-house/ops/pet_event.sh" stop
+END
+
+COMMAND pet_save
+  LABEL Pet: save slot
+  FIELD1 Slot:
+  FIELD2 -
+  PARAMS slot
+  TEMPLATE exec "$D/@.apps/pet-house/ops/pet_event.sh" save_slot '{slot}'
+END
+
+COMMAND pet_load
+  LABEL Pet: load slot
+  FIELD1 Slot:
+  FIELD2 -
+  PARAMS slot
+  TEMPLATE exec "$D/@.apps/pet-house/ops/pet_event.sh" load_slot '{slot}'
+END
+
+# ---- rpg-pet (2026-10-11): one generic command that runs an rpg-pet verb ("rpg_pet.+x <verb> [arg]"). rpg-pet's clock events (time.pdl AT rows)
+# are event pages in @.apps/rpg-pet/events/<name>/ that use it: phase <dawn|day|dusk|night> writes state/daylight.txt, day_tick appends a DAY row.
+COMMAND rpg_pet_verb
+  LABEL rpg-pet: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/rpg-pet/ops/+x/rpg_pet.+x" '{verb}'[ '{arg}']
+END
+
+# ---- choices to switches (2026-10-11): after a Show Choices, set choice_<i> = 1 for the chosen index and 0 for the others in the given switches file, so the If blocks of the
+# branches (imported from RPG Maker 402 / 403) can run. mr_show_choices writes choice_result.txt; the If command only reads switches. See &.widgits/events-hq/ops/mr_choice_switch.c.
+COMMAND choice_to_switch
+  LABEL Choices -> Switches
+  FIELD1 Switches file:
+  FIELD2 Choices:
+  PARAMS switches_file,n
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/+x/mr_choice_switch.+x" "$ENT" '{switches_file}' '{n}'
+END
+
+# ---- rpg-pet greetings (2026-10-11): a pet says a line in the chat and aloud. pet = the pet id, chat = the English chat line, voice = the line it speaks in its own language ({other} = the name of
+# the pet it meets, passed by rpg-pet as the environment variable RPG_OTHER; RPG_SAY / RPG_SPEAK decide whether the chat line / the voice are heard). Used by @.apps/rpg-pet/events/greet_<pet>/.
+COMMAND pet_says
+  LABEL rpg-pet: Pet Says
+  FIELD1 Chat line:
+  FIELD2 Spoken line:
+  PARAMS pet,chat,voice
+  TEMPLATE exec "$D/@.apps/rpg-pet/ops/+x/rpg_pet.+x" pet_says '{pet}' '{chat}' '{voice}' "$RPG_OTHER"
+END
+
+# ---- dsr-rpg (2026-10-12): the carbon copy of rpg-pet has its OWN two commands, bound to its own binary (dsr_rpg.+x), so its event pages never run rpg-pet's program.
+# dsr_rpg_verb = one generic command that runs a dsr-rpg verb ("dsr_rpg.+x <verb> [arg]"); dsr_pet_says = a character says a line in the chat and aloud (same fields as pet_says).
+COMMAND dsr_rpg_verb
+  LABEL dsr-rpg: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/dsr-rpg/ops/+x/dsr_rpg.+x" '{verb}'[ '{arg}']
+END
+
+COMMAND dsr_pet_says
+  LABEL dsr-rpg: Character Says
+  FIELD1 Chat line:
+  FIELD2 Spoken line:
+  PARAMS pet,chat,voice
+  TEMPLATE exec "$D/@.apps/dsr-rpg/ops/+x/dsr_rpg.+x" pet_says '{pet}' '{chat}' '{voice}' "$RPG_OTHER"
+END
+
+# ---- cdda-hq (2026-10-12): a scaffold copy of dsr-rpg has its OWN two commands, bound to its own binary (cdda_hq.+x), so its event pages never run dsr-rpg's program.
+# cdda_hq_verb = one generic command that runs a cdda-hq verb ("cdda_hq.+x <verb> [arg]"); cdda_pet_says = a character says a line in the chat and aloud (same fields as pet_says).
+COMMAND cdda_hq_verb
+  LABEL cdda-hq: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/cdda-hq/ops/+x/cdda_hq.+x" '{verb}'[ '{arg}']
+END
+
+COMMAND cdda_pet_says
+  LABEL cdda-hq: Character Says
+  FIELD1 Chat line:
+  FIELD2 Spoken line:
+  PARAMS pet,chat,voice
+  TEMPLATE exec "$D/@.apps/cdda-hq/ops/+x/cdda_hq.+x" pet_says '{pet}' '{chat}' '{voice}' "$RPG_OTHER"
+END
+
+# ---- df-hq (2026-10-12): a scaffold copy of dsr-rpg has its OWN two commands, bound to its own binary (df_hq.+x), so its event pages never run dsr-rpg's program.
+# df_hq_verb = one generic command that runs a df-hq verb ("df_hq.+x <verb> [arg]"); df_pet_says = a character says a line in the chat and aloud (same fields as pet_says).
+COMMAND df_hq_verb
+  LABEL df-hq: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/df-hq/ops/+x/df_hq.+x" '{verb}'[ '{arg}']
+END
+
+COMMAND df_pet_says
+  LABEL df-hq: Character Says
+  FIELD1 Chat line:
+  FIELD2 Spoken line:
+  PARAMS pet,chat,voice
+  TEMPLATE exec "$D/@.apps/df-hq/ops/+x/df_hq.+x" pet_says '{pet}' '{chat}' '{voice}' "$RPG_OTHER"
+END
+
+# ---- gta-hq (2026-10-12): a scaffold copy of dsr-rpg has its OWN two commands, bound to its own binary (gta_hq.+x), so its event pages never run dsr-rpg's program.
+# gta_hq_verb = one generic command that runs a gta-hq verb ("gta_hq.+x <verb> [arg]"); gta_pet_says = a character says a line in the chat and aloud (same fields as pet_says).
+COMMAND gta_hq_verb
+  LABEL gta-hq: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/gta-hq/ops/+x/gta_hq.+x" '{verb}'[ '{arg}']
+END
+
+COMMAND gta_pet_says
+  LABEL gta-hq: Character Says
+  FIELD1 Chat line:
+  FIELD2 Spoken line:
+  PARAMS pet,chat,voice
+  TEMPLATE exec "$D/@.apps/gta-hq/ops/+x/gta_hq.+x" pet_says '{pet}' '{chat}' '{voice}' "$RPG_OTHER"
+# ---- mcl-hq (2026-10-12): a scaffold copy of cdda-hq has its OWN two commands, bound to its own binary (mcl_hq.+x), so its event pages never run cdda-hq's program.
+COMMAND mcl_hq_verb
+  LABEL mcl-hq: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/mcl-hq/ops/+x/mcl_hq.+x" '{verb}'[ '{arg}']
+END
+
+COMMAND mcl_pet_says
+  LABEL mcl-hq: Character Says
+  FIELD1 Chat line:
+  FIELD2 Spoken line:
+  PARAMS pet,chat,voice
+  TEMPLATE exec "$D/@.apps/mcl-hq/ops/+x/mcl_hq.+x" pet_says '{pet}' '{chat}' '{voice}' "$RPG_OTHER"
+END
+
+# ---- civ-rpgce and tcg-rpgce (2026-10-15): dsr-rpg board clones whose event pages already use these two verb types (9 pages each) but had no registry entry, so the editor had no label or template for them (found by the blueprintz flag scan). Each is bound to its own binary like mcl-hq.
+COMMAND civ_rpgce_verb
+  LABEL civ-rpgce: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/civ-rpgce/ops/+x/civ_rpgce.+x" '{verb}'[ '{arg}']
+END
+
+COMMAND tcg_rpgce_verb
+  LABEL tcg-rpgce: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/tcg-rpgce/ops/+x/tcg_rpgce.+x" '{verb}'[ '{arg}']
+END
+
+# ------------------------------------------------------------------
+# Dwarf Fortress dispatch commands (2026-10-13).
+# Each command is a single-primitive that invokes the prisc+x VM
+# with PRISC_PROJECT_ID=dwarf-fortress and PRISC_PIECE_ID=<piece>,
+# dispatching the named .asm script through the game engine's relay
+# event bus (interact_relay.txt). The entity_dir ($ENT) is the piece
+# dir (e.g. .../projects/dwarf-fortress/pieces/hero); df_event.sh
+# derives the project_id and piece_id from it. No project_id or
+# piece_id fields needed - they are always "dwarf-fortress" and the
+# entity's own dir basename, resolved by the wrapper.
+
+COMMAND df_mine
+  LABEL DF: Mine
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" mine
+END
+
+COMMAND df_move
+  LABEL DF: Move
+  FIELD1 Direction (N/S/E/W):
+  FIELD2 -
+  PARAMS direction
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" move '{direction}'
+END
+
+COMMAND df_rest
+  LABEL DF: Rest
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" rest
+END
+
+COMMAND df_look
+  LABEL DF: Look Around
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" look
+END
+
+COMMAND df_build
+  LABEL DF: Build
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" build
+END
+
+COMMAND df_combat
+  LABEL DF: Combat
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" combat
+END
+
+COMMAND df_game_loop
+  LABEL DF: Game Loop (turn tick)
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" game_loop
+END
+
+COMMAND df_goblin_ai
+  LABEL DF: Goblin AI
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" goblin_ai
+END
+
+# ------------------------------------------------------------------
+# Cataclysm-HQ dispatch commands (2026-10-13).
+# Same relay-event-bus shape as dwarf-fortress: df_event.sh is the
+# generic dispatcher; it derives project_id from the entity dir's
+# ancestors (projects/<id>/pieces/<piece>), so a cataclysm entity
+# at .../projects/cataclysm-hq/pieces/hero dispatches with
+# PRISC_PROJECT_ID=cataclysm-hq automatically.
+
+COMMAND chq_game_loop
+  LABEL CHQ: Game Loop (turn tick)
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" game_loop
+END
+
+COMMAND chq_move
+  LABEL CHQ: Move
+  FIELD1 Direction (N/S/E/W):
+  FIELD2 -
+  PARAMS direction
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" move '{direction}'
+END
+
+COMMAND chq_look
+  LABEL CHQ: Look Around
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" look
+END
+
+COMMAND chq_combat
+  LABEL CHQ: Combat
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" combat
+END
+
+COMMAND chq_rest
+  LABEL CHQ: Rest
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" rest
+END
+
+COMMAND chq_inv
+  LABEL CHQ: Inventory
+  FIELD1 -
+  FIELD2 -
+  PARAMS
+  TEMPLATE exec "$D/&.widgits/events-hq/ops/df_event.sh" "$ENT" inventory
+END
+
+# ---- rpg-pvp-hq (2026-10-20): a copy of cdda-hq has its OWN two commands, bound to its own binary (rpg_pvp_hq.+x), so its event pages never run cdda-hq's program.
+# rpg_pvp_hq_verb = one generic command that runs an rpg-pvp-hq verb ("rpg_pvp_hq.+x <verb> [arg]"); rpg_pvp_pet_says = a character says a line in the chat and aloud (same fields as pet_says).
+COMMAND rpg_pvp_hq_verb
+  LABEL rpg-pvp-hq: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/rpg-pvp-hq/ops/+x/rpg_pvp_hq.+x" '{verb}'[ '{arg}']
+END
+
+COMMAND rpg_pvp_pet_says
+  LABEL rpg-pvp-hq: Character Says
+  FIELD1 Chat line:
+  FIELD2 Spoken line:
+  PARAMS pet,chat,voice
+  TEMPLATE exec "$D/@.apps/rpg-pvp-hq/ops/+x/rpg_pvp_hq.+x" pet_says '{pet}' '{chat}' '{voice}' "$RPG_OTHER"
+END
+
+# game_dev_hq_verb = one generic command that runs a game-dev-hq verb ("game_dev_hq.+x <verb> [arg]"); the event pages of verbs.pdl (verbgen) use it (BOOK 16.game/EVENT-VERB-PAGES-DESIGN.md).
+COMMAND game_dev_hq_verb
+  LABEL game-dev-hq: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/game-dev-hq/ops/+x/game_dev_hq.+x" '{verb}'[ '{arg}']
+END
+
+# rpg_space_verb / rpg_dust_verb = one generic command that runs a verb of the petslike skins ("rpg_space.+x <verb> [args]"); the event pages of rpg-space (life, collision, destroyed, environment, helm ...) use it
+# (BOOK 16.game/RPG-SPACE-BLUEPRINT-SYSTEMS.md, B0, owner 2026-10-25). Unlike the quoted one-argument form of the commands above, {arg} is NOT quoted here: a page row such as
+# `verb=life|arg=die @actor` must reach the skin as the words `life die @actor` (that is what the hand-made cmd_1.sh of the death page runs).
+COMMAND rpg_space_verb
+  LABEL rpg-space: Run Verb
+  FIELD1 Verb:
+  FIELD2 Args:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/rpg-space/ops/+x/rpg_space.+x" '{verb}'[ {arg}]
+END
+
+COMMAND rpg_dust_verb
+  LABEL rpg-dust: Run Verb
+  FIELD1 Verb:
+  FIELD2 Args:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/rpg-dust/ops/+x/rpg_dust.+x" '{verb}'[ {arg}]
+END
+
+# rpg_edit_hq_verb (2026-10-28): the same generic command for rpg-edit-hq (its own binary, rpg_edit_hq.+x, never rpg-space's). Its 21 event pages are written by verbgen from verbs.pdl (`GAME | rpg-edit-hq | rpg_edit_hq_verb | ops/+x/rpg_edit_hq.+x`) and blueprintz flagged every one of them `unknown-type` because this entry was missing.
+COMMAND rpg_edit_hq_verb
+  LABEL rpg-edit-hq: Run Verb
+  FIELD1 Verb:
+  FIELD2 Args:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x" '{verb}'[ {arg}]
+END
+
+# dust_zoom_verb = the zoom / start verbs of the rpg-dust family ("dust_zoom.+x <verb>"). The game folder is found from the event itself ($ENT = <game>/events/<name>, so its grandparent is the game): every game has
+# its own copy of the op, a fixed path would run rpg-space's binary for rpg-dust's pages. No braces in the template: every {..} is a substitution key.
+COMMAND dust_zoom_verb
+  LABEL dust-zoom: Run Verb
+  FIELD1 Verb:
+  FIELD2 Args:
+  PARAMS verb,arg
+  TEMPLATE exec "$(dirname "$(dirname "$ENT")")/ops/+x/dust_zoom.+x" '{verb}'[ {arg}]
+END
+
+# app_verb = ONE generic command for any game whose op follows <game>/ops/+x/<op>.+x <verb> [args] (rpg-space, rpg-dust, the petslike family): Op is the binary's name without .+x (rpg_space, rpg_dust ...).
+# Same grandparent trick as above, so a page copied from one game to another still runs the other game's own op (BOOK 16.game/RPG-SPACE-BLUEPRINT-SYSTEMS.md, the port).
+COMMAND app_verb
+  LABEL Game: Run Verb
+  FIELD1 Op (binary name):
+  FIELD2 Verb:
+  PARAMS op,verb,arg
+  TEMPLATE exec "$(dirname "$(dirname "$ENT")")/ops/+x/{op}.+x" '{verb}'[ {arg}]
+END
+
+# ---- world-ops (BOOK 16.game/RPG-SPACE-BLUEPRINT-SYSTEMS.md, B1, owner 2026-10-25: reusable ops, events, pal; not shared libs) ----------------------------------------------------------------
+# One small op, &.widgits/world-ops/ops/wo.c, one verb per node. It gets the GAME folder from the event's own location (grandparent of $ENT, see dust_zoom_verb above), reads plain files in <game>/state and the
+# game's life.pdl (LIFE rows = rules, ACTOR rows = characters), and prints what it did. @actor = the id in state/life_actor.txt; @pos @dropped @pct @mode @<LIFE key> work in fields. No braces except the keys.
+COMMAND wo_kv
+  LABEL World: Change Value
+  FIELD1 File (in state/):
+  FIELD2 Key:
+  PARAMS file,key,expr
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" kv "$(dirname "$(dirname "$ENT")")" '{file}' '{key}' '{expr}'
+END
+
+COMMAND wo_drop
+  LABEL World: Drop Inventory
+  FIELD1 Actor (@actor):
+  FIELD2 Percent (or cfg):
+  PARAMS actor,pct,src
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" drop "$(dirname "$(dirname "$ENT")")" '{actor}' '{pct}' '{src}'
+END
+
+COMMAND wo_place
+  LABEL World: Place Character
+  FIELD1 Actor (@actor):
+  FIELD2 Room:
+  PARAMS actor,room,x,y
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" place "$(dirname "$(dirname "$ENT")")" '{actor}' '{room}' '{x}' '{y}'
+END
+
+COMMAND wo_log
+  LABEL World: Log Row
+  FIELD1 Kind (DEATH ...):
+  FIELD2 Field 1:
+  PARAMS kind,f1,f2,f3
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" log "$(dirname "$(dirname "$ENT")")" '{kind}' '{f1}' '{f2}' '{f3}'
+END
+
+COMMAND wo_when
+  LABEL World: If Setting, Play Event
+  FIELD1 Setting (ROW.key):
+  FIELD2 Equals:
+  PARAMS cfg,value,event
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" when "$(dirname "$(dirname "$ENT")")" '{cfg}' '{value}' '{event}'
+END
+
+# ---- world-ops, B2: the destroyed page (mining / destruction -> remnants) ----
+COMMAND wo_pending
+  LABEL World: Load Pending Cell
+  FIELD1 File (in state/):
+  FIELD2 (unused):
+  PARAMS file
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" pending "$(dirname "$(dirname "$ENT")")" '{file}'
+END
+COMMAND wo_remnant
+  LABEL World: Make Remnants
+  FIELD1 Kind:
+  FIELD2 Room:
+  PARAMS kind,room,x,y
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" remnant "$(dirname "$(dirname "$ENT")")" '{kind}' '{room}' '{x}' '{y}'
+END
+COMMAND wo_clear_damage
+  LABEL World: Clear Damage
+  FIELD1 Room:
+  FIELD2 X:
+  PARAMS room,x,y
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" clear_damage "$(dirname "$(dirname "$ENT")")" '{room}' '{x}' '{y}'
+END
+COMMAND wo_node_use
+  LABEL World: Use Up Node Load
+  FIELD1 Kind:
+  FIELD2 Room:
+  PARAMS kind,room,x,y
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" node_use "$(dirname "$(dirname "$ENT")")" '{kind}' '{room}' '{x}' '{y}'
+END
+COMMAND wo_event
+  LABEL World: Log Event Row
+  FIELD1 Kind:
+  FIELD2 Field 1:
+  PARAMS kind,f1,f2,f3,f4
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" event "$(dirname "$(dirname "$ENT")")" '{kind}' '{f1}' '{f2}' '{f3}' '{f4}'
+END
+
+# ---- world-ops, B3: loops and calls into the game's own op ----
+COMMAND wo_each
+  LABEL World: For Each Row, Play Event
+  FIELD1 File (in state/):
+  FIELD2 Event:
+  PARAMS file,event,cols
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" each "$(dirname "$(dirname "$ENT")")" '{file}' '{event}' '{cols}'
+END
+
+COMMAND wo_run
+  LABEL World: Run Game Op
+  FIELD1 Op (binary name):
+  FIELD2 Words:
+  PARAMS op,w1,w2,w3
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" run "$(dirname "$(dirname "$ENT")")" '{op}' '{w1}' '{w2}' '{w3}'
+END
+# ---- world-ops, B4: numbers and conditions (collision) ----
+COMMAND wo_load
+  LABEL World: Load Number
+  FIELD1 File (in state/):
+  FIELD2 Key:
+  PARAMS file,key,min,max
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" load "$(dirname "$(dirname "$ENT")")" '{file}' '{key}' '{min}' '{max}'
+END
+
+COMMAND wo_calc
+  LABEL World: Calculate
+  FIELD1 Result key:
+  FIELD2 A:
+  PARAMS key,a,op,b
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" calc "$(dirname "$(dirname "$ENT")")" '{key}' '{a}' '{op}' '{b}'
+END
+
+COMMAND wo_kvline
+  LABEL World: Change Value In Line File
+  FIELD1 File (in state/):
+  FIELD2 Key:
+  PARAMS file,key,expr
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" kvline "$(dirname "$(dirname "$ENT")")" '{file}' '{key}' '{expr}'
+END
+
+COMMAND wo_if
+  LABEL World: If Number, Play Event
+  FIELD1 A:
+  FIELD2 Test (ge gt le lt eq ne):
+  PARAMS a,op,b,event
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" if "$(dirname "$(dirname "$ENT")")" '{a}' '{op}' '{b}' '{event}'
+END
+
+COMMAND wo_each_actor
+  LABEL World: For Each Character, Play Event
+  FIELD1 Event:
+  FIELD2 (unused):
+  PARAMS event
+  TEMPLATE exec "$D/&.widgits/world-ops/ops/+x/wo.+x" each_actor "$(dirname "$(dirname "$ENT")")" '{event}'
+END
+
+
+# ---- chain + store commands (owner 2026-10-27: "store and blockchain should use events as much as possible so users can make their apps and games interface with them").
+# Two single-verb-family ops, same convention as the ring-board ops: <state_dir> ($ENT) first, results as key=int lines in variables.txt (chain_ok / chain_rc / chain_balance ...,
+# store_ok / store_known / store_price / store_owned), failures as ERR rows in op_errors.txt, one ledger row per call (chain_events.txt / store_events.txt in $ENT).
+# Rules (tested, see 16.game/GAMES-AS-PACKAGES-AND-STORE-DESIGN.md section 17): the wallet is always the running entity's own ($ENT/wallet_id.txt), never a parameter; chain ids must be
+# chain_new chains (the real `cones` chain is refused); the player is $ENT/user_uuid.txt; store `get` only takes FREE items with no requirements and records ownership (installs nothing).
+# Chain field: a chain id from chain_new (test/user chains only).
+COMMAND chain_balance
+  LABEL Chain: Balance (this entity's wallet) -> chain_balance
+  FIELD1 Chain id:
+  FIELD2 (unused):
+  PARAMS chain
+  TEMPLATE exec "$D/&.widgits/chain-events/ops/+x/ev_chain.+x" "$ENT" "$D" '{chain}' balance
+END
+
+COMMAND chain_send
+  LABEL Chain: Send From This Entity's Wallet
+  FIELD1 To wallet id:
+  FIELD2 Amount (millicones):
+  PARAMS chain,to,amount
+  TEMPLATE exec "$D/&.widgits/chain-events/ops/+x/ev_chain.+x" "$ENT" "$D" '{chain}' send '{to}' '{amount}'
+END
+
+COMMAND chain_escrow_lock
+  LABEL Chain: Escrow Lock (this wallet becomes the agent)
+  FIELD1 Escrow id:
+  FIELD2 Amount (millicones):
+  PARAMS chain,escrow,amount
+  TEMPLATE exec "$D/&.widgits/chain-events/ops/+x/ev_chain.+x" "$ENT" "$D" '{chain}' lock '{escrow}' '{amount}'
+END
+
+COMMAND chain_escrow_payout
+  LABEL Chain: Escrow Payout (agent only)
+  FIELD1 Escrow id:
+  FIELD2 To wallet id:
+  PARAMS chain,escrow,to,amount
+  TEMPLATE exec "$D/&.widgits/chain-events/ops/+x/ev_chain.+x" "$ENT" "$D" '{chain}' payout '{escrow}' '{to}' '{amount}'
+END
+
+COMMAND chain_escrow_refund
+  LABEL Chain: Escrow Refund (agent only)
+  FIELD1 Escrow id:
+  FIELD2 To wallet id:
+  PARAMS chain,escrow,to,amount
+  TEMPLATE exec "$D/&.widgits/chain-events/ops/+x/ev_chain.+x" "$ENT" "$D" '{chain}' refund '{escrow}' '{to}' '{amount}'
+END
+
+COMMAND chain_escrow_status
+  LABEL Chain: Escrow Status -> chain_locked chain_paid chain_refunded chain_remaining
+  FIELD1 Escrow id:
+  FIELD2 (unused):
+  PARAMS chain,escrow
+  TEMPLATE exec "$D/&.widgits/chain-events/ops/+x/ev_chain.+x" "$ENT" "$D" '{chain}' status '{escrow}'
+END
+
+COMMAND store_price
+  LABEL Store: Price of Item -> store_known store_price (coins, free = 0)
+  FIELD1 Item id:
+  FIELD2 (unused):
+  PARAMS item
+  TEMPLATE exec "$D/&.widgits/store/ops/+x/ev_store.+x" "$ENT" "$D" price '{item}'
+END
+
+COMMAND store_owned
+  LABEL Store: Does the Player Own Item -> store_owned (quantity)
+  FIELD1 Item id:
+  FIELD2 (unused):
+  PARAMS item
+  TEMPLATE exec "$D/&.widgits/store/ops/+x/ev_store.+x" "$ENT" "$D" owned '{item}'
+END
+
+COMMAND store_get_free
+  LABEL Store: Get a Free Item (records ownership, installs nothing)
+  FIELD1 Item id:
+  FIELD2 (unused):
+  PARAMS item
+  TEMPLATE exec "$D/&.widgits/store/ops/+x/ev_store.+x" "$ENT" "$D" get '{item}'
+END
+
+# generator-hq. One painter. The sheet name is a folder under events/ (gen_characters, gen_parallax, ...). Any book event can call it. The GEN rows stay in that folder.
+COMMAND gen_sheet
+  LABEL Generator: Run One Sheet
+  FIELD1 Sheet folder:
+  FIELD2 -
+  PARAMS sheet
+  TEMPLATE exec "$D/@.apps/generator-hq/ops/+x/generator_tile_op.+x" run "$D/@.apps/generator-hq/events/{sheet}/sheet.gen" "$D/@.apps/generator-hq/out"
+END
+
+COMMAND gen_catalog
+  LABEL Generator: Run Every Sheet
+  FIELD1 -
+  FIELD2 -
+  PARAMS -
+  TEMPLATE exec "$D/@.apps/generator-hq/ops/+x/generator_tile_op.+x" catalog "$D/@.apps/generator-hq/out"
+END
+
+COMMAND phone_reply
+  LABEL Phone: Reply to the sender
+  FIELD1 Reply text:
+  FIELD2 -
+  PARAMS text
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/phone_send_op.+x" "$MUCHI_PHONE" "$MUCHI_MSG_FROM" say "t:$MUCHI_MSG_FROM" '{text}'
+END
+
+COMMAND phone_reply_ai
+  LABEL Phone: Reply with the entity's model (opt-in)
+  FIELD1 Fallback text (sent if the model fails):
+  FIELD2 -
+  PARAMS text
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/phone_reply_ai_op.+x" "$MUCHI_PHONE" "$MUCHI_TARGET_ENT" "$D" "$MUCHI_MSG_FROM" '{text}'
+END
+
+# rule_patrol = the PATROL rule of a game as an op (D93, BOOK 02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md): runs `rule_patrol_op <scene> <ticks>` over a scene file under the teario events folder (the SAME pure module rule_patrol.c the game tick loop calls in-process) and prints the trace and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only), ticks a whole number. `rule_patrol_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_patrol
+  LABEL teario: Patrol rule (scene, ticks)
+  FIELD1 Scene:
+  FIELD2 Ticks:
+  PARAMS scene,ticks
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_patrol_op.+x" "$D/@.apps/teario/events/{scene}" '{ticks}'
+END
+
+# rule_fireball = the FIREBALL rule of a game as an op (D93): runs `rule_fireball_op <scene> <ticks>` over a scene file under the teario events folder (the SAME pure module rule_fireball.c the game tick loop calls in-process) and prints the trace and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only), ticks a whole number. `rule_fireball_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_fireball
+  LABEL teario: Fireball rule (scene, ticks)
+  FIELD1 Scene:
+  FIELD2 Ticks:
+  PARAMS scene,ticks
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_fireball_op.+x" "$D/@.apps/teario/events/{scene}" '{ticks}'
+END
+
+# rule_stomp = the STOMP / HIT contact rule of a game as an op (D93): runs `rule_stomp_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_stomp.c the game tick loop calls in-process) and prints the result and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only). `rule_stomp_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_stomp
+  LABEL teario: Stomp / hit rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_stomp_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_pickup = the PICKUP rule (collect an item whose cell holds the body centre: taken, armed, +pickup_score) of a game as an op (D93): runs `rule_pickup_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_pickup.c the game tick loop calls in-process) and prints the result and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only). `rule_pickup_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_pickup
+  LABEL teario: Pickup rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_pickup_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_coin = the COIN block rule (a body whose box overlaps a coin tile collects it: the tile becomes empty, +coin_value) of a game as an op (D106): runs `rule_coin_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_coin.c the game tick loop calls in-process) and prints `COLLECTED n SCORE s CELLS ... LEVEL rows` and a HASH. The number and the tile character are in the scene.
+COMMAND rule_coin
+  LABEL teario: Coin rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_coin_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_brick = the BRICK block rule (a body rising into a brick from below breaks it: the tile becomes empty, +brick_score; from the side or above nothing) of a game as an op (D106): runs `rule_brick_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_brick.c the game tick loop calls in-process) and prints `BROKEN n SCORE s CELLS ... LEVEL rows` and a HASH.
+COMMAND rule_brick
+  LABEL teario: Brick rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_brick_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_teleport = the TELEPORT block rule (a body whose center is on a SENDING teleport tile is moved to its paired EXIT tile, tiles paired in reading order 0>1, 2>3; one-way, no bounce; +teleport_fee) of a game as an op (D111): runs `rule_teleport_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_teleport.c the game tick loop calls in-process) and prints `TELEPORTED n SCORE s FROM x,y TO x,y HERO x,y LEVEL rows` and a HASH.
+COMMAND rule_teleport
+  LABEL teario: Teleport rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_teleport_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_goal = the GOAL rule (is the body centre in the goal cell) of a game as an op (D93): runs `rule_goal_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_goal.c the game tick loop calls in-process) and prints the result and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only). `rule_goal_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_goal
+  LABEL teario: Goal rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_goal_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_spawn = the SPAWN rule (stand a body in a cell, centred, feet on the floor, motion cleared; a hero is also reset, a walker starts alive walking left) of a game as an op (D93): runs `rule_spawn_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_spawn.c the game calls in-process) and prints the result and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only). `rule_spawn_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_spawn
+  LABEL teario: Spawn rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_spawn_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_fall = the FALL rule (has a body sunk below the world: strictly past (level height + fall_margin) cells) of a game as an op (D93): runs `rule_fall_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_fall.c the game calls in-process) and prints the result and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only). `rule_fall_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_fall
+  LABEL teario: Fall rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_fall_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_input = the INPUT rule (a seat's latched direction, jump and fire become this tick's mask, facing and shot; jump and fire are one-shot) of a game as an op (D93): runs `rule_input_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_input.c the game calls in-process) and prints the result and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only). `rule_input_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_input
+  LABEL teario: Input rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_input_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_win = the WIN rule (the lowest-numbered seat whose body centre is in the goal cell wins; none = -1) of a game as an op (D93): runs `rule_win_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_win.c, built on rule_goal.c, the game calls in-process) and prints the result and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only). `rule_win_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_win
+  LABEL teario: Win rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_win_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rule_food = the FOOD rule (where the k-th food of a snake game appears: a seeded pick among the cells not on the body, in row-major order) of a game as an op (D93): runs `rule_food_op <scene>` once over a scene file under the teario events folder (the SAME pure module rule_food.c, over the house mixer seed_mix.c, the game calls in-process) and prints the result and a hash. scene is a path under @.apps/teario/events/ (letters, digits, _ - . / only). `rule_food_op --describe` lists its inputs, outputs and RULE keys.
+COMMAND rule_food
+  LABEL snake: Food rule (scene)
+  FIELD1 Scene:
+  PARAMS scene
+  TEMPLATE exec "$D/&.widgits/_shared-lib/ops/+x/rule_food_op.+x" "$D/@.apps/teario/events/{scene}"
+END
+
+# rta_enter / rta_exit / rta_eat / rta_drive = the living-entity rules of Robot Trap Auto as ops (D103): each runs `rta_life_op <verb>` once and appends ONE row to the runtime ledger #.desktop/rta_life_ledger.txt (gitignored, never committed; scratch copies in harnesses) with the numbers from @.apps/rta/rules.pdl (RULE rows). entity and car are words (letters, digits, _ - . only). A refusal writes nothing and exits 10 (drive outside the car), 11 (a part refuses), 12 (already in or not in), 13 (road stopped). `rta_life_op --describe` lists inputs and outputs.
+COMMAND rta_enter
+  LABEL rta: enter the car
+  FIELD1 Entity:
+  FIELD2 Car:
+  PARAMS entity,car
+  TEMPLATE exec "$D/@.apps/rta/ops/+x/rta_life_op.+x" enter "$D/@.apps/rta/rules.pdl" "$D/#.desktop/rta_life_ledger.txt" '{entity}' '{car}'
+END
+
+COMMAND rta_exit
+  LABEL rta: exit the car
+  FIELD1 Entity:
+  FIELD2 Car:
+  PARAMS entity,car
+  TEMPLATE exec "$D/@.apps/rta/ops/+x/rta_life_op.+x" exit "$D/@.apps/rta/rules.pdl" "$D/#.desktop/rta_life_ledger.txt" '{entity}' '{car}'
+END
+
+COMMAND rta_eat
+  LABEL rta: eat
+  FIELD1 Entity:
+  PARAMS entity
+  TEMPLATE exec "$D/@.apps/rta/ops/+x/rta_life_op.+x" eat "$D/@.apps/rta/rules.pdl" "$D/#.desktop/rta_life_ledger.txt" '{entity}'
+END
+
+COMMAND rta_drive
+  LABEL rta: drive one road cell
+  FIELD1 Entity:
+  FIELD2 Car:
+  PARAMS entity,car
+  TEMPLATE exec "$D/@.apps/rta/ops/+x/rta_life_op.+x" drive "$D/@.apps/rta/rules.pdl" "$D/#.desktop/rta_life_ledger.txt" '{entity}' '{car}' "$D/@.apps/rta/ops/+x/rta_momentum_op.+x" "$D/@.apps/rta/road.grid" "$D/#.desktop/rta_mom_ledger.txt" "$D/#.desktop/rta_mom_events.txt"
+END
+
+# rta_sleep / rta_part (D108): `sleep` skips <turns> turns (1..sleep_max_turns, a RULE row; hunger rises hunger_per_turn per turn up to hunger_max), writes ONE SLEEP row and ONE TURN row with the new cumulative count; refused in the car (exit 15) or with a bad count (exit 16), a refusal writes nothing. `part` writes one PART row of a car: slot engine|tank|tires|steering, kind a word, state is ok|missing|empty with an optional :n after it (the registry allows 4 parameters, so state and the fuel count n share one word: ok:3 = ok with 3 fuel; ok = 0); a bad slot or state exits 2.
+COMMAND rta_sleep
+  LABEL rta: sleep (skip turns)
+  FIELD1 Entity:
+  FIELD2 Turns:
+  PARAMS entity,turns
+  TEMPLATE exec "$D/@.apps/rta/ops/+x/rta_life_op.+x" sleep "$D/@.apps/rta/rules.pdl" "$D/#.desktop/rta_life_ledger.txt" '{entity}' '{turns}'
+END
+
+COMMAND rta_part
+  LABEL rta: set a car part
+  FIELD1 Car:
+  FIELD2 Slot:
+  PARAMS car,slot,kind,state
+  TEMPLATE exec "$D/@.apps/rta/ops/+x/rta_life_op.+x" part "$D/@.apps/rta/rules.pdl" "$D/#.desktop/rta_life_ledger.txt" '{car}' '{slot}' '{kind}' '{state}'
+END
+
+# rta_walk (D120): one step on foot, dir = n|s|e|w (row 0 is north). ONE `WALK | entity | x | y` row (+ a TURN row of RULE walk_turns) when the cell is a WALKABLE glyph (rules.pdl: not water, not a roof) and the entity is out of the car; a refusal writes nothing (exit 10 in the car, 18 bad dir, 19 blocked). Joe's cell = the last WALK row since the last ENTER/EXIT, else beside the car; enter-car after a walk needs the car within RULE enter_reach (exit 17). The page re-projects the board (rta_board hook).
+COMMAND rta_walk
+  LABEL rta: walk one step
+  FIELD1 Entity:
+  FIELD2 Dir (n s e w):
+  PARAMS entity,dir
+  TEMPLATE exec "$D/@.apps/rta/ops/+x/rta_life_op.+x" walk "$D/@.apps/rta/rules.pdl" "$D/#.desktop/rta_life_ledger.txt" '{entity}' '{dir}'
+END
+
+# vox_place / vox_mine / vox_wait / vox_sleep = the voxel rules as ops (D105): each runs `vox_op <verb>` once and appends its rows (all or nothing) to the runtime ledger #.desktop/vox_ledger.txt (gitignored, never committed; scratch copies in harnesses). The numbers are rows in @.apps/vox/rules.pdl and blocks.pdl, the seed terrain is @.apps/vox/terrain.pdl. cell is one word x,y,z (the registry allows 4 params); actor, item and tool are words (letters, digits, _ - . only). A refusal writes nothing and exits 10 unknown actor, 11 out of bounds, 12 out of reach, 13 target invalid, 14 ledger hand-edited, 15 no support, 16 item missing, 17 tool power too low, 19 not night, 20 no bed near, 21 bag full. `vox_op --describe` lists inputs and outputs.
+COMMAND vox_place
+  LABEL vox: place a block
+  FIELD1 Actor:
+  FIELD2 Item:
+  PARAMS actor,item,cell
+  TEMPLATE exec "$D/@.apps/vox/ops/+x/vox_op.+x" place "$D/@.apps/vox" "$D/#.desktop/vox_ledger.txt" '{actor}' '{item}' '{cell}'
+END
+
+COMMAND vox_mine
+  LABEL vox: mine a block (one swing)
+  FIELD1 Actor:
+  FIELD2 Tool:
+  PARAMS actor,tool,cell
+  TEMPLATE exec "$D/@.apps/vox/ops/+x/vox_op.+x" mine "$D/@.apps/vox" "$D/#.desktop/vox_ledger.txt" '{actor}' '{tool}' '{cell}'
+END
+
+COMMAND vox_wait
+  LABEL vox: wait manual turns
+  FIELD1 Turns:
+  PARAMS n
+  TEMPLATE exec "$D/@.apps/vox/ops/+x/vox_op.+x" wait "$D/@.apps/vox" "$D/#.desktop/vox_ledger.txt" '{n}'
+END
+
+COMMAND vox_sleep
+  LABEL vox: sleep in a bed (skip the night)
+  FIELD1 Actor:
+  PARAMS actor
+  TEMPLATE exec "$D/@.apps/vox/ops/+x/vox_op.+x" sleep "$D/@.apps/vox" "$D/#.desktop/vox_ledger.txt" '{actor}'
+END
+
+# vox_eat (D110) = hunger on manual turns: every TURN row raises each spawned actor's hunger by RULE hunger_per_turn (cap hunger_max, numbers in @.apps/vox/rules.pdl); `vox_op eat` removes one food item (RULE food_<item>) from the bag and lowers hunger by its value, costing turns_eat. A refusal writes nothing: 10 unknown actor, 16 not food or none in the bag, 23 not hungry. At hunger >= starve_at (30) vox_mine and vox_place refuse with 22 (eat, wait, sleep and move still work).
+COMMAND vox_eat
+  LABEL vox: eat one food item
+  FIELD1 Actor:
+  FIELD2 Item:
+  PARAMS actor,item
+  TEMPLATE exec "$D/@.apps/vox/ops/+x/vox_op.+x" eat "$D/@.apps/vox" "$D/#.desktop/vox_ledger.txt" '{actor}' '{item}'
+END
+
+# vox_move (D114) = one step of the actor to a cell (one word x,y,z, move_max 1 per call), so an event page can walk the voxel player: `vox_op move`. Refusals as the op (10 unknown actor, 11 out of bounds, 15 no support ...). When a board window is open (#.desktop/vox_board.pdl beside the ledger) every accepted vox verb of a page also rewrites the desk, the panel feed and nudges the 3D engine, so the picture changes when Step ev runs.
+COMMAND vox_move
+  LABEL vox: move one step
+  FIELD1 Actor:
+  FIELD2 Cell:
+  PARAMS actor,cell
+  TEMPLATE exec "$D/@.apps/vox/ops/+x/vox_op.+x" move "$D/@.apps/vox" "$D/#.desktop/vox_ledger.txt" '{actor}' '{cell}'
+END
+
+# tear_on_verb = the chain verbs of the tear-on book (TEAR-IT Ranch in the rpg-edit board). The engine reads GAME_ARG (the rest of the row, pipe separated) and mines ONE row through tear_on_op; verb pages are written by verbgen from @.apps/tear-on/verbs.pdl.
+COMMAND tear_on_verb
+  LABEL tear-on: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/tear-on/ops/+x/tear_on_verb.+x" '{verb}'[ '{arg}']
+END
+
+# tearit_verb = the rule verbs of the tearit-map book (Civ shape in the rpg-edit board, D136). The engine reads GAME_ARG, calls ONE op (tearit_map_op or tearit_civ_op) on TEARIT_LEDGER and writes play/result.txt; verb pages are written by verbgen from @.apps/tearit-map/verbs.pdl.
+COMMAND tearit_verb
+  LABEL tearit-map: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/tearit-map/ops/+x/tearit_verb.+x" '{verb}'[ '{arg}']
+END
+
+# rmmc_verb = the walking verbs of the rmmc book (Asa on the island, D137). The engine reads GAME_ARG, calls ONE rule op (vox_op on the rmmc vox ledger) then rmmc_project_op, and writes play/result.txt; verb pages are written by verbgen from @.apps/rmmc/verbs.pdl.
+COMMAND rmmc_verb
+  LABEL rmmc: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/rmmc/ops/+x/rmmc_verb.+x" '{verb}'[ '{arg}']
+END
+
+# civ_verb = the rule verbs of the civ-snes book (the SNES-style Civ, D157). The engine reads GAME_ARG, calls ONE rule op (civ_op on the civ-snes ledger), re-projects the desk the 2D and 3D board read and writes play/result.txt; verb pages are written by verbgen from @.apps/civ-snes/verbs.pdl.
+COMMAND civ_verb
+  LABEL civ-snes: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/civ-snes/ops/+x/civ_verb.+x" '{verb}'[ '{arg}']
 END

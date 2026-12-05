@@ -513,7 +513,7 @@ static void quit_current_livedesk(const char *house_root) {
     path_norm_slashes(claims_path);
     path_norm_slashes(tbar_pid_path);
 
-    printf("crypt_autostart: quitting current livedesk before re-launch\n");
+    printf("crypt_autostart: quitting current LyfeDesk before re-launch\n");
 
     /* 1) Graceful CLOSE to every registered entity package. */
     FILE *of = fopen(open_path, "r");
@@ -668,7 +668,7 @@ static void quit_current_livedesk(const char *house_root) {
         unlink(tbar_pid_path);
 #endif
     }
-    printf("crypt_autostart: livedesk quit complete\n");
+    printf("crypt_autostart: LyfeDesk quit complete\n");
 }
 #endif
 
@@ -697,7 +697,7 @@ static void clear_livedesk_registries(const char *house_root) {
     wf = fopen(open_path, "w"); if (wf) fclose(wf);
     wf = fopen(claims_path, "w"); if (wf) fclose(wf);
     remove(tbar_pid_path);
-    printf("crypt_autostart: cleared livedesk PID registries (win)\n");
+    printf("crypt_autostart: cleared LyfeDesk PID registries (win)\n");
 }
 #endif
 
@@ -740,7 +740,14 @@ static int launch_one(const char *house_root, const char *label, const char *cmd
             pos += (size_t)snprintf(cmd + pos, sizeof(cmd) - pos, "'%s'", resolved[i]);
         }
         char full[MAX_LINE * 2 + 64];
-        snprintf(full, sizeof(full), "setsid nohup %s >/dev/null 2>&1 &", cmd);
+#ifdef __APPLE__
+        /* 2026-10-07: macOS has no setsid binary, so "setsid nohup ..." ran as a backgrounded `command not found` (exit 127) while system()
+         * still returned 0: autostart reported success and started nothing. Same fix run_khtpm_strip.sh made on 2026-08-23. */
+        const char *detach = "nohup";
+#else
+        const char *detach = "setsid nohup";
+#endif
+        snprintf(full, sizeof(full), "%s %s >/dev/null 2>&1 &", detach, cmd);
         int rc = system(full);
         return rc;
     }

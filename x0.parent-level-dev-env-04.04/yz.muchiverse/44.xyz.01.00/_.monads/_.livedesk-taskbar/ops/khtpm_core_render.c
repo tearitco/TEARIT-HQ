@@ -1,5 +1,12 @@
+#define _GNU_SOURCE /* REAL, NEW 2026-10-03 - Omarchy/glibc 2.44 port. _POSIX_C_SOURCE 200809L below pins the feature set on its own, so usleep() (ktb_toggle_zorder_respawn()'s real 30ms stagger, ~line 2808) stayed undeclared: POSIX.1-2008 DROPPED usleep, and glibc only exposes it via _DEFAULT_SOURCE/_BSD_SOURCE/_SVID_SOURCE/_XOPEN_SOURCE<700 - none implied by a bare _POSIX_C_SOURCE. _GNU_SOURCE implies all of those, so the one-line fix is to ask for them rather than patch each call site. Kept as a source fix, not a build-flag one, so EVERY build path (build_core_render.sh, build_khtpm_strip.sh, ...) gets it. */
+/* macOS leg (2026-10-07): _POSIX_C_SOURCE below hides BSD APIs on Apple
+ * (flock(), LOCK_EX/LOCK_UN). _DARWIN_C_SOURCE restores them; Linux unaffected. */
+#ifdef __APPLE__
+#define _DARWIN_C_SOURCE
+#endif
 #define _POSIX_C_SOURCE 200809L /* CLOCK_MONOTONIC + getline() under -std=c11 strict mode - bumped from 199309L 2026-08-16 for chai_load_ledger()'s real getline() fix, see that function's own header comment */
 #include <stdarg.h> /* 2026-09-11 - kh_focus_debug_log()'s va_list, TEMPORARY diagnostic logging */
+#include "house_wait.h"
 /* khtpm_entity_menu_render.c — entity context menu, Stage 2c PROOF
  * (2026-08-16, direct instruction: "oh use chtpm. its standard" -
  * overriding the smaller module-only-bolt-on option initially
@@ -44,6 +51,8 @@
  * eventual integration point doesn't need a different argv shape). */
 #include "khtpm_css_parser.h"
 #include "khtpm_render_core.c" /* real .c, not a header - see that file's own comment */
+#include "khtpm_menu_window.c" /* mw_*: one windowing rule (rows shown, pinned last row, thumb) for every long dropdown */
+#include "khtpm_nav_echo.c" /* nve_text(): nav box = focus mark + typed nav digits, one shared buffer (18.pc-hq/CURSWORD-POSSESSION-DESIGN.md 5d) */
 #include "khtpm_reparse_diff.c" /* 2026-09-11 - real keyed tree diff/patch, see 08-roadmap/design-docs/CHTPM-INCREMENTAL-REPARSE-DESIGN.md. Wired in behind g_use_incremental_reparse, OFF by default - see that flag's own declaration comment. */
 /* khtpm_taskbar_manager.h/.c removed 2026-09-01 - real, confirmed dead
  * linkage: ktb_init()/ktb_quit_and_save() (the only reason db-hq mode
@@ -68,7 +77,12 @@
 #include <dirent.h> /* REAL, chat-hai mode only - session-dir listing */
 #include <fcntl.h> /* REAL, NEW 2026-09-01 - strip mode's own zorder toggle respawn (open("/dev/null", O_RDWR)) */
 #include <unistd.h>
+#include <sys/resource.h> /* REAL, NEW 2026-10-03 - nice(), ktb_toggle_zorder_respawn()'s real mild CPU-priority yield (~line 2869). glibc declares nice() HERE, not in <unistd.h>, so this include is the whole fix for that "implicit declaration" error. */
 #include <sys/stat.h>
+#ifdef __APPLE__
+/* macOS leg (2026-10-07): BSD stat names mtime st_mtimespec, not st_mtim. */
+#define st_mtim st_mtimespec
+#endif
 #include <sys/select.h>
 #include <sys/time.h> /* REAL, NEW 2026-09-01 - tile mode's own real gettimeofday() frame-pacing/click-vs-drag timing */
 #include <sys/wait.h> /* REAL, db-hq mode only - launch_module()/cleanup_module(), real fork()+execl() */
@@ -95,31 +109,82 @@ extern char **environ;
  * _GNU_SOURCE fallback stays inert. */
 #define KH_PROC_REGISTRY_IMPL
 #include "kh_proc_registry.h"
+#include "kh_boot_mark.h"   /* startup timeline marks -> #.desktop/boot_timeline.txt */
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "lib/stb_image_write.h"
 
 #define PATH_BUF 4096
-#include "khtpm_ui_common.c" /* shared with khtpm_entity.c - see its header */
-#include "khtpm_grid_jump.c" /* pure <grid> jump/cursor logic, shared with overlay pickers - see its header */
 /* REAL Stage 5 §5d.10 (2026-08-16) - bumped 256->512 to match db-hq's
  * own original headroom (khtpm_hq_render.c) now that db-hq mode's own
  * 15-tab/sidebar/panel tree shares this same pool. */
+static void nav_tab_unregister(void);
+static void nav_ledger_publish(void);
 static void popup_handle_click(int px, int py);
+/* Pending Backspace confirmation (2026-10-06): set by the Backspace branch for an item with confirm=, answered by the next key. */
+static char g_confirm_text[200];
+static char g_confirm_action[1536];
 static void handle_key(KeySym ks, char ch);
 static void grid_col_to_letters(int col, char *out, size_t outsz); /* defined near default_grid_handle_key() - needed earlier by dispatch()'s own CSVH_GRIDCOMMIT-style handlers */
 static void history_path(char *out, size_t outsz);
+static void history_unregister(void); /* REAL, NEW 2026-08-29 - see its own real definition/comment near history_path() */
 static void zero_nav_subtree(Elem *e); /* generic: recursively zero nav_index (see its definition) */
 static void kh_grab_keyboard_retry(void);
 static void kh_capture_click(int x, int y, int button);
 static void kh_capture_key(KeySym ks, char ch);
+/* LAYOUT REUSE (2026-10-12, measured on the dsr-rpg board window: redraw() ran assign_nav_and_layout() ~1.7 times per redraw and layout + CSS style was ~58% of repaint time). g_layout_fresh = 1 tells the NEXT
+ * redraw() that the layout it would compute is already current (the caller just ran it, or nothing that changes layout happened since the last redraw: a canvas-only repaint). redraw() consumes it. */
+static int g_layout_fresh = 0;
+/* FIND IN PAGE (2026-10-12) - arm/step/clear, used by handle_key(). */
+static void kh_find_begin(void);
+static void kh_find_step(int dir);
+static void kh_find_clear(void);
+static void kh_find_commit(void);
+
+/* FIND IN PAGE (2026-10-12): the row a find wants scrolled into view,
+ * handed to layout_scroll_region() by kh_find_commit() and consumed by
+ * the one region that owns the row. Declared up here with the rest of
+ * find's surface because both the setter (find control) and the reader
+ * (layout, far below) need it before either is defined. */
+static Elem *g_find_reveal = NULL;
+
+/* The current page's matches, in document order, rebuilt on every
+ * query keystroke. Sized for a long article; a page with more matches
+ * than this reports the ones it kept rather than silently lying about
+ * a smaller total. */
+#define FIND_MAX_HITS 512
+static Elem *g_find_hits_list[FIND_MAX_HITS];
+/* FIND IN PAGE across a content change (2026-10-18). The list holds
+ * POINTERS into the page tree, so reparse_chtpm_if_changed() must drop it
+ * when that tree is discarded - and its own comment there states the real
+ * intent: "a content change should re-search rather than silently forget
+ * the ask". The drop shipped; the re-search did not, so the state left
+ * behind was query="the" 0 of 0 while the tree carried matching rows -
+ * measured live, and why nb_find_test.sh's own "count agrees with the
+ * frame" clause failed. Both reparse paths now finish that sentence: each
+ * calls kh_find_commit() once its new tree is in place, before the caller
+ * lays it out. See that call's own comment for the ordering it needs. */
+int kh_find_is_armed(void);   /* draw_core's seam - see its definition */
+static void dock_nav_step(int dir);   /* declared far below; kh_row_run_extend()
+                                       * (row-run selection) needs it first */
+int kh_row_in_sel_run(const Elem *e);  /* ROW-RUN SELECTION (2026-10-12): draw_core's
+                                       * half of the run predicate - see its comment */
+int kh_find_count_in(Elem *container, Elem **out, int cap, int *n_out);
 static void redraw(void); /* REAL, forward declaration needed for dispatch()'s OPACITY_MINUS/OPACITY_PLUS handlers (NEW 2026-08-29 TASK 2) */
+static void kh_hq_reg_bump_marker(const char *new_line); /* fwd - MINIMIZE handler uses it, defined near redraw() (hq-windows change marker, grok handoff 2026-09-30) */
+static void kh_hq_reg_mark_removed(void); /* fwd - cleanup_hq_window_registry() uses it, same marker mechanism */
 static void kh_raise_and_focus(Window w); /* fwd - dispatch()'s FOCUSWIN handler uses it, defined near hq_dispatch_xevent */
 static void kh_open_cli_io_context_menu(Elem *target, int win_px, int win_py); /* fwd - hq_dispatch_xevent's ButtonPress (button 3) uses it, defined near close_context_menu */
 static void kh_poll_cli_io_ctxmenu_action(void); /* fwd - hq_idle_tick() polls this; defined near kh_open_cli_io_context_menu */
+static pid_t g_khtpm_menu_pid; /* fwd - hq_idle_tick() reaps this; real definition (with initializer) near launch_khtpm_menu() */
 static int kh_key_history_code(KeySym ks, char ch); /* fwd - handle_key()'s interact-relay forward uses it before its real definition, near kh_capture_key */
+static void desktop_sound_action(const char *house_root, const char *action); /* fwd - dispatch()'s SOUND_* settings handler, defined after desktop_toggle_click_two_step */
 static void desktop_toggle_click_two_step(const char *house_root); /* fwd - dispatch()'s CLICK_TWOSTEP_TOGGLE handler uses it before its real definition, near desktop_load_click_two_step */
 static void desktop_set_font_scale(const char *house_root, int pct); /* fwd - dispatch()'s UI_SCALE_MINUS/PLUS handlers */
+static void desktop_set_grid_cell(const char *house_root, int px); /* fwd - GRID_CELL_MINUS/PLUS, desk_grid.pdl cell_px */
+static int read_grid_cell_px(const char *house_root);
+static void desktop_set_bar_skin(const char *house_root, const char *id); /* fwd - BAR_SKIN_SET: */
+static void desktop_cycle_bar_skin(const char *house_root, int dir); /* fwd - dispatch()'s BAR_SKIN_NEXT/PREV */
 static void desktop_set_font_family(const char *house_root, const char *name); /* fwd - dispatch()'s UI_FONT_FAMILY_NEXT/PREV handlers */
 static void desktop_load_click_two_step(const char *house_root); /* fwd - hq_ui_pdl_reload_if_changed() (hq_idle_tick(), long-running dock strip) uses it before its real definition */
 static void reload_font_ui(void); /* fwd - hq_ui_pdl_reload_if_changed() re-sizes the chrome font on a live font_scale change */
@@ -127,6 +192,7 @@ static void kh_text_areas_reload(Elem *root); /* fwd - reparse_chtpm_if_changed(
 static void kh_ensure_dock_peer_window(void); /* fwd - hq_idle_tick()'s own per-tick self-heal call; real def + header comment near main() */
 static void kh_cli_io_reload(Elem *root); /* fwd - reparse_chtpm_if_changed() re-hydrates <cli_io> buffers, defined near kh_text_areas_reload */
 static void kh_drop_zone_unregister(void);
+static void default_cli_io_save(Elem *e);   /* fwd - kh_dd_search_reset() (generic dropdown overlay) */
 static Elem *kh_find_input_by_key(Elem *root, const char *key); /* fwd - reparse_chtpm_if_changed() re-arms a cli_io/text_area across a live reparse without releasing the keyboard grab it already holds */
 static void kh_focus_debug_log(const char *fmt, ...); /* fwd - TEMPORARY diagnostic logging, see its own definition comment (network-browser recurring focus bug) */
 static Elem *elem_new(const char *tag); /* fwd - kh_pool_alloc() (CHTPM-INCREMENTAL-REPARSE-DESIGN.md) calls this before its real definition */
@@ -183,6 +249,65 @@ static Elem g_pool_next[MAX_ELEMS];
 static int g_n_elems_next = 0;
 static Elem *g_elem_pool_target = g_pool;
 static int *g_elem_n_target = &g_n_elems;
+static char g_package_dir[PATH_BUF];
+static char g_house_root[PATH_BUF];
+
+/* UI sound cues (BOOK 19.audio/UI-SOUNDS-AND-STARTUP-DESIGN.md, step U3, 2026-10-23). The render loop never plays or forks: a cue is ONE short append of
+ * `<CLOCK_MONOTONIC ms> <pid> <name>` to <house>/#.desktop/ui_cue.txt, which the separate ui_sound_player process (&.widgits/ui-sounds) reads and plays. Keys in
+ * hq_ui.pdl, live-reloaded with the others: sound_enabled (1), sound_ui (1), sound_relay (0 = input written by the agent relay is silent, so tests are quiet; a REAL
+ * click mirrored through the same file carries the `real` tag and is not silenced). LYFEDESK_MUTE=1 in the environment mutes this process. At most one cue per 25 ms per
+ * process (the player also coalesces across processes), and nothing is appended once the file passes 256 KB (the player truncates at 64 KB; a missing player must not
+ * let it grow without bound). Volume, theme and the per-category switches are the PLAYER's business. */
+static int g_sound_enabled = 1, g_sound_ui = 1, g_sound_relay = 0, g_cue_relay = 0;
+/* The player is normally started by autostart (LAUNCH ui-sounds), but a desktop that was never reset since the sounds were added has none, and cues would pile up unheard.
+ * So a process that is about to write a cue checks (at most once a minute) whether state/player.pid names a live process and, if not, starts &.widgits/ui-sounds/start_player.sh run
+ * detached (double fork, no wait). The script is a singleton, so several windows racing is harmless; `run` does not play the startup chime. */
+static void ui_player_ensure(void) {
+    char pidf[PATH_BUF], script[PATH_BUF];
+    snprintf(pidf, sizeof(pidf), "%s/&.widgits/ui-sounds/state/player.pid", g_house_root);
+    snprintf(script, sizeof(script), "%s/&.widgits/ui-sounds/start_player.sh", g_house_root);
+    if (access(script, X_OK) != 0) return;
+    FILE *f = fopen(pidf, "r");
+    long pid = 0;
+    if (f) { if (fscanf(f, "%ld", &pid) != 1) pid = 0; fclose(f); }
+    if (pid > 1 && kill((pid_t)pid, 0) == 0) return;
+    pid_t c = fork();
+    if (c < 0) return;
+    if (c == 0) {
+        if (fork() != 0) _exit(0);
+        setsid();
+        int dn = open("/dev/null", O_RDWR);
+        if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); }
+        execl("/bin/bash", "bash", script, "run", (char *)NULL);
+        _exit(127);
+    }
+    int st;
+    waitpid(c, &st, 0);
+}
+static int g_skip_activate_cue = 0;   /* set by a handler that plays its own cue, so the generic activate cue after it is not added on top */
+static void ui_cue_ex(const char *name, int force) {
+    if (!g_sound_enabled || !g_sound_ui || (g_cue_relay && !g_sound_relay) || !g_house_root[0]) return;
+    static int env_mute = -1;
+    if (env_mute < 0) { const char *e = getenv("LYFEDESK_MUTE"); env_mute = (e && *e && *e != '0'); }
+    if (env_mute) return;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    long ms = (long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+    static long last_ms = -1000;
+    if (!force && ms - last_ms < 25) return;
+    last_ms = ms;
+    static long player_check_ms = -1000000;
+    if (ms - player_check_ms > 60000) { player_check_ms = ms; ui_player_ensure(); }
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/ui_cue.txt", g_house_root);
+    struct stat st;
+    if (stat(path, &st) == 0 && st.st_size > 262144) return;
+    char buf[96];
+    int n = snprintf(buf, sizeof(buf), "%ld %d %s\n", ms, (int)getpid(), name);
+    int fd = open(path, O_WRONLY | O_APPEND | O_CREAT, 0644);
+    if (fd >= 0) { ssize_t w = write(fd, buf, (size_t)n); (void)w; close(fd); }
+}
+static void ui_cue(const char *name) { ui_cue_ex(name, 0); }
 static char g_chtpm_path[PATH_BUF];  /* real, generic (2026-08-31) - the real .chtpm this process was launched against, kept for the generic live-reparse capability below */
 
 /* Entity-menu identity strip for the title bar (2026-09-09, direct
@@ -193,11 +318,30 @@ static char g_chtpm_path[PATH_BUF];  /* real, generic (2026-08-31) - the real .c
  * page name "main". Empty for every other window (HQ windows carry a
  * real <window label="...">, so they never hit this fallback). */
 static char g_entity_ident[128] = "";
-static void kh_compose_entity_ident(void) {
-    if (g_entity_ident[0] || !g_chtpm_path[0]) return;
+/* REAL, NEW 2026-09-28 (bug_bounty.md "OPEN 2026-09-28" entry, direct
+ * live report: "when always on top is not on context windows aren't
+ * popping 2 top, that's the one thing that should defy being hidden").
+ * Traced: this process (launch_khtpm_menu() spawns menu.chtpm through
+ * the exact same generic default-mode window-creation path as any HQ
+ * window) independently called load_override_redirect() and inherited
+ * the SAME house-wide always-on-top PDL every entity's own desktop
+ * window reads - not the calling entity's g_zorder_above leaking in,
+ * but this window's own equally-wrong default read of that shared
+ * global. A context menu is short-lived, transient popup UI, same
+ * class as g_dock_menu_win (the toys dropdown, ~line 3802), which
+ * already hardcodes override_redirect=True unconditionally for exactly
+ * this reason (03-pitfalls/X11-AND-SESSION-PITFALLS.md, 217d97eb) -
+ * this extends that same, already-proven precedent to the entity
+ * context-menu window itself instead of guessing at a new mechanism. */
+static int kh_is_entity_context_menu(void) {
     const char *slash = strrchr(g_chtpm_path, '/');
     const char *base = slash ? slash + 1 : g_chtpm_path;
-    if (strcmp(base, "menu.chtpm") != 0) return;   /* only entity menus */
+    return strcmp(base, "menu.chtpm") == 0;
+}
+static void kh_compose_entity_ident(void) {
+    if (g_entity_ident[0] || !g_chtpm_path[0]) return;
+    if (!kh_is_entity_context_menu()) return;   /* only entity menus */
+    const char *slash = strrchr(g_chtpm_path, '/');
     /* dir = g_chtpm_path without the trailing "/menu.chtpm" */
     char dir[PATH_BUF];
     size_t dl = (size_t)(slash - g_chtpm_path);
@@ -245,6 +389,82 @@ static Window g_dock_kbd_win;
 static int g_dock_visible_rows = 1;
 static int g_dock_packed_rows = 1;
 static Elem g_dock_plus_elem, g_dock_minus_elem;
+
+/* Bottom dock row count survives a restart (owner, 2026-10-06: "make sure tb restarts in old position"). g_dock_visible_rows is the live value;
+ * g_dock_want_rows is what the owner last chose (0 = never chosen -> default 1 row). The wanted value is re-applied at every layout, because early layouts
+ * see few packed entities and the clamp below would otherwise shrink the saved choice. Stored in #.desktop/dock_state.pdl:
+ *     DOCK | bottom_visible_rows | <n>
+ * One writer (this renderer), read once at the first layout, written on each +/- click. No change detection needed (no other process watches it). */
+/* Sideways slide offset of a "vars-positioned" window (the hotbar), remembered across restarts (owner, 2026-10-06: "hotbar snaps to middle instead of
+ * remembering its position"). The renderer used to keep the offset in a function-local static, so every launch started centred. Stored per window label in
+ *     #.desktop/slide_offsets.pdl      SLIDE | <label> | <dx pixels from the centred spot>
+ * Written atomically (tmp + rename) a moment after the user stops dragging; read once per process. */
+static int slide_dx_get(const char *label) {
+    char p[PATH_BUF + 40], line[512], want[300]; FILE *f; int dx = 0;
+    snprintf(p, sizeof(p), "%s/#.desktop/slide_offsets.pdl", g_house_root);
+    snprintf(want, sizeof(want), "SLIDE | %s | ", label);
+    if (!(f = fopen(p, "r"))) return 0;
+    while (fgets(line, sizeof(line), f)) if (!strncmp(line, want, strlen(want))) dx = atoi(line + strlen(want));
+    fclose(f); return dx;
+}
+static void slide_dx_put(const char *label, int dx) {
+    char p[PATH_BUF + 40], tmp[PATH_BUF + 50], line[512], want[300], keep[16][512]; int n = 0, i; FILE *f;
+    snprintf(p, sizeof(p), "%s/#.desktop/slide_offsets.pdl", g_house_root);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", p);
+    snprintf(want, sizeof(want), "SLIDE | %s | ", label);
+    if ((f = fopen(p, "r"))) {
+        while (n < 16 && fgets(line, sizeof(line), f)) if (strncmp(line, want, strlen(want)) && !strncmp(line, "SLIDE | ", 8)) snprintf(keep[n++], 512, "%s", line);
+        fclose(f);
+    }
+    if (!(f = fopen(tmp, "w"))) return;
+    fprintf(f, "# slide offsets of vars-positioned windows (written by the renderer after a drag)\n");
+    for (i = 0; i < n; i++) fputs(keep[i], f);
+    fprintf(f, "%s%d\n", want, dx);
+    fclose(f);
+    rename(tmp, p);
+}
+/* Minimized state of a "vars-positioned" window (the hotbar), remembered across restarts (owner 2026-10-12: a hotbar minimized with "_" came back open after a desktop restart). Stored per window label in
+ *     #.desktop/hq_minimized.pdl      MIN | <label> | 1
+ * A row exists only while the window is minimized. Written when the window is minimized / restored, read once at startup: a minimized window is created unmapped, registered minimized=1 (so the bottom bar
+ * still offers it) and stays hidden until the taskbar restores it. */
+static int hq_min_get(const char *label) {
+    char p[PATH_BUF + 40], line[512], want[300]; FILE *f; int on = 0;
+    snprintf(p, sizeof(p), "%s/#.desktop/hq_minimized.pdl", g_house_root); snprintf(want, sizeof(want), "MIN | %s | 1", label);
+    if (!(f = fopen(p, "r"))) return 0;
+    while (fgets(line, sizeof(line), f)) if (!strncmp(line, want, strlen(want))) on = 1;
+    fclose(f); return on;
+}
+static void hq_min_put(const char *label, int on) {
+    char p[PATH_BUF + 40], tmp[PATH_BUF + 50], line[512], want[300], keep[16][512]; int n = 0, i; FILE *f;
+    snprintf(p, sizeof(p), "%s/#.desktop/hq_minimized.pdl", g_house_root); snprintf(tmp, sizeof(tmp), "%s.tmp", p); snprintf(want, sizeof(want), "MIN | %s | 1", label);
+    if ((f = fopen(p, "r"))) { while (n < 16 && fgets(line, sizeof(line), f)) if (strncmp(line, want, strlen(want)) && !strncmp(line, "MIN | ", 6)) snprintf(keep[n++], 512, "%s", line); fclose(f); }
+    if (!(f = fopen(tmp, "w"))) return;
+    fprintf(f, "# minimized vars-positioned windows (written by the renderer on minimize / restore)\n");
+    for (i = 0; i < n; i++) fputs(keep[i], f);
+    if (on) fprintf(f, "%s\n", want);
+    fclose(f); rename(tmp, p);
+}
+static int g_dock_want_rows = 0, g_dock_rows_loaded = 0;
+static void dock_state_path(char *out, size_t n) { snprintf(out, n, "%s/#.desktop/dock_state.pdl", g_house_root); }
+static void dock_rows_load(void) {
+    char p[PATH_BUF + 40], line[256]; FILE *f;
+    g_dock_rows_loaded = 1;
+    dock_state_path(p, sizeof(p));
+    if (!(f = fopen(p, "r"))) return;
+    while (fgets(line, sizeof(line), f)) {
+        char *k = strstr(line, "bottom_visible_rows");
+        if (k && line[0] != '#') { char *bar = strchr(k, '|'); int v = bar ? atoi(bar + 1) : 0; if (v >= 1 && v <= 16) g_dock_want_rows = v; }
+    }
+    fclose(f);
+}
+static void dock_rows_save(void) {
+    char p[PATH_BUF + 40]; FILE *f;
+    g_dock_want_rows = g_dock_visible_rows;
+    dock_state_path(p, sizeof(p));
+    if (!(f = fopen(p, "w"))) return;
+    fprintf(f, "# bottom dock remembered state (written by the dock renderer on each +/- click)\nDOCK | bottom_visible_rows | %d\n", g_dock_visible_rows);
+    fclose(f);
+}
 /* MILESTONE B/C - generic <footer> row pager (same idea as the dock
  * +/- above, for any sidebar+panel window's footer). g_footer_vis_rows
  * survives redraws; clamped against g_footer_total_rows each layout. */
@@ -254,11 +474,70 @@ static int g_footer_total_rows = 1;
 static int g_dock_in_peer_paint;
 static int g_dock_in_menu_paint;
 static Window g_dock_menu_win;
+/* Dock dropdown too long for the screen (the book/page menus: 98 map pages): a window of rows plus the LAST row (the
+ * "- cancel -" convention) pinned at the bottom, and a thumb. scroll = first visible content row. Wheel and Page_Up/Down
+ * move it while such a menu is open. 2026-10-08, owner: "thumb scroll to reach cancel". */
+static int g_dock_dd_scroll = 0, g_dock_dd_scrolling = 0, g_dock_dd_vis = 0, g_dock_dd_total = 0;
+static char g_dock_dd_target[64] = "";
+static int g_dock_dd_search = 0;       /* 1 = this open menu is long enough for a thumb, so the search row is up */
+static int g_dock_dd_search_jump = 0;  /* 1 = land focus on the search field once, when the menu opens */
+static int g_dock_dd_drag = 0;   /* 1 while button 1 drags the thumb / track of the long dropdown */
+/* #.desktop/hq_ui.pdl `dropdown_max_rows=N` (N >= 3): a dropdown with more rows than this scrolls (window of N-1 rows + pinned last row +
+ * thumb) even when it would fit on screen. 0 / absent = only when it would run off the screen. Applies to the livedesk dock menus and
+ * the in-window dropdowns (pc-hq tabs). Live: the loader re-runs on the hq_ui_pdl_changed marker. Debug sheet:
+ * 08-roadmap/design-docs/DROPDOWN-SCROLL-DEBUG-SHEET.md. */
+static int g_dropdown_max_rows = 0;
+/* POINTER MARKER (owner 2026-11-04: "there should also be a light/cursor on screen where the mouse is; and we will work together to calibrate mouse position"): hq_ui.pdl
+ * `show_pointer=1` draws a crosshair + ring at the live pointer over a <canvas>, and a small square at the last click this window published (the numbers the 3D engine picks
+ * from). OFF by default: it costs one redraw per ~2 px of pointer travel over the canvas while on. */
+static int g_show_pointer = 0, g_ptr_x = -1, g_ptr_y = -1, g_last_click_x = -1, g_last_click_y = -1;
+/* Long dock dropdown furniture: a DD_STRIP_W-wide strip right of the rows holds numbered ^ / v arrows (nav items, like the
+ * generic scrollbar's) at its ends and the thumb track between them. */
+#define DD_STRIP_W 62
+#define DD_ARROW_H 22
+static Elem g_dd_up_elem, g_dd_dn_elem, g_dd_search_elem;
+/* Case-insensitive substring. Empty query matches everything. Used by the livedesk dropdown search row. */
+static int dock_dd_label_hit(const char *lab, const char *q) {
+    size_t nq, nl, i;
+    if (!q || !q[0]) return 1;
+    if (!lab) return 0;
+    nq = strlen(q); nl = strlen(lab);
+    if (nq > nl) return 0;
+    for (i = 0; i + nq <= nl; i++) {
+        size_t k;
+        for (k = 0; k < nq; k++) {
+            char a = lab[i + k], b = q[k];
+            if (a >= 'A' && a <= 'Z') a += 32;
+            if (b >= 'A' && b <= 'Z') b += 32;
+            if (a != b) break;
+        }
+        if (k == nq) return 1;
+    }
+    return 0;
+}
 static Pixmap g_dock_menu_buf;
 static XftDraw *g_dock_menu_xft;
 static GC g_dock_menu_gc;
 static int g_dock_menu_buf_w, g_dock_menu_buf_h;
+
+/* Geometry the menu window was last mapped at, plus whether it is mapped
+ * at all. Drives the map/raise throttle in dock_paint_menu(); see the
+ * comment there and 09-appendix/WINDOWS-TASKBAR-PORT.md. */
+static int g_dock_menu_mapped = 0;
+static int g_dock_menu_op_due = 0; /* 1 = re-apply theme opacity after this menu has actually been painted */
+static int g_dock_menu_msx = 0, g_dock_menu_msy = 0;
+static int g_dock_menu_mw = 0, g_dock_menu_mh = 0;
 static int g_dock_menu_sx, g_dock_menu_sy, g_dock_menu_w, g_dock_menu_h;
+/* REAL, NEW 2026-09-01 - the @ z-order toggle's managed half. House rule:
+ * behavior comes from #.desktop/livedesk_override_redirect.pdl (true =
+ * always-on-top override_redirect window, false = WM-managed so the WM
+ * decides z-order and the "normal" mode can sink these below native
+ * apps). Absent file / unrecognized value = default true (existing
+ * behavior, every real window unaffected). override_redirect is fixed at
+ * XCreateWindow time, so the taskbar's toggle kills + relaunches each
+ * living window via /proc (ktb_toggle_zorder_respawn in
+ * khtpm_strip_parser.c) - this loader only has to be right at startup. */
+static int g_override_redirect = 1;
 static int g_zorder_above = 0;
 static void load_zorder_mode(const char *house_root) {
     g_zorder_above = 0;
@@ -278,6 +557,23 @@ static void save_zorder_mode(const char *house_root, int above) {
     snprintf(path, sizeof(path), "%s/#.desktop/livedesk_override_redirect.pdl", house_root);
     f = fopen(path, "w");
     if (f) { fprintf(f, "override_redirect=%s\n", above ? "true" : "false"); fclose(f); }
+}
+static void load_override_redirect(const char *house_root) {
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/livedesk_override_redirect.pdl", house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char line[64];
+    while (fgets(line, sizeof(line), f)) {
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        char *val = eq + 1;
+        val[strcspn(val, "\r\n")] = '\0';
+        if (strcmp(line, "override_redirect") == 0)
+            g_override_redirect = (strcmp(val, "true") == 0);
+    }
+    fclose(f);
 }
 /* REAL, NEW 2026-09-01 - when the pdl says managed, a window still needs
  * the WM's ordinary cooperation to LOOK like this house's own window
@@ -368,11 +664,144 @@ static void apply_dock_window_hints(Display *dpy, Window w, int x, int y) {
  * site, but genuinely generic - a plain house_root string + a shared
  * dirty-marker file). */
 static int pchq_theme_changed_dirty(const char *house_root);
+static void set_window_opacity(Display *d, Window w, double opacity) {
+    if (opacity < 0.0) opacity = 0.0;
+    if (opacity > 1.0) opacity = 1.0;
+    Atom opacity_atom = XInternAtom(d, "_NET_WM_WINDOW_OPACITY", False);
+    unsigned long val = (unsigned long)(opacity * (double)0xFFFFFFFFUL);
+    XChangeProperty(d, w, opacity_atom, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&val, 1);
+}
 
+static char g_theme_bg[16] = "#1c1c1c";
+static char g_theme_fg[16] = "#cccccc";
+/* REAL, NEW 2026-09-15, direct live report ("the accent hue sounds
+ * like a good idea if u know a good place to implement that... without
+ * much fuss") - the house-wide focus-halo/armed-badge accent color was
+ * hardcoded "#ff8c00" (orange) at 7 real draw sites in khtpm_draw_
+ * core.c/khtpm_core_render.c, totally independent of the user's own
+ * theme pick. A flat shade of g_theme_fg itself would often be too
+ * close to body text to read as a distinct "this is focused" signal
+ * (e.g. a lighter purple next to purple text), so this is a real hue
+ * ROTATION (not a shade) - genuinely different-looking, but still
+ * DERIVED from the user's own color, not a second hardcoded constant.
+ * Computed once in load_theme_colors() below, not per-draw-call. */
+static char g_theme_accent[16] = "#ff8c00";
 
+/* Nudge a "#rrggbb" toward white (delta>0) or black (delta<0) by delta
+ * per channel, clamped. Used for the small chrome-strip accent over the
+ * themed base fill so it tracks the theme instead of a hardcoded grey.
+ * Returns a pointer to a static buffer - one call per use site. */
+static const char *kh_shade_hex(const char *hex, int delta) {
+    static char out[8];
+    int r = 0, g = 0, b = 0;
+    if (!hex || sscanf(hex, "#%2x%2x%2x", &r, &g, &b) != 3) return hex ? hex : "#2a2a2a";
+    r += delta; g += delta; b += delta;
+    if (r < 0) r = 0; if (r > 255) r = 255;
+    if (g < 0) g = 0; if (g > 255) g = 255;
+    if (b < 0) b = 0; if (b > 255) b = 255;
+    snprintf(out, sizeof(out), "#%02x%02x%02x", r, g, b);
+    return out;
+}
 
+/* REAL, NEW 2026-09-15, direct live report ("the accent hue sounds
+ * like a good idea") - rotates a "#rrggbb" hex's HUE by `deg` degrees
+ * (0-360) around the HSL color wheel, keeping saturation/lightness
+ * (boosted to a real minimum so a near-grey theme fg still produces a
+ * visibly colored accent, not another shade of grey). Used once, at
+ * theme-load, to derive g_theme_accent from g_theme_fg - a genuinely
+ * different-looking color still DERIVED from the user's own pick,
+ * unlike a plain shade (kh_shade_hex) which stays the same hue. */
+static const char *kh_hue_rotate_hex(const char *hex, double deg) {
+    static char out[8];
+    int ri = 0, gi = 0, bi = 0;
+    if (!hex || sscanf(hex, "#%2x%2x%2x", &ri, &gi, &bi) != 3) return hex ? hex : "#ff8c00";
+    double r = ri / 255.0, g = gi / 255.0, b = bi / 255.0;
+    double mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    double mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    double l = (mx + mn) / 2.0, h = 0.0, s = 0.0;
+    double d = mx - mn;
+    if (d > 0.0001) {
+        s = l > 0.5 ? d / (2.0 - mx - mn) : d / (mx + mn);
+        if (mx == r) h = fmod((g - b) / d + (g < b ? 6.0 : 0.0), 6.0);
+        else if (mx == g) h = (b - r) / d + 2.0;
+        else h = (r - g) / d + 4.0;
+        h *= 60.0;
+    }
+    h = fmod(h + deg, 360.0); if (h < 0) h += 360.0;
+    if (s < 0.5) s = 0.5;          /* real minimum so a near-grey fg still reads as a real color */
+    if (l < 0.35) l = 0.35; if (l > 0.65) l = 0.65; /* keep it visible on both light and dark bg */
+    double c = (1.0 - fabs(2.0 * l - 1.0)) * s;
+    double x = c * (1.0 - fabs(fmod(h / 60.0, 2.0) - 1.0));
+    double m = l - c / 2.0;
+    double r2, g2, b2;
+    if (h < 60)       { r2 = c; g2 = x; b2 = 0; }
+    else if (h < 120) { r2 = x; g2 = c; b2 = 0; }
+    else if (h < 180) { r2 = 0; g2 = c; b2 = x; }
+    else if (h < 240) { r2 = 0; g2 = x; b2 = c; }
+    else if (h < 300) { r2 = x; g2 = 0; b2 = c; }
+    else              { r2 = c; g2 = 0; b2 = x; }
+    int ro = (int)((r2 + m) * 255.0 + 0.5), go = (int)((g2 + m) * 255.0 + 0.5), bo = (int)((b2 + m) * 255.0 + 0.5);
+    if (ro < 0) ro = 0; if (ro > 255) ro = 255;
+    if (go < 0) go = 0; if (go > 255) go = 255;
+    if (bo < 0) bo = 0; if (bo > 255) bo = 255;
+    snprintf(out, sizeof(out), "#%02x%02x%02x", ro, go, bo);
+    return out;
+}
 
+/* Allocate a "#rrggbb" pixel using an EXPLICIT Display+screen.
+ * tp_main() (tile/entity mode) has its own LOCAL Display and never
+ * sets the file-scope dpy/cmap/screen that the shared alloc_pixel()
+ * reads - calling alloc_pixel() from there dereferences a NULL Display
+ * and kills the process (regression: a themed Show Text popup closed
+ * the book-stack entity, 2026-09-09). Uses the root default colormap,
+ * which is what tp_main's popup windows and popup_gc actually use
+ * (they are created CopyFromParent / on the root). */
+static unsigned long tp_hex_pixel(Display *d, int scr, const char *hex) {
+    if (!d) return 0;
+    if (!hex || !hex[0]) return BlackPixel(d, scr);
+    Colormap cm = DefaultColormap(d, scr);
+    XColor c;
+    if (XParseColor(d, cm, hex, &c) && XAllocColor(d, cm, &c)) return c.pixel;
+    return BlackPixel(d, scr);
+}
 
+static void load_theme_colors(void) {
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/livedesk_theme.pdl", g_house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char line[PATH_BUF];
+    char acc_over[16] = "";      /* optional `COLOR | accent | #rrggbb` row (2026-11-15, owner: the brand video must be yellow/black or black/red, never blue): wins over the derived accent below */
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "COLOR", 5) != 0) continue;
+        char *p = strchr(line, '|');
+        if (!p) continue;
+        p++;
+        while (*p == ' ') p++;
+        char *end = strchr(p, '|');
+        if (!end) continue;
+        char *key_end = end;
+        while (key_end > p && key_end[-1] == ' ') key_end--;
+        char key[16];
+        size_t klen = (size_t)(key_end - p);
+        if (klen == 0 || klen >= sizeof(key)) continue;
+        memcpy(key, p, klen);
+        key[klen] = '\0';
+        char *v = end + 1;
+        while (*v == ' ') v++;
+        v[strcspn(v, "\r\n")] = '\0';
+        if (v[0] != '#') continue;
+        if (strcmp(key, "bg") == 0) snprintf(g_theme_bg, sizeof(g_theme_bg), "%s", v);
+        else if (strcmp(key, "fg") == 0) snprintf(g_theme_fg, sizeof(g_theme_fg), "%s", v);
+        else if (strcmp(key, "accent") == 0 && strlen(v) == 7) snprintf(acc_over, sizeof(acc_over), "%s", v);
+    }
+    fclose(f);
+    /* g_theme_accent tracks g_theme_fg (a +150deg hue rotation - roughly
+     * opposite-ish on the wheel without landing exactly on the
+     * mathematical complement, which for some hues reads as muddy) -
+     * recomputed every time the theme reloads, same as bg/fg. */
+    snprintf(g_theme_accent, sizeof(g_theme_accent), "%s", acc_over[0] ? acc_over : kh_hue_rotate_hex(g_theme_fg, 150.0));
+}
 
 static double load_theme_opacity(void) {
     double opacity = 1.0;
@@ -491,6 +920,14 @@ static void write_theme_opacity(double opacity) {
         FILE *mf = fopen(marker_path, "a");
         if (mf) { fprintf(mf, "%.2f\n", opacity); fclose(mf); }
     }
+    {   /* the Livedesk app icon follows the desk transparency too (debounced: a slider drag calls this many times) */
+        char helper[PATH_BUF], cmd[PATH_BUF * 2];
+        snprintf(helper, sizeof(helper), "%s/$.crypts/livedesk-icon-refresh.sh", g_house_root);
+        if (access(helper, F_OK) == 0) {
+            snprintf(cmd, sizeof(cmd), "sh '%s' debounce </dev/null >/dev/null 2>&1 &", helper);
+            int rc = system(cmd); (void)rc;
+        }
+    }
 }
 /* REAL, db-hq mode only (§5d.10) - module launch, ported VERBATIM from
  * khtpm_hq_render.c (real fork()+execl(), already TPMOS-compliant - see
@@ -580,6 +1017,22 @@ static pid_t launch_module(const char *src, const char *house_root, const char *
         if (house_root)   setenv("KHTPM_HOUSE", house_root, 1);
         if (package_dir) { setenv("KHTPM_PKG", package_dir, 1);
                            setenv("PRISC_PROJECT_ROOT", package_dir, 1); }
+        /* Process registry (AGENTS.md: every process the house starts is registered in a file, BEFORE it does any work): this module records ITSELF, owned by this
+         * renderer (getppid), so closing the window ends its manager and a stray one shows up in the audit. Plain fork/exec of the one op, no shell; a missing op or
+         * house_root is not an error. */
+        if (house_root && *house_root) {
+            char op[2200], me[32], ow[32]; const char *base = strrchr(argv[0], '/'); base = base ? base + 1 : argv[0];
+            snprintf(op, sizeof op, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", house_root);
+            snprintf(me, sizeof me, "%ld", (long)getpid()); snprintf(ow, sizeof ow, "%ld", (long)getppid());
+            if (access(op, X_OK) == 0) {
+                pid_t rp = fork();
+                if (rp == 0) {
+                    execl(op, op, house_root, "register", me, "owner", ow, "manager", "window-module", base, (char *)NULL);
+                    _exit(127);
+                }
+                if (rp > 0) { int rst; waitpid(rp, &rst, 0); }
+            }
+        }
         execv(argv[0], argv);
         _exit(1);
     } else if (pid < 0) {
@@ -675,6 +1128,33 @@ static void kh_launch_window_modules(Elem *window, const char *house_root, const
     }
 }
 
+/* REAL, NEW 2026-10-08 - element-pool overflow counter. elem_new() has
+ * always returned NULL at MAX_ELEMS; nothing counted it, so a window that
+ * projected more rows than the pool could hold just rendered fewer, with no
+ * trace. Set here, reported in kh_write_ascii_frame() (the surface we
+ * already read when debugging) and on stderr. Zero behavior change. */
+static int g_pool_overflow_count = 0;
+/* CHILDREN-CAP drops (2026-10-12): see the append site in parse_element().
+ * Zero behaviour change - the drop itself is exactly as before (the
+ * child is not appended); this only makes it countable. */
+static int g_children_dropped = 0;
+static int g_vars_dropped = 0;
+/* repeat-count clamps (2026-10-08): same visibility rule - a window that
+ * silently rendered fewer rows than it asked for looked identical to one
+ * that rendered all of them. */
+static int g_repeat_clamped = 0;
+static int g_repeat_clamp_last = 0;
+/* REPEAT EXPANSION BUFFER (2026-10-12): set by kh_expand_repeats() when it
+ * runs out of room mid-template. See the self-growing rcap block in
+ * parse_chtpm() for the measurement that made this necessary: the browser
+ * published 682 content rows and built 169, with the pool at 231/1024, and
+ * the buffer was the reason - silently. */
+static int g_repeat_buf_full = 0;
+/* how many times a bigger buffer was needed and got it, and how many times
+ * even rcap_max was not enough (the only remaining truncation) */
+static int g_repeat_grown = 0;
+static int g_repeat_still_short = 0;
+
 static Elem *elem_new(const char *tag) {
     /* 2026-09-11 - bumps whichever pool g_elem_pool_target/
      * g_elem_n_target currently point at. Both default to g_pool/
@@ -684,8 +1164,42 @@ static Elem *elem_new(const char *tag) {
      * kh_parse_into_scratch() (the incremental path's own candidate
      * parse) retargets these, briefly, around its one parse_chtpm()
      * call - see that function's own comment. */
-    if (*g_elem_n_target >= MAX_ELEMS) return NULL;
+    if (*g_elem_n_target >= MAX_ELEMS) {
+        /* REAL FIX 2026-10-08 - the pool overflow was SILENT. Returning
+         * NULL with no record anywhere meant a window that projected more
+         * rows than the pool could hold simply rendered fewer of them with
+         * nothing to indicate why. That is how the network browser ended
+         * up showing a blank content pane while its ui.txt cheerfully
+         * reported content_count=1440 (see
+         * NETWORK-BROWSER-RENDER-ROADMAP milestone 10).
+         *
+         * Count it here and say so out loud in kh_write_ascii_frame() and
+         * on stderr. No behaviour change otherwise: the NULL return, and
+         * therefore every window's handling of it, is exactly as before -
+         * this only makes the drop observable instead of invisible. */
+        g_pool_overflow_count++;
+        return NULL;
+    }
     Elem *e = &g_elem_pool_target[(*g_elem_n_target)++];
+    memset(e, 0, sizeof(*e));
+    snprintf(e->tag, sizeof(e->tag), "%s", tag);
+    return e;
+}
+
+/* REAL BUG FIX 2026-08-26 (live user report: "all visual from common-
+ * events disappears... after show-choices has been open a while") -
+ * elem_new()'s single shared g_pool[MAX_ELEMS] never recycles slots.
+ * Dynamic, frequently-rebuilt UI content (command lists, sidebar items)
+ * must NOT consume that shared pool on every rebuild, or a long enough
+ * real session exhausts it and the affected panel silently goes blank
+ * (elem_new() returns NULL, guarded call sites just skip adding
+ * content). Fix: give each frequently-rebuilt list its OWN small,
+ * fixed, NEVER-freed array of real Elem structs (declared separately
+ * from g_pool, sized generously for realistic use), and reuse the SAME
+ * struct instances every rebuild instead of allocating fresh ones. */
+static Elem *reusable_slot(Elem *slots, int max_slots, int index, const char *tag) {
+    if (index < 0 || index >= max_slots) return NULL;
+    Elem *e = &slots[index];
     memset(e, 0, sizeof(*e));
     snprintf(e->tag, sizeof(e->tag), "%s", tag);
     return e;
@@ -820,6 +1334,36 @@ static void apply_attr(Elem *e, const char *name, const char *val) {
         snprintf(decoded, sizeof(decoded), "%s", val);
         decode_entities(decoded);
         snprintf(e->label, sizeof(e->label), "%s", decoded);
+    } else if (strcmp(name, "segments") == 0) {
+        /* REAL, NEW 2026-10-08 (inline clickable spans, phase 2 step 1) -
+         * optional inline segment payload. Additive: an element without
+         * this attribute keeps segments="" and draws from `label` exactly
+         * as before, so every existing window is byte-identical.
+         *
+         * Entities are decoded like label= above, but the \x1E/\x1F
+         * delimiters are NOT - they are structural, not text, and no
+         * label can contain either after uisan(). */
+        char decoded[sizeof(e->segments)];
+        snprintf(decoded, sizeof(decoded), "%s", val);
+        decode_entities(decoded);
+        snprintf(e->segments, sizeof(e->segments), "%s", decoded);
+    } else if (strcmp(name, "cells") == 0) {
+        /* INLINE TABLE COLUMNS (2026-10-09): positional cell payload,
+         * same additive contract as segments= above (empty by default,
+         * entities decoded, delimiters structural). */
+        char decoded[sizeof(e->cells)];
+        snprintf(decoded, sizeof(decoded), "%s", val);
+        decode_entities(decoded);
+        snprintf(e->cells, sizeof(e->cells), "%s", decoded);
+    } else if (strcmp(name, "ccounts") == 0) {
+        /* TABLE COMPUTED WIDTHS (2026-10-11): "n0,n1,..." column
+         * maxima. Digits and commas need no entity games, but run the
+         * same decode for uniformity; anything unparseable falls back
+         * at draw time, never here. */
+        char decoded[sizeof(e->ccounts)];
+        snprintf(decoded, sizeof(decoded), "%s", val);
+        decode_entities(decoded);
+        snprintf(e->ccounts, sizeof(e->ccounts), "%s", decoded);
     } else if (strcmp(name, "action") == 0 || strcmp(name, "onClick") == 0 || strcmp(name, "onclick") == 0) {
         /* REAL FIX 2026-08-25 (Stage 2 palettes migration, direct live
          * report: "no emojis just blank glyph... no navs"). This parser
@@ -893,6 +1437,12 @@ static void apply_attr(Elem *e, const char *name, const char *val) {
         snprintf(decoded, sizeof(decoded), "%s", val);
         decode_entities(decoded);
         snprintf(e->backspace_action, sizeof(e->backspace_action), "%s", decoded);
+    } else if (strcmp(name, "confirm") == 0) {
+        /* 2026-10-06 - see Elem's confirm field comment (khtpm_render_core.c): popup text shown before backspace_action runs. */
+        char decoded[sizeof(e->confirm)];
+        snprintf(decoded, sizeof(decoded), "%s", val);
+        decode_entities(decoded);
+        snprintf(e->confirm, sizeof(e->confirm), "%s", decoded);
     } else if (strcmp(name, "relay") == 0) {
         /* REAL, NEW 2026-09-04 - generic "Interact Mode" capability,
          * ported from pc-hq's own hand-rolled run_pchq_board_mode()
@@ -995,13 +1545,224 @@ static void apply_attr(Elem *e, const char *name, const char *val) {
     }
 }
 
+
+/* ================= GATED ELEMENTS COST NO POOL SLOT (2026-10-12) =============
+ *
+ * The parser used to allocate an element from the pool FIRST and drop it
+ * afterwards, when show="" / "0" / "false" said so. That is free for a
+ * handful of gated widgets and ruinous for a template that gates a whole
+ * ROW of alternatives per row: network-browser-hq.xhtpm's content
+ * <repeat> emits one element per content KIND per row (ct cx cr cd cl ci
+ * cb ck cs tr li dl ds h1..h6 tw cf cm cv pp pa - 24 of them), exactly one
+ * of which is ever visible. So a 124-paragraph article asked the pool for
+ * 2976 elements and got 1024, and the article was cut at row 37 with a
+ * single "[WARN] element pool overflow" line to explain it.
+ *
+ * Measured before this change (124-paragraph local article):
+ *   [POOL] elements 1024/1024, overflow WARN, 37 of 124 content rows in
+ *   the tree, ui.txt cheerfully reporting content_count=124.
+ *
+ * So the gate is now evaluated BEFORE the allocation. A gated element and
+ * its whole subtree are skipped by pointer arithmetic, costing zero pool
+ * slots and zero tree nodes. This is the difference between "the browser
+ * can show ~40 paragraphs" and "the pool is not the browser's limit any
+ * more" - and it costs nothing at all in memory, which raising MAX_ELEMS
+ * would not have (Elem is ~29 KB, and the process RSS proves it: 56 MB
+ * resident for a 30 MB pool + a second 30 MB index array).
+ *
+ * HONEST SCOPE. Three things this deliberately does NOT do:
+ *  - it does not change WHAT shows. Same gate, same three falsy values,
+ *    same order of attribute application.
+ *  - it does not skip the window-level attributes. apply_attr() has two
+ *    window-wide side effects (drop_action, drop_highlight) that are not
+ *    per-element state; a gated element carrying one of those still gets
+ *    it applied (scan_window_attrs), so nothing observable is lost.
+ *  - the scanner FAILS OPEN. If the peek cannot read a tag with full
+ *    confidence - unterminated quote, no '>' before the end of the buffer,
+ *    anything it does not recognise - it reports "no gate here" and the
+ *    ordinary path runs and allocates as before. A gate is only ever
+ *    honoured when the tag was read cleanly. Guessing wrong in the
+ *    dropping direction would silently delete a visible row, which is the
+ *    one failure mode a parser may not have. */
+
+/* Read one attribute value out of a tag, respecting quotes. Mirrors
+ * parse_attr_value()'s contract for the shapes templates actually use.
+ * Returns the position after the value, or NULL if the tag ends first. */
+static const char *peek_attr_value(const char *p, char *out, size_t outsz) {
+    if (out && outsz) out[0] = '\0';
+    if (*p != '=') return NULL;
+    p++;
+    if (*p == '"' || *p == '\'') {
+        char q = *p++;
+        const char *e = p;
+        while (*e && *e != q) e++;
+        if (*e != q) return NULL;              /* unterminated: fail open */
+        if (out && outsz) {
+            size_t n = (size_t)(e - p);
+            if (n >= outsz) return NULL;       /* too long to trust: fail open */
+            memcpy(out, p, n);
+            out[n] = '\0';
+        }
+        return e + 1;
+    }
+    const char *s = p;
+    while (*p && !isspace((unsigned char)*p) && *p != '>' && *p != '/') p++;
+    if (out && outsz) {
+        size_t n = (size_t)(p - s);
+        if (n >= outsz) return NULL;
+        memcpy(out, s, n);
+        out[n] = '\0';
+    }
+    return p;
+}
+
+/* Is the tag at `p` (just after its tag name) gated off? Returns 1 only
+ * when a show= attribute was READ CLEANLY and its value is falsy. */
+static int peek_tag_gated(const char *p) {
+    for (;;) {
+        while (*p && isspace((unsigned char)*p)) p++;
+        if (*p == '/' && p[1] == '>') return 0;
+        if (*p == '>') return 0;
+        if (!*p) return 0;
+        char attr[32]; size_t an = 0;
+        const char *name = p;
+        while (*p && *p != '=' && !isspace((unsigned char)*p) && *p != '>' && *p != '/') {
+            if (an + 1 < sizeof(attr)) attr[an++] = *p;
+            p++;
+        }
+        attr[an] = '\0';
+        (void)name;
+        while (*p && isspace((unsigned char)*p)) p++;
+        if (*p != '=') continue;              /* valueless attribute */
+        char val[16384];
+        const char *after = peek_attr_value(p, val, sizeof(val));
+        if (!after) return 0;                 /* fail open */
+        p = after;
+        if (strcmp(attr, "show") == 0)
+            return (val[0] == '\0' || strcmp(val, "0") == 0 || strcmp(val, "false") == 0);
+    }
+}
+
+/* Apply ONLY the two window-level attributes of a tag we are about to
+ * skip (see the honesty note above). Same decode path apply_attr() uses,
+ * so drop_action behaves identically whether or not its element shows. */
+static void scan_window_attrs(const char *p) {
+    for (;;) {
+        while (*p && isspace((unsigned char)*p)) p++;
+        if (*p == '>' || (!*p) || (*p == '/' && p[1] == '>')) return;
+        char attr[32]; size_t an = 0;
+        while (*p && *p != '=' && !isspace((unsigned char)*p) && *p != '>' && *p != '/') {
+            if (an + 1 < sizeof(attr)) attr[an++] = *p;
+            p++;
+        }
+        attr[an] = '\0';
+        while (*p && isspace((unsigned char)*p)) p++;
+        if (*p != '=') continue;
+        char val[16384];
+        const char *after = peek_attr_value(p, val, sizeof(val));
+        if (!after) return;
+        p = after;
+        if (strcmp(attr, "drop_action") == 0) {
+            char decoded[sizeof(g_drop_action)];
+            snprintf(decoded, sizeof(decoded), "%s", val);
+            decode_entities(decoded);
+            snprintf(g_drop_action, sizeof(g_drop_action), "%s", decoded);
+        } else if (strcmp(attr, "drop_highlight") == 0) {
+            snprintf(g_drop_highlight_color, sizeof(g_drop_highlight_color),
+                     "%s", val[0] ? val : "#88ff66");
+        }
+    }
+}
+
+/* Advance past a whole element, including children, without building
+ * anything. `p` points just after the tag name of the opening tag. The
+ * same comment/doctype rules parse_element() uses, so a gated subtree
+ * containing a comment or a doctype cannot desynchronise the depth
+ * count. Returns the position after the matching close tag, or at the
+ * end of the buffer if the element is never closed. */
+static const char *skip_subtree(const char *p) {
+    /* The OPENING tag first, and its self-closing form matters more than
+     * it looks: a gated <text .../> has no close tag, so a depth counter
+     * that starts at 1 runs off the end of the document and swallows
+     * every sibling after it. Found live the moment this landed - the
+     * browser's content <repeat> is nothing but gated self-closing
+     * elements, and the whole content pane came back empty
+     * ([POOL] 31/1024, zero content rows) instead of 37. */
+    const char *gt = p;
+    int self_close = 0;
+    while (*gt && *gt != '>') {
+        if (*gt == '"' || *gt == '\'') {
+            char ch = *gt++;
+            while (*gt && *gt != ch) gt++;
+            if (!*gt) return gt;              /* unterminated quote */
+        }
+        if (*gt == '/') self_close = 1;
+        gt++;
+    }
+    if (*gt != '>') return gt ? gt : p + strlen(p);
+    if (self_close) return gt + 1;
+    p = gt + 1;
+    int depth = 1;
+    while (*p && depth > 0) {
+        if (p[0] == '<' && p[1] == '!') {
+            if (strncmp(p, "<!--", 4) == 0) {
+                const char *end = strstr(p, "-->");
+                p = end ? end + 3 : p + strlen(p);
+            } else {
+                const char *gt = strchr(p, '>');
+                p = gt ? gt + 1 : p + strlen(p);
+            }
+            continue;
+        }
+        if (p[0] == '<' && p[1] == '/') {
+            const char *end = strchr(p, '>');
+            p = end ? end + 1 : p + strlen(p);
+            depth--;
+            continue;
+        }
+        if (p[0] == '<') {
+            const char *q = p + 1;
+            while (*q && !isspace((unsigned char)*q) && *q != '>' && *q != '/') q++;
+            /* window-level attrs on nested tags are honoured too */
+            scan_window_attrs(q);
+            const char *gt = q;
+            while (*gt && *gt != '>') {
+                if (*gt == '"' || *gt == '\'') {
+                    char ch = *gt++;
+                    while (*gt && *gt != ch) gt++;
+                    if (!*gt) break;
+                }
+                gt++;
+            }
+            if (*gt != '>') return p + strlen(p);      /* unterminated tag */
+            int self_close = (gt > q && gt[-1] == '/');
+            p = gt + 1;
+            if (!self_close) depth++;
+            continue;
+        }
+        p++;
+    }
+    return p;
+}
+
 static const char *parse_element(const char *p, Elem *parent) {
     skip_ws(&p);
     if (*p != '<') return p;
     p++;
     if (*p == '!') {
-        const char *end = strstr(p, "-->");
-        return end ? end + 3 : p + strlen(p);
+        /* REAL FIX 2026-10-09 (root-caused live on a static span fixture
+         * that refused to open): only <!-- is a comment. Any other <!...
+         * declaration (DOCTYPE first among them) ends at its own '>' -
+         * scanning a doctype for --> eats the whole file whenever no
+         * HTML comment follows it, so nothing parses and the window
+         * fails to open. Zero real .xhtpm files use a doctype (verified
+         * by grep at fix time), so no existing window can change shape. */
+        if (strncmp(p, "!--", 3) == 0) {
+            const char *end = strstr(p, "-->");
+            return end ? end + 3 : p + strlen(p);
+        }
+        const char *gt = strchr(p, '>');
+        return gt ? gt + 1 : p + strlen(p);
     }
     char tag[32]; size_t tn = 0;
     while (*p && !isspace((unsigned char)*p) && *p != '>' && *p != '/') {
@@ -1009,6 +1770,14 @@ static const char *parse_element(const char *p, Elem *parent) {
         p++;
     }
     tag[tn] = '\0';
+    /* GATED ELEMENTS COST NO POOL SLOT (2026-10-12): decide BEFORE
+     * allocating - see the block comment above the peek_tag_gated()
+     * helpers for the measurement (37 of 124 rows reaching the tree) and
+     * for the three things this deliberately does not change. */
+    if (peek_tag_gated(p)) {
+        scan_window_attrs(p);
+        return skip_subtree(p);
+    }
     Elem *e = elem_new(tag);
     /* REAL BUG FIX 2026-09-11 (gdb-traced crash: a real, large loaded
      * page - 4chan's own /b/ front page, ~250+ real content rows,
@@ -1032,7 +1801,18 @@ static const char *parse_element(const char *p, Elem *parent) {
      * element up to this point is real and rendered normally. */
     if (!e) return p + strlen(p);
     e->parent = parent;
-    if (parent && parent->n_children < MAX_CHILDREN) parent->children[parent->n_children++] = e;
+    /* CHILDREN CAP (2026-10-12): the other half of the same truncation
+     * story, and it was completely silent - a parent at MAX_CHILDREN
+     * simply stopped taking children, with no counter anywhere. Found
+     * live the same day: after the gated-element fix freed the pool
+     * (231 of 1024 elements used, no overflow) the browser STILL showed
+     * only 169 of 682 published rows on a 1500-paragraph page. The pool
+     * was no longer the limiter; this was. Counted here so the mirror can
+     * say so - see g_children_dropped's line in kh_write_ascii_frame(). */
+    if (parent) {
+        if (parent->n_children < MAX_CHILDREN) parent->children[parent->n_children++] = e;
+        else g_children_dropped++;
+    }
 
     /* generic show="..." (CHTPM-ARCHITECTURE-FIX.md): with ${var} now
      * resolved at buffer level, a static template can gate a whole
@@ -1062,7 +1842,21 @@ static const char *parse_element(const char *p, Elem *parent) {
         }
         attr[an] = '\0';
         skip_ws(&p);
-        char val[1024] = "";
+        /* REAL FIX 2026-09-29, direct live report + real screenshot
+         * ("do u see how the message was cut off even tho there was
+         * plenty of space") - THE actual root cause, found after three
+         * wrong layers (co-lab-hai's own buffers, this file's KH_VAR_
+         * VALUE, khtpm_draw_core.c's shown_label copy - all real bugs,
+         * none of them this one): this is the GENERIC attribute-value
+         * parser, called for every attr= on every tag in every .xhtpm/
+         * .chtpm this house ever parses. By the time kh_substitute_vars()
+         * hands this function a fully-substituted content="PENDING
+         * (...): <long text>" string, THIS 1024-byte cap is what
+         * actually threw the tail away - upstream of the Elem tree
+         * entirely, so no draw-side or layout-side fix could ever have
+         * touched it. Matched to this session's own CH_LINE_BUF/
+         * KH_VAR_VALUE convention rather than guessing a new number. */
+        char val[16384] = "";
         if (*p == '=') { p++; parse_attr_value(&p, val, sizeof(val)); }
         if (attr[0]) {
             if (strcmp(attr, "show") == 0)
@@ -1129,12 +1923,34 @@ static const char *parse_element(const char *p, Elem *parent) {
  * makes every ${key} resolve to the empty string, matching tpmos
  * get_var()'s default. Only khtpm_core_render.+x consumes this - the
  * ~25 legacy chtpm_parser_pal.c apps keep their own substituter. */
-#define KH_MAX_VARS   2048  /* was 256 - a <repeat> grid emits 2+ vars/row; a
+#define KH_MAX_VARS   4096  /* was 256, then 2048 - a <repeat> grid emits 2+ vars/row; a
                              * 256-tile rmmv tileset alone is 512, and silent
                              * truncation in kh_set_var() made every count var
-                             * that landed after the overflow resolve to 0 */
+                             * that landed after the overflow resolve to 0.
+                             * 2026-10-07: network-browser projects full
+                             * articles now (664 rows x ~4.5 vars = ~3000) and
+                             * content_count sits at END of ui.txt, so the
+                             * overflow ate the count itself -> zero rows
+                             * rendered, blank pane. 4096 covers it; the real
+                             * fix is projection virtualization (follow-up),
+                             * not another doubling. */
 #define KH_VAR_NAME   64
-#define KH_VAR_VALUE  2048
+/* REAL FIX 2026-09-29, direct live report + real screenshot ("do u see
+ * how the message was cut off even tho there was plenty of space") -
+ * this is the ACTUAL root cause of a bug fought all night across
+ * several wrong layers (co-lab-hai's own pend_msg buffers, this file's
+ * layout-side wrap measurement, khtpm_draw_core.c's own draw-time
+ * shown_label copy) - every one of those was correctly processing an
+ * ALREADY-TRUNCATED value, because every single ${var} substitution
+ * house-wide is capped here, at var-LOAD time, before the template
+ * engine ever splices it into content=/label=/anything else. A ~2170-
+ * byte pend_msg was silently cut to 2048 the moment kh_load_vars() read
+ * it - no amount of fixing the draw or layout side downstream could
+ * ever have found this, since the data was already gone by then.
+ * Bumped to match this session's own CH_LINE_BUF convention
+ * (co-lab-hai's message-pipeline fix, same night) - one real, generic,
+ * house-wide fix instead of three separate wrong ones. */
+#define KH_VAR_VALUE  16384
 typedef struct { char name[KH_VAR_NAME]; char value[KH_VAR_VALUE]; } KhVar;
 static KhVar g_kh_vars[KH_MAX_VARS];
 static int g_kh_nvars = 0;
@@ -1203,6 +2019,8 @@ static unsigned long kh_file_hash(const char *path) {
     return h ? h : 1;
 }
 
+static int g_win_x, g_win_y; /* fwd - real definition/initializer below; kh_get_var() (here) needs ${WIN_X}/${WIN_Y} before that point in the file */
+
 static const char *kh_get_var(const char *name) {
     /* built-ins so a static template can name house-relative paths in
      * an action= without the manager having to bake in an absolute
@@ -1210,6 +2028,32 @@ static const char *kh_get_var(const char *name) {
      * (what the renderer passes as $1 to every action anyway). */
     if (strcmp(name, "HOUSE") == 0) return g_house_root;
     if (strcmp(name, "PKG") == 0)   return g_package_dir;
+    /* ${WIN_X}/${WIN_Y} = this window's own real, currently-launched
+     * screen position - REAL FIX 2026-09-24, direct live report ("the
+     * act button opens new window in entirely wrong location. it
+     * should open in same position as last window"). Lets a static
+     * template pass ITS OWN real position on to a script that launches
+     * a follow-on window (e.g. Act's open_entity_act.sh), matching
+     * this exact same real x/y this file already threads through as
+     * argv[3]/argv[4] for the "opens by her actual position" context-
+     * menu fix (see launch_khtpm_menu()'s own header comment,
+     * 2026-08-16) - same contract, reused, not a new one. Resolved at
+     * template-parse time (kh_substitute_vars() runs once over the raw
+     * .chtpm text before the Elem tree is built), so it reflects this
+     * window's position as of its last (re)parse - correct for the
+     * common case (click Act shortly after the menu opens, no drag in
+     * between); a drag with no reparse since won't be picked up until
+     * the reason to reparse the following note. */
+    if (strcmp(name, "WIN_X") == 0) {
+        static char kh_winx_buf[16];
+        snprintf(kh_winx_buf, sizeof(kh_winx_buf), "%d", g_win_x);
+        return kh_winx_buf;
+    }
+    if (strcmp(name, "WIN_Y") == 0) {
+        static char kh_winy_buf[16];
+        snprintf(kh_winy_buf, sizeof(kh_winy_buf), "%d", g_win_y);
+        return kh_winy_buf;
+    }
     /* ${PID} = this renderer process's own pid - the id the frame dump
      * (entity_menu_frame_<pid>.txt) and the agent history injector
      * (entity_menu_history/<pid>.txt) are keyed by. Lets a static
@@ -1220,6 +2064,12 @@ static const char *kh_get_var(const char *name) {
         static char kh_pidbuf[16];
         snprintf(kh_pidbuf, sizeof(kh_pidbuf), "%d", (int)getpid());
         return kh_pidbuf;
+    }
+    /* ${PID4} = the LAST FOUR digits of that pid, zero-padded (D167, owner 2026-11-28: the strip cell next to the % is supposed to show only the last 4; a 6 or 7 digit pid wrapped inside the cell and pushed the % out of sight). Same shape as the entity window ident (g_entity_ident uses getpid() % 10000). ${PID} stays the full pid for anything that needs the real one. */
+    if (strcmp(name, "PID4") == 0) {
+        static char kh_pid4buf[8];
+        snprintf(kh_pid4buf, sizeof(kh_pid4buf), "%04d", (int)getpid() % 10000);
+        return kh_pid4buf;
     }
     if (strcmp(name, "ARG3") == 0) return g_arg3_dir;
     for (int i = 0; i < g_kh_nvars; i++)
@@ -1234,7 +2084,16 @@ static void kh_set_var(const char *name, const char *value) {
             return;
         }
     }
-    if (g_kh_nvars >= KH_MAX_VARS) return;
+    if (g_kh_nvars >= KH_MAX_VARS) {
+        /* REAL FIX 2026-10-08 - THIS is the cap that actually bit us. A
+         * 1502-row page projects ~4500 c_* vars; KH_MAX_VARS is 4096, so
+         * kh_set_var() dropped the overflow - including content_count,
+         * which the manager writes LAST. The repeat then bound an empty
+         * count and the content pane went blank while ui.txt still said
+         * content_count=1502. Count it so the frame says so. */
+        g_vars_dropped++;
+        return;
+    }
     snprintf(g_kh_vars[g_kh_nvars].name, KH_VAR_NAME, "%s", name);
     snprintf(g_kh_vars[g_kh_nvars].value, KH_VAR_VALUE, "%s", value);
     g_kh_nvars++;
@@ -1260,6 +2119,44 @@ static void kh_load_vars(const char *path) {
         *ke = '\0';
         char *val = eq + 1;
         while (*val == ' ' || *val == '\t') val++;
+        /* REAL, NEW 2026-10-08 - quoted values are LITERAL.
+         *
+         * The trim above is load-bearing for every existing window: managers
+         * write `key= value` with a habitually padded space and have always
+         * meant "value". So removing it outright to preserve leading
+         * indentation would shift content in every other window in the house.
+         *
+         * Instead a value wrapped in double quotes opts OUT of trimming:
+         *   key="    indented"   -> the four spaces are the value
+         *   key=   indented      -> trimmed, exactly as before
+         *
+         * Measured before changing this: zero values in any *_ui.txt or
+         * *.state.txt in the house begin with a double quote, so no
+         * existing producer can be affected - the convention is purely
+         * additive. Callers that need real leading whitespace (the
+         * network browser's <pre> CODE rows) quote and get it.
+         *
+         * Only the outer pair is stripped; interior quotes and all other
+         * whitespace are left exactly as written. */
+        size_t vlen = strlen(val);
+        if (vlen >= 2 && val[0] == '"' && val[vlen - 1] == '"') {
+            val[vlen - 1] = '\0';
+            val++;
+            /* A literal quote inside the quoted value is written backslash-escaped
+             * by the producer, so a value that is ITSELF exactly "foo" does
+             * not get its quotes stripped as if they were the delimiters.
+             * Backslash is deliberately NOT collapsed here: kh_substitute_vars
+             * is what turns <backslash><backslash>n into a real line break,
+             * and collapsing it in the loader would make a real newline
+             * unreachable while a literal backslash-n in a code string would
+             * still be indistinguishable from it. */
+            char *w = val;
+            for (char *r = val; *r; r++) {
+                if (*r == '\\' && r[1] == '"') r++;
+                *w++ = *r;
+            }
+            *w = '\0';
+        }
         if (s[0]) kh_set_var(s, val);
     }
     fclose(f);
@@ -1270,6 +2167,24 @@ static void kh_load_vars(const char *path) {
  * once, then appends each. */
 static void kh_load_vars_multi(const char *paths) {
     g_kh_nvars = 0;
+    /* REAL FIX 2026-10-09 (same cumulative-counter class as the 2026-10-08
+     * truncation fix, one layer up): this runs on EVERY idle tick as well
+     * as at reparse, so a vars_dropped counter reset only at reparse
+     * accumulated one bulk load's drops per tick for any window over the
+     * table cap - the count grew forever while the content never changed.
+     * Reset per LOAD, next to the table clear: the count describes this
+     * load (stable across identical ticks), and the reparse-site publish
+     * of render_warn reads a truthful number. Ad-hoc kh_set_var() calls
+     * outside loads can still only bump it upward (conservative). */
+    g_vars_dropped = 0;
+    if (g_house_root[0]) {      /* the load guard vars (load_label / load_ok / load_warn) for every window; this runs every idle tick, so the file is re-read only when its marker (load_changed.txt) grew; the window's own files below override */
+        static long s_ld_marker = -2; static char s_ld_label[96], s_ld_ok[4], s_ld_warn[4]; char lm[PATH_BUF]; struct stat lst;
+        snprintf(lm, sizeof(lm), "%s/#.desktop/load_changed.txt", g_house_root);
+        long msz = stat(lm, &lst) == 0 ? (long)lst.st_size : -1;
+        if (msz != s_ld_marker) { s_ld_marker = msz; int nb = g_kh_nvars; char lp[PATH_BUF]; snprintf(lp, sizeof(lp), "%s/#.desktop/load_state.txt", g_house_root); kh_load_vars(lp);
+            snprintf(s_ld_label, sizeof(s_ld_label), "%s", kh_get_var("load_label")); snprintf(s_ld_ok, sizeof(s_ld_ok), "%s", kh_get_var("load_ok")); snprintf(s_ld_warn, sizeof(s_ld_warn), "%s", kh_get_var("load_warn")); g_kh_nvars = nb; }
+        if (s_ld_label[0]) { kh_set_var("load_label", s_ld_label); kh_set_var("load_ok", s_ld_ok); kh_set_var("load_warn", s_ld_warn); }
+    }
     if (!paths || !paths[0]) return;
     char work[PATH_BUF * 4];
     snprintf(work, sizeof(work), "%s", paths);
@@ -1390,7 +2305,22 @@ static void kh_substitute_vars(const char *src, char *dst, size_t max_len) {
                 memcpy(name, p + 2, n); name[n] = '\0';
                 const char *v = kh_get_var(name);
                 while (*v && o < end) {
-                    if (v[0] == '\\' && v[1] == 'n') { kh_sv_emit(&o, end, '\n', 0); v += 2; }
+                    /* REAL FIX 2026-10-08 - `\n` inside a substituted
+                     * value used to become a REAL newline, silently. Any
+                     * label carrying a literal backslash-n was split into
+                     * two rows: the network browser's `<pre>` blocks lose
+                     * every `printf("...\n")` line, and the second half is
+                     * dropped as a malformed frame line. Live proof:
+                     * a plain paragraph "alpha \n omega" rendered as
+                     * "alpha" and nothing else.
+                     *
+                     * A newline is still available, but only via the
+                     * form that cannot collide with real content: a
+                     * QUOTED var value (kh_load_vars) may spell a line
+                     * break as the two characters <backslash><backslash>n.
+                     * An unquoted value - every value in the house today -
+                     * passes through byte for byte. */
+                    if (v[0] == '\\' && v[1] == '\\' && v[2] == 'n') { kh_sv_emit(&o, end, '\n', 0); v += 3; }
                     else kh_sv_emit(&o, end, *v++, in_attr_quote);
                 }
                 p = close + 1;
@@ -1510,7 +2440,18 @@ static void kh_expand_repeats(const char *src, char *dst, size_t cap) {
                     }
                 }
                 if (count < 0) count = 0;
-                if (count > KH_REPEAT_MAX) count = KH_REPEAT_MAX;
+                /* REAL FIX 2026-10-08 - report the clamp instead of
+                 * applying it silently. This, not the element pool, is what
+                 * actually truncated the network browser: a repeat asked for
+                 * 1502 iterations, got KH_REPEAT_MAX, and the window simply
+                 * rendered fewer rows with no indication anywhere. Same shape
+                 * as the elem_new() NULL below - the drop is the bug, not the
+                 * cap, and it must be visible. */
+                if (count > KH_REPEAT_MAX) {
+                    g_repeat_clamped++;
+                    g_repeat_clamp_last = count - KH_REPEAT_MAX;
+                    count = KH_REPEAT_MAX;
+                }
                 const char *body = gt + 1;
                 size_t blen = (size_t)(close - body);
                 for (int i = 0; i < count && o < oend; i++)
@@ -1522,6 +2463,12 @@ static void kh_expand_repeats(const char *src, char *dst, size_t cap) {
         *o++ = *p++;
     }
     *o = '\0';
+    /* Ran out of room with input left: the template was TRUNCATED, not
+     * finished. Said out loud rather than assumed - the caller retries
+     * with a bigger buffer and only accepts a short result at its own
+     * ceiling. Found live 2026-10-12: this loop stopped emitting after
+     * ~169 of 682 published content rows with nothing saying so. */
+    if (*p) g_repeat_buf_full = 1;
 }
 
 /* expand nested <repeat> (pages -> commands, ...): run kh_expand_repeats
@@ -1532,12 +2479,145 @@ static void kh_expand_repeats(const char *src, char *dst, size_t cap) {
  * (either `a` or `b`), NUL-terminated. */
 static char *kh_expand_repeats_all(char *a, char *b, size_t cap) {
     char *src = a, *dst = b;
+    /* A pass that filled its buffer leaves the flag set, and no later pass
+     * can undo that - so OR it across the ping-pong and hand the caller a
+     * truthful answer for the WHOLE expansion, not just the last pass. */
+    int full = 0;
     for (int pass = 0; pass < 5; pass++) {
-        if (!strstr(src, "<repeat")) return src;
+        if (!strstr(src, "<repeat")) { g_repeat_buf_full = full; return src; }
+        g_repeat_buf_full = 0;
         kh_expand_repeats(src, dst, cap);
+        full |= g_repeat_buf_full;
         char *t = src; src = dst; dst = t;
     }
+    g_repeat_buf_full = full;
     return src;
+}
+
+/* <overlay src="..."/> (IN-GAME-LAYOUTS-PLAN.md 4a, phase 0 step 2): splice a layout fragment into the host's
+ * template text BEFORE the ${var}/<repeat> pipeline, so the fragment is parsed, laid out, nav-numbered and
+ * reparsed exactly like the host's own elements (it IS part of the host's tree - it clips to the host and
+ * minimizes with it). src: absolute, or house-relative when it starts with @ # & , else relative to the
+ * package dir. Up to 4 nesting passes. g_frag_paths lists the files used, space separated, so
+ * kh_watch_hash() reparses live when a fragment file changes. A missing file splices nothing (breadcrumb). */
+static char g_frag_paths[PATH_BUF * 2] = "";
+
+static unsigned long kh_watch_hash(void) {
+    unsigned long h = kh_files_hash(g_vars_path), f = kh_files_hash(g_frag_paths);
+    return (h ^ (f * 31UL)) ? (h ^ (f * 31UL)) : 1;
+}
+
+/* inner="page" mode (IN-GAME-LAYOUTS-PLAN.md, context menus): take a whole menu file (<window><page>...</page>
+ * </window>, e.g. the pc-hq generated ctx-menu.xhtpm or a desk entity's menu.chtpm) and keep only the children of
+ * its <page>, so the existing menu files are reused unchanged. Chrome adaptations: the first <text> becomes the
+ * title bar (class ov-title, unless it has a class), a Close row (action="CLOSE") is dropped (the chrome x does
+ * that), and an <item> with no class gets class ov-row. Returns a malloc'd string; frees nothing of the input. */
+static char *kh_overlay_menu_inner(const char *frag) {
+    const char *a = strstr(frag, "<page");
+    const char *b = strstr(frag, "</page>");
+    if (!a || !b) return strdup(frag);
+    a = strchr(a, '>');
+    if (!a || a >= b) return strdup(frag);
+    a++;
+    size_t n = (size_t)(b - a);
+    char *out = malloc(n * 2 + 256);
+    if (!out) return NULL;
+    size_t o = 0;
+    int title_done = 0;
+    const char *p = a, *end = b;
+    while (p < end) {
+        if (!strncmp(p, "<item", 5) || !strncmp(p, "<text", 5)) {
+            int is_item = !strncmp(p, "<item", 5);
+            const char *close = p;
+            while (close < end && !(close[0] == '/' && close[1] == '>') ) close++;
+            if (close >= end) { out[o++] = *p++; continue; }
+            close += 2;
+            size_t tl = (size_t)(close - p);
+            char *tag = malloc(tl + 1); memcpy(tag, p, tl); tag[tl] = '\0';
+            int has_class = strstr(tag, " class=\"") != NULL;
+            if (is_item && strstr(tag, "action=\"CLOSE\"")) { free(tag); p = close; continue; }
+            if (is_item) {
+                memcpy(out + o, "<item", 5); o += 5;
+                if (!has_class) { const char *c = " class=\"ov-row theme-2\""; size_t cl = strlen(c); memcpy(out + o, c, cl); o += cl; }
+                memcpy(out + o, tag + 5, tl - 5); o += tl - 5;
+            } else {
+                memcpy(out + o, "<text", 5); o += 5;
+                if (!title_done && !has_class) { const char *c = " class=\"ov-title theme-3\""; size_t cl = strlen(c); memcpy(out + o, c, cl); o += cl; }
+                title_done = 1;
+                memcpy(out + o, tag + 5, tl - 5); o += tl - 5;
+            }
+            free(tag); p = close; continue;
+        }
+        out[o++] = *p++;
+    }
+    out[o] = '\0';
+    return out;
+}
+
+static char *kh_splice_overlays(char *buf) {
+    for (int pass = 0; pass < 4; pass++) {
+        char *tag = strstr(buf, "<overlay");
+        int did = 0;
+        while (tag) {
+            /* only a real tag: "<overlay" + whitespace and a src="..." before the tag's own '>' (prose such as a
+             * comment mentioning <overlay src> is skipped, not mistaken for one) */
+            {
+                char *tg = strchr(tag, '>');
+                char *sq = strstr(tag, "src=\"");
+                if (!(tag[8] == ' ' || tag[8] == '\n' || tag[8] == '\t') || !tg || !sq || sq > tg) {
+                    tag = strstr(tag + 8, "<overlay");
+                    continue;
+                }
+            }
+            char *end = strstr(tag, "/>");
+            char *close_tag = NULL;
+            if (!end) break;
+            char *gt = strchr(tag, '>');
+            if (gt && gt < end) { /* <overlay ...></overlay> form */
+                close_tag = strstr(gt, "</overlay>");
+                if (!close_tag) break;
+                end = close_tag + strlen("</overlay>") - 2; /* so end+2 is past the tag */
+            }
+            char src[PATH_BUF] = "";
+            char *sp = strstr(tag, "src=\"");
+            if (sp && sp < end) {
+                sp += 5;
+                size_t n = 0;
+                while (*sp && *sp != '"' && n + 1 < sizeof(src)) src[n++] = *sp++;
+                src[n] = '\0';
+            }
+            int inner_page = 0;
+            { char *ip = strstr(tag, "inner=\"page\""); if (ip && ip < end) inner_page = 1; }
+            char full[PATH_BUF] = "", *frag = NULL;
+            if (src[0] == '/') snprintf(full, sizeof(full), "%s", src);
+            else if ((src[0] == '@' || src[0] == '#' || src[0] == '&') && g_house_root[0])
+                snprintf(full, sizeof(full), "%s/%s", g_house_root, src);
+            else if (src[0]) snprintf(full, sizeof(full), "%s/%s", g_package_dir[0] ? g_package_dir : ".", src);
+            if (full[0]) {
+                FILE *ff = fopen(full, "r");
+                if (ff) {
+                    fseek(ff, 0, SEEK_END); long fs = ftell(ff); fseek(ff, 0, SEEK_SET);
+                    frag = malloc((size_t)fs + 1);
+                    if (frag) { size_t r = fread(frag, 1, (size_t)fs, ff); frag[r] = '\0'; }
+                    fclose(ff);
+                    if (frag && inner_page) { char *inn = kh_overlay_menu_inner(frag); free(frag); frag = inn; }
+                    size_t cur = strlen(g_frag_paths);
+                    if (!strstr(g_frag_paths, full) && cur + strlen(full) + 2 < sizeof(g_frag_paths))
+                        snprintf(g_frag_paths + cur, sizeof(g_frag_paths) - cur, "%s%s", cur ? " " : "", full);
+                } else fprintf(stderr, "khtpm overlay: cannot read src=%s\n", full);
+            }
+            size_t head = (size_t)(tag - buf), tail_off = (size_t)(end + 2 - buf);
+            size_t fl = frag ? strlen(frag) : 0, tl = strlen(buf + tail_off);
+            char *nb = malloc(head + fl + tl + 1);
+            if (!nb) { free(frag); return buf; }
+            memcpy(nb, buf, head); if (fl) memcpy(nb + head, frag, fl);
+            memcpy(nb + head + fl, buf + tail_off, tl + 1);
+            free(frag); free(buf); buf = nb; did = 1;
+            tag = strstr(buf + head + fl, "<overlay");
+        }
+        if (!did) break;
+    }
+    return buf;
 }
 
 static Elem *parse_chtpm(const char *path) {
@@ -1552,6 +2632,8 @@ static Elem *parse_chtpm(const char *path) {
     size_t rd = fread(buf, 1, (size_t)sz, f);
     buf[rd] = '\0';
     fclose(f);
+    g_frag_paths[0] = '\0';
+    if (strstr(buf, "<overlay")) buf = kh_splice_overlays(buf);
 
     /* static-template pipeline (CHTPM-ARCHITECTURE-FIX.md): load the
      * state file, expand <repeat> blocks, then substitute ${var}. All
@@ -1570,23 +2652,90 @@ static Elem *parse_chtpm(const char *path) {
             snprintf(g_vars_path + l, sizeof(g_vars_path) - l,
                      "%s%s", l ? " " : "", g_extra_vars_path);
         }
-        if (g_vars_path[0]) g_vars_hash = kh_files_hash(g_vars_path);
+        if (g_vars_path[0]) g_vars_hash = kh_watch_hash();
         kh_load_vars_multi(g_vars_path);
 
+        /* REAL, NEW 2026-10-08 - publish truncation as a VARIABLE, after
+         * the load so the table's own reset cannot wipe it. The counters go
+         * to the ascii frame dump, which is a debugging surface: only I read
+         * it. This makes the same fact bindable by any window that wants to
+         * tell the USER, e.g.
+         *     <text label="${render_warn}" show="${show_render_warn}"/>
+         *
+         * A window that never binds it is completely unaffected - an
+         * unread var costs one slot and changes nothing. */
+        {
+            char warn[512];
+            warn[0] = 0;
+            if (g_vars_dropped > 0)
+                snprintf(warn, sizeof(warn),
+                         "content truncated: %d value(s) did not fit the window's limit",
+                         g_vars_dropped);
+            else if (g_repeat_clamped > 0)
+                snprintf(warn, sizeof(warn),
+                         "content truncated: a list of %d rows did not fit the window's limit",
+                         g_repeat_clamp_last);
+            else if (g_pool_overflow_count > 0)
+                snprintf(warn, sizeof(warn),
+                         "content truncated: %d element(s) did not fit the window's limit",
+                         g_pool_overflow_count);
+            kh_set_var("render_warn", warn);
+            kh_set_var("show_render_warn", warn[0] ? "1" : "0");
+            /* per-frame counts: the WARN text is sticky until the cause
+             * clears, these always describe the current frame */
+            snprintf(warn, sizeof(warn), "%d", g_vars_dropped);
+            kh_set_var("render_vars_dropped", warn);
+        }
+
         if (strstr(buf, "<repeat")) {
-            /* Big enough for a full 256-row tile grid whose <repeat> body
-             * carries long ${…} paths (rmmv/emoji): each expanded row is
-             * ~250B pre-sub, ~600B post-sub. */
-            size_t rcap = (size_t)sz * 48 + (size_t)512 * 1024;
-            char *a = malloc(rcap), *b = malloc(rcap);
-            if (a && b) {
-                snprintf(a, rcap, "%s", buf);
-                char *fin = kh_expand_repeats_all(a, b, rcap);
-                free(buf);
-                buf = strdup(fin);
-                free(a); free(b);
+            /* REPEAT EXPANSION SELF-GROWS (2026-10-12).
+             *
+             * The size was a GUESS - "big enough for a full 256-row tile
+             * grid" - and kh_expand_repeats() simply stopped emitting when
+             * it ran out, silently. Measured live on a 1500-paragraph page:
+             * ui.txt published 682 content rows, the tree built 169, and
+             * the element pool was at 231/1024 (i.e. not the limiter). The
+             * browser template's <repeat> emits 24 alternatives per row, so
+             * 682 rows is ~1.5 MB of expanded template and the guess was
+             * under it.
+             *
+             * Now the expansion TELLS us when it ran out of room and the
+             * caller doubles rcap and does it again, up to a ceiling. The
+             * initial guess is based on strlen(buf) rather than the
+             * original file size, because buf may have grown since (overlay
+             * fragments are spliced in before this point) - so the guess is
+             * about the text actually being expanded.
+             *
+             * A short result is accepted ONLY at the ceiling, and is
+             * counted as such; the common case costs exactly one extra
+             * expansion pass, only when the first one was too small. */
+            size_t base = strlen(buf);
+            size_t rcap = base * 48 + (size_t)512 * 1024;
+            const size_t rcap_max = (size_t)64 * 1024 * 1024;
+            char *orig = strdup(buf);
+            if (orig) {
+                for (int attempt = 0; attempt < 12; attempt++) {
+                    char *a = malloc(rcap), *b = malloc(rcap);
+                    if (!a || !b) { free(a); free(b); break; }
+                    memcpy(a, orig, base + 1);
+                    g_repeat_buf_full = 0;
+                    char *fin = kh_expand_repeats_all(a, b, rcap);
+                    int full = g_repeat_buf_full;
+                    if (!full || rcap >= rcap_max) {
+                        if (full) g_repeat_still_short++;
+                        else if (attempt > 0) g_repeat_grown++;
+                        free(buf);
+                        buf = strdup(fin);
+                        free(a); free(b);
+                        break;
+                    }
+                    free(a); free(b);
+                    rcap *= 2;
+                    if (rcap > rcap_max) rcap = rcap_max;
+                }
+                free(orig);
                 if (!buf) return NULL;
-            } else { free(a); free(b); }
+            }
         }
 
         size_t cap = strlen(buf) * 4 + 65536;
@@ -1776,6 +2925,23 @@ static int g_win_top_y = 90;   /* == WM_MANAGED_DRAG_MIN_Y (defined below) */
  * digit-jump is in khtpm_strip_parser.c / khtpm_taskbar_manager.c -
  * a separate fix if it regressed there too. */
 static int g_nav_digit_accum = 0;
+/* INLINE SPANS step 12 (dot-addressing, 2026-10-11): '.' arms link
+ * entry for the very next digit ("5.2" addresses row 5's link 2
+ * without entering the cursor first). One-shot and invisible: any
+ * non-digit key voids it (see handle_key's entry), a digit consumes
+ * it hit or miss, and clicks/reparse clear it with the anchor. Single
+ * digits only (1-9; walk covers longer rows). */
+static int g_seg_dot_armed = 0;
+/* Digits to echo next to the focus mark (nve_text, khtpm_nav_echo.c). Two
+ * sources feed the same box: a REAL key typed into this window lands in
+ * g_nav_digit_accum (found 2026-10-05 from the owner's report "not seeing the
+ * numbers": my relay test went through the manager's digit_buf, real keys do
+ * not), while digits injected through the manager's strip_history.txt show up
+ * as the nav_digits variable. Either one non-empty is shown. */
+static const char *kh_nav_echo_digits(char *buf, size_t n) {
+    if (g_nav_digit_accum > 0) { snprintf(buf, n, "%d", g_nav_digit_accum); return buf; }
+    return kh_get_var("nav_digits");
+}
 /* REAL, NEW 2026-09-03 (direct request: "make menu dropdown... work for
  * all layouts", after live-checking that piececraft-hq's own File/Desk
  * dropdown is hand-built, mode-specific C predating CENTROID_GOLD_STD,
@@ -1815,17 +2981,17 @@ static int g_headless;  /* fwd (real def near g_dump_and_exit) - referenced by t
 /* Every XUngrabKeyboard(dpy,...) in this file goes through here so a
  * --headless run (dpy == NULL) can't segfault Xlib on a NULL Display,
  * and so the call is a clean no-op before any display is open. */
-/* >0: an armed field's XGrabKeyboard lost a race to another client (a dock's
- * stale display-wide grab, a closing popup) and keeps retrying from
- * hq_idle_tick() until this CLOCK_MONOTONIC ms deadline - the old 5x5ms burst
- * gave up before anything could release it, leaving csv-hq's grid armed but
- * deaf (kh_focus_debug.log: "GRAB key=cell_ attempts=6 rc=1"). */
-static long long g_kbd_grab_retry_deadline_ms;
-static long long kh_mono_ms(void) {
-    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+static int g_grab_pending = 0;   /* an armed field wanted the keyboard but another client held it: retried each idle tick */
+static void kh_ungrab_kbd(void) { if (dpy) XUngrabKeyboard(dpy, CurrentTime); g_grab_pending = 0; }
+/* A dropdown's search field (a cli_io inside a dropdown-child group) starts EMPTY and disarmed every time the dropdown opens or closes:
+ * leftover text would keep filtering the list (a no-match query leaves nothing to click), and an armed field would keep the keyboard grab.
+ * Always re-saves, so a stale cli_io_state.txt value from an earlier run is wiped too. */
+static void kh_dd_search_reset(Elem *e) {
+    if (!e) return;
+    if (g_default_input_elem == e) { kh_set_default_input_elem(NULL); kh_ungrab_kbd(); }
+    e->input_buffer[0] = '\0'; e->cursor = 0; e->sel_anchor = 0;
+    default_cli_io_save(e);
 }
-static void kh_ungrab_kbd(void) { g_kbd_grab_retry_deadline_ms = 0; if (dpy) XUngrabKeyboard(dpy, CurrentTime); }
 /* 2026-09-11, CHTPM-INCREMENTAL-REPARSE-DESIGN.md §1 - parses `path`
  * into the SCRATCH pool (g_pool_next) instead of the live g_pool,
  * leaving g_window/every existing live pointer completely untouched.
@@ -1857,6 +3023,53 @@ static Elem *kh_parse_into_scratch(const char *path) {
  * below for where it's used. */
 static int g_default_scrolllist_scroll;
 static int window_is_dock(void); /* real def + header comment further down; forward-declared for the dock heartbeat below */
+/* INLINE SPANS step 11 (mouse drag-select, 2026-10-11): a button-1
+ * press on a link span no longer dispatches at press time - it ARMS
+ * this pending click. Release on the same link completes the click;
+ * motion past slop first turns it into a span selection (anchor stays
+ * the press link, the cursor follows the pointer through the step-10
+ * machinery). Relay clicks carry no release, so they keep instant
+ * dispatch (see the poll branch); only real (source-tagged) presses
+ * arm. Cleared on release-resolve, reparse, and any dispatch. Lives
+ * here (not with the drag state below) so the reparse path above the
+ * text-include can clear it. */
+static struct {
+    int active, button, px, py, nav, idx, two_step_ok, dragged;
+    char id[64];
+} g_span_pend;
+#define SPAN_DRAG_SLOP 6
+/* ROW-RUN SELECTION, 2026-10-19: FNV-1a digest of an element subtree -
+ * tag, id, label, inline payload (segments/cells) and children, in tree
+ * order. The row-run guard in reparse_chtpm_if_changed() uses it to ask
+ * the only question that matters at that point: is the content this
+ * rebuild is installing the SAME content the discarded tree had?
+ *
+ * Content is compared as a tree digest because content is what exists
+ * there. Nav does NOT: assign_nav_and_layout() has not run yet when a
+ * reparse is mid-flight (g_n_nav is 0, every kh_nav_elem() returns NULL
+ * - measured live, 2026-10-19: "ANCHOR guard: ... -> na=NULL nf=3
+ * nfelem=NULL", 0 of 23 rebuilds able to restore). Row identity is
+ * therefore decided where the rows still exist: before the parse
+ * destroys the old tree (elem_new()'s shared pool is reused in place),
+ * and after the new one is installed.
+ *
+ * Identity, not security: computed layout geometry is deliberately
+ * excluded (it is recomputed from content on the next layout anyway),
+ * everything a row SAYS is included. */
+static unsigned long long kh_tree_digest(const Elem *e) {
+    unsigned long long h = 14695981039346656037ull;   /* FNV-1a 64 offset basis */
+    #define KH_DG_STR(s) do { const unsigned char *_p = (const unsigned char *)(s); \
+        while (*_p) { h ^= *_p++; h *= 1099511628211ull; } } while (0)
+    if (!e) { h ^= 0x1f; h *= 1099511628211ull; return h; }
+    KH_DG_STR(e->tag);  KH_DG_STR(e->id);  KH_DG_STR(e->label);
+    KH_DG_STR(e->segments);  KH_DG_STR(e->cells);
+    h ^= (unsigned long long)e->n_children; h *= 1099511628211ull;
+    for (int i = 0; i < e->n_children; i++) {
+        h ^= kh_tree_digest(e->children[i]); h *= 1099511628211ull;
+    }
+    #undef KH_DG_STR
+    return h;
+}
 static int reparse_chtpm_if_changed(void) {
     if (!g_chtpm_path[0]) return 0;
     struct stat st;
@@ -1962,9 +3175,16 @@ static int reparse_chtpm_if_changed(void) {
                 static struct timespec s_dock_force_last = {0, 0};
                 struct timespec now_ts;
                 clock_gettime(CLOCK_MONOTONIC, &now_ts);
+                /* Startup: for the dock's first 60 s the backstop is 1 s, not 20 s (owner 2026-10-06; boot_timeline.txt from his real quit-then-start
+                 * shows the bar painted 4 cells by 0.5 s and then NOT AGAIN until 19.9 s - the 20 s backstop - although all 17 entities were
+                 * registered by ~6 s: a change signal was missed and only this timer caught up). 1 s costs one parse_chtpm() of a small template
+                 * per second for a minute, a no-op repaint when nothing changed; steady state keeps the 20 s. */
+                static struct timespec s_dock_birth = {0, 0};
+                if (s_dock_birth.tv_sec == 0) s_dock_birth = now_ts;
+                int force_after = (now_ts.tv_sec - s_dock_birth.tv_sec < 60) ? 1 : 20;
                 if (s_dock_force_last.tv_sec == 0) {
                     s_dock_force_last = now_ts;
-                } else if (now_ts.tv_sec - s_dock_force_last.tv_sec >= 20) {
+                } else if (now_ts.tv_sec - s_dock_force_last.tv_sec >= force_after) {
                     s_dock_force_last = now_ts;
                     vars_changed = 1;
                 }
@@ -2008,12 +3228,12 @@ static int reparse_chtpm_if_changed(void) {
                  * this session proved out repeatedly, not another
                  * blind timer. */
             }
-        } else if (g_vars_path[0]) {
+        } else if (g_vars_path[0] || g_frag_paths[0]) {
             /* content-hash ALL the state files (one per <module>) - a
              * reparse fires only on a real byte change in any of them,
              * not on a projector's identical every-tick rewrite
              * (marker-driven-render spirit). Cheap: small files. */
-            unsigned long h = kh_files_hash(g_vars_path);
+            unsigned long h = kh_watch_hash();
             if (h != g_vars_hash) {
                 /* Debounce a non-atomic in-place projector rewrite (see
                  * g_vars_hash_pending): only treat the change as real once
@@ -2052,6 +3272,17 @@ static int reparse_chtpm_if_changed(void) {
          * vars change is exactly as real a reason to refresh the peer as
          * a template edit - fold it in here rather than re-deriving a
          * second, parallel "did the tab list change" signal. */
+        /* LOAD GUARD (2026-10-12, owner: the CPU / temperature / window-count label belongs on the game windows with canvases too, "those are the troublemakers"): the taskbar manager writes
+         * #.desktop/load_state.txt (load_label, load_ok, load_warn) and APPENDS one byte to #.desktop/load_changed.txt when the label changes. Every window watches that marker's SIZE growth (rule 8: no
+         * mtime, no hash; one stat per poll) and reparses on growth, so the template's ${load_label} updates without any per-window sampling. The dock gets the same vars through strip_ui.txt. */
+        {
+            static long s_load_marker = -1; char lm[PATH_BUF]; struct stat lst;
+            snprintf(lm, sizeof(lm), "%s/#.desktop/load_changed.txt", g_house_root);
+            if (g_house_root[0] && !window_is_dock() && stat(lm, &lst) == 0) {      /* not the dock (header/bottom): it already follows the strip's own marker; a reparse per load change made the top bar flicker */
+                if (s_load_marker < 0 || lst.st_size < s_load_marker) s_load_marker = lst.st_size;      /* first sight / rotated: resync, no reparse */
+                else if (lst.st_size > s_load_marker) { s_load_marker = lst.st_size; vars_changed = 1; }
+            }
+        }
         if (vars_changed) peer_changed = 1;
         if (st.st_mtim.tv_sec == g_chtpm_mtime.tv_sec && st.st_mtim.tv_nsec == g_chtpm_mtime.tv_nsec && !peer_changed && !vars_changed)
             return 0;
@@ -2130,6 +3361,17 @@ static int reparse_chtpm_if_changed(void) {
                     { struct stat pst; if (g_dock_peer && stat(g_dock_peer_path, &pst) == 0) g_dock_peer_mtime = pst.st_mtim; }
                 }
                 kh_focus_debug_log("INCREMENTAL_REPARSE ok removed=%d", rl.n);
+                /* Same content change, same re-search - see the
+                 * full-rebuild path's own closing comment for why it must
+                 * happen before the caller lays out. This engine patches
+                 * matched elements in place, so the hit list's pointers
+                 * stay valid rather than dangling - but the match SET can
+                 * still have changed under them, and a count that no
+                 * longer describes the tree on screen is the bug this
+                 * closes. NOTE: incremental_reparse is 0 in the live
+                 * hq_ui.pdl, so this line is reasoned from the design, not
+                 * yet observed on a live run. */
+                if (g_find_query[0]) kh_find_commit();
                 return 1;
             }
             kh_focus_debug_log("INCREMENTAL_REPARSE diff failed rc=%d - falling back to full rebuild this tick", ok);
@@ -2197,22 +3439,6 @@ static int reparse_chtpm_if_changed(void) {
      * identical" (the real selection should survive). */
     char saved_input_buf[4096] = "";
     int saved_cursor = 0, saved_sel_anchor = 0;
-    /* A <grid> armed across a full rebuild (csv-hq's manager republishes
-     * csv_hq_ui.txt on every SETCELL/status change) must come back exactly as
-     * it was: same cell cursor, same jump buffer, same nested cell-edit state.
-     * Before this, kh_find_input_by_key() never matched a <grid>, so every
-     * full reparse silently disarmed it and released the keyboard grab. */
-    int saved_is_grid = 0, saved_grid_row = 0, saved_grid_col = 0, saved_grid_mode = 0;
-    char saved_grid_jump[sizeof(((Elem *)0)->grid_jump_buffer)] = "";
-    char saved_grid_cell[sizeof(((Elem *)0)->grid_cell_buffer)] = "";
-    if (g_default_input_elem && strcmp(g_default_input_elem->tag, "grid") == 0) {
-        saved_is_grid = 1;
-        saved_grid_row = g_default_input_elem->grid_cur_row;
-        saved_grid_col = g_default_input_elem->grid_cur_col;
-        saved_grid_mode = g_default_input_elem->grid_edit_mode;
-        snprintf(saved_grid_jump, sizeof(saved_grid_jump), "%s", g_default_input_elem->grid_jump_buffer);
-        snprintf(saved_grid_cell, sizeof(saved_grid_cell), "%s", g_default_input_elem->grid_cell_buffer);
-    }
     if (g_default_input_elem) {
         const char *k = g_default_input_elem->target_id[0] ? g_default_input_elem->target_id : g_default_input_elem->id;
         snprintf(saved_input_key, sizeof(saved_input_key), "%s", k);
@@ -2223,12 +3449,189 @@ static int reparse_chtpm_if_changed(void) {
         saved_sel_anchor = g_default_input_elem->sel_anchor;
     }
     kh_set_default_input_elem(NULL);
-    /* Same real dangling-pointer reasoning as g_default_input_elem just
+    /* Same real dangling-state reasoning as g_default_input_elem just
      * above - a stale dropdown-open pointer into a freed/reused pool
      * slot is a real, live crash risk, not a cosmetic one. */
     g_default_active_scope_root = NULL;
     g_default_scope_confine = 0;
+    /* ROW-RUN SELECTION, 2026-10-19 - CONTENT-IDENTITY GUARD. Captured
+     * BEFORE the tree below is discarded (the parse reuses elem_new()'s
+     * pool in place, so the old tree dies during parse_chtpm, not after
+     * it): a digest of everything the current page says, and which nav
+     * row the run's anchor sits on.
+     *
+     * Why this exists: g_sel_run_anchor used to be zeroed on EVERY
+     * rebuild, including one whose content did not change. A spontaneous
+     * reparse landing between two Shift+Downs destroyed the anchor the
+     * first press had just set, so the second re-anchored at the current
+     * focus and the run came out 2..3 instead of 1..3 - and when the
+     * reparse landed just before the mirror was read, the run was gone
+     * outright. Measured on nb_selrun_test.sh via the ANCHOR receipts:
+     *   ANCHOR set anchor=1 focus=1
+     *   ANCHOR cleared by content rebuild      <- 0.5-1.0s later, no key
+     *   ANCHOR set anchor=2 focus=2            <- re-anchor, too late
+     * Four separate-looking failures (no [SEL] line, wrong extent, band
+     * missing, clipboard mismatch) were that one mechanism.
+     *
+     * The correct shape is already in this same function, ~50 lines down,
+     * for in-field selections (2026-09-14: "used to unconditionally
+     * collapse the selection every single time a reparse landed, whether
+     * or not the buffer actually changed"). This is the same decision
+     * for the row run: a run points at ROWS, so it survives a rebuild
+     * whose content is unchanged and dies honestly when it isn't.
+     *
+     * FIRST ATTEMPT, SHIPPED-AND-RETRACTED SAME DAY: matched the anchor
+     * and focus rows by element id via kh_nav_elem(), restored at this
+     * function's end. It restored 0 of 23 rebuilds: nav does not exist
+     * mid-reparse (g_n_nav is 0 until assign_nav_and_layout() runs, so
+     * every lookup returned NULL - see the GUARD DIAGNOSTIC receipts in
+     * /tmp/nb_selrun_test/kh_focus_debug.log). Identity is decided on
+     * CONTENT, here, where the rows still exist - never on nav inside a
+     * reparse. */
+    int saved_run_anchor = g_sel_run_anchor;
+    unsigned long long saved_tree_digest = 0;
+    if (saved_run_anchor > 0)
+        saved_tree_digest = kh_tree_digest(g_window);
+    /* INLINE SPANS (2026-11-03) - the same content-identity guard that the
+     * ROW-RUN anchor above already carries, applied to the span cursor and
+     * anchor. The unconditional clear below was the same failure mode: a
+     * reparse landing between an extend (Shift+Right) and the next step
+     * wiped the selection that was visibly painted a moment earlier, so the
+     * band vanished and the next Ctrl+C copied the whole label. The span
+     * state is identity by (nav, id) + segment index, which survives a
+     * rebuilt tree whose CONTENT is unchanged - decide on content here,
+     * not on nav inside a reparse. */
+    int saved_seg_nav = g_seg_nav;
+    int saved_seg_idx = g_seg_idx;
+    int saved_seg_anchor = g_seg_anchor;
+    char saved_seg_id[sizeof(g_seg_id)] = "";
+    snprintf(saved_seg_id, sizeof(saved_seg_id), "%s", g_seg_id);
+    unsigned long long saved_seg_digest = 0;
+    if (saved_seg_idx >= 0)
+        saved_seg_digest = kh_tree_digest(g_window);
+    /* INLINE SPANS step 11 (2026-11-04) - the same guard, for the armed
+     * press. A rebuild orphans a press because its row may be gone, but
+     * a content-identical rebuild keeps the same rows at the same
+     * geometry (kh_tree_digest covers tag, id, label, segments, cells
+     * and full child structure), so the armed press can - and must -
+     * survive it: deleting it unconditionally meant the paired release,
+     * whenever a rebuild landed in the press..release window, found
+     * nothing to resolve and the click was silently swallowed. Measured
+     * on nb_span_drag_test.sh's T6 (press at T, release 8s later; every
+     * event triggers a full rebuild; the pair NEVER dispatched - not
+     * once in any run where the rebuild landed inside the window). */
+    int saved_pend_active = g_span_pend.active;
+    int saved_pend_button = g_span_pend.button;
+    int saved_pend_px = g_span_pend.px, saved_pend_py = g_span_pend.py;
+    int saved_pend_nav = g_span_pend.nav, saved_pend_idx = g_span_pend.idx;
+    int saved_pend_dragged = g_span_pend.dragged;
+    int saved_pend_two_step = g_span_pend.two_step_ok;
+    char saved_pend_id[sizeof(g_span_pend.id)] = "";
+    snprintf(saved_pend_id, sizeof(saved_pend_id), "%s", g_span_pend.id);
+    unsigned long long saved_pend_digest = 0;
+    if (saved_pend_active)
+        saved_pend_digest = kh_tree_digest(g_window);
+    /* INLINE SPANS step 5: the segment cursor names a (nav, run-index,
+     * element-id) triple in the tree being discarded - after this
+     * rebuild those numbers may address a different row, or nothing.
+     * The lazy (nav,id) check cannot catch a same-id row on a new page
+     * (repeat indices like cr4 are stable across pages), which live-
+     * locked a suite white-underline + inverted the next Right key.
+     * Content changed: cursor dies, honestly, here - not lazily. */
+    g_seg_nav = 0;
+    g_seg_idx = -1;
+    g_seg_id[0] = '\0';
+    /* INLINE SPANS step 10: the anchor borrows the cursor's identity -
+     * a rebuild invalidates it identically. */
+    g_seg_anchor = -1;
+    /* ROW-RUN SELECTION (2026-10-12): a run of nav indices points at
+     * rows in the tree being discarded, exactly like the anchor above -
+     * same reason, same place. */
+    /* (no focus readout here: this site is above g_focus_nav's
+     * declaration, and the point of the receipt is WHICH site fired.) */
+    kh_focus_debug_log("ANCHOR cleared by content rebuild");
+    g_sel_run_anchor = 0;
+    /* INLINE SPANS step 12: dot-armed entry is one-shot intent, not
+     * state that survives a rebuild. */
+    g_seg_dot_armed = 0;
+    /* INLINE SPANS step 8: hover names the same per-window triple - a
+     * rebuild invalidates it identically.
+     *
+     * (2026-11-04) ...but only if the content actually changed. Same
+     * content-identity guard as the span cursor/anchor above, for the same
+     * measured reason: nb_hover_test.sh was flaky (3 of 4 runs passed, and
+     * the failing row moved between runs), and this unconditional clear is
+     * the only thing between a pointer move and the assertion that could
+     * take the hover away. A rebuild landing after the motion but before the
+     * frame is read leaves the row un-whitened - which reads as "hover is
+     * broken" when it is only the repaint that was interrupted. */
+    int saved_hover_nav = g_hover_nav;
+    int saved_hover_idx = g_hover_idx;
+    char saved_hover_id[sizeof(g_hover_id)] = "";
+    snprintf(saved_hover_id, sizeof(saved_hover_id), "%s", g_hover_id);
+    unsigned long long saved_hover_digest = 0;
+    if (saved_hover_idx >= 0)
+        saved_hover_digest = kh_tree_digest(g_window);
+    g_hover_nav = 0;
+    g_hover_idx = -1;
+    g_hover_id[0] = '\0';
+    /* FIND IN PAGE (2026-10-12): matches are positions in a tree that
+     * no longer exists, so the find dies with it - same rule as the span
+     * cursor above, and for the same reason (a stale hit count and a
+     * stale "3 of 9" are worse than no find at all). The QUERY text is
+     * deliberately NOT cleared here: the user typed it, and a content
+     * change should re-search rather than silently forget the ask. */
+    g_find_hits = 0;
+    /* The hit list above is about to be invalidated by the parse below, and
+     * g_find_reveal is another pointer into that same departing tree.
+     * Clearing it here prevents a pool-reused address from accidentally
+     * aliasing an unrelated new element before the end-of-reparse
+     * kh_find_commit() reissues the reveal against the new tree. */
+    g_find_reveal = NULL;
+    /* g_find_at is deliberately NOT cleared here, unlike the hits it
+     * accompanies. This reset and the query keep above are one decision
+     * split in two: the query survives because "a content change should
+     * re-search rather than silently forget the ask" - and the ask
+     * includes WHICH match the user was on. Zeroing the index alongside
+     * the hits meant a page that happened to redraw between two Enters
+     * dropped the user from match 2 back to match 1, so the next Enter
+     * read as "did not advance". Measured: nb_find_test.sh failed its
+     * Enter-advance and wrap clauses together on 3 runs in 8. The
+     * re-search below clamps the kept index into range (and clears it
+     * outright when the new tree has no matches), so it cannot go stale. */
+    /* ...and the other half of that sentence shipped missing: ASK AGAIN
+     * once the new tree exists. Zeroing the list without re-searching is
+     * exactly what left query="the" 0 of 0 against a tree that carried
+     * matching rows. It cannot run here - the tree being parsed is still
+     * being built - so this function re-searches at its own end; see that
+     * call's comment for why it must be before the caller's layout. */
+    /* INLINE SPANS step 11: a rebuild also orphans any armed span
+     * press (its row may be gone) - the paired release must find
+     * nothing to resolve. Honest unless the tree is byte-identical to
+     * the one being discarded; restored at this function's end when
+     * kh_tree_digest matches (see the SPANPRESS kept receipt). */
+    g_span_pend.active = 0;
     g_n_elems = 0;
+    /* REAL FIX 2026-10-08 (self-correction) - the truncation counters were
+     * cumulative for the whole process lifetime, never reset. So a warning
+     * read "1 element(s) did not fit" forever after the cause was gone, and
+     * a stale count masqueraded as a current one. I spent a turn reading
+     * "exactly 3 dropped, at every budget" as a fixed cost when it was
+     * simply a historical total that nothing new had added to.
+     * Counters now describe the layout currently being BUILT. */
+    g_pool_overflow_count = 0;
+    g_repeat_clamped = 0;
+    g_repeat_clamp_last = 0;
+    g_vars_dropped = 0;
+    /* Same rule for the counters added 2026-10-12, learned the same way:
+     * a negative test showed the repeat-truncation WARN outliving its
+     * cause (a small page after a big one still drew it), because these
+     * three were declared and reported but never reset here. Every
+     * truncation counter in this file describes the tree being BUILT
+     * NOW, not the history of the process. */
+    g_children_dropped = 0;
+    g_repeat_grown = 0;
+    g_repeat_still_short = 0;
     Elem *new_window = parse_chtpm(g_chtpm_path);
     if (!new_window) return 0;
     g_window = new_window;
@@ -2254,16 +3657,12 @@ static int reparse_chtpm_if_changed(void) {
     kh_cli_io_reload(new_window);
     if (saved_input_key[0]) {
         Elem *reelem = kh_find_input_by_key(new_window, saved_input_key);
-        if (reelem && saved_is_grid && strcmp(reelem->tag, "grid") == 0) {
-            kh_set_default_input_elem(reelem);
-            reelem->grid_cur_row = saved_grid_row;
-            reelem->grid_cur_col = saved_grid_col;
-            reelem->grid_edit_mode = saved_grid_mode;
-            snprintf(reelem->grid_jump_buffer, sizeof(reelem->grid_jump_buffer), "%s", saved_grid_jump);
-            snprintf(reelem->grid_cell_buffer, sizeof(reelem->grid_cell_buffer), "%s", saved_grid_cell);
-            reelem->cursor = saved_cursor;
-            kh_focus_debug_log("REPARSE key=%s FOUND grid row=%d col=%d edit=%d", saved_input_key, saved_grid_row, saved_grid_col, saved_grid_mode);
-        } else if (reelem) {
+        /* the dock dropdown's search field is the static g_dd_search_elem, never part of the parsed tree: it survives a rebuild
+         * as is, so re-arm it by identity. Without this every keypress was followed by a reparse that logged NOT_FOUND and
+         * released the keyboard (owner 2026-10-13: "auto escapes after every single input"). */
+        if (!reelem && window_is_dock() && strcmp(saved_input_key, "dd-search") == 0 && strcmp(g_dd_search_elem.tag, "cli_io") == 0)
+            reelem = &g_dd_search_elem;
+        if (reelem) {
             kh_set_default_input_elem(reelem);
             char *rbuf = strcmp(reelem->tag, "text_area") == 0 ? reelem->text_area_buffer : reelem->input_buffer;
             int rlen = (int)strlen(rbuf);
@@ -2366,6 +3765,109 @@ static int reparse_chtpm_if_changed(void) {
                 }
             }
         }
+        /* 2026-11-16 (Texting): the phone windows use a <page>, not a <panel>, so the same class on a PAGE-level scrolllist starts it at the top too (the Texting contacts/search/thread lists). No existing window has the class there, so nothing else changes. */
+        { Elem *pg = find_by_tag(new_window, "page"); if (pg) { int i, j; for (i = 0; i < pg->n_children; i++) { Elem *c = pg->children[i]; if (strcmp(c->tag, "scrolllist") != 0) continue; for (j = 0; j < c->n_classes; j++) if (strcmp(c->classes[j], "from-top") == 0) g_default_scrolllist_scroll = 0; } } }
+    }
+    /* FIND IN PAGE: the other half of the promise the reset above makes
+     * ("a content change should re-search"). It has to run HERE - once the
+     * new tree is installed, but BEFORE the caller lays it out:
+     *   - the reparse sites do assign_nav_and_layout() then redraw(), and
+     *     redraw() SKIPS its own layout when that call set g_layout_fresh
+     *     (line ~12054) - so a re-search left to redraw would set
+     *     g_find_reveal too late for any layout to consume it, and the
+     *     match would sit off screen (measured: y=434 -> -100000);
+     *   - the reset above has just put a <scrolllist class="from-top">
+     *     back to scroll 0, so the reveal must be re-issued in the same
+     *     pass that did that, or find's own scroll is undone by it.
+     * The mirror is correct too: redraw() writes [FIND] later in the same
+     * tick, from the tree this just searched. */
+    if (g_find_query[0]) kh_find_commit();
+    /* ROW-RUN SELECTION, 2026-10-19 - the other half of the guard
+     * above. Restore the run only if the tree just installed says
+     * exactly what the discarded one said (kh_tree_digest covers tag,
+     * id, label, segments, cells and full child structure). A rebuild
+     * whose content is unchanged keeps the run alive; a rebuild that
+     * changed anything leaves the anchor at 0, which is honest: the
+     * rows it named may be gone, or may have moved.
+     *
+     * Why the anchor's nav index is safe to reuse after an identical
+     * digest: nav indices are assigned from tree order by
+     * assign_nav_and_layout(), which the reparse sites run immediately
+     * after this function returns - an unchanged tree re-derives the
+     * same indices, so saved_run_anchor still names the same row. */
+    if (saved_run_anchor > 0) {
+        unsigned long long now_digest = kh_tree_digest(g_window);
+        if (now_digest == saved_tree_digest) {
+            g_sel_run_anchor = saved_run_anchor;
+            kh_focus_debug_log("ANCHOR kept anchor=%d (content identical, digest %016llx)",
+                               saved_run_anchor, now_digest);
+        } else {
+            kh_focus_debug_log("ANCHOR content changed (digest %016llx -> %016llx), anchor stays dead",
+                               saved_tree_digest, now_digest);
+        }
+    }
+    /* INLINE SPANS (2026-11-03) - restore the span cursor/anchor only if the
+     * tree just installed says exactly what the discarded one said. Same
+     * reasoning as the row-run guard above, same shape: an unchanged digest
+     * means the nav indices assign_nav_and_layout() re-derives immediately
+     * after this function returns name the same rows, so saved (nav, id)
+     * still names the same row and the segment index still names the same
+     * link within it. A rebuild that changed anything leaves the cursor and
+     * anchor dead, which is honest: the links they named may be gone, or
+     * may have moved. */
+    if (saved_seg_idx >= 0) {
+        unsigned long long now_digest = kh_tree_digest(g_window);
+        if (now_digest == saved_seg_digest) {
+            g_seg_nav = saved_seg_nav;
+            g_seg_idx = saved_seg_idx;
+            snprintf(g_seg_id, sizeof(g_seg_id), "%s", saved_seg_id);
+            g_seg_anchor = saved_seg_anchor;
+            kh_focus_debug_log("SPAN kept nav=%d idx=%d anchor=%d (content identical, digest %016llx)",
+                               g_seg_nav, g_seg_idx, g_seg_anchor, now_digest);
+        } else {
+            kh_focus_debug_log("SPAN content changed (digest %016llx -> %016llx), span state stays dead",
+                               saved_seg_digest, now_digest);
+        }
+    }
+    /* INLINE SPANS step 8 hover (2026-11-04) - the same guard, for the same
+     * measured flake: restore the hover identity iff the tree says exactly
+     * what the discarded one said. */
+    if (saved_hover_idx >= 0) {
+        unsigned long long now_digest = kh_tree_digest(g_window);
+        if (now_digest == saved_hover_digest) {
+            g_hover_nav = saved_hover_nav;
+            g_hover_idx = saved_hover_idx;
+            snprintf(g_hover_id, sizeof(g_hover_id), "%s", saved_hover_id);
+            kh_focus_debug_log("HOVER kept nav=%d idx=%d (content identical, digest %016llx)",
+                               g_hover_nav, g_hover_idx, now_digest);
+        } else {
+            kh_focus_debug_log("HOVER content changed (digest %016llx -> %016llx), hover stays dead",
+                               saved_hover_digest, now_digest);
+        }
+    }
+    /* INLINE SPANS step 11 (2026-11-04) - the same guard, for the armed
+     * press. If the tree is byte-identical to the discarded one, the
+     * row the press hit still exists at the same geometry and the nav
+     * re-derives identically, so re-arming is exact - the release pairs
+     * exactly as it would if no rebuild had landed. A tree that changed
+     * anything leaves the press orphaned, which is honest: its row may
+     * be gone, may have moved, or may carry a different action. */
+    if (saved_pend_active) {
+        unsigned long long now_digest = kh_tree_digest(g_window);
+        if (now_digest == saved_pend_digest) {
+            g_span_pend.active = 1;
+            g_span_pend.button = saved_pend_button;
+            g_span_pend.px = saved_pend_px; g_span_pend.py = saved_pend_py;
+            g_span_pend.nav = saved_pend_nav; g_span_pend.idx = saved_pend_idx;
+            g_span_pend.dragged = saved_pend_dragged;
+            g_span_pend.two_step_ok = saved_pend_two_step;
+            snprintf(g_span_pend.id, sizeof(g_span_pend.id), "%s", saved_pend_id);
+            kh_focus_debug_log("SPANPRESS kept nav=%d idx=%d (content identical, digest %016llx)",
+                               saved_pend_nav, saved_pend_idx, now_digest);
+        } else {
+            kh_focus_debug_log("SPANPRESS content changed (digest %016llx -> %016llx), armed press stays dead",
+                               saved_pend_digest, now_digest);
+        }
     }
     return 1;
 }
@@ -2375,16 +3877,58 @@ static int reparse_chtpm_if_changed(void) {
  * (see that comment for why) - defining it again here would conflict. */
 static Window win;
 static int screen;
-/* Always-on-top ("@") toggle, renderer half. The process-management half (scan
- * /proc, SIGTERM, re-exec entity windows so their create-time-only
- * override_redirect picks up the new mode, raise/lower tile:* entities) moved out
- * 2026-09-20 to the standalone op ktb_zorder_op.+x (ktb_zorder_op.c) - see
- * 08-roadmap/design-docs/DOCK-UNFACTOR-AUDIT.md sections 1/4/6. What stays here is
- * only what needs THIS process's X connection and window ids: raising/lowering the
- * strip's own dock windows, and spawning the op detached (fork+setsid, stdio to
- * /dev/null, no waiting - the popen-freeze lesson in prisc-x-popen-custom-op-freeze). */
-static void kh_zorder_raise_dock(int raise) {
+/* Historical always-on-top (pre shared-loop strip): write pdl, SIGTERM+
+ * re-exec living renderers so override_redirect is create-time, then
+ * XRaise/XLower nav_tab windows and tile:* entities. */
+static void ktb_zorder_apply_tree(int raise) {
+    Window root, root_ret, parent_ret, *children = NULL;
+    unsigned int n = 0, i;
     if (!dpy) return;
+    root = RootWindow(dpy, screen);
+    if (!XQueryTree(dpy, root, &root_ret, &parent_ret, &children, &n) || !children) return;
+    for (i = 0; i < n; i++) {
+        char *nm = NULL;
+        if (!XFetchName(dpy, children[i], &nm) || !nm) continue;
+        if (strncmp(nm, "tile:", 5) == 0) {
+            if (raise) XRaiseWindow(dpy, children[i]);
+            else XLowerWindow(dpy, children[i]);
+        }
+        XFree(nm);
+    }
+    XFree(children);
+}
+static void ktb_toggle_zorder_apply(int raise) {
+    char dir[PATH_BUF];
+    DIR *d;
+    if (!dpy) return;
+    snprintf(dir, sizeof(dir), "%s/#.desktop/nav_tab", g_house_root);
+    d = opendir(dir);
+    if (d) {
+        struct dirent *de;
+        while ((de = readdir(d))) {
+            char fp[PATH_BUF];
+            pid_t pid;
+            FILE *f;
+            int ord = 0;
+            unsigned long xid = 0;
+            if (de->d_name[0] == '.') continue;
+            snprintf(fp, sizeof(fp), "%s/%s", dir, de->d_name);
+            pid = (pid_t)atoi(de->d_name);
+            if (pid > 1 && kill(pid, 0) != 0 && errno == ESRCH) {
+                unlink(fp);
+                continue;
+            }
+            f = fopen(fp, "r");
+            if (!f) continue;
+            if (fscanf(f, "%d %lx", &ord, &xid) >= 2 && xid) {
+                if (raise) XRaiseWindow(dpy, (Window)xid);
+                else XLowerWindow(dpy, (Window)xid);
+            }
+            fclose(f);
+        }
+        closedir(d);
+    }
+    ktb_zorder_apply_tree(raise);
     if (raise) {
         XRaiseWindow(dpy, win);
         if (g_dock_peer_win) XRaiseWindow(dpy, g_dock_peer_win);
@@ -2396,30 +3940,239 @@ static void kh_zorder_raise_dock(int raise) {
     }
     XFlush(dpy);
 }
-static void kh_spawn_zorder_op(int above) {
-    char bin[PATH_BUF];
-    pid_t p;
-    snprintf(bin, sizeof(bin), "%s/_.monads/_.livedesk-taskbar/ops/+x/ktb_zorder_op.+x", g_house_root);
-    if (access(bin, X_OK) != 0) {
-        kh_focus_debug_log("ZORDER_TOGGLE: %s missing - build_core_render.sh builds it; entities not respawned", bin);
+/* REAL FIX 2026-09-29, direct live report ("i have throttling issue
+ * again... did we introduce cpu leaks") - traced to real, un-reaped
+ * <defunct> zombies (24 found live, in groups matching one respawn
+ * burst each) parented by this exact process. Root cause: every
+ * ktb_toggle_zorder_respawn() call below fork()s once per still-running
+ * entity (plus once more for this process's own self-relaunch) and the
+ * child immediately execve()s - but nothing ever waitpid()s these
+ * specific children, so each one sits as a zombie for the rest of this
+ * process's life the moment its execve'd window eventually exits. NOT
+ * a crash leftover - confirmed live, this fires on totally ordinary
+ * "always on top" toggling, one permanent zombie per respawned window
+ * per toggle. Same real bug class, same real fix shape, as the
+ * g_khtpm_menu_pid leak fixed 2026-09-14 (see that reap's own header
+ * comment a few hundred lines below) - track the PIDs this function
+ * itself forks, then reap them opportunistically, once per tick,
+ * exactly like g_khtpm_menu_pid already does. Sized to found[64] (this
+ * function's own cap) plus 1 for the self-relaunch fork. */
+#define KH_MAX_RESPAWN_PIDS 65
+static pid_t g_respawn_pids[KH_MAX_RESPAWN_PIDS];
+static int g_n_respawn_pids = 0;
+static void kh_track_respawn_pid(pid_t pid) {
+    if (pid <= 0) return;
+    if (g_n_respawn_pids >= KH_MAX_RESPAWN_PIDS) {
+        /* array's own cap hit (should never happen - found[] shares the
+         * same 64-entry cap) - reap-on-next-tick still catches these
+         * via the generic waitpid(-1, WNOHANG) fallback in
+         * kh_reap_respawn_pids(), just not individually tracked. */
         return;
     }
-    p = fork();
-    if (p < 0) return;
-    if (p == 0) {
-        pid_t g = fork();
-        int devnull;
-        if (g != 0) _exit(0);
-        setsid();
-        devnull = open("/dev/null", O_RDWR);
-        if (devnull >= 0) {
-            dup2(devnull, 0); dup2(devnull, 1); dup2(devnull, 2);
-            if (devnull > 2) close(devnull);
+    g_respawn_pids[g_n_respawn_pids++] = pid;
+}
+/* Called once per tick (see this function's call site next to the
+ * pre-existing g_khtpm_menu_pid reap, same tick). Non-blocking, cheap
+ * (WNOHANG, at most KH_MAX_RESPAWN_PIDS syscalls, and the array is
+ * normally empty - only ever populated right after a z-order toggle). */
+static void kh_reap_respawn_pids(void) {
+    int i = 0;
+    while (i < g_n_respawn_pids) {
+        int wstatus;
+        pid_t r = waitpid(g_respawn_pids[i], &wstatus, WNOHANG);
+        if (r == g_respawn_pids[i]) {
+            /* reaped - compact by swapping the last tracked pid in */
+            g_respawn_pids[i] = g_respawn_pids[--g_n_respawn_pids];
+        } else {
+            i++;
         }
-        execl(bin, bin, g_house_root, above ? "above" : "normal", (char *)NULL);
-        _exit(127);
     }
-    (void)waitpid(p, NULL, 0);
+}
+static void ktb_toggle_zorder_respawn(void) {
+    char bin0[PATH_BUF], bin1[PATH_BUF], bin2[PATH_BUF];
+    const char *bins[3];
+    const char *needles[3] = { "tp_desktop_window_rgb", "khtpm_core_render", "network_browser_render" };
+    struct { pid_t pid; int which; char arg[8][PATH_BUF]; int argc; } found[64];
+    int n_found = 0, i;
+    pid_t self = getpid();
+    DIR *pd;
+    struct dirent *ent;
+    snprintf(bin0, sizeof(bin0), "%s/_.monads/_.livedesk-taskbar/ops/+x/tp_desktop_window_rgb.+x", g_house_root);
+    snprintf(bin1, sizeof(bin1), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_house_root);
+    snprintf(bin2, sizeof(bin2), "%s/&.hq-apps/network/+x/network_browser_render.+x", g_house_root);
+    bins[0] = bin0; bins[1] = bin1; bins[2] = bin2;
+    pd = opendir("/proc");
+    if (!pd) return;
+    while ((ent = readdir(pd)) != NULL) {
+        char cpath[64], cmdbuf[PATH_BUF * 8];
+        FILE *cf;
+        size_t got;
+        const char *a0, *p;
+        size_t a0len;
+        int which = -1, k;
+        if (ent->d_name[0] < '0' || ent->d_name[0] > '9') continue;
+        snprintf(cpath, sizeof(cpath), "/proc/%s/cmdline", ent->d_name);
+        cf = fopen(cpath, "r");
+        if (!cf) continue;
+        got = fread(cmdbuf, 1, sizeof(cmdbuf) - 1, cf);
+        fclose(cf);
+        if (got == 0) continue;
+        cmdbuf[got] = '\0';
+        a0 = cmdbuf;
+        a0len = strlen(a0);
+        if (a0len == 0) continue;
+        for (k = 0; k < 3; k++) if (strstr(a0, needles[k])) { which = k; break; }
+        if (which < 0) continue;
+        if (n_found >= 64) break;
+        found[n_found].pid = (pid_t)atoi(ent->d_name);
+        found[n_found].which = which;
+        found[n_found].argc = 0;
+        p = cmdbuf;
+        for (k = 0; k < 8; k++) {
+            size_t l = strlen(p);
+            if (l == 0) break;
+            snprintf(found[n_found].arg[k], PATH_BUF, "%s", p);
+            found[n_found].argc++;
+            p += l + 1;
+            if (p >= cmdbuf + (int)got) break;
+        }
+        /* REAL FIX 2026-09-13, direct live report ("just the bottom
+         * toolbar that is taking long to populate... we dont even need
+         * to respawn the bottom toolbar tho for ontop. get it? we dont
+         * need to respawn top tb either. just entities") - correct: the
+         * always-on-top toggle is real, per-ENTITY window state
+         * (swa.override_redirect = g_override_redirect, tp_main() only).
+         * The strip's own two windows (khtpm_strip_header.xhtpm's
+         * process, which also renders the bottom peer template in the
+         * SAME process - see g_dock_peer_path) are unconditionally WM-
+         * managed already (2026-09-13, "dock strip windows... completely
+         * independent of the global g_override_redirect PDL" - see
+         * dock_managed in main()) - this toggle can never change their
+         * z-order behavior at all, so killing+respawning them here was
+         * always pure waste: real process teardown, a full re-launch
+         * (re-parse strip_header/bottom.xhtpm, re-walk the registry,
+         * reload every tab), for a window whose own state this toggle
+         * doesn't touch - exactly the real, visible "bottom toolbar
+         * takes long to populate" cost. Same real /proc cmdline-
+         * substring identity check khtpm_taskbar_manager.c's own
+         * livedesk_kill_strip_renderers() already uses for this same
+         * "is this process the strip" question - ported here rather
+         * than re-invented. */
+        {
+            int is_strip = 0;
+            for (k = 0; k < found[n_found].argc; k++) {
+                const char *av = found[n_found].arg[k];
+                if (strstr(av, "khtpm_strip_header.xhtpm") ||
+                    strstr(av, "khtpm_strip_bottom.xhtpm") ||
+                    strstr(av, "strip_header.chtpm") ||
+                    strstr(av, "strip_bottom.chtpm")) { is_strip = 1; break; }
+            }
+            if (is_strip) continue;
+        }
+        n_found++;
+    }
+    closedir(pd);
+    for (i = 0; i < n_found; i++)
+        if (found[i].pid != self) kill(found[i].pid, SIGTERM);
+    /* REAL FIX 2026-09-13, direct live report ("1.2 seconds is really
+     * long"): this used to be a flat, unconditional usleep(300000) -
+     * 300ms of pure dead time on EVERY toggle, no matter how fast the
+     * old processes actually died. That number wasn't arbitrary - it
+     * matches POLL_INTERVAL_USEC (each entity's own select() timeout)
+     * exactly, as if SIGTERM had to wait for the next poll tick to be
+     * noticed. It doesn't: sigaction() (handle_shutdown_signal_info(),
+     * no SA_RESTART) makes a pending SIGTERM interrupt a blocking
+     * select() immediately (real, standard POSIX EINTR behavior, not
+     * an assumption) - g_shutdown_requested gets set and the old
+     * process's own loop exits on its very next condition check,
+     * typically sub-millisecond, not 300ms later. Real fix: poll for
+     * actual death (kill(pid,0)) instead of guessing a fixed delay -
+     * returns the instant every old process is confirmed gone, with a
+     * short real ceiling (30ms x up to 6 = 180ms) as a safety margin
+     * for the rare slow case, not the common-case cost. */
+    for (int wait_i = 0; wait_i < 6; wait_i++) {
+        int all_dead = 1;
+        for (i = 0; i < n_found; i++) {
+            if (found[i].pid == self) continue;
+            if (kill(found[i].pid, 0) == 0 || errno != ESRCH) { all_dead = 0; break; }
+        }
+        if (all_dead) break;
+        usleep(30000);
+    }
+    /* REAL FIX 2026-09-13, direct live report ("it populated eventually
+     * after a long time. why would it take so long?... the old legacy
+     * tb would populate all immediately") - researched, not a compile
+     * step (confirmed directly: execve() here re-runs the SAME binary,
+     * no build call anywhere in this path). Two real, separate causes
+     * closed here:
+     * 1. The strip/dock renderer itself used to respawn LAST, after
+     *    every entity - the one window the user is actually staring at
+     *    (and the ONLY one showing the real, already-correct tab list -
+     *    every earlier round in tb-bug-doc.txt already proved the DATA
+     *    side is fine) sat blank the whole time entities were still
+     *    coming up. Moved first.
+     * 2. Zero stagger, zero nice - launching 7-8 real GUI processes
+     *    (each doing genuine startup work: sprite/phymoji atlas load,
+     *    X11 window+GC+Pixmap creation, font loading) all at once with
+     *    default scheduling priority is exactly the shape this house's
+     *    own standing rule already names (project memory,
+     *    "nice-heavy-background-work": "weak CPU machine... wrap
+     *    multi-minute background work with nice... so the taskbar/
+     *    desktop stays responsive") - never applied to this respawn
+     *    burst specifically. Real fix: the strip stays at normal
+     *    priority (it must repaint immediately, it's the UI shell);
+     *    every entity gets a real, small stagger (`usleep`) between
+     *    forks and a real, mild `nice()` bump in the child before
+     *    `execve` - keeps the burst from saturating the CPU all at
+     *    once without meaningfully slowing any one entity's own
+     *    startup. */
+    {
+        pid_t np = fork();
+        if (np == 0) {
+            int self_i = -1, n, j, devnull;
+            char *av[9];
+            for (i = 0; i < n_found; i++) if (found[i].pid == self) { self_i = i; break; }
+            setsid();
+            devnull = open("/dev/null", O_RDWR);
+            if (devnull >= 0) {
+                dup2(devnull, 0); dup2(devnull, 1); dup2(devnull, 2);
+                if (devnull > 2) close(devnull);
+            }
+            if (self_i >= 0) {
+                av[0] = (char *)bins[found[self_i].which];
+                n = found[self_i].argc < 8 ? found[self_i].argc : 8;
+                for (j = 1; j < n; j++) av[j] = found[self_i].arg[j];
+                av[n] = NULL;
+                execve(av[0], av, environ);
+            }
+            _exit(1);
+        }
+        kh_track_respawn_pid(np); /* reaped opportunistically, see kh_reap_respawn_pids() */
+    }
+    for (i = 0; i < n_found; i++) {
+        pid_t pid;
+        if (found[i].pid == self) continue;
+        usleep(30000); /* real stagger - see this function's own header comment; 30ms direct instruction 2026-09-13 (was 120ms) */
+        pid = fork();
+        if (pid == 0) {
+            char *av[9];
+            int n, j, devnull;
+            setsid();
+            nice(8); /* real, mild CPU-priority yield to the strip above - see header comment */
+            devnull = open("/dev/null", O_RDWR);
+            if (devnull >= 0) {
+                dup2(devnull, 0); dup2(devnull, 1); dup2(devnull, 2);
+                if (devnull > 2) close(devnull);
+            }
+            av[0] = (char *)bins[found[i].which];
+            n = found[i].argc < 8 ? found[i].argc : 8;
+            for (j = 1; j < n; j++) av[j] = found[i].arg[j];
+            av[n] = NULL;
+            execve(av[0], av, environ);
+            _exit(1);
+        }
+        kh_track_respawn_pid(pid); /* reaped opportunistically, see kh_reap_respawn_pids() */
+    }
 }
 static GC gc;
 static Pixmap buf;
@@ -2442,7 +4195,15 @@ static XftDraw *xftdraw_buf;
 static Colormap cmap;
 static XftFont *font_ui;
 static int g_win_x = 300, g_win_y = 300;
-static int g_win_w = 260, g_win_h = 200;
+static int g_inst_pos_set = 0;      /* 1 once <instance>/window_pos.txt placed this window: the layouts that hard-set a default x must leave it alone */
+/* g_win_w/g_win_h are NOT static: khtpm_render_core.c's css_layout_pass()
+ * reads them via `extern int g_win_w, g_win_h` (three sites: position:fixed,
+ * position:absolute top/left clamping, and its flex/grid budget caps). This
+ * file's own "static int g_win_w" predates that shared-lib requirement
+ * (a7b6084a5 2026-10-21), leaving HEAD to not compile: the running binary is
+ * from 2026-10-20, i.e. two days stale. Lifting the linkage is the only
+ * change that completes that commit, and changes no behaviour. */
+int g_win_w = 260, g_win_h = 200;
 /* Last on-screen position we actually asked the server for via XMoveWindow.
  * The redraw() corrective-move block (2026-09-03) must only touch the server
  * when our INTENDED position (g_win_x/g_win_y) has genuinely changed since we
@@ -2461,6 +4222,12 @@ static int g_focus_owned_painted = -1;
  * pointer is over the window (legacy run_pchq_board_mode pchq_focus_ok).
  * Not set for override_redirect windows (2026-09-03 flicker). */
 static int g_win_managed_focus = 0;
+/* Coalescing repaint flag for the generic (non-marker-pilot) window. N
+ * repaint requests inside one event-loop iteration collapse to a single
+ * redraw() at the tick boundary - the tpmos marker/dirty model
+ * (chtpm_parser.c: triggers set the flag, compose_frame() runs once per
+ * loop). Consumed at the bottom of hq_run_event_loop(). */
+static int g_frame_dirty = 0;
 static int g_has_canvas = 0;  /* set by assign_nav_and_layout when a <canvas> is present -> event loop ticks ~30fps for a live feed */
 /* REAL, NEW 2026-09-04 (direct instruction: "we should still use
  * 'interact' mode... it is the same in old chtpm-parser for tpmos...
@@ -2478,7 +4245,7 @@ static int g_has_canvas = 0;  /* set by assign_nav_and_layout when a <canvas> is
  * PRESSED: N" (pieces/keyboard/history.txt) - the SAME two-file dual
  * write pchq_append_key() always did, just no longer app-specific C. */
 static int g_interact_relay_on = 0;
-static char g_interact_relay_paths[2][PATH_BUF];
+static char g_interact_relay_paths[4][PATH_BUF];
 static int g_interact_relay_n = 0;
 static char g_interact_relay_raw[300] = "";  /* last-armed relay= string, for the re-arm check only */
 /* PC-HQ-FOCUS-AND-INTERACT-ACTIVATE.md: X11 focus vs Interact arm.
@@ -2513,20 +4280,10 @@ static int g_headless = 0;
 static struct timespec g_map_time;
 #define PHANTOM_CLICK_GUARD_MS 150
 static int g_focus_nav = 1;
+static int g_focus_zero = 0;      /* 2026-11-15: the bar's nav-zero cell is focused (typed 0): only meaningful while g_focus_nav == 0, so any nav move ends it; Enter then runs the cell */
+static int g_zero_seen = -1;      /* the manager cursor first seen after the zero focus was set; a different value later means the user moved on (terminal-relay keys only reach the manager) */
 static int g_n_nav = 0;
 static Elem *g_nav[MAX_ELEMS];
-
-/* Right-click hit-test shared by the real ButtonPress path and the relayed
- * `MOUSE_EVENT: 3 x y 1` path, so a human and an agent open the same menu. */
-static Elem *kh_ctx_hit(int x, int y) {
-    for (int i = 0; i < g_n_nav; i++) {
-        Elem *it = g_nav[i];
-        if (!it || it->w <= 0) continue;
-        if (strncmp(it->id, "chrome-", 7) == 0) continue;
-        if (x >= it->x && x < it->x + it->w && y >= it->y && y < it->y + it->h) return it;
-    }
-    return NULL;
-}
 /* REAL, NEW 2026-09-14 (generic `<bar>` click-to-seek) - the raw
  * window-local click X a human hit a <bar> with, relative to the bar's
  * own x so the fraction is (click_x - e->x)/e->w. Set by popup_handle_
@@ -2563,6 +4320,98 @@ static int g_bar_click_x = -1;
  * real nav_index (e.g. a scrollbar drag track/arrow - a repeat
  * control, not a menu selection) keep the old immediate-activate
  * behavior; this only changes real nav-numbered targets. */
+/* REAL, NEW 2026-08-29 (direct instruction: "make it optional from
+ * .pdl, can open immediately, or wait for second click") - runtime-
+ * configurable, not hardcoded, per this house's own standing rule
+ * (real PDL config beats a baked-in constant - see hq_ui.pdl's own
+ * font_scale/focus_grab keys, same file, same real key=value parser
+ * shape, reused not reinvented). Default is the new two-step behavior
+ * (1); set `click_two_step=0` in #.desktop/hq_ui.pdl to restore the
+ * old single-click-activates "auto" behavior house-wide. */
+static int g_click_two_step = 1;
+/* hq_ui.pdl sbar_track: -1 auto (in-window lists draw the line, the livedesk menu does not), 0 thumb only, 1 line on both. */
+static int g_sbar_track = -1;
+/* UI scale (2026-09-09, LIVEDESK-UI-SCALE.md). Percent; 100 = 1.0x.
+ * Loaded from #.desktop/hq_ui.pdl's `font_scale` key (which already
+ * shipped 1.25 and was read by nothing) in desktop_load_click_two_step()
+ * and live-reloaded via hq_ui_pdl_reload_if_changed(). Every font-size
+ * and layout-box call site that goes through scaled() (font_for()'s CSS
+ * font-size, row heights, paddings) picks this up for free. Settings
+ * 'Size -'/'Size +' step it via the UI_SCALE_MINUS/PLUS verbs. */
+static int g_ui_scale_pct = 100;
+/* REAL, NEW 2026-09-29, direct instruction ("can we do from pdl, so we
+ * can stop restarting entire house each time") - the dock pager +/-
+ * button width/gap (dock_place_pager()) used to be a baked-in scaled()
+ * literal that needed a full rebuild+relaunch for every pixel tweak.
+ * Same hq_ui.pdl key=value/live-reload convention as font_scale above -
+ * `pager_btn_w`/`pager_btn_gap` in #.desktop/hq_ui.pdl, picked up by
+ * hq_ui_pdl_reload_if_changed() with no rebuild or relaunch needed.
+ * Defaults match the last live-confirmed values (64/8, direct live
+ * report "cut off more than last 7% wide" on 56/8 - re-verified via a
+ * direct window frame dump that 64/8 renders clean). */
+static int g_pager_btn_w = 64;
+static int g_pager_btn_gap = 8;
+/* REAL, NEW 2026-09-29 (second pdl pass), direct live report ("way
+ * about the width of the cell container... is there a way to add that
+ * to the pdl widener") - the dock pager's own reserved right-margin
+ * "cell" (DOCK_PAGER_W, below) was still a #define baked at compile
+ * time; promoted to this pdl-driven global once button width/gap
+ * became tunable enough (including negative gap) that the fixed value
+ * stopped matching what the buttons actually need. Default matches the
+ * last hardcoded value (145). See DOCK_PAGER_W's own header comment
+ * for why it's still spelled that way in the rest of this file. */
+static int g_pager_cell_w = 145;
+/* Screen-relative half of the scale (LIVEDESK-UI-SCALE.md). The real
+ * screen-relative system - g_ui_user_pct (hq_ui.pdl font_scale) times
+ * g_ui_auto_pct - lived in &.widgits/_shared-lib/khtpm_ui_common.c before
+ * the claude merge; khtpm_entity.c still carries its own copy of the same
+ * globals. This file had it reduced to a dead flat-70% kh_auto_px(), which
+ * is what made the dock render unscaled (bare 24/16/36/64/110 literals)
+ * while every entity stayed shrunk. Restored to match khtpm_entity.c:142. */
+static int g_ui_user_pct = 100;
+static int g_ui_auto_pct = 100;
+static int g_ui_ref_w = 2496, g_ui_ref_h = 1664;
+static int g_ui_override_pct = 0; /* hq_ui.pdl ui_scale (0 = auto) */
+static int g_ui_scale_ready = 0;   /* set once the auto factor is computed */
+static void kh_ui_apply_scale(void);
+/* REAL, NEW 2026-09-10, direct instruction ("when should we add font
+ * picker to settings") - house-wide DEFAULT font family, same real
+ * role font_scale already plays for size. Any window/CSS that sets its
+ * own font-family (e.g. pchq-board.css's "Ubuntu") keeps winning - this
+ * is only the fallback the Xft spec builder used to hard-literal to
+ * "DejaVu Sans" (see that function's own header comment for the exact
+ * site). Loaded by desktop_load_click_two_step() below, same file/same
+ * function font_scale already uses - one settings reload path, not two. */
+static char g_ui_font_family[64] = "M+ 1m"; /* GameFont: RPG Maker's own font is the house default (owner 2026-10-08), registered by kh_bar_skin_load() */
+/* ONE font cache for the whole window (owner 2026-10-22, "check cpu... make sure we fix that everywhere"). draw (khtpm_draw_core.c font_for), text measurement (kh_measure_text_px) and the
+ * dock font each kept their OWN single slot, so a window that alternates two font specs (regular / bold, two sizes - every board) closed and re-opened a font through fontconfig on every label:
+ * a SIGPROF sampler on the live rpg-edit board window put font_for -> XftFontOpenName -> FcFontMatch at 55 percent of its CPU. One slot per distinct spec (a window uses a handful); only past
+ * KH_FONT_CACHE_N distinct specs is the oldest slot closed and reused. Callers must NOT XftFontClose() the result. */
+#define KH_FONT_CACHE_N 48
+static XftFont *kh_font_cached(const char *spec, const char *fallback) {
+    static char specs[KH_FONT_CACHE_N][128];
+    static XftFont *fonts[KH_FONT_CACHE_N];
+    static int nfonts = 0, last_hit = 0, evict = 0;
+    if (nfonts && strcmp(specs[last_hit], spec) == 0) return fonts[last_hit];
+    for (int i = 0; i < nfonts; i++) if (strcmp(specs[i], spec) == 0) { last_hit = i; return fonts[i]; }
+    XftFont *f = XftFontOpenName(dpy, screen, spec);
+    if (!f && fallback) f = XftFontOpenName(dpy, screen, fallback);
+    int slot;
+    if (nfonts < KH_FONT_CACHE_N) slot = nfonts++;
+    else { slot = evict; evict = (evict + 1) % KH_FONT_CACHE_N; if (fonts[slot]) XftFontClose(dpy, fonts[slot]); }
+    snprintf(specs[slot], sizeof(specs[slot]), "%s", spec);
+    fonts[slot] = f; last_hit = slot;
+    return f;
+}
+/* PRESENT: every window shows its back buffer with ONE server-side XCopyArea (owner 2026-10-22: "make the default the most efficient. efficiency is speed"). It was XGetImage + XPutImage: the whole
+ * buffer (about 5.6 MB for a board window) read back through the X socket and sent straight back on every redraw. A SIGPROF sampler on the live rpg-edit board window had that at 32 percent of its CPU;
+ * with the copy the same window settles at about 8 percent instead of 13-14, pixel-identical in a screenshot. KH_PRESENT_XGETIMAGE=1 brings the old path back (for a server where the copy misbehaves). */
+static void kh_present(Pixmap src, Window dst, GC pgc, int w, int h) {
+    static int old_path = -1; if (old_path < 0) old_path = getenv("KH_PRESENT_XGETIMAGE") != NULL;
+    XImage *frame = old_path ? XGetImage(dpy, src, 0, 0, (unsigned)w, (unsigned)h, AllPlanes, ZPixmap) : NULL;
+    if (frame) { XPutImage(dpy, dst, pgc, frame, 0, 0, 0, 0, (unsigned)w, (unsigned)h); XDestroyImage(frame); }
+    else XCopyArea(dpy, src, dst, pgc, 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+}
 /* Curated font-family picker list (Settings' own "Font -/+ " cycle) -
  * real fontconfig names, real TrueType fonts already covered by this
  * house's own font stack (fontconfig substitutes a close match for any
@@ -2580,7 +4429,7 @@ static int g_bar_click_x = -1;
  * same digital aesthetic, so it's the safer pick if DSEG7 turns out
  * hard to read in nav labels/buttons. Both in the cycle either way. */
 static const char *g_font_family_choices[] = {
-    "DejaVu Sans", "Times New Roman", "Comic Sans MS", "Helvetica",
+    "M+ 1m", "DejaVu Sans", "Times New Roman", "Comic Sans MS", "Helvetica",
     "Ubuntu", "Noto Sans", "DSEG7 Classic", "DSEG14 Classic",
 };
 #define N_FONT_FAMILY_CHOICES (int)(sizeof(g_font_family_choices) / sizeof(g_font_family_choices[0]))
@@ -2600,8 +4449,24 @@ static void dock_relay_focus_code(int code) {
     FILE *hf = fopen(hist, "a");
     if (hf) { fprintf(hf, "%d\n", code); fclose(hf); }
 }
+static void dispatch(const char *action);      /* defined further down */
 static int click_focus_then_activate(Elem *hit) {
     if (!hit) return 0;
+    /* a nav-zero cell (the bar's plus-phone cell) follows the STANDARD two-step (owner 2026-11-16: it fired at once and did not move nav): the first click moves focus to it (like typing 0), a click while it is focused runs it */
+    if (elem_has_class(hit, "nav-zero") && hit->onclick[0]) { if (g_focus_zero && g_focus_nav == 0) { g_focus_zero = 0; g_focus_nav = 1; dispatch(hit->onclick); return 0; } g_focus_zero = 1; g_zero_seen = -1; g_focus_nav = 0; return 1; }
+    if (window_is_dock() && strncmp(hit->onclick, "DDSCROLL:", 9) == 0) {
+        /* the long dropdown's ^ / v: scroll on the first click. They are not rows the strip manager knows, so the generic
+         * "first click = focus + relay focus code 6000+n" step made the manager reset focus to row 1 (owner: "jumping
+         * back ... outside of its natural index"). */
+        g_focus_nav = hit->nav_index;
+        return 1;
+    }
+    if (window_is_dock() && strcmp(hit->id, "dd-search") == 0) {
+        /* the dropdown's search row: ONE click arms it (a text field has no "focus first, then fire" step; under click_two_step
+         * the first click only moved the highlight, so it never took the ^ arm or the keyboard - owner 2026-10-13). */
+        g_focus_nav = hit->nav_index;
+        return 1;
+    }
     /* Out-of-scope rows stay numbered and drawn, but a click must not
      * steal focus or fire - same as chtpm_parser.c is_navigable().
      * REAL FIX 2026-09-30 (live report: "tried opening pc-hq from toys
@@ -2651,6 +4516,11 @@ static int click_focus_then_activate(Elem *hit) {
         g_focus_nav = hit->nav_index;
         return 1;
     }
+    /* overlay chrome buttons (ov-min "_" / ov-close "x") act on ONE click, like a window's own chrome buttons */
+    if (elem_has_class(hit, "ov-min") || elem_has_class(hit, "ov-close")) {
+        g_focus_nav = hit->nav_index;
+        return 1;
+    }
     if (hit->nav_index <= 0) return 1;
     if (g_focus_nav != hit->nav_index) {
         g_focus_nav = hit->nav_index;
@@ -2685,12 +4555,101 @@ static Elem *g_dbhq_active_scope_root = NULL;
  * class="pchq-board">) is retired - pchq-board.xhtpm (static template
  * + <canvas> primitive + generic Interact Mode relay) replaced it,
  * live-verified end to end this session. */
+static int scaled(int base_px) {
+    if (g_ui_scale_pct == 100) return base_px;
+    /* round to nearest; keep a 1px floor for anything that was >=1 */
+    int v = (base_px * g_ui_scale_pct + 50) / 100;
+    if (base_px > 0 && v < 1) v = 1;
+    return v;
+}
+
+/* PAGE ZOOM (2026-10-13, G3.2): a per-window text scale, separate from the
+ * house-wide UI scale above on purpose.
+ *
+ * WHY NOT INSIDE scaled(): ROW_H and CHROME_H are `scaled(24)` macros, so
+ * anything that touches scaled() also changes the ROW PITCH - and with it
+ * every nav slot, scroll offset, scrollbar division and hit-test rect in
+ * the window. That is a full-page zoom, it is a much bigger blast radius,
+ * and it is not what a reader wants when they hit Ctrl+= because the text
+ * is too small. This is TEXT zoom: glyphs grow, the column does not, and
+ * a wrapped row gets TALLER because it needs more visual lines. Same
+ * contract as the browser's text-only zoom.
+ *
+ * WHY NOT THE HOUSE SCALE: measured, it shrinks text. Pressing Ctrl+=
+ * once took a 60px content row to 46px and a wrapped paragraph to one line
+ * (gap plan §8.5) - g_ui_scale_pct is the COMBINED scale and
+ * desktop_set_font_scale() writes font_scale AND assigns the combined
+ * value, so the screen-relative auto factor is applied twice. This knob
+ * touches nothing global: no hq_ui.pdl write, no other window affected,
+ * and it dies with the window like find's state does.
+ *
+ * Range 50..300 rather than the house scale's 75..200: this is a reading
+ * aid, and 50% is a legitimate "fit a wide table on screen".
+ */
+static int g_page_zoom_pct = 100;
+
+/* The one place a font size becomes pixels. Both the layout-side measurer
+ * and the draw-side font_for() go through this, so a zoom re-wraps and
+ * redraws from the same number - which is why this feature needs no
+ * second code path to keep in step. */
+static int zoomed(int base_px) {
+    int v = scaled(base_px);
+    if (g_page_zoom_pct == 100) return v;
+    int z = (v * g_page_zoom_pct + 50) / 100;
+    if (base_px > 0 && z < 1) z = 1;
+    return z;
+}
 
 /* Screen dimensions - a constant under --headless (no dpy to ask), the
  * real X value otherwise. Every layout-path DisplayWidth/Height call
  * goes through these two so headless layout has a sane viewport. */
 static int kh_screen_w(void) { return g_headless ? 1920 : DisplayWidth(dpy, screen); }
 static int kh_screen_h(void) { return g_headless ? 1080 : DisplayHeight(dpy, screen); }
+
+/* Screen-relative UI scale, restored to the pre-claude-merge behaviour
+ * (&.widgits/_shared-lib/khtpm_ui_common.c kh_ui_apply_scale()/kh_auto_px(),
+ * 2026-09 commit 64d95a799b "UI scales to the monitor"). kps_auto_pct() is
+ * static inside the linked khtpm_ui_scale.c, so it is mirrored here exactly
+ * as khtpm_entity.c:318 does: min(screen/ref) clamped 50..300, or the
+ * ui_scale override when > 0. */
+static int kh_auto_pct_now(void) {
+    int a = 100;
+    if (g_ui_override_pct > 0) {
+        a = g_ui_override_pct;
+    } else if (!g_headless && !dpy) {
+        return g_ui_auto_pct; /* X not open yet (config loads early) - keep the last value */
+    } else {
+        int sw = kh_screen_w(), sh = kh_screen_h();
+        if (sw > 0 && sh > 0 && g_ui_ref_w > 0 && g_ui_ref_h > 0) {
+            int rw = (int)((long)sw * 100 / g_ui_ref_w);
+            int rh = (int)((long)sh * 100 / g_ui_ref_h);
+            a = rw < rh ? rw : rh;
+        }
+    }
+    if (a < 50) a = 50;
+    if (a > 300) a = 300;
+    return a;
+}
+
+static void kh_ui_apply_scale(void) {
+    g_ui_auto_pct = kh_auto_pct_now();
+    int p = (g_ui_user_pct * g_ui_auto_pct + 50) / 100;
+    if (p < 25) p = 25;
+    if (p > 400) p = 400;
+    g_ui_scale_pct = p;
+    g_css_ui_pct = p; /* CSS "ui" unit follows the same factor as scaled() */
+    g_ui_scale_ready = 1;
+}
+
+/* Screen-relative px (entity grid/window sizes, which font_scale must not
+ * change): base * auto / 100, min 1. */
+static int kh_auto_px(int base_px) {
+    if (!g_ui_scale_ready) kh_ui_apply_scale();
+    if (g_ui_auto_pct == 100) return base_px;
+    int v = (base_px * g_ui_auto_pct + 50) / 100;
+    return (base_px > 0 && v < 1) ? 1 : v;
+}
+
 /* REAL Stage 5 (2026-08-16, khtpm-merge-how2.md §5d) - shared, generic
  * draw_elem()/render_tree()/font_for() (was hand-rolled, per-app pixel
  * drawing - see khtpm_draw_core.c's own header comment). Included here
@@ -2760,7 +4719,26 @@ static unsigned g_swatch_action_seq = 0;
  * Sources: an entry of this window's list (ids entryN/gentryN), or a desk pal
  * tab from the live nav-claim pool. Destination: a directory entry of this
  * window, or any other element of this window (= its current dir).
- * Add verbs by extending the strcmp chain in kh_cliio_exec(). */
+ *
+ * RESTORED 2026-09-28 - this whole block (87aef64b5, 2026-09-19, "Built" and
+ * live-verified: `mv 25 26` moved a real dir) was silently lost in a
+ * pre-existing `grok`-branch-into-`claude` merge sometime before this
+ * session started (confirmed via origin/claude never having it - not a
+ * regression caused by anything this session did, real git archaeology done
+ * before assuming otherwise). file_explorer_manager.c's own CLIIO_MV: reader
+ * survived that merge untouched; only this writer half was lost - matches
+ * exactly why the feature silently stopped working with no visible cause.
+ *
+ * EXTENDED 2026-09-28 (direct instruction: "how do we allow mv/cp style
+ * commands... its fine to allow others, since its just another cli") - added
+ * `cp` as a second explicit, individually-coded verb, same shape as `mv`,
+ * never a generic shell passthrough: the relay only ever carries one of a
+ * small FIXED verb set, nav-numbers are resolved to real paths by this
+ * trusted process's own live state (never a typed path trusted directly),
+ * and the manager's own CLIIO_ branch does one specific, purpose-built
+ * syscall per verb. Add a verb by extending the strcmp chain here AND the
+ * CLIIO_ branch in file_explorer_manager.c - never by making either side
+ * accept/interpolate an arbitrary typed command. */
 static Elem *kh_nav_elem(int n) {
     for (int i = 0; i < g_n_nav; i++)
         if (g_nav[i] && g_nav[i]->nav_index == n) return g_nav[i];
@@ -2798,9 +4776,16 @@ static int kh_claimed_tab_path(int nav, char *out, size_t outsz) {
 }
 
 static void kh_cliio_result(const char *msg) {
-    if (!g_package_dir[0]) return;
+    /* Prefer g_arg3_dir (the real per-instance dir, argv[3]) over
+     * g_package_dir (the shared .xhtpm template's own dir) when set -
+     * see the drop_action branch below for why. A no-op fallback change
+     * for any app that never populates g_arg3_dir (argc<5, e.g. File
+     * Explorer's own standalone launch), so this preserves the original
+     * 2026-09-19 verified behavior exactly for every existing caller. */
+    const char *dir = g_arg3_dir[0] ? g_arg3_dir : g_package_dir;
+    if (!dir[0]) return;
     char rp[PATH_BUF];
-    snprintf(rp, sizeof(rp), "%s/cliio_result.txt", g_package_dir);
+    snprintf(rp, sizeof(rp), "%s/cliio_result.txt", dir);
     FILE *f = fopen(rp, "w");
     if (f) { fprintf(f, "%s\n", msg); fclose(f); }
 }
@@ -2809,13 +4794,57 @@ static void kh_cliio_exec(const char *text) {
     char verb[16] = "";
     int a = 0, b = 0;
     if (sscanf(text, "%15s %d %d", verb, &a, &b) < 1) return;
-    if (strcmp(verb, "mv") != 0) { kh_cliio_result("error: unknown verb (only mv <nav#> <nav#>)"); return; }
-    char af_path[PATH_BUF];
-    snprintf(af_path, sizeof(af_path), "%s/file_explorer_action.txt", g_package_dir);
+    int is_mv = strcmp(verb, "mv") == 0;
+    int is_cp = strcmp(verb, "cp") == 0;
+    if (!is_mv && !is_cp) { kh_cliio_result("error: unknown verb (only mv/cp <nav#> <nav#>)"); return; }
     if (!g_package_dir[0]) return;
     char probe[PATH_BUF];
     snprintf(probe, sizeof(probe), "%s/file_explorer_ui.txt", g_package_dir);
-    if (access(probe, F_OK) != 0) { kh_cliio_result("error: this window has no mv handler yet"); return; }
+    if (access(probe, F_OK) != 0) {
+        /* REAL, NEW 2026-09-28 (drop-action generalization, direct
+         * instruction: build the CLI equivalent of a real drop for ANY
+         * drop_action window, not just File Explorer) - this window
+         * isn't file-explorer-shaped, but if it opted into XDND
+         * (drop_action= on its <window>), treat mv/cp exactly like a
+         * genuine drop: resolve the source nav# to a real path via the
+         * SAME live nav-claim-pool lookup File Explorer's own "p..."
+         * source spec already uses below, then fire g_drop_action via
+         * the exact same setenv(DROP_PATH)+system() call
+         * xdnd_handle_selection() makes on a real XDND drop - not a
+         * second copy of that logic. Destination nav# (`b`) is
+         * meaningless here and ignored: a drop_action window's target
+         * is always "this whole window," there is no per-entry
+         * destination concept outside File Explorer's own list.
+         * mv and cp are genuinely equivalent for a drop target since
+         * event_drop_handler.sh (and any well-behaved drop_action
+         * script, per the house's own real mv/drop convention) already
+         * deletes its own source on success - there is nothing left for
+         * "cp" to preserve differently here, so both verbs just fire
+         * the same drop. */
+        if (!g_drop_action[0]) { kh_cliio_result("error: this window has no mv/cp handler yet"); return; }
+        char tab_path[PATH_BUF];
+        if (!kh_claimed_tab_path(a, tab_path, sizeof(tab_path))) { kh_cliio_result("error: source nav# not found (drop target only resolves live desk-pal/tab nav-claims)"); return; }
+        setenv("DROP_PATH", tab_path, 1);
+        char cmd[PATH_BUF * 3];
+        /* REAL BUG, caught here first: g_package_dir is "the directory
+         * containing the rendered .xhtpm template," which for a SHARED
+         * template (events-hq.xhtpm, used by every entity) is always the
+         * same app folder, never per-entity. The real per-instance dir
+         * (event_pkg, argv[3]) lives in g_arg3_dir - prefer it whenever
+         * set, matching the same fallback xdnd_handle_selection() itself
+         * now also uses (this bug was latent there too, never caught
+         * before because no earlier drop_action consumer combined XDND
+         * with the g_arg3_dir convention - events-hq is the first). */
+        snprintf(cmd, sizeof(cmd), "%s '%s' '%s' >/dev/null 2>&1 &", g_drop_action,
+                 g_arg3_dir[0] ? g_arg3_dir : g_package_dir, g_house_root);
+        int rc = system(cmd);
+        (void)rc;
+        unsetenv("DROP_PATH");
+        kh_cliio_result("ok: dropped via this window's own drop_action");
+        return;
+    }
+    char af_path[PATH_BUF];
+    snprintf(af_path, sizeof(af_path), "%s/file_explorer_action.txt", g_package_dir);
     char src[PATH_BUF + 2], dst[8];
     Elem *ea = kh_nav_elem(a), *eb = kh_nav_elem(b);
     int ia = kh_entry_idx_of(ea), ib = kh_entry_idx_of(eb);
@@ -2828,7 +4857,7 @@ static void kh_cliio_exec(const char *text) {
     else { kh_cliio_result("error: destination nav# not found"); return; }
     FILE *f = fopen(af_path, "w");
     if (!f) return;
-    fprintf(f, "seq=%u\ncmd=CLIIO_MV:%s|%s\n", ++g_swatch_action_seq, src, dst);
+    fprintf(f, "seq=%u\ncmd=%s:%s|%s\n", ++g_swatch_action_seq, is_mv ? "CLIIO_MV" : "CLIIO_CP", src, dst);
     fclose(f);
 }
 
@@ -2855,17 +4884,27 @@ static int elem_has_class(Elem *e, const char *cls) {
  * reported display, whatever the WM / HiDPI coord weirdness (direct
  * instruction: "when in doubt dont go far, stop short"). */
 #define WM_FS_MAX_PCT 90
+/* REAL FIX 2026-09-24 (bug_bounty.md-adjacent, 12.calendar/2026-09-24/
+ * notes.md item 1) - a "user-resizable" window's own DEFAULT open size
+ * used to be one hardcoded constant (1120x720, this house's own real
+ * screen) that a different, smaller-screen machine (opencode's dev
+ * box, 1360 wide) had to override with a DIFFERENT hardcoded constant
+ * (500x350) to avoid getting cut off - neither is right for a THIRD
+ * machine. Same real percentage-of-screen convention WM_FS_MAX_PCT
+ * above already uses for fullscreen, just for the modest/default case
+ * instead of the max-allowed case. */
+#define WM_DEFAULT_PCT_W 58
+#define WM_DEFAULT_PCT_H 67
 
 
-/* Real, single-slot font cache for text measurement, ported verbatim
- * (khtpm-merge-how2.md §3.2's own cache pattern, already proven). */
+/* Text measurement through the shared multi-entry font cache kh_font_cached() above (it was a single-slot cache of its own). */
 static int kh_measure_text_px(const CssStyle *st, const char *text) {
     if (g_headless) {
         /* no Xft without a display - estimate: ~0.55em advance per
          * UTF-8 codepoint (bytes with (b & 0xC0) != 0x80). Good enough
          * for layout width decisions; the text mirror doesn't render
          * pixels anyway. */
-        int size = scaled(st->has_font_size ? st->font_size : 12);
+        int size = zoomed(st->has_font_size ? st->font_size : 12);
         int adv = (size * 55) / 100; if (adv < 5) adv = 5;
         int n = 0;
         for (const char *p = text ? text : ""; *p; p++)
@@ -2874,21 +4913,10 @@ static int kh_measure_text_px(const CssStyle *st, const char *text) {
     }
     char spec[128];
     const char *fam = st->has_font_family ? st->font_family : g_ui_font_family;
-    int size = scaled(st->has_font_size ? st->font_size : 12);
+    int size = zoomed(st->has_font_size ? st->font_size : 12);
     snprintf(spec, sizeof(spec), "%s:pixelsize=%d%s", fam, size, (st->has_font_weight && st->font_weight_bold) ? ":bold" : "");
 
-    static char cached_spec[128] = "";
-    static XftFont *cached_font = NULL;
-    XftFont *f;
-    if (cached_font && strcmp(cached_spec, spec) == 0) {
-        f = cached_font;
-    } else {
-        if (cached_font) XftFontClose(dpy, cached_font);
-        f = XftFontOpenName(dpy, screen, spec);
-        if (!f) f = XftFontOpenName(dpy, screen, "DejaVu Sans:pixelsize=10");
-        cached_font = f;
-        snprintf(cached_spec, sizeof(cached_spec), "%s", spec);
-    }
+    XftFont *f = kh_font_cached(spec, "DejaVu Sans:pixelsize=10");
     if (!f) return (int)strlen(text) * 8;
     XGlyphInfo ext;
     XftTextExtentsUtf8(dpy, f, (const FcChar8 *)text, (int)strlen(text), &ext);
@@ -2933,6 +4961,11 @@ static void kh_shift_subtree_xy(Elem *e, int dx, int dy) {
 }
 
 
+static void nav_tab_register(const char *type, const char *title);
+static void nav_tab_unregister(void);
+static void nav_tab_cycle(void);
+static void nav_tab_poll_active(void);
+static void nav_ledger_publish(void);
 
 /* ============================================================
  * REAL FRAME-HISTORY-DERIVED PAINT (2026-08-28, Phase 2 of
@@ -3038,7 +5071,12 @@ static void kh_serialize_frame_elem(FILE *f, Elem *e) {
      * is simpler than re-anchoring the front split (unlike onclick,
      * label has other real fields BOTH before and after it, so it
      * can't just become "whatever's left in the middle"). */
-    char label_esc[256 * 2];
+    /* REAL FIX 2026-09-23 - sized to match Elem.label (2048, bumped
+     * earlier tonight) plus escaping headroom (worst case every byte
+     * needs escaping) - 512 silently re-truncated a long co-lab-hai
+     * message here too, upstream of kh_paint_frame_line()'s own
+     * label_unesc[] fix (see that fix's comment for the full chain). */
+    char label_esc[2048 * 2];
     frame_field_escape_pipe(e->label, label_esc, sizeof(label_esc));
     /* REAL FIX 2026-09-04 (pc-hq-bugs.md Bug 3 - "^" badge never shows
      * for an Interact Mode trigger even though its class/label are
@@ -3087,12 +5125,47 @@ static void kh_serialize_frame_elem(FILE *f, Elem *e) {
     char grid_jump_esc[16 * 2], grid_cell_esc[256 * 2];
     frame_field_escape_pipe(e->grid_jump_buffer, grid_jump_esc, sizeof(grid_jump_esc));
     frame_field_escape_pipe(e->grid_cell_buffer, grid_cell_esc, sizeof(grid_cell_esc));
-    fprintf(f, "%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d|%d|%s|%s|%s|%s|%d|%s|%d|%d|%d|%s|%s|%d\n",
+    /* INLINE SPANS (phase 2 step 3, 2026-10-09) - e->segments is read by
+     * draw_elem() on the tmp Elem this round trip hands it, so it hits
+     * the EXACT same trap relay/bg/cursor/text_area each hit before it:
+     * a field not serialized here is a field kh_paint_frame_line() can
+     * never reconstruct, no matter how correct draw_elem()'s own segment
+     * branch is. Every default/popup-mode window draws ONLY through this
+     * path (render_tree() is db-hq/events-hq mode only) - which includes
+     * the network browser - so without this the whole feature is
+     * invisible there. Pipe-escaped like label/relay/bg: a shell-quoted
+     * URL inside a payload can legitimately contain a literal '|'. */
+    char segments_esc[8192];
+    /* INLINE TABLE COLUMNS hardening (2026-10-09): the frame line is
+     * read back with fgets into 9000 bytes - a payload past ~4KB pushes
+     * the line over and the reader honestly skips the whole row (it
+     * vanishes, siblings unharmed). Our projector caps payloads at 3000
+     * so this only ever bites hostile/generic input; serialize those
+     * empty so the row draws its plain label instead of vanishing.
+     * (text_area_esc above has the same theoretical shape at 8KB, but
+     * text_area rows never carry spans/cells - out of scope.) */
+    if (strlen(e->segments) > 4096) segments_esc[0] = '\0';
+    else frame_field_escape_pipe(e->segments, segments_esc, sizeof(segments_esc));
+    /* INLINE TABLE COLUMNS: cells= rides the same trailing-field pattern
+     * (pipe-escaped; a cell could hold a literal '|' only if a future
+     * producer forgets to strip it - belt and braces). */
+    char cells_esc[8192];
+    /* same 4KB honest-fallback cap as segments_esc just above. */
+    if (strlen(e->cells) > 4096) cells_esc[0] = '\0';
+    else frame_field_escape_pipe(e->cells, cells_esc, sizeof(cells_esc));
+    /* TABLE COMPUTED WIDTHS (2026-10-11): the maxima ride the same
+     * round trip or default-mode windows (the only cells= consumer)
+     * can never see them. 512 bytes worst case, no cap needed - it
+     * cannot move the 9000-byte line budget on its own. */
+    char ccounts_esc[512 * 2];
+    frame_field_escape_pipe(e->ccounts, ccounts_esc, sizeof(ccounts_esc));
+    fprintf(f, "%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d|%d|%s|%s|%s|%s|%d|%s|%d|%d|%d|%s|%s|%d|%s|%s|%s|%d|%d\n",
             e->tag, e->id, classes_joined, label_esc, e->sprite, e->onclick,
             e->nav_index, e->active, e->x, e->y, e->w, e->h,
             target_id_esc, input_buffer_esc, relay_esc, bg_esc, e->cursor, text_area_esc,
             e->grid_cur_row, e->grid_cur_col, e->grid_edit_mode, grid_jump_esc, grid_cell_esc,
-            e->sel_anchor);
+            e->sel_anchor, segments_esc, cells_esc, ccounts_esc,
+            e->bar_value, e->bar_max);
 }
 
 /* Real recursive serializer, same traversal order render_tree() itself
@@ -3107,7 +5180,7 @@ static void kh_serialize_frame_elem(FILE *f, Elem *e) {
  * non-dock dropdown-child tree-wide during the first pass and flush it
  * AFTER everything (canvas, footer, chrome) via
  * kh_serialize_frame_deferred(). */
-static Elem *g_ser_dd[32];
+static Elem *g_ser_dd[128];
 static int g_ser_dd_n = 0;
 static void kh_serialize_frame_subtree(FILE *f, Elem *e);
 static void kh_serialize_frame_deferred(FILE *f) {
@@ -3136,7 +5209,7 @@ static void kh_serialize_frame_subtree(FILE *f, Elem *e) {
         if (elem_has_class(c, "dropdown-child")) {
             /* dock keeps its own in-place menu paint; every other window
              * defers tree-wide (flushed last by the caller). */
-            if (!window_is_dock() && g_ser_dd_n < 32) g_ser_dd[g_ser_dd_n++] = c;
+            if (!window_is_dock() && g_ser_dd_n < 128 && c->w > 0 && c->y > -50000) g_ser_dd[g_ser_dd_n++] = c;   /* open rows only: the list used to hold 32 incl. hidden ones, so row 33+ (and a pinned cancel) never painted */
             continue;
         }
         kh_serialize_frame_elem(f, c);
@@ -3215,11 +5288,16 @@ static void kh_paint_frame_line(const char *line) {
      * 2026-09-05, GRID-ELEMENT-DESIGN.md) [15]=grid_jump_buffer
      * [16]=grid_cell_buffer (pipe-escaped) [17]=sel_anchor (plain int,
      * REAL, NEW 2026-09-05, TEXT_AREA-SCROLL-GUTTER-SELECTION-DESIGN.md)
-     * - a frame file written by an older binary (before these fields
-     * existed) simply has fewer tail fields - the loop below returns
-     * (honest skip) rather than misparse it, matching this function's
-     * existing "malformed line" convention exactly. */
-    char *tail[18];
+     * [18]=segments (pipe-escaped, REAL, NEW 2026-10-09 - INLINE SPANS
+     * phase 2; see kh_serialize_frame_elem()'s matching comment for why
+     * draw_elem() can only ever see this on the tmp Elem)
+     * [19]=cells (pipe-escaped, REAL, NEW 2026-10-09 - INLINE TABLE
+     * COLUMNS, same trap, same pattern) - a frame file written by an
+     * older binary (before these fields existed) simply has fewer tail
+     * fields - the loop below returns (honest skip) rather than misparse
+     * it, matching this function's existing "malformed line" convention
+     * exactly. */
+    char *tail[23];
     /* REAL FIX 2026-08-28, same-day self-correction (first attempt at
      * this fix broke EVERY entity menu, not just book-stack's - see
      * git blame if this comment ever needs re-deriving why): the front
@@ -3231,7 +5309,7 @@ static void kh_paint_frame_line(const char *line) {
      * onward), so `p + strlen(p)` is the real end - `buf2 +
      * strlen(buf2)` is not. */
     char *scan_end = p + strlen(p);
-    for (int i = 17; i >= 0; i--) {
+    for (int i = 22; i >= 0; i--) {
         char *bar = NULL;
         for (char *q = scan_end - 1; q >= p; q--) { if (*q == '|') { bar = q; break; } }
         if (!bar) return; /* malformed line - honest skip, not a crash */
@@ -3257,7 +5335,23 @@ static void kh_paint_frame_line(const char *line) {
             cp = comma ? comma + 1 : NULL;
         }
     }
-    { char label_unesc[256]; frame_field_unescape_pipe(front[3], label_unesc, sizeof(label_unesc));
+    /* REAL FIX 2026-09-23, direct live report (co-lab-hai long messages
+     * cutting off at the exact same point through 4 separate fixes to
+     * khtpm_draw_core.c, none of which had any visible effect) - the
+     * real root cause, per HOUSE_CODE_PITFALLS.md #12 ("TWO draw paths
+     * exist, not one"): co-lab-hai is a default/popup-mode window, so
+     * its real repaint goes through THIS function (kh_paint_frame_
+     * line(), the frame-file round-trip path), never khtpm_draw_core.c's
+     * render_tree()/draw_elem() directly against the live tree (that's
+     * db-hq/events-hq mode only). This local `label_unesc[256]` was an
+     * independent, hardcoded 256-byte cap, separate from Elem.label
+     * (already bumped to 2048 earlier tonight) - it silently truncated
+     * `tmp.label` to 255 real chars BEFORE any of the wrap/multiline
+     * fixes downstream ever saw the string, which is why none of them
+     * changed anything: they were all operating on data that was
+     * already cut by the time it reached them. Sized to match
+     * Elem.label. */
+    { char label_unesc[2048]; frame_field_unescape_pipe(front[3], label_unesc, sizeof(label_unesc));
       snprintf(tmp.label, sizeof(tmp.label), "%s", label_unesc); }
     snprintf(tmp.sprite, sizeof(tmp.sprite), "%s", front[4]);
     snprintf(tmp.onclick, sizeof(tmp.onclick), "%s", onclick_field);
@@ -3292,6 +5386,25 @@ static void kh_paint_frame_line(const char *line) {
     frame_field_unescape_pipe(tail[15], tmp.grid_jump_buffer, sizeof(tmp.grid_jump_buffer));
     frame_field_unescape_pipe(tail[16], tmp.grid_cell_buffer, sizeof(tmp.grid_cell_buffer));
     tmp.sel_anchor = atoi(tail[17]); /* plain int - see Elem.sel_anchor's own field comment */
+    /* INLINE SPANS (phase 2 step 3, 2026-10-09) - the writer's own new
+     * trailing field; see kh_serialize_frame_elem()'s matching comment
+     * for why it must exist (draw_elem() reads tmp.segments). */
+    frame_field_unescape_pipe(tail[18], tmp.segments, sizeof(tmp.segments));
+    /* INLINE TABLE COLUMNS (2026-10-09) - the writer's own new trailing
+     * field, same pattern as segments= just above. */
+    frame_field_unescape_pipe(tail[19], tmp.cells, sizeof(tmp.cells));
+    /* TABLE COMPUTED WIDTHS (2026-10-11) - the writer's own new
+     * trailing field, same pattern. A frame line from an older binary
+     * has 20 tail fields, not 21: the peel loop above returns early on
+     * those (honest skip, the established convention), so old frames
+     * never misparse - they just never carry widths. */
+    frame_field_unescape_pipe(tail[20], tmp.ccounts, sizeof(tmp.ccounts));
+    /* VIDEO PLAYHEAD (2026-10-11) - plain ints, same trap as every
+     * field above: without these halves the fill fraction never
+     * reaches draw_elem() on the tmp Elem, so every default-mode
+     * <bar> drew track-only while clicks (live tree) worked fine. */
+    tmp.bar_value = atoi(tail[21]);
+    tmp.bar_max = atoi(tail[22]);
 
     css_compute_style(&g_sheet, tmp.tag, tmp.id[0] ? tmp.id : NULL, tmp.classes, tmp.n_classes, tmp.active, &tmp.style);
     if (window_is_dock()) {
@@ -3305,6 +5418,47 @@ static void kh_paint_frame_line(const char *line) {
     draw_elem(&tmp, 0);
 }
 
+/* Palette content signature - drives the layout/serialize cache below.
+ * A palette tile grid is 256+ Elems; re-running dbhq_layout_pass() +
+ * re-serialising the whole grid to palettes_frame.txt on EVERY redraw
+ * (focus move, unrelated tick, ...) is what made palettes "incredibly
+ * slow". Only these inputs change the laid-out grid; when they are
+ * unchanged we repaint straight from the already-written frame file. */
+/* REAL, ported verbatim 2026-08-25 (Stage 3 bookmarks port) from
+ * khtpm_hq_render.c's own hq_run_detached()/g_input_elem mechanism -
+ * bookmarks' own onClick="open:<path>" row-open and
+ * onClick="input:<file>|<postcmd>" New+ field both depend on this;
+ * neither existed anywhere in this binary before. Kept generic (not
+ * db-hq-specific) since any future database-window consumer gets it
+ * for free, same reasoning khtpm_hq_render.c's own header used. */
+static void hq_run_detached(int is_open, const char *arg) {
+    pid_t mid = fork();
+    if (mid < 0) return;
+    if (mid == 0) {
+        pid_t gc = fork();
+        if (gc < 0) _exit(127);
+        if (gc == 0) {
+            setsid();
+            if (is_open) {
+                setenv("GDK_BACKEND", "x11", 1);
+                execlp("xdg-open", "xdg-open", arg, (char *)NULL);
+            } else {
+                execl("/bin/sh", "sh", "-c", arg, (char *)NULL);
+            }
+            _exit(127);
+        }
+        _exit(0);
+    }
+    waitpid(mid, NULL, 0);
+}
+
+static Elem *g_input_elem = NULL;
+static char g_input_buf[256];
+
+static void input_disarm(void) {
+    g_input_elem = NULL;
+    g_input_buf[0] = '\0';
+}
 
 
 
@@ -3318,11 +5472,24 @@ static void kh_paint_frame_line(const char *line) {
  * window for that instead). */
 /* ====================== end db-hq mode block ========================= */
 
-/* events-hq's C mode (its own evhq_-prefixed draw/render copies and the
- * g_is_events_hq flag) was deleted 2026-09-03 - events-hq is now
- * events-hq.xhtpm + a projector on this generic renderer. The dead flag was
- * removed 2026-09-20 in the dock-unfactor dead-code pass
- * (08-roadmap/design-docs/DOCK-UNFACTOR-AUDIT.md §2). */
+/* ======================================================================
+ * REAL, events-hq-mode-only state + functions (§5d.11, 2026-08-16) -
+ * ported from khtpm_events_hq_render.c. UNLIKE db-hq's own port, this
+ * app's own draw_elem()/render_tree()/font_for()/alloc_pixel()/
+ * xft_color() turned out NOT to be behaviorally identical to the
+ * shared khtpm_draw_core.c versions (single-arg signatures, no hover
+ * state, inline tab-active-fill special case) - kept here as real,
+ * evhq_-prefixed per-mode copies rather than silently reusing the
+ * shared ones, a real, documented exception to the "already shared via
+ * khtpm_draw_core.c" assumption that held for db-hq. Also real,
+ * genuinely different from db-hq: events-hq is legitimately
+ * MULTI-INSTANCE (one window per entity's event_pkg, scoped by
+ * pkg_dir - see button.sh's own same_entity_pids()), takes 2 extra
+ * real argv params (pkg_dir/entity_label) db-hq doesn't have, and its
+ * own module launch passes 3 args not 1. Harmless, unused, when
+ * g_is_events_hq is 0.
+ * ====================================================================== */
+static const int g_is_events_hq = 0; /* events-hq C deleted 2026-09-03 - ported to events-hq.xhtpm + projector; kept as a const 0 so the pure-flag guards below constant-fold */
 /* g_is_chat_hai removed 2026-09-01 - chat-hai's own hardcoded mode is
  * gone (migrated onto the generic sidebar/panel/scrolllist/cli_io
  * path, see chat_hai_projector.sh's own header comment); it now
@@ -3401,6 +5568,8 @@ static int g_popup_drag_last_x = 0, g_popup_drag_last_y = 0;
  * out from under a drag (a reparse mid-drag, a real edge case) can't
  * write into a dangling pointer. */
 static Elem *g_text_drag_elem = NULL;
+/* INLINE SPANS step 11's pending-press state (g_span_pend) is declared
+ * up by the reparse path, which runs before this point in the file. */
 
 /* User drag-resize (2026-09-09, direct request: "we used to have window
  * grab stretch resize - definitely want that for this window, but
@@ -3410,11 +5579,95 @@ static Elem *g_text_drag_elem = NULL;
  * corner resizes the window (XResizeWindow + relayout). Zero effect on
  * every other window. */
 static int g_user_resizable = 0;
+/* only the pc-hq board window may write the global #.desktop/pchq_board_view.txt (producer-size handoff to bv_render_3d) */
+static int kh_is_pchq_board(void) { return strstr(g_chtpm_path, "pchq-board.xhtpm") != NULL; }
+/* pc-hq sessions (PCHQ-SESSIONS-DESIGN.md): the board's size and the last canvas click belong to ONE engine session. A board window publishes them inside its own session
+ * (<bv_session>/pieces/display/<name>) instead of the house-wide #.desktop files, so two boards no longer overwrite each other's; the engine ops read the session file first and fall back to
+ * the house-wide one for a window that was launched before this change. Returns 0 (caller uses the house-wide file) when the window has no bv_session var. */
+static int kh_session_display_path(const char *name, char *out, size_t cap) {
+    const char *s = kh_get_var("bv_session"); if (!s || !s[0]) return 0;
+    snprintf(out, cap, "%s/pieces/display/%s", s, name); return 1;
+}
+/* Which canvas-size file THIS window may write (2026-11-17, phone-embedded editor S0, BOOK 16.game/PLUS-PHONE-RPG-EDIT-EMBEDDED-DESIGN-2026-11-17.md): any window that has a bv_session var writes its OWN session copy (a phone screen hosting an engine session reports its canvas the same way the pc-hq board does); the house-wide
+ * #.desktop/pchq_board_view.txt stays the pc-hq board's alone (another canvas window writing it made the board's 3D frame flip size every pass). Returns 0 when the window may write none. */
+static int kh_canvas_size_path(char *out, size_t cap) {
+    if (kh_session_display_path("board_view.txt", out, cap)) return 1;
+    if (kh_is_pchq_board()) { snprintf(out, cap, "%s/#.desktop/pchq_board_view.txt", g_house_root); return 1; }
+    return 0;
+}
 static int g_win_resizing = 0;
+/* Overlay chrome (IN-GAME-LAYOUTS-PLAN.md 4c): an overlay row with class ov-chrome whose FIRST child is a
+ * <text class="ov-title"> can be dragged by that title with the mouse (class ov-slide-x: sideways only,
+ * ov-slide-y: vertical only). Offsets are ABSOLUTE per overlay id (so the relayout stays idempotent) and are
+ * clamped to the canvas in kh_layout_canvas_in_region. Same press/motion/release shape as g_win_resizing. */
+#define KH_OV_MAX 8
+static struct { char id[48]; int dx, dy, ax, ay, has; int shown, seen_gen; } g_ov_off[KH_OV_MAX];   /* dx..has adjacent: used as int[5] */
+static int g_ov_gen = 0;
+static int g_n_ov_off = 0;
+static Elem *g_ov_drag = NULL;
+static int g_ov_drag_xr = 0, g_ov_drag_yr = 0, g_ov_drag_dx0 = 0, g_ov_drag_dy0 = 0;
 static int g_resize_start_xr = 0, g_resize_start_yr = 0, g_resize_start_w = 0, g_resize_start_h = 0;
 #define KH_RESIZE_GRIP 20
 #define KH_WIN_MIN_W   220
 #define KH_WIN_MIN_H   140
+
+/* REAL, NEW 2026-09-29, direct instruction ("id like the window to
+ * remember if it was resized even on close and reopen") - a
+ * class="user-resizable" window's size (g_win_w/g_win_h) only ever
+ * lived in-process; the ⌟ drag-resize grip mutates it live but nothing
+ * ever wrote it back to disk, so every relaunch fell back to the CSS/
+ * hq_ui.pdl default. Same real .hq_manager/ convention as kh_publish_
+ * cli_io_active() (below, once g_package_dir is available) - one
+ * small per-package state file, not a new subsystem. Only meaningful
+ * for g_user_resizable windows (a fixed-size window's g_win_w/g_win_h
+ * never changes, nothing to save). */
+static void kh_win_size_path(char *out, size_t outsz) {
+    out[0] = '\0';
+    if (!g_package_dir[0]) return;
+    char dir[PATH_BUF];
+    snprintf(dir, sizeof(dir), "%s/.hq_manager", g_package_dir);
+    mkdir(dir, 0777);
+    snprintf(out, outsz, "%s/win_size.txt", dir);
+}
+static void kh_save_win_size(void) {
+    if (!g_user_resizable) return;
+    char path[PATH_BUF];
+    kh_win_size_path(path, sizeof(path));
+    if (!path[0]) return;
+    FILE *f = fopen(path, "w");
+    if (f) { fprintf(f, "w=%d\nh=%d\n", g_win_w, g_win_h); fclose(f); }
+}
+/* Called once at startup, right after g_package_dir is known and
+ * before XCreateWindow - overrides whatever CSS/hq_ui.pdl default the
+ * g_user_resizable init block above already computed, same clamps
+ * (screen bounds, KH_WIN_MIN_W/H) so a saved size from a since-shrunk
+ * display or a hand-edited file can't produce an off-screen or
+ * degenerate window. Silently a no-op (keeps the CSS-derived default)
+ * if no file exists yet - the common case on a window's first ever
+ * launch. */
+static void kh_load_win_size(Display *dpy, int screen) {
+    if (!g_user_resizable) return;
+    char path[PATH_BUF];
+    kh_win_size_path(path, sizeof(path));
+    if (!path[0]) return;
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    int w = 0, h = 0;
+    char line[64];
+    while (fgets(line, sizeof(line), f)) {
+        if (!strncmp(line, "w=", 2)) w = atoi(line + 2);
+        else if (!strncmp(line, "h=", 2)) h = atoi(line + 2);
+    }
+    fclose(f);
+    if (w <= 0 || h <= 0) return;
+    int sw = DisplayWidth(dpy, screen), sh = DisplayHeight(dpy, screen);
+    if (w > sw - g_win_x - 60) w = sw - g_win_x - 60;
+    if (h > sh - g_win_y - 40) h = sh - g_win_y - 40;
+    if (w < KH_WIN_MIN_W) w = KH_WIN_MIN_W;
+    if (h < KH_WIN_MIN_H) h = KH_WIN_MIN_H;
+    g_win_w = w;
+    g_win_h = h;
+}
 
 /* REAL, NEW 2026-09-01 - the old chat-hai mode block (~2,500 lines,
  * chai_-prefixed: its own draw_elem/render_tree/CSS apply/layout/
@@ -3464,6 +5717,41 @@ static int g_resize_start_xr = 0, g_resize_start_yr = 0, g_resize_start_w = 0, g
 #define SIDEBAR_W 220
 #define DEFAULT_WIN_W 700
 #define DEFAULT_WIN_H 520
+/* REAL FIX 2026-09-24, direct correction ("the window size fix didn't
+ * work... can we just read a size from .pdl instead of hardcoding?"):
+ * DEFAULT_WIN_W/H above was the actual real fallback for most normal
+ * windows (any window that is neither fullscreen nor g_user_resizable,
+ * with no CSS width/height of its own) - a flat compile-time 700x520,
+ * completely untouched by the earlier WM_DEFAULT_PCT_W/H percentage
+ * fix, which only covered the g_user_resizable and headless_run sites.
+ * 0 = unset -> falls back to a percentage of the real screen (see
+ * kh_default_win_w()/h() below); a real, non-zero `default_win_w`/
+ * `default_win_h` key in #.desktop/hq_ui.pdl overrides that with an
+ * exact, per-machine, no-recompile value - matching this file's own
+ * existing win_top_y/font_scale convention exactly. */
+static int g_default_win_w = 0;
+static int g_default_win_h = 0;
+static int kh_default_win_w(void) { return g_default_win_w > 0 ? g_default_win_w : kh_screen_w() * WM_DEFAULT_PCT_W / 100; }
+static int kh_default_win_h(void) { return g_default_win_h > 0 ? g_default_win_h : kh_screen_h() * WM_DEFAULT_PCT_H / 100; }
+/* REAL, NEW 2026-09-28 (direct live report: a per-app window.css
+ * `width: 50%;` was silently read as a literal 50px, collapsing the
+ * panel - confirmed via frame-dump). `width_is_pct` was already
+ * parsed by khtpm_css_parser.c and already resolved for <sidebar>, but
+ * the window's OWN top-level width/height (g_win_w/g_win_h, the two
+ * call sites right below) never checked it at all - a real, genuine
+ * gap, not a workaround needed. Percent here is relative to the real
+ * screen (kh_screen_w/h), the same reference every other screen-
+ * relative sizing in this file (WM_FS_MAX_PCT, kh_default_win_w/h
+ * itself) already uses - not the window's own previous size, which
+ * would compound on every relayout. */
+static int kh_resolve_win_w(const CssStyle *st) {
+    if (!st->has_width) return kh_default_win_w();
+    return st->width_is_pct ? (kh_screen_w() * st->width / 100) : st->width;
+}
+static int kh_resolve_win_h(const CssStyle *st) {
+    if (!st->has_height) return kh_default_win_h();
+    return st->height_is_pct ? (kh_screen_h() * st->height / 100) : st->height;
+}
 
 static int g_default_sidebar_scroll = 0;
 /* g_default_scrolllist_scroll itself is forward-declared earlier, right
@@ -3514,6 +5802,7 @@ static int g_n_generic_sbars;
  * digit-jump nav convention) can actually reach and use them - the
  * existing thumb/track was mouse-only. */
 static Elem g_sbar_up_elem[8], g_sbar_down_elem[8];
+static int g_sbar_drag = -1;   /* index into g_generic_sbars[] while button 1 drags its thumb / track */
 
 static void generic_sbar_reset(void) { g_n_generic_sbars = 0; }
 
@@ -3603,13 +5892,70 @@ static void generic_sbar_register(int x, int y, int w, int h, int *scroll,
     dn->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = dn;
 }
 
+/* Pointer y -> scroll value for generic scrollbar i (thumb centred on the pointer). */
+static void generic_sbar_scroll_from_y(int i, int y) {
+    GenericScrollBar *b = &g_generic_sbars[i];
+    int span = b->track_h - b->thumb_h, sc;
+    if (!b->scroll || b->max_scroll < 1 || span < 1) return;
+    sc = ((y - b->track_y - b->thumb_h / 2) * b->max_scroll + span / 2) / span;
+    if (sc < 0) sc = 0;
+    if (sc > b->max_scroll) sc = b->max_scroll;
+    *b->scroll = sc;
+}
+
+/* Index of the generic scrollbar whose track / thumb (+6 px slack) contains the point, or -1. */
+static int kh_sbar_track_at(int x, int y) {
+    for (int si = 0; si < g_n_generic_sbars; si++) {
+        GenericScrollBar *sb = &g_generic_sbars[si];
+        if (!sb->scroll || sb->max_scroll < 1) continue;
+        if (x >= sb->track_x - 6 && x <= sb->track_x + sb->track_w + 6 && y >= sb->track_y && y < sb->track_y + sb->track_h) return si;
+    }
+    return -1;
+}
+
+/* 2026-11-04 ("thumb is misplaced again on book, it is in the middle instead of on the right"): a sidebar's own scrollbar (track + its ^/v nav badges) was painted AFTER an open
+ * dropdown and showed through the middle of the menu. A bar whose track lies under the open dropdown's rows is hidden while the dropdown is open (the dropdown's own bar sits to the
+ * right of its rows, so it is never under them). Called before the frame serialisation (the arrows are drawn from it) and again by draw_generic_scrollbars. */
+static int kh_sbar_under_dropdown(int i) {
+    if (i < 0 || i >= g_n_generic_sbars || g_dock_drop_lo < 1 || g_dock_drop_hi < g_dock_drop_lo || g_dock_drop_hi > g_n_nav) return 0;
+    GenericScrollBar *b = &g_generic_sbars[i];
+    for (int k = g_dock_drop_lo; k <= g_dock_drop_hi; k++) {
+        Elem *r = g_nav[k - 1];
+        if (!r || r->w <= 0 || r->y < 0) continue;
+        if (b->track_x + b->track_w > r->x && b->track_x < r->x + r->w && b->track_y + b->track_h > r->y && b->track_y < r->y + r->h) {
+            if (i < 8) { g_sbar_up_elem[i].w = 0; g_sbar_down_elem[i].w = 0; }
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void kh_draw_pointer_marker(void) {
+    if (!g_show_pointer) return;
+    XSetLineAttributes(dpy, gc, 1, LineSolid, CapButt, JoinMiter);
+    if (g_last_click_x >= 0) {      /* the last published click: an orange square (where the engine thinks you clicked) */
+        XSetForeground(dpy, gc, alloc_pixel("#ff8800")); XDrawRectangle(dpy, buf, gc, g_last_click_x - 5, g_last_click_y - 5, 10, 10);
+    }
+    if (g_ptr_x >= 0) {      /* the live pointer: crosshair + ring, black under magenta so it reads on any picture */
+        for (int pass = 0; pass < 2; pass++) {
+            XSetForeground(dpy, gc, alloc_pixel(pass ? "#ff40ff" : "#000000")); int o = pass ? 0 : 1;
+            XDrawLine(dpy, buf, gc, g_ptr_x - 14 + o, g_ptr_y + o, g_ptr_x + 14 + o, g_ptr_y + o);
+            XDrawLine(dpy, buf, gc, g_ptr_x + o, g_ptr_y - 14 + o, g_ptr_x + o, g_ptr_y + 14 + o);
+            XDrawArc(dpy, buf, gc, g_ptr_x - 8 + o, g_ptr_y - 8 + o, 16, 16, 0, 360 * 64);
+        }
+    }
+}
+
 static void draw_generic_scrollbars(void) {
     int i;
     for (i = 0; i < g_n_generic_sbars; i++) {
         GenericScrollBar *b = &g_generic_sbars[i];
-        XSetForeground(dpy, gc, alloc_pixel("#2a2a2a"));
-        XFillRectangle(dpy, buf, gc, b->track_x, b->track_y,
-                       (unsigned)b->track_w, (unsigned)b->track_h);
+        if (kh_sbar_under_dropdown(i)) continue;      /* 2026-11-04: see kh_sbar_under_dropdown */
+        if (g_sbar_track != 0) {
+            XSetForeground(dpy, gc, alloc_pixel("#2a2a2a"));
+            XFillRectangle(dpy, buf, gc, b->track_x, b->track_y,
+                           (unsigned)b->track_w, (unsigned)b->track_h);
+        }
         XSetForeground(dpy, gc, alloc_pixel("#888888"));
         XFillRectangle(dpy, buf, gc, b->track_x + 1, b->thumb_y,
                        (unsigned)(b->track_w > 2 ? b->track_w - 2 : b->track_w),
@@ -3659,6 +6005,8 @@ static int g_default_has_sidebar_panel = 0;
  * needing the <sidebar>+<panel> structure that flag is tied to. Set
  * once from the window class in main(). */
 static int g_default_persistent = 0;
+/* a real app window for the taskbar: has an entry, minimizes, restores. Sidebar+panel windows always did; persistent grid windows (class database-window / palettes-pal, e.g. the settings window) were drawn a "_" button that silently did nothing (owner 2026-11-02). */
+#define HQ_APP_WINDOW() (g_default_has_sidebar_panel || g_default_persistent)
 /* REAL, NEW 2026-09-09 - leftmost x of the has_canvas layout's template
  * chrome trio (x / ! / _), captured during layout (post window-frame
  * shift). The ButtonPress drag-start zone uses it to know which part of
@@ -3723,7 +6071,7 @@ static int kh_layout_tabbar_wrap(Elem *tabbar, int x0, int y0) {
         Elem *tab = tabbar->children[i];
         if (strcmp(tab->tag, "tab") != 0) continue;
         css_compute_style(&g_sheet, tab->tag, tab->id, tab->classes, tab->n_classes, 0, &tab->style);
-        int tw = scaled(52);
+        int tw = elem_has_class(tab, "no-nav") ? scaled(14) : scaled(52);      /* class="no-nav": a display-only tab (no badge, no number): narrower */
         if (font_ui && tab->label[0]) {
             XGlyphInfo gi;
             XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)tab->label, (int)strlen(tab->label), &gi);
@@ -3735,6 +6083,7 @@ static int kh_layout_tabbar_wrap(Elem *tabbar, int x0, int y0) {
             rows++;
         }
         tab->x = tx; tab->y = ty; tab->w = tw; tab->h = th;
+        if (elem_has_class(tab, "no-nav")) { tab->nav_index = 0; tx += tw + scaled(3); continue; }      /* display-only tab: not in g_nav[], so the typed digits of the others are unchanged (owner 2026-11-16: the app name in the phone chrome row is not a control) */
         tab->nav_index = ++g_n_nav;
         g_nav[g_n_nav - 1] = tab;
         tx += tw + scaled(3);
@@ -3813,6 +6162,113 @@ static int sprite_grid_visual_lines(const Elem *c, int w) {
     return lines < 1 ? 1 : lines;
 }
 
+/* REAL, NEW 2026-09-25 - class="sprite-flow": a run of CONSECUTIVE siblings
+ * that all carry it lay out as ONE wrapping sprite grid inside a <scrolllist>,
+ * using the exact same tile math (SPRITE_GRID_TILE_W/H, sprite_grid_cols) as
+ * <row class="sprite-grid-row"> above, so an app that emits a flat data-driven
+ * child list (a <repeat> over N content rows, where show="0" drops the
+ * non-matching ones from the tree entirely - see parse_element()'s own drop_elem
+ * path) gets a real wrapping media grid with NO wrapper element and NO
+ * per-app check anywhere in this file: the opt-in is the class name alone,
+ * and any window may use it. Without the class, a sprite item keeps its own
+ * full-width stacked slot exactly as before, so nothing else changes. */
+static int elem_is_sprite_flow(const Elem *c) {
+    if (!c) return 0;
+    if (strcmp(c->tag, "item") != 0 && strcmp(c->tag, "text") != 0) return 0;
+    if (!c->sprite[0]) return 0;
+    return elem_has_class((Elem *)c, "sprite-flow");
+}
+
+/* Length of the maximal consecutive sprite-flow run starting at child `start`. */
+static int sprite_flow_run_n(const Elem *container, int start) {
+    int n = 0;
+    if (!container) return 0;
+    for (int i = start; i < container->n_children; i++) {
+        if (!elem_is_sprite_flow(container->children[i])) break;
+        n++;
+    }
+    return n;
+}
+
+/* REAL, NEW 2026-10-20 (G2.3 flex 6.4): a <row class="flex-row"> laid out
+ * as a CSS flex row inside a scrolllist via the shared css_layout_pass().
+ * Opt-in by class name alone - no per-app check (CENTROID_GOLD_STD rule 7).
+ * css_layout_pass assigns no nav, so the caller numbers interactive children
+ * afterwards, exactly as the <panel> flex path does. */
+static int elem_is_flex_row(const Elem *c) {
+    if (!c) return 0;
+    if (strcmp(c->tag, "row") != 0) return 0;
+    return elem_has_class((Elem *)c, "flex-row");
+}
+static int flex_flow_run_n(const Elem *container, int start) {
+    int n = 0;
+    if (!container) return 0;
+    for (int i = start; i < container->n_children; i++) {
+        if (!elem_is_flex_row(container->children[i])) break;
+        n++;
+    }
+    return n;
+}
+static void layout_scroll_flex_row(Elem *row, int x, int y, int w, int visible, int *out_lo, int *out_hi) {
+    if (!row) return;
+    row->x = x;
+    row->y = visible ? y : -100000;
+    row->w = w;
+    /* Height comes from the flex engine after layout; estimate 1 row for scroll accounting */
+    row->h = ROW_H;
+    row->nav_index = 0;
+    css_compute_style(&g_sheet, row->tag, row->id, row->classes, row->n_classes, 0, &row->style);
+    /* Style direct children so css_layout_pass can read them; like the <page> flex
+     * path styles direct region children before calling css_layout_pass. */
+    for (int j = 0; j < row->n_children; j++) {
+        Elem *c = row->children[j];
+        css_compute_style(&g_sheet, c->tag, c->id, c->classes, c->n_classes, 0, &c->style);
+    }
+    if (visible) {
+        css_layout_pass(row, x, y, w, 100000);
+        row->h = row->style.has_height ? row->style.height : (row->h < ROW_H ? ROW_H : row->h);
+        /* css_layout_pass assigns no nav - number interactive children so the row
+         * remains keyboard-reachable. */
+        for (int j = 0; j < row->n_children; j++) {
+            Elem *c = row->children[j];
+            if (c->style.has_position && c->style.position_absolute) continue;
+            if ((strcmp(c->tag, "item") == 0 || strcmp(c->tag, "cli_io") == 0 ||
+                 strcmp(c->tag, "text_area") == 0 || strcmp(c->tag, "bar") == 0 ||
+                 (strcmp(c->tag, "text") == 0 &&
+                  (c->segments[0] || elem_has_class(c, "nav-text")))) &&
+                c->y >= 0) {
+                c->nav_index = ++g_n_nav;
+                g_nav[g_n_nav - 1] = c;
+                if (*out_lo == 0) *out_lo = c->nav_index;
+                *out_hi = c->nav_index;
+            } else {
+                c->nav_index = 0;
+            }
+        }
+    } else {
+        /* Park children off-screen to avoid any hit in a visible area. */
+        for (int j = 0; j < row->n_children; j++) {
+            Elem *c = row->children[j];
+            c->x = x; c->y = -100000; c->w = c->w > 0 ? c->w : 40; c->h = c->h > 0 ? c->h : ROW_H;
+            c->nav_index = 0;
+        }
+    }
+}
+
+static int sprite_flow_lines(int n, int w) {
+    int cols = sprite_grid_cols(w);
+    int lines = n > 0 ? (n + cols - 1) / cols : 1;
+    return lines < 1 ? 1 : lines;
+}
+
+/* One flow run costs the same number of ROW_H units as the equivalent
+ * sprite-grid-row would - identical accounting, so scrollbar math, max_scroll
+ * and the visible-row band all stay in agreement with the grid path. */
+static int sprite_flow_span(int n, int w) {
+    int line_span = (SPRITE_GRID_TILE_H + ROW_H - 1) / ROW_H;
+    return sprite_flow_lines(n, w) * line_span;
+}
+
 /* REAL, NEW 2026-09-12 (NETWORK-BROWSER-VIDEO-V3-DESIGN.md §2/§2.3) - a
  * canvas INSIDE a <scrolllist> gets a real multi-row span so the live
  * video surface is scrollable content, not a 1-row sliver. Frame height
@@ -3853,11 +6309,7 @@ static int scroll_row_span(const Elem *c, int w) {
         if (fh < ROW_H) fh = ROW_H;
         return (fh + ROW_H - 1) / ROW_H;
     }
-    /* class="sprite-inline": keep a single ROW_H slot; draw_core's short-bar
-     * path then blits a 24px sprite left of the label (taskbar look), so a
-     * list of mixed sprite/non-sprite rows stays uniform. */
-    if (c && c->sprite[0] && !elem_has_class((Elem *)c, "sprite-inline"))
-        return (64 + ROW_H + 8 + ROW_H - 1) / ROW_H; /* 64px blit + one ROW_H for the nav chip */
+    if (c && c->sprite[0]) return (64 + ROW_H + 8 + ROW_H - 1) / ROW_H; /* 64px blit + one ROW_H for the nav chip */
     /* REAL FIX 2026-09-03 (direct live report: co-lab-hai's own long
      * agent messages clipped with "..." instead of wrapping, unlike
      * chat-hai's own rows - traced to this exact function always
@@ -3893,7 +6345,14 @@ static int scroll_row_span(const Elem *c, int w) {
         XftFont *font = font_for(&tmp_style);
         int pad = tmp_style.has_padding ? tmp_style.padding : 4;
         int avail_w = w - pad * 2;
-        if (strcmp(c->tag, "item") == 0) {
+        /* INLINE SPANS step 6 (wrapping): a segments-carrying <text>
+         * takes a nav slot (badge eats width), exactly like an <item> -
+         * the same generous "[ ]99. " estimate, so this stays an honest
+         * UPPER bound on the line count: a smaller avail never yields
+         * fewer lines, so the box is never shorter than the wrapped
+         * span draw needs (gaps, never the 2026-09-23 overlap). */
+        if (strcmp(c->tag, "item") == 0 ||
+            (strcmp(c->tag, "text") == 0 && c->segments[0])) {
             XGlyphInfo ext;
             XftTextExtentsUtf8(dpy, font, (const FcChar8 *)"[ ]99. ", 7, &ext);
             avail_w -= ext.xOff;
@@ -3905,6 +6364,19 @@ static int scroll_row_span(const Elem *c, int w) {
         return span < 1 ? 1 : span;
     }
     return 1;
+}
+/* canvas-overlay text rows that WRAP (owner 2026-11-04/05: "wrap should be auto"): a <text class="ov-wraptext"> in an overlay gets as many ROW_H rows as its label needs at the column width, the popup grows to fit, and the rows below move down (no overlap). OPT-IN per row: every other overlay <text> keeps exactly one row. Uses scroll_row_span() = the same greedy wrap the draw uses. */
+static int kh_ov_text_rows(const Elem *t, int colw, int pad4) {
+    if (!t || strcmp(t->tag, "text") != 0 || !elem_has_class((Elem *)t, "ov-wraptext")) return 1;
+    int r = scroll_row_span(t, colw - 2 * pad4); return r < 1 ? 1 : (r > 8 ? 8 : r);      /* capped at 8 rows: a runaway label cannot fill the canvas */
+}
+/* ESC FIRST (owner 2026-11-05, "esc to leave the xelector, stay In till esc is pressed again"): a board may publish <dir of this window's .xhtpm>/state/esc_first.txt = ONE decimal key code. The next Esc in an engaged Interact window sends THAT code to the game relay instead of Esc, and deletes the file (one shot), so the TPMOS parser never sees the Esc and Interact stays on; with no file Esc is forwarded as always. Generic: this file knows nothing about what the code does (the editor publishes the xelector's release key while something is possessed; petslike_core.c publish_esc_first). Read only on an Esc press, no idle cost. Returns the code (1..255) or 0. */
+static int kh_esc_first_code(void) {
+    char dir[PATH_BUF], p[PATH_BUF + 32]; snprintf(dir, sizeof(dir), "%s", g_chtpm_path); char *sl = strrchr(dir, '/'); if (!sl) return 0; *sl = '\0';
+    snprintf(p, sizeof(p), "%s/state/esc_first.txt", dir);
+    FILE *f = fopen(p, "r"); if (!f) return 0; int c = 0; if (fscanf(f, "%d", &c) != 1) c = 0; fclose(f);
+    unlink(p);      /* consumed even when unreadable: a bad file must not trap Esc */
+    return (c > 0 && c < 256) ? c : 0;
 }
 
 static void layout_scroll_sprite_grid_row(Elem *row, int x, int y, int w, int h_box, int visible, int *out_lo, int *out_hi) {
@@ -3944,21 +6416,73 @@ static void layout_scroll_sprite_grid_row(Elem *row, int x, int y, int w, int h_
     }
 }
 
-static void layout_scroll_region(Elem *container, int x, int y, int w, int h, int *scroll, int *out_lo, int *out_hi) {
-    *out_lo = 0; *out_hi = 0;
-    if (!container || h <= 0) return;
-    int visible_rows = h / ROW_H;
-    if (visible_rows < 1) visible_rows = 1;
+static void layout_scroll_sprite_flow(Elem *container, int start, int n, int x, int y, int w, int visible, int *out_lo, int *out_hi) {
+    int col = 0, line = 0;
+    int cols = sprite_grid_cols(w);
+    int tile_w = (cols > 0) ? (w / cols) : SPRITE_GRID_TILE_W;
+    int tile_h = SPRITE_GRID_TILE_H;
+    if (tile_w < SPRITE_GRID_TILE_W) tile_w = SPRITE_GRID_TILE_W;
+    for (int k = 0; k < n; k++) {
+        Elem *t = container->children[start + k];
+        t->w = tile_w;
+        t->h = tile_h;
+        t->x = x + col * tile_w;
+        t->y = visible ? (y + line * tile_h) : -100000;
+        css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
+        if (visible && strcmp(t->tag, "item") == 0) {
+            t->nav_index = ++g_n_nav;
+            g_nav[g_n_nav - 1] = t;
+            if (*out_lo == 0) *out_lo = t->nav_index;
+            *out_hi = t->nav_index;
+        } else {
+            t->nav_index = 0;
+        }
+        col++;
+        if (col >= cols) { col = 0; line++; }
+    }
+}
+
+static int scroll_region_total(Elem *container, int w) {
     int total = 0;
-    int inner_w = w;
+    if (!container) return 0;
     for (int i = 0; i < container->n_children; i++) {
         Elem *c = container->children[i];
+        if (elem_is_sprite_flow(c)) {
+            int n = sprite_flow_run_n(container, i);
+            total += sprite_flow_span(n, w);
+            i += n - 1;
+            continue;
+        }
+        if (elem_is_flex_row(c)) {
+            total += 1;
+            continue;
+        }
         if (strcmp(c->tag, "item") == 0 || strcmp(c->tag, "text") == 0 ||
             strcmp(c->tag, "cli_io") == 0 || strcmp(c->tag, "text_area") == 0 ||
             strcmp(c->tag, "canvas") == 0 || strcmp(c->tag, "bar") == 0 ||
             scroll_is_sprite_grid_row(c))
             total += scroll_row_span(c, w);
     }
+    return total;
+}
+
+static int kh_find_reveal_owned_by(Elem *container) {
+    /* Sidebar+panel pages produce two layout passes. A pending reveal must
+     * survive the first (non-owning) pass; only the pass whose subtree
+     * contains the target may scroll or clear the one-shot. */
+    for (Elem *p = g_find_reveal; p; p = p->parent)
+        if (p == container) return 1;
+    return 0;
+}
+
+static void layout_scroll_region(Elem *container, int x, int y, int w, int h, int *scroll, int *out_lo, int *out_hi) {
+    *out_lo = 0; *out_hi = 0;
+    if (!container || h <= 0) return;
+    int scroll_before_setup = *scroll;
+    int visible_rows = h / ROW_H;
+    if (visible_rows < 1) visible_rows = 1;
+    int total = scroll_region_total(container, w);
+    int inner_w = w;
     int max_scroll = total > visible_rows ? total - visible_rows : 0;
     if (*scroll > max_scroll) *scroll = max_scroll;
     if (*scroll < 0) *scroll = 0;
@@ -3987,26 +6511,111 @@ static void layout_scroll_region(Elem *container, int x, int y, int w, int h, in
     generic_sbar_register(x, y, w, h, scroll, total, visible_rows, max_scroll);
     if (max_scroll > 0 && w > GENERIC_SCROLLBAR_W + 8)
         inner_w = w - GENERIC_SCROLLBAR_W;
+    /* The scrollbar narrows the wrap width, and wrapping can legitimately
+     * add lines at that final width. Recompute the scroll limit there or
+     * row indices and the scrollbar disagree by whole rows. */
+    if (inner_w != w) {
+        total = scroll_region_total(container, inner_w);
+        generic_sbar_register(x, y, w, h, scroll, total, visible_rows, 0);
+        max_scroll = total > visible_rows ? total - visible_rows : 0;
+        if (*scroll > max_scroll) *scroll = max_scroll;
+        /* A preliminary full-width pass can undercount wrapped lines; the
+         * scrollbar's 8px then makes the same labels two lines. Re-adopt
+         * the caller's entry scroll only when the final width still has
+         * that much scroll, otherwise keep the correct final clamp. */
+        int want_scroll = scroll_before_setup < 0 ? 0 : scroll_before_setup;
+        if (want_scroll <= max_scroll) *scroll = want_scroll;
+        generic_sbar_register(x, y, w, h, scroll, total, visible_rows, max_scroll);
+    }
 
     int row = 0;
+    int owns_find_reveal = kh_find_reveal_owned_by(container);
     for (int i = 0; i < container->n_children; i++) {
         Elem *c = container->children[i];
+        if (elem_is_sprite_flow(c)) {
+            int n = sprite_flow_run_n(container, i);
+            int span = sprite_flow_span(n, inner_w);
+            int run_visible = (row + span > *scroll && row < *scroll + visible_rows);
+            layout_scroll_sprite_flow(container, i, n, x, content_y + (row - *scroll) * ROW_H, inner_w, run_visible, out_lo, out_hi);
+            row += span;
+            i += n - 1;
+            continue;
+        }
+        if (elem_is_flex_row(c)) {
+            int span = 1;
+            int visible_r = (row + span > *scroll && row < *scroll + visible_rows);
+            layout_scroll_flex_row(c, x, content_y + (row - *scroll) * ROW_H, inner_w, visible_r, out_lo, out_hi);
+            /* If the flex row turned out taller, account for it in the next iteration.
+             * Keep it simple for now (1-row accounting) - the test/fixture will show
+             * whether we need multi-row accounting; nav still works via parked rows. */
+            row += span;
+            continue;
+        }
         int is_grid = scroll_is_sprite_grid_row(c);
-        /* a canvas inside a scroll window is a real content row too
-         * (V3 video): same clip rules + own span from the receipt */
+        /* FIND IN PAGE (2026-10-12): reveal the row a find just landed
+         * on, HERE rather than in the key handler - this is the only
+         * place that knows the region's real geometry (the arrow-reduced
+         * band above, and each row's own scroll_row_span). Re-deriving
+         * any of it from outside gets the target index wrong as soon as
+         * the scrollbar narrows the content width, which is exactly the
+         * long-page case find exists for.
+         *
+         * Minimal and non-destructive: only ever scrolls when the row is
+         * genuinely OFF screen, and then just far enough to bring it to
+         * the nearest edge. A match already visible leaves the user's
+         * own scroll position alone, and a page that does not scroll
+         * (max_scroll == 0) is untouched. One-shot: cleared as soon as
+         * the region that owns the row has answered, so a later manual
+         * scroll is never yanked back. */
         if (!is_grid && strcmp(c->tag, "item") != 0 && strcmp(c->tag, "text") != 0 &&
             strcmp(c->tag, "cli_io") != 0 && strcmp(c->tag, "text_area") != 0 &&
             strcmp(c->tag, "canvas") != 0 && strcmp(c->tag, "bar") != 0) continue;
         if (strcmp(c->tag, "canvas") == 0) g_has_canvas = 1; /* live surface -> 30fps tick */
         int span = scroll_row_span(c, inner_w);
         int visible = (row + span > *scroll && row < *scroll + visible_rows);
+        if (owns_find_reveal && g_find_reveal == c && max_scroll > 0) {
+            int top = *scroll, bot = *scroll + visible_rows;
+            kh_focus_debug_log("FINDREVEAL id=%s row=%d span=%d scroll=%d visible=%d max=%d total=%d h=%d ROW_H=%d w=%d inner=%d",
+                               c->id, row, span, *scroll, visible, max_scroll, total, h, ROW_H, w, inner_w);
+            if (row < top) *scroll = row;                       /* above: put it at the top edge */
+            else if (row + span > bot) *scroll = row + span - visible_rows;  /* below: last line visible */
+            if (*scroll < 0) *scroll = 0;
+            if (*scroll > max_scroll) *scroll = max_scroll;
+            /* The visibility answer must use the post-reveal scroll, not the
+             * stale one measured before testing membership. */
+            visible = (row + span > *scroll && row < *scroll + visible_rows);
+            kh_focus_debug_log("FINDREVEAL scroll=%d visible_after=%d", *scroll, visible);
+            g_find_reveal = NULL;
+        }
+
         if (is_grid) {
             layout_scroll_sprite_grid_row(c, x, content_y + (row - *scroll) * ROW_H, inner_w, span * ROW_H, visible, out_lo, out_hi);
         } else if (visible) {
             c->x = x; c->y = content_y + (row - *scroll) * ROW_H; c->w = inner_w; c->h = span * ROW_H;
             css_compute_style(&g_sheet, c->tag, c->id, c->classes, c->n_classes, 0, &c->style);
             if (strcmp(c->tag, "item") == 0 || strcmp(c->tag, "cli_io") == 0 ||
-                strcmp(c->tag, "text_area") == 0 || strcmp(c->tag, "bar") == 0) {
+                strcmp(c->tag, "text_area") == 0 || strcmp(c->tag, "bar") == 0 ||
+                /* INLINE SPANS step 4: a <text> carrying link segments is
+                 * clickable (per-segment hit-testing in
+                 * popup_handle_click). */
+                (strcmp(c->tag, "text") == 0 &&
+                 (c->segments[0] ||
+                  /* CONTENT-ROW REACHABILITY (2026-10-12): a plain text
+                   * row is OPT-IN via class="nav-text", the inverse of the
+                   * long-standing class="no-nav". Without it a paragraph
+                   * is unreachable by the keyboard: arrows step g_nav[],
+                   * Ctrl+C copies g_nav[focus], the digit slots index
+                   * g_nav[] - so "copy this article" could never copy a
+                   * paragraph. Measured on the browser's own fixture: 9 of
+                   * 10 content rows were nav 0.
+                   *
+                   * Opt-IN, not a blanket change: a nav slot also draws a
+                   * badge (kh_elem_badge_label_x), and 44 house files use
+                   * <scrolllist> with plain <text> rows - numbering them all
+                   * would badge every paragraph in every window. A window
+                   * asks for this per row, exactly as it already asks per
+                   * row with no-nav. */
+                  elem_has_class(c, "nav-text")))) {
                 c->nav_index = ++g_n_nav;
                 g_nav[g_n_nav - 1] = c;
                 if (*out_lo == 0) *out_lo = c->nav_index;
@@ -4018,8 +6627,14 @@ static void layout_scroll_region(Elem *container, int x, int y, int w, int h, in
             c->x = x; c->y = -100000; c->w = w; c->h = span * ROW_H;
             c->nav_index = 0;
         }
+        if (g_find_query[0] && strstr(c->label, g_find_query)) {
+            kh_focus_debug_log("LAYOUT target id=%s row=%d span=%d scroll=%d x=%d y=%d w=%d h=%d",
+                               c->id, row, span, *scroll, c->x, c->y, c->w, c->h);
+        }
         row += span;
     }
+    if (owns_find_reveal && max_scroll == 0)
+        g_find_reveal = NULL;
 }
 
 /* Real, generic "fixed rows above (or around) a nested <scrolllist>"
@@ -4046,13 +6661,44 @@ static void layout_scroll_region(Elem *container, int x, int y, int w, int h, in
  * (scrolllist starts at 0) and must not be used for this pin. */
 static void layout_toolbar_row(Elem *row, int x, int y, int w) {
     int j, n_items = 0, col = 0, iw;
+    Elem *composer = NULL;
+    int rh = ROW_H;
     row->x = x; row->y = y; row->w = w; row->h = ROW_H; row->nav_index = 0;
     css_compute_style(&g_sheet, row->tag, row->id, row->classes, row->n_classes, 0, &row->style);
-    for (j = 0; j < row->n_children; j++)
+    /* 2026-10-08 (owner: desktop hotbar cells tiny, pc-hq's big): a toolbar row is ONE fixed ROW_H and ignored any CSS height, so sprite-big had no room to grow.
+     * Opt-in per row: class "tall-cells" takes the row's CSS height (e.g. `.hb-row { height: 60ui }`) for the row AND its items. No class = unchanged (ROW_H). The caller
+     * advances y_cursor by row->h, which equals ROW_H for every other row. */
+    if (elem_has_class(row, "tall-cells") && row->style.has_height && !row->style.height_is_pct && row->style.height > ROW_H) {
+        rh = row->style.height;
+        row->h = rh;
+    }
+    for (j = 0; j < row->n_children; j++) {
         if (strcmp(row->children[j]->tag, "item") == 0) n_items++;
-    iw = n_items > 0 ? w / n_items : w;
+        /* REAL, NEW 2026-09-28 (direct request: put a button - e.g. a
+         * ♨️ voice-mode toggle - on the SAME row as a <cli_io>
+         * composer, right before it, "bump[ing] cli_io to the right").
+         * A toolbar row previously only ever held <item>s - anything
+         * else was hidden (see the old unconditional else-branch
+         * below, still the fallback for any OTHER unsupported child
+         * tag). At most ONE cli_io/text_area per row is meaningful
+         * here (it's the composer, not a repeatable action button);
+         * a second one would just overlap the first - not guarded
+         * against beyond "last one wins" since no template does this
+         * yet. */
+        if (strcmp(row->children[j]->tag, "cli_io") == 0 || strcmp(row->children[j]->tag, "text_area") == 0)
+            composer = row->children[j];
+    }
+    /* With a composer sharing the row, items become fixed-width square
+     * icon buttons (ROW_H, matching this house's other icon-button
+     * sizing, e.g. the grid element's own row height) instead of the
+     * even w/n_items split below - that split is only correct when
+     * items are the row's ENTIRE content (existing toolbars like
+     * sql-hq's 5-button row are untouched: no composer child there,
+     * so this branch is never taken for them). */
+    iw = composer ? ROW_H : (n_items > 0 ? w / n_items : w);
     for (j = 0; j < row->n_children; j++) {
         Elem *t = row->children[j];
+        if (t == composer) continue; /* placed in a second pass below, after item widths are final */
         if (strcmp(t->tag, "item") != 0) {
             t->x = x; t->y = -100000; t->w = 0; t->h = 0; t->nav_index = 0;
             continue;
@@ -4060,17 +6706,45 @@ static void layout_toolbar_row(Elem *row, int x, int y, int w) {
         t->x = x + col * iw;
         t->y = y;
         t->w = iw;
-        t->h = ROW_H;
+        t->h = rh;
         css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
-        t->nav_index = ++g_n_nav;
-        g_nav[g_n_nav - 1] = t;
+        if (elem_has_class(t, "no-nav")) {
+            /* 2026-10-06 (hotbar header picture): a display-only cell - laid out and drawn, but no nav number and not in g_nav[], so the typed digits of the
+             * items after it are unchanged. Same class the dock strip already honours (kh_dock layout); opt-in per item, no effect on any window that does not use it. */
+            t->nav_index = 0;
+        } else {
+            t->nav_index = ++g_n_nav;
+            g_nav[g_n_nav - 1] = t;
+        }
         col++;
+    }
+    if (composer) {
+        /* Same real x/y/h/nav_index bookkeeping the normal (non-toolbar)
+         * cli_io branch uses in layout_fixed_rows_and_scrolllist() -
+         * duplicated here rather than shared, since that branch also
+         * handles the bottom-glue/text_area-fill cases this row-scoped
+         * composer deliberately doesn't need (it's always a fixed,
+         * always-visible row, never a bottom-pinned composer). */
+        int used = col * iw;
+        composer->x = x + used;
+        composer->y = y;
+        composer->w = w - used > 0 ? w - used : 0;
+        composer->h = ROW_H;
+        css_compute_style(&g_sheet, composer->tag, composer->id, composer->classes, composer->n_classes, 0, &composer->style);
+        composer->nav_index = ++g_n_nav;
+        g_nav[g_n_nav - 1] = composer;
     }
 }
 
+static void layout_dropdown_overlays(Elem *container, int x, int w);
 static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int w, int h, int *scroll, int *out_lo, int *out_hi) {
     int composer_rows = 0;
     Elem *scrolllist = NULL;
+    /* 2026-11-15 (owner: every phone window keeps the top and bottom toolbar, "exactly how it works in rpg-edit, lyfedesk"): a direct child <item class="bar-top"> / "bar-bottom" is a full-width band pinned to the top / bottom edge of this container, OUT of the flow; the rows and the scrolllist then fill what is left. Same classes the swatch-grid path already honours. Idempotent: positions come only from x/y/w/h given here. A band with a label is a nav item (so its action is reachable), an empty one is not. */
+    Elem *kh_bt = NULL, *kh_bb = NULL;
+    for (int i = 0; i < container->n_children; i++) { Elem *c = container->children[i]; if (strcmp(c->tag, "item") != 0) continue; if (elem_has_class(c, "bar-top") && !kh_bt) kh_bt = c; else if (elem_has_class(c, "bar-bottom") && !kh_bb) kh_bb = c; }
+    if (kh_bt) { css_compute_style(&g_sheet, kh_bt->tag, kh_bt->id, kh_bt->classes, kh_bt->n_classes, 0, &kh_bt->style); int bh = (kh_bt->style.has_height && !kh_bt->style.height_is_pct) ? kh_bt->style.height : 28; kh_bt->x = x; kh_bt->y = y; kh_bt->w = w; kh_bt->h = bh; kh_bt->nav_index = 0; if (kh_bt->label[0]) { kh_bt->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = kh_bt; } y += bh + 2; h -= bh + 2; }
+    if (kh_bb) { css_compute_style(&g_sheet, kh_bb->tag, kh_bb->id, kh_bb->classes, kh_bb->n_classes, 0, &kh_bb->style); int bh = (kh_bb->style.has_height && !kh_bb->style.height_is_pct) ? kh_bb->style.height : 28; kh_bb->x = x; kh_bb->y = y + h - bh; kh_bb->w = w; kh_bb->h = bh; kh_bb->nav_index = 0; if (kh_bb->label[0]) { kh_bb->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = kh_bb; } h -= bh + 2; }
     for (int i = 0; i < container->n_children; i++) {
         Elem *c = container->children[i];
         /* REAL, NEW 2026-09-01 (direct instruction: "build word-wrap/
@@ -4083,12 +6757,28 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
          * the trailing strip. class=top is laid at y_cursor below. */
         if ((strcmp(c->tag, "cli_io") == 0 || strcmp(c->tag, "text_area") == 0) && !elem_has_class(c, "top"))
             composer_rows = c->rows > 0 ? c->rows : 1;
+        /* REAL FIX 2026-09-28 (direct live report: "you accidentally
+         * moved cli-io from bottom input to being at the top of screen
+         * weirdly") - a cli_io/text_area nested inside a <row
+         * class="toolbar"> (the new item+composer row-sharing feature,
+         * same day) wasn't detected here at all, so composer_rows/
+         * composer_h stayed 0 and the row below got laid out top-down
+         * like any other fixed row instead of bottom-glued. Same
+         * detection, one level deeper. */
+        if (strcmp(c->tag, "row") == 0 && elem_has_class(c, "toolbar")) {
+            for (int k = 0; k < c->n_children; k++) {
+                Elem *rc = c->children[k];
+                if ((strcmp(rc->tag, "cli_io") == 0 || strcmp(rc->tag, "text_area") == 0) && !elem_has_class(rc, "top"))
+                    composer_rows = rc->rows > 0 ? rc->rows : 1;
+            }
+        }
         if (strcmp(c->tag, "scrolllist") == 0) scrolllist = c;
     }
     int composer_h = composer_rows * ROW_H;
     int y_cursor = y;
     for (int i = 0; i < container->n_children; i++) {
         Elem *c = container->children[i];
+        if (c == kh_bt || c == kh_bb) continue;      /* pinned bands, placed above */
         /* REAL, NEW 2026-09-03 - a dropdown-child never consumes fixed-
          * row space of its own; it's positioned as a real overlay,
          * relative to its trigger, in the dedicated pass right after
@@ -4112,11 +6802,93 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
             else c->nav_index = 0;
             y_cursor += span * ROW_H;
         } else if (strcmp(c->tag, "row") == 0 && elem_has_class(c, "toolbar") && !elem_has_class(c, "pal-grid-row")) {
-            layout_toolbar_row(c, x, y_cursor, w);
-            y_cursor += ROW_H;
+            /* REAL FIX 2026-09-28 (same live report as the composer_rows
+             * detection above) - a toolbar row holding a composer is the
+             * composer's own row, and must bottom-glue exactly like a
+             * bare bottom cli_io does (c->y = y + h - composer_h below),
+             * not flow top-down with y_cursor like a normal fixed row -
+             * that's what put it "weirdly at the top of screen". */
+            int row_has_composer = 0;
+            for (int k = 0; k < c->n_children; k++) {
+                Elem *rc = c->children[k];
+                if ((strcmp(rc->tag, "cli_io") == 0 || strcmp(rc->tag, "text_area") == 0) && !elem_has_class(rc, "top"))
+                    row_has_composer = 1;
+            }
+            if (row_has_composer) {
+                /* REAL FIX 2026-09-28 (direct live report: "open-hai
+                 * resize isn't visible cause input from clio covers
+                 * it... possible to have both?") - a bottom-glued
+                 * composer row spans the FULL container width by
+                 * default, which lands its right edge exactly where
+                 * the ⌟ resize grip draws (KH_RESIZE_GRIP, bottom-right
+                 * corner) on a user-resizable window - same real
+                 * reservation the <footer> element already makes for
+                 * itself (see its own "always stop short of the ⌟
+                 * drag-resize grip" comment above), applied here too. */
+                int grip_w = g_user_resizable ? KH_RESIZE_GRIP + scaled(4) : 0;
+                layout_toolbar_row(c, x, y + h - composer_h, w - grip_w);
+            } else {
+                layout_toolbar_row(c, x, y_cursor, w);
+                y_cursor += c->h;   /* == ROW_H unless the row opted into tall-cells */
+            }
         } else if (strcmp(c->tag, "cli_io") == 0 || strcmp(c->tag, "text_area") == 0) {
             int this_h = (c->rows > 0 ? c->rows : 1) * ROW_H;
             if (elem_has_class(c, "top")) {
+                /* REAL FIX 2026-09-29, direct live report ("why do
+                 * messages insist on overlapping over approve reject
+                 * bar?") - co-lab-hai's own pending banner sets rows=
+                 * from a manager-side character-count ESTIMATE
+                 * (colab_hai_manager.c's needed_rows, "message length /
+                 * 55 chars-per-line"), which can never exactly match
+                 * this renderer's own real word-boundary wrap at this
+                 * row's ACTUAL current width - a resizable window
+                 * (this one remembers its own size) can be narrower
+                 * than whatever width the manager assumed, or the
+                 * message's real word-length distribution can just
+                 * need more lines than a flat chars/line guess predicts
+                 * (same root cause already fought twice in that file's
+                 * own history, at 85 then 55 chars/line - a fixed
+                 * constant can't be exactly right for every window
+                 * width/message shape). Real fix: MEASURE it here, the
+                 * same way scroll_row_span() already measures a plain
+                 * <text> row's real wrap - never trust rows= as more
+                 * than a minimum. g_headless has no Xft to measure
+                 * with; falls back to the given rows=, same as
+                 * scroll_row_span()'s own g_headless guard. */
+                if (!g_headless && strcmp(c->tag, "text_area") == 0 && c->text_area_buffer[0]) {
+                    /* Fresh local style, not c->style - css_compute_style()
+                     * for THIS element's real, current frame doesn't run
+                     * until just below here (same reason scroll_row_span()
+                     * computes its own tmp_style rather than trusting
+                     * whatever c->style holds from the previous frame). */
+                    CssStyle tmp_style;
+                    css_compute_style(&g_sheet, c->tag, c->id, (char (*)[32])(void *)c->classes, c->n_classes, 0, &tmp_style);
+                    XftFont *font = font_for(&tmp_style);
+                    int pad = tmp_style.has_padding ? tmp_style.padding : 4;
+                    int avail_w = w - pad * 2;
+                    int lines = wrap_line_count(font, c->text_area_buffer, avail_w);
+                    int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
+                    line_h += 4;
+                    int measured_rows = (lines * line_h + ROW_H - 1) / ROW_H;
+                    if (measured_rows > (c->rows > 0 ? c->rows : 1))
+                        this_h = measured_rows * ROW_H;
+                }
+                /* REAL FIX 2026-09-29, direct live report ("full screen
+                 * is 2 long and i cant even see the accept/decline
+                 * buttons any more") - the measured-wrap growth above is
+                 * correct and stays (it's what makes the box big enough
+                 * for whatever a message really needs), but with zero
+                 * ceiling a long enough message can still grow past the
+                 * whole window and push Approve/Reject off screen
+                 * entirely. Real cap: never take more than half this
+                 * container's own height - a generic layout ceiling for
+                 * ANY "top" text_area (network-browser's address bar is
+                 * a cli_io, unaffected; sql-hq's own editor benefits
+                 * too), not a co-lab-hai-specific number. Never caps
+                 * below one real row. */
+                int max_h = h / 2;
+                if (max_h < ROW_H) max_h = ROW_H;
+                if (this_h > max_h) this_h = max_h;
                 c->x = x; c->y = y_cursor; c->w = w; c->h = this_h;
                 y_cursor += this_h;
             } else if (strcmp(c->tag, "text_area") == 0 && !scrolllist) {
@@ -4195,30 +6967,7 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
      * the active scope): positioned off-screen, same -100000 sentinel
      * this file's own hidden-element convention already uses
      * everywhere else - real, not just invisible-but-still-clickable. */
-    {
-        char last_target[64] = "";
-        int stack_n = 0;
-        for (int i = 0; i < container->n_children; i++) {
-            Elem *c = container->children[i];
-            if (!elem_has_class(c, "dropdown-child")) continue;
-            Elem *trigger = c->target_id[0] ? find_by_id(g_window, c->target_id) : NULL;
-            int open = trigger && (g_default_active_scope_root == trigger ||
-                (g_default_active_scope_id[0] && trigger->id[0] &&
-                 strcmp(g_default_active_scope_id, trigger->id) == 0));
-            if (strcmp(last_target, c->target_id) != 0) { stack_n = 0; snprintf(last_target, sizeof(last_target), "%s", c->target_id); }
-            css_compute_style(&g_sheet, c->tag, c->id, c->classes, c->n_classes, 0, &c->style);
-            if (open) {
-                int dw = trigger->w > 0 ? trigger->w : w;
-                c->x = trigger->x; c->y = trigger->y + trigger->h + stack_n * ROW_H; c->w = dw; c->h = ROW_H;
-                c->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = c;
-                if (!g_dock_drop_lo) g_dock_drop_lo = c->nav_index;
-                g_dock_drop_hi = c->nav_index;
-            } else {
-                c->x = x; c->y = -100000; c->w = 0; c->h = 0; c->nav_index = 0;
-            }
-            stack_n++;
-        }
-    }
+    layout_dropdown_overlays(container, x, w);      /* the pass that used to sit here, now shared with flat pages */
     if (scrolllist) {
         int list_h = (y + h) - y_cursor - composer_h;
         scrolllist->x = x; scrolllist->y = y_cursor; scrolllist->w = w; scrolllist->h = list_h > 0 ? list_h : 0;
@@ -4232,6 +6981,89 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
         *out_lo = 0; *out_hi = 0;
     }
 }
+/* 2026-11-15: the generic dropdown-child overlay pass, lifted out of layout_fixed_rows_and_scrolllist() unchanged so a FLAT page (no sidebar/panel: the phone portrait screens) can open dropdowns too. Needs only the container whose direct children carry the rows, its x and w. See the comment where it is called. */
+static void layout_dropdown_overlays(Elem *container, int x, int w) {
+    {
+        char last_target[64] = "";
+        int stack_n = 0;
+        /* A list too long for the window (e.g. 98 map pages) shows a window of rows with a scroll thumb, and the LAST row
+         * of the group (the "- cancel -" row by house convention) stays pinned at the bottom so it is always reachable.
+         * Hidden rows are parked off-screen with no nav number (clip, never translate); the cursor is the generic
+         * scrollbar's own (thumb, ^/v arrows, wheel, Page_Up/Down). One dropdown is open at a time. */
+        static int s_dd_scroll = 0;
+        static char s_dd_open_target[64] = "";
+        static int s_dd_jump = 0;     /* 1 = a dropdown just opened: land nav focus on its search field (cli_io), once */
+        int grp_n = 0, dd_scrolling = 0, dd_vis = 0, dd_pin = 1;
+        Elem *dd_search_el = NULL;
+        MwPlan dd_plan;
+        memset(&dd_plan, 0, sizeof(dd_plan));
+        for (int i = 0; i < container->n_children; i++) {
+            Elem *c = container->children[i];
+            if (!elem_has_class(c, "dropdown-child")) continue;
+            Elem *trigger = c->target_id[0] ? find_by_id(g_window, c->target_id) : NULL;
+            int open = trigger && (g_default_active_scope_root == trigger ||
+                (g_default_active_scope_id[0] && trigger->id[0] &&
+                 strcmp(g_default_active_scope_id, trigger->id) == 0));
+            if (strcmp(last_target, c->target_id) != 0) {
+                stack_n = 0; snprintf(last_target, sizeof(last_target), "%s", c->target_id);
+                grp_n = 0; dd_scrolling = 0; dd_vis = 0; dd_pin = 1; dd_search_el = NULL;
+                for (int j = i; j < container->n_children; j++) {
+                    Elem *g = container->children[j];
+                    if (!elem_has_class(g, "dropdown-child") || strcmp(g->target_id, c->target_id) != 0) break;
+                    grp_n++;
+                    if (strcmp(g->tag, "cli_io") == 0 && grp_n >= 2) { dd_pin = 2; dd_search_el = g; }   /* "- cancel -" then a search field: both stay pinned */
+                }
+                if (open) {
+                    if (strcmp(s_dd_open_target, c->target_id) != 0) { s_dd_scroll = 0; s_dd_jump = (dd_pin == 2); kh_dd_search_reset(dd_search_el); snprintf(s_dd_open_target, sizeof(s_dd_open_target), "%s", c->target_id); }
+                    {
+                        int cap_rows = (g_win_h - (trigger->y + trigger->h) - 10) / ROW_H;
+                        if (g_dropdown_max_rows >= 3 && g_dropdown_max_rows < cap_rows) cap_rows = g_dropdown_max_rows;   /* hq_ui.pdl dropdown_max_rows */
+                        mw_plan_pin(&dd_plan, grp_n, cap_rows, dd_pin, &s_dd_scroll);
+                    }
+                    dd_scrolling = dd_plan.scrolling; dd_vis = dd_plan.vis;
+                } else if (strcmp(s_dd_open_target, c->target_id) == 0) {
+                    s_dd_open_target[0] = '\0'; s_dd_scroll = 0; kh_dd_search_reset(dd_search_el);   /* this list closed: next open starts at the top, search empty */
+                }
+            }
+            css_compute_style(&g_sheet, c->tag, c->id, c->classes, c->n_classes, 0, &c->style);
+            int slot = stack_n;
+            int shown = 1;
+            if (open && dd_scrolling) {
+                slot = mw_slot(&dd_plan, stack_n, s_dd_scroll);
+                shown = slot >= 0;
+            }
+            /* menu shape: a windowed (long) list is a narrow menu with the bar to the right of the rows, not a full-width
+             * strip with the arrows lying on top of the labels */
+            int dw = trigger ? (trigger->w > 0 ? trigger->w : w) : w;
+            if (c->style.has_width && c->style.width > dw) dw = c->style.width;
+            if (dd_scrolling && dw > 320) dw = 320;
+            if (open && shown) {
+                c->x = trigger->x; c->y = trigger->y + trigger->h + slot * ROW_H; c->w = dw; c->h = ROW_H;
+                c->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = c;
+                if (!g_dock_drop_lo) g_dock_drop_lo = c->nav_index;
+                g_dock_drop_hi = c->nav_index;
+                if (s_dd_jump && strcmp(c->tag, "cli_io") == 0) { g_focus_nav = c->nav_index; s_dd_jump = 0; }   /* open -> focus lands on the search field */
+            } else {
+                c->x = x; c->y = -100000; c->w = 0; c->h = 0; c->nav_index = 0;
+            }
+            if (open && dd_scrolling && stack_n == grp_n - 1)
+                generic_sbar_register(trigger->x, trigger->y + trigger->h, dw + 66, dd_vis * ROW_H, &s_dd_scroll,
+                                      grp_n - dd_plan.pin, dd_vis, dd_plan.max_sc);
+            stack_n++;
+        }
+    }
+}
+/* 2026-11-15: a page-level <footer> (rpg-edit's bottom bar shape): ONE row of its items pinned to the window bottom, items side by side, nav-numbered. Shared by the flat-page and the swatch-grid layouts. place=0 only measures: returns the height the footer needs (0 = no footer); place=1 positions it at the current g_win_h and returns the height to reserve (footer + 4). Sizing as in the sidebar path: css height or 24, padding 6, item width from css or text + 18. */
+static int layout_page_footer(Elem *page, int place) {
+    for (int i0 = 0; i0 < page->n_children; i0++) { Elem *ft = page->children[i0]; if (strcmp(ft->tag, "footer") != 0) continue;
+        css_compute_style(&g_sheet, ft->tag, ft->id, ft->classes, ft->n_classes, 0, &ft->style); int rh = ft->style.has_height ? ft->style.height : scaled(24); if (rh < 12) rh = 12; int fh = rh + scaled(4);
+        if (!place) return fh + 4;
+        ft->x = 0; ft->y = g_win_h - fh; ft->w = g_win_w; ft->h = fh; ft->nav_index = 0; int fx = scaled(6);
+        for (int k = 0; k < ft->n_children; k++) { Elem *fi = ft->children[k]; if (strcmp(fi->tag, "item") != 0 && strcmp(fi->tag, "text") != 0) continue; css_compute_style(&g_sheet, fi->tag, fi->id, fi->classes, fi->n_classes, 0, &fi->style);
+            int fw = fi->style.has_width ? fi->style.width : (kh_measure_text_px(&fi->style, fi->label) + scaled(18)); fi->x = fx; fi->w = fw; fi->h = rh - scaled(4); fi->y = ft->y + scaled(2); fx += fw + scaled(4);
+            if (strcmp(fi->tag, "item") == 0 && (fi->onclick[0] || fi->label[0])) { fi->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = fi; } else fi->nav_index = 0; }
+        return fh + 4; }
+    return 0; }
 
 /* Real, generic dual-region layout - fires only when `page` declares
  * BOTH a <sidebar> and a <panel> (see this section's own header
@@ -4259,11 +7091,151 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
  * The shared draw_elem() already dispatches <canvas> -> kh_draw_canvas
  * regardless of layout, so no paint-side change is needed. Returns 1 if
  * a canvas was found and placed. */
+static int *kh_ov_off_get(const char *id, int create) {
+    for (int i = 0; i < g_n_ov_off; i++)
+        if (strcmp(g_ov_off[i].id, id) == 0) return &g_ov_off[i].dx;
+    if (!create || g_n_ov_off >= KH_OV_MAX) return NULL;
+    snprintf(g_ov_off[g_n_ov_off].id, sizeof(g_ov_off[0].id), "%s", id);
+    g_ov_off[g_n_ov_off].dx = g_ov_off[g_n_ov_off].dy = g_ov_off[g_n_ov_off].ax = g_ov_off[g_n_ov_off].ay = g_ov_off[g_n_ov_off].has = 0;
+    return &g_ov_off[g_n_ov_off++].dx;   /* dx then dy are adjacent in the struct */
+}
+
+/* The overlay whose title zone (first child, class ov-title) contains (x,y), or NULL. */
+static Elem *kh_ov_title_hit(Elem *e, int x, int y) {
+    if (!e) return NULL;
+    if (e->id[0] && elem_has_class(e, "ov-chrome") && e->n_children > 0) {
+        Elem *t = e->children[0];
+        if (elem_has_class(t, "ov-title") && x >= t->x && x < t->x + t->w && y >= t->y && y < t->y + t->h) return e;
+    }
+    for (int i = 0; i < e->n_children; i++) {
+        Elem *r = kh_ov_title_hit(e->children[i], x, y);
+        if (r) return r;
+    }
+    return NULL;
+}
+
+/* Apply a chromed overlay's drag offset to its top-left, then clamp the whole box inside the canvas. */
+static void kh_ov_place(Elem *ov, Elem *cv, int w, int h, int *x0, int *y0) {
+    if (!ov->id[0] || !elem_has_class(ov, "ov-chrome")) return;
+    int *o = kh_ov_off_get(ov->id, 1);
+    /* a drag offset belongs to the anchor it was made at: a new anchor (a context menu opened at another point,
+     * a resized board) starts from the default position again */
+    if (o && (!o[4] || o[2] != *x0 || o[3] != *y0)) { o[0] = o[1] = 0; o[2] = *x0; o[3] = *y0; o[4] = 1; }
+    if (o) {
+        if (!elem_has_class(ov, "ov-slide-y")) *x0 += o[0];
+        if (!elem_has_class(ov, "ov-slide-x")) *y0 += o[1];
+    }
+    if (*x0 + w > cv->x + cv->w) *x0 = cv->x + cv->w - w;
+    if (*y0 + h > cv->y + cv->h) *y0 = cv->y + cv->h - h;
+    if (*x0 < cv->x) *x0 = cv->x;
+    if (*y0 < cv->y) *y0 = cv->y;
+}
+
+/* Overlay chrome minimize button: an <item class="ov-min"> child of a chromed overlay sits at the right end of
+ * the title bar (rowh square), is nav-numbered, and the title (drag zone) is shortened so the button is not part
+ * of it. Its action is the overlay's own (hide it: the owner's "_"). Called before the overlay's items are numbered. */
+static void kh_ov_min_place(Elem *ov, int x0, int y0, int w, int rowh, int pad4) {
+    Elem *mn = NULL, *cl = NULL;
+    int right = x0 + w - pad4, left;
+    for (int k = 0; k < ov->n_children; k++) {
+        Elem *m = ov->children[k];
+        if (strcmp(m->tag, "item") != 0) continue;
+        if (!mn && elem_has_class(m, "ov-min")) mn = m;
+        else if (!cl && elem_has_class(m, "ov-close")) cl = m;
+    }
+    /* conventional order, right to left: close (x), then minimize (_) */
+    Elem *btn[2] = { cl, mn };
+    for (int b = 0; b < 2; b++) {
+        Elem *m = btn[b];
+        if (!m) continue;
+        css_compute_style(&g_sheet, m->tag, m->id, m->classes, m->n_classes, 0, &m->style);
+        m->w = scaled(66); if (m->w > w / 3) m->w = w / 3;   /* a narrow pinned bar: the button is at most a third of it */
+        m->h = rowh;
+        m->x = right - m->w; m->y = y0 + pad4;
+        right = m->x - scaled(2);
+    }
+    left = right;
+    for (int b = 1; b >= 0; b--) {   /* nav order: minimize first, then close */
+        Elem *m = btn[b];
+        if (!m) continue;
+        m->nav_index = ++g_n_nav;
+        g_nav[g_n_nav - 1] = m;
+    }
+    if ((mn || cl) && ov->n_children > 0 && elem_has_class(ov->children[0], "ov-title")) {
+        Elem *t = ov->children[0];
+        int tw = left - pad4 - t->x;
+        t->w = tw > scaled(8) ? tw : scaled(8);   /* ALWAYS cut the drag zone short of the buttons (a narrow bar left it over the "_" and the click started a drag) */
+    }
+}
+
+/* After an overlay's elements are laid out and nav-numbered: (1) class ov-focus: the first layout after it (re)appears
+ * gives its first menu item keyboard focus once ([>]); (2) its title shows the window-style focus mark: "^ " when
+ * the nav focus is inside the overlay, ". " when not (owner 2026-10-06: a menu must show whether it has focus). */
+static void kh_ov_finish(Elem *ov) {
+    int lo = 0, hi = 0, first_item = 0, idx = -1, i;
+    if (!ov->id[0] || !elem_has_class(ov, "ov-chrome")) return;
+    for (int k = 0; k < ov->n_children; k++) {
+        Elem *c = ov->children[k];
+        if (c->nav_index <= 0) continue;
+        if (!lo || c->nav_index < lo) lo = c->nav_index;
+        if (c->nav_index > hi) hi = c->nav_index;
+        if (!first_item && !strcmp(c->tag, "item") && !elem_has_class(c, "ov-min") && !elem_has_class(c, "ov-close"))
+            first_item = c->nav_index;
+    }
+    for (i = 0; i < g_n_ov_off; i++) if (!strcmp(g_ov_off[i].id, ov->id)) { idx = i; break; }
+    if (idx < 0) { kh_ov_off_get(ov->id, 1); idx = g_n_ov_off - 1; }
+    g_ov_off[idx].seen_gen = g_ov_gen;
+    if (!g_ov_off[idx].shown) {
+        g_ov_off[idx].shown = 1;
+        if (elem_has_class(ov, "ov-focus") && first_item) g_focus_nav = first_item;
+    }
+    if (ov->n_children > 0 && elem_has_class(ov->children[0], "ov-title") && lo) {
+        Elem *t = ov->children[0];
+        const char *lab = t->label;
+        char nl[sizeof(t->label)];
+        if ((lab[0] == '^' || lab[0] == '.') && lab[1] == ' ') lab += 2;
+        snprintf(nl, sizeof(nl), "%s %s", (g_focus_nav >= lo && g_focus_nav <= hi) ? "^" : ".", lab);
+        snprintf(t->label, sizeof(t->label), "%s", nl);
+    }
+}
+
+/* Pinned side bars (class "ov-pin" on a canvas-overlay-left / canvas-overlay-right row): width from DATA. Precedence: css width on the row >
+ * <pkg>/side_style.pdl "STYLE | pin_width_<id> | N" > "STYLE | pin_width | N" > 180. The pdl is re-read at most every 400 ms, so editing it
+ * (or the css) re-lays the bar on the next redraw, no rebuild. */
+static int kh_pin_pdl_w(const char *id) {
+    static int dflt = 0, n = 0; static struct { char id[64]; int w; } ids[16]; static long lastms = 0;
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); long ms = ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+    if (!lastms || ms - lastms >= 400) {
+        lastms = ms; dflt = 0; n = 0;
+        char path[PATH_BUF]; snprintf(path, sizeof(path), "%s/side_style.pdl", g_package_dir);
+        FILE *f = g_package_dir[0] ? fopen(path, "r") : NULL;
+        if (f) {
+            char ln[256];
+            while (fgets(ln, sizeof(ln), f)) {
+                char *k1 = strchr(ln, '|'); if (!k1) continue;
+                char *k2 = strchr(k1 + 1, '|'); if (!k2) continue;
+                *k1 = 0; *k2 = 0;
+                char *a = ln; while (*a == ' ') a++;
+                if (strncmp(a, "STYLE", 5) != 0) continue;
+                char *key = k1 + 1; while (*key == ' ') key++;
+                char *ke = key + strlen(key); while (ke > key && ke[-1] == ' ') *--ke = 0;
+                int v = atoi(k2 + 1); if (v <= 0) continue;
+                if (!strcmp(key, "pin_width")) dflt = v;
+                else if (!strncmp(key, "pin_width_", 10) && n < 16) { snprintf(ids[n].id, 64, "%s", key + 10); ids[n++].w = v; }
+            }
+            fclose(f);
+        }
+    }
+    for (int i = 0; i < n; i++) if (!strcmp(ids[i].id, id)) return ids[i].w;
+    return dflt;
+}
+
 static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int rh) {
     Elem *cv = NULL;
     for (int i = 0; i < region->n_children; i++)
         if (strcmp(region->children[i]->tag, "canvas") == 0) { cv = region->children[i]; break; }
     if (!cv) return 0;
+    g_ov_gen++;
 
     css_compute_style(&g_sheet, cv->tag, cv->id, cv->classes, cv->n_classes, 0, &cv->style);
     { const char *cr = kh_get_var("canvas_raw");
@@ -4277,10 +7249,216 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
     cv->nav_index = 0;
     g_has_canvas = 1;
 
-    char vsz[PATH_BUF];
-    snprintf(vsz, sizeof(vsz), "%s/#.desktop/pchq_board_view.txt", g_house_root);
-    FILE *vf = fopen(vsz, "w");
-    if (vf) { fprintf(vf, "%d %d\n", cv->w, cv->h); fclose(vf); }
+    /* Pinned side bars (owner 2026-10-11, the hotbar's pin feature as a vertical bar): a canvas-overlay-left / -right row with class
+     * ov-pin TAKES its width out of the canvas, so the game view shrinks (the engine frame is resized from cv->w/cv->h) instead of
+     * being overlapped; the bar is full height. A hidden bar (show="${var}" false) was dropped at parse, so the canvas grows back; the
+     * bottom bar's cell flips that var. Recomputed from the template every pass (idempotent). */
+    Elem *pin_ov[8]; int pin_x[8], pin_w[8], npin = 0, pin_y0 = cv->y, pin_h = cv->h;
+    for (int oi = 0; oi < region->n_children && npin < 8; oi++) {
+        Elem *ov = region->children[oi]; int pl = elem_has_class(ov, "canvas-overlay-left"), pr = elem_has_class(ov, "canvas-overlay-right");
+        if (!elem_has_class(ov, "ov-pin") || (!pl && !pr)) continue;
+        css_compute_style(&g_sheet, ov->tag, ov->id, ov->classes, ov->n_classes, 0, &ov->style);
+        int w = ov->style.has_width ? ov->style.width : kh_pin_pdl_w(ov->id);
+        w = w > 0 ? scaled(w) : scaled(180);
+        if (w > cv->w - 64) w = cv->w - 64;   /* the view never shrinks below 64 px */
+        if (w < scaled(24)) continue;
+        if (pl) { pin_x[npin] = cv->x; cv->x += w; cv->w -= w; } else { cv->w -= w; pin_x[npin] = cv->x + cv->w; }
+        pin_w[npin] = w; pin_ov[npin++] = ov;
+    }
+
+    /* class="canvas-overlay-bottom" (generic, owner 2026-10-05 - the pc-hq hotbar): a <row> of <item>s that
+     * is a LATER sibling of the canvas is laid out as a strip centred at the bottom of the canvas region.
+     * Each item takes its css width/height (80x60 if none), the strip is painted over the canvas by tree
+     * order, items get nav numbers in order, and any non-item child of the row is parked off-screen
+     * (the file's -100000 convention). It lives in the window, so it moves/minimizes with it; hide it with
+     * show="${var}" (the element is dropped at parse, re-added on the live reparse). */
+    for (int oi = 0; oi < region->n_children; oi++) {
+        Elem *ov = region->children[oi];
+        int n_it = 0, n_tx = 0, n_cl = 0, n_rd = 0, has_badge = 0, total = 0, maxh = 0, gap = scaled(4), k;
+        if (!elem_has_class(ov, "canvas-overlay-bottom")) continue;
+        css_compute_style(&g_sheet, ov->tag, ov->id, ov->classes, ov->n_classes, 0, &ov->style);
+        for (k = 0; k < ov->n_children; k++) {
+            Elem *it = ov->children[k];
+            if (strcmp(it->tag, "text") == 0) { if (elem_has_class(it, "ov-readout")) n_rd++; else n_tx++; continue; }   /* name line: above the items; class ov-readout: between the items and the typed line */
+            if (strcmp(it->tag, "cli_io") == 0) { n_cl++; continue; }    /* typed line: below the items */
+            if (strcmp(it->tag, "item") == 0 && elem_has_class(it, "ov-badge")) { has_badge = 1; continue; }   /* display-only picture at the left of the name line (placed below) */
+            if (strcmp(it->tag, "item") == 0 && (elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close"))) continue;   /* placed by kh_ov_min_place */
+            if (strcmp(it->tag, "item") != 0) { it->x = rx; it->y = -100000; it->w = 0; it->h = 0; it->nav_index = 0; continue; }
+            css_compute_style(&g_sheet, it->tag, it->id, it->classes, it->n_classes, 0, &it->style);
+            it->w = it->style.has_width ? it->style.width : scaled(80);
+            it->h = it->style.has_height ? it->style.height : scaled(60);
+            if (it->h > maxh) maxh = it->h;
+            total += it->w + (n_it ? gap : 0);
+            n_it++;
+        }
+        if (n_it == 0) continue;
+        {
+            int pad4 = scaled(4), rowh = ROW_H;
+            int stripw = total < scaled(360) ? scaled(360) : total;   /* wide enough for the typed line */
+            int toph = n_tx * rowh, both = n_cl * rowh + n_rd * rowh;
+            int hh = toph + maxh + both + 2 * pad4;
+            int x0 = cv->x + (cv->w - stripw) / 2, y0 = cv->y + cv->h - hh - scaled(10), x, yy;
+            if (x0 < cv->x) x0 = cv->x;
+            kh_ov_place(ov, cv, stripw, hh, &x0, &y0);
+            ov->x = x0; ov->y = y0; ov->w = stripw; ov->h = hh; ov->nav_index = 0;
+            yy = y0 + pad4;
+            for (k = 0; k < ov->n_children; k++) {               /* name line(s) */
+                Elem *t = ov->children[k];
+                if (strcmp(t->tag, "text") != 0 || elem_has_class(t, "ov-readout")) continue;
+                css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
+                t->x = x0 + pad4 + (has_badge ? rowh : 0); t->y = yy; t->w = stripw - 2 * pad4 - (has_badge ? rowh : 0); t->h = rowh; t->nav_index = 0;
+                yy += rowh;
+            }
+            if (has_badge) {                                      /* class ov-badge: a square, display-only picture left of the first name line (no nav number: slot digits stay 1..n) */
+                for (k = 0; k < ov->n_children; k++) {
+                    Elem *b = ov->children[k];
+                    if (strcmp(b->tag, "item") != 0 || !elem_has_class(b, "ov-badge")) continue;
+                    css_compute_style(&g_sheet, b->tag, b->id, b->classes, b->n_classes, 0, &b->style);
+                    b->x = x0 + pad4; b->y = y0 + pad4; b->w = rowh; b->h = rowh; b->nav_index = 0;
+                }
+            }
+            kh_ov_min_place(ov, x0, y0, stripw, rowh, pad4);
+            x = x0 + (stripw - total) / 2;                        /* the slots, centred */
+            for (k = 0; k < ov->n_children; k++) {
+                Elem *it = ov->children[k];
+                if (strcmp(it->tag, "item") != 0 || elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close") || elem_has_class(it, "ov-badge")) continue;
+                it->x = x; it->y = yy + (maxh - it->h) / 2;
+                x += it->w + gap;
+                it->nav_index = ++g_n_nav;
+                g_nav[g_n_nav - 1] = it;
+            }
+            yy += maxh;
+            for (k = 0; k < ov->n_children; k++) {               /* readout line(s): text class ov-readout, between the slots and the typed line (the desk's blank band) */
+                Elem *t = ov->children[k];
+                if (strcmp(t->tag, "text") != 0 || !elem_has_class(t, "ov-readout")) continue;
+                css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
+                t->x = x0 + pad4; t->y = yy; t->w = stripw - 2 * pad4; t->h = rowh; t->nav_index = 0;
+                yy += rowh;
+            }
+            for (k = 0; k < ov->n_children; k++) {               /* typed line(s) */
+                Elem *t = ov->children[k];
+                if (strcmp(t->tag, "cli_io") != 0) continue;
+                css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
+                t->x = x0 + pad4; t->y = yy; t->w = stripw - 2 * pad4; t->h = rowh;
+                t->nav_index = ++g_n_nav;
+                g_nav[g_n_nav - 1] = t;
+                yy += rowh;
+            }
+            kh_ov_finish(ov);
+        }
+    }
+
+    /* class="canvas-overlay-right" (IN-GAME-LAYOUTS-PLAN.md 4b, first of the anchor family): the same kind of
+     * <row>, laid out as a COLUMN against the right edge of the canvas, vertically centred. <text> children are
+     * title lines above the items, each <item> is one full-width menu row (css width/height, else 180 x ROW_H+8),
+     * <cli_io> children sit below. Everything is clamped inside the canvas rect (a menu can never leave the
+     * board), painted over the canvas by tree order, and nav-numbered in order (visible items only; a hidden
+     * overlay was dropped at parse). Other children are parked off-screen like the bottom strip. */
+    for (int oi = 0; oi < region->n_children; oi++) {
+        Elem *ov = region->children[oi];
+        int n_it = 0, n_tx = 0, n_st = 0, n_cl = 0, colw = scaled(180), rowh = ROW_H, itemh = ROW_H + scaled(8), k;
+        int at_pt = elem_has_class(ov, "canvas-overlay-at"), is_left = elem_has_class(ov, "canvas-overlay-left"), pin_i = -1;
+        if (!at_pt && !is_left && !elem_has_class(ov, "canvas-overlay-right")) continue;
+        for (int pk = 0; pk < npin; pk++) if (pin_ov[pk] == ov) pin_i = pk;
+        css_compute_style(&g_sheet, ov->tag, ov->id, ov->classes, ov->n_classes, 0, &ov->style);
+        for (k = 0; k < ov->n_children; k++) {
+            Elem *it = ov->children[k];
+            if (strcmp(it->tag, "text") == 0) { if (elem_has_class(it, "ov-scrolltext")) n_st++; else n_tx++; continue; }      /* 2026-11-04: ov-scrolltext = a text row that scrolls with the bar (chat history), see the ov-scroll block below */
+            if (strcmp(it->tag, "cli_io") == 0) { n_cl++; continue; }
+            if (strcmp(it->tag, "item") == 0 && (elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close"))) continue;   /* placed by kh_ov_min_place */
+            if (strcmp(it->tag, "item") != 0) { it->x = rx; it->y = -100000; it->w = 0; it->h = 0; it->nav_index = 0; continue; }
+            css_compute_style(&g_sheet, it->tag, it->id, it->classes, it->n_classes, 0, &it->style);
+            if (it->style.has_width && it->style.width > colw) colw = it->style.width;
+            n_it++;
+        }
+        if (pin_i >= 0) colw = pin_w[pin_i];
+        if (n_it == 0 && n_cl == 0 && n_st == 0) continue;      /* 2026-11-04: a bar with a text-input line (cli_io) but no item drew NOTHING (the editor's h-ai pane went blank when its last button was removed); an empty bar is still skipped */
+        {
+            int pad4 = scaled(4), wx = 0, hh;
+            for (k = 0; k < ov->n_children; k++) wx += kh_ov_text_rows(ov->children[k], colw, pad4) - 1;      /* extra rows the ov-wraptext rows need */
+            hh = (n_tx + wx + n_st + n_cl) * rowh + n_it * itemh + 2 * pad4 + (n_it ? (n_it - 1) * scaled(2) : 0);
+            int x0 = is_left ? cv->x + scaled(10) : cv->x + cv->w - colw - scaled(10), y0 = cv->y + (cv->h - hh) / 2, yy;
+            if (at_pt) {   /* class canvas-overlay-at: the point comes from the vars <id>_x / <id>_y (canvas pixels); absent = centred */
+                char kx[80], ky[80];
+                snprintf(kx, sizeof(kx), "%s_x", ov->id); snprintf(ky, sizeof(ky), "%s_y", ov->id);
+                const char *vx = kh_get_var(kx), *vy = kh_get_var(ky);
+                x0 = vx && vx[0] ? cv->x + atoi(vx) : cv->x + (cv->w - colw) / 2;
+                y0 = vy && vy[0] ? cv->y + atoi(vy) : cv->y + (cv->h - hh) / 2;
+            }
+            if (!at_pt && elem_has_class(ov, "ov-top")) y0 = cv->y;   /* class ov-top: locked to the top of the canvas (under the top bar) instead of vertically centred, like the bottom strip is locked to the bottom */
+            if (pin_i >= 0) { x0 = pin_x[pin_i]; y0 = pin_y0; hh = pin_h; }   /* pinned: fixed, full height, no drag */
+            else {
+                if (x0 < cv->x) x0 = cv->x;
+                if (y0 < cv->y) y0 = cv->y;
+                if (y0 + hh > cv->y + cv->h) hh = cv->y + cv->h - y0;   /* never past the canvas bottom */
+                kh_ov_place(ov, cv, colw, hh, &x0, &y0);
+            }
+            ov->x = x0; ov->y = y0; ov->w = colw; ov->h = hh; ov->nav_index = 0;
+            yy = y0 + pad4;
+            for (k = 0; k < ov->n_children; k++) {
+                Elem *t = ov->children[k];
+                if (strcmp(t->tag, "text") != 0 || elem_has_class(t, "ov-scrolltext")) continue;
+                css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
+                int tr = kh_ov_text_rows(t, colw, pad4);
+                t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = tr * rowh; t->nav_index = 0;
+                yy += tr * rowh;
+            }
+            kh_ov_min_place(ov, x0, y0, colw, rowh, pad4);
+            /* class ov-scroll on a PINNED bar (owner 2026-10-23: "i can't read the other planets in the left bar, we need a scroll thumb if the window is small"):
+             * when the items do not fit the bar's height, only the ones in view are placed, the rest are parked off screen (y = -100000, no nav number: clip, never
+             * translate), and the house's generic scrollbar (track, thumb, ^ v arrows, wheel, page keys) is registered over them. A bar whose items fit, or one
+             * without the class, is laid out exactly as before. The scroll cursor is per pinned bar and is only clamped here, so this pass stays idempotent. */
+            static int s_ov_scroll[8], s_ov_prev_max[8];
+            int per = (n_st > 0 && n_it == 0) ? rowh : itemh + scaled(2), items_top = yy, n_tot = n_it + n_st, n_vis = n_tot, sc0 = 0, bar_w = 0, scr = 0, idx = 0;
+            if (pin_i >= 0 && elem_has_class(ov, "ov-scroll")) {
+                n_vis = ((y0 + hh - pad4) - yy - n_cl * rowh) / per; if (n_vis < 1) n_vis = 1;
+                if (n_tot > n_vis) {
+                    int max_sc = n_tot - n_vis, *sp = &s_ov_scroll[pin_i];
+                    /* a bar of ov-scrolltext rows (a chat) follows its newest row: a cursor that sat at the bottom stays at the bottom when rows are added; one the user moved up stays put */
+                    if (n_st > 0 && *sp >= s_ov_prev_max[pin_i]) *sp = max_sc;
+                    if (*sp > max_sc) *sp = max_sc;
+                    if (*sp < 0) *sp = 0;
+                    s_ov_prev_max[pin_i] = max_sc;
+                    sc0 = *sp; scr = 1; bar_w = scaled(GENERIC_SCROLLBAR_W + 16);
+                    generic_sbar_register(x0, items_top, colw, n_vis * per, sp, n_tot, n_vis, max_sc);
+                } else s_ov_prev_max[pin_i] = 0;
+            }
+            for (k = 0; k < ov->n_children; k++) {
+                Elem *it = ov->children[k];
+                int is_st = strcmp(it->tag, "text") == 0 && elem_has_class(it, "ov-scrolltext");
+                if (!is_st && (strcmp(it->tag, "item") != 0 || elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close"))) continue;
+                if (scr && (idx < sc0 || idx >= sc0 + n_vis)) { it->x = x0 + pad4; it->y = -100000; it->w = 0; it->h = 0; it->nav_index = 0; idx++; continue; }
+                if (is_st) css_compute_style(&g_sheet, it->tag, it->id, it->classes, it->n_classes, 0, &it->style);
+                it->x = x0 + pad4; it->y = scr ? items_top + (idx - sc0) * per : yy; it->w = colw - 2 * pad4 - bar_w; it->h = is_st ? rowh : itemh;
+                if (!scr) yy += (is_st ? rowh : itemh + scaled(2));
+                idx++;
+                if (is_st) { it->nav_index = 0; continue; }      /* a scrolling text row has no nav number */
+                it->nav_index = ++g_n_nav;
+                g_nav[g_n_nav - 1] = it;
+            }
+            if (scr) yy = items_top + n_vis * per;
+            for (k = 0; k < ov->n_children; k++) {
+                Elem *t = ov->children[k];
+                if (strcmp(t->tag, "cli_io") != 0) continue;
+                css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
+                t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = rowh;
+                t->nav_index = ++g_n_nav;
+                g_nav[g_n_nav - 1] = t;
+                yy += rowh;
+            }
+            kh_ov_finish(ov);
+        }
+    }
+    for (int oi = 0; oi < g_n_ov_off; oi++)                  /* overlays dropped this pass (hidden): reset "shown" */
+        if (g_ov_off[oi].seen_gen != g_ov_gen) g_ov_off[oi].shown = 0;
+
+    /* A resizable window writes the fill size later in this same
+     * layout. Writing the smaller region size here too makes
+     * pchq_board_view.txt flip every pass and the 3D view flicker. */
+    {      /* resizable or not: the pc-hq board and any window with a bv_session var write it (kh_canvas_size_path); the resizable fill write below belongs to the generic panel path pc-hq does not take */
+        char vsz[PATH_BUF];
+        if (kh_canvas_size_path(vsz, sizeof(vsz))) { FILE *vf = fopen(vsz, "w"); if (vf) { fprintf(vf, "%d %d\n", cv->w, cv->h); fclose(vf); } }
+    }
     return 1;
 }
 
@@ -4324,8 +7502,8 @@ static int layout_sidebar_panel(Elem *page) {
          * relayout must NOT snap it back to the CSS/default ("resize
          * wont grow at all" report 2026-09-10). */
     } else {
-        g_win_w = g_window->style.has_width ? g_window->style.width : DEFAULT_WIN_W;
-        g_win_h = g_window->style.has_height ? g_window->style.height : DEFAULT_WIN_H;
+        g_win_w = kh_resolve_win_w(&g_window->style);
+        g_win_h = kh_resolve_win_h(&g_window->style);
     }
     g_window->w = g_win_w;
     g_window->h = g_win_h;
@@ -4357,11 +7535,17 @@ static int layout_sidebar_panel(Elem *page) {
          * right-edge affordance (scrollbar, chrome X) is never flush
          * against the physical screen edge. */
         const int EDGE_MARGIN = 14;
+        /* Owner 2026-10-05: the bottom bar must never cover a window's resize grip
+         * (the bottom-right corner glyph). Every window that is not itself a bar
+         * keeps its bottom edge above the bottom bar (WM_MANAGED_BOTTOM_RESERVE),
+         * the same band fullscreen already stays out of; only the bars use the plain
+         * screen-edge margin. */
+        int bottom_edge = window_is_dock() ? sh - EDGE_MARGIN : sh - WM_MANAGED_BOTTOM_RESERVE;
         if (g_win_w > sw - EDGE_MARGIN) g_win_w = sw - EDGE_MARGIN;
-        if (g_win_h > sh - EDGE_MARGIN) g_win_h = sh - EDGE_MARGIN;
+        if (g_win_h > bottom_edge) g_win_h = bottom_edge;
         g_window->w = g_win_w; g_window->h = g_win_h;
         if (g_win_x + g_win_w > sw - EDGE_MARGIN) g_win_x = sw - EDGE_MARGIN - g_win_w;
-        if (g_win_y + g_win_h > sh - EDGE_MARGIN) g_win_y = sh - EDGE_MARGIN - g_win_h;
+        if (g_win_y + g_win_h > bottom_edge) g_win_y = bottom_edge - g_win_h;
         if (g_win_x < 0) g_win_x = 0;
         if (g_win_y < 0) g_win_y = 0;
     }
@@ -4395,6 +7579,7 @@ static int layout_sidebar_panel(Elem *page) {
                 }
             int ty = CHROME_H + tabbar_h + scaled(2);
             int tx = scaled(6);
+            const int nav_before_row = g_n_nav;      /* the wrap pass below renumbers this row */
             for (int i = 0; i < tabbar->n_children; i++) {
                 Elem *tab = tabbar->children[i];
                 if (strcmp(tab->tag, "tab") != 0) continue;
@@ -4416,17 +7601,34 @@ static int layout_sidebar_panel(Elem *page) {
                 }
                 css_compute_style(&g_sheet, tab->tag, tab->id, tab->classes, tab->n_classes, 0, &tab->style);
                 /* [ ]N. badge is ~46px (playbook); 34 left labels clipped. */
-                int tw = scaled(52);
+                int tw = elem_has_class(tab, "no-nav") ? scaled(14) : scaled(52);
                 if (font_ui && tab->label[0]) {
                     XGlyphInfo gi;
                     XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)tab->label, (int)strlen(tab->label), &gi);
                     tw += gi.xOff;
                 }
                 tab->x = tx; tab->y = ty; tab->w = tw; tab->h = th;
-                tab->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = tab;
+                if (elem_has_class(tab, "no-nav")) tab->nav_index = 0; else { tab->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = tab; }
                 tx += tw + scaled(3);
             }
-            if (tx + scaled(6) > g_win_w) { g_win_w = tx + scaled(6); g_window->w = g_win_w; }
+            /* REAL FIX 2026-10-10 (owner: "pet screen flickers"; found by capturing the live window 2 min:
+             * its width swung 892/904/908/916 px every few seconds). The tab row sizes the window from its
+             * label widths, and a live label (the game-clock tab "D19 05:19") changes width as it ticks, so
+             * the X window was resized, and the whole thing repainted, many times a minute. Latch the widest
+             * the row has needed in this process: the window can still grow for a genuinely wider row, it
+             * never shrinks and re-grows with a ticking label. */
+            { static int s_tabbar_hw = 0; int need = tx + scaled(6); if (need > s_tabbar_hw) s_tabbar_hw = need;
+              /* 2026-10-17 (owner: the df-hq window got far wider than the others after four tabs were added): a row wider than TABROW_MAX_W no longer
+               * widens the window without limit; the window stops at TABROW_MAX_W and the row wraps onto a second line (kh_layout_tabbar_wrap, the same
+               * wrapper the canvas layout uses). A row that fits is laid out exactly as before. */
+              const int tabrow_max_w = 1260;      /* real pixels: about the width of the nine-tab cdda-hq window */
+              if (s_tabbar_hw > tabrow_max_w) {
+                  if (g_win_w < tabrow_max_w) { g_win_w = tabrow_max_w; g_window->w = g_win_w; }
+                  g_n_nav = nav_before_row;
+                  tabbar_h += kh_layout_tabbar_wrap(tabbar, scaled(6), CHROME_H + tabbar_h);
+                  continue;
+              }
+              if (s_tabbar_hw > g_win_w) { g_win_w = s_tabbar_hw; g_window->w = g_win_w; } }
             tabbar->x = 0; tabbar->y = CHROME_H + tabbar_h; tabbar->w = g_win_w; tabbar->h = row_h;
             css_compute_style(&g_sheet, tabbar->tag, tabbar->id, tabbar->classes, tabbar->n_classes, 0, &tabbar->style);
             tabbar_h += row_h;
@@ -4453,8 +7655,14 @@ static int layout_sidebar_panel(Elem *page) {
     } else {
         int sidebar_w = SIDEBAR_W;
         if (sidebar->style.has_width && !sidebar->style.width_is_pct) sidebar_w = sidebar->style.width;
-        sidebar->x = 0; sidebar->y = content_top; sidebar->w = sidebar_w; sidebar->h = g_win_h - content_top;
-        panel->x = sidebar_w; panel->y = content_top; panel->w = g_win_w - sidebar_w; panel->h = g_win_h - content_top;
+        /* 2026-11-15: the same top/bottom bands as the flat-page path (owner: every phone window keeps both): direct <item class="bar-top"|"bar-bottom"> children of the page are pinned to the top / bottom edge, out of the flow, and the sidebar and panel fill what is left. */
+        int kh_sbot = 0;
+        for (int bi = 0; bi < page->n_children; bi++) { Elem *b = page->children[bi]; int top = 0, bot = 0; if (strcmp(b->tag, "item") != 0) continue; top = elem_has_class(b, "bar-top"); bot = elem_has_class(b, "bar-bottom"); if (!top && !bot) continue;
+            css_compute_style(&g_sheet, b->tag, b->id, b->classes, b->n_classes, 0, &b->style); int bh = (b->style.has_height && !b->style.height_is_pct) ? b->style.height : 28; b->x = 1; b->w = g_win_w - 2; b->h = bh; b->nav_index = 0;
+            if (top) { b->y = content_top; content_top += bh + 2; } else { b->y = g_win_h - bh - 1; kh_sbot = bh + 4; }
+            if (b->label[0]) { b->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = b; } }
+        sidebar->x = 0; sidebar->y = content_top; sidebar->w = sidebar_w; sidebar->h = g_win_h - content_top - kh_sbot;
+        panel->x = sidebar_w; panel->y = content_top; panel->w = g_win_w - sidebar_w; panel->h = g_win_h - content_top - kh_sbot;
     }
 
     /* MILESTONE B/C (PCHQ-ENTITY-MENU-AND-TASKBAR-DESIGN.md §6a) - a
@@ -4557,38 +7765,6 @@ static int layout_sidebar_panel(Elem *page) {
             }
         }
     }
-
-    /* REAL FIX 2026-09-21 (piececraft-hq board bug, BUG-LOG.md
-     * "renders only a thin .main tab, no board content" - root-caused
-     * by direct code read, no piececraft-specific change needed here):
-     * a bare `<text show="${cond}">` direct child of `<page>` (a
-     * fallback/hint message that isn't inside sidebar/panel/footer/
-     * tabbar - e.g. pchq-board.xhtpm's own "No live board-viewer
-     * session..." line) was never laid out anywhere in this function -
-     * only a <footer>'s OWN <text> children get real x/y/w/h above.
-     * draw_elem() (khtpm_draw_core.c) already skips any element with
-     * w<=0||h<=0 - painting is fully generic, gated only on real
-     * geometry existing, so the only gap was this missing layout pass.
-     * A `show=` that evaluates false already drops the element from
-     * the tree entirely at PARSE time (see the `drop_elem` handling
-     * above `apply_attr()`), so every text reaching here is meant to
-     * be visible right now - no visibility check needed, only geometry.
-     * Placed inside the panel's own content area (single line, near
-     * the top, padded) so it reads as "why the panel is empty/whatever
-     * it's explaining" rather than floating over the sidebar or footer. */
-    for (int i = 0; i < page->n_children; i++) {
-        Elem *t = page->children[i];
-        if (strcmp(t->tag, "text") != 0) continue;
-        css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
-        int pad = scaled(10);
-        int th = t->style.has_height ? t->style.height : scaled(20);
-        t->x = panel->x + pad;
-        t->y = panel->y + pad;
-        t->w = panel->w - 2 * pad; if (t->w < 0) t->w = 0;
-        t->h = th;
-        t->nav_index = 0; /* a hint, not a focusable/clickable item */
-    }
-
     /* REAL, NEW 2026-08-31 (live report: "no separation elements") -
      * a real visible divider between the two regions belongs in CSS
      * (entity_menu_default.css's own generic `sidebar`/`cli_io` rules),
@@ -4757,6 +7933,8 @@ static int layout_sidebar_panel(Elem *page) {
         g_nav[g_n_nav - 1] = g_default_minimize_elem;
 
         memset(g_default_fullscreen_elem, 0, sizeof(*g_default_fullscreen_elem));
+        /* class="no-fullscreen": no "!" at all - an empty (w=0) element with no nav number. */
+        if (!(g_window && elem_has_class(g_window, "no-fullscreen"))) {
         snprintf(g_default_fullscreen_elem->tag, sizeof(g_default_fullscreen_elem->tag), "item");
         snprintf(g_default_fullscreen_elem->id, sizeof(g_default_fullscreen_elem->id), "chrome-fullscreen");
         snprintf(g_default_fullscreen_elem->label, sizeof(g_default_fullscreen_elem->label), "!");
@@ -4777,8 +7955,11 @@ static int layout_sidebar_panel(Elem *page) {
          * live struct here never survives that round trip. */
         css_compute_style(&g_sheet, g_default_fullscreen_elem->tag, g_default_fullscreen_elem->id, NULL, 0, 0, &g_default_fullscreen_elem->style);
         g_default_fullscreen_elem->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = g_default_fullscreen_elem;
+        }
 
         memset(g_default_close_elem, 0, sizeof(*g_default_close_elem));
+        /* class="no-close": no X at all - an empty (w=0) element with no nav number. */
+        if (!(g_window && elem_has_class(g_window, "no-close"))) {
         snprintf(g_default_close_elem->tag, sizeof(g_default_close_elem->tag), "item");
         snprintf(g_default_close_elem->id, sizeof(g_default_close_elem->id), "chrome-close");
         snprintf(g_default_close_elem->label, sizeof(g_default_close_elem->label), "X");
@@ -4789,19 +7970,55 @@ static int layout_sidebar_panel(Elem *page) {
          * fullscreen right above, same real reason. */
         css_compute_style(&g_sheet, g_default_close_elem->tag, g_default_close_elem->id, NULL, 0, 0, &g_default_close_elem->style);
         g_default_close_elem->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = g_default_close_elem;
+        }
     }
 
     if (g_focus_nav > g_n_nav) g_focus_nav = g_n_nav > 0 ? g_n_nav : 1;
-    if (g_focus_nav < 1) g_focus_nav = 1;
+    if (g_focus_nav < 1 && !g_focus_zero) g_focus_nav = 1;
     return 1;
 }
 /* ============ end generic sidebar+panel scroll ============ */
 
+/* ============ end generic sidebar+panel scroll ============ */
+
 #define DOCK_BAR_H scaled(36)  /* UI-scaled, LIVEDESK-UI-SCALE.md (base 36) */
-#define DOCK_SPRITE_PX kh_auto_px(24) /* screen-relative only (not font_scale), see kh_ui_apply_scale() */
-#define DOCK_CELL_GAP kh_auto_px(16) /* screen-relative only (not font_scale), see kh_ui_apply_scale() */
-#define DOCK_NAV_BADGE_PX kh_auto_px(36) /* screen-relative only (not font_scale), see kh_ui_apply_scale() */
-#define DOCK_FOCUS_BOX_W kh_auto_px(64) /* screen-relative only (not font_scale), see kh_ui_apply_scale() */
+
+/* Dock cell metrics - base (reference screen) values; scaled at load time
+ * and re-applied whenever UI scale changes. Defaults match e748edbb8. */
+static int g_dock_font_px = 0; /* 0 = use the shared UI font */
+static int g_dock_cell_sprite_base = 24;
+static int g_dock_cell_gap_base    = 6;
+static int g_dock_cell_pad_base    = 6;
+static int g_dock_sprite_gap_base  = 4;
+static int g_dock_text_pad_base    = 10;
+static int g_dock_cell_min_base    = 52;
+static int g_dock_status_min_base  = 40;
+static int g_dock_font_base        = 12;
+static int g_dock_cell_max_base    = 180;
+static int g_dock_hq_max_base      = 240;
+static int g_dock_nav_badge_base   = 30;
+static int g_dock_focus_box_base   = 64;
+static int g_dock_pager_base       = 110;
+
+static int g_dock_cell_sprite_px = 0;
+static int g_dock_cell_gap_px    = 0;
+static int g_dock_cell_pad_px    = 0;
+static int g_dock_sprite_gap_px  = 0;
+static int g_dock_text_pad_px    = 0;
+static int g_dock_cell_min_px    = 0;
+static int g_dock_status_min_px  = 0;
+static int g_dock_cell_max_px    = 0;
+static int g_dock_hq_max_px      = 0;
+static int g_dock_nav_badge_px   = 0;
+static int g_dock_focus_box_px   = 0;
+static int g_dock_pager_px       = 0;
+
+/* Backward-compatible macros for call sites that still reference them */
+#define DOCK_SPRITE_PX    g_dock_cell_sprite_px
+#define DOCK_CELL_GAP     g_dock_cell_gap_px
+#define DOCK_NAV_BADGE_PX g_dock_nav_badge_px
+#define DOCK_FOCUS_BOX_W  g_dock_focus_box_px
+#define DOCK_PAGER_W      g_dock_pager_px
 /* REAL FIX 2026-09-14, direct live report ("the +- is not centered in
  * the space for it either... u may want to make the space for it
  * wider to accomodate"): 80px was sized back when nav badges on this
@@ -4810,19 +8027,14 @@ static int layout_sidebar_panel(Elem *page) {
  * 30s - two digits - and the old margin left the pair cramped against
  * the last cell. Widened; dock_place_pager() below now centers the
  * pair within this margin instead of hugging the right edge. */
-#define DOCK_PAGER_W kh_auto_px(110) /* screen-relative only (not font_scale), see kh_ui_apply_scale() */
+/* REAL, NEW 2026-09-29, direct live report ("bottom tb fix is pretty good but that space for both could be about 15% wider") - was 110, then 128, then 145.
+ * REAL, NEW 2026-09-29 (pdl pass) - g_pager_btn_w/gap default rose to 64/8 (content_w 136), widened again so this reserved margin keeps real headroom instead of nearly matching content_w exactly.
+ * REAL, NEW 2026-09-29 (second pdl pass), direct live report ("way about the width of the cell container... is there a way to add that to the pdl widener") - promoted from a #define to g_pager_cell_w, live-reloaded from hq_ui.pdl's pager_cell_w key same as pager_btn_w/gap, once the button size/gap themselves became tunable enough (including negative gap) that the fixed 145 margin stopped matching. */
+#define DOCK_PAGER_W g_pager_cell_w
 /* DOCK_MAX_PACK removed 2026-09-14 (DOCK-BAR-GENERIC-LAYOUT-MIGRATION.md
  * phase 1) - was the fixed-size bound for the bottom bar's own
  * hand-packed pack[] array, deleted along with it now that
  * css_layout_pass's flex-wrap engine owns that job. */
-
-static int kh_tree_has_text_input(Elem *e) {
-    if (!e) return 0;
-    if (!strcmp(e->tag, "cli_io") || !strcmp(e->tag, "text_area") || !strcmp(e->tag, "grid")) return 1;
-    for (int i = 0; i < e->n_children; i++)
-        if (kh_tree_has_text_input(e->children[i])) return 1;
-    return 0;
-}
 
 static int window_is_dock(void) {
     return g_window && (elem_has_class(g_window, "dock-header") || elem_has_class(g_window, "dock-bottom"));
@@ -4835,9 +8047,7 @@ static int dock_is_our_win(Window w) {
 
 static void dock_grab_keyboard(Window cw) {
     if (!cw || !dpy) return;
-    int rc = XGrabKeyboard(dpy, cw, True, GrabModeAsync, GrabModeAsync, CurrentTime);
-    if (rc != GrabSuccess)
-        kh_focus_debug_log("DOCK GRAB win=0x%lx rc=%d(0=success; 1=another client holds the keyboard)", (unsigned long)cw, rc);
+    XGrabKeyboard(dpy, cw, True, GrabModeAsync, GrabModeAsync, CurrentTime);
     g_dock_kbd_win = cw;
 }
 
@@ -4859,13 +8069,63 @@ static void dock_release_keyboard_if_left(void) {
     }
 }
 
+/* TOP BAR DRAG (2026-10-15, owner: "make the top bar a bit draggable using the place where the '.' is, near the top half of the screen only,
+ * but snap back to the original position if relatively close"). The '.' is the title-bar focus marker in the header's left margin (the strip
+ * of width DOCK_FOCUS_BOX_W before the first cell); pressing button 1 there and moving drags the header window. The offset from home
+ * (strip_x_offset / strip_y_offset in livedesk_taskbar.pdl, which this never edits) is g_hdr_dx/g_hdr_dy; layout_dock_bar() applies it every layout
+ * so a redraw cannot snap the bar back. The window is kept on screen and its bottom edge stays in the top half of the screen. On release,
+ * if the bar is within header_snap_px (pdl, default 90) of home it snaps back and the saved position is deleted; otherwise the offset is saved to
+ * #.desktop/strip_header_pos.txt and restored at the next start. Header only (the bottom bar and every other window are untouched). */
+static int g_hdr_dx = 0, g_hdr_dy = 0, g_hdr_pos_loaded = 0;
+static int g_hdr_dragging = 0, g_hdr_drag_xr = 0, g_hdr_drag_yr = 0, g_hdr_drag_dx0 = 0, g_hdr_drag_dy0 = 0, g_hdr_home_x = 0, g_hdr_home_y = 0;
+static int g_hdr_snap_px = 90;
+
+static void hdr_pos_path(char *out, size_t n) { snprintf(out, n, "%s/#.desktop/strip_header_pos.txt", g_house_root); }
+static void hdr_pos_load_once(void) {
+    char path[PATH_BUF]; FILE *f; char line[128];
+    if (g_hdr_pos_loaded) return;
+    g_hdr_pos_loaded = 1;
+    hdr_pos_path(path, sizeof(path));
+    if (!(f = fopen(path, "r"))) return;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "dx=", 3) == 0) g_hdr_dx = atoi(line + 3);
+        else if (strncmp(line, "dy=", 3) == 0) g_hdr_dy = atoi(line + 3);
+    }
+    fclose(f);
+}
+static void hdr_pos_save(void) {
+    char path[PATH_BUF]; FILE *f;
+    hdr_pos_path(path, sizeof(path));
+    if (g_hdr_dx == 0 && g_hdr_dy == 0) { unlink(path); return; }
+    if ((f = fopen(path, "w"))) { fprintf(f, "dx=%d\ndy=%d\n", g_hdr_dx, g_hdr_dy); fclose(f); }
+}
+/* keep the header on screen and its bottom edge in the top half of the screen */
+static void hdr_clamp(int *x, int *y, int w, int h) {
+    int sw = kh_screen_w(), sh = kh_screen_h();
+    if (*x > sw - w) *x = sw - w;
+    if (*x < 0) *x = 0;
+    if (*y > sh / 2 - h) *y = sh / 2 - h;
+    if (*y < 0) *y = 0;
+}
+
+/* end of a header drag (button released, or the release was missed): snap home when close, then save or delete the saved offset */
+static void hdr_drag_finish(void) {
+    g_hdr_dragging = 0;
+    if (g_hdr_dx * g_hdr_dx + g_hdr_dy * g_hdr_dy <= g_hdr_snap_px * g_hdr_snap_px) {
+        g_hdr_dx = 0; g_hdr_dy = 0;
+        g_win_x = g_hdr_home_x; g_win_y = g_hdr_home_y;
+        XMoveWindow(dpy, win, g_win_x, g_win_y);
+    }
+    hdr_pos_save();
+}
+
 static void load_dock_strip_offset(int *out_x, int *out_y) {
     *out_x = 0;
     *out_y = 40;
     char path[PATH_BUF];
     snprintf(path, sizeof(path), "%s/#.desktop/livedesk_taskbar.pdl", g_house_root);
     FILE *f = fopen(path, "r");
-    if (!f) return;
+    if (f) {
     char line[PATH_BUF];
     while (fgets(line, sizeof(line), f)) {
         if (strncmp(line, "SECTION", 7) != 0) continue;
@@ -4887,13 +8147,54 @@ static void load_dock_strip_offset(int *out_x, int *out_y) {
         v[strcspn(v, "\r\n")] = '\0';
         if (strcmp(key, "strip_x_offset") == 0) *out_x = atoi(v);
         else if (strcmp(key, "strip_y_offset") == 0) *out_y = atoi(v);
+        else if (strcmp(key, "dock_cell_sprite_px") == 0) g_dock_cell_sprite_base = atoi(v);
+        else if (strcmp(key, "dock_cell_gap_px") == 0) g_dock_cell_gap_base = atoi(v);
+        else if (strcmp(key, "dock_cell_pad_px") == 0) g_dock_cell_pad_base = atoi(v);
+        else if (strcmp(key, "dock_sprite_gap_px") == 0) g_dock_sprite_gap_base = atoi(v);
+        else if (strcmp(key, "dock_text_pad_px") == 0) g_dock_text_pad_base = atoi(v);
+        else if (strcmp(key, "dock_cell_min_px") == 0) g_dock_cell_min_base = atoi(v);
+        else if (strcmp(key, "dock_status_min_px") == 0) g_dock_status_min_base = atoi(v);
+        else if (strcmp(key, "dock_font_px") == 0) g_dock_font_base = atoi(v);
+        else if (strcmp(key, "dock_cell_max_px") == 0) g_dock_cell_max_base = atoi(v);
+        else if (strcmp(key, "dock_hq_max_px") == 0) g_dock_hq_max_base = atoi(v);
+        else if (strcmp(key, "dock_nav_badge_px") == 0) g_dock_nav_badge_base = atoi(v);
+        else if (strcmp(key, "dock_focus_box_px") == 0) g_dock_focus_box_base = atoi(v);
+        else if (strcmp(key, "dock_pager_px") == 0) g_dock_pager_base = atoi(v);
+        else if (strcmp(key, "header_snap_px") == 0) { int sp = atoi(v); if (sp >= 0 && sp <= 600) g_hdr_snap_px = sp; }
     }
     fclose(f);
+    }
+    kh_ui_apply_scale();
+    g_dock_cell_sprite_px = kh_auto_px(g_dock_cell_sprite_base);
+    g_dock_cell_gap_px    = kh_auto_px(g_dock_cell_gap_base);
+    g_dock_cell_pad_px    = kh_auto_px(g_dock_cell_pad_base);
+    g_dock_sprite_gap_px  = kh_auto_px(g_dock_sprite_gap_base);
+    g_dock_text_pad_px    = kh_auto_px(g_dock_text_pad_base);
+    g_dock_cell_min_px    = kh_auto_px(g_dock_cell_min_base);
+    g_dock_status_min_px  = kh_auto_px(g_dock_status_min_base);
+    g_dock_font_px        = scaled(g_dock_font_base);
+    g_dock_cell_max_px    = kh_auto_px(g_dock_cell_max_base);
+    g_dock_hq_max_px      = kh_auto_px(g_dock_hq_max_base);
+    g_dock_nav_badge_px   = kh_auto_px(g_dock_nav_badge_base);
+    g_dock_focus_box_px   = kh_auto_px(g_dock_focus_box_base);
+    g_dock_pager_px       = kh_auto_px(g_dock_pager_base);
+}
+
+static XftFont *dock_font(void) {
+    if (!dpy) return NULL;
+    if (g_dock_font_px <= 0) return font_ui;
+    /* cache keyed by the whole spec (family + size): a family switch (GameFont while a bar skin is on)
+     * must re-measure, or cells get sized with the old font and the new one wraps inside them */
+    char spec[128];
+    snprintf(spec, sizeof(spec), "%s:pixelsize=%d", g_ui_font_family, g_dock_font_px);
+    return kh_font_cached(spec, "DejaVu Sans:pixelsize=9");      /* the shared cache: a family switch just selects another slot */
 }
 
 static int dock_text_px(const char *s) {
     if (!s || !s[0]) return 0;
     {
+        XftFont *df = dock_font();
+        if (!df) df = font_ui;
         int w = 0;
         const unsigned char *p = (const unsigned char *)s;
         const unsigned char *run = p;
@@ -4903,9 +8204,9 @@ static int dock_text_px(const char *s) {
             const EmojiTile *t = (cp == 0xFE0F || cp == 0x200D) ? NULL : khtpm_emoji_for_cp(cp);
             if (t) {
                 if (p > run) {
-                    if (dpy && font_ui) {
+                    if (dpy && df) {
                         XGlyphInfo ext;
-                        XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)run, (int)(p - run), &ext);
+                        XftTextExtentsUtf8(dpy, df, (const FcChar8 *)run, (int)(p - run), &ext);
                         w += ext.xOff;
                     } else w += (int)(p - run) * 7;
                 }
@@ -4915,9 +8216,9 @@ static int dock_text_px(const char *s) {
             } else p += clen;
         }
         if (p > run) {
-            if (dpy && font_ui) {
+            if (dpy && df) {
                 XGlyphInfo ext;
-                XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)run, (int)(p - run), &ext);
+                XftTextExtentsUtf8(dpy, df, (const FcChar8 *)run, (int)(p - run), &ext);
                 w += ext.xOff;
             } else w += (int)(p - run) * 7;
         }
@@ -4925,44 +8226,17 @@ static int dock_text_px(const char *s) {
     }
 }
 
-/* A cell's natural (unshrunk) width; the two shapes layout_dock_toolbar_row()
- * used inline before. */
-static int dock_cell_natural_w(Elem *t) {
-    int cw;
-    if (elem_has_class(t, "no-nav")) {
-        cw = 6 + dock_text_px(t->label) + 10;
-        if (cw < 40) cw = 40;
-        return cw;
-    }
-    cw = 6 + DOCK_NAV_BADGE_PX;
-    if (t->sprite[0]) cw += DOCK_SPRITE_PX + 4;
-    cw += dock_text_px(t->label) + 10;
-    if (cw < 52) cw = 52;
-    if (cw > 180) cw = 180;
-    return cw;
-}
+/* Compact left-packed cells (old strip), not equal-split across the screen. */
+static int dock_item_cw(Elem *t);
 
-/* Compact left-packed cells (old strip), not equal-split across the screen.
- * If the natural widths + gaps would run past max_w (a smaller screen than
- * the layouts were tuned on), every cell is shrunk by the same ratio so the
- * whole row fits instead of being cut off at the screen edge. Recomputed
- * from the natural widths every pass, so it is idempotent. */
+/* GameFont (M+ 1m, wider than the house font) wraps inside cells sized for the old estimate: while a bar skin is on,
+ * every dock cell gets two characters of extra room. */
+static int dock_skin_slack(void) { return g_bar_skin_id[0] ? g_dock_font_px : 0; }
+
 static int layout_dock_toolbar_row(Elem *row, int x, int y, int max_w) {
     int j, col_x = x, used = 0;
-    int nat_total = 0, n_cells = 0, shr_num = 1, shr_den = 1;
     row->x = x; row->y = y; row->h = DOCK_BAR_H; row->nav_index = 0;
     css_compute_style(&g_sheet, row->tag, row->id, row->classes, row->n_classes, 0, &row->style);
-    for (j = 0; j < row->n_children; j++) {
-        Elem *t = row->children[j];
-        if (strcmp(t->tag, "item") != 0) continue;
-        nat_total += dock_cell_natural_w(t);
-        n_cells++;
-    }
-    if (n_cells > 0 && max_w > 0) {
-        int avail = max_w - n_cells * DOCK_CELL_GAP;
-        if (avail < n_cells * 24) avail = n_cells * 24;
-        if (nat_total > avail) { shr_num = avail; shr_den = nat_total; }
-    }
     for (j = 0; j < row->n_children; j++) {
         Elem *t = row->children[j];
         int cw;
@@ -4974,8 +8248,10 @@ static int layout_dock_toolbar_row(Elem *row, int x, int y, int max_w) {
          * readout after the clock): laid out and drawn, but no nav
          * index, so it gets no "[ ]N." badge and arrows/digits skip it. */
         if (elem_has_class(t, "no-nav")) {
-            cw = dock_cell_natural_w(t);
-            if (shr_den > 1) cw = cw * shr_num / shr_den;
+            cw = g_dock_cell_pad_px + dock_text_px(t->label) + g_dock_text_pad_px + dock_skin_slack();
+            if (cw < g_dock_status_min_px) cw = g_dock_status_min_px;
+            /* WRAP (2026-11-16, owner: "the %N should be able to wrap", the clock cell already does): this status cell is last and had no width cap, so on a full bar (the + cell, a small screen) it ran past the row and lost its "N". It now takes only the room left in the row (never less than the status minimum) and its text wraps inside the cell. */
+            { int room = max_w - (col_x - x); if (room >= g_dock_status_min_px && cw > room) cw = room; }
             t->x = col_x; t->y = y; t->w = cw; t->h = DOCK_BAR_H; t->nav_index = 0;
             css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
             col_x += cw + DOCK_CELL_GAP;
@@ -4983,15 +8259,19 @@ static int layout_dock_toolbar_row(Elem *row, int x, int y, int max_w) {
             if (used > max_w) used = max_w;
             continue;
         }
-        cw = dock_cell_natural_w(t);
-        if (shr_den > 1) cw = cw * shr_num / shr_den;
+        cw = dock_item_cw(t);
         t->x = col_x;
         t->y = y;
         t->w = cw;
         t->h = DOCK_BAR_H;
         css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
+        if (g_dock_font_px > 0) { t->style.has_font_size = 1; t->style.font_size = g_dock_font_px; }
+        /* class="nav-zero" (2026-11-15, owner: the plus-phone cell is "0", before 1): drawn with a "0." badge, typed 0 runs it, but it stays OUT of the 1..N sequence so no other cell's number moves. */
+        if (elem_has_class(t, "nav-zero")) { t->nav_index = 0; }
+        else {
         t->nav_index = ++g_n_nav;
         g_nav[g_n_nav - 1] = t;
+        }
         col_x += cw + DOCK_CELL_GAP;
         used = col_x - x;
         if (used > max_w) used = max_w;
@@ -5001,13 +8281,13 @@ static int layout_dock_toolbar_row(Elem *row, int x, int y, int max_w) {
 }
 
 static int dock_item_cw(Elem *t) {
-    int cw = 6 + DOCK_NAV_BADGE_PX;
-    if (t->sprite[0]) cw += DOCK_SPRITE_PX + 4;
-    cw += dock_text_px(t->label) + 10;
-    if (cw < 52) cw = 52;
+    int cw = g_dock_cell_pad_px + DOCK_NAV_BADGE_PX;
+    if (t->sprite[0]) cw += DOCK_SPRITE_PX + g_dock_sprite_gap_px;
+    cw += dock_text_px(t->label) + g_dock_text_pad_px + dock_skin_slack();
+    if (cw < g_dock_cell_min_px) cw = g_dock_cell_min_px;
     if (elem_has_class(t, "hqwin")) {
-        if (cw > 240) cw = 240;
-    } else if (cw > 180) cw = 180;
+        if (cw > g_dock_hq_max_px) cw = g_dock_hq_max_px;
+    } else if (cw > g_dock_cell_max_px) cw = g_dock_cell_max_px;
     return cw;
 }
 
@@ -5035,8 +8315,57 @@ static void dock_place_pager(int win_w, int after_x) {
     /* REAL, NEW 2026-09-15, direct live report ("could be a bit more
      * 'left' and spaced between the 2") - widened the -/+ gap and
      * biased the centered position a bit left of dead-center in the
-     * DOCK_PAGER_W margin, both real, cosmetic pixel tweaks only. */
-    int aw = scaled(22), gap = scaled(10);
+     * DOCK_PAGER_W margin, both real, cosmetic pixel tweaks only.
+     *
+     * REAL FIX 2026-09-29, direct live report ("the +- buttons on
+     * bottom tb far right are a bit too close together and are
+     * overlapping") - confirmed live via a direct window dump: aw=22
+     * was sized for a bare "-"/"+" glyph, but khtpm_draw_core.c's own
+     * 2026-09-02 rule draws a real "[ ]NN."/"[>]NN." nav badge in front
+     * of EVERY nav-indexed item's label, unconditionally ("Digit-jump
+     * and AI control of the window need the visible brackets" - not
+     * something to remove here). At a real two-digit nav index that
+     * badge alone is already wider than the whole 22px box, so the "+"
+     * button's own badge+label visibly ran into the "-" button's box
+     * right next to it. Widened aw to fit a real "[>]99. -" at the
+     * badge font's own size instead of guessing - same
+     * "[ ]99. " reservation estimate scroll_row_span() already uses
+     * for exactly this problem elsewhere in this file, applied here.
+     * DOCK_PAGER_W (110) has plenty of headroom for this - old
+     * content_w was 54, well under half the reserved margin. */
+    /* REAL, NEW 2026-09-29, direct live report ("pretty good but that
+     * space for both could be about 15% wider") - +15% on both aw and
+     * gap (45->52, 6->7), DOCK_PAGER_W widened to match just above. */
+    /* REAL, NEW 2026-09-29 (second pass), direct live report ("could
+     * still be about 7% wider") - +7% again on both (52->56, 7->8).
+     * REAL, NEW 2026-09-29 (third pass) - now g_pager_btn_w/gap, live
+     * from #.desktop/hq_ui.pdl (see that global's own header comment) so
+     * further tweaks need no rebuild/relaunch.
+     * REAL, NEW 2026-09-29 (fourth pass), direct live report ("do u see
+     * 18 spilling out of the confines of the cell? is there any way to
+     * standardize this?") - every previous pass here was still a manual
+     * pixel guess re-done by hand each time a real nav index got wider
+     * (single- vs two-digit "[ ]N."/"[ ]NN." changes the real badge
+     * width). Standardized the same way scroll_row_span() already
+     * solved this exact class of bug: MEASURE the real "[ ]99. -" glyph
+     * run at this element's own real font/style instead of guessing a
+     * constant, then take the wider of that measurement and the
+     * pdl-configured g_pager_btn_w (a floor, not a fixed value anymore -
+     * hq_ui.pdl can still force it wider, never narrower than what the
+     * real badge needs to not overlap). */
+    int aw = scaled(g_pager_btn_w), gap = scaled(g_pager_btn_gap);
+    {
+        CssStyle btn_style;
+        css_compute_style(&g_sheet, "item", "dock-page-minus", NULL, 0, 0, &btn_style);
+        XftFont *bfont = font_for(&btn_style);
+        if (bfont) {
+            int bpad = btn_style.has_padding ? btn_style.padding : 4;
+            XGlyphInfo ext;
+            XftTextExtentsUtf8(dpy, bfont, (const FcChar8 *)"[ ]99. -", 8, &ext);
+            int measured_w = ext.xOff + bpad * 2;
+            if (measured_w > aw) aw = measured_w;
+        }
+    }
     int left_bias = scaled(10);
     int need = (g_dock_packed_rows > 1) || (g_dock_visible_rows > 1);
 
@@ -5106,6 +8435,7 @@ static void dock_draw_separators(Elem *page) {
 static int layout_dock_bar(Elem *page) {
     int is_bottom, sw, sh, y, i, ox, oy, row_w, content_w = 0;
     if (!page || !window_is_dock()) return 0;
+    kh_ui_apply_scale(); /* every DOCK_* constant below is scale-derived */
     is_bottom = elem_has_class(g_window, "dock-bottom");
     g_default_has_sidebar_panel = 1; /* persistent: dispatch must not quit */
     generic_sbar_reset();
@@ -5113,7 +8443,6 @@ static int layout_dock_bar(Elem *page) {
     sh = kh_screen_h();
     load_theme_colors();
     load_dock_strip_offset(&ox, &oy);
-    ox = kh_auto_px(ox); /* left margin follows the screen-relative scale (oy stays: it clears the desktop's own top panel) */
     if (is_bottom) {
         int inset = ox;
         if (inset < 8) inset = 8;
@@ -5155,6 +8484,7 @@ static int layout_dock_bar(Elem *page) {
                     continue;
                 }
                 css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
+                if (g_dock_font_px > 0) { t->style.has_font_size = 1; t->style.font_size = g_dock_font_px; }
                 t->w = dock_item_cw(t);
                 t->h = DOCK_BAR_H;
             }
@@ -5173,6 +8503,8 @@ static int layout_dock_bar(Elem *page) {
             }
         }
         g_dock_packed_rows = (n_pack > 0) ? (r_max + 1) : 1;
+        if (!g_dock_rows_loaded) dock_rows_load();
+        if (g_dock_want_rows > 0) g_dock_visible_rows = g_dock_want_rows;   /* restore the owner's last choice, clamped just below */
         if (g_dock_visible_rows > g_dock_packed_rows) g_dock_visible_rows = g_dock_packed_rows;
         if (g_dock_visible_rows < 1) g_dock_visible_rows = 1;
         if (row_elem) {
@@ -5220,7 +8552,6 @@ static int layout_dock_bar(Elem *page) {
             row_max = (is_bottom ? g_win_w : (sw - ox * 2)) - DOCK_FOCUS_BOX_W;
             if (row_max < 40) row_max = 40;
             row_w = layout_dock_toolbar_row(c, DOCK_FOCUS_BOX_W, y, row_max);
-            row_w += DOCK_FOCUS_BOX_W;
             if (row_w > content_w) content_w = row_w;
             y += DOCK_BAR_H;
         } else if (strcmp(c->tag, "cli_io") == 0) {
@@ -5236,9 +8567,31 @@ static int layout_dock_bar(Elem *page) {
         }
     }
     {
-        char last_target[64] = "";
-        int stack_n = 0, col_w = 0;
+        /* REAL FIX 2026-09-23, direct live reports ("double asa" /
+         * duplicate row, and terumon_004_solvent silently missing from
+         * the pals dropdown, both traced to this loop). Root cause:
+         * stack_n used to reset only on a target_id CHANGE from the
+         * previous sibling, which silently assumed every dropdown-
+         * child with the same target_id sits contiguously. That
+         * assumption breaks under incremental reparse
+         * (khtpm_reparse_diff.c patches/keys elements in place rather
+         * than destroy-and-rebuild) - a stale dropdown-child left over
+         * from a PREVIOUSLY opened cell (e.g. palettes) can end up
+         * interleaved with freshly generated pals rows. When that
+         * happens stack_n resets mid-list, so two real pals rows land
+         * on the same y (the "double asa" overlap) and the tail of the
+         * list loses its slot to the collision (solvent). Fix: key
+         * stack_n per target_id directly (a small fixed table - there
+         * are only as many distinct target_ids as header cells, never
+         * more than a handful at once) instead of assuming adjacency,
+         * so ordering in page->children[] no longer matters. */
+        char stack_keys[16][64];
+        int stack_counts[16];
+        int n_stack_keys = 0;
+        int col_w = 0, n_open = 0, n_all = 0, n_match = 0, open_idx = 0;
+        char dd_first_act[1024];
         Elem *trig0 = NULL;
+        dd_first_act[0] = '\0';
         for (i = 0; i < page->n_children; i++) {
             Elem *c = page->children[i];
             Elem *trigger;
@@ -5254,6 +8607,35 @@ static int layout_dock_bar(Elem *page) {
             if (dw < trigger->w) dw = trigger->w;
             if (dw > col_w) col_w = dw;
             trig0 = trigger;
+            n_all++;
+            if (dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer)) n_match++;
+        }
+        if (!is_bottom) { g_dock_dd_scrolling = 0; g_dock_dd_vis = 0; g_dock_dd_total = n_all; g_dock_dd_search = 0; }   /* the bottom pass must not clear the top menu's state */
+        if (trig0 && !is_bottom) {
+            MwPlan mp_all, mp;
+            /* g_win_y: the popup sits at g_win_y + the trigger's bottom, so the room left on screen starts there, not at this window's own top. The - 1 keeps a row for the search field that a scrolling list adds under the rows (without both, a full-screen dropdown ran 50-65 px past the bottom edge and the search row was off screen) */
+            int cap = (kh_screen_h() - (g_win_y + trig0->y + trig0->h) - 8) / DOCK_BAR_H - 1;
+            int plan_n;
+            if (g_dropdown_max_rows >= 3 && g_dropdown_max_rows < cap) cap = g_dropdown_max_rows;   /* hq_ui.pdl dropdown_max_rows */
+            if (strcmp(g_dock_dd_target, trig0->id) != 0) {
+                g_dock_dd_scroll = 0;
+                snprintf(g_dock_dd_target, sizeof(g_dock_dd_target), "%s", trig0->id);
+                g_dd_search_elem.input_buffer[0] = '\0'; g_dd_search_elem.cursor = 0; g_dd_search_elem.sel_anchor = 0;
+                if (g_default_input_elem == &g_dd_search_elem) { kh_set_default_input_elem(NULL); kh_ungrab_kbd(); }
+                g_dock_dd_search_jump = 1;
+                n_match = n_all;   /* query just cleared: every row matches */
+            }
+            mw_plan(&mp_all, n_all, cap, NULL);
+            g_dock_dd_search = mp_all.scrolling;   /* search row exists exactly when the full list needs a thumb */
+            plan_n = g_dock_dd_search ? n_match : n_all;
+            mw_plan(&mp, plan_n, cap, &g_dock_dd_scroll);
+            n_open = plan_n;
+            g_dock_dd_scrolling = mp.scrolling; g_dock_dd_vis = mp.vis; g_dock_dd_total = plan_n;
+            if (mp.scrolling) col_w += DD_STRIP_W;     /* room for the ^/v arrows and the thumb right of the rows */
+        } else if (!trig0 && !is_bottom) {
+            g_dock_dd_target[0] = '\0'; g_dock_dd_scroll = 0; g_dock_dd_search = 0; g_dock_dd_search_jump = 0;
+            g_dd_search_elem.input_buffer[0] = '\0'; g_dd_search_elem.cursor = 0;
+            if (g_default_input_elem == &g_dd_search_elem) { kh_set_default_input_elem(NULL); kh_ungrab_kbd(); }
         }
         if (col_w < 48) col_w = 48;
         if (trig0 && trig0->x + col_w > sw - 8) {
@@ -5263,34 +8645,98 @@ static int layout_dock_bar(Elem *page) {
         for (i = 0; i < page->n_children; i++) {
             Elem *c = page->children[i];
             Elem *trigger;
-            int open;
+            int open, stack_n, ki;
             if (!elem_has_class(c, "dropdown-child")) continue;
             trigger = c->target_id[0] ? find_by_id(g_window, c->target_id) : NULL;
             open = trigger && (g_default_active_scope_root == trigger ||
                 (g_default_active_scope_id[0] && trigger->id[0] &&
                  strcmp(g_default_active_scope_id, trigger->id) == 0));
-            if (strcmp(last_target, c->target_id) != 0) {
-                stack_n = 0;
-                snprintf(last_target, sizeof(last_target), "%s", c->target_id);
+            for (ki = 0; ki < n_stack_keys; ki++)
+                if (strcmp(stack_keys[ki], c->target_id) == 0) break;
+            if (ki == n_stack_keys && n_stack_keys < 16) {
+                snprintf(stack_keys[ki], sizeof(stack_keys[ki]), "%s", c->target_id);
+                stack_counts[ki] = 0;
+                n_stack_keys++;
             }
+            stack_n = (ki < n_stack_keys) ? stack_counts[ki] : 0;
             css_compute_style(&g_sheet, c->tag, c->id, c->classes, c->n_classes, 0, &c->style);
+            if (open && trigger && g_dock_dd_search && !dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer)) {
+                c->x = 0; c->y = -100000; c->w = 0; c->h = 0; c->nav_index = 0;
+                if (ki < n_stack_keys) stack_counts[ki]++;
+                continue;
+            }
+            if (open && trigger && g_dock_dd_scrolling) {
+                MwPlan mp; int slot;
+                mw_plan(&mp, n_open, n_open > g_dock_dd_vis + 1 ? g_dock_dd_vis + 1 : n_open, &g_dock_dd_scroll);
+                slot = mw_slot(&mp, open_idx, g_dock_dd_scroll);
+                open_idx++;
+                if (slot < 0) { c->x = 0; c->y = -100000; c->w = 0; c->h = 0; c->nav_index = 0; if (ki < n_stack_keys) stack_counts[ki]++; continue; }
+                stack_n = slot;
+            } else if (open && trigger) {
+                /* rows the search filtered out already took a stack_counts slot, so stack_n would put the matches at their old
+                 * list positions - below the shrunken menu (typing "ch" left a blank menu, owner 2026-10-13). Stack the visible ones. */
+                stack_n = open_idx;
+                open_idx++;
+            }
             if (open && trigger) {
                 c->x = 0;
                 c->y = stack_n * DOCK_BAR_H;
-                c->w = col_w;
+                c->w = col_w - (g_dock_dd_scrolling ? DD_STRIP_W : 0);
                 c->h = DOCK_BAR_H;
                 c->nav_index = ++g_n_nav;
                 g_nav[g_n_nav - 1] = c;
                 if (!g_dock_drop_lo) g_dock_drop_lo = c->nav_index;
                 g_dock_drop_hi = c->nav_index;
+                if (!dd_first_act[0] && c->onclick[0]) snprintf(dd_first_act, sizeof(dd_first_act), "%s", c->onclick);
             } else {
                 c->x = 0; c->y = -100000; c->w = 0; c->h = 0; c->nav_index = 0;
             }
-            stack_n++;
+            if (ki < n_stack_keys) stack_counts[ki]++;
+        }
+        int dd_rows_only = g_dock_drop_lo ? g_dock_drop_hi - g_dock_drop_lo + 1 : 0;
+        if (trig0 && g_dock_dd_scrolling && g_dock_drop_lo) {
+            int rows_px = g_dock_dd_vis * DOCK_BAR_H;
+            Elem *ar[2] = { &g_dd_up_elem, &g_dd_dn_elem };
+            for (int k = 0; k < 2; k++) {
+                Elem *a = ar[k];
+                memset(a, 0, sizeof(*a));
+                snprintf(a->tag, sizeof(a->tag), "item");
+                snprintf(a->id, sizeof(a->id), k ? "dd-down" : "dd-up");
+                snprintf(a->classes[0], sizeof(a->classes[0]), "sbar-arrow"); a->n_classes = 1;
+                snprintf(a->label, sizeof(a->label), k ? "v" : "^");
+                snprintf(a->onclick, sizeof(a->onclick), k ? "DDSCROLL:1" : "DDSCROLL:-1");
+                a->x = col_w - DD_STRIP_W + 4; a->w = DD_STRIP_W - 6; a->h = DD_ARROW_H;
+                a->y = k ? rows_px - DD_ARROW_H : 0;
+                css_compute_style(&g_sheet, a->tag, a->id, a->classes, a->n_classes, 0, &a->style);
+                a->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = a;
+                g_dock_drop_hi = a->nav_index;
+            }
+        }
+        if (trig0 && !is_bottom && g_dock_dd_search) {
+            /* Pinned under the rows, same job as pc-hq's dm-search: type to narrow, Enter runs the first match. */
+            Elem *s = &g_dd_search_elem;
+            if (strcmp(s->tag, "cli_io") != 0) {
+                memset(s, 0, sizeof(*s));
+                snprintf(s->tag, sizeof(s->tag), "cli_io");
+                snprintf(s->id, sizeof(s->id), "dd-search");
+                snprintf(s->label, sizeof(s->label), "search: ");
+            }
+            s->x = 0;
+            s->y = dd_rows_only * DOCK_BAR_H;
+            s->w = col_w - (g_dock_dd_scrolling ? DD_STRIP_W : 0);
+            s->h = DOCK_BAR_H;
+            snprintf(s->onclick, sizeof(s->onclick), "%s", dd_first_act);
+            css_compute_style(&g_sheet, s->tag, s->id, s->classes, s->n_classes, 0, &s->style);
+            s->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = s;
+            if (!g_dock_drop_lo) g_dock_drop_lo = s->nav_index;
+            g_dock_drop_hi = s->nav_index;
+            /* Do not take g_focus_nav or the keyboard here. Arrow nav and number nav
+             * both die if this field is armed on open. A click on the row still arms it. */
+            g_dock_dd_search_jump = 0;
         }
         if (!is_bottom) {
-            if (trig0 && g_dock_drop_lo) {
-                int n_rows = g_dock_drop_hi - g_dock_drop_lo + 1;
+            if (trig0 && (g_dock_drop_lo || g_dock_dd_search)) {
+                int n_rows = dd_rows_only + (g_dock_dd_search ? 1 : 0);
                 g_dock_menu_w = col_w;
                 g_dock_menu_h = n_rows * DOCK_BAR_H;
                 if (g_dock_menu_w < 40) g_dock_menu_w = 40;
@@ -5334,10 +8780,28 @@ static int layout_dock_bar(Elem *page) {
     } else {
         g_win_x = ox;
         g_win_y = oy;
-        g_win_w = content_w + 8;
+        /* row_w is measured from where the row STARTS (x = DOCK_FOCUS_BOX_W),
+         * not from 0, so the focus-box offset has to be added here or the
+         * rightmost cell (the no-nav status cell) gets clipped. */
+        g_win_w = DOCK_FOCUS_BOX_W + content_w + 8;
+        /* TOP BAR FLICKER (2026-10-13, owner: the top bar flickers rarely, the bottom bar never): the bottom bar is a fixed bar_max wide but THIS width follows the cell text, and the
+         * text changes: the red load cell is bold (wider than the calm one) and the "%N" label gains or loses a digit, so under load the real X window was resized (XResizeWindow +
+         * XSync in redraw()) over and over. Same cure as the 2026-10-10 pet tab row (s_tabbar_hw): latch the widest width seen and never shrink inside one run; the cells stay
+         * left-packed so the extra width is only bar background. Measured first: the clock minute does not change the width (2079 px for 4 minutes), so this is for the label cells. */
+        static int s_hdr_w_latch = 0;
+        if (g_win_w < s_hdr_w_latch) g_win_w = s_hdr_w_latch;
         if (g_win_w < 80) g_win_w = 80;
         if (g_win_x + g_win_w > sw - ox) g_win_w = sw - ox - g_win_x;
         if (g_win_w < 40) g_win_w = 40;
+        s_hdr_w_latch = g_win_w;      /* after the screen clamp, so a smaller screen / new offset still wins */
+        /* top bar drag offset (see g_hdr_dx): applied after the width clamp above, which must keep using the home x */
+        hdr_pos_load_once();
+        g_hdr_home_x = ox; g_hdr_home_y = oy;
+        if (g_hdr_dx || g_hdr_dy) {
+            g_win_x = ox + g_hdr_dx; g_win_y = oy + g_hdr_dy;
+            hdr_clamp(&g_win_x, &g_win_y, g_win_w, g_win_h);
+            g_hdr_dx = g_win_x - ox; g_hdr_dy = g_win_y - oy;   /* a smaller screen or a changed home pulls a saved offset back inside */
+        }
         if (g_dock_menu_w > 0) {
             g_dock_menu_sx += g_win_x;
             g_dock_menu_sy += g_win_y;
@@ -5384,10 +8848,13 @@ static void dock_paint_peer(void) {
     {
         Window focus_win; int focus_revert;
         XGetInputFocus(dpy, &focus_win, &focus_revert);
-        const char *mark = (focus_win == win) ? "^" : ".";
+        char mark[16], echo_buf[16];
         int ty = DOCK_BAR_H / 2 + (font_ui ? font_ui->ascent / 2 : 6);
-        XftColor mark_col = xft_color(window_is_dock() ? g_theme_fg : "#eeeeee");
-        XftDrawStringUtf8(xftdraw_buf, &mark_col, font_ui, 18, ty, (const FcChar8 *)mark, 1);
+        XftColor mark_col = xft_color(kh_skin_label_hex() ? kh_skin_label_hex() : (window_is_dock() ? g_theme_fg : "#eeeeee"));
+        /* focus mark + the nav digits typed so far (one shared buffer, so the
+         * top bar, bottom bar and pc-hq windows echo the same digits). */
+        int mark_n = nve_text((focus_win == win) ? "^" : ".", kh_nav_echo_digits(echo_buf, sizeof(echo_buf)), mark, sizeof(mark));
+        XftDrawStringUtf8(xftdraw_buf, &mark_col, font_ui, 18, ty, (const FcChar8 *)mark, mark_n);
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &mark_col);
         XSetForeground(dpy, gc, alloc_pixel("#4a4a4a"));
         XDrawLine(dpy, buf, gc, DOCK_FOCUS_BOX_W, 0, DOCK_FOCUS_BOX_W, g_win_h);
@@ -5431,6 +8898,52 @@ static void dock_paint_peer(void) {
             (wa.width != g_win_w || wa.height != g_win_h || wa.x != g_win_x || wa.y != g_win_y))
             XMoveResizeWindow(dpy, win, g_win_x, g_win_y, (unsigned)g_win_w, (unsigned)g_win_h);
     }
+    /* Startup activity stamp (owner 2026-10-06: the bottom bar's entity cells take ~20 s to fill on the owner's machine while the
+     * data side is done in 0.3 s): one byte appended per dock redraw during the process's first 60 s. livedesk_splash --boot keeps
+     * its "Loading entities..." strip up while this file is still growing (marker-file size, never mtime). */
+    {
+        static time_t t_first = 0;
+        time_t tn = time(NULL);
+        if (!t_first) t_first = tn;
+        if (tn - t_first < 60) {
+            char sp[PATH_BUF]; FILE *sf;
+            snprintf(sp, sizeof(sp), "%s/#.desktop/dock_stack/draw_stamp.txt", g_house_root);
+            if (1) { if ((sf = fopen(sp, "a"))) { fputc('.', sf); fclose(sf); } }
+            {   /* where did this redraw's time go: sprite loads vs blits (cumulative), to boot_timeline.txt */
+                static int n_draw = 0; char m[160];
+                if (++n_draw <= 40) {
+                    snprintf(m, sizeof(m), "redraw#%d cum: sprite_loads=%d (%.1fms) blits=%d (%.1fms) skin_blocks=%d (%.1fms)", n_draw, g_hqs_loads, g_hqs_load_ms, g_hqs_blits, g_hqs_blit_ms, g_hqs_skin_blocks, g_hqs_skin_ms);
+                    kh_boot_mark(g_house_root, "dock", m);
+                }
+            }
+        }
+    }
+    /* Dock stack base (CURSWORD-POSSESSION-DESIGN.md 5c/5g, owner 2026-10-05): publish the
+     * bottom bar's laid-out rectangle so anything docked above it (the hotbar) follows its
+     * growth. Written only when it changes (tmp + rename); a consumer polls the file. */
+    {
+        static int lx = -1, ly = -1, lw = -1, lh = -1;
+        if (g_win_x != lx || g_win_y != ly || g_win_w != lw || g_win_h != lh) {
+            char dd[PATH_BUF], bp[PATH_BUF], bt[PATH_BUF + 8];
+            FILE *bf;
+            snprintf(dd, sizeof(dd), "%s/#.desktop/dock_stack", g_house_root);
+            mkdir(dd, 0755);
+            snprintf(bp, sizeof(bp), "%s/base.txt", dd);
+            snprintf(bt, sizeof(bt), "%s.tmp", bp);
+            if ((bf = fopen(bt, "w"))) {
+                fprintf(bf, "%d|%d|%d|%d\n", g_win_x, g_win_y, g_win_w, g_win_h);
+                fclose(bf);
+                rename(bt, bp);
+                {   static int first_bottom = 1;
+                    if (first_bottom) { first_bottom = 0; kh_boot_mark(g_house_root, "dock", "bottom bar first drawn + base.txt published"); }
+                }
+                lx = g_win_x; ly = g_win_y; lw = g_win_w; lh = g_win_h;
+                snprintf(bp, sizeof(bp), "%s/nav_base.txt", dd);   /* top bar's cell count: first free nav number - 1 */
+                snprintf(bt, sizeof(bt), "%s.tmp", bp);
+                if ((bf = fopen(bt, "w"))) { fprintf(bf, "%d\n", g_dock_header_nav_hi); fclose(bf); rename(bt, bp); }
+            }
+        }
+    }
     /* 2px theme-secondary window frame, same as every other khtpm
      * window (redraw() / run_pchq_board_mode()) - drawn LAST, right
      * before the buffer->window present so no content paint can
@@ -5443,23 +8956,29 @@ static void dock_paint_peer(void) {
                        (unsigned)(g_win_w - 1), (unsigned)(g_win_h - 1));
     }
     {
-        XImage *frame = XGetImage(dpy, buf, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, AllPlanes, ZPixmap);
-        if (frame) {
-            XPutImage(dpy, win, gc, frame, 0, 0, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h);
-            XDestroyImage(frame);
-        } else {
-            XCopyArea(dpy, buf, win, gc, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, 0, 0);
-        }
+        kh_present(buf, win, gc, g_win_w, g_win_h);
     }
     g_window = hold; win = winh; buf = bufh; xftdraw_buf = xh; gc = gch;
     g_win_x = x; g_win_y = y; g_win_w = w; g_win_h = h; g_buf_w = bw; g_buf_h = bh;
     g_dock_in_peer_paint = 0;
 }
 
-/* REAL FIX 2026-10-01 - see the map guard inside dock_paint_menu(). */
+#ifdef _WIN32
+/* REAL FIX 2026-10-01 - see the map guard inside dock_paint_menu(). Win32
+ * only: Linux keeps the original unconditional move+raise every paint. */
 static int g_dock_menu_mapped = 0;
 static int g_dock_menu_msx = 0, g_dock_menu_msy = 0;
 static int g_dock_menu_mw = 0, g_dock_menu_mh = 0;
+#endif
+
+/* Thumb / track drag of the long dock dropdown: pointer y inside the menu window -> first visible content row. Same thumb
+ * geometry as the painter in dock_paint_menu (track = the visible rows, thumb = visible/total of it, min 14 px). */
+static void dock_dd_scroll_from_y(int y) {
+    MwPlan mp;
+    if (!g_dock_dd_scrolling) return;
+    mw_plan(&mp, g_dock_dd_total, g_dock_dd_vis + 1, NULL);
+    g_dock_dd_scroll = mw_scroll_from_y(&mp, g_dock_dd_vis * DOCK_BAR_H - 2 * DD_ARROW_H, y - DD_ARROW_H);
+}
 
 static void dock_paint_menu(void) {
     int i;
@@ -5474,7 +8993,7 @@ static void dock_paint_menu(void) {
         XSetWindowAttributes swa;
         swa.background_pixel = alloc_pixel(g_theme_bg);
         swa.override_redirect = True;
-        swa.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | KeyPressMask | FocusChangeMask;
+        swa.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | ButtonMotionMask | KeyPressMask | FocusChangeMask;
         g_dock_menu_win = XCreateWindow(dpy, RootWindow(dpy, screen),
             g_dock_menu_sx, g_dock_menu_sy, (unsigned)g_dock_menu_w, (unsigned)g_dock_menu_h,
             0, CopyFromParent, InputOutput, CopyFromParent,
@@ -5488,27 +9007,41 @@ static void dock_paint_menu(void) {
             (unsigned)DefaultDepth(dpy, screen));
         g_dock_menu_xft = XftDrawCreate(dpy, g_dock_menu_buf, DefaultVisual(dpy, screen), cmap);
     }
-    /* REAL FIX 2026-10-01 - the unconditional XMoveResizeWindow + XMapRaised
-     * below ran on EVERY redraw (this function is called once per paint).
-     * On the real X server that is merely redundant, but the Win32 shim
-     * turns each XMapRaised/XMoveResizeWindow into a freshly posted Windows
-     * message, so the renderer's `while (XPending(dpy)) XNextEvent(...)`
-     * drain never emptied: it re-queued an event every pass, the loop spun
-     * at 100% CPU, and hq_idle_tick()/poll_agent_history() were never
-     * reached again - a relayed click after the menu opened was read by
-     * nobody ("menu opened, then the strip froze and ignored the relay",
-     * reproduced live 2026-10-01). Only move/raise when the geometry really
-     * changed (or the menu is being mapped for the first time), exactly the
-     * "one map, then just repaint" shape the Linux loop gets for free. */
+    /* THROTTLE, ported from the Windows branch (opencode-win32 05099beb3,
+     * "relayed dock dropdown clicks route by window name"). See
+     * 09-appendix/WINDOWS-TASKBAR-PORT.md for the full account.
+     *
+     * This map/raise ran UNCONDITIONALLY on every redraw. On a real X
+     * server that is merely redundant - but the Win32 shim turns each
+     * XMapRaised/XMoveResizeWindow into a freshly posted Windows message,
+     * so the renderer's `while (XPending(dpy)) XNextEvent(...)` drain
+     * never emptied: it re-queued an event every pass, the loop spun at
+     * 100% CPU, and hq_idle_tick()/poll_agent_history() were never reached
+     * again. Reported as "menu opened, then the strip froze and ignored the
+     * relay".
+     *
+     * Ported to Linux deliberately, not only because the bug bit the
+     * Windows shim. hq-cpu-safety.md 3c is about shape, not magnitude:
+     * "an expensive function called unconditionally inside a tick loop,
+     * with no gate at all" is the pattern behind every CPU incident in
+     * this house, and this call sits in exactly that shape. Guarding it on
+     * the Linux branch too means the shim cannot reintroduce the spin if
+     * it is ever fixed differently there.
+     *
+     * Gate on geometry having actually changed, or the menu being mapped
+     * for the first time - "one map, then just repaint", which is what the
+     * Linux loop got by luck before. */
     if (!g_dock_menu_mapped ||
         g_dock_menu_msx != g_dock_menu_sx || g_dock_menu_msy != g_dock_menu_sy ||
-        g_dock_menu_mw != g_dock_menu_w || g_dock_menu_mh != g_dock_menu_h) {
+        g_dock_menu_mw  != g_dock_menu_w  || g_dock_menu_mh  != g_dock_menu_h) {
         XMoveResizeWindow(dpy, g_dock_menu_win, g_dock_menu_sx, g_dock_menu_sy,
                           (unsigned)g_dock_menu_w, (unsigned)g_dock_menu_h);
         XMapRaised(dpy, g_dock_menu_win);
+        /* Mutter/XWayland drops _NET_WM_WINDOW_OPACITY set in the same breath as MapRaised. Re-set after the first present (flag below). */
+        g_dock_menu_op_due = 1;
         g_dock_menu_mapped = 1;
         g_dock_menu_msx = g_dock_menu_sx; g_dock_menu_msy = g_dock_menu_sy;
-        g_dock_menu_mw = g_dock_menu_w;  g_dock_menu_mh = g_dock_menu_h;
+        g_dock_menu_mw  = g_dock_menu_w;  g_dock_menu_mh  = g_dock_menu_h;
     }
     if (g_dock_menu_w > g_dock_menu_buf_w || g_dock_menu_h > g_dock_menu_buf_h) {
         int nw = g_dock_menu_w > g_dock_menu_buf_w ? g_dock_menu_w : g_dock_menu_buf_w;
@@ -5560,6 +9093,44 @@ static void dock_paint_menu(void) {
                 fclose(rf);
             }
         }
+        {
+            /* The row column stays. The gutter beside the thumb is cut out of the window, same as a pc-hq dropdown, where that gap is not painted and the board shows through. Only the ^/v bands and the thumb itself stay. */
+            int strip = (g_dock_dd_scrolling && g_dock_dd_vis > 0 && g_dock_dd_total > 1) ? DD_STRIP_W : 0;
+            int tw = 8, tx = 0, thumb_y = 0, thumb_h = 0, th_all = 0;
+            if (strip) {
+                MwPlan mp;
+                th_all = g_dock_dd_vis * DOCK_BAR_H - 2 * DD_ARROW_H;
+                tx = g_win_w - tw - 12;
+                if (th_all < 8) th_all = 8;
+                mw_plan(&mp, g_dock_dd_total, g_dock_dd_vis + 1, NULL);
+                mw_thumb(&mp, th_all, g_dock_dd_scroll, &thumb_y, &thumb_h);
+                thumb_y += DD_ARROW_H;
+                if (g_sbar_track == 1) {
+                    XSetForeground(dpy, gc, alloc_pixel("#2a2a2a"));
+                    XFillRectangle(dpy, buf, gc, tx, DD_ARROW_H, (unsigned)tw, (unsigned)th_all);
+                }
+                XSetForeground(dpy, gc, alloc_pixel("#888888"));
+                XFillRectangle(dpy, buf, gc, tx, thumb_y, (unsigned)tw, (unsigned)thumb_h);
+            }
+            {
+                XRectangle rs[4];
+                int n = 0, body = strip ? g_win_w - strip : g_win_w;
+                if (body < 1) body = g_win_w;
+                rs[n].x = 0; rs[n].y = 0; rs[n].width = (unsigned short)body; rs[n].height = (unsigned short)g_win_h; n++;
+                if (strip && g_win_h > 2 * DD_ARROW_H) {
+                    int dn_y = g_dock_dd_vis * DOCK_BAR_H - DD_ARROW_H; /* same y as dd-down, above the pinned cancel row */
+                    if (dn_y < DD_ARROW_H) dn_y = DD_ARROW_H;
+                    if (dn_y > g_win_h - DD_ARROW_H) dn_y = g_win_h - DD_ARROW_H;
+                    rs[n].x = (short)body; rs[n].y = 0; rs[n].width = (unsigned short)strip; rs[n].height = (unsigned short)DD_ARROW_H; n++;
+                    rs[n].x = (short)body; rs[n].y = (short)dn_y; rs[n].width = (unsigned short)strip; rs[n].height = (unsigned short)DD_ARROW_H; n++;
+                    if (g_sbar_track == 1 && th_all > 0 && tx >= body)
+                        { rs[n].x = (short)tx; rs[n].y = (short)DD_ARROW_H; rs[n].width = (unsigned short)tw; rs[n].height = (unsigned short)th_all; n++; }
+                    else if (thumb_h > 0 && tx >= body)
+                        { rs[n].x = (short)tx; rs[n].y = (short)thumb_y; rs[n].width = (unsigned short)tw; rs[n].height = (unsigned short)thumb_h; n++; }
+                }
+                XShapeCombineRectangles(dpy, g_dock_menu_win, ShapeBounding, 0, 0, rs, n, ShapeSet, Unsorted);
+            }
+        }
         /* 2px theme-secondary window frame in a dedicated margin,
          * drawn LAST, right before the present. */
         {
@@ -5599,11 +9170,15 @@ static void dock_paint_menu(void) {
             }
         }
         {
-            XImage *frame = XGetImage(dpy, buf, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, AllPlanes, ZPixmap);
-            if (frame) {
-                XPutImage(dpy, win, gc, frame, 0, 0, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h);
-                XDestroyImage(frame);
-            }
+            kh_present(buf, win, gc, g_win_w, g_win_h);
+        }
+        set_window_opacity(dpy, g_dock_menu_win, load_theme_opacity());
+        if (g_dock_menu_op_due) {
+            XFlush(dpy);
+            usleep(200000); /* one frame of visibility, then the compositor will honor the property */
+            set_window_opacity(dpy, g_dock_menu_win, load_theme_opacity());
+            XFlush(dpy);
+            g_dock_menu_op_due = 0;
         }
         win = winh; buf = bufh; xftdraw_buf = xh; gc = gch;
         g_win_w = ww; g_win_h = hh;
@@ -5651,9 +9226,60 @@ static int kh_elem_arrow_stop(Elem *e) {
         strcmp(e->id, g_default_active_scope_id) == 0) return 0;
     return 1;
 }
-static void kh_nav_step(int dir) {
+/* ROW-RUN SELECTION, control side (2026-10-12): Shift+Up / Shift+Down
+ * extend a run of whole rows, the way a browser extends a block
+ * selection. The first shifted press ANCHORS on the row that had focus;
+ * every later one moves the running end, which is just the focused row.
+ *
+ * Returns 1 when it consumed the key, so the caller can leave the
+ * ordinary row stepping alone.
+ *
+ * Deliberately NOT here: shift-click (the click path would need the
+ * modifier threaded through MOUSE_EVENT) and drag-across-rows. Arrows
+ * first, because they are the ones a keyboard-only user and the test
+ * relay can both actually reach today - MOUSE_EVENT carries no modifier
+ * field, so a shift-click is currently inexpressible outside a real X
+ * session. Said here rather than half-built.
+ *
+ * Wrapping is kh_nav_step()'s existing wrap (2026-09-27), so extending
+ * past the last row wraps to row 1 and the run becomes [1, anchor] -
+ * still a contiguous range in nav order, which is what the band paints.
+ * It is not "select nothing", which is the failure that would be worth
+ * engineering around. */
+static int kh_row_run_extend(int dir) {
+    if (g_focus_nav < 1 || g_focus_nav > g_n_nav) return 0;
+    if (g_sel_run_anchor <= 0) {
+        g_sel_run_anchor = g_focus_nav;
+        /* ANCHOR receipt (2026-10-19): nb_selrun goes red with "no [SEL]
+         * line" while focus provably advances, i.e. the run's anchor is
+         * being lost rather than never set. Three separate sites zero
+         * it (this file: kh_nav_step, handle_key, and the rebuild at
+         * content_changed) and none of them said which one fired. */
+        kh_focus_debug_log("ANCHOR set anchor=%d focus=%d",
+                           g_sel_run_anchor, g_focus_nav);
+    }
+    dock_nav_step(dir);
+    return 1;
+}
+
+static void kh_nav_step_impl(int dir) {
     int prev, n;
     if (g_n_nav < 1) return;
+    /* ROW-RUN SELECTION (2026-10-12): moving the cursor WITHOUT shift ends
+     * the run - the same collapse any text field does when you click or
+     * arrow away from a selection. A run that survived would keep
+     * painting a band the user can no longer see how they made. */
+    if (!g_key_shift) {
+        if (g_sel_run_anchor > 0)
+            kh_focus_debug_log("ANCHOR cleared by nav_step focus=%d",
+                               g_focus_nav);
+        g_sel_run_anchor = 0;
+    }
+    /* REAL FIX 2026-09-27, direct user request ("loop around index
+     * mod we wanted to do? it should loop both ways"): navigation now
+     * wraps at both boundaries instead of clamping - going below 1
+     * wraps to max, going above max wraps to 1, works in both
+     * directions. */
     /* REAL FIX 2026-09-30 (live report: "after they keys seem to replay,
      * they get stuck? is it reconsuming last key over and over?", plus
      * "tried opening pc-hq from toys dropdown, didn't open") - the dock
@@ -5689,7 +9315,9 @@ static void kh_nav_step(int dir) {
      * the two no longer fight. */
     if (window_is_dock() || !g_default_scope_confine) {
         int nv = g_focus_nav + dir;
-        if (nv >= 1 && nv <= g_n_nav) g_focus_nav = nv;
+        if (nv < 1) nv = g_n_nav;
+        if (nv > g_n_nav) nv = 1;
+        g_focus_nav = nv;
         return;
     }
     prev = g_focus_nav;
@@ -5699,6 +9327,12 @@ static void kh_nav_step(int dir) {
         if (g_focus_nav < 1) g_focus_nav = n;
         if (g_focus_nav > n) g_focus_nav = 1;
     } while (g_focus_nav != prev && !kh_elem_arrow_stop(g_nav[g_focus_nav - 1]));
+}
+
+static void kh_nav_step(int dir) {      /* UI sound cue wrapper (U3): the focus moved */
+    int before = g_focus_nav;
+    kh_nav_step_impl(dir);
+    if (g_focus_nav != before) ui_cue("nav_move");
 }
 static void kh_apply_scope_confine(void) {
     /* Do not shrink g_nav[] or zero nav_index. Snap focus if the
@@ -5772,7 +9406,7 @@ static void kh_scan_interact_relay(void) {
             char work[PATH_BUF * 2];
             snprintf(work, sizeof(work), "%s", paths);
             char *save = NULL, *tok = strtok_r(work, ",", &save);
-            while (tok && g_interact_relay_n < 2) {
+            while (tok && g_interact_relay_n < 4) {
                 snprintf(g_interact_relay_paths[g_interact_relay_n], sizeof(g_interact_relay_paths[0]), "%s", tok);
                 g_interact_relay_n++;
                 tok = strtok_r(NULL, ",", &save);
@@ -5811,7 +9445,7 @@ static int kh_interact_vars_on(void) {
 
 static void kh_interact_append_13(void) {
     int n = g_interact_relay_n;
-    const char *paths[2];
+    const char *paths[4];
     char h1buf[PATH_BUF], h2buf[PATH_BUF];
     if (n > 0) {
         for (int i = 0; i < n; i++) paths[i] = g_interact_relay_paths[i];
@@ -5868,16 +9502,135 @@ static int kh_page_has_relay_item(void) {
     return 0;
 }
 
+static Elem *kh_canvas_under(Elem *e, int px, int py) {
+    if (!e) return NULL;
+    for (int i = 0; i < e->n_children; i++) {
+        Elem *h = kh_canvas_under(e->children[i], px, py);
+        if (h) return h;
+    }
+    if (strcmp(e->tag, "canvas") == 0 && e->w > 0 && e->h > 0 &&
+        px >= e->x && px < e->x + e->w && py >= e->y && py < e->y + e->h)
+        return e;
+    return NULL;
+}
+static Elem *kh_canvas_at(int px, int py) {
+    /* The board canvas sits inside <panel>, not as a direct page child.
+     * A page-only search never saw it, so a click wrote MOUSE_EVENT and
+     * never pchq_canvas_click.txt. */
+    return kh_canvas_under(find_page(g_current_page), px, py);
+}
 static int kh_canvas_hit(int px, int py) {
-    Elem *pg = find_page(g_current_page);
-    if (!pg) return 0;
-    for (int i = 0; i < pg->n_children; i++) {
-        Elem *it = pg->children[i];
-        if (strcmp(it->tag, "canvas") != 0) continue;
-        if (px >= it->x && px < it->x + it->w && py >= it->y && py < it->y + it->h)
-            return 1;
+    return kh_canvas_at(px, py) != NULL;
+}
+/* Generic click coords for a <canvas>. The shared renderer does not
+ * raycast. bv_render_3d reads pchq_canvas_click.txt and does the math.
+ * CANVAS_CLICK on the per-pid relay is the same numbers, for the log. */
+static int g_canvas_drag = 0;                 /* button 1 went down on bare canvas (no nav item under it): motion keeps publishing the pointer (xelector follows the drag) */
+static int g_canvas_drag_px = -1000, g_canvas_drag_py = -1000;
+static int kh_nav_item_at(int px, int py) {
+    for (int i = 0; i < g_n_nav; i++) {
+        Elem *it = g_nav[i];
+        if (it && it->w > 0 && px >= it->x && px < it->x + it->w && py >= it->y && py < it->y + it->h) return 1;
     }
     return 0;
+}
+static void kh_publish_canvas_click(int px, int py, int button) {
+    Elem *cv = kh_canvas_at(px, py);
+    if (!cv || cv->w < 1 || cv->h < 1) return;
+    int cx = px - cv->x, cy = py - cv->y;
+    g_last_click_x = px; g_last_click_y = py;
+    char path[PATH_BUF];
+    history_path(path, sizeof(path));
+    FILE *f = fopen(path, "a");
+    if (f) {
+        fprintf(f, "CANVAS_CLICK: %d %d %d 1\n", button, cx, cy);
+        fclose(f);
+    }
+    if (!g_house_root[0]) return;
+    if (!kh_session_display_path("canvas_click.txt", path, sizeof(path))) snprintf(path, sizeof(path), "%s/#.desktop/pchq_canvas_click.txt", g_house_root);
+    f = fopen(path, "w");
+    if (!f) return;
+    fprintf(f, "%d %d %d %d\n", cx, cy, cv->w, cv->h);
+    fclose(f);
+}
+
+/* ---- publish the CONTENT PANE box to the house (2026-10-14, G2.2) ----
+ *
+ * The network browser's worker computes its box tree against a viewport
+ * width, and until now that width was a guess (640) because nothing could
+ * tell the worker how wide the pane really is. It cannot: the pane is
+ * laid out HERE. So this writes it out, on the same house channel the
+ * dock and slide offsets already use (khtpm_pane_geom.state.txt), and the
+ * manager reads it and passes it in LOAD field 6.
+ *
+ * WHICH element is the pane: the renderer has no browser-specific notion
+ * of "content", so the rule is structural - the largest scrolllist, with a
+ * class containing "content" preferred when one exists. Largest is right
+ * for every layout in this house: the sidebar and the console strip are
+ * both narrower than what they contain.
+ *
+ * ONLY ON CHANGE. assign_nav_and_layout() runs on every relayout, so an
+ * unconditional write would put a file write on the redraw path of every
+ * window in the house. The last published values are remembered and the
+ * file is touched only when the box actually moves.
+ */
+/* CALL-SITE TRAP, learned the hard way 2026-10-15: this was called only at
+ * the END of assign_nav_and_layout(), which has EARLY RETURNS - and the
+ * sidebar+panel branch is EXACTLY the network browser's window shape. So for
+ * this window the publisher was never reached at all: it wrote nothing,
+ * silently, and the renderer's stderr does not reach a log here, so there
+ * was no way to see the failure from the process itself. It must be called
+ * on EVERY exit path of that function; if you add an early return there,
+ * add the call with it. */
+static void publish_pane_geometry(void) {
+    if (!g_window || !g_house_root[0]) return;
+    Elem *best = NULL;
+    long best_area = -1;
+    /* two passes: a class match wins outright, else largest area */
+    /* iterative walk (trees here are shallow, but recursion into a
+     * reparse-in-progress tree is not something to risk) */
+    Elem *stack[64];
+    int sp = 0;
+    stack[sp++] = g_window;
+    while (sp > 0) {
+        Elem *e = stack[--sp];
+        if (!e) continue;
+        if (e->tag && strcmp(e->tag, "scrolllist") == 0) {
+            for (int ci = 0; ci < e->n_classes; ci++) {
+                if (strstr(e->classes[ci], "content")) { best = e; best_area = -2; sp = 0; break; }
+            }
+        }
+        if (sp == 0 && best_area == -2) break;
+        long area = (e->tag && strcmp(e->tag, "scrolllist") == 0)
+                    ? (long)e->w * (long)e->h : 0;
+        if (area > best_area && area > 0) { best_area = area; best = e; }
+        int n = e->n_children;
+        if (n > 64) n = 64;
+        for (int ci = 0; ci < n; ci++)
+            if (sp < 64) stack[sp++] = e->children[ci];
+    }
+    if (!best || best->w <= 0) return;
+
+    int gutter = 0;
+    for (int si = 0; si < g_n_generic_sbars; si++) {
+        GenericScrollBar *sb = &g_generic_sbars[si];
+        if (sb->vx == best->x && sb->vy == best->y && sb->vw == best->w && sb->vh == best->h) {
+            if (sb->max_scroll > 0 && best->w > GENERIC_SCROLLBAR_W + 8) gutter = GENERIC_SCROLLBAR_W;
+            break;
+        }
+    }
+
+    static int last_x = -1, last_y = -1, last_w = -1, last_h = -1, last_gutter = -1;
+    if (best->x == last_x && best->y == last_y && best->w == last_w && best->h == last_h && gutter == last_gutter) return;
+    last_x = best->x; last_y = best->y; last_w = best->w; last_h = best->h; last_gutter = gutter;
+
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/khtpm_pane_geom.state.txt", g_house_root);
+    FILE *f = fopen(path, "wb");
+    if (!f) return;
+    fprintf(f, "content_x=%d\ncontent_y=%d\ncontent_w=%d\ncontent_h=%d\ncontent_gutter=%d\n",
+            best->x, best->y, best->w, best->h, gutter);
+    fclose(f);
 }
 
 static void assign_nav_and_layout(void) {
@@ -5952,11 +9705,12 @@ static void assign_nav_and_layout(void) {
             g_win_x = hx; g_win_y = hy; g_win_w = hw; g_win_h = hh;
             if (g_window) { g_window->w = hw; g_window->h = hh; }
         }
-        if (g_focus_nav < 1 || g_focus_nav > g_n_nav)
+        if ((g_focus_nav < 1 && !g_focus_zero) || g_focus_nav > g_n_nav)      /* zero focus (the bar's nav-zero cell) is allowed to sit at 0 */
             g_focus_nav = g_n_nav > 0 ? 1 : 0;
         if (g_dock_drop_lo && g_default_active_scope_id[0] &&
             (g_focus_nav < g_dock_drop_lo || g_focus_nav > g_dock_drop_hi))
             g_focus_nav = g_dock_drop_lo;
+        publish_pane_geometry();   /* every exit path - see the trap note below */
         return;
     }
     if (!page) { g_win_h = CHROME_H + 8; return; }
@@ -5988,7 +9742,7 @@ static void assign_nav_and_layout(void) {
          * IS the real detection. g_default_has_sidebar_panel latching
          * true is the correct "first time" signal already used one
          * line below for a different real fix, same real idea reused. */
-        if (!g_default_has_sidebar_panel) { g_win_x = 80; g_win_y = g_win_top_y; }
+        if (!g_default_has_sidebar_panel && !g_inst_pos_set) { g_win_x = 80; g_win_y = g_win_top_y; }
         g_default_has_sidebar_panel = 1;
         if (g_dock_drop_lo && g_default_active_scope_id[0] &&
             (g_focus_nav < g_dock_drop_lo || g_focus_nav > g_dock_drop_hi))
@@ -5999,7 +9753,8 @@ static void assign_nav_and_layout(void) {
          * never took (all 15 tabs stayed navigable after activating one). */
         kh_apply_scope_confine();
         if (g_focus_nav > g_n_nav) g_focus_nav = g_n_nav > 0 ? g_n_nav : 1;
-        if (g_focus_nav < 1) g_focus_nav = 1;
+        if (g_focus_nav < 1 && !g_focus_zero) g_focus_nav = 1;
+        publish_pane_geometry();   /* every exit path - see the trap note below */
         return;
     }
     generic_sbar_reset();
@@ -6039,27 +9794,36 @@ static void assign_nav_and_layout(void) {
                 g_win_x = scr_w - 16 - want;
                 if (g_win_x < 0) { g_win_x = 0; want = scr_w - 16; }
             }
+            /* 2026-11-15 (plus phone, owner: a phone-shaped window): an explicit pixel width in the window's own CSS wins over the 5/8-screen default; a window without one is unchanged. Generic, no app names. */
+            CssStyle kws; memset(&kws, 0, sizeof kws); if (g_window) css_compute_style(&g_sheet, g_window->tag, g_window->id[0] ? g_window->id : NULL, g_window->classes, g_window->n_classes, 0, &kws);
+            if (g_window && kws.has_width && !kws.width_is_pct && kws.width >= 200) want = kws.width;
             g_win_w = want;
             if (g_window) g_window->w = g_win_w;
         }
         /* scrollbar region right edge kept a comfortable 20px inside the
          * window so the track + thumb never crowd the frame/screen edge */
         int sbar_right = g_win_w - 20;
+        /* 2026-11-15 (plus phone, owner: "the app tiles can be larger"): a swatch whose OWN css asks for a pixel size above the default (width/height on .swatch) sets the tile size of the whole grid; no such rule = the old 34px tiles, so every palette picker is unchanged. */
+        int kh_tw = SWATCH, kh_th = SWATCH;
+        for (i = 0; i < page->n_children; i++) { Elem *it0 = page->children[i]; if (strcmp(it0->tag, "item") != 0) continue; int sw0 = 0, c0; for (c0 = 0; c0 < it0->n_classes; c0++) if (strcmp(it0->classes[c0], "swatch") == 0) sw0 = 1; if (!sw0) continue;
+            CssStyle s0; memset(&s0, 0, sizeof s0); css_compute_style(&g_sheet, it0->tag, it0->id, it0->classes, it0->n_classes, 0, &s0);
+            if (s0.has_width && !s0.width_is_pct && s0.width > SWATCH) kh_tw = s0.width; if (s0.has_height && !s0.height_is_pct && s0.height > SWATCH) kh_th = s0.height; break; }
+        pitch = kh_tw + SWATCH_GAP;
         int cols = (sbar_right - x0 - GENERIC_SCROLLBAR_W - 4) / pitch;
         if (cols < 1) cols = 1;
         int grid_w = cols * pitch;
-        int tile_w = SWATCH, tile_h = SWATCH;
-        int pitch_x = pitch, pitch_y = pitch;
+        int tile_w = kh_tw, tile_h = kh_th;
+        int pitch_x = pitch, pitch_y = kh_th + SWATCH_GAP;
         int n_sw = 0;
         int chrome_x = g_win_w - 8;   /* right-to-left cursor for chrome buttons */
         int found_close = 0;
         Elem *sw_items[MAX_CHILDREN];
+        Elem *kh_bar_top = NULL, *kh_bar_bottom = NULL;      /* 2026-11-15: class bar-top / bar-bottom = a full-width toolbar band (no nav number), see below */
         for (i = 0; i < page->n_children; i++) {
             Elem *item = page->children[i];
             int is_sw = 0, is_close = 0, c;
-            /* cli_io joins the chip row like an item (nav-numbered, styled) so a
-             * toolbar text field (File Explorer Search) survives grid mode. */
-            if (strcmp(item->tag, "item") != 0 && strcmp(item->tag, "cli_io") != 0) continue;
+            if (strcmp(item->tag, "item") != 0) continue;
+            if (elem_has_class(item, "dropdown-child")) continue;      /* dropdown rows are placed by the shared overlay pass at the end of this layout */
             for (c = 0; c < item->n_classes; c++) {
                 if (strcmp(item->classes[c], "swatch") == 0) is_sw = 1;
                 if (strcmp(item->classes[c], "close-btn") == 0 ||
@@ -6067,6 +9831,8 @@ static void assign_nav_and_layout(void) {
             }
             if (strcmp(item->id, "close") == 0) is_close = 1;
             if (is_close) found_close = 1;
+            { int bt = 0, bb = 0; for (c = 0; c < item->n_classes; c++) { if (strcmp(item->classes[c], "bar-top") == 0) bt = 1; if (strcmp(item->classes[c], "bar-bottom") == 0) bb = 1; }
+              if (bt || bb) { css_compute_style(&g_sheet, item->tag, item->id, item->classes, item->n_classes, 0, &item->style); item->nav_index = 0; if (bt) kh_bar_top = item; else kh_bar_bottom = item; continue; } }      /* a toolbar band: not a nav item */
             css_compute_style(&g_sheet, item->tag, item->id, item->classes, item->n_classes, 0, &item->style);
             item->nav_index = ++g_n_nav;
             g_nav[g_n_nav - 1] = item;
@@ -6092,7 +9858,7 @@ static void assign_nav_and_layout(void) {
                  * sprite, label is icon+name+size same as list mode.
                  * Blanking those made a field of empty (often yellow)
                  * 34px tiles. Keep the label when there is no sprite. */
-                if (item->sprite[0])
+                if (item->sprite[0] && !(item->style.has_width && !item->style.width_is_pct && item->style.width > SWATCH))      /* a tile that asked for a bigger size keeps its name (2026-11-15) */
                     item->label[0] = '\0';
                 if (n_sw < MAX_CHILDREN) sw_items[n_sw] = item;
                 n_sw++;
@@ -6125,11 +9891,14 @@ static void assign_nav_and_layout(void) {
          * exact machinery that already exists for it. */
         {
             int cy = 2; /* chrome on the nametag's former row; entity-menu draws nametag below */
-            if (!found_close)
+            if (!found_close && !(g_window && elem_has_class(g_window, "no-close")))
                 kh_place_chrome_btn(g_default_close_elem, "chrome-close", "X", "CLOSE", &chrome_x, cy);
             else
                 g_default_close_elem->w = 0;
-            kh_place_chrome_btn(g_default_fullscreen_elem, "chrome-fullscreen", "!", "TOGGLE_FULLSCREEN", &chrome_x, cy);
+            if (!(g_window && elem_has_class(g_window, "no-fullscreen")))
+                kh_place_chrome_btn(g_default_fullscreen_elem, "chrome-fullscreen", "!", "TOGGLE_FULLSCREEN", &chrome_x, cy);
+            else
+                g_default_fullscreen_elem->w = 0;
             kh_place_chrome_btn(g_default_minimize_elem, "chrome-minimize", "_", "MINIMIZE", &chrome_x, cy);
         }
         /* helper: does this <item> carry class="pal-dir" (the long folder
@@ -6141,6 +9910,7 @@ static void assign_nav_and_layout(void) {
         /* pass 2a: sheet (A/B/C) + tileset choosers, above the grid,
          * each family on its own row */
         int chips_top = CHROME_H + 6;
+        if (kh_bar_top) { int bh = (kh_bar_top->style.has_height && !kh_bar_top->style.height_is_pct) ? kh_bar_top->style.height : 28; kh_bar_top->x = 1; kh_bar_top->y = CHROME_H; kh_bar_top->w = g_win_w - 2; kh_bar_top->h = bh; chips_top = CHROME_H + bh + 6; }      /* snapped flush under the title strip (owner 2026-11-15) */      /* the phone's own top toolbar, empty at first */
         {
             int crumb_h = 0;
             for (i = 0; i < page->n_children; i++) {
@@ -6156,14 +9926,15 @@ static void assign_nav_and_layout(void) {
             for (i = 0; i < page->n_children; i++) {
                 Elem *item = page->children[i];
                 int is_sw = 0, is_close = 0, c;
-                if (strcmp(item->tag, "item") != 0 && strcmp(item->tag, "cli_io") != 0) continue;
+                if (strcmp(item->tag, "item") != 0) continue;
                 for (c = 0; c < item->n_classes; c++) {
                     if (strcmp(item->classes[c], "swatch") == 0) is_sw = 1;
                     if (strcmp(item->classes[c], "close-btn") == 0 ||
                         strcmp(item->classes[c], "chrome-btn") == 0) is_close = 1;
                 }
                 if (strcmp(item->id, "close") == 0) is_close = 1;
-                if (is_sw || is_close || KH_IS_FOOTER_CHIP(item)) continue;
+                if (item == kh_bar_top || item == kh_bar_bottom) continue;      /* toolbar bands are placed separately */
+                if (is_sw || is_close || KH_IS_FOOTER_CHIP(item) || elem_has_class(item, "dropdown-child")) continue;
                 const char *fam = item->n_classes ? item->classes[0] : "";
                 /* room for draw_elem's "[ ]NN. " nav badge (~46px) PLUS
                  * the whole label, or the CSS width if it asks for more -
@@ -6171,7 +9942,6 @@ static void assign_nav_and_layout(void) {
                 int w = kh_measure_text_px(&item->style, item->label) + 46;
                 if (item->style.has_width && item->style.width > w) w = item->style.width;
                 if (w < 44) w = 44;
-                if (strcmp(item->tag, "cli_io") == 0 && w < 280) w = 280; /* room to type */
                 int rh = item->style.has_height ? item->style.height : ROW_H;
                 if (prev_fam && strcmp(prev_fam, fam) != 0) { cx = x0; cy += rh + KH_CHIP_ROW_GAP; }
                 else if (cx > x0) cx += 6;
@@ -6235,7 +10005,7 @@ static void assign_nav_and_layout(void) {
             for (i = 0; i < page->n_children; i++) {
                 Elem *item = page->children[i];
                 if (strcmp(item->tag, "item") != 0) continue;
-                if (!KH_IS_FOOTER_CHIP(item)) continue;
+                if (!KH_IS_FOOTER_CHIP(item) || elem_has_class(item, "dropdown-child")) continue;
                 /* room for draw_elem's "[ ]NN. " nav badge (~46px) PLUS
                  * the whole label, or the CSS width if it asks for more -
                  * a too-narrow chip clipped "A"/"B" to just the badge. */
@@ -6251,7 +10021,14 @@ static void assign_nav_and_layout(void) {
             if (cx > x0 || cy > foot0) max_y = cy + ROW_H;
         }
         #undef KH_IS_FOOTER_CHIP
+        if (kh_bar_bottom) { int bbh = (kh_bar_bottom->style.has_height && !kh_bar_bottom->style.height_is_pct) ? kh_bar_bottom->style.height : 28; max_y += bbh + 6; }      /* room for the bottom toolbar */
+        max_y += layout_page_footer(page, 0);      /* room for a <footer> (measure only) */
         g_win_h = max_y + 8;
+        /* same rule for height: an explicit pixel height in the window's CSS is a MINIMUM (a phone is taller than its few tiles) */
+        { CssStyle khs; memset(&khs, 0, sizeof khs); if (g_window) css_compute_style(&g_sheet, g_window->tag, g_window->id[0] ? g_window->id : NULL, g_window->classes, g_window->n_classes, 0, &khs);
+          if (g_window && khs.has_height && !khs.height_is_pct && khs.height > g_win_h) g_win_h = khs.height; }
+        if (kh_bar_bottom) { int bbh = (kh_bar_bottom->style.has_height && !kh_bar_bottom->style.height_is_pct) ? kh_bar_bottom->style.height : 28; kh_bar_bottom->x = 1; kh_bar_bottom->y = g_win_h - bbh - 1; kh_bar_bottom->w = g_win_w - 2; kh_bar_bottom->h = bbh; }      /* pinned to the bottom edge */
+        layout_page_footer(page, 1); layout_dropdown_overlays(page, 0, g_win_w);      /* footer pinned at the final height, then the shared dropdown pass */
         } else {
         /* A page carrying a <canvas> is a live-framebuffer window (the
          * piececraft-hq board). It gets a horizontal toolbar row, top-
@@ -6291,11 +10068,19 @@ static void assign_nav_and_layout(void) {
 
         int y = CHROME_H + canvas_tabbar_h;
         if (window_is_entity_menu()) y = CHROME_H * 2; /* chrome row, nametag row, then items */
+        /* 2026-11-15 (owner: every phone window keeps the top and bottom toolbar, like rpg-edit/lyfedesk): a direct <item class="bar-top"|"bar-bottom"> of a flat page is a full-width band pinned to the top / bottom edge, OUT of the flow; the scrolllist below gets only what is left. Same classes as the swatch-grid path. A labelled band is a nav item. */
+        Elem *kh_fbt = NULL, *kh_fbb = NULL; int kh_fbot = 0;
+        for (int bi = 0; bi < page->n_children; bi++) { Elem *b = page->children[bi]; if (strcmp(b->tag, "item") != 0) continue; if (elem_has_class(b, "bar-top") && !kh_fbt) kh_fbt = b; else if (elem_has_class(b, "bar-bottom") && !kh_fbb) kh_fbb = b; }
+        if (kh_fbt) { css_compute_style(&g_sheet, kh_fbt->tag, kh_fbt->id, kh_fbt->classes, kh_fbt->n_classes, 0, &kh_fbt->style); int bh = (kh_fbt->style.has_height && !kh_fbt->style.height_is_pct) ? kh_fbt->style.height : 28; kh_fbt->x = 1; kh_fbt->y = y; kh_fbt->w = g_win_w - 2; kh_fbt->h = bh; kh_fbt->nav_index = 0; if (kh_fbt->label[0]) { kh_fbt->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = kh_fbt; } y += bh + 2; }
+        if (kh_fbb) { css_compute_style(&g_sheet, kh_fbb->tag, kh_fbb->id, kh_fbb->classes, kh_fbb->n_classes, 0, &kh_fbb->style); int bh = (kh_fbb->style.has_height && !kh_fbb->style.height_is_pct) ? kh_fbb->style.height : 28; kh_fbb->x = 1; kh_fbb->y = g_win_h - bh - 1; kh_fbb->w = g_win_w - 2; kh_fbb->h = bh; kh_fbb->nav_index = 0; if (kh_fbb->label[0]) { kh_fbb->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = kh_fbb; } kh_fbot = bh + 4; }
+        { int fb = layout_page_footer(page, 1); if (fb > kh_fbot) kh_fbot = fb; }      /* 2026-11-15: a <footer> on a flat page (rpg-edit's bottom bar shape) */
         int chrome_x = g_win_w - 8;      /* has_canvas only */
         int row_x = 0, row_h = 0;        /* has_canvas horizontal-row cursor */
         int found_close = 0;
         for (int i = 0; i < page->n_children; i++) {
             Elem *item = page->children[i];
+            if (item == kh_fbt || item == kh_fbb) continue;      /* pinned bands, placed above */
+            if (elem_has_class(item, "dropdown-child")) continue;      /* dropdown rows are placed by the shared overlay pass after the loop */
             /* REAL FIX 2026-09-15, direct live report ("we dont need a
              * sidbar at all" - file-explorer's own list needed real
              * scrolling, which this flat-page path never had at all
@@ -6315,7 +10100,7 @@ static void assign_nav_and_layout(void) {
              * the whole window, not one region sharing it with a
              * sidebar. */
             if (strcmp(item->tag, "scrolllist") == 0) {
-                int room = g_win_h - y - 8;
+                int room = g_win_h - y - 8 - kh_fbot;
                 if (room < ROW_H) room = ROW_H;
                 css_compute_style(&g_sheet, item->tag, item->id, item->classes, item->n_classes, 0, &item->style);
                 layout_scroll_region(item, 0, y, g_win_w, room,
@@ -6383,13 +10168,25 @@ static void assign_nav_and_layout(void) {
                     item->h = g_win_h - item->y - 8;
                     if (item->w < 64) item->w = 64;
                     if (item->h < 64) item->h = 64;
+                    {      /* the pc-hq board writes the house-wide file, any window with a bv_session var writes its session copy (kh_canvas_size_path); another canvas window (rpg-pet, pet-trainer) with neither writes nothing: the GLOBAL file made the board's 3D frame flip size every pass */
                     char vsz[PATH_BUF];
-                    snprintf(vsz, sizeof(vsz), "%s/#.desktop/pchq_board_view.txt", g_house_root);
-                    FILE *vf = fopen(vsz, "w");
-                    if (vf) { fprintf(vf, "%d %d\n", item->w, item->h); fclose(vf); }
+                    if (kh_canvas_size_path(vsz, sizeof(vsz))) { FILE *vf = fopen(vsz, "w"); if (vf) { fprintf(vf, "%d %d\n", item->w, item->h); fclose(vf); } }
+                    }
+                    if (g_package_dir[0]) {   /* the same size for THIS app, next to its package (the global file above belongs to the pc-hq board): canvas_view.txt */
+                        char vp2[PATH_BUF], vtmp[PATH_BUF + 8]; static int last_w = -1, last_h = -1;
+                        if (item->w != last_w || item->h != last_h) { last_w = item->w; last_h = item->h; snprintf(vp2, sizeof(vp2), "%s/canvas_view.txt", g_package_dir); snprintf(vtmp, sizeof(vtmp), "%s.tmp", vp2); FILE *v2 = fopen(vtmp, "w"); if (v2) { fprintf(v2, "%d %d\n", item->w, item->h); fclose(v2); rename(vtmp, vp2); } }
+                    }
                 } else {
                     /* not user-owned: grow the window to the framebuffer */
                     if (cw + 12 > g_win_w) { g_win_w = cw + 12; g_window->w = g_win_w; }
+                    /* a fixed-size canvas (CSS width/height, e.g. the editor inside a phone screen) in a window that has a bv_session var tells THAT session its pixel size, so the engine renders exactly that and the canvas blits 1:1;
+                     * written only when it changes (kh_canvas_size_path: no session var and not the pc-hq board = nothing is written) */
+                    {
+                        char vsz2[PATH_BUF]; static int last_sw = -1, last_sh = -1; static char last_sp[PATH_BUF];
+                        if (kh_session_display_path("board_view.txt", vsz2, sizeof(vsz2)) && (item->w != last_sw || item->h != last_sh || strcmp(vsz2, last_sp) != 0)) {
+                            FILE *vf2 = fopen(vsz2, "w"); if (vf2) { fprintf(vf2, "%d %d\n", item->w, item->h); fclose(vf2); last_sw = item->w; last_sh = item->h; snprintf(last_sp, sizeof(last_sp), "%s", vsz2); }
+                        }
+                    }
                 }
                 y += item->h + 4;
                 continue;
@@ -6468,10 +10265,13 @@ static void assign_nav_and_layout(void) {
             int is_multirow_field = (strcmp(item->tag, "cli_io") == 0 || strcmp(item->tag, "text_area") == 0);
             int item_h = is_multirow_field ? (item->rows > 0 ? item->rows : 1) * ROW_H : ROW_H;
             item->x = 0; item->y = y; item->w = g_win_w; item->h = item_h;
-            if (!is_text) { item->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = item; }
+            /* INLINE SPANS step 4: same rule as the scroll region's own
+             * layout - a <text> carrying link segments is clickable. */
+            if (!is_text || item->segments[0]) { item->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = item; }
             y += item_h;
         }
         if (row_x) y += row_h + 4;
+        layout_dropdown_overlays(page, 0, g_win_w);      /* 2026-11-15: a flat page opens dropdowns too (same pass as the sidebar+panel path) */
         /* Same real "every window MUST have a way out" fallback the
          * swatch-grid path already has (~line 6026, "make sure x11-hq
          * windows all have a default x button") - a flat page that
@@ -6480,11 +10280,14 @@ static void assign_nav_and_layout(void) {
          * machinery, real id="chrome-close" CSS look included. */
         {
             int cy = 2; /* chrome on the nametag's former row; entity-menu draws nametag below */
-            if (!found_close)
+            if (!found_close && !(g_window && elem_has_class(g_window, "no-close")))
                 kh_place_chrome_btn(g_default_close_elem, "chrome-close", "X", "CLOSE", &chrome_x, cy);
             else
                 g_default_close_elem->w = 0;
-            kh_place_chrome_btn(g_default_fullscreen_elem, "chrome-fullscreen", "!", "TOGGLE_FULLSCREEN", &chrome_x, cy);
+            if (!(g_window && elem_has_class(g_window, "no-fullscreen")))
+                kh_place_chrome_btn(g_default_fullscreen_elem, "chrome-fullscreen", "!", "TOGGLE_FULLSCREEN", &chrome_x, cy);
+            else
+                g_default_fullscreen_elem->w = 0;
             kh_place_chrome_btn(g_default_minimize_elem, "chrome-minimize", "_", "MINIMIZE", &chrome_x, cy);
         }
         /* user owns the height when class="user-resizable". No
@@ -6520,7 +10323,8 @@ static void assign_nav_and_layout(void) {
     kh_scan_interact_relay();
     kh_apply_scope_confine();
     if (g_focus_nav > g_n_nav) g_focus_nav = g_n_nav > 0 ? g_n_nav : 1;
-    if (g_focus_nav < 1) g_focus_nav = 1;
+    if (g_focus_nav < 1 && !g_focus_zero) g_focus_nav = 1;
+    publish_pane_geometry();
 }
 
 static void switch_page(const char *name) {
@@ -6634,6 +10438,8 @@ static long kh_win_spawn_shell_action(const char *action) {
  * exactly - CLOSE/void/GOTO:/BACK are handled here, everything else is a
  * real shell command run with package_dir/house_root as args, same
  * "%s '%s' '%s'" shape). */
+static void apply_theme(const char *bg_hex, const char *fg_hex);
+static Elem *kh_find_nav_zero(Elem *e) { if (!e) return NULL; if (strcmp(e->tag, "item") == 0 && elem_has_class(e, "nav-zero")) return e; for (int i = 0; i < e->n_children; i++) { Elem *r = kh_find_nav_zero(e->children[i]); if (r) return r; } return NULL; }
 static void dispatch(const char *action) {
     /* REAL, NEW 2026-09-03 (HQ-WINDOW-TASKBAR-ENTRIES-AND-MINIMIZE-2026-09-
      * 03.md §2.2) - HQ window taskbar entry click, handled LOCALLY in the
@@ -6650,11 +10456,11 @@ static void dispatch(const char *action) {
      * (#.desktop/livedesk_hq_restore_<pid>.txt) the target renderer polls
      * and responds to by XMapWindow+XSetInputFocus on ITS OWN window. */
     if (strcmp(action, "PAGEROW:+1") == 0) {
-        if (g_dock_visible_rows < g_dock_packed_rows) g_dock_visible_rows++;
+        if (g_dock_visible_rows < g_dock_packed_rows) { g_dock_visible_rows++; dock_rows_save(); }
         return;
     }
     if (strcmp(action, "PAGEROW:-1") == 0) {
-        if (g_dock_visible_rows > 1) g_dock_visible_rows--;
+        if (g_dock_visible_rows > 1) { g_dock_visible_rows--; dock_rows_save(); }
         return;
     }
     if (strcmp(action, "FOOTER_ROWS:+1") == 0) {
@@ -6694,15 +10500,15 @@ static void dispatch(const char *action) {
         g_zorder_above = !g_zorder_above;
         save_zorder_mode(g_house_root, g_zorder_above);
         g_override_redirect = g_zorder_above ? 1 : 0;
-        kh_zorder_raise_dock(g_zorder_above);
-        kh_spawn_zorder_op(g_zorder_above);
+        ktb_toggle_zorder_apply(g_zorder_above);
+        ktb_toggle_zorder_respawn();
         /* REAL FIX 2026-09-13, direct live report ("we dont even need
          * to respawn the bottom toolbar tho for ontop... we dont need
          * to respawn top tb either. just entities") - correct: always-
          * on-top is real per-ENTITY window state (swa.override_redirect,
          * tp_main() only) - the strip's own two windows are
          * unconditionally WM-managed regardless of this setting (see
-         * dock_managed in main()), so ktb_zorder_op.+x (spawned above)
+         * dock_managed in main()), so ktb_toggle_zorder_respawn() above
          * now skips them entirely (real /proc cmdline identity check,
          * same one khtpm_taskbar_manager.c's own
          * livedesk_kill_strip_renderers() already uses). This @ button
@@ -6710,8 +10516,8 @@ static void dispatch(const char *action) {
          * grepped - no other window ever wires ZORDER_TOGGLE), so the
          * process running THIS handler is always the strip - it must
          * NOT g_quit anymore: nothing above it in
-         * ktb_zorder_op.+x forks a replacement (the strip is excluded
-         * from its respawn list), so setting g_quit here
+         * ktb_toggle_zorder_respawn() forked a replacement (the strip is
+         * excluded from that respawn list now), so setting g_quit here
          * would just kill the taskbar with nothing left to bring it
          * back. Re-apply the strip's own persistent EWMH ABOVE hint live
          * instead (XChangeProperty, no window recreation needed - unlike
@@ -6752,13 +10558,7 @@ static void dispatch(const char *action) {
      * header comment for the full real command contract. */
     if (strncmp(action, "FE_", 3) == 0) {
         char ap[PATH_BUF];
-        /* Each explorer instance owns its own package dir (default instance =
-         * the widget dir itself; named instances = widget/instances/<name>/),
-         * so two explorer windows never share one action file. */
-        if (g_package_dir[0])
-            snprintf(ap, sizeof(ap), "%s/file_explorer_action.txt", g_package_dir);
-        else
-            snprintf(ap, sizeof(ap), "%s/&.widgits/file-explorer/file_explorer_action.txt", g_house_root);
+        snprintf(ap, sizeof(ap), "%s/&.widgits/file-explorer/file_explorer_action.txt", g_house_root);
         char cmd_buf[600];
         if (strcmp(action, "FE_SAVEAS") == 0) {
             /* REAL, NEW 2026-09-05 - the filename field is a real,
@@ -7006,15 +10806,42 @@ static void dispatch(const char *action) {
         redraw();
         return;
     }
+    if (strcmp(action, "GRID_CELL_MINUS") == 0 || strcmp(action, "GRID_CELL_PLUS") == 0) {
+        /* desk_grid.pdl cell_px. 80 and 24 are two values of this one
+         * number. Step 8 so both are reachable. Open windows keep their
+         * current pixel positions; the next snap and the map view use
+         * the new size. */
+        int v = read_grid_cell_px(g_house_root);
+        v += (action[10] == 'P') ? 8 : -8;
+        if (v < 16) v = 16;
+        if (v > 160) v = 160;
+        desktop_set_grid_cell(g_house_root, v);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
     if (strcmp(action, "UI_SCALE_MINUS") == 0 || strcmp(action, "UI_SCALE_PLUS") == 0) {
         /* LIVEDESK-UI-SCALE.md - step font_scale in hq_ui.pdl by 0.25,
          * clamp 0.75..2.0, re-size the chrome font, relayout, repaint.
-         * Other open windows follow via hq_ui_pdl_reload_if_changed(). */
-        int s = g_ui_user_pct + (action[9] == 'P' ? 25 : -25); /* the user's font_scale, not the screen-auto-scaled effective pct */
+         * Other open windows follow via hq_ui_pdl_reload_if_changed().
+         *
+         * Step g_ui_user_pct, NOT g_ui_scale_pct: the latter is the
+         * COMBINED scale (font_scale x the screen-relative auto factor,
+         * see kh_ui_apply_scale), so stepping it and writing the result
+         * back as font_scale folded the auto factor into font_scale and
+         * made "+" shrink the desk instead of growing it - one press
+         * took font_scale from 1.25 straight down to the 0.75 floor. */
+        int s = g_ui_user_pct + (action[9] == 'P' ? 25 : -25);
         if (s < 75) s = 75;
         if (s > 200) s = 200;
         desktop_set_font_scale(g_house_root, s);
         reload_font_ui();
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
+    if (strncmp(action, "SOUND_", 6) == 0) {
+        /* UI sound settings (BOOK 19.audio/UI-SOUNDS-AND-STARTUP-DESIGN.md): volume -/+ , on/off, menu sounds, startup sound, theme < >.
+         * Each rewrites ONE key of hq_ui.pdl (the player and every window re-read it) - same shape as the scale and click handlers above. */
+        desktop_sound_action(g_house_root, action);
         if (!g_quit) { assign_nav_and_layout(); redraw(); }
         return;
     }
@@ -7036,35 +10863,62 @@ static void dispatch(const char *action) {
         if (!g_quit) { assign_nav_and_layout(); redraw(); }
         return;
     }
+    if (strncmp(action, "BAR_SKIN_SET:", 13) == 0) {
+        /* swatch-style picker: BAR_SKIN_SET:<id> (empty id = off) */
+        desktop_set_bar_skin(g_house_root, action + 13);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
+    if (strcmp(action, "BAR_SKIN_NEXT") == 0 || strcmp(action, "BAR_SKIN_PREV") == 0) {
+        /* 2026-10-08 RPG Maker tile bars: cycle bar_skin= (settings window row). */
+        desktop_cycle_bar_skin(g_house_root, action[9] == 'N' ? 1 : -1);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
     if (strcmp(action, "CLICK_TWOSTEP_TOGGLE") == 0) {
         desktop_toggle_click_two_step(g_house_root);
         redraw();
         return;
     }
     if (strcmp(action, "MINIMIZE") == 0) {
-        if (!window_is_dock() && g_default_has_sidebar_panel) {
+        if (!window_is_dock() && HQ_APP_WINDOW()) {
             g_hq_minimized = 1;
+            if (g_window && elem_has_class(g_window, "vars-positioned")) hq_min_put(g_window->label, 1);
             {
                 char reg_path[PATH_BUF], reg_tmp[PATH_BUF];
                 const char *title_raw = (g_window && g_window->label[0] ? g_window->label : g_current_page);
                 snprintf(reg_path, sizeof(reg_path), "%s/#.desktop/livedesk_hq_windows_%d.txt",
                          g_house_root, (int)getpid());
                 snprintf(reg_tmp, sizeof(reg_tmp), "%s.tmp", reg_path);
+                char reg_line[512];
+                snprintf(reg_line, sizeof(reg_line),
+                        "win=0x%lx|pid=%d|title=%s|x=%d|y=%d|w=%d|h=%d|minimized=1|focused=0\n",
+                        (unsigned long)win, (int)getpid(), title_raw,
+                        g_win_x, g_win_y, g_win_w, g_win_h);
                 FILE *rf = fopen(reg_tmp, "w");
                 if (rf) {
-                    fprintf(rf, "win=0x%lx|pid=%d|title=%s|x=%d|y=%d|w=%d|h=%d|minimized=1|focused=0\n",
-                            (unsigned long)win, (int)getpid(), title_raw,
-                            g_win_x, g_win_y, g_win_w, g_win_h);
+                    fputs(reg_line, rf);
                     fclose(rf);
                     rename(reg_tmp, reg_path);
                 }
+                /* REAL, NEW 2026-09-30 (grok handoff) - a minimize
+                 * changes the registry's real content (minimized=1) but
+                 * this is a SEPARATE write from redraw()'s own reg_line
+                 * write above; without going through the same helper the
+                 * marker the reader relies on would never bump here. */
+                kh_hq_reg_bump_marker(reg_line);
             }
             XUnmapWindow(dpy, win);
             XFlush(dpy);
         }
         return;
     }
-    if (strcmp(action, "CLOSE") == 0) { g_quit = 1; return; }
+    /* class="no-close" (owner 2026-10-05, the hotbar): the window can be minimized but not closed -
+     * no X button is drawn and a CLOSE action is ignored. */
+    if (strcmp(action, "CLOSE") == 0) {
+        if (g_window && elem_has_class(g_window, "no-close")) return;
+        g_quit = 1; return;
+    }
     /* REAL, NEW 2026-09-01 - the sidebar+panel chrome "!" button (see
      * g_default_is_fullscreen's own declaration comment) - a real,
      * generic toggle, not open-hai-specific: any sidebar+panel window
@@ -7075,6 +10929,7 @@ static void dispatch(const char *action) {
      * the same real mechanism, just toggled by a click instead of new
      * content. */
     if (strcmp(action, "TOGGLE_FULLSCREEN") == 0) {
+        if (g_window && elem_has_class(g_window, "no-fullscreen")) return;
         g_default_is_fullscreen = !g_default_is_fullscreen;
         if (g_default_is_fullscreen) {
             g_default_pre_fullscreen_x = g_win_x; g_default_pre_fullscreen_y = g_win_y;
@@ -7194,8 +11049,8 @@ static void dispatch(const char *action) {
         }
     }
     char cmd[PATH_BUF * 3];
-    int action_ran = 0;
 #ifdef _WIN32
+    int action_ran = 0;
     /* Real Windows port - see kh_win_spawn_shell_action()'s own header.
      * Same POSIX command, but through a real POSIX shell, spawned
      * detached so the click handler never blocks the event loop.
@@ -7203,7 +11058,6 @@ static void dispatch(const char *action) {
      * to keep running either way, or a dropdown would stay stuck open on
      * Windows but close on Linux. */
     if (kh_win_spawn_shell_action(action) > 0) action_ran = 1;
-#endif
     if (!action_ran) {
         /* No POSIX shell on this host (or plain Linux): the original
          * system() path, unchanged. */
@@ -7211,6 +11065,11 @@ static void dispatch(const char *action) {
         int rc = system(cmd);
         (void)rc;
     }
+#else
+    snprintf(cmd, sizeof(cmd), "%s '%s' '%s' >/dev/null 2>&1 &", action, g_package_dir, g_house_root);
+    int rc = system(cmd);
+    (void)rc;
+#endif
     /* real menus close after a real action fires, matching
      * tp_desktop_window_rgb.c's own UX - but NOT for a genuinely
      * persistent sidebar+panel window (open-hai/chat-hai/network-
@@ -7237,6 +11096,16 @@ static void dispatch_no_quit(const char *action) {
     snprintf(cmd, sizeof(cmd), "%s '%s' '%s' >/dev/null 2>&1 &", action, g_package_dir, g_house_root);
     int rc = system(cmd);
     (void)rc;
+}
+
+/* REAL, ported verbatim from taskbar-settings' own real apply_theme()
+ * - builds the full apply_theme_op command string (bg/fg baked in)
+ * and fires it through the SAME shared dispatch() every mode uses. */
+static void apply_theme(const char *bg_hex, const char *fg_hex) {
+    char cmd[PATH_BUF * 3];
+    snprintf(cmd, sizeof(cmd), "'%s/_.monads/_.livedesk-taskbar/ops/+x/apply_theme_op.+x' '%s' '%s' '%s'",
+             g_house_root, g_house_root, bg_hex, fg_hex);
+    dispatch(cmd);
 }
 
 /* REAL, generic capability #2 (2026-08-31, xperiments/khtpm-generic-
@@ -7306,6 +11175,103 @@ static void default_cli_io_save(Elem *e) {
  * file races its own clear (real, if rare, TOCTOU - the background
  * child may not have opened the file yet). Passing the value directly
  * as an argv is immune to that race by construction. */
+/* ---- FIND IN PAGE control (2026-10-12) ----
+ * The state itself (g_find_query/hits/at) is declared in
+ * khtpm_render_core.c next to the span/hover state; the search and the
+ * match-kinds here are the only writers. */
+
+/* Rebuild the hit list for the current query and make match number
+ * `at` (1-based) the current one, revealing it if it is off screen.
+ *
+ * Searched over the whole PAGE TREE, not over g_nav[]. Only rows inside
+ * the viewport get a nav slot - the rest are parked at y=-100000 with
+ * nav 0 - so a g_nav[]-only search is blind to everything below the
+ * fold, which on a long article is nearly everything worth finding.
+ * Measured live before the fix: a 124-paragraph article with one
+ * needle paragraph reported "0 of 0".
+ *
+ * Reveal: a match below the fold is a match the user cannot see, and
+ * this window has no generic "reveal focused row" (arrows do not
+ * scroll either). The row is handed to layout_scroll_region(), which
+ * owns the only correct geometry for the question (the arrow-reduced
+ * band, each row's own scroll_row_span, max_scroll) - see
+ * g_find_reveal. */
+static void kh_find_commit(void) {
+    const int cap = (int)(sizeof(g_find_hits_list) / sizeof(g_find_hits_list[0]));
+    g_find_hits = kh_find_count_in(find_page(g_current_page), g_find_hits_list, cap, NULL);
+    if (g_find_hits <= 0) { g_find_at = 0; g_find_reveal = NULL; return; }
+    /* More matches than the list holds: report the true total, but only
+     * step within the window actually kept. A count that silently
+     * shrank to fit the array would be a lie; Enter walking off the
+     * end of nothing is worse. */
+    const int steppable = g_find_hits < cap ? g_find_hits : cap;
+    if (g_find_at < 1 || g_find_at > steppable) g_find_at = 1;
+
+    /* It may be off-screen (nav 0), so it is addressed by its place in
+     * the hit list, NOT by g_nav[]. Focus only moves when the row is
+     * actually navigable - pointing focus at an invisible slot would
+     * move the visible caret somewhere unrelated. */
+    Elem *t = (g_find_at <= cap) ? g_find_hits_list[g_find_at - 1] : NULL;
+    if (!t) { g_find_at = 0; g_find_reveal = NULL; return; }
+    if (t->nav_index >= 1 && t->nav_index <= g_n_nav) g_focus_nav = t->nav_index;
+    kh_focus_debug_log("FINDCOMMIT hits=%d at=%d target=%s", g_find_hits, g_find_at, t->id[0] ? t->id : t->label);
+    g_find_reveal = t;
+}
+
+/* Status line for the find bar. Drawn by the window's own overlay pass
+ * (same place the confirm popup draws), NOT published anywhere - the
+ * renderer's status text is the window's own title row, which an app
+ * owns; writing to it would fight the manager's `status=` var. */
+static char g_find_status[128] = "";
+
+static void kh_find_set_status(const char *s) {
+    snprintf(g_find_status, sizeof(g_find_status), "%s", s ? s : "");
+}
+
+/* Arm find with an empty query and say how to use it. Ctrl+F with nothing
+ * typed is the discoverable entry point, so it does something visible
+ * instead of appearing to do nothing. */
+static void kh_find_begin(void) {
+    g_find_query[0] = '\0';
+    g_find_hits = 0;
+    g_find_at = 0;
+    g_find_mode = 1;              /* armed, empty query - see render_core's own comment */
+    kh_find_set_status("find: type a query, Enter next, Esc cancel");
+}
+
+/* Escape: cancel outright. */
+static void kh_find_clear(void) {
+    g_find_query[0] = '\0';
+    g_find_hits = 0;
+    g_find_at = 0;
+    g_find_mode = 0;
+    kh_find_set_status("find cleared");
+}
+
+/* Enter / step. dir=+1 next, -1 previous. Wraps: a search that stops at
+ * the end with no way back is a dead end. "0 matches" is stated out
+ * loud rather than left silent. */
+static void kh_find_step(int dir) {
+    if (!kh_find_is_armed()) return;
+    const int cap = (int)(sizeof(g_find_hits_list) / sizeof(g_find_hits_list[0]));
+    if (g_find_hits <= 0) kh_find_commit();
+    if (g_find_hits <= 0) { kh_find_set_status("find: no matches"); return; }
+    /* Wrap within what is actually steppable (see kh_find_commit): past
+     * the list cap there is no row to land on, so walking further would
+     * decrement into nothing and read as a broken Enter. */
+    const int n = g_find_hits < cap ? g_find_hits : cap;
+    g_find_at += dir;
+    while (g_find_at < 1) g_find_at += n;
+    while (g_find_at > n) g_find_at -= n;
+    kh_find_commit();
+    {
+        char st[128];
+        snprintf(st, sizeof(st), "find: \"%s\" - match %d of %d",
+                 g_find_query, g_find_at, g_find_hits);
+        kh_find_set_status(st);
+    }
+}
+
 static void default_cli_io_run_action(const char *action, const char *value) {
     if (!action || !action[0]) return;
     char val_esc[600];
@@ -7313,7 +11279,17 @@ static void default_cli_io_run_action(const char *action, const char *value) {
         if (*p == '\'') { memcpy(val_esc + o, "'\\''", 4); o += 4; } else val_esc[o++] = (char)*p;
     } val_esc[o] = '\0'; }
     char cmd[PATH_BUF * 3 + 700];
-    snprintf(cmd, sizeof(cmd), "%s '%s' '%s' '%s' >/dev/null 2>&1 &", action, g_package_dir, g_house_root, val_esc);
+    /* REAL FIX 2026-09-28, same bug class as kh_cliio_result()/
+     * xdnd_handle_selection() (see those functions' own header
+     * comments) - g_package_dir is the shared .xhtpm template's own
+     * dir, wrong for any entity-scoped window (argv[3]=g_arg3_dir set)
+     * whose composer needs to act on the REAL per-instance dir, e.g.
+     * robot-chat's own composer needing the calling entity's own dir,
+     * not &.widgits/robot-chat/ itself. No-op for every existing
+     * cli_io consumer that never populates g_arg3_dir (open-hai,
+     * taskbar-settings, argc<5 launches). */
+    const char *dir = g_arg3_dir[0] ? g_arg3_dir : g_package_dir;
+    snprintf(cmd, sizeof(cmd), "%s '%s' '%s' '%s' >/dev/null 2>&1 &", action, dir, g_house_root, val_esc);
     int rc = system(cmd);
     (void)rc;
 }
@@ -7330,6 +11306,25 @@ static void default_text_area_state_path(const char *key, char *out, size_t outs
     snprintf(out, outsz, "%s/text_area_%s.txt", g_package_dir, key);
 }
 static void default_text_area_save(Elem *e) {
+    /* REAL FIX 2026-09-29, direct live report ("it keeps asking for
+     * approval for an old message... [hi x.com!]") - real root cause,
+     * confirmed byte-for-byte: co-lab-hai's PENDING banner (<text_area
+     * id="pend-msg">) is a pure, read-only, server-driven display
+     * (content="PENDING (${pend_agent}): ${pend_msg}") - it was never
+     * meant to be user-editable. But this save/reload pair treats every
+     * <text_area> the same, with no way to opt out - once ANYTHING got
+     * saved into text_area_pend-msg.txt (an old annotation the owner
+     * typed into it, apparently believing it was editable), kh_text_
+     * areas_reload() re-hydrated that exact stale buffer on EVERY
+     * reparse forever after, silently overriding the live content=
+     * value - no restart, rebuild, or manager fix could ever touch it,
+     * because nothing was actually stale in the render pipeline; this
+     * function kept re-saving the same frozen text right back out too.
+     * Real, minimal, generic fix: class="no-persist" opts a text_area
+     * OUT of this save/reload pair entirely - for a field whose whole
+     * point is "the server always owns this content," not a co-lab-hai-
+     * specific hack. */
+    if (elem_has_class(e, "no-persist")) return;
     const char *key = e->target_id[0] ? e->target_id : e->id;
     if (!key[0]) return;
     char path[PATH_BUF];
@@ -7346,7 +11341,9 @@ static void default_text_area_save(Elem *e) {
  * If the save file is absent the elem keeps its content="" attr value. */
 static void kh_text_areas_reload(Elem *root) {
     if (!root || !g_package_dir[0]) return;
-    if (strcmp(root->tag, "text_area") == 0) {
+    /* class="no-persist" - see default_text_area_save()'s own header
+     * comment (the co-lab-hai PENDING-banner incident this exempts). */
+    if (strcmp(root->tag, "text_area") == 0 && !elem_has_class(root, "no-persist")) {
         const char *key = root->target_id[0] ? root->target_id : root->id;
         if (key[0]) {
             char path[PATH_BUF];
@@ -7401,8 +11398,7 @@ static void kh_cli_io_reload(Elem *root) {
  * find_by_id()'s plain e->id match) since target_id and id can differ. */
 static Elem *kh_find_input_by_key(Elem *root, const char *key) {
     if (!root || !key || !key[0]) return NULL;
-    if (strcmp(root->tag, "cli_io") == 0 || strcmp(root->tag, "text_area") == 0 ||
-        strcmp(root->tag, "grid") == 0) {
+    if (strcmp(root->tag, "cli_io") == 0 || strcmp(root->tag, "text_area") == 0) {
         const char *k = root->target_id[0] ? root->target_id : root->id;
         if (k[0] && strcmp(k, key) == 0) return root;
     }
@@ -7548,11 +11544,32 @@ static void kh_clipboard_copy(const char *text) {
     XSetSelectionOwner(dpy, XA_PRIMARY, win, CurrentTime);
     XFlush(dpy);
     g_clip_copied_at = time(NULL);
+    /* REAL FIX 2026-10-17: a copy receipt. XSetSelectionOwner is asynchronous
+     * and answering the SelectionRequest is a round trip, so a client reading
+     * the clipboard straight after Ctrl+C can legitimately get the PREVIOUS
+     * owner's bytes - and a read that cannot tell "the answer" from "the last
+     * answer" silently returns stale data. That is not hypothetical: the
+     * selection suites were ~40% flaky, and tracing the renderer's whole key
+     * stream came back byte-identical between a passing and a failing run, so
+     * the renderer was never the variable. One line here gives any client
+     * something observable to wait on instead of sleeping and hoping. */
+    kh_focus_debug_log("COPY len=%d text=[%s]", (int)strlen(text ? text : ""),
+                       text ? text : "");
 }
 
+static void kh_clipboard_insert_text(Elem *e, const char *text);
 static void kh_clipboard_request_paste(void) {
     kh_clipboard_init_atoms();
-    g_paste_pending = 1;
+    /* REAL FIX 2026-10-07 (self-paste silently died): when WE own
+     * CLIPBOARD, XConvertSelection asks ourselves, our own answer goes
+     * out via XSendEvent which never lands back (propagate skips
+     * windows not selecting the type), so no SelectionNotify ever
+     * arrives. Short-circuit: insert our own text directly. */
+    if (XGetSelectionOwner(dpy, g_atom_clipboard) == win && g_default_input_elem) {
+        kh_clipboard_insert_text(g_default_input_elem, g_clipboard_text);
+        if (!g_quit) redraw();
+        return;
+    }
     /* Ask the current CLIPBOARD owner to write UTF8_STRING into our own
      * KH_CLIP_PASTE property - answered async by a SelectionNotify. */
     XConvertSelection(dpy, g_atom_clipboard, g_atom_utf8, g_atom_paste_prop, win, CurrentTime);
@@ -7780,8 +11797,51 @@ static void default_cli_io_handle_key(KeySym ks, char ch) {
  * jump-buffer parser below and by draw_elem()'s own grid header-row
  * rendering (step 3, not yet built). */
 static void grid_col_to_letters(int col, char *out, size_t outsz) {
-    gj_col_to_letters(col, out, outsz); /* codec lives in _shared-lib/khtpm_grid_jump.c */
+    char tmp[8]; int n = 0;
+    long v = col + 1; /* 1-based for this algorithm */
+    while (v > 0 && n < (int)sizeof(tmp)) {
+        long rem = (v - 1) % 26;
+        tmp[n++] = (char)('A' + rem);
+        v = (v - 1) / 26;
+    }
+    int i = 0;
+    for (; i < n && (size_t)i < outsz - 1; i++) out[i] = tmp[n - 1 - i];
+    out[i] = '\0';
 }
+static int grid_letters_to_col(const char *s, int len) {
+    long col = 0;
+    for (int i = 0; i < len; i++) {
+        char c = (char)toupper((unsigned char)s[i]);
+        if (c < 'A' || c > 'Z') return -1;
+        col = col * 26 + (c - 'A' + 1);
+        if (col > 1000000) return -1; /* sane runaway guard, not a real cap */
+    }
+    return (int)(col - 1);
+}
+/* Real jump-buffer resolver - letters and digits may arrive in EITHER
+ * order ("a11" or "11a", direct instruction) since a human doesn't
+ * reliably type a spreadsheet ref in one fixed order under pressure;
+ * parsed as a whole on Enter, not position-sensitively. Returns 1 and
+ * fills *row_out/*col_out on success (0-based); 0 on anything
+ * unparseable (empty/no letters/no digits/bad letters) - caller treats
+ * this as a no-op, matching the design doc's own "clears the buffer,
+ * doesn't crash/move" rule. */
+static int grid_parse_jump(const char *buf, int *row_out, int *col_out) {
+    char letters[16]; int nl = 0;
+    char digits[16]; int nd = 0;
+    for (const char *p = buf; *p; p++) {
+        if (isalpha((unsigned char)*p) && nl < (int)sizeof(letters) - 1) letters[nl++] = *p;
+        else if (isdigit((unsigned char)*p) && nd < (int)sizeof(digits) - 1) digits[nd++] = *p;
+    }
+    if (nl == 0 || nd == 0) return 0;
+    int col = grid_letters_to_col(letters, nl);
+    if (col < 0) return 0;
+    int row = atoi(digits) - 1; /* refs are 1-based, same as csv_hq_manager.c's own parse_cell_ref() */
+    if (row < 0) return 0;
+    *row_out = row; *col_out = col;
+    return 1;
+}
+
 /* REAL, NEW 2026-09-05 (GRID-ELEMENT-DESIGN.md) - the grid's own key
  * handler, routed to from the same armed-field call site cli_io/
  * text_area use, but with genuinely different semantics (a 2D cursor
@@ -7825,47 +11885,60 @@ static void default_grid_handle_key(KeySym ks, char ch) {
         if (ch >= 32 && ch < 127) kh_text_insert_at_cursor(e->grid_cell_buffer, sizeof(e->grid_cell_buffer), &e->cursor, ch);
         return;
     }
-    /* State 0: navigating - the pure cursor/jump-buffer logic is the shared
-     * khtpm_grid_jump.c step function (also usable by overlay pickers). No hard
-     * upper cap on the cursor here - the MANAGER is the real bounds authority
-     * (SETCELL already rejects out-of-range refs), so rows/cols stay 0. */
-    GjState gs;
-    memset(&gs, 0, sizeof(gs));
-    snprintf(gs.jump, sizeof(gs.jump), "%s", e->grid_jump_buffer);
-    gs.row = e->grid_cur_row;
-    gs.col = e->grid_cur_col;
-    GjKey gk = GJ_KEY_CHAR;
-    if (ks == XK_Escape) gk = GJ_KEY_ESC;
-    else if (ks == XK_Up) gk = GJ_KEY_UP;
-    else if (ks == XK_Down) gk = GJ_KEY_DOWN;
-    else if (ks == XK_Left) gk = GJ_KEY_LEFT;
-    else if (ks == XK_Right) gk = GJ_KEY_RIGHT;
-    else if (ks == XK_BackSpace) gk = GJ_KEY_BACKSPACE;
-    else if (ks == XK_Return || ks == XK_KP_Enter) gk = GJ_KEY_ENTER;
-    else if (!(ch >= 32 && ch < 127)) return;
-    GjAction ga = gj_step(&gs, gk, ch);
-    snprintf(e->grid_jump_buffer, sizeof(e->grid_jump_buffer), "%s", gs.jump);
-    e->grid_cur_row = gs.row;
-    e->grid_cur_col = gs.col;
-    if (ga == GJ_DISARM) { kh_set_default_input_elem(NULL); kh_ungrab_kbd(); return; }
-    if (ga == GJ_ENTER_CELL) {
-        /* Nothing pending - a second real Enter ENTERS the cell under the
-         * cursor (state 0 -> state 1), matching the design doc's own
-         * disambiguation (two different "Enter does something" cases, not
-         * two different keys). grid_cell_buffer is SEEDED with the cursor's
-         * current real cell value (published by the app's own manager as a
-         * per-cell var, e.g. "cell_2_1"); the var-name PREFIX is read from
-         * this grid's own target_id= (defaults to "cell_"), keeping the
-         * element generic, same as commit_action reusing onclick=. */
-        char varname[80];
-        snprintf(varname, sizeof(varname), "%s%d_%d", e->target_id[0] ? e->target_id : "cell_", e->grid_cur_row, e->grid_cur_col);
-        snprintf(e->grid_cell_buffer, sizeof(e->grid_cell_buffer), "%s", kh_get_var(varname));
-        e->grid_edit_mode = 1;
-        e->cursor = (int)strlen(e->grid_cell_buffer);
+    /* State 0: navigating. */
+    if (ks == XK_Escape) { kh_set_default_input_elem(NULL); kh_ungrab_kbd(); return; }
+    if (ks == XK_Up)    { if (e->grid_cur_row > 0) e->grid_cur_row--; return; }
+    if (ks == XK_Down)  { e->grid_cur_row++; return; } /* no hard upper cap here - the MANAGER is the real bounds authority (SETCELL already rejects out-of-range refs), same as csv_hq_manager.c's own parse_cell_ref() */
+    if (ks == XK_Left)  { if (e->grid_cur_col > 0) e->grid_cur_col--; return; }
+    if (ks == XK_Right) { e->grid_cur_col++; return; }
+    if (ks == XK_BackSpace) {
+        size_t len = strlen(e->grid_jump_buffer);
+        if (len > 0) e->grid_jump_buffer[len - 1] = '\0';
+        return;
+    }
+    if (ks == XK_Return || ks == XK_KP_Enter) {
+        if (e->grid_jump_buffer[0]) {
+            int row, col;
+            if (grid_parse_jump(e->grid_jump_buffer, &row, &col)) {
+                e->grid_cur_row = row;
+                e->grid_cur_col = col;
+            }
+            e->grid_jump_buffer[0] = '\0';
+        } else {
+            /* Nothing pending - a second real Enter ENTERS the cell
+             * under the cursor (state 0 -> state 1), matching the
+             * design doc's own disambiguation (two different "Enter
+             * does something" cases, not two different keys).
+             * REAL, NEW 2026-09-05 (step 5, GRID-ELEMENT-DESIGN.md's
+             * own build order) - grid_cell_buffer is SEEDED here with
+             * the cursor's current real cell value (published by the
+             * app's own manager as a per-cell var, e.g. "cell_2_1"),
+             * same as activate_focused()'s own cli_io/text_area arm
+             * already seeds the cursor from the real current buffer.
+             * The var-name PREFIX is read from this grid's own
+             * target_id= attribute (reusing that existing generic
+             * field rather than adding a new one just for this -
+             * defaults to "cell_" if unset) - keeps the element itself
+             * generic (any consumer picks its own prefix), matching
+             * commit_action already reusing onclick= the same way. */
+            char varname[80];
+            snprintf(varname, sizeof(varname), "%s%d_%d", e->target_id[0] ? e->target_id : "cell_", e->grid_cur_row, e->grid_cur_col);
+            snprintf(e->grid_cell_buffer, sizeof(e->grid_cell_buffer), "%s", kh_get_var(varname));
+            e->grid_edit_mode = 1;
+            e->cursor = (int)strlen(e->grid_cell_buffer);
+        }
+        return;
+    }
+    if ((isalnum((unsigned char)ch)) && ch >= 32 && ch < 127) {
+        size_t len = strlen(e->grid_jump_buffer);
+        if (len + 1 < sizeof(e->grid_jump_buffer)) {
+            e->grid_jump_buffer[len] = ch;
+            e->grid_jump_buffer[len + 1] = '\0';
+        }
     }
 }
 
-static void activate_focused(void) {
+static void activate_focused_impl(void) {
     if (g_focus_nav < 1 || g_focus_nav > g_n_nav) return;
     Elem *item = g_nav[g_focus_nav - 1];
     /* REAL FIX 2026-09-30 (live report: "after i clicked pc-hq, it
@@ -8047,6 +12120,7 @@ static void activate_focused(void) {
      * never see them. Index-matched into g_generic_sbars[], the SAME
      * array this frame's own layout pass just populated - clamped
      * against its own real max_scroll, not a guessed bound. */
+    if (strncmp(item->onclick, "DDSCROLL:", 9) == 0) { g_dock_dd_scroll += atoi(item->onclick + 9); return; }   /* dock dropdown ^ / v */
     if (strncmp(item->onclick, "SCROLLUP:", 9) == 0 || strncmp(item->onclick, "SCROLLDOWN:", 11) == 0) {
         int up = item->onclick[6] == 'U';
         int i = atoi(item->onclick + (up ? 9 : 11));
@@ -8101,6 +12175,14 @@ static void activate_focused(void) {
         return;
     }
     if (item->onclick[0]) dispatch(item->onclick);
+}
+
+static void activate_focused(void) {      /* UI sound cue wrapper (U3): Enter / click on the focused row. The cue goes AFTER the action, so a click that changes volume or theme is heard with the new setting. */
+    int valid = (g_focus_nav >= 1 && g_focus_nav <= g_n_nav);
+    g_skip_activate_cue = 0;
+    activate_focused_impl();
+    if (valid && !g_skip_activate_cue) ui_cue("activate");
+    g_skip_activate_cue = 0;
 }
 
 /* REAL, NEW 2026-09-06 - restore the HQ-menu "cli" terminal mirror.
@@ -8168,12 +12250,23 @@ static void dock_poll_strip_state(void) {
         }
         fclose(s);
     }
-    if (sfc >= 0) {
-        int nv = sfc + 1;
-        if (nv >= 1 && nv <= g_n_nav) g_focus_nav = nv;
-    } else if (sfc == -1) {
-        int nv = g_dock_header_nav_hi + 1 + tfi;
-        if (nv >= 1 && nv <= g_n_nav) g_focus_nav = nv;
+    int nv_mgr = 0;
+    if (sfc >= 0) nv_mgr = sfc + 1;
+    else if (sfc == -1) nv_mgr = g_dock_header_nav_hi + 1 + tfi;
+    if (g_focus_zero && g_focus_nav == 0 && nv_mgr >= 1) {      /* zero focus: ignore the manager's cursor until it MOVES (then the user went elsewhere) */
+        if (g_zero_seen < 0) { g_zero_seen = nv_mgr; nv_mgr = 0; }
+        else if (nv_mgr == g_zero_seen) nv_mgr = 0;
+        else g_focus_zero = 0;
+    }
+    if (nv_mgr >= 1 && nv_mgr <= g_n_nav) {
+        /* DROPDOWN CLICK JUMP (2026-10-13, grok's note livedesk-dropdown-jump.txt): the manager only stores a header cell
+         * or a bottom-tab index, never a dropdown row. While a menu is open and focus is already on one of its rows, a
+         * manager cursor OUTSIDE [lo,hi] is stale for this purpose; applying it let the layout clamp snap focus to the
+         * first row on the next republish after a click. A cursor inside the range, or focus outside it, still applies. */
+        int in_menu = g_dock_drop_lo && g_default_active_scope_id[0] &&
+                      g_focus_nav >= g_dock_drop_lo && g_focus_nav <= g_dock_drop_hi;
+        int mgr_in_menu = nv_mgr >= g_dock_drop_lo && nv_mgr <= g_dock_drop_hi;
+        if (!in_menu || mgr_in_menu) g_focus_nav = nv_mgr;
     }
     if (!g_quit) redraw();
 }
@@ -8448,12 +12541,53 @@ static void kh_write_frame_receipt(const char *dir, int pid, const char *base, u
       if (fi) {
           long sz; fseek(fi, 0, SEEK_END); sz = ftell(fi); fseek(fi, 0, SEEK_SET);
           if (sz > 0 && sz < (long)sizeof(all) - 1) { alln = (size_t)fread(all, 1, (size_t)sz, fi); all[alln] = '\0'; }
+          else if (sz > 0) {
+              /* index grew past the buffer (it reached 58 MB / 840k lines once the trim stopped running, 2026-10-09 to 11-02, and 1.68M
+               * snapshot files piled up): read only the newest half-buffer, drop the cut first line, and let the trim below shrink it. */
+              long keep = (long)sizeof(all) / 2;
+              fseek(fi, sz - keep, SEEK_SET);
+              alln = (size_t)fread(all, 1, (size_t)keep, fi); all[alln] = '\0';
+              char *nlp = strchr(all, '\n');
+              if (nlp) { memmove(all, nlp + 1, strlen(nlp + 1) + 1); }
+          }
           fclose(fi); } }
     int nl = 0;
     for (char *p = all; (p = strchr(p, '\n')) != NULL; p++) nl++;
     if (nl >= 50) {
+        /* REAL FIX 2026-09-28 (direct live report - #.desktop/ascii_frames
+         * had ~58,000 files on disk, most of them tracked in git): this
+         * block already trimmed the index.txt LEDGER to the documented
+         * 50-entry cap (comment above kh_write_frame_receipt()'s own
+         * declaration), but never deleted the actual <pid>.<seq>.
+         * objects.pdl/.receipt.pdl SNAPSHOT FILES those dropped lines
+         * pointed at - the cap existed on paper, never enforced on disk,
+         * so every real frame-change on every window left two more
+         * permanent files behind forever. Each dropped line's own
+         * "<iso> <pid> <base> <seq> <checksum>" fields are exactly what's
+         * needed to unlink its pair - parsed here before the line is
+         * discarded. */
         char *p = all;
-        for (int i = 0; i < nl - 49; i++) { char *n = strchr(p, '\n'); if (!n) break; p = n + 1; }
+        for (int i = 0; i < nl - 49; i++) {
+            char *n = strchr(p, '\n');
+            if (!n) break;
+            int line_len = (int)(n - p);
+            char line_copy[512];
+            if (line_len > 0 && line_len < (int)sizeof(line_copy)) {
+                memcpy(line_copy, p, (size_t)line_len);
+                line_copy[line_len] = '\0';
+                int old_pid = 0, old_seq = 0;
+                char old_base[128] = "";
+                /* fields: iso(has no spaces) pid base seq checksum */
+                if (sscanf(line_copy, "%*s %d %127s %d %*s", &old_pid, old_base, &old_seq) == 3) {
+                    char old_obj[PATH_BUF], old_rcp[PATH_BUF];
+                    snprintf(old_obj, sizeof(old_obj), "%s/%d.%d.objects.pdl", dir, old_pid, old_seq);
+                    snprintf(old_rcp, sizeof(old_rcp), "%s/%d.%d.receipt.pdl", dir, old_pid, old_seq);
+                    unlink(old_obj);
+                    unlink(old_rcp);
+                }
+            }
+            p = n + 1;
+        }
         FILE *fo = fopen(ipath, "w");
         if (fo) { fputs(p, fo); fclose(fo); }
     }
@@ -8490,8 +12624,71 @@ static void kh_write_ascii_frame(void) {
     FILE *ms = open_memstream(&fbuf, &flen);
     if (!ms) return;
     fprintf(ms, "--- %s  pid %d  %s ---\n", base, (int)getpid(), ts);
+    /* 2026-10-08: say so when the element pool overflowed. A truncated
+     * window used to look exactly like a correct one. */
+    if (g_pool_overflow_count > 0)
+        fprintf(ms, "[WARN] element pool overflow: %d element(s) DROPPED (MAX_ELEMS=%d)"
+                    " - this window is showing less than it was given\n",
+                g_pool_overflow_count, MAX_ELEMS);
+    if (g_vars_dropped > 0)
+        fprintf(ms, "[WARN] var table overflow: %d var(s) DROPPED (KH_MAX_VARS=%d)"
+                    " - values written past the cap are invisible to the layout\n",
+                g_vars_dropped, KH_MAX_VARS);
+    if (g_repeat_clamped > 0)
+        fprintf(ms, "[WARN] repeat truncated: %d repeat(s) clamped, %d row(s) DROPPED"
+                    " (KH_REPEAT_MAX=%d)\n",
+                g_repeat_clamped, g_repeat_clamp_last, KH_REPEAT_MAX);
+    /* POOL USE (2026-10-12): how full the element pool is, ALWAYS - not
+     * only when it overflowed. The overflow WARN answers "is anything
+     * missing", which is the wrong question to have to ask: a window
+     * sitting at 1010 of 1024 elements is one small page away from
+     * silently losing rows, and nothing said so.
+     *
+     * This is also the instrument that shows WHY a window is close to
+     * the cap - the browser's content <repeat> emits one element per
+     * content KIND per row (network-browser-hq.xhtpm), 24 of them, of
+     * which exactly one is ever visible. So this number divided by the
+     * visible row count is the real per-row cost, and it was the
+     * measurement behind the 2026-10-12 parser fix (gated elements are
+     * now skipped before they take a pool slot). */
+    fprintf(ms, "[POOL] elements %d/%d\n", g_n_elems, MAX_ELEMS);
+    /* PAGE ZOOM (2026-10-13): this window'"'"'s own text zoom. Per-window by
+     * design (see zoomed()) - two windows side by side legitimately
+     * report different numbers, and neither writes the other. */
+    fprintf(ms, "[ZOOM] page=%d%%\n", g_page_zoom_pct);
+    /* CHILDREN CAP (2026-10-12): rows that did not fit their parent's
+     * child list. Silently dropped until this counter existed - see the
+     * comment at the append site in parse_element(). */
+    /* REPEAT EXPANSION BUFFER (2026-10-12): a bigger buffer was needed
+     * and got it (normal), or even rcap_max was not enough (the one case
+     * where a <repeat> is still truncated, and where saying so matters). */
+    if (g_repeat_still_short > 0)
+        fprintf(ms, "[WARN] repeat expansion truncated at rcap_max=%d bytes"
+                    " - a <repeat> still does not fit; %d expansion(s) short\n",
+                64 * 1024 * 1024, g_repeat_still_short);
+    if (g_children_dropped > 0)
+        fprintf(ms, "[WARN] children overflow: %d element(s) DROPPED (MAX_CHILDREN=%d)"
+                    " - a container took more rows than it can hold\n",
+                g_children_dropped, MAX_CHILDREN);
     if (g_current_page[0]) fprintf(ms, "--- page: %s ---\n", g_current_page);
     dock_ascii_walk(ms, g_window, 0);
+    if (g_confirm_action[0]) fprintf(ms, "[CONFIRM] %s  -- Enter/y = yes, any other key = no\n", g_confirm_text);
+    /* FIND IN PAGE (2026-10-12): mirrored like the confirm popup, so an
+     * agent (and the suite) can read the find's live state out of the
+     * same text file it already reads - no X11 pixel-peeping needed to
+     * assert a match count. */
+    if (kh_find_is_armed())
+        fprintf(ms, "[FIND] query=\"%s\" %d of %d -- %s\n", g_find_query, g_find_at, g_find_hits, g_find_status);
+    /* ROW-RUN SELECTION (2026-10-12): mirrored like find, for the same
+     * reason - the suite (and an agent) needs the run's extent as state,
+     * not inferred from pixels. Only while it spans more than one row:
+     * "selected" with one row is indistinguishable from "focused". */
+    if (g_sel_run_anchor > 0 && g_focus_nav >= 1) {
+        int lo = g_sel_run_anchor < g_focus_nav ? g_sel_run_anchor : g_focus_nav;
+        int hi = g_sel_run_anchor < g_focus_nav ? g_focus_nav : g_sel_run_anchor;
+        if (hi > lo)
+            fprintf(ms, "[SEL] rows %d..%d (%d selected)\n", lo, hi, hi - lo + 1);
+    }
     fclose(ms);
 
     FILE *f = fopen(fpath, "w");
@@ -8529,7 +12726,48 @@ static void kh_ascii_frame_unregister(void) {
     kh_drop_zone_unregister();
 }
 
-static void redraw(void) {
+/* REAL, NEW 2026-09-30 (grok handoff, CPU-loop analysis, HANDOFF STEP 1
+ * ONLY - HQ WINDOW MARKER): the writer side of the hq-windows change
+ * marker. #.desktop/hq_windows_changed.txt is a real, append-only,
+ * house-standard marker file (same shape as strip_frame_changed.txt/
+ * hq_ui_pdl_changed.txt) - ktb_merge_hq_windows()
+ * (khtpm_taskbar_manager.c) stats its SIZE instead of opendir/readdir-
+ * ing #.desktop (2616+ entries) on every reload. One line per real
+ * change: "<pid> <add|update|remove>\n". Only THIS process's own pid
+ * is ever named by a call from this process, so a plain static
+ * last-written-line compare is correct and sufficient - no other
+ * process can race it. */
+static char g_hq_reg_last_line[512] = "";
+static int g_hq_reg_ever_bumped = 0;
+static void kh_hq_reg_append_marker(const char *event) {
+    char mpath[PATH_BUF];
+    snprintf(mpath, sizeof(mpath), "%s/#.desktop/hq_windows_changed.txt", g_house_root);
+    FILE *mf = fopen(mpath, "a");
+    if (!mf) return;
+    fprintf(mf, "%d %s\n", (int)getpid(), event);
+    fclose(mf);
+}
+static void kh_hq_reg_bump_marker(const char *new_line) {
+    if (g_hq_reg_ever_bumped && strcmp(new_line, g_hq_reg_last_line) == 0) return;
+    kh_hq_reg_append_marker(g_hq_reg_ever_bumped ? "update" : "add");
+    snprintf(g_hq_reg_last_line, sizeof(g_hq_reg_last_line), "%s", new_line);
+    g_hq_reg_ever_bumped = 1;
+}
+/* Called once from cleanup_hq_window_registry() after this process's
+ * own registry file is unlinked - the "remove" half of add/update/
+ * remove. Also the minimize write (a separate real code path, not this
+ * redraw tick's own reg_line write) must call kh_hq_reg_bump_marker()
+ * through the same registry-write helper rather than writing the file
+ * directly, or a minimize would change the registry's real content
+ * without ever bumping the marker the reader relies on. */
+static void kh_hq_reg_mark_removed(void) {
+    if (!g_hq_reg_ever_bumped) return;   /* never registered - nothing to remove */
+    kh_hq_reg_append_marker("remove");
+    g_hq_reg_ever_bumped = 0;
+    g_hq_reg_last_line[0] = '\0';
+}
+
+static void redraw_body(void) {
     /* --headless: there is no window to blit to. redraw() is the one
      * choke point every "something changed, repaint" path funnels
      * through, so intercept it here - run the real layout, then write
@@ -8542,6 +12780,7 @@ static void redraw(void) {
         else kh_write_ascii_frame();
         return;
     }
+    g_paint_gen++;
     if (getenv("KH_REDRAW_TRACE")) {
         static int rc = 0; struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
         void *ra = __builtin_return_address(0);
@@ -8559,7 +12798,7 @@ static void redraw(void) {
     /* REAL Stage 5 §5d.10 (2026-08-16) - db-hq mode: own real content
      * draw (chrome/tabbar/sidebar/panel), same shared present
      * (XGetImage->XPutImage) below every mode already uses. */
-    assign_nav_and_layout();
+    if (g_layout_fresh) g_layout_fresh = 0; else assign_nav_and_layout();
     /* REAL FIX 2026-09-05, direct live report ("fullscreen breaks
      * pdl-read layout - content stays squished bottom-left, most of
      * the window black"). Root cause (found by a parallel
@@ -8608,6 +12847,8 @@ static void redraw(void) {
          * washed so the list is visibly not the same slab as chrome. */
         XSetForeground(dpy, gc, alloc_pixel(kh_shade_hex(g_theme_bg, 18)));
         XFillRectangle(dpy, buf, gc, 0, 0, (unsigned)g_win_w, CHROME_H);
+        /* RPG Maker tile skin on the header strip (bar_skin=, off = untouched); title text and chrome buttons draw after */
+        kh_draw_selected_skin(0, 0, g_win_w, CHROME_H, alloc_pixel(kh_shade_hex(g_theme_bg, 18)));
         {
             const char *body = (g_drop_highlight && g_drop_highlight_color[0])
                 ? g_drop_highlight_color
@@ -8674,23 +12915,29 @@ static void redraw(void) {
         kh_compose_entity_ident();
         const char *title_raw = g_window->label[0] ? g_window->label
                               : (g_entity_ident[0] ? g_entity_ident : g_current_page);
+        /* Nav echo (owner 2026-10-05, 18.pc-hq/CURSWORD-POSSESSION-DESIGN.md 5d/5h): the
+         * focus mark carries the nav digits typed so far, same formatter and same spot as
+         * the desk bars ("^12 title"). Every non-dock window - x11-hq and pc-hq alike. */
+        char tmark[16], techo[16];
+        nve_text((focus_win == win) ? "^" : ".", kh_nav_echo_digits(techo, sizeof(techo)), tmark, sizeof(tmark));
         snprintf(title_buf, sizeof(title_buf), "%s %s%s%s",
-                 (focus_win == win) ? "^" : ".", title_raw,
+                 tmark, title_raw,
                  g_default_scope_confine ? "  Active [^]: (ESC to exit)" : "",
                  g_window_malformed ? "  \xE2\x9A\xA0 malformed template" : "");
         const char *title = title_buf;
         if (window_is_dock()) {
-            const char *mark = (focus_win == win) ? "^" : ".";
+            char mark[16], echo_buf[16];
             XftFont *df = font_ui;
             int ty = DOCK_BAR_H / 2 + (df ? df->ascent / 2 : 6);
-            XftColor mark_col = xft_color(window_is_dock() ? g_theme_fg : "#eeeeee");
+            XftColor mark_col = xft_color(kh_skin_label_hex() ? kh_skin_label_hex() : (window_is_dock() ? g_theme_fg : "#eeeeee"));
+            int mark_n = nve_text((focus_win == win) ? "^" : ".", kh_nav_echo_digits(echo_buf, sizeof(echo_buf)), mark, sizeof(mark));
             XftDrawStringUtf8(xftdraw_buf, &mark_col, df, 18, ty,
-                               (const FcChar8 *)mark, 1);
+                               (const FcChar8 *)mark, mark_n);
             XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &mark_col);
             XSetForeground(dpy, gc, alloc_pixel("#4a4a4a"));
             XDrawLine(dpy, buf, gc, DOCK_FOCUS_BOX_W, 0, DOCK_FOCUS_BOX_W, g_win_h);
         } else {
-        XftColor title_col = xft_color(g_theme_fg);  /* themed (was hardcoded #eeeeee) - see the base-fill comment above */
+        XftColor title_col = xft_color(kh_skin_label_hex() ? kh_skin_label_hex() : g_theme_fg);  /* on a bar skin, match the tile; otherwise the theme fg */
         XftDrawStringUtf8(xftdraw_buf, &title_col, font_ui, 8,
                            window_is_entity_menu() ? (CHROME_H + 16) : 16,
                            (const FcChar8 *)title, (int)strlen(title));
@@ -8725,18 +12972,34 @@ static void redraw(void) {
          * every tick for the title bar right above), so the taskbar's
          * own poll (not yet built, §2.1) always sees fresh focus/
          * position state with zero new IPC beyond a plain text file. */
-        if (g_default_has_sidebar_panel && !window_is_dock()) {
+        if (HQ_APP_WINDOW() && !window_is_dock()) {
             char reg_path[PATH_BUF], reg_tmp[PATH_BUF];
             snprintf(reg_path, sizeof(reg_path), "%s/#.desktop/livedesk_hq_windows_%d.txt", g_house_root, (int)getpid());
             snprintf(reg_tmp, sizeof(reg_tmp), "%s.tmp", reg_path);
+            char reg_line[512];
+            snprintf(reg_line, sizeof(reg_line),
+                    "win=0x%lx|pid=%d|title=%s|x=%d|y=%d|w=%d|h=%d|minimized=%d|focused=%d\n",
+                    (unsigned long)win, (int)getpid(), title_raw, g_win_x, g_win_y, g_win_w, g_win_h,
+                    g_hq_minimized ? 1 : 0, (focus_win == win) ? 1 : 0);
             FILE *rf = fopen(reg_tmp, "w");
             if (rf) {
-                fprintf(rf, "win=0x%lx|pid=%d|title=%s|x=%d|y=%d|w=%d|h=%d|minimized=%d|focused=%d\n",
-                        (unsigned long)win, (int)getpid(), title_raw, g_win_x, g_win_y, g_win_w, g_win_h,
-                        g_hq_minimized ? 1 : 0, (focus_win == win) ? 1 : 0);
+                fputs(reg_line, rf);
                 fclose(rf);
                 rename(reg_tmp, reg_path);
             }
+            /* REAL, NEW 2026-09-30 (grok handoff, CPU-loop analysis) -
+             * ktb_merge_hq_windows() (khtpm_taskbar_manager.c) used to
+             * open+readdir #.desktop on every reload to notice this file
+             * - 2616+ entries scanned for the sake of one line that
+             * changes maybe once every few seconds. This line was ALSO
+             * rewritten every redraw tick regardless of whether its
+             * content changed at all, which meant even a real marker
+             * would have bumped every tick and defeated its own purpose.
+             * kh_hq_reg_bump_marker() below only appends when the text
+             * actually differs from what THIS window last wrote -
+             * strcmp against a per-process static, correct because only
+             * one process ever writes this pid's own line. */
+            kh_hq_reg_bump_marker(reg_line);
         }
     }
 
@@ -8775,6 +13038,7 @@ static void redraw(void) {
         snprintf(tmpp, sizeof(tmpp), "%s.tmp", fpath);
         FILE *ff = fopen(tmpp, "w");
         if (ff) {
+            for (int sbq = 0; sbq < g_n_generic_sbars; sbq++) kh_sbar_under_dropdown(sbq);
             g_ser_dd_n = 0;
             kh_serialize_frame_subtree(ff, page);
             /* REAL, NEW 2026-09-01 - the sidebar+panel chrome "X"/"!"
@@ -8795,10 +13059,6 @@ static void redraw(void) {
              * outside the parsed tree too, same real reason/pattern as
              * the close/fullscreen pair right above - serialized
              * explicitly here, once per registered scrollbar slot. */
-            for (int sbi = 0; sbi < g_n_generic_sbars; sbi++) {
-                if (g_sbar_up_elem[sbi].w > 0) kh_serialize_frame_elem(ff, &g_sbar_up_elem[sbi]);
-                if (g_sbar_down_elem[sbi].w > 0) kh_serialize_frame_elem(ff, &g_sbar_down_elem[sbi]);
-            }
             /* MILESTONE B/C - the synthesized footer row pager, same
              * "lives outside the parsed tree" pattern as the chrome
              * trio above. */
@@ -8807,6 +13067,12 @@ static void redraw(void) {
             /* MILESTONE A polish - open dropdown-child last so it paints
              * OVER the <canvas> / <footer> (direct report). */
             kh_serialize_frame_deferred(ff);
+            /* scrollbar ^/thumb/v elements LAST: a windowed (long) open dropdown paints its rows in the deferred pass above,
+             * and the bar must sit on top of them, not under */
+            for (int sbi = 0; sbi < g_n_generic_sbars; sbi++) {
+                if (g_sbar_up_elem[sbi].w > 0) kh_serialize_frame_elem(ff, &g_sbar_up_elem[sbi]);
+                if (g_sbar_down_elem[sbi].w > 0) kh_serialize_frame_elem(ff, &g_sbar_down_elem[sbi]);
+            }
             fclose(ff); rename(tmpp, fpath);
         }
         {
@@ -8822,6 +13088,7 @@ static void redraw(void) {
             }
         }
         draw_generic_scrollbars();
+        kh_draw_pointer_marker();
         if (window_is_dock()) dock_draw_separators(page);
         /* Drop-hover UX: fill already used drop color for the file
          * area; paint a dashed frame + name on TOP of the list so it
@@ -8996,27 +13263,93 @@ static void redraw(void) {
         XDrawRectangle(dpy, buf, gc, 0, 0,
                        (unsigned)(g_win_w - 1), (unsigned)(g_win_h - 1));
     }
-    /* user drag-resize affordance: ⌟ in the bottom-right corner when the
-     * window opted in (class="user-resizable"). The KH_RESIZE_GRIP hot
-     * corner in the ButtonPress handler is anchored to the same spot. */
-    if (g_user_resizable && xftdraw_buf && font_ui) {
-        XftColor gcol = xft_color(g_theme_fg[0] ? g_theme_fg : "#888888");
-        XftDrawStringUtf8(xftdraw_buf, &gcol, font_ui,
-                          g_win_w - 15, g_win_h - 5,
-                          (const FcChar8 *)"\xE2\x8C\x9F", 3);   /* U+231F ⌟ */
-        XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &gcol);
+    /* user drag-resize affordance: a ⌟ corner mark drawn with raw X
+     * primitives, not a font glyph - font_ui is Noto Sans CJK SC, which
+     * lacks U+231F, so the first attempt painted .notdef (a boxed X)
+     * that looked like a close button (found live 2026-11-05). Two
+     * filled bars form the corner: always renders, on every machine and
+     * every theme. The mark's shade is sampled from the pixels under it
+     * (the theme fg is black on this house's light theme - invisible on
+     * dark pages, which is why it samples instead of trusting the theme). */
+    if (g_user_resizable) {
+        int light_corner = 0;
+        XImage *samp = XGetImage(dpy, buf, g_win_w - 20, g_win_h - 18, 17, 15, AllPlanes, ZPixmap);
+        if (samp) {
+            unsigned long acc = 0; int n = 0;
+            for (int yy = 0; yy < samp->height; yy++) {
+                for (int xx = 0; xx < samp->width; xx++) {
+                    unsigned long p = XGetPixel(samp, xx, yy);
+                    acc += ((p >> 16 & 0xff) * 299 + (p >> 8 & 0xff) * 587 + (p & 0xff) * 114) / 1000;
+                    n++;
+                }
+            }
+            XDestroyImage(samp);
+            light_corner = (n && acc / n <= 110);
+        }
+        XSetForeground(dpy, gc, alloc_pixel(light_corner ? "#e8e8e8" : "#141414"));
+        int bx = g_win_w - 13, by = g_win_h - 4;   /* baseline of the corner */
+        XFillRectangle(dpy, buf, gc, bx, by - 2, g_win_w - 2 - bx, 2);   /* bottom stub */
+        XFillRectangle(dpy, buf, gc, g_win_w - 4, by - 12, 2, 12);       /* right stub */
+    }
+    /* FIND IN PAGE (2026-10-12): a small themed strip along the bottom
+     * edge, drawn the same way as the confirm popup below - it is the
+     * only place in this renderer that owns transient, non-content text.
+     * Drawn ONLY while a find is armed or was just cleared, so it can
+     * never linger over ordinary browsing. */
+    if (kh_find_is_armed() && g_find_status[0] && xftdraw_buf && font_ui) {
+        int fbw = g_win_w - 40 < 520 ? g_win_w - 40 : 520;
+        int fbh = 26, fbx = (g_win_w - fbw) / 2, fby = g_win_h - fbh - 6;
+        if (fbw > 40 && fby >= 0) {
+            XftColor fcol = xft_color(g_theme_fg[0] ? g_theme_fg : "#8fb4e0");
+            XSetForeground(dpy, gc, alloc_pixel("#1b1b1b"));
+            XFillRectangle(dpy, buf, gc, fbx, fby, (unsigned)fbw, (unsigned)fbh);
+            XSetForeground(dpy, gc, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#8fb4e0"));
+            XDrawRectangle(dpy, buf, gc, fbx, fby, (unsigned)fbw, (unsigned)fbh);
+            XftDrawStringUtf8(xftdraw_buf, &fcol, font_ui, fbx + 10, fby + 18,
+                             (const FcChar8 *)g_find_status, (int)strlen(g_find_status));
+            XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &fcol);
+        }
+    }
+    if (g_confirm_action[0] && xftdraw_buf && font_ui) {   /* confirm popup: centred box over everything, themed */
+        int bw = g_win_w - 40 < 460 ? g_win_w - 40 : 460, bh = 78, bx = (g_win_w - bw) / 2, by = (g_win_h - bh) / 2;
+        XftColor tcol = xft_color("#ffffff"), hcol = xft_color(g_theme_fg[0] ? g_theme_fg : "#8fb4e0");
+        XSetForeground(dpy, gc, alloc_pixel("#1b1b1b")); XFillRectangle(dpy, buf, gc, bx, by, (unsigned)bw, (unsigned)bh);
+        XSetForeground(dpy, gc, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#8fb4e0")); XDrawRectangle(dpy, buf, gc, bx, by, (unsigned)bw, (unsigned)bh);
+        XftDrawStringUtf8(xftdraw_buf, &tcol, font_ui, bx + 14, by + 30, (const FcChar8 *)g_confirm_text, (int)strlen(g_confirm_text));
+        XftDrawStringUtf8(xftdraw_buf, &hcol, font_ui, bx + 14, by + 58, (const FcChar8 *)"Enter / y = yes      any other key = no", 38);
+        XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &tcol); XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &hcol);
     }
     XSync(dpy, False);
-    XImage *frame = XGetImage(dpy, buf, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, AllPlanes, ZPixmap);
-    if (frame) {
-        XPutImage(dpy, win, gc, frame, 0, 0, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h);
-        XDestroyImage(frame);
-    } else {
-        XCopyArea(dpy, buf, win, gc, 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, 0, 0);
-    }
+    kh_present(buf, win, gc, g_win_w, g_win_h);      /* one server-side copy; see kh_present() */
     XFlush(dpy);
     dock_write_ascii_frame();   /* strip: the "cli" mirror (dock only, else no-op) */
     kh_write_ascii_frame();     /* every other window: per-PID text mirror */
+}
+
+/* Progressive tile load (BOOK 03-pitfalls/palette-tile-load-lag.md): every paint starts with a fresh sprite-decode budget; when palette
+ * tiles were left for later (sprite_cache.c), schedule one more paint through the same g_frame_dirty flag every other repaint request
+ * uses, so the grid fills in over a few frames instead of freezing the window for one long paint. g_frame_dirty is cleared by the loop
+ * BEFORE it calls redraw(), so setting it here survives to the next pass. */
+/* 2026-11-15 (plus phone, owner: phones must not open on top of each other): a window opened with an instance dir may be PLACED by <instance>/window_pos.txt ("x y", first line). Read when the file's size changes (one stat per redraw otherwise); the position-apply step below moves the window when g_win_x/g_win_y change. A window without that file is unchanged. */
+static void kh_instance_window_pos(void) {
+    static long seen = -2; if (!g_arg3_dir[0]) return;
+    char f[PATH_BUF]; snprintf(f, sizeof f, "%s/window_pos.txt", g_arg3_dir); struct stat sb; long sz = stat(f, &sb) ? -1 : (long)sb.st_size;
+    if (sz == seen) return; seen = sz; if (sz <= 0) return;
+    FILE *fp = fopen(f, "r"); if (!fp) return; int x = -1, y = -1; int ok = fscanf(fp, "%d %d", &x, &y) == 2; fclose(fp);
+    if (ok && x >= 0 && y >= 0 && x < 20000 && y < 20000) { g_win_x = x; g_win_y = y; g_inst_pos_set = 1; }
+}
+static void redraw(void) {
+    kh_instance_window_pos();
+    static int trace = -1;                 /* KH_REDRAW_TRACE=1: one cost line per paint (where the time went), next to the [REDRAW n] line */
+    if (trace < 0) trace = getenv("KH_REDRAW_TRACE") != NULL;
+    double t0 = trace ? hqs_now_ms() : 0, l0 = g_hqs_load_ms, b0 = g_hqs_blit_ms;
+    int k0 = g_hqs_loads, n0 = g_hqs_blits;
+    spc_frame_begin();
+    redraw_body();
+    if (spc_frame_deferred() && !g_quit) g_frame_dirty = 1;
+    if (trace)
+        fprintf(stderr, "[REDRAW-COST] total=%.1fms sprite_decode=%.1fms (%d tiles) blit=%.1fms (%d tiles) deferred=%d\n",
+                hqs_now_ms() - t0, g_hqs_load_ms - l0, g_hqs_loads - k0, g_hqs_blit_ms - b0, g_hqs_blits - n0, spc_frame_deferred());
 }
 
 /* on-demand debug PNG dump, same real convention every other khtpm app
@@ -9058,6 +13391,14 @@ static void redraw(void) {
 static void redraw(void);
 static void dump_frame_png(void) {
     char png[PATH_BUF];
+    /* A queued browser publish can land between the last tick's rebuild
+     * check and this dump. Check once here too: if the new tree is real,
+     * layout it now (and let redraw() reuse that layout) so the PNG and
+     * its ASCII sidecar cannot disagree about the Find reveal. */
+    if (reparse_chtpm_if_changed()) {
+        assign_nav_and_layout();
+        g_layout_fresh = 1;
+    }
     redraw(); /* REAL FIX above - guarantees `win`'s real on-screen pixels reflect the state as of THIS tick's input, not the previous tick's */
     snprintf(png, sizeof(png), "/tmp/entity-menu-frame.png");
     char cmd[PATH_BUF * 2];
@@ -9168,6 +13509,71 @@ static void dock_nav_step(int dir) {
 }
 
 static void handle_key(KeySym ks, char ch) {
+    /* ROW-RUN SELECTION (2026-10-12): every key EXCEPT the two that build
+     * a run ends the run. Found by testing, not by reading: a plain digit
+     * nav moved focus without clearing the anchor, so the next Shift+Down
+     * extended from a row the user had never selected - the mirror read
+     * "rows 15..19" after two Shift+Downs from row 17.
+     *
+     * Hooking here rather than at each of the ~20 places that assign
+     * g_focus_nav is the point: a run must not outlive the user's
+     * attention, and "any other key" is the browser's own rule. The
+     * paths that move focus with NO key at all (layout clamping, a
+     * dock dropdown opening) are the documented exception - they do not
+     * renumber rows, so lo..hi still means what it meant. */
+    if (!(g_key_shift && (ks == XK_Up || ks == XK_Down)) &&
+        !(ch == 3 || ch == 24)) {        /* Ctrl+C / Ctrl+X CONSUME the run */
+        if (g_sel_run_anchor > 0)
+            kh_focus_debug_log("ANCHOR cleared by key ks=%ld ch=%d shift=%d focus=%d",
+                               (long)ks, ch, g_key_shift, g_focus_nav);
+        g_sel_run_anchor = 0;
+    }
+    /* PAGE ZOOM (2026-10-13): Ctrl+= / Ctrl+- / Ctrl+0. G3.2 had been
+     * "absent" because nothing bound the keyboard to the house UI scale -
+     * and that scale is broken for ordinary windows (gap plan §8.5), so
+     * the keys go to the per-window text zoom instead, which touches no
+     * global state and no other window.
+     *
+     * Guarded on !g_default_input_elem: typing Ctrl+- into an armed field
+     * (a negative number, an offset) must not resize the window.
+     *
+     * Nothing is persisted. Zoom is a reading aid for the page in front of
+     * you; it belongs to this window and dies with it, exactly like the
+     * find query does. */
+    if (g_key_ctrl && !g_default_input_elem) {
+        int zstep = 0, zreset = 0;
+        if (ks == XK_equal || ks == XK_plus || ch == '=') zstep = +1;
+        else if (ks == XK_minus || ch == '-') zstep = -1;
+        else if (ks == XK_0 || ks == XK_KP_0 || ch == '0') zreset = 1;
+        if (zstep || zreset) {
+            int v = zreset ? 100 : g_page_zoom_pct + (zstep > 0 ? 25 : -25);
+            if (v < 50) v = 50;
+            if (v > 300) v = 300;
+            if (v != g_page_zoom_pct) {
+                g_page_zoom_pct = v;
+                /* relayout is the whole point: row heights come from
+                 * wrapped line counts, so without this the text would be
+                 * measured at the old size and clipped by the new one. */
+                if (!g_quit) { assign_nav_and_layout(); redraw(); }
+            }
+            return;
+        }
+    }
+    /* INLINE SPANS step 12: dot-armed link entry voids on any key but
+     * the addressing digit itself or a re-arming dot. First statement,
+     * so modal early-returns (confirm, close-combo, armed fields,
+     * grids, arrows, Enter, Esc) all void uniformly - an armed dot
+     * never survives past the key that follows it. */
+    if (!(ch >= '0' && ch <= '9') && ch != '.') g_seg_dot_armed = 0;
+    if (g_confirm_action[0]) {   /* a confirm popup is up: it eats the next key. Enter / y = yes, anything else = no. */
+        char act[sizeof(g_confirm_action)];
+        int yes = (ks == XK_Return || ks == XK_KP_Enter || ch == 13 || ch == 'y' || ch == 'Y');
+        snprintf(act, sizeof(act), "%s", g_confirm_action);
+        g_confirm_action[0] = 0; g_confirm_text[0] = 0;
+        if (yes) dispatch_no_quit(act);
+        redraw();
+        return;
+    }
     /* PDL-configurable window close (#.desktop/hq_ui.pdl close_combo,
      * default ctrl+c). The deliberate close gesture for a focused
      * window - ESC deliberately does NOT close a real app window
@@ -9236,7 +13642,27 @@ static void handle_key(KeySym ks, char ch) {
      * it (format-correct, D2) so the board_viewer.chtpm parser's own
      * process_key(27) ESC-exit runs even if a spurious Mutter FocusOut
      * left the flag at 0. */
-    if (g_interact_relay_on && ks == XK_Escape) {
+    /* An ARMED typing field takes priority over Interact forwarding (owner 2026-10-05, the pc-hq hotbar's
+     * cli_io): arming it is an explicit act, Esc disarms it (handled below), and only then do keys go
+     * back to the game. Without this the board forwarded every key and the field never got one. */
+    /* An open menu is closed by Escape before the board relay sees it.
+     * The close itself is the block further down. Without this guard
+     * the relay returns here and the menu stays up. */
+    int menu_open = (g_default_active_scope_root || g_default_active_scope_id[0]);
+    if (g_interact_relay_on && !g_default_input_elem && ks == XK_Escape && !menu_open) {
+        int ec = kh_esc_first_code();      /* ESC FIRST: the board asked for another key before Esc leaves Interact (see kh_esc_first_code) */
+        if (ec) {
+            struct timespec ets; clock_gettime(CLOCK_MONOTONIC, &ets); long long ems = (long long)ets.tv_sec * 1000 + ets.tv_nsec / 1000000;
+            g_x11_window_focused = 1;
+            for (int i = 0; i < g_interact_relay_n; i++) {
+                const char *p = g_interact_relay_paths[i];
+                if (!p[0] || strstr(p, "keyboard/history.txt")) continue;      /* a game key goes to the camera relay only, like every non-parser key below */
+                FILE *f = fopen(p, "a"); if (f) { fprintf(f, "%d %lld\n", ec, ems); fclose(f); }
+            }
+            return;
+        }
+    }
+    if (g_interact_relay_on && !g_default_input_elem && ks == XK_Escape && !menu_open) {
         /* 27 goes ONLY to keyboard/history.txt - see the double-arrow
          * comment in the general branch below. */
         g_x11_window_focused = 1;
@@ -9249,7 +13675,7 @@ static void handle_key(KeySym ks, char ch) {
         }
         return;
     }
-    if (g_interact_relay_on && g_x11_window_focused) {
+    if (g_interact_relay_on && g_x11_window_focused && !g_default_input_elem && !(ks == XK_Escape && menu_open)) {
         int code = kh_key_history_code(ks, ch);
         /* REAL FIX 2026-09-04 (see PLAN-pchq-interact-camera-pov.md
          * Part A for the full citation trail) - tpmos/board-viewer's
@@ -9334,35 +13760,170 @@ static void handle_key(KeySym ks, char ch) {
      * is_area-style branch inside default_cli_io_handle_key(). */
     if (g_default_input_elem && strcmp(g_default_input_elem->tag, "grid") == 0) { default_grid_handle_key(ks, ch); return; }
     if (g_default_input_elem) { default_cli_io_handle_key(ks, ch); return; } /* same real key-order exception - a real cli_io field needs 'p' as a literal typed character */
+    /* FIND IN PAGE (2026-10-12) - Ctrl+F arms a query, Enter steps to the
+     * next match, Escape clears. Placed right after the armed-field
+     * exception on purpose: an ARMED field owns the keyboard (that is
+     * the whole point of the rule above), so Ctrl+F only arms a find
+     * when nothing else is typing - otherwise Ctrl+F would steal the
+     * key from the field the user is actually in. Generic across every
+     * window, same as the Ctrl+C row-copy above it. */
+    if (kh_find_is_armed()) {
+        /* Escape and Backspace must be matched on the KEYSYM, not on
+         * ch. The relay delivers them as handle_key(XK_Escape, 0) /
+         * handle_key(XK_BackSpace, 0) - ch arrives 0, not 27/8 - while a
+         * real X keyboard arrives with BOTH set (XLookupString fills ch
+         * for these too). Testing ch alone therefore made Escape and
+         * Backspace dead keys for an agent driving find headlessly while
+         * working for a human at the keyboard: found by the suite's own
+         * "Escape disarms find" case, which is the only reason it is
+         * written down here. Accept either spelling of each. */
+        if (ks == XK_Escape || ch == 27) { kh_find_clear(); return; }
+        if (ks == XK_Return || ks == XK_KP_Enter || ch == 13) { kh_find_step(1); return; }
+        if (ks == XK_BackSpace || ch == 8 || ch == 127) {            /* Backspace: edit the query */
+            size_t l = strlen(g_find_query);
+            if (l > 0) { g_find_query[l - 1] = 0; kh_find_commit(); }
+            return;
+        }
+        if (ch >= 32 && ch < 127) {                                    /* printable: type into the query */
+            size_t l = strlen(g_find_query);
+            if (l + 1 < sizeof(g_find_query)) { g_find_query[l] = (char)ch; g_find_query[l + 1] = 0; kh_find_commit(); }
+            return;
+        }
+        /* any other key (arrows, digits, punctuation as a keysym) falls
+         * through untouched - find mode never eats a key it does not
+         * itself use, so the window stays fully drivable while armed. */
+    }
+    if (ch == 6) { kh_find_begin(); return; }   /* Ctrl+F: arm find (no field armed here) */
+    /* Ctrl+P: ask the network-browser manager to print this page to a
+     * PDF (<pkg>/downloads/). The renderer has no PDF machinery and the
+     * manager owns the page rows, so the key is just a one-line request
+     * into the manager's own request file (the same channel the chrome
+     * action scripts use) - Ctrl+P does nothing in any other app, and
+     * nothing at all when the file isn't writable. Gated to the browser
+     * template so other apps keep Ctrl+P for themselves. */
+    if (ch == 16 && g_chtpm_path[0] && strstr(g_chtpm_path, "network-browser")) {
+        char req[PATH_BUF];
+        snprintf(req, sizeof(req), "%s/#.desktop/network_browser_request.txt", g_house_root);
+        FILE *rf = fopen(req, "w");
+        if (rf) { fputs("print:\n", rf); fclose(rf); }
+        return;
+    }
+    /* REAL, NEW 2026-10-07 (direct ask: copy article text out of the
+     * browser) - Ctrl+C with NO armed field copies the focused row's
+     * own label (content rows, links, buttons, tabs - anything
+     * nav-numbered) through the same kh_clipboard_copy() every armed
+     * field already uses. Armed fields keep their whole-buffer/
+     * selection path above untouched; nothing else consumed ch==3
+     * down here before. Generic: every window's rows, not per-app. */
+    if (ch == 3 && g_focus_nav >= 1 && g_focus_nav <= g_n_nav) {
+        Elem *f = g_nav[g_focus_nav - 1];
+        /* INLINE SPANS step 10: an active span selection copies the
+         * range's plain text (link text as text, never URLs - same
+         * contract as row-label copy); a collapsed or absent anchor
+         * copies the whole label exactly as before. */
+        if (f && seg_anchor_on(f)) {
+            char range[8192];
+            if (seg_range_text(f, range, sizeof(range))) {
+                kh_clipboard_copy(range);
+                return;
+            }
+        }
+        /* ROW-RUN SELECTION (2026-10-12): a run of two or more whole
+         * rows copies as the JOINED text, one paragraph per line, which
+         * is what the user selected. A run of exactly one row is left to
+         * the paths above: for one row, "copy this row" and "copy this
+         * selection" are the same request and must not differ.
+         *
+         * A span selection on the focused row still wins, because it is
+         * strictly more specific than "the whole row". */
+        if (f && g_sel_run_anchor > 0 && g_focus_nav >= 1) {
+            int lo = g_sel_run_anchor < g_focus_nav ? g_sel_run_anchor : g_focus_nav;
+            int hi = g_sel_run_anchor < g_focus_nav ? g_focus_nav : g_sel_run_anchor;
+            if (hi > lo) {
+                size_t need = 1;
+                for (int i = lo; i <= hi && i <= g_n_nav; i++)
+                    need += strlen(g_nav[i - 1]->label) + 1;
+                char *joined = malloc(need);
+                if (joined) {
+                    size_t at = 0;
+                    for (int i = lo; i <= hi && i <= g_n_nav; i++) {
+                        const char *t = g_nav[i - 1]->label;
+                        size_t l = strlen(t);
+                        if (i > lo) joined[at++] = '\n';
+                        memcpy(joined + at, t, l);
+                        at += l;
+                    }
+                    joined[at] = '\0';
+                    kh_clipboard_copy(joined);
+                    free(joined);
+                    return;
+                }
+            }
+        }
+        if (f && f->label[0]) { kh_clipboard_copy(f->label); return; }
+    }
     if (ch == 'p') { dump_frame_png(); return; }
     /* Anything past this point that isn't a bare digit ends a
      * pending multi-digit nav jump (tpmos digit_accum "reset on
      * non-digit keys"). */
     if (!(ch >= '0' && ch <= '9')) g_nav_digit_accum = 0;
-    /* Space: on the dock/strip it is Enter (a focused pal cell opens its context
-     * menu, a header cell opens its dropdown, same path as Enter below); in any
-     * other HQ window it opens the same context menu a mouse button-3 click on the
-     * focused nav item opens. Armed fields returned above (Space stays a literal
-     * there); an entity-menu popup ignores Space. */
-    if (ks == XK_space || ch == ' ') {
-        if (window_is_dock()) {
-            ks = XK_Return;
-            ch = 0;
-        } else if (g_focus_nav >= 1 && g_focus_nav <= g_n_nav && !window_is_entity_menu()) {
-            Elem *f = g_nav[g_focus_nav - 1];
-            if (f && f->w > 0 && strncmp(f->id, "chrome-", 7) != 0) {
-                kh_open_cli_io_context_menu(f, f->x + f->w / 2, f->y + f->h / 2);
-                return;
-            }
-        }
+    if ((ks == XK_Return || ks == XK_KP_Enter) && g_focus_zero && g_focus_nav == 0 && g_window) {      /* Enter on the focused nav-zero cell runs it */
+        Elem *zq = kh_find_nav_zero(g_window); g_focus_zero = 0; g_focus_nav = 1;
+        if (zq && zq->onclick[0]) dispatch(zq->onclick);
+        if (!g_quit) redraw();
+        return;
     }
     if (ks == XK_Return || ks == XK_KP_Enter) {
+        /* INLINE SPANS step 5: Enter on a segment cursor dispatches that
+         * span's own action instead of the row's. A stale cursor (reparse
+         * shrank the runs) resolves nothing and falls through to the
+         * row, never nowhere. */
+        if (g_focus_nav >= 1 && g_focus_nav <= g_n_nav) {
+            Elem *focused = g_nav[g_focus_nav - 1];
+            if (seg_cursor_on(focused)) {
+                char sact[1024];
+                if (seg_action_at_idx(focused, g_seg_idx, sact, sizeof(sact))) {
+                    dispatch(sact);
+                    g_seg_idx = -1;
+                    g_span_pend.active = 0; /* step 11: dispatch retires any armed press */
+                    if (!g_quit) { assign_nav_and_layout(); redraw(); }
+                    return;
+                }
+            }
+        }
         activate_focused();
         /* activate_focused() may have just entered/left a scope (<tab>,
          * ACTIVATE) - relayout+repaint NOW so [^] and the confined nav
          * show immediately, instead of only on the next projector tick. */
         if (!g_quit) { assign_nav_and_layout(); redraw(); }
         return;
+    }
+    /* INLINE SPANS step 5: an active segment cursor is the innermost
+     * thing Escape closes (same "closes THAT first" order as the armed
+     * field and the dropdown below) - back to row-level, focus stays. */
+    if (ks == XK_Escape && g_seg_idx >= 0) {
+        /* REAL FIX 2026-10-17, the hijack. This used to require
+         * `g_seg_nav == g_focus_nav` to clear anything. A segment cursor left
+         * on a row that is NOT the focused one therefore survived Escape - and
+         * that is the dangerous case, because while a cursor is live, digits
+         * address the focused row's LINKS instead of row numbers (see the
+         * g_seg_dot_armed / digit branch below). So the very next row jump was
+         * swallowed as link input, focus never moved, and every key after it
+         * landed on the wrong row.
+         *
+         * Measured live: the Shift+Right keys went to r2 (nav 2) while the copy
+         * targeted r4 (nav 3), so seg_cursor_on() was false, no band was drawn,
+         * and Ctrl+C copied the whole 205-character label. This is what made the
+         * selection suites ~40% flaky - it fires only when the previous step
+         * happened to leave a cursor on a non-focused row.
+         *
+         * Clearing a cursor that is not on the focused row costs nothing: it
+         * draws nothing anyway (seg_cursor_on is false for it). Escape still
+         * falls through when the cursor was elsewhere, so it can go on closing
+         * whatever else is open - only the hijack is removed. */
+        g_seg_idx = -1;
+        g_seg_anchor = -1;
+        if (g_seg_nav == g_focus_nav) { redraw(); return; }
     }
     /* REAL, NEW 2026-09-03 (direct instruction: "esc closes drop down
      * and deactivates", matching the taskbar's own separate ktb_hq_
@@ -9438,13 +13999,42 @@ static void handle_key(KeySym ks, char ch) {
      * routed away above if a field WAS actually armed). */
     if (ks == XK_BackSpace && g_focus_nav >= 1 && g_focus_nav <= g_n_nav) {
         Elem *focused = g_nav[g_focus_nav - 1];
+        if (focused->backspace_action[0] && focused->confirm[0]) {   /* ask first: the popup is drawn by redraw() */
+            snprintf(g_confirm_text, sizeof(g_confirm_text), "%s", focused->confirm);
+            snprintf(g_confirm_action, sizeof(g_confirm_action), "%s", focused->backspace_action);
+            redraw();
+            return;
+        }
         if (focused->backspace_action[0]) { dispatch_no_quit(focused->backspace_action); return; }
     }
     if (ks == XK_Up || ks == XK_Left) {
+        /* INLINE SPANS step 10: Shift+Left extends a selection anchor
+         * across the focused row's links (seg_anchor_extend); an
+         * unshifted Left walks the cursor exactly as before (step 5).
+         * g_key_shift covers physical Shift and relay 220/221 alike. */
+        if (ks == XK_Left && g_key_shift && g_focus_nav >= 1 && g_focus_nav <= g_n_nav &&
+            seg_anchor_extend(g_nav[g_focus_nav - 1], -1)) return;
+        /* INLINE SPANS step 5: Left on a focused spans row walks the
+         * link spans (entering at the last); rows without spans, and
+         * Up anywhere, step rows exactly as before. */
+        if (ks == XK_Left && g_focus_nav >= 1 && g_focus_nav <= g_n_nav &&
+            seg_cursor_step(g_nav[g_focus_nav - 1], -1)) return;
+        /* ROW-RUN SELECTION (2026-10-12): Shift+Up, mirror of Shift+Down. */
+        if (g_key_shift && kh_row_run_extend(-1)) return;
         dock_nav_step(-1);
         return;
     }
     if (ks == XK_Down || ks == XK_Right) {
+        /* ROW-RUN SELECTION (2026-10-12): Shift+Down extends the run of
+         * whole rows, ahead of the span logic below (which is about
+         * characters inside one row). */
+        if (ks == XK_Down && g_key_shift && kh_row_run_extend(1)) return;
+        /* step 10 mirror: Shift+Right extends at the first link span. */
+        if (ks == XK_Right && g_key_shift && g_focus_nav >= 1 && g_focus_nav <= g_n_nav &&
+            seg_anchor_extend(g_nav[g_focus_nav - 1], 1)) return;
+        /* mirror: Right enters at the first link span. */
+        if (ks == XK_Right && g_focus_nav >= 1 && g_focus_nav <= g_n_nav &&
+            seg_cursor_step(g_nav[g_focus_nav - 1], 1)) return;
         dock_nav_step(1);
         return;
         return;
@@ -9456,30 +14046,112 @@ static void handle_key(KeySym ks, char ch) {
      * [0,0], never matching a real g_focus_nav >= 1). */
     if (ks == XK_Page_Up || ks == XK_Page_Down) {
         int dir = (ks == XK_Page_Down) ? 1 : -1;
+        if (window_is_dock() && g_dock_dd_scrolling) { g_dock_dd_scroll += dir * (g_dock_dd_vis > 2 ? g_dock_dd_vis - 1 : 1); return; }
         if (g_focus_nav >= g_default_sidebar_nav_lo && g_focus_nav <= g_default_sidebar_nav_hi)
             g_default_sidebar_scroll += dir;
         else if (g_focus_nav >= g_default_scrolllist_nav_lo && g_focus_nav <= g_default_scrolllist_nav_hi)
             g_default_scrolllist_scroll += dir;
         return;
     }
+    /* INLINE SPANS step 12: '.' arms link entry for the next digit
+     * ("5.2"). Consumed here (a no-op like any unhandled key today);
+     * armed fields and grids return before this point, so typed dots
+     * still reach them as text. */
+    if (ch == '.') {
+        g_seg_dot_armed = 1;
+        return;
+    }
+    /* "+" (or "=", the same key without Shift) MOVES focus to the bar's nav-zero cell, exactly like typing 0, and waits for Enter (owner 2026-11-16: standard, nothing fires on its own); only a window that HAS such a cell reacts */
+    if ((ch == '+' || ch == '=') && g_window && !g_dock_drop_lo) { Elem *zp = kh_find_nav_zero(g_window); if (zp && zp->onclick[0]) { g_focus_zero = 1; g_zero_seen = -1; g_focus_nav = 0; redraw(); return; } }
     if (ch >= '0' && ch <= '9') {
         int d = ch - '0';
         if (g_dock_drop_lo && g_default_active_scope_id[0]) {
             /* dock drop-zone: single-digit only, unchanged */
             g_nav_digit_accum = 0;
+            g_seg_dot_armed = 0; /* step 12: modal digits void a stale arm */
             int idx = g_dock_drop_lo + d - 1;
             if (idx >= g_dock_drop_lo && idx <= g_dock_drop_hi) g_focus_nav = idx;
             return;
         }
+        /* INLINE SPANS step 12: a dot-armed digit addresses the focused
+         * row's link directly (no Right-entry needed). One-shot either
+         * way: a miss is ignored with the accumulator reset (never a
+         * row jump - the digit was meant as a link), so recovery is
+         * just re-dotting. Same actionable domain as walk/digits. */
+        if (g_seg_dot_armed) {
+            g_seg_dot_armed = 0;
+            if (g_focus_nav >= 1 && g_focus_nav <= g_n_nav) {
+                Elem *df = g_nav[g_focus_nav - 1];
+                if (df && df->segments[0]) {
+                    int dn = seg_actionable_count(df);
+                    if (d >= 1 && d <= dn) {
+                        g_seg_nav = df->nav_index;
+                        g_seg_idx = d - 1;
+                        snprintf(g_seg_id, sizeof(g_seg_id), "%s", df->id);
+                        g_seg_anchor = -1;
+                        g_nav_digit_accum = 0;
+                        redraw();
+                        return;
+                    }
+                }
+            }
+            g_nav_digit_accum = 0;
+            return;
+        }
+        /* INLINE SPANS step 9 (digit slots, 2026-10-11): while the
+         * segment cursor is active, digits address the focused row's
+         * LINKS, not rows (1-based: digit 1 is the first link). 0 drops
+         * back to row-level like Escape (0 is never a valid row);
+         * out-of-range digits hold the cursor (an overshoot must not
+         * yank focus to another row - agents discover link counts from
+         * ui.txt, but a probe must still be safe). Either way the digit
+         * is consumed by span mode and the row accumulator resets so it
+         * cannot leak into a later row number. Digits with no active
+         * cursor jump rows exactly as before - the primary contract is
+         * untouched, and every window without segments never reaches
+         * here (seg_cursor_on is false), so all other windows are
+         * byte-identical. Same actionable-run domain as walk (step 5)
+         * and Enter dispatch, single-line and wrapped alike. */
+        if (g_focus_nav >= 1 && g_focus_nav <= g_n_nav) {
+            Elem *focused = g_nav[g_focus_nav - 1];
+            if (seg_cursor_on(focused)) {
+                int nact = seg_actionable_count(focused);
+                if (nact > 0) {
+                    if (d == 0) g_seg_idx = -1;
+                    else if (d <= nact) g_seg_idx = d - 1;
+                    /* a digit is a plain (collapsed) move, never an
+                     * extension: clear any range from before (step 10)
+                     * on both the select and the 0-drop paths. */
+                    g_seg_anchor = -1;
+                    g_nav_digit_accum = 0;
+                    redraw();
+                    return;
+                }
+            }
+        }
+        /* a typed 0 (nothing typed before it) runs the one nav-zero cell of the window, if any (the bar's plus-phone cell) */
+        if (d == 0 && g_nav_digit_accum == 0 && g_window) { Elem *z = kh_find_nav_zero(g_window); if (z && z->onclick[0]) { g_focus_zero = 1; g_zero_seen = -1; g_focus_nav = 0; redraw(); return; } }      /* 0 MOVES focus to the cell and waits for Enter (owner: hybrid, + and = open at once) */
         /* multi-digit accumulate: "15" jumps to 15, not 5 (tpmos
          * chtpm_parser.c.bak digit_accum). Take accum*10+d when it's a
          * real nav index; else restart the accumulator with just d. */
+        /* g_nav_digit_accum holds the TYPED number; with a display base (class nav-after-top)
+         * the local index is typed - base. */
         int nv = g_nav_digit_accum * 10 + d;
-        if (nv >= 1 && nv <= g_n_nav && kh_elem_in_scope(g_nav[nv - 1])) {
-            g_focus_nav = nv;
+        if (g_nav_display_base > 0) {
+            /* numbers start above the base, so a short prefix ("1" of "18") is never itself a valid
+             * target: keep accumulating up to 3 digits and jump only when the whole number is one. */
+            if (nv > 999) nv = d;
             g_nav_digit_accum = nv;
-        } else if (d >= 1 && d <= g_n_nav && kh_elem_in_scope(g_nav[d - 1])) {
-            g_focus_nav = d;
+            int lvb = nv - g_nav_display_base;
+            if (lvb >= 1 && lvb <= g_n_nav && kh_elem_in_scope(g_nav[lvb - 1])) g_focus_nav = lvb;
+            return;
+        }
+        int lv = nv - g_nav_display_base, ld = d - g_nav_display_base;
+        if (lv >= 1 && lv <= g_n_nav && kh_elem_in_scope(g_nav[lv - 1])) {
+            g_focus_nav = lv;
+            g_nav_digit_accum = nv;
+        } else if (ld >= 1 && ld <= g_n_nav && kh_elem_in_scope(g_nav[ld - 1])) {
+            g_focus_nav = ld;
             g_nav_digit_accum = d;
         } else {
             g_nav_digit_accum = 0;
@@ -9504,19 +14176,17 @@ static long g_history_cursor = -1;
  * was keyed by MODE NAME ONLY, so every window of the same mode - real
  * user window, a test window, a second agent's window - read the exact
  * same file. Real fix, mirrors nav_tab's own existing per-pid
- * convention of the (since removed, 2026-09-20) nav_tab registry EXACTLY:
+ * convention EXACTLY (nav_tab_dir()/nav_tab_register(), same file):
  * one real file per PROCESS, not per mode. Every consumer (a real
  * human's own X11 input via kh_capture_key()/kh_capture_click(),
  * or an external agent's relay write) now only ever reaches the ONE
  * window it actually targets - no possible cross-window bleed
  * regardless of how many windows of the same mode are open at once.
  * Discovery for an external writer that needs to find "the db-hq
- * window showing X": the old nav_master_current.txt / nav_tab/<pid>
- * registries (nav_ledger_publish()/nav_tab_register()) were dead code and
- * were removed 2026-09-20 (DOCK-UNFACTOR-AUDIT.md §2). Today an agent
- * resolves the PID from `ps`/the window's module_parent.pid or
- * livedesk_hq_windows_<pid>.txt - see 08-roadmap/design-docs/
- * RELAY-WINDOW-TARGETING-DESIGN.md §1/§3b. */
+ * window showing X": nav_master_current.txt already publishes
+ * "<pid> <tab_ordinal> <nav_index> <id>" rows (see nav_ledger_
+ * publish()), and nav_tab/<pid> holds that pid's real window title -
+ * cross-reference the two, no new registry needed. */
 static void history_dir(char *out, size_t outsz) {
     snprintf(out, outsz, "%s/#.desktop/entity_menu_history", g_house_root);
 }
@@ -9526,6 +14196,15 @@ static void history_path(char *out, size_t outsz) {
     mkdir(dir, 0777);
     snprintf(out, outsz, "%s/%d.txt", dir, (int)getpid());
 }
+/* Real cleanup counterpart to nav_tab_unregister() - called from the
+ * same 4 real quit paths that call it, so a closed window's history
+ * file doesn't sit around forever. Harmless if never opened. */
+static void history_unregister(void) {
+    char path[PATH_BUF];
+    history_path(path, sizeof(path));
+    unlink(path);
+}
+
 /* Create this process's relay file empty at startup and seed the cursor
  * to 0, so the FIRST keystroke a generic terminal keyboard
  * (khtpm_kbd_ascii.+x) sends into a brand-new relay isn't mistaken for
@@ -9548,6 +14227,281 @@ static void history_init_empty(void) {
  * Printable ASCII as-is; Tab=9; Return/Esc/BS same as existing relay;
  * arrows/page 200-205 (already in dispatch_relay_code). Other keys
  * write the raw X11 KeySym so consume can handle_key(ks,0). */
+/* Tab-cycle: live registry is per-pid files (so two processes cannot
+ * clobber one rewrite). Ledger is append-only audit. */
+static int g_nav_tab_ordinal;
+
+static void nav_tab_dir(char *out, size_t n) {
+    snprintf(out, n, "%s/#.desktop/nav_tab", g_house_root);
+}
+
+/* Real, NEW 2026-09-03 - size-capped appender for the append-only master
+ * ledger (nav_master_ledger.txt). Written by THREE sites in this file
+ * (nav_tab_register's REG rows, the nav SNAP snapshots, the RMMV click
+ * rows) plus tp_arm_placer_rmmv.c - it previously grew unbounded (a real
+ * live case hit 5.9MB / 24k lines in a single session). Consumers
+ * (tp_place_desktop_rmmv.c / tp_arm_placer_rmmv.c) only ever read the
+ * NEWEST rows, so each write keeps the newest NAV_LEDGER_CAP bytes and
+ * drops the head - real, atomic tmp+rename, the same roof shape this
+ * file-family already uses elsewhere. */
+#define NAV_LEDGER_CAP (250u * 1024u)
+static void nav_ledger_trim(const char *house_root) {
+    char led[PATH_BUF], tmp[PATH_BUF];
+    snprintf(led, sizeof(led), "%s/#.desktop/nav_master_ledger.txt", house_root);
+    long sz = 0;
+    FILE *sf = fopen(led, "rb");
+    if (!sf) return;
+    fseek(sf, 0, SEEK_END);
+    sz = ftell(sf);
+    fclose(sf);
+    if (sz <= (long)NAV_LEDGER_CAP) return;
+    long start = sz - (long)NAV_LEDGER_CAP;
+    if (start < 0) start = 0;
+    snprintf(tmp, sizeof(tmp), "%s.tmp.%d", led, (int)getpid());
+    FILE *rf = fopen(led, "rb");
+    FILE *wf = fopen(tmp, "wb");
+    if (rf && wf) {
+        fseek(rf, start, SEEK_SET);
+        int copy = 0;
+        char ch;
+        while ((ch = fgetc(rf)) != EOF) {
+            if (ch == '\n') copy = 1;
+            if (copy) fputc(ch, wf);
+        }
+        fclose(rf); rf = NULL;
+        fclose(wf); wf = NULL;
+        if (rename(tmp, led) != 0) unlink(tmp);
+    }
+    if (rf) fclose(rf);
+    if (wf) fclose(wf);
+}
+static void nav_ledger_write(const char *house_root, const char *s) {
+    char led[PATH_BUF];
+    snprintf(led, sizeof(led), "%s/#.desktop/nav_master_ledger.txt", house_root);
+    FILE *lf = fopen(led, "a");
+    if (lf) {
+        fputs(s, lf);
+        fclose(lf);
+        nav_ledger_trim(house_root);
+    }
+}
+
+static void nav_tab_register(const char *type, const char *title) {
+    char dir[PATH_BUF], path[PATH_BUF];
+    nav_tab_dir(dir, sizeof(dir));
+    mkdir(dir, 0777);
+    int max_ord = 0;
+    DIR *d = opendir(dir);
+    if (d) {
+        struct dirent *de;
+        while ((de = readdir(d))) {
+            if (de->d_name[0] == '.') continue;
+            char fp[PATH_BUF];
+            snprintf(fp, sizeof(fp), "%s/%s", dir, de->d_name);
+            pid_t pid = (pid_t)atoi(de->d_name);
+            if (pid > 1 && kill(pid, 0) != 0 && errno == ESRCH) {
+                unlink(fp);
+                continue;
+            }
+            FILE *rf = fopen(fp, "r");
+            if (!rf) continue;
+            int ord = 0;
+            unsigned long xid = 0;
+            if (fscanf(rf, "%d %lx", &ord, &xid) >= 1 && ord > max_ord) max_ord = ord;
+            fclose(rf);
+        }
+        closedir(d);
+    }
+    g_nav_tab_ordinal = max_ord + 1;
+    snprintf(path, sizeof(path), "%s/%d", dir, (int)getpid());
+    FILE *f = fopen(path, "w");
+    if (f) {
+        fprintf(f, "%d %lx %s %s\n", g_nav_tab_ordinal, (unsigned long)win,
+                type && type[0] ? type : "hq",
+                title ? title : "hq");
+        fclose(f);
+    }
+    {
+        char regline[512];
+        snprintf(regline, sizeof(regline), "REG pid=%d tab=%d xid=%lx type=%s %s\n",
+                 (int)getpid(), g_nav_tab_ordinal, (unsigned long)win,
+                 (type && type[0]) ? type : "hq",
+                 (title && title[0]) ? title : "hq");
+        nav_ledger_write(g_house_root, regline);
+    }
+}
+
+static void nav_tab_unregister(void) {
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/nav_tab/%d", g_house_root, (int)getpid());
+    unlink(path);
+}
+
+static void nav_tab_cycle(void) {
+    char dir[PATH_BUF];
+    nav_tab_dir(dir, sizeof(dir));
+    typedef struct { int ord; unsigned long xid; pid_t pid; } Ent;
+    Ent ents[64];
+    int n = 0;
+    DIR *d = opendir(dir);
+    if (!d) return;
+    struct dirent *de;
+    while ((de = readdir(d)) && n < 64) {
+        if (de->d_name[0] == '.') continue;
+        pid_t pid = (pid_t)atoi(de->d_name);
+        char fp[PATH_BUF];
+        snprintf(fp, sizeof(fp), "%s/%s", dir, de->d_name);
+        if (pid > 1 && kill(pid, 0) != 0 && errno == ESRCH) {
+            unlink(fp);
+            continue;
+        }
+        FILE *rf = fopen(fp, "r");
+        if (!rf) continue;
+        int ord = 0;
+        unsigned long xid = 0;
+        if (fscanf(rf, "%d %lx", &ord, &xid) >= 2 && xid) {
+            ents[n].ord = ord;
+            ents[n].xid = xid;
+            ents[n].pid = pid;
+            n++;
+        }
+        fclose(rf);
+    }
+    closedir(d);
+    if (n < 1) return;
+    /* insertion sort by ordinal */
+    for (int i = 1; i < n; i++) {
+        Ent t = ents[i];
+        int j = i;
+        while (j > 0 && ents[j - 1].ord > t.ord) { ents[j] = ents[j - 1]; j--; }
+        ents[j] = t;
+    }
+    int me = -1;
+    pid_t selfpid = getpid();
+    for (int i = 0; i < n; i++) if (ents[i].pid == selfpid) { me = i; break; }
+    int nxt = (me >= 0) ? (me + 1) % n : 0;
+    char want[PATH_BUF];
+    snprintf(want, sizeof(want), "%s/#.desktop/nav_tab_active.txt", g_house_root);
+    unsigned long seq = 1;
+    FILE *rf2 = fopen(want, "r");
+    if (rf2) {
+        int t=0,p=0; unsigned long s=0;
+        if (fscanf(rf2, "tab=%d pid=%d seq=%lu", &t, &p, &s) >= 3) seq = s + 1;
+        fclose(rf2);
+    }
+    FILE *wf = fopen(want, "w");
+    if (!wf) return;
+    fprintf(wf, "tab=%d pid=%d seq=%lu\n", ents[nxt].ord, (int)ents[nxt].pid, seq);
+    fclose(wf);
+    /* Self-claim is handled by nav_tab_poll_active() in the loop so
+     * the TARGET process focuses its OWN window (X11 won't let us
+     * reliably activate a foreign client). */
+    if (ents[nxt].pid == selfpid)
+        nav_tab_poll_active();
+}
+
+static void nav_tab_poll_active(void) {
+    char want[PATH_BUF];
+    snprintf(want, sizeof(want), "%s/#.desktop/nav_tab_active.txt", g_house_root);
+    FILE *f = fopen(want, "r");
+    if (!f) return;
+    int tab = 0, pid = 0;
+    unsigned long seq = 0;
+    static unsigned long last_seq = 0;
+    if (fscanf(f, "tab=%d pid=%d seq=%lu", &tab, &pid, &seq) < 2) { fclose(f); return; }
+    fclose(f);
+    if (seq && seq == last_seq) return;
+    last_seq = seq;
+    if (tab != g_nav_tab_ordinal && pid != (int)getpid()) return;
+    kh_ungrab_kbd();
+    XRaiseWindow(dpy, win);
+    XSetInputFocus(dpy, win, RevertToParent, CurrentTime);
+    XFlush(dpy);
+}
+
+
+
+static unsigned long g_nav_ledger_ck;
+
+static void nav_ledger_publish(void) {
+    unsigned long ck = 5381;
+    ck = ((ck << 5) + ck) + (unsigned)g_n_nav;
+    ck = ((ck << 5) + ck) + (unsigned)g_nav_tab_ordinal;
+    for (int i = 0; i < g_n_nav; i++) {
+        Elem *e = g_nav[i];
+        if (!e) continue;
+        const char *s = e->id[0] ? e->id : (e->onclick[0] ? e->onclick : e->tag);
+        ck = ((ck << 5) + ck) + (unsigned)e->nav_index;
+        for (const char *p = s; *p; p++) ck = ((ck << 5) + ck) + (unsigned char)*p;
+    }
+    if (ck == g_nav_ledger_ck) return;
+    g_nav_ledger_ck = ck;
+
+    char cur[PATH_BUF], led[PATH_BUF];
+    snprintf(cur, sizeof(cur), "%s/#.desktop/nav_master_current.txt", g_house_root);
+    snprintf(led, sizeof(led), "%s/#.desktop/nav_master_ledger.txt", g_house_root);
+    FILE *cf = fopen(cur, "w");
+    FILE *lf = fopen(led, "a");
+    if (lf) fprintf(lf, "SNAP pid=%d tab=%d n=%d\n", (int)getpid(), g_nav_tab_ordinal, g_n_nav);
+    for (int i = 0; i < g_n_nav; i++) {
+        Elem *e = g_nav[i];
+        if (!e) continue;
+        const char *s = e->id[0] ? e->id : (e->onclick[0] ? e->onclick : e->tag);
+        char line[512];
+        snprintf(line, sizeof(line), "%d %d %d %s\n",
+                 (int)getpid(), g_nav_tab_ordinal, e->nav_index, s);
+        if (cf) fputs(line, cf);
+        if (lf) fputs(line, lf);
+    }
+    if (cf) fclose(cf);
+    if (lf) fclose(lf);
+    nav_ledger_trim(g_house_root);
+}
+
+/* Phase 4: wraith-alpha frame_changed.txt — FILE marker, size-only.
+ * Helpers are mode-agnostic (path table, same shape as history_path()).
+ * Pilot WIRING is db-hq's loop only; other loops still call redraw()
+ * directly. Do not bake g_is_db_hq into mark/consume. */
+static long g_frame_changed_last_size = -1;
+
+static void frame_changed_path(char *out, size_t outsz) {
+    snprintf(out, outsz, "%s/#.desktop/entity_menu_frame_changed.txt", g_house_root);
+}
+
+static void mark_frame_changed(void) {
+    char path[PATH_BUF];
+    frame_changed_path(path, sizeof(path));
+    FILE *f = fopen(path, "a");
+    if (!f) return;
+    fputc('.', f);
+    fclose(f);
+}
+
+static int consume_frame_changed(void) {
+    char path[PATH_BUF];
+    struct stat st;
+    frame_changed_path(path, sizeof(path));
+    if (stat(path, &st) != 0) {
+        g_frame_changed_last_size = 0;
+        return 0;
+    }
+    if (g_frame_changed_last_size < 0) {
+        g_frame_changed_last_size = st.st_size;
+        return 0;
+    }
+    if (st.st_size < g_frame_changed_last_size) {
+        g_frame_changed_last_size = st.st_size;
+        return 0;
+    }
+    if (st.st_size > g_frame_changed_last_size) {
+        g_frame_changed_last_size = st.st_size;
+        return 1;
+    }
+    return 0;
+}
+
+
+#ifdef _WIN32
 
 /* REAL, NEW 2026-10-01 - dock/strip cheap TEXT state dump (relay code
  * 210), the K9 "J2 Testing Guide" standard's step 2 ("a cheap TEXT state
@@ -9585,6 +14539,7 @@ static void dock_dump_state(void) {
     fclose(f);
 }
 
+#endif /* _WIN32 - dock_dump_state */
 static void dispatch_relay_code(int code) {
     /* REAL, NEW 2026-09-05 - a relay-driven key is Shift-held only if
      * it's one of the explicit shifted-selection codes (220-225 below).
@@ -9593,7 +14548,9 @@ static void dispatch_relay_code(int code) {
      * leak into an unshifted relay arrow and silently extend a
      * selection instead of collapsing it. */
     if (code < 220 || code > 225) g_key_shift = 0;
+#ifdef _WIN32
     if (code == 210) { dock_dump_state(); return; } /* NEW 2026-10-01 - dock text state dump, see dock_dump_state() */
+#endif
     if (code == 13) handle_key(XK_Return, 0);
     else if (code == 27) handle_key(XK_Escape, 0);
     else if (code == 8) handle_key(XK_BackSpace, 0); /* real, db-hq's own extra code - harmless no-op for other modes */
@@ -9617,11 +14574,32 @@ static void dispatch_relay_code(int code) {
      * XLookupString. Handled as `ch`, not a keysym - default_cli_io_
      * handle_key()'s own `ch == 3/22/24` checks pick them up. */
     else if (code == 3 || code == 22 || code == 24) handle_key(0, (char)code);
+    /* FIND IN PAGE (2026-10-12): Ctrl+F is ch==6, and the generic
+     * 32..126 branch below cannot deliver it - every control code under
+     * 32 needs naming here or it is unreachable from the relay (which is
+     * exactly how an agent drives this feature headlessly, and how the
+     * suite proves it). 6 joins 3/22/24 for that reason alone; the real
+     * keyboard always delivered it via XLookupString. */
+    else if (code == 6) handle_key(0, (char)code);
+    /* 2026-11-04 (print) - Ctrl+P, same shape as Ctrl+C/Ctrl+X/Ctrl+V:
+     * the print key arrives as plain control code 16. */
+    else if (code == 16) handle_key(0, (char)code);
     /* REAL, NEW 2026-09-05 (TEXT_AREA-SCROLL-GUTTER-SELECTION-DESIGN.md)
      * - Shift+arrow / Shift+Home / Shift+End for text selection, which
      * the relay had no way to express (Shift is a modifier, not a
      * key). 220-225, same reserved-band idea as the 200-205 plain
      * arrows. g_key_shift is set for exactly the one dispatched key. */
+    /* PAGE ZOOM (2026-10-13): 226/227/228 = Ctrl+= / Ctrl+- / Ctrl+0.
+     * The relay cannot express a MODIFIER on a printable character
+     * (g_key_ctrl only ever comes from a real X event), so without these
+     * zoom would exist for a human and not for the suite that has to
+     * prove it. Same reserved-band reasoning as 200-205 and 220-225:
+     * outside 0-126, so it can never collide with typed text. */
+    else if (code >= 226 && code <= 228) {
+        g_key_ctrl = 1;
+        handle_key(code == 226 ? XK_equal : code == 227 ? XK_minus : XK_0, 0);
+        g_key_ctrl = 0;
+    }
     else if (code >= 220 && code <= 225) {
         KeySym sk = (code == 220) ? XK_Left : (code == 221) ? XK_Right :
                     (code == 222) ? XK_Up   : (code == 223) ? XK_Down  :
@@ -9630,9 +14608,23 @@ static void dispatch_relay_code(int code) {
         handle_key(sk, 0);
         g_key_shift = 0;
     }
+    /* REAL, NEW 2026-09-29 (AIGENT-TESTING-K9.txt's own same-date
+     * addendum: "the relay 'p' dump and an ARMED cli_io/text_area are
+     * mutually exclusive - there is no way to photograph an armed
+     * field's own caret with current tooling"). Code 206 (one of the
+     * "left free" codes the comment just below already reserved) forces
+     * dump_frame_png() unconditionally - it calls the function directly
+     * instead of going through handle_key(), so it never hits the
+     * g_default_input_elem armed-field check (handle_key()'s own
+     * `if (g_default_input_elem) { default_cli_io_handle_key(...); return; }`
+     * branch, which is exactly what swallows a relay 'p' as literal
+     * typed text while armed). Outside 0-126 so it can never collide
+     * with a real typed character, same reasoning the 200-205 arrow
+     * codes already use. */
+    else if (code == 206) dump_frame_png();
     /* Task 6/7 (2026-08-26) - db-hq-only cheap text state dump for
      * agent testing, see dbhq_dump_debug_state()'s own header comment.
-     * Code 210 (not a real keypress; 206-209 left free for any future
+     * Code 210 (not a real keypress; 207-209 left free for any future
      * debug-only codes in this same reserved band). */
     /* REAL, NEW 2026-08-28 (Phase C testing) - dbhq_dump_debug_state()'s
      * own g_n_nav/g_nav[] loop (the part that actually matters for
@@ -9648,6 +14640,10 @@ static void dispatch_relay_code(int code) {
              code != 203 && code != 204 && code != 205 && code != 210)
         handle_key((KeySym)code, 0);
 }
+static int hq_window_has_x_focus(void) {
+    return 1;
+}
+
 /* REAL, NEW 2026-09-11 - TEMPORARY diagnostic-only logging (direct
  * instruction: network-browser's cli_io focus/backspace bug has been
  * "fixed" 3 times now, every fix passing this house's own relay-driven
@@ -9666,6 +14662,9 @@ static void kh_focus_debug_log(const char *fmt, ...) {
     if (!g_package_dir[0]) return;
     char path[PATH_BUF];
     snprintf(path, sizeof(path), "%s/kh_focus_debug.log", g_package_dir);
+    /* 2026-11-04 cap (RUNTIME-FILE-GROWTH-STANDARD.md): this "temporary" probe had grown to 16 MB in one window (49 files, 25 MB house-wide). Every 100 lines check the size; past 256 KB move
+     * the log to kh_focus_debug.log.old (replacing the previous one), so at most ~512 KB per window stays on disk. */
+    { static int n_calls = 0; if (++n_calls % 100 == 1) { struct stat cst; if (stat(path, &cst) == 0 && cst.st_size > 256 * 1024) { char old[PATH_BUF + 8]; snprintf(old, sizeof(old), "%s.old", path); rename(path, old); } } }
     FILE *f = fopen(path, "a");
     if (!f) return;
     struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
@@ -9689,32 +14688,12 @@ static void kh_grab_keyboard_retry(void) {
         if (rc == GrabSuccess) break;
         XSync(dpy, False); usleep(5000);
     }
+    g_grab_pending = (rc != GrabSuccess);
     Window fw = None; int rev = 0;
     XGetInputFocus(dpy, &fw, &rev);
     kh_focus_debug_log("GRAB key=%s attempts=%d rc=%d(0=success) real_focus_is_us=%d",
                         g_default_input_elem ? (g_default_input_elem->target_id[0] ? g_default_input_elem->target_id : g_default_input_elem->id) : "?",
                         a + 1, rc, fw == win);
-    g_kbd_grab_retry_deadline_ms = (rc == GrabSuccess) ? 0 : kh_mono_ms() + 3000;
-}
-/* Finish a grab that lost the race in kh_grab_keyboard_retry(): one attempt
- * every ~30ms for up to 3s while the field is still armed. */
-static void kh_grab_retry_tick(void) {
-    static long long last_ms;
-    if (!g_kbd_grab_retry_deadline_ms || !dpy) return;
-    long long now = kh_mono_ms();
-    if (!g_default_input_elem || now > g_kbd_grab_retry_deadline_ms) {
-        if (g_default_input_elem)
-            kh_focus_debug_log("GRAB late-retry gave up (another client still holds the keyboard)");
-        g_kbd_grab_retry_deadline_ms = 0;
-        return;
-    }
-    if (now - last_ms < 30) return;
-    last_ms = now;
-    if (XGrabKeyboard(dpy, win, True, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess) {
-        g_kbd_grab_retry_deadline_ms = 0;
-        kh_focus_debug_log("GRAB late-retry succeeded key=%s",
-                           g_default_input_elem->target_id[0] ? g_default_input_elem->target_id : g_default_input_elem->id);
-    }
 }
 static int kh_key_history_code(KeySym ks, char ch) {
     if (ch >= 32 && ch <= 126) return (unsigned char)ch;
@@ -9727,20 +14706,102 @@ static int kh_key_history_code(KeySym ks, char ch) {
     if (ks == XK_Page_Up) return 204; if (ks == XK_Page_Down) return 205;
     return (int)ks;
 }
+/* HUMAN input log (owner 2026-10-06, "irl" demonstrations: HAI-ROBOTS-PHONES-SERVER-DESIGN.md 3f): entity_menu_history/<pid>.txt receives BOTH the human's real X input
+ * and the harness's relay writes in the same format, so it cannot say who did what. This second append-only log is written ONLY from the real X event handlers
+ * (kh_capture_click / kh_capture_key), never from the relay poll, so every line in it is something a person did on this window:
+ *     #.desktop/human_input/<pid>.txt     <epoch_ms>|<pid>|<window label>|KEY|<code>|focus=<nav>|id=<element id>|label=<element label>
+ *                                         <epoch_ms>|<pid>|<window label>|CLICK|<button>|<x>|<y>|nav=<n>|id=<element id>|act=<its onclick>|label=<its label>
+ * The trailing fields are the CONTEXT (which element the key went to / the click landed on, nav-numbered), so a demonstration says what the human did, not just where they pressed.
+ * Same key codes as the relay (kh_key_history_code). One writer (this process). Local only (gitignored). NOTE: it records typed characters like the relay already does,
+ * including into text fields; a password-field exclusion is not implemented. */
+static void kh_ctx_clean(const char *in, char *out, size_t n, size_t maxlen) {
+    size_t i = 0; if (n == 0) return;
+    for (; in && in[i] && i < maxlen && i + 1 < n; i++) out[i] = (in[i] == '|' || in[i] == '\n' || in[i] == '\r' || in[i] == '\t') ? ' ' : in[i];
+    out[i] = '\0';
+}
+static void kh_human_log(const char *kind, const char *args) {
+    char dir[PATH_BUF + 40], path[PATH_BUF + 80], label[160]; struct timespec ts; FILE *f; char *c;
+    snprintf(dir, sizeof(dir), "%s/#.desktop/human_input", g_house_root);
+    mkdir(dir, 0777);
+    snprintf(path, sizeof(path), "%s/%d.txt", dir, (int)getpid());
+    snprintf(label, sizeof(label), "%s", (g_window && g_window->label[0]) ? g_window->label : g_current_page);
+    for (c = label; *c; c++) if (*c == '|' || *c == '\n' || *c == '\r') *c = ' ';
+    clock_gettime(CLOCK_REALTIME, &ts);
+    if (!(f = fopen(path, "a"))) return;
+    fprintf(f, "%lld|%d|%s|%s|%s\n", (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000, (int)getpid(), label, kind, args);
+    fclose(f);
+}
 static void kh_capture_click(int x, int y, int button) {
     char path[PATH_BUF]; history_path(path, sizeof(path));
     if (g_history_cursor < 0) { struct stat st; g_history_cursor = (stat(path,&st)==0)?st.st_size:0; }
     FILE *f = fopen(path, "a"); if (!f) return;
-    fprintf(f, "MOUSE_EVENT: %d %d %d 1\n", button, x, y); fclose(f);
+    /* INLINE SPANS step 11: real presses carry a `real` source token.
+     * Relay-written lines have none, and sscanf ignores trailing text -
+     * so old binaries read new lines (and vice versa) with today's
+     * instant-dispatch meaning. Only a tagged press may arm the
+     * deferred click (release pairs it); untagged lines keep instant
+     * dispatch exactly as before, which is what every relay test and
+     * agent depends on. */
+    fprintf(f, "MOUSE_EVENT: %d %d %d 1 real\n", button, x, y); fclose(f);
+    {   /* context: the element under the pointer (same first-match hit-test as the right-click path) */
+        Elem *hit = NULL; int nav = 0; char a[640], idc[80], act[160], lab[100];
+        for (int i = 0; i < g_n_nav; i++) {
+            Elem *it = g_nav[i];
+            if (!it || it->w <= 0) continue;
+            if (x >= it->x && x < it->x + it->w && y >= it->y && y < it->y + it->h) { hit = it; nav = i + 1; break; }
+        }
+        kh_ctx_clean(hit ? hit->id : "", idc, sizeof(idc), 64);
+        kh_ctx_clean(hit ? hit->onclick : "", act, sizeof(act), 150);
+        kh_ctx_clean(hit ? hit->label : "", lab, sizeof(lab), 90);
+        snprintf(a, sizeof(a), "%d|%d|%d|nav=%d|id=%s|act=%s|label=%s", button, x, y, nav, idc, act, lab);
+        kh_human_log("CLICK", a);
+    }
 }
 static void kh_capture_key(KeySym ks, char ch) {
     char path[PATH_BUF]; history_path(path, sizeof(path));
     if (g_history_cursor < 0) { struct stat st; g_history_cursor = (stat(path,&st)==0)?st.st_size:0; }
     FILE *f = fopen(path, "a"); if (!f) return;
     fprintf(f, "KEY_PRESSED: %d\n", kh_key_history_code(ks, ch)); fclose(f);
+    {   /* context: the element that has keyboard focus when this key arrives */
+        Elem *fe = (g_focus_nav >= 1 && g_focus_nav <= g_n_nav) ? g_nav[g_focus_nav - 1] : NULL;
+        char a[300], idc[80], lab[100];
+        kh_ctx_clean(fe ? fe->id : "", idc, sizeof(idc), 64);
+        kh_ctx_clean(fe ? fe->label : "", lab, sizeof(lab), 90);
+        snprintf(a, sizeof(a), "%d|focus=%d|id=%s|label=%s", kh_key_history_code(ks, ch), fe ? g_focus_nav : 0, idc, lab);
+        kh_human_log("KEY", a);
+    }
 }
 
-static int poll_agent_history(void) {
+/* INLINE SPANS step 11: link-span hit shared by the press-arm, drag
+ * and release paths. Walks g_nav rows by whole-row boxes, single-line
+ * geometry first then wrapped - the click path's own order and
+ * resolvers (seg_hit_action_idx/seg_hit_wrapped_idx), so press, drag,
+ * release and click all agree on what a link is. Returns 1 with
+ * (nav,idx,id); the id rides along so release can lazy-validate the
+ * row like the keyboard cursor does. */
+static int span_press_hit(int px, int py, int *nav_out, int *idx_out,
+                          char *id_out, size_t idsz) {
+    int i;
+    char dummy[1024];
+    for (i = 0; i < g_n_nav; i++) {
+        Elem *it = g_nav[i];
+        int idx = -1;
+        if (!it) continue;
+        if (px < it->x || px >= it->x + it->w || py < it->y || py >= it->y + it->h) continue;
+        if (!it->segments[0] || it->nav_index <= 0) continue;
+        if (seg_hit_action_idx(it, px, &idx, dummy, sizeof(dummy))) {
+            /* single-line span */
+        } else if (!seg_hit_wrapped_idx(it, px, py, &idx, dummy, sizeof(dummy))) {
+            continue;
+        }
+        if (nav_out) *nav_out = it->nav_index;
+        if (idx_out) *idx_out = idx;
+        if (id_out && idsz > 0) snprintf(id_out, idsz, "%s", it->id);
+        return 1;
+    }
+    return 0;
+}
+static int poll_agent_history_impl(void) {
     char path[PATH_BUF];
     history_path(path, sizeof(path));
     struct stat st;
@@ -9768,8 +14829,10 @@ static int poll_agent_history(void) {
         *nl = '\0';
         long here = ftell(f);
         if (line[0] != '#') { /* '#'-prefixed lines are audit comments, not commands */
+            g_cue_relay = 1;   /* U3: relay-written until a `real` tag says otherwise */
             if (strncmp(line, "MOUSE_EVENT: ", 13) == 0) {
                 int button = 0, mx = 0, my = 0, is_press = 1;
+#ifdef _WIN32
                 char wname[64] = "";
                 /* REAL, NEW 2026-10-01 - the Linux strip parser's own relay
                  * format is `MOUSE_EVENT: <button> <x> <y> <is_press>
@@ -9786,25 +14849,137 @@ static int poll_agent_history(void) {
                  * works) and set the same window context the real ButtonPress
                  * handler sets from cw before dispatching. */
                 int nf = sscanf(line + 13, "%d %d %d %d %63s", &button, &mx, &my, &is_press, wname);
+                /* INLINE SPANS step 11: the deferred click is Linux-only
+                 * (untestable here, and this port's relay format owns
+                 * the 5th field already) - real presses keep instant
+                 * dispatch on Windows, exactly as before. */
+                int is_real = 0;
+#else
+                /* INLINE SPANS step 11: optional 5th token tags real
+                 * (press,release) pairs written by kh_capture_click and
+                 * the ButtonRelease branch; relay-written lines carry
+                 * none. sscanf ignores the tail either way, so the
+                 * format stays compatible in both directions. */
+                char msrc[16] = "";
+                int nf = sscanf(line + 13, "%d %d %d %d %15s", &button, &mx, &my, &is_press, msrc);
+                int is_real = (strcmp(msrc, "real") == 0);
+                g_cue_relay = !is_real;
+#endif
                 if (nf >= 3 && is_press && (button == 4 || button == 5)) {
                     if (generic_sbar_wheel(mx, my, (button == 5) ? 1 : -1))
                         n++;
-                    else {
+                    else if (window_is_dock() && g_dock_dd_scrolling) {
+                        g_dock_dd_scroll += (button == 5) ? 1 : -1;
+                        n++;
+                    } else {
                         g_default_scrolllist_scroll += (button == 5) ? 1 : -1;
                         n++;
                     }
-                } else if (nf >= 3 && is_press && button == 3) {
-                    kh_open_cli_io_context_menu(kh_ctx_hit(mx, my), mx, my);
-                    n++;
+                } else if (nf >= 3 && is_press && button == 1 && is_real) {
+                    /* INLINE SPANS step 11: a REAL button-1 press on a
+                     * link span arms the deferred click instead of
+                     * dispatching - the paired release (written by the
+                     * ButtonRelease branch) completes or drag-selects
+                     * it. Anything else falls through to the instant
+                     * path below, byte-identical to before. Untagged
+                     * (relay) presses always take the instant path, so
+                     * every relay test and agent keeps working. */
+                    int pnav = 0, pidx = -1;
+                    char pid[64] = "";
+                    int _hit = span_press_hit(mx, my, &pnav, &pidx, pid, sizeof(pid));
+                    kh_focus_debug_log("SPANARM hit=%d px=%d py=%d nav=%d idx=%d prefocus=%d", _hit, mx, my, pnav, pidx, g_focus_nav);
+                    if (_hit) {
+                        Elem *row = (pnav >= 1 && pnav <= g_n_nav) ? g_nav[pnav - 1] : NULL;
+                        g_span_pend.active = 1;
+                        g_span_pend.button = 1;
+                        g_span_pend.px = mx; g_span_pend.py = my;
+                        g_span_pend.nav = pnav; g_span_pend.idx = pidx;
+                        /* two-step reads pre-press focus - the same
+                         * condition the instant path evaluates before
+                         * it focuses. */
+                        g_span_pend.two_step_ok = (!g_click_two_step ||
+                            (g_window && elem_has_class(g_window, "single-click")) ||
+                            (row && g_focus_nav == row->nav_index)) ? 1 : 0;
+                        g_span_pend.dragged = 0;
+                        kh_focus_debug_log("SPANARM armed nav=%d idx=%d two_step_ok=%d focusA=%d id=%s", pnav, pidx, g_span_pend.two_step_ok, g_focus_nav, pid);
+                        snprintf(g_span_pend.id, sizeof(g_span_pend.id), "%s", pid);
+                        if (row) g_focus_nav = row->nav_index;
+                        g_seg_nav = pnav; g_seg_idx = pidx; g_seg_anchor = pidx;
+                        snprintf(g_seg_id, sizeof(g_seg_id), "%s", pid);
+                        redraw();
+                        n++;
+                    } else {
+                        kh_focus_debug_log("SPANARM miss px=%d py=%d -> popup_handle_click", mx, my);
+                        popup_handle_click(mx, my);
+                        n++;
+                    }
                 } else if (nf >= 3 && is_press && button != 3 && button != 4 && button != 5) {
+#ifdef _WIN32
                     g_dock_click_menu = (strcmp(wname, "popup_win") == 0 ||
                                          strcmp(wname, "popup") == 0 ||
                                          strcmp(wname, "menu") == 0);
                     g_dock_click_peer = (strcmp(wname, "win") == 0 ||
                                          strcmp(wname, "bottom") == 0 ||
                                          strcmp(wname, "peer") == 0);
+#endif
                     popup_handle_click(mx, my);
                     n++;
+                } else if (nf >= 3 && !is_press && button == 1) {
+                    /* INLINE SPANS step 11: a button-1 release resolves
+                     * a pending real press. Same link, no drag, and the
+                     * press-time two-step gate: the deferred click
+                     * (same resolvers as the instant path, so relay and
+                     * real clicks agree on every link). Dragged: the
+                     * step-10 selection stands as drawn. Anything else:
+                     * plain row focus at the release point, no dispatch
+                     * (a click that changed its mind). Focus must still
+                     * name the pending row, or an interim keypress gets
+                     * a stale dispatch. A release with no armed press
+                     * is a no-op (hover owns moves, not releases). */
+                    if (g_span_pend.active && g_span_pend.button == 1) {
+                        int rnav = 0, ridx = -1, was_drag, was_ok;
+                        char rid[64] = "";
+                        int phit = span_press_hit(mx, my, &rnav, &ridx, rid, sizeof(rid));
+                        int same = phit &&
+                                   rnav == g_span_pend.nav && ridx == g_span_pend.idx &&
+                                   strcmp(rid, g_span_pend.id) == 0 &&
+                                   g_focus_nav == g_span_pend.nav;
+                        kh_focus_debug_log("SPANPAIR phit=%d rnav=%d ridx=%d rid=%s deq: pn=%d pi=%d pid=%s same=%d focus=%d", phit, rnav, ridx, rid, g_span_pend.nav, g_span_pend.idx, g_span_pend.id, same, g_focus_nav);
+                        was_drag = g_span_pend.dragged;
+                        was_ok = g_span_pend.two_step_ok;
+                        g_span_pend.active = 0;
+                        if (same && !was_drag && was_ok) {
+                            char sact[1024];
+                            Elem *row = (rnav >= 1 && rnav <= g_n_nav) ? g_nav[rnav - 1] : NULL;
+                            if (row && seg_action_at_idx(row, ridx, sact, sizeof(sact))) {
+                                g_focus_nav = row->nav_index;
+                                dispatch(sact);
+                                g_seg_idx = -1;
+                                if (!g_quit) assign_nav_and_layout();
+                                redraw();
+                            }
+                        } else if (!was_drag) {
+                            g_seg_idx = -1;
+                            g_seg_anchor = -1;
+                            if (rnav >= 1 && rnav <= g_n_nav) {
+                                g_focus_nav = rnav;
+                                redraw();
+                            }
+                        }
+                        n++;
+                    }
+                } else if (nf >= 3 && !is_press) {
+                    /* INLINE SPANS step 8: a relayed pointer MOVE
+                     * (is_press 0) feeds the span hover resolver - the
+                     * same real pointer position a human's MotionNotify
+                     * carries, so agent-driven replay gets the highlight
+                     * a live mouse gets. Deliberately does NOT n++:
+                     * PITFALL #52 (moves must not dirty the frame);
+                     * seg_hover_move redraws only when the target
+                     * actually changes. khtpm_strip_parser.c never
+                     * emits these today (it writes is_press 1 only), so
+                     * this is a pure test/agent affordance. */
+                    seg_hover_move(mx, my);
                 }
                 /* PITFALL #52 (tpmos: MOUSE MOVE REDRAW SPAM) - do NOT count
                  * a bare relayed pointer-move (button 0 / not a press / a
@@ -9812,6 +14987,37 @@ static int poll_agent_history(void) {
                  * wheel notches (handled above, each n++'d there) dirty the
                  * frame. Counting every move here made a focused generic
                  * window repaint on every mouse twitch over it = flicker. */
+            } else if (strncmp(line, "FOCUS_CLI_IO", 12) == 0) {
+                /* Arm the window's first <cli_io> without a click, so a
+                 * test or a remote agent can type into the address bar.
+                 *
+                 * WHY THIS EXISTS: the relay already maps codes 32..126 to
+                 * literal characters (dispatch_relay_code), so typing was
+                 * never the problem - ARMING was. Characters go nowhere
+                 * until g_default_input_elem is set, and that only
+                 * happened on a real click (click_focus_then_activate).
+                 * Measured 2026-10-14 on a live browser: three 'z' codes
+                 * into the relay changed nothing but the frame timestamp.
+                 * There is no Ctrl+L either.
+                 *
+                 * It arms through the SAME sequence the click path uses
+                 * (the arm site at ~10904), including arming at the end of
+                 * whatever is already typed and the keyboard grab - not a
+                 * second, subtly different way in. Pure test/agent
+                 * affordance, exactly like the MOUSE_MOVE relay above. */
+                for (int i = 0; i < g_n_nav; i++) {
+                    Elem *item = g_nav[i];
+                    if (!item || strcmp(item->tag, "cli_io") != 0) continue;
+                    int already = (g_default_input_elem == item);
+                    kh_set_default_input_elem(item);
+                    if (!already) {
+                        item->cursor = (int)strlen(item->input_buffer);
+                        item->sel_anchor = item->cursor;
+                    }
+                    kh_grab_keyboard_retry();
+                    n++;
+                    break;
+                }
             } else if (strncmp(line, "STRING: ", 8) == 0) {
                 kh_cliio_exec(line + 8);
                 n++;
@@ -9830,12 +15036,40 @@ static int poll_agent_history(void) {
     return n;
 }
 
+static int poll_agent_history(void) {      /* UI sound cue wrapper (U3): input read from the relay file is silent unless tagged `real` or sound_relay=1 */
+    int r = poll_agent_history_impl();
+    g_cue_relay = 0;
+    return r;
+}
+
 /* ---- XDND drop target (see the g_drop_action block comment) ---- */
 static Atom ga_xdnd_aware, ga_xdnd_enter, ga_xdnd_position, ga_xdnd_leave,
             ga_xdnd_drop, ga_xdnd_selection, ga_xdnd_status, ga_xdnd_finished,
             ga_xdnd_action_copy, ga_uri_list;
 static Window g_xdnd_source = None;
 static int g_xdnd_awaiting = 0;
+
+/* Omarchy/Hyprland-only compat (see OMARCHY-PORT.md). The WM_CLASS hint and the
+ * WM_TAKE_FOCUS handshake exist for Xwayland-under-Hyprland. They are gated at
+ * RUNTIME on the compositor so every other session (GNOME/Mutter, plain X11)
+ * keeps the exact behaviour it had before - a generic "is Wayland" test would
+ * also switch them on under GNOME's Xwayland. */
+static int kh_is_hyprland(void) {
+    static int v = -1;
+    if (v < 0) {
+        const char *d = getenv("XDG_CURRENT_DESKTOP");
+        v = (getenv("HYPRLAND_INSTANCE_SIGNATURE") != NULL) ||
+            (d && (strstr(d, "Hyprland") || strstr(d, "hyprland")));
+    }
+    return v;
+}
+
+/* REAL, NEW 2026-10-03 - Omarchy/Hyprland port: the two ICCCM atoms the
+ * WM_TAKE_FOCUS handshake needs (see hq_dispatch_xevent's own comment).
+ * Interned lazily at first use there rather than in an init function, because
+ * this dispatch helper is reached from both event loops and the dock bars are
+ * the only windows that care. */
+static Atom ga_wm_protocols = None, ga_wm_take_focus = None;
 
 static void xdnd_init_atoms(Display *dpy) {
     ga_xdnd_aware      = XInternAtom(dpy, "XdndAware", False);
@@ -9923,8 +15157,18 @@ static void xdnd_handle_selection(Display *dpy, Window win) {
     if (path[0]) {
         setenv("DROP_PATH", path, 1);
         char cmd[PATH_BUF * 3];
+        /* REAL BUG FIX 2026-09-28 (found while building the Cli-io
+         * drop_action generalization, same fix applied there): prefer
+         * g_arg3_dir (the real per-instance dir, argv[3]) over
+         * g_package_dir (the shared .xhtpm template's own dir) - a
+         * shared-template app opted into both XDND and the g_arg3_dir
+         * convention (events-hq) would otherwise fire its drop_action
+         * against the wrong, app-shared directory instead of the real
+         * per-entity one. No-op for every existing drop_action consumer
+         * that never populates g_arg3_dir (bookmarks, File Explorer's
+         * own standalone launch) - byte-for-byte unchanged there. */
         snprintf(cmd, sizeof(cmd), "%s '%s' '%s' >/dev/null 2>&1 &",
-                 g_drop_action, g_package_dir, g_house_root);
+                 g_drop_action, g_arg3_dir[0] ? g_arg3_dir : g_package_dir, g_house_root);
         int rc = system(cmd);
         (void)rc;
     } else {
@@ -9996,6 +15240,18 @@ static void kh_drop_zone_unregister(void) {
     unlink(path);
 }
 
+static void kh_write_drag_hover(int pid, const char *name) {
+    char path[PATH_BUF], tmp[PATH_BUF];
+    FILE *f;
+    if (!g_house_root[0]) return;
+    snprintf(path, sizeof(path), "%s/#.desktop/drag_hover_pid.txt", g_house_root);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    f = fopen(tmp, "w");
+    if (!f) return;
+    fprintf(f, "pid=%d\nname=%s\n", pid, name ? name : "");
+    fclose(f);
+    rename(tmp, path);
+}
 
 static int kh_read_drag_hover(void) {
     char path[PATH_BUF], line[PATH_BUF];
@@ -10018,6 +15274,80 @@ static int kh_read_drag_hover(void) {
     return pid;
 }
 
+/* Pointer over a published drop zone? Match the X window under the
+ * pointer (walk parent chain) to zone `win=`, not the often-stale
+ * x/y/w/h (WM-moved File Explorer sat at 90,90 in the file while the
+ * pointer was at y=1476). Fall back to rect if no win id. */
+static int kh_drop_zone_hit(Display *dpy_hit, int rx, int ry, char *dest, size_t destsz,
+                            unsigned long *out_win) {
+    char dirp[PATH_BUF];
+    DIR *d;
+    struct dirent *de;
+    int self = (int)getpid();
+    unsigned long stack[64];
+    int nstack = 0;
+    if (out_win) *out_win = 0;
+    if (!g_house_root[0]) return 0;
+    if (dpy_hit) {
+        Window current = RootWindow(dpy_hit, DefaultScreen(dpy_hit));
+        int x = rx, y = ry;
+        while (nstack < 63) {
+            Window child = None;
+            int nx = 0, ny = 0;
+            if (!XTranslateCoordinates(dpy_hit, current, current, x, y, &nx, &ny, &child))
+                break;
+            if (child == None) break;
+            stack[nstack++] = (unsigned long)child;
+            current = child;
+            x = nx;
+            y = ny;
+        }
+    }
+    snprintf(dirp, sizeof(dirp), "%s/#.desktop/khtpm_drop_zones", g_house_root);
+    d = opendir(dirp);
+    if (!d) return 0;
+    while ((de = readdir(d)) != NULL) {
+        char fp[PATH_BUF], line[PATH_BUF];
+        FILE *f;
+        int pid = 0, x = 0, y = 0, w = 0, h = 0, i;
+        unsigned long zwin = 0;
+        char zdest[PATH_BUF];
+        int hit = 0;
+        zdest[0] = 0;
+        if (!strstr(de->d_name, ".txt")) continue;
+        snprintf(fp, sizeof(fp), "%s/%s", dirp, de->d_name);
+        f = fopen(fp, "r");
+        if (!f) continue;
+        while (fgets(line, sizeof(line), f)) {
+            if (!strncmp(line, "pid=", 4)) pid = atoi(line + 4);
+            else if (!strncmp(line, "win=", 4)) zwin = strtoul(line + 4, NULL, 0);
+            else if (!strncmp(line, "x=", 2)) x = atoi(line + 2);
+            else if (!strncmp(line, "y=", 2)) y = atoi(line + 2);
+            else if (!strncmp(line, "w=", 2)) w = atoi(line + 2);
+            else if (!strncmp(line, "h=", 2)) h = atoi(line + 2);
+            else if (!strncmp(line, "dest=", 5)) {
+                char *nl = strchr(line, '\n'); if (nl) *nl = 0;
+                snprintf(zdest, sizeof(zdest), "%s", line + 5);
+            }
+        }
+        fclose(f);
+        if (pid == self || !zdest[0]) continue;
+        if (zwin) {
+            for (i = 0; i < nstack; i++)
+                if (stack[i] == zwin) { hit = 1; break; }
+        }
+        if (!hit && w > 0 && h > 0 && rx >= x && rx < x + w && ry >= y && ry < y + h)
+            hit = 1;
+        if (hit) {
+            if (dest && destsz) snprintf(dest, destsz, "%s", zdest);
+            if (out_win) *out_win = zwin;
+            closedir(d);
+            return pid;
+        }
+    }
+    closedir(d);
+    return 0;
+}
 
 static void hq_request_redraw(void) {
     if (!g_quit) g_frame_dirty = 1;
@@ -10057,38 +15387,66 @@ static int pchq_theme_changed_dirty(const char *house_root) {
  * establishes the baseline without reloading - the real settings were
  * already read once at startup via desktop_load_click_two_step()). */
 static long g_hq_ui_pdl_marker_sz = -1;
+/* REAL, NEW 2026-09-29, direct instruction ("can we do from pdl, so we
+ * can stop restarting entire house each time") - the marker-file path
+ * above only fires when a Settings button writes it
+ * (hq_ui_pdl_touch_marker()'s own callers); a plain hand-edit of
+ * hq_ui.pdl in a text editor never touches that marker, so it would
+ * still need a full relaunch to take effect. hq_ui.pdl is a rarely-
+ * touched, human-edited settings file (not a hot per-frame data file -
+ * the DIAMOND/marker-not-mtime rule this house otherwise holds to is
+ * about detecting fast, automated, same-size-rewrite content changes,
+ * which doesn't apply to an editor's own save), so its own mtime is a
+ * real, sufficient, separate second trigger here - checked in ADDITION
+ * to the marker, never instead of it. */
+static time_t g_hq_ui_pdl_mtime = 0;
+static void hq_ui_pdl_apply_and_diff(const char *house_root) {
+    int old_scale = g_ui_scale_pct;
+    int old_pager_w = g_pager_btn_w, old_pager_gap = g_pager_btn_gap, old_pager_cell = g_pager_cell_w;
+    desktop_load_click_two_step(house_root);
+    if (g_ui_scale_pct != old_scale) {
+        /* font_scale changed in Settings while this window is open:
+         * re-size the chrome font, relayout (box metrics changed,
+         * not just a colour), repaint. */
+        reload_font_ui();
+        assign_nav_and_layout();
+        hq_request_redraw();
+    } else if (g_pager_btn_w != old_pager_w || g_pager_btn_gap != old_pager_gap || g_pager_cell_w != old_pager_cell) {
+        /* REAL, NEW 2026-09-29 - pager_btn_w/gap/cell_w changed:
+         * relayout+repaint, no font/scale work needed. */
+        assign_nav_and_layout();
+        hq_request_redraw();
+    }
+}
 static void hq_ui_pdl_reload_if_changed(const char *house_root) {
     char path[PATH_BUF];
     snprintf(path, sizeof(path), "%s/#.desktop/hq_ui_pdl_changed.txt", house_root);
     struct stat st;
-    if (stat(path, &st) != 0) return;
-    if (g_hq_ui_pdl_marker_sz < 0) { g_hq_ui_pdl_marker_sz = (long)st.st_size; return; }
-    if ((long)st.st_size > g_hq_ui_pdl_marker_sz) {
-        g_hq_ui_pdl_marker_sz = (long)st.st_size;
-        int old_scale = g_ui_scale_pct;
-        desktop_load_click_two_step(house_root);
-        if (g_ui_scale_pct != old_scale) {
-            /* font_scale changed in Settings while this window is open:
-             * re-size the chrome font, relayout (box metrics changed,
-             * not just a colour), repaint. */
-            reload_font_ui();
-            assign_nav_and_layout();
-            hq_request_redraw();
+    if (stat(path, &st) == 0) {
+        if (g_hq_ui_pdl_marker_sz < 0) g_hq_ui_pdl_marker_sz = (long)st.st_size;
+        else if ((long)st.st_size > g_hq_ui_pdl_marker_sz) {
+            g_hq_ui_pdl_marker_sz = (long)st.st_size;
+            hq_ui_pdl_apply_and_diff(house_root);
+        }
+    }
+    char pdl_path[PATH_BUF];
+    snprintf(pdl_path, sizeof(pdl_path), "%s/#.desktop/hq_ui.pdl", house_root);
+    struct stat pst;
+    if (stat(pdl_path, &pst) == 0) {
+        if (g_hq_ui_pdl_mtime == 0) g_hq_ui_pdl_mtime = pst.st_mtime;
+        else if (pst.st_mtime != g_hq_ui_pdl_mtime) {
+            g_hq_ui_pdl_mtime = pst.st_mtime;
+            hq_ui_pdl_apply_and_diff(house_root);
         }
     }
 }
 
+/* DEFERRED MAP for class="vars-positioned" windows (the desk hotbar; owner 2026-10-12: it appeared clipped to the top and bottom of the screen and then slid/resized into place). The window used to be
+ * mapped at its creation size and spot and only moved to its docked spot once the manager's anchor vars loaded. Now it is created unmapped and mapped by the placement block in hq_idle_tick once the anchor
+ * vars exist and its size has stopped changing (or after 2 s, so a manager that never publishes cannot leave it invisible): it first appears at its final position. */
+static int g_defer_map = 0; static time_t g_defer_t0 = 0;
+static void kh_defer_map_done(void) { char mp[PATH_BUF]; snprintf(mp, sizeof(mp), "%s/#.desktop/hq_mapped_%d.txt", g_house_root, (int)getpid()); FILE *mf = fopen(mp, "w"); if (mf) { fputs("1\n", mf); fclose(mf); } }      /* open_hotbar.sh --swap waits for this before it removes the old window */
 static void hq_idle_tick(void) {
-    kh_grab_retry_tick();
-    /* A dock whose grab release was missed (FocusOut swallowed, mode ==
-     * NotifyGrab) used to keep its display-wide XGrabKeyboard until the next
-     * KEY reached it - so an armed field in another window (csv-hq's grid)
-     * kept losing the grab. Check live focus every ~100ms instead. */
-    if (window_is_dock() && g_dock_kbd_win) {
-        static long long last_dock_chk_ms;
-        long long nowm = kh_mono_ms();
-        if (nowm - last_dock_chk_ms >= 100) { last_dock_chk_ms = nowm; dock_release_keyboard_if_left(); }
-    }
     if (kh_is_drop_target_window()) {
         int hp = kh_read_drag_hover();
         int want = (hp == (int)getpid()) || (g_xdnd_source != None);
@@ -10106,7 +15464,72 @@ static void hq_idle_tick(void) {
      * pc-hq-leg-vs-nu-fix.md §6b: Interact Mode arm must not wait on
      * a vars-hash reparse. Reload projector vars and rescan every tick
      * (legacy read active_gui_is_typing.txt once per frame). */
-    if (g_vars_path[0]) kh_load_vars_multi(g_vars_path);
+    /* A grab that failed because another client held the keyboard (AlreadyGrabbed) is retried every tick while
+     * the field stays armed, so the field gets the keyboard the moment the other holder lets go. */
+    if (g_grab_pending && g_default_input_elem && dpy) {
+        if (XGrabKeyboard(dpy, win, True, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess) {
+            g_grab_pending = 0;
+            kh_focus_debug_log("GRAB-RETRY key=%s acquired", g_default_input_elem->target_id);
+        }
+    } else if (g_grab_pending) g_grab_pending = 0;
+    /* CPU safety (hq-cpu-safety.md): every idle tick (~18/s) re-opened and re-parsed every vars file. Only when one of them changed (inode+size+mtime ns signature, one stat each) or the list changed. */
+    if (g_vars_path[0]) {
+        static char s_paths[PATH_BUF * 4]; static unsigned long s_sig = 0; unsigned long sig = 1469598103934665603UL; char work[PATH_BUF * 4]; char *sv = NULL; struct stat vst;
+        snprintf(work, sizeof(work), "%s", g_vars_path);
+        for (char *tok = strtok_r(work, " \t", &sv); tok; tok = strtok_r(NULL, " \t", &sv)) {
+            unsigned long v = 7; if (stat(tok, &vst) == 0) v = (unsigned long)vst.st_ino * 31UL + (unsigned long)vst.st_size * 1000003UL + (unsigned long)vst.st_mtim.tv_nsec * 17UL + (unsigned long)vst.st_mtim.tv_sec;
+            sig ^= v; sig *= 1099511628211UL;
+        }
+        if (sig != s_sig || strcmp(s_paths, g_vars_path) != 0) { s_sig = sig; snprintf(s_paths, sizeof(s_paths), "%s", g_vars_path); kh_load_vars_multi(g_vars_path); }
+    }
+    /* class="vars-positioned": the window's manager publishes anchor_cx (centre x) and
+     * anchor_bottom (bottom edge y); the window centres on / sits on them using its OWN
+     * size. Generic: no knowledge of which app. Used by the hotbar (docked above the
+     * bottom bar / inside the pc-hq board window). */
+    if (g_window && elem_has_class(g_window, "vars-positioned") && !window_is_dock() && !g_default_is_fullscreen) {   /* fullscreen owns its own placement */
+        const char *acx = kh_get_var("anchor_cx"), *abt = kh_get_var("anchor_bottom");
+        if (acx && acx[0] && abt && abt[0]) {
+            /* Slide-only (owner 2026-10-05): the user may drag the window sideways; its vertical
+             * position is always the anchor (top of the bottom bar's stack). The sideways offset
+             * from the centred spot is remembered and re-applied as the anchor moves. */
+            static int s_dx = 0, s_last_x = -99999, s_dx_loaded = 0, s_dx_dirty = 0; static time_t s_t0 = 0, s_dx_t = 0;
+            int cx0 = atoi(acx) - g_win_w / 2, ny = atoi(abt) - g_win_h, nx;
+            Window ch; int rx = g_win_x, ry = g_win_y, have = 0;
+            if (!s_t0) s_t0 = time(NULL);
+            if (!s_dx_loaded) { s_dx = slide_dx_get(g_window->label); s_dx_loaded = 1; }   /* remembered across restarts */
+            have = XTranslateCoordinates(dpy, win, DefaultRootWindow(dpy), 0, 0, &rx, &ry, &ch);
+            /* The window manager places a new window asynchronously, so for the first 3 s after
+             * launch we only place it. After that any x the window is found at that we did not set is
+             * the user sliding it: adopt it at once (live, so a drag is not fought). */
+            if (have && time(NULL) - s_t0 >= 3 && s_last_x != -99999 && rx != s_last_x) { s_dx = rx - cx0; s_dx_dirty = 1; s_dx_t = time(NULL); }
+            if (s_dx_dirty && time(NULL) > s_dx_t) { slide_dx_put(g_window->label, s_dx); s_dx_dirty = 0; }   /* once the drag has settled for a second */
+            nx = cx0 + s_dx;
+            { int scr_w = DisplayWidth(dpy, DefaultScreen(dpy)); if (nx > scr_w - g_win_w) nx = scr_w - g_win_w; }   /* a saved offset must not push it off a smaller screen */
+            if (nx < 0) nx = 0;
+            if (ny < 0) ny = 0;
+            /* compare with the window's REAL position: y is always forced back to the anchor */
+            if (!have || rx != nx || ry != ny || s_last_x == -99999) {
+                g_win_x = nx; g_win_y = ny;
+                XMoveWindow(dpy, win, g_win_x, g_win_y);
+            }
+            s_last_x = nx;
+            if (g_defer_map) {      /* placed, and the size has not changed for 600 ms (the manager's rows arrive after the first layout; mapping earlier showed the window, then resized it: a flicker) */
+                static int s_w0 = -1, s_h0 = -1; static struct timespec s_chg; struct timespec nw; clock_gettime(CLOCK_MONOTONIC, &nw);
+                if (g_win_w != s_w0 || g_win_h != s_h0) { s_w0 = g_win_w; s_h0 = g_win_h; s_chg = nw; }
+                else if ((nw.tv_sec - s_chg.tv_sec) * 1000L + (nw.tv_nsec - s_chg.tv_nsec) / 1000000L >= 600) { XMapRaised(dpy, win); XSync(dpy, False); g_defer_map = 0; kh_defer_map_done(); }
+            }
+        }
+        if (g_defer_map && time(NULL) - g_defer_t0 >= 3) { XMapRaised(dpy, win); XSync(dpy, False); g_defer_map = 0; kh_defer_map_done(); }
+    }
+    /* class="nav-after-top": number this window's cells after the top bar's (display only). */
+    if (g_window && elem_has_class(g_window, "nav-after-top")) {
+        char np[PATH_BUF];
+        FILE *nf;
+        int nb = 16;                       /* the top bar's cell count; the dock publishes the real one */
+        snprintf(np, sizeof(np), "%s/#.desktop/dock_stack/nav_base.txt", g_house_root);
+        if ((nf = fopen(np, "r"))) { int v; if (fscanf(nf, "%d", &v) == 1 && v >= 0) nb = v; fclose(nf); }
+        if (nb != g_nav_display_base) { g_nav_display_base = nb; hq_request_redraw(); }
+    }
     kh_scan_interact_relay();
     /* REAL, NEW 2026-09-14 - real cross-process CUT/COPY/PASTE bridge
      * for the cli_io/text_area right-click menu (kh_open_cli_io_
@@ -10128,6 +15551,10 @@ static void hq_idle_tick(void) {
             g_khtpm_menu_pid = -1;
         }
     }
+    /* REAL, NEW 2026-09-29 - same reap-on-tick shape as g_khtpm_menu_pid
+     * just above, for ktb_toggle_zorder_respawn()'s own fork()ed
+     * children (see kh_reap_respawn_pids()'s own header comment). */
+    kh_reap_respawn_pids();
     /* REAL, NEW 2026-09-05 - age out the top-right "copied" tag: one
      * last repaint the moment it crosses ~2s old, then it stays cleared
      * (this block is a no-op once g_clip_copied_at is back to 0). */
@@ -10216,7 +15643,8 @@ static void hq_idle_tick(void) {
         }
         if (_rp_changed) {
             if (_rp_dock) clock_gettime(CLOCK_MONOTONIC, &_rp_t0);
-            assign_nav_and_layout(); redraw();
+            int _rp_w0 = g_win_w, _rp_h0 = g_win_h;
+            assign_nav_and_layout(); g_layout_fresh = 1; redraw();      /* redraw() used to lay out a second time right after this one */
             if (_rp_dock) {
                 clock_gettime(CLOCK_MONOTONIC, &_rp_t1);
                 double _rp_ms = (_rp_t1.tv_sec - _rp_t0.tv_sec) * 1000.0 + (_rp_t1.tv_nsec - _rp_t0.tv_nsec) / 1e6;
@@ -10239,8 +15667,9 @@ static void hq_idle_tick(void) {
              * a second real redraw() repaints it for real THIS tick,
              * instead of leaving a blank window until the next
              * unrelated event. Cheap - a no-op second call whenever no
-             * resize was needed. */
-            redraw();
+             * resize was needed. CPU safety (hq-cpu-safety.md): it is only a no-op in cost terms when skipped - a second full layout+draw (about 67 ms for the rpg-pet board) ran on EVERY ui-file
+             * change; now only when the window size moved or for the dock. */
+            if (_rp_dock || g_win_w != _rp_w0 || g_win_h != _rp_h0) redraw();
         }
     }
     /* REAL FIX 2026-09-01 (live report: "entities changes opacity
@@ -10271,16 +15700,18 @@ static void hq_idle_tick(void) {
         load_theme_colors();
         hq_request_redraw();
         if (window_is_dock() && g_dock_peer_win) set_window_opacity(dpy, g_dock_peer_win, load_theme_opacity());
+        if (window_is_dock() && g_dock_menu_win) set_window_opacity(dpy, g_dock_menu_win, load_theme_opacity());
     }
     if (poll_agent_history() > 0 && !g_quit) hq_request_redraw();
     dock_poll_strip_state();   /* mirror terminal-driven nav into strip_ascii_current_frame.txt promptly */
-    if (g_default_has_sidebar_panel && !window_is_dock() && dpy && win) {
+    if (HQ_APP_WINDOW() && !window_is_dock() && dpy && win) {
         char restore_path[PATH_BUF];
         snprintf(restore_path, sizeof(restore_path),
                  "%s/#.desktop/livedesk_hq_restore_%d.txt", g_house_root, (int)getpid());
         if (access(restore_path, F_OK) == 0) {
             unlink(restore_path);
             g_hq_minimized = 0;
+            if (g_window && elem_has_class(g_window, "vars-positioned")) hq_min_put(g_window->label, 0);
             XMapWindow(dpy, win);
             XRaiseWindow(dpy, win);
             XSetInputFocus(dpy, win, RevertToParent, CurrentTime);
@@ -10381,8 +15812,24 @@ static int kh_input_offset_at_click(Elem *e, int px, int py) {
 }
 
 static void popup_handle_click(int px, int py) {
+    /* ROW-RUN SELECTION (2026-10-12): a click ends the run. This is the
+     * single choke point for BOTH the relayed MOUSE_EVENT and a real X
+     * button press (both call this), so there is no path where a click
+     * leaves a stale anchor behind. Shift-click, which should EXTEND the
+     * run, is not built yet: MOUSE_EVENT carries no modifier field, so
+     * it is inexpressible outside a real X session - said in
+     * kh_row_run_extend()'s own comment rather than faked. */
+    g_sel_run_anchor = 0;
     g_bar_click_x = -1; /* fresh frame: no pending bar click until the
                          * bar-specific hit-test below arms one */
+    /* INLINE SPANS step 10: a click is a plain (collapsed) move - it
+     * clears any keyboard range, even when it lands on the already-
+     * focused row (where the cursor, and hence a stale range, would
+     * otherwise survive). */
+    g_seg_anchor = -1;
+    /* INLINE SPANS step 12: a click voids a dot-armed entry too (the
+     * user clicked instead of addressing). */
+    g_seg_dot_armed = 0;
     /* REAL, NEW 2026-08-29 (direct instruction: "i think whole house
      * should have the same single|doubleclick rule or it could be
      * confusing... it should be house wide if possible/ez") - same
@@ -10394,16 +15841,68 @@ static void popup_handle_click(int px, int py) {
      * direct instruction was for uniformity over that distinction, so
      * this follows it rather than silently keeping an exception. */
     int i0 = 0, i1 = g_n_nav;
+    /* An open in-window menu paints over the footer. The footer rows
+     * have the lower nav numbers, and this loop returns on the first
+     * hit, so a cancel row that sits on the bottom bar never ran.
+     * Test the open menu first. A miss still falls through to the bar. */
+    int prefer_dd = 0, dd0 = 0, dd1 = 0;
     if (g_dock_click_menu && g_dock_drop_lo) {
         i0 = g_dock_drop_lo - 1;
         i1 = g_dock_drop_hi;
+    } else if (g_default_active_scope_id[0] && g_dock_drop_lo) {
+        prefer_dd = 1;
+        dd0 = g_dock_drop_lo - 1;
+        dd1 = g_dock_drop_hi;
     } else if (g_dock_peer && g_dock_header_nav_hi > 0) {
         if (g_dock_click_peer) { i0 = g_dock_header_nav_hi; i1 = g_n_nav; }
         else { i0 = 0; i1 = g_dock_header_nav_hi; }
     }
-    for (int i = i0; i < i1; i++) {
+    /* the nav-zero cell (the bar's plus-phone cell) is not in g_nav, so the scan below can never hit it: test it first (not while a dropdown is open) */
+    if (window_is_dock() && !g_dock_drop_lo && g_window) { Elem *z0 = kh_find_nav_zero(g_window); if (z0 && z0->w > 0 && px >= z0->x && px < z0->x + z0->w && py >= z0->y && py < z0->y + z0->h) { click_focus_then_activate(z0); redraw(); return; } }
+    int nscan = i1 - i0;
+    if (prefer_dd) nscan = (dd1 - dd0) + (i1 - i0);
+    for (int k = 0; k < nscan; k++) {
+        int i = i0 + k;
+        if (prefer_dd) {
+            if (k < dd1 - dd0) i = dd0 + k;
+            else {
+                i = i0 + (k - (dd1 - dd0));
+                if (i >= dd0 && i < dd1) continue;
+            }
+        }
+        if (i < 0 || i >= g_n_nav) continue;
         Elem *it = g_nav[i];
+        if (!it) continue;
         if (px >= it->x && px < it->x + it->w && py >= it->y && py < it->y + it->h) {
+            /* INLINE SPANS step 4: a click landing on a link segment runs
+             * THAT segment's action (baked by the projector - the same
+             * command shape as the LINK item rows, so a span click IS an
+             * item click). Two-step parity with every other row: under
+             * click_two_step an unfocused row only focuses (fall through
+             * to the normal path); the second click dispatches. Anything
+             * else - text span, actionless link, unusable payload - falls
+             * through to the normal row-level path below. */
+            if (it->segments[0] && it->nav_index > 0) {
+                char segact[1024];
+                int seghit = seg_hit_action(it, px, segact, sizeof(segact));
+                /* step 7: single-line miss can still be a wrapped span -
+                 * same two-step/focus discipline, same dispatch. */
+                if (!seghit) seghit = seg_hit_wrapped(it, px, py, segact, sizeof(segact));
+                if (seghit &&
+                    (!g_click_two_step || (g_window && elem_has_class(g_window, "single-click")) ||
+                     g_focus_nav == it->nav_index)) {
+                    g_focus_nav = it->nav_index;
+                    dispatch(segact);
+                    /* navigating away: the cursor names a span of the
+                     * page being left - drop it now, not at the reparse
+                     * (same honesty as the reparse clear). */
+                    g_seg_idx = -1;
+                    g_span_pend.active = 0; /* step 11: dispatch retires any armed press */
+                    if (!g_quit) assign_nav_and_layout();
+                    redraw();
+                    return;
+                }
+            }
             /* generic <bar>: remember the exact click X (relative-to-x
              * fraction is computed in activate_focused()'s bar branch =
              * the ONLY place a bar click can actually reach the onClick,
@@ -10466,6 +15965,7 @@ static void popup_handle_click(int px, int py) {
  * event-loop tick (~150ms, see hq_run_event_loop) only while armed;
  * detects a real 0->1 edge on Button1 so a single physical click
  * triggers exactly once, not once per poll tick while held down. */
+static int g_pal_rmmv_button1_was_down = 0;
 
 /* REAL, NEW 2026-09-04 (direct instruction: a taskbar-nav click, or a
  * click on a buried window, should bring it to the top even with
@@ -10503,22 +16003,58 @@ static void kh_raise_and_focus(Window w) {
     }
     XSetInputFocus(dpy, w, RevertToParent, ts);
     XFlush(dpy);
-    /* Evidence for the next hardware attempt (no user action needed): what the
-     * WM considers active and who has X focus right after a click. If keys still
-     * never arrive, compare with `xrecord`-style delivery in bug_bounty.md. */
-    {
-        Window fw = None; int rev = 0; XGetInputFocus(dpy, &fw, &rev);
-        Atom na = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False), at; int af; unsigned long nit, ba;
-        unsigned char *pp = NULL; Window act = 0;
-        XSync(dpy, False);
-        if (XGetWindowProperty(dpy, RootWindow(dpy, DefaultScreen(dpy)), na, 0, 1, False, XA_WINDOW, &at, &af, &nit, &ba, &pp) == Success && pp) {
-            if (nit > 0) act = *(Window *)pp;
-            XFree(pp);
-        }
-        kh_focus_debug_log("CLICK-FOCUS target=0x%lx x_focus=0x%lx wm_active=0x%lx", (unsigned long)w, (unsigned long)fw, (unsigned long)act);
-    }
 }
 
+/* Pal-on-inventory: Raise cannot beat a WM window — desk pals live
+ * in a lower compositor layer. Redraw does not change stacking.
+ * Reparent the pal onto the File Explorer window so it paints in
+ * THAT window's tree (always on top of the file list). */
+static int g_drag_reparented = 0;
+static Window g_drag_host = None;
+static int g_drag_host_pid = 0;
+static int kh_xerr_ign(Display *d, XErrorEvent *e) { (void)d; (void)e; return 0; }
+static int kh_pointer_in_window(Display *d, Window w, int rx, int ry) {
+    XWindowAttributes at;
+    int lx = 0, ly = 0;
+    Window ch = None;
+    if (!d || !w) return 0;
+    if (!XGetWindowAttributes(d, w, &at) || at.width <= 0 || at.height <= 0) return 0;
+    XTranslateCoordinates(d, DefaultRootWindow(d), w, rx, ry, &lx, &ly, &ch);
+    return lx >= 0 && ly >= 0 && lx < at.width && ly < at.height;
+}
+static void kh_drag_stack_above(Display *d, Window pal, Window target,
+                                int on, int rx, int ry) {
+    Window root;
+    int pw, ph, lx, ly;
+    Window ch = None;
+    XErrorHandler old;
+    if (!d || !pal) return;
+    root = DefaultRootWindow(d);
+    pw = 64;
+    ph = pw;
+    old = XSetErrorHandler(kh_xerr_ign);
+    if (on && target && target != pal) {
+        XTranslateCoordinates(d, root, target, rx, ry, &lx, &ly, &ch);
+        if (!g_drag_reparented) {
+            XReparentWindow(d, pal, target, lx - pw / 2, ly - ph / 2);
+            g_drag_reparented = 1;
+            g_drag_host = target;
+        } else {
+            XMoveWindow(d, pal, lx - pw / 2, ly - ph / 2);
+        }
+        XMapRaised(d, pal);
+    } else {
+        if (g_drag_reparented) {
+            XReparentWindow(d, pal, root, rx - pw / 2, ry - ph / 2);
+            g_drag_reparented = 0;
+            g_drag_host = None;
+            g_drag_host_pid = 0;
+        }
+        XMapRaised(d, pal);
+    }
+    XSync(d, False);
+    XSetErrorHandler(old);
+}
 
 static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
     /* real, current server timestamp - see g_last_event_time's own decl
@@ -10544,6 +16080,29 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         while (XCheckTypedWindowEvent(dpy, ev->xexpose.window, Expose, &drain)) { }
         redraw();
         return;
+    }
+    /* REAL, NEW 2026-10-03 - Omarchy/Hyprland port, ICCCM WM_TAKE_FOCUS
+     * handshake, half 2. Paired with the window_is_dock()-gated
+     * XSetWMProtocols registration near window creation; see that site's comment
+     * for why this is needed and why it is dock-only. Under Xwayland the
+     * compositor sends this ClientMessage rather than forcing input in, so if we
+     * do not claim focus here the dock never gets keys even though it is mapped,
+     * visible and advertises input=True. RevertToParent + the message's own
+     * timestamp is the ICCCM-blessed pairing (a CurrentTime request here is
+     * exactly the one g_last_event_time's own comment says a WM can silently
+     * drop). Must come BEFORE the wm_delete test below: that one keys off
+     * data.l[0] alone, and WM_TAKE_FOCUS arrives in that same slot. */
+    if (kh_is_hyprland() && ev->type == ClientMessage) {
+        if (ga_wm_protocols == None) {
+            ga_wm_protocols  = XInternAtom(dpy, "WM_PROTOCOLS", False);
+            ga_wm_take_focus = XInternAtom(dpy, "WM_TAKE_FOCUS", False);
+        }
+        if ((Atom)ev->xclient.message_type == ga_wm_protocols &&
+            (Atom)ev->xclient.data.l[0] == ga_wm_take_focus) {
+            if (window_is_dock() && win != None)
+                XSetInputFocus(dpy, win, RevertToParent, (Time)ev->xclient.data.l[1]);
+            return;
+        }
     }
     if (ev->type == ClientMessage && (Atom)ev->xclient.data.l[0] == wm_delete) {
         g_quit = 1;
@@ -10588,6 +16147,26 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
             g_resize_start_w = g_win_w;
             g_resize_start_h = g_win_h;
             return;
+        }
+        /* top bar drag (see g_hdr_dx): button 1 in the header's left margin (the '.' focus marker), header window only, no dropdown open */
+        if (ev->xbutton.button == 1 && !g_hdr_dragging && g_window && elem_has_class(g_window, "dock-header") &&
+            ev->xbutton.window == win && g_dock_menu_w <= 0 && ev->xbutton.x >= 0 && ev->xbutton.x < DOCK_FOCUS_BOX_W) {
+            hdr_pos_load_once();
+            g_hdr_dragging = 1;
+            g_hdr_drag_xr = ev->xbutton.x_root; g_hdr_drag_yr = ev->xbutton.y_root;
+            g_hdr_drag_dx0 = g_hdr_dx; g_hdr_drag_dy0 = g_hdr_dy;
+            return;
+        }
+        /* overlay title drag (see g_ov_drag): checked before any element hit-test, after the resize grip */
+        if (ev->xbutton.button == 1 && !g_win_resizing && !g_ov_drag) {
+            Elem *ovh = kh_ov_title_hit(g_window, ev->xbutton.x, ev->xbutton.y);
+            if (ovh) {
+                int *o = kh_ov_off_get(ovh->id, 1);
+                g_ov_drag = ovh;
+                g_ov_drag_xr = ev->xbutton.x_root; g_ov_drag_yr = ev->xbutton.y_root;
+                g_ov_drag_dx0 = o ? o[0] : 0; g_ov_drag_dy0 = o ? o[1] : 0;
+                return;
+            }
         }
         /* REAL FIX 2026-09-03 (direct live report: "its way to hard to
          * get window focus. i tap click window and it still doesn't
@@ -10639,9 +16218,42 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
                 g_x11_window_focused = 1;
                 /* Play-screen engage: canvas bbox, not g_nav. Never
                  * verb interact (toggle-off). */
-                if (g_win_managed_focus && kh_page_has_relay_item() &&
-                    kh_canvas_hit(ev->xbutton.x, ev->xbutton.y))
-                    kh_interact_engage_if_needed();
+                if (kh_canvas_hit(ev->xbutton.x, ev->xbutton.y) && kh_sbar_track_at(ev->xbutton.x, ev->xbutton.y) < 0) {
+                    if (g_win_managed_focus && kh_page_has_relay_item())
+                        kh_interact_engage_if_needed();
+                    /* The board window is not managed-focus, so the old
+                     * gate never wrote pchq_canvas_click.txt and the
+                     * debug click line stayed "-". */
+                    kh_publish_canvas_click(ev->xbutton.x, ev->xbutton.y, ev->xbutton.button);
+                    g_canvas_drag = (ev->xbutton.button == 1 && !kh_nav_item_at(ev->xbutton.x, ev->xbutton.y));
+                    g_canvas_drag_px = ev->xbutton.x; g_canvas_drag_py = ev->xbutton.y;
+                }
+            }
+            if (ev->xbutton.button == 1 && cw == win && !g_dock_click_menu) {
+                int si = kh_sbar_track_at(ev->xbutton.x, ev->xbutton.y);
+                if (si >= 0) {
+                    g_sbar_drag = si;                 /* press on a scrollbar track / thumb: drag it */
+                    generic_sbar_scroll_from_y(si, ev->xbutton.y);
+                    if (!g_quit) { assign_nav_and_layout(); redraw(); }
+                    return;
+                }
+            }
+            /* Wheel / trackpad swipe anywhere on the menu. pc-hq does this via generic_sbar_wheel over the list box. This window used to return on button 4/5 before any scroll write. */
+            if (window_is_dock() && g_dock_menu_win && cw == g_dock_menu_win && g_dock_dd_scrolling &&
+                (ev->xbutton.button == 4 || ev->xbutton.button == 5)) {
+                MwPlan mp;
+                g_dock_dd_scroll += (ev->xbutton.button == 5) ? 1 : -1;
+                mw_plan(&mp, g_dock_dd_total, g_dock_dd_vis + 1, &g_dock_dd_scroll);
+                if (!g_quit) { assign_nav_and_layout(); redraw(); }
+                return;
+            }
+            if (window_is_dock() && g_dock_menu_win && cw == g_dock_menu_win && ev->xbutton.button == 1 &&
+                g_dock_dd_scrolling && ev->xbutton.x >= g_dock_menu_w - DD_STRIP_W &&
+                ev->xbutton.y >= DD_ARROW_H && ev->xbutton.y < g_dock_dd_vis * DOCK_BAR_H - DD_ARROW_H) {
+                g_dock_dd_drag = 1;                       /* press on the thumb / track: drag it (no row activation) */
+                dock_dd_scroll_from_y(ev->xbutton.y);
+                if (!g_quit) { assign_nav_and_layout(); redraw(); }
+                return;
             }
             if (window_is_dock() && g_dock_menu_win && cw == g_dock_menu_win &&
                 ev->xbutton.button == 1 && g_dock_drop_lo >= 1) {
@@ -10790,8 +16402,33 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
              * to popup_handle_click() (that's a left-click activation
              * path) - real right-click hit-testing lives here instead. */
             if (ev->xbutton.button == 3) {
-                kh_open_cli_io_context_menu(kh_ctx_hit(ev->xbutton.x, ev->xbutton.y),
-                                            ev->xbutton.x, ev->xbutton.y);
+                Elem *hit = NULL;
+                for (int i = 0; i < g_n_nav; i++) {
+                    Elem *it = g_nav[i];
+                    if (!it || it->w <= 0) continue;
+                    if (strncmp(it->id, "chrome-", 7) == 0) continue;
+                    if (ev->xbutton.x >= it->x && ev->xbutton.x < it->x + it->w &&
+                        ev->xbutton.y >= it->y && ev->xbutton.y < it->y + it->h) {
+                        hit = it;
+                        break;
+                    }
+                }
+                if (hit && strcmp(hit->id, "view") == 0 && strstr(g_chtpm_path, "pchq-board.xhtpm")) {
+                    int rx = 0, ry = 0, wx = 0, wy = 0;
+                    Window child = 0;
+                    XTranslateCoordinates(dpy, win, DefaultRootWindow(dpy),
+                                          ev->xbutton.x, ev->xbutton.y, &rx, &ry, &child);
+                    XTranslateCoordinates(dpy, win, DefaultRootWindow(dpy), 0, 0, &wx, &wy, &child);
+                    int cx = ev->xbutton.x - hit->x, cy = ev->xbutton.y - hit->y;
+                    char cmd[PATH_BUF * 2];
+                    snprintf(cmd, sizeof(cmd),
+                             "sh '%s/@.apps/piececraft-hq/ops/pc_canvas_rclick.sh' %d %d %d %d %d %d %d %d %d %d",
+                             g_house_root, rx, ry, wx, wy, g_win_w, g_win_h,
+                             cx, cy, hit->w, hit->h);
+                    system(cmd);
+                    return;
+                }
+                kh_open_cli_io_context_menu(hit, ev->xbutton.x, ev->xbutton.y);
                 return;
             }
             XSetInputFocus(dpy, win, RevertToParent, CurrentTime);
@@ -10801,9 +16438,26 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         }
         return;
     }
+    if (ev->type == ButtonRelease && ev->xbutton.button == 1 && g_hdr_dragging) {
+        hdr_drag_finish();
+        return;
+    }
     if (ev->type == ButtonRelease && ev->xbutton.button == 1) {
+        g_canvas_drag = 0;
+        g_sbar_drag = -1;
+        g_dock_dd_drag = 0;
         g_popup_dragging = 0;  /* REAL, NEW 2026-08-29 (TASK 1) */
         g_text_drag_elem = NULL; /* REAL, NEW 2026-09-14 - end any real text drag-select */
+        g_ov_drag = NULL;
+        /* INLINE SPANS step 11: pair every button-1 press with a tagged
+         * release line in the same mailbox (uniform protocol - the poll
+         * pairs them into clicks or drags; a release with no armed press
+         * is ignored). kh_capture_click owns the press half. */
+        {
+            char path[PATH_BUF]; history_path(path, sizeof(path));
+            FILE *rf = fopen(path, "a");
+            if (rf) { fprintf(rf, "MOUSE_EVENT: 1 %d %d 0 real\n", ev->xbutton.x, ev->xbutton.y); fclose(rf); }
+        }
         if (g_win_resizing) {
             /* commit: ONE relayout + redraw now that the drag is done.
              * Doing it per-MotionNotify feeds back through the
@@ -10811,7 +16465,57 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
              * plus a per-pass +2*KH_WIN_FRAME) and the window grows
              * without bound while you drag - the "infinite grow" bug. */
             g_win_resizing = 0;
+            kh_save_win_size();
             if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        }
+        return;
+    }
+    if (ev->type == MotionNotify && g_sbar_drag >= 0 && g_sbar_drag < g_n_generic_sbars && (ev->xmotion.state & Button1Mask)) {
+        XEvent msb;
+        while (XCheckTypedWindowEvent(dpy, ev->xmotion.window, MotionNotify, &msb)) *ev = msb;
+        generic_sbar_scroll_from_y(g_sbar_drag, ev->xmotion.y);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
+    if (ev->type == MotionNotify && g_hdr_dragging) {
+        if (ev->xmotion.state & Button1Mask) {
+            XEvent mh; int nx, ny;
+            while (XCheckTypedWindowEvent(dpy, ev->xmotion.window, MotionNotify, &mh)) *ev = mh;
+            nx = g_hdr_home_x + g_hdr_drag_dx0 + (ev->xmotion.x_root - g_hdr_drag_xr);
+            ny = g_hdr_home_y + g_hdr_drag_dy0 + (ev->xmotion.y_root - g_hdr_drag_yr);
+            hdr_clamp(&nx, &ny, g_win_w, g_win_h);
+            if (nx != g_win_x || ny != g_win_y) {
+                g_win_x = nx; g_win_y = ny;
+                g_hdr_dx = nx - g_hdr_home_x; g_hdr_dy = ny - g_hdr_home_y;
+                XMoveWindow(dpy, win, g_win_x, g_win_y);   /* window only: no relayout per motion tick */
+            }
+            return;
+        }
+        hdr_drag_finish();   /* button no longer held and the release was missed (outside our window): finish exactly like a release */
+        return;
+    }
+    if (ev->type == MotionNotify && g_dock_dd_drag && (ev->xmotion.state & Button1Mask)) {
+        XEvent mdd;
+        while (XCheckTypedWindowEvent(dpy, ev->xmotion.window, MotionNotify, &mdd)) *ev = mdd;
+        dock_dd_scroll_from_y(ev->xmotion.y);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
+    if (ev->type == MotionNotify && g_show_pointer && !(ev->xmotion.state & Button1Mask)) {      /* pointer marker: follow the pointer over a canvas, one redraw per >= 2 px */
+        XEvent mp; while (XCheckTypedWindowEvent(dpy, ev->xmotion.window, MotionNotify, &mp)) *ev = mp;
+        int nx = ev->xmotion.x, ny = ev->xmotion.y, over = kh_canvas_hit(nx, ny);
+        if (!over) nx = ny = -1;
+        if ((nx < 0) != (g_ptr_x < 0) || abs(nx - g_ptr_x) >= 2 || abs(ny - g_ptr_y) >= 2) { g_ptr_x = nx; g_ptr_y = ny; if (!g_quit) redraw(); }
+        return;
+    }
+    if (ev->type == MotionNotify && g_canvas_drag && (ev->xmotion.state & Button1Mask)) {
+        /* xelector follows a canvas drag (owner 2026-10-06): publish the pointer as a click while button 1 is still held (checked from the event state, the release may land outside
+         * the window). Coalesced, and only after the pointer moved >= 6 px, so the raycast consumer (it re-reads pchq_canvas_click.txt on change) is not flooded. */
+        XEvent mdr;
+        while (XCheckTypedWindowEvent(dpy, win, MotionNotify, &mdr)) *ev = mdr;
+        if (abs(ev->xmotion.x - g_canvas_drag_px) >= 6 || abs(ev->xmotion.y - g_canvas_drag_py) >= 6) {
+            g_canvas_drag_px = ev->xmotion.x; g_canvas_drag_py = ev->xmotion.y;
+            kh_publish_canvas_click(ev->xmotion.x, ev->xmotion.y, 1);
         }
         return;
     }
@@ -10841,6 +16545,43 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
             return;
         }
         if (g_text_drag_elem && !(ev->xmotion.state & Button1Mask)) g_text_drag_elem = NULL; /* missed the real ButtonRelease - stop here instead */
+        /* INLINE SPANS step 11: buttons-held motion over an armed span
+         * press drags the step-10 selection (anchor holds the press
+         * link, the cursor follows the pointer while it stays on the
+         * same row's links). Past-slop motion flips the press into a
+         * drag, so its release selects instead of clicking - the slop
+         * matches the canvas-drag precedent. Redraws only when the
+         * cursor actually moves (PITFALL #52). Falls through to the
+         * buttons-held hover skip below, never into hover itself. */
+        if (g_span_pend.active && g_span_pend.button == 1 && (ev->xmotion.state & Button1Mask)) {
+            XEvent mdr;
+            while (XCheckTypedWindowEvent(dpy, win, MotionNotify, &mdr)) *ev = mdr;
+            if (abs(ev->xmotion.x - g_span_pend.px) >= SPAN_DRAG_SLOP ||
+                abs(ev->xmotion.y - g_span_pend.py) >= SPAN_DRAG_SLOP) {
+                int dnav = 0, didx = -1;
+                char did[64] = "";
+                g_span_pend.dragged = 1;
+                if (span_press_hit(ev->xmotion.x, ev->xmotion.y, &dnav, &didx, did, sizeof(did)) &&
+                    dnav == g_span_pend.nav && strcmp(did, g_span_pend.id) == 0 &&
+                    didx != g_seg_idx) {
+                    g_seg_idx = didx;
+                    redraw();
+                }
+            }
+            return;
+        }
+        if (g_ov_drag && (ev->xmotion.state & Button1Mask)) {
+            XEvent mdrain;
+            while (XCheckTypedWindowEvent(dpy, win, MotionNotify, &mdrain)) *ev = mdrain;
+            int *o = kh_ov_off_get(g_ov_drag->id, 1);
+            if (o) {
+                o[0] = g_ov_drag_dx0 + (ev->xmotion.x_root - g_ov_drag_xr);
+                o[1] = g_ov_drag_dy0 + (ev->xmotion.y_root - g_ov_drag_yr);
+                if (!g_quit) { assign_nav_and_layout(); redraw(); }
+            }
+            return;
+        }
+        if (g_ov_drag && !(ev->xmotion.state & Button1Mask)) g_ov_drag = NULL;   /* missed the release */
         if (g_win_resizing) {   /* any user-resizable window, not just popups */
             /* coalesce the motion burst - only the final position matters */
             XEvent mdrain;
@@ -10853,6 +16594,12 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
             if (nh < KH_WIN_MIN_H) nh = KH_WIN_MIN_H;
             if (nw > maxw) nw = maxw;
             if (nh > maxh) nh = maxh;
+            /* never let a drag-resize push the bottom edge (and the grip) under the
+             * bottom bar - same reserve fullscreen uses (owner 2026-10-05). */
+            if (!window_is_dock() && g_win_y > 0) {
+                int lim = maxh - WM_MANAGED_BOTTOM_RESERVE - g_win_y;
+                if (lim >= KH_WIN_MIN_H && nh > lim) nh = lim;
+            }
             if (nw != g_win_w || nh != g_win_h) {
                 g_win_w = nw; g_win_h = nh;
                 if (g_window) { g_window->w = g_win_w; g_window->h = g_win_h; }
@@ -10877,9 +16624,27 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
             g_popup_drag_last_x = ev->xmotion.x_root;
             g_popup_drag_last_y = ev->xmotion.y_root;
         }
+        /* INLINE SPANS step 8: plain pointer motion (no buttons held -
+         * drags/resizes above already returned) updates the span hover
+         * highlight. Coalesced like the drags (only the last position
+         * matters); seg_hover_move redraws only on target change, so a
+         * motion storm costs one hit-test per event and zero repaints
+         * while hovering one span. Buttons-held motion skips hover (a
+         * drag-select owns the pointer then). */
+        if (!(ev->xmotion.state & (Button1Mask | Button2Mask | Button3Mask))) {
+            XEvent mdr;
+            while (XCheckTypedWindowEvent(dpy, win, MotionNotify, &mdr)) *ev = mdr;
+            seg_hover_move(ev->xmotion.x, ev->xmotion.y);
+        }
         return;
     }
     if (ev->type == KeyPress) {
+        /* X delivered this key to this window, so it has focus. A
+         * FocusOut that is not followed by FocusIn leaves
+         * g_x11_window_focused at 0, and handle_key then drops every
+         * camera key (1-4, wasd, qert, cv) instead of writing the
+         * interact relay. The In: tab still reads ON. */
+        g_x11_window_focused = 1;
         char buf8[8]; KeySym ks;
         int n = XLookupString(&ev->xkey, buf8, sizeof(buf8) - 1, &ks, NULL);
         buf8[n > 0 ? n : 0] = '\0';
@@ -10905,6 +16670,9 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         }
         return;
     }
+    if ((ev->type == FocusIn || ev->type == FocusOut) && g_default_input_elem)
+        kh_focus_debug_log("FOCUS %s mode=%d detail=%d armed=%s", ev->type == FocusIn ? "in" : "out", ev->xfocus.mode, ev->xfocus.detail,
+                           g_default_input_elem->target_id[0] ? g_default_input_elem->target_id : g_default_input_elem->id);      /* evidence for "armed field loses the keyboard" reports */
     if (ev->type == FocusIn || ev->type == FocusOut) {
         /* FLICKER FIX 2026-09-03 - the new "^"/"." title indicator wired an
          * unconditional redraw() onto every FocusIn/FocusOut. But a focused
@@ -10947,6 +16715,9 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         }
         g_x11_window_focused = 1;
         g_interact_disengage_sent = 0;
+        /* an armed typing field must get the keyboard back when its window regains focus (owner 2026-10-09: "not getting focus back if i click another
+         * window"): the field stays armed across a focus loss but the grab does not always survive it. Same retry arming does; cheap if already held. */
+        if (g_default_input_elem) { Window fw0 = None; int rv0 = 0; XGetInputFocus(dpy, &fw0, &rv0); if (fw0 == win || g_grab_pending) kh_grab_keyboard_retry(); }
         return;
     }
     if (ev->type == FocusOut) {
@@ -11056,6 +16827,11 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
     }
 }
 
+/* Forward declaration - set by handle_shutdown_signal() (defined later
+ * in this file, in the section just above tp_main's use of it). The
+ * default/HQ-mode loops below honor it so a SIGTERM/SIGINT breaks the
+ * event loop and runs the shared cleanup path. */
+static volatile sig_atomic_t g_shutdown_requested;
 
 static void hq_run_event_loop(Atom wm_delete, int is_popup) {
     /* headless snapshot: --dump-and-exit on any mode. Paint one real
@@ -11138,10 +16914,27 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
          * the user reported. TPMOS's own reference renderer.c polls its
          * pulse marker at 60Hz (usleep(16667)); 33ms here is the same
          * marker/dirty idea, one cheap stat() per tick, no extra file. */
-        struct timeval tv = (g_has_canvas || window_is_dock() || g_drop_highlight
-                             || kh_is_drop_target_window())
+        /* REAL FIX 2026-09-29, direct live report ("well its cause i
+         * minimized the window, but for long game sessions that needs
+         * to be chill") - g_hq_minimized was already tracked (set by
+         * MINIMIZE, cleared on restore) but never actually consulted
+         * anywhere in this loop: a minimized <canvas> window (pc-hq's
+         * board, specifically) kept polling at the SAME 16667us/60Hz
+         * canvas rate as a visible one - stat()ing canvas_raw and
+         * attempting XPutImage on a window XUnmapWindow already made
+         * invisible. Real, unconditional exemption: minimized always
+         * gets the slow 150ms idle rate, regardless of g_has_canvas/
+         * dock/drop-highlight - there's nothing to repaint. */
+        struct timeval tv = (!g_hq_minimized &&
+                             (g_has_canvas || window_is_dock() || g_drop_highlight
+                             || kh_is_drop_target_window()))
                                 ? (struct timeval){ 0, 16667 }
                                 : (struct timeval){ 0, 150000 };
+        /* Progressive tile load (sprite_cache.c): the last paint left palette tiles for later and owes one more. Do not idle the
+         * 150 ms tick first (measured: each slice cost ~0.27 s, of which ~0.15 s was this wait). Scoped to the owed repaint only:
+         * a blanket "dirty means no wait" would let windows that re-dirty every tick (hover fills) repaint at the 33 Hz floor. Bounded:
+         * every slice loads at least one tile, and spc_frame_deferred() clears with the next paint that has nothing left to defer. */
+        if (g_frame_dirty && spc_frame_deferred()) tv = (struct timeval){ 0, 0 };
         select(xfd + 1, &fds, NULL, NULL, &tv);
         /* Events that arrive during THIS select() wait are deliberately
          * left queued - they'll be the very first thing drained at the
@@ -11161,7 +16954,9 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
          * Marker-drive it: stat the live canvas_raw file and only repaint
          * when its size/mtime moved, plus a slow ~2Hz safety repaint
          * (late-appearing var, window resize, receipt swap). */
-        if (g_has_canvas && !g_quit) {
+        int canvas_only_now = 0;      /* this pass's ONLY reason to repaint is a changed canvas frame: the layout from the last redraw is still exact, redraw() can skip it */
+        if (g_has_canvas && !g_quit && !g_hq_minimized) {
+            int was_dirty = g_frame_dirty;
             static off_t  s_last_sz = -1;
             static time_t s_last_mt = 0;
             static time_t s_last_force = 0;
@@ -11172,16 +16967,161 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
                     s_last_sz = cst.st_size;
                     s_last_mt = cst.st_mtime;
                     g_frame_dirty = 1;
+                    canvas_only_now = !was_dirty;
                 }
             } else {
                 g_frame_dirty = 1;  /* no file/var yet: keep painting the dark bootstrap */
             }
             time_t nowt = time(NULL);
-            if (nowt - s_last_force >= 1) { s_last_force = nowt; g_frame_dirty = 1; }
+            /* CPU safety (hq-cpu-safety.md): this safety repaint was every second, i.e. a full layout + draw + readback (about 67 ms measured for the rpg-pet board) once a second per canvas window
+             * even when nothing changed: ~7% of a core, the idle floor of every board window. A changed canvas file, a resize, an Expose and a var reload all redraw on their own; this is only the
+             * net for a late-appearing var, so every 5 s is enough. */
+            if (nowt - s_last_force >= 5) { s_last_force = nowt; g_frame_dirty = 1; canvas_only_now = 0; }      /* the 5 s safety repaint does the full layout */
         }
-        if (g_frame_dirty && !g_quit) { g_frame_dirty = 0; redraw(); }
+        { static int s_redrawn_once = 0;
+          if (g_frame_dirty && !g_quit) { g_frame_dirty = 0; if (canvas_only_now && s_redrawn_once) g_layout_fresh = 1; redraw(); s_redrawn_once = 1; } }
+        /* Bottom of every pass. select() above returns at once when a
+         * canvas redraw queues another Expose, so its 16ms timeout
+         * never elapses and this window pegs a core. house_wait_us
+         * floors at 30ms and this call is not in an else. */
+        house_wait_us(HOUSE_WAIT_FLOOR_US);
     }
 }
+
+
+/* ============================================================
+ * BEGIN TILE MODE (real entity-window renderer), folded in verbatim
+ * from tp_desktop_window_rgb.c, 2026-09-01 (real house-standard
+ * consolidation, phase 2 - see strip_main()'s own big header comment
+ * above for the phase-1 precedent and the exact "no linkers" rule this
+ * follows: khtpm_strip_parser.c/.../tp_desktop_window_rgb.c relocated
+ * VERBATIM into this one file/binary, dispatched by argv shape, never
+ * cross-.c #include/linking).
+ *
+ * This mode's own real invocation shape is exactly <package_dir>,
+ * argc==2 - SAME argc as strip mode (<house_root>), disambiguated in
+ * the real main() below by checking for a real "#.desktop" directory
+ * under argv[1] (present only for a real house_root, never for a tile/
+ * pal's own package_dir) - see main()'s own dispatch comment.
+ *
+ * Real collisions resolved during this relocation (found via the same
+ * comm -12 static-scan + build-verify technique phase 1 used):
+ *   - main()              -> tp_main() (this mode's own entry point)
+ *   - load_override_redirect(), set_window_opacity(), the globals
+ *     g_override_redirect and g_click_two_step: BYTE-FOR-BYTE identical
+ *     to this file's own pre-existing copies (confirmed by direct
+ *     comparison) - reused as-is, tp_desktop_window_rgb.c's own
+ *     duplicate copies dropped, not renamed.
+ *   - load_theme_opacity(): NOT reused - this file's own existing
+ *     load_theme_opacity() takes no args (reads the shared global
+ *     g_house_root directly), while tp_desktop_window_rgb.c's own
+ *     version took an explicit house_root parameter. Renamed to
+ *     tp_load_theme_opacity() (kept as its own real function, same
+ *     body) rather than rewriting every call site's calling
+ *     convention - a real, deliberate, minimal-risk choice, not an
+ *     oversight.
+ *   - PATH_BUF (4352 here vs this file's own 4096): renamed to
+ *     TP_PATH_BUF throughout this block, kept at its own original
+ *     4352 value - reusing the smaller existing constant would have
+ *     silently shrunk every one of this mode's own real path buffers.
+ *   - tp_desktop_window_rgb.c's own local `char g_house_root[PATH_BUF]`
+ *     (declared inside its own main()) dropped - tp_main() now writes
+ *     directly into this file's shared global g_house_root, same as
+ *     every other mode.
+ * ============================================================ */
+/* ========================================================================
+ * 2026-08-06 FOCUS-RECOVERY — option C (user chose):
+ *   locks OFF; grabs ON; soft focus ON (this popup only).
+ * Flip any flag to experiment. Nav [N] UI + NAV_KEY file relay stay ON.
+ * ======================================================================== */
+#ifndef LIVEDESK_USE_REGISTRY_LOCK
+#define LIVEDESK_USE_REGISTRY_LOCK 1
+#endif
+#ifndef LIVEDESK_USE_POPUP_LOCK
+#define LIVEDESK_USE_POPUP_LOCK 0
+#endif
+#ifndef LIVEDESK_USE_XGRAB_POINTER
+#define LIVEDESK_USE_XGRAB_POINTER 1
+#endif
+#ifndef LIVEDESK_USE_XGRAB_KEYBOARD
+#define LIVEDESK_USE_XGRAB_KEYBOARD 1
+#endif
+/* REAL 2026-08-07, direct instruction ("make them configurable via
+ * config / .pdl file so i can easily experiment with them"): the
+ * context-menu behavior guards are now RUNTIME-configurable, read from
+ * the package's own meta.pdl by read_menu_config() below:
+ *   STATE | menu_stay_open | 1    outside/repeat clicks keep menu open
+ *   STATE | grab_pointer   | 1    pointer grab while a menu is open
+ *   STATE | grab_keyboard  | 1    keyboard grab while a menu is open
+ * menu_stay_open=1 also makes the menu NON-modal (no pointer grab), so
+ * the toolbar and other windows stay clickable while it's open - see
+ * open_context_menu()'s grab block. Missing rows keep these compile-time
+ * defaults. Edit meta.pdl and the next right-click re-reads it - no
+ * rebuild, no restart. */
+static int g_menu_stay_open = 1;
+/* REAL, NEW 2026-08-30, direct instruction ("it only needs to happen
+ * on status change... what in house architecture can be used to
+ * support this") - same real cheap-marker convention this house
+ * already uses everywhere (frame_changed.txt et al) - a single
+ * stat() per already-running tick against
+ * #.desktop/livedesk_theme_changed.txt (written by
+ * write_theme_opacity() in khtpm_core_render.c), real work
+ * (reload+reapply opacity to this entity's own window) only runs on
+ * an actual change. */
+static long g_theme_changed_cursor = 0;
+static int theme_changed_dirty(const char *house_root) {
+    char path[4352];
+    snprintf(path, sizeof(path), "%s/#.desktop/livedesk_theme_changed.txt", house_root);
+    struct stat st;
+    if (stat(path, &st) != 0) return 0;
+    /* REAL BUG FIX 2026-08-30 - same fix as khtpm_strip_parser.c's own
+     * theme_changed_dirty() - cursor starts at 0, not -1, so the
+     * marker's first-ever real append (this file usually doesn't
+     * exist yet at process startup) counts as a real change. */
+    if (st.st_size != g_theme_changed_cursor) { g_theme_changed_cursor = st.st_size; return 1; }
+    return 0;
+}
+
+/* REAL, NEW 2026-08-30, found live: an entity nobody is interacting
+ * with never sets need_redraw, so the whole draw block (later in the
+ * loop, gated `if (!need_redraw) continue;`) never runs - meaning a
+ * desktop-wide camera pan/tilt/mode CHANGE, written by cursword alone,
+ * was silently invisible on every OTHER idle entity until something
+ * else happened to poke it. Same real cheap-marker convention as
+ * theme_changed_dirty() just above (one stat() per already-running
+ * idle tick, real work only on an actual change) - cursword's own
+ * camera writers (below) touch this marker; every entity's own idle
+ * tick checks it and sets need_redraw itself when it moves. */
+static long g_camera_changed_cursor = 0;
+static int camera_changed_dirty(const char *house_root) {
+    char path[4352];
+    snprintf(path, sizeof(path), "%s/#.desktop/desktop_camera_changed.txt", house_root);
+    struct stat st;
+    if (stat(path, &st) != 0) return 0;
+    if (st.st_size != g_camera_changed_cursor) { g_camera_changed_cursor = st.st_size; return 1; }
+    return 0;
+}
+static void bump_camera_changed(const char *house_root) {
+    char path[4352];
+    snprintf(path, sizeof(path), "%s/#.desktop/desktop_camera_changed.txt", house_root);
+    FILE *f = fopen(path, "a");
+    if (f) { fputc('.', f); fclose(f); }
+}
+
+/* REAL, NEW 2026-08-30, direct instruction ("we actually want to have
+ * a .pdl file that decides how to render emoji sprits in top down.
+ * (from top or front as usual) lets view from front for now but later
+ * will change when doing more camera stuff") - a real, live-editable
+ * `emoji_sprite_view` key in this same shared hq_ui.pdl (same real
+ * home as click_two_step/cursword_move_mode - a house-wide UI toggle,
+ * not buried in cursword's own pal-scoped config). "front" (default)
+ * is a straight-on yaw=0 camera - the classic real "topdown map, but
+ * sprites/objects render front-facing" convention most real top-down
+ * games actually use, and directly answers the earlier live report
+ * that the previous fixed yaw=45 diagonal corner view looked "melted"/
+ * unreasonable. "top" is the original diagonal corner view, kept as a
+ * real, named alternative for later camera work, not deleted. */
+static int g_emoji_sprite_view_top = 0; /* 0 = front (default), 1 = top */
 
 
 /* REAL, NEW 2026-09-04, direct live request ("single click vs double
@@ -11199,7 +17139,7 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
  * (g_click_two_step updated in place) and any future launch that
  * reads the file fresh - does NOT live-propagate to other already-
  * open windows (that would need the same respawn-all-processes
- * mechanism ktb_zorder_op.+x (ktb_zorder_op.c) uses for override_redirect;
+ * mechanism ktb_toggle_zorder_respawn() uses for override_redirect;
  * deliberately not built here, scope kept to "settable at all"). */
 /* REAL FIX 2026-09-10 (direct instruction: "diamond standard isn't
  * mtime, its fsize by appending to a marker file... can u find and do"
@@ -11246,6 +17186,125 @@ static void desktop_toggle_click_two_step(const char *house_root) {
     hq_ui_pdl_touch_marker(house_root);
 }
 
+/* ---- UI sound settings (BOOK 19.audio/UI-SOUNDS-AND-STARTUP-DESIGN.md) ---- */
+/* value of key=... in hq_ui.pdl; 1 if present */
+static int hq_ui_read_key(const char *house_root, const char *key, char *out, size_t n) {
+    char path[PATH_BUF], line[512];
+    snprintf(path, sizeof(path), "%s/#.desktop/hq_ui.pdl", house_root);
+    FILE *f = fopen(path, "r");
+    size_t kl = strlen(key);
+    int found = 0;
+    if (!f) return 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, key, kl) == 0 && line[kl] == '=') {
+            line[strcspn(line, "\r\n")] = 0;
+            snprintf(out, n, "%s", line + kl + 1);
+            found = 1;
+        }
+    }
+    fclose(f);
+    return found;
+}
+/* replace (or append) one key=value line, keeping every other byte of the file as it is */
+static void hq_ui_write_key(const char *house_root, const char *key, const char *val) {
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/hq_ui.pdl", house_root);
+    FILE *f = fopen(path, "rb");
+    char *buf = NULL;
+    long len = 0;
+    if (f) {
+        fseek(f, 0, SEEK_END);
+        len = ftell(f);
+        fseek(f, 0, SEEK_SET);
+        if (len < 0 || len > 1048576) { fclose(f); return; }
+        buf = malloc((size_t)len + 1);
+        if (!buf || fread(buf, 1, (size_t)len, f) != (size_t)len) { free(buf); fclose(f); return; }
+        buf[len] = 0;
+        fclose(f);
+    }
+    FILE *wf = fopen(path, "wb");
+    if (!wf) { free(buf); return; }
+    size_t kl = strlen(key);
+    int replaced = 0;
+    for (char *p = buf; p && *p; ) {
+        char *nl = strchr(p, '\n');
+        size_t ll = nl ? (size_t)(nl - p) + 1 : strlen(p);
+        if (!replaced && strncmp(p, key, kl) == 0 && p[kl] == '=') {
+            fprintf(wf, "%s=%s\n", key, val);
+            replaced = 1;
+        } else {
+            fwrite(p, 1, ll, wf);
+        }
+        p += ll;
+    }
+    if (!replaced) {
+        if (len > 0 && buf[len - 1] != '\n') fputc('\n', wf);
+        fprintf(wf, "%s=%s\n", key, val);
+    }
+    fclose(wf);
+    free(buf);
+}
+static int hq_ui_read_int(const char *house_root, const char *key, int dflt) {
+    char v[64], *e;
+    if (!hq_ui_read_key(house_root, key, v, sizeof(v))) return dflt;
+    long n = strtol(v, &e, 10);
+    return (*v && !*e) ? (int)n : dflt;
+}
+static void desktop_sound_action(const char *house_root, const char *action) {
+    char v[64];
+    if (strcmp(action, "SOUND_VOL_MINUS") == 0 || strcmp(action, "SOUND_VOL_PLUS") == 0) {
+        int n = hq_ui_read_int(house_root, "sound_volume", 40) + (strcmp(action, "SOUND_VOL_PLUS") == 0 ? 10 : -10);
+        if (n < 0) n = 0;
+        if (n > 100) n = 100;
+        snprintf(v, sizeof(v), "%d", n);
+        hq_ui_write_key(house_root, "sound_volume", v);
+    } else if (strcmp(action, "SOUND_TOGGLE") == 0) {
+        g_sound_enabled = !hq_ui_read_int(house_root, "sound_enabled", 1);
+        hq_ui_write_key(house_root, "sound_enabled", g_sound_enabled ? "1" : "0");
+    } else if (strcmp(action, "SOUND_UI_TOGGLE") == 0) {
+        g_sound_ui = !hq_ui_read_int(house_root, "sound_ui", 1);
+        hq_ui_write_key(house_root, "sound_ui", g_sound_ui ? "1" : "0");
+    } else if (strcmp(action, "SOUND_STARTUP_TOGGLE") == 0) {
+        hq_ui_write_key(house_root, "sound_startup", hq_ui_read_int(house_root, "sound_startup", 1) ? "0" : "1");
+    } else if (strcmp(action, "SOUND_THEME_DEMO") == 0) {
+        /* clicking the "Sound theme: ..." row itself previews the CURRENT theme (no change) */
+        ui_cue_ex("theme_demo", 1);
+        g_skip_activate_cue = 1;
+        return;
+    } else if (strcmp(action, "SOUND_THEME_NEXT") == 0 || strcmp(action, "SOUND_THEME_PREV") == 0) {
+        char pdl[PATH_BUF], line[512], ids[16][48];
+        int n = 0;
+        snprintf(pdl, sizeof(pdl), "%s/&.widgits/ui-sounds/ui_sounds.pdl", house_root);
+        FILE *f = fopen(pdl, "r");
+        if (!f) return;
+        while (n < 16 && fgets(line, sizeof(line), f)) {
+            if (strncmp(line, "THEME", 5) != 0) continue;
+            char *a = strchr(line, '|');
+            if (!a) continue;
+            a++;
+            while (*a == ' ') a++;
+            size_t l = strcspn(a, " |\r\n");
+            if (l == 0 || l >= sizeof(ids[0])) continue;
+            memcpy(ids[n], a, l);
+            ids[n][l] = 0;
+            n++;
+        }
+        fclose(f);
+        if (n == 0) return;
+        char cur[64] = "";
+        int ci = 0;
+        hq_ui_read_key(house_root, "sound_theme", cur, sizeof(cur));
+        for (int i = 0; i < n; i++) if (strcmp(ids[i], cur) == 0) ci = i;
+        ci = (ci + (strcmp(action, "SOUND_THEME_NEXT") == 0 ? 1 : n - 1)) % n;
+        hq_ui_write_key(house_root, "sound_theme", ids[ci]);
+        ui_cue_ex("theme_demo", 1);      /* the demo of the NEW theme (the key above is written first, so the player reads it); replaces the plain activate blip for this click */
+        g_skip_activate_cue = 1;
+    } else {
+        return;
+    }
+    hq_ui_pdl_touch_marker(house_root);
+}
+
 /* Rewrite hq_ui.pdl's font_scale row in place (same shape as
  * desktop_toggle_click_two_step). pct is 75..200; stored as a decimal
  * multiplier. Updates g_ui_scale_pct in this process; other open
@@ -11271,8 +17330,8 @@ static void desktop_set_font_scale(const char *house_root, int pct) {
     for (int i = 0; i < n; i++) fputs(lines[i], wf);
     if (!replaced) fprintf(wf, "font_scale=%.2f\n", pct / 100.0);
     fclose(wf);
-    g_ui_user_pct = pct;
-    kh_ui_apply_scale();
+    g_ui_scale_pct = pct;
+    g_css_ui_pct = pct;
     hq_ui_pdl_touch_marker(house_root);
 }
 
@@ -11299,6 +17358,163 @@ static void desktop_set_font_family(const char *house_root, const char *name) {
     hq_ui_pdl_touch_marker(house_root);
 }
 
+/* bar_skin=<id> in hq_ui.pdl: same read-modify-write as desktop_set_font_family. Empty id = skins off. */
+static void desktop_set_bar_skin(const char *house_root, const char *id) {
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/hq_ui.pdl", house_root);
+    char lines[128][256];
+    int n = 0;
+    FILE *f = fopen(path, "r");
+    if (f) { while (n < 128 && fgets(lines[n], sizeof(lines[n]), f)) n++; fclose(f); }
+    int replaced = 0;
+    for (int i = 0; i < n; i++) {
+        if (strncmp(lines[i], "bar_skin=", 9) == 0) {
+            snprintf(lines[i], sizeof(lines[i]), "bar_skin=%s\n", id);
+            replaced = 1;
+        }
+    }
+    FILE *wf = fopen(path, "w");
+    if (!wf) return;
+    for (int i = 0; i < n; i++) fputs(lines[i], wf);
+    if (!replaced) fprintf(wf, "bar_skin=%s\n", id);
+    fclose(wf);
+    desktop_load_click_two_step(house_root); /* re-reads hq_ui.pdl (restores font_family) and calls kh_bar_skin_load */
+    reload_font_ui();
+    hq_ui_pdl_touch_marker(house_root);
+    {   /* the Livedesk app icon is drawn from the same skin tiles: redraw it (debounced, same helper as a theme change) */
+        char helper[PATH_BUF], cmd[PATH_BUF * 2];
+        snprintf(helper, sizeof(helper), "%s/$.crypts/livedesk-icon-refresh.sh", house_root);
+        if (access(helper, F_OK) == 0) {
+            snprintf(cmd, sizeof(cmd), "sh '%s' debounce </dev/null >/dev/null 2>&1 &", helper);
+            int rc = system(cmd); (void)rc;
+        }
+    }
+}
+
+/* BAR_SKIN_NEXT / BAR_SKIN_PREV: cycle off -> each SKIN row of bar_skins.pdl -> off. */
+static void desktop_cycle_bar_skin(const char *house_root, int dir) {
+    char ids[24][48]; int n = 0;
+    snprintf(ids[n++], 48, "%s", "");
+    char path[PATH_BUF], line[1200];
+    snprintf(path, sizeof(path), "%s/&.widgits/taskbar-settings/bar_skins.pdl", house_root);
+    FILE *f = fopen(path, "r");
+    if (f) {
+        while (n < 24 && fgets(line, sizeof(line), f)) {
+            if (strncmp(line, "SKIN", 4) != 0) continue;
+            char *a = strchr(line, '|'); if (!a) continue;
+            a++; while (*a == ' ') a++;
+            char *b = strchr(a, '|'); if (!b) continue;
+            *b = '\0';
+            size_t l = strlen(a); while (l > 0 && a[l - 1] == ' ') a[--l] = '\0';
+            snprintf(ids[n++], 48, "%s", a);
+        }
+        fclose(f);
+    }
+    int cur = 0;
+    for (int i = 0; i < n; i++) if (strcmp(ids[i], g_bar_skin_id) == 0) { cur = i; break; }
+    cur = (cur + (dir > 0 ? 1 : n - 1)) % n;
+    desktop_set_bar_skin(house_root, ids[cur]);
+}
+
+static void desktop_load_click_two_step(const char *house_root) {
+    char path[4352]; /* matches this file's own later TP_PATH_BUF (not yet declared at this point) */
+    snprintf(path, sizeof(path), "%s/#.desktop/hq_ui.pdl", house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char line[128];
+    g_dropdown_max_rows = 0;   /* key removed from the pdl = back to screen-limited */
+    g_show_pointer = 0;
+    g_sbar_track = -1;         /* key removed = auto */
+    while (fgets(line, sizeof(line), f)) {
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        char *val = eq + 1;
+        char *nl = strchr(val, '\n');
+        if (nl) *nl = '\0';
+        if (strcmp(line, "click_two_step") == 0) g_click_two_step = atoi(val) != 0;
+        else if (strcmp(line, "sbar_track") == 0) {
+            if (strcmp(val, "1") == 0 || strcmp(val, "on") == 0) g_sbar_track = 1;
+            else if (strcmp(val, "0") == 0 || strcmp(val, "off") == 0) g_sbar_track = 0;
+            else g_sbar_track = -1; /* auto */
+        }
+        else if (strcmp(line, "sound_enabled") == 0) g_sound_enabled = atoi(val) != 0;
+        else if (strcmp(line, "sound_ui") == 0) g_sound_ui = atoi(val) != 0;
+        else if (strcmp(line, "sound_relay") == 0) g_sound_relay = atoi(val) != 0;
+        else if (strcmp(line, "dropdown_max_rows") == 0) g_dropdown_max_rows = atoi(val) >= 3 ? atoi(val) : 0;
+        else if (strcmp(line, "show_pointer") == 0) g_show_pointer = atoi(val) > 0;
+        /* 2026-09-11, CHTPM-INCREMENTAL-REPARSE-DESIGN.md - runtime
+         * toggle for the incremental reparse path, OFF (0) unless this
+         * key is present and non-zero. A real PDL key, not a
+         * recompile, so the design doc's mandatory dock-first rollout
+         * order can be tested window by window (this house-wide
+         * setting is read by every khtpm_core_render.c process, same
+         * as click_two_step) without rebuilding between steps. */
+        else if (strcmp(line, "incremental_reparse") == 0) g_use_incremental_reparse = atoi(val) != 0;
+        else if (strcmp(line, "close_combo") == 0) {
+            snprintf(g_close_combo, sizeof(g_close_combo), "%s", val);
+            for (char *p = g_close_combo; *p; p++) if (*p >= 'A' && *p <= 'Z') *p += 32;
+        }
+        else if (strcmp(line, "win_top_y") == 0) {
+            g_win_top_y = atoi(val);
+            if (g_win_top_y < 0) g_win_top_y = 0;
+            if (g_win_top_y > 400) g_win_top_y = 400;
+        }
+        else if (strcmp(line, "emoji_sprite_view") == 0) g_emoji_sprite_view_top = (strcmp(val, "top") == 0);
+        else if (strcmp(line, "font_scale") == 0) {
+            int p = (int)(atof(val) * 100.0 + 0.5);
+            if (p < 50) p = 50;      /* the hq_ui.pdl comment's own 0.5-3.0 range */
+            if (p > 300) p = 300;
+            g_ui_user_pct = p;       /* font_scale is one factor of two (see kh_ui_apply_scale) */
+            kh_ui_apply_scale();
+        }
+        else if (strcmp(line, "ui_scale") == 0) {
+            g_ui_override_pct = (int)(atof(val) * 100.0 + 0.5);
+            kh_ui_apply_scale();
+        }
+        else if (strcmp(line, "ui_ref_width") == 0 && atoi(val) > 0) {
+            g_ui_ref_w = atoi(val);
+            kh_ui_apply_scale();
+        }
+        else if (strcmp(line, "ui_ref_height") == 0 && atoi(val) > 0) {
+            g_ui_ref_h = atoi(val);
+            kh_ui_apply_scale();
+        }
+        else if (strcmp(line, "font_family") == 0 && val[0]) {
+            snprintf(g_ui_font_family, sizeof(g_ui_font_family), "%s", val);
+        }
+        /* REAL FIX 2026-09-24, direct correction ("the window size fix
+         * didn't work... can we just read a size from .pdl instead of
+         * hardcoding?") - see kh_default_win_w()/h()'s own header
+         * comment. 0 (absent) keeps the percentage-of-screen fallback. */
+        else if (strcmp(line, "default_win_w") == 0) g_default_win_w = atoi(val);
+        else if (strcmp(line, "default_win_h") == 0) g_default_win_h = atoi(val);
+        else if (strcmp(line, "pager_btn_w") == 0) {
+            int v = atoi(val);
+            if (v > 0) g_pager_btn_w = v;
+        }
+        else if (strcmp(line, "pager_btn_gap") == 0) {
+            /* REAL, NEW 2026-09-29, direct live report ("can it go
+             * negative, it did move but its still too far away") - most
+             * of the "-"/"+" boxes' real apparent width is each item's
+             * own "[ ]NN. " nav-badge reservation (aw), not this gap;
+             * pulling gap negative overlaps that dead padding, not the
+             * glyphs themselves, which is exactly what's wanted here.
+             * Floored at -aw (scaled g_pager_btn_w) so plus can't be
+             * pushed fully behind/past minus's own left edge. */
+            int v = atoi(val);
+            int floor = -g_pager_btn_w;
+            if (v < floor) v = floor;
+            g_pager_btn_gap = v;
+        }
+        else if (strcmp(line, "pager_cell_w") == 0) {
+            int v = atoi(val);
+            if (v > 0) g_pager_cell_w = v;
+        }
+    }
+    fclose(f);
+    kh_bar_skin_load(house_root); /* bar_skin= (RPG Maker tile bars), see khtpm_draw_core.c */
+}
 
 /* Reopen font_ui at the current UI scale. font_ui is the shared chrome/
  * title/dock/tab font (drawn directly, not via font_for()), loaded once
@@ -11316,40 +17532,3312 @@ static void reload_font_ui(void) {
     }
     if (nf) { font_ui = nf; if (old && old != nf) XftFontClose(dpy, old); }
 }
+static int g_grab_pointer = LIVEDESK_USE_XGRAB_POINTER;
+static int g_grab_keyboard = LIVEDESK_USE_XGRAB_KEYBOARD;
+/* Soft focus fallback (option C 2026-08-06): set input focus on THIS
+ * popup only — not a house-wide raise-fight across entity tiles.
+ * Used on open + header click so keys still work if grab fails. */
+#ifndef LIVEDESK_POPUP_SOFT_FOCUS
+#define LIVEDESK_POPUP_SOFT_FOCUS 1
+#endif
 
-/* HQ-only hq_ui.pdl keys, handed to kh_ui_pdl_load() as its `extra` hook. */
-static int hq_ui_pdl_extra(const char *line, const char *val) {
-    if (0) {}
-        /* 2026-09-11, CHTPM-INCREMENTAL-REPARSE-DESIGN.md - runtime
-         * toggle for the incremental reparse path, OFF (0) unless this
-         * key is present and non-zero. A real PDL key, not a
-         * recompile, so the design doc's mandatory dock-first rollout
-         * order can be tested window by window (this house-wide
-         * setting is read by every khtpm_core_render.c process, same
-         * as click_two_step) without rebuilding between steps. */
-    else if (strcmp(line, "incremental_reparse") == 0) g_use_incremental_reparse = atoi(val) != 0;
+/* REAL FIX 2026-08-05, direct instruction (MUCHI_RANCHER's own real
+ * monsters need a 2x2-desktop-grid-cell footprint - "these monsters
+ * should take up 4 tiles instead of the previous 1 tile"): WIN_PX was
+ * a compile-time #define, meaning every desktop entity was hardcoded
+ * to the exact same 64px size. Converted to a real runtime variable,
+ * set once early in main() from a real, optional "footprint_tiles"
+ * STATE row in the package's own meta.pdl (same real SECTION|KEY|VALUE
+ * parse convention every other real field there already uses) -
+ * defaults to 1 (this exact same 64px value) when absent, so every
+ * existing pet/asa/ava package is completely unaffected. Every one of
+ * this file's own real call sites below still just reads "WIN_PX" -
+ * only its OWN declaration changed, not the 9 real places it's used. */
+static int WIN_PX = 64;
+/* REAL, NEW 2026-09-14 - this entity's own real, declared window-
+ * stacking priority (read_z_priority()'s own header comment for the
+ * full story - a real, general per-entity .pdl field, not a cursword-
+ * only hack). 0 = default, never self-raises; >0 = periodically self-
+ * raises in hq_idle_tick() so it stays visually on top of every
+ * default-priority sibling. */
+static int g_z_priority = 0;
+#define POLL_INTERVAL_USEC 300000
+#define TP_PATH_BUF 4352
+/* REAL FIX 2026-08-04, direct instruction ("desk has a grid... egg-pets
+ * snap to grid... make sure windows/procs are killed and don't render
+ * more than 30fps, cpu is getting hot"): same GRID_CELL_PX egg_window.c
+ * uses (01.muchi-pals-🥚️-13.01/system/egg_window.c) - tile stamps should
+ * snap to the SAME desktop grid egg-pals already use, not a separate
+ * one.
+ *
+ * REAL FIX 2026-08-27 (TILE-SYSTEM-DESIGN.md §0a, direct instruction:
+ * "this size should be set/read from a .pdl which can be changed"):
+ * converted from a compile-time #define to a real runtime variable, set
+ * once early in main() from an optional "GRID | cell_px | N" row in
+ * #.desktop/desk_grid.pdl (see read_grid_cell_px() below) - same real
+ * "compile-time constant -> runtime variable read from a real file,
+ * safe default preserves existing behavior" pattern this file's own
+ * WIN_PX/footprint_tiles conversion already established above. Defaults
+ * to 80 (this file's own original hardcoded value) when the file/row is
+ * absent, so every existing desktop is completely unaffected until
+ * someone actually writes a real desk_grid.pdl. */
+static int GRID_CELL_PX = 80;
+#define MAX_FPS 30
+#define MIN_FRAME_USEC (1000000 / MAX_FPS)
 
-        else if (strcmp(line, "close_combo") == 0) {
-            snprintf(g_close_combo, sizeof(g_close_combo), "%s", val);
-            for (char *p = g_close_combo; *p; p++) if (*p >= 'A' && *p <= 'Z') *p += 32;
+/* REAL, NEW 2026-08-30 (CURSWORD-DESKTOP-3D-AND-PIECECRAFT-INSCENE-
+ * DESKS-DESIGN.md §3a/§9/§10, direct instruction confirmed across
+ * several rounds of Q&A - see that doc's own real decision record
+ * before touching any of this) - real arm-on-click for cursword
+ * specifically, NOT every desktop entity: a plain click (not a drag)
+ * arms it, showing a real glowing halo, same real visible-state
+ * principle as this house's other "armed" conventions
+ * (rmmv_armed.txt/.pal-hint-armed). This is step 1 of that doc's own
+ * scoped rollout (arm+halo only) - arrow-key movement, click-to-place,
+ * and the 2D/3D camera switch are explicitly deferred to a later pass,
+ * per the doc's own §8/§10 sequencing.
+ * REAL FIX 2026-09-04 (RENDERER-MODULARITY-AND-PERF-AUDIT.md §1.1) -
+ * set from a data-driven "STATE | log_mode | 1" row in the entity's
+ * own meta.pdl now (read_log_mode()), not a hardcoded
+ * `basename(package_dir) == "cursword"` identity check - the exact
+ * project-name-in-shared-renderer pattern CENTROID_GOLD_STD.md rule 7
+ * forbids for top-level modes, just nested inside tp_main() instead
+ * of main(). The taller "log" window / arm-on-click behavior this
+ * flag gates is unchanged and still lives inline here (that's the
+ * larger, deferred tp_main()-extraction work in the same audit doc's
+ * Part 3) - only HOW the flag gets set is now generic; any entity can
+ * opt into this variant via its own meta.pdl, not just cursword. */
+static int g_is_cursword = 0;
+static int g_cursword_armed = 0;
+
+/* Confirmed default (§9 item 1, confirmed as-is in §10): 5px movement
+ * AND under 300ms between ButtonPress and ButtonRelease counts as a
+ * real click (arm), not a drag. */
+#define CURSWORD_CLICK_MAX_PX 5
+/* REAL FIX 2026-08-30, direct live report ("clicking it with mouse
+ * moves it to fast can it wait a bit longer?") - 300ms was too tight
+ * for a real, physical mouse click (press+release), misclassifying it
+ * as a drag (moving cursword) instead of a real click (arming it).
+ * Raised to 600ms - still well under "held down and dragged" territory
+ * (CURSWORD_CLICK_MAX_PX's own 5px cap still guards against an actual
+ * drag being misread as a click, this only loosens the TIME side). */
+#define CURSWORD_CLICK_MAX_MS 600
+
+/* Real, house-standard "small state file under #.desktop/" convention
+ * (§9 item 5's own cited precedent, rmmv_armed.txt) - the one real,
+ * visible-elsewhere signal for "is cursword currently armed right
+ * now," same shape khtpm_core_render.c's own
+ * pchq_is_interact_on()/etc. already use for cross-process real state. */
+static void cursword_write_armed(const char *house_root, int armed) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/cursword_armed.txt", house_root);
+    FILE *f = fopen(path, "w");
+    if (f) { fprintf(f, "%d\n", armed ? 1 : 0); fclose(f); }
+}
+
+/* REAL, NEW 2026-08-30, direct instruction ("i still dont have arrow
+ * control. would it help if we did a text display under cursword with
+ * pressed key history?"): a real, live-visible readout of the last
+ * few keys this window's own event loop actually received while armed
+ * - the direct, fastest way to tell "key never reached this window at
+ * all" apart from "key reached it but the move logic didn't fire,"
+ * without any indirect file/log inspection. Extends the window taller
+ * by CURSWORD_LOG_H (only while armed - see cursword_update_shape()'s
+ * own real shape-mask union for the matching visible-region rectangle)
+ * and draws the last CURSWORD_LOG_N short labels on one line via the
+ * existing popup fontset (load_popup_fontset(), already loaded
+ * unconditionally in main() - not new state). */
+/* REAL, NEW 2026-08-30, direct instruction ("can we do another debug
+ * below sword, that shows camera angle?") - grown from 20 to 38 to
+ * fit a real second line (the existing key-log line, plus a new
+ * camera pitch/tilt readout right below it), then to 56 (direct
+ * instruction, 2026-08-31: "zx cy aren't changing z level... can u
+ * add another debug row for cursword that show xyz position") for a
+ * real third line - see the real draw site near the end of the main
+ * render block for what actually gets printed on each line. */
+#define CURSWORD_LOG_H 56
+#define CURSWORD_LOG_N 5
+/* REAL, NEW 2026-08-31, direct live report ("its too far off the
+ * label 2 read, widen label for text?") - the debug strip's own
+ * visible-region rectangle and backing pixmap were always exactly
+ * WIN_PX (64px) wide, same as the sprite square above it, so the
+ * posline/camline/logline text (up to ~30 chars) ran straight off
+ * the right edge of the strip's own clip region and got silently
+ * clipped by the window shape - not a font/color bug, a real width
+ * bug. Strip-only width, wider than WIN_PX; every WIN_PX x WIN_PX
+ * square (sprite mask, disc mask, halo ring) is completely
+ * unaffected - only the strip's own mask/pixmap/window-width/present-
+ * width below use this. */
+#define CURSWORD_LOG_W 220
+static char g_cursword_log[CURSWORD_LOG_N][12];
+static int g_cursword_log_n = 0;
+static void cursword_log_key(const char *label) {
+    if (g_cursword_log_n < CURSWORD_LOG_N) {
+        snprintf(g_cursword_log[g_cursword_log_n], sizeof(g_cursword_log[0]), "%s", label);
+        g_cursword_log_n++;
+    } else {
+        for (int i = 1; i < CURSWORD_LOG_N; i++)
+            snprintf(g_cursword_log[i - 1], sizeof(g_cursword_log[0]), "%s", g_cursword_log[i]);
+        snprintf(g_cursword_log[CURSWORD_LOG_N - 1], sizeof(g_cursword_log[0]), "%s", label);
+    }
+}
+
+/* REAL, NEW 2026-08-30, step 2 of the design doc's own §8/§10
+ * sequencing (arrow-key movement + click-to-place, both real code,
+ * house-wide PDL toggle decides which is ACTIVE while armed - direct
+ * instruction: "we could add it in a pdl as optionally changeable
+ * till we figure out what actually works best in practice"). Same
+ * real home as click_two_step/opacity/cursword_move_mode itself -
+ * #.desktop/hq_ui.pdl, loaded once at startup, same shape every other
+ * real loader in this house uses. 0 = click_place (default), 1 =
+ * arrow_only. Arrow-key nudge is real, always-on baseline movement in
+ * EITHER mode (§3a's own core spec never made arrows conditional) -
+ * this toggle only decides whether click-to-place is ALSO active. */
+static int g_cursword_click_place = 1;
+static void cursword_load_move_mode(const char *house_root) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/hq_ui.pdl", house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char line[256];
+    while (fgets(line, sizeof(line), f)) {
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        char *val = eq + 1;
+        val[strcspn(val, "\r\n")] = '\0';
+        if (strcmp(line, "cursword_move_mode") == 0)
+            g_cursword_click_place = (strcmp(val, "arrow_only") != 0);
+    }
+    fclose(f);
+}
+
+/* Real, one-shot "waiting for the placement click" state - set right
+ * after a successful real XGrabPointer on arm (click_place mode only),
+ * cleared on the next real ButtonPress (the placement click itself) or
+ * on Escape (real abort/disarm, must also ungrab). */
+static int g_cursword_awaiting_place = 0;
+
+/* REAL FIX 2026-08-05, direct instruction ("this is where we will
+ * refactor the xwindow to be chtpm/master ledger compliant" -
+ * MUCHI_RANCHER's own work item 2, see MUCHI_RANCHER_DESIGN.md §5 and
+ * TILE_PICKER_DESIGN.md §10's own 3-step parity plan): every other
+ * CHTPM app in this house gets a real, plain-text history file
+ * (auditability) and a real file an external writer - human, script,
+ * or AI - can inject a command into, that this window's own event
+ * loop actually polls (AI-injection power). Raw override_redirect
+ * windows like this one had NEITHER until now. Scoped per-package
+ * (own history.txt/interact_relay.txt inside package_dir, not a
+ * shared house-wide file like pieces/keyboard/history.txt - this
+ * window only ever represents ONE entity, so its own real audit trail
+ * belongs right next to that entity's own other real state). */
+static char g_history_path[TP_PATH_BUF];
+static char g_relay_path[TP_PATH_BUF];
+
+/* Stage 2c PROOF (2026-08-16, direct instruction: "we wanna wire that
+ * new context to toolbar and right clik entity and get rid of legacy,
+ * so i can check it") - ONE-ENTITY test, see local-2do-15.txt's own
+ * entity-context-menu entry. Real integration point: every one of this
+ * file's ~20 open_context_menu() call sites already funnels through
+ * that ONE function - rather than touch all of them (real risk, this
+ * popup engine is deeply coupled to lock/lifecycle bookkeeping every
+ * caller assumes), open_context_menu() itself now HIDES the legacy
+ * popup (XUnmapWindow, right after its own real creation/lock/grab
+ * logic runs completely unchanged) and launches the new khtpm .chtpm-
+ * based renderer as the VISIBLE replacement, only when this entity's
+ * own <package_dir>/menu.chtpm exists. Every entity without a
+ * menu.chtpm keeps the exact original behavior, zero risk. */
+static int g_use_khtpm_menu = 0;
+static char g_khtpm_menu_pkg_dir[TP_PATH_BUF] = "";
+static char g_khtpm_menu_house_root[TP_PATH_BUF] = "";
+static pid_t g_khtpm_menu_pid = -1;
+
+static void launch_khtpm_menu(int px, int py) {
+    /* kill-then-relaunch, same real single-instance convention every
+     * khtpm app's own button.sh already uses - a page-nav GOTO could
+     * call open_context_menu() again while a prior instance is still
+     * up (real for objects.pdl-style multi-page menus, not exercised
+     * by ava's own single-page menu.chtpm yet, but correct to guard
+     * for now rather than after it's hit live). */
+    if (g_khtpm_menu_pid > 0) {
+        kill(g_khtpm_menu_pid, SIGTERM);
+        waitpid(g_khtpm_menu_pid, NULL, WNOHANG);
+        g_khtpm_menu_pid = -1;
+    }
+    char bin_path[TP_PATH_BUF];
+    snprintf(bin_path, sizeof(bin_path), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_khtpm_menu_house_root);
+    /* REAL Stage 5 step 3/4 (2026-08-16, khtpm-merge-how2.md §5d.3) -
+     * real, unified <house_root> <chtpm_path> [x] [y] contract (was
+     * <package_dir> <house_root> [x] [y]) - khtpm_core_render's
+     * own main() now derives package_dir from dirname(chtpm_path)
+     * itself, so this caller just needs to build the real chtpm path
+     * once instead of passing the bare dir. */
+    char chtpm_path[TP_PATH_BUF];
+    snprintf(chtpm_path, sizeof(chtpm_path), "%s/menu.chtpm", g_khtpm_menu_pkg_dir);
+    char px_str[16], py_str[16];
+    snprintf(px_str, sizeof(px_str), "%d", px);
+    snprintf(py_str, sizeof(py_str), "%d", py);
+#ifndef _WIN32
+    pid_t pid = fork();
+    if (pid == 0) {
+        execl(bin_path, bin_path, g_khtpm_menu_house_root, chtpm_path, px_str, py_str, (char *)NULL);
+        _exit(1);
+    } else if (pid > 0) {
+        g_khtpm_menu_pid = pid;
+    }
+#else
+    (void)bin_path;
+    (void)chtpm_path;
+    (void)px_str;
+    (void)py_str;
+    /* Entity-menu CHTPM renderer is a later Win pass; keep legacy popup. */
+    g_khtpm_menu_pid = -1;
+#endif
+}
+
+static void append_history(const char *fmt, ...) {
+    FILE *f = fopen(g_history_path, "a");
+    if (!f) return;
+    time_t t = time(NULL);
+    struct tm tmv;
+    localtime_r(&t, &tmv);
+    char ts[32];
+    strftime(ts, sizeof(ts), "%Y-%m-%d %H:%M:%S", &tmv);
+    fprintf(f, "[%s] ", ts);
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(f, fmt, ap);
+    va_end(ap);
+    fprintf(f, "\n");
+    fclose(f);
+}
+
+/* Real, generic method dispatch - same three real cases the live
+ * click-handling ButtonPress branch already handles (CLOSE/void/real
+ * command), factored out here so interact_relay.txt injection (below,
+ * in main()'s own poll loop) can dispatch a method exactly the same
+ * way a real click does. OPEN_USER is deliberately NOT handled here -
+ * it needs live popup-position context only the real click site has;
+ * a relay-injected OPEN_USER is a real, small future gap, not silently
+ * faked here. */
+static void dispatch_action(const char *action, const char *package_dir, const char *house_root, int *running_ptr) {
+    /* Real bug fix (2026-08-11, direct live report: "clicking enter on
+     * book menu doesn't work but mouse click does" — turned out to be
+     * about "Read" specifically, not "Dir"). This function used to only
+     * ever pass ONE argument (package_dir) to the command — but the
+     * mouse ButtonPress handler's own separate, DUPLICATED inline copy
+     * of this same dispatch logic (added 2026-08-10, "REAL FIX 2026-08-10
+     * ... pass it as a real second argument") passes TWO (package_dir,
+     * house_root). Any METHOD line updated to rely on the second argument
+     * (e.g. book-stack's real "Read" — `sh -c 'H="$1" && ... exec
+     * "$H/.../prisc+x" ...'`) worked via mouse (real click path) but
+     * silently failed via Enter/RUN_METHOD/ACTIVATE_NAV (all funnel
+     * through this ONE function) — $1/$H came up empty, the exec target
+     * became a malformed path, sh -c's own exec failed, stderr redirected
+     * to /dev/null, zero visible symptom beyond "nothing happened".
+     * Fixed: this function now ALWAYS passes both arguments, matching the
+     * mouse handler's own (already-correct) convention — the single
+     * source of truth for the calling contract, instead of two
+     * independently-diverging copies. Every METHOD line's script must
+     * tolerate BOTH being present regardless of trigger path now (already
+     * true for "Read" and, after the sibling fix wrapping bare system
+     * binaries like "Dir" in `sh -c 'exec CMD "$0"'`, true for those too —
+     * a bare command that ONLY reads argv[1] and ignores extras, like
+     * xdg-open, needs that wrapper; a real script using $0/$1 already
+     * works either way). */
+    if (strcmp(action, "CLOSE") == 0) {
+        *running_ptr = 0;
+    } else if (strcmp(action, "void") == 0) {
+        /* intentional no-op */
+    } else if (strcmp(action, "OPEN_USER") == 0) {
+        /* not supported via relay injection - see comment above */
+    } else {
+#ifdef _WIN32
+        /* Do not system() bash. Dir → Explorer. Read → prisc+x.exe + event.pal
+         * (Choose-Read/Hear/Tao lives in that pal, not meta.pdl). */
+        if (strstr(action, "xdg-open") || strstr(action, "explorer")) {
+            ShellExecuteA(NULL, "open", package_dir, NULL, NULL, SW_SHOWNORMAL);
+            return;
         }
-
-        else if (strcmp(line, "win_top_y") == 0) {
-            g_win_top_y = atoi(val);
-            if (g_win_top_y < 0) g_win_top_y = 0;
-            if (g_win_top_y > 400) g_win_top_y = 400;
+        if (strstr(action, "prisc") || strstr(action, "pieces/reader")) {
+            const char *hr = (house_root && house_root[0]) ? house_root : ".";
+            wchar_t wpat[TP_PATH_BUF], wprisc[TP_PATH_BUF], wev[TP_PATH_BUF];
+            char ev_a[TP_PATH_BUF];
+            snprintf(ev_a, sizeof(ev_a), "%s\\_.monads\\_.book-stack\\pieces\\reader\\event_pkg\\pages\\page_1\\event.pal", hr);
+            for (char *q = ev_a; *q; q++) if (*q == '/') *q = '\\';
+            MultiByteToWideChar(CP_UTF8, 0, ev_a, -1, wev, TP_PATH_BUF);
+            _snwprintf(wpat, TP_PATH_BUF, L"%hs\\101.mutaclsym*", hr);
+            WIN32_FIND_DATAW fd;
+            HANDLE h = FindFirstFileW(wpat, &fd);
+            wprisc[0] = 0;
+            if (h != INVALID_HANDLE_VALUE) {
+                do {
+                    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+                    wchar_t cand[TP_PATH_BUF];
+                    _snwprintf(cand, TP_PATH_BUF, L"%hs\\%s\\system\\prisc+x.exe", hr, fd.cFileName);
+                    if (GetFileAttributesW(cand) != INVALID_FILE_ATTRIBUTES) {
+                        wcsncpy(wprisc, cand, TP_PATH_BUF - 1);
+                        wprisc[TP_PATH_BUF - 1] = 0;
+                    }
+                } while (FindNextFileW(h, &fd));
+                FindClose(h);
+            }
+            if (wprisc[0] && GetFileAttributesW(wev) != INVALID_FILE_ATTRIBUTES) {
+                wchar_t cmd[TP_PATH_BUF * 2];
+                _snwprintf(cmd, TP_PATH_BUF * 2 - 1, L"\"%s\" \"%s\"", wprisc, wev);
+                STARTUPINFOW si; PROCESS_INFORMATION pi;
+                ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
+                ZeroMemory(&pi, sizeof(pi));
+                CreateProcessW(NULL, cmd, NULL, NULL, FALSE,
+                               CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB | DETACHED_PROCESS,
+                               NULL, NULL, &si, &pi);
+                if (pi.hThread) CloseHandle(pi.hThread);
+                if (pi.hProcess) CloseHandle(pi.hProcess);
+            }
+            return;
         }
-    else return 0;
+        (void)house_root;
+        return;
+#else
+        char cmd[TP_PATH_BUF * 3];
+        /* macOS leg (2026-08-22): METHOD actions are canonical Linux
+         * shell strings (book-stack's Dir row is literally
+         * `sh -c 'exec xdg-open "$0"'`); macOS has no xdg-open. Rewrite
+         * occurrences to the native `open` at runtime — the same
+         * translate-at-runtime-not-PDL shape as run_shortcut()'s
+         * ktb_portable_darwin() in the manager driver. */
+#ifdef __APPLE__
+        {
+            char fixed[TP_PATH_BUF * 3];
+            const char *rd = action;
+            char *wr = fixed;
+            size_t n = 0;
+            while (*rd && n < sizeof(fixed) - 6) {
+                if (strncmp(rd, "xdg-open", 8) == 0 &&
+                    (rd == action || rd[-1] == ' ' || rd[-1] == '\'' || rd[-1] == '"')) {
+                    memcpy((char *)wr, "open", 4); wr += 4; rd += 8; n += 4;
+                } else { *wr++ = *rd++; n++; }
+            }
+            *wr = '\0';
+            snprintf(cmd, sizeof(cmd), "%s '%s' '%s' >/dev/null 2>&1 &", fixed, package_dir, house_root);
+        }
+#else
+        snprintf(cmd, sizeof(cmd), "%s '%s' '%s' >/dev/null 2>&1 &", action, package_dir, house_root);
+#endif
+        int rc = system(cmd);
+        (void)rc;
+#endif
+    }
+}
+
+/* REAL, 2026-08-05, direct instruction ("we should be thinking about
+ * adding open desk procs to a livedesk master ledger just for
+ * practice... a taskbar-widget at bottom of the screen"): a house-wide
+ * "livedesk" master ledger under #.desktop/ (the confirmed real
+ * house-wide file-desktop root - @.apps/hikikomorai/hikikomorai-design.md
+ * §0 coined "livedesk" for this exact concept) giving every generated
+ * entity a real, STABLE index nav number the first time its window
+ * ever opens - reused, not reassigned, on every later relaunch (so a
+ * future "jump to entity N" convention has a real, permanent address to
+ * jump to, matching the digit-jump shape cli_io's own field convention
+ * already uses). A separate, live "currently open" registry
+ * (#.desktop/livedesk_open.txt) is what the new taskbar widget (below,
+ * ensure_taskbar_running()/tp_taskbar.c) actually polls - entries added
+ * on window-open, removed on clean window-close, so its tabs track
+ * which entities are ACTUALLY live right now, not full history. */
+static void dirname_step(const char *in, char *out, size_t out_sz) {
+    char tmp[TP_PATH_BUF];
+    snprintf(tmp, sizeof(tmp), "%s", in);
+    char *d = dirname(tmp);
+    snprintf(out, out_sz, "%s", d);
+}
+
+/* Portable self-binary path (macOS leg 2026-08-22): /proc/self/exe does
+ * not exist on macOS; _NSGetExecutablePath() is the Apple equivalent and
+ * may return a relative path when the binary was launched by bare name,
+ * so resolve through realpath(). Linux/other keep readlink(/proc/self/exe)
+ * byte-for-byte as before. Returns 1 on success. */
+static int self_exe_path(char *out, size_t out_sz) {
+#ifdef __APPLE__
+    uint32_t sz = (uint32_t)out_sz;
+    if (_NSGetExecutablePath(out, &sz) != 0) return 0;
+    char resolved[TP_PATH_BUF];
+    if (realpath(out, resolved)) snprintf(out, out_sz, "%s", resolved);
+    return 1;
+#else
+    ssize_t slen = readlink("/proc/self/exe", out, out_sz - 1);
+    if (slen <= 0) return 0;
+    out[slen] = '\0';
+    return 1;
+#endif
+}
+
+/* House-root discovery: walk UP from this binary's own real install dir
+ * (found via /proc/self/exe) until a directory containing BOTH #.desktop/
+ * and &.widgits/ is found - the same marker-walk khtpm_vars.sh uses, so it
+ * survives any relocation (the binary used to live at
+ * <house>/&.widgits/tile-picker/ops/+x/ and was consolidated into
+ * _.monads/_.livedesk-taskbar/ops/+x/ - the fixed dirname-step climb is
+ * gone, position no longer matters). */
+static void resolve_livedesk_paths(char *ops_dir_out, size_t ops_sz, char *house_root_out, size_t house_sz) {
+    ops_dir_out[0] = '\0';
+    house_root_out[0] = '\0';
+    char self_path[TP_PATH_BUF];
+    if (!self_exe_path(self_path, sizeof(self_path))) return;
+    char step[TP_PATH_BUF];
+    dirname_step(self_path, step, sizeof(step)); /* .../ops/+x */
+    snprintf(ops_dir_out, ops_sz, "%s", step);
+    /* Walk up from ops_dir until a dir holds both #.desktop/ and &.widgits/. */
+    for (;;) {
+        char desk[TP_PATH_BUF], widg[TP_PATH_BUF];
+        snprintf(desk, sizeof(desk), "%s/#.desktop", step);
+        snprintf(widg, sizeof(widg), "%s/&.widgits", step);
+#ifdef _WIN32
+        for (char *p = desk; *p; p++) if (*p == '/') *p = '\\';
+        for (char *p = widg; *p; p++) if (*p == '/') *p = '\\';
+#endif
+        if (access(desk, F_OK) == 0 && access(widg, F_OK) == 0) {
+            snprintf(house_root_out, house_sz, "%s", step);
+            return;
+        }
+        char *slash = strrchr(step, '/');
+#ifdef _WIN32
+        char *bslash = strrchr(step, '\\');
+        if (bslash && (!slash || bslash > slash)) slash = bslash;
+#endif
+        if (!slash || slash == step) break; /* reached root, give up */
+        *slash = '\0';
+    }
+#ifdef _WIN32
+    if (!house_root_out[0] && access("#.desktop", F_OK) == 0 && access("&.widgits", F_OK) == 0)
+        snprintf(house_root_out, house_sz, ".");
+#endif
+}
+
+/* Real, stable index: scans the ledger for a prior ASSIGN row whose
+ * PATH= matches this exact package_dir and reuses that INDEX if found;
+ * only assigns a brand-new one (from a real, persisted counter file)
+ * the first time this package_dir has ever opened. Also writes
+ * <package_dir>/livedesk_index.txt so any tool can read "this entity's
+ * own index" directly without re-scanning the whole ledger. */
+static int ensure_livedesk_index(const char *package_dir, const char *house_root) {
+    char ledger_path[TP_PATH_BUF], counter_path[TP_PATH_BUF], idx_path[TP_PATH_BUF];
+    snprintf(ledger_path, sizeof(ledger_path), "%s/#.desktop/livedesk_master_ledger.txt", house_root);
+    snprintf(counter_path, sizeof(counter_path), "%s/#.desktop/livedesk_next_index.txt", house_root);
+    snprintf(idx_path, sizeof(idx_path), "%s/livedesk_index.txt", package_dir);
+
+    FILE *lf = fopen(ledger_path, "r");
+    if (lf) {
+        char line[TP_PATH_BUF];
+        while (fgets(line, sizeof(line), lf)) {
+            char *pathmark = strstr(line, "PATH=");
+            if (!pathmark) continue;
+            char pval[TP_PATH_BUF];
+            snprintf(pval, sizeof(pval), "%s", pathmark + 5);
+            pval[strcspn(pval, "\r\n")] = '\0';
+            if (strcmp(pval, package_dir) == 0) {
+                char *idxmark = strstr(line, "INDEX=");
+                if (idxmark) {
+                    int idx = atoi(idxmark + 6);
+                    fclose(lf);
+                    FILE *out = fopen(idx_path, "w");
+                    if (out) { fprintf(out, "%d\n", idx); fclose(out); }
+                    return idx;
+                }
+            }
+        }
+        fclose(lf);
+    }
+
+    int next = 1;
+    FILE *cf = fopen(counter_path, "r");
+    if (cf) { if (fscanf(cf, "%d", &next) != 1) next = 1; fclose(cf); }
+    FILE *cw = fopen(counter_path, "w");
+    if (cw) { fprintf(cw, "%d\n", next + 1); fclose(cw); }
+
+    char pkgcopy[TP_PATH_BUF];
+    snprintf(pkgcopy, sizeof(pkgcopy), "%s", package_dir);
+    char *ent_name = basename(pkgcopy);
+    time_t t = time(NULL);
+    struct tm tmv;
+    localtime_r(&t, &tmv);
+    char ts[32];
+    strftime(ts, sizeof(ts), "%Y-%m-%d %H:%M:%S", &tmv);
+    FILE *la = fopen(ledger_path, "a");
+    if (la) {
+        fprintf(la, "[%s] ASSIGN INDEX=%d ENTITY=%s PATH=%s\n", ts, next, ent_name, package_dir);
+        fclose(la);
+    }
+    FILE *out = fopen(idx_path, "w");
+    if (out) { fprintf(out, "%d\n", next); fclose(out); }
+    return next;
+}
+
+/* Real liveness probe (kill(pid,0)) - forward-declared here, defined
+ * alongside nav_claim_rows() below, shared by both self-healing prune
+ * passes (see that function's own header comment for the full 2026-08-06
+ * diagnosis this exists to fix). */
+static int pid_is_alive(int pid);
+
+/* REAL FIX 2026-08-06, direct-caught regression during the SAME session
+ * ("book-stack missing from livedesk_open.txt after a simultaneous
+ * multi-launch"): the self-healing prune above turned a single atomic
+ * O_APPEND write (safe under concurrent writers - POSIX guarantees
+ * small appends don't interleave) into a read-prune-write-rename cycle,
+ * which is NOT atomic across processes - two entities launching at once
+ * can both read the same "before" state, and whichever renames last
+ * silently discards the other's own addition. Real fix: a real
+ * cross-process mutex (flock(), same real mechanism as the popup lock
+ * above) around the whole read+write critical section in every
+ * function that does this read-modify-write-rename dance. */
+static int g_registry_lock_fd = -1;
+
+static void registry_lock_acquire(const char *house_root) {
+    if (!LIVEDESK_USE_REGISTRY_LOCK) return;
+    if (g_registry_lock_fd < 0) {
+        char lock_path[TP_PATH_BUF];
+        snprintf(lock_path, sizeof(lock_path), "%s/#.desktop/livedesk_registry.lock", house_root);
+        g_registry_lock_fd = open(lock_path, O_CREAT | O_RDWR, 0666);
+    }
+    if (g_registry_lock_fd >= 0) flock(g_registry_lock_fd, LOCK_EX);
+}
+
+static void registry_lock_release(void) {
+    if (!LIVEDESK_USE_REGISTRY_LOCK) return;
+    if (g_registry_lock_fd >= 0) flock(g_registry_lock_fd, LOCK_UN);
+}
+
+/* REAL FIX 2026-08-06, direct report ("toolbar nav is at 7, but context
+ * opened at 13") - see nav_claim_rows()'s own header comment above for
+ * the full diagnosis. Same self-healing shape here: prune any dead-PID
+ * or malformed line as part of adding the new one, rather than trusting
+ * append-only history that never gets checked against reality. */
+static void livedesk_registry_add(const char *house_root, const char *package_dir, int index, pid_t pid) {
+    char reg_path[TP_PATH_BUF], tmp_path[TP_PATH_BUF];
+    snprintf(reg_path, sizeof(reg_path), "%s/#.desktop/livedesk_open.txt", house_root);
+    snprintf(tmp_path, sizeof(tmp_path), "%s/#.desktop/livedesk_open.txt.tmp", house_root);
+    char pkgcopy[TP_PATH_BUF];
+    snprintf(pkgcopy, sizeof(pkgcopy), "%s", package_dir);
+    char *ent_name = basename(pkgcopy);
+
+    registry_lock_acquire(house_root);
+#ifdef _WIN32
+    {
+        FILE *w = fopen(reg_path, "a");
+        if (w) {
+            fprintf(w, "PID=%d|INDEX=%d|ENTITY=%s|PATH=%s\n", (int)pid, index, ent_name, package_dir);
+            fclose(w);
+        }
+    }
+#else
+    FILE *f = fopen(reg_path, "r");
+    FILE *w = fopen(tmp_path, "w");
+    if (f && w) {
+        char line[TP_PATH_BUF];
+        char newline[TP_PATH_BUF];
+        int wrote_self = 0;
+        snprintf(newline, sizeof(newline), "PID=%d|INDEX=%d|ENTITY=%s|PATH=%s\n", (int)pid, index, ent_name, package_dir);
+        while (fgets(line, sizeof(line), f)) {
+            char *pp = strstr(line, "PID=");
+            int line_pid = pp ? atoi(pp + 4) : 0;
+            /* REAL FIX 2026-09-12 (direct live incident: a periodic
+             * self-heal re-call of this same function, added earlier
+             * tonight in tp_main() to fix the "entities drop off the
+             * bottom bar" bounty bug, fires on its VERY FIRST tick
+             * (static timer starts at zero, so "10s have passed" is
+             * true immediately) - landing right alongside the real
+             * startup registration below. This prune only ever dropped
+             * DEAD pids, so re-registering a still-alive pid just
+             * appended a second, genuine duplicate line for the same
+             * live entity. khtpm_taskbar_manager.c's load_tabs() then
+             * saw two live-PID lines for one entity in a single read
+             * and killed the "duplicate" (logic written for an actual
+             * zorder-respawn leftover, not this) - which was the
+             * entity's only real process.
+             *
+             * REAL FIX 2026-09-13, direct follow-up (direct live
+             * report: "it just reshuffled again... how did old
+             * codebase accomplish [stable order]?"): the fix above
+             * dropped this entity's OLD line and appended the fresh
+             * one at the TAIL of the file - every entity's own
+             * unsynchronized ~10s self-heal timer (tp_main()) means
+             * entities re-register at staggered moments, each one
+             * yanking itself to the bottom of the file on its own
+             * schedule - load_tabs() (both this house's current AND
+             * the old, pre-periodic-self-heal codebase, confirmed
+             * identical) reads this file top-to-bottom for the tab
+             * order, so the file order IS the visible tab order, and
+             * this was silently, continuously reshuffling it as a
+             * side effect - not a rendering bug, a real data-ordering
+             * one. The old codebase never had this because it never
+             * re-registered at all (register once, at launch, line
+             * never moves again). Real fix: write this entity's own
+             * fresh line back IN PLACE, at its original row, instead
+             * of always at the tail - keeps the exact same self-heal
+             * guarantee (a lapsed/pruned entry still gets restored)
+             * with zero reordering as a side effect, matching the old
+             * codebase's real stable-order invariant. */
+            if (line_pid == (int)pid) { fputs(newline, w); wrote_self = 1; continue; }
+            if (!pp || !pid_is_alive(line_pid)) continue;
+            fputs(line, w);
+        }
+        if (!wrote_self) fputs(newline, w); /* genuinely new registration - append */
+    }
+    if (f) fclose(f);
+    if (w) {
+        fclose(w);
+        rename(tmp_path, reg_path);
+    }
+#endif
+    registry_lock_release();
+}
+
+static void livedesk_registry_remove(const char *house_root, pid_t pid) {
+    char reg_path[TP_PATH_BUF], tmp_path[TP_PATH_BUF];
+    snprintf(reg_path, sizeof(reg_path), "%s/#.desktop/livedesk_open.txt", house_root);
+    snprintf(tmp_path, sizeof(tmp_path), "%s/#.desktop/livedesk_open.txt.tmp", house_root);
+    registry_lock_acquire(house_root);
+    FILE *f = fopen(reg_path, "r");
+    if (!f) { registry_lock_release(); return; }
+    FILE *w = fopen(tmp_path, "w");
+    if (!w) { fclose(f); registry_lock_release(); return; }
+    char marker[32];
+    snprintf(marker, sizeof(marker), "PID=%d|", (int)pid);
+    char line[TP_PATH_BUF];
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, marker, strlen(marker)) == 0) continue;
+        fputs(line, w);
+    }
+    fclose(f);
+    fclose(w);
+    rename(tmp_path, reg_path);
+    registry_lock_release();
+}
+
+/* Direct instruction: "it can open when livedesk using app is open, and
+ * if one is already open just add the tab of that app to the taskbar" -
+ * a real PID-file singleton check (kill(pid,0), same liveness-probe
+ * convention this codebase already uses in spirit elsewhere), not a
+ * naive "spawn every time" that would pile up duplicate bars.
+ *
+ * REAL FIX 2026-08-05, direct correction ("why dont i see task bar in
+ * &.widgits dir? thats where its ment to be... its not a member of
+ * tile-picker"): the taskbar is its own real widget
+ * (_.monads/_.livedesk-taskbar/), matching every other real widget's own
+ * top-level layout (event-editor/, event-ez/, tile-picker/ itself) -
+ * NOT nested inside tile-picker/ops/ just because tp_desktop_window.c
+ * happens to be the one that launches it. Located via house_root
+ * (already resolved above) plus this fixed, real house-relative path,
+ * not via ops_dir (which would have wrongly implied "lives next to
+ * tp_desktop_window.c"). */
+static void ensure_taskbar_running(const char *house_root) {
+#ifdef _WIN32
+    if (x11_process_running("khtpm_strip_parser")) return;
+    char exe[TP_PATH_BUF];
+    DWORD n = GetModuleFileNameA(NULL, exe, TP_PATH_BUF);
+    if (!n) return;
+    char *slash = strrchr(exe, '\\');
+    if (!slash) return;
+    snprintf(slash + 1, TP_PATH_BUF - (size_t)(slash + 1 - exe), "khtpm_strip_parser.exe");
+    x11_spawn_cwd(exe, house_root && house_root[0] ? house_root : ".");
+    return;
+#else
+    char pid_path[TP_PATH_BUF];
+    snprintf(pid_path, sizeof(pid_path), "%s/#.desktop/livedesk_taskbar.pid", house_root);
+    int alive = 0;
+    FILE *f = fopen(pid_path, "r");
+    if (f) {
+        int pid = 0;
+        if (fscanf(f, "%d", &pid) == 1 && pid > 0 && kill((pid_t)pid, 0) == 0) alive = 1;
+        fclose(f);
+    }
+    /* REAL FIX 2026-08-06: pid-file race with $.crypts concurrent launch
+     * spawned DUPLICATE taskbars (two processes, grab/focus chaos). Also
+     * scan /proc for an already-running tp_taskbar for this house. */
+    if (!alive) {
+        DIR *pd = opendir("/proc");
+        if (pd) {
+            struct dirent *ent;
+            while ((ent = readdir(pd)) != NULL) {
+                if (ent->d_name[0] < '0' || ent->d_name[0] > '9') continue;
+                char cpath[64];
+                snprintf(cpath, sizeof(cpath), "/proc/%s/cmdline", ent->d_name);
+                FILE *cf = fopen(cpath, "r");
+                if (!cf) continue;
+                char cmdbuf[TP_PATH_BUF * 2];
+                size_t n = fread(cmdbuf, 1, sizeof(cmdbuf) - 1, cf);
+                fclose(cf);
+                if (n == 0) continue;
+                cmdbuf[n] = '\0';
+                for (size_t i = 0; i < n; i++) if (cmdbuf[i] == '\0') cmdbuf[i] = ' ';
+                /* REAL FIX 2026-08-11, direct live report "it opened both
+                 * toolbars" (entities each relaunched legacy tp_taskbar
+                 * even with the new khtpm strip taskbar already up): this
+                 * scan only ever matched the literal substring
+                 * "tp_taskbar", so it never recognized khtpm_strip_parser
+                 * as "a taskbar is already running for this house" —
+                 * every entity independently concluded none was running
+                 * and launched legacy on top of it. Broadened to also
+                 * match "khtpm_strip_parser", the taskbar's own process
+                 * name (parser is the long-lived, user-visible half; its
+                 * forked manager child living or dying tracks it 1:1).
+                 * "tp_taskbar" kept as a harmless no-op safety net.
+                 *
+                 * REAL UPDATE 2026-08-11, same session, later: legacy
+                 * tp_taskbar.c retired (archived to
+                 * _.monads/_.livedesk-taskbar/ops/LEGACY-ARCHIVE-20260811.zip,
+                 * originals deleted) — khtpm_strip_parser.+x is the real,
+                 * only taskbar now. The fallback launch command below
+                 * used to hardcode tp_taskbar.+x's path, which no longer
+                 * exists on disk at all; updated to launch khtpm's own
+                 * (renamed, no "_test" suffix) binary instead. */
+                /* REAL FIX 2026-09-01 - khtpm_strip_parser.+x retired as a
+                 * separate binary (folded verbatim into this very file as
+                 * strip_main(), see that function's own big header
+                 * comment) - the real, live process name is now
+                 * khtpm_core_render, matched alongside the old name (still
+                 * checked, harmless, in case an old build is somehow still
+                 * running mid-transition). */
+                if ((strstr(cmdbuf, "tp_taskbar") || strstr(cmdbuf, "khtpm_strip_parser") || strstr(cmdbuf, "khtpm_core_render"))
+                    && strstr(cmdbuf, house_root)) {
+                    alive = 1;
+                    break;
+                }
+            }
+            closedir(pd);
+        }
+    }
+    if (!alive) {
+        char cmd[TP_PATH_BUF * 2];
+        snprintf(cmd, sizeof(cmd),
+                 "'%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x' '%s' '%s/_.monads/_.livedesk-taskbar/khtpm_strip_header.xhtpm' >/dev/null 2>&1 &",
+                 house_root, house_root, house_root);
+        int rc = system(cmd);
+        (void)rc;
+    }
+#endif /* !_WIN32 */
+}
+
+/* REAL, 2026-08-05, direct correction (see TILE_PICKER_DESIGN.md §13 -
+ * "brackets are ment for focuz not holding numbers... it should look
+ * up first and increment indexes"): a SHARED, LIVE claim pool for
+ * every real "[N]" shown on screen right now, house-wide -
+ * `#.desktop/livedesk-nav-claims/livedesk_nav_claims.txt` - deliberately separate from
+ * ensure_livedesk_index()'s own PERMANENT ledger above (that one never
+ * changes across relaunches; this one is pure live/ephemeral, numbers
+ * free up and get reused the moment whatever held them closes). A
+ * context menu claims one contiguous NAV range for its own rows the
+ * moment it opens (nav_claim_rows()), releases that same range the
+ * moment it closes (nav_release_pid()) - the taskbar (a separate real
+ * process, _.monads/_.livedesk-taskbar/ops/tp_taskbar.c) claims its own
+ * tab numbers from this exact same pool, so a tab and a menu row can
+ * never show the same live number at once. */
+/* action widened 2026-08-04, direct instruction (fo-menu-sys.md's real
+ * convention: VALUE is a real, directly-executable command, e.g. a full
+ * "gnome-terminal -- \"<long absolute house path>/chat.sh\"" line, not a
+ * short keyword) - 64 bytes silently truncated/dropped real rows built
+ * from this house's own long, emoji-heavy absolute paths.
+ *
+ * Moved up here (2026-08-05) from its original spot right before
+ * load_methods() further down - nav_claim_rows() below needs the real
+ * type, not just a forward declaration. */
+typedef struct { char label[64]; char action[TP_PATH_BUF]; } MethodItem;
+
+/* REAL FIX 2026-08-06, direct report ("index of navs maybe off, because
+ * its not reindexing if one context closes and another opens"): base
+ * used to be max_nav+1 - a real, confirmed bug, monotonically growing
+ * FOREVER across a whole session, never reclaiming numbers
+ * nav_release_pid() already freed on close. Real fix: scan every
+ * currently-claimed NAV into a used[] set, then take the lowest
+ * contiguous run of n free slots starting from 1 - the same real
+ * "smallest available" convention wraith-alpha's own focus_index
+ * validation (initialize_focus()/is_navigable()) uses to never trust a
+ * stale index, applied here as smallest-free-range allocation instead. */
+#define NAV_TRACK_MAX 4096
+/* REAL FIX 2026-08-06, direct report ("toolbar nav is at 7, but context
+ * opened at 13" - traced live: livedesk_nav_claims.txt/livedesk_open.txt
+ * were full of entries for PIDs that no longer exist - some from
+ * ordinary process churn, one line even structurally corrupted
+ * (no "PID=" at all), proof two processes raced an unsynchronized
+ * write to the same shared file at once). Neither file was ever
+ * self-healing - a stale/corrupt line just sat there inflating every
+ * future nav_claim_rows() count forever, exactly the "phantom index"
+ * bug the report describes. Real fix: verify every claim's PID is
+ * ACTUALLY alive (kill(pid,0)) as part of the same read pass, and
+ * rewrite the file with only live, well-formed entries kept - so this
+ * self-heals on every single popup open, regardless of how a stale
+ * entry got there in the first place. */
+static int pid_is_alive(int pid) {
+    if (pid <= 0) return 0;
+    return kill((pid_t)pid, 0) == 0 || errno != ESRCH;
+}
+
+static int nav_claim_rows(const char *house_root, pid_t pid, const char *package_dir, MethodItem *items, int n) {
+    char claims_path[TP_PATH_BUF], tmp_path[TP_PATH_BUF];
+    snprintf(claims_path, sizeof(claims_path), "%s/#.desktop/livedesk-nav-claims/livedesk_nav_claims.txt", house_root);
+    snprintf(tmp_path, sizeof(tmp_path), "%s/#.desktop/livedesk-nav-claims/livedesk_nav_claims.txt.tmp", house_root);
+    static char used[NAV_TRACK_MAX];
+    memset(used, 0, sizeof(used));
+    registry_lock_acquire(house_root); /* covers BOTH writes below - the prune-rename and the append are one critical section */
+    FILE *f = fopen(claims_path, "r");
+    FILE *w = fopen(tmp_path, "w");
+    if (f) {
+        char line[TP_PATH_BUF];
+        while (fgets(line, sizeof(line), f)) {
+            char *pp = strstr(line, "PID=");
+            int line_pid = pp ? atoi(pp + 4) : 0;
+            if (!pp || !pid_is_alive(line_pid)) continue; /* drop malformed/dead - self-heal */
+            if (w) fputs(line, w);
+            char *p = strstr(line, "NAV=");
+            if (p) {
+                int v = atoi(p + 4);
+                if (v > 0 && v < NAV_TRACK_MAX) used[v] = 1;
+            }
+        }
+        fclose(f);
+    }
+    if (w) { fclose(w); rename(tmp_path, claims_path); }
+    int base = 1;
+    for (int cand = 1; cand < NAV_TRACK_MAX - n; cand++) {
+        int fits = 1;
+        for (int i = 0; i < n; i++) {
+            if (used[cand + i]) { fits = 0; break; }
+        }
+        if (fits) { base = cand; break; }
+    }
+    FILE *a = fopen(claims_path, "a");
+    if (a) {
+        for (int i = 0; i < n; i++) {
+            fprintf(a, "KIND=row|PID=%d|NAV=%d|ROW=%d|LABEL=%s|PATH=%s\n",
+                    (int)pid, base + i, i, items[i].label, package_dir);
+        }
+        fclose(a);
+    }
+    registry_lock_release();
+    return base;
+}
+
+static void nav_release_pid(const char *house_root, pid_t pid) {
+    char claims_path[TP_PATH_BUF], tmp_path[TP_PATH_BUF];
+    snprintf(claims_path, sizeof(claims_path), "%s/#.desktop/livedesk-nav-claims/livedesk_nav_claims.txt", house_root);
+    snprintf(tmp_path, sizeof(tmp_path), "%s/#.desktop/livedesk-nav-claims/livedesk_nav_claims.txt.tmp", house_root);
+    registry_lock_acquire(house_root);
+    FILE *f = fopen(claims_path, "r");
+    if (!f) { registry_lock_release(); return; }
+    FILE *w = fopen(tmp_path, "w");
+    if (!w) { fclose(f); registry_lock_release(); return; }
+    char marker[32];
+    snprintf(marker, sizeof(marker), "|PID=%d|", (int)pid);
+    char line[TP_PATH_BUF];
+    while (fgets(line, sizeof(line), f)) {
+        if (strstr(line, marker)) continue;
+        fputs(line, w);
+    }
+    fclose(f);
+    fclose(w);
+    rename(tmp_path, claims_path);
+    registry_lock_release();
+}
+
+static void read_glyph(const char *package_dir, char *out, size_t out_sz) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/glyph.txt", package_dir);
+    out[0] = '\0';
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    if (fgets(out, out_sz, f)) out[strcspn(out, "\r\n")] = '\0';
+    fclose(f);
+}
+
+/* REAL FIX 2026-08-05, direct instruction (MUCHI_RANCHER monsters need
+ * a real 2x2-tile footprint): reads a real, optional
+ * "STATE | footprint_tiles | N" row from the package's own meta.pdl -
+ * same SECTION|KEY|VALUE parse shape load_methods() below already
+ * uses. Defaults to 1 (this file's own original, unconditional 64px
+ * size) when the row is absent, so every existing pet/asa/ava package
+ * is completely unaffected. */
+/* REAL 2026-08-07, direct-caught bug ("muchi 4TSG has no Close
+ * button"): m8's objects.pdl began with a UTF-8 BOM (EF BB BF), so its
+ * first line "PAGE | main" failed strncmp(line,"PAGE",4) and the whole
+ * main page (the one carrying Feed/Menu/Play/Close/Cancel) silently
+ * vanished - the menu instead showed the NEXT page (activities), which
+ * has no Close. Every PDL reader here opens package data files that are
+ * often saved by Windows editors (which attach a BOM). This helper eats
+ * a leading BOM right after fopen so the very first line parses like
+ * any other. */
+static FILE *pdl_open(const char *path) {
+    FILE *f = fopen(path, "r");
+    if (!f) return NULL;
+    int c1 = fgetc(f), c2 = fgetc(f), c3 = fgetc(f);
+    if (!(c1 == 0xEF && c2 == 0xBB && c3 == 0xBF)) {
+        if (c3 != EOF) ungetc(c3, f);
+        if (c2 != EOF) ungetc(c2, f);
+        if (c1 != EOF) ungetc(c1, f);
+    }
+    return f;
+}
+
+/* REAL FIX 2026-09-04 (RENDERER-MODULARITY-AND-PERF-AUDIT.md §1.1) -
+ * reads an optional "STATE | log_mode | 1" row from the package's own
+ * meta.pdl, same SECTION|KEY|VALUE parse shape as read_footprint_
+ * tiles() above. Replaces the old g_is_cursword identity check
+ * (`strcmp(basename(pkgcopy), "cursword") == 0`) - a hardcoded
+ * project name living in the shared renderer is exactly the
+ * CENTROID_GOLD_STD.md rule 7 pattern this house's own standard
+ * forbids for top-level modes, just one level deeper (inside tp_main()
+ * instead of main()). Any entity can now opt into the taller "log"
+ * window variant by publishing this one row in its own meta.pdl - no
+ * renderer change needed to add a second one. Defaults to 0 (every
+ * existing entity's own meta.pdl lacks this row, so behavior is
+ * unchanged for all of them except cursword, which now carries the
+ * row itself instead of being named in code). */
+static int read_log_mode(const char *package_dir) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/meta.pdl", package_dir);
+    FILE *f = pdl_open(path);
+    if (!f) return 0;
+    char line[TP_PATH_BUF];
+    int result = 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "STATE", 5) != 0) continue;
+        char *p = strchr(line, '|');
+        if (!p) continue;
+        p++;
+        while (*p == ' ') p++;
+        char *end = strchr(p, '|');
+        if (!end) continue;
+        char *label_end = end;
+        while (label_end > p && label_end[-1] == ' ') label_end--;
+        const char *key = "log_mode";
+        size_t klen = strlen(key);
+        if ((size_t)(label_end - p) != klen || strncmp(p, key, klen) != 0) continue;
+        result = atoi(end + 1) != 0;
+        break;
+    }
+    fclose(f);
+    return result;
+}
+
+/* REAL, NEW 2026-09-14, direct live report ("entities should have z
+ * levels priorities when on desk in their pdl... cursword should
+ * always have highest z level priority. right now it hides behind
+ * castle") - a genuinely different Z from g_entity_z (that one is the
+ * "which floor am I on" grouping cursword's own c/v keys change,
+ * gating show/hide via desktop_active_z.txt; this one is real window
+ * STACKING order - which overlapping entity paints on top). Same real
+ * SECTION|KEY|VALUE STATE-row convention read_footprint_tiles() above
+ * already established - `STATE | z_priority | N` in the package's own
+ * meta.pdl, defaults to 0 (unaffected) when absent, so every existing
+ * entity keeps its current stacking behavior until it actually
+ * declares one. */
+static int read_z_priority(const char *package_dir) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/meta.pdl", package_dir);
+    FILE *f = pdl_open(path);
+    if (!f) return 0;
+    char line[TP_PATH_BUF];
+    int result = 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "STATE", 5) != 0) continue;
+        char *p = strchr(line, '|');
+        if (!p) continue;
+        p++;
+        while (*p == ' ') p++;
+        char *end = strchr(p, '|');
+        if (!end) continue;
+        char *label_end = end;
+        while (label_end > p && label_end[-1] == ' ') label_end--;
+        const char *key = "z_priority";
+        size_t klen = strlen(key);
+        if ((size_t)(label_end - p) != klen || strncmp(p, key, klen) != 0) continue;
+        result = atoi(end + 1);
+    }
+    fclose(f);
+    return result;
+}
+
+static int read_footprint_tiles(const char *package_dir) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/meta.pdl", package_dir);
+    FILE *f = pdl_open(path);
+    if (!f) return 1;
+    char line[TP_PATH_BUF];
+    int result = 1;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "STATE", 5) != 0) continue;
+        char *p = strchr(line, '|');
+        if (!p) continue;
+        p++;
+        while (*p == ' ') p++;
+        char *end = strchr(p, '|');
+        if (!end) continue;
+        char *label_end = end;
+        while (label_end > p && label_end[-1] == ' ') label_end--;
+        const char *key = "footprint_tiles";
+        size_t klen = strlen(key);
+        if ((size_t)(label_end - p) != klen || strncmp(p, key, klen) != 0) continue;
+        int v = atoi(end + 1);
+        if (v > 0) result = v;
+        break;
+    }
+    fclose(f);
+    return result;
+}
+
+/* REAL FIX 2026-08-27 (TILE-SYSTEM-DESIGN.md §0a) - reads an optional
+ * "GRID | cell_px | N" row from #.desktop/desk_grid.pdl (real,
+ * house-wide - NOT per-package, since the desktop grid is one shared
+ * thing every entity snaps to, unlike footprint_tiles which is
+ * per-entity). Same SECTION|KEY|VALUE parse shape as
+ * read_footprint_tiles() just above, adapted for a "GRID" section
+ * instead of "STATE". Defaults to 80 (this file's own original
+ * hardcoded GRID_CELL_PX value) when the file/row is absent. */
+static int read_grid_cell_px(const char *house_root) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/desk_grid.pdl", house_root);
+    FILE *f = pdl_open(path);
+    if (!f) return 80;
+    char line[TP_PATH_BUF];
+    int result = 80;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "GRID", 4) != 0) continue;
+        char *p = strchr(line, '|');
+        if (!p) continue;
+        p++;
+        while (*p == ' ') p++;
+        char *end = strchr(p, '|');
+        if (!end) continue;
+        char *label_end = end;
+        while (label_end > p && label_end[-1] == ' ') label_end--;
+        const char *key = "cell_px";
+        size_t klen = strlen(key);
+        if ((size_t)(label_end - p) != klen || strncmp(p, key, klen) != 0) continue;
+        int v = atoi(end + 1);
+        if (v > 0) result = v;
+        break;
+    }
+    fclose(f);
+    return result;
+}
+
+/* Settings +/- writes this same row. 16..160, step 8. Does not move
+ * windows that are already open. */
+static void desktop_set_grid_cell(const char *house_root, int px) {
+    if (px < 16) px = 16;
+    if (px > 160) px = 160;
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/desk_grid.pdl", house_root);
+    char lines[32][256];
+    int n = 0, replaced = 0;
+    FILE *f = fopen(path, "r");
+    if (f) { while (n < 32 && fgets(lines[n], sizeof(lines[n]), f)) n++; fclose(f); }
+    for (int i = 0; i < n; i++) {
+        if (strncmp(lines[i], "GRID", 4) == 0 && strstr(lines[i], "cell_px")) {
+            snprintf(lines[i], sizeof(lines[i]), "GRID | cell_px | %d\n", px);
+            replaced = 1;
+        }
+    }
+    FILE *wf = fopen(path, "w");
+    if (!wf) return;
+    for (int i = 0; i < n; i++) fputs(lines[i], wf);
+    if (!replaced) fprintf(wf, "GRID | cell_px | %d\n", px);
+    fclose(wf);
+}
+
+/* REAL, NEW 2026-08-31, direct instruction ("we are going to make a
+ * 'map size' so players cant lose the map moving stuff around too
+ * much (will hit 'wall' of movement)"), specified PDL-editable per
+ * direct instruction ("something in a pdl file we can edit if we need
+ * w/o changing hardcode") - same file, same GRID section, same
+ * SECTION|KEY|VALUE shape as read_grid_cell_px() just above. Reads
+ * two new optional keys:
+ *   GRID | map_cols | N   real desktop-wide movement-wall width, in
+ *                         grid cells (GRID_CELL_PX each)
+ *   GRID | map_rows | N   real desktop-wide movement-wall height,
+ *                         same units
+ * Missing/absent/<=0 (the default, matching desk_grid.pdl not having
+ * these keys yet) leaves *out_cols/*out_rows at 0 - callers treat 0 as
+ * "no configured map size," falling back to the screen-resolution-
+ * derived bound this file already used before this feature existed
+ * (zero behavior change until someone actually sets these keys). */
+static void read_map_size(const char *house_root, int *out_cols, int *out_rows) {
+    *out_cols = 0;
+    *out_rows = 0;
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/desk_grid.pdl", house_root);
+    FILE *f = pdl_open(path);
+    if (!f) return;
+    char line[TP_PATH_BUF];
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "GRID", 4) != 0) continue;
+        char *p = strchr(line, '|');
+        if (!p) continue;
+        p++;
+        while (*p == ' ') p++;
+        char *end = strchr(p, '|');
+        if (!end) continue;
+        char *label_end = end;
+        while (label_end > p && label_end[-1] == ' ') label_end--;
+        size_t klen = (size_t)(label_end - p);
+        int v = atoi(end + 1);
+        if (v > 0 && klen == 8 && strncmp(p, "map_cols", 8) == 0) *out_cols = v;
+        else if (v > 0 && klen == 8 && strncmp(p, "map_rows", 8) == 0) *out_rows = v;
+    }
+    fclose(f);
+}
+
+/* REAL 2026-08-07, direct instruction ("make them configurable via
+ * config / .pdl file so i can easily experiment with them"): reads the
+ * context-menu guard rows from the package's own meta.pdl (same
+ * SECTION|KEY|VALUE shape load_methods()/read_footprint_tiles() use).
+ * Keys (STATE section):
+ *   STATE | menu_stay_open | 1   outside/repeat clicks keep the menu open
+ *   STATE | grab_pointer   | 1   modal pointer grab while a menu is open
+ *   STATE | grab_keyboard  | 1   modal keyboard grab while a menu is open
+ *   STATE | grab_pointer_while_stay_open | 0   see open_context_menu()'s
+ *                                  own comment on this key — lets a user
+ *                                  opt back INTO a pointer grab even with
+ *                                  menu_stay_open=1, for entities whose
+ *                                  row clicks aren't reliably reaching a
+ *                                  non-grabbed override-redirect popup
+ *                                  under this house's Wayland/XWayland
+ *                                  setup (direct report 2026-08-11: "it
+ *                                  works clicking enter, but not mouse
+ *                                  clicking"). Trades away "rest of the
+ *                                  desk stays clickable while this menu's
+ *                                  open" (the ORIGINAL reason grabbing was
+ *                                  disabled for stay-open menus,
+ *                                  2026-08-07) — real tradeoff, exposed as
+ *                                  a knob instead of picking one hardcoded
+ *                                  answer for every entity.
+ * Missing rows keep the compile-time defaults. Called on startup AND on
+ * every right-click reload, so a human edits meta.pdl and the very next
+ * menu open picks it up - no rebuild, no restart.
+ *
+ * REAL BUG FIX (2026-08-11, found while adding the new key above, same
+ * off-by-one class hit repeatedly elsewhere this session): the
+ * "menu_stay_open" length check was klen==13 — the string is genuinely
+ * 14 characters (verified: `printf '%s' "menu_stay_open" | wc -c`). This
+ * meant STATE|menu_stay_open|... NEVER matched, at all — the key was
+ * permanently stuck at its compile-time default (1) no matter what a
+ * human set in meta.pdl, exactly the "looks configurable but silently
+ * isn't" trap this whole config system exists to avoid. Fixed to 14. */
+static int g_grab_pointer_while_stay_open = 0;
+
+static void read_menu_config(const char *package_dir) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/meta.pdl", package_dir);
+    FILE *f = pdl_open(path);
+    if (!f) return;
+    char line[TP_PATH_BUF];
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "STATE", 5) != 0) continue;
+        char *p = strchr(line, '|');
+        if (!p) continue;
+        p++;
+        while (*p == ' ') p++;
+        char *end = strchr(p, '|');
+        if (!end) continue;
+        char *label_end = end;
+        while (label_end > p && label_end[-1] == ' ') label_end--;
+        int v = atoi(end + 1);
+        size_t klen = (size_t)(label_end - p);
+        if (klen == 14 && strncmp(p, "menu_stay_open", 14) == 0)
+            g_menu_stay_open = v ? 1 : 0;
+        else if (klen == 12 && strncmp(p, "grab_pointer", 12) == 0)
+            g_grab_pointer = v ? 1 : 0;
+        else if (klen == 13 && strncmp(p, "grab_keyboard", 13) == 0)
+            g_grab_keyboard = v ? 1 : 0;
+        else if (klen == 28 && strncmp(p, "grab_pointer_while_stay_open", 28) == 0)
+            g_grab_pointer_while_stay_open = v ? 1 : 0;
+    }
+    fclose(f);
+}
+
+/* REAL FIX 2026-08-05, direct instruction ("they should have a unique
+ * alpha numerica 4digit combo"): piece_id alone (the package dir's own
+ * basename) isn't guaranteed unique - two entities could share a name.
+ * button.sh's own ensure_package() now generates a real, persistent
+ * 4-char alphanumeric instance_id once (instance_id.txt, seed-once-
+ * don't-clobber, same convention as glyph/created_at) - read it back
+ * here the same way read_glyph() already does. */
+static void read_instance_id(const char *package_dir, char *out, size_t out_sz) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/instance_id.txt", package_dir);
+    out[0] = '\0';
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    if (fgets(out, out_sz, f)) out[strcspn(out, "\r\n")] = '\0';
+    fclose(f);
+}
+
+static int package_still_exists(const char *package_dir) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/glyph.txt", package_dir);
+    struct stat st;
+    return stat(path, &st) == 0;
+}
+
+/* Cheap, deterministic glyph->color hash so different tile stamps are
+ * visually distinct even before/without a loaded font. */
+static void glyph_color(char g, float *r, float *gg, float *b) {
+    unsigned int h = (unsigned int)(unsigned char)g * 2654435761u;
+    *r = ((h >> 0) & 0xFF) / 255.0f * 0.7f + 0.2f;
+    *gg = ((h >> 8) & 0xFF) / 255.0f * 0.7f + 0.2f;
+    *b = ((h >> 16) & 0xFF) / 255.0f * 0.7f + 0.2f;
+}
+
+/* REAL, NEW 2026-08-04, direct instruction ("next test, it should be a
+ * real tile" - i.e. the window must show the actual glyph, not just a
+ * colored square). No sprite/texture pipeline exists for tile-picker yet
+ * (that's the still-open glyph-widening/rendering question in both
+ * design docs), so this uses the same glXUseXFont technique GLUT's own
+ * bitmap-font helpers are built on: load a real X core font, convert its
+ * glyphs into GL display lists, draw with glCallLists. "fixed"-family X
+ * core fonts are always present on any X11 install (confirmed via
+ * xlsfonts on this machine) - no extra font file dependency. Returns 0
+ * and leaves *base_list unset if no such font can be loaded (caller falls
+ * back to the plain color square, same as before this fix). */
+static int g_font_loaded = 0;
+static XftFont *g_font_info = NULL;
+
+/* REAL FIX 2026-08-05, direct report ("its having problems with the
+ * chinese"): all popup text (context menu rows, Show Text) was drawn
+ * with plain XDrawString - Latin-1 only, real X core-font limitation,
+ * so the Chinese half of book-stack's Bible verses rendered as boxes/
+ * garbage. Real fix (UPDATED 2026-09-13, see below): Xft/fontconfig
+ * text, which covers CJK the same way font_ui/kh_measure_text_px
+ * already do elsewhere in this file, instead of a hand-built XFontSet.
+ * Built once in tp_main()'s own startup, used by every popup draw site
+ * below instead of XDrawString. */
+static XftFont *g_popup_fontset = NULL;
+/* the g_ui_scale_pct this fontset was actually built at - lets
+ * ensure_popup_fontset_current() (below) notice a live font_scale
+ * change and rebuild, instead of baking in whatever scale happened to
+ * be loaded at process start forever. 0 = never built yet. */
+static int g_popup_fontset_pct = 0;
+
+/* REAL FIX 2026-09-13, direct instruction ("dig into whats actually
+ * slowing entity startup") - real, measured root cause (startup_timing.
+ * txt, TP_STARTUP_TIMING=1): this fontset and load_glyph_font()'s own
+ * g_font_info below, TOGETHER, were ~90-95% of every entity's ~100ms
+ * respawn cost (54-70ms + 20-39ms, confirmed live across 3 runs) - the
+ * legacy X core-font path (XCreateFontSet/XLoadQueryFont) forces the X
+ * SERVER to do a full wildcard font-list match on every single process
+ * start, with nothing cached across respawns. Xft/fontconfig (already
+ * used everywhere else in this file - font_ui, kh_measure_text_px) goes
+ * through fontconfig's own persistent on-disk cache instead - real,
+ * confirmed fix, not a guess (see TP_TIMING_MARK results in the always-
+ * on-top toggle perf thread, tb-bug-doc.txt). */
+static void load_popup_fontset(Display *dpy) {
+    int screen_num = DefaultScreen(dpy);
+    int px = scaled(18);
+    char spec[96];
+    /* REAL FIX 2026-09-14, direct live report ("its showing the verses
+     * without color and not rendering chinese font anymore") -
+     * reproduced live via a real SHOW_TEXT_FILE relay + frame dump
+     * (not guessed): this requested "monospace", falling back to
+     * "DejaVu Sans Mono" - NEITHER has CJK glyph coverage, so any
+     * Chinese codepoint drew as a tofu box regardless of how long this
+     * has been wrong. This function's own 2026-08-05 header comment
+     * says its whole purpose was "Xft/fontconfig text, which covers
+     * CJK the same way font_ui/kh_measure_text_px already do
+     * elsewhere in this file" - but never actually requested the same
+     * real family those do (confirmed: font_ui's own reload_font_ui()
+     * requests "Noto Sans CJK SC" explicitly). Matched here now, same
+     * real family, with the old "monospace" request kept as a real
+     * fallback (not removed) in case Noto Sans CJK SC is ever missing
+     * on a given machine. */
+    snprintf(spec, sizeof(spec), "Noto Sans CJK SC:pixelsize=%d", px);
+    if (g_popup_fontset) { XftFontClose(dpy, g_popup_fontset); g_popup_fontset = NULL; }
+    g_popup_fontset = XftFontOpenName(dpy, screen_num, spec);
+    if (!g_popup_fontset) {
+        snprintf(spec, sizeof(spec), "monospace:pixelsize=%d", px);
+        g_popup_fontset = XftFontOpenName(dpy, screen_num, spec);
+    }
+    if (!g_popup_fontset) {
+        snprintf(spec, sizeof(spec), "DejaVu Sans Mono:pixelsize=%d", px);
+        g_popup_fontset = XftFontOpenName(dpy, screen_num, spec);
+    }
+    g_popup_fontset_pct = g_ui_scale_pct;
+}
+
+/* Rebuild the popup fontset if a live font_scale reload changed
+ * g_ui_scale_pct since it was last built - cheap check (an int
+ * compare) on every popup text draw/measure, real work only on an
+ * actual change. Called from popup_draw_text()/popup_text_px() so
+ * every existing call site gets this for free, no new call sites. */
+static void ensure_popup_fontset_current(Display *dpy) {
+    if (g_popup_fontset && g_popup_fontset_pct == g_ui_scale_pct) return;
+    load_popup_fontset(dpy);
+}
+
+/* Real, explicit-Display XftColor alloc, same reasoning as tp_hex_pixel()
+ * just above (tp_main's own LOCAL dpy/screen/colormap, NOT the shared
+ * file-scope dpy/screen/cmap the HQ-window xft_color() reads) - caller
+ * frees via XftColorFree(), same convention xft_color()'s own callers
+ * already use. */
+static XftColor tp_xft_color(Display *d, Visual *vis, Colormap cm, const char *hex) {
+    XftColor xc;
+    XRenderColor rc = {0, 0, 0, 0xffff};
+    if (hex && hex[0] == '#' && strlen(hex) >= 7) {
+        unsigned int r, g, b;
+        sscanf(hex + 1, "%02x%02x%02x", &r, &g, &b);
+        rc.red = (unsigned short)(r * 257); rc.green = (unsigned short)(g * 257); rc.blue = (unsigned short)(b * 257);
+    }
+    XftColorAllocValue(d, vis, cm, &rc, &xc);
+    return xc;
+}
+
+static void popup_draw_text(Display *dpy, Drawable d, GC gc, int x, int y, const char *s) {
+    (void)gc;
+    ensure_popup_fontset_current(dpy);
+    if (g_popup_fontset) {
+        int screen_num = DefaultScreen(dpy);
+        Visual *vis = DefaultVisual(dpy, screen_num);
+        Colormap cm = DefaultColormap(dpy, screen_num);
+        /* REAL FIX 2026-09-15, direct live report (cursword disappearing
+         * on a normal left click - root-caused via a live strace: a real
+         * X BadMatch on RenderCreatePicture, Xlib's own default error
+         * handler calling exit(1) with no custom handler installed to
+         * catch it). This function always assumed the DEFAULT (24-bit)
+         * visual/colormap - true for every other real caller (popups/
+         * context menus, all normal-depth windows), but cursword's own
+         * armed-only debug-log lines (drawn nowhere else - never reached
+         * via right-click, only ever via the left-click arm sequence,
+         * matching every symptom observed) pass `d` = g_buf, a real
+         * 32-bit ARGB pixmap for cursword specifically (have_argb_visual
+         * path). XftDrawCreate() on a 32-bit Drawable with a 24-bit
+         * Visual is a genuine depth mismatch - RenderCreatePicture
+         * BadMatch, unconditionally, every time. Real, generic fix:
+         * query the ACTUAL depth of `d` and use a real matching visual/
+         * colormap when it differs from the screen default, instead of
+         * assuming every caller's Drawable matches DefaultVisual. Fixes
+         * every current and future ARGB-depth caller of this shared
+         * helper, not just cursword. */
+        {
+            Window root_ret; int xr, yr; unsigned int wr, hr, bw, real_depth;
+            if (XGetGeometry(dpy, d, &root_ret, &xr, &yr, &wr, &hr, &bw, &real_depth) &&
+                (int)real_depth != DefaultDepth(dpy, screen_num)) {
+                XVisualInfo vinfo;
+                if (XMatchVisualInfo(dpy, screen_num, (int)real_depth, TrueColor, &vinfo)) {
+                    vis = vinfo.visual;
+                    static Colormap s_argb_cm = 0;
+                    static Visual *s_argb_cm_vis = NULL;
+                    if (s_argb_cm_vis != vis) {
+                        s_argb_cm = XCreateColormap(dpy, RootWindow(dpy, screen_num), vis, AllocNone);
+                        s_argb_cm_vis = vis;
+                    }
+                    cm = s_argb_cm;
+                }
+            }
+        }
+        XftDraw *xd = XftDrawCreate(dpy, d, vis, cm);
+        if (xd) {
+            /* REAL FIX 2026-09-14, direct live report ("its showing the
+             * verses without color... anymore") - see this function's
+             * own CJK fix above for the frame-dump evidence. Hardcoded
+             * black here meant the 2026-09-09 fix ("still black and
+             * white" - the exact same complaint) only ever themed the
+             * popup's own BACKGROUND (g_theme_bg, at window creation);
+             * the text itself stayed hardcoded regardless of theme,
+             * silently half-closing that report. Real theme fg, same
+             * live-updating global the popup's own border already uses
+             * (the XDrawRectangle call right before this loop, in the
+             * SHOW_TEXT_FILE Expose handler) - both now track the same
+             * real theme. */
+            XftColor col = tp_xft_color(dpy, vis, cm, g_theme_fg[0] ? g_theme_fg : "#cccccc");
+            XftDrawStringUtf8(xd, &col, g_popup_fontset, x, y, (const FcChar8 *)s, (int)strlen(s));
+            XftColorFree(dpy, vis, cm, &col);
+            XftDrawDestroy(xd);
+        }
+    } else {
+        XDrawString(dpy, d, gc, x, y, s, (int)strlen(s));
+    }
+}
+
+/* Pixel width of UTF-8 popup label text (same fontset as popup_draw_text). */
+static int popup_text_px(Display *dpy, const char *s) {
+    if (!s || !*s) return 0;
+    ensure_popup_fontset_current(dpy);
+    if (g_popup_fontset) {
+        XGlyphInfo ext;
+        XftTextExtentsUtf8(dpy, g_popup_fontset, (const FcChar8 *)s, (int)strlen(s), &ext);
+        return ext.width;
+    }
+    /* Fallback: ~9px/glyph for the 18px face we load. */
+    return (int)strlen(s) * 9;
+}
+
+static int load_glyph_font(Display *dpy) {
+    int screen_num = DefaultScreen(dpy);
+    g_font_info = XftFontOpenName(dpy, screen_num, "monospace:pixelsize=24");
+    if (!g_font_info) g_font_info = XftFontOpenName(dpy, screen_num, "DejaVu Sans Mono:pixelsize=24");
+    if (!g_font_info) return 0;
     return 1;
 }
 
-static void desktop_load_click_two_step(const char *house_root) {
-    kh_ui_pdl_load(house_root, hq_ui_pdl_extra);
+/* Draws directly into the compose buffer via Xft (see load_glyph_font()'s
+ * own header comment - was XLoadQueryFont/XDrawString, real measured
+ * startup-cost fix 2026-09-13). vis/cm are the entity window's OWN
+ * visual/colormap (win_vis/swa.colormap in tp_main - cursword's real
+ * ARGB32 visual on that one entity, default visual/colormap on every
+ * other), matching whatever buf/win were actually created with. */
+static void draw_glyph_rgb(Display *dpy, Drawable buf, GC gc, char g, Visual *vis, Colormap cm) {
+    (void)gc;
+    if (!g_font_info) return;
+    XftDraw *xd = XftDrawCreate(dpy, buf, vis, cm);
+    if (!xd) return;
+    /* Real, new 2026-08-30 - BlackPixel() alone has no real alpha byte
+     * (0 in the high byte), which would draw fully TRANSPARENT text on
+     * cursword's own new ARGB32 window - see draw_sprite_rgb()'s own
+     * matching comment. Harmless no-op high byte on every other
+     * entity's plain 24-bit window - XftColor's own alpha channel
+     * (0xffff, opaque) plays the same role here. */
+    XftColor col = tp_xft_color(dpy, vis, cm, "#000000");
+    int cw = WIN_PX / 2, ch = (g_font_info->ascent + g_font_info->descent);
+    int x = (WIN_PX - cw) / 2;
+    int y = (WIN_PX + g_font_info->ascent - g_font_info->descent) / 2;
+    (void)ch;
+    XftDrawStringUtf8(xd, &col, g_font_info, x, y, (const FcChar8 *)&g, 1);
+    XftColorFree(dpy, vis, cm, &col);
+    XftDrawDestroy(xd);
 }
 
+/* REAL FIX 2026-08-04, direct instruction ("do u see how egg-pal creates
+ * the same emoji that user picked?"): load_sprite/upload_texture/
+ * draw_sprite below are the same real technique 01.muchi-pals's
+ * egg_window.c already uses to render a picked emoji as a real textured
+ * quad, not text. tp_place_desktop.c now generates <package_dir>/
+ * sprite.csv via the same emoji_gen_atlas.+x -> emoji_xtract.+x pipeline
+ * hatch_egg.c uses; this window loads that CSV if present and draws the
+ * real emoji texture instead of the glyph-hashed color square + font
+ * fallback (which remains the fallback if sprite.csv is missing/failed
+ * to generate). */
+static int g_has_sprite = 0;
+/* REAL FIX 2026-08-04, direct instruction ("asa's transparency isn't
+ * fixed, just background is now red"): GL_BLEND alone only blends
+ * within the GL scene against whatever this window itself already drew
+ * (the glClearColor fill) - it does NOT make the real X11 WINDOW
+ * transparent to the desktop behind it. Plain X11 windows are opaque
+ * rectangles by default; real per-pixel desktop transparency needs the
+ * X11 Shape Extension to cut the window's actual SHAPE to match the
+ * sprite's alpha - exactly what egg_window.c's own build_shape_mask()
+ * already does (ported verbatim below, POSIX branch only, matching this
+ * file's own X11/GLX-only scope). Sprite pixels are now kept around
+ * (not freed after texture upload) so the mask can be built from real
+ * alpha data - same "kept around... so the shape mask can be rebuilt"
+ * comment egg_window.c's own header already has for the identical
+ * reason. */
+static unsigned char *g_sprite_pixels = NULL;
+static int g_sprite_res = 0;
+
+static int load_sprite_csv(const char *csv_path) {
+    FILE *f = fopen(csv_path, "r");
+    if (!f) return 0;
+    char line[256];
+    int res = 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "# resolution=", 13) == 0) { res = atoi(line + 13); break; }
+    }
+    if (res <= 0) { fclose(f); return 0; }
+
+    unsigned char *pixels = malloc((size_t)res * (size_t)res * 4);
+    if (!pixels) { fclose(f); return 0; }
+
+    int count = 0;
+    while (count < res * res && fgets(line, sizeof(line), f)) {
+        int rr, gg, bb, aa;
+        if (sscanf(line, "%d,%d,%d,%d", &rr, &gg, &bb, &aa) == 4) {
+            pixels[count * 4 + 0] = (unsigned char)rr;
+            pixels[count * 4 + 1] = (unsigned char)gg;
+            pixels[count * 4 + 2] = (unsigned char)bb;
+            pixels[count * 4 + 3] = (unsigned char)aa;
+            count++;
+        }
+    }
+    fclose(f);
+    if (count != res * res) { free(pixels); return 0; }
+
+    g_sprite_pixels = pixels; /* kept - shape mask AND the RGB draw below both read straight from this, no GL texture upload needed */
+    g_sprite_res = res;
+    return 1;
+}
+
+/* REAL FIX 2026-09-04 (RENDERER-MODULARITY-AND-PERF-AUDIT.md §1.3) -
+ * the nearest-neighbor sprite-downscale index math (`(screen_px *
+ * sprite_res) / win_px`, clamped to `sprite_res - 1`) was copy-pasted
+ * verbatim at 3 separate sites (build_shape_mask() below, draw_sprite_
+ * rgb(), and the top-strip sprite sampler further down) - one real
+ * shared helper now, not three. Behavior is bit-for-bit identical
+ * (same integer math, same clamp), this is a pure dedup, not a
+ * functional change. */
+static int sprite_scale_index(int screen_px, int sprite_res, int win_px) {
+    int idx = (screen_px * sprite_res) / win_px;
+    if (idx >= sprite_res) idx = sprite_res - 1;
+    return idx;
+}
+
+/* REAL FIX 2026-09-04 (RENDERER-MODULARITY-AND-PERF-AUDIT.md §1.3) -
+ * generic replacement for what used to be two separate, near-identical
+ * mask-builder functions (this one's own sprite-alpha-driven test, and
+ * update_entity_shape_from_3d()'s own buffer-vs-background-diff test) -
+ * same real loop shape (clear to 0, set fg to 1, per-pixel test,
+ * XFillRectangle the opaque ones), differing only in HOW a pixel is
+ * tested. One real shared implementation via a callback, not two.
+ *
+ * REAL FIX 2026-09-04, PART 2 (RENDERER-MODULARITY-AND-PERF-AUDIT.md
+ * §2.2) - was WIN_PX² individual XFillRectangle(mask, x, y, 1, 1) X
+ * protocol calls (one full request per opaque pixel - real, measured
+ * cost, worse than kh_draw_canvas()'s own already-known per-pixel
+ * XPutPixel loop since that one at least stays client-side). Now
+ * builds a local 1bpp bitmap (plain C loop, zero X calls per pixel -
+ * just setting a bit in a malloc'd byte buffer) and pushes it to the
+ * X server in ONE shot: XCreateBitmapFromData() (handles the real
+ * display's own bitmap-bit-order/padding correctly, same primitive
+ * X11 icon-mask code has always used for exactly this) builds a fresh
+ * pixmap from the local bits, one XCopyArea() blits it into the
+ * CALLER's own `mask` Pixmap (preserving that object's identity - both
+ * call sites, and cursword_update_shape()'s own multi-step compositing
+ * that keeps drawing into `mask`/`mask_gc` after this call returns,
+ * depend on `mask` staying the SAME pixmap, not a new one). Net: a
+ * handful of X calls total, not WIN_PX²+2, with bit-for-bit identical
+ * resulting shape - confirmed via live PNG dump of a real sprite tile
+ * before/after. `mask_gc`'s own foreground color state is left
+ * touched (0 then 1, matching prior behavior) since callers may still
+ * rely on it being GC-drawable afterward (cursword_update_shape()
+ * does, for its own ring/disc compositing). */
+typedef int (*kh_pixel_opaque_fn)(int x, int y, void *ctx);
+static void kh_build_shape_mask_generic(Display *dpy, GC mask_gc, Pixmap mask,
+                                         int w, int h, kh_pixel_opaque_fn is_opaque, void *ctx) {
+    XSetForeground(dpy, mask_gc, 0);
+    XFillRectangle(dpy, mask, mask_gc, 0, 0, (unsigned)w, (unsigned)h);
+    XSetForeground(dpy, mask_gc, 1);
+    int stride = (w + 7) / 8;
+    unsigned char *bits = (unsigned char *)calloc((size_t)stride * (size_t)h, 1);
+    if (!bits) {
+        /* real, honest fallback - should never happen in practice at
+         * these tile resolutions, but never silently draw nothing if
+         * it ever does. */
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if (is_opaque(x, y, ctx)) XFillRectangle(dpy, mask, mask_gc, x, y, 1, 1);
+        return;
+    }
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            if (is_opaque(x, y, ctx))
+                bits[y * stride + (x >> 3)] |= (unsigned char)(1u << (x & 7));
+    Pixmap tmp = XCreateBitmapFromData(dpy, mask, (char *)bits, (unsigned)w, (unsigned)h);
+    free(bits);
+    if (tmp != None) {
+        XCopyArea(dpy, tmp, mask, mask_gc, 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+        XFreePixmap(dpy, tmp);
+    }
+}
+
+static int kh_sprite_alpha_opaque(int x, int y, void *ctx) {
+    (void)ctx;
+    int sy = sprite_scale_index(y, g_sprite_res, WIN_PX);
+    int sx = sprite_scale_index(x, g_sprite_res, WIN_PX);
+    return g_sprite_pixels[(sy * g_sprite_res + sx) * 4 + 3] > 127;
+}
+
+/* Verbatim port of egg_window.c's own build_shape_mask() (POSIX/X11
+ * branch) - builds the window's real clip shape from the sprite's own
+ * alpha channel (upscaled nearest-neighbor to the window's pixel size),
+ * so the desktop genuinely shows through transparent pixels instead of
+ * this window's own opaque background fill. */
+static void build_shape_mask(Display *dpy, Window win, GC mask_gc, Pixmap mask) {
+    if (g_sprite_pixels) {
+        kh_build_shape_mask_generic(dpy, mask_gc, mask, WIN_PX, WIN_PX, kh_sprite_alpha_opaque, NULL);
+    } else {
+        XSetForeground(dpy, mask_gc, 0);
+        XFillRectangle(dpy, mask, mask_gc, 0, 0, WIN_PX, WIN_PX);
+        XSetForeground(dpy, mask_gc, 1);
+        XFillArc(dpy, mask, mask_gc, 0, 0, WIN_PX, WIN_PX, 0, 360 * 64);
+    }
+    XShapeCombineMask(dpy, win, ShapeBounding, 0, 0, mask, ShapeSet);
+}
+
+/* REAL, NEW 2026-08-31, direct live report ("some entities (not
+ * cursword) but all others when rotated, leave a 'red shadow' of
+ * their 2d shape") - real root cause: only cursword gets a real
+ * 32-bit ARGB visual (see have_argb_visual's own "g_is_cursword"
+ * gate near main()'s window creation) - every other entity's window
+ * has no real per-pixel alpha at all, and build_shape_mask() above is
+ * only ever called ONCE, from the flat 2D sprite's own silhouette, at
+ * startup. In 3D mode the raymarched content's real footprint moves
+ * as the entity rotates, but the window's real clickable/visible
+ * region stays frozen at that original flat outline - so whenever the
+ * rotated 3D shape covers LESS of that frozen outline than the flat
+ * sprite did, the gap reveals this frame's always-opaque background
+ * fill (the entity's own theme color) confined exactly to the old 2D
+ * silhouette's shape - the reported "shadow."
+ *
+ * Real fix: after drawing 3D content into g_buf, read it back
+ * (XGetImage - WIN_PX is small, ~80px, cheap at this file's own
+ * MAX_FPS cap) and rebuild the window's real ShapeBounding mask from
+ * whatever's ACTUALLY drawn this frame (any pixel that isn't exactly
+ * the background fill color counts as "in") - the exact same real
+ * "server clips what's not shaped in" mechanism build_shape_mask()
+ * already uses, just driven by this frame's real raymarch result
+ * instead of a one-time flat sprite. Cursword is exempt (g_is_cursword
+ * check at the call site) - it already has its own real, working
+ * shape-refresh path (cursword_update_shape()) for a different reason
+ * (the halo's wider click surface) and real ARGB alpha for its own
+ * background, so this generic path would just be redundant/
+ * conflicting there. */
+struct kh_bg_diff_ctx { XImage *img; unsigned long bg_pixel; };
+static int kh_bg_diff_opaque(int x, int y, void *ctxp) {
+    struct kh_bg_diff_ctx *ctx = (struct kh_bg_diff_ctx *)ctxp;
+    unsigned long px = XGetPixel(ctx->img, x, y) & 0xFFFFFFUL; /* real, deliberate - ignore the alpha byte, meaningless on this non-ARGB visual */
+    return px != ctx->bg_pixel;
+}
+
+static void update_entity_shape_from_3d(Display *dpy, Window win, Drawable buf,
+                                         int bg_r, int bg_g, int bg_b) {
+    XImage *img = XGetImage(dpy, buf, 0, 0, WIN_PX, WIN_PX, AllPlanes, ZPixmap);
+    if (!img) return;
+    Pixmap mask = XCreatePixmap(dpy, win, WIN_PX, WIN_PX, 1);
+    GC mask_gc = XCreateGC(dpy, mask, 0, NULL);
+    struct kh_bg_diff_ctx ctx;
+    ctx.img = img;
+    ctx.bg_pixel = ((unsigned long)bg_r << 16) | ((unsigned long)bg_g << 8) | (unsigned long)bg_b;
+    kh_build_shape_mask_generic(dpy, mask_gc, mask, WIN_PX, WIN_PX, kh_bg_diff_opaque, &ctx);
+    XDestroyImage(img);
+    XShapeCombineMask(dpy, win, ShapeBounding, 0, 0, mask, ShapeSet);
+    XFreeGC(dpy, mask_gc);
+    XFreePixmap(dpy, mask);
+}
+
+/* REAL FIX 2026-08-30, found live: the halo drawn to g_buf/win was
+ * completely invisible no matter what - traced to THIS real
+ * mechanism, build_shape_mask()'s own XShapeCombineMask(ShapeSet)
+ * above, which clips the window's real, server-enforced visible
+ * region down to just the sprite's own opaque silhouette. Anything
+ * drawn to the backing pixmap OUTSIDE that shape is real X11 protocol
+ * data that the server never composites - not a client-side bug, a
+ * real window-shape boundary. Real fix: when cursword arms, UNION a
+ * real ring-shaped mask onto the EXISTING sprite shape (ShapeUnion,
+ * not ShapeSet - adds to it rather than replacing it) so the halo's
+ * own pixels are inside the window's real visible region too; when it
+ * disarms, rebuild the shape from scratch (build_shape_mask() again,
+ * a real ShapeSet) to drop the ring and return to sprite-only. */
+static void cursword_update_shape(Display *dpy, Window win) {
+    if (!g_has_sprite) return;
+    /* REAL, NEW 2026-08-30 - the real key-log debug strip (see
+     * cursword_log_key()'s own header comment) needs the WINDOW
+     * itself taller while armed, or its own visible-region rectangle
+     * (unioned below) would just be empty space outside the window's
+     * real bounds. Resized back down to exactly WIN_PX on disarm. */
+    if (g_is_cursword)
+        XResizeWindow(dpy, win, (unsigned)(g_cursword_armed ? CURSWORD_LOG_W : WIN_PX),
+                      (unsigned)(WIN_PX + (g_cursword_armed ? CURSWORD_LOG_H : 0)));
+    Pixmap mask = XCreatePixmap(dpy, win, (unsigned)WIN_PX, (unsigned)WIN_PX, 1);
+    GC mask_gc = XCreateGC(dpy, mask, 0, NULL);
+    build_shape_mask(dpy, win, mask_gc, mask); /* real ShapeSet baseline - sprite only */
+
+    /* REAL FIX 2026-08-30, direct live report ("im still having to
+     * click right on the image") - the earlier ShapeInput-only attempt
+     * (a real, independent input-hitbox mask, wider than the visible
+     * shape, zero visual change) turned out NOT to be honored by the
+     * real compositor for genuine mouse clicks, even though it worked
+     * in synthetic testing here - a known real-world gap for
+     * ShapeInput specifically on override-redirect windows. The only
+     * mechanism actually proven reliable for real click routing is
+     * ShapeBounding itself (that's what already correctly gates every
+     * other click today), so the grab surface now has to be real
+     * ShapeBounding, not just Input - meaning it has to be visible.
+     * Direct instruction on how: "solid disc but very low
+     * transparency". This window has no true per-pixel alpha (binary
+     * Shape mask only, not an ARGB32 visual) - a real transparency
+     * blend isn't available, so this fills the disc with a real,
+     * dim, near-black color instead (0x141414 - the same dim neutral
+     * backdrop open-hai's own khtpm_open_hai_render.c already uses,
+     * not an arbitrary pick) as the closest honest approximation:
+     * reads as a faint shadow/backdrop, not a jarring solid block.
+     * ALWAYS unioned now (moved out of the `if (g_cursword_armed)`
+     * gate below) - the whole point is a wider grab surface even when
+     * unarmed. */
+    {
+        Pixmap disc_mask = XCreatePixmap(dpy, win, (unsigned)WIN_PX, (unsigned)WIN_PX, 1);
+        GC disc_gc = XCreateGC(dpy, disc_mask, 0, NULL);
+        XSetForeground(dpy, disc_gc, 0);
+        XFillRectangle(dpy, disc_mask, disc_gc, 0, 0, WIN_PX, WIN_PX);
+        XSetForeground(dpy, disc_gc, 1);
+        int dcx = WIN_PX / 2, dcy = WIN_PX / 2;
+        int dradius = WIN_PX / 2 - 5;
+        XFillArc(dpy, disc_mask, disc_gc, dcx - dradius, dcy - dradius,
+                 (unsigned)(dradius * 2), (unsigned)(dradius * 2), 0, 360 * 64);
+        XShapeCombineMask(dpy, win, ShapeBounding, 0, 0, disc_mask, ShapeUnion);
+        XFreeGC(dpy, disc_gc);
+        XFreePixmap(dpy, disc_mask);
+    }
+
+    if (g_cursword_armed) {
+        XSetForeground(dpy, mask_gc, 0);
+        XFillRectangle(dpy, mask, mask_gc, 0, 0, WIN_PX, WIN_PX);
+        XSetForeground(dpy, mask_gc, 1);
+        int cx = WIN_PX / 2, cy = WIN_PX / 2;
+        int radius = WIN_PX / 2 - 5;
+        if (radius > 3) {
+            XSetLineAttributes(dpy, mask_gc, 9, LineSolid, CapButt, JoinMiter);
+            XDrawArc(dpy, mask, mask_gc, cx - radius, cy - radius, (unsigned)(radius * 2), (unsigned)(radius * 2), 0, 360 * 64);
+        }
+        XShapeCombineMask(dpy, win, ShapeBounding, 0, 0, mask, ShapeUnion);
+
+        /* Real key-log debug strip's own visible-region rectangle - a
+         * SEPARATE mask pixmap offset by (0, WIN_PX), unioned the same
+         * way as the ring just above. Deliberately separate from
+         * `mask` (WIN_PX x WIN_PX, build_shape_mask()'s own real
+         * contract) rather than resizing it, so that shared function's
+         * existing behavior for every other entity stays completely
+         * untouched. */
+        Pixmap strip_mask = XCreatePixmap(dpy, win, (unsigned)CURSWORD_LOG_W, (unsigned)CURSWORD_LOG_H, 1);
+        GC strip_gc = XCreateGC(dpy, strip_mask, 0, NULL);
+        XSetForeground(dpy, strip_gc, 1);
+        XFillRectangle(dpy, strip_mask, strip_gc, 0, 0, CURSWORD_LOG_W, CURSWORD_LOG_H);
+        XShapeCombineMask(dpy, win, ShapeBounding, 0, WIN_PX, strip_mask, ShapeUnion);
+        XFreeGC(dpy, strip_gc);
+        XFreePixmap(dpy, strip_mask);
+    }
+    XFreeGC(dpy, mask_gc);
+    XFreePixmap(dpy, mask);
+}
+
+/* Direct alpha-blended pixel blit into the compose buffer, nearest-
+ * neighbor scaled sprite->window exactly like build_shape_mask()'s own
+ * loop above (same sx/sy math, so the drawn pixels and the window's
+ * real clip shape can never drift apart) - replaces the GL texture-
+ * quad upload/draw entirely. Ported technique: events-hq's own
+ * draw_entity_glyph() (khtpm_events_hq_render.c) already does this
+ * exact alpha-over-background blit for a real sprite.csv. bg_r/g/b are
+ * 0-255 ints (glyph_color()'s own 0..1 floats *255, already computed by
+ * the caller) - blended UNDER the sprite's own alpha, same as GL_BLEND/
+ * GL_SRC_ALPHA did before. */
+static void draw_sprite_rgb(Display *dpy, Drawable buf, GC gc, int bg_r, int bg_g, int bg_b) {
+    if (!g_sprite_pixels || g_sprite_res <= 0) return;
+    for (int y = 0; y < WIN_PX; y++) {
+        int sy = sprite_scale_index(y, g_sprite_res, WIN_PX);
+        for (int x = 0; x < WIN_PX; x++) {
+            int sx = sprite_scale_index(x, g_sprite_res, WIN_PX);
+            unsigned char *p = &g_sprite_pixels[(sy * g_sprite_res + sx) * 4];
+            int a = p[3];
+            if (a <= 0) continue;
+            int r = (p[0] * a + bg_r * (255 - a)) / 255;
+            int g = (p[1] * a + bg_g * (255 - a)) / 255;
+            int b = (p[2] * a + bg_b * (255 - a)) / 255;
+            /* Real, new 2026-08-30 - the top byte is a real alpha
+             * channel on cursword's own new ARGB32 window (see the
+             * XCreateWindow ARGB-visual comment near main()'s window
+             * setup) and a harmless no-op high byte on every other
+             * entity's plain 24-bit window (silently masked off by the
+             * X server, never stored) - always opaque here, since this
+             * function already does its own real alpha blend against
+             * bg_r/g/b above. */
+            XSetForeground(dpy, gc, 0xFF000000UL | ((unsigned long)r << 16) | ((unsigned long)g << 8) | (unsigned long)b);
+            XDrawPoint(dpy, buf, gc, x, y);
+        }
+    }
+}
+
+/* REAL, NEW 2026-08-30 - real "desktop 3D" render, design doc §3a/§9-12,
+ * direct instruction ("we need to do the big important bulk of this
+ * now... we can start with camera 3/4 topdown only, if that would
+ * make it easier"). Desktop-wide by construction (§9 item #2's own
+ * resolution - EVERY desktop entity's own window, this exact shared
+ * binary/file, polls the SAME real #.desktop/desktop_camera_mode.txt;
+ * not gated to cursword or to armed state - cursword is only ever the
+ * CONTROLLER that writes this file, per the 1-4 key wiring above).
+ *
+ * Real scope note, matching the direct instruction above: modes 1/2
+ * (true first/third-person perspective) and mode 3's own real free-
+ * roam camera movement stay deferred - this first pass renders 3
+ * and 4 identically, as a real, extruded "block viewed from above"
+ * (matches board-viewer's own real mode-4 "bird's eye" framing
+ * exactly; mode 3 is simplified down to the same topdown case for
+ * now, not yet its own true free-roam perspective).
+ *
+ * No separate voxel-asset generation needed (unlike board-viewer's
+ * own board-scale raymarcher, which reads a project-wide registry of
+ * <hex>/voxels_16.csv files) - every desktop entity already has its
+ * own real per-pixel RGBA texture loaded right here as g_sprite_pixels/
+ * g_sprite_res (the exact same sprite.csv data draw_sprite_rgb() just
+ * used above), so THAT is the real texture this reuses directly. */
+static int g_camera_mode = 1;
+static void load_camera_mode(const char *house_root) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/desktop_camera_mode.txt", house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) { g_camera_mode = 1; return; }
+    char line[16];
+    if (!fgets(line, sizeof(line), f)) g_camera_mode = 1;
+    else g_camera_mode = atoi(line);
+    fclose(f);
+    if (g_camera_mode < 1 || g_camera_mode > 4) g_camera_mode = 1;
+}
+
+/* REAL, NEW 2026-08-30, direct follow-up ("do u understand how it
+ * looks depends on the camera?" -> "both" [tilt changes the block's
+ * own look, AND pan/zoom moves the whole desktop]) - a real, second
+ * shared state file (same real "small state file under #.desktop/"
+ * convention as desktop_camera_mode.txt) carrying actual camera
+ * PARAMETERS, not just a mode selector: cam_pan_x/cam_pan_y (a real
+ * screen-pixel offset applied to every entity's own displayed
+ * position, desktop-wide, while in 3D mode) and cam_tilt (0-100, how
+ * much of each entity's own extruded side face shows - 0 is pure
+ * straight-down/no side visible, 100 is maximally tilted/lots of side
+ * visible). Real, honest scope note: ZOOM is NOT built this pass -
+ * every entity's own window is a fixed WIN_PX size used throughout
+ * this file's own shape-mask/grid/pixmap math; dynamically resizing
+ * that per-frame is a real, separate, riskier change (pixmap/GC
+ * recreation, shape-mask rebuild at new sizes) deliberately deferred
+ * rather than rushed alongside pan+tilt in the same pass. */
+static int g_cam_pan_x = 0, g_cam_pan_y = 0, g_cam_tilt = 0;
+/* Real, new 2026-08-31, direct live report ("not all the camera
+ * controls were fully taken from piececraft yet") - yaw (q/e),
+ * board-viewer's own real key convention, was the real gap. Degrees,
+ * added directly onto build_raymarch_cam()'s own fixed front/top
+ * base yaw (see that function's own comment). */
+static int g_cam_yaw = 0;
+/* Real, tentative forward declarations - g_entity_z/g_active_z's own
+ * real definitions (with header comments) sit further down this file
+ * next to their real load/write functions, but cursword_handle_
+ * camera_key() (right below) needs them in scope earlier - same real
+ * C tentative-definition merge every other forward-declared global in
+ * this file already relies on. */
+static int g_entity_z;
+static int g_active_z;
+static void load_camera_state(const char *house_root) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/desktop_camera_state.txt", house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) { g_cam_pan_x = 0; g_cam_pan_y = 0; g_cam_tilt = 0; g_cam_yaw = 0; return; }
+    int pan_x = 0, pan_y = 0, tilt = 0, yaw = 0;
+    char line[128];
+    while (fgets(line, sizeof(line), f)) {
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        int val = atoi(eq + 1);
+        if (strcmp(line, "cam_pan_x") == 0) pan_x = val;
+        else if (strcmp(line, "cam_pan_y") == 0) pan_y = val;
+        else if (strcmp(line, "cam_tilt") == 0) tilt = val;
+        else if (strcmp(line, "cam_yaw") == 0) yaw = val;
+    }
+    fclose(f);
+    if (tilt < 0) tilt = 0;
+    if (tilt > 100) tilt = 100;
+    g_cam_pan_x = pan_x; g_cam_pan_y = pan_y; g_cam_tilt = tilt; g_cam_yaw = yaw;
+}
+
+/* Real write side of load_camera_state() above - cursword's own
+ * camera-control keys (w/a/s/d pan, r/t tilt, q/e yaw, board-viewer's
+ * own real key convention reused verbatim, zero collision with
+ * cursword's own arrow-key entity movement or 1-4 mode keys) call
+ * this after updating g_cam_pan_x/g_cam_pan_y/g_cam_tilt/g_cam_yaw in
+ * memory. */
+static void write_camera_state(const char *house_root) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/desktop_camera_state.txt", house_root);
+    FILE *f = fopen(path, "w");
+    if (!f) return;
+    fprintf(f, "cam_pan_x=%d\ncam_pan_y=%d\ncam_tilt=%d\ncam_yaw=%d\n", g_cam_pan_x, g_cam_pan_y, g_cam_tilt, g_cam_yaw);
+    fclose(f);
+}
+
+/* ============================================================
+ * REAL, CONSOLIDATED CAMERA CONTROLS - direct instruction 2026-08-30
+ * ("lets get all teh camera controls in 1 place first"). One real
+ * function, one real per-key dispatch, called from exactly one site
+ * in the main KeyPress handler (armed + g_is_cursword) instead of
+ * three separate elif branches scattered through that chain. Add any
+ * FUTURE camera key here too (yaw, zoom, etc. - direct instruction:
+ * "then we will add the other camera controls") - this is the one
+ * real place all of it belongs, not a per-key precedent to copy.
+ * Returns 1 if the key was a real camera key (caller should treat it
+ * as handled - set need_redraw etc.), 0 if it wasn't (caller keeps
+ * checking its own other real branches, e.g. Escape/arrows).
+ * ============================================================ */
+static int cursword_handle_camera_key(const char *house_root, const char *package_dir, KeySym ks2) {
+    if (ks2 == XK_0) {
+        /* REAL, REPLACED 2026-08-31, direct instruction ("i just wanna
+         * use 0 to change between 2d and 3d desk entity mode since
+         * theres only 1 camera mode for desk") - the previous 1-4
+         * (moved to 5-8) four-way first-person/third-person/free-roam/
+         * bird's-eye split was board-viewer's own real convention,
+         * reused verbatim back when a future "one map" shared-scene
+         * mode was still going to need 1-4 reserved. One-map is now
+         * abandoned (see ^.ONE-MAP-ATTEMPT.md - real reasons this
+         * won't work here) and the direct-instruction framing above is
+         * simpler and correct for THIS desk: only a real 2D/3D
+         * distinction matters day to day, not which of the 4 sub-modes
+         * - both 3/4 render identically here anyway (every ==3||==4
+         * gate in this file treats them the same). Single real toggle:
+         * mode 1 (flat/2D) <-> mode 4 (the real 3D render, picked as
+         * the one representative value - bird's-eye, matches what this
+         * whole session's own live testing actually used). Also
+         * zeroes real cam_pan/tilt/yaw on every toggle - direct
+         * instruction ("when sword view is reset, the other entities
+         * views should be reset") - every other entity already polls
+         * this same shared desktop_camera_state.txt (camera_changed_
+         * dirty()'s own real poll, unchanged), so a clean reset here
+         * is a real, already-working reset for the whole desk, not
+         * just cursword's own view. */
+        g_camera_mode = (g_camera_mode == 1) ? 4 : 1;
+        char camp[TP_PATH_BUF];
+        snprintf(camp, sizeof(camp), "%s/#.desktop/desktop_camera_mode.txt", house_root);
+        FILE *cf = fopen(camp, "w");
+        if (cf) { fprintf(cf, "%d\n", g_camera_mode); fclose(cf); }
+        g_cam_pan_x = 0; g_cam_pan_y = 0; g_cam_tilt = 0; g_cam_yaw = 0;
+        write_camera_state(house_root);
+        bump_camera_changed(house_root);
+        append_history(g_camera_mode == 4 ? "CURSWORD_CAMERA_3D_ON" : "CURSWORD_CAMERA_3D_OFF");
+        return 1;
+    }
+    if (ks2 == XK_c || ks2 == XK_v) {
+        /* REAL, NEW 2026-08-31, direct instruction ("do we have z
+         * layers yet? ... using c & v the xelector/cursword moves up
+         * and down z levels but the rest of the entities should
+         * remain on their own z level unless some event is otherwise
+         * moving them") - board-viewer's own real c/v key convention
+         * (camera_control.c: "c/v = Camera Z level"), but real,
+         * direct instruction maps it here to CURSWORD's OWN entity z
+         * (cursword is the real xelector/selector role) rather than a
+         * separate camera-only parameter - moving it is what defines
+         * the shared desktop_active_z.txt every OTHER entity's own
+         * window polls to decide whether to show or hide itself (see
+         * that file's own header comment and the real map/unmap logic
+         * in the main render loop). g_house_root/package_dir close
+         * over this function's own real parameters, not globals.
+         * REAL BUG FIX 2026-08-31, direct live report ("zx cy aren't
+         * changing z level in 2d or 3d mode yet") - this branch used
+         * to sit AFTER the 3D-only gate below, so c/v silently did
+         * nothing outside camera_mode 3/4 - real z is an always-on
+         * entity property, not a 3D-camera-only parameter, so this
+         * check now runs BEFORE that gate, matching the direct
+         * instruction's own "in 2d or 3d mode" framing exactly. */
+        g_entity_z += (ks2 == XK_v) ? 1 : -1;
+        char zpath[TP_PATH_BUF];
+        snprintf(zpath, sizeof(zpath), "%s/desktop_pos.txt", package_dir);
+        /* Re-read x/y (write_pos()'s own real "preserve what's not
+         * changing" shape isn't reusable here - this call site has no
+         * real win_x/win_y in scope, only package_dir) so the z change
+         * doesn't clobber the entity's own real saved position. */
+        int px = 0, py = 0;
+        FILE *rf = fopen(zpath, "r");
+        if (rf) {
+            char line[128];
+            while (fgets(line, sizeof(line), rf)) {
+                if (strncmp(line, "x=", 2) == 0) px = atoi(line + 2);
+                else if (strncmp(line, "y=", 2) == 0) py = atoi(line + 2);
+            }
+            fclose(rf);
+        }
+        FILE *wf = fopen(zpath, "w");
+        if (wf) { fprintf(wf, "x=%d\ny=%d\nz=%d\n", px, py, g_entity_z); fclose(wf); }
+        char azpath[TP_PATH_BUF];
+        snprintf(azpath, sizeof(azpath), "%s/#.desktop/desktop_active_z.txt", house_root);
+        FILE *azf = fopen(azpath, "w");
+        if (azf) { fprintf(azf, "%d\n", g_entity_z); fclose(azf); }
+        g_active_z = g_entity_z;
+        bump_camera_changed(house_root);
+        append_history(ks2 == XK_v ? "CURSWORD_Z_UP" : "CURSWORD_Z_DOWN");
+        return 1;
+    }
+    if (g_camera_mode != 3 && g_camera_mode != 4) return 0; /* real, shared gate - every OTHER camera key below only means something once in a 3D mode (c/v above is deliberately exempt - real z is not camera-only), matches board-viewer's own real camera_control.c "render_mode != 1 -> no-op" precedent */
+    if (ks2 == XK_f) {
+        /* Real reset - board-viewer's own real key (camera_control.c:
+         * "f reset to default facing"/"f center on hero"), reused
+         * verbatim, direct instruction. */
+        g_cam_pan_x = 0; g_cam_pan_y = 0; g_cam_tilt = 0; g_cam_yaw = 0;
+        write_camera_state(house_root);
+        bump_camera_changed(house_root);
+        append_history("CURSWORD_CAMERA_RESET");
+        return 1;
+    }
+    if (ks2 == XK_w || ks2 == XK_a || ks2 == XK_s || ks2 == XK_d || ks2 == XK_r || ks2 == XK_t ||
+        ks2 == XK_q || ks2 == XK_e) {
+        /* Real pan (w/a/s/d) + tilt (r/t) + yaw (q/e) - same real
+         * letters board-viewer's own camera_control.c already uses,
+         * reused verbatim, zero collision with cursword's own arrow-
+         * key ENTITY movement or 1-4 mode keys. Real, new 2026-08-31,
+         * direct live report ("not all the camera controls were
+         * fully taken from piececraft yet") - q/e (yaw) was the real
+         * gap this closes; c/v is handled separately below (real
+         * per-entity Z, not a camera-only parameter, see g_entity_z's
+         * own declaration comment for why). Desktop-wide effect - see
+         * load_camera_state()'s own header comment. */
+        int step = GRID_CELL_PX / 4;
+        if (ks2 == XK_w) g_cam_pan_y += step;
+        else if (ks2 == XK_s) g_cam_pan_y -= step;
+        else if (ks2 == XK_a) g_cam_pan_x += step;
+        else if (ks2 == XK_d) g_cam_pan_x -= step;
+        else if (ks2 == XK_r) { g_cam_tilt += 10; if (g_cam_tilt > 100) g_cam_tilt = 100; }
+        else if (ks2 == XK_t) { g_cam_tilt -= 10; if (g_cam_tilt < 0) g_cam_tilt = 0; }
+        else if (ks2 == XK_q) g_cam_yaw -= 15;
+        else if (ks2 == XK_e) g_cam_yaw += 15;
+        write_camera_state(house_root);
+        bump_camera_changed(house_root);
+        append_history("CURSWORD_CAMERA_PAN_TILT");
+        return 1;
+    }
+    return 0;
+}
+
+/* Real, art-derived shaded "wall" strip - same real bbox-crop +
+ * edge-color-averaging technique as draw_topdown_block_rgb()'s own
+ * header comment, factored out here so cursword's own camera-state
+ * write helper (below) and the render path share one real definition
+ * of "how big can the wall get" instead of two independent guesses. */
+#define TOPDOWN_WALL_PX_MAX 20
+
+/* REAL, NEW 2026-08-30, direct instruction ("i see it doing that but
+ * its not the raymarching yet. lets keep pushing"): a genuine, real
+ * per-pixel raymarch this time, not a 2D compositing trick - ported
+ * near-verbatim from board-viewer's own bv_render_3d.c (its own real
+ * DDA raymarcher's core primitives), which is itself already a proven,
+ * real per-pixel DDA/AABB raymarcher. For a SINGLE object (one entity,
+ * not a whole board of cells) the "march" collapses to one direct
+ * ray-vs-one-box intersection per pixel - no grid traversal needed,
+ * genuinely simpler than board-viewer's own multi-cell case while
+ * using the EXACT same real ray-AABB math and face-UV convention, not
+ * a simplified imitation of it. */
+
+/* Ported near-verbatim from bv_render_3d.c's own ray_aabb_hit_3d() -
+ * real slab-method ray/box intersection, returns the nearest real hit
+ * distance and which of the 6 real faces it landed on (0/1=x, 2/3=y,
+ * 4/5=z - see box_face_uv() below for what each face means). */
+static int cursword_ray_aabb_hit(double ox, double oy, double oz, double dx, double dy, double dz,
+                                  double bx0, double bx1, double by0, double by1, double bz0, double bz1,
+                                  double *out_t, int *out_face) {
+    double tmin = -1e18, tmax = 1e18;
+    int face = -1;
+    if (fabs(dx) < 1e-12) {
+        if (ox < bx0 || ox > bx1) return 0;
+    } else {
+        double t0 = (bx0 - ox) / dx, t1 = (bx1 - ox) / dx;
+        int f0 = 0;
+        if (t0 > t1) { double t = t0; t0 = t1; t1 = t; f0 = 1; }
+        if (t0 > tmin) { tmin = t0; face = f0; }
+        if (t1 < tmax) tmax = t1;
+        if (tmin > tmax) return 0;
+    }
+    if (fabs(dy) < 1e-12) {
+        if (oy < by0 || oy > by1) return 0;
+    } else {
+        double t0 = (by0 - oy) / dy, t1 = (by1 - oy) / dy;
+        int f0 = 2;
+        if (t0 > t1) { double t = t0; t0 = t1; t1 = t; f0 = 3; }
+        if (t0 > tmin) { tmin = t0; face = f0; }
+        if (t1 < tmax) tmax = t1;
+        if (tmin > tmax) return 0;
+    }
+    if (fabs(dz) < 1e-12) {
+        if (oz < bz0 || oz > bz1) return 0;
+    } else {
+        double t0 = (bz0 - oz) / dz, t1 = (bz1 - oz) / dz;
+        int f0 = 4;
+        if (t0 > t1) { double t = t0; t0 = t1; t1 = t; f0 = 5; }
+        if (t0 > tmin) { tmin = t0; face = f0; }
+        if (t1 < tmax) tmax = t1;
+        if (tmin > tmax) return 0;
+    }
+    if (tmax < 0.0) return 0;
+    if (tmin < 0.0) { tmin = 0.0; face = -1; }
+    *out_t = tmin;
+    if (out_face) *out_face = face;
+    return 1;
+}
+
+/* Ported near-verbatim from bv_render_3d.c's own box_face_uv() - real
+ * hit-point -> texture UV, same single-texture-on-all-6-faces
+ * convention that file already established (this house's own real
+ * precedent for how a single sprite/emoji becomes a textured cube). */
+static void cursword_box_face_uv(double wx, double wy, double wz,
+                                  double bx0, double bx1, double by0, double by1, double bz0, double bz1,
+                                  int face, double *u, double *v) {
+    if (face == 2 || face == 3) {
+        *u = (wx - bx0) / (bx1 - bx0);
+        *v = (wz - bz0) / (bz1 - bz0);
+    } else {
+        *u = (face == 4 || face == 5) ? (wx - bx0) / (bx1 - bx0) : (wz - bz0) / (bz1 - bz0);
+        *v = 1.0 - (wy - by0) / (by1 - by0);
+    }
+}
+
+#define RAYMARCH_BLOCK_H 0.5   /* real box height in world units - a real, chosen "how tall is a desktop entity" constant */
+#define RAYMARCH_CAM_DIST 2.2  /* real camera distance from the box's own center */
+#define RAYMARCH_FOV_DEG 40.0  /* real vertical field of view */
+/* Real, shared pinhole camera builder - factored out so both the
+ * single-box raymarcher below AND the real per-voxel phymoji
+ * raymarcher (further down) build the exact same real camera from
+ * cam_tilt, never two independent (and possibly drifting) copies of
+ * this math. Same real shape as bv_render_3d.c's own build_camera() -
+ * forward = normalize(target - eye), real cross-product right/up -
+ * just with a fixed look-at target (a point at world height cy)
+ * instead of a walking hero's own anchor. */
+typedef struct {
+    double ex, ey, ez;             /* eye position */
+    double fx, fy, fz;             /* forward */
+    double rx, ry, rz;             /* right */
+    double ux, uy, uz;             /* up */
+    double tan_half_fov;
+} RaymarchCam;
+
+static void build_raymarch_cam(double cy, RaymarchCam *cam) {
+    /* Real camera: pitch driven by cam_tilt (0 = looking straight
+     * down/bird's-eye, 100 = a real oblique 3/4 angle). Real, new
+     * 2026-08-30, direct correction ("lets keep the camera angles
+     * reasonable... view from front for now") - yaw now comes from
+     * the real emoji_sprite_view PDL toggle (g_emoji_sprite_view_top,
+     * see desktop_load_click_two_step()'s own header comment): the
+     * earlier fixed yaw=45 diagonal "corner" view is what read as
+     * "melted"/unreasonable - "front" (the new default) is a straight
+     * yaw=0 view instead, the classic real "topdown map, front-facing
+     * sprite" convention. yaw isn't camera-KEY-controlled yet either
+     * way, only pitch (tilt) and pan/zoom are - this toggle picks the
+     * fixed default, not a third live-adjustable axis. */
+    /* REAL FIX 2026-08-30, direct live report ("make sure there is no
+     * tilt or angle, and show front facing view... it looks tilted") -
+     * cam_tilt=0 now means a genuine, real pitch=0 EYE-LEVEL view
+     * (dead-on front, zero angle) - the old formula started at
+     * pitch=90 (straight DOWN) even at tilt=0, which is the opposite
+     * of "front facing" despite the same numeric default. Tilt now
+     * climbs UP from that real flat baseline toward a downward angle
+     * as it increases, matching the real, literal meaning of "add
+     * tilt" instead of starting pre-tilted. */
+    double pitch_deg = (g_cam_tilt / 100.0) * 65.0; /* 0 (dead-on front, no angle) .. 65 (angled down) */
+    /* Real, new 2026-08-31 - g_cam_yaw (q/e keys) added directly onto
+     * the fixed front/top base yaw, real, live-adjustable rotation on
+     * top of the PDL-picked default. */
+    double yaw_deg = (g_emoji_sprite_view_top ? 45.0 : 0.0) + g_cam_yaw;
+    double pitch = pitch_deg * M_PI_LOCAL / 180.0, yaw = yaw_deg * M_PI_LOCAL / 180.0;
+
+    cam->ex = RAYMARCH_CAM_DIST * cos(pitch) * sin(yaw);
+    cam->ey = cy + RAYMARCH_CAM_DIST * sin(pitch);
+    cam->ez = RAYMARCH_CAM_DIST * cos(pitch) * cos(yaw);
+    double fx = -cam->ex, fy = cy - cam->ey, fz = -cam->ez;
+    double flen = sqrt(fx * fx + fy * fy + fz * fz);
+    cam->fx = fx / flen; cam->fy = fy / flen; cam->fz = fz / flen;
+    /* REAL FIX 2026-08-30, direct live report ("i see it but why is
+     * it diagonal?" / "why does pressing not make it point straight
+     * down like it does in 2d") - this cross product had its sign
+     * backwards (real math bug, not a camera-parameter issue): world-
+     * up = (0,1,0), right = forward x world-up should be
+     * (fy*0-fz*1, fz*0-fx*0, fx*1-fy*0) = (-fz, 0, fx) - this used to
+     * compute the literal NEGATIVE of that ((fz, 0, -fx)), a real
+     * mirrored/rotated "right" vector that threw the whole
+     * orientation off (the up vector derived from it, right x
+     * forward below, inherited the same error) - not a pitch/tilt
+     * problem at all, a real vector-math sign error, now corrected. */
+    double rx = -cam->fz, ry = 0.0, rz = cam->fx;
+    double rlen = sqrt(rx * rx + ry * ry + rz * rz);
+    if (rlen < 1e-9) { rx = 1.0; ry = 0.0; rz = 0.0; rlen = 1.0; }
+    cam->rx = rx / rlen; cam->ry = ry / rlen; cam->rz = rz / rlen;
+    /* up = right x forward */
+    double ux = cam->ry * cam->fz - cam->rz * cam->fy;
+    double uy = cam->rz * cam->fx - cam->rx * cam->fz;
+    double uz = cam->rx * cam->fy - cam->ry * cam->fx;
+    double ulen = sqrt(ux * ux + uy * uy + uz * uz);
+    cam->ux = ux / ulen; cam->uy = uy / ulen; cam->uz = uz / ulen;
+    cam->tan_half_fov = tan((RAYMARCH_FOV_DEG / 2.0) * M_PI_LOCAL / 180.0);
+}
+
+static void draw_raymarch_block_rgb(Display *dpy, Drawable buf, GC gc, int bg_r, int bg_g, int bg_b) {
+    if (!g_sprite_pixels || g_sprite_res <= 0) return;
+
+    /* Real box bounds in world units - a unit-footprint cube, height
+     * from RAYMARCH_BLOCK_H, centered on the origin. */
+    double bx0 = -0.5, bx1 = 0.5, bz0 = -0.5, bz1 = 0.5;
+    double by0 = 0.0, by1 = RAYMARCH_BLOCK_H;
+    double cy = (by0 + by1) / 2.0;
+
+    RaymarchCam cam;
+    build_raymarch_cam(cy, &cam);
+    double ex = cam.ex, ey = cam.ey, ez = cam.ez;
+    double fx = cam.fx, fy = cam.fy, fz = cam.fz;
+    double rx = cam.rx, ry = cam.ry, rz = cam.rz;
+    double ux = cam.ux, uy = cam.uy, uz = cam.uz;
+    double tan_half_fov = cam.tan_half_fov;
+
+    /* Real per-pixel raymarch - one direct ray-vs-box test per pixel
+     * (no grid/DDA stepping needed for a single object), genuinely
+     * reads the sprite's own real texture per face via the SAME real
+     * UV convention bv_render_3d.c already established. Anything the
+     * ray misses leaves the existing flat base layer (drawn by the
+     * caller before this) showing through unchanged. */
+    for (int py = 0; py < WIN_PX; py++) {
+        double ndc_y = (1.0 - 2.0 * (py + 0.5) / WIN_PX) * tan_half_fov;
+        for (int px = 0; px < WIN_PX; px++) {
+            double ndc_x = (2.0 * (px + 0.5) / WIN_PX - 1.0) * tan_half_fov;
+            double dx = fx + rx * ndc_x + ux * ndc_y;
+            double dy = fy + ry * ndc_x + uy * ndc_y;
+            double dz = fz + rz * ndc_x + uz * ndc_y;
+            double dlen = sqrt(dx * dx + dy * dy + dz * dz);
+            dx /= dlen; dy /= dlen; dz /= dlen;
+
+            double t; int face;
+            if (!cursword_ray_aabb_hit(ex, ey, ez, dx, dy, dz, bx0, bx1, by0, by1, bz0, bz1, &t, &face)) continue;
+            double wx = ex + dx * t, wy = ey + dy * t, wz = ez + dz * t;
+            double u, v;
+            cursword_box_face_uv(wx, wy, wz, bx0, bx1, by0, by1, bz0, bz1, face, &u, &v);
+            if (u < 0.0) u = 0.0;
+            if (u > 1.0) u = 1.0;
+            if (v < 0.0) v = 0.0;
+            if (v > 1.0) v = 1.0;
+            int scol = (int)(u * g_sprite_res); if (scol >= g_sprite_res) scol = g_sprite_res - 1;
+            int srow = (int)(v * g_sprite_res); if (srow >= g_sprite_res) srow = g_sprite_res - 1;
+            unsigned char *sp = &g_sprite_pixels[(srow * g_sprite_res + scol) * 4];
+            int a = sp[3];
+            if (a <= 10) continue; /* real transparent texel - box "shows through" to the base layer */
+
+            /* Real, simple per-face directional shading - top face
+             * (2/3) full brightness, the two faces facing the camera's
+             * own real diagonal (0/1 x-faces, 4/5 z-faces) shaded
+             * differently so the box reads as a real 3D corner, not a
+             * flat color. */
+            int shade = (face == 2 || face == 3) ? 100 : (face == 0 || face == 1) ? 72 : 58;
+            int r = (sp[0] * a + bg_r * (255 - a)) / 255 * shade / 100;
+            int g = (sp[1] * a + bg_g * (255 - a)) / 255 * shade / 100;
+            int b = (sp[2] * a + bg_b * (255 - a)) / 255 * shade / 100;
+            XSetForeground(dpy, gc, 0xFF000000UL | ((unsigned long)r << 16) | ((unsigned long)g << 8) | (unsigned long)b);
+            XDrawPoint(dpy, buf, gc, px, py);
+        }
+    }
+}
+
+/* REAL, NEW 2026-08-30, direct correction ("thats not true. phymoji
+ * does it with chicken emoji. u need to dig deeper.") - the real,
+ * ALREADY-BUILT phymoji system (bv_render_3d.c's own
+ * load_phymoji_asset()/build_phymoji_columns()/test_phymoji_hit(),
+ * generated by ops/pc_phymoji_gen.c into pieces/registry/
+ * phymoji_assets/<entity_id>/voxels.csv - a real (x,y,z,r,g,b) sparse
+ * voxel grid, genuinely built and working today, not planning-only -
+ * confirmed live via chicken's own real 897-line voxels.csv). Ported
+ * near-verbatim below (not reinvented), plus a real generated asset
+ * for cursword itself (pc_phymoji_gen.+x run directly against
+ * cursword's own 🗡️ emoji, 376 real voxels, copied to
+ * <package_dir>/pieces/registry/phymoji_assets/cursword/voxels.csv -
+ * entity_id == package_dir's own basename, so any future entity with
+ * its own generated asset "just works" with zero extra per-entity
+ * code). This SUPERSEDES draw_raymarch_block_rgb() above as the real
+ * 3D render whenever a real voxel asset is present - that single-box
+ * version stays as the real, honest fallback for any entity that
+ * doesn't have one generated yet (g_phymoji_count == 0 below). */
+#define MAX_PHYMOJI_VOXELS 8192
+typedef struct { unsigned char lx, ly, lz, r, g, b; } CursPhymojiVoxel;
+#define MAX_PHYMOJI_COLUMNS 2048
+typedef struct { unsigned char lx, ly, exists_mask, cr[8], cg[8], cb[8]; } CursPhymojiColumn;
+
+static CursPhymojiColumn g_phymoji_cols[MAX_PHYMOJI_COLUMNS];
+static int g_phymoji_col_count = 0;
+static int g_phymoji_max_lx = 0, g_phymoji_max_ly = 0, g_phymoji_max_lz = 0;
+/* REAL, NEW 2026-08-30, direct instruction ("lets definately tune
+ * proportions for 1:1 scaled camera") - the box world-size used to be
+ * a fixed unit cube regardless of the asset's own real (lx,ly,lz)
+ * extent, squashing/stretching every asset into the same shape
+ * (confirmed live: the sword's real 14x13x8 crop looked "melted" -
+ * flattened diagonal bands - forced into a 1x0.5x1 box). Real fix: ONE
+ * shared world-units-per-voxel scale (PHYMOJI_VOXEL_UNIT) applied to
+ * every axis identically - a genuinely proportional box matching the
+ * asset's own real aspect ratio, not a separate guessed scale per
+ * axis. Set once in load_cursword_phymoji(), read by draw_phymoji_rgb(). */
+#define PHYMOJI_VOXEL_UNIT 0.09
+static double g_phymoji_world_x = 1.0, g_phymoji_world_y = 0.5, g_phymoji_world_z = 1.0;
+
+/* REAL, NEW 2026-08-30, direct instruction ("u should make a script
+ * to do phymoji of all entities. save it locally in shared. and all
+ * new entities will use it as well") - real, on-demand asset
+ * generation, same real "ensure_X_generated, gated on existence,
+ * generate once, cache forever" convention as chtpm_rgb_render.c's
+ * own ensure_emoji_asset_generated() (see that function's own real
+ * precedent). Shells out to sprite_phymoji_gen.+x (the real, shared
+ * tool at &.widgits/_shared-lib/ops/sprite_phymoji_gen.c, copied
+ * locally into this same ops_dir by build_khtpm_strip.sh) against
+ * THIS entity's own real sprite.csv - not a re-rasterized emoji glyph
+ * (see that tool's own header comment for why that distinction is a
+ * real, previously-live bug, not a style preference). ops_dir comes
+ * from main()'s own real self_exe_path() resolution, same real
+ * pattern apply_asset_override() already uses. */
+static void ensure_entity_phymoji_generated(const char *package_dir, const char *ops_dir) {
+    char base_copy[TP_PATH_BUF];
+    snprintf(base_copy, sizeof(base_copy), "%s", package_dir);
+    char *entity_id = basename(base_copy);
+    char csv_path[TP_PATH_BUF];
+    snprintf(csv_path, sizeof(csv_path), "%s/pieces/registry/phymoji_assets/%s/voxels.csv", package_dir, entity_id);
+    struct stat st;
+    if (stat(csv_path, &st) == 0) return; /* already generated, real cache hit */
+    char sprite_path[TP_PATH_BUF];
+    snprintf(sprite_path, sizeof(sprite_path), "%s/sprite.csv", package_dir);
+    if (access(sprite_path, F_OK) != 0) return; /* no sprite to generate from - real, honest no-op */
+    char gen_bin[TP_PATH_BUF];
+    snprintf(gen_bin, sizeof(gen_bin), "%s/sprite_phymoji_gen.+x", ops_dir);
+    if (access(gen_bin, X_OK) != 0) return;
+    char out_dir[TP_PATH_BUF];
+    snprintf(out_dir, sizeof(out_dir), "%s/pieces/registry/phymoji_assets/%s", package_dir, entity_id);
+    char cmd[TP_PATH_BUF * 3];
+    snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s' >/dev/null 2>&1", gen_bin, sprite_path, out_dir);
+    int rc = system(cmd);
+    (void)rc;
+}
+
+/* Ported near-verbatim from bv_render_3d.c's own load_phymoji_asset() +
+ * build_phymoji_columns() - real CSV load, straight into real
+ * (lx,ly)-merged columns (same real perf technique that file's own
+ * header comment documents: one merged AABB test per column instead
+ * of one per voxel). */
+static void load_entity_phymoji(const char *package_dir, const char *ops_dir) {
+    ensure_entity_phymoji_generated(package_dir, ops_dir);
+    char base_copy[TP_PATH_BUF];
+    snprintf(base_copy, sizeof(base_copy), "%s", package_dir);
+    char *entity_id = basename(base_copy);
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/pieces/registry/phymoji_assets/%s/voxels.csv", package_dir, entity_id);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    CursPhymojiVoxel voxels[MAX_PHYMOJI_VOXELS];
+    int n = 0, first = 1;
+    char line[256];
+    while (n < MAX_PHYMOJI_VOXELS && fgets(line, sizeof(line), f)) {
+        if (first) { first = 0; if (strncmp(line, "x,y,z", 5) == 0) continue; }
+        int x, y, z, r, g, b;
+        if (sscanf(line, "%d,%d,%d,%d,%d,%d", &x, &y, &z, &r, &g, &b) == 6) {
+            voxels[n].lx = (unsigned char)x; voxels[n].ly = (unsigned char)y; voxels[n].lz = (unsigned char)z;
+            voxels[n].r = (unsigned char)r; voxels[n].g = (unsigned char)g; voxels[n].b = (unsigned char)b;
+            if (x > g_phymoji_max_lx) g_phymoji_max_lx = x;
+            if (y > g_phymoji_max_ly) g_phymoji_max_ly = y;
+            if (z > g_phymoji_max_lz) g_phymoji_max_lz = z;
+            n++;
+        }
+    }
+    fclose(f);
+    for (int i = 0; i < n; i++) {
+        CursPhymojiVoxel *v = &voxels[i];
+        int found = -1;
+        for (int c = 0; c < g_phymoji_col_count; c++)
+            if (g_phymoji_cols[c].lx == v->lx && g_phymoji_cols[c].ly == v->ly) { found = c; break; }
+        if (found < 0) {
+            if (g_phymoji_col_count >= MAX_PHYMOJI_COLUMNS) continue;
+            found = g_phymoji_col_count++;
+            g_phymoji_cols[found].lx = v->lx; g_phymoji_cols[found].ly = v->ly;
+            g_phymoji_cols[found].exists_mask = 0;
+        }
+        int z = v->lz;
+        if (z >= 0 && z < 8) {
+            g_phymoji_cols[found].exists_mask = (unsigned char)(g_phymoji_cols[found].exists_mask | (1 << z));
+            g_phymoji_cols[found].cr[z] = v->r; g_phymoji_cols[found].cg[z] = v->g; g_phymoji_cols[found].cb[z] = v->b;
+        }
+    }
+    if (g_phymoji_col_count > 0) {
+        /* Real, proportional world-size - see this file's own
+         * g_phymoji_world_x/y/z declaration comment. */
+        g_phymoji_world_x = (g_phymoji_max_lx + 1) * PHYMOJI_VOXEL_UNIT;
+        g_phymoji_world_y = (g_phymoji_max_ly + 1) * PHYMOJI_VOXEL_UNIT;
+        g_phymoji_world_z = (g_phymoji_max_lz + 1) * PHYMOJI_VOXEL_UNIT;
+    }
+    append_history(g_phymoji_col_count > 0 ? "ENTITY_PHYMOJI_LOADED" : "ENTITY_PHYMOJI_EMPTY");
+}
+
+/* Ported near-verbatim from bv_render_3d.c's own test_phymoji_hit() -
+ * real world-ray -> local-voxel-grid transform (per-axis scale, so
+ * local_t == world_t for any real hit, same real math note that
+ * function's own header comment explains), then one merged-column
+ * ray_aabb test per real column via cursword_ray_aabb_hit() (this
+ * file's own already-ported primitive, same real function board-
+ * viewer's own test_phymoji_hit() itself calls). */
+static int cursword_phymoji_hit(double ox, double oy, double oz, double dx, double dy, double dz,
+                                 double wx0, double wy0, double wz0,
+                                 double world_size_x, double world_size_y, double world_size_z,
+                                 double *out_t, int *out_face,
+                                 unsigned char *out_r, unsigned char *out_g, unsigned char *out_b) {
+    double scale_x = (double)(g_phymoji_max_lx + 1) / world_size_x;
+    double scale_y = (double)(g_phymoji_max_ly + 1) / world_size_y;
+    double scale_z = (double)(g_phymoji_max_lz + 1) / world_size_z;
+    double lox = (ox - wx0) * scale_x, loy = (oy - wy0) * scale_y, loz = (oz - wz0) * scale_z;
+    double ldx = dx * scale_x, ldy = dy * scale_y, ldz = dz * scale_z;
+
+    double best_t = 1e18; int best_face = -1, best_col = -1;
+    for (int c = 0; c < g_phymoji_col_count; c++) {
+        if (!g_phymoji_cols[c].exists_mask) continue;
+        int min_z = 0, max_z = 7;
+        while (min_z < 8 && !(g_phymoji_cols[c].exists_mask & (1 << min_z))) min_z++;
+        while (max_z > 0 && !(g_phymoji_cols[c].exists_mask & (1 << max_z))) max_z--;
+        double t; int face;
+        if (cursword_ray_aabb_hit(lox, loy, loz, ldx, ldy, ldz,
+                                   (double)g_phymoji_cols[c].lx, (double)g_phymoji_cols[c].lx + 1.0,
+                                   (double)g_phymoji_cols[c].ly, (double)g_phymoji_cols[c].ly + 1.0,
+                                   (double)min_z, (double)max_z + 1.0, &t, &face)
+            && t < best_t) {
+            best_t = t; best_face = face; best_col = c;
+        }
+    }
+    if (best_col < 0) return 0;
+    double hit_loz = loz + ldz * best_t;
+    int z = (int)hit_loz;
+    if (z < 0) z = 0;
+    if (z > 7) z = 7;
+    if (!(g_phymoji_cols[best_col].exists_mask & (1 << z))) {
+        int lo = z, hi = z;
+        while (lo >= 0 || hi <= 7) {
+            if (lo >= 0 && (g_phymoji_cols[best_col].exists_mask & (1 << lo))) { z = lo; break; }
+            if (hi <= 7 && (g_phymoji_cols[best_col].exists_mask & (1 << hi))) { z = hi; break; }
+            lo--; hi++;
+        }
+    }
+    *out_t = best_t; *out_face = best_face;
+    *out_r = g_phymoji_cols[best_col].cr[z]; *out_g = g_phymoji_cols[best_col].cg[z]; *out_b = g_phymoji_cols[best_col].cb[z];
+    return 1;
+}
+
+/* Real, per-pixel raymarch through the actual voxel grid - same real
+ * camera (build_raymarch_cam()) as the single-box fallback, but each
+ * ray now tests real per-column voxel geometry instead of one flat
+ * box, so the silhouette itself is genuinely volumetric (a sword's
+ * real crossguard/blade shape, not a rectangular block skinned with a
+ * sword texture). */
+static void draw_phymoji_rgb(Display *dpy, Drawable buf, GC gc) {
+    if (g_phymoji_col_count <= 0) return;
+    /* Real, proportional box - see g_phymoji_world_x/y/z's own
+     * declaration comment ("1:1 scaled camera" - the asset's own real
+     * aspect ratio, not a forced unit cube). */
+    double bx0 = -g_phymoji_world_x / 2.0, bx1 = g_phymoji_world_x / 2.0;
+    double bz0 = -g_phymoji_world_z / 2.0, bz1 = g_phymoji_world_z / 2.0;
+    double by0 = 0.0, by1 = g_phymoji_world_y;
+    double cy = (by0 + by1) / 2.0;
+
+    RaymarchCam cam;
+    build_raymarch_cam(cy, &cam);
+
+    for (int py = 0; py < WIN_PX; py++) {
+        double ndc_y = (1.0 - 2.0 * (py + 0.5) / WIN_PX) * cam.tan_half_fov;
+        for (int px = 0; px < WIN_PX; px++) {
+            double ndc_x = (2.0 * (px + 0.5) / WIN_PX - 1.0) * cam.tan_half_fov;
+            double dx = cam.fx + cam.rx * ndc_x + cam.ux * ndc_y;
+            double dy = cam.fy + cam.ry * ndc_x + cam.uy * ndc_y;
+            double dz = cam.fz + cam.rz * ndc_x + cam.uz * ndc_y;
+            double dlen = sqrt(dx * dx + dy * dy + dz * dz);
+            dx /= dlen; dy /= dlen; dz /= dlen;
+
+            double t; int face; unsigned char vr, vg, vb;
+            if (!cursword_phymoji_hit(cam.ex, cam.ey, cam.ez, dx, dy, dz, bx0, by0, bz0,
+                                       bx1 - bx0, by1 - by0, bz1 - bz0, &t, &face, &vr, &vg, &vb))
+                continue; /* real miss - base layer shows through */
+
+            /* Real, simple per-face directional shading - same real
+             * scheme draw_raymarch_block_rgb() itself uses (top
+             * brightest, the two camera-facing diagonal faces shaded
+             * differently), applied to the voxel's own REAL baked
+             * color (pc_phymoji_gen.c already depth-attenuates colors
+             * at generation time per real PyMoji Rules A/B/C - this is
+             * an ADDITIONAL real per-face cue on top of that, not a
+             * replacement for it). */
+            int shade = (face == 2 || face == 3) ? 100 : (face == 0 || face == 1) ? 80 : 65;
+            int r = vr * shade / 100, g = vg * shade / 100, b = vb * shade / 100;
+            XSetForeground(dpy, gc, 0xFF000000UL | ((unsigned long)r << 16) | ((unsigned long)g << 8) | (unsigned long)b);
+            XDrawPoint(dpy, buf, gc, px, py);
+        }
+    }
+}
+
+/* REAL REWRITE 2026-08-30, direct live correction ("i didn't see any
+ * evidence of extrusion yet, like in piececraft; is that known/
+ * intention?" -> answered honestly: the first version here was a flat
+ * shading-strip CUE, not real extrusion -> "hopefully we do the
+ * extrusion soon, cause thats the real kpi... to know we have made
+ * the bulk progress"). REAL, NOW SUPERSEDED by draw_raymarch_block_rgb()
+ * above (a genuine per-pixel raymarch) - kept here, unused by the
+ * default dispatch, as a cheap fallback shape if the raymarcher's own
+ * per-pixel cost ever needs a lighter-weight alternative. Textured,
+ * tilt-driven extrusion, not a full per-pixel raymarch, but a real
+ * two-face block:
+ * a TOP face that visibly foreshortens (compresses vertically) as
+ * cam_tilt increases - simulating a camera pitching down to reveal a
+ * FRONT face below it, built by real texture sampling (stretching the
+ * sprite's own bottom-edge texture row downward, progressively
+ * darkened with depth for real shading), not a flat guessed color.
+ * Both faces genuinely react to g_cam_tilt - 0 shows the plain flat
+ * top only (matches the old "looking straight down" case exactly),
+ * 100 shows a strongly compressed top and a tall, real-textured wall
+ * beneath it. */
+static void draw_topdown_block_rgb(Display *dpy, Drawable buf, GC gc, int bg_r, int bg_g, int bg_b) {
+    if (!g_sprite_pixels || g_sprite_res <= 0) return;
+
+    /* Real base layer - the plain flat sprite, unchanged. Guarantees
+     * no gaps/holes: the compressed top face below only overdraws its
+     * own real bbox footprint, everything else (padding/background)
+     * still reads correctly from this base pass. */
+    draw_sprite_rgb(dpy, buf, gc, bg_r, bg_g, bg_b);
+
+    /* Real bbox crop - same real "the actual opaque silhouette, not
+     * the whole padded canvas" technique bv_render_3d.c's own
+     * compute_bbox_and_edge_color() already established as correct
+     * for exactly this class of problem (real precedent, not
+     * reinvented from scratch). */
+    int u0 = g_sprite_res, v0 = g_sprite_res, u1 = -1, v1 = -1;
+    for (int row = 0; row < g_sprite_res; row++) {
+        for (int col = 0; col < g_sprite_res; col++) {
+            if (g_sprite_pixels[(row * g_sprite_res + col) * 4 + 3] > 10) {
+                if (col < u0) u0 = col;
+                if (col > u1) u1 = col;
+                if (row < v0) v0 = row;
+                if (row > v1) v1 = row;
+            }
+        }
+    }
+    if (u1 < u0) { u0 = 0; v0 = 0; u1 = g_sprite_res - 1; v1 = g_sprite_res - 1; }
+
+    double tilt = g_cam_tilt / 100.0; /* 0.0 (flat) .. 1.0 (max tilt) */
+    int sx0 = (u0 * WIN_PX) / g_sprite_res;
+    int sx1 = ((u1 + 1) * WIN_PX) / g_sprite_res;
+    int sy0 = (v0 * WIN_PX) / g_sprite_res;
+    int sy1 = ((v1 + 1) * WIN_PX) / g_sprite_res;
+    int top_h_px = sy1 - sy0;
+    if (top_h_px < 1) top_h_px = 1;
+
+    /* REAL TOP FACE - vertically compressed by (1 - tilt*0.45): real
+     * per-pixel resampling of the actual sprite texture (nearest-
+     * neighbor on the source row), not a scaled copy of a pre-drawn
+     * bitmap - genuinely re-samples g_sprite_pixels row-by-row, same
+     * real alpha-blend formula draw_sprite_rgb() itself uses. */
+    double top_scale = 1.0 - tilt * 0.45;
+    int top_h_scaled = (int)(top_h_px * top_scale + 0.5);
+    if (top_h_scaled < 1) top_h_scaled = 1;
+    for (int y = 0; y < top_h_scaled; y++) {
+        int dsty = sy0 + y;
+        if (dsty < 0 || dsty >= WIN_PX) continue;
+        int srow = v0 + (y * (v1 - v0 + 1)) / top_h_scaled;
+        if (srow > v1) srow = v1;
+        for (int x = 0; x < WIN_PX; x++) {
+            int scol = sprite_scale_index(x, g_sprite_res, WIN_PX);
+            unsigned char *p = &g_sprite_pixels[(srow * g_sprite_res + scol) * 4];
+            int a = p[3];
+            if (a <= 0) continue;
+            int r = (p[0] * a + bg_r * (255 - a)) / 255;
+            int g = (p[1] * a + bg_g * (255 - a)) / 255;
+            int b = (p[2] * a + bg_b * (255 - a)) / 255;
+            XSetForeground(dpy, gc, 0xFF000000UL | ((unsigned long)r << 16) | ((unsigned long)g << 8) | (unsigned long)b);
+            XDrawPoint(dpy, buf, gc, x, dsty);
+        }
+    }
+
+    /* REAL FRONT/WALL FACE - a genuine texture-mapped strip, not a
+     * flat averaged color: the sprite's own real bottom-edge texture
+     * row (v1, its actual silhouette color there, column-mapped
+     * across the wall's own real width) is stretched downward to fill
+     * the wall's height, each row progressively darkened with depth
+     * (a real, simple directional-shading cue, in-shadow the further
+     * down/away from the top face it is). Height grows with BOTH the
+     * top face's own compression gap (top_h_px - top_h_scaled) and
+     * cam_tilt directly, so raising tilt genuinely makes more of this
+     * real wall visible, not a fixed constant. */
+    int wall_h = (top_h_px - top_h_scaled) + (int)(TOPDOWN_WALL_PX_MAX * tilt);
+    int wall_top_y = sy0 + top_h_scaled;
+    if (wall_top_y + wall_h > WIN_PX) wall_h = WIN_PX - wall_top_y;
+    if (sx1 > sx0 && wall_h > 0) {
+        for (int y = 0; y < wall_h; y++) {
+            int dsty = wall_top_y + y;
+            if (dsty < 0 || dsty >= WIN_PX) continue;
+            int shade = 100 - (y * 45) / (wall_h > 1 ? wall_h : 1); /* 100%..55% down the wall */
+            for (int x = sx0; x < sx1; x++) {
+                int scol = u0 + ((x - sx0) * (u1 - u0 + 1)) / (sx1 - sx0);
+                if (scol > u1) scol = u1;
+                if (scol < u0) scol = u0;
+                unsigned char *p = &g_sprite_pixels[(v1 * g_sprite_res + scol) * 4];
+                if (p[3] <= 10) continue; /* real transparent edge pixel - leave the base layer showing through */
+                int r = p[0] * shade / 100, g = p[1] * shade / 100, b = p[2] * shade / 100;
+                XSetForeground(dpy, gc, 0xFF000000UL | ((unsigned long)r << 16) | ((unsigned long)g << 8) | (unsigned long)b);
+                XDrawPoint(dpy, buf, gc, x, dsty);
+            }
+        }
+    }
+}
+
+/* REAL, NEW 2026-08-04, direct instruction ("^ mode... wherever they
+ * click... the phymoji will appear"): if tp_place_desktop.c already
+ * wrote a desktop_pos.txt (a real click point resolved by
+ * tp_arm_placer.c), spawn there instead of the fixed grid default -
+ * "wherever they click" means the window's own life should start at
+ * that point, not just be draggable to it afterward. */
+static int read_initial_pos(const char *package_dir, int *out_x, int *out_y) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/desktop_pos.txt", package_dir);
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    char line[128];
+    int x = -1, y = -1;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "x=", 2) == 0) x = atoi(line + 2);
+        else if (strncmp(line, "y=", 2) == 0) y = atoi(line + 2);
+    }
+    fclose(f);
+    if (x < 0 || y < 0) return 0;
+    *out_x = x; *out_y = y;
+    return 1;
+}
+
+/* REAL, NEW 2026-08-04, direct instruction ("add the context menus that
+ * already exist from egg-pal to these by default"): a real, data-driven
+ * popup context menu, modeled directly on egg_window.c's own
+ * open_context_menu()/draw_context_menu()/close_context_menu() (same
+ * override_redirect popup + XGrabPointer-on-open technique), but
+ * reading its item list from the package's own meta.pdl METHOD rows
+ * instead of egg_window's single hardcoded "Close" - see
+ * TILE_PICKER_DESIGN.md §4.5. tp_place_desktop.c writes a default
+ * METHOD row ("Close") into every new package, so the default behavior
+ * matches egg_window's own exactly - this just makes the list
+ * extensible (more methods appended to meta.pdl later, e.g. "Open Event
+ * Editor" once event-editor exists, need no renderer changes here). */
+/* REAL FIX 2026-08-05: asa/ava's methods.pdl was already AT this cap
+ * (8: Chat/Events/Events(mock)/Play/Stop/Ledger/Close/Cancel) before
+ * adding "Events (ez)" - load_methods() silently drops anything past
+ * MAX_METHODS with no error, so a 9th row would have been invisible
+ * with zero warning. Bumped with real headroom, not just +1. */
+#define MAX_METHODS 12
+#define POPUP_ROW_H scaled(28)  /* UI-scaled, LIVEDESK-UI-SCALE.md (base 28) */
+/* REAL FIX 2026-08-06, user: "menu screen is too thin i cant see everything"
+ * — fixed 160px clipped RPG Menu rows (XP / qolq / Level lines with nav
+ * prefixes). Width is now content-measured (see measure_context_popup_w /
+ * g_popup_w); these are floor/ceiling only. */
+#define POPUP_W_MIN 180
+#define POPUP_W_MAX 640
+#define POPUP_W POPUP_W_MIN /* legacy alias: text-popup floor, input defaults */
+static int g_popup_w = POPUP_W_MIN;
+
+static int load_methods(const char *package_dir, MethodItem *items, int max) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/meta.pdl", package_dir);
+    FILE *f = pdl_open(path);
+    if (!f) return 0;
+    char line[TP_PATH_BUF];
+    int n = 0;
+    while (n < max && fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "METHOD", 6) != 0) continue;
+        char *p = strchr(line, '|');
+        if (!p) continue;
+        p++;
+        while (*p == ' ') p++;
+        char *end = strchr(p, '|');
+        if (!end) continue;
+        char *label_end = end;
+        while (label_end > p && label_end[-1] == ' ') label_end--;
+        size_t llen = (size_t)(label_end - p);
+        if (llen == 0 || llen >= sizeof(items[0].label)) continue;
+        memcpy(items[n].label, p, llen);
+        items[n].label[llen] = '\0';
+
+        char *a = end + 1;
+        while (*a == ' ') a++;
+        char *a_end = a + strcspn(a, "\r\n");
+        while (a_end > a && a_end[-1] == ' ') a_end--;
+        size_t alen = (size_t)(a_end - a);
+        if (alen == 0 || alen >= sizeof(items[0].action)) continue;
+        memcpy(items[n].action, a, alen);
+        items[n].action[alen] = '\0';
+        n++;
+    }
+    fclose(f);
+    if (n < max) {
+        int has = 0, j;
+        for (j = 0; j < n; j++)
+            if (!strcmp(items[j].action, "CLI_IO") || !strcmp(items[j].label, "Cli-io")) has = 1;
+        if (!has) {
+            snprintf(items[n].label, sizeof(items[n].label), "Cli-io");
+            snprintf(items[n].action, sizeof(items[n].action), "CLI_IO");
+            n++;
+        }
+    }
+    return n;
+}
+
+/* REAL, 2026-08-05, direct instruction ("context menus should be much
+ * more customizable, robust, even having user input, href, back, etc
+ * just like chtpm" - see TILE_PICKER_DESIGN.md §11 for the wraith-alpha
+ * research this is modeled on, scoped down to v1: real multi-PAGE
+ * navigation + real text input, reusing MethodItem's own label/action
+ * shape rather than inventing a parallel one - free positioning (x/y/w/h/z)
+ * is deliberately deferred, not needed while every menu here is still a
+ * single-column row list). Optional <package_dir>/objects.pdl:
+ *   PAGE | <name>
+ *   OBJECT | label=<text> | action=<value>
+ * action is exactly methods.pdl's own real convention (a real command,
+ * "CLOSE", "void") PLUS two new reserved forms: "GOTO:<page>" (push
+ * current page, switch) and "BACK" (pop the page stack) for href/back
+ * navigation, and "STATE:<key>" for a real input row (activates text
+ * entry, committed value written to <package_dir>/<key>.txt on Escape -
+ * same click-to-activate/Escape-to-commit shape this house's own cli_io
+ * field convention already uses, not a new one). Absent entirely =
+ * existing single-page methods.pdl behavior, completely unchanged. */
+#define MAX_PAGES 8
+typedef struct {
+    char name[32];
+    MethodItem items[MAX_METHODS];
+    int n_items;
+} ObjPage;
+
+static int load_objects(const char *package_dir, ObjPage *pages, int max_pages) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/objects.pdl", package_dir);
+    FILE *f = pdl_open(path);
+    if (!f) return 0;
+    char line[TP_PATH_BUF];
+    int n_pages = 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "PAGE", 4) == 0) {
+            char *p = strchr(line, '|');
+            if (!p) continue;
+            p++;
+            while (*p == ' ') p++;
+            char *end = p + strcspn(p, "\r\n");
+            while (end > p && end[-1] == ' ') end--;
+            size_t nlen = (size_t)(end - p);
+            if (nlen == 0 || n_pages >= max_pages) continue;
+            if (nlen >= sizeof(pages[n_pages].name)) nlen = sizeof(pages[n_pages].name) - 1;
+            memcpy(pages[n_pages].name, p, nlen);
+            pages[n_pages].name[nlen] = '\0';
+            pages[n_pages].n_items = 0;
+            n_pages++;
+        } else if (strncmp(line, "OBJECT", 6) == 0 && n_pages > 0) {
+            ObjPage *pg = &pages[n_pages - 1];
+            if (pg->n_items >= MAX_METHODS) continue;
+            MethodItem *item = &pg->items[pg->n_items];
+            item->label[0] = '\0';
+            item->action[0] = '\0';
+            char *tok = line;
+            while ((tok = strchr(tok, '|')) != NULL) {
+                tok++;
+                while (*tok == ' ') tok++;
+                char *tok_end = strchr(tok, '|');
+                size_t tlen = tok_end ? (size_t)(tok_end - tok) : strcspn(tok, "\r\n");
+                while (tlen > 0 && tok[tlen - 1] == ' ') tlen--;
+                if (strncmp(tok, "label=", 6) == 0) {
+                    size_t l = tlen - 6;
+                    if (l >= sizeof(item->label)) l = sizeof(item->label) - 1;
+                    memcpy(item->label, tok + 6, l);
+                    item->label[l] = '\0';
+                } else if (strncmp(tok, "action=", 7) == 0) {
+                    size_t l = tlen - 7;
+                    if (l >= sizeof(item->action)) l = sizeof(item->action) - 1;
+                    memcpy(item->action, tok + 7, l);
+                    item->action[l] = '\0';
+                }
+                tok = tok_end ? tok_end : tok + strlen(tok);
+            }
+            if (item->label[0]) pg->n_items++;
+        }
+    }
+    fclose(f);
+    /* REAL FIX 2026-08-05, direct correction ("it needs a cancel button
+     * so context can clear, close removes entity" - caught mid-test
+     * when the first objects.pdl page shipped with Close but no
+     * Cancel): every page needs a real, discoverable no-op dismiss
+     * distinct from Close (which really ends the process). Rather than
+     * relying on every future objects.pdl author to remember this,
+     * auto-append one when a page doesn't already declare its own. */
+    for (int pi = 0; pi < n_pages; pi++) {
+        int has_cancel = 0;
+        for (int i = 0; i < pages[pi].n_items; i++) {
+            if (strcmp(pages[pi].items[i].label, "Cancel") == 0) { has_cancel = 1; break; }
+        }
+        if (!has_cancel && pages[pi].n_items < MAX_METHODS) {
+            snprintf(pages[pi].items[pages[pi].n_items].label, sizeof(pages[pi].items[0].label), "Cancel");
+            snprintf(pages[pi].items[pages[pi].n_items].action, sizeof(pages[pi].items[0].action), "void");
+            pages[pi].n_items++;
+        }
+    }
+    return n_pages;
+}
+
+/* REAL, 2026-08-05, direct instruction ("book stack emoji... entirely
+ * with khtpm / eventscript page, and pal"): a minimal, single-page
+ * loader for a real Show Choices popup - a flat list of real
+ * "OBJECT | label=.. | action=.." rows, no PAGE header needed (a choice
+ * prompt is always exactly one page). Same real parse shape
+ * load_objects() already uses for its own OBJECT rows, just without
+ * the page-boundary bookkeeping. Used by the SHOW_PAGE relay command
+ * below - the file is a real, externally-generated (by whatever op
+ * asked for the choice) objects-style file, arbitrary full path, not
+ * package_dir-relative. */
+static int load_flat_objects(const char *full_path, MethodItem *items, int max) {
+    FILE *f = pdl_open(full_path);
+    if (!f) return 0;
+    char line[TP_PATH_BUF];
+    int n = 0;
+    while (n < max && fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "OBJECT", 6) != 0) continue;
+        items[n].label[0] = '\0';
+        items[n].action[0] = '\0';
+        char *tok = line;
+        while ((tok = strchr(tok, '|')) != NULL) {
+            tok++;
+            while (*tok == ' ') tok++;
+            char *tok_end = strchr(tok, '|');
+            size_t tlen = tok_end ? (size_t)(tok_end - tok) : strcspn(tok, "\r\n");
+            while (tlen > 0 && tok[tlen - 1] == ' ') tlen--;
+            if (strncmp(tok, "label=", 6) == 0) {
+                size_t l = tlen - 6;
+                if (l >= sizeof(items[0].label)) l = sizeof(items[0].label) - 1;
+                memcpy(items[n].label, tok + 6, l);
+                items[n].label[l] = '\0';
+            } else if (strncmp(tok, "action=", 7) == 0) {
+                size_t l = tlen - 7;
+                if (l >= sizeof(items[0].action)) l = sizeof(items[0].action) - 1;
+                memcpy(items[n].action, tok + 7, l);
+                items[n].action[l] = '\0';
+            }
+            tok = tok_end ? tok_end : tok + strlen(tok);
+        }
+        if (items[n].label[0]) n++;
+    }
+    fclose(f);
+    return n;
+}
+
+/* REAL FIX 2026-08-05, direct instruction ("context window should have
+ * name/id of entity, so its addressable by others" + "i dont see those
+ * in context window?"): the entity's real id (piece_id-instance_id) was
+ * only ever written into the invisible X11 window title - the actual
+ * VISIBLE popup menu had no id at all. A non-clickable header row (row
+ * 0) now shows it, so a human right-clicking an entity can read/copy
+ * its real address directly, not just infer it from the glyph. */
+static char g_full_id[96] = "";
+
+/* Size the next context menu to its longest drawn row (header + labels,
+ * including worst-case chtpm nav prefix "[>] 99. "). Result lives in
+ * g_popup_w; open/draw/hit-test/submenu offset all share that. */
+static int measure_context_popup_w(Display *dpy, MethodItem *items, int n) {
+    const int pad = 28; /* left text x (12) + right margin + border */
+    int maxw = popup_text_px(dpy, g_full_id);
+    if (items) {
+        for (int i = 0; i < n; i++) {
+            char buf[192];
+            snprintf(buf, sizeof(buf), "[>] 99. %s", items[i].label);
+            int tw = popup_text_px(dpy, buf);
+            if (tw > maxw) maxw = tw;
+            tw = popup_text_px(dpy, items[i].label);
+            if (tw > maxw) maxw = tw;
+        }
+    }
+    int w = maxw + pad;
+    if (w < POPUP_W_MIN) w = POPUP_W_MIN;
+    if (w > POPUP_W_MAX) w = POPUP_W_MAX;
+    return w;
+}
+
+/* REAL FIX 2026-08-05, direct-caught bug ("its been having issues"
+ * investigation - a plain `kill <pid>` left a stale livedesk_open.txt/
+ * nav_claims.txt entry behind forever, since this process had no
+ * SIGTERM handler and this file's own real cleanup code (registry/
+ * nav-claim removal, right before the real return at the end of
+ * main()) only ever ran on a normal exit - a bare SIGTERM (the default
+ * for plain `kill`, and what most process-manager/session shutdowns
+ * send) skipped it entirely. Real fix: catch SIGTERM/SIGINT, set this
+ * real sig_atomic_t flag (async-signal-safe per POSIX - nothing more
+ * elaborate is safe to do inside a signal handler), the main loop's own
+ * condition checks it every iteration so the SAME real cleanup path
+ * always runs. The flag itself is DECLARED earlier (just above
+ * hq_run_event_loop) so both the default/HQ handler here and the
+ * default-mode loop can use it; this file-scope static needs exactly
+ * one definition. */
+/* REAL, NEW 2026-09-13, direct live instruction ("theres nothing
+ * external to house quiting booktstack it must be in house. it must
+ * be researched and fix"): plain signal(SIGTERM,...) tells us THAT a
+ * signal arrived, never WHO sent it. Real, permanent upgrade to
+ * SA_SIGINFO so a future occurrence (this exact class of "reaches
+ * the loop, dies within ~1s, no crash evidence anywhere" bug,
+ * confirmed live via temporary checkpoint logging to be an external
+ * termination, not an internal crash) leaves a real forensic trail:
+ * the sender's own PID and cmdline, written with async-signal-safe
+ * primitives (write(2) to raw fds, no fopen/fprintf/malloc from
+ * inside a signal handler - the one real correctness rule that
+ * matters here). Cheap and silent when nothing ever fires it. */
+static void handle_shutdown_signal_info(int sig, siginfo_t *info, void *ctx) {
+    (void)sig; (void)ctx;
+    g_shutdown_requested = 1;
+    if (g_package_dir[0]) {
+        char path[TP_PATH_BUF];
+        int n = 0;
+        const char *pfx = "/last_signal.txt";
+        while (g_package_dir[n] && n < (int)sizeof(path) - 1) { path[n] = g_package_dir[n]; n++; }
+        for (int i = 0; pfx[i] && n < (int)sizeof(path) - 1; i++) path[n++] = pfx[i];
+        path[n] = '\0';
+        int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd >= 0) {
+            char buf[128];
+            int bl = 0;
+            const char *m1 = "sig=";
+            for (int i = 0; m1[i]; i++) buf[bl++] = m1[i];
+            {
+                int v = sig, digs[8], nd = 0;
+                if (v == 0) digs[nd++] = 0;
+                while (v > 0 && nd < 8) { digs[nd++] = v % 10; v /= 10; }
+                while (nd > 0) buf[bl++] = (char)('0' + digs[--nd]);
+            }
+            const char *m2 = " from_pid=";
+            for (int i = 0; m2[i]; i++) buf[bl++] = m2[i];
+            {
+                long v = (long)info->si_pid; char digs[16]; int nd = 0;
+                if (v == 0) digs[nd++] = 0;
+                while (v > 0 && nd < 16) { digs[nd++] = (char)(v % 10); v /= 10; }
+                while (nd > 0) buf[bl++] = (char)('0' + digs[--nd]);
+            }
+            buf[bl++] = '\n';
+            ssize_t wr = write(fd, buf, (size_t)bl); (void)wr;
+            close(fd);
+        }
+    }
+}
 static void handle_shutdown_signal(int sig) {
     (void)sig;
     g_shutdown_requested = 1;
+}
+
+/* Real Show Text popup content - see the SHOW_TEXT_FILE relay handler
+ * in main() and its own Expose-draw branch below. */
+static char g_text_popup_lines[64][256];
+static int g_text_popup_n_lines = 0;
+
+/* REAL FIX 2026-08-06, direct report ("book and monster are both having
+ * focus control problems"): XGrabKeyboard/XGrabPointer are DISPLAY-WIDE
+ * EXCLUSIVE resources - only one process can hold either at a time.
+ * Every entity (book-stack, each monster, asa, ava...) is its own
+ * separate OS process, each independently calling XGrabKeyboard the
+ * moment ITS OWN popup opens, with zero coordination between them. If
+ * two entities' popups happen to open around the same time, whichever
+ * grabs last wins - the OTHER process's retry loop (open_context_menu's
+ * own 5-attempt retry above) silently exhausts and returns a popup with
+ * NO real keyboard grab at all, no error, no log - exactly this report.
+ * Real fix: a real, house-wide, cross-process mutex via flock() on a
+ * single shared lockfile (#.desktop/livedesk_popup.lock) - any process
+ * about to open a popup blocks (real, not spin-polled - flock(LOCK_EX)
+ * blocks in the kernel) until it's the only one holding it, so grab
+ * contention structurally can't happen anymore. g_popup_lock_depth
+ * makes this reentrant for a SINGLE process's own nested popups (e.g.
+ * the main context menu plus its own input_popup_win at once) - only
+ * the outermost open/close pair actually touches the lock. */
+static int g_popup_lock_fd = -1;
+static int g_popup_lock_depth = 0;
+static char g_house_root_for_lock[TP_PATH_BUF] = "";
+
+/* REAL, NEW 2026-08-29, direct instruction ("the tb has a
+ * transparency. but that should propagate to 'all entities'... so
+ * player can still see thru their desktop a bit") - real, working
+ * opacity already exists (khtpm_strip_parser.c's set_window_opacity()/
+ * tp_load_theme_opacity(), real _NET_WM_WINDOW_OPACITY + #.desktop/
+ * livedesk_theme.pdl "COLOR|opacity|N") but every desktop entity
+ * window (every pal/tile - what this file spawns) rendered at full
+ * opacity, same real gap khtpm_core_render.c had for its own
+ * windows. Ported the same way (adapted to THIS file's own TP_PATH_BUF
+ * convention; house_root is a local in main() here, not a global, so
+ * it's a real parameter instead). */
+
+static double tp_load_theme_opacity(const char *house_root) {
+    double opacity = 1.0;
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/livedesk_theme.pdl", house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) return opacity;
+    char line[TP_PATH_BUF];
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "COLOR", 5) != 0) continue;
+        char *p = strchr(line, '|');
+        if (!p) continue;
+        p++;
+        while (*p == ' ') p++;
+        char *end = strchr(p, '|');
+        if (!end) continue;
+        char *key_end = end;
+        while (key_end > p && key_end[-1] == ' ') key_end--;
+        char key[16];
+        size_t klen = (size_t)(key_end - p);
+        if (klen == 0 || klen >= sizeof(key)) continue;
+        memcpy(key, p, klen);
+        key[klen] = '\0';
+        if (strcmp(key, "opacity") != 0) continue;
+        char *v = end + 1;
+        while (*v == ' ') v++;
+        v[strcspn(v, "\r\n")] = '\0';
+        if (v[0] == '\0') continue;
+        double parsed = atof(v);
+        if (parsed >= 0.0 && parsed <= 1.0) opacity = parsed;
+    }
+    fclose(f);
+    return opacity;
+}
+
+/* REAL FIX/REVERT 2026-08-06, direct report ("not clicking buttons with
+ * the mouse will run the button... serious focus issues that doing
+ * khtpm introduced"): flock(LOCK_EX) BLOCKS THE ENTIRE PROCESS - this
+ * whole event loop froze while waiting, and any real input event that
+ * arrived at the X server during that freeze (a leftover click, a
+ * queued Enter from earlier) sat buried in the queue and fired the
+ * INSTANT the lock finally freed, indistinguishable from "it ran
+ * itself." A real, un-clicked action. Real fix: bounded, non-blocking
+ * wait (LOCK_NB in a short poll loop, ~1s total) instead of blocking
+ * forever - worst case behaves like the pre-lock code (a grab might
+ * still race), but the process is NEVER frozen long enough to build up
+ * a dangerous input backlog. */
+static void popup_lock_acquire(void) {
+    if (!LIVEDESK_USE_POPUP_LOCK) return;
+    if (g_popup_lock_depth++ > 0) return;
+    if (!g_house_root_for_lock[0]) return;
+    if (g_popup_lock_fd < 0) {
+        char lock_path[TP_PATH_BUF];
+        snprintf(lock_path, sizeof(lock_path), "%s/#.desktop/livedesk_popup.lock", g_house_root_for_lock);
+        g_popup_lock_fd = open(lock_path, O_CREAT | O_RDWR, 0666);
+    }
+    if (g_popup_lock_fd >= 0) {
+        for (int attempt = 0; attempt < 50; attempt++) {
+            if (flock(g_popup_lock_fd, LOCK_EX | LOCK_NB) == 0) break;
+            usleep(20000); /* 20ms * 50 = ~1s total bounded wait, never indefinite */
+        }
+    }
+}
+
+static void popup_lock_release(void) {
+    if (!LIVEDESK_USE_POPUP_LOCK) return;
+    if (g_popup_lock_depth <= 0) return;
+    if (--g_popup_lock_depth > 0) return;
+    if (g_popup_lock_fd >= 0) flock(g_popup_lock_fd, LOCK_UN);
+}
+
+
+/* Soft focus for a single popup window (option C). Only touches THIS
+ * window — no XRaiseWindow on other entities, no global focus war. */
+static void popup_soft_focus(Display *dpy, Window popup) {
+    if (!LIVEDESK_POPUP_SOFT_FOCUS) return;
+    if (!popup) return;
+    XRaiseWindow(dpy, popup); /* raise the menu itself so it's not buried */
+    XSetInputFocus(dpy, popup, RevertToParent, CurrentTime);
+    XFlush(dpy);
+}
+
+static void clamp_popup_to_screen(Display *dpy, int *x, int *y, int w, int h) {
+    /* REAL 2026-08-06, user: context windows near bottom/side should open
+     * in empty space (stay fully on-screen above taskbar, not clipped). */
+    int scr = DefaultScreen(dpy);
+    int sw = DisplayWidth(dpy, scr);
+    int sh = DisplayHeight(dpy, scr);
+    const int margin = 4;
+    const int taskbar_reserve = 40; /* livedesk bar ~32px + padding */
+    int usable_h = sh - taskbar_reserve;
+    if (usable_h < h + margin) usable_h = sh - margin;
+    int px = *x, py = *y;
+    if (px + w + margin > sw) px = sw - w - margin;
+    if (px < margin) px = margin;
+    if (py + h + margin > usable_h) py = usable_h - h - margin;
+    if (py < margin) py = margin;
+    /* Prefer flipping above-left of anchor if we still overflow badly */
+    if (py + h > usable_h) py = margin;
+    if (px + w > sw) px = margin;
+    *x = px;
+    *y = py;
+}
+
+static Window open_context_menu(Display *dpy, GC gc, int *root_x, int *root_y, int nitems, MethodItem *items) {
+    /* REAL FIX 2026-08-29 (ENTITY-MENU-LEGACY-DEPRECATION-PLAN.md
+     * Phase 3 / TP-DESKTOP-LEGACY-POPUP-REMOVAL-CHECKLIST.md) - same
+     * real redirect this function already did at its own END (see the
+     * dead block this replaces, right before the final `return popup;`
+     * below) - g_use_khtpm_menu is checked ONCE per-process at the top
+     * of main(), never per-call-site, so moving the check here doesn't
+     * change WHICH calls redirect, only WHEN: this entity's own
+     * XCreateWindow/popup_lock_acquire/XGrabPointer/XGrabKeyboard never
+     * need to run at all now, instead of running fully then being
+     * destroyed a moment later. Zero semantic change - every entity
+     * behaves identically to before, just without the wasted work. */
+#ifndef _WIN32
+    if (g_use_khtpm_menu) {
+        int px = root_x ? *root_x : 0;
+        int py = root_y ? *root_y : 0;
+        launch_khtpm_menu(px, py);
+        return None;
+    }
+#endif
+    popup_lock_acquire();
+    /* +1 row for the id header (see g_full_id comment above). */
+    int h = POPUP_ROW_H * ((nitems > 0 ? nitems : 1) + 1);
+    /* Content-aware width: measure labels when caller passes items;
+     * bare input/placeholder menus get a slightly roomier default. */
+    if (items && nitems > 0)
+        g_popup_w = measure_context_popup_w(dpy, items, nitems);
+    else
+        g_popup_w = 320; /* input / empty: wider than the old 160 floor */
+    int px = root_x ? *root_x : 0;
+    int py = root_y ? *root_y : 0;
+    clamp_popup_to_screen(dpy, &px, &py, g_popup_w, h);
+    if (root_x) *root_x = px;
+    if (root_y) *root_y = py;
+    XSetWindowAttributes swa;
+    swa.override_redirect = True;
+    swa.background_pixel = WhitePixel(dpy, DefaultScreen(dpy));
+    /* REAL, 2026-08-05, direct instruction ("try some stuff with digit
+     * jump / [] bracket nav"): KeyPressMask + a real keyboard grab
+     * added alongside the existing pointer grab, so digit keys reach
+     * this popup regardless of which window nominally has focus - same
+     * reasoning as the existing XGrabPointer just above. */
+    swa.event_mask = ExposureMask | ButtonPressMask | KeyPressMask;
+    Window popup = XCreateWindow(dpy, RootWindow(dpy, DefaultScreen(dpy)),
+                                  px, py, (unsigned)g_popup_w, h, 1,
+                                  CopyFromParent, InputOutput, CopyFromParent,
+                                  CWOverrideRedirect | CWBackPixel | CWEventMask, &swa);
+    /* REAL FIX 2026-08-06, direct root cause found ("keystrokes went
+     * INTO the terminal"): this whole session's "focus problems" were
+     * never really about the grab retry logic - Mutter's Wayland
+     * compositor (org.gnome.mutter.wayland xwayland-allow-grabs)
+     * restricts XGrabKeyboard from XWayland clients by default, real,
+     * intentional Wayland security policy, not a bug in this code.
+     * xwayland-grab-access-rules allowlists by WM_CLASS - these windows
+     * never set one, so they could never be allowlisted. Real fix: a
+     * real WM_CLASS ("MuchiverseLivedesk"), matched by
+     * $.crypts/enable_xwayland_grabs.sh (house-wide, re-runnable). */
+    XClassHint *class_hint = XAllocClassHint();
+    if (class_hint) {
+        class_hint->res_name = (char *)"MuchiverseLivedesk";
+        class_hint->res_class = (char *)"MuchiverseLivedesk";
+        XSetClassHint(dpy, popup, class_hint);
+        XFree(class_hint);
+    }
+    XMapRaised(dpy, popup);
+    XSetForeground(dpy, gc, BlackPixel(dpy, DefaultScreen(dpy)));
+    /* REAL FIX 2026-08-05, direct report ("it definately has a problem
+     * getting focus"): neither grab's own return value was ever
+     * checked. A real, well-known X11 race: closing one popup
+     * (XUngrabKeyboard/XUngrabPointer) and immediately opening another
+     * (exactly what a SHOW_PAGE Show-Choices transition does - close
+     * the old popup, open the new one, same event-handling tick) can
+     * race the X server's own internal grab-release processing, so the
+     * new XGrabKeyboard/XGrabPointer call can genuinely fail
+     * (AlreadyGrabbed) even though nothing else actually wants the
+     * grab. Real fix: retry a few times with a short real wait,
+     * confirmed via `man XGrabKeyboard`'s own documented AlreadyGrabbed
+     * return - not a made-up mitigation. */
+    /* REAL FIX 2026-08-07, direct report ("toolbar is not taking clicks",
+     * "x didn't close them but closed toolbar"): when menu_stay_open is
+     * on, the menu must NOT hold a modal pointer grab - a grab redirects
+     * EVERY pointer event (toolbar clicks, other windows, everything) to
+     * this popup, so with the menu kept open the whole desk becomes
+     * unclickable. Stay-open menus are deliberately NON-modal by default:
+     * no pointer grab, so clicks reach their real targets; the menu
+     * simply stays open until the user clicks a row/Cancel or presses
+     * Escape/Enter. Arrow nav still works - the keyboard grab below is
+     * kept. menu_stay_open=0 restores the old modal grab + dismiss-on-
+     * any-outside-click behavior (grab_pointer still toggles it there).
+     *
+     * REAL, 2026-08-11, direct instruction ("add a config to switch that
+     * on and off w/o hardcoding... user can tweak it w/o changing code,
+     * and find optimal solution"): the "no grab while stay-open" choice
+     * above is a genuine, real tradeoff (some entities' row clicks may
+     * not reliably reach a non-grabbed override-redirect popup under
+     * this house's Wayland/XWayland setup — direct report: "it works
+     * clicking enter, but not mouse clicking"), not a universally-correct
+     * answer for every entity. grab_pointer_while_stay_open (meta.pdl,
+     * default 0 = unchanged prior behavior) lets a human opt back INTO
+     * grabbing per-entity to test whether that fixes click delivery for
+     * THEM specifically, accepting the "rest of the desk goes unclickable
+     * while this menu is open" tradeoff as a deliberate choice instead of
+     * it being permanently unavailable. Don't grab pointer if menu stays
+     * open — allows user to click other windows (e.g., browser) while
+     * keeping the menu open for relay-based navigation. */
+    if (g_grab_pointer && !g_menu_stay_open) {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            int rc = XGrabPointer(dpy, popup, True, ButtonPressMask, GrabModeAsync, GrabModeAsync,
+                                   None, None, CurrentTime);
+            if (rc == GrabSuccess) break;
+            XSync(dpy, False);
+            usleep(5000);
+        }
+    }
+    if (g_grab_keyboard) {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            int rc = XGrabKeyboard(dpy, popup, True, GrabModeAsync, GrabModeAsync, CurrentTime);
+            if (rc == GrabSuccess) break;
+            XSync(dpy, False);
+            usleep(5000);
+        }
+    }
+    /* REAL FIX 2026-08-05, direct report ("clicking read just closes
+     * context"): X11 can and does recycle a destroyed window's own
+     * resource ID for the very next XCreateWindow call on the same
+     * display (confirmed - this is exactly the close-old/open-new
+     * sequence SHOW_PAGE does every time). Any ButtonPress/KeyPress
+     * already sitting in the X server's queue, addressed to the OLD
+     * popup's ID before it was destroyed, gets redelivered to this NEW
+     * popup the instant it's mapped - read as an immediate phantom
+     * click on row 0, dismissing the menu before the user ever saw it.
+     * Real fix: drain any already-queued Button/KeyPress events
+     * targeting this exact window id before returning, so only input
+     * that arrives AFTER this popup genuinely existed can select a row. */
+    XSync(dpy, False);
+    XEvent stale_ev;
+    while (XCheckWindowEvent(dpy, popup, ButtonPressMask | KeyPressMask, &stale_ev)) {
+        /* discard - see comment above */
+    }
+    /* OPTION C 2026-08-06: grabs re-enabled (flags=1); locks stay off.
+     * Soft focus on THIS popup only as fallback when grab fails or
+     * XWayland ignores grab — not the old multi-entity focus war
+     * (we never XSetInputFocus other processes' tile windows here). */
+    popup_soft_focus(dpy, popup);
+
+    /* REAL FIX 2026-08-29 - the real g_use_khtpm_menu redirect that
+     * used to live here (create the legacy window fully, then destroy
+     * it and launch_khtpm_menu() instead) moved to the TOP of this
+     * function - see that real fix's own header comment. This point is
+     * now only ever reached when g_use_khtpm_menu is 0 (or on Windows,
+     * where khtpm_core_render.exe doesn't exist yet and the
+     * legacy Xlib menu is still the real, correct behavior) - the
+     * legacy popup created above is the REAL, visible result. */
+    return popup;
+}
+
+/* REAL FIX 2026-08-05, direct correction ("im still seeing numbers in
+ * brackets instead of [>] [] empty brackets like chtpm"): real chtpm
+ * format (confirmed via direct example, a real live yahoo-broker frame)
+ * is "[ ] N. Label" - an EMPTY bracket is a real focus-cursor marker
+ * (becomes "[>]" for whichever row currently has focus), completely
+ * separate from the plain "N." row number that follows it. The
+ * previous "[N] Label" render put the shared live nav number INSIDE
+ * the bracket - wrong shape entirely, not just a style nit. nav_base is
+ * this popup's own claimed starting number (see nav_claim_rows()), so
+ * row i's real number is nav_base+i; nav_base<=0 (the small
+ * user_popup_win/input_popup_win submenus, which don't claim nav
+ * numbers) suppresses both the bracket and the number rather than
+ * showing a misleading unclaimed one.
+ *
+ * REAL FIX, same day, follow-up: real up/down focus-cursor tracking now
+ * exists (focus_row, driven by real Up/Down KeyPress in main()'s own
+ * popup_win branch) - whichever row equals focus_row shows "[>]", every
+ * other row shows "[ ]", matching real chtpm's own single-row cursor
+ * convention exactly (not a highlight/fill effect - just the bracket
+ * glyph itself changes, same as the real captured yahoo-broker frame). */
+static void draw_context_menu(Display *dpy, Window popup, GC gc, MethodItem *items, int n, int nav_base, int focus_row) {
+    XClearWindow(dpy, popup);
+    int h = POPUP_ROW_H * ((n > 0 ? n : 1) + 1);
+    int pw = g_popup_w > 0 ? g_popup_w : POPUP_W_MIN;
+    XDrawRectangle(dpy, popup, gc, 0, 0, pw - 1, h - 1);
+    /* Row 0: non-clickable id header. */
+    popup_draw_text(dpy, popup, gc, 12, POPUP_ROW_H / 2 + 4, g_full_id);
+    XDrawLine(dpy, popup, gc, 0, POPUP_ROW_H, pw, POPUP_ROW_H);
+    for (int i = 0; i < n; i++) {
+        int row_y = (i + 1) * POPUP_ROW_H;
+        if (i > 0) XDrawLine(dpy, popup, gc, 0, row_y, pw, row_y);
+        char labeled[160];
+        const char *cursor = (i == focus_row) ? "[>]" : "[ ]";
+        if (nav_base > 0) snprintf(labeled, sizeof(labeled), "%s %d. %s", cursor, nav_base + i, items[i].label);
+        else snprintf(labeled, sizeof(labeled), "%s", items[i].label);
+        popup_draw_text(dpy, popup, gc, 12, row_y + POPUP_ROW_H / 2 + 4, labeled);
+    }
+}
+
+/* 2026-09-08: tp_range_grid.+x deleted. Map range is range_overlay.pdl
+ * (vision §6.7), not a screen-space diamond popup. */
+
+static void close_context_menu(Display *dpy, Window popup) {
+    if (g_grab_pointer) XUngrabPointer(dpy, CurrentTime);
+    if (g_grab_keyboard) kh_ungrab_kbd();
+    XDestroyWindow(dpy, popup);
+    popup_lock_release();
 }
 
 /* ---------- REAL, NEW 2026-09-14, direct live report across several
@@ -11444,41 +20932,9 @@ static int kh_load_cli_io_context_menu(MethodItem *items, int max) {
     return n;
 }
 
-/* REAL, NEW 2026-09-21 (item-2 vertical slice: a robot/puzzle-piece
- * entity dropped into another entity's Inventory needs its own event
- * to act on the HOST, not on itself). A robot living in someone's
- * Inventory always has the shape <host_dir>/inventory/<robot_name> -
- * this house's own real convention (same one fe_place_on_desk.sh's
- * "pals = dirname(dirname(dirname(SRC)))" already uses for the mirror
- * case, moving OUT of inventory). Pure string math, no cross-process
- * state needed: if ent_dir's parent's basename is "inventory", its
- * grandparent is the host. Returns 1 and fills host_out if ent_dir is
- * inside an inventory; 0 (host_out untouched) otherwise - the normal
- * "this entity, not in anyone's inventory" case, unaffected. */
-static int kh_inventory_host_dir(const char *ent_dir, char *host_out, size_t host_sz) {
-    if (!ent_dir || !ent_dir[0]) return 0;
-    char buf[TP_PATH_BUF];
-    snprintf(buf, sizeof(buf), "%s", ent_dir);
-    char *slash1 = strrchr(buf, '/');
-    if (!slash1 || slash1 == buf) return 0;
-    *slash1 = '\0'; /* buf = dirname(ent_dir) */
-    char *slash2 = strrchr(buf, '/');
-    if (!slash2) return 0;
-    const char *parent_base = slash2 + 1; /* basename(dirname(ent_dir)) */
-    if (strcmp(parent_base, "inventory") != 0) return 0;
-    *slash2 = '\0'; /* buf = dirname(dirname(ent_dir)) = host */
-    if (!buf[0]) return 0;
-    snprintf(host_out, host_sz, "%s", buf);
-    return 1;
-}
-
 static void kh_open_cli_io_context_menu(Elem *target, int win_px, int win_py) {
     if (!dpy) return;
-    MethodItem items[12 + MAX_METHODS];
-    char ent_dir[TP_PATH_BUF];
-    int is_ent[12 + MAX_METHODS];
-    ent_dir[0] = 0;
-    memset(is_ent, 0, sizeof(is_ent));
+    MethodItem items[12];
     int n = kh_load_cli_io_context_menu(items, 12);
     if (n == 0) {
         int i = 0;
@@ -11494,34 +20950,6 @@ static void kh_open_cli_io_context_menu(Elem *target, int win_px, int win_py) {
         }
         snprintf(items[i].label, sizeof(items[i].label), "Cancel"); snprintf(items[i].action, sizeof(items[i].action), "void"); i++;
         n = i;
-    }
-    /* A tile that carries an entity dir in sprite= (a pal shown in an Inventory)
-     * also offers that entity's own METHOD rows, inserted before the trailing
-     * Cancel. Only real shell actions are offered; built-in keywords the desktop
-     * handles in-process (CLOSE/void/OPEN_USER/CLI_IO ...) are skipped. */
-    if (target && target->sprite[0] && n > 0) {
-        char mp[TP_PATH_BUF];
-        snprintf(mp, sizeof(mp), "%s/meta.pdl", target->sprite);
-        if (access(mp, R_OK) == 0) {
-            MethodItem em[MAX_METHODS];
-            int en = load_methods(target->sprite, em, MAX_METHODS);
-            int keep_cancel = (n > 0 && strcmp(items[n - 1].action, "void") == 0);
-            int base = keep_cancel ? n - 1 : n;
-            int w = base;
-            for (int k = 0; k < en && w < 12 + MAX_METHODS - 1; k++) {
-                const char *a = em[k].action;
-                int keyword = 1;
-                for (const char *c = a; *c; c++)
-                    if (!((*c >= 'A' && *c <= 'Z') || *c == '_' || *c == ':')) { keyword = 0; break; }
-                if (keyword || strcmp(a, "void") == 0 || strchr(em[k].label, '\'')) continue;
-                items[w] = em[k];
-                is_ent[w] = 1;
-                w++;
-            }
-            if (keep_cancel) { snprintf(items[w].label, sizeof(items[w].label), "Cancel"); snprintf(items[w].action, sizeof(items[w].action), "void"); w++; }
-            n = w;
-            snprintf(ent_dir, sizeof(ent_dir), "%s", target->sprite);
-        }
     }
     g_cliio_ctx_target = target;
     if (g_package_dir[0] && target) {
@@ -11564,51 +20992,14 @@ static void kh_open_cli_io_context_menu(Elem *target, int win_px, int win_py) {
     }
     for (int i = 0; i < n; i++) {
         const char *act = items[i].action;
-        if (is_ent[i]) {
-            char raw[TP_PATH_BUF * 2], esc[TP_PATH_BUF * 3];
-            char host_dir[TP_PATH_BUF];
-            /* If this item is a robot/entity sitting in someone else's
-             * Inventory, export MUCHI_TARGET_ENT=<host> so an event this
-             * entity's own METHOD row runs (e.g. the real "Play" ->
-             * play_event.sh precedent) can act on the host instead of
-             * the robot itself - see kh_inventory_host_dir()'s own
-             * header comment and khtpm_events_hq_manager.c's matching
-             * ENT="${MUCHI_TARGET_ENT:-$PWD}" opt-in override. */
-            if (kh_inventory_host_dir(ent_dir, host_dir, sizeof(host_dir))) {
-                snprintf(raw, sizeof(raw),
-                         "MUCHI_TARGET_ENT='%s' sh '%s/&.widgits/file-explorer/ops/fe_entity_method.sh' '%s' '%s'",
-                         host_dir, g_house_root, ent_dir, items[i].label);
-            } else {
-                snprintf(raw, sizeof(raw), "sh '%s/&.widgits/file-explorer/ops/fe_entity_method.sh' '%s' '%s'",
-                         g_house_root, ent_dir, items[i].label);
-            }
-            size_t ew = 0;
-            for (const char *r = raw; *r && ew + 8 < sizeof(esc); r++) {
-                if (*r == '&') { memcpy(esc + ew, "&amp;", 5); ew += 5; }
-                else if (*r == '"') { memcpy(esc + ew, "&quot;", 6); ew += 6; }
-                else esc[ew++] = *r;
-            }
-            esc[ew] = '\0';
-            fprintf(cf, "    <item label=\"%s\" action=\"%s\"/>\n", items[i].label, esc);
-            continue;
-        }
         if (strcmp(act, "CUT") == 0 || strcmp(act, "COPY") == 0 || strcmp(act, "PASTE") == 0 ||
             strcmp(act, "DELETE") == 0 || strcmp(act, "PLACE") == 0) {
             /* real, house-standard cross-process bridge (see this
-             * block's own header comment). The popup is launched with the
-             * <house_root> <chtpm_path> contract, so inside its items
-             * "$0" is just "sh" - NOT package_dir - and a "$0/..." path
-             * silently never reached this window. Emit the absolute
-             * action-file path instead (& XML-escaped). */
-            char eact[TP_PATH_BUF * 2];
-            size_t ew = 0;
-            for (const char *r = actfile; *r && ew + 6 < sizeof(eact); r++) {
-                if (*r == '&') { memcpy(eact + ew, "&amp;", 5); ew += 5; }
-                else eact[ew++] = *r;
-            }
-            eact[ew] = '\0';
-            fprintf(cf, "    <item label=\"%s\" action=\"sh -c &apos;echo %s &gt; &quot;%s&quot;&apos;\"/>\n",
-                    items[i].label, act, eact);
+             * block's own header comment) - "$0" is package_dir,
+             * matching sh -c's own real convention every entity menu
+             * item's action= already relies on. */
+            fprintf(cf, "    <item label=\"%s\" action=\"sh -c &apos;echo %s &gt; &quot;$0/.hq_manager/cli_io_ctxmenu_action.txt&quot;&apos;\"/>\n",
+                    items[i].label, act);
         } else if (strcmp(act, "CANCEL") == 0) {
             fprintf(cf, "    <item label=\"%s\" action=\"void\"/>\n", items[i].label);
         } else {
@@ -11697,6 +21088,2816 @@ static void kh_poll_cli_io_ctxmenu_action(void) {
     if (line[0]) kh_run_cli_io_context_action(line);
 }
 
+/* REAL, NEW 2026-08-04, direct instruction ("allow user editing of
+ * asset... place an asset in asset folder of entity, and in .pal
+ * specify emoji other than default, or path of asset (jpg/png), it will
+ * use that instead of default emoji"). Real, simple convention:
+ * <package_dir>/asset.pal, key=value lines:
+ *   glyph=<emoji>          - regenerate sprite.csv from a DIFFERENT
+ *                            emoji than glyph.txt's own default, via the
+ *                            same real emoji_gen_atlas/emoji_xtract
+ *                            pipeline tp_place_desktop.c already uses.
+ *   asset_path=<path>      - use a real, arbitrary user image (PNG/JPG,
+ *                            any size - NOT required to be pre-cropped
+ *                            to 64x64) instead of any emoji at all, via
+ *                            the NEW tp_asset_to_sprite.+x (see that
+ *                            file's own header for why emoji_xtract.+x
+ *                            alone isn't the right tool for an arbitrary
+ *                            user image). Relative paths resolve against
+ *                            package_dir/assets/ (the real "asset
+ *                            folder" named in the instruction); absolute
+ *                            paths are used as-is (e.g. pointing
+ *                            directly at a file elsewhere, without
+ *                            moving it).
+ * Regenerates sprite.csv in place, once, at window startup - editing
+ * asset.pal and relaunching the window picks up the change. */
+static void apply_asset_override(const char *package_dir, const char *ops_dir) {
+    char asset_pal[TP_PATH_BUF];
+    snprintf(asset_pal, sizeof(asset_pal), "%s/asset.pal", package_dir);
+    FILE *f = fopen(asset_pal, "r");
+    if (!f) return;
+
+    char glyph_override[64] = "", asset_path_raw[TP_PATH_BUF] = "";
+    char line[TP_PATH_BUF];
+    while (fgets(line, sizeof(line), f)) {
+        line[strcspn(line, "\r\n")] = '\0';
+        if (strncmp(line, "glyph=", 6) == 0) snprintf(glyph_override, sizeof(glyph_override), "%s", line + 6);
+        else if (strncmp(line, "asset_path=", 11) == 0) snprintf(asset_path_raw, sizeof(asset_path_raw), "%s", line + 11);
+    }
+    fclose(f);
+
+    char sprite_path[TP_PATH_BUF];
+    snprintf(sprite_path, sizeof(sprite_path), "%s/sprite.csv", package_dir);
+
+    if (asset_path_raw[0]) {
+        char resolved[TP_PATH_BUF];
+        if (asset_path_raw[0] == '/') {
+            snprintf(resolved, sizeof(resolved), "%s", asset_path_raw);
+        } else {
+            snprintf(resolved, sizeof(resolved), "%s/assets/%s", package_dir, asset_path_raw);
+        }
+#ifndef _WIN32
+        char cmd[TP_PATH_BUF * 2];
+        snprintf(cmd, sizeof(cmd), "'%s/tp_asset_to_sprite.+x' '%s' 64 '%s' >/dev/null 2>&1",
+                 ops_dir, resolved, sprite_path);
+        int rc = system(cmd);
+        (void)rc;
+#else
+        (void)ops_dir;
+        (void)resolved;
+        /* Existing sprite.csv is used. Do not system() Linux .+x via cmd.exe
+         * (0x800700E8 / pipe closed) — that was killing rgb at startup. */
+#endif
+    } else if (glyph_override[0]) {
+#ifndef _WIN32
+        char atlas_path[TP_PATH_BUF], cmd[TP_PATH_BUF * 2];
+        snprintf(atlas_path, sizeof(atlas_path), "%s/atlas_override.png", package_dir);
+        snprintf(cmd, sizeof(cmd),
+                 "'%s/emoji_gen_atlas.+x' '%s' '%s' >/dev/null 2>&1 && "
+                 "'%s/emoji_xtract.+x' '%s' 0 64 '%s' >/dev/null 2>&1",
+                 ops_dir, glyph_override, atlas_path, ops_dir, atlas_path, sprite_path);
+        int rc = system(cmd);
+        (void)rc;
+#else
+        (void)ops_dir;
+#endif
+    }
+}
+
+/* REAL, NEW 2026-08-31, direct instruction ("do we have z layers
+ * yet? ... the xelector/cursword moves up and down z levels but the
+ * rest of the entities should remain on their own z level unless
+ * some event is otherwise moving them") - a real, persistent per-
+ * entity Z, same real file (desktop_pos.txt) every entity already
+ * has, a real optional third `z=N` line (missing = 0, same real
+ * backward-compatible fallback shape every other optional PDL/state
+ * key in this house already uses). g_entity_z is this real, in-
+ * memory value for THIS process's own entity - loaded once at
+ * startup, changed only by cursword's own real c/v keys (this
+ * entity's own z never changes on its own). */
+static int g_entity_z = 0;
+
+static int read_entity_z(const char *package_dir) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/desktop_pos.txt", package_dir);
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    char line[128];
+    int z = 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "z=", 2) == 0) z = atoi(line + 2);
+    }
+    fclose(f);
+    return z;
+}
+
+/* REAL, NEW 2026-09-14 (desktop-entity trigger-layer proof, direct
+ * instruction: "it should use the same master ledger mechanism
+ * displayed in lpns, remember?") - project-local copy of the exact
+ * same real, proven format RMMV-EVENT-ARCHITECTURE-LEARNINGS.md §7
+ * documents from 101.lpns+map+4's own master_ledger.txt, and that
+ * piececraft-hq's own pc_menu_input.c ledger_append() already uses:
+ * `timestamp|turn|actor|action_type|details`, one append-only file,
+ * shared, multi-writer. Lives under #.desktop/ - the real, already-
+ * established house-wide-state location (matches livedesk_open.txt,
+ * khtpm_play_mode.state.txt, khtpm_zorder_mode.state.txt), not a new
+ * top-level shared dir. "turn" has no real turn-based meaning on the
+ * desktop - kept as a monotonic real-time counter (seconds since this
+ * process started) purely to preserve the exact same 5-field row
+ * shape as the proven format, not to invent a new one. */
+static void desktop_ledger_append(const char *house_root, const char *actor, const char *action_type, const char *details) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/master_ledger.txt", house_root);
+    FILE *f = fopen(path, "a");
+    if (!f) return;
+    time_t now = time(NULL);
+    char ts[64];
+    strftime(ts, sizeof(ts), "%Y-%m-%dT%H:%M:%S", localtime(&now));
+    static time_t s_start = 0;
+    if (!s_start) s_start = now;
+    fprintf(f, "%s|%ld|%s|%s|%s\n", ts, (long)(now - s_start), actor, action_type, details);
+    fclose(f);
+}
+
+/* REAL, NEW 2026-09-14 - real, honest global on/off read, mirroring
+ * khtpm_taskbar_manager.c's own khtpm_load_play_mode() (a genuinely
+ * separate binary, per this house's own duplicate-rather-than-share
+ * convention - not a shared header). Same file,
+ * #.desktop/khtpm_play_mode.state.txt, same `mode=on|off` shape. */
+static int desktop_load_play_mode(const char *house_root) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/khtpm_play_mode.state.txt", house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    char line[64];
+    int on = 0;
+    if (fgets(line, sizeof(line), f) && strstr(line, "mode=on")) on = 1;
+    fclose(f);
+    return on;
+}
+
+/* REAL, NEW 2026-09-14 (EVENT-TRIGGER-LAYER-PLAN.md's own desktop-
+ * entity extension, direct instruction: "we will use move /
+ * pathfinding event program to make cursword move to castle" -> "it
+ * should use the same master ledger mechanism") - cursword-only (the
+ * real, established player/selector entity - see g_is_cursword's own
+ * declaration comment), Play-Mode-gated (per PLAY-MODE-ENTITY-
+ * HARNESS-DESIGN.md - a plain desktop drag while NOT in Play Mode
+ * must never fire a gameplay trigger). Scans every sibling pal's own
+ * desktop_pos.txt (derived from package_dir's own parent - the real
+ * pals/ directory every entity already lives under, no new lookup
+ * needed) for an EXACT x,y match (matching piececraft-hq's own
+ * check_player_touch_trigger()'s exact-equality convention, not
+ * "close enough" - see mr_move_to_entity.c's own arrival-check fix
+ * for why adjacency alone is the wrong bar here). On a match, appends
+ * a real `touched_npc` line to the SAME shared ledger - firing the
+ * actual Common Event is the bridge-watcher's job (not yet built),
+ * same real split pc_trigger_watcher.c already uses (detect here,
+ * fire there). */
+static void desktop_check_touch_trigger(const char *house_root, const char *package_dir, int x, int y) {
+    if (!g_is_cursword) return;
+    if (!desktop_load_play_mode(house_root)) return;
+
+    char pkgcopy[TP_PATH_BUF];
+    snprintf(pkgcopy, sizeof(pkgcopy), "%s", package_dir);
+    char *self_base = basename(pkgcopy);
+    char self_name[128];
+    snprintf(self_name, sizeof(self_name), "%s", self_base);
+
+    char pals_root[TP_PATH_BUF];
+    snprintf(pals_root, sizeof(pals_root), "%s", package_dir);
+    char *slash = strrchr(pals_root, '/');
+    if (slash) *slash = '\0';
+
+    DIR *d = opendir(pals_root);
+    if (!d) return;
+    struct dirent *ent;
+    while ((ent = readdir(d)) != NULL) {
+        if (ent->d_name[0] == '.') continue;
+        if (strcmp(ent->d_name, self_name) == 0) continue;
+        char pos_path[TP_PATH_BUF];
+        snprintf(pos_path, sizeof(pos_path), "%s/%s/desktop_pos.txt", pals_root, ent->d_name);
+        FILE *pf = fopen(pos_path, "r");
+        if (!pf) continue;
+        char line[128];
+        int px = -1, py = -1;
+        while (fgets(line, sizeof(line), pf)) {
+            if (strncmp(line, "x=", 2) == 0) px = atoi(line + 2);
+            else if (strncmp(line, "y=", 2) == 0) py = atoi(line + 2);
+        }
+        fclose(pf);
+        if (px == x && py == y) {
+            char details[128];
+            snprintf(details, sizeof(details), "target:%s,x:%d,y:%d", ent->d_name, x, y);
+            desktop_ledger_append(house_root, self_name, "touched_npc", details);
+        }
+    }
+    closedir(d);
+}
+
+static void write_pos(const char *package_dir, int x, int y) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/desktop_pos.txt", package_dir);
+    FILE *f = fopen(path, "w");
+    if (!f) return;
+    /* Real, deliberate: write THIS process's own real g_entity_z, not
+     * a re-read of whatever was on disk before - this file's own
+     * g_entity_z is always kept in sync with disk on the only real
+     * path that ever changes it (cursword's own c/v keys, which write
+     * immediately), so this is never stale. Every other real caller
+     * of write_pos() (drag/arrow-nudge/click-to-place) only ever
+     * changes x/y, never z - preserving it here, with zero call-site
+     * changes needed anywhere else in this file. */
+    fprintf(f, "x=%d\ny=%d\nz=%d\n", x, y, g_entity_z);
+    fclose(f);
+    /* Real, single choke point every real position change already
+     * passes through (drag/arrow-nudge/click-to-place/MOVE_TO) - see
+     * desktop_check_touch_trigger()'s own header comment. */
+    desktop_check_touch_trigger(g_house_root, package_dir, x, y);
+}
+
+/* Real, new 2026-08-31 - the shared, desktop-wide "which z level is
+ * currently visible" file (same real "small state file under
+ * #.desktop/" convention as desktop_camera_mode.txt). Cursword, the
+ * real xelector/selector entity, is the only thing that ever WRITES
+ * this (see cursword_handle_camera_key()'s own c/v branch) - every
+ * entity's own window just reads it to decide whether to show or
+ * hide itself (see the real map/unmap logic in the main render loop). */
+static int g_active_z = 0;
+static void load_active_z(const char *house_root) {
+    char path[TP_PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/desktop_active_z.txt", house_root);
+    FILE *f = fopen(path, "r");
+    if (!f) { g_active_z = 0; return; }
+    char line[16];
+    g_active_z = fgets(line, sizeof(line), f) ? atoi(line) : 0;
+    fclose(f);
+}
+
+static int tp_main(int argc, char **argv) {
+    if (argc < 2) {
+        fprintf(stderr, "Usage: tp_desktop_window.+x <package_dir>\n");
+        return 1;
+    }
+    char package_buf[TP_PATH_BUF];
+    snprintf(package_buf, sizeof(package_buf), "%s", argv[1]);
+#ifdef _WIN32
+    win_package_rel(package_buf);
+#endif
+    const char *package_dir = package_buf;
+    /* REAL, NEW 2026-09-13, direct instruction ("dig into whats
+     * actually slowing entity startup") - genuine measurement, not
+     * guesswork: a real per-step timestamp log, one line per real
+     * setup phase, appended to startup_timing.txt in this entity's own
+     * package dir. Env-gated (TP_STARTUP_TIMING=1) so this never costs
+     * anything on a normal run - only set while actively profiling.
+     * Found the real bottleneck with it (legacy X core-font loading,
+     * see load_popup_fontset()/load_glyph_font()'s own header comments
+     * for the fix) - kept permanently, env-gated, as a real reusable
+     * diagnostic for the next "why is startup slow" question, same
+     * reasoning handle_shutdown_signal_info()'s SA_SIGINFO forensics
+     * were kept for. */
+    struct timespec tp_t0, tp_tlast;
+    int tp_timing_on = getenv("TP_STARTUP_TIMING") != NULL;
+    if (tp_timing_on) { clock_gettime(CLOCK_MONOTONIC, &tp_t0); tp_tlast = tp_t0; }
+#define TP_TIMING_MARK(label) do { \
+    if (tp_timing_on) { \
+        struct timespec tp_now; clock_gettime(CLOCK_MONOTONIC, &tp_now); \
+        double tp_since_last = (tp_now.tv_sec - tp_tlast.tv_sec) * 1000.0 + (tp_now.tv_nsec - tp_tlast.tv_nsec) / 1e6; \
+        double tp_since_0 = (tp_now.tv_sec - tp_t0.tv_sec) * 1000.0 + (tp_now.tv_nsec - tp_t0.tv_nsec) / 1e6; \
+        char tp_tpath[TP_PATH_BUF]; \
+        snprintf(tp_tpath, sizeof(tp_tpath), "%s/startup_timing.txt", package_dir); \
+        FILE *tp_tf = fopen(tp_tpath, "a"); \
+        if (tp_tf) { fprintf(tp_tf, "%s: +%.2fms (total %.2fms)\n", label, tp_since_last, tp_since_0); fclose(tp_tf); } \
+        /* REAL FIX - re-stamp AFTER the file write (not before), so this
+         * mark's own I/O latency (real, confirmed cost on this xyzfs
+         * mount) is absorbed into ITS OWN delta the next time around,
+         * never silently attributed to the NEXT real step - this exact
+         * bug briefly made load_glyph_font look like a ~60ms cost when
+         * it was really the previous mark's own disk write. */ \
+        clock_gettime(CLOCK_MONOTONIC, &tp_tlast); \
+    } \
+} while (0)
+    /* REAL, NEW 2026-09-13 - g_package_dir used to be set ONLY on the
+     * default/HQ-window main() path, never here in tp_main() (entity/
+     * tile mode) - handle_shutdown_signal_info()'s own real forensic
+     * write (see its header comment) needs a real path to write to
+     * for THIS mode too, so it's set here, as early as possible,
+     * before the signal handlers below can possibly fire. */
+    snprintf(g_package_dir, sizeof(g_package_dir), "%s", package_dir);
+    {
+        struct sigaction sa;
+        memset(&sa, 0, sizeof(sa));
+        sa.sa_sigaction = handle_shutdown_signal_info;
+        sa.sa_flags = SA_SIGINFO;
+        sigaction(SIGTERM, &sa, NULL);
+        sigaction(SIGINT, &sa, NULL);
+    }
+    /* REAL FIX 2026-09-04 (RENDERER-MODULARITY-AND-PERF-AUDIT.md §1.1) -
+     * data-driven now (see read_log_mode()'s own header comment) -
+     * was a hardcoded `strcmp(basename(pkgcopy), "cursword")` identity
+     * check; any entity can opt in via its own meta.pdl now, not just
+     * this one hardcoded name. g_is_cursword's own name is kept as-is
+     * (24 real call sites already read it) - only how it gets set
+     * changed. */
+    g_is_cursword = read_log_mode(package_dir);
+    snprintf(g_history_path, sizeof(g_history_path), "%s/history.txt", package_dir);
+    snprintf(g_relay_path, sizeof(g_relay_path), "%s/interact_relay.txt", package_dir);
+    append_history("WINDOW_OPEN");
+    TP_TIMING_MARK("start->history");
+    char g_ops_dir[TP_PATH_BUF];
+    resolve_livedesk_paths(g_ops_dir, sizeof(g_ops_dir), g_house_root, sizeof(g_house_root));
+    TP_TIMING_MARK("resolve_livedesk_paths");
+#ifdef _WIN32
+    if (!g_house_root[0]) snprintf(g_house_root, sizeof(g_house_root), ".");
+#endif
+    snprintf(g_house_root_for_lock, sizeof(g_house_root_for_lock), "%s", g_house_root);
+#ifndef _WIN32
+    /* Process registry (AGENTS.md: every process the house starts is registered in a file): EVERY way a desk entity is started (the taskbar manager, the palette's place, a
+     * pet's button.sh, openall) ends up here, so the entity records ITSELF once, as a `house` row (role entity, app = its pal folder). `register-v1` never touches the v1
+     * ledger, so a manager-made row/owner there is left alone. Plain fork/exec of the one op, no shell; a missing op or house root is not an error. */
+    if (g_house_root[0] && strcmp(g_house_root, ".") != 0) {
+        char rop[TP_PATH_BUF + 64], rme[32], rpk[TP_PATH_BUF]; snprintf(rop, sizeof rop, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", g_house_root);
+        snprintf(rme, sizeof rme, "%ld", (long)getpid()); snprintf(rpk, sizeof rpk, "%s", package_dir);
+        size_t rl = strlen(rpk); while (rl > 1 && rpk[rl - 1] == '/') rpk[--rl] = 0;
+        const char *rapp = strrchr(rpk, '/'); rapp = rapp ? rapp + 1 : rpk;
+        if (access(rop, X_OK) == 0) {
+            pid_t rp = fork();
+            if (rp == 0) { execl(rop, rop, g_house_root, "register-v1", rme, "entity", "entity", rapp, (char *)NULL); _exit(127); }
+            if (rp > 0) { int rst; waitpid(rp, &rst, 0); }
+        }
+    }
+#endif
+    /* REAL FIX 2026-09-09, direct report ("bookstack ... its this part
+     * that hasn't changed color ... look deeper"): tile/entity mode
+     * (tp_main) - which hosts every desktop entity incl. book-stack and
+     * its Show Text popup - NEVER loaded #.desktop/livedesk_theme.pdl.
+     * main()/hq_run_event_loop() do (startup + every hq_idle_tick), but
+     * tp_main() has its own event loop and only ever reapplied theme
+     * OPACITY on a change, never the bg/fg colours - so g_theme_bg/fg
+     * stayed at their compile-time #1c1c1c/#cccccc defaults here and
+     * every "use g_theme_bg" draw site was themed in name only. Load it
+     * now (before the window is created below) and again on every
+     * livedesk_theme_changed marker (see the tp_main event loop). */
+    if (g_house_root[0]) load_theme_colors();
+    if (g_house_root[0]) desktop_load_click_two_step(g_house_root);
+    if (g_house_root[0]) load_override_redirect(g_house_root);
+    if (g_house_root[0] && g_is_cursword) cursword_load_move_mode(g_house_root);
+    TP_TIMING_MARK("theme/click2step/override_redirect/move_mode");
+    /* REAL FIX 2026-08-27 (TILE-SYSTEM-DESIGN.md §0a) - read the real,
+     * optional, house-wide grid cell size as early as possible (right
+     * after g_house_root resolves, before anything below uses
+     * GRID_CELL_PX). */
+    GRID_CELL_PX = read_grid_cell_px(g_house_root);
+    /* Stage 2c PROOF - see launch_khtpm_menu()'s own header comment. */
+    {
+        char menu_chtpm_path[TP_PATH_BUF];
+        snprintf(menu_chtpm_path, sizeof(menu_chtpm_path), "%s/menu.chtpm", package_dir);
+        if (access(menu_chtpm_path, F_OK) == 0) {
+            g_use_khtpm_menu = 1;
+            snprintf(g_khtpm_menu_pkg_dir, sizeof(g_khtpm_menu_pkg_dir), "%s", package_dir);
+            snprintf(g_khtpm_menu_house_root, sizeof(g_khtpm_menu_house_root), "%s", g_house_root);
+        }
+    }
+    int g_livedesk_index = 0;
+    if (g_house_root[0]) {
+        g_livedesk_index = ensure_livedesk_index(package_dir, g_house_root);
+        livedesk_registry_add(g_house_root, package_dir, g_livedesk_index, getpid());
+        ensure_taskbar_running(g_house_root);
+        append_history("LIVEDESK_INDEX=%d", g_livedesk_index);
+    }
+    TP_TIMING_MARK("livedesk_index/registry_add/ensure_taskbar_running");
+    /* REAL FIX 2026-08-05 (MUCHI_RANCHER monsters), EXTENDED 2026-08-29
+     * direct live report ("placing a tile isn't taking up the full
+     * 80px tile square... all entities need this fix except muchi
+     * mon"): the original fix only overrode the flat 64px WIN_PX when
+     * footprint_tiles > 1, so every footprint=1 entity (every pet/asa/
+     * ava/tile - everything except MUCHI_RANCHER monsters) rendered at
+     * a fixed 64px regardless of the real, configurable GRID_CELL_PX
+     * (80 by default) - a real, visible gap against the grid for
+     * anything that's supposed to tile edge-to-edge (like an rmmv
+     * floor tile). Real fix: always derive WIN_PX from GRID_CELL_PX *
+     * footprint_tiles (footprint_tiles defaults to 1, so this is
+     * exactly GRID_CELL_PX for every existing footprint=1 entity, and
+     * unchanged footprint_tiles*GRID_CELL_PX for monsters). */
+    {
+        int footprint_tiles = read_footprint_tiles(package_dir);
+        if (footprint_tiles < 1) footprint_tiles = 1;
+        WIN_PX = footprint_tiles * GRID_CELL_PX;
+    }
+    g_z_priority = read_z_priority(package_dir);
+    read_menu_config(package_dir);
+    /* REAL FIX 2026-08-04, direct instruction ("id like to see emojis
+     * tho"): glyph.txt can now hold a real multi-byte UTF-8 emoji -
+     * kept as a full string, not truncated to its first byte. Real
+     * texture rendering of that emoji (via emoji_gen_atlas.+x, this
+     * house's own FreeType+NotoColorEmoji pipeline, already used by
+     * chtpm_rgb_render) is NOT done here yet - this window still only
+     * shows a glyph-hashed color + the glyph as its window title, same
+     * as before this fix. Flagged as still-open, tracked alongside the
+     * tp_menu_input.c/tp_compose_frame.c glyph-widening this session
+     * already did for the picker's own chtpm-rendered path (which DOES
+     * show real emoji, via that same already-working renderer). */
+    char glyph_line[64];
+    read_glyph(package_dir, glyph_line, sizeof(glyph_line));
+    char glyph = glyph_line[0] ? glyph_line[0] : '?';
+    const char *glyph_str = glyph_line[0] ? glyph_line : "?";
+
+    setlocale(LC_ALL, "");
+    XSetLocaleModifiers("");
+    Display *dpy = XOpenDisplay(NULL);
+    if (!dpy) {
+        fprintf(stderr, "tp_desktop_window: cannot open display\n");
+        return 1;
+    }
+    TP_TIMING_MARK("XOpenDisplay");
+    load_popup_fontset(dpy);
+    TP_TIMING_MARK("load_popup_fontset");
+
+    int screen_num = DefaultScreen(dpy);
+    Visual *vis = DefaultVisual(dpy, screen_num);
+    int depth = DefaultDepth(dpy, screen_num);
+
+    /* REAL, NEW 2026-08-30, direct instruction ("Do the real ARGB
+     * transparency") - a real 32-bit ARGB TrueColor visual for
+     * cursword's own window ONLY (every other entity keeps the plain
+     * default visual/depth above, completely untouched). Real per-
+     * pixel alpha this way is handled by the COMPOSITOR itself
+     * (mutter/XWayland here) directly from this window's own backing
+     * pixels - no XRenderComposite call needed on this side, the same
+     * standard technique real transparent-window apps use. XMatchVisualInfo
+     * with class=TrueColor, depth=32 is the common, simple way to find
+     * it (virtually universal under a modern compositing X/XWayland
+     * setup) - if it's ever unavailable, this falls back to the exact
+     * same plain visual/depth every other entity already uses, so
+     * cursword just loses real transparency (back to the flat-color
+     * disc), never crashes/breaks. */
+    XVisualInfo argb_vinfo;
+    int have_argb_visual = 0;
+    if (g_is_cursword)
+        have_argb_visual = XMatchVisualInfo(dpy, screen_num, 32, TrueColor, &argb_vinfo);
+    Visual *win_vis = have_argb_visual ? argb_vinfo.visual : vis;
+    int win_depth = have_argb_visual ? argb_vinfo.depth : depth;
+
+    XSetWindowAttributes swa;
+    swa.colormap = XCreateColormap(dpy, RootWindow(dpy, screen_num), win_vis, AllocNone);
+    /* Real, new 2026-08-30, direct instruction ("if cursword loses
+     * focus... is there a way to make sure the halo goes away") -
+     * FocusChangeMask added house-wide (every entity now gets real
+     * FocusIn/FocusOut events, harmless no-op for every entity except
+     * cursword, which is the only one that ever acts on them - see
+     * the FocusOut handler in the main event loop below). */
+    swa.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | ButtonMotionMask | KeyPressMask | FocusChangeMask;
+    swa.override_redirect = g_override_redirect; /* real X11 requirement whenever a window's own depth differs from its parent's (root's) - harmless to set unconditionally */
+    /* The server-side backing colour, shown until this window paints its
+     * first real frame. tp_main() has its own tile/sprite renderer (NOT
+     * the shared redraw()/g_theme_bg path - HQ mode only), so this is
+     * the ONLY theme hook for the pre-first-paint gap. It used to be 0
+     * (black): direct report ("on new startups there are black squares
+     * that show up and disappear") - that is this, one unpainted entity
+     * window per still-spawning tile during the login storm, not
+     * zombies or debug. Theme it so the gap blends instead of flashing
+     * black. tp_hex_pixel() (local Display) - NOT the shared
+     * alloc_pixel(), whose dpy/cmap/screen globals tp_main never sets
+     * (that mistake closed the book-stack entity, see tp_hex_pixel's
+     * header). For cursword's ARGB visual a null pixel keeps it fully
+     * transparent, which is the intended look there. */
+    swa.background_pixel = g_is_cursword ? 0
+                        : tp_hex_pixel(dpy, screen_num, g_theme_bg);
+
+    /* REAL FIX 2026-09-13, direct live report ("at entity render time,
+     * i always see in the top left these 'ghost renders' before real
+     * renders... trying to render dead/legacy entities?") - not dead
+     * entities at all: every FRESH entity window used to be created
+     * here at a hardcoded near-origin default (3*GRID_CELL_PX,
+     * 3*GRID_CELL_PX - genuinely "top left"), immediately mapped
+     * (visible), and only THEN moved to its real, saved grid position
+     * via a SEPARATE XMoveWindow call ~250 lines further down, after
+     * real disk I/O (read_initial_pos/read_map_size/read_entity_z) and
+     * other setup. With several entities respawning together (a normal
+     * always-on-top toggle or restart), that's several real windows
+     * all briefly stacked near the same wrong corner before each snaps
+     * to its own distinct real spot - exactly what reads as "ghost
+     * renders," and it's every real entity doing this every time, not
+     * a stale/legacy one. Real fix: compute the REAL win_x/win_y (the
+     * exact same logic that used to run after window creation, moved
+     * here verbatim, nothing behaviorally changed about how the
+     * position itself is derived) BEFORE XCreateWindow, and create the
+     * window there directly - no wrong position ever exists on screen,
+     * so there is nothing left to visibly correct afterward. */
+    int screen_w = DisplayWidth(dpy, DefaultScreen(dpy));
+    int screen_h = DisplayHeight(dpy, DefaultScreen(dpy));
+    int max_col = (screen_w / GRID_CELL_PX) - 1;
+    int max_row = (screen_h / GRID_CELL_PX) - 1;
+    /* REAL, NEW 2026-08-31 ("map size" movement wall, see
+     * read_map_size()'s own header comment) - a configured
+     * desk_grid.pdl map_cols/map_rows overrides the screen-derived
+     * bound above (real, deliberately smaller-or-equal "wall" so an
+     * entity dragged/placed/nudged can never end up further out than
+     * the configured map, not just the physical screen edge). Every
+     * other real clamp site in this function (drag release, arrow-key
+     * nudge, click-to-place) already reuses these same max_col/max_row
+     * locals, so this one override site is the only real change
+     * needed. */
+    {
+        int cfg_cols = 0, cfg_rows = 0;
+        read_map_size(g_house_root, &cfg_cols, &cfg_rows);
+        if (cfg_cols > 0) max_col = cfg_cols - 1;
+        if (cfg_rows > 0) max_row = cfg_rows - 1;
+    }
+    if (max_col < 0) max_col = 0;
+    if (max_row < 0) max_row = 0;
+    /* Real, new 2026-08-31 - this entity's own persisted z, loaded
+     * once at startup (see g_entity_z's own declaration comment). */
+    g_entity_z = read_entity_z(package_dir);
+    int win_x = 3 * GRID_CELL_PX, win_y = 3 * GRID_CELL_PX; /* grid-aligned spawn, matching egg_window.c's own default */
+    {
+        int ix, iy;
+        if (read_initial_pos(package_dir, &ix, &iy)) {
+            int gx = (ix + GRID_CELL_PX / 2) / GRID_CELL_PX;
+            int gy = (iy + GRID_CELL_PX / 2) / GRID_CELL_PX;
+            if (gx < 0) gx = 0; if (gx > max_col) gx = max_col;
+            if (gy < 0) gy = 0; if (gy > max_row) gy = max_row;
+            win_x = gx * GRID_CELL_PX;
+            win_y = gy * GRID_CELL_PX;
+        }
+#ifdef _WIN32
+        /* Linux pos can sit past this monitor. Keep on the primary work
+         * area, below the strip. */
+        {
+            int pad_top = 40, g = 8;
+            if (win_x < g) win_x = g;
+            if (win_y < pad_top) win_y = pad_top;
+            if (win_x + WIN_PX > screen_w - g) win_x = screen_w - WIN_PX - g;
+            if (win_y + WIN_PX > screen_h - g) win_y = screen_h - WIN_PX - g;
+            if (win_x < g) win_x = g;
+            if (win_y < pad_top) win_y = pad_top;
+        }
+#endif
+#ifdef __APPLE__
+        /* macOS leg (2026-08-22): mirror of the _WIN32 work-area clamp.
+         * Saved Linux grid positions can sit past this display's right
+         * edge (live: tiles parked at x=1600 on a 1680px screen, mostly
+         * invisible). XQuartz rootless maps y=0 to just under the macOS
+         * menu bar, so pad_top only needs to clear the taskbar strip. */
+        {
+            int pad_top = 40, g = 8;
+            if (win_x < g) win_x = g;
+            if (win_y < pad_top) win_y = pad_top;
+            if (win_x + WIN_PX > screen_w - g) win_x = screen_w - WIN_PX - g;
+            if (win_y + WIN_PX > screen_h - g) win_y = screen_h - WIN_PX - g;
+            if (win_x < g) win_x = g;
+            if (win_y < pad_top) win_y = pad_top;
+        }
+#endif
+        /* macOS leg (2026-08-22): persist the CLAMPED position - the
+         * saved Linux grid value can sit past this display's edge, and
+         * downstream consumers (khtpm_show_choices.c's picker spawn
+         * reads this same file) must not inherit an off-screen x/y. */
+        write_pos(package_dir, win_x, win_y);
+    }
+
+    TP_TIMING_MARK("pos-compute/colormap");
+    Window win = XCreateWindow(dpy, RootWindow(dpy, screen_num), win_x, win_y, WIN_PX, WIN_PX,
+                                0, win_depth, InputOutput, win_vis,
+                                CWColormap | CWEventMask | CWOverrideRedirect | CWBorderPixel | CWBackPixel, &swa);
+    TP_TIMING_MARK("XCreateWindow");
+    /* REAL, NEW 2026-10-03 - tile/tile-mode window in this binary; same missing
+     * WM_CLASS fix as the generic path (see the long note there). */
+    if (kh_is_hyprland()) XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"MuchiverseLivedesk"});
+    /* REAL, NEW 2026-09-01 - when the pdl turns override_redirect off
+     * (WM-managed pieces, so the taskbar's @ toggle can control their
+     * real z-order on Xwayland/Mutter), Mutter would put a titlebar/frame
+     * + taskbar entry on them. Same real house fix open-hai/the taskbar
+     * use: _MOTIF_WM_HINTS flags=MWM_HINTS_DECORATIONS(2),
+     * decorations=0 - managed window, but zero WM-drawn chrome, keeping
+     * the borderless tile look. No-op for the default override_redirect
+     * path (a WM never manages those, the hint is simply ignored). */
+    if (!g_override_redirect) {
+        Atom motif_hints = XInternAtom(dpy, "_MOTIF_WM_HINTS", False);
+        long hints[5] = { 2, 0, 0, 0, 0 }; /* flags=MWM_HINTS_DECORATIONS, decorations=0 */
+        XChangeProperty(dpy, win, motif_hints, motif_hints, 32, PropModeReplace,
+                        (const unsigned char *)hints, 5);
+        XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"MuchiverseLivedesk"});
+    }
+    XMapWindow(dpy, win);
+    TP_TIMING_MARK("motif_hints/XMapWindow");
+    set_window_opacity(dpy, win, tp_load_theme_opacity(g_house_root));
+    TP_TIMING_MARK("set_window_opacity");
+    /* REAL FIX 2026-08-29, direct live report ("entities and tb dropdown
+     * cell tabs aren't opaque yet" - i.e. still full opacity) - ported
+     * from khtpm_strip_parser.c's own real "KISS opacity-on-reset fix"
+     * (2026-08-11, opacity-bug-aug9.txt): Mutter/XWayland does not
+     * reliably honor _NET_WM_WINDOW_OPACITY set at map-time, before the
+     * window has been visible/painted for at least one real frame -
+     * has to be re-applied after a short real delay. This was the
+     * actual root cause for db-hq/events-hq/chat-hai/popup too (see
+     * OPACITY-PIPELINE-INVESTIGATION-2026-08-29-part3.txt), just never
+     * ported to this file, the ONE remaining opacity gap after that
+     * fix landed. */
+    {
+        XFlush(dpy);
+        usleep(200000);
+        set_window_opacity(dpy, win, tp_load_theme_opacity(g_house_root));
+        XFlush(dpy);
+    }
+
+    /* RGB compose buffer - all real drawing (background, glyph/sprite)
+     * happens into this offscreen Pixmap, presented each frame via
+     * XGetImage+XPutImage below, same as db-hq/taskbar. REAL, NEW
+     * 2026-08-30: cursword's own buffer reserves CURSWORD_LOG_H extra
+     * rows below WIN_PX for the real key-log debug strip (see
+     * cursword_log_key()'s own header comment) - always allocated for
+     * a cursword instance (cheap, ~80x20px), revealed only while armed
+     * via the window resize + shape-mask union in
+     * cursword_update_shape(). Every other entity is completely
+     * unaffected (g_is_cursword false, buffer stays exactly WIN_PX x
+     * WIN_PX as before). */
+    Pixmap g_buf = XCreatePixmap(dpy, win, (unsigned)(g_is_cursword ? CURSWORD_LOG_W : WIN_PX),
+                                  (unsigned)(WIN_PX + (g_is_cursword ? CURSWORD_LOG_H : 0)), (unsigned)win_depth);
+    GC g_buf_gc = XCreateGC(dpy, g_buf, 0, NULL);
+    /* REAL FIX 2026-08-05, direct instruction ("context window should
+     * have name/id of entity, so its addressable by others"): the
+     * window title used to be "tile:<glyph>" only - real piece_id
+     * (basename of package_dir, the same id every methods.pdl/meta.pdl/
+     * event_pkg already uses) was nowhere in it, so any OTHER process
+     * that needs to find a SPECIFIC entity's own window (a future AI
+     * tick loop targeting "chase target=cat", a test harness, etc) had
+     * no reliable way to address it - glyph alone can collide (two
+     * entities could share an emoji) and isn't the entity's own real
+     * identity. basename() needs a mutable copy since POSIX basename()
+     * may modify its argument. */
+    char pkg_copy[TP_PATH_BUF];
+    snprintf(pkg_copy, sizeof(pkg_copy), "%s", package_dir);
+    const char *piece_id = basename(pkg_copy);
+    char instance_id[32];
+    read_instance_id(package_dir, instance_id, sizeof(instance_id));
+    if (instance_id[0]) snprintf(g_full_id, sizeof(g_full_id), "%s-%s", piece_id, instance_id);
+    else snprintf(g_full_id, sizeof(g_full_id), "%s", piece_id);
+    char title[192];
+    snprintf(title, sizeof(title), "tile:%s:%s", g_full_id, glyph_str);
+    XStoreName(dpy, win, title);
+
+    /* Alpha blending against the background is now done per-pixel in
+     * draw_sprite_rgb() itself (no GL_BLEND state to set up). */
+    float r, g, b;
+    glyph_color(glyph, &r, &g, &b);
+    g_font_loaded = load_glyph_font(dpy);
+    TP_TIMING_MARK("load_glyph_font");
+
+    /* Resolve ops_dir (same /proc/self/exe technique tp_place_desktop.c
+     * already uses) so apply_asset_override() can find tp_asset_to_
+     * sprite.+x/emoji_gen_atlas.+x/emoji_xtract.+x next to this binary -
+     * kept around (not scoped to a throwaway block) since
+     * load_entity_phymoji() below also needs it, to find
+     * sprite_phymoji_gen.+x the same real way. */
+    char resolved_ops_dir[TP_PATH_BUF] = "";
+    {
+        char self_path[TP_PATH_BUF];
+        if (self_exe_path(self_path, sizeof(self_path))) {
+            char *ops_dir = dirname(self_path);
+            snprintf(resolved_ops_dir, sizeof(resolved_ops_dir), "%s", ops_dir);
+            apply_asset_override(package_dir, ops_dir);
+        }
+    }
+    TP_TIMING_MARK("self_exe_path/apply_asset_override");
+
+    char sprite_path[TP_PATH_BUF];
+    snprintf(sprite_path, sizeof(sprite_path), "%s/sprite.csv", package_dir);
+    g_has_sprite = load_sprite_csv(sprite_path);
+    TP_TIMING_MARK("load_sprite_csv");
+    /* Real, new 2026-08-30 - real per-voxel phymoji asset, generated
+     * on demand from this entity's own real sprite.csv if it doesn't
+     * exist yet (see load_entity_phymoji()/ensure_entity_phymoji_
+     * generated()'s own header comments) - loaded once here, cached
+     * for the whole process lifetime same as the sprite itself. */
+    load_entity_phymoji(package_dir, resolved_ops_dir);
+    TP_TIMING_MARK("load_entity_phymoji");
+
+    /* Real window shape from the sprite's own alpha, if we have one -
+     * see build_shape_mask()'s own header comment for why GL_BLEND
+     * alone wasn't enough. */
+    if (g_has_sprite) {
+#ifndef _WIN32
+        Pixmap shape_mask = XCreatePixmap(dpy, win, WIN_PX, WIN_PX, 1);
+        GC shape_gc = XCreateGC(dpy, shape_mask, 0, NULL);
+        build_shape_mask(dpy, win, shape_gc, shape_mask);
+        XFreeGC(dpy, shape_gc);
+        XFreePixmap(dpy, shape_mask);
+#endif
+        /* Win: per-pixel alpha via UpdateLayeredWindow in XPutImage (XShape shim). */
+    }
+
+    /* REAL, NEW 2026-08-30, direct live report ("teh cursword is a
+     * very thin png so since its hard to grab, could we make its grab
+     * surface wider (like within the halo circle, even when halo
+     * isn't visible?)") - X11's Shape extension has TWO independent
+     * masks: ShapeBounding (what's drawn/visible - build_shape_mask()'s
+     * own sprite-silhouette-only real behavior above, unchanged, so
+     * cursword still LOOKS exactly as thin as its sprite) and
+     * ShapeInput (what actually receives clicks/pointer events - can
+     * be a completely different, WIDER shape with zero visual change).
+     * Set once here, real full-circle radius matching the halo ring's
+     * own geometry (cursword_update_shape()'s WIN_PX/2-5), so every
+     * click anywhere inside that circle - not just on the thin visible
+     * pixels - now hits cursword, whether armed or not. Cursword-only
+     * (g_is_cursword), every other entity's own real click hit-testing
+     * is completely unaffected.
+     *
+     * REAL FOLLOW-UP FIX 2026-08-30, direct live report ("im still
+     * having to click right on the image") - this ShapeInput mask
+     * turned out NOT to be honored by the real compositor for genuine
+     * mouse clicks (real-world gap, confirmed live) - kept here as a
+     * harmless, possibly-helpful-elsewhere redundancy, but
+     * cursword_update_shape() below (called once, right after this
+     * block) is the REAL fix now: it widens ShapeBOUNDING itself to
+     * match, which every compositor DOES reliably honor for click
+     * routing, at the cost of a real, always-visible dim backdrop
+     * disc (see that function's own header comment for the exact
+     * reasoning/color choice). */
+    if (g_is_cursword) {
+#ifndef _WIN32
+        Pixmap input_mask = XCreatePixmap(dpy, win, (unsigned)WIN_PX, (unsigned)WIN_PX, 1);
+        GC input_gc = XCreateGC(dpy, input_mask, 0, NULL);
+        XSetForeground(dpy, input_gc, 0);
+        XFillRectangle(dpy, input_mask, input_gc, 0, 0, WIN_PX, WIN_PX);
+        XSetForeground(dpy, input_gc, 1);
+        int icx = WIN_PX / 2, icy = WIN_PX / 2;
+        int iradius = WIN_PX / 2 - 5;
+        XFillArc(dpy, input_mask, input_gc, icx - iradius, icy - iradius,
+                 (unsigned)(iradius * 2), (unsigned)(iradius * 2), 0, 360 * 64);
+        XShapeCombineMask(dpy, win, ShapeInput, 0, 0, input_mask, ShapeSet);
+        XFreeGC(dpy, input_gc);
+        XFreePixmap(dpy, input_mask);
+#endif
+        /* Real fix - widen ShapeBOUNDING too, from the very start (not
+         * just after the first arm/disarm), so the wider grab surface
+         * is real from cursword's first frame on screen. */
+        cursword_update_shape(dpy, win);
+    }
+
+    int xfd = ConnectionNumber(dpy);
+    MethodItem methods[MAX_METHODS];
+    int n_methods = load_methods(package_dir, methods, MAX_METHODS);
+    TP_TIMING_MARK("load_methods");
+    if (n_methods == 0) {
+        snprintf(methods[0].label, sizeof(methods[0].label), "Close");
+        snprintf(methods[0].action, sizeof(methods[0].action), "CLOSE");
+        n_methods = 1;
+    }
+    /* REAL, 2026-08-05: optional multi-page objects.pdl overrides the
+     * single-page methods.pdl list above - see load_objects()'s own
+     * header comment. methods[]/n_methods become "whichever page is
+     * currently open"'s own item list when objects.pdl exists, so every
+     * existing render/dispatch/relay code below that already reads
+     * methods[]/n_methods keeps working completely unchanged. */
+    ObjPage obj_pages[MAX_PAGES];
+    int n_obj_pages = load_objects(package_dir, obj_pages, MAX_PAGES);
+    TP_TIMING_MARK("load_objects");
+    int using_objects = (n_obj_pages > 0);
+    int cur_page = 0;
+    int page_stack[MAX_PAGES];
+    int page_stack_n = 0;
+    if (using_objects) {
+        n_methods = obj_pages[0].n_items;
+        for (int i = 0; i < n_methods; i++) methods[i] = obj_pages[0].items[i];
+    }
+    int input_active = 0;
+    char input_key[64] = "";
+    char input_buffer[256] = "";
+    Window input_popup_win = 0;
+    Window popup_win = 0;
+    int popup_nav_base = 0;
+    int popup_focus_row = 0;
+    int popup_digit_accum = 0; /* chtpm: digits move [>] before Enter */
+    /* REAL, 2026-08-05, direct instruction ("book stack emoji... give
+     * me option to generate a random verse... entirely with khtpm /
+     * eventscript page, and pal"): real Show Choices support - a
+     * SEPARATE process (e.g. a real event.pal's own exec'd op) can ask
+     * THIS already-running window to present a choice popup via a new
+     * SHOW_PAGE relay command, reusing the exact same popup_win/
+     * methods[]/n_methods machinery the entity's own normal context
+     * menu already uses. choice_mode gates the row-activation dispatch
+     * sites (mouse click / RUN_METHOD / ACTIVATE_NAV / Enter) to write
+     * the picked row's action to choice_result_path instead of running
+     * the normal CLOSE/void/GOTO/etc dispatch. */
+    int choice_mode = 0;
+    char choice_result_path[TP_PATH_BUF] = "";
+    Window text_popup_win = 0;
+    GC popup_gc = XCreateGC(dpy, RootWindow(dpy, DefaultScreen(dpy)), 0, NULL);
+
+    /* REAL, 2026-08-05, direct instruction ("lets just open an adjacent
+     * contextmenu (with cancel button) beside the first one for now, so
+     * we can test the range finder visual"): quick, real submenu using
+     * the SAME already-working raw X11 popup mechanism (open_context_
+     * menu/draw_context_menu), not a new CHTPM screen (see hikkikomorai/
+     * x11-mouse-2do.txt for why the CHTPM route was rolled back -
+     * gl_mirror.c has no mouse-click support and no configurable
+     * window size). A second, fixed-content popup opens ADJACENT to
+     * the first when "User" is clicked; "Move" inside it opens a third
+     * small popup drawing a real range-finder grid. */
+    Window user_popup_win = 0;
+    int user_popup_x = 0, user_popup_y = 0;
+    MethodItem user_methods[4];
+    snprintf(user_methods[0].label, sizeof(user_methods[0].label), "Move");
+    snprintf(user_methods[0].action, sizeof(user_methods[0].action), "void");
+    snprintf(user_methods[1].label, sizeof(user_methods[1].label), "Inventory");
+    snprintf(user_methods[1].action, sizeof(user_methods[1].action), "void");
+    snprintf(user_methods[2].label, sizeof(user_methods[2].label), "Skill");
+    snprintf(user_methods[2].action, sizeof(user_methods[2].action), "void");
+    snprintf(user_methods[3].label, sizeof(user_methods[3].label), "Cancel");
+    snprintf(user_methods[3].action, sizeof(user_methods[3].action), "void");
+
+    int popup_x = 0, popup_y = 0; /* where the MAIN popup itself opened, for real submenu adjacency */
+    int dragging = 0, drag_start_x = 0, drag_start_y = 0;
+    /* Real click-vs-drag distinction, cursword only (see
+     * g_is_cursword/CURSWORD_CLICK_MAX_PX/MS declaration comments) -
+     * press_root_x/y are the RAW screen coords at ButtonPress (never
+     * updated during a drag, unlike drag_start_x/y above which slides
+     * forward every MotionNotify) so ButtonRelease can measure total
+     * real distance traveled, and press_tv is the real press timestamp
+     * for the elapsed-time half of the same check. */
+    int press_root_x = 0, press_root_y = 0;
+    struct timeval press_tv = {0, 0};
+    int running = 1;
+    struct timeval last_frame = { 0, 0 };
+
+    TP_TIMING_MARK("setup-complete->entering event loop");
+    while (running && !g_shutdown_requested) {
+#ifdef _WIN32
+        x11_wait(dpy, POLL_INTERVAL_USEC);
+        (void)xfd;
+#else
+        fd_set fds;
+        FD_ZERO(&fds);
+        FD_SET(xfd, &fds);
+        struct timeval tv = { 0, dragging ? 16667 : POLL_INTERVAL_USEC };
+        select(xfd + 1, &fds, NULL, NULL, &tv);
+#endif
+        if (dragging && dpy) {
+            Window rr, ch;
+            int rx = 0, ry = 0, wx = 0, wy = 0;
+            unsigned mask = 0;
+            if (XQueryPointer(dpy, RootWindow(dpy, DefaultScreen(dpy)),
+                              &rr, &ch, &rx, &ry, &wx, &wy, &mask)) {
+                char dest[PATH_BUF];
+                dest[0] = 0;
+                const char *bn = strrchr(package_dir, '/');
+                bn = bn ? bn + 1 : package_dir;
+                unsigned long zwin = 0;
+                int zpid = kh_drop_zone_hit(dpy, rx, ry, dest, sizeof(dest), &zwin);
+                int want = 0;
+                Window host = None;
+                /* Once reparented, window-walk always hits FE (pal is
+                 * its child). Leave = pointer outside the host rect. */
+                if (g_drag_reparented && g_drag_host) {
+                    if (kh_pointer_in_window(dpy, g_drag_host, rx, ry)) {
+                        want = 1;
+                        host = g_drag_host;
+                        zpid = g_drag_host_pid;
+                    }
+                } else if (zpid && zwin) {
+                    want = 1;
+                    host = (Window)zwin;
+                    g_drag_host_pid = zpid;
+                }
+                kh_write_drag_hover(want ? zpid : 0, bn);
+                kh_drag_stack_above(dpy, win, host, want, rx, ry);
+                if (!g_drag_reparented) {
+                    win_x = rx - 32;
+                    win_y = ry - 32;
+                }
+                {
+                    char tp[PATH_BUF];
+                    FILE *tf;
+                    snprintf(tp, sizeof(tp), "%s/#.desktop/drop_poll.txt", g_house_root);
+                    tf = fopen(tp, "w");
+                    if (tf) {
+                        fprintf(tf, "rx=%d ry=%d zpid=%d name=%s dest=%s nstack_hint=winwalk\n",
+                                rx, ry, zpid, bn, dest);
+                        fclose(tf);
+                    }
+                }
+            }
+        }
+
+        /* REAL FIX 2026-09-10, direct report ("why didnt bible pop up
+         * change size when house size was changed? doesn't it read
+         * from .pdl?"): desktop-entity mode (tp_main - every pal/
+         * monster/book-stack, NOT the generic HQ-window main()/
+         * hq_dispatch_xevent loops) never called hq_ui_pdl_reload_if_
+         * changed() anywhere in its own event loop - font_scale (and
+         * font_family, close_combo, win_top_y, click_two_step) were
+         * read ONCE at process start (desktop_load_click_two_step()
+         * a few hundred lines up) and never again for the lifetime of
+         * an already-running entity. The popup fontset itself was
+         * already fixed to react live (ensure_popup_fontset_current(),
+         * see load_popup_fontset()'s own header comment) - it just
+         * never got a live g_ui_scale_pct to react TO.
+         *
+         * REAL FOLLOW-UP FIX, same day (direct correction: "it doesn't
+         * have to read every loop. just on change... or is your way
+         * better for some reason i dont know?") - it was NOT better,
+         * two real bugs in the first pass: (1) this called
+         * desktop_load_click_two_step() directly and UNCONDITIONALLY
+         * every ~300ms tick, doing a real file-open+full-parse every
+         * time instead of reusing hq_ui_pdl_reload_if_changed() (the
+         * function the other two modes already call, which does the
+         * cheap part itself - one stat(), compares mtime against a
+         * cached g_hq_ui_pdl_mtime, only opens/parses when it actually
+         * differs). (2) even if it had called that wrapper, its own
+         * redraw signal (hq_request_redraw() -> g_frame_dirty) is
+         * never read anywhere in tp_main's own loop - a real change
+         * would have reloaded silently and never actually repainted.
+         * Fixed both: reuse the shared gated wrapper as-is (one cheap
+         * stat() per tick, no duplicated parse logic, matches the
+         * other two modes exactly), then read+clear g_frame_dirty
+         * locally to drive tp_main's own real need_redraw. */
+        hq_ui_pdl_reload_if_changed(g_house_root);
+        /* REMOVED 2026-09-13 (direct live report: "this needs 2 stop
+         * happening... research house standards, and a real
+         * solution"). This used to be a periodic (~10s) re-add of this
+         * entity's own line into #.desktop/livedesk_open.txt - a real
+         * fix, 2026-09-12, for a real bug (a one-time-registered
+         * entity's line silently, permanently pruned by one transient
+         * ktb_pid_alive() misread). But with EVERY entity doing this on
+         * its own unsynchronized timer, that file became exactly the
+         * "one hot shared file, many writers" shape
+         * PROC-LIFECYCLE-CONSOLIDATE-REGISTRIES.md (this house's own
+         * design doc, §1) explicitly names as the pattern the house's
+         * one-writer rule exists to avoid - and was the real, shared
+         * root cause behind three separate symptoms fixed piecemeal
+         * this same week (tab reordering, entities missing after a
+         * restart, a blank taskbar with otherwise-valid process data).
+         * Real, structural fix this time, not another patch on this
+         * same timer: entities register ONCE, at their own startup
+         * (still done, a few hundred lines up) and never write this
+         * file again. The manager is now the sole writer - see
+         * ktb_self_heal_active_desk_registry() (khtpm_taskbar_
+         * manager.c) for its real replacement: the SAME ~10s cadence,
+         * self-healing the SAME class of spurious-prune bug, but from
+         * the one process that's supposed to own this file, reading
+         * real /proc liveness rather than trusting N independent
+         * writers to coordinate themselves. */
+        int need_redraw = 0;
+        if (g_frame_dirty) { need_redraw = 1; g_frame_dirty = 0; }
+        /* REAL FIX 2026-09-01 (live report: after the @ always-on-top
+         * toggle respawned every entity at once, all but cursword sat
+         * blank until an unrelated click elsewhere happened to trip a
+         * dirty check - "should be immediate, not wait for next
+         * click"). This "always paint the very first frame" seed only
+         * existed on the _WIN32 branch below - on Linux, a freshly-
+         * started process's need_redraw stayed 0 until SOME dirty
+         * condition fired (an Expose event, theme/camera change,
+         * etc.). A single normal launch usually gets away with it
+         * (XMapWindow's own Expose arrives fast enough to be
+         * unnoticeable), but respawning many entities at once creates
+         * real X11-server/CPU contention that can visibly delay it -
+         * pre-existing, not introduced by this session's consolidation
+         * work (this file's own redraw logic is otherwise untouched).
+         * Real fix: the same real seed, unconditional (not _WIN32-
+         * only) - matches the already-real intent of last_frame's own
+         * zero-init check. */
+        if (last_frame.tv_sec == 0) need_redraw = 1;
+
+        /* Real, cheap, event-driven opacity reapply - see
+         * theme_changed_dirty()'s own declaration comment. */
+        if (theme_changed_dirty(g_house_root)) {
+            set_window_opacity(dpy, win, tp_load_theme_opacity(g_house_root));
+            load_theme_colors();   /* bg/fg too, not just opacity - see the load_theme_colors() call in tp_main()'s setup */
+            need_redraw = 1;
+        }
+
+        /* Real, cheap, event-driven camera pan/tilt/mode reapply - see
+         * camera_changed_dirty()'s own declaration comment (without
+         * this, an idle entity nobody's touching never redraws even
+         * when the shared camera state moves). */
+        if (camera_changed_dirty(g_house_root)) {
+            load_camera_mode(g_house_root);
+            load_camera_state(g_house_root);
+            load_active_z(g_house_root);
+            need_redraw = 1;
+        }
+
+        /* REAL, NEW 2026-09-14, direct live report ("cursword should
+         * always have highest z level priority. right now it hides
+         * behind castle") - real window-stacking enforcement for any
+         * entity that declared a nonzero z_priority in its own
+         * meta.pdl (read_z_priority()'s own header comment). Cheap,
+         * unconditional self-raise every real tick (this loop already
+         * runs every POLL_INTERVAL_USEC regardless) - XRaiseWindow on
+         * an already-topmost window is a real, cheap X-server no-op,
+         * so this costs nothing extra for the common "nothing else
+         * mapped since last tick" case, and correctly wins back the
+         * top spot the instant some OTHER, later-mapped/raised entity
+         * (like castle, appearing after cursword) would otherwise
+         * cover it. Honest, first-pass limitation, not silently
+         * hidden: this only guarantees "priority > 0 always beats
+         * priority == 0" - two different entities both declaring a
+         * nonzero priority would race each other's own tick timing,
+         * not a strict ordering by value yet; real, separate follow-up
+         * if that's ever needed.
+         *
+         * REAL FIX 2026-09-14, direct live follow-up question ("will
+         * u make sure always ontop on/off still does what it needs to
+         * do?") - caught a real, latent conflict this raised: gated on
+         * g_override_redirect (the SAME real per-entity flag the @
+         * always-on-top toggle already flips, see that toggle's own
+         * ZORDER_TOGGLE handler). With always-on-top OFF, this entity
+         * is a normal, WM-managed window like any other real app - an
+         * unconditional periodic self-raise there would keep popping
+         * it back above whatever OTHER real application the user just
+         * brought to front, fighting the window manager itself, not
+         * just winning against sibling desktop entities (which is all
+         * the real report ever asked for). Gating this to override-
+         * redirect mode keeps z_priority doing exactly what it was
+         * asked to do (win against other desktop entities) without
+         * ever touching normal WM-managed stacking. */
+        if (g_z_priority > 0 && g_override_redirect) {
+            XRaiseWindow(dpy, win);
+        }
+
+        /* REAL, 2026-08-05: poll interact_relay.txt for an injected
+         * command - the "AI-injection power" half of this window's own
+         * new CHTPM-parity work (see this file's header comment on
+         * g_relay_path/append_history). A human, script, or AI agent
+         * writes one command line into <package_dir>/interact_relay.txt;
+         * this loop (already running every POLL_INTERVAL_USEC via the
+         * select() above) picks it up, dispatches it exactly like a
+         * real click would, logs it to history.txt, then truncates the
+         * relay file so the same command isn't re-consumed next tick -
+         * the same real "write once, consumed once" shape this house's
+         * other relay files already use. */
+        {
+            struct stat relay_st;
+            if (stat(g_relay_path, &relay_st) == 0 && relay_st.st_size > 0) {
+                char line[TP_PATH_BUF];
+                line[0] = '\0';
+                FILE *rf = fopen(g_relay_path, "r");
+                if (rf) {
+                    if (!fgets(line, sizeof(line), rf)) line[0] = '\0';
+                    fclose(rf);
+                }
+                FILE *tf = fopen(g_relay_path, "w");
+                if (tf) fclose(tf);
+                line[strcspn(line, "\n")] = '\0';
+                if (line[0]) {
+                    append_history("INJECTED: %s", line);
+                    if (strcmp(line, "RAISE") == 0) {
+                        /* Single-instance spawn support (2026-08-24,
+                         * cursword HQ row): the taskbar writes RAISE into
+                         * this relay instead of spawning a second
+                         * tp_desktop_window_rgb when this entity is
+                         * already open. Raise own main window to the top
+                         * of the stack - stacking manipulation from the
+                         * entity's own X connection, no cross-process
+                         * window plumbing. Deliberately NO
+                         * XSetInputFocus/XGrabKeyboard here: this is an
+                         * override_redirect window, exempt from WM focus
+                         * handling entirely (see db-hq's main() header
+                         * comment for the full Mutter investigation) -
+                         * real keyboard focus was never achievable for
+                         * these windows; raise-to-top IS the whole
+                         * observable "focus" behavior, and a human click
+                         * still lands keyboard where Mutter allows it. */
+                        XRaiseWindow(dpy, win);
+                        /* REAL, NEW 2026-08-31, direct instruction ("when
+                         * i click it from tb it should go back to a
+                         * familiar location") - RAISE is ONLY ever sent
+                         * for cursword's own single-instance re-click
+                         * (khtpm_taskbar_manager.c's livedesk:spawn-
+                         * cursword handler, the only real caller of this
+                         * relay command house-wide), so this is real,
+                         * safe, and cursword-only without an explicit
+                         * g_is_cursword check. If it ever got dragged/
+                         * nudged off into a weird spot (or left there by
+                         * stale test/camera-pan state), a re-click now
+                         * also snaps it straight back to its real pinned
+                         * home (same CURSWORD_HOME_X/Y convention
+                         * livedesk_ensure_cursword() already uses on
+                         * respawn) - "always findable in the same spot"
+                         * now also means "clicking it finds it," not
+                         * just "it's always open." */
+                        win_x = 0; win_y = 0;
+                        XMoveWindow(dpy, win, win_x, win_y);
+                        write_pos(package_dir, win_x, win_y);
+                        XFlush(dpy);
+                    } else if (strncmp(line, "MOVE_TO:", 8) == 0) {
+                        /* REAL, NEW 2026-09-14 (PLAY-MODE-ENTITY-HARNESS-
+                         * DESIGN.md §3's "move" Common Event, direct
+                         * instruction: "we will use move / pathfinding
+                         * event program to make cursword move to
+                         * castle") - the real, general-purpose relay-
+                         * injection channel for programmatic movement, so
+                         * a "move" Common Event's own op can move
+                         * cursword the same way a human's real click-to-
+                         * place already does (grid-snap + XMoveWindow +
+                         * write_pos), without simulating a fake mouse
+                         * click. `MOVE_TO:<x>,<y>` - raw pixel
+                         * coordinates, already grid-aligned by the
+                         * caller (this entity's own current desktop_pos.
+                         * txt plus/minus GRID_CELL_PX, matching every
+                         * other pal's own real grid-snapped position) -
+                         * re-snapped here too, defensively, exactly like
+                         * the real click-to-place handler does, so a
+                         * slightly-off caller can't park this off-grid. */
+                        int tx = 0, ty = 0;
+                        sscanf(line + 8, "%d,%d", &tx, &ty);
+                        int gx = (tx + GRID_CELL_PX / 2) / GRID_CELL_PX;
+                        int gy = (ty + GRID_CELL_PX / 2) / GRID_CELL_PX;
+                        if (gx < 0) gx = 0;
+                        if (gy < 0) gy = 0;
+                        win_x = gx * GRID_CELL_PX;
+                        win_y = gy * GRID_CELL_PX;
+                        XMoveWindow(dpy, win, win_x, win_y);
+                        write_pos(package_dir, win_x, win_y);
+                        XFlush(dpy);
+                    } else if (strncmp(line, "RUN_METHOD:", 11) == 0) {
+                        const char *label = line + 11;
+                        for (int i = 0; i < n_methods; i++) {
+                            if (strcmp(methods[i].label, label) != 0) continue;
+                            /* Same GOTO:/BACK/STATE: reserved forms the
+                             * real click path handles (see the
+                             * ButtonPress branch below) - relay
+                             * injection dispatches a page navigation or
+                             * input-activation row exactly like a real
+                             * click would, not just plain commands. */
+                            if (using_objects && strncmp(methods[i].action, "GOTO:", 5) == 0) {
+                                const char *target = methods[i].action + 5;
+                                for (int pi = 0; pi < n_obj_pages; pi++) {
+                                    if (strcmp(obj_pages[pi].name, target) == 0) {
+                                        if (page_stack_n < MAX_PAGES) page_stack[page_stack_n++] = cur_page;
+                                        cur_page = pi;
+                                        n_methods = obj_pages[cur_page].n_items;
+                                        for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                                        /* Same real fix as the mouse-click
+                                         * path above: make the page switch
+                                         * actually visible, don't just
+                                         * silently update methods[]. */
+                                        if (popup_win) close_context_menu(dpy, popup_win);
+                                        else { popup_x = win_x; popup_y = win_y; }
+                                        popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                                        popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                        popup_focus_row = 0; popup_digit_accum = 0;
+                                        break;
+                                    }
+                                }
+                            } else if (using_objects && strcmp(methods[i].action, "BACK") == 0) {
+                                if (page_stack_n > 0) {
+                                    cur_page = page_stack[--page_stack_n];
+                                    n_methods = obj_pages[cur_page].n_items;
+                                    for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                                    if (popup_win) close_context_menu(dpy, popup_win);
+                                    else { popup_x = win_x; popup_y = win_y; }
+                                    popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                                    popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                        popup_focus_row = 0; popup_digit_accum = 0;
+                                }
+                            } else if ((using_objects && strncmp(methods[i].action, "STATE:", 6) == 0) ||
+                                       strcmp(methods[i].action, "CLI_IO") == 0) {
+                                if (strcmp(methods[i].action, "CLI_IO") == 0)
+                                    snprintf(input_key, sizeof(input_key), "cliio");
+                                else
+                                    snprintf(input_key, sizeof(input_key), "%s", methods[i].action + 6);
+                                input_buffer[0] = '\0';
+                                input_active = 1;
+                                append_history("INPUT_ACTIVATE key=%s", input_key);
+                                if (!input_popup_win) {
+                                    input_popup_win = open_context_menu(dpy, popup_gc, (int[]){win_x}, (int[]){win_y + WIN_PX + 4}, 1, NULL) /* writeback discarded */;
+                                }
+                            } else {
+                                dispatch_action(methods[i].action, package_dir, g_house_root, &running);
+                            }
+                            break;
+                        }
+                    } else if (strncmp(line, "ACTIVATE_NAV:", 13) == 0) {
+                        /* REAL, 2026-08-05 (TILE_PICKER_DESIGN.md §13):
+                         * the REMOTE half of the shared live nav pool -
+                         * the taskbar's own terminal input writes this
+                         * exact command into whichever window's
+                         * interact_relay.txt actually owns the typed
+                         * number (looked up from #.desktop/
+                         * livedesk_nav_claims.txt), so pressing Enter on
+                         * a number can activate a row inside a DIFFERENT
+                         * window's currently-open menu, not just this
+                         * process's own. Only meaningful while popup_win
+                         * is open and N falls in this popup's own
+                         * currently-claimed range - otherwise a stale/
+                         * mistargeted command is silently ignored. */
+                        int nav_n = atoi(line + 13);
+                        if (popup_win && nav_n >= popup_nav_base && nav_n < popup_nav_base + n_methods) {
+                            int row = nav_n - popup_nav_base;
+                            close_context_menu(dpy, popup_win);
+                            popup_win = 0;
+                            nav_release_pid(g_house_root, getpid());
+                            append_history("CLICK(nav) method=%s action=%s", methods[row].label, methods[row].action);
+                            if (strcmp(methods[row].action, "CLOSE") == 0) {
+                                running = 0;
+                            } else if (strcmp(methods[row].action, "void") == 0) {
+                                /* no-op */
+                            } else if (using_objects && strncmp(methods[row].action, "GOTO:", 5) == 0) {
+                                const char *target = methods[row].action + 5;
+                                for (int pi = 0; pi < n_obj_pages; pi++) {
+                                    if (strcmp(obj_pages[pi].name, target) == 0) {
+                                        if (page_stack_n < MAX_PAGES) page_stack[page_stack_n++] = cur_page;
+                                        cur_page = pi;
+                                        n_methods = obj_pages[cur_page].n_items;
+                                        for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                                        popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                                        popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                        popup_focus_row = 0; popup_digit_accum = 0;
+                                        break;
+                                    }
+                                }
+                            } else if (using_objects && strcmp(methods[row].action, "BACK") == 0) {
+                                if (page_stack_n > 0) {
+                                    cur_page = page_stack[--page_stack_n];
+                                    n_methods = obj_pages[cur_page].n_items;
+                                    for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                                    popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                                    popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                        popup_focus_row = 0; popup_digit_accum = 0;
+                                }
+                            } else if ((using_objects && strncmp(methods[row].action, "STATE:", 6) == 0) ||
+                                       strcmp(methods[row].action, "CLI_IO") == 0) {
+                                snprintf(input_key, sizeof(input_key), "%s", methods[row].action + 6);
+                                input_buffer[0] = '\0';
+                                input_active = 1;
+                                append_history("INPUT_ACTIVATE key=%s", input_key);
+                                if (!input_popup_win) {
+                                    input_popup_win = open_context_menu(dpy, popup_gc, (int[]){win_x}, (int[]){win_y + WIN_PX + 4}, 1, NULL) /* writeback discarded */;
+                                }
+                            } else {
+                                dispatch_action(methods[row].action, package_dir, g_house_root, &running);
+                            }
+                        }
+                    } else if (strncmp(line, "FOCUS_NAV:", 10) == 0) {
+                        /* Move [>] only (chtpm digit-jump). No activate. */
+                        int nav_n = atoi(line + 10);
+                        if (popup_win && nav_n >= popup_nav_base && nav_n < popup_nav_base + n_methods) {
+                            popup_focus_row = nav_n - popup_nav_base;
+                            popup_digit_accum = nav_n;
+                            draw_context_menu(dpy, popup_win, popup_gc, methods, n_methods, popup_nav_base, popup_focus_row);
+                            append_history("FOCUS_NAV %d -> row %d", nav_n, popup_focus_row);
+                        }
+                    } else if (strncmp(line, "NAV_KEY:", 8) == 0) {
+                        /* REAL, 2026-08-06, direct instruction ("what if
+                         * we logged keybord input when toolbar is on,
+                         * and it will be sent to our khtpm from
+                         * master-ledger for desktop to our own .txt...
+                         * focus giving us our own control of this"):
+                         * the real fix for XWayland's grab restrictions
+                         * turned out incomplete in practice - so instead
+                         * of fighting the compositor for a real
+                         * XGrabKeyboard, the taskbar's own input box
+                         * (which DOES reliably hold real X focus, no
+                         * grab needed - see tp_taskbar.c) becomes a
+                         * remote keyboard for whichever entity currently
+                         * has a popup open, relaying Up/Down/Enter/
+                         * Escape here exactly like a real local KeyPress
+                         * would - same dispatch logic as the popup_win
+                         * KeyPress branch below, just triggered
+                         * remotely instead of from this process's own
+                         * X queue. Only meaningful while popup_win is
+                         * actually open here - otherwise silently
+                         * ignored (stale/mistargeted, same rule
+                         * ACTIVATE_NAV already follows). */
+                        char navkey[16];
+                        snprintf(navkey, sizeof(navkey), "%s", line + 8);
+                        navkey[strcspn(navkey, "\r\n")] = '\0';
+                        if (popup_win) {
+                            if (strcmp(navkey, "Escape") == 0) {
+                                close_context_menu(dpy, popup_win);
+                                popup_win = 0;
+                                nav_release_pid(g_house_root, getpid());
+                                need_redraw = 1;
+                            } else if (strcmp(navkey, "Up") == 0) {
+                                if (n_methods > 0) {
+                                    popup_focus_row = (popup_focus_row - 1 + n_methods) % n_methods;
+                                    popup_digit_accum = 0;
+                                    draw_context_menu(dpy, popup_win, popup_gc, methods, n_methods, popup_nav_base, popup_focus_row);
+                                }
+                            } else if (strcmp(navkey, "Down") == 0) {
+                                if (n_methods > 0) {
+                                    popup_focus_row = (popup_focus_row + 1) % n_methods;
+                                    popup_digit_accum = 0;
+                                    draw_context_menu(dpy, popup_win, popup_gc, methods, n_methods, popup_nav_base, popup_focus_row);
+                                }
+                            } else if (strcmp(navkey, "Enter") == 0) {
+                                int row = popup_focus_row;
+                                close_context_menu(dpy, popup_win);
+                                popup_win = 0;
+                                nav_release_pid(g_house_root, getpid());
+                                if (choice_mode) {
+                                    FILE *rf5 = fopen(choice_result_path, "w");
+                                    if (rf5) { fprintf(rf5, "%s\n", methods[row].action); fclose(rf5); }
+                                    append_history("SHOW_PAGE_PICK(navkey) action=%s -> %s", methods[row].action, choice_result_path);
+                                    choice_mode = 0;
+                                    need_redraw = 1;
+                                    goto skip_navkey_enter_dispatch;
+                                }
+                                append_history("CLICK(navkey) method=%s action=%s", methods[row].label, methods[row].action);
+                                if (strcmp(methods[row].action, "CLOSE") == 0) {
+                                    running = 0;
+                                } else if (strcmp(methods[row].action, "void") == 0) {
+                                    /* no-op */
+                                } else if (strcmp(methods[row].action, "OPEN_USER") == 0) {
+                                    user_popup_x = popup_x + g_popup_w + 4;
+                                    user_popup_y = popup_y;
+                                    user_popup_win = open_context_menu(dpy, popup_gc, &user_popup_x, &user_popup_y, 4, user_methods);
+                                } else if (using_objects && strncmp(methods[row].action, "GOTO:", 5) == 0) {
+                                    const char *target = methods[row].action + 5;
+                                    for (int pi = 0; pi < n_obj_pages; pi++) {
+                                        if (strcmp(obj_pages[pi].name, target) == 0) {
+                                            if (page_stack_n < MAX_PAGES) page_stack[page_stack_n++] = cur_page;
+                                            cur_page = pi;
+                                            n_methods = obj_pages[cur_page].n_items;
+                                            for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                                            popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                                            popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                            popup_focus_row = 0; popup_digit_accum = 0;
+                                            break;
+                                        }
+                                    }
+                                } else if (using_objects && strcmp(methods[row].action, "BACK") == 0) {
+                                    if (page_stack_n > 0) {
+                                        cur_page = page_stack[--page_stack_n];
+                                        n_methods = obj_pages[cur_page].n_items;
+                                        for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                                        popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                                        popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                        popup_focus_row = 0; popup_digit_accum = 0;
+                                    }
+                                } else if ((using_objects && strncmp(methods[row].action, "STATE:", 6) == 0) ||
+                                       strcmp(methods[row].action, "CLI_IO") == 0) {
+                                    snprintf(input_key, sizeof(input_key), "%s", methods[row].action + 6);
+                                    input_buffer[0] = '\0';
+                                    input_active = 1;
+                                    append_history("INPUT_ACTIVATE key=%s", input_key);
+                                    if (!input_popup_win) {
+                                        input_popup_win = open_context_menu(dpy, popup_gc, (int[]){win_x}, (int[]){win_y + WIN_PX + 4}, 1, NULL) /* writeback discarded */;
+                                    }
+                                } else {
+                                    dispatch_action(methods[row].action, package_dir, g_house_root, &running);
+                                }
+                                need_redraw = 1;
+                                skip_navkey_enter_dispatch: ;
+                            }
+                        }
+                    } else if (strncmp(line, "SHOW_PAGE:", 10) == 0) {
+                        /* REAL, 2026-08-05: real Show Choices, injected
+                         * into THIS already-running window by a SEPARATE
+                         * process (a real event.pal's own exec'd op) -
+                         * "<objects_file>|<result_file>". Reuses the
+                         * exact same popup_win/methods[]/n_methods
+                         * machinery the entity's own normal context menu
+                         * already uses - choice_mode gates every row-
+                         * activation site below to write the picked
+                         * row's action to choice_result_path instead of
+                         * running the normal dispatch. */
+                        char *sep = strchr(line + 10, '|');
+                        if (sep) {
+                            *sep = '\0';
+                            char *objpath = line + 10;
+                            char *respath = sep + 1;
+                            respath[strcspn(respath, "\r\n")] = '\0';
+                            n_methods = load_flat_objects(objpath, methods, MAX_METHODS);
+                            if (n_methods > 0) {
+                                snprintf(choice_result_path, sizeof(choice_result_path), "%s", respath);
+                                choice_mode = 1;
+                                if (popup_win) close_context_menu(dpy, popup_win);
+                                popup_x = win_x;
+                                popup_y = win_y + WIN_PX + 4;
+                                popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                                /* REAL FIX 2026-08-06, direct report ("they
+                                 * hav nav in main but not book choices"):
+                                 * SHOW_PAGE popups never claimed real
+                                 * shared live nav numbers (nav_base was
+                                 * hardcoded 0, which draw_context_menu
+                                 * treats as "suppress the index entirely"
+                                 * - meant to avoid showing an unclaimed
+                                 * number, but it just reads as a missing
+                                 * feature next to every other menu, which
+                                 * DOES claim from nav_claim_rows()). Real
+                                 * fix: claim rows here too, same as every
+                                 * other popup_win open site in this file. */
+                                popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                popup_focus_row = 0; popup_digit_accum = 0;
+                                append_history("SHOW_PAGE objects=%s result=%s", objpath, choice_result_path);
+                            }
+                        }
+                    } else if (strncmp(line, "SHOW_TEXT_FILE:", 15) == 0) {
+                        /* REAL, 2026-08-05: real Show Text - displays a
+                         * real text file's own content (already real-
+                         * line-wrapped by whichever op generated it) in
+                         * a small popup, dismissed by click/Enter/Escape.
+                         * Real, separate window from the choice/normal
+                         * popups (text_popup_win), so a choice result and
+                         * its own follow-up text display can coexist
+                         * without fighting over popup_win/methods[]. */
+                        char textpath[TP_PATH_BUF];
+                        snprintf(textpath, sizeof(textpath), "%s", line + 15);
+                        textpath[strcspn(textpath, "\r\n")] = '\0';
+                        FILE *tf2 = fopen(textpath, "r");
+                        if (tf2) {
+                            char tline[256];
+                            int n_lines = 0;
+                            int max_px = 0;
+                            char text_lines[64][256];
+                            while (n_lines < 64 && fgets(tline, sizeof(tline), tf2)) {
+                                tline[strcspn(tline, "\r\n")] = '\0';
+                                snprintf(text_lines[n_lines], sizeof(text_lines[0]), "%s", tline);
+                                int lw = popup_text_px(dpy, tline);
+                                if (lw > max_px) max_px = lw;
+                                n_lines++;
+                            }
+                            fclose(tf2);
+                            if (text_popup_win) close_context_menu(dpy, text_popup_win);
+                            /* REAL FIX 2026-08-07: width used to be
+                             * max_w*7 - a hardcoded 7px/char guess -
+                             * but the real popup face is the 18px fixed
+                             * fontset (~9px/glyph; CJK/emoji wider), so
+                             * long bible_text verses were silently
+                             * clipped at the right edge. Sized now from
+                             * the REAL Xutf8TextExtents of the widest
+                             * line (popup_text_px), + padding. */
+                            int pop_w = (max_px * 115) / 100 + 24;
+                            if (pop_w < POPUP_W) pop_w = POPUP_W;
+                            if (pop_w > 900) pop_w = 900;
+                            int pop_h = (n_lines + 1) * POPUP_ROW_H;
+                            int tpx = win_x, tpy = win_y + WIN_PX + 4;
+                            clamp_popup_to_screen(dpy, &tpx, &tpy, pop_w, pop_h);
+                            XSetWindowAttributes swa2;
+                            swa2.override_redirect = True;
+                            /* 2026-09-09, direct report ("after choosing
+                             * the bible verse / tao it shows a popup with
+                             * text - those are still black and white").
+                             * The Show Text popup (book-stack's verse /
+                             * Tao view) was a hardcoded white bg + black
+                             * text. Use the livedesk theme like every
+                             * other surface (g_theme_bg/fg are loaded +
+                             * live-refreshed in hq_idle_tick()). */
+                            swa2.background_pixel = tp_hex_pixel(dpy, DefaultScreen(dpy), g_theme_bg);
+                            swa2.event_mask = ExposureMask | ButtonPressMask | KeyPressMask;
+                            text_popup_win = XCreateWindow(dpy, RootWindow(dpy, DefaultScreen(dpy)),
+                                                            tpx, tpy, pop_w, pop_h, 1,
+                                                            CopyFromParent, InputOutput, CopyFromParent,
+                                                            CWOverrideRedirect | CWBackPixel | CWEventMask, &swa2);
+                            {
+                                XClassHint *ch2 = XAllocClassHint();
+                                if (ch2) {
+                                    ch2->res_name = (char *)"MuchiverseLivedesk";
+                                    ch2->res_class = (char *)"MuchiverseLivedesk";
+                                    XSetClassHint(dpy, text_popup_win, ch2);
+                                    XFree(ch2);
+                                }
+                            }
+                            XMapRaised(dpy, text_popup_win);
+                            /* REAL FIX 2026-08-24, direct user report ("i
+                             * want text to stay on screen till clicked...
+                             * it closes very aggressively, when i press a
+                             * key when its open"): this popup used to copy
+                             * the context-menu's input policy wholesale -
+                             * XGrabPointer/XGrabKeyboard whenever the pal's
+                             * own STATE rows say grab_pointer/grab_keyboard
+                             * (cursword's do) plus popup_soft_focus().
+                             * Consequences: every keystroke ANYWHERE landed
+                             * in this process and the old dismiss-on-any-
+                             * KeyPress branch ate it (user's screenshot
+                             * shortcuts died while a verse was up), every
+                             * click anywhere was both swallowed by the grab
+                             * AND dismissed the popup, and focused apps lost
+                             * their keys while it stayed open. A Show Text
+                             * box is not a modal menu: NO grabs, NO input
+                             * focus. It now receives exactly what falls on
+                             * it - a click directly on the box (its own
+                             * ButtonPressMask; override_redirect keeps it
+                             * topmost under the cursor so the click lands
+                             * here without any grab) - everything else
+                             * passes through to whatever the user actually
+                             * aimed at. Dismissal itself is tightened in
+                             * the event loop: ButtonPress ON THIS WINDOW
+                             * only, keys never dismiss. */
+                            /* REAL FIX 2026-08-06, direct-caught bug (a
+                             * NAV_KEY-opened SHOW_TEXT_FILE popup
+                             * self-dismissed a few seconds after opening,
+                             * with no real input): text_popup_win never
+                             * got the SAME stale-queued-event drain
+                             * open_context_menu() already has (see that
+                             * function's own header comment - X11 window
+                             * ID reuse can redeliver an old
+                             * Button/KeyPress meant for a JUST-destroyed
+                             * window to this brand new one). This is a
+                             * separate window creation path (not routed
+                             * through open_context_menu()), so it never
+                             * got the fix. Same real fix here. */
+                            XSync(dpy, False);
+                            {
+                                XEvent stale_ev2;
+                                while (XCheckWindowEvent(dpy, text_popup_win, ButtonPressMask | KeyPressMask, &stale_ev2)) {
+                                    /* discard - see comment above */
+                                }
+                            }
+                            for (int li = 0; li < n_lines; li++) {
+                                strncpy(g_text_popup_lines[li], text_lines[li], sizeof(g_text_popup_lines[0]) - 1);
+                            }
+                            g_text_popup_n_lines = n_lines;
+                            append_history("SHOW_TEXT_FILE %s (%d lines)", textpath, n_lines);
+                        }
+                    } else if (strncmp(line, "OPEN_PAGE:", 10) == 0) {
+                        /* REAL 2026-08-06: open a named objects.pdl page
+                         * after reload (e.g. RPG Menu rewritten by
+                         * open_rp_menu.sh with live Level/Gold/HP). */
+                        char page_name[64];
+                        snprintf(page_name, sizeof(page_name), "%s", line + 10);
+                        page_name[strcspn(page_name, "\r\n")] = '\0';
+                        if (popup_win) {
+                            close_context_menu(dpy, popup_win);
+                            popup_win = 0;
+                            nav_release_pid(g_house_root, getpid());
+                        }
+                        n_obj_pages = load_objects(package_dir, obj_pages, MAX_PAGES);
+                        using_objects = (n_obj_pages > 0);
+                        cur_page = 0;
+                        page_stack_n = 0;
+                        if (using_objects) {
+                            int found = -1;
+                            for (int pi = 0; pi < n_obj_pages; pi++) {
+                                if (strcmp(obj_pages[pi].name, page_name) == 0) {
+                                    found = pi;
+                                    break;
+                                }
+                            }
+                            if (found >= 0) {
+                                cur_page = found;
+                                n_methods = obj_pages[cur_page].n_items;
+                                for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                            } else {
+                                cur_page = 0;
+                                n_methods = obj_pages[0].n_items;
+                                for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[0].items[k];
+                            }
+                        } else {
+                            n_methods = load_methods(package_dir, methods, MAX_METHODS);
+                            if (n_methods == 0) {
+                                snprintf(methods[0].label, sizeof(methods[0].label), "Close");
+                                snprintf(methods[0].action, sizeof(methods[0].action), "CLOSE");
+                                n_methods = 1;
+                            }
+                        }
+                        popup_x = win_x;
+                        popup_y = win_y + WIN_PX + 4;
+                        popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                        popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                        popup_focus_row = 0;
+                        append_history("OPEN_PAGE:%s", page_name);
+                    } else if (strcmp(line, "OPEN_CONTEXT") == 0) {
+                        /* REAL 2026-08-06: taskbar nav Enter on a tab
+                         * writes this to open the entity context menu
+                         * (same reload+open path as right-click). */
+                        if (popup_win) {
+                            close_context_menu(dpy, popup_win);
+                            popup_win = 0;
+                            nav_release_pid(g_house_root, getpid());
+                        }
+                        n_obj_pages = load_objects(package_dir, obj_pages, MAX_PAGES);
+                        using_objects = (n_obj_pages > 0);
+                        if (using_objects) {
+                            cur_page = 0;
+                            page_stack_n = 0;
+                            n_methods = obj_pages[cur_page].n_items;
+                            for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                        } else {
+                            n_methods = load_methods(package_dir, methods, MAX_METHODS);
+                            if (n_methods == 0) {
+                                snprintf(methods[0].label, sizeof(methods[0].label), "Close");
+                                snprintf(methods[0].action, sizeof(methods[0].action), "CLOSE");
+                                n_methods = 1;
+                            }
+                        }
+                        popup_x = win_x;
+                        popup_y = win_y + WIN_PX + 4;
+                        popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                        popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                        popup_focus_row = 0; popup_digit_accum = 0;
+                        append_history("OPEN_CONTEXT");
+                    } else if (strcmp(line, "CLOSE") == 0) {
+                        running = 0;
+                    }
+                    need_redraw = 1;
+                }
+            }
+        }
+
+        while (XPending(dpy)) {
+            XEvent xev;
+            XNextEvent(dpy, &xev);
+            if (popup_win && xev.type == Expose && xev.xany.window == popup_win) {
+                draw_context_menu(dpy, popup_win, popup_gc, methods, n_methods, popup_nav_base, popup_focus_row);
+            } else if (popup_win && xev.type == ButtonPress) {
+                /* Pointer is grabbed to popup_win while it's open (see
+                 * open_context_menu) - every button press anywhere
+                 * arrives here regardless of which window it physically
+                 * landed on, same real technique egg_window.c's own
+                 * popup uses. */
+                /* Row 0 is the non-clickable id header (see g_full_id
+                 * comment) - a real click there must not dispatch
+                 * methods[0]. */
+                int raw_row = xev.xbutton.y / POPUP_ROW_H;
+                int row = raw_row - 1;
+                int inside = xev.xbutton.x >= 0 && xev.xbutton.x < g_popup_w &&
+                             row >= 0 && row < n_methods;
+                int header_click = xev.xbutton.x >= 0 && xev.xbutton.x < g_popup_w && raw_row == 0;
+                /* REAL FIX 2026-08-05, direct report ("context nav
+                 * arrows and index #'s should get autofocus while its
+                 * open or esp if 'headerbar' is touch[ed]"): a click on
+                 * the non-clickable id header used to unconditionally
+                 * close the whole menu with zero effect, easy to mistake
+                 * for "the window just closed"/lost focus. Now a no-op
+                 * that keeps the menu open (real keyboard grab already
+                 * held the whole time - see open_context_menu()'s own
+                 * real grab-retry fix above) instead of silently
+                 * dismissing. */
+                if (header_click) {
+                    /* OPTION C: header click re-asserts soft focus on this
+                     * menu (was pure no-op when grab alone was assumed). */
+                    popup_soft_focus(dpy, popup_win);
+                    need_redraw = 1;
+                    continue;
+                }
+                if (!inside) {
+                    /* REAL FIX 2026-08-07, direct instruction: clicking
+                     * the same anchor again / clicking elsewhere must NOT
+                     * close the menu - it stays open until the user
+                     * clicks a real row or Cancel. Configurable via the
+                     * package's meta.pdl: STATE | menu_stay_open | 0
+                     * restores the old dismiss-on-any-click behavior. */
+                    if (g_menu_stay_open) {
+                        popup_soft_focus(dpy, popup_win);
+                        need_redraw = 1;
+                        continue;
+                    }
+                    close_context_menu(dpy, popup_win);
+                    popup_win = 0;
+                    nav_release_pid(g_house_root, getpid());
+                    need_redraw = 1;
+                    continue;
+                }
+                /* REAL FIX 2026-08-30 - real house-wide click_two_step
+                 * (see g_click_two_step's own declaration comment
+                 * above): a click on an unfocused row only focuses it
+                 * (same real semantics arrow-nav already uses via
+                 * popup_focus_row) - a second click on the SAME,
+                 * already-focused row is what actually activates it. */
+                if (g_click_two_step && popup_focus_row != row) {
+                    popup_focus_row = row;
+                    draw_context_menu(dpy, popup_win, popup_gc, methods, n_methods, popup_nav_base, popup_focus_row);
+                    popup_soft_focus(dpy, popup_win);
+                    need_redraw = 1;
+                    continue;
+                }
+                close_context_menu(dpy, popup_win);
+                popup_win = 0;
+                nav_release_pid(g_house_root, getpid());
+                if (choice_mode) {
+                    /* REAL, 2026-08-05: a real Show Choices pick - write
+                     * the chosen row's real action (a branch id) to the
+                     * result file the waiting op is polling, instead of
+                     * running the normal CLOSE/void/GOTO/etc dispatch. */
+                    FILE *rf3 = fopen(choice_result_path, "w");
+                    if (rf3) { fprintf(rf3, "%s\n", methods[row].action); fclose(rf3); }
+                    append_history("SHOW_PAGE_PICK action=%s -> %s", methods[row].action, choice_result_path);
+                    choice_mode = 0;
+                } else {
+                    append_history("CLICK method=%s action=%s", methods[row].label, methods[row].action);
+                    /* REAL FIX 2026-08-04, direct instruction: this house
+                     * already has a real, canonical convention for
+                     * method dispatch - #.haiku+/tpmos-re-dox/fo-menu-
+                     * sys.md ("Fuzz-Op Dynamic Menu System"): a
+                     * METHOD's VALUE is a real, directly-executable op
+                     * path (e.g. "projects/fuzz-op/ops/+x/feed_op.+x
+                     * xlector"), or the literal keyword "void" for an
+                     * internal-only no-op - NOT an abstract action
+                     * keyword string-matched in C (the previous CLOSE/
+                     * CANCEL/PLAY/STOP scheme this replaces). "CLOSE"
+                     * stays a single reserved, internal keyword (closing
+                     * THIS renderer's own event loop is not something an
+                     * external process can do on this process's behalf)
+                     * - everything else, including "void", is real
+                     * fo-menu-sys.md-style dispatch: void = do nothing,
+                     * any other VALUE = a real command line, executed
+                     * with this package's own dir as argv[1] (same
+                     * "pass the piece_id" convention fo-menu-sys.md's own
+                     * examples show). */
+                    if (strcmp(methods[row].action, "CLOSE") == 0) {
+                        running = 0;
+                    } else if (strcmp(methods[row].action, "void") == 0) {
+                        /* Intentional no-op - e.g. "Cancel" - discoverable
+                         * way to dismiss the menu with zero effect. */
+                    } else if (strcmp(methods[row].action, "OPEN_USER") == 0) {
+                        /* Second reserved internal keyword, same class as
+                         * CLOSE - see this file's own 2026-08-05
+                         * comment on user_popup_win.
+                         * REAL FIX 2026-08-05, direct instruction
+                         * ("sub context menu is way offset, it could
+                         * be right next to the other"): was positioned
+                         * off the CLICK coordinate (wherever "User"
+                         * happened to sit in the row list, often far
+                         * down), not the main popup itself. Now
+                         * adjacent to popup_win's own real position -
+                         * right next to it, same top edge, regardless
+                         * of which row was clicked. */
+                        user_popup_x = popup_x + g_popup_w + 4;
+                        user_popup_y = popup_y;
+                        user_popup_win = open_context_menu(dpy, popup_gc, &user_popup_x, &user_popup_y, 4, user_methods);
+                    } else if (using_objects && strncmp(methods[row].action, "GOTO:", 5) == 0) {
+                        /* REAL, 2026-08-05: objects.pdl href navigation -
+                         * see load_objects()'s own header comment.
+                         * REAL FIX, same day, caught while wiring nav
+                         * claims: this used to only update methods[]/
+                         * n_methods without ever reopening popup_win -
+                         * the page switch was invisible until the NEXT
+                         * right-click. Now reopens at the same real
+                         * position and re-claims nav numbers for the
+                         * new page's own rows. */
+                        const char *target = methods[row].action + 5;
+                        for (int pi = 0; pi < n_obj_pages; pi++) {
+                            if (strcmp(obj_pages[pi].name, target) == 0) {
+                                if (page_stack_n < MAX_PAGES) page_stack[page_stack_n++] = cur_page;
+                                cur_page = pi;
+                                n_methods = obj_pages[cur_page].n_items;
+                                for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                                popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                                popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                        popup_focus_row = 0; popup_digit_accum = 0;
+                                break;
+                            }
+                        }
+                    } else if (using_objects && strcmp(methods[row].action, "BACK") == 0) {
+                        if (page_stack_n > 0) {
+                            cur_page = page_stack[--page_stack_n];
+                            n_methods = obj_pages[cur_page].n_items;
+                            for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                            popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                            popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                        popup_focus_row = 0; popup_digit_accum = 0;
+                        }
+                    } else if ((using_objects && strncmp(methods[row].action, "STATE:", 6) == 0) ||
+                                       strcmp(methods[row].action, "CLI_IO") == 0) {
+                        /* REAL, 2026-08-05: objects.pdl real text-input
+                         * row - same click-to-activate/Escape-to-commit
+                         * shape this house's own cli_io field convention
+                         * already uses. A small floating popup shows the
+                         * live buffer (input_popup_win, drawn below);
+                         * committing writes <package_dir>/<key>.txt. */
+                        snprintf(input_key, sizeof(input_key), "%s", methods[row].action + 6);
+                        input_buffer[0] = '\0';
+                        input_active = 1;
+                        append_history("INPUT_ACTIVATE key=%s", input_key);
+                        if (!input_popup_win) {
+                            input_popup_win = open_context_menu(dpy, popup_gc, (int[]){win_x}, (int[]){win_y + WIN_PX + 4}, 1, NULL) /* writeback discarded */;
+                        }
+                    } else {
+                        /* REAL FIX 2026-08-10, direct report ("bookstack no
+                         * longer shows verse, event-ez button no longer
+                         * opens event editor - path issue"): pals migration
+                         * moved entities out of the dev-tree's fixed nesting
+                         * depth (_.monads/*.widget/entities/<name>, always
+                         * 4 levels under house_root) into
+                         * xyzfs/users/<uuid>/home/livedesk/pals/<name>
+                         * (a different depth entirely). METHOD/OBJECT
+                         * actions that derived house_root by climbing a
+                         * FIXED number of ".." from package_dir (argv[1])
+                         * broke silently for any entity now living at pals'
+                         * depth - not a bug in this dispatch call itself,
+                         * but this is the one place that CAN fix it for
+                         * every action at once: house_root is already
+                         * known here (g_house_root), so pass it as a real
+                         * second argument instead of making every
+                         * downstream script/METHOD line re-derive it via
+                         * fragile directory-climbing. Backward compatible -
+                         * existing METHOD/OBJECT lines that only read $1
+                         * (package_dir) are unaffected; only ones updated
+                         * to also read $2 (sh scripts) / $1-after-$0 (sh -c
+                         * lines, since $0 is already package_dir there)
+                         * gain house_root. */
+                        dispatch_action(methods[row].action, package_dir, g_house_root, &running);
+                    }
+                }
+                need_redraw = 1;
+            } else if (popup_win && xev.type == KeyPress) {
+                /* REAL, 2026-08-05, direct correction (see this file's
+                 * own nav_claim_rows()/TILE_PICKER_DESIGN.md §13): the
+                 * earlier local-digit-selects-a-row idea was wrong -
+                 * "[N]" is now a real, GLOBAL, shared live address (see
+                 * nav_claim_rows()), not a local 1-9 shortcut, so a bare
+                 * digit keypress here no longer means anything - real
+                 * jump-by-number now only happens remotely, via the
+                 * taskbar's own terminal input writing an
+                 * "ACTIVATE_NAV:<N>" command into interact_relay.txt
+                 * (see the relay-poll block above). Escape still just
+                 * closes the menu locally, same as "Cancel". */
+                /* REAL FIX, same day, follow-up ("just wanna make sure
+                 * the fundamentals are in place"): real Up/Down moves a
+                 * real focus cursor (popup_focus_row, wraps both ways)
+                 * matching real chtpm's own "[>]" convention - see
+                 * draw_context_menu()'s own comment. Enter activates
+                 * whichever row currently holds the cursor - same real
+                 * dispatch logic the mouse-click/ACTIVATE_NAV paths use. */
+                char kbuf[8];
+                KeySym ks;
+                int klen = XLookupString(&xev.xkey, kbuf, sizeof(kbuf) - 1, &ks, NULL);
+                if (klen < 0) klen = 0;
+                if (klen >= (int)sizeof(kbuf)) klen = (int)sizeof(kbuf) - 1;
+                kbuf[klen] = '\0';
+                if (ks == XK_Escape) {
+                    close_context_menu(dpy, popup_win);
+                    popup_win = 0;
+                    nav_release_pid(g_house_root, getpid());
+                    popup_digit_accum = 0;
+                    need_redraw = 1;
+                } else if (ks == XK_Up) {
+                    if (n_methods > 0) {
+                        popup_focus_row = (popup_focus_row - 1 + n_methods) % n_methods;
+                        popup_digit_accum = 0;
+                        draw_context_menu(dpy, popup_win, popup_gc, methods, n_methods, popup_nav_base, popup_focus_row);
+                    }
+                } else if (ks == XK_Down) {
+                    if (n_methods > 0) {
+                        popup_focus_row = (popup_focus_row + 1) % n_methods;
+                        popup_digit_accum = 0;
+                        draw_context_menu(dpy, popup_win, popup_gc, methods, n_methods, popup_nav_base, popup_focus_row);
+                    }
+                } else if (klen > 0 && kbuf[0] >= '0' && kbuf[0] <= '9') {
+                    /* chtpm digit_accum: jump [>] to global nav index in this menu */
+                    int d = kbuf[0] - '0';
+                    int lo = popup_nav_base;
+                    int hi = popup_nav_base + n_methods - 1; /* inclusive */
+                    if (n_methods <= 0) { /* no-op */ }
+                    else {
+                        int new_val = popup_digit_accum * 10 + d;
+                        int jumped = 0;
+                        if (new_val >= lo && new_val <= hi) {
+                            popup_digit_accum = new_val;
+                            popup_focus_row = new_val - popup_nav_base;
+                            jumped = 1;
+                        } else if (d >= lo && d <= hi) {
+                            /* out of range as append — restart with d if valid address */
+                            popup_digit_accum = d;
+                            popup_focus_row = d - popup_nav_base;
+                            jumped = 1;
+                        } else if (d >= 1 && d <= n_methods && lo <= d && d <= hi) {
+                            popup_digit_accum = d;
+                            popup_focus_row = d - popup_nav_base;
+                            jumped = 1;
+                        } else if (d >= 1 && d <= n_methods) {
+                            /* local 1..N when global range doesn't include small digits */
+                            /* only if nav numbers are lo..hi; if lo>9, d alone won't match */
+                            popup_digit_accum = 0;
+                        } else {
+                            popup_digit_accum = 0;
+                        }
+                        if (jumped)
+                            draw_context_menu(dpy, popup_win, popup_gc, methods, n_methods, popup_nav_base, popup_focus_row);
+                    }
+                } else if (ks == XK_Return || ks == XK_KP_Enter) {
+                    popup_digit_accum = 0;
+                    int row = popup_focus_row;
+                    close_context_menu(dpy, popup_win);
+                    popup_win = 0;
+                    nav_release_pid(g_house_root, getpid());
+                    if (choice_mode) {
+                        FILE *rf4 = fopen(choice_result_path, "w");
+                        if (rf4) { fprintf(rf4, "%s\n", methods[row].action); fclose(rf4); }
+                        append_history("SHOW_PAGE_PICK(cursor) action=%s -> %s", methods[row].action, choice_result_path);
+                        choice_mode = 0;
+                        need_redraw = 1;
+                        goto skip_enter_dispatch;
+                    }
+                    append_history("CLICK(cursor) method=%s action=%s", methods[row].label, methods[row].action);
+                    if (strcmp(methods[row].action, "CLOSE") == 0) {
+                        running = 0;
+                    } else if (strcmp(methods[row].action, "void") == 0) {
+                        /* no-op */
+                    } else if (strcmp(methods[row].action, "OPEN_USER") == 0) {
+                        user_popup_x = popup_x + g_popup_w + 4;
+                        user_popup_y = popup_y;
+                        user_popup_win = open_context_menu(dpy, popup_gc, &user_popup_x, &user_popup_y, 4, user_methods);
+                    } else if (using_objects && strncmp(methods[row].action, "GOTO:", 5) == 0) {
+                        const char *target = methods[row].action + 5;
+                        for (int pi = 0; pi < n_obj_pages; pi++) {
+                            if (strcmp(obj_pages[pi].name, target) == 0) {
+                                if (page_stack_n < MAX_PAGES) page_stack[page_stack_n++] = cur_page;
+                                cur_page = pi;
+                                n_methods = obj_pages[cur_page].n_items;
+                                for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                                popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                                popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                                popup_focus_row = 0; popup_digit_accum = 0;
+                                break;
+                            }
+                        }
+                    } else if (using_objects && strcmp(methods[row].action, "BACK") == 0) {
+                        if (page_stack_n > 0) {
+                            cur_page = page_stack[--page_stack_n];
+                            n_methods = obj_pages[cur_page].n_items;
+                            for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                            popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                            popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                            popup_focus_row = 0; popup_digit_accum = 0;
+                        }
+                    } else if ((using_objects && strncmp(methods[row].action, "STATE:", 6) == 0) ||
+                                       strcmp(methods[row].action, "CLI_IO") == 0) {
+                        snprintf(input_key, sizeof(input_key), "%s", methods[row].action + 6);
+                        input_buffer[0] = '\0';
+                        input_active = 1;
+                        append_history("INPUT_ACTIVATE key=%s", input_key);
+                        if (!input_popup_win) {
+                            input_popup_win = open_context_menu(dpy, popup_gc, (int[]){win_x}, (int[]){win_y + WIN_PX + 4}, 1, NULL) /* writeback discarded */;
+                        }
+                    } else {
+                        dispatch_action(methods[row].action, package_dir, g_house_root, &running);
+                    }
+                    need_redraw = 1;
+                    skip_enter_dispatch: ;
+                }
+            } else if (user_popup_win && xev.type == Expose && xev.xany.window == user_popup_win) {
+                draw_context_menu(dpy, user_popup_win, popup_gc, user_methods, 4, -1, -1);
+            } else if (user_popup_win && xev.type == ButtonPress) {
+                int raw_row = xev.xbutton.y / POPUP_ROW_H;
+                int row = raw_row - 1;
+                int inside = xev.xbutton.x >= 0 && xev.xbutton.x < g_popup_w &&
+                             row >= 0 && row < 4;
+                if (!inside) {
+                    /* REAL FIX 2026-08-07: same "menus stay open until
+                     * Cancel" rule as the main menu - an outside click
+                     * must not dismiss this submenu either. Toggle with
+                     * STATE | menu_stay_open | 0 in meta.pdl. */
+                    if (g_menu_stay_open) {
+                        popup_soft_focus(dpy, user_popup_win);
+                        need_redraw = 1;
+                        continue;
+                    }
+                    close_context_menu(dpy, user_popup_win);
+                    user_popup_win = 0;
+                    need_redraw = 1;
+                    continue;
+                }
+                close_context_menu(dpy, user_popup_win);
+                user_popup_win = 0;
+                need_redraw = 1;
+            } else if (input_popup_win && xev.type == Expose && xev.xany.window == input_popup_win) {
+                char disp[300];
+                snprintf(disp, sizeof(disp), "%s: %s_", input_key, input_buffer);
+                XClearWindow(dpy, input_popup_win);
+                XDrawRectangle(dpy, input_popup_win, popup_gc, 0, 0, g_popup_w - 1, POPUP_ROW_H * 2 - 1);
+                popup_draw_text(dpy, input_popup_win, popup_gc, 8, POPUP_ROW_H, disp);
+            } else if (input_active && xev.type == KeyPress) {
+                /* REAL, 2026-08-05: real text-input for an objects.pdl
+                 * "STATE:<key>" row - see the ButtonPress branch above
+                 * for how input_active/input_key get set. Escape commits
+                 * (matching this house's own cli_io field convention:
+                 * activate, type, Escape deactivates/persists - NOT
+                 * Enter), Backspace edits, any other printable key
+                 * appends. */
+                char kbuf[32];
+                KeySym ks;
+                int klen = XLookupString(&xev.xkey, kbuf, sizeof(kbuf) - 1, &ks, NULL);
+                if (ks == XK_Escape) {
+                    char statepath[TP_PATH_BUF];
+                    snprintf(statepath, sizeof(statepath), "%s/%s.txt", package_dir, input_key);
+                    FILE *sf = fopen(statepath, "w");
+                    if (sf) { fprintf(sf, "%s\n", input_buffer); fclose(sf); }
+                    append_history("INPUT_COMMIT key=%s value=%s", input_key, input_buffer);
+                    input_active = 0;
+                    if (input_popup_win) { close_context_menu(dpy, input_popup_win); input_popup_win = 0; }
+                } else if (ks == XK_BackSpace) {
+                    size_t l = strlen(input_buffer);
+                    if (l > 0) input_buffer[l - 1] = '\0';
+                } else if (klen > 0) {
+                    size_t l = strlen(input_buffer);
+                    if (l + (size_t)klen < sizeof(input_buffer)) {
+                        memcpy(input_buffer + l, kbuf, (size_t)klen);
+                        input_buffer[l + klen] = '\0';
+                    }
+                }
+                if (input_popup_win) {
+                    char disp[300];
+                    snprintf(disp, sizeof(disp), "%s: %s_", input_key, input_buffer);
+                    XClearWindow(dpy, input_popup_win);
+                    XDrawRectangle(dpy, input_popup_win, popup_gc, 0, 0, g_popup_w - 1, POPUP_ROW_H * 2 - 1);
+                    XDrawString(dpy, input_popup_win, popup_gc, 8, POPUP_ROW_H,
+                                disp, (int)strlen(disp));
+                }
+            } else if (text_popup_win && xev.type == Expose && xev.xany.window == text_popup_win) {
+                XClearWindow(dpy, text_popup_win);
+                int pop_w2 = 0, pop_h2 = 0;
+                { Window root_r; int x_r, y_r; unsigned int w_r, h_r, bw_r, depth_r;
+                  XGetGeometry(dpy, text_popup_win, &root_r, &x_r, &y_r, &w_r, &h_r, &bw_r, &depth_r);
+                  pop_w2 = (int)w_r; pop_h2 = (int)h_r; }
+                /* themed border + text (popup_gc is shared with the
+                 * context menus, whatever fg they last set - pin it) */
+                XSetForeground(dpy, popup_gc, tp_hex_pixel(dpy, DefaultScreen(dpy), kh_shade_hex(g_theme_fg, -60)));
+                XDrawRectangle(dpy, text_popup_win, popup_gc, 0, 0, pop_w2 - 1, pop_h2 - 1);
+                XSetForeground(dpy, popup_gc, tp_hex_pixel(dpy, DefaultScreen(dpy), g_theme_fg));
+                for (int li = 0; li < g_text_popup_n_lines; li++) {
+                    popup_draw_text(dpy, text_popup_win, popup_gc, 8, (li + 1) * POPUP_ROW_H - 6, g_text_popup_lines[li]);
+                }
+            } else if (text_popup_win && xev.type == ButtonPress &&
+                       xev.xany.window == text_popup_win) {
+                /* REAL FIX 2026-08-24, direct user report ("i dont want it
+                 * to close unless i click it exactly (not even if i click
+                 * something else)"): this used to be
+                 * `(ButtonPress || KeyPress)` with NO window check - any
+                 * key anywhere or any click anywhere dismissed the box
+                 * (and, while its input grabs were still in play, ate the
+                 * event out from under whichever app it belonged to).
+                 * Real RPG Maker "Show Text" waits for a confirm press,
+                 * but this house's real use is screenshot-and-inspect:
+                 * the box is now a passive overlay. ONLY a ButtonPress
+                 * delivered ON the popup window itself closes it; keys of
+                 * any kind never do; clicks on other windows are none of
+                 * this process's business (no grab is taken at creation -
+                 * see the creation-site fix above). */
+                close_context_menu(dpy, text_popup_win);
+                text_popup_win = 0;
+                append_history("SHOW_TEXT_DISMISSED");
+            } else if (xev.type == Expose) {
+                need_redraw = 1;
+            } else if (xev.type == ButtonPress && xev.xbutton.button == 1 && g_is_cursword && g_cursword_awaiting_place) {
+                /* REAL, NEW 2026-08-30 - the real placement click,
+                 * step 2 of the design doc (§10 click-to-place). The
+                 * real XGrabPointer taken on arm (below) means ANY
+                 * real click anywhere on the screen lands HERE
+                 * regardless of which window it visually landed over -
+                 * x_root/y_root are real screen coordinates, snapped to
+                 * the same real desktop grid every entity already uses
+                 * (matches the existing drag's own real grid-snap
+                 * technique, just driven by the placement click's own
+                 * position instead of the window's dragged position). */
+                int gx = (xev.xbutton.x_root + GRID_CELL_PX / 2) / GRID_CELL_PX;
+                int gy = (xev.xbutton.y_root + GRID_CELL_PX / 2) / GRID_CELL_PX;
+                if (gx < 0) gx = 0;
+                if (gx > max_col) gx = max_col;
+                if (gy < 0) gy = 0;
+                if (gy > max_row) gy = max_row;
+                win_x = gx * GRID_CELL_PX;
+                win_y = gy * GRID_CELL_PX;
+                XMoveWindow(dpy, win, win_x, win_y);
+                write_pos(package_dir, win_x, win_y);
+                XUngrabPointer(dpy, CurrentTime);
+                kh_ungrab_kbd();
+                g_cursword_awaiting_place = 0;
+                g_cursword_armed = 0;
+                cursword_write_armed(g_house_root, 0);
+                append_history("CURSWORD_PLACED");
+                cursword_update_shape(dpy, win);
+                need_redraw = 1;
+            } else if (xev.type == ButtonPress && xev.xbutton.button == 1) {
+                dragging = 1;
+                drag_start_x = xev.xbutton.x_root;
+                drag_start_y = xev.xbutton.y_root;
+                press_root_x = xev.xbutton.x_root;
+                press_root_y = xev.xbutton.y_root;
+                gettimeofday(&press_tv, NULL);
+                /* Keep motion/release on THIS pal even when the pointer
+                 * is over File Explorer (otherwise events go to FE). */
+                XGrabPointer(dpy, win, False,
+                             ButtonReleaseMask | ButtonMotionMask | PointerMotionMask,
+                             GrabModeAsync, GrabModeAsync, None, None, CurrentTime);
+            } else if (xev.type == ButtonRelease && xev.xbutton.button == 1) {
+                dragging = 0;
+                kh_drag_stack_above(dpy, win, None, 0,
+                                    xev.xbutton.x_root, xev.xbutton.y_root);
+                XUngrabPointer(dpy, CurrentTime);
+                /* Real click-vs-drag distinction, cursword only - see
+                 * g_is_cursword's own declaration comment
+                 * (CURSWORD-DESKTOP-3D-AND-PIECECRAFT-INSCENE-DESKS-
+                 * DESIGN.md §9/§10). A real click (small movement, real
+                 * quick release) arms/disarms cursword instead of
+                 * running the existing grid-snap-drag logic below -
+                 * every OTHER entity, and any real drag on cursword
+                 * itself, keeps the exact existing behavior unchanged. */
+                int was_real_click = 0;
+                if (g_is_cursword) {
+                    int dx2 = xev.xbutton.x_root - press_root_x;
+                    int dy2 = xev.xbutton.y_root - press_root_y;
+                    int dist2 = dx2 * dx2 + dy2 * dy2;
+                    struct timeval rel_tv; gettimeofday(&rel_tv, NULL);
+                    long elapsed_ms = (rel_tv.tv_sec - press_tv.tv_sec) * 1000L +
+                                       (rel_tv.tv_usec - press_tv.tv_usec) / 1000L;
+                    if (dist2 <= CURSWORD_CLICK_MAX_PX * CURSWORD_CLICK_MAX_PX && elapsed_ms <= CURSWORD_CLICK_MAX_MS)
+                        was_real_click = 1;
+                }
+                if (was_real_click) {
+                    g_cursword_armed = !g_cursword_armed;
+                    cursword_write_armed(g_house_root, g_cursword_armed);
+                    append_history(g_cursword_armed ? "CURSWORD_ARMED" : "CURSWORD_DISARMED");
+                    if (g_cursword_armed) g_cursword_log_n = 0; /* real, new 2026-08-30 - fresh key-log each new arm, see cursword_log_key()'s own header comment */
+                    cursword_update_shape(dpy, win);
+                    if (g_cursword_armed) {
+                        /* REAL FIX 2026-08-30, direct report ("its not
+                         * taking arrow keys yet? it should be very
+                         * stingy with focus till esc is pressed"):
+                         * arrow-key nudge was written assuming this
+                         * window already held real X11 input focus,
+                         * which nothing here ever guaranteed - normal
+                         * click-to-focus WM behavior is not reliable
+                         * enough for "stingy" key capture. A real
+                         * display-wide XGrabKeyboard on arm (same
+                         * retry-loop technique as the pre-existing
+                         * XGrabPointer just below, and this file's own
+                         * popup code ~line 2002) makes EVERY key press
+                         * anywhere land on this window's own event
+                         * queue regardless of focus, until the real
+                         * Escape/disarm/placed paths ungrab it. */
+                        /* REAL FIX 2026-08-30, direct live report ("its
+                         * not holding focus. we need it to have special
+                         * mode of focus when it has halo. where it has
+                         * priority over all windows for key input") -
+                         * this window is override_redirect (never WM-
+                         * managed), the exact same real class of window
+                         * open-hai's own code documents as unreliable
+                         * for keyboard focus (HOUSE_STDS #21 - see
+                         * khtpm_open_hai_render.c's own "Managed window +
+                         * _MOTIF_WM_HINTS... NOT override_redirect" real
+                         * fix). Converting cursword's whole window model
+                         * to WM-managed would risk every other entity's
+                         * own real positioning/desktop-icon behavior
+                         * (same shared window-creation code, not cursword-
+                         * specific) - real, scoped fix instead: raise the
+                         * window to the very top AND explicitly set real
+                         * input focus onto it, on top of the existing
+                         * keyboard grab, every time it arms. A real
+                         * grab alone SHOULD already route every key here
+                         * per the X11 spec regardless of focus - adding
+                         * both is the same "belt and suspenders" real
+                         * mitigation for override-redirect focus
+                         * flakiness under a real compositor (mutter/
+                         * XWayland). */
+                        int grab_rc = 0;
+                        for (int attempt = 0; attempt < 5; attempt++) {
+                            grab_rc = XGrabKeyboard(dpy, win, False, GrabModeAsync, GrabModeAsync, CurrentTime);
+                            if (grab_rc == GrabSuccess) break;
+                            XSync(dpy, False);
+                            usleep(5000);
+                        }
+                        XRaiseWindow(dpy, win);
+                        XSetInputFocus(dpy, win, RevertToParent, CurrentTime);
+                        /* Real, visible diagnostic (see cursword_log_key()'s
+                         * own header comment) - if the grab itself never
+                         * actually succeeded, the debug strip says so
+                         * immediately instead of silently doing nothing. */
+                        cursword_log_key(grab_rc == GrabSuccess ? "GRAB-OK" : "GRABFAIL");
+                    } else {
+                        /* Disarmed via a real click (only reachable in
+                         * arrow_only move_mode - click_place mode's own
+                         * pointer grab means a self-click can never
+                         * reach here, see the NOTE below). The keyboard
+                         * grab taken on arm above must be released
+                         * here too, same as the real Escape path. */
+                        kh_ungrab_kbd();
+                    }
+                    if (g_cursword_armed && g_cursword_click_place) {
+                        /* REAL, NEW 2026-08-30 - real click-to-place
+                         * arm: grab the pointer display-wide (same real
+                         * technique/retry-loop this file's own popup
+                         * code already uses, ~line 1957) so the VERY
+                         * NEXT real click anywhere is delivered to this
+                         * window as the placement click, not whatever
+                         * window it visually landed over. */
+                        for (int attempt = 0; attempt < 5; attempt++) {
+                            int rc = XGrabPointer(dpy, win, False, ButtonPressMask, GrabModeAsync, GrabModeAsync, None, None, CurrentTime);
+                            if (rc == GrabSuccess) { g_cursword_awaiting_place = 1; break; }
+                            XSync(dpy, False);
+                            usleep(5000);
+                        }
+                    }
+                    /* NOTE: re-clicking cursword's own window while
+                     * g_cursword_awaiting_place is true can NEVER reach
+                     * this toggle branch at all - the real pointer grab
+                     * above means EVERY real click, including one that
+                     * visually lands back on cursword itself, is routed
+                     * to the dedicated placement-click ButtonPress
+                     * branch first (it runs unconditionally on ANY
+                     * button-1 press while awaiting placement). Escape
+                     * is therefore the only real way to cancel a
+                     * pending placement - see that branch's own real
+                     * XUngrabPointer call. */
+                    need_redraw = 1;
+                } else {
+                {
+                    char dest[PATH_BUF];
+                    int zpid = kh_drop_zone_hit(dpy, xev.xbutton.x_root, xev.xbutton.y_root, dest, sizeof(dest), NULL);
+                    kh_write_drag_hover(0, "");
+                    if (zpid && dest[0] && package_dir[0]) {
+                        const char *base = strrchr(package_dir, '/');
+                        base = base ? base + 1 : package_dir;
+                        if (strncmp(dest, package_dir, strlen(package_dir)) != 0) {
+                            char dst[PATH_BUF];
+                            snprintf(dst, sizeof(dst), "%s/%s", dest, base);
+                            if (rename(package_dir, dst) == 0)
+                                running = 0;
+                        }
+                    }
+                }
+                if (!running) { dragging = 0; continue; }
+                /* REAL FIX 2026-08-04, direct instruction ("egg-pets
+                 * snap to grid... do u see that logic"): same
+                 * round-to-nearest-cell technique egg_window.c's own
+                 * ButtonRelease handler uses, same GRID_CELL_PX (80),
+                 * so a placed tile lands on the identical desktop grid
+                 * egg-pals already use, not a separate/incompatible one. */
+                int grid_x = (win_x + GRID_CELL_PX / 2) / GRID_CELL_PX;
+                int grid_y = (win_y + GRID_CELL_PX / 2) / GRID_CELL_PX;
+                if (grid_x < 0) grid_x = 0;
+                if (grid_x > max_col) grid_x = max_col;
+                if (grid_y < 0) grid_y = 0;
+                if (grid_y > max_row) grid_y = max_row;
+                win_x = grid_x * GRID_CELL_PX;
+                win_y = grid_y * GRID_CELL_PX;
+                XMoveWindow(dpy, win, win_x, win_y);
+                write_pos(package_dir, win_x, win_y);
+                XRaiseWindow(dpy, win);
+                need_redraw = 1;
+                }
+            } else if (xev.type == ButtonPress && xev.xbutton.button == 3) {
+                /* REAL, NEW 2026-08-04: right-click now opens the real
+                 * data-driven context menu (see load_methods() above)
+                 * instead of closing immediately - matches the ask
+                 * ("add the context menus that already exist from
+                 * egg-pal to these by default"). */
+                if (!popup_win) {
+                    /* REAL FIX 2026-08-06: always reload base menu from DISK
+                     * (objects.pdl if present, else meta.pdl). In-memory
+                     * obj_pages went stale after SHOW_PAGE AND after user
+                     * edited objects.pdl/meta.pdl while the process lived
+                     * (Events (ez) missing until restart). */
+                    read_menu_config(package_dir); /* re-read menu guard toggles too */
+                    n_obj_pages = load_objects(package_dir, obj_pages, MAX_PAGES);
+                    using_objects = (n_obj_pages > 0);
+                    if (using_objects) {
+                        cur_page = 0;
+                        page_stack_n = 0;
+                        n_methods = obj_pages[cur_page].n_items;
+                        for (int k = 0; k < n_methods; k++) methods[k] = obj_pages[cur_page].items[k];
+                    } else {
+                        n_methods = load_methods(package_dir, methods, MAX_METHODS);
+                        if (n_methods == 0) {
+                            snprintf(methods[0].label, sizeof(methods[0].label), "Close");
+                            snprintf(methods[0].action, sizeof(methods[0].action), "CLOSE");
+                            n_methods = 1;
+                        }
+                    }
+                    popup_x = xev.xbutton.x_root;
+                    popup_y = xev.xbutton.y_root;
+                    popup_win = open_context_menu(dpy, popup_gc, &popup_x, &popup_y, n_methods, methods);
+                    popup_nav_base = nav_claim_rows(g_house_root, getpid(), package_dir, methods, n_methods);
+                    popup_focus_row = 0; popup_digit_accum = 0;
+                    if (popup_win)
+                        draw_context_menu(dpy, popup_win, popup_gc, methods, n_methods, popup_nav_base, popup_focus_row);
+                }
+            } else if (xev.type == MotionNotify && dragging) {
+                int dx = xev.xmotion.x_root - drag_start_x;
+                int dy = xev.xmotion.y_root - drag_start_y;
+                win_x += dx; win_y += dy;
+                if (!g_drag_reparented)
+                    XMoveWindow(dpy, win, win_x, win_y);
+                drag_start_x = xev.xmotion.x_root;
+                drag_start_y = xev.xmotion.y_root;
+                {
+                    char dest[PATH_BUF];
+                    int zpid = kh_drop_zone_hit(dpy, xev.xmotion.x_root, xev.xmotion.y_root, dest, sizeof(dest), NULL);
+                    {
+                        const char *bn = strrchr(package_dir, '/');
+                        bn = bn ? bn + 1 : package_dir;
+                        kh_write_drag_hover(zpid, bn);
+                    }
+                    (void)dest;
+                }
+                need_redraw = 1;
+            } else if (xev.type == FocusOut && g_is_cursword && g_cursword_armed &&
+                       xev.xfocus.mode == NotifyNormal) {
+                /* REAL, NEW 2026-08-30, direct live report ("if
+                 * cursword loses focus (like user clicks different
+                 * window) is there a way to make sure the halo goes
+                 * away, else it causes confusion when going back
+                 * (unselects it)") - same real disarm sequence as the
+                 * Escape branch just below (kept inline, not factored
+                 * into a shared helper, since g_house_root etc. are
+                 * main()'s own real locals, not accessible outside
+                 * this function). A real XGrabKeyboard doesn't itself
+                 * prevent the WM/compositor from moving real X input
+                 * focus to a DIFFERENT window the user clicks - this
+                 * is the real, missing "clicking away should un-arm
+                 * it" signal.
+                 * REAL BUG FOUND + FIXED LIVE (2026-08-30, direct live
+                 * report of cursword self-closing on the very next
+                 * keypress after arming) - X11 ALSO fires a real
+                 * FocusOut on THIS SAME window the instant its own
+                 * XGrabKeyboard call (just above, on arm) establishes
+                 * the grab - a real, spurious, grab-related event, NOT
+                 * a genuine "focus moved to another window." Its real
+                 * xfocus.mode is NotifyGrab, not NotifyNormal - the
+                 * mode check above is the real, correct way to tell
+                 * them apart (confirmed via direct Xlib docs: a
+                 * genuine focus change from a real user click is
+                 * always NotifyNormal). Without this filter, arming
+                 * cursword instantly self-disarmed itself one event
+                 * later, so the VERY NEXT key hit this file's own
+                 * "no menu open -> any key closes the tile" default
+                 * fallback (since it looked unarmed again) - not a
+                 * crash, a real, deliberate self-close, just
+                 * triggered by a bug elsewhere. */
+                if (g_cursword_awaiting_place) {
+                    XUngrabPointer(dpy, CurrentTime);
+                    g_cursword_awaiting_place = 0;
+                }
+                kh_ungrab_kbd();
+                g_cursword_armed = 0;
+                cursword_write_armed(g_house_root, 0);
+                append_history("CURSWORD_DISARMED_FOCUS_LOST");
+                cursword_update_shape(dpy, win);
+                need_redraw = 1;
+            } else if (xev.type == KeyPress) {
+                if (g_is_cursword && g_cursword_armed) {
+                    /* Real, house-standard dual-mode boundary - while
+                     * armed, real key capture begins and continues
+                     * until real Escape (CURSWORD-DESKTOP-3D-AND-
+                     * PIECECRAFT-INSCENE-DESKS-DESIGN.md §3a, same
+                     * real principle as board-viewer's own
+                     * active_index==-1 model, !.HOUSE_STDS.md §A.9).
+                     * Without this branch, this file's own real
+                     * default ("no popup open -> any key closes the
+                     * tile," right below) would close cursword outright
+                     * the moment a key was pressed while armed -
+                     * confirmed by direct read, not assumed. */
+                    KeySym ks2 = XLookupKeysym(&xev.xkey, 0);
+                    /* 2026-09-09: cursword's desktop camera has no
+                     * numeric mode keys - the "one map" 1-4 reservation
+                     * (and the brief 1-4 -> 5-8 remap) is abandoned
+                     * (^.ONE-MAP-ATTEMPT.md; pc-hq/board-viewer uses 1-4
+                     * for POV again). Digit keys fall through to the
+                     * generic cursword_log_key() / dispatch below with
+                     * no special-casing - XKeysymToString() returns the
+                     * literal digit string same as any other key. */
+                    cursword_log_key(
+                        ks2 == XK_Escape ? "ESC" :
+                        ks2 == XK_Left ? "LEFT" : ks2 == XK_Right ? "RIGHT" :
+                        ks2 == XK_Up ? "UP" : ks2 == XK_Down ? "DOWN" :
+                        XKeysymToString(ks2) ? XKeysymToString(ks2) : "?");
+                    need_redraw = 1; /* real, unconditional - the log line above must always repaint, even for a key none of the branches below handle */
+                    if (ks2 == XK_Escape) {
+                        if (g_cursword_awaiting_place) {
+                            /* Real cancel of a pending click-to-place -
+                             * the pointer grab from arm-time must be
+                             * dropped here, this is the only real
+                             * cancel path (see the placement
+                             * ButtonPress branch's own comment for why
+                             * re-clicking cursword itself can't reach
+                             * this instead). */
+                            XUngrabPointer(dpy, CurrentTime);
+                            g_cursword_awaiting_place = 0;
+                        }
+                        kh_ungrab_kbd();
+                        g_cursword_armed = 0;
+                        cursword_write_armed(g_house_root, 0);
+                        append_history("CURSWORD_DISARMED");
+                        cursword_update_shape(dpy, win);
+                        need_redraw = 1;
+                    } else if (ks2 == XK_Left || ks2 == XK_Right || ks2 == XK_Up || ks2 == XK_Down) {
+                        /* REAL, NEW 2026-08-30, step 2 - real arrow-key
+                         * nudge (§3a: "Arrow keys move cursword itself
+                         * ... likely the same 80px GRID_CELL_PX every
+                         * entity already snaps to"). Real, always-on
+                         * baseline movement in EITHER move_mode - same
+                         * real grid-snap + write_pos + XMoveWindow
+                         * technique the existing drag-release code uses,
+                         * just stepping by one whole cell per press
+                         * instead of snapping a dragged pixel position. */
+                        int gx = win_x / GRID_CELL_PX, gy = win_y / GRID_CELL_PX;
+                        if (ks2 == XK_Left) gx--;
+                        else if (ks2 == XK_Right) gx++;
+                        else if (ks2 == XK_Up) gy--;
+                        else gy++;
+                        if (gx < 0) gx = 0;
+                        if (gx > max_col) gx = max_col;
+                        if (gy < 0) gy = 0;
+                        if (gy > max_row) gy = max_row;
+                        win_x = gx * GRID_CELL_PX;
+                        win_y = gy * GRID_CELL_PX;
+                        /* REAL FIX 2026-08-31, direct live report ("now
+                         * when moving cursword, in 3d mode it flickers
+                         * back to old position after every arrow key
+                         * move") - this used to move to the raw,
+                         * unpanned win_x/win_y directly, then the
+                         * per-frame camera-pan correction (further down
+                         * this same loop, real header comment: "win_x/
+                         * win_y themselves... stay completely
+                         * untouched... only the actual X11 window
+                         * position gets +cam_pan_x/+cam_pan_y") saw a
+                         * real mismatch against its own cached last-
+                         * applied position and immediately re-moved it
+                         * to the correct panned spot - two real, back-
+                         * to-back XMoveWindow calls to two different
+                         * targets in the same tick, a real visible
+                         * flicker. Real fix: apply the same real pan
+                         * offset here too when in 3D mode, so this
+                         * call already lands on the correct spot and
+                         * the later correction becomes a genuine no-op
+                         * (matches what it would have computed anyway,
+                         * not a second real move). */
+                        {
+                            int in_3d = (g_camera_mode == 3 || g_camera_mode == 4);
+                            int disp_x = in_3d ? win_x + g_cam_pan_x : win_x;
+                            int disp_y = in_3d ? win_y + g_cam_pan_y : win_y;
+                            XMoveWindow(dpy, win, disp_x, disp_y);
+                        }
+                        write_pos(package_dir, win_x, win_y);
+                        need_redraw = 1;
+                    } else if (cursword_handle_camera_key(g_house_root, package_dir, ks2)) {
+                        /* Real, consolidated dispatch - see
+                         * cursword_handle_camera_key()'s own header
+                         * comment (1-4 mode, f reset, wasd/rt pan-
+                         * tilt, and any future camera key all live
+                         * there now, one real place). */
+                        need_redraw = 1;
+                    }
+                } else if (popup_win || user_popup_win || input_popup_win || text_popup_win || input_active) {
+                    /* REAL FIX 2026-08-07, direct instruction ("print
+                     * screen closes the context"): with a menu/popup open,
+                     * an unhandled key (Print Screen, media keys, etc.) is
+                     * NOT a close signal. The old fallback here set
+                     * running = 0 on ANY key, so pressing Print Screen
+                     * while a bible-verse / context menu was up silently
+                     * killed the whole tile window. Menus stay open until
+                     * the user clicks Cancel or presses Escape/Enter. */
+                } else if (g_is_cursword) {
+                    /* REAL FIX 2026-08-31, direct live report (cursword
+                     * silently vanishing - a real key hitting cursword
+                     * right after it disarmed, e.g. from a rapid test
+                     * sequence, fell straight into the generic
+                     * "no popup open -> any key closes the tile" fallback
+                     * below and killed the whole process - no crash, no
+                     * signal, a real, deliberate, if surprising, exit).
+                     * Direct instruction on the fix: "any key is meant
+                     * to turn its halo focus off, not close it" - cursword
+                     * is the real always-open assistant entity (see the
+                     * "always-open first entity" work), not a closable
+                     * popup tile, so it's now exempt from that generic
+                     * close-on-any-key default. It's already unarmed by
+                     * the time this branch can even run (the
+                     * g_cursword_armed branch above handles every key
+                     * while armed), so there's nothing further to do here
+                     * - the halo/focus state already reflects "off." */
+                } else {
+#ifndef _WIN32
+                    running = 0; /* no menu open: any key closes the tile, as before */
+#endif
+                }
+            }
+        }
+        if (!running) break;
+#ifndef _WIN32
+        if (!package_still_exists(package_dir)) break; /* package gone -> stop pointing at nothing */
+#endif
+
+        /* REAL FIX 2026-08-04, direct instruction ("dont render more
+         * than 30fps etc, cpu is getting hot"): explicit, measured frame
+         * pacing (not just relying on select()'s 300ms timeout, which
+         * doesn't bound how often this loop redraws once real X events
+         * start arriving, e.g. during a drag). Skips the redraw entirely
+         * if nothing changed AND less than one frame interval has
+         * passed since the last real swap - a static, undragged tile
+         * does zero GL work between polls. */
+        struct timeval now;
+        gettimeofday(&now, NULL);
+        /* Win long is 32-bit: (tv_sec * 1000000) overflows, goes negative,
+         * and this skip never presents a frame. Linux long is 64-bit. */
+        long long elapsed_usec =
+            ((long long)now.tv_sec - last_frame.tv_sec) * 1000000LL +
+            ((long long)now.tv_usec - last_frame.tv_usec);
+        if (!need_redraw) {
+            continue;
+        }
+        if (last_frame.tv_sec != 0 && elapsed_usec < MIN_FRAME_USEC) {
+            long rem = (long)(MIN_FRAME_USEC - elapsed_usec);
+            if (rem > 0 && rem < 1000000L) usleep((useconds_t)rem);
+            continue;
+        }
+
+        {
+            int bg_r = (int)(r * 255.0f), bg_g = (int)(g * 255.0f), bg_b = (int)(b * 255.0f);
+            /* Real, new 2026-08-30 - explicit full alpha, see
+             * draw_sprite_rgb()'s own matching comment (harmless
+             * no-op high byte for every non-cursword entity). */
+            XSetForeground(dpy, g_buf_gc, 0xFF000000UL | ((unsigned long)bg_r << 16) | ((unsigned long)bg_g << 8) | (unsigned long)bg_b);
+            /* Real, new 2026-08-30: cursword's own buffer reserves
+             * CURSWORD_LOG_H extra rows (see the g_buf XCreatePixmap
+             * comment above) - cleared here too every frame so stale
+             * key-log text never lingers under a fresh background. */
+            XFillRectangle(dpy, g_buf, g_buf_gc, 0, 0, (unsigned)(g_is_cursword ? CURSWORD_LOG_W : WIN_PX),
+                            (unsigned)(WIN_PX + (g_is_cursword ? CURSWORD_LOG_H : 0)));
+            /* REAL, NEW 2026-08-30, direct report ("im still having to
+             * click right on the image") + direct instruction ("solid
+             * disc but very low transparency") - draws the real, dim
+             * backdrop disc that now permanently occupies cursword's
+             * widened ShapeBounding (see cursword_update_shape()'s own
+             * header comment for the full reasoning: this window has
+             * no real per-pixel alpha, so a near-black fill is the
+             * closest honest stand-in for "very low transparency").
+             * Drawn BEFORE the sprite, always (not gated on armed), so
+             * the sprite still renders crisp on top of it.
+             * REAL FOLLOW-UP 2026-08-30 ("i wanted to change the
+             * colors alpha... very transparent") - genuine per-pixel
+             * alpha now, not a color trick: cursword's own window is a
+             * real 32-bit ARGB visual (see the XMatchVisualInfo setup
+             * near main()'s window creation) - the compositor blends
+             * this disc against whatever's really behind it using the
+             * alpha byte below, same gray (0x141414) the user already
+             * confirmed was the right color. Trivially tunable -
+             * raise/lower just the leading byte to taste.
+             * REAL FOLLOW-UP 2026-08-30 ("set it to 1% alpha, even
+             * lower?"): 0x20 (~12%) -> 0x03 (~1%, 3/255) - still a
+             * real, nonzero alpha (the shape/click boundary is
+             * unaffected either way, see the header comment above -
+             * this is purely how visible it reads). */
+            if (g_is_cursword) {
+                /* Real, new 2026-08-30 ("make the grey translucent
+                 * circle around cursword completely transparent 0%") -
+                 * alpha 0x03 -> 0x00. Still a real, unioned
+                 * ShapeBounding region (the wider click surface stays
+                 * exactly as wide - alpha and clickability are fully
+                 * independent, per this disc's own earlier header
+                 * comment), just genuinely invisible now. */
+                XSetForeground(dpy, g_buf_gc, 0x00141414UL);
+                int dcx = WIN_PX / 2, dcy = WIN_PX / 2;
+                int dradius = WIN_PX / 2 - 5;
+                XFillArc(dpy, g_buf, g_buf_gc, dcx - dradius, dcy - dradius,
+                          (unsigned)(dradius * 2), (unsigned)(dradius * 2), 0, 360 * 64);
+            }
+            /* Real, visible armed-state halo (§3a/§9 item 4: overlay/
+             * ring, never replacing the sprite). STALE NOTE, corrected
+             * 2026-08-30: originally drawn BEFORE the sprite here,
+             * relying on draw_sprite_rgb()'s own per-pixel alpha to
+             * "peek through" - moved AFTER the sprite instead (see the
+             * real fix comment right below) once this sprite was
+             * confirmed to have no real alpha transparency. Real color
+             * changed from the design doc's original neon-blue spec to
+             * a yellow glow, direct instruction. */
+            /* Real, new 2026-08-30 - desktop-wide 3D switch (see
+             * load_camera_mode()/draw_topdown_block_rgb()'s own header
+             * comment): modes 3/4 render every sprite entity as a real
+             * extruded block instead of the flat top-down blit. Cheap
+             * enough to poll unconditionally every frame at this
+             * file's own 30fps cap (MAX_FPS) - a tiny, single-line
+             * file, no changed-marker optimization needed at this
+             * scale. */
+            load_camera_mode(g_house_root);
+            load_camera_state(g_house_root);
+            load_active_z(g_house_root);
+            /* REAL, NEW 2026-08-31, direct instruction ("do we have z
+             * layers yet?... it affects 2d also. in 2d u wont see the
+             * entity") - real z-level VISIBILITY filter, applies
+             * unconditionally in EVERY camera mode (not just 3D):
+             * an entity whose own real g_entity_z doesn't match the
+             * shared g_active_z (set only by cursword's own real c/v
+             * keys, see cursword_handle_camera_key()'s own header
+             * comment) is genuinely unmapped - not drawn, not
+             * present, matching a real "which floor am I looking at"
+             * convention, achievable within this file's own existing
+             * one-window-per-entity architecture (no shared 3D scene
+             * needed, direct instruction: "i hope we dont have to
+             * switch to shared scene just yet"). */
+            {
+                static int z_was_mapped = 1; /* window starts real, mapped (XMapWindow already ran earlier in main()) */
+                int z_should_show = (g_entity_z == g_active_z) || dragging;
+                if (dragging) { XMapWindow(dpy, win); XRaiseWindow(dpy, win); z_was_mapped = 1; }
+                else if (z_should_show && !z_was_mapped) { XMapWindow(dpy, win); z_was_mapped = 1; }
+                else if (!z_should_show && z_was_mapped) { XUnmapWindow(dpy, win); z_was_mapped = 0; }
+                if (!z_should_show) goto skip_zfiltered_draw;
+            }
+            /* REAL, NEW 2026-08-31 - shared by both branches right
+             * below (see update_entity_shape_from_3d()'s own header
+             * comment for the full "red shadow" bug this is part of
+             * fixing) - tracks whether THIS entity was in 3D mode last
+             * frame, so returning to 2D restores its real shape
+             * exactly once on the transition, not every 2D frame. */
+            static int was_3d_last_frame = 0;
+            if (g_has_sprite) {
+                if (g_camera_mode == 3 || g_camera_mode == 4) {
+                    /* REAL FIX 2026-08-30, direct live report ("its
+                     * still showing 2d sprite behind the 3d. can u fix
+                     * that?") - the flat sprite used to always draw
+                     * first as a real "no gaps" base layer (matching
+                     * draw_topdown_block_rgb()'s own older reasoning,
+                     * from when the extrusion cue was a thin strip
+                     * that genuinely needed something solid behind
+                     * it). Both real raymarchers below now cover their
+                     * own entire real footprint on a hit (a solid box,
+                     * or the phymoji model's own real silhouette) - a
+                     * missed ray is real, honest EMPTY space (the
+                     * plain background already filled above), not the
+                     * old flat sprite peeking through around/behind
+                     * the 3D shape. Real per-voxel phymoji render
+                     * (genuine volumetric silhouette) whenever this
+                     * entity has a real generated voxel asset; the
+                     * single-box-with-texture raymarch stays the real,
+                     * honest fallback for any entity that doesn't. */
+                    if (g_phymoji_col_count > 0)
+                        draw_phymoji_rgb(dpy, g_buf, g_buf_gc);
+                    else
+                        draw_raymarch_block_rgb(dpy, g_buf, g_buf_gc, bg_r, bg_g, bg_b);
+                    /* REAL FIX 2026-08-31, direct live report ("some
+                     * entities... when rotated, leave a 'red shadow' of
+                     * their 2d shape") - see update_entity_shape_from_3d()'s
+                     * own header comment for the full root cause.
+                     * Cursword exempt - see that same comment. */
+                    if (!g_is_cursword)
+                        update_entity_shape_from_3d(dpy, win, g_buf, bg_r, bg_g, bg_b);
+                    was_3d_last_frame = 1;
+                } else {
+                    draw_sprite_rgb(dpy, g_buf, g_buf_gc, bg_r, bg_g, bg_b);
+                    /* REAL, NEW 2026-08-31 - the real other half of the
+                     * fix above: coming BACK to 2D from 3D must restore
+                     * the window's real shape to the flat sprite's own
+                     * silhouette (update_entity_shape_from_3d() left it
+                     * pinned to whatever the last 3D frame's raymarch
+                     * happened to cover), or the entity would stay stuck
+                     * shaped like its last 3D pose forever - only runs
+                     * on the actual mode transition, not every 2D
+                     * frame. */
+                    if (was_3d_last_frame && !g_is_cursword) {
+                        Pixmap smask = XCreatePixmap(dpy, win, WIN_PX, WIN_PX, 1);
+                        GC smask_gc = XCreateGC(dpy, smask, 0, NULL);
+                        build_shape_mask(dpy, win, smask_gc, smask);
+                        XFreeGC(dpy, smask_gc);
+                        XFreePixmap(dpy, smask);
+                    }
+                    was_3d_last_frame = 0;
+                }
+            }
+            else if (g_font_loaded) draw_glyph_rgb(dpy, g_buf, g_buf_gc, glyph, win_vis, swa.colormap);
+            /* REAL, NEW 2026-08-30, direct instruction ("camera pan/
+             * zoom moves the whole desktop") - a real, desktop-wide
+             * screen-position offset while in 3D mode. win_x/win_y
+             * themselves (the entity's own TRUE logical grid position,
+             * used by drag/arrow-nudge/click-to-place/write_pos) are
+             * deliberately left untouched - this only corrects the
+             * real, DISPLAYED X11 position, an offset applied on top,
+             * so panning can never corrupt an entity's own saved
+             * position. Snaps back to the true win_x/win_y the instant
+             * camera_mode leaves 3/4. Tracked with a static "last
+             * applied" pair so this is a real no-op XMoveWindow-wise
+             * on every frame pan/mode aren't actually changing (avoids
+             * fighting a concurrent drag/arrow-nudge's own, separate
+             * XMoveWindow calls more than strictly necessary). */
+            {
+                static int last_disp_x = -999999, last_disp_y = -999999;
+                int in_3d = (g_camera_mode == 3 || g_camera_mode == 4);
+                int disp_x = in_3d ? win_x + g_cam_pan_x : win_x;
+                int disp_y = in_3d ? win_y + g_cam_pan_y : win_y;
+                if (disp_x != last_disp_x || disp_y != last_disp_y) {
+                    XMoveWindow(dpy, win, disp_x, disp_y);
+                    last_disp_x = disp_x; last_disp_y = disp_y;
+                }
+            }
+            /* REAL FIX 2026-08-30, found live: the halo used to draw
+             * BEFORE the sprite, relying on draw_sprite_rgb()'s own
+             * per-pixel alpha to let it "peek through" transparent
+             * margins - confirmed live this specific sprite has no
+             * real alpha transparency (fully opaque square), so the
+             * halo was getting completely covered, invisible. Real
+             * fix: draw the halo AFTER the sprite instead, right at
+             * the window's own edge (inset only 1/4/7px) - a real,
+             * always-visible border-glow regardless of any given
+             * sprite's own opacity, still a real overlay/ring per §9
+             * item 4 (never replaces the sprite, just frames it). */
+            if (g_is_cursword && g_cursword_armed) {
+                int cx = WIN_PX / 2, cy = WIN_PX / 2;
+                /* REAL FIX 2026-08-30, found live: a 3-ring gradient
+                 * with thin arcs left real gaps between rings, letting
+                 * a few of the sprite's own semi-transparent edge
+                 * pixels (alpha 1-127, below build_shape_mask()'s own
+                 * >127 cutoff, normally never visible at all) show
+                 * through as stray off-color specks once the mask
+                 * newly included that span. Real fix: ONE solid ring,
+                 * geometry byte-identical to cursword_update_shape()'s
+                 * own mask ring (same radius, same line width) -
+                 * guaranteed zero gaps since it's the exact same shape,
+                 * not an approximation of it. */
+                int halo_radius = WIN_PX / 2 - 5;
+                if (halo_radius > 3) {
+                    /* Real, direct instruction ("i actually want to
+                     * change it to a 'yellow glowing look' instead of
+                     * blue") - matches this house's own real "amber
+                     * tint = armed" precedent (§3a) more closely than
+                     * blue ever did. */
+                    /* Real, new 2026-08-30: explicit full alpha (see
+                     * draw_sprite_rgb()'s own matching comment) - the
+                     * halo itself stays fully opaque, only the disc
+                     * behind it (drawn above) is translucent. */
+                    XSetForeground(dpy, g_buf_gc, 0xFFFFD400UL);
+                    XSetLineAttributes(dpy, g_buf_gc, 9, LineSolid, CapButt, JoinMiter);
+                    XDrawArc(dpy, g_buf, g_buf_gc, cx - halo_radius, cy - halo_radius, (unsigned)(halo_radius * 2), (unsigned)(halo_radius * 2), 0, 360 * 64);
+                    XSetLineAttributes(dpy, g_buf_gc, 0, LineSolid, CapButt, JoinMiter);
+                }
+
+                /* REAL, NEW 2026-08-30, direct instruction ("i still
+                 * dont have arrow control. would it help if we did a
+                 * text display under cursword with pressed key
+                 * history?") - a real, live-visible readout of the last
+                 * few keys THIS window's own event loop actually
+                 * received (cursword_log_key()'s own header comment has
+                 * the full reasoning: tells "key never arrived" apart
+                 * from "key arrived but didn't move it" at a glance,
+                 * no file/log digging needed). */
+                char logline[96] = "";
+                size_t loff = 0;
+                for (int li = 0; li < g_cursword_log_n; li++) {
+                    int wrote = snprintf(logline + loff, sizeof(logline) - loff, "%s%s",
+                                          li > 0 ? " " : "", g_cursword_log[li]);
+                    if (wrote < 0 || (size_t)wrote >= sizeof(logline) - loff) break;
+                    loff += (size_t)wrote;
+                }
+                /* Real, new 2026-08-30: explicit full alpha, same
+                 * reasoning as the halo just above. */
+                XSetForeground(dpy, g_buf_gc, 0xFFFFFFFFUL);
+                popup_draw_text(dpy, g_buf, g_buf_gc, 2, WIN_PX + 15,
+                                 logline[0] ? logline : "(no keys yet)");
+
+                /* REAL, NEW 2026-08-30, direct instruction ("can we do
+                 * another debug below sword, that shows camera
+                 * angle?") - a second, real line: the exact same
+                 * pitch_deg formula build_raymarch_cam() itself
+                 * computes from g_cam_tilt (not a separate guess), so
+                 * this is always genuinely what the camera is doing
+                 * right now, not just the raw tilt number - direct
+                 * live use case: "make sure there is no tilt or angle"
+                 * is verifiable at a glance without guessing whether
+                 * tilt=0 really means pitch=0. */
+                char camline[48];
+                double dbg_pitch = (g_cam_tilt / 100.0) * 65.0;
+                snprintf(camline, sizeof(camline), "tilt=%d pitch=%.0f%s",
+                         g_cam_tilt, dbg_pitch, g_emoji_sprite_view_top ? " top" : " front");
+                popup_draw_text(dpy, g_buf, g_buf_gc, 2, WIN_PX + 33, camline);
+
+                /* REAL, NEW 2026-08-31, direct instruction ("zx cy
+                 * aren't changing z level in 2d or 3d mode yet as far
+                 * as im concerned... add another debug row for
+                 * cursword that show xyz position") - a real third
+                 * line: THIS process's own real win_x/win_y (the true
+                 * logical grid position, not the panned display
+                 * position) and g_entity_z (this entity's own real,
+                 * persisted z - changed only by c/v, see
+                 * cursword_handle_camera_key()'s own header comment),
+                 * plus the shared g_active_z right next to it so a
+                 * z-vs-active-z mismatch (which is what actually
+                 * drives real visibility - see the map/unmap logic
+                 * earlier in this same loop) is visible at a glance,
+                 * not just cursword's own z in isolation. */
+                char posline[48];
+                snprintf(posline, sizeof(posline), "x=%d y=%d z=%d az=%d",
+                         win_x, win_y, g_entity_z, g_active_z);
+                popup_draw_text(dpy, g_buf, g_buf_gc, 2, WIN_PX + 51, posline);
+            }
+
+            /* Present: same compose->present pattern as db-hq/taskbar -
+             * one XGetImage capture off the buffer, XPutImage onto the
+             * real window (proven pixel-identical in the original Phase
+             * 0 test). Falls back to a direct XCopyArea if XGetImage
+             * ever fails, matching the same safety fallback used there. */
+            XSync(dpy, False);
+            /* Real, new 2026-08-30: present the full reserved buffer
+             * height while cursword is armed (the key-log strip),
+             * exactly WIN_PX otherwise/for every other entity. */
+            int present_h = WIN_PX + (g_is_cursword && g_cursword_armed ? CURSWORD_LOG_H : 0);
+            int present_w = (g_is_cursword && g_cursword_armed) ? CURSWORD_LOG_W : WIN_PX;
+            kh_present(g_buf, win, g_buf_gc, present_w, present_h);
+        }
+        skip_zfiltered_draw:
+        last_frame = now;
+    }
+
+    if (popup_win) close_context_menu(dpy, popup_win); /* e.g. closed via keypress while menu was still open */
+    if (user_popup_win) close_context_menu(dpy, user_popup_win);
+    if (input_popup_win) close_context_menu(dpy, input_popup_win);
+    /* Stage 2c PROOF - don't orphan the khtpm menu child if this entity's
+     * own window closes while the menu is still up. */
+    if (g_khtpm_menu_pid > 0) { kill(g_khtpm_menu_pid, SIGTERM); waitpid(g_khtpm_menu_pid, NULL, WNOHANG); }
+    if (g_house_root[0]) {
+        livedesk_registry_remove(g_house_root, getpid());
+        nav_release_pid(g_house_root, getpid());
+    }
+    XFreeGC(dpy, popup_gc);
+    free(g_sprite_pixels);
+    XFreeGC(dpy, g_buf_gc);
+    XFreePixmap(dpy, g_buf);
+    XDestroyWindow(dpy, win);
+    XCloseDisplay(dpy);
+    return 0;
+}
+/* ============ end tile mode ============ */
 
 /* REAL, NEW 2026-09-03 (HQ-WINDOW-TASKBAR-ENTRIES-AND-MINIMIZE-2026-09-
  * 03.md §2.1) - see main()'s own atexit() registration comment. */
@@ -11704,6 +23905,10 @@ static void cleanup_hq_window_registry(void) {
     char path[PATH_BUF];
     snprintf(path, sizeof(path), "%s/#.desktop/livedesk_hq_windows_%d.txt", g_house_root, (int)getpid());
     unlink(path);
+    /* REAL, NEW 2026-09-30 (grok handoff) - the "remove" half of the
+     * add/update/remove marker; lets ktb_merge_hq_windows() drop this
+     * pid from its cache without re-scanning #.desktop. */
+    kh_hq_reg_mark_removed();
 }
 
 /* --headless main loop. Entered from main() just before it would
@@ -11715,8 +23920,15 @@ static int headless_run(void) {
     fprintf(stderr, "[khtpm --headless] %s  pid %d\n",
             g_chtpm_path[0] ? g_chtpm_path : "(dock)", (int)getpid());
     g_win_x = 0; g_win_y = 0;
-    g_win_w = window_is_dock() ? kh_screen_w() : 960;
-    g_win_h = window_is_dock() ? 40 : 640;
+    /* REAL FIX 2026-09-24 - kh_default_win_w()/h() (hq_ui.pdl
+     * default_win_w/h, percentage-of-screen fallback). Lower-stakes
+     * here than the g_user_resizable/DEFAULT_WIN_W sites: kh_screen_w()/
+     * h() return a fixed synthetic 1920x1080 in headless mode regardless
+     * of the real machine, so this was never actually machine-variable
+     * in practice - fixed for consistency (no surprising bare constant)
+     * rather than because it was reproducibly broken. */
+    g_win_w = window_is_dock() ? kh_screen_w() : kh_default_win_w();
+    g_win_h = window_is_dock() ? 40 : kh_default_win_h();
 
     /* If this window has <module>s that publish its vars= file, give
      * them a beat to write it before the first layout. The windowed
@@ -11798,7 +24010,10 @@ static void kh_ensure_dock_peer_window(void) {
         (unsigned)(g_dock_peer_h > 0 ? g_dock_peer_h : DOCK_BAR_H),
         0, CopyFromParent, InputOutput, CopyFromParent,
         CWBackPixel | CWOverrideRedirect | CWEventMask, &pswa);
-    apply_dock_window_hints(dpy, g_dock_peer_win, g_dock_peer_x, g_dock_peer_y);
+apply_dock_window_hints(dpy, g_dock_peer_win, g_dock_peer_x, g_dock_peer_y);
+    /* REAL, NEW 2026-10-03 - the bottom dock bar's own window; same missing
+     * WM_CLASS fix as the generic path above (see the long note there). */
+    if (kh_is_hyprland()) XSetClassHint(dpy, g_dock_peer_win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"MuchiverseLivedesk"});
     render_managed_wm_hints(dpy, g_dock_peer_win, 1);
     XMapRaised(dpy, g_dock_peer_win);
     set_window_opacity(dpy, g_dock_peer_win, load_theme_opacity());
@@ -11815,6 +24030,14 @@ static void kh_ensure_dock_peer_window(void) {
     kh_focus_debug_log("DOCK_PEER_WINDOW (re)created id=0x%lx", (unsigned long)g_dock_peer_win);
 }
 
+#ifdef KHTPM_ENTITY_BIN
+/* Unfactor piece 1 (2026-09-18): pal process is its own +x, same
+ * source, -DKHTPM_ENTITY_BIN. HQ binary still has argc==2 -> tp_main
+ * until spawners switch (piece 2). */
+int main(int argc, char **argv) {
+    return tp_main(argc, argv);
+}
+#else
 int main(int argc, char **argv) {
     /* Scan + strip the flag tokens so the positional parsing below sees
      * a clean <house_root> <chtpm_path> [x] [y] regardless of where the
@@ -11953,6 +24176,24 @@ int main(int argc, char **argv) {
         }
     }
 
+    /* REAL FIX 2026-09-24, direct live report ("i just checked act,
+     * its still not in same place") - the SAME argv[3]/argv[4] x/y
+     * assignment already exists a few hundred lines down (2026-08-16),
+     * but it runs AFTER parse_chtpm() just below. ${WIN_X}/${WIN_Y}
+     * (kh_get_var(), added earlier today for the Act-window-position
+     * fix) are substituted INTO the template text DURING that parse,
+     * so reading g_win_x/g_win_y there before this ran always saw the
+     * compile-time 300,300 default, never the real launched position -
+     * the actual root cause of the position fix not working live.
+     * g_arg3_dir is already fully resolved by this point (set above),
+     * so this early copy is safe; the original later assignment is
+     * left in place (same value, harmless no-op re-assignment) rather
+     * than removed, since its own comment says it's deliberately
+     * positioned after mode detection for other real reasons. */
+    if (argc >= 5 && !g_arg3_dir[0]) {
+        g_win_x = atoi(argv[3]); g_win_y = atoi(argv[4]);
+    }
+
     g_window = parse_chtpm(g_chtpm_path);
     if (!g_window) { fprintf(stderr, "khtpm_core_render: failed to parse %s\n", g_chtpm_path); return 1; }
     { struct stat gcst; if (stat(g_chtpm_path, &gcst) == 0) g_chtpm_mtime = gcst.st_mtim; }
@@ -12022,8 +24263,22 @@ int main(int argc, char **argv) {
      * selected by loaded data" shape, not a new attribute/parser
      * change - class= was already fully generic). */
     for (int i = 0; i < g_window->n_classes; i++) {
+        /* REAL, NEW 2026-09-28 (direct request: "all x11-hq windows
+         * should get [resize] default since initial sizes are set" -
+         * every real HQ app window in this house already carries
+         * "database-window" or "palettes-pal" (confirmed by grepping
+         * every <window class=...> under &.hq-apps/ and &.widgits/ -
+         * db-hq, events-hq, chat-hai, stats-hq, bookmarks, etc. all
+         * do; only transient popups/dropdowns/context menus don't).
+         * Two of them (export-hq, file-explorer-pal) already opted in
+         * to "user-resizable" by hand for the exact same reason - this
+         * makes that the default for the whole family instead of a
+         * per-app class an agent has to remember to add. An explicit
+         * "user-resizable" class below is now redundant but harmless
+         * (kept - "fixed-size" is the real opt-OUT for the rare
+         * popup-shaped exception, e.g. a genuinely fixed dialog). */
         if (strcmp(g_window->classes[i], "database-window") == 0 ||
-            strcmp(g_window->classes[i], "palettes-pal") == 0) g_default_persistent = 1;
+            strcmp(g_window->classes[i], "palettes-pal") == 0) { g_default_persistent = 1; g_user_resizable = 1; }
         if (strcmp(g_window->classes[i], "user-resizable") == 0) g_user_resizable = 1;
         /* REAL Stage 5 §5d.10 (2026-08-16) - db-hq mode, real, data-
          * driven detection (`<window class="db-hq">`, same convention
@@ -12057,6 +24312,11 @@ int main(int argc, char **argv) {
          * deprecated standalone khtpm_hq_render.c) - bm_menu.sh
          * composes <window class="database-window bookmarks">. */
     }
+    /* Opt-out checked in its own pass, after every class has been seen,
+     * so "fixed-size" always wins regardless of where it sits in the
+     * class list relative to "database-window"/"user-resizable" above -
+     * a single shared per-class loop can't guarantee that ordering. */
+    if (elem_has_class(g_window, "fixed-size")) g_user_resizable = 0;
 
     /* REAL FIX 2026-08-16, direct live report ("doesn't open by her
      * actual position like old context menu does") - launch_khtpm_menu()
@@ -12088,6 +24348,7 @@ int main(int argc, char **argv) {
         snprintf(css_path, sizeof(css_path), "%s/_.monads/_.livedesk-taskbar/ops/entity_menu_default.css",
                  g_house_root);
         memset(&g_sheet, 0, sizeof(g_sheet));
+        if (!g_ui_scale_ready) kh_ui_apply_scale(); /* CSS "ui" unit needs the scale before the first parse */
         css_load(css_path, &g_sheet);
         /* REAL, NEW 2026-09-02 - merge the .css sitting next to the
          * loaded .chtpm (same stem). Data-driven: any app can ship
@@ -12173,9 +24434,6 @@ int main(int argc, char **argv) {
     XSetErrorHandler(kh_nonfatal_x_error);
     screen = DefaultScreen(dpy);
     cmap = DefaultColormap(dpy, screen);
-    g_ui_screen_w = DisplayWidth(dpy, screen);
-    g_ui_screen_h = DisplayHeight(dpy, screen);
-    kh_ui_apply_scale(); /* screen-relative UI scale, see kh_ui_apply_scale() */
     /* class="user-resizable" opens at a modest fixed size, offset from
      * the corner so the chrome (x / ! / _) is always reachable. NOT
      * derived from DisplayWidth/Height - those read the framebuffer,
@@ -12187,12 +24445,44 @@ int main(int argc, char **argv) {
         int sw = DisplayWidth(dpy, screen), sh = DisplayHeight(dpy, screen);
         g_win_x = 90;
         g_win_y = WM_MANAGED_DRAG_MIN_Y;
-        g_win_w = kh_auto_px(1120);
-        g_win_h = kh_auto_px(720);
+        /* REAL FIX 2026-09-24 (was a hardcoded 1120x720 that opencode's
+         * own smaller-screen dev box had to override with a DIFFERENT
+         * hardcoded 500x350). kh_default_win_w()/h() - an explicit
+         * hq_ui.pdl default_win_w/h when set (per-machine, no recompile),
+         * else a percentage of the real screen, same convention
+         * WM_FS_MAX_PCT already uses for the fullscreen case. */
+        /* REAL FIX 2026-09-28 (companion to making user-resizable the
+         * database-window default, above): this branch used to ignore a
+         * window's own CSS width/height entirely, ALWAYS starting from
+         * the global kh_default_win_w()/h() - fine when only a couple of
+         * hand-picked windows opted into user-resizable, but now that
+         * every database-window does, a per-app `window { width: ... }`
+         * (e.g. events-hq.css's own real 620px, set the same day) would
+         * get silently thrown away as soon as the class was added. g_sheet
+         * is already loaded by this point (~line 18589) - compute this
+         * window's own style here, same css_compute_style() call
+         * layout_sidebar_panel() already makes for it every frame, and
+         * prefer it as the INITIAL size when the app set one; the global
+         * default remains the fallback for windows that don't. The ⌟ drag
+         * still owns g_win_w/g_win_h from here on either way (line 4700's
+         * own resizable branch never snaps it back). */
+        css_compute_style(&g_sheet, g_window->tag, g_window->id[0] ? g_window->id : NULL,
+                          g_window->classes, g_window->n_classes, 0, &g_window->style);
+        g_win_w = kh_resolve_win_w(&g_window->style);
+        g_win_h = kh_resolve_win_h(&g_window->style);
         if (g_win_w > sw - g_win_x - 60)  g_win_w = sw - g_win_x - 60;
         if (g_win_h > sh - g_win_y - 40)  g_win_h = sh - g_win_y - 40;
         if (g_win_w < KH_WIN_MIN_W) g_win_w = KH_WIN_MIN_W;
         if (g_win_h < KH_WIN_MIN_H) g_win_h = KH_WIN_MIN_H;
+        /* REAL, NEW 2026-09-29, direct instruction ("id like the window
+         * to remember if it was resized even on close and reopen") -
+         * g_user_resizable and g_package_dir are BOTH finally known at
+         * this exact point (the former from the class loop just above,
+         * the latter from argv[2] earlier) - overrides the CSS/hq_ui.pdl
+         * default just computed above if a previous session saved a
+         * real size. No-op (keeps that default) on a window's first
+         * ever launch. */
+        kh_load_win_size(dpy, screen);
     }
     reload_font_ui();  /* "Noto Sans CJK SC" / "DejaVu Sans" at pixelsize scaled(13)/scaled(12) - honours hq_ui.pdl font_scale, loaded just above */
     /* REAL, NEW 2026-08-25 (live report: bookmarks' own path labels
@@ -12300,14 +24590,15 @@ int main(int argc, char **argv) {
     int dock_managed = window_is_dock();
     /* pc-hq-leg-vs-nu-fix.md §5-A-ii: <window class="managed"> is
      * WM-managed like the dock. Only pchq-board sets the class. */
-    /* Any window holding a text field / grid must be WM-managed regardless of
-     * the always-on-top PDL: Mutter/XWayland never routes keyboard focus to
-     * override_redirect windows (pc-hq-leg-vs-nu-fix.md, csv-hq bug_bounty).
-     * class="unmanaged" opts out. */
-    int win_managed = dock_managed || elem_has_class(g_window, "managed") ||
-                      (!elem_has_class(g_window, "unmanaged") && kh_tree_has_text_input(g_window));
+    int win_managed = dock_managed || elem_has_class(g_window, "managed");
     g_win_managed_focus = win_managed && !dock_managed;
-    swa.override_redirect = win_managed ? False : (Bool)g_override_redirect;
+    /* REAL FIX 2026-09-28, see kh_is_entity_context_menu()'s own header
+     * comment - an entity context menu must stay unconditionally
+     * override_redirect regardless of the shared always-on-top PDL
+     * (same real precedent as g_dock_menu_win), or it silently follows
+     * the entity's OWN "normal" setting and can render invisibly below
+     * other windows the instant it opens. */
+    swa.override_redirect = kh_is_entity_context_menu() ? True : (win_managed ? False : (Bool)g_override_redirect);
     /* REAL FIX 2026-08-29 (live report: "toolbar doesn't allow drag
      * repositioning") - this generic popup window (entity-menu popup AND
      * swatch-picker/Settings) never requested ButtonReleaseMask or
@@ -12320,23 +24611,69 @@ int main(int argc, char **argv) {
      * cleared it - same class of bug as the missing CWOverrideRedirect
      * mask entry found earlier this session (a struct field set but the
      * corresponding mask bit missing, so X11 silently ignores it). */
-    swa.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | ButtonMotionMask | KeyPressMask | StructureNotifyMask | FocusChangeMask;
+    /* INLINE SPANS step 8 (hover, 2026-10-10): PointerMotionMask added
+     * below - ButtonMotionMask alone only reports motion WHILE A BUTTON
+     * IS HELD, so a plain pointer glide (the actual hover case) was never
+     * delivered to this window at all: same class of bug as the two mask
+     * gaps called out immediately above (handler wired, mask bit
+     * missing, X11 silently drops the event). Cost is bounded -
+     * seg_hover_move() hit-tests g_nav[] once per motion event and
+     * redraws ONLY when the hovered span changes, so sweeping the mouse
+     * across a window with no span rows repaints nothing. */
+    swa.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | ButtonMotionMask | PointerMotionMask | KeyPressMask | StructureNotifyMask | FocusChangeMask;
     win = XCreateWindow(dpy, RootWindow(dpy, screen), g_win_x, g_win_y, (unsigned)g_win_w, (unsigned)g_win_h, 0,
                          CopyFromParent, InputOutput, CopyFromParent, CWBackPixel | CWOverrideRedirect | CWEventMask, &swa);
     if (window_is_dock()) apply_dock_window_hints(dpy, win, g_win_x, g_win_y);
-    render_managed_wm_hints(dpy, win, win_managed || !g_override_redirect); /* REAL, NEW 2026-09-01 - managed branch; win_managed adds class="managed" 2026-09-08 */
+    /* REAL, NEW 2026-10-03 - Omarchy/Hyprland port. This is the GENERIC top-level
+     * window path (the strip header/bottom dock bars and every HQ window run
+     * through here), and it is where WM_CLASS was missing, so under rootless
+     * Xwayland these windows arrived with an EMPTY class. That makes them
+     * unmatchable by any compositor window rule and untargetable by
+     * `hyprctl dispatch focuswindow class:...` - the live reason nav/key input
+     * never reached the taskbar. Same compound-literal form already used at
+     * :17113, and the class value the house already documents at :16142 as the
+     * one Xwayland's xwayland-grab-access-rules allowlists by. */
+    if (kh_is_hyprland()) XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"MuchiverseLivedesk"});
+    /* kh_is_entity_context_menu() forced override_redirect=True just
+     * above regardless of g_override_redirect - never apply managed WM
+     * hints on top of that (2026-09-28, same fix as the override_redirect
+     * assignment above). */
+    render_managed_wm_hints(dpy, win, !kh_is_entity_context_menu() && (win_managed || !g_override_redirect)); /* REAL, NEW 2026-09-01 - managed branch; win_managed adds class="managed" 2026-09-08 */
     Atom motif_hints = XInternAtom(dpy, "_MOTIF_WM_HINTS", False);
     long hints[5] = { 2, 0, 0, 0, 0 };
     XChangeProperty(dpy, win, motif_hints, motif_hints, 32, PropModeReplace, (unsigned char *)hints, 5);
     Atom wm_delete = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
-    XSetWMProtocols(dpy, win, &wm_delete, 1);
+    /* REAL, NEW 2026-10-03 - Omarchy/Hyprland port. Register WM_TAKE_FOCUS on
+     * the MANAGED path only. Under Xwayland a compositor does not force input
+     * into a clicked X11 window - it sends the client a WM_TAKE_FOCUS
+     * ClientMessage and expects the client to claim focus with XSetInputFocus.
+     * Without advertising the protocol the handshake can never complete, which
+     * is why the dock bars drew but never received keys.
+     *
+     * Deliberately NOT applied to the pals: they are free, movable pieces that
+     * snap to the house's own grid (g_override_redirect=1, khtpm_entity.c:101)
+     * and must stay unmanaged so no compositor takes their geometry. Their own
+     * input path is the house's, not the compositor's. Only these dock bars -
+     * genuinely WM-managed, real InputHint set in apply_dock_window_hints() -
+     * want the ICCCM handshake. */
+    if (window_is_dock() && kh_is_hyprland()) {
+        Atom prot[2]; prot[0] = XInternAtom(dpy, "WM_TAKE_FOCUS", False);
+        prot[1] = wm_delete;
+        XSetWMProtocols(dpy, win, prot, 2);
+    } else {
+        XSetWMProtocols(dpy, win, &wm_delete, 1);
+    }
     /* PPosition - same real fix db-hq/events-hq/chat-hai already needed
      * (khtpm-merge-how2.md's own white-flash/position entries) - without
      * this the WM ignores the requested x/y. */
     XSizeHints *shints = XAllocSizeHints();
     if (shints) { shints->flags = PPosition; shints->x = g_win_x; shints->y = g_win_y; XSetWMNormalHints(dpy, win, shints); XFree(shints); }
 
-    XMapRaised(dpy, win);
+    if (g_window && elem_has_class(g_window, "vars-positioned") && !window_is_dock() && !g_default_is_fullscreen) {
+        if (hq_min_get(g_window->label)) { g_hq_minimized = 1; g_defer_map = 0; kh_defer_map_done(); }      /* it was minimized when the desktop went down: come back minimized (registered minimized=1 by redraw) */
+        else { g_defer_map = 1; g_defer_t0 = time(NULL); }
+    }
+    else XMapRaised(dpy, win);
     set_window_opacity(dpy, win, load_theme_opacity());
     XSync(dpy, False);
     if (window_is_dock()) XMoveWindow(dpy, win, g_win_x, g_win_y);
@@ -12500,4 +24837,4 @@ int main(int argc, char **argv) {
     XCloseDisplay(dpy);
     return 0;
 }
-
+#endif /* !KHTPM_ENTITY_BIN */

@@ -18,11 +18,14 @@
 
      Free: X/!/_ chrome, taskbar entry, minimize/restore, REAL Desk/Menu
      dropdowns. Rollback: pchq-board.hascanvas.xhtpm (PCHQ_BOARD_HASCANVAS=1). -->
-<window label="piececraft-hq board" class="pchq-board-pal database-window managed user-resizable" vars="state/ui.txt">
+<window label="piececraft-hq board" class="pchq-board-pal database-window managed user-resizable" vars="state/ui.txt state/pchq/ui.txt state/ctx.txt">
   <module src="@.apps/piececraft-hq/ops/+x/pchq_board_projector.+x" args="piececraft-hq"/>
+  <!-- the hotbar's manager (@.apps/hotbar-hq, 18.pc-hq/CURSWORD-POSSESSION-DESIGN.md): publishes
+       state/pchq/ui.txt (hb_ keys) for the overlay strip in the view panel below. -->
+  <module src="@.apps/hotbar-hq/ops/+x/hotbar_manager.+x pchq"/>
   <page name="main">
     <tabbar id="toolbar" class="pchq-toolbar">
-      <tab id="tb-in" class="pchq-tb ${interact_class}" label="In: ${interact_label}"
+      <tab id="tb-in" class="pchq-tb skin-bar ${interact_class}" label="In: ${interact_label}"
            relay="${bv_h1},${bv_h2}"
            onclick="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'interact'"/>
       <!-- REAL FIX 2026-09-15 (5), direct live report ("none:none...
@@ -37,9 +40,19 @@
            Explorer" is still reachable as one of its own real rows
            (f_1 below), not removed, just no longer the ONLY thing a
            File click can do. -->
-      <tab id="tb-file" class="pchq-tb" label="File ▾" onclick="ACTIVATE" target_id="tb-file"/>
-      <tab id="tb-desk" class="pchq-tb" label="Desk ▾" onclick="ACTIVATE" target_id="tb-desk"/>
-      <tab id="tb-menu" class="pchq-tb" label="Menu ▾" onclick="ACTIVATE" target_id="tb-menu"/>
+      <!-- REAL FIX 2026-09-30, direct instruction ("the 'FILE:DESK' tb
+           headers are old before 'BOOK PAGE RENAME'"): only the
+           user-visible label text changes here, same precedent already
+           set in khtpm_taskbar_manager.c's ktb_get_file_label()/
+           ktb_get_desks_label() comments - ids (tb-file/tb-desk),
+           target_id, actions, and every f_N_*/d_N_* key stay exactly
+           as-is. A pc-hq "file" (a loaded project) and "desk" (a map
+           inside it) already map naturally onto BOOK (a session/
+           container) and PAGE (a view inside it) - this isn't a forced
+           relabel, the concepts genuinely correspond. -->
+      <tab id="tb-file" class="pchq-tb skin-bar" label="${book_label} ▾" onclick="ACTIVATE" target_id="tb-file"/>
+      <tab id="tb-desk" class="pchq-tb skin-bar" label="${page_label} ▾" onclick="ACTIVATE" target_id="tb-desk"/>
+      <tab id="tb-menu" class="pchq-tb skin-bar" label="Menu ▾" onclick="ACTIVATE" target_id="tb-menu"/>
       <!-- REAL FIX 2026-09-15, direct live correction ("player should
            have dropdown that says play, reset, stop, notes-db, cancel
            ... like tb hq dropdown []9.player") - same real dropdown
@@ -47,8 +60,11 @@
            in the rail below), matching the desktop taskbar's own
            player menu (khtpm_taskbar_manager.c's livedesk_build_
            player_menu()) instead of a flat single-click toggle. -->
-      <tab id="tb-player" class="pchq-tb" label="${player_label} ▾" onclick="ACTIVATE" target_id="tb-player"/>
-      <tab id="tb-clock" class="pchq-tb" label="${clock}" onclick="void"/>
+      <tab id="tb-player" class="pchq-tb skin-bar" label="${player_label} ▾" onclick="ACTIVATE" target_id="tb-player"/>
+      <tab id="tb-db" class="pchq-tb skin-bar" label="db ▾" onclick="ACTIVATE" target_id="tb-db"/>
+      <tab id="tb-load" class="pchq-tb" label="${load_label}" onclick="void" show="${load_ok}"/>
+      <tab id="tb-loadw" class="pchq-tb pchq-tb-warn" label="${load_label}" onclick="void" show="${load_warn}"/>
+      <tab id="tb-clock" class="pchq-tb skin-bar" label="${clock}" onclick="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' autotick"/>
     </tabbar>
 
     <!-- zero-width rail: satisfies layout_sidebar_panel's sidebar+panel
@@ -64,6 +80,7 @@
               label="${f.label}"
               action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' '${f.verb}' '${f.arg}'"/>
       </repeat>
+      <item id="fm-new" class="pchq-menu-row dropdown-child" target_id="tb-file" label="+ new book" action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' newbook"/>
       <item id="fm-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-file"
             label="- cancel -" action="void"/>
       <repeat count="${n_desk_opts}" bind="d">
@@ -71,13 +88,26 @@
               label="${d.label}"
               action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'desk' '${d.id}'"/>
       </repeat>
+      <item id="dm-new" class="pchq-menu-row dropdown-child" target_id="tb-desk" label="+ new page" action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' newpage"/>
       <item id="dm-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-desk"
             label="- cancel -" action="void"/>
+      <!-- Desk search (owner 2026-10-09): pinned under "- cancel -". Typing is live-synced to cli_io_state.txt as tb-desk=<text>
+           (the field's state key is its target_id); pchq_board_projector narrows the published desk rows to labels containing it
+           and publishes desk_first_id = the first match, which Enter opens (same pchq_board_action.sh desk verb as a row click).
+           The dropdown jumps nav focus here when it opens. Empty text = full list; empty desk_first_id = the script exits. -->
+      <cli_io id="dm-search" target_id="tb-desk" class="pchq-menu-row dropdown-child" label="search: "
+              action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'desk' '${desk_first_id}'"/>
       <item id="mn-entbar" class="pchq-menu-row dropdown-child" target_id="tb-menu"
             label="Entities bar on/off"
             action="sh '${HOUSE}/@.apps/piececraft-hq/ops/pc_toggle_pdl_opt.sh' '${HOUSE}/@.apps/piececraft-hq/pieces/system/pchq.pdl' 'entities_bar'"/>
-      <item id="mn-db" class="pchq-menu-row dropdown-child quiet" target_id="tb-menu"
-            label="Db (todo)" action="void"/>
+      <!-- db tab (owner 2026-10-11, replaces the old "Db (todo)" Menu row): the database / events editors, same rows as the desktop taskbar's db menu. blueprintz is not here: it is under the Player menu (the debugger, BLUEPRINTZ-DESIGN.md).
+           Every pc-hq game window gets this tab from this one file. -->
+      <item id="db-hq" class="pchq-menu-row dropdown-child" target_id="tb-db"
+            label="db-hq" action="sh '${HOUSE}/&.hq-apps/db-hq-pal/button.sh' '${HOUSE}'"/>
+      <item id="db-sql" class="pchq-menu-row dropdown-child" target_id="tb-db"
+            label="sql-hq" action="sh '${HOUSE}/&.hq-apps/sql-hq/button.sh' '${HOUSE}'"/>
+      <item id="db-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-db"
+            label="- cancel -" action="void"/>
       <item id="mn-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-menu"
             label="- cancel -" action="void"/>
       <!-- REAL, NEW 2026-09-15, direct live report ("player should
@@ -88,7 +118,10 @@
            livedesk_build_player_menu() for the sibling fix. -->
       <item id="pm-play" class="pchq-menu-row dropdown-child" target_id="tb-player"
             label="${player_label}"
-            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'toggle'"/>
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'start'"/>
+      <item id="pm-playtest" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="${playtest_label}"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'playtest'"/>
       <item id="pm-stop" class="pchq-menu-row dropdown-child" target_id="tb-player"
             label="Stop"
             action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'stop'"/>
@@ -98,21 +131,110 @@
       <item id="pm-notes" class="pchq-menu-row dropdown-child" target_id="tb-player"
             label="Notes"
             action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'notes'"/>
+      <item id="pm-synch" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Synch"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'synch'"/>
+      <item id="pm-save-1" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Save 1"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'save:1'"/>
+      <item id="pm-load-1" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Load 1"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'load:1'"/>
+      <item id="pm-save-2" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Save 2"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'save:2'"/>
+      <item id="pm-load-2" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Load 2"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'load:2'"/>
+      <item id="pm-save-3" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Save 3"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'save:3'"/>
+      <item id="pm-load-3" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Load 3"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'load:3'"/>
+      <item id="pm-save-4" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Save 4"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'save:4'"/>
+      <item id="pm-load-4" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Load 4"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'load:4'"/>
+      <item id="pm-save-5" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Save 5"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'save:5'"/>
+      <item id="pm-load-5" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Load 5"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'load:5'"/>
+      <item id="pm-save-6" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Save 6"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'save:6'"/>
+      <item id="pm-load-6" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Load 6"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'load:6'"/>
+      <item id="pm-save-7" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Save 7"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'save:7'"/>
+      <item id="pm-load-7" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Load 7"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'load:7'"/>
+      <item id="pm-save-8" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Save 8"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'save:8'"/>
+      <item id="pm-load-8" class="pchq-menu-row dropdown-child" target_id="tb-player"
+            label="Load 8"
+            action="'${HOUSE}/@.apps/piececraft-hq/ops/pchq_board_action.sh' '${bv_session}' 'player' 'load:8'"/>
       <item id="pm-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-player"
             label="- cancel -" action="void"/>
     </sidebar>
 
     <panel id="view-panel" class="pchq-view">
       <canvas id="view" sprite="${canvas_raw}"/>
+      <!-- hotbar, drawn IN the board window over the bottom-centre of the game view (generic class
+           canvas-overlay-bottom, see kh_layout_canvas_in_region): the holder's inventory slots - the
+           possessed entity's, else the xelector's. Hidden/shown by the "hotbar" cell in the bottom bar
+           (show= drops it at parse). Feed: hotbar_manager, hb_ keys. -->
+      <row id="hotbar-ov" class="canvas-overlay-bottom ov-chrome ov-slide-x pchq-hotbar theme" show="${hb_visible}">
+        <text label="${hb_holder} - slot: ${hb_sel_name}" class="hb-quiet ov-title theme-3"/>
+        <!-- the holder's own picture (the xelector = the coloured cube, the mouse) at the left of the title line: display only (no nav number, slot digits unchanged). Gated: absent = hidden. class ov-badge: renderer overlay layout -->
+        <item id="hb-badge" class="ov-badge sprite-inline theme-3" label=" " sprite="${hb_holder_sprite}" action="void" show="${hb_holder_sprite}"/>
+        <item id="hb-min" class="ov-min hb-slot skin-bar theme-3" label="_"
+              action="sh '${HOUSE}/@.apps/hotbar-hq/ops/hotbar_toggle.sh' pchq '${HOUSE}/@.apps/piececraft-hq' hide"/>   <!-- HIDE, not toggle: two quick clicks must not cancel (owner, 2026-10-06); the bottom bar's "hotbar" cell shows it again -->
+        <repeat count="${hb_n_slots}" bind="hb_s">
+          <item id="hbs${hb_s.#}" class="hb-slot skin-bar sprite-inline sprite-big ${hb_s.cls}" label="${hb_s.text}" sprite="${hb_s.sprite}"
+                action="'${HOUSE}/@.apps/hotbar-hq/ops/hotbar_action.sh' '${hb_s.#}' '${HOUSE}/@.apps/piececraft-hq/state/pchq'"/>
+        </repeat>
+        <!-- terminal readout line between the slots and the command field (the desk's blank band); v1 = the last command typed. class ov-readout: renderer overlay layout. Gated on hb_readout_on, published only by the NEW manager, so a board still running the old renderer never sees an extra title line. -->
+        <text id="hb-readout" class="hb-quiet ov-readout" label="${hb_readout}" show="${hb_readout_on}"/>
+        <cli_io id="hbcmd" target_id="hbcmd" class="hb-cli" label="&gt; "
+                action="'${HOUSE}/@.apps/hotbar-hq/ops/hotbar_cli.sh' 'pchq'"/>
+      </row>
+      <!-- in-board entity context menu (IN-GAME-LAYOUTS-PLAN.md): pc_entity_ctx.sh writes state/ctx_menu.chtpm (the
+           same menu markup the floating window used) + state/ctx.txt (ctx_visible, ctx_x, ctx_y) when state/ctx_overlay.on
+           exists. inner="page" splices that file's page content; its first <text> is the title bar, its Close row is
+           dropped (the chrome x does it). ov-focus: takes keyboard focus when it opens. -->
+      <row id="ctx" class="canvas-overlay-at ov-chrome ov-focus ctx-menu theme" show="${ctx_visible}">
+        <overlay src="@.apps/piececraft-hq/state/ctx_menu.chtpm" inner="page"/>
+        <item id="ctx-min" class="ov-min theme-3" label="_" action="sh '${HOUSE}/@.apps/piececraft-hq/ops/pc_ctx_close.sh' '${HOUSE}/@.apps/piececraft-hq/state'"/>
+        <item id="ctx-x" class="ov-close theme-3" label="x" action="sh '${HOUSE}/@.apps/piececraft-hq/ops/pc_ctx_close.sh' '${HOUSE}/@.apps/piececraft-hq/state'"/>
+      </row>
     </panel>
 
     <!-- MILESTONE C: entities bar. show= drops the whole strip when
          entities_bar is 0 in pchq.pdl (Menu > Entities bar toggles it). -->
     <footer id="statusbar" class="pchq-footer" show="${entities_bar_on}">
       <text label="ents" class="quiet"/>
+      <!-- show/hide the hotbar overlay ("minimize" it into this bar) -->
+      <item id="hb-toggle" class="pchq-ft skin-bar" label="hotbar"
+            action="sh '${HOUSE}/@.apps/hotbar-hq/ops/hotbar_toggle.sh' pchq '${HOUSE}/@.apps/piececraft-hq'"/>
       <repeat count="${n_ent}" bind="ent">
-        <item id="e${ent.#}" class="pchq-ft" label="${ent.label}"
+        <item id="e${ent.#}" class="pchq-ft skin-bar sprite-inline sprite-big" label="${ent.label}" sprite="${ent.sprite}"
               action="setsid sh '${HOUSE}/@.apps/piececraft-hq/ops/pc_entity_ctx.sh' '${HOUSE}/@.apps/piececraft-hq' '${ent.x}' '${ent.y}' '${ent.z}' '${ent.kind}' '${ent.id}'"/>
+      </repeat>
+    </footer>
+    <footer id="subbar" class="pchq-footer" show="${n_sub}">
+      <text label="more" class="quiet"/>
+      <repeat count="${n_sub}" bind="sub">
+        <item id="s${sub.#}" class="pchq-ft" label="${sub.label}"
+              action="setsid sh '${HOUSE}/@.apps/piececraft-hq/ops/pc_entity_ctx.sh' '${HOUSE}/@.apps/piececraft-hq' '${sub.x}' '${sub.y}' '${sub.z}' '${sub.kind}' '${sub.id}'"/>
       </repeat>
     </footer>
 

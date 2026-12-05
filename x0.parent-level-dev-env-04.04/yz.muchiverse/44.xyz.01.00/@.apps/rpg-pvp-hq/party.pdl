@@ -1,0 +1,12 @@
+SECTION | KEY | VALUE
+------------------------------
+# party.pdl - this window's cast. The name is the pet. The sheet is the picture.
+# Stats still come from the DsrRpgParty actor in the same slot (Rex's stats on Joss, and so on).
+# People4 is the casino island. People1-3 and Nature were the old shared cast. Actor2 is this shooter only.
+# PET | name | sheet | index
+PET | Joss  | Actor2 | 0
+PET | Keel  | Actor2 | 1
+PET | Moss  | Actor2 | 2
+PET | Ryn   | Actor2 | 3
+PET | Pike  | Actor2 | 4
+PET | Sable | Actor2 | 5

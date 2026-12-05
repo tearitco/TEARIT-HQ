@@ -52,6 +52,7 @@ static void resolve_house_root(void) {
     char path[MAX_PATH];
     snprintf(path, sizeof(path), "%s/pieces/system/house_root.txt", prisc_root);
     FILE *f = fopen(path, "r");
+#ifdef _WIN32
     if (!f) {
         /* Same Windows gap ledger_peers.c had to be given: that anchor is a
          * per-session file, so a house root (or any dir that merely IS the
@@ -64,6 +65,12 @@ static void resolve_house_root(void) {
         snprintf(house_root, sizeof(house_root), "%s", prisc_root);
         return;
     }
+#else
+    if (!f) {
+        fprintf(stderr, "Error: cannot read house_root.txt (%s)\n", path);
+        exit(1);
+    }
+#endif
     if (!fgets(house_root, sizeof(house_root), f)) {
         fclose(f);
         fprintf(stderr, "Error: empty house_root.txt\n");

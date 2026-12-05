@@ -66,12 +66,95 @@ if [ ! -x "$PRISC" ]; then
   exit 1
 fi
 
+# --- blueprintz debugger gate (BLUEPRINTZ-DESIGN.md 12.4, 2026-10-15) ----------
+# No debug file = nothing in this block does anything and Play behaves exactly
+# as before. The file is #.desktop/blueprintz_debug.txt ("paused=1" holds
+# triggers). Paused: this trigger is appended to the queue and NOT run (not
+# dropped); the debugger's controller (blueprintz bp_ctl) releases it later with
+# BLUEPRINTZ_RELEASE=1. With the file present, START/END rows go to trace.txt.
+# BLUEPRINTZ_STEPCMD=1 (set by bp_ctl step-cmd) makes each VM run step one
+# instruction per marker byte (PRISC_STEP_DIR hook in prisc+x.c) - only if the
+# VM binary has that hook; otherwise it says so and runs normally.
+# Test overrides: BLUEPRINTZ_DEBUG_FILE, BLUEPRINTZ_STATE_DIR, BLUEPRINTZ_PRISC.
+BP_FLAG="${BLUEPRINTZ_DEBUG_FILE:-$HOUSE_ROOT/#.desktop/blueprintz_debug.txt}"
+BP_STATE="${BLUEPRINTZ_STATE_DIR:-$HOUSE_ROOT/&.hq-apps/blueprintz/state}"
+BP_PRISC="${BLUEPRINTZ_PRISC:-$PRISC}"
+BP_ON=0
+BP_STEPCMD="${BLUEPRINTZ_STEPCMD:-0}"
+bp_trace() { printf '%s | %s | %s | %s | %s\n' "$1" "$(date +%s)" "$NAME" "$TRIGGER" "$2" >> "$BP_STATE/trace.txt"; }
+if [ -f "$BP_FLAG" ]; then
+  BP_ON=1
+  mkdir -p "$BP_STATE"
+  if grep -q '^paused=1' "$BP_FLAG" && [ -z "${BLUEPRINTZ_RELEASE:-}" ]; then
+    printf 'QUEUED | %s | %s | %s\n' "$(date +%s)" "$PKG" "$TRIGGER" >> "$BP_STATE/queue.txt"
+    echo "play_event: paused; queued $NAME (trigger=$TRIGGER)"
+    exit 0
+  fi
+  if [ "$BP_STEPCMD" = "1" ] && ! grep -q PRISC_STEP_DIR "$BP_PRISC" 2>/dev/null; then
+    echo "play_event: this VM binary has no step hook; running without command stepping" >&2
+    BP_STEPCMD=0
+  fi
+  bp_trace START "page lookup"
+  trap 'bp_trace END "rc=$?"' EXIT
+fi
+# one VM run; $1 = label for the step directory, the rest is the command
+bp_run_vm() {
+  bp_lbl="$1"; shift
+  if [ "$BP_STEPCMD" = "1" ]; then
+    bp_d="$BP_STATE/vm/$bp_lbl"; rm -rf "$bp_d"; mkdir -p "$bp_d"; : > "$bp_d/step.marker"
+    echo "$bp_d" >> "$BP_STATE/vm/current.txt"
+    PRISC_STEP_DIR="$bp_d" "$@"
+  else
+    "$@"
+  fi
+}
+# --- end blueprintz gate -------------------------------------------------------
+
+# REAL, NEW 2026-09-28 (EVENT-MODULARITY-AND-BUILD-SPEED.md §1 drop-
+# target handler; direct instruction: "clacker should be numbered like
+# pages, in case there were more than one, one would take priority when
+# executing... [priority means] thats what the dispatch source should
+# be. like a stack push pop", confirmed highest-number-wins, matching
+# this very file's own existing "highest-numbered matching page wins"
+# rule below): if something has actually been PUSHED onto this entity -
+# a 🎬️ clacker numbered 2 or higher exists under inventory/ - the
+# highest-numbered such clacker's own event_pkg/pages becomes the real
+# dispatch source instead of the entity's native pages.
+#
+# The entity's own NATIVE clacker (always event_clacker_1, auto-created
+# by event_auto_clacker.sh as an inventory-only mirror) is deliberately
+# EXCLUDED from this redirect - it is never kept in continuous sync with
+# events-hq's own live edits to $PKG/event_pkg/pages (only materialized
+# once, when a page/command is first created), so treating it as
+# authoritative by itself would make dispatch silently go stale the
+# moment anyone edits an event normally. Only an externally pushed-in
+# clacker (2+) - which by construction is a real, independent copy
+# nobody is editing through THIS entity's own events-hq session - is
+# safe to redirect to. Falls back to the entity's own native pages
+# completely unchanged whenever nothing has been pushed (true today for
+# every entity in the house - the 2026-09-28 retroactive sweep only
+# ever created event_clacker_1).
+PAGES_ROOT="$PKG/event_pkg/pages"
+ACTIVE_CLACKER=""
+if [ -d "$PKG/inventory" ]; then
+  for cdir in $(find "$PKG/inventory" -maxdepth 1 -type d -name 'event_clacker_*' 2>/dev/null | sort -t_ -k3 -n); do
+    cnum="${cdir##*_}"
+    case "$cnum" in ''|*[!0-9]*) continue ;; esac
+    [ "$cnum" -ge 2 ] || continue
+    ACTIVE_CLACKER="$cdir"
+  done
+fi
+if [ -n "$ACTIVE_CLACKER" ] && [ -d "$ACTIVE_CLACKER/event_pkg/pages" ]; then
+  PAGES_ROOT="$ACTIVE_CLACKER/event_pkg/pages"
+  echo "play_event: pushed clacker $(basename "$ACTIVE_CLACKER") overrides dispatch for $NAME" >&2
+fi
+
 # Find the HIGHEST-numbered page whose condition.pdl trigger matches
 # $TRIGGER. Pages sorted numerically (page_1, page_2, ... page_10, not
 # lexically "page_10" < "page_2") since a real event could have >9 pages.
 PAGE_DIR=""
-if [ -d "$PKG/event_pkg/pages" ]; then
-  for pd in $(find "$PKG/event_pkg/pages" -maxdepth 1 -type d -name 'page_*' | sort -t_ -k2 -n); do
+if [ -d "$PAGES_ROOT" ]; then
+  for pd in $(find "$PAGES_ROOT" -maxdepth 1 -type d -name 'page_*' | sort -t_ -k2 -n); do
     cond="$pd/condition.pdl"
     [ -f "$cond" ] || continue
     t=$(awk -F'|' '/^COND[[:space:]]*\|[[:space:]]*trigger/ {print $3}' "$cond" | tail -1 | tr -d ' \r\n')
@@ -91,7 +174,7 @@ if [ -n "$PAGE_DIR" ]; then
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Play: matched $PAGE_NAME (trigger=$TRIGGER) but no event.pal for $NAME" >> "$PKG/master_ledger.txt"
   else
     # Run from muta system dir so relative default_op.txt noise is reduced if any
-    (cd "$(dirname "$PRISC")" && "$PRISC" "$PAL") >> "$PKG/master_ledger.txt" 2>&1 || true
+    (cd "$(dirname "$PRISC")" && bp_run_vm entity "$BP_PRISC" "$PAL") >> "$PKG/master_ledger.txt" 2>&1 || true
     RAN_ANYTHING=1
     # Snapshot inventory after play
     if [ -f "$PKG/inventory.txt" ]; then
@@ -119,6 +202,8 @@ fi
 # scoped to page_N variants inside a single named event, not across
 # distinct common events.
 #
+# (FIXED 2026-10-21, see the MUCHI_TARGET_ENT comment at the run line below: the caller is now the default target for wrappers that honor the
+# override. The text below is the original note, kept for history.)
 # KNOWN LIMITATION (real, not silently glossed over): a common event's
 # compiled cmd_N.sh resolves its OWN target directory via
 # `cd "$(dirname "$0")/../../.."` (see ez_menu_input.c/khtpm_events_hq_
@@ -157,7 +242,13 @@ if [ -d "$CE_ROOT" ]; then
     # common event can route player-visible UI (relay writes) to the
     # entity that was actually Played, while still logging/writing its
     # own result files into the common event's own directory.
-    (cd "$(dirname "$PRISC")" && MUCHI_CALLER_PKG="$PKG" "$PRISC" "$CE_PAL") >> "$CE_LEDGER" 2>&1 || true
+    # REAL FIX 2026-10-21 (the "known limitation" above): state-changing commands in a common event's cmd_N.sh resolve their target as
+    # ENT="${MUCHI_TARGET_ENT:-$PWD}" (khtpm_events_hq_manager.c compile_page; the same override the robot-method and rpg-pet paths already use),
+    # and $PWD is the common event's own folder, so a common event could never change the entity that was Played. Default the override to the
+    # caller ($PKG, the entity folder: its inventory.txt, gold, switches); an explicit MUCHI_TARGET_ENT from the caller of play_event.sh wins
+    # (rpg-pet passes its own). A nested "Call Common Event" runs inside this VM and inherits both variables. Wrappers compiled BEFORE the override
+    # existed (ENT="$PWD" with no ${MUCHI_TARGET_ENT:-...}) still act on the common event's own folder until their page is saved/recompiled.
+    (cd "$(dirname "$PRISC")" && MUCHI_CALLER_PKG="$PKG" MUCHI_TARGET_ENT="${MUCHI_TARGET_ENT:-$PKG}" bp_run_vm "ce_$CE_NAME" "$BP_PRISC" "$CE_PAL") >> "$CE_LEDGER" 2>&1 || true
     RAN_ANYTHING=1
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Play triggered common event $CE_NAME ($(basename "$CE_PAGE_DIR"), trigger=$TRIGGER) via $NAME" >> "$CE_LEDGER"
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Play: also triggered common event $CE_NAME (trigger=$TRIGGER)" >> "$PKG/master_ledger.txt"

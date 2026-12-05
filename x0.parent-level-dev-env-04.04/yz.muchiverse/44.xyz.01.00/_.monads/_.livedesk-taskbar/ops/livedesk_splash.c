@@ -14,7 +14,15 @@
  * displayed % is the max of the two so it never stalls or lies about
  * being done.
  *
- * Usage: livedesk_splash <house_root> <ops_+x_dir>
+ * Usage: livedesk_splash <house_root> <ops_+x_dir> [--boot]
+ *
+ * --boot (owner 2026-10-06: "everything loads fast except the bottom tb ... a loading animation there, startup
+ * professionalism"): a slim "Loading livedesk..." strip at the BOTTOM-CENTRE of the screen, where the bottom bar will be,
+ * started by run_khtpm_strip.sh before the taskbar. Its bar follows REAL milestones - the menu manager has published
+ * #.desktop/strip_ui.txt (40%), the bottom dock has published #.desktop/dock_stack/base.txt (done) - plus a time creep to 90%
+ * so it never looks stalled. A file counts only if it was written after this splash started (a leftover from the previous
+ * run must not end it early). Closes itself on "done", on SIGTERM, or after BOOT_TIMEOUT_SECONDS. A new boot splash replaces
+ * a previous one (pid file #.desktop/livedesk_boot_splash.pid).
  * Lifetime: exits on SIGTERM/SIGINT (build_khtpm_strip.sh's EXIT trap
  * kills it the instant the build ends), on all binaries fresh, or after
  * a hard safety timeout.
@@ -49,6 +57,9 @@
 #define H 132
 #define EXPECT_SECONDS 30.0
 #define HARD_TIMEOUT_SECONDS 240
+#define BOOT_W 440
+#define BOOT_H 46
+#define BOOT_TIMEOUT_SECONDS 300
 /* A BUILD FAILED banner waits for a real click/key dismissal, not this -
  * long enough that it is effectively "stays until dismissed" for any
  * normal dev session, while still not running forever unattended. */
@@ -126,10 +137,56 @@ static int build_failed(const char *xdir) {
     return stat(p, &st) == 0;
 }
 
+/* a lighter shade of a hex colour as an allocated pixel (the sweep highlight); falls back to `fallback` */
+static unsigned long shade_pix(Display *dpy, Colormap cmap, const char *hex, int d, unsigned long fallback) {
+    XColor c;
+    if (XParseColor(dpy, cmap, shade(hex, d), &c) && XAllocColor(dpy, cmap, &c)) return c.pixel;
+    return fallback;
+}
+
+/* replace a previous boot splash (pid file), then record ours */
+static void boot_claim_pidfile(const char *house) {
+    char p[4096], buf[32] = "", comm[64] = "";
+    FILE *f;
+    snprintf(p, sizeof(p), "%s/#.desktop/livedesk_boot_splash.pid", house);
+    if ((f = fopen(p, "r"))) { if (fgets(buf, sizeof(buf), f)) { long old = atol(buf);
+            char cp[64]; FILE *c; snprintf(cp, sizeof(cp), "/proc/%ld/comm", old);
+            if (old > 1 && old != (long)getpid() && (c = fopen(cp, "r"))) { if (fgets(comm, sizeof(comm), c) && strstr(comm, "livedesk_splash")) kill((pid_t)old, SIGTERM); fclose(c); } }
+        fclose(f); }
+    if ((f = fopen(p, "w"))) { fprintf(f, "%d\n", (int)getpid()); fclose(f); }
+}
+
+/* Start-up milestones, read from the boot timeline (#.desktop/boot_timeline.txt, lines `<epoch_ms> <text>`: run_khtpm_strip.sh boot resets it when the NEW
+ * boot begins, then the menu manager and the bottom dock append their own marks). Only marks written at or after since_ms count, so neither the previous
+ * boot's marks nor the still-running OLD desktop can move the bar. boot = "script boot started", mgr = "manager first strip_ui.txt publish", dock = "dock
+ * bottom bar first drawn", last = the newest mark of any kind (the desktop is settled when no mark has appeared for a while). -1 = not seen yet. */
+typedef struct { long long boot, mgr, dock, last; } BootMarks;
+static long long real_ms(void) { struct timespec t; clock_gettime(CLOCK_REALTIME, &t); return (long long)t.tv_sec * 1000LL + t.tv_nsec / 1000000LL; }
+static void tl_scan(const char *house, long long since_ms, BootMarks *m) {
+    char p[4096], ln[512];
+    FILE *f;
+    m->boot = m->mgr = m->dock = m->last = -1;
+    snprintf(p, sizeof(p), "%s/#.desktop/boot_timeline.txt", house);
+    if (!(f = fopen(p, "r"))) return;
+    while (fgets(ln, sizeof(ln), f)) {
+        char *e;
+        long long ts = strtoll(ln, &e, 10);
+        if (e == ln || ts < since_ms) continue;
+        if (strstr(e, "splash closed")) continue;
+        if (ts > m->last) m->last = ts;
+        if (strstr(e, "script boot started")) m->boot = ts;
+        else if (strstr(e, "manager first strip_ui.txt publish")) m->mgr = ts;
+        else if (strstr(e, "dock bottom bar first drawn")) m->dock = ts;
+    }
+    fclose(f);
+}
+
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: livedesk_splash <house_root> <ops_+x_dir>\n"); return 2; }
     const char *house = argv[1];
     const char *xdir  = argv[2];
+    int boot = (argc >= 4 && !strcmp(argv[3], "--boot"));
+    int ww = W, wh = H;
 
     signal(SIGTERM, on_sig);
     signal(SIGINT,  on_sig);
@@ -149,6 +206,7 @@ int main(int argc, char **argv) {
     int scr = DefaultScreen(dpy);
     Window root = RootWindow(dpy, scr);
     int sw = DisplayWidth(dpy, scr), sh = DisplayHeight(dpy, scr);
+    if (boot) { ww = BOOT_W; wh = BOOT_H; boot_claim_pidfile(house); }
 
     char bg_hex[16], fg_hex[16];
     read_theme(house, bg_hex, fg_hex, sizeof(bg_hex));
@@ -183,10 +241,10 @@ int main(int argc, char **argv) {
      * bug it fixes). KeyPress is still selected as a best-effort second
      * path when it does work. */
     swa.event_mask = ExposureMask | ButtonPressMask | KeyPressMask;
-    Window win = XCreateWindow(dpy, root, (sw - W) / 2, (sh - H) / 3, W, H, 1,
+    Window win = XCreateWindow(dpy, root, (sw - ww) / 2, boot ? (sh - wh - 6) : (sh - wh) / 3, ww, wh, 1,
                                CopyFromParent, InputOutput, CopyFromParent,
                                CWOverrideRedirect | CWBackPixel | CWBorderPixel | CWEventMask, &swa);
-    XStoreName(dpy, win, "livedesk");
+    XStoreName(dpy, win, "LyfeDesk");
     XMapRaised(dpy, win);
 
     GC gc = XCreateGC(dpy, win, 0, NULL);
@@ -198,6 +256,158 @@ int main(int argc, char **argv) {
     XftColor xfg, xdimc;
     XftColorAllocName(dpy, DefaultVisual(dpy, scr), cmap, fg_hex, &xfg);
     XftColorAllocName(dpy, DefaultVisual(dpy, scr), cmap, shade(fg_hex, -70), &xdimc);
+
+    if (boot) {
+        struct timespec b0; clock_gettime(CLOCK_MONOTONIC, &b0);
+        double done_at = -1.0;
+        long long since_ms = real_ms() - 3000;      /* marks older than this belong to an earlier boot */
+        BootMarks bm = { -1, -1, -1, -1 };
+        double scan_t = -100.0, phase_t = 0.0;
+        int phase = -1;
+        int tick = 0;
+        int compile_seen = 0, compiling = 0, failed_boot = 0, marker_seen_any = 0;
+        (void)marker_seen_any;      /* kept as a record of the build marker; the no-compile path no longer closes on it */
+        /* Back buffer: every frame is composed off-screen and copied once, so the bar no longer flickers (the old code cleared the
+         * window and redrew it every 60 ms). Progress: the file count and a time estimate (the length of the LAST real compile, learned
+         * in #.desktop/boot_compile_seconds.txt) pick a target; the shown value eases toward it, never goes back, spans the whole bar,
+         * and only reaches 100% once the compile is over - no more 60% cap followed by a jump. */
+        Pixmap buf = XCreatePixmap(dpy, win, (unsigned)ww, (unsigned)wh, (unsigned)DefaultDepth(dpy, scr));
+        XftDraw *xftb = XftDrawCreate(dpy, buf, DefaultVisual(dpy, scr), cmap);
+        Drawable dr = buf;
+        double disp = 0.0, compile_t0 = -1.0, expect = 30.0;
+        char csp[4096];
+        snprintf(csp, sizeof(csp), "%s/#.desktop/boot_compile_seconds.txt", house);
+        { FILE *cf0 = fopen(csp, "r"); double v; if (cf0) { if (fscanf(cf0, "%lf", &v) == 1 && v >= 3.0 && v <= 300.0) expect = v; fclose(cf0); } }
+        for (;;) {
+            struct timespec bn; clock_gettime(CLOCK_MONOTONIC, &bn);
+            double el = (bn.tv_sec - b0.tv_sec) + (bn.tv_nsec - b0.tv_nsec) / 1e9;
+            while (XPending(dpy)) { XEvent ev; XNextEvent(dpy, &ev); if (failed_boot && (ev.type == ButtonPress || ev.type == KeyPress)) g_stop = 1; }
+            if (g_stop || el > BOOT_TIMEOUT_SECONDS) break;
+            /* The start script's build leaves +x/.build_failed.txt for the whole build (dead-man's switch, cleared on success). The
+             * launcher starts THIS strip before the build, so a compile is shown here, pinned to the build itself: the marker + the
+             * rewritten binaries. The launcher writes #.desktop/boot_build_failed.txt when the build ended without clearing it. */
+            {   char fp[4096]; struct stat fst;
+                snprintf(fp, sizeof(fp), "%s/#.desktop/boot_build_failed.txt", house);
+                if (stat(fp, &fst) == 0) failed_boot = 1;
+            }
+            if (failed_boot) {
+                XSetForeground(dpy, gc, failbg);
+                XFillRectangle(dpy, win, gc, 0, 0, ww, wh);
+                XSetForeground(dpy, gc, failbar);
+                XFillRectangle(dpy, win, gc, 0, 0, ww, 4);
+                XftDrawStringUtf8(xft, &xfail, fbig, 14, 22, (const FcChar8 *)"BUILD FAILED - LyfeDesk not started", 35);
+                XftDrawStringUtf8(xft, &xfail, fsm, 14, 38, (const FcChar8 *)"see ops/+x/build_error.log - click to dismiss", 45);
+                XFlush(dpy); usleep(120000);
+                if (el > 120) break;
+                continue;
+            }
+            {   static double marker_since = -1.0;
+                if (build_failed(xdir)) {
+                    marker_seen_any = 1;
+                    if (marker_since < 0) marker_since = el;
+                    if (el - marker_since >= 0.8) { compile_seen = 1; compiling = 1; if (compile_t0 < 0) compile_t0 = marker_since; }   /* a real compile; a ~0.6 s no-op build never shows the bar */
+                } else {
+                    marker_since = -1.0;
+                    if (compiling) {
+                        compiling = 0;
+                        if (compile_t0 >= 0) { FILE *wf = fopen(csp, "w"); if (wf) { fprintf(wf, "%.1f\n", el - compile_t0); fclose(wf); } }   /* learn this machine's compile time */
+                    }
+                }
+            }
+            if (compiling) {
+                int cdone = 0;
+                for (int i = 0; i < N_TARGETS; i++) {
+                    char tp[4096]; struct stat tst;
+                    snprintf(tp, sizeof(tp), "%s/%s", xdir, g_targets[i]);
+                    if (stat(tp, &tst) == 0 && (!base_exists[i] || tst.st_mtime > base_mtime[i])) cdone++;
+                }
+                double cf = (double)cdone / (double)N_TARGETS, ct = (el - compile_t0) / expect * 0.9; if (ct > 0.9) ct = 0.9;
+                double target = cf > ct ? cf : ct; if (target > 0.95) target = 0.95;   /* 100% is only shown when the compile is really over */
+                if (target > disp) disp += (target - disp) * 0.2;           /* eased, monotonic: no jumps, no going back */
+                double frac = disp;
+                XSetForeground(dpy, gc, bg); XFillRectangle(dpy, dr, gc, 0, 0, ww, wh);
+                XftDrawStringUtf8(xftb, &xfg, fbig, 14, 20, (const FcChar8 *)"Loading LyfeDesk\xE2\x80\xA6", 18);
+                { const char *st = "Compiling\xE2\x80\xA6"; XGlyphInfo gi; XftTextExtentsUtf8(dpy, fsm, (const FcChar8 *)st, (int)strlen(st), &gi);
+                  XftDrawStringUtf8(xftb, &xdimc, fsm, ww - 14 - gi.xOff, 19, (const FcChar8 *)st, (int)strlen(st)); }
+                { int bx = 14, by = 28, bw = ww - 28, bh = 8;
+                  XSetForeground(dpy, gc, trough); XFillRectangle(dpy, dr, gc, bx, by, bw, bh);
+                  XSetForeground(dpy, gc, barfill); XFillRectangle(dpy, dr, gc, bx, by, (int)(bw * frac + 0.5), bh);
+                  { int fw = (int)(bw * frac + 0.5), sx = fw > 0 ? (tick * 9) % (fw + 46) - 46 : 0, x0 = sx < 0 ? 0 : sx, x1 = sx + 46 > fw ? fw : sx + 46;
+                    if (x1 > x0) { XSetForeground(dpy, gc, shade_pix(dpy, cmap, fg_hex, 60, fg)); XFillRectangle(dpy, dr, gc, bx + x0, by, x1 - x0, bh); } }
+                  XSetForeground(dpy, gc, dim); XDrawRectangle(dpy, dr, gc, bx, by, bw, bh); }
+                XCopyArea(dpy, buf, win, gc, 0, 0, (unsigned)ww, (unsigned)wh, 0, 0); XFlush(dpy); tick++; usleep(60000);
+                continue;
+            }
+            /* The strip exists for the COMPILE only (owner 2026-10-06: "forget about entities ... stop strip when compile is done, entities is
+             * lighting fast now"). Compile over -> a short "Ready" beat -> close. No compile (a ~0.6 s no-op build, or no build at all) -> close at once. */
+            /* The strip exists ONLY while nothing of the new desktop is on the screen (owner 2026-10-23: "the loading should only exist if NOTHING is on the
+             * screen"): it goes away the moment the new boot has put its first thing up - the bottom bar drawn (the menu header is published 17 ms before it)
+             * - with no "Ready" beat and no waiting for the rest of the desktop to settle. This holds after a real compile too (the compile display above
+             * is unchanged; once it is over the strip waits here for the first visible element instead of closing on its own). The start-up phases before
+             * that creep a little so the bar never looks stalled: 0 start, 1 boot script started, 2 menus published. Marks older than the strip start
+             * (minus 3 s) are ignored, so the previous boot or the still-running old desktop cannot end it. Gives up after 30 s if no boot follows. */
+            static const double FL[3]  = { 0.00, 0.40, 0.75 };
+            static const double CAP[3] = { 0.35, 0.70, 0.95 };
+            static const char *ST[3]   = { "Starting\xE2\x80\xA6", "Starting desktop\xE2\x80\xA6", "Loading menus\xE2\x80\xA6" };
+            if (el - scan_t >= 0.15) { tl_scan(house, since_ms, &bm); scan_t = el; }
+            int ph = bm.mgr >= 0 ? 2 : bm.boot >= 0 ? 1 : 0;
+            if (ph != phase) { phase = ph; phase_t = el; }
+            double target = FL[ph] + (el - phase_t) * (ph == 0 ? 0.03 : 0.05);
+            if (target > CAP[ph]) target = CAP[ph];
+            const char *step = ST[ph];
+            if (compile_seen && disp > target) target = disp;         /* after a compile the bar is already full: it holds, never goes back */
+            if (bm.dock >= 0) { if (done_at < 0) done_at = el; target = 1.0; disp = 1.0; }
+            else if (!compile_seen && ph == 0 && el > 30.0) break;    /* no boot followed this strip */
+            if (target > disp) disp += (target - disp) * 0.25;        /* eased, monotonic */
+            double frac = disp;
+            XSetForeground(dpy, gc, bg);
+            XFillRectangle(dpy, dr, gc, 0, 0, ww, wh);
+            XftDrawStringUtf8(xftb, &xfg, fbig, 14, 20, (const FcChar8 *)"Loading LyfeDesk\xE2\x80\xA6", 18);
+            {   XGlyphInfo gi; XftTextExtentsUtf8(dpy, fsm, (const FcChar8 *)step, (int)strlen(step), &gi);
+                XftDrawStringUtf8(xftb, &xdimc, fsm, ww - 14 - gi.xOff, 19, (const FcChar8 *)step, (int)strlen(step)); }
+            {   int bx = 14, by = 28, bw = ww - 28, bh = 8;
+                XSetForeground(dpy, gc, trough);
+                XFillRectangle(dpy, dr, gc, bx, by, bw, bh);
+                XSetForeground(dpy, gc, barfill);
+                XFillRectangle(dpy, dr, gc, bx, by, (int)(bw * frac + 0.5), bh);
+                if (done_at < 0) {   /* a bright sweep over the filled part: it is visibly alive even while the fraction holds */
+                    int sweep_w = 46, span = (int)(bw * frac + 0.5) + sweep_w;
+                    int sx = span > 0 ? (tick * 9) % span - sweep_w : 0;
+                    int x0 = sx < 0 ? 0 : sx, x1 = sx + sweep_w > (int)(bw * frac + 0.5) ? (int)(bw * frac + 0.5) : sx + sweep_w;
+                    if (x1 > x0) { XSetForeground(dpy, gc, shade_pix(dpy, cmap, fg_hex, 60, fg)); XFillRectangle(dpy, dr, gc, bx + x0, by, x1 - x0, bh); }
+                }
+                XSetForeground(dpy, gc, dim);
+                XDrawRectangle(dpy, dr, gc, bx, by, bw, bh);
+            }
+            XCopyArea(dpy, buf, win, gc, 0, 0, (unsigned)ww, (unsigned)wh, 0, 0); XFlush(dpy);
+            if (done_at >= 0) break;                // the new desktop is on screen: the strip is no longer needed (no "Ready" beat)
+            tick++;
+            usleep(60000);
+        }
+        {   /* leave evidence for the next reader: how long the boot really took and what the bar was doing (no manual data needed) */
+            char tp[4096], sp[4096], tl[4096]; struct stat sst; FILE *tf; struct timespec ts;
+            snprintf(sp, sizeof(sp), "%s/#.desktop/dock_stack/draw_stamp.txt", house);
+            snprintf(tp, sizeof(tp), "%s/#.desktop/livedesk_open.txt", house);
+            snprintf(tl, sizeof(tl), "%s/#.desktop/boot_timeline.txt", house);
+            clock_gettime(CLOCK_MONOTONIC, &ts);
+            if ((tf = fopen(tl, "a"))) {
+                struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt);
+                fprintf(tf, "%lld splash closed after %.1fs (%s) dock_redraws=%ld open_rows_bytes=%ld loadavg=%s\n",
+                        (long long)rt.tv_sec * 1000LL + rt.tv_nsec / 1000000L,
+                        (double)(ts.tv_sec - b0.tv_sec) + (ts.tv_nsec - b0.tv_nsec) / 1e9, done_at >= 0 ? "ready" : (g_stop ? "stopped" : "timeout"),
+                        stat(sp, &sst) == 0 ? (long)sst.st_size : -1L, stat(tp, &sst) == 0 ? (long)sst.st_size : -1L, "see /proc/loadavg");
+                fclose(tf);
+            }
+        }
+        {   char pp[4096]; snprintf(pp, sizeof(pp), "%s/#.desktop/livedesk_boot_splash.pid", house); unlink(pp); }
+        {   char fp[4096]; snprintf(fp, sizeof(fp), "%s/#.desktop/boot_build_failed.txt", house); unlink(fp); }
+        XftDrawDestroy(xftb); XFreePixmap(dpy, buf);
+        XftColorFree(dpy, DefaultVisual(dpy, scr), cmap, &xfg);
+        XftColorFree(dpy, DefaultVisual(dpy, scr), cmap, &xdimc);
+        XDestroyWindow(dpy, win);
+        XCloseDisplay(dpy);
+        return 0;
+    }
 
     struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
     /* REAL FIX 2026-09-22, direct live report ("also i got a compile
@@ -282,7 +492,7 @@ int main(int argc, char **argv) {
         XFillRectangle(dpy, win, gc, 0, 0, W, H);
 
         XftDrawStringUtf8(xft, &xfg, fbig, 20, 34,
-                          (const FcChar8 *)"Building livedesk\xE2\x80\xA6", 20);
+                          (const FcChar8 *)"Building LyfeDesk\xE2\x80\xA6", 20);
 
         int bx = 20, by = 58, bw = W - 40, bh = 20;
         XSetForeground(dpy, gc, trough);

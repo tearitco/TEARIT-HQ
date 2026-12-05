@@ -15,6 +15,7 @@ set -u
 ROOT="${1:-}"
 [ -n "$ROOT" ] && [ -d "$ROOT" ] || { echo "pc_entity_ctx: need project_root as argv[1]" >&2; exit 1; }
 ROOT="$(cd "$ROOT" && pwd)"
+CODE="$(cd "$(dirname "$0")/.." && pwd)"      # the programs (@.apps/piececraft-hq); ROOT is the DATA root of the board (the default instance, or another pc-hq instance: PCHQ-SESSIONS-DESIGN.md)
 
 LOG="$ROOT/pieces/display/ctx_menu.log"
 mkdir -p "$ROOT/pieces/display"
@@ -28,11 +29,21 @@ while [ "$d" != "/" ]; do
 done
 [ -n "$HOUSE" ] || HOUSE="$(cd "$ROOT/../../.." && pwd)"
 BIN="$HOUSE/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x"
+# bkd <book>: the folder of a book (the instance, else the app that carries it, else the pc-hq store); no symlinks (owner 2026-11-18). Prints the instance path when not found.
+bkd() { "$HOUSE/&.widgits/_shared-lib/ops/+x/book_path_op.+x" "$ROOT" "$HOUSE" "$1" 2>/dev/null || printf "%s/pieces/system/maps/%s\n" "$ROOT" "$1"; }
 if [ ! -x "$BIN" ]; then
     echo "$(date '+%H:%M:%S') ERROR no renderer at $BIN" >> "$LOG"
     echo "pc_entity_ctx: missing renderer $BIN" >&2
     exit 1
 fi
+
+# In-board menu (IN-GAME-LAYOUTS-PLAN.md): the running board's package dir is recorded by open_pchq_board.sh; a
+# board whose <dir>/state/ctx_overlay.on exists draws the generated menu itself (overlay id "ctx", spliced from
+# <dir>/state/ctx_menu.chtpm) instead of this script opening a floating window. CTX_AT_X/Y = click point in canvas
+# pixels (absent: the overlay centres itself). Desk entities' own menu.chtpm still opens as a window (below).
+CTXDIR="$(cat "$ROOT/pieces/system/ctx_dir.txt" 2>/dev/null)"      # an instance board records its own template dir here (open_pchq_board.sh); the default board keeps the house-wide file
+[ -n "$CTXDIR" ] || CTXDIR="$(cat "$HOUSE/#.desktop/pchq_ctx_dir.txt" 2>/dev/null)"
+[ -n "$CTXDIR" ] && [ -f "$CTXDIR/state/ctx_overlay.on" ] || CTXDIR=""
 
 PICK="$ROOT/pieces/display/pick.txt"
 SX=0; SY=0; SZ=0; KIND=none; ID=""; TMPL=""; GLYPH=""
@@ -53,12 +64,132 @@ fi
 
 echo "$(date '+%H:%M:%S') open  kind=$KIND id=${ID:-.} cell=$SX,$SY,$SZ  $NOTE" >> "$LOG"
 
+# A numbered map event. Play mode fires its on-click page (action
+# button). Edit mode falls through to the context menu, whose Events
+# row opens the same package in events-hq.
+if [ "$KIND" = mapev ] && [ -n "$ID" ]; then
+    W="$ROOT/pieces/world_01/state.txt"
+    MAP=$(sed -n 's/^map_id=//p' "$W" | head -1)
+    DESK=$(sed -n 's/^desk_id=//p' "$W" | head -1)
+    PKG="$(bkd "$MAP")/$DESK/ev/$ID"
+    # Start and stop must run while play is off. Every other page
+    # still waits for play mode, same as the other entities.
+    VERB=""
+    [ -f "$PKG/verb.txt" ] && VERB=$(head -1 "$PKG/verb.txt")
+    if [ "$VERB" = start_game ] || [ "$VERB" = stop_game ] || [ "$VERB" = restart_game ] || [ "$VERB" = continue_game ]; then
+        sh "$CODE/ops/doom_event.sh" "$VERB" "$MAP" "$DESK"
+        echo "$(date '+%H:%M:%S') $VERB mapev $ID" >> "$LOG"
+        exit 0
+    fi
+    # Desk events.pdl is the cell-32 list. The ev/ package was built on
+    # the old grid and its verb often disagrees. Play the pdl command.
+    EVF="$(bkd "$MAP")/$DESK/events.pdl"
+    CMD=""
+    if [ -f "$EVF" ]; then
+        CMD=$(awk -v id="$ID" '
+            BEGIN { n=0 }
+            $1=="EVENT" {
+                n++
+                if (n == id+0) {
+                    for (i = 1; i <= NF; i++) {
+                        if ($i ~ /^cmds=/) { split($i, a, "="); print a[2]; exit }
+                    }
+                }
+            }
+        ' "$EVF")
+    fi
+    case "$CMD" in
+        start_standard|start_computer|start_player|start_king_pawn|start_endgame|stop_game|show_elo)
+            sh "$CODE/ops/chess_event.sh" "$CMD"
+            echo "$(date '+%H:%M:%S') chess $CMD mapev $ID" >> "$LOG"
+            exit 0
+            ;;
+    esac
+    if [ -n "$CMD" ] && grep -q '^mode=on' "$HOUSE/#.desktop/khtpm_play_mode.state.txt" 2>/dev/null; then
+        case "$CMD" in
+            select|land)
+                sh "$CODE/ops/chess_event.sh" "$CMD" "$DESK" "$ID"
+                echo "$(date '+%H:%M:%S') chess $CMD mapev $ID" >> "$LOG"
+                exit 0
+                ;;
+            change_hp|change_armor|nukage|change_ammo|change_items|start_battle|next_level|player_start)
+                sh "$CODE/ops/doom_event.sh" "$CMD"
+                case "$CMD" in
+                    player_start|next_level) ;;
+                    *) sh "$CODE/ops/doom_event.sh" kill_event "$DESK" "$ID" ;;
+                esac
+                echo "$(date '+%H:%M:%S') pdl $CMD mapev $ID" >> "$LOG"
+                exit 0
+                ;;
+        esac
+    fi
+    DP="$(bkd "$MAP")/deadpool.pdl"
+    if [ -f "$DP" ] && awk -F'|' -v desk="$DESK" -v id="$ID" '
+        { gsub(/^[ \t]+|[ \t]+$/, "", $2); gsub(/^[ \t]+|[ \t]+$/, "", $3) }
+        $2=="desk" { d=$3 }
+        $2=="ev" && $3==id && d==desk { hit=1 }
+        END { exit hit ? 0 : 1 }
+    ' "$DP"; then
+        echo "$(date '+%H:%M:%S') dead mapev $ID" >> "$LOG"
+        exit 0
+    fi
+    if grep -q '^mode=on' "$HOUSE/#.desktop/khtpm_play_mode.state.txt" 2>/dev/null; then
+        W="$ROOT/pieces/world_01/state.txt"
+        MAP=$(sed -n 's/^map_id=//p' "$W" | head -1)
+        DESK=$(sed -n 's/^desk_id=//p' "$W" | head -1)
+        PKG="$(bkd "$MAP")/$DESK/ev/$ID"
+        if [ -d "$PKG/event_pkg" ]; then
+            sh "$HOUSE/&.widgits/events-hq/ops/play_event.sh" "$PKG" "$HOUSE" on-click
+            echo "$(date '+%H:%M:%S') play mapev $ID" >> "$LOG"
+            exit 0
+        fi
+    fi
+fi
+
+# DESK ENTITIES GET THEIR OWN MENU, AUTOMATICALLY (2026-10-05, direct
+# instruction: cursword / the terumons / any page entity must have "the exact
+# same" context menu in pc-hq as on the desktop). The desk's rule
+# (khtpm_entity.c launch_khtpm_menu): if <entity dir>/menu.chtpm exists, open
+# THAT file with the shared khtpm_core_render at the click position. Do the
+# same here - no per-entity verb list, no copy of the menu: whatever the entity
+# defines (Move via Act, Chat, Play, Bookmarks, Events, Inventory, Cli-io, ...)
+# is what shows. A page row's path is <house>/xyzfs/users/*/home/livedesk/pals/<name>
+# (or #.desktop/entities/<name>), found here by name. pc-hq's own pieces
+# (hero_01, trees, chicken, voxels) have no such dir and keep the generated
+# menu below.
+DESK_MENU=""
+if [ -n "$ID" ]; then
+    for d in "$HOUSE"/xyzfs/users/*/home/livedesk/pals/"$ID" "$HOUSE/#.desktop/entities/$ID"; do
+        [ -f "$d/menu.chtpm" ] && { DESK_MENU="$d/menu.chtpm"; break; }
+    done
+fi
+if [ -n "$DESK_MENU" ]; then
+    PIDF="$ROOT/pieces/display/ctx_menu_desk.pid"
+    OLD=$(cat "$PIDF" 2>/dev/null)
+    case "$OLD" in ""|*[!0-9]*) ;; *) [ "$(cat /proc/$OLD/comm 2>/dev/null)" = khtpm_core_rend ] && kill "$OLD" 2>/dev/null ;; esac
+    # also drop a stale generated pc-hq menu, as the generated path does
+    for p in $(pgrep -f "khtpm_core_render.+x .*ctx-menu\.xhtpm" 2>/dev/null); do
+        [ "$(cat /proc/$p/comm 2>/dev/null)" = khtpm_core_rend ] && kill "$p" 2>/dev/null
+    done
+    if [ -n "${MENU_X:-}" ] && [ -n "${MENU_Y:-}" ]; then
+        setsid nohup "$BIN" "$HOUSE" "$DESK_MENU" "$MENU_X" "$MENU_Y" >/dev/null 2>&1 < /dev/null &
+    else
+        setsid nohup "$BIN" "$HOUSE" "$DESK_MENU" >/dev/null 2>&1 < /dev/null &
+    fi
+    echo $! > "$PIDF"
+    echo "$(date '+%H:%M:%S') desk menu  $DESK_MENU" >> "$LOG"
+    echo "pc_entity_ctx: desk entity menu up [$ID]  ->  $DESK_MENU"
+    exit 0
+fi
+
 case "$KIND" in
     none)          HEADER="nothing selected";        VERBS="EXIT" ;;
     air|"")        HEADER="nothing here @ $SX,$SY,$SZ"; VERBS="PLACE EXIT" ;;
-    hero)          HEADER="hero: ${ID:-hero_01}";     VERBS="INSPECT POSSESS EXIT" ;;
-    tree)          HEADER="tree: ${ID:-?}";           VERBS="INSPECT COPY PASTE DELETE TOENTITY EXIT" ;;
-    chicken|entity) HEADER="${KIND}: ${ID:-?}";       VERBS="INSPECT COPY PASTE DELETE EXIT" ;;
+    hero)          HEADER="hero: ${ID:-hero_01}";     VERBS="INSPECT POSSESS ACT STOP EVENTS INVENTORY DIR EXIT" ;;
+    tree)          HEADER="tree: ${ID:-?}";           VERBS="INSPECT COPY PASTE DELETE TOENTITY ACT STOP EVENTS INVENTORY DIR EXIT" ;;
+    chicken|entity) HEADER="${KIND}: ${ID:-?}";       VERBS="INSPECT COPY PASTE DELETE ACT STOP EVENTS INVENTORY DIR EXIT" ;;
+    xelector)      HEADER="xelector: ${ID:-xelector_01}"; VERBS="INSPECT DIR EXIT" ;;
+    mapev)         HEADER="event ${ID}"; VERBS="INSPECT COPY PASTE DELETE ACT STOP EVENTS INVENTORY DIR EXIT" ;;
     voxel)         HEADER="voxel '$GLYPH' @ $SX,$SY,$SZ"; VERBS="INSPECT COPY PASTE DELETE PLACE EXIT" ;;
     *)             HEADER="$KIND: ${ID:-?}";          VERBS="INSPECT EXIT" ;;
 esac
@@ -74,6 +205,24 @@ label_for() {
         DELETE) [ "$KIND" = voxel ] && echo "Mine (delete)" || echo "Delete" ;;
         PLACE) echo "Place..." ;; POSSESS) echo "Possess" ;;
         TOENTITY) echo "Convert to entity" ;; EXIT) echo "Exit" ;;
+        # REAL FIX 2026-09-30, direct instruction ("when i click theyre
+        # entity i expect to see same kind of context menu that the desk
+        # entities get, nothing different") - same three verbs a desk
+        # pal's meta.pdl already ships (Events (hq)/Inventory/Dir), only
+        # added to entity-like kinds above (hero/tree/chicken/entity),
+        # never voxel/air which have no real pieces/<id> dir.
+        EVENTS) echo "Events (hq)" ;; INVENTORY) echo "Inventory" ;;
+        # Map events have no pieces/<id>. Events (hq) opens the package
+        # the converter wrote under the desk. Play mode never gets here.
+        DIR) echo "Dir" ;;
+        # REAL, NEW 2026-09-29, direct instruction ("give it all the
+        # context options asa has... act and its sub options") - same
+        # real Play/Stop METHOD rows a desk pal's meta.pdl already has
+        # (asa/ava's own: Play runs <ent_dir>/event_pkg/pages/page_1/
+        # event.pal via prisc+x if it exists, else no-ops; Stop is a
+        # real, deliberate `void` stub house-wide - no pal actually
+        # implements a real Stop yet, this matches that exactly).
+        ACT) echo "Act" ;; STOP) echo "Stop" ;;
         *) echo "$1" ;;
     esac
 }
@@ -90,13 +239,60 @@ label_for() {
     [ -n "$NOTE" ] && printf '    <text label="%s" />\n' "$NOTE"
     for v in $VERBS; do
         [ "$v" = EXIT ] && continue
+        # REAL FIX 2026-09-29, direct live report ("act submenu doesn't
+        # open sub context menu like it does on desk") - a desk entity's
+        # own menu.chtpm wires Act straight to entity-cli/
+        # open_entity_act.sh as its action= (a real, synchronous UI
+        # launch the shared renderer's own dispatch_action() runs
+        # directly - see that file's own header: it opens a NEW
+        # khtpm_core_render window built from the entity's skills.pdl,
+        # e.g. "move/use/attack/back"). Every OTHER verb here goes
+        # through append.sh -> the game's own CTX_<VERB> inbox because
+        # it's a real game-state mutation pc_menu_input.c's tick loop
+        # must own - Act is not one of those, it's a pure UI launch, so
+        # routing it through that same async inbox could only ever run a
+        # background command, never pop a window. Same real distinction,
+        # not an inconsistency: STOP still routes through the inbox
+        # (kept a real, dispatchable game verb, matching asa/ava's own
+        # meta.pdl shape) even though it's a stub today.
+        if [ "$v" = EVENTS ] && [ "$KIND" = mapev ] && [ -n "$ID" ]; then
+            W="$ROOT/pieces/world_01/state.txt"
+            MAP=$(sed -n 's/^map_id=//p' "$W" | head -1)
+            DESK=$(sed -n 's/^desk_id=//p' "$W" | head -1)
+            PKG="$(bkd "$MAP")/$DESK/ev/$ID"
+            printf '    <item label="%s" action="sh %s/&.widgits/events-hq/button.sh %s %s"/>\n' \
+                "$(label_for "$v")" "$HOUSE" "$PKG" "$HOUSE"
+            continue
+        fi
+        if [ "$v" = ACT ]; then
+            ENT_DIR="$ROOT/pieces/${ID:-$KIND}"
+            mkdir -p "$ENT_DIR"
+            sh "$HOUSE/&.widgits/entity-cli/act_menu_row.sh" "$ENT_DIR" "$HOUSE" "$(label_for "$v")"
+            continue
+        fi
         printf '    <item label="%s" action="sh %s/append.sh %s %s %s %s %s %s %s %s"/>\n' \
             "$(label_for "$v")" "$PKG" "$v" "$SX" "$SY" "$SZ" "${ID:-_}" \
             "${KIND:-_}" "${GLYPH:-_}" "${TMPL:-_}"
     done
     printf '    <item label="Close" action="CLOSE"/>\n'
+    # Same cli_io field a desk entity's menu.chtpm embeds (action = the
+    # shared entity-cli commit script). cli.sh (below) supplies the entity
+    # dir the renderer cannot know: it passes this menu's own package dir.
+    # Entity-like kinds only - a bare voxel/air cell has no pieces/<id>.
+    [ -n "${ID:-}" ] && printf '    <cli_io id="cmd" target_id="cmd" label="Cli-io: " action="%s/cli.sh"/>\n' "$PKG"
     printf '  </page>\n</window>\n'
 } > "$PKG/ctx-menu.xhtpm"
+
+# argv from the renderer: package_dir house_root typed_text. Forwarded to the
+# SHARED entity_cli_commit.sh with the real entity dir as its target.
+if [ -n "${ID:-}" ]; then
+mkdir -p "$ROOT/pieces/$ID"
+cat > "$PKG/cli.sh" <<CLI
+#!/bin/sh
+exec sh "$HOUSE/&.widgits/entity-cli/ops/entity_cli_commit.sh" "$ROOT/pieces/$ID" "\$2" "\$3"
+CLI
+chmod +x "$PKG/cli.sh"
+fi
 
 cat > "$PKG/append.sh" <<APP
 #!/bin/sh
@@ -105,14 +301,29 @@ V="\$1"; X="\$2"; Y="\$3"; Z="\$4"; ID="\$5"; KIND="\$6"; GLYPH="\$7"; TMPL="\$8
 [ "\$V" != EXIT ] && printf 'CTX_%s %s %s %s %s %s %s %s\n' \
     "\$V" "\$X" "\$Y" "\$Z" "\${ID:-_}" "\${KIND:-_}" "\${GLYPH:-_}" "\${TMPL:-_}" >> "$INBOX"
 echo "\$(date '+%H:%M:%S') click \$V \$X,\$Y,\$Z \${ID} \${KIND}" >> "$LOG"
+[ -n "$CTXDIR" ] && printf 'ctx_visible=0\n' > "$CTXDIR/state/ctx.txt"
 for p in \$(pgrep -f "khtpm_core_render.+x .*ctx-menu\\.xhtpm" 2>/dev/null); do
     [ "\$(cat /proc/\$p/comm 2>/dev/null)" = khtpm_core_rend ] && kill "\$p" 2>/dev/null
 done
 APP
 chmod +x "$PKG/append.sh"
 
+if [ -n "$CTXDIR" ]; then
+    # publish into the board: the menu file (same markup the window would render), then the position + visible
+    cp "$PKG/ctx-menu.xhtpm" "$CTXDIR/state/ctx_menu.chtpm.tmp" && mv "$CTXDIR/state/ctx_menu.chtpm.tmp" "$CTXDIR/state/ctx_menu.chtpm"
+    printf 'ctx_visible=1\n' > "$CTXDIR/state/ctx.txt.tmp"
+    [ -n "${CTX_AT_X:-}" ] && printf 'ctx_x=%s\nctx_y=%s\n' "$CTX_AT_X" "${CTX_AT_Y:-0}" >> "$CTXDIR/state/ctx.txt.tmp"
+    mv "$CTXDIR/state/ctx.txt.tmp" "$CTXDIR/state/ctx.txt"
+    echo "$(date '+%H:%M:%S') overlay  [$HEADER] at ${CTX_AT_X:-center},${CTX_AT_Y:-}" >> "$LOG"
+    echo "pc_entity_ctx: in-board menu up [$HEADER]"
+    exit 0
+fi
 for p in $(pgrep -f "khtpm_core_render.+x .*ctx-menu\.xhtpm" 2>/dev/null); do
     [ "$(cat /proc/$p/comm 2>/dev/null)" = khtpm_core_rend ] && kill "$p" 2>/dev/null
 done
-setsid nohup "$BIN" "$HOUSE" "$PKG/ctx-menu.xhtpm" >/dev/null 2>&1 < /dev/null &
+if [ -n "${MENU_X:-}" ] && [ -n "${MENU_Y:-}" ]; then
+    setsid nohup "$BIN" "$HOUSE" "$PKG/ctx-menu.xhtpm" "$MENU_X" "$MENU_Y" >/dev/null 2>&1 < /dev/null &
+else
+    setsid nohup "$BIN" "$HOUSE" "$PKG/ctx-menu.xhtpm" >/dev/null 2>&1 < /dev/null &
+fi
 echo "pc_entity_ctx: menu up [$HEADER]  ->  $INBOX"

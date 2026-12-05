@@ -1543,6 +1543,130 @@ static void publish_cdda(void) {
     rename(tmp_path, g_state_path);
 }
 
+/* Walk up from the house root to #.NNEST_ASSETS/<sub>. */
+static int asset_sub(const char *sub, char *out, size_t outsz) {
+    char d[PATH_BUF];
+    snprintf(d, sizeof(d), "%s", g_house_root);
+    for (int i = 0; i < 8; i++) {
+        snprintf(out, outsz, "%s/#.NNEST_ASSETS/%s", d, sub);
+        if (access(out, F_OK) == 0) return 1;
+        char *s = strrchr(d, '/');
+        if (!s || s == d) break;
+        *s = 0;
+    }
+    out[0] = 0;
+    return 0;
+}
+
+static void read_active_pair(const char *stem, char *dir, size_t dsz, const char *dir0,
+                              char *tileset, size_t tsz, const char *ts0) {
+    snprintf(dir, dsz, "%s", dir0);
+    snprintf(tileset, tsz, "%s", ts0);
+    char p[PATH_BUF];
+    snprintf(p, sizeof(p), "%s/%s_active.txt", g_package_dir, stem);
+    FILE *af = fopen(p, "r");
+    if (!af) return;
+    char line[256];
+    while (fgets(line, sizeof(line), af)) {
+        char *eq = strchr(line, '='); if (!eq) continue;
+        *eq = 0; char *v = eq + 1;
+        size_t vn = strlen(v);
+        while (vn > 0 && (v[vn-1]=='\n'||v[vn-1]=='\r')) v[--vn]=0;
+        if (!strcmp(line, "dir") && v[0]) snprintf(dir, dsz, "%s", v);
+        else if (!strcmp(line, "tileset") && v[0]) snprintf(tileset, tsz, "%s", v);
+    }
+    fclose(af);
+}
+
+/* DF community packs are one CP437 sheet each. Slice the active sheet into sprite.csv cells. */
+static void publish_df(void) {
+    static const struct { const char *key; const char *rel; int tile; } packs[] = {
+        { "Spacefox", "Spacefox/data/art/Spacefox_16x16.png", 16 },
+        { "Phoebus",  "Phoebus/data/art/Phoebus_16x16.png", 16 },
+        { "GemSet",   "GemSet/data/art/gemset_map.png", 24 },
+        { "CLA",      "CLA/data/art/CLA.png", 18 },
+        { "Mayday",   "Mayday/data/art/mayday.png", 16 },
+    };
+    const int np = 5;
+    char root[PATH_BUF];
+    if (!asset_sub("df-tilesets", root, sizeof(root))) return;
+    char active[64], unused[64];
+    read_active_pair("df", active, sizeof(active), "Spacefox", unused, sizeof(unused), "sheet");
+    char opt_path[PATH_BUF], opt_tmp[PATH_BUF];
+    snprintf(opt_path, sizeof(opt_path), "%s/df_options.txt", g_package_dir);
+    snprintf(opt_tmp, sizeof(opt_tmp), "%s.tmp", opt_path);
+    FILE *opt = fopen(opt_tmp, "w");
+    if (!opt) return;
+    int found = 0;
+    for (int i = 0; i < np; i++) if (!strcmp(packs[i].key, active)) found = 1;
+    if (!found) snprintf(active, sizeof(active), "%s", packs[0].key);
+    fprintf(opt, "ACTIVE_DIR|%s\nACTIVE_TILESET|sheet\nACTIVE_CATEGORY|sheet\n", active);
+    for (int i = 0; i < np; i++) fprintf(opt, "DIR|%s|%s\n", packs[i].key, packs[i].key);
+    fprintf(opt, "TILESET|sheet|CP437 sheet\n");
+    fclose(opt);
+    rename(opt_tmp, opt_path);
+
+    const char *rel = packs[0].rel; int ts = 16;
+    for (int i = 0; i < np; i++) if (!strcmp(packs[i].key, active)) { rel = packs[i].rel; ts = packs[i].tile; }
+    char png[PATH_BUF];
+    snprintf(png, sizeof(png), "%s/%s", root, rel);
+    int w = 0, h = 0, ch = 0;
+    unsigned char *px = stbi_load(png, &w, &h, &ch, 4);
+    if (!px || w < ts || h < ts) { if (px) stbi_image_free(px); return; }
+    int cols = w / ts, rows = h / ts;
+    char tmp_path[PATH_BUF];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", g_state_path);
+    FILE *out = fopen(tmp_path, "w");
+    if (!out) { stbi_image_free(px); return; }
+    char sprite_root[PATH_BUF];
+    snprintf(sprite_root, sizeof(sprite_root), "%s/sprites/df/%s", g_package_dir, active);
+    int n = 0;
+    for (int r = 0; r < rows && n < 256; r++) for (int c = 0; c < cols && n < 256; c++) {
+        char label[32];
+        snprintf(label, sizeof(label), "%s %d", active, r * cols + c);
+        rmmv_emit_cell(out, &n, sprite_root, label, px, w, h, c * ts, r * ts, ts, ts);
+    }
+    fclose(out);
+    stbi_image_free(px);
+    rename(tmp_path, g_state_path);
+}
+
+/* Doom cells are pre-sliced sprite.csv dirs: sprites/doom/flats and sprites/doom/sprites. */
+static void publish_doom(void) {
+    char active[64], unused[64];
+    read_active_pair("doom", active, sizeof(active), "flats", unused, sizeof(unused), "freedoom");
+    if (strcmp(active, "flats") && strcmp(active, "sprites")) snprintf(active, sizeof(active), "flats");
+    char opt_path[PATH_BUF], opt_tmp[PATH_BUF];
+    snprintf(opt_path, sizeof(opt_path), "%s/doom_options.txt", g_package_dir);
+    snprintf(opt_tmp, sizeof(opt_tmp), "%s.tmp", opt_path);
+    FILE *opt = fopen(opt_tmp, "w");
+    if (!opt) return;
+    fprintf(opt, "ACTIVE_DIR|%s\nACTIVE_TILESET|freedoom\nACTIVE_CATEGORY|freedoom\n", active);
+    fprintf(opt, "DIR|flats|flats\nDIR|sprites|sprites\nTILESET|freedoom|Freedoom\n");
+    fclose(opt);
+    rename(opt_tmp, opt_path);
+
+    char sprite_root[PATH_BUF], tmp_path[PATH_BUF];
+    snprintf(sprite_root, sizeof(sprite_root), "%s/sprites/doom/%s", g_package_dir, active);
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", g_state_path);
+    FILE *out = fopen(tmp_path, "w");
+    if (!out) return;
+    for (int i = 1; i <= MAX_TILES; i++) {
+        char dir[PATH_BUF], csv[PATH_BUF], namef[PATH_BUF];
+        snprintf(dir, sizeof(dir), "%s/%03d", sprite_root, i);
+        snprintf(csv, sizeof(csv), "%s/sprite.csv", dir);
+        if (access(csv, F_OK) != 0) break;
+        char label[64];
+        snprintf(label, sizeof(label), "%s %03d", active, i);
+        snprintf(namef, sizeof(namef), "%s/name.txt", dir);
+        FILE *nf = fopen(namef, "r");
+        if (nf) { if (fgets(label, sizeof(label), nf)) { char *nl = strpbrk(label, "\r\n"); if (nl) *nl = 0; } fclose(nf); }
+        fprintf(out, "%s\t%s\t%s\n", label, label, dir);
+    }
+    fclose(out);
+    rename(tmp_path, g_state_path);
+}
+
 static int pdl_img_root_named(const char *pdl_name, char *out, size_t outsz) {
     char pdl[PATH_BUF];
     asset_source_pdl_path(g_house_root, pdl_name, pdl, sizeof(pdl));
@@ -1593,8 +1717,15 @@ static void read_active_kv(const char *stem, char *dir, size_t dsz, char *set, s
     fclose(af);
 }
 
-static void publish_grid_from_png(const char *png, int force_tw, int force_th, int ohr_scale,
-                                  const char *sprite_root, FILE *out) {
+/* glyph_override (2026-09-22, my-palettes real-thumbnails scoped fix):
+ * when non-NULL AND the crop resolves to exactly one tile (cols==1 &&
+ * rows==1 - the "whole image is one swatch" case, e.g. an individually
+ * imported terumon sprite), use it verbatim as the emitted glyph
+ * instead of the generic "<row>_<col>" naming every other caller of
+ * this function relies on. NULL for every existing caller (rmmv/
+ * tiled/ohr) - zero behavior change for them. */
+static void publish_grid_from_png_named(const char *png, int force_tw, int force_th, int ohr_scale,
+                                  const char *sprite_root, FILE *out, const char *glyph_override) {
     int w, h, ch;
     unsigned char *px = stbi_load(png, &w, &h, &ch, 4);
     if (!px) return;
@@ -1652,12 +1783,20 @@ static void publish_grid_from_png(const char *png, int force_tw, int force_th, i
                 }
             }
             char lab[64];
-            snprintf(lab, sizeof(lab), "%d_%d", r, c);
+            if (glyph_override && cols == 1 && rows == 1)
+                snprintf(lab, sizeof(lab), "%s", glyph_override);
+            else
+                snprintf(lab, sizeof(lab), "%d_%d", r, c);
             fprintf(out, "%s\t%s\t%s\n", lab, lab, dir);
         }
     }
     if (scaled) free(scaled);
     stbi_image_free(px);
+}
+
+static void publish_grid_from_png(const char *png, int force_tw, int force_th, int ohr_scale,
+                                  const char *sprite_root, FILE *out) {
+    publish_grid_from_png_named(png, force_tw, force_th, ohr_scale, sprite_root, out, NULL);
 }
 
 static int png_or_bmp(const char *name) {
@@ -1844,14 +1983,14 @@ static void mypal_maybe_import(void) {
 static void publish_mypal(void) {
     mypal_maybe_import();
     char lib[PATH_BUF];
-    snprintf(lib, sizeof(lib), "%s/my-library", g_package_dir);
+    snprintf(lib, sizeof(lib), "%s/%s", g_package_dir, strcmp(g_category, "my-pals") == 0 ? "my-pals" : "my-library");
     char mk[PATH_BUF * 2];
     snprintf(mk, sizeof(mk), "mkdir -p '%s'", lib);
     int ign = system(mk); (void)ign;
     char active_dir[64], active_set[64];
-    read_active_kv("my-palettes", active_dir, sizeof(active_dir), active_set, sizeof(active_set), "", "");
+    read_active_kv(g_category, active_dir, sizeof(active_dir), active_set, sizeof(active_set), "", "");
     char opt_path[PATH_BUF], opt_tmp[PATH_BUF];
-    snprintf(opt_path, sizeof(opt_path), "%s/my-palettes_options.txt", g_package_dir);
+    snprintf(opt_path, sizeof(opt_path), "%s/%s_options.txt", g_package_dir, g_category);
     snprintf(opt_tmp, sizeof(opt_tmp), "%s.tmp", opt_path);
     FILE *opt = fopen(opt_tmp, "w");
     if (!opt) return;
@@ -1899,20 +2038,57 @@ static void publish_mypal(void) {
     snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", g_state_path);
     FILE *out = fopen(tmp_path, "w");
     if (!out) return;
-    char png[PATH_BUF] = "", try[PATH_BUF];
+    /* REAL, NEW 2026-09-22 (direct instruction: real thumbnail images
+     * per swatch, dense grid like RPG Maker Tiles - scoped to
+     * my-palettes only). Personal imports are individually-imported
+     * whole sprites (e.g. one teru_XX_color.png per file), NOT a
+     * tile-sheet to crop like rmmv/tiled - so every real image file in
+     * the active folder is its own swatch tile (glyph = its own stem,
+     * via publish_grid_from_png_named's glyph_override), not just the
+     * single "active_set" one. This replaces the old one-PNG-at-a-time
+     * model that left every other imported file as a bare-text
+     * TILESET chooser row and only the picked one as an image (the
+     * real bug behind the "bare text row" report) - reuses the exact
+     * same real crop/sprite.csv/hq_sprite() blit path rmmv already
+     * uses, just called once per file instead of once per grid. */
     const char *exts[] = { ".png", ".bmp", ".jpg", NULL };
-    for (int i = 0; exts[i]; i++) {
-        snprintf(try, sizeof(try), "%s/%s%s", folder, active_set, exts[i]);
-        if (access(try, R_OK) == 0) { snprintf(png, sizeof(png), "%s", try); break; }
+    for (int i = 0; i < ns; i++) {
+        char png[PATH_BUF] = "", try[PATH_BUF];
+        for (int e = 0; exts[e]; e++) {
+            snprintf(try, sizeof(try), "%s/%s%s", folder, sets[i], exts[e]);
+            if (access(try, R_OK) == 0) { snprintf(png, sizeof(png), "%s", try); break; }
+        }
+        if (!png[0]) continue;
+        char sprite_root[PATH_BUF];
+        snprintf(sprite_root, sizeof(sprite_root), "%s/sprites/mypal/%s/%s", g_package_dir, active_dir, sets[i]);
+        publish_grid_from_png_named(png, 24, 24, 0, sprite_root, out, sets[i]);
     }
-    char sprite_root[PATH_BUF];
-    snprintf(sprite_root, sizeof(sprite_root), "%s/sprites/mypal/%s/%s", g_package_dir, active_dir, active_set);
-    if (png[0]) publish_grid_from_png(png, 0, 0, 0, sprite_root, out);
     fclose(out);
     rename(tmp_path, g_state_path);
 }
 
+/* Harness tab: one row per level generator and its pal. No sprite sheet. */
+static void publish_harness(void) {
+    char opt_path[PATH_BUF], st_path[PATH_BUF];
+    snprintf(opt_path, sizeof(opt_path), "%s/harness_options.txt", g_package_dir);
+    snprintf(st_path, sizeof(st_path), "%s.tmp", g_state_path);
+    FILE *opt = fopen(opt_path, "w");
+    if (opt) {
+        fprintf(opt, "ACTIVE_DIR|centroid\nACTIVE_TILESET|centroid\nACTIVE_CATEGORY|centroid\nDIR|centroid|Centroid\n");
+        fclose(opt);
+    }
+    FILE *out = fopen(st_path, "w");
+    if (!out) return;
+    const char *rows[] = {
+        "centroid_parts_op", "centroid_book.pal", "centroid_test.pal", "centroid.parts.pdl", NULL
+    };
+    for (int i = 0; rows[i]; i++) fprintf(out, "%s\t%s\t\n", rows[i], rows[i]);
+    fclose(out);
+    rename(st_path, g_state_path);
+}
+
 static void publish(void) {
+    if (strcmp(g_category, "harness") == 0) { publish_harness(); return; }
     if (strcmp(g_category, "debug") == 0) { publish_debug(); return; }
     struct stat st;
     if (strcmp(g_category, "rmmv") == 0) {
@@ -2006,8 +2182,27 @@ static void publish(void) {
         publish_cdda();
         return;
     }
+    if (strcmp(g_category, "df") == 0 || strcmp(g_category, "doom") == 0) {
+        static char s_last[256] = "";
+        char active_path[PATH_BUF];
+        snprintf(active_path, sizeof(active_path), "%s/%s_active.txt", g_package_dir, g_category);
+        char active_content[256] = "";
+        FILE *af_check = fopen(active_path, "r");
+        if (af_check) {
+            size_t n = fread(active_content, 1, sizeof(active_content) - 1, af_check);
+            active_content[n] = '\0';
+            fclose(af_check);
+        }
+        int changed = strcmp(active_content, s_last) != 0;
+        snprintf(s_last, sizeof(s_last), "%s", active_content);
+        if (!changed && g_source_mtime != 0) return;
+        g_source_mtime = 1;
+        if (!strcmp(g_category, "df")) publish_df();
+        else publish_doom();
+        return;
+    }
     if (strcmp(g_category, "tiled") == 0 || strcmp(g_category, "ohrrpgce") == 0
-        || strcmp(g_category, "my-palettes") == 0) {
+        || strcmp(g_category, "my-palettes") == 0 || strcmp(g_category, "my-pals") == 0) {
         static char s_last_atlas[256] = "";
         char active_path[PATH_BUF];
         snprintf(active_path, sizeof(active_path), "%s/%s_active.txt", g_package_dir, g_category);
@@ -2020,7 +2215,7 @@ static void publish(void) {
         }
         int changed = strcmp(active_content, s_last_atlas) != 0;
         snprintf(s_last_atlas, sizeof(s_last_atlas), "%s", active_content);
-        if (!changed && g_source_mtime != 0 && strcmp(g_category, "my-palettes") != 0) return;
+        if (!changed && g_source_mtime != 0 && strcmp(g_category, "my-palettes") != 0 && strcmp(g_category, "my-pals") != 0) return;
         g_source_mtime = 1;
         if (!strcmp(g_category, "tiled")) publish_tiled();
         else if (!strcmp(g_category, "ohrrpgce")) publish_ohr();
@@ -2061,7 +2256,8 @@ int main(int argc, char **argv) {
     if (strcmp(g_category, "elements") == 0) {
         snprintf(g_source_path, sizeof(g_source_path), "%s/#.ref/menu/palletes/chemistry_tiles_expanded🏆.csv", g_house_root);
     } else if (strcmp(g_category, "rmmv") == 0 || strcmp(g_category, "piececraft") == 0 || strcmp(g_category, "cdda") == 0
-            || strcmp(g_category, "tiled") == 0 || strcmp(g_category, "ohrrpgce") == 0 || strcmp(g_category, "my-palettes") == 0) {
+            || strcmp(g_category, "df") == 0 || strcmp(g_category, "doom") == 0
+            || strcmp(g_category, "tiled") == 0 || strcmp(g_category, "ohrrpgce") == 0 || strcmp(g_category, "my-palettes") == 0 || strcmp(g_category, "my-pals") == 0 || strcmp(g_category, "harness") == 0) {
         g_source_path[0] = '\0';
     } else if (strcmp(g_category, "emojis") == 0) {
         char pdl[PATH_BUF];
@@ -2099,7 +2295,7 @@ int main(int argc, char **argv) {
         /* rmmv tab/chooser clicks must land on press 1. 1s sleep made
          * A/B/C and Dungeon/Inside need 2-3 presses (live). Other
          * palettes still 1s. */
-        usleep(strcmp(g_category, "debug") == 0 ? 300000 : (strcmp(g_category, "rmmv") == 0 || strcmp(g_category, "piececraft") == 0 || strcmp(g_category, "cdda") == 0 || strcmp(g_category, "emojis") == 0 || strcmp(g_category, "tiled") == 0 || strcmp(g_category, "ohrrpgce") == 0 || strcmp(g_category, "my-palettes") == 0) ? 100000 : 1000000);
+        usleep(strcmp(g_category, "debug") == 0 ? 300000 : (strcmp(g_category, "rmmv") == 0 || strcmp(g_category, "piececraft") == 0 || strcmp(g_category, "cdda") == 0 || strcmp(g_category, "df") == 0 || strcmp(g_category, "doom") == 0 || strcmp(g_category, "emojis") == 0 || strcmp(g_category, "tiled") == 0 || strcmp(g_category, "ohrrpgce") == 0 || strcmp(g_category, "my-palettes") == 0 || strcmp(g_category, "my-pals") == 0) ? 100000 : 1000000);
     }
     return 0;
 }

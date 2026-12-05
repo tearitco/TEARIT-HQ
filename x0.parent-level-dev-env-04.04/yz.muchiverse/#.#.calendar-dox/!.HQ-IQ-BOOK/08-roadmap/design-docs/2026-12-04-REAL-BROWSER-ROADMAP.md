@@ -1,0 +1,226 @@
+# REAL BROWSER ROADMAP (2026-12-04)
+
+House copy. Status: planning doc (no code claims beyond cited evidence).
+
+## 0. Why this exists
+
+The owner asked for a "completely real browser". This roadmap defines what that means in measurable tiers, what is already real, and what is still missing. It does not replace the existing browser docs; it orders them into one execution plan.
+
+Primary references (read before changing scope):
+- `08-roadmap/design-docs/2026-10-11-BROWSER-GAP-ASSESSMENT-AND-KPI-PLAN.md` (gap/KPI source of truth, G1/G2 history)
+- `08-roadmap/2026-10-18-BROWSER-BURNDOWN.md` (scored KPI board)
+- `08-roadmap/2026-10-18-BROWSER-LANE-HANDOFF.md` (lane handoff / next slices)
+- `08-roadmap/2026-10-20-CHROME-REPLACEMENT-SIZING.md` (Chrome-replacement rungs R1-R4)
+- `08-roadmap/NETWORK-BROWSER-RENDER-ROADMAP-2026-10-05.md` (original definition of done)
+- `08-roadmap/design-docs/2026-12-02-CF-PEXELS-CHALLENGE-TRACE.md` (CF/chrome-worker trace, rollout evidence)
+
+## 1. Baseline (evidence, 2026-12-04)
+
+| Area | Evidence | Status |
+|---|---|---|
+| K1/K2 full browser suite | `nb_all_tests.sh` verdict `ALL TESTS PASS` (`/tmp/nb_all_tests5.out`) | PASS |
+| K3 live interaction gate | `nb_milestone_gate.sh`: `field commit` PASS, `submit navigates` PASS; clipboard step SKIP in prior run because `/tmp/clipget` missing | PASS with one environmental skip |
+| Clipboard tool blocker | `/tmp/clipget` wrapper added to `tests/xclipget.py` (local env fix) | unblocked for tool discovery; end-to-end clipboard gate still needs a clean browser state |
+| DOM/JS host fixes landed this session | `b1ff39fc0` case-sensitive named HTML entities; `1591ce6f6` broken prelude string fixed (restored full prelude/`atob`); `88d98d758` no duplicate idle render after tick arm | committed on `opencode` (unpushed) |
+| G1/G2 core | gap plan marks G1 complete and G2.1/G2.2 closed (2026-10-14/17) | closed historically; keep regression gates green |
+| CF managed-challenge path | chrome worker (Puppeteer+Chromium) passes CF on Pexels trace; QuickJS does not | opt-in path exists, not default |
+| Default runtime | QuickJS worker remains default; chrome worker explicit/auto+allowlist | by design (see rollout evidence) |
+| YouTube watch (live, 2026-12-04) | scratch manager loaded `https://www.youtube.com/watch?v=jNQXAC9IVRw` (ready): title `Me at the zoo`, main `VIDEO` row + sprite + ffplay action, related thumbnail `IMG` sprite rows (`m1`..`m23`), text/metadata rows. Evidence: `/tmp/nb_yt/house/#.desktop/network-browser-hq_ui.txt` + `page.state.txt` | projected/parsed, **NOT** visually verified as "same as regular browser in window" |
+
+This baseline is "real browser engine progress", not "Chrome replacement".
+
+## 2. Definition of "completely real browser"
+
+**Real goal (owner, 2026-12-04):** a page must show **in the NB window the same as a regular browser** (visible/rendered result the user sees), not merely "loaded" in page.state/projection/UI text rows. Projection/row evidence is useful for debugging, but it is not the acceptance criterion; the acceptance criterion is the rendered window.
+
+Use tiers. A tier is only claimed when its gate artifact exists.
+
+### Tier A - Real readable/interactive browser (current target to keep green)
+A human can browse normal content sites, read, click, type, navigate, scroll, select/copy, and use basic forms without leaving the window.
+- Gate: `nb_all_tests.sh` PASS + `nb_milestone_gate.sh` K3 PASS (no SKIP for required steps on a prepared machine).
+
+### Tier B - Real everyday browser
+Tier A plus: images, downloads, history/session basics, stable redirects/cookies, common layouts (flex/grid/media/cascade) good enough for top sites, and playable media for common cases.
+- Gate: KPI rows in burndown for media/images/video/download/session + site smoke pack.
+
+### Tier C - Real web-app browser
+Tier B plus: modern JS app behavior is reliable (timers/rAF/events/storage/fetch/CORS/WS as needed), SPA routing, auth flows, uploads, clipboard, richer input.
+- Gate: app-flow smoke pack (login, search, SPA nav, upload, playback) with recorded evidence.
+
+### Tier D - Chrome-replacement (owner target, long tail)
+Tier C plus the R1-R4 backlog in `2026-10-20-CHROME-REPLACEMENT-SIZING.md` (process model, hardened network stack, full CSS/layout, full JS/Web APIs, media pipeline, DevTools, extensions as needed).
+- Gate: explicit replacement checklist, not "feels close".
+
+"Completely real browser" for day-to-day use means Tier B/C, not instant Tier D parity.
+
+## 3. Non-negotiable rules
+
+- One KPI at a time, red-before-green, evidence before claim (`AGENTS.md` Verification).
+- No "fixed/done" without fresh build + fresh run + artifact.
+- No Python harnesses/tools in repo; use C ops + pal/case harnesses + existing shell test scripts.
+- Chrome worker remains opt-in unless owner decides rollout default; QuickJS remains default.
+- Browser-owned chrome path requires Node + Puppeteer + system Chromium/Chrome (documented in CF trace).
+- Do not hit external sites in automated tests unless explicitly required and owner-approved; prefer local fixtures/localhost.
+- Every runtime writer has a cap/guard (house rule).
+
+## 4. Workstreams (what "real" actually needs)
+
+### W1. Correctness and stability (always on)
+- Keep `nb_all_tests.sh` green.
+- Keep K3 gate green on a prepared machine (build/provide clipget deterministically).
+- Fix regressions before new surface area.
+
+### W2. Page rendering completeness
+- Finish layout correctness gaps already tracked (G2.3+ flex/grid/positioning/stacking, G2.5 broader media, G2.6 cascade completeness).
+- Text shaping, fonts, inline/block edge cases, form controls.
+
+### W3. Media (images/video/audio)
+- Images: deterministic URL resolve/fetch/decode/sprite/cache/display; file:// and http(s); sizing/alt/fallback; lazy-load triggers.
+- Video: real playback path (not just row metadata) for common MP4/HLS cases where feasible; controls, seek, mute, poster, cleanup.
+- Audio: basic playback/controls.
+
+### W4. JS/Web platform
+- Keep G1 invariants green (timers, rAF, push, focus safety, SPA click-through).
+- Add missing APIs by site-driven need (storage, fetch/XHR edges, CORS behavior, history, clipboard, modules, workers as required).
+- Service worker/offline only as explicitly scoped (high cost).
+
+### W5. Network/security/downloads
+- Cookies/redirects/cache correctness.
+- Downloads (already partly present) hardened with tests.
+- TLS/cert UX, mixed content, permissions prompts.
+- CF/anti-bot: keep evidence-based; do not claim universal bypass.
+
+### W6. UX/browser chrome
+- Tabs/session restore, history, bookmarks, find, print, view-source/devtools-lite.
+- Clear error pages and loading/progress states.
+- Keyboard/mouse parity for normal browsing.
+
+## 5. Ordered roadmap
+
+### Phase 0 - Gate hygiene (now, 1-2 slices)
+Goal: make "green" unambiguous.
+- Make clipget deterministic for K3 (document/build path or checked-in C op; avoid ad hoc /tmp only).
+- Add a single "browser gate" note/script doc that records: K1/K2 verdict line + K3 output + artifact path.
+- Keep all-tests green after every slice.
+Exit: K3 has no SKIP on prepared machine.
+
+### Phase 1 - Images real (first visible "real browser" gap)
+Goal: common pages show images **in the rendered NB window** (same visible outcome as a regular browser for the supported case), not just as rows.
+- KPI IMG1: local fixture page with `<img src>` (png/jpg/svg/static) renders pixels in browser window; red-before-green harness.
+- KPI IMG2: remote http(s) image fixture (localhost server) renders with correct size/alt fallback.
+- KPI IMG3: file:// image resolves.
+- KPI IMG4: broken image shows deterministic fallback (no crash/hang).
+Evidence: screenshots/frame dumps + harness case. **A passing projection/row test is not enough for this phase's real goal.**
+
+### Phase 2 - Layout/CSS for mainstream sites
+Goal: top content sites look structurally right.
+- G2.3 flex row/column closure (per gap plan next slice).
+- G2.4 grid minimum.
+- G2.5 media query breadth needed by real sites.
+- G2.6 cascade/selector completeness.
+- Form controls and overflow/positioning basics.
+Exit: targeted site smoke pack (local snapshots) passes visual/structure assertions.
+
+### Phase 3 - Media playback real
+Goal: common video/audio plays.
+- KPI VID1: local MP4 plays (poster, play/pause, ended) via existing video pipeline.
+- KPI VID2: seek + mute/volume + cleanup (no orphan process, capped temp files).
+- KPI VID3: common web embed path (progressive download) for a local fixture.
+- KPI AUD1: basic audio playback.
+Exit: no orphan ffplay/pump processes; CPU/FD caps respected.
+
+### Phase 4 - Web-app reliability
+Goal: everyday web apps usable.
+- SPA routing/history/popstate/hash.
+- storage/indexedDB minimum (as needed).
+- clipboard end-to-end.
+- uploads/downloads/forms/auth cookies.
+- websocket/SSE only where required by selected app targets.
+Exit: defined app-flow smoke pack passes.
+
+### Phase 5 - Chrome-replacement rungs
+Goal: owner can replace Chrome for scoped workflows, then broaden.
+- Follow `2026-10-20-CHROME-REPLACEMENT-SIZING.md` R1-R4.
+- Pick explicit target workflows (docs, mail, video, banking) and gate each.
+- Only claim replacement for workflows with passing evidence.
+
+## 6. Site smoke pack (practical definition)
+
+Maintain a small, versioned smoke pack (local fixtures + a few owner-approved live checks):
+- Static article/content page
+- Form/login-like local fixture
+- SPA-like local fixture (timer + route + fetch)
+- Image-heavy local fixture
+- Video local fixture
+- One real content site (owner-approved)
+- One real JS-heavy site (owner-approved)
+
+For each: record URL/fixture, expected behavior, artifact path, pass/fail.
+
+## 7. Immediate next slices (recommended)
+
+1. **Gate hygiene:** make K3 clipboard step deterministic (build/install clipget in a known path or change test to use `tests/xclipget.py` when binary missing) and rerun milestone gate.
+2. **IMG1 harness:** local fixture + red test proving current image render behavior.
+3. **IMG1 implementation:** smallest end-to-end image display path for local/static images.
+4. **Flex G2.3:** continue existing gap-plan sequence.
+
+## 8. Exit criteria for calling it "real"
+
+Can claim "real browser" (Tier B/C) only when:
+- K1/K2 all-tests PASS.
+- K3 PASS with no skips on prepared machine.
+- IMG1-IMG4 PASS.
+- VID1-V2 PASS (or explicitly deferred with owner decision).
+- Layout smoke pack passes for chosen target sites.
+- No orphan process / no unbounded runtime file growth / CPU guard quiet under normal browsing.
+
+Anything beyond that is Chrome-replacement work and must be tracked against R1-R4, not implied.
+
+## 8. Named real-site target (owner, 2026-12-04)
+
+- Real goal: pages such as YouTube must **show in the NB window the same as a regular browser** (visible rendered outcome). Projection/page.state/UI-row evidence is debugging evidence only.
+- 2026-12-04 live probe (scratch manager, explicit user request): `https://www.youtube.com/watch?v=jNQXAC9IVRw` loaded ready; page.state/UI showed title `Me at the zoo`, main `VIDEO` row + sprite + ffplay action, and related thumbnail `IMG` sprite rows (`m1`..`m23`), plus metadata/text. This proves fetch/parse/projection, **not** visual in-window parity.
+- 2026-12-04 live NB window frame dump (pid 583098, running browser): window renders as structured text/list projection (controls + extracted rows + console), not regular-browser visual layout/pixels. This confirms the gap: "same as regular browser in window" is unmet. Visual PNG proof: `/tmp/entity-menu-frame.png` (copy `/tmp/nb_window.png`, captured 2026-12-04).
+- Next proof required for YouTube: rendered NB window screenshot/frame dump showing the watch page content visibly (video/thumbnail/text layout) comparable to a regular browser for the supported subset.
+
+## 9. Progress (2026-12-05, opencode)
+
+### A. Browser-owned chrome screenshot path (toward visual parity)
+
+- Added `SHOT` command to `ops/nb_js_worker_chrome.mjs` (Puppeteer `page.screenshot`) and manager wiring to request `SHOT` after a browser-owned chrome load succeeds.
+- Fixed a blocking bug: live LOAD branch emitted `RENDER` then waited on post-render `title()`/cookies work, so manager never received `STATUS` (and SHOT never ran). Fix: send `STATUS ok` immediately after `emitRender()`, then do title fetch with a short timeout (`10058ad06`).
+- `network_browser_manager.c`: retry `poll/read` on `EINTR` in `worker_recv_line_to()` (`10058ad06`).
+- On browser-owned chrome load, manager injects screenshot as **top `IMG` row** in RENDER rows (after URL/TITLE) so it is main page content, not just a media thumbnail (`e2a325ddf`).
+- Periodic refresh: every ~10s in browser-worker mode, re-SHOT, copy updated PNG over the existing browser-render sprite, and refresh projection (`99a9fa628`).
+
+Evidence (controlled scratch, not live desktop):
+- `NB_JS_WORKER=.../nb_js_worker_chrome.+x`, local page `http://127.0.0.1:18765/shot2.html` => `[browser-worker] ok ...`, RENDER+STATUS+SHOT STATUS observed, `/tmp/nb_chrome_shot.png` created.
+- `page.state` top rows: `URL|...shot2.html` then `IMG|.../nb_sprites/m0|browser-render` before TEXT rows.
+- In-window PNG proof: scratch renderer dumped `/tmp/entity-menu-frame.png` (76963 bytes, 2026-12-05), copied to `/tmp/nb_window_browser_render.png`, showing the injected browser-render screenshot as main NB page content. Dump triggered via existing renderer relay code `206` (`KEY_PRESSED: 206`); scratch house needed `&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x` present.
+
+Gap (real goal still unmet): this is a chrome-rendered screenshot injected/refreshed as NB content (visual snapshot). It is not a native interactive DOM/layout engine inside NB, and not yet proven on YouTube in-window.
+
+### B. Video pipeline proof
+
+- `ffmpeg` installed (user-authorized sudo) so NB video ops can run.
+- Test video created with ffmpeg (`/tmp/test.mp4`, 2s, red/blue, 8fps). `nb_video_player` extracted frames (`frame_0001.png`..`frame_0018.png`) and wrote `current_frame.png`/`video.playback`.
+- `nb_media_to_sprite` converted extracted frame to sprite; `nb_video_pump` updated sprite from `current_frame.png`.
+- Local `<video ... poster=...>` parse/render proof (scratch manager, normal path): `page.state` contained `VIDEO|.../nb_sprites/m0|file:///tmp/nope.mp4|video`.
+- Not proven: real in-window playback/frame advance (renderer dump unstable in scratch video attempt; no live-window video capture).
+
+### C. Commits (this session)
+
+- `9b709bb75` nb: raise browser worker LOAD wall timeout to 45s
+- `10058ad06` nb: fix chrome SHOT path hanging after RENDER
+- `e2a325ddf` nb: show chrome screenshot as top page image
+- `99a9fa628` nb: periodically refresh browser-owned chrome screenshot
+
+Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`, `e7939a7e4`, `17c27c26e`, `29c4fcc72`, `8ed85a9d6`, `4f817fed9`, `2dc8f53ad`, `9a9d28810`, `328df88f4`, `9f74cc89f`, `159fa81fa`, `b6b5d6fb2`, `bc63510f8`, `6fea52992`, `7646e633e`, `5ccf8b46e`, `ccafd2c5e`, `08dcae048`, `9e7c64fb3`, `fc451a53d` (see git log).
+
+### D. Next slices
+
+1. Prove chrome-shot in-window on a real target (YouTube watch page) with captured NB window PNG and compare to regular browser.
+2. Make shot view live/useful (refresh only when tab active; avoid stale `/tmp/nb_chrome_shot.png` collisions across tabs; consider per-tab shot path).
+3. Add a harness case for chrome SHOT protocol (framed SHOT -> STATUS ok + file exists) with a local fixture; keep it opt-in (needs node/puppeteer/chrome).
+4. Video: in-window playback proof with real ffmpeg fixture and pump/player running; confirm no orphan processes and bounded temp files.
+5. Continue W2/W4 for real-page parity (layout/JS gaps) once visual proof path is stable.

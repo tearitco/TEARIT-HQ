@@ -27,11 +27,13 @@
  * Self-contained, no shared headers. Usage: bv_dispatch.+x (no args).
  */
 #define _GNU_SOURCE
+#include "bv_move_range.c"   /* shared Move range finder + animation helpers */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <signal.h>
 #include <fcntl.h>
@@ -78,6 +80,23 @@ static void resolve_root(void) {
 
 static void pj(char *dst, size_t sz, const char *rel) {
     snprintf(dst, sz, "%s/%s", project_root, rel);
+}
+/* D155: the engine is respawned by this dispatcher while the board window is open (loop_guard no longer ends the loop on a crash). A broken engine (bad binary, no GPU) would be started on every tick, so a spawn is allowed at most once per ENGINE_SPAWN_GAP_MS; the stamp is a monotonic-ms file in the session (one small file, rewritten). */
+#define ENGINE_SPAWN_GAP_MS 5000
+/* D155: is the resident engine expected (the session has .gpu_enabled), missing (no live pid in .gpu_render.pid) and a respawn due (the 5 s gap since the last attempt has passed)? Read-only: it stamps nothing; engine_spawn_allowed() below does at the spawn site. Lets the tick respawn a dead engine in a window that nobody is touching, without a render every tick while it stays down. */
+static int engine_respawn_due(void) {
+    char gf[4400], gp[4400], sp[4400]; pj(gf, sizeof gf, "pieces/display/.gpu_enabled"); pj(gp, sizeof gp, "pieces/display/.gpu_render.pid"); pj(sp, sizeof sp, "pieces/display/.engine_spawn_ms");
+    if (access(gf, F_OK) != 0) return 0;
+    long pid = 0; FILE *pf = fopen(gp, "r"); if (pf) { if (fscanf(pf, "%ld", &pid) != 1) pid = 0; fclose(pf); }
+    if (pid > 0 && kill((pid_t)pid, 0) == 0) return 0;
+    long long last = 0, now = mono_ms(); FILE *f = fopen(sp, "r"); if (f) { if (fscanf(f, "%lld", &last) != 1) last = 0; fclose(f); }
+    return !(last > 0 && now >= last && now - last < ENGINE_SPAWN_GAP_MS);
+}
+static int engine_spawn_allowed(void) {
+    char sp[4400]; pj(sp, sizeof sp, "pieces/display/.engine_spawn_ms"); long long last = 0, now = mono_ms(); FILE *f = fopen(sp, "r");
+    if (f) { if (fscanf(f, "%lld", &last) != 1) last = 0; fclose(f); }
+    if (last > 0 && now >= last && now - last < ENGINE_SPAWN_GAP_MS) return 0;
+    f = fopen(sp, "w"); if (f) { fprintf(f, "%lld\n", now); fclose(f); } return 1;
 }
 
 /* fork+exec a board-viewer op with an argv vector, wait for it.
@@ -182,6 +201,12 @@ int main(void) {
      * keybinds.pdl: `OPT | multipress_compensator | 0` disables it.
      * Default on. Cheap to re-read every tick. */
     int compensator = 1;
+    int pause_on_minimize = 0;
+    /* Drop tuning (keybinds.pdl OPT rows, defaults = the old #defines):
+     * stale = clamp(factor x last 3D render ms, floor, ceil); a same-arrow
+     * run is capped at arrow_cap moves per tick. */
+    int stale_factor = 2, stale_floor = RELAY_STALE_FLOOR_MS, stale_ceil = RELAY_STALE_CEIL_MS;
+    int arrow_cap = BVD_ARROW_RUN_CAP;
     {
         char froot[PATH_BUF] = "";
         read_state_str("focused_project_root", froot, sizeof(froot));
@@ -189,8 +214,32 @@ int main(void) {
             char kbp[PATH_BUF];
             snprintf(kbp, sizeof(kbp), "%s/pieces/system/keybinds.pdl", froot);
             compensator = read_pdl_opt(kbp, "multipress_compensator", 1);
+            pause_on_minimize = read_pdl_opt(kbp, "minimize_pauses_game", 0);
+            stale_factor = read_pdl_opt(kbp, "dispatch_stale_factor", stale_factor);
+            stale_floor  = read_pdl_opt(kbp, "dispatch_stale_floor_ms", stale_floor);
+            stale_ceil   = read_pdl_opt(kbp, "dispatch_stale_ceil_ms", stale_ceil);
+            arrow_cap    = read_pdl_opt(kbp, "dispatch_arrow_run_cap", arrow_cap);
+            if (stale_factor < 1) stale_factor = 1;
+            if (stale_floor < 0) stale_floor = 0;
+            if (stale_ceil < stale_floor) stale_ceil = stale_floor;
+            if (arrow_cap < 1) arrow_cap = 1;
         }
     }
+
+    /* REAL, NEW 2026-09-29, direct live report ("well its cause i
+     * minimized the window, but for long game sessions that needs to
+     * be chill") - pchq_board_projector.c's own renderer_says_minimized()
+     * writes this plain "1"/"0" file into THIS session every ~300ms
+     * (it's the only process with a real path to the owning khtpm
+     * window's own minimized state - see its header comment). A
+     * standalone board-viewer session with no owning pc-hq window
+     * simply never gets this file written - file_size() returns 0,
+     * minimized stays 0, this whole feature is a no-op for it. */
+    char minimized_path[PATH_BUF];
+    pj(minimized_path, sizeof(minimized_path), "pieces/display/window_minimized.txt");
+    int minimized = 0;
+    { FILE *mf = fopen(minimized_path, "r"); if (mf) { if (fscanf(mf, "%d", &minimized) != 1) minimized = 0; fclose(mf); } }
+    if (minimized && pause_on_minimize) return 0; /* real pause: no drain, no dispatch, no render */
 
     char relay_path[PATH_BUF], screen_path[PATH_BUF], pos_path[PATH_BUF],
          marker_path[PATH_BUF], op_path[PATH_BUF];
@@ -204,9 +253,9 @@ int main(void) {
     pj(dur_path, sizeof(dur_path), "pieces/display/.bv_dispatch_3d_dur_ms");
     long long last_3d_dur = 0;
     { FILE *df = fopen(dur_path, "r"); if (df) { if (fscanf(df, "%lld", &last_3d_dur) != 1) last_3d_dur = 0; fclose(df); } }
-    long long stale_ms = 2 * last_3d_dur;
-    if (stale_ms < RELAY_STALE_FLOOR_MS) stale_ms = RELAY_STALE_FLOOR_MS;
-    if (stale_ms > RELAY_STALE_CEIL_MS)  stale_ms = RELAY_STALE_CEIL_MS;
+    long long stale_ms = stale_factor * last_3d_dur;
+    if (stale_ms < stale_floor) stale_ms = stale_floor;
+    if (stale_ms > stale_ceil)  stale_ms = stale_ceil;
 
     /* --- 1. drain interact_relay.txt (read all, then truncate) --- */
     char buf[RELAY_BUF];
@@ -230,6 +279,38 @@ int main(void) {
     long screen_last = 0;
     { FILE *pf = fopen(pos_path, "r"); if (pf) { if (fscanf(pf, "%ld", &screen_last) != 1) screen_last = 0; fclose(pf); } }
     int external_change = (screen_now != screen_last);
+    int fast_tick = 0;
+    /* Move range finder (bv_move_range.c) lives in the REAL project, whose
+     * Move script can't reach this session's marker. Its file appearing,
+     * changing or vanishing is therefore a change trigger too. */
+    {
+        char rrp[PATH_BUF], rr[PATH_BUF] = "", mp[PATH_BUF], lp[PATH_BUF];
+        pj(rrp, sizeof(rrp), "pieces/system/real_project_root.txt");
+        FILE *rrf = fopen(rrp, "r");
+        if (rrf) { if (fgets(rr, sizeof(rr), rrf)) rr[strcspn(rr, "\r\n")] = 0; fclose(rrf); }
+        if (rr[0]) {
+            snprintf(mp, sizeof(mp), "%s/pieces/display/move_range_matrix.txt", rr);
+            long range_now = file_size(mp);
+            long range_last = 0;
+            pj(lp, sizeof(lp), "pieces/display/.bv_dispatch_range_sz");
+            FILE *lf = fopen(lp, "r");
+            if (lf) { if (fscanf(lf, "%ld", &range_last) != 1) range_last = 0; fclose(lf); }
+            char stp[PATH_BUF];
+            pj(stp, sizeof(stp), "pieces/display/.bv_move_step_ms");
+            { char ap2[PATH_BUF]; snprintf(ap2, sizeof(ap2), "%s/pieces/display/move_active.txt", rr); fast_tick = (access(ap2, F_OK) == 0) || range_now > 0; }   /* a Move is walking or a range is on show: the pal loop must keep the fast tick */
+            if (bvr_step(rr, stp)) external_change = 1;   /* Move animation tick */
+            if (range_now != range_last) {
+                external_change = 1;
+                lf = fopen(lp, "w");
+                if (lf) { fprintf(lf, "%ld\n", range_now); fclose(lf); }
+            }
+        }
+    }
+    {   /* FOOTPRINT (owner 2026-10-25): publish whether the pal loop may idle. pieces/display/.bv_fast_tick has size > 0 only while a Move or range needs the fast tick; the loop reads it with read_pos (no process) and otherwise execs this op only when keys or the screen marker moved, or every 8th idle tick. */
+        char fp[PATH_BUF]; pj(fp, sizeof(fp), "pieces/display/.bv_fast_tick"); long fsz = file_size(fp);
+        if (fast_tick && fsz == 0) { FILE *ff = fopen(fp, "w"); if (ff) { fputs("1\n", ff); fclose(ff); } }
+        else if (!fast_tick && fsz > 0) { FILE *ff = fopen(fp, "w"); if (ff) fclose(ff); }
+    }
     if (external_change) {
         FILE *pf = fopen(pos_path, "w");
         if (pf) { fprintf(pf, "%ld\n", screen_now); fclose(pf); }
@@ -256,14 +337,16 @@ int main(void) {
         if (got >= 1 && keycode != 0) {
             /* got==2 -> timestamped: drop if the user already let go.
              * got==1 -> old bare format: always fresh. */
-            if (compensator && got == 2 && (drain_now_ms - ts_ms) > stale_ms) {
+            /* z / x (xelector level down / up) are single steps, not held movement: with a slow frame (about 1 s on the wide island board) every one of them aged out and the xelector seemed dead */
+            int is_level_key = (keycode == 'z' || keycode == 'x');
+            if (compensator && got == 2 && !is_level_key && (drain_now_ms - ts_ms) > stale_ms) {
                 dropped_stale++;
             } else {
                 int is_arrow = (keycode >= 1000 && keycode <= 1003);
                 if (compensator && is_arrow) {
                     if (keycode == arrow_run_code) {
                         arrow_run_n++;
-                        if (arrow_run_n > BVD_ARROW_RUN_CAP) goto next_line; /* cap the run */
+                        if (arrow_run_n > arrow_cap) goto next_line; /* cap the run */
                     } else {
                         /* direction change inside one drained batch: the
                          * run so far is the key the user just moved OFF
@@ -272,7 +355,7 @@ int main(void) {
                          * coasting through the old key's backlog. */
                         if (arrow_run_code >= 1000 && arrow_run_n > 0) {
                             int pop = arrow_run_n;                 /* how many of the old run we EMITTED */
-                            if (pop > BVD_ARROW_RUN_CAP) pop = BVD_ARROW_RUN_CAP;  /* the rest were cap-dropped already */
+                            if (pop > arrow_cap) pop = arrow_cap;  /* the rest were cap-dropped already */
                             if (pop > nk) pop = nk;
                             nk -= pop;
                             dropped_stale += pop;  /* -> still renders once, shows in BVD_DEBUG */
@@ -317,7 +400,17 @@ int main(void) {
      * render and we dropped the backlog: still render once, so a
      * lingering coarse motion frame gets replaced by a crisp full one
      * (burst_ongoing will be 0 below -> full res). */
-    if (any_key || external_change || dropped_stale) {
+    /* REAL, NEW 2026-09-29 - see this function's own header comment on
+     * `minimized` above: game logic (steps 1/3 above) already ran
+     * unconditionally, exactly as requested ("keep game logic alive")
+     * - this is the one place that's actually expensive (raymarch/
+     * compose), so it's the one place minimized skips, unconditionally,
+     * regardless of any_key/external_change/dropped_stale. Nothing can
+     * see this frame anyway; the very next tick after restore picks up
+     * cleanly since bv_screen_changed.txt / relay state were never
+     * touched by this skip. */
+    int engine_due = engine_respawn_due();      /* D155 */
+    if ((any_key || external_change || dropped_stale || engine_due) && !minimized) {
         /* PCHQ-2D-TILE-VIEW.md: render_mode==0 -> the flat tile grid
          * (bv_render_2d), NOT the raymarch and NOT bv_compose_frame
          * (that's the legend/status text chrome we're dropping). It's a
@@ -380,7 +473,7 @@ int main(void) {
                  * the bv_compose_frame + marker below still fire so the
                  * window repaints even if the daemon is a beat behind. */
             } else {
-                if (gpu_enabled && !daemon_live) {
+                if (gpu_enabled && !daemon_live && engine_spawn_allowed()) {
                     pid_t dp = fork();
                     if (dp == 0) {
                         /* double-fork + detach so the daemon outlives this
@@ -392,6 +485,18 @@ int main(void) {
                         int devnull = open("/dev/null", O_RDWR);
                         if (devnull >= 0) { dup2(devnull, 0); dup2(devnull, 1); dup2(devnull, 2);
                                             if (devnull > 2) close(devnull); }
+                        /* AGENTS.md: every process the house starts is registered in a file, and heavy work is niced (2026-11-03: this engine was unregistered and ran at normal priority,
+                         * and it was part of the load that made the CPU guard end 31 house processes). The house root is the part of the session path before /&.widgits/board-viewer/pieces/sessions/;
+                         * the row is lifetime `house` (a house quit ends it; loop_guard ends it when its window is gone). A missing op or an unrecognised path is not an error. */
+                        setpriority(PRIO_PROCESS, 0, 10);
+                        {
+                            char cwd[4096]; const char *mark = "/&.widgits/board-viewer/pieces/sessions/";
+                            if (getcwd(cwd, sizeof cwd)) { char *at = strstr(cwd, mark);
+                                if (at) { *at = 0; char op[4200], me[32]; snprintf(op, sizeof op, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", cwd); snprintf(me, sizeof me, "%ld", (long)getpid());
+                                    if (access(op, X_OK) == 0) { pid_t rp = fork();
+                                        if (rp == 0) { execl(op, op, cwd, "register", me, "house", "0", "engine", "board-viewer", "bv-render-3d-daemon", "bv_render_3d.+x --daemon", (char *)NULL); _exit(127); }
+                                        if (rp > 0) { int rst; waitpid(rp, &rst, 0); } } } }
+                        }
                         char *av[] = { (char *)"ops/+x/bv_render_3d.+x", (char *)"--daemon", NULL };
                         execv(av[0], av);
                         _exit(127);

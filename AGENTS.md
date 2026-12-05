@@ -3,6 +3,44 @@
 House rules for any coding agent working in this repo. Read before
 starting work.
 
+## START HERE: route by task (2026-11-08; read ONE row's documents before you touch anything)
+
+Below the table the rules are in the order they were learned, not the order you need them. The table is the order you need them. Paths are in the HQ-IQ-BOOK (`x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/`) unless they start with `44.xyz.01.00/`.
+
+| Your task | Read first (in this order) | Then know |
+|---|---|---|
+| **Anything** | this file's "Commit discipline", "Concurrent agents", "Never report a number you did not observe", "Verification"; `ROADMAP.md` (what exists, with evidence) | a `[x]` or "done" in a doc is a claim until a harness name or a dated OBS backs it |
+| **Teropoly / `deskopoly` / the editor's Play button** | `16.game/TEROPOLY-ONBOARDING-HARNESSES-DRIVING-AND-CPU-LESSONS-2026-11-08.md`, then `06-testing/WHAT-TO-LOOK-FOR-ACCEPTANCE-COMPENDIUM-PER-PROJECT.md`, then `16.game/DESKOPOLY-CLASSIC-HOW-TO-PLAY-AND-DRIVE.md` (milestone table) | the game is data + ledger; the screen is a projection: assert what is ON SCREEN, open the PNG |
+| **+phone, phone apps, the bar's `+` cell** | `16.game/PLUS-PHONE-LAYOUT-SPEC-2026-11-16.md` (the owner's layering, his words), then `16.game/PLUS-PHONE-PLATFORM-DEV-GUIDE-2026-11-15.md` section 8 (pitfalls) | one window per phone; use the standard click behaviour, do not invent one; identify a phone window by its instance; harness `phone_layers` |
+| **Texting app, messages between phones, entity auto-reply, group chats** | `16.game/PLUS-PHONE-TEXTING-APP-DESIGN-2026-11-16.md` (what exists: hai phones, `phone_send_op`, `server_route_op`; the design; 4 open decisions), then `08-roadmap/design-docs/HAI-ROBOTS-PHONES-SERVER-DESIGN.md` sections 3 to 4 | DESIGN ONLY (nothing built); do NOT rebuild phones, send or the router (harness `pet_phones`); a chain message tx needs `PAL-CHAIN-STANDARD` changed first; never open another user's phone folder |
+| **App Store, installing phone apps, the approved-apps repo, app dependencies** | `16.game/PLUS-PHONE-APP-STORE-AND-APPROVED-REPO-DESIGN-2026-11-16.md` section 9 (operating guide: what is built, how a customer installs, how the owner adds an app and moves the pin), then section 8 (dependencies) | the public repo is `github.com/tearitco/lyfedesk-approved-apps` (source only, pinned by a full commit in `&.hq-apps/plus-phone/store_sources.default.pdl`); NEVER push there without the owner, and its working copy lives in a SCRATCH folder, never beside the house (the 2026-11-16 outside clone was deleted 2026-11-19; its commits carry a personal identity until the owner runs the scrub in section 10 of that doc); the Bible text IS published as the separate `bible-verses` dep (owner OK 2026-11-16, commit 1204e7e); add nothing else of the owner's data without asking; harness `appstore_local`, `appstore_git`, `appstore_dep` |
+| **LyfeDesk entities, cursword, the bottom bar, right-click menus, the hotbar** | `02-architecture/LYFEDESK-ENTITIES-INPUT-MENUS-BOTTOM-BAR-REFERENCE-2026-11-16.md` (input map, menu rows, how to drive and photograph, mistakes), then `16.game/PLUS-PHONE-CURSWORD-ENTITY-RESEARCH-2026-11-16.md`; on the phone: `16.game/PLUS-PHONE-CURSWORD-ENTITY-IMPLEMENTATION-SPEC-2026-11-16.md` section 11 (as built, harness `phone_entity`; NEVER test Close/Dir on the real cursword) | a plain left click on cursword ARMS it (right-click or a bottom-bar tap opens the menu); bottom bar: use typed nav numbers, not pixel clicks; never open the user's `xyzfs/users` cursword folder |
+| **rmmc (Asa on the island), the in-game tutorial, first person, the hotbar, creative mode, "drive someone with the keyboard"** | `HQ-IQ-BOOK/16.game/RMMC-TUTORIAL-FIRST-PERSON-DRIVE-HANDOFF-AND-ROADMAP-2026-11-26.md` (what exists, the traps, the roadmap), then `16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md` sections 14 to 16 | the ledger is the authority (grade, bag and world are derived from rows); creative mode is OFF by default (D142, `rmmc_mode_op`); first person is key `y` (camera keys are Y U I O P since 2026-11-27, D152; digits are the hotbar); relay keys only, never xdotool; an engine fix needs a NEW board session; `nice` does not cap ffmpeg threads (`-threads 2`); harness cases `rmmc_verbs`, `rmmc_tutorial`; **2026-11-28:** guns/fire/water (D158, D159, cases `rmmc_guns`, `rmmc_fire`), the car, the multi-story building and civ-snes (D157, D160) are tracked in section 10 of `16.game/HEAVY-SPRINT-PLAN-SHIPPABLE-TUTORIAL-AND-VEHICLES-2026-11-27.md` with the owner's completion standard (measured criterion + stranger UX test; a visual fix is not done until re-photographed) |
+| **Drive or test any live window** | `21.drive-doc-fix/00-INDEX.md`, `06-testing/WHAT-TO-LOOK-FOR-ACCEPTANCE-COMPENDIUM-PER-PROJECT.md`, `44.xyz.01.00/&.widgits/_shared-lib/harness/README.md`, `02-architecture/AGENT-TOOLBOX-AND-CONTROLS.md` | relay_drive gentle mode and the `see`/`ensure`/`in` steps; no xdotool first; a null result needs a positive control |
+| **A presentation, a deck, a video, the tear-it / TSOTS / harnecient colours** | HQ-IQ-BOOK `!.PRESENTATIONS-THE-ONE-PLACE-STYLE-TOOLS-AND-HOW-TO-2026-11-18.md` (palettes, the two scripts, Kokoro narration, where decks go) | the ONE place; add presentation facts there, not in a new file; real photographs only |
+| **Write a harness / test** | `44.xyz.01.00/&.widgits/_shared-lib/harness/README.md` | pal + case `.pdl` + C ops. NO Python, no new `.sh` |
+| **CPU, load, "it is slow", a guard kill** | `03-pitfalls/CPU-OPTIMIZATION-PITFALLS.md` (32 items; 30-32 are the newest: measure with a C op, null needs a positive control, bursts not averages), `03-pitfalls/hq-cpu-safety.md` | measure children + wakeups; a CPU number needs the producer's state next to it; a guard kill is OUR finding; never loop `ffmpeg`/`awk` over pixels (use a C op) |
+| **Rendering, 3D engine, board camera, a visual artifact** | `03-pitfalls/HOUSE_CODE_PITFALLS.md` (last entry: sky seams), `02-architecture/CENTROID_GOLD_STD.md`, skill `rpg-space-board-driving` | when one board shows it and its siblings do not, diff what each WRITES first; reproduce offline (`bv_gpu_seam_test`) |
+| **khtpm renderer, windows, menus** | skill `khtpm-house-standards`, `02-architecture/CENTROID_GOLD_STD.md` | shared renderer: zero per-project C |
+| **Games / levels / characters / lore** | `22.lore-ip/00-INDEX.md`, skills `soul-pen-lore`, `tsots-game-map`, `16.game/00-INDEX.md` | the lore is unpublished IP; label SAID / READ / DOC |
+| **A game mechanic, rule, enemy, pickup, power-up, win condition, any "what happens when" in a game (Teario, snake, chutes, any `game_core` app)** | `02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md` (the reusable standard: one rule = pure module + CLI op + registry row + harness case + event page), `16.game/TEARIO-MAKE-PLAY-LEVEL-EDITOR-AND-PLATFORMER-PLAN-2026-11-09.md` section 2 ("ALL MECHANICS AS EVENTS"), `02-architecture/EVENT-ARCHITECTURE-ONBOARDING-2026-11-05.md`, `02-architecture/PAL-VS-EVENTS.md`, then decision log D92 (`02-architecture/DESIGN-CHOICE-TEST-AND-DECISION-LOG.md`) | EVERY rule is an OP (owner 2026-11-18: no native rules, no exceptions, so harnesses and AI can score reuse in FSM / tool calls), called by EVENT PAGES (`@.apps/<app>/events/`, visible in blueprintz), numbers in RULE rows; a harness case beside each. NEVER hard-code a mechanic into `game_core.c` (D92: Teario's enemies/stomp/fireball were, and are a stopgap to be fixed). Answer the five design-choice questions in the log BEFORE you build, and read the plan section for the thing you are about to touch |
+| **Make a new game / game foundation** | `16.game/GAME-FOUNDATION-GENERATOR-HOW-TO-AGENT-GUIDE-2026-11-09.md` (the 5-minute recipe, the three kinds, what is generated, what is NOT verified), then `44.xyz.01.00/&.widgits/_shared-lib/harness/ops/game_new_op.c` (header = usage) | `game_new_op <house> new <name> --title T --kind ledger\|realtime\|editor` makes the app from DATA templates on ONE shared binary `game_core` (no C per game, decision D62; but a RULE beyond the numeric RULE rows is an event page, see the mechanics row above and D92); case `game_new` (193); try it in a scratch house, never the live editor; the live Play half is unverified |
+| **Git, branches, committing** | this file's commit sections, `01-orientation/BRANCH-STRATEGY.md`; commit with `44.xyz.01.00/&.widgits/_shared-lib/ops/+x/commit_scoped.+x` | explicit pathspec only; a file with someone else's uncommitted hunk is committed by index, not whole |
+| **The meta strategy: reusable harnesses, tool-use scores, training hooks, cheap building, attrition (no outside model in the end), mech_new_op / tool_log / tool_ab / tool_score** | `17.ai/META-STRATEGY-ATTRITION-HARNESS-TOOL-USE-AND-CHEAP-BUILDING-2026-11-22.md` (vocabulary, built vs design, rules, build plan), then `17.ai/HARNESS-AS-GAME-BRAIN.md` and `17.ai/AI-ROADMAP-MICRO-AI-AND-IN-HOUSE-MODELS-2026-11-05.md` | the harness verdict is the loss; a model DESCRIBES in one fixed line and never sets a number; promotion is human-reviewed, never automatic; an outside model is a bootstrap tier that must graduate away; only harness-generated verified rows are training data |
+| **An entity's LLM endpoint (chat, auto-reply by a model), the LAN Ollama on the Mac, ai_chat backends** | `17.ai/ENTITY-LLM-ENDPOINTS-HOW-TO-TEST-AND-USE-2026-11-16.md` (what exists, the rules, a live test recipe that RAN, the traps), then `17.ai/AI-BACKENDS-DISAMBIGUATION.md` | never call Groq/OpenRouter in a test (free quota), never print a key, nothing private in a prompt; a harness case must not touch the network |
+| **Continue the grok line: "where are we", levels (ark-age), map controls, rpg-edit in the phone, big CDDA/DF/Minecraft levels** | `13.agent-coms/GROK/HANDOFF-2026-11-16-WHERE-WE-ARE-AND-BACK-TO-LEVELS-AND-MAP-CONTROLS.md` (what happened since 11-10, the ark-age minimap answer, the recommended order), then its predecessor `HANDOFF-2026-11-10-...` | start from the `claude` tip; the ark-age fixes are on every branch (an unexplained "I do not see them" is task 1); rpg-edit is NOT a phone app yet; `vis_new_op` is not built |
+| **Audit, modularity, the AI / social / chain pipeline, "what is the real state of X"** | `02-architecture/CODEBASE-AUDIT-MODULARITY-AI-CHAIN-2026-11-08.md` (designed vs built vs tested per layer, ranked red flags, backup size), then `17.ai/AI-ROADMAP-MICRO-AI-AND-IN-HOUSE-MODELS-2026-11-05.md` | the AI layer has designs and no callers; chain and social are built and tested; fix a red flag by its row, do not write another design doc |
+| **Shared data across entities/apps, data versioning, footprint (a base that many owners tweak)** | `02-architecture/TRUNK-AND-BRANCH-SHARED-DATA-STANDARD-2026-11-16.md` (trunk + branches of rows, 3 levels, 11 rules, op `trunk_op` to build; precedent: the per-book db layers) | do not copy a shared base per owner; check the standard before inventing a layer; first user is the Texting address book |
+| **hai, pals, books, party order (master/slave), embodied agents, the hai-pal book, the pet in a world** | `02-architecture/HAI-AND-PALS-REUSE-AND-COMPATIBILITY-GUIDE-2026-11-24.md` (the contract, the audit with fix order, the compatibility map, the owner decisions), then `02-architecture/HOW-TO-BUILD-M-MOVE-MODE-AND-REORDER-HANDOFF-2026-11-24.md` (the `m` move mode, party reorder, test spec), then the hai repo `book/25` to `27` and `16.game/OPEN-A-PROJECT-AS-A-BOOK-IN-RPG-EDIT-EVENT-BASED-PAGES-AS-SESSIONS-2026-11-23.md` | one authority per fact: the party order is a ledger row, not a second file; rules are ops behind event pages; shared data is trunk + branch; the left bar follows the APP's party until the generic book-party rule exists; read it BEFORE adding a hai verb |
+| **TEAR-IT Ranch, the Arena, tear-off, tear-on, wallet options per pet, the pet game on the web chain** | `16.game/TEAR-IT-RANCH-ARENA-TEAR-OFF-TEAR-ON-HOW-TO-USE-2026-11-24.md` (the three faces, how to open and play, what is NOT built); the rules live in `44.xyz.01.00/&.hq-apps/tearit-web/docs/chain.js` AND `&.hq-apps/tear-offline/ops/tear_chain_op.c` | change a rule in BOTH and regrade (harness `web_chain`, `tear_offline`, `tear_on`); the chain file is the only authority; the live editor is the owner's: record its state, never press Play over his running game without OK |
+| **A design choice (two ways to build it)** | `02-architecture/DESIGN-CHOICE-TEST-AND-DECISION-LOG.md` | answer the five questions, add a log row |
+| **Game state / saves / ledgers** | `02-architecture/NO-GHOST-DATA-THE-LEDGER-IS-THE-AUTHORITY-2026-11-07.md` | the ledger is the only authority |
+| **WU business simulation (the WGU Marketplace sim reconstruction), O-Qarbon rescue, new-company quarters** | `44.xyz.01.00/&.hq-apps/wu-web/design/README.md` (sources, the exact scorecard formulas, decisions, every assumption and how to replace it, results, gaps, test recipe), then `44.xyz.01.00/@.apps/wu/README.md` (the in-house op) | the web page https://jbro885wgu.github.io/wu-sim/ is the public face (edit `&.hq-apps/wu-web/docs/index.html`, copy to the scratch clone of `github.com/jbro885wgu/wu-sim`, push only when the owner says push); the in-house rules op is `@.apps/wu/ops/wu_op.c` (D172, harness `wu`); demand response is an ASSUMPTION, everything else is READ or FITTED and labelled; the screens (+phone / editor) are NOT built yet |
+
+**Docs known to lag the code (fix them when you touch them; date the fix):** `16.game/DESKOPOLY-CLASSIC-HOW-TO-PLAY-AND-DRIVE.md` milestone rows M10/M11 were written before the editor driver existed (corrected 2026-11-08); any doc that calls the floor "blue lines" unresolved (fixed 2026-11-08, `bv_gpu_seam`); any CPU figure for the clock daemon taken while In: ON was paused (pitfalls 28). **If you find a doc that contradicts the code, the code and a fresh run win; correct the doc in the same commit.**
+
+**End of session checklist:** commit only your paths (see below); put anything you learned that the next agent would otherwise re-learn into the ONE doc a row above points to (not a new file); add a row to that doc's index if you did add a file; if you changed what a human must SEE, update the compendium entry.
+
 ## Commit discipline (REQUIRED, unprompted)
 
 - Never end a work block with uncommitted code. Uncommitted work is
@@ -45,13 +83,174 @@ Rules while sharing a checkout:
   work.
 - Before committing, run `git diff --cached --name-only` and read
   the list. It must be exactly your files.
+- Safer primitive that skips the check-then-add race: commit with an
+  explicit pathspec (`git commit -m ... -- <your paths>`) so other
+  agents' staged files can never ride along even if the index changed
+  under you. Two sweeps happened before this rule (2026-10-07).
+- The same thing as one op: `&.widgits/_shared-lib/ops/+x/commit_scoped.+x <repo> --branch <your branch> --message-file <file> --trailer '<line>' [--push] -- <your paths>`: refuses the wrong branch, `.`/`-A`, no paths and `xyzfs/users`, commits by pathspec, leaves foreign staged files alone, adds the trailer once. Prefer it (2026-11-05).
 - If a commit lands that you did not author, do not amend or rewrite
   it. Add a follow-up commit that states the correction, and tell
   the user.
+- Heaviest-collision file at the moment: `board-viewer/ops/bv_menu_input.c`
+  is the placer/camera-fix merge point; only touch it if you are doing
+  placer or camera work.
+- LANE SPLIT: **RETIRED 2026-10-13.** The `opencode-fix` lane no longer
+  exists, so the split that named it is gone with it. It used to read:
+  that lane owned `ops/` worker/fetch/driver code, `tests/worker_*`, the
+  `nb_js_worker.+x` sides and the FETCH protocol, and led edits to
+  `network_browser_manager.c`, while the `opencode` lane owned
+  row-projection into the window (page-state, xhtpm, css) and avoided
+  worker/fetch C files. None of that division stands now.
+  **The `opencode` lane owns the whole network browser surface** -
+  renderer, projection, manager AND `ops/nb_js_worker.c` - including the
+  worker tick loop and the push protocol, which are P0/G1 in
+  `08-roadmap/design-docs/2026-10-11-BROWSER-GAP-ASSESSMENT-AND-KPI-PLAN.md`
+  section 1a. Every other rule here stands unchanged (own branch, explicit
+  pathspec, never sweep another agent's staged files, never reset or
+  stash); what is gone is only the reason to hesitate before editing
+  worker code. `network_browser_manager.c` remains the handshake file
+  between manager and worker.
+- Driving the network browser: relay file
+  `#.desktop/entity_menu_history/<pid>.txt` + reference at
+  `08-roadmap/NB-DEBUG-QUICKREF.md`.
+- Do not kill processes carrying the shared renderer for unrelated
+  windows via the same guardian pattern; every `khtpm_core_render.+x`
+  is checked by argv + chtpm path — see `button.sh`.
 
 The real fix is one worktree per agent (`.kilo/worktrees/<name>/`),
 each on its own branch, so no index is shared at all. Until that
 exists, the rules above are the whole defence.
+
+## After a reset, branch switch or bulk script (REQUIRED)
+
+Run `git ls-files --deleted | grep -v /pieces/sessions/ | wc -l`. More than a few
+dozen means the working tree was wiped (2026-10-05: 31,571 files). **Stop**: do not
+`git add -A`, stash, clean or reset. Follow
+`#.#.calendar-dox/!.HQ-IQ-BOOK/03-pitfalls/INCIDENT-2026-10-05-WORKING-TREE-WIPE.md`.
+Compiled programs are in no branch: after a wipe, clone or branch switch run
+`sh '$.crypts/button.sh' build`. `sh rezip-house.sh` makes a full local copy
+(compiled programs included) and refuses to run on a wiped tree.
+
+## User desk data is NOT in code branches (REQUIRED, since 2026-10-06)
+
+`xyzfs/users/` (every user's entities, histories, phones, wallets) is no longer tracked by `claude`; it lives on local orphan data branches
+`user/jb` (the owner), `user/<uuid8>`, `user/guest-<8>` (design: `08-roadmap/design-docs/USER-DATA-BRANCHES-DESIGN.md`, quest Q007). Other branches
+(`opencode`, `kilo`, `grok`, `main`, ...) may still track those files until they are converted. The files are live user data, so:
+
+- **Never `git checkout`, `git switch`, `git reset --hard`, `git clean` or fast-forward a live checkout from a branch that tracks `xyzfs/users` onto one that
+  does not.** git deletes the tracked files from disk (reproduced on a test tree: all 1,725 files; the same mechanism deleted the owner's API key files).
+  Merge in a scratch worktree (`git worktree add /tmp/x <branch>`), resolve and build there, and move the live tree only with a verified backup.
+- **A merge that brings `xyzfs/users` files into `claude`: keep them deleted** (`git rm --cached -r xyzfs/users`, resolve modify/delete as deleted). Do not re-add them.
+- **Never `git add` anything under `xyzfs/users`** (it is gitignored; `-f` would put private data and wallets into code history).
+- **Never push `user/*` branches.** They hold `wallet.txt` and private chat history; they are local only.
+- Data is committed by `sh '$.crypts/button.sh' save-data` (also runs automatically after `quit`/`reset`); plumbing only, it never touches your working tree.
+- Before any bulk operation that could touch `xyzfs/users`, take a tarball + `sha256sum` list outside the repo and verify the file count.
+
+## Our programs run alongside normal user activity (REQUIRED, since 2026-10-27)
+
+The owner keeps a browser and other work open while the house runs, on a weak CPU. A feature that needs the whole machine is not
+done. Launch heavy things niced (`nice -n 15`) and one at a time, keep idle cost near zero, say what a feature costs (idle and
+active, measured with a browser running) in its commit, and treat a `cpu_guard` kill (`sh '&.hq-apps/proc-mon/guard.sh' status`)
+as a finding in our own footprint, never as "the browser". Details: HQ-IQ-BOOK `03-pitfalls/hq-cpu-safety.md` section 9.
+
+## Heavy work asks first (REQUIRED, since 2026-11-03)
+
+The CPU guard reacts after the machine is hot (2026-11-03 00:54: it ended 31 house processes while a compile, the 3D engine and a screenshot loop ran next to a browser).
+Start every compile, engine start/relaunch, nudge/screenshot loop and TTS/ffmpeg batch as `cpu_gate <house> run <label> -- <cmd>` (`&.widgits/_shared-lib/ops/+x/cpu_gate.+x`): When a 3D engine of this house is running, add `--stop-engines` (it ends that house's engine by exact pid, never another's; the board window respawns it).
+**Do not wrap `sh '$.crypts/button.sh' reset` (or `run`) in `cpu_gate`** (2026-11-07 outage): they run their own gated build step, a second gate refuses while yours holds the one-heavy-job lock, the build counts as failed and `reset` leaves the desktop STOPPED. Build and check your own binaries first, then call `reset` plain.
+it checks load, temperature and the house share, allows ONE heavy job at a time, and runs it niced. Never two relaunches back to back; never compile while an engine runs; stop the
+engine daemon when you are not testing. New code is checked by `cpu_lint` (`CPU-LINT-BASELINE-2026-11-03.txt`: a file may only get fewer hits). A guard kill is a finding in our own
+footprint, never "the browser". Details: HQ-IQ-BOOK `03-pitfalls/hq-cpu-safety.md` section 10.
+
+## CPU work: read the pitfalls first (REQUIRED, since 2026-11-03)
+
+Before any CPU optimization, load test or "the cpu is high" investigation read HQ-IQ-BOOK `03-pitfalls/CPU-OPTIMIZATION-PITFALLS.md` (22 pitfalls, each from a real failure that night: wrong sampler, wrong sensor, an unread producer, an orphaned clock, test loops that got the house killed, a `%` tab frozen by a dead writer). A number shown to the user needs a live writer; a producer is optimized only after finding who reads it.
+
+## NO Python: harnesses and tools are pal + cases + C (REQUIRED, since 2026-11-04)
+
+The owner does not allow Python in this repo ("we really dont allow any python"). A test or verification harness is **pal + a case file (.pdl) + compiled C ops**, exactly like the 120+ existing ones:
+`&.widgits/_shared-lib/harness/` (README there: verbs `RUN`, `SPAWN`, `EXPECT_*`, `WAIT_HAS`, `NEEDENV`, ...), playthrough tables `harness/play/phases/*.phases.pdl` for game verbs, scratch house under `/tmp`, never the live house.
+Read `harness/README.md` **before** writing any harness; if something you need is missing (an ssh step, an image check), add a small **C op** or a verb to `harness_case_op.c`, do not reach for a script.
+What a language is allowed here: C (ops), pal (assembly for the prisc VM), pdl (data). Not Python, and not new `.sh` either.
+Enforced: `harness/py_lint.pal` fails when a tracked `*.py` is not in `harness/py_baseline.txt`; the baseline may only shrink (never add a row to cover a new file). Run it before committing anything that adds files.
+Why this exists: on 2026-11-04 I wrote six Python harnesses (window driver, clock/lamp checks, two-machine network test, guard test) in one day without opening `harness/README.md`; the owner had to correct it twice. Two of the six duplicated a pal harness that already existed (`palnet_peer_net.pal`).
+Calling an outside program from a case is fine (`RUN | ssh ...`, `ffmpeg`, `git`); writing our own logic in Python is not. A model runner that is itself Python (Kokoro on debil) is an external service, not our code.
+
+## Never report a number you did not observe (REQUIRED)
+
+Three wrong conclusions in one session traced to this, all from my own
+instrumentation rather than the code under test:
+
+- **`grep -c` on a file that does not exist prints nothing**, and an empty
+  count reads as "0". A lazily-written artifact read as a clean result
+  produced an entire invented theory. **Confirm the artifact exists before
+  trusting its count.**
+- **A surprising constant may be historical.** Counters that were never reset
+  made a page that never overflowed report drops it inherited from an earlier
+  one. Check whether a number is per-frame or cumulative before building on it.
+- **Verify a passing assertion can actually fail.** Negative-test it once.
+
+Corollary: read artifacts by identity (our own pid), never "newest on disk" —
+with two clones running that is another window's file.
+
+## Runtime files must have an enforced cap (REQUIRED, since 2026-11-02)
+
+Anything the house writes while it runs (frames, logs, ledgers, relays, snapshots) needs a cap enforced on disk, an independent second guard, and a row in
+HQ-IQ-BOOK `03-pitfalls/RUNTIME-FILE-GROWTH-STANDARD.md`. A trim that skips an oversize input is a bug: 1.68M frame files / 7.6 GB piled up for three weeks
+because the renderer's trim returned early on a big `index.txt`, in a gitignored folder nobody looked at. A commit that adds a writer states its files or
+bytes per hour. `cpu_guard`'s `hygiene_sweep()` is the second guard; add new folders to it.
+
+## Every process the house starts is registered in a file (REQUIRED, since 2026-11-02)
+
+"If it's not a file, it's a lie" applies to processes. A process the house starts must be recorded before it does any work, by the shell funnel (`&.widgits/_shared-lib/kh_spawn.sh`) or by running
+the op `&.widgits/_shared-lib/ops/+x/proc_reg_op.+x <house> register ...` (plain fork/exec, no header; registry `#.desktop/proc_registry.pdl`), and a long-lived one must exit when
+its owner is gone (default lifetime `owner`; `keep` only by an explicit `keep_running` setting). Do not write a new `setsid nohup X &` or `fork`+`setsid()` outside the funnel;
+the harness case `spawn_lint` fails on it. The 150 existing unregistered sites are listed in
+HQ-IQ-BOOK `08-roadmap/design-docs/PROC-REGISTRY-BASELINE-2026-11-02.txt` and are being converted (plan: `PROC-REGISTRY-STANDARD-AND-REFACTOR-PLAN-2026-11-02.md`); the
+list may only shrink. The CPU guard ends house processes when no LyfeDesk window exists for 120 s (`hq-cpu-safety.md` 8b).
+
+## Product name: LyfeDesk (2026-10-15)
+
+The product is **LyfeDesk** (written "LyfeDesk"), formerly "livedesk", renamed to avoid a future trademark conflict. Anything a user
+sees (window titles, labels, banners, launchers, icon, docs prose) says LyfeDesk. Internal identifiers still say `livedesk` on purpose
+until the deep rename (directories, file names, `livedesk:` command prefix, constants, WM_CLASS, user-data paths): do not rename those
+piecemeal, and do not write new user-facing text with the old name. The plan and checklist are in `04-bugs/bug_bounty.md`.
+
+## Reports to the owner (REQUIRED, since 2026-11-04)
+
+A report for the owner is personal and emoji-friendly, states goals/calls/decisions, and has an "external references" section (repo paths + outside URLs) so other AI agents can
+pick up context. Save it as `.md` and `.html` in `/home/no/Desktop/github/work/XO/<month>/<nov-N>/` as `0.<name>` (docs only; see the XO rule below). Example:
+`XO/31.Nov/nov-4/0.personal-report-2026-11-04.md`.
+
+## XO is the owner's folder, not for code (REQUIRED, since 2026-10-25)
+
+`/home/no/Desktop/github/work/XO/` is where the owner exfiltrates learnings (docs, mp3, mp4, PNG presentations) to other AI tools. Every owner item there is
+named `<pre>.<name>` (`0.LLMUD_BIZ`, `$.Brainstorm`, `29.marathon-sprint-drive`). Do not put code, scripts, binaries, game data (`.pdl`), logs, scratch trees or
+"safekeeping" copies there, and do not create unprefixed items in it. Scratch work goes in `/tmp` or the session scratchpad; a frozen reference binary is rebuilt
+from its git tag. 2026-10-25: 333 agent items (15,685 files) were moved out to `XO-quarantine/` (next to `XO/`, with `MANIFEST.tsv`; nothing deleted).
+Refresh a copy of a book doc there with `&.widgits/_shared-lib/ops/+x/xo_export.+x <source> <subfolder> <pre.name>` (docs/media only, never overwrites the owner's edits without `--force`); the book file is the one authority (2026-11-05).
+
+## Two ways to build it? Ask the design-choice test first (REQUIRED, since 2026-11-05)
+
+Owner: "which is more modular / scalable, long-term wise and spiritually aligned with the best practices of the house? ALWAYS ASK THAT. DOC IT." Before choosing between shapes, answer in order: one authority per fact? modular (data / one small shared piece, no per-project code in shared files)? scalable (the 10th consumer)? long term (where the roadmap points)? the house shapes (text-include / op+IPC / `.pdl` / marker files / a harness that can fail / capped runtime files)? cost and risk of the better one? Recommend one with the deciding reason and add an entry to HQ-IQ-BOOK `02-architecture/DESIGN-CHOICE-TEST-AND-DECISION-LOG.md`. A quick stopgap is fine only when labelled with its removal condition.
+
+Agent tools and board controls on one page: `02-architecture/AGENT-TOOLBOX-AND-CONTROLS.md` in the HQ-IQ-BOOK (2026-11-05): start there when you drive, test or commit.
+Lore and IP (what TSOTS means, the Soul Pen franchise, the Centroid): chapter `22.lore-ip/00-INDEX.md` in the HQ-IQ-BOOK (2026-11-05): read it before designing any level, character or quest; the source folders are outside the repo and have a newline in a name (see its index).
+
+
+## No ghost data: the ledger is the only authority for game state (REQUIRED, since 2026-11-07)
+
+Owner: "never do things that create ghost data by circumventing the ledger." A fact about a game or world lives in ONE place: an append-only ledger row written through a verb the game already knows.
+Everything else on disk is a **projection** (derived by a named verb, safe to delete, rewritten byte for byte), a **config** (an input, never written by the game) or a **preference** (a user's window choice that never changes an outcome).
+A file that carries a fact the ledger lacks is **ghost data**, a bug.
+
+- To change game state, append a row through a verb. Never write a state file to change behaviour, and never hand-edit a live state file (set a scenario up in a scratch house, or with a row that says who and why).
+- Never keep behaviour-deciding state only in memory (a counter, a cache): derive it from the ledger with a byte cursor. A driver change (who plays a seat) is a row.
+- Never read a projection back as input. Every game with state declares its state folder in `state.pdl` (`FILE | name | kind | writer | regenerate_with`, kind LEDGER, PROJECTION, CONFIG or PREFERENCE); an `audit` verb fails on any undeclared file.
+- A game with hard state ships four tests that can fail: replay reproduces it and a hand-edited ledger is refused; files beside the ledger change nothing; the audit finds a stray file; deleted projections regenerate identical bytes. Worked example: harness case `deskopoly` (`&.widgits/_shared-lib/harness/cases/deskopoly.pdl`, cases `replay`, `ghost`, `seats`).
+- Scratch-only `PUT` / `INIT` in a harness phase table stays allowed (say why in a `NOTE` row); it never runs in the live house.
+- Many existing games (the petslike family keeps pet positions in mutable `state/*.txt`, mcl-hq's bank digest hangs on an in-memory counter) predate this rule: new work follows it now, the retrofit plan is in the standard. Do not treat the old pattern as precedent.
+Standard, evidence and retrofit plan: HQ-IQ-BOOK `02-architecture/NO-GHOST-DATA-THE-LEDGER-IS-THE-AUTHORITY-2026-11-07.md`.
 
 ## Source of truth
 
@@ -66,3 +265,9 @@ Full house conventions live in the HQ-IQ-BOOK:
 Never report "fixed/done" without a fresh build + fresh run + real
 evidence (diff, screenshot, state file). A clean compile is not
 evidence.
+
+## Onboarding for the game and harness work: read the Teropoly handoff (REQUIRED, since 2026-11-08)
+
+Most new work is Teropoly (internal name `deskopoly`) played inside the rpg-edit-hq editor, driven by harnesses. Before touching the game, the editor's Play button, the clock daemon or any harness that drives a real window, read HQ-IQ-BOOK `16.game/TEROPOLY-ONBOARDING-HARNESSES-DRIVING-AND-CPU-LESSONS-2026-11-08.md`: the harness list with counts (`live_dsk_seat`, `dsk_driver`, `lc_clock_burn`, ...), how to drive the real window like a person (gentle `relay_drive`, `@.apps/deskopoly/nav.pdl`, STEP scripts in `tests/`), how to measure CPU with children and wakeups (CPU-OPTIMIZATION-PITFALLS 23-27), and the open owner decisions. The user-visible name is **Teropoly**; identifiers keep `deskopoly`.
+
+Testing and driving: read HQ-IQ-BOOK `06-testing/WHAT-TO-LOOK-FOR-ACCEPTANCE-COMPENDIUM-PER-PROJECT.md` first. A case that passes on ledgers and files while the screen is empty is a failed test (Teropoly, 2026-11-08: no 3D players, no side menus): assert what is ON SCREEN (`relay_drive` step `see`), open the PNG and look, never call a failing live run "flaky" without showing the cause, and write the producer's state (`running=1`?) next to any CPU number.

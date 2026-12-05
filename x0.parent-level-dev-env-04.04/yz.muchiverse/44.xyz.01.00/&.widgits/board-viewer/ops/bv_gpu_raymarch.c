@@ -16,7 +16,9 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include <string.h>
+#include <math.h>
 
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -34,154 +36,70 @@ static const char *VS_SRC =
 "  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);\n"
 "}\n";
 
-static const char *FS_SRC =
-"#version 300 es\n"
-"precision highp float;\n"
-"precision highp int;\n"
-"precision highp usampler3D;\n"
-"precision highp sampler3D;\n"
-"precision highp sampler2D;\n"
-"precision highp sampler2DArray;\n"
-"out vec4 o_col;\n"
-"uniform vec3  u_eye, u_fwd, u_right, u_up;\n"
-"uniform float u_focal;\n"
-"uniform vec2  u_res;\n"
-"uniform vec3  u_wext;\n"          /* world extents: (board_w, z_count, board_h) */
-"uniform highp usampler3D u_grid;\n"
-"uniform sampler2D u_leg;\n"       /* 256x1 RGBA8: .rgb flat colour, .a*255 = 0 air / layer+1 solid */
-"uniform sampler2DArray u_terr;\n" /* 16x16xN terrain emoji slices, layer per legend entry */
-"uniform vec4  u_lbbox[64];\n"     /* per-layer opaque bbox (u0,v0,u1,v1) in 0..1 */
-"uniform float u_light;\n"
-"uniform vec3  u_sky;\n"
-"uniform int   u_nbox;\n"
-"uniform vec3  u_bmin[128];\n"
-"uniform vec3  u_bmax[128];\n"
-"uniform vec4  u_bcol[128];\n"     /* .rgb colour, .a: 1 = apply light, 0 = self-lit */
-"uniform int   u_bmdl[128];\n"     /* >=0 -> raymarch phymoji model u_bmdl[i] inside the box */
-"uniform highp sampler3D u_mdl;\n" /* 32x32x(8*8): model m at z [m*8, m*8+8) */
-"uniform ivec3 u_mdim[8];\n"       /* per-model (lx,ly,lz) counts */
-"\n"
-"bool slab(vec3 ro, vec3 rd, vec3 bn, vec3 bx, out float t, out int face) {\n"
-"  float tmin = -1e30, tmax = 1e30; face = -1;\n"
-"  for (int i = 0; i < 3; i++) {\n"
-"    float o = ro[i], d = rd[i];\n"
-"    if (abs(d) < 1e-9) { if (o < bn[i] || o > bx[i]) return false; }\n"
-"    else {\n"
-"      float t0 = (bn[i]-o)/d, t1 = (bx[i]-o)/d; int f0 = i*2;\n"
-"      if (t0 > t1) { float tt=t0; t0=t1; t1=tt; f0 = i*2+1; }\n"
-"      if (t0 > tmin) { tmin = t0; face = f0; }\n"
-"      if (t1 < tmax) tmax = t1;\n"
-"      if (tmin > tmax) return false;\n"
-"    }\n"
-"  }\n"
-"  if (tmax < 0.0) return false;\n"
-"  t = tmin < 0.0 ? 0.0 : tmin;\n"
-"  return true;\n"
-"}\n"
-"\n"
-"void main() {\n"
-"  float a = (gl_FragCoord.x - u_res.x * 0.5) / u_focal;\n"
-"  float b = (u_res.y * 0.5 - gl_FragCoord.y) / u_focal;\n"   /* flipped: GL row 0 = image top, so glReadPixels needs no row-flip */
-"  vec3 rd = normalize(u_fwd + a * u_right + b * u_up);\n"
-"  vec3 ro = u_eye;\n"
-"\n"
-"  float bestT = 1e30;\n"
-"  vec3  col   = u_sky;\n"
-"  bool  hit = false, self_lit = false;\n"
-"  int   face = -1;\n"
-"\n"
-"  for (int i = 0; i < u_nbox; i++) {\n"
-"    float t; int f;\n"
-"    if (!slab(ro, rd, u_bmin[i], u_bmax[i], t, f) || t >= bestT) continue;\n"
-"    int mdl = u_bmdl[i];\n"
-"    if (mdl < 0) {\n"
-"      bestT = t; col = u_bcol[i].rgb; hit = true;\n"
-"      self_lit = (u_bcol[i].a < 0.5); face = f;\n"
-"      continue;\n"
-"    }\n"
-"    /* raymarch the dense model grid inside the box (fixed sub-cell step) */\n"
-"    vec3 bsz = max(u_bmax[i] - u_bmin[i], vec3(1e-4));\n"
-"    ivec3 md = u_mdim[mdl];\n"
-"    vec3  cellw = bsz / vec3(md);\n"
-"    float mn = min(min(cellw.x, cellw.y), cellw.z);\n"
-"    float stepT = 0.5 * mn / max(length(rd), 1e-4);\n"
-"    float mt = max(t, 0.0) + stepT * 0.5;\n"
-"    for (int k = 0; k < 220; k++) {\n"
-"      vec3 wp = ro + rd * mt;\n"
-"      vec3 lf = (wp - u_bmin[i]) / bsz;\n"
-"      if (lf.x < -0.02 || lf.y < -0.02 || lf.z < -0.02 ||\n"
-"          lf.x > 1.02 || lf.y > 1.02 || lf.z > 1.02) break;\n"
-"      ivec3 li = clamp(ivec3(lf * vec3(md)), ivec3(0), md - 1);\n"
-"      vec4 mv = texelFetch(u_mdl, ivec3(li.x, li.y, mdl * 8 + li.z), 0);\n"
-"      if (mv.a > 0.5) {\n"
-"        if (mt < bestT) { bestT = mt; col = mv.rgb; hit = true; self_lit = false; face = f; }\n"
-"        break;\n"
-"      }\n"
-"      mt += stepT;\n"
-"    }\n"
-"  }\n"
-"\n"
-"  float bt; int bf;\n"
-"  if (slab(ro, rd, vec3(-1e-3), u_wext + vec3(1e-3), bt, bf)) {\n"
-"    float tcur = max(bt, 0.0);\n"
-"    vec3  p = ro + rd * (tcur + 1e-4);\n"
-"    ivec3 c = clamp(ivec3(floor(p)), ivec3(0), ivec3(u_wext) - 1);\n"
-"    ivec3 st = ivec3(sign(rd));\n"
-"    vec3  tdelta = abs(1.0 / rd);\n"
-"    vec3  tmax;\n"
-"    for (int i = 0; i < 3; i++) {\n"
-"      float nb = (st[i] > 0) ? float(c[i] + 1) : float(c[i]);\n"
-"      tmax[i] = (abs(rd[i]) < 1e-9) ? 1e30 : (nb - ro[i]) / rd[i];\n"
-"    }\n"
-"    int ax = bf / 2;\n"
-"    for (int it = 0; it < 320; it++) {\n"
-"      if (c.x < 0 || c.y < 0 || c.z < 0 ||\n"
-"          c.x >= int(u_wext.x) || c.y >= int(u_wext.y) || c.z >= int(u_wext.z)) break;\n"
-"      uint g = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r;\n"   /* (col,row,lvl) */
-"      vec4 L = texelFetch(u_leg, ivec2(int(g), 0), 0);\n"
-"      int lay = int(L.a * 255.0 + 0.5) - 1;\n"                     /* -1 = air */
-"      if (lay >= 0) {\n"
-"        /* real per-cell slab test for the true hit face + t (the DDA\n"
-"         * step axis is wrong for the first cell - it's the board-bbox\n"
-"         * entry face, not this voxel's). Matches the CPU DDA. */\n"
-"        float ct; int cf;\n"
-"        if (slab(ro, rd, vec3(c), vec3(c) + 1.0, ct, cf) && ct < bestT) {\n"
-"          bestT = ct; hit = true; self_lit = false; face = cf;\n"
-"          vec3 wp = ro + rd * ct;\n"
-"          vec3 fr = wp - vec3(c);\n"
-"          vec2 uv;\n"
-"          if (cf == 2 || cf == 3)      uv = vec2(fr.x, fr.z);\n"
-"          else if (cf == 4 || cf == 5) uv = vec2(fr.x, 1.0 - fr.y);\n"
-"          else                         uv = vec2(fr.z, 1.0 - fr.y);\n"
-"          vec4 bb = u_lbbox[lay];\n"
-"          if (bb.z <= bb.x) bb = vec4(0.0, 0.0, 1.0, 1.0);\n"
-"          vec2 tuv = bb.xy + clamp(uv, 0.0, 0.999) * (bb.zw - bb.xy);\n"
-"          ivec2 ti = clamp(ivec2(tuv * 16.0), ivec2(0), ivec2(15));\n"
-"          vec4 tx = texelFetch(u_terr, ivec3(ti, lay), 0);\n"
-"          col = (tx.a > 0.04) ? tx.rgb : L.rgb;\n"
-"        }\n"
-"        break;\n"
-"      }\n"
-"      if (tmax.x < tmax.y) { if (tmax.x < tmax.z) ax = 0; else ax = 2; }\n"
-"      else               { if (tmax.y < tmax.z) ax = 1; else ax = 2; }\n"
-"      tcur = tmax[ax];\n"
-"      c[ax]   += st[ax];\n"
-"      tmax[ax] += tdelta[ax];\n"
-"    }\n"
-"  }\n"
-"\n"
-"  if (hit && !self_lit) {\n"
-"    if (face != 3) col *= 0.75;\n"   /* top = face 3 (Y slab, swapped case) - matches bv_render_3d CPU */
-"    col *= u_light;\n"
-"  }\n"
-"  o_col = vec4(clamp(col, 0.0, 1.0), 1.0);\n"
-"}\n";
+/* The fragment shader is its own file, ops/bv_raymarch.frag (owner 2026-10-27: the shader in a file of its own, one source, edited and relaunched without a C rebuild,
+ * like arrow_config.txt). It is read when the GL context is created. Where: BV_SHADER_FILE, else the path bv_render_3d gives bv_gpu_set_shader_path (the house copy), else
+ * next to the running binary (../bv_raymarch.frag, ./bv_raymarch.frag), else ./bv_raymarch.frag or ./ops/bv_raymarch.frag from the working directory. Not found = this
+ * function says so on stderr and the GPU path is off (the caller falls back to the CPU raymarch). */
+static char s_fs_path[4096];
+/* The highest solid level of grid column (gx, gz), or -1 (column outside the grid or empty). The cutaway uses it as the floor the character stands on: the cells above it are
+ * the ones that may be blended, the floor and everything below (a planet under a hovering ship) never. Solid = a legend glyph, as the shader reads it. */
+int bv_gpu_column_top(const BvGpuScene *s, int gx, int gz) {
+    if (!s || !s->grid || gx < 0 || gz < 0 || gx >= s->board_w || gz >= s->board_h) return -1;
+    for (int l = s->z_count - 1; l >= 0; l--) {
+        unsigned char b = s->grid[gx + gz * s->board_w + l * s->board_w * s->board_h];
+        for (int i = 0; i < s->legend_n && i < BV_GPU_MAX_LEGEND; i++) if (s->legend_glyph[i] == b) return l;
+    }
+    return -1;
+}
+int bv_gpu_solid_at(const BvGpuScene *s, double x, double y, double z) {
+    if (!s || !s->grid) return 0;
+    int gx = (int)floor(x), gl = (int)floor(y), gz = (int)floor(z);
+    if (gx < 0 || gz < 0 || gl < 0 || gx >= s->board_w || gz >= s->board_h || gl >= s->z_count) return 0;
+    unsigned char b = s->grid[gx + gz * s->board_w + gl * s->board_w * s->board_h];
+    for (int i = 0; i < s->legend_n && i < BV_GPU_MAX_LEGEND; i++) if (s->legend_glyph[i] == b) return 1;
+    return 0;
+}
+double bv_gpu_pull_in(const BvGpuScene *s, const double target[3], double eye[3], int steps) {
+    if (steps < 1) steps = 1;
+    if (!bv_gpu_solid_at(s, eye[0], eye[1], eye[2])) return 1.0;
+    for (int k = 1; k <= steps; k++) {
+        double t = 1.0 - (double)k / steps, p[3] = { target[0] + (eye[0] - target[0]) * t, target[1] + (eye[1] - target[1]) * t, target[2] + (eye[2] - target[2]) * t };
+        if (!bv_gpu_solid_at(s, p[0], p[1], p[2])) {
+            double t2 = t - 1.0 / steps; if (t2 < 0) t2 = 0;
+            double q[3] = { target[0] + (eye[0] - target[0]) * t2, target[1] + (eye[1] - target[1]) * t2, target[2] + (eye[2] - target[2]) * t2 };
+            if (bv_gpu_solid_at(s, q[0], q[1], q[2])) t2 = t, q[0] = p[0], q[1] = p[1], q[2] = p[2];
+            eye[0] = q[0]; eye[1] = q[1]; eye[2] = q[2]; return t2;
+        }
+    }
+    return 0.0;
+}
+void bv_gpu_set_shader_path(const char *path) { snprintf(s_fs_path, sizeof s_fs_path, "%s", path ? path : ""); }
+static char *load_fs(void) {
+    char cand[6][4200]; int n = 0; const char *env = getenv("BV_SHADER_FILE");
+    if (env && env[0]) snprintf(cand[n++], sizeof cand[0], "%s", env);
+    if (s_fs_path[0]) snprintf(cand[n++], sizeof cand[0], "%s", s_fs_path);
+    { char exe[4096]; ssize_t k = readlink("/proc/self/exe", exe, sizeof exe - 1);
+      if (k > 0) { exe[k] = 0; char *sl = strrchr(exe, '/'); if (sl) { *sl = 0; snprintf(cand[n++], sizeof cand[0], "%s/../bv_raymarch.frag", exe); snprintf(cand[n++], sizeof cand[0], "%s/bv_raymarch.frag", exe); } } }
+    snprintf(cand[n++], sizeof cand[0], "bv_raymarch.frag"); snprintf(cand[n++], sizeof cand[0], "ops/bv_raymarch.frag");
+    for (int i = 0; i < n; i++) {
+        FILE *f = fopen(cand[i], "rb"); if (!f) continue;
+        fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
+        if (sz < 100 || sz > (1 << 20)) { fclose(f); continue; }
+        char *t = malloc((size_t)sz + 1); if (!t) { fclose(f); return NULL; }
+        size_t got = fread(t, 1, (size_t)sz, f); fclose(f); t[got] = 0; return t;
+    }
+    fprintf(stderr, "bv_gpu: bv_raymarch.frag not found (BV_SHADER_FILE, bv_gpu_set_shader_path, next to the binary, ./ or ./ops/): GPU path off\n");
+    return NULL;
+}
 
 /* ---- resident state (persistent mode) ---- */
 static int        s_persist = 0;
 static EGLDisplay s_dpy = EGL_NO_DISPLAY;
 static EGLContext s_ctx = EGL_NO_CONTEXT;
-static GLuint     s_prog = 0, s_vao = 0, s_fbo = 0, s_rbo = 0, s_tex_grid = 0, s_tex_leg = 0, s_tex_terr = 0, s_tex_mdl = 0;
+static GLuint     s_tex_ptex = 0;   /* unit 7: the tile pictures of tile-faced pieces (24x24 x BV_GPU_MAX_PTEX layers) */
+static GLuint     s_prog = 0, s_vao = 0, s_fbo = 0, s_rbo = 0, s_tex_grid = 0, s_tex_leg = 0, s_tex_terr = 0, s_tex_mdl = 0, s_tex_atlas = 0, s_tex_cells = 0, s_tex_para = 0;
+static int        s_maker_id = -1;            /* maker_id currently uploaded to s_tex_atlas / s_tex_cells */
+static int        s_para_id = -1, s_para_ver = -1;
 static int        s_fw = 0, s_fh = 0;          /* current FBO size */
 static int        s_gw = 0, s_gh = 0, s_gd = 0; /* current grid-tex dims */
 static int        s_leg_alloc = 0;            /* legend tex storage created */
@@ -189,7 +107,7 @@ static int        s_terr_alloc = 0;           /* terrain-array storage created *
 static int        s_mdl_alloc = 0;
 /* cached uniform locations (glGetUniformLocation is a string lookup) */
 static struct {
-    GLint eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, nbox, bmin, bmax, bcol, bmdl, mdl, mdim;
+    GLint under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex;
 } s_u;
 
 static GLuint compile(GLenum type, const char *src) {
@@ -246,7 +164,9 @@ static int gl_ensure_context(void) {
     }
 
     GLuint vs = compile(GL_VERTEX_SHADER, VS_SRC);
-    GLuint fs = compile(GL_FRAGMENT_SHADER, FS_SRC);
+    char *fs_text = load_fs();
+    GLuint fs = fs_text ? compile(GL_FRAGMENT_SHADER, fs_text) : 0;
+    free(fs_text);
     if (!vs || !fs) { eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
                       eglDestroyContext(dpy, ctx); eglTerminate(dpy); return 1; }
     GLuint prog = glCreateProgram();
@@ -293,16 +213,55 @@ static int gl_ensure_context(void) {
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 
-    s_dpy = dpy; s_ctx = ctx; s_prog = prog; s_vao = vao; s_tex_leg = leg; s_tex_terr = terr; s_tex_mdl = mdl;
+    /* maker_view atlas + cell map: 1x1 placeholders until a maker frame uploads the real ones (a sampler must never be left on a
+     * unit another sampler type uses, or the draw fails with INVALID_OPERATION). */
+    GLuint atl = 0, cel = 0;
+    glGenTextures(1, &atl);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_2D, atl);
+    { unsigned char px[4] = {0,0,0,0}; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); }
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glGenTextures(1, &cel);
+    glActiveTexture(GL_TEXTURE5);
+    glBindTexture(GL_TEXTURE_2D, cel);
+    { unsigned short px[2] = {0,0}; glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16UI, 1, 1, 0, GL_RG_INTEGER, GL_UNSIGNED_SHORT, px); }
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    s_maker_id = -1;
+    GLuint ptx = 0;      /* tile pictures for tile-faced pieces: a 2D array on unit 7, allocated once, refreshed when its content changes */
+    glGenTextures(1, &ptx);
+    glActiveTexture(GL_TEXTURE7);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, ptx);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, BV_GPU_PTEX_PX, BV_GPU_PTEX_PX, BV_GPU_MAX_PTEX, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    s_tex_ptex = ptx;
+    GLuint para = 0;
+    glGenTextures(1, &para);
+    glActiveTexture(GL_TEXTURE6);
+    glBindTexture(GL_TEXTURE_2D, para);
+    { unsigned char px[4] = {0,0,0,0}; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); }
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    s_para_id = -1; s_para_ver = -1;
+
+    s_dpy = dpy; s_ctx = ctx; s_prog = prog; s_vao = vao; s_tex_leg = leg; s_tex_terr = terr; s_tex_mdl = mdl; s_tex_atlas = atl; s_tex_cells = cel; s_tex_para = para;
     s_leg_alloc = 0; s_terr_alloc = 0; s_mdl_alloc = 0;
 
     #define UL(n) glGetUniformLocation(prog, n)
     s_u.eye=UL("u_eye"); s_u.fwd=UL("u_fwd"); s_u.right=UL("u_right"); s_u.up=UL("u_up");
     s_u.focal=UL("u_focal"); s_u.res=UL("u_res"); s_u.wext=UL("u_wext");
     s_u.grid=UL("u_grid"); s_u.leg=UL("u_leg"); s_u.terr=UL("u_terr"); s_u.lbbox=UL("u_lbbox");
-    s_u.light=UL("u_light"); s_u.sky=UL("u_sky");
-    s_u.nbox=UL("u_nbox"); s_u.bmin=UL("u_bmin"); s_u.bmax=UL("u_bmax"); s_u.bcol=UL("u_bcol");
-    s_u.bmdl=UL("u_bmdl"); s_u.mdl=UL("u_mdl"); s_u.mdim=UL("u_mdim");
+    s_u.light=UL("u_light"); s_u.nl=UL("u_nl"); s_u.amb_on=UL("u_amb_on"); s_u.amb=UL("u_amb"); s_u.lpos=UL("u_lpos"); s_u.lcol=UL("u_lcol"); s_u.sky=UL("u_sky"); s_u.clear=UL("u_clear"); s_u.fog_start=UL("u_fog_start"); s_u.fog_end=UL("u_fog_end");
+    s_u.maker=UL("u_maker"); s_u.zoff=UL("u_zoff"); s_u.rock=UL("u_rock"); s_u.mk=UL("u_mk"); s_u.atlas=UL("u_atlas"); s_u.cells=UL("u_cells"); s_u.under=UL("u_under");
+    s_u.para=UL("u_para"); s_u.para_on=UL("u_para_on"); s_u.para_size=UL("u_para_size"); s_u.para_loop=UL("u_para_loop");
+    s_u.wire_edge=UL("u_wire_edge"); s_u.wire_thin=UL("u_wire_thin"); s_u.nbox=UL("u_nbox"); s_u.bmin=UL("u_bmin"); s_u.bmax=UL("u_bmax"); s_u.bcol=UL("u_bcol");
+    s_u.cut=UL("u_cut"); s_u.cuty=UL("u_cuty"); s_u.cutp=UL("u_cutp"); s_u.cutr=UL("u_cutr"); s_u.cuta=UL("u_cuta"); s_u.cutt=UL("u_cutt"); s_u.cutb=UL("u_cutb");
+    s_u.ptex=UL("u_ptex"); s_u.bmdl=UL("u_bmdl"); s_u.mdl=UL("u_mdl"); s_u.mdim=UL("u_mdim");
     #undef UL
     return 0;
 }
@@ -355,14 +314,18 @@ void bv_gpu_shutdown(void) {
     if (s_tex_grid) glDeleteTextures(1, &s_tex_grid);
     if (s_tex_leg) glDeleteTextures(1, &s_tex_leg);
     if (s_tex_terr) glDeleteTextures(1, &s_tex_terr);
+    if (s_tex_atlas) glDeleteTextures(1, &s_tex_atlas);
+    if (s_tex_para) glDeleteTextures(1, &s_tex_para);
+    if (s_tex_cells) glDeleteTextures(1, &s_tex_cells);
     if (s_tex_mdl) glDeleteTextures(1, &s_tex_mdl);
+    if (s_tex_ptex) glDeleteTextures(1, &s_tex_ptex);
     if (s_rbo) glDeleteRenderbuffers(1, &s_rbo);
     if (s_fbo) glDeleteFramebuffers(1, &s_fbo);
     eglMakeCurrent(s_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     if (s_ctx != EGL_NO_CONTEXT) eglDestroyContext(s_dpy, s_ctx);
     eglTerminate(s_dpy);
     s_dpy = EGL_NO_DISPLAY; s_ctx = EGL_NO_CONTEXT;
-    s_prog = s_vao = s_fbo = s_rbo = s_tex_grid = s_tex_leg = s_tex_terr = s_tex_mdl = 0;
+    s_prog = s_vao = s_fbo = s_rbo = s_tex_grid = s_tex_leg = s_tex_terr = s_tex_mdl = s_tex_atlas = s_tex_cells = s_tex_para = s_tex_ptex = 0;
     s_fw = s_fh = s_gw = s_gh = s_gd = 0;
     s_leg_alloc = 0;
     s_terr_alloc = 0;
@@ -476,6 +439,13 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
         glUniform3iv(s_u.mdim, BV_GPU_MAX_MODEL, mdim);
     }
     glUniform1i(s_u.mdl, 3);
+    glUniform1i(s_u.ptex, 7);
+    if (s->ptex_n > 0 && s_tex_ptex) {      /* tile pictures of tile-faced pieces: re-sent only when they changed (a hash of the used layers) */
+        static unsigned long long ph; unsigned long long hv = 1469598103934665603ULL; size_t nbytes = (size_t)(s->ptex_n > BV_GPU_MAX_PTEX ? BV_GPU_MAX_PTEX : s->ptex_n) * BV_GPU_PTEX_PX * BV_GPU_PTEX_PX * 4;
+        const unsigned char *pp = &s->ptex[0][0]; for (size_t i = 0; i < nbytes; i += 7) hv = (hv ^ pp[i]) * 1099511628211ULL; hv ^= nbytes;
+        if (hv != ph) { ph = hv; glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glActiveTexture(GL_TEXTURE7); glBindTexture(GL_TEXTURE_2D_ARRAY, s_tex_ptex);
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, BV_GPU_PTEX_PX, BV_GPU_PTEX_PX, s->ptex_n > BV_GPU_MAX_PTEX ? BV_GPU_MAX_PTEX : s->ptex_n, GL_RGBA, GL_UNSIGNED_BYTE, s->ptex); glActiveTexture(GL_TEXTURE0); }
+    }
 
     glUniform3fv(s_u.eye,   1, s->eye);
     glUniform3fv(s_u.fwd,   1, s->fwd);
@@ -487,11 +457,55 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
     glUniform1i (s_u.grid,  0);
     glUniform1i (s_u.leg,   1);
     glUniform1i (s_u.terr,  2);
+    /* maker_view: upload the atlas + cell map only when maker_id changed; samplers always point at their own units */
+    int under_on = (s->maker && s->under) ? 1 : 0;
+    if (s->maker && s->atlas && s->cells && s->maker_id != s_maker_id) {
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glActiveTexture(GL_TEXTURE4);
+        glBindTexture(GL_TEXTURE_2D, s_tex_atlas);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, s->atlas_w, s->atlas_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, s->atlas);
+        glActiveTexture(GL_TEXTURE5);
+        glBindTexture(GL_TEXTURE_2D, s_tex_cells);
+        if (s->under) {      /* the cells, then a second block of rows holding the under-run slots in the red channel */
+            size_t n = (size_t)s->cells_w * (size_t)s->cells_h; unsigned short *tmp = (unsigned short *)calloc(n * 4, sizeof(unsigned short));
+            if (tmp) { memcpy(tmp, s->cells, n * 2 * sizeof(unsigned short)); for (size_t i = 0; i < n; i++) tmp[n * 2 + i * 2] = s->under[i];
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16UI, s->cells_w, s->cells_h * 2, 0, GL_RG_INTEGER, GL_UNSIGNED_SHORT, tmp); free(tmp); }
+        } else glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16UI, s->cells_w, s->cells_h, 0, GL_RG_INTEGER, GL_UNSIGNED_SHORT, s->cells);
+        s_maker_id = s->maker_id;
+    }
+    glUniform1i (s_u.atlas, 4);
+    glUniform1i (s_u.cells, 5);
+    glUniform1i (s_u.under, under_on);
+    glUniform1i (s_u.zoff, s->zoff);
+    glUniform1i (s_u.rock, s->rock);
+    glUniform1i (s_u.maker, (s->maker && s->atlas && s->cells) ? 1 : 0);
+    if (s->para && s->para_w > 0 && s->para_h > 0 && (s->maker_id != s_para_id || s->para_ver != s_para_ver)) {
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glActiveTexture(GL_TEXTURE6);
+        glBindTexture(GL_TEXTURE_2D, s_tex_para);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, s->para_w, s->para_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, s->para);
+        s_para_id = s->maker_id; s_para_ver = s->para_ver;
+    }
+    glUniform1i(s_u.para, 6);
+    glUniform1i(s_u.para_on, (s->para && s->para_w > 0) ? 1 : 0);
+    glUniform2f(s_u.para_size, (float)(s->para_w > 0 ? s->para_w : 1), (float)(s->para_h > 0 ? s->para_h : 1));
+    glUniform2f(s_u.para_loop, s->para_loop_x ? 1.0f : 0.0f, s->para_loop_y ? 1.0f : 0.0f);
+    glUniform2i (s_u.mk, s->atlas_cols > 0 ? s->atlas_cols : 1, s->tile_px > 0 ? s->tile_px : 24);
+    glActiveTexture(GL_TEXTURE0);
     glUniform1f (s_u.light, s->light_level);
+    { int nl = s->light_n < 0 ? 0 : s->light_n > BV_GPU_MAX_LIGHT ? BV_GPU_MAX_LIGHT : s->light_n; glUniform1i(s_u.nl, nl); glUniform1i(s_u.amb_on, s->light_amb_on ? 1 : 0); glUniform1f(s_u.amb, s->light_amb);
+      if (nl) { glUniform4fv(s_u.lpos, nl, &s->light_pos[0][0]); glUniform4fv(s_u.lcol, nl, &s->light_col[0][0]); } }
     glUniform3fv(s_u.sky,   1, s->sky);
+    glUniform1i(s_u.clear, s->see_through ? 1 : 0);
+    glUniform1f(s_u.fog_start, s->fog_start);
+    glUniform1f(s_u.fog_end,   s->fog_end);
+    glUniform1i(s_u.cut, s->cut_on ? 1 : 0); glUniform1i(s_u.cuty, s->cut_y); glUniform3fv(s_u.cutp, 1, s->cut_pos);
+    glUniform1f(s_u.cutr, s->cut_r > 0 ? s->cut_r : 8.0f); glUniform1f(s_u.cuta, s->cut_a > 0 ? s->cut_a : 0.3f); glUniform1f(s_u.cutt, s->cut_depth > 0 ? s->cut_depth : 12.0f); glUniform1f(s_u.cutb, (float)s->cut_base);
     {
         int nb = s->box_n; if (nb > BV_GPU_MAX_BOX) nb = BV_GPU_MAX_BOX; if (nb > 128) nb = 128;
         glUniform1i(s_u.nbox, nb);
+        glUniform1f(s_u.wire_edge, s->wire_edge > 0 ? s->wire_edge : 0.10f);
+        glUniform1f(s_u.wire_thin, s->wire_thin > 0 ? s->wire_thin : 0.03f);
         if (nb > 0) {
             float bmin[128*3], bmax[128*3], bcol[128*4];
             int bmdl[128];
@@ -499,8 +513,13 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
                 bmin[i*3+0]=s->box[i].min_x; bmin[i*3+1]=s->box[i].min_y; bmin[i*3+2]=s->box[i].min_z;
                 bmax[i*3+0]=s->box[i].max_x; bmax[i*3+1]=s->box[i].max_y; bmax[i*3+2]=s->box[i].max_z;
                 bcol[i*4+0]=s->box[i].r; bcol[i*4+1]=s->box[i].g; bcol[i*4+2]=s->box[i].b;
-                bcol[i*4+3]=s->box[i].self_lit ? 0.0f : 1.0f;
-                bmdl[i] = (s->box[i].model >= 0 && s->box[i].model < BV_GPU_MAX_MODEL) ? s->box[i].model : -1;
+                bcol[i*4+3]=s->box[i].wire == 2 ? 0.15f : s->box[i].wire ? 0.25f : (s->box[i].self_lit ? 0.0f : 1.0f);
+                {
+                    int m = s->box[i].model, sw = 0, ti = 0;
+                    if (m >= 256) { ti = 1; m -= 256; }      /* tile-faced piece (BvGpuScene.ptex) */
+                    if (m >= 128) { sw = 1; m -= 128; }
+                    bmdl[i] = (m >= 0 && m < BV_GPU_MAX_MODEL) ? (m + (sw ? 128 : 0) + (ti ? 256 : 0)) : -1;
+                }
             }
             glUniform3fv(s_u.bmin, nb, bmin);
             glUniform3fv(s_u.bmax, nb, bmax);
@@ -523,9 +542,30 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
     if (step == 1) {
         glReadPixels(0, 0, s->w, s->h, GL_RGBA, GL_UNSIGNED_BYTE, out);   /* shader renders top-down -> no flip */
     } else {
-        /* read the reduced frame, then nearest-upscale into the full out */
-        static unsigned char scratch[1280 * 960 * 4];
-        if ((size_t)rw * rh * 4 > sizeof(scratch)) { fprintf(stderr, "bv_gpu: LOD scratch too small\n"); goto done; }
+        /* read the reduced frame, then nearest-upscale into the full out.
+         * REAL FIX 2026-09-30, direct live report ("drag window bigger,
+         * doesn't make camera lens wider, it just shows black") - this
+         * used to be a fixed `scratch[1280*960*4]`, sized for whatever
+         * window dimensions someone tested against at the time. Any
+         * window resize big enough that rw*rh (the LOD-reduced render,
+         * still s->w/h / lod_step - a live drag-resize runs through
+         * THIS branch every frame, since resizing counts as motion,
+         * g_lod_step>1) exceeded that fixed cap hit the guard below and
+         * bailed with zero frame written - the exact black screen
+         * reported. A resizable window has no real upper bound, so
+         * there is no correct fixed constant here; grown on demand
+         * instead, persisted across calls (same `static` lifetime the
+         * fixed buffer had, just heap-backed and resizable) so a normal
+         * fixed-size session pays one allocation, not one per frame. */
+        static unsigned char *scratch = NULL;
+        static size_t scratch_cap = 0;
+        size_t need = (size_t)rw * rh * 4;
+        if (need > scratch_cap) {
+            unsigned char *grown = realloc(scratch, need);
+            if (!grown) { fprintf(stderr, "bv_gpu: LOD scratch realloc failed (%zu bytes)\n", need); goto done; }
+            scratch = grown;
+            scratch_cap = need;
+        }
         glReadPixels(0, 0, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, scratch);
         for (int y = 0; y < s->h; y++) {
             int sy = y * rh / s->h; if (sy >= rh) sy = rh - 1;

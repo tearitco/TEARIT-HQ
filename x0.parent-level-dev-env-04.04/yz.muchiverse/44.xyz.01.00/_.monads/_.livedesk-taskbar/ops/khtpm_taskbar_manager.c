@@ -28,6 +28,10 @@
 #endif
 #include <ctype.h>
 #include <errno.h>
+#ifdef __APPLE__
+#include <sys/types.h>
+#include <sys/sysctl.h>   /* KERN_PROCARGS2 - pal argv identity on macOS (no /proc) */
+#endif
 #include <time.h> /* clock_gettime/CLOCK_MONOTONIC - ktb_self_heal_active_desk_registry()'s own ~10s gate */
 
 /* Orchestrator-owned PID-tracked teardown (TPMOS parity) —
@@ -40,6 +44,37 @@
 #ifndef _WIN32
 #include <dirent.h>
 #include <sys/stat.h>
+#endif
+
+#ifndef _WIN32
+/* Q005 (HAI-ROBOTS-PHONES-SERVER-DESIGN.md 3b): every entity gets a phone item at <entity>/inventory/zz.phone and an immutable entity_uid.txt.
+ * Text-included canonical helper, same pattern as the other _shared-lib .c files; listed in MGR_SRCS so editing it rebuilds this binary. */
+#include "khtpm_phone.c"
+#include "khtpm_game_setup.c"   /* gs_check_map_switch: play-mode map access (GAME-SETUP-PDL-DESIGN.md) */
+#include "khtpm_wordbank.c"
+static PhCtx s_phone_ctx;
+static WbCtx s_wordbank_ctx;
+/* Idempotent. Steady state costs a handful of stat/read calls per entity (nothing is written when the phone and uid already exist). */
+static void livedesk_phone_ensure(const char *house_root, const char *entity_dir) {
+    if (!entity_dir || !entity_dir[0]) return;
+    s_phone_ctx.apply = 1;
+    s_phone_ctx.report = NULL;
+    s_phone_ctx.n_numbers = 0;   /* re-read the index each call: another process (phone_ensure_op) may have appended */
+    snprintf(s_phone_ctx.index_path, sizeof(s_phone_ctx.index_path), "%s/^.hai-server/phones.index", house_root);
+    snprintf(s_phone_ctx.template_dir, sizeof(s_phone_ctx.template_dir), "%s/^.hai-phone/_TEMPLATE", house_root);   /* phone picture for the hotbar */
+    ph_load_index(&s_phone_ctx);
+    ph_ensure(entity_dir, &s_phone_ctx, 0);
+}
+/* Q007 wordbank: idempotent seed of zz.wordbank/ for every desk entity. */
+static void livedesk_wordbank_ensure(const char *entity_dir) {
+    if (!entity_dir || !entity_dir[0]) return;
+    s_wordbank_ctx.apply = 1;
+    s_wordbank_ctx.report = NULL;
+    wb_ensure(entity_dir, &s_wordbank_ctx, 0);
+}
+#else
+static void livedesk_phone_ensure(const char *house_root, const char *entity_dir) { (void)house_root; (void)entity_dir; }
+static void livedesk_wordbank_ensure(const char *entity_dir) { (void)entity_dir; }
 #endif
 
 /* Forward decl - ktb_init() (below) needs this before its own real
@@ -150,9 +185,25 @@ static int ktb_system_recorded(const char *house_root, const char *cmd) {
          * kh_proc_reap_all; a future "close just this app" reaps via
          * kh_proc_reap_subtree(<the app's own root pid>) once apps
          * register their own forks (§5 step 5). */
-        if (last > 1)
+        if (last > 1) {
             kh_proc_register_owned(house_root, last, last,
                                    (long)getpid(), "tb-launch");
+            /* Also record it in the v2 process registry (#.desktop/proc_registry.pdl, AGENTS.md "every process the house starts is registered in a file"):
+             * `register-v1` mirrors the pid just written above as a `house` row and never touches the v1 ledger. Plain fork/exec, no shell; a missing op is not an error. */
+            char op[KTB_PATH_BUF], pidtxt[32];
+            snprintf(op, sizeof(op), "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", house_root);
+            snprintf(pidtxt, sizeof(pidtxt), "%ld", last);
+            if (access(op, X_OK) == 0) {
+                pid_t c = fork();
+                if (c == 0) {
+                    int nul = open("/dev/null", O_RDWR);
+                    if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); }
+                    execl(op, op, house_root, "register-v1", pidtxt, "tb-launch", (char *)NULL);
+                    _exit(127);
+                }
+                if (c > 0) { int wst; waitpid(c, &wst, 0); }
+            }
+        }
     }
     return rc;
 }
@@ -492,7 +543,39 @@ static int ktb_pid_is_this_pal(int pid, const char *pal_path) {
     cmdbuf[nb] = '\0';
     for (size_t i = 0; i < nb; i++) if (cmdbuf[i] == '\0') cmdbuf[i] = ' ';
     return strstr(cmdbuf, pal_path) != NULL;
-#else
+#elif defined(__APPLE__)
+    /* macOS identity check (2026-10-07): same contract as the Linux branch
+     * above - the pal's own package_dir must appear in the process's argv.
+     * macOS has no /proc, so argv comes from sysctl(KERN_PROCARGS2), the
+     * same data `ps -o args` reads. Buffer layout: int argc, exec path
+     * NUL-terminated, NUL padding, then argc NUL-terminated argv strings
+     * (then env, which is ignored). Fail closed on any read error. */
+    int mib[3] = { CTL_KERN, KERN_PROCARGS2, pid };
+    size_t len = 0;
+    if (sysctl(mib, 3, NULL, &len, NULL, 0) != 0 || len <= sizeof(int)) return 0;
+    char *pbuf = malloc(len);
+    if (!pbuf) return 1; /* out of memory - fail open, same as the unreadable-/proc case */
+    if (sysctl(mib, 3, pbuf, &len, NULL, 0) != 0) { free(pbuf); return 0; }
+    int argc = 0;
+    memcpy(&argc, pbuf, sizeof(argc));
+    char *ap = pbuf + sizeof(argc);
+    char *aend = pbuf + len;
+    while (ap < aend && *ap) ap++;   /* skip exec path */
+    while (ap < aend && !*ap) ap++;  /* skip NUL padding */
+    char argvbuf[KTB_PATH_BUF * 2];
+    size_t an = 0;
+    for (int i = 0; i < argc && ap < aend; i++) {
+        size_t al = strlen(ap);
+        if (an + al + 1 >= sizeof(argvbuf)) break;
+        memcpy(argvbuf + an, ap, al);
+        an += al;
+        argvbuf[an++] = ' ';
+        ap += al + 1;
+    }
+    argvbuf[an] = '\0';
+    free(pbuf);
+    return strstr(argvbuf, pal_path) != NULL;
+#elif defined(_WIN32)
     /* Windows identity check - REAL FIX 2026-09-28 (the flicker). The
      * Linux branch above reads /proc/<pid>/cmdline and requires the pal's
      * own package_dir to be in it. The old Windows branch returned 1 for
@@ -969,6 +1052,70 @@ void ktb_reload(KtbState *s) {
     if (s->strip_focus_cell >= KTB_STRIP_N_CELLS) s->strip_focus_cell = KTB_STRIP_N_CELLS - 1;
 }
 
+/* Parse one already-known livedesk_hq_windows_<pid>.txt path into *out.
+ * Returns 1 on a well-formed line read, 0 if the file couldn't be
+ * opened/read (caller treats that the same as "gone"). Liveness/
+ * identity is NOT checked here - callers do that with ent.pid, since
+ * both the full-scan and delta paths need the same check. */
+static int ktb_parse_one_hq_win_file(const char *path, HqWinEntry *out) {
+    FILE *f = ktb_fopen(path, "r");
+    if (!f) return 0;
+    char line[KTB_PATH_BUF];
+    if (!fgets(line, sizeof(line), f)) { fclose(f); return 0; }
+    fclose(f);
+    char *nl = strchr(line, '\n');
+    if (nl) *nl = '\0';
+    memset(out, 0, sizeof(*out));
+    char *p;
+    if ((p = strstr(line, "win=0x"))) out->win = strtoul(p + 6, NULL, 16);
+    else if ((p = strstr(line, "win="))) out->win = strtoul(p + 4, NULL, 0);
+    if ((p = strstr(line, "pid="))) out->pid = atoi(p + 4);
+    if ((p = strstr(line, "title="))) {
+        char *t = p + 6;
+        char *end = strchr(t, '|');
+        size_t len = end ? (size_t)(end - t) : strlen(t);
+        if (len >= sizeof(out->title)) len = sizeof(out->title) - 1;
+        memcpy(out->title, t, len);
+        out->title[len] = 0;
+    }
+    if ((p = strstr(line, "x="))) out->x = atoi(p + 2);
+    if ((p = strstr(line, "y="))) out->y = atoi(p + 2);
+    if ((p = strstr(line, "w="))) out->w = atoi(p + 2);
+    if ((p = strstr(line, "h="))) out->h = atoi(p + 2);
+    if ((p = strstr(line, "minimized=1"))) out->minimized = 1;
+    if ((p = strstr(line, "focused=1"))) out->focused = 1;
+    return 1;
+}
+
+/* REAL, NEW 2026-09-30 (grok handoff, CPU-loop analysis, HANDOFF STEP 1
+ * ONLY - HQ WINDOW MARKER): a module-static cache of the last merged
+ * hq_wins[] list plus the last-seen size of #.desktop/
+ * hq_windows_changed.txt (the marker khtpm_core_render.c's
+ * kh_hq_reg_bump_marker() appends "<pid> <add|update|remove>\n" to,
+ * only on a real content change - see that file's own header comment).
+ * A reload that finds the marker's size unchanged copies the cache back
+ * and returns - no opendir/readdir of #.desktop at all (2616+ entries
+ * measured live 2026-09-30, once per reload before this fix). */
+static HqWinEntry s_hq_cache[KTB_MAX_HQ_WINS];
+static int s_hq_cache_n = 0;
+static long s_hq_marker_sz = -1;   /* -1 = no marker seen yet -> full scan every call until one appears */
+
+static int ktb_hq_cache_find(int pid) {
+    for (int i = 0; i < s_hq_cache_n; i++) if (s_hq_cache[i].pid == pid) return i;
+    return -1;
+}
+static void ktb_hq_cache_remove(int pid) {
+    int i = ktb_hq_cache_find(pid);
+    if (i < 0) return;
+    for (int j = i; j < s_hq_cache_n - 1; j++) s_hq_cache[j] = s_hq_cache[j + 1];
+    s_hq_cache_n--;
+}
+static void ktb_hq_cache_upsert(const HqWinEntry *ent) {
+    int i = ktb_hq_cache_find(ent->pid);
+    if (i >= 0) { s_hq_cache[i] = *ent; return; }
+    if (s_hq_cache_n < KTB_MAX_HQ_WINS) s_hq_cache[s_hq_cache_n++] = *ent;
+}
+
 /* REAL, NEW 2026-09-03 (HQ-WINDOW-TASKBAR-ENTRIES-AND-MINIMIZE-2026-09-
  * 03.md §2.1) - merge every live HQ window's own per-PID registry file
  * (#.desktop/livedesk_hq_windows_<pid>.txt, written by that window's own
@@ -978,13 +1125,110 @@ void ktb_reload(KtbState *s) {
  * live window. Real safety net for a crashed renderer leaving a stale
  * file: each PID is liveness-checked with the SAME ktb_pid_alive() (itself
  * already hardened against /proc zombies per its own header comment) the
- * design doc's §2.1 explicitly requires - a dead PID's entry is dropped. */
+ * design doc's §2.1 explicitly requires - a dead PID's entry is dropped.
+ *
+ * REAL, NEW 2026-09-30 (grok handoff): the full opendir/readdir scan
+ * below is now the COLD-START/no-marker path only. The normal path
+ * stats the marker; unchanged size returns the cache; a grown marker
+ * reads only the new "<pid> <event>" lines and touches only those PIDs'
+ * own files - see the cache helpers and their own header just above. */
 void ktb_merge_hq_windows(KtbState *s) {
     s->n_hq_wins = 0;
 #ifndef _WIN32
     char deskdir[KTB_PATH_BUF];
     snprintf(deskdir, sizeof(deskdir), "%s/#.desktop",
              (s->house_root && s->house_root[0]) ? s->house_root : ".");
+    char marker_path[KTB_PATH_BUF];
+    snprintf(marker_path, sizeof(marker_path), "%s/hq_windows_changed.txt", deskdir);
+    struct stat mst;
+    long marker_sz = (stat(marker_path, &mst) == 0) ? (long)mst.st_size : -1;
+
+    if (marker_sz >= 0 && s_hq_marker_sz >= 0 && marker_sz == s_hq_marker_sz) {
+        /* Unchanged since last reload - no directory scan, no per-pid
+         * file opens. REAL FIX 2026-09-30, live-caught same session: a
+         * SIGKILL'd (or otherwise uncleanly killed) renderer never runs
+         * cleanup_hq_window_registry()'s atexit handler, so no "remove"
+         * line is ever appended for it - the marker legitimately never
+         * changes, yet that pid is dead. The pre-marker code re-verified
+         * EVERY entry's liveness on every single reload (the full-scan
+         * path's own ktb_pid_is_hq_renderer() check); this fast path
+         * must keep doing the SAME liveness check to not regress that -
+         * confirmed live: a killed pc-hq window's taskbar cell survived
+         * indefinitely and clicking it did nothing (raised a dead X
+         * window id) until this was added. Cheap: at most KTB_MAX_HQ_WINS
+         * (32) kill(pid,0)-class checks, not a 2616-entry directory scan -
+         * the whole point of this fix is avoiding THAT, not avoiding
+         * liveness checks on our own small cache. */
+        s->n_hq_wins = 0;
+        for (int i = 0; i < s_hq_cache_n && i < KTB_MAX_HQ_WINS; i++) {
+            if (!ktb_pid_is_hq_renderer(s_hq_cache[i].pid)) continue;
+            s->hq_wins[s->n_hq_wins++] = s_hq_cache[i];
+        }
+        if (s->n_hq_wins != s_hq_cache_n) {
+            /* Prune the cache itself too, so a dead pid doesn't get
+             * re-checked (and re-skipped) every single reload forever. */
+            s_hq_cache_n = s->n_hq_wins;
+            for (int i = 0; i < s->n_hq_wins; i++) s_hq_cache[i] = s->hq_wins[i];
+        }
+        return;
+    }
+
+    if (marker_sz >= 0 && s_hq_marker_sz >= 0 && marker_sz > s_hq_marker_sz) {
+        /* Grown, not reset/missing: read only the new lines, touch only
+         * the PIDs they name. */
+        FILE *mf = ktb_fopen(marker_path, "r");
+        if (mf) {
+            fseek(mf, s_hq_marker_sz, SEEK_SET);
+            char line[256];
+            while (fgets(line, sizeof(line), mf)) {
+                char *nl = strchr(line, '\n');
+                if (nl) *nl = '\0';
+                int pid = 0;
+                char event[16] = "";
+                if (sscanf(line, "%d %15s", &pid, event) != 2 || pid <= 0) continue;
+                if (strcmp(event, "remove") == 0) {
+                    ktb_hq_cache_remove(pid);
+                    continue;
+                }
+                char path[KTB_PATH_BUF];
+                snprintf(path, sizeof(path), "%s/livedesk_hq_windows_%d.txt", deskdir, pid);
+                HqWinEntry ent;
+                /* Same dead/wrong-process check the full scan below
+                 * uses, scoped to just this one named pid - "Keep the
+                 * existing dead-pid unlink, but only for the pid named
+                 * in the new line" (grok handoff). */
+                if (!ktb_parse_one_hq_win_file(path, &ent) || !ent.win || !ktb_pid_is_hq_renderer(ent.pid)) {
+                    unlink(path);
+                    ktb_hq_cache_remove(pid);
+                } else {
+                    ktb_hq_cache_upsert(&ent);
+                }
+            }
+            fclose(mf);
+        }
+        s_hq_marker_sz = marker_sz;
+        /* Same liveness sweep as the unchanged-marker path just above -
+         * a pid already in the cache before this delta, and NOT named
+         * by any of the new lines just read, still needs the same
+         * uncleanly-killed check (see that path's own header comment). */
+        s->n_hq_wins = 0;
+        for (int i = 0; i < s_hq_cache_n && i < KTB_MAX_HQ_WINS; i++) {
+            if (!ktb_pid_is_hq_renderer(s_hq_cache[i].pid)) continue;
+            s->hq_wins[s->n_hq_wins++] = s_hq_cache[i];
+        }
+        if (s->n_hq_wins != s_hq_cache_n) {
+            s_hq_cache_n = s->n_hq_wins;
+            for (int i = 0; i < s->n_hq_wins; i++) s_hq_cache[i] = s->hq_wins[i];
+        }
+        return;
+    }
+
+    /* Cold start, or the marker is missing/shrunk (reset) - do the full
+     * directory pass once, exactly as before this fix, then fill the
+     * cache and record the marker size (or -1 if it still doesn't
+     * exist, so the next call keeps cheaply stat()ing for one instead
+     * of scanning again). */
+    s_hq_cache_n = 0;
     DIR *d = opendir(deskdir);
     if (!d) return;
     struct dirent *e;
@@ -992,61 +1236,35 @@ void ktb_merge_hq_windows(KtbState *s) {
         if (strncmp(e->d_name, "livedesk_hq_windows_", 20) != 0) continue;
         char path[KTB_PATH_BUF];
         snprintf(path, sizeof(path), "%s/%s", deskdir, e->d_name);
-        FILE *f = ktb_fopen(path, "r");
-        if (!f) continue;
-        char line[KTB_PATH_BUF];
-        if (fgets(line, sizeof(line), f)) {
-            char *nl = strchr(line, '\n');
-            if (nl) *nl = '\0';
-            HqWinEntry ent;
-            memset(&ent, 0, sizeof(ent));
-            char *p;
-            if ((p = strstr(line, "win=0x"))) ent.win = strtoul(p + 6, NULL, 16);
-            else if ((p = strstr(line, "win="))) ent.win = strtoul(p + 4, NULL, 0);
-            if ((p = strstr(line, "pid="))) ent.pid = atoi(p + 4);
-            if ((p = strstr(line, "title="))) {
-                char *t = p + 6;
-                char *end = strchr(t, '|');
-                size_t len = end ? (size_t)(end - t) : strlen(t);
-                if (len >= sizeof(ent.title)) len = sizeof(ent.title) - 1;
-                memcpy(ent.title, t, len);
-                ent.title[len] = 0;
-            }
-            if ((p = strstr(line, "x="))) ent.x = atoi(p + 2);
-            if ((p = strstr(line, "y="))) ent.y = atoi(p + 2);
-            if ((p = strstr(line, "w="))) ent.w = atoi(p + 2);
-            if ((p = strstr(line, "h="))) ent.h = atoi(p + 2);
-            if ((p = strstr(line, "minimized=1"))) ent.minimized = 1;
-            if ((p = strstr(line, "focused=1"))) ent.focused = 1;
-            fclose(f);
-            /* REAL FIX 2026-09-12 (direct live report: "why has doing
-             * this been killing the tb... entities dropping from the
-             * bottom toolbar" investigation - real, confirmed, separate
-             * leak found along the way, not the entity-tile bug itself
-             * but worth closing regardless). cleanup_hq_window_registry()
-             * only runs via atexit() (khtpm_core_render.c) - a crashed
-             * or SIGKILL'd renderer never gets that chance, so its
-             * registry file survives forever. Confirmed live: 60+ stale
-             * livedesk_hq_windows_<pid>.txt files for long-dead PIDs
-             * sitting in #.desktop/, none matching any currently-alive
-             * process. This reader already does the definitive liveness
-             * + identity check (ktb_pid_is_hq_renderer) every single
-             * scan - it's the one place in the house that KNOWS a given
-             * registry file is stale, so it's the right place to also
-             * delete it, self-healing the leak instead of just skipping
-             * past it forever. Real, safe: only ever unlinks a file this
-             * exact check just proved belongs to a dead/wrong process,
-             * never a live one. */
-            if (!ent.win || !ktb_pid_is_hq_renderer(ent.pid)) {
-                unlink(path);
-                continue;
-            }
-            s->hq_wins[s->n_hq_wins++] = ent;
-        } else {
-            fclose(f);
+        HqWinEntry ent;
+        if (!ktb_parse_one_hq_win_file(path, &ent)) continue;
+        /* REAL FIX 2026-09-12 (direct live report: "why has doing
+         * this been killing the tb... entities dropping from the
+         * bottom toolbar" investigation - real, confirmed, separate
+         * leak found along the way, not the entity-tile bug itself
+         * but worth closing regardless). cleanup_hq_window_registry()
+         * only runs via atexit() (khtpm_core_render.c) - a crashed
+         * or SIGKILL'd renderer never gets that chance, so its
+         * registry file survives forever. Confirmed live: 60+ stale
+         * livedesk_hq_windows_<pid>.txt files for long-dead PIDs
+         * sitting in #.desktop/, none matching any currently-alive
+         * process. This reader already does the definitive liveness
+         * + identity check (ktb_pid_is_hq_renderer) every single
+         * scan - it's the one place in the house that KNOWS a given
+         * registry file is stale, so it's the right place to also
+         * delete it, self-healing the leak instead of just skipping
+         * past it forever. Real, safe: only ever unlinks a file this
+         * exact check just proved belongs to a dead/wrong process,
+         * never a live one. */
+        if (!ent.win || !ktb_pid_is_hq_renderer(ent.pid)) {
+            unlink(path);
+            continue;
         }
+        s->hq_wins[s->n_hq_wins++] = ent;
+        ktb_hq_cache_upsert(&ent);
     }
     closedir(d);
+    s_hq_marker_sz = marker_sz;   /* -1 if still no marker file yet */
 #else
     (void)s;
 #endif
@@ -2312,7 +2530,8 @@ static void livedesk_hash_dir(const char *dir, char *out, size_t sz) {
     out[0] = '\0';
     char cmd[KTB_PATH_BUF * 2];
     snprintf(cmd, sizeof(cmd),
-             "(cd '%s' && find . -type f -print0 2>/dev/null | sort -z | "
+             "(cd '%s' && find . -type f ! -name entity_uid.txt ! -path \"*/inventory/zz.phone/*\" ! -path \"*/inventory/zz.wordbank/*\" -print0 2>/dev/null | sort -z | "  /* identity + phone + wordbank are not content: they would drift the pal hash */
+
              "xargs -0 sha256sum 2>/dev/null) 2>/dev/null | sha256sum", dir);
     FILE *p = popen(cmd, "r");
     if (!p) return;
@@ -2346,6 +2565,23 @@ static void livedesk_ensure_pal(const char *pals_root, const char *name, const c
     fclose(f);
 }
 
+/* Page rows the board owns. A desk snapshot rewrites window rows and
+ * must copy these back or the next save drops the hero, trees, chicken,
+ * xelector, and camera. */
+static int livedesk_page_entity_name(const char *line) {
+    const char *bar = strchr(line, '|');
+    if (!bar) return 0;
+    char name[64];
+    snprintf(name, sizeof(name), "%s", bar + 1);
+    char *b2 = strchr(name, '|');
+    if (b2) *b2 = '\0';
+    char *e = name + strlen(name);
+    while (e > name && (e[-1] == ' ' || e[-1] == '\t')) *--e = '\0';
+    char *s = name;
+    while (*s == ' ' || *s == '\t') s++;
+    return !strcmp(s, "hero_01") || !strcmp(s, "tree_small") || !strcmp(s, "chicken")
+        || !strcmp(s, "xelector_01") || !strcmp(s, "camera_01");
+}
 static void livedesk_snapshot_desk(const char *house_root, const char *sroot, const char *id) {
     char active[64] = "";
     livedesk_active_desk(sroot, id, active, sizeof(active));
@@ -2390,10 +2626,27 @@ static void livedesk_snapshot_desk(const char *house_root, const char *sroot, co
             char cline[256];
             int existing_rows = 0;
             while (fgets(cline, sizeof(cline), check)) {
-                if (strncmp(cline, "DESK", 4) == 0) existing_rows++;
+                if (strncmp(cline, "DESK", 4) != 0) continue;
+                if (livedesk_page_entity_name(cline)) continue;
+                existing_rows++;
             }
             fclose(check);
             if (n < existing_rows) return;
+        }
+    }
+    char kept[48][256];
+    int nkept = 0;
+    {
+        FILE *old = fopen(sp, "r");
+        if (old) {
+            char cline[256];
+            while (nkept < 48 && fgets(cline, sizeof(cline), old)) {
+                if (strncmp(cline, "DESK", 4) != 0) continue;
+                if (!livedesk_page_entity_name(cline)) continue;
+                snprintf(kept[nkept], sizeof(kept[0]), "%s", cline);
+                nkept++;
+            }
+            fclose(old);
         }
     }
     FILE *w = fopen(sp, "w");
@@ -2409,6 +2662,7 @@ static void livedesk_snapshot_desk(const char *house_root, const char *sroot, co
                 ents[i], rel, x, y, x / KTB_LIVEDESK_GRID_PX, y / KTB_LIVEDESK_GRID_PX,
                 glyph, indexes[i]);
     }
+    for (int k = 0; k < nkept; k++) fputs(kept[k], w);
     fclose(w);
     /* §4.8/§4.9: register every live entity into the user's pals registry.
      * New-model live entities already RUN from the pal copy, so this is a
@@ -2482,6 +2736,8 @@ static void livedesk_ensure_cursword(const char *house_root) {
     char pal[KTB_PATH_BUF];
     snprintf(pal, sizeof(pal), "%s/cursword", pr);
     if (access(pal, F_OK) != 0) return; /* no cursword pal provisioned for this user - nothing to ensure */
+    livedesk_phone_ensure(house_root, pal);      /* Q005: cursword is skipped by the desk loop, so it gets its phone here */
+    livedesk_wordbank_ensure(pal);               /* Q007: seed wordbank for cursword too */
 
     int pids[KTB_LIVEDESK_MAX_OPEN], idx[KTB_LIVEDESK_MAX_OPEN];
     char ents[KTB_LIVEDESK_MAX_OPEN][128], paths[KTB_LIVEDESK_MAX_OPEN][KTB_PATH_BUF];
@@ -2736,6 +2992,8 @@ static void livedesk_spawn_desk(const char *house_root, const char *sroot, const
             if (access(full, F_OK) != 0) continue;   /* not owned - skip */
             livedesk_ensure_pal(pr, base, full);      /* migrate into pals */
         }
+        livedesk_phone_ensure(house_root, pal);       /* Q005: a phone + uid for every desk entity (idempotent) */
+        livedesk_wordbank_ensure(pal);                /* Q007: seed wordbank (idempotent) */
         {
             int already_live = 0;
 #ifndef _WIN32
@@ -3240,7 +3498,12 @@ static void livedesk_kill_stray_entities(const char *house_root) {
          * hard-killed as a "stray". */
         if (strstr(cmdbuf, house_root) && !strstr(cmdbuf, "/pals/cursword") &&
             (strstr(cmdbuf, "tp_desktop_window") || strstr(cmdbuf, "khtpm_open_hai_render") ||
-             strstr(cmdbuf, "khtpm_hq_render"))) {
+             strstr(cmdbuf, "khtpm_hq_render") ||
+             /* 2026-10-05, owner report "i still see entities, no tbs": entities run as
+              * khtpm_entity.+x since the entity code was split out of khtpm_core_render
+              * (2026-09-27), so none of the names above match them and quit left every
+              * entity window running. */
+             strstr(cmdbuf, "khtpm_entity.+x"))) {
             int pid = atoi(ent->d_name);
             if (pid > 0 && n < (int)(sizeof(pids) / sizeof(pids[0]))) pids[n++] = (pid_t)pid;
         }
@@ -3425,6 +3688,16 @@ void ktb_poll_widget_result(KtbState *s) {
     }
 }
 
+/* Static rows that close a scanned or stateful menu (new ... / back / Cancel) are data: livedesk_taskbar.pdl `<cell>_menu_post_N_label` / `_cmd`.
+ * Returns how many rows it wrote at menu[0..); a pdl without post rows still gets a dismissible Cancel. */
+static int livedesk_pdl_menu_rows_staged(const char *house_root, const char *cell, const char *stage, HQMenuItem *menu, int max);
+static int livedesk_pdl_tail(const char *house_root, const char *cell, HQMenuItem *menu, int max) {
+    if (max <= 0) return 0;
+    int n = livedesk_pdl_menu_rows_staged(house_root, cell, "post", menu, max);
+    if (n == 0) { snprintf(menu[0].label, sizeof(menu[0].label), "Cancel"); menu[0].command[0] = '\0'; n = 1; }
+    return n;
+}
+
 static int livedesk_build_session_menu(const char *house_root, HQMenuItem *menu, int max) {
     char sroot[KTB_PATH_BUF];
     if (!livedesk_sessions_root(house_root, sroot, sizeof(sroot))) return 0;
@@ -3483,11 +3756,7 @@ static int livedesk_build_session_menu(const char *house_root, HQMenuItem *menu,
         snprintf(menu[i].label, sizeof(menu[i].label), "%s", name);
         snprintf(menu[i].command, sizeof(menu[i].command), "livedesk:open-session:%s", ids[i]);
     }
-    if (n < max) {
-        snprintf(menu[n].label, sizeof(menu[n].label), "Cancel");
-        menu[n].command[0] = '\0';
-        n++;
-    }
+    n += livedesk_pdl_tail(house_root, "session", menu + n, max - n);      /* Cancel: pdl */
     return n;
 }
 
@@ -3561,6 +3830,11 @@ static int livedesk_build_pals_menu(const char *house_root, HQMenuItem *menu, in
      * hardcoded "Cancel" only when the pdl defines no post rows, so an
      * untouched house behaves exactly as before). */
     int n = livedesk_pdl_menu_rows_staged(house_root, "pals", "pre", menu, max);
+    HQMenuItem post_probe[KTB_LIVEDESK_DYN_MAX];
+    int reserved = (max - n > 0)
+        ? livedesk_pdl_menu_rows_staged(house_root, "pals", "post", post_probe, max - n)
+        : 0;
+    if (reserved < 1) reserved = 1;
 
     /* REAL FIX 2026-09-22, direct live report ("no visible Cancel
      * button in pals dropdown"). Root cause, confirmed live (dumped
@@ -3580,12 +3854,6 @@ static int livedesk_build_pals_menu(const char *house_root, HQMenuItem *menu, in
      * hardcoded Cancel fallback) off the scan cap up front, so the
      * post/Cancel row(s) always have a guaranteed slot regardless of
      * how many real pal directories exist. */
-    HQMenuItem post_probe[KTB_LIVEDESK_DYN_MAX];
-    int reserved = (max - n > 0)
-        ? livedesk_pdl_menu_rows_staged(house_root, "pals", "post", post_probe, max - n)
-        : 0;
-    if (reserved < 1) reserved = 1;
-
     char pr[KTB_PATH_BUF];
     if (!livedesk_pals_root(house_root, pr, sizeof(pr))) return n;
     char names[KTB_LIVEDESK_DYN_MAX][64];
@@ -3615,15 +3883,27 @@ static int livedesk_build_pals_menu(const char *house_root, HQMenuItem *menu, in
                 }
     }
     for (int i = 0; i < scan_n && n < max; i++, n++) {
-        char mp[KTB_PATH_BUF], glyph[64] = "", hash[128] = "";
+        char mp[KTB_PATH_BUF], hash[128] = "";
         snprintf(mp, sizeof(mp), "%s/%s/pal.pdl", pr, names[i]);
-        read_key_value(mp, "glyph", glyph, sizeof(glyph));
         read_key_value(mp, "hash", hash, sizeof(hash));
         char short_hash[16] = "";
         snprintf(short_hash, sizeof(short_hash), "%s", hash);
         short_hash[10] = '\0';
-        snprintf(menu[n].label, sizeof(menu[n].label), "%s %s #%s",
-                 glyph[0] ? glyph : "•", names[i], short_hash);
+        /* REAL FIX 2026-09-24, direct live report ("pals seems 2 try 2
+         * show 2 images. 1rst png is fine, second glyph by name") -
+         * the raw glyph character used to be embedded directly in the
+         * label TEXT, on top of the real per-pal icon the dropdown
+         * row already draws from its own directory path (hi_N_sprite,
+         * khtpm_taskbar_manager_main.c - fed to draw_elem() via
+         * e->sprite, hq_sprite()/the phymoji pipeline). Confirmed
+         * preexisting, not from today's merges. Two representations of
+         * the same glyph rendered on the same row - the raw Xft text
+         * glyph (often missing/tofu for less common emoji, the "failed"
+         * one) was pure redundancy once a real converted icon exists.
+         * Label now carries only the name/hash; the icon is real-image-
+         * or-nothing, not real-image-plus-raw-text-glyph. */
+        snprintf(menu[n].label, sizeof(menu[n].label), "%s #%s",
+                 names[i], short_hash);
         snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:pal:%s", names[i]);
     }
     if (n < max) {
@@ -3674,6 +3954,25 @@ static int livedesk_build_palettes_menu(const char *house_root, HQMenuItem *menu
  * shape livedesk_build_hq_menu()/_file_menu() already use). Extracted
  * 2026-09-08 so the remaining C-hardcoded builders (player/ai/db/...)
  * can convert with one line each instead of a copy-pasted loop. */
+/* Menu rows that are data (livedesk_taskbar.pdl `<cell>_menu_N_label` / `_cmd`) may carry live tokens, expanded each time the menu opens:
+ * {play} = ON|OFF (play mode), {playtest} = ON|OFF (play-test), {clock_sel} = the clock chosen in the clocks menu. One place, so a row never needs C. */
+static int khtpm_load_play_mode(const char *house_root);
+static int khtpm_load_playtest(const char *house_root);
+static char g_clock_sel_id[64];
+static void livedesk_pdl_expand_tokens(const char *house_root, char *s, size_t cap) {
+    static const char *tok[] = { "{play}", "{playtest}", "{clock_sel}" };
+    for (int t = 0; t < 3; t++) {
+        char *at;
+        while ((at = strstr(s, tok[t]))) {
+            const char *val = t == 0 ? (khtpm_load_play_mode(house_root) ? "ON" : "OFF")
+                            : t == 1 ? (khtpm_load_playtest(house_root) ? "ON" : "OFF") : g_clock_sel_id;
+            char tail[KTB_PATH_BUF];
+            snprintf(tail, sizeof(tail), "%s", at + strlen(tok[t]));
+            snprintf(at, cap - (size_t)(at - s), "%s%s", val, tail);
+        }
+    }
+}
+
 static int livedesk_pdl_menu_rows(const char *house_root, const char *prefix,
                                   HQMenuItem *menu, int max) {
     char pdl[KTB_PATH_BUF];
@@ -3687,6 +3986,8 @@ static int livedesk_pdl_menu_rows(const char *house_root, const char *prefix,
         read_key_value(pdl, lkey, lab, sizeof(lab));
         read_key_value(pdl, ckey, cmd, sizeof(cmd));
         if (!lab[0]) continue;
+        livedesk_pdl_expand_tokens(house_root, lab, sizeof(lab));
+        livedesk_pdl_expand_tokens(house_root, cmd, sizeof(cmd));
         snprintf(menu[count].label, sizeof(menu[count].label), "%s", lab);
         snprintf(menu[count].command, sizeof(menu[count].command), "%s", cmd);
         count++;
@@ -3716,6 +4017,8 @@ static int livedesk_pdl_menu_rows_staged(const char *house_root, const char *cel
         read_key_value(pdl, lkey, lab, sizeof(lab));
         read_key_value(pdl, ckey, cmd, sizeof(cmd));
         if (!lab[0]) continue;
+        livedesk_pdl_expand_tokens(house_root, lab, sizeof(lab));
+        livedesk_pdl_expand_tokens(house_root, cmd, sizeof(cmd));
         snprintf(menu[count].label, sizeof(menu[count].label), "%s", lab);
         snprintf(menu[count].command, sizeof(menu[count].command), "%s", cmd);
         count++;
@@ -3735,14 +4038,16 @@ static int livedesk_pdl_menu_rows_staged(const char *house_root, const char *cel
  * canonical row-writer is this dedicated-prefix PDL shape
  * (`network_menu_N_label`/`_cmd`), same as palettes, not a literal
  * `strip_btn_13_menu_N` guess. */
-static int livedesk_build_network_menu(const char *house_root, HQMenuItem *menu, int max) {
+/* 2026-11-07: ONE builder for every "<prefix>_menu_N_label / _cmd" dropdown (network, harness): the owner's rule is one authority per fact and zero C to add a row,
+ * so the second consumer (the harness cell) shares this instead of copying the loop. */
+static int livedesk_build_prefixed_menu(const char *house_root, HQMenuItem *menu, int max, const char *prefix) {
     char pdl[KTB_PATH_BUF];
     snprintf(pdl, sizeof(pdl), "%s/#.desktop/livedesk_taskbar.pdl", house_root);
     int count = 0;
     for (int i = 1; i <= max; i++) {
-        char lkey[40], ckey[40];
-        snprintf(lkey, sizeof(lkey), "network_menu_%d_label", i);
-        snprintf(ckey, sizeof(ckey), "network_menu_%d_cmd", i);
+        char lkey[64], ckey[64];
+        snprintf(lkey, sizeof(lkey), "%s_menu_%d_label", prefix, i);
+        snprintf(ckey, sizeof(ckey), "%s_menu_%d_cmd", prefix, i);
         char lab[64] = "", cmd[KTB_PATH_BUF] = "";
         read_key_value(pdl, lkey, lab, sizeof(lab));
         read_key_value(pdl, ckey, cmd, sizeof(cmd));
@@ -3751,6 +4056,46 @@ static int livedesk_build_network_menu(const char *house_root, HQMenuItem *menu,
         snprintf(menu[count].command, sizeof(menu[count].command), "%s", cmd);
         count++;
     }
+    return count;
+}
+static int livedesk_build_network_menu(const char *house_root, HQMenuItem *menu, int max) { return livedesk_build_prefixed_menu(house_root, menu, max, "network"); }
+/* 2026-11-07 the "harness" cell (positional 11; it was the inert "plugins" cell, owner: "it could replace plugins, that's not used"): the harness cases to run, one
+ * `harness_menu_N_label` / `_cmd` row each in livedesk_taskbar.pdl (cmd = livedesk:run-harness:<case>). */
+/* Superseded the same day (decision D52): the rows are no longer livedesk_taskbar.pdl rows. harness_menu_op is the one authority for every harness list (this cell shows the GLOBAL rows of
+ * #.desktop/harness_menu.pdl; the editor's Harness tab shows the same rows plus the open book's), so this builder asks the op and reads the label<TAB>id lines it writes. */
+/* The Tools cell mirrors the editor's Tools tab (D74, 2026-11-14), and that list depends on the BOOK and PAGE. For this bar they are the ones the bar itself shows: book:<session name> and page:<desk name>
+ * (livedesk_current_session_name and livedesk_current_desk_name, for example book pre-design, page office). The list op looks for @.apps/<book>/harness.pdl and @.apps/<book>/plugs/ for that book; a book
+ * with no such folder shows only the global rows. (A first version read the rpg-edit-hq editor's own board state, which listed the EDITOR's project here: wrong source, fixed the same day.)
+ * Names must be plain words, else both come back empty (global rows only). */
+static void ktb_open_book_page(const char *house_root, char *book, size_t bn, char *page, size_t pn) {
+    book[0] = 0; page[0] = 0;
+    char b[256] = "", p[64] = ""; if (!livedesk_current_session_name(house_root, b, sizeof(b)) || !b[0]) return; livedesk_current_desk_name(house_root, p, sizeof(p));
+    for (const char *c = b; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '_' || *c == '-')) return;
+    for (const char *c = p; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '_' || *c == '-')) p[0] = 0;
+    snprintf(book, bn, "%s", b); snprintf(page, pn, "%s", p);
+}
+static int livedesk_build_harness_menu(const char *house_root, HQMenuItem *menu, int max) {
+    char op[KTB_PATH_BUF], rows[KTB_PATH_BUF];
+    snprintf(op, sizeof(op), "%s/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x", house_root);
+    snprintf(rows, sizeof(rows), "%s/#.desktop/harness_rows.txt", house_root);   /* PROJECTION: rewritten atomically by the op on every call, at most 48 rows */
+    if (access(op, X_OK) != 0) return 0;
+    char ob[80], op2[80]; ktb_open_book_page(house_root, ob, sizeof ob, op2, sizeof op2);
+    pid_t c = fork();
+    if (c == 0) { int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); } execl(op, op, "launcher", house_root, ob[0] ? ob : "-", op2[0] ? op2 : "-", rows, (char *)NULL); _exit(127); }
+    if (c > 0) { int st; waitpid(c, &st, 0); }
+    FILE *fp = fopen(rows, "r"); if (!fp) return 0;
+    int count = 0; char ln[300];
+    while (count < max && fgets(ln, sizeof(ln), fp)) {
+        char *tab = strchr(ln, '\t'); if (!tab) continue; *tab++ = '\0'; char *nl = strchr(tab, '\n'); if (nl) *nl = '\0';
+        snprintf(menu[count].label, sizeof(menu[count].label), "%s", ln);
+        snprintf(menu[count].command, sizeof(menu[count].command), "livedesk:run-harness:%s", tab);
+        count++;
+    }
+    fclose(fp);
+    /* every header-cell menu ends with a cancel row: the generic notes-<cell> row is inserted ONE SLOT ABOVE the trailing row, so without this it landed above the last real harness row
+     * (seen live 2026-11-07). An empty command just closes the menu. Since 2026-11-14 also with zero rows. */
+    /* 2026-11-14: cancel is added ALSO with zero rows (a book with no tools of its own lists nothing; it still needs cancel and the notes row above it) */
+    if (count < max) { snprintf(menu[count].label, sizeof(menu[count].label), "cancel"); menu[count].command[0] = '\0'; count++; }
     return count;
 }
 
@@ -4095,7 +4440,28 @@ static void khtpm_save_play_mode(const char *house_root, int on) {
     char path[KTB_PATH_BUF];
     path_join(path, sizeof(path), house_root, "#.desktop/khtpm_play_mode.state.txt");
     FILE *f = ktb_fopen(path, "w");
-    if (f) { fprintf(f, "mode=%s\n", on ? "on" : "off"); fclose(f); }
+    if (f) { fprintf(f, "mode=%s\n", on ? "on" : "off"); fclose(f); }   /* rewrites the whole file, so it also clears a play-test line */
+}
+/* Play-test (GAME-SETUP-PDL-DESIGN.md, PLAY-MODES-AND-MAP-ACCESS-DESIGN.md): the same file gains an optional SECOND line `playtest=1` next to `mode=on`.
+ * Every older reader tests only the first line for "mode=on", so play-test counts as "on" for them (events fire) and nothing else changes. */
+static int khtpm_load_playtest(const char *house_root) {
+    char path[KTB_PATH_BUF], line[64];
+    int on = 0, pt = 0;
+    path_join(path, sizeof(path), house_root, "#.desktop/khtpm_play_mode.state.txt");
+    FILE *f = ktb_fopen(path, "r");
+    if (!f) return 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (strstr(line, "mode=on")) on = 1;
+        if (strstr(line, "playtest=1")) pt = 1;
+    }
+    fclose(f);
+    return on && pt;
+}
+static void khtpm_save_playtest(const char *house_root, int playtest) {
+    char path[KTB_PATH_BUF];
+    path_join(path, sizeof(path), house_root, "#.desktop/khtpm_play_mode.state.txt");
+    FILE *f = ktb_fopen(path, "w");
+    if (f) { fprintf(f, "mode=on\n%s", playtest ? "playtest=1\n" : ""); fclose(f); }
 }
 
 /* Static player-cell submenu (play/pause/reset). play/pause were ported
@@ -4167,35 +4533,53 @@ no_game:
     return 2;
 }
 
-static int livedesk_build_player_menu(const char *house_root, HQMenuItem *menu, int max) {
-    int n = livedesk_pdl_menu_rows(house_root, "player", menu, max);
-    if (n > 0) return n;
-    /* fallback: hardcoded rows (used only when the .pdl defines no
-     * player_menu_N_* rows) */
-    if (n < max) {
-        int on = khtpm_load_play_mode(house_root);
-        snprintf(menu[n].label, sizeof(menu[n].label), "1.play: %s", on ? "ON" : "OFF");
-        snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:play-toggle");
+/* save-game / load-game slot pickers (2026-10-06, owner request): internal sub-menus of the player cell, same technique as the clock's 151-154 -
+ * a builder, a "Cancel (back)" row that reopens the player menu, no real header cell. Design/behaviour: &.widgits/_shared-lib/ops/game_slot_op.c. */
+#define PLAYER_MENU_SAVE     161
+#define PLAYER_MENU_LOAD     162
+#define GAME_SLOTS           16
+/* <user>/home/livedesk/savegames - per user, so slots live in the user's own data (data branch), never in code. 0 if no user. */
+static int livedesk_savegames_dir(const char *house_root, char *out, size_t sz) {
+    char uuid[128] = "";
+    out[0] = '\0';
+    livedesk_user_uuid(house_root, uuid, sizeof(uuid));
+    if (!uuid[0]) return 0;
+    snprintf(out, sz, "%s/xyzfs/users/%s/home/livedesk/savegames", house_root, uuid);
+    return 1;
+}
+
+/* the 16 slot rows: "slot NN  <saved_at>" or "slot NN  (empty)", read from slot_NN/meta.pdl (SLOT | saved_at | ...); then "Cancel (back)".
+ * save: every row is pressable (an occupied slot is overwritten; its old manifest is replaced, the ledger keeps both saves). load: empty slots are inert. */
+static int livedesk_build_game_slots_menu(const char *house_root, HQMenuItem *menu, int max, int save) {
+    char sg[KTB_PATH_BUF];
+    int n = 0, have_dir = livedesk_savegames_dir(house_root, sg, sizeof(sg));
+    for (int i = 1; i <= GAME_SLOTS && n < max - 1; i++) {
+        char mp[KTB_PATH_BUF + 32], line[256], at[48] = "";
+        if (have_dir) {
+            FILE *f;
+            snprintf(mp, sizeof(mp), "%s/slot_%02d/meta.pdl", sg, i);
+            f = fopen(mp, "r");
+            if (f) {
+                while (fgets(line, sizeof(line), f)) {
+                    if (strncmp(line, "SLOT | saved_at | ", 18) == 0) { snprintf(at, sizeof(at), "%.47s", line + 18); at[strcspn(at, "\r\n")] = '\0'; }
+                }
+                fclose(f);
+            }
+        }
+        snprintf(menu[n].label, sizeof(menu[n].label), "slot %02d  %.47s", i, at[0] ? at : "(empty)");
+        if (save || at[0]) snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:savegame:%s:%d", save ? "save" : "load", i);
+        else menu[n].command[0] = '\0';
         n++;
     }
-    /* REAL, NEW 2026-09-15, direct live report ("our tb hq dropdown
-     * player is missing 'stop'" - same live report that added pc-hq's
-     * own Player dropdown, deliberately kept in sync with this menu's
-     * row set). Explicit force-off, distinct from the toggle above -
-     * "make sure it's definitely stopped" without reading the current
-     * label first. See ktb_hq_activate()'s own "livedesk:play-stop"
-     * handler. */
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "stop"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:play-stop"); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "reset"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:reset-entities"); n++; }
-    /* REAL FIX 2026-09-15, direct live correction ("u gave player in tb
-     * another notes-db (it already had one)") - a "notes-db" row here
-     * duplicated the real, already-existing GENERIC "notes-<cell>" row
-     * every header-cell menu already gets (ktb_hq_open()'s own real
-     * mechanism, ~line 4583 below: "notes-player" via #.desktop/
-     * scripts/notes.sh) - removed. pc-hq's own separate "Notes"
-     * dropdown row is unaffected (a different window, no pre-existing
-     * per-cell notes mechanism to duplicate there). */
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "Cancel"); menu[n].command[0] = '\0'; n++; }
+    n += livedesk_pdl_tail(house_root, "slots", menu + n, max - n);      /* Cancel (back): pdl */
+    return n;
+}
+
+static int livedesk_build_player_menu(const char *house_root, HQMenuItem *menu, int max) {
+    /* Rows are data: livedesk_taskbar.pdl player_menu_N_label/_cmd (moved out of C 2026-10-21; {play} / {playtest} tokens carry the live ON/OFF).
+     * Per-row history (play-test 2026-10-06, stop 2026-09-15, blueprintz 2026-10-15, new-game 2026-10-16, save/load-game 2026-10-06) is in git. */
+    int n = livedesk_pdl_menu_rows(house_root, "player", menu, max);
+    if (n == 0 && max > 0) { snprintf(menu[0].label, sizeof(menu[0].label), "Cancel"); menu[0].command[0] = '\0'; n = 1; }   /* pdl missing: still dismissible */
     return n;
 }
 
@@ -4364,41 +4748,27 @@ static int livedesk_clock_rows(const char *house_root, HQMenuItem *menu, int max
 }
 
 static int livedesk_build_clock_menu(const char *house_root, HQMenuItem *menu, int max) {
-    /* TASKBAR-MENUS-DATA-DRIVEN.md §4 step 3 - "clock" was the one
-     * "REMAINING" debt-list entry that's actually STATIC (4 fixed
-     * rows, no directory scan), so it takes the exact same player/ai/
-     * db shape: pdl rows win when livedesk_taskbar.pdl defines any
-     * clock_menu_N_*, hardcoded rows are the count==0 fallback. */
+    /* Rows are data: livedesk_taskbar.pdl clock_menu_N_label/_cmd ({clock_sel} = the chosen clock). */
     int n = livedesk_pdl_menu_rows(house_root, "clock", menu, max);
-    if (n > 0) return n;
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "clocks & cals"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:clock:clocks"); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "reminders"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:clock:reminders"); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "game clocks"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:clock:game"); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "clock as event…"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:clock:event-ez:%s", g_clock_sel_id); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "Cancel"); menu[n].command[0] = '\0'; n++; }
+    if (n == 0 && max > 0) { snprintf(menu[0].label, sizeof(menu[0].label), "Cancel"); menu[0].command[0] = '\0'; n = 1; }
     return n;
 }
 
 static int livedesk_build_clock_cals_menu(const char *house_root, HQMenuItem *menu, int max) {
     int n = livedesk_clock_rows(house_root, menu, max, "clocks", "cal");
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "new game clock…"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:clock:new-clock"); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "back"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:clock:back"); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "Cancel"); menu[n].command[0] = '\0'; n++; }
+    n += livedesk_pdl_tail(house_root, "clock_cals", menu + n, max - n);      /* new game clock… / back / Cancel: pdl */
     return n;
 }
 
 static int livedesk_build_clock_reminders_menu(const char *house_root, HQMenuItem *menu, int max) {
     int n = livedesk_clock_rows(house_root, menu, max, "reminders", "");
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "new reminder…"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:clock:new-reminder"); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "back"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:clock:back"); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "Cancel"); menu[n].command[0] = '\0'; n++; }
+    n += livedesk_pdl_tail(house_root, "clock_reminders", menu + n, max - n);      /* new reminder… / back / Cancel: pdl */
     return n;
 }
 
 static int livedesk_build_clock_game_menu(const char *house_root, HQMenuItem *menu, int max) {
     int n = livedesk_clock_rows(house_root, menu, max, "clocks", "game");
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "back"); snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:clock:back"); n++; }
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "Cancel"); menu[n].command[0] = '\0'; n++; }
+    n += livedesk_pdl_tail(house_root, "clock_game", menu + n, max - n);      /* back / Cancel: pdl */
     return n;
 }
 
@@ -4459,34 +4829,9 @@ static int livedesk_build_db_menu(const char *house_root, HQMenuItem *menu, int 
  * existing convention (e.g. livedesk_build_player_menu()'s "play"/"pause")
  * which already falls through to the harmless default-close path in
  * ktb_hq_activate() - no dispatch case needed for them, so they can't crash. */
-static int livedesk_build_db_ez_sections_menu(HQMenuItem *menu, int max) {
-    static const char *sections[] = {
-        "Actors", "Classes", "Skills", "Items", "Weapons", "Armors",
-        "Enemies", "Troops", "States", "Animations", "Tilesets",
-        "System", "Types"
-    };
-    int n = 0;
-    for (size_t i = 0; i < sizeof(sections) / sizeof(sections[0]) && n < max; i++) {
-        snprintf(menu[n].label, sizeof(menu[n].label), "%s", sections[i]);
-        menu[n].command[0] = '\0';
-        n++;
-    }
-    if (n < max) {
-        snprintf(menu[n].label, sizeof(menu[n].label), "Common Events");
-        snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:db-ez-common-events");
-        n++;
-    }
-    if (n < max) {
-        snprintf(menu[n].label, sizeof(menu[n].label), "back");
-        snprintf(menu[n].command, sizeof(menu[n].command), "livedesk:db-ez-back");
-        n++;
-    }
-    if (n < max) {
-        snprintf(menu[n].label, sizeof(menu[n].label), "Cancel");
-        menu[n].command[0] = '\0';
-        n++;
-    }
-    return n;
+static int livedesk_build_db_ez_sections_menu(const char *house_root, HQMenuItem *menu, int max) {
+    /* Rows are data: livedesk_taskbar.pdl db_ez_menu_N_label/_cmd (the RPG Maker database sections, Common Events, back, Cancel). */
+    return livedesk_pdl_menu_rows(house_root, "db_ez", menu, max);
 }
 
 /* Common Events list - GLOBAL (house_root-wide), not session-scoped, per
@@ -4529,21 +4874,7 @@ static int livedesk_build_db_common_events_menu(const char *house_root, HQMenuIt
         snprintf(menu[i].label, sizeof(menu[i].label), "%s", names[i]);
         snprintf(menu[i].command, sizeof(menu[i].command), "livedesk:open-common-event:%s", names[i]);
     }
-    if (i < max) {
-        snprintf(menu[i].label, sizeof(menu[i].label), "+ new common event");
-        snprintf(menu[i].command, sizeof(menu[i].command), "livedesk:new-common-event");
-        i++;
-    }
-    if (i < max) {
-        snprintf(menu[i].label, sizeof(menu[i].label), "back");
-        snprintf(menu[i].command, sizeof(menu[i].command), "livedesk:db-ez-common-events-back");
-        i++;
-    }
-    if (i < max) {
-        snprintf(menu[i].label, sizeof(menu[i].label), "Cancel");
-        menu[i].command[0] = '\0';
-        i++;
-    }
+    i += livedesk_pdl_tail(house_root, "db_ce", menu + i, max - i);      /* + new common event / back / Cancel: pdl */
     return i;
 }
 
@@ -4573,8 +4904,6 @@ static int livedesk_build_user_menu(const char *house_root, HQMenuItem *menu, in
      * last (falls back to the old hardcoded "Cancel" only when the pdl
      * defines no post rows). */
     int n = livedesk_pdl_menu_rows_staged(house_root, "user", "pre", menu, max);
-    if (n < max) { snprintf(menu[n].label, sizeof(menu[n].label), "New User..."); snprintf(menu[n].command, sizeof(menu[n].command), "user:new"); n++; }
-
     char login_root[KTB_PATH_BUF];
     if (livedesk_login_root(house_root, login_root, sizeof(login_root))) {
         char users_dir[KTB_PATH_BUF];
@@ -4875,13 +5204,31 @@ void ktb_hq_open(KtbState *s, int which) {
     else if (which == CLOCK_MENU_REMINDERS) n = livedesk_build_clock_reminders_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX);
     else if (which == CLOCK_MENU_GAME) n = livedesk_build_clock_game_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX);
     else if (which == CLOCK_MENU_CAL) n = livedesk_build_clock_cal_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX);
+    else if (which == PLAYER_MENU_SAVE) n = livedesk_build_game_slots_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX, 1);
+    else if (which == PLAYER_MENU_LOAD) n = livedesk_build_game_slots_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX, 0);
     else if (which == 100) n = livedesk_build_session_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX); /* 100 = internal-only "session picker", reached from the file cell's "load" row (livedesk:load), never a header click directly - see ktb_hq_activate() */
-    else if (which == 101) n = livedesk_build_db_ez_sections_menu(s->hq_menu, KTB_LIVEDESK_DYN_MAX); /* 101 = internal-only db-ez 14-section list, reached from db cell's "db-ez" row */
+    else if (which == 101) n = livedesk_build_db_ez_sections_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX); /* 101 = internal-only db-ez 14-section list, reached from db cell's "db-ez" row */
     else if (which == 102) n = livedesk_build_db_common_events_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX); /* 102 = internal-only Common Events list (global, house_root-wide), reached from db-ez's "Common Events" row */
     /* network - real, wired 2026-08-31, see livedesk_build_network_
      * menu()'s own header comment. Was one of the bare inert cells
      * this same catch-all comment below used to include. */
     else if (strcmp(cid, "network") == 0 || which == 14) n = livedesk_build_network_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX);
+    /* store - owner 2026-10-27: clicking cell 13 opens the Store WINDOW (store-hq), not a dropdown. Data-driven like the network
+     * launchers: `launcher_store` in livedesk_launchers.pdl names the script (argv[1] = house_root); no row = the old inert no-op.
+     * Cell 13 is positional only (no id in livedesk_header_cell_ids.txt), hence the which == 13 test. */
+    else if (strcmp(cid, "store") == 0 || which == 13) {
+        char launcher[KTB_PATH_BUF];
+        if (ktb_hq_launcher_path(s->house_root, "store", launcher, sizeof(launcher))) {
+            char sh[KTB_PATH_BUF * 3];
+            snprintf(sh, sizeof(sh), KTB_SETSID "nohup sh -c 'bash \"%s\" \"%s\"' >/dev/null 2>&1 &", launcher, s->house_root);
+            int rc = ktb_system_recorded(s->house_root, sh);
+            (void)rc;
+        }
+        ktb_hq_close(s);
+        return;
+    }
+    /* harness - owner 2026-11-07: cell 11 (was the inert "plugins" cell) lists the harness cases to run (harness_menu_N_* rows in livedesk_taskbar.pdl). */
+    else if (strcmp(cid, "harness") == 0 || which == 11) n = livedesk_build_harness_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX);
     else { ktb_hq_close(s); return; } /* inert cell (8/11/13, no real id declared - "edit"/"plugins"/"store") or unknown - close any open popup, no-op otherwise, matching the legacy exactly. */
     if (n <= 0) {
         snprintf(s->hq_menu[0].label, sizeof(s->hq_menu[0].label), "(empty)");
@@ -4929,7 +5276,7 @@ void ktb_hq_open(KtbState *s, int which) {
                 case 3: nm = "file"; break;    case 4: nm = "desk"; break;
                 case 5: nm = "menu"; break;    case 6: nm = "pals"; break;
                 case 7: nm = "palettes"; break; case 9: nm = "player"; break;
-                case 10: nm = "db"; break;
+                case 10: nm = "db"; break;     case 11: nm = "harness"; break;   /* 2026-11-07: the renamed cell 11 (was the inert plugins cell) */
                 case 14: nm = "network"; break; case 15: nm = "ai"; break;
                 case 16: nm = "clock"; break;  default: nm = "hq"; break;
             }
@@ -5055,6 +5402,11 @@ void ktb_hq_activate(KtbState *s, int row) {
         ktb_hq_open(s, ktb_cell_pos_by_id(s, "player", 9));
         return;
     }
+    if (strcmp(m->command, "livedesk:playtest-toggle") == 0) {
+        khtpm_save_playtest(s->house_root, !khtpm_load_playtest(s->house_root));
+        ktb_hq_open(s, ktb_cell_pos_by_id(s, "player", 9));
+        return;
+    }
     if (strcmp(m->command, "livedesk:play-stop") == 0) {
         /* REAL, NEW 2026-09-15, direct live report ("our tb hq dropdown
          * player is missing 'stop'") - explicit force-off, distinct
@@ -5063,6 +5415,42 @@ void ktb_hq_activate(KtbState *s, int row) {
          * and same ktb_cell_pos_by_id() fix. */
         khtpm_save_play_mode(s->house_root, 0);
         ktb_hq_open(s, ktb_cell_pos_by_id(s, "player", 9));
+        return;
+    }
+    if (strncmp(m->command, "livedesk:savegame", 17) == 0) {
+        /* 2026-10-06 save-game / load-game (see game_slot_op.c): -menu:<save|load> opens the 16-slot picker, -back returns to the player menu
+         * (the clock sub-menus' "back" technique), savegame:<save|load>:<N> runs the op in the background (niced: weak CPU, 1,400 files to hash)
+         * and leaves its one-line result in savegames/last_result.txt, then closes the menu. */
+        const char *rest = m->command + 17;
+        if (strcmp(rest, "-menu:save") == 0) { ktb_hq_open(s, PLAYER_MENU_SAVE); return; }
+        if (strcmp(rest, "-menu:load") == 0) { ktb_hq_open(s, PLAYER_MENU_LOAD); return; }
+        if (strcmp(rest, "-back") == 0) { ktb_hq_open(s, ktb_cell_pos_by_id(s, "player", 9)); return; }
+        if (strncmp(rest, ":save:", 6) == 0 || strncmp(rest, ":load:", 6) == 0) {
+            char sg[KTB_PATH_BUF], pals[KTB_PATH_BUF], sh[KTB_PATH_BUF * 4];
+            int slot = atoi(rest + 6);
+            if (slot >= 1 && slot <= GAME_SLOTS && livedesk_savegames_dir(s->house_root, sg, sizeof(sg)) && livedesk_pals_root(s->house_root, pals, sizeof(pals))) {
+                snprintf(sh, sizeof(sh),
+                         "mkdir -p '%s' && " KTB_SETSID "nohup nice -n 15 sh -c '\"%s/&.widgits/_shared-lib/ops/+x/game_slot_op.+x\" \"%s\" \"%s\" %s %d > \"%s/last_result.txt\" 2>&1' >/dev/null 2>&1 &",
+                         sg, s->house_root, sg, pals, rest[1] == 's' ? "save" : "load", slot, sg);
+                int src = system(sh);
+                (void)src;
+            }
+            ktb_hq_close(s);
+            return;
+        }
+        ktb_hq_close(s);
+        return;
+    }
+    if (strcmp(m->command, "livedesk:synch-from-pchq") == 0) {
+        /* The desk is the sender. The press records the desk's book
+         * and page for pc-hq. It does not reopen this menu: doing that
+         * left hq_open on the Player cell and the strip nav stuck on 9. */
+        char fx[KTB_PATH_BUF * 2];
+        snprintf(fx, sizeof(fx),
+                 "sh '%s/@.apps/piececraft-hq/ops/pc_synch_request.sh' taskbar",
+                 s->house_root);
+        system(fx);
+        ktb_hq_close(s);
         return;
     }
     if (strncmp(m->command, "widget:", 7) == 0) {
@@ -5177,7 +5565,12 @@ void ktb_hq_activate(KtbState *s, int row) {
             char *slash = strchr(rest, '/');
             if (slash) {
                 *slash = '\0';
-                livedesk_switch_desk(s->house_root, sroot, rest, slash + 1);
+                {   /* play-mode map access: refused target = no switch (the menu closes as usual); build mode / no game.pdl / no MAP rows always allow */
+                    char gdir[KTB_PATH_BUF], why[200];
+                    livedesk_session_dir(sroot, rest, gdir, sizeof(gdir));
+                    if (gs_check_map_switch(s->house_root, gdir, slash + 1, why, sizeof why))
+                        livedesk_switch_desk(s->house_root, sroot, rest, slash + 1);
+                }
             }
         }
         ktb_hq_close(s);
@@ -5251,6 +5644,22 @@ void ktb_hq_activate(KtbState *s, int row) {
                  s->house_root, pcat, s->house_root);
         int rc = ktb_system_recorded(s->house_root, sh);
         (void)rc;
+        ktb_hq_close(s);
+    } else if (strncmp(m->command, "livedesk:run-harness:", 21) == 0) {
+        /* harness cell rows (2026-11-07, decision D52): ONE row, picked by id, run by harness_menu_op, which is the single authority for what a row may run: a registered case behind cpu_gate (one heavy job
+         * at a time, niced, waits up to 120 s) or a registered op, never a shell string from data. Its verdict goes to #.desktop/harness_last.txt (one overwritten line). This side only checks the id is one word
+         * and starts the op through the registered-process funnel; a row that needs a confirm is refused here (exit 3: the taskbar has no way to ask, so global rows are declared confirm no). */
+        const char *id = m->command + 21; int ok = id[0] != '\0' && strlen(id) < 40;
+        for (const char *p = id; ok && *p; p++) if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '_' || *p == '-' || *p == ':')) ok = 0;      /* `plug:<name>` (a plug toggle) carries one colon */
+        char op[KTB_PATH_BUF];
+        snprintf(op, sizeof(op), "%s/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x", s->house_root);
+        if (ok && access(op, X_OK) == 0) {
+            char sh[KTB_PATH_BUF * 3];
+            char pb[80], pp[80]; ktb_open_book_page(s->house_root, pb, sizeof pb, pp, sizeof pp);      /* the same open book and page the list was built for */
+            snprintf(sh, sizeof(sh), KTB_SETSID "nohup sh -c '\"%s\" pick \"%s\" %s %s \"%s\"' >/dev/null 2>&1 &", op, s->house_root, pb[0] ? pb : "-", pp[0] ? pp : "-", id);
+            int rc = ktb_system_recorded(s->house_root, sh);
+            (void)rc;
+        }
         ktb_hq_close(s);
     } else if (strncmp(m->command, "livedesk:open-network:", 22) == 0) {
         /* network cell rows ("13.network" dropdown). FULLY data-driven
@@ -5479,6 +5888,18 @@ void ktb_hq_activate(KtbState *s, int row) {
         (void)rc;
 #endif
         ktb_hq_close(s);
+    } else if (strcmp(m->command, "livedesk:open-hai-cli") == 0) {
+        /* hai-cli (2026-11-22, owner: "call it hai-cli and add it"): the hai FSM chat window.
+         * Same registry indirection as h-ai-lab: path from livedesk_launchers.pdl launcher_hai_cli.
+         * The launcher only starts the window; the package is the separate harnecient-hai repo. */
+        char launcher[KTB_PATH_BUF];
+        if (ktb_hq_launcher_path(s->house_root, "hai_cli", launcher, sizeof(launcher))) {
+            char sh[KTB_PATH_BUF * 3];
+            snprintf(sh, sizeof(sh), KTB_SETSID "nohup sh -c 'sh \"%s\" run' >/dev/null 2>&1 &", launcher);
+            int rc = ktb_system_recorded(s->house_root, sh);
+            (void)rc;
+        }
+        ktb_hq_close(s);
     } else if (strcmp(m->command, "livedesk:open-colab-hai") == 0) {
         /* co-lab-hai (h-ai cell) - real, human-supervised multi-agent
          * chat window. Launched via button.sh, exact same pattern as
@@ -5530,6 +5951,24 @@ void ktb_hq_activate(KtbState *s, int row) {
 #else
         char sh[KTB_PATH_BUF * 3];
         snprintf(sh, sizeof(sh), KTB_SETSID "nohup sh -c 'sh \"%s/&.hq-apps/sql-hq/button.sh\" \"%s\"' >/dev/null 2>&1 &",
+                 s->house_root, s->house_root);
+        int rc = ktb_system_recorded(s->house_root, sh);
+        (void)rc;
+#endif
+        ktb_hq_close(s);
+    } else if (strcmp(m->command, "livedesk:open-data-hq") == 0) {
+        /* db cell's "data-hq" row - the Data Studio (charts and tables of the games' data, read only). Same launch shape as sql-hq just above
+         * (single-quoted sh -c makes the &.hq-apps path safe); open_data_hq.sh starts the shared renderer through the spawn funnel.
+         * BOOK 08-roadmap/design-docs/DATA-HQ-DATA-STUDIO-PLAN-2026-11-09.md. */
+#ifdef _WIN32
+        char bin[KTB_PATH_BUF], chtpm[KTB_PATH_BUF];
+        snprintf(bin, sizeof(bin), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", s->house_root);
+        snprintf(chtpm, sizeof(chtpm), "%s/&.hq-apps/data-hq/data-hq.xhtpm", s->house_root);
+        const char *aa[2] = { s->house_root, chtpm };
+        win_spawn_n(bin, aa, 2);
+#else
+        char sh[KTB_PATH_BUF * 3];
+        snprintf(sh, sizeof(sh), KTB_SETSID "nohup sh -c 'sh \"%s/&.hq-apps/data-hq/open_data_hq.sh\" \"%s\"' >/dev/null 2>&1 &",
                  s->house_root, s->house_root);
         int rc = ktb_system_recorded(s->house_root, sh);
         (void)rc;
@@ -5747,6 +6186,23 @@ void ktb_hq_activate(KtbState *s, int row) {
                      launcher, s->house_root);
             int rc = ktb_system_recorded(s->house_root, sh);
             (void)rc;
+        }
+        ktb_hq_close(s);
+    } else if (strcmp(m->command, "livedesk:new-game") == 0) {
+        /* player cell's "new-game" row (2026-10-16): the audit manifest of the current entity tree goes into the LAST save slot (16, same op and files as save-game: it
+         * copies and changes no entity data, 0.2 s for 2,300 files, so it runs here and finishes BEFORE anything is respawned; the ledger keeps every earlier slot-16 save),
+         * then the same fresh respawn as "reset". NOT an undo: load-game still restores nothing (game_slot_op v1 only reports what changed), so there is no "undo new game"
+         * row here until load restores. */
+        if (have_sroot) {
+            char sg[KTB_PATH_BUF], pals[KTB_PATH_BUF], shs[KTB_PATH_BUF * 4], cur[KTB_PATH_BUF] = "";
+            if (livedesk_savegames_dir(s->house_root, sg, sizeof(sg)) && livedesk_pals_root(s->house_root, pals, sizeof(pals))) {
+                snprintf(shs, sizeof(shs), "mkdir -p '%s' && nice -n 15 '%s/&.widgits/_shared-lib/ops/+x/game_slot_op.+x' '%s' '%s' save %d > '%s/last_result.txt' 2>&1",
+                         sg, s->house_root, sg, pals, GAME_SLOTS, sg);
+                int src = system(shs);
+                (void)src;
+            }
+            livedesk_default_session(s->house_root, sroot, cur, sizeof(cur));
+            livedesk_reset_entities(s->house_root, sroot, cur);
         }
         ktb_hq_close(s);
     } else if (strcmp(m->command, "livedesk:reset-entities") == 0) {
@@ -6069,4 +6525,36 @@ void ktb_nav_enter(KtbState *s) {
      * as of 2026-08-11 - USER has a real ktb_hq_open() submenu now, see
      * livedesk_build_user_menu(). */
     ktb_hq_open(s, which);
+}
+
+/* The menu index: every top-tb sub menu, one row per entry, for a search over all of them (owner 2026-10-21: "a search in 1.hq that lets us search all top tb
+ * subs, and will drop it down if found"). `khtpm_taskbar_manager_main <house> --dump-menus` prints  cell|N|label|command  for each builder - the pdl rows plus
+ * the scanned ones (pals, toys, desks, accounts, sessions, clocks, slots, common events), expanded as they would be when the menu opens. Read-only, no window. */
+void ktb_dump_menu_index(const char *house_root) {
+    static HQMenuItem m[KTB_LIVEDESK_DYN_MAX + 8];
+#define KTB_DUMP(name, call) do { memset(m, 0, sizeof m); int n_ = (call); for (int i_ = 0; i_ < n_; i_++) printf("%s|%d|%s|%s\n", name, i_ + 1, m[i_].label, m[i_].command); } while (0)
+    const int mx = KTB_LIVEDESK_DYN_MAX;
+    KTB_DUMP("hq", livedesk_build_hq_menu(house_root, m, mx));
+    KTB_DUMP("user", livedesk_build_user_menu(house_root, m, mx));
+    KTB_DUMP("file", livedesk_build_file_menu(house_root, m, mx));
+    KTB_DUMP("desk", livedesk_build_desk_menu(house_root, m, mx));
+    KTB_DUMP("menu", livedesk_build_menu_menu(house_root, m, mx));
+    KTB_DUMP("pals", livedesk_build_pals_menu(house_root, m, mx));
+    KTB_DUMP("palettes", livedesk_build_palettes_menu(house_root, m, mx));
+    KTB_DUMP("player", livedesk_build_player_menu(house_root, m, mx));
+    KTB_DUMP("db", livedesk_build_db_menu(house_root, m, mx));
+    KTB_DUMP("db_ez", livedesk_build_db_ez_sections_menu(house_root, m, mx));
+    KTB_DUMP("db_ce", livedesk_build_db_common_events_menu(house_root, m, mx));
+    KTB_DUMP("toys", livedesk_build_toys_menu(house_root, m, mx));
+    KTB_DUMP("network", livedesk_build_network_menu(house_root, m, mx));
+    KTB_DUMP("ai", livedesk_build_ai_menu(house_root, m, mx));
+    KTB_DUMP("clock", livedesk_build_clock_menu(house_root, m, mx));
+    KTB_DUMP("clock_cals", livedesk_build_clock_cals_menu(house_root, m, mx));
+    KTB_DUMP("clock_reminders", livedesk_build_clock_reminders_menu(house_root, m, mx));
+    KTB_DUMP("clock_game", livedesk_build_clock_game_menu(house_root, m, mx));
+    KTB_DUMP("clock_cal", livedesk_build_clock_cal_menu(house_root, m, mx));
+    KTB_DUMP("session", livedesk_build_session_menu(house_root, m, mx));
+    KTB_DUMP("slots_save", livedesk_build_game_slots_menu(house_root, m, mx, 1));
+    KTB_DUMP("slots_load", livedesk_build_game_slots_menu(house_root, m, mx, 0));
+#undef KTB_DUMP
 }

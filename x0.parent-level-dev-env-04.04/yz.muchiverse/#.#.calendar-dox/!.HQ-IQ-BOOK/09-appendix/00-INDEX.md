@@ -17,6 +17,10 @@
   be short additions here, or better, folded directly into whichever
   chapter (usually `04-bugs` or `08-roadmap`) the outcome matters to**,
   per this migration's own condense-don't-just-relocate principle.
+- `PC-HQ-BOOK-PAGE-SYNCH.md` — Player > Synch row (pc-hq tab 5 and
+  taskbar cell 9), why livedesk BOOK:PAGE and pc-hq Book/Page are
+  different files, and the open copy questions. The durable front
+  door is now `../18.pc-hq/00-INDEX.md`.
 - `WINDOWS-TASKBAR-PORT.md` — **the khtpm taskbar on Windows.** Read this
   before changing the taskbar on Linux, or after a Linux change, to get
   Windows back up to speed. Covers the header-funnel port (why

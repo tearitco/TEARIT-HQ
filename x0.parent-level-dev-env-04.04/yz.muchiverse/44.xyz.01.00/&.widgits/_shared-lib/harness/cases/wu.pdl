@@ -1,0 +1,83 @@
+# wu - the in-house WU business simulation (decision D172): the rules op @.apps/wu/ops/wu_op.c, its data rules.pdl, its ledger.
+# It is the C port of the web copy (&.hq-apps/wu-web/docs/index.html, design record in wu-web/design/). PINS marked JS were produced by the web engine, which the web page's own
+# self-test ties to the school simulation's reports (Q6 replay, scorecard replay, real store expenses, real Q1 loss). HAND = a number in the reports. Everything runs in a scratch folder under $T.
+RESULTS | ../results/wu.txt
+CASE | wu
+SCRATCH
+MKDIR | app/ops/+x
+COPY | @.apps/wu/rules.pdl | app/rules.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/wu_op.+x | $HOUSE/@.apps/wu/ops/wu_op.c | -lm
+EXPECT_EXIT | 0 | the op compiles with -Wall -Wextra -Werror
+# ---- the finished game replays the Q6 report (HAND: 434 + 113 bikes, revenue 708,833; net income within 0.1% of -256,522; PIN JS: -256,486)
+RUN | $T/app/ops/+x/wu_op.+x | $T/q6.txt | new | q6
+EXPECT_EXIT | 0 | a finished game starts
+RUN | $T/app/ops/+x/wu_op.+x | $T/q6.txt | proforma
+EXPECT_OUT | uq=434 ug=113 | HAND: the Q6 decisions sell 434 O-Queen and 113 O-Qing
+RUN | $T/app/ops/+x/wu_op.+x | $T/q6.txt | proforma
+EXPECT_OUT | revenue=708833 | HAND: 434 x 1,269 + 113 x 1,399 = 708,833 (the report)
+RUN | $T/app/ops/+x/wu_op.+x | $T/q6.txt | proforma
+EXPECT_OUT | ni=-256486 | PIN JS: the report shows -256,522 (0.014% apart)
+RUN | $T/app/ops/+x/wu_op.+x | $T/q6.txt | proforma
+EXPECT_OUT | store=136000 | HAND: four cities run 44,000 + 62,000 + 17,000 + 13,000 = 136,000 (the report)
+RUN | $T/app/ops/+x/wu_op.+x | $T/q6.txt | proforma
+EXPECT_OUT | tp=0.002623 | PIN JS: Total Performance, the product of the ten indicators (the Q7 report shows 0.002)
+# ---- a new company: quarter 1 is set-up only; the loss is the REAL first-quarter loss
+RUN | $T/app/ops/+x/wu_op.+x | $T/n.txt | new | new
+EXPECT_EXIT | 0 | a new company starts
+RUN | $T/app/ops/+x/wu_op.+x | $T/n.txt | submit
+EXPECT_EXIT | 4 | NEGATIVE-quarter-1-with-no-brand-designed-is-refused
+EXPECT_OUT | design at least one brand | the refusal says why in words
+RUN | sh | -c | cd $T && for kv in dq=1 dg=1 c_ams=1 buy=2 cd=800000; do $T/app/ops/+x/wu_op.+x $T/n.txt decide ${kv%%=*} ${kv##*=}; done
+EXPECT_EXIT | 0 | five decisions are recorded as DECIDE rows
+RUN | $T/app/ops/+x/wu_op.+x | $T/n.txt | submit
+EXPECT_OUT | RESULT\p1\p0\p0\p0\p-184000\p36000\p0 | HAND: no sales; the loss is brand design 60,000 + Amsterdam opening 136,000 - CD interest 12,000 = 184,000 and cash 36,000 (the real Q1: -184,000 and 36,001)
+RUN | $T/app/ops/+x/wu_op.+x | $T/n.txt | verify
+EXPECT_EXIT | 0 | the ledger replays
+RUN | $T/app/ops/+x/wu_op.+x | $T/n.txt | proforma
+EXPECT_OUT | store=44000 | HAND: the Amsterdam store scheduled in Q1 is open in Q2 and costs 44,000 to run
+RUN | $T/app/ops/+x/wu_op.+x | $T/n.txt | decide | c_rio | 1
+RUN | $T/app/ops/+x/wu_op.+x | $T/n.txt | proforma
+EXPECT_OUT | store=134000 | HAND: Amsterdam runs 44,000 + Rio opens for 90,000 = 134,000, the reported Q2 store expense
+# ---- NEGATIVES and vacuity: forged rows, edited rules, bad input
+RUN | sh | -c | cp $T/n.txt $T/forged.txt && sed -i 's/-184000/-100000/' $T/forged.txt && cmp -s $T/n.txt $T/forged.txt
+EXPECT_EXIT | 1 | VACUITY-the-forgery-really-changed-the-file
+RUN | $T/app/ops/+x/wu_op.+x | $T/forged.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-forged-RESULT-row-is-refused
+RUN | sh | -c | sed 's/0[.]30/0.31/' $T/app/rules.pdl > $T/rules2.pdl && cmp -s $T/app/rules.pdl $T/rules2.pdl
+EXPECT_EXIT | 1 | VACUITY-the-rule-edit-really-changed-the-file
+RUN | env | WU_RULES=$T/rules2.pdl | $T/app/ops/+x/wu_op.+x | $T/n.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-editing-a-rule-number-after-the-game-began-refuses-the-ledger
+RUN | $T/app/ops/+x/wu_op.+x | $T/n.txt | decide | nonsense | 1
+EXPECT_EXIT | 4 | NEGATIVE-an-unknown-decision-is-refused
+RUN | $T/app/ops/+x/wu_op.+x | $T/n.txt | decide | pq | abc
+EXPECT_EXIT | 4 | NEGATIVE-a-decision-that-is-not-a-number-is-refused
+# ---- three quarters of a rescue plan against the web engine (PIN JS: Q7 742+205 bikes, net income -137,726; Q8 939+265, 173,518; Q9 1,073+305, 357,400)
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; L=$T/f.txt; $B $L new q6; for kv in m_ins=75 m_leis=30 m_hlth=12 m_bike=24 m_sprt=9 m_biz=6 m_nv=18 sfn=40 pages=6 osem=36000 psem=6000 social=4 comp=1.3 pq=1396 pg=1539 rdf=1 op=23.5; do $B $L decide ${kv%%=*} ${kv##*=}; done; $B $L submit
+EXPECT_OUT | RESULT\p7\p742\p205\p | PIN JS: quarter 7 of the rescue plan sells 742 + 205
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; L=$T/f.txt; $B $L decide rdf 1; $B $L decide op 29.8; $B $L submit
+EXPECT_OUT | RESULT\p8\p939\p265\p | PIN JS: quarter 8 sells 939 + 265
+EXPECT_OUT | \p173518\p | PIN JS: quarter 8 net income +173,518 (the plan turns profitable)
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; L=$T/f.txt; $B $L decide rdf 1; $B $L decide op 34.2; $B $L submit
+EXPECT_OUT | RESULT\p9\p1073\p305\p | PIN JS: quarter 9 sells 1,073 + 305 and earns 357,400
+EXPECT_OUT | \p357400\p | PIN JS: quarter 9 net income 357,400
+RUN | $T/app/ops/+x/wu_op.+x | $T/f.txt | verify
+EXPECT_EXIT | 0 | the three-quarter ledger replays
+RUN | grep | -c | ^RESULT | $T/f.txt
+EXPECT_OUT | 3 | VACUITY: three RESULT rows were written, so the three quarters really ran
+# ---- the Rescue lab in the house: `rescue <plan> <quarters>` runs a named plan as ordinary DECIDE / SUBMIT / RESULT rows (PIN JS: runStrategy of the web page, two quarters each)
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; for k in hold pm size grow big; do $B $T/r_$k.txt new q6; $B $T/r_$k.txt rescue $k 2; done
+EXPECT_OUT | RESULT\p7\p434\p113\p708833\p-256486\p629901\p2623 | PIN JS plan A (do nothing): the Q6 decisions again, quarter 7
+EXPECT_OUT | RESULT\p8\p276\p70\p493026\p-69391\p878130\p6077 | PIN JS plan B (post-mortem plan) quarter 8: cutting marketing shrinks sales and the loss does not close
+EXPECT_OUT | RESULT\p7\p434\p113\p708833\p-104307\p782080\p18733 | PIN JS plan C (right-size only): same sales, the loss falls by 152,000
+EXPECT_OUT | RESULT\p8\p567\p151\p930772\p-94651\p735127\p36970 | PIN JS plan D (grow marketing 40%) quarter 8
+EXPECT_OUT | RESULT\p8\p939\p265\p | PIN JS plan F (rescue like the rivals) quarter 8 sells 939 + 265 after quarter 7 (two quarters shown)
+RUN | $T/app/ops/+x/wu_op.+x | $T/r_big.txt | verify
+EXPECT_EXIT | 0 | a rescue-plan ledger replays like any other
+RUN | grep | -c | ^RESULT | $T/r_pm.txt
+EXPECT_OUT | 2 | VACUITY: plan B wrote exactly two RESULT rows
+RUN | $T/app/ops/+x/wu_op.+x | $T/r_hold.txt | rescue | nonsense | 2
+EXPECT_EXIT | 4 | NEGATIVE-an-unknown-plan-is-refused
+RUN | $T/app/ops/+x/wu_op.+x | $T/r_hold.txt | rescue | big | 99
+EXPECT_EXIT | 4 | NEGATIVE-99-quarters-is-refused
+RUN | $T/app/ops/+x/wu_op.+x | $T/none.txt | rescue | big | 2
+EXPECT_EXIT | 4 | NEGATIVE-a-plan-with-no-game-is-refused

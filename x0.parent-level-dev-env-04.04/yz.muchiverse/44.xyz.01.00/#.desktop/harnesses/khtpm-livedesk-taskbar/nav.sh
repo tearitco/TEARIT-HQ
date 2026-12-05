@@ -134,17 +134,21 @@ case "${1:-}" in
   click)
     [ -n "$NAV_PID" ] || { echo "click needs NAV_PID=<pid>" >&2; exit 1; }
     x="${2:?usage: nav.sh click <x> <y> [button] [window]}"; y="${3:?usage: nav.sh click <x> <y> [button] [window]}"; b="${4:-1}"
-    # 5th field = target window, same as the Linux strip parser's own
-    # mirror_mouse_history()/apply_captured_mouse() format. It is REQUIRED
-    # to click a dock dropdown row: with no name the renderer routes the
-    # click to the header only and the menu rows (nav 17-40) are never
-    # hit-tested. hq=header strip, popup=open dropdown menu, win=bottom bar.
+    # 5th field = target window name, matching the Linux strip parser's own
+    # mirror_mouse_history()/apply_captured_mouse() format.
+    #
+    # Ported from opencode-win32 05099beb3. It is REQUIRED to click a dock
+    # dropdown row: with no name the renderer routes the click to the header
+    # strip only, and the menu rows are never hit-tested - which is why
+    # "the menu opened and nothing happened" looked like a routing bug when
+    # it is a missing field. hq=header strip, popup=open dropdown menu,
+    # win=bottom bar.
     w="${5:-hq_win}"
     case "$w" in
-      hq|header|hq_win)   wname=hq_win ;;
+      hq|header|hq_win)    wname=hq_win ;;
       popup|menu|popup_win) wname=popup_win ;;
-      win|bottom|peer)    wname=win ;;
-      *)                  wname="$w" ;;
+      win|bottom|peer)     wname=win ;;
+      *)                   wname="$w" ;;
     esac
     printf 'MOUSE_EVENT: %s %s %s 1 %s\nMOUSE_EVENT: %s %s %s 0 %s\n' "$b" "$x" "$y" "$wname" "$b" "$x" "$y" "$wname" >> "$RELAY"
     sleep 0.5

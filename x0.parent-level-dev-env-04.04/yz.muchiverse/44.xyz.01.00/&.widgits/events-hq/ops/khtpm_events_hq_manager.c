@@ -46,7 +46,7 @@
 #define PATH_BUF 4096
 #define MAX_PAGES 16
 #define MAX_CMDS 64
-#define MAX_REGISTRY_CMDS 48
+#define MAX_REGISTRY_CMDS 512      /* was 48: the registry now has 135 commands and load_command_registry stopped reading at the cap with no message, so every command after the 48th (rpg_pvp_hq_verb, game_dev_hq_verb, ...) compiled to a cmd_N.sh with no exec line (found 2026-10-20 editing a verb page) */
 #define MAX_FIELDS 4
 
 static char g_house_root[PATH_BUF];
@@ -181,7 +181,7 @@ static void load_command_registry(void) {
         char *p = line;
         while (*p == ' ') p++;
         if (strncmp(p, "COMMAND ", 8) == 0) {
-            if (g_n_registry >= MAX_REGISTRY_CMDS) break;
+            if (g_n_registry >= MAX_REGISTRY_CMDS) { fprintf(stderr, "khtpm_events_hq_manager: command registry has more than %d commands, the rest are NOT loaded\n", MAX_REGISTRY_CMDS); break; }
             cur = &g_registry[g_n_registry++];
             memset(cur, 0, sizeof(*cur));
             snprintf(cur->type, sizeof(cur->type), "%s", p + 8);
@@ -958,6 +958,53 @@ static void handle_new_page_request(void) {
 
     /* Compile the empty page (generates empty event.pal) */
     compile_page(next_page_num - 1);
+
+    /* REAL, NEW 2026-09-28 (EVENT-MODULARITY-AND-BUILD-SPEED.md §1,
+     * "automatic, both directions" - resolved direct instruction):
+     * every new page also materializes as a real 🎬️/⚙️ nested inside
+     * this entity's OWN inventory/, no explicit export step. Same
+     * entity_dir derivation as the "play" handler above (strip trailing
+     * /event_pkg off g_pkg_dir). Backgrounded + best-effort: a failure
+     * here must never block page creation/compile, which already
+     * succeeded above - same fire-and-forget shape as play_event.sh's
+     * own system() call. */
+    {
+        char entity_dir[PATH_BUF];
+        char *last_slash = strrchr(g_pkg_dir, '/');
+        if (last_slash && strncmp(last_slash + 1, "event_pkg", 9) == 0) {
+            size_t len = (size_t)(last_slash - g_pkg_dir);
+            if (len > 0 && len < sizeof(entity_dir) - 1) {
+                memcpy(entity_dir, g_pkg_dir, len);
+                entity_dir[len] = '\0';
+            } else {
+                snprintf(entity_dir, sizeof(entity_dir), "%s", g_pkg_dir);
+            }
+        } else {
+            snprintf(entity_dir, sizeof(entity_dir), "%s", g_pkg_dir);
+        }
+        char cmd[PATH_BUF * 3];
+        snprintf(cmd, sizeof(cmd),
+                 "sh -c 'exec sh \"%s/&.widgits/events-hq/ops/event_auto_clacker.sh\" \"%s\" \"page_%d\" \"%s\"' >/dev/null 2>&1 &",
+                 g_house_root, entity_dir, next_page_num, g_house_root);
+        system(cmd);
+    }
+}
+
+/* Growing buffer for the edit:/delete: rewrites below. These used a fixed
+ * char[8192]; any event.ir.pdl longer than that was silently cut off at 8,164
+ * bytes on the first edit or delete (reproduced 2026-10-15 on a 110-row copy:
+ * 29 rows lost; one real file, a tsots map event, is already 8,494 bytes).
+ * Rows are copied forward untouched, so extra META rows (concept links) survive. */
+static void ir_buf_add(char **buf, size_t *len, size_t *cap, const char *s, size_t n) {
+    if (*len + n + 1 > *cap) {
+        size_t nc = *cap ? *cap : 4096;
+        while (nc < *len + n + 1) nc *= 2;
+        char *nb = realloc(*buf, nc);
+        if (!nb) return; /* out of memory: drop this row's copy rather than crash */
+        *buf = nb; *cap = nc;
+    }
+    memcpy(*buf + *len, s, n);
+    *len += n;
 }
 
 static void handle_action_request(void) {
@@ -968,6 +1015,27 @@ static void handle_action_request(void) {
     fclose(f);
     line[strcspn(line, "\r\n")] = '\0';
     if (line[0] == '\0') return;
+
+    /* "delete_page:<page_N>" (2026-10-21, blueprintz): remove one page folder. Refused (action cleared, nothing touched) when the name is not page_<digits>,
+     * the folder does not exist, it is the ONLY page, or it holds anything but plain files (a page is condition.pdl, event.ir.pdl, event.pal, cmd_N.sh). */
+    if (strncmp(line, "delete_page:", 12) == 0) {
+        const char *nm = line + 12; int ok = strncmp(nm, "page_", 5) == 0 && nm[5] != '\0';
+        for (const char *c = nm + 5; ok && *c; c++) if (*c < '0' || *c > '9') ok = 0;
+        char dir[PATH_BUF]; snprintf(dir, sizeof(dir), "%s/pages/%s", g_pkg_dir, nm);
+        struct stat dst;
+        if (ok && g_n_pages > 1 && stat(dir, &dst) == 0 && S_ISDIR(dst.st_mode)) {
+            int plain = 1; DIR *dd = opendir(dir); struct dirent *de;
+            if (dd) { while ((de = readdir(dd))) { if (de->d_name[0] == '.') continue; char f[PATH_BUF]; snprintf(f, sizeof(f), "%s/%s", dir, de->d_name); struct stat fs; if (lstat(f, &fs) != 0 || !S_ISREG(fs.st_mode)) plain = 0; } closedir(dd); }
+            if (plain && (dd = opendir(dir))) {
+                while ((de = readdir(dd))) { if (de->d_name[0] == '.') continue; char f[PATH_BUF]; snprintf(f, sizeof(f), "%s/%s", dir, de->d_name); unlink(f); }
+                closedir(dd); rmdir(dir);
+                g_current_page = 0; publish_pages(); publish_page_state();
+            }
+        }
+        FILE *cw = fopen(g_action_path, "w");
+        if (cw) fclose(cw);
+        return;
+    }
 
     if (strncmp(line, "new_page", 8) == 0) {
         handle_new_page_request();
@@ -1113,7 +1181,7 @@ static void handle_action_request(void) {
         char pd[PATH_BUF]; page_dir(pd, sizeof(pd), g_current_page);
         char ir_path[PATH_BUF]; snprintf(ir_path, sizeof(ir_path), "%s/event.ir.pdl", pd);
 
-        char all[8192] = ""; size_t all_len = 0;
+        char *all = NULL; size_t all_len = 0, all_cap = 0;
         FILE *rf = fopen(ir_path, "r");
         if (rf) {
             char l[512];
@@ -1125,17 +1193,18 @@ static void handle_action_request(void) {
                         char newl[600];
                         snprintf(newl, sizeof(newl), "NODE         | id=%d type=%s | %s\n", edit_id, type, params_line);
                         size_t nl = strlen(newl);
-                        if (all_len + nl < sizeof(all)) { memcpy(all + all_len, newl, nl); all_len += nl; }
+                        ir_buf_add(&all, &all_len, &all_cap, newl, nl);
                         continue;
                     }
                 }
                 size_t ll = strlen(l);
-                if (all_len + ll < sizeof(all)) { memcpy(all + all_len, l, ll); all_len += ll; }
+                ir_buf_add(&all, &all_len, &all_cap, l, ll);
             }
             fclose(rf);
         }
         FILE *wf = fopen(ir_path, "w");
-        if (wf) { fwrite(all, 1, all_len, wf); fclose(wf); }
+        if (wf) { if (all_len) fwrite(all, 1, all_len, wf); fclose(wf); }
+        free(all);
 
         compile_page(g_current_page);
         publish_page_state();
@@ -1157,7 +1226,7 @@ static void handle_action_request(void) {
         char pd[PATH_BUF]; page_dir(pd, sizeof(pd), g_current_page);
         char ir_path[PATH_BUF]; snprintf(ir_path, sizeof(ir_path), "%s/event.ir.pdl", pd);
 
-        char all[8192] = ""; size_t all_len = 0;
+        char *all = NULL; size_t all_len = 0, all_cap = 0;
         FILE *rf = fopen(ir_path, "r");
         if (rf) {
             char l[512];
@@ -1168,12 +1237,13 @@ static void handle_action_request(void) {
                     if (this_id == del_id) continue; /* real delete: just don't copy this line forward */
                 }
                 size_t ll = strlen(l);
-                if (all_len + ll < sizeof(all)) { memcpy(all + all_len, l, ll); all_len += ll; }
+                ir_buf_add(&all, &all_len, &all_cap, l, ll);
             }
             fclose(rf);
         }
         FILE *wf = fopen(ir_path, "w");
-        if (wf) { fwrite(all, 1, all_len, wf); fclose(wf); }
+        if (wf) { if (all_len) fwrite(all, 1, all_len, wf); fclose(wf); }
+        free(all);
 
         compile_page(g_current_page);
         publish_page_state();
@@ -1220,6 +1290,38 @@ static void handle_action_request(void) {
 
     compile_page(g_current_page);
     publish_page_state();
+
+    /* REAL, NEW 2026-09-28 (EVENT-MODULARITY-AND-BUILD-SPEED.md §1 tier
+     * 3 - "all events go in here (in a page) as puzzle pieces, just for
+     * logical continuity of drag and drop"): every appended command also
+     * materializes as a real 🧩 nested inside its page's own ⚙️ item.
+     * Same entity_dir derivation and same fire-and-forget shape as the
+     * new_page hook above - never blocks the append, which already
+     * succeeded. g_current_page is an INDEX into g_pages[] (its real
+     * on-disk name), never assume/compute "page_N" from the index - see
+     * page_dir()'s own g_pages[page_idx] lookup, a plain index+1
+     * computation would be wrong the moment page numbering isn't
+     * contiguous (e.g. after a page delete). */
+    {
+        char entity_dir[PATH_BUF];
+        char *last_slash = strrchr(g_pkg_dir, '/');
+        if (last_slash && strncmp(last_slash + 1, "event_pkg", 9) == 0) {
+            size_t len = (size_t)(last_slash - g_pkg_dir);
+            if (len > 0 && len < sizeof(entity_dir) - 1) {
+                memcpy(entity_dir, g_pkg_dir, len);
+                entity_dir[len] = '\0';
+            } else {
+                snprintf(entity_dir, sizeof(entity_dir), "%s", g_pkg_dir);
+            }
+        } else {
+            snprintf(entity_dir, sizeof(entity_dir), "%s", g_pkg_dir);
+        }
+        char cmd[PATH_BUF * 3];
+        snprintf(cmd, sizeof(cmd),
+                 "sh -c 'exec sh \"%s/&.widgits/events-hq/ops/event_auto_puzzle.sh\" \"%s\" \"%s\" \"%d\" \"%s\"' >/dev/null 2>&1 &",
+                 g_house_root, entity_dir, g_pages[g_current_page], next_id, g_house_root);
+        system(cmd);
+    }
 
     FILE *cw = fopen(g_action_path, "w");
     if (cw) fclose(cw);

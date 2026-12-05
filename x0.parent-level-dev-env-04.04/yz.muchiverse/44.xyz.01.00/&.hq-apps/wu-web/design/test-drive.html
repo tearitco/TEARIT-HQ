@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><body><iframe id=f src="../docs/index.html" width=1200 height=900></iframe><pre id=o></pre><script>
+var R=[];function ok(n,c,d){R.push((c?'PASS ':'FAIL ')+n+(d?' | '+d:''));}
+setTimeout(function(){try{var w=document.getElementById('f').contentWindow;function nav(){return w.document.getElementById('nav').textContent;}
+ ok('boots on the finished game, Q7, every screen open',w.G.s.q===7&&w.G.hist.length===6&&/Price|price/.test(nav())&&/Rescue lab/.test(nav()));
+ w.G.d=w.clone(w.baseDraft());w.submitQ();
+ ok('finished game: submit advances to Q8',w.G.s.q===8&&w.G.hist.length===7,'NI '+Math.round(w.G.hist[6].ni));
+ var t=w.saveText(w.G);ok('save text: header and checksum',/^WU-SAVE v2/.test(t)&&/sum=[0-9a-f]{8}\n$/.test(t));
+ var L=w.loadText(t);ok('load untouched: not flagged edited',!L.edited&&L.s.q===8&&L.hist.length===7);
+ ok('CONTROL: hand-edited file flagged',w.loadText(t.replace(/cash=[0-9.]+/,'cash=1')).edited);
+ var bad='';try{w.loadText('hello');}catch(e){bad=e.message;}ok('CONTROL: non-WU text refused',bad==='not a WU save file');
+ /* NEW GAME EXPERIENCE */
+ w.newGame('new');w.go('start');var n1=nav(),m1=w.document.getElementById('main').textContent;
+ ok('new game Q1: opens on Getting started with 7 tasks',w.G.s.q===1&&/Your tasks \(\d of 7 done\)/.test(m1)&&!/(7 of 7 done)/.test(m1));
+ ok('new game Q1: no price, ads, hire, scorecard, competitors or lab in the menu',!/Set price|Advertising|Hire sales|Balanced scorecard|Competitors|Rescue lab|Demand impact/.test(n1),'menu: '+n1.replace(/\s+/g,' ').slice(0,200));
+ ok('new game Q1: bottom bar shows cash only (no revenue / Total Performance)',!/revenue|Total Performance/.test(w.document.getElementById('pf').textContent),w.document.getElementById('pf').textContent.slice(0,120));
+ w.submitQ();ok('new game Q1: submit is blocked until a brand is designed',w.G.s.q===1&&/Must fix/.test(w.document.getElementById('main').textContent));
+ w.G.d.dq=1;w.G.d.dg=1;w.G.d.c_ams=1;w.G.d.buy=2;w.G.d.cd=800000;w.G.goals.named=1;w.G.goals.seenResearch=1;w.G.goals.mission='x';w.go('start');
+ ok('new game Q1: all 7 tasks tick',/\(7 of 7 done\)/.test(w.document.getElementById('main').textContent));
+ w.submitQ();ok('new game Q1 submitted: no sales, loss 184,000 (the real Q1)',w.G.s.q===2&&w.G.hist[0].revenue===0&&Math.round(w.G.hist[0].ni)===-184000,'NI '+Math.round(w.G.hist[0].ni));
+ w.go('start');var n2=nav();ok('new game Q2: price, ads, hire sales people now open; scorecard and web still closed',/Set price/.test(n2)&&/Advertising/.test(n2)&&/Hire sales/.test(n2)&&!/Balanced scorecard/.test(n2)&&!/Web pages/.test(n2));
+ w.submitQ();ok('new game Q2: submit blocked while prices are not set',w.G.s.q===2);
+ w.G.d.pq=1269;w.G.d.pg=1399;w.G.d.sfn=8;w.G.d.m_leis=4;w.G.d.m_ins=6;w.submitQ();
+ ok('new game Q2 submitted: bikes sold, 500,000 stock sold automatically',w.G.s.q===3&&w.G.hist[1].uq+w.G.hist[1].ug>0&&w.G.hist[1].equity===500000,'sold '+(w.G.hist[1].uq+w.G.hist[1].ug));
+ w.go('start');var n3=nav();ok('new game Q3: web pages and reports open; R&D not yet',/Web pages/.test(n3)&&/Balanced scorecard/.test(n3)&&!/R&D features/.test(w.document.getElementById('main').textContent));
+ w.G.d.pages=2;w.submitQ();w.go('start');w.submitQ();w.submitQ();
+ var h=w.G.hist,bs=true;h.forEach(function(x){if(Math.abs(x.cash+x.cd+x.nfa-(x.conv+x.emLoan+x.stockEq+x.re))>1)bs=false;});ok('new game: balance sheet balances every quarter',bs,h.length+' quarters');
+ w.go('brand');ok('new game Q'+w.G.s.q+': R&D features open from quarter 4',/R&D features/.test(w.document.getElementById('main').textContent)||w.G.s.q<4);
+ w.newGame('q6');w.go('lab');w.runLab();ok('lab: 6 plans run (finished game)',Object.keys(w.labRes).length===6);
+ ok('lab: plan F beats plan B on Total Performance and profit',w.labRes.big.rows[7].sTP>w.labRes.pm.rows[7].sTP&&w.labRes.big.rows[7].ni>0&&w.labRes.pm.rows[7].ni<0);
+ w.go('model');ok('model page self-test: all PASS',(w.document.getElementById('main').innerHTML.match(/>FAIL</g)||[]).length===0);
+ var pe=[];w.PAGES.filter(function(p){return p[0]!=='g';}).forEach(function(p){try{w.go(p[0]);if(/undefined|NaN/.test(w.document.getElementById('main').textContent))pe.push(p[0]);}catch(e){pe.push(p[0]+': '+e.message);}});ok('finished game: every page renders, no undefined or NaN',pe.length===0,pe.join('; ')||w.PAGES.length+' entries');
+ w.newGame('new');var pe2=[];['start','company','research','strategy','hr','brand','channel','mfg','acct','fin','summary','check','results','model','file'].forEach(function(p){try{w.go(p);if(/undefined|NaN/.test(w.document.getElementById('main').textContent))pe2.push(p);}catch(e){pe2.push(p+': '+e.message);}});ok('new game Q1: every open page renders, no undefined or NaN',pe2.length===0,pe2.join('; ')||'15 pages');
+ var oldv1=w.loadText(w.saveText(w.G).replace('WU-SAVE v2','WU-SAVE v1'));ok('v1 header accepted',oldv1.edited===true);
+ w.newGame('q6');var M=function(p){w.go(p);return w.document.getElementById('main').textContent;};var pj=M('proj');ok('demand projection by city: four cities and a total that equals the model demand',/Amsterdam/.test(pj)&&/Bangalore/.test(pj)&&/Both/.test(pj)&&(function(){var dm=w.demandOf(w.G.s,w.G.d,w.DI,w.A);return pj.replace(/,/g,'').indexOf('Total'+Math.round(dm.q.dem)+Math.round(dm.g.dem)+Math.round(dm.tot))>=0;})());
+ ok('employee survey page shows satisfaction, turnover and morale',/turnover/i.test(M('survey'))&&/morale/i.test(M('survey')));
+ ok('ads page has the advertising judgment card; quality page has the inspection report',/Advertising judgment/.test(M('ads'))&&/Quality inspection report/.test(M('quality')));
+ w.newGame('new');ok('new game quarter 1: the demand projection is not offered',w.allowed().indexOf('proj')<0);
+ w.newGame('q6');w.G.d.op=200;var r=w.projection().r;ok('edge: operating capacity 200% does not crash',isFinite(r.ni));
+}catch(e){R.push('ERROR '+e.stack);}document.getElementById('o').textContent=R.join('\n');document.title='done';},1500);
+</script></body></html>

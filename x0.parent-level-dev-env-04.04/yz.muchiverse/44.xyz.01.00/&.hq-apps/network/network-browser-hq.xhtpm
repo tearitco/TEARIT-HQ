@@ -7,11 +7,13 @@
 
      Heterogeneous page content (title / text / link / image / video)
      is one <repeat> whose body carries a show=-gated candidate per
-     kind; the projector sets exactly one c_<n>_is_* = 1 per row. The
-     sprite-grid-row wrap for consecutive media is NOT reproduced here
-     (each media is its own row) - acceptable first cut per
-     HANDOFF-scope-nav-and-chtpm-port.md §5. -->
-<window label="Network Browser" class="network-browser-pal database-window"
+     kind; the projector sets exactly one c_<n>_is_* = 1 per row.
+     Consecutive media wrap as a grid via the renderer's generic
+     class="sprite-flow" (see khtpm_core_render.c): six 150x110 PNGs
+     lay out 3 columns by 2 lines at the 168px tile pitch, and text
+     rows before/after the run keep their own rows. No app-name
+     checks live in the renderer. -->
+<window label="Network Browser" class="network-browser-pal database-window user-resizable"
         vars="#.desktop/network-browser-hq_ui.txt">
   <module src="&.hq-apps/network/+x/network_browser_manager.+x" id="ui"/>
   <page name="main" class="nb-cols">
@@ -20,7 +22,7 @@
       <text label="Bookmarks" class="block-title"/>
       <scrolllist>
         <repeat count="${n_bm}" bind="bm">
-          <item id="bm${bm.#}" label="${bm.label}" action="${bm.action}"/>
+          <item id="bm${bm.#}" class="nb-side" label="${bm.label}" action="${bm.action}"/>
         </repeat>
         <text label="No bookmarks yet" class="quiet" show="${no_bm}"/>
       </scrolllist>
@@ -32,10 +34,14 @@
            the row, press Backspace); clear-all is a real, separate row
            that only shows once there's real history to clear
            (show="${n_hist}" - falsy/"0" when the list is empty). -->
-      <item id="nb-clearhist" label="Clear All History" action="${clear_hist_action}" show="${n_hist}"/>
+      <item id="nb-clearhist" class="nb-side" label="Clear All History" action="${clear_hist_action}" show="${n_hist}"/>
+      <!-- 2026-10-12 (autofill): same shape as Clear All History - the
+           row only exists when the jar holds something, so there is no
+           dead control on a browser that has never filled a form. -->
+      <item id="nb-clearautofill" class="nb-side" label="Clear Saved Form Values" action="${clear_autofill_action}" show="${n_autofill}"/>
       <scrolllist>
         <repeat count="${n_hist}" bind="h">
-          <item id="hist${h.#}" label="${h.label}" action="${h.action}" backspace_action="${h.del_action}"/>
+          <item id="hist${h.#}" class="nb-side" label="${h.label}" action="${h.action}" backspace_action="${h.del_action}"/>
         </repeat>
         <text label="No history yet" class="quiet" show="${no_hist}"/>
       </scrolllist>
@@ -43,19 +49,20 @@
 
     <panel class="nb-body">
       <row class="toolbar">
-        <item id="nb-back"   class="quiet" label="Back"      action="${act_back}"/>
-        <item id="nb-fwd"    class="quiet" label="Forward"   action="${act_fwd}"/>
-        <item id="nb-stop"   class="quiet" label="Stop"      action="${act_stop}"/>
-        <item id="nb-reload" class="quiet" label="Reload"    action="${act_reload}"/>
-        <item id="nb-home"   class="quiet" label="Home"      action="${act_home}"/>
-        <item id="nb-bm"     class="quiet" label="Bookmark"  action="${act_bm}"/>
-        <item id="nb-close"  class="quiet" label="Close tab" action="${act_close}"/>
+        <item id="nb-back"   class="quiet compact" label="Back"      action="${act_back}"/>
+        <item id="nb-fwd"    class="quiet compact" label="Forward"   action="${act_fwd}"/>
+        <item id="nb-stop"   class="quiet compact" label="Stop"      action="${act_stop}"/>
+        <item id="nb-reload" class="quiet compact" label="Reload"    action="${act_reload}"/>
+        <item id="nb-home"   class="quiet compact" label="Home"      action="${act_home}"/>
+        <item id="nb-bm"     class="quiet compact" label="Bookmark"  action="${act_bm}"/>
+        <item id="nb-print"  class="quiet compact" label="Print"     action="${act_print}"/>
+        <item id="nb-close"  class="quiet compact" label="Close tab" action="${act_close}"/>
       </row>
       <row class="toolbar">
         <repeat count="${n_tabs}" bind="t">
-          <item id="tab${t.#}" class="quiet" label="${t.label}" action="${t.action}"/>
+          <item id="tab${t.#}" class="quiet compact" label="${t.label}" action="${t.action}"/>
         </repeat>
-        <item id="nb-newtab" class="quiet" label="New tab" action="${act_newtab}"/>
+        <item id="nb-newtab" class="quiet compact" label="New tab" action="${act_newtab}"/>
       </row>
       <!-- 2026-09-11, direct live report ("it doesn't let me backspace
            w/e data is in there") - content= (not label=) seeds the
@@ -67,12 +74,75 @@
       <cli_io id="address" class="top nb-address" target_id="address"
               content="${addr_label}" action="${act_go}"/>
       <text id="status" class="nb-status" label="${status}"/>
+      <!-- 2026-10-08: the renderer's own truncation counters, published by
+           khtpm_core_render as render_warn/show_render_warn. Without this the
+           user saw a short page with no explanation; the warning existed
+           only in a debug dump nobody but me reads. -->
+      <text id="nbwarn" class="nb-warn" label="${render_warn}" show="${show_render_warn}"/>
       <scrolllist class="from-top nb-content">
         <repeat count="${content_count}" bind="c">
-          <text id="ct${c.#}" class="page-title" label="${c.text}"                          show="${c.is_title}"/>
-          <text id="cx${c.#}"                    label="${c.text}"                          show="${c.is_text}"/>
-          <item id="cl${c.#}" label="${c.text}"  action="${c.action}"                       show="${c.is_link}"/>
-          <item id="cm${c.#}" label="${c.label}" sprite="${c.sprite}" action="${c.action}"  show="${c.is_media}"/>
+<text id="ct${c.#}" class="page-title nav-text" label="${c.text}" action="${c.click_action}"        show="${c.is_title}"/>
+          <text id="cx${c.#}" class="nb-text nav-text"                   label="${c.text}" action="${c.click_action}"        show="${c.is_text}"/>
+          <!-- DOWNLOADS (2026-10-13): one row saying what was saved,
+               where, and how big. Carries c_name/c_size/c_path so an
+               agent (and the suite) can assert on the numbers instead of
+               parsing them back out of the visible text. -->
+          <text id="cdl${c.#}" class="nb-download nav-text"                label="${c.text}" show="${c.is_download}"/>
+          <!-- 2026-10-09: inline clickable spans, phase 2 step 3. One
+               verified RICH paragraph renders as a single sentence row;
+               link segments draw tinted via segments= (see
+               khtpm_render_core.c's Elem.segments). LINK item rows for the
+               same run still emit, so clicks stay live until per-segment
+               hit-testing lands. Rows without segments= take the
+               proven-inert path - every other row is byte-identical. -->
+          <text id="cr${c.#}" class="nb-rich nav-text" label="${c.text}" segments="${c.segments}" action="${c.click_action}" show="${c.is_rich}"/>
+          <!-- 2026-10-07: <pre> blocks keep their line structure and
+               indentation (CODE rows, one per source line) instead of
+               being collapsed into one run-on line. -->
+          <text id="cd${c.#}" class="nb-code nav-text"                   label="${c.text}" show="${c.is_code}"/>
+          <item id="cl${c.#}" class="nb-link" label="${c.text}"  action="${c.action}"                       show="${c.is_link}"/>
+          <!-- Milestone 4 slice 1 (2026-10-07): form controls. INPUT rows
+               are editable cli_io (commit appends name=value via the
+               field script); BUTTON rows submit through nb_write_submit
+               (GET builds the query, POST reports to console). -->
+          <cli_io id="ci${c.#}" class="nb-input" target_id="ci${c.#}" label="${c.text}"
+                  content="${c.content}" action="${c.action}" show="${c.is_input}"/>
+          <item id="cb${c.#}" class="nb-button" label="${c.text}" action="${c.action}" show="${c.is_button}"/>
+          <item id="ck${c.#}" class="nb-check" label="${c.text}" action="${c.action}" show="${c.is_check}"/>
+          <!-- 2026-10-07: <select> options, one clickable row each.
+               [v] = chosen live, [*] = the page's own default, [ ] = not
+               chosen. Picking one appends name=value to the fields file,
+               exactly like a text input, so submit needs no new concept. -->
+          <item id="cs${c.#}" class="nb-selopt" label="${c.text}" action="${c.action}" show="${c.is_selopt}"/>
+          <!-- 2026-10-08: <table> rows, one <tr> per row, cells joined so
+               a cell still reads as belonging to its column. Header rows
+               are their own kind so they can be tinted apart. A real grid
+               needs renderer column layout - separate slice. -->
+          <text id="tr${c.#}" class="nb-trow thead nav-text" label="${c.text}" cells="${c.cells}" ccounts="${c.ccounts}" show="${c.is_thead}"/>
+          <!-- 2026-10-08: <ul>/<ol> items keep their marker and nesting. -->
+          <text id="li${c.#}" class="nb-list nav-text" label="${c.text}" show="${c.is_list}"/>
+          <!-- 2026-10-08: <dl> term/definition pairs, and the always-visible
+               label of a collapsed <details>. The collapsed BODY is not
+               emitted at all - it is not visible on the page either. -->
+          <text id="dl${c.#}" class="nb-drow nav-text"     label="${c.text}" show="${c.is_drow}"/>
+          <text id="ds${c.#}" class="nb-summary nav-text" label="${c.text}" show="${c.is_summary}"/>
+          <!-- 2026-10-08: <h1>..<h6> keep their level. Previously every
+               heading was one identical TITLE row, so an article arrived
+               with no outline at all. One element per level, each shown only
+               for its own level, so a heading still costs a single element. -->
+          <text id="h1${c.#}" class="nb-h1" label="${c.text}" show="${c.is_h1}"/>
+          <text id="h2${c.#}" class="nb-h2" label="${c.text}" show="${c.is_h2}"/>
+          <text id="h3${c.#}" class="nb-h3" label="${c.text}" show="${c.is_h3}"/>
+          <text id="h4${c.#}" class="nb-h4" label="${c.text}" show="${c.is_h4}"/>
+          <text id="h5${c.#}" class="nb-h5" label="${c.text}" show="${c.is_h5}"/>
+          <text id="h6${c.#}" class="nb-h6" label="${c.text}" show="${c.is_h6}"/>
+          <text id="tw${c.#}" class="nb-trow"         label="${c.text}" cells="${c.cells}" ccounts="${c.ccounts}" show="${c.is_trow}"/>
+          <!-- 2026-10-08: <input type=file>. Opens the house file-explorer
+               and commits the chosen absolute path to the fields file;
+               submit sends multipart when any committed value is a real
+               file. Label shows the live pick, never a fake one. -->
+          <item id="cf${c.#}" class="nb-file" label="${c.text}" action="${c.action}" show="${c.is_file}"/>
+          <item id="cm${c.#}" class="quiet sprite-flow" label="${c.label}" sprite="${c.sprite}" action="${c.action}"  show="${c.is_media}"/>
           <!-- V3 video (nb_video_play): live canvas row inside the content
                scrolllist. The op writes surface.raw + surface.receipt.txt
                into &.hq-apps/network/tmp/nb_video0; the renderer's layout
@@ -87,7 +157,7 @@
                The projector emits c_N_is_play=1 / c_N_is_bar=1 rows right
                after the canvas row; empty rows for every other kind, so
                the generic element vocabulary (no per-app C) covers it. -->
-          <item id="pp${c.#}" label="${c.play_label}" action="${c.play_action}" show="${c.is_play}"/>
+          <item id="pp${c.#}" class="nb-link" label="${c.play_label}" action="${c.play_action}" show="${c.is_play}"/>
           <bar id="pa${c.#}" value="${c.bar_value}" max="${c.bar_max}"
                label="${c.bar_text}" action="${c.bar_action}" show="${c.is_bar}"/>
         </repeat>
@@ -104,7 +174,7 @@
       <text label="Try: eval:1 + 1" class="quiet" show="${no_console}"/>
       <scrolllist class="from-top">
         <repeat count="${n_console}" bind="con">
-          <text label="${con.text}"/>
+          <text class="nb-console-text" label="${con.text}"/>
         </repeat>
       </scrolllist>
     </panel>

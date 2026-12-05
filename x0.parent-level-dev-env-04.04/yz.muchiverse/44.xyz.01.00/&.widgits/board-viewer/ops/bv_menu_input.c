@@ -48,14 +48,21 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <ctype.h>
+#include <unistd.h>
+#include <dirent.h>
+#include "bv_move_range.c"   /* shared Move range finder file helpers */
+#include "../../_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18); LOC_UNUSED comes from bv_move_range.c -> khtpm_locations.c */
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
+#define PITCH_MIN (-80)   /* the camera pitch keys stay in this band: looking down, never under the floor or at the sky */
+#define PITCH_MAX (-25)
 
 #define MAX_LINE 512
 #define MAX_PATH 4096
 #define PATH_BUF (MAX_PATH + 256)
-#define MAX_BOARD_DIM 64
+#define MAX_BOARD_DIM 256   /* match bv_render_3d.c. The cursor has to reach a Doom page up to ~216 cells. */
 
 #define ARROW_LEFT  1000
 #define ARROW_RIGHT 1001
@@ -157,24 +164,63 @@ static void pdl_verb_lookup(const char *pdl_path, int keycode, char *out, size_t
     }
     fclose(f);
 }
-/* Read a boolean-ish flag from an entity's piece.pdl (muta parity for
- * possess). Matches "<key>" appearing with "true"/"1" on the same line,
- * house `SECTION | possessable | 1` OR a bare `possessable=1`. */
-static int piece_pdl_flag(const char *host_root, const char *entity_id,
-                          const char *flag, int def) {
-    char p[PATH_BUF];
-    snprintf(p, sizeof(p), "%s/pieces/%s/piece.pdl", host_root, entity_id);
-    FILE *f = fopen(p, "r");
-    if (!f) return def;
-    int r = def; char l[MAX_LINE];
-    while (fgets(l, sizeof(l), f)) {
-        if (!strstr(l, flag)) continue;
-        if (strstr(l, "true") || strstr(l, " 1") || strstr(l, "=1")) r = 1;
-        else if (strstr(l, "false") || strstr(l, " 0") || strstr(l, "=0")) r = 0;
-        break;
+/* HOSTKEY | <name> | <keycode>: keys a host's own daemon wants (owner 2026-10-25: a real "m" never reached rpg-space - the session relay is drained by the engine and only the xelector offset
+ * reaches the skin). 1 when the code is listed. */
+static int pdl_hostkey(const char *pdl_path, int keycode) {
+    FILE *f = fopen(pdl_path, "r");
+    if (!f) return 0;
+    char l[MAX_LINE], t[16], k[64]; int hit = 0;
+    while (!hit && fgets(l, sizeof(l), f)) {
+        if (l[0] == '#') continue;
+        pdl_field(l, 0, t, sizeof(t));
+        if (strcmp(t, "HOSTKEY") != 0) continue;
+        pdl_field(l, 2, k, sizeof(k));
+        if (atoi(k) == keycode) hit = 1;
     }
     fclose(f);
-    return r;
+    return hit;
+}
+/* GAMEKEY | <name> | <keycode>: keys a host's GAME wants while a game-driven possession is held (Teario option C, owner 2026-11-22, "go on option C"; the R14 fix). Same row shape as HOSTKEY; the difference is the gate, see handle_one_key. 1 when the code is listed. */
+static int pdl_gamekey(const char *pdl_path, int keycode) {
+    FILE *f = fopen(pdl_path, "r");
+    if (!f) return 0;
+    char l[MAX_LINE], t[16], k[64]; int hit = 0;
+    while (!hit && fgets(l, sizeof(l), f)) {
+        if (l[0] == '#') continue;
+        pdl_field(l, 0, t, sizeof(t));
+        if (strcmp(t, "GAMEKEY") != 0) continue;
+        pdl_field(l, 2, k, sizeof(k));
+        if (atoi(k) == keycode) hit = 1;
+    }
+    fclose(f);
+    return hit;
+}
+#include "bv_piece_flag.h"      /* piece_pdl_flag: shared with bv_render_3d.c (the minimap click uses the same de_possessible lock) */
+/* Is there an engine PIECE called entity_id? A possessed_id with no pieces/<id>/state.txt names something the DAEMON drives (a pet or Harold: game state, not a piece; DECISION D1, 02-architecture/DESIGN-CHOICE-TEST-AND-DECISION-LOG.md): the engine holds that possession but moves nothing and never reads a position it does not have. */
+static int piece_exists(const char *host_root, const char *entity_id) {
+    char p[PATH_BUF]; snprintf(p, sizeof(p), "%s/pieces/%s/state.txt", host_root, entity_id); return access(p, F_OK) == 0;
+}
+/* The entity standing on cell (x,y): any pieces/<id>/state.txt with entity_type and that pos_x/pos_y (owner 2026-11-05: ALL possession is controlling, there is no special hero; before this Enter could only possess hero_01). hero_01 is tried first so a cell shared with it behaves as before; the xelector and the world piece are never targets. Returns 1 and fills out. */
+static int entity_at_cell(const char *root, int x, int y, char *out, size_t osz) {
+    char dir[PATH_BUF]; snprintf(dir, sizeof(dir), "%s/pieces", root);
+    const char *first = "hero_01"; char best[64] = "";
+    for (int pass = 0; pass < 2 && !best[0]; pass++) {
+        DIR *d = pass ? opendir(dir) : NULL; struct dirent *de;
+        for (int i = 0; ; i++) {
+            const char *id;
+            if (pass == 0) { if (i) break; id = first; } else { if (!d || !(de = readdir(d))) break; id = de->d_name; }
+#ifdef BV_MENU_HERO_ONLY
+            if (strcmp(id, "hero_01") != 0) continue;      /* negative fixture for the harness (pieces_2d_parity): the old hero-only behaviour */
+#endif
+            if (id[0] == '.' || !strncmp(id, "xelector", 8) || !strncmp(id, "world_", 6) || strlen(id) >= sizeof(best)) continue;
+            char sp[PATH_BUF], et[32] = ""; snprintf(sp, sizeof(sp), "%s/%s/state.txt", dir, id);
+            read_kv_str(sp, "entity_type", et, sizeof(et));
+            if (!et[0] || !strcmp(et, "xelector") || !strcmp(et, "world")) continue;
+            if (read_kv_int(sp, "pos_x", -99999) == x && read_kv_int(sp, "pos_y", -99999) == y) { snprintf(best, sizeof(best), "%s", id); break; }
+        }
+        if (d) closedir(d);
+    }
+    if (!best[0]) return 0; snprintf(out, osz, "%s", best); return 1;
 }
 
 /* Forward declaration - has_z_manifest() is defined further down this
@@ -228,6 +274,7 @@ static int default_render_mode(const char *root) {
     return has_z_manifest(root, z_base, sizeof(z_base), &z_count) ? 1 : 0;
 }
 
+static void cam3_follow(const char *state_path, int old_sx, int old_sy, int sx, int sy);      /* defined below, used by the arrow handler */
 static int default_camera_mode(const char *root) {
     if (!root || !root[0]) return 2;
     char cfg[PATH_BUF];
@@ -235,6 +282,15 @@ static int default_camera_mode(const char *root) {
     int cfg_default = read_kv_int(cfg, "default_camera_mode", 2);
     if (cfg_default >= 1 && cfg_default <= 4) return cfg_default;
     return 2;
+}
+
+/* default_yaw=<0..359> in the host's pieces/system/arrow_config.txt (owner 2026-11-19, Teario: "player should be facing goal"): the yaw a first / third person camera (modes 1 and 2) starts and resets to. Missing, invalid or a host without the key = 180, exactly the old behaviour, so no other board changes. A side-on level that runs along x faces its goal at 90. Modes 3 and 4 (top-down) keep 180 on purpose. */
+static int default_yaw(const char *root) {
+    if (!root || !root[0]) return 180;
+    char cfg[PATH_BUF];
+    snprintf(cfg, sizeof(cfg), "%s/pieces/system/arrow_config.txt", root);
+    int y = read_kv_int(cfg, "default_yaw", 180);
+    return (y >= 0 && y <= 359) ? y : 180;
 }
 
 static void write_kv(const char *path, const char *key, const char *value) {
@@ -267,10 +323,88 @@ static void write_kv_int(const char *path, const char *key, int value) {
     write_kv(path, key, buf);
 }
 
+/* A GAME-DRIVEN token on the shown page (2026-11-22, Teario P2; D97): a row of the page's events.txt ("x y r g b <name> ..."), drawn by a game's driver and not an engine piece (People1 in Teario). Enter
+ * on its cell possesses it: possessed_id names the token, and the GAMEKEY rows then forward the arrows to the game. A "!"-prefixed name is a prop (the goal), never possessable. Not the ledger: the
+ * game decides whether it reads the keys (game_core applies them only to a human seat of a realtime platform game). Built with -DBV_NO_DESKPOSSESS the old behaviour (hero only) is kept for the harness. */
+static int desk_token_at(const char *root, int x, int y, char *out, size_t osz) {
+#ifdef BV_NO_DESKPOSSESS
+    (void)root; (void)x; (void)y; (void)out; (void)osz; return 0;
+#else
+    char wst[PATH_BUF], desk[64] = "", map_id[64] = "", ep[PATH_BUF], ln[160];
+    snprintf(wst, sizeof(wst), "%s/pieces/world_01/state.txt", root);
+    read_kv_str(wst, "desk_id", desk, sizeof(desk)); read_kv_str(wst, "map_id", map_id, sizeof(map_id));
+    if (!desk[0] || !map_id[0] || strchr(desk, '/') || strchr(map_id, '/')) return 0;
+    snprintf(ep, sizeof(ep), "%s/%s/events.txt", bp_dir(root, map_id), desk);
+    FILE *f = fopen(ep, "r"); if (!f) return 0;
+    int found = 0;
+    while (!found && fgets(ln, sizeof(ln), f)) {
+        int ex, ey, r, g, b; char nm[48];
+        if (sscanf(ln, "%d %d %d %d %d %47s", &ex, &ey, &r, &g, &b, nm) == 6 && ex == x && ey == y && nm[0] != '!' && strlen(nm) < osz) { snprintf(out, osz, "%s", nm); found = 1; }
+    }
+    fclose(f); return found;
+#endif
+}
+
+static void bump_screen_changed(const char *root);      /* defined further down */
+/* The game-driven tokens of the shown page (2026-11-26): the rig: rows of its events.txt, in file order (Asa, then Ava...). Returns how many were read (<= max). */
+static int desk_tokens(const char *root, char names[][48], int *tx, int *ty, int max) {
+#ifdef BV_NO_DESKPOSSESS
+    (void)root; (void)names; (void)tx; (void)ty; (void)max; return 0;
+#else
+    char wst[PATH_BUF], desk[64] = "", map_id[64] = "", ep[PATH_BUF], ln[160]; int n = 0;
+    snprintf(wst, sizeof(wst), "%s/pieces/world_01/state.txt", root);
+    read_kv_str(wst, "desk_id", desk, sizeof(desk)); read_kv_str(wst, "map_id", map_id, sizeof(map_id));
+    if (!desk[0] || !map_id[0] || strchr(desk, '/') || strchr(map_id, '/')) return 0;
+    snprintf(ep, sizeof(ep), "%s/%s/events.txt", bp_dir(root, map_id), desk);
+    FILE *f = fopen(ep, "r"); if (!f) return 0;
+    while (n < max && fgets(ln, sizeof(ln), f)) {
+        int ex, ey, r, g, b; char nm[48];
+        if (sscanf(ln, "%d %d %d %d %d %47s", &ex, &ey, &r, &g, &b, nm) == 6 && !strncmp(nm, "rig:", 4)) { snprintf(names[n], 48, "%s", nm); tx[n] = ex; ty[n] = ey; n++; }
+    }
+    fclose(f); return n;
+#endif
+}
+/* Possess the next (dir 1) or previous (dir -1) token after the current one (or after last_possessed_id, or from the start): possessed_id and last_possessed_id name it, the cursor goes to its cell. Returns 1 when one was taken. */
+static int possess_cycle(const char *root, const char *xs, const char *state_path, const char *project_root, int dir) {
+    char names[16][48]; int tx[16], ty[16]; int nt = desk_tokens(root, names, tx, ty, 16); if (nt <= 0) return 0;
+    char cur[64] = "", last[64] = ""; read_kv_str(xs, "possessed_id", cur, sizeof(cur)); read_kv_str(xs, "last_possessed_id", last, sizeof(last));
+    int idx = -1; for (int i = 0; i < nt; i++) if (!strcmp(cur, names[i])) idx = i; if (idx < 0) for (int i = 0; i < nt; i++) if (!strcmp(last, names[i])) idx = i;
+    int to = idx < 0 ? (dir > 0 ? 0 : nt - 1) : ((idx + dir + nt) % nt);
+    write_kv(xs, "possessed_id", names[to]); write_kv(xs, "last_possessed_id", names[to]);
+    write_kv_int(xs, "pos_x", tx[to]); write_kv_int(xs, "pos_y", ty[to]);
+    write_kv_int(state_path, "selector_x", tx[to]); write_kv_int(state_path, "selector_y", ty[to]);
+    bump_screen_changed(project_root); return 1;
+}
+
 static int clamp_int(int v, int lo, int hi) {
     if (v < lo) return lo;
     if (v > hi) return hi;
     return v;
+}
+
+/* The last usable cursor cell of the shown page: MAX_BOARD_DIM - 1 on the letter grid, or the real size of a painted page from its cells.txt header (centroid live is 504 x 364; grok 2026-11-11 for the xelector
+ * arrows, now shared with the older cursor path below so both stop at the page and a click on the corner map can leave the cursor anywhere on it). */
+static void bv_page_lims(const char *root, int *lx, int *ly) {
+    char wst[PATH_BUF], desk[64] = "", map_id[64] = "", cp[PATH_BUF];
+    *lx = MAX_BOARD_DIM - 1; *ly = MAX_BOARD_DIM - 1;
+    snprintf(wst, sizeof(wst), "%s/pieces/world_01/state.txt", root);
+    read_kv_str(wst, "desk_id", desk, sizeof(desk));
+    read_kv_str(wst, "map_id", map_id, sizeof(map_id));
+    if (desk[0] && map_id[0] && !strchr(desk, '/') && !strchr(map_id, '/')) {
+        snprintf(cp, sizeof(cp), "%s/%s/cells.txt", bp_dir(root, map_id), desk);
+        FILE *cf = fopen(cp, "r");
+        if (cf) {
+            char ln[80]; int cw = 0, ch = 0;
+            while (fgets(ln, sizeof(ln), cf)) {
+                if (!strncmp(ln, "width=", 6)) cw = atoi(ln + 6);
+                else if (!strncmp(ln, "height=", 7)) ch = atoi(ln + 7);
+                else if (!strncmp(ln, "cells", 5)) break;
+            }
+            fclose(cf);
+            if (cw > 0 && cw <= 8192) *lx = cw - 1;
+            if (ch > 0 && ch <= 8192) *ly = ch - 1;
+        }
+    }
 }
 
 /* Optional multi-Z chunk support - same real convention bv_compose_
@@ -316,6 +450,31 @@ static void bump_screen_changed(const char *root) {
     if (mf) { fputc('.', mf); fclose(mf); }
 }
 
+/* A step onto a cell runs the page that lives on the real project.
+ * The board-viewer session has no tsots_touch_event.sh, so passing
+ * that session made the step a no-op. The script lives with piececraft. */
+static void touch_event_at(const char *focused_project_root, int x, int y) {
+    char app[PATH_BUF], rr[PATH_BUF], house[PATH_BUF], touch[PATH_BUF * 3];
+    snprintf(rr, sizeof(rr), "%s/pieces/system/real_project_root.txt", focused_project_root);
+    app[0] = '\0';
+    FILE *rf = fopen(rr, "r");
+    if (rf) { if (fgets(app, sizeof(app), rf)) app[strcspn(app, "\r\n")] = '\0'; fclose(rf); }
+    if (!app[0]) snprintf(app, sizeof(app), "%s", focused_project_root);
+    snprintf(house, sizeof(house), "%s", app);
+    for (;;) {
+        char probe[PATH_BUF];
+        snprintf(probe, sizeof(probe), "%s/xyzfs", house);
+        if (access(probe, F_OK) == 0) break;
+        char *sl = strrchr(house, '/');
+        if (!sl || sl == house) break;
+        *sl = '\0';
+    }
+    snprintf(touch, sizeof(touch),
+        "sh '%s/@.apps/piececraft-hq/ops/tsots_touch_event.sh' '%s' %d %d >/dev/null 2>&1 &",
+        house, app, x, y);
+    system(touch);
+}
+
 /* send_action_to_host - real widget->host command delivery, factored
  * out 2026-08-03 (was inline, keybind-lookup-only, in the "real widget-
  * >host verb send" block below) so movement can reuse the exact same
@@ -343,6 +502,91 @@ static void send_action_to_host(const char *focused_project_root, const char *ac
  * ONE process (bv_menu_input.+x <k1> <k2> ...) instead of fork+exec+wait
  * per key. Each key is applied in sequence exactly as before - state is
  * re-read/re-written per key, same as when this ran once per process. */
+/* Move range finder keys (bv_move_range.c). Runs BEFORE the camera keys
+ * so letters/digits type a cell ref instead of turning the camera, exactly
+ * like the desk placer ("jump: c7_", Enter = jump, Enter again = place,
+ * Esc = cancel). The ref parser and buffer rules are the SHARED
+ * khtpm_grid_jump.c (same one csv-hq's <grid> and tp_arm_placer use).
+ * Arrow keys are NOT handled here - they keep the turn-relative placer
+ * movement further down. Returns 1 if the key was consumed. */
+static int range_key(int key, const char *froot) {
+    BvRange rng;
+    if (!froot[0] || !bvr_load(froot, &rng)) return 0;
+    char pp[PATH_BUF], jp[PATH_BUF], state_path_for_range[PATH_BUF];
+    snprintf(state_path_for_range, sizeof(state_path_for_range), "%s/pieces/system/bv_state.txt", project_root);
+    snprintf(pp, sizeof(pp), "%s/pieces/display/placer.txt", project_root);
+    snprintf(jp, sizeof(jp), "%s/pieces/display/move_jump.txt", project_root);
+    if (!read_kv_int(pp, "armed", 0)) bvr_arm_placer(pp, froot);
+
+    char buf[GJ_BUF_CAP] = "";
+    { FILE *f = fopen(jp, "r"); if (f) { if (fgets(buf, sizeof(buf), f)) buf[strcspn(buf, "\r\n")] = 0; fclose(f); } }
+    #define SAVE_BUF() do { FILE *f_ = fopen(jp, "w"); if (f_) { fprintf(f_, "%s\n", buf); fclose(f_); } } while (0)
+
+    if (key == 27) {                       /* Esc: cancel everything */
+        bvr_close(froot);
+        unlink(jp);
+        write_kv_int(pp, "armed", 0);
+        bump_screen_changed(project_root);
+        return 1;
+    }
+    if (key == 13) {
+        if (buf[0]) {                      /* Enter with a ref typed = jump */
+            int r, c;
+            if (gj_parse(buf, 0, 0, &r, &c)) { write_kv_int(pp, "x", c); write_kv_int(pp, "y", r); }
+            buf[0] = '\0'; SAVE_BUF();
+            bump_screen_changed(project_root);
+            return 1;
+        }
+        /* Enter with nothing pending = place here. Shared bvr_confirm checks
+         * the range AND the board edge, plans the animated path, closes. */
+        {
+            int bw = 0, bh = 0;
+            char bpath[PATH_BUF];
+            int cz = read_kv_int(state_path_for_range, "current_z", default_current_z(froot));
+            resolve_board_path(froot, cz, bpath, sizeof(bpath));
+            FILE *bf = fopen(bpath, "r");
+            if (bf) {
+                char bl[MAX_LINE];
+                while (bh < MAX_BOARD_DIM && fgets(bl, sizeof(bl), bf)) {
+                    bl[strcspn(bl, "\r\n")] = '\0';
+                    int len = (int)strlen(bl);
+                    if (len == 0) continue;
+                    if (len > bw) bw = len;
+                    bh++;
+                }
+                fclose(bf);
+            }
+            bvr_confirm(froot, project_root, bw, bh);
+        }
+        return 1;                          /* rejected (range/edge): stays open */
+    }
+    if ((key == 127 || key == 8) && buf[0]) {
+        buf[strlen(buf) - 1] = '\0'; SAVE_BUF();
+        bump_screen_changed(project_root);
+        return 1;
+    }
+    /* z/x/c/v and w/a/s/d are movement, not a cell ref. Capturing them
+     * (and then capturing z/x too, once the buffer held a letter) made
+     * mode 0 arrows work and the map keys and the z keys do nothing. */
+    {
+        int move = (key == 'w' || key == 'a' || key == 's' || key == 'd' || key == 'W' || key == 'A' || key == 'S' || key == 'D'
+                    || key == 'z' || key == 'x' || key == 'c' || key == 'v');
+        int ref_started = buf[0] && strpbrk(buf, "0123456789");
+        if (move && !ref_started) {
+            if (buf[0]) { buf[0] = '\0'; SAVE_BUF(); }
+            return 0;
+        }
+    }
+    if (key > 0 && key < 128 && isalnum(key)) {
+        if (gj_buf_append(buf, sizeof(buf), (char)key)) { SAVE_BUF(); bump_screen_changed(project_root); }
+        return 1;
+    }
+    #undef SAVE_BUF
+    return 0;
+}
+
+static char g_dump_sh[PATH_BUF];
+
 static int handle_one_key(int key) {
     char state_path[PATH_BUF];
     snprintf(state_path, sizeof(state_path), "%s/pieces/system/bv_state.txt", project_root);
@@ -357,6 +601,7 @@ static int handle_one_key(int key) {
      * element is the active one). See &.widgits/interact-fix-widget.txt. */
     char focused_project_root[PATH_BUF] = "";
     read_kv_str(state_path, "focused_project_root", focused_project_root, sizeof(focused_project_root));
+    if (range_key(key, focused_project_root)) return 0;
 
     /* REAL FIX 2026-08-04, direct user request ("put them in config
      * file instead of hardcoding them to prevent this from happening")
@@ -388,18 +633,21 @@ static int handle_one_key(int key) {
      * this closes the same gap for board-viewer's own camera keys. */
     char arrow_cfg_path[PATH_BUF] = "";
     char kb_pdl_path[PATH_BUF] = "";
-    int key_toggle_render_mode = '0';
+    int key_toggle_render_mode = 'p';   /* D152 (2026-11-27): the camera keys are Y U I O P, digits belong to the game; was '0' */
     int key_possess = '9';
     int key_possess_commit = 13;    /* Enter - possess entity under the xlector (muta parity) */
+    int key_poss_next = 0, key_poss_prev = 0, key_release_alt = 0, poss_enter_any = 0;   /* 2026-11-26 optional rows, see the possess_cycle comment */
     int key_reset_xelector = '8';
     int key_z_down = 'z', key_z_up = 'x';
     int key_reset_view = 'f';
     int key_reset_view_alt = '5';   /* direct instruction 2026-09-09: "make 5 do same as f" */
     int key_yaw_left = 'q', key_yaw_right = 'e';
     int key_pitch_down = 'r', key_pitch_up = 't';
+    int key_cam_snap = ';';      /* snap to the player view: north-facing, pitched down, centred on the anchor (owner 2026-10-25) */
     int key_pan_forward = 'w', key_pan_back = 's', key_pan_left = 'a', key_pan_right = 'd';
     int key_cam_down = 'c', key_cam_up = 'v';
-    int key_pov_1 = '1', key_pov_2 = '2', key_pov_3 = '3', key_pov_4 = '4';
+    int key_pov_1 = 'y', key_pov_2 = 'u', key_pov_3 = 'i', key_pov_4 = 'o';   /* D152: were '1' to '4' */
+    int key_pov_1_alt = 0, key_pov_2_alt = 0;   /* optional extra keys for first and third person (KEY rows pov_mode_1_alt, pov_mode_2_alt): a game that owns the digits as GAMEKEYs (the rmmc hotbar) still needs a camera key, and a GAMEKEY is taken before the POV handler */
     /* REAL, NEW 2026-09-15, direct live request ("we wanted to add a
      * 5th [camera mode] for 'side scroll' (mario) type mode... key
      * '5' is already bound to reset_view_alt/file_menu below - Tab
@@ -412,6 +660,7 @@ static int handle_one_key(int key) {
      * dispatched in its own block below, not folded into the 1-4
      * ternary. */
     int key_pov_5 = 9;
+    int key_pov_6 = '7';   /* maker_view: RPG Maker tile terrain (writes bv_state.txt maker_view=1; POV 1-4 write 0) */
     int key_cjk_view = '`';   /* 96 - always -> 2D Chinese/ASCII view */
     int key_file_menu = '5', key_desk_menu = '6';
     if (focused_project_root[0]) {
@@ -448,6 +697,10 @@ static int handle_one_key(int key) {
         key_toggle_render_mode = pdl_bind_int(kb_pdl_path, "KEY", "render_mode_toggle", key_toggle_render_mode);
         key_possess        = pdl_bind_int(kb_pdl_path, "KEY", "possess",         key_possess);
         key_possess_commit = pdl_bind_int(kb_pdl_path, "KEY", "possess_commit",  key_possess_commit);
+        key_poss_next = pdl_bind_int(kb_pdl_path, "KEY", "possess_next", key_poss_next);          /* optional rows: absent = 0 = off, the old behaviour */
+        key_poss_prev = pdl_bind_int(kb_pdl_path, "KEY", "possess_prev", key_poss_prev);
+        key_release_alt = pdl_bind_int(kb_pdl_path, "KEY", "possess_release_alt", key_release_alt);
+        poss_enter_any = pdl_bind_int(kb_pdl_path, "KEY", "possess_enter_anywhere", poss_enter_any);   /* 1: Enter with no entity under the cursor takes the next token */
         key_reset_xelector = pdl_bind_int(kb_pdl_path, "KEY", "reset_xelector",  key_reset_xelector);
         key_z_down = pdl_bind_int(kb_pdl_path, "KEY", "xelector_z_down", key_z_down);
         key_z_up   = pdl_bind_int(kb_pdl_path, "KEY", "xelector_z_up",   key_z_up);
@@ -457,6 +710,7 @@ static int handle_one_key(int key) {
         key_yaw_right = pdl_bind_int(kb_pdl_path, "KEY", "yaw_right", key_yaw_right);
         key_pitch_down = pdl_bind_int(kb_pdl_path, "KEY", "pitch_down", key_pitch_down);
         key_pitch_up   = pdl_bind_int(kb_pdl_path, "KEY", "pitch_up",   key_pitch_up);
+        key_cam_snap   = pdl_bind_int(kb_pdl_path, "KEY", "cam_snap",  key_cam_snap);
         key_pan_forward = pdl_bind_int(kb_pdl_path, "KEY", "pan_forward", key_pan_forward);
         key_pan_back    = pdl_bind_int(kb_pdl_path, "KEY", "pan_back",    key_pan_back);
         key_pan_left    = pdl_bind_int(kb_pdl_path, "KEY", "pan_left",    key_pan_left);
@@ -465,12 +719,49 @@ static int handle_one_key(int key) {
         key_cam_up   = pdl_bind_int(kb_pdl_path, "KEY", "cam_height_up",   key_cam_up);
         key_pov_1 = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_1", key_pov_1);
         key_pov_2 = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_2", key_pov_2);
+        key_pov_1_alt = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_1_alt", 0);
+        key_pov_2_alt = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_2_alt", 0);
         key_pov_3 = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_3", key_pov_3);
         key_pov_4 = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_4", key_pov_4);
         key_pov_5 = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_5", key_pov_5);
+        key_pov_6 = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_6", key_pov_6);
         key_cjk_view = pdl_bind_int(kb_pdl_path, "KEY", "cjk_view", key_cjk_view);
         key_file_menu = pdl_bind_int(kb_pdl_path, "KEY", "file_menu", key_file_menu);
         key_desk_menu = pdl_bind_int(kb_pdl_path, "KEY", "desk_menu", key_desk_menu);
+    }
+    /* HOSTKEY rows: hand the key to the host skin the way gta-hq's backslash does - "<code> <ms>" appended to <host>/../state/interact_relay.txt, which the skin daemon polls. */
+    if (focused_project_root[0] && kb_pdl_path[0] && pdl_hostkey(kb_pdl_path, key)) {
+        char relay[PATH_BUF]; snprintf(relay, sizeof(relay), "%s/../state/interact_relay.txt", focused_project_root);
+        FILE *rf = fopen(relay, "a");
+        if (rf) { struct timespec hts; clock_gettime(CLOCK_MONOTONIC, &hts); fprintf(rf, "%d %lld\n", key, (long long)hts.tv_sec * 1000 + hts.tv_nsec / 1000000); fclose(rf); }
+        return 0;
+    }
+    /* GAMEKEY rows (option C): while the xelector holds a GAME-DRIVEN possession (possessed_id names something with no engine piece: the daemon's People1, D1), a listed key is the game's, not the cursor's: it goes to the same <host>/../state/interact_relay.txt that game_core tails ("<code> <ms>") and the cursor does not move. Hero possession, no possession and unlisted keys are unchanged. -DBV_NO_GAMEKEYS is the harness negative fixture (the old behaviour: the key is dropped on the floor of the cursor). */
+#ifndef BV_NO_GAMEKEYS
+    if (focused_project_root[0] && kb_pdl_path[0] && pdl_gamekey(kb_pdl_path, key)) {
+        char xsp[PATH_BUF], pid_[64] = "";
+        snprintf(xsp, sizeof(xsp), "%s/pieces/xelector_01/state.txt", focused_project_root);
+        read_kv_str(xsp, "possessed_id", pid_, sizeof(pid_));
+        if (pid_[0] && strcmp(pid_, "none") != 0 && !piece_exists(focused_project_root, pid_)) {
+            char relay[PATH_BUF]; snprintf(relay, sizeof(relay), "%s/../state/interact_relay.txt", focused_project_root);
+            FILE *rf = fopen(relay, "a");
+            if (rf) { struct timespec gts; clock_gettime(CLOCK_MONOTONIC, &gts); fprintf(rf, "%d %lld\n", key, (long long)gts.tv_sec * 1000 + gts.tv_nsec / 1000000); fclose(rf); }
+            return 0;
+        }
+    }
+#endif
+    if (key_pov_1_alt > 0 && key == key_pov_1_alt) key = key_pov_1;   /* the alias keys act as 1 and 2 from here on (after the GAMEKEY check, so a possessed game still gets its own digits) */
+    if (key_pov_2_alt > 0 && key == key_pov_2_alt) key = key_pov_2;
+    if (key_release_alt > 0 && key == key_release_alt) {      /* RELEASE ONLY (owner 2026-11-26, found by recording: the toggle jumped back to the last token when the key was handled twice): when nothing is possessed the key does nothing */
+        char xr[PATH_BUF], pr[64] = ""; snprintf(xr, sizeof(xr), "%s/pieces/xelector_01/state.txt", focused_project_root); read_kv_str(xr, "possessed_id", pr, sizeof(pr));
+        if (!pr[0] || !strcmp(pr, "none")) return 0;
+        key = key_possess;
+    }   /* a second RELEASE key (KEY possess_release_alt): '9' is the hotbar slot 9 of a game that lists it as a GAMEKEY, so it never got here while that game's token was possessed */
+    /* NEXT / PREVIOUS possessable token (KEY possess_next / possess_prev, owner 2026-11-26 "[ and ]"): cycles possessed_id through the shown page's rig: rows of events.txt and puts the cursor on the token's cell. Not the ledger. */
+    if (focused_project_root[0] && ((key_poss_next > 0 && key == key_poss_next) || (key_poss_prev > 0 && key == key_poss_prev))) {
+        char xs0[PATH_BUF]; snprintf(xs0, sizeof(xs0), "%s/pieces/xelector_01/state.txt", focused_project_root);
+        possess_cycle(focused_project_root, xs0, state_path, project_root, key == key_poss_next ? 1 : -1);
+        return 0;
     }
     int dx = 0, dy = 0;
     if (key == ARROW_LEFT) dx = left_dx;
@@ -543,8 +834,54 @@ static int handle_one_key(int key) {
              * all), independent of the turn-relative rotation just
              * above - negating dx here corrects the baseline and still
              * composes correctly as you turn (negating a rotated
-             * vector = rotating the negated vector). */
-            dx = -dx;
+             * vector = rotating the negated vector).
+             * REVERTED 2026-10-04: the negation made intuitive control
+             * impossible - human expectation is that pressing left-arrow
+             * moves the view left. Re-enabled correct baseline behavior. */
+            /* dx = -dx;  REVERTED - see note above */
+        }
+    }
+
+    /* Placer: while armed, the same arrows and z/x keys move the green
+     * selector instead of the entity. Escape puts the keys back.
+     * Re-applied 2026-10-04 on top of Claude a318bf17c (camera-control
+     * revert, "supreme") - additive only; placer routing coexists with
+     * the reverted camera defaults. */
+    {
+        char pp[PATH_BUF];
+        snprintf(pp, sizeof(pp), "%s/pieces/display/placer.txt", project_root);
+        int armed = read_kv_int(pp, "armed", 0);
+        char bmp[PATH_BUF];                 /* brush mode (rpg-edit-hq palettes bar, 2026-11-03): pieces/display/brush_mode.txt present = the armed placer places a brush */
+        snprintf(bmp, sizeof(bmp), "%s/pieces/display/brush_mode.txt", project_root);
+        if (key == 27 && armed) {
+            write_kv_int(pp, "armed", 0);
+            unlink(bmp);                    /* Esc leaves brush mode too */
+            bump_screen_changed(project_root);
+            return 0;
+        }
+        if (key == 13 && armed && access(bmp, F_OK) == 0) {      /* Enter = place the brush here: one request row (x y z) in an append-only ledger the editor daemon consumes; the placer stays armed */
+            char rq[PATH_BUF]; snprintf(rq, sizeof(rq), "%s/pieces/display/place_requests.txt", project_root);
+            FILE *rf = fopen(rq, "a");
+            if (rf) { fprintf(rf, "%d %d %d\n", read_kv_int(pp, "x", 0), read_kv_int(pp, "y", 0), read_kv_int(pp, "z", 0)); fclose(rf); }
+            bump_screen_changed(project_root);
+            return 0;
+        }
+        if (armed && (dx || dy || key == 'z' || key == 'x')) {
+            int sx = read_kv_int(pp, "x", 0);
+            int sy = read_kv_int(pp, "y", 0);
+            int sz = read_kv_int(pp, "z", 0);
+            sx += dx; sy += dy;
+            if (key == 'x') sz++;
+            if (key == 'z') sz--;
+            if (sx < 0) sx = 0;
+            if (sy < 0) sy = 0;
+            if (sz < 0) sz = 0;
+            write_kv_int(pp, "x", sx);
+            write_kv_int(pp, "y", sy);
+            write_kv_int(pp, "z", sz);
+            write_kv_int(pp, "armed", 1);
+            bump_screen_changed(project_root);
+            return 0;
         }
     }
 
@@ -569,10 +906,18 @@ static int handle_one_key(int key) {
         if (board_w > 0 && board_h > 0) {
             int selector_x = read_kv_int(state_path, "selector_x", board_w / 2);
             int selector_y = read_kv_int(state_path, "selector_y", board_h / 2);
-            selector_x = clamp_int(selector_x + dx, 0, board_w - 1);
-            selector_y = clamp_int(selector_y + dy, 0, board_h - 1);
+            /* Owner 2026-10-05: the xelector stopped at the board file's own size (one 16x16 chunk, so it
+             * could not go below row 15 or past column 15, while the page's entities sit at x up to 23).
+             * It is a free cursor: the limit is the world limit (MAX_BOARD_DIM), not one chunk. */
+            int lim_w = board_w > MAX_BOARD_DIM ? board_w : MAX_BOARD_DIM;
+            int lim_h = board_h > MAX_BOARD_DIM ? board_h : MAX_BOARD_DIM;
+            { int plx, ply; bv_page_lims(focused_project_root, &plx, &ply); if (plx + 1 > lim_w) lim_w = plx + 1; if (ply + 1 > lim_h) lim_h = ply + 1; }
+            int old_sel_x = selector_x, old_sel_y = selector_y;
+            selector_x = clamp_int(selector_x + dx, 0, lim_w - 1);
+            selector_y = clamp_int(selector_y + dy, 0, lim_h - 1);
             write_kv_int(state_path, "selector_x", selector_x);
             write_kv_int(state_path, "selector_y", selector_y);
+            if (read_kv_int(state_path, "render_mode", 1) == 1 && read_kv_int(state_path, "camera_mode", default_camera_mode(focused_project_root)) == 3) cam3_follow(state_path, old_sel_x, old_sel_y, selector_x, selector_y);      /* the 3D free camera keeps its own base */
 
             /* REAL FIX 2026-08-03, direct user correction ("arrow key
              * is moving the camera, not xelector like it should and
@@ -599,6 +944,9 @@ static int handle_one_key(int key) {
             snprintf(xelector_state_path, sizeof(xelector_state_path), "%s/pieces/xelector_01/state.txt", focused_project_root);
             write_kv_int(xelector_state_path, "pos_x", selector_x);
             write_kv_int(xelector_state_path, "pos_y", selector_y);
+            /* Play mode steps onto a map event here. The script no-ops
+             * when play is off, so edit movement stays a cursor move. */
+            touch_event_at(focused_project_root, selector_x, selector_y);
 
             /* REAL FIX 2026-08-03, direct instruction ("the tick should
              * only happen when xelector moves 'hero-avatar'" - real
@@ -654,8 +1002,114 @@ static int handle_one_key(int key) {
          * lands on tiles, never the Chinese/ascii view (that's '`').
          * Without this, once '`' has set view_2d_style=ascii it stays
          * ascii on every later '0' -> 2D. */
-        if (render_mode) write_kv(state_path, "view_2d_style", "tiles");
+        if (render_mode) write_kv(state_path, "view_2d_style", "tiles");      /* '0' into 2D is the RPG Maker tile picture, not ascii and not the book's scene */
         bump_screen_changed(project_root);
+        return 0;
+    }
+
+    /* '+' / '=' (43 / 61) and '-' (45) - zoom of the 2D tile view, every board (owner 2026-10-22: "2d default is fit map to screen", "+- for zoom"). view_2d_zoom -1 = fit the whole scene (page + entity pieces), 0 = fit the whole page
+     * (the renderer's default), 1..5 = 125, 150, 200, 300, 400 percent of that. Only while the view is 2D (render_mode 0); in 3D the keys fall through. */
+    /* 2D camera (owner 2026-10-27: "arrows move the xelector, not the camera ... it should pan"): the 2D renderer keeps its own camera in pieces/display/view_2d_cam.txt (x= y= vw= vh=, in cells). The arrows move only the xelector;
+     * the camera keys w/a/s/d (the configured pan keys, and Shift+W/A/S/D = 87 65 83 68) move the camera one cell and NEVER the xelector, ';' (59) deletes the file = the default view again. Only while the view is 2D (render_mode 0). The renderer clamps the camera to the whole scene (page + pieces + xelector). */
+    if ((key == 87 || key == 65 || key == 83 || key == 68 || key == 59 || key == key_pan_forward || key == key_pan_left || key == key_pan_back || key == key_pan_right) && read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root)) == 0) {
+        char cp[PATH_BUF]; snprintf(cp, sizeof(cp), "%s/pieces/display/view_2d_cam.txt", project_root);
+        if (key == 59) { if (unlink(cp) == 0) bump_screen_changed(project_root); }
+        else {
+            FILE *cf = fopen(cp, "r"); float cx = 0, cy = 0, vw = 0, vh = 0; int got = 0, csx = 0, csy = 0;
+            if (cf) { char l[96]; while (fgets(l, sizeof l, cf)) { if (!strncmp(l, "x=", 2)) { cx = (float)atof(l + 2); got |= 1; } else if (!strncmp(l, "y=", 2)) { cy = (float)atof(l + 2); got |= 2; } else if (!strncmp(l, "vw=", 3)) { vw = (float)atof(l + 3); got |= 4; } else if (!strncmp(l, "vh=", 3)) { vh = (float)atof(l + 3); got |= 8; } else if (!strncmp(l, "sx=", 3)) { csx = atoi(l + 3); got |= 16; } else if (!strncmp(l, "sy=", 3)) { csy = atoi(l + 3); got |= 32; } } fclose(cf); }
+            if (got == 63) {      /* the renderer writes the file on its first frame; before that there is no camera to move */
+                if (key == 87 || key == key_pan_forward) cy -= 1; else if (key == 83 || key == key_pan_back) cy += 1; else if (key == 65 || key == key_pan_left) cx -= 1; else cx += 1;
+                char out[200]; int n = snprintf(out, sizeof out, "x=%.3f\ny=%.3f\nvw=%.3f\nvh=%.3f\nsx=%d\nsy=%d\n", cx, cy, vw, vh, csx, csy); FILE *wf = fopen(cp, "w"); if (wf) { fwrite(out, 1, (size_t)n, wf); fclose(wf); }
+                bump_screen_changed(project_root); }
+            return 0; }
+    }
+    if ((key == 43 || key == 61 || key == 45) && read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root)) == 0) {
+        char zs[16] = ""; read_kv_str(state_path, "view_2d_zoom", zs, sizeof(zs));
+        int z = atoi(zs) + (key == 45 ? -1 : 1); if (z < -1) z = -1; if (z > 5) z = 5;      /* -1 = the whole scene (the page and every entity piece), 0 = fit the page (the 2D renderer reads it) */
+        write_kv_int(state_path, "view_2d_zoom", z);
+        bump_screen_changed(project_root);
+        return 0;
+    }
+
+    /* backslash (92) - 2D style toggle between the book's own painted frame ("scene": view.pdl scene_raw, rpg-pet draws its own picture) and the engine's tiles. Always lands in 2D. A book with no
+     * scene file shows tiles either way. */
+    if (key == 92) {
+        /* centroid: backslash swaps the desk atlas between the RPG Maker sheet (cells-rmmv.rgba) and the generated sheet (cells-gen.rgba). The camera is not written. Other books keep the handlers below. */
+        {
+            char wp[PATH_BUF], wb[2048] = "", mid[64] = "", did[64] = "";
+            snprintf(wp, sizeof(wp), "%s/pieces/world_01/state.txt", focused_project_root);
+            FILE *wf = fopen(wp, "r");
+            if (wf) { size_t wn = fread(wb, 1, sizeof(wb) - 1, wf); wb[wn] = 0; fclose(wf); }
+            for (char *l = strtok(wb, "\n"); l; l = strtok(NULL, "\n")) {
+                if (!strncmp(l, "map_id=", 7)) snprintf(mid, sizeof(mid), "%s", l + 7);
+                else if (!strncmp(l, "desk_id=", 8)) snprintf(did, sizeof(did), "%s", l + 8);
+            }
+            if (!strcmp(mid, "centroid") && did[0] && read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root)) == 0) {
+                /* '\' in 2D is the same switch the other books use: the RPG Maker tile picture, or the flat colour grid. The 3D atlas swap stays on this key while the view is 3D. */
+                char cur[16] = ""; read_kv_str(state_path, "view_2d_style", cur, sizeof(cur));
+                write_kv(state_path, "view_2d_style", strcmp(cur, "color") == 0 ? "tiles" : "color");
+                bump_screen_changed(project_root);
+                return 0;
+            }
+            if (!strcmp(mid, "centroid") && did[0]) {
+                char dir[PATH_BUF], skinp[PATH_BUF], cur[16] = "rmmv", next[16], src[PATH_BUF], dst[PATH_BUF], mark[PATH_BUF];
+                snprintf(dir, sizeof(dir), "%s/%s", bp_dir(focused_project_root, "centroid"), did);
+                snprintf(skinp, sizeof(skinp), "%s/skin.txt", dir);
+                FILE *sf = fopen(skinp, "r");
+                if (sf) { if (!fgets(cur, sizeof cur, sf)) cur[0] = 0; fclose(sf); cur[strcspn(cur, "\r\n")] = 0; }
+                snprintf(next, sizeof(next), "%s", strcmp(cur, "gen") == 0 ? "rmmv" : "gen");
+                snprintf(src, sizeof(src), "%s/cells-%s.rgba", dir, next);
+                snprintf(dst, sizeof(dst), "%s/cells.rgba", dir);
+                if (strcmp(next, "gen") == 0 && access(src, R_OK) != 0) snprintf(next, sizeof(next), "rmmv");
+                snprintf(src, sizeof(src), "%s/cells-%s.rgba", dir, next);
+                FILE *in = fopen(src, "rb"); FILE *out = in ? fopen(dst, "wb") : NULL;
+                if (in && out) { char buf[8192]; size_t n; while ((n = fread(buf, 1, sizeof buf, in)) > 0) fwrite(buf, 1, n, out); }
+                if (in) fclose(in); if (out) fclose(out);
+                snprintf(mark, sizeof(mark), "%s/cells.marker", dir);
+                FILE *mf = fopen(mark, "ab"); if (mf) { fputc('x', mf); fclose(mf); }
+                sf = fopen(skinp, "w"); if (sf) { fprintf(sf, "%s\n", next); fclose(sf); }
+                bump_screen_changed(project_root);
+                return 0;
+            }
+        }
+        /* gta-hq: backslash cycles brixel -> rmmv -> cdda and stays on the painted scene. Other books keep the scene/tiles flip. The daemon reads "92" from its interact relay. */
+        if (strstr(focused_project_root, "/gta-hq/")) {
+            char relay[PATH_BUF];
+            snprintf(relay, sizeof(relay), "%s/../state/interact_relay.txt", focused_project_root);
+            FILE *rf = fopen(relay, "a");
+            if (rf) { fputs("92\n", rf); fclose(rf); }
+            write_kv_int(state_path, "render_mode", 0);
+            write_kv(state_path, "view_2d_style", "scene");
+            bump_screen_changed(project_root);
+            return 0;
+        }
+        char cur[16] = "";
+        read_kv_str(state_path, "view_2d_style", cur, sizeof(cur));
+        if (!cur[0]) {          /* unset = the book's own default (maps/<map_id>/view.pdl "VIEW | default_style"; scene when the book names none and ships a scene), so the first press always goes to the OTHER style */
+            snprintf(cur, sizeof(cur), "scene");
+            char wp[PATH_BUF], wb[2048] = "", mid[64] = ""; snprintf(wp, sizeof(wp), "%s/pieces/world_01/state.txt", focused_project_root);
+            FILE *wf = fopen(wp, "r"); if (wf) { size_t wn = fread(wb, 1, sizeof(wb) - 1, wf); wb[wn] = 0; fclose(wf); }
+            for (char *l = strtok(wb, "\n"); l; l = strtok(NULL, "\n")) if (!strncmp(l, "map_id=", 7)) snprintf(mid, sizeof(mid), "%s", l + 7);
+            if (mid[0]) {
+                char vp[PATH_BUF]; snprintf(vp, sizeof(vp), "%s/view.pdl", bp_dir(focused_project_root, mid));
+                FILE *vf = fopen(vp, "r"); char vl[256];
+                while (vf && fgets(vl, sizeof(vl), vf)) { char *d = strstr(vl, "default_style"); if (!d || !strchr(vl, '|')) continue; d = strchr(d, '|'); if (!d) continue; d++; while (*d == ' ') d++; d[strcspn(d, " \r\n")] = 0; if (d[0]) snprintf(cur, sizeof(cur), "%s", d); }
+                if (vf) fclose(vf);
+            }
+        }
+        write_kv_int(state_path, "render_mode", 0);
+        write_kv(state_path, "view_2d_style", strcmp(cur, "scene") == 0 ? "tiles" : "scene");
+        bump_screen_changed(project_root);
+        return 0;
+    }
+
+    /* 'p' (112) - house PNG dump. Same path as khtpm dump_frame_png():
+     * /tmp/entity-menu-frame.png. The board has no X window id of its
+     * own, so the bytes are the 2D frame it just painted. */
+    if (key == 'p' && g_dump_sh[0]) {
+        char cmd[PATH_BUF * 2];
+        snprintf(cmd, sizeof(cmd), "sh '%s' '%s' >/tmp/entity-menu-frame.log 2>&1", g_dump_sh, project_root);
+        if (system(cmd)) {}
         return 0;
     }
 
@@ -715,14 +1169,24 @@ static int handle_one_key(int key) {
 
         if (key == key_possess_commit) {
             /* Enter = possess entity under the xlector. */
-            if (!possessing && xx == hx && xy == hy &&
-                piece_pdl_flag(focused_project_root, "hero_01", "possessable", 1)) {
-                write_kv(xs, "possessed_id", "hero_01");
-                write_kv(xs, "last_possessed_id", "hero_01");
-                write_kv_int(state_path, "selector_x", hx);
-                write_kv_int(state_path, "selector_y", hy);
-                write_kv_int(state_path, "current_z", hz);
+            char tid[64] = "";
+            if (!possessing && entity_at_cell(focused_project_root, xx, xy, tid, sizeof(tid)) &&
+                piece_pdl_flag(focused_project_root, tid, "possessable", 1)) {
+                char ts[PATH_BUF]; snprintf(ts, sizeof(ts), "%s/pieces/%s/state.txt", focused_project_root, tid);
+                int tx = read_kv_int(ts, "pos_x", xx), ty = read_kv_int(ts, "pos_y", xy), tz = read_kv_int(ts, "pos_z", hz);
+                write_kv(xs, "possessed_id", tid);
+                write_kv(xs, "last_possessed_id", tid);
+                write_kv_int(state_path, "selector_x", tx);
+                write_kv_int(state_path, "selector_y", ty);
+                write_kv_int(state_path, "current_z", tz);
                 bump_screen_changed(project_root);
+            } else if (!possessing && desk_token_at(focused_project_root, xx, xy, tid, sizeof(tid))) {
+                /* a game-driven token (no engine piece): the cursor stays on its cell, possessed_id names it */
+                write_kv(xs, "possessed_id", tid);
+                write_kv(xs, "last_possessed_id", tid);
+                bump_screen_changed(project_root);
+            } else if (poss_enter_any && strncmp(possessed_id, "rig:", 4) != 0) {      /* nothing under the cursor and no game token held (nothing possessed, or only an engine piece): take the next token */
+                possess_cycle(focused_project_root, xs, state_path, project_root, 1);      /* Enter with nothing under the cursor: the next token (KEY possess_enter_anywhere) */
             }
             return 0;
         }
@@ -734,6 +1198,11 @@ static int handle_one_key(int key) {
             }
             write_kv(xs, "last_possessed_id", possessed_id);
             write_kv(xs, "possessed_id", "none");
+            {   /* step out onto the POSSESSED entity's own cell (was the hero's cell: wrong once any entity can be possessed) */
+                char ps[PATH_BUF]; snprintf(ps, sizeof(ps), "%s/pieces/%s/state.txt", focused_project_root, possessed_id);
+                if (piece_exists(focused_project_root, possessed_id)) { hx = read_kv_int(ps, "pos_x", hx); hy = read_kv_int(ps, "pos_y", hy); hz = read_kv_int(ps, "pos_z", hz); }
+                else { hx = xx; hy = xy; hz = read_kv_int(xs, "pos_z", hz); }      /* externally driven (a pet / Harold): the xelector stays where it is */
+            }
             /* step the xlector out onto the entity's own current cell */
             write_kv_int(xs, "pos_x", hx);
             write_kv_int(xs, "pos_y", hy);
@@ -743,7 +1212,7 @@ static int handle_one_key(int key) {
             write_kv_int(state_path, "current_z", hz);
             bump_screen_changed(project_root);
         } else if (last_possessed_id[0] && strcmp(last_possessed_id, "none") != 0 &&
-                   piece_pdl_flag(focused_project_root, last_possessed_id, "possessable", 1)) {
+                   piece_exists(focused_project_root, last_possessed_id) && piece_pdl_flag(focused_project_root, last_possessed_id, "possessable", 1)) {
             /* reverse-jump: snap to last entity and re-possess */
             char le[PATH_BUF];
             snprintf(le, sizeof(le), "%s/pieces/%s/state.txt", focused_project_root, last_possessed_id);
@@ -758,6 +1227,12 @@ static int handle_one_key(int key) {
             write_kv_int(state_path, "selector_y", ly);
             write_kv_int(state_path, "current_z", lz);
             bump_screen_changed(project_root);
+        } else if (!strncmp(last_possessed_id, "rig:", 4)) {
+            /* reverse-jump to the last GAME TOKEN (owner 2026-11-26: the hero placeholder is gone, the job it did stays): snap back to the character controlled last and take it again */
+            char tn[16][48]; int tx[16], ty[16]; int nt = desk_tokens(focused_project_root, tn, tx, ty, 16);
+            for (int i = 0; i < nt; i++) if (!strcmp(last_possessed_id, tn[i])) {
+                write_kv(xs, "possessed_id", tn[i]); write_kv_int(xs, "pos_x", tx[i]); write_kv_int(xs, "pos_y", ty[i]);
+                write_kv_int(state_path, "selector_x", tx[i]); write_kv_int(state_path, "selector_y", ty[i]); bump_screen_changed(project_root); break; }
         }
         return 0;
     }
@@ -783,6 +1258,14 @@ static int handle_one_key(int key) {
         int hx = read_kv_int(hero_state_path, "pos_x", 0);
         int hy = read_kv_int(hero_state_path, "pos_y", 0);
         int hz = read_kv_int(hero_state_path, "pos_z", 0);
+        if (!piece_exists(focused_project_root, "hero_01")) {
+            /* A board WITHOUT the hero placeholder (owner 2026-11-26: the hero was a vestige; what it solved is kept): "viewable" is the page's own character. The one possessed now, else the first rig: row of the page.
+             * No token either: the xelector stays where it is (never the height 0 a missing hero file would read as). */
+            char tn[16][48]; int tx[16], ty[16]; int nt = desk_tokens(focused_project_root, tn, tx, ty, 16); char cur_[64] = ""; read_kv_str(xelector_state_path, "possessed_id", cur_, sizeof(cur_));
+            int pick = -1; for (int i = 0; i < nt; i++) if (!strcmp(cur_, tn[i])) pick = i; if (pick < 0 && nt > 0) pick = 0;
+            hz = read_kv_int(xelector_state_path, "pos_z", 0); hx = read_kv_int(xelector_state_path, "pos_x", 0); hy = read_kv_int(xelector_state_path, "pos_y", 0);
+            if (pick >= 0) { hx = tx[pick]; hy = ty[pick]; }
+        }
         write_kv_int(xelector_state_path, "pos_x", hx);
         write_kv_int(xelector_state_path, "pos_y", hy);
         write_kv_int(xelector_state_path, "pos_z", hz);
@@ -791,6 +1274,7 @@ static int handle_one_key(int key) {
         write_kv_int(state_path, "current_z", hz);
         int camera_mode = read_kv_int(state_path, "camera_mode", default_camera_mode(focused_project_root));
         if (camera_mode == 3) write_kv_int(state_path, "cam_pan_y", hz);
+        if (camera_mode == 1 || camera_mode == 2) { write_kv_int(state_path, "cam_pan_x", 0); write_kv_int(state_path, "cam_pan_z", 0); }   /* the follow camera = cursor + pan offset: "viewable" means no leftover offset (owner 2026-11-26: 8 did nothing with cam_pan_x=107) */
         bump_screen_changed(project_root);
         return 0;
     }
@@ -824,17 +1308,25 @@ static int handle_one_key(int key) {
      * (civ-txt/tactics-txt) silently no-ops the position write (fopen
      * fails, write_kv returns) but still updates board-viewer's own
      * local current_z, so this is harmless there too. */
-    if (focused_project_root[0] && (key == key_z_down || key == key_z_up)) {
+    /* Mode 0 has no separate camera height: c/v move the same z as z/x.
+     * In 3D, c/v stay the camera-height keys further down. */
+    if (focused_project_root[0] && (key == key_z_down || key == key_z_up ||
+        (read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root)) == 0 && (key == key_cam_down || key == key_cam_up)))) {
         char xelector_state_path[PATH_BUF];
         snprintf(xelector_state_path, sizeof(xelector_state_path), "%s/pieces/xelector_01/state.txt", focused_project_root);
         int xz = read_kv_int(xelector_state_path, "pos_z", 0);
-        xz += (key == key_z_up) ? 1 : -1;
-        if (xz < 0) xz = 0;
+        xz += (key == key_z_up || key == key_cam_up) ? 1 : -1;
+        char view_pdl_z[PATH_BUF], mani_z[PATH_BUF];      /* a map with hung (negative z) levels lets the xelector go down into them: its view.pdl sets xelector_z_min, in levels relative to the floor (board_manifest floor_z) */
+        snprintf(view_pdl_z, sizeof(view_pdl_z), "%s/pieces/system/view.pdl", focused_project_root);
+        snprintf(mani_z, sizeof(mani_z), "%s/pieces/system/board_manifest.txt", focused_project_root);
+        int z_min = 0, fz_min = read_kv_int(mani_z, "floor_z", -1), rel_min = read_kv_int(view_pdl_z, "xelector_z_min", 99);      /* 99 = the map does not say (pc-hq stacks: down to level 0); 1 = no lower than standing on the floor (a painted map with no hung rock), 0 / negative = into the hung levels */
+        if (fz_min >= 0 && rel_min <= 1 && fz_min + rel_min >= 0) z_min = fz_min + rel_min;
+        if (xz < z_min) xz = z_min;
 
         char z_base[PATH_BUF];
         int z_count = 0;
         if (has_z_manifest(focused_project_root, z_base, sizeof(z_base), &z_count) && z_count > 0) {
-            xz = clamp_int(xz, 0, z_count - 1);
+            xz = clamp_int(xz, z_min, z_count - 1);
         }
 
         write_kv_int(xelector_state_path, "pos_z", xz);
@@ -860,8 +1352,40 @@ static int handle_one_key(int key) {
     }
 
     int render_mode = read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root));
+    /* (2D camera keys: handled above, they move the 2D camera, never the xelector - owner 2026-10-27) */
+    if (!render_mode && focused_project_root[0] &&
+        (key == key_pan_forward || key == key_pan_left || key == key_pan_back || key == key_pan_right)) {
+        int dx = 0, dy = 0;
+        if (key == key_pan_forward) dy = -1;
+        else if (key == key_pan_back) dy = 1;
+        else if (key == key_pan_left) dx = -1;
+        else dx = 1;
+        char xelector_state_path[PATH_BUF];
+        snprintf(xelector_state_path, sizeof(xelector_state_path), "%s/pieces/xelector_01/state.txt", focused_project_root);
+        int selector_x = read_kv_int(xelector_state_path, "pos_x", read_kv_int(state_path, "selector_x", 0));
+        int selector_y = read_kv_int(xelector_state_path, "pos_y", read_kv_int(state_path, "selector_y", 0));
+        /* The letter grid stops at MAX_BOARD_DIM. A cells.txt page can be wider (centroid live is 504). Stopping at 255 parks the 2D cursor in the middle of that minimap. */
+        int lim_x, lim_y; bv_page_lims(focused_project_root, &lim_x, &lim_y);      /* the page, not 256 (helper above) */
+        selector_x = clamp_int(selector_x + dx, 0, lim_x);
+        selector_y = clamp_int(selector_y + dy, 0, lim_y);
+        write_kv_int(state_path, "selector_x", selector_x);
+        write_kv_int(state_path, "selector_y", selector_y);
+        write_kv_int(xelector_state_path, "pos_x", selector_x);
+        write_kv_int(xelector_state_path, "pos_y", selector_y);
+        touch_event_at(focused_project_root, selector_x, selector_y);
+        char possessed_id[64] = "";
+        read_kv_str(xelector_state_path, "possessed_id", possessed_id, sizeof(possessed_id));
+        if (strcmp(possessed_id, "hero_01") == 0) {
+            char hero_state_path[PATH_BUF];
+            snprintf(hero_state_path, sizeof(hero_state_path), "%s/pieces/hero_01/state.txt", focused_project_root);
+            write_kv_int(hero_state_path, "pos_x", selector_x);
+            write_kv_int(hero_state_path, "pos_y", selector_y);
+        }
+        bump_screen_changed(project_root);
+        return 0;
+    }
     if (!render_mode &&
-        key != key_pov_1 && key != key_pov_2 && key != key_pov_3 && key != key_pov_4 && key != key_pov_5) {
+        key != key_pov_1 && key != key_pov_2 && key != key_pov_3 && key != key_pov_4 && key != key_pov_5 && key != key_pov_6) {
         /* Most camera controls are a no-op unless render_mode==1 -
          * matches mutaclysm's own ops/camera_control.c. EXCEPTION
          * (direct instruction 2026-09-09, "1234 should always change
@@ -889,9 +1413,10 @@ static int handle_one_key(int key) {
         int camera_mode = (key == key_pov_1) ? 1 : (key == key_pov_2) ? 2
                         : (key == key_pov_3) ? 3 : 4;
         write_kv_int(state_path, "render_mode", 1);   /* POV keys always land you in 3D */
+        write_kv_int(state_path, "maker_view", 0);    /* POV 1-4 are the glyph world (rollback from key 7) */
         write_kv_int(state_path, "camera_mode", camera_mode);
         if (camera_mode == 1 || camera_mode == 2) {
-            write_kv_int(state_path, "cam_yaw", 180);
+            write_kv_int(state_path, "cam_yaw", default_yaw(focused_project_root));
             write_kv_int(state_path, "cam_pitch", 6);
             /* drop any leftover free-roam pan so switching from mode 3/4
              * doesn't fling the follow-camera off with a huge offset */
@@ -949,6 +1474,12 @@ static int handle_one_key(int key) {
      * 0, sliced from the side instead of top-down). Toggling OUT of
      * mode 1 (3D) via Tab also lands on 2 (matches '0''s own "always
      * land somewhere sane" behavior), not a bare flip. */
+    if (key == key_pov_6) {   /* key 7: RPG Maker tile terrain in 3D; camera mode / yaw / pitch / pan are NOT touched */
+        write_kv_int(state_path, "render_mode", 1);
+        write_kv_int(state_path, "maker_view", 1);
+        bump_screen_changed(project_root);
+        return 0;
+    }
     if (key == key_pov_5) {
         write_kv_int(state_path, "render_mode", render_mode == 2 ? 0 : 2);
         bump_screen_changed(project_root);
@@ -957,11 +1488,29 @@ static int handle_one_key(int key) {
 
     int camera_mode = read_kv_int(state_path, "camera_mode", default_camera_mode(focused_project_root));
 
+    if (key == key_cam_snap && camera_mode == 3) {
+        /* Player view: yaw north, pitch cam_snap_pitch (default -49, view.pdl-free: state key), pan back onto the anchor, level reset.
+         * The pitch keys below clamp to PITCH_MIN..PITCH_MAX so the view can never go under the floor or flip over. */
+        int hx = 0, hy = read_kv_int(state_path, "current_z", default_current_z(focused_project_root)), hz = 0, hl = 0;
+        {   /* the engine publishes the desk's home framing (the ship in frame) next to the state file */
+            char hp[MAX_PATH]; snprintf(hp, sizeof hp, "%s", state_path); char *sl = strrchr(hp, '/');
+            if (sl) { snprintf(sl + 1, 24, "cam_home.txt"); FILE *hf = fopen(hp, "r"); if (hf) { if (fscanf(hf, "%d %d %d %d", &hx, &hy, &hz, &hl) != 4) { hx = 0; hz = 0; hl = 0; } fclose(hf); } }
+        }
+        write_kv_int(state_path, "cam_pan_x", hx);
+        write_kv_int(state_path, "cam_pan_y", hy);
+        write_kv_int(state_path, "cam_pan_z", hz + read_kv_int(state_path, "cam_snap_back", 12));      /* pulled back so the whole ship is in frame (owner 2026-10-25) */
+        write_kv_int(state_path, "cam_yaw", 180);
+        write_kv_int(state_path, "cam_pitch", clamp_int(read_kv_int(state_path, "cam_snap_pitch", -49), PITCH_MIN, PITCH_MAX));
+        write_kv_int(state_path, "cam_z_level", hl);
+        if (read_kv_int(state_path, "cam_base_x", -99999) != -99999) { write_kv_int(state_path, "cam_base_x", read_kv_int(state_path, "selector_x", 0)); write_kv_int(state_path, "cam_base_z", read_kv_int(state_path, "selector_y", 0)); }      /* the free camera base goes back onto the xelector too */
+        bump_screen_changed(project_root);
+        return 0;
+    }
     if (key == key_reset_view || key == key_reset_view_alt) {
         /* Reset, mode-dependent default (camera_control.c's own 'f'
          * handling per mode - see 5-pov-widgit.md §2e table). */
         if (camera_mode == 1 || camera_mode == 2) {
-            write_kv_int(state_path, "cam_yaw", 180);
+            write_kv_int(state_path, "cam_yaw", default_yaw(focused_project_root));
             write_kv_int(state_path, "cam_pitch", 6);
             /* also clear any w/a/s/d + c/v offset so 'f' fully re-centres */
             write_kv_int(state_path, "cam_pan_x", 0);
@@ -1002,7 +1551,7 @@ static int handle_one_key(int key) {
     if (key == key_pitch_down || key == key_pitch_up) {
         int pitch = read_kv_int(state_path, "cam_pitch", 6);
         pitch += (key == key_pitch_up) ? PITCH_STEP : -PITCH_STEP;
-        pitch = clamp_int(pitch, -89, 89);
+        pitch = clamp_int(pitch, PITCH_MIN, PITCH_MAX);
         write_kv_int(state_path, "cam_pitch", pitch);
         bump_screen_changed(project_root);
         return 0;
@@ -1011,7 +1560,9 @@ static int handle_one_key(int key) {
     /* w/a/s/d pan - all modes. Modes 3/4 keep their distinct axis
      * mapping (free-roam z/x, bird's-eye y/x); modes 1/2 (first/third
      * person) pan cam_pan_x/z as an offset from the followed anchor -
-     * build_camera() adds those in modes 1/2 too now. */
+     * build_camera() adds those in modes 1/2 too now.
+     * 2D (render_mode 0) has no detached pan. The same keys step the
+     * xelector, and the 2D picture is centred on that cell. */
     if (key == key_pan_forward || key == key_pan_left || key == key_pan_back || key == key_pan_right) {
         if (camera_mode == 4) {
             int pan_y = read_kv_int(state_path, "cam_pan_y", 0);
@@ -1028,11 +1579,14 @@ static int handle_one_key(int key) {
             int pan_x = read_kv_int(state_path, "cam_pan_x", 0);
             /* w<->s and a<->d flipped 2026-09-09 (direct instruction:
              * "close but reverse w with s, and a with d") - modes 1/2/3
-             * now pan so the world moves the intuitive way. */
+             * now pan so the world moves the intuitive way.
+             * REVERTED 2026-10-04: controls were counterintuitive for human
+             * perspective - human intuition: press left key, camera/view moves
+             * left on screen. The flip broke this. */
             if (key == key_pan_forward) pan_z -= PAN_STEP;
             else if (key == key_pan_back) pan_z += PAN_STEP;
-            else if (key == key_pan_left) pan_x += PAN_STEP;
-            else if (key == key_pan_right) pan_x -= PAN_STEP;
+            else if (key == key_pan_left) pan_x -= PAN_STEP;
+            else if (key == key_pan_right) pan_x += PAN_STEP;
             write_kv_int(state_path, "cam_pan_z", pan_z);
             write_kv_int(state_path, "cam_pan_x", pan_x);
         }
@@ -1155,9 +1709,32 @@ static int handle_one_key(int key) {
     return 0;
 }
 
+/* 3D free camera follow (owner 2026-10-27: "arrows move the xelector, not the camera; it should pan"). In camera mode 3 the camera has its own base cell (cam_base_x/z, read by bv_render_3d.c); the arrows move only the xelector.
+ * The first arrow press writes the base (and the pan the engine would have defaulted to) so nothing jumps; after each move the base follows the xelector only when it would leave the view: the view centre on the ground is
+ * the eye plus the forward ray down to the floor, the half-width of the view is about 0.45 * height * tan(fov/2); the base moves by the excess. State used: cam_pan_x/z, cam_z_level, cam_yaw, cam_pitch, cam_home.txt (the desk's opening pan,
+ * which the engine subtracts). An approximation by design: a conventional edge-pan, not a projection. */
+static void cam3_follow(const char *state_path, int old_sx, int old_sy, int sx, int sy) {
+    int bx = read_kv_int(state_path, "cam_base_x", -99999), bz = read_kv_int(state_path, "cam_base_z", -99999);
+    int px = read_kv_int(state_path, "cam_pan_x", old_sx), py = read_kv_int(state_path, "cam_pan_y", old_sy), pz = read_kv_int(state_path, "cam_pan_z", 0);
+    if (bx == -99999 || bz == -99999) { bx = old_sx; bz = old_sy; write_kv_int(state_path, "cam_pan_x", px); write_kv_int(state_path, "cam_pan_y", py); write_kv_int(state_path, "cam_pan_z", pz); }
+    int hx = 0, hy = 0, hz = 0, hl = 0; { char hp[MAX_PATH]; snprintf(hp, sizeof hp, "%s", state_path); char *sl = strrchr(hp, '/'); if (sl) { snprintf(sl + 1, 24, "cam_home.txt"); FILE *hf = fopen(hp, "r"); if (hf) { if (fscanf(hf, "%d %d %d %d", &hx, &hy, &hz, &hl) != 4) hx = hy = hz = hl = 0; fclose(hf); } } }
+    double yaw = read_kv_int(state_path, "cam_yaw", 180) * M_PI / 180.0, pitch_d = read_kv_int(state_path, "cam_pitch", -90), pitch = pitch_d * M_PI / 180.0;
+    double eyeh = 12.0 + (read_kv_int(state_path, "cam_z_level", hl) - hl) * 2.0, ex = bx + 0.5 + (px - hx), ez = bz + 0.5 + (pz - hz);
+    double t = (sin(pitch) < -0.1) ? (eyeh - 1.0) / -sin(pitch) : 0.0, gx = ex + t * cos(pitch) * sin(yaw), gz = ez + t * cos(pitch) * cos(yaw);
+    double r = 0.45 * (eyeh - 1.0) * 0.869; if (r < 3.0) r = 3.0;
+    double dx = sx + 0.5 - gx, dz = sy + 0.5 - gz;
+    if (fabs(dx) > r) bx += (int)lround(dx - (dx > 0 ? r : -r));
+    if (fabs(dz) > r) bz += (int)lround(dz - (dz > 0 ? r : -r));
+    write_kv_int(state_path, "cam_base_x", bx); write_kv_int(state_path, "cam_base_z", bz);
+}
 int main(int argc, char **argv) {
     if (argc < 2) return 1;
     resolve_root();
+    { char exe[PATH_BUF]; if (realpath(argv[0], exe)) {
+        char *s = strrchr(exe, '/'); if (s) *s = 0;          /* .../ops/+x */
+        s = strrchr(exe, '/'); if (s) *s = 0;                /* .../ops */
+        snprintf(g_dump_sh, sizeof(g_dump_sh), "%s/dump_board_frame.sh", exe);
+    } }
     /* One process, N keys (P-6). key==0 = no-op tick, skip. */
     for (int ai = 1; ai < argc; ai++) {
         int key = atoi(argv[ai]);

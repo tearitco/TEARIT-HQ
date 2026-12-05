@@ -1,0 +1,38 @@
+=== Chatbot MOE Debug Log ===
+Prompt: math
+Desired length: 6
+Temperature: 1.000000
+Using 27 training sets:
+  1. curriculum/Grade1_math/Grade1_math.txt
+  2. curriculum/Grade1_science/Grade1_science.txt
+  3. curriculum/Grade2_math/Grade2_math.txt
+  4. curriculum/Grade2_science/Grade2_science.txt
+  5. curriculum/Grade3_math/Grade3_math.txt
+  6. curriculum/Grade3_science/Grade3_science.txt
+  7. curriculum/Grade4_math/Grade4_math.txt
+  8. curriculum/Grade4_science/Grade4_science.txt
+  9. curriculum/Grade5_math/Grade5_math.txt
+  10. curriculum/Grade5_science/Grade5_science.txt
+  11. curriculum/Grade6_math/Grade6_math.txt
+  12. curriculum/Grade6_science/Grade6_science.txt
+  13. curriculum/Grade7_math/Grade7_math.txt
+  14. curriculum/Grade7_science/Grade7_science.txt
+  15. curriculum/Grade8_math/Grade8_math.txt
+  16. curriculum/Grade8_science/Grade8_science.txt
+  17. curriculum/HighSchool_algebra/HighSchool_algebra.txt
+  18. curriculum/HighSchool_biology/HighSchool_biology.txt
+  19. curriculum/HighSchool_chemistry/HighSchool_chemistry.txt
+  20. curriculum/HighSchool_physics/HighSchool_physics.txt
+  21. curriculum/College_calculus/College_calculus.txt
+  22. curriculum/College_organic_chemistry/College_organic_chemistry.txt
+  23. curriculum/College_quantum_physics/College_quantum_physics.txt
+  24. curriculum/remedial/remedial.txt
+  25. curriculum/teacher_time/teacher_time.txt
+  26. curriculum/extra_credit/extra_credit.txt
+  27. curriculum/recess/recess.txt
+========================
+
+
+=== Final Response ===
+the language their their learners the 
+======================

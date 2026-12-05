@@ -372,6 +372,29 @@ re-detects real content on every tick / every live reparse
 (`layout_sidebar_panel()`'s own `g_default_has_sidebar_panel` latch,
 here), never inside the one-shot `main()` startup sequence.
 
+**Real follow-up #3 (2026-09-23, a different session, same root cause
+class):** co-lab-hai's own long agent messages cut off at ~255 chars
+no matter what - four separate, individually-correct-in-isolation
+fixes to the DIRECT draw path (`render_tree()`/`draw_elem()` in
+`khtpm_draw_core.c`: `Elem.label` size, wrap-width padding drift,
+`label_decoded[]` size, floor-vs-ceiling `max_lines`) each verified
+against real live data and each had ZERO visible effect. Real cause:
+co-lab-hai is default/popup mode, so none of that code was ever being
+exercised for its actual repaint - the real bug was two INDEPENDENT
+`char foo[256]` buffers inside `kh_serialize_frame_elem()`/
+`kh_paint_frame_line()`'s own frame-file round trip (the write-escape
+and read-unescape steps), completely separate from `Elem.label`'s own
+struct size. **Sharper lesson than step 1 above:** don't just check
+which path a window uses ONCE at the start of a debugging session and
+then trust that memory for every fix that follows - if a fix to the
+"identified" path has no visible effect after a live rebuild+retest,
+STOP and re-confirm which path is actually live for this specific
+window before writing fix #2 in the same file, rather than continuing
+to patch plausible-looking buffers in the same wrong place. A
+`fprintf` placed at the ACTUAL draw call site the window uses (proven
+by watching it fire, not assumed) would have caught this after fix #1,
+not fix #4.
+
 ## 13. A `${var}` value with a bare `"` hangs the xhtpm parser at 100% CPU — the window never maps, looks "WM-related"
 
 **Symptom (2026-09-05, direct live report "some x11-hq windows
@@ -1147,3 +1170,171 @@ proved nothing here.
 4. `kh_focus_debug.log` now records `x_focus` and `_NET_ACTIVE_WINDOW` on every
    HQ click and logs a failed dock grab - read it first next time.
 
+---
+
+## 25. A wait that does not sleep pegs the CPU, and this machine cannot take that (2026-09-30)
+
+**Symptom:** the desktop freezes or the session dies while a board or a
+daemon is running. It looks like a random crash. The box is a weak CPU.
+One core at 100% for long enough is a crash of the whole house. The
+codebase does not matter if the machine is down.
+
+**Real cause:** a poll loop with no sleep, a `sleep(0)` / `usleep(0)`, or
+a sleep that the loop skips because it treats its own write as new work.
+`bv_render_3d.+x --daemon` sleeps 30ms (`BV_IDLE_POLL_USEC`) only on the
+idle branch. If `pchq_board_view.txt` looks changed on every check, that
+branch never runs and the daemon renders as fast as it can. The same
+class of bug is pitfall 13 (a bare quote spinning the xhtpm parser) and
+the leaked engine stacks in this chapter's index.
+
+**Rules:**
+1. Every wait sleeps. Do not add a new `sleep` or `usleep` on a path that
+   can be skipped, and do not add one shorter than the sleeps already
+   next to it. This daemon's idle poll is 30ms. The dock canvas is 16.7ms
+   while active and 150ms while idle. `khtpm_entity.c` idles at 200ms.
+2. A loop must not treat a file it just wrote, or a file rewritten every
+   tick by the window, as a reason to skip the sleep.
+3. Do not start a second `bv_render_3d.+x --daemon`, projector, or
+   orchestrator to "see if it works." An old one keeps the CPU after the
+   window is closed. `proc-mon` (`mon` on the taskbar HQ menu, or
+   `sh 44.xyz.01.00/&.hq-apps/proc-mon/mon_scan.sh list`) shows strays.
+   Kill those by pid. Do not `pkill -f` a pattern that is also your shell.
+
+The 3D daemon's 30ms wait now runs at the bottom of every pass, including
+after a frame. A shared `house_wait_us` so the next loop cannot hide its
+sleep in an else is an open bounty, not a header yet
+(`04-bugs/bug_bounty.md`, "one house wait"). `house_wait.h` did land
+the same day. The 2026-10-09 board walk is pitfall 26, not this one.
+
+
+## 26. A bigger board makes every pixel walk the whole map (2026-10-09)
+
+**Symptom:** opening the 3D board, or dumping one frame of a Doom page,
+heats the machine until the session dies. It looks like a GPU crash.
+The box rebooted. Uptime after the incident was minutes, and
+`bv_render_3d` was not running anymore.
+
+**Real cause:** `frame_max_steps` was `board_w + board_h + z_count + 32`.
+At a 64-wide board that is a short walk. At 256 it is a few hundred
+steps per pixel, and the canvas was 2101×948. Fog already hides past
+48 cells (`view_fog_end=48`), so the extra steps never reached the
+picture. The daemon then slept only its 30ms floor and took the next
+frame. `house_wait.h` stops a loop that skips its sleep. It does not
+stop a frame whose own work is the peg.
+
+**Real fix:** the CPU walk stops at `fog_end + 8` and never walks more
+than 96 cells. The GPU walk has the same fog stop and a 96-step cap
+(it was 320). After a frame slower than 30ms the daemon calls
+`house_wait_us` for as long as that frame took, then the normal floor.
+The guarded binary was compiled and installed. It was not launched.
+Do not start `bv_render_3d.+x` to "see if the guard works" until the
+dry cost below is in the safe band.
+
+**Profile before a run:** `sh &.widgits/board-viewer/ops/bv_cost_before_run.sh`
+reads the caps out of the source and the last scene receipt. It does
+not start the renderer. `proc-mon` only sees a process that is already
+alive, so it is the check after a launch, not the check before one.
+
+
+## 27. A wall window on the middle course is one voxel too low (2026-11-06)
+
+**Symptom:** the door's top pane looks right, the wall rock is three
+cubes again, and the panes face the right way, but every other window
+sits one voxel too low.
+
+**Real cause:** the door transom is the top cube of a three-cube wall
+(y 3.05–3.90). The rim `FACE` rows were written at y 2.05–2.90 because
+that is the middle of the column. The middle course is wall, the same
+as the two cubes of the door. A window matches the transom, not the
+middle of the rock.
+
+**Real fix:** the window course is the third cube, the same numbers as
+the door transom. `FACE` y is 3.05–3.90. Do not pick a band by eye
+when one pane is already approved. Count courses from the floor:
+1 and 2 are the door, 3 is the window, then the 0.1 roof cap.
+
+## Manager waits for a child that writes to the manager's own pipe (found 2026-10-08, video-player-hq)
+
+A manager that spawns a decoder (`ffmpeg ... pipe:1`) and reads its output from a pipe froze for good the first time it had to switch videos: it sent SIGTERM and called `waitpid` while still holding the pipe's read end, the decoder was blocked in `write()` into that full pipe, so it could not exit, so the manager never returned (wait channel `do_wait`; the audio child stayed a zombie). **Rules:** close your read end of the pipe *before* waiting for the child; never call `waitpid` on a child without a timeout (SIGTERM, poll `WNOHANG` ~300 ms, then SIGKILL); reap every child you spawn. Diagnose with `ps -o stat,wchan:20` and `ls -l /proc/<pid>/fd`. Fix and context: `&.hq-apps/video-player-hq/README.md`.
+
+## One board shows sky-coloured seams the others do not: look at what THAT board writes that the others do not (found 2026-11-08, Teropoly)
+
+**Symptom:** at a low 3D camera, one-pixel dotted/solid lines across a solid floor, in exactly the sky colour (135,180,220), between rows of floor. The owner's remark was the whole diagnosis: "civ-rpgce and the petslike family do not show it". **Cause (two parts):** (1) the Teropoly page wrote a third `cells.txt` value (per-cell DEPTH, ring 3 / interior 2) that no other board writes, so columns had unequal thickness; (2) the shared voxel walk in `bv_raymarch.frag` ran an exact ray/box test on a cell it had just entered, and when that failed by a rounding error it ended with NO hit, so the pixel showed the sky. **Fix:** plain `floor,wall` rows in the page generator, and fall back to the walk's own entry distance and face in the shader (`bv_gpu_seam` guards both ways; the pre-fix shader is a fixture that must still leak).
+**Rules this adds:**
+1. When one project shows a rendering artifact and its siblings do not, diff what each WRITES (the data), before touching the shared renderer. The deviation was in our generator, not in "the engine".
+2. A hit test that can fail must not mean "no hit" for a cell the walk has already entered; fall back to the walk's own geometry.
+3. Reproduce a graphics bug OFFLINE (headless EGL scene, `bv_gpu_seam_test`) before poking the live window: seconds per answer, a negative case for free, no engine-reload ambiguity (CPU-OPTIMIZATION-PITFALLS 31).
+4. Count artifacts with a C op on a region that excludes HUD text and the horizon (`img_sky_seams.+x`), with a pre-fix frame as the positive control; never with a shell loop (CPU-OPTIMIZATION-PITFALLS 30).
+5. A driver that sets the world's desk must keep asserting it while a game runs: another writer (the editor's board launcher) can rewrite `desk_id` afterwards and the 3D players vanish with the game still "running" (`dsk_driver` launcher-race check).
+
+## 28. Two maps in one minimap, and a campus parked on one cell (2026-11-11)
+
+**Symptom:** `book:centroid` `page:test` shows what looks like two minimaps. `page:live` is a raised green square or a thin brown strip. The agent then treats the harness line as "the island is done", or blames a hot browser for the CPU.
+
+**Real cause:** the test `cells.txt` was 32 by 33. Rows 0–23 are the building island. Rows 24–32 were sky (`0,0,0`) plus a second grass nub, and the minimap paints every row, so the second nub sits under the first map inside one frame. The live sheet was 16 by 16. `mech_new_op` parks each slice at page column 8, row 6, so twelve buildings stack on one corner. `EXTRUDE | W | 4` on grass cells lifts grass. The Islands picture the owner means is book `rpg-edit-hq`, page `start`, not a book named `edit`. The page menu was bound to `n_room` (Bank, Store, Hotel), not `n_desk_opts` (`test`, `live`).
+
+**Real fix:** crop the stray rows and set `height=24`. Grow `page:live` to the blueprint `GRID | 72 | 52` and write each island ellipse and each `BUILD` box at its plan x,y. Observed 2026-11-11: 1940 land cells, 216 wall cells. Grow `cells.marker` by one byte or the maker keeps the old sheet. Do not move the camera. Do not `board_ctl recover`. Do not apply `SCALE | cell_blocks | 4` to make the page fit. Do not add a generator per building. Proof is a dump of the open editor: `XO/31.Nov/nov-10/grok/27.test-one-minimap.png` (one map) and `28.live-land.png` (the lobes, dirt edges, one minimap of the campus). The camera was still at 8,8,1, which is sky beside the lobes, so that 3D shot shows the near plates, not the cathedral mesh. The factory roster (`passed=146`) is the buildings as ledgers. It is not this picture. The short path for the next Grok is `13.agent-coms/GROK/WEAKNESSES-2026-11-11.md`.
+
+**Same day, later.** The island that was `page:live` is now page `small`. Page `live` is a copy for the castle. Slot 35 is a flat orange tile. A wall of it is the solid slab, and the same slot was painting the dirt column under the house because a cell with both a floor tile and a side tile used the side tile below the floor. The shader now uses the side tile only above the floor (`bv_raymarch.frag`, commit `976e2feb3`). The engine reads that file when it starts. Slots 12–15 are little castle drawings, so they are roof caps, not the wall fill. Do not apply scale 4 to `small`. Scale 4 is how `live` grows for the palace, and it is not applied yet. Key `126` on the board relay wakes a frame and also opens the harness menu. Do not send it to refresh the picture.
+
+## 29. The whole island is one weapon-shop tile (2026-11-11)
+
+**Symptom:** page `live` is the right size, and the cliff sides are dirt, but the top is the same picture on every cell: a sword lying on wood, with a green stripe. No forest, no field, no pond.
+
+**Real cause:** the atlas is 16 columns of 24 px. The first row is terrain (slot 1 grass, 2 dirt path, 3 water, 4 sand). The bottom row, slots 32 and up, is objects. Slot 33 is a sword on a shop counter. `land_op` used 33 as "grass", 32 as dirt, 36 as a road, 41 and 42 as other biomes. The top face of a cell is the floor slot, so every grass cell showed the sword. The cliff face stayed the rock slot, which is why the sides looked like dirt while the top did not.
+
+**Real fix:** terrain floors come from the first row only. Grass 1, roads and building pads 2, pond 3, fields 4, pale ground 5. The frame around a building is still wall slot 36, which is the cliff, and only on the outline. Regenerated `live` from seed 11, scale 7. A count of floor slots after that run: 1 = 49524, 2 = 22000, 3 = 655, 4 = 2404, 5 = 21931, and slot 33 = 0. Do not pick a floor slot from the bottom row because a crop of it looks green.
+
+## 30. The minimap is a 256 board on a page that is bigger (2026-11-11)
+
+**Symptom:** the corner map does not match the camera. The yellow eye sits on the right edge, and the island in the corner is not the island in the view. HUD `pos` can still say 8,8.
+
+**Real cause:** the painted minimap copied cells into `g_mm_r[MAX_BOARD_DIM][MAX_BOARD_DIM]` and skipped the copy when either side was over 256. Page `live` is 504 by 364, so the corner fell back to the glyph board, also cut at 256. The eye was then clamped to that board. One pixel per cell of a 504 page is also bigger than `minimap_max_px` (160), and the old draw returned without painting when the result was wider than the window.
+
+**Real fix:** `bv_minimap_box` scales a page that does not fit. The eye uses the same fraction of the full page and is clamped only when it is actually outside. A 16 desk still uses 8 px per cell (128 px). A 504 by 364 page at max 160 is 160 by 115, and cell 400 is pixel 126, not the right edge. Harness `minimap_fit`. The letter grid stays 256. The camera is not moved. Mode 0 (`bv_render_2d.c`) had the same drop on a desk that has `map.png`: it floored the scale at 1 px per cell, then returned when that box was wider than the window. Centroid `live` has no `map.png`, so key `0` took the letter grid and never called that function at all. It now calls the same fit with a 200 px long side (rpg-space does this with `minimap_follow` 0, the whole land), and a desk with only `cells.txt` draws that page in the corner. A 504 by 364 page is 200 by 144. `VIEW | view_2d_minimap | 0` still turns it off, and a page that already fills the window still draws none.
+
+## 31. A harness case that is not registered in harnz does not exist for the owner (2026-11-16)
+**Found by the owner, 2026-11-16, and then measured:** 258 case files in `&.widgits/_shared-lib/harness/cases/`, **32** registered as `HARNESS | ... | CASE | ...` rows (`@.apps/*/harness.pdl` and `#.desktop/harness_menu.pdl`), so **226 cases cannot be found or run from the Tools menu / the harnz and tests windows**. The general-purpose dev cases (the "pre-design:office" book is where they belong; its `harness.pdl` has `GLOBAL | no`) are the worst: the phone, app-edit, tsc, stock+x, window_place, layout_studio and many more were written and run by agents with `prisc+x name.pal` and never offered to a human. Four of them were mine this week (`phone_layers`, `stockx_ledger`, `stockx_fetch`, `appstore_local`; registered 2026-11-16).
+**Why it is bad:** the owner drives and trusts what he can SEE in the Tools list; a case only an agent can run is a test the owner cannot re-run, cannot show, and cannot notice is red. It also hides coverage (258 vs 32) so nobody knows what is guarded.
+**Rule (from now):** a new case is not done until it has a `HARNESS | <id> | <book> | CASE | <label> | <case> | - | - | no | <what it proves>` row in the right book's `harness.pdl` (general dev work: `@.apps/pre-design/harness.pdl`, book `office`), in the same commit as the case. The commit message states the row.
+**Fix soon (owner: "fixed soon"), plan:** (1) a C lint op in the harness (`harness_register_lint`, run by a case like `py_lint`/`spawn_lint`: it lists every `cases/*.pdl` not named by any CASE row; baseline file of today's 222 names that may only SHRINK, never get a new name); (2) register the backlog in batches by area (phone, stock+x, app-edit, chain, csv, centroid, harness infrastructure...) with a one-line "what it proves" taken from each case's own header comment; (3) group them in the menu by prefix so 258 rows are not one flat list (the launcher already has `-- tests --`; a per-area page or a submenu is a design question for the owner); (4) cases that need a live window or the network stay out of the menu or carry a label saying so.
+**Measure with:** `cat @.apps/*/harness.pdl '#.desktop/harness_menu.pdl' | grep '^HARNESS' | awk -F'|' '$4 ~ /CASE/ {gsub(/ /,"",$6); print $6}' | sort -u` against `ls &.widgits/_shared-lib/harness/cases/*.pdl` (2026-11-16: 258 on disk, 32 registered).
+**Addendum 2026-11-16 (owner: "I only see one harnz; open it up and see for yourself"; I opened the real window and the op's list):** harnz and tests are DIFFERENT lists. `harnz` = ACTION rows (a tool that DOES something to the page); `tests` = CASE rows (a check that can fail). Registering cases (the 4 above) therefore never adds a harnz: the harnz window showed exactly ONE row (`stamp this page`, the example). House-wide there were only **9 ACTION rows** (1 in pre-design, 8 in centroid). The design tools agents actually use all session (`app_check`, `layout_check`, `phone_op list`, `store_op catalog`, `dump_frame_png_op`, `cpu_gate`, `commit_scoped`, `xo_export`, the lints) are bare ops with no row. Registered now (read-only, no target needed, run through the real `pick`, seen in the window as rows 2 and 3): `phone: app store catalog`, `phone: list open phones`. NOT registered yet because an ACTION has no way to take a TARGET (a package folder, a window id, a file): `app_check`, `layout_check`, `dump_frame_png_op`; the harnz window's own "+ new harnz (needs a target)" says the same. **Design question for the owner:** give ACTION rows a typed target (pick from a list, or a prefilled field).
+**Second trap, same session:** the Tests list shows the LAST STORED RESULT of each case (`results/<case>.txt.verdict.txt`), it does not rerun. `stock+x: quote op [1 FAIL]` was a night-old file from before a fix; a fresh run gave PASS 17. A red or green in the menu needs the file's time next to it.
+**Backlog registered, 2026-11-16 (done by a Haiku sub-agent, checked by me):** the 222 unregistered cases now have `HARNESS ... CASE` rows in `@.apps/pre-design/harness.pdl` (237 CASE rows, grouped by area, 10 marked "(live)"; the existing rows are byte-identical, 0 lines deleted). **It broke the menu first:** `harness_menu_op.c` capped ONE book file at `MAXR 48` rows and, past that, printed "too many rows" and wrote NO list at all, so the live Tools menu for `pre-design:office` was empty until I raised the cap to 400 (rebuilt; `harness_menu` 60, `tools_menu` 86, `taskbar_harness_menu` 30, `office_tools` 12, `plugz_hq` 64 all pass; 239 test lines listed). Lesson: a bulk data change needs the CONSUMER run on it before it is called done (the sub-agent flagged it; it did not check the live list). **Still open:** one flat list of 237 tests is hard to use (group or page it: owner decision), the shrink-only lint (`harness_register_lint`) is not built, and each row's last result is only as fresh as its last run (most of the 222 have never been run from the menu).
+
+## 32. A reader of a file another process rewrites must not trust ONE bad read: the minimap flashed a different crop for one frame (2026-11-17)
+**Symptom:** the corner map (and for that frame the whole 3D scene) glitches for one frame, then recovers. Owner: "sometimes minimap weirdly glitches for 1 frame to a different crop size". **Real cause (proven by a scratch run, not guessed):** `pieces/world_01/state.txt` is rewritten in place by other processes (clock daemon, menu input, chunk generator) while the engine reads `map_id` and `desk_id` from it every frame. A read that lands mid-rewrite sees an empty value, and five readers treated that as "no page": `maker_ground` went false, the 3D scene went to sky and the map sized itself from the 256-cell glyph board. Blanking `desk_id` for one frame in a scratch copy reproduced it (the old engine's frame differed, then stayed glitched).
+**Fix = the OLD hardened reader rules, no new mechanism (owner: "use old hardened standard instead of new things like flock"):** `CENTROID_GOLD_STD.md` "Atomic state-file publish" and pitfall 17 already say a reader whose read fails or looks partial re-uses its last good copy and only acts on a value that persists. `bv_world_ids()` in `bv_render_3d.c` does that for every reader of `map_id` / `desk_id` (last good pair per file, a bad read is trusted only after 100 ms; time, not call count, because several readers run in one frame); `maker_load_base` also keeps its last good page dir when the new one has no `cells.txt`. Result in the same scratch run: the whole frame (3D and map) is byte-identical to the good frame, and a blank that lasts 3 s is accepted as a real change. Nothing was added to the writers (they keep their existing `flock`; this fix does not touch or depend on it).
+**Rule:** any engine reader of a state file that other processes rewrite goes through one hardened accessor, never a bare `read_kv_str` per call site (grep: `bv_world_ids`); harness `minimap_fit` has source checks (wiring plus three negatives for a bare read), not a behaviour test; the behaviour recipe is in `16.game/CENTROID-TEST-AND-LIVE-2026-11-06.md` "Minimap one-frame glitch".
+
+## 33. An engine fix does not reach an OPEN board until its session is recreated: "it regressed" is usually a stale engine copy (2026-11-17)
+**Symptom:** a fix that was rendered, tested and installed does not show in the owner's window ("snow and roads are not showing again", "the minimap glitches again"), and the same page looks right in a scratch render. Three times on 2026-11-16/17 a correct fix looked like a regression for this reason.
+**Real cause (READ and measured):** `button.sh` copies `ops/` into `pieces/sessions/<id>/ops/` when a board SESSION is created (`cp -r "$SCRIPT_DIR/ops" "$SESSION_DIR/ops"`, line ~60), and `bv_dispatch.c` starts the engine as `ops/+x/bv_render_3d.+x --daemon` RELATIVE to the session, so every respawn (the engine exits by design after 270 s idle) runs the SESSION'S copy. Installing a new binary into `&.widgits/board-viewer/ops/+x/` changes nothing for a session that already exists. Measured 2026-11-17: the running engine's exe was the session copy of 23:17:58 (252,304 bytes, flat-colour minimap, click-crop bug, torn-read glitch); the installed fixed binary of 00:00 was 256,720 bytes.
+**How to tell in 10 seconds (do this BEFORE believing "regressed" or "fixed"):** `PID=$(ps -eo pid,args | grep '[b]v_render_3d.*--daemon' | awk '{print $1}'); E=$(readlink /proc/$PID/exe); ls -la "$E" &.widgits/board-viewer/ops/+x/bv_render_3d.+x; cmp "$E" &.widgits/board-viewer/ops/+x/bv_render_3d.+x`. A path under `pieces/sessions/` that differs from the installed file = the window runs old code.
+**How to deploy a fix:** install the binary (copy to `.swap`, `mv` over; never while testing in a way that kills a running engine), then RELAUNCH the board so a new session is created (kill the window and its stack by exact pid, run the app's `button.sh run`, or the house reset). Owner standing permission 2026-11-17: "reset it if u need always" (an agent may relaunch to deploy or test; still never kill by pattern, never touch the top and bottom bars' process except through `run_khtpm_strip.sh boot`). After the relaunch re-run the exe check above and take a photo.
+**Rules:** (1) every report that says "fixed" names which engine copy was verified (installed binary or the session's); (2) a photo of the owner's window is only evidence for the code in THAT session's copy; (3) a scratch render with the installed binary proves the code, not the owner's window; (4) idea to remove the trap (not built): refresh the session copy when `bv_dispatch.c` respawns the engine, because a respawn is already a restart (needs the design-choice test and a decision-log row first).
+
+## 34. A relaunch opened Teropoly, not the page the owner was on: `state/last_book.txt` had not been written since 2026-11-08 (2026-11-17)
+**Symptom:** after a board relaunch the editor opened `book:Teropoly page:board` (In: off) instead of `centroid:live`. Owner: "if theres a weird thing make sure the last book page opens".
+**Real cause (READ):** two trackers existed and were not connected. `#.desktop/last_pchq_book_page.txt` is written continuously by `pchq_board_projector` (accurate, but the editor launcher does not read it and every pc-hq board shares it). `@.apps/rpg-edit-hq/state/last_book.txt` is what `board/open_board.sh` resolves (`editor_open=last`), and its only writer is `edit_last.sh save`, which no normal code path called (only a harness case), so it stayed at `deskopoly / board` from 11-08 19:15. The launcher then rewrote the engine's `world_01/state.txt` from that stale row.
+**Fix (existing verb, no new mechanism):** `open_board.sh` now calls `edit_last.sh save` with the page this editor has open (`map_id` and `desk_id` of its own persisted `pieces/world_01/state.txt`) just BEFORE it resolves; a page that no longer exists is refused by `save` and the older row is used. Harness `edit_last` 12 (source checks for the save, the source file and the order, one negative; with the old launcher put back three checks fail). NOT restored by a relaunch: the selector cell, the camera position and the In: switch (a relaunch lands on the default selector 128,128 and In: off; the camera can sit over empty sky until the xelector moves or the minimap click-to-move exists).
+**Rule:** a "last X" row must have a writer that runs on every normal exit path, and the reader should prefer the live persisted state over an old row; check the row's mtime before trusting it. When you relaunch for the owner, say which page it came back on and verify it with a photo.
+
+## 35. A new session drew its first frame at another window's size; a relaunch landed on the book's default desk (2026-11-17)
+**Two glitches found while verifying a relaunch (owner: "notice any bugs or glitches? doc and fix them" and "first frame of the hud started with font 2 big out of frame").**
+1. **First frame at the wrong size (READ + RAN).** The engine takes its frame size from the window's `pieces/display/board_view.txt` (session copy) and falls back to the shared `#.desktop/pchq_board_view.txt`. A fresh session has no session copy until the window lays out (here it appeared about 95 s after the session was created); the engine drew frame 1 from the shared file (717x430, another board's) and the window stretched it, so the HUD text and the corner map came out too big and partly outside the frame. Worse, the daemon chose its size file ONCE at start, so it stayed on the shared file for the rest of the session. This is also the likely cause of the earlier unreproduced "first frame minimap off scale" report. RAN in a scratch session: old engine frame = 1233240 bytes (717x430) even after the session file said 1127x741; new engine draws no frame until the session file exists, then exactly 3340428 bytes (1127x741). Fix: `bv_wait_session_size` (up to 15 s, then the shared fallback) before the startup `render_one_frame()`, and the loop re-resolves the file until the session copy is the one in use. Harness `minimap_fit` 63 (order check + a negative; sabotage with the wait removed fails the order check).
+2. **Relaunch landed on `centroid:test` although the last book said `live` (RAN).** `open_board.sh` appended `CONFIRM_START_MAP` and `CONFIRM_SET_DESK` in one printf; START_MAP regenerates the book on its default desk and finishes AFTER SET_DESK. SET_DESK alone works (tested). Fix: START_MAP, wait until `world_01/state.txt` names the book (max 40 s), settle 6 s, then SET_DESK. Verified by a real relaunch: the state shows `centroid:test` for about 15 s, then `centroid:live`, and stays. Harness `edit_last` 16 (order, no single line with both, negative; the old launcher fails three checks).
+**Rules:** a producer that resolves an input file at start must re-resolve it when a better one appears, and must not publish before its true input exists; two commands whose second depends on the first finishing are not sent in one write. Also: `pgrep -f <name>` in a tool command matches the tool's own shell (it returned bash); use `pgrep -x` (exact process name) and compare `/proc/<pid>/exe`.
+
+## 36. A relaunched editor opened on empty sky: the default selector was the middle of the 256 glyph board, not of the painted page (2026-11-17)
+**Symptom (owner: "if u see bugs/glitches in frame as we go doc/fix them"; seen in the first photo after the S0 relaunch):** `centroid:live` is 504 x 364 with the island in the middle, but a fresh session's HUD read `pos 128,128,1`, so the camera looked at open sky and a small hero stack. **Cause (READ):** `bv_render_3d.c` read `selector_x/y` from `bv_state.txt` with the default `board_w / 2` of the glyph board (256 wide), and a fresh session has no saved selector. **Fix:** on a painted page (`maker_ground`) the default is the page's own middle (`g_mk.w / 2`, `g_mk.h / 2`, page up to 512); a saved selector still wins. RAN in a scratch session: old engine `pos 128,128,1`, new `pos 252,182,1`. Harness `minimap_fit` 73 (wiring and a negative; sabotage with the old default fails three checks). **Not fixed here:** the xelector piece (`xelector_01/state.txt`, pos 8,8 on that session) and the selector in `bv_state.txt` can still disagree on a fresh session; which one the camera follows depends on the mode (UNKNOWN whether this causes any other visible effect).
+**Rule:** a default taken from one board's size is wrong for every page of another size; take defaults from the page that is actually loaded.
+
+## A copied game board lost `In: ON` because its projector pinned a leaked engine session (2026-11-22, D117/D118)
+In the Voxel, Robot Trap Auto and Teario-Play windows `In: off` never turned `In: ON` for a human (only the session relay worked, which agents used). The click ran the right action; the window was bound to the WRONG board-viewer session: `pchq_board_projector` started before its own engine registered, took the latest EARLIER live session of the project from `ledger_peers` (a leaked one, directory still there) and cached it for ever. Fix in the shared projector (re-check the cache for 240 s) with harness `in_session_follow`. Two more things surfaced and are fixed the same day: (1) Esc did not release a possession on these boards (nobody published `<board>/state/esc_first.txt`; the projector now does, once per possession), (2) the xelector (outline, HUD `pos`) stayed behind when a possessed desk token moved (engine `desk_token_cell`, harness `token_follow`).
+**Rule:** when a window "does nothing", first compare the session the window names (`<board>/state/ui.txt bv_session=`) with the newest session of that project, then the action. A cache that is only invalidated when its target disappears pins a leaked target. Click behaviour differs by board: the first click on an UNFOCUSED tab only focuses it in Teario-Play but activates it in Voxel and RTA, so `relay_drive tap` (two clicks) toggles twice there; read the key log of the session (`pieces/keyboard/history.txt`) to see what was really sent.
+
+## The possession cursor trailed the moved token by one step: two reads of `events.txt` in one frame (2026-11-22, D119)
+
+**Seen:** RTA, HUD `pos 2,11,1` while the car was drawn at 3,11; it settled a frame later. **Cause (reproduced, harness `token_follow` case `midframe-write-*`):** the engine read the desk `events.txt` twice per frame, once in `load_xelector()` (`desk_token_cell`, the HUD pos and outline) and later in `maker_read_events` (the drawn car). The game driver rewrites the file atomically once per move; a rewrite landing between the two reads leaves the cursor on the old cell and the car on the new one (observed with the test hook: cursor 1,1, car 3,1). **Fix:** `ev_snap_take()` reads the file once per frame before `load_xelector`; both readers parse that copy (`fmemopen`), so one frame cannot disagree with itself. Cost: one read instead of two. **Rule:** a fact the frame uses twice is read once; a test for a race injects the write with a compile-time hook (`-DBV_TEST_HOOKS`, env `BV_TEST_EV2`) and keeps a `-DBV_NO_EV_SNAP` negative build. Not proven: the live RTA window (no windows opened in this work).

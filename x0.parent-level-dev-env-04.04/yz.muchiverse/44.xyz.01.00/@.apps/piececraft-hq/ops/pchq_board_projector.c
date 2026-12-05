@@ -25,10 +25,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/wait.h>
+#include <signal.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <limits.h>
+#include "../../../&.widgits/_shared-lib/khtpm_locations.c"   /* loc_resolve_saved(): saved paths resolved against the live house root */
+#include "../../../&.widgits/_shared-lib/pchq_book_path.c"   /* bp_book_dir() / bp_list_books(): the one book locator (no symlinks, owner 2026-11-18) */
+#include <dirent.h>
+#ifndef _WIN32
+#include <glob.h>
+#endif
 
 #ifdef _WIN32
 #include <direct.h>
@@ -37,21 +48,61 @@
 #ifndef PATH_MAX
 #define PATH_MAX 4096
 #endif
-#define UIBUF 16384
+#define UIBUF 65536   /* a 98-desk book (TSOTS) publishes ~7 KB of desk rows alone */
+/* Windows-only throttle (a no-session probe popen()s a shell, and cmd.exe
+ * spawns made that a storm). Linux deliberately keeps rescanning every
+ * pass - a 30s blind window there would leave a relaunched board blank
+ * until the next probe even though the engine is already up. */
+#ifdef _WIN32
 #define PCHQ_BV_RESCAN_SEC 30
+#endif
+#ifndef PCHQ_BV_SETTLE_S
+#define PCHQ_BV_SETTLE_S 240   /* D117: the session choice is re-checked for this long after start */
+#endif
+#ifndef PCHQ_BV_RECHECK_S
+#define PCHQ_BV_RECHECK_S 10
+#endif
+
+#ifndef _WIN32
+/* N3 idle-cost gate (grok's back-to-sonnet-oc16): a pass rebuilt the whole ui text (dozens of files read, the maps dir scanned, entities emitted) every
+ * 300 ms though it writes ui.txt only when the text differs. Every file, directory and stat the build touches is now recorded through these wrappers
+ * with its (size, mtime ns) taken BEFORE it is read; the next passes only re-stat that list and skip the build while none changed. The inputs are
+ * rewritten key=value files (not append-only markers), so size alone cannot see a changed value: size AND mtime in nanoseconds are compared (no
+ * seconds-only stat). A full rebuild still runs at least every PRJ_FULL_MS as a net for anything not seen through the wrappers. */
+#define PRJ_TRACK_MAX 512
+#define PRJ_FULL_MS 5000
+static struct { char *path; long long sz, mt; } g_tr[PRJ_TRACK_MAX];
+static int g_ntr, g_tracking, g_tr_over;
+static long long tr_sig(const char *p, long long *sz) { struct stat s; if (stat(p, &s) != 0) { *sz = -1; return -1; } *sz = (long long)s.st_size; return (long long)s.st_mtim.tv_sec * 1000000000LL + s.st_mtim.tv_nsec; }
+static void tr_note(const char *p) {
+    if (!g_tracking) return;
+    for (int i = 0; i < g_ntr; i++) { if (!strcmp(g_tr[i].path, p)) return; }
+    if (g_ntr >= PRJ_TRACK_MAX) { g_tr_over = 1; return; } g_tr[g_ntr].path = strdup(p); if (!g_tr[g_ntr].path) { g_tr_over = 1; return; } g_tr[g_ntr].mt = tr_sig(p, &g_tr[g_ntr].sz); g_ntr++;
+}
+static void tr_reset(void) { for (int i = 0; i < g_ntr; i++) { free(g_tr[i].path); g_tr[i].path = NULL; } g_ntr = 0; g_tr_over = 0; }
+static int tr_changed(void) {      /* a file modified in the last 100 ms counts as changed: the filesystem clock is coarse, a second same-size write in the same tick would not move (size, mtime) */
+    struct timespec n; clock_gettime(CLOCK_REALTIME, &n); long long now = (long long)n.tv_sec * 1000000000LL + n.tv_nsec;
+    for (int i = 0; i < g_ntr; i++) { long long sz, mt = tr_sig(g_tr[i].path, &sz); if (sz != g_tr[i].sz || mt != g_tr[i].mt || (mt > 0 && now - mt < 100000000LL)) return 1; } return 0; }
+static FILE *tr_fopen(const char *p, const char *m) { if (m && m[0] == 'r') tr_note(p); return fopen(p, m); }
+static DIR *tr_opendir(const char *p) { tr_note(p); return opendir(p); }
+static int tr_stat(const char *p, struct stat *s) { tr_note(p); return stat(p, s); }
+static int tr_access(const char *p, int m) { tr_note(p); return access(p, m); }
+#define fopen(p, m) tr_fopen(p, m)
+#define opendir(p) tr_opendir(p)
+#define stat(p, s) tr_stat(p, s)
+#define access(p, m) tr_access(p, m)
+#endif
 
 /* REAL FIX 2026-10-02 (Windows port) - this file created its state dir with
  * system("mkdir -p '<pkg>/state'"). -p is a coreutils flag and '...' is POSIX
  * quoting; cmd.exe has neither, so the dir was never made and every
  * fopen(tmp_path,"w") + rename() below silently failed - the projector ran
  * forever publishing nothing. Call the platform mkdir directly instead. */
-static void ensure_dir(const char *p) {
 #ifdef _WIN32
+static void ensure_dir(const char *p) {
     _mkdir(p);
-#else
-    mkdir(p, 0777);
-#endif
 }
+#endif
 
 static void sanitize(char *s) {
     for (char *p = s; *p; p++) if (*p == '\n' || *p == '\r' || *p == '\t') *p = ' ';
@@ -77,11 +128,219 @@ static int read_pdl_opt(const char *path, const char *name, int def) {
     return v;
 }
 
-/* MILESTONE C - append entities-bar rows for the <footer> from
- * world_01/{animals,phymoji_entities}.txt + hero_01. host_app_root =
- * "<house>/@.apps/<host>". Capped at 16. */
-static size_t emit_entities(char *ui, size_t off, const char *host_app_root, int on) {
+static void read_kv(const char *path, const char *key, char *out, size_t outsz);
+
+/* Dropdown search (one implementation for the Desk list and the Book list, D163): the renderer live-syncs a dropdown's search
+ * cli_io to <pkg>/cli_io_state.txt as `<target_id>=<typed text>`. search_query() reads that key and lowercases it (empty = no
+ * filter); search_hit() is the case-insensitive substring test. */
+static void search_query(const char *pkg, const char *key, char *q_lc, size_t sz) {
+    char qpath[PATH_MAX], raw[64] = "";
+    snprintf(qpath, sizeof(qpath), "%s/cli_io_state.txt", pkg);
+    read_kv(qpath, key, raw, sizeof(raw));
+    size_t i = 0;
+    for (; raw[i] && i < sz - 1; i++) q_lc[i] = (raw[i] >= 'A' && raw[i] <= 'Z') ? (char)(raw[i] + 32) : raw[i];
+    q_lc[i] = '\0';
+}
+static int search_hit(const char *label, const char *q_lc) {
+    if (!q_lc[0]) return 1;
+    char lc[160]; size_t i = 0;
+    for (; label[i] && i < sizeof(lc) - 1; i++) lc[i] = (label[i] >= 'A' && label[i] <= 'Z') ? (char)(label[i] + 32) : label[i];
+    lc[i] = '\0';
+    return strstr(lc, q_lc) != NULL;
+}
+
+/* Entity images: for every "ent_<n>_id=<id>" row already in ui, append "ent_<n>_sprite=<entity dir>" when that entity has a
+ * sprite.csv (desk pals: xyzfs/users/<u>/home/livedesk/pals/<id>, #.desktop/entities/<id>, or this board's pieces/<id>). The
+ * board draws it with <item sprite="${ent.sprite}">, the same entity-sprite attribute the taskbar cells use. Entities
+ * without one (xelector, hero) simply get no key and show text only. Returns the new length. */
+static size_t append_entity_sprites(char *ui, size_t off, const char *house, const char *host_app) {
+    char add[4096]; size_t al = 0; const char *p = ui;
+    while ((p = strstr(p, "ent_")) != NULL) {
+        int n = 0; char id[128] = ""; const char *q = p + 4;
+        if ((p != ui && p[-1] != '\n') || !isdigit((unsigned char)*q)) { p += 4; continue; }
+        n = atoi(q); while (isdigit((unsigned char)*q)) q++;
+        if (strncmp(q, "_id=", 4) != 0) { p = q; continue; }
+        q += 4; { size_t k = 0; while (*q && *q != '\n' && k < sizeof(id) - 1) id[k++] = *q++; id[k] = '\0'; }
+        p = q;
+        if (!id[0]) continue;
+        char dir[PATH_MAX] = "", chk[PATH_MAX];
+#ifndef _WIN32
+        glob_t g; char pat[PATH_MAX];
+        snprintf(pat, sizeof(pat), "%s/xyzfs/users/*/home/livedesk/pals/%s/sprite.csv", house, id);
+        if (glob(pat, 0, NULL, &g) == 0 && g.gl_pathc > 0) {
+            snprintf(dir, sizeof(dir), "%s", g.gl_pathv[0]); char *sl = strrchr(dir, '/'); if (sl) *sl = '\0';
+        }
+        globfree(&g);
+#endif
+        if (!dir[0]) { snprintf(chk, sizeof(chk), "%s/#.desktop/entities/%s/sprite.csv", house, id); if (access(chk, R_OK) == 0) snprintf(dir, sizeof(dir), "%s/#.desktop/entities/%s", house, id); }
+        if (!dir[0]) { snprintf(chk, sizeof(chk), "%s/pieces/%s/sprite.csv", host_app, id); if (access(chk, R_OK) == 0) snprintf(dir, sizeof(dir), "%s/pieces/%s", host_app, id); }
+        if (dir[0] && al + strlen(dir) + 32 < sizeof(add)) al += (size_t)snprintf(add + al, sizeof(add) - al, "ent_%d_sprite=%s\n", n, dir);
+    }
+    if (al && off + al < UIBUF) { memcpy(ui + off, add, al); off += al; ui[off] = '\0'; }
+    return off;
+}
+
+/* The xelector is an ENTITY in pc-hq (it has a cell, a possessed_id, a menu); the
+ * livedesk has no such entity yet - see 18.pc-hq/XELECTOR-ENTITY.md. So it gets
+ * its own button on the bottom bar in BOTH modes (page-bound and the private
+ * lists), right after the map/hero. Cell comes from pieces/xelector_01/state.txt.
+ * Returns 1 if a row was written. */
+static int emit_xelector(char *ui, size_t *off, int n, const char *host_app_root) {
+    char sp[PATH_MAX], l[128], xx[16] = "", yy[16] = "", zz[16] = "";
+    snprintf(sp, sizeof(sp), "%s/pieces/xelector_01/state.txt", host_app_root);
+    FILE *f = fopen(sp, "r");
+    if (!f) return 0;
+    while (fgets(l, sizeof(l), f)) {
+        if (!strncmp(l, "pos_x=", 6)) sscanf(l + 6, "%15s", xx);
+        else if (!strncmp(l, "pos_y=", 6)) sscanf(l + 6, "%15s", yy);
+        else if (!strncmp(l, "pos_z=", 6)) sscanf(l + 6, "%15s", zz);
+    }
+    fclose(f);
+    if (!xx[0] || !yy[0]) return 0;
+    *off += (size_t)snprintf(ui + *off, UIBUF - *off,
+        "ent_%d_label=xelector\nent_%d_id=xelector_01\nent_%d_kind=xelector\n"
+        "ent_%d_x=%s\nent_%d_y=%s\nent_%d_z=%s\n",
+        n, n, n, n, xx, n, yy, n, zz[0] ? zz : "0");
+    return 1;
+}
+
+static int host_view_flag(const char *host, const char *key, int def);
+static int host_is_rpg_edit(const char *host) {
+    return host && strstr(host, "/@.apps/rpg-edit-hq/") != NULL;
+}
+
+/* Footer rows from the synch pin's pdl= while source=desk (or an older
+ * pin that still has pdl=). A later livedesk page change does not
+ * move this strip. source=board means the board picked its own map:
+ * return -1 so the private lists are the strip. One "map" row stands
+ * for the solid floor. tree_small stays off this bar. */
+static int emit_page_entities(char *ui, size_t *off, const char *house, const char *host_app_root) {
+    char ob[PATH_MAX], pdl[PATH_MAX], source[32] = "";
+    snprintf(ob, sizeof(ob), "%s/pieces/display/open_book_page.txt", host_app_root);
+    read_kv(ob, "source", source, sizeof(source));
+    read_kv(ob, "pdl", pdl, sizeof(pdl));
+    if (!strcmp(source, "board")) return -1;
+    if (strcmp(source, "desk") != 0 && !pdl[0]) return -1;
+    {   /* the saved pdl= may be house-relative or a stale absolute path: resolve against the live house root */
+        char resolved[PATH_MAX];
+        loc_resolve_saved(house, pdl, resolved, sizeof(resolved));
+        snprintf(pdl, sizeof(pdl), "%s", resolved);
+    }
+    FILE *f = fopen(pdl, "r");
+    if (!f) return -1;
     int n = 0;
+    *off += (size_t)snprintf(ui + *off, UIBUF - *off,
+        "ent_0_label=map\nent_0_id=map\nent_0_kind=page\n"
+        "ent_0_x=0\nent_0_y=0\nent_0_z=0\n");
+    n = 1;
+    if (host_view_flag(host_app_root, "ent_bar_xelector",
+                       host_is_rpg_edit(host_app_root) ? 0 : 1)
+        && emit_xelector(ui, off, n, host_app_root)) n++;
+    char line[512];
+    while (n < 24 && fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "DESK", 4) != 0) continue;
+        char name[64], path[256], glyph[64];
+        int px, py, cx, cy, tail;
+        if (sscanf(line, "DESK | %63[^|] | %255[^|] | %d | %d | %d | %d | %63[^|] | %d",
+                   name, path, &px, &py, &cx, &cy, glyph, &tail) != 8) continue;
+        char *e = name + strlen(name);
+        while (e > name && (e[-1] == ' ' || e[-1] == '\t')) *--e = '\0';
+        if (!strcmp(name, "camera_01") || !strcmp(name, "tree_small")
+            || !strcmp(name, "chicken") || !strcmp(name, "hero_01")
+            || !strcmp(name, "xelector_01")) continue;
+        if (cx == 0 && cy == 0 && (px >= 40 || py >= 40 || px <= -40 || py <= -40)) {
+            cx = px / 80; cy = py / 80;
+        }
+        int z = 0;
+        if (!strcmp(name, "hero_01") || !strcmp(name, "tree_small")
+            || !strcmp(name, "chicken") || !strcmp(name, "xelector_01"))
+            z = tail;
+        *off += (size_t)snprintf(ui + *off, UIBUF - *off,
+            "ent_%d_label=%s\nent_%d_id=%s\nent_%d_kind=page\n"
+            "ent_%d_x=%d\nent_%d_y=%d\nent_%d_z=%d\n",
+            n, name, n, name, n, n, cx, n, cy, n, z);
+        n++;
+    }
+    fclose(f);
+    return n;
+}
+
+/* Open desk bar.txt. Numbers start at 1. First rows share the main
+ * bar. The rest are the subbar. */
+/* Per-slot health state for the bottom bar (rpg-space life, owner 2026-10-25): bar.txt may carry a 6th tab field ok | low | ko; emitted as ent_N_hp_ok / _low / _ko / _none (1 or empty) so a template can draw a coloured bar under the name. */
+static char g_ent_hp[32][8], g_ent_lab[32][64];
+static size_t emit_hp_flags(char *ui, size_t *off, int n) {
+    for (int i = 0; i < n && i < 32; i++) { const char *h = g_ent_hp[i]; int ok = !strcmp(h, "ok"), low = !strcmp(h, "low"), ko = !strcmp(h, "ko");
+        *off += (size_t)snprintf(ui + *off, UIBUF - *off, "ent_%d_hp_ok=%s\nent_%d_hp_low=%s\nent_%d_hp_ko=%s\nent_%d_hp_none=%s\n", i, ok ? "1" : "", i, low ? "1" : "", i, ko ? "1" : "", i, (ok || low || ko) ? "" : "1");
+        if (ok || low || ko) *off += (size_t)snprintf(ui + *off, UIBUF - *off, "ent_%d_hpb=%s\n", i, ok ? "\xe2\x96\xac\xe2\x96\xac\xe2\x96\xac\xe2\x96\xac" : low ? "\xe2\x96\xac\xc2\xb7\xc2\xb7\xc2\xb7" : "\xe2\x96\xac\xe2\x96\xac\xe2\x96\xac\xe2\x96\xac"); }      /* ent_N_hpb: a small bar after the name (a line break inside an item label drops the whole item in this renderer, so no second line yet) */
+    return *off; }
+/* view.pdl key=value of the host app (e.g. ent_bar_hero=0 hides the hero entry
+ * and ent_bar_xelector=0 hides the xelector entry of the bottom bar). */
+static int host_view_flag(const char *host, const char *key, int def) {
+    char p[PATH_MAX], l[160]; snprintf(p, sizeof p, "%s/pieces/system/view.pdl", host); FILE *f = fopen(p, "r"); if (!f) return def; size_t kl = strlen(key); int v = def;
+    while (fgets(l, sizeof l, f)) if (!strncmp(l, key, kl) && l[kl] == '=') v = atoi(l + kl + 1); fclose(f); return v; }
+static int emit_map_events(char *ui, size_t *off, int n, const char *host, int *n_sub) {
+    *n_sub = 0;
+    char w[PATH_MAX], map[64] = "", desk[64] = "";
+    snprintf(w, sizeof(w), "%s/pieces/world_01/state.txt", host);
+    FILE *sf = fopen(w, "r");
+    if (sf) {
+        char l[256];
+        while (fgets(l, sizeof(l), sf)) {
+            if (!strncmp(l, "map_id=", 7)) sscanf(l + 7, "%63s", map);
+            else if (!strncmp(l, "desk_id=", 8)) sscanf(l + 8, "%63s", desk);
+        }
+        fclose(sf);
+    }
+    if (!map[0] || !desk[0] || strchr(map, '/') || strchr(desk, '/')) return n;
+    char bar[PATH_MAX], bk[PATH_MAX], hr[PATH_MAX] = "";
+    loc_house_root(host, hr, sizeof hr); bp_book_dir(host, hr, map, bk, sizeof bk);
+    snprintf(bar, sizeof(bar), "%s/%s/bar.txt", bk, desk);
+    FILE *f = fopen(bar, "r");
+    if (!f) return n;
+    char line[256];
+    int num = 1;
+    while (fgets(line, sizeof(line), f)) {
+        int id = 0, x = 0, y = 0;
+        char name[48] = "", trig[32] = "", hpk[8] = "";
+        if (sscanf(line, "%d\t%47[^\t]\t%d\t%d\t%31s\t%7s", &id, name, &x, &y, trig, hpk) < 5) continue;
+        char label[64];
+        snprintf(label, sizeof(label), "%d %s", num, name);
+        if (n < 16) {
+            if (n < 32) { snprintf(g_ent_hp[n], sizeof g_ent_hp[n], "%s", hpk); snprintf(g_ent_lab[n], sizeof g_ent_lab[n], "%s", label); }
+            *off += (size_t)snprintf(ui + *off, UIBUF - *off,
+                "ent_%d_label=%s\nent_%d_id=%d\nent_%d_kind=mapev\n"
+                "ent_%d_x=%d\nent_%d_y=%d\nent_%d_z=0\n",
+                n, label, n, id, n, n, x, n, y, n);
+            n++;
+        } else if (*n_sub < 80) {
+            int s = *n_sub;
+            *off += (size_t)snprintf(ui + *off, UIBUF - *off,
+                "sub_%d_label=%s\nsub_%d_id=%d\nsub_%d_kind=mapev\n"
+                "sub_%d_x=%d\nsub_%d_y=%d\nsub_%d_z=0\n",
+                s, label, s, id, s, s, x, s, y, s);
+            (*n_sub)++;
+        }
+        num++;
+    }
+    fclose(f);
+    return n;
+}
+
+/* MILESTONE C - append entities-bar rows for the <footer>.
+ * The open desk page wins. The private hero/animal lists are only
+ * the fallback when no page file is bound. Capped at 16. */
+static size_t emit_entities(char *ui, size_t off, const char *house, const char *host_app_root, int on) {
+    memset(g_ent_hp, 0, sizeof g_ent_hp); memset(g_ent_lab, 0, sizeof g_ent_lab);
+    int n = emit_page_entities(ui, &off, house, host_app_root);
+    if (n >= 0) {
+        int n_sub = 0;
+        n = emit_map_events(ui, &off, n, host_app_root, &n_sub); emit_hp_flags(ui, &off, n);
+        off += (size_t)snprintf(ui + off, UIBUF - off,
+            "n_ent=%d\nn_sub=%d\nentities_bar_on=%s\n", n, n_sub, on ? "1" : "");
+        return off;
+    }
+    n = 0;
     char hp[PATH_MAX];
     snprintf(hp, sizeof(hp), "%s/pieces/hero_01/state.txt", host_app_root);
     FILE *hf = fopen(hp, "r");
@@ -93,7 +352,9 @@ static size_t emit_entities(char *ui, size_t off, const char *host_app_root, int
             else if (!strncmp(l, "pos_z=", 6)) sscanf(l + 6, "%15s", hz);
         }
         fclose(hf);
-        if (hx[0] && hy[0] && hz[0]) {
+        if (hx[0] && hy[0] && hz[0]
+            && host_view_flag(host_app_root, "ent_bar_hero",
+                              host_is_rpg_edit(host_app_root) ? 0 : 1)) {
             off += (size_t)snprintf(ui + off, UIBUF - off,
                 "ent_%d_label=hero\nent_%d_id=hero_01\nent_%d_kind=hero\n"
                 "ent_%d_x=%s\nent_%d_y=%s\nent_%d_z=%s\n",
@@ -101,6 +362,9 @@ static size_t emit_entities(char *ui, size_t off, const char *host_app_root, int
             n++;
         }
     }
+    if (host_view_flag(host_app_root, "ent_bar_xelector",
+                       host_is_rpg_edit(host_app_root) ? 0 : 1)
+        && emit_xelector(ui, &off, n, host_app_root)) n++;
     const char *files[2] = { "pieces/world_01/animals.txt",
                              "pieces/world_01/phymoji_entities.txt" };
     for (int fi = 0; fi < 2 && n < 16; fi++) {
@@ -112,8 +376,10 @@ static size_t emit_entities(char *ui, size_t off, const char *host_app_root, int
         while (n < 16 && fgets(line, sizeof(line), f)) {
             char id[64]; int x, y, z;
             if (sscanf(line, "%63[^,],%d,%d,%d", id, &x, &y, &z) != 4) continue;
-            const char *kind = strstr(id, "chicken") ? "chicken"
-                             : strstr(id, "tree")    ? "tree" : "entity";
+            /* The chicken and the trees are the piececraft test level.
+             * A painted desk's bar is its own events. */
+            if (strstr(id, "chicken") || strstr(id, "tree")) continue;
+            const char *kind = "entity";
             off += (size_t)snprintf(ui + off, UIBUF - off,
                 "ent_%d_label=%s\nent_%d_id=%s\nent_%d_kind=%s\n"
                 "ent_%d_x=%d\nent_%d_y=%d\nent_%d_z=%d\n",
@@ -122,8 +388,10 @@ static size_t emit_entities(char *ui, size_t off, const char *host_app_root, int
         }
         fclose(f);
     }
+    int n_sub = 0;
+    n = emit_map_events(ui, &off, n, host_app_root, &n_sub); emit_hp_flags(ui, &off, n);
     off += (size_t)snprintf(ui + off, UIBUF - off,
-        "n_ent=%d\nentities_bar_on=%s\n", n, on ? "1" : "");
+        "n_ent=%d\nn_sub=%d\nentities_bar_on=%s\n", n, n_sub, on ? "1" : "");
     return off;
 }
 
@@ -143,6 +411,59 @@ static void read_kv(const char *path, const char *key, char *out, size_t outsz) 
         }
     }
     fclose(f);
+}
+
+/* REAL, NEW 2026-09-29, direct live report ("well its cause i minimized
+ * the window, but for long game sessions that needs to be chill" ->
+ * "yes no need to render if minimized, also we will keep game logic
+ * alive, unless minimize-pauses-game is set"). khtpm_core_render.c's
+ * own MINIMIZE handler already publishes "minimized=1|0" as one field
+ * of a pipe-joined single-line record in
+ * #.desktop/livedesk_hq_windows_<renderer_pid>.txt (NOT the newline-
+ * separated key=value shape read_kv() parses - it's one line, several
+ * "|key=val|" fields) - that's the ONLY existing, already-real signal
+ * that this specific board window is minimized. This process is
+ * fork()ed directly by khtpm_core_render.c's launch_module() (no
+ * setsid in between), so getppid() here IS that renderer's own pid for
+ * as long as both are alive - the exact same assumption
+ * dock_poll_strip_state()-style per-pid registry lookups already make
+ * elsewhere in this house. Propagated into the live board-viewer
+ * session (not read directly by bv_dispatch.+x, which has no reason to
+ * know about khtpm registries) as a plain "1"/"0" file - see
+ * bv_dispatch.c's own read of it for the render-skip/pause logic. */
+static int renderer_says_minimized(const char *house) {
+    char path[PATH_MAX];
+    snprintf(path, sizeof(path), "%s/#.desktop/livedesk_hq_windows_%d.txt", house, (int)getppid());
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    char line[1024];
+    int minimized = 0;
+    if (fgets(line, sizeof(line), f)) {
+        if (strstr(line, "|minimized=1|")) minimized = 1;
+    }
+    fclose(f);
+    return minimized;
+}
+/* ENGINE LABEL (D154, owner 2026-11-27: "it says playing on screen ... would be good if in red letters somewhere it said its not expected to work"): is the 3D engine process of this board alive? */
+/* The engine daemon writes <session>/pieces/display/.gpu_render.pid; a board that runs it has .gpu_enabled beside it. Alive = the pid answers kill(pid, 0) and is not a zombie. 1 alive, 0 dead, -1 this board has no daemon (one-shot renders). */
+static int pchq_engine_state(const char *bv_session) {
+    char gf[PATH_MAX], gp[PATH_MAX]; snprintf(gf, sizeof gf, "%s/pieces/display/.gpu_enabled", bv_session); snprintf(gp, sizeof gp, "%s/pieces/display/.gpu_render.pid", bv_session);
+    if (access(gf, F_OK) != 0) return -1;
+    long pid = 0; FILE *pf = fopen(gp, "r"); if (pf) { if (fscanf(pf, "%ld", &pid) != 1) pid = 0; fclose(pf); }
+    if (pid <= 0 || (kill((pid_t)pid, 0) != 0 && errno != EPERM)) return 0;
+    char sp[64], sl[512]; snprintf(sp, sizeof sp, "/proc/%ld/stat", pid); FILE *sf = fopen(sp, "r");
+    if (sf) { if (fgets(sl, sizeof sl, sf)) { char *rp = strrchr(sl, ')'); if (rp && rp[1] == ' ' && rp[2] == 'Z') { fclose(sf); return 0; } } fclose(sf); }
+    return 1;
+}
+static void write_window_minimized_flag(const char *bv_session, int minimized) {
+    char path[PATH_MAX], tmp[PATH_MAX];
+    snprintf(path, sizeof(path), "%s/pieces/display/window_minimized.txt", bv_session);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    FILE *f = fopen(tmp, "w");
+    if (!f) return;
+    fprintf(f, "%d\n", minimized ? 1 : 0);
+    fclose(f);
+    rename(tmp, path);
 }
 
 /* game.pdl uses "SECTION | KEY | VALUE" pipe columns, not KEY=VALUE -
@@ -179,6 +500,68 @@ static void read_pdl_kv(const char *path, const char *key, char *out, size_t out
     fclose(f);
 }
 
+/* 2026-11-07 (decision D52): data-driven page hooks. A board package may carry <pkg>/page_hooks.pdl with rows `HOOK | page_change | <op, relative to the house, under an ops/+x/ folder> | <args>`;
+ * when the board's book or page changes, and once at the first sample, each row is run (args are whole tokens, NO shell; ${HOUSE} ${BOOK} ${PAGE} are replaced; `..` and absolute paths are refused;
+ * 5 s watchdog, output discarded). Why: the editor's Harness rows depend on the open book and page, and the labels are published HERE, so this is the one place that knows when they change; the
+ * projector stays generic (it names no app) and every board that wants a refresh declares it in data. */
+static void run_page_hooks(const char *house, const char *pkg, const char *book, const char *page) {
+    char path[PATH_MAX]; snprintf(path, sizeof path, "%s/page_hooks.pdl", pkg);
+    FILE *fp = fopen(path, "r"); if (!fp) return;
+    char ln[2048];
+    while (fgets(ln, sizeof ln, fp)) {
+        if (ln[0] == '#') continue;
+        char *f[5]; int n = 0; char *p = ln; f[n++] = p;
+        for (; *p && n < 5; p++) if (*p == '|') { *p = 0; f[n++] = p + 1; }
+        if (n < 4) continue;
+        for (int i = 0; i < n; i++) { while (*f[i] == ' ') f[i]++; char *e = f[i] + strlen(f[i]); while (e > f[i] && (e[-1] == ' ' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; }
+        if (strcmp(f[0], "HOOK") || strcmp(f[1], "page_change")) continue;
+        if (!f[2][0] || f[2][0] == '/' || strstr(f[2], "..") || !strstr(f[2], "/ops/+x/")) continue;
+        char exe[PATH_MAX]; snprintf(exe, sizeof exe, "%s/%s", house, f[2]); if (access(exe, X_OK) != 0) continue;
+        static char ex[10][PATH_MAX]; char *av[12]; int ac = 0; av[ac++] = exe;
+        char buf[2048]; snprintf(buf, sizeof buf, "%s", f[3]); char *sp;
+        for (char *t = strtok_r(buf, " ", &sp); t && ac < 10; t = strtok_r(NULL, " ", &sp)) {
+            char *o = ex[ac]; size_t on = 0;
+            for (const char *q = t; *q && on + 1 < PATH_MAX; ) {
+                const char *nm[] = { "${HOUSE}", "${BOOK}", "${PAGE}" }; const char *vl[] = { house, book, page }; int hit = 0;
+                for (int k = 0; k < 3; k++) { size_t l = strlen(nm[k]); if (!strncmp(q, nm[k], l)) { for (const char *v = vl[k]; *v && on + 1 < PATH_MAX; v++) o[on++] = *v; q += l; hit = 1; break; } }
+                if (!hit) o[on++] = *q++;
+            }
+            o[on] = 0; av[ac++] = o;
+        }
+        av[ac] = NULL;
+        pid_t c = fork(); if (c < 0) continue;
+        if (c == 0) { int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); } execv(exe, av); _exit(127); }
+        for (int i = 0; i < 100; i++) { int st; pid_t r = waitpid(c, &st, WNOHANG); if (r == c || r < 0) { c = 0; break; } usleep(50000); }
+        if (c > 0) { kill(c, SIGKILL); waitpid(c, NULL, 0); }
+    }
+    fclose(fp);
+}
+
+/* The xhtpm's package dir (argv[2]). A game board is @.apps/<game>/board, and its data is the sibling <game>-pchq. */
+static const char *g_board_pkg = "";
+
+/* pc-hq sessions (PCHQ-SESSIONS-DESIGN.md): the DATA folder of the instance this board belongs to.
+ * PCHQ_PKG (set by open_pchq_board.sh) wins. Otherwise @.apps/<host id> for the default piececraft-hq board.
+ * Edge case (2026-10-16): relaunching khtpm_core_render on a game template without PCHQ_PKG still spawns this
+ * projector. host id is then "df-hq-pchq", and @.apps/df-hq-pchq does not exist — the data is
+ * @.apps/df-hq/df-hq-pchq, the sibling of the board folder. Missing that lookup left canvas_raw empty, so the
+ * map was gone and INT (the board-viewer frame, fed by this canvas) could not arm. */
+static const char *host_root(const char *house, const char *host_id) {
+    static char buf[PATH_MAX];
+    const char *ip = getenv("PCHQ_PKG");
+    if (ip && ip[0]) { snprintf(buf, sizeof(buf), "%s", ip); return buf; }
+    char fallback[PATH_MAX];
+    snprintf(fallback, sizeof(fallback), "%s/@.apps/%s", house, host_id);
+    if (access(fallback, F_OK) == 0) { snprintf(buf, sizeof(buf), "%s", fallback); return buf; }
+    if (g_board_pkg && g_board_pkg[0] && host_id && host_id[0]) {
+        char alt[PATH_MAX], resolved[PATH_MAX];
+        snprintf(alt, sizeof(alt), "%s/../%s", g_board_pkg, host_id);
+        if (realpath(alt, resolved)) { snprintf(buf, sizeof(buf), "%s", resolved); return buf; }
+    }
+    snprintf(buf, sizeof(buf), "%s", fallback);
+    return buf;
+}
+
 static int file_has_nonzero(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f) return 0;
@@ -194,17 +577,39 @@ static int file_has_nonzero(const char *path) {
 static int find_board_session(const char *house, const char *host_id, char *out, size_t outsz) {
     out[0] = '\0';
     char static_root[PATH_MAX], hr_path[PATH_MAX];
-    snprintf(static_root, sizeof(static_root), "%s/@.apps/%s", house, host_id);
+    snprintf(static_root, sizeof(static_root), "%s", host_root(house, host_id));
     snprintf(hr_path, sizeof(hr_path), "%s/pieces/system/house_root.txt", static_root);
     FILE *hrf = fopen(hr_path, "w");
     if (hrf) { fprintf(hrf, "%s\n", house); fclose(hrf); }
 
-    char cmd[PATH_MAX * 3];
 #ifdef _WIN32
+    char cmd[PATH_MAX * 3];
     snprintf(cmd, sizeof(cmd),
              "set \"PRISC_PROJECT_ROOT=%s\" && \"%s\\&.widgits\\board-viewer\\ops\\+x\\ledger_peers.exe\" widget 2>nul",
              static_root, house);
 #else
+    char cmd[PATH_MAX * 2];
+    /* 2026-10-01, real live catch: this used to end in `2>/dev/null`.
+     * board-viewer's ops/+x/ is gitignored (.gitignore:9 `*.+x`), so a
+     * `git clean -xdf` or branch switch empties it; the missing binary
+     * then failed INSIDE this popen and 2>/dev/null threw the only clue
+     * away. find_board_session() just returned 0, the projector published
+     * no_session=1 with an empty canvas_raw, and the board rendered blank
+     * - indistinguishable from "the 2D/3D view is broken". Check the
+     * binary up front and say so plainly on stderr. */
+    {
+        char peer_bin[PATH_MAX];
+        snprintf(peer_bin, sizeof(peer_bin),
+                 "%s/&.widgits/board-viewer/ops/+x/ledger_peers.+x", house);
+        if (access(peer_bin, X_OK) != 0) {
+            fprintf(stderr,
+                    "pchq_board_projector: %s is MISSING - no board session can be\n"
+                    "  discovered, so canvas_raw stays empty and the board view will be\n"
+                    "  BLANK. This is not a rendering bug. Build it with:\n"
+                    "    cd <house>/&.widgits/board-viewer && sh scripts/build.sh\n",
+                    peer_bin);
+        }
+    }
     snprintf(cmd, sizeof(cmd),
              "PRISC_PROJECT_ROOT='%s' '%s/&.widgits/board-viewer/ops/+x/ledger_peers.+x' widget 2>/dev/null",
              static_root, house);
@@ -242,14 +647,49 @@ static int find_board_session(const char *house, const char *host_id, char *out,
     return found;
 }
 
+/* 2026-11-08 the book label shows the book's DISPLAY name: the `GAME | title | <name>` row of <house>/@.apps/<id>/game.pdl (Teropoly), else the folder id (which stays the identifier everywhere else). A pure data lookup, no per-game code; an id with a slash or `..` is never opened. */
+static void book_display(const char *house, const char *id, char *out, size_t cap) {
+    snprintf(out, cap, "%s", id); if (!id[0] || strchr(id, '/') || strstr(id, "..")) return;
+    char p[PATH_MAX]; snprintf(p, sizeof p, "%s/@.apps/%s/game.pdl", house, id); FILE *f = fopen(p, "r");
+    if (!f) { char bk[PATH_MAX]; if (bp_book_dir("/nonexistent", house, id, bk, sizeof bk)) { snprintf(p, sizeof p, "%s/game.pdl", bk); f = fopen(p, "r"); } }   /* a book with no app of its own (tsots, doom ...): its own game.pdl, found by the shared locator */
+    if (!f) return; char ln[512];
+    while (fgets(ln, sizeof ln, f)) {
+        char *c = ln; while (*c == ' ') c++; if (strncmp(c, "GAME", 4)) continue; char *a = strchr(c, '|'); if (!a) continue; char *b = strchr(a + 1, '|'); if (!b) continue;
+        char key[32]; snprintf(key, sizeof key, "%.*s", (int)(b - a - 1), a + 1); char *k = key; while (*k == ' ') k++; char *e = k + strlen(k); while (e > k && e[-1] == ' ') *--e = 0; if (strcmp(k, "title")) continue;
+        char *v = b + 1; while (*v == ' ') v++; e = v + strlen(v); while (e > v && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' ')) *--e = 0; if (v[0]) snprintf(out, cap, "%s", v); break;
+    }
+    fclose(f);
+}
 int main(int argc, char **argv) {
-    const char *house = (argc > 1 && argv[1][0]) ? argv[1]
+    if (argc == 4 && !strcmp(argv[1], "--book-label")) { char d[80]; book_display(argv[2], argv[3], d, sizeof d); printf("book:%s\n", d); return 0; }   /* test mode: the label a book would get (see harness case book_label) */
+    /* 2026-10-02, real live catch (board window went BLACK): the board
+     * template spawns us as
+     *   <module src=".../pchq_board_projector.+x" args="piececraft-hq"/>
+     * so the module runner hands us argv[1]="piececraft-hq" - a BARE ID,
+     * not a path. This parser blindly took argv[1] as `house`, so house
+     * became the relative string "piececraft-hq", static_root resolved to
+     * "piececraft-hq/@.apps/piececraft-hq", the ledger_peers popen path
+     * did not exist, and find_board_session() silently returned 0 ->
+     * no_session=1 with an EMPTY canvas_raw -> the canvas blits nothing
+     * and the board is black. Only a hand-run projector with real paths
+     * ever worked, which is why this looked like a rendering bug.
+     *
+     * Disambiguate instead of guessing: a value containing '/', or one
+     * that names an existing directory, is a PATH; anything else is the
+     * host id. Keeps all three historical spawn forms working. */
+    const char *a1 = (argc > 1 && argv[1][0]) ? argv[1] : NULL;
+    const char *host_from_a1 = (a1 && !strchr(a1, '/')) ? a1 : NULL;
+
+    const char *house = (a1 && !host_from_a1) ? a1
                       : (getenv("KHTPM_HOUSE") ? getenv("KHTPM_HOUSE") : ".");
-    const char *pkg = (argc > 2 && argv[2][0]) ? argv[2]
+    const char *pkg = (argc > 2 && argv[2][0] && strchr(argv[2], '/')) ? argv[2]
                     : (getenv("KHTPM_PKG") ? getenv("KHTPM_PKG") : ".");
-    const char *host_id = (argc > 3 && argv[3][0]) ? argv[3] : "piececraft-hq";
+    const char *host_id = (argc > 3 && argv[3][0]) ? argv[3]
+                        : host_from_a1 ? host_from_a1 : "piececraft-hq";
+    g_board_pkg = pkg;
 
     char out_path[PATH_MAX], tmp_path[PATH_MAX], menu_path[PATH_MAX];
+#ifdef _WIN32
     char state_dir[PATH_MAX];
     snprintf(state_dir, sizeof(state_dir), "%s/state", pkg);
     ensure_dir(pkg);
@@ -257,6 +697,13 @@ int main(int argc, char **argv) {
     snprintf(out_path, sizeof(out_path), "%s/ui.txt", state_dir);
     snprintf(tmp_path, sizeof(tmp_path), "%s/ui.txt.tmp", state_dir);
     snprintf(menu_path, sizeof(menu_path), "%s/menu.txt", state_dir);
+#else
+    snprintf(out_path, sizeof(out_path), "%s/state/ui.txt", pkg);
+    snprintf(tmp_path, sizeof(tmp_path), "%s/state/ui.txt.tmp", pkg);
+    snprintf(menu_path, sizeof(menu_path), "%s/state/menu.txt", pkg);
+    { char cmd[PATH_MAX + 32]; snprintf(cmd, sizeof(cmd), "mkdir -p '%s/state'", pkg);
+      int r = system(cmd); (void)r; }
+#endif
 
     static char ui[UIBUF], last[UIBUF];
     last[0] = '\0';
@@ -267,9 +714,18 @@ int main(int argc, char **argv) {
      * then only re-scan when we don't have one or the cached dir has
      * disappeared (session ended). */
     static char bv_cache[PATH_MAX] = "";
+#ifdef _WIN32
     static time_t bv_last_scan = 0;
+#endif
 
+    long long last_full_ms = 0; unsigned long n_build = 0, n_skip = 0; const char *want_stats = getenv("PCHQ_PROJ_STATS");
     for (;;) {
+#ifndef _WIN32
+        {   struct timespec tsn; clock_gettime(CLOCK_MONOTONIC, &tsn); long long nowm = (long long)tsn.tv_sec * 1000LL + tsn.tv_nsec / 1000000;
+            if (g_ntr > 0 && !g_tr_over && nowm - last_full_ms < PRJ_FULL_MS && !tr_changed()) { n_skip++; usleep(300000); continue; }      /* nothing it reads changed: same ui, no rebuild */
+            last_full_ms = nowm; tr_reset(); g_tracking = 1; n_build++;
+            if (want_stats && (n_build + n_skip) % 50 == 0) fprintf(stderr, "projector: builds=%lu skips=%lu tracked=%d\n", n_build, n_skip, g_ntr); }
+#endif
         char bv[PATH_MAX] = "";
         int have;
         {
@@ -285,21 +741,40 @@ int main(int argc, char **argv) {
              * came straight back. Rate-limit the rescan instead: identical
              * behaviour whenever a session is present (still zero rescans), and
              * when there is none it drops to one probe per RESCAN window. */
+#ifdef _WIN32
             time_t now = time(NULL);
             if (bv_cache[0] && stat(bv_cache, &cst) == 0 && S_ISDIR(cst.st_mode)) {
                 snprintf(bv, sizeof(bv), "%s", bv_cache);
                 have = 1;
             } else if (now - bv_last_scan >= PCHQ_BV_RESCAN_SEC) {
                 have = find_board_session(house, host_id, bv, sizeof(bv));
-                snprintf(bv_cache, sizeof(bv_cache), have ? bv : "");
+                snprintf(bv_cache, sizeof(bv_cache), "%s", have ? bv : "");
                 bv_last_scan = now;
-} else {
+            } else {
                 have = 0;
             }
+#else
+            /* 2026-11-22 IN: ON FIX (D117): at launch this projector can start BEFORE its own engine session registers; the ledger then still names the LATEST
+             * earlier session of the same project (a leaked one from a previous take whose directory still exists), the cache pinned it for ever, and every click
+             * (In:, keys, File) went to a dead session: `In: off` never turned ON. So for the first PCHQ_BV_SETTLE_S seconds the cache is re-checked every
+             * PCHQ_BV_RECHECK_S seconds and follows the ledger when it now names another live session. Cost: at most 24 popen of ledger_peers per window life. */
+            static time_t t_first = 0, t_check = 0; time_t tnow = time(NULL); if (!t_first) t_first = tnow;
+            int recheck = bv_cache[0] && tnow - t_first < PCHQ_BV_SETTLE_S && tnow - t_check >= PCHQ_BV_RECHECK_S;
+            if (bv_cache[0] && !recheck && stat(bv_cache, &cst) == 0 && S_ISDIR(cst.st_mode)) {
+                snprintf(bv, sizeof(bv), "%s", bv_cache);
+                have = 1;
+            } else {
+                if (recheck) t_check = tnow;
+                have = find_board_session(house, host_id, bv, sizeof(bv));
+                if (have || !recheck) snprintf(bv_cache, sizeof(bv_cache), "%s", have ? bv : "");
+                else { snprintf(bv, sizeof(bv), "%s", bv_cache); have = 1; }
+            }
+#endif
         }
 
         char raw[PATH_MAX] = "", typing[PATH_MAX] = "", h1[PATH_MAX] = "", h2[PATH_MAX] = "";
         if (have) {
+            write_window_minimized_flag(bv, renderer_says_minimized(house));
             /* Pick the canvas source by render_mode (bv_state.txt):
              *   render_mode==1 -> rgb_frame_3d_overlay.raw  (bv_render_3d
              *       raymarch, no chrome - the khtpm window draws its own
@@ -356,11 +831,25 @@ int main(int argc, char **argv) {
             snprintf(h2, sizeof(h2), "%s/pieces/keyboard/history.txt", bv);
         }
         int interact = have && file_has_nonzero(typing);
+        char engine_label[48] = "Engine: -", engine_class[16] = "";      /* D154: shown first in the toolbar; red (engine-off) when the daemon is gone */
+        if (have) { int es = pchq_engine_state(bv); if (es == 1) snprintf(engine_label, sizeof engine_label, "Engine: ON"); else if (es == 0) { snprintf(engine_label, sizeof engine_label, "ENGINE OFF - keys will not work"); snprintf(engine_class, sizeof engine_class, "engine-off"); } else snprintf(engine_label, sizeof engine_label, "Engine: on demand"); }
+#if !defined(_WIN32) && !defined(PCHQ_NO_ESC_FIRST)
+        {   /* D117 (2026-11-22): ESC BACKS OUT ONE LEVEL on every board of this projector (owner 2026-11-05; petslike_core publishes it for its boards): while the xelector holds a possession, publish
+             * <board>/state/esc_first.txt = 57 ('9', the release key) ONCE per possession; khtpm_core_render sends it for the next Esc and deletes the file, so the first Esc releases, the second leaves In.
+             * Once per possession (last_pub) so a release in flight never re-arms a second 9 (which would possess again). */
+            static char last_pub[64] = ""; char xp[PATH_MAX], poss[64] = "", ef[PATH_MAX];
+            snprintf(xp, sizeof xp, "%s/pieces/xelector_01/state.txt", host_root(house, host_id)); read_kv(xp, "possessed_id", poss, sizeof poss);
+            int held = interact && poss[0] && strcmp(poss, "none") != 0;
+            snprintf(ef, sizeof ef, "%s/state/esc_first.txt", pkg);
+            if (held && strcmp(last_pub, poss) != 0) { FILE *ew = fopen(ef, "w"); if (ew) { fputs("57\n", ew); fclose(ew); } snprintf(last_pub, sizeof last_pub, "%s", poss); }
+            else if (!held) { if (last_pub[0]) remove(ef); last_pub[0] = '\0'; }
+        }
+#endif
 
         /* board-viewer's own config (same keys run_pchq_board_mode read
          * via pchq_read_config_kv) - live under @.apps/<host>/ */
         char cfg[PATH_MAX], active_level[64] = "", active_board[64] = "";
-        snprintf(cfg, sizeof(cfg), "%s/@.apps/%s/pieces/system/board_config.txt", house, host_id);
+        snprintf(cfg, sizeof(cfg), "%s/pieces/system/board_config.txt", host_root(house, host_id));
         read_kv(cfg, "active_board", active_board, sizeof(active_board));
         /* REAL FIX 2026-09-15, direct live report ("where did the
          * default game map go... it should be a 'default' folder
@@ -374,7 +863,7 @@ int main(int argc, char **argv) {
          * chunk.c actually write/read) - empty map_id means the flat/
          * procedural "default" world, not a named map. */
         char world_state_al[PATH_MAX];
-        snprintf(world_state_al, sizeof(world_state_al), "%s/@.apps/%s/pieces/world_01/state.txt", house, host_id);
+        snprintf(world_state_al, sizeof(world_state_al), "%s/pieces/world_01/state.txt", host_root(house, host_id));
         read_kv(world_state_al, "map_id", active_level, sizeof(active_level));
         /* REAL FIX 2026-09-15, direct live report ("Desk dropdown shows
          * 'mineclonia sample' regardless of what's actually loaded") -
@@ -400,15 +889,21 @@ int main(int argc, char **argv) {
         if (!active_desk_id[0]) snprintf(active_desk_id, sizeof(active_desk_id), "desk1");
         char proj_id[64];
         snprintf(proj_id, sizeof(proj_id), "%s", active_level[0] ? active_level : "default");
+        /* Books live in the instance data folder (PCHQ_PKG), not in the
+         * board template directory the renderer passes as pkg. Scanning
+         * pkg left n_file_opts at the fixed head+tail (default, File
+         * Explorer, default-legacy) and the page list at one fake desk. */
+        char data_root[PATH_MAX];
+        snprintf(data_root, sizeof(data_root), "%s", host_root(house, host_id));
         char game_pdl[PATH_MAX];
-        snprintf(game_pdl, sizeof(game_pdl), "%s/pieces/system/maps/%s/game.pdl", pkg, proj_id);
+        { char bkd[PATH_MAX]; bp_book_dir(data_root, house, proj_id, bkd, sizeof bkd); snprintf(game_pdl, sizeof(game_pdl), "%s/game.pdl", bkd); }
         char proj_label[64] = "";
         read_pdl_kv(game_pdl, "label", proj_label, sizeof(proj_label));
         char n_desks_s[8] = "";
         read_pdl_kv(game_pdl, "n_desks", n_desks_s, sizeof(n_desks_s));
         int n_desks = n_desks_s[0] ? atoi(n_desks_s) : 1;
         if (n_desks < 1) n_desks = 1;
-        if (n_desks > 8) n_desks = 8;   /* real, generous v1 cap */
+        if (n_desks > 128) n_desks = 128;   /* was 8 ("v1 cap"): a book such as TSOTS has 98 pages; the Desk dropdown scrolls when long */
         char cur_desk_label[64] = "";
         for (int di = 1; di <= n_desks; di++) {
             char k_id[32], k_lbl[32];
@@ -418,7 +913,14 @@ int main(int argc, char **argv) {
             read_pdl_kv(game_pdl, k_id, d_id, sizeof(d_id));
             read_pdl_kv(game_pdl, k_lbl, d_lbl, sizeof(d_lbl));
             if (!d_id[0]) snprintf(d_id, sizeof(d_id), "desk%d", di);
-            if (!d_lbl[0]) snprintf(d_lbl, sizeof(d_lbl), "Desk %d", di);
+            /* REAL FIX 2026-09-30, direct instruction ("FILE:DESK tb
+             * headers are old before BOOK PAGE RENAME"): default
+             * fallback label only, when game.pdl gives no desk_N_label
+             * of its own - d_id/desk_N_id/the "desk" key names
+             * themselves stay as-is, same precedent as everywhere else
+             * this rename touches (khtpm_taskbar_manager.c, the two
+             * pchq-board*.xhtpm tab labels). */
+            if (!d_lbl[0]) snprintf(d_lbl, sizeof(d_lbl), "Page %d", di);
             if (strcmp(d_id, active_desk_id) == 0)
                 snprintf(cur_desk_label, sizeof(cur_desk_label), "%s", d_lbl);
         }
@@ -441,7 +943,7 @@ int main(int argc, char **argv) {
          * Falls back to "--:--" if the world file has no epoch yet. */
         char world_state[PATH_MAX], epoch_s[32] = "";
         snprintf(world_state, sizeof(world_state),
-                 "%s/@.apps/%s/pieces/world_01/state.txt", house, host_id);
+                 "%s/pieces/world_01/state.txt", host_root(house, host_id));
         read_kv(world_state, "game_time_epoch_sec", epoch_s, sizeof(epoch_s));
         char clock_s[8] = "--:--";
         if (epoch_s[0]) {
@@ -468,55 +970,158 @@ int main(int argc, char **argv) {
         char pm_mode[16] = "";
         read_kv(pm_path, "mode", pm_mode, sizeof(pm_mode));
         char player_label[32];
+        char playtest_label[24];
+        /* play-test = `mode=on` plus a second line `playtest=1` in the same file (PLAY-MODES-AND-MAP-ACCESS-DESIGN.md); label TEST, and the dropdown row's own label */
+        char pm_pt[16] = "";
+        read_kv(pm_path, "playtest", pm_pt, sizeof(pm_pt));
+        int is_playtest = strcmp(pm_mode, "on") == 0 && strcmp(pm_pt, "1") == 0;
         snprintf(player_label, sizeof(player_label), "Player: %s",
-                 strcmp(pm_mode, "on") == 0 ? "ON" : "OFF");
+                 is_playtest ? "TEST" : (strcmp(pm_mode, "on") == 0 ? "ON" : "OFF"));
+        snprintf(playtest_label, sizeof(playtest_label), "play-test: %s", is_playtest ? "ON" : "OFF");
+        char book_label[80], page_label[80];
+        char own_page[64];
+        snprintf(own_page, sizeof(own_page), "%s",
+                 cur_desk_label[0] ? cur_desk_label : active_desk_id);
+        /* The board's own map and desk, even after Synch retargets the
+         * labels. Taskbar Synch reads this to know which pc-hq was open. */
+        {
+            char lastp[PATH_MAX];
+            snprintf(lastp, sizeof(lastp), "%s/#.desktop/last_pchq_book_page.txt", house);
+            FILE *lf = fopen(lastp, "w");
+            if (lf) {
+                fprintf(lf, "book=%s\npage=%s\n", proj_id, own_page);
+                fclose(lf);
+            }
+        }
+        { char bd[80]; book_display(house, proj_id, bd, sizeof bd); snprintf(book_label, sizeof(book_label), "book:%s", bd); }
+        snprintf(page_label, sizeof(page_label), "page:%s", own_page);
+        /* Player > Synch writes this from the same session.pdl the
+         * taskbar reads. While it exists, both bars show one book and page. */
+        {
+            char ob[PATH_MAX], ob_book[80] = "", ob_page[80] = "";
+            snprintf(ob, sizeof(ob),
+                     "%s/pieces/display/open_book_page.txt", host_root(house, host_id));
+            read_kv(ob, "book", ob_book, sizeof(ob_book));
+            read_kv(ob, "page", ob_page, sizeof(ob_page));
+            char ob_src[32] = "";
+            read_kv(ob, "source", ob_src, sizeof(ob_src));
+            /* source=board is a later pick inside pc-hq. The name
+             * stays on this board's own map. source=desk shows the
+             * book and page Synch wrote. A later desk switch does
+             * not move them until the next Synch. */
+            if (strcmp(ob_src, "board") != 0 && ob_book[0] && ob_page[0]) {
+                { char bd[80]; book_display(house, ob_book, bd, sizeof bd); snprintf(book_label, sizeof(book_label), "book:%s", bd); }
+                snprintf(page_label, sizeof(page_label), "page:%s", ob_page);
+            }
+        }
+        sanitize(book_label);
+        sanitize(page_label);
+        /* The 3D pane raymarches only when a key arrives or
+         * bv_screen_changed.txt grows. The bar already follows
+         * world_01. A book or page change appends one byte so the
+         * pane reloads that desk. The first sample only remembers
+         * the labels, so a projector start does not redraw. */
+        {
+            static char held_book[80] = "", held_page[80] = "";
+            static int held_init = 0;
+            if (have && bv[0] && held_init &&
+                (strcmp(held_book, book_label) != 0 || strcmp(held_page, page_label) != 0)) {
+                char mk[PATH_MAX];
+                snprintf(mk, sizeof(mk), "%s/pieces/display/bv_screen_changed.txt", bv);
+                FILE *mf = fopen(mk, "a");
+                if (mf) { fputc('B', mf); fclose(mf); }
+            }
+            if (have && bv[0]) {
+                int changed = !held_init || strcmp(held_book, book_label) != 0 || strcmp(held_page, page_label) != 0;
+                snprintf(held_book, sizeof(held_book), "%s", book_label);
+                snprintf(held_page, sizeof(held_page), "%s", page_label);
+                held_init = 1;
+                /* the hooks get the book and page as ARGUMENTS (not by reading ui.txt, which this tick has not written yet) */
+                if (changed) run_page_hooks(house, pkg, strncmp(book_label, "book:", 5) == 0 ? book_label + 5 : book_label, strncmp(page_label, "page:", 5) == 0 ? page_label + 5 : page_label);
+            }
+        }
 
         size_t off = 0;
         off += (size_t)snprintf(ui + off, UIBUF - off,
             "bv_session=%s\ncanvas_raw=%s\nno_session=%s\n"
             "bv_h1=%s\nbv_h2=%s\ninteract_class=%s\ninteract_armed=%d\n"
-            "interact_label=%s\nclock=%s\nplayer_label=%s\n"
+            "interact_label=%s\nclock=%s\nplayer_label=%s\nplaytest_label=%s\n"
+            "book_label=%s\npage_label=%s\nengine_label=%s\nengine_class=%s\n"
             "menu_open=%s\nfile_menu_open=%s\ndesk_menu_open=%s\n",
             bv, raw, have ? "" : "1",
             h1, h2, interact ? "interact-active" : "", interact ? 1 : 0,
-            interact ? "ON" : "off", clock_s, player_label,
+            interact ? "ON" : "off", clock_s, player_label, playtest_label,
+            book_label, page_label, engine_label, engine_class,
             menu_open,
             strcmp(menu_open, "file") == 0 ? "1" : "",
             strcmp(menu_open, "desk") == 0 ? "1" : "");
 
-        off += (size_t)snprintf(ui + off, UIBUF - off,
-            "n_file_opts=7\n"
-            /* REAL, NEW 2026-09-15, direct live report ("it should be a
-             * 'default' folder availiable in File menu till user makes
-             * new(palcraft) then can load palcraft from file menu") -
-             * a real, always-available way back to the flat/procedural
-             * starting world - now a real desk-backed project dir
-             * (pieces/system/maps/default/desk1/), same load-map path
-             * every other real project uses (see PALCRAFT-DESIGN.md's
-             * own "file = dir, desk = map" convention, same date). */
-            "f_0_label=\xF0\x9F\x95\xB9\xEF\xB8\x8F default\nf_0_verb=load-map\nf_0_arg=default\nf_0_active=%s\n"
-            "f_1_label=Open File Explorer\nf_1_verb=file-hq\nf_1_arg=\nf_1_active=\n"
-            "f_2_label=mineclonia_sample\nf_2_verb=load-map\nf_2_arg=mineclonia_sample\nf_2_active=%s\n"
-            "f_3_label=cdda_sample\nf_3_verb=load-map\nf_3_arg=cdda_sample\nf_3_active=%s\n"
-            /* REAL, NEW 2026-09-15 - two real test projects, same date,
-             * proving the desk-backed load path + the generalized
-             * multi-glyph extrusion table both work for genuinely new
-             * projects, not just the pre-existing three. */
-            "f_4_label=\xF0\x9F\x95\xB9\xEF\xB8\x8F test_walls\nf_4_verb=load-map\nf_4_arg=test_walls\nf_4_active=%s\n"
-            "f_5_label=\xF0\x9F\x95\xB9\xEF\xB8\x8F test_terraces\nf_5_verb=load-map\nf_5_arg=test_terraces\nf_5_active=%s\n"
-            "f_6_label=default-legacy\nf_6_verb=file\nf_6_arg=1\nf_6_active=%s\n",
-            active_level[0] ? "" : "pchq-menu-active",
-            strcmp(active_level, "mineclonia_sample") == 0 ? "pchq-menu-active" : "",
-            strcmp(active_level, "cdda_sample") == 0 ? "pchq-menu-active" : "",
-            strcmp(active_level, "test_walls") == 0 ? "pchq-menu-active" : "",
-            strcmp(active_level, "test_terraces") == 0 ? "pchq-menu-active" : "",
-            is_legacy ? "pchq-menu-active" : "");
+        /* File menu = the books on disk (owner 2026-10-09: a new book must appear without a code change). Fixed head: "default" (the
+         * always-available way back to the flat starting world, 2026-09-15) and Open File Explorer; then EVERY folder under
+         * pieces/system/maps/ that has a game.pdl (except "default"), sorted by folder name, labelled "<icon> <label>" from its own
+         * game.pdl GAME rows (folder name when there is no label); fixed tail: default-legacy. Verb load-map, arg = the folder name. */
+        {
+            static char book_ids[64][64];
+            int n_books = bp_list_books(data_root, house, book_ids, 64);   /* the instance's own books, every app's books and the pc-hq store (pchq_book_path.c) */
+            for (int bi = 1; bi < n_books; bi++) {          /* insertion sort: stable menu order, no qsort needed */
+                char tmp[64]; snprintf(tmp, sizeof(tmp), "%s", book_ids[bi]);
+                int bj = bi - 1;
+                while (bj >= 0 && strcmp(book_ids[bj], tmp) > 0) { snprintf(book_ids[bj + 1], sizeof(book_ids[0]), "%s", book_ids[bj]); bj--; }
+                snprintf(book_ids[bj + 1], sizeof(book_ids[0]), "%s", tmp);
+            }
+            size_t off_fn = off;                            /* n_file_opts is patched in once the books are counted */
+            off += (size_t)snprintf(ui + off, UIBUF - off, "n_file_opts=000\n");
+            /* Book search (D163): cli_io bk-search, target_id tb-book, key `tb-book`. With text typed only the BOOK rows whose label contains it are published (the fixed head/tail rows are dropped); book_first_id is the first match (what Enter opens); book_none=no books match when nothing matches. */
+            char book_q_lc[64] = "", book_first_id[64] = "", book_none[32] = "";
+            search_query(pkg, "tb-book", book_q_lc, sizeof(book_q_lc));
+            int nf = 0;
+            if (!book_q_lc[0]) {
+                off += (size_t)snprintf(ui + off, UIBUF - off,
+                    "f_0_label=\xF0\x9F\x95\xB9\xEF\xB8\x8F default\nf_0_verb=load-map\nf_0_arg=default\nf_0_active=%s\n"
+                "f_1_label=Open File Explorer\nf_1_verb=file-hq\nf_1_arg=\nf_1_active=\n",
+                    active_level[0] ? "" : "pchq-menu-active");
+                nf = 2;
+            }
+            for (int bi = 0; bi < n_books; bi++) {
+                char gp[PATH_MAX], bkd[PATH_MAX], icon[32] = "", lbl[64] = "", full[112];
+                bp_book_dir(data_root, house, book_ids[bi], bkd, sizeof bkd); snprintf(gp, sizeof(gp), "%s/game.pdl", bkd);
+                read_pdl_kv(gp, "icon", icon, sizeof(icon));
+                read_pdl_kv(gp, "label", lbl, sizeof(lbl));
+                if (!lbl[0] || strcmp(lbl, "RPG-Pet") == 0) snprintf(lbl, sizeof(lbl), "%s", book_ids[bi]);
+                if (icon[0]) snprintf(full, sizeof(full), "%s %s", icon, lbl); else snprintf(full, sizeof(full), "%s", lbl);
+                sanitize(full);
+                if (!search_hit(full, book_q_lc)) continue;
+                if (!book_first_id[0] && book_q_lc[0]) snprintf(book_first_id, sizeof(book_first_id), "%s", book_ids[bi]);   /* empty text: Enter opens nothing (a stray Enter must not switch books) */
+                off += (size_t)snprintf(ui + off, UIBUF - off,
+                    "f_%d_label=%s\nf_%d_verb=load-map\nf_%d_arg=%s\nf_%d_active=%s\n",
+                    nf, full, nf, nf, book_ids[bi], nf,
+                    strcmp(active_level, book_ids[bi]) == 0 ? "pchq-menu-active" : "");
+                nf++;
+            }
+            if (!book_q_lc[0]) {
+                off += (size_t)snprintf(ui + off, UIBUF - off,
+                    "f_%d_label=default-legacy\nf_%d_verb=file\nf_%d_arg=1\nf_%d_active=%s\n",
+                    nf, nf, nf, nf, is_legacy ? "pchq-menu-active" : "");
+                nf++;
+            }
+            if (book_q_lc[0] && !book_first_id[0]) snprintf(book_none, sizeof(book_none), "no books match");
+            off += (size_t)snprintf(ui + off, UIBUF - off, "book_first_id=%s\nbook_none=%s\n", book_first_id, book_none);
+            { char cnt[16]; snprintf(cnt, sizeof(cnt), "%03d", nf > 999 ? 999 : nf); memcpy(ui + off_fn + strlen("n_file_opts="), cnt, 3); }
+        }
 
         /* REAL, NEW 2026-09-15 (2) - real, per-desk rows (was always
          * exactly one fake row). Re-reads game.pdl's desk_N_id/
          * desk_N_label rows (same n_desks computed above) so every
          * declared desk shows up as its own clickable row. */
-        off += (size_t)snprintf(ui + off, UIBUF - off, "n_desk_opts=%d\n", n_desks);
+        /* Desk search: the Desk dropdown's search field (cli_io dm-search, target_id tb-desk) is live-synced by the renderer to
+         * <pkg>/cli_io_state.txt as `tb-desk=<typed text>` on every keystroke. Only desks whose label contains that text
+         * (case-insensitive) are published, so the dropdown narrows as the owner types; empty = the full list. desk_first_id
+         * (the first match) is what the field's Enter action opens. */
+        char desk_q_lc[64] = "", desk_first_id[64] = "";
+        search_query(pkg, "tb-desk", desk_q_lc, sizeof(desk_q_lc));
+        size_t off_n = off;                              /* n_desk_opts is written after the matches are counted */
+        off += (size_t)snprintf(ui + off, UIBUF - off, "n_desk_opts=000\n");
+        int n_shown = 0;
         for (int di = 1; di <= n_desks; di++) {
             char k_id[32], k_lbl[32];
             snprintf(k_id, sizeof(k_id), "desk_%d_id", di);
@@ -525,20 +1130,26 @@ int main(int argc, char **argv) {
             read_pdl_kv(game_pdl, k_id, d_id, sizeof(d_id));
             read_pdl_kv(game_pdl, k_lbl, d_lbl, sizeof(d_lbl));
             if (!d_id[0]) snprintf(d_id, sizeof(d_id), "desk%d", di);
-            if (!d_lbl[0]) snprintf(d_lbl, sizeof(d_lbl), "Desk %d", di);
+            if (!d_lbl[0]) snprintf(d_lbl, sizeof(d_lbl), "Page %d", di);
+            if (!search_hit(d_lbl, desk_q_lc)) continue;
+            if (!n_shown) snprintf(desk_first_id, sizeof(desk_first_id), "%s", d_id);
             off += (size_t)snprintf(ui + off, UIBUF - off,
                 "d_%d_id=%s\nd_%d_label=%s\nd_%d_active=%s\n",
-                di - 1, d_id, di - 1, d_lbl, di - 1,
+                n_shown, d_id, n_shown, d_lbl, n_shown,
                 strcmp(d_id, active_desk_id) == 0 ? "pchq-menu-active" : "");
+            n_shown++;
         }
+        { char cnt[16]; snprintf(cnt, sizeof(cnt), "%03d", n_shown > 999 ? 999 : n_shown); memcpy(ui + off_n + strlen("n_desk_opts="), cnt, 3); }
+        off += (size_t)snprintf(ui + off, UIBUF - off, "desk_first_id=%s\n", desk_first_id);
 
         /* MILESTONE C - the <footer> entities bar */
         {
             char host_app[PATH_MAX], pdl[PATH_MAX];
-            snprintf(host_app, sizeof(host_app), "%s/@.apps/%s", house, host_id);
+            snprintf(host_app, sizeof(host_app), "%s", host_root(house, host_id));
             snprintf(pdl, sizeof(pdl), "%s/pieces/system/pchq.pdl", host_app);
             int ebar = read_pdl_opt(pdl, "entities_bar", 0);
-            off = emit_entities(ui, off, host_app, ebar);
+            off = emit_entities(ui, off, house, host_app, ebar);
+            off = append_entity_sprites(ui, off, house, host_app);
         }
 
         if (strcmp(ui, last) != 0) {
@@ -546,6 +1157,9 @@ int main(int argc, char **argv) {
             if (w) { fputs(ui, w); fclose(w); rename(tmp_path, out_path); }
             snprintf(last, sizeof(last), "%s", ui);
         }
+#ifndef _WIN32
+        g_tracking = 0;
+#endif
         usleep(300000);
     }
     return 0;

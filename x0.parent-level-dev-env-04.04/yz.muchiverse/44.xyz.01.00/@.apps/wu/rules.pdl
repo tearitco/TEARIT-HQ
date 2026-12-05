@@ -1,0 +1,71 @@
+# rules.pdl - every number of the WU business simulation (decision D172). One rule = one op (wu_op.c); the numbers are DATA.
+# Their hash is stamped in the NEW row of a game's ledger: edit a number after a game began and `verify` refuses that ledger.
+# Source labels: READ = a number in the school simulation's reports; FITTED = solved so a reported figure is reproduced; ASSUMED = a choice (see wu-web/design/04).
+# RULE | name | value ...
+# ---- demand dials (ASSUMED; the web copy lets the owner edit them) ----
+RULE | dial_x0 | 3000000
+RULE | dial_decay | 0.4
+RULE | dial_wtp | 0.10
+RULE | dial_elD | 0.6
+RULE | dial_elU | 3
+RULE | dial_repExp | 1.5
+RULE | dial_mkt | 0.4
+RULE | dial_featW | 0.07
+RULE | dial_netW | 4
+RULE | dial_web | 0.25
+# ---- money (READ unless marked) ----
+RULE | dial_tax | 0.30
+RULE | dial_em | 0.05
+RULE | dial_cd | 0.015
+RULE | dial_conv | 0.025
+RULE | dial_convMax | 2000000
+RULE | dial_maxQ | 16
+RULE | k_cashMin | 300000
+# ---- production (READ / FITTED) ----
+RULE | k_labor | 47
+RULE | k_ovh | 17
+RULE | k_exRate | 64.242
+RULE | k_qual | 62.14
+RULE | k_ship | 15.54
+RULE | k_rebate | 0.004415
+RULE | k_printerCost | 240000
+RULE | k_printerUnits | 520
+RULE | k_life | 24
+RULE | k_featCost | 40000
+RULE | k_designCost | 30000
+RULE | k_prod0 | 0.684
+RULE | k_rep0 | 55
+RULE | k_shareK | 1.84
+RULE | k_bj0 | 64.5
+RULE | k_adj0 | 76.5
+RULE | k_sfFactor | 1.04461
+RULE | k_hire | 3000
+RULE | k_lay | 4000
+RULE | k_warr | 0.358
+RULE | k_payRef | 17176
+RULE | k_payBase | 13134
+RULE | k_adBase | 402
+RULE | base_price | 1269 | 1399
+RULE | mat | 190 | 332
+RULE | brand_w | 0.8 | 0.2
+# overtime table, ratios to no overtime (READ: 617 687 749 804 851 bikes; labor 71.16 79.87 87.88 95.53 103.13)
+RULE | otm_cap | 1 | 1.1134 | 1.2139 | 1.3031 | 1.3793
+RULE | otm_cost | 1 | 1.122 | 1.235 | 1.343 | 1.449
+# media placements: price each | baseline count (counts ASSUMED so the Q6 advertising total 148,402 is exact)
+RULE | media_ins | 1500 | 25
+RULE | media_leis | 4000 | 10
+RULE | media_hlth | 3000 | 4
+RULE | media_bike | 2500 | 8
+RULE | media_sprt | 3500 | 3
+RULE | media_biz | 5000 | 2
+RULE | media_nv | 3000 | 6
+# cities (READ, q1 Open Stores / Market Potential): cost to open | cost to run a quarter | 12-month potential Recreation | Mountain | Speed
+RULE | city_ams | 136000 | 44000 | 5468 | 3447 | 3659
+RULE | city_nyc | 200000 | 62000 | 5114 | 4757 | 3826
+RULE | city_rio | 90000 | 17000 | 4194 | 3177 | 1942
+RULE | city_blr | 84000 | 13000 | 3491 | 2438 | 2447
+# rivals' demand (READ at Q2, Q3, Q6 after the report-label correction; Q4 and Q5 are geometric steps; growth after Q6 ASSUMED)
+RULE | riv_q2 | 57 | 288 | 290 | 252
+RULE | riv_q3 | 402 | 914 | 826 | 1356
+RULE | riv_q6 | 5880 | 9534 | 11892 | 5670
+RULE | riv_growth | 1.03

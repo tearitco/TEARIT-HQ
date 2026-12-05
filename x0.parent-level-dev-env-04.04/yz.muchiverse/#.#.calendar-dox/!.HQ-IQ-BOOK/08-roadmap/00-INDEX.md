@@ -1,5 +1,33 @@
 # 08 — Roadmap
 
+- `2026-10-20-CHROME-REPLACEMENT-SIZING.md` — **the network browser's goal is now a fully Chrome-replaceable browser** (owner directive 2026-10-20; supersedes the "Chrome-parity is a non-goal" lines). Sized backlog of 148-271 sprints in groups A-I (EST, from the October pace), four rungs R1-R4, reference projects (Chromium ~35 M lines, Ladybird alpha 2026 / stable 2028, Servo since 2012), JIT decided by the owner 2026-10-20 (group F, with a measured 4-12x gap on hot JS loops) and one open owner decision (DRM video), proposed next sprints. Estimates, none tested.
+- `2026-10-18-BROWSER-BURNDOWN.md` — **browser lane re-baseline + burndown** (2026-10-18): the KPI plan's §4 sprint ladder is stale (it lists G3.1/G3.2/G3.3/G3.5/G3.6 as future; all shipped 2026-10-12/13), so this re-derives done-vs-open from wired suites + §9 evidence — **13 of 18 G-KPIs done, 5 open** (G2.3 flex, G2.4 grid, G2.5 `@media`, G2.6 cascade, G3.4 print) — plus the three pre-sprint findings that block a trustworthy burndown: K3 (`nb_interact_test.sh`) is **not wired** so the milestone bar is unenforceable, four flaky suites sit **inside** the runner so K1 is non-deterministic, and the "PASS=30" figure is a sub-suite's fixture count, not a suite count.
+- `2026-10-18-BROWSER-LANE-HANDOFF.md` — **handoff for the browser lane** (2026-10-18): where G1/G2.1/G2.2 stand with measured numbers, the verify-in-order commands, the `xyzfs/users` fast-forward landmine (1,741 files + 18 wallets, survived), **the instrument catalogue** (six green numbers that were not measuring what they claimed), and the next three pieces of work scoped precisely — G2.3 flex row (**two-sided, red test already written**), the `span_drag` T2 pointer-path bug, and the flaky clipboard suites.
+- `2026-10-14-G1-SPRINT-VERDICT.md` — **sprint verdict: G1 "JS apps actually run" is closed and verified live** (2026-10-13→14): four KPIs landed in, six done.
+- `2026-10-17-G2-VERDICT-ADDENDUM.md` — **G2 closed and the merge landed** (2026-10-15→17): G2.1/G2.2 at **100 %** and wired into `nb_all_tests.sh`, `origin/claude` (199 commits) merged, the `xyzfs/users` fast-forward landmine measured and survived (1,741 files restored byte-identical), and the standing rule sharpened to *"a green number has not been measured until you have shown it can go red"*.
+- `design-docs/LOS-VIENTOS-DESIGN.md` — **Los Vientos playability** (2026-10-12): the city a new agent builds from. Start with the systems already in the board (INT, doors, art, extrusion). Do not invent a second engine.
+- `design-docs/BRIXELS-DESIGN.md` — **brixels** (2026-10-12): the in-house shape-clay tile vocabulary for gta-hq (pieces, typed sockets, assemblies, concept bank), why gta-hq needs it (CDDA gaps measured), 5 slices; seed data `shared/brixels.pdl`.
+- `design-docs/CDDA-HQ-AND-DF-HQ-HANDOFF-2026-10-12.md` — **cdda-hq / df-hq, then gta-hq** (2026-10-12): copy recipe and tile notes; section 0 is the owner's later goal (Toys `gta-hq`, backtick emoji, `\` cycles RPG Maker / CDDA / brixels, `0` is 2D/3D for all, blueprintz visual map on `.pal`). cdda-hq and df-hq may be built first. Plan only.
+- `design-docs/CDDA-DF-SUBAGENT-BUILD-2026-10-12.md` — **how to build cdda-hq then df-hq** (2026-10-12): one slice per subagent (UltiCa JSON converted once to `.pdl`, copy, one CDDA room, two z levels, df-hq jobs). The game reads `.pdl` only, same as `rooms.pdl`. Plan only.
+- `design-docs/INMEM-DB-CPU-THEORY-REPORT.md` — **would the in-memory DB lower house CPU?** (2026-10-12): measured per-process CPU/syscalls, where the sys time goes, what a DB would and would not change, the on/off `STATE_BACKEND` A/B plan for end-of-sprint profiling.
+- `design-docs/SANDBOX-TOYS-AND-BOARDS.md` — **sandbox toys and boards** (2026-10-12): why a game has two toys entries (small window + pc-hq board over one data set), the board's own book and pc-hq instance, and the rule for the next sandboxes (GTA / Dwarf Fortress / CDDA-like).
+- `design-docs/BLUEPRINTZ-DESIGN.md` — **blueprintz** (2026-10-11): the visual editor for all events of a whole book and its pages; empty shell + db-dropdown row + db tab on the game windows done, phases B1-B5 planned. **Section 11 (2026-10-14):** whole-book compiled `book.pal`, plugins, concept links on events (design only). `design-docs/DSR-RPG-DESIGN.md` — **dsr-rpg** (2026-10-11): carbon copy of rpg-pet as a two-city world, design only.
+- `design-docs/2026-10-11-BROWSER-GAP-ASSESSMENT-AND-KPI-PLAN.md` — **network browser: honest gap analysis + KPI layer** (2026-10-11): three bars of "done" kept distinct (roadmap DoD met; expanded Google-class scope NOT met; chrome-parity a non-goal), each open gap backed by a file+line observation (worker is request/response with an 800 ms drain and no live pushes; no box tree so flex/grid/`@media` cannot apply; zoom/autofill/print absent; selection is per-row), measurable KPIs per gap, and a dependency-ordered sprint ladder (S1 push protocol is cross-lane and gates everything JS-shaped; S7 find-in-page is lane-local and independent). XO copy in `xo/23.network-browser/`.
+
+- `design-docs/DSR-WSR-PETS-BRIDGE-DESIGN.md` — **DSR city where companies, population and pets coexist** (2026-10-10): the `dsr` book (2D/3D), WSR HQ window from the DSR toy, and how pet / DSR entity / WSR piece / chain data bridge (entity_uid key, one authority per fact, projections, links registry, money conservation).
+
+- `44.xyz.01.00/@.apps/rpg-pet/` — **rpg-pet** (2026-10-10): the NEW RPG Maker pet game (toys menu, pet-trainer untouched): tile-only house, six monster pets read from the RPG Maker DB, shop, teleport doors, pets walk by themselves (event steps), INT mode; one C op. Design `08-roadmap/design-docs/RPG-PET-DESIGN.md`, roadmap `@.apps/rpg-pet/ROADMAP.md`, plan: a room per pet, shared through relationships. Copies + Night 50 in XO `22.rpg-pet/`.
+- `44.xyz.01.00/@.apps/pet-trainer/CHAIN-ECONOMY-DESIGN.md` — **pets on the chain** (2026-10-10): wallets, mining, NFTs, banks/governments from the premined chain with leases swept back at game end, exchange valuation into preferred value, Exchange/Auction HQ, and the soul of the ecosystem (pets drive the relay, learn by RL, modify their own harnesses, watch human input).
+
+- Chess started 2026-10-09. Book `maps/chess` with pages title,
+  standard, king_pawn, and endgame. Events are the pieces.
+  `select` writes a move-range matrix. `land` moves onto a legal
+  cell. The computer plays black with that same list. Elo is
+  `elo.pdl` (1200, K=32). A peer line is
+  `maps/chess/net/outbox.txt` in palnet `DATA|local|...` shape.
+  No socket. Spec: `design-docs/CHESS-EVENTS-2026-10-09.md` and
+  `/home/no/Desktop/github/work/XO/18.CHESS/CHESS.md`. Doom
+  learnings: `/home/no/Desktop/github/work/XO/17.DOOM/DOOM-LEARNINGS.md`.
 - `design-docs/TODO-2026-09-15/MAJOR-PRIORITIES-2026-09-15.md` — **the
   current real major-priorities brainstorm**: 3 tracks settled via
   live Q&A - (1) mineclonia as a real, loadable, re-referenceable
@@ -37,6 +65,11 @@
 - `design-docs/MY-PALETTES-TILED-OHR-TILE-EDITOR-DESIGN.md` — Tiled +
   OHR pickers + import-only My Palettes + tile-editor v1 **landed
   2026-09-08** (MVP). Design still the contract for TMX/TSX and saver.
+- `../18.pc-hq/MOVE-AND-TAKE.md` — **2026-10-05 pc-hq Move status + roadmap**:
+  Move/range finder/placer built on a library shared with the desk
+  (desk = functional parent); open items in order: hero position row,
+  post-move tick hook, z-falloff decision, **Take** (inventory move),
+  Place/Mine/Build.
 - `design-docs/PIECECRAFT-HQ-GAME-EDITOR-AND-PLAY.md` — **2026-09-08
   studio vision + implementer briefing**: desktop is an RM map too;
   play does not hide chrome; Transfer/Shop/Battle/db guidance; CDDA /
@@ -148,7 +181,7 @@
   environment) as a proposal-side filter sitting in front of the
   existing validator, resolves isolation-chatbot mode as a second
   proposer into the same learner instance rather than a separate one,
-  and opens `x0.parent-level-dev-env-04.04/terumon-dev/` with four
+  and opens `x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/08-roadmap/design-docs/terumon-dev/` with four
   seeded dustball terumon carrying meaningfully different learning
   limits — design shape found and four experiment seeds filed, no
   Watch Layer observation or promotion run yet.
@@ -165,6 +198,7 @@
   an already-named topology only, routed through the same promotion
   gate as any other proposer — never topology discovery). Explicit
   OPEN vs. decided sections, not papered over.
+- `design-docs/HORN-HALO-IRL-IMPLEMENTATION.md` — **IMPLEMENTED 2026-10-06**: Sprint 1-3 complete. HORN_CHAT (OpenRouter + bank context) → HALO_CHAT (Gemma DESCRIBE + tiered promotion + promotion ledger) → IRL Harness (HORN vs HALO grading → weight deltas → curriculum regen). 8-test harness, all passing. HALO 60% win rate vs HORN 20%.
 - `design-docs/RELAY-WINDOW-TARGETING-DESIGN.md` — **2026-09-18
   design, not started**: formalizes how a relay-driving agent picks
   the right window/PID. Real current mechanism confirmed by direct
@@ -270,3 +304,12 @@ pointers were the only outright deletions.
   rtp-xyz) each carry their own `ARCHITECTURE.md`/`PROMPT.md`/
   `README.md` — left in place (per-app docs, out of this migration's
   scope), but worth a future roadmap pass to summarize status here.
+
+> **2026-10-08:** per-doc status, next steps and tiers for the Oct 7 to 8 design docs: `design-docs/DOC-STATUS-AND-PATHS-FORWARD-2026-10-08.md`.
+
+> **2026-10-08, Grok handoff:** `design-docs/GROK-HANDOFF-GAMES-ECONOMY-AND-VISIBLE-ENTITIES-2026-10-08.md` (supersedes the 2026-09-02 one) and `design-docs/INSTALL-STORE-ACCOUNTS-AND-USER-DATA-COMPLICATIONS-2026-10-08.md`; Eden retention: `design-docs/EDEN-STATE-RETENTION-DESIGN-2026-10-08.md`.
+
+> **2026-11-04, the grand checklist:** `GRAND-ROADMAP-CHECKLIST-2026-11-04.md` (this folder) = every feature area on one page, `[x]` / `[~]` / `[ ]`, evidence tag per row (OBS = run today, DOC = an older doc's claim), plus a technical spec library (in-house specs, external references, specs still to write). Correction: my earlier note below says there is no house-wide roadmap; `../ROADMAP.md` (front door by track) and `../16.game/GAMES-ROADMAP.md` (per-game milestones) exist and this page sits on top of them.
+
+> **2026-11-04, early-survivor slice:** the one status checklist (steps 1-6, what is proven, what is not) is `16.game/EARLY-SURVIVOR-AND-COMMON-EVENTS.md` "Order to build". Day-by-day proof labels (OBSERVED / READ / CLAIM) are in `09-appendix/HANDOFF-INDEX-2026-11-04.md`. There is still no single grand roadmap across the whole house: this index, `ROADMAP.md` and `FORWARD-ROADMAP-2026-09-02.md` are the nearest.
+

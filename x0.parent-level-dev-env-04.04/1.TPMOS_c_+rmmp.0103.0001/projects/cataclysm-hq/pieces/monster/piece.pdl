@@ -1,0 +1,15 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+STATE        | hp                 | 30
+STATE        | str                | 14
+STATE        | max_hp             | 30
+STATE        | xp                 | 0
+STATE        | aggression         | 60
+STATE        | ai_state           | idle
+STATE        | name               | Orc Warrior
+STATE        | x                  | 7
+STATE        | y                  | 7
+METHOD       | move               | void
+METHOD       | combat             | projects/cataclysm-hq/scripts/monster_ai.asm
+METHOD       | die               | projects/cataclysm-hq/scripts/monster_death.asm
+METHOD       | look              | projects/cataclysm-hq/scripts/look.asm
