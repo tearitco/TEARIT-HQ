@@ -5319,7 +5319,6 @@ static void do_fetch(const char *url_in, int record_history) {
         clock_gettime(CLOCK_MONOTONIC, &t1);
         long bw_ms = (t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000;
         if (bok) {
-            (void)merge_render_rows();
             /* Adopt worker final URL (redirects) so history/current URL match. */
             {
                 const char *wu = strstr(g_worker_render, "\nURL|");
@@ -5338,11 +5337,33 @@ static void do_fetch(const char *url_in, int record_history) {
                 if (worker_send(shotcmd, strlen(shotcmd))) {
                     char sresp[1024];
                     if (worker_recv_line_to(sresp, sizeof(sresp), 5000) && strncmp(sresp, "STATUS ok", 9) == 0) {
-                        FILE *pf = fopen(g_page_state_path, "a");
-                        if (pf) { fprintf(pf, "MEDIA|I|file://%s|browser-render\n", shot); fclose(pf); }
+                        /* Promote chrome screenshot as main page visual (closer to "same as
+                         * regular browser") by injecting it as a top IMG row in render rows. */
+                        char newrender[65536];
+                        char imgrow[600];
+                        snprintf(imgrow, sizeof(imgrow), "IMG|file://%s|browser-render\n", shot);
+                        const char *body = g_worker_render;
+                        if (strncmp(body, "RENDER\n", 7) == 0) body += 7;
+                        /* keep URL/TITLE at top, then screenshot, then rest */
+                        const char *after = body;
+                        int kept = 0;
+                        char head[2048]; size_t hlen = 0; head[0]=0;
+                        while (*after && kept < 2) {
+                            const char *nl = strchr(after, '\n');
+                            size_t ll = nl ? (size_t)(nl - after + 1) : strlen(after);
+                            if (strncmp(after, "URL|", 4) == 0 || strncmp(after, "TITLE|", 6) == 0) {
+                                if (hlen + ll < sizeof(head)-1) { memcpy(head+hlen, after, ll); hlen+=ll; head[hlen]=0; }
+                                kept++;
+                            } else break;
+                            after = nl ? nl + 1 : after + strlen(after);
+                        }
+                        snprintf(newrender, sizeof(newrender), "RENDER\n%s%s%s", head, imgrow, after);
+                        strncpy(g_worker_render, newrender, sizeof(g_worker_render)-1);
+                        g_worker_render[sizeof(g_worker_render)-1] = 0;
                     }
                 }
             }
+            (void)merge_render_rows();
             collect_page_media(NULL, url);
             video_start_if_page_has_video();
             snprintf(g_browser_worker_loaded_url, sizeof(g_browser_worker_loaded_url), "%s", url);
