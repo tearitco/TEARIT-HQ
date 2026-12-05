@@ -210,6 +210,43 @@ else
   fi
 fi
 
+# ---- VIDEO row + poster sprite (local) --------------------------------
+note "== VID1 video poster row =="
+cat > "$WORK/page4.html" <<HTML
+<html><head><title>Vid1</title></head>
+<body>
+<p>vbefore</p>
+<video src="file://$WORK/nope-video.mp4" poster="file://$WORK/pix.png"></video>
+<p>vafter</p>
+</body></html>
+HTML
+printf 'go:file://%s\n' "$WORK/page4.html" > "$REQ"
+ok=0
+for _ in $(seq 1 80); do
+  if grep -q "^URL|file://$WORK/page4.html$" "$PF" 2>/dev/null      && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok=1; break; fi
+  sleep 0.5
+done
+if [ "$ok" != "1" ]; then
+  fail "VID1 page did not become ready"
+else
+  grep '^VIDEO|' "$PF" || true
+  if grep -q '^VIDEO|.*/#.desktop/nb_sprites/m[0-9][0-9]*|' "$PF" 2>/dev/null; then
+    note "PASS: VIDEO row with sprite present"
+  else
+    fail "no VIDEO sprite row in page.state"
+  fi
+  if ls "$S"/#.desktop/nb_sprites/m*/sprite.csv >/dev/null 2>&1; then
+    note "PASS: video poster sprite.csv exists"
+  else
+    fail "no sprite.csv for video poster"
+  fi
+  if grep -q 'c_[0-9]*_kind=video' "$UI" 2>/dev/null; then
+    note "PASS: ui projection contains video item"
+  else
+    fail "ui projection missing video item"
+  fi
+fi
+
 if [ "$FAIL" -eq 0 ]; then
   echo "nb_img_local_test.sh PASS"
   exit 0
