@@ -731,6 +731,39 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                 else if (strncasecmp(p, "<style", 6) == 0) { close = strcasestr_local(p, "</style>"); adv = 8; }
                 else if (strncasecmp(p, "<title", 6) == 0) { close = strcasestr_local(p, "</title>"); adv = 8; }
                 else { close = strcasestr_local(p, "</noscript>"); adv = 11; }
+                if (strncasecmp(p, "<style", 6) == 0) {
+                    const char *sbody = strchr(p, '>');
+                    const char *send = close ? close : p + strlen(p);
+                    if (sbody && sbody < send) {
+                        sbody++;
+                        for (const char *u = sbody; u + 4 < send; u++) {
+                            if (strncasecmp(u, "url(", 4) != 0) continue;
+                            /* only background-image urls (avoid fonts etc) */
+                            {
+                                const char *back = u;
+                                int found = 0;
+                                for (int k = 0; k < 120 && back > sbody; k++, back--) {
+                                    if (strncasecmp(back, "background", 10) == 0) { found = 1; break; }
+                                    if (*back == ';' || *back == '{' || *back == '}') break;
+                                }
+                                if (!found) continue;
+                            }
+                            const char *v = u + 4;
+                            while (v < send && (*v == ' ' || *v == '\t' || *v == '"' || *v == '\'')) v++;
+                            char burl[PATH_BUF] = ""; size_t bi = 0;
+                            while (v < send && *v != ')' && *v != '"' && *v != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *v++;
+                            burl[bi] = 0;
+                            if (!burl[0]) continue;
+                            if (strncasecmp(burl, "javascript:", 11) == 0) continue;
+                            if (strncasecmp(burl, "data:", 5) == 0 && strncasecmp(burl, "data:image/", 11) != 0) continue;
+                            char resolved[PATH_BUF];
+                            if (strncasecmp(burl, "data:", 5) == 0) snprintf(resolved, sizeof(resolved), "%s", burl);
+                            else resolve_url(url, burl, resolved, sizeof(resolved));
+                            if (!img_url_is_furniture(resolved))
+                                fprintf(out, "MEDIA|I|%s|\n", resolved);
+                        }
+                    }
+                }
                 p = close ? close + adv : p + strlen(p);
                 continue;
             }

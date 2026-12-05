@@ -325,6 +325,31 @@ else
   fi
 fi
 
+# ---- IMG5 stylesheet background-image (local) -------------------------
+note "== IMG5 stylesheet background-image =="
+cat > "$WORK/page7.html" <<HTML
+<html><head><title>Img5</title>
+<style>.hero{background-image:url('file://$WORK/pix.png');width:64px;height:64px}</style>
+</head><body><div class="hero">hero</div></body></html>
+HTML
+printf 'go:file://%s\n' "$WORK/page7.html" > "$REQ"
+ok=0
+for _ in $(seq 1 80); do
+  if grep -q "^URL|file://$WORK/page7.html$" "$PF" 2>/dev/null \
+     && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok=1; break; fi
+  sleep 0.5
+done
+if [ "$ok" != "1" ]; then
+  fail "IMG5 page did not become ready"
+else
+  grep '^IMG|' "$PF" || true
+  if grep -q '^IMG|.*/#.desktop/nb_sprites/m[0-9][0-9]*|' "$PF" 2>/dev/null; then
+    note "PASS: stylesheet background-image produced sprite IMG row"
+  else
+    fail "stylesheet background-image missing sprite IMG row"
+  fi
+fi
+
 if [ "$FAIL" -eq 0 ]; then
   echo "nb_img_local_test.sh PASS"
   exit 0
