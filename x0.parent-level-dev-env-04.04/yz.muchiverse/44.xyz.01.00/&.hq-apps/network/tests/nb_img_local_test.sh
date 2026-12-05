@@ -428,6 +428,28 @@ else
   else
     fail "external stylesheet background-image missing sprite IMG row"
   fi
+  # http-linked stylesheet variant (reuses local server)
+  if [ -n "${PORT:-}" ]; then
+    cat > "$WORK/style6b.css" <<CSS
+.hero2b{background-image:url('/pix2.png');width:64px;height:64px}
+CSS
+    cat > "$WORK/page10b.html" <<HTML
+<html><head><title>Img6b</title>
+<link rel="stylesheet" href="http://127.0.0.1:${PORT}/style6b.css">
+</head><body><div class="hero2b">hero2b</div></body></html>
+HTML
+    printf 'go:http://127.0.0.1:%s/page10b.html\n' "$PORT" > "$REQ"
+    ok2=0
+    for _ in $(seq 1 80); do
+      if grep -q "^URL|http://127.0.0.1:${PORT}/page10b.html$" "$PF" 2>/dev/null && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok2=1; break; fi
+      sleep 0.5
+    done
+    if [ "$ok2" = "1" ] && grep -q '^IMG|.*/#.desktop/nb_sprites/m[0-9][0-9]*|' "$PF" 2>/dev/null; then
+      note "PASS: http-linked stylesheet background-image produced sprite IMG row"
+    else
+      fail "http-linked stylesheet background-image missing sprite IMG row"
+    fi
+  fi
 fi
 
 if [ "$FAIL" -eq 0 ]; then
