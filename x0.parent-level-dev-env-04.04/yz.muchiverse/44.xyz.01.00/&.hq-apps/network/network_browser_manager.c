@@ -2067,24 +2067,38 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
     mkdir_p_local(out_dir);
     char raw[PATH_BUF];
     snprintf(raw, sizeof(raw), "%s/raw.bin", out_dir);
-    char cfg[PATH_BUF];
-    snprintf(cfg, sizeof(cfg), "%s/curl.url.cfg", out_dir);
-    FILE *uf = fopen(cfg, "w");
-    if (!uf) return 0;
-    fprintf(uf, "url = \"");
-    for (const char *u = abs_url; *u; u++) {
-        if (*u == '"' || *u == '\\') fputc('\\', uf);
-        fputc(*u, uf);
-    }
-    fprintf(uf, "\"\n");
-    fclose(uf);
-    char cmd[PATH_BUF * 2];
-    snprintf(cmd, sizeof(cmd),
-        "curl -sL --max-time 8 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' -o '%s' -K '%s'",
-        raw, cfg);
-    if (system(cmd) != 0) return 0;
     struct stat st;
+    /* Local file:// (or plain local path) images: copy directly, no curl. */
+    const char *local = abs_url;
+    if (strncmp(local, "file://", 7) == 0) local += 7;
+    if (local[0] == '/') {
+        FILE *in = fopen(local, "rb");
+        if (!in) return 0;
+        FILE *out = fopen(raw, "wb");
+        if (!out) { fclose(in); return 0; }
+        char buf[8192]; size_t n;
+        while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
+        fclose(in); fclose(out);
+    } else {
+        char cfg[PATH_BUF];
+        snprintf(cfg, sizeof(cfg), "%s/curl.url.cfg", out_dir);
+        FILE *uf = fopen(cfg, "w");
+        if (!uf) return 0;
+        fprintf(uf, "url = \"");
+        for (const char *u = abs_url; *u; u++) {
+            if (*u == '"' || *u == '\\') fputc('\\', uf);
+            fputc(*u, uf);
+        }
+        fprintf(uf, "\"\n");
+        fclose(uf);
+        char cmd[PATH_BUF * 2];
+        snprintf(cmd, sizeof(cmd),
+            "curl -sL --max-time 8 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' -o '%s' -K '%s'",
+            raw, cfg);
+        if (system(cmd) != 0) return 0;
+    }
     if (stat(raw, &st) != 0 || st.st_size < 32) return 0;
+    char cmd[PATH_BUF * 2];
     snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s'", g_media_op_path, raw, out_dir);
     if (system(cmd) != 0) return 0;
     char csv[PATH_BUF];

@@ -86,7 +86,10 @@ static void dom_walk_render(const NbNode *n, int *titled, SB *b, int no_text) {
                 snprintf(imgbuf, sizeof(imgbuf), "%s|%s", srcbuf, altbuf);
             }
             rw_sel(b, n);
-            rw_row(b, "IMG", imgbuf);
+            /* Emit raw: rw_row() maps '|' to space, which would destroy IMG
+             * field separators the manager parses (src|alt / src|w|h|path|alt). */
+            for (char *q = imgbuf; *q; q++) { if (*q == '\n' || *q == '\r') *q = ' '; }
+            if (b->len < RENDER_MAX) { sb_put(b, "IMG|"); sb_put(b, imgbuf); sb_put(b, "\n"); }
             caption_used = 1;
         }
     }
