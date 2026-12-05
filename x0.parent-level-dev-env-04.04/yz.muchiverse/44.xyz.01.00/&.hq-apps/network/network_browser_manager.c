@@ -1473,7 +1473,11 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                     memcpy(src, v, n); src[n] = 0;
                     html_decode_entities(src);
                 }
-                const char *po = strcasestr_local(p, "poster=");
+                const char *po = NULL;
+                for (const char *a = p; a + 7 < tag_end; a++) {
+                    if (strncasecmp(a, "poster=", 7) == 0 && (a == p || isspace((unsigned char)a[-1]) || a[-1]=='"' || a[-1]==''')) { po = a; break; }
+                    if (strncasecmp(a, "data-poster=", 12) == 0) { po = a + 5; break; }
+                }
                 if (po && po < tag_end) {
                     const char *v = po + 7;
                     char q = 0;
@@ -1493,7 +1497,13 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                     const char *src_tag = strcasestr_local(scan, "<source");
                     if (src_tag && src_tag < scan_end) {
                         const char *se = strchr(src_tag, '>');
-                        const char *sv = se ? strcasestr_local(src_tag, "src=") : NULL;
+                        const char *sv = NULL;
+                        if (se) {
+                            for (const char *a = src_tag; a + 4 < se; a++) {
+                                if (strncasecmp(a, "src=", 4) == 0 && (a == src_tag || isspace((unsigned char)a[-1]) || a[-1] == '"' || a[-1] == ''' || a[-1] == '<')) { sv = a; break; }
+                                if (strncasecmp(a, "data-src=", 9) == 0) { sv = a + 5; break; } /* points to src= within data-src= */
+                            }
+                        }
                         if (sv && se && sv < se) {
                             const char *v = sv + 4;
                             char q = 0;
