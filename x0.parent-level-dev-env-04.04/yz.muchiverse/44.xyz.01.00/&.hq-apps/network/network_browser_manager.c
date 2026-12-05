@@ -8232,6 +8232,56 @@ int main(int argc, char **argv) {
             worker_quit();
             break;
         }
+        /* Browser-owned visual parity: refresh chrome screenshot periodically so
+         * the injected page image stays live (static snapshot -> periodic). */
+        {
+            static time_t last_shot_t = 0;
+            time_t now = time(NULL);
+            if (g_browser_worker && g_browser_worker_loaded_url[0] && g_worker_pid > 0 && g_worker_fd >= 0 && (now - last_shot_t) >= 10) {
+                last_shot_t = now;
+                const char *shot = "/tmp/nb_chrome_shot.png";
+                char shotcmd[512];
+                snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shot);
+                if (worker_send(shotcmd, strlen(shotcmd))) {
+                    char sresp[1024];
+                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) && strncmp(sresp, "STATUS ok", 9) == 0) {
+                        /* Refresh the sprite copy used by UI (page.state points at sprite). */
+                        FILE *pf = fopen(g_page_state_path, "r");
+                        if (pf) {
+                            char line[4096];
+                            while (fgets(line, sizeof(line), pf)) {
+                                if (strstr(line, "|browser-render")) {
+                                    char sprite[PATH_BUF] = {0};
+                                    /* IMG|<sprite>|browser-render */
+                                    const char *a = strchr(line, '|');
+                                    if (a) {
+                                        a++;
+                                        const char *b = strchr(a, '|');
+                                        if (b) {
+                                            size_t n = (size_t)(b - a);
+                                            if (n < sizeof(sprite)) { memcpy(sprite, a, n); sprite[n] = 0; }
+                                        }
+                                    }
+                                    if (sprite[0]) {
+                                        FILE *in = fopen(shot, "rb");
+                                        FILE *out = fopen(sprite, "wb");
+                                        if (in && out) {
+                                            char buf[8192]; size_t nr;
+                                            while ((nr = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, nr, out);
+                                        }
+                                        if (in) fclose(in);
+                                        if (out) fclose(out);
+                                    }
+                                    break;
+                                }
+                            }
+                            fclose(pf);
+                        }
+                        write_chtpm_projection();
+                    }
+                }
+            }
+        }
         video_reap();
         worker_reap_unexpected();
         usleep(300000);
