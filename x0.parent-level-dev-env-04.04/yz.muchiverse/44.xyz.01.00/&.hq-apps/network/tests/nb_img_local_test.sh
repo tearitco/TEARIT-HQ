@@ -297,6 +297,34 @@ else
   fi
 fi
 
+# ---- IMG4 CSS background-image (local) -------------------------------
+note "== IMG4 css background-image =="
+cat > "$WORK/page6.html" <<HTML
+<html><head><title>Img4</title></head>
+<body>
+<p>b1</p>
+<div style="width:64px;height:64px;background-image:url('file://$WORK/pix.png')">bgdiv</div>
+<p>b2</p>
+</body></html>
+HTML
+printf 'go:file://%s\n' "$WORK/page6.html" > "$REQ"
+ok=0
+for _ in $(seq 1 80); do
+  if grep -q "^URL|file://$WORK/page6.html$" "$PF" 2>/dev/null \
+     && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok=1; break; fi
+  sleep 0.5
+done
+if [ "$ok" != "1" ]; then
+  fail "IMG4 page did not become ready"
+else
+  grep '^IMG|' "$PF" || true
+  if grep -q '^IMG|.*/#.desktop/nb_sprites/m[0-9][0-9]*|' "$PF" 2>/dev/null; then
+    note "PASS: css background-image produced sprite IMG row"
+  else
+    fail "css background-image missing sprite IMG row"
+  fi
+fi
+
 if [ "$FAIL" -eq 0 ]; then
   echo "nb_img_local_test.sh PASS"
   exit 0

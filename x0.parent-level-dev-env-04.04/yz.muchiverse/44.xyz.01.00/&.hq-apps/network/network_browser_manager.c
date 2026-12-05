@@ -1313,6 +1313,40 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                 p = tend ? tend + 11 : tag_end + 1;
                 continue;
             }
+            /* inline CSS background-image:url(...) on any element */
+            {
+                const char *tag_end_bg = strchr(p, '>');
+                if (tag_end_bg) {
+                    const char *skv = strcasestr_local(p, "style=");
+                    if (skv && skv < tag_end_bg) {
+                        const char *sv = skv + 6; char sq = 0;
+                        if (*sv == '"' || *sv == '\'') { sq = *sv; sv++; }
+                        const char *send = sv;
+                        if (sq) { while (*send && *send != sq && *send != '>') send++; }
+                        else { while (*send && !isspace((unsigned char)*send) && *send != '>') send++; }
+                        char stxt[1024] = ""; size_t sn = (size_t)(send - sv); if (sn >= sizeof(stxt)) sn = sizeof(stxt)-1;
+                        memcpy(stxt, sv, sn); stxt[sn] = 0;
+                        html_decode_entities(stxt);
+                        char *u = strcasestr_local(stxt, "background");
+                        if (u) u = strcasestr_local(u, "url(");
+                        if (u) {
+                            u += 4;
+                            while (*u == ' ' || *u == '\t' || *u == '"' || *u == '\'') u++;
+                            char burl[PATH_BUF] = ""; size_t bi = 0;
+                            while (*u && *u != ')' && *u != '"' && *u != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *u++;
+                            burl[bi] = 0;
+                            if (burl[0] && strncasecmp(burl, "javascript:", 11) != 0 &&
+                                (strncasecmp(burl, "data:", 5) != 0 || strncasecmp(burl, "data:image/", 11) == 0)) {
+                                char resolved[PATH_BUF];
+                                if (strncasecmp(burl, "data:", 5) == 0) snprintf(resolved, sizeof(resolved), "%s", burl);
+                                else resolve_url(url, burl, resolved, sizeof(resolved));
+                                if (!img_url_is_furniture(resolved))
+                                    fprintf(out, "MEDIA|I|%s|\n", resolved);
+                            }
+                        }
+                    }
+                }
+            }
             if (strncasecmp(p, "<img", 4) == 0) {
                 FLUSH_LINE();
                 const char *tag_end = strchr(p, '>');
