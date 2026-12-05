@@ -326,6 +326,15 @@ async function doEval(code){
     sendStatus('ok');
   }catch(e){ clog('DBG|EVAL.err|'+String(e&&e.stack||e)); sendStatus('err'); }
 }
+async function doShot(arg){
+  if(!page){ sendStatus('err no page'); return; }
+  const out = String(arg||'').trim() || '/tmp/nb_chrome_shot.png';
+  try{
+    await page.screenshot({path: out, fullPage: false});
+    clog('DBG|SHOT.ok|'+out);
+    sendStatus('ok '+out);
+  }catch(e){ clog('DBG|SHOT.err|'+String(e&&e.stack||e)); sendStatus('err'); }
+}
 async function doQuit(){
   try{ sendStatus('ok'); }catch(_e){}
   try{ if(page) await page.close(); }catch(_e){} page=null;
@@ -528,6 +537,8 @@ async function handleFrame(frame){
     sendStatus('ok');
   } else if(frame.startsWith('EVAL\n')){
     await doEval(frame.slice(5));
+  } else if(frame.startsWith('SHOT\n')){
+    await doShot(frame.slice(5));
   } else if(frame.trim()==='QUIT'){
     await doQuit();
   } else if(frame.startsWith('TICK')){
