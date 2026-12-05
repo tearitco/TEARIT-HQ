@@ -5317,6 +5317,18 @@ static void do_fetch(const char *url_in, int record_history) {
                     if (wl > 0 && wl < sizeof(url)) { memcpy(url, wu, wl); url[wl] = 0; }
                 }
             }
+            if (g_browser_worker) {
+                const char *shot = "/tmp/nb_chrome_shot.png";
+                char shotcmd[512];
+                snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shot);
+                if (worker_send(shotcmd, strlen(shotcmd))) {
+                    char sresp[1024];
+                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) && strncmp(sresp, "STATUS ok", 9) == 0) {
+                        FILE *pf = fopen(g_page_state_path, "a");
+                        if (pf) { fprintf(pf, "MEDIA|I|file://%s|browser-render\n", shot); fclose(pf); }
+                    }
+                }
+            }
             collect_page_media(NULL, url);
             video_start_if_page_has_video();
             snprintf(g_browser_worker_loaded_url, sizeof(g_browser_worker_loaded_url), "%s", url);
