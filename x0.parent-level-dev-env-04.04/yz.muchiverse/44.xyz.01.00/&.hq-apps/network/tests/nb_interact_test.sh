@@ -63,20 +63,26 @@ if [ -z "$N" ]; then echo "SKIP: search field not visible"; else
 fi
 
 echo "== 2. clipboard round trip (copy row, paste into field)"
+CLIPGET=""
 if command -v /tmp/clipget >/dev/null 2>&1; then
+  CLIPGET="/tmp/clipget"
+elif [ -f "$HERE/xclipget.py" ] && command -v python3 >/dev/null 2>&1; then
+  CLIPGET="python3 $HERE/xclipget.py"
+fi
+if [ -n "$CLIPGET" ]; then
   send '27'; sleep 1; dump
   N="$(nav_for 'Example Domain')"
   if [ -z "$N" ]; then echo "SKIP: bookmark row not visible"
   else
     send '27'; digits "$N"; send '13'; sleep 1
     send '3'; sleep 2
-    if /tmp/clipget 2>/dev/null | grep -q "Example Domain"; then
+    if $CLIPGET 2>/dev/null | grep -q "Example Domain"; then
       echo "PASS: copy out"
     else
       echo "FAIL: copy out"; FAIL=1
     fi
   fi
 else
-  echo "SKIP: /tmp/clipget missing (build from house X11 headers to enable)"
+  echo "SKIP: clipget missing (build /tmp/clipget or provide tests/xclipget.py + python3)"
 fi
 exit $FAIL
