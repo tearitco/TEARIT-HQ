@@ -160,6 +160,56 @@ if [ -n "$PORT" ]; then
   fi
 fi
 
+# ---- multi + data: + broken image (local) ----------------------------
+note "== IMG2 multi/data/broken =="
+cp "$WORK/pix.png" "$WORK/pix3.png"
+# data URL from the existing png
+DATAURL="data:image/png;base64,$(base64 < "$WORK/pix.png" | tr -d '\n')"
+cat > "$WORK/page3.html" <<HTML
+<html><head><title>Img2</title></head>
+<body>
+<p>m1</p><img src="file://$WORK/pix.png" alt="one">
+<p>m2</p><img src="file://$WORK/pix3.png" alt="two">
+<p>m3</p><img src="$DATAURL" alt="dataimg">
+<p>m4</p><img src="file://$WORK/nope-missing.png" alt="broken">
+<p>m5</p>
+</body></html>
+HTML
+printf 'go:file://%s\n' "$WORK/page3.html" > "$REQ"
+ok=0
+for _ in $(seq 1 80); do
+  if grep -q "^URL|file://$WORK/page3.html$" "$PF" 2>/dev/null \
+     && grep -q "status=Status: ready" "$UI" 2>/dev/null; then ok=1; break; fi
+  sleep 0.5
+done
+if [ "$ok" != "1" ]; then
+  fail "IMG2 page did not become ready"
+else
+  grep '^IMG|' "$PF" || true
+  NIMG=$(grep -c '^IMG|.*/#.desktop/nb_sprites/m[0-9][0-9]*|' "$PF" 2>/dev/null || echo 0)
+  if [ "$NIMG" -ge 3 ]; then
+    note "PASS: multiple/data images sprite-backed ($NIMG rows)"
+  else
+    fail "expected >=3 sprite-backed IMG rows, got $NIMG"
+  fi
+  if grep -q 'one' "$PF" && grep -q 'two' "$PF"; then
+    note "PASS: multiple image alts present"
+  else
+    fail "missing image alts for multiple images"
+  fi
+  if grep -q 'dataimg' "$PF"; then
+    note "PASS: data: image alt present"
+  else
+    fail "data: image alt missing"
+  fi
+  # broken image should still produce a row/placeholder (manager writes placeholder sprite)
+  if grep -q 'broken' "$PF"; then
+    note "PASS: broken image alt/row present (placeholder path)"
+  else
+    fail "broken image missing (no placeholder row)"
+  fi
+fi
+
 if [ "$FAIL" -eq 0 ]; then
   echo "nb_img_local_test.sh PASS"
   exit 0

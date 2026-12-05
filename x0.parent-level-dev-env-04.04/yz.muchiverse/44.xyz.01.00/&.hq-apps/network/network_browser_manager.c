@@ -1345,9 +1345,13 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                     memcpy(alt, v, n); alt[n] = 0;
                     html_decode_entities(alt); collapse_ws(alt);
                 }
-                if (src[0] && strncasecmp(src, "data:", 5) != 0 && strncasecmp(src, "javascript:", 11) != 0) {
+                if (src[0] && strncasecmp(src, "javascript:", 11) != 0 &&
+                    (strncasecmp(src, "data:", 5) != 0 || strncasecmp(src, "data:image/", 11) == 0)) {
                     char resolved[PATH_BUF];
-                    resolve_url(url, src, resolved, sizeof(resolved));
+                    if (strncasecmp(src, "data:", 5) == 0)
+                        snprintf(resolved, sizeof(resolved), "%s", src);
+                    else
+                        resolve_url(url, src, resolved, sizeof(resolved));
                     /* Milestone 2 (2026-10-07): see img_url_is_furniture. */
                     if (!img_url_is_furniture(resolved))
                         fprintf(out, "MEDIA|I|%s|%s\n", resolved, alt);
@@ -2038,7 +2042,11 @@ static int html_attr(const char *tag, const char *tag_end, const char *name, cha
 
 static int media_skip_url(const char *u) {
     if (!u || !u[0]) return 1;
-    if (strncasecmp(u, "data:", 5) == 0) return 1;
+    if (strncasecmp(u, "data:", 5) == 0) {
+        /* allow real inline images; skip other data: payloads */
+        if (strncasecmp(u, "data:image/", 11) == 0) return 0;
+        return 1;
+    }
     if (strncasecmp(u, "javascript:", 11) == 0) return 1;
     if (strncasecmp(u, "blob:", 5) == 0) return 1;
     if (strcasestr_local(u, "1x1") || strcasestr_local(u, "pixel") ||
@@ -2079,6 +2087,36 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
         char buf[8192]; size_t n;
         while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
         fclose(in); fclose(out);
+    } else if (strncmp(abs_url, "data:image/", 11) == 0) {
+        const char *comma = strchr(abs_url, ',');
+        if (!comma) return 0;
+        if (strstr(abs_url, ";base64,")) {
+            char b64[PATH_BUF];
+            snprintf(b64, sizeof(b64), "%s/b64.txt", out_dir);
+            FILE *bf = fopen(b64, "wb");
+            if (!bf) return 0;
+            fputs(comma + 1, bf);
+            fclose(bf);
+            char cmd[PATH_BUF * 2];
+            snprintf(cmd, sizeof(cmd), "base64 -d '%s' > '%s' 2>/dev/null", b64, raw);
+            if (system(cmd) != 0) { /* try openssl */
+                snprintf(cmd, sizeof(cmd), "openssl base64 -d -in '%s' -out '%s' 2>/dev/null", b64, raw);
+                if (system(cmd) != 0) return 0;
+            }
+            unlink(b64);
+        } else {
+            /* non-base64 data: URL (URL-encoded) - write as-is, best effort */
+            FILE *out = fopen(raw, "wb");
+            if (!out) return 0;
+            for (const char *p = comma + 1; *p; p++) {
+                if (*p == '%' && p[1] && p[2]) {
+                    char hex[3] = {p[1], p[2], 0};
+                    fputc((int)strtol(hex, NULL, 16), out);
+                    p += 2;
+                } else fputc(*p, out);
+            }
+            fclose(out);
+        }
     } else {
         char cfg[PATH_BUF];
         snprintf(cfg, sizeof(cfg), "%s/curl.url.cfg", out_dir);
