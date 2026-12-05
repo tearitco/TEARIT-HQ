@@ -182,3 +182,45 @@ Anything beyond that is Chrome-replacement work and must be tracked against R1-R
 - 2026-12-04 live probe (scratch manager, explicit user request): `https://www.youtube.com/watch?v=jNQXAC9IVRw` loaded ready; page.state/UI showed title `Me at the zoo`, main `VIDEO` row + sprite + ffplay action, and related thumbnail `IMG` sprite rows (`m1`..`m23`), plus metadata/text. This proves fetch/parse/projection, **not** visual in-window parity.
 - 2026-12-04 live NB window frame dump (pid 583098, running browser): window renders as structured text/list projection (controls + extracted rows + console), not regular-browser visual layout/pixels. This confirms the gap: "same as regular browser in window" is unmet. Visual PNG proof: `/tmp/entity-menu-frame.png` (copy `/tmp/nb_window.png`, captured 2026-12-04).
 - Next proof required for YouTube: rendered NB window screenshot/frame dump showing the watch page content visibly (video/thumbnail/text layout) comparable to a regular browser for the supported subset.
+
+## 9. Progress (2026-12-05, opencode)
+
+### A. Browser-owned chrome screenshot path (toward visual parity)
+
+- Added `SHOT` command to `ops/nb_js_worker_chrome.mjs` (Puppeteer `page.screenshot`) and manager wiring to request `SHOT` after a browser-owned chrome load succeeds.
+- Fixed a blocking bug: live LOAD branch emitted `RENDER` then waited on post-render `title()`/cookies work, so manager never received `STATUS` (and SHOT never ran). Fix: send `STATUS ok` immediately after `emitRender()`, then do title fetch with a short timeout (`10058ad06`).
+- `network_browser_manager.c`: retry `poll/read` on `EINTR` in `worker_recv_line_to()` (`10058ad06`).
+- On browser-owned chrome load, manager injects screenshot as **top `IMG` row** in RENDER rows (after URL/TITLE) so it is main page content, not just a media thumbnail (`e2a325ddf`).
+- Periodic refresh: every ~10s in browser-worker mode, re-SHOT, copy updated PNG over the existing browser-render sprite, and refresh projection (`99a9fa628`).
+
+Evidence (controlled scratch, not live desktop):
+- `NB_JS_WORKER=.../nb_js_worker_chrome.+x`, local page `http://127.0.0.1:18765/shot2.html` => `[browser-worker] ok ...`, RENDER+STATUS+SHOT STATUS observed, `/tmp/nb_chrome_shot.png` created.
+- `page.state` top rows: `URL|...shot2.html` then `IMG|.../nb_sprites/m0|browser-render` before TEXT rows.
+- In-window PNG proof: scratch renderer dumped `/tmp/entity-menu-frame.png` (76963 bytes, 2026-12-05), copied to `/tmp/nb_window_browser_render.png`, showing the injected browser-render screenshot as main NB page content. Dump triggered via existing renderer relay code `206` (`KEY_PRESSED: 206`); scratch house needed `&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x` present.
+
+Gap (real goal still unmet): this is a chrome-rendered screenshot injected/refreshed as NB content (visual snapshot). It is not a native interactive DOM/layout engine inside NB, and not yet proven on YouTube in-window.
+
+### B. Video pipeline proof
+
+- `ffmpeg` installed (user-authorized sudo) so NB video ops can run.
+- Test video created with ffmpeg (`/tmp/test.mp4`, 2s, red/blue, 8fps). `nb_video_player` extracted frames (`frame_0001.png`..`frame_0018.png`) and wrote `current_frame.png`/`video.playback`.
+- `nb_media_to_sprite` converted extracted frame to sprite; `nb_video_pump` updated sprite from `current_frame.png`.
+- Local `<video ... poster=...>` parse/render proof (scratch manager, normal path): `page.state` contained `VIDEO|.../nb_sprites/m0|file:///tmp/nope.mp4|video`.
+- Not proven: real in-window playback/frame advance (renderer dump unstable in scratch video attempt; no live-window video capture).
+
+### C. Commits (this session)
+
+- `9b709bb75` nb: raise browser worker LOAD wall timeout to 45s
+- `10058ad06` nb: fix chrome SHOT path hanging after RENDER
+- `e2a325ddf` nb: show chrome screenshot as top page image
+- `99a9fa628` nb: periodically refresh browser-owned chrome screenshot
+
+Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`, `e7939a7e4`, `17c27c26e`, `29c4fcc72`, `8ed85a9d6`, `4f817fed9`, `2dc8f53ad`, `9a9d28810`, `328df88f4`, `9f74cc89f`, `159fa81fa`, `b6b5d6fb2`, `bc63510f8`, `6fea52992`, `7646e633e`, `5ccf8b46e`, `ccafd2c5e`, `08dcae048`, `9e7c64fb3`, `fc451a53d` (see git log).
+
+### D. Next slices
+
+1. Prove chrome-shot in-window on a real target (YouTube watch page) with captured NB window PNG and compare to regular browser.
+2. Make shot view live/useful (refresh only when tab active; avoid stale `/tmp/nb_chrome_shot.png` collisions across tabs; consider per-tab shot path).
+3. Add a harness case for chrome SHOT protocol (framed SHOT -> STATUS ok + file exists) with a local fixture; keep it opt-in (needs node/puppeteer/chrome).
+4. Video: in-window playback proof with real ffmpeg fixture and pump/player running; confirm no orphan processes and bounded temp files.
+5. Continue W2/W4 for real-page parity (layout/JS gaps) once visual proof path is stable.
