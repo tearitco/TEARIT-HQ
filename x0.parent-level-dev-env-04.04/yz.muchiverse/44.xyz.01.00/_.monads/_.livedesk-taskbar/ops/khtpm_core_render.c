@@ -8528,6 +8528,13 @@ static int layout_dock_bar(Elem *page) {
                 }
             }
         }
+        /* FLEX WIDTH (2026-12-06, owner: the bottom bar "doesn't need to be that long if not occupied ... flex till it goes to the +- limit"): when every cell fits ONE row, the window ends at the last cell plus the pager margin (the +- limit) instead of the full screen width. More cells than one row = the old full width and wrapping. g_win_w is rebuilt from the screen every pass, so the bar grows back by itself. */
+        if (row_elem && g_dock_packed_rows == 1 && n_pack > 0) {
+            int k, right = 0, fit;
+            for (k = 0; k < row_elem->n_children; k++) { Elem *t = row_elem->children[k]; if (strcmp(t->tag, "item") == 0 && t->w > 0 && t->x + t->w > right) right = t->x + t->w; }
+            fit = right + DOCK_PAGER_W + 8;
+            if (fit >= 80 && fit < g_win_w) g_win_w = fit;
+        }
         y = g_dock_visible_rows * DOCK_BAR_H;
         dock_place_pager(g_win_w, 0);
         for (i = 0; i < page->n_children; i++) {
@@ -24000,7 +24007,11 @@ static void kh_ensure_dock_peer_window(void) {
          * XGetWindowAttributes call here is safe: it returns 0
          * (failure) and the already-installed non-fatal handler logs
          * and continues instead of aborting. */
-        if (XGetWindowAttributes(dpy, g_dock_peer_win, &wa)) return; /* still real and alive - nothing to do */
+        if (XGetWindowAttributes(dpy, g_dock_peer_win, &wa)) {
+            /* the flex width (layout_dock_bar) changes the peer's width: follow it */
+            if (g_dock_peer_w > 0 && wa.width != g_dock_peer_w) XResizeWindow(dpy, g_dock_peer_win, (unsigned)g_dock_peer_w, (unsigned)(g_dock_peer_h > 0 ? g_dock_peer_h : wa.height));
+            return; /* still real and alive */
+        }
         /* Window id is stale/invalid - fall through and rebuild for
          * real, same as "never created" below. */
         g_dock_peer_win = 0;
