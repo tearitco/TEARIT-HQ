@@ -1,0 +1,32 @@
+# newgame.pdl - the NEW-GAME SETUP SPACE of rmmc (decision D217, 2026-12-06). CONFIG: hand-written, never written by the game, declared in state.pdl.
+# READ BY: nothing yet. The space exists first (owner 2026-12-06: "build the space for it immediately"); a later newgame_op turns these rows into the first
+# ledger rows of a new game, and the start menu will edit them as ledger rows (never by rewriting this file). Plan: 16.game/RMMC-SURVIVAL-FAMILY-PLAN-ASA-AVA-EDEN-2026-12-06.md
+# Rows (pipe-separated, field 0 is the tag):
+#   SETUP  | key | value                       the choices the start menu will offer
+#   PLACE  | id | name | lat | lon | status    a named start place; lat and lon are degrees on the Earth map ("-" = UNSET, the owner names it)
+#   FAMILY | key | value                       the family rules (faith, control)
+#   ANIMAL | id | count | biome | status        the world seed; the list is OPEN: add rows later
+#   PHASE  | n | name | status                  the order of the plan, status PLAN | BUILT
+SECTION | KEY | VALUE
+SETUP  | character         | asa
+SETUP  | character_choice  | off
+SETUP  | map               | earth
+SETUP  | start_place       | eden_egypt   # the Egyptian start (the Nile as the Gihon); eden_euphrates is the other anchor, see PLACE
+PLACE  | eden_egypt | Nile delta head, north of Cairo, low land (the Nile = the Gihon of Genesis 2 in Josephus, Antiquities 1.1.3: a reading, not proof) | 30.46 | 31.00 | MEASURED: ETOPO5 elevation 13 m, 5 arc-minute cell, 2026-12-06; the cells south of it are desert plateau (100 to 580 m)
+PLACE  | eden_euphrates | Tigris and Euphrates confluence, al-Qurnah, Iraq (the two Genesis 2 rivers whose identity is not disputed) | 31.00 | 47.45 | MEASURED: ETOPO5 elevation 3 m, alluvial plain of 2 to 8 m over a 1 degree window; the identification is a gazetteer fact (about 31 N, 47.4 E), the Garden itself is NOT located by science
+FAMILY | possess_min_faith | 70   # percent; at least 70 may be possessed (owner: "+70%"; at least or more than is for the owner to confirm)
+FAMILY | control           | taskboard_or_possession
+FAMILY | pair_first        | asa+ava
+# FAITH: how much faith an entity has that the xelector (the spirit, the player) CAN possess it, in percent (owner 2026-12-06). A new stat: no code has it yet. A kind starts at the value below; a child will inherit by a rule not written yet. 99 is a DEBUGGING value (so the first bodies can be possessed at once).
+FAITH  | kind | asa      | 99 | debug start
+FAITH  | kind | ava      | 99 | debug start
+FAITH  | kind | terumon  | 99 | debug start (the house creature family, e.g. terumon_001_ember in rpg-space/party.pdl)
+ANIMAL | cow     | 4 | grass | suggested
+ANIMAL | pig     | 4 | grass | suggested
+ANIMAL | sheep   | 4 | grass | suggested
+ANIMAL | chicken | 6 | grass | suggested
+PHASE  | 1 | asa survival loop (hunger, eat, bed, craft) and the human tutorial | PLAN
+PHASE  | 2 | ava joins: trade and mate; taskboard or possession | PLAN
+PHASE  | 3 | the player chooses asa or ava first | PLAN
+PHASE  | 4 | children and descendants: taskboard, possession at faith 70 or more | PLAN
+PHASE  | 5 | more animals, more start places, the custom setup menu | PLAN

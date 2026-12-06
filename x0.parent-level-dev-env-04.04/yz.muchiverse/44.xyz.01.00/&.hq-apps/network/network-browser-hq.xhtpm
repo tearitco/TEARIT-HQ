@@ -18,15 +18,17 @@
   <module src="&.hq-apps/network/+x/network_browser_manager.+x" id="ui"/>
   <page name="main" class="nb-cols">
 
-    <sidebar>
-      <text label="Bookmarks" class="block-title"/>
+    <sidebar class="${nb_left_cls}">
+      <!-- 2026-12-06 (owner: minimize the left and right sidebars, like rpg-edit): _ closes the column to a narrow strip, [+] opens it; the choice is a preference (network_browser_sides.txt) and a closed side projects no rows -->
+      <item id="nb-left-min" class="nb-min" label="_" show="${nb_left_open}" action="${act_side_left}"/>
+      <text label="Bookmarks" class="block-title" show="${nb_left_open}"/>
       <scrolllist>
         <repeat count="${n_bm}" bind="bm">
           <item id="bm${bm.#}" class="nb-side" label="${bm.label}" action="${bm.action}"/>
         </repeat>
         <text label="No bookmarks yet" class="quiet" show="${no_bm}"/>
       </scrolllist>
-      <text label="History" class="block-title"/>
+      <text label="History" class="block-title" show="${nb_left_open}"/>
       <!-- 2026-09-11, direct live report ("history nav buttons were
            supposed to delete on backspace, and have delete all") -
            backspace_action is the same real, generic per-item delete
@@ -169,8 +171,9 @@
          capture, rendered from the tail of network_browser_console.txt.
          Type e.g. "eval:1+1" or "eval:document.title" in the address bar;
          results/errors stream into the rows below. -->
-    <panel class="nb-console">
-      <text label="Console" class="block-title"/>
+    <panel class="nb-console" show="${nb_right_open}">
+      <item id="nb-right-min" class="nb-min" label="_" show="${nb_right_open}" action="${act_side_right}"/>
+      <text label="Console" class="block-title" show="${nb_right_open}"/>
       <text label="Try: eval:1 + 1" class="quiet" show="${no_console}"/>
       <scrolllist class="from-top">
         <repeat count="${n_console}" bind="con">
@@ -178,6 +181,12 @@
         </repeat>
       </scrolllist>
     </panel>
+
+    <!-- a minimized side is GONE from the window and comes back from this bottom bar (owner 2026-12-06: it becomes an entity there, no side strip) -->
+    <footer id="nb-statusbar" class="nb-footer" show="${nb_any_closed}">
+      <item id="nb-fb-left" class="nb-ft" label="Bookmarks + History" show="${nb_left_closed}" action="${act_side_left}"/>
+      <item id="nb-fb-right" class="nb-ft" label="Console" show="${nb_right_closed}" action="${act_side_right}"/>
+    </footer>
 
   </page>
 </window>

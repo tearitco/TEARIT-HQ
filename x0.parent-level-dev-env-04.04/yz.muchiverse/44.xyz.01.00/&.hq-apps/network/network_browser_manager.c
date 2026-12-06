@@ -1649,6 +1649,34 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
 
 static void write_chtpm_projection(void);
 static void write_ui_projection(void);
+/* Sidebar minimize (2026-12-06): which side columns are open, a PREFERENCE (never game state) in #.desktop/network_browser_sides.txt as left=0|1 and right=0|1.
+ * Missing file or key = open. g_side_l / g_side_r are set at the top of every projection; a closed side projects zero rows (the page keeps the column as a narrow strip). */
+static int g_side_l = 1, g_side_r = 1;
+static void sides_read(int *l, int *r) {
+    char path[PATH_BUF], line[128];
+    *l = 1; *r = 1;
+    snprintf(path, sizeof(path), "%s/#.desktop/network_browser_sides.txt", g_house);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (fgets(line, sizeof(line), f)) {
+        if (!strncmp(line, "left=", 5)) *l = atoi(line + 5) != 0;
+        else if (!strncmp(line, "right=", 6)) *r = atoi(line + 6) != 0;
+    }
+    fclose(f);
+}
+static void sides_toggle(const char *which) {
+    char path[PATH_BUF], tmp[PATH_BUF + 8];
+    int l, r;
+    sides_read(&l, &r);
+    if (!strcmp(which, "left")) l = !l; else if (!strcmp(which, "right")) r = !r; else return;
+    snprintf(path, sizeof(path), "%s/#.desktop/network_browser_sides.txt", g_house);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    FILE *f = fopen(tmp, "w");
+    if (!f) return;
+    fprintf(f, "left=%d\nright=%d\n", l, r);
+    if (fclose(f) == 0) rename(tmp, path);
+}
+
 static void load_page_title(char *out, size_t outsz);
 static void do_fetch(const char *url_in, int record_history);
 
@@ -5985,6 +6013,9 @@ static void handle_request(void) {
         } else publish_status("error: no forward");
     } else if (request_line_is_stop(line)) {
         publish_status("stopped");
+    } else if (strncmp(line, "sidetoggle:", 11) == 0) {
+        sides_toggle(line + 11);
+        write_ui_projection();
     } else if (strcmp(line, "reload:") == 0 || strcmp(line, "reload") == 0) {
         if (g_current_url[0]) do_fetch(g_current_url, 0);
         else publish_status("error: nothing to reload");
@@ -6567,12 +6598,17 @@ static void write_ui_projection(void) {
     /* fixed toolbar action strings (were baked into the markup before) */
     UI_PUT("act_back='%s/ops/nb_write_back.sh' 'back'\n", g_package_dir);
     UI_PUT("act_fwd='%s/ops/nb_write_forward.sh' 'forward'\n", g_package_dir);
-    UI_PUT("act_stop='%s/ops/nb_write_stop.sh' 'stop'\n", g_package_dir);
+    UI_PUT("act_stop='%s/ops/+x/nb_request_op.+x' 'stop:' '%s'\n", g_package_dir, g_house);
     UI_PUT("act_reload='%s/ops/nb_write_reload.sh' 'reload'\n", g_package_dir);
     UI_PUT("act_home='%s/ops/nb_write_go.sh' 'go' 'https://example.com'\n", g_package_dir);
     UI_PUT("act_bm='%s/ops/nb_write_bookmark.sh' 'bookmark'\n", g_package_dir);
     UI_PUT("act_print='%s/ops/nb_write_print.sh' 'print'\n", g_package_dir);
     UI_PUT("act_close='%s/ops/nb_write_closetab.sh' 'closetab'\n", g_package_dir);
+    sides_read(&g_side_l, &g_side_r);
+    UI_PUT("nb_left_open=%d\nnb_left_closed=%d\nnb_left_cls=%s\n", g_side_l, !g_side_l, g_side_l ? "nb-side-on" : "nb-side-off");
+    UI_PUT("nb_right_open=%d\nnb_right_closed=%d\nnb_any_closed=%d\n", g_side_r, !g_side_r, (!g_side_l || !g_side_r) ? 1 : 0);
+    UI_PUT("act_side_left='%s/ops/+x/nb_request_op.+x' 'sidetoggle:left' '%s'\n", g_package_dir, g_house);
+    UI_PUT("act_side_right='%s/ops/+x/nb_request_op.+x' 'sidetoggle:right' '%s'\n", g_package_dir, g_house);
     UI_PUT("act_newtab='%s/ops/nb_write_newtab.sh' 'newtab'\n", g_package_dir);
     UI_PUT("act_go='%s/ops/nb_write_go.sh' 'go' '%s'\n", g_package_dir, g_ui_output_path);
 
@@ -6641,8 +6677,8 @@ static void write_ui_projection(void) {
             }
             fclose(bf);
         }
-        UI_PUT("n_bm=%d\n", bi);
-        UI_PUT("no_bm=%d\n", bi == 0 ? 1 : 0);
+        UI_PUT("n_bm=%d\n", g_side_l ? bi : 0);
+        UI_PUT("no_bm=%d\n", (g_side_l && bi == 0) ? 1 : 0);
     }
 
     /* history (newest first, cap 32) */
@@ -6679,8 +6715,8 @@ static void write_ui_projection(void) {
             UI_PUT("h_%d_del_action='%s/ops/nb_write_delhist.sh' 'delhist' '%d'\n", shown, g_package_dir, shown);
             shown++;
         }
-        UI_PUT("n_hist=%d\n", shown);
-        UI_PUT("no_hist=%d\n", shown == 0 ? 1 : 0);
+        UI_PUT("n_hist=%d\n", g_side_l ? shown : 0);
+        UI_PUT("no_hist=%d\n", (g_side_l && shown == 0) ? 1 : 0);
         /* "delete all" - direct request, same turn as backspace-to-
          * delete above. */
         UI_PUT("clear_hist_action='%s/ops/nb_write_clearhist.sh' 'clearhist'\n", g_package_dir);
@@ -6691,7 +6727,7 @@ static void write_ui_projection(void) {
      * something to delete, so an empty browser shows no dead control. */
     {
         int af_any = autofill_has_entries();
-        UI_PUT("n_autofill=%d\n", af_any);
+        UI_PUT("n_autofill=%d\n", g_side_l ? af_any : 0);
         if (af_any)
             UI_PUT("clear_autofill_action='%s/ops/nb_write_clearautofill.sh' 'clearautofill'\n", g_package_dir);
     }
@@ -8060,8 +8096,8 @@ static void write_ui_projection(void) {
             UI_PUT("con_%d_text=%s\n", i, s);
             free(clines[i]);
         }
-        UI_PUT("n_console=%d\n", ci);
-        UI_PUT("no_console=%d\n", ci == 0 ? 1 : 0);
+        UI_PUT("n_console=%d\n", g_side_r ? ci : 0);
+        UI_PUT("no_console=%d\n", (g_side_r && ci == 0) ? 1 : 0);
     }
 
 #undef UI_PUT

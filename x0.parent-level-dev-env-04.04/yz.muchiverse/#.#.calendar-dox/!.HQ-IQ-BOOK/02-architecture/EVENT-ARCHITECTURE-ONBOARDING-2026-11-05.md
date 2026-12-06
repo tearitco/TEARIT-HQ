@@ -36,6 +36,21 @@ Pal vs events (which one is the TEST and which is the GAME): `02-architecture/PA
 - **Data values that mean "nobody":** `possessed_id` can be `none`, `-`, `.` or empty (the xelector look had a bug from this).
 - Paths with `&` and `@` need quotes; `git commit -- <paths>` takes the whole file; never `pkill -f` in a tool shell.
 
+## 4b. Worked example: the Doom hangar (added 2026-12-01)
+
+One player action, traced through the four layers. Paths are from `44.xyz.01.00/`.
+
+1. **Verb (what a player does):** `@.apps/doom/verbs.pdl` has `VERB | fire` (and move_n, move_e, move_s, move_w). verbgen generates the event pages from it: `@.apps/doom/events/fire/event_pkg/pages/page_1/`.
+2. **Page (the trigger and the call):** the page's `cmd_1.sh` runs `doom_page_op fire`, which dispatches to `doom_hangar_op`. The page holds no rule.
+3. **Op (the rule):** `@.apps/doom/ops/doom_hangar_op.c` reads the numbers from `@.apps/doom/hangar/rules.pdl` (pistol damage, range, ammo per shot, imp damage and sight), appends one row to the ledger `play.txt`, and writes the projection `play_state.txt` (not read back by any rule).
+4. **Projection (what the screen shows):** `@.apps/doom/ops/hangar_events_op.c` turns the projection into event rows in the desk's `events.txt`: the hero rig, the tracer, the muzzle flash (after a fire only), the hit mark, the dead monster's pool and lying rig. Nothing here decides a rule.
+
+What to take from it:
+- Each layer calls only the one below. The page never computes damage; the op never draws.
+- A visual that depends on the last action (flash, hit mark) comes from the ledger through a projection, so a move clears it. That is why the flash could be proven with a move-after-fire control.
+- The proof is per layer: a harness case for the op (`doom_hangar` cases), a case for the pages (`doom_pages`), and a photo for the screen. A passing op case does not prove the photo, and a photo does not prove the ledger.
+- Open in this trace: the monster phase still lives inside `doom_hangar_op.c` (roadmap step 4 moves it into pages), and the start path is still a shell script.
+
 ## 5. Not written yet (honest gaps)
 
 No single diagram of all four layers on one page; the item ledger and the S1 event ledger are two different ledgers (items vs events) and no doc says how a trade shows up as an `EVRES` row (I did not check whether it does); the owner's "Xcode views / blueprintz" visual editor (`18.pc-hq/VIEWS-LAYOUT-STUDIO-AND-XELECTOR-LOOK-2026-11-04.md`) is a vision, not a tool.

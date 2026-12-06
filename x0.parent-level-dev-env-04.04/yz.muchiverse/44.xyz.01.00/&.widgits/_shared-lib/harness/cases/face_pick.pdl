@@ -1,0 +1,127 @@
+# face_pick - the narrator face is drawn at random for each deck (owner 2026-12-01; presentations doc 3c and 13b): film-make.sh with no face
+# arguments prints "face sheet=<Monster|Evil> col=<0-3> row=<0-1>", and the cut of that face must be 144x144. The check op is ops/face_pick_check_op.c.
+# Vacuity guard: the picks ledger must show BOTH sheets and cells in the bottom row and the last column (a pick that never varies is not a random pick).
+# Sabotage done once on 2026-12-01 (film-make.sh pick forced to col 4, one line): 26 FAIL; then that line was reverted and the fresh verdict was 51 PASS.
+RESULTS | ../results/face_pick.txt
+CASE | face_pick
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/face_pick_check_op | $HOUSE/&.widgits/_shared-lib/harness/ops/face_pick_check_op.c
+EXPECT_EXIT | 0 | the check op compiles with -Wall -Wextra -Werror
+# ---- negative controls: the check must refuse a bad pick (a check that passes everything is worthless)
+RUN | $T/face_pick_check_op | face sheet=Monster col=4 row=0 | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/neg.png
+EXPECT_EXIT | 1 | NEGATIVE: col 4 (outside 0..3) is refused
+RUN | $T/face_pick_check_op | face sheet=Actor1 col=1 row=0 | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/neg.png
+EXPECT_EXIT | 1 | NEGATIVE: sheet Actor1 (not Monster or Evil) is refused
+RUN | $T/face_pick_check_op | face sheet=Evil col=0 row=2 | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/neg.png
+EXPECT_EXIT | 1 | NEGATIVE: row 2 (outside 0..1) is refused
+RUN | $T/face_pick_check_op | face sheet=Evil col=0 row=0 extra | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/neg.png
+EXPECT_EXIT | 1 | NEGATIVE: a pick line with extra text is refused
+# ---- the real script: 20 picks with no face arguments, each one checked (exit 0), each cut 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 1: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 1: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 2: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 2: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 3: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 3: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 4: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 4: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 5: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 5: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 6: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 6: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 7: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 7: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 8: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 8: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 9: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 9: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 10: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 10: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 11: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 11: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 12: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 12: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 13: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 13: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 14: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 14: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 15: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 15: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 16: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 16: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 17: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 17: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 18: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 18: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 19: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 19: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+RUN | bash | /home/no/house-scripts/film-make.sh | --pick-face
+EXPECT_EXIT | 0 | pick 20: film-make.sh --pick-face runs
+CAPTURE | pick
+RUN | $T/face_pick_check_op | $pick | /home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces | $T/cut.png | $T/picks.txt
+EXPECT_EXIT | 0 | pick 20: in range (Monster or Evil, col 0-3, row 0-1), cut is 144x144
+# ---- vacuity: the ledger shows that the pick really varies
+EXPECT_EXISTS | picks.txt | the picks ledger exists (one row per passing pick)
+EXPECT_HAS | picks.txt | sheet=Monster | both sheets were drawn: Monster
+EXPECT_HAS | picks.txt | sheet=Evil | both sheets were drawn: Evil
+EXPECT_HAS | picks.txt | row=1 | the bottom row was drawn
+EXPECT_HAS | picks.txt | col=3 | the last column was drawn
+RUN | file | -b | $T/cut.png
+EXPECT_OUT | 144 x 144 | the last cut is a 144 x 144 PNG (file(1) agrees with the op's header check)

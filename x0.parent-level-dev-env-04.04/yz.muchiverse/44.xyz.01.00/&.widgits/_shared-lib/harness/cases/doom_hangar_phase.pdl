@@ -1,0 +1,63 @@
+# doom_hangar_phase (2026-12-01, roadmap step 4, decision D196): the monster behaviours are event pages (mon_sight, mon_attack, mon_chase)
+# calling `doom_hangar_op phase <name>`, and every monster action is an IN | phase row of the play ledger. Proven here:
+# (1) verbgen check passes on the manifest, the dispatcher and the packages; (2) the PAGE path (the player page, then the three monster
+# pages, as doom_event.sh runs them) writes the SAME ledger as the RAW path (the raw full turns move, fire) for the same inputs, byte for
+# byte (cmp); (3) the replay of the page-path ledger reproduces the file (status exits 0); (4) an unknown phase is refused (exit 2).
+# Sabotage (run by hand, see the report): a build with -DDH_MUT_NO_PHASE_ROW writes no IN | phase row, so the replay refuses the
+# ledger (status exits 4) and the check "replay-of-the-page-ledger" FAILs. Scratch dir only.
+RESULTS | ../results/doom_hangar_phase.txt
+ENV | LC_ALL | C
+CASE | phase
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/xyzfs
+RUN | $HOUSE/&.widgits/events-hq/ops/+x/verbgen.+x | check | $T/house/@.apps/doom
+EXPECT_EXIT | 0 | verbgen-check-the-manifest-the-dispatcher-and-the-monster-packages
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/house/@.apps/doom/ops/+x/doom_hangar_op.+x | $T/house/@.apps/doom/ops/doom_hangar_op.c
+EXPECT_EXIT | 0 | the-house-copy-of-the-rule-op-is-built-from-source
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/house/@.apps/doom/ops/+x/doom_page_op.+x | $T/house/@.apps/doom/ops/doom_page_op.c
+EXPECT_EXIT | 0 | the-house-copy-of-the-dispatcher-is-built-from-source
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-phase
+RUN | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | project-before-any-action
+RUN | cp | -r | $T/house | $T/house_raw
+EXPECT_EXIT | 0 | copy-the-same-start-for-the-raw-path
+RUN | sh | $T/house/@.apps/doom/events/move_e/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_EXIT | 0 | page-move-e-is-the-player-alone
+RUN | sh | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_EXIT | 0 | page-mon-sight
+RUN | sh | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_EXIT | 0 | page-mon-attack
+RUN | sh | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_EXIT | 0 | page-mon-chase
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | IN \p phase \p sight | a-monster-phase-is-a-ledger-row
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MON \p imp1 \p chase \p 11 \p 70 | the-page-chain-wakes-imp1
+RUN | sh | $T/house/@.apps/doom/events/move_e/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/move_e/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/move_e/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/fire/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh
+RUN | $T/dh.+x | $T/house | status
+EXPECT_EXIT | 0 | replay-of-the-page-ledger-reproduces-the-file
+RUN | $T/dh.+x | $T/house_raw | move | E
+RUN | $T/dh.+x | $T/house_raw | move | E
+RUN | $T/dh.+x | $T/house_raw | move | E
+RUN | $T/dh.+x | $T/house_raw | move | E
+RUN | $T/dh.+x | $T/house_raw | fire
+RUN | cmp | -s | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | $T/house_raw/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_EXIT | 0 | the-page-ledger-equals-the-raw-ledger-byte-for-byte
+RUN | $T/dh.+x | $T/house | phase | bogus
+EXPECT_EXIT | 2 | negative-unknown-phase-refused
+CLEAN |

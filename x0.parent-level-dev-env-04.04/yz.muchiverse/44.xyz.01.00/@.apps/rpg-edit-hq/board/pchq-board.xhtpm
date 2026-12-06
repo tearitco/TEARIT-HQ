@@ -14,13 +14,12 @@
       <tab id="tb-palettes" class="pchq-tb" label="palettes ▾" onclick="ACTIVATE" target_id="tb-palettes"/>
       <tab id="tb-harness" class="pchq-tb" label="Tools ▾" onclick="ACTIVATE" target_id="tb-harness" show="${n_tbhar}"/>
       <!-- 2026-11-26 (owner: "tutorials is a good idea ... try it in rpg-edit"): the TUTORIAL tab, its own menu like Tools: the lesson rows of the open book (harness rows whose id starts with tut_: start, stop, check), listed by pal_side (tut_N_label, tut_N_key); hidden when the book has none -->
-      <tab id="tb-tutorial" class="pchq-tb" label="Tutorial ▾" onclick="ACTIVATE" target_id="tb-tutorial" show="${n_tut}"/>
+      <tab id="tb-tutorial" class="pchq-tb" label="? ▾" onclick="ACTIVATE" target_id="tb-tutorial" show="${n_tut}"/>
       <!-- 2026-11-26 (owner: "do the help now so user will know what keys do what"): the HELP tab, same shape as Tutorial: harness rows whose id starts with help_ list what each key does; shown only when the open book has them -->
       <tab id="tb-help" class="pchq-tb" label="Help ▾" onclick="ACTIVATE" target_id="tb-help" show="${n_help}"/>
       <tab id="tb-chat" class="pchq-tb" label="${chat_mode_label} ▾" onclick="ACTIVATE" target_id="tb-chat"/>
       <tab id="tb-shop" class="pchq-tb" label="Shop ▾" onclick="ACTIVATE" target_id="tb-shop"/>
-      <!-- 2026-11-04: the ledger (coin) shop, the owner's ONE released caller: ONE tab with 7 item rows (a dropdown that would run off the screen scrolls, so keep it short); picking an item opens the popup below; hidden unless books/shop/RELEASE exists (n_lshop=0) -->
-      <tab id="tb-lshop" class="pchq-tb" label="Coin shop ${lshop_coins}c ▾" onclick="ACTIVATE" target_id="tb-lshop" show="${n_lshop}"/>
+      <!-- 2026-12-01: the Coin shop tab was vestigial on this bar. The ledger shop caller stays in the app. The tab, its rows, and the buy popup are not on this toolbar. -->
       <tab id="tb-player" class="pchq-tb" label="${run_label} ▾" onclick="ACTIVATE" target_id="tb-player"/>
       <tab id="tb-time" class="pchq-tb" label="${time_label} ▾" onclick="ACTIVATE" target_id="tb-time"/>
       <tab id="tb-db" class="pchq-tb" label="db ▾" onclick="ACTIVATE" target_id="tb-db"/>
@@ -78,10 +77,6 @@
         <item id="sh${shop.#}" class="pchq-menu-row dropdown-child " target_id="tb-shop" label="${shop.label}" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire buy ${shop.key}"/>
       </repeat>
       <item id="sh-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-shop" label="- cancel -" action="void"/>
-      <repeat count="${n_lshop}" bind="lshop">
-        <item id="lshp${lshop.#}" class="pchq-menu-row dropdown-child " target_id="tb-lshop" label="${lshop.row}" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire lshop pick ${lshop.key}"/>
-      </repeat>
-      <item id="lsh-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-lshop" label="- cancel -" action="void"/>
       <item id="mn-control" class="pchq-menu-row dropdown-child " target_id="tb-menu" label="${control_label} (switch: Tab)" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire control"/>
       <item id="mn-lockhero" class="pchq-menu-row dropdown-child " target_id="tb-menu" label="Possession: lock to hero / free (toggle)" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire lockhero"/>
       <item id="mn-voice" class="pchq-menu-row dropdown-child " target_id="tb-menu" label="Voice on / off" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' toggle voice"/>
@@ -190,6 +185,7 @@
       <!-- 2026-11-08 the GAME BAR: the open book's game (state/game_ui.txt, published by the driver its game.pdl names, started by Play) draws its screens here. Generic: a title, gm_nt text rows and gm_nb buttons whose label and FULL action string come from the feed, so a new game adds data and no row. Hidden when gm_on is empty. -->
       <row id="game-ov" class="canvas-overlay-at ov-chrome rp-chat-ov theme" show="${gm_pop}">
         <text label="${gm_title}" class="hb-quiet ov-title theme-3"/>
+        <text label="YOU DIED" class="ph-red doom-dead" show="${doom_dead}"/>
         <repeat count="${gm_nt}" bind="gmt"><text label="${gmt.text}" class="hb-quiet"/></repeat>
         <repeat count="${gm_nb}" bind="gmb"><item id="gmb${gmb.#}" class="rp-menu-row" label="${gmb.label}" action="${gmb.act}"/></repeat>
       </row>
@@ -216,15 +212,7 @@
         <text label="${tpb_title}" class="hb-quiet ov-title theme-3"/>
         <repeat count="${tpb_n}" bind="tpb"><item id="tpbi${tpb.#}" class="rp-menu-row" label="${tpb.label}" action="${tpb.act}"/></repeat>
       </row>
-      <row id="lshop-ov" class="canvas-overlay-at ov-chrome rp-chat-ov theme" show="${lshop_ov}">
-        <text label="${lshop_ov_title}" class="hb-quiet ov-title theme-3"/>
-        <text label="${lshop_ov_text}" class="rp-big ov-wraptext"/>
-        <text label="${lshop_ov_coins}" class="hb-quiet"/>
-        <text label="${lshop_ov_last}" class="hb-quiet ov-wraptext"/>
-        <item id="lshop-buy" class="rp-menu-row" label="Buy 1" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire lshop buy"/>
-        <item id="lshop-sell" class="rp-menu-row" label="Sell 1" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire lshop sell"/>
-        <item id="lshop-close" class="rp-menu-row" label="Close" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire lshop close"/>
-      </row>
+
     </panel>
     <footer id="statusbar" class="pchq-footer" show="${entities_bar_on}">
       <text label="ents" class="quiet"/>

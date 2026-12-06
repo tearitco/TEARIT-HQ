@@ -23,9 +23,10 @@ int main(int argc, char **argv) {
     char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
     int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
     char hitid[32] = "";           /* 2026-12-01 (hit flash): last_hit in the projection: the monster the last input hit ("" = none) */
-    if (argc != 2) { fprintf(stderr, "usage: hangar_events_op <desk folder>\n"); return 2; }
+    /* 2026-12-01 (D197, step 5): an optional second folder is where events.txt goes (the rig files sit beside it); the state is always argv[1] */
+    if (argc < 2 || argc > 3) { fprintf(stderr, "usage: hangar_events_op <play folder> [events folder]\n"); return 2; }
     snprintf(sp, sizeof sp, "%s/play_state.txt", argv[1]);
-    snprintf(ep, sizeof ep, "%s/events.txt", argv[1]);
+    snprintf(ep, sizeof ep, "%s/events.txt", argc == 3 ? argv[2] : argv[1]);
     f = fopen(sp, "r"); if (!f) return 4;
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;
@@ -51,13 +52,19 @@ int main(int argc, char **argv) {
     f = fopen(tp, "w"); if (!f) return 9;
     fprintf(f, "SECTION | KEY | VALUE\n");
     if (have_h == 3 && halive) fprintf(f, "%d %d 200 40 40 rig:asa 0 2 0\n", hx, hy);
-    /* The last shot is a TRACER: a thin yellow box from the shooter's cell along the shot (y 0.95 to 1.05, chest height). The row is
-     * anchored at the shooter; the box runs dx/dy * shot_len cells. A move clears shot_len, so the tracer lasts one action. */
-    if (have_h == 3 && sdir && slen > 0) {
+    /* The last shot is a TRACER: a thin yellow box along the shot at eye height, starting 0.35 cells in front of the
+     * cell centre so the eye (HUD z 1, centre of the cell) is not inside it. Ankle height 0.20 sat on the floor and
+     * read as no bullet. A move clears shot_len, so the tracer lasts one action. */
+    /* slen 0 and a fire means the wall is the next cell: still draw the bullet, stopped on that face.
+     * A monster or barrel hit stops on the near face of its cell. A wall stop is the face after the last open cell. */
+    if (have_h == 3 && sdir && (slen > 0 || lact == 2)) {
         int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
-        float x0 = 0.42f + (dx * slen < 0 ? (float)(dx * slen) : 0.f), x1 = 0.58f + (dx * slen > 0 ? (float)(dx * slen) : 0.f);
-        float z0 = 0.42f + (dy * slen < 0 ? (float)(dy * slen) : 0.f), z1 = 0.58f + (dy * slen > 0 ? (float)(dy * slen) : 0.f);
-        fprintf(f, "%d %d 255 230 80 tracer 0 0 0 %.2f 0.95 %.2f %.2f 1.05 %.2f\n", hx, hy, x0, z0, x1, z1);
+        float near = 0.85f, far = hitid[0] ? ((float)slen - 0.5f) : (0.5f + (float)slen);
+        float x0 = 0.46f, x1 = 0.54f, z0 = 0.46f, z1 = 0.54f;
+        if (far < 0.5f) far = 0.5f;
+        if (dx) { x0 = 0.5f + (float)dx * near; x1 = 0.5f + (float)dx * far; if (x0 > x1) { float t = x0; x0 = x1; x1 = t; } }
+        if (dy) { z0 = 0.5f + (float)dy * near; z1 = 0.5f + (float)dy * far; if (z0 > z1) { float t = z0; z0 = z1; z1 = t; } }
+        fprintf(f, "%d %d 255 230 80 tracer 0 0 0 %.2f 0.92 %.2f %.2f 1.08 %.2f\n", hx, hy, x0, z0, x1, z1);
     }
     /* The MUZZLE FLASH (2026-12-01): a small bright box at chest height, inside the shooter's own cell on the muzzle side (0.3 cell
      * toward the shot). Written only when the LAST input was a fire, so a move clears it. Box offsets are from the cell corner. */

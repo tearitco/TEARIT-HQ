@@ -448,9 +448,9 @@ static void build_uid_init(char *out, size_t outsz, const char *house_root) {
      * missing" - the clock-face glyph can genuinely differ launch to
      * launch, unlike a pal's fixed avatar). */
     char gen_atlas[SP_PATH_BUF * 2], gen_xtract[SP_PATH_BUF * 2];
-    snprintf(gen_atlas, sizeof(gen_atlas), "'%s/*.monads/*.livedesk-taskbar/ops/+x/emoji_gen_atlas.+x' '%s' '%s' >/dev/null 2>&1",
+    snprintf(gen_atlas, sizeof(gen_atlas), "'%s/_.monads/_.livedesk-taskbar/ops/+x/emoji_gen_atlas.+x' '%s' '%s' >/dev/null 2>&1",
              house_root, glyph, atlas);
-    snprintf(gen_xtract, sizeof(gen_xtract), "'%s/*.monads/*.livedesk-taskbar/ops/+x/emoji_xtract.+x' '%s' 0 64 '%s' >/dev/null 2>&1",
+    snprintf(gen_xtract, sizeof(gen_xtract), "'%s/_.monads/_.livedesk-taskbar/ops/+x/emoji_xtract.+x' '%s' 0 64 '%s' >/dev/null 2>&1",
              house_root, atlas, csv);
 #ifndef _WIN32
     if (system(gen_atlas) == 0 && system(gen_xtract) == 0)
@@ -509,7 +509,7 @@ static void launch_manager(void) {
     }
 #else
     path_join2(exe, sizeof(exe), g_house_root,
-               "*.monads/*.livedesk-taskbar/ops/+x/khtpm_taskbar_manager_main.+x");
+               "_.monads/_.livedesk-taskbar/ops/+x/khtpm_taskbar_manager_main.+x");
 
     pid_t pid = fork();
     if (pid == 0) {
@@ -1145,8 +1145,8 @@ static void ktb_toggle_zorder_respawn(void) {
      * process's own argv[0] is replaced by these so a relative argv[0]
      * from a long-dead cwd can never strand the relaunch. */
     char bin0[SP_PATH_BUF], bin1[SP_PATH_BUF], bin2[SP_PATH_BUF];
-    snprintf(bin0, sizeof(bin0), "%s/*.monads/*.livedesk-taskbar/ops/+x/tp_desktop_window_rgb.+x", g_house_root);
-    snprintf(bin1, sizeof(bin1), "%s/*.monads/*.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_house_root);
+    snprintf(bin0, sizeof(bin0), "%s/_.monads/_.livedesk-taskbar/ops/+x/tp_desktop_window_rgb.+x", g_house_root);
+    snprintf(bin1, sizeof(bin1), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_house_root);
     snprintf(bin2, sizeof(bin2), "%s/&.hq-apps/network/+x/network_browser_render.+x", g_house_root);
     const char *bins[3] = { bin0, bin1, bin2 };
     const char *needles[3] = { "tp_desktop_window_rgb", "khtpm_core_render", "network_browser_render" };
@@ -2349,10 +2349,10 @@ static int hit_test(SpHitRect *hits, int n, int x, int y) {
     return -1;
 }
 
-/* Layout file paths, sibling to this ops/ dir's parent (*.livedesk-taskbar/). */
+/* Layout file paths, sibling to this ops/ dir's parent (_.livedesk-taskbar/). */
 static void layout_path(char *out, size_t n, const char *filename) {
     char rel[256];
-    snprintf(rel, sizeof(rel), "*.monads/*.livedesk-taskbar/%s", filename);
+    snprintf(rel, sizeof(rel), "_.monads/_.livedesk-taskbar/%s", filename);
     path_join2(out, n, g_house_root, rel);
 }
 

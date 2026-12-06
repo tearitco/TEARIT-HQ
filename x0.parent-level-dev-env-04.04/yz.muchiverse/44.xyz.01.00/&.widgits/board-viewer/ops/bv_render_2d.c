@@ -44,6 +44,7 @@
 #include "../../_shared-lib/glyph_sheet.c"   /* gs_find(): the Chinese character of a sprite sheet (owner 2026-11-18, D23) */
 #include "../../_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
 #include "../../_shared-lib/khtpm_pin_pick.c"   /* pin_path_pick(): a board obeys its OWN open_book_page.txt before the house-wide one (S3b-1) */
+#include "../../_shared-lib/asset_ptr.c"   /* ap_fopen(): follow a desk ASSET row (assets.pdl) when map.png / parallax.* are not in the folder (D202, no symlinks) */
 #include "../../_shared-lib/xelector_look.c"   /* xel_look_pick(): the free / controlling look of the xelector, data-driven (view.pdl xelector_* rows) */
 
 #define MAX_LINE     1024
@@ -65,7 +66,7 @@ static void bv_prefer_session_file(char *path, size_t cap, const char *name) {
 static char house_root[PATH_BUF]   = "";
 static char focused_root[PATH_BUF] = "";
 
-static FILE *host_fopen(const char *p, const char *m) { return fopen(p, m); }
+static FILE *host_fopen(const char *p, const char *m) { return ap_fopen(p, m); }   /* D202: a desk file that lives in #.NNEST_ASSETS is named by an ASSET row of the desk assets.pdl, no symlink */
 
 static void resolve_root(void) {
     const char *env = getenv("PRISC_PROJECT_ROOT");

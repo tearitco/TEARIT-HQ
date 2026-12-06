@@ -50,7 +50,8 @@ Read `HANDOFF-2026-12-01-FINAL-CLAUDE-TO-GROK-CABIN-DOOM-VOCABULARY-AND-HOW-WE-W
 
 ## 6. What is proven, what is not (as of 2026-12-01)
 - **Proven (RAN, photos opened):** the Doom 2D view after the floor fix; the Doom hangar's kill and tracer and pool in 3D; the elevator's rider cell in 2D (storey 0 at 12,12; storey 4 at 11,13; landing back at 12,12); the apostrophe dump on the board with the relay armed; Teario and rpg-space 2D unchanged by the fix (byte-identical).
-- **Not proven:** the elevator's height in 3D (no cabin in any 3D photo); the Doom blood pool and tracer in 2D; the event-row drawing on desks other than Doom; the `'` dump on khtpm windows (chunk 2, wip commit b74fc8b68, blocked by a permission denial on the test window); the 3D dump of the engine (it dumps the 2D frame only).
+- **Proven later on 2026-12-01 (RAN, photos opened):** the muzzle flash after a fire and not after a move (dff3faf4b); the hit flash on the hit imp, gone after one move (cb6be0427); the death pose, flat on the pool (14761d555); the live shot sound, a fixed buffer setting (53f8eec4c), recording -16 dB against a -91 dB silent control; the cue file capped at 200 lines (90d5bc53e, harness `ui_cue_cap` 15/15, sabotage FAILs); the random narrator face picker (harness `face_pick` 51/51, sabotage FAILs, 15072ad08).
+- **Not proven:** the elevator's height in 3D (no cabin in any 3D photo); the Doom blood pool and tracer in 2D; the event-row drawing on desks other than Doom; the `'` dump on khtpm windows (chunk 2, wip commit b74fc8b68, blocked by a permission denial on the test window); the 3D dump of the engine (it dumps the 2D frame only); the owner's own speaker or Bluetooth sink (tested on debil's sink only).
 
 ## 7. Your work: DOOM ONLY (revised 2026-12-01 by the owner's correction)
 
@@ -62,6 +63,12 @@ Read `HANDOFF-2026-12-01-FINAL-CLAUDE-TO-GROK-CABIN-DOOM-VOCABULARY-AND-HOW-WE-W
 - **Deck (2026-12-01):** XO nov-30, `64-doom-feel-presentation-en-voice-ja-subs` (MP4 and MP3, 92 s): English narration, Japanese subtitles, real photos and the real cues. The reverse pair (Japanese voice) is OPEN: no Japanese voice verified.
 - Two findings to check before you build on them: (1) the 3D picture re-renders only when `bv_screen_changed.txt` grows, so a photo can show the frame from one action earlier unless you bump that file; the owner should confirm this on his own board. (2) `ui_cue.txt` grows by one line per fire when no sound player runs, with no cap. House rule: runtime files need a cap. OPEN.
 - Not proven: any 2D view of the new feel parts (the subagent checked only 3D); the flash's own colour against the tracer in a zoom (the tracer is clearly visible, the flash box is small).
+- **Roadmap steps 3 to 5 (2026-12-01, the status is in `ROADMAP-DOOM-2026-12-01-FOR-GROK.md`):**
+  - Step 3, second enemy `imp2` (13,62; 40 hp; hits for 15): PARTLY. Data row, rig file, harness `doom_hangar_imp2` 18/18 (commit 947b04bb4). OPEN: a photo of both monsters on the real board.
+  - Step 4, monster behaviours as event pages `mon_sight`, `mon_attack`, `mon_chase` (decision D196): DONE (27486f506). Harness `doom_hangar_phase` 17/17, sabotage FAILs. One behaviour change: a monster that kills the player mid-turn stops the later monsters that turn.
+  - Step 5, second desk `e1m2_annex` (15x15, one imp1, decision D197): PARTLY (d9591201a). Harness `doom_hangar_level2` 16/16. OPEN: no photo of desk 2; its floor is from a skeleton, so the 3D floor will not match the room.
+  - Nothing here has a photo of the new monster or the new desk. Do not claim one.
+- **Narrator face (2026-12-01):** a random Monster or Evil face per deck (15072ad08). No deck has been rendered with it yet.
 Scope: the Doom hangar. Beef it up, polish it, and give it a 4-pane mode. NOT the elevator (that is Claude's, parked), and NOT the dump-key chunks (Claude's, in progress). If you find yourself in either, stop and say so.
 
 1. **Beef up Doom (2D and 3D).** Show the blood pool and the shot's tracer in 2D, with a dead imp and one shot on the screen. Acceptance: a 2D photo, opened by you, with both visible and the frame time changed after the shot. Start from the 2D fix (commit f96608658) and the Doom pages (commit 6d034d181). Read `16.game/BOARD-2D-3D-VIEW-CHECKLIST-AND-TEMPLATE-2026-12-01.md` first.
@@ -76,3 +83,14 @@ Every result: commit only your paths, and say what you did NOT prove.
 - Do not push, do not merge, do not reset, do not `pkill -f`.
 - Do not write a state file by hand to change a game. Change the ledger through its verb.
 - Do not claim a result from a report. Open the file.
+
+## 9. Wisdom from 2026-12-01 (read before you start; each one cost real time)
+- **A subagent's "done" is a claim.** Open its photos, read its numbers against the state file, check the commit exists. Twice a report was right only after the photo was opened; once a report's "sound is live" was only a log line.
+- **A stale picture looks like a bug.** The 3D view redraws only when `bv_screen_changed.txt` grows. Bump it before you photograph, and check the frame time (`stat -c %Y` on `current_frame.txt`) changed.
+- **Keys reach the board only with In on and the relay armed.** A key that "does nothing" with In off is not a finding about the key.
+- **Shot sound, the proof that counts:** a recording of the default sink with a silent control (-91 dB) first. A player log line "played" proves nothing about the speaker.
+- **Narrator face is required in every deck** (presentations doc section 3c). A brief that says "no face overlay" silently skipped it on the Doom deck. Write the face into the brief.
+- **Random is per deck, never a stored row** (owner 2026-12-01: "new ones each time"). The picker and its harness live in `face_pick` (51/51).
+- **Commit with the house op only**, explicit paths, and check `git diff --cached --name-only` first. Another agent's staged work rides along otherwise.
+- **Never push without the owner's OK.** Refs can move under you (a compare-and-swap push failed once because `main` moved). Re-read the refs before any push.
+- **Doom has no sprites, music or MIDI yet.** The rig files are box figures (CONFIG in git). Music needs an owner decision (section 5 of the roadmap).

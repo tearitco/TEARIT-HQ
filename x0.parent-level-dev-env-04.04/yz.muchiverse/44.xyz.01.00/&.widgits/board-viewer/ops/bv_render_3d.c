@@ -67,6 +67,7 @@
 #include "../../_shared-lib/khtpm_locations.c"   /* loc_resolve_saved(): saved paths resolved against the live house root */
 #include "../../_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
 #include "../../_shared-lib/khtpm_pin_pick.c"   /* pin_path_pick(): a board obeys its OWN open_book_page.txt before the house-wide one (S3b-1) */
+#include "../../_shared-lib/asset_ptr.c"   /* ap_fopen(): follow a desk ASSET row (assets.pdl) for parallax.rgba (D202, no symlinks) */
 #include <signal.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -491,7 +492,7 @@ static void maker_read_parallax(const char *dir) {
     g_mk.para_stamp = stamp; free(g_mk.para); g_mk.para = NULL; g_mk.para_w = g_mk.para_h = 0; g_mk.para_lx = lx; g_mk.para_ly = ly; g_mk.para_ver++;
     if (pshow == 1 && pw > 0 && ph > 0 && pw <= 4096 && ph <= 4096) {
         snprintf(path, sizeof(path), "%s/parallax.rgba", dir);
-        f = fopen(path, "rb");
+        f = ap_fopen(path, "rb");      /* D202: parallax.rgba may be an ASSET row of assets.pdl, not a file */
         size_t pn = (size_t)pw * (size_t)ph * 4;
         if (f) {
             g_mk.para = (unsigned char *)malloc(pn);
@@ -3509,6 +3510,65 @@ static void bv_set_kv_str(const char *path, const char *key, const char *val) {
     write_file_atomic(path, out, o); free(out); free(buf);
 }
 static void bv_set_kv_int(const char *path, const char *key, int val) { char v[32]; snprintf(v, sizeof v, "%d", val); bv_set_kv_str(path, key, v); }
+
+/* Button-1 drag looks around while a character is possessed (owner 2026-12-02).
+ * khtpm rewrites canvas_click.txt on the press and again while the button is held.
+ * A sample within 500 ms of the last one is the same gesture: the pixel delta
+ * is added to cam_yaw and cam_pitch. A later press only sets a new anchor, so a
+ * fresh click does not spin the view. The player cell and the xelector stay put.
+ * One path, every book on this board (Doom, Teropoly, rmmc). Returns 1 when the
+ * click was consumed as a look. */
+static int bv_fp_drag_look_at(const char *project_root, const char *focus, const char *house) {
+    char cp[PATH_BUF], xp[PATH_BUF], poss[64] = "", sp[PATH_BUF], seen_path[PATH_BUF], mk[PATH_BUF];
+    int cx = 0, cy = 0, cw = 0, ch = 0;
+    static int anchor_ok, ax, ay;
+    static long long anchor_ms;
+    static char seen_stamp[64];
+    struct timespec ts;
+    long long now_ms;
+    char stamp[64];
+    FILE *f;
+    if (!project_root || !project_root[0] || !focus || !focus[0] || !house || !house[0]) return 0;
+    snprintf(xp, sizeof(xp), "%s/pieces/xelector_01/state.txt", focus);
+    read_kv_str(xp, "possessed_id", poss, sizeof(poss));
+    if (!poss[0] || strcmp(poss, "none") == 0) { anchor_ok = 0; return 0; }
+    snprintf(cp, sizeof(cp), "%s/#.desktop/pchq_canvas_click.txt", house);
+    bv_prefer_session_file(cp, sizeof(cp), "canvas_click.txt");
+    f = host_fopen(cp, "r");
+    if (!f) return 0;
+    if (fscanf(f, "%d %d %d %d", &cx, &cy, &cw, &ch) != 4) { fclose(f); return 0; }
+    fclose(f);
+    if (cw < 1 || ch < 1) return 0;
+    snprintf(stamp, sizeof(stamp), "%d %d %d %d", cx, cy, cw, ch);
+    if (strcmp(stamp, seen_stamp) == 0) return 1;
+    snprintf(seen_stamp, sizeof(seen_stamp), "%s", stamp);
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    now_ms = (long long)ts.tv_sec * 1000LL + ts.tv_nsec / 1000000LL;
+    if (!anchor_ok || now_ms - anchor_ms > 500) {
+        anchor_ok = 1; ax = cx; ay = cy; anchor_ms = now_ms;
+    } else if (cx != ax || cy != ay) {
+        int yaw, pitch, dx = cx - ax, dy = cy - ay;
+        snprintf(sp, sizeof(sp), "%s/pieces/system/bv_state.txt", project_root);
+        yaw = read_kv_int(sp, "cam_yaw", 180) + (dx * 3) / 20;   /* 0.15 deg per pixel: ~10 deg per 67 px, same size as one Q/E step */
+        pitch = read_kv_int(sp, "cam_pitch", 6) - (dy * 3) / 20;
+        if (pitch < -80) pitch = -80;
+        if (pitch > 40) pitch = 40;
+        yaw %= 360; if (yaw < 0) yaw += 360;
+        bv_set_kv_int(sp, "cam_yaw", yaw);
+        bv_set_kv_int(sp, "cam_pitch", pitch);
+        snprintf(mk, sizeof(mk), "%s/pieces/display/.gpu_render_req", project_root);
+        { FILE *m = host_fopen(mk, "a"); if (m) { fputc('.', m); fclose(m); } }
+        ax = cx; ay = cy; anchor_ms = now_ms;
+    } else {
+        anchor_ms = now_ms;
+    }
+    snprintf(seen_path, sizeof(seen_path), "%s/#.desktop/pchq_canvas_click.seen", house);
+    if (strstr(cp, "/pieces/display/canvas_click.txt")) snprintf(seen_path, sizeof(seen_path), "%s/pieces/display/click_3d.seen", project_root);
+    f = host_fopen(seen_path, "w");
+    if (f) { fprintf(f, "%d %d %d %d\n", cx, cy, cw, ch); fclose(f); }
+    return 1;
+}
+
 static void bv_xelector_to(const char *project_root, const char *focus, int hx, int hy) {
     char sp[PATH_BUF], xp[PATH_BUF], mk[PATH_BUF], poss[64] = "";
     int lim_x = MAX_BOARD_DIM, lim_y = MAX_BOARD_DIM;      /* a painted page can be wider (live is 504 x 364): the limit is the page, as the arrow keys already do (bv_menu_input) */
@@ -4104,9 +4164,10 @@ static int render_one_frame(void) {
     g_click_ready = 1;
     snprintf(g_click_focus, sizeof(g_click_focus), "%s", focused_project_root);
     {
-        int hx, hy, hz, cx = 0, cy = 0;
+        int hx, hy, hz, cx = 0, cy = 0, hit = 0;
         g_pick_maker = maker_ground; g_pick_mw = g_mk.w; g_pick_mh = g_mk.h;
-        int hit = bv_ray_click(house_root, &cam, board3d, board_w, board_h, z_count,
+        if (bv_fp_drag_look_at(project_root, focused_project_root, house_root)) hit = 0;
+        else hit = bv_ray_click(house_root, &cam, board3d, board_w, board_h, z_count,
                                &hx, &hy, &hz, &cx, &cy);
         bv_write_click_hud(focused_project_root, hit, hx, hy, hz, cx, cy);
         bv_write_click_proj(focused_project_root, hit, hx, hy, hz, cx, cy, &cam);
@@ -5890,7 +5951,9 @@ int main(int argc, char **argv) {
             static char last_click[64];
             if (stamp[0] && strcmp(stamp, last_click) != 0) {
                 int hx = 0, hy = 0, hz = 0, cx = 0, cy = 0;
-                int hit = bv_ray_click(house_root, &g_click_cam, g_click_board,
+                int hit = 0;
+                if (bv_fp_drag_look_at(project_root, g_click_focus, house_root)) { hit = 0; idle_ticks = 0; }
+                else hit = bv_ray_click(house_root, &g_click_cam, g_click_board,
                                        g_click_bw, g_click_bh, g_click_zc,
                                        &hx, &hy, &hz, &cx, &cy);
                 snprintf(last_click, sizeof(last_click), "%s", stamp);

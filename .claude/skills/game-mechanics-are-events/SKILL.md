@@ -17,3 +17,10 @@ description: Use BEFORE adding or changing any game mechanic, rule, enemy, picku
 
 ## OWNER RULING 2026-11-18 (decision log D92): no native rules, all ops, forever, no exceptions
 Every rule of every game is an op: a small reusable program a harness, an FSM node, an event page or an AI tool call can invoke by name (data in, rows out), so reuse can be SCORED. "Simple games may keep a native mode" (D63) is withdrawn: snake, chutes, walk and platform are all to be unpacked. `game_core` may only be the loop that calls ops and writes the ledger. Speed is not a reason to go native: build the ops, measure, and only after the behaviour is proven and approved consider the wraith-alpha in-memory DB. If you catch yourself writing a rule inside an engine file, stop: it is a new op with its own harness case.
+
+## Worked example: the Doom hangar (2026-12-01)
+- Player verbs are event pages: `@.apps/doom/events/{move_n,move_e,move_s,move_w,fire}/event_pkg/pages/page_1/`, generated from `verbs.pdl` by verbgen, each calling `doom_page_op`, which calls `doom_hangar_op` (decision D195).
+- The numbers are RULE rows in `@.apps/doom/hangar/rules.pdl`. The ledger is `play.txt`; `play_state.txt` is a projection that never goes back into a rule.
+- Visual feedback (muzzle flash, hit mark, death pose, tracer, pool) is derived from the ledger by `hangar_events_op`, as event rows, never state a rule reads.
+- Still open: the monster phase is inside `doom_hangar_op.c` (roadmap step 4 checks it), and the start path is still shell.
+- Proof per change: a case in `harness/cases/doom_*.pdl` that can fail, sabotage-checked, plus a photo opened by the agent.

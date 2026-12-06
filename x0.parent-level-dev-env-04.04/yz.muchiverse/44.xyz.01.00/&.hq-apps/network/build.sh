@@ -45,6 +45,9 @@ $CC -std=c11 -Wall -O2 -o "$SDIR/+x/network_browser_manager.+x" "$SDIR/network_b
 # quickjs.c + cutils.c + libregexp.c + libunicode.c + dtoa.c — same
 # convention as stb_image.h already used elsewhere in the house - both
 # live in the shared &.hq-apps/js/ dir, not copied per-op.
+echo "-- nb_request_op -> ops/+x/nb_request_op.+x"
+$CC -std=c11 -Wall -O2 -o "$SDIR/ops/+x/nb_request_op.+x" "$SDIR/ops/nb_request_op.c" && echo "OK nb_request_op" || exit 1
+
 echo "-- nb_js_eval -> ops/+x/nb_js_eval.+x"
 ICU_CFLAGS=""
 ICU_LIBS=""

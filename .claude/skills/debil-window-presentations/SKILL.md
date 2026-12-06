@@ -37,6 +37,15 @@ description: How presentations were made from REAL windows on debil (debil@10.0.
 - Whether `dump_frame_png_op` works against an Xephyr window on debil today: the Civ photos say yes on 2026-11-27, but re-run one dump first (step 6) and open it.
 - The Doom Xephyr run: not done as of 2026-12-01 (goals 1-4 unproven). Use this skill for it, with a scratch PCHQ instance so the launcher cannot match the owner's board.
 
+## 6. Voiced deck checklist (added 2026-12-01, from the Doom feel deck, XO nov-30 item 64)
+- **Narrator face is required** (presentations doc section 3c and 13b). Pick a face per deck at random from the Monster or Evil sheets (`film-make.sh` with no face args; harness `face_pick`). A brief that says "no face" skipped it once: write the face into the brief.
+- **Voice: English (Kokoro), subtitles Japanese** (section 3b). The Japanese voice is NOT verified: say so, do not claim it.
+- **Subtitle font:** Noto Sans CJK JP. DejaVu renders Japanese as empty boxes.
+- **Real sounds only.** Take them from the player's own sound files and check the level with `volumedetect` (max above -40 dB). A recording that reads -91 dB is digital silence; do not put it in a deck.
+- **Real photos only**, opened by whoever cuts the deck. Say what each frame shows.
+- **Output:** XO only (`XO/31.Nov/nov-N/`), MP4 and MP3 with plain names, never in the repo.
+- **Open items at the time of writing:** the live sound path was fixed (53f8eec4c) but the shot in the deck was not confirmed as the live path, so say that on screen or in the report.
+
 ## 5. Camera for the shot (added 2026-12-01)
 - Frame the subject with `board_ctl camset <app> key=value ...` (exact camera numbers), not with relative camera keys. Presets live in `&.widgits/board-viewer/tools/camera_presets.pdl`; add a row for a new view. Source: `board_ctl.c` header.
 - Photograph after a fresh frame: a nudge, a short wait, then `dump_frame_png_op`. `board_ctl snap` can report "stale" on a camera change; then use the direct dump.
