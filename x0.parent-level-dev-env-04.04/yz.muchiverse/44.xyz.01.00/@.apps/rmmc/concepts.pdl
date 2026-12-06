@@ -18,3 +18,16 @@ CONCEPT | elevator | logic | elevator3 table + elev_op ledger + text page, cases
 CONCEPT | ledger | rule | every fact an appended row (NO-GHOST-DATA), elev_ledger | BUILT
 CONCEPT | weight | learning | a number per concept DERIVED from harness SCORE rows: (prior*2 + 100*passes) / (2 + passes + fails) (Laplace when prior is 50); built for the TUTORIAL concepts only (harness_menu_op tutorials concepts, section 17 of the tutorial plan), not yet for vehicles or materials | PARTIAL
 CONCEPT | bias | learning | a learned offset per concept (not built; later) | PLAN
+# --- 2026-12-06 (D220, owner rule: verbs follow real physical / anatomical / chemical logic, STANDARD-RULES-AS-OPS section 17). The physiology tree of the survival loop. Real mechanism first; a GAME CONVENTION is labelled as such.
+CONCEPT | metabolism | - | the body turns food into energy and spends it: RULE hunger_per_turn, food_<item> (@.apps/vox/rules.pdl), case vox | BUILT
+CONCEPT | energy deficit | metabolism | hunger = how far the energy reserve is below full: the folded `hunger` of an actor, rises each TURN, lowered by EAT | BUILT
+CONCEPT | digestion | metabolism | real digestion takes hours; here EAT lowers hunger at once (GAME CONVENTION: instant) | PARTIAL
+CONCEPT | starvation | energy deficit | with the reserve empty the body breaks down its own tissue: RULE starve_dmg, one hurt per turn at hunger_max, case vox_health | BUILT
+CONCEPT | starvation floor | starvation | real starvation does not stop; RULE starve_floor stops the damage at an hp (GAME CONVENTION: Minecraft Normal difficulty keeps 1 hp) | BUILT
+CONCEPT | injury | body | tissue damage: HURT rows (source), hurt folded per actor; hp = RULE hp_max - hurt (a capacity, not a stored number), case vox_health | BUILT
+CONCEPT | tissue repair | metabolism | a nourished body heals: hurt falls by 1 every RULE regen_turns turns while hunger is at most RULE regen_hunger_max (needs nourishment), case vox_health | BUILT
+CONCEPT | death | injury | loss of vital function when capacity reaches 0: counted by the fold (deaths, last_death_turn), no stored row | BUILT
+CONCEPT | respawn | death | real death is final; the actor stands on its spawn point with full capacity (GAME CONVENTION: Minecraft respawn, owner 2026-12-06) | BUILT
+CONCEPT | dropped belongings | death | at death the carried items stay where the body fell (real, and Minecraft): slice H2 | PLAN
+CONCEPT | sleep | metabolism | rest restores; here it advances the clock to the wake minute and sets the spawn at the bed (rmmc sleep verb); real sleep also affects hunger and repair | PARTIAL
+CONCEPT | body | - | an actor of the vox ledger (a spawned name with a position, a bag, hunger and hurt) | BUILT
