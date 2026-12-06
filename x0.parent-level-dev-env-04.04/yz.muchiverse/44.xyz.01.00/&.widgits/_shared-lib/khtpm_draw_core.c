@@ -407,7 +407,11 @@ static void kh_bar_skin_load(const char *house_root) {
         static int font_registered = 0;
         if (!font_registered && house_root && house_root[0]) {
             snprintf(path, sizeof(path), "%s/&.widgits/taskbar-settings/fonts/mplus-1m-regular.ttf", house_root);
+#ifdef _WIN32
+            if (access(path, R_OK) == 0) font_registered = 1; /* Windows: skip FcConfigAppFontAddFile */
+#else
             if (access(path, R_OK) == 0 && FcConfigAppFontAddFile(NULL, (const FcChar8 *)path)) font_registered = 1;
+#endif
         }
     }
     g_bar_skin_id[0] = '\0';

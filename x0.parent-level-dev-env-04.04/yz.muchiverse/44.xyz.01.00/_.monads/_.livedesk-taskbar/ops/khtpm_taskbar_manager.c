@@ -46,11 +46,11 @@
 #include <sys/stat.h>
 #endif
 
+#include "khtpm_game_setup.c"   /* gs_check_map_switch: play-mode map access (GAME-SETUP-PDL-DESIGN.md) */
 #ifndef _WIN32
 /* Q005 (HAI-ROBOTS-PHONES-SERVER-DESIGN.md 3b): every entity gets a phone item at <entity>/inventory/zz.phone and an immutable entity_uid.txt.
  * Text-included canonical helper, same pattern as the other _shared-lib .c files; listed in MGR_SRCS so editing it rebuilds this binary. */
 #include "khtpm_phone.c"
-#include "khtpm_game_setup.c"   /* gs_check_map_switch: play-mode map access (GAME-SETUP-PDL-DESIGN.md) */
 #include "khtpm_wordbank.c"
 static PhCtx s_phone_ctx;
 static WbCtx s_wordbank_ctx;
@@ -4080,9 +4080,16 @@ static int livedesk_build_harness_menu(const char *house_root, HQMenuItem *menu,
     snprintf(rows, sizeof(rows), "%s/#.desktop/harness_rows.txt", house_root);   /* PROJECTION: rewritten atomically by the op on every call, at most 48 rows */
     if (access(op, X_OK) != 0) return 0;
     char ob[80], op2[80]; ktb_open_book_page(house_root, ob, sizeof ob, op2, sizeof op2);
+#ifndef _WIN32
     pid_t c = fork();
     if (c == 0) { int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); } execl(op, op, "launcher", house_root, ob[0] ? ob : "-", op2[0] ? op2 : "-", rows, (char *)NULL); _exit(127); }
     if (c > 0) { int st; waitpid(c, &st, 0); }
+#else
+    /* Windows: no fork/exec. The harness menu op is a POSIX .+x helper;
+     * skip spawning it so the Windows taskbar build stays clean. The menu
+     * falls through to the cancel-only fallback below (rows file absent). */
+    (void)ob; (void)op2;
+#endif
     FILE *fp = fopen(rows, "r"); if (!fp) return 0;
     int count = 0; char ln[300];
     while (count < max && fgets(ln, sizeof(ln), fp)) {

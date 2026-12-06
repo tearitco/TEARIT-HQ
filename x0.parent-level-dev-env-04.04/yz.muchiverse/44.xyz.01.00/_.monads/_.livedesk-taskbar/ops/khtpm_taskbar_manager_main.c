@@ -117,8 +117,8 @@
 #ifndef _WIN32
 #include <sys/types.h>
 #include <unistd.h>
-#include "kh_boot_mark.h"   /* startup timeline marks -> #.desktop/boot_timeline.txt */
 #endif
+#include "kh_boot_mark.h"   /* startup timeline marks -> #.desktop/boot_timeline.txt */
 
 /* REAL BUG FIX 2026-08-18, direct user report ("its still staggering" /
  * "u need a much tighter investigation of parity of the entire tpmos

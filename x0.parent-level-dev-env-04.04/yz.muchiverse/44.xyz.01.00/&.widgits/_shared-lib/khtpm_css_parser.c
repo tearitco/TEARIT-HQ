@@ -161,7 +161,7 @@ static void parse_declaration(const char *prop, const char *val, CssStyle *out) 
                     while (*q && (isdigit((unsigned char)*q)||*q=='.'||*q=='-'||*q=='p'||*q=='x'||*q=='e'||*q=='m'||*q=='t'||*q=='r'||*q=='c'||*q=='h' || *q=='%')) q++;
                     if (N > n2 && n2 < 8) {
                         /* crude: if token ends with px, parse */
-                        const char *tk = q - (q - (v + (q-v-1) < v?0:0)); /* rough */
+                        (void)q; (void)v;
                     }
                 } else q++;
             }

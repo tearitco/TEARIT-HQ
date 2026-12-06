@@ -49,6 +49,10 @@ extern "C" {
 #define GrabSuccess        0
 #define ShapeBounding      0
 #define ShapeSet           0
+#define Unsorted           0
+#define YSorted            1
+#define YXSorted           2
+#define YXBanded           3
 /* REAL, NEW 2026-09-26 - the SHAPE-EXTENSION OPERATOR set (the last argument
  * to XShapeCombineMask), which is a different enum from dest_kind above and
  * so needs its own real X11 numbers. ShapeBounding/ShapeClip/ShapeInput (the
@@ -58,6 +62,8 @@ extern "C" {
  * khtpm_entity.c:2030 passes ShapeUnion when merging cursword's per-pixel
  * silhouette disc into the mask it already built. */
 #define ShapeUnion         1
+/* Windows shim stub: shape combining not implemented (no XShape extension). */
+#define XShapeCombineRectangles(d,w,dk,x,y,r,n,op,ord) ((void)0)
 #define ShapeIntersect     2
 #define ShapeSubtract      3
 #define ShapeInvert        4
@@ -123,7 +129,11 @@ extern "C" {
  * character's own ASCII value - which is the same number as the keysym for
  * every character in this group. So a real keypress really does reach
  * cursword_handle_camera_key() as a matching XK_*, not as a miss. */
+#define XK_plus  0x02b
+#define XK_minus 0x02d
+#define XK_equal 0x03d
 #define XK_0 0x030
+#define XK_KP_0  0xffb0
 #define XK_a 0x061
 #define XK_c 0x063
 #define XK_d 0x064
@@ -170,6 +180,8 @@ extern "C" {
 #define ShiftMask               128L
 #define ControlMask             1024L
 #define Button1Mask             256L
+#define Button2Mask             512L
+#define Button3Mask             16384L
 #define SubstructureNotifyMask  4096L
 #define SubstructureRedirectMask 8192L
 /* REAL, NEW 2026-09-26 - PointerMotionMask. Real Xlib spells this 1<<6 == 64,
@@ -343,6 +355,7 @@ typedef struct {
 
 typedef struct {
     int width, height, xoffset, format, byte_order, bitmap_pad, depth, bytes_per_line, bits_per_pixel;
+    unsigned long red_mask, green_mask, blue_mask;
     char *data;
 } XImage;
 
