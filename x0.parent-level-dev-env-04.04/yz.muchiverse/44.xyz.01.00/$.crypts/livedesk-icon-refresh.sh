@@ -15,7 +15,9 @@ if [ "${1:-}" = "debounce" ]; then
     sleep 0.6
     [ "$(cat "$TOK" 2>/dev/null)" = "$$" ] || exit 0
 fi
-command -v python3 >/dev/null 2>&1 || exit 0
+OP="$HOUSE/\$.crypts/ops/+x/livedesk_icon_op.+x"   # the C icon op (2026-12-06; it replaced livedesk-icon-gen.py): built on first use, no Python
+if [ ! -x "$OP" ]; then mkdir -p "$HOUSE/\$.crypts/ops/+x" && gcc -std=gnu11 -O2 -o "$OP" "$HOUSE/\$.crypts/ops/livedesk_icon_op.c" -lpng -lm >/dev/null 2>&1; fi
+[ -x "$OP" ] || exit 0
 # Serialize redraws and give each its own temp file: two overlapping redraws used to share "$ICON.new", so the older one's rm
 # could delete the newer one's output and the icon stayed on the previous pattern until the next click (owner 2026-11-02).
 # Under the lock, a caller that is no longer the newest (token changed) leaves the job to the newer one.
@@ -23,7 +25,7 @@ command -v python3 >/dev/null 2>&1 || exit 0
     command -v flock >/dev/null 2>&1 && flock -x 9
     if [ "${1:-}" = "debounce" ] && [ "$(cat "$TOK" 2>/dev/null)" != "$$" ]; then exit 0; fi
     NEW="$ICON.$$.new"
-    python3 "$HOUSE/\$.crypts/livedesk-icon-gen.py" "$HOUSE" "$NEW" 256 >/dev/null 2>&1 && mv -f "$NEW" "$ICON"
+    "$OP" "$HOUSE" "$NEW" 256 >/dev/null 2>&1 && mv -f "$NEW" "$ICON"
     rm -f "$NEW"
 ) 9>"$HOUSE/#.desktop/.icon_refresh.lock"
 touch "$HOME/.local/share/applications/lyfedesk.desktop" "$HOME/Desktop/LyfeDesk.desktop" 2>/dev/null

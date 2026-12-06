@@ -244,8 +244,10 @@ case "$ACTION" in
         rm -f "$HOME/.local/share/applications/livedesk.desktop" "$HOME/Desktop/Livedesk.desktop" "$_icon_dir/livedesk.png"
         mkdir -p "$_icon_dir" "$HOME/.local/share/applications"
         # the icon is drawn from the CURRENT livedesk_theme.pdl colors (re-run install-app after changing the theme);
-        # no Pillow -> the shipped livedesk-icon-256.png
-        python3 "$SCRIPT_DIR/livedesk-icon-gen.py" "$HOUSE" "$_icon_dir/lyfedesk.png" 256 \
+        # no op (build failed) -> the shipped livedesk-icon-256.png
+        _iop="$SCRIPT_DIR/ops/+x/livedesk_icon_op.+x"   # the C icon op (2026-12-06, replaced the Python generator); built on first use
+        [ -x "$_iop" ] || { mkdir -p "$SCRIPT_DIR/ops/+x" && gcc -std=gnu11 -O2 -o "$_iop" "$SCRIPT_DIR/ops/livedesk_icon_op.c" -lpng -lm >/dev/null 2>&1; }
+        "$_iop" "$HOUSE" "$_icon_dir/lyfedesk.png" 256 \
             || cp "$SCRIPT_DIR/livedesk-icon-256.png" "$_icon_dir/lyfedesk.png"
         # Exec must be quoted, with $ ` " \ escaped (the house folder is literally named "$.crypts"; the keyfile also doubles the backslash)
         _exec="$(printf '%s' "$SCRIPT_DIR/livedesk-launch.sh" | sed 's/[$`"\\]/\\\\&/g')"
