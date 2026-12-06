@@ -1,7 +1,7 @@
 /* doom_page_op - the dispatcher behind the Doom event pages (decision D195 for the player verbs, D196 for the monster phases,
  * EVENT-VERB-PAGES-DESIGN.md section 3.4).
  *
- *   doom_page_op <verb>      verb = move_n | move_e | move_s | move_w | fire | mon_sight | mon_attack | mon_chase  (the verbs in verbs.pdl)
+ *   doom_page_op <verb>      verb = move_n | move_e | move_s | move_w | fire | turn_l | turn_r | use | restart | mon_sight | mon_attack | mon_chase
  *
  * It holds NO rule. It maps the page's verb to the rule op's own command and execs it:
  *   move_n -> doom_hangar_op <house> player move N      fire -> doom_hangar_op <house> player fire
@@ -35,12 +35,16 @@ int main(int argc, char **argv) {
     /* the rule op's argument list after <house>: one table row per page verb (the dispatcher table verbgen checks) */
     const char *args[4] = { NULL, NULL, NULL, NULL };
     char house[PATH_MAX], op[PATH_MAX + 64];
-    if (argc != 2) { fprintf(stderr, "usage: doom_page_op <move_n|move_e|move_s|move_w|fire|mon_sight|mon_attack|mon_chase>\n"); return 2; }
+    if (argc != 2) { fprintf(stderr, "usage: doom_page_op <move_n|move_e|move_s|move_w|fire|turn_l|turn_r|use|restart|mon_sight|mon_attack|mon_chase>\n"); return 2; }
     if (!strcmp(v, "move_n")) { args[0] = "player"; args[1] = "move"; args[2] = "N"; }
     else if (!strcmp(v, "move_e")) { args[0] = "player"; args[1] = "move"; args[2] = "E"; }
     else if (!strcmp(v, "move_s")) { args[0] = "player"; args[1] = "move"; args[2] = "S"; }
     else if (!strcmp(v, "move_w")) { args[0] = "player"; args[1] = "move"; args[2] = "W"; }
     else if (!strcmp(v, "fire")) { args[0] = "player"; args[1] = "fire"; }
+    else if (!strcmp(v, "turn_l")) { args[0] = "player"; args[1] = "turn"; args[2] = "L"; }
+    else if (!strcmp(v, "turn_r")) { args[0] = "player"; args[1] = "turn"; args[2] = "R"; }
+    else if (!strcmp(v, "use")) { args[0] = "player"; args[1] = "use"; }
+    else if (!strcmp(v, "restart")) { args[0] = "player"; args[1] = "restart"; }
     else if (!strcmp(v, "mon_sight")) { args[0] = "phase"; args[1] = "sight"; }
     else if (!strcmp(v, "mon_attack")) { args[0] = "phase"; args[1] = "attack"; }
     else if (!strcmp(v, "mon_chase")) { args[0] = "phase"; args[1] = "chase"; }

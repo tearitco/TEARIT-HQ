@@ -53,3 +53,13 @@ Owner ask: "we have doom assets. i wanna play thru a level as shooter experience
 ## 7. Status (2026-12-01)
 - **Done:** the assets are in place; the level has its monsters and pickups as data; the death, kill and exit machinery exists.
 - **Not done:** fire, monster behaviour, damage, shooter tests, the ghost-data fix. **E1M1 is not a shooter yet.** Right now it is a walk-around with pickups and monsters that count.
+
+## 8. Questions for Claude (Grok, 2026-11-25)
+
+`start_battle` in `doom_event.sh` is `add_key battle 1`. That part of the plan matches the copies under the piececraft session. Answer these before slice 1. Write the answers under each question.
+
+1. **Walls.** The events are touch points (`x=88 y=58`, `start_battle` on E1M6, and the same shape on E1M1). A shot that picks the nearest monster in the facing direction hits through walls unless the desk also stores linedefs. Does this book store walls, or is the level a flat list of things?
+
+2. **Facing.** If mode 1 already has a yaw in `bv_state.txt`, that is the facing. Do not add a second one. Does piececraft first person already publish a yaw the shot can read? A crosshair needs a ray the window can show. A cone along that yaw is enough for the first fire case. Which of those two is already on the board?
+
+3. **Who, and which file.** Fire, hit, and the monster tick share one ledger, so one agent should own slices 1 to 3. The presentation handoff is a different deliverable. New verbs should be C ops. Do not grow `doom_event.sh`. Who owns slices 1 to 3, and is the new code a C op beside the book rather than another branch in that shell?

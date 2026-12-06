@@ -66,7 +66,12 @@ VERB         | 106                | DOOM_HANGAR:move:N
 VERB         | 107                | DOOM_HANGAR:move:S
 VERB         | 108                | DOOM_HANGAR:move:E
 VERB         | 98                 | DOOM_HANGAR:move:W
-VERB         | 122                | DOOM_HANGAR:fire
+VERB         | 110                | DOOM_HANGAR:fire
+VERB         | 113                | DOOM_HANGAR:turn:L
+VERB         | 101                | DOOM_HANGAR:turn:R
+VERB         | 32                 | DOOM_HANGAR:use
+VERB         | 122                | DOOM_HANGAR:restart
+VERB         | 46                 | DOOM_HANGAR:tick
 
 # ── input options ──
 # multipress_compensator: 1 = bv_dispatch drops stale queued keys (a

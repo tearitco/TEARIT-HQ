@@ -1,0 +1,25 @@
+# doom_hangar_more: a secret, a barrel, a switch that opens a lift, and one tick.
+# The cells sit off the y=66 walk except the switch, which is only used when faced.
+RESULTS | ../results/doom_hangar_more.txt
+ENV | LC_ALL | C
+CASE | more
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_OUT_IS | ok move W status=alive pos_x=4 pos_y=66 hp=100 ammo=50 | standing-on-the-switch-cell
+RUN | $T/dh.+x | $T/house | turn | R
+RUN | $T/dh.+x | $T/house | use
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | OPEN \p lift1 | switch-opens-the-lift
+RUN | $T/dh.+x | $T/house | move | N
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | FOUND \p alcove | secret-is-a-ledger-row
+RUN | $T/dh.+x | $T/house | shoot | N
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | BOOM \p drum | a-shot-explodes-the-barrel
+RUN | $T/dh.+x | $T/house | tick
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | IN \p tick \p 0 | a-tick-is-a-ledger-row
+CLEAN |
