@@ -1,0 +1,5 @@
+RULE | lever_eff_pct | 95
+RULE | lever_ref_de_mm | 2000
+RULE | lever_ref_dl_mm | 1000
+RULE | lever_ref_force_n | 10
+RULE | lever_arm_max_mm | 10000

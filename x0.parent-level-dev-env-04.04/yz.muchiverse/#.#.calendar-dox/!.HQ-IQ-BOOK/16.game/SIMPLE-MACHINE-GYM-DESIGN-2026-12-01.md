@@ -1,6 +1,6 @@
 # Simple-machine gyms: one machine per museum page, a tutorial, and an entity that runs it (owner idea, 2026-12-01)
 
-Status: IDEA from the owner, NOT BUILT. Labels: IDEA (owner's words), PLAN (our reading), NOT BUILT.
+Status (updated 2026-12-06): the LEVER gym is BUILT as data + op + case (decision D221, `@.apps/simple-machines`, harness `simple_machines` 40/40); NOT built: the museum page window, the tutorial, the entity that runs it, the pulley and the other machines. Original status: IDEA from the owner, NOT BUILT. Labels: IDEA (owner's words), PLAN (our reading), NOT BUILT.
 
 ## The owner's shape (IDEA, verbatim intent)
 - Each simple machine (lever, pulley, inclined plane, wheel and axle, screw, wedge, and so on) gets a "gym": a museum page with ONE machine on it.

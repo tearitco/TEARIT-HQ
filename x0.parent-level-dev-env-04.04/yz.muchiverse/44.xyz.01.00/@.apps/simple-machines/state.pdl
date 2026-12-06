@@ -1,0 +1,8 @@
+# state.pdl - every file simple-machines may leave, and what kind of fact it is (no ghost data, owner 2026-11-07).
+# FILE | name | kind | writer | regenerate_with
+FILE | rules.pdl | CONFIG | hand-edited RULE rows (the only place the lever numbers live); never written by an op | none
+FILE | concepts.pdl | CONFIG | hand-edited concept tree (real parents, GAME CONVENTION labels); never written by an op | none
+FILE | bank/spokes/lever.pdl | PROJECTION | lever_op spoke derives it from rules.pdl; lever_op check fails the case when it differs | lever_op rules.pdl spoke > bank/spokes/lever.pdl
+FILE | bank/concept_report.txt | PROJECTION | concept_report_op (shared) writes it from the shared bank plus bank/spokes | concept_report_op <shared spokes> <shared masters> bank bank/spokes
+FILE | bank/concept_report.md | PROJECTION | concept_report_op writes it with the .txt (same content, markdown) | same command
+FILE | tests/fx/ | CONFIG | the hand-computed fixture bank and its oracle for the report op; never written by an op | none

@@ -1,0 +1,12 @@
+# concepts.pdl (2026-12-06, D221): the simple-machine concept tree. Owner rule (STANDARD-RULES-AS-OPS section 17): every concept is a REAL physical one, the parent is the true category, and a departure from real physics is labelled GAME CONVENTION.
+# CONCEPT | id | parent | realized by (the row, op or case that makes it real) | status (BUILT, PARTIAL, PLAN)
+CONCEPT | simple machine | - | a device that trades force against distance: the gym pages (one machine each), PLAN beyond the lever | PARTIAL
+CONCEPT | torque | simple machine | force times its distance from the pivot: lever_op solve compares effort_force x effort_arm with load_force x load_arm (case simple_machines) | BUILT
+CONCEPT | mechanical advantage | simple machine | output force over input force, here effort arm over load arm: lever_op solve ma_x1000 | BUILT
+CONCEPT | conservation of energy | simple machine | work out cannot exceed work in; a machine only trades force for distance: RULE lever_eff_pct is the share of work that reaches the load, the rest is lost to pivot friction | BUILT
+CONCEPT | lever | simple machine | an arm turning about a pivot: @.apps/simple-machines/ops/lever_op.c, rules.pdl, spoke bank/spokes/lever.pdl (GAME CONVENTION: a rigid bar, real levers flex) | BUILT
+CONCEPT | fulcrum | lever | the pivot the arm turns about; its arm lengths are the two RULE rows lever_ref_de_mm and lever_ref_dl_mm | PARTIAL
+CONCEPT | friction loss | conservation of energy | pivot friction turns some work into heat: the energy weight of the lever spoke is derived from RULE lever_eff_pct (|log2 efficiency|) | BUILT
+CONCEPT | pulley | simple machine | a rope over a wheel; each supporting rope strand shares the load: next gym, reuses the lever pattern | PLAN
+CONCEPT | inclined plane | simple machine | a slope trades distance for force; friction on the slope is a real loss | PLAN
+CONCEPT | wheel and axle | simple machine | a large wheel turning a small axle trades distance for force | PLAN
