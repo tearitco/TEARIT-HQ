@@ -1,0 +1,19 @@
+# A NAND gate of two NANDs is an OR of the ANDs: carry = NAND(NOT(a AND b), NOT(s1 AND cin)) where each NAND output is already the inverted AND.
+# 1-bit full adder from NAND gates only: two half adders (XOR for the sum, AND for the carry) and an OR for the carry out.
+# The truth table is the HDL0 one (0.hdl0+prisc-bootstrap, rv1/full_adder/full_adder_TT.txt): a, b, cin -> sum, cout.
+INPUT | a | 0
+INPUT | b | 0
+INPUT | cin | 0
+GATE | x1 | a | b | m1
+GATE | x2 | a | m1 | p1
+GATE | x3 | b | m1 | q1
+GATE | x4 | p1 | q1 | s1
+GATE | c1n | a | b | c1n
+GATE | s2n | s1 | cin | m2
+GATE | y1 | s1 | m2 | p2
+GATE | y2 | cin | m2 | q2
+GATE | sumg | p2 | q2 | sum
+GATE | c2n | s1 | cin | c2n
+GATE | cog | c1n | c2n | cout
+OUTPUT | sum | sum
+OUTPUT | cout | cout

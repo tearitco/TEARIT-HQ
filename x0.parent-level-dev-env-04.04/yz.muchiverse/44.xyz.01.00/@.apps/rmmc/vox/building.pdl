@@ -10,7 +10,18 @@ RULE|oz|10
 RULE|core_dx|4
 RULE|core_dz|1
 RULE|door_dx|4
-# the wall material of a storey is chosen from these by the seed (looks only; the structure never depends on it)
+# the wall material of a storey is chosen from these by the seed (looks only; the structure never depends on it).
+# D193 (2026-11-29): brick only. The engine draws a whole column with one tile and the mix of stone/sandstone showed as a grey slab; with brick only the real Mineclonia brick texture shows (photographed, XO nov-29 item 17). Add WALLKIND rows back for a mixed tower.
 WALLKIND|brick
-WALLKIND|stone
-WALLKIND|sandstone
+# D195: the tread cell of every step is drawn by the engine as a stair shape (low half slab plus the high half toward the climb). Visual only; remove this row for plain cube steps.
+RULE|stair_shape|1
+# D197: the WINDOW cells are drawn by the engine as see-through glass (shape 6). Visual only; remove this row for plain glass-coloured blocks.
+RULE|window_shape|1
+# D198: one mirror cell on the west wall of storey 0 (shape 7, the shader reflects the ray once). Visual only; remove this row for no mirror.
+RULE|mirror_shape|1
+RULE|shaft_dx|2
+RULE|shaft_dz|4
+RULE|shaft_w|3
+RULE|shaft_landing|1   # 2026-12-01: a landing cell beside the shaft on the top storey, so the cabin door has a floor to stand on (exit)
+RULE|shaft_glass|1   # 2026-12-01: glass walls around the elevator shaft (the original glass-elevator spec); the east side is the stair core, not glassed
+RULE|shaft_open_roof|1   # 2026-12-01: the roof over the shaft is open, so the cabin can be seen from outside

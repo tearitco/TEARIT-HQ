@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 int main(int argc, char **argv) {
     if (argc != 2 && !(argc == 3 && !strcmp(argv[1], "__slot"))) { fprintf(stderr, "usage: rmmc_pick_op <item> | __page | __slot <1..9>\n"); return 2; }
     const char *item = argv[1]; int slotn = argc == 3 ? atoi(argv[2]) : 0;   /* __slot N = the Nth slot of the CURRENT hotbar page (the number keys 1..9) */
@@ -18,6 +19,17 @@ int main(int argc, char **argv) {
     char self[PATH_MAX]; if (!realpath(argv[0], self)) return 2;
     char book[PATH_MAX + 8]; snprintf(book, sizeof book, "%s", self);
     for (int i = 0; i < 3; i++) { char *s = strrchr(book, '/'); if (!s) return 2; *s = 0; }          /* <book>/ops/+x/<this> */
+    if (!strncmp(item, "__craft_", 8) || !strncmp(item, "__helm_", 7)) {   /* D208: the HELM popup is a second marker beside the craft panel, same code: play/helm_ask.txt (words __helm_open | __helm_close | __helm_toggle) */
+        int hm = !strncmp(item, "__helm_", 7); const char *sfx = item + (hm ? 7 : 8);   /* the CRAFT panel switch (D192): a PREFERENCE (play/craft_panel.txt exists = open, absent = closed); __craft_open | __craft_close | __craft_toggle. It decides nothing in the game, only whether the driver draws the panel */
+        char dir3[PATH_MAX + 32], p3[PATH_MAX + 56], t3[PATH_MAX + 64]; snprintf(dir3, sizeof dir3, "%s/play", book); mkdir(dir3, 0755); snprintf(p3, sizeof p3, "%s/%s", dir3, hm ? "helm_ask.txt" : "craft_panel.txt"); snprintf(t3, sizeof t3, "%s.tmp", p3);
+        int isopen = access(p3, F_OK) == 0, want = !strcmp(sfx, "open") ? 1 : !strcmp(sfx, "close") ? 0 : !strcmp(sfx, "toggle") ? !isopen : -1; if (want < 0) { fprintf(stderr, "rmmc_pick_op: unknown panel word\n"); return 2; }
+        if (want && !isopen) { FILE *o3 = fopen(t3, "w"); if (!o3) return 6; fputs("open\n", o3); if (fclose(o3) || rename(t3, p3)) { remove(t3); return 6; } } else if (!want && isopen && remove(p3)) return 6;
+        printf("%s %s\n", hm ? "helm popup" : "craft panel", want ? "open" : "closed"); return 0; }
+    if (!strncmp(item, "__panel_", 8)) {   /* D215 (2026-12-01): the CABIN panel popup, the same marker pattern as the helm popup: play/panel_ask.txt (words __panel_open | __panel_close | __panel_toggle). A PREFERENCE: it only shows the floor menu; the press itself is the panel verb (rmmc_verb panel <floor>), which writes the CALL row. */
+        const char *sfx = item + 8; char dir4[PATH_MAX + 32], p4[PATH_MAX + 56], t4[PATH_MAX + 64]; snprintf(dir4, sizeof dir4, "%s/play", book); mkdir(dir4, 0755); snprintf(p4, sizeof p4, "%s/panel_ask.txt", dir4); snprintf(t4, sizeof t4, "%s.tmp", p4);
+        int isopen = access(p4, F_OK) == 0, want = !strcmp(sfx, "open") ? 1 : !strcmp(sfx, "close") ? 0 : !strcmp(sfx, "toggle") ? !isopen : -1; if (want < 0) { fprintf(stderr, "rmmc_pick_op: unknown panel word\n"); return 2; }
+        if (want && !isopen) { FILE *o4 = fopen(t4, "w"); if (!o4) return 6; fputs("open\n", o4); if (fclose(o4) || rename(t4, p4)) { remove(t4); return 6; } } else if (!want && isopen && remove(p4)) return 6;
+        printf("cabin panel %s\n", want ? "open" : "closed"); return 0; }
     char hp[PATH_MAX + 32]; snprintf(hp, sizeof hp, "%s/hotbar.pdl", book);
     FILE *f = fopen(hp, "r"); if (!f) { fprintf(stderr, "rmmc_pick_op: %s missing\n", hp); return 3; }
     char line[256]; int ok = 0; static char names[64][64];

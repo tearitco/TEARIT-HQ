@@ -1,0 +1,32 @@
+# dope_wars_screen (2026-12-01): the phone screen's text. dw_op ui <verb> <arg> <instance> runs one button's action and rewrites <instance>/.hq_manager/ui.txt from the ledger. The app folder is found from the binary's own path, so the case builds the op at $T/ops/+x/ and copies the rules to $T.
+# Invariants: a button is refused when the rules refuse it, and the screen then still shows the same money; a legal button moves the screen's numbers; the screen never holds a state of its own (it is rewritten from the ledger every time).
+RESULTS | ../results/dope_wars_screen.txt
+CASE | dope-wars-screen
+SCRATCH
+COPY | &.hq-apps/plus-phone/apps/dope-wars/rules.pdl | rules.pdl
+MKDIR | ops/+x
+MKDIR | inst
+MKDIR | inst/.hq_manager
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ops/+x/dw_op.+x | $HOUSE/&.hq-apps/plus-phone/apps/dope-wars/ops/dw_op.c
+EXPECT_EXIT | 0 | fixture: the op compiles with -Werror
+RUN | $T/ops/+x/dw_op.+x | ui | buy | weed | $T/inst
+EXPECT_OUT | OK BUY\pweed\p1 | a buy button is accepted
+RUN | $T/ops/+x/dw_op.+x | ui | travel | new_york | $T/inst
+EXPECT_OUT | OK TRAVEL\pnew_york | a fly button is accepted
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | line_city=New York | the screen shows the city after the fly
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | n_b=5 | the buy buttons are one per good (five goods with Tabs)
+RUN | $T/ops/+x/dw_op.+x | ui | buy | weed | $T/inst
+EXPECT_OUT | OK BUY\pweed\p1 | bag test: one weed
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | g_0_text=  Weed x2 | the bag lists each good held with its count (two weed now)
+RUN | $T/ops/+x/dw_op.+x | ui | realty | - | $T/inst
+EXPECT_OUT | REFUSED property is sim mode only | the property button is refused in classic mode
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | r_show=0 | in classic the property button is hidden
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | line_cash=cash $ | the cash line is written from the ledger
+RUN | $T/ops/+x/dw_op.+x | ui | buy | heroin | $T/inst
+EXPECT_OUT | OK BUY\pheroin\p1 | a heroin buy is accepted by the rules (the cash allows it); the screen is rewritten after it (the next lines check it)
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | status= | the status line is always written
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | y_arg=coke+heroin | the tabs brew button carries its recipe pair (sim mode shows it)
+RUN | $T/ops/+x/dw_op.+x | screen | $T/rules.pdl | $T/inst/dope/ledger.txt | $T/inst/.hq_manager/ui2.txt
+EXPECT_EXIT | 0 | the screen command writes a screen from a ledger
+EXPECT_HAS | $T/inst/.hq_manager/ui2.txt | line_day=day 2 of 30 | the day is derived from the ledger: one travel moves day 1 to day 2
+CLEAN

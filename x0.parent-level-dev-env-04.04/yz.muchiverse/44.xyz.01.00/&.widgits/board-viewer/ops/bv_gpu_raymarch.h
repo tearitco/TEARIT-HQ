@@ -34,7 +34,7 @@ typedef struct {
     float max_x, max_y, max_z;
     float r, g, b;               /* 0..1 flat colour (used when model < 0) */
     int   self_lit;              /* 1 = skip the ground-light multiply (sun/moon) */
-    int   wire;                  /* 0 = solid, 1 = edges only (wire_edge wide), 2 = thin edges (wire_thin wide) */
+    int   wire;                  /* 0 = solid, 1 = edges only (wire_edge wide), 2 = thin edges (wire_thin wide), 3 = translucent (D196: blended over what is behind, poured water) */
     int   model;                 /* >=0 -> raymarch phymoji model[model] inside the box instead of a flat fill */
 } BvGpuBox;
 

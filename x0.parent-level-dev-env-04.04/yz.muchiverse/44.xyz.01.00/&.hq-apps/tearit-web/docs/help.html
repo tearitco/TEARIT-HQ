@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TEAR-IT Ranch: Help</title><link rel="stylesheet" href="style.css">
+<style>.rt{border-collapse:collapse;margin:6px 0 10px}.rt th,.rt td{border:1px solid #8a5f1c55;padding:3px 10px;text-align:left}.rt th{background:#d9a44133}main .card{margin-bottom:16px}.toc a{margin-right:14px}details{margin:6px 0}summary{cursor:pointer;font-weight:bold}</style></head><body>
+<div id="hdr"></div><main>
+<div class="card"><h2>Help: how TEAR-IT Ranch works</h2>
+<p class="toc"><a href="#start">Quick start</a><a href="#wallet">Your wallet</a><a href="#world">The shared world</a><a href="#chat">Chat</a><a href="#try">Test it with a friend</a><a href="#rules">The rules</a><a href="#faq">FAQ and troubleshooting</a></p>
+<p class="dim">TEAR-IT Ranch is experimental and not shipped. Everything a pet does is a row on a blockchain; the key in your wallet is the only proof of who you are.</p></div>
+
+<div class="card" id="start"><h2>Quick start</h2><ol>
+<li><b>Make your wallet.</b> On <a href="index.html">Home</a>, in the wallet card, type a name (a-z 0-9 _ -) and a passphrase of at least 8 characters, then press <b>Create wallet</b>. Your browser downloads an <b>encrypted key file</b>. Keep it somewhere safe: it is the only copy of your wallet.</li>
+<li><b>Join the shared world.</b> Press <b>Sync with the published world</b>. The page pulls the shared chain, and your name is claimed on your copy.</li>
+<li><b>Hatch a pet.</b> In "Hatch a new pet" type a pet name and some words; you see who hatches before you commit. The same words always hatch the same pet. Press <b>Hatch it</b>.</li>
+<li><b>Look after it.</b> On <a href="ranch.html">My ranch</a> feed it (bread is the cheapest), train it with drills, let it rest, and press the <b>Faucet</b> when it needs coins (up to once an hour). Click an empty cell to walk it there.</li>
+<li><b>Fight.</b> Ranked fights start at rank E and open the next rank when you win. The <a href="market.html">Market</a> lists pets for sale. For a pot of coins open or join a battle in the <a href="arena.html">Arena</a>, buy things in the <a href="store.html">Store</a>, or sell a pet to the highest bid at the <a href="auction.html">Auctions</a> (rules below).</li>
+<li><b>Share your progress.</b> Everything you do is saved in your browser at once, but other players see it only after you press <b>Submit my rows (GitHub)</b> on Home. That opens a prefilled GitHub issue; press <i>Submit new issue</i> (you need a free GitHub account). A bot checks each row and adds the good ones to the shared chain: the bot answers within about half a minute, and the site then needs up to another 1 to 2 minutes to show the new copy. Wait about 2 minutes, then press Sync.</li></ol></div>
+
+<div class="card" id="wallet"><h2>Your wallet</h2><ul>
+<li><b>What it is.</b> A key made in your browser. Your name is a claim on that key: the first person to claim a name on the shared chain keeps it.</li>
+<li><b>The key file.</b> It is encrypted with your passphrase. The page never stores the passphrase. <b>If you lose the file or forget the passphrase, nobody can restore the wallet</b>: its pets stay on the chain but cannot be moved or sold.</li>
+<li><b>Locked and unlocked.</b> Unlocking lasts for the browser tab you are in; closing the tab locks it again. Enter the passphrase on Home and press <b>Unlock</b>. <b>Lock</b> locks it at once.</li>
+<li><b>Another browser or computer.</b> On Home choose <i>load a key file</i>, type the passphrase first, then choose the file. Press Sync before you act so both browsers start from the same chain.</li>
+<li><b>Who can do what.</b> Only the key that holds an owner can move that owner's pets or spend that owner's coins (a pet's coins belong to its owner). Uploading a file or someone else's save never makes you an owner.</li>
+<li><b>Download key file</b> (wallet card, unlocked) saves another copy of the same encrypted file.</li></ul></div>
+
+<div class="card" id="world"><h2>The shared world</h2><ul>
+<li>There is <b>one</b> world: the file <code>chain/latest.txt</code> in the <a href="https://github.com/tearitco/tearit-web">source repository</a>, published on this site. Anyone can read it; nobody needs to know anyone else.</li>
+<li>Your actions are <b>signed rows</b> kept in your browser. <b>Sync</b> pulls the shared chain and puts your own unsubmitted rows back on top of it; if the world has changed so that a row is no longer allowed (for example someone else claimed your name first) the page tells you which rows were refused.</li>
+<li><b>Submit</b> sends your rows to a bot through a GitHub issue. The bot verifies each row on its own, so one bad row never blocks the others, and adds the good ones to the chain.</li>
+<li>Rows are checked by the same rules file in your browser and in the bot, so what you see before submitting is what the world will accept.</li>
+<li>You can read the whole chain, coins and messages on <a href="chain.html">The chain</a>.</li></ul></div>
+
+<div class="card" id="chat"><h2>Chat</h2><ul>
+<li><b>What it is.</b> The <a href="chat.html">Chat</a> page sends messages as signed rows on the chain. You can talk in <i>General</i> (everyone) or open a <b>direct conversation</b> with a player by typing their name and pressing <b>Open conversation</b>.</li>
+<li><b>Everything is public and permanent.</b> The chain is public, so anyone can read every message, including direct ones, and nothing can be deleted. Only your key can post as you, so a message really is from who it says, but <b>do not write secrets, passwords or private details</b>.</li>
+<li><b>Slow mail, not live chat.</b> Pressing <b>Send</b> saves the message on your copy (it shows as "not on the shared chain yet"). Press <b>Submit</b> in the wallet card; about 2 minutes later the other player's page shows it (the Chat page checks for new messages once a minute).</li>
+<li><b>Strangers.</b> Anyone can write into any channel, but a direct conversation only shows lines from its two names.</li></ul></div>
+<div class="card" id="try"><h2>Test it with a friend</h2><p class="dim">A short check that everything really works, for two people with two browsers (or you, with a normal window and a private window). Each step says what you should see. If something differs, see the FAQ below.</p><ol>
+<li><b>Each person makes a wallet</b> (different names) on <a href="index.html">Home</a>. <i>You should see:</i> a key file downloads and the card says <i>name &lt;yours&gt;</i>.</li>
+<li><b>Each presses Submit my rows (GitHub)</b> and then <i>Submit new issue</i>. <i>You should see:</i> the bot comments "steward verdict ... accepted 1" on your issue and closes it (about half a minute). Wait about 2 minutes, press <b>Sync</b>: the card says <i>0 of your row(s) not on the published chain yet</i>.</li>
+<li><b>Person A hatches a pet</b>, then submits and syncs as above. Then <b>person B presses Sync</b> and opens <a href="ranch.html">My ranch</a>. <i>You should see:</i> A's pet standing on B's ranch grid (and in B's Challenge list). Clicking it says "&lt;pet&gt; belongs to &lt;A&gt;": B cannot move it.</li>
+<li><b>B challenges A's pet</b> (hatch a pet first, then Challenge). Submit, wait, then <b>A presses Sync</b>. <i>You should see:</i> A's pet record shows one pet fight (1-0 or 0-1).</li>
+<li><b>Chat.</b> A opens <a href="chat.html">Chat</a>, types B's name, presses <b>Open conversation</b>, sends a message and submits it. About 2 minutes later B opens Chat. <i>You should see:</i> the message from A in a conversation called "Direct: A".</li>
+<li><b>The lock.</b> Press <b>Lock</b>, then try to <b>Unlock</b> with a wrong passphrase. <i>You should see:</i> "wrong passphrase or damaged key file". The right passphrase unlocks.</li></ol>
+<p>Developers: the same checks run automatically; see the testing guide in the source repository.</p></div>
+<div class="card" id="rules"><h2>The rules</h2><p class="dim">This section is built from the game's own rules data, so it always matches the game.</p><div id="rulesbody"><noscript>Turn on JavaScript to see the rules tables.</noscript></div></div>
+
+<div class="card" id="faq"><h2>FAQ and troubleshooting</h2>
+<details><summary>I lost my key file or forgot the passphrase.</summary><p>The wallet cannot be recovered: there is no reset, because nobody but you has the key. Your pets stay on the chain but nobody can act for them. Make a new wallet and a new name to play on.</p></details>
+<details><summary>"name already taken"</summary><p>Someone claimed that name on the shared chain first. Names are first come, first served. Choose another name; the rows you made under the old name are shown as refused and dropped.</p></details>
+<details><summary>"the signer does not hold ..."</summary><p>You tried to act for an owner or a pet that your key does not hold, for example another player's pet. You can only act for your own name and your own pets.</p></details>
+<details><summary>"your wallet is locked"</summary><p>Go to Home, type your passphrase and press Unlock. The page forgets the unlock when you close the tab.</p></details>
+<details><summary>I see "old unsigned save (read only)".</summary><p>You have a save from before wallets existed. It cannot be changed and cannot take over the shared world. Press Sync on Home to join the shared world; your old save is kept aside in your browser, not deleted.</p></details>
+<details><summary>"no world loaded yet" or "no published world".</summary><p>Press Sync on Home. If it still fails you may be offline, or the world has not been published yet.</p></details>
+<details><summary>Why can't I mine a block?</summary><p>In the shared world the bot mines the blocks. A block mined in your own browser could never be part of the shared chain, so coins come from the Faucet (up to once an hour per wallet).</p></details>
+<details><summary>"claim cooldown"</summary><p>Each KEY (you) can claim from the Faucet once an hour, whichever pet receives it. Try again later, or use coins you already have.</p></details>
+<details><summary>I pressed Submit but nothing changed.</summary><p>You still have to press <i>Submit new issue</i> on the GitHub page. The bot answers on the issue (it says how many rows it accepted) and closes it. Wait about 2 minutes (the bot is quick, the site that serves the chain is slower), then press Sync. The wallet card says "all sent" while rows are on their way. Rows that were refused stay in your list; fix the cause (for example not enough coins) and submit again.</p></details>
+<details><summary>"not enough coins in ..."</summary><p>The pet that pays does not have the coins. Use the Faucet, win a ranked fight, or sell something on the Market.</p></details>
+<details><summary>Is my key safe in the browser?</summary><p>It is stored only encrypted, and unlocked only in the tab you use. Anyone who has your key file and your passphrase has your wallet, so keep both private. This is an experiment, not a bank: do not reuse a passphrase you use elsewhere.</p></details>
+<details><summary>Can I play on two devices?</summary><p>Yes: load the same key file in the second browser (see Your wallet), press Sync on both, and submit from either.</p></details>
+</div>
+</main><script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script src="help.js"></script><script>
+TA.header('help');document.getElementById('rulesbody').innerHTML=TearHelp.rules(TearChain.RANCH,TearChain.DEF);
+</script></body></html>

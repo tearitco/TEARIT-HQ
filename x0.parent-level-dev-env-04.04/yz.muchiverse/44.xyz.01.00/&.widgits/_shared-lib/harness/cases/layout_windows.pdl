@@ -1,0 +1,271 @@
+# layout_windows (2026-11-29, D191): a WINDOW declared as DATA (WINDOW / COLUMN / LIST / TEXT / BUTTON / EMBED / SOURCE rows in a layouts.pdl-style file) compiles to markup + css + a vars-feed skeleton for the SHARED renderer: op &.widgits/_shared-lib/ops/layout_window_op.c, sample data @.apps/layout-studio/samples/window_layouts.pdl.
+# LABELS: HAND = counted from canvas-craft.xhtpm (3 columns: 1 sidebar + 2 panels, 3 repeats rc / ing / iv, 24 outline lines, 12 non-repeat feed keys) or from the tiny files written below. STRUCTURE = the generated Canvas-Craft window has the SAME outline (tags, ids, repeat count/bind, vars, module) as the hand file.
+# NOT proven here: that the renderer DRAWS the generated markup (no window is opened); the checker used is the house layout_check (tags, attributes, ${key} against the feed), whose one complaint about both files is the renderer's built-in ${PKG}.
+# Sabotage: eight mutants of the op source (cycle check, depth check, source check, column check, repeat tag, flex-grow, verify, count default), each cmp-checked as changed, compiled and caught.
+RESULTS | ../results/layout_windows.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH
+MKDIR | w
+MKDIR | o1
+MKDIR | o2
+MKDIR | o3
+MKDIR | m
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -Wno-format-truncation | -O2 | -o | $T/w/op.+x | $HOUSE/&.widgits/_shared-lib/ops/layout_window_op.c
+EXPECT_EXIT | 0 | layout_window_op compiles with -Werror
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/w/lc.+x | $HOUSE/@.apps/layout-studio/ops/layout_check.c
+EXPECT_EXIT | 0 | the house layout_check compiles
+COPY | @.apps/layout-studio/samples/window_layouts.pdl | w/L.pdl
+COPY | &.widgits/canvas-craft/canvas-craft.xhtpm | w/hand.xhtpm
+COPY | &.widgits/canvas-craft/canvas-craft_ui.txt | w/hand_ui.txt
+WRITE | w/min.pdl | SOURCE \p s1 \p cmd \p b \p id,name \p n_b\nWINDOW \p w1 \p T1 \p - \p - \p - \p - \p - \p -\nCOLUMN \p w1 \p a \p 100px \p s1 \p panel \p -\nLIST \p w1.a \p s1 \p Name \p - \p no \p - \p - \p - \p - \p -\n
+
+CASE | parse-and-compile-canvas-craft
+RUN | $T/w/op.+x | parse | $T/w/L.pdl
+EXPECT_EXIT | 0 | the sample file parses
+EXPECT_OUT | WINDOW craft-with-bag depth=1 | HAND: craft-with-bag embeds ONE window (bag-list), so its depth is 1
+EXPECT_OUT | WINDOW canvas-craft-data depth=0 | HAND: the Canvas-Craft window embeds nothing
+RUN | sh | -c | $T/w/op.+x parse $T/w/L.pdl > $T/w/outline.txt; grep -c COLUMN $T/w/outline.txt
+EXPECT_OUT_IS | 6 | HAND: 6 COLUMN rows (3 canvas-craft + 1 bag-list + 2 craft-with-bag)
+RUN | $T/w/op.+x | compile | $T/w/L.pdl | canvas-craft-data | $T/o1
+EXPECT_EXIT | 0 | compile canvas-craft-data
+EXPECT_EXISTS | $T/o1/canvas-craft-data.xhtpm | the markup exists
+EXPECT_EXISTS | $T/o1/canvas-craft-data.css | the geometry css exists
+EXPECT_EXISTS | $T/o1/canvas-craft-data_ui.txt | the feed skeleton exists
+RUN | sh | -c | grep -c '<repeat' $T/o1/canvas-craft-data.xhtpm
+EXPECT_OUT_IS | 3 | HAND: three repeats (recipes, ingredients, inventory)
+RUN | sh | -c | grep -c '<sidebar' $T/o1/canvas-craft-data.xhtpm
+EXPECT_OUT_IS | 1 | HAND: one sidebar (the recipe list)
+RUN | sh | -c | grep -c '<panel' $T/o1/canvas-craft-data.xhtpm
+EXPECT_OUT_IS | 2 | HAND: two panels (bench, inventory)
+EXPECT_HAS | $T/o1/canvas-craft-data.xhtpm | count="${n_recipes}" bind="rc" | the recipe repeat binds rc over n_recipes
+EXPECT_HAS | $T/o1/canvas-craft-data.xhtpm | count="${n_ing}" bind="ing" | the ingredient repeat
+EXPECT_HAS | $T/o1/canvas-craft-data.xhtpm | count="${n_inv}" bind="iv" | the inventory repeat
+EXPECT_HAS | $T/o1/canvas-craft-data.css | flex-grow: 2 | the bench column grows 2 (as .cc-panel)
+EXPECT_HAS | $T/o1/canvas-craft-data.css | width: 220px | the recipe column is 220px (as .cc-sidebar)
+EXPECT_HAS | $T/o1/canvas-craft-data.css | flex-direction: row | the page is a flex row (as .cc-cols)
+
+CASE | STRUCTURE-same-outline-as-the-hand-file
+RUN | $T/w/op.+x | shape | $T/w/hand.xhtpm
+CAPTURE | hand_shape
+RUN | $T/w/op.+x | shape | $T/o1/canvas-craft-data.xhtpm
+CAPTURE | gen_shape
+EXPECT_EQ | $hand_shape | $gen_shape | the generated outline equals the hand-written one line for line
+RUN | sh | -c | $T/w/op.+x shape $T/w/hand.xhtpm > $T/w/h.shape; wc -l < $T/w/h.shape
+EXPECT_OUT_IS | 24 | VACUITY-and-HAND: the outline has 24 lines (8 for the recipe column, 10 the bench, 6 the inventory), so the equality compared real content
+RUN | $T/w/op.+x | compile | $T/w/L.pdl | bag-list | $T/o2
+RUN | $T/w/op.+x | shape | $T/o2/bag-list.xhtpm
+CAPTURE | bag_shape
+EXPECT_NE | $hand_shape | $bag_shape | CONTROL: a different window has a different outline, so the equality above can fail
+RUN | sh | -c | $T/w/lc.+x $T/o1/canvas-craft-data.xhtpm --ui $T/o1/canvas-craft-data_ui.txt > $T/w/c1.txt 2>&1; grep ERROR $T/w/c1.txt > $T/w/c1e.txt; grep -vc PKG $T/w/c1e.txt
+EXPECT_OUT_IS | 0 | layout_check finds no error in the generated markup except the renderer's own ${PKG}
+RUN | sh | -c | $T/w/lc.+x $T/w/hand.xhtpm --ui $T/w/hand_ui.txt > $T/w/c0.txt 2>&1; grep ERROR $T/w/c0.txt > $T/w/c0e.txt; grep -c PKG $T/w/c0e.txt
+EXPECT_OUT_IS | 1 | CONTROL: the hand file has that same single ${PKG} complaint, so the checker really ran on the same dialect
+WRITE | w/bad.xhtpm | <window><panel><text label="${nobody}"/></panel><frob/></window>\n
+RUN | sh | -c | $T/w/lc.+x $T/w/bad.xhtpm --ui $T/o1/canvas-craft-data_ui.txt > $T/w/c2.txt 2>&1; grep -c ERROR $T/w/c2.txt
+EXPECT_OUT_IS | 2 | NEGATIVE-control: a markup with an unknown tag and an unpublished key gives 2 errors, so the 0 above is not vacuous
+
+CASE | the-feed-skeleton
+RUN | sh | -c | wc -l < $T/o1/canvas-craft-data_ui.txt
+EXPECT_OUT_IS | 12 | HAND: 12 non-repeat keys (n_recipes sel_empty sel_name sel_yield sel_show sel_tier sel_pne n_ing sel_note craft_msg n_inv inv_empty)
+EXPECT_HAS | $T/o1/canvas-craft-data_ui.txt | n_inv=0 | a count key starts at 0
+EXPECT_HAS | $T/o1/canvas-craft-data_ui.txt | sel_name= | a text key starts empty
+RUN | sh | -c | for k in $(cut -d= -f1 $T/o1/canvas-craft-data_ui.txt); do if ! grep -q "^$k=" $T/w/hand_ui.txt; then echo MISSING $k; fi; done; echo done
+EXPECT_OUT_IS | done | every generated key is one the hand-written manager publishes (no MISSING line)
+RUN | sh | -c | for k in nobody_key sel_name; do if ! grep -q "^$k=" $T/w/hand_ui.txt; then echo MISSING $k; fi; done; echo done
+EXPECT_OUT | MISSING nobody_key | CONTROL: the missing-key loop can report a missing key
+
+CASE | DETERMINISM-and-regenerate-identical
+RUN | $T/w/op.+x | compile | $T/w/L.pdl | canvas-craft-data | $T/o3
+SUMTREE | s1 | o1
+SUMTREE | s3 | o3
+EXPECT_EQ | $s1 | $s3 | two compiles into two folders are byte for byte the same
+SUMTREE | s2 | o2
+EXPECT_NE | $s1 | $s2 | CONTROL: a tree with other windows hashes differently
+RUN | $T/w/op.+x | verify | $T/w/L.pdl | canvas-craft-data | $T/o1
+EXPECT_EXIT | 0 | verify says identical
+RUN | sh | -c | printf x >> $T/o3/canvas-craft-data.css
+RUN | $T/w/op.+x | verify | $T/w/L.pdl | canvas-craft-data | $T/o3
+EXPECT_EXIT | 9 | NEGATIVE-a-hand-edited-projection-is-reported-as-differing
+EXPECT_OUT | DIFFERS canvas-craft-data.css | and the file is named
+RUN | $T/w/op.+x | verify | $T/w/L.pdl | canvas-craft-data | $T/m
+EXPECT_EXIT | 9 | NEGATIVE-a-folder-without-the-files-differs
+
+CASE | reuse-a-one-column-list
+EXPECT_EXISTS | $T/o2/bag-list.xhtpm | the second window compiled earlier
+RUN | sh | -c | grep -c '<repeat' $T/o2/bag-list.xhtpm
+EXPECT_OUT_IS | 1 | HAND: one list, one repeat
+RUN | sh | -c | grep -c '<panel' $T/o2/bag-list.xhtpm
+EXPECT_OUT_IS | 1 | HAND: one column
+EXPECT_HAS | $T/o2/bag-list.xhtpm | count="${n_inv}" bind="iv" | it reads the SAME inventory source as Canvas-Craft (one source row, two windows)
+EXPECT_HAS | $T/o2/bag-list_ui.txt | side_bag= | the window key (as a BAR key) is in the feed skeleton
+EXPECT_HAS | $T/o2/bag-list.xhtpm | Nothing in the bag. | the empty text is inside the list
+RUN | sh | -c | $T/w/lc.+x $T/o2/bag-list.xhtpm --ui $T/o2/bag-list_ui.txt > $T/w/c3.txt 2>&1; grep ERROR $T/w/c3.txt > $T/w/c3e.txt; grep -vc PKG $T/w/c3e.txt
+EXPECT_OUT_IS | 0 | layout_check clean (but the renderer's ${PKG})
+
+CASE | the-recursion-one-window-inside-another
+RUN | $T/w/op.+x | compile | $T/w/L.pdl | craft-with-bag | $T/o2
+EXPECT_EXIT | 0 | craft-with-bag compiles (its right column embeds bag-list)
+RUN | sh | -c | grep -c '<repeat' $T/o2/craft-with-bag.xhtpm
+EXPECT_OUT_IS | 2 | HAND: the recipe list and the embedded bag list
+EXPECT_HAS | $T/o2/craft-with-bag.xhtpm | <panel id="bag-items" | the embedded column keeps its id under the embedding column prefix (bag-)
+EXPECT_HAS | $T/o2/craft-with-bag.css | .lw-bag-list-items | the embedded window's geometry is in the same css
+RUN | sh | -c | $T/w/lc.+x $T/o2/craft-with-bag.xhtpm --ui $T/o2/craft-with-bag_ui.txt > $T/w/c4.txt 2>&1; grep ERROR $T/w/c4.txt > $T/w/c4e.txt; grep -vc PKG $T/w/c4e.txt
+EXPECT_OUT_IS | 0 | layout_check clean on the nested markup
+
+CASE | refusals-write-nothing
+RUN | $T/w/op.+x | compile | $T/w/min.pdl | w1 | $T/m
+EXPECT_EXIT | 0 | CONTROL: the minimal file compiles
+SUMTREE | good | m
+MKDIR | r
+SUMTREE | none | r
+EXPECT_NE | $good | $none | CONTROL: SUMTREE tells a written folder from an empty one
+RUN | cp | $T/w/min.pdl | $T/w/b1.pdl
+APPEND | w/b1.pdl | TEXT \p w1.zzz \p x \p y \p - \p -\n
+RUN | $T/w/op.+x | compile | $T/w/b1.pdl | w1 | $T/r
+EXPECT_EXIT | 4 | NEGATIVE-unknown-column-is-refused
+EXPECT_OUT | unknown column 'w1.zzz' | with words naming the column
+SUMTREE | after | r
+EXPECT_EQ | $none | $after | nothing written
+RUN | cp | $T/w/min.pdl | $T/w/b2.pdl
+APPEND | w/b2.pdl | LIST \p w1.a \p ghost \p Name \p - \p no \p - \p - \p - \p - \p -\n
+RUN | $T/w/op.+x | compile | $T/w/b2.pdl | w1 | $T/r
+EXPECT_EXIT | 5 | NEGATIVE-a-list-over-a-missing-source-is-refused
+EXPECT_OUT | source 'ghost' | with words naming the source
+SUMTREE | after | r
+EXPECT_EQ | $none | $after | nothing written
+RUN | cp | $T/w/min.pdl | $T/w/b3.pdl
+APPEND | w/b3.pdl | COLUMN \p w1 \p b \p 10px \p ghost2 \p panel \p -\n
+RUN | $T/w/op.+x | compile | $T/w/b3.pdl | w1 | $T/r
+EXPECT_EXIT | 5 | NEGATIVE-a-column-over-a-missing-source-is-refused
+EXPECT_OUT | ghost2 | named
+RUN | cp | $T/w/min.pdl | $T/w/cyc.pdl
+APPEND | w/cyc.pdl | WINDOW \p w2 \p T2 \p - \p - \p - \p - \p - \p -\nCOLUMN \p w2 \p c \p 10px \p - \p panel \p -\nEMBED \p w1.a \p w2\nEMBED \p w2.c \p w1\n
+RUN | $T/w/op.+x | compile | $T/w/cyc.pdl | w1 | $T/r
+EXPECT_EXIT | 6 | NEGATIVE-a-cycle-w1-embeds-w2-embeds-w1-is-refused
+EXPECT_OUT | cycle | with the word
+SUMTREE | after | r
+EXPECT_EQ | $none | $after | nothing written
+RUN | cp | $T/w/min.pdl | $T/w/self.pdl
+APPEND | w/self.pdl | EMBED \p w1.a \p w1\n
+RUN | $T/w/op.+x | compile | $T/w/self.pdl | w1 | $T/r
+EXPECT_EXIT | 6 | NEGATIVE-a-window-embedding-itself-is-a-cycle
+RUN | cp | $T/w/min.pdl | $T/w/deep.pdl
+APPEND | w/deep.pdl | RULE \p max_depth \p 1\nWINDOW \p w2 \p T2 \p - \p - \p - \p - \p - \p -\nCOLUMN \p w2 \p c \p 10px \p - \p panel \p -\nWINDOW \p w3 \p T3 \p - \p - \p - \p - \p - \p -\nCOLUMN \p w3 \p d \p 10px \p - \p panel \p -\nEMBED \p w1.a \p w2\nEMBED \p w2.c \p w3\n
+RUN | $T/w/op.+x | compile | $T/w/deep.pdl | w1 | $T/r
+EXPECT_EXIT | 7 | NEGATIVE-a-chain-two-deep-under-RULE-max_depth-1-is-refused
+EXPECT_OUT | max_depth is 1 | with the rule named
+SUMTREE | after | r
+EXPECT_EQ | $none | $after | nothing written
+RUN | cp | $T/w/min.pdl | $T/w/deep2.pdl
+APPEND | w/deep2.pdl | RULE \p max_depth \p 2\nWINDOW \p w2 \p T2 \p - \p - \p - \p - \p - \p -\nCOLUMN \p w2 \p c \p 10px \p - \p panel \p -\nWINDOW \p w3 \p T3 \p - \p - \p - \p - \p - \p -\nCOLUMN \p w3 \p d \p 10px \p - \p panel \p -\nEMBED \p w1.a \p w2\nEMBED \p w2.c \p w3\n
+MKDIR | r2
+RUN | $T/w/op.+x | compile | $T/w/deep2.pdl | w1 | $T/r2
+EXPECT_EXIT | 0 | CONTROL: the same chain under RULE max_depth 2 compiles, so the depth refusal is the rule and nothing else
+RUN | cp | $T/w/min.pdl | $T/w/b4.pdl
+APPEND | w/b4.pdl | FROB \p x\n
+RUN | $T/w/op.+x | parse | $T/w/b4.pdl
+EXPECT_EXIT | 3 | NEGATIVE-an-unknown-row-verb-is-refused
+RUN | cp | $T/w/min.pdl | $T/w/b5.pdl
+APPEND | w/b5.pdl | TEXT \p w1.a \p x\n
+RUN | $T/w/op.+x | parse | $T/w/b5.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-row-with-too-few-fields-is-refused
+RUN | cp | $T/w/min.pdl | $T/w/b6.pdl
+APPEND | w/b6.pdl | COLUMN \p w1 \p z \p 10em \p - \p panel \p -\n
+RUN | $T/w/op.+x | parse | $T/w/b6.pdl
+EXPECT_EXIT | 8 | NEGATIVE-a-width-that-is-not-px-or-grow-is-refused
+RUN | cp | $T/w/min.pdl | $T/w/b7.pdl
+APPEND | w/b7.pdl | WINDOW \p w1 \p again \p - \p - \p - \p - \p - \p -\n
+RUN | $T/w/op.+x | parse | $T/w/b7.pdl
+EXPECT_EXIT | 8 | NEGATIVE-a-duplicate-window-id-is-refused
+RUN | cp | $T/w/min.pdl | $T/w/b8.pdl
+APPEND | w/b8.pdl | COLUMN \p nowin \p z \p 10px \p - \p panel \p -\n
+RUN | $T/w/op.+x | parse | $T/w/b8.pdl
+EXPECT_EXIT | 4 | NEGATIVE-a-column-of-an-unknown-window-is-refused
+RUN | $T/w/op.+x | compile | $T/w/min.pdl | nosuch | $T/r
+EXPECT_EXIT | 4 | NEGATIVE-compiling-a-window-that-is-not-declared-is-refused
+SUMTREE | after | r
+EXPECT_EQ | $none | $after | nothing written by any refusal (the folder is still empty)
+
+# ---- sabotage: eight mutants of the op source. Each is cmp-checked as changed (VACUITY), compiled, and must behave differently from the real op on the file that the real op refuses or compiles one way.
+CASE | sabotage-controls
+RUN | $T/w/op.+x | parse | $T/w/cyc.pdl
+EXPECT_EXIT | 6 | CONTROL: the real op refuses the cycle file (6)
+RUN | $T/w/op.+x | parse | $T/w/deep.pdl
+EXPECT_EXIT | 7 | CONTROL: the real op refuses the deep file (7)
+RUN | $T/w/op.+x | parse | $T/w/b2.pdl
+EXPECT_EXIT | 5 | CONTROL: the real op refuses the missing-source file (5)
+RUN | $T/w/op.+x | parse | $T/w/b1.pdl
+EXPECT_EXIT | 4 | CONTROL: the real op refuses the unknown-column file (4)
+COPY | &.widgits/_shared-lib/ops/layout_window_op.c | m/src.c
+RUN | cp | $T/m/src.c | $T/m/m1.c
+RUN | sed | -i | s/if (state_\[t\] == 1) return/if (0) return/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/src.c | $T/m/m1.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(cycle-check-off)-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v1.+x | $T/m/m1.c
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | $T/m/v1.+x | parse | $T/w/cyc.pdl
+EXPECT_EXIT | 0 | SABOTAGE-caught-1: without the cycle check the cycle file parses (0, the real op says 6)
+RUN | cp | $T/m/src.c | $T/m/m2.c
+RUN | sed | -i | s/depth_\[i\] > md/depth_[i] > md + 99/ | $T/m/m2.c
+RUN | cmp | -s | $T/m/src.c | $T/m/m2.c
+EXPECT_EXIT | 1 | VACUITY-mutant-2-(depth-rule-off)-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v2.+x | $T/m/m2.c
+EXPECT_EXIT | 0 | mutant 2 compiles
+RUN | $T/m/v2.+x | parse | $T/w/deep.pdl
+EXPECT_EXIT | 0 | SABOTAGE-caught-2: without the depth rule the deep file parses (0, the real op says 7)
+RUN | cp | $T/m/src.c | $T/m/m3.c
+RUN | sed | -i | s/find_source(r->f\[2\]) < 0) return die(5, "line %d: LIST/find_source(r->f[2]) < -9) return die(5, "line %d: LIST/ | $T/m/m3.c
+RUN | cmp | -s | $T/m/src.c | $T/m/m3.c
+EXPECT_EXIT | 1 | VACUITY-mutant-3-(list-source-check-off)-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v3.+x | $T/m/m3.c
+EXPECT_EXIT | 0 | mutant 3 compiles
+RUN | $T/m/v3.+x | parse | $T/w/b2.pdl
+EXPECT_EXIT | 0 | SABOTAGE-caught-3: without the source check a list over a missing source parses (0, the real op says 5)
+RUN | cp | $T/m/src.c | $T/m/m4.c
+RUN | sed | -i | s/find_column(w, c) < 0) return die(4/find_column(w, c) < -9) return die(4/ | $T/m/m4.c
+RUN | cmp | -s | $T/m/src.c | $T/m/m4.c
+EXPECT_EXIT | 1 | VACUITY-mutant-4-(column-check-off)-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v4.+x | $T/m/m4.c
+EXPECT_EXIT | 0 | mutant 4 compiles
+RUN | $T/m/v4.+x | parse | $T/w/b1.pdl
+EXPECT_EXIT | 0 | SABOTAGE-caught-4: without the column check an unknown column parses (0, the real op says 4)
+RUN | cp | $T/m/src.c | $T/m/m5.c
+RUN | sed | -i | s/<repeat count/<repeatx count/ | $T/m/m5.c
+RUN | cmp | -s | $T/m/src.c | $T/m/m5.c
+EXPECT_EXIT | 1 | VACUITY-mutant-5-(a-wrong-repeat-tag)-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v5.+x | $T/m/m5.c
+EXPECT_EXIT | 0 | mutant 5 compiles
+MKDIR | m5o
+RUN | $T/m/v5.+x | compile | $T/w/L.pdl | canvas-craft-data | $T/m5o
+RUN | $T/w/op.+x | shape | $T/m5o/canvas-craft-data.xhtpm
+CAPTURE | m5_shape
+EXPECT_NE | $hand_shape | $m5_shape | SABOTAGE-caught-5: the mutant's outline no longer equals the hand file's
+RUN | cp | $T/m/src.c | $T/m/m6.c
+RUN | sed | -i | s/flex-grow: %s/flex-glow: %s/ | $T/m/m6.c
+RUN | cmp | -s | $T/m/src.c | $T/m/m6.c
+EXPECT_EXIT | 1 | VACUITY-mutant-6-(flex-grow-misspelt)-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v6.+x | $T/m/m6.c
+EXPECT_EXIT | 0 | mutant 6 compiles
+MKDIR | m6o
+RUN | $T/m/v6.+x | compile | $T/w/L.pdl | canvas-craft-data | $T/m6o
+RUN | sh | -c | grep -c 'flex-grow: 2' $T/m6o/canvas-craft-data.css
+EXPECT_OUT_IS | 0 | SABOTAGE-caught-6: the mutant css has no flex-grow: 2 (the real op has it)
+RUN | cp | $T/m/src.c | $T/m/m7.c
+RUN | sed | -i | s/if (bad) return 9;/if (0) return 9;/ | $T/m/m7.c
+RUN | cmp | -s | $T/m/src.c | $T/m/m7.c
+EXPECT_EXIT | 1 | VACUITY-mutant-7-(verify-never-fails)-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v7.+x | $T/m/m7.c
+EXPECT_EXIT | 0 | mutant 7 compiles
+RUN | $T/m/v7.+x | verify | $T/w/L.pdl | canvas-craft-data | $T/o3
+EXPECT_EXIT | 0 | SABOTAGE-caught-7: the mutant verify says 0 on the hand-edited css (the real op says 9)
+RUN | cp | $T/m/src.c | $T/m/m8.c
+RUN | sed | -i | s/? "0" : ""/? "7" : ""/ | $T/m/m8.c
+RUN | cmp | -s | $T/m/src.c | $T/m/m8.c
+EXPECT_EXIT | 1 | VACUITY-mutant-8-(count-default-7)-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v8.+x | $T/m/m8.c
+EXPECT_EXIT | 0 | mutant 8 compiles
+MKDIR | m8o
+RUN | $T/m/v8.+x | compile | $T/w/L.pdl | canvas-craft-data | $T/m8o
+EXPECT_LACKS | $T/m8o/canvas-craft-data_ui.txt | n_inv=0 | SABOTAGE-caught-8: the mutant feed does not start the count at 0
+CLEAN |

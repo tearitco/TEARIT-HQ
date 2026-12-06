@@ -1,0 +1,12 @@
+# doom_hangar_fire0: with no move yet, fire uses RULE start_facing (south, value 2). Scratch dir only.
+RESULTS | ../results/doom_hangar_fire0.txt
+ENV | LC_ALL | C
+CASE | fire0
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-fire0
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_OUT_IS | ok fire S status=alive pos_x=9 pos_y=66 hp=100 ammo=49 | no-move-yet-fires-along-start-facing-south
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | IN \p shoot \p S | start-facing-is-south
+CLEAN |

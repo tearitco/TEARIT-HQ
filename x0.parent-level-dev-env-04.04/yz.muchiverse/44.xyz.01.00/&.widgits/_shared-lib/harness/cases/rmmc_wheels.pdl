@@ -1,0 +1,50 @@
+# rmmc_wheels (2026-12-01, D205): the car's WHEELS are drawn. The projection reads the VBODY wheel_* rows of the model (sixteenths of a cell) and draws each wheel as the cells OUTSIDE the body footprint at ground height, with tile car_wheel_a or car_wheel_b by the car's (x+z) parity, so a move turns the wheel a quarter (a derived view, no state). Also: a map with cars and NO building.gen.pdl still loads the car tiles (it used to return early and draw planks). Clean values recorded 2026-12-01: 8 wheel cells on tile 22 for a car at 7,4,18 (odd parity), 8 on tile 21 one cell further (even), 0 wheel cells with the wheel rows removed (the control), body on tile 18 (16 cells).
+RESULTS | ../results/rmmc_wheels.txt
+CASE | wheels-drawn-outside-body-and-turn-by-parity
+SCRATCH
+COPYDIR | @.apps/rmmc/vox | data
+COPY | @.apps/rmmc-vehicles/vox/terrain.heightmap | data/terrain.heightmap
+COPY | @.apps/rmmc-vehicles/vox/rules.pdl | data/rules.pdl
+COPY | @.apps/rmmc-vehicles/vox/terrain.pdl | data/terrain.pdl
+COPY | @.apps/rmmc-vehicles/vox/blocks.pdl | data/blocks.pdl
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles from source
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/proj.+x | $HOUSE/@.apps/rmmc/ops/rmmc_project_op.c | -lm
+EXPECT_EXIT | 0 | fixture: rmmc_project_op compiles from source
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | cz1 | car | 7 | 4 | 18 | n
+EXPECT_OUT | vehicle=cz1 at=7,4,18 | the car is spawned on the road (no building.gen.pdl in this data folder, on purpose)
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the projection runs with no building file
+RUN | awk | BEGIN{n=0} $4==22{n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 8 | the wheels: 8 cells on tile 22 (odd parity: 7+4)
+RUN | awk | BEGIN{n=0} $4==18{n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 16 | the body is on the car's own tile 18, not planks (15); 8 cab cells are glass (D206, D207), so 16 body cells
+RUN | awk | BEGIN{n=0} $4==15{n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 0 | no car cell is planks
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led2.txt | cz2 | car | 7 | 4 | 19 | n
+EXPECT_OUT | vehicle=cz2 at=7,4,19 | one cell further along the road
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out2 | $T/led2.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the second projection runs
+RUN | awk | BEGIN{n=0} $4==21{n++} END{print n} | $T/out2/voxedit.txt
+EXPECT_OUT | 8 | a move flips the parity: the wheels take tile 21 (the quarter turn)
+RUN | sed | -i | /car_wheel_/d | $T/data/vehicle_tiles.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: the wheel tile rows removed
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out3 | $T/led.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the projection still runs without wheel tiles
+RUN | awk | BEGIN{n=0} $4==21\p\p$4==22{n++} END{print n} | $T/out3/voxedit.txt
+EXPECT_OUT | 0 | NEGATIVE CONTROL: no wheel tiles, no wheel cells (the old output)
+CASE | glass-back-window-and-windshield
+RUN | awk | BEGIN{n=0} $4==23{n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 8 | D206/D207: back window, windshield and both side windows: 8 glass cells (3 wide, one level up)
+RUN | awk | BEGIN{n=0} $4==23 && $2==18{n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 3 | the back window is at the back of the cab (z 18, the rear of a car heading north): 3 cells
+RUN | awk | BEGIN{n=0} $4==23 && $2==16{n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 3 | the windshield is at the front of the cab (z 16): 3 cells
+RUN | awk | BEGIN{n=0} $4==23 && $3==2{n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 8 | all glass is one level up (y 2): the roof and the ground are not glass
+RUN | sed | -i | /car_glass/d | $T/data/vehicle_tiles.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the glass tile row
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out4 | $T/led.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the projection runs without the glass tile
+RUN | awk | BEGIN{n=0} $4==23{n++} END{print n} | $T/out4/voxedit.txt
+EXPECT_OUT | 0 | NEGATIVE CONTROL: no glass tile, no glass cells (the body shows instead)

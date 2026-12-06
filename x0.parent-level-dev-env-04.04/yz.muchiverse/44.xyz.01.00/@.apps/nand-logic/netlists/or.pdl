@@ -1,0 +1,7 @@
+# OR = NAND(NOT a, NOT b)
+INPUT | a | 0
+INPUT | b | 0
+GATE | na | a | a | na
+GATE | nb | b | b | nbb
+GATE | g | na | nbb | y
+OUTPUT | y | y

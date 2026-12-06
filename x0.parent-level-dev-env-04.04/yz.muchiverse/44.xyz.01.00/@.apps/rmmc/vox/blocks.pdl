@@ -22,3 +22,9 @@ BLOCK | water_f1 | 0 | - | 0 | - | 0 | 0 | 0 | 0 | 0 | 0
 BLOCK | water_f2 | 0 | - | 0 | - | 0 | 0 | 0 | 0 | 0 | 0
 BLOCK | water_f3 | 0 | - | 0 | - | 0 | 0 | 0 | 0 | 0 | 0
 BLOCK | bedrock | 99 | pick | 99 | - | 0 | 1 | 1 | 0 | 0 | 0
+# D180 (2026-11-29): the multi-storey building (bld_op gen writes these kinds). A stair is a full solid block one level above the last, so the vox climb rule (step_up 1) walks it; the closed door is a wooden block you mine open (the real door is another book's, MVP).
+BLOCK | brick       | 3 | pick   | 0 | brick   | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | roof        | 3 | pick   | 0 | roof    | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | stair       | 3 | pick   | 0 | stair   | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | glass       | 1 | -      | 0 | -       | 0 | 1 | 0 | 0 | 0 | 0
+BLOCK | door_closed | 2 | axe    | 0 | planks  | 1 | 1 | 1 | 0 | 0 | 1

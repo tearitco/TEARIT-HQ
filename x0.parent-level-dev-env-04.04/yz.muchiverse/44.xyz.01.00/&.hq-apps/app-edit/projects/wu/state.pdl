@@ -1,0 +1,12 @@
+# state.pdl - every file the WU phone app may leave under <instance>/wu/ and .hq_manager/, and what kind of fact it is (no ghost data, owner 2026-11-07).
+# FILE | name | kind | writer | regenerate_with
+FILE | ledger.txt | LEDGER | wu_op (verbs new decide submit rescue), called by wu_phone_op; the ONLY game fact | -
+FILE | ledger-prev-N.txt | LEDGER | wu_phone_op ui_restart renames the old ledger (kept, never deleted) | -
+FILE | page.txt | PREFERENCE | wu_phone_op (the page the player looks at; never read as game input) | deleted any time (the Start page)
+FILE | dpage.txt | PREFERENCE | wu_phone_op (the Decide page number) | deleted any time (page 1)
+FILE | ui.txt | PROJECTION | wu_phone_op module (the window's variables; rewritten only when the text changes) | wu_phone_op <house> <pkg> --once <instance>
+FILE | last.txt | PROJECTION | wu_phone_op (one line, words, of the last button) | deleted any time (blank)
+FILE | marker.txt | PROJECTION | wu_phone_op appends one byte per button (the module republishes when it grew; deleted over 4096 bytes) | deleted any time
+FILE | stages.pdl | CONFIG | nobody at run time (the quarter filter, a stopgap) | -
+FILE | manifest.pdl | CONFIG | nobody at run time | -
+FILE | state.pdl | CONFIG | this file | -

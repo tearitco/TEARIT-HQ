@@ -1,0 +1,254 @@
+# rmmc_building_vox (2026-11-29, D180): the multi-storey building INSIDE vox_op. D179 built the generator (bld_op) with its own tiny walker; this case proves the three vox_op changes it listed as NEEDS:
+#   (1) a BUILD box layer: <data>/building.gen.pdl (bld_op gen) is read by kind_at BEFORE the heightmap, later rows win, air carves;  (2) a walk that finds the floor inside the building (highest cell within RULE step_up above and RULE fall_max
+#   below the actor that has ground and two free cells);  (3) the new block kinds of blocks.pdl (brick roof stair glass door_closed).
+# LABELS: HAND = from the building rows (D179 header: 5 storeys of 4, door x 14, street 14,1,9, roof 14,21,15, 26 steps: 2 + 5x4 + 4 lane switches). The route below is the bld_op `ascend` route (its AT rows), one step per row; every row asserts the
+#   cell AND the level that vox_op's own walk reaches, so a walker that skips a stair or tunnels fails on the first differing row. The door is opened by the `bdoor` verb (D181): a BDOOR ledger row, reach RULE bdoor_reach, refused too far,
+#   not a door, or already in that state; a forged BDOOR row refuses verify (14). Flat dirt ground (TERRAIN box y 0, x 0..100, z 0..40) so the building stands at oy 0.
+# Sabotage: five mutants of the new vox_op lines (floor search off, building layer not consulted, no step up, door reach unchecked, open door still solid), each cmp-checked as changed, compiled, and caught; control d0 unmutated.
+RESULTS | ../results/rmmc_building_vox.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH
+MKDIR | b
+MKDIR | dV
+MKDIR | dG
+MKDIR | dN
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/b/bld.+x | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c
+EXPECT_EXIT | 0 | bld_op compiles with -Werror
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -Wno-unused-result | -Wno-format-truncation | -O2 | -o | $T/b/vox.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | the real vox_op (with the building layer) compiles with -Werror (the three old warning classes demoted, as in rmmc_car)
+COPY | @.apps/rmmc/vox/rules.pdl | dV/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dV/blocks.pdl
+WRITE | dV/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
+WRITE | dV/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+WRITE | dG/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
+COPY | @.apps/rmmc/vox/rules.pdl | dN/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dN/blocks.pdl
+WRITE | dN/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+RUN | $T/b/bld.+x | gen | $T/dV | 7
+EXPECT_EXIT | 0 | gen writes building.gen.pdl for seed 7
+RUN | $T/b/bld.+x | gen | $T/dG | 7
+RUN | cmp | $T/dV/building.gen.pdl | $T/dG/building.gen.pdl
+EXPECT_EXIT | 0 | the same seed gives the same bytes
+RUN | grep | -c | ^BUILD | $T/dV/building.gen.pdl
+EXPECT_OUT | 37 | PIN: 37 BUILD boxes (5 storeys x 2, roof, 5 hole carves, 20 stair steps... as D179 counts them)
+# ---- the layer is in the world: kind_at sees the building (the new kinds are in blocks.pdl)
+RUN | $T/b/vox.+x | cell | $T/dV | $T/dV/led | 10 | 1 | 14
+EXPECT_OUT | stone | HAND: the footprint corner (10,1,14) is a wall of the storey-0 kind (stone for seed 7)
+RUN | $T/b/vox.+x | cell | $T/dV | $T/dV/led | 14 | 1 | 10
+EXPECT_OUT | door_closed | HAND: the door is two cells on the south wall at x 14, closed at the start
+RUN | $T/b/vox.+x | cell | $T/dV | $T/dV/led | 12 | 20 | 12
+EXPECT_OUT | roof | HAND: the roof slab is the level y 20 (storeys x storey_h); x 12 is away from the stair core (x 14 and 15), whose lanes are carved holes
+RUN | $T/b/vox.+x | cell | $T/dV | $T/dV/led | 14 | 4 | 10
+EXPECT_OUT | brick | CONTROL-the-same-column-one-storey-up-is-a-wall-again,-of-the-storey-1-kind-(PIN:-brick-for-seed-7;-the-kind-is-seeded-per-storey)-so-the-first-answers-were-the-layer-not-the-ground
+RUN | $T/b/vox.+x | cell | $T/dN | $T/dN/led | 14 | 1 | 10
+EXPECT_OUT | air | CONTROL: a data folder WITHOUT building.gen.pdl has open air at the door cell (14,1,10) where the building has door_closed (the layer is optional)
+RUN | $T/b/vox.+x | cell | $T/dN | $T/dN/led | 14 | 0 | 10
+EXPECT_OUT | dirt | and the plain ground (dirt) one level below
+# ---- the closed door refuses the walk and writes nothing
+RUN | $T/b/vox.+x | move | $T/dV | $T/dV/led | asa | 14 | 1 | 9
+EXPECT_EXIT | 0 | asa spawns at the street cell
+RUN | wc | -c | $T/dV/led
+CAPTURE | before
+RUN | $T/b/vox.+x | walk | $T/dV | $T/dV/led | asa | s
+EXPECT_EXIT | 18 | NEGATIVE-walking-into-the-closed-door-is-refused-(no-floor-there)
+RUN | wc | -c | $T/dV/led
+CAPTURE | after
+EXPECT_EQ | $before | $after | a refused walk appends no byte
+# ---- the door verb (D181): a BDOOR ledger row opens it; refusals append no byte
+RUN | $T/b/vox.+x | move | $T/dV | $T/dV/led | bo | 14 | 1 | 2
+EXPECT_EXIT | 0 | a second actor spawns far from the door (7 cells)
+RUN | wc | -c | $T/dV/led
+CAPTURE | b0
+RUN | $T/b/vox.+x | bdoor | $T/dV | $T/dV/led | bo | open | 14 | 1 | 10
+EXPECT_EXIT | 12 | NEGATIVE-opening-from-7-cells-away-is-refused-(out-of-reach,-RULE-bdoor_reach-3)
+RUN | $T/b/vox.+x | bdoor | $T/dV | $T/dV/led | asa | open | 14 | 1 | 9
+EXPECT_EXIT | 13 | NEGATIVE-the-street-cell-is-not-a-door-(no-DOOR-row)
+RUN | $T/b/vox.+x | bdoor | $T/dV | $T/dV/led | asa | close | 14 | 1 | 10
+EXPECT_EXIT | 13 | NEGATIVE-closing-a-closed-door-is-refused
+RUN | $T/b/vox.+x | bdoor | $T/dV | $T/dV/led | ghost | open | 14 | 1 | 10
+EXPECT_EXIT | 10 | NEGATIVE-an-unknown-actor-is-refused
+RUN | wc | -c | $T/dV/led
+CAPTURE | b1
+EXPECT_EQ | $b0 | $b1 | four refused door verbs append no byte
+RUN | $T/b/vox.+x | bdoor | $T/dV | $T/dV/led | asa | open | 14 | 1 | 10
+EXPECT_EXIT | 0 | asa (1 cell away) opens the door by a BDOOR row
+RUN | $T/b/vox.+x | cell | $T/dV | $T/dV/led | 14 | 1 | 10
+EXPECT_OUT | air | the lower door cell is open (folded from the ledger)
+RUN | $T/b/vox.+x | cell | $T/dV | $T/dV/led | 14 | 2 | 10
+EXPECT_OUT | air | the upper door cell opened with it (the door is its whole run of DOOR cells)
+RUN | $T/b/vox.+x | bdoor | $T/dV | $T/dV/led | asa | open | 14 | 2 | 10
+EXPECT_EXIT | 13 | NEGATIVE-opening-an-open-door-is-refused
+RUN | grep | -c | ^BDOOR | $T/dV/led
+EXPECT_OUT | 1 | exactly one BDOOR row is in the ledger
+# close then walk refuses again, open again then climb
+RUN | $T/b/vox.+x | bdoor | $T/dV | $T/dV/led | asa | close | 14 | 2 | 10
+EXPECT_EXIT | 0 | asa closes the door (a second row)
+RUN | $T/b/vox.+x | cell | $T/dV | $T/dV/led | 14 | 1 | 10
+EXPECT_OUT | door_closed | closed again
+RUN | $T/b/vox.+x | walk | $T/dV | $T/dV/led | asa | s
+EXPECT_EXIT | 18 | NEGATIVE-the-closed-door-refuses-the-walk-again
+RUN | $T/b/vox.+x | bdoor | $T/dV | $T/dV/led | asa | open | 14 | 1 | 10
+EXPECT_EXIT | 0 | and opens again
+RUN | $T/b/vox.+x | verify | $T/dV | $T/dV/led
+EXPECT_OUT | verified | open, close, open replays identical
+# ---- the climb: 26 steps, the cell and level of every step (the bld_op ascend route)
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,1,10 | HAND step 1: s to (14,1,10), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,1,11 | HAND step 2: s to (14,1,11), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,2,12 | HAND step 3: s to (14,2,12), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,3,13 | HAND step 4: s to (14,3,13), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,4,14 | HAND step 5: s to (14,4,14), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,5,15 | HAND step 6: s to (14,5,15), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa e; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,5,15 | HAND step 7: e to (15,5,15), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa n; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,6,14 | HAND step 8: n to (15,6,14), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa n; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,7,13 | HAND step 9: n to (15,7,13), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa n; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,8,12 | HAND step 10: n to (15,8,12), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa n; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,9,11 | HAND step 11: n to (15,9,11), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa w; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,9,11 | HAND step 12: w to (14,9,11), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,10,12 | HAND step 13: s to (14,10,12), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,11,13 | HAND step 14: s to (14,11,13), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,12,14 | HAND step 15: s to (14,12,14), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,13,15 | HAND step 16: s to (14,13,15), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa e; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,13,15 | HAND step 17: e to (15,13,15), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa n; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,14,14 | HAND step 18: n to (15,14,14), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa n; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,15,13 | HAND step 19: n to (15,15,13), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa n; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,16,12 | HAND step 20: n to (15,16,12), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa n; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=15,17,11 | HAND step 21: n to (15,17,11), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa w; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,17,11 | HAND step 22: w to (14,17,11), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,18,12 | HAND step 23: s to (14,18,12), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,19,13 | HAND step 24: s to (14,19,13), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,20,14 | HAND step 25: s to (14,20,14), the same cell and level as the bld_op route
+RUN | sh | -c | $T/b/vox.+x walk $T/dV $T/dV/led asa s; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=14,21,15 | HAND step 26: s to (14,21,15), the same cell and level as the bld_op route
+RUN | $T/b/vox.+x | verify | $T/dV | $T/dV/led
+EXPECT_OUT | verified | the whole ledger (spawn, three door rows, 26 walks) replays
+# ---- the roof edge: x 10..18 is roof, so four steps west stay on it and the fifth would drop 21 levels: refused
+RUN | sh | -c | for i in 1 2 3 4; do $T/b/vox.+x walk $T/dV $T/dV/led asa w; done; $T/b/vox.+x where $T/dV $T/dV/led asa
+EXPECT_OUT | at=10,21,15 | HAND: four steps west along the roof from x 14 reach x 10
+RUN | $T/b/vox.+x | walk | $T/dV | $T/dV/led | asa | w
+EXPECT_EXIT | 18 | NEGATIVE-stepping-off-the-roof-edge-is-refused-(a-21-level-drop-is-more-than-fall_max)
+# ---- sabotage: the real binary reaches (14,2,12) after the third step (CONTROL d0); each mutant of the new code must NOT
+MKDIR | m
+MKDIR | d0
+COPY | @.apps/rmmc/vox/rules.pdl | d0/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d0/blocks.pdl
+WRITE | d0/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
+WRITE | d0/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+RUN | $T/b/bld.+x | gen | $T/d0 | 7
+RUN | cp | $T/b/vox.+x | $T/m/v0.+x
+RUN | sh | -c | V=$T/m/v0.+x; D=$T/d0; L=$T/d0/led; $V move $D $L asa 14 1 9; $V bdoor $D $L asa open 14 1 10; $V walk $D $L asa s; $V walk $D $L asa s; $V walk $D $L asa s; $V where $D $L asa
+EXPECT_OUT | at=14,2,12 | CONTROL: the unmutated vox_op (control) reaches (14,2,12) after the same three steps, so a mutant that misses it is really different
+MKDIR | d1
+COPY | @.apps/rmmc/vox/rules.pdl | d1/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d1/blocks.pdl
+WRITE | d1/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
+WRITE | d1/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+RUN | $T/b/bld.+x | gen | $T/d1 | 7
+COPY | @.apps/vox/ops/vox_op.c | m/m1.c
+RUN | cp | $T/m/m1.c | $T/m/o1.c
+RUN | sed | -i | s/if (nbb \&\& (bb_covers(tx/if (0 \&\& (bb_covers(tx/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/m1.c | $T/m/o1.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(floor search off)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v1.+x | $T/m/m1.c | -lm
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | sh | -c | V=$T/m/v1.+x; D=$T/d1; L=$T/d1/led; $V move $D $L asa 14 1 9; $V bdoor $D $L asa open 14 1 10; $V walk $D $L asa s; $V walk $D $L asa s; $V walk $D $L asa s; $V where $D $L asa
+EXPECT_OUT_LACKS | at=14,2,12 | SABOTAGE-caught: mutant 1 (floor search off) does not reach (14,2,12)
+MKDIR | d2
+COPY | @.apps/rmmc/vox/rules.pdl | d2/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d2/blocks.pdl
+WRITE | d2/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
+WRITE | d2/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+RUN | $T/b/bld.+x | gen | $T/d2 | 7
+COPY | @.apps/vox/ops/vox_op.c | m/m2.c
+RUN | cp | $T/m/m2.c | $T/m/o2.c
+RUN | sed | -i | s/for (int i = nbb - 1; i >= 0; i--) { Box \*b = \&BB\[i\];/for (int i = -1; i >= 0; i--) { Box *b = \&BB[i];/ | $T/m/m2.c
+RUN | cmp | -s | $T/m/m2.c | $T/m/o2.c
+EXPECT_EXIT | 1 | VACUITY-mutant-2-(building layer not consulted)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v2.+x | $T/m/m2.c | -lm
+EXPECT_EXIT | 0 | mutant 2 compiles
+RUN | sh | -c | V=$T/m/v2.+x; D=$T/d2; L=$T/d2/led; $V move $D $L asa 14 1 9; $V bdoor $D $L asa open 14 1 10; $V walk $D $L asa s; $V walk $D $L asa s; $V walk $D $L asa s; $V where $D $L asa
+EXPECT_OUT_LACKS | at=14,2,12 | SABOTAGE-caught: mutant 2 (building layer not consulted) does not reach (14,2,12)
+MKDIR | d3
+COPY | @.apps/rmmc/vox/rules.pdl | d3/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d3/blocks.pdl
+WRITE | d3/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
+WRITE | d3/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+RUN | $T/b/bld.+x | gen | $T/d3 | 7
+COPY | @.apps/vox/ops/vox_op.c | m/m3.c
+RUN | cp | $T/m/m3.c | $T/m/o3.c
+RUN | sed | -i | s/for (int y = a->y + R("step_up");/for (int y = a->y;/ | $T/m/m3.c
+RUN | cmp | -s | $T/m/m3.c | $T/m/o3.c
+EXPECT_EXIT | 1 | VACUITY-mutant-3-(no step up in the floor search)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v3.+x | $T/m/m3.c | -lm
+EXPECT_EXIT | 0 | mutant 3 compiles
+RUN | sh | -c | V=$T/m/v3.+x; D=$T/d3; L=$T/d3/led; $V move $D $L asa 14 1 9; $V bdoor $D $L asa open 14 1 10; $V walk $D $L asa s; $V walk $D $L asa s; $V walk $D $L asa s; $V where $D $L asa
+EXPECT_OUT_LACKS | at=14,2,12 | SABOTAGE-caught: mutant 3 (no step up in the floor search) does not reach (14,2,12)
+# ---- forged door rows refuse the ledger (exit 14), appended by hand to scratch copies of the real ledger
+RUN | sh | -c | cp $T/dV/led $T/dV/led.f1; printf 'BDOOR\174bo\17414\1741\17410\174open\n' >> $T/dV/led.f1; $T/b/vox.+x verify $T/dV $T/dV/led.f1
+EXPECT_EXIT | 14 | NEGATIVE-FORGED-a-hand-written-BDOOR-row-by-an-actor-7-cells-away-(out-of-reach)-refuses-verify
+RUN | sh | -c | cp $T/dV/led $T/dV/led.f2; printf 'BDOOR\174asa\17430\1741\17430\174open\n' >> $T/dV/led.f2; $T/b/vox.+x verify $T/dV $T/dV/led.f2
+EXPECT_EXIT | 14 | NEGATIVE-FORGED-a-BDOOR-row-where-no-door-exists-refuses-verify
+RUN | sh | -c | cp $T/dV/led $T/dV/led.f3; printf 'BDOOR\174asa\17414\1741\17410\174open\n' >> $T/dV/led.f3; $T/b/vox.+x verify $T/dV $T/dV/led.f3
+EXPECT_EXIT | 14 | NEGATIVE-FORGED-a-BDOOR-open-of-an-already-open-door-(state-refusal-comes-before-reach)-refuses-verify
+RUN | sh | -c | $T/b/vox.+x bdoor $T/dV $T/dV/led.f3 asa open 14 1 10
+EXPECT_EXIT | 14 | and a mutating verb on a forged ledger refuses with 14 before anything is added
+# ---- door sabotage: mutant 4 = the reach check removed, mutant 5 = an open door still solid; control d0 is the unmutated binary
+MKDIR | d4
+COPY | @.apps/rmmc/vox/rules.pdl | d4/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d4/blocks.pdl
+WRITE | d4/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
+WRITE | d4/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+RUN | $T/b/bld.+x | gen | $T/d4 | 7
+RUN | sh | -c | V=$T/m/v0.+x; D=$T/d0; L=$T/d0/led2; $V move $D $L bo 14 1 2; $V bdoor $D $L bo open 14 1 10
+EXPECT_EXIT | 12 | CONTROL: the unmutated vox_op refuses the far open (12), so a mutant that opens it is really different
+COPY | @.apps/vox/ops/vox_op.c | m/m4.c
+RUN | cp | $T/m/m4.c | $T/m/o4.c
+RUN | sed | -i | s/if (!in_reach(a, x, y, z, R("bdoor_reach")))/if (0)/ | $T/m/m4.c
+RUN | cmp | -s | $T/m/m4.c | $T/m/o4.c
+EXPECT_EXIT | 1 | VACUITY-mutant-4-(door-reach-unchecked)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v4.+x | $T/m/m4.c | -lm
+EXPECT_EXIT | 0 | mutant 4 compiles
+RUN | sh | -c | V=$T/m/v4.+x; D=$T/d4; L=$T/d4/led; $V move $D $L bo 14 1 2; $V bdoor $D $L bo open 14 1 10
+EXPECT_EXIT | 0 | SABOTAGE-caught: mutant 4 opens the door from 7 cells away (the control refuses with 12)
+MKDIR | d5
+COPY | @.apps/rmmc/vox/rules.pdl | d5/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d5/blocks.pdl
+WRITE | d5/building.pdl | RULE\pstoreys\p5\nRULE\pstorey_h\p4\nRULE\pwidth\p9\nRULE\pdepth\p9\nRULE\pox\p10\nRULE\poz\p10\nRULE\pcore_dx\p4\nRULE\pcore_dz\p1\nRULE\pdoor_dx\p4\nWALLKIND\pbrick\nWALLKIND\pstone\nWALLKIND\psandstone\n
+WRITE | d5/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+RUN | $T/b/bld.+x | gen | $T/d5 | 7
+RUN | sh | -c | V=$T/m/v0.+x; D=$T/d0; L=$T/d0/led3; $V move $D $L asa 14 1 9; $V bdoor $D $L asa open 14 1 10; $V cell $D $L 14 1 10
+EXPECT_OUT | air | CONTROL: the unmutated vox_op shows the opened door cell as air
+COPY | @.apps/vox/ops/vox_op.c | m/m5.c
+RUN | cp | $T/m/m5.c | $T/m/o5.c
+RUN | sed | -i | s/if (j >= 0 \&\& w->bdo\[j\]) return "air";/if (j >= 0 \&\& 0) return "air";/ | $T/m/m5.c
+RUN | cmp | -s | $T/m/m5.c | $T/m/o5.c
+EXPECT_EXIT | 1 | VACUITY-mutant-5-(open-door-still-solid)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v5.+x | $T/m/m5.c | -lm
+EXPECT_EXIT | 0 | mutant 5 compiles
+RUN | sh | -c | V=$T/m/v5.+x; D=$T/d5; L=$T/d5/led; $V move $D $L asa 14 1 9; $V bdoor $D $L asa open 14 1 10; $V cell $D $L 14 1 10
+EXPECT_OUT_LACKS | air | SABOTAGE-caught: mutant 5 still shows the opened door as door_closed

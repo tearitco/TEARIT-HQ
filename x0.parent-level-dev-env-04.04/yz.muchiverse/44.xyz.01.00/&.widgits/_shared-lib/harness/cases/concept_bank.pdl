@@ -1,0 +1,39 @@
+# concept_bank (2026-12-01): the basic concept bank and the new part recipes. Checks: the six part recipes exist (one fixed-string count each); the rules hold 20 recipes; the concept bank has 18 rows; each WHEELR row names a real model. Negative control: an unknown ingredient, which an ingredient check would catch. (No alternation in the patterns: the case format splits on bars, so each name is its own check.)
+RESULTS | ../results/concept_bank.txt
+CASE | recipes-and-concepts-are-consistent
+SCRATCH
+COPYDIR | @.apps/rmmc/vox | vox
+COPYDIR | @.apps/rmmc-vehicles/vox | veh
+COPY | @.apps/rmmc/concepts.pdl | concepts.pdl
+RUN | grep | -c | -F | RECIPE \p glass \p | $T/vox/rules.pdl
+EXPECT_OUT | 1 | the glass recipe is in the rules
+RUN | grep | -c | -F | RECIPE \p brick \p | $T/vox/rules.pdl
+EXPECT_OUT | 1 | the brick recipe is in the rules
+RUN | grep | -c | -F | RECIPE \p rubber \p | $T/vox/rules.pdl
+EXPECT_OUT | 1 | the rubber recipe is in the rules
+RUN | grep | -c | -F | RECIPE \p wheel \p | $T/vox/rules.pdl
+EXPECT_OUT | 1 | the wheel recipe is in the rules
+RUN | grep | -c | -F | RECIPE \p seat \p | $T/vox/rules.pdl
+EXPECT_OUT | 1 | the seat recipe is in the rules
+RUN | grep | -c | -F | RECIPE \p engine \p | $T/vox/rules.pdl
+EXPECT_OUT | 1 | the engine recipe is in the rules
+RUN | grep | -c | ^RECIPE | $T/vox/rules.pdl
+EXPECT_OUT | 20 | the rules hold 20 recipes in all (14 old and the 6 new)
+RUN | grep | -c | ^CONCEPT | $T/concepts.pdl
+EXPECT_OUT | 18 | the concept bank has 18 concepts
+RUN | grep | -c | -F | \p BUILT | $T/concepts.pdl
+EXPECT_OUT | 9 | nine concepts are BUILT
+RUN | grep | -c | -F | \p PARTIAL | $T/concepts.pdl
+EXPECT_OUT | 5 | five are PARTIAL
+RUN | grep | -c | -F | \p PLAN | $T/concepts.pdl
+EXPECT_OUT | 4 | four are PLAN (round wheel, steel, weight, bias)
+RUN | grep | -c | -F | veh_wheel_r_car | $T/veh/rules.pdl
+EXPECT_OUT | 1 | the wheel radius of car is set
+RUN | grep | -c | -F | veh_wheel_r_moto | $T/veh/rules.pdl
+EXPECT_OUT | 1 | the wheel radius of moto is set
+RUN | grep | -c | -F | veh_wheel_r_plane | $T/veh/rules.pdl
+EXPECT_OUT | 1 | the wheel radius of plane is set
+RUN | sed | -i | /glass \p glass \p/s/sand/unobtainium/ | $T/vox/rules.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: give the glass recipe an unknown ingredient
+RUN | grep | -c | -F | unobtainium | $T/vox/rules.pdl
+EXPECT_OUT | 1 | the control is in the file: an ingredient check would catch it

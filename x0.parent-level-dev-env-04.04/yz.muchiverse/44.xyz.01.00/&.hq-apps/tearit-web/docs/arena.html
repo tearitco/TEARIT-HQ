@@ -8,7 +8,7 @@
   <div id="stage" style="perspective:1100px;overflow:hidden;border-radius:10px;border:2px solid var(--gold2);margin-top:6px;background:#0b0820"><canvas id="cv" width="864" height="624" style="width:100%;display:block;transform-origin:50% 60%;transition:transform .4s"></canvas></div>
   <div class="acts" style="margin-top:8px"><button id="join">Join with my pet</button><button id="leave" class="sec">Leave</button><button id="fill" class="sec">Fill with default fighters</button><button id="fight">FIGHT!</button></div><div id="res"></div>
   <small class="dim">The picture is the real RPG Maker map (Map063, the 42x52 Board game version); the tilt is a view of that same picture. The house 3D engine board for the arena is the next step.</small></div></div>
-</main><script src="chain.js"></script><script src="app.js"></script><script>
+</main><script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script>
 TA.header('arena');var $=TA.$,R=TearChain.RANCH,view=localStorage.getItem('tearit_aview')||'2d',pick=localStorage.getItem('tearit_arena')||'',img=new Image(),aiImgs=[],pimgs={};
 img.onload=function(){draw()};img.src='img/arena-map.jpg';for(var i=0;i<8;i++){var im=new Image();im.onload=function(){draw()};im.src='img/ai/'+i+'.png';aiImgs.push(im)}for(i=0;i<10;i++){var pi=new Image();pi.onload=function(){draw()};pi.src='img/pets/'+i+'.png';pimgs[i]=pi}
 /* where fighters stand: cell = (col,row) on the 24x22 floor (floor starts at pixel 144,48 of the cropped map, 24 px per tile) */

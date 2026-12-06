@@ -660,6 +660,188 @@ static void book_display(const char *house, const char *id, char *out, size_t ca
     }
     fclose(f);
 }
+/* quad_compose - the Shift+P 2x2 view (bv_state view_quad, bv_menu_input.c; owner's Doom hangar request 2026-12-01).
+ * One RGBA frame of w*h pixels is built from two RGBA frames of the same size: pane a = the 3D frame (top-left) and pane b = the
+ * flat 2D frame (top-right), each 2x2-averaged down to (w/2)x(h/2). Pane c (bottom-left) = the HUD text and pane d (bottom-right) = the
+ * play state text (quad_text_panes). Writes <out>.tmp then renames, so the window never reads a half-written frame. Returns 0, or -1 when a
+ * source is missing or short. Cost: two reads and one write of w*h*4 bytes (1116x401: about 1.8 MB each), called only when a source changed. */
+/* Panes c and d (Shift+P step 3): text. The font is the house's own 8x16 ASCII bitmap, pieces/registry/fonts/ascii/<code>/glyph.txt
+ * ('#' = on), the same files bv_render_3d.c reads; each glyph is loaded once per process. Every value is READ, never written:
+ * bv_state.txt (focused_project_root, selector_x/y, current_z, possessed_id) and the desk's play_state.txt (the ledger projection). */
+#define QG_W 8
+#define QG_H 16
+#define QG_MON 8
+static unsigned char g_qg[95][QG_H];           /* ASCII 32..126, one byte per row, bit 7 = leftmost column */
+static int g_qg_tried[95];
+static char g_qps_scan_map[64], g_qps_found[PATH_MAX];   /* the play_state scan runs once per map name, then its answer is re-checked */
+static void quad_glyph_load(const char *root, int ch) {
+    int gi = ch - 32;
+    if (gi < 0 || gi >= 95 || g_qg_tried[gi]) return;
+    g_qg_tried[gi] = 1;
+    char path[PATH_MAX]; snprintf(path, sizeof(path), "%s/pieces/registry/fonts/ascii/%d/glyph.txt", root, ch);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char line[64];
+    for (int r = 0; r < QG_H && fgets(line, sizeof(line), f); r++) {
+        unsigned char bits = 0;
+        for (int c = 0; c < QG_W && line[c] && line[c] != '\n'; c++) if (line[c] == '#') bits |= (unsigned char)(0x80 >> c);
+        g_qg[gi][r] = bits;
+    }
+    fclose(f);
+}
+static void quad_text(const char *root, unsigned char *o, int w, int h, int x0, int y0, int maxc, const char *s) {
+    for (int i = 0; s[i] && i < maxc; i++) {
+        unsigned char ch = (unsigned char)s[i];
+        if (ch < 32 || ch > 126) ch = '?';
+        quad_glyph_load(root, ch);
+        int gi = ch - 32;
+        for (int r = 0; r < QG_H; r++) {
+            int y = y0 + r; if (y < 0 || y >= h) continue;
+            for (int c = 0; c < QG_W; c++) {
+                if (!(g_qg[gi][r] & (0x80 >> c))) continue;
+                int x = x0 + i * QG_W + c; if (x < 0 || x >= w) continue;
+                unsigned char *p = o + ((size_t)y * w + x) * 4; p[0] = 255; p[1] = 230; p[2] = 80; p[3] = 255;
+            }
+        }
+    }
+}
+/* open() rather than fopen(): the projector's change tracking wraps fopen/stat/access, and a 240-desk probe must not be tracked. */
+static int quad_exists(const char *p) { int fd = open(p, O_RDONLY); if (fd < 0) return 0; close(fd); return 1; }
+/* The desk's play_state.txt on the current map: the world's desk_id when it has one, else the map's one desk that has one. */
+static int quad_play_path(const char *root, char *out, size_t n) {
+    char wst[PATH_MAX], map[64] = "", desk[64] = "", mdir[PATH_MAX], p[PATH_MAX];
+    snprintf(wst, sizeof(wst), "%s/pieces/world_01/state.txt", root);
+    read_kv(wst, "map_id", map, sizeof(map));
+    read_kv(wst, "desk_id", desk, sizeof(desk));
+    if (!map[0] || strchr(map, '/')) return 0;
+    snprintf(mdir, sizeof(mdir), "%s", bp_dir(root, map));
+    if (desk[0] && !strchr(desk, '/')) {
+        snprintf(p, sizeof(p), "%s/%s/play_state.txt", mdir, desk);
+        if (quad_exists(p)) { snprintf(out, n, "%s", p); return 1; }
+    }
+    if (!strcmp(g_qps_scan_map, map)) {
+        if (g_qps_found[0] && quad_exists(g_qps_found)) { snprintf(out, n, "%s", g_qps_found); return 1; }
+        return 0;
+    }
+    snprintf(g_qps_scan_map, sizeof(g_qps_scan_map), "%s", map);
+    g_qps_found[0] = '\0';
+    DIR *d = opendir(mdir);
+    if (!d) return 0;
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        if (e->d_name[0] == '.') continue;
+        snprintf(p, sizeof(p), "%s/%s/play_state.txt", mdir, e->d_name);
+        if (quad_exists(p)) { snprintf(g_qps_found, sizeof(g_qps_found), "%s", p); break; }
+    }
+    closedir(d);
+    if (!g_qps_found[0]) return 0;
+    snprintf(out, n, "%s", g_qps_found); return 1;
+}
+static const char *qdv(const char *s) { return s[0] ? s : "-"; }
+/* Panes c (bottom-left, HUD) and d (bottom-right, play state): text rows of the bottom half, below the divider (rows hh-1, hh). */
+static void quad_text_panes(const char *root, unsigned char *o, int w, int h, int hw, int hh) {
+    char ps[PATH_MAX] = "", line[1024];
+    int have_ps = quad_play_path(root, ps, sizeof(ps));
+    char px[32] = "", py[32] = "", status[32] = "", hp[32] = "", ammo[32] = "", turns[32] = "", sdir[16] = "", slen[16] = "";
+    /* possession and the xelector's z: the xelector's own state (bv_compose_frame.c reads possessed_id from the same file) */
+    char poss[64] = "", z[16] = "", xs[PATH_MAX];
+    snprintf(xs, sizeof(xs), "%s/pieces/xelector_01/state.txt", root);
+    read_kv(xs, "possessed_id", poss, sizeof(poss));
+    read_kv(xs, "pos_z", z, sizeof(z));
+    char dname[64] = "";
+    if (have_ps) {
+        read_kv(ps, "pos_x", px, sizeof(px)); read_kv(ps, "pos_y", py, sizeof(py));
+        read_kv(ps, "status", status, sizeof(status)); read_kv(ps, "hp", hp, sizeof(hp));
+        read_kv(ps, "ammo", ammo, sizeof(ammo)); read_kv(ps, "turns", turns, sizeof(turns));
+        read_kv(ps, "shot_dir", sdir, sizeof(sdir)); read_kv(ps, "shot_len", slen, sizeof(slen));
+        char *sl = strrchr(ps, '/'); if (sl) { *sl = '\0'; char *s2 = strrchr(ps, '/'); if (s2) snprintf(dname, sizeof(dname), "%s", s2 + 1); *sl = '/'; }
+    }
+    static char mid[QG_MON][32], mst[QG_MON][24], mx[QG_MON][16], my[QG_MON][16], mhp[QG_MON][16];
+    int nm = 0;
+    if (have_ps) {
+        FILE *f = fopen(ps, "r");
+        if (f) {
+            while (fgets(line, sizeof(line), f)) {
+                line[strcspn(line, "\r\n")] = '\0';
+                if (strncmp(line, "mon.", 4)) continue;
+                char *dot = strchr(line + 4, '.'), *eq = strchr(line, '=');
+                if (!dot || !eq || eq < dot) continue;
+                size_t il = (size_t)(dot - (line + 4));
+                if (il == 0 || il >= sizeof(mid[0])) continue;
+                char id[32]; memcpy(id, line + 4, il); id[il] = '\0';
+                int k = -1;
+                for (int i = 0; i < nm; i++) if (!strcmp(mid[i], id)) { k = i; break; }
+                if (k < 0) {
+                    if (nm >= QG_MON) continue;
+                    k = nm++; snprintf(mid[k], sizeof(mid[k]), "%s", id);
+                    mst[k][0] = mx[k][0] = my[k][0] = mhp[k][0] = '\0';
+                }
+                const char *field = dot + 1, *val = eq + 1;
+                if (!strncmp(field, "state=", 6)) snprintf(mst[k], sizeof(mst[k]), "%s", val);
+                else if (!strncmp(field, "x=", 2)) snprintf(mx[k], sizeof(mx[k]), "%s", val);
+                else if (!strncmp(field, "y=", 2)) snprintf(my[k], sizeof(my[k]), "%s", val);
+                else if (!strncmp(field, "hp=", 3)) snprintf(mhp[k], sizeof(mhp[k]), "%s", val);
+            }
+            fclose(f);
+        }
+    }
+    struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
+    struct tm tmv; localtime_r(&ts.tv_sec, &tmv);
+    char ftime[32]; snprintf(ftime, sizeof(ftime), "%02d:%02d:%02d.%03ld", tmv.tm_hour, tmv.tm_min, tmv.tm_sec, ts.tv_nsec / 1000000L);
+    int y0 = hh + 1 + 4, step = QG_H + 2;
+    char cl[8][96]; int nc = 0;
+    snprintf(cl[nc++], 96, "HUD pos x=%s y=%s", qdv(px), qdv(py));
+    snprintf(cl[nc++], 96, "poss %s  z=%s", qdv(poss), qdv(z));
+    snprintf(cl[nc++], 96, "frame %s", ftime);
+    snprintf(cl[nc++], 96, "status=%s hp=%s ammo=%s turns=%s", qdv(status), qdv(hp), qdv(ammo), qdv(turns));
+    int cmax = (hw - 4) / QG_W;
+    for (int i = 0; i < nc && y0 + i * step + QG_H <= h; i++) quad_text(root, o, w, h, 4, y0 + i * step, cmax, cl[i]);
+    int dx0 = hw + 1 + 4, dmax = (w - dx0 - 4) / QG_W;
+    char dl[QG_MON + 3][96]; int nd = 0;
+    if (have_ps) snprintf(dl[nd++], 96, "play state %s", dname[0] ? dname : "?");
+    else snprintf(dl[nd++], 96, "no play_state.txt on this map");
+    for (int i = 0; i < nm && nd < QG_MON + 2; i++)
+        snprintf(dl[nd++], 96, "mon.%s state=%s x=%s y=%s hp=%s", mid[i], qdv(mst[i]), qdv(mx[i]), qdv(my[i]), qdv(mhp[i]));
+    snprintf(dl[nd++], 96, "shot_dir=%s shot_len=%s", qdv(sdir), qdv(slen));
+    for (int i = 0; i < nd && y0 + i * step + QG_H <= h; i++) quad_text(root, o, w, h, dx0, y0 + i * step, dmax, dl[i]);
+}
+static int quad_compose(const char *p3d, const char *p2d, const char *out, int w, int h, const char *st_path) {
+    if (w < 4 || h < 4 || w > 8192 || h > 8192) return -1;
+    size_t n = (size_t)w * (size_t)h * 4;
+    unsigned char *a = malloc(n), *b = malloc(n), *o = malloc(n);
+    int ok = (a && b && o);
+    if (ok) { FILE *f = fopen(p3d, "rb"); ok = f && fread(a, 1, n, f) == n; if (f) fclose(f); }
+    if (ok) { FILE *f = fopen(p2d, "rb"); ok = f && fread(b, 1, n, f) == n; if (f) fclose(f); }
+    if (ok) {
+        int hw = w / 2, hh = h / 2;
+        for (size_t i = 0; i < n; i += 4) { o[i] = 24; o[i + 1] = 24; o[i + 2] = 28; o[i + 3] = 255; }
+        for (int py = 0; py < hh; py++) for (int px = 0; px < hw; px++) {
+            for (int pane = 0; pane < 2; pane++) {
+                const unsigned char *src = pane ? b : a;
+                int ox = pane ? hw : 0;
+                const unsigned char *p00 = src + ((size_t)(py * 2) * w + (size_t)(px * 2)) * 4;
+                const unsigned char *p01 = p00 + 4, *p10 = p00 + (size_t)w * 4, *p11 = p10 + 4;
+                unsigned char *d = o + ((size_t)py * w + (size_t)(ox + px)) * 4;
+                for (int c = 0; c < 3; c++) d[c] = (unsigned char)((p00[c] + p01[c] + p10[c] + p11[c] + 2) / 4);
+                d[3] = 255;
+            }
+        }
+        for (int y = 0; y < h; y++) for (int dx = 0; dx < 2; dx++) {   /* 2 px black divider between the columns */
+            int x = hw - 1 + dx; if (x < w) { unsigned char *d = o + ((size_t)y * w + x) * 4; d[0] = d[1] = d[2] = 0; d[3] = 255; } }
+        for (int x = 0; x < w; x++) for (int dy = 0; dy < 2; dy++) {   /* and between the rows */
+            int y = hh - 1 + dy; if (y < h) { unsigned char *d = o + ((size_t)y * w + x) * 4; d[0] = d[1] = d[2] = 0; d[3] = 255; } }
+        char root[PATH_MAX] = "";
+        read_kv(st_path, "focused_project_root", root, sizeof(root));
+        quad_text_panes(root, o, w, h, hw, hh);   /* panes c and d (text, read-only) */
+        char tmp[PATH_MAX + 8]; snprintf(tmp, sizeof(tmp), "%s.tmp", out);
+        FILE *g = fopen(tmp, "wb");
+        ok = g && fwrite(o, 1, n, g) == n; if (g) fclose(g);
+        if (ok) ok = rename(tmp, out) == 0;
+    }
+    free(a); free(b); free(o);
+    return ok ? 0 : -1;
+}
+
 int main(int argc, char **argv) {
     if (argc == 4 && !strcmp(argv[1], "--book-label")) { char d[80]; book_display(argv[2], argv[3], d, sizeof d); printf("book:%s\n", d); return 0; }   /* test mode: the label a book would get (see harness case book_label) */
     /* 2026-10-02, real live catch (board window went BLACK): the board
@@ -805,6 +987,20 @@ int main(int argc, char **argv) {
             else if (!mode3d && have_c) snprintf(raw, sizeof(raw), "%s", flat2d);
             else if (have_o)            snprintf(raw, sizeof(raw), "%s", overlay);
             else                       snprintf(raw, sizeof(raw), "%s", flat2d);
+            /* Shift+P 2x2 view (bv_state view_quad): the window shows one composed frame, pane a = 3D, pane b = flat (quad_compose above).
+             * Same size as the 3D overlay (its receipt holds overlay_w/overlay_h). A failed compose keeps the normal canvas choice above. */
+            {
+                char vq[8] = "";
+                read_kv(st_path, "view_quad", vq, sizeof(vq));
+                if (atoi(vq) == 1 && have_o && have_c) {
+                    char quadp[PATH_MAX], rec3[PATH_MAX], ws[16] = "", hs[16] = "";
+                    snprintf(quadp, sizeof(quadp), "%s/pieces/display/rgb_frame_quad.raw", bv);
+                    snprintf(rec3, sizeof(rec3), "%s/pieces/display/rgb_frame_3d_overlay.receipt.txt", bv);
+                    read_kv(rec3, "overlay_w", ws, sizeof(ws));
+                    read_kv(rec3, "overlay_h", hs, sizeof(hs));
+                    if (quad_compose(overlay, flat2d, quadp, atoi(ws), atoi(hs), st_path) == 0) snprintf(raw, sizeof(raw), "%s", quadp);
+                }
+            }
             snprintf(typing, sizeof(typing), "%s/pieces/display/active_gui_is_typing.txt", bv);
             /* REAL FIX 2026-09-04 (live debug: relayed keys landed in
              * player_app/history.txt - confirmed via direct byte-level

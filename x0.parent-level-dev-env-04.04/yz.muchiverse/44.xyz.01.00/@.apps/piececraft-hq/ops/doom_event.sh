@@ -144,6 +144,28 @@ is_dead() {
     ' "$DP"
 }
 
+# build_op <bin> <source>: compile a house op on first use (small C, no optimisation flags beyond -O2)
+build_op() {
+    [ -x "$1" ] && return 0
+    mkdir -p "$(dirname "$1")"
+    gcc -std=gnu11 -O2 -w -o "$1" "$2"
+}
+
+# hangar_start: a new hangar play. doom_start_op writes the START and RESET rows; the old play ledger is archived (renamed), never deleted.
+hangar_start() {
+    build_op "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE/@.apps/doom/ops/doom_start_op.c" || return 0
+    PL="$BOOKDIR/e1m1_hangar/play.txt"
+    [ -f "$PL" ] && mv "$PL" "$BOOKDIR/e1m1_hangar/play.$(date +%s).archived.txt"
+    "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" start e1m1_hangar >/dev/null 2>&1
+    # 2026-12-01 (owner: a relaunch starts a new game by itself): with the old play ledger archived, rebuild the play projection
+    # (no ledger = the start state, imp alive) and the events the board draws, so the board never shows the last game's dead imp.
+    build_op "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || return 0
+    build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || return 0
+    "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE" project >/dev/null 2>&1
+    "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" >/dev/null 2>&1
+    return 0
+}
+
 kill_event() {
     desk="$1"; id="$2"
     [ -n "$desk" ] && [ -n "$id" ] || return 0
@@ -201,6 +223,7 @@ case "$VERB" in
         reset_state
         set_world_desk e1m1_hangar
         one_desk e1m1_hangar
+        hangar_start
         autosave
         ;;
     player_start)
@@ -242,6 +265,61 @@ case "$VERB" in
         esac
         set_world_desk "$nxt"
         one_desk "$nxt"
+        ;;
+    hangar)
+        # 2026-12-01 (owner: the hangar keys): doom_hangar_op owns the play ledger (e1m1_hangar/play.txt) and its projection. This verb
+        # runs the op, mirrors hp and ammo into state.pdl (the file the HUD reads) and sends a death to died, a completed hangar to
+        # next_level. It does nothing outside the Doom hangar desk.
+        [ "$(sed -n 's/^map_id=//p' "$WORLD" 2>/dev/null | head -1)" = doom ] || exit 0
+        [ "$(sed -n 's/^desk_id=//p' "$WORLD" 2>/dev/null | head -1)" = e1m1_hangar ] || exit 0
+        OPBIN="$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x"
+        build_op "$OPBIN" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || exit 9
+        build_op "$HOUSE/@.apps/doom/ops/+x/doom_page_op.+x" "$HOUSE/@.apps/doom/ops/doom_page_op.c" || exit 9
+        # 2026-12-01 (D195, EVENT-VERB-PAGES-DESIGN.md 3.4): the player verbs move and fire run their EVENT PAGE
+        # (events/<verb>/, generated from verbs.pdl), and the page calls doom_page_op, which calls the same rule op. shoot stays raw
+        # (harness and manual use). A page that cannot run (126/127, or missing) falls back to the raw op and logs ONE line to
+        # e1m1_hangar/page_log.txt (a LOG: never read back). A refused rule (exit 3) exits as before.
+        PAGE=""
+        case "$A2" in
+            move) PAGE="move_$(printf '%s' "$A3" | tr 'NESW' 'nesw')" ;;
+            fire) PAGE=fire ;;
+            shoot) ;;
+            *) exit 2 ;;
+        esac
+        RC=127
+        if [ -n "$PAGE" ] && [ -f "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh" ]; then
+            sh "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh"; RC=$?
+        fi
+        case "$RC" in
+            126|127)
+                if [ -n "$PAGE" ]; then printf 'fallback %s rc=%s\n' "$PAGE" "$RC" >> "$BOOKDIR/e1m1_hangar/page_log.txt"; fi
+                case "$A2" in
+                    move|shoot) "$OPBIN" "$HOUSE" "$A2" "$A3" || exit $? ;;
+                    fire) "$OPBIN" "$HOUSE" fire || exit $? ;;
+                esac ;;
+            *) [ "$RC" = 0 ] || exit "$RC" ;;
+        esac
+        PS="$BOOKDIR/e1m1_hangar/play_state.txt"
+        "$OPBIN" "$HOUSE" project >/dev/null 2>&1
+        # 2026-12-01: redraw the board's events after every action, so a dead imp is no longer drawn (the board reads events.txt).
+        build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || exit 9
+        "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" >/dev/null 2>&1
+        for k in hp ammo; do
+            v=$(sed -n "s/^$k=//p" "$PS" | head -1)
+            if grep -q "^$k=" "$ST"; then sed -i "s/^$k=.*/$k=$v/" "$ST"; else printf '%s=%s\n' "$k" "$v" >> "$ST"; fi
+        done
+        # 2026-12-01 (feel of a shot, 2b): this branch is reached only when the rule op accepted the input (a refused fire exits above), so
+        # every fire writes ONE `shot` cue to the desktop's UI cue file (`<CLOCK ms> <pid> <name>`, the marker ui_sound_player reads; /proc/uptime
+        # is the same clock as CLOCK_MONOTONIC here). Nothing reads the cue back; the sound is a presentation of the event.
+        case "$A2" in
+            # 2026-12-01 (RUNTIME-FILE-GROWTH-STANDARD): the line goes through ui_cue_op, which keeps only the newest 200 cue lines; a failed build or write
+            # is silent (a cue is presentation, the fire already happened).
+            fire|shoot) [ -d "$HOUSE/#.desktop" ] && build_op "$HOUSE/&.widgits/ui-sounds/ops/+x/ui_cue_op.+x" "$HOUSE/&.widgits/ui-sounds/ops/ui_cue_op.c" && "$HOUSE/&.widgits/ui-sounds/ops/+x/ui_cue_op.+x" "$HOUSE/#.desktop/ui_cue.txt" "$(awk '{printf "%.0f", $1 * 1000}' /proc/uptime)" "$$" shot ;;
+        esac
+        case "$(sed -n 's/^status=//p' "$PS" | head -1)" in
+            dead) died ;;
+            complete) sh "$0" next_level ;;
+        esac
         ;;
     kill_event) kill_event "$A2" "$A3" ;;
     revive_all) revive_all ;;

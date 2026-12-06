@@ -1,0 +1,55 @@
+# elev_ledger (2026-12-01): the elevator as LEDGER facts (@.apps/nand-logic/ops/elev_op.c). A call is a CALL row; a tick appends FLOOR (and CLEAR when the car stops at a call). The pending calls and the floor are read back from the rows. Ghost proofs: deleting the last row drops a tick; a stray state file beside the ledger changes nothing. Negative control: remove the CLEAR rows and the served call comes back.
+RESULTS | ../results/elev_ledger.txt
+CASE | trip-calls-and-clear-are-in-the-ledger
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | nets
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | fixture: nand_sim compiles
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/elev.+x | $HOUSE/@.apps/nand-logic/ops/elev_op.c
+EXPECT_EXIT | 0 | fixture: elev_op compiles
+RUN | $T/elev.+x | call | $T/led.txt | 2
+EXPECT_OUT | call 2 | a button press at floor 2 appends a CALL row
+RUN | $T/elev.+x | panel | $T/led.txt
+EXPECT_OUT | call | the panel shows the pending call
+RUN | $T/elev.+x | tick | $T/led.txt | $T/nets/elevator3.pdl | $T/nand_sim.+x
+EXPECT_OUT | floor 0 -> 1 | tick 1: from floor 0 the car goes to 1
+RUN | $T/elev.+x | tick | $T/led.txt | $T/nets/elevator3.pdl | $T/nand_sim.+x
+EXPECT_OUT | floor 1 -> 2 | tick 2: from floor 1 the car goes to 2
+RUN | $T/elev.+x | tick | $T/led.txt | $T/nets/elevator3.pdl | $T/nand_sim.+x
+EXPECT_OUT | arrived 1 | tick 3: the call at floor 2 arrives
+RUN | tail | -n | 2 | $T/led.txt
+EXPECT_OUT | CLEAR | the arrival appends a CLEAR row for floor 2
+RUN | $T/elev.+x | tick | $T/led.txt | $T/nets/elevator3.pdl | $T/nand_sim.+x
+EXPECT_OUT | arrived 0 | tick 4: no call is pending any more, so the car stays
+RUN | tail | -n | 1 | $T/led.txt
+EXPECT_OUT | calls 000 | the last row shows no pending calls: the clear worked
+RUN | $T/elev.+x | show | $T/led.txt
+EXPECT_OUT | floor 2 ticks 4 | four ticks in the ledger, car at 2
+RUN | sed | -i | $ d | $T/led.txt
+EXPECT_EXIT | 0 | GHOST CONTROL: delete the last row
+RUN | $T/elev.+x | show | $T/led.txt
+EXPECT_OUT | floor 2 ticks 3 | one row less, one tick less: the ledger is the only state
+WRITE | $T/led.state | floor=0
+RUN | $T/elev.+x | show | $T/led.txt
+EXPECT_OUT | floor 2 ticks 3 | a stray state file beside the ledger changes nothing
+RUN | sed | -i | /CLEAR/d | $T/led.txt
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the CLEAR rows
+RUN | $T/elev.+x | tick | $T/led.txt | $T/nets/elevator3.pdl | $T/nand_sim.+x
+EXPECT_OUT | arrived 1 | with no CLEAR the served call comes back: the car arrives again (sabotage shows)
+CASE | museum-text-page-is-a-projection
+RUN | $T/elev.+x | call | $T/led2.txt | 0
+EXPECT_OUT | call 0 | a press at floor 0 on a fresh ledger
+RUN | $T/elev.+x | tick | $T/led2.txt | $T/nets/elevator3.pdl | $T/nand_sim.+x
+EXPECT_OUT | arrived 1 | the car is already at the call: it stops and the call is served
+RUN | $T/elev.+x | page | $T/led2.txt | $T/page1.txt
+EXPECT_OUT | page | the museum text page is written from the rows
+RUN | $T/elev.+x | page | $T/led2.txt | $T/page2.txt
+EXPECT_OUT | page | the museum text page is written again
+RUN | cmp | $T/page1.txt | $T/page2.txt
+EXPECT_EXIT | 0 | the projection rebuilds to the same bytes
+RUN | rm | -f | $T/page1.txt
+RUN | $T/elev.+x | page | $T/led2.txt | $T/page1.txt
+RUN | cmp | $T/page1.txt | $T/page2.txt
+EXPECT_EXIT | 0 | deleted and rebuilt: the same bytes again
+RUN | grep | -c | CAR | $T/page1.txt
+EXPECT_OUT | 1 | the page shows the car once

@@ -1,0 +1,31 @@
+# doom_shot_cue (2026-12-01, feel of a shot, step 2b wiring): the Doom hangar verb (ops/doom_event.sh hangar) writes ONE `shot` cue line to
+# the desktop's UI cue file after an ACCEPTED fire, and nothing after a move or a refused fire. The real verb, in a scratch house.
+# Sequence: start, the world on the hangar desk, ammo 0 (a fire is refused), move east (no cue), fire (refused, exit 3, no cue),
+# ammo 5 again, fire (accepted: one `shot` line). Scratch dir only.
+RESULTS | ../results/doom_shot_cue.txt
+ENV | LC_ALL | C
+CASE | shot_cue
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+COPY | @.apps/piececraft-hq/ops/doom_event.sh | house/@.apps/piececraft-hq/ops/doom_event.sh
+COPY | &.widgits/ui-sounds/ops/ui_cue_op.c | house/&.widgits/ui-sounds/ops/ui_cue_op.c
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-the-shot-cue
+APPEND | house/@.apps/piececraft-hq/pieces/world_01/state.txt | desk_id=e1m1_hangar
+APPEND | house/@.apps/piececraft-hq/pieces/system/maps/doom/ledger.txt | RESET \p ammo \p 0
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E
+EXPECT_EXIT | 0 | move-east-is-accepted
+RUN | test | ! | -e | $T/house/#.desktop/ui_cue.txt
+EXPECT_EXIT | 0 | a-move-writes-no-shot-cue
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | fire
+EXPECT_EXIT | 3 | fire-with-no-ammo-is-refused-by-the-rule
+RUN | test | ! | -e | $T/house/#.desktop/ui_cue.txt
+EXPECT_EXIT | 0 | a-refused-fire-writes-no-shot-cue
+APPEND | house/@.apps/piececraft-hq/pieces/system/maps/doom/ledger.txt | RESET \p ammo \p 5
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | fire
+EXPECT_EXIT | 0 | fire-with-ammo-is-accepted
+RUN | grep | -cE | ^[0-9]+ [0-9]+ shot$ | $T/house/#.desktop/ui_cue.txt
+EXPECT_EXIT | 0 | the-accepted-fire-writes-a-shot-cue-line-in-the-cue-marker-format
+RUN | test | -f | $T/house/#.desktop/ui_cue.txt
+EXPECT_EXIT | 0 | the-cue-file-exists
+CLEAN |

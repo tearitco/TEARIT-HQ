@@ -1,0 +1,4 @@
+# web_claim.pal - LOCKED acceptance harness: the tearit-web hourly CLAIM faucet (JS) and its C twin agree. Read results/web_claim.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/web_claim.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/web_claim.pdl
+halt

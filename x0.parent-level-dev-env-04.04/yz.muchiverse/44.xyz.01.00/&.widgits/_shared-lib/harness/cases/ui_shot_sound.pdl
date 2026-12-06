@@ -1,0 +1,30 @@
+# ui_shot_sound (2026-12-01, feel of a shot, step 2b): the Doom SHOT sound is DATA (a `shot` SOUND row in both themes and a CUE row in
+# ui-sounds/ui_sounds.pdl, rendered as a generated tone: no sample file) and the house sound player decides to play it from a `shot`
+# cue line. Dry run only (no sound server): the player's own decision log is the evidence. Scratch dir only.
+RESULTS | ../results/ui_shot_sound.txt
+ENV | LC_ALL | C
+CASE | shot_sound
+SCRATCH |
+COPY | &.widgits/ui-sounds/ui_sounds.pdl | ui_sounds.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -isystem | $HOUSE/&.widgits/_shared-lib | -o | $T/render.+x | $HOUSE/&.widgits/ui-sounds/ops/ui_sound_render.c | -lm
+EXPECT_EXIT | 0 | renderer-compiles
+RUN | $T/render.+x | $T/ui_sounds.pdl | $T/snd
+EXPECT_EXIT | 0 | renderer-checks-every-file-including-the-two-shot-files
+RUN | test | -s | $T/snd/soft/shot.wav
+EXPECT_EXIT | 0 | soft-shot-wav-is-written
+RUN | test | -s | $T/snd/retro/shot.wav
+EXPECT_EXIT | 0 | retro-shot-wav-is-written
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -isystem | $HOUSE/&.widgits/_shared-lib | -o | $T/player.+x | $HOUSE/&.widgits/ui-sounds/ops/ui_sound_player.c | -lpulse-simple | -lpulse | -lm
+EXPECT_EXIT | 0 | player-compiles
+RUN | sh | -c | printf '1000 1 shot\n' > $T/cues.txt
+RUN | $T/player.+x | --pdl | $T/ui_sounds.pdl | --sounds | $T/snd | --settings | $T/none.pdl | --cues | $T/cues.txt | --dry-run | $T/log.txt | --drain | --now | 1000
+EXPECT_EXIT | 0 | dry-run-drain-exits-0
+EXPECT_HAS | $T/log.txt | played shot theme=soft | a-shot-cue-plays-the-shot-sound-in-the-default-theme
+RUN | sh | -c | printf '1000 1 shot_nothing\n' > $T/unknown.txt
+RUN | $T/player.+x | --pdl | $T/ui_sounds.pdl | --sounds | $T/snd | --settings | $T/none.pdl | --cues | $T/unknown.txt | --dry-run | $T/log2.txt | --drain | --now | 1000
+EXPECT_HAS | $T/log2.txt | skip unknown | negative-an-unknown-name-is-skipped-not-played
+RUN | sh | -c | printf 'sound_ui=0\n' > $T/off.pdl
+RUN | $T/player.+x | --pdl | $T/ui_sounds.pdl | --sounds | $T/snd | --settings | $T/off.pdl | --cues | $T/cues.txt | --dry-run | $T/log3.txt | --drain | --now | 1000
+EXPECT_HAS | $T/log3.txt | skip ui_off | negative-the-ui-switch-mutes-the-shot-too
+EXPECT_LACKS | $T/log3.txt | played shot | negative-nothing-is-played-with-the-switch-off
+CLEAN |

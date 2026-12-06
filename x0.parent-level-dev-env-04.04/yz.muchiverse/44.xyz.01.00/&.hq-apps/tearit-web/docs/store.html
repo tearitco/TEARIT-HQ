@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TEAR-IT Ranch: Store</title><link rel="stylesheet" href="style.css">
+<style>table.st{width:100%;border-collapse:collapse}table.st td,table.st th{padding:5px 8px;border-bottom:1px solid #00000020;text-align:left}</style></head><body>
+<div id="hdr"></div><main>
+<div class="card"><h2>The store</h2>
+<p>Everything you can buy for a pet, with the prices the game uses. <b>The pet pays from its own coins</b>; the coins go to the ranch pool. Each button writes a signed row on your copy of the chain: press <b>Submit</b> in the wallet card so everyone sees it.</p>
+<p>For: <select id="pet" style="width:auto"></select> <span id="who" class="dim"></span></p><div id="msg"></div></div>
+<div class="card"><h3>Food</h3><div id="food"></div></div>
+<div class="card"><h3>Training drills</h3><div id="drill"></div></div>
+<div class="card"><h3>Items</h3><div id="item"></div></div>
+<div class="card"><h3>Upgrades</h3><div id="fac"></div></div>
+<div class="card"><h3>Wallet and shared world</h3><div id="walbody"></div></div>
+</main><script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script>
+TA.header('store');var $=TA.$,R=TearChain.RANCH;
+function msg(t,ok){var m=$('msg');m.textContent=t;m.className=ok?'ok':'bad'}
+function tbl(head,rows){var h='<table class="st"><tr>';head.forEach(function(x){h+='<th>'+x+'</th>'});h+='</tr>';rows.forEach(function(r){h+='<tr><td>'+r.join('</td><td>')+'</td></tr>'});return h+'</table>'}
+function draw(){var s=TA.state(),o=TA.owner(),k,opts='',cur=$('pet').value,p,h,rows,bal;
+ if(!s.ok){$('food').innerHTML='the chain does not verify';return}
+ for(k in s.pets)if(s.pets[k].owner===o&&!s.pets[k].frozen)opts+='<option'+(k===cur?' selected':'')+'>'+k+'</option>';$('pet').innerHTML=opts||'<option value="">(hatch a pet first)</option>';cur=$('pet').value;p=s.pets[cur];bal=cur?(s.balances[cur]||0):0;
+ $('who').textContent=o?(cur?cur+' has '+bal+' coins and tiredness '+p.fat+'/'+R.tiredMax:'you are '+o):'make and unlock a wallet to buy (card below)';
+ function btn(a,v,c){return '<button data-a="'+a+'" data-v="'+v+'"'+(cur&&bal>=c&&(!p.retired)?'':' disabled')+'>Buy for '+c+'</button>'}
+ rows=[];for(k in R.foods)rows.push([k,R.foods[k].cost+' coins','tiredness +'+R.foods[k].fat+(R.foods[k].n?', '+R.foods[k].stat+' +'+R.foods[k].n:''),btn('feed',k,R.foods[k].cost)]);$('food').innerHTML=tbl(['food','cost','effect',''],rows);
+ rows=[];for(k in R.drills)rows.push([k,R.drills[k].cost+' coins',R.drills[k].stat+' +'+R.drills[k].gain+', tiredness +'+R.drills[k].fat,btn('train',k,R.drills[k].cost)]);$('drill').innerHTML=tbl(['drill','cost','effect',''],rows);
+ rows=[];for(k in R.items)rows.push([k,R.items[k].cost+' coins',k==='dumbbell'?'next drill +'+R.items[k].n:k==='charm'?'next ranked fight +'+R.items[k].n:'tiredness to 0',cur?'you have '+(p.items[k]||0):'',btn('buyitem',k,R.items[k].cost)]);$('item').innerHTML=tbl(['item','cost','effect','owned',''],rows);
+ rows=[];for(k in R.facilities){var lv=cur?p.fac[k]:0,mx=R.facilities[k].max,c=R.facilities[k].base*(lv+1);rows.push([k,lv>=mx?'top level':c+' coins','level '+lv+' of '+mx,lv>=mx?'':btn('upgrade',k,c)])}$('fac').innerHTML=tbl(['upgrade','next level','now',''],rows)}
+document.addEventListener('click',function(e){var b=e.target.closest('button[data-a]');if(!b)return;var pet=$('pet').value,o=TA.owner(),a=b.dataset.a,v=b.dataset.v,verb={feed:'FEED',train:'TRAIN',buyitem:'BUYITEM',upgrade:'UPGRADE'}[a],r=TA.act('_ranch',[verb+'|'+pet+'|'+v+'|'+o+'|'+TA.ts()]);
+ msg(r.ok?(a==='buyitem'?pet+' bought a '+v:a==='upgrade'?v+' upgraded':pet+' '+(a==='feed'?'ate ':'trained: ')+v)+'. Press Submit in the wallet card to share it.':'refused: '+r.why,r.ok);TA.panel('walbody',draw);draw()});
+$('pet').onchange=draw;TA.panel('walbody',draw);draw();
+</script></body></html>

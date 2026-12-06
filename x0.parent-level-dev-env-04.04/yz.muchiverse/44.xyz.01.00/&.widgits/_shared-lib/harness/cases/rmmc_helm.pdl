@@ -1,0 +1,88 @@
+# rmmc_helm (2026-11-30, D208, owner: "Asa and Ava get in car/plane/rocket and use the helm like the space ship currently uses"): the HELM of a vehicle, the way the rpg-space ship has it: stand beside it, Enter, a popup "Take the helm?", Yes takes the seat (the ride verb page), Enter or Esc while seated releases. The popup is a PREFERENCE marker (play/helm_ask.txt) drawn into the game popup feed by rmmc_driver; the words are helm.pdl CHOICE rows; the Yes button runs the SAME rmmc_verb ride page (its real action text is taken out of the feed and executed here). Keys reach the driver as the relay file lines `<code> <ms>` (Enter 13, Esc 27), the seat is human. Scratch house and ledger only.
+RESULTS | ../results/rmmc_helm.txt
+CASE | enter-asks-yes-takes-the-helm-enter-or-esc-releases
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/rmmc/helm.pdl | h/@.apps/rmmc/helm.pdl
+WRITE | bp.txt | paused=1\n
+ENV | BLUEPRINTZ_DEBUG_FILE | $T/bp.txt
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_pick_op.c
+EXPECT_EXIT | 0 | the popup switch op builds in the scratch house
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | r1 | rocket | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | human
+WRITE | relay1.txt | 13 10\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay1.txt | --from-start | --once | --feed | $T/feed.txt
+RUN | grep | -q | no vehicle within reach | $T/feed.txt
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: Enter 4 cells from the rocket says so in the feed
+RUN | test | -f | $T/h/@.apps/rmmc/play/helm_ask.txt
+EXPECT_EXIT | 1 | and NO popup marker is written
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 143 | 6 | 99
+WRITE | relay2.txt | 13 20\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay2.txt | --from-start | --once | --feed | $T/feed.txt
+RUN | test | -f | $T/h/@.apps/rmmc/play/helm_ask.txt
+EXPECT_EXIT | 0 | Enter beside the rocket (the door cell 143,99) opens the helm popup marker
+RUN | grep | -c | gm_title=Helm | $T/feed.txt
+EXPECT_OUT_IS | 1 | the game popup is titled Helm
+RUN | grep | -c | Climb in and take the controls of the rocket | $T/feed.txt
+EXPECT_OUT_IS | 1 | the question is the rocket's own helm.pdl row (model row beats the * row)
+RUN | grep | -c | gmb_0_label=Yes: strap in | $T/feed.txt
+EXPECT_OUT_IS | 1 | button 0 is Yes with its label from the row
+RUN | grep | -c | gmb_1_label=No: stay on the ground | $T/feed.txt
+EXPECT_OUT_IS | 1 | button 1 is No
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT_IS | at=143,6,99 spawn=140,6,100 face=- | not seated yet: asking wrote nothing to the ledger
+RUN | sh | -c | sed -n 's/^gmb_0_act=//p' $T/feed.txt > $T/yes.sh; sh $T/yes.sh
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | car=r1 | the Yes button's own action (the ride page) seats her: where says car=r1
+RUN | test | -f | $T/h/@.apps/rmmc/play/helm_ask.txt
+EXPECT_EXIT | 1 | and the Yes action closed the popup
+WRITE | relay3.txt | 13 30\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay3.txt | --from-start | --once | --feed | $T/feed.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT_IS | at=143,6,99 spawn=140,6,100 face=- | Enter while seated RELEASES the helm: she is back on the door cell, no car= any more
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay2.txt | --from-start | --once | --feed | $T/feed.txt
+RUN | sh | -c | sed -n 's/^gmb_1_act=//p' $T/feed.txt > $T/no.sh; sh $T/no.sh
+RUN | test | -f | $T/h/@.apps/rmmc/play/helm_ask.txt
+EXPECT_EXIT | 1 | the No button closes the popup
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT_IS | at=143,6,99 spawn=140,6,100 face=- | and she is NOT seated (No wrote nothing)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+WRITE | relay4.txt | 27 40\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay4.txt | --from-start | --once | --feed | $T/feed.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT_IS | at=143,6,99 spawn=140,6,100 face=- | Esc (code 27) while seated releases too
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | fuel | 10 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 10
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 20
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay3.txt | --from-start | --once | --feed | $T/feed.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | car=r1 | NEGATIVE CONTROL: in the air the helm CANNOT be released: she is still in the rocket
+RUN | grep | -q | in flight | $T/feed.txt
+EXPECT_EXIT | 0 | and the feed says why (in flight)
+CASE | sabotage
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/rmmc/helm.pdl | h/@.apps/rmmc/helm.pdl
+COPY | @.apps/vox/ops/vox_op.c | m/m1.c
+WRITE | bp.txt | paused=1\n
+ENV | BLUEPRINTZ_DEBUG_FILE | $T/bp.txt
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_pick_op.c
+EXPECT_EXIT | 0 | the popup switch op builds in the scratch house
+RUN | cp | $T/m/m1.c | $T/m/o1.c
+RUN | sed | -i | s/if (!in_reach(a, dx, vv->y, dz, R("veh_enter_reach"))) continue;/if (0) continue;/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/m1.c | $T/m/o1.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(vnear-ignores-the-reach)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/m/m1.c
+EXPECT_EXIT | 0 | mutant 1 compiles (it replaces the scratch house's vox_op only)
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | r1 | rocket | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | human
+WRITE | relay1.txt | 13 10\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay1.txt | --from-start | --once | --feed | $T/feed.txt
+RUN | test | -f | $T/h/@.apps/rmmc/play/helm_ask.txt
+EXPECT_EXIT | 0 | SABOTAGE-caught: with the reach test removed Enter 4 cells away opens the popup, where the real op opens none

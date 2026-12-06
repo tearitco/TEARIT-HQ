@@ -67,7 +67,7 @@ bool slab(vec3 ro, vec3 rd, vec3 bn, vec3 bx, out float t, out int face) {
 
 bool solid_at(ivec3 c) {
   if (c.x < 0 || c.y < 0 || c.z < 0 || c.x >= int(u_wext.x) || c.y >= int(u_wext.y) || c.z >= int(u_wext.z)) return false;
-  uint g = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r;
+  uint g = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r & 31u;   // D195: the top 3 bits are the cell shape, the legend index is the low 5
   return int(texelFetch(u_leg, ivec2(int(g), 0), 0).a * 255.0 + 0.5) > 0;
 }
 
@@ -106,6 +106,9 @@ void main() {
   vec3  gacc = vec3(0.0);
   float mshade = -1.0;
   float gA = 0.0;
+  float wT = 1e30; vec3 wC = vec3(0.0);   // D196: the nearest translucent box (poured water), blended after the terrain hit is known
+  bool mirror_hit = false; vec3 mp = vec3(0.0), mn = vec3(0.0); float mir_tint = 1.0;   // D198: a pixel that hits a mirror cell (shape 7) is traced ONCE more along the reflected ray; every other pixel runs this loop once
+  for (int bounce = 0; bounce < 2; bounce++) {
 
   for (int i = 0; i < u_nbox; i++) {
     float t; int f;
@@ -116,6 +119,7 @@ void main() {
     bool swp = raw >= 128;
     int mdl = swp ? raw - 128 : raw;
     if (mdl < 0) {
+      if (u_bcol[i].a > 0.6 && u_bcol[i].a < 0.8) { if (t < wT) { wT = t; wC = u_bcol[i].rgb; } continue; }   // D196 translucent box: do not stop the ray
       bool wire = (u_bcol[i].a > 0.12 && u_bcol[i].a < 0.4);
       float we = (u_bcol[i].a < 0.2) ? u_wire_thin : u_wire_edge;
       if (wire && !on_edge(ro + rd * t, u_bmin[i], u_bmax[i], we)) continue;
@@ -189,7 +193,9 @@ void main() {
       if (u_fog_end > u_fog_start && tcur > u_fog_end) break;
       if (c.x < 0 || c.y < 0 || c.z < 0 ||
           c.x >= int(u_wext.x) || c.y >= int(u_wext.y) || c.z >= int(u_wext.z)) break;
-      uint g = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r;
+      uint gv = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r;
+      uint gs = gv >> 5;      // D195 cell shape: 0 full cube, 1 slab (low half), 2..5 stair with its high half toward +z +x -z -x
+      uint g = gv & 31u;
       vec4 L = texelFetch(u_leg, ivec2(int(g), 0), 0);
       int lay = int(L.a * 255.0 + 0.5) - 1;
       if (lay >= 0) {
@@ -199,12 +205,26 @@ void main() {
          * entry face, not this voxel's). Matches the CPU DDA. */
         float ct; int cf;
         /* SEAM FIX (2026-11-08): the DDA has just stepped INTO this solid cell, so the ray hits it. The exact slab test can fail by a rounding error exactly on a cell edge or corner (a low camera over a flat floor, columns of different thickness); the old code then fell through to "!ghosted -> break" with NO hit and the pixel showed the SKY: a one-pixel dotted line in the exact sky colour (reproduced offline, bv_gpu_seam_test). Fall back to the DDA's own entry distance and face (stepping +axis enters a cell through its min face 2*ax, stepping -axis through its max face 2*ax+1). */
-        bool slab_ok = slab(ro, rd, vec3(c), vec3(c) + 1.0, ct, cf);
-        if (!slab_ok) { ct = tcur; cf = 2 * ax + ((st[ax] < 0) ? 1 : 0); }
-        if (ct < bestT) {
+        bool slab_ok = false, shaped_pass = false;
+        if (gs != 0u && gs < 6u) {
+          // D195: a shaped cell is up to two boxes (the low half slab, plus the high half of a stair); the nearest hit is the surface, no hit = the ray passes through the empty part and keeps marching
+          vec3 cn = vec3(c); float bt = 1e30; int bfc = -1; float t1; int f1;
+          if (slab(ro, rd, cn, cn + vec3(1.0, 0.5, 1.0), t1, f1) && t1 < bt) { bt = t1; bfc = f1; }
+          if (gs >= 2u) {
+            vec3 un = cn + vec3(0.0, 0.5, 0.0), ux = cn + vec3(1.0);
+            if (gs == 2u) un.z += 0.5; else if (gs == 3u) un.x += 0.5; else if (gs == 4u) ux.z -= 0.5; else ux.x -= 0.5;
+            if (slab(ro, rd, un, ux, t1, f1) && t1 < bt) { bt = t1; bfc = f1; }
+          }
+          if (bfc >= 0) { ct = bt; cf = bfc; slab_ok = true; } else { ct = 1e30; cf = 0; shaped_pass = true; }
+        } else {
+          slab_ok = slab(ro, rd, vec3(c), vec3(c) + 1.0, ct, cf);
+          if (!slab_ok) { ct = tcur; cf = 2 * ax + ((st[ax] < 0) ? 1 : 0); }
+        }
+        if (!shaped_pass && ct < bestT) {
           float b0 = bestT, m0 = mshade; bool h0 = hit, s0 = self_lit; int f0 = face; vec3 c0 = col;
           bestT = ct; hit = true; self_lit = false; face = cf; mshade = -1.0;
           vec3 wp = ro + rd * ct;
+          if (gs == 7u && bounce == 0) { mirror_hit = true; mp = wp; mn = vec3(0.0); mn[cf / 2] = ((cf & 1) == 0) ? -1.0 : 1.0; }   // D198: remember the mirror face point and its normal (a face index even = entered through the min plane)
           vec3 fr = wp - vec3(c);
           vec2 uv;
           if (cf == 2 || cf == 3)      uv = vec2(fr.x, fr.z);
@@ -236,13 +256,15 @@ void main() {
             col = (slot != 0u && at.a > 0.5) ? at.rgb : vec3(0.10, 0.10, 0.12);
             if (c.y < u_zoff && u_rock <= 0 && cf != 3) col *= vec3(0.62, 0.50, 0.42);
           }
-          if (is_ghost(c) && gA < 0.97) {
-            vec3 gc = col * (cf != 3 ? 0.75 : 1.0) * vec3(u_amb_on != 0 ? u_amb : u_light);
-            if (gA < 0.001) { gacc = u_cuta * gc; gA = u_cuta; }
+          bool isglass = (gs == 6u);   // D197: shape 6 = a glass window cell, drawn see-through (about 35 percent glass over what lies behind)
+          if ((is_ghost(c) || isglass) && gA < 0.97) {
+            vec3 gc = isglass ? vec3(0.62, 0.80, 0.92) * (cf != 3 ? 0.85 : 1.0) * vec3(u_amb_on != 0 ? u_amb : u_light) : col * (cf != 3 ? 0.75 : 1.0) * vec3(u_amb_on != 0 ? u_amb : u_light);
+            float ga = isglass ? 0.35 : u_cuta;
+            if (gA < 0.001) { gacc = ga * gc; gA = ga; }
             bestT = b0; hit = h0; self_lit = s0; face = f0; col = c0; mshade = m0; ghosted = true;
           }
         }
-        if (!ghosted) break;
+        if (!ghosted && !shaped_pass) break;
       }
       if (tmax.x < tmax.y) { if (tmax.x < tmax.z) ax = 0; else ax = 2; }
       else               { if (tmax.y < tmax.z) ax = 1; else ax = 2; }
@@ -250,6 +272,14 @@ void main() {
       c[ax]   += st[ax];
       tmax[ax] += tdelta[ax];
     }
+  }
+
+  if (mirror_hit && bounce == 0) {   // D198: restart from the mirror along the reflected ray; the accumulated see-through layers stay, bounce cap 1
+    ro = mp + mn * 1e-3; rd = reflect(rd, mn); mir_tint = 0.9;
+    bestT = 1e30; col = u_sky; hit = false; self_lit = false; face = -1; mshade = -1.0; wT = 1e30; mirror_hit = false;
+    continue;
+  }
+  break;
   }
 
   /* Missed rays show the whole parallax picture. A screen-pixel
@@ -274,6 +304,8 @@ void main() {
     }
     col *= L;
   }
+  if (mir_tint < 1.0) col *= mir_tint;   // D198: a mirror reflects a little less than it receives
+  if (wT < bestT && gA < 0.001) { const float WATER_A = 0.6; gacc = WATER_A * wC * vec3(u_amb_on != 0 ? u_amb : u_light); gA = WATER_A; }   // D196 looks-only constant: poured water shows 60 percent water over what lies behind it
   if (gA > 0.0) col = gacc + (1.0 - gA) * col;
   float fa = (!hit && u_clear != 0) ? 0.0 : 1.0;
   if (gA > 0.0) fa = max(fa, gA);

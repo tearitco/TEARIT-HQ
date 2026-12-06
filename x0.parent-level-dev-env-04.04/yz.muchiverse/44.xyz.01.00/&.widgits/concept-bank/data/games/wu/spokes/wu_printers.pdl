@@ -1,0 +1,7 @@
+# CONCEPT_SPOKE - wu_printers (self-play, game wu): a decision family and the master concepts it serves
+NODE | wu_printers
+KIND | spoke
+N_SLOTS | 3
+SLOT | 0 | POINTS_TO=expansion | WEIGHT=0.9
+SLOT | 1 | POINTS_TO=growth | WEIGHT=0.5
+SLOT | 2 | POINTS_TO=thrift | WEIGHT=-0.5

@@ -81,3 +81,79 @@ RUN | $T/app/ops/+x/wu_op.+x | $T/r_hold.txt | rescue | big | 99
 EXPECT_EXIT | 4 | NEGATIVE-99-quarters-is-refused
 RUN | $T/app/ops/+x/wu_op.+x | $T/none.txt | rescue | big | 2
 EXPECT_EXIT | 4 | NEGATIVE-a-plan-with-no-game-is-refused
+# ---- sales people by city and ad copy (ASSUMED rules, neutral at the default; PIN JS: the web engine's selfTests give 547 vs 369 and 547 vs 511 for the same drafts)
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; $B $T/sa.txt new q6; for kv in sfa_ams=0 sfa_nyc=0 sfa_rio=27 sfa_blr=0; do $B $T/sa.txt decide ${kv%%=*} ${kv##*=}; done; $B $T/sa.txt proforma
+EXPECT_OUT | demand=369 | PIN JS: everyone in Rio (a lopsided sales split) cuts demand from 547 to 369
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; $B $T/ad.txt new q6; $B $T/ad.txt decide ncq 13; $B $T/ad.txt proforma
+EXPECT_OUT | demand=511 | PIN JS: stressing the least-wanted need for the Recreation brand cuts demand from 547 to 511
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; $B $T/nd.txt new q6; $B $T/nd.txt decide sfa_ams 8; $B $T/nd.txt decide ncq -1; $B $T/nd.txt proforma
+EXPECT_OUT | demand=547 | CONTROL: the default sales split and the default (best) ad need change nothing, so the two effects above are really the draft, not the model
+RUN | $T/app/ops/+x/wu_op.+x | $T/sa.txt | verify
+EXPECT_EXIT | 0 | a ledger with the new decisions replays
+# ---- game options and the stage rule as DATA (D183). Defaults are neutral (all 42 checks above are unchanged); each option has a real effect and a control.
+RUN | $T/app/ops/+x/wu_op.+x | $T/none.txt | options
+EXPECT_OUT | staged\p1\p1\p0\p1\p1\p | with no game yet the options print their defaults (name, default, current, min, max, step, label)
+EXPECT_OUT | quarters\p16\p16\p8\p24\p2\p | the game length option is 16, 8 to 24
+RUN | $T/app/ops/+x/wu_op.+x | $T/s1.txt | new | new
+RUN | $T/app/ops/+x/wu_op.+x | $T/s1.txt | stage
+EXPECT_OUT | dq | quarter 1 opens the brand design
+EXPECT_OUT_LACKS | pq | NEGATIVE-the-price-is-not-open-in-quarter-1
+RUN | wc | -l | $T/s1.txt
+CAPTURE | s1rows0
+RUN | $T/app/ops/+x/wu_op.+x | $T/s1.txt | decide | pq | 1300
+EXPECT_EXIT | 4 | NEGATIVE-a-quarter-1-price-is-refused-by-the-rules-op-itself
+EXPECT_OUT | not open until quarter 2 | and it says why in words
+RUN | wc | -l | $T/s1.txt
+CAPTURE | s1rows1
+EXPECT_EQ | $s1rows0 | $s1rows1 | the refusal wrote no row
+RUN | $T/app/ops/+x/wu_op.+x | $T/s1.txt | decide | dq | 1
+EXPECT_EXIT | 0 | POSITIVE-CONTROL-a-quarter-1-decision-is-accepted
+RUN | $T/app/ops/+x/wu_op.+x | $T/s0.txt | new | new | staged=0
+EXPECT_EXIT | 0 | a game can start with the stage option off
+EXPECT_HAS | $T/s0.txt | OPT\pstaged\p0 | the option is a ledger row
+RUN | $T/app/ops/+x/wu_op.+x | $T/s0.txt | decide | pq | 1300
+EXPECT_EXIT | 0 | with staged=0 a quarter-1 price is accepted (the switch really switches)
+RUN | $T/app/ops/+x/wu_op.+x | $T/s0.txt | verify
+EXPECT_EXIT | 0 | and the ledger replays
+RUN | $T/app/ops/+x/wu_op.+x | $T/s0.txt | stage
+EXPECT_OUT | pq | staged=0 opens the price in quarter 1
+# ---- the ledger is the authority: an option after the first decision, or a staged-out decision forged in, refuses the ledger
+RUN | cp | $T/s1.txt | $T/s2.txt
+APPEND | s2.txt | OPT\pstaged\p0
+EXPECT_HAS | $T/s2.txt | OPT\pstaged\p0 | VACUITY-the-forged-option-row-is-really-there
+RUN | $T/app/ops/+x/wu_op.+x | $T/s2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-an-option-after-the-first-decision-refuses-the-ledger
+RUN | $T/app/ops/+x/wu_op.+x | $T/s1.txt | verify
+EXPECT_EXIT | 0 | POSITIVE-CONTROL-the-unforged-ledger-verifies
+RUN | cp | $T/s1.txt | $T/s3.txt
+APPEND | s3.txt | DECIDE\ppq\p1300
+EXPECT_HAS | $T/s3.txt | DECIDE\ppq\p1300 | VACUITY-the-forged-staged-out-decision-is-really-there
+RUN | $T/app/ops/+x/wu_op.+x | $T/s3.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-forged-price-in-quarter-1-refuses-the-ledger
+# ---- starting a game validates the options
+RUN | $T/app/ops/+x/wu_op.+x | $T/b1.txt | new | new | quarters=99
+EXPECT_EXIT | 4 | NEGATIVE-a-game-length-out-of-range-is-refused
+RUN | $T/app/ops/+x/wu_op.+x | $T/b2.txt | new | new | bogus=1
+EXPECT_EXIT | 4 | NEGATIVE-an-unknown-option-is-refused
+RUN | $T/app/ops/+x/wu_op.+x | $T/b3.txt | new | new | staged
+EXPECT_EXIT | 4 | NEGATIVE-an-option-without-a-value-is-refused
+# ---- cashfloor (real effect): a company that spends below 300,000 cannot submit unless the floor is off
+RUN | sh | -c | B=$T/app/ops/+x/wu_op.+x; for f in cf1 cf0; do o=; [ $f = cf0 ] && o=cashfloor=0; $B $T/$f.txt new new $o; $B $T/$f.txt decide dq 1; $B $T/$f.txt decide c_ams 1; $B $T/$f.txt decide buy 5; done; $B $T/cf1.txt submit; echo rc=$?; $B $T/cf0.txt submit; echo rc=$?
+EXPECT_OUT | keep at least 300000 | the floor refuses a company left with too little cash
+EXPECT_OUT | rc=4 | and the refusal is an exit 4
+EXPECT_OUT | RESULT\p1\p | CONTROL: the same company with cashfloor=0 submits
+# ---- autostock (real effect on the starting state) and quarters (the game ends when it says)
+RUN | $T/app/ops/+x/wu_op.+x | $T/as0.txt | new | new | autostock=0
+RUN | $T/app/ops/+x/wu_op.+x | $T/as0.txt | status
+EXPECT_OUT | auto=0.0000 | autostock=0 turns the automatic stock sale off
+RUN | $T/app/ops/+x/wu_op.+x | $T/s1.txt | status
+EXPECT_OUT | auto=1.0000 | CONTROL: the default keeps it on
+RUN | $T/app/ops/+x/wu_op.+x | $T/q8.txt | new | q6 | quarters=8
+RUN | $T/app/ops/+x/wu_op.+x | $T/q8.txt | rescue | hold | 5
+RUN | grep | -c | ^RESULT | $T/q8.txt
+EXPECT_OUT_IS | 2 | quarters=8 stops a game that began at quarter 7 after two quarters
+RUN | $T/app/ops/+x/wu_op.+x | $T/q8.txt | decide | dq | 1
+EXPECT_EXIT | 4 | NEGATIVE-the-game-is-over-after-quarter-8
+# ---- the rescue lab is for the finished company only
+RUN | $T/app/ops/+x/wu_op.+x | $T/s1.txt | rescue | big | 1
+EXPECT_EXIT | 4 | NEGATIVE-a-rescue-plan-on-a-new-company-is-refused

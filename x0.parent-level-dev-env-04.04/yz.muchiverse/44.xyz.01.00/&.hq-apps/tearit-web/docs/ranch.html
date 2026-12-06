@@ -11,14 +11,14 @@
  <div class="card" style="margin-top:14px"><div id="msg"></div>
   <div class="cols">
   <div><h3>Feed</h3><div class="acts" id="feed"></div><h3>Train</h3><div class="acts" id="train"></div><h3>Rest</h3><div class="acts"><button id="rest">Rest<small>free, a week</small></button></div>
-   <h3>Ranch</h3><div class="acts" id="fac"></div><h3>Money</h3><div class="acts"><button id="faucet">Faucet<small>+1000, once an hour</small></button><button id="mineb">Mine a block<small>+50, the pet earns it</small></button></div></div>
+   <h3>Ranch</h3><div class="acts" id="fac"></div><h3>Money</h3><div class="acts"><button id="faucet">Faucet<small>+100, once an hour</small></button><button id="mineb">Mine a block<small>+50, the pet earns it</small></button></div></div>
   <div><h3>Ranked fights vs the AI <small>(beat a rank to open the next)</small></h3><div class="acts" id="ladder"></div>
    <h3>Challenge another pet</h3><div class="acts"><select id="opp" style="width:auto"></select><button id="chal">Challenge</button></div>
    <h3>Items</h3><div class="acts" id="items"></div><div class="acts"><select id="gto" style="width:auto"></select><select id="gitem" style="width:auto"></select><button id="give" class="sec">Give item</button></div>
    <h3>Care and trade</h3><div class="acts"><button id="freeze" class="sec">Freeze</button><input id="to" placeholder="new owner" style="width:120px"><button id="xfer" class="sec">Transfer</button></div>
    <div class="acts"><input id="price" placeholder="price" style="width:90px"><button id="list" class="sec">List for sale</button><button id="unlist" class="sec">Unlist</button><button id="dl" class="sec">Download my save</button></div></div></div></div>
  <div class="card log" style="margin-top:14px"><h3>What happened</h3><div id="log"></div></div></div></main>
-<script src="chain.js"></script><script src="app.js"></script><script>
+<script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script>
 TA.header('ranch');var $=TA.$,R=TearChain.RANCH,CAP=R.statCap,view=localStorage.getItem('tearit_view')||'2d',imgs={},CW=640,CH=420;
 for(var i=0;i<10;i++){imgs[i]=new Image();imgs[i].onload=function(){if(window.__s)drawGrid(window.__s)};imgs[i].src='img/pets/'+i+'.png'}
 function mine(s){var o=TA.owner(),k,l=[];for(k in s.pets)if(s.pets[k].owner===o)l.push(k);return l}
@@ -73,7 +73,7 @@ document.addEventListener('click',function(e){var pk=e.target.closest('[data-pic
  else if(d.buy)go([row('BUYITEM',c,d.buy)],c+' bought a '+d.buy);else if(d.use)go([row('USEITEM',c,d.use)],c+' used a '+d.use);
  else if(d.rank){var w0=TA.state().pets[c].wins,r=TA.act('_ranch',[row('COMPETE',c,d.rank)]);if(r.ok){var w1=TA.state().pets[c].wins;msg(w1>w0?c+' beat rank '+d.rank+'!':c+' lost to rank '+d.rank+'. Train and try again.',w1>w0)}else msg('refused: '+r.why,false);draw()}});
 $('rest').onclick=function(){go([row('REST',cur())],cur()+' rested')};
-$('faucet').onclick=function(){go(['FAUCET|'+cur()+'|1000|'+TA.ts()],'faucet paid 1000 to '+cur(),'_ranch')};
+$('faucet').onclick=function(){var t=TA.ts();go(['CLAIM|'+cur()+'|'+t+'|'+TearChain.claimPow(cur(),t)],'claimed '+TearChain.DEF.claim+' coins for '+cur(),'_ranch')};
 $('mineb').onclick=function(){var r=TA.act(cur(),[]);msg(r.ok?cur()+' mined a block (+50 coins, '+r.tries+' tries)':'refused: '+r.why,r.ok);draw()};
 $('chal').onclick=function(){var o=$('opp').value;if(!o)return;var s0=TA.state().pets[cur()],w0=s0.pvpW,r=TA.act('_ranch',[row('CHALLENGE',cur(),o)]);if(r.ok){var s1=TA.state().pets[cur()];msg(s1.pvpW>w0?cur()+' beat '+o+'!':cur()+' lost to '+o+'.',s1.pvpW>w0)}else msg('refused: '+r.why,false);draw()};
 $('give').onclick=function(){var t=$('gto').value,i=$('gitem').value;if(!t||!i){msg('pick an item and a pet to give it to',false);return}go([row('GIVEITEM',cur(),i,t)],'gave a '+i+' to '+t)};

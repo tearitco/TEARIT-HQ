@@ -1,0 +1,16 @@
+# elev_panel (2026-12-01, D215): a press on the numbered cabin panel (verb panel, floor 0, 1 or 2) appends a CALL row through elev_win. A bad floor is refused with exit 2 and writes NOTHING. The verb reads RMMC_ELEV_INSTANCE, so the case runs in a scratch elevator (never the museum ledger).
+RESULTS | ../results/elev_panel.txt
+CASE | panel-press-calls-the-floor
+SCRATCH
+RUN | mkdir | -p | $T/nand-logic/ops/+x | $T/nand-logic/netlists | $T/nand-logic/museum/elevator/window/ops/+x | $T/nand-logic/museum/elevator/window/instances/elevator/.hq_manager
+RUN | cp | $HOUSE/@.apps/nand-logic/ops/+x/elev_op.+x | $HOUSE/@.apps/nand-logic/ops/+x/nand_sim.+x | $T/nand-logic/ops/+x/
+RUN | cp | $HOUSE/@.apps/nand-logic/netlists/elevator3.pdl | $T/nand-logic/netlists/
+RUN | cp | $HOUSE/@.apps/nand-logic/museum/elevator/window/ops/+x/elev_win.+x | $T/nand-logic/museum/elevator/window/ops/+x/
+RUN | env | RMMC_ELEV_INSTANCE=$T/nand-logic/museum/elevator/window/instances/elevator | GAME_ARG=2 | $HOUSE/@.apps/rmmc/ops/+x/rmmc_verb.+x | panel
+EXPECT_EXIT | 0 | a press on panel floor 2 is accepted
+RUN | grep | -c | ^CALL \p 2$ | $T/nand-logic/museum/elevator/ledger.txt
+EXPECT_OUT | 1 | the press appended CALL \p 2 to the scratch elevator ledger
+RUN | env | RMMC_ELEV_INSTANCE=$T/nand-logic/museum/elevator/window/instances/elevator | GAME_ARG=7 | $HOUSE/@.apps/rmmc/ops/+x/rmmc_verb.+x | panel
+EXPECT_EXIT | 2 | NEGATIVE CONTROL: floor 7 is refused (exit 2)
+RUN | wc | -l | $T/nand-logic/museum/elevator/ledger.txt
+EXPECT_OUT | 1 | NEGATIVE CONTROL: the refused press wrote nothing (still one CALL row)

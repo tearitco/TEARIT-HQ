@@ -35,6 +35,9 @@ setTimeout(function(){try{var w=document.getElementById('f').contentWindow;funct
  ok('employee survey page shows satisfaction, turnover and morale',/turnover/i.test(M('survey'))&&/morale/i.test(M('survey')));
  ok('ads page has the advertising judgment card; quality page has the inspection report',/Advertising judgment/.test(M('ads'))&&/Quality inspection report/.test(M('quality')));
  w.newGame('new');ok('new game quarter 1: the demand projection is not offered',w.allowed().indexOf('proj')<0);
+ w.newGame('q6');var hp=M('hire');ok('hire page has the per-city sales split with four cities',/Sales people by city/.test(hp)&&/Bangalore/.test(hp));
+ w.G.d.sfa_rio=27;w.G.d.sfa_ams=0;w.G.d.sfa_nyc=0;w.G.d.sfa_blr=0;w.G.d.ncq=3;var sv=w.saveText(w.G),ld=w.loadText(sv);ok('per-city split and ad copy survive save and load',ld&&ld.d&&ld.d.sfa_rio===27&&ld.d.ncq===3&&ld.d.sfa_ams===0,ld&&ld.d?(ld.d.sfa_rio+' '+ld.d.ncq):'no draft');
+ ok('ads page has the ad copy card',/Ad copy: which customer need/.test(M('ads')));
  w.newGame('q6');w.G.d.op=200;var r=w.projection().r;ok('edge: operating capacity 200% does not crash',isFinite(r.ni));
 }catch(e){R.push('ERROR '+e.stack);}document.getElementById('o').textContent=R.join('\n');document.title='done';},1500);
 </script></body></html>

@@ -13764,8 +13764,12 @@ static void handle_key(KeySym ks, char ch) {
          * (proving reparse/badge/canvas state at that instant)
          * without ever needing to disarm first. Forward always
          * happens above regardless, in case some future game module
-         * genuinely does bind 'p'. */
-        if (ch == 'p') dump_frame_png();
+         * genuinely does bind 'p'.
+         * 2026-12-01: the dump key is the APOSTROPHE now, house-wide.
+         * p is the board's 2D/3D toggle (D152), so p and the dump ran on
+         * one press and every dump flipped the view. Keys are forwarded
+         * above as before; only the dump key changed. */
+        if (ch == '\'') dump_frame_png();
         return;
     }
     /* REAL, events-hq mode only - routed BEFORE the shared 'p' dump
@@ -13890,7 +13894,11 @@ static void handle_key(KeySym ks, char ch) {
         }
         if (f && f->label[0]) { kh_clipboard_copy(f->label); return; }
     }
-    if (ch == 'p') { dump_frame_png(); return; }
+    /* 2026-12-01: the shared PNG dump is the APOSTROPHE (39), not 'p'.
+     * 'p' is the board's 2D/3D toggle (D152), so a dump on 'p' flipped
+     * the view. Typed text is unaffected: an armed field takes the
+     * apostrophe as a literal character before this line is reached. */
+    if (ch == '\'') { dump_frame_png(); return; }
     /* Anything past this point that isn't a bare digit ends a
      * pending multi-digit nav jump (tpmos digit_accum "reset on
      * non-digit keys"). */

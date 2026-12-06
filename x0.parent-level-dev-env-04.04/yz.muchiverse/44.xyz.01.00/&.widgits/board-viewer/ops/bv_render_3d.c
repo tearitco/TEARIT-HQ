@@ -440,15 +440,15 @@ static void maker_read_hotspots(const char *dir) {
  * beside one, had no picture (the game's ledger had the row, the screen did not change). Rows `x z level slot`: column x, desk row z, level relative to the floor block (0 = the floor block, the aim
  * convention), slot 0 = air (carve), >0 = solid (fill; drawn with its column's tiles). Applied to the grid AFTER the columns are built, in file order. Written by the game's projection (rmmc_project_op),
  * read with the desk (the cells.marker reload); a missing file = no edits, every other desk unchanged. Capped at BV_VOXEDIT_MAX rows. */
-#define BV_VOXEDIT_MAX 4096
-static struct { short x, z, lvl; unsigned short slot; } g_ve[BV_VOXEDIT_MAX]; static int g_ve_n = 0;
+#define BV_VOXEDIT_MAX 16384   /* D182: was 4096 (the multi-storey building alone is 900+ cells); equal to MAXVE in rmmc_project_op.c, which refuses (exit 6) above it */
+static struct { short x, z, lvl; unsigned short slot; unsigned char shape; } g_ve[BV_VOXEDIT_MAX];   /* shape (D195): optional 5th column, 0 full cube, 1 slab, 2..5 stair (high side +z +x -z -x): the GPU shader draws the cell as that shape; the CPU fallback still draws a full cube (STOPGAP, remove when the OpenMP loop gets the same sub-box test) */ static int g_ve_n = 0;
 static void maker_read_voxedit(const char *dir) {
     char path[4400], line[128]; snprintf(path, sizeof(path), "%s/voxedit.txt", dir); g_ve_n = 0;
     FILE *f = fopen(path, "r"); if (!f) return;
     while (fgets(line, sizeof(line), f) && g_ve_n < BV_VOXEDIT_MAX) {
-        int x, z, l, s; if (line[0] == '#' || sscanf(line, "%d %d %d %d", &x, &z, &l, &s) != 4) continue;
+        int x, z, l, s, sh = 0; if (line[0] == '#' || sscanf(line, "%d %d %d %d %d", &x, &z, &l, &s, &sh) < 4) continue;
         if (x < 0 || z < 0 || x > 32000 || z > 32000 || l < -1000 || l > 1000 || s < 0) continue;
-        g_ve[g_ve_n].x = (short)x; g_ve[g_ve_n].z = (short)z; g_ve[g_ve_n].lvl = (short)l; g_ve[g_ve_n].slot = (unsigned short)(s > 65535 ? 65535 : s); g_ve_n++;
+        g_ve[g_ve_n].x = (short)x; g_ve[g_ve_n].z = (short)z; g_ve[g_ve_n].lvl = (short)l; g_ve[g_ve_n].slot = (unsigned short)(s > 65535 ? 65535 : s); g_ve[g_ve_n].shape = (unsigned char)((sh >= 0 && sh <= 7) ? sh : 0); g_ve_n++;
     }
     fclose(f);
 }
@@ -2523,6 +2523,8 @@ static int g_mm_maker = 0;
 #include "bv_minimap_fit.h"
 #include "bv_piece_flag.h"
 #include "bv_rig.h"      /* box-limb rig: an event whose charset starts with rig: is six boxes (BOOK 16.game/BOX-LIMB-RIG-FOR-WALKING-CHARACTERS-2026-11-25.md) */
+/* 2026-12-01 (Doom death pose): a rig row whose pattern is 6 lies flat along its facing (the rig's rest pose, squashed: see the rig branch). */
+#define BV_RIG_POSE_LYING 6
 #include "bv_rig_anim_draw.h"   /* schema-2 rig (PART/ANIM/TRACK/STATE rows in rig_<name>.pdl): the same pure evaluator rig_pose_op tests (decision D140, stage 1) */
 /* the CAMERA on the minimap (owner 2026-10-27: 'camera position should show on minimap (yellow) + view cone'): eye and the ground direction it looks along, in board cells; set with the other minimap data */
 static double g_mm_cam_x = 0, g_mm_cam_z = 0, g_mm_cam_dx = 0, g_mm_cam_dz = 0; static int g_mm_cam_ok = 0;
@@ -2619,6 +2621,12 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
         read_kv_str(pickp, "id", id, sizeof(id));
         if (!kind[0]) snprintf(kind, sizeof(kind), "-");
         snprintf(lines[n++], sizeof(lines[0]), "pick %s%s%s", kind, id[0] ? " " : "", id);
+    }
+    /* Shift+P (bv_state view_quad, see bv_menu_input.c): a visible marker of the 2x2 view flag, so a photo proves the toggle. */
+    if (n < 8) {
+        char vqp[PATH_BUF];
+        snprintf(vqp, sizeof(vqp), "%s/pieces/system/bv_state.txt", project_root);
+        snprintf(lines[n++], sizeof(lines[0]), "quad: %s", read_kv_int(vqp, "view_quad", 0) ? "on" : "off");
     }
     if (hud_pdl_int(pdl, "hud_fps", 0) && n < 8)
         snprintf(lines[n++], sizeof(lines[0]), "fps %d", fps);
@@ -4485,7 +4493,7 @@ static int render_one_frame(void) {
             for (int i = 0; i < g_ve_n; i++) {      /* voxedit (D148): single blocks the columns cannot say, after the columns, in file order */
                 int col = g_ve[i].x - vox, row = g_ve[i].z - voy, lvl = g_mk.zoff + g_ve[i].lvl;
                 if (col < 0 || row < 0 || col >= vww || row >= vwh || lvl < 0 || lvl >= z_count) continue;
-                gpu_grid[col + row * vww + lvl * vww * vwh] = g_ve[i].slot ? 1 : 0;
+                gpu_grid[col + row * vww + lvl * vww * vwh] = g_ve[i].slot ? (unsigned char)(1 | (g_ve[i].shape << 5)) : 0;   /* D195: the shape rides in the top 3 bits, the legend index stays in the low 5 (the shader masks it) */
             }
             sc.grid = gpu_grid;
             sc.legend_n = 1; sc.legend_glyph[0] = 1;
@@ -4816,6 +4824,13 @@ static int render_one_frame(void) {
                     ADDBOX(g_mk.ev[i].x + 0.08f, 1.0f, g_mk.ev[i].y + 0.45f,
                            g_mk.ev[i].x + 0.92f, 2.95f, g_mk.ev[i].y + 0.55f,
                            g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if ((!strcmp(g_mk.ev[i].name, "pool") || !strcmp(g_mk.ev[i].name, "tracer") || !strcmp(g_mk.ev[i].name, "flash")) && g_mk.ev[i].has == 1) {
+                    /* 2026-12-01 (Doom hangar): a 15-field row named pool (a blood pool on the floor), tracer (the last shot) or flash (the muzzle
+                     * flash, one action) is drawn as ITS OWN box, offset from the row's cell by the six floats (x0 y0 z0 x1 y1 z1), not as the full cell block. */
+                    float *b = g_mk.ev[i].box;
+                    ADDBOX(g_mk.ev[i].x + b[0], b[1], g_mk.ev[i].y + b[2],
+                           g_mk.ev[i].x + b[3], b[4], g_mk.ev[i].y + b[5],
+                           g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
                 } else if (!strcmp(g_mk.ev[i].name, "window") && g_mk.ev[i].has == 1) {
                     /* Box is the cell corner plus the FACE row. dir is only which way it looks out. The wall cubes stay. */
                     float *b = g_mk.ev[i].box;
@@ -4827,17 +4842,35 @@ static int render_one_frame(void) {
                     ADDBOX(g_mk.ev[i].x, 4.0, g_mk.ev[i].y,
                            g_mk.ev[i].x + 1.0f, 4.10f, g_mk.ev[i].y + 1.0f,
                            g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if (!strncmp(g_mk.ev[i].name, "hurt:", 5)) {
+                    /* 2026-12-01 (Doom hit flash): a hurt:<id> row has NO geometry of its own; the rig branch of the rig row on the same cell
+                     * reads it and draws that rig red for this action (see the rig branch below). */
                 } else {
                 float lift = (g_mk.ev[i].has == 2) ? g_mk.ev[i].box[1] : 0.f;
                 if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); }   /* D114: stand on the column top */
+                if (g_mk.evlift && g_mk.ev[i].index > 0 && bv_rig_is(g_mk.ev[i].name)) lift = (float)(g_mk.ev[i].index - 1);   /* D184: a rig whose events.txt field 7 is a level L (rmmc_project_op writes it when the actor stands inside or on top of the building) stands at level L: lift = L - 1, as the column rule above gives gh - 1 for the ground */
                 if (bv_rig_is(g_mk.ev[i].name)) {      /* box-limb rig: 6 boxes, colours from rig_<name>.pdl beside the desk, pose from dir / pat and a 140 ms step of the wall clock */
                     float rb[BV_RIG_MAX][6]; unsigned char rc[12][3]; int rci[BV_RIG_MAX], rmask = 0, rfb[3] = { g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b }; struct timespec rt; clock_gettime(CLOCK_MONOTONIC, &rt);
                     bv_rig_colors(g_mk.key, g_mk.ev[i].name, rfb, rc, &rmask);
+                    { /* 2026-12-01 (Doom hit flash): a hurt:<id> row on this rig's cell (written by hangar_events_op for one action) turns every
+                       * part of the rig red. The rig keeps its own pose; only the colour changes. No such row = the rig as before. */
+                        char hn[48]; int hit = 0; snprintf(hn, sizeof(hn), "hurt:%s", g_mk.ev[i].name + 4);
+                        for (int hj = 0; hj < g_mk.ev_n && !hit; hj++) hit = !strcmp(g_mk.ev[hj].name, hn) && g_mk.ev[hj].x == g_mk.ev[i].x && g_mk.ev[hj].y == g_mk.ev[i].y;
+                        if (hit) for (int k = 0; k < 12; k++) { rc[k][0] = 255; rc[k][1] = 32; rc[k][2] = 32; } }
                     int rn = 0; { /* SCHEMA 2 (stage 1): a rig file with PART/ANIM/STATE rows is posed by the shared evaluator; no such rows (or not the six named parts) = the old stepped rig below. The phase is the wall clock plus a per-actor offset from the NAME (stable while the actor walks, so no pops, and two actors do not breathe in step). */
                         long long nms = (long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000; const BvaRig *r2 = bv_rig2_get(g_mk.key, g_mk.ev[i].name, nms);
                         if (r2) { float rb2[6][6]; int rci2[6]; unsigned nh = 0; for (const char *nc = g_mk.ev[i].name; *nc; nc++) nh = nh * 31u + (unsigned char)*nc;
                             if (bv_rig2_boxes(r2, g_mk.ev[i].dir, g_mk.ev[i].pat, (float)((nms + (long long)(nh % 2400u)) % 8400000LL), rb2, rci2) == 6) { memcpy(rb, rb2, sizeof rb2); for (int k = 0; k < 6; k++) rci[k] = rci2[k]; rn = 6; } } }
                     if (!rn) rn = bv_rig_boxes_ex(1, rmask, g_mk.ev[i].dir, g_mk.ev[i].pat, (int)(((long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000) / 140), rb, rci);
+                    if (g_mk.ev[i].pat == BV_RIG_POSE_LYING) {   /* 2026-12-01 (Doom death pose): the figure lies on the floor along its facing. Its height (0 to 1.8 blocks above the feet) becomes its
+                       * distance along the facing (x 0.55, centred on the cell: the 1.8 block figure fits in the cell); each box is 0.12 high; the side extents (the width) stay. Numbers here are presentation only. */
+                        int lfx = 0, lfz = 1; bv_rig_facing(g_mk.ev[i].dir, &lfx, &lfz);
+                        int fi = lfx ? 0 : 2, sg = lfx ? lfx : lfz;   /* the forward min index in rb (x0 or z0); the sign of the forward axis */
+                        for (int rp = 0; rp < rn; rp++) {
+                            float d0 = rb[rp][1] * 0.55f - 0.5f, d1 = rb[rp][4] * 0.55f - 0.5f, lo = d0 < d1 ? d0 : d1, hi = d0 < d1 ? d1 : d0;
+                            if (sg > 0) { rb[rp][fi] = lo; rb[rp][fi + 3] = hi; } else { rb[rp][fi] = -hi; rb[rp][fi + 3] = -lo; }
+                            rb[rp][1] = 0.f; rb[rp][4] = 0.12f;
+                        } }
                     /* SKIN: with a rig_<name>.skin.csv beside the desk each of the six limb boxes carries a small voxel MODEL (one box slot, the box size is the voxel scale: 1/16 block pixels), so the sprite's whole pattern shows, not one colour a limb;
                      * the hair / sleeve / shoe / face extras are in the skin already, so they are skipped. No file: the flat-colour boxes as before. */
                     const unsigned char *skv = NULL; int sdim[3] = { 0, 0, 0 }, sfx = 0, sfz = 1; bv_rig_facing(g_mk.ev[i].dir, &sfx, &sfz);
@@ -4881,6 +4914,7 @@ static int render_one_frame(void) {
                     int isf = g_mk.ev[i].name[0] == 'f', isc = g_mk.ev[i].name[0] == 'c', lv = atoi(strchr(g_mk.ev[i].name, ':') + 1); float yb = (float)lv, x0 = (float)g_mk.ev[i].x, z0 = (float)g_mk.ev[i].y, e = isf ? 0.03f : (isc ? 0.02f : 0.04f);
                     struct timespec ft; clock_gettime(CLOCK_MONOTONIC, &ft); long long fms = (long long)ft.tv_sec * 1000 + ft.tv_nsec / 1000000; float ph = (float)(fms % 700) / 700.f;
                     float hgt = (!isf && !isc && g_mk.ev[i].pat > 0) ? 0.22f + 0.2f * (float)g_mk.ev[i].pat : 1.f; ADDBOX(x0 - e, yb - e, z0 - e, x0 + 1.f + e, yb + hgt + e, z0 + 1.f + e, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, isf ? 1 : 0);
+                    if (!isf && !isc && sc.box_n > 0) sc.box[sc.box_n - 1].wire = 3;   /* D196: poured water is a TRANSLUCENT box (the GPU shader blends it over what is behind it; the CPU fallback still draws it opaque: STOPGAP, remove when the OpenMP loop blends) */
                     if (isf) { for (int k = 0; k < 1; k++) { float ang = (float)k * 1.5707963f + ph * 6.2831853f * 0.5f, ox = 0.5f + 0.28f * cosf(ang), oz = 0.5f + 0.28f * sinf(ang), hh = 0.35f + 0.35f * (0.5f + 0.5f * sinf(ph * 6.2831853f + (float)k * 1.7f)); ADDBOX(x0 + ox - 0.12f, yb + 1.f, z0 + oz - 0.12f, x0 + ox + 0.12f, yb + 1.f + hh, z0 + oz + 0.12f, k % 2 ? 255 : 250, k % 2 ? 214 : 150, k % 2 ? 70 : 40, 1); }
                         ADDBOX(x0 + 0.38f, yb + 1.f, z0 + 0.38f, x0 + 0.62f, yb + 1.f + 0.55f + 0.25f * sinf(ph * 6.2831853f), z0 + 0.62f, 255, 240, 160, 1); }
                     else if (isc) { ADDBOX(x0 + 0.18f, yb + 1.f, z0 + 0.2f, x0 + 0.34f, yb + 1.f + 0.04f, z0 + 0.36f, 214, 76, 22, 1); }

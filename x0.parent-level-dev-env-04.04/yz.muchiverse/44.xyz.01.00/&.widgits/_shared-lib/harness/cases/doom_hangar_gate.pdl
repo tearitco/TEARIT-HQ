@@ -1,0 +1,26 @@
+# doom_hangar_gate (2026-12-01, owner: Asa plays the Doom hangar). Source-level checks on the REPO file bv_menu_input.c (board-viewer/ops),
+# with negative controls that must FAIL:
+#  (1) the input gate lets DOOM_HANGAR: verbs through while a rig: token is possessed (possessing_rig clause);
+#  (2) a rig: token on a cell wins over an engine piece (the voxel hero_01) in entity_at_cell, so Enter possesses the rig and no state file is hand-moved.
+# The live proof (real keys, ledger, photos) is in the round notes, not here. EXPECT_HAS reads 16 KB only, so the checks grep the file.
+RESULTS | ../results/doom_hangar_gate.txt
+ENV | LC_ALL | C
+CASE | gate
+SCRATCH |
+COPY | &.widgits/board-viewer/ops/bv_menu_input.c | bv.c
+RUN | grep | -F | possessing_rig && !strncmp(action | $T/bv.c
+EXPECT_EXIT | 0 | gate-line-present
+EXPECT_OUT | possessing_rig && !strncmp(action | gate-rig-verbs-gated-in
+RUN | grep | -F | a rig: token (Asa, Ava) on the cell wins | $T/bv.c
+EXPECT_EXIT | 0 | rig-first-comment-present
+RUN | cp | $T/bv.c | $T/bv_neg1.c
+RUN | sed | -i | s/possessing_rig \&\& !strncmp(action, "DOOM_HANGAR:", 12)/0/ | $T/bv_neg1.c
+EXPECT_EXIT | 0 | negative-1-edit
+RUN | grep | -F | possessing_rig && !strncmp(action | $T/bv_neg1.c
+EXPECT_OUT_LACKS | possessing_rig && !strncmp(action | negative-1-gate-clause-removed-must-not-pass
+RUN | cp | $T/bv.c | $T/bv_neg2.c
+RUN | sed | -i | s/a rig: token (Asa, Ava) on the cell wins/a token wins/ | $T/bv_neg2.c
+EXPECT_EXIT | 0 | negative-2-edit
+RUN | grep | -F | a rig: token (Asa, Ava) on the cell wins | $T/bv_neg2.c
+EXPECT_OUT_LACKS | a rig: token (Asa, Ava) on the cell wins | negative-2-rig-first-removed-must-not-pass
+CLEAN |

@@ -1,0 +1,13 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+GAME         | type               | board-game
+GAME         | icon               | 
+GAME         | label              | Museum
+GAME         | chunk_0_x          | 0
+GAME         | chunk_0_y          | 0
+GAME         | chunk_0_y          | 0
+GAME         | n_desks            | 2
+GAME         | desk_1_id          | m_car
+GAME         | desk_1_label       | car
+GAME         | desk_2_id          | m_rocket
+GAME         | desk_2_label       | rocket

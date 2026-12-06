@@ -33,6 +33,7 @@
  *   WAIT_HAS  | <path under $T> | <substring> | <max_ms> | <label>     poll every 10 ms until the file contains it: PASS inside max_ms, else FAIL (the PASS row's detail is the wait)
  *   EXPECT_ALIVE | <pid or $var> | <label>   /   EXPECT_DEAD | <pid or $var> | <label>      kill(pid, 0)
  *   APPEND    | <path under $T> | <text>               append to a file (like WRITE, but keeps what is there)
+ *   APPENDFILE| <src under $HOUSE> | <dst under $T>      append a whole file's bytes to dst (2026-11-30: builds one JS page from two files, e.g. nacl-fast.js + chain.js, without a shell)
  *   CAPTURE   | <var>                                    $var = the last RUN's output with trailing newlines trimmed
  *   SUMTREE   | <var> | <dir under $T>                    $var = a hash of every file under the dir (sorted path + content): "did this tree change?"
  *   EXPECT_EQ | <a> | <b> | <label>      /   EXPECT_NE | <a> | <b> | <label>      compare two expanded strings (e.g. two $vars)
@@ -322,6 +323,10 @@ int main(int argc, char **argv) {
             expand(fld[1], a, sizeof a); expand(fld[2], b, sizeof b);
             if (!a[0] && !b[0]) check(0, fld[3], "both sides empty (an unset $var?)");
             else { char seen[P * 2 + 8]; snprintf(seen, sizeof seen, "%s vs %s", a, b); check(!strcmp(v, "EXPECT_EQ") ? !strcmp(a, b) : strcmp(a, b) != 0, fld[3], seen); }
+        }
+        else if (!strcmp(v, "APPENDFILE") && nf >= 3 && T[0]) {
+            expand(fld[1], a, sizeof a); expand(fld[2], b, sizeof b); snprintf(pa, sizeof pa, "%s/%s", HOUSE, a); snprintf(pb, sizeof pb, "%s/%s", T, b);
+            { FILE *r = fopen(pa, "rb"), *w = r ? fopen(pb, "ab") : NULL; if (r && w) { char buf[8192]; size_t n; while ((n = fread(buf, 1, sizeof buf, r)) > 0) fwrite(buf, 1, n, w); fputc('\n', w); } else check(0, "appendfile", pa); if (r) fclose(r); if (w) fclose(w); }
         }
         else if (!strcmp(v, "APPEND") && nf >= 3 && T[0]) {
             char raw[P * 2]; size_t rl = 0; raw[0] = 0;

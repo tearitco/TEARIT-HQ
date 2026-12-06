@@ -1,0 +1,25 @@
+# doom_hangar_complete (item 6): the exit cell (EXIT row in rules.pdl, (15,66)) reached -> COMPLETE, status complete, then refused.
+# Scratch dir only.
+RESULTS | ../results/doom_hangar_complete.txt
+ENV | LC_ALL | C
+CASE | complete
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-complete
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_OUT_IS | ok move E status=alive pos_x=14 pos_y=66 hp=100 ammo=50 | five-cells-east-still-running
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_OUT_IS | ok move E status=complete pos_x=15 pos_y=66 hp=100 ammo=50 | exit-cell-completes-the-level
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | COMPLETE \p player \p 15 \p 66 | complete-row-written
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | status=complete | projection-complete
+SUMTREE | before | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_EXIT | 3 | move-after-complete-refused
+SUMTREE | after | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EQ | $before | $after | refused-after-complete-writes-nothing
+CLEAN |

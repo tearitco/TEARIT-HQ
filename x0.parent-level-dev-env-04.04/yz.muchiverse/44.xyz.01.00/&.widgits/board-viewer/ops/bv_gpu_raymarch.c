@@ -513,7 +513,7 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
                 bmin[i*3+0]=s->box[i].min_x; bmin[i*3+1]=s->box[i].min_y; bmin[i*3+2]=s->box[i].min_z;
                 bmax[i*3+0]=s->box[i].max_x; bmax[i*3+1]=s->box[i].max_y; bmax[i*3+2]=s->box[i].max_z;
                 bcol[i*4+0]=s->box[i].r; bcol[i*4+1]=s->box[i].g; bcol[i*4+2]=s->box[i].b;
-                bcol[i*4+3]=s->box[i].wire == 2 ? 0.15f : s->box[i].wire ? 0.25f : (s->box[i].self_lit ? 0.0f : 1.0f);
+                bcol[i*4+3]=s->box[i].wire == 3 ? 0.7f : s->box[i].wire == 2 ? 0.15f : s->box[i].wire ? 0.25f : (s->box[i].self_lit ? 0.0f : 1.0f);
                 {
                     int m = s->box[i].model, sw = 0, ti = 0;
                     if (m >= 256) { ti = 1; m -= 256; }      /* tile-faced piece (BvGpuScene.ptex) */

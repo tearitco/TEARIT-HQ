@@ -1,0 +1,20 @@
+# concepts.pdl (2026-12-01): a BASIC concept bank for the vehicles, the parts and the logic. One row per concept. Columns: CONCEPT | id | parent | realized by (the row, op or case that makes it real) | status (BUILT, PARTIAL, PLAN). Later the weights and biases learn from these rows; for now they are plain facts a learner can read.
+# id | parent | realized by | status
+CONCEPT | vehicle | - | the vox ledger: VSPAWN, VPOS, enter/drive/exit verbs (@.apps/vox/ops/vox_op.c) | BUILT
+CONCEPT | car | vehicle | MODEL car + PART/AXLE/ENGINE/SEAT/DOOR rows (rmmc-vehicles rules), case rmmc_vehicles | BUILT
+CONCEPT | motorcycle | vehicle | MODEL moto rows, case rmmc_moto | BUILT
+CONCEPT | plane | vehicle | MODEL plane rows (gear only; flight is plane_phys), case wheel_rule | PARTIAL
+CONCEPT | wheel | part | any VBODY wheel_* row drawn at ground (rmmc_project_op, D209), case wheel_rule | BUILT
+CONCEPT | round wheel | wheel | a sub-cell disc drawn by the engine (NOT in the one-metre grid) | PLAN
+CONCEPT | wheel radius | wheel | WHEELR rows (rmmc-vehicles rules, D211w); not yet read by the drive | PARTIAL
+CONCEPT | glass | material | BLOCK glass + car_glass tile (D206, D207), case rmmc_wheels | PARTIAL (the see-through effect is a photo check)
+CONCEPT | rubber | material | RECIPE rubber (stand-in from leaves) | PARTIAL
+CONCEPT | steel | material | none yet (stand-in: stone and charcoal for engine parts) | PLAN
+CONCEPT | recipe | craft | RECIPE rows, the craft verb (rmmc_verb.c) | BUILT
+CONCEPT | NAND | logic | nand_sim (@.apps/nand-logic) | BUILT
+CONCEPT | latch | logic | netlists/dlatch.pdl, case nand_latch | BUILT
+CONCEPT | flip-flop | logic | netlists/dff.pdl, case dff | BUILT
+CONCEPT | elevator | logic | elevator3 table + elev_op ledger + text page, cases elevator3 and elev_ledger | PARTIAL (no window yet)
+CONCEPT | ledger | rule | every fact an appended row (NO-GHOST-DATA), elev_ledger | BUILT
+CONCEPT | weight | learning | a learned number per concept (not built; later) | PLAN
+CONCEPT | bias | learning | a learned offset per concept (not built; later) | PLAN
