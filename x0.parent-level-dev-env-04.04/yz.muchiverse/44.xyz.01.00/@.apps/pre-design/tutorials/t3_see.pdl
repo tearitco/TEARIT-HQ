@@ -7,3 +7,6 @@ STEP | 3 | Is it open? | A closed window can still exist as an UNMAPPED window o
 STEP | 4 | Read the 3D state | The board keeps its camera and mode as text. This is the textual scene dump: it answers where the camera is without a picture. | cat "$SESSION/pieces/system/bv_state.txt"
 STEP | 5 | Read a ledger | Game facts are rows in an append-only ledger, never a hidden file. The last rows tell you what really happened. | tail -n 5 '@.apps/rmmc/play/<ledger>.txt'
 NOTE | NOT BUILT: one command that prints the whole UI stack, world coordinates, bounding boxes and the current pick (the review asks for exactly this). Today you assemble it from bv_state.txt, the ledger and a PNG.
+CONCEPT | photograph | 60 | dump a window to a PNG and open it
+CONCEPT | map_state | 40 | a closed window can still exist: check Map State
+CONCEPT | read_state | 50 | the camera and mode are text (bv_state.txt), the ledger holds the facts

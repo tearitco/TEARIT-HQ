@@ -7,3 +7,5 @@ STEP | 3 | The raw way | The same thing by hand: append (never rewrite) a line t
 STEP | 4 | Number jumps | Nav numbers are shared by ALL open windows, not 1..n per window. Photograph first (lesson 3) and read the badge, then send its digits. | '&.widgits/_shared-lib/ops/+x/relay_drive.+x' <pid> key 5
 STEP | 5 | Board windows | A 3D board takes keys through its engine file instead: bv_keys sends one key per character. | '&.widgits/board-viewer/tools/+x/bv_keys.+x' "$SESSION" zz
 NOTE | Why raw keys are weak (the external review in the quality-control notes): the same key means different things in different contexts, a key carries no target and no completion, and a hand-over between entities can drop the input. Lesson 4 is the answer: commands with receipts.
+CONCEPT | relay_key | 55 | a key is one appended line KEY_PRESSED: <code> in the window relay file
+CONCEPT | find_window | 45 | windows are found by size and pid, never by name

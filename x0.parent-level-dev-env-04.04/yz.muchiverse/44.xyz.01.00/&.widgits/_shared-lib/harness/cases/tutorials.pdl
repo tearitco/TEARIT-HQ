@@ -73,3 +73,20 @@ RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | open 
 EXPECT_EXIT | 2 | NEGATIVE-an-arg-that-is-not-one-word-is-refused
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | open | pre-design | office | t9 | 9 | pkg | $T/h
 EXPECT_EXIT | 2 | NEGATIVE-an-index-with-no-button-is-refused
+
+CASE    | concept-weights-are-derived-from-measured-rows-never-stored
+SCRATCH |
+MKDIR | h/@.apps/pre-design/tutorials
+MKDIR | h/@.apps/pre-design/state
+WRITE | h/@.apps/pre-design/tutorials.pdl | TUTORIAL \p t9 \p office \p Nine \p tutorials/t9.pdl
+WRITE | h/@.apps/pre-design/tutorials/t9.pdl | LESSON \p t9 \p Nine\nCONCEPT \p alpha \p 60 \p first\nCONCEPT \p beta \p 60 \p second\nCONCEPT \p gamma \p 60 \p third\nCONCEPT \p delta \p 999 \p out of range is clamped
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | concepts | $T/h | pre-design | office | $T/c.txt
+EXPECT_EXIT | 0 | the-concepts-verb-runs
+EXPECT_HAS | c.txt | t9	alpha	60	0	0	60 | no-evidence-means-the-weight-is-the-prior
+EXPECT_HAS | c.txt | t9	delta	100	0	0	100 | a-prior-above-100-is-clamped
+WRITE | h/@.apps/pre-design/state/tutorial_scores.txt | SCORE \p t9 \p alpha \p pass \p 1530 \p 90 \p 1\nSCORE \p t9 \p beta \p fail \p 10 \p 10 \p 2\nSCORE \p t9 \p gamma \p pass \p 1 \p 1 \p 3\nSCORE \p t9 \p gamma \p fail \p 1 \p 1 \p 4\nSCORE \p t8 \p alpha \p fail \p 0 \p 0 \p 5\nnot a score row\n
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | concepts | $T/h | pre-design | office | $T/c.txt
+EXPECT_HAS | c.txt | t9	alpha	60	1	0	68 | one-pass-raises-60-to-68
+EXPECT_HAS | c.txt | t9	beta	60	0	1	48 | NEGATIVE-one-fail-lowers-60-to-48
+EXPECT_HAS | c.txt | t9	gamma	60	1	1	56 | a-pass-and-a-fail-sit-between-340-over-6
+EXPECT_LACKS | c.txt | t8 | evidence-for-another-lesson-is-not-counted

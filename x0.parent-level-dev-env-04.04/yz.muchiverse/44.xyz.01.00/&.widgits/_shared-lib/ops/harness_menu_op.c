@@ -538,7 +538,40 @@ static void tut_mark_ui(const char *book, const char *id) {
  * `--dump-menus` index) finds the row; then the menu is opened the way a person opens it, TYPED through the top bar's relay (Esc, the cell number, Enter), and the status line tells the user what to do
  * next. NOT done on purpose: typing the search text for them. The dropdown's search row is armed only by a CLICK (khtpm_core_render.c, "Do not take the keyboard here"); blind typing into an open menu
  * launched a game on 2026-12-06. */
-static int tut_menu(const char *cell, const char *needle) {
+/* CONCEPT WEIGHTS (2026-12-06, owner: concept weights so the modular harness is reusable and can be trained by in-house agents). Three kinds of fact, all DATA:
+ *   PRIOR    `CONCEPT | <concept id> | <prior 0..100> | <what it teaches>`  in a lesson file (authored; a starting belief, never changed by a model)
+ *   EVIDENCE `SCORE | <lesson> | <concept> | pass|fail | <measured a> | <measured b> | <epoch>`  APPENDED to @.apps/<book>/state/tutorial_scores.txt by the HARNESS when a demo is measured (the numbers are what it saw)
+ *   WEIGHT   derived by replay, never stored:  weight = (prior * 4 + 100 * passes) / (4 + passes + fails)   (the prior counts as four observations; no evidence = the prior)
+ * Verb: tutorials concepts <house> <book|-> <page|-> <outfile>  writes `lesson<TAB>concept<TAB>prior<TAB>passes<TAB>fails<TAB>weight<TAB>text` lines. A model may DESCRIBE a concept; it never sets a number (META-STRATEGY rule). Capped like the progress file. */
+static int tut_score(const char *book, const char *lesson, const char *concept, int pass, long a, long b) {
+    if (!word_ok(book) || !word_ok(lesson) || !word_ok(concept)) return 2; char f[P], d[P]; snprintf(f, sizeof f, "%s/@.apps/%s/state/tutorial_scores.txt", HOUSE, book); snprintf(d, sizeof d, "%s/@.apps/%s/state", HOUSE, book); mkdir(d, 0755);
+    struct stat sb; if (!stat(f, &sb) && sb.st_size > 65536) { static char keep[70000]; FILE *r = fopen(f, "r"); if (r) { size_t n = fread(keep, 1, sizeof keep - 1, r); fclose(r); keep[n] = 0; int lines = 0; for (size_t i = 0; i < n; i++) if (keep[i] == '\n') lines++;
+        char *p = keep; int skip = lines > 400 ? lines - 400 : 0; while (skip-- > 0 && (p = strchr(p, '\n'))) p++; char tmp[P]; snprintf(tmp, sizeof tmp, "%s.tmp", f); FILE *w = fopen(tmp, "w"); if (w && p) { fputs(p, w); fclose(w); rename(tmp, f); } } }
+    FILE *fp = fopen(f, "a"); if (!fp) return 2; fprintf(fp, "SCORE | %s | %s | %s | %ld | %ld | %ld\n", lesson, concept, pass ? "pass" : "fail", a, b, (long)time(NULL)); fclose(fp); return 0;
+}
+static int tut_concepts(const char *book, const char *page, const char *outfile) {
+    static Tut t[64]; int n = tut_load(book, page, t, 64); static char out[64 * 1200]; size_t ol = 0; out[0] = 0;
+    for (int i = 0; i < n; i++) { FILE *in = fopen(t[i].file, "r"); if (!in) continue; static char ln[P];
+        while (fgets(ln, sizeof ln, in)) { char *s = trim(ln); if (!*s || *s == '#') continue; char *fld[5]; int k = 0; char *p = s; while (k < 5) { fld[k++] = p; char *b = strchr(p, '|'); if (!b) break; *b = 0; p = b + 1; }
+            for (int j = 0; j < k; j++) fld[j] = trim(fld[j]); if (strcmp(fld[0], "CONCEPT") || k < 4 || !word_ok(fld[1])) continue;
+            int prior = atoi(fld[2]); if (prior < 0) prior = 0; if (prior > 100) prior = 100; int pass = 0, fail = 0; char f[P]; snprintf(f, sizeof f, "%s/@.apps/%s/state/tutorial_scores.txt", HOUSE, book);
+            FILE *sf = fopen(f, "r"); static char sl[P]; while (sf && fgets(sl, sizeof sl, sf)) { char *c[7]; int m = 0; char *q = sl; while (m < 7) { c[m++] = q; char *b = strchr(q, '|'); if (!b) break; *b = 0; q = b + 1; }
+                if (m < 4) continue; for (int j = 0; j < m; j++) c[j] = trim(c[j]); if (strcmp(c[0], "SCORE") || strcmp(c[1], t[i].id) || strcmp(c[2], fld[1])) continue; if (!strcmp(c[3], "pass")) pass++; else if (!strcmp(c[3], "fail")) fail++; }
+            if (sf) fclose(sf); int w = (prior * 4 + 100 * pass) / (4 + pass + fail);
+            if (ol < sizeof out - 400) ol += (size_t)snprintf(out + ol, sizeof out - ol, "%s\t%s\t%d\t%d\t%d\t%d\t%s\n", t[i].id, fld[1], prior, pass, fail, w, fld[3]); }
+        fclose(in); }
+    if (write_atomic(outfile, out)) return 2; return 0;
+}
+/* Height in pixels of the open top-bar dropdown (the viewable window whose top edge is at y=95), 0 if none. The height is how a harness SEES the search work: the list narrows row by row. */
+static int tut_dd_height(void) {
+    FILE *p = popen("xwininfo -root -tree 2>/dev/null | grep -E '[0-9]+x[0-9]+\\+[0-9]+\\+95 ' | awk '{print $1}'", "r"); if (!p) return 0;
+    char id[64]; int best = 0;
+    while (fgets(id, sizeof id, p)) { id[strcspn(id, "\n")] = 0; if (strncmp(id, "0x", 2) || strlen(id) > 16) continue;
+        char cmd[160], b[2000] = ""; snprintf(cmd, sizeof cmd, "xwininfo -id %s 2>/dev/null | tr -s ' \\n' ' '", id); FILE *q = popen(cmd, "r"); if (q) { size_t n = fread(b, 1, sizeof b - 1, q); b[n] = 0; pclose(q); }
+        if (strstr(b, "IsViewable")) { char *h = strstr(b, "Height: "); if (h) best = atoi(h + 8); } }
+    pclose(p); return best;
+}
+static int tut_menu(const char *book, const char *lesson, const char *cell, const char *needle) {
     if (!word_ok(cell) || (needle[0] && !word_ok(needle))) { printf("TUTORIAL-OPEN-REFUSED names\n"); return 2; }
     char f[P], ln[P]; snprintf(f, sizeof f, "%s/#.desktop/livedesk_header_cell_ids.txt", HOUSE); FILE *fp = fopen(f, "r"); int pos = 0;
     while (fp && fgets(ln, sizeof ln, fp)) { int n; char id[64]; if (sscanf(ln, "%d|%63s", &n, id) == 2 && !strcmp(id, cell)) pos = n; }
@@ -558,12 +591,36 @@ static int tut_menu(const char *cell, const char *needle) {
     long bar = 0; { FILE *r = popen("pgrep -f 'khtpm_core_render.+x .*khtpm_strip_header.xhtpm' | head -1", "r"); if (r) { if (fscanf(r, "%ld", &bar) != 1) bar = 0; pclose(r); } }
     if (bar < 2) { printf("TUTORIAL-MENU-NO-BAR\n"); tut_status("The top bar is not running, so nothing was opened."); return 2; }
     char rel[P]; snprintf(rel, sizeof rel, "%s/#.desktop/entity_menu_history/%ld.txt", HOUSE, bar); FILE *rf = fopen(rel, "a"); if (!rf) { printf("TUTORIAL-MENU-NO-RELAY\n"); return 2; }
-    fprintf(rf, "KEY_PRESSED: 27\n"); fflush(rf); usleep(900000);                      /* Esc: close any open menu first, so the typed number is a CELL number, never a row of an open menu */
+    { int closed = 0; for (int e = 0; e < 4 && !closed; e++) { fprintf(rf, "KEY_PRESSED: 27\n"); fflush(rf); usleep(1300000); closed = (tut_dd_height() == 0); }      /* Esc until NO dropdown is left (an armed search field eats the first Esc): a typed cell number must never land inside an open menu, that launches a row */
+      if (!closed) { fclose(rf); printf("TUTORIAL-MENU-STUCK a dropdown is still open\n"); tut_status("A menu is still open, so nothing was typed. Close it (Esc) and press the button again."); return 2; } }
     char num[16]; snprintf(num, sizeof num, "%d", pos); for (char *p = num; *p; p++) { fprintf(rf, "KEY_PRESSED: %d\n", *p); fflush(rf); usleep(500000); }
-    fprintf(rf, "KEY_PRESSED: 13\n"); fclose(rf);
-    char msg[400];
-    if (row) snprintf(msg, sizeof msg, "Opened the %s menu by typing %d and Enter. Harness search: \"%s\" is row %d of %d. Click the search: row at the bottom, type %s, then click the row.", cell, pos, label, row, total, needle);
+    fprintf(rf, "KEY_PRESSED: 13\n"); fflush(rf);
+    /* THE DEMONSTRATION (owner 2026-12-06: type it into the search to show how to use it, "and you forgot to backspace"): click the search row (the field is armed only by a click), type the query a key at a
+     * time with ONE deliberate typo that is fixed with Backspace, and measure the dropdown narrowing. A wrong value of the height (0: the menu did not open) stops before any key is typed. */
+    int typed = 0, h0 = 0, h1 = 0; size_t nl = strlen(needle);
+    if (nl >= 2) {
+        usleep(2500000); h0 = tut_dd_height();
+        if (h0 >= 90) {
+            fprintf(rf, "MOUSE_EVENT: 1 120 %d 1\nMOUSE_EVENT: 1 120 %d 0\n", h0 - 22, h0 - 22); fflush(rf); usleep(1500000);
+            for (size_t i = 0; i + 1 < nl; i++) { fprintf(rf, "KEY_PRESSED: %d\n", needle[i]); fflush(rf); usleep(400000); }
+            fprintf(rf, "KEY_PRESSED: %d\n", 'x'); fflush(rf); usleep(1400000);          /* the typo: one wrong key, then it is taken back */
+            int ht = tut_dd_height();
+            fprintf(rf, "KEY_PRESSED: 8\n"); fflush(rf); usleep(1200000);               /* Backspace */
+            int hb = tut_dd_height();
+            fprintf(rf, "KEY_PRESSED: %d\n", needle[nl - 1]); fflush(rf); usleep(1200000);
+            typed = 1; h1 = tut_dd_height();
+            /* EVIDENCE rows (concept weights): what the harness SAW, as numbers. menu_search passes when the list narrowed to fewer rows than it opened with; backspace_fix passes when taking the typo back made the list GROW again;
+             * relay_typing passes when the menu opened at all (a height was measured). */
+            tut_score(book, lesson, "menu_search", h1 > 0 && h1 < h0, h0, h1); tut_score(book, lesson, "backspace_fix", hb > ht, ht, hb); tut_score(book, lesson, "relay_typing", 1, h0, ht);
+        }
+    }
+    fclose(rf);
+    char msg[500];
+    if (typed) snprintf(msg, sizeof msg, "Opened the %s menu (typed %d and Enter), clicked its search: row, typed %s with one typo fixed by Backspace. The list went from %d to %d row(s). Click %s to open it.", cell, pos, needle, h0 / 45 - 1, h1 / 45 - 1, row ? label : "the match");
+    if (!typed && nl >= 2 && h0 < 90) tut_score(book, lesson, "relay_typing", 0, h0, 0);
+    if (typed) { } else if (row) snprintf(msg, sizeof msg, "Opened the %s menu by typing %d and Enter. Harness search: \"%s\" is row %d of %d. Click the search: row at the bottom, type %s, then click the row.", cell, pos, label, row, total, needle);
     else snprintf(msg, sizeof msg, "Opened the %s menu by typing %d and Enter (%d rows). Harness search found no row matching \"%s\".", cell, pos, total, needle);
+
     tut_status(msg); printf("TUTORIAL-MENU-OPENED %s pos %d row %d of %d\n", cell, pos, row, total); return 0;
 }
 /* tutorials open <book> <page> <id> <index> <pkg> <house>   (the window appends <pkg> <house> to a button action): runs the index-th OPEN row of that lesson: `OPEN | label | path | arg`,
@@ -579,7 +636,7 @@ static int tut_open(const char *book, const char *page, const char *id, int want
             if (strcmp(fld[0], "OPEN") || k < 3) continue;
             if (seen++ != want) continue;
             fclose(in);
-            if (!strncmp(fld[2], "menu:", 5)) { int mr = tut_menu(fld[2] + 5, k >= 4 ? fld[3] : ""); if (!mr) { tut_record(book, id, "DONE", "menu"); tut_mark_ui(book, id); } return mr; }
+            if (!strncmp(fld[2], "menu:", 5)) { int mr = tut_menu(book, id, fld[2] + 5, k >= 4 ? fld[3] : ""); if (!mr) { tut_record(book, id, "DONE", "menu"); tut_mark_ui(book, id); } return mr; }
             if (strstr(fld[2], "..") || fld[2][0] == '/') { printf("TUTORIAL-OPEN-REFUSED path %s\n", fld[2]); return 2; }
             char path[P]; snprintf(path, sizeof path, "%s/%s", HOUSE, fld[2]); if (access(path, R_OK)) { printf("TUTORIAL-OPEN-MISSING %s\n", path); return 2; }
             const char *arg = (k >= 4 && fld[3][0]) ? fld[3] : "run"; if (!word_ok(arg)) { printf("TUTORIAL-OPEN-REFUSED arg %s\n", arg); return 2; }
@@ -649,6 +706,7 @@ int main(int argc, char **argv) {
         snprintf(HOUSE, sizeof HOUSE, "%s", argv[3]); const char *book = strcmp(argv[4], "-") ? argv[4] : "", *page = strcmp(argv[5], "-") ? argv[5] : "";
         { static Tut t0[64]; int has = 0, n0 = tut_load(book, page, t0, 64); for (int i = 0; i < n0; i++) if (!strcmp(argv[2], "list") || !strcmp(t0[i].id, argv[6])) has = 1;
           if (!has) { book = "pre-design"; page = "office"; } }      /* a book with no tutorials of its own (or not this id) shows the office tutorials: the ? cell is never empty */
+        if (!strcmp(argv[2], "concepts")) { static Tut tt[64]; if (tut_load(book, page, tt, 64) == 0) { book = "pre-design"; page = "office"; } return tut_concepts(book, page, argv[6]); }
         if (!strcmp(argv[2], "show")) return tut_show(book, page, argv[6]);
         if (!strcmp(argv[2], "list")) { static Tut t[64]; int n = tut_load(book, page, t, 64); static char out[64 * 140 + 8]; out[0] = 0; size_t l = 0;
             for (int i = 0; i < n; i++) l += (size_t)snprintf(out + l, sizeof out - l, "%s%s\t%s\n", tut_done(book, t[i].id) ? "[x] " : "", t[i].label, t[i].id);

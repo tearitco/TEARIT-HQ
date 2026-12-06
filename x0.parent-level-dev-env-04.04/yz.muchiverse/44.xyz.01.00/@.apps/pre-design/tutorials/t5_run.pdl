@@ -7,3 +7,5 @@ STEP | 3 | Run one | A case runs behind cpu_gate (one heavy job at a time, niced
 STEP | 4 | Read the verdict | One overwritten line: how many checks passed. | cat '#.desktop/harness_last.txt'
 STEP | 5 | Trust it only if it can fail | Break the thing on purpose in a scratch copy and run it again: it must say FAIL. A passing control with no failing control is not evidence.
 NOTE | Do not write the checks in Python or a new shell script: a harness is a case file (.pdl) plus compiled ops. The README is at &.widgits/_shared-lib/harness/README.md.
+CONCEPT | run_case | 60 | run a harness case and read the one-line verdict
+CONCEPT | can_fail | 50 | a check is trusted only if it can fail (sabotage control)

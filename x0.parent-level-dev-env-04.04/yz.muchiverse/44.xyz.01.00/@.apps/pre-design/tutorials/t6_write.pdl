@@ -7,3 +7,5 @@ STEP | 3 | Work in a scratch house | A case copies what it needs into a /tmp scr
 STEP | 4 | Register it | Add one HARNESS row (kind CASE) to the book's harness.pdl, then check. | '&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' check "$HOUSE" pre-design
 STEP | 5 | See it in Tools | The top Tools cell now lists it with its last verdict. Click it, then read #.desktop/harness_last.txt.
 STEP | 6 | Prove it can fail | Break the input once and confirm the case says FAIL; fix it and confirm it passes. Then commit with the explicit paths only.
+CONCEPT | write_case | 45 | a case is data: verbs, a scratch house, expectations
+CONCEPT | register_case | 40 | one HARNESS row makes the case appear in Tools

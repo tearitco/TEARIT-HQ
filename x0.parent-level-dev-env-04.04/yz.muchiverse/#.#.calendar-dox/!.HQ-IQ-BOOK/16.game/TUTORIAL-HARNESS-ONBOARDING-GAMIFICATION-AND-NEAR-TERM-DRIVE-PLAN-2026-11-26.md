@@ -259,3 +259,55 @@ What to look for: the walk swing, Ava's pink marker on the minimap, the seat fli
 **Pipeline (scratch scripts, not in the repo, recipe so it can be redone):** (1) `pet_tts_local.py --voice en-US-AnaNeural` per line (offline Kokoro, niced); (2) a recorder loop dumping the window with `dump_frame_png_op` into `frames/f_<ms>.png` while a driver script presses keys and writes scene marks `<scene> <ms>`; (3) per scene an ffmpeg concat of the frames (each held until the next, gap capped 0.7 s, last held to max(real span, narration + 0.8 s)), scaled to 1280x876, Tear-it strip below (bg 3a245c, gold ffd75a text, red c82030 rule, Actor1 second top-row face at the left), Noto Sans CJK for Japanese; (4) concat of the six scene clips. Mean level -25.6 dB. It should become a harness verb (a tutorial runner) so lesson N is data, not a script: plan sections 5-9.
 **Found by recording (all fixed, all committed):** the camera hung above Asa (level not followed), drifted ~33 cells in a fresh session (pan default = cursor cell), `u` was a toggle and could re-possess, the reason a key failed was hidden under the pals widget, the possessing look (yellow feet ring, not a cube), `YOU CONTROL ASA`. **My own mistake:** a framing test left `cam_z_level=-2` and take 3 had no Asa in frame; restored with `cc`.
 **Not done / not proven:** physical keyboard; Japanese VOICE version; a clean-looking edge-of-island scene (Asa sits low, hotbar covers his legs); lessons 2+ (mine, place, hotbar, camera keys, switching tokens); in-game text tutorial; step checker, badges. `hero_01` is still in the shared template for other boards.
+
+## 17. THE OFFICE TUTORIALS (the top "?" cell): the standard, built and seen 2026-12-06 (D218)
+
+Labels: **RAN** = run and seen today; **NOT SEEN** = not verified. The rmmc in-game lesson (sections 14 to 16) stays as it is; this section is the **how-to-work-in-the-house** tutorial for humans and agents, shown from the top bar. Owner words: "? is meant to be tutorials associated with the office page"; "the demonstration should be part of the tutorial harness, and there should be concept weights, so the modular harness can be reusable and trained by local in-house AI agents".
+
+### 17.1 What exists (all DATA, one reader)
+| Piece | Where | Notes |
+|---|---|---|
+| The list of a book's tutorials | `@.apps/<book>/tutorials.pdl`: `TUTORIAL \| id \| page \| label \| lesson file` | `page` = `*` or one page id; a book with none shows the office ones (`pre-design`, page `office`) |
+| A lesson | a `.pdl` of `LESSON`, `STEP`, `NOTE`, `OPEN`, `CONCEPT` rows | `STEP \| n \| heading \| text \| command` (the command is shown as `$ ...`, run by the READER); `NOTE \| text` |
+| The only reader | `&.widgits/_shared-lib/ops/harness_menu_op.c`, verb `tutorials` | the same op that owns the Tools list (one authority); verbs below |
+| The window | `&.hq-apps/tutorial-hq` (one xhtpm + one css, no script, no per-project C) | three columns: left = which lesson, middle = the text, right = TRY IT and PROGRESS; the op rewrites `state/ui.txt` whole and atomically |
+| The cell | the manager builds the dropdown from `tutorials list` and runs `tutorials show` on a pick (`khtpm_taskbar_manager.c`) | the `?` cell is id `strip-cell-19`; see the traps |
+| The case | `&.widgits/_shared-lib/harness/cases/tutorials.pdl`, 30 checks, sabotage-proven | wired as the office tool `tutorials_check` |
+
+Verbs: `tutorials list <house> <book\|-> <page\|-> <out>` (`label<TAB>id`, `[x] ` in front of a finished lesson) | `show <house> <book> <page> <id>` | `open <book> <page> <id> <index> <pkg> <house>` (a button; the window appends `<pkg> <house>`) | `mark <book> <page> <id> done\|reset <pkg> <house>` | `concepts <house> <book\|-> <page\|-> <out>`.
+
+### 17.2 Buttons (`OPEN` rows) and the demonstration
+`OPEN | label | path | arg` starts ONLY the file the lesson names, inside the house (no `..`, no absolute path, a one-word arg, default `run`). `OPEN | label | menu:<cell id> | <word>` is the **menu demonstration**, a reusable harness step:
+1. **Search** the menu with the harness: the manager's `--dump-menus` index (`cell|row|label|command`) finds the row (toys: `rpg-edit-hq` is row 45 of 58).
+2. **Close every dropdown first**: send Esc until no dropdown window is left (an ARMED search field eats the first Esc, so it takes two). **Refuse to type any digit if one is still open.** A typed number inside an open menu is a ROW index and launches that row (2026-12-06: my stray keys started cdda-hq and a spoken line on the owner's desktop; closed by pid).
+3. **Open it like a person**: through the bar's relay file type the cell number, then Enter (`KEY_PRESSED: 49`, `50`, `13` for 12).
+4. **Click the `search:` row** (relay `MOUSE_EVENT: 1 120 <height-22> 1/0`, the height read from the real dropdown window): the field is armed ONLY by a click, by design ("do not take the keyboard on open: arrow and number nav both die if it is armed"). A relay click works; no xdotool.
+5. **Type the query one key at a time, make ONE deliberate typo, fix it with Backspace** (`KEY_PRESSED: 8`), then finish. Leave the single match for the user to click; the op never launches it.
+6. **Measure** with the dropdown's height (45 px a row): 1530 (33 rows) → 1485 → 585 → 315 → 90 px = the match plus the search row. The numbers are the evidence.
+RAN 2026-12-06: `rpg-edit` narrowed the toys menu from 33 rows to 1 in about 14 s, starting even from a menu left open with old text in the field.
+
+### 17.3 Check marks and reset (no ghost data)
+Completion is NOT a flag. Append-only rows in `@.apps/<book>/state/tutorial_progress.txt` (git-ignored): `DONE | <lesson> | <what> | <epoch>` and `RESET | <lesson> | - | <epoch>`. A lesson is done when its LAST row is DONE; a reset keeps every row and just ends the streak. The window has **Mark done** and **Retake (reset)**; a button that worked records DONE itself. Capped: past 32 KB the file keeps its last 200 rows.
+
+### 17.4 Concept weights (the part an in-house agent trains on)
+Three kinds of fact, all data, in this order of authority:
+1. **PRIOR** (authored): `CONCEPT | <concept id> | <prior 0..100> | <what it teaches>` in the lesson file. A starting belief. A model may propose a concept and its sentence; it never sets a number.
+2. **EVIDENCE** (measured by the harness): `SCORE | <lesson> | <concept> | pass\|fail | <a> | <b> | <epoch>` APPENDED to `@.apps/<book>/state/tutorial_scores.txt` (cap 64 KB, then the last 400 rows). `a` and `b` are the numbers the harness SAW (for `menu_search`: the dropdown height before and after, 1530 and 90). Today the menu demo writes three: `menu_search` passes when the list ended SMALLER than it opened, `backspace_fix` passes when taking the typo back made the list GROW, `relay_typing` passes when the menu opened at all.
+3. **WEIGHT** (derived by replay, never stored): `weight = (prior*4 + 100*passes) / (4 + passes + fails)`, integer. The prior counts as four observations; no evidence means the prior. RAN: one live pass moved `menu_search` 60 → 68, `backspace_fix` 40 → 52, `relay_typing` 50 → 60. `tutorials concepts` prints `lesson, concept, prior, passes, fails, weight, text`.
+This follows `17.ai/META-STRATEGY-...` (the harness verdict is the loss; a model DESCRIBES, never sets a number; promotion is human-reviewed; only harness-generated verified rows are training data) and `@.apps/rmmc/concepts.pdl` (the concept bank, whose `weight` and `bias` rows were "not built"; this is the first built weight, for tutorial concepts).
+
+### 17.5 How to add a new tutorial, a new demonstration, or train on it
+- **A lesson**: write `tutorials/tNN_name.pdl`, add one `TUTORIAL` row, add its `CONCEPT` rows (priors only), run the case. Every command in it must have been run; label the rest NOT BUILT.
+- **A new measured demo**: make it a step kind of the op (like `menu:`), measure with a number the harness can read (a window height, an exit code, a ledger row count), append `SCORE` rows through `tut_score`, and add a case that checks both the pass AND a fail (sabotage) before you trust it.
+- **An in-house agent**: reads `tutorials concepts` as a table (low weight = least proven or most failed), may DESCRIBE a better sentence for a concept in one fixed line, and is scored by the harness on the SCORE rows it produces (tool_log / tool_score in the meta-strategy). It never writes a prior or a weight; a human promotes a changed prior.
+
+### 17.6 Traps found while building it (each from a real failure today)
+- `khtpm_show_text` only queues text into an ALREADY RUNNING entity (the book-stack tile); with none on the desk nothing appears. Use `tutorial-hq`.
+- The renderer lays a page out only with BOTH a `<sidebar>` and a `<panel>`; a repeat's `bind` name must equal the key prefix and the keys start at **0**; an HTML comment containing `<angle brackets>` made the body vanish (keep comments to plain words).
+- The manager accepted header click codes only up to `4000 + KTB_STRIP_N_CELLS + 1` (16 cells), so a click on cell 19 was dropped silently; fixed with `ktb_is_header_cell()` (the global count stays 16 so bottom-bar tab numbers do not shift).
+- A dropdown that closes stays as an UNMAPPED window: look at Map State, never at existence. The first relay click is sometimes lost: verify with a measurement (the dropdown height), then retry.
+- A dropdown window is tall (300 x 1530 here): do not filter by a small size. Photograph by window id.
+- Do not run a whole-tree grep over `/mnt/c` or type into an unknown menu state: close, verify, then type.
+
+### 17.7 NOT SEEN
+A person clicking the TRY IT button in the window (the op was run from the shell and its effect photographed); the demo on Windows/WSLg; a second book with its own `tutorials.pdl`; an agent actually proposing a concept and being scored; the typed badge number of `?` (16) vs a click (19), see the bug bounty entry of 2026-12-06.
