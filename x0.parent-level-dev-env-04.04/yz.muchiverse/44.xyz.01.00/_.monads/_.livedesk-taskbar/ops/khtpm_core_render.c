@@ -8119,7 +8119,10 @@ static void hdr_drag_finish(void) {
     hdr_pos_save();
 }
 
+/* bottom_bar_flex in livedesk_taskbar.pdl: 1 = the bottom bar is only as wide as its cells (one row), 0 or missing = the full screen width (the old shape) */
+static int g_dock_bottom_flex = 0;
 static void load_dock_strip_offset(int *out_x, int *out_y) {
+    g_dock_bottom_flex = 0;
     *out_x = 0;
     *out_y = 40;
     char path[PATH_BUF];
@@ -8146,6 +8149,7 @@ static void load_dock_strip_offset(int *out_x, int *out_y) {
         while (*v == ' ') v++;
         v[strcspn(v, "\r\n")] = '\0';
         if (strcmp(key, "strip_x_offset") == 0) *out_x = atoi(v);
+        else if (strcmp(key, "bottom_bar_flex") == 0) g_dock_bottom_flex = atoi(v) != 0;
         else if (strcmp(key, "strip_y_offset") == 0) *out_y = atoi(v);
         else if (strcmp(key, "dock_cell_sprite_px") == 0) g_dock_cell_sprite_base = atoi(v);
         else if (strcmp(key, "dock_cell_gap_px") == 0) g_dock_cell_gap_base = atoi(v);
@@ -8529,7 +8533,7 @@ static int layout_dock_bar(Elem *page) {
             }
         }
         /* FLEX WIDTH (2026-12-06, owner: the bottom bar "doesn't need to be that long if not occupied ... flex till it goes to the +- limit"): when every cell fits ONE row, the window ends at the last cell plus the pager margin (the +- limit) instead of the full screen width. More cells than one row = the old full width and wrapping. g_win_w is rebuilt from the screen every pass, so the bar grows back by itself. */
-        if (row_elem && g_dock_packed_rows == 1 && n_pack > 0) {
+        if (g_dock_bottom_flex && row_elem && g_dock_packed_rows == 1 && n_pack > 0) {
             int k, right = 0, fit;
             for (k = 0; k < row_elem->n_children; k++) { Elem *t = row_elem->children[k]; if (strcmp(t->tag, "item") == 0 && t->w > 0 && t->x + t->w > right) right = t->x + t->w; }
             fit = right + DOCK_PAGER_W + 8;
