@@ -1,0 +1,10 @@
+# Work-intent entry (2026-12-06): a repeated job of mine, routed to the real command or doc.
+BEHAVIOR | work.lever_gym
+KIND | spoke
+KEYWORDS | lever, fulcrum, torque, pivot, tips
+SENTENCE | Lever torque balance, mechanical advantage, tipping, the derived concept weights.
+SEQUENCE | 1 | exec @.apps/simple-machines/ops/+x/lever_op.+x <rules> solve <d_effort_mm> <d_load_mm> <effort_force_mN> [load_force_mN|-]
+SEQUENCE | 2 | exec @.apps/simple-machines/ops/+x/lever_op.+x <rules> measure
+SOURCE | drafted by the free cline worker, reviewed 2026-12-06 (claude, Sonnet)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

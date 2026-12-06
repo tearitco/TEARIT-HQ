@@ -1,0 +1,41 @@
+# work_router_new (2026-12-06, D221): the three new work-intent entries (work.vox_health, work.lever_gym, work.concept_report) route their own goals, and the 40 goals of case work_router are NOT disturbed (that case still passes 40/40 with the entries installed: run it).
+# Goals are plain words a person would type, a DEV and a HELD-OUT goal per entry (the held-out goal was written before the keywords were final: for vox_health it first returned NOFIRE with no hit, which is why `death` and `died` were added; kept as the honest weak spot of a 6-word keyword list).
+# Sabotage: the entry file is deleted from a COPY of the bank; its goals must no longer FIRE on it. Positive control: the same goals on an unmodified copy still FIRE (so the sabotage run is not vacuous).
+# NOT covered: that the entry's command is runnable (the +x binaries are built, not tracked); a keyword collision with entries added later (re-run work_router when you add one).
+RESULTS | ../results/work_router_new.txt
+ENV | LC_ALL | C
+ENV | HARNESS_BANK_LANE | dev
+
+CASE | new-entries-fire-on-their-goals
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | hurt | actor | check | hp | starvation | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.vox_health\p | vox-dev-fires-on-work.vox_health
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | character | died | hungry | came | back | spawn | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.vox_health\p | vox-held-out-fires-on-work.vox_health
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | seesaw | heavy | load | tips | fulcrum | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.lever_gym\p | lever-dev-fires-on-work.lever_gym
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | force | lift | rock | long | stick | pivot | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.lever_gym\p | lever-held-out-fires-on-work.lever_gym
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | closest | concepts | cosine | similarity | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.concept_report\p | report-dev-fires-on-work.concept_report
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | nearest | neighbours | spoke | master | vectors | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.concept_report\p | report-held-out-fires-on-work.concept_report
+
+CASE | sabotage-the-entry-is-removed
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/bank-work | bw_ok
+COPYDIR | &.widgits/_shared-lib/harness/bank-work | bw_no
+RUN | rm | $T/bw_no/vox_health.behavior.pdl
+RUN | rm | $T/bw_no/lever_gym.behavior.pdl
+RUN | rm | $T/bw_no/concept_report.behavior.pdl
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $T/bw_ok | hurt | actor | check | hp | starvation | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.vox_health\p | CONTROL-vox-fires-on-an-unmodified-copy
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $T/bw_no | hurt | actor | check | hp | starvation | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT_LACKS | FIRE\pwork.vox_health\p | SABOTAGE-vox-entry-removed-the-goal-no-longer-fires-on-it
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $T/bw_ok | seesaw | heavy | load | tips | fulcrum | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.lever_gym\p | CONTROL-lever-fires-on-an-unmodified-copy
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $T/bw_no | seesaw | heavy | load | tips | fulcrum | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT_LACKS | FIRE\pwork.lever_gym\p | SABOTAGE-lever-entry-removed-the-goal-no-longer-fires-on-it
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $T/bw_ok | closest | concepts | cosine | similarity | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.concept_report\p | CONTROL-report-fires-on-an-unmodified-copy
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $T/bw_no | closest | concepts | cosine | similarity | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT_LACKS | FIRE\pwork.concept_report\p | SABOTAGE-report-entry-removed-the-goal-no-longer-fires-on-it

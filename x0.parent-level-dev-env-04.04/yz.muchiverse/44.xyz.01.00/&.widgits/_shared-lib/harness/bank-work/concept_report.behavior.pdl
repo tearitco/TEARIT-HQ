@@ -1,0 +1,9 @@
+# Work-intent entry (2026-12-06): a repeated job of mine, routed to the real command or doc.
+BEHAVIOR | work.concept_report
+KIND | spoke
+KEYWORDS | cosine, similarity, neighbours, spokes, masters, metabank
+SENTENCE | Cosine similarity report over the concept bank spokes and masters, nearest neighbours, bank and metabank pointers.
+SEQUENCE | 1 | exec _shared-lib/ops/+x/concept_report_op.+x <spokes_dir> <masters_dir> <out_dir> [extra_spokes_dir]
+SOURCE | drafted by the free cline worker, reviewed 2026-12-06 (claude, Sonnet)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000
