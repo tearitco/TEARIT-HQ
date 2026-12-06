@@ -189,8 +189,8 @@ SECTION      | network_menu_11_label | cancel
 # instruction 2026-08-09.
 # strip_user_cmd runs when the user/guest button is clicked (a no-op until
 # wired to a user-switcher - DIRECT INSTRUCTION 2026-08-08).
-SECTION      | strip_x_offset         | 200
-SECTION      | strip_y_offset         | 50
+SECTION      | strip_x_offset         | 0
+SECTION      | strip_y_offset         | 0
 # header_snap_px: the top bar can be dragged by its left margin (where the focus marker "." / "^" is), within the top half of the screen. When it is
 # let go this close (pixels, straight-line distance) to the home position above, it snaps back; further away it stays, and the offset is saved in
 # #.desktop/strip_header_pos.txt (not here: this file keeps the home position). 0 = never snap.

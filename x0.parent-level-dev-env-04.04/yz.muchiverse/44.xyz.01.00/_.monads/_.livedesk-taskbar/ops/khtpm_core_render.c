@@ -635,6 +635,32 @@ static void apply_dock_window_hints(Display *dpy, Window w, int x, int y) {
     Atom win_type = XInternAtom(dpy, "_NET_WM_WINDOW_TYPE", False);
     Atom dock = XInternAtom(dpy, "_NET_WM_WINDOW_TYPE_DOCK", False);
     XChangeProperty(dpy, w, win_type, XA_ATOM, 32, PropModeReplace, (unsigned char *)&dock, 1);
+    /* 2026-12-06: publish struts so WSLg/Weston (and other WMs) place the
+     * dock at the intended screen edge instead of repositioning it (observed:
+     * bottom bar ended up mid-screen on WSLg). Values are in root-window
+     * coordinates. */
+    {
+        Atom strut = XInternAtom(dpy, "_NET_WM_STRUT_PARTIAL", False);
+        Atom strut_old = XInternAtom(dpy, "_NET_WM_STRUT", False);
+        long s[12] = {0,0,0,0, 0,0,0,0, 0,0,0,0};
+        int scr = DefaultScreen(dpy);
+        int sw = DisplayWidth(dpy, scr);
+        int sh = DisplayHeight(dpy, scr);
+        Window rr; int gx, gy; unsigned int bw = 1, bh = 1, bd, dd;
+        if (!XGetGeometry(dpy, w, &rr, &gx, &gy, &bw, &bh, &bd, &dd)) { bw = 1; bh = 1; }
+        if (y > sh / 2) {
+            long bottom = (long)sh - (long)y;
+            if (bottom < 0) bottom = 0;
+            s[3] = bottom; s[10] = (long)x; s[11] = (long)x + (long)bw - 1;
+        } else {
+            long top = (long)y + (long)bh;
+            if (top < 0) top = 0;
+            s[2] = top; s[8] = (long)x; s[9] = (long)x + (long)bw - 1;
+        }
+        XChangeProperty(dpy, w, strut, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)s, 12);
+        XChangeProperty(dpy, w, strut_old, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)s, 4);
+        (void)sw;
+    }
     XSizeHints *shints = XAllocSizeHints();
     if (shints) { shints->flags = PPosition | USPosition; shints->x = x; shints->y = y; XSetWMNormalHints(dpy, w, shints); XFree(shints); }
     XWMHints *wh = XAllocWMHints();
@@ -8779,7 +8805,9 @@ static int layout_dock_bar(Elem *page) {
         bar_max = sw - inset * 2;
         if (bar_max < 80) bar_max = 80;
         g_win_x = inset;
-        g_win_y = sh - g_win_h;
+        /* Margin keeps the bar visible above Windows taskbar / WSLg edges. */
+        g_win_y = sh - g_win_h - 96;
+        if (g_win_y < 0) g_win_y = 0;
         g_win_w = bar_max;
     } else {
         g_win_x = ox;
@@ -24046,7 +24074,9 @@ static void kh_ensure_dock_peer_window(void) {
 
     XSetWindowAttributes pswa;
     pswa.background_pixel = alloc_pixel(g_theme_bg);
-    pswa.override_redirect = False;
+    /* 2026-12-06: match main dock window WSLg behavior (override-redirect on WSLg
+     * so Weston doesn't reposition the bar mid-screen). */
+    pswa.override_redirect = (getenv("WSL_DISTRO_NAME") || getenv("WSL_INTEROP")) ? True : False;
     pswa.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | ButtonMotionMask | KeyPressMask | StructureNotifyMask | FocusChangeMask;
     g_dock_peer_win = XCreateWindow(dpy, RootWindow(dpy, screen),
         g_dock_peer_x, g_dock_peer_y,
@@ -24631,7 +24661,12 @@ int main(int argc, char **argv) {
      * that IS the 217d97eb regression's real fix already in place
      * (short-lived popups/submenus correctly stay override_redirect,
      * per 03-pitfalls/X11-AND-SESSION-PITFALLS.md) - not touched here. */
-    int dock_managed = window_is_dock();
+    /* 2026-12-06: on WSLg/Weston, WM-managed dock windows were repositioned
+     * (bottom bar ended up mid-screen). WSLg is not Mutter; keep override-redirect
+     * there so our geometry sticks. Keep WM-managed on non-WSL desktops for the
+     * Mutter/XWayland keyboard-focus fix described above. */
+    int is_wslg = (getenv("WSL_DISTRO_NAME") != NULL || getenv("WSL_INTEROP") != NULL);
+    int dock_managed = window_is_dock() && !is_wslg;
     /* pc-hq-leg-vs-nu-fix.md §5-A-ii: <window class="managed"> is
      * WM-managed like the dock. Only pchq-board sets the class. */
     int win_managed = dock_managed || elem_has_class(g_window, "managed");
