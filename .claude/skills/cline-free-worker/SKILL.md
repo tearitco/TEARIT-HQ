@@ -42,3 +42,6 @@ Task: narration rows (English + Japanese) for a 7-step lesson, in a scratch fold
 
 ## 5. Where this is documented
 `AGENTS.md` (the REQUIRED rule and a route row), `17.ai/META-STRATEGY-...` section 8g, tutorial plan section 17.5, memory `reference-cline-cli-free-worker`.
+
+## 6. Job log (one line per job)
+- 2026-12-06, `yt_search.c` (YouTube search op, ~410 lines C): 1 cline run, ~7 min of a ~15 min job, $0.00. Script checks passed after 3 hand fixes (~6 lines: curl body path built before mkstemp, output file unlinked before read, a leak on curl failure) and ONE more by me: the fixture used the wrong JSON shape (`simpleText`), so the oracle passed while 12 of 18 real rows had an empty length (real shape is `runs`). Lesson: a worker-written fixture is not an oracle for real data; always also count against the saved real response.
