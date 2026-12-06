@@ -1,6 +1,7 @@
 # Lesson 1: the new-game setup of the Minecraft (rmmc) book. The setup is DATA; nothing reads it yet (2026-12-06).
 LESSON | t1 | 1. Setup a new game (Minecraft)
 NOTE | Run every command in these lessons from the HOUSE folder (the one that holds #.desktop and @.apps); paths are relative to it. HOUSE below means that folder.
+OPEN | Open the toys menu and search it | menu:toys | rpg-edit
 NOTE | You start the survival game with Asa, in the Earth map, near the old river lands. The choices live in one data file; this lesson shows how to read and check them. The game does not read the file yet: that is Phase 1 of the plan.
 STEP | 1 | Read the setup | The file lists the character, the map, the start place, the family rules and the animals. One row per fact. Rows that start with # are comments. | cat '@.apps/rmmc/newgame.pdl'
 STEP | 2 | The character | SETUP character is asa. The choice of male or female is OFF for now (character_choice off). Ava joins later as the first family member. | grep -n 'SETUP\|FAMILY' '@.apps/rmmc/newgame.pdl'

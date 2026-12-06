@@ -1,6 +1,10 @@
-/* tutorial-hq.css - colour and border only; the generic layout engine owns geometry. */
-.sidebar      { background-color: #10141a; border-color: #2f3b4c; }
-.lesson-block { background-color: #14181f; border: 1px solid #2f3b4c; }
-.lesson-title { color: #ffd34d; }
-.lesson-line  { color: #d6dde6; }
-.quiet        { color: #7f8b99; }
+/* tutorial-hq.css - colour and border only, plus the three-column flex row (the network-browser-hq recipe); the generic layout engine owns geometry. */
+.tut-cols       { display: flex; flex-direction: row; }
+.sidebar        { background-color: #10141a; border-color: #2f3b4c; width: 150px; }
+.lesson-block   { flex-grow: 3; background-color: #14181f; border: 1px solid #2f3b4c; }
+.actions-block  { flex-grow: 1; background-color: #10141a; border: 1px solid #2f3b4c; }
+.lesson-title   { color: #ffd34d; }
+.lesson-line    { color: #d6dde6; }
+.quiet          { color: #7f8b99; }
+.btn            { background-color: #2a3a4d; border: 1px solid #3d5a78; color: #d6dde6; }
+.btn.active     { background-color: #417a9b; color: #ffffff; }

@@ -507,13 +507,96 @@ static void tut_wrap(FILE *o, const char *ind, const char *t, int w) {
         fwrite(p, 1, (size_t)wl, o); col += wl; p = e; }
     fputc('\n', o);
 }
+/* One line of the lesson window's status text (ui.txt `status=`), rewritten atomically; the other lines are kept. */
+static void tut_put(const char *key, const char *msg) {
+    char ui[P], tmp[P], pre[80]; snprintf(pre, sizeof pre, "%s=", key); snprintf(ui, sizeof ui, "%s/&.hq-apps/tutorial-hq/state/ui.txt", HOUSE); snprintf(tmp, sizeof tmp, "%s.tmp", ui);
+    static char buf[P * 10]; FILE *f = fopen(ui, "r"); if (!f) return; size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0;
+    FILE *o = fopen(tmp, "w"); if (!o) return; fprintf(o, "%s%s\n", pre, msg);
+    for (char *p = buf; *p; ) { char *e = strchr(p, '\n'); size_t l = e ? (size_t)(e - p + 1) : strlen(p); if (strncmp(p, pre, strlen(pre))) fwrite(p, 1, l, o); p += l; }
+    fclose(o); if (rename(tmp, ui)) remove(tmp);
+}
+static void tut_status(const char *msg) { tut_put("status", msg); }
+/* PROGRESS (2026-12-06, owner: a finished phase gets a check mark; the user can always reset and retake). APPEND-ONLY rows in <book>/state/tutorial_progress.txt, never a flag the window flips (no ghost
+ * data): `DONE | <lesson> | <what> | <epoch>` and `RESET | <lesson> | - | <epoch>`. A lesson is done when its LAST row is DONE; a RESET row undoes it, the rows stay. Capped: past 32 KB the file keeps its
+ * last 200 rows. Verbs: tutorials mark <book> <page> <id> done|reset <pkg> <house>; an OPEN button that worked also records a DONE row. */
+static void tut_prog_path(const char *book, char *out, size_t n) { snprintf(out, n, "%s/@.apps/%s/state/tutorial_progress.txt", HOUSE, book); }
+static int tut_done(const char *book, const char *id) {
+    char f[P]; tut_prog_path(book, f, sizeof f); FILE *fp = fopen(f, "r"); if (!fp) return 0; static char ln[P]; int st = 0;
+    while (fgets(ln, sizeof ln, fp)) { char *a = strchr(ln, '|'); if (!a) continue; *a++ = 0; char *b = strchr(a, '|'); if (!b) continue; *b = 0; char *kind = trim(ln), *lid = trim(a); if (strcmp(lid, id)) continue; if (!strcmp(kind, "DONE")) st = 1; else if (!strcmp(kind, "RESET")) st = 0; }
+    fclose(fp); return st;
+}
+static int tut_record(const char *book, const char *id, const char *kind, const char *what) {
+    if (!word_ok(book) || !word_ok(id)) return 2; char f[P], d[P]; tut_prog_path(book, f, sizeof f); snprintf(d, sizeof d, "%s/@.apps/%s/state", HOUSE, book); mkdir(d, 0755);
+    struct stat sb; if (!stat(f, &sb) && sb.st_size > 32768) { static char keep[40000]; FILE *r = fopen(f, "r"); if (r) { size_t n = fread(keep, 1, sizeof keep - 1, r); fclose(r); keep[n] = 0; int lines = 0; for (size_t i = 0; i < n; i++) if (keep[i] == '\n') lines++;
+        char *p = keep; int skip = lines > 200 ? lines - 200 : 0; while (skip-- > 0 && (p = strchr(p, '\n'))) p++; char tmp[P]; snprintf(tmp, sizeof tmp, "%s.tmp", f); FILE *w = fopen(tmp, "w"); if (w && p) { fputs(p, w); fclose(w); rename(tmp, f); } } }
+    FILE *fp = fopen(f, "a"); if (!fp) return 2; fprintf(fp, "%s | %s | %s | %ld\n", kind, id, what, (long)time(NULL)); fclose(fp); return 0;
+}
+static void tut_mark_ui(const char *book, const char *id) {
+    char v[160]; snprintf(v, sizeof v, "%s", tut_done(book, id) ? "[x] completed (use Retake to reset)" : "not completed yet"); tut_put("done_label", v);
+}
+/* OPEN | label | menu:<cell id> | <search word>   (2026-12-06, owner: "open the toys menu, search it, let the user click it, it is a tutorial"). A harness SEARCH of that menu (the manager's own
+ * `--dump-menus` index) finds the row; then the menu is opened the way a person opens it, TYPED through the top bar's relay (Esc, the cell number, Enter), and the status line tells the user what to do
+ * next. NOT done on purpose: typing the search text for them. The dropdown's search row is armed only by a CLICK (khtpm_core_render.c, "Do not take the keyboard here"); blind typing into an open menu
+ * launched a game on 2026-12-06. */
+static int tut_menu(const char *cell, const char *needle) {
+    if (!word_ok(cell) || (needle[0] && !word_ok(needle))) { printf("TUTORIAL-OPEN-REFUSED names\n"); return 2; }
+    char f[P], ln[P]; snprintf(f, sizeof f, "%s/#.desktop/livedesk_header_cell_ids.txt", HOUSE); FILE *fp = fopen(f, "r"); int pos = 0;
+    while (fp && fgets(ln, sizeof ln, fp)) { int n; char id[64]; if (sscanf(ln, "%d|%63s", &n, id) == 2 && !strcmp(id, cell)) pos = n; }
+    if (fp) fclose(fp);
+    if (pos < 1 || pos > 99) { printf("TUTORIAL-MENU-UNKNOWN %s\n", cell); return 2; }
+    char mgr[P]; snprintf(mgr, sizeof mgr, "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_taskbar_manager_main.+x", HOUSE);
+    int row = 0, total = 0; char label[120] = ""; int pfd[2];
+    if (access(mgr, X_OK) == 0 && pipe(pfd) == 0) {
+        pid_t c = fork();
+        if (c == 0) { dup2(pfd[1], 1); close(pfd[0]); close(pfd[1]); int nul = open("/dev/null", O_RDWR); if (nul >= 0) dup2(nul, 2); execl(mgr, mgr, HOUSE, "--dump-menus", (char *)NULL); _exit(127); }
+        close(pfd[1]); FILE *r = fdopen(pfd[0], "r");
+        while (r && fgets(ln, sizeof ln, r)) { char *a = strchr(ln, '|'); if (!a) continue; *a++ = 0; if (strcmp(ln, cell)) continue; char *b = strchr(a, '|'); if (!b) continue; *b++ = 0; char *d = strchr(b, '|'); if (d) *d = 0;
+            total++; if (needle[0] && !row && strcasestr(b, needle)) { row = atoi(a); snprintf(label, sizeof label, "%s", b); } }
+        if (r) fclose(r);
+        if (c > 0) { int st; waitpid(c, &st, 0); }
+    }
+    long bar = 0; { FILE *r = popen("pgrep -f 'khtpm_core_render.+x .*khtpm_strip_header.xhtpm' | head -1", "r"); if (r) { if (fscanf(r, "%ld", &bar) != 1) bar = 0; pclose(r); } }
+    if (bar < 2) { printf("TUTORIAL-MENU-NO-BAR\n"); tut_status("The top bar is not running, so nothing was opened."); return 2; }
+    char rel[P]; snprintf(rel, sizeof rel, "%s/#.desktop/entity_menu_history/%ld.txt", HOUSE, bar); FILE *rf = fopen(rel, "a"); if (!rf) { printf("TUTORIAL-MENU-NO-RELAY\n"); return 2; }
+    fprintf(rf, "KEY_PRESSED: 27\n"); fflush(rf); usleep(900000);                      /* Esc: close any open menu first, so the typed number is a CELL number, never a row of an open menu */
+    char num[16]; snprintf(num, sizeof num, "%d", pos); for (char *p = num; *p; p++) { fprintf(rf, "KEY_PRESSED: %d\n", *p); fflush(rf); usleep(500000); }
+    fprintf(rf, "KEY_PRESSED: 13\n"); fclose(rf);
+    char msg[400];
+    if (row) snprintf(msg, sizeof msg, "Opened the %s menu by typing %d and Enter. Harness search: \"%s\" is row %d of %d. Click the search: row at the bottom, type %s, then click the row.", cell, pos, label, row, total, needle);
+    else snprintf(msg, sizeof msg, "Opened the %s menu by typing %d and Enter (%d rows). Harness search found no row matching \"%s\".", cell, pos, total, needle);
+    tut_status(msg); printf("TUTORIAL-MENU-OPENED %s pos %d row %d of %d\n", cell, pos, row, total); return 0;
+}
+/* tutorials open <book> <page> <id> <index> <pkg> <house>   (the window appends <pkg> <house> to a button action): runs the index-th OPEN row of that lesson: `OPEN | label | path | arg`,
+ * path relative to the house, no `..`, not absolute, an existing file; started detached with bash and the one arg (default `run`). A button can only ever start what the lesson file names, inside the house. */
+static int tut_open(const char *book, const char *page, const char *id, int want) {
+    static Tut t[64]; int n = tut_load(book, page, t, 64);
+    for (int i = 0; i < n; i++) if (!strcmp(t[i].id, id)) {
+        FILE *in = fopen(t[i].file, "r"); if (!in) return 2; static char ln[P]; int seen = 0;
+        while (fgets(ln, sizeof ln, in)) {
+            char *s = trim(ln); if (!*s || *s == '#') continue;
+            char *fld[5]; int k = 0; char *p = s; while (k < 5) { fld[k++] = p; char *b = strchr(p, '|'); if (!b) break; *b = 0; p = b + 1; }
+            for (int j = 0; j < k; j++) fld[j] = trim(fld[j]);
+            if (strcmp(fld[0], "OPEN") || k < 3) continue;
+            if (seen++ != want) continue;
+            fclose(in);
+            if (!strncmp(fld[2], "menu:", 5)) { int mr = tut_menu(fld[2] + 5, k >= 4 ? fld[3] : ""); if (!mr) { tut_record(book, id, "DONE", "menu"); tut_mark_ui(book, id); } return mr; }
+            if (strstr(fld[2], "..") || fld[2][0] == '/') { printf("TUTORIAL-OPEN-REFUSED path %s\n", fld[2]); return 2; }
+            char path[P]; snprintf(path, sizeof path, "%s/%s", HOUSE, fld[2]); if (access(path, R_OK)) { printf("TUTORIAL-OPEN-MISSING %s\n", path); return 2; }
+            const char *arg = (k >= 4 && fld[3][0]) ? fld[3] : "run"; if (!word_ok(arg)) { printf("TUTORIAL-OPEN-REFUSED arg %s\n", arg); return 2; }
+            pid_t c = fork(); if (c == 0) { setsid(); int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); } execl("/bin/bash", "bash", path, arg, (char *)NULL); _exit(127); }
+            printf("TUTORIAL-OPENED %s %s\n", fld[2], arg); tut_record(book, id, "DONE", "open"); tut_mark_ui(book, id); return 0;
+        }
+        fclose(in); printf("TUTORIAL-OPEN-NONE index %d\n", want); return 2;
+    }
+    printf("TUTORIAL-UNKNOWN %s\n", id); return 2;
+}
 static int tut_show(const char *book, const char *page, const char *id) {
     static Tut t[64]; int n = tut_load(book, page, t, 64);
     for (int i = 0; i < n; i++) if (!strcmp(t[i].id, id)) {
         FILE *in = fopen(t[i].file, "r"); if (!in) { printf("TUTORIAL-MISSING %s\n", t[i].file); return 2; }
         char tmp[P]; snprintf(tmp, sizeof tmp, "/tmp/tutorial_%s.txt", id);
         FILE *o = fopen(tmp, "w"); if (!o) { fclose(in); return 2; }
-        static char ln[P]; char title[200] = "Tutorial";
+        static char ln[P]; char title[200] = "Tutorial"; char olab[4][80]; int nopen = 0;
         while (fgets(ln, sizeof ln, in)) {
             char *s = trim(ln); if (!*s || *s == '#') continue;
             char *fld[5]; int k = 0; char *p = s;
@@ -521,6 +604,7 @@ static int tut_show(const char *book, const char *page, const char *id) {
             for (int j = 0; j < k; j++) fld[j] = trim(fld[j]);
             if (!strcmp(fld[0], "LESSON") && k >= 3) { snprintf(title, sizeof title, "%s", fld[2]); fprintf(o, "%s\n", fld[2]); for (size_t j = 0; j < strlen(fld[2]); j++) fputc('=', o); fputs("\n\n", o); }
             else if (!strcmp(fld[0], "STEP") && k >= 4) { fprintf(o, "%s. %s\n", fld[1], fld[2]); tut_wrap(o, "   ", fld[3], 54); if (k >= 5 && fld[4][0]) fprintf(o, "      $ %s\n", fld[4]); fputc('\n', o); }
+            else if (!strcmp(fld[0], "OPEN") && k >= 3) { if (nopen < 4) snprintf(olab[nopen], sizeof olab[0], "%s", fld[1]); nopen++; }
             else if (!strcmp(fld[0], "NOTE") && k >= 2) { tut_wrap(o, "", fld[1], 56); fputc('\n', o); }
         }
         fclose(in); fclose(o);
@@ -535,7 +619,9 @@ static int tut_show(const char *book, const char *page, const char *id) {
         FILE *tf = fopen(tmp, "r"), *uo = fopen(uit, "w"); if (!tf || !uo) { if (tf) fclose(tf); if (uo) fclose(uo); return 2; }
         int nl = 0; static char body[P * 8]; size_t bl = 0; body[0] = 0;
         while (nl < 300 && fgets(ln, sizeof ln, tf)) { char *q = ln + strlen(ln); while (q > ln && (q[-1] == '\n' || q[-1] == '\r')) *--q = 0; if (!ln[0] && nl > 1) continue; bl += (size_t)snprintf(body + bl, sizeof body - bl, "ln_%d_text=%s\n", nl, ln[0] ? ln : " "); nl++; if (bl > sizeof body - P) break; }
-        fclose(tf); fprintf(uo, "title=%s\nn_lines=%d\n%s", title, nl, body); fclose(uo); if (rename(uit, ui)) return 2;
+        fclose(tf); if (nopen > 4) nopen = 4; fprintf(uo, "title=%s\nn_lines=%d\nn_open=%d\nstatus= \ndone_label=%s\nmark_args=%s %s %s\n", title, nl, nopen, tut_done(book, id) ? "[x] completed (use Retake to reset)" : "not completed yet", book[0] ? book : "-", page[0] ? page : "-", id);
+        for (int oi = 0; oi < nopen; oi++) fprintf(uo, "open_%d_label=%s\nopen_%d_args=%s %s %s %d\n", oi, olab[oi], oi, book[0] ? book : "-", page[0] ? page : "-", id, oi);
+        fputs(body, uo); fclose(uo); if (rename(uit, ui)) return 2;
         long wp = 0; FILE *pp = fopen(pf, "r"); if (pp) { if (fscanf(pp, "%ld", &wp) != 1) wp = 0; fclose(pp); }
         if (wp > 1 && !kill((pid_t)wp, 0)) { char cl[P], cb[600] = ""; snprintf(cl, sizeof cl, "/proc/%ld/cmdline", wp); FILE *cp = fopen(cl, "r"); if (cp) { size_t r = fread(cb, 1, sizeof cb - 1, cp); cb[r] = 0; for (size_t j = 0; j + 1 < r; j++) if (!cb[j]) cb[j] = ' '; fclose(cp); }
             if (strstr(cb, "tutorial-hq.xhtpm")) { printf("TUTORIAL-REFRESHED %s (window pid %ld)\n", id, wp); return 0; } }
@@ -550,13 +636,22 @@ printf("TUTORIAL-SHOWN %s\n", id); return 0;
     printf("TUTORIAL-UNKNOWN %s\n", id); return 2;
 }
 int main(int argc, char **argv) {
+    if (argc >= 9 && !strcmp(argv[1], "tutorials") && !strcmp(argv[2], "open")) {      /* tutorials open <book> <page> <id> <index> <pkg> <house> */
+        snprintf(HOUSE, sizeof HOUSE, "%s", argv[8]); if (!word_ok(argv[3]) || !word_ok(argv[4]) || !word_ok(argv[5])) { printf("TUTORIAL-OPEN-REFUSED names\n"); return 2; }
+        return tut_open(argv[3], argv[4], argv[5], atoi(argv[6]));
+    }
+    if (argc >= 9 && !strcmp(argv[1], "tutorials") && !strcmp(argv[2], "mark")) {      /* tutorials mark <book> <page> <id> done|reset <pkg> <house> */
+        snprintf(HOUSE, sizeof HOUSE, "%s", argv[8]); int dn = !strcmp(argv[6], "done"); if (!dn && strcmp(argv[6], "reset")) { printf("TUTORIAL-MARK-REFUSED state\n"); return 2; }
+        if (tut_record(argv[3], argv[5], dn ? "DONE" : "RESET", dn ? "manual" : "-")) { printf("TUTORIAL-MARK-REFUSED names\n"); return 2; }
+        tut_mark_ui(argv[3], argv[5]); printf("TUTORIAL-%s %s\n", dn ? "DONE" : "RESET", argv[5]); return 0;
+    }
     if (argc >= 7 && !strcmp(argv[1], "tutorials")) {      /* argv: tutorials <verb> <house> <book> <page> <outfile|id> */
         snprintf(HOUSE, sizeof HOUSE, "%s", argv[3]); const char *book = strcmp(argv[4], "-") ? argv[4] : "", *page = strcmp(argv[5], "-") ? argv[5] : "";
         { static Tut t0[64]; int has = 0, n0 = tut_load(book, page, t0, 64); for (int i = 0; i < n0; i++) if (!strcmp(argv[2], "list") || !strcmp(t0[i].id, argv[6])) has = 1;
           if (!has) { book = "pre-design"; page = "office"; } }      /* a book with no tutorials of its own (or not this id) shows the office tutorials: the ? cell is never empty */
         if (!strcmp(argv[2], "show")) return tut_show(book, page, argv[6]);
         if (!strcmp(argv[2], "list")) { static Tut t[64]; int n = tut_load(book, page, t, 64); static char out[64 * 140 + 8]; out[0] = 0; size_t l = 0;
-            for (int i = 0; i < n; i++) l += (size_t)snprintf(out + l, sizeof out - l, "%s\t%s\n", t[i].label, t[i].id);
+            for (int i = 0; i < n; i++) l += (size_t)snprintf(out + l, sizeof out - l, "%s%s\t%s\n", tut_done(book, t[i].id) ? "[x] " : "", t[i].label, t[i].id);
             if (write_atomic(argv[6], out)) { fprintf(stderr, "harness_menu_op: cannot write %s\n", argv[6]); return 2; } return 0; }
     }
     if (argc < 3) { fprintf(stderr, "usage: harness_menu_op list|pick|check <house> ...\n"); return 2; }

@@ -1,11 +1,10 @@
-<!-- tutorial-hq.xhtpm: the window behind the top ? cell (2026-12-06, decision D218). Read-only lesson viewer: no script, no manager, no per-project C. The op harness_menu_op, verb tutorials show, writes state/ui.txt (title, n_lines, ln_N_text with N from 0) atomically and the generic renderer re-reads it. Data: tutorials.pdl of the book and its lesson files. Shape from _template-hq: the renderer lays a page out only when it has BOTH a sidebar and a panel; the bind name ln must equal the key prefix ln_N_text. -->
+<!-- tutorial-hq.xhtpm: the window behind the top ? cell (2026-12-06, decision D218). Read-only lesson viewer: no script, no manager, no per-project C. The op harness_menu_op, verb tutorials show, writes state/ui.txt (title, n_lines, ln_N_text with N from 0, open_N_label and open_N_args for the lesson's OPEN buttons, done_label, mark_args, status) atomically and the generic renderer re-reads it. Data: tutorials.pdl of the book and its lesson files. Layout (owner: use the right sidebar to prevent clutter): left = which lesson, middle = the lesson text, right = the actions (open buttons, completion, mark done, retake, status). Shape from _template-hq: a page is laid out only with BOTH a sidebar and a panel; the three columns are the flex-row recipe of network-browser-hq. A bind name must equal the key prefix. Completion is derived from append-only rows (tutorial_progress.txt), never a flag this window flips. -->
 <window label="Tutorial" class="tutorial-hq database-window" vars="state/ui.txt">
-  <page name="main">
+  <page name="main" class="tut-cols">
     <sidebar id="sidebar" class="sidebar">
       <text label="TUTORIAL" class="lesson-title"/>
       <text label="${title}" class="lesson-line"/>
-      <text label="Page Up and Page Down scroll." class="quiet"/>
-      <text label="Pick another tutorial from the ? cell." class="quiet"/>
+      <text label="Page Up and Page Down scroll the lesson. Pick another from the ? cell." class="quiet"/>
     </sidebar>
     <panel id="lesson" class="lesson-block">
       <scrolllist>
@@ -13,6 +12,17 @@
           <text label="${ln.text}" class="lesson-line"/>
         </repeat>
       </scrolllist>
+    </panel>
+    <panel id="actions" class="actions-block">
+      <text label="TRY IT" class="lesson-title"/>
+      <repeat count="${n_open}" bind="open">
+        <item id="open${open.#}" class="btn" label="  ${open.label}  " action="'${HOUSE}/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' tutorials open ${open.args}"/>
+      </repeat>
+      <text label="${status}" class="quiet"/>
+      <text label="PROGRESS" class="lesson-title"/>
+      <text label="${done_label}" class="lesson-line"/>
+      <item id="mk_done" class="btn" label="  Mark done  " action="'${HOUSE}/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' tutorials mark ${mark_args} done"/>
+      <item id="mk_reset" class="btn" label="  Retake (reset)  " action="'${HOUSE}/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' tutorials mark ${mark_args} reset"/>
     </panel>
   </page>
 </window>
