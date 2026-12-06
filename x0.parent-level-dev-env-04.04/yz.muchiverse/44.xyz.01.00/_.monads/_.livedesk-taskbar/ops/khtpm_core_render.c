@@ -8123,6 +8123,26 @@ static void hdr_drag_finish(void) {
 static int g_dock_bottom_flex = 0;
 /* bar_corner_radius in livedesk_taskbar.pdl: pixels, 0 or missing = square corners (the old shape). Both bars are clipped to a rounded rectangle with the X shape extension; only our own windows are touched. */
 static int g_dock_bar_radius = 0;
+/* Set ONE `SECTION | <key> | <value>` row of #.desktop/livedesk_taskbar.pdl (the Taskbar Settings window's bar rows, 2026-12-06): the row is replaced in place or appended, every other line is kept byte for byte, and the file is swapped in atomically. Returns 1 on success. */
+static int taskbar_pdl_set_section(const char *house_root, const char *key, int value) {
+    char path[PATH_BUF], tmp[PATH_BUF + 8], line[2048], want[96], k2[96];
+    snprintf(path, sizeof(path), "%s/#.desktop/livedesk_taskbar.pdl", house_root);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    snprintf(want, sizeof(want), "SECTION      | %-22s | ", key);
+    snprintf(k2, sizeof(k2), "| %s ", key);
+    FILE *in = fopen(path, "r"), *out = fopen(tmp, "w");
+    int done = 0;
+    if (!out) { if (in) fclose(in); return 0; }
+    while (in && fgets(line, sizeof(line), in)) {
+        char *hit = strstr(line, k2);
+        if (!done && !strncmp(line, "SECTION", 7) && hit && (hit - line) < 20) { fprintf(out, "%s%d\n", want, value); done = 1; }
+        else fputs(line, out);
+    }
+    if (in) fclose(in);
+    if (!done) fprintf(out, "%s%d\n", want, value);
+    if (fclose(out) != 0) return 0;
+    return rename(tmp, path) == 0;
+}
 /* Clip a bar window to a rounded rectangle (2026-12-06, owner: optional rounded bars, set in the pdl). A scanline set of rectangles: one per row in the four corner bands, one body rectangle. The last (w, h, r) per window is remembered so a steady bar costs nothing; r = 0 puts the full rectangle back. */
 static void dock_round_apply(Window w, int ww, int hh, int r) {
     static struct { Window w; int ww, hh, r; } seen[4];
@@ -10838,6 +10858,22 @@ static void dispatch(const char *action) {
         write_theme_opacity(opacity);
         set_window_opacity(dpy, win, opacity);
         redraw();
+        return;
+    }
+    if (!strcmp(action, "BAR_ROUND_MINUS") || !strcmp(action, "BAR_ROUND_PLUS")) {
+        /* bar_corner_radius (livedesk_taskbar.pdl), step 2 px, 0 = square .. 40; the bars and the desktop icon both follow it */
+        int ox_, oy_, v; load_dock_strip_offset(&ox_, &oy_);
+        v = g_dock_bar_radius + (action[10] == 'P' ? 2 : -2);
+        if (v < 0) v = 0;
+        if (v > 40) v = 40;
+        taskbar_pdl_set_section(g_house_root, "bar_corner_radius", v);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
+    if (!strcmp(action, "BAR_FLEX_TOGGLE")) {
+        int ox_, oy_; load_dock_strip_offset(&ox_, &oy_);
+        taskbar_pdl_set_section(g_house_root, "bottom_bar_flex", g_dock_bottom_flex ? 0 : 1);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
         return;
     }
     if (strcmp(action, "GRID_CELL_MINUS") == 0 || strcmp(action, "GRID_CELL_PLUS") == 0) {

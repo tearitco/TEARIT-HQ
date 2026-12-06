@@ -336,6 +336,29 @@ static size_t append_sound_labels(const char *house, char *ui, size_t cap, size_
     return off;
 }
 
+/* Bar shape labels (2026-12-06): the corner radius and the flex bottom bar, read-only from the bar_corner_radius and bottom_bar_flex rows of
+ * #.desktop/livedesk_taskbar.pdl. The renderer's BAR_ROUND_MINUS/PLUS and BAR_FLEX_TOGGLE actions own the writing. 0 or no row = square / full width. */
+static size_t append_bar_labels(const char *house, char *ui, size_t cap, size_t off) {
+    char path[PATH_MAX], line[512];
+    int radius = 0, flex = 0;
+    snprintf(path, sizeof(path), "%s/#.desktop/livedesk_taskbar.pdl", house);
+    FILE *f = fopen(path, "r");
+    if (f) {
+        while (fgets(line, sizeof(line), f)) {
+            char *p;
+            if (strncmp(line, "SECTION", 7) != 0) continue;
+            if ((p = strstr(line, "| bar_corner_radius"))) { char *v = strrchr(line, '|'); if (v && v > p) radius = atoi(v + 1); }
+            else if ((p = strstr(line, "| bottom_bar_flex"))) { char *v = strrchr(line, '|'); if (v && v > p) flex = atoi(v + 1) != 0; }
+        }
+        fclose(f);
+    }
+    if (radius < 0) radius = 0;
+    if (radius > 40) radius = 40;
+    off += (size_t)snprintf(ui + off, cap - off, "round_label=Corners: %d px%s\n", radius, radius == 0 ? " (square)" : "");
+    off += (size_t)snprintf(ui + off, cap - off, "flex_label=Bottom bar: %s\n", flex ? "as wide as its cells" : "full width");
+    return off;
+}
+
 static void build_ui(char *ui, size_t cap, int phase, int bg, int fg, int click_two_step, const char *font_family,
                      double opacity, double font_scale, const char *bar_label, int grid_cell) {
     const char *prompt =
@@ -370,6 +393,7 @@ static void build_ui(char *ui, size_t cap, int phase, int bg, int fg, int click_
     off = (size_t)append_skin_rows(g_house_for_skins, ui, cap, off, g_cur_skin_id);
     off += (size_t)snprintf(ui + off, cap - off, "size_label=Size: %d%%\n", (int)(font_scale * 100.0 + 0.5));
     off += (size_t)snprintf(ui + off, cap - off, "grid_label=Grid: %d px\n", grid_cell);
+    off = append_bar_labels(g_house_for_skins, ui, cap, off);
     off = append_sound_labels(g_house_for_skins, ui, cap, off);
     off += (size_t)snprintf(ui + off, cap - off, "colors_label=Colors - background: %s, text: %s. Pick below (green ring = background, gold ring = text)\n",
                             (bg >= 0 && bg < g_n_swatches) ? g_name_buf[bg] : "-",

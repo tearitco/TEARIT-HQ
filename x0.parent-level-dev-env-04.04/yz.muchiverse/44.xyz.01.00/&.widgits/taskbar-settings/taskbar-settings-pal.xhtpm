@@ -80,6 +80,10 @@
     <item id="grid-cell-value" class="row-grid info-chip skin-bar" label="${grid_label}"/>
     <item id="grid-cell-minus" action="GRID_CELL_MINUS" class="row-grid opacity-btn step-btn" label="-"/>
     <item id="grid-cell-plus"  action="GRID_CELL_PLUS"  class="row-grid opacity-btn step-btn" label="+"/>
+    <item id="bar-round-value" class="row-round info-chip skin-bar" label="${round_label}"/>
+    <item id="bar-round-minus" action="BAR_ROUND_MINUS" class="row-round opacity-btn step-btn" label="-"/>
+    <item id="bar-round-plus"  action="BAR_ROUND_PLUS"  class="row-round opacity-btn step-btn" label="+"/>
+    <item id="bar-flex-toggle" action="BAR_FLEX_TOGGLE" class="row-flex opacity-btn" label="${flex_label} (press to switch)"/>
     <item id="font-family-name" class="row-font info-chip skin-bar info-long" label="${font_label}"/>
     <item id="font-family-prev" action="UI_FONT_FAMILY_PREV" class="row-font opacity-btn step-btn" label="&lt;"/>
     <item id="font-family-next" action="UI_FONT_FAMILY_NEXT" class="row-font opacity-btn step-btn" label="&gt;"/>
