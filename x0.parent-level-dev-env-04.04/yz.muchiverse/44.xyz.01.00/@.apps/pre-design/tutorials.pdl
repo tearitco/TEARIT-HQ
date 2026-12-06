@@ -1,0 +1,10 @@
+# tutorials.pdl - the tutorials of the pre-design book, shown by the top "?" cell on the office page (owner 2026-12-06; decision D218).
+# TUTORIAL | id | page | label | lesson file (relative to this book folder, no `..`)      page = * (every page) or one page id
+# A lesson file holds LESSON, STEP and NOTE rows (grammar: the header of &.widgits/_shared-lib/ops/harness_menu_op.c, verb `tutorials`).
+# Every command in a lesson was run on 2026-12-06 unless the lesson says NOT BUILT. Read in order: 1 is the start of the Minecraft (rmmc) game.
+TUTORIAL | t1_setup    | office | 1 Setup a new game (Minecraft) | tutorials/t1_setup.pdl
+TUTORIAL | t2_drive    | office | 2 Drive a window by relay      | tutorials/t2_drive.pdl
+TUTORIAL | t3_see      | office | 3 Photograph and read state    | tutorials/t3_see.pdl
+TUTORIAL | t4_commands | office | 4 Commands and receipts        | tutorials/t4_commands.pdl
+TUTORIAL | t5_run      | office | 5 Run a harness case           | tutorials/t5_run.pdl
+TUTORIAL | t6_write    | office | 6 Write your own case          | tutorials/t6_write.pdl

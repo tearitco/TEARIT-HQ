@@ -1,0 +1,4 @@
+# tutorials.pal - the top ? cell's tutorials data path. See cases/tutorials.pdl
+exec ./ops/+x/harness_case_op.+x cases/tutorials.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/tutorials.pdl
+halt

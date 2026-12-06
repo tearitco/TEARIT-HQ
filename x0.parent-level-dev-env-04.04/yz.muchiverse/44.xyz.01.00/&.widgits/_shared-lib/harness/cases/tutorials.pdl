@@ -1,0 +1,33 @@
+# tutorials (2026-12-06, decision D218): the top "?" cell's data path. `harness_menu_op tutorials list|show` over @.apps/<book>/tutorials.pdl and its lesson files.
+# Proves: the real office tutorials list (6), a book with none falls back to the office, an unknown id is refused (exit 2), a row that points outside the book (`..`) is NOT listed,
+# and a lesson renders to text with its heading and its command. It does NOT open the window (a scratch house has no renderer: the op says so and exits 2); the window itself is photographed by hand.
+RESULTS | ../results/tutorials.txt
+ENV | LC_ALL | C
+
+CASE    | the-real-office-tutorials-list
+SCRATCH |
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | list | $HOUSE | pre-design | office | $T/rows.txt
+EXPECT_EXIT | 0 | the-list-verb-runs
+RUN | /usr/bin/grep | -c | . | $T/rows.txt
+EXPECT_OUT | 6 | six-tutorials-for-the-office-page
+EXPECT_HAS | rows.txt | 1 Setup a new game (Minecraft)	t1_setup | lesson-1-is-the-setup
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | list | $HOUSE | rmmc | play | $T/rows2.txt
+RUN | /usr/bin/grep | -c | . | $T/rows2.txt
+EXPECT_OUT | 6 | a-book-with-none-shows-the-office-tutorials
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | show | $HOUSE | pre-design | office | no_such_lesson
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-id-is-refused
+EXPECT_OUT | TUTORIAL-UNKNOWN | and-says-so
+
+CASE    | a-scratch-house-lesson-renders-and-a-bad-row-is-refused
+SCRATCH |
+MKDIR | h/@.apps/pre-design/tutorials
+COPY | @.apps/pre-design/tutorials/t4_commands.pdl | h/@.apps/pre-design/tutorials/t4_commands.pdl
+WRITE | h/@.apps/pre-design/tutorials.pdl | TUTORIAL \p t4_commands \p office \p Four \p tutorials/t4_commands.pdl\nTUTORIAL \p evil \p office \p Escape \p ../../../etc/hostname\nTUTORIAL \p abs \p office \p Absolute \p /etc/hostname
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | list | $T/h | pre-design | office | $T/rows.txt
+RUN | /usr/bin/grep | -c | . | $T/rows.txt
+EXPECT_OUT | 1 | NEGATIVE-the-dot-dot-row-and-the-absolute-row-are-not-listed
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | show | $T/h | pre-design | office | t4_commands
+EXPECT_EXIT | 2 | no-renderer-in-a-scratch-house-so-no-window-and-it-says-so
+EXPECT_OUT | TUTORIAL-NO-WINDOW | with-that-word
+RUN | /usr/bin/grep | -c | An op is a command | /tmp/tutorial_t4_commands.txt
+EXPECT_OUT | 1 | but-the-lesson-text-was-rendered-with-its-words

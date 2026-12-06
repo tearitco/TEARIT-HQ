@@ -475,7 +475,90 @@ static int make_verb(const char *book, const char *kind, const char *name, char 
     fprintf(stderr, "harness_menu_op: make plug|harnz\n"); return 2;
 }
 
+/* TUTORIALS (2026-12-06, owner: the top "?" cell lists the tutorials of the open book and page; a tutorial is DATA, like a harness row; decision D218).
+ *   <house>/@.apps/<book>/tutorials.pdl    TUTORIAL | id | page | label | lesson file (relative to the book folder, no `..`)      page = `*` (every page) or one page id
+ *   a lesson file:                         LESSON | id | title        STEP | n | heading | text | command (optional, shown as `$ command`)        NOTE | text
+ * Verbs: tutorials list <house> <book|-> <page|-> <outfile>   writes `label<TAB>id` lines (nothing for a book with no tutorials.pdl)
+ *        tutorials show <house> <book> <page|-> <id>          renders the lesson to /tmp/tutorial_<id>.txt (one fixed name per lesson, overwritten, so it never grows) and opens it in khtpm_show_text
+ * Exit 0 ok, 2 unknown id / missing file. Nothing here changes game state: a tutorial only shows words; the commands in it are run by the reader. */
+typedef struct { char id[40], label[80], file[P]; } Tut;
+static int tut_load(const char *book, const char *page, Tut *t, int max) {
+    if (!word_ok(book)) return 0;
+    char f[P]; snprintf(f, sizeof f, "%s/@.apps/%s/tutorials.pdl", HOUSE, book);
+    FILE *fp = fopen(f, "r"); if (!fp) return 0;
+    static char ln[P]; int n = 0;
+    while (n < max && fgets(ln, sizeof ln, fp)) {
+        char *s = trim(ln); if (!*s || *s == '#') continue;
+        char *fld[6]; int k = 0; char *p = s;
+        while (k < 6) { fld[k++] = p; char *b = strchr(p, '|'); if (!b) break; *b = 0; p = b + 1; }
+        if (k < 5) continue;
+        for (int i = 0; i < k; i++) fld[i] = trim(fld[i]);
+        if (strcmp(fld[0], "TUTORIAL") || !word_ok(fld[1])) continue;
+        if (strcmp(fld[2], "*") && strcmp(fld[2], page)) continue;
+        if (strstr(fld[4], "..") || fld[4][0] == '/') continue;
+        snprintf(t[n].id, sizeof t[n].id, "%s", fld[1]); snprintf(t[n].label, sizeof t[n].label, "%s", fld[3]); snprintf(t[n].file, sizeof t[n].file, "%s/@.apps/%s/%s", HOUSE, book, fld[4]); n++;
+    }
+    fclose(fp); return n;
+}
+static void tut_wrap(FILE *o, const char *ind, const char *t, int w) {
+    int il = (int)strlen(ind), col = il; const char *p = t; fputs(ind, o);
+    while (*p) { while (*p == ' ') p++; const char *e = p; while (*e && *e != ' ') e++; int wl = (int)(e - p); if (!wl) break;
+        if (col > il && col + 1 + wl > w) { fputc('\n', o); fputs(ind, o); col = il; } else if (col > il) { fputc(' ', o); col++; }
+        fwrite(p, 1, (size_t)wl, o); col += wl; p = e; }
+    fputc('\n', o);
+}
+static int tut_show(const char *book, const char *page, const char *id) {
+    static Tut t[64]; int n = tut_load(book, page, t, 64);
+    for (int i = 0; i < n; i++) if (!strcmp(t[i].id, id)) {
+        FILE *in = fopen(t[i].file, "r"); if (!in) { printf("TUTORIAL-MISSING %s\n", t[i].file); return 2; }
+        char tmp[P]; snprintf(tmp, sizeof tmp, "/tmp/tutorial_%s.txt", id);
+        FILE *o = fopen(tmp, "w"); if (!o) { fclose(in); return 2; }
+        static char ln[P]; char title[200] = "Tutorial";
+        while (fgets(ln, sizeof ln, in)) {
+            char *s = trim(ln); if (!*s || *s == '#') continue;
+            char *fld[5]; int k = 0; char *p = s;
+            while (k < 5) { fld[k++] = p; char *b = strchr(p, '|'); if (!b) break; *b = 0; p = b + 1; }
+            for (int j = 0; j < k; j++) fld[j] = trim(fld[j]);
+            if (!strcmp(fld[0], "LESSON") && k >= 3) { snprintf(title, sizeof title, "%s", fld[2]); fprintf(o, "%s\n", fld[2]); for (size_t j = 0; j < strlen(fld[2]); j++) fputc('=', o); fputs("\n\n", o); }
+            else if (!strcmp(fld[0], "STEP") && k >= 4) { fprintf(o, "%s. %s\n", fld[1], fld[2]); tut_wrap(o, "   ", fld[3], 54); if (k >= 5 && fld[4][0]) fprintf(o, "      $ %s\n", fld[4]); fputc('\n', o); }
+            else if (!strcmp(fld[0], "NOTE") && k >= 2) { tut_wrap(o, "", fld[1], 56); fputc('\n', o); }
+        }
+        fclose(in); fclose(o);
+        /* The window is &.hq-apps/tutorial-hq (the generic renderer + one xhtpm). The lesson text is handed over as window variables in state/ui.txt (ONE file, rewritten whole and atomically: title, n_lines,
+         * ln_<i>_text); a window that is already open re-reads it by itself. (The first version used khtpm_show_text, which only queues the text into an ALREADY RUNNING entity: with no book-stack tile
+         * on the desk nothing appeared. Found on 2026-12-06, so this window does not depend on any entity.) */
+        char app[P], st[P], ui[P], uit[P], pf[P], x[P], exe[P]; snprintf(app, sizeof app, "%s/&.hq-apps/tutorial-hq", HOUSE); snprintf(st, sizeof st, "%s/state", app);
+        snprintf(ui, sizeof ui, "%s/ui.txt", st); snprintf(uit, sizeof uit, "%s/ui.txt.tmp", st); snprintf(pf, sizeof pf, "%s/window.pid", st);
+        snprintf(x, sizeof x, "%s/tutorial-hq.xhtpm", app); snprintf(exe, sizeof exe, "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", HOUSE);
+        if (access(x, R_OK) || access(exe, X_OK)) { printf("TUTORIAL-NO-WINDOW %s or %s missing (text is at %s)\n", x, exe, tmp); return 2; }
+        mkdir(st, 0755);
+        FILE *tf = fopen(tmp, "r"), *uo = fopen(uit, "w"); if (!tf || !uo) { if (tf) fclose(tf); if (uo) fclose(uo); return 2; }
+        int nl = 0; static char body[P * 8]; size_t bl = 0; body[0] = 0;
+        while (nl < 300 && fgets(ln, sizeof ln, tf)) { char *q = ln + strlen(ln); while (q > ln && (q[-1] == '\n' || q[-1] == '\r')) *--q = 0; if (!ln[0] && nl > 1) continue; bl += (size_t)snprintf(body + bl, sizeof body - bl, "ln_%d_text=%s\n", nl, ln[0] ? ln : " "); nl++; if (bl > sizeof body - P) break; }
+        fclose(tf); fprintf(uo, "title=%s\nn_lines=%d\n%s", title, nl, body); fclose(uo); if (rename(uit, ui)) return 2;
+        long wp = 0; FILE *pp = fopen(pf, "r"); if (pp) { if (fscanf(pp, "%ld", &wp) != 1) wp = 0; fclose(pp); }
+        if (wp > 1 && !kill((pid_t)wp, 0)) { char cl[P], cb[600] = ""; snprintf(cl, sizeof cl, "/proc/%ld/cmdline", wp); FILE *cp = fopen(cl, "r"); if (cp) { size_t r = fread(cb, 1, sizeof cb - 1, cp); cb[r] = 0; for (size_t j = 0; j + 1 < r; j++) if (!cb[j]) cb[j] = ' '; fclose(cp); }
+            if (strstr(cb, "tutorial-hq.xhtpm")) { printf("TUTORIAL-REFRESHED %s (window pid %ld)\n", id, wp); return 0; } }
+        pid_t c = fork();
+        if (c == 0) { setsid(); int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); } setenv("KH_LIFETIME", "house", 1); setenv("KH_ROLE", "projector", 1); setenv("KH_APP", "tutorial-hq", 1);
+            char fn[P]; snprintf(fn, sizeof fn, "%s/&.widgits/_shared-lib/kh_spawn.sh", HOUSE); execl("/bin/sh", "sh", fn, HOUSE, "0", "tutorial-hq", "--", exe, HOUSE, x, (char *)NULL); _exit(127); }
+        usleep(1500000);      /* kh_spawn registers then execs the renderer; the registry row (pid) is what we record as the window pid */
+        { FILE *r = popen("pgrep -f 'khtpm_core_render.+x .*tutorial-hq.xhtpm' | head -1", "r"); long np = 0; if (r) { if (fscanf(r, "%ld", &np) != 1) np = 0; pclose(r); } if (np > 1) { FILE *w = fopen(pf, "w"); if (w) { fprintf(w, "%ld\n", np); fclose(w); } } }
+        
+printf("TUTORIAL-SHOWN %s\n", id); return 0;
+    }
+    printf("TUTORIAL-UNKNOWN %s\n", id); return 2;
+}
 int main(int argc, char **argv) {
+    if (argc >= 7 && !strcmp(argv[1], "tutorials")) {      /* argv: tutorials <verb> <house> <book> <page> <outfile|id> */
+        snprintf(HOUSE, sizeof HOUSE, "%s", argv[3]); const char *book = strcmp(argv[4], "-") ? argv[4] : "", *page = strcmp(argv[5], "-") ? argv[5] : "";
+        { static Tut t0[64]; int has = 0, n0 = tut_load(book, page, t0, 64); for (int i = 0; i < n0; i++) if (!strcmp(argv[2], "list") || !strcmp(t0[i].id, argv[6])) has = 1;
+          if (!has) { book = "pre-design"; page = "office"; } }      /* a book with no tutorials of its own (or not this id) shows the office tutorials: the ? cell is never empty */
+        if (!strcmp(argv[2], "show")) return tut_show(book, page, argv[6]);
+        if (!strcmp(argv[2], "list")) { static Tut t[64]; int n = tut_load(book, page, t, 64); static char out[64 * 140 + 8]; out[0] = 0; size_t l = 0;
+            for (int i = 0; i < n; i++) l += (size_t)snprintf(out + l, sizeof out - l, "%s\t%s\n", t[i].label, t[i].id);
+            if (write_atomic(argv[6], out)) { fprintf(stderr, "harness_menu_op: cannot write %s\n", argv[6]); return 2; } return 0; }
+    }
     if (argc < 3) { fprintf(stderr, "usage: harness_menu_op list|pick|check <house> ...\n"); return 2; }
     const char *verb = argv[1]; snprintf(HOUSE, sizeof HOUSE, "%s", argv[2]);
     if (!strcmp(verb, "check")) {

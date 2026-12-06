@@ -1,0 +1,9 @@
+# Lesson 5: running a harness case.
+LESSON | t5 | 5. Run a harness case
+NOTE | A harness case is a small data file of steps that can FAIL. It is run by one op, and the verdict is the loss: a pass that cannot fail proves nothing.
+STEP | 1 | List the cases | Rows come from one op. This lists what the office page can run, with the last verdict beside each case. | '&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' list "$HOUSE" pre-design office /tmp/rows.txt; cut -f1 /tmp/rows.txt
+STEP | 2 | Validate the rows | check reads every row and says how many are bad. | '&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' check "$HOUSE" pre-design
+STEP | 3 | Run one | A case runs behind cpu_gate (one heavy job at a time, niced). The verdict goes to #.desktop/harness_last.txt. | '&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' pick "$HOUSE" pre-design office office_check
+STEP | 4 | Read the verdict | One overwritten line: how many checks passed. | cat '#.desktop/harness_last.txt'
+STEP | 5 | Trust it only if it can fail | Break the thing on purpose in a scratch copy and run it again: it must say FAIL. A passing control with no failing control is not evidence.
+NOTE | Do not write the checks in Python or a new shell script: a harness is a case file (.pdl) plus compiled ops. The README is at &.widgits/_shared-lib/harness/README.md.

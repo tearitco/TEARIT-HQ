@@ -1,0 +1,18 @@
+<!-- tutorial-hq.xhtpm: the window behind the top ? cell (2026-12-06, decision D218). Read-only lesson viewer: no script, no manager, no per-project C. The op harness_menu_op, verb tutorials show, writes state/ui.txt (title, n_lines, ln_N_text with N from 0) atomically and the generic renderer re-reads it. Data: tutorials.pdl of the book and its lesson files. Shape from _template-hq: the renderer lays a page out only when it has BOTH a sidebar and a panel; the bind name ln must equal the key prefix ln_N_text. -->
+<window label="Tutorial" class="tutorial-hq database-window" vars="state/ui.txt">
+  <page name="main">
+    <sidebar id="sidebar" class="sidebar">
+      <text label="TUTORIAL" class="lesson-title"/>
+      <text label="${title}" class="lesson-line"/>
+      <text label="Page Up and Page Down scroll." class="quiet"/>
+      <text label="Pick another tutorial from the ? cell." class="quiet"/>
+    </sidebar>
+    <panel id="lesson" class="lesson-block">
+      <scrolllist>
+        <repeat count="${n_lines}" bind="ln">
+          <text label="${ln.text}" class="lesson-line"/>
+        </repeat>
+      </scrolllist>
+    </panel>
+  </page>
+</window>

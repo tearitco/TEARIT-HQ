@@ -1,0 +1,6 @@
+/* tutorial-hq.css - colour and border only; the generic layout engine owns geometry. */
+.sidebar      { background-color: #10141a; border-color: #2f3b4c; }
+.lesson-block { background-color: #14181f; border: 1px solid #2f3b4c; }
+.lesson-title { color: #ffd34d; }
+.lesson-line  { color: #d6dde6; }
+.quiet        { color: #7f8b99; }
