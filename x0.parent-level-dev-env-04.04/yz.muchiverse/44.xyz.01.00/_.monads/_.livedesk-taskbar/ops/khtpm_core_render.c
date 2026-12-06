@@ -8124,6 +8124,7 @@ static int g_dock_bottom_flex = 0;
 static int g_dock_bottom_fit_w = 0;   /* the width the flex branch of layout_dock_bar fitted the bottom bar to this pass (0 = not flexed): the end of that function re-sets the width and must keep it */
 /* bar_corner_radius in livedesk_taskbar.pdl: pixels, 0 or missing = square corners (the old shape). Both bars are clipped to a rounded rectangle with the X shape extension; only our own windows are touched. */
 static int g_dock_bar_radius = 0;
+static int g_window_radius = 0;   /* window_corner_radius in livedesk_taskbar.pdl: the normal (non-bar) windows, 0 or missing = square, capped at 14 so the resize grip (about 9 px in from the corner) stays whole */
 /* Set ONE `SECTION | <key> | <value>` row of #.desktop/livedesk_taskbar.pdl (the Taskbar Settings window's bar rows, 2026-12-06): the row is replaced in place or appended, every other line is kept byte for byte, and the file is swapped in atomically. Returns 1 on success. */
 static int taskbar_pdl_set_section(const char *house_root, const char *key, int value) {
     char path[PATH_BUF], tmp[PATH_BUF + 8], line[2048], want[96], k2[96];
@@ -8193,6 +8194,15 @@ static void dock_bar_rounding(Window w, Drawable d, GC g, int ww, int hh) {
     if (g_dock_bar_radius > 0) { XSetForeground(dpy, g, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#888888")); dock_frame_round(d, g, ww, hh, g_dock_bar_radius, 2); }
     dock_round_apply(w, ww, hh, g_dock_bar_radius);
 }
+/* the same for a normal window (2026-12-06, owner: windows should round too, optional): window_corner_radius, re-read from the pdl at most once a second because a normal window never runs the dock layout that loads it. Frame band + clip, last before the present. */
+static void load_dock_strip_offset(int *out_x, int *out_y);   /* fwd: defined just below */
+static void window_rounding(Window w, Drawable d, GC g, int ww, int hh) {
+    static time_t last_read = 0;
+    time_t now = time(NULL);
+    if (now != last_read) { int ox_, oy_; last_read = now; load_dock_strip_offset(&ox_, &oy_); }
+    if (g_window_radius > 0) { XSetForeground(dpy, g, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#888888")); dock_frame_round(d, g, ww, hh, g_window_radius, 2); }
+    dock_round_apply(w, ww, hh, g_window_radius);
+}
 static void load_dock_strip_offset(int *out_x, int *out_y) {
     g_dock_bottom_flex = 0;
     g_dock_bar_radius = 0;
@@ -8223,6 +8233,7 @@ static void load_dock_strip_offset(int *out_x, int *out_y) {
         v[strcspn(v, "\r\n")] = '\0';
         if (strcmp(key, "strip_x_offset") == 0) *out_x = atoi(v);
         else if (strcmp(key, "bottom_bar_flex") == 0) g_dock_bottom_flex = atoi(v) != 0;
+        else if (strcmp(key, "window_corner_radius") == 0) { g_window_radius = atoi(v); if (g_window_radius < 0) g_window_radius = 0; if (g_window_radius > 14) g_window_radius = 14; }
         else if (strcmp(key, "bar_corner_radius") == 0) { g_dock_bar_radius = atoi(v); if (g_dock_bar_radius < 0) g_dock_bar_radius = 0; if (g_dock_bar_radius > 40) g_dock_bar_radius = 40; }
         else if (strcmp(key, "strip_y_offset") == 0) *out_y = atoi(v);
         else if (strcmp(key, "dock_cell_sprite_px") == 0) g_dock_cell_sprite_base = atoi(v);
@@ -13420,6 +13431,7 @@ static void redraw_body(void) {
         XftDrawStringUtf8(xftdraw_buf, &hcol, font_ui, bx + 14, by + 58, (const FcChar8 *)"Enter / y = yes      any other key = no", 38);
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &tcol); XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &hcol);
     }
+    if (!window_is_dock()) window_rounding(win, buf, gc, g_win_w, g_win_h);
     if (window_is_dock()) dock_bar_rounding(win, buf, gc, g_win_w, g_win_h);   /* the header's rounded frame + clip, like dock_paint_peer does for the bottom bar */
     XSync(dpy, False);
     kh_present(buf, win, gc, g_win_w, g_win_h);      /* one server-side copy; see kh_present() */
