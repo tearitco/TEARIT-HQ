@@ -299,6 +299,7 @@ This follows `17.ai/META-STRATEGY-...` (the harness verdict is the loss; a model
 ### 17.5 How to add a new tutorial, a new demonstration, or train on it
 - **A lesson**: write `tutorials/tNN_name.pdl`, add one `TUTORIAL` row, add its `CONCEPT` rows (priors only), run the case. Every command in it must have been run; label the rest NOT BUILT.
 - **A new measured demo**: make it a step kind of the op (like `menu:`), measure with a number the harness can read (a window height, an exit code, a ledger row count), append `SCORE` rows through `tut_score`, and add a case that checks both the pass AND a fail (sabotage) before you trust it.
+- **Drafting a lesson or its `LINE` file is a job for the free worker first** (skill `cline-free-worker`): hand it a COPY of the lesson and the output format, run the script checks (one row per step, length limits, input unchanged), then read every line yourself; the pilot gave good English and wrong Japanese in places.
 - **An in-house agent**: reads `tutorials concepts` as a table (low weight = least proven or most failed), may DESCRIBE a better sentence for a concept in one fixed line, and is scored by the harness on the SCORE rows it produces (tool_log / tool_score in the meta-strategy). It never writes a prior or a weight; a human promotes a changed prior.
 
 ### 17.6 Traps found while building it (each from a real failure today)

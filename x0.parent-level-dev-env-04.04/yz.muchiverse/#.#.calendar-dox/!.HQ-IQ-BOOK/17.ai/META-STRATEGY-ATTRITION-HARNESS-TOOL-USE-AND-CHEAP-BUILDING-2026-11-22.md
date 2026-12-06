@@ -131,6 +131,10 @@ Pre-registered hypotheses, one small experiment each, teachers = llama3 8B (debi
 
 The office tutorials (`?` cell) carry `CONCEPT` rows with an authored PRIOR, the harness appends measured `SCORE` rows (pass or fail with the numbers it saw), and the WEIGHT is derived by replay: `(prior*2 + 100*passes) / (2 + passes + fails), the house Laplace weight of presentations doc section 14 with prior 50`. It is the rule of this document made concrete: the harness verdict is the loss, a model describes and never sets a number, only harness-measured rows are training data. Standard, formats and how an in-house agent uses it: `16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md` section 17.
 
+## 8g. The first cheap worker tier: `cline` (RAN 2026-12-06)
+
+The "outside model is a bootstrap tier" rule of this document now has a concrete first tier: the `cline` CLI (installed, signed in, free model `cline-free/nemotron-3.5-sup...`, `$0.00`). Pilot: narration rows for a 7-step lesson in a scratch folder, 1 min 36 s; a script check passed everything, but the Japanese had real errors. So it is a DRAFTER, never a judge: the harness verdict is the loss, a human reviews, promotion is never automatic. What may go to it, how to run it, how to judge it: skill `cline-free-worker`. Log one line per job in that skill (task, minutes, pass or fail, what was fixed); the pass rate is the evidence for widening or narrowing what is delegated. The tier must graduate: as in-house models and `harness_bank_op` routing improve, jobs move from `cline` to them.
+
 ## 9. How to use this as a new agent
 
 1. Read AGENTS.md "START HERE" table and "Commit discipline"; read this page; read `17.ai/HARNESS-AS-GAME-BRAIN.md` and `17.ai/AI-ROADMAP-MICRO-AI-AND-IN-HOUSE-MODELS-2026-11-05.md` sections 3 to 6.

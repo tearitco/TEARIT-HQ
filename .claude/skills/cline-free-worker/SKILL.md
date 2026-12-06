@@ -1,0 +1,44 @@
+---
+name: cline-free-worker
+description: Use BEFORE writing a bounded, checkable piece of data, docs or a small op yourself, to save tokens - hand the DRAFT to the free `cline` CLI worker (installed, signed in, $0.00) in a scratch folder, then judge it with a script and review it yourself. How to run it safely, the pilot results (good English, weak Japanese, unproven on code), what NOT to delegate, and the checklist before anything it wrote goes into the repo.
+---
+
+# The free worker: `cline` (first run and measured 2026-12-06; owner: "use cline when possible to save tokens")
+
+**The idea.** `cline` is a CLI coding agent on this machine with a free model (`cline-free/nemotron-3.5-sup...`, shown as `$0.00`). Your tokens are the expensive ones, so a job that is **small, specified and checkable by a script** goes to it first; you write the spec, a script judges, you review and commit. This follows `17.ai/META-STRATEGY-...` (the harness verdict is the loss; an outside model is a bootstrap tier that must graduate away; promotion is human-reviewed) and the delegation flywheel (spec + locked harness + cheap workers). It never replaces the harness: **its own "verified" is not evidence**.
+
+## 1. Delegate or not (answer in order)
+| Question | Yes means |
+|---|---|
+| Can a script say pass or fail on the result (counts, formats, limits, a case file)? | delegate; if no script can judge it, do it yourself |
+| Is the input small and public inside the repo (a lesson, a data file, a doc section)? | delegate; never private data, keys, wallets, `xyzfs/users`, unpublished lore text, or anything the owner called private |
+| Is the output DATA or DOCS or a small self-contained op with a test? | delegate; **engine, renderer, shared-C and anything touching the live desk: do it yourself** (reviewing weak code costs more than writing it) |
+| Does it need the real window, relay or live desk? | do it yourself; the worker has no way to see the screen |
+
+Good fits (RAN or obvious): narration `LINE` rows, lesson drafts, doc tables, registry rows, boilerplate for a new case file, first-draft translations that you will review.
+Bad fits: Japanese you do not review (the pilot mistranslated "Drive Asa" as driving a car), anything with a house rule it must know that is not in the prompt, cross-file refactors, security-relevant code.
+
+## 2. The safe run recipe (every line from a real run)
+```
+SC=<your scratchpad>; mkdir -p $SC/job && cd $SC/job
+cp <only the input files> .          # COPIES, never the live repo: cline starts in "yolo" mode (auto-approves tools)
+printf '%s\n' "Task: write ONE new file named X in this folder. Do not edit any other file. ..." > TASK.txt
+timeout 300 cline -t 240 --cwd "$SC/job" "$(cat TASK.txt)" 2>&1 | tail -15
+```
+- State the output format with an example row; state limits (characters, row count); say "do not edit any other file" and "no markdown, no code fences".
+- One job at a time (weak machine, `nice` if heavy); never loop it (free quota); a probe call costs a few seconds, a real job about 1-2 minutes.
+- Never print `~/.cline/data/settings/providers.json` (OAuth tokens, account ids). If you must inspect config, strip anything with key, token or secret in its name.
+- A leftover `cline --cline-hub-daemon` process is the owner's earlier session, not yours; leave it.
+
+## 3. Judge it (all of these, in this order)
+1. **Script check first**: row counts equal input counts; step ids match; length limits (awk counts characters in a UTF-8 locale); required characters present (for Japanese, a kana or kanji test); no code fences; **the input files are byte-identical** (`cmp`); nothing else was written.
+2. **Read every line yourself.** English was good in the pilot; Japanese had real errors. Fix or reject; never commit a translation you did not read.
+3. **Run the real consumer** (the case, the validator, the window) on the result; a file that parses but breaks the consumer is a fail.
+4. Only then copy it into the repo and commit **with explicit paths**; say in the commit message that it was drafted by the free worker and reviewed by you, with what you changed.
+5. If it failed, say so in your report ("RAN, FAILED: <why>") and do the job yourself; do not retry in a loop.
+
+## 4. What was measured (pilot 2026-12-06, RAN)
+Task: narration rows (English + Japanese) for a 7-step lesson, in a scratch folder with one copied file. 1 min 36 s, cost $0.00. Script checks all passed (7 rows for 7 steps, limits, Japanese present, input unchanged). Content: English good; Japanese had a wrong meaning, an awkward line and a dropped detail. The owner's own earlier `cline` sessions on house tasks mostly failed or were cancelled (3 of the last 5), so expect failures on anything open-ended. Update this section when you run another job: one line per job (task, minutes, pass or fail, what you had to fix).
+
+## 5. Where this is documented
+`AGENTS.md` (the REQUIRED rule and a route row), `17.ai/META-STRATEGY-...` section 8g, tutorial plan section 17.5, memory `reference-cline-cli-free-worker`.
