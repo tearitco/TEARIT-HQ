@@ -6598,7 +6598,7 @@ static void write_ui_projection(void) {
     /* fixed toolbar action strings (were baked into the markup before) */
     UI_PUT("act_back='%s/ops/nb_write_back.sh' 'back'\n", g_package_dir);
     UI_PUT("act_fwd='%s/ops/nb_write_forward.sh' 'forward'\n", g_package_dir);
-    UI_PUT("act_stop='%s/ops/nb_write_stop.sh' 'stop'\n", g_package_dir);
+    UI_PUT("act_stop='%s/ops/+x/nb_request_op.+x' 'stop:' '%s'\n", g_package_dir, g_house);
     UI_PUT("act_reload='%s/ops/nb_write_reload.sh' 'reload'\n", g_package_dir);
     UI_PUT("act_home='%s/ops/nb_write_go.sh' 'go' 'https://example.com'\n", g_package_dir);
     UI_PUT("act_bm='%s/ops/nb_write_bookmark.sh' 'bookmark'\n", g_package_dir);
@@ -6607,8 +6607,8 @@ static void write_ui_projection(void) {
     sides_read(&g_side_l, &g_side_r);
     UI_PUT("nb_left_open=%d\nnb_left_closed=%d\nnb_left_cls=%s\n", g_side_l, !g_side_l, g_side_l ? "nb-side-on" : "nb-side-off");
     UI_PUT("nb_right_open=%d\nnb_right_closed=%d\nnb_any_closed=%d\n", g_side_r, !g_side_r, (!g_side_l || !g_side_r) ? 1 : 0);
-    UI_PUT("act_side_left='%s/ops/+x/nb_side_op.+x' 'left' '%s'\n", g_package_dir, g_house);
-    UI_PUT("act_side_right='%s/ops/+x/nb_side_op.+x' 'right' '%s'\n", g_package_dir, g_house);
+    UI_PUT("act_side_left='%s/ops/+x/nb_request_op.+x' 'sidetoggle:left' '%s'\n", g_package_dir, g_house);
+    UI_PUT("act_side_right='%s/ops/+x/nb_request_op.+x' 'sidetoggle:right' '%s'\n", g_package_dir, g_house);
     UI_PUT("act_newtab='%s/ops/nb_write_newtab.sh' 'newtab'\n", g_package_dir);
     UI_PUT("act_go='%s/ops/nb_write_go.sh' 'go' '%s'\n", g_package_dir, g_ui_output_path);
 
