@@ -116,3 +116,10 @@ sidebar { width: 200px; background-color: #1a1a1a; color: #cccccc; }
     font-family: DejaVu Sans Mono;
     font-size: 10px;
 }
+
+/* sidebar minimize (2026-12-06): the column keeps a narrow strip with a [+] when closed; the rows are not projected then */
+.nb-side-on  { width: 200px; }
+.nb-side-off { width: 0px; border-width: 0px; }
+.nb-min { width: 36px; height: 20px; font-size: 12px; background-color: #444444; border: 1px solid #666666; color: #ffffff; }
+.nb-footer { height: 40px; background-color: #181818; border: 1px solid #2a2a2a; }
+.nb-ft { background-color: #232323; color: #cfe8ff; font-weight: bold; width: 190px; height: 24px; font-size: 10px; padding: 2px; border: 1px solid #3a3a3a; }
