@@ -67,6 +67,7 @@
 #include "../../_shared-lib/khtpm_locations.c"   /* loc_resolve_saved(): saved paths resolved against the live house root */
 #include "../../_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
 #include "../../_shared-lib/khtpm_pin_pick.c"   /* pin_path_pick(): a board obeys its OWN open_book_page.txt before the house-wide one (S3b-1) */
+#include "../../_shared-lib/asset_ptr.c"   /* ap_fopen(): follow a desk ASSET row (assets.pdl) for parallax.rgba (D202, no symlinks) */
 #include <signal.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -491,7 +492,7 @@ static void maker_read_parallax(const char *dir) {
     g_mk.para_stamp = stamp; free(g_mk.para); g_mk.para = NULL; g_mk.para_w = g_mk.para_h = 0; g_mk.para_lx = lx; g_mk.para_ly = ly; g_mk.para_ver++;
     if (pshow == 1 && pw > 0 && ph > 0 && pw <= 4096 && ph <= 4096) {
         snprintf(path, sizeof(path), "%s/parallax.rgba", dir);
-        f = fopen(path, "rb");
+        f = ap_fopen(path, "rb");      /* D202: parallax.rgba may be an ASSET row of assets.pdl, not a file */
         size_t pn = (size_t)pw * (size_t)ph * 4;
         if (f) {
             g_mk.para = (unsigned char *)malloc(pn);
