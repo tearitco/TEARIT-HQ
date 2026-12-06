@@ -1,0 +1,27 @@
+# newgame.pdl - the NEW-GAME SETUP SPACE of rmmc (decision D217, 2026-12-06). CONFIG: hand-written, never written by the game, declared in state.pdl.
+# READ BY: nothing yet. The space exists first (owner 2026-12-06: "build the space for it immediately"); a later newgame_op turns these rows into the first
+# ledger rows of a new game, and the start menu will edit them as ledger rows (never by rewriting this file). Plan: 16.game/RMMC-SURVIVAL-FAMILY-PLAN-ASA-AVA-EDEN-2026-12-06.md
+# Rows (pipe-separated, field 0 is the tag):
+#   SETUP  | key | value                       the choices the start menu will offer
+#   PLACE  | id | name | lat | lon | status    a named start place; lat and lon are degrees on the Earth map ("-" = UNSET, the owner names it)
+#   FAMILY | key | value                       the family rules (faith, control)
+#   ANIMAL | id | count | biome | status        the world seed; the list is OPEN: add rows later
+#   PHASE  | n | name | status                  the order of the plan, status PLAN | BUILT
+SECTION | KEY | VALUE
+SETUP  | character         | asa
+SETUP  | character_choice  | off
+SETUP  | map               | earth
+SETUP  | start_place       | eden_egypt
+PLACE  | eden_egypt | Egypt near the Garden of Eden region (Euphrates, owner 2026-12-06) | - | - | DECIDE: the owner names the latitude and longitude
+FAMILY | possess_min_faith | 70
+FAMILY | control           | taskboard_or_possession
+FAMILY | pair_first        | asa+ava
+ANIMAL | cow     | 4 | grass | suggested
+ANIMAL | pig     | 4 | grass | suggested
+ANIMAL | sheep   | 4 | grass | suggested
+ANIMAL | chicken | 6 | grass | suggested
+PHASE  | 1 | asa survival loop (hunger, eat, bed, craft) and the human tutorial | PLAN
+PHASE  | 2 | ava joins: trade and mate; taskboard or possession | PLAN
+PHASE  | 3 | the player chooses asa or ava first | PLAN
+PHASE  | 4 | children and descendants: taskboard, possession at faith 70 or more | PLAN
+PHASE  | 5 | more animals, more start places, the custom setup menu | PLAN

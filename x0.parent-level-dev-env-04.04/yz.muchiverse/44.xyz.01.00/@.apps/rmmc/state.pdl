@@ -24,3 +24,4 @@ FILE | play/creative.txt (beside this book) | CONFIG | rmmc_mode_op writes creat
 FILE | EDIT state/games/rmmc/game/ledger_alpha.txt | LEDGER | the rmmc-alpha page ledger (a copy of ledger.txt made 2026-11-25, then its own); chosen by desks.pdl; same rows as ledger.txt | none
 # 2026-11-29 the CRAFT panel (D192): the recipe list is DERIVED on every draw from rules.pdl + the ledger (vox_op recipes, read only); only the switch is a file.
 FILE | play/craft_panel.txt (beside this book) | PREFERENCE | rmmc_pick_op __craft_open / __craft_close / __craft_toggle (key k): the file exists = the panel is open; it changes no outcome | deleted any time (the panel is closed)
+FILE | newgame.pdl | CONFIG | hand-written new-game setup rows (D217, 2026-12-06); never written by the game; read by nothing yet | none
