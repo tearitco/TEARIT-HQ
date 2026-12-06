@@ -8121,8 +8121,31 @@ static void hdr_drag_finish(void) {
 
 /* bottom_bar_flex in livedesk_taskbar.pdl: 1 = the bottom bar is only as wide as its cells (one row), 0 or missing = the full screen width (the old shape) */
 static int g_dock_bottom_flex = 0;
+/* bar_corner_radius in livedesk_taskbar.pdl: pixels, 0 or missing = square corners (the old shape). Both bars are clipped to a rounded rectangle with the X shape extension; only our own windows are touched. */
+static int g_dock_bar_radius = 0;
+/* Clip a bar window to a rounded rectangle (2026-12-06, owner: optional rounded bars, set in the pdl). A scanline set of rectangles: one per row in the four corner bands, one body rectangle. The last (w, h, r) per window is remembered so a steady bar costs nothing; r = 0 puts the full rectangle back. */
+static void dock_round_apply(Window w, int ww, int hh, int r) {
+    static struct { Window w; int ww, hh, r; } seen[4];
+    int i, slot = -1;
+    if (!w || ww < 8 || hh < 8) return;
+    for (i = 0; i < 4; i++) { if (seen[i].w == w) { slot = i; break; } if (slot < 0 && !seen[i].w) slot = i; }
+    if (slot < 0) slot = 0;
+    if (seen[slot].w == w && seen[slot].ww == ww && seen[slot].hh == hh && seen[slot].r == r) return;
+    seen[slot].w = w; seen[slot].ww = ww; seen[slot].hh = hh; seen[slot].r = r;
+    if (r > hh / 2) r = hh / 2;
+    if (r <= 0) { XRectangle full = { 0, 0, (unsigned short)ww, (unsigned short)hh }; XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, &full, 1, ShapeSet, Unsorted); return; }
+    { XRectangle rs[96]; int n = 0, y;
+      for (y = 0; y < r && n < 46; y++) {
+          double dy = (double)(r - y) - 0.5, dx = sqrt((double)r * r - dy * dy); int inset = r - (int)(dx + 0.5);
+          rs[n].x = (short)inset; rs[n].y = (short)y; rs[n].width = (unsigned short)(ww - 2 * inset); rs[n].height = 1; n++;
+          rs[n].x = (short)inset; rs[n].y = (short)(hh - 1 - y); rs[n].width = (unsigned short)(ww - 2 * inset); rs[n].height = 1; n++;
+      }
+      rs[n].x = 0; rs[n].y = (short)r; rs[n].width = (unsigned short)ww; rs[n].height = (unsigned short)(hh - 2 * r); n++;
+      XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, rs, n, ShapeSet, Unsorted); }
+}
 static void load_dock_strip_offset(int *out_x, int *out_y) {
     g_dock_bottom_flex = 0;
+    g_dock_bar_radius = 0;
     *out_x = 0;
     *out_y = 40;
     char path[PATH_BUF];
@@ -8150,6 +8173,7 @@ static void load_dock_strip_offset(int *out_x, int *out_y) {
         v[strcspn(v, "\r\n")] = '\0';
         if (strcmp(key, "strip_x_offset") == 0) *out_x = atoi(v);
         else if (strcmp(key, "bottom_bar_flex") == 0) g_dock_bottom_flex = atoi(v) != 0;
+        else if (strcmp(key, "bar_corner_radius") == 0) { g_dock_bar_radius = atoi(v); if (g_dock_bar_radius < 0) g_dock_bar_radius = 0; if (g_dock_bar_radius > 40) g_dock_bar_radius = 40; }
         else if (strcmp(key, "strip_y_offset") == 0) *out_y = atoi(v);
         else if (strcmp(key, "dock_cell_sprite_px") == 0) g_dock_cell_sprite_base = atoi(v);
         else if (strcmp(key, "dock_cell_gap_px") == 0) g_dock_cell_gap_base = atoi(v);
@@ -9714,6 +9738,7 @@ static void assign_nav_and_layout(void) {
             g_win_x = hx; g_win_y = hy; g_win_w = hw; g_win_h = hh;
             if (g_window) { g_window->w = hw; g_window->h = hh; }
         }
+        { dock_round_apply(win, g_win_w, g_win_h, g_dock_bar_radius); if (g_dock_peer_win) dock_round_apply(g_dock_peer_win, g_dock_peer_w, g_dock_peer_h, g_dock_bar_radius); }
         if ((g_focus_nav < 1 && !g_focus_zero) || g_focus_nav > g_n_nav)      /* zero focus (the bar's nav-zero cell) is allowed to sit at 0 */
             g_focus_nav = g_n_nav > 0 ? 1 : 0;
         if (g_dock_drop_lo && g_default_active_scope_id[0] &&
