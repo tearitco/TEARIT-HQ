@@ -129,7 +129,7 @@ Pre-registered hypotheses, one small experiment each, teachers = llama3 8B (debi
 
 ## 8f. A first built weight: tutorial concepts (2026-12-06)
 
-The office tutorials (`?` cell) carry `CONCEPT` rows with an authored PRIOR, the harness appends measured `SCORE` rows (pass or fail with the numbers it saw), and the WEIGHT is derived by replay: `(prior*4 + 100*passes) / (4 + passes + fails)`. It is the rule of this document made concrete: the harness verdict is the loss, a model describes and never sets a number, only harness-measured rows are training data. Standard, formats and how an in-house agent uses it: `16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md` section 17.
+The office tutorials (`?` cell) carry `CONCEPT` rows with an authored PRIOR, the harness appends measured `SCORE` rows (pass or fail with the numbers it saw), and the WEIGHT is derived by replay: `(prior*2 + 100*passes) / (2 + passes + fails), the house Laplace weight of presentations doc section 14 with prior 50`. It is the rule of this document made concrete: the harness verdict is the loss, a model describes and never sets a number, only harness-measured rows are training data. Standard, formats and how an in-house agent uses it: `16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md` section 17.
 
 ## 9. How to use this as a new agent
 

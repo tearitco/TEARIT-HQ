@@ -541,7 +541,7 @@ static void tut_mark_ui(const char *book, const char *id) {
 /* CONCEPT WEIGHTS (2026-12-06, owner: concept weights so the modular harness is reusable and can be trained by in-house agents). Three kinds of fact, all DATA:
  *   PRIOR    `CONCEPT | <concept id> | <prior 0..100> | <what it teaches>`  in a lesson file (authored; a starting belief, never changed by a model)
  *   EVIDENCE `SCORE | <lesson> | <concept> | pass|fail | <measured a> | <measured b> | <epoch>`  APPENDED to @.apps/<book>/state/tutorial_scores.txt by the HARNESS when a demo is measured (the numbers are what it saw)
- *   WEIGHT   derived by replay, never stored:  weight = (prior * 4 + 100 * passes) / (4 + passes + fails)   (the prior counts as four observations; no evidence = the prior)
+ *   WEIGHT   derived by replay, never stored:  weight = (prior * 2 + 100 * passes) / (2 + passes + fails)   (the prior counts as two observations, the house Laplace weight of presentations doc section 14 is the special case prior 50; no evidence = the prior)
  * Verb: tutorials concepts <house> <book|-> <page|-> <outfile>  writes `lesson<TAB>concept<TAB>prior<TAB>passes<TAB>fails<TAB>weight<TAB>text` lines. A model may DESCRIBE a concept; it never sets a number (META-STRATEGY rule). Capped like the progress file. */
 static int tut_score(const char *book, const char *lesson, const char *concept, int pass, long a, long b) {
     if (!word_ok(book) || !word_ok(lesson) || !word_ok(concept)) return 2; char f[P], d[P]; snprintf(f, sizeof f, "%s/@.apps/%s/state/tutorial_scores.txt", HOUSE, book); snprintf(d, sizeof d, "%s/@.apps/%s/state", HOUSE, book); mkdir(d, 0755);
@@ -557,7 +557,7 @@ static int tut_concepts(const char *book, const char *page, const char *outfile)
             int prior = atoi(fld[2]); if (prior < 0) prior = 0; if (prior > 100) prior = 100; int pass = 0, fail = 0; char f[P]; snprintf(f, sizeof f, "%s/@.apps/%s/state/tutorial_scores.txt", HOUSE, book);
             FILE *sf = fopen(f, "r"); static char sl[P]; while (sf && fgets(sl, sizeof sl, sf)) { char *c[7]; int m = 0; char *q = sl; while (m < 7) { c[m++] = q; char *b = strchr(q, '|'); if (!b) break; *b = 0; q = b + 1; }
                 if (m < 4) continue; for (int j = 0; j < m; j++) c[j] = trim(c[j]); if (strcmp(c[0], "SCORE") || strcmp(c[1], t[i].id) || strcmp(c[2], fld[1])) continue; if (!strcmp(c[3], "pass")) pass++; else if (!strcmp(c[3], "fail")) fail++; }
-            if (sf) fclose(sf); int w = (prior * 4 + 100 * pass) / (4 + pass + fail);
+            if (sf) fclose(sf); int w = (prior * 2 + 100 * pass) / (2 + pass + fail);
             if (ol < sizeof out - 400) ol += (size_t)snprintf(out + ol, sizeof out - ol, "%s\t%s\t%d\t%d\t%d\t%d\t%s\n", t[i].id, fld[1], prior, pass, fail, w, fld[3]); }
         fclose(in); }
     if (write_atomic(outfile, out)) return 2; return 0;

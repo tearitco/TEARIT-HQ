@@ -16,5 +16,5 @@ CONCEPT | latch | logic | netlists/dlatch.pdl, case nand_latch | BUILT
 CONCEPT | flip-flop | logic | netlists/dff.pdl, case dff | BUILT
 CONCEPT | elevator | logic | elevator3 table + elev_op ledger + text page, cases elevator3 and elev_ledger | PARTIAL (no window yet)
 CONCEPT | ledger | rule | every fact an appended row (NO-GHOST-DATA), elev_ledger | BUILT
-CONCEPT | weight | learning | a number per concept DERIVED from harness SCORE rows: (prior*4 + 100*passes) / (4 + passes + fails); built for the TUTORIAL concepts only (harness_menu_op tutorials concepts, section 17 of the tutorial plan), not yet for vehicles or materials | PARTIAL
+CONCEPT | weight | learning | a number per concept DERIVED from harness SCORE rows: (prior*2 + 100*passes) / (2 + passes + fails) (Laplace when prior is 50); built for the TUTORIAL concepts only (harness_menu_op tutorials concepts, section 17 of the tutorial plan), not yet for vehicles or materials | PARTIAL
 CONCEPT | bias | learning | a learned offset per concept (not built; later) | PLAN

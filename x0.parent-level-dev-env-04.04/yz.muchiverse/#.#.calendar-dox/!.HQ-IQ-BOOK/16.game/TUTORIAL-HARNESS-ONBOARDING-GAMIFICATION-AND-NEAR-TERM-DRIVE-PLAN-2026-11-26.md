@@ -293,7 +293,7 @@ Completion is NOT a flag. Append-only rows in `@.apps/<book>/state/tutorial_prog
 Three kinds of fact, all data, in this order of authority:
 1. **PRIOR** (authored): `CONCEPT | <concept id> | <prior 0..100> | <what it teaches>` in the lesson file. A starting belief. A model may propose a concept and its sentence; it never sets a number.
 2. **EVIDENCE** (measured by the harness): `SCORE | <lesson> | <concept> | pass\|fail | <a> | <b> | <epoch>` APPENDED to `@.apps/<book>/state/tutorial_scores.txt` (cap 64 KB, then the last 400 rows). `a` and `b` are the numbers the harness SAW (for `menu_search`: the dropdown height before and after, 1530 and 90). Today the menu demo writes three: `menu_search` passes when the list ended SMALLER than it opened, `backspace_fix` passes when taking the typo back made the list GROW, `relay_typing` passes when the menu opened at all.
-3. **WEIGHT** (derived by replay, never stored): `weight = (prior*4 + 100*passes) / (4 + passes + fails)`, integer. The prior counts as four observations; no evidence means the prior. RAN: one live pass moved `menu_search` 60 → 68, `backspace_fix` 40 → 52, `relay_typing` 50 → 60. `tutorials concepts` prints `lesson, concept, prior, passes, fails, weight, text`.
+3. **WEIGHT** (derived by replay, never stored): `weight = (prior*2 + 100*passes) / (2 + passes + fails)`, integer. The prior counts as two observations; no evidence means the prior. This is the HOUSE Laplace weight `(reward+1)/(reward+punish+2)` of the presentations doc section 14 as the special case prior 50, so the two never disagree. RAN (first version, strength 4, replaced the same day): one live pass moved `menu_search` 60 → 68, `backspace_fix` 40 → 52, `relay_typing` 50 → 60; with strength 2 the same evidence gives 73, 60 and 66. `tutorials concepts` prints `lesson, concept, prior, passes, fails, weight, text`.
 This follows `17.ai/META-STRATEGY-...` (the harness verdict is the loss; a model DESCRIBES, never sets a number; promotion is human-reviewed; only harness-generated verified rows are training data) and `@.apps/rmmc/concepts.pdl` (the concept bank, whose `weight` and `bias` rows were "not built"; this is the first built weight, for tutorial concepts).
 
 ### 17.5 How to add a new tutorial, a new demonstration, or train on it
@@ -311,3 +311,63 @@ This follows `17.ai/META-STRATEGY-...` (the harness verdict is the loss; a model
 
 ### 17.7 NOT SEEN
 A person clicking the TRY IT button in the window (the op was run from the shell and its effect photographed); the demo on Windows/WSLg; a second book with its own `tutorials.pdl`; an agent actually proposing a concept and being scored; the typed badge number of `?` (16) vs a click (19), see the bug bounty entry of 2026-12-06.
+
+## 18. TUTORIAL VIDEOS THAT FILM THEMSELVES (owner 2026-12-06; D219). SPEC: nothing here is built except the pieces named in 18.2
+Owner: "we will be making a string of tutorial series videos, these are self filming videos that can make themselves using the harness, so they don't take up space on the user's computer, but they can view the video during the tutorial (voice over, avatar, etc.); we will use their preferred machine and give a progress bar if videos take long to make. We have a video player in the house, videos can use it to play for the user when loaded."
+
+### 18.1 The idea in one paragraph
+A lesson ships a **recipe, not a video**. When the user presses **Watch** the harness plays the lesson's own steps on a render machine (the user's preferred one), photographs every step of the REAL window, adds a voice-over and a narrator face, assembles the film, and hands it to the in-house video player. The recipe is a few KB of data; the film is made on demand, lives on the render machine and in a capped temp file, and is not kept on the user's computer. A progress bar shows while it renders, and the lesson text stays readable meanwhile.
+
+### 18.2 What already exists (reuse, do not rebuild; each was found 2026-12-06)
+| Need | Existing piece | Where |
+|---|---|---|
+| Play the steps like a person | relay keys and relay clicks into the real window; the lesson's own `OPEN`/`STEP` commands | section 17; `relay_drive`; skill `lyfedesk-taskbar-driving` |
+| A shot list as data | `SHOT \| id \| seat \| action \| camera \| frames \| delay \| caption \| view` | `@.apps/rmmc/shots_tutorial.pdl` (the rmmc user tutorial, 24 shots) |
+| The words as data, two languages | `LINE \| shot \| english \| japanese` | `@.apps/rmmc/tutorial_narration.pdl` |
+| Film a real window, every press | `live-walk.sh ... film` writes `shots.tsv` + PNGs | `/home/no/house-scripts/` (glue kept OUT of the repo: no new `.sh` in the repo) |
+| Narrate, assemble, face, subtitles | `film-make.sh <shots-dir> <name> [face]`: Kokoro EN voice, JA subtitles, the face cropped from the RPG Maker faces sheet and MIRRORED | `/home/no/house-scripts/film-make.sh`, runs the heavy part ON debil |
+| Filming a real window with no desktop on the render box | a nested Xephyr inside debil's X session, the house mirrored there | skill `debil-window-presentations` |
+| Language rule | one voice, the OTHER language as subtitles, never both; the voice matches the face | presentations doc 3b, 13e |
+| The narrator face per talk and its log | `FACELOG` rows | presentations doc 3c, 13, 13b |
+| Heavy work on debil or the Mac, not the desktop | the standing rule | presentations doc 13d; `cpu_gate` for anything local |
+| Play the finished file | `&.hq-apps/video-player-hq`: a queue, played IN its own window; an append-only `video_player_action.txt` (an `add` row) read by cursor; the drop handler is `ops/+x/video_player_op.+x` | `&.hq-apps/video-player-hq/README.md` |
+| Score what the film proved | the concept-score meta report at the end of a harness presentation, the Laplace weight `(reward+1)/(reward+punish+2)`, bank entries for routing | presentations doc section 14; `&.widgits/_shared-lib/harness/bank-work/*.behavior.pdl`; section 17.4 here (same weight, prior 50) |
+| The hosts | `#.desktop/ai_backend.pdl` (key=value hosts) and the LAN notes (debil at 10.0.0.16 by address, the Mac) | memory `reference-lan-hosts`; presentations doc 13d |
+
+### 18.3 The recipe (DATA, next to the lesson; the lesson stores no video)
+- `@.apps/<book>/tutorials.pdl` gets `VIDEO | id | lesson | lines file | face | est_seconds` rows. The recipe's STEPS are the lesson's own `STEP`/`OPEN` rows (one authority: the case is the tutorial, presentations doc 14 rule 1); there is no second shot list to drift.
+- `tutorials/<lesson>.lines.pdl` holds `LINE | step id | english | japanese` rows (the same shape as rmmc `tutorial_narration.pdl`), so editing a sentence is a data edit and a re-render, no code.
+- A **series** is an ordered `SERIES | id | title | lesson ids` row; the first series is the six office lessons ("getting around LyfeDesk"), the second is the rmmc lessons (sections 14 to 16).
+- Cache key = a hash of the lesson file + its lines file + the recipe row. A changed recipe is a different key, so an old film can never be served for new words.
+
+### 18.4 The make pipeline (stages and WHERE each runs)
+1. **Film** (render machine): play the steps in the nested Xephyr mirror of the house with relay keys only; photograph after every step; append SCORE rows for every step the harness measured (section 17.4), so the film is also a test run. A step whose measurement FAILS stops the film and says which step (a film of a broken lesson is not made).
+2. **Narrate** (render machine): Kokoro TTS per LINE, English voice, voice matched to the face, Japanese lines as subtitles (wrapped by hand every 17 characters: libass does not wrap Japanese, a lesson already learned 2026-11-29).
+3. **Assemble** (render machine): ffmpeg; the face mirrored toward the text; captions; the closing slide is the generated concept-score report (18.7).
+4. **Deliver**: the file is copied to ONE capped temp file on the user's machine (or streamed if a viewer exists), an `add` row is appended to the player's action file, and the player plays it. **Deleted when the lesson window closes** (decision below).
+
+### 18.5 Preferred machine
+A PREFERENCE (a user's choice that never changes an outcome), one row: `RENDER_HOST | debil | mac | this`, default debil, in a house settings file next to `ai_backend.pdl` (same key=value convention). If the host is unreachable the window SAYS so and offers "render here instead" (niced, behind `cpu_gate`, one heavy job at a time); it never silently falls back. A machine with no render host at all works but slowly, and the window shows the estimate before it starts.
+
+### 18.6 Progress bar
+The render job writes ONE small status file on the render machine (overwritten, never grows): `stage=<film|narrate|assemble|deliver>`, `pct=<0..100>`, `eta_s=<n>`, `msg=<one line>`. Stage weights are MEASURED on the first renders, not guessed (placeholders 40, 30, 25, 5). The lesson window polls it through one op (an ssh read, no shell string from data) every two seconds and rewrites its `state/ui.txt`; the renderer re-reads it. The right-hand column (section 17) shows `Watch` -> a text bar, the stage, the ETA and a **Cancel**; the lesson text stays readable while it renders. A cancelled or failed render leaves no partial file on the user's machine.
+
+### 18.7 Scoring and the meta report
+Every measured step appends SCORE rows (same file, same weight as 17.4). The film ends with a generated report slide per presentations doc 14 rule 3: the case and its checks, the sabotages caught, the concept weights (Laplace) of the concepts the lesson touched, where it ran, the wall time, and what is NOT covered. Until `presentation_meta_op` exists (documented there as not built) the slide is built from `tutorials concepts` and the harness verdict, and says so. Only harness-measured numbers appear.
+
+### 18.8 Build order (each step ends with a harness verdict that can fail)
+| Step | Done when |
+|---|---|
+| P0 data | `VIDEO`/`SERIES`/`LINE` rows parsed and validated by a verb (`tutorials videos`), a case with refusals (missing lines file, a step with no line, a language twice) |
+| P1 one film, by hand | lesson 1 filmed on debil from its own recipe with the existing `live-walk.sh` + `film-make.sh`, photographed, opened, played in `video-player-hq` |
+| P2 status + bar | the status file and the window bar; a case that fakes a status file and checks the bar text; a cancel test |
+| P3 deliver + cache | one capped temp file, deleted on close; a case that proves no file is left after close and after cancel |
+| P4 host preference | `RENDER_HOST` honoured, the unreachable-host message, the local fallback behind `cpu_gate` |
+| P5 series + report | the six office films, the generated report slide, the concept weights shown after |
+
+### 18.9 Open decisions (recommendation first) and risks
+1. **Storage**: delete the temp film when the window closes (recommended: nothing accumulates), or keep the last N MB on the render host keyed by the recipe hash so a second viewing is instant (the render host's disk, not the user's). Recommendation: the render host keeps the film by cache key (capped, oldest removed), the user's machine keeps nothing.
+2. **Default host**: debil (recommended, already the heavy-work host) with the Mac as the second choice.
+3. **First series**: the six office lessons (recommended: they exist and are measured) before the rmmc series.
+4. **Narrator**: one consistent narrator face and voice per SERIES (recommended for learning), the random-per-deck rotation kept for presentations (owner 2026-11-23, "just for fun"); voice always matches the face (13e).
+5. **Risks, NOT verified**: debil reachability and ssh keys from the user's machine; the freshness of the debil house mirror (a stale mirror films an old UI); TTS time on a weak machine; a Windows user's render host; whether the player plays a file that was just copied; the licence of the faces sheet. A human reviews every face and voice choice.
