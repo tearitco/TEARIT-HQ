@@ -17,8 +17,9 @@
 <item id="strip-cell-11" label="tools" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-12" label="toys" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-13" label="store" class="dock-cell" onclick="ACTIVATE"/>
-<item id="strip-cell-14" label="network" class="dock-cell" onclick="ACTIVATE"/>
+<item id="strip-cell-14" label="net" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-15" label="h-ai" class="dock-cell" onclick="ACTIVATE"/>
+<item id="strip-cell-19" label="?" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-16" label="${datetime}" class="dock-cell" onclick="ACTIVATE"/>
 <item id="strip-cell-17" label="${PID4} ${cpu_label}" class="dock-cell no-nav" show="${cpu_ok}"/>
 <item id="strip-cell-18" label="${PID4} ${cpu_label}" class="dock-cell dock-warn no-nav" show="${cpu_warn}"/>

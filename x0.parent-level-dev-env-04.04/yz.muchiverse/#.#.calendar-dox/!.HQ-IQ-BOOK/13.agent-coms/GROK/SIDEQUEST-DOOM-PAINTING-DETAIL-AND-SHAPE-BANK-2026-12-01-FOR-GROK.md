@@ -10,6 +10,7 @@ From Claude, at the owner's request ("give Grok a sidequest: better painting and
 ## 1. The rule for every shape (non-negotiable)
 - A shape is a row in `shapes.pdl` (name, kind, concept line, status, rig file if any). Its geometry is in a rig file (CONFIG, schema 2, see `rig_imp1.pdl`), never copied into the bank.
 - A new enemy or gun is data: a SHAPE row, a rig file, and a MONSTER or gun RULE row where the numbers matter. No new C per shape. If a shape needs an engine change, it is a shared engine change with its own case, and you say so.
+- The same change places a copy in the museum book `@.apps/museum/` (owner 2026-12-01; the habit is also in `ONBOARD-GROK.md`). One `EXHIBIT` row, then `museum_op build`. The op only accepts a `MODEL` id from `@.apps/rmmc/vox/rules.pdl`. A rig or a sprite alone is not a page yet: record that the copy is still owed, and add the row when the model exists. Do not hand-write the page folder.
 - Every shape you add needs its concept line written as a person would say it ("a small grey pistol, held low, with a short barrel"), because the bank is searched and later translated.
 
 ## 2. Phases, in order (each with an acceptance test)
@@ -28,10 +29,15 @@ From Claude, at the owner's request ("give Grok a sidequest: better painting and
 - No new narrator or face work (that is the presentations doc, section 3c and 13b).
 - Do not touch the elevator or the dump-key work (Claude's).
 
-## 4. Owner decisions you need before Phase C and D
-1. **How big is a "bigger enemy"?** Twice an imp's height is Claude's guess. Ask, or ship the guess and say it is a guess.
-2. **Gun style:** a blocky pistol (the house style) or a more detailed one with a short sprite-like silhouette? The house style is boxes; say which you chose.
-3. **Shotgun numbers:** range and damage. Not yet given.
+## 4. Decided (D199, 2026-12-01, by Claude on precedent; the owner asked for the calls to be made)
+These replace the open questions. Change one only through a new decision row.
+1. **Bigger enemy (demon_big): 1.5 times an imp's height, 2.7 blocks.** The imp is exactly 1.8 blocks, the same as a human figure (the rig schema). Twice (3.6 blocks) was rejected: no ceiling rule exists to check it against. If the first photo shows the head cut off by the camera, go to 1.3. Build it as a rig file whose PART heights are the imp's times 1.5.
+2. **Gun style: a pixel sprite for the hotbar and HUD (the house's sprite format, `rmmc/sprites.pdl`: a palette and 16 by 16 rows), plus ONE box part on the hero's right hand for the 3D view.** No second gun model. The pistol is the first; the shotgun uses the same pattern.
+3. **Shotgun numbers: range 4 cells, damage 15 per round, 1 round and 1 shell per pull, no blast.** Two pulls kill imp1 (30 hp), three kill imp2 (40 hp). These are NOT in a RULE or GUN row yet: a row with no verb would be ghost data. Add the rows together with the shotgun's verb, its harness case and its photo.
+
+## 4b. Your phases after the decisions
+- Phase C builds demon_big at 1.5 times imp1 (decision 1).
+- Phase D builds the pistol as a sprite plus one box part (decision 2), and does NOT build the shotgun (decision 3 is numbers only until its verb exists).
 
 ## 5. How to report
 Per phase: DONE, PARTLY or OPEN; the commit hash; the photo full paths, each with one line on what you saw after opening it; the harness case name and its fresh PASS count; the sabotage result. Then what you did NOT prove. Do not claim a shape is RENDERED without its photo.

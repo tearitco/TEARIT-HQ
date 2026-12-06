@@ -8252,6 +8252,13 @@ static int layout_dock_toolbar_row(Elem *row, int x, int y, int max_w) {
             if (cw < g_dock_status_min_px) cw = g_dock_status_min_px;
             /* WRAP (2026-11-16, owner: "the %N should be able to wrap", the clock cell already does): this status cell is last and had no width cap, so on a full bar (the + cell, a small screen) it ran past the row and lost its "N". It now takes only the room left in the row (never less than the status minimum) and its text wraps inside the cell. */
             { int room = max_w - (col_x - x); if (room >= g_dock_status_min_px && cw > room) cw = room; }
+            /* ALWAYS WRAP (2026-12-06, owner: the top bar is too long after the "?" cell; "cpu % wraps instead of being on the same line"): a two-word status label ("1234 %15") is sized to its WIDEST word, so the pid and the % stack on two lines inside the cell. A one-word label is unchanged. */
+            { const char *sp = strchr(t->label, ' ');
+              if (sp) { char w1[64]; size_t n1 = (size_t)(sp - t->label); if (n1 >= sizeof(w1)) n1 = sizeof(w1) - 1; memcpy(w1, t->label, n1); w1[n1] = 0;
+                int p1 = dock_text_px(w1), p2 = dock_text_px(sp + 1), pw = p1 > p2 ? p1 : p2;
+                int cw2 = g_dock_cell_pad_px + pw + g_dock_text_pad_px + dock_skin_slack();
+                if (cw2 < g_dock_status_min_px) cw2 = g_dock_status_min_px;
+                if (cw2 < cw) cw = cw2; } }
             t->x = col_x; t->y = y; t->w = cw; t->h = DOCK_BAR_H; t->nav_index = 0;
             css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
             col_x += cw + DOCK_CELL_GAP;
