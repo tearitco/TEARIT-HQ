@@ -1196,6 +1196,15 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "seat") && ac == 1) { Actor *a = actor(&w, av[0], 0); fprintf(OUT, "seat=%s\n", a && a->seat == 1 ? "human" : "harness"); r = 0; }   /* no SEAT row = harness */
     else if (!strcmp(v, "layer") && ac == 0) { /* read only (D225): per LAYER row `name=<n> y=<y> cells=<all> wet=<over water> dry=<over land>`, counted over every column of the heightmap; `layers=0` when there is none */
         if (!nly) printf("layers=0\n"); for (int i = 0; i < nly; i++) { int all = 0, wet = 0; for (int zz = 0; zz < hm_h; zz++) for (int xx = 0; xx < hm_w; xx++) if (layer_kind(xx, LY[i].y, zz)) { all++; if (HM[zz][xx].wl >= 0) wet++; } printf("name=%s y=%d cells=%d wet=%d dry=%d\n", LY[i].name, LY[i].y, all, wet, all - wet); } }
+    else if (!strcmp(v, "clouds") && ac == 3) { /* read only (D225): the n clumps of every LAYER nearest to column (cx, cz), nearest first, one row each `CLOUD <layer> <y> <x0> <z0> <w> <d> <dist2>`; the engine draws one clump as ONE box (the GPU scene holds 128 boxes), never one row per cell */
+        int cx = atoi(av[0]), cz = atoi(av[1]), n = atoi(av[2]); static int rx[8192], rz[8192], rl[8192], rd[8192]; int m = 0;
+        for (int i = 0; i < nly; i++) { int c = LY[i].clump > 0 ? LY[i].clump : 1;
+            for (int z0 = 0; z0 < hm_h; z0 += c) for (int x0 = 0; x0 < hm_w; x0 += c) { int hit = 0; for (int zz = z0; zz < z0 + c && zz < hm_h && !hit; zz++) for (int xx = x0; xx < x0 + c && xx < hm_w; xx++) if (layer_kind(xx, LY[i].y, zz)) { hit = 1; break; }
+                if (hit && m < 8192) { int mx = x0 + c / 2 - cx, mz = z0 + c / 2 - cz; rx[m] = x0; rz[m] = z0; rl[m] = i; rd[m] = mx * mx + mz * mz; m++; } } }
+        for (int k = 0; k < n && k < m; k++) { int b = k; for (int j = k + 1; j < m; j++) if (rd[j] < rd[b] || (rd[j] == rd[b] && (rz[j] < rz[b] || (rz[j] == rz[b] && rx[j] < rx[b])))) b = j;
+            int t; t = rx[k]; rx[k] = rx[b]; rx[b] = t; t = rz[k]; rz[k] = rz[b]; rz[b] = t; t = rl[k]; rl[k] = rl[b]; rl[b] = t; t = rd[k]; rd[k] = rd[b]; rd[b] = t;
+            int c = LY[rl[k]].clump > 0 ? LY[rl[k]].clump : 1; printf("CLOUD %s %d %d %d %d %d %d\n", LY[rl[k]].name, LY[rl[k]].y, rx[k], rz[k], c, c, rd[k]); }
+        r = 0; }
     else if (!strcmp(v, "ground") && ac == 2) { int x = atoi(av[0]), z = atoi(av[1]); if (!inb(x, 0, z)) { fprintf(stderr, "out of bounds\n"); r = 11; } else { int t = top_solid(&w, x, z), wl = t >= 0 ? water_top(&w, x, z, t + 1) : -1;
         fprintf(OUT, "top=%d kind=%s water=%d\n", t, t >= 0 ? kind_at(&w, x, t, z) : "none", wl); r = 0; } }
     else if (!strcmp(v, "flight") && ac == 12) {   /* D207, read-only harness face of the rocket physics: flight <R_m> <g0_mms2> <dt_ms> <land_mms> <orbit_alt_m> <alt_um> <vr> <vt> <pitch> <thrust_uN> <mass_g> <steps>: n steps at a CONSTANT thrust and mass, one line  alt_um=.. vr=.. vt=.. down_um=.. st=..  (0 ground, 1 flight, 2 wrecked, 3 orbit) */

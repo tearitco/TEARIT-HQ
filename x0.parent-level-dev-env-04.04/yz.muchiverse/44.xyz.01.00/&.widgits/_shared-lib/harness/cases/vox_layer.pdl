@@ -48,3 +48,24 @@ RUN | sh | -c | $T/vox_op.+x layer $T/d $T/l.txt \p sed 's/.*dry=//'
 EXPECT_OUT_IS | 0 | over water only: no cloud over dry land
 RUN | sh | -c | $T/vox_op.+x layer $T/d $T/l.txt \p sed 's/.*cells=\([0-9]*\) wet.*/\1/'
 EXPECT_OUT | 103 | over water only: the water columns that hash into a cloud clump (same seed, the same 103 as the any-layer wet count)
+
+CASE | clouds-verb-lists-the-nearest-clumps-and-respects-the-cap
+# 2026-12-07 (D225): the engine holds 128 boxes, so the projection asks for only the n nearest clumps. Hand-known: the island has 195 clumps of 6x6; for the centre column (108,78) the nearest is the clump at x0 102, z0 78 whose midpoint is (105,81): dx -3, dz 3, dist2 18.
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c
+MKDIR | d
+COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d/blocks.pdl
+COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
+COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 1
+EXPECT_OUT_IS | CLOUD cloud_sheet 36 102 78 6 6 18 | the nearest clump is the hand-computed one
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 16 \p wc -l
+EXPECT_OUT_IS | 16 | the cap n=16 gives exactly 16 rows
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 100000 \p wc -l
+EXPECT_OUT_IS | 195 | with no real cap every clump of the island is listed (195)
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 100000 \p awk '{if ($8 < p) bad++; p = $8} END {print bad + 0}'
+EXPECT_OUT_IS | 0 | NEGATIVE-no-row-is-nearer-than-the-row-before-it-(sorted-nearest-first)
+RUN | sh | -c | sed '/^LAYER/d' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 16 \p wc -l
+EXPECT_OUT_IS | 0 | CONTROL-with-the-LAYER-row-removed-there-are-zero-clump-rows
