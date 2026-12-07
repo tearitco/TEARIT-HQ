@@ -8,3 +8,6 @@ TUTORIAL | t3_see      | office | 3 Photograph and read state    | tutorials/t3_
 TUTORIAL | t4_commands | office | 4 Commands and receipts        | tutorials/t4_commands.pdl
 TUTORIAL | t5_run      | office | 5 Run a harness case           | tutorials/t5_run.pdl
 TUTORIAL | t6_write    | office | 6 Write your own case          | tutorials/t6_write.pdl
+# VIDEO | id | lesson id | lines file | face | est_seconds | out    (D219: a lesson ships a recipe; the film is made on demand; out = XO also copies it to the owner XO folder)
+VIDEO | v_t3_see | t3_see | tutorials/t3_see.lines.pdl | asa | 120 | XO
+SERIES | getting-around | Getting around LyfeDesk | t3_see
