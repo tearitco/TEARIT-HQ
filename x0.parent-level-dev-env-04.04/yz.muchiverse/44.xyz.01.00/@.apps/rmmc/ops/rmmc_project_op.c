@@ -287,8 +287,8 @@ static int fold_ledger(const char *p) {
     fclose(f); return 0;
 }
 int main(int argc, char **argv) {
-    int idle = 0, nomarker = 0, np = 0; const char *pa[8];
-    for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--idle")) idle = 1; else if (!strcmp(argv[i], "--no-marker")) nomarker = 1; else if (np < 8) pa[np++] = argv[i]; }
+    int idle = 0, nomarker = 0, np = 0, ncloud = 0; const char *pa[8], *cl_op = NULL, *cl_dir = NULL;
+    for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--idle")) idle = 1; else if (!strcmp(argv[i], "--no-marker")) nomarker = 1; else if (!strcmp(argv[i], "--clouds") && i + 3 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; ncloud = atoi(argv[i + 3]); i += 3; } else if (np < 8) pa[np++] = argv[i]; }
     if (np != 6 || strcmp(pa[0], "project")) { fprintf(stderr, "usage: rmmc_project_op project <seed_dir> <out_dir> <ledger> <pose.pdl> <terrain.heightmap> [--idle] [--no-marker]\n"); return 2; }
     const char *seed = pa[1], *out = pa[2]; int r;
     if ((r = load_pose(pa[4]))) { fprintf(stderr, "bad pose file\n"); return r; } if ((r = load_heightmap_shift(pa[5]))) { fprintf(stderr, "bad heightmap (no META shift)\n"); return r; }
@@ -308,7 +308,7 @@ int main(int argc, char **argv) {
     size_t cap = (size_t)W * Hh * 20 + cells_head_len + 64; char *cb = malloc(cap), *mb = malloc((size_t)(W + 1) * Hh + 1); if (!cb || !mb) return 5; size_t cn = 0, mn = 0;
     memcpy(cb, cells_head, cells_head_len); cn = cells_head_len;
     for (int z = 0; z < Hh; z++) { for (int xx = 0; xx < W; xx++) { if (xx) cb[cn++] = ' '; size_t k = strlen(tok[z][xx]); memcpy(cb + cn, tok[z][xx], k); cn += k; mb[mn++] = glyph[z][xx]; } cb[cn++] = '\n'; mb[mn++] = '\n'; }
-    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 64); size_t en = 0; int projected = 0, lastpat = -1;
+    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 100 * (size_t)(ncloud > 0 ? ncloud : 0) + 64); size_t en = 0; int projected = 0, lastpat = -1;
     for (char *s = seed_events; *s; ) { char *e = strchr(s, '\n'); size_t len = e ? (size_t)(e - s) : strlen(s); char ln[512]; if (len >= sizeof ln) len = sizeof ln - 1; memcpy(ln, s, len); ln[len] = 0; s += len + (e ? 1 : 0); if (!ln[0]) continue;
         int ex, ey, cr, cg, cb2, fl, dir, pat; char nm[NM] = "";
         if (sscanf(ln, "%d %d %d %d %d %31s %d %d %d", &ex, &ey, &cr, &cg, &cb2, nm, &fl, &dir, &pat) == 9 && !strncmp(nm, "rig:", 4)) {
@@ -323,6 +323,10 @@ int main(int argc, char **argv) {
     for (int i = 0; i < ndm; i++) { int st = DM[i].prog < 1 ? 1 : DM[i].prog > 3 ? 3 : DM[i].prog; en += (size_t)snprintf(ev + en, 100, "%d %d 34 26 22 crack:%d 0 2 0\n", DM[i].x, DM[i].z, st); }
     for (int i = 0; i < nde; i++) { int fr = DE[i].name[0] == 'f', fc = DE[i].name[0] == 'c'; en += (size_t)snprintf(ev + en, 100, "%d %d %d %d %d %s:%d 0 2 %d\n", DE[i].x, DE[i].z, fr ? 240 : fc ? 30 : 60, fr ? 128 : fc ? 30 : 110, fr ? 28 : fc ? 34 : 214, DE[i].name, DE[i].y - shift, DE[i].lvl); }
     if (!idle && lastact == 1 && lastdrop[0] && lastx >= 0) { int sl = slot_by_name(lastdrop), cr = 130, cg = 100, cbb = 70; if (sl) tile_avg(seed, sl, &cr, &cg, &cbb); en += (size_t)snprintf(ev + en, 100, "%d %d %d %d %d item:%s 0 2 0\n", lastx, lastz, cr, cg, cbb, lastdrop); en += (size_t)snprintf(ev + en, 100, "%d %d %d %d %d chip:6 0 2 0\n", lastx, lastz, cr, cg, cbb); }
+    if (cl_op && cl_dir && ncloud > 0) {   /* D225: the n clumps of the floating cloud layer nearest the first actor (the camera follows it), one `cloud:<w>:<d>:<h>` event each, white; vox_op clouds is read only and writes no ledger row. The engine holds 128 boxes, so n stays small */
+        int ccx = 108, ccz = 78; for (int i = 0; i < na; i++) if (A[i].has) { ccx = A[i].x; ccz = A[i].z; break; }
+        char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' clouds '%s' '%s' %d %d %d", cl_op, cl_dir, pa[3], ccx, ccz, ncloud > 64 ? 64 : ncloud); FILE *cp = popen(cmd, "r");
+        if (cp) { char cl[256]; while (fgets(cl, sizeof cl, cp)) { char nmx[NM]; int cy, cx0, cz0, cw, cd, dd; if (sscanf(cl, "CLOUD %31s %d %d %d %d %d %d", nmx, &cy, &cx0, &cz0, &cw, &cd, &dd) == 7) en += (size_t)snprintf(ev + en, 100, "%d %d 255 255 255 cloud:%d:%d:1 0 0 0\n", cx0, cz0, cw, cd); } pclose(cp); } }
     snprintf(p, sizeof p, "%s/cells.txt", out); if (write_atomic(p, cb, cn)) return 5;
     snprintf(p, sizeof p, "%s/map.txt", out); if (write_atomic(p, mb, mn)) return 5;
     snprintf(p, sizeof p, "%s/events.txt", out); if (write_atomic(p, ev, en)) return 5;
