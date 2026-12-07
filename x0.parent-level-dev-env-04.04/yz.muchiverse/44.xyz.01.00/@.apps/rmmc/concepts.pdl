@@ -31,3 +31,10 @@ CONCEPT | respawn | death | real death is final; the actor stands on its spawn p
 CONCEPT | dropped belongings | death | at death the carried items stay where the body fell (real, and Minecraft): RULE death_drop_pct percent of each stack becomes a PILE at the death cell, folded from the ledger; anyone can take it with the pickup verb within RULE pickup_reach (D222, case vox_drops; GAME CONVENTION: the pile rests on its cell, no falling and no despawn yet; not enabled in the shipped rmmc rules yet) | BUILT
 CONCEPT | sleep | metabolism | rest restores; here it advances the clock to the wake minute and sets the spawn at the bed (rmmc sleep verb); real sleep also affects hunger and repair | PARTIAL
 CONCEPT | body | - | an actor of the vox ledger (a spawned name with a position, a bag, hunger and hurt) | BUILT
+# 2026-12-07 owner: white/clear voxel clouds in the sky, above land and water especially; "ultimately the clouds will evolve to be real", so they hang on the concept bank, not on a decoration row. Each is PLAN (nothing built); the first build is a static layer of white voxels (GAME CONVENTION, labelled), then each step below replaces a convention with its process.
+CONCEPT | water vapor | gas | none yet (a number per cell: how much water is in the air) | PLAN
+CONCEPT | evaporation | process | none yet: water cells and warm land feed vapor into the air above them (why clouds start over lakes and sea) | PLAN
+CONCEPT | condensation | process | none yet: vapor above its saturation point becomes cloud droplets (the cloud forms where air is cool enough, usually high) | PLAN
+CONCEPT | cloud | weather | none yet; first cut = a static white voxel layer at one altitude, drawn by the shared 3D engine for 2D and 3D parity (see decision log, owner clouds row) | PLAN
+CONCEPT | wind | process | none yet: drifts clouds sideways, one cell per N ticks | PLAN
+CONCEPT | precipitation | process | none yet: a cloud heavy enough drops rain on the ground below (links to water and fire) | PLAN
