@@ -144,3 +144,6 @@ Rules that follow: (1) to test what the daemon does on Enter/Esc, use the physic
 
 ## 11. Engine fixes need a NEW session (2026-11-17; pitfall 33 in HOUSE_CODE_PITFALLS)
 A board session copies `ops/` when it is created and every engine respawn runs that SESSION copy, so a binary installed into `&.widgits/board-viewer/ops/+x/` does nothing for an open window. Before saying "fixed" or "regressed": `readlink /proc/<engine pid>/exe` (a path under `pieces/sessions/` is the copy), `cmp` it with the installed binary, and relaunch the board after installing. Owner standing OK: "reset it if u need always".
+
+## rmmc editor shoot (2026-12-07)
+Driving the rmmc page with `rmmc_director`: read BOOK `16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md` section 19 first. Short version: switch with `load-map rmmc`, `desk rmmc-alpha`, `play`, `desk rmmc-alpha` again; the SELECTED character (left list, click it) decides who `]` drives, so verify `MOVE | asa` rows in the ledger, never the HUD `pos`; back up both ledgers first; stop only your own pids by number.
