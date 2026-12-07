@@ -360,7 +360,7 @@ Every measured step appends SCORE rows (same file, same weight as 17.4). The fil
 | Step | Done when |
 |---|---|
 | P0 data | `VIDEO`/`SERIES`/`LINE` rows parsed and validated by a verb (`tutorials videos`), a case with refusals (missing lines file, a step with no line, a language twice) |
-| P1 one film | BUILT 2026-12-06 as `tutorial_film_op` (frames, narrate, assemble, deliver, make) and run on the Mac for lesson t3_see (28.6 s, in XO dec-6; case `tutorial_film` 25). NOT yet: played in `video-player-hq`, narrator face, report slide, a live-window film |
+| P1 one film | BUILT 2026-12-06 as `tutorial_film_op` (two films by 2026-12-07: t3_see and the Minecraft lesson l1_drive with 4 old real photos and 3 slides; end-to-end harness `tutorial_video_make`) (frames, narrate, assemble, deliver, make) and run on the Mac for lesson t3_see (28.6 s, in XO dec-6; case `tutorial_film` 25). NOT yet: played in `video-player-hq`, narrator face, report slide, a live-window film |
 | P2 status + bar | the status file and the window bar; a case that fakes a status file and checks the bar text; a cancel test |
 | P3 deliver + cache | one capped temp file, deleted on close; a case that proves no file is left after close and after cancel |
 | P4 host preference | `RENDER_HOST` honoured, the unreachable-host message, the local fallback behind `cpu_gate` |

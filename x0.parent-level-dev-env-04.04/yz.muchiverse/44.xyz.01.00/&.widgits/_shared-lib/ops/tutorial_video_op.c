@@ -67,7 +67,7 @@ static int face_ok(const char *s) {
     for (const char *p = s; p < c; p++) if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '_' || *p == '-')) return 0;
     return c[1] >= '0' && c[1] <= '3' && c[2] == ':' && c[3] >= '0' && c[3] <= '1' && !c[4];
 }
-typedef struct { char id[64], lesson[64], lines[PATH_MAX], out[PATH_MAX], face[64], row[LN]; } Vid;
+typedef struct { char id[64], lesson[64], lines[PATH_MAX], out[PATH_MAX], face[64], cmdlabel[16], row[LN]; } Vid;
 typedef struct { char id[64], ids[LN]; } Ser;
 
 static Tut tut[MAXT]; static int nt;
@@ -93,6 +93,7 @@ static int load_book(const char *house, const char *book, char *bdir, size_t bn)
             if (n < 7) { problem("VIDEO row %s has %s fields (need 7: VIDEO|id|lesson|lines|face|est_seconds|out)", n > 1 ? f[1] : "?", n < 2 ? "too few" : "too few"); snprintf(v->id, 64, "%s", n > 1 ? f[1] : "?"); v->lesson[0] = 0; continue; }
             snprintf(v->id, 64, "%s", f[1]); snprintf(v->lesson, 64, "%s", f[2]); snprintf(v->lines, PATH_MAX, "%s", f[3]); snprintf(v->out, PATH_MAX, "%s", f[6]); snprintf(v->row, LN, "%s", raw);
             snprintf(v->face, sizeof v->face, "%s", f[4]);
+            snprintf(v->cmdlabel, sizeof v->cmdlabel, "%.15s", (n >= 8 && f[7][0]) ? f[7] : "$");   /* optional 8th column: what a STEP command is called on a slide (`$` for a shell command, `key:` for a key press) */
             if (!face_ok(f[4])) problem("VIDEO %s: face must be random or Sheet:col:row (col 0-3, row 0-1), got %s", f[1], f[4]);
             int est = atoi(f[5]); if (est <= 0) problem("VIDEO %s: est_seconds is not a positive number (%s)", f[1], f[5]);
             if (!out_ok(f[6])) problem("VIDEO %s: out must be -, XO or an absolute folder without .., got %s", f[1], f[6]);

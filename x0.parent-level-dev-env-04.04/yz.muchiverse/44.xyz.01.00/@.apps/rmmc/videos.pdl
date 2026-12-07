@@ -1,6 +1,6 @@
 # videos.pdl - the VIDEO recipe of the rmmc (Minecraft) book (D219 / D223). Read ONLY by tutorial_video_op / tutorial_film_op, NOT by the top "?" menu: that menu keeps showing the office lessons in this book (a tutorials.pdl here would replace them with one row).
 # TUTORIAL | id | page | label | lesson file
 TUTORIAL | l1_drive | * | 1 Drive Asa | tutorials/l1_drive.pdl
-# VIDEO | id | lesson id | lines file | face | est_seconds | out   (D219: the lesson ships a recipe; the film is made on demand; out = XO copies it to the owner XO folder)
-VIDEO | v_l1_drive | l1_drive | tutorials/l1_drive.lines.pdl | random | 90 | XO
+# VIDEO | id | lesson id | lines file | face | est_seconds | out | command label (optional, default $; key: for key presses)   (D219: the lesson ships a recipe; the film is made on demand; out = XO copies it to the owner XO folder)
+VIDEO | v_l1_drive | l1_drive | tutorials/l1_drive.lines.pdl | random | 90 | XO | key:
 SERIES | minecraft | Minecraft: drive Asa | l1_drive

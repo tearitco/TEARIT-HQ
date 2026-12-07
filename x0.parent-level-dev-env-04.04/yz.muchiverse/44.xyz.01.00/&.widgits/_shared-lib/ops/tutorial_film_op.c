@@ -1,7 +1,7 @@
 /* tutorial_film_op.c - P1 of the tutorial video pipeline (D223, design: TUTORIAL-HARNESS-... section 18). A film is DERIVED from a lesson's own steps and its lines file; this op has
  * one verb per stage so a harness case, an FSM node or an AI tool call can run any stage alone. It reuses the data readers of tutorial_video_op.c (text-included, one authority).
  *
- *   tutorial_film_op <house> frames  <book> <video-id> <outdir> [--shots <dir>]   one captioned PNG per STEP + script.tsv + job.json. Slides are drawn from the lesson text;
+ *   tutorial_film_op <house> frames  <book> <video-id> <outdir> [--shots <dir> [--fallback slides]]   one captioned PNG per STEP + script.tsv + job.json. Slides are drawn from the lesson text;
  *                                                                                 with --shots the real window photos <dir>/<step>.png are used instead. Captions are burned in
  *                                                                                 here (this machine has drawtext), so the render host needs no text filters.
  *   tutorial_film_op <house> narrate <book> <video-id> <outdir> --host <user@host>   English voice (Kokoro, on the render host) -> outdir/parts/NNNN.wav
@@ -111,7 +111,7 @@ static void cjk_font(char *out, size_t n) {
     if (!path_ok(out)) snprintf(out, n, "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
 }
 
-static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots) {
+static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots, int fallback) {
     if (!path_ok(od) || (shots && !path_ok(shots))) { fprintf(stderr, "tutorial_film_op: unsafe folder name\n"); return 2; }
     int rc = do_check(bdir); if (rc) return 4;
     rc = load_steps(bdir, v); if (rc) return rc;
@@ -145,13 +145,20 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots)
         snprintf(tp, sizeof tp, "%s/txt/%s_l.txt", od, nn); write_text(tp, buf);
         snprintf(flt + strlen(flt), sizeof flt - strlen(flt), "drawtext=fontfile=%s:textfile=%s:fontsize=24:fontcolor=0x9a9ab8:x=w-text_w-40:y=24", DJ, tp);
         char hp[PATH_MAX * 2], xp[PATH_MAX * 2], cp[PATH_MAX * 2], jpth[PATH_MAX * 2];
-        if (!shots) {
+        /* a step is a real PHOTO when <shots>/<step>.png exists; with fallback (--fallback slides) a step with no photo becomes a lesson SLIDE, without it the missing photo is an error (exit 3): never silent */
+        char shot[PATH_MAX * 2]; int photo = 0;
+        if (shots) {
+            snprintf(shot, sizeof shot, "%s/%.15s.png", shots, s->n); photo = !access(shot, R_OK);
+            if (!photo && !fallback) { fprintf(stderr, "tutorial_film_op: missing photo %s\n", shot); return 3; }
+        }
+        printf("step %s: %s\n", s->n, photo ? "photo" : "slide");
+        if (!photo) {
             snprintf(hp, sizeof hp, "%s/txt/%s_h.txt", od, nn); wrap(s->head, 34, w, sizeof w); write_text(hp, w);
             snprintf(xp, sizeof xp, "%s/txt/%s_t.txt", od, nn); wrap(s->text, 50, w, sizeof w); write_text(xp, w);
             snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=46:fontcolor=white:x=60:y=70", DB, hp);
             snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=30:fontcolor=0xe8e8f0:line_spacing=10:x=60:y=170", DJ, xp);
             if (s->cmd[0]) {
-                snprintf(buf, sizeof buf, "$ %s", s->cmd); wrap(buf, 74, w, sizeof w);
+                snprintf(buf, sizeof buf, "%s %s", v->cmdlabel, s->cmd); wrap(buf, 74, w, sizeof w);
                 snprintf(cp, sizeof cp, "%s/txt/%s_c.txt", od, nn); write_text(cp, w);
                 snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=24:fontcolor=0xffd866:line_spacing=6:x=60:y=430", DM, cp);
             }
@@ -160,9 +167,8 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots)
         snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=34:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=12:line_spacing=6:x=(w-text_w)/2:y=h-text_h-36", cjk, jpth);
         snprintf(png, sizeof png, "%s/png/%s.png", od, nn);
         int r;
-        if (shots) {
-            char shot[PATH_MAX * 2], vf[30000]; snprintf(shot, sizeof shot, "%s/%.15s.png", shots, s->n);
-            if (access(shot, R_OK)) { fprintf(stderr, "tutorial_film_op: missing photo %s\n", shot); return 3; }
+        if (photo) {
+            char vf[30000];
             snprintf(vf, sizeof vf, "scale=1280:620:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:0:0x101018,%s", flt);
             char fg[30500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1050:70", vf);
             char *av[] = {"ffmpeg", "-v", "error", "-y", "-i", shot, "-i", facepng, "-filter_complex", fg, "-frames:v", "1", png, NULL}; r = run(av);
@@ -249,10 +255,10 @@ static int v_deliver(Vid *v, const char *od, const char *out, const char *date) 
 int main(int argc, char **argv) {
     if (argc < 6) { fprintf(stderr, "usage: tutorial_film_op <house> frames|narrate|assemble|deliver|make <book> <video-id> <outdir> [--shots d] [--host H] [--out d] [--date d]\n"); return 2; }
     const char *house = argv[1], *verb = argv[2], *book = argv[3], *vidid = argv[4], *od = argv[5];
-    const char *shots = NULL, *host = NULL, *out = NULL, *date = NULL;
+    const char *shots = NULL, *host = NULL, *out = NULL, *date = NULL; int fallback = 0;
     for (int i = 6; i < argc; i += 2) {
         if (i + 1 >= argc) { fprintf(stderr, "tutorial_film_op: option %s needs a value\n", argv[i]); return 2; }
-        if (!strcmp(argv[i], "--shots")) shots = argv[i + 1]; else if (!strcmp(argv[i], "--host")) host = argv[i + 1];
+        if (!strcmp(argv[i], "--shots")) shots = argv[i + 1]; else if (!strcmp(argv[i], "--fallback")) { if (strcmp(argv[i + 1], "slides")) { fprintf(stderr, "tutorial_film_op: --fallback wants slides\n"); return 2; } fallback = 1; } else if (!strcmp(argv[i], "--host")) host = argv[i + 1];
         else if (!strcmp(argv[i], "--out")) out = argv[i + 1]; else if (!strcmp(argv[i], "--date")) date = argv[i + 1];
         else { fprintf(stderr, "tutorial_film_op: unknown option %s\n", argv[i]); return 2; }
     }
@@ -260,13 +266,13 @@ int main(int argc, char **argv) {
     g_house = house;
     char bdir[PATH_MAX * 2]; int rc = load_book(house, book, bdir, sizeof bdir); if (rc) return rc;
     Vid *v = find_vid(vidid); if (!v) { fprintf(stderr, "tutorial_film_op: no VIDEO row %s\n", vidid); return 4; }
-    if (!strcmp(verb, "frames")) return v_frames(bdir, v, od, shots);
+    if (!strcmp(verb, "frames")) return v_frames(bdir, v, od, shots, fallback);
     if (!strcmp(verb, "narrate")) return host ? v_narrate(od, host) : 2;
     if (!strcmp(verb, "assemble")) return v_assemble(od);
     if (!strcmp(verb, "deliver")) return v_deliver(v, od, out, date);
     if (!strcmp(verb, "make")) {
         if (!host) return 2;
-        if ((rc = v_frames(bdir, v, od, shots))) return rc;
+        if ((rc = v_frames(bdir, v, od, shots, fallback))) return rc;
         if ((rc = v_narrate(od, host))) return rc;
         if ((rc = v_assemble(od))) return rc;
         return v_deliver(v, od, out, date);

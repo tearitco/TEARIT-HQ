@@ -1,0 +1,43 @@
+# tutorial_video_make (2026-12-07, D223): the END-TO-END tutorial video harness: it runs `tutorial_film_op make` for real recipes (frames on this machine, English narration with the voice matched to the face on the render host, assemble, deliver)
+# and checks the finished files. It touches the NETWORK (ssh to the render host and the Kokoro run there), so the host is never in this file: the caller names it, e.g.
+#   TUTORIAL_RENDER_HOST=lfs.master@10.0.0.144 harness_case_op cases/tutorial_video_make.pdl     (unset = the case is SKIPPED, and says so)
+# Output goes to a scratch folder ($T), never to the owner's XO folder. Each film takes about 40 s on the Mac. Hand-known: t3_see has 5 steps, l1_drive 7; a film is longer than the sum of its audio by 0.7 s per step.
+RESULTS | ../results/tutorial_video_make.txt
+ENV | LC_ALL | C
+NEEDENV | TUTORIAL_RENDER_HOST
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tfo.+x | $HOUSE/&.widgits/_shared-lib/ops/tutorial_film_op.c
+EXPECT_EXIT | 0 | the-film-op-builds-from-source-with-no-warning
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tutorial_video_op.+x | $HOUSE | check | pre-design
+EXPECT_OUT_IS | ok videos=1 series=1 steps=5 | the-office-recipe-is-valid
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tutorial_video_op.+x | $HOUSE | check | rmmc
+EXPECT_OUT_IS | ok videos=1 series=1 steps=7 | the-rmmc-recipe-is-valid
+
+CASE | make-the-office-lesson-film
+RUN | $T/tfo.+x | $HOUSE | make | pre-design | v_t3_see | $T/film1 | --host | $TUTORIAL_RENDER_HOST | --out | $T/out
+EXPECT_EXIT | 0 | the-whole-pipeline-runs-frames-narrate-assemble-deliver
+RUN | cmp | -s | $T/film1/film.mp4 | $T/out/0.v_t3_see.mp4
+EXPECT_EXIT | 0 | the-delivered-copy-is-byte-identical-to-the-render
+RUN | ffprobe | -v | error | -show_entries | stream=codec_name | -of | csv=p=0 | $T/out/0.v_t3_see.mp4
+EXPECT_OUT | h264 | the-film-has-a-h264-video-stream
+EXPECT_OUT | aac | and-an-aac-audio-stream
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/out/0.v_t3_see.mp4 \p awk '{print ($1>15 && $1<90)}'
+EXPECT_OUT_IS | 1 | the-film-is-between-15-and-90-seconds-5-steps
+RUN | sh | -c | ffmpeg -hide_banner -i $T/out/0.v_t3_see.mp3 -af volumedetect -f null - 2>&1 \p grep max_volume \p sed 's/.*max_volume: \(-*[0-9.]*\) dB/\1/' \p awk '{print ($1>-40)}'
+EXPECT_OUT_IS | 1 | the-audio-is-not-silent-peak-above-minus-40-dB
+RUN | grep | -cE | ^face sheet=(Monster\pEvil) col=[0-3] row=[01]$ | $T/film1/face.txt
+EXPECT_OUT_IS | 1 | the-film-has-a-narrator-face-from-the-Monster-or-Evil-sheet
+RUN | grep | -c | voice= | $T/film1/voice.txt
+EXPECT_OUT_IS | 1 | and-a-voice-chosen-for-that-face
+RUN | $T/tfo.+x | $HOUSE | deliver | pre-design | v_t3_see | $T/film1 | --out | $T/out
+EXPECT_EXIT | 5 | delivering-again-never-overwrites
+
+CASE | make-the-rmmc-lesson-film
+RUN | $T/tfo.+x | $HOUSE | make | rmmc | v_l1_drive | $T/film2 | --host | $TUTORIAL_RENDER_HOST | --out | $T/out
+EXPECT_EXIT | 0 | the-minecraft-lesson-runs-through-the-same-pipeline
+RUN | sh | -c | ls $T/film2/png \p wc -l
+EXPECT_OUT_IS | 7 | HAND-seven-frames-for-seven-steps
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/out/0.v_l1_drive.mp4 \p awk '{print ($1>15 && $1<120)}'
+EXPECT_OUT_IS | 1 | the-film-is-between-15-and-120-seconds

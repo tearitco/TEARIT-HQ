@@ -152,3 +152,27 @@ RUN | cp | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl | $T/hv2/&.widgits/_s
 RUN | $T/m2.+x | $T/hv2 | frames | pre-design | v_t3_see | $T/fm2
 RUN | grep | -c | "voice":"bf_emma" | $T/fm2/job.json
 EXPECT_OUT_IS | 0 | SABOTAGE-caught-the-mutant-gives-a-woman-the-default-voice-while-the-real-op-gave-bf_emma-above
+
+CASE | photo-fallback-and-key-label
+RUN | mkdir | -p | $T/h/@.apps/rmmc
+RUN | cp | $HOUSE/@.apps/rmmc/videos.pdl | $T/h/@.apps/rmmc/videos.pdl
+RUN | cp | -r | $HOUSE/@.apps/rmmc/tutorials | $T/h/@.apps/rmmc/tutorials
+RUN | mkdir | -p | $T/ph2
+RUN | cp | $T/f/png/0002.png | $T/ph2/2.png
+RUN | cp | $T/f/png/0003.png | $T/ph2/3.png
+RUN | $T/tfo.+x | $T/h | frames | rmmc | v_l1_drive | $T/fm1 | --shots | $T/ph2 | --fallback | slides
+EXPECT_EXIT | 0 | with-fallback-a-lesson-with-2-photos-of-7-steps-still-makes-all-frames
+EXPECT_OUT | step 1: slide | HAND-no-photo-1-so-a-slide
+EXPECT_OUT | step 2: photo | HAND-photo-2-exists-so-a-photo
+EXPECT_OUT | step 3: photo | HAND-photo-3-exists-so-a-photo
+EXPECT_OUT | step 7: slide | HAND-no-photo-7-so-a-slide
+RUN | sh | -c | ls $T/fm1/png \p wc -l
+EXPECT_OUT_IS | 7 | seven-frames-for-seven-steps
+RUN | $T/tfo.+x | $T/h | frames | rmmc | v_l1_drive | $T/fm2 | --shots | $T/ph2
+EXPECT_EXIT | 3 | WITHOUT-the-fallback-a-missing-photo-is-an-error-exit-3-never-silent
+RUN | $T/tfo.+x | $T/h | frames | rmmc | v_l1_drive | $T/fm3 | --shots | $T/ph2 | --fallback | nothing
+EXPECT_EXIT | 2 | an-unknown-fallback-word-is-refused
+RUN | head | -c | 5 | $T/fm1/txt/0001_c.txt
+EXPECT_OUT | key: | the-rmmc-recipe-labels-a-key-press-as-key-not-as-a-shell-prompt
+RUN | head | -c | 2 | $T/f/txt/0001_c.txt
+EXPECT_OUT | $ | CONTROL-the-office-recipe-keeps-the-dollar-prompt-for-shell-commands
