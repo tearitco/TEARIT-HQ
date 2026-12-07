@@ -22,11 +22,11 @@ EXPECT_OUT | 20 | the rules hold 20 recipes in all (14 old and the 6 new)
 RUN | grep | -c | ^CONCEPT | $T/concepts.pdl
 EXPECT_OUT | 30 | the concept bank has 30 concepts (HAND: 18 + 12 physiology rows, D220, 2026-12-06)
 RUN | grep | -c | -F | \p BUILT | $T/concepts.pdl
-EXPECT_OUT | 18 | eighteen concepts are BUILT (HAND: 9 + 9 physiology rows)
+EXPECT_OUT | 19 | nineteen concepts are BUILT (HAND: 9 + 9 physiology rows + dropped belongings, PLAN to BUILT by D222 slice H2)
 RUN | grep | -c | -F | \p PARTIAL | $T/concepts.pdl
 EXPECT_OUT | 8 | eight are PARTIAL (HAND: 6 + digestion + sleep; the old pin of 5 was already stale at HEAD, which had 6)
 RUN | grep | -c | -F | \p PLAN | $T/concepts.pdl
-EXPECT_OUT | 4 | four are PLAN (HAND: round wheel, steel, bias, dropped belongings; HEAD had only 3 so the old pin was stale, the new D220 PLAN row makes it 4)
+EXPECT_OUT | 3 | three are PLAN (HAND: round wheel, steel, bias; dropped belongings became BUILT in D222)
 RUN | grep | -c | -F | veh_wheel_r_car | $T/veh/rules.pdl
 EXPECT_OUT | 1 | the wheel radius of car is set
 RUN | grep | -c | -F | veh_wheel_r_moto | $T/veh/rules.pdl

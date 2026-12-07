@@ -28,6 +28,6 @@ CONCEPT | injury | body | tissue damage: HURT rows (source), hurt folded per act
 CONCEPT | tissue repair | metabolism | a nourished body heals: hurt falls by 1 every RULE regen_turns turns while hunger is at most RULE regen_hunger_max (needs nourishment), case vox_health | BUILT
 CONCEPT | death | injury | loss of vital function when capacity reaches 0: counted by the fold (deaths, last_death_turn), no stored row | BUILT
 CONCEPT | respawn | death | real death is final; the actor stands on its spawn point with full capacity (GAME CONVENTION: Minecraft respawn, owner 2026-12-06) | BUILT
-CONCEPT | dropped belongings | death | at death the carried items stay where the body fell (real, and Minecraft): slice H2 | PLAN
+CONCEPT | dropped belongings | death | at death the carried items stay where the body fell (real, and Minecraft): RULE death_drop_pct percent of each stack becomes a PILE at the death cell, folded from the ledger; anyone can take it with the pickup verb within RULE pickup_reach (D222, case vox_drops; GAME CONVENTION: the pile rests on its cell, no falling and no despawn yet; not enabled in the shipped rmmc rules yet) | BUILT
 CONCEPT | sleep | metabolism | rest restores; here it advances the clock to the wake minute and sets the spawn at the bed (rmmc sleep verb); real sleep also affects hunger and repair | PARTIAL
 CONCEPT | body | - | an actor of the vox ledger (a spawned name with a position, a bag, hunger and hurt) | BUILT
