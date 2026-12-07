@@ -10,6 +10,7 @@ BLOCK | snow_side  | 2 | shovel | 0 | dirt    | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | wood_side  | 4 | axe    | 0 | wood_side | 1 | 1 | 1 | 0 | 0 | 1
 BLOCK | wood_top   | 4 | axe    | 0 | wood_side | 1 | 1 | 1 | 0 | 0 | 1
 BLOCK | leaves     | 1 | shears | 0 | leaves  | 1 | 1 | 0 | 0 | 0 | 1
+BLOCK | cloud      | 0 | - | 0 | -       | 0 | 0 | 0 | 0 | 0 | 0
 BLOCK | gravel     | 2 | shovel | 0 | gravel  | 1 | 1 | 1 | 0 | 1 | 0
 BLOCK | water      | 0 | -      | 0 | -       | 0 | 0 | 0 | 0 | 0 | 0
 # new blocks (2026-11-25): sandstone is the side of the sand terraces (a distinct tile), planks are the hotbar/crafted wood, craft_table is the crafting table (single tile, all faces)
@@ -28,3 +29,6 @@ BLOCK | roof        | 3 | pick   | 0 | roof    | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | stair       | 3 | pick   | 0 | stair   | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | glass       | 1 | -      | 0 | -       | 0 | 1 | 0 | 0 | 0 | 0
 BLOCK | door_closed | 2 | axe    | 0 | planks  | 1 | 1 | 1 | 0 | 0 | 1
+
+# LAYER | name | kind | y | pct | seed | clump | over   (D225 SPAWN-LAYER, vox_op.c layer_kind; a CONFIG row of the seed, no ledger rows). GAME CONVENTION (a static white layer; the concept chain water vapor > condensation in concepts.pdl replaces it): clumps of 6x6 columns, 22 percent of them cloud, at y 36, over land and water alike (over = any | land | water).
+LAYER | cloud_sheet | cloud | 36 | 22 | 20261207 | 6 | any
