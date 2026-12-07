@@ -83,6 +83,26 @@ static int load_steps(const char *bdir, const Vid *v) {
     fclose(fp); return nst ? 0 : 4;
 }
 
+/* THE VOICE FOLLOWS THE FACE (owner rule, presentations doc 13e): the voice, language and effect of a face come from the data file _shared-lib/tutorial_faces.pdl; a face with no row is refused */
+static const char *g_house;
+static int face_voice(const char *sheet, int col, int row, char *voice, char *lang, char *effect, char *kind) {
+    char p[PATH_MAX * 2]; snprintf(p, sizeof p, "%s/&.widgits/_shared-lib/tutorial_faces.pdl", g_house);
+    FILE *fp = fopen(p, "r"); if (!fp) { fprintf(stderr, "tutorial_film_op: cannot read %s\n", p); return 3; }
+    static char ln[LN]; char *f[NF]; int found = 0;
+    while (!found && fgets(ln, sizeof ln, fp)) {
+        if (ln[0] == 35) continue;
+        int n = split(ln, f);
+        if (strcmp(f[0], "FACE") || n < 8) continue;
+        if (!strcmp(f[1], sheet) && atoi(f[2]) == col && atoi(f[3]) == row) {
+            snprintf(kind, 16, "%s", f[4]); snprintf(voice, 32, "%s", f[5]); snprintf(lang, 16, "%s", f[6]); snprintf(effect, 16, "%s", f[7]); found = 1;
+        }
+    }
+    fclose(fp);
+    if (!found) { fprintf(stderr, "tutorial_film_op: no voice for face %s %d %d in tutorial_faces.pdl (add a FACE row; no default voice is ever used)\n", sheet, col, row); return 4; }
+    if (!word_ok(voice) || !word_ok(lang) || (strcmp(effect, "-") && strcmp(effect, "deep"))) { fprintf(stderr, "tutorial_film_op: bad voice row for %s %d %d\n", sheet, col, row); return 4; }
+    return 0;
+}
+
 static Vid *find_vid(const char *id) { for (int i = 0; i < nv; i++) if (!strcmp(vid[i].id, id) && vid[i].lesson[0]) return &vid[i]; return NULL; }
 
 static void cjk_font(char *out, size_t n) {
@@ -111,6 +131,9 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots)
     snprintf(fvf, sizeof fvf, "crop=144:144:%d:%d,hflip,scale=192:192:flags=neighbor", 144 * fcol, 144 * frow);
     char *fav[] = {"ffmpeg", "-v", "error", "-y", "-i", fsheet, "-vf", fvf, "-frames:v", "1", facepng, NULL}; if (run(fav)) { fprintf(stderr, "tutorial_film_op: could not cut the face\n"); return 6; }
     { char fl[200]; snprintf(fl, sizeof fl, "face sheet=%s col=%d row=%d", sheet, fcol, frow); write_text(facetxt, fl); printf("%s\n", fl); }
+    char vname[32], vlang[16], veff[16], vkind[16];
+    if ((rc = face_voice(sheet, fcol, frow, vname, vlang, veff, vkind))) return rc;
+    { char vp[PATH_MAX * 2], vl[200]; snprintf(vp, sizeof vp, "%s/voice.txt", od); snprintf(vl, sizeof vl, "kind=%s voice=%s lang=%s effect=%s", vkind, vname, vlang, veff); write_text(vp, vl); printf("%s\n", vl); }
     char sp[PATH_MAX * 2], jp[PATH_MAX * 2]; snprintf(sp, sizeof sp, "%s/script.tsv", od); snprintf(jp, sizeof jp, "%s/job.json", od);
     FILE *sf = fopen(sp, "w"), *jf = fopen(jp, "w"); if (!sf || !jf) return 6;
     fprintf(jf, "{\"pause_ms\":450,\"lines\":[");
@@ -118,7 +141,7 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots)
     for (int i = 0; i < nst; i++) {
         Step *s = &st[i]; char nn[16]; snprintf(nn, sizeof nn, "%04d", i + 1);
         char tp[PATH_MAX * 2], png[PATH_MAX * 2], buf[2048], w[2400], flt[24000]; flt[0] = 0;
-        snprintf(buf, sizeof buf, "step %s of %d", s->n, nst);
+        snprintf(buf, sizeof buf, "step %.15s of %d", s->n, nst);
         snprintf(tp, sizeof tp, "%s/txt/%s_l.txt", od, nn); write_text(tp, buf);
         snprintf(flt + strlen(flt), sizeof flt - strlen(flt), "drawtext=fontfile=%s:textfile=%s:fontsize=24:fontcolor=0x9a9ab8:x=w-text_w-40:y=24", DJ, tp);
         char hp[PATH_MAX * 2], xp[PATH_MAX * 2], cp[PATH_MAX * 2], jpth[PATH_MAX * 2];
@@ -138,7 +161,7 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots)
         snprintf(png, sizeof png, "%s/png/%s.png", od, nn);
         int r;
         if (shots) {
-            char shot[PATH_MAX * 2], vf[30000]; snprintf(shot, sizeof shot, "%s/%s.png", shots, s->n);
+            char shot[PATH_MAX * 2], vf[30000]; snprintf(shot, sizeof shot, "%s/%.15s.png", shots, s->n);
             if (access(shot, R_OK)) { fprintf(stderr, "tutorial_film_op: missing photo %s\n", shot); return 3; }
             snprintf(vf, sizeof vf, "scale=1280:620:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:0:0x101018,%s", flt);
             char fg[30500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1050:70", vf);
@@ -150,7 +173,7 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots)
         if (r) { fprintf(stderr, "tutorial_film_op: ffmpeg failed on step %s (exit %d)\n", s->n, r); return 6; }
         char en[1024]; jclean(s->en, en, sizeof en);
         fprintf(sf, "%s\t%s\t%s\t%s\n", s->n, png, s->en, s->ja);
-        fprintf(jf, "%s{\"voice\":\"af_heart\",\"lang\":\"en-us\",\"pieces\":[\"%s\"]}", i ? "," : "", en);
+        fprintf(jf, "%s{\"voice\":\"%s\",\"lang\":\"%s\",\"pieces\":[\"%s\"]}", i ? "," : "", vname, vlang, en);
     }
     fprintf(jf, "]}\n"); fclose(sf); fclose(jf);
     printf("frames=%d dir=%s\n", nst, od); return 0;
@@ -182,6 +205,8 @@ static int v_assemble(const char *od) {
     if (!path_ok(od)) return 2;
     char sp[PATH_MAX * 2]; snprintf(sp, sizeof sp, "%s/script.tsv", od); FILE *f = fopen(sp, "r"); if (!f) { fprintf(stderr, "tutorial_film_op: no script.tsv\n"); return 3; }
     int n = 0; static char ln[LN]; while (fgets(ln, sizeof ln, f)) n++; fclose(f);
+    const char *af = "apad";   /* a monster face has the odd (deep) voice: pitch down about a fifth, speed restored (tutorial_faces.pdl, effect deep) */
+    { char vp[PATH_MAX * 2], vl[200]; snprintf(vp, sizeof vp, "%s/voice.txt", od); FILE *vf = fopen(vp, "r"); if (vf) { if (fgets(vl, sizeof vl, vf) && strstr(vl, "effect=deep")) af = "asetrate=19200,aresample=24000,atempo=1.25,apad"; fclose(vf); } }
     char d[PATH_MAX * 2], lp[PATH_MAX * 2]; snprintf(d, sizeof d, "%s/clips", od); char *mk[] = {"mkdir", "-p", d, NULL}; if (run(mk)) return 6;
     snprintf(lp, sizeof lp, "%s/list.txt", od); FILE *lf = fopen(lp, "w"); if (!lf) return 6;
     for (int i = 1; i <= n; i++) {
@@ -190,7 +215,7 @@ static int v_assemble(const char *od) {
         if (access(wav, R_OK) || access(png, R_OK)) { fprintf(stderr, "tutorial_film_op: missing %s or %s\n", png, wav); fclose(lf); return 3; }
         double sec = wav_seconds(wav); if (sec <= 0) { fprintf(stderr, "tutorial_film_op: unreadable audio %s\n", wav); fclose(lf); return 6; }
         snprintf(hold, sizeof hold, "%.2f", sec + 0.7);
-        char *av[] = {"nice", "-n", "15", "ffmpeg", "-v", "error", "-y", "-threads", "2", "-loop", "1", "-framerate", "30", "-t", hold, "-i", png, "-i", wav, "-af", "apad",
+        char *av[] = {"nice", "-n", "15", "ffmpeg", "-v", "error", "-y", "-threads", "2", "-loop", "1", "-framerate", "30", "-t", hold, "-i", png, "-i", wav, "-af", (char *)af,
                       "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "44100", "-t", hold, clip, NULL};
         if (run(av)) { fprintf(stderr, "tutorial_film_op: clip %d failed\n", i); fclose(lf); return 6; }
         fprintf(lf, "file '%s'\n", clip);
@@ -232,6 +257,7 @@ int main(int argc, char **argv) {
         else { fprintf(stderr, "tutorial_film_op: unknown option %s\n", argv[i]); return 2; }
     }
     if (!word_ok(book) || !word_ok(vidid)) { fprintf(stderr, "tutorial_film_op: unsafe name\n"); return 2; }
+    g_house = house;
     char bdir[PATH_MAX * 2]; int rc = load_book(house, book, bdir, sizeof bdir); if (rc) return rc;
     Vid *v = find_vid(vidid); if (!v) { fprintf(stderr, "tutorial_film_op: no VIDEO row %s\n", vidid); return 4; }
     if (!strcmp(verb, "frames")) return v_frames(bdir, v, od, shots);

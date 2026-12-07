@@ -11,6 +11,8 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tfo.+x | $HOU
 EXPECT_EXIT | 0 | the-film-op-builds-from-source-with-no-warning
 RUN | mkdir | -p | $T/h/@.apps
 COPYDIR | @.apps/pre-design | h/@.apps/pre-design
+RUN | mkdir | -p | $T/h/&.widgits/_shared-lib
+RUN | cp | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl | $T/h/&.widgits/_shared-lib/tutorial_faces.pdl
 
 CASE | frames
 RUN | $T/tfo.+x | $T/h | frames | pre-design | v_t3_see | $T/f
@@ -102,3 +104,51 @@ RUN | $T/tfo.+x | $T/hfa | frames | pre-design | v_t3_see | $T/ffc
 EXPECT_EXIT | 4 | a-face-that-is-not-random-or-Sheet:col:row-is-refused-the-old-asa-value
 RUN | test | -e | $T/ffc/png
 EXPECT_EXIT | 1 | and-makes-no-frames
+
+CASE | the-voice-follows-the-face
+RUN | cp | -r | $T/h | $T/hv1
+RUN | sed | -i | s/\p random \p 120/\p Evil:2:1 \p 120/ | $T/hv1/@.apps/pre-design/tutorials.pdl
+RUN | mkdir | -p | $T/hv1/&.widgits/_shared-lib
+RUN | cp | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl | $T/hv1/&.widgits/_shared-lib/tutorial_faces.pdl
+RUN | $T/tfo.+x | $T/hv1 | frames | pre-design | v_t3_see | $T/fv1
+EXPECT_OUT | kind=female voice=bf_emma lang=en-gb effect=- | HAND-the-red-haired-woman-gets-the-female-voice
+RUN | grep | -c | "voice":"bf_emma" | $T/fv1/job.json
+EXPECT_OUT_IS | 1 | the-narration-job-carries-that-voice
+RUN | sed | -i | s/Evil:2:1/Evil:0:0/ | $T/hv1/@.apps/pre-design/tutorials.pdl
+RUN | $T/tfo.+x | $T/hv1 | frames | pre-design | v_t3_see | $T/fv2
+EXPECT_OUT | kind=male voice=bm_george lang=en-gb effect=- | HAND-the-blond-man-gets-a-male-voice
+RUN | sed | -i | s/Evil:0:0/Monster:3:1/ | $T/hv1/@.apps/pre-design/tutorials.pdl
+RUN | $T/tfo.+x | $T/hv1 | frames | pre-design | v_t3_see | $T/fv3
+EXPECT_OUT | kind=monster voice=bm_george lang=en-gb effect=deep | HAND-the-red-demon-gets-the-odd-deep-voice
+RUN | sed | -i | s/Monster:3:1/Actor1:1:0/ | $T/hv1/@.apps/pre-design/tutorials.pdl
+RUN | $T/tfo.+x | $T/hv1 | frames | pre-design | v_t3_see | $T/fv4
+EXPECT_EXIT | 4 | a-face-with-no-voice-row-is-REFUSED-never-a-default-voice
+RUN | grep | -c | ^FACE | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl
+EXPECT_OUT_IS | 16 | HAND-all-16-cells-of-the-Monster-and-Evil-sheets-have-a-row
+RUN | grep | -c | ^FACE.*female | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl
+EXPECT_OUT_IS | 1 | one-female-face-in-the-two-sheets-as-read-by-eye
+RUN | mkdir | -p | $T/fa/parts
+RUN | sh | -c | for i in 1 2 3 4 5; do ffmpeg -v error -y -f lavfi -i sine=frequency=300:duration=1 -ar 24000 $T/fa/parts/000$i.wav; cp $T/fv3/png/000$i.png $T/fa/png-$i.png; done
+RUN | cp | -r | $T/fv3/png | $T/fa/png
+RUN | cp | $T/fv3/script.tsv | $T/fa/script.tsv
+RUN | cp | $T/fv3/voice.txt | $T/fa/voice.txt
+RUN | $T/tfo.+x | $T/h | assemble | pre-design | v_t3_see | $T/fa
+EXPECT_EXIT | 0 | a-deep-voice-film-assembles
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/fa/film.mp4 \p awk '{print ($1>8.2 && $1<8.8)}'
+EXPECT_OUT_IS | 1 | the-deep-effect-keeps-the-timing-5-x-1.7-s
+
+CASE | sabotage-voice-lookup-ignored
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/tutorial_film_op.c | $T/m2.c
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/tutorial_video_op.c | $T/tutorial_video_op.c
+RUN | sed | -i | s/vname, vlang, en);/"af_heart", "en-us", en);/ | $T/m2.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/tutorial_film_op.c | $T/m2.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m2.+x | $T/m2.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | cp | -r | $T/h | $T/hv2
+RUN | sed | -i | s/\p random \p 120/\p Evil:2:1 \p 120/ | $T/hv2/@.apps/pre-design/tutorials.pdl
+RUN | mkdir | -p | $T/hv2/&.widgits/_shared-lib
+RUN | cp | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl | $T/hv2/&.widgits/_shared-lib/tutorial_faces.pdl
+RUN | $T/m2.+x | $T/hv2 | frames | pre-design | v_t3_see | $T/fm2
+RUN | grep | -c | "voice":"bf_emma" | $T/fm2/job.json
+EXPECT_OUT_IS | 0 | SABOTAGE-caught-the-mutant-gives-a-woman-the-default-voice-while-the-real-op-gave-bf_emma-above
