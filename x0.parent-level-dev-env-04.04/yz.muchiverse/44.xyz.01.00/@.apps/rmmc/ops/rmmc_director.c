@@ -109,16 +109,16 @@ int main(int argc, char **argv) {
         if (frames < 1) frames = 1;
         if (frames > 120) frames = 120;
         if (strcmp(look, "keep")) do_look(look);
-        if (!strcmp(act, "selasa")) {   /* select Asa in the left list WITHOUT toggling her off: the list cell CYCLES the selected character (2026-12-07 live run), so read the first party row of the feed and click only when it names ava */
-            static char selact[24]; char fp[PATH_MAX + 80], ln[300]; int ava = 0; snprintf(fp, sizeof fp, "%s/@.apps/rpg-edit-hq/state/game_ui.txt", HOUSE); FILE *gf = fopen(fp, "r");
-            while (gf && fgets(ln, sizeof ln, gf)) if (!strncmp(ln, "party_0_label=", 14) && strstr(ln, "ava")) ava = 1;
-            if (gf) fclose(gf); snprintf(selact, sizeof selact, "%s", ava ? "click:90,275" : "none"); act = selact; fprintf(LOG, "selasa: first party row %s -> %s\n", ava ? "ava" : "not ava", selact); }
+        if (!strcmp(act, "selasa")) {   /* select Asa in the left list WITHOUT toggling her off: the list cell CYCLES the selected character (2026-12-07 live run), so read possessed_id in the editor xelector state (the real selection, what rmmc_driver follows) and click only when it is rig:ava */
+            static char selact[24]; char fp[PATH_MAX + 80], ln[300]; int ava = 0; snprintf(fp, sizeof fp, "%s/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01/state.txt", HOUSE); FILE *gf = fopen(fp, "r");
+            while (gf && fgets(ln, sizeof ln, gf)) if (!strncmp(ln, "possessed_id=", 13) && strstr(ln, "rig:ava")) ava = 1;
+            if (gf) fclose(gf); snprintf(selact, sizeof selact, "%s", ava ? "click:90,275" : "none"); act = selact; fprintf(LOG, "selasa: possessed_id %s -> %s\n", ava ? "ava" : "not ava", selact); }
         if (!strncmp(act, "verb:", 5)) { char v[40], a[120] = ""; if (sscanf(act + 5, "%39s %119[^\n]", v, a) >= 1) do_verb(v, a); }
         else if (!strcmp(act, "idle")) do_idle();
         else if (!strncmp(act, "click:", 6)) {   /* a real mouse click at window pixel x,y (board_ctl click: pointer onto the spot, then the press through the window relay), as a person clicks a hotbar slot */
             int cx = 0, cy = 0; char bin[PATH_MAX + 80], app[PATH_MAX + 40], o[300], sx[16], sy[16]; sscanf(act + 6, "%d,%d", &cx, &cy); snprintf(sx, sizeof sx, "%d", cx); snprintf(sy, sizeof sy, "%d", cy);
             snprintf(bin, sizeof bin, "%s/&.widgits/board-viewer/tools/+x/board_ctl.+x", HOUSE); snprintf(app, sizeof app, "%s/@.apps/rpg-edit-hq", HOUSE); char *ev[] = { "BOARD_CTL_SIZE=1365x934", NULL }; char *av[] = { bin, "click", app, sx, sy, NULL };
-            int r = run(av, ev, o, sizeof o); fprintf(LOG, "click %d,%d -> %d %s\n", cx, cy, r, o); }
+            int r = run(av, ev, o, sizeof o); fprintf(LOG, "click %d,%d -> %d %s\n", cx, cy, r, o); usleep(1500000); /* let the driver follow the new possession before the next row (a SEAT verb right after a click acted on the OLD actor, 2026-12-07) */ }
         else if (!strncmp(act, "xkey:", 5)) {   /* a real X key into the board window, exactly what a person does (board_ctl key: pointer onto the window, focus, xdotool key, wait) */
             char bin[PATH_MAX + 80], app[PATH_MAX + 40], o[300], kn[64], ms[16] = "500"; snprintf(bin, sizeof bin, "%s/&.widgits/board-viewer/tools/+x/board_ctl.+x", HOUSE); snprintf(app, sizeof app, "%s/@.apps/rpg-edit-hq", HOUSE);
             char seq[160]; snprintf(seq, sizeof seq, "%s", act + 5); char *ev[] = { "BOARD_CTL_SIZE=1365x934", NULL };   /* xkey:<key> [<key> ...]: a sequence, as a person types a nav number then Enter (2 2 Return) */
