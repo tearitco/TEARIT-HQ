@@ -78,3 +78,27 @@ RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m1.+x | $T/m1.c
 EXPECT_EXIT | 0 | the-mutant-builds
 RUN | $T/m1.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out1
 EXPECT_EXIT | 0 | SABOTAGE-caught-the-mutant-overwrites-where-the-real-op-exits-5-above
+
+CASE | narrator-face
+RUN | cat | $T/f/face.txt
+EXPECT_OUT | face sheet= | frames-wrote-face.txt-for-the-FACELOG
+RUN | sh | -c | grep -cE '^face sheet=(Monster\pEvil) col=[0-3] row=[01]$' $T/f/face.txt
+EXPECT_OUT_IS | 1 | the-random-pick-is-a-Monster-or-Evil-cell
+RUN | ffprobe | -v | error | -show_entries | stream=width,height | -of | csv=p=0 | $T/f/face.png
+EXPECT_OUT_IS | 192,192 | the-face-is-192-square
+RUN | cp | -r | $T/h | $T/hfa
+RUN | sed | -i | s/\p random \p 120/\p Evil:2:1 \p 120/ | $T/hfa/@.apps/pre-design/tutorials.pdl
+RUN | $T/tfo.+x | $T/hfa | frames | pre-design | v_t3_see | $T/ffa
+EXPECT_OUT | face sheet=Evil col=2 row=1 | HAND-a-fixed-cell-in-the-VIDEO-row-is-honoured
+RUN | cp | -r | $T/h | $T/hfb
+RUN | sed | -i | s/\p random \p 120/\p Monster:0:0 \p 120/ | $T/hfb/@.apps/pre-design/tutorials.pdl
+RUN | $T/tfo.+x | $T/hfb | frames | pre-design | v_t3_see | $T/ffb
+RUN | cmp | -s | $T/ffa/png/0001.png | $T/ffb/png/0001.png
+EXPECT_EXIT | 1 | CONTROL-two-different-faces-give-two-different-frames-so-the-face-really-is-drawn
+RUN | cmp | -s | $T/ffa/face.png | $T/ffb/face.png
+EXPECT_EXIT | 1 | and-the-two-face-images-differ
+RUN | sed | -i | s/\p Evil:2:1 \p 120/\p asa \p 120/ | $T/hfa/@.apps/pre-design/tutorials.pdl
+RUN | $T/tfo.+x | $T/hfa | frames | pre-design | v_t3_see | $T/ffc
+EXPECT_EXIT | 4 | a-face-that-is-not-random-or-Sheet:col:row-is-refused-the-old-asa-value
+RUN | test | -e | $T/ffc/png
+EXPECT_EXIT | 1 | and-makes-no-frames

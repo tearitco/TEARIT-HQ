@@ -99,6 +99,18 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots)
     char *mk1[] = {"mkdir", "-p", d, NULL};
     snprintf(d, sizeof d, "%s/png", od); if (run(mk1)) return 6;
     snprintf(d, sizeof d, "%s/txt", od); if (run(mk1)) return 6;
+    /* THE NARRATOR FACE (owner rule, presentations doc 3c: every voiced film has one, a NEW random Monster or Evil face per film unless the VIDEO row fixes a cell): cropped from the RPG Maker faces
+     * sheet (4 x 2 cells of 144 px), MIRRORED so it faces the text, scaled to 192. The pick is printed and written to face.txt, so it can be logged as a FACELOG row. */
+    char sheet[64] = "Monster"; int fcol = 0, frow = 0;
+    if (!strcmp(v->face, "random")) { srand((unsigned)time(NULL) ^ ((unsigned)getpid() << 8)); snprintf(sheet, sizeof sheet, "%s", (rand() % 2) ? "Evil" : "Monster"); int cell = rand() % 8; fcol = cell % 4; frow = cell / 4; }
+    else { char *c1 = strchr(v->face, ':'); size_t sl = (size_t)(c1 - v->face); snprintf(sheet, sizeof sheet, "%.*s", (int)sl, v->face); fcol = c1[1] - '0'; frow = c1[3] - '0'; }
+    const char *fdir = getenv("TUTORIAL_FACES_DIR"); if (!fdir || !*fdir) fdir = "/home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/faces";
+    char fsheet[PATH_MAX * 2], facepng[PATH_MAX * 2], facetxt[PATH_MAX * 2], fvf[160];
+    snprintf(fsheet, sizeof fsheet, "%s/%s.png", fdir, sheet); snprintf(facepng, sizeof facepng, "%s/face.png", od); snprintf(facetxt, sizeof facetxt, "%s/face.txt", od);
+    if (access(fsheet, R_OK)) { fprintf(stderr, "tutorial_film_op: no faces sheet %s\n", fsheet); return 3; }
+    snprintf(fvf, sizeof fvf, "crop=144:144:%d:%d,hflip,scale=192:192:flags=neighbor", 144 * fcol, 144 * frow);
+    char *fav[] = {"ffmpeg", "-v", "error", "-y", "-i", fsheet, "-vf", fvf, "-frames:v", "1", facepng, NULL}; if (run(fav)) { fprintf(stderr, "tutorial_film_op: could not cut the face\n"); return 6; }
+    { char fl[200]; snprintf(fl, sizeof fl, "face sheet=%s col=%d row=%d", sheet, fcol, frow); write_text(facetxt, fl); printf("%s\n", fl); }
     char sp[PATH_MAX * 2], jp[PATH_MAX * 2]; snprintf(sp, sizeof sp, "%s/script.tsv", od); snprintf(jp, sizeof jp, "%s/job.json", od);
     FILE *sf = fopen(sp, "w"), *jf = fopen(jp, "w"); if (!sf || !jf) return 6;
     fprintf(jf, "{\"pause_ms\":450,\"lines\":[");
@@ -111,8 +123,8 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots)
         snprintf(flt + strlen(flt), sizeof flt - strlen(flt), "drawtext=fontfile=%s:textfile=%s:fontsize=24:fontcolor=0x9a9ab8:x=w-text_w-40:y=24", DJ, tp);
         char hp[PATH_MAX * 2], xp[PATH_MAX * 2], cp[PATH_MAX * 2], jpth[PATH_MAX * 2];
         if (!shots) {
-            snprintf(hp, sizeof hp, "%s/txt/%s_h.txt", od, nn); wrap(s->head, 44, w, sizeof w); write_text(hp, w);
-            snprintf(xp, sizeof xp, "%s/txt/%s_t.txt", od, nn); wrap(s->text, 64, w, sizeof w); write_text(xp, w);
+            snprintf(hp, sizeof hp, "%s/txt/%s_h.txt", od, nn); wrap(s->head, 34, w, sizeof w); write_text(hp, w);
+            snprintf(xp, sizeof xp, "%s/txt/%s_t.txt", od, nn); wrap(s->text, 50, w, sizeof w); write_text(xp, w);
             snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=46:fontcolor=white:x=60:y=70", DB, hp);
             snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=30:fontcolor=0xe8e8f0:line_spacing=10:x=60:y=170", DJ, xp);
             if (s->cmd[0]) {
@@ -129,9 +141,11 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots)
             char shot[PATH_MAX * 2], vf[30000]; snprintf(shot, sizeof shot, "%s/%s.png", shots, s->n);
             if (access(shot, R_OK)) { fprintf(stderr, "tutorial_film_op: missing photo %s\n", shot); return 3; }
             snprintf(vf, sizeof vf, "scale=1280:620:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:0:0x101018,%s", flt);
-            char *av[] = {"ffmpeg", "-v", "error", "-y", "-i", shot, "-vf", vf, "-frames:v", "1", png, NULL}; r = run(av);
+            char fg[30500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1050:70", vf);
+            char *av[] = {"ffmpeg", "-v", "error", "-y", "-i", shot, "-i", facepng, "-filter_complex", fg, "-frames:v", "1", png, NULL}; r = run(av);
         } else {
-            char *av[] = {"ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x1b1b2f:s=1280x720:d=1", "-vf", flt, "-frames:v", "1", png, NULL}; r = run(av);
+            char fg[24500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1050:70", flt);
+            char *av[] = {"ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x1b1b2f:s=1280x720:d=1", "-i", facepng, "-filter_complex", fg, "-frames:v", "1", png, NULL}; r = run(av);
         }
         if (r) { fprintf(stderr, "tutorial_film_op: ffmpeg failed on step %s (exit %d)\n", s->n, r); return 6; }
         char en[1024]; jclean(s->en, en, sizeof en);

@@ -122,3 +122,13 @@ EXPECT_EXIT | 0 | and-the-recipe-with-that-folder-validates
 RUN | sed | -i | s#\p 120 \p /tmp/films_by_row#\p 120 \p films_by_row# | $T/hp/@.apps/pre-design/tutorials.pdl
 RUN | $T/tvo.+x | $T/hp | check | pre-design
 EXPECT_EXIT | 4 | a-relative-folder-in-the-pdl-row-fails-the-check
+
+CASE | the-rmmc-book-recipe
+RUN | $T/tvo.+x | $HOUSE | check | rmmc
+EXPECT_OUT_IS | ok videos=1 series=1 steps=7 | HAND-the-rmmc-lesson-has-7-steps-and-7-narration-lines
+RUN | grep | -c | ^STEP | $HOUSE/@.apps/rmmc/tutorial.pdl
+EXPECT_OUT_IS | 7 | the-in-game-checker-file-has-7-steps
+RUN | grep | -c | ^STEP | $HOUSE/@.apps/rmmc/tutorials/l1_drive.pdl
+EXPECT_OUT_IS | 7 | DRIFT-GUARD-the-question-mark-lesson-has-the-same-7-steps
+RUN | test | -e | $HOUSE/@.apps/rmmc/tutorials.pdl
+EXPECT_EXIT | 1 | the-rmmc-book-has-NO-tutorials.pdl-so-its-question-mark-menu-keeps-showing-the-office-lessons

@@ -60,7 +60,14 @@ static int rel_ok(const char *s) { return *s && *s != '/' && !strstr(s, "..") &&
 /* out: `-`, `XO`, or an absolute folder the user designates (no `..`, no newline) */
 static int out_ok(const char *s) { return !strcmp(s, "-") || !strcmp(s, "XO") || (s[0] == '/' && !strstr(s, "..") && !strchr(s, '\n') && strlen(s) < PATH_MAX - 64); }
 typedef struct { char id[64], file[PATH_MAX]; } Tut;
-typedef struct { char id[64], lesson[64], lines[PATH_MAX], out[PATH_MAX], row[LN]; } Vid;
+/* face: `random` (a new random Monster or Evil face per film, presentations doc 3c) or `Sheet:col:row` (a fixed cell: sheet is a word, col 0-3, row 0-1) */
+static int face_ok(const char *s) {
+    if (!strcmp(s, "random")) return 1;
+    const char *c = strchr(s, ':'); if (!c || c == s) return 0;
+    for (const char *p = s; p < c; p++) if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '_' || *p == '-')) return 0;
+    return c[1] >= '0' && c[1] <= '3' && c[2] == ':' && c[3] >= '0' && c[3] <= '1' && !c[4];
+}
+typedef struct { char id[64], lesson[64], lines[PATH_MAX], out[PATH_MAX], face[64], row[LN]; } Vid;
 typedef struct { char id[64], ids[LN]; } Ser;
 
 static Tut tut[MAXT]; static int nt;
@@ -69,9 +76,13 @@ static Ser ser[MAXS]; static int ns;
 
 static int load_book(const char *house, const char *book, char *bdir, size_t bn) {
     snprintf(bdir, bn, "%s/@.apps/%s", house, book);
-    char p[PATH_MAX * 2 + 32]; snprintf(p, sizeof p, "%s/tutorials.pdl", bdir);
-    FILE *fp = fopen(p, "r"); if (!fp) { fprintf(stderr, "tutorial_video_op: cannot read %s\n", p); return 3; }
-    static char ln[LN]; char *f[NF];
+    /* the recipe rows are read from tutorials.pdl (the "?" menu file) AND from videos.pdl, which only this op reads: a book whose "?" menu must not change (rmmc shows the office lessons) keeps its
+     * TUTORIAL / VIDEO / SERIES rows in videos.pdl. At least one of the two files must exist. */
+    static char ln[LN]; char *f[NF]; int opened = 0;
+    for (int pass = 0; pass < 2; pass++) {
+    char p[PATH_MAX * 2 + 32]; snprintf(p, sizeof p, "%s/%s", bdir, pass ? "videos.pdl" : "tutorials.pdl");
+    FILE *fp = fopen(p, "r"); if (!fp) continue;
+    opened++;
     while (fgets(ln, sizeof ln, fp)) {
         if (ln[0] == '#') continue;
         static char raw[LN]; snprintf(raw, sizeof raw, "%s", ln); { size_t l = strlen(raw); while (l && (raw[l - 1] == '\n' || raw[l - 1] == '\r')) raw[--l] = 0; }
@@ -81,13 +92,18 @@ static int load_book(const char *house, const char *book, char *bdir, size_t bn)
             Vid *v = &vid[nv++]; memset(v, 0, sizeof *v);
             if (n < 7) { problem("VIDEO row %s has %s fields (need 7: VIDEO|id|lesson|lines|face|est_seconds|out)", n > 1 ? f[1] : "?", n < 2 ? "too few" : "too few"); snprintf(v->id, 64, "%s", n > 1 ? f[1] : "?"); v->lesson[0] = 0; continue; }
             snprintf(v->id, 64, "%s", f[1]); snprintf(v->lesson, 64, "%s", f[2]); snprintf(v->lines, PATH_MAX, "%s", f[3]); snprintf(v->out, PATH_MAX, "%s", f[6]); snprintf(v->row, LN, "%s", raw);
+            snprintf(v->face, sizeof v->face, "%s", f[4]);
+            if (!face_ok(f[4])) problem("VIDEO %s: face must be random or Sheet:col:row (col 0-3, row 0-1), got %s", f[1], f[4]);
             int est = atoi(f[5]); if (est <= 0) problem("VIDEO %s: est_seconds is not a positive number (%s)", f[1], f[5]);
             if (!out_ok(f[6])) problem("VIDEO %s: out must be -, XO or an absolute folder without .., got %s", f[1], f[6]);
             if (!word_ok(f[1])) problem("VIDEO id %s is not a plain word%s", f[1], "");
         }
         else if (!strcmp(f[0], "SERIES") && n >= 4 && ns < MAXS) { snprintf(ser[ns].id, 64, "%s", f[1]); snprintf(ser[ns].ids, LN, "%s", f[3]); ns++; }
     }
-    fclose(fp); return 0;
+    fclose(fp);
+    }
+    if (!opened) { fprintf(stderr, "tutorial_video_op: no tutorials.pdl or videos.pdl in %s\n", bdir); return 3; }
+    return 0;
 }
 
 static const char *lesson_file(const char *id) { for (int i = 0; i < nt; i++) if (!strcmp(tut[i].id, id)) return tut[i].file; return NULL; }
