@@ -69,7 +69,7 @@ static Ser ser[MAXS]; static int ns;
 
 static int load_book(const char *house, const char *book, char *bdir, size_t bn) {
     snprintf(bdir, bn, "%s/@.apps/%s", house, book);
-    char p[PATH_MAX + 32]; snprintf(p, sizeof p, "%s/tutorials.pdl", bdir);
+    char p[PATH_MAX * 2 + 32]; snprintf(p, sizeof p, "%s/tutorials.pdl", bdir);
     FILE *fp = fopen(p, "r"); if (!fp) { fprintf(stderr, "tutorial_video_op: cannot read %s\n", p); return 3; }
     static char ln[LN]; char *f[NF];
     while (fgets(ln, sizeof ln, fp)) {
@@ -147,6 +147,25 @@ static int do_check(const char *bdir) {
     printf("ok videos=%d series=%d steps=%d\n", nv, ns, steps_total); return 0;
 }
 
+/* the folder a film is copied to: out `-` gives "none", an absolute folder is returned as is, `XO` becomes <root>/<20+month>.<Mon>/<mon>-<day> (the owner's naming).
+ * date = NULL means today. Returns 0 ok, 2 bad date, 4 bad out. Shared by the `dest` verb and tutorial_film_op (text-included with TV_NO_MAIN). */
+static int dest_for(const char *out, const char *date, char *buf, size_t n) {
+    if (!out_ok(out)) return 4;
+    if (!strcmp(out, "-")) { snprintf(buf, n, "none"); return 0; }
+    if (strcmp(out, "XO")) { snprintf(buf, n, "%s", out); return 0; }
+    int y = 0, m = 0, d = 0; static const char *mon[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    if (date) {
+        if (sscanf(date, "%d-%d-%d", &y, &m, &d) != 3) return 2;
+    } else { time_t t = time(NULL); struct tm tmv; localtime_r(&t, &tmv); y = tmv.tm_year + 1900; m = tmv.tm_mon + 1; d = tmv.tm_mday; }
+    if (y < 2000 || m < 1 || m > 12 || d < 1 || d > 31) return 2;
+    const char *root = getenv("TUTORIAL_XO_ROOT"); if (!root || !*root) root = "/home/no/Desktop/github/work/XO";
+    char lo[8]; for (int i = 0; i < 3; i++) lo[i] = (char)(mon[m - 1][i] | 32);
+    lo[3] = 0;
+    snprintf(buf, n, "%s/%d.%s/%s-%d", root, 20 + m, mon[m - 1], lo, d);   /* the owner's folder naming: 31.Nov/nov-4, 32.Dec/dec-5 */
+    return 0;
+}
+
+#ifndef TV_NO_MAIN
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: tutorial_video_op <house> check <book> | key <book> <video-id>\n"); return 2; }
     const char *house = argv[1], *verb = argv[2], *book = argv[3];
@@ -162,18 +181,10 @@ int main(int argc, char **argv) {
             else if (!strcmp(argv[i], "--date")) date = argv[i + 1];
             else { fprintf(stderr, "tutorial_video_op: unknown option %s\n", argv[i]); return 2; }
         }
-        if (!out_ok(out)) { fprintf(stderr, "tutorial_video_op: out must be -, XO or an absolute folder without ..\n"); return 4; }
-        if (!strcmp(out, "-")) { printf("none\n"); return 0; }
-        if (strcmp(out, "XO")) { printf("%s\n", out); return 0; }
-        int y = 0, m = 0, d = 0; static const char *mon[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-        if (date) {
-            if (sscanf(date, "%d-%d-%d", &y, &m, &d) != 3) { fprintf(stderr, "tutorial_video_op: --date wants YYYY-MM-DD\n"); return 2; }
-        } else { time_t t = time(NULL); struct tm tmv; localtime_r(&t, &tmv); y = tmv.tm_year + 1900; m = tmv.tm_mon + 1; d = tmv.tm_mday; }
-        if (y < 2000 || m < 1 || m > 12 || d < 1 || d > 31) { fprintf(stderr, "tutorial_video_op: bad date\n"); return 2; }
-        const char *root = getenv("TUTORIAL_XO_ROOT"); if (!root || !*root) root = "/home/no/Desktop/github/work/XO";
-        char lo[8]; for (int i = 0; i < 3; i++) lo[i] = (char)(mon[m - 1][i] | 32);
-        lo[3] = 0;
-        printf("%s/%d.%s/%s-%d\n", root, 20 + m, mon[m - 1], lo, d); return 0;   /* GAME CONVENTION of the owner's folder naming: 31.Nov/nov-4, 32.Dec/dec-5 */
+        char dd[PATH_MAX]; int dr = dest_for(out, date, dd, sizeof dd);
+        if (dr == 4) { fprintf(stderr, "tutorial_video_op: out must be -, XO or an absolute folder without ..\n"); return 4; }
+        if (dr == 2) { fprintf(stderr, "tutorial_video_op: --date wants a real YYYY-MM-DD\n"); return 2; }
+        printf("%s\n", dd); return 0;
     }
     if (!strcmp(verb, "key") && argc == 5) {
         Vid *v = NULL; for (int i = 0; i < nv; i++) if (!strcmp(vid[i].id, argv[4])) v = &vid[i];
@@ -187,3 +198,4 @@ int main(int argc, char **argv) {
     }
     fprintf(stderr, "usage: tutorial_video_op <house> check <book> | key <book> <video-id>\n"); return 2;
 }
+#endif /* TV_NO_MAIN */

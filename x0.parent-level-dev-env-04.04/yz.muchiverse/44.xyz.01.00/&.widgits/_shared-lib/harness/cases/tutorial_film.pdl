@@ -1,0 +1,80 @@
+# tutorial_film (2026-12-06, D223 P1): the stages of the tutorial film op that need no network. frames draws one captioned 1280x720 PNG per lesson STEP (+ script.tsv, job.json); assemble turns
+# pictures plus per-line audio into film.mp4/.mp3 (picture held for the audio length + 0.7 s); deliver COPIES to the designated folder and NEVER overwrites. narrate (Kokoro on the render host) is
+# NOT run here (network); it was run by hand on the Mac 2026-12-06, see the commit. Hand-known: t3_see has 5 steps; five synthetic 1.0 s tones => 5 x (1.0 + 0.7) = 8.5 s of film.
+# Sabotage: the no-overwrite guard removed; the second deliver then succeeds while the real op refuses it (exit 5), vacuity-guarded.
+RESULTS | ../results/tutorial_film.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tfo.+x | $HOUSE/&.widgits/_shared-lib/ops/tutorial_film_op.c
+EXPECT_EXIT | 0 | the-film-op-builds-from-source-with-no-warning
+RUN | mkdir | -p | $T/h/@.apps
+COPYDIR | @.apps/pre-design | h/@.apps/pre-design
+
+CASE | frames
+RUN | $T/tfo.+x | $T/h | frames | pre-design | v_t3_see | $T/f
+EXPECT_EXIT | 0 | frames-are-made
+RUN | sh | -c | ls $T/f/png \p wc -l
+EXPECT_OUT_IS | 5 | HAND-one-PNG-per-STEP-5
+RUN | sh | -c | wc -l < $T/f/script.tsv
+EXPECT_OUT_IS | 5 | script.tsv-has-one-row-per-step
+RUN | ffprobe | -v | error | -show_entries | stream=width,height | -of | csv=p=0 | $T/f/png/0003.png
+EXPECT_OUT_IS | 1280,720 | a-frame-is-1280x720
+RUN | grep | -c | lines | $T/f/job.json
+EXPECT_OUT_IS | 1 | job.json-is-one-narration-job
+RUN | sh | -c | grep -o pieces $T/f/job.json \p wc -l
+EXPECT_OUT_IS | 5 | five-narration-lines-one-per-step
+RUN | cmp | -s | $T/f/png/0001.png | $T/f/png/0002.png
+EXPECT_EXIT | 1 | CONTROL-two-different-steps-give-two-different-pictures
+RUN | $T/tfo.+x | $T/h | frames | pre-design | v_t3_see | /tmp/../etc
+EXPECT_EXIT | 2 | an-unsafe-output-folder-is-refused
+RUN | $T/tfo.+x | $T/h | frames | pre-design | v_t3_see | $T/fs | --shots | $T/nonexistent
+EXPECT_EXIT | 3 | --shots-with-a-missing-photo-exits-3
+
+CASE | frames-from-real-photos
+RUN | mkdir | -p | $T/ph
+RUN | sh | -c | for i in 1 2 3 4 5; do cp $T/f/png/000$i.png $T/ph/$i.png; done
+RUN | $T/tfo.+x | $T/h | frames | pre-design | v_t3_see | $T/f2 | --shots | $T/ph
+EXPECT_EXIT | 0 | frames-from-photos-are-made
+RUN | cmp | -s | $T/f/png/0002.png | $T/f2/png/0002.png
+EXPECT_EXIT | 1 | the-photo-mode-picture-differs-from-the-slide-mode-picture
+
+CASE | refuses-bad-recipe
+RUN | cp | -r | $T/h | $T/hb
+RUN | sed | -i | /^LINE \p 3 \p/d | $T/hb/@.apps/pre-design/tutorials/t3_see.lines.pdl
+RUN | $T/tfo.+x | $T/hb | frames | pre-design | v_t3_see | $T/fb
+EXPECT_EXIT | 4 | a-recipe-with-a-missing-LINE-makes-no-frames
+RUN | test | -e | $T/fb/png
+EXPECT_EXIT | 1 | and-no-output-folder-was-created
+
+CASE | assemble-and-deliver
+RUN | mkdir | -p | $T/f/parts
+RUN | sh | -c | for i in 1 2 3 4 5; do ffmpeg -v error -y -f lavfi -i sine=frequency=440:duration=1 -ar 24000 $T/f/parts/000$i.wav; done
+RUN | $T/tfo.+x | $T/h | assemble | pre-design | v_t3_see | $T/f
+EXPECT_EXIT | 0 | the-film-is-assembled
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/f/film.mp4 \p awk '{print ($1>8.3 && $1<8.7)}'
+EXPECT_OUT_IS | 1 | HAND-5-x-1.0-s-plus-5-x-0.7-s-hold-is-8.5-s
+RUN | sh | -c | ffprobe -v error -show_entries stream=codec_name -of csv=p=0 $T/f/film.mp4 \p sort \p tr '\n' ' '
+EXPECT_OUT | aac h264 | one-aac-audio-and-one-h264-video-stream
+RUN | $T/tfo.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out1
+EXPECT_EXIT | 0 | deliver-copies-to-the-designated-folder
+RUN | cmp | -s | $T/f/film.mp4 | $T/out1/0.v_t3_see.mp4
+EXPECT_EXIT | 0 | the-copy-is-byte-identical
+RUN | $T/tfo.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out1
+EXPECT_EXIT | 5 | a-second-deliver-NEVER-overwrites
+RUN | $T/tfo.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | -
+EXPECT_OUT_IS | delivered none | out-dash-delivers-nothing
+RUN | $T/tfo.+x | $T/h | narrate | pre-design | v_t3_see | $T/f | --host | bad;host
+EXPECT_EXIT | 2 | an-unsafe-host-name-is-refused-before-any-network-call
+
+CASE | sabotage-overwrite-guard-removed
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/tutorial_film_op.c | $T/m1.c
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/tutorial_video_op.c | $T/tutorial_video_op.c
+RUN | sed | -i | s/if (!access(dst, F_OK)) {/if (0) {/ | $T/m1.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/tutorial_film_op.c | $T/m1.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m1.+x | $T/m1.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | $T/m1.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out1
+EXPECT_EXIT | 0 | SABOTAGE-caught-the-mutant-overwrites-where-the-real-op-exits-5-above
