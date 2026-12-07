@@ -234,32 +234,86 @@ static int v_assemble(const char *od) {
     printf("film=%s clips=%d\n", mp4, n); return 0;
 }
 
-static int v_deliver(Vid *v, const char *od, const char *out, const char *date) {
+/* human-readable names and the script beside the film (owner 2026-12-07: "films named more human readable, they can even drop the script in the same dir, artifacts are good") */
+static void slugify(const char *in, char *out, size_t cap) {
+    size_t o = 0; int dash = 0;
+    for (; *in && o + 2 < cap; in++) {
+        char c = *in; if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) { out[o++] = c; dash = 0; }
+        else if (!dash && o) { out[o++] = '-'; dash = 1; }
+    }
+    while (o && out[o - 1] == '-') o--;
+    out[o] = 0;
+}
+static int lesson_title(const char *bdir, const Vid *v, char *out, size_t n) {
+    out[0] = 0; const char *lf = lesson_file(v->lesson); if (!lf) return 0;
+    char p[PATH_MAX * 2]; snprintf(p, sizeof p, "%s/%s", bdir, lf); FILE *fp = fopen(p, "r"); if (!fp) return 0;
+    static char ln[LN]; char *f[NF];
+    while (!out[0] && fgets(ln, sizeof ln, fp)) { if (ln[0] == 35) continue; int k = split(ln, f); if (!strcmp(f[0], "LESSON") && k >= 3) snprintf(out, n, "%s", f[2]); }
+    fclose(fp); return out[0] != 0;
+}
+static void srt_time(double t, char *b, size_t n) { long ms = (long)(t * 1000.0 + 0.5); snprintf(b, n, "%02ld:%02ld:%02ld,%03ld", ms / 3600000, (ms / 60000) % 60, (ms / 1000) % 60, ms % 1000); }
+static void first_line(const char *path, char *out, size_t n) { out[0] = 0; FILE *f = fopen(path, "r"); if (f) { if (!fgets(out, (int)n, f)) out[0] = 0; fclose(f); } size_t l = strlen(out); while (l && (out[l - 1] == 10 || out[l - 1] == 13)) out[--l] = 0; }
+
+static int v_deliver(const char *bdir, const char *book, Vid *v, const char *od, const char *out, const char *date, const char *name) {
     char dd[PATH_MAX * 2]; int r = dest_for(out ? out : v->out, date, dd, sizeof dd);
     if (r) { fprintf(stderr, "tutorial_film_op: bad out or date\n"); return r; }
     if (!strcmp(dd, "none")) { printf("delivered none\n"); return 0; }
     if (!path_ok(dd) && dd[0] != '/') return 2;
+    if ((r = load_steps(bdir, v))) return r;
+    char title[256], slug[160], base[200];
+    if (name) { if (!word_ok(name) || strlen(name) > 120) { fprintf(stderr, "tutorial_film_op: --name must be a plain word (letters, digits, - and _)\n"); return 2; } snprintf(base, sizeof base, "%s", name); }
+    else { lesson_title(bdir, v, title, sizeof title); slugify(title[0] ? title : v->id, slug, sizeof slug); snprintf(base, sizeof base, "%.40s-%.120s", book, slug); }
+    char mp4s[PATH_MAX * 2], mp3s[PATH_MAX * 2], mp4d[PATH_MAX * 4], mp3d[PATH_MAX * 4], scd[PATH_MAX * 4], srd[PATH_MAX * 4];
+    snprintf(mp4s, sizeof mp4s, "%s/film.mp4", od); snprintf(mp3s, sizeof mp3s, "%s/film.mp3", od);
+    snprintf(mp4d, sizeof mp4d, "%s/0.%s.mp4", dd, base); snprintf(mp3d, sizeof mp3d, "%s/0.%s.mp3", dd, base);
+    snprintf(scd, sizeof scd, "%s/0.%s.script.md", dd, base); snprintf(srd, sizeof srd, "%s/0.%s.ja.srt", dd, base);
+    if (access(mp4s, R_OK) || access(mp3s, R_OK)) { fprintf(stderr, "tutorial_film_op: no film in %s (run assemble first)\n", od); return 3; }
+    const char *all[] = {mp4d, mp3d, scd, srd};   /* all or nothing: if ANY of the four exists nothing is written */
+    for (int i = 0; i < 4; i++) if (!access(all[i], F_OK)) { fprintf(stderr, "tutorial_film_op: %s exists; never overwritten\n", all[i]); return 5; }
     char *mk[] = {"mkdir", "-p", dd, NULL}; if (run(mk)) return 6;
-    const char *ext[] = {"mp4", "mp3"};
-    for (int i = 0; i < 2; i++) {
-        char src[PATH_MAX * 2], dst[PATH_MAX * 4]; snprintf(src, sizeof src, "%s/film.%s", od, ext[i]); snprintf(dst, sizeof dst, "%s/0.%s.%s", dd, v->id, ext[i]);
-        if (access(src, R_OK)) { fprintf(stderr, "tutorial_film_op: no %s (run assemble first)\n", src); return 3; }
-        if (!access(dst, F_OK)) { fprintf(stderr, "tutorial_film_op: %s exists; never overwritten\n", dst); return 5; }
-        char *cp[] = {"cp", src, dst, NULL}; if (run(cp)) return 6;
-        char *cm[] = {"cmp", "-s", src, dst, NULL}; if (run(cm)) { fprintf(stderr, "tutorial_film_op: the copy differs\n"); return 6; }
-        printf("delivered %s\n", dst);
+    char *cp1[] = {"cp", mp4s, mp4d, NULL}, *cp2[] = {"cp", mp3s, mp3d, NULL}; if (run(cp1) || run(cp2)) return 6;
+    char *cm1[] = {"cmp", "-s", mp4s, mp4d, NULL}; if (run(cm1)) { fprintf(stderr, "tutorial_film_op: the copy differs\n"); return 6; }
+    /* the script: what is said and shown, step by step, for a user to read along or reuse */
+    char facel[200], voicel[200], keyhex[40] = "-"; char fp1[PATH_MAX * 2], fp2[PATH_MAX * 2]; snprintf(fp1, sizeof fp1, "%s/face.txt", od); snprintf(fp2, sizeof fp2, "%s/voice.txt", od);
+    first_line(fp1, facel, sizeof facel); first_line(fp2, voicel, sizeof voicel);
+    { unsigned long long h = 1469598103934665603ULL; char p[PATH_MAX * 2]; const char *lf = lesson_file(v->lesson); int ok = lf != NULL;
+      if (ok) { snprintf(p, sizeof p, "%s/%s", bdir, lf); ok = fnv_file(&h, p); }
+      if (ok) { snprintf(p, sizeof p, "%s/%s", bdir, v->lines); ok = fnv_file(&h, p); }
+      if (ok) { h = fnv(h, v->row, strlen(v->row)); snprintf(keyhex, sizeof keyhex, "%016llx", h); } }
+    time_t now = time(NULL); struct tm tmv; localtime_r(&now, &tmv); char ds[32]; strftime(ds, sizeof ds, "%Y-%m-%d", &tmv);
+    FILE *sc = fopen(scd, "w"); if (!sc) return 6;
+    fprintf(sc, "# %s\n\nBook: %s. Video: %s. Made %s by tutorial_film_op (%d steps, %.1f s).\n\nNarrator: %s. Voice: %s.\nEnglish voice, Japanese subtitles (the voice matches the face, the other language is the subtitle).\nRecipe key: %s (changes when the lesson, the lines or the recipe row change).\n\n",
+            title[0] ? title : v->id, book, v->id, ds, nst, wav_seconds(mp4s), facel, voicel, keyhex);
+    for (int i = 0; i < nst; i++) {
+        fprintf(sc, "## Step %s: %s\n\n", st[i].n, st[i].head);
+        if (st[i].text[0]) fprintf(sc, "%s\n\n", st[i].text);
+        if (st[i].cmd[0]) fprintf(sc, "%s `%s`\n\n", v->cmdlabel, st[i].cmd);
+        fprintf(sc, "- English (spoken): %s\n- Japanese (subtitle): %s\n\n", st[i].en, st[i].ja);
     }
+    fclose(sc);
+    /* the Japanese subtitles as a timed .srt: each step shows for its audio length plus the 0.7 s hold, the same timing assemble used */
+    FILE *sr = fopen(srd, "w"); if (!sr) return 6;
+    double t = 0; int cues = 0;
+    for (int i = 0; i < nst; i++) {
+        char w[PATH_MAX * 2], a[40], b[40]; snprintf(w, sizeof w, "%s/parts/%04d.wav", od, i + 1);
+        double d = wav_seconds(w); if (d <= 0) continue;
+        srt_time(t, a, sizeof a); srt_time(t + d + 0.7, b, sizeof b);
+        fprintf(sr, "%d\n%s --> %s\n%s\n\n", ++cues, a, b, st[i].ja); t += d + 0.7;
+    }
+    fclose(sr);
+    printf("delivered %s\ndelivered %s\ndelivered %s\ndelivered %s\n", mp4d, mp3d, scd, srd);
     return 0;
 }
 
 int main(int argc, char **argv) {
     if (argc < 6) { fprintf(stderr, "usage: tutorial_film_op <house> frames|narrate|assemble|deliver|make <book> <video-id> <outdir> [--shots d] [--host H] [--out d] [--date d]\n"); return 2; }
     const char *house = argv[1], *verb = argv[2], *book = argv[3], *vidid = argv[4], *od = argv[5];
-    const char *shots = NULL, *host = NULL, *out = NULL, *date = NULL; int fallback = 0;
+    const char *shots = NULL, *host = NULL, *out = NULL, *date = NULL, *name = NULL; int fallback = 0;
     for (int i = 6; i < argc; i += 2) {
         if (i + 1 >= argc) { fprintf(stderr, "tutorial_film_op: option %s needs a value\n", argv[i]); return 2; }
         if (!strcmp(argv[i], "--shots")) shots = argv[i + 1]; else if (!strcmp(argv[i], "--fallback")) { if (strcmp(argv[i + 1], "slides")) { fprintf(stderr, "tutorial_film_op: --fallback wants slides\n"); return 2; } fallback = 1; } else if (!strcmp(argv[i], "--host")) host = argv[i + 1];
-        else if (!strcmp(argv[i], "--out")) out = argv[i + 1]; else if (!strcmp(argv[i], "--date")) date = argv[i + 1];
+        else if (!strcmp(argv[i], "--name")) name = argv[i + 1]; else if (!strcmp(argv[i], "--out")) out = argv[i + 1]; else if (!strcmp(argv[i], "--date")) date = argv[i + 1];
         else { fprintf(stderr, "tutorial_film_op: unknown option %s\n", argv[i]); return 2; }
     }
     if (!word_ok(book) || !word_ok(vidid)) { fprintf(stderr, "tutorial_film_op: unsafe name\n"); return 2; }
@@ -269,13 +323,13 @@ int main(int argc, char **argv) {
     if (!strcmp(verb, "frames")) return v_frames(bdir, v, od, shots, fallback);
     if (!strcmp(verb, "narrate")) return host ? v_narrate(od, host) : 2;
     if (!strcmp(verb, "assemble")) return v_assemble(od);
-    if (!strcmp(verb, "deliver")) return v_deliver(v, od, out, date);
+    if (!strcmp(verb, "deliver")) return v_deliver(bdir, book, v, od, out, date, name);
     if (!strcmp(verb, "make")) {
         if (!host) return 2;
         if ((rc = v_frames(bdir, v, od, shots, fallback))) return rc;
         if ((rc = v_narrate(od, host))) return rc;
         if ((rc = v_assemble(od))) return rc;
-        return v_deliver(v, od, out, date);
+        return v_deliver(bdir, book, v, od, out, date, name);
     }
     fprintf(stderr, "tutorial_film_op: unknown verb %s\n", verb); return 2;
 }

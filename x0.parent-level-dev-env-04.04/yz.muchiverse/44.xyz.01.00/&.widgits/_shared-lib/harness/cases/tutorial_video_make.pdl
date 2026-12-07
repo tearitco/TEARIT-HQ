@@ -18,14 +18,14 @@ EXPECT_OUT_IS | ok videos=1 series=1 steps=7 | the-rmmc-recipe-is-valid
 CASE | make-the-office-lesson-film
 RUN | $T/tfo.+x | $HOUSE | make | pre-design | v_t3_see | $T/film1 | --host | $TUTORIAL_RENDER_HOST | --out | $T/out
 EXPECT_EXIT | 0 | the-whole-pipeline-runs-frames-narrate-assemble-deliver
-RUN | cmp | -s | $T/film1/film.mp4 | $T/out/0.v_t3_see.mp4
+RUN | cmp | -s | $T/film1/film.mp4 | $T/out/0.pre-design-3-photograph-and-read-state.mp4
 EXPECT_EXIT | 0 | the-delivered-copy-is-byte-identical-to-the-render
-RUN | ffprobe | -v | error | -show_entries | stream=codec_name | -of | csv=p=0 | $T/out/0.v_t3_see.mp4
+RUN | ffprobe | -v | error | -show_entries | stream=codec_name | -of | csv=p=0 | $T/out/0.pre-design-3-photograph-and-read-state.mp4
 EXPECT_OUT | h264 | the-film-has-a-h264-video-stream
 EXPECT_OUT | aac | and-an-aac-audio-stream
-RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/out/0.v_t3_see.mp4 \p awk '{print ($1>15 && $1<90)}'
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/out/0.pre-design-3-photograph-and-read-state.mp4 \p awk '{print ($1>15 && $1<90)}'
 EXPECT_OUT_IS | 1 | the-film-is-between-15-and-90-seconds-5-steps
-RUN | sh | -c | ffmpeg -hide_banner -i $T/out/0.v_t3_see.mp3 -af volumedetect -f null - 2>&1 \p grep max_volume \p sed 's/.*max_volume: \(-*[0-9.]*\) dB/\1/' \p awk '{print ($1>-40)}'
+RUN | sh | -c | ffmpeg -hide_banner -i $T/out/0.pre-design-3-photograph-and-read-state.mp3 -af volumedetect -f null - 2>&1 \p grep max_volume \p sed 's/.*max_volume: \(-*[0-9.]*\) dB/\1/' \p awk '{print ($1>-40)}'
 EXPECT_OUT_IS | 1 | the-audio-is-not-silent-peak-above-minus-40-dB
 RUN | grep | -cE | ^face sheet=(Monster\pEvil) col=[0-3] row=[01]$ | $T/film1/face.txt
 EXPECT_OUT_IS | 1 | the-film-has-a-narrator-face-from-the-Monster-or-Evil-sheet
@@ -39,5 +39,5 @@ RUN | $T/tfo.+x | $HOUSE | make | rmmc | v_l1_drive | $T/film2 | --host | $TUTOR
 EXPECT_EXIT | 0 | the-minecraft-lesson-runs-through-the-same-pipeline
 RUN | sh | -c | ls $T/film2/png \p wc -l
 EXPECT_OUT_IS | 7 | HAND-seven-frames-for-seven-steps
-RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/out/0.v_l1_drive.mp4 \p awk '{print ($1>15 && $1<120)}'
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/out/0.rmmc-1-drive-asa.mp4 \p awk '{print ($1>15 && $1<120)}'
 EXPECT_OUT_IS | 1 | the-film-is-between-15-and-120-seconds

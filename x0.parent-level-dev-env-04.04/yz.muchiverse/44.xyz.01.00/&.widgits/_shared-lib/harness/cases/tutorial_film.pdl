@@ -61,7 +61,7 @@ RUN | sh | -c | ffprobe -v error -show_entries stream=codec_name -of csv=p=0 $T/
 EXPECT_OUT | aac h264 | one-aac-audio-and-one-h264-video-stream
 RUN | $T/tfo.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out1
 EXPECT_EXIT | 0 | deliver-copies-to-the-designated-folder
-RUN | cmp | -s | $T/f/film.mp4 | $T/out1/0.v_t3_see.mp4
+RUN | cmp | -s | $T/f/film.mp4 | $T/out1/0.pre-design-3-photograph-and-read-state.mp4
 EXPECT_EXIT | 0 | the-copy-is-byte-identical
 RUN | $T/tfo.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out1
 EXPECT_EXIT | 5 | a-second-deliver-NEVER-overwrites
@@ -73,7 +73,7 @@ EXPECT_EXIT | 2 | an-unsafe-host-name-is-refused-before-any-network-call
 CASE | sabotage-overwrite-guard-removed
 RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/tutorial_film_op.c | $T/m1.c
 RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/tutorial_video_op.c | $T/tutorial_video_op.c
-RUN | sed | -i | s/if (!access(dst, F_OK)) {/if (0) {/ | $T/m1.c
+RUN | sed | -i | s/if (!access(all\[i\], F_OK))/if (0)/ | $T/m1.c
 RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/tutorial_film_op.c | $T/m1.c
 EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
 RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m1.+x | $T/m1.c
@@ -176,3 +176,33 @@ RUN | head | -c | 5 | $T/fm1/txt/0001_c.txt
 EXPECT_OUT | key: | the-rmmc-recipe-labels-a-key-press-as-key-not-as-a-shell-prompt
 RUN | head | -c | 2 | $T/f/txt/0001_c.txt
 EXPECT_OUT | $ | CONTROL-the-office-recipe-keeps-the-dollar-prompt-for-shell-commands
+
+CASE | readable-names-and-the-script-beside-the-film
+RUN | $T/tfo.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out2
+EXPECT_EXIT | 0 | deliver-with-the-human-readable-name
+RUN | sh | -c | ls $T/out2 \p wc -l
+EXPECT_OUT_IS | 4 | HAND-four-artifacts-mp4-mp3-script-and-subtitles
+RUN | test | -s | $T/out2/0.pre-design-3-photograph-and-read-state.script.md
+EXPECT_EXIT | 0 | the-name-is-book-and-lesson-title-slugged-from-3.-Photograph-and-read-state
+RUN | grep | -c | ^## Step | $T/out2/0.pre-design-3-photograph-and-read-state.script.md
+EXPECT_OUT_IS | 5 | HAND-the-script-has-one-section-per-step-5
+RUN | grep | -c | English (spoken): | $T/out2/0.pre-design-3-photograph-and-read-state.script.md
+EXPECT_OUT_IS | 5 | and-one-English-line-per-step
+RUN | grep | -c | Narrator: face sheet= | $T/out2/0.pre-design-3-photograph-and-read-state.script.md
+EXPECT_OUT_IS | 1 | the-script-names-the-narrator-face-and-voice
+RUN | grep | -c | -e | --> | $T/out2/0.pre-design-3-photograph-and-read-state.ja.srt
+EXPECT_OUT_IS | 5 | HAND-the-subtitle-file-has-5-timed-cues
+RUN | grep | -c | 00:00:00,000 --> 00:00:01,700 | $T/out2/0.pre-design-3-photograph-and-read-state.ja.srt
+EXPECT_OUT_IS | 1 | HAND-the-first-cue-covers-the-first-1.0-s-line-plus-the-0.7-s-hold
+RUN | mkdir | -p | $T/out3
+RUN | touch | $T/out3/0.pre-design-3-photograph-and-read-state.script.md
+RUN | $T/tfo.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out3
+EXPECT_EXIT | 5 | if-ANY-of-the-four-artifacts-exists-the-deliver-is-refused
+RUN | test | -e | $T/out3/0.pre-design-3-photograph-and-read-state.mp4
+EXPECT_EXIT | 1 | and-NOTHING-was-written-all-or-nothing
+RUN | $T/tfo.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out4 | --name | my-lesson
+EXPECT_EXIT | 0 | an-explicit-name-is-honoured
+RUN | test | -s | $T/out4/0.my-lesson.script.md
+EXPECT_EXIT | 0 | and-the-script-carries-that-name
+RUN | $T/tfo.+x | $T/h | deliver | pre-design | v_t3_see | $T/f | --out | $T/out5 | --name | bad/name
+EXPECT_EXIT | 2 | an-unsafe-name-is-refused
