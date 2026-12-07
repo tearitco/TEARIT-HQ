@@ -3,10 +3,12 @@
  *
  *   tutorial_video_op <house> check <book>            validate every VIDEO / SERIES row of @.apps/<book>/tutorials.pdl against the lessons and lines files
  *   tutorial_video_op <house> key   <book> <video-id> print the cache key (16 hex digits) = FNV-1a 64 over the lesson file, the lines file and the VIDEO row
+ *   tutorial_video_op <house> dest  <book> <video-id> [--out <dir>] [--date YYYY-MM-DD]
+ *                                                     print the folder the finished film is COPIED to; the --out argument (a window field or a command line) wins over the VIDEO row; `none` for out = -
  *
  * Data (all in @.apps/<book>/, paths relative to the book folder, no `..`, no leading `/`):
  *   tutorials.pdl:  TUTORIAL | id | page | label | lesson file            (existing rows, read only here)
- *                   VIDEO    | id | lesson id | lines file | face | est_seconds | out     out = `-` (render host cache only) or `XO` (also a COPY to the owner's XO folder)
+ *                   VIDEO    | id | lesson id | lines file | face | est_seconds | out     out = `-` (render host cache only), `XO` (the owner's XO folder of the day: $TUTORIAL_XO_ROOT or /home/no/Desktop/github/work/XO, then <20+month>.<Mon>/<mon>-<day>) or ANY absolute folder the user designates (no `..`)
  *                   SERIES   | id | title | lesson ids, comma separated    every lesson id of a series must have a VIDEO row
  *   lines file:     LINE | step number | english | japanese               exactly one LINE per STEP of the lesson, both languages non-empty and different
  *   lesson file:    STEP | n | heading | text | command                     (the lesson grammar of harness_menu_op, verb tutorials)
@@ -19,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define LN 4096
 #define MAXV 64
@@ -54,8 +57,10 @@ static int word_ok(const char *s) {
 }
 static int rel_ok(const char *s) { return *s && *s != '/' && !strstr(s, "..") && !strchr(s, '\n'); }
 
+/* out: `-`, `XO`, or an absolute folder the user designates (no `..`, no newline) */
+static int out_ok(const char *s) { return !strcmp(s, "-") || !strcmp(s, "XO") || (s[0] == '/' && !strstr(s, "..") && !strchr(s, '\n') && strlen(s) < PATH_MAX - 64); }
 typedef struct { char id[64], file[PATH_MAX]; } Tut;
-typedef struct { char id[64], lesson[64], lines[PATH_MAX], out[16], row[LN]; } Vid;
+typedef struct { char id[64], lesson[64], lines[PATH_MAX], out[PATH_MAX], row[LN]; } Vid;
 typedef struct { char id[64], ids[LN]; } Ser;
 
 static Tut tut[MAXT]; static int nt;
@@ -75,9 +80,9 @@ static int load_book(const char *house, const char *book, char *bdir, size_t bn)
         else if (!strcmp(f[0], "VIDEO") && nv < MAXV) {
             Vid *v = &vid[nv++]; memset(v, 0, sizeof *v);
             if (n < 7) { problem("VIDEO row %s has %s fields (need 7: VIDEO|id|lesson|lines|face|est_seconds|out)", n > 1 ? f[1] : "?", n < 2 ? "too few" : "too few"); snprintf(v->id, 64, "%s", n > 1 ? f[1] : "?"); v->lesson[0] = 0; continue; }
-            snprintf(v->id, 64, "%s", f[1]); snprintf(v->lesson, 64, "%s", f[2]); snprintf(v->lines, PATH_MAX, "%s", f[3]); snprintf(v->out, 16, "%s", f[6]); snprintf(v->row, LN, "%s", raw);
+            snprintf(v->id, 64, "%s", f[1]); snprintf(v->lesson, 64, "%s", f[2]); snprintf(v->lines, PATH_MAX, "%s", f[3]); snprintf(v->out, PATH_MAX, "%s", f[6]); snprintf(v->row, LN, "%s", raw);
             int est = atoi(f[5]); if (est <= 0) problem("VIDEO %s: est_seconds is not a positive number (%s)", f[1], f[5]);
-            if (strcmp(f[6], "-") && strcmp(f[6], "XO")) problem("VIDEO %s: out must be - or XO, got %s", f[1], f[6]);
+            if (!out_ok(f[6])) problem("VIDEO %s: out must be -, XO or an absolute folder without .., got %s", f[1], f[6]);
             if (!word_ok(f[1])) problem("VIDEO id %s is not a plain word%s", f[1], "");
         }
         else if (!strcmp(f[0], "SERIES") && n >= 4 && ns < MAXS) { snprintf(ser[ns].id, 64, "%s", f[1]); snprintf(ser[ns].ids, LN, "%s", f[3]); ns++; }
@@ -148,6 +153,28 @@ int main(int argc, char **argv) {
     if (!word_ok(book)) { fprintf(stderr, "tutorial_video_op: unsafe book name\n"); return 2; }
     char bdir[PATH_MAX]; int rc = load_book(house, book, bdir, sizeof bdir); if (rc) return rc;
     if (!strcmp(verb, "check") && argc == 4) return do_check(bdir);
+    if (!strcmp(verb, "dest") && argc >= 5 && argc % 2 == 1) {
+        Vid *v = NULL; for (int i = 0; i < nv; i++) if (!strcmp(vid[i].id, argv[4])) v = &vid[i];
+        if (!v || !v->lesson[0]) { fprintf(stderr, "tutorial_video_op: no VIDEO row %s\n", argv[4]); return 4; }
+        const char *out = v->out, *date = NULL;
+        for (int i = 5; i + 1 < argc; i += 2) {
+            if (!strcmp(argv[i], "--out")) out = argv[i + 1];
+            else if (!strcmp(argv[i], "--date")) date = argv[i + 1];
+            else { fprintf(stderr, "tutorial_video_op: unknown option %s\n", argv[i]); return 2; }
+        }
+        if (!out_ok(out)) { fprintf(stderr, "tutorial_video_op: out must be -, XO or an absolute folder without ..\n"); return 4; }
+        if (!strcmp(out, "-")) { printf("none\n"); return 0; }
+        if (strcmp(out, "XO")) { printf("%s\n", out); return 0; }
+        int y = 0, m = 0, d = 0; static const char *mon[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        if (date) {
+            if (sscanf(date, "%d-%d-%d", &y, &m, &d) != 3) { fprintf(stderr, "tutorial_video_op: --date wants YYYY-MM-DD\n"); return 2; }
+        } else { time_t t = time(NULL); struct tm tmv; localtime_r(&t, &tmv); y = tmv.tm_year + 1900; m = tmv.tm_mon + 1; d = tmv.tm_mday; }
+        if (y < 2000 || m < 1 || m > 12 || d < 1 || d > 31) { fprintf(stderr, "tutorial_video_op: bad date\n"); return 2; }
+        const char *root = getenv("TUTORIAL_XO_ROOT"); if (!root || !*root) root = "/home/no/Desktop/github/work/XO";
+        char lo[8]; for (int i = 0; i < 3; i++) lo[i] = (char)(mon[m - 1][i] | 32);
+        lo[3] = 0;
+        printf("%s/%d.%s/%s-%d\n", root, 20 + m, mon[m - 1], lo, d); return 0;   /* GAME CONVENTION of the owner's folder naming: 31.Nov/nov-4, 32.Dec/dec-5 */
+    }
     if (!strcmp(verb, "key") && argc == 5) {
         Vid *v = NULL; for (int i = 0; i < nv; i++) if (!strcmp(vid[i].id, argv[4])) v = &vid[i];
         if (!v || !v->lesson[0]) { fprintf(stderr, "tutorial_video_op: no VIDEO row %s\n", argv[4]); return 4; }

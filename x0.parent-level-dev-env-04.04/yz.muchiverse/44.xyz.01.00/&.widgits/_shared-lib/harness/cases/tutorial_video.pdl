@@ -94,3 +94,31 @@ RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m1.+x | $T/m1.c
 EXPECT_EXIT | 0 | the-mutant-builds
 RUN | $T/m1.+x | $T/ha | check | pre-design
 EXPECT_EXIT | 0 | SABOTAGE-caught-the-mutant-passes-the-bad-fixture-that-the-real-op-refuses-with-4-above
+
+CASE | destination-folder
+ENV | TUTORIAL_XO_ROOT | /x/XO
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --date | 2026-12-06
+EXPECT_OUT_IS | /x/XO/32.Dec/dec-6 | HAND-out-XO-of-2026-12-06-is-month-12-so-32.Dec-and-dec-6-the-owners-naming
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --date | 2026-11-04
+EXPECT_OUT_IS | /x/XO/31.Nov/nov-4 | HAND-the-owners-own-example-31.Nov-nov-4
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --out | /tmp/my_films | --date | 2026-12-06
+EXPECT_OUT_IS | /tmp/my_films | the-out-argument-beats-the-VIDEO-row-and-any-absolute-folder-is-allowed
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --out | -
+EXPECT_OUT_IS | none | out-dash-means-no-copy
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --out | relative/x
+EXPECT_EXIT | 4 | a-relative-folder-is-refused
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --out | /a/../b
+EXPECT_EXIT | 4 | a-dotdot-folder-is-refused
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --bogus | 1
+EXPECT_EXIT | 2 | an-unknown-option-exits-2
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_nope
+EXPECT_EXIT | 4 | an-unknown-video-id-exits-4
+RUN | cp | -r | $T/h | $T/hp
+RUN | sed | -i | s#\p 120 \p XO#\p 120 \p /tmp/films_by_row# | $T/hp/@.apps/pre-design/tutorials.pdl
+RUN | $T/tvo.+x | $T/hp | dest | pre-design | v_t3_see
+EXPECT_OUT_IS | /tmp/films_by_row | a-folder-designated-in-the-pdl-row-is-used
+RUN | $T/tvo.+x | $T/hp | check | pre-design
+EXPECT_EXIT | 0 | and-the-recipe-with-that-folder-validates
+RUN | sed | -i | s#\p 120 \p /tmp/films_by_row#\p 120 \p films_by_row# | $T/hp/@.apps/pre-design/tutorials.pdl
+RUN | $T/tvo.+x | $T/hp | check | pre-design
+EXPECT_EXIT | 4 | a-relative-folder-in-the-pdl-row-fails-the-check
