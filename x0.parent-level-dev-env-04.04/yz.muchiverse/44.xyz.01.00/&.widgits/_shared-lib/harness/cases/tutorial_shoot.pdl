@@ -1,0 +1,43 @@
+# tutorial_shoot (2026-12-07, D224): the SHOOT stage's two pure halves, with nothing running: `plan` turns a lesson's STEP rows into a director shot list through the keymap data file; `collect` keeps the LAST frame of each step as <step>.png.
+# The live half (rmmc_director against a running board) is NOT covered here: it needs an engine window; a case must not touch the owner's live editor.
+# Hand-known: the rmmc lesson l1_drive has 7 STEP rows => 7 SHOT rows + 1 SEAT row + 1 SETUP row. Step 1 key text is "]" => SEAT human; step 4 "B B" => xkey:b b.
+RESULTS | ../results/tutorial_shoot.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -Wno-misleading-indentation | -Wno-format-truncation | -o | $T/tso.+x | $HOUSE/&.widgits/_shared-lib/ops/tutorial_shoot_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source
+
+CASE | plan
+RUN | $T/tso.+x | plan | $HOUSE/@.apps/rmmc/tutorials/l1_drive.pdl | $HOUSE/&.widgits/_shared-lib/tutorial_keymap.pdl | $T/l1.shots.pdl
+EXPECT_EXIT | 0 | the-real-lesson-plans
+EXPECT_OUT_IS | planned 7 steps -> $T/l1.shots.pdl | HAND-7-steps
+RUN | grep | -c | ^SHOT | $T/l1.shots.pdl
+EXPECT_OUT_IS | 7 | HAND-7-SHOT-rows
+RUN | grep | -c | ^SEAT | $T/l1.shots.pdl
+EXPECT_OUT_IS | 1 | HAND-1-SEAT-row-from-the-bracket-key
+RUN | grep | -c | xkey:b b | $T/l1.shots.pdl
+EXPECT_OUT_IS | 1 | HAND-step-4-is-two-B-presses
+RUN | grep | -c | window$ | $T/l1.shots.pdl
+EXPECT_OUT_IS | 7 | every-shot-captures-the-whole-editor-window
+
+CASE | unknown-key-text-is-refused-not-guessed
+RUN | sh | -c | sed 's/\p ]$/\p Z/' $HOUSE/@.apps/rmmc/tutorials/l1_drive.pdl > $T/bad.pdl
+RUN | $T/tso.+x | plan | $T/bad.pdl | $HOUSE/&.widgits/_shared-lib/tutorial_keymap.pdl | $T/bad.shots.pdl
+EXPECT_EXIT | 4 | a-token-with-no-keymap-row-exits-4
+RUN | sh | -c | test ! -e $T/bad.shots.pdl && echo gone
+EXPECT_OUT_IS | gone | no-half-written-shot-list-is-left
+RUN | sh | -c | grep -c 'Z' $T/bad.pdl
+EXPECT_OUT_IS | 1 | CONTROL-the-sabotage-really-changed-one-step
+
+CASE | collect
+RUN | mkdir | -p | $T/dir
+RUN | sh | -c | for n in 1 2 3; do for f in 001 002; do echo "s$n-a_$f" > $T/dir/s$n-a_$f.png; done; done
+RUN | sh | -c | for n in 1 2 3; do for f in 001 002; do printf 's%s-a_%s.png \p 0.5 \p cap\n' $n $f; done; done > $T/dir/manifest.txt
+RUN | $T/tso.+x | collect | $T/dir | $T/shots | 3
+EXPECT_EXIT | 0 | three-steps-collected
+RUN | cat | $T/shots/2.png
+EXPECT_OUT_IS | s2-a_002 | HAND-the-LAST-frame-of-step-2-is-kept
+RUN | $T/tso.+x | collect | $T/dir | $T/shots2 | 4
+EXPECT_EXIT | 3 | a-step-with-no-frame-exits-3
