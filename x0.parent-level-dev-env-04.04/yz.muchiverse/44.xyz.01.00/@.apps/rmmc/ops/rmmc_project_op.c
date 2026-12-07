@@ -326,7 +326,7 @@ int main(int argc, char **argv) {
     if (cl_op && cl_dir && ncloud > 0) {   /* D225: the n clumps of the floating cloud layer nearest the first actor (the camera follows it), one `cloud:<w>:<d>:<h>` event each, white; vox_op clouds is read only and writes no ledger row. The engine holds 128 boxes, so n stays small */
         int ccx = 108, ccz = 78; for (int i = 0; i < na; i++) if (A[i].has) { ccx = A[i].x; ccz = A[i].z; break; }
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' clouds '%s' '%s' %d %d %d", cl_op, cl_dir, pa[3], ccx, ccz, ncloud > 64 ? 64 : ncloud); FILE *cp = popen(cmd, "r");
-        if (cp) { char cl[256]; while (fgets(cl, sizeof cl, cp)) { char nmx[NM]; int cy, cx0, cz0, cw, cd, dd; if (sscanf(cl, "CLOUD %31s %d %d %d %d %d %d", nmx, &cy, &cx0, &cz0, &cw, &cd, &dd) == 7) en += (size_t)snprintf(ev + en, 100, "%d %d 255 255 255 cloud:%d:%d:1 0 0 0\n", cx0, cz0, cw, cd); } pclose(cp); } }
+        if (cp) { char cl[256]; while (fgets(cl, sizeof cl, cp)) { char nmx[NM]; int cy, cx0, cz0, cw, cd, dd; if (sscanf(cl, "CLOUD %31s %d %d %d %d %d %d", nmx, &cy, &cx0, &cz0, &cw, &cd, &dd) == 7) en += (size_t)snprintf(ev + en, 100, "%d %d 255 255 255 cloud:%d:%d:1:%d 0 0 0\n", cx0, cz0, cw, cd, cy - shift); } pclose(cp); } }
     snprintf(p, sizeof p, "%s/cells.txt", out); if (write_atomic(p, cb, cn)) return 5;
     snprintf(p, sizeof p, "%s/map.txt", out); if (write_atomic(p, mb, mn)) return 5;
     snprintf(p, sizeof p, "%s/events.txt", out); if (write_atomic(p, ev, en)) return 5;

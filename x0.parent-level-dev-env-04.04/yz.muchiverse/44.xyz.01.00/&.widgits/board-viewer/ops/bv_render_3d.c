@@ -4963,6 +4963,16 @@ static int render_one_frame(void) {
                     ADDBOX(tx - (float)cr, ybot, tz - (float)cr, tx + (float)cr + 1.0f, ytop, tz + (float)cr + 1.0f, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0); LEAFMODEL(lb0);
                     if (cr >= 2) { int lb1 = sc.box_n; ADDBOX(tx - (float)cr + 1.0f, ytop, tz - (float)cr + 1.0f, tx + (float)cr, ytop + 1.0f, tz + (float)cr, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0); LEAFMODEL(lb1); }
                     #undef LEAFMODEL
+                } else if (!strncmp(g_mk.ev[i].name, "cloud:", 6)) {      /* A CLOUD CLUMP (rmmc D225): cloud:<w>:<d>:<h>:<level>, the event cell is the clump's corner. ONE white box w by d by h blocks, level = the block level (vox y - shift; a block at level L fills y L..L+1, like fire:). It carries an 8x8x8 puff model (white and two greys, about one voxel in six missing, hashed from the cell) so it is a fluffy slab, not a plain box. The GPU scene holds 128 boxes, so the projection writes only the few clumps nearest the actor. */
+                    int cw = 6, cd = 6, ch = 1, cl = 36; sscanf(g_mk.ev[i].name + 6, "%d:%d:%d:%d", &cw, &cd, &ch, &cl); if (cw < 1) cw = 1; if (cw > 16) cw = 16; if (cd < 1) cd = 1; if (cd > 16) cd = 16; if (ch < 1) ch = 1; if (ch > 4) ch = 4; if (cl < 0) cl = 0; if (cl > 200) cl = 200;
+                    int cb0 = sc.box_n;
+                    ADDBOX((float)g_mk.ev[i].x, (float)cl, (float)g_mk.ev[i].y, (float)(g_mk.ev[i].x + cw), (float)(cl + ch), (float)(g_mk.ev[i].y + cd), g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                    if (sc.box_n > cb0 && sc.model_n < BV_GPU_MAX_MODEL) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm]));
+                        for (int lz = 0; lz < 8; lz++) for (int ly = 0; ly < 8; ly++) for (int lx = 0; lx < 8; lx++) {
+                            unsigned hh = (unsigned)(lx * 73856093) ^ (unsigned)(ly * 19349663) ^ (unsigned)(lz * 83492791) ^ (unsigned)((g_mk.ev[i].x * 31 + g_mk.ev[i].y) * 2654435761u); hh ^= hh >> 13; hh *= 1274126177u; hh ^= hh >> 16;
+                            int vv = (int)(hh % 100); if (vv < 16) continue; int sh = vv < 45 ? 214 : vv < 75 ? 236 : 255;
+                            unsigned char *pp = &sc.model_vox[mm][((lz * BV_GPU_MDL_DIM + ly) * BV_GPU_MDL_DIM + lx) * 4]; pp[0] = pp[1] = (unsigned char)sh; pp[2] = (unsigned char)(sh + 0 > 255 ? 255 : sh); pp[3] = 255; }
+                        sc.model_dim[mm][0] = sc.model_dim[mm][1] = sc.model_dim[mm][2] = 8; sc.box[sc.box_n - 1].model = mm; }
                 } else if (!strncmp(g_mk.ev[i].name, "chip:", 5)) {      /* BREAK CHIPS (rmmc): chip:<n> = n tiny cubes in the block's colour that fly out of the broken cell, rise, fall and shrink, in a 1.6 s loop on the wall clock (half the loop is the burst, half is calm); the projection writes it next to the item: event and takes it away with it */
                     int nc = atoi(g_mk.ev[i].name + 5); if (nc < 1) nc = 1; if (nc > 12) nc = 12; struct timespec ct; clock_gettime(CLOCK_MONOTONIC, &ct);
                     float ph = (float)(((long long)ct.tv_sec * 1000 + ct.tv_nsec / 1000000) % 1600) / 1600.f;

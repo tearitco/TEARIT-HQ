@@ -167,7 +167,7 @@ RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rm
 RUN | sh | -c | grep -c cloud: $T/out/events.txt
 EXPECT_OUT_IS | 0 | CONTROL-without-the-option-no-cloud-row
 RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap | --clouds | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox | 16
-RUN | sh | -c | grep -c ' cloud:6:6:1 0 0 0$' $T/out/events.txt
+RUN | sh | -c | grep -c ' cloud:6:6:1:[0-9]* 0 0 0$' $T/out/events.txt
 EXPECT_OUT_IS | 16 | the cap 16 gives exactly 16 cloud events
 RUN | sh | -c | wc -l < $T/out/events.txt
 EXPECT_OUT_IS | 23 | the 7 seed rows (5 trees, 2 rigs) plus 16 clouds fit far under the engine's 384 event rows
