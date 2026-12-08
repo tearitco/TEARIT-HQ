@@ -25,6 +25,12 @@
 #include <ctype.h>
 #include <openssl/sha.h>
 #include <openssl/evp.h>
+#ifdef _WIN32   /* WINDOWS (MinGW-w64, 2026-12-08): no strndup, and mkdir takes ONE argument. Linux and macOS build exactly as before. */
+#include <direct.h>
+#define mkdir(d, m) _mkdir(d)
+static char *tc_strndup(const char *s, size_t n) { size_t l = 0; while (l < n && s[l]) l++; char *r = malloc(l + 1); if (r) { memcpy(r, s, l); r[l] = 0; } return r; }
+#define strndup tc_strndup
+#endif
 
 #define MAXW 512
 #define NAMEL 64
