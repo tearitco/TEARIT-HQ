@@ -1,0 +1,9 @@
+# Lesson g1 (rmmc, 2026-12-08, D229): the LEVER gym, the first simple machine of the series "gyms". Pictures 1 to 4 are PHOTOGRAPHS of the real board made when the film is made (g1_lever.scenes.pdl); 5 and 6 are text slides. The numbers are the ones of case gym_op / rmmc_lever (hand-computed).
+LESSON | g1 | The lever gym
+NOTE | The verb is `lever` (GAME_ARG build, load N, board, push). The rules are gym_op (a hash-chained ledger) and lever_op (the physics); the picture is the machine row the projection adds. NOT BUILT yet: a key for it, moving the pivot, a stone placed by hand.
+STEP | 1 | A plank on a pivot | A lever is a stiff bar that turns about one point, the pivot. Here the pivot is a grey block and the bar is three cells long on one side and one cell on the other. | -
+STEP | 2 | A load on the short arm | A stone sits on the short arm. Its weight is the load. The long arm is where you push. | -
+STEP | 3 | Asa stands on the long end | She is the effort. Her weight is 686 newtons, a body of 70 kilograms. The verb board is refused until she stands on the plate at the end. | -
+STEP | 4 | A push lifts the stone | The long arm is three times the short arm, so her push is multiplied by three and the load rises. The stone goes up, the long end goes down. | -
+STEP | 5 | The numbers | 686 newtons times 3 is 2058 newtons: the heaviest load she can lift. A 1000 newton stone is lifted; a 2500 newton stone is stuck. You gain force and pay in distance: the long end moves three times as far as the stone. | -
+STEP | 6 | Build your own | Build a lever two cells east of you, put a load on it, walk to the end of the plank, board, push. Move the pivot and the same push lifts more or less. Every push is one row in the ledger. | -

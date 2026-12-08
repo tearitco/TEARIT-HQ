@@ -15,3 +15,7 @@ SERIES | getting-around | Getting around LyfeDesk | t3_see
 TUTORIAL | c1_sky | office | 7 Clouds over the island (a film) | tutorials/c1_sky.pdl
 VIDEO | v_c1_sky | c1_sky | tutorials/c1_sky.lines.pdl | random | 80 | XO
 SERIES | clouds | Clouds over the island | c1_sky
+# 8 and the series "gyms" (2026-12-08, D229, owner: ONE tutorial series shows all the gyms, each gym's lesson makes its own film through the Watch button). g1 = the lever; the other five machines are PLAN.
+TUTORIAL | g1_lever | office | 8 The lever gym (a film) | tutorials/g1_lever.pdl
+VIDEO | v_g1_lever | g1_lever | tutorials/g1_lever.lines.pdl | random | 90 | XO
+SERIES | gyms | The simple-machine gyms | g1_lever
