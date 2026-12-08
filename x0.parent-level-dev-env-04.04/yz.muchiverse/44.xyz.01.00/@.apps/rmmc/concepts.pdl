@@ -38,3 +38,12 @@ CONCEPT | condensation | process | none yet: vapor above its saturation point be
 CONCEPT | cloud | weather | none yet; first cut = a static white voxel layer at one altitude, drawn by the shared 3D engine for 2D and 3D parity (see decision log, owner clouds row) | PLAN
 CONCEPT | wind | process | none yet: drifts clouds sideways, one cell per N ticks | PLAN
 CONCEPT | precipitation | process | none yet: a cloud heavy enough drops rain on the ground below (links to water and fire) | PLAN
+# 2026-12-08 owner: "clouds can be entities with condensation, cumulus and other pre-weighted concept banks". A cloud becomes an ENTITY (a row with a kind, a vapor mass, a position and a drift) instead of a static layer; its KIND is a concept below. All PLAN: nothing reads these rows yet. A prior weight per concept (the tutorial-concept Laplace weight, prior + harness evidence) is NOT BUILT for this bank; the first consumer would be the cloud entity op.
+CONCEPT | cloud entity | cloud | PLAN: one ledger row per cloud (kind, cell, altitude, vapor mass, drift); the sky layer (D226) is its first static stand-in and is replaced by it, not kept beside it | PLAN
+CONCEPT | cumulus | cloud | PLAN: puffy, flat-bottomed, fair weather; forms where warm moist air rises and its vapor condenses at the cooling level (the convection that lifts it is the process) | PLAN
+CONCEPT | stratus | cloud | PLAN: a low flat grey layer, forms when a damp air mass cools evenly; drizzle at most | PLAN
+CONCEPT | cirrus | cloud | PLAN: high, thin, made of ice crystals; no rain | PLAN
+CONCEPT | cumulonimbus | cloud | PLAN: a tall storm cloud grown from a cumulus; carries rain and lightning (links to precipitation, fire) | PLAN
+CONCEPT | fog | cloud | PLAN: a cloud at ground level, condensation over cool water or land at night | PLAN
+CONCEPT | saturation | gas | PLAN: the vapor amount above which condensation starts; warmer air holds more (the number the condensation rule compares against) | PLAN
+CONCEPT | convection | process | PLAN: warm air rises, cools and its vapor condenses: why cumulus forms over warm land and lakes | PLAN

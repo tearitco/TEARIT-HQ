@@ -1,0 +1,94 @@
+# NIGHT 75 — The Sky That Would Not Draw, and the Film That Made Itself
+# ====================================================================
+# Title: "NIGHT 75 — The Sky That Would Not Draw, and the Film That Made Itself"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Voice profiles: as in night_voices.pdl. The owner judges the voices by ear.
+# Topic: 2026-12-07 to 2026-12-08. Part one: why a cloud row never drew, and how reading a board picture became numbers. Part two: the tutorial film that makes itself on a button, and the owner's idea that clouds can be entities with concept banks. Part three: the next two days.
+# Long-form: RAN means run and the result seen. MEASURED means a number a harness printed. DESIGN means design. NOT BUILT means it does not exist. No unpublished lore is used.
+# Companion documents: REPORT-2026-12-08 (BOOK 16.game); decision log D225 and D226; plan 18.10 and 18.11 in the tutorial plan; XO dec-8 films and the report.
+# Numbering note: the last night class found in XO was NIGHT 74 (2026-11-30); this is 75.
+
+**THE NARRATOR:** Welcome to night seventy-five. Tonight is about a sky. The owner asked for white voxel clouds over the island, land and water, and for three tries nothing appeared.
+
+**MAXINE:** Three tries, three pictures, three wrong conclusions. I want that on the record before anything else.
+
+**RAHWEH:** Good. The house rule is that a number you did not observe is not a number. So tell us what was wrong with the tries.
+
+**MAXINE:** One compared a stale frame, because the engine only draws again when woken. One was Asa's own walking animation, which looked like a difference. One used a tree as a control and the tree never drew either.
+
+**TOMO:** A control that fails is not a control. It is a second mystery.
+
+---
+
+**THE NARRATOR:** Part one. The cause. Rahweh.
+
+**RAHWEH:** RAN: the engine now writes a small text report for every frame. It said the scene was full. One hundred twenty-eight boxes is the cap, and seventy-eight were used before any event was read. The events took the rest. The model cap of eighty was full too. A new box is dropped, silently.
+
+**MAXINE:** So nothing was wrong with the cloud row. There was simply no room for it.
+
+**TOMO:** And the fix is not a bigger cap. The cloud is drawn by the shader. A ray goes through the flat slab at cloud height, and the cell under it decides, with the same integer hash the data tool uses. Zero boxes. One row carries the numbers.
+
+**RAHWEH:** MEASURED: a layer over the whole island shows eight hundred eighty-eight white pixels, and zero without it. The real layer shows nine thousand eight hundred twenty-one inside the rectangle we predicted, and zero without it. The live desk file was checked afterwards, byte for byte.
+
+**MAXINE:** And I looked at the picture. First it came out grey, because I had flipped the lit side. The photograph caught it, not the numbers. Both checks matter.
+
+---
+
+**THE NARRATOR:** What did that teach the house about reading pictures?
+
+**TOMO:** Make the right recipe the only recipe. The control runs first. If the control fails, every test is reported invalid, never pass and never fail.
+
+**RAHWEH:** And ask the engine what it drew. One text file beat hours of screenshots.
+
+**MAXINE:** One more, a bad one. A copy of the world can still write through a symlinked folder. My first photo run changed the live events file. I restored it from its hash and fixed the script so it refuses an edit outside the scratch copy. Say that out loud so nobody repeats it.
+
+**RAHWEH:** Noted. After every scratch run, compare the live file's hash.
+
+---
+
+**THE NARRATOR:** Part two. The film that makes itself.
+
+**TOMO:** The owner's rule is that tutorials are the primary thing and videos are derived. Nothing is shipped as an mp4. A lesson is a recipe in data: steps, and the words in two languages. When a user presses Watch, the harness does the work.
+
+**MAXINE:** RAN: the lesson window has a button, Watch the film. It photographs the real board, the voice is made on the Mac, the film is assembled, and the in-house player opens and plays it. The window shows a progress bar line at every stage. The film was seventy-nine point eight seconds.
+
+**RAHWEH:** And a copy is exported to the owner's folder for the day. The owner asked where it went. The first version only wrote a temporary copy. The recipe had its export field set to none. That was my mistake, fixed, and checked by looking in the folder.
+
+**TOMO:** MEASURED: the new case for the button passes fourteen of fourteen, including a job that must not start twice. NOT BUILT: a cancel button, deleting the temporary film when the window closes, and a fallback to render on this machine.
+
+---
+
+**THE NARRATOR:** Then the owner said something about the clouds themselves.
+
+**MAXINE:** Two things. First, I thought of voxel clusters, and what we have is a flat slab with rough edges. We never showed a picture of the intent before building. Lesson: for a look, show one picture first.
+
+**TOMO:** Second, that clouds can be entities, with condensation, cumulus and other pre-weighted concept banks.
+
+**RAHWEH:** DESIGN: a cloud is one ledger row, with a kind, a cell, an altitude, a vapor mass and a drift. Water and warm land feed vapor into the air. When the vapor passes saturation, it condenses. Convection makes cumulus, cool damp air makes stratus, cool ground air makes fog. Wind moves them. A heavy cumulonimbus drops rain.
+
+**MAXINE:** Each concept carries a prior weight, and the harness adds evidence, the same Laplace weight the tutorials use. A model may describe a concept. It never sets a number.
+
+**TOMO:** RAN today: eight new concept rows in the bank, all marked plan, and a stale test corrected from thirty to forty-four. NOT BUILT: the weights for this bank, the cloud op, and the shader reading entities.
+
+**RAHWEH:** The test that can fail is simple. Remove the cloud rows, and there must be zero clouds. No cloud forms below saturation.
+
+---
+
+**THE NARRATOR:** Part three. The next two days. The owner wants gameplay, UX and tutorials.
+
+**MAXINE:** Day one, make the first tutorial good. Fix the Minecraft film, the step that says two of five arrows and the walk fix, then make it through the button with real photographs. Run a stranger test on lesson one. Harden the button. Check the voice and the Japanese.
+
+**TOMO:** Day two, more lessons, drafted by the free worker, judged by a script, and read line by line by us. One gameplay feature that the owner chooses. The six office films with a score slide at the end.
+
+**RAHWEH:** And the targets are targets. Seven of seven steps in lesson one are photographs. A stranger passes seven of seven with no hints. Two lessons drafted by the free worker. Zero live files changed by a scratch run.
+
+**MAXINE:** And honest limits. Clouds draw only on the graphics card path. Land and water only layers are skipped. Nobody has listened to the audio of these films yet.
+
+**THE NARRATOR:** Three questions for the owner. Entities with kinds and weights, clusters only, or leave the clouds and spend the days on gameplay? Which parity feature: crafting, survival opt-in, or mobs? And which machine renders by default, the Mac or debil?
+
+**TOMO:** Goodnight. Pushes stay with the owner.
+
+**RAHWEH:** Nothing from tonight is pushed.
+
+**MAXINE:** And check the hash of the live file.
