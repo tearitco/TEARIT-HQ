@@ -1,0 +1,49 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>driver_word</title><script async src="/hold.js"></script></head><body style="margin:0;font:12px monospace">
+<script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script src="petchat.js"></script>
+<div id="hdr"></div><div id="walbody"></div><div id="frames"></div>
+<script>
+/* driver_word (2026-12-08): the Talk card and the WORD DUEL in a real browser. Two owners in ONE browser: alice is the page's wallet, bob is a second key the driver signs with itself. Writes <pre id="RESULT">. */
+(async function () {
+  var R = { errors: [], steps: [], final: {} };
+  window.onerror = function (m) { R.errors.push('top: ' + m); };
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function frame(src) { return new Promise(function (res) { var f = document.createElement('iframe'); f.style.cssText = 'width:1100px;height:1500px;border:0;display:block'; f.onload = function () { f.contentWindow.onerror = function (m) { R.errors.push(src + ': ' + m); }; setTimeout(function () { res(f); }, 700); }; f.src = src; document.getElementById('frames').appendChild(f); }); }
+  var CFG = TA.CFG, bob = TearChain.newKey(), bn = 1;
+  function bobRows(rows) { var t = TA.load(), cid = TearChain.chainId(t), sg = rows.map(function (r) { return TearChain.signRow(bob.sec, cid, r, 900000 + bn++); }); var m = TearChain.mine(t, '_ranch', sg, TA.ts(), CFG, 3000000); var n = t + m.line + '\n', v = TearChain.verify(n, CFG); if (!v.ok) return 'REFUSED ' + v.error; localStorage.setItem('tearit_web_chain_v1', n); return 'ok'; }
+  function empty() { var t = TA.load(), m = TearChain.mine(t, '_ranch', [], TA.ts(), CFG, 3000000); localStorage.setItem('tearit_web_chain_v1', t + m.line + '\n'); }
+  try {
+    localStorage.clear(); sessionStorage.clear();
+    await TearWallet.create('click through phrase'); localStorage.setItem('tearit_want', 'alice');
+    var c = await TA.claim(); R.steps.push('claim: ' + c.ok + ' owner=' + TA.owner());
+    R.steps.push('hatch rex: ' + JSON.stringify(TA.act('_ranch', ['PET|rex|red dragon words|alice|' + TA.ts()])));
+    R.steps.push('fund rex: ' + JSON.stringify(TA.act('_ranch', ['FAUCET|rex|1000|' + TA.ts()]))); TA.setPet('rex');
+    R.steps.push('bob key: ' + bobRows(['KEY|bob|' + bob.pub + '|' + TA.ts()]));
+    R.steps.push('bob hatches tia: ' + bobRows(['PET|tia|green fox words|bob|' + TA.ts(), 'FAUCET|tia|1000|' + TA.ts()]));
+    var f = await frame('ranch.html'), d = f.contentDocument;
+    function say(t) { d.getElementById('talkin').value = t; d.getElementById('talksend').click(); }
+    say('hello'); await wait(200); say('teach lord'); await wait(200);
+    var tb = d.getElementById('talkteach'); R.steps.push('teach button shown: ' + (tb.style.display !== 'none') + ' text=' + tb.textContent);
+    tb.click(); await wait(500);
+    say('teach light'); await wait(200); d.getElementById('talkteach').click(); await wait(500);
+    say('teach the'); await wait(200); d.getElementById('talkteach').click(); await wait(500);
+    say('what words do you know'); await wait(300);
+    R.steps.push('thread: ' + d.getElementById('talkth').textContent.replace(/\s+/g, ' ').slice(0, 400));
+    R.steps.push('public line: ' + d.getElementById('talkpub').textContent);
+    R.steps.push('rex words on the chain: ' + JSON.stringify(TA.state().pets.rex.words));
+    R.ranchHeight = d.documentElement.scrollHeight;
+    R.steps.push('arena open: ' + JSON.stringify(TA.act('_ranch', ['ARENA|duel1|hang|alice|' + TA.ts()])));
+    R.steps.push('alice joins: ' + JSON.stringify(TA.act('_ranch', ['JOIN|duel1|rex|alice|' + TA.ts()])));
+    R.steps.push('bob joins: ' + bobRows(['JOIN|duel1|tia|bob|' + TA.ts()]));
+    empty(); empty(); empty();
+    f = await frame('arena.html'); d = f.contentDocument;
+    localStorage.setItem('tearit_arena', 'duel1'); d.defaultView.pick = 'duel1'; d.defaultView.draw();
+    R.steps.push('fight click: ' + (d.getElementById('fight').click(), 'clicked')); await wait(700);
+    R.steps.push('arena message: ' + d.getElementById('msg').className + ' | ' + d.getElementById('msg').textContent);
+    var a = TA.state().arenas.duel1; R.steps.push('winner: ' + (a.winners || []).join(',') + ' phrase: ' + (a.duel && a.duel.phrase) + ' turns: ' + (a.duel && a.duel.log.length));
+    R.steps.push('duel box shows the phrase: ' + (d.getElementById('duelbox').textContent.indexOf('winner') >= 0));
+    R.arenaHeight = d.documentElement.scrollHeight;
+    var s = TA.state(); R.final = { ok: s.ok, error: s.error || '', height: s.height, signed: s.signed, welo: { rex: s.pets.rex.welo, tia: s.pets.tia.welo } };
+  } catch (e) { R.errors.push('driver: ' + (e && e.stack || e)); }
+  var pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify(R, null, 1); document.body.insertBefore(pre, document.body.firstChild); fetch("/done");
+})();
+</script></body></html>

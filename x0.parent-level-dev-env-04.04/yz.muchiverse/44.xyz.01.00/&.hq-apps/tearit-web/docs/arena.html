@@ -1,12 +1,12 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arena - TEAR-IT Ranch</title><link rel="stylesheet" href="style.css"></head><body>
 <div id="hdr"></div><main>
-<div class="card"><h2>The Arena</h2><p>Big battles on the real Board-game map: <b>1v1</b>, <b>2v2</b> teams, and <b>free for all</b> (up to 8). Bring your own pets or fill the empty places with the default fighters. Entry fees make the pot, the house keeps 10 percent, the winners split the rest.</p><div id="msg"></div></div>
+<div class="card"><h2>The Arena</h2><p>Big battles on the real Board-game map: <b>1v1</b>, <b>2v2</b> teams, <b>free for all</b> (up to 8), and the <b>word duel</b> (hangman between two pets, played from the words each was taught). Bring your own pets or fill the empty places with the default fighters. Entry fees make the pot, the house keeps 10 percent, the winners split the rest.</p><div id="msg"></div></div>
 <div class="ranch" style="margin-top:14px;grid-template-columns:340px 1fr">
- <div class="card"><h3>Open an arena</h3><select id="mode" style="width:auto"><option value="1v1">1v1 (two fighters)</option><option value="2v2">2v2 (two teams)</option><option value="ffa">free for all (3 to 8)</option></select> <button id="make">Open</button>
+ <div class="card"><h3>Open an arena</h3><select id="mode" style="width:auto"><option value="1v1">1v1 (two fighters)</option><option value="2v2">2v2 (two teams)</option><option value="ffa">free for all (3 to 8)</option><option value="hang">word duel (hangman, two pets)</option></select> <button id="make">Open</button>
   <h3>Arenas</h3><div id="alist"></div></div>
  <div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b id="aname">no arena picked</b> <span id="ainfo" class="dim"></span> <button id="v2" class="sec">2D</button><button id="v3" class="sec">3D tilt</button></div>
   <div id="stage" style="perspective:1100px;overflow:hidden;border-radius:10px;border:2px solid var(--gold2);margin-top:6px;background:#0b0820"><canvas id="cv" width="864" height="624" style="width:100%;display:block;transform-origin:50% 60%;transition:transform .4s"></canvas></div>
-  <div class="acts" style="margin-top:8px"><button id="join">Join with my pet</button><button id="leave" class="sec">Leave</button><button id="fill" class="sec">Fill with default fighters</button><button id="fight">FIGHT!</button></div><div id="res"></div>
+  <div id="duelbox" style="display:none;margin-top:8px"></div><div class="acts" style="margin-top:8px"><button id="join">Join with my pet</button><button id="leave" class="sec">Leave</button><button id="fill" class="sec">Fill with default fighters</button><button id="fight">FIGHT!</button></div><div id="res"></div>
   <small class="dim">The picture is the real RPG Maker map (Map063, the 42x52 Board game version); the tilt is a view of that same picture. The house 3D engine board for the arena is the next step.</small></div></div>
 </main><script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script>
 TA.header('arena');var $=TA.$,R=TearChain.RANCH,view=localStorage.getItem('tearit_aview')||'2d',pick=localStorage.getItem('tearit_arena')||'',img=new Image(),aiImgs=[],pimgs={};
@@ -21,21 +21,37 @@ function draw(){var s=TA.state(),ar=(s.arenas||{}),k,h='',a=ar[pick],g=$('cv').g
  $('alist').innerHTML=h||'<span class="dim">no arenas yet: open one</span>';
  g.clearRect(0,0,864,624);if(img.complete&&img.width)g.drawImage(img,0,0);
  $('cv').style.transform=view==='3d'?'rotateX(42deg) scale(.96)':'none';$('v2').style.opacity=view==='2d'?1:.5;$('v3').style.opacity=view==='3d'?1:.5;
- if(!a){$('aname').textContent='no arena picked';$('ainfo').textContent='';$('res').innerHTML='';return}
+ if(!a){$('duelbox').style.display='none';$('aname').textContent='no arena picked';$('ainfo').textContent='';$('res').innerHTML='';return}
  $('aname').textContent=a.id;$('ainfo').textContent=a.mode+' | pot '+a.pot+' | '+(a.open?'open':'finished')+' | owner '+a.owner;
  var pos=SP[a.mode]||SP.ffa;g.textAlign='center';g.font='bold 14px Georgia';
  a.members.forEach(function(m,j){var c=pos[j%pos.length],px=144+c[0]*24+12,py=48+c[1]*24+24,im2,w=60,hh=84,team=a.mode==='2v2'?(j%2?'#e0453a':'#3a8fe0'):'#ffd77a';
   if(m.ai){im2=aiImgs[j%8];w=hh=72}else{var p=s.pets[m.name];im2=pimgs[p?p.g.speciesIx:0]}
   g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(px,py,w/2,9,0,0,7);g.fill();g.strokeStyle=team;g.lineWidth=3;g.beginPath();g.ellipse(px,py,w/2+3,11,0,0,7);g.stroke();
   if(im2&&im2.complete&&im2.width)g.drawImage(im2,px-w/2,py-hh+6,w,hh);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.strokeText(m.name,px,py+26);g.fillText(m.name,px,py+26);
-  if(a.scores&&a.scores.length){var win=a.winners.indexOf(m.name)>=0;g.fillStyle=win?'#ffd77a':'#ddd';g.strokeText((win?'WIN ':'')+a.scores[j],px,py-hh-2);g.fillText((win?'WIN ':'')+a.scores[j],px,py-hh-2)}});
+  if(a.scores&&a.scores.length){var win=a.winners.indexOf(m.name)>=0;g.fillStyle=win?'#ffd77a':'#ddd';g.strokeText((win?'WIN ':'')+(a.duel&&a.duel.pts?a.duel.pts[j]:a.scores[j]),px,py-hh-2);g.fillText((win?'WIN ':'')+(a.duel&&a.duel.pts?a.duel.pts[j]:a.scores[j]),px,py-hh-2)}});
  $('res').innerHTML=!a.open&&a.winners.length?'<p class="ok">winners: <b>'+a.winners.map(TA.esc).join(', ')+'</b> &middot; scores '+a.scores.join(', ')+'</p>':'';
- var cur=TA.curPet(),mine=TA.owner();$('join').disabled=!a.open||!cur;$('fill').disabled=!a.open||a.owner!==mine;$('fight').disabled=!a.open;$('leave').disabled=!a.open||!a.members.some(function(m){return m.name===cur})}
+ var cur=TA.curPet(),mine=TA.owner();$('join').disabled=!a.open||!cur;$('fill').disabled=!a.open||a.owner!==mine||a.mode==='hang';$('fight').disabled=!a.open;$('leave').disabled=!a.open||!a.members.some(function(m){return m.name===cur});duelDraw(a)}
 document.addEventListener('click',function(e){var c=e.target.closest('[data-arena]');if(c){pick=c.dataset.arena;localStorage.setItem('tearit_arena',pick);draw()}});
 $('make').onclick=function(){var o=TA.owner();if(!o){msg('set your owner name on the landing page first',false);return}var s=TA.state(),n=1,id;do{id='arena'+(n++)}while(s.arenas&&s.arenas[id]);var r=act(['ARENA|'+id+'|'+$('mode').value+'|'+o+'|'+TA.ts()],'arena '+id+' is open');if(r.ok){pick=id;localStorage.setItem('tearit_arena',pick);draw()}};
 $('join').onclick=function(){if(pick)act([row('JOIN',pick,TA.curPet())],TA.curPet()+' joined '+pick+' (entry fee paid)')};
 $('leave').onclick=function(){if(pick)act([row('LEAVE',pick,TA.curPet())],'left, the entry fee came back')};
 $('fill').onclick=function(){if(pick)act([row('FILL',pick)],'default fighters stepped in')};
 $('fight').onclick=function(){if(pick)act([row('FIGHT',pick)],'the fight is over: see the scores on the map')};
+/* ---- the WORD DUEL replay (D231): a PROJECTION of a.duel, the record chain.js wrote while replaying the FIGHT row. Nothing here decides anything. ---- */
+var dstep=-1,dtimer=0;
+function duelDraw(a){var box=$('duelbox');if(a.mode!=='hang'){box.style.display='none';return}box.style.display='';
+ if(!a.duel){box.innerHTML='<b>Word duel (hangman)</b><p class="dim">Two pets, one phrase. The phrase is picked from the hash of a block two after the last JOIN, so nobody can teach a pet for it; each pet plays the words it knew when it joined. When that block exists, press FIGHT.</p>';return}
+ var d=a.duel,L=d.log,n=(dstep<0||dstep>L.length)?L.length:dstep,got={},lives=[TearChain.WORD.lives,TearChain.WORD.lives],pts=[0,0],solved=false,i,e,h='',nm=function(w){return TA.esc(a.members[w].name)},ph='';
+ for(i=0;i<n;i++){e=L[i];if(e.act==='letter'){if(e.n>0){got[e.letter]=1;pts[e.who]+=e.n}else lives[e.who]--}else if(e.ok)solved=true;else lives[e.who]--}
+ for(i=0;i<d.phrase.length;i++){var ch=d.phrase.charAt(i),lc=ch.toLowerCase();ph+=/[a-z]/.test(lc)?((solved||got[lc])?ch:'_'):(ch===' '?'&nbsp;&nbsp;':TA.esc(ch))+''}
+ h+='<b>Word duel (hangman)</b> <span class="dim">phrase '+TA.esc(d.bank||'')+' &middot; '+a.members.map(function(m,j){return TA.esc(m.name)+' knew '+Object.keys(m.snap||{}).length+' words'}).join(' &middot; ')+'</span>';
+ h+='<div style="font:bold 26px monospace;letter-spacing:5px;margin:10px 0;word-break:break-word">'+ph+'</div>';
+ h+='<div>'+nm(0)+': lives <b>'+lives[0]+'</b>, points <b>'+pts[0]+'</b> &nbsp;|&nbsp; '+nm(1)+': lives <b>'+lives[1]+'</b>, points <b>'+pts[1]+'</b></div>';
+ h+='<div class="acts" style="margin:8px 0"><button id="dprev" class="sec">&lt;</button><input id="dsl" type="range" min="0" max="'+L.length+'" value="'+n+'" style="flex:1"><button id="dnext" class="sec">&gt;</button><button id="dplay">Play</button><span class="dim">turn '+n+' of '+L.length+'</span></div>';
+ h+='<div style="max-height:170px;overflow:auto">';for(i=0;i<L.length;i++){e=L[i];h+='<div class="msgl'+(i<n?'':' dim')+'" style="'+(i===n-1?'outline:2px solid var(--gold2)':'')+'"><b>'+nm(e.who)+'</b> '+(e.act==='solve'?(e.ok?'tried to solve it: <b>correct</b>':'tried to solve it at '+e.frac+'% shown: wrong, loses a life'):'guessed <b>'+TA.esc(e.letter.toUpperCase())+'</b>: '+(e.n?e.n+' in the phrase':'not in the phrase, loses a life')+(e.because&&e.because.length?' <small>(because it knows: '+e.because.map(TA.esc).join(', ')+')</small>':' <small>(letter frequency)</small>'))+'</div>'}h+='</div>';
+ h+='<p class="ok">winner: <b>'+TA.esc(a.winners[0])+'</b> &middot; word Elo moved '+d.gain+' &middot; the pot goes to the winner</p>';
+ box.innerHTML=h;$('res').innerHTML='';
+ $('dsl').oninput=function(){dstep=+this.value;duelDraw(a)};$('dprev').onclick=function(){dstep=Math.max(0,n-1);duelDraw(a)};$('dnext').onclick=function(){dstep=Math.min(L.length,n+1);duelDraw(a)};
+ $('dplay').onclick=function(){if(dtimer){clearInterval(dtimer);dtimer=0;return}dstep=0;duelDraw(a);dtimer=setInterval(function(){if(dstep>=L.length){clearInterval(dtimer);dtimer=0;return}dstep++;duelDraw(a)},700)}}
 $('v2').onclick=function(){view='2d';localStorage.setItem('tearit_aview',view);draw()};$('v3').onclick=function(){view='3d';localStorage.setItem('tearit_aview',view);draw()};draw();
 </script></body></html>
