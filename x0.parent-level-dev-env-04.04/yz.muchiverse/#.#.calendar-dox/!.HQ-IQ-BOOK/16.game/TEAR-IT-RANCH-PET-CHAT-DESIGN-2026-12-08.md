@@ -31,3 +31,18 @@ One authority per fact: the pet's state stays in the chain rows; the thread is a
 - Should a thread ever be shared (the player showing a friend)? That would be a chain row and public.
 - Does the pet speak in first person with a personality per species, or plainly as a status voice?
 - Is the in-game (rpg-edit) pet chat the same thing? It would use `ai_chat.+x` on the LAN Mac and is a separate path (not designed here).
+
+## 6. Owner addition 2026-12-08: the chat TEACHES the pet; weights are a property of the pet (DESIGN ONLY)
+Owner: "weights will be part of the pet, like its property, which may make it more valuable. certain stats that are visually meaningful are public. they have personalities. use the hai-chat type chat the webpage uses to teach pet words."
+This changes section 2 decision 1 and 2:
+1. **Two things, two homes.** The TRANSCRIPT stays private and local (a preference). The FACT "pet X knows word W" is value, so it is a signed ledger row on the chain: `TEACH | pet | word | owner | ts`. Weights are never stored: they are DERIVED by replaying the rows (same rule as tutorial concept weights: append-only rows, Laplace-style formula, hand-known numbers in a harness case). A pet's total weight is a property read by anyone from the chain, so it can be priced, traded and shown in the market.
+2. **Public vs private (proposal).** PUBLIC: the visually meaningful stats (species, colour/genome `g`, size, rank beaten, wins, number of words known, top weights, personality NAME). PRIVATE: the transcript, the owner's exact wording, anything typed that is not a taught word. The public list is a RULE row, so it is one decision, not scattered.
+3. **Personality** is derived, not typed: from the pet's seed (and later from what it was taught), a fixed set of voices (data rows); it chooses the reply template set in Tier 0. It never changes a number.
+4. **How teaching works.** The player types in the chat ("this is a ball"); the page proposes `TEACH ball`; the owner confirms (button), which appends the row through the SAME `TA.act` path as every other verb. The model, if any, only helps phrase; a rule decides whether the exchange counts (a reply that uses the word correctly, checked by a script judge like `cline_judge_op`, the weight only grows when the check passes).
+5. **The cheat to design out BEFORE building:** if teaching raises value, an owner can spam rows to inflate a pet. Needed, with a negative-control case each: a per-day cap per pet, distinct words only, a coin cost per teach (a RULE row, so it is an economy sink, not a free boost), a decay or "use it" term so an unused word fades, and the arena/ranch rule that a weight cannot change an outcome until the owner has chosen that (D-log question below).
+6. **Parity:** `chain.js` and `tear_chain_op.c` must both learn the `TEACH` verb and the weight formula (parity case `tear_offline_signed` pattern); that is the real cost of this feature, bigger than the chat page.
+
+### Open questions (new)
+- Does a weight ever affect battles, or is it only value and display? (Recommend: value and display only at first.)
+- Can a taught word be transferred with the pet when it is sold? (Recommend yes: the rows follow the pet id.)
+- What is the exact public list? Which stat is "visually meaningful" enough to show on the portrait?
