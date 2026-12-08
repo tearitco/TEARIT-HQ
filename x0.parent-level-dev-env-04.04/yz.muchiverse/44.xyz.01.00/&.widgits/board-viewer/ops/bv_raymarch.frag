@@ -307,7 +307,7 @@ void main() {
 
   /* SKY LAYERS (D227): march each layer's slab y0..y0+thickness and stop at the first cloud column; the earliest hit wins and a cloud in FRONT of the terrain hit (or with none) is drawn. Zero boxes, zero models. */
   if (u_cl_n > 0 && u_clear == 0) {
-    float bestC = 1e30; vec3 colC = vec3(0.0);
+    float bestC = 1e30, hy1 = 0.0; vec3 colC = vec3(0.0);
     for (int li = 0; li < 10; li++) {
       if (li >= u_cl_n) break;
       vec4 a = u_cl_a[li]; ivec4 b = u_cl_b[li]; float y0 = a.x, y1 = a.x + max(a.y, 1.0);
@@ -326,11 +326,17 @@ void main() {
           float shade = (rd.y < 0.0) ? mix(0.92, 1.0, rel) : 0.80;                    // from above the lit top; from below the shaded underside
           float rim = 1.0; float fx = fract(p.x), fz = fract(p.z);
           if ((cl_hgt(li, cx + 1, cz) < 0.5 && fx > 0.75) || (cl_hgt(li, cx - 1, cz) < 0.5 && fx < 0.25) || (cl_hgt(li, cx, cz + 1) < 0.5 && fz > 0.75) || (cl_hgt(li, cx, cz - 1) < 0.5 && fz < 0.25)) rim = 0.90;
-          bestC = t; colC = cl_colour(b.w) * shade * v * rim; break;
+          bestC = t; hy1 = y1; colC = cl_colour(b.w) * shade * v * rim; break;
         }
       }
     }
-    if (bestC < bestT) { col = colC; bestT = max(bestC, 0.001); hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30; }
+    if (bestC < bestT) {
+      /* CLOUD FADE (D229, 2026-12-08, owner: a shippable fix, an intuitive effect): a cloud is SOLID seen from below (the sky ceiling), a translucent VEIL seen from above (you see the ground through it, like looking down on a cloud sea), and it DISSOLVES as it gets near the camera (no white wall when you fly into it). One blend, no camera rule, no per-page setting. */
+      float cl_above = (ro.y > hy1) ? 1.0 : 0.0;
+      float cl_alpha = mix(1.0, 0.38, cl_above) * smoothstep(1.5, 9.0, bestC);
+      if (cl_alpha > 0.985) { col = colC; bestT = max(bestC, 0.001); hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30; }
+      else if (cl_alpha > 0.004) { col = mix(hit ? col : u_sky, colC, cl_alpha); if (!hit) { hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30; bestT = max(bestC, 0.001); } }
+    }
   }
   /* Missed rays show the whole parallax picture. A screen-pixel
    * fetch only ever showed two rows, which wrapped as stripes.

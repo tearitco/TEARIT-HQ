@@ -1,0 +1,20 @@
+# cloud_fade (2026-12-08, D229): the cloud FADE of the sky layers (shader bv_raymarch.frag). A cloud is solid seen from below, a translucent veil seen from above, and it dissolves near the camera, so the ground is never hidden by a white wall (found live: the top-down camera of the editor sat in the cloud layers and showed only white). Three photographs of the LIVE board session through scene_shot (a scratch copy, the live desk is never edited), measured as numbers with frame_region_op in the middle of the picture (roi 200,250,550,450 = 247500 pixels). MEASURED 2026-12-08 on the rebuilt engine: above the layers 68977 ground pixels, inside the layers 116364, below the layers 0 ground pixels (96316 sky pixels). HEAVY (3 engine renders, needs the live board session open): run it under cpu_gate, never in the default suite.
+RESULTS | ../results/cloud_fade.txt
+
+
+CASE | above-inside-below-and-a-white-out-control
+SCRATCH
+RUN | sh | -c | test -d "$(sed -n 's/^bv_session=//p' "$HOUSE/@.apps/rpg-edit-hq/board/state/ui.txt" \p head -1)" && echo live-board-session-present
+EXPECT_OUT_IS | live-board-session-present | this-case-needs-the-live-board-session-open
+RUN | sh | -c | W="$HOUSE/&.widgits"; export SHOT_BIN="$W/board-viewer/ops/+x/bv_render_3d.+x"; S="$W/board-viewer/tools/scene_shot.sh"; A="$HOUSE/@.apps/rpg-edit-hq"; sh "$S" "$A" $T/above.png look:eye_x=146 look:eye_y=62 look:eye_z=112 look:at_x=146 look:at_y=6 look:at_z=102 >/dev/null 2>&1; sh "$S" "$A" $T/inside.png look:eye_x=146 look:eye_y=40 look:eye_z=112 look:at_x=146 look:at_y=6 look:at_z=102 >/dev/null 2>&1; sh "$S" "$A" $T/below.png look:eye_x=146 look:eye_y=9 look:eye_z=108 look:at_x=146 look:at_y=34 look:at_z=96 >/dev/null 2>&1; ls $T/*.png \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 3 | three-photographs-were-made
+RUN | sh | -c | grep -l sky_layers=10 $T/above.png.report.txt $T/inside.png.report.txt $T/below.png.report.txt \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 3 | the-engine-read-all-ten-sky-layers-in-each-frame
+RUN | sh | -c | F="$HOUSE/&.widgits/_shared-lib/ops/+x/frame_region_op.+x"; n=$("$F" count $T/above.png roi=200,250,550,450 pred=rgb:72,100,56,38 \p sed 's/count=\([0-9]*\).*/\1/'); if [ "$n" -ge 40000 ]; then echo ok; else echo low-$n; fi
+EXPECT_OUT_IS | ok | ABOVE-the-layers-the-ground-shows-through-the-veil-(at-least-40000-pixels-measured-68977)
+RUN | sh | -c | F="$HOUSE/&.widgits/_shared-lib/ops/+x/frame_region_op.+x"; n=$("$F" count $T/inside.png roi=200,250,550,450 pred=rgb:72,100,56,38 \p sed 's/count=\([0-9]*\).*/\1/'); if [ "$n" -ge 80000 ]; then echo ok; else echo low-$n; fi
+EXPECT_OUT_IS | ok | INSIDE-the-layers-the-near-clouds-dissolve-(at-least-80000-measured-116364)
+RUN | sh | -c | F="$HOUSE/&.widgits/_shared-lib/ops/+x/frame_region_op.+x"; "$F" count $T/below.png roi=200,250,550,450 pred=rgb:72,100,56,38 \p sed 's/count=\([0-9]*\).*/\1/'
+EXPECT_OUT_IS | 0 | BELOW-the-layers-no-ground-is-seen-the-clouds-are-a-solid-ceiling-(measured-0)
+RUN | sh | -c | F="$HOUSE/&.widgits/_shared-lib/ops/+x/frame_region_op.+x"; ffmpeg -loglevel error -y -f lavfi -i color=c=0xE8EEF2:s=951x773 -frames:v 1 $T/whiteout.png; n=$("$F" count $T/whiteout.png roi=200,250,550,450 pred=rgb:72,100,56,38 \p sed 's/count=\([0-9]*\).*/\1/'); if [ "$n" -ge 40000 ]; then echo ok; else echo low-$n; fi
+EXPECT_OUT_IS | low-0 | NEGATIVE-CONTROL-a-white-out-picture-(the-old-behaviour)-has-0-ground-pixels-so-the-ABOVE-check-FAILS-on-it
