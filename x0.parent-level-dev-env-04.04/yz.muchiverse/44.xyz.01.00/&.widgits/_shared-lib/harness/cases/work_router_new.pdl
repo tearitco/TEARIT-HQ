@@ -39,3 +39,14 @@ RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/co
 EXPECT_OUT | FIRE\pwork.concept_report\p | CONTROL-report-fires-on-an-unmodified-copy
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $T/bw_no | closest | concepts | cosine | similarity | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
 EXPECT_OUT_LACKS | FIRE\pwork.concept_report\p | SABOTAGE-report-entry-removed-the-goal-no-longer-fires-on-it
+
+# the WORD DUEL entry (2026-12-08, D231): a DEV goal and a HELD-OUT goal FIRE on it, and a vague goal that ties with another entry does NOT fire (observed: best 0.750 against 0.625 for work.build_gated, margin 0.125 under 0.45, so NOFIRE; the honest weak spot). Values below are what tool_score_op printed.
+CASE | word-duel-entry-routes
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | teach | words | hangman | duel | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.word_duel\p | dev-goal-fires-on-work.word_duel
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | pets | guess | sentences | wheel | fortune | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.word_duel\p | held-out-goal-fires-on-work.word_duel
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | make | the | pet | learn | vocabulary | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | NOFIRE\pbest=0.750\pmin=0.30\pmargin=0.125<0.45\psecond=work.build_gated | a-vague-goal-is-too-close-to-another-entry-so-it-does-not-fire
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/concept-bank/tool_rules.pdl | $HOUSE/&.widgits/_shared-lib/harness/bank-work | build | the | engine | gpu | --bank-op | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x
+EXPECT_OUT | FIRE\pwork.build_gated\p | an-unrelated-goal-fires-the-right-entry-(the-word-duel-entry-is-only-RANK-19-at-0.125-for-it)
