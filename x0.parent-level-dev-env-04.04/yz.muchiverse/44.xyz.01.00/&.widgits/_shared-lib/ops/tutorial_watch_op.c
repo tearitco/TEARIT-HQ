@@ -140,7 +140,7 @@ static int do_run(void) {
     clear_dir_files(OUTD);
     { char *av[] = { film, HOUSE, "deliver", BOOK, VID, dd, "--out", OUTD, "--date", "2000-01-01", NULL }; if ((r = stage("deliver", 95, 5, "saving the one temporary copy", av))) return 6; }
     /* the export the recipe asks for (VIDEO row out: XO = the owner's XO folder of the day, the default): a second deliver WITHOUT --out. It never overwrites (exit 5 = this film is already there, fine); out = - means no export. */
-    char xo_note[160] = ""; { char *av[] = { film, HOUSE, "deliver", BOOK, VID, dd, NULL }; int xr = exe_run(av, 1); snprintf(xo_note, sizeof xo_note, "%s", xr == 0 ? " and exported to the XO folder" : xr == 5 ? " (already in the XO folder)" : " (not exported: see the log)"); }
+    char xo_note[160] = ""; { char *av[] = { film, HOUSE, "deliver", BOOK, VID, dd, NULL }; int xr = exe_run(av, 1); snprintf(xo_note, sizeof xo_note, "%s", xr == 0 ? " and exported to the XO folder" : xr == 5 ? " (XO already has a film with this name: NOT overwritten)" : " (not exported: see the log)"); }
     /* the delivered film: the newest .mp4 in the folder; hand it to the in-house player (open the player when it is not running) */
     char mp4[P] = ""; DIR *dir = opendir(OUTD); struct dirent *e; time_t best = 0;
     while (dir && (e = readdir(dir))) { size_t l = strlen(e->d_name); if (l > 4 && !strcmp(e->d_name + l - 4, ".mp4")) { char p[P]; snprintf(p, sizeof p, "%s/%s", OUTD, e->d_name); struct stat s; if (!stat(p, &s) && s.st_mtime >= best) { best = s.st_mtime; snprintf(mp4, sizeof mp4, "%s", p); } } }

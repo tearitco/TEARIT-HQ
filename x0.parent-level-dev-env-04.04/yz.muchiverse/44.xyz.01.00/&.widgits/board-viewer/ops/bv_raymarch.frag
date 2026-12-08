@@ -95,6 +95,19 @@ bool on_edge(vec3 hp, vec3 bn, vec3 bx, float e) {
   return (int(q.x < e) + int(q.y < e) + int(q.z < e)) >= 2;
 }
 
+/* SKY LAYER look (2026-12-08): is this 1x1 cell cloud? The clump decision is the same integer hash as vox_op layer_kind (data authority, cell for cell at clump level); only the LOOK is added on top: the corner cells of a clump are
+ * eroded by a per-cell hash so a clump is a rounded puff, not a hard square. The look never ADDS a cloud where the data has none. */
+uint cloud_hash(int cx, int cz, int seed) { uint h = uint(cx) * 73856093u ^ uint(cz) * 19349663u ^ uint(seed) * 83492791u; h ^= h >> 13; h *= 2654435761u; h ^= h >> 16; return h; }
+bool cloud_cell(int cx, int cz) {
+  if (cx < 0 || cz < 0 || float(cx) >= u_cloud.z || float(cz) >= u_cloud.w) return false;
+  int cl = max(u_cloud_clump, 1); int ux = cx / cl, uz = cz / cl;
+  if (int(cloud_hash(ux, uz, u_cloud_seed) % 100u) >= u_cloud_pct) return false;
+  float half_ = float(cl) * 0.5; float dx = abs(float(cx - ux * cl) + 0.5 - half_), dz = abs(float(cz - uz * cl) + 0.5 - half_);
+  float d = max(dx, dz) / half_;                                   // 0 centre .. 1 edge of the clump
+  if (d > 0.60 && dx > 0.5 * half_ && dz > 0.5 * half_ && int(cloud_hash(cx, cz, u_cloud_seed + 7) % 100u) < 60) return false;   // corner cells: usually gone
+  return true;
+}
+
 void main() {
   float a = (u_res.x * 0.5 - gl_FragCoord.x) / u_focal;
   float b = (u_res.y * 0.5 - gl_FragCoord.y) / u_focal;
@@ -293,11 +306,14 @@ void main() {
     if ((tc > 0.0 || inside) && tc < bestT && tc < 400.0) {
       vec3 cp = ro + rd * tc; int cx = int(floor(cp.x)), cz = int(floor(cp.z));
       if (cx >= 0 && cz >= 0 && float(cx) < u_cloud.z && float(cz) < u_cloud.w) {
-        int cl = max(u_cloud_clump, 1); uint ux = uint(cx / cl), uz = uint(cz / cl);
-        uint hh = ux * 73856093u ^ uz * 19349663u ^ uint(u_cloud_seed) * 83492791u; hh ^= hh >> 13; hh *= 2654435761u; hh ^= hh >> 16;
-        if (int(hh % 100u) < u_cloud_pct) {
+        if (cloud_cell(cx, cz)) {
           float shade = (rd.y < 0.0) ? 1.0 : 0.80;   // seen from above: the lit top; from below: the shaded underside
-          col = vec3(0.97, 0.98, 1.0) * shade; bestT = max(tc, 0.001); hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30;
+          float v = 0.93 + 0.07 * float(cloud_hash(cx, cz, u_cloud_seed + 3) % 100u) / 99.0;   // each cell a little different (stays above the 'white' bar of the probes)
+          bool edge = !cloud_cell(cx + 1, cz) || !cloud_cell(cx - 1, cz) || !cloud_cell(cx, cz + 1) || !cloud_cell(cx, cz - 1);
+          float fx = fract(cp.x), fz = fract(cp.z);   // inside the cell: the side that faces a gap is shaded, so the rim reads as a puff
+          float rim = 1.0;
+          if (edge) { if ((!cloud_cell(cx + 1, cz) && fx > 0.75) || (!cloud_cell(cx - 1, cz) && fx < 0.25) || (!cloud_cell(cx, cz + 1) && fz > 0.75) || (!cloud_cell(cx, cz - 1) && fz < 0.25)) rim = 0.90; }
+          col = vec3(0.97, 0.98, 1.0) * shade * v * rim; bestT = max(tc, 0.001); hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30;
         }
       }
     }
