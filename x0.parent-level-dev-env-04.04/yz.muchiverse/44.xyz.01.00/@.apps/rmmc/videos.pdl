@@ -4,3 +4,6 @@ TUTORIAL | l1_drive | * | 1 Drive Asa | tutorials/l1_drive.pdl
 # VIDEO | id | lesson id | lines file | face | est_seconds | out | command label (optional, default $; key: for key presses)   (D219: the lesson ships a recipe; the film is made on demand; out = XO copies it to the owner XO folder)
 VIDEO | v_l1_drive | l1_drive | tutorials/l1_drive.lines.pdl | random | 90 | XO | key:
 SERIES | minecraft | Minecraft: drive Asa | l1_drive
+TUTORIAL | c1_sky | * | 2 Clouds over the island | tutorials/c1_sky.pdl
+VIDEO | v_c1_sky | c1_sky | tutorials/c1_sky.lines.pdl | random | 80 | XO | -
+SERIES | clouds | Clouds over the island | c1_sky

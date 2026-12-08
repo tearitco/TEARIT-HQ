@@ -1,6 +1,7 @@
 /* tutorial_shoot_op.c - the SHOOT stage of the tutorial video pipeline (D223/D224): play a lesson's steps as a person (real keys through the rmmc director) and keep one real photograph per STEP.
  *   tutorial_shoot_op plan    <lesson.pdl> <keymap.pdl> <out-shots.pdl>      lesson STEP rows -> a director shot list (SETUP, SEAT, one SHOT per step named s<N>, whole editor window captured)
  *   tutorial_shoot_op collect <director-outdir> <shots-dir> <steps>          last PNG of each s<N> in manifest.txt -> <shots-dir>/<N>.png (what `tutorial_film_op frames --shots` reads); exit 3 if a step has no frame
+ *   tutorial_shoot_op scene   <house> <scenes.pdl> <shots-dir> <app_dir>      a PHOTO per step by scene_shot.sh (offline render of a copy of the live session) from SCENE rows; steps with no row stay slides
  *   tutorial_shoot_op run     <house> <lesson.pdl> <shots-dir> [--window-pid P]   plan, then rmmc_director against a RUNNING board session of <house>, then collect. NEVER point it at the owner's live house without OK.
  * The director needs a live board window + engine for <house> (scratch house recommended); plan and collect need nothing running, so a case can test them. Exit: 0 ok, 2 usage/unsafe, 3 missing file/frame, 4 token with no keymap row, 6 director failed.
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -o ops/+x/tutorial_shoot_op.+x ops/tutorial_shoot_op.c */
@@ -53,11 +54,36 @@ static int do_collect(const char *dir, const char *shots, int steps) {
     return missing ? 3 : 0;
 }
 
+/* scene: a PHOTO per lesson step taken by scene_shot.sh (an offline render of a COPY of the live board session; the live window is never touched). The data file holds
+ *   SCENE | <step n> | <scene_shot args, space separated (look:/edit:/key=value)>
+ * A step with no SCENE row gets no photo, so the film makes it a text slide (--fallback slides). Words are checked, no shell is used. Env SHOT_BIN is passed through. */
+static int arg_ok(const char *s) { if (!*s || strlen(s) > 300 || strstr(s, "..")) return 0; for (; *s; s++) if (*s == '\n' || *s == '\'' || *s == '"' || *s == '`' || *s == '$' || *s == ';' || *s == '&' || *s == '<' || *s == '>' || *s == '\\') return 0; return 1; }
+static int do_scene(const char *house, const char *scenes, const char *shots, const char *app) {
+    FILE *f = fopen(scenes, "r"); if (!f) { fprintf(stderr, "missing %s\n", scenes); return 3; }
+    mkdir(shots, 0755); char sh[PATH_MAX]; snprintf(sh, sizeof sh, "%s/&.widgits/board-viewer/tools/scene_shot.sh", house);
+    { char eng[PATH_MAX]; snprintf(eng, sizeof eng, "%s/&.widgits/board-viewer/ops/+x/bv_render_3d.+x", house); setenv("SHOT_BIN", eng, 0); }   /* the CURRENT engine unless the caller chose one: a session copy can predate the shader */
+    char b[2048], *fld[8]; int made = 0, bad = 0;
+    while (fgets(b, sizeof b, f)) {
+        if (strncmp(b, "SCENE | ", 8)) continue; if (split(b, fld, 8) < 3) continue;
+        int n = atoi(fld[1]); if (n < 1 || n > 99) { fprintf(stderr, "bad step %s\n", fld[1]); bad = 1; continue; }
+        char out[PATH_MAX]; snprintf(out, sizeof out, "%s/%d.png", shots, n);
+        char *av[40]; int a = 0; av[a++] = "sh"; av[a++] = sh; av[a++] = (char *)app; av[a++] = out;
+        char cp[1024]; snprintf(cp, sizeof cp, "%s", fld[2]); int ok = 1;
+        for (char *t = strtok(cp, " "); t && a < 38; t = strtok(NULL, " ")) { if (!arg_ok(t)) { ok = 0; break; } { char *w = strdup(t), *q; while ((q = strstr(w, "%20"))) { *q = 32; memmove(q + 1, q + 3, strlen(q + 3) + 1); } av[a++] = w; } }
+        if (!ok) { fprintf(stderr, "step %d: unsafe scene word\n", n); bad = 1; continue; }
+        av[a] = NULL; pid_t p = fork(); if (p < 0) return 6; if (!p) { execvp("sh", av); _exit(127); }
+        int st = 0; waitpid(p, &st, 0); if (!WIFEXITED(st) || WEXITSTATUS(st)) { fprintf(stderr, "step %d: scene_shot failed (exit %d)\n", n, WIFEXITED(st) ? WEXITSTATUS(st) : -1); bad = 1; continue; }
+        made++;
+    }
+    fclose(f); printf("scene: %d photos in %s%s\n", made, shots, bad ? " (some FAILED)" : ""); return bad ? 6 : (made ? 0 : 3);
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) { fputs("usage: tutorial_shoot_op plan|collect|run ... (see header)\n", stderr); return 2; }
     for (int i = 2; i < argc; i++) if (strcmp(argv[1], "collect") || i != 4) if (!path_ok(argv[i]) && argv[i][0] != '-') { fputs("unsafe path\n", stderr); return 2; }
     if (!strcmp(argv[1], "plan") && argc == 5) return do_plan(argv[2], argv[3], argv[4]);
     if (!strcmp(argv[1], "collect") && argc == 5) return do_collect(argv[2], argv[3], atoi(argv[4]));
+    if (!strcmp(argv[1], "scene") && argc == 6) return do_scene(argv[2], argv[3], argv[4], argv[5]);
     if (!strcmp(argv[1], "run") && argc >= 5) {
         char plan[PATH_MAX], dir[PATH_MAX], km[PATH_MAX], dir_bin[PATH_MAX + 64];
         snprintf(km, sizeof km, "%s/&.widgits/_shared-lib/tutorial_keymap.pdl", argv[2]); snprintf(plan, sizeof plan, "%s.shots.pdl", argv[4]); snprintf(dir, sizeof dir, "%s.director", argv[4]);

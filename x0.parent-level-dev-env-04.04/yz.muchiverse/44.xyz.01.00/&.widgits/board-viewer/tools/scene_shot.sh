@@ -41,7 +41,11 @@ echo "before: $(grep -E '^(camera_mode|cam_yaw|cam_pitch|cam_base_x|cam_base_z|c
 for kv in "$@"; do
   case "$kv" in edit:*|*=*) ;; *) echo "scene_shot: bad override $kv (need key=value, edit:<file>|<sed>)" >&2; exit 2;; esac
   case "$kv" in look:*) kv=${kv#look:}; setkv "$W/pchq/pieces/system/cam_look.txt" look_on 1; setkv "$W/pchq/pieces/system/cam_look.txt" "${kv%%=*}" "${kv#*=}";;
-    edit:*) e=${kv#edit:}; sed -i "${e#*|}" "$W/pchq/${e%%|*}" || { echo "scene_shot: edit failed: $kv" >&2; exit 2; };;
+    edit:*) e=${kv#edit:}; rel=${e%%|*}
+      # a symlinked directory in the path would let sed -i write the LIVE file (2026-12-08: it did, through maps/rmmc): turn each such component into a real copy inside the scratch tree, then refuse if the file is still outside it
+      acc="$W/pchq"; oldifs=$IFS; IFS=/; for comp in $rel; do acc="$acc/$comp"; if [ -L "$acc" ]; then tgt=$(readlink -f "$acc"); rm "$acc"; cp -r "$tgt" "$acc" || { echo "scene_shot: cannot localise $acc" >&2; exit 2; }; fi; done; IFS=$oldifs
+      case "$(readlink -f "$W/pchq/$rel")" in "$W"/*) ;; *) echo "scene_shot: edit target is outside the scratch copy, refused: $rel" >&2; exit 2;; esac
+      sed -i "${e#*|}" "$W/pchq/$rel" || { echo "scene_shot: edit failed: $kv" >&2; exit 2; };;
     cfg:*) kv=${kv#cfg:}; setkv "$CFG" "${kv%%=*}" "${kv#*=}";; *) setkv "$ST" "${kv%%=*}" "${kv#*=}";; esac
 done
 rm -f pieces/system/cam_home.txt

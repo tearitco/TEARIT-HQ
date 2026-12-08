@@ -41,3 +41,23 @@ RUN | cat | $T/shots/2.png
 EXPECT_OUT_IS | s2-a_002 | HAND-the-LAST-frame-of-step-2-is-kept
 RUN | $T/tso.+x | collect | $T/dir | $T/shots2 | 4
 EXPECT_EXIT | 3 | a-step-with-no-frame-exits-3
+
+# scene (2026-12-08, D226): a PHOTO per step by scene_shot.sh. A stub shooter stands in for it (the real one needs a live board session), so the case proves the op's own logic: one photo per SCENE row, %20 becomes a space, an unsafe word is refused, no row = no photo (the film then makes a slide).
+CASE | scene
+RUN | mkdir | -p | $T/sh/&.widgits/board-viewer/tools
+RUN | sh | -c | printf 'echo "$*" > "$2"\n' > "$T/sh/&.widgits/board-viewer/tools/scene_shot.sh"
+RUN | sh | -c | printf 'SCENE \p 1 \p look:eye_x=1 edit:a/b.txt\p1i0%%200%%20x\nSCENE \p 3 \p look:at_y=2\n' > $T/ok.scenes.pdl
+RUN | $T/tso.+x | scene | $T/sh | $T/ok.scenes.pdl | $T/ph | /app
+EXPECT_EXIT | 0 | two-scene-rows-make-two-photos
+EXPECT_OUT_IS | scene: 2 photos in $T/ph | HAND-2-rows-2-photos
+RUN | sh | -c | ls $T/ph/*.png \p wc -l \p tr -d " "
+EXPECT_OUT_IS | 2 | HAND-step-2-has-no-row-so-only-2-photos-and-it-stays-a-slide
+RUN | cat | $T/ph/1.png
+EXPECT_OUT_IS | /app $T/ph/1.png look:eye_x=1 edit:a/b.txt\p1i0 0 x | HAND-percent-20-became-a-space-and-the-app-and-out-were-passed
+RUN | sh | -c | printf 'SCENE \p 2 \p look:eye_x=1;rm\n' > $T/bad.scenes.pdl
+RUN | $T/tso.+x | scene | $T/sh | $T/bad.scenes.pdl | $T/ph2 | /app
+EXPECT_EXIT | 6 | a-shell-word-in-a-scene-is-refused
+RUN | sh | -c | test ! -e $T/ph2/2.png && echo none
+EXPECT_OUT_IS | none | no-photo-is-made-for-the-refused-row
+RUN | $T/tso.+x | scene | $T/sh | $T/nothere.pdl | $T/ph3 | /app
+EXPECT_EXIT | 3 | a-missing-scenes-file-exits-3

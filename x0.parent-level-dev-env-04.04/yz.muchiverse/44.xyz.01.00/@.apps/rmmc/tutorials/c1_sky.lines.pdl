@@ -1,0 +1,9 @@
+# c1_sky.lines.pdl - the words of the clouds film. LINE | step | english | japanese. English voice, Japanese subtitles.
+LINE | 1 | Minecraft has clouds in the sky. Our island, seen from above at cloud height, has none. | マインクラフトの空には雲があります。私たちの島は、雲の高さから見下ろしても、空っぽです。
+LINE | 2 | We added a cloud row and nothing drew. Three of our comparisons were invalid: a stale frame, the walking animation, and a control that never showed. | 雲の行を足しても、何も描かれませんでした。古い画面、歩くアニメーション、映らなかった比較用の例と、三つの比較が無効でした。
+LINE | 3 | The engine report found the cause. Seventy-eight of one hundred twenty-eight boxes were already used before any event, and the events fill the rest. The model limit is full too, so a new box is dropped silently. | エンジンの報告で原因が分かりました。イベントの前に百二十八個中七十八個の箱がすでに使われ、残りもイベントで埋まります。モデルの上限も満杯で、新しい箱は黙って捨てられます。
+LINE | 4 | So the cloud layer is drawn by the shader instead, with the same hash as the data tool. It uses zero boxes, and one row carries all its numbers. | そこで雲の層はシェーダーで描きます。データ側と同じハッシュを使い、箱はゼロ、数値は一行に収まります。
+LINE | 5 | First the control. A layer over the whole island shows nine hundred seventy-five white pixels, and zero without it. If this failed, we could not judge anything else. | まず比較用の例です。島全体を覆う層は、白い画素が九百七十五、無い時はゼロでした。これが失敗なら、他は判断できません。
+LINE | 6 | Now the real layer. Ten thousand six hundred nineteen white pixels, inside the rectangle we predicted, and zero without it. | 次に本物の層です。予測した枠の中に白い画素が一万六百十九、無い時はゼロでした。
+LINE | 7 | Not done yet. Only the graphics card path draws clouds, layers over land or water are skipped, and the clouds are flat white. | まだ終わっていません。描かれるのはGPU経路だけで、陸や水の上だけの層は飛ばされ、雲は平らな白です。
+LINE | 8 | This film was made just now. The harness drove the board, took these frames, and built the video. Nothing was stored. | この動画は今作られました。ハーネスが盤面を動かして画面を撮り、動画を組み立てました。保存されたものはありません。

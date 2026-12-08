@@ -1,0 +1,13 @@
+# Lesson c1_sky (rmmc, 2026-12-08, D226): "Clouds over the island", told as a story. The film is made on demand: tutorial_shoot_op scene takes the photographs from c1_sky.scenes.pdl, the other steps are text slides.
+LESSON | c1 | Clouds over the island
+NOTE | A story, not a how-to: why a cloud row never appeared, what the engine report showed, and how the sky layer fixed it. The pictures are taken fresh each time the film is made.
+STEP | 1 | The empty sky | Minecraft has clouds. Our island, seen from above at cloud height, has none. | -
+STEP | 2 | Three tests that lied | A tree row and a cloud row were added and nothing drew. Three comparisons were invalid: a stale frame, Asa's own animation, a control that did not show. | -
+STEP | 3 | The engine report | The renderer now writes a report per frame: 78 of 128 boxes were already used before any event, and the events fill the other 50. The model cap of 80 is full too. A new box is dropped silently. | -
+STEP | 4 | Draw it in the shader | The cloud layer is drawn by a ray-plane test in the fragment shader with the same hash as vox_op. Zero boxes. One skylayer row carries the numbers. | -
+STEP | 5 | The control | A layer that covers the whole island, level 6: the probe counts 975 white pixels with it and 0 without. If this fails, the shader path is broken. | -
+STEP | 6 | The real layer | The cloud_sheet layer, level 33, 22 percent of 6 by 6 clumps: 10,619 white pixels inside the predicted rectangle, 0 without it. | -
+STEP | 7 | What is not done | Only the GPU path draws clouds. Layers over land or water only are skipped. The clouds are flat white with no puff texture. | -
+STEP | 8 | How this film was made | The harness drove the board, took these frames now, and built the film on a render machine. No video file ships with the software. | -
+CONCEPT | sky_layer | 50 | a layer is data: one row, one hash, drawn without boxes
+CONCEPT | control | 50 | a test is only valid when its known-good control passes first
