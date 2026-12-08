@@ -545,6 +545,7 @@ static void maker_read_events(const char *dir) {
     fclose(f);
 }
 
+static char g_rb_kind[24][24]; static int g_rb_n[24], g_rb_nk, g_rb_seen, g_rb_pre;   /* D225 scene report: boxes spent per event kind this frame, events looked at (the loop stops at 80) */
 static int g_land_box_on = 0; static float g_land_box[6];      /* debug_land=1: the planet page's volume as one wireframe cube (x0 y0 z0 x1 y1 z1 in world cells) */
 static const char *g_ml_dir_override = NULL;      /* set while the land overlay loads its source desk: use this directory, leave the held-desk cache alone */
 static int maker_load_base(const char *root) {
@@ -4786,11 +4787,11 @@ static int render_one_frame(void) {
                     }
             }
             maker_read_events(g_mk.key); maker_read_parallax(g_mk.key); maker_read_lights(g_mk.key); maker_read_hotspots(g_mk.key);
-            int budget = 80;
+            int budget = 80; g_rb_nk = 0; g_rb_seen = 0; g_rb_pre = sc.box_n;   /* D225: g_rb_* = the scene report (boxes per event kind, events looked at) */
             int used_model[96];
             char used_key[96][64];
             int used_n = 0;
-            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) {
+            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1;
                 int hm = -1;
                 char key[64];
                 snprintf(key, sizeof(key), "%s_%d_%d_%d",
@@ -5009,6 +5010,7 @@ static int render_one_frame(void) {
                        g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
                 }
                 if (hm >= 0 && sc.box_n > 0) sc.box[sc.box_n - 1].model = hm;
+                { char kd[24]; size_t kl = strcspn(g_mk.ev[i].name, ":"); if (kl > 23) kl = 23; memcpy(kd, g_mk.ev[i].name, kl); kd[kl] = 0; int f = -1; for (int k = 0; k < g_rb_nk; k++) if (!strcmp(g_rb_kind[k], kd)) f = k; if (f < 0 && g_rb_nk < 24) { f = g_rb_nk++; snprintf(g_rb_kind[f], 24, "%s", kd); g_rb_n[f] = 0; } if (f >= 0) g_rb_n[f] += sc.box_n - rb_b0; }
             }
         }
 
@@ -5149,6 +5151,16 @@ static int render_one_frame(void) {
             }
         }
         g_view_ox = vox; g_view_oy = voy; g_view_w = vww; g_view_h = vwh;
+        {   /* SCENE REPORT (2026-12-07, D225; the "scene-tree introspection" a test can read as TEXT): what this frame READ and DREW, so "does the engine see my event row" is one cat, not a guess from pixels.
+             * pieces/display/scene_report.txt, rewritten each frame (one small file, no growth): the desk folder, the event rows read and how many of each kind (name up to the first ':'), the GPU boxes and models used
+             * (the scene holds BV_GPU_MAX_BOX 128 boxes), the box cap hit, and the camera eye. Read by board_probe_op and by hand. */
+            char rp[4400], rt[4400]; snprintf(rp, sizeof rp, "%s/pieces/display/scene_report.txt", project_root); snprintf(rt, sizeof rt, "%s.tmp", rp); FILE *rf = fopen(rt, "w");
+            if (rf) { fprintf(rf, "desk=%s\nevents_read=%d\n", g_mk.key, g_mk.ev_n);
+                char kn[24][24]; int kc[24], nk = 0; for (int i = 0; i < g_mk.ev_n; i++) { char kind[24]; const char *nm = g_mk.ev[i].name; size_t kl = strcspn(nm, ":"); if (kl > 23) kl = 23; memcpy(kind, nm, kl); kind[kl] = 0; int f = -1; for (int k = 0; k < nk; k++) if (!strcmp(kn[k], kind)) f = k; if (f < 0 && nk < 24) { f = nk++; snprintf(kn[f], 24, "%s", kind); kc[f] = 0; } if (f >= 0) kc[f]++; }
+                for (int k = 0; k < nk; k++) fprintf(rf, "event_kind_%s=%d\n", kn[k], kc[k]);
+                fprintf(rf, "gpu_boxes=%d\ngpu_box_cap=%d\ngpu_models=%d\ngpu_box_full=%d\nboxes_before_events=%d\n", sc.box_n, BV_GPU_MAX_BOX, sc.model_n, sc.box_n >= BV_GPU_MAX_BOX, g_rb_pre);
+                for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
+                fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
         if (bv_gpu_raymarch(&sc, g_fbuf) == 0) gpu_done = 1;
         else fprintf(stderr, "bv_render_3d: GPU backend failed, using CPU\n");
         g_prof_gpu_ms = bv_now_ms_() - gpu_t0;
