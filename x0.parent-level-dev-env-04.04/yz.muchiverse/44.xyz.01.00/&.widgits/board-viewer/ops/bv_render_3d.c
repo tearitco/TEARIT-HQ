@@ -4791,6 +4791,7 @@ static int render_one_frame(void) {
             int used_model[96];
             char used_key[96][64];
             int used_n = 0;
+            { int w = 0; for (int i = 0; i < g_mk.ev_n; i++) if (!strncmp(g_mk.ev[i].name, "machine:", 8)) { if (i != w) { __typeof__(g_mk.ev[0]) t = g_mk.ev[i]; for (int j = i; j > w; j--) g_mk.ev[j] = g_mk.ev[j - 1]; g_mk.ev[w] = t; } w++; } }   /* D229: a MACHINE event is drawn FIRST (stable partition): the island is at the 128-box cap and the later events (trees, cracks) are the ones to drop, never the machine the player is looking at */
             for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1;
                 int hm = -1;
                 char key[64];
