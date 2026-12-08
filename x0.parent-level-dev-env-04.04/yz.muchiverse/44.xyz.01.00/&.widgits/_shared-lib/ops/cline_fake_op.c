@@ -15,6 +15,7 @@ int main(int argc, char **argv) {
     if (!fd || !fo || !dir) { fputs("cline_fake_op: need FAKE_DIR, FAKE_OUT and --cwd\n", stderr); return 2; }
     char p[4096], q[4096]; int n = 0; snprintf(p, sizeof p, "%s/count", fd); FILE *c = fopen(p, "r"); if (c) { if (fscanf(c, "%d", &n) != 1) n = 0; fclose(c); } n++;
     c = fopen(p, "w"); if (c) { fprintf(c, "%d\n", n); fclose(c); }
+    { const char *sl = getenv("FAKE_SLEEP"); if (sl) sleep((unsigned)atoi(sl)); }   /* a slow worker: attempts land in different seconds, like the real one */
     snprintf(p, sizeof p, "%s/prompt_%d.txt", fd, n); c = fopen(p, "w"); if (c) { fputs(prompt, c); fclose(c); }
     int use = n; for (; use > 0; use--) { snprintf(p, sizeof p, "%s/out_%d.txt", fd, use); if (!access(p, R_OK)) break; }
     if (use == 0) return 3;

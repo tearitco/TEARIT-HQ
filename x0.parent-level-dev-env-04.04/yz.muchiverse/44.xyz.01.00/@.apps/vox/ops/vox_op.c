@@ -170,7 +170,7 @@ static const char *hm_kind(int x, int y, int z) {   /* NULL = this source has no
     return "air";
 }
 /* LAYER | name | kind | y | pct | seed | clump | over   (2026-12-07, D225 SPAWN-LAYER): a CONFIG row, never a ledger row. Every cell of height y whose clump block (clump x clump columns) hashes under pct percent is `kind`, where the column is over land, water or any. The world is still the fold of the ledger over the seed: this is part of the SEED (like terrain.heightmap), so it is deterministic, replay-exact and costs no ledger bytes. A placed or mined cell (the fold) still wins. GAME CONVENTION: the first cloud is a static layer; the concept chain (water vapor, condensation) replaces it. */
-typedef struct { char name[NM], kind[NM], over[8]; int y, pct, seed, clump; } Layer; static Layer LY[8]; static int nly;
+typedef struct { char name[NM], kind[NM], over[8]; int y, pct, seed, clump, thick, look; } Layer; static Layer LY[12]; static int nly;
 static int layers_off;   /* 1 while the column desk is projected: a column desk cannot hang a block in the sky (it would draw a pillar from the ground), so floating layers are projected another way (D225, like the tree crowns) */
 static const char *layer_kind(int x, int y, int z) {
     if (layers_off) return NULL;
@@ -211,7 +211,7 @@ static int load_data(const char *dir) {
         else if (n >= 6 && !strcmp(f[0], "PICTURE") && npc < MAXB) { Pic *c = &PC[npc++]; snprintf(c->kind, NM, "%s", f[1]); c->slot = atoi(f[2]); c->r = atoi(f[3]); c->g = atoi(f[4]); c->b = atoi(f[5]); }
         else if (n >= 5 && !strcmp(f[0], "SHADE") && !strcmp(f[1], "pit")) { for (int k = 0; k < 3; k++) SH_PIT[k] = atoi(f[2 + k]); has_pit = 1; }
         else if (n >= 5 && !strcmp(f[0], "SHADE") && !strcmp(f[1], "raise")) { for (int k = 0; k < 3; k++) SH_RAISE[k] = atoi(f[2 + k]); has_raise = 1; }
-        else if (n >= 8 && !strcmp(f[0], "LAYER") && nly < 8) { Layer *l = &LY[nly++]; snprintf(l->name, NM, "%s", f[1]); snprintf(l->kind, NM, "%s", f[2]); l->y = atoi(f[3]); l->pct = atoi(f[4]); l->seed = atoi(f[5]); l->clump = atoi(f[6]); snprintf(l->over, 8, "%s", f[7]); }
+        else if (n >= 8 && !strcmp(f[0], "LAYER") && nly < 12) { Layer *l = &LY[nly++]; snprintf(l->name, NM, "%s", f[1]); snprintf(l->kind, NM, "%s", f[2]); l->y = atoi(f[3]); l->pct = atoi(f[4]); l->seed = atoi(f[5]); l->clump = atoi(f[6]); snprintf(l->over, 8, "%s", f[7]); l->thick = n >= 9 ? atoi(f[8]) : 1; if (l->thick < 1) l->thick = 1; if (l->thick > 8) l->thick = 8; l->look = 0; if (n >= 10) { if (!strcmp(f[9], "flat")) l->look = 1; else if (!strcmp(f[9], "thin")) l->look = 2; else if (!strcmp(f[9], "dark")) l->look = 3; } }   /* D227: optional fields 9 and 10 = thickness in levels and the look word (puffy flat thin dark); a short row is thickness 1, puffy */
         else if (n >= 4 && !strcmp(f[0], "PLAYER")) { PL[0] = atoi(f[1]); PL[1] = atoi(f[2]); PL[2] = atoi(f[3]); } }
     fclose(fp);
     snprintf(p, sizeof p, "%s/terrain.pdl", dir);
@@ -1197,7 +1197,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "layer") && ac == 0) { /* read only (D225): per LAYER row `name=<n> y=<y> cells=<all> wet=<over water> dry=<over land>`, counted over every column of the heightmap; `layers=0` when there is none */
         if (!nly) printf("layers=0\n"); for (int i = 0; i < nly; i++) { int all = 0, wet = 0; for (int zz = 0; zz < hm_h; zz++) for (int xx = 0; xx < hm_w; xx++) if (layer_kind(xx, LY[i].y, zz)) { all++; if (HM[zz][xx].wl >= 0) wet++; } printf("name=%s y=%d cells=%d wet=%d dry=%d\n", LY[i].name, LY[i].y, all, wet, all - wet); } }
     else if (!strcmp(v, "skyrows") && ac == 0) { /* read only (D226): one `SKY <level-as-vox-y> <name> <kind> <pct> <seed> <clump> <over> <w> <d>` per LAYER row, the parameters the engine's sky layer needs; rmmc_project_op turns them into one skylayer: event row each */
-        for (int i = 0; i < nly; i++) printf("SKY %d %s %s %d %d %d %s %d %d\n", LY[i].y, LY[i].name, LY[i].kind, LY[i].pct, LY[i].seed, LY[i].clump, LY[i].over, hm_w, hm_h); r = 0; }
+        for (int i = 0; i < nly; i++) printf("SKY %d %s %s %d %d %d %s %d %d %d %d\n", LY[i].y, LY[i].name, LY[i].kind, LY[i].pct, LY[i].seed, LY[i].clump, LY[i].over, hm_w, hm_h, LY[i].thick, LY[i].look); r = 0; }
     else if (!strcmp(v, "clouds") && ac == 3) { /* read only (D225): the n clumps of every LAYER nearest to column (cx, cz), nearest first, one row each `CLOUD <layer> <y> <x0> <z0> <w> <d> <dist2>`; the engine draws one clump as ONE box (the GPU scene holds 128 boxes), never one row per cell */
         int cx = atoi(av[0]), cz = atoi(av[1]), n = atoi(av[2]); static int rx[8192], rz[8192], rl[8192], rd[8192]; int m = 0;
         for (int i = 0; i < nly; i++) { int c = LY[i].clump > 0 ? LY[i].clump : 1;

@@ -5,6 +5,7 @@
  *                                                       look puffy|flat|thin|dark, wind 0..10, prior 0..100, reason at most 140 characters, ids unique, exactly N rows when --rows is given
  *   cline_judge_op concept <file> [--bank <bank file>]  concept-bank rows: `CONCEPT | id | parent | realized by | status`; five fields, status BUILT|PARTIAL|PLAN (a word may follow), id not in the bank and not
  *                                                       repeated, parent `-` or a concept of the bank or of this file, a BUILT or PARTIAL row names its realizer (not `none`). (That the realizer exists in the repo: NOT BUILT.)
+ *   cline_judge_op layers  <kinds file> <blocks file>   data consistency (D227): every KIND row has exactly one LAYER row with y = 36 + y_offset, thick, clump, pct, look; no LAYER row without a KIND row
  *   cline_judge_op weights <ledger>                     replay #.desktop/cline_scores.txt: `JOB | epoch | type | attempt | pass|fail | seconds`; one line per type
  *                                                       `type=<t> jobs=<n> first_try=<a> final_pass=<b> repaired=<c> weight=<w>`; weight = (50*2 + 100*final_pass) / (2 + jobs), integer (the house Laplace weight, prior 50)
  * A line printed as `FAIL | <rule> | <where> | <what is wrong and what is allowed>`; the last line `VERDICT|PASS|FAIL|problems=<n>`. Exit 0 pass, 6 fail, 2 usage, 3 missing file.
@@ -75,6 +76,27 @@ static int j_concept(const char *file, const char *bankfile) {
     return verdict();
 }
 
+/* layers: the data-consistency judge of D227. Every KIND row of the kinds file must have a LAYER row of the same name in the blocks file that says y = 36 + y_offset, thick, clump, pct and look (a LAYER row: `LAYER | name | kind | y | pct | seed | clump | over | thick | look`), and no LAYER row may be without a KIND row. */
+static int j_layers(const char *kinds, const char *blocks) {
+    FILE *f = fopen(kinds, "r"), *g = fopen(blocks, "r"); if (!f || !g) { fprintf(stderr, "missing %s\n", f ? blocks : kinds); if (f) fclose(f); if (g) fclose(g); return 3; }
+    typedef struct { char id[40]; int y, thick, clump, pct; char look[16]; int seen; } K; static K ks[64]; int nk = 0; char b[2048];
+    while (fgets(b, sizeof b, f)) { char *s = trim(b); if (strncmp(s, "KIND | ", 7)) continue; char *fl[12]; int n = split(s, fl, 12); if (n != 10 || nk >= 64) continue;
+        K *k = &ks[nk++]; snprintf(k->id, 40, "%s", fl[1]); k->y = 36 + atoi(fl[2]); k->thick = atoi(fl[3]); k->clump = atoi(fl[4]); k->pct = atoi(fl[5]); snprintf(k->look, 16, "%s", fl[6]); k->seen = 0; }
+    fclose(f);
+    while (fgets(b, sizeof b, g)) { char *s = trim(b); if (strncmp(s, "LAYER | ", 8)) continue; char *fl[12]; int n = split(s, fl, 12); if (n < 8) continue; int hit = -1;
+        for (int i = 0; i < nk; i++) if (!strcmp(ks[i].id, fl[1])) hit = i;
+        if (hit < 0) { bad("layer-without-kind", fl[1], "the LAYER row has no KIND row in the kinds file"); continue; }
+        K *k = &ks[hit]; k->seen++; int y = atoi(fl[3]), pct = atoi(fl[4]), clump = atoi(fl[6]), th = n >= 9 ? atoi(fl[8]) : 1; const char *lk = n >= 10 ? fl[9] : "puffy";
+        if (y != k->y) bad("layer-drift", fl[1], "y is %d, the kinds file says %d (36 + y_offset)", y, k->y);
+        if (pct != k->pct) bad("layer-drift", fl[1], "pct is %d, the kinds file says %d", pct, k->pct);
+        if (clump != k->clump) bad("layer-drift", fl[1], "clump is %d, the kinds file says %d", clump, k->clump);
+        if (th != k->thick) bad("layer-drift", fl[1], "thick is %d, the kinds file says %d", th, k->thick);
+        if (strcmp(lk, k->look)) bad("layer-drift", fl[1], "look is %s, the kinds file says %s", lk, k->look); }
+    fclose(g);
+    for (int i = 0; i < nk; i++) { if (ks[i].seen == 0) bad("kind-without-layer", ks[i].id, "the KIND row has no LAYER row in the blocks file"); else if (ks[i].seen > 1) bad("duplicate-layer", ks[i].id, "%d LAYER rows carry this name", ks[i].seen); }
+    return verdict();
+}
+
 static int j_weights(const char *ledger) {
     FILE *f = fopen(ledger, "r"); if (!f) { fprintf(stderr, "missing %s\n", ledger); return 3; }
     typedef struct { char type[40]; long epoch; int ok; int first; int multi; } J; static J js[2048]; int nj = 0; char b[512];
@@ -95,6 +117,7 @@ int main(int argc, char **argv) {
     if (argc < 3) { fputs("usage: cline_judge_op kinds <file> [--rows N] | concept <file> [--bank F] | weights <ledger>\n", stderr); return 2; }
     if (!strcmp(argv[1], "kinds")) { int rows = -1; for (int i = 3; i + 1 < argc; i += 2) if (!strcmp(argv[i], "--rows")) rows = atoi(argv[i + 1]); return j_kinds(argv[2], rows); }
     if (!strcmp(argv[1], "concept")) { const char *bk = NULL; for (int i = 3; i + 1 < argc; i += 2) if (!strcmp(argv[i], "--bank")) bk = argv[i + 1]; return j_concept(argv[2], bk); }
+    if (!strcmp(argv[1], "layers") && argc >= 4) return j_layers(argv[2], argv[3]);
     if (!strcmp(argv[1], "weights")) return j_weights(argv[2]);
     fputs("unknown judge\n", stderr); return 2;
 }

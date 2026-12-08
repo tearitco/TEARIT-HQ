@@ -57,6 +57,10 @@ RUN | sh | -c | CLINE_BIN=$T/fake.+x FAKE_DIR=$T/f1 FAKE_OUT=clouds_kinds.pdl $T
 EXPECT_HAS | r1.txt | REPAIR round 1 | the-failure-triggered-exactly-one-repair-round
 EXPECT_HAS | r1.txt | RESULT PASS | the-second-attempt-passes
 EXPECT_HAS | r1.txt | exit=0 | exit-0
+RUN | /usr/bin/grep | -c | ^REPAIR round 1 | $T/r1.txt
+EXPECT_OUT_IS | 1 | NEGATIVE-the-repair-line-is-printed-once-the-child-must-not-re-write-the-parents-buffer
+RUN | /usr/bin/grep | -c | FAIL \p range \p cumulus | $T/r1.txt
+EXPECT_OUT_IS | 1 | NEGATIVE-the-judges-line-is-printed-once
 RUN | cat | $T/f1/count
 EXPECT_OUT_IS | 2 | the-worker-ran-exactly-twice
 RUN | /usr/bin/grep | -c | pct is 99, allowed 2 to 40 | $T/f1/prompt_2.txt
@@ -66,7 +70,7 @@ EXPECT_OUT_IS | 0 | CONTROL-the-first-prompt-did-not-have-them
 RUN | /usr/bin/grep | -c | ^JOB | $T/led1.txt
 EXPECT_OUT_IS | 2 | one-ledger-row-per-attempt
 RUN | sh | -c | $T/cjd.+x weights $T/led1.txt
-EXPECT_HAS_OUT | jobs=1 first_try=0 final_pass=1 repaired=1 weight=66 | the-replayed-weight-sees-a-repaired-pass
+EXPECT_OUT | jobs=1 first_try=0 final_pass=1 repaired=1 weight=66 | the-replayed-weight-sees-a-repaired-pass
 
 CASE | a-worker-that-never-learns-stops-after-two-runs
 MKDIR | job2
@@ -97,3 +101,18 @@ RUN | sh | -c | $T/cline_job_op.+x $T/job3 --rules $T/rules.md --outputs clouds_
 EXPECT_EXIT | 2 | repair-2-is-refused-the-free-quota-allows-one
 RUN | sh | -c | $T/cline_job_op.+x $T/job3 --rules $T/rules.md --outputs clouds_kinds.pdl --judge kinds --judge-args "--rows 4; rm"
 EXPECT_EXIT | 2 | an-unsafe-judge-argument-is-refused
+
+CASE | a-slow-worker-is-still-ONE-job
+# 2026-12-08: the real worker takes minutes, so attempt 1 and attempt 2 land in different seconds. The ledger first used the time of each attempt as the job id, so one job replayed as TWO (weights jobs=2); the stand-in was instant and hid it. FAKE_SLEEP makes the attempts land seconds apart.
+MKDIR | job4
+MKDIR | f4
+WRITE | job4/TASK.txt | Write clouds_kinds.pdl.
+WRITE | job4/in.txt | input
+WRITE | f4/out_1.txt | KIND \p cumulus \p 0 \p 3 \p 4 \p 99 \p fluffy \p 2 \p 60 \p Warm moist air rises and its water vapor condenses into flat-bottomed puffs.\nKIND \p stratus \p -1 \p 2 \p 8 \p 30 \p flat \p 1 \p A damp air mass cools evenly into a low flat grey layer that may drizzle.\nKIND \p cirrus \p 12 \p 1 \p 6 \p 10 \p thin \p 6 \p 15 \p High cold air freezes vapor into thin wisps of ice crystals that do not rain.\nKIND \p cumulonimbus \p 5 \p 6 \p 5 \p 5 \p dark \p 3 \p 8 \p A cumulus grows tall into a storm cloud that carries heavy rain and wind.
+WRITE | f4/out_2.txt | KIND \p cumulus \p 0 \p 3 \p 4 \p 18 \p puffy \p 2 \p 60 \p Warm moist air rises and its water vapor condenses into flat-bottomed puffs.\nKIND \p stratus \p -1 \p 2 \p 8 \p 30 \p flat \p 1 \p 25 \p A damp air mass cools evenly into a low flat grey layer that may drizzle.\nKIND \p cirrus \p 12 \p 1 \p 6 \p 10 \p thin \p 6 \p 15 \p High cold air freezes vapor into thin wisps of ice crystals that do not rain.\nKIND \p cumulonimbus \p 5 \p 6 \p 5 \p 5 \p dark \p 3 \p 8 \p A cumulus grows tall into a storm cloud that carries heavy rain and wind.
+RUN | sh | -c | CLINE_BIN=\$T/fake.+x FAKE_SLEEP=2 FAKE_DIR=\$T/f4 FAKE_OUT=clouds_kinds.pdl \$T/cline_job_op.+x \$T/job4 --rules \$T/rules.md --inputs in.txt --outputs clouds_kinds.pdl --judge kinds --judge-args "--rows 4" --repair 1 --ledger \$T/led4.txt --type kinds > \$T/r4.txt 2>&1; echo "exit=\$?" >> \$T/r4.txt
+EXPECT_HAS | r4.txt | RESULT PASS | the-repaired-attempt-passes
+RUN | sh | -c | cut -d' ' -f3 \$T/led4.txt \p sort -u \p wc -l \p tr -d " "
+EXPECT_OUT_IS | 1 | both-attempts-carry-the-SAME-job-id
+RUN | sh | -c | \$T/cjd.+x weights \$T/led4.txt
+EXPECT_OUT | jobs=1 first_try=0 final_pass=1 repaired=1 weight=66 | a-slow-repaired-job-is-one-job-weight-66

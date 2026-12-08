@@ -30,5 +30,14 @@ BLOCK | stair       | 3 | pick   | 0 | stair   | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | glass       | 1 | -      | 0 | -       | 0 | 1 | 0 | 0 | 0 | 0
 BLOCK | door_closed | 2 | axe    | 0 | planks  | 1 | 1 | 1 | 0 | 0 | 1
 
-# LAYER | name | kind | y | pct | seed | clump | over   (D225 SPAWN-LAYER, vox_op.c layer_kind; a CONFIG row of the seed, no ledger rows). GAME CONVENTION (a static white layer; the concept chain water vapor > condensation in concepts.pdl replaces it): clumps of 6x6 columns, 22 percent of them cloud, at y 36, over land and water alike (over = any | land | water).
-LAYER | cloud_sheet | cloud | 36 | 22 | 20261207 | 6 | any
+# LAYER | name | kind | y | pct | seed | clump | over [| thick | look]   (D227: the ten cloud GENERA, generated from clouds_kinds.pdl by a harness-checked rule: y = 36 + y_offset; thick and look are optional, a short row is thickness 1 and puffy; D225 SPAWN-LAYER, vox_op.c layer_kind; a CONFIG row of the seed, no ledger rows). GAME CONVENTION (a static white layer; the concept chain water vapor > condensation in concepts.pdl replaces it): clumps of 6x6 columns, 22 percent of them cloud, at y 36, over land and water alike (over = any | land | water).
+LAYER | cirrus | cloud | 48 | 10 | 20261301 | 6 | any | 1 | thin
+LAYER | cirrocumulus | cloud | 47 | 12 | 20261302 | 4 | any | 2 | puffy
+LAYER | cirrostratus | cloud | 49 | 15 | 20261303 | 8 | any | 2 | thin
+LAYER | altocumulus | cloud | 42 | 20 | 20261304 | 5 | any | 3 | puffy
+LAYER | altostratus | cloud | 41 | 25 | 20261305 | 10 | any | 4 | flat
+LAYER | nimbostratus | cloud | 40 | 30 | 20261306 | 12 | any | 6 | dark
+LAYER | stratocumulus | cloud | 36 | 35 | 20261307 | 7 | any | 3 | puffy
+LAYER | stratus | cloud | 35 | 30 | 20261308 | 8 | any | 2 | flat
+LAYER | cumulus | cloud | 36 | 22 | 20261207 | 6 | any | 3 | puffy
+LAYER | cumulonimbus | cloud | 38 | 5 | 20261310 | 6 | any | 6 | dark

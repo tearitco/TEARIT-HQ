@@ -8,6 +8,8 @@ EXPECT_EXIT | 0 | vox_op compiles
 MKDIR | d
 COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | d/blocks.pdl
+# 2026-12-08 (D227): the mechanism is tested on the PINNED historical row (hand-known numbers below); the shipped ten cloud kinds are tested by case cloud_kinds.
+RUN | sh | -c | sed -i '/^LAYER/d' $T/d/blocks.pdl && echo 'LAYER \p cloud_sheet \p cloud \p 36 \p 22 \p 20261207 \p 6 \p any' >> $T/d/blocks.pdl
 COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
 COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
 RUN | $T/vox_op.+x | layer | $T/d | $T/l.txt
@@ -41,7 +43,7 @@ MKDIR | d
 COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
 COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
 COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
-RUN | sh | -c | sed 's/\p any$/\p water/' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl
+RUN | sh | -c | sed '/^LAYER/d' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl && echo 'LAYER \p cloud_sheet \p cloud \p 36 \p 22 \p 20261207 \p 6 \p water' >> $T/d/blocks.pdl
 RUN | sh | -c | grep -c '\p water$' $T/d/blocks.pdl
 EXPECT_OUT_IS | 1 | CONTROL-the-over-column-really-changed-to-water
 RUN | sh | -c | $T/vox_op.+x layer $T/d $T/l.txt \p sed 's/.*dry=//'
@@ -56,6 +58,8 @@ RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vo
 MKDIR | d
 COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | d/blocks.pdl
+# 2026-12-08 (D227): the mechanism is tested on the PINNED historical row (hand-known numbers below); the shipped ten cloud kinds are tested by case cloud_kinds.
+RUN | sh | -c | sed -i '/^LAYER/d' $T/d/blocks.pdl && echo 'LAYER \p cloud_sheet \p cloud \p 36 \p 22 \p 20261207 \p 6 \p any' >> $T/d/blocks.pdl
 COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
 COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
 RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 1
@@ -77,10 +81,12 @@ RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vo
 MKDIR | d
 COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | d/blocks.pdl
+# 2026-12-08 (D227): the mechanism is tested on the PINNED historical row (hand-known numbers below); the shipped ten cloud kinds are tested by case cloud_kinds.
+RUN | sh | -c | sed -i '/^LAYER/d' $T/d/blocks.pdl && echo 'LAYER \p cloud_sheet \p cloud \p 36 \p 22 \p 20261207 \p 6 \p any' >> $T/d/blocks.pdl
 COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
 COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
 RUN | $T/vox_op.+x | skyrows | $T/d | $T/l.txt
-EXPECT_OUT_IS | SKY 36 cloud_sheet cloud 22 20261207 6 any 216 156 | the parameters of the shipped LAYER row
+EXPECT_OUT_IS | SKY 36 cloud_sheet cloud 22 20261207 6 any 216 156 1 0 | the parameters of the pinned LAYER row (D227: two more fields, thickness 1 and look puffy=0, for a short row)
 RUN | sh | -c | sed '/^LAYER/d' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl
 RUN | sh | -c | $T/vox_op.+x skyrows $T/d $T/l.txt \p wc -l
 EXPECT_OUT_IS | 0 | CONTROL-with-the-LAYER-row-removed-there-are-no-sky-rows

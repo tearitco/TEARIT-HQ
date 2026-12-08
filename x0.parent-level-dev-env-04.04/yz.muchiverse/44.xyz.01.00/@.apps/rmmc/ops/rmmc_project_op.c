@@ -330,9 +330,9 @@ int main(int argc, char **argv) {
         if (cp) { char cl[256]; while (fgets(cl, sizeof cl, cp)) { char nmx[NM]; int cy, cx0, cz0, cw, cd, dd; if (sscanf(cl, "CLOUD %31s %d %d %d %d %d %d", nmx, &cy, &cx0, &cz0, &cw, &cd, &dd) == 7) en += (size_t)snprintf(ev + en, 100, "%d %d 255 255 255 cloud:%d:%d:1:%d 0 0 0\n", cx0, cz0, cw, cd, cy - shift); } pclose(cp); } }
     if (skyl && cl_op && cl_dir) {   /* D226: ONE `skylayer:<level>:<thickness>:<clump>:<pct>:<seed>:<w>:<d>` event row per LAYER row of kind cloud over any column (vox_op skyrows, read only, no ledger row). The engine draws the slab in its fragment shader: no box, no model, so the 128-box budget is untouched. A layer over land or water only is NOT drawn by the shader (it has no height map): it is skipped here and said on stderr. */
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' skyrows '%s' '%s'", cl_op, cl_dir, pa[3]); FILE *cp = popen(cmd, "r");
-        if (cp) { char cl[300]; while (fgets(cl, sizeof cl, cp)) { char nmx[NM], kd[NM], ov[16]; int y, pct, seed, cw, mw, md; if (sscanf(cl, "SKY %d %31s %31s %d %d %d %15s %d %d", &y, nmx, kd, &pct, &seed, &cw, ov, &mw, &md) != 9 || strcmp(kd, "cloud")) continue;
+        if (cp) { char cl[300]; while (fgets(cl, sizeof cl, cp)) { char nmx[NM], kd[NM], ov[16]; int y, pct, seed, cw, mw, md, th = 1, lk = 0; int ns = sscanf(cl, "SKY %d %31s %31s %d %d %d %15s %d %d %d %d", &y, nmx, kd, &pct, &seed, &cw, ov, &mw, &md, &th, &lk); if (ns < 9 || strcmp(kd, "cloud")) continue;   /* 9 fields = an old row (thickness 1, puffy); 11 = D227 kinds */
                 if (strcmp(ov, "any")) { fprintf(stderr, "sky layer %s skipped: over=%s (the shader draws over=any only)\n", nmx, ov); continue; }
-                en += (size_t)snprintf(ev + en, 140, "0 0 255 255 255 skylayer:%d:1:%d:%d:%d:%d:%d 0 0 0\n", y - shift, cw, pct, seed, mw, md); } pclose(cp); } }
+                en += (size_t)snprintf(ev + en, 140, "0 0 255 255 255 skylayer:%d:%d:%d:%d:%d:%d:%d:%d 0 0 0\n", y - shift, th, cw, pct, seed, mw, md, lk); } pclose(cp); } }
     snprintf(p, sizeof p, "%s/cells.txt", out); if (write_atomic(p, cb, cn)) return 5;
     snprintf(p, sizeof p, "%s/map.txt", out); if (write_atomic(p, mb, mn)) return 5;
     snprintf(p, sizeof p, "%s/events.txt", out); if (write_atomic(p, ev, en)) return 5;

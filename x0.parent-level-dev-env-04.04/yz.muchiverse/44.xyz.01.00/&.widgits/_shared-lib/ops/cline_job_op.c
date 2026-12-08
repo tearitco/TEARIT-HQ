@@ -34,16 +34,17 @@ static int fails;
 static void chk(int ok, const char *what, const char *who){ printf("%s %s %s\n", ok?"PASS":"FAIL", what, who); if(!ok) fails++; }
 
 /* the ledger: append one row, keep it capped */
-static void ledger_add(const char *file, const char *type, int attempt, int pass, long secs){
+static void ledger_add(const char *file, const char *type, long epoch, int attempt, int pass, long secs){
   if(!file) return;
   struct stat st; if(!stat(file,&st) && st.st_size>65536){ long n; char *b=slurp(file,&n); if(b){ int lines=0; for(long i=0;i<n;i++) if(b[i]=='\n') lines++; int skip=lines>400?lines-400:0; char *p=b; while(skip>0&&*p){ if(*p=='\n') skip--; p++; } FILE *o=fopen(file,"w"); if(o){ fputs(p,o); fclose(o); } free(b); } }
-  FILE *f=fopen(file,"a"); if(!f) return; fprintf(f,"JOB | %ld | %s | %d | %s | %ld\n",(long)time(NULL),type,attempt,pass?"pass":"fail",secs); fclose(f);
+  FILE *f=fopen(file,"a"); if(!f) return; fprintf(f,"JOB | %ld | %s | %d | %s | %ld\n",epoch,type,attempt,pass?"pass":"fail",secs); fclose(f);
 }
 
 /* one attempt: the worker, then the shape checks; returns the judge's output (malloc'd, may be empty) in *judge_out */
 static void attempt(const char *job, const char *prompt, int tmo, int maxline, const char *judge, const char *judge_args, char **judge_out){
   char t[16], p[4096]; long n; snprintf(t,sizeof t,"%d",tmo-10);
   const char *wb=getenv("CLINE_BIN"); if(!wb||!*wb) wb="cline";
+  fflush(stdout);   /* the child inherits unflushed stdio: without this its freopen re-wrote the parent's pending lines into the log (seen 2026-12-08: the repair lines twice) */
   pid_t pid=fork();
   if(pid==0){ char *av[]={(char*)wb,"-t",t,"--cwd",(char*)job,(char*)prompt,NULL}; if(!freopen("/dev/null","w",stdout)) _exit(127); execvp(wb,av); _exit(127); }
   int st=0, left=tmo; pid_t r;
@@ -95,9 +96,9 @@ int main(int argc, char **argv){
   for(int i=0;i<nin;i++){ snprintf(p,sizeof p,"%s/%s",job,in_[i]); char *b=slurp(p,&n); if(!b){ fprintf(stderr,"missing input %s\n",in_[i]); return 3; } in_h[i]=fnv(b,n); free(b); }
   size_t cap=strlen(rl)+strlen(task)+strlen(outs)+256; char *prompt=malloc(cap);
   snprintf(prompt,cap,"%s\nOUTPUTS (the only files you may create): %s\n\nTASK:\n%s\n",rl,outs,task);
-  char *jo=NULL; time_t t0=time(NULL);
+  char *jo=NULL; time_t t0=time(NULL); const time_t job_t0=t0;   /* ONE job id for every attempt: the ledger groups by it */
   attempt(job,prompt,tmo,maxline,judge,judge_args,&jo);
-  ledger_add(ledger,type?type:(judge?judge:"shape"),1,!fails,(long)(time(NULL)-t0));
+  ledger_add(ledger,type?type:(judge?judge:"shape"),(long)job_t0,1,!fails,(long)(time(NULL)-t0));
   if(fails && repair){
     /* ONE repair round: the script's own words go back to the worker, nothing else changes */
     char fb[8192]; size_t fl=0; fb[0]=0; for(char *l=strtok(jo,"\n"); l && fl<sizeof fb-300; l=strtok(NULL,"\n")) if(!strncmp(l,"FAIL",4)) fl+=(size_t)snprintf(fb+fl,sizeof fb-fl,"%s\n",l);
@@ -107,7 +108,7 @@ int main(int argc, char **argv){
     { int pl=0; for(const char *q=fb;*q;q++) if(*q=='\n') pl++; printf("REPAIR round 1: %d problem line(s) sent back to the worker\n",pl); }
     fails=0; free(jo); jo=NULL; t0=time(NULL);
     attempt(job,p2,tmo,maxline,judge,judge_args,&jo);
-    ledger_add(ledger,type?type:(judge?judge:"shape"),2,!fails,(long)(time(NULL)-t0));
+    ledger_add(ledger,type?type:(judge?judge:"shape"),(long)job_t0,2,!fails,(long)(time(NULL)-t0));
   }
   printf("%s cline_job_op (shape%s only: read every line yourself)\n", fails?"RESULT FAIL":"RESULT PASS", judge?" and judge":"");
   return fails?6:0;
