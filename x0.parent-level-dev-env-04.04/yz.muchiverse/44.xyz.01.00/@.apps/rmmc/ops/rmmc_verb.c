@@ -106,6 +106,10 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "ride")) { char *av[] = { vop, "ride", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }   /* D201 (C1): one key to get in (nearest car in reach, opens the driver door, sits) and out */
     else if (!strcmp(v, "lever")) {   /* D229: the lever gym. GAME_ARG = build | load [mN] | board | push; the rules are gym_op (hash-chained GYM rows in gym_ledger.txt beside the game ledger), the physics lever_op. build puts the lever two cells east of her; board needs her to STAND on the effort plate (she walks there with the ordinary walk verb). */
         char o2[200]; int ax = 0, ay = 0, az = 0; char *wa[] = { vop, "where", data, led, (char *)actor, NULL };
+        if (!strcmp(a1, "auto")) {   /* the KEY h (D229): the next valid step, read from the gym ledger: nothing built = build; no load = load; nobody aboard = board (refused until she stands on the plate); else push. The key holds no rule: it only picks a verb. */
+            char st[300], ab[64] = "-"; long long ld = 0; char *sv[] = { gymop, gymrules, gymled, "state", NULL };
+            if (run(sv, st, sizeof st) != 0) snprintf(a1, sizeof a1, "build");
+            else { char *q = strstr(st, "load_mN="); if (q) ld = atoll(q + 8); q = strstr(st, "aboard="); if (q) sscanf(q + 7, "%63s", ab); snprintf(a1, sizeof a1, "%s", ld < 1 ? "load" : !strcmp(ab, "-") ? "board" : "push"); } }
         if (!strcmp(a1, "build") || !strcmp(a1, "board")) {
             if (run(wa, o2, sizeof o2) != 0 || sscanf(o2, "at=%d,%d,%d", &ax, &ay, &az) != 3) { snprintf(out, sizeof out, "no such actor"); code = 10; }
             else if (!strcmp(a1, "build")) { char xs[16], zs[16]; snprintf(xs, sizeof xs, "%d", ax + 2); snprintf(zs, sizeof zs, "%d", az); char *av[] = { gymop, gymrules, gymled, "build", "lever", xs, zs, "3000", "1000", NULL }; code = run(av, out, sizeof out); }

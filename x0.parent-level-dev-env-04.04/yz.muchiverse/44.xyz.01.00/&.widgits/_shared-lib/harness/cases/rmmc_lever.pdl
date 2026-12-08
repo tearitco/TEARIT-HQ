@@ -44,3 +44,35 @@ RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmm
 EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | push-ok
 EXPECT_HAS | gym_ledger.txt | push \p lifted \p maxload 2058000 \p load 1000000 | HAND-686000-x-3-lifts-1000000
 EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:lever:3:1:1 | the projection draws the effort end DOWN after the lifting push
+
+CASE | the-key-h-plays-the-whole-lever
+# GAME_ARG auto is what the key h sends: the next valid step read from the gym ledger. HAND: build (1 row), load (2), board refused off the plate, four steps east, board (3), push (4).
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | auto
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build | key press 1 built the lever
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 2 \p load \p 1000000 | key press 2 put the default load
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | walk onto the effort plate first | key press 3 is refused off the plate and tells her where to go
+RUN | sh | -c | grep -c . $T/gym_ledger.txt
+EXPECT_OUT_IS | 2 | NEGATIVE-the-refused-press-wrote-no-row
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | auto
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 3 \p board \p asa | key press 4 on the plate boards
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 4 \p push \p lifted | key press 5 pushes and lifts
