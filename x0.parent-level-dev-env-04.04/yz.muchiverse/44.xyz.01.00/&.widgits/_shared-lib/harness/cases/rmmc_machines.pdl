@@ -199,3 +199,31 @@ EXPECT_HAS | h/@.apps/rmmc/play/gym_kind.txt | screw | the-preference-is-screw
 ENV | GAME_ARG | auto
 RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
 EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p screw \p 142 \p 100 \p 10 \p 2 | HAND-the-key-built-the-screw-with-the-default-r10-pitch-2
+
+CASE | the-key-n-cycles-the-machine-and-h-builds-it
+# n sends GAME_ARG next: lever (the default) -> pulley -> incline -> wheel -> wedge -> screw -> lever. HAND: two presses = incline; the third and fourth = wheel then wedge; the sixth press wraps to lever.
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | next
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/gym_kind.txt | pulley | press 1: pulley
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/gym_kind.txt | incline | press 2: incline
+ENV | GAME_ARG | auto
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p incline \p 142 \p 100 \p 4000 \p 1000 | h builds the chosen incline with its default 4000 / 1000 mm
+ENV | GAME_ARG | next
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/gym_kind.txt | lever | press 6 (counting from incline: wheel, wedge, screw, lever) wraps to the lever

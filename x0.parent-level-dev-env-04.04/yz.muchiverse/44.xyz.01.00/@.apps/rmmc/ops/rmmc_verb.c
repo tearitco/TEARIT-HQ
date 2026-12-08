@@ -119,6 +119,9 @@ int main(int argc, char **argv) {
                 if (code == 0 && sscanf(o3, "plate=%d,%d", &px, &pz) == 2 && (ax != px || az != pz)) { snprintf(out, sizeof out, "walk onto the effort plate first: it is the cell %d,%d", px, pz); code = 13; }
                 else if (code != 0) snprintf(out, sizeof out, "%s", o3);
                 else { char *av[] = { gymop, gymrules, gymled, "board", (char *)actor, NULL }; code = run(av, out, sizeof out); } } }
+        else if (!strcmp(a1, "next")) {   /* the KEY n (D229): the next machine in the order lever pulley incline wheel wedge screw, a PREFERENCE (play/gym_kind.txt), never a ledger row */
+            static const char *kn[] = { "lever", "pulley", "incline", "wheel", "wedge", "screw" }; char kp[PATH_MAX + 96], cur[32] = "lever"; snprintf(kp, sizeof kp, "%s/play/gym_kind.txt", book); FILE *kf = fopen(kp, "r"); if (kf) { if (fgets(cur, sizeof cur, kf)) cur[strcspn(cur, "\r\n")] = 0; fclose(kf); }
+            int ci = 0; for (int i = 0; i < 6; i++) if (!strcmp(cur, kn[i])) ci = i; kf = fopen(kp, "w"); if (kf) { fprintf(kf, "%s\n", kn[(ci + 1) % 6]); fclose(kf); code = 0; } else { snprintf(out, sizeof out, "cannot write %s", kp); code = 3; } }
         else if (!strcmp(a1, "kind")) {   /* a PREFERENCE (never a ledger row): which machine the key h builds next: lever pulley incline wheel wedge screw */
             static const char *kinds[] = { "lever", "pulley", "incline", "wheel", "wedge", "screw" }; int okk = 0; for (int i = 0; i < 6; i++) if (!strcmp(a2, kinds[i])) okk = 1;
             if (!okk) { snprintf(out, sizeof out, "kind must be lever, pulley, incline, wheel, wedge or screw"); code = 13; } else { char kp[PATH_MAX + 96]; snprintf(kp, sizeof kp, "%s/play/gym_kind.txt", book); FILE *kf = fopen(kp, "w"); if (kf) { fprintf(kf, "%s\n", a2); fclose(kf); code = 0; } else { snprintf(out, sizeof out, "cannot write %s", kp); code = 3; } } }

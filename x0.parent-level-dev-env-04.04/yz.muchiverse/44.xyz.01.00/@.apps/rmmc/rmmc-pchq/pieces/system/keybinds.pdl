@@ -16,6 +16,7 @@ GAMEKEY      | helm | 13   # Enter: next to a car, plane or rocket asks "Take th
 GAMEKEY      | release | 27   # Esc: releases the helm when seated (D208; the editor may take Esc first, so Enter releases too)
 GAMEKEY      | refuel | 106   # j: put one fuel item into the nearest car (D202)
 GAMEKEY      | lever | 104   # h: the lever gym, the next valid step (D229)
+GAMEKEY      | machinenext | 110   # n: choose the next machine (D229)
 GAMEKEY      | slot1 | 49
 GAMEKEY      | slot2 | 50
 GAMEKEY      | slot3 | 51
