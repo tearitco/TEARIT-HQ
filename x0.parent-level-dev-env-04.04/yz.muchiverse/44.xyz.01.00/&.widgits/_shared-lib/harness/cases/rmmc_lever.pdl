@@ -1,0 +1,46 @@
+# rmmc_lever (2026-12-08, D229): the lever verb as an EVENT PAGE in the rmmc scratch house: build, load, board (refused until she STANDS on the effort plate), push (lifted), the machine: row in the projection. HAND-COMPUTED: Asa spawns at column 140, row 100; build puts the lever 2 cells east (x 142, row 100) with arms 3000/1000 mm = 3 and 1 cells; the effort plate is the far +x cell 142 + 3 - 1 = 144. 686000 mN x MA 3 = 2058000 mN: a 1000000 mN load is lifted.
+RESULTS | ../results/rmmc_lever.txt
+
+CASE | build-load-walk-board-push
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+EXPECT_EXIT | 0 | gym_op-and-lever_op-compile
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 140 \p 6 \p 100 | Asa stands at column 140
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | refused | NEGATIVE-load-before-build-is-refused-nothing-built
+ENV | GAME_ARG | build
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | build-ok
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:lever:3:1:0 | the projection drew the lever (3 and 1 cells, level)
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p lever \p 142 \p 100 \p 3000 \p 1000 | HAND-the-lever-is-built-at-142-100
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | load-ok
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | walk onto the effort plate first: it is the cell 144,100 | NEGATIVE-she-must-stand-on-the-plate-cell-144-100
+RUN | sh | -c | grep -c 'board' $T/gym_ledger.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-the-refused-board-wrote-no-row
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 144 | HAND-four-steps-east-is-column-144
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok-on-the-plate
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | push-ok
+EXPECT_HAS | gym_ledger.txt | push \p lifted \p maxload 2058000 \p load 1000000 | HAND-686000-x-3-lifts-1000000
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:lever:3:1:1 | the projection draws the effort end DOWN after the lifting push

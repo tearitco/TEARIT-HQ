@@ -3,6 +3,7 @@
  *   gym_op <rules.pdl> <ledger> load <mN>             put a load on the load plate (a stone); at most RULE gym_load_max_mN
  *   gym_op <rules.pdl> <ledger> board <asa|ava>       the actor steps onto the effort plate; the effort is RULE gym_actor_force_mN (a body weight)
  *   gym_op <rules.pdl> <ledger> push                  one push: lever_op solve decides if the effort balances the load (the load rises) or not
+ *   gym_op <rules.pdl> <ledger> plate                 the cell of the effort plate, plate=x,z (the actor must stand there to board)
  *   gym_op <rules.pdl> <ledger> state | scene | verify   state = derived facts; scene = the events rows the board draws (machine: and rig:); verify = the hash chain
  * Rows: GYM | n | verb | args | result | h=<hex>, h = FNV-1a 64 over the previous h and this row's text: a hand-edited row breaks the chain and EVERY verb refuses (exit 40).
  * Refusals (like the vox verbs): 12 no machine built, 13 bad argument, 26 an actor is already aboard, 30 not boarded, 31 no load, 40 ledger tampered, 9 a rule is missing.
@@ -70,6 +71,7 @@ int main(int argc, char **argv) {
     if (!strcmp(verb, "state")) {
         printf("machine=lever x=%d z=%d effort_arm_mm=%lld load_arm_mm=%lld load_mN=%lld aboard=%s pushes=%d last=%s rows=%d\n", g.x, g.z, g.de, g.dl, g.load, g.boarded ? g.actor : "-", g.pushes, g.pushes ? (g.lifted_last ? "lifted" : "stuck") : "-", g.rows); return 0;
     }
+    if (!strcmp(verb, "plate")) { long long cell = rule(rules, "machine_cell_mm", &ok); if (!ok || cell < 1) return 9; long long a = (g.de + cell / 2) / cell; if (a < 1) a = 1; if (a > 12) a = 12; printf("plate=%lld,%d\n", (long long)g.x + a - 1, g.z); return 0; }   /* the effort plate cell: where the actor must stand */
     if (!strcmp(verb, "scene")) {
         long long cell = rule(rules, "machine_cell_mm", &ok); if (!ok || cell < 1) return 9; long long a = (g.de + cell / 2) / cell, b = (g.dl + cell / 2) / cell; if (a < 1) a = 1; if (a > 12) a = 12; if (b < 1) b = 1; if (b > 12) b = 12;
         printf("%d %d 200 180 120 machine:lever:%lld:%lld:%d 0 0 0\n", g.x, g.z, a, b, g.lifted_last);   /* effort end down only when the last push lifted */
