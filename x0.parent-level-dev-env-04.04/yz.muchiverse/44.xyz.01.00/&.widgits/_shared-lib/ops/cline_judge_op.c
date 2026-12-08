@@ -79,16 +79,16 @@ static int j_concept(const char *file, const char *bankfile) {
 /* layers: the data-consistency judge of D227. Every KIND row of the kinds file must have a LAYER row of the same name in the blocks file that says y = 36 + y_offset, thick, clump, pct and look (a LAYER row: `LAYER | name | kind | y | pct | seed | clump | over | thick | look`), and no LAYER row may be without a KIND row. */
 static int j_layers(const char *kinds, const char *blocks) {
     FILE *f = fopen(kinds, "r"), *g = fopen(blocks, "r"); if (!f || !g) { fprintf(stderr, "missing %s\n", f ? blocks : kinds); if (f) fclose(f); if (g) fclose(g); return 3; }
-    typedef struct { char id[40]; int y, thick, clump, pct; char look[16]; int seen; } K; static K ks[64]; int nk = 0; char b[2048];
+    typedef struct { char id[40]; int y, thick, clump, pct, prior; char look[16]; int seen; } K; static K ks[64]; int nk = 0; char b[2048];
     while (fgets(b, sizeof b, f)) { char *s = trim(b); if (strncmp(s, "KIND | ", 7)) continue; char *fl[12]; int n = split(s, fl, 12); if (n != 10 || nk >= 64) continue;
-        K *k = &ks[nk++]; snprintf(k->id, 40, "%s", fl[1]); k->y = 36 + atoi(fl[2]); k->thick = atoi(fl[3]); k->clump = atoi(fl[4]); k->pct = atoi(fl[5]); snprintf(k->look, 16, "%s", fl[6]); k->seen = 0; }
+        K *k = &ks[nk++]; snprintf(k->id, 40, "%s", fl[1]); k->y = 36 + atoi(fl[2]); k->thick = atoi(fl[3]); k->clump = atoi(fl[4]); k->pct = atoi(fl[5]); k->prior = atoi(fl[8]); snprintf(k->look, 16, "%s", fl[6]); k->seen = 0; }
     fclose(f);
     while (fgets(b, sizeof b, g)) { char *s = trim(b); if (strncmp(s, "LAYER | ", 8)) continue; char *fl[12]; int n = split(s, fl, 12); if (n < 8) continue; int hit = -1;
         for (int i = 0; i < nk; i++) if (!strcmp(ks[i].id, fl[1])) hit = i;
         if (hit < 0) { bad("layer-without-kind", fl[1], "the LAYER row has no KIND row in the kinds file"); continue; }
         K *k = &ks[hit]; k->seen++; int y = atoi(fl[3]), pct = atoi(fl[4]), clump = atoi(fl[6]), th = n >= 9 ? atoi(fl[8]) : 1; const char *lk = n >= 10 ? fl[9] : "puffy";
         if (y != k->y) bad("layer-drift", fl[1], "y is %d, the kinds file says %d (36 + y_offset)", y, k->y);
-        if (pct != k->pct) bad("layer-drift", fl[1], "pct is %d, the kinds file says %d", pct, k->pct);
+        { int want = (k->pct * k->prior + 50) / 100; if (want < 2) want = 2; if (pct != want) bad("layer-drift", fl[1], "pct is %d, the kinds file says %d (pct %d x prior %d / 100, at least 2: the prior weight is how common the kind is)", pct, want, k->pct, k->prior); }
         if (clump != k->clump) bad("layer-drift", fl[1], "clump is %d, the kinds file says %d", clump, k->clump);
         if (th != k->thick) bad("layer-drift", fl[1], "thick is %d, the kinds file says %d", th, k->thick);
         if (strcmp(lk, k->look)) bad("layer-drift", fl[1], "look is %s, the kinds file says %s", lk, k->look); }

@@ -22,8 +22,8 @@ EXPECT_OUT_IS | 10 | every-row-is-kind-cloud
 RUN | sh | -c | $T/cjd.+x layers $HOUSE/@.apps/rmmc/clouds_kinds.pdl $T/d/blocks.pdl
 EXPECT_OUT | VERDICT\pPASS\pproblems=0 | HAND-10-kinds-10-layers-no-drift
 # negative controls: change one number, then remove one layer, in a COPY; the judge must name each by rule and row
-RUN | sh | -c | sed 's/^LAYER \p nimbostratus \p cloud \p 40 \p 30/LAYER \p nimbostratus \p cloud \p 40 \p 31/' $T/d/blocks.pdl > $T/d/blocks_sab.pdl; $T/cjd.+x layers $HOUSE/@.apps/rmmc/clouds_kinds.pdl $T/d/blocks_sab.pdl
-EXPECT_OUT | FAIL \p layer-drift \p nimbostratus \p pct is 31, the kinds file says 30 | NEGATIVE-one-drifted-pct-is-named-with-both-numbers
+RUN | sh | -c | sed 's/^LAYER \p nimbostratus \p cloud \p 40 \p 3 /LAYER \p nimbostratus \p cloud \p 40 \p 4 /' $T/d/blocks.pdl > $T/d/blocks_sab.pdl; $T/cjd.+x layers $HOUSE/@.apps/rmmc/clouds_kinds.pdl $T/d/blocks_sab.pdl
+EXPECT_OUT | FAIL \p layer-drift \p nimbostratus \p pct is 4, the kinds file says 3 | NEGATIVE-one-drifted-pct-is-named-with-both-numbers (the pct on a LAYER is the KIND pct x prior / 100, at least 2)
 RUN | sh | -c | grep -v '^LAYER \p stratus ' $T/d/blocks.pdl > $T/d/blocks_sab2.pdl; $T/cjd.+x layers $HOUSE/@.apps/rmmc/clouds_kinds.pdl $T/d/blocks_sab2.pdl
 EXPECT_OUT | FAIL \p kind-without-layer \p stratus | NEGATIVE-a-missing-layer-is-named
 RUN | sh | -c | grep -c '^LAYER' $T/d/blocks.pdl

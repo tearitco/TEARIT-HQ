@@ -95,18 +95,26 @@ bool on_edge(vec3 hp, vec3 bn, vec3 bx, float e) {
   return (int(q.x < e) + int(q.y < e) + int(q.z < e)) >= 2;
 }
 
-/* SKY LAYER look (2026-12-08): is this 1x1 cell cloud? The clump decision is the same integer hash as vox_op layer_kind (data authority, cell for cell at clump level); only the LOOK is added on top: the corner cells of a clump are
- * eroded by a per-cell hash so a clump is a rounded puff, not a hard square. The look never ADDS a cloud where the data has none. */
+/* SKY LAYERS (D227, 2026-12-08): up to 10 cloud GENERA, each a LAYER row. Per layer: a = (y, thickness, map width, map depth), b = (clump, pct, seed, look). The clump decision is the same integer hash as vox_op layer_kind (the data
+ * authority, cell for cell at clump level); the LOOK is added on top: corner cells of puffy and dark clumps are eroded, and a column's height (1 .. thickness levels) is tallest at the clump centre, so a thick layer is a lump of voxels with
+ * side faces, not a flat tile. Never adds a cloud where the data has none. look: 0 puffy, 1 flat, 2 thin, 3 dark. */
+uniform int u_cl_n; uniform vec4 u_cl_a[10]; uniform ivec4 u_cl_b[10];
 uint cloud_hash(int cx, int cz, int seed) { uint h = uint(cx) * 73856093u ^ uint(cz) * 19349663u ^ uint(seed) * 83492791u; h ^= h >> 13; h *= 2654435761u; h ^= h >> 16; return h; }
-bool cloud_cell(int cx, int cz) {
-  if (cx < 0 || cz < 0 || float(cx) >= u_cloud.z || float(cz) >= u_cloud.w) return false;
-  int cl = max(u_cloud_clump, 1); int ux = cx / cl, uz = cz / cl;
-  if (int(cloud_hash(ux, uz, u_cloud_seed) % 100u) >= u_cloud_pct) return false;
+float cl_hgt(int i, int cx, int cz) {   // 0.0 = no cloud in this column, else its height in levels (1 .. thickness)
+  vec4 a = u_cl_a[i]; ivec4 b = u_cl_b[i];
+  if (cx < 0 || cz < 0 || float(cx) >= a.z || float(cz) >= a.w) return 0.0;
+  int cl = max(b.x, 1); int ux = cx / cl, uz = cz / cl;
+  if (int(cloud_hash(ux, uz, b.z) % 100u) >= b.y) return 0.0;
   float half_ = float(cl) * 0.5; float dx = abs(float(cx - ux * cl) + 0.5 - half_), dz = abs(float(cz - uz * cl) + 0.5 - half_);
   float d = max(dx, dz) / half_;                                   // 0 centre .. 1 edge of the clump
-  if (d > 0.60 && dx > 0.5 * half_ && dz > 0.5 * half_ && int(cloud_hash(cx, cz, u_cloud_seed + 7) % 100u) < 60) return false;   // corner cells: usually gone
-  return true;
+  bool lumpy = (b.w == 0 || b.w == 3);
+  if (lumpy && d > 0.60 && dx > 0.5 * half_ && dz > 0.5 * half_ && int(cloud_hash(cx, cz, b.z + 7) % 100u) < 60) return 0.0;   // corner cells: usually gone
+  float th = max(a.y, 1.0);
+  if (!lumpy || th < 1.5) return th < 1.5 ? 1.0 : th;
+  float jit = float(cloud_hash(cx, cz, b.z + 11) % 100u) / 100.0;
+  return clamp(floor((1.0 - 0.75 * d) * th + jit), 1.0, th);       // dome: tallest in the middle of the clump
 }
+vec3 cl_colour(int look) { return look == 1 ? vec3(0.80, 0.82, 0.86) : (look == 2 ? vec3(0.95, 0.97, 1.0) : (look == 3 ? vec3(0.48, 0.50, 0.56) : vec3(0.97, 0.98, 1.0))); }
 
 void main() {
   float a = (u_res.x * 0.5 - gl_FragCoord.x) / u_focal;
@@ -297,26 +305,32 @@ void main() {
   break;
   }
 
-  /* SKY LAYER (D226, 2026-12-07): the cloud slab of a LAYER row (vox_op layer_kind), drawn here so it costs no box and no model. The same integer hash as vox_op.c layer_kind (clump block of the column, seeded, percent), so the picture and the data agree cell for cell.
-   * Entry point of the ray into the slab y0..y0+h; the cell under it decides; a cloud in FRONT of the terrain hit (or with no hit) wins. White with a top / bottom shade; the sun and moon boxes are not blocked (this runs after them). */
-  if (u_cloud_on != 0 && u_clear == 0) {
-    float y0 = u_cloud.x, y1 = u_cloud.x + u_cloud.y; float ta = (y0 - ro.y) / (abs(rd.y) < 1e-5 ? 1e-5 : rd.y), tb = (y1 - ro.y) / (abs(rd.y) < 1e-5 ? 1e-5 : rd.y);
-    float tc = max(min(ta, tb), 0.0);
-    bool inside = ro.y >= y0 && ro.y <= y1;
-    if ((tc > 0.0 || inside) && tc < bestT && tc < 400.0) {
-      vec3 cp = ro + rd * tc; int cx = int(floor(cp.x)), cz = int(floor(cp.z));
-      if (cx >= 0 && cz >= 0 && float(cx) < u_cloud.z && float(cz) < u_cloud.w) {
-        if (cloud_cell(cx, cz)) {
-          float shade = (rd.y < 0.0) ? 1.0 : 0.80;   // seen from above: the lit top; from below: the shaded underside
-          float v = 0.93 + 0.07 * float(cloud_hash(cx, cz, u_cloud_seed + 3) % 100u) / 99.0;   // each cell a little different (stays above the 'white' bar of the probes)
-          bool edge = !cloud_cell(cx + 1, cz) || !cloud_cell(cx - 1, cz) || !cloud_cell(cx, cz + 1) || !cloud_cell(cx, cz - 1);
-          float fx = fract(cp.x), fz = fract(cp.z);   // inside the cell: the side that faces a gap is shaded, so the rim reads as a puff
-          float rim = 1.0;
-          if (edge) { if ((!cloud_cell(cx + 1, cz) && fx > 0.75) || (!cloud_cell(cx - 1, cz) && fx < 0.25) || (!cloud_cell(cx, cz + 1) && fz > 0.75) || (!cloud_cell(cx, cz - 1) && fz < 0.25)) rim = 0.90; }
-          col = vec3(0.97, 0.98, 1.0) * shade * v * rim; bestT = max(tc, 0.001); hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30;
+  /* SKY LAYERS (D227): march each layer's slab y0..y0+thickness and stop at the first cloud column; the earliest hit wins and a cloud in FRONT of the terrain hit (or with none) is drawn. Zero boxes, zero models. */
+  if (u_cl_n > 0 && u_clear == 0) {
+    float bestC = 1e30; vec3 colC = vec3(0.0);
+    for (int li = 0; li < 10; li++) {
+      if (li >= u_cl_n) break;
+      vec4 a = u_cl_a[li]; ivec4 b = u_cl_b[li]; float y0 = a.x, y1 = a.x + max(a.y, 1.0);
+      float dy = abs(rd.y) < 1e-5 ? 1e-5 : rd.y; float ta = (y0 - ro.y) / dy, tb = (y1 - ro.y) / dy;
+      float t0 = max(min(ta, tb), 0.0), t1 = max(max(ta, tb), 0.0);
+      if (t1 <= 0.0 || t0 >= 400.0 || t0 >= bestT || t0 >= bestC) continue;
+      t1 = min(t1, min(bestT, 400.0));
+      int n = int(clamp(ceil((t1 - t0) / 0.45), 1.0, 48.0)); float dt = (t1 - t0) / float(n);
+      for (int s = 0; s < 48; s++) {
+        if (s >= n) break;
+        float t = t0 + (float(s) + 0.5) * dt; vec3 p = ro + rd * t; int cx = int(floor(p.x)), cz = int(floor(p.z));
+        float hg = cl_hgt(li, cx, cz);
+        if (hg > 0.0 && p.y - y0 < hg) {
+          float v = 0.93 + 0.07 * float(cloud_hash(cx, cz, b.z + 3) % 100u) / 99.0;   // each cell a little different (stays above the probes' white bar)
+          float rel = clamp((p.y - y0) / hg, 0.0, 1.0);                                // low in the column = a little darker
+          float shade = (rd.y < 0.0) ? mix(0.92, 1.0, rel) : 0.80;                    // from above the lit top; from below the shaded underside
+          float rim = 1.0; float fx = fract(p.x), fz = fract(p.z);
+          if ((cl_hgt(li, cx + 1, cz) < 0.5 && fx > 0.75) || (cl_hgt(li, cx - 1, cz) < 0.5 && fx < 0.25) || (cl_hgt(li, cx, cz + 1) < 0.5 && fz > 0.75) || (cl_hgt(li, cx, cz - 1) < 0.5 && fz < 0.25)) rim = 0.90;
+          bestC = t; colC = cl_colour(b.w) * shade * v * rim; break;
         }
       }
     }
+    if (bestC < bestT) { col = colC; bestT = max(bestC, 0.001); hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30; }
   }
   /* Missed rays show the whole parallax picture. A screen-pixel
    * fetch only ever showed two rows, which wrapped as stripes.
