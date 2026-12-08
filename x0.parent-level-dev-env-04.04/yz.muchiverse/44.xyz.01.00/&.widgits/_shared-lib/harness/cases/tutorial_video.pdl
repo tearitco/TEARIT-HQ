@@ -1,6 +1,6 @@
 # tutorial_video (2026-12-06, D219 P0): the DATA gate of the tutorial video pipeline. tutorial_video_op reads the VIDEO / SERIES rows of a book's tutorials.pdl, its lessons and its lines files,
 # refuses anything inconsistent (exit 4, one `problem:` line each), computes the cache key, and writes NOTHING. Scratch houses only ($T). Real data: @.apps/pre-design (lesson t3_see, 5 STEPs).
-# Hand-known facts: t3_see has 5 STEP rows and 5 LINE rows, 1 VIDEO, 1 SERIES => `ok videos=1 series=1 steps=5`.
+# Hand-known facts: t3_see has 5 STEP rows and 5 LINE rows, 1 VIDEO, 1 SERIES => `ok videos=1 series=1 steps=5`. (2026-12-08: the clouds film c1_sky joined: 8 STEP rows => `ok videos=2 series=2 steps=13`.)
 # Sabotage: the "step has no LINE" check turned off; the same bad fixture then passes (exit 0) while the real op refuses it (exit 4); vacuity-guarded.
 RESULTS | ../results/tutorial_video.txt
 ENV | LC_ALL | C
@@ -15,7 +15,7 @@ COPYDIR | @.apps/pre-design | h/@.apps/pre-design
 CASE | the-real-data-passes
 RUN | $T/tvo.+x | $T/h | check | pre-design
 EXPECT_EXIT | 0 | the-shipped-recipe-is-valid
-EXPECT_OUT_IS | ok videos=1 series=1 steps=5 | HAND-1-video-1-series-5-steps
+EXPECT_OUT_IS | ok videos=2 series=2 steps=13 | HAND-2-videos-2-series-13-steps-t3_see-5-plus-the-clouds-film-8
 RUN | grep | -c | ^STEP | $T/h/@.apps/pre-design/tutorials/t3_see.pdl
 EXPECT_OUT_IS | 5 | CONTROL-the-lesson-really-has-5-STEP-rows
 RUN | grep | -c | ^LINE | $T/h/@.apps/pre-design/tutorials/t3_see.lines.pdl

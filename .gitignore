@@ -124,6 +124,8 @@ x0.parent-level-dev-env-04.04_*.7z
 # proc-lifecycle registry (runtime, PROC-LIFECYCLE-ORCHESTRATOR-TEARDOWN.md)
 **/#.desktop/livedesk_proc_list.txt
 **/#.desktop/proc_registry.pdl
+**/#.desktop/tutorial_watch/
+**/#.desktop/render_host.txt
 **/#.desktop/proc_registry.log.txt
 **/#.desktop/.proc_registry.lock
 **/#.desktop/.proc_orphan_seen

@@ -1,4 +1,5 @@
 # c1_sky.scenes.pdl - which steps are PHOTOGRAPHS (scene_shot.sh, an offline render of a copy of the live board session). SCENE | step | args. %20 = a space inside an argument. Steps with no row stay text slides.
+APP | @.apps/rpg-edit-hq
 SCENE | 1 | look:eye_x=165 look:eye_y=45 look:eye_z=124 look:at_x=165 look:at_y=33.5 look:at_z=117
 SCENE | 5 | look:eye_x=147 look:eye_y=9 look:eye_z=112 look:at_x=147 look:at_y=6.5 look:at_z=100.5 edit:pieces/system/maps/rmmc/rmmc-alpha/events.txt|1i0%200%20255%20255%20255%20skylayer:6:1:6:100:1:216:156%200%200%200
 SCENE | 6 | look:eye_x=165 look:eye_y=45 look:eye_z=124 look:at_x=165 look:at_y=33.5 look:at_z=117 edit:pieces/system/maps/rmmc/rmmc-alpha/events.txt|1i0%200%20255%20255%20255%20skylayer:33:1:6:22:20261207:216:156%200%200%200

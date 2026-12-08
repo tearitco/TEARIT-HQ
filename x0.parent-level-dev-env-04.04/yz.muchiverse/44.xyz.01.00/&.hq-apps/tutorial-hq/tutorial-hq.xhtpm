@@ -18,6 +18,7 @@
       <repeat count="${n_open}" bind="open">
         <item id="open${open.#}" class="btn" label="  ${open.label}  " action="'${HOUSE}/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' tutorials open ${open.args}"/>
       </repeat>
+      <item id="watch" class="btn" label="  Watch the film  " action="'${HOUSE}/&.widgits/_shared-lib/ops/+x/tutorial_watch_op.+x' start ${watch_args}"/>
       <text label="${status}" class="quiet"/>
       <text label="PROGRESS" class="lesson-title"/>
       <text label="${done_label}" class="lesson-line"/>

@@ -9,11 +9,11 @@ SCRATCH |
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | list | $HOUSE | pre-design | office | $T/rows.txt
 EXPECT_EXIT | 0 | the-list-verb-runs
 RUN | /usr/bin/grep | -c | . | $T/rows.txt
-EXPECT_OUT | 6 | six-tutorials-for-the-office-page
+EXPECT_OUT | 7 | seven-tutorials-for-the-office-page-the-seventh-is-the-clouds-film
 EXPECT_HAS | rows.txt | 1 Setup a new game (Minecraft)	t1_setup | lesson-1-is-the-setup
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | list | $HOUSE | rmmc | play | $T/rows2.txt
 RUN | /usr/bin/grep | -c | . | $T/rows2.txt
-EXPECT_OUT | 6 | a-book-with-none-shows-the-office-tutorials
+EXPECT_OUT | 7 | a-book-with-none-shows-the-office-tutorials
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | show | $HOUSE | pre-design | office | no_such_lesson
 EXPECT_EXIT | 2 | NEGATIVE-an-unknown-id-is-refused
 EXPECT_OUT | TUTORIAL-UNKNOWN | and-says-so

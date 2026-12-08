@@ -647,6 +647,13 @@ static int tut_open(const char *book, const char *page, const char *id, int want
     }
     printf("TUTORIAL-UNKNOWN %s\n", id); return 2;
 }
+/* The film recipe of a lesson (D219/D226): the id of the VIDEO row whose lesson is <id>, from the book's tutorials.pdl or videos.pdl; "-" when there is none. The window's Watch button passes it to tutorial_watch_op. */
+static void tut_video_of(const char *book, const char *id, char *out, size_t n) {
+    static const char *files[] = { "tutorials.pdl", "videos.pdl" }; snprintf(out, n, "-");
+    for (int i = 0; i < 2; i++) { char p[P]; snprintf(p, sizeof p, "%s/@.apps/%s/%s", HOUSE, book, files[i]); FILE *f = fopen(p, "r"); if (!f) continue; static char b[P];
+        while (fgets(b, sizeof b, f)) { if (strncmp(b, "VIDEO | ", 8)) continue; char *v = b + 8, *e = strstr(v, " | "); if (!e) continue; *e = 0; char *l = e + 3, *e2 = strstr(l, " | "); if (e2) *e2 = 0; if (!strcmp(trim(l), id)) { snprintf(out, n, "%s", trim(v)); break; } }
+        fclose(f); if (strcmp(out, "-")) return; }
+}
 static int tut_show(const char *book, const char *page, const char *id) {
     static Tut t[64]; int n = tut_load(book, page, t, 64);
     for (int i = 0; i < n; i++) if (!strcmp(t[i].id, id)) {
@@ -660,7 +667,7 @@ static int tut_show(const char *book, const char *page, const char *id) {
             while (k < 5) { fld[k++] = p; char *b = strchr(p, '|'); if (!b) break; *b = 0; p = b + 1; }
             for (int j = 0; j < k; j++) fld[j] = trim(fld[j]);
             if (!strcmp(fld[0], "LESSON") && k >= 3) { snprintf(title, sizeof title, "%s", fld[2]); fprintf(o, "%s\n", fld[2]); for (size_t j = 0; j < strlen(fld[2]); j++) fputc('=', o); fputs("\n\n", o); }
-            else if (!strcmp(fld[0], "STEP") && k >= 4) { fprintf(o, "%s. %s\n", fld[1], fld[2]); tut_wrap(o, "   ", fld[3], 54); if (k >= 5 && fld[4][0]) fprintf(o, "      $ %s\n", fld[4]); fputc('\n', o); }
+            else if (!strcmp(fld[0], "STEP") && k >= 4) { fprintf(o, "%s. %s\n", fld[1], fld[2]); tut_wrap(o, "   ", fld[3], 54); if (k >= 5 && fld[4][0] && strcmp(fld[4], "-")) fprintf(o, "      $ %s\n", fld[4]); fputc('\n', o); }
             else if (!strcmp(fld[0], "OPEN") && k >= 3) { if (nopen < 4) snprintf(olab[nopen], sizeof olab[0], "%s", fld[1]); nopen++; }
             else if (!strcmp(fld[0], "NOTE") && k >= 2) { tut_wrap(o, "", fld[1], 56); fputc('\n', o); }
         }
@@ -676,7 +683,7 @@ static int tut_show(const char *book, const char *page, const char *id) {
         FILE *tf = fopen(tmp, "r"), *uo = fopen(uit, "w"); if (!tf || !uo) { if (tf) fclose(tf); if (uo) fclose(uo); return 2; }
         int nl = 0; static char body[P * 8]; size_t bl = 0; body[0] = 0;
         while (nl < 300 && fgets(ln, sizeof ln, tf)) { char *q = ln + strlen(ln); while (q > ln && (q[-1] == '\n' || q[-1] == '\r')) *--q = 0; if (!ln[0] && nl > 1) continue; bl += (size_t)snprintf(body + bl, sizeof body - bl, "ln_%d_text=%s\n", nl, ln[0] ? ln : " "); nl++; if (bl > sizeof body - P) break; }
-        fclose(tf); if (nopen > 4) nopen = 4; fprintf(uo, "title=%s\nn_lines=%d\nn_open=%d\nstatus= \ndone_label=%s\nmark_args=%s %s %s\n", title, nl, nopen, tut_done(book, id) ? "[x] completed (use Retake to reset)" : "not completed yet", book[0] ? book : "-", page[0] ? page : "-", id);
+        fclose(tf); if (nopen > 4) nopen = 4; char wv[80]; tut_video_of(book, id, wv, sizeof wv); fprintf(uo, "title=%s\nn_lines=%d\nn_open=%d\nstatus= \ndone_label=%s\nmark_args=%s %s %s\nwatch_args=%s %s\n", title, nl, nopen, tut_done(book, id) ? "[x] completed (use Retake to reset)" : "not completed yet", book[0] ? book : "-", page[0] ? page : "-", id, strcmp(wv, "-") ? book : "-", wv);
         for (int oi = 0; oi < nopen; oi++) fprintf(uo, "open_%d_label=%s\nopen_%d_args=%s %s %s %d\n", oi, olab[oi], oi, book[0] ? book : "-", page[0] ? page : "-", id, oi);
         fputs(body, uo); fclose(uo); if (rename(uit, ui)) return 2;
         long wp = 0; FILE *pp = fopen(pf, "r"); if (pp) { if (fscanf(pp, "%ld", &wp) != 1) wp = 0; fclose(pp); }

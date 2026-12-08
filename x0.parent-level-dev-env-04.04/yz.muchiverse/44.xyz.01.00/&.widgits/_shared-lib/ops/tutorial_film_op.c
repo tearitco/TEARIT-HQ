@@ -71,6 +71,7 @@ static int load_steps(const char *bdir, const Vid *v) {
             Step *s = &st[nst++]; memset(s, 0, sizeof *s);
             snprintf(s->n, sizeof s->n, "%s", f[1]); snprintf(s->head, sizeof s->head, "%s", f[2]); snprintf(s->text, sizeof s->text, "%s", f[3]);
             for (int i = 4; i < n; i++) { size_t l = strlen(s->cmd); snprintf(s->cmd + l, sizeof s->cmd - l, "%s%s", i > 4 ? " | " : "", f[i]); }
+            if (!strcmp(s->cmd, "-")) s->cmd[0] = 0;   /* a story step has no key: "-" means none, not a command to print */
         }
     }
     fclose(fp);
