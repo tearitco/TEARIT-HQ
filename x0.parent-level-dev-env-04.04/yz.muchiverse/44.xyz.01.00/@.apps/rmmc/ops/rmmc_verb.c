@@ -112,11 +112,16 @@ int main(int argc, char **argv) {
             else { char *q = strstr(st, "load_mN="); if (q) ld = atoll(q + 8); q = strstr(st, "aboard="); if (q) sscanf(q + 7, "%63s", ab); snprintf(a1, sizeof a1, "%s", ld < 1 ? "load" : !strcmp(ab, "-") ? "board" : "push"); } }
         if (!strcmp(a1, "build") || !strcmp(a1, "board")) {
             if (run(wa, o2, sizeof o2) != 0 || sscanf(o2, "at=%d,%d,%d", &ax, &ay, &az) != 3) { snprintf(out, sizeof out, "no such actor"); code = 10; }
-            else if (!strcmp(a1, "build")) { char xs[16], zs[16]; snprintf(xs, sizeof xs, "%d", ax + 2); snprintf(zs, sizeof zs, "%d", az); char *av[] = { gymop, gymrules, gymled, "build", "lever", xs, zs, "3000", "1000", NULL }; code = run(av, out, sizeof out); }
+            else if (!strcmp(a1, "build")) { char xs[16], zs[16], kd[32] = "lever"; snprintf(xs, sizeof xs, "%d", ax + 2); snprintf(zs, sizeof zs, "%d", az);
+                if (a2[0]) snprintf(kd, sizeof kd, "%s", a2); else { char kp[PATH_MAX + 96], kl[32] = ""; snprintf(kp, sizeof kp, "%s/play/gym_kind.txt", book); FILE *kf = fopen(kp, "r"); if (kf) { if (fgets(kl, sizeof kl, kf)) kl[strcspn(kl, "\r\n")] = 0; fclose(kf); } if (kl[0]) snprintf(kd, sizeof kd, "%s", kl); }   /* no kind given: the PREFERENCE file play/gym_kind.txt (lever kind <name>), else the lever */
+                char *av[] = { gymop, gymrules, gymled, "build", kd, xs, zs, NULL }; code = run(av, out, sizeof out); }   /* dimensions: RULE gym_default_<kind>_p1/p2 */
             else { char o3[200]; int px = -1, pz = -1; char *pv[] = { gymop, gymrules, gymled, "plate", NULL }; code = run(pv, o3, sizeof o3);
                 if (code == 0 && sscanf(o3, "plate=%d,%d", &px, &pz) == 2 && (ax != px || az != pz)) { snprintf(out, sizeof out, "walk onto the effort plate first: it is the cell %d,%d", px, pz); code = 13; }
                 else if (code != 0) snprintf(out, sizeof out, "%s", o3);
                 else { char *av[] = { gymop, gymrules, gymled, "board", (char *)actor, NULL }; code = run(av, out, sizeof out); } } }
+        else if (!strcmp(a1, "kind")) {   /* a PREFERENCE (never a ledger row): which machine the key h builds next: lever pulley incline wheel wedge screw */
+            static const char *kinds[] = { "lever", "pulley", "incline", "wheel", "wedge", "screw" }; int okk = 0; for (int i = 0; i < 6; i++) if (!strcmp(a2, kinds[i])) okk = 1;
+            if (!okk) { snprintf(out, sizeof out, "kind must be lever, pulley, incline, wheel, wedge or screw"); code = 13; } else { char kp[PATH_MAX + 96]; snprintf(kp, sizeof kp, "%s/play/gym_kind.txt", book); FILE *kf = fopen(kp, "w"); if (kf) { fprintf(kf, "%s\n", a2); fclose(kf); code = 0; } else { snprintf(out, sizeof out, "cannot write %s", kp); code = 3; } } }
         else if (!strcmp(a1, "load")) { char *av[] = { gymop, gymrules, gymled, "load", a2[0] ? a2 : (char *)"1000000", NULL }; code = run(av, out, sizeof out); }
         else if (!strcmp(a1, "push")) { char *av[] = { gymop, gymrules, gymled, "push", NULL }; code = run(av, out, sizeof out); }
         else { snprintf(out, sizeof out, "lever needs build, load, board or push"); code = 2; } }
