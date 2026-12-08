@@ -33,7 +33,7 @@ static Cfg C = { 2, 10500, 1000, 21000000, 1000, 3600 };
 typedef struct { long index; char prev[72], hash[72], nonce[40], miner[NAMEL]; long ts; char *txl; } Blk;
 typedef struct { char name[NAMEL]; long bal, last; int has_last; } W;
 typedef struct { W w[MAXW]; int n; } Bal;
-typedef struct { char name[NAMEL], owner[NAMEL], seed[48], payee[NAMEL]; int spec, sx, sy, x, y, stats[6], age, life, fat, frozen, retired, gym, barn, wins, cups, best, items[3], buffT, buffF, pvpW, pvpL, arenaW, arenaL, cap, reserve, nosale, inauc; long price; } Pet;
+typedef struct { char name[NAMEL], owner[NAMEL], seed[48], payee[NAMEL]; int spec, sx, sy, x, y, stats[6], age, life, fat, frozen, retired, gym, barn, wins, cups, best, items[3], buffT, buffF, pvpW, pvpL, arenaW, arenaL, cap, reserve, nosale, inauc, welo, wW, wL, nwd, ww[40]; char wd[40][13]; long price; } Pet;
 typedef struct { Pet p[64]; int n; } Pets;
 typedef struct { int ok; long height; double work; char tip[72]; char why[160]; long at; Bal bal; Pets pets; void *ar; char **mf, **mc, **mt; long *mts; int nm; int on; char cid[72]; } Ver;
 
@@ -73,20 +73,73 @@ static int blocked_cell(int x, int y) { return (x == 1 && y == 1) || (x == 10 &&
 static int cell_free(Pets *P, int x, int y, Pet *self) { if (x < 0 || y < 0 || x >= GCOLS || y >= GROWS || blocked_cell(x, y)) return 0; for (int i = 0; i < P->n; i++) { Pet *q = &P->p[i]; if (q != self && !q->frozen && q->x == x && q->y == y) return 0; } return 1; }
 static void place_pet(Pets *P, Pet *p) { for (int i = 0; i < GCOLS * GROWS; i++) { int x = (p->sx + i) % GCOLS, y = (p->sy + (p->sx + i) / GCOLS) % GROWS; if (cell_free(P, x, y, p)) { p->x = x; p->y = y; return; } } p->x = 0; p->y = 0; }
 static int active_of(Pets *P, const char *o) { int n = 0; for (int i = 0; i < P->n; i++) if (!strcmp(P->p[i].owner, o) && !P->p[i].frozen) n++; return n; }
-static const char *VERBS[31] = { "SIGNED", "KEY", "SIGNING", "TX", "MSG", "FAUCET", "PET", "FEED", "TRAIN", "REST", "COMPETE", "UPGRADE", "FREEZE", "THAW", "TRANSFER", "LIST", "UNLIST", "BUY", "BUYITEM", "USEITEM", "GIVEITEM", "CHALLENGE", "ARENA", "JOIN", "LEAVE", "FIGHT", "FILL", "WOPT", "AUCTION", "BID", "CLAIM" };
-static int is_verb(const char *v) { for (int i = 0; i < 31; i++) if (!strcmp(VERBS[i], v)) return 1; return !strcmp(v, "MOVE"); }
-static int row_len(const char *v) { static const struct { const char *v; int n; } T[] = { { "FEED", 5 }, { "TRAIN", 5 }, { "REST", 4 }, { "COMPETE", 5 }, { "UPGRADE", 5 }, { "FREEZE", 4 }, { "THAW", 4 }, { "TRANSFER", 5 }, { "LIST", 6 }, { "UNLIST", 4 }, { "BUY", 5 }, { "BUYITEM", 5 }, { "USEITEM", 5 }, { "GIVEITEM", 6 }, { "CHALLENGE", 5 }, { "MOVE", 6 }, { "WOPT", 6 } }; for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) if (!strcmp(T[i].v, v)) return T[i].n; return 0; }
+static const char *VERBS[32] = { "SIGNED", "KEY", "SIGNING", "TX", "MSG", "FAUCET", "PET", "FEED", "TRAIN", "REST", "COMPETE", "UPGRADE", "FREEZE", "THAW", "TRANSFER", "LIST", "UNLIST", "BUY", "BUYITEM", "USEITEM", "GIVEITEM", "CHALLENGE", "ARENA", "JOIN", "LEAVE", "FIGHT", "FILL", "WOPT", "AUCTION", "BID", "CLAIM", "TEACH" };
+static int is_verb(const char *v) { for (int i = 0; i < 32; i++) if (!strcmp(VERBS[i], v)) return 1; return !strcmp(v, "MOVE"); }
+static int row_len(const char *v) { static const struct { const char *v; int n; } T[] = { { "FEED", 5 }, { "TRAIN", 5 }, { "REST", 4 }, { "COMPETE", 5 }, { "UPGRADE", 5 }, { "FREEZE", 4 }, { "THAW", 4 }, { "TRANSFER", 5 }, { "LIST", 6 }, { "UNLIST", 4 }, { "BUY", 5 }, { "BUYITEM", 5 }, { "USEITEM", 5 }, { "GIVEITEM", 6 }, { "CHALLENGE", 5 }, { "MOVE", 6 }, { "WOPT", 6 }, { "TEACH", 5 } }; for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) if (!strcmp(T[i].v, v)) return T[i].n; return 0; }
 /* ---- THE ARENA (port of arenaRow in chain.js: same checks in the same order, same reasons, same arithmetic) ---- */
-typedef struct { char name[NAMEL]; int ai, power; } AMem;
-typedef struct { char id[NAMEL], mode[8], owner[NAMEL]; AMem m[8]; int nm; long pot; int open, nw; char win[8][NAMEL]; int ns; int sc[8]; } Arena;
+typedef struct { char name[NAMEL]; int ai, power, snapn, snapv[40]; char snapw[40][13]; } AMem;
+typedef struct { char id[NAMEL], mode[8], owner[NAMEL]; AMem m[8]; int nm; long pot; int open, nw; char win[8][NAMEL]; int ns; int sc[8]; long joinBlock; } Arena;
 typedef struct { Arena a[16]; int n; } Arenas;
 #define ARENA_ENTRY 20
 #define ARENA_RAKE 10
 #define ARENA_AIBASE 90
 #define ARENA_AISPAN 40
-static int arena_mode(const char *m, int *mn, int *mx) { if (!strcmp(m, "1v1")) { *mn = 2; *mx = 2; return 1; } if (!strcmp(m, "2v2")) { *mn = 4; *mx = 4; return 1; } if (!strcmp(m, "ffa")) { *mn = 3; *mx = 8; return 1; } return 0; }
+static int arena_mode(const char *m, int *mn, int *mx) { if (!strcmp(m, "1v1")) { *mn = 2; *mx = 2; return 1; } if (!strcmp(m, "2v2")) { *mn = 4; *mx = 4; return 1; } if (!strcmp(m, "ffa")) { *mn = 3; *mx = 8; return 1; } if (!strcmp(m, "hang")) { *mn = 2; *mx = 2; return 1; } return 0; }
 static int hex2(const char *h) { char two[3] = { h[0], h[1], 0 }; return (int)strtol(two, NULL, 16); }
 static int arena_has(Arena *a, const char *n) { for (int j = 0; j < a->nm; j++) if (!strcmp(a->m[j].name, n)) return 1; return 0; }
+/* ---- THE WORD DUEL (port of duel / hangFight / eloGain in chain.js: same constants, same order of every choice; graded against it by harness case tear_word_parity) ---- */
+#define HW_LIVES 6
+#define HW_MAXT 80
+#define HW_WAIT 2
+#define HW_HIT 2
+#define HW_CAP 99
+#define HW_K 32
+#define HW_TEACH_COST 5
+#define HW_MAXWORDS 40
+#define HW_BASE 10
+#define BANKN 45
+static const char HW_FREQ[] = "etaoinshrdlcumwfgypbvkjxqz";
+static const int HW_SOLVE[3] = { 40, 55, 70 };
+static const int HW_ELO[9] = { 500, 571, 640, 703, 760, 808, 849, 882, 909 };
+static long g_blk; static Blk *g_bl; static long g_nbl;
+static const char *BANK[BANKN] = { "p01|Lo had obtained Zoar, and the sun had risen.", "p02|So Esau set out that day and returned to Seir.", "p03|O Lord, I have been waiting for your salvation.", "p04|Three times a year, you must keep your loyalty to me.", "p05|The east side of the court was fifty cubits wide.", "p06|If she is a woman, you must estimate her at thirty shekels.", "p07|The Israelites set out and camped in Abor.", "p08|Set out from Magishilu and camped in Tahar.", "p09|The Lord our God made a covenant with us in Mount Horeb.", "p10|One is King Hepher, and the other is King Hepher.", "p11|He was even more afraid of David and was often his enemy.", "p12|During his lifetime, Ravana was always at war with Jaraboam.", "p13|Axian, the sixth son, and David, the seventh son.", "p14|Some of the priests used spices to make anointing oil.", "p15|The king sent for the elders of Judah and Jerusalem.", "p16|What you know, I also know, and it is not inferior to you.", "p17|I now open my mouth and speak with my tongue.", "p18|He will guide the meek with justice and teach them his ways.", "p19|I use linen as clothes, which makes them laugh and talk.", "p20|The young lion roared to catch food and asked God for food.", "p21|I value all your commands, so I will not be ashamed.", "p22|I lived with him for a long time who hated harmony.", "p23|This will heal your navel and nourish your bones.", "p24|Rebuke in person is better than love behind the scenes.", "p25|Make your weak hands strong and your feeble knees firm.", "p26|You have made us filth and dregs among all peoples.", "p27|Therefore a finger appeared from God to write this text.", "p28|So the devil left Jesus, and angels came to wait on Him.", "p29|Therefore, listen to the parable of the sower.", "p30|Five of them are foolish and five are wise.", "p31|The people begged Jesus to leave their country.", "p32|But he threw away the linen and fled naked.", "p33|Judah, son of Jacob, and Judah Iscariot, the traitor.", "p34|When he heard this, he was very sad, for he was very rich.", "p35|This man went to Pilate and asked for the body of Jesus.", "p36|I do not accept the glory from others.", "p37|There, many believed in Jesus.", "p38|Peter did not admit it. Immediately the rooster crows.", "p39|The Lord was with them, and many believed and turned to Him.", "p40|He will repay each one according to his deeds.", "p41|If anyone loves God, this person is known to God.", "p42|But whoever boasts, let him boast in the Lord.", "p43|Whenever I pray for you all, it is always with joy.", "p44|Brothers, please pray for us.", "p45|You do not like burnt offerings and sin offerings." };
+typedef struct { int n; char w[16][24]; } PW;
+static void words_of(const char *t, PW *o) { o->n = 0; char cur[24]; int cl = 0; for (const char *s = t;; s++) { int c = (unsigned char)*s; if (c >= 'A' && c <= 'Z') c += 32; if (c >= 'a' && c <= 'z') { if (cl < 23) cur[cl++] = (char)c; } else { if (cl && o->n < 16) { cur[cl] = 0; memcpy(o->w[o->n++], cur, (size_t)cl + 1); } cl = 0; if (!*s) break; } } }
+static int snap_get(const AMem *m, const char *w) { for (int i = 0; i < m->snapn; i++) if (!strcmp(m->snapw[i], w)) return m->snapv[i]; return 0; }
+typedef struct { int winner, pts[2], lives[2], nh[2]; char hits[2][40][13]; } Duel;
+static void add_hit(Duel *D, int who, const char *w) { for (int i = 0; i < D->nh[who]; i++) if (!strcmp(D->hits[who][i], w)) return; if (D->nh[who] < 40 && strlen(w) <= 12) { snprintf(D->hits[who][D->nh[who]++], 13, "%s", w); } }
+/* does vocabulary word vv fit the pattern of phrase word wd (shown letters equal, hidden letters neither shown nor known wrong)? hl gets its distinct hidden letters */
+static int vfit(const char *vv, const char *wd, const int *got, const int *bad, int *hl) {
+    size_t L = strlen(wd); if (strlen(vv) != L) return 0; memset(hl, 0, 26 * sizeof(int));
+    for (size_t b = 0; b < L; b++) { int x = vv[b] - 'a', pc = got[wd[b] - 'a'] ? wd[b] : '_'; if (pc == '_') { if (got[x] || bad[x]) return 0; hl[x] = 1; } else if (pc != vv[b]) return 0; }
+    return 1; }
+static void duel_run(const char *phrase, AMem **M, Pet **PP, const char *id, Duel *D) {
+    PW ws; words_of(phrase, &ws); int total = 0; for (int i = 0; i < ws.n; i++) total += (int)strlen(ws.w[i]);
+    int got[26] = { 0 }, bad[26] = { 0 }, lives[2] = { HW_LIVES, HW_LIVES }, pts[2] = { 0, 0 }, tried[2] = { -100, -100 }, winner = -1; memset(D, 0, sizeof *D);
+    for (int t = 0; t < HW_MAXT && winner < 0; t++) { int who = t % 2; AMem *m = M[who]; Pet *pp = PP[who]; char sb[200], h[65]; snprintf(sb, sizeof sb, "%s|%s|voice", pp->seed, pp->name); sha_hex(sb, h); int voice = hex2(h) % 3;
+        int rev = 0; for (int i = 0; i < ws.n; i++) for (const char *c = ws.w[i]; *c; c++) if (got[*c - 'a']) rev++; int frac = rev * 100 / total;
+        if (frac >= HW_SOLVE[voice] && frac - tried[who] >= 10) { int ok = 1; for (int i = 0; i < ws.n; i++) { int hid = 0; for (const char *c = ws.w[i]; *c; c++) if (!got[*c - 'a']) hid = 1; if (hid && !snap_get(m, ws.w[i])) ok = 0; } tried[who] = frac;
+            if (ok) { winner = who; for (int i = 0; i < ws.n; i++) if (snap_get(m, ws.w[i])) add_hit(D, who, ws.w[i]); break; }
+            lives[who]--; if (lives[who] <= 0) winner = 1 - who; continue; }
+        int s[26] = { 0 }, hl[26]; for (int a = 0; a < ws.n; a++) { int hid = 0; for (const char *c = ws.w[a]; *c; c++) if (!got[*c - 'a']) hid = 1; if (!hid) continue;
+            for (int k = 0; k < m->snapn; k++) if (vfit(m->snapw[k], ws.w[a], got, bad, hl)) for (int x = 0; x < 26; x++) if (hl[x]) s[x] += m->snapv[k]; }
+        int bl = -1, bs = 0; for (int a = 0; a < 26; a++) { int x = HW_FREQ[a] - 'a'; if (got[x] || bad[x]) continue; if (bl < 0 || s[x] > bs) { bl = x; bs = s[x]; } }
+        int cnt = 0; for (int i = 0; i < ws.n; i++) for (const char *c = ws.w[i]; *c; c++) if (*c - 'a' == bl) cnt++;
+        if (cnt > 0) { got[bl] = 1; pts[who] += cnt;
+            /* the words that helped: every vocabulary word that fit an unfinished phrase word BEFORE this guess and holds the guessed letter in a hidden place */
+            got[bl] = 0; for (int a = 0; a < ws.n; a++) { int hid = 0; for (const char *c = ws.w[a]; *c; c++) if (!got[*c - 'a']) hid = 1; if (!hid) continue; for (int k = 0; k < m->snapn; k++) if (vfit(m->snapw[k], ws.w[a], got, bad, hl) && hl[bl]) add_hit(D, who, m->snapw[k]); } got[bl] = 1;
+            int rev2 = 0; for (int i = 0; i < ws.n; i++) for (const char *c = ws.w[i]; *c; c++) if (got[*c - 'a']) rev2++; if (rev2 == total) winner = who; }
+        else { bad[bl] = 1; lives[who]--; if (lives[who] <= 0) winner = 1 - who; } }
+    if (winner < 0) { if (pts[0] != pts[1]) winner = pts[0] > pts[1] ? 0 : 1; else { char tb[400], h[65]; snprintf(tb, sizeof tb, "%s|%s|%s|tie", id, PP[0]->name, PP[1]->name); sha_hex(tb, h); winner = hex2(h) % 2; } }
+    D->winner = winner; D->pts[0] = pts[0]; D->pts[1] = pts[1]; D->lives[0] = lives[0]; D->lives[1] = lives[1]; }
+static int elo_gain(int ra, int rb) { int d = ra > rb ? ra - rb : rb - ra, i = d / 50 > 7 ? 7 : d / 50, e = d >= 400 ? HW_ELO[8] : HW_ELO[i] + (HW_ELO[i + 1] - HW_ELO[i]) * (d % 50) / 50, ew = ra >= rb ? e : 1000 - e; return (HW_K * (1000 - ew) + 500) / 1000; }
+static const char *hang_fight(Pets *P, Arena *a, const char *id, char *why) {
+    long sel = a->joinBlock + HW_WAIT; if (g_blk <= sel) { snprintf(why, 160, "the phrase is chosen from block %ld: fight in a later block", sel); return why; }
+    char tmp[400], h[65], eight[9]; snprintf(tmp, sizeof tmp, "%s|%s|%s", g_bl[0].hash, id, g_bl[sel].hash); sha_hex(tmp, h); memcpy(eight, h, 8); eight[8] = 0; unsigned long k = strtoul(eight, NULL, 16) % BANKN;
+    const char *ph = strchr(BANK[k], '|') + 1; AMem *M[2] = { &a->m[0], &a->m[1] }; Pet *PP[2] = { pet_of(P, M[0]->name), pet_of(P, M[1]->name) }; Duel D; duel_run(ph, M, PP, id, &D);
+    Pet *wp = PP[D.winner], *lp = PP[1 - D.winner]; int g = elo_gain(wp->welo, lp->welo); wp->welo += g; lp->welo -= g; wp->wW++; lp->wL++;
+    for (int who = 0; who < 2; who++) for (int i = 0; i < D.nh[who]; i++) for (int j = 0; j < PP[who]->nwd; j++) if (!strcmp(PP[who]->wd[j], D.hits[who][i])) { PP[who]->ww[j] += HW_HIT; if (PP[who]->ww[j] > HW_CAP) PP[who]->ww[j] = HW_CAP; }
+    a->sc[0] = D.winner == 0; a->sc[1] = D.winner == 1; return NULL; }
 static const char *arena_row(Bal *bal, Pets *P, Arenas *AR, char **f, int nf, char *why) {
     const char *v = f[0], *id = nf > 1 ? f[1] : ""; Arena *a = NULL; int mn, mx; Pet *p, *q; char tmp[200], h[65];
     if (!strcmp(v, "ARENA")) { if (nf != 5) return "bad ARENA row"; if (!ok_pet_id(id) || id[0] == '_') return "bad arena name";
@@ -102,16 +155,16 @@ static const char *arena_row(Bal *bal, Pets *P, Arenas *AR, char **f, int nf, ch
         if (p->frozen) { snprintf(why, 160, "%s is frozen", p->name); return why; } if (p->retired) { snprintf(why, 160, "%s has retired", p->name); return why; } if (p->fat >= TIREDMAX) { snprintf(why, 160, "%s is too tired", p->name); return why; }
         for (int k = 0; k < AR->n; k++) if (AR->a[k].open && arena_has(&AR->a[k], p->name)) { snprintf(why, 160, "%s is already in an arena", p->name); return why; }
         if (a->nm >= mx) return "the arena is full"; W *w = wal(bal, p->name); if (!w || w->bal < ARENA_ENTRY) { snprintf(why, 160, "not enough coins in %s", p->name); return why; } { const char *wr = wallet_rule(bal, P, p->name, ARENA_ENTRY, why); if (wr) return wr; } w->bal -= ARENA_ENTRY;
-        a->pot += ARENA_ENTRY; AMem *m = &a->m[a->nm++]; memset(m, 0, sizeof *m); snprintf(m->name, NAMEL, "%s", p->name); return NULL; }
-    if (!strcmp(v, "FILL")) { if (strcmp(f[2], a->owner)) return "only the arena owner can fill it"; int want = mn > 2 ? mn : 2; if (a->nm >= want) return "the arena is already full enough"; int n0 = 0; for (int j = 0; j < a->nm; j++) if (a->m[j].ai) n0++;
+        a->pot += ARENA_ENTRY; AMem *m = &a->m[a->nm++]; memset(m, 0, sizeof *m); snprintf(m->name, NAMEL, "%s", p->name); m->snapn = p->nwd; for (int wi = 0; wi < p->nwd; wi++) { memcpy(m->snapw[wi], p->wd[wi], 13); m->snapv[wi] = p->ww[wi]; } a->joinBlock = g_blk; return NULL; }
+    if (!strcmp(v, "FILL")) { if (strcmp(f[2], a->owner)) return "only the arena owner can fill it"; if (!strcmp(a->mode, "hang")) return "a word duel needs two real pets"; int want = mn > 2 ? mn : 2; if (a->nm >= want) return "the arena is already full enough"; int n0 = 0; for (int j = 0; j < a->nm; j++) if (a->m[j].ai) n0++;
         while (a->nm < want) { n0++; AMem *m = &a->m[a->nm++]; memset(m, 0, sizeof *m); snprintf(m->name, NAMEL, "ai-%d", n0); m->ai = 1; snprintf(tmp, sizeof tmp, "ai|%s|%s", id, m->name); sha_hex(tmp, h); m->power = ARENA_AIBASE + hex2(h) % ARENA_AISPAN; } return NULL; }
     /* FIGHT */ { int owns = !strcmp(f[2], a->owner), reals = 0; for (int j = 0; j < a->nm; j++) if (!a->m[j].ai) { reals++; Pet *mp = pet_of(P, a->m[j].name); if (mp && !strcmp(mp->owner, f[2])) owns = 1; }
         if (!owns) return "you are not in that arena"; if (!reals) return "no pets in the arena";
         if (!strcmp(a->mode, "ffa") ? a->nm < mn : a->nm != mx) { snprintf(why, 160, "the arena needs %s%d fighters", !strcmp(a->mode, "ffa") ? "at least " : "", !strcmp(a->mode, "ffa") ? mn : mx); return why; } }
-    for (int j = 0; j < a->nm; j++) { AMem *m = &a->m[j]; if (m->ai) { snprintf(tmp, sizeof tmp, "ai|%s|%s|roll", id, m->name); sha_hex(tmp, h); a->sc[j] = m->power + hex2(h) % ROLL; }
+    if (!strcmp(a->mode, "hang")) { const char *he = hang_fight(P, a, id, why); if (he) return he; } else for (int j = 0; j < a->nm; j++) { AMem *m = &a->m[j]; if (m->ai) { snprintf(tmp, sizeof tmp, "ai|%s|%s|roll", id, m->name); sha_hex(tmp, h); a->sc[j] = m->power + hex2(h) % ROLL; }
         else { q = pet_of(P, m->name); snprintf(tmp, sizeof tmp, "%s|%s|%s|arena", q->seed, id, m->name); sha_hex(tmp, h); a->sc[j] = power_of(q) - q->fat / 2 + hex2(h) % ROLL; } }
     a->ns = a->nm; long rake = a->pot * ARENA_RAKE / 100, net = a->pot - rake; W *pool = wal(bal, "_ranch"); if (pool) pool->bal += rake; int wins[3], nw = 0; long shares[3];
-    if (!strcmp(a->mode, "1v1")) { int k = a->sc[1] > a->sc[0] ? 1 : 0; wins[0] = k; nw = 1; shares[0] = net; }
+    if (!strcmp(a->mode, "1v1") || !strcmp(a->mode, "hang")) { int k = a->sc[1] > a->sc[0] ? 1 : 0; wins[0] = k; nw = 1; shares[0] = net; }
     else if (!strcmp(a->mode, "2v2")) { int k = (a->sc[1] + a->sc[3]) > (a->sc[0] + a->sc[2]) ? 1 : 0; wins[0] = k; wins[1] = k + 2; nw = 2; shares[0] = net / 2 + net % 2; shares[1] = net / 2; }
     else { int ord[8]; for (int j = 0; j < a->nm; j++) ord[j] = j; for (int x = 1; x < a->nm; x++) { int t = ord[x], y = x - 1; while (y >= 0 && (a->sc[t] > a->sc[ord[y]] || (a->sc[t] == a->sc[ord[y]] && t < ord[y]))) { ord[y + 1] = ord[y]; y--; } ord[y + 1] = t; }
         nw = 3; for (int j = 0; j < 3; j++) wins[j] = ord[j]; long s1 = net * 50 / 100, s2 = net * 30 / 100, s3 = net * 20 / 100; shares[0] = s1 + (net - s1 - s2 - s3); shares[1] = s2; shares[2] = s3; }
@@ -176,13 +229,16 @@ static const char *ranch_row(Bal *bal, Pets *P, Arenas *AR, char **f, int nf, ch
         if (active_of(P, f[3]) >= MAXACTIVE) return "six pets are already out: freeze one first"; if (P->n >= 64) return "too many pets on this chain";
         char seedname[160], h[65]; snprintf(seedname, sizeof seedname, "%s|%s", f[2], nm); sha_hex(seedname, h); int b[32]; for (int i = 0; i < 32; i++) { char two[3] = { h[2 * i], h[2 * i + 1], 0 }; b[i] = (int)strtol(two, NULL, 16); }
         p = &P->p[P->n++]; memset(p, 0, sizeof *p); snprintf(p->name, NAMEL, "%s", nm); snprintf(p->owner, NAMEL, "%s", f[3]); snprintf(p->seed, 48, "%s", f[2]); p->spec = b[6] % 10; for (int i = 0; i < 6; i++) p->stats[i] = 10 + b[i] % 21;
-        p->life = 120 + b[7] % 61; p->sx = b[12] % GCOLS; p->sy = b[13] % GROWS; p->best = -1; place_pet(P, p); return NULL; }
+        p->life = 120 + b[7] % 61; p->sx = b[12] % GCOLS; p->sy = b[13] % GROWS; p->best = -1; p->welo = 1000; place_pet(P, p); return NULL; }
     int len = row_len(v); p = pet_of(P, nm); if (!p) return "no such pet"; if (nf != len) { snprintf(why, 160, "bad %s row", v); return why; }
     if (p->inauc && (!strcmp(v, "TRANSFER") || !strcmp(v, "LIST") || !strcmp(v, "BUY"))) { snprintf(why, 160, "%s is up for auction", nm); return why; }
     if (!strcmp(v, "BUY")) { q = pet_of(P, f[2]); if (!(p->price > 0)) { snprintf(why, 160, "%s is not for sale", nm); return why; } if (!q) return "no such paying pet"; if (strcmp(q->owner, f[3])) return "the paying pet is not yours";
         if (!strcmp(p->owner, f[3])) { snprintf(why, 160, "you already own %s", nm); return why; } if (!p->frozen && active_of(P, f[3]) >= MAXACTIVE) return "six pets are already out: freeze one first";
         w = wal(bal, f[2]); if (!w || w->bal < p->price) { snprintf(why, 160, "not enough coins in %s", f[2]); return why; } { const char *wr = wallet_rule(bal, P, f[2], p->price, why); if (wr) return wr; } w->bal -= p->price; w2 = wal(bal, p->payee); if (w2) w2->bal += p->price; snprintf(p->owner, NAMEL, "%s", f[3]); p->price = 0; p->payee[0] = 0; return NULL; }
     if (strcmp(f[len - 2], p->owner)) { snprintf(why, 160, "not the owner of %s", nm); return why; }
+    if (!strcmp(v, "TEACH")) { const char *tw = f[2]; size_t tl = strlen(tw); int okw = tl >= 2 && tl <= 12; for (size_t i = 0; okw && i < tl; i++) if (tw[i] < 'a' || tw[i] > 'z') okw = 0; if (!okw) return "a word is 2 to 12 letters, a to z";
+        for (int i = 0; i < p->nwd; i++) if (!strcmp(p->wd[i], tw)) { snprintf(why, 160, "%s already knows %s", nm, tw); return why; } if (p->nwd >= HW_MAXWORDS) { snprintf(why, 160, "%s already knows enough words", nm); return why; }
+        if (p->frozen || p->retired) { snprintf(why, 160, "%s cannot learn now", nm); return why; } SPEND(nm, HW_TEACH_COST); snprintf(p->wd[p->nwd], 13, "%s", tw); p->ww[p->nwd++] = HW_BASE; return NULL; }
     if (!strcmp(v, "THAW")) { if (!p->frozen) return "not frozen"; if (active_of(P, p->owner) >= MAXACTIVE) return "six pets are already out: freeze one first"; p->frozen = 0; if (!cell_free(P, p->x, p->y, p)) place_pet(P, p); return NULL; }
     if (!strcmp(v, "FREEZE")) { if (p->frozen) return "already frozen"; p->frozen = 1; return NULL; }
     if (!strcmp(v, "TRANSFER")) { if (!ok_pet_id(f[2])) return "bad new owner"; if (!p->frozen && active_of(P, f[2]) >= MAXACTIVE) { snprintf(why, 160, "%s already has six pets out", f[2]); return why; } snprintf(p->owner, NAMEL, "%s", f[2]); p->price = 0; p->payee[0] = 0; return NULL; }
@@ -255,7 +311,7 @@ static int nonce_seen(Sig *s, const char *kn) { for (int i = 0; i < s->nu; i++) 
 
 static void verify(char *text, Ver *v) {
     memset(v, 0, sizeof *v); v->ok = 1; snprintf(v->tip, 72, "%s", ZERO); v->ar = calloc(1, sizeof(Arenas)); memset(&g_auc, 0, sizeof g_auc); g_blk = 0; g_nclaim = 0;
-    char err[160]; Blk *bl; long n = parse(text, &bl, err, sizeof err); if (n < 0) { fail(v, 0, err); return; }
+    char err[160]; Blk *bl; long n = parse(text, &bl, err, sizeof err); if (n < 0) { fail(v, 0, err); return; } g_bl = bl; g_nbl = n;
     long minted = 0; char pre[20000]; Sig *S = calloc(1, sizeof(Sig)); S->used = calloc(8192, 100);
     if (n > 0) { char **r0; int n0 = split_rows(bl[0].txl, &r0); S->on = n0 && sign_row_ok(r0[0]); for (int q = 0; q < n0; q++) free(r0[q]); free(r0); if (S->on) snprintf(S->cid, 72, "%s", bl[0].hash); }
     v->on = S->on; snprintf(v->cid, 72, "%s", S->cid); v->mf = calloc(256, sizeof(char *)); v->mc = calloc(256, sizeof(char *)); v->mt = calloc(256, sizeof(char *)); v->mts = calloc(256, sizeof(long));
@@ -345,7 +401,7 @@ int main(int argc, char **argv) {
     char *av[64]; int ac = 0; for (int i = 1; i < argc && ac < 64; i++) { if (!strcmp(argv[i], "--zeros") && i + 1 < argc) { C.zeros = atoi(argv[++i]); continue; } if (!strcmp(argv[i], "--initial") && i + 1 < argc) { C.initial = atol(argv[++i]); continue; } av[ac++] = argv[i]; }
     if (ac < 2) { fprintf(stderr, "usage: tear_chain_op verify|balance|mine|apply|merge|messages|tail <file> ...\n"); return 2; }
     const char *cmd = av[0], *file = av[1]; size_t n; Ver v;
-    if (!strcmp(cmd, "verify") || !strcmp(cmd, "balance") || !strcmp(cmd, "messages") || !strcmp(cmd, "tail") || !strcmp(cmd, "pets") || !strcmp(cmd, "arenas") || !strcmp(cmd, "auctions") || !strcmp(cmd, "desk") || !strcmp(cmd, "wopts")) {
+    if (!strcmp(cmd, "verify") || !strcmp(cmd, "balance") || !strcmp(cmd, "messages") || !strcmp(cmd, "tail") || !strcmp(cmd, "pets") || !strcmp(cmd, "arenas") || !strcmp(cmd, "auctions") || !strcmp(cmd, "desk") || !strcmp(cmd, "wopts") || !strcmp(cmd, "wordstate")) {
         char *t = slurp(file, &n); if (!t) t = strdup(""); char *keep = strdup(t); verify(t, &v);
         if (!strcmp(cmd, "verify")) { if (v.ok) { printf("OK height=%ld tip=%s work=%.0f\n", v.height, v.tip, v.work); return 0; } printf("BAD at=%ld why=%s\n", v.at, v.why); return 1; }
         if (!v.ok) { printf("BAD at=%ld why=%s\n", v.at, v.why); return 1; }
@@ -355,6 +411,8 @@ int main(int argc, char **argv) {
         if (!strcmp(cmd, "arenas")) { Arenas *AR = (Arenas *)v.ar; for (int i = 0; i < AR->n; i++) { Arena *a = &AR->a[i]; printf("%s|%s|%s|%d|%ld|", a->id, a->mode, a->owner, a->open, a->pot); for (int j = 0; j < a->nm; j++) printf("%s%s", j ? "," : "", a->m[j].name); printf("|"); for (int j = 0; j < a->nw; j++) printf("%s%s", j ? "," : "", a->win[j]); printf("|"); for (int j = 0; j < a->ns; j++) printf("%s%d", j ? "," : "", a->sc[j]); printf("|"); int fw = 0; for (int j = 0; j < a->nm; j++) if (!a->m[j].ai) { Pet *pp = pet_of(&v.pets, a->m[j].name); if (pp) { printf("%s%s:%d-%d", fw++ ? "," : "", pp->name, pp->arenaW, pp->arenaL); } } printf("\n"); } return 0; }
         if (!strcmp(cmd, "auctions")) { for (int i = 0; i < g_auc.n; i++) { Auc *a = &g_auc.a[i]; printf("%s|%s|%d|%ld|%s|%d|%s\n", a->id, a->pet, a->open, a->hi, a->hipet, a->bids, a->result); } return 0; }
         if (!strcmp(cmd, "balance")) { if (ac < 3) return 2; W *w = wal(&v.bal, av[2]); printf("%ld\n", w ? w->bal : 0); return 0; }
+        if (!strcmp(cmd, "wordstate")) { for (int i = 0; i < v.pets.n; i++) { Pet *q = &v.pets.p[i]; int ord[40]; for (int j = 0; j < q->nwd; j++) ord[j] = j; for (int x = 1; x < q->nwd; x++) { int tt = ord[x], y = x - 1; while (y >= 0 && strcmp(q->wd[tt], q->wd[ord[y]]) < 0) { ord[y + 1] = ord[y]; y--; } ord[y + 1] = tt; }
+            printf("%s|%d|%d-%d|", q->name, q->welo, q->wW, q->wL); for (int j = 0; j < q->nwd; j++) printf("%s%s:%d", j ? "," : "", q->wd[ord[j]], q->ww[ord[j]]); printf("\n"); } return 0; }
         if (!strcmp(cmd, "messages")) { if (ac < 3) return 2; for (int i = 0; i < v.nm; i++) if (!strcmp(av[2], "*") || !strcmp(av[2], v.mc[i])) printf("%s\t%s\n", v.mf[i], v.mt[i]); return 0; }
         long want = ac > 2 ? atol(av[2]) : 10; Blk *bl; char err[160]; long nb = parse(keep, &bl, err, sizeof err); for (long i = nb > want ? nb - want : 0; i < nb; i++) printf("#%ld %.10s %s %.80s\n", bl[i].index, bl[i].hash, bl[i].miner, bl[i].txl); return 0; }
     if (!strcmp(cmd, "mine")) { if (ac < 4 || !ok_id(av[2])) return 2; long idx, tries; if (do_mine(file, av[2], atol(av[3]), av + 4, ac - 4, &idx, &tries)) { printf("REFUSED\n"); return 1; } printf("MINED index=%ld tries=%ld\n", idx, tries); return 0; }
