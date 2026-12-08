@@ -171,3 +171,21 @@ RUN | sh | -c | grep -c ' cloud:6:6:1:[0-9]* 0 0 0$' $T/out/events.txt
 EXPECT_OUT_IS | 16 | the cap 16 gives exactly 16 cloud events
 RUN | sh | -c | wc -l < $T/out/events.txt
 EXPECT_OUT_IS | 23 | the 7 seed rows (5 trees, 2 rigs) plus 16 clouds fit far under the engine's 384 event rows
+
+CASE | sky-layers-option-writes-one-skylayer-row-per-cloud-layer
+# 2026-12-07 (D226): --sky-layers <vox_op> <vox dir> writes ONE `skylayer:<level>:1:<clump>:<pct>:<seed>:<w>:<d>` event row per cloud LAYER over any column (level = vox y 36 minus the heightmap shift 3 = 33): a floating cloud slab with no box and no model. Off by default; a land-only layer is skipped (the shader has no height map).
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap
+RUN | sh | -c | grep -c skylayer: $T/out/events.txt
+EXPECT_OUT_IS | 0 | CONTROL-without-the-option-no-skylayer-row
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap | --sky-layers | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox
+EXPECT_HAS | out/events.txt | 0 0 255 255 255 skylayer:33:1:6:22:20261207:216:156 0 0 0 | one row carries the whole layer (level 33, thickness 1, clump 6, 22 percent, seed, map 216 x 156)
+RUN | sh | -c | grep -c skylayer: $T/out/events.txt
+EXPECT_OUT_IS | 1 | exactly one row, not one per clump or per cell
+RUN | sh | -c | sed -i 's/\p any$/\p land/' $T/h/@.apps/rmmc/vox/blocks.pdl && grep -c '\p land$' $T/h/@.apps/rmmc/vox/blocks.pdl
+EXPECT_OUT_IS | 1 | CONTROL-the-sabotage-really-changed-the-layer-to-land-only
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap | --sky-layers | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox
+RUN | sh | -c | grep -c skylayer: $T/out/events.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-a-land-only-layer-is-skipped-(the-shader-draws-over-any-only)

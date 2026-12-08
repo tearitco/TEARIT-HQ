@@ -21,6 +21,8 @@ uniform int   u_nl, u_amb_on;
 uniform float u_amb;
 uniform vec4  u_lpos[8], u_lcol[8];
 uniform vec3  u_sky;
+uniform int   u_cloud_on, u_cloud_clump, u_cloud_pct, u_cloud_seed;   // D226 SKY LAYER: a floating cloud slab drawn by a ray-plane test, zero boxes (the 128-box GPU budget is full on the rmmc island)
+uniform vec4  u_cloud;   // x = altitude (world y of the slab bottom), y = thickness, z = map width, w = map depth (cells; clouds only over the map)
 uniform int   u_clear;
 uniform float u_fog_start, u_fog_end;
 uniform int   u_maker;
@@ -282,6 +284,24 @@ void main() {
   break;
   }
 
+  /* SKY LAYER (D226, 2026-12-07): the cloud slab of a LAYER row (vox_op layer_kind), drawn here so it costs no box and no model. The same integer hash as vox_op.c layer_kind (clump block of the column, seeded, percent), so the picture and the data agree cell for cell.
+   * Entry point of the ray into the slab y0..y0+h; the cell under it decides; a cloud in FRONT of the terrain hit (or with no hit) wins. White with a top / bottom shade; the sun and moon boxes are not blocked (this runs after them). */
+  if (u_cloud_on != 0 && u_clear == 0) {
+    float y0 = u_cloud.x, y1 = u_cloud.x + u_cloud.y; float ta = (y0 - ro.y) / (abs(rd.y) < 1e-5 ? 1e-5 : rd.y), tb = (y1 - ro.y) / (abs(rd.y) < 1e-5 ? 1e-5 : rd.y);
+    float tc = max(min(ta, tb), 0.0);
+    bool inside = ro.y >= y0 && ro.y <= y1;
+    if ((tc > 0.0 || inside) && tc < bestT && tc < 400.0) {
+      vec3 cp = ro + rd * tc; int cx = int(floor(cp.x)), cz = int(floor(cp.z));
+      if (cx >= 0 && cz >= 0 && float(cx) < u_cloud.z && float(cz) < u_cloud.w) {
+        int cl = max(u_cloud_clump, 1); uint ux = uint(cx / cl), uz = uint(cz / cl);
+        uint hh = ux * 73856093u ^ uz * 19349663u ^ uint(u_cloud_seed) * 83492791u; hh ^= hh >> 13; hh *= 2654435761u; hh ^= hh >> 16;
+        if (int(hh % 100u) < u_cloud_pct) {
+          float shade = (rd.y < 0.0) ? 1.0 : 0.80;   // seen from above: the lit top; from below: the shaded underside
+          col = vec3(0.97, 0.98, 1.0) * shade; bestT = max(tc, 0.001); hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30;
+        }
+      }
+    }
+  }
   /* Missed rays show the whole parallax picture. A screen-pixel
    * fetch only ever showed two rows, which wrapped as stripes.
    * u and v come from the ray that was already cast. This does not

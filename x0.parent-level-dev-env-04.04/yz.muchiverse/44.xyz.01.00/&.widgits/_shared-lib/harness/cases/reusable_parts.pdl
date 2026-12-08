@@ -2,7 +2,7 @@
 RESULTS | ../results/reusable_parts.txt
 CASE | inventory-paths-and-cases-exist
 RUN | sh | -c | grep -c '^PART' "$HOUSE/&.widgits/_shared-lib/reusable_parts.pdl"
-EXPECT_OUT_IS | 27 | HAND-27-PART-rows
+EXPECT_OUT_IS | 29 | HAND-29-PART-rows
 RUN | sh | -c | grep '^PART' "$HOUSE/&.widgits/_shared-lib/reusable_parts.pdl" \p awk -v h="$HOUSE" -F' [\p] ' '{ p=$5; sub(/ *$/,"",p); if (p != "-") { if (system("test -e \"" h "/" p "\"")) bad++ } } END { print bad+0 }'
 EXPECT_OUT_IS | 0 | every-listed-path-exists
 RUN | sh | -c | grep '^PART' "$HOUSE/&.widgits/_shared-lib/reusable_parts.pdl" \p awk -v h="$HOUSE" -F' [\p] ' '{ c=$6; gsub(/ /,"",c); if (c != "-") { if (system("test -e \"" h "/&.widgits/_shared-lib/harness/cases/" c ".pdl\"")) bad++ } } END { print bad+0 }'

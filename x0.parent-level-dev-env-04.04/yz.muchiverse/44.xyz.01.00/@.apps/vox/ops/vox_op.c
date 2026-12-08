@@ -1196,6 +1196,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "seat") && ac == 1) { Actor *a = actor(&w, av[0], 0); fprintf(OUT, "seat=%s\n", a && a->seat == 1 ? "human" : "harness"); r = 0; }   /* no SEAT row = harness */
     else if (!strcmp(v, "layer") && ac == 0) { /* read only (D225): per LAYER row `name=<n> y=<y> cells=<all> wet=<over water> dry=<over land>`, counted over every column of the heightmap; `layers=0` when there is none */
         if (!nly) printf("layers=0\n"); for (int i = 0; i < nly; i++) { int all = 0, wet = 0; for (int zz = 0; zz < hm_h; zz++) for (int xx = 0; xx < hm_w; xx++) if (layer_kind(xx, LY[i].y, zz)) { all++; if (HM[zz][xx].wl >= 0) wet++; } printf("name=%s y=%d cells=%d wet=%d dry=%d\n", LY[i].name, LY[i].y, all, wet, all - wet); } }
+    else if (!strcmp(v, "skyrows") && ac == 0) { /* read only (D226): one `SKY <level-as-vox-y> <name> <kind> <pct> <seed> <clump> <over> <w> <d>` per LAYER row, the parameters the engine's sky layer needs; rmmc_project_op turns them into one skylayer: event row each */
+        for (int i = 0; i < nly; i++) printf("SKY %d %s %s %d %d %d %s %d %d\n", LY[i].y, LY[i].name, LY[i].kind, LY[i].pct, LY[i].seed, LY[i].clump, LY[i].over, hm_w, hm_h); r = 0; }
     else if (!strcmp(v, "clouds") && ac == 3) { /* read only (D225): the n clumps of every LAYER nearest to column (cx, cz), nearest first, one row each `CLOUD <layer> <y> <x0> <z0> <w> <d> <dist2>`; the engine draws one clump as ONE box (the GPU scene holds 128 boxes), never one row per cell */
         int cx = atoi(av[0]), cz = atoi(av[1]), n = atoi(av[2]); static int rx[8192], rz[8192], rl[8192], rd[8192]; int m = 0;
         for (int i = 0; i < nly; i++) { int c = LY[i].clump > 0 ? LY[i].clump : 1;

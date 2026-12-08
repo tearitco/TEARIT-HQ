@@ -69,3 +69,18 @@ EXPECT_OUT_IS | 0 | NEGATIVE-no-row-is-nearer-than-the-row-before-it-(sorted-nea
 RUN | sh | -c | sed '/^LAYER/d' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl
 RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 16 \p wc -l
 EXPECT_OUT_IS | 0 | CONTROL-with-the-LAYER-row-removed-there-are-zero-clump-rows
+
+CASE | skyrows-verb-gives-the-engine-its-parameters
+# 2026-12-07 (D226): the sky layer the shader draws is parameterised by ONE row per LAYER: the engine needs no per-cell data. Hand-known from the shipped row: level 36, 22 percent, seed 20261207, clump 6, over any, on the 216 x 156 island.
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c
+MKDIR | d
+COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d/blocks.pdl
+COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
+COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
+RUN | $T/vox_op.+x | skyrows | $T/d | $T/l.txt
+EXPECT_OUT_IS | SKY 36 cloud_sheet cloud 22 20261207 6 any 216 156 | the parameters of the shipped LAYER row
+RUN | sh | -c | sed '/^LAYER/d' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl
+RUN | sh | -c | $T/vox_op.+x skyrows $T/d $T/l.txt \p wc -l
+EXPECT_OUT_IS | 0 | CONTROL-with-the-LAYER-row-removed-there-are-no-sky-rows

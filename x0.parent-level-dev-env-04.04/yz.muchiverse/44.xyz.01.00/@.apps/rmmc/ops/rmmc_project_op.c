@@ -12,6 +12,7 @@
  *   cells.marker grows: new size = (old size mod 4000) + 1 byte of '1', on EVERY run (the engine reloads the desk when the SIZE changes, never on mtime). --no-marker skips it (an events-only refresh if a full reload hitches).
  * `event_lift=1` stays because cells.txt is the seed's header. Axes: desk(x, row) = vox(x, y height, z = row). Prints: projected actors=<n> pattern=<last> marker=<size>.
    D158 D159: HIT = a crack like DAMAGE; SHOT = the swing pose; IGNITE SPREAD BURNOUT EXTING WATER FLOW DRY draw `fire:<L>` `char:<L>` `wet:<L>` event cubes (see paint_kind); a burnt-away cell is a carve.
+ * D226: --sky-layers <vox_op> <vox dir> writes one skylayer: event row per cloud LAYER (drawn by the shader, zero boxes); --clouds (the clump boxes) is SUPERSEDED while the GPU box budget is full.
  * D182: an optional building layer (<heightmap folder>/building.gen.pdl + building_tiles.pdl) is projected too, see BUILDING LAYER below.
  * Exit: 0 ok, 2 usage, 3 a seed file is missing, 4 a bad row, 5 cannot write, 6 more voxedit rows than MAXVE (nothing written).
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -o +x/rmmc_project_op.+x rmmc_project_op.c */
@@ -287,8 +288,8 @@ static int fold_ledger(const char *p) {
     fclose(f); return 0;
 }
 int main(int argc, char **argv) {
-    int idle = 0, nomarker = 0, np = 0, ncloud = 0; const char *pa[8], *cl_op = NULL, *cl_dir = NULL;
-    for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--idle")) idle = 1; else if (!strcmp(argv[i], "--no-marker")) nomarker = 1; else if (!strcmp(argv[i], "--clouds") && i + 3 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; ncloud = atoi(argv[i + 3]); i += 3; } else if (np < 8) pa[np++] = argv[i]; }
+    int idle = 0, nomarker = 0, np = 0, ncloud = 0, skyl = 0; const char *pa[8], *cl_op = NULL, *cl_dir = NULL;
+    for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--idle")) idle = 1; else if (!strcmp(argv[i], "--no-marker")) nomarker = 1; else if (!strcmp(argv[i], "--sky-layers") && i + 2 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; skyl = 1; i += 2; } else if (!strcmp(argv[i], "--clouds") && i + 3 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; ncloud = atoi(argv[i + 3]); i += 3; } else if (np < 8) pa[np++] = argv[i]; }
     if (np != 6 || strcmp(pa[0], "project")) { fprintf(stderr, "usage: rmmc_project_op project <seed_dir> <out_dir> <ledger> <pose.pdl> <terrain.heightmap> [--idle] [--no-marker]\n"); return 2; }
     const char *seed = pa[1], *out = pa[2]; int r;
     if ((r = load_pose(pa[4]))) { fprintf(stderr, "bad pose file\n"); return r; } if ((r = load_heightmap_shift(pa[5]))) { fprintf(stderr, "bad heightmap (no META shift)\n"); return r; }
@@ -308,7 +309,7 @@ int main(int argc, char **argv) {
     size_t cap = (size_t)W * Hh * 20 + cells_head_len + 64; char *cb = malloc(cap), *mb = malloc((size_t)(W + 1) * Hh + 1); if (!cb || !mb) return 5; size_t cn = 0, mn = 0;
     memcpy(cb, cells_head, cells_head_len); cn = cells_head_len;
     for (int z = 0; z < Hh; z++) { for (int xx = 0; xx < W; xx++) { if (xx) cb[cn++] = ' '; size_t k = strlen(tok[z][xx]); memcpy(cb + cn, tok[z][xx], k); cn += k; mb[mn++] = glyph[z][xx]; } cb[cn++] = '\n'; mb[mn++] = '\n'; }
-    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 100 * (size_t)(ncloud > 0 ? ncloud : 0) + 64); size_t en = 0; int projected = 0, lastpat = -1;
+    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 100 * (size_t)(ncloud > 0 ? ncloud : 0) + 800 + 64); size_t en = 0; int projected = 0, lastpat = -1;
     for (char *s = seed_events; *s; ) { char *e = strchr(s, '\n'); size_t len = e ? (size_t)(e - s) : strlen(s); char ln[512]; if (len >= sizeof ln) len = sizeof ln - 1; memcpy(ln, s, len); ln[len] = 0; s += len + (e ? 1 : 0); if (!ln[0]) continue;
         int ex, ey, cr, cg, cb2, fl, dir, pat; char nm[NM] = "";
         if (sscanf(ln, "%d %d %d %d %d %31s %d %d %d", &ex, &ey, &cr, &cg, &cb2, nm, &fl, &dir, &pat) == 9 && !strncmp(nm, "rig:", 4)) {
@@ -327,6 +328,11 @@ int main(int argc, char **argv) {
         int ccx = 108, ccz = 78; for (int i = 0; i < na; i++) if (A[i].has) { ccx = A[i].x; ccz = A[i].z; break; }
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' clouds '%s' '%s' %d %d %d", cl_op, cl_dir, pa[3], ccx, ccz, ncloud > 64 ? 64 : ncloud); FILE *cp = popen(cmd, "r");
         if (cp) { char cl[256]; while (fgets(cl, sizeof cl, cp)) { char nmx[NM]; int cy, cx0, cz0, cw, cd, dd; if (sscanf(cl, "CLOUD %31s %d %d %d %d %d %d", nmx, &cy, &cx0, &cz0, &cw, &cd, &dd) == 7) en += (size_t)snprintf(ev + en, 100, "%d %d 255 255 255 cloud:%d:%d:1:%d 0 0 0\n", cx0, cz0, cw, cd, cy - shift); } pclose(cp); } }
+    if (skyl && cl_op && cl_dir) {   /* D226: ONE `skylayer:<level>:<thickness>:<clump>:<pct>:<seed>:<w>:<d>` event row per LAYER row of kind cloud over any column (vox_op skyrows, read only, no ledger row). The engine draws the slab in its fragment shader: no box, no model, so the 128-box budget is untouched. A layer over land or water only is NOT drawn by the shader (it has no height map): it is skipped here and said on stderr. */
+        char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' skyrows '%s' '%s'", cl_op, cl_dir, pa[3]); FILE *cp = popen(cmd, "r");
+        if (cp) { char cl[300]; while (fgets(cl, sizeof cl, cp)) { char nmx[NM], kd[NM], ov[16]; int y, pct, seed, cw, mw, md; if (sscanf(cl, "SKY %d %31s %31s %d %d %d %15s %d %d", &y, nmx, kd, &pct, &seed, &cw, ov, &mw, &md) != 9 || strcmp(kd, "cloud")) continue;
+                if (strcmp(ov, "any")) { fprintf(stderr, "sky layer %s skipped: over=%s (the shader draws over=any only)\n", nmx, ov); continue; }
+                en += (size_t)snprintf(ev + en, 140, "0 0 255 255 255 skylayer:%d:1:%d:%d:%d:%d:%d 0 0 0\n", y - shift, cw, pct, seed, mw, md); } pclose(cp); } }
     snprintf(p, sizeof p, "%s/cells.txt", out); if (write_atomic(p, cb, cn)) return 5;
     snprintf(p, sizeof p, "%s/map.txt", out); if (write_atomic(p, mb, mn)) return 5;
     snprintf(p, sizeof p, "%s/events.txt", out); if (write_atomic(p, ev, en)) return 5;

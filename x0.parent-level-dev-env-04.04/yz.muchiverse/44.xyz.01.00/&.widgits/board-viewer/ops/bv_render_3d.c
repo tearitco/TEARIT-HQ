@@ -4974,6 +4974,10 @@ static int render_one_frame(void) {
                             int vv = (int)(hh % 100); if (vv < 16) continue; int sh = vv < 45 ? 214 : vv < 75 ? 236 : 255;
                             unsigned char *pp = &sc.model_vox[mm][((lz * BV_GPU_MDL_DIM + ly) * BV_GPU_MDL_DIM + lx) * 4]; pp[0] = pp[1] = (unsigned char)sh; pp[2] = (unsigned char)(sh + 0 > 255 ? 255 : sh); pp[3] = 255; }
                         sc.model_dim[mm][0] = sc.model_dim[mm][1] = sc.model_dim[mm][2] = 8; sc.box[sc.box_n - 1].model = mm; }
+                } else if (!strncmp(g_mk.ev[i].name, "skylayer:", 9)) {      /* A SKY LAYER (rmmc D226): skylayer:<level>:<thickness>:<clump>:<pct>:<seed>:<width>:<depth>, ONE row per LAYER row of the book (vox_op layer_kind), no geometry here: the fragment shader (bv_raymarch.frag, u_cloud*) draws the slab by a ray-plane test with the same integer hash as vox_op, so it costs no box and no model (the 128-box GPU budget is full on the rmmc island). level = block level (a block at level L fills y L..L+1). Only the GPU path draws it. */
+                    int sl = 33, sh = 1, sc2 = 6, sp = 22, ss = 0, sw = 0, sd = 0; sscanf(g_mk.ev[i].name + 9, "%d:%d:%d:%d:%d:%d:%d", &sl, &sh, &sc2, &sp, &ss, &sw, &sd);
+                    if (sh < 1) sh = 1; if (sh > 8) sh = 8; if (sc2 < 1) sc2 = 1; if (sp < 0) sp = 0; if (sp > 100) sp = 100;
+                    sc.cloud_on = 1; sc.cloud_y = (float)sl; sc.cloud_h = (float)sh; sc.cloud_clump = sc2; sc.cloud_pct = sp; sc.cloud_seed = ss; sc.cloud_w = (float)sw; sc.cloud_d = (float)sd;
                 } else if (!strncmp(g_mk.ev[i].name, "chip:", 5)) {      /* BREAK CHIPS (rmmc): chip:<n> = n tiny cubes in the block's colour that fly out of the broken cell, rise, fall and shrink, in a 1.6 s loop on the wall clock (half the loop is the burst, half is calm); the projection writes it next to the item: event and takes it away with it */
                     int nc = atoi(g_mk.ev[i].name + 5); if (nc < 1) nc = 1; if (nc > 12) nc = 12; struct timespec ct; clock_gettime(CLOCK_MONOTONIC, &ct);
                     float ph = (float)(((long long)ct.tv_sec * 1000 + ct.tv_nsec / 1000000) % 1600) / 1600.f;
@@ -5160,6 +5164,7 @@ static int render_one_frame(void) {
                 for (int k = 0; k < nk; k++) fprintf(rf, "event_kind_%s=%d\n", kn[k], kc[k]);
                 fprintf(rf, "gpu_boxes=%d\ngpu_box_cap=%d\ngpu_models=%d\ngpu_box_full=%d\nboxes_before_events=%d\n", sc.box_n, BV_GPU_MAX_BOX, sc.model_n, sc.box_n >= BV_GPU_MAX_BOX, g_rb_pre);
                 for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
+                fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct);
                 fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
         if (bv_gpu_raymarch(&sc, g_fbuf) == 0) gpu_done = 1;
         else fprintf(stderr, "bv_render_3d: GPU backend failed, using CPU\n");
