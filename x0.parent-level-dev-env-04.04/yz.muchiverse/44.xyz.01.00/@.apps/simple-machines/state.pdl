@@ -6,3 +6,5 @@ FILE | bank/spokes/lever.pdl | PROJECTION | lever_op spoke derives it from rules
 FILE | bank/concept_report.txt | PROJECTION | concept_report_op (shared) writes it from the shared bank plus bank/spokes | concept_report_op <shared spokes> <shared masters> bank bank/spokes
 FILE | bank/concept_report.md | PROJECTION | concept_report_op writes it with the .txt (same content, markdown) | same command
 FILE | tests/fx/ | CONFIG | the hand-computed fixture bank and its oracle for the report op; never written by an op | none
+FILE | museum/lever/ledger.txt | LEDGER | lever_win push appends one RUN row per button press (numbers from lever_op solve); created on the first press, capped by the owner clearing it (a few rows per session) | none (it IS the authority)
+FILE | museum/lever/window/instances/lever/.hq_manager/ui.txt | PROJECTION | lever_win rewrites it from the LAST ledger row after each press | lever_win refresh - <instance>
