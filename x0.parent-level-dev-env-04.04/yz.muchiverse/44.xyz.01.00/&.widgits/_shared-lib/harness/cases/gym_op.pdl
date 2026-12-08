@@ -1,0 +1,45 @@
+# gym_op (2026-12-08, D229): the lever gym ledger and verbs. HAND-COMPUTED: effort arm 3000 mm, load arm 1000 mm -> MA 3.000; Asa's effort RULE gym_actor_force_mN = 686000 (70 kg x 9.8 m/s2) -> the heaviest load balanced = 686000 x 3 = 2058000 mN.
+#   a 1000000 mN load is lifted; a 2500000 mN load is stuck (2500000 > 2058000). The scene rows: machine:lever:3:1:<state> and Asa on the far effort cell x + 3 - 1 = 159.
+RESULTS | ../results/gym_op.txt
+
+CASE | build-load-board-push
+SCRATCH
+MKDIR | sm/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | sm/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/sm/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/sm/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+EXPECT_EXIT | 0 | gym_op-builds
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | board | asa
+EXPECT_EXIT | 12 | NEGATIVE-nothing-built-board-refused-12
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | build | lever | 157 | 113 | 3000 | 1000
+EXPECT_EXIT | 0 | build-lever
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | build | lever | 157 | 113 | 100 | 1000
+EXPECT_EXIT | 13 | NEGATIVE-an-arm-under-500-mm-refused
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | push
+EXPECT_EXIT | 30 | NEGATIVE-push-before-boarding-refused-30
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | board | asa
+EXPECT_EXIT | 0 | asa-boards
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | board | ava
+EXPECT_EXIT | 26 | NEGATIVE-a-second-actor-refused-26
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | push
+EXPECT_EXIT | 31 | NEGATIVE-push-with-no-load-refused-31
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | load | 1000000
+EXPECT_EXIT | 0 | load-1000000
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | push
+EXPECT_OUT | lifted: the effort balances up to 2058000 mN, the load is 1000000 mN | HAND-3-times-686000-lifts-1000000
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | scene
+EXPECT_OUT | 157 113 200 180 120 machine:lever:3:1:1 0 0 0 | HAND-scene-machine-row-effort-end-down
+EXPECT_OUT | 159 113 200 90 60 rig:asa 0 4 2 | HAND-scene-asa-on-the-far-effort-cell
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | load | 2500000
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | push
+EXPECT_OUT | stuck: the effort balances up to 2058000 mN, the load is 2500000 mN | HAND-2500000-is-more-than-2058000-stuck
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | load | 3000001
+EXPECT_EXIT | 13 | NEGATIVE-a-load-over-RULE-gym_load_max_mN-refused
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | state
+EXPECT_OUT | machine=lever x=157 z=113 effort_arm_mm=3000 load_arm_mm=1000 load_mN=2500000 aboard=asa pushes=2 last=stuck rows=6 | HAND-replayed-state-6-rows-(build-board-load-push-load-push)-refusals-write-none
+RUN | sh | -c | $T/sm/ops/+x/gym_op.+x $T/sm/rules.pdl $T/led.txt verify
+EXPECT_OUT | ok rows=6 | the-chain-verifies
+RUN | sh | -c | sed -i 's/3000 \p 1000 \p h=/3500 \p 1000 \p h=/' $T/led.txt; grep -c '3500' $T/led.txt
+EXPECT_OUT_IS | 1 | CONTROL-the-hand-edit-really-changed-a-row
+RUN | $T/sm/ops/+x/gym_op.+x | $T/sm/rules.pdl | $T/led.txt | state
+EXPECT_EXIT | 40 | NEGATIVE-a-hand-edited-ledger-is-refused-40

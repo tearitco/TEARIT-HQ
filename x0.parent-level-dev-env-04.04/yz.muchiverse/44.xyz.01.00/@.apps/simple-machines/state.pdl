@@ -8,3 +8,4 @@ FILE | bank/concept_report.md | PROJECTION | concept_report_op writes it with th
 FILE | tests/fx/ | CONFIG | the hand-computed fixture bank and its oracle for the report op; never written by an op | none
 FILE | museum/lever/ledger.txt | LEDGER | lever_win push appends one RUN row per button press (numbers from lever_op solve); created on the first press, capped by the owner clearing it (a few rows per session) | none (it IS the authority)
 FILE | museum/lever/window/instances/lever/.hq_manager/ui.txt | PROJECTION | lever_win rewrites it from the LAST ledger row after each press | lever_win refresh - <instance>
+FILE | gym ledger (path given to gym_op by its caller) | LEDGER | gym_op appends GYM rows, hash-chained (FNV-1a 64 over the previous hash and the row); every verb replays it and refuses a broken chain | none (it IS the authority)

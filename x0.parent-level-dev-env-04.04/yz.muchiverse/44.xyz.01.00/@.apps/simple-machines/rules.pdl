@@ -10,3 +10,6 @@ RULE | machine_eff_wheel_pct | 95
 RULE | machine_eff_pulley_pct | 92
 RULE | machine_eff_screw_pct | 35
 RULE | machine_cell_mm | 1000
+# D229 gym ledger: what Asa or Ava can push with (a body weight on the effort plate: 70 kg x 9.8 m/s2 = 686 N = 686000 mN) and the heaviest load a plate may carry. GAME CONVENTION: both stand in for a real body and a real plank.
+RULE | gym_actor_force_mN | 686000
+RULE | gym_load_max_mN | 3000000
