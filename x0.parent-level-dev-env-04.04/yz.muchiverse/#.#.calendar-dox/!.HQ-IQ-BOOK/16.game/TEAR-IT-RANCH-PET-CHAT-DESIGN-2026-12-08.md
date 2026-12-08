@@ -46,3 +46,6 @@ This changes section 2 decision 1 and 2:
 - Does a weight ever affect battles, or is it only value and display? (Recommend: value and display only at first.)
 - Can a taught word be transferred with the pet when it is sold? (Recommend yes: the rows follow the pet id.)
 - What is the exact public list? Which stat is "visually meaningful" enough to show on the portrait?
+
+## 7. BUILT 2026-12-08 (Tier 0 only)
+`tearit-web/docs/petchat.js` (pure `reply(state, pet, text)`, three voices chosen from the seed, same state and text give the same reply, no model) and the Talk card in `ranch.html`: the thread lives in this browser (`tearit_petchat_<pet>`), `teach <word>` or `this is a <word>` proposes a word, the Teach button appends the signed `TEACH` row through `TA.act`; the public line shows species, voice, words known, best words, word Elo and record. Seen in a real browser (see the word-duel doc section 8). NOT built: Tier 1 (a player-supplied model endpoint), Tier 2, decay, a per-day cap (the controls that exist are: a coin cost, distinct words only, at most 40 words), exporting a thread.

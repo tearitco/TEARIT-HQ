@@ -38,7 +38,7 @@ $('leave').onclick=function(){if(pick)act([row('LEAVE',pick,TA.curPet())],'left,
 $('fill').onclick=function(){if(pick)act([row('FILL',pick)],'default fighters stepped in')};
 $('fight').onclick=function(){if(pick)act([row('FIGHT',pick)],'the fight is over: see the scores on the map')};
 /* ---- the WORD DUEL replay (D231): a PROJECTION of a.duel, the record chain.js wrote while replaying the FIGHT row. Nothing here decides anything. ---- */
-var dstep=-1,dtimer=0;
+var dstep=(/[#&]step=([0-9]+)/.exec(location.hash)||[0,-1])[1]*1,dtimer=0;   /* arena.html#step=N opens the replay at turn N (used to photograph a duel at one moment) */
 function duelDraw(a){var box=$('duelbox');if(a.mode!=='hang'){box.style.display='none';return}box.style.display='';
  if(!a.duel){box.innerHTML='<b>Word duel (hangman)</b><p class="dim">Two pets, one phrase. The phrase is picked from the hash of a block two after the last JOIN, so nobody can teach a pet for it; each pet plays the words it knew when it joined. When that block exists, press FIGHT.</p>';return}
  var d=a.duel,L=d.log,n=(dstep<0||dstep>L.length)?L.length:dstep,got={},lives=[TearChain.WORD.lives,TearChain.WORD.lives],pts=[0,0],solved=false,i,e,h='',nm=function(w){return TA.esc(a.members[w].name)},ph='';
