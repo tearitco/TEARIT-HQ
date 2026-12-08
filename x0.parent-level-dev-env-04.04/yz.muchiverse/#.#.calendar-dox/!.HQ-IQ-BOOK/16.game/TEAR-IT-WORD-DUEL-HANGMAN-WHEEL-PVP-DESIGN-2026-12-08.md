@@ -42,3 +42,10 @@ Depends on the `TEACH` verb from the chat design: the duel cannot be built befor
 - Who writes the phrase bank, and may it use Bible lines (the TSOTS theme) or only plain phrases? Unpublished lore must not go in a public page without your OK.
 - Do duels rank on the existing ladder (`pvpW/pvpL`) or get their own word-rank?
 - Is a draw possible (both fail to solve)? Recommend: most points, then a seeded tie-break, so every match has a winner.
+
+## 7. DECIDED by the owner 2026-12-08 (answers to section 6)
+1. **Hangman first** (6 lives); the wheel is a later scoring layer on the same guesses.
+2. **The phrase bank uses the Bible.** Constraint I add: only a public-domain translation (KJV or WEB) and only verses we can name by reference (`book chapter:verse`, stored in the row so a reader can check it). The owner's unpublished TSOTS / Soul Pen lore stays out of the public page. The Bible text is already published as the separate `bible-verses` dep (owner OK 2026-11-16); reuse that source, do not retype verses by hand.
+3. **Ranking:** a separate WORD Elo (the owner: "whatever, elo is fine"), derived by replay from the duel results like every other number; K-factor and start rating are RULE rows (hand-known case: two 1000-rated pets, one win, exact new ratings).
+4. **Ties:** no draws. Most points, then a seeded tie-break (sha256 of the match id and the two pet names), so every match has a winner.
+Build order stands (section 5); step 1, the phrase bank, is the first free-worker draft: rows `id | ref | text | category | difficulty`, a script judge checks that each text equals the `bible-verses` text for its ref, length limits and no duplicates.
