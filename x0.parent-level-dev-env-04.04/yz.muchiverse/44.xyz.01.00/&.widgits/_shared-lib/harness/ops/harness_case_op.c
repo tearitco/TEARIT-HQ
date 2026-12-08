@@ -209,9 +209,25 @@ static FILE *g_inc[INCMAX]; static int g_ninc = 0;
 static char *next_line(char *buf, size_t n, FILE **cur) {
     for (;;) { if (fgets(buf, (int)n, *cur)) return buf; if (!g_ninc) return NULL; fclose(*cur); *cur = g_inc[--g_ninc]; }
 }
+/* --lint <case.pdl> (2026-12-08): READ-ONLY. A row whose first word is not a verb below is silently ignored by a normal run (EXPECT_HAS_OUT never ran), so name every such row. Keep this list equal to the dispatch in main(). */
+static int lint_case(const char *path) {
+    static const char *const KNOWN[] = { "APPEND","APPENDFILE","CALC","CAPTURE","CASE","CLEAN","COPY","COPYDIR","ENV","EXPECT_ALIVE","EXPECT_DEAD","EXPECT_EQ","EXPECT_EXISTS","EXPECT_EXIT","EXPECT_FILE","EXPECT_GE","EXPECT_HAS","EXPECT_LACKS","EXPECT_LE","EXPECT_NE","EXPECT_NOFILE","EXPECT_OUT","EXPECT_OUT_IS","EXPECT_OUT_LACKS","INCLUDE","MKDIR","NEEDENV","PLAY_PAGE","RESTORE","RESULTS","RUN","SCRATCH","SLEEP","SNAPSHOT","SPAWN","SUMTREE","WAIT_HAS","WRITE" };
+    char line[P], tmp[P]; FILE *f = fopen(path, "r"); int n = 0, ln = 0; if (!f) { fprintf(stderr, "harness_case_op: no case file %s\n", path); return 2; }
+    snprintf(tmp, sizeof tmp, "%s", path); const char *base = basename(tmp);
+    while (fgets(line, sizeof line, f)) {
+        char *p = trim(line), *bar; int known = 0; ln++;
+        if (!*p || *p == '#') continue;
+        if ((bar = strchr(p, '|'))) *bar = 0;
+        p = trim(p);
+        for (size_t i = 0; i < sizeof KNOWN / sizeof KNOWN[0]; i++) if (!strcmp(p, KNOWN[i])) known = 1;
+        if (!known) { printf("UNKNOWN | %s | line %d | %s\n", base, ln, p); n++; }
+    }
+    fclose(f); printf("LINT | %d unknown\n", n); return n ? 6 : 0;
+}
 int main(int argc, char **argv) {
     char line[P], cdir[P], cpath[P]; FILE *f;
     if (argc < 2) { fprintf(stderr, "usage: harness_case_op <cases.pdl> [house_root]\n"); return 2; }
+    if (argc == 3 && !strcmp(argv[1], "--lint")) return lint_case(argv[2]);
     if (!realpath(argv[1], cpath)) { fprintf(stderr, "harness_case_op: no case file %s\n", argv[1]); return 2; }
     snprintf(cdir, sizeof cdir, "%s", cpath); { char *d = dirname(cdir); memmove(cdir, d, strlen(d) + 1); }
     if (argc > 2) snprintf(HOUSE, sizeof HOUSE, "%s", argv[2]);
