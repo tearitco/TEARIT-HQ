@@ -3,3 +3,10 @@ RULE | lever_ref_de_mm | 2000
 RULE | lever_ref_dl_mm | 1000
 RULE | lever_ref_force_n | 10
 RULE | lever_arm_max_mm | 10000
+# D229 (2026-12-08): the other five machines. Efficiency = the share of the work that reaches the load (percent); the rest is friction heat. GAME CONVENTION (typical textbook orders, not measured): ideal static force, losses only in work, as lever_op does.
+RULE | machine_eff_incline_pct | 90
+RULE | machine_eff_wedge_pct | 85
+RULE | machine_eff_wheel_pct | 95
+RULE | machine_eff_pulley_pct | 92
+RULE | machine_eff_screw_pct | 35
+RULE | machine_cell_mm | 1000
