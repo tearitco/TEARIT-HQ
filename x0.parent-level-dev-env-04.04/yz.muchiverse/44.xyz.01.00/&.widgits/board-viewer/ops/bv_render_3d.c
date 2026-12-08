@@ -4947,6 +4947,38 @@ static int render_one_frame(void) {
                 } else if (!strncmp(g_mk.ev[i].name, "item:", 5)) {      /* a DROPPED item (rmmc): a 0.28 cube in the block's colour hovering above the column top, bobbing on the wall clock; the projection writes it and takes it away when it is collected */
                     struct timespec it; clock_gettime(CLOCK_MONOTONIC, &it); float bob = 0.06f * sinf((float)(((long long)it.tv_sec * 1000 + it.tv_nsec / 1000000) % 1600) * 6.2831853f / 1600.f), hy = 1.0f + lift + 0.22f + bob;
                     ADDBOX(g_mk.ev[i].x + 0.33f, hy, g_mk.ev[i].y + 0.33f, g_mk.ev[i].x + 0.67f, hy + 0.34f, g_mk.ev[i].y + 0.67f, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if (!strncmp(g_mk.ev[i].name, "machine:", 8)) {      /* SIMPLE-MACHINE GYMS (D229, 2026-12-08): machine:<kind>:<a>:<b>:<c>, a PICTURE of one machine drawn from at most ~24 boxes (the island is near the 128-box cap), standing on the column top of the event cell. The numbers in the name are DERIVED by an op (lever_op), never decided here.
+                     * lever:<effort cells>:<load cells>:<state>   a plank bar along +x on a pivot block; state 0 level, 1 effort end down (the load end rises k times as far per cell: a straight bar tilts about the pivot), a stone on the load end
+                     * incline:<length>:<rise>     a staircase of boxes (the ramp) with a crate on it | wedge:<width>:<height>  a log split in two with a wedge driven between
+                     * wheel:<big r>:<small r>     a ring of boxes (the wheel) on an axle block, a rope and a load | pulley:<ropes>:<lift>   a beam, a wheel and a load hanging on the rope | screw:<turns>:<pitch>   a shaft with a helix of boxes */
+                    char mk[24] = ""; int pa = 0, pb = 0, pc = 0; sscanf(g_mk.ev[i].name + 8, "%23[a-z]:%d:%d:%d", mk, &pa, &pb, &pc);
+                    float mx = (float)g_mk.ev[i].x, mz = (float)g_mk.ev[i].y, yb = 1.0f + lift; unsigned char mr = (unsigned char)g_mk.ev[i].r, mg = (unsigned char)g_mk.ev[i].g, mb = (unsigned char)g_mk.ev[i].b;
+                    if (pa < 1) pa = 1; if (pa > 12) pa = 12; if (pb < 0) pb = 0; if (pb > 12) pb = 12;
+                    if (!strcmp(mk, "lever")) {
+                        float k = pc ? 0.30f : 0.0f, py = yb + 1.0f;   /* pivot block 1 high; the bar rests on it */
+                        ADDBOX(mx + 0.15f, yb, mz + 0.15f, mx + 0.85f, py, mz + 0.85f, 110, 110, 118, 0);
+                        for (int s = -pb; s < pa; s++) { float ym = py - k * ((float)s + 0.5f); ADDBOX(mx + (float)s, ym, mz + 0.3f, mx + (float)s + 1.0f, ym + 0.22f, mz + 0.7f, mr, mg, mb, 0); }
+                        { float ye = py - k * (-(float)pb + 0.5f) + 0.22f; ADDBOX(mx - (float)pb + 0.1f, ye, mz + 0.2f, mx - (float)pb + 0.9f, ye + 0.8f, mz + 0.8f, 120, 120, 125, 0); }   /* the load: a stone on the LOAD end (negative x) */
+                        { float yp = py - k * ((float)pa - 0.5f) - 0.12f; ADDBOX(mx + (float)pa - 0.9f, yp, mz + 0.15f, mx + (float)pa - 0.1f, yp + 0.12f, mz + 0.85f, 230, 200, 90, 0); }   /* the effort plate at the far end: where Asa stands */
+                    } else if (!strcmp(mk, "incline")) {
+                        for (int s = 0; s < pa; s++) { float h = (float)pb * (float)(s + 1) / (float)pa; if (h < 0.25f) h = 0.25f; ADDBOX(mx + (float)s, yb, mz + 0.1f, mx + (float)s + 1.0f, yb + h, mz + 0.9f, mr, mg, mb, 0); }
+                        { int s = pa / 2; float h = (float)pb * (float)(s + 1) / (float)pa; ADDBOX(mx + (float)s + 0.1f, yb + h, mz + 0.2f, mx + (float)s + 0.9f, yb + h + 0.8f, mz + 0.8f, 150, 100, 55, 0); }   /* a crate on the ramp */
+                    } else if (!strcmp(mk, "wedge")) {
+                        float lw = (float)pa; ADDBOX(mx - 0.1f, yb, mz, mx + 1.2f, yb + (float)pb, mz + 0.45f, 120, 85, 50, 0); ADDBOX(mx - 0.1f, yb, mz + 0.55f + lw * 0.1f, mx + 1.2f, yb + (float)pb, mz + 1.0f + lw * 0.1f, 120, 85, 50, 0);
+                        for (int s = 0; s < pb; s++) { float w = 0.1f + 0.1f * (float)(pb - s) * (lw / 3.0f); ADDBOX(mx + 0.3f, yb + (float)s, mz + 0.5f + lw * 0.05f - w * 0.5f, mx + 0.9f, yb + (float)s + 1.0f, mz + 0.5f + lw * 0.05f + w * 0.5f, mr, mg, mb, 0); }
+                    } else if (!strcmp(mk, "wheel")) {
+                        float cy = yb + (float)pa + 0.5f, R = (float)pa; ADDBOX(mx + 0.3f, cy - 0.2f, mz - 0.3f, mx + 0.7f, cy + 0.2f, mz + 1.3f, 90, 90, 95, 0);   /* the axle */
+                        for (int a = 0; a < 8; a++) { float an = (float)a * 0.78539816f, px = mx + 0.5f + R * cosf(an), py2 = cy + R * sinf(an); ADDBOX(px - 0.25f, py2 - 0.25f, mz - 0.1f, px + 0.25f, py2 + 0.25f, mz + 0.4f, mr, mg, mb, 0); }
+                        ADDBOX(mx + 0.4f, yb + 0.3f, mz + 0.9f, mx + 0.6f, cy - 0.2f, mz + 1.1f, 200, 180, 120, 0); ADDBOX(mx + 0.2f, yb, mz + 0.7f, mx + 0.8f, yb + 0.6f, mz + 1.3f, 120, 120, 125, 0);
+                    } else if (!strcmp(mk, "pulley")) {
+                        float top = yb + 5.0f; ADDBOX(mx - 1.0f, top, mz + 0.2f, mx + 2.0f, top + 0.3f, mz + 0.8f, 150, 100, 55, 0);   /* the beam */
+                        ADDBOX(mx + 0.2f, top - 0.8f, mz + 0.3f, mx + 0.8f, top, mz + 0.7f, mr, mg, mb, 0);   /* the wheel */
+                        float lh = yb + 0.3f + (float)pb * 0.5f; ADDBOX(mx + 0.4f, lh + 0.8f, mz + 0.45f, mx + 0.5f, top - 0.8f, mz + 0.55f, 200, 180, 120, 0); ADDBOX(mx + 0.1f, lh, mz + 0.2f, mx + 0.9f, lh + 0.8f, mz + 0.8f, 120, 120, 125, 0);   /* rope and load */
+                        for (int r = 1; r < pa && r < 4; r++) ADDBOX(mx + 1.0f + 0.2f * (float)r, yb + 0.5f, mz + 0.45f, mx + 1.1f + 0.2f * (float)r, top - 0.8f, mz + 0.55f, 200, 180, 120, 0);   /* more rope runs: more ropes, less force */
+                    } else if (!strcmp(mk, "screw")) {
+                        ADDBOX(mx + 0.35f, yb, mz + 0.35f, mx + 0.65f, yb + (float)pa * (float)(pb < 1 ? 1 : pb) * 0.5f + 1.0f, mz + 0.65f, 90, 90, 95, 0);   /* the shaft */
+                        int n = pa * 4; if (n > 16) n = 16; for (int a = 0; a < n; a++) { float an = (float)a * 1.5707963f, hh = (float)a * 0.5f * (float)(pb < 1 ? 1 : pb); ADDBOX(mx + 0.5f + 0.7f * cosf(an) - 0.25f, yb + hh, mz + 0.5f + 0.7f * sinf(an) - 0.25f, mx + 0.5f + 0.7f * cosf(an) + 0.25f, yb + hh + 0.3f, mz + 0.5f + 0.7f * sinf(an) + 0.25f, mr, mg, mb, 0); }
+                    }
                 } else if (!strncmp(g_mk.ev[i].name, "tree:", 5)) {      /* A TREE (rmmc): tree:<trunk>:<crown_r>:<crown_h>. A trunk box (wood brown) stands on the column top and a crown box in the event colour FLOATS on it: the crown spans crown_h blocks and
                      * its lowest block is crown_h - 1 under the trunk top, so the trunk shows below the leaves (the old column tree had leaves from the ground up and the trunk poking out of the top). Radius 2 or more gets a one block cap. The numbers are TREE rows of biomes.pdl. */
                     int tk = 5, cr = 1, ch = 3; sscanf(g_mk.ev[i].name + 5, "%d:%d:%d", &tk, &cr, &ch); if (tk < 1) tk = 1; if (tk > 16) tk = 16; if (cr < 0) cr = 0; if (cr > 4) cr = 4; if (ch < 1) ch = 1; if (ch > 8) ch = 8;
