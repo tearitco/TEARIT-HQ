@@ -19,3 +19,15 @@ SERIES | clouds | Clouds over the island | c1_sky
 TUTORIAL | g1_lever | office | 8 The lever gym (a film) | tutorials/g1_lever.pdl
 VIDEO | v_g1_lever | g1_lever | tutorials/g1_lever.lines.pdl | random | 90 | XO
 SERIES | gyms | The simple-machine gyms | g1_lever
+# 9 to 13: the other five gyms (2026-12-08, D229). PICTURES and numbers only (machine_op), no game verb yet; the text of each lesson was drafted by the free worker (job type lessons) and corrected by me (it had invented verbs and ops that do not exist). The Japanese has NOT been read by a Japanese reader.
+TUTORIAL | g2_pulley  | office | 9 The pulley gym (a film)           | tutorials/g2_pulley.pdl
+TUTORIAL | g3_incline | office | 10 The inclined plane gym (a film)  | tutorials/g3_incline.pdl
+TUTORIAL | g4_wheel   | office | 11 The wheel and axle gym (a film)  | tutorials/g4_wheel.pdl
+TUTORIAL | g5_wedge   | office | 12 The wedge gym (a film)           | tutorials/g5_wedge.pdl
+TUTORIAL | g6_screw   | office | 13 The screw gym (a film)           | tutorials/g6_screw.pdl
+VIDEO | v_g2_pulley  | g2_pulley  | tutorials/g2_pulley.lines.pdl  | random | 80 | XO
+VIDEO | v_g3_incline | g3_incline | tutorials/g3_incline.lines.pdl | random | 80 | XO
+VIDEO | v_g4_wheel   | g4_wheel   | tutorials/g4_wheel.lines.pdl   | random | 80 | XO
+VIDEO | v_g5_wedge   | g5_wedge   | tutorials/g5_wedge.lines.pdl   | random | 80 | XO
+VIDEO | v_g6_screw   | g6_screw   | tutorials/g6_screw.lines.pdl   | random | 80 | XO
+SERIES | gyms-all | All the simple-machine gyms | g1_lever,g2_pulley,g3_incline,g4_wheel,g5_wedge,g6_screw
