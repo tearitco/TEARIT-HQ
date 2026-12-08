@@ -1,0 +1,7 @@
+# clouds_kinds.pdl (rmmc, 2026-12-08, D227): cloud KINDS as data, with a prior belief of how common each is on a fair-weather island with a lake. DRAFTED by the free worker (cline) in one run, judged by cline_judge_op kinds (4 rows, every range) and READ by me: the meteorology sentences are true; nothing was changed by hand.
+# KIND | id | y_offset (block levels above the base cloud level 36) | thick (levels) | clump (cells wide) | pct (percent of clumps that are cloud) | look (puffy flat thin dark) | wind (cells per 100 ticks) | prior | reason
+# STATUS: DATA ONLY. The LAYER rows of @.apps/rmmc/vox/blocks.pdl carry the numbers the engine uses today (a case compares them); a kind that forms, moves and rains is NOT BUILT (concepts.pdl: condensation, wind, precipitation are PLAN).
+KIND | cumulus | 0 | 3 | 4 | 18 | puffy | 2 | 60 | Warm moist air rises and its water vapor condenses into flat-bottomed puffs.
+KIND | stratus | -1 | 2 | 8 | 30 | flat | 1 | 25 | A damp air mass cools evenly into a low flat grey layer that may drizzle.
+KIND | cirrus | 12 | 1 | 6 | 10 | thin | 6 | 15 | High cold air freezes vapor into thin wisps of ice crystals that do not rain.
+KIND | cumulonimbus | 5 | 6 | 5 | 5 | dark | 3 | 8 | A cumulus grows tall into a storm cloud that carries heavy rain and wind.

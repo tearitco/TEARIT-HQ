@@ -25,3 +25,4 @@ a game at all.
 
 - `API-REGISTRY-AND-CAPS.md` - living record of free-API caps, probe runs and worker grades (2026-10-27).
 - `AI-ROADMAP-MICRO-AI-AND-IN-HOUSE-MODELS-2026-11-05.md` — the one-page AI roadmap: flywheel, micro-AI, token minimization, in-house data and models, chain receipts (2026-11-05).
+- `TEACHING-CLINE-TO-MAKE-THINGS-AND-CONCEPT-BANKS-DESIGN-2026-12-08.md` — how the harness TEACHES the free worker (`cline`): job types as data, judge ops that say what is wrong, one repair round, a score ledger and a Laplace weight per job type, a curriculum, concept banks, clouds as places (idea). First slice BUILT (`cline_judge_op`, `cline_job_op --judge --repair --ledger`, case `cline_teach` 35).

@@ -1,0 +1,99 @@
+# cline_teach (2026-12-08, D228): the TEACHER of the free worker, with a STAND-IN worker (cline_fake_op) so no network and no quota is used. Judges print one line per problem in words; cline_job_op --judge --repair 1 sends those words back ONCE; a ledger row per attempt; weights are derived by replay. HAND-KNOWN: the weight of 4 jobs with 3 final passes is (50*2+100*3)/(2+4) = 66; of 1 job with 1 pass (100+100)/3 = 66. The real worker is NOT run here (RAN by hand: cloud KIND rows, 2026-12-08, skill job log).
+RESULTS | ../results/cline_teach.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -Wno-misleading-indentation | -Wno-format-truncation | -o | $T/cjd.+x | $HOUSE/&.widgits/_shared-lib/ops/cline_judge_op.c
+EXPECT_EXIT | 0 | the-judge-builds-from-source
+RUN | sh | -c | cp $T/cjd.+x $T/cline_judge_op.+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -Wno-misleading-indentation | -Wno-format-truncation | -o | $T/cline_job_op.+x | $HOUSE/&.widgits/_shared-lib/ops/cline_job_op.c
+EXPECT_EXIT | 0 | the-job-runner-builds-from-source
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/fake.+x | $HOUSE/&.widgits/_shared-lib/ops/cline_fake_op.c
+EXPECT_EXIT | 0 | the-stand-in-worker-builds
+WRITE | good.pdl | KIND \p cumulus \p 0 \p 3 \p 4 \p 18 \p puffy \p 2 \p 60 \p Warm moist air rises and its water vapor condenses into flat-bottomed puffs.\nKIND \p stratus \p -1 \p 2 \p 8 \p 30 \p flat \p 1 \p 25 \p A damp air mass cools evenly into a low flat grey layer that may drizzle.\nKIND \p cirrus \p 12 \p 1 \p 6 \p 10 \p thin \p 6 \p 15 \p High cold air freezes vapor into thin wisps of ice crystals that do not rain.\nKIND \p cumulonimbus \p 5 \p 6 \p 5 \p 5 \p dark \p 3 \p 8 \p A cumulus grows tall into a storm cloud that carries heavy rain and wind.
+WRITE | bad.pdl | KIND \p cumulus \p 0 \p 3 \p 4 \p 99 \p fluffy \p 2 \p 60 \p Warm moist air rises and its water vapor condenses into flat-bottomed puffs.\nKIND \p stratus \p -1 \p 2 \p 8 \p 30 \p flat \p 1 \p A damp air mass cools evenly into a low flat grey layer that may drizzle.\nKIND \p cirrus \p 12 \p 1 \p 6 \p 10 \p thin \p 6 \p 15 \p High cold air freezes vapor into thin wisps of ice crystals that do not rain.\nKIND \p cumulonimbus \p 5 \p 6 \p 5 \p 5 \p dark \p 3 \p 8 \p A cumulus grows tall into a storm cloud that carries heavy rain and wind.
+
+CASE | judge-kinds
+RUN | sh | -c | $T/cjd.+x kinds $T/good.pdl --rows 4 > $T/j1.txt 2>&1; echo "exit=$?" >> $T/j1.txt
+EXPECT_HAS | j1.txt | VERDICT\pPASS\pproblems=0 | the-good-file-passes
+EXPECT_HAS | j1.txt | exit=0 | exit-0
+RUN | sh | -c | $T/cjd.+x kinds $T/bad.pdl --rows 5 > $T/j2.txt 2>&1; echo "exit=$?" >> $T/j2.txt
+EXPECT_HAS | j2.txt | FAIL \p range \p cumulus \p pct is 99, allowed 2 to 40 | NEGATIVE-an-out-of-range-number-is-named-with-its-allowed-range
+EXPECT_HAS | j2.txt | FAIL \p look-word \p cumulus | a-wrong-look-word-is-named
+EXPECT_HAS | j2.txt | FAIL \p field-count \p stratus \p has 9 fields | a-row-with-a-missing-field-is-named
+EXPECT_HAS | j2.txt | FAIL \p row-count \p file \p has 4 KIND rows, the brief asks for exactly 5 | a-wrong-row-count-is-named
+EXPECT_HAS | j2.txt | VERDICT\pFAIL\pproblems=4 | exactly-four-problems-and-no-more
+EXPECT_HAS | j2.txt | exit=6 | exit-6
+
+CASE | judge-concept
+WRITE | bank.pdl | CONCEPT \p vehicle \p - \p the vox ledger \p BUILT\nCONCEPT \p cloud \p - \p none yet \p PLAN
+WRITE | c_ok.pdl | CONCEPT \p cumulus \p cloud \p none yet \p PLAN
+WRITE | c_bad.pdl | CONCEPT \p vehicle \p - \p x \p PLAN\nCONCEPT \p fog \p mist \p none yet \p PLAN\nCONCEPT \p hail \p cloud \p none \p BUILT\nCONCEPT \p snow \p cloud \p a case \p DONE
+RUN | sh | -c | $T/cjd.+x concept $T/c_ok.pdl --bank $T/bank.pdl > $T/c1.txt 2>&1; echo "exit=$?" >> $T/c1.txt
+EXPECT_HAS | c1.txt | VERDICT\pPASS\pproblems=0 | a-new-concept-with-a-parent-in-the-bank-passes
+RUN | sh | -c | $T/cjd.+x concept $T/c_bad.pdl --bank $T/bank.pdl > $T/c2.txt 2>&1; echo "exit=$?" >> $T/c2.txt
+EXPECT_HAS | c2.txt | FAIL \p id-in-bank \p vehicle | NEGATIVE-an-id-already-in-the-bank-is-refused
+EXPECT_HAS | c2.txt | FAIL \p parent-missing \p fog | a-parent-that-does-not-exist-is-refused
+EXPECT_HAS | c2.txt | FAIL \p no-realizer \p hail | a-BUILT-row-with-none-is-refused
+EXPECT_HAS | c2.txt | FAIL \p status \p snow | a-status-that-is-not-BUILT-PARTIAL-PLAN-is-refused
+EXPECT_HAS | c2.txt | VERDICT\pFAIL\pproblems=4 | exactly-four-problems
+
+CASE | weights-by-replay
+WRITE | ledger.txt | JOB \p 1 \p kinds \p 1 \p fail \p 40\nJOB \p 1 \p kinds \p 2 \p pass \p 45\nJOB \p 2 \p kinds \p 1 \p pass \p 30\nJOB \p 3 \p kinds \p 1 \p fail \p 50\nJOB \p 3 \p kinds \p 2 \p fail \p 50\nJOB \p 4 \p kinds \p 1 \p pass \p 35\nJOB \p 5 \p concept \p 1 \p pass \p 20
+RUN | sh | -c | $T/cjd.+x weights $T/ledger.txt > $T/w.txt 2>&1
+EXPECT_HAS | w.txt | type=kinds jobs=4 first_try=2 final_pass=3 repaired=1 weight=66 | HAND-4-jobs-3-final-passes-weight-66
+EXPECT_HAS | w.txt | type=concept jobs=1 first_try=1 final_pass=1 repaired=0 weight=66 | HAND-1-job-1-pass-weight-66
+
+CASE | the-repair-round
+MKDIR | job1
+MKDIR | f1
+WRITE | job1/TASK.txt | Write clouds_kinds.pdl.
+WRITE | job1/in.txt | input
+WRITE | rules.md | rules
+WRITE | f1/out_1.txt | KIND \p cumulus \p 0 \p 3 \p 4 \p 99 \p fluffy \p 2 \p 60 \p Warm moist air rises and its water vapor condenses into flat-bottomed puffs.\nKIND \p stratus \p -1 \p 2 \p 8 \p 30 \p flat \p 1 \p A damp air mass cools evenly into a low flat grey layer that may drizzle.\nKIND \p cirrus \p 12 \p 1 \p 6 \p 10 \p thin \p 6 \p 15 \p High cold air freezes vapor into thin wisps of ice crystals that do not rain.\nKIND \p cumulonimbus \p 5 \p 6 \p 5 \p 5 \p dark \p 3 \p 8 \p A cumulus grows tall into a storm cloud that carries heavy rain and wind.
+WRITE | f1/out_2.txt | KIND \p cumulus \p 0 \p 3 \p 4 \p 18 \p puffy \p 2 \p 60 \p Warm moist air rises and its water vapor condenses into flat-bottomed puffs.\nKIND \p stratus \p -1 \p 2 \p 8 \p 30 \p flat \p 1 \p 25 \p A damp air mass cools evenly into a low flat grey layer that may drizzle.\nKIND \p cirrus \p 12 \p 1 \p 6 \p 10 \p thin \p 6 \p 15 \p High cold air freezes vapor into thin wisps of ice crystals that do not rain.\nKIND \p cumulonimbus \p 5 \p 6 \p 5 \p 5 \p dark \p 3 \p 8 \p A cumulus grows tall into a storm cloud that carries heavy rain and wind.
+RUN | sh | -c | CLINE_BIN=$T/fake.+x FAKE_DIR=$T/f1 FAKE_OUT=clouds_kinds.pdl $T/cline_job_op.+x $T/job1 --rules $T/rules.md --inputs in.txt --outputs clouds_kinds.pdl --judge kinds --judge-args "--rows 4" --repair 1 --ledger $T/led1.txt --type kinds > $T/r1.txt 2>&1; echo "exit=$?" >> $T/r1.txt
+EXPECT_HAS | r1.txt | REPAIR round 1 | the-failure-triggered-exactly-one-repair-round
+EXPECT_HAS | r1.txt | RESULT PASS | the-second-attempt-passes
+EXPECT_HAS | r1.txt | exit=0 | exit-0
+RUN | cat | $T/f1/count
+EXPECT_OUT_IS | 2 | the-worker-ran-exactly-twice
+RUN | /usr/bin/grep | -c | pct is 99, allowed 2 to 40 | $T/f1/prompt_2.txt
+EXPECT_OUT_IS | 1 | the-repair-prompt-carried-the-scripts-own-words
+RUN | /usr/bin/grep | -c | pct is 99 | $T/f1/prompt_1.txt
+EXPECT_OUT_IS | 0 | CONTROL-the-first-prompt-did-not-have-them
+RUN | /usr/bin/grep | -c | ^JOB | $T/led1.txt
+EXPECT_OUT_IS | 2 | one-ledger-row-per-attempt
+RUN | sh | -c | $T/cjd.+x weights $T/led1.txt
+EXPECT_HAS_OUT | jobs=1 first_try=0 final_pass=1 repaired=1 weight=66 | the-replayed-weight-sees-a-repaired-pass
+
+CASE | a-worker-that-never-learns-stops-after-two-runs
+MKDIR | job2
+MKDIR | f2
+WRITE | job2/TASK.txt | Write clouds_kinds.pdl.
+WRITE | job2/in.txt | input
+WRITE | f2/out_1.txt | KIND \p cumulus \p 0 \p 3 \p 4 \p 99 \p fluffy \p 2 \p 60 \p Warm moist air rises and its water vapor condenses into flat-bottomed puffs.\nKIND \p stratus \p -1 \p 2 \p 8 \p 30 \p flat \p 1 \p A damp air mass cools evenly into a low flat grey layer that may drizzle.\nKIND \p cirrus \p 12 \p 1 \p 6 \p 10 \p thin \p 6 \p 15 \p High cold air freezes vapor into thin wisps of ice crystals that do not rain.\nKIND \p cumulonimbus \p 5 \p 6 \p 5 \p 5 \p dark \p 3 \p 8 \p A cumulus grows tall into a storm cloud that carries heavy rain and wind.
+RUN | sh | -c | CLINE_BIN=$T/fake.+x FAKE_DIR=$T/f2 FAKE_OUT=clouds_kinds.pdl $T/cline_job_op.+x $T/job2 --rules $T/rules.md --inputs in.txt --outputs clouds_kinds.pdl --judge kinds --judge-args "--rows 4" --repair 1 --ledger $T/led2.txt --type kinds > $T/r2.txt 2>&1; echo "exit=$?" >> $T/r2.txt
+EXPECT_HAS | r2.txt | RESULT FAIL | still-bad-after-the-repair-is-a-FAIL
+EXPECT_HAS | r2.txt | exit=6 | exit-6
+RUN | cat | $T/f2/count
+EXPECT_OUT_IS | 2 | NEGATIVE-it-cannot-loop-exactly-two-runs
+RUN | /usr/bin/grep | -c | fail | $T/led2.txt
+EXPECT_OUT_IS | 2 | both-attempts-are-logged-as-fail
+
+CASE | no-repair-means-no-retry-and-stray-files-fail
+MKDIR | job3
+MKDIR | f3
+WRITE | job3/TASK.txt | Write clouds_kinds.pdl.
+WRITE | job3/in.txt | input
+WRITE | f3/out_1.txt | KIND \p cumulus \p 0 \p 3 \p 4 \p 18 \p puffy \p 2 \p 60 \p Warm moist air rises and its water vapor condenses into flat-bottomed puffs.\nKIND \p stratus \p -1 \p 2 \p 8 \p 30 \p flat \p 1 \p 25 \p A damp air mass cools evenly into a low flat grey layer that may drizzle.\nKIND \p cirrus \p 12 \p 1 \p 6 \p 10 \p thin \p 6 \p 15 \p High cold air freezes vapor into thin wisps of ice crystals that do not rain.\nKIND \p cumulonimbus \p 5 \p 6 \p 5 \p 5 \p dark \p 3 \p 8 \p A cumulus grows tall into a storm cloud that carries heavy rain and wind.
+RUN | sh | -c | CLINE_BIN=$T/fake.+x FAKE_DIR=$T/f3 FAKE_OUT=clouds_kinds.pdl FAKE_STRAY=extra.txt $T/cline_job_op.+x $T/job3 --rules $T/rules.md --inputs in.txt --outputs clouds_kinds.pdl --judge kinds --judge-args "--rows 4" > $T/r3.txt 2>&1; echo "exit=$?" >> $T/r3.txt
+EXPECT_HAS | r3.txt | FAIL no stray file extra.txt | NEGATIVE-a-file-the-worker-was-not-allowed-to-make-fails
+EXPECT_HAS | r3.txt | exit=6 | exit-6
+RUN | cat | $T/f3/count
+EXPECT_OUT_IS | 1 | without-repair-the-worker-runs-once
+RUN | sh | -c | $T/cline_job_op.+x $T/job3 --rules $T/rules.md --outputs clouds_kinds.pdl --repair 2
+EXPECT_EXIT | 2 | repair-2-is-refused-the-free-quota-allows-one
+RUN | sh | -c | $T/cline_job_op.+x $T/job3 --rules $T/rules.md --outputs clouds_kinds.pdl --judge kinds --judge-args "--rows 4; rm"
+EXPECT_EXIT | 2 | an-unsafe-judge-argument-is-refused

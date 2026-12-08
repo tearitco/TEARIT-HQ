@@ -135,6 +135,8 @@ The office tutorials (`?` cell) carry `CONCEPT` rows with an authored PRIOR, the
 
 The "outside model is a bootstrap tier" rule of this document now has a concrete first tier: the `cline` CLI (installed, signed in, free model `cline-free/nemotron-3.5-sup...`, `$0.00`). Pilot: narration rows for a 7-step lesson in a scratch folder, 1 min 36 s; a script check passed everything, but the Japanese had real errors. So it is a DRAFTER, never a judge: the harness verdict is the loss, a human reviews, promotion is never automatic. What may go to it, how to run it, how to judge it: skill `cline-free-worker`. Log one line per job in that skill (task, minutes, pass or fail, what was fixed); the pass rate is the evidence for widening or narrowing what is delegated. The tier must graduate: as in-house models and `harness_bank_op` routing improve, jobs move from `cline` to them.
 
+**2026-12-08 addendum (teaching the worker):** the harness can TEACH `cline` by judging it: job types as data, a judge op that prints machine-readable failures, one bounded repair round, an append-only score ledger and a Laplace weight per job type. Design and first slice: `17.ai/TEACHING-CLINE-TO-MAKE-THINGS-AND-CONCEPT-BANKS-DESIGN-2026-12-08.md`. Do not wait for a worker job with a spinning loop (CPU pitfalls 35).
+
 ## 9. How to use this as a new agent
 
 1. Read AGENTS.md "START HERE" table and "Commit discipline"; read this page; read `17.ai/HARNESS-AS-GAME-BRAIN.md` and `17.ai/AI-ROADMAP-MICRO-AI-AND-IN-HOUSE-MODELS-2026-11-05.md` sections 3 to 6.
