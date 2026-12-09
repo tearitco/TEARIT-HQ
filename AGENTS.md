@@ -9,7 +9,7 @@ Below the table the rules are in the order they were learned, not the order you 
 
 | Your task | Read first (in this order) | Then know |
 |---|---|---|
-| **Anything** | this file's "Commit discipline", "Concurrent agents", "Never report a number you did not observe", "Verification"; `ROADMAP.md` (what exists, with evidence) | a `[x]` or "done" in a doc is a claim until a harness name or a dated OBS backs it |
+| **Anything** | this file's "Commit discipline", "Concurrent agents", "Never report a number you did not observe", "Verification", and **"ALWAYS offload bounded drafts"** (if `.claude/skills/cline-free-worker/` exists: code, data and docs go to the free workers with the pack, you judge and read the diff); `ROADMAP.md` (what exists, with evidence) | a `[x]` or "done" in a doc is a claim until a harness name or a dated OBS backs it |
 | **Teropoly / `deskopoly` / the editor's Play button** | `16.game/TEROPOLY-ONBOARDING-HARNESSES-DRIVING-AND-CPU-LESSONS-2026-11-08.md`, then `06-testing/WHAT-TO-LOOK-FOR-ACCEPTANCE-COMPENDIUM-PER-PROJECT.md`, then `16.game/DESKOPOLY-CLASSIC-HOW-TO-PLAY-AND-DRIVE.md` (milestone table) | the game is data + ledger; the screen is a projection: assert what is ON SCREEN, open the PNG |
 | **+phone, phone apps, the bar's `+` cell** | `16.game/PLUS-PHONE-LAYOUT-SPEC-2026-11-16.md` (the owner's layering, his words), then `16.game/PLUS-PHONE-PLATFORM-DEV-GUIDE-2026-11-15.md` section 8 (pitfalls) | one window per phone; use the standard click behaviour, do not invent one; identify a phone window by its instance; harness `phone_layers` |
 | **Texting app, messages between phones, entity auto-reply, group chats** | `16.game/PLUS-PHONE-TEXTING-APP-DESIGN-2026-11-16.md` (what exists: hai phones, `phone_send_op`, `server_route_op`; the design; 4 open decisions), then `08-roadmap/design-docs/HAI-ROBOTS-PHONES-SERVER-DESIGN.md` sections 3 to 4 | DESIGN ONLY (nothing built); do NOT rebuild phones, send or the router (harness `pet_phones`); a chain message tx needs `PAL-CHAIN-STANDARD` changed first; never open another user's phone folder |
@@ -43,7 +43,7 @@ Below the table the rules are in the order they were learned, not the order you 
 
 **Docs known to lag the code (fix them when you touch them; date the fix):** `16.game/DESKOPOLY-CLASSIC-HOW-TO-PLAY-AND-DRIVE.md` milestone rows M10/M11 were written before the editor driver existed (corrected 2026-11-08); any doc that calls the floor "blue lines" unresolved (fixed 2026-11-08, `bv_gpu_seam`); any CPU figure for the clock daemon taken while In: ON was paused (pitfalls 28). **If you find a doc that contradicts the code, the code and a fresh run win; correct the doc in the same commit.**
 
-**End of session checklist:** commit only your paths (see below); put anything you learned that the next agent would otherwise re-learn into the ONE doc a row above points to (not a new file); add a row to that doc's index if you did add a file; if you changed what a human must SEE, update the compendium entry.
+**End of session checklist:** say which parts a free worker wrote (commit message) or why none could; commit only your paths (see below); put anything you learned that the next agent would otherwise re-learn into the ONE doc a row above points to (not a new file); add a row to that doc's index if you did add a file; if you changed what a human must SEE, update the compendium entry.
 
 ## Commit discipline (REQUIRED, unprompted)
 
