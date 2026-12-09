@@ -252,3 +252,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Live YouTube proof after reset: `/tmp/opencode/nbvid/nb_window_youtube_rect.png` — edge-to-edge hero, correct aspect: YouTube header, the actual "Me at the zoo" frame (jawed at the zoo), and the title/jawed/Subscribe strip, all readable in the NB window. This is the closest in-window parity yet, still a periodic screenshot (not a live DOM surface).
 - `nb_img_local_test.sh` PASS after the change.
 - Next candidates: per-tab shot path (kill shared `/tmp/nb_chrome_shot.png` collisions), pal harness case for SHOT protocol, rectangular sprite format only if a second consumer needs it.
+
+### I. Per-tab chrome shot paths (2026-12-09)
+
+- Shots now go to `nb_tabs/<current>/nb_chrome_shot.png` (`nb_shot_path()` via `tab_paths(g_tab_current)`) instead of the shared `/tmp/nb_chrome_shot.png`, which collided across browser-owned tabs. Hi-res detection in `fetch_to_sprite` still matches by filename.
+- Live proof: YouTube tab wrote `nb_tabs/3/nb_chrome_shot.png`; a new tab + example.com wrote its own `nb_tabs/4/nb_chrome_shot.png` (different size/time); `/tmp/nb_chrome_shot.png` untouched since before the change. NB window frame `/tmp/opencode/nbvid/nb_window_youtube_pertab.png` shows tab 4's own Example Domain hero. `nb_img_local_test.sh` PASS.
+- Next candidates: pal harness case for the SHOT framed protocol; `yt_search` manager hook (Claude B1 follow-up: show search results in NB); periodic refresh only for the active tab.

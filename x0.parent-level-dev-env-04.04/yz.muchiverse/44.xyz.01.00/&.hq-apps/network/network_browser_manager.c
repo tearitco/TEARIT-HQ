@@ -3566,6 +3566,15 @@ static void tab_paths(int idx, char *dir, size_t dirsz, char *state, size_t stat
     if (state) snprintf(state, statesz, "%s/page.state.txt", dir);
     if (urlp) snprintf(urlp, urlsz, "%s/url.txt", dir);
 }
+/* Per-tab chrome screenshot path: nb_tabs/<current>/nb_chrome_shot.png.
+ * The old single /tmp/nb_chrome_shot.png collided across tabs (two
+ * browser-owned tabs overwrote each other's shot). */
+static void nb_shot_path(char *out, size_t cap) {
+    char dir[PATH_BUF];
+    tab_paths(g_tab_current, dir, sizeof(dir), NULL, 0, NULL, 0);
+    mkdir_p_local(dir);
+    snprintf(out, cap, "%s/nb_chrome_shot.png", dir);
+}
 
 static void tab_save_snapshot(int idx) {
     if (idx < 0 || idx >= MAX_TABS) return;
@@ -5364,7 +5373,8 @@ static void do_fetch(const char *url_in, int record_history) {
                 }
             }
             if (g_browser_worker) {
-                const char *shot = "/tmp/nb_chrome_shot.png";
+                char shotbuf[PATH_BUF]; nb_shot_path(shotbuf, sizeof(shotbuf));
+                const char *shot = shotbuf;
                 char shotcmd[512];
                 snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shot);
                 if (worker_send(shotcmd, strlen(shotcmd))) {
@@ -8283,7 +8293,8 @@ int main(int argc, char **argv) {
             time_t now = time(NULL);
             if (g_browser_worker && g_browser_worker_loaded_url[0] && g_worker_pid > 0 && g_worker_fd >= 0 && (now - last_shot_t) >= 10) {
                 last_shot_t = now;
-                const char *shot = "/tmp/nb_chrome_shot.png";
+                char shotbuf[PATH_BUF]; nb_shot_path(shotbuf, sizeof(shotbuf));
+                const char *shot = shotbuf;
                 char shotcmd[512];
                 snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shot);
                 if (worker_send(shotcmd, strlen(shotcmd))) {
