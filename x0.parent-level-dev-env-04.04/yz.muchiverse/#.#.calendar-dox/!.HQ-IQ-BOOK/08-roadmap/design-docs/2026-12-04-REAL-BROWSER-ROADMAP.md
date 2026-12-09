@@ -298,3 +298,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - `tests/nb_all_tests.sh` gained an opt-in final section: with `NB_CHROME_OK=1` it runs the pal case `nb_shot` (harness ops must be built) and the verdict; without it prints SKIP. Top-of-file pal-case comment updated (nb_shot is the one pal case this runner executes).
 - Verified: `bash -n` clean; block run standalone: `VERDICT|PASS|passed=4|failed=0`; unset-env path is the SKIP echo in the same block (case-level SKIP also verified in 9J).
 - Remaining deliberate candidates: rectangular sprite format only if a second consumer appears; CF spike C0-C3 per sizing doc section 8; W2 layout gaps (flex/grid/media) on the SYNC (non-chrome) path.
+
+### P. CF C0 spike measured (2026-12-09)
+
+- Compared curl vs NB QuickJS vs Chrome/puppeteer on pexels.com, glassdoor.com, nowsecure.nl. Table in sizing doc section 8 (C0 result): curl blocked on pexels/glassdoor, NB stuck on "Just a moment..." on both, Chrome passes all three, nowsecure passes everywhere.
+- Conclusion: TLS fingerprint is not the primary blocker; the JS environment is. Browser-owned chrome navigation (already built) is the practical CF route. Full table in `2026-10-20-CHROME-REPLACEMENT-SIZING.md` section 8.
