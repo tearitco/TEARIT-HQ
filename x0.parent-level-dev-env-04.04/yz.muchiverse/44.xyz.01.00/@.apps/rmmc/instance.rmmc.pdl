@@ -1,0 +1,25 @@
+# instance.rmmc.pdl - DRAFT recipe: an own copy of the rmmc editor board on a nested Xephyr with a zombie, a spawner and one photo (written and run ONCE by a subagent on debil, 2026-12-09; its photo 50_instance_rmmc.png showed the board, two zombies and the cage with its green head).
+# KNOWN LIMITS: it sequences with staggered 'sleep N' PROCs (timing-dependent; the wait=<file>@<seconds> form now exists and should replace them); the noon lighting did not take effect in that run (dark scene at 07:10); the house copy on debil was made by hand (instance_op is local only); XAUTHORITY is found by glob and :22 is hard-coded; open_board.sh fails at edit_last.sh on debil's mawk ('bad demo id', harmless here). A bare &.widgits inside sh -c must be in double quotes.
+# NOT re-run after instance_op gained the sweep: the first run left bv_render_3d --daemon and pc_trigger_watcher (setsid -f) that the sweep now ends. Run it ONLY on a scratch copy, never in the owner's live session.
+# rmmc.instance.pdl: an own copy of the rmmc editor board on a nested Xephyr, with a zombie, a spawner and one photo. Run ON debil:
+#   instance_op rmmc.instance.pdl start <house>   (house = a debil copy of 44.xyz.01.00)    then   instance_op rmmc.instance.pdl stop
+# Every ' | ' in this file is a column separator, so no PROC script below contains one (the director shot list is written with '|' without spaces).
+INSTANCE | rmmc | dest=/tmp/inst_rmmc
+INCLUDE | .
+EXCLUDE | @.apps/pet-trainer
+EXCLUDE | 101.mutaclsym*
+EXCLUDE | 041.pal-chain*
+EXCLUDE | 007-goldeye*
+EXCLUDE | *.7z
+EXCLUDE | chat.txt
+EXCLUDE | chat_scroll.txt
+EXCLUDE | hai_chat.txt*
+EXCLUDE | chat_hai_history*
+EXCLUDE | nb_*
+EXCLUDE | human_input
+EXCLUDE | entity_menu_history
+PROC | xephyr | sh;-c;set -- /run/user/1000/.mutter-Xwaylandauth.* && XAUTHORITY=$1 DISPLAY=:0 exec Xephyr :22 -screen 1280x800 -br -ac -noreset
+PROC | board | sh;-c;sleep 4 && DISPLAY=:22 exec nice -n 15 sh @.apps/rpg-edit-hq/board/open_board.sh
+PROC | build | sh;-c;sleep 60 && G=@.apps/rpg-edit-hq/state/games/rmmc/game && R=@.apps/rmmc && : > $G/ledger.txt && rm -f $G/animal_ledger.txt && gcc -std=gnu11 -O2 -w -o $R/ops/+x/animal_op.+x $R/ops/animal_op.c && gcc -std=gnu11 -O2 -w -o $R/ops/+x/rmmc_verb.+x $R/ops/rmmc_verb.c && gcc -std=gnu11 -O2 -w -o $R/ops/+x/rmmc_project_op.+x $R/ops/rmmc_project_op.c && touch build.done && exec sleep 3000
+PROC | daemon | sh;-c;sleep 100 && A=/tmp/inst_rmmc/@.apps/rpg-edit-hq && env KH_ROLE=daemon KH_APP=rpg-edit-hq sh "&.widgits/_shared-lib/kh_spawn.sh" /tmp/inst_rmmc 0 rpg-edit-hq-daemon -- $A/ops/+x/rpg_edit_hq.+x /tmp/inst_rmmc $A && sleep 3 && I=$A/rpg-edit-hq-pchq/pieces/system/widget_cmds/inbox.txt && echo CONFIRM_START_MAP:rmmc >> $I && sleep 25 && echo CONFIRM_SET_DESK:rmmc-0001 >> $I && touch daemon.done && exec sleep 3000
+PROC | scene | sh;-c;sleep 160 && A=/tmp/inst_rmmc/@.apps/rpg-edit-hq && G=@.apps/rpg-edit-hq/state/games/rmmc/game && R=@.apps/rmmc && $R/ops/+x/rmmc_sun_op.+x $A/rpg-edit-hq-pchq 720 1440 && echo creative=1 > $R/play/creative.txt && env "GAME_ARG=140 100" $R/ops/+x/rmmc_verb.+x spawn && env GAME_ARG=spawner $R/ops/+x/rmmc_verb.+x animal && $R/ops/+x/animal_op.+x $R/animals.pdl $G/animal_ledger.txt spawner tick 14 && $R/ops/+x/animal_op.+x $R/animals.pdl $G/animal_ledger.txt spawner tick 19 && env GAME_ARG=e $R/ops/+x/rmmc_verb.+x face && printf 'SHOT|w1|harness|none|asa 9 160 -25|1|0|wide\nSHOT|c1|harness|none|141 100 4 3 200 -15|1|0|cage\n' > shots.pdl && $R/ops/+x/rmmc_director.+x /tmp/inst_rmmc shots.pdl shots && touch scene.done && exec sleep 3000

@@ -1,0 +1,4 @@
+# instance_escape (2026-12-09): a PROC that starts a child OUTSIDE its process group with setsid -f, the way the board launcher starts the engine daemon. stop must still end it (the sweep).
+INSTANCE | esc | dest=/tmp/inst_pipeesc
+INCLUDE | app
+PROC | escaper | sh;-c;setsid -f sleep 302 && exec sleep 303

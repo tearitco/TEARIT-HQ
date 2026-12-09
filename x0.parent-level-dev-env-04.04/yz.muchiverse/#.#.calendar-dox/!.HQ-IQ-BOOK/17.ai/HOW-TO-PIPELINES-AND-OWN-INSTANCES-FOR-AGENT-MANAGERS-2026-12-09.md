@@ -75,7 +75,7 @@ CHECKDEF | has_text | grep;-q;ok;${PIPE_DIR}/out.txt | exit0
 - A stage that exits 0 but did not make its `makes=` file is recorded as **exit 3** (a stage cannot claim work it did not do). A stage that outlives `PIPE_LIMIT` seconds (default 600) is killed and recorded as **exit 99**.
 - `gate=cpu` wraps the op in `cpu_gate`: set `PIPE_CPU_GATE="<path to cpu_gate.+x>;<house>"` first, otherwise the stage is refused (6). Heavy stages (compiles, engines, TTS) need this.
 
-## 6. Work on an own copy (RAN with a fake house; NOT YET with a real app)
+## 6. Work on an own copy (RAN with a fake house and once with the real rmmc board on debil)
 ```
 instance_op <recipe.pdl> plan  <house>     # what would be copied, what is always excluded, the processes
 instance_op <recipe.pdl> start <house>     # copy, then start the PROC rows
@@ -84,6 +84,7 @@ instance_op <recipe.pdl> stop              # kill each recorded process group by
 ```
 Recipe rows: `INSTANCE | name | dest=/tmp/inst_<name>`, `INCLUDE | <path relative to the house>`, `EXCLUDE | <extra tar pattern>`, `ENV | NAME | value`, `PROC | id | argv;argv | wait=<file>`. See `fixtures/instance_demo.pdl`.
 What the op refuses or never does, in code: a dest outside `/tmp/inst_` (or with `..`, or inside the house) is exit 2 before anything is touched; `xyzfs/users`, `.git`, `#.NNEST_ASSETS`, `node_modules` and `results` are NEVER copied; a second `start` is exit 5; a second `stop` is exit 6; a pid whose start time no longer matches the record is NOT signalled ("reused"); nothing runs through a shell.
+**Found by the first real run (debil, 2026-12-09):** `stop` also sweeps escaped processes (cwd or an argument under dest), `wait=<file>@<seconds>` and `once=1` exist, and a draft recipe for the rmmc board is `@.apps/rmmc/instance.rmmc.pdl` (it ran once; it still sequences with sleeps and was not re-run after the sweep).
 **Never** point an agent at the owner's live window or the live checkout state: an own instance is the only place an agent drives a window (memory: never drive the shared rmmc window).
 
 ## 7. A manager's checklist (from today's mistakes)

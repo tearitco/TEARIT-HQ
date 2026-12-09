@@ -6,6 +6,7 @@
  *   instance_op <recipe.pdl> stop              signal every recorded process GROUP by EXACT pid (TERM, then KILL after 3 s), refusing a pid whose start time no longer matches the record (reused), then delete the copy
  * Recipe rows (pipe-separated, '#' comments):  INSTANCE | name | dest=/tmp/inst_<name>    INCLUDE | <path relative to the house>    EXCLUDE | <extra tar pattern>    ENV | NAME | value    PROC | id | argv;argv;argv | wait=<file relative to dest>
  * SAFETY (code, not data): dest must start with the prefix of env INSTANCE_ROOT (default /tmp/inst_) and must not be the house or inside it; these are ALWAYS excluded: xyzfs/users, .git, #.NNEST_ASSETS, node_modules, results; nothing is run through a shell; stop never deletes a folder that has no .instance.pids marker; a pid is never signalled unless its /proc start time equals the one recorded at start.
+ * 2026-12-09 (first real run on debil): `wait=<file>@<seconds>` (default 10 s); `once=1` runs a step to completion and fails the start if it exits non-zero; argv fields up to 2400 chars; `stop` also SWEEPS: every process of this user whose cwd is inside dest or that has an ARGUMENT equal to or under dest (the board launcher starts its engine and watcher with setsid -f, outside any recorded group), never itself or an ancestor, never text inside a longer argument.
  * Exit: 0 ok, 2 usage / unsafe recipe, 3 copy failed, 4 a process failed to start or its wait file never appeared, 5 already started (marker exists), 6 nothing to stop. Local host only in this version: the same recipe over ssh to debil (tar piped into ssh, kill by remote pid) is NOT built.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/instance_op.+x ops/instance_op.c */
 #define _POSIX_C_SOURCE 200809L
@@ -15,21 +16,22 @@
 #include <string.h>
 #include <signal.h>
 #include <fcntl.h>
+#include <dirent.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #define MI 24
-typedef struct { char id[40], argv[900], wait[300]; } Proc;
+typedef struct { char id[40], argv[2400], wait[300]; int wsec, once; } Proc;
 static char name[80], dest[400], inc[MI][300], exc[MI][200], envn[MI][80], envv[MI][300]; static int ninc, nexc, nenv; static Proc P[MI]; static int np;
 static void trim(char *s) { char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; char *b = s; while (*b == ' ') b++; if (b != s) memmove(s, b, strlen(b) + 1); }
 static int load(const char *p) {
-    FILE *f = fopen(p, "r"); char ln[1500]; if (!f) return 0;
+    FILE *f = fopen(p, "r"); char ln[3200]; if (!f) return 0;
     while (fgets(ln, sizeof ln, f)) { char *g[5]; int k = 0; char *c = ln; while (k < 5) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
         if (!strcmp(g[0], "INSTANCE") && k >= 3) { snprintf(name, sizeof name, "%s", g[1]); if (!strncmp(g[2], "dest=", 5)) snprintf(dest, sizeof dest, "%s", g[2] + 5); }
         else if (!strcmp(g[0], "INCLUDE") && k >= 2 && ninc < MI) snprintf(inc[ninc++], 300, "%s", g[1]);
         else if (!strcmp(g[0], "EXCLUDE") && k >= 2 && nexc < MI) snprintf(exc[nexc++], 200, "%s", g[1]);
         else if (!strcmp(g[0], "ENV") && k >= 3 && nenv < MI) { snprintf(envn[nenv], 80, "%s", g[1]); snprintf(envv[nenv++], 300, "%s", g[2]); }
-        else if (!strcmp(g[0], "PROC") && k >= 3 && np < MI) { Proc *q = &P[np++]; snprintf(q->id, sizeof q->id, "%s", g[1]); snprintf(q->argv, sizeof q->argv, "%s", g[2]); q->wait[0] = 0; if (k >= 4 && !strncmp(g[3], "wait=", 5)) snprintf(q->wait, sizeof q->wait, "%s", g[3] + 5); } }
+        else if (!strcmp(g[0], "PROC") && k >= 3 && np < MI) { Proc *q = &P[np++]; snprintf(q->id, sizeof q->id, "%s", g[1]); snprintf(q->argv, sizeof q->argv, "%s", g[2]); q->wait[0] = 0; q->wsec = 10; q->once = 0; for (int a = 3; a < k; a++) { if (!strncmp(g[a], "wait=", 5)) { snprintf(q->wait, sizeof q->wait, "%s", g[a] + 5); char *at = strrchr(q->wait, '@'); if (at) { *at = 0; q->wsec = atoi(at + 1) > 0 ? atoi(at + 1) : 10; } } else if (!strcmp(g[a], "once=1")) q->once = 1; } } }
     fclose(f); return name[0] && dest[0]; }
 static int safe_dest(const char *house) {
     const char *root = getenv("INSTANCE_ROOT") ? getenv("INSTANCE_ROOT") : "/tmp/inst_"; size_t rl = strlen(root);
@@ -65,10 +67,11 @@ int main(int argc, char **argv) {
         char cmd[600]; if (mkdir(dest, 0755) && access(dest, F_OK)) return 3; (void)cmd;
         if (copy_tree(house)) { fprintf(stderr, "instance_op: copy failed\n"); return 3; }
         FILE *pfh = fopen(pf, "w"); if (!pfh) return 3; fprintf(pfh, "# id pid starttime\n"); fclose(pfh);
-        for (int i = 0; i < np; i++) { char *av[64], buf[900], lg[500]; snprintf(buf, sizeof buf, "%s", P[i].argv); if (split(buf, av, 64) == 0) return 4; snprintf(lg, sizeof lg, "%s/%s.log", dest, P[i].id); pid_t c = 0; if (spawn(av, dest, lg, &c)) return 4;
+        for (int i = 0; i < np; i++) { char *av[64], buf[2400], lg[1000]; snprintf(buf, sizeof buf, "%s", P[i].argv); if (split(buf, av, 64) == 0) return 4; snprintf(lg, sizeof lg, "%.399s/%.39s.log", dest, P[i].id); pid_t c = 0; if (spawn(av, dest, lg, &c)) return 4;
+            if (P[i].once) { int ws = 0; waitpid(c, &ws, 0); if (!WIFEXITED(ws) || WEXITSTATUS(ws)) { fprintf(stderr, "instance_op: once-step %s failed (see %s)\n", P[i].id, lg); return 4; } printf("done %s\n", P[i].id); continue; }
             usleep(150000); long st = starttime((int)c); if (st < 0) { fprintf(stderr, "instance_op: %s exited at once (see %s)\n", P[i].id, lg); return 4; }
             pfh = fopen(pf, "a"); fprintf(pfh, "%s %d %ld\n", P[i].id, (int)c, st); fclose(pfh); printf("started %s pid=%d\n", P[i].id, (int)c);
-            if (P[i].wait[0]) { char wp[800]; snprintf(wp, sizeof wp, "%s/%s", dest, P[i].wait); int ok = 0; for (int t = 0; t < 100 && !ok; t++) { ok = access(wp, F_OK) == 0; if (!ok) usleep(100000); } if (!ok) { fprintf(stderr, "instance_op: %s never made %s\n", P[i].id, P[i].wait); return 4; } } }
+            if (P[i].wait[0]) { char wp[800]; snprintf(wp, sizeof wp, "%s/%s", dest, P[i].wait); int ok = 0; for (int t = 0; t < P[i].wsec * 10 && !ok; t++) { ok = access(wp, F_OK) == 0; if (!ok) usleep(100000); } if (!ok) { fprintf(stderr, "instance_op: %s never made %s\n", P[i].id, P[i].wait); return 4; } } }
         return 0; }
     if (!strcmp(vb, "status") || !strcmp(vb, "stop")) {
         FILE *f = fopen(pf, "r"); if (!f) { fprintf(stderr, "instance_op: nothing recorded at %s\n", pf); return 6; }
@@ -76,5 +79,18 @@ int main(int argc, char **argv) {
         if (!strcmp(vb, "status")) { for (int i = 0; i < n; i++) { long now = starttime(pids[i]); printf("%s pid=%d %s\n", ids[i], pids[i], now < 0 ? "dead" : now == sts[i] ? "alive" : "reused"); } return 0; }
         for (int i = n - 1; i >= 0; i--) { long now = starttime(pids[i]); if (now < 0) { printf("%s pid=%d already gone\n", ids[i], pids[i]); continue; } if (now != sts[i] || pids[i] <= 1) { printf("%s pid=%d NOT signalled: the pid now belongs to another process\n", ids[i], pids[i]); continue; }
             kill(-pids[i], SIGTERM); for (int t = 0; t < 30 && starttime(pids[i]) == sts[i]; t++) usleep(100000); if (starttime(pids[i]) == sts[i]) kill(-pids[i], SIGKILL); waitpid(pids[i], NULL, WNOHANG); printf("%s pid=%d stopped\n", ids[i], pids[i]); }
+        /* SWEEP (found by the first real run on debil, 2026-12-09): the board's launcher starts an engine and a watcher with `setsid -f`, outside every recorded process group. After the recorded pids, stop signals every process of THIS USER whose cwd is inside dest or that has an ARGUMENT equal to dest or under dest/
+         * (exact pids, TERM then KILL). It never signals itself or any ANCESTOR of itself, and it never matches text inside a longer argument (a shell script that merely mentions dest): the first version did, and killed the shell that was running the test (exit 144). */
+        { DIR *d = opendir("/proc"); struct dirent *de; int found[64], nf = 0, anc[40], na = 0; int cur = (int)getpid();
+          while (cur > 1 && na < 40) { anc[na++] = cur; char sp[80], sb2[800]; snprintf(sp, sizeof sp, "/proc/%d/stat", cur); FILE *sf = fopen(sp, "r"); if (!sf) break; size_t m = fread(sb2, 1, sizeof sb2 - 1, sf); fclose(sf); sb2[m] = 0; char *rp = strrchr(sb2, ')'); int pp = 0; if (rp) { char stt; if (sscanf(rp + 1, " %c %d", &stt, &pp) != 2) pp = 0; } cur = pp; }
+          while (d && (de = readdir(d)) && nf < 64) { int pid = atoi(de->d_name); if (pid <= 1) continue; int skip = 0; for (int i = 0; i < na; i++) if (anc[i] == pid) skip = 1; if (skip) continue;
+              char pth[80], lk[600]; struct stat sb; snprintf(pth, sizeof pth, "/proc/%d", pid); if (stat(pth, &sb) || sb.st_uid != getuid()) continue;
+              size_t dl = strlen(dest); int hit = 0; snprintf(pth, sizeof pth, "/proc/%d/cwd", pid); ssize_t ln = readlink(pth, lk, sizeof lk - 1); if (ln > 0) { lk[ln] = 0; hit = !strncmp(lk, dest, dl) && (lk[dl] == 0 || lk[dl] == '/'); }
+              if (!hit) { snprintf(pth, sizeof pth, "/proc/%d/cmdline", pid); FILE *cf = fopen(pth, "r"); if (cf) { char cb[4000]; size_t m = fread(cb, 1, sizeof cb - 1, cf); fclose(cf); cb[m] = 0; for (size_t j = 0; j < m && !hit; j += strlen(cb + j) + 1) hit = !strncmp(cb + j, dest, dl) && (cb[j + dl] == 0 || cb[j + dl] == '/'); } }
+              if (hit) found[nf++] = pid; }
+          if (d) closedir(d);
+          for (int i = 0; i < nf; i++) kill(found[i], SIGTERM);
+          if (nf) usleep(1500000);
+          for (int i = 0; i < nf; i++) { char pth[80]; snprintf(pth, sizeof pth, "/proc/%d", found[i]); if (access(pth, F_OK) == 0) kill(found[i], SIGKILL); printf("swept pid=%d\n", found[i]); } }
         char *rm[] = { (char *)"rm", (char *)"-rf", dest, NULL }; pid_t c; if (spawn(rm, NULL, NULL, &c) == 0) waitpid(c, NULL, 0); printf("removed %s\n", dest); return 0; }
     fprintf(stderr, "usage: instance_op <recipe.pdl> plan|start <house> | status | stop\n"); return 2; }

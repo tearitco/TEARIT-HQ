@@ -44,13 +44,33 @@ RUN | sh | -c | test -e /tmp/inst_pipecase
 EXPECT_EXIT | 1 | and-the-copy-is-removed
 RUN | $T/io.+x | $T/demo.pdl | stop
 EXPECT_EXIT | 6 | NEGATIVE-a-second-stop-has-nothing-recorded
-RUN | $T/io.+x | $T/demo.pdl | start | $T/house
-EXPECT_EXIT | 0 | start-again-for-the-reused-pid-test
-RUN | sh | -c | $T/io.+x $T/demo.pdl status > $T/st2.txt
-RUN | sh | -c | sed -i 's/ [0-9][0-9]*$/ 1/' /tmp/inst_pipecase/.instance.pids
+COPY | &.widgits/_shared-lib/harness/fixtures/instance_escape.pdl | esc.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/instance_wait.pdl | wait.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/instance_once.pdl | once.pdl
+RUN | sh | -c | rm -rf /tmp/inst_pipeesc /tmp/inst_pipewait /tmp/inst_pipeonce
+RUN | $T/io.+x | $T/esc.pdl | start | $T/house
+EXPECT_EXIT | 0 | the-escaper-instance-starts
+RUN | sh | -c | pgrep -f '^sleep 302$'
+EXPECT_EXIT | 0 | the-child-that-left-its-process-group-is-running
+RUN | sh | -c | $T/io.+x $T/esc.pdl stop > $T/stopesc.txt
+EXPECT_HAS | stopesc.txt | swept pid | HONESTY-stop-found-the-escaped-process-by-its-cwd-and-ended-it
+RUN | sh | -c | pgrep -f '^sleep 302$'
+EXPECT_EXIT | 1 | and-no-stray-sleep-302-is-left
+RUN | $T/io.+x | $T/wait.pdl | start | $T/house
+EXPECT_EXIT | 4 | NEGATIVE-a-wait-file-that-never-appears-fails-the-start
+RUN | $T/io.+x | $T/wait.pdl | stop
+EXPECT_EXIT | 0 | the-half-started-instance-is-still-cleanly-stopped
+RUN | $T/io.+x | $T/once.pdl | start | $T/house
+EXPECT_EXIT | 4 | NEGATIVE-a-failing-once-step-fails-the-start
+RUN | $T/io.+x | $T/once.pdl | stop
+EXPECT_EXIT | 0 | and-its-copy-is-removed
+RUN | sh | -c | test -e /tmp/inst_pipeonce
+EXPECT_EXIT | 1 | no-copy-left
+RUN | sh | -c | rm -rf /tmp/inst_pipecase; mkdir -p /tmp/inst_pipecase; cd /tmp && setsid sleep 305 > /dev/null 2>&1 & echo $! > $T/foreign.pid
+RUN | sh | -c | sleep 1; echo "foreign $(cat $T/foreign.pid) 1" > /tmp/inst_pipecase/.instance.pids
 RUN | sh | -c | $T/io.+x $T/demo.pdl stop > $T/stop2.txt
-EXPECT_HAS | stop2.txt | NOT signalled | HONESTY-a-pid-with-the-wrong-start-time-is-not-killed
-RUN | sh | -c | kill -0 $(sed -n 's/^sleeper pid=\([0-9]*\).*/\1/p' $T/st2.txt)
-EXPECT_EXIT | 0 | and-the-process-is-still-alive-so-it-was-not-signalled
-RUN | sh | -c | kill $(sed -n 's/^sleeper pid=\([0-9]*\).*/\1/p' $T/st2.txt) $(sed -n 's/^maker pid=\([0-9]*\).*/\1/p' $T/st2.txt)
+EXPECT_HAS | stop2.txt | NOT signalled | HONESTY-a-pid-whose-start-time-does-not-match-the-record-is-NOT-signalled
+RUN | sh | -c | kill -0 $(cat $T/foreign.pid)
+EXPECT_EXIT | 0 | and-the-foreign-process-is-still-alive
+RUN | sh | -c | kill $(cat $T/foreign.pid)
 EXPECT_EXIT | 0 | test-cleanup-by-exact-pid
