@@ -24,6 +24,7 @@
 #include <fcntl.h>
 #include <sys/file.h>
 #include "rmmc_play.inc"
+#include "rmmc_hotbar.inc"
 static volatile sig_atomic_t stop_; static void on_term(int s) { (void)s; stop_ = 1; }
 static int split(char *line, char **f, int max) {
     int n = 0; char *s = line;
@@ -208,8 +209,26 @@ static void helm_popup(const char *book, const char *actor, char *tx, size_t txz
         bn += (size_t)snprintf(bt + bn, btz - bn, "gmb_%d_label=%s\ngmb_%d_act=sh -c \"RMMC_LEDGER='%s' RMMC_DESK='%s' RMMC_SEED='%s' RMMC_ACTOR='%s' RMMC_CALLER=human '%s/ops/+x/rmmc_verb.+x' ride; '%s/ops/+x/rmmc_pick_op.+x' __helm_close\"\n", *nbt, yes, *nbt, g_led, g_desk, g_seed, actor, book, book); (*nbt)++; (void)title; }
     else { tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=No vehicle within reach: stand beside the driver door\n", first_text); (*ntx)++; }
     bn += (size_t)snprintf(bt + bn, btz - bn, "gmb_%d_label=%s\ngmb_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __helm_close\"\n", *nbt, rc == 0 ? no : "Close", *nbt, book); (*nbt)++; (void)bn; }
+/* THE INVENTORY PANEL (D234, owner: Minecraft's bigger inventory next to the 9-slot hotbar): while play/inv_panel.txt exists (a PREFERENCE, key e) the popup shows what Asa carries, read from the bag the ledger derives. A TWO-STEP move like Minecraft's pick-up and put-down: click an item to HOLD it (play/inv_hold.txt), then click a hotbar slot to put it there (play/hotbar_assign.txt; the item that was in that slot swaps into the held one's old slot). Items that are not placeable (mutton, wool is) are listed as text only. Display and preferences only: nothing here is a ledger row. */
+static int inv_panel_open(const char *book) { char p[PATH_MAX + 96]; snprintf(p, sizeof p, "%.4000s/play/inv_panel.txt", book); return access(p, F_OK) == 0; }
+static void inv_panel(const char *book, char *tx, size_t txz, int *ntx, char *bt, size_t btz, int *nbt, int first_text) {
+    tx[0] = bt[0] = 0; *ntx = *nbt = 0; size_t tn = 0, bn = 0; char hold[64]; hb_hold_get(book, hold, sizeof hold); char as[HB_N][64]; hb_assign_load(book, as);
+    char hl[400] = "Hotbar:"; for (int i = 0; i < HB_N; i++) { char l2[64]; if (strcmp(as[i], "-") && hb_catalog(book, as[i], l2, sizeof l2, NULL, 0)) { size_t L = strlen(hl); snprintf(hl + L, sizeof hl - L, " %d=%s", i + 1, l2); } else { size_t L = strlen(hl); snprintf(hl + L, sizeof hl - L, " %d=-", i + 1); } }
+    tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=%s\n", first_text, hl); (*ntx)++;
+    char other[600] = ""; char t[512]; snprintf(t, sizeof t, "%s", g_bag); int nitems = 0;
+    if (hold[0]) { char hl2[64] = ""; hb_catalog(book, hold, hl2, sizeof hl2, NULL, 0); tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=Holding %s: click a hotbar slot to put it there\n", first_text + *ntx, hl2[0] ? hl2 : hold); (*ntx)++;
+        for (int i = 0; i < HB_N; i++) { char cur[64] = "empty", l3[64]; if (strcmp(as[i], "-") && hb_catalog(book, as[i], l3, sizeof l3, NULL, 0)) snprintf(cur, sizeof cur, "%s", l3);
+            if (bn + 500 > btz) break; bn += (size_t)snprintf(bt + bn, btz - bn, "gmb_%d_label=Slot %d  (now: %s)\ngmb_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __assign %d\"\n", *nbt, i + 1, cur, *nbt, book, i + 1); (*nbt)++; }
+        bn += (size_t)snprintf(bt + bn, btz - bn, "gmb_%d_label=Put it back\ngmb_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __unhold\"\n", *nbt, *nbt, book); (*nbt)++; }
+    else { tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=You carry (click a block to hold it, then pick its hotbar slot):\n", first_text + *ntx); (*ntx)++;
+        for (char *s = strtok(t, ","); s; s = strtok(NULL, ",")) { char *c = strchr(s, ':'); if (!c) continue; *c = 0; int cnt = atoi(c + 1); char lb[64]; nitems++;
+            if (hb_catalog(book, s, lb, sizeof lb, NULL, 0)) { if (bn + 500 > btz) break; bn += (size_t)snprintf(bt + bn, btz - bn, "gmb_%d_label=Hold %s x%d\ngmb_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __hold %s\"\n", *nbt, lb, cnt, *nbt, book, s); (*nbt)++; }
+            else { size_t L = strlen(other); snprintf(other + L, sizeof other - L, "%s%s x%d", L ? ", " : "", s, cnt); } }
+        if (!nitems) { tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=(your bag is empty)\n", first_text + *ntx); (*ntx)++; }
+        if (other[0]) { tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=Also: %s\n", first_text + *ntx, other); (*ntx)++; } }
+    bn += (size_t)snprintf(bt + bn, btz - bn, "gmb_%d_label=Close\ngmb_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __inv_close\"\n", *nbt, *nbt, book); (*nbt)++; (void)bn; (void)tn; }
 static int chrome_feed(char *fb, size_t cap, const char *book, const char *actor, const char *where, const char *seatn, const char *msg) {
-    size_t n = 0; char p[PATH_MAX + 64], line[256], pick[64] = ""; char wh[64]; snprintf(wh, sizeof wh, "%.60s", where); { char *sp = strchr(wh, ' '); if (sp) *sp = 0; }      /* the bar line is only the position: the reason a key did nothing needs the room below it */ char nick[96]; if (!strcmp(seatn, "human")) { snprintf(nick, sizeof nick, "YOU CONTROL %s", actor); for (char *c = nick + 12; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32; } else snprintf(nick, sizeof nick, "%s (not controlled)", actor);
+    size_t n = 0; char p[PATH_MAX + 64], pick[64] = ""; char wh[64]; snprintf(wh, sizeof wh, "%.60s", where); { char *sp = strchr(wh, ' '); if (sp) *sp = 0; }      /* the bar line is only the position: the reason a key did nothing needs the room below it */ char nick[96]; if (!strcmp(seatn, "human")) { snprintf(nick, sizeof nick, "YOU CONTROL %s", actor); for (char *c = nick + 12; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32; } else snprintf(nick, sizeof nick, "%s (not controlled)", actor);
     { const char *cp = strstr(where, " car="); if (cp && g_vop && g_data && g_led) { char vid[32] = "", vo[400] = "", fu[40] = ""; snprintf(vid, sizeof vid, "%.30s", cp + 5); vid[strcspn(vid, " \n")] = 0;   /* D203 (C4): seated, the bar line is the car's gauge: id, speed and the tank (read-only vstate; display only) */
         char *av[] = { (char *)g_vop, (char *)"vstate", (char *)g_data, (char *)g_led, vid, NULL }; run_out(av, vo, sizeof vo); long spd = 0; char *sp = strstr(vo, "speed_um="); if (sp) spd = atol(sp + 9); char *fp = strstr(vo, " fuel="); if (fp) sscanf(fp + 6, "%39[^ \n]", fu);
         snprintf(wh, sizeof wh, "%s %ld.%ldm/s%s%s", vid, spd / 1000000, (spd < 0 ? -spd : spd) % 1000000 / 100000, fu[0] ? " fuel " : "", fu); } }
@@ -221,23 +240,14 @@ static int chrome_feed(char *fb, size_t cap, const char *book, const char *actor
      * a tutorial sentence. The LEFT BAR's message line now carries it whenever no key result is fresh (a key result shows for 8 s, then the line falls back to the sentence instead of the idle hint). Display only: nothing is decided by it. */
     const char *sline = msg; if (tline[0] && (!strcmp(msg, HINT) || !strcmp(msg, "waiting for keys"))) sline = tline;
     snprintf(p, sizeof p, "%.4000s/play/pick.txt", book); { FILE *f = fopen(p, "r"); if (f) { if (fgets(pick, sizeof pick, f)) pick[strcspn(pick, "\r\n")] = 0; fclose(f); } }
-    char ptx[5000], pbt[12000]; int pnt = 0, pnb = 0, pan = craft_panel_open(book); if (pan) craft_panel(book, actor, ptx, sizeof ptx, &pnt, pbt, sizeof pbt, &pnb, 3); else ptx[0] = pbt[0] = 0; int hel = helm_ask_open(book); if (hel) { helm_popup(book, actor, ptx, sizeof ptx, &pnt, pbt, sizeof pbt, &pnb, 3); pan = 1; }   /* the helm popup wins over the craft panel */      /* the CRAFT panel (D192): popup rows only while play/craft_panel.txt exists */
-    n += (size_t)snprintf(fb + n, cap - n, "gm_on=1\ngm_pid=%ld\ngm_title=%s\ngmt_0_text=%s: %s\ngmt_1_text=seat %s | %s\ngmt_2_text=%s\ngm_nt=%d\ngm_nb=%d\ngm_ne=0\ngm_nl=0\n%s%s", (long)getpid(), hel ? "Helm" : pan ? "Craft" : "rmmc", actor, where, seatn, msg, tgoal, pan ? 3 + pnt : (tgoal[0] ? 3 : 2), pnb, ptx, pbt);      /* gm_pid: the editor watchdog (petslike_core.c GAME DRIVER WATCHDOG) restarts a DEAD driver only when the feed names its pid; without it a crashed rmmc driver never came back (found 2026-11-27, every other book driver writes it) */
+    char ptx[5000], pbt[12000]; int pnt = 0, pnb = 0, pan = craft_panel_open(book); if (pan) craft_panel(book, actor, ptx, sizeof ptx, &pnt, pbt, sizeof pbt, &pnb, 3); else ptx[0] = pbt[0] = 0; int inv = inv_panel_open(book); if (inv) { inv_panel(book, ptx, sizeof ptx, &pnt, pbt, sizeof pbt, &pnb, 3); pan = 1; } int hel = helm_ask_open(book); if (hel) { helm_popup(book, actor, ptx, sizeof ptx, &pnt, pbt, sizeof pbt, &pnb, 3); pan = 1; inv = 0; }   /* the helm popup wins over the craft panel */      /* the CRAFT panel (D192): popup rows only while play/craft_panel.txt exists */
+    n += (size_t)snprintf(fb + n, cap - n, "gm_on=1\ngm_pid=%ld\ngm_title=%s\ngmt_0_text=%s: %s\ngmt_1_text=seat %s | %s\ngmt_2_text=%s\ngm_nt=%d\ngm_nb=%d\ngm_ne=0\ngm_nl=0\n%s%s", (long)getpid(), hel ? "Helm" : inv ? "Inventory" : pan ? "Craft" : "rmmc", actor, where, seatn, msg, tgoal, pan ? 3 + pnt : (tgoal[0] ? 3 : 2), pnb, ptx, pbt);      /* gm_pid: the editor watchdog (petslike_core.c GAME DRIVER WATCHDOG) restarts a DEAD driver only when the feed names its pid; without it a crashed rmmc driver never came back (found 2026-11-27, every other book driver writes it) */
     n += (size_t)snprintf(fb + n, cap - n, "side_pal=\nside_left=1\nparty_0_label=> %s\nparty_0_id=rmmc_%s\nparty_0_cls=active\nn_party=1\ncoins=0\nnick_line=%s\nstat_line=%s\nstat_line2=%s\n", actor, actor, nick, sline, tshort[0] ? tshort : wh);
     int k = 0; char slots[12000] = ""; size_t sn = 0;
-    int page = 0, ri = 0; { char pg[PATH_MAX + 32]; snprintf(pg, sizeof pg, "%.4000s/play/page.txt", book); FILE *pf = fopen(pg, "r"); if (pf) { if (fscanf(pf, "%d", &page) != 1) page = 0; fclose(pf); } if (page < 0) page = 0; }   /* the hotbar shows 9 slots a page and a flip slot: 14 slots are wider than the bar (a PREFERENCE, play/page.txt) */
-    snprintf(p, sizeof p, "%.4000s/hotbar.pdl", book); FILE *f = fopen(p, "r");
-    while (f && fgets(line, sizeof line, f)) {
-        char a[16], item[64], label[64], spr[128] = ""; int nf = sscanf(line, " %15[^| ] | %63[^| ] | %63[^|\n] | %127[^|\n]", a, item, label, spr); if (nf < 3 || strcmp(a, "SLOT")) continue; if (ri++ / 9 != page) continue;
-        for (char *e = spr + strlen(spr); e > spr && (e[-1] == ' ' || e[-1] == '\t'); ) *--e = 0;
-        for (char *e = label + strlen(label); e > label && (e[-1] == ' ' || e[-1] == '\t'); ) *--e = 0;
-        if (sn + 400 > sizeof slots) break;
-        char cnt[24] = ""; { int bc = bag_count(item); if (bc > 0) snprintf(cnt, sizeof cnt, "  x%d", bc); }
-        char shown[48]; snprintf(shown, sizeof shown, "%s%s", !strcmp(pick, item) ? "> " : "", cnt[0] ? cnt + 2 : "·");   /* count only, as a Minecraft hotbar: a label with the item name made 14 slots wider than the bar */
-        sn += (size_t)snprintf(slots + sn, sizeof slots - sn, "gmbar_%d_label=%s%s%s\ngmbar_%d_sprite=%s%s%s\ngmbar_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' %s\"\n", k, "", shown, "", k, spr[0] ? book : "", spr[0] ? "/" : "", spr, k, book, item); k++;
-    }
-    if (f) fclose(f);
-    if (ri > 9) sn += (size_t)snprintf(slots + sn, sizeof slots - sn, "gmbar_%d_label=»  more\ngmbar_%d_sprite=\ngmbar_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __page\"\n", k, k, k, book), k++;
+    { char as[HB_N][64]; hb_assign_load(book, as);   /* D234: the bar is the 9 ASSIGNED slots (play/hotbar_assign.txt), no pages; a slot shows its count (the bag) or a dot, the picked one is marked "> "; a click or a number key runs `rmmc_pick_op __slot N` */
+        for (int i = 0; i < HB_N; i++) { char label[64] = "", spr[128] = ""; int have = strcmp(as[i], "-") && hb_catalog(book, as[i], label, sizeof label, spr, sizeof spr); char cnt[24] = ""; if (have) { int bc = bag_count(as[i]); if (bc > 0) snprintf(cnt, sizeof cnt, "%d", bc); }
+            char shown[48]; snprintf(shown, sizeof shown, "%s%s", have && !strcmp(pick, as[i]) ? "> " : "", cnt[0] ? cnt : "·"); if (sn + 400 > sizeof slots) break;
+            sn += (size_t)snprintf(slots + sn, sizeof slots - sn, "gmbar_%d_label=%s\ngmbar_%d_sprite=%s%s%s\ngmbar_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __slot %d\"\n", k, shown, k, have && spr[0] ? book : "", have && spr[0] ? "/" : "", have ? spr : "", k, book, i + 1); k++; } }
     n += (size_t)snprintf(fb + n, cap - n, "gm_pop=%d\ngmbar_on=%s\ngmbar_title=Blocks  (picked: %s)\ngmbar_min_act=void\ngmbar_n=%d\n%s", pan, k ? "1" : "", pick[0] ? pick : "none", k, slots);
     return (int)(n < cap ? n : cap - 1);
 }
@@ -303,6 +313,8 @@ int main(int argc, char **argv) {
                     else if (!strcmp(KV[kv].verb, "helm")) { char vo[200] = ""; char *vn[] = { vop, "vnear", data, led, (char *)actor, NULL }; run_out(vn, vo, sizeof vo);
                         if (!strncmp(vo, "near=", 5)) { char *c1[] = { pk, "__craft_close", NULL }; run_out(c1, o4, sizeof o4); char *c2[] = { pk, "__helm_open", NULL }; run_out(c2, o4, sizeof o4); snprintf(msg, sizeof msg, "Take the helm? (see the popup)"); } else snprintf(msg, sizeof msg, "no vehicle within reach: stand beside the driver door"); }
                     last_key = now_ms(); last_feed = 0; continue; }
+                if (!strcmp(KV[kv].verb, "invpanel")) {   /* e: the INVENTORY panel switch (D234): a PREFERENCE like the craft panel; opening it closes the craft panel (one popup at a time) */
+                    char pk[PATH_MAX + 64], o4[200]; snprintf(pk, sizeof pk, "%.4000s/ops/+x/rmmc_pick_op.+x", book); char *cc[] = { pk, "__craft_close", NULL }; run_out(cc, o4, sizeof o4); char *av[] = { pk, "__inv_toggle", NULL }; run_out(av, o4, sizeof o4); last_key = now_ms(); last_feed = 0; continue; }
                 if (!strcmp(KV[kv].verb, "panel")) {   /* k: the CRAFT panel switch (D192): a PREFERENCE like pick (no seat check, no ledger row, no pose); the feed redraws at once */
                     char pk[PATH_MAX + 64], o4[200]; snprintf(pk, sizeof pk, "%.4000s/ops/+x/rmmc_pick_op.+x", book); char *av[] = { pk, "__craft_toggle", NULL }; run_out(av, o4, sizeof o4); last_key = now_ms(); last_feed = 0; continue; }
                 if (!strcmp(KV[kv].verb, "pick")) {   /* the hotbar number keys: a PREFERENCE (play/pick.txt, play/page.txt), never the ledger, so no seat check and no pose; 1..9 pick that slot of the current page, 0 flips the page */

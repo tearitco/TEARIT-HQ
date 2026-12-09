@@ -10,8 +10,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "rmmc_hotbar.inc"
 int main(int argc, char **argv) {
-    if (argc != 2 && !(argc == 3 && !strcmp(argv[1], "__slot"))) { fprintf(stderr, "usage: rmmc_pick_op <item> | __page | __slot <1..9>\n"); return 2; }
+    if (argc != 2 && !(argc == 3 && (!strcmp(argv[1], "__slot") || !strcmp(argv[1], "__assign") || !strcmp(argv[1], "__hold")))) { fprintf(stderr, "usage: rmmc_pick_op <item> | __page | __slot <1..9> | __hold <item> | __assign <1..9> | __inv_open|close|toggle\n"); return 2; }
     const char *item = argv[1]; int slotn = argc == 3 ? atoi(argv[2]) : 0;   /* __slot N = the Nth slot of the CURRENT hotbar page (the number keys 1..9) */
     int flip = !strcmp(item, "__page");   /* the hotbar page flip: not an item, a PREFERENCE (play/page.txt) */
     if (!*item || strlen(item) > 40) { fprintf(stderr, "rmmc_pick_op: bad item\n"); return 2; }
@@ -19,6 +20,20 @@ int main(int argc, char **argv) {
     char self[PATH_MAX]; if (!realpath(argv[0], self)) return 2;
     char book[PATH_MAX + 8]; snprintf(book, sizeof book, "%s", self);
     for (int i = 0; i < 3; i++) { char *s = strrchr(book, '/'); if (!s) return 2; *s = 0; }          /* <book>/ops/+x/<this> */
+    if (!strcmp(item, "__hold") || !strcmp(item, "__assign") || !strcmp(item, "__unhold") || !strncmp(item, "__inv_", 6)) {   /* D234: the INVENTORY panel's two-step move (pick an item up, put it in a hotbar slot) and its open switch: all PREFERENCES (play/inv_hold.txt, play/hotbar_assign.txt, play/inv_panel.txt), never the ledger */
+        char d6[PATH_MAX + 32], h6[PATH_MAX + 96]; snprintf(d6, sizeof d6, "%s/play", book); mkdir(d6, 0755); snprintf(h6, sizeof h6, "%s/inv_hold.txt", d6);
+        if (!strcmp(item, "__unhold")) { remove(h6); printf("nothing held\n"); return 0; }
+        if (!strcmp(item, "__hold")) { const char *it = argv[2]; if (!*it || strlen(it) > 40) return 2; for (const char *c = it; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_')) return 2;
+            if (!hb_catalog(book, it, NULL, 0, NULL, 0)) { fprintf(stderr, "rmmc_pick_op: %s is not a catalogue item (hotbar.pdl)\n", it); return 2; }
+            char t6[PATH_MAX + 112]; snprintf(t6, sizeof t6, "%s.tmp", h6); FILE *o6 = fopen(t6, "w"); if (!o6) return 6; fprintf(o6, "%s\n", it); if (fclose(o6) || rename(t6, h6)) { remove(t6); return 6; } printf("holding %s\n", it); return 0; }
+        if (!strcmp(item, "__assign")) { int n6 = atoi(argv[2]); if (n6 < 1 || n6 > HB_N) { fprintf(stderr, "rmmc_pick_op: slot 1..9\n"); return 2; } char hold[64]; hb_hold_get(book, hold, sizeof hold); if (!hold[0]) { fprintf(stderr, "rmmc_pick_op: nothing is held\n"); return 2; }
+            char as[HB_N][64]; hb_assign_load(book, as); int m = -1; for (int i = 0; i < HB_N; i++) if (!strcmp(as[i], hold)) m = i;
+            char old[64]; snprintf(old, sizeof old, "%s", as[n6 - 1]); if (m >= 0 && m != n6 - 1) snprintf(as[m], 64, "%s", old);   /* Minecraft: the item that was in the target slot swaps into the slot the held one came from */
+            snprintf(as[n6 - 1], 64, "%s", hold); int rc = hb_assign_save(book, as); if (rc) return rc; remove(h6); printf("slot %d = %s\n", n6, hold); return 0; }
+        { char p7[PATH_MAX + 96], t7[PATH_MAX + 112]; snprintf(p7, sizeof p7, "%s/inv_panel.txt", d6); snprintf(t7, sizeof t7, "%s.tmp", p7); const char *sfx = item + 6; int isopen = access(p7, F_OK) == 0;
+            int want = !strcmp(sfx, "open") ? 1 : !strcmp(sfx, "close") ? 0 : !strcmp(sfx, "toggle") ? !isopen : -1; if (want < 0) { fprintf(stderr, "rmmc_pick_op: unknown panel word\n"); return 2; }
+            if (want && !isopen) { FILE *o7 = fopen(t7, "w"); if (!o7) return 6; fputs("open\n", o7); if (fclose(o7) || rename(t7, p7)) { remove(t7); return 6; } } else if (!want) { if (isopen && remove(p7)) return 6; remove(h6); }   /* closing drops what was held */
+            printf("inventory %s\n", want ? "open" : "closed"); return 0; } }
     if (!strncmp(item, "__craft_", 8) || !strncmp(item, "__helm_", 7)) {   /* D208: the HELM popup is a second marker beside the craft panel, same code: play/helm_ask.txt (words __helm_open | __helm_close | __helm_toggle) */
         int hm = !strncmp(item, "__helm_", 7); const char *sfx = item + (hm ? 7 : 8);   /* the CRAFT panel switch (D192): a PREFERENCE (play/craft_panel.txt exists = open, absent = closed); __craft_open | __craft_close | __craft_toggle. It decides nothing in the game, only whether the driver draws the panel */
         char dir3[PATH_MAX + 32], p3[PATH_MAX + 56], t3[PATH_MAX + 64]; snprintf(dir3, sizeof dir3, "%s/play", book); mkdir(dir3, 0755); snprintf(p3, sizeof p3, "%s/%s", dir3, hm ? "helm_ask.txt" : "craft_panel.txt"); snprintf(t3, sizeof t3, "%s.tmp", p3);
@@ -39,9 +54,11 @@ int main(int argc, char **argv) {
         if (!strcmp(b, item)) { ok = 1; break; }
     }
     fclose(f);
-    if (slotn) { int pg0 = 0; char p0[PATH_MAX + 48]; snprintf(p0, sizeof p0, "%s/play/page.txt", book); FILE *rf0 = fopen(p0, "r"); if (rf0) { if (fscanf(rf0, "%d", &pg0) != 1) pg0 = 0; fclose(rf0); } int idx = pg0 * 9 + slotn - 1; if (slotn < 1 || slotn > 9 || idx < 0 || idx >= nslots || idx >= 64) { fprintf(stderr, "rmmc_pick_op: no slot %d on this page\n", slotn); return 2; } item = names[idx]; ok = 1; }
-    if (flip) { char dir2[PATH_MAX + 32], p2[PATH_MAX + 48], t2[PATH_MAX + 56]; snprintf(dir2, sizeof dir2, "%s/play", book); mkdir(dir2, 0755); snprintf(p2, sizeof p2, "%s/page.txt", dir2); snprintf(t2, sizeof t2, "%s.tmp", p2); int pg = 0; FILE *rf = fopen(p2, "r"); if (rf) { if (fscanf(rf, "%d", &pg) != 1) pg = 0; fclose(rf); } int pages = (nslots + 8) / 9; if (pages < 1) pages = 1; pg = (pg + 1) % pages;
-        FILE *o2 = fopen(t2, "w"); if (!o2) return 6; fprintf(o2, "%d\n", pg); if (fclose(o2) || rename(t2, p2)) { remove(t2); return 6; } printf("page %d\n", pg); return 0; }
+    if (slotn) { char as[HB_N][64]; if (slotn < 1 || slotn > HB_N) { fprintf(stderr, "rmmc_pick_op: slot 1..9\n"); return 2; } hb_assign_load(book, as);   /* D234: the number keys pick the ASSIGNED slot (no pages): an empty slot changes nothing */
+        if (!strcmp(as[slotn - 1], "-")) { printf("slot %d is empty\n", slotn); return 0; } item = as[slotn - 1]; if (!hb_catalog(book, item, NULL, 0, NULL, 0)) { fprintf(stderr, "rmmc_pick_op: %s is not a catalogue item\n", item); return 2; }
+        char d5[PATH_MAX + 32], p5[PATH_MAX + 96], t5[PATH_MAX + 112]; snprintf(d5, sizeof d5, "%s/play", book); mkdir(d5, 0755); snprintf(p5, sizeof p5, "%s/pick.txt", d5); snprintf(t5, sizeof t5, "%s.tmp", p5);
+        FILE *o5 = fopen(t5, "w"); if (!o5) return 6; fprintf(o5, "%s\n", item); if (fclose(o5) || rename(t5, p5)) { remove(t5); return 6; } printf("picked %s\n", item); return 0; }
+    if (flip) { printf("the hotbar has no pages now: press e for the inventory\n"); return 0; }
     if (!ok) { fprintf(stderr, "rmmc_pick_op: %s is not a hotbar slot\n", item); return 2; }
     char dir[PATH_MAX + 32], p[PATH_MAX + 48], t[PATH_MAX + 56]; snprintf(dir, sizeof dir, "%s/play", book); mkdir(dir, 0755);
     snprintf(p, sizeof p, "%s/pick.txt", dir); snprintf(t, sizeof t, "%s.tmp", p);

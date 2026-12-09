@@ -28,3 +28,6 @@ SLOT | bullets | Bullets | hotbar/bullets-bgr.png
 SLOT | rockets | Rockets | hotbar/rockets-bgr.png
 SLOT | fuel | Fuel | hotbar/fuel-bgr.png
 SLOT | waterpack | Water pack | hotbar/waterpack-bgr.png
+# the wool and the BED (D233, 2026-12-08): wool is dropped by sheep, the bed is crafted from 3 wool and 3 planks at a craft_table; sleep needs a bed block near
+SLOT | wool | Wool | hotbar/wool-bgr.png
+SLOT | bed | Bed | hotbar/bed-bgr.png

@@ -38,3 +38,4 @@ KEYVERB | slot9 | pick | 9
 KEYVERB | page | pick | page
 KEYVERB | reset | reset | -
 KEYVERB | animal | animal | auto
+KEYVERB | inventory | invpanel | -
