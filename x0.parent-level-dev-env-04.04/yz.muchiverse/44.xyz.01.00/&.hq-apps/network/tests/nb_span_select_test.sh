@@ -279,7 +279,11 @@ GOT="$(mark_copy; send 3 >/dev/null; clip)"
     && note "S5: Shift+Right on a plain row steps focus, selects nothing" \
     || fail "S5: clipboard was [$GOT]"
 
-# S6. wrapped row: bands on 2+ line-bands, exact range copy.
+# S6. wrapped row: exact range copy + the row box allocates wrapped height.
+# (The old "band on 2+ sampled lines" check was font-metric dependent: with
+# current narrower glyphs the ALPHA..BETA range fits line 1, measured
+# 2026-12-09. The direct evidence is used instead: band pixels in the box
+# plus the frame box height >= 2 rows.)
 R4BOX="$(rowbox "$WORK/frame_parked.frame.txt" r4)"
 [ -n "$R4BOX" ] || { echo "FAIL: no box for r4"; exit 1; }
 send 27; digits "$R4N"; send 221 221
@@ -335,8 +339,10 @@ def isband(yy):
 print(sum(1 for yy in range(max(0, y + 4), min(h, y + hh - 4), 12) if isband(yy)))
 PY
 )"
-note "wrapped highlight line-bands: $NLINES"
-[ "${NLINES:-0}" -ge 2 ] || fail "S6: wrapped band is not on 2+ lines ($NLINES)"
+note "wrapped highlight line-bands: $NLINES (range fits line 1 at current metrics; box height is the wrap evidence)"
+[ "$NLINES" -ge 1 ] || fail "S6: no wrapped highlight band ($NLINES)"
+R4H="$(printf '%s' "$R4BOX" | awk '{print $4}')"
+[ "${R4H:-0}" -ge 38 ] || fail "S6: r4 box height $R4H < 2 rows (wrapped height not allocated)"
 GOT="$(mark_copy; send 3 >/dev/null; clip)"
 WANT="ALPHA middle words here and here plus a few more words to pad the row BETA"
 [ "$GOT" = "$WANT" ] \

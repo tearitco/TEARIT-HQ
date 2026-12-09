@@ -403,3 +403,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Fill logic correct; label ink counts dropped ~3x across all rows with the merged font/scale changes. Enlarged crop of the dump verifies the two-tone split visually (dark on fill left of the edge line, light on track right). Thresholds recalibrated to measured counts with margin (b1 right-side ink asserted as lightR+darkR, per the test's own AA-fringe caveat). nb_bar_test.sh PASS.
 - Remaining Y failures: table_width, span_select, hover, theme (hermetic) + span grouping/find/gutter/zoom (live-mode suspects) - still open.
+
+### Z. Flat-page wrapped-row allocation (2026-12-09)
+
+- Bug: flat-page fallback allocated ROW_H for every text/item row, while seg-text paint wraps to 2 lines - box under-reported height, following rows would overlap. Fixed rows path already used scroll_row_span; flat path now does too (`sp` rows when >1).
+- nb_span_select S6: the old "band on 2+ sampled lines" check was font-metric dependent (ALPHA..BETA range now fits line 1; copy was exact). Assertion replaced with direct evidence: band present + frame box height >= 2 rows (which now guards the allocation fix). Test PASS.
+- KH_WRAP_DEBUG env-gated diagnostic added in scroll_row_span (seg rows).

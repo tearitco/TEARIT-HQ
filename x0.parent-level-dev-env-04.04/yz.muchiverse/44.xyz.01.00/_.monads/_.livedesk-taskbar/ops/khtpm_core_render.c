@@ -6367,6 +6367,8 @@ static int scroll_row_span(const Elem *c, int w) {
             avail_w -= ext.xOff;
         }
         int lines = wrap_line_count(font, c->label, avail_w);
+        if (getenv("KH_WRAP_DEBUG") && c->segments[0])
+            fprintf(stderr, "[wrapdbg] id=%s w=%d avail=%d lines=%d labellen=%zu asc=%d desc=%d\n", c->id, w, avail_w, lines, strlen(c->label), font ? font->ascent : -1, font ? font->descent : -1);
         int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
         line_h += 4;
         int span = (lines * line_h + ROW_H - 1) / ROW_H;
@@ -10378,6 +10380,15 @@ static void assign_nav_and_layout(void) {
              * instead of this flat-list fallback path. */
             int is_multirow_field = (strcmp(item->tag, "cli_io") == 0 || strcmp(item->tag, "text_area") == 0);
             int item_h = is_multirow_field ? (item->rows > 0 ? item->rows : 1) * ROW_H : ROW_H;
+            /* Flat-page wrapped rows (long <text>/seg rows) must allocate their
+             * wrapped height here too, exactly like the fixed-rows path above
+             * (which calls scroll_row_span): allocating ROW_H while paint wraps
+             * to 2 lines makes the box under-report its height and the next row
+             * overlaps the overflow (measured 2026-12-09 in nb_span_select). */
+            if (!is_multirow_field) {
+                int sp = scroll_row_span(item, g_win_w);
+                if (sp > 1) item_h = sp * ROW_H;
+            }
             item->x = 0; item->y = y; item->w = g_win_w; item->h = item_h;
             /* INLINE SPANS step 4: same rule as the scroll region's own
              * layout - a <text> carrying link segments is clickable. */
