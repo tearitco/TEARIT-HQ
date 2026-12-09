@@ -36,3 +36,8 @@ TUTORIAL | g0_play | office | 14 Play the simple machines (hands-on) | tutorials
 TUTORIAL | s0_survive | office | 15 Survive your first day (hands-on) | tutorials/s0_survive.pdl
 TUTORIAL | s1_light | office | 16 Light the night (hands-on) | tutorials/s1_light.pdl
 TUTORIAL | s2_night | office | 17 Survive the night (hands-on) | tutorials/s2_night.pdl
+# Films of the survival lessons (2026-12-09): a recipe, not a video; the harness renders it on the render host (tutorial_film_op make).
+VIDEO | v_s0_survive | s0_survive | tutorials/s0_survive.lines.pdl | random | 150 | XO
+VIDEO | v_s1_light   | s1_light   | tutorials/s1_light.lines.pdl   | random | 100 | XO
+VIDEO | v_s2_night   | s2_night   | tutorials/s2_night.lines.pdl   | random | 100 | XO
+SERIES | survive | Survive on the island | s0_survive,s1_light,s2_night
