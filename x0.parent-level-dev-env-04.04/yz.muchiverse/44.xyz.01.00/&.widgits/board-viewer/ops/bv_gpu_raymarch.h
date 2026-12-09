@@ -95,6 +95,8 @@ typedef struct {
     int   cloud_on, cloud_clump, cloud_pct, cloud_seed;   /* D226 SKY LAYER: ray-plane cloud slab, zero boxes */
     float cloud_y, cloud_h, cloud_w, cloud_d;             /* slab bottom (world y), thickness, map width, map depth in cells */
     int   cl_n; float cl_a[10][4]; int cl_b[10][4];        /* D227 SKY LAYERS (up to 10 kinds): a = y, thickness, map width, map depth; b = clump, pct, seed, look (0 puffy 1 flat 2 thin 3 dark) */
+    float plants;                                          /* crossed-sprite plants on empty cells above solid ground: density 0..1, 0 = off (zero-initialised scenes keep the old picture) */
+    int   plant_seed;                                      /* plant placement hash seed */
     int   box_n;
     BvGpuBox box[BV_GPU_MAX_BOX];
 

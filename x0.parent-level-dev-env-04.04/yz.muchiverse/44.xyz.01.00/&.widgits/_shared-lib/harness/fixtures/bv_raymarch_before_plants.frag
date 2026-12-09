@@ -1,0 +1,374 @@
+#version 300 es
+precision highp float;
+precision highp int;
+precision highp usampler3D;
+precision highp sampler3D;
+precision highp sampler2D;
+precision highp sampler2DArray;
+precision highp usampler2D;
+out vec4 o_col;
+uniform vec3  u_eye, u_fwd, u_right, u_up;
+uniform float u_focal;
+uniform vec2  u_res;
+uniform vec3  u_wext;
+uniform highp usampler3D u_grid;
+uniform sampler2D u_leg;
+uniform sampler2DArray u_terr;
+uniform sampler2DArray u_ptex;      // 24x24 tile pictures of tile-faced pieces (unit 7)
+uniform vec4  u_lbbox[64];
+uniform float u_light;
+uniform int   u_nl, u_amb_on;
+uniform float u_amb;
+uniform vec4  u_lpos[8], u_lcol[8];
+uniform vec3  u_sky;
+uniform int   u_cloud_on, u_cloud_clump, u_cloud_pct, u_cloud_seed;   // D226 SKY LAYER: a floating cloud slab drawn by a ray-plane test, zero boxes (the 128-box GPU budget is full on the rmmc island)
+uniform vec4  u_cloud;   // x = altitude (world y of the slab bottom), y = thickness, z = map width, w = map depth (cells; clouds only over the map)
+uniform int   u_clear;
+uniform float u_fog_start, u_fog_end;
+uniform int   u_maker;
+uniform int   u_zoff;
+uniform int   u_rock;
+uniform int   u_cut, u_cuty;
+uniform vec3  u_cutp;
+uniform float u_cutr, u_cuta, u_cutt, u_cutb;
+uniform ivec2 u_mk;
+uniform sampler2D u_atlas;
+uniform highp usampler2D u_cells;
+uniform int   u_under;
+uniform sampler2D u_para;
+uniform int   u_para_on;
+uniform vec2  u_para_size;
+uniform vec2  u_para_loop;
+uniform int   u_nbox;
+uniform float u_wire_edge;
+uniform float u_wire_thin;
+uniform vec3  u_bmin[128];
+uniform vec3  u_bmax[128];
+uniform vec4  u_bcol[128];
+uniform int   u_bmdl[128];
+uniform highp sampler3D u_mdl;
+uniform ivec3 u_mdim[88];
+
+bool slab(vec3 ro, vec3 rd, vec3 bn, vec3 bx, out float t, out int face) {
+  float tmin = -1e30, tmax = 1e30; face = -1;
+  for (int i = 0; i < 3; i++) {
+    float o = ro[i], d = rd[i];
+    if (abs(d) < 1e-9) { if (o < bn[i] || o > bx[i]) return false; }
+    else {
+      float t0 = (bn[i]-o)/d, t1 = (bx[i]-o)/d; int f0 = i*2;
+      if (t0 > t1) { float tt=t0; t0=t1; t1=tt; f0 = i*2+1; }
+      if (t0 > tmin) { tmin = t0; face = f0; }
+      if (t1 < tmax) tmax = t1;
+      if (tmin > tmax) return false;
+    }
+  }
+  if (tmax < 0.0) return false;
+  t = tmin < 0.0 ? 0.0 : tmin;
+  return true;
+}
+
+bool solid_at(ivec3 c) {
+  if (c.x < 0 || c.y < 0 || c.z < 0 || c.x >= int(u_wext.x) || c.y >= int(u_wext.y) || c.z >= int(u_wext.z)) return false;
+  uint g = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r & 31u;   // D195: the top 3 bits are the cell shape, the legend index is the low 5
+  return int(texelFetch(u_leg, ivec2(int(g), 0), 0).a * 255.0 + 0.5) > 0;
+}
+
+// The see-through face: a cell is blended when it is in a WALL column (the map's own extrusion: the column reaches
+// u_cutb levels above the character's feet, so a door, a wall and a tall pillar count and a crate or a table does not),
+// at or above the feet, in front of the character toward the camera (half-width u_cutr, out to u_cutt cells, never past
+// the eye); or when it is roof, 3 levels above the feet, over the room.
+bool is_ghost(ivec3 c) {
+  if (u_cut == 0 || c.y < u_cuty) return false;
+  vec2 h = vec2(float(c.x) + 0.5 - u_cutp.x, float(c.z) + 0.5 - u_cutp.z);
+  vec2 e = u_eye.xz - u_cutp.xz;
+  float el = length(e);
+  if (el > 0.5) {
+    vec2 d = e / el;
+    float t = dot(h, d), s = dot(h, vec2(-d.y, d.x));
+    if (abs(s) < u_cutr && t > 0.5 && t < min(u_cutt, el + 0.5) && (u_cutb <= 0.0 || solid_at(ivec3(c.x, u_cuty + int(u_cutb), c.z)))) return true;
+  }
+  return float(c.y) >= float(u_cuty) + 3.0 && abs(h.x) < u_cutr && abs(h.y) < u_cutr;
+}
+
+bool on_edge(vec3 hp, vec3 bn, vec3 bx, float e) {
+  vec3 q = min(abs(hp - bn), abs(hp - bx));
+  return (int(q.x < e) + int(q.y < e) + int(q.z < e)) >= 2;
+}
+
+/* SKY LAYERS (D227, 2026-12-08): up to 10 cloud GENERA, each a LAYER row. Per layer: a = (y, thickness, map width, map depth), b = (clump, pct, seed, look). The clump decision is the same integer hash as vox_op layer_kind (the data
+ * authority, cell for cell at clump level); the LOOK is added on top: corner cells of puffy and dark clumps are eroded, and a column's height (1 .. thickness levels) is tallest at the clump centre, so a thick layer is a lump of voxels with
+ * side faces, not a flat tile. Never adds a cloud where the data has none. look: 0 puffy, 1 flat, 2 thin, 3 dark. */
+uniform int u_cl_n; uniform vec4 u_cl_a[10]; uniform ivec4 u_cl_b[10];
+uint cloud_hash(int cx, int cz, int seed) { uint h = uint(cx) * 73856093u ^ uint(cz) * 19349663u ^ uint(seed) * 83492791u; h ^= h >> 13; h *= 2654435761u; h ^= h >> 16; return h; }
+float cl_hgt(int i, int cx, int cz) {   // 0.0 = no cloud in this column, else its height in levels (1 .. thickness)
+  vec4 a = u_cl_a[i]; ivec4 b = u_cl_b[i];
+  if (cx < 0 || cz < 0 || float(cx) >= a.z || float(cz) >= a.w) return 0.0;
+  int cl = max(b.x, 1); int ux = cx / cl, uz = cz / cl;
+  if (int(cloud_hash(ux, uz, b.z) % 100u) >= b.y) return 0.0;
+  float half_ = float(cl) * 0.5; float dx = abs(float(cx - ux * cl) + 0.5 - half_), dz = abs(float(cz - uz * cl) + 0.5 - half_);
+  float d = max(dx, dz) / half_;                                   // 0 centre .. 1 edge of the clump
+  bool lumpy = (b.w == 0 || b.w == 3);
+  if (lumpy && d > 0.60 && dx > 0.5 * half_ && dz > 0.5 * half_ && int(cloud_hash(cx, cz, b.z + 7) % 100u) < 60) return 0.0;   // corner cells: usually gone
+  float th = max(a.y, 1.0);
+  if (!lumpy || th < 1.5) return th < 1.5 ? 1.0 : th;
+  float jit = float(cloud_hash(cx, cz, b.z + 11) % 100u) / 100.0;
+  return clamp(floor((1.0 - 0.75 * d) * th + jit), 1.0, th);       // dome: tallest in the middle of the clump
+}
+vec3 cl_colour(int look) { return look == 1 ? vec3(0.80, 0.82, 0.86) : (look == 2 ? vec3(0.95, 0.97, 1.0) : (look == 3 ? vec3(0.48, 0.50, 0.56) : vec3(0.97, 0.98, 1.0))); }
+
+void main() {
+  float a = (u_res.x * 0.5 - gl_FragCoord.x) / u_focal;
+  float b = (u_res.y * 0.5 - gl_FragCoord.y) / u_focal;
+  vec3 rd = normalize(u_fwd + a * u_right + b * u_up);
+  vec3 ro = u_eye;
+
+  float bestT = 1e30;
+  vec3  col   = u_sky;
+  bool  hit = false, self_lit = false;
+  int   face = -1;
+  vec3  gacc = vec3(0.0);
+  float mshade = -1.0;
+  float gA = 0.0;
+  float wT = 1e30; vec3 wC = vec3(0.0);   // D196: the nearest translucent box (poured water), blended after the terrain hit is known
+  bool mirror_hit = false; vec3 mp = vec3(0.0), mn = vec3(0.0); float mir_tint = 1.0;   // D198: a pixel that hits a mirror cell (shape 7) is traced ONCE more along the reflected ray; every other pixel runs this loop once
+  for (int bounce = 0; bounce < 2; bounce++) {
+
+  for (int i = 0; i < u_nbox; i++) {
+    float t; int f;
+    if (!slab(ro, rd, u_bmin[i], u_bmax[i], t, f) || t >= bestT) continue;
+    int raw = u_bmdl[i];
+    bool tiled = raw >= 256;      // a tile-faced piece: the model voxels are CELLS, r = top tile, g = side tile
+    if (tiled) raw -= 256;
+    bool swp = raw >= 128;
+    int mdl = swp ? raw - 128 : raw;
+    if (mdl < 0) {
+      if (u_bcol[i].a > 0.6 && u_bcol[i].a < 0.8) { if (t < wT) { wT = t; wC = u_bcol[i].rgb; } continue; }   // D196 translucent box: do not stop the ray
+      bool wire = (u_bcol[i].a > 0.12 && u_bcol[i].a < 0.4);
+      float we = (u_bcol[i].a < 0.2) ? u_wire_thin : u_wire_edge;
+      if (wire && !on_edge(ro + rd * t, u_bmin[i], u_bmax[i], we)) continue;
+      bestT = t; col = u_bcol[i].rgb; hit = true; mshade = -1.0;
+      self_lit = (u_bcol[i].a < 0.5); face = f;
+      continue;
+    }
+    /* raymarch the dense model grid inside the box (fixed sub-cell step) */
+    vec3 bsz = max(u_bmax[i] - u_bmin[i], vec3(1e-4));
+    ivec3 md0 = u_mdim[mdl];
+    ivec3 md = swp ? md0.zyx : md0;
+    vec3  cellw = bsz / vec3(md);
+    float mn = min(min(cellw.x, cellw.y), cellw.z);
+    float stepT = 0.5 * mn / max(length(rd), 1e-4);
+    float mt = max(t, 0.0) + stepT * 0.5;
+    ivec3 pli = ivec3(-1);
+    for (int k = 0; k < 220; k++) {
+      vec3 wp = ro + rd * mt;
+      vec3 lf = (wp - u_bmin[i]) / bsz;
+      if (lf.x < -0.02 || lf.y < -0.02 || lf.z < -0.02 ||
+          lf.x > 1.02 || lf.y > 1.02 || lf.z > 1.02) break;
+      ivec3 li0 = clamp(ivec3(lf * vec3(md)), ivec3(0), md - 1);
+      ivec3 li = swp ? li0.zyx : li0;
+      vec4 mv = texelFetch(u_mdl, ivec3(li.x, li.y, mdl * 16 + li.z), 0);
+      if (mv.a > 0.5 && tiled) {
+        // the exact entry point on the CELL, so each face shows the whole tile picture (the ship's tile cubes are drawn the same way)
+        vec3 vmin = u_bmin[i] + vec3(li0) * cellw;
+        float tt; int ff;
+        vec3 hp = ro + rd * mt;
+        if (slab(ro, rd, vmin - 0.0004, vmin + cellw + 0.0004, tt, ff)) { tt = max(tt, t); hp = ro + rd * tt; } else { tt = mt; ff = f; }
+        vec3 fr = clamp((hp - vmin) / cellw, 0.0, 0.999);
+        vec2 tuv;
+        if (ff == 2 || ff == 3)      tuv = vec2(fr.x, fr.z);
+        else if (ff == 4 || ff == 5) tuv = vec2(fr.x, 1.0 - fr.y);
+        else                         tuv = vec2(fr.z, 1.0 - fr.y);
+        int tl = (ff == 2 || ff == 3) ? int(mv.r * 255.0 + 0.5) : int(mv.g * 255.0 + 0.5);
+        vec4 px = texelFetch(u_ptex, ivec3(clamp(ivec2(tuv * 24.0), ivec2(0), ivec2(23)), tl), 0);
+        if (tt < bestT) { bestT = tt; col = px.rgb; hit = true; self_lit = (u_bcol[i].a < 0.5); face = ff; mshade = (ff == 3) ? 1.0 : 0.75; }
+        break;
+      }
+      if (mv.a > 0.5) {
+        if (mt < bestT) { bestT = mt; col = mv.rgb; hit = true; self_lit = (u_bcol[i].a < 0.5); face = f; mshade = -1.0;
+          if (!swp && pli.x >= 0) {      // the face of the VOXEL the ray entered, not of the piece's box: top bright, sides dimmer, the two side axes differ, so a lump of voxels reads as a solid
+            ivec3 dd = li0 - pli; ivec3 ad = abs(dd);
+            if (ad.y >= ad.x && ad.y >= ad.z && ad.y > 0) mshade = dd.y < 0 ? 1.0 : 0.5;
+            else if (ad.x >= ad.z && ad.x > 0) mshade = 0.82;
+            else if (ad.z > 0) mshade = 0.66;
+          }
+        }
+        break;
+      }
+      pli = li0;
+      mt += stepT;
+    }
+  }
+
+  float bt; int bf;
+  if (slab(ro, rd, vec3(-1e-3), u_wext + vec3(1e-3), bt, bf)) {
+    float tcur = max(bt, 0.0);
+    vec3  p = ro + rd * (tcur + 1e-4);
+    ivec3 c = clamp(ivec3(floor(p)), ivec3(0), ivec3(u_wext) - 1);
+    ivec3 st = ivec3(sign(rd));
+    vec3  tdelta = abs(1.0 / rd);
+    vec3  tmax;
+    for (int i = 0; i < 3; i++) {
+      float nb = (st[i] > 0) ? float(c[i] + 1) : float(c[i]);
+      tmax[i] = (abs(rd[i]) < 1e-9) ? 1e30 : (nb - ro[i]) / rd[i];
+    }
+    int ax = bf / 2;
+    for (int it = 0; it < 96; it++) {
+      if (u_fog_end > u_fog_start && tcur > u_fog_end) break;
+      if (c.x < 0 || c.y < 0 || c.z < 0 ||
+          c.x >= int(u_wext.x) || c.y >= int(u_wext.y) || c.z >= int(u_wext.z)) break;
+      uint gv = texelFetch(u_grid, ivec3(c.x, c.z, c.y), 0).r;
+      uint gs = gv >> 5;      // D195 cell shape: 0 full cube, 1 slab (low half), 2..5 stair with its high half toward +z +x -z -x
+      uint g = gv & 31u;
+      vec4 L = texelFetch(u_leg, ivec2(int(g), 0), 0);
+      int lay = int(L.a * 255.0 + 0.5) - 1;
+      if (lay >= 0) {
+        bool ghosted = false;
+        /* real per-cell slab test for the true hit face + t (the DDA
+         * step axis is wrong for the first cell - it's the board-bbox
+         * entry face, not this voxel's). Matches the CPU DDA. */
+        float ct; int cf;
+        /* SEAM FIX (2026-11-08): the DDA has just stepped INTO this solid cell, so the ray hits it. The exact slab test can fail by a rounding error exactly on a cell edge or corner (a low camera over a flat floor, columns of different thickness); the old code then fell through to "!ghosted -> break" with NO hit and the pixel showed the SKY: a one-pixel dotted line in the exact sky colour (reproduced offline, bv_gpu_seam_test). Fall back to the DDA's own entry distance and face (stepping +axis enters a cell through its min face 2*ax, stepping -axis through its max face 2*ax+1). */
+        bool slab_ok = false, shaped_pass = false;
+        if (gs != 0u && gs < 6u) {
+          // D195: a shaped cell is up to two boxes (the low half slab, plus the high half of a stair); the nearest hit is the surface, no hit = the ray passes through the empty part and keeps marching
+          vec3 cn = vec3(c); float bt = 1e30; int bfc = -1; float t1; int f1;
+          if (slab(ro, rd, cn, cn + vec3(1.0, 0.5, 1.0), t1, f1) && t1 < bt) { bt = t1; bfc = f1; }
+          if (gs >= 2u) {
+            vec3 un = cn + vec3(0.0, 0.5, 0.0), ux = cn + vec3(1.0);
+            if (gs == 2u) un.z += 0.5; else if (gs == 3u) un.x += 0.5; else if (gs == 4u) ux.z -= 0.5; else ux.x -= 0.5;
+            if (slab(ro, rd, un, ux, t1, f1) && t1 < bt) { bt = t1; bfc = f1; }
+          }
+          if (bfc >= 0) { ct = bt; cf = bfc; slab_ok = true; } else { ct = 1e30; cf = 0; shaped_pass = true; }
+        } else {
+          slab_ok = slab(ro, rd, vec3(c), vec3(c) + 1.0, ct, cf);
+          if (!slab_ok) { ct = tcur; cf = 2 * ax + ((st[ax] < 0) ? 1 : 0); }
+        }
+        if (!shaped_pass && ct < bestT) {
+          float b0 = bestT, m0 = mshade; bool h0 = hit, s0 = self_lit; int f0 = face; vec3 c0 = col;
+          bestT = ct; hit = true; self_lit = false; face = cf; mshade = -1.0;
+          vec3 wp = ro + rd * ct;
+          if (gs == 7u && bounce == 0) { mirror_hit = true; mp = wp; mn = vec3(0.0); mn[cf / 2] = ((cf & 1) == 0) ? -1.0 : 1.0; }   // D198: remember the mirror face point and its normal (a face index even = entered through the min plane)
+          vec3 fr = wp - vec3(c);
+          vec2 uv;
+          if (cf == 2 || cf == 3)      uv = vec2(fr.x, fr.z);
+          else if (cf == 4 || cf == 5) uv = vec2(fr.x, 1.0 - fr.y);
+          else                         uv = vec2(fr.z, 1.0 - fr.y);
+          vec4 bb = u_lbbox[lay];
+          if (bb.z <= bb.x) bb = vec4(0.0, 0.0, 1.0, 1.0);
+          vec2 tuv = bb.xy + clamp(uv, 0.0, 0.999) * (bb.zw - bb.xy);
+          ivec2 ti = clamp(ivec2(tuv * 16.0), ivec2(0), ivec2(15));
+          vec4 tx = texelFetch(u_terr, ivec3(ti, lay), 0);
+          col = (tx.a > 0.04) ? tx.rgb : L.rgb;
+          if (u_maker != 0) {
+            uvec2 sl = texelFetch(u_cells, ivec2(c.x, c.z), 0).rg;
+            /* A cell with both a top tile and a different side tile is furniture:
+               the top face is the picture, the sides are the extruded edge.
+               Walls keep the old split (floor on y=0, wall art above). */
+            uint slot = (c.y <= u_zoff) ? sl.x : sl.y;
+            if (c.y < u_zoff && u_rock > 0 && cf != 3) slot = uint(u_rock);
+            /* Side tile only above the floor. Below it the column is the hung earth, and the rock slot stands. A house wall was painting that column orange (seen 2026-11-11 under the live roof). */
+            if (c.y > u_zoff && sl.x != 0u && sl.y != 0u && sl.x != sl.y) slot = (cf == 3) ? sl.x : sl.y;
+            if (u_under != 0 && c.y < u_zoff - 1) { uint us = texelFetch(u_cells, ivec2(c.x, c.z + int(u_wext.z)), 0).r; if (us != 0u) slot = us; }
+            ivec2 ap = ivec2(int(slot) % u_mk.x, int(slot) / u_mk.x) * u_mk.y + ivec2(clamp(uv, 0.0, 0.999) * float(u_mk.y));
+            vec4 at = texelFetch(u_atlas, ap, 0);
+            if ((slot == 0u || at.a <= 0.5) && c.y > u_zoff) {
+              slot = sl.x;
+              ap = ivec2(int(slot) % u_mk.x, int(slot) / u_mk.x) * u_mk.y + ivec2(clamp(uv, 0.0, 0.999) * float(u_mk.y));
+              at = texelFetch(u_atlas, ap, 0);
+            }
+            col = (slot != 0u && at.a > 0.5) ? at.rgb : vec3(0.10, 0.10, 0.12);
+            if (c.y < u_zoff && u_rock <= 0 && cf != 3) col *= vec3(0.62, 0.50, 0.42);
+          }
+          bool isglass = (gs == 6u);   // D197: shape 6 = a glass window cell, drawn see-through (about 35 percent glass over what lies behind)
+          if ((is_ghost(c) || isglass) && gA < 0.97) {
+            vec3 gc = isglass ? vec3(0.62, 0.80, 0.92) * (cf != 3 ? 0.85 : 1.0) * vec3(u_amb_on != 0 ? u_amb : u_light) : col * (cf != 3 ? 0.75 : 1.0) * vec3(u_amb_on != 0 ? u_amb : u_light);
+            float ga = isglass ? 0.35 : u_cuta;
+            if (gA < 0.001) { gacc = ga * gc; gA = ga; }
+            bestT = b0; hit = h0; self_lit = s0; face = f0; col = c0; mshade = m0; ghosted = true;
+          }
+        }
+        if (!ghosted && !shaped_pass) break;
+      }
+      if (tmax.x < tmax.y) { if (tmax.x < tmax.z) ax = 0; else ax = 2; }
+      else               { if (tmax.y < tmax.z) ax = 1; else ax = 2; }
+      tcur = tmax[ax];
+      c[ax]   += st[ax];
+      tmax[ax] += tdelta[ax];
+    }
+  }
+
+  if (mirror_hit && bounce == 0) {   // D198: restart from the mirror along the reflected ray; the accumulated see-through layers stay, bounce cap 1
+    ro = mp + mn * 1e-3; rd = reflect(rd, mn); mir_tint = 0.9;
+    bestT = 1e30; col = u_sky; hit = false; self_lit = false; face = -1; mshade = -1.0; wT = 1e30; mirror_hit = false;
+    continue;
+  }
+  break;
+  }
+
+  /* SKY LAYERS (D227): march each layer's slab y0..y0+thickness and stop at the first cloud column; the earliest hit wins and a cloud in FRONT of the terrain hit (or with none) is drawn. Zero boxes, zero models. */
+  if (u_cl_n > 0 && u_clear == 0) {
+    float bestC = 1e30, hy1 = 0.0; vec3 colC = vec3(0.0);
+    for (int li = 0; li < 10; li++) {
+      if (li >= u_cl_n) break;
+      vec4 a = u_cl_a[li]; ivec4 b = u_cl_b[li]; float y0 = a.x, y1 = a.x + max(a.y, 1.0);
+      float dy = abs(rd.y) < 1e-5 ? 1e-5 : rd.y; float ta = (y0 - ro.y) / dy, tb = (y1 - ro.y) / dy;
+      float t0 = max(min(ta, tb), 0.0), t1 = max(max(ta, tb), 0.0);
+      if (t1 <= 0.0 || t0 >= 400.0 || t0 >= bestT || t0 >= bestC) continue;
+      t1 = min(t1, min(bestT, 400.0));
+      int n = int(clamp(ceil((t1 - t0) / 0.45), 1.0, 48.0)); float dt = (t1 - t0) / float(n);
+      for (int s = 0; s < 48; s++) {
+        if (s >= n) break;
+        float t = t0 + (float(s) + 0.5) * dt; vec3 p = ro + rd * t; int cx = int(floor(p.x)), cz = int(floor(p.z));
+        float hg = cl_hgt(li, cx, cz);
+        if (hg > 0.0 && p.y - y0 < hg) {
+          float v = 0.93 + 0.07 * float(cloud_hash(cx, cz, b.z + 3) % 100u) / 99.0;   // each cell a little different (stays above the probes' white bar)
+          float rel = clamp((p.y - y0) / hg, 0.0, 1.0);                                // low in the column = a little darker
+          float shade = (rd.y < 0.0) ? mix(0.92, 1.0, rel) : 0.80;                    // from above the lit top; from below the shaded underside
+          float rim = 1.0; float fx = fract(p.x), fz = fract(p.z);
+          if ((cl_hgt(li, cx + 1, cz) < 0.5 && fx > 0.75) || (cl_hgt(li, cx - 1, cz) < 0.5 && fx < 0.25) || (cl_hgt(li, cx, cz + 1) < 0.5 && fz > 0.75) || (cl_hgt(li, cx, cz - 1) < 0.5 && fz < 0.25)) rim = 0.90;
+          bestC = t; hy1 = y1; colC = cl_colour(b.w) * shade * v * rim; break;
+        }
+      }
+    }
+    if (bestC < bestT) {
+      /* CLOUD FADE (D229, 2026-12-08, owner: a shippable fix, an intuitive effect): a cloud is SOLID seen from below (the sky ceiling), a translucent VEIL seen from above (you see the ground through it, like looking down on a cloud sea), and it DISSOLVES as it gets near the camera (no white wall when you fly into it). One blend, no camera rule, no per-page setting. */
+      float cl_above = (ro.y > hy1) ? 1.0 : 0.0;
+      float cl_alpha = mix(1.0, 0.38, cl_above) * smoothstep(1.5, 9.0, bestC);
+      if (cl_alpha > 0.985) { col = colC; bestT = max(bestC, 0.001); hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30; }
+      else if (cl_alpha > 0.004) { col = mix(hit ? col : u_sky, colC, cl_alpha); if (!hit) { hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30; bestT = max(bestC, 0.001); } }
+    }
+  }
+  /* Missed rays show the whole parallax picture. A screen-pixel
+   * fetch only ever showed two rows, which wrapped as stripes.
+   * u and v come from the ray that was already cast. This does not
+   * write the camera. */
+  if (!hit && u_para_on != 0 && u_clear == 0) {
+    vec2 sz = max(u_para_size, vec2(1.0));
+    float u = atan(rd.x, rd.z) / 6.2831853 + 0.5;
+    float v = clamp(0.5 - rd.y * 0.5, 0.0, 0.999);
+    if (u_para_loop.x < 0.5) u = clamp(u, 0.0, 0.999);
+    else u = fract(u);
+    ivec2 p = ivec2(clamp(vec2(u, v) * sz, vec2(0.0), sz - 1.0));
+    col = texelFetch(u_para, p, 0).rgb;
+  }
+  if (hit && !self_lit) {
+    if (mshade > 0.0) col *= mshade; else if (face != 3) col *= 0.75;
+    vec3 L = vec3(u_amb_on != 0 ? u_amb : u_light);
+    if (u_nl > 0) {
+      vec3 hp = ro + rd * bestT;
+      for (int i = 0; i < u_nl; i++) { float f = clamp(1.0 - distance(hp, u_lpos[i].xyz) / max(u_lpos[i].w, 1e-3), 0.0, 1.0); L += u_lcol[i].rgb * (u_lcol[i].a * f * f); }
+    }
+    col *= L;
+  }
+  if (mir_tint < 1.0) col *= mir_tint;   // D198: a mirror reflects a little less than it receives
+  if (wT < bestT && gA < 0.001) { const float WATER_A = 0.6; gacc = WATER_A * wC * vec3(u_amb_on != 0 ? u_amb : u_light); gA = WATER_A; }   // D196 looks-only constant: poured water shows 60 percent water over what lies behind it
+  if (gA > 0.0) col = gacc + (1.0 - gA) * col;
+  float fa = (!hit && u_clear != 0) ? 0.0 : 1.0;
+  if (gA > 0.0) fa = max(fa, gA);
+  if (hit && u_fog_end > u_fog_start) {
+    float f = smoothstep(u_fog_start, u_fog_end, bestT);
+    if (u_clear != 0) fa = 1.0 - f;
+    else col = mix(col, u_sky, f);
+  }
+  o_col = vec4(clamp(col, 0.0, 1.0), fa);
+}
