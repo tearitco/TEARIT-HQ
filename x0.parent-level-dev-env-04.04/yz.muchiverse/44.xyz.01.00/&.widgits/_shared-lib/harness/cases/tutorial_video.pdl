@@ -15,7 +15,7 @@ COPYDIR | @.apps/pre-design | h/@.apps/pre-design
 CASE | the-real-data-passes
 RUN | $T/tvo.+x | $T/h | check | pre-design
 EXPECT_EXIT | 0 | the-shipped-recipe-is-valid
-EXPECT_OUT_IS | ok videos=11 series=5 steps=71 | HAND-11-videos-5-series-71-steps-t3_see-5-plus-clouds-8-plus-six-gym-lessons-of-6-plus-the-three-survival-lessons-10-6-6
+EXPECT_OUT_IS | ok videos=12 series=5 steps=85 | HAND-12-videos-5-series-85-steps-the-71-before-plus-the-goalposts-deck-of-14-steps
 RUN | grep | -c | ^STEP | $T/h/@.apps/pre-design/tutorials/t3_see.pdl
 EXPECT_OUT_IS | 5 | CONTROL-the-lesson-really-has-5-STEP-rows
 RUN | grep | -c | ^LINE | $T/h/@.apps/pre-design/tutorials/t3_see.lines.pdl
