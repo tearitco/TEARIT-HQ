@@ -2270,7 +2270,12 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
     }
     if (stat(raw, &st) != 0 || st.st_size < 32) return 0;
     char cmd[PATH_BUF * 2];
-    snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s'", g_media_op_path, raw, out_dir);
+    /* the chrome page screenshot (browser-render) gets a hi-res sprite: it is the
+     * main page view, and at the default 64 it is upscaled blur in a ~215px tile */
+    if (strstr(abs_url, "nb_chrome_shot.png"))
+        snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s' 256", g_media_op_path, raw, out_dir);
+    else
+        snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s'", g_media_op_path, raw, out_dir);
     if (system(cmd) != 0) return 0;
     char csv[PATH_BUF];
     snprintf(csv, sizeof(csv), "%s/sprite.csv", out_dir);
@@ -8306,7 +8311,7 @@ int main(int argc, char **argv) {
                                         struct stat sst;
                                         char cmd[8192];
                                         if (stat(sprite, &sst) == 0 && S_ISDIR(sst.st_mode) && g_media_op_path[0]) {
-                                            snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s' >/dev/null 2>&1", g_media_op_path, shot, sprite);
+                                            snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s' 256 >/dev/null 2>&1", g_media_op_path, shot, sprite);
                                             (void)system(cmd);
                                         } else {
                                             FILE *in = fopen(shot, "rb");
