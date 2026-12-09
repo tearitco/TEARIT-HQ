@@ -202,7 +202,7 @@ int main(int argc, char **argv) {
         if (!rec[0]) { snprintf(out, sizeof out, "no recipe makes %s: pick the item to craft in the hotbar", item[0] ? item : "nothing"); code = 16; }
         else { char *av[] = { vop, "craft", data, led, (char *)actor, rec, NULL }; code = run(av, out, sizeof out); } }
     else { char *av[] = { vop, "seat", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }
-    if (code == 0 && access(pop, X_OK) == 0) { char o2[300]; char *av[] = { pop, "project", seed, desk, led, pose, hm, "--sky-layers", vop, data, "--gym", gymop, gymrules, gymled, "--animals", anop, andata, anled, NULL }; if (run(av, o2, sizeof o2)) { snprintf(out, sizeof out, "projection failed: %s", o2); code = 5; } }
+    if (code == 0 && access(pop, X_OK) == 0) { char o2[300]; char *av[] = { pop, "project", seed, desk, led, pose, hm, "--sky-layers", vop, data, "--gym", gymop, gymrules, gymled, "--animals", anop, andata, anled, "--lights", vop, data, led, NULL }; if (run(av, o2, sizeof o2)) { snprintf(out, sizeof out, "projection failed: %s", o2); code = 5; } }
     if (code == 0) {   /* D237: the 3D sun and moon follow the game's day (the vox clock that sleep already reads); a projection, a failure here never fails the verb. RMMC_PCHQ points a harness at a scratch root */
         char sr[PATH_MAX + 64], sp[PATH_MAX + 64], so[300]; const char *ev = getenv("RMMC_PCHQ"); if (ev && *ev) snprintf(sr, sizeof sr, "%s", ev); else snprintf(sr, sizeof sr, "%s/@.apps/rpg-edit-hq/rpg-edit-hq-pchq", house);
         snprintf(sp, sizeof sp, "%s/ops/+x/rmmc_sun_op.+x", book); char *sv[] = { (char *)vop, "status", (char *)data, led, NULL };

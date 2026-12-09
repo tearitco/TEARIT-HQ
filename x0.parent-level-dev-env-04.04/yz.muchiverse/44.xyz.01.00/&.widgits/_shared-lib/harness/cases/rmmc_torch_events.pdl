@@ -1,0 +1,38 @@
+# rmmc_torch_events (2026-12-09, D239): the projection draws one warm torch event row per PLACED light source, in the order `vox_op lights` prints them, and drops the row when the source is mined. HAND numbers: blocks.pdl gives torch light 14; asa at 141,6,100 with torches placed at 142,6,99 and 143,6,99 makes the helper print `142 6 99 14` then `143 6 99 14`, so the desk events are `142 99 255 200 100 torch:14:6 0 0 0` then `143 99 255 200 100 torch:14:6 0 0 0` (desk row = vox z, level/y in the name, warm r g b = 255 200 100). A fresh ledger has no torch: row; hand mining the first torch (hardness 1, hand power 1, one swing) leaves exactly the 143 row.
+RESULTS | ../results/rmmc_torch_events.txt
+
+CASE | projected-torches-follow-the-lights-list
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | RMMC_ANIMAL_LEDGER | $T/animal_ledger.txt
+ENV | GAME_ARG | 141 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_EXIT | 0 | asa-spawned-through-the-animal-style-event-page
+EXPECT_HAS | led.txt | MOVE \p asa \p 141 \p 6 \p 100 | HAND-asa-stands-at-141-6-100
+EXPECT_LACKS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | torch: | HAND-1-a-fresh-ledger-has-no-torch-row-(NEGATIVE-control)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch | 2 | test
+EXPECT_EXIT | 0 | the-two-torches-are-in-the-bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch | 142 | 6 | 99
+EXPECT_OUT_IS | placed | 2-the-first-torch-was-placed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch | 143 | 6 | 99
+EXPECT_OUT_IS | placed | 3-the-second-torch-was-placed
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap | --sky-layers | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox | --lights | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_EXIT | 0 | the-projection-with---lights-runs
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 142 99 255 200 100 torch:14:6 0 0 0 | HAND-4a-the-first-torch-is-drawn-at-x142-row99
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 143 99 255 200 100 torch:14:6 0 0 0 | HAND-4b-the-second-torch-is-drawn-at-x143-row99
+RUN | sh | -c | grep torch: $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt \p head -1
+EXPECT_OUT_IS | 142 99 255 200 100 torch:14:6 0 0 0 | HAND-4c-the-x142-row-is-first-(helper-order)
+RUN | sh | -c | grep torch: $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 2 | HAND-4d-exactly-two-torch-rows
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | hand | 142 | 6 | 99
+EXPECT_OUT | broken | 5-the-first-torch-broke-in-one-hand-swing
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap | --sky-layers | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox | --lights | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_EXIT | 0 | the-re-projection-with---lights-runs
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 143 99 255 200 100 torch:14:6 0 0 0 | HAND-6a-the-surviving-source-is-still-drawn
+EXPECT_LACKS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 142 99 255 200 100 torch:14:6 0 0 0 | NEGATIVE-6b-the-mined-source-is-gone-from-the-picture
+RUN | sh | -c | grep torch: $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 1 | HAND-6c-only-one-torch-row-remains
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap | --lights | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox
+EXPECT_EXIT | 2 | NEGATIVE-7-an-incomplete---lights-option-is-refused
