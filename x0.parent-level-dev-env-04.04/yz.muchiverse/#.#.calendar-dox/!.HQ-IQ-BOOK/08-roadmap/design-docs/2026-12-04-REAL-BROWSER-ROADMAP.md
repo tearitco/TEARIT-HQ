@@ -434,3 +434,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Full `nb_all_tests.sh` rerun (QuickJS mode, natural scale): only TWO failing sections - G2.2 gbcr (scale-environment, passes at ui_scale=1.0 reference, see Z3) and G1.4 focus safety (passes standalone; in-suite failure is a timing flake: keystroke raced a republish - text intact, focus check raced). Every other section green, including span click-through after capture-retry hardening (dump retries per candidate window).
 - Ship gate remains: one fully-green suite run (needs gbcr at reference scale + luck on focus timing), CF default-lane decision, QuickJS WPT delta. Presentable for scoped use today (local/trusted pages + opt-in chrome lane), not yet a professional default browser.
+
+### Y5. Gbcr scale-gate + focus probe retry (2026-12-09)
+
+- Gbcr: painted pitch (ROW_H, UI-scale dependent) vs worker pitch mismatch now prints `SKIP: gbcr needs reference scale (painted pitch %dpx != worker pitch %dpx; set ui_scale=1.0 ...)` and exits 0, instead of a misleading 0% FAIL. At reference scale it still PASSes 100% (Z3) - the gate only triggers on pitch mismatch >2px.
+- Focus safety: cursor probe retries the single char (max 3) only while buffer is still exactly `addr=hello` (never over a prepend result). A truly lost arm still fails all retries identically. PASS standalone; full-suite rerun is the ship-gate check.

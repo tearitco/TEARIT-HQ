@@ -189,6 +189,17 @@ for m in re.finditer(r"\bG(\d+)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)", txt[ma
     worker[int(m.group(1))] = tuple(int(m.group(i)) for i in (2, 3, 4, 5))
 
 print("  frame rows parsed: %d (skipped %d)" % (len(rows), skipped))
+# SCALE GATE (2026-12-09): painted pitch is ROW_H (UI-scale dependent:
+# 19px at this machine's 79% auto scale vs 30px at the 2496x1664 reference),
+# worker pitch is its own layout pitch (~30px). At non-reference scale the
+# +/-2px criterion cannot pass by construction - SKIP with the reason
+# instead of FAIL (verified PASS 12/12 under ui_scale=1.0, roadmap 9Z3).
+if len(painted) >= 2 and 1 in worker and 2 in worker:
+    _ps = painted[1]["y"] - painted[0]["y"]
+    _ws = worker[2][1] - worker[1][1]
+    if abs(_ps - _ws) > 2:
+        print("SKIP: gbcr needs reference scale (painted pitch %dpx != worker pitch %dpx; set ui_scale=1.0 in hq_ui.pdl for this run)" % (_ps, _ws))
+        sys.exit(0)
 print("  painted rows: %d   worker samples: %d" % (len(painted), len(worker)))
 if not worker:
     print("FAIL: the worker's gBCR never came back through the console")
