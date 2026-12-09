@@ -350,7 +350,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 ### X. WPT on QuickJS diagnosed: testharness.js itself does not run (2026-12-09)
 
 - Tried the vendored ChildNode-before test through the default QuickJS path (live house manager): page renders TITLE + testharness "Running, 0 complete, 1 remain" and stalls. Worker log: slices 0 (testharness.js, 198KB) and 1 (testharnessreport.js) execute, then the test script slice fails with `TypeError: not a function` (a testharness global such as `test` never got exposed - slice 0 likely dies partway through setup on a missing API).
-- Conclusion: WPT-on-QuickJS is a deep engine-compat workstream (testharness.js is 198KB of modern JS), not a slice. The chrome-worker WPT case (9W) remains the yardstick baseline; QuickJS WPT delta is parked until someone scopes slice-by-slice testharness bring-up. Scratch-house variant also fails earlier (script src resolution), same conclusion.
+- Conclusion at the time: WPT-on-QuickJS is a deep engine-compat workstream (testharness.js is 198KB of modern JS), not a slice. The chrome-worker WPT case (9W) remains the yardstick baseline; QuickJS WPT delta is parked until someone scopes slice-by-slice testharness bring-up. Scratch-house variant also fails earlier (script src resolution), same conclusion.
+
+**Update 2026-12-09 (same day, later): SLICE 1 DONE - the blocker was one stub.** Stack trace from a minimal `test()` probe pinpointed testharness cleanup calling `AbortController.abort()`. Our prelude stub was an empty constructor (no `abort`, no `signal`). Implemented a functional AbortController in nb_host.h prelude (signal{aborted,reason,onabort,add/removeEventListener,throwIfAborted} + abort(reason) with DOMException fallback). After rebuild: ChildNode-before runs FULLY in the QuickJS worker - summary renders "Found 45 tests / 45 Pass", Harness status OK. Remaining issue: worker spins at ~95% CPU afterwards (suspected unclamped nested setTimeout(0) chains in testharness's async runner; browsers clamp nested timers to >=4ms - implement timer clamping as the next slice). Also fixed en route: orphan free-list shared next_sibling linkage could cycle and spin the worker (separate orphan_next field now).
 
 ### W addendum (2026-12-09): corpus grows to 4 tests / 196 subtests
 
@@ -444,3 +446,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - `nb_all_tests.sh` exit 0, "ALL TESTS PASS" (QuickJS mode, natural scale; gbcr via its documented scale SKIP, opt-in sections skipped without env flags). First fully-green run after the 9Y triage fixes.
 - Ship-gate status: (1) one green suite run - DONE (with gbcr scale caveat above); (2) CF default-lane decision - OPEN, owner's call (chrome lane works opt-in; QuickJS fails CF-managed sites); (3) QuickJS WPT delta - PARKED (testharness.js engine compat workstream). Presentable for scoped use now; professional-default ship still needs (2) decided and ideally (3) scoped.
+
+### X2. QuickJS WPT slice 1: functional AbortController (2026-12-09)
+
+- Root cause of every testharness `TypeError: not a function`: prelude `AbortController` was an empty stub (no abort/signal); testharness cleanup calls `abort()` per test. Stack-traced via a minimal `test()` probe (testharness.js:3246 clause).
+- Fix: functional AbortController in nb_host.h prelude. Result: ChildNode-before runs 45/45 PASS in the QuickJS worker (summary in page.state).
+- Also fixed: orphan free-list shared `next_sibling` with the tree (could cycle and spin the worker at 97% CPU in orphan walks) - separate `orphan_next` linkage.
+- Open: worker spins ~95% CPU after the test completes (suspected unclamped nested setTimeout(0) chains; spec clamps nested timers). Kill signal for manual runs until fixed; WPT-on-QuickJS pal case waits for the timer-clamp slice.

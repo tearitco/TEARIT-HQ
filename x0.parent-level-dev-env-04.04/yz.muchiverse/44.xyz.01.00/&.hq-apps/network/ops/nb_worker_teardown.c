@@ -3,7 +3,7 @@ static void dom_teardown(void) {
     /* free detached createElement() nodes, then the main tree */
     while (g_orphans) {
         NbNode *o = g_orphans;
-        g_orphans = o->next_sibling;
+        g_orphans = o->orphan_next;
         o->next_sibling = NULL;
         nb_node_free(o);
     }

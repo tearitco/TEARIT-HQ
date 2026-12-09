@@ -49,17 +49,17 @@ static void clear_children(NbNode *n) {
     }
 }
 static void orphan_add(NbNode *n) {
-    for (NbNode *o = g_orphans; o; o = o->next_sibling) { if (o == n) return; }
-    n->next_sibling = (NbNode *)g_orphans;
+    for (NbNode *o = g_orphans; o; o = o->orphan_next) { if (o == n) return; }
+    n->orphan_next = (NbNode *)g_orphans;
     g_orphans = n;
 }
 static void orphan_remove(NbNode *n) {
     NbNode *prev = NULL;
-    for (NbNode *o = g_orphans; o; o = o->next_sibling) {
+    for (NbNode *o = g_orphans; o; o = o->orphan_next) {
         if (o == n) {
-            if (prev) prev->next_sibling = o->next_sibling;
-            else g_orphans = o->next_sibling;
-            o->next_sibling = NULL;
+            if (prev) prev->orphan_next = o->orphan_next;
+            else g_orphans = o->orphan_next;
+            o->orphan_next = NULL;
             return;
         }
         prev = o;
