@@ -1,0 +1,18 @@
+# pickup_lock (2026-12-09): the hangar pickups stay put. HAND: red key at (9,64), clip ammo at (8,64), suit armor at (7,64), stim hp at (10,64); a clip at x=1 exits 3, no arguments exits 2, a file of only a comment exits 2. This does not give the player an item.
+RESULTS | ../results/pickup_lock.txt
+
+CASE | the-hangar-pickups-stay-put
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/pickup_lock_op | $HOUSE/@.apps/doom/ops/pickup_lock_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/pickup_lock_op | $HOUSE/@.apps/doom/hangar/rules.pdl
+EXPECT_EXIT | 0 | the-pickups-match
+EXPECT_OUT_IS | key=9,64,key clip=8,64,ammo suit=7,64,armor stim=10,64,hp | HAND-the-pickups
+WRITE | bad.pdl | PICKUP \p red \p 9 \p 64 \p key \p 0\nPICKUP \p clip \p 1 \p 64 \p ammo \p 10\nPICKUP \p suit \p 7 \p 64 \p armor \p 20\nPICKUP \p stim \p 10 \p 64 \p hp \p 10\n
+RUN | $T/pickup_lock_op | $T/bad.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-moved-clip-is-refused
+WRITE | only_comment.pdl | # comment\n
+RUN | $T/pickup_lock_op | $T/only_comment.pdl
+EXPECT_EXIT | 2 | NEGATIVE-a-file-with-no-pickup-rows-is-refused
+RUN | $T/pickup_lock_op
+EXPECT_EXIT | 2 | NEGATIVE-no-arguments
