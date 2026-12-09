@@ -1,6 +1,6 @@
 # animals.pdl (D233, 2026-12-08): the passive animals of the survival loop, DATA read by ops/animal_op.c. Every number here is a GAME CONVENTION (Minecraft-like, scaled to manual turns), not measured.
-# KIND | name | hp | drop item | drop count | wander_pct (chance per turn to step one cell) | radius (cells from the spawn it may stray)
-KIND | chicken | 4 | chicken | 1 | 50 | 3
-KIND | sheep | 8 | mutton | 2 | 30 | 3
+# KIND | name | hp | drop item | drop count | wander_pct (chance per turn to step one cell) | radius (cells from the spawn it may stray) | second drop item (- = none) | its count
+KIND | chicken | 4 | chicken | 1 | 50 | 3 | - | 0
+KIND | sheep | 8 | mutton | 2 | 30 | 3 | wool | 1
 # RULE | name | value
 RULE | hit_dmg | 2

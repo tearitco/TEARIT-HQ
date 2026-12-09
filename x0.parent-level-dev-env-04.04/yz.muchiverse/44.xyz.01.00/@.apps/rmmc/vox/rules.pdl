@@ -55,6 +55,8 @@ RECIPE | table | craft_table | 1 | planks | 4 | - | 0 | -
 RECIPE | pickaxe | pick | 1 | planks | 3 | - | 0 | craft_table
 RECIPE | axe | axe | 1 | planks | 3 | - | 0 | craft_table
 RECIPE | shovel | shovel | 1 | planks | 2 | - | 0 | craft_table
+# the BED (2026-12-08, D233, owner: the survival loop needs a bed): 3 wool + 3 planks at a craft_table, as in Minecraft; a sheep drops 1 wool, so a bed costs three sheep. `sleep` looks for a block of kind bed within sleep_bed_reach.
+RECIPE | bed | bed | 1 | wool | 3 | planks | 3 | craft_table
 # guns (D158, owner 2026-11-27: "give one of their tools to be guns .22, auto/bazooka"): a held item that has a GUN row is FIRED by the use key (b) instead of swung. The ammo is a bag item taken by the SHOT row.
 # GUN | name | ammo item | effect (dmg ignite water) | dmg per round | range (cells) | rounds per pull (ammo used) | blast radius | dmg lost per cell of distance | max hardness it can chip | turns per shot | deposit kind (- none)
 GUN | pistol22 | bullets   | dmg    | 1 | 24 | 1 | 0 | 0 | 2 | 1 | -

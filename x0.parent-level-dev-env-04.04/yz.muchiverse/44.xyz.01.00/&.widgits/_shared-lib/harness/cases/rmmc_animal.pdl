@@ -39,3 +39,4 @@ RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmm
 RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
 EXPECT_HAS | animal_ledger.txt | ANIMAL \p 8 \p hit \p sheep2 | HAND-sheep-hp-8-needs-four-hits-of-2-rows-5-to-8
 EXPECT_HAS | led.txt | GIVE \p asa \p mutton \p 2 | the-mutton-is-a-GIVE-row
+EXPECT_HAS | led.txt | GIVE \p asa \p wool \p 1 | the-wool-is-a-GIVE-row-too-(a-bed-needs-3)

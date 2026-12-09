@@ -33,7 +33,7 @@ EXPECT_OUT_IS | dead drop=chicken n=1 | HAND-the-chicken-dies-and-drops-1-chicke
 RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | hit | hen1 | 150 | 101 | 0 | 2
 EXPECT_EXIT | 14 | a-dead-animal-cannot-be-hit
 RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | hit | sh1 | 152 | 100 | 0 | 8
-EXPECT_OUT_IS | dead drop=mutton n=2 | HAND-sheep-hp-8-one-strong-hit-drops-2-mutton
+EXPECT_OUT_IS | dead drop=mutton n=2 drop2=wool n2=1 | HAND-sheep-hp-8-one-strong-hit-drops-2-mutton-and-1-wool
 RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | state | 0
 EXPECT_OUT | alive=0 | the-state-lists-the-dead
 RUN | sed | -i | s/chicken \p 150/chicken \p 151/ | $T/l.txt
