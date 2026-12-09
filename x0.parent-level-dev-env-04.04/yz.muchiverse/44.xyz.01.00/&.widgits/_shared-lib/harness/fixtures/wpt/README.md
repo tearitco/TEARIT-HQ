@@ -11,6 +11,10 @@ Tests (testharness-based only; reftests are a later slice):
 - dom/nodes/ChildNode-after.html — 45 tests, all pass in Chrome (measured 2026-12-09)
 - css/css-flexbox/align-content-horiz-001a.html — 72 tests, all pass in Chrome (measured)
 - css/mediaqueries/match-media-parsing.html — 34 tests, all pass in Chrome (measured 2026-12-09)
+- css/css-grid/computed-grid-column.html — 1 test, pass in Chrome (measured 2026-12-09)
+- css/css-grid/parsing/grid-area-computed.html — 35 tests, all pass in Chrome (measured 2026-12-09; srcs rewritten to ../../../resources/ and ../../support/)
+- css/css-grid/parsing/grid-auto-flow-computed.html — 7 tests, all pass in Chrome (measured 2026-12-09; same rewrites)
+- css/support/computed-testcommon.js — shared support lib for the computed-style tests (unmodified)
 
 Reftests (unmodified, self-contained; run via cases/nb_wpt_reftest.pdl,
 chrome SHOT + img_op diff, threshold 0):

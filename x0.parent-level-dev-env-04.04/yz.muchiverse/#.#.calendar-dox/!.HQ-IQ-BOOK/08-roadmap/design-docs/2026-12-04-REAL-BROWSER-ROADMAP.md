@@ -362,3 +362,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored two reftest pairs (unmodified upstream bytes): flexbox align-content-001 + ref, mediaqueries aspect-ratio-001 + shared green-square ref.
 - New pal case `nb_wpt_reftest`: SHOT test and ref via chrome worker, `img_op diff` at 800x600, threshold exactly 0. **VERDICT PASS 6/6** (pairs byte-identical).
 - Lesson recorded: a provenance comment prepended before the DOCTYPE threw the XHTML-strict flex test into quirks mode (16969px diff in pal run, 0 with pristine bytes). Vendored reftests stay byte-pristine; provenance lives in fixtures/wpt/README.md only.
+
+### W addendum 3 (2026-12-09): css-grid area added
+
+- Vendored grid tests (all passing in Chrome probes first): computed-grid-column (1), parsing/grid-area-computed (35), parsing/grid-auto-flow-computed (7), plus shared `css/support/computed-testcommon.js` (unmodified; test srcs rewritten relative).
+- `nb_wpt` now 7 CASEs: **VERDICT PASS 21/21** (239 subtests: dom 90, flexbox 72, mediaqueries 34, grid 43).
