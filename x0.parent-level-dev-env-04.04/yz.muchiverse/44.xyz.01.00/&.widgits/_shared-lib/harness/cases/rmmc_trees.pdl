@@ -41,3 +41,18 @@ EXPECT_NOFILE | missing.gen.pdl | NEGATIVE-no-output-when-an-input-is-missing
 RUN | $T/op | gen | $HOUSE/@.apps/rmmc/biomes.pdl | $HOUSE/@.apps/rmmc/vox/terrain.heightmap | $T/nodir/trees.gen.pdl
 EXPECT_EXIT | 6 | NEGATIVE-an-output-folder-that-does-not-exist-is-refused
 EXPECT_NOFILE | nodir/trees.gen.pdl | NEGATIVE-nothing-is-written-in-a-missing-folder
+
+CASE | the-game-world-loads-the-trunks-as-wood
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/op | $HOUSE/@.apps/rmmc/ops/rmmc_tree_op.c | -lm
+RUN | $T/op | gen | $HOUSE/@.apps/rmmc/biomes.pdl | $HOUSE/@.apps/rmmc/vox/terrain.heightmap | $T/h/@.apps/rmmc/vox/trees.gen.pdl
+EXPECT_EXIT | 0 | the-trunk-rows-are-beside-the-world-data
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 100 | 8 | 100
+EXPECT_OUT_IS | wood_side | HAND-tree_a-trunk-y6-to-11-so-y8-is-wood
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 100 | 12 | 100
+EXPECT_OUT_IS | air | NEGATIVE-above-the-trunk-top-is-air
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 100 | 5 | 100
+EXPECT_OUT_IS | grass_top | NEGATIVE-the-ground-under-the-trunk-is-still-grass
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 112 | 8 | 92
+EXPECT_OUT_IS | air | NEGATIVE-the-tree-with-no-ground-got-no-trunk

@@ -121,7 +121,7 @@ typedef struct { char model[NM], id[NM], key[NM]; char side; } Doord; static Doo
 static char OBUF[OBZ]; static int g_ofl;   /* the one output buffer every verb builds its rows in; a verb that would overflow it refuses (21) and writes nothing */
 static Rule DL[MAXD]; static int ndl; static Box BX[MAXX]; static int nx;
 /* BUILDING layer (D179/D180, 2026-11-29): the generated boxes of <data>/building.gen.pdl (bld_op gen), later rows win, air carves; checked by kind_at BEFORE the heightmap so a stair under a floor is seen. Empty when the file is absent: every old behaviour is byte-identical. */
-#define MAXBB 256
+#define MAXBB 512
 static Box BB[MAXBB]; static int nbb;
 static int bb_covers(int x, int z) { for (int i = 0; i < nbb; i++) if (x >= BB[i].x1 && x <= BB[i].x2 && z >= BB[i].z1 && z <= BB[i].z2) return 1; return 0; }
 /* BUILDING DOORS (D181): the DOOR|x|y|z cells of building.gen.pdl. Closed = the BUILD box kind (door_closed); OPEN is a LEDGER fact (BDOOR rows) folded into W.bdo and read by kind_at as air. */
@@ -220,11 +220,12 @@ static int load_data(const char *dir) {
         if (n >= 8 && !strcmp(f[0], "TERRAIN") && nx < MAXX) { Box *b = &BX[nx++]; b->x1 = atoi(f[1]); b->y1 = atoi(f[2]); b->z1 = atoi(f[3]);
             b->x2 = atoi(f[4]); b->y2 = atoi(f[5]); b->z2 = atoi(f[6]); snprintf(b->kind, NM, "%s", f[7]); } }
     fclose(fp);
-    snprintf(p, sizeof p, "%s/building.gen.pdl", dir);   /* OPTIONAL building layer: BUILD|x1|y1|z1|x2|y2|z2|kind rows, a projection of building.pdl and the seed */
-    if ((fp = fopen(p, "r"))) { while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
-        if (n == 4 && !strcmp(f[0], "DOOR") && nbd < MAXBD) { BD[nbd][0] = atoi(f[1]); BD[nbd][1] = atoi(f[2]); BD[nbd][2] = atoi(f[3]); nbd++; }
-        if (n >= 8 && !strcmp(f[0], "BUILD") && nbb < MAXBB) { Box *b = &BB[nbb++]; b->x1 = atoi(f[1]); b->y1 = atoi(f[2]); b->z1 = atoi(f[3]); b->x2 = atoi(f[4]); b->y2 = atoi(f[5]); b->z2 = atoi(f[6]); snprintf(b->kind, NM, "%s", f[7]); } }
-        fclose(fp); }
+    for (int bf = 0; bf < 2; bf++) {   /* D238: trees.gen.pdl from the same folder: extra BUILD boxes appended after the building boxes */
+        snprintf(p, sizeof p, "%s/%s", dir, bf ? "trees.gen.pdl" : "building.gen.pdl");   /* OPTIONAL building layer: BUILD|x1|y1|z1|x2|y2|z2|kind rows, a projection of building.pdl and the seed */
+        if ((fp = fopen(p, "r"))) { while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
+            if (n == 4 && !strcmp(f[0], "DOOR") && nbd < MAXBD) { BD[nbd][0] = atoi(f[1]); BD[nbd][1] = atoi(f[2]); BD[nbd][2] = atoi(f[3]); nbd++; }
+            if (n >= 8 && !strcmp(f[0], "BUILD") && nbb < MAXBB) { Box *b = &BB[nbb++]; b->x1 = atoi(f[1]); b->y1 = atoi(f[2]); b->z1 = atoi(f[3]); b->x2 = atoi(f[4]); b->y2 = atoi(f[5]); b->z2 = atoi(f[6]); snprintf(b->kind, NM, "%s", f[7]); } }
+            fclose(fp); } }
     snprintf(p, sizeof p, "%s/terrain.heightmap", dir);   /* OPTIONAL second terrain source (2026-11-25, D137): a generated CONFIG, columns of a whole island */
     if ((fp = fopen(p, "r"))) { int rc = load_heightmap(fp); fclose(fp); if (rc) return -2; }
     return 0;

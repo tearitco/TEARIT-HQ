@@ -2,6 +2,9 @@
 
 Why this file exists. The owner says your notes are dense and burn tokens, and you must LEARN this habit. So this file is slow and simple on purpose. Read it once, then do the steps in order. Do not skip a step. Do not be clever.
 
+## FIRST CHECK (the rule only applies if the files exist)
+Run: `ls .claude/skills/cline-free-worker/SKILL.md .claude/skills/cline-free-worker/TASK-TEMPLATE.md`. If both are listed, do the steps below. If one is missing, STOP, do not guess the steps, and tell the owner the skill folder is missing.
+
 ## The one idea
 Some jobs are small and checkable (a C program, a test file, a data file, a doc). A FREE helper can write them for $0. You do not write them. You tell the helper exactly what to do, then you CHECK the result with a script. This saves your tokens.
 

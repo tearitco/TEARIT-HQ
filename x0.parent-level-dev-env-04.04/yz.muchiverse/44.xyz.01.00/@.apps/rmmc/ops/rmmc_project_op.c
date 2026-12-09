@@ -131,7 +131,7 @@ static void paint_kind(int x, int y, int z, const char *kind) {   /* the kind th
  * the island atlas does not have (slot must be inside the atlas rows the seed already has). Written, all PROJECTIONS (never read back): voxedit.txt rows for the solid cells above the ground (the cell's tile slot), a slot-0 row for an air cell
  * that cuts into the ground, the tiles in <out>/cells.rgba, SLOT rows in <out>/legend.txt, atlas_tiles in <out>/cells.txt. The ENGINE draws a voxedit cell with its COLUMN's tiles (D158 note), so the column token `floor,wall,depth` of every column
  * the building stands in is set: floor = the slot of its TOP building cell (roof, stair), wall = its most frequent slot (ties: the lower slot). A per-cell tile (a glass pane in a brick wall) needs an engine change: NOT done. */
-#define MAXBB 256
+#define MAXBB 512
 #define MAXBT 16
 static struct { char kind[NM]; int slot, r, g, b, a; char file[NM]; } BT[MAXBT]; static int nbt;   /* file = TILE|kind|slot|file:name.rgba: a raw tile_px x tile_px RGBA texture beside building_tiles.pdl is copied into the slot instead of a flat colour (D193) */
 static unsigned char *atlas_out; static size_t atlas_out_n; static char *legend_out; static size_t legend_out_n;
@@ -203,13 +203,18 @@ static int bt_slot(const char *kind) { for (int i = 0; i < nbt; i++) if (!strcmp
 static int apply_building(const char *vdir, const char *seed) {
     char p[1300], l[512], *x[10]; FILE *f; snprintf(p, sizeof p, "%s/building.gen.pdl", vdir); int have_bg = (f = fopen(p, "r")) != NULL;   /* D205: no building.gen.pdl no longer returns early: the car tiles (vehicle_tiles.pdl) still load, so a map with cars and no building draws the car in its own tiles, not planks */
     static struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } B[MAXBB]; int nb = 0;
-    if (have_bg) while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
-        if (n == 5 && !strcmp(x[0], "SHAPE") && nshp < 512) { SHP[nshp][0] = atoi(x[1]); SHP[nshp][1] = atoi(x[2]); SHP[nshp][2] = atoi(x[3]); SHP[nshp++][3] = atoi(x[4]); }
-        if (n == 4 && !strcmp(x[0], "DOOR") && ndc < 64) { DC[ndc][0] = atoi(x[1]); DC[ndc][1] = atoi(x[2]); DC[ndc][2] = atoi(x[3]); DCO[ndc++] = 0; }
-        if (n >= 8 && !strcmp(x[0], "BUILD")) { if (nb >= MAXBB) { fclose(f); fprintf(stderr, "building: more than %d BUILD rows\n", MAXBB); return 4; }
-            int a[6]; for (int k = 0; k < 6; k++) a[k] = atoi(x[1 + k]); B[nb].x1 = a[0] < a[3] ? a[0] : a[3]; B[nb].x2 = a[0] < a[3] ? a[3] : a[0]; B[nb].y1 = a[1] < a[4] ? a[1] : a[4]; B[nb].y2 = a[1] < a[4] ? a[4] : a[1];
-            B[nb].z1 = a[2] < a[5] ? a[2] : a[5]; B[nb].z2 = a[2] < a[5] ? a[5] : a[2]; snprintf(B[nb++].kind, NM, "%s", x[7]); } }
-    if (have_bg) fclose(f); bld_active = have_bg; fold_bdoors();
+    int have_tr = 0;   /* D238: trees.gen.pdl from the same folder: extra BUILD boxes appended after the building boxes; either file activates the layer */
+    for (int bi = 0; bi < 2; bi++) {
+        if (bi) { snprintf(p, sizeof p, "%s/trees.gen.pdl", vdir); f = fopen(p, "r"); have_tr = f != NULL; }
+        if (f) while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
+            if (n == 5 && !strcmp(x[0], "SHAPE") && nshp < 512) { SHP[nshp][0] = atoi(x[1]); SHP[nshp][1] = atoi(x[2]); SHP[nshp][2] = atoi(x[3]); SHP[nshp++][3] = atoi(x[4]); }
+            if (n == 4 && !strcmp(x[0], "DOOR") && ndc < 64) { DC[ndc][0] = atoi(x[1]); DC[ndc][1] = atoi(x[2]); DC[ndc][2] = atoi(x[3]); DCO[ndc++] = 0; }
+            if (n >= 8 && !strcmp(x[0], "BUILD")) { if (nb >= MAXBB) { fclose(f); fprintf(stderr, "building: more than %d BUILD rows\n", MAXBB); return 4; }
+                int a[6]; for (int k = 0; k < 6; k++) a[k] = atoi(x[1 + k]); B[nb].x1 = a[0] < a[3] ? a[0] : a[3]; B[nb].x2 = a[0] < a[3] ? a[3] : a[0]; B[nb].y1 = a[1] < a[4] ? a[1] : a[4]; B[nb].y2 = a[1] < a[4] ? a[4] : a[1];
+                B[nb].z1 = a[2] < a[5] ? a[2] : a[5]; B[nb].z2 = a[2] < a[5] ? a[5] : a[2]; snprintf(B[nb++].kind, NM, "%s", x[7]); } }
+        if (f) fclose(f);
+    }
+    bld_active = have_bg || have_tr; fold_bdoors();
     for (int tp = 0; tp < 2; tp++) {   /* D204: the SAME TILE/ALIAS grammar from a second optional file, vehicle_tiles.pdl (the car's body and roof); a house without it behaves byte for byte as before */
     snprintf(p, sizeof p, "%s/%s", vdir, tp ? "vehicle_tiles.pdl" : "building_tiles.pdl");
     if ((f = fopen(p, "r"))) { while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
