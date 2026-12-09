@@ -319,6 +319,33 @@ EOF
             REAL_GAME_STATE="playing"
         fi
 
+        # A house or board reset keeps game_state=playing, so the chunk
+        # generator does not run again and the hero stays on the last cell.
+        # Doom's start cell is that desk's START.txt, the same file the
+        # generator reads on a first world. On every launch of a doom world,
+        # put the hero and the selector back on that cell. pos_z, the
+        # camera, and possessed_id stay as they are. Other maps are left.
+        _W="$SCRIPT_DIR/pieces/world_01/state.txt"
+        _MID="$(sed -n 's/^map_id=//p' "$_W" 2>/dev/null | head -1)"
+        _DID="$(sed -n 's/^desk_id=//p' "$_W" 2>/dev/null | head -1)"
+        if [ "$_MID" = "doom" ] && [ -n "$_DID" ]; then
+            _ST="$SCRIPT_DIR/pieces/system/maps/doom/$_DID/START.txt"
+            if [ -f "$_ST" ]; then
+                _SX="$(sed -n 's/^x=//p' "$_ST" | head -1)"
+                _SY="$(sed -n 's/^y=//p' "$_ST" | head -1)"
+                case "$_SX" in ''|*[!0-9]*) _SX="";; esac
+                case "$_SY" in ''|*[!0-9]*) _SY="";; esac
+                if [ -n "$_SX" ] && [ -n "$_SY" ]; then
+                    for _p in hero_01 xelector_01; do
+                        _f="$SCRIPT_DIR/pieces/$_p/state.txt"
+                        [ -f "$_f" ] || continue
+                        sed -i "s/^pos_x=.*/pos_x=$_SX/" "$_f"
+                        sed -i "s/^pos_y=.*/pos_y=$_SY/" "$_f"
+                    done
+                fi
+            fi
+        fi
+
         if [ "$REAL_GAME_STATE" = "playing" ]; then
             cat > pieces/apps/player_app/state.txt << 'EOSTATE'
 module_path=system/prisc+x pal/main_module.pal
