@@ -230,3 +230,4 @@ RULE | survival_food_bread | 12
 RULE | survival_food_chicken | 10
 RULE | survival_food_mutton | 12
 RULE | survival_food_egg | 3
+RULE | survival_sleep_hunger_every | 10

@@ -3,6 +3,7 @@
  *   animal_op <animals.pdl> <ledger> pos <id> <turn>                              x= z= alive= hp= : where it is at that turn. WANDER is derived: each turn since the spawn, with chance wander_pct (FNV of id and turn, so a replay is exact) it steps one cell N/E/S/W, never beyond RULE radius from its spawn.
  *   animal_op <animals.pdl> <ledger> hit <id> <ax> <az> <turn> <dmg>              the actor at ax,az strikes; refused 13 unless within one cell (manhattan) of it at that turn. At hp 0 it dies and the answer carries drop=<item> n=<count>.
  *   animal_op <animals.pdl> <ledger> strike <ax> <az> <turn>                      the nearest alive animal within one cell takes RULE hit_dmg (animals.pdl); 13 if none near. Prints <id> hit hp=N or <id> dead drop=<item> n=<count>
+ *   animal_op <animals.pdl> <ledger> count                                         animals=N: every animal ever spawned (dead too), so a new id is kind+(N+1)
  *   animal_op <animals.pdl> <ledger> state <turn> | verify                         state = one line per animal; verify = the hash chain
  * Refusals write NOTHING: 2 usage, 9 unknown kind, 12 unknown animal, 13 too far / bad argument, 14 already dead, 15 id already used, 40 ledger tampered.
  * Rows: ANIMAL | n | verb | args | h=<hex>. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/animal_op.+x ops/animal_op.c */
@@ -52,6 +53,7 @@ int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: animal_op <animals.pdl> <ledger> spawn|pos|hit|state|verify ...\n"); return 2; }
     const char *led = argv[2], *vb = argv[3]; kinds(argv[1]); rules(argv[1]); L l; if (replay(led, &l)) { fprintf(stderr, "ledger tampered\n"); return 40; }
     if (!strcmp(vb, "verify")) { printf("ok rows=%d\n", l.rows); return 0; }
+    if (!strcmp(vb, "count") && argc == 4) { printf("animals=%d\n", l.n); return 0; }   /* every animal ever spawned, dead ones too (ids are never reused) */
     if (!strcmp(vb, "spawn") && argc == 9) {
         Kind *k = kind(argv[5]); if (!k) return 9; if (find(&l, argv[4])) return 15; if (l.n >= 64) return 13;
         for (const char *c = argv[4]; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9'))) return 13;

@@ -17,7 +17,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 static int known(const char *v) {
-    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot") || !strcmp(v, "ride") || !strcmp(v, "refuel") || !strcmp(v, "panel") || !strcmp(v, "lever") || !strcmp(v, "animal") || !strcmp(v, "survival"); }   /* D208: the helm popup's Yes button runs the CLI, so the vehicle verbs are known to it */
+    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot") || !strcmp(v, "ride") || !strcmp(v, "refuel") || !strcmp(v, "panel") || !strcmp(v, "lever") || !strcmp(v, "animal") || !strcmp(v, "survival") || !strcmp(v, "eat") || !strcmp(v, "sleep"); }   /* D208: the helm popup's Yes button runs the CLI, so the vehicle verbs are known to it */
 static int rule_int(const char *dir, const char *key, int def) {   /* one number of the vox rules.pdl (RULE | key | value), def when absent: the keys read it, the rule is data (D207) */
     char p[PATH_MAX + 32], l[300]; snprintf(p, sizeof p, "%s/rules.pdl", dir); FILE *f = fopen(p, "r"); if (!f) return def; int v = def;
     while (fgets(l, sizeof l, f)) { char k[64], n[16]; if (sscanf(l, " RULE | %63[^| ] | %15s", k, n) == 2 && !strcmp(k, key)) { v = atoi(n); break; } }
@@ -130,6 +130,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(a1, "load")) { char *av[] = { gymop, gymrules, gymled, "load", a2[0] ? a2 : (char *)"1000000", NULL }; code = run(av, out, sizeof out); }
         else if (!strcmp(a1, "push")) { char *av[] = { gymop, gymrules, gymled, "push", NULL }; code = run(av, out, sizeof out); }
         else { snprintf(out, sizeof out, "lever needs build, load, board or push"); code = 2; } }
+    else if (!strcmp(v, "eat")) { char *av[] = { vop, "act", data, led, (char *)actor, (char *)"eat", NULL }; code = run(av, out, sizeof out); }   /* D233: eat the first food in the bag (vox_op: food_<item> or survival_food_<item>, refused 16 no food, 23 not hungry) */
+    else if (!strcmp(v, "sleep")) { char *av[] = { vop, "sleep", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }   /* D233: sleep in a bed within reach; night only (19), a bed near (20); skips to the wake minute */
     else if (!strcmp(v, "survival")) {   /* D232/D233: the survival switch. GAME_ARG = on | off | toggle (default toggle). The rule is vox_op survival (one SURVIVAL row); turning it ON for the first time also calls animal_op populate (the START rows of animals.pdl appear around her, once: a repeat is refused 16 and ignored here). Hunger and health then follow the survival_* rules. */
         char cur[64] = "", o2[200], so[200]; char *rd[] = { vop, "survival", data, led, NULL }; int rc0 = run(rd, cur, sizeof cur); int on = rc0 == 0 && strstr(cur, "survival=on") != NULL;
         int want = !strcmp(a1, "on") ? 1 : !strcmp(a1, "off") ? 0 : (!a1[0] || !strcmp(a1, "toggle")) ? !on : -1;
@@ -152,7 +154,7 @@ int main(int argc, char **argv) {
                     const char *pat[2] = { "drop=%31s n=%d", "drop2=%31s n2=%d" }; const char *key[2] = { " drop=", " drop2=" };
                     for (int k = 0; k < 2; k++) { char *d = strstr(cp, key[k]); char item[32] = ""; int n = 0; if (d && sscanf(d + 1, pat[k], item, &n) == 2 && n > 0) { char ns[16], gv[160]; snprintf(ns, sizeof ns, "%d", n); char *gi[] = { vop, "give", data, led, (char *)actor, item, ns, (char *)"animal_drop", NULL }; if (run(gi, gv, sizeof gv) == 0) { L = strlen(out); snprintf(out + L, sizeof out - L, " bag+%d %s", n, item); } } } }
                 else if (!strcmp(a1, "auto") && code == 13) dos = 1; else if (code == 13) snprintf(out, sizeof out, "no animal within one cell"); }
-            if (dos) { char st[1200]; char *sa[] = { anop, andata, anled, "state", ts, NULL }; int cnt = 0; if (run(sa, st, sizeof st) == 0) { for (char *c = st; *c; c++) if (*c == '\n') cnt++; if (st[0] && st[strlen(st) - 1] != '\n') cnt++; }   /* run() may strip the last newline */
+            if (dos) { char st[120]; char *sa[] = { anop, andata, anled, "count", NULL }; int cnt = 0; if (run(sa, st, sizeof st) == 0) { char *q = strstr(st, "animals="); if (q) cnt = atoi(q + 8); }   /* run() keeps only the FIRST line, so the count is its own verb */
                 char id[32], kd[16]; snprintf(kd, sizeof kd, "%s", a2[0] ? a2 : (cnt % 2 == 0 ? "chicken" : "sheep")); snprintf(id, sizeof id, "%s%d", kd, cnt + 1);
                 char *av[] = { anop, andata, anled, "spawn", id, kd, xe, zs, ts, NULL }; code = run(av, out, sizeof out); } } }
     else if (!strcmp(v, "face")) { char *av[] = { vop, "face", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }

@@ -40,3 +40,5 @@ KEYVERB | reset | reset | -
 KEYVERB | animal | animal | auto
 KEYVERB | inventory | invpanel | -
 KEYVERB | survival | survival | toggle
+KEYVERB | eat | eat | -
+KEYVERB | sleep | sleep | -

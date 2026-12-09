@@ -344,9 +344,9 @@ static void fold_rows(W *w, FILE *L) {   /* the row loop alone: folds from L's C
             if (Rs(w, "hp_max", 0) <= 0) {
                 for (int i = 0; i < w->na; i++) if (w->a[i].has) { w->a[i].hunger += (t - w->turn) * hpt; if (w->a[i].hunger > hmax) w->a[i].hunger = hmax; }
             } else {   /* health on (D220): one step per turn passed: hunger, then starvation damage or regeneration, then death */
-                int hm = Rs(w, "hp_max", 0), sd = Rs(w, "starve_dmg", 0), rg = Rs(w, "regen_hunger_max", 0), rt = Rs(w, "regen_turns", 0), fl = Rs(w, "starve_floor", 0);
+                int slp_every = !strcmp(f[2], "sleep") ? Rs(w, "sleep_hunger_every", 0) : 0, hm = Rs(w, "hp_max", 0), sd = Rs(w, "starve_dmg", 0), rg = Rs(w, "regen_hunger_max", 0), rt = Rs(w, "regen_turns", 0), fl = Rs(w, "starve_floor", 0);
                 for (int k = w->turn + 1; k <= t; k++) for (int i = 0; i < w->na; i++) if (w->a[i].has) { Actor *a = &w->a[i];
-                    a->hunger += hpt; if (a->hunger > hmax) a->hunger = hmax;
+                    if (!slp_every || k % slp_every == 0) a->hunger += hpt; if (a->hunger > hmax) a->hunger = hmax;   /* D234: while the turns are a SLEEP a body gets hungry only every survival_sleep_hunger_every-th turn (absent = every turn) */
                     if (a->hunger >= hmax) { if (sd > 0 && hm - a->hurt > fl) { a->hurt += sd; if (hm - a->hurt < fl) a->hurt = hm - fl; } }   /* starvation stops at hp starve_floor (Minecraft: Easy 10, Normal 1, Hard 0) */
                     else if (a->hunger <= rg && a->hurt > 0 && rt > 0 && k % rt == 0) a->hurt--;   /* regeneration: one hp per regen_turns turns while fed */
                     hp_check(w, a, k); } }

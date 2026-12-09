@@ -27,3 +27,20 @@ RUN | $T/v.+x | move | $HOUSE/@.apps/rmmc/vox | $T/l2.txt | asa | 143 | 6 | 100
 RUN | $T/v.+x | wait | $HOUSE/@.apps/rmmc/vox | $T/l2.txt | 700
 RUN | $T/v.+x | sleep | $HOUSE/@.apps/rmmc/vox | $T/l2.txt | asa
 EXPECT_EXIT | 20 | NEGATIVE-at-night-but-no-bed-near-is-refused
+
+CASE | a-sleeping-body-is-hungry-ten-times-slower
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/v.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | vox_op-builds
+RUN | $T/v.+x | move | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa | 143 | 6 | 100
+RUN | $T/v.+x | give | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa | bed | 1 | test
+RUN | $T/v.+x | place | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa | bed | 145 | 6 | 100
+RUN | $T/v.+x | wait | $HOUSE/@.apps/rmmc/vox | $T/l.txt | 703
+RUN | $T/v.+x | survival | $HOUSE/@.apps/rmmc/vox | $T/l.txt | on
+RUN | $T/v.+x | sleep | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa
+EXPECT_OUT_IS | skipped_turns=15 | HAND-move-1-plus-place-1-plus-wait-703-is-turn-705-minute-270-wake-420-is-15-turns-to-turn-720
+RUN | $T/v.+x | hunger | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa
+EXPECT_OUT | hunger=2 | HAND-only-the-turns-710-and-720-are-multiples-of-10-in-706-to-720-so-2-not-15
+RUN | $T/v.+x | wait | $HOUSE/@.apps/rmmc/vox | $T/l.txt | 16
+RUN | $T/v.+x | hunger | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa
+EXPECT_OUT | hunger=18 | CONTROL-16-ordinary-waiting-turns-cost-16-(2-plus-16)-so-the-slow-rule-is-only-for-sleep

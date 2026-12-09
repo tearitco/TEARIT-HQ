@@ -9,11 +9,11 @@ SCRATCH |
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | list | $HOUSE | pre-design | office | $T/rows.txt
 EXPECT_EXIT | 0 | the-list-verb-runs
 RUN | /usr/bin/grep | -c | . | $T/rows.txt
-EXPECT_OUT | 14 | HAND-fourteen-tutorials-for-the-office-page-six-how-tos-the-clouds-film-six-gym-films-and-the-hands-on-play-lesson
+EXPECT_OUT | 15 | HAND-fifteen-tutorials-for-the-office-page-six-how-tos-the-clouds-film-six-gym-films-the-hands-on-play-lesson-and-the-survive-lesson
 EXPECT_HAS | rows.txt | 1 Setup a new game (Minecraft)	t1_setup | lesson-1-is-the-setup
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | list | $HOUSE | rmmc | play | $T/rows2.txt
 RUN | /usr/bin/grep | -c | . | $T/rows2.txt
-EXPECT_OUT | 14 | a-book-with-none-shows-the-office-tutorials
+EXPECT_OUT | 15 | a-book-with-none-shows-the-office-tutorials
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | show | $HOUSE | pre-design | office | no_such_lesson
 EXPECT_EXIT | 2 | NEGATIVE-an-unknown-id-is-refused
 EXPECT_OUT | TUTORIAL-UNKNOWN | and-says-so

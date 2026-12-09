@@ -33,3 +33,4 @@ VIDEO | v_g6_screw   | g6_screw   | tutorials/g6_screw.lines.pdl   | random | 80
 SERIES | gyms-all | All the simple-machine gyms | g1_lever,g2_pulley,g3_incline,g4_wheel,g5_wedge,g6_screw
 # 14 (2026-12-08, D229): the final, hands-on lesson of the gyms: how a player uses the machines with the keys n and h. No film (the six gym films are 8 to 13).
 TUTORIAL | g0_play | office | 14 Play the simple machines (hands-on) | tutorials/g0_play.pdl
+TUTORIAL | s0_survive | office | 15 Survive your first day (hands-on) | tutorials/s0_survive.pdl
