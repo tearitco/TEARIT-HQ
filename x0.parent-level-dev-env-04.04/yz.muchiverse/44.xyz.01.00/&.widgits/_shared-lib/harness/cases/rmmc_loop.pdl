@@ -1,4 +1,4 @@
-# rmmc_loop (2026-12-08, D232 D233): the whole Minecraft SURVIVE LOOP through the real verb pages, hunt, eat, bed, sleep. HAND numbers: survival_hunger_per_turn 1, food chicken 10, hit_dmg 2, chicken hp 4 (2 hits), sheep hp 8 (4 hits, 1 wool each), bed = 3 wool + 3 planks at a table, sleep from minute 260 to 420 = 16 turns, a sleeping body is hungry every 10th turn (survival_sleep_hunger_every). Animals are called with the animal verb (the stopgap for walking up to a wandering one); wood, the table and the bed block are given and placed with vox_op (their own cases cover the wood chain).
+# rmmc_loop (2026-12-08, D232 D233 D238): the whole Minecraft SURVIVE LOOP through the real verb pages, hunt, eat, bed, sleep. HAND numbers: survival_hunger_per_turn 1, food chicken 10, hit_dmg 2, chicken hp 4 (2 hits), sheep hp 8 (4 hits, 1 wool each), bed = 3 wool + 3 planks at a table, sleep from minute 260 to 420 = 16 turns, a sleeping body is hungry every 10th turn (survival_sleep_hunger_every). Animals are called with the animal verb (the stopgap for walking up to a wandering one); the wood is now chopped from tree_c with an axe (2 trunk blocks, 2 swings each, wood_side=2) and the 8 planks and the craft_table are crafted with vox_op (D238), the bed block is given and placed with vox_op (their own cases cover the rest of the wood chain).
 RESULTS | ../results/rmmc_loop.txt
 
 CASE | survive-the-first-day
@@ -53,8 +53,36 @@ RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmm
 RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
 RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
 EXPECT_OUT | wool=3 | 4-three-sheep-gave-3-wool
-RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks | 3 | test
-RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | craft_table | 1 | test
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/op | $HOUSE/@.apps/rmmc/ops/rmmc_tree_op.c | -lm
+EXPECT_EXIT | 0 | tree-op-compiles
+RUN | $T/op | gen | $HOUSE/@.apps/rmmc/biomes.pdl | $HOUSE/@.apps/rmmc/vox/terrain.heightmap | $T/h/@.apps/rmmc/vox/trees.gen.pdl
+EXPECT_EXIT | 0 | tree-c-trunks-are-wood-beside-the-world-data
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | axe | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 136 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 132 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 128 | 6 | 100
+NOTE | move_max is 4: the 12 cells to the tree take 3 hops each way (6 turns in all, D238)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | axe | 128 | 6 | 98
+EXPECT_OUT_IS | damaged stage=1 progress=2/4 | HAND-first-swing-on-tree_c-128-6-98-damages
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | axe | 128 | 6 | 98
+EXPECT_OUT_IS | broken stage=3 progress=4/4 | HAND-second-swing-breaks-128-6-98
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | axe | 128 | 7 | 98
+EXPECT_OUT_IS | damaged stage=1 progress=2/4 | HAND-first-swing-on-128-7-98-damages
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | axe | 128 | 7 | 98
+EXPECT_OUT_IS | broken stage=3 progress=4/4 | HAND-second-swing-breaks-128-7-98
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | wood_side=2 | HAND-2-blocks-gave-1-wood-each
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks
+EXPECT_OUT_IS | crafted=planks n=4 | HAND-1-wood_side-makes-4-planks
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks
+EXPECT_OUT_IS | crafted=planks n=4 | HAND-2-wood_side-makes-8-planks-total
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | planks=8 | HAND-8-planks-after-two-crafts
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | table
+EXPECT_OUT_IS | crafted=craft_table n=1 | HAND-4-planks-make-1-craft-table
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 132 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 136 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
 RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | craft_table | 141 | 6 | 99
 RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | bed
 EXPECT_OUT_IS | crafted=bed n=1 | 5-3-wool-plus-3-planks-make-a-bed
