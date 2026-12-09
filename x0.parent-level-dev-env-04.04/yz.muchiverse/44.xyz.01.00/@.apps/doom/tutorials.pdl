@@ -1,4 +1,4 @@
-# Doom hangar lessons. The film is made by tutorial_film_op from these rows. out is `-` until a real film is delivered.
+# Doom hangar lessons. A tutorial is these rows. The film is rendered by tutorial_film_op. out is XO, the owner's folder of the day.
 TUTORIAL | hangar_walk | doom | 1 Hangar to the annex | tutorials/hangar_walk.pdl
-VIDEO | v_hangar_walk | hangar_walk | tutorials/hangar_walk.lines.pdl | random | 90 | -
+VIDEO | v_hangar_walk | hangar_walk | tutorials/hangar_walk.lines.pdl | random | 90 | XO
 SERIES | hangar | Hangar to the annex | hangar_walk

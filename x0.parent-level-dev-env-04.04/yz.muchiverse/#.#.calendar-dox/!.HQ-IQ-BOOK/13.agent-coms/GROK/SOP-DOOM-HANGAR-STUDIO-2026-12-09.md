@@ -149,11 +149,11 @@ Shown on 2026-12-09: `move N` from 9,67 reached 9,66. The first key `8`, before 
 
 ### The film recipe
 
-The string of steps is a lesson, not a hand-built ffmpeg command. `@.apps/doom/tutorials.pdl` has one VIDEO, `v_hangar_walk`, six STEPs, and a lines file. Harness `doom_lesson` checks it: `ok videos=1 series=1 steps=6`.
+A tutorial is data, in the shape Claude wrote in `CORRECTION-TUTORIAL-FORMAT-FROM-CLAUDE-FOR-GROK-2026-12-09.md` (commit 4b7cabeb5). `@.apps/doom/tutorials.pdl` has one TUTORIAL, one VIDEO (`v_hangar_walk`, out `XO`), and one SERIES. Each STEP ends with `-`. Each spoken line spells its numbers and has a different Japanese subtitle. `doom_lesson_form_op` fails when a STEP carries a command or the spoken English contains a digit. The sabotage in `doom_lesson` is a line that says "cell 9".
 
 The first film, `0.doom-walk-the-hangar.mp4` (40.045 s), stops on a refused south step and says the level is not finished. It does not reach the annex.
 
-The lesson was rewritten after the exit was stepped. The same six steps now run from cell 9,66 to the annex start at 2,7. `tutorial_video_op check doom` printed `ok videos=1 series=1 steps=6`. `tutorial_film_op make` on `debil@10.0.0.16` wrote `XO/32.Dec/dec-9/grok-d9/0.doom-hangar-to-the-annex.mp4`. ffprobe read 36.357 seconds. Steps 1 and 6 are the opened photos (`hangar-arm-spawn.png`, `hangar-exit.png`). Steps 2 through 5 are slides, because the key, the door, the shots, and cell 15,66 were not photographed on the winning run. Do not hand-roll ffmpeg. Do not overwrite the older film.
+The lesson was rewritten after the exit was stepped. The same six steps now run from cell 9,66 to the annex start at 2,7. `tutorial_video_op check doom` printed `ok videos=1 series=1 steps=6`. `tutorial_film_op make` on `debil@10.0.0.16` wrote `XO/32.Dec/dec-9/grok-d9/0.doom-hangar-to-the-annex.mp4`. The first cut of that film, `0.doom-hangar-to-the-annex.mp4` (36.357 s), spoke digits. After the format correction the lines spell the numbers, and `tutorial_film_op make` wrote a new file, `0.hangar-to-annex-words.mp4`. ffprobe read 37.228 seconds. Steps 1 and 6 are the opened photos (`hangar-arm-spawn.png`, `hangar-exit.png`). Steps 2 through 5 are slides, because the key, the door, the shots, and cell 15,66 were not photographed on the winning run. The older files were not overwritten. Do not hand-roll ffmpeg. `doom_lesson` passed 7/7, including the digit sabotage.
 
 ### The picture must show the corridor, not a flat wall (2026-12-09)
 
