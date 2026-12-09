@@ -150,6 +150,16 @@ Shown on 2026-12-09: `move N` from 9,67 reached 9,66. The first key `8`, before 
 ### The film recipe
 
 The string of steps is a lesson, not a hand-built ffmpeg command. `@.apps/doom/tutorials.pdl` has one VIDEO, `v_hangar_walk`, six STEPs, and a lines file. Harness `doom_lesson` checks it: 3/3, `ok videos=1 series=1 steps=6`. `tutorial_film_op frames` wrote six frames in `/tmp/doom-film-frames`. Steps 1, 3 and 5 used the opened window photos. Steps 2, 4 and 6 are slides. `tutorial_film_op make` then ran on `debil@10.0.0.16` with those shots. The film is `XO/32.Dec/dec-9/grok-d9/0.doom-walk-the-hangar.mp4`, 40.045 seconds, six clips. ffprobe read that duration on the delivered file. Do not hand-roll a second film.
+
+### The picture must show the corridor, not a flat wall (2026-12-09)
+
+Default third person is `camera_mode=2`, `cam_yaw=180`, `cam_pitch=6`. That aim looks down into the floor, so a film frame reads as a wall. `q` and `e` are the hangar turn verbs on this board, so they turn the player. They are not a free camera orbit. `o` (bird's eye) set pitch to -90 and the opened frame was a dark cone (`/tmp/doom-photo/hangar-bird.png`).
+
+The presentation aim that worked: key `u` back to third person, then `t` three times. Pitch went from 6 to -25. `/tmp/doom-photo/hangar-look2.png` shows the corridor, floor in the middle, walls on both sides. Do that before a film dump. Do not press `f`. That returns the aim that looks into the floor. Do not press these keys on the rmmc window. The camera equations were not edited.
+
+### The level is not finished
+
+A restart put the player at 9,66, hp 100, both imps idle. The key and the red door were taken again, and the walk reached 15,64. imp1 then stood on 15,65. Stepping onto that cell is refused. Shooting while an imp is adjacent lets the imp hit on the same page (25 hp a time). The player died at 14,64, hp 0. Do not call the exit done. The next attempt has to shoot an imp from two or more cells away, then step.
 2. Keep using the existing pages until the red key, the red door, and cell 15,66. Do not send `j` north again into the imp.
 3. The exit's existing `next` must change this window's page to `e1m2_annex` and the HUD to 2,7. Photograph that frame.
 4. One step on the annex, photographed. Then re-run `doom_hangar_level2` in a scratch house so the ledger half is fresh.
