@@ -1,0 +1,13 @@
+# room_lock (2026-12-09): secret, barrel, lift and switch stay on the hangar rows. HAND: secret 4,65 barrel 4,64,10 lift 3,65 switch 4,65 lift1. A barrel at x 1 exits 3.
+RESULTS | ../results/room_lock.txt
+
+CASE | the-hangar-fixtures-stay-put
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/room_lock_op | $HOUSE/@.apps/doom/ops/room_lock_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/room_lock_op | $HOUSE/@.apps/doom/hangar/rules.pdl
+EXPECT_EXIT | 0 | the-fixtures-match
+EXPECT_OUT_IS | secret=4,65 barrel=4,64,10 lift=3,65 switch=4,65,lift1 | HAND-the-fixtures
+WRITE | bad.pdl | SECRET \p alcove \p 4 \p 65\nBARREL \p drum \p 1 \p 64 \p 10 \p 1\nLIFT \p lift1 \p 3 \p 65\nSWITCH \p sw1 \p 4 \p 65 \p lift1\n
+RUN | $T/room_lock_op | $T/bad.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-moved-barrel-is-refused
