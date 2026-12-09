@@ -429,6 +429,7 @@ async function handleFrame(frame){
         if(type==='click'){
           const beforePage = page;
           const beforeUrl = (()=>{ try{ return page.url(); }catch(_e){ return ''; } })();
+          let beforeTitle=''; try{ beforeTitle = await page.title(); }catch(_e){}
           const navP = page.waitForNavigation({waitUntil:'domcontentloaded', timeout:4000}).catch(()=>null);
           let clicked=false;
           // Lazy/virtualized lists (YouTube related shelf) only put the target
@@ -462,10 +463,20 @@ async function handleFrame(frame){
           await new Promise(r=>setTimeout(r,300));
           // SPA pushState navigations may not fire waitForNavigation: poll
           // briefly for the URL/title to actually change after a click.
+          // Title lags URL by a frame or two (measured 2026-12-09: render
+          // right after nav carried the OLD title with the NEW url), so
+          // require the title to change too, or settle 2 polls after the
+          // URL change, before falling through to emitRender.
           if(page===beforePage && clicked){
-            for(let i=0;i<6;i++){
-              let u=''; try{ u=page.url(); }catch(_e){}
-              if(u && u!==beforeUrl) break;
+            let sinceUrlChange=0;
+            for(let i=0;i<8;i++){
+              let u='', t='';
+              try{ u=page.url(); }catch(_e){}
+              if(!u || u===beforeUrl){ await new Promise(r=>setTimeout(r,500)); continue; }
+              sinceUrlChange++;
+              try{ t=await page.title(); }catch(_e){}
+              if(t && t!==beforeTitle) break;
+              if(sinceUrlChange>=2) break;
               await new Promise(r=>setTimeout(r,500));
             }
           }

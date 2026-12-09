@@ -310,3 +310,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Step 2 done: chrome worker EVENT click retries with scroll steps (lazy DOMs), settle-polls for SPA URL changes, and logs `DBG|EVENT.click|ok=...`.
 - Diagnosis (framed tests against live youtube.com): selector for a specific related video matched 0 nodes at load (shelf populates on scroll; that video is not in the first batch). Clicking a present related link: `ok=true`, RENDER URL changes to the new watch page. So the mechanism works; absence was content timing, not a click bug.
 - `nb_shot` pal case re-run PASS after the worker change.
+
+### R. SPA title settle (2026-12-09)
+
+- Chrome worker EVENT click settle-poll now waits for the title to change too (or 2 polls after the URL change), not just the URL. Framed live proof: related-link click render now carries the new page's title immediately; before, it carried the old title with the new URL.
+- `nb_shot` pal case PASS after the change. Plan item 3 of the CF fix plan closed; next is the yardstick (top-50 sweep + WPT import), still not measured.

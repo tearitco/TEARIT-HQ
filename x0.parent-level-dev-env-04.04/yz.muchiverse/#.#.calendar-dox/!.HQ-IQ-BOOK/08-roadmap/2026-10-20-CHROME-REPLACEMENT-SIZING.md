@@ -144,6 +144,6 @@ Decision from C0: do not chase TLS/handshake parity in QuickJS. Invest in browse
 
 1. ~~Hero screenshot attach on load + EVENT navigation + periodic refresh (done 2026-12-05..09, sections 9A-9N of the real-browser roadmap).~~
 2. EVENT click robustness for lazy/virtualized DOMs: retry with scroll steps, settle-poll for SPA URL changes, and log the outcome. **Diagnosed 2026-12-09:** a selector click on a YouTube related link "did nothing" because the target was not in the DOM at all (count 0; related shelf populates on scroll and does not contain every video in the first batch). Clicking a present related link navigates (`EVENT.click ok=true`, URL changes). Retry+scroll+log landed with this diagnosis.
-3. Title lag after SPA navigation: the render right after an EVENT click can carry the old `<title>` (URL already updated); the next tick render corrects it. Acceptable today; fix only if it bites (settle-poll on title too).
+3. ~~Title lag after SPA navigation~~ DONE 2026-12-09: EVENT settle-poll now also waits for the title to change (or 2 polls past the URL change) before emitting RENDER. Framed live proof: related-link click render carries the NEW title immediately (was the old page's title with the new URL).
 4. Yardstick (top-50 sweep + WPT import): still NOT MEASURED, still the biggest evidence gap; do before any C1/C2 reconsideration.
 5. Parked: QuickJS CF parity (C1/C2), real youtube.com in our engine (R3), DRM.
