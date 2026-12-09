@@ -6,3 +6,5 @@ exec ./ops/+x/harness_case_op.+x cases/pistol_shape.pdl
 exec ./ops/+x/harness_verdict_op.+x cases/pistol_shape.pdl
 exec ./ops/+x/harness_case_op.+x cases/shape_path.pdl
 exec ./ops/+x/harness_verdict_op.+x cases/shape_path.pdl
+exec ./ops/+x/harness_case_op.+x cases/rig_stack.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/rig_stack.pdl
