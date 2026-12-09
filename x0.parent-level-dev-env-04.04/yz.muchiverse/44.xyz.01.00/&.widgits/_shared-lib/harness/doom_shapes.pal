@@ -10,3 +10,5 @@ exec ./ops/+x/harness_case_op.+x cases/rig_stack.pdl
 exec ./ops/+x/harness_verdict_op.+x cases/rig_stack.pdl
 exec ./ops/+x/harness_case_op.+x cases/sprite_match.pdl
 exec ./ops/+x/harness_verdict_op.+x cases/sprite_match.pdl
+exec ./ops/+x/harness_case_op.+x cases/asa_copy.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/asa_copy.pdl
