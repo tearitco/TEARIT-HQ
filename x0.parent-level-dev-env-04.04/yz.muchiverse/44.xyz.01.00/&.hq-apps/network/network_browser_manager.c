@@ -8299,14 +8299,25 @@ int main(int argc, char **argv) {
                                         }
                                     }
                                     if (sprite[0]) {
-                                        FILE *in = fopen(shot, "rb");
-                                        FILE *out = fopen(sprite, "wb");
-                                        if (in && out) {
-                                            char buf[8192]; size_t nr;
-                                            while ((nr = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, nr, out);
+                                        /* page.state sprite is a DIRECTORY (m<N>/sprite.csv):
+                                         * re-convert the fresh shot into it. Copying PNG bytes
+                                         * onto the dir path silently failed (EISDIR), leaving the
+                                         * first, often not-yet-painted frame frozen forever. */
+                                        struct stat sst;
+                                        char cmd[8192];
+                                        if (stat(sprite, &sst) == 0 && S_ISDIR(sst.st_mode) && g_media_op_path[0]) {
+                                            snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s' >/dev/null 2>&1", g_media_op_path, shot, sprite);
+                                            (void)system(cmd);
+                                        } else {
+                                            FILE *in = fopen(shot, "rb");
+                                            FILE *out = fopen(sprite, "wb");
+                                            if (in && out) {
+                                                char buf[8192]; size_t nr;
+                                                while ((nr = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, nr, out);
+                                            }
+                                            if (in) fclose(in);
+                                            if (out) fclose(out);
                                         }
-                                        if (in) fclose(in);
-                                        if (out) fclose(out);
                                     }
                                     break;
                                 }

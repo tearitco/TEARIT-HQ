@@ -224,3 +224,11 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 3. Add a harness case for chrome SHOT protocol (framed SHOT -> STATUS ok + file exists) with a local fixture; keep it opt-in (needs node/puppeteer/chrome).
 4. Video: in-window playback proof with real ffmpeg fixture and pump/player running; confirm no orphan processes and bounded temp files.
 5. Continue W2/W4 for real-page parity (layout/JS gaps) once visual proof path is stable.
+
+### E. Chrome-shot on a real target (2026-12-09, after merging all of origin/claude)
+
+- Merged all of `origin/claude` into `opencode` (`26f93fd11`, pushed): taskbar `net` cell 14 / 16-cell strip / `?` cell 19, NB sidebar minimise + Stop (`nb_request_op`), `yt_search`. Rebuilt and relaunched LyfeDesk (`button.sh reset`, exit 0); top-bar photo `/tmp/tb-latest-net.png` shows `net` + `?` live.
+- Re-ran `tests/nb_img_local_test.sh` post-merge: PASS (IMG1-IMG6, VID1-VID3).
+- Video in-window proof (live NB, local mp4): window frame `/tmp/opencode/nbvid/nb_window_video_live.png` shows the extracted frame (blue) filling the content pane with play button and `0:02 / 0:02` progress.
+- YouTube chrome-shot proof (live NB, `NB_JS_WORKER=nb_js_worker_chrome.+x`, `watch?v=jNQXAC9IVRw`): `[browser-worker] ok`, raw `/tmp/nb_chrome_shot.png` is the full real watch page (header, thumbnails, `Me at the zoo`, jawed/Subscribe/20M). **Bug found:** the injected sprite stayed the first grey/unpainted frame (3 distinct colours) because the periodic refresh copied PNG bytes onto the sprite *directory* path (`EISDIR`, silent). **Fix:** periodic refresh now re-converts via `nb_media_to_sprite` into the sprite dir. After fix: sprite has 821 distinct colours; NB window frame `/tmp/opencode/nbvid/nb_window_youtube_fixed.png` shows the colourful YouTube screenshot as the `browser-render` tile (small 64x64 sprite) followed by extracted TEXT rows.
+- Honest gap: in-window visual is a 64px sprite tile, recognizable but not full-size parity with a regular browser. Next: larger sprite resolution and/or tile sizing for `browser-render`, then re-photograph. Also per-tab shot path (avoid shared `/tmp/nb_chrome_shot.png`).
