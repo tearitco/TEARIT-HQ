@@ -1,0 +1,7 @@
+# One LINE per STEP. English is the voice. Japanese is the subtitle.
+LINE | 1 | You stand where the ledger says. In is on, and the page is the hangar. | 立っている場所は台帳が決めます。操作はオンで、ページは格納庫です。
+LINE | 2 | Walk north twice. North lowers the y number, from 66 to the key on 64. | 北へ二歩進みます。北はyの数字が減り、66から鍵のある64へ着きます。
+LINE | 3 | The red key is yours. The ledger says key_red is 1, and the picture shows 9, 64. | 赤い鍵を取りました。台帳は鍵を持ったと記録し、画面は9、64を示します。
+LINE | 4 | Face east and use the door. The ledger writes that the red door opened. | 東を向いて扉を使います。台帳には赤い扉が開いたと書かれます。
+LINE | 5 | Walk east to cell 15, 64. Health is 60. The picture shows that cell. | 東へ歩き、マス15、64まで来ます。体力は60です。画面もそのマスを示します。
+LINE | 6 | South is refused. An imp stands on 15, 65. The exit is 15, 66. This level is not finished. | 南は拒否されます。インプが15、65にいます。出口は15、66です。この階はまだ終わりではありません。

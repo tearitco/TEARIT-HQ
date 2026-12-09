@@ -1,0 +1,9 @@
+# Lesson hangar_walk (2026-12-09). The steps are the existing pages, in the order the window already showed. The last step is a refusal, and the lesson says the level is not finished.
+LESSON | hangar_walk | Walk the hangar
+NOTE | Each step is one page. move N, move E and use are doom_event.sh hangar verbs. North decreases y. After a verb, place the hero and press 8 on the Doom window only.
+STEP | 1 | Stand on the ledger cell | The picture shows the cell the ledger names. In is on. The page is E1M1 Hangar. | hangar
+STEP | 2 | Walk north to the key | Two north steps from 9,66 land on 9,64. The ledger writes GOT key red. | hangar move N
+STEP | 3 | The key is yours | key_red is 1. The opened frame shows pos 9,64. | hangar
+STEP | 4 | Open the red door | Face east and use. The ledger writes OPEN red1. The door is at 11,64. | hangar use
+STEP | 5 | Walk east to 15,64 | Five east steps after the door. The opened frame shows pos 15,64. hp is 60. | hangar move E
+STEP | 6 | The exit is still blocked | South is refused. An imp stands on 15,65. The exit is 15,66. This level is not finished. | hangar move S

@@ -1,0 +1,10 @@
+# doom_lesson: the hangar film recipe. tutorial_video_op check is the gate. It does not walk and it does not render.
+RESULTS | ../results/doom_lesson.txt
+
+CASE | the-hangar-film-recipe-checks
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tutorial_video_op | $HOUSE/&.widgits/_shared-lib/ops/tutorial_video_op.c
+EXPECT_EXIT | 0 | the-checker-compiles
+RUN | $T/tutorial_video_op | $HOUSE | check | doom
+EXPECT_EXIT | 0 | the-recipe-is-valid
+EXPECT_OUT_IS | ok videos=1 series=1 steps=6 | HAND-one-film-six-steps

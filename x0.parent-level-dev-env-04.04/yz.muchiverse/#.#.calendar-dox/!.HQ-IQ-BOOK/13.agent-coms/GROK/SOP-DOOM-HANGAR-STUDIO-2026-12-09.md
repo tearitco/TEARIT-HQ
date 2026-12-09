@@ -146,6 +146,10 @@ Do these four in order. Skip none.
 From the live cell 9,66 after the step below, it printed `STEPS | N move_n | N move_n` to the red key at 9,64, and `STEPS | E move_e` six times to the exit 15,66. Run them one shown step at a time. The picture is not done until each HUD is opened.
 
 Shown on 2026-12-09: `move N` from 9,67 reached 9,66. The first key `8`, before `hero_place_op`, left the selector at 67. After the place and a second `8`, `/tmp/doom-photo/hangar-n2.png` shows HUD `pos 9,66,1`. Two more shown north steps landed on the key. `/tmp/doom-photo/hangar-key-2.png` shows HUD `pos 9,64,1`. The ledger has `key_red=1`. The red door is `red1` at 11,64. `doom_path_op` does not know a closed door, so do not follow it through that cell. Shown later the same day: `use` wrote `OPEN | red1`, then east steps reached 15,64. `/tmp/doom-photo/hangar-after-door.png` shows HUD `pos 15,64,1`. South was refused because imp2 stands on 15,65. The exit 15,66 is past that imp. hp is 60. The level is not finished.
+
+### The film recipe
+
+The string of steps is a lesson, not a hand-built ffmpeg command. `@.apps/doom/tutorials.pdl` has one VIDEO, `v_hangar_walk`, six STEPs, and a lines file. Harness `doom_lesson` checks it: 3/3, `ok videos=1 series=1 steps=6`. `tutorial_film_op frames` wrote six frames in `/tmp/doom-film-frames`. Steps 1, 3 and 5 used the opened window photos. Steps 2, 4 and 6 are slides. Narration, assembly and delivery were not run. That stage needs the render host and a cool machine. Do not hand-roll a second film.
 2. Keep using the existing pages until the red key, the red door, and cell 15,66. Do not send `j` north again into the imp.
 3. The exit's existing `next` must change this window's page to `e1m2_annex` and the HUD to 2,7. Photograph that frame.
 4. One step on the annex, photographed. Then re-run `doom_hangar_level2` in a scratch house so the ledger half is fresh.
