@@ -439,3 +439,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Gbcr: painted pitch (ROW_H, UI-scale dependent) vs worker pitch mismatch now prints `SKIP: gbcr needs reference scale (painted pitch %dpx != worker pitch %dpx; set ui_scale=1.0 ...)` and exits 0, instead of a misleading 0% FAIL. At reference scale it still PASSes 100% (Z3) - the gate only triggers on pitch mismatch >2px.
 - Focus safety: cursor probe retries the single char (max 3) only while buffer is still exactly `addr=hello` (never over a prepend result). A truly lost arm still fails all retries identically. PASS standalone; full-suite rerun is the ship-gate check.
+
+### Y6. Full suite GREEN (2026-12-09)
+
+- `nb_all_tests.sh` exit 0, "ALL TESTS PASS" (QuickJS mode, natural scale; gbcr via its documented scale SKIP, opt-in sections skipped without env flags). First fully-green run after the 9Y triage fixes.
+- Ship-gate status: (1) one green suite run - DONE (with gbcr scale caveat above); (2) CF default-lane decision - OPEN, owner's call (chrome lane works opt-in; QuickJS fails CF-managed sites); (3) QuickJS WPT delta - PARKED (testharness.js engine compat workstream). Presentable for scoped use now; professional-default ship still needs (2) decided and ideally (3) scoped.
