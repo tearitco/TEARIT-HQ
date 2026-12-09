@@ -7,6 +7,7 @@ who is allowed to append one, and the other house jobs that are not
 a game at all.
 
 - `AI.md` — start here.
+- `INDEXED-HARNESS-FSM-PIPELINES-DESIGN-AND-GAPS-2026-12-09.md` — **design only (D241)**: harness stages as a numbered, resumable pipeline (`pipe_op run <pipe> <n>`) with a hash-chained run ledger and a read-only GUI window, so agents and people reuse parts at different times and a stage is proven only by a check and a looked-at picture; 13 gaps found by one film job (own-instance launcher, no picture gate, pipe characters in case files, live-state fixtures, silent 128 box cap, worker timeouts); nothing built.
 - `SELF-PLAY-FILM-AND-LEARN-HARNESS-DESIGN-2026-11-29.md` — **design only (D184)**: a harness that plays sessions randomly but smartly (each different), learns from session rows, ends with a meta report; filming is a switch and a film is a later REPLAY of a session's ledger rows, narrated by an avatar from template lines; first game WU Sim.
 - `META-STRATEGY-ATTRITION-HARNESS-TOOL-USE-AND-CHEAP-BUILDING-2026-11-22.md` — **the meta strategy (2026-11-22)**: harness verdict as the loss, tool use as weighted scores (Toolformer / ToolkenGPT / synthetic-trace SFT mapped to house parts), the attrition rules, what is built vs design, the build plan. Read before building any harness, generator or training hook.
 - `../08-roadmap/design-docs/LLMUD-HACK.md` — the research-side
