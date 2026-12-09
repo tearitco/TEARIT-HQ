@@ -431,23 +431,44 @@ async function handleFrame(frame){
           const beforeUrl = (()=>{ try{ return page.url(); }catch(_e){ return ''; } })();
           const navP = page.waitForNavigation({waitUntil:'domcontentloaded', timeout:4000}).catch(()=>null);
           let clicked=false;
-          let direct=null;
-          if(!frameScope){
-            try{ direct = await page.$(selector); }catch(_e){}
-            if(direct){
-              try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
+          // Lazy/virtualized lists (YouTube related shelf) only put the target
+          // in the DOM after scrolling: measured 2026-12-09, the selector
+          // matched 0 nodes at load on a watch page. Retry with scroll
+          // steps for a few seconds before giving up, and log the outcome
+          // (this branch used to fail silently either way).
+          for(let attempt=0; attempt<5 && !clicked; attempt++){
+            if(attempt>0){
+              try{ await page.evaluate((d)=>{ window.scrollBy(0,d); }, 600); }catch(_e){}
+              await new Promise(r=>setTimeout(r,700));
+            }
+            let direct=null;
+            if(!frameScope){
+              try{ direct = await page.$(selector); }catch(_e){}
+              if(direct){
+                try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
+              }
+            }
+            if(!clicked){
+              try{
+                const found = await deepFind(selector);
+                if(found && found.handle){ await found.frame.evaluate(el => { try{ el.scrollIntoView({block:'center',inline:'nearest'}); }catch(_e){} el.click(); }, found.handle); clicked=true; }
+              }catch(_e){}
+            }
+            if(!clicked && attempt===4){
+              try{ clicked = await page.evaluate((sel)=>{ const t=String(sel||'').toLowerCase(); const nodes=Array.from(document.querySelectorAll('a,button,input,[role="button"],[onclick]')); for(const n of nodes){ const txt=(n.innerText||n.value||n.getAttribute('aria-label')||'').trim().toLowerCase(); if(txt && (txt===t || txt.includes(t))) { n.click(); return true; } } return false; }, selector); }catch(_e){}
             }
           }
-          if(!clicked){
-            try{
-              const found = await deepFind(selector);
-              if(found && found.handle){ await found.frame.evaluate(el => { try{ el.scrollIntoView({block:'center',inline:'nearest'}); }catch(_e){} el.click(); }, found.handle); clicked=true; }
-            }catch(_e){}
-          }
-          if(!clicked){
-            try{ clicked = await page.evaluate((sel)=>{ const t=String(sel||'').toLowerCase(); const nodes=Array.from(document.querySelectorAll('a,button,input,[role="button"],[onclick]')); for(const n of nodes){ const txt=(n.innerText||n.value||n.getAttribute('aria-label')||'').trim().toLowerCase(); if(txt && (txt===t || txt.includes(t))) { n.click(); return true; } } return false; }, selector); }catch(_e){}
-          }
+          clog('DBG|EVENT.click|ok='+String(clicked)+'|from='+String(beforeUrl).slice(0,120));
           await new Promise(r=>setTimeout(r,300));
+          // SPA pushState navigations may not fire waitForNavigation: poll
+          // briefly for the URL/title to actually change after a click.
+          if(page===beforePage && clicked){
+            for(let i=0;i<6;i++){
+              let u=''; try{ u=page.url(); }catch(_e){}
+              if(u && u!==beforeUrl) break;
+              await new Promise(r=>setTimeout(r,500));
+            }
+          }
           if(page !== beforePage){
             // Popup switched active page; give it a moment to settle.
             try{ await page.waitForNavigation({waitUntil:'domcontentloaded', timeout:1500}); }catch(_e){}

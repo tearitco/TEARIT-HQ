@@ -137,3 +137,13 @@ Same 3 CF-fronted sites, three clients. curl: system curl + Chrome UA. NB: scrat
 | nowsecure.nl | 200, real title | PASS, real title | PASS, real title |
 
 Reading: the TLS-handshake-fingerprint lead is NOT the primary blocker - system curl and NB are both stopped exactly where Chrome passes, and nowsecure passes everywhere. The differentiator is the JS execution environment (real Chrome passes the managed challenge; QuickJS diverges in the CF VM - see the trace doc's guard classes). Practical consequence: the browser-owned chrome path already in the tree (NB_JS_WORKER / auto) is today's CF route; C1/C2 (handshake/fingerprint parity in QuickJS) would be chasing the wrong layer first. C0 decision input: invest in browser-owned navigation robustness (hero/EVENT/refresh, done 2026-12-05..09) rather than a TLS impersonation client.
+
+### CF fix plan (2026-12-09, after C0)
+
+Decision from C0: do not chase TLS/handshake parity in QuickJS. Invest in browser-owned chrome navigation robustness, in this order:
+
+1. ~~Hero screenshot attach on load + EVENT navigation + periodic refresh (done 2026-12-05..09, sections 9A-9N of the real-browser roadmap).~~
+2. EVENT click robustness for lazy/virtualized DOMs: retry with scroll steps, settle-poll for SPA URL changes, and log the outcome. **Diagnosed 2026-12-09:** a selector click on a YouTube related link "did nothing" because the target was not in the DOM at all (count 0; related shelf populates on scroll and does not contain every video in the first batch). Clicking a present related link navigates (`EVENT.click ok=true`, URL changes). Retry+scroll+log landed with this diagnosis.
+3. Title lag after SPA navigation: the render right after an EVENT click can carry the old `<title>` (URL already updated); the next tick render corrects it. Acceptable today; fix only if it bites (settle-poll on title too).
+4. Yardstick (top-50 sweep + WPT import): still NOT MEASURED, still the biggest evidence gap; do before any C1/C2 reconsideration.
+5. Parked: QuickJS CF parity (C1/C2), real youtube.com in our engine (R3), DRM.

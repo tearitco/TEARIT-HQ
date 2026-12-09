@@ -303,3 +303,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Compared curl vs NB QuickJS vs Chrome/puppeteer on pexels.com, glassdoor.com, nowsecure.nl. Table in sizing doc section 8 (C0 result): curl blocked on pexels/glassdoor, NB stuck on "Just a moment..." on both, Chrome passes all three, nowsecure passes everywhere.
 - Conclusion: TLS fingerprint is not the primary blocker; the JS environment is. Browser-owned chrome navigation (already built) is the practical CF route. Full table in `2026-10-20-CHROME-REPLACEMENT-SIZING.md` section 8.
+
+### Q. CF fix plan + EVENT click diagnosis (2026-12-09)
+
+- Plan documented in sizing doc section 8 (CF fix plan): browser-owned robustness first, yardstick before any C1/C2 reconsideration, QuickJS CF parity parked.
+- Step 2 done: chrome worker EVENT click retries with scroll steps (lazy DOMs), settle-polls for SPA URL changes, and logs `DBG|EVENT.click|ok=...`.
+- Diagnosis (framed tests against live youtube.com): selector for a specific related video matched 0 nodes at load (shelf populates on scroll; that video is not in the first batch). Clicking a present related link: `ok=true`, RENDER URL changes to the new watch page. So the mechanism works; absence was content timing, not a click bug.
+- `nb_shot` pal case re-run PASS after the worker change.
