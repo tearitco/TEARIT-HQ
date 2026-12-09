@@ -1,0 +1,32 @@
+# web_help (2026-11-30): the tearit-web HELP page cannot go stale (fixtures/web_help_test.js, run under node): the rules section is built from TearChain.RANCH / DEF and every number is checked against the data
+# (a control changes the data and the text must change), the few literal numbers (stats 10 to 30, lifespan 120 to 180 weeks) are checked against 300 hatchings, every button label the help names exists in the app,
+# every link and #anchor resolves, the nav has Help, and the old unsigned Submit instructions are gone from the chain page. SABOTAGE cases: a help renderer that returns nothing, and a help page that is gone.
+RESULTS | ../results/web_help.txt
+CASE    | help-matches-the-game
+SCRATCH |
+COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
+COPY    | &.widgits/_shared-lib/harness/fixtures/web_help_test.js | t.js
+RUN | node | $T/t.js | $T/docs
+EXPECT_EXIT | 0 | the-test-ran
+EXPECT_OUT | HELP_RESULT 76/76 | all-76-checks-held
+EXPECT_OUT_LACKS | HELP_FAIL | no-check-named-a-failure
+EXPECT_OUT | HELP_OK CONTROL changing-the-data-changes-the-help | the-control-proves-the-rules-text-follows-the-data
+CLEAN   |
+CASE    | sabotage-rules-renderer-empty
+SCRATCH |
+COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
+COPY    | &.widgits/_shared-lib/harness/fixtures/web_help_test.js | t.js
+APPEND  | docs/help.js | \n;TearHelp.rules=function(){return '';};module.exports=TearHelp;\n
+RUN | node | $T/t.js | $T/docs
+EXPECT_OUT | HELP_FAIL food-bread | an-empty-rules-section-is-caught
+EXPECT_OUT_LACKS | HELP_RESULT 76/76 | the-sabotaged-help-does-not-pass-everything
+CLEAN   |
+CASE    | sabotage-help-page-gone
+SCRATCH |
+COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
+COPY    | &.widgits/_shared-lib/harness/fixtures/web_help_test.js | t.js
+WRITE   | docs/help.html | <html></html>
+RUN | node | $T/t.js | $T/docs
+EXPECT_OUT | HELP_FAIL help-page-exists | a-missing-help-page-is-caught
+EXPECT_OUT_LACKS | HELP_RESULT 76/76 | the-sabotaged-help-does-not-pass-everything
+CLEAN   |

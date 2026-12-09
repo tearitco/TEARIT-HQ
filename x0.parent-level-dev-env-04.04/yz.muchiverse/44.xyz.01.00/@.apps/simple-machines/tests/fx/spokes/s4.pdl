@@ -1,0 +1,5 @@
+NODE | s4
+KIND | spoke
+N_SLOTS | 8
+SLOT | 0 | POINTS_TO=a | WEIGHT=1.0000
+GRADE | 1

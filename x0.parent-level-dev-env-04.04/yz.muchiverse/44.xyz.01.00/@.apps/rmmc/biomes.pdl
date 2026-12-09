@@ -31,6 +31,9 @@ TILE  | gravel       | 13 | ITEMS/mcl_core/textures/default_gravel.png          
 TILE  | sandstone    | 14 | ITEMS/mcl_core/textures/mcl_core_sandstone_normal.png     | d8c890 | -      | -
 TILE  | planks       | 15 | ITEMS/mcl_core/textures/default_wood.png                  | a07a45 | -      | -
 TILE  | craft_table  | 16 | ITEMS/mcl_crafting_table/textures/crafting_workbench_top.png | a07a45 | -   | -
+TILE  | wool         | 17 | ITEMS/mcl_wool/textures/wool_white.png | e8e8e8 | -      | -
+# STOPGAP look: the bed is a red wool block until a real two-cell bed is drawn (removal condition: a bed model event)
+TILE  | bed          | 18 | ITEMS/mcl_wool/textures/wool_red.png   | b03030 | -      | -
 # BIOME | name | shape | cx | cy | rx | ry | mode | base | peak | top | side | cap | cap_from | jitter
 # 1. grass over the whole island, gently rolling (value noise, +-1 level)
 BIOME | grass        | all     | 0   | 0   | 0  | 0  | flat | 3 | -  | grass_top | grass_side | -    | -         | 1

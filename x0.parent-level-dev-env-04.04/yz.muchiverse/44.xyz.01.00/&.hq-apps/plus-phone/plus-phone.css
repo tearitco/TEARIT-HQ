@@ -6,11 +6,11 @@ window { font-family: Ubuntu; font-size: 10px; }      /* colours follow Settings
 .swatch.active { border: 1px solid #ffffff; }
 /* the phone's own top and bottom toolbars (2026-11-15, owner: every phone gets both, empty at first): full-width bands, no nav number */
 .bar-top, .bar-bottom { height: 28px; border: 1px solid #606060; border-width: 1; }
-.tab-bar { background-color: #1a1a1a; border: 1px solid #444444; }
-.tab { background-color: #1a1a1a; color: #aaaaaa; border: 1px solid #444444; padding: 2px 2px; width: 150px; }
+.tab-bar { background-color: #1a2438; border: 1px solid #3a4a6a; }   /* level shade 2026-11-29: phone chrome = blue tint (editor stays neutral #1a1a1a, an open app is green) */
+.tab { background-color: #1a2438; color: #aaaaaa; border: 1px solid #444444; padding: 2px 2px; width: 150px; }
 .dd-row { border: 1px solid #444444; background-color: #1a1a1a; }
 .dd-row { width: 200px; }
-.phone-footer { height: 44px; background-color: #181818; border: 1px solid #2a2a2a; }
+.phone-footer { height: 44px; background-color: #161e30; border: 1px solid #2a3a5a; }
 .phone-ft { width: 168px; border: 1px solid #444444; }
 .ft-narrow { width: 108px; }
 .hqwin-minimized { color: #666666; border: 1px dashed #555555; }   /* a minimized app cell: same look as the LyfeDesk bottom bar (entity_menu_default.css) */

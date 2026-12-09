@@ -1,0 +1,30 @@
+# cloud_kinds (2026-12-08, D227): the SHIPPED ten cloud genera. @.apps/rmmc/clouds_kinds.pdl (drafted by the free worker, judged, read by me) is the authority for look, altitude, size and prior; the LAYER rows of @.apps/rmmc/vox/blocks.pdl carry what the engine draws today (a stopgap duplicate, removal condition: vox_op reads the KIND rows). This case fails when they drift: y = 36 + y_offset, thick, clump, pct and look must agree, row by row. Hand-known: 10 genera; the engine draws at most 10 layers; vox_op reads at most 12.
+RESULTS | ../results/cloud_kinds.txt
+
+CASE | the-ten-kinds-are-judged-and-agree-with-the-layers
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c
+EXPECT_EXIT | 0 | vox_op compiles
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/cjd.+x | $HOUSE/&.widgits/_shared-lib/ops/cline_judge_op.c
+EXPECT_EXIT | 0 | the-judge-compiles
+RUN | sh | -c | $T/cjd.+x kinds $HOUSE/@.apps/rmmc/clouds_kinds.pdl --rows 10
+EXPECT_OUT | VERDICT\pPASS\pproblems=0 | the-shipped-kind-table-passes-the-judge-with-exactly-10-rows
+MKDIR | d
+COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d/blocks.pdl
+COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
+COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
+RUN | sh | -c | $T/vox_op.+x skyrows $T/d $T/l.txt \p wc -l \p tr -d " "
+EXPECT_OUT_IS | 10 | HAND-ten-genera-ten-SKY-rows-for-the-engine
+RUN | sh | -c | $T/vox_op.+x skyrows $T/d $T/l.txt \p grep -c ' cloud '
+EXPECT_OUT_IS | 10 | every-row-is-kind-cloud
+# the join (judge verb `layers`): every KIND row has exactly one LAYER row with y = 36 + y_offset, thick, clump, pct and look
+RUN | sh | -c | $T/cjd.+x layers $HOUSE/@.apps/rmmc/clouds_kinds.pdl $T/d/blocks.pdl
+EXPECT_OUT | VERDICT\pPASS\pproblems=0 | HAND-10-kinds-10-layers-no-drift
+# negative controls: change one number, then remove one layer, in a COPY; the judge must name each by rule and row
+RUN | sh | -c | sed 's/^LAYER \p nimbostratus \p cloud \p 40 \p 3 /LAYER \p nimbostratus \p cloud \p 40 \p 4 /' $T/d/blocks.pdl > $T/d/blocks_sab.pdl; $T/cjd.+x layers $HOUSE/@.apps/rmmc/clouds_kinds.pdl $T/d/blocks_sab.pdl
+EXPECT_OUT | FAIL \p layer-drift \p nimbostratus \p pct is 4, the kinds file says 3 | NEGATIVE-one-drifted-pct-is-named-with-both-numbers (the pct on a LAYER is the KIND pct x prior / 100, at least 2)
+RUN | sh | -c | grep -v '^LAYER \p stratus ' $T/d/blocks.pdl > $T/d/blocks_sab2.pdl; $T/cjd.+x layers $HOUSE/@.apps/rmmc/clouds_kinds.pdl $T/d/blocks_sab2.pdl
+EXPECT_OUT | FAIL \p kind-without-layer \p stratus | NEGATIVE-a-missing-layer-is-named
+RUN | sh | -c | grep -c '^LAYER' $T/d/blocks.pdl
+EXPECT_OUT_IS | 10 | the-engine-takes-at-most-10-sky-layers-and-the-data-has-exactly-10

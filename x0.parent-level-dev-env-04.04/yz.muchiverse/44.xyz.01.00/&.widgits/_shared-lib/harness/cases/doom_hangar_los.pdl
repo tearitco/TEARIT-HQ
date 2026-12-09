@@ -1,0 +1,27 @@
+# doom_hangar_los (item 3, the line of sight part): a rules VARIANT (scratch copy only) puts the imp at (2,62), outside the spawn room,
+# behind the wall row y=63. The player walks in the room at distance 4 (inside RULE imp_sight 8) and the wall blocks the line,
+# so the imp stays idle for every move. The real map and the real op; only the MONSTER row differs. Scratch dir only.
+RESULTS | ../results/doom_hangar_los.txt
+ENV | LC_ALL | C
+CASE | los
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | sed | -i | s/^MONSTER[ ]*\p[ ]*imp1 .*/MONSTER \p imp1 \p 2 \p 62 \p 30 \p idle/ | $T/house/@.apps/doom/hangar/rules.pdl
+EXPECT_EXIT | 0 | rules-variant-imp-behind-the-wall
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-los
+RUN | $T/dh.+x | $T/house | project
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.state=idle | imp-idle-at-start
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_OUT_IS | ok move W status=alive pos_x=2 pos_y=66 hp=100 ammo=50 | seven-cells-in-the-room-in-range
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_EXIT | 0 | one-more-cell-west
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MON \p imp1 \p chase | wall-blocks-the-line-so-the-imp-never-chases
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.state=idle | still-idle-after-eight-moves
+CLEAN |

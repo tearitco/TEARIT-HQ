@@ -1,0 +1,25 @@
+# vpath_turns (2026-12-01): vpath walks a route and every step counts its turn, so the ledger replays. Route: a grass slab (plot_margin 6) in front of the building door, the door opened by bdoor, then a walk through the doorway to the cabin door. Before the fix, vpath wrote every TURN row with the same number and the replay refused the ledger (exit 14). NEGATIVE CONTROL: a target inside solid brick is refused (18). NOT COVERED: the no-route refusal (19) has no case yet; a sealed cell is needed.
+RESULTS | ../results/vpath_turns.txt
+CASE | walk-through-the-door
+SCRATCH
+COPYDIR | @.apps/rmmc/vox | data
+COPY | &.widgits/_shared-lib/harness/cases/vpath_building.pdl | data/building.pdl
+COPY | &.widgits/_shared-lib/harness/cases/vpath_led.txt | led.txt
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/bld.+x | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | -lm
+EXPECT_EXIT | 0 | fixture: bld_op compiles
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | $T/bld.+x | gen | $T/data | 7
+EXPECT_EXIT | 0 | the building with the slab generates
+RUN | $T/vox.+x | move | $T/data | $T/led.txt | asa | 14 | 1 | 9
+EXPECT_EXIT | 0 | Asa stands in front of the door
+RUN | $T/vox.+x | bdoor | $T/data | $T/led.txt | asa | open | 14 | 1 | 10
+EXPECT_EXIT | 0 | the door opens
+RUN | $T/vox.+x | vpath | $T/data | $T/led.txt | asa | 12 | 1 | 12
+EXPECT_EXIT | 0 | the walk through the doorway is accepted
+RUN | $T/vox.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the ledger replays the walk (the TURN rows count up)
+RUN | $T/vox.+x | vpath | $T/data | $T/led.txt | asa | 10 | 1 | 10
+EXPECT_EXIT | 18 | NEGATIVE CONTROL: a target inside solid brick is refused
+RUN | $T/vox.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the refused walk wrote nothing

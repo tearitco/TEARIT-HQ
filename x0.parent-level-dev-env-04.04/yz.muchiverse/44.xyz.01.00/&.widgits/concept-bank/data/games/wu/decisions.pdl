@@ -1,0 +1,17 @@
+# decisions.pdl - the policy's candidate moves. DEC | key | min | max | step | init | sigma_steps | spoke   (sigma 0 = a switch: flips with probability 1/2 in quarter 1, 1/10 later)
+DEC | dq | 0 | 1 | 1 | 0 | 0 | wu_stores
+DEC | dg | 0 | 1 | 1 | 0 | 0 | wu_stores
+DEC | c_ams | 0 | 1 | 1 | 0 | 0 | wu_stores
+DEC | c_nyc | 0 | 1 | 1 | 0 | 0 | wu_stores
+DEC | c_rio | 0 | 1 | 1 | 0 | 0 | wu_stores
+DEC | c_blr | 0 | 1 | 1 | 0 | 0 | wu_stores
+DEC | buy | 0 | 20 | 1 | 0 | 2 | wu_printers
+DEC | cd | 0 | 10000000 | 100000 | 0 | 3 | wu_cd_move
+DEC | pq | 500 | 4000 | 10 | 1300 | 25 | wu_price
+DEC | pg | 500 | 4000 | 10 | 1500 | 25 | wu_price
+DEC | sfn | 0 | 80 | 1 | 20 | 3 | wu_sales_force
+DEC | m_ins | 0 | 200 | 2 | 20 | 4 | wu_advertising
+DEC | m_leis | 0 | 100 | 2 | 10 | 3 | wu_advertising
+DEC | m_bike | 0 | 100 | 2 | 10 | 3 | wu_advertising
+DEC | pages | 0 | 12 | 1 | 2 | 1 | wu_advertising
+DEC | osem | 0 | 100000 | 1000 | 0 | 5 | wu_advertising

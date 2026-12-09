@@ -1,0 +1,69 @@
+# dogfight_down (2026-12-01, D218, the dogfight step 3): a vehicle whose hit points reach 0 is DOWN. Down is DERIVED, never stored: a model with a veh_hp_<model> rule is down when that rule minus the VHIT sum is 0 or fewer (vox_op veh_is_down). A down vehicle refuses hit, shootveh and drive with exit 35, and vstate prints down=yes. Checks: a plane (100 hp) hit 60 then 40 is down (hp=0); a further hit is refused 35; a pilot seated in the down plane is refused 35 on drive; a second plane at 50 hp is NOT down; NEGATIVE CONTROL: the VHIT rows removed give a plane at 100 hp, not down, and the hit is accepted again.
+RESULTS | ../results/dogfight_down.txt
+CASE | down-at-zero-refuses-hit-and-drive
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | rules load (the plane hp rule is in the test rules)
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | pl1 | plane | 20 | 4 | 18 | n
+EXPECT_EXIT | 0 | a plane on the test map
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | pil | 19 | 4 | 19
+EXPECT_EXIT | 0 | the pilot stands by the left side
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | pil | 19 | 4 | 18
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | pil | 19 | 4 | 17
+EXPECT_EXIT | 0 | the pilot walks to the open left side (two steps)
+RUN | $T/vox_op.+x | give | $T/data | $T/led.txt | pil | pistol22 | 1 | harness_seed
+EXPECT_EXIT | 0 | the pilot holds a pistol (for the shootveh refusal)
+RUN | $T/vox_op.+x | door | $T/data | $T/led.txt | pil | pl1 | door_l | open
+EXPECT_EXIT | 0 | the side door opens (no key)
+RUN | $T/vox_op.+x | enter | $T/data | $T/led.txt | pil | pl1 | pilot
+EXPECT_OUT | seated=pilot | the pilot sits in the plane
+RUN | $T/vox_op.+x | hit | $T/data | $T/led.txt | pl1 | 60
+EXPECT_EXIT | 0 | a hit of 60 is accepted (100 to 40)
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | pl1
+EXPECT_OUT | hp=40 of 100 down=no | 40 hp left: not down yet
+RUN | $T/vox_op.+x | hit | $T/data | $T/led.txt | pl1 | 40
+EXPECT_EXIT | 0 | a second hit of 40 is accepted (40 to 0: it goes down)
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | pl1
+EXPECT_OUT | hp=0 of 100 down=yes | 100 minus 60 and 40 is 0: the plane is DOWN
+RUN | $T/vox_op.+x | hit | $T/data | $T/led.txt | pl1 | 10
+EXPECT_EXIT | 35 | a further hit on a down plane is refused 35
+RUN | $T/vox_op.+x | shootveh | $T/data | $T/led.txt | pil | pistol22 | pl1
+EXPECT_EXIT | 35 | a gun shot at a down plane is refused 35 (the pilot is in range with a pistol)
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | pil | 60 | - | 0 | 1
+EXPECT_EXIT | 35 | a down plane refuses drive 35 (the pilot is seated)
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the refused hit, shot and drive wrote nothing; the ledger replays with the down state
+CASE | a-plane-at-50-is-not-down
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | touch | $T/led.txt
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | pl2 | plane | 40 | 4 | 18 | n
+EXPECT_EXIT | 0 | a second plane on the test map
+RUN | $T/vox_op.+x | hit | $T/data | $T/led.txt | pl2 | 50
+EXPECT_EXIT | 0 | a hit of 50 is accepted
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | pl2
+EXPECT_OUT | hp=50 of 100 down=no | 50 hp left is NOT down
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the ledger with a live plane replays
+CASE | negative-control-no-vhit-rows-not-down-and-hit-accepted
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | pl1 | plane | 20 | 4 | 18 | n
+EXPECT_EXIT | 0 | a plane on the test map
+RUN | $T/vox_op.+x | hit | $T/data | $T/led.txt | pl1 | 60
+RUN | $T/vox_op.+x | hit | $T/data | $T/led.txt | pl1 | 40
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | pl1
+EXPECT_OUT | hp=0 of 100 down=yes | the plane is down with its VHIT rows
+RUN | sh | -c | grep -v ^VHIT $T/led.txt > $T/led2.txt
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: the VHIT rows are removed into a second ledger (led2)
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led2.txt | pl1
+EXPECT_OUT | hp=100 of 100 down=no | NEGATIVE CONTROL: with no VHIT rows the plane is back to 100 hp and not down
+RUN | $T/vox_op.+x | hit | $T/data | $T/led2.txt | pl1 | 60
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: the hit is accepted again on the led2 ledger

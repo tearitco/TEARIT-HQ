@@ -10,15 +10,36 @@ BLOCK | snow_side  | 2 | shovel | 0 | dirt    | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | wood_side  | 4 | axe    | 0 | wood_side | 1 | 1 | 1 | 0 | 0 | 1
 BLOCK | wood_top   | 4 | axe    | 0 | wood_side | 1 | 1 | 1 | 0 | 0 | 1
 BLOCK | leaves     | 1 | shears | 0 | leaves  | 1 | 1 | 0 | 0 | 0 | 1
+BLOCK | cloud      | 0 | - | 0 | -       | 0 | 0 | 0 | 0 | 0 | 0
 BLOCK | gravel     | 2 | shovel | 0 | gravel  | 1 | 1 | 1 | 0 | 1 | 0
 BLOCK | water      | 0 | -      | 0 | -       | 0 | 0 | 0 | 0 | 0 | 0
 # new blocks (2026-11-25): sandstone is the side of the sand terraces (a distinct tile), planks are the hotbar/crafted wood, craft_table is the crafting table (single tile, all faces)
 BLOCK | sandstone   | 3 | pick   | 0 | sandstone | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | planks      | 3 | axe    | 0 | planks  | 1 | 1 | 1 | 0 | 0 | 1
 BLOCK | craft_table | 3 | axe    | 0 | craft_table | 1 | 1 | 1 | 0 | 0 | 1
+BLOCK | wool | 1 | - | 0 | wool | 1 | 1 | 1 | 0 | 0 | 1
+BLOCK | bed | 1 | - | 0 | bed | 1 | 1 | 1 | 0 | 0 | 1
 # D158 / D159: charcoal is what burnt wood becomes; water_f1..3 are flowing water (level = how many cells it may still spread sideways; the name starts with water so wading rules treat it as water); bedrock never breaks (hardness above RULE indestructible_hardness)
 BLOCK | charcoal | 2 | shovel | 0 | charcoal | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | water_f1 | 0 | - | 0 | - | 0 | 0 | 0 | 0 | 0 | 0
 BLOCK | water_f2 | 0 | - | 0 | - | 0 | 0 | 0 | 0 | 0 | 0
 BLOCK | water_f3 | 0 | - | 0 | - | 0 | 0 | 0 | 0 | 0 | 0
 BLOCK | bedrock | 99 | pick | 99 | - | 0 | 1 | 1 | 0 | 0 | 0
+# D180 (2026-11-29): the multi-storey building (bld_op gen writes these kinds). A stair is a full solid block one level above the last, so the vox climb rule (step_up 1) walks it; the closed door is a wooden block you mine open (the real door is another book's, MVP).
+BLOCK | brick       | 3 | pick   | 0 | brick   | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | roof        | 3 | pick   | 0 | roof    | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | stair       | 3 | pick   | 0 | stair   | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | glass       | 1 | -      | 0 | -       | 0 | 1 | 0 | 0 | 0 | 0
+BLOCK | door_closed | 2 | axe    | 0 | planks  | 1 | 1 | 1 | 0 | 0 | 1
+
+# LAYER | name | kind | y | pct | seed | clump | over [| thick | look]   (D227: the ten cloud GENERA, generated from clouds_kinds.pdl by a harness-checked rule: y = 36 + y_offset; thick and look are optional, a short row is thickness 1 and puffy; D225 SPAWN-LAYER, vox_op.c layer_kind; a CONFIG row of the seed, no ledger rows). GAME CONVENTION (a static white layer; the concept chain water vapor > condensation in concepts.pdl replaces it): clumps of 6x6 columns, 22 percent of them cloud, at y 36, over land and water alike (over = any | land | water).
+LAYER | cirrus | cloud | 48 | 2 | 20261301 | 6 | any | 1 | thin
+LAYER | cirrocumulus | cloud | 47 | 2 | 20261302 | 4 | any | 2 | puffy
+LAYER | cirrostratus | cloud | 49 | 4 | 20261303 | 8 | any | 2 | thin
+LAYER | altocumulus | cloud | 42 | 7 | 20261304 | 5 | any | 3 | puffy
+LAYER | altostratus | cloud | 41 | 8 | 20261305 | 10 | any | 4 | flat
+LAYER | nimbostratus | cloud | 40 | 3 | 20261306 | 12 | any | 6 | dark
+LAYER | stratocumulus | cloud | 36 | 19 | 20261307 | 7 | any | 3 | puffy
+LAYER | stratus | cloud | 35 | 12 | 20261308 | 8 | any | 2 | flat
+LAYER | cumulus | cloud | 36 | 13 | 20261207 | 6 | any | 3 | puffy
+LAYER | cumulonimbus | cloud | 38 | 2 | 20261310 | 6 | any | 6 | dark

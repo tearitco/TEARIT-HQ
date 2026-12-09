@@ -1,0 +1,37 @@
+# keylabels.pdl (rmmc, 2026-12-08, D236): the words of the KEY CHEAT SHEET (key ?). The sheet is GENERATED: every GAMEKEY row of rmmc-pchq/pieces/system/keybinds.pdl gives the key (its code shown as a name) and THIS file gives the description, so a key cannot ship without words (case rmmc_keys_clash checks it). The popup is narrow (about 26 characters a line) and short, so lines are kept brief and related keys share a row: the optional 4th field overrides the key shown, `-` hides a key (grouped in another row).
+# KEYLABEL | gamekey name | description | shown key (optional)
+# KEYTEXT  | keys shown | description   (the engine's own camera and possession keys: not GAMEKEYs, so they are plain rows)
+KEYLABEL | left | -
+KEYLABEL | right | -
+KEYLABEL | up | -
+KEYLABEL | down | Walk | Arrows
+KEYLABEL | jump | Jump
+KEYLABEL | mine | Mine / place block | B / G
+KEYLABEL | place | -
+KEYLABEL | craft | Craft / craft list | M / K
+KEYLABEL | panel | -
+KEYLABEL | helm | Take or leave helm
+KEYLABEL | release | -
+KEYLABEL | refuel | Fuel the car
+KEYLABEL | lever | Machine step | H / N
+KEYLABEL | machinenext | -
+KEYLABEL | animal | Hit/call animal
+KEYLABEL | inventory | Inventory
+KEYLABEL | survival | Survival on/off
+KEYLABEL | eat | Eat
+KEYLABEL | sleep | Sleep at night
+KEYLABEL | keys | This list
+KEYLABEL | slot1 | Hotbar slot | 1-9
+KEYLABEL | slot2 | -
+KEYLABEL | slot3 | -
+KEYLABEL | slot4 | -
+KEYLABEL | slot5 | -
+KEYLABEL | slot6 | -
+KEYLABEL | slot7 | -
+KEYLABEL | slot8 | -
+KEYLABEL | slot9 | -
+KEYLABEL | page | -
+KEYLABEL | reset | Spawn (twice)
+KEYTEXT | Y U I O P | Camera view
+KEYTEXT | Q E R T F | Camera turn
+KEYTEXT | ] [ L | Switch / release

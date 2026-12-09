@@ -1,0 +1,4 @@
+# tear_offline_signed.pal - LOCKED parity harness: the C op tear_chain_op agrees with chain.js on signed web chains. Read results/tear_offline_signed.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/tear_offline_signed.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/tear_offline_signed.pdl
+halt

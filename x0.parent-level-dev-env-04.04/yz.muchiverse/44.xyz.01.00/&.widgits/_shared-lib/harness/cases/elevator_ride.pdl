@@ -1,0 +1,24 @@
+# elevator_ride (2026-12-01, D216): the elevator ride. A walker in the shaft cell rides to the standing level of a storey with one LIFT row (bld_op lift). Checks: up to storey 4 (y 17), verify replays it, a storey above the top is refused, a walker outside the shaft is refused (exit 4). NEGATIVE CONTROL: the same walker outside the shaft cannot ride, and the ledger does not change.
+RESULTS | ../results/elevator_ride.txt
+CASE | ride-up-the-shaft
+SCRATCH
+COPYDIR | @.apps/rmmc/vox | data
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/bld.+x | $HOUSE/@.apps/rmmc/vox/ops/bld_op.c | -lm
+EXPECT_EXIT | 0 | fixture: bld_op compiles
+COPY | &.widgits/_shared-lib/harness/cases/elevator_ride_building.pdl | data/building.pdl
+RUN | $T/bld.+x | gen | $T/data | 7
+EXPECT_EXIT | 0 | the building with the shaft generates
+COPY | &.widgits/_shared-lib/harness/cases/elevator_ride_spawn_shaft.txt | led.txt
+RUN | $T/bld.+x | lift | $T/data | $T/led.txt | asa | 4
+EXPECT_OUT | LIFT\pasa\p4 | the ride to storey 4 is written
+RUN | $T/bld.+x | where | $T/data | $T/led.txt | asa
+EXPECT_OUT | at=16,17,14 | the walker is at the standing level of storey 4 (y 17)
+RUN | $T/bld.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the ledger replays the ride
+RUN | $T/bld.+x | lift | $T/data | $T/led.txt | asa | 9
+EXPECT_EXIT | 2 | a storey above the top is refused
+COPY | &.widgits/_shared-lib/harness/cases/elevator_ride_spawn_outside.txt | led2.txt
+RUN | $T/bld.+x | lift | $T/data | $T/led2.txt | asa | 2
+EXPECT_EXIT | 4 | NEGATIVE CONTROL: outside the shaft the walker cannot ride (exit 4)
+RUN | wc | -l | $T/led2.txt
+EXPECT_OUT | 1 | NEGATIVE CONTROL: the refused ride wrote nothing

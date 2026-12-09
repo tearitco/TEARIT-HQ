@@ -8,7 +8,11 @@ META         | note               | Unified board-viewer keybinds. Read by &.wid
 # (work from any mode). q/e/r/t rotate, w/a/s/d pan and c/v height now
 # work in EVERY 3D camera mode (2026-09-09).
 KEY          | render_mode_toggle | 112 # 'p'  toggle 2D <-> 3D (was 0; D152)
+# PNG dump of the board is the APOSTROPHE (39), hard-coded in bv_menu_input.c (not a KEY row). It was 'p' until 2026-12-01:
+# 'p' was both the toggle and the dump, so every dump flipped the view. The apostrophe is the one free key with no other meaning.
+# The engine only gets keys while In: is ON (same gate as every board key), and its dump is the 2D frame: in 3D it writes nothing.
 KEY          | cjk_view           | 96        # '`'  always -> 2D Chinese / ASCII terminal view
+KEY          | quad_view         | 80        # 'P' (Shift+P)  toggle the 2x2 four-pane view (bv_state view_quad 1 <-> 0; any render_mode)
 KEY          | pov_mode_1         | 121 # 'y'  first person (was 1; D152)
 KEY          | pov_mode_2         | 117 # 'u'  third person (was 2; D152)
 KEY          | pov_mode_3         | 105 # 'i'  free roam (was 3; D152)
@@ -56,6 +60,18 @@ VERB         | 44                 | CYCLE_TICK_SPEED
 # keycode here (man ascii / python3 -c "print(ord('m'))").
 OPT          | ctx_menu_enabled   | 1
 VERB         | 109                | CTX_MENU
+
+# ── Doom hangar (2026-12-01, owner: the keys): these fire only with In: on; doom_event.sh hangar does nothing outside the Doom hangar desk ──
+VERB         | 106                | DOOM_HANGAR:move:N
+VERB         | 107                | DOOM_HANGAR:move:S
+VERB         | 108                | DOOM_HANGAR:move:E
+VERB         | 98                 | DOOM_HANGAR:move:W
+VERB         | 110                | DOOM_HANGAR:fire
+VERB         | 113                | DOOM_HANGAR:turn:L
+VERB         | 101                | DOOM_HANGAR:turn:R
+VERB         | 32                 | DOOM_HANGAR:use
+VERB         | 122                | DOOM_HANGAR:restart
+VERB         | 46                 | DOOM_HANGAR:tick
 
 # ── input options ──
 # multipress_compensator: 1 = bv_dispatch drops stale queued keys (a

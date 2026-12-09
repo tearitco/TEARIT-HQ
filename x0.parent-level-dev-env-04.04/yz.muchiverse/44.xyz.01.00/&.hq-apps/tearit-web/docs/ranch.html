@@ -11,14 +11,18 @@
  <div class="card" style="margin-top:14px"><div id="msg"></div>
   <div class="cols">
   <div><h3>Feed</h3><div class="acts" id="feed"></div><h3>Train</h3><div class="acts" id="train"></div><h3>Rest</h3><div class="acts"><button id="rest">Rest<small>free, a week</small></button></div>
-   <h3>Ranch</h3><div class="acts" id="fac"></div><h3>Money</h3><div class="acts"><button id="faucet">Faucet<small>+1000, once an hour</small></button><button id="mineb">Mine a block<small>+50, the pet earns it</small></button></div></div>
+   <h3>Ranch</h3><div class="acts" id="fac"></div><h3>Money</h3><div class="acts"><button id="faucet">Faucet<small>+100, once an hour</small></button><button id="mineb">Mine a block<small>+50, the pet earns it</small></button></div></div>
   <div><h3>Ranked fights vs the AI <small>(beat a rank to open the next)</small></h3><div class="acts" id="ladder"></div>
    <h3>Challenge another pet</h3><div class="acts"><select id="opp" style="width:auto"></select><button id="chal">Challenge</button></div>
    <h3>Items</h3><div class="acts" id="items"></div><div class="acts"><select id="gto" style="width:auto"></select><select id="gitem" style="width:auto"></select><button id="give" class="sec">Give item</button></div>
    <h3>Care and trade</h3><div class="acts"><button id="freeze" class="sec">Freeze</button><input id="to" placeholder="new owner" style="width:120px"><button id="xfer" class="sec">Transfer</button></div>
    <div class="acts"><input id="price" placeholder="price" style="width:90px"><button id="list" class="sec">List for sale</button><button id="unlist" class="sec">Unlist</button><button id="dl" class="sec">Download my save</button></div></div></div></div>
+ <div class="card" id="talk" style="margin-top:14px"><h3 id="talkh">Talk</h3><div id="talkpub" class="dim"></div>
+  <div id="talkth" style="max-height:200px;overflow:auto;margin:8px 0"></div>
+  <div class="acts"><input id="talkin" maxlength="60" placeholder="say hello, or: teach lantern" style="flex:1"><button id="talksend">Say</button><button id="talkteach" style="display:none"></button></div>
+  <small class="dim">This conversation stays in your browser, never on the chain. What a pet LEARNS is a signed row: the Teach button costs coins and the word becomes part of the pet (a duel in the arena uses it). Public on the chain: species, voice, how many words it knows, its best words, its word Elo and record.</small></div>
  <div class="card log" style="margin-top:14px"><h3>What happened</h3><div id="log"></div></div></div></main>
-<script src="chain.js"></script><script src="app.js"></script><script>
+<script src="nacl-fast.js"></script><script src="chain.js"></script><script src="wallet.js"></script><script src="app.js"></script><script src="petchat.js"></script><script>
 TA.header('ranch');var $=TA.$,R=TearChain.RANCH,CAP=R.statCap,view=localStorage.getItem('tearit_view')||'2d',imgs={},CW=640,CH=420;
 for(var i=0;i<10;i++){imgs[i]=new Image();imgs[i].onload=function(){if(window.__s)drawGrid(window.__s)};imgs[i].src='img/pets/'+i+'.png'}
 function mine(s){var o=TA.owner(),k,l=[];for(k in s.pets)if(s.pets[k].owner===o)l.push(k);return l}
@@ -73,7 +77,7 @@ document.addEventListener('click',function(e){var pk=e.target.closest('[data-pic
  else if(d.buy)go([row('BUYITEM',c,d.buy)],c+' bought a '+d.buy);else if(d.use)go([row('USEITEM',c,d.use)],c+' used a '+d.use);
  else if(d.rank){var w0=TA.state().pets[c].wins,r=TA.act('_ranch',[row('COMPETE',c,d.rank)]);if(r.ok){var w1=TA.state().pets[c].wins;msg(w1>w0?c+' beat rank '+d.rank+'!':c+' lost to rank '+d.rank+'. Train and try again.',w1>w0)}else msg('refused: '+r.why,false);draw()}});
 $('rest').onclick=function(){go([row('REST',cur())],cur()+' rested')};
-$('faucet').onclick=function(){go(['FAUCET|'+cur()+'|1000|'+TA.ts()],'faucet paid 1000 to '+cur(),'_ranch')};
+$('faucet').onclick=function(){var t=TA.ts();go(['CLAIM|'+cur()+'|'+t+'|'+TearChain.claimPow(cur(),t)],'claimed '+TearChain.DEF.claim+' coins for '+cur(),'_ranch')};
 $('mineb').onclick=function(){var r=TA.act(cur(),[]);msg(r.ok?cur()+' mined a block (+50 coins, '+r.tries+' tries)':'refused: '+r.why,r.ok);draw()};
 $('chal').onclick=function(){var o=$('opp').value;if(!o)return;var s0=TA.state().pets[cur()],w0=s0.pvpW,r=TA.act('_ranch',[row('CHALLENGE',cur(),o)]);if(r.ok){var s1=TA.state().pets[cur()];msg(s1.pvpW>w0?cur()+' beat '+o+'!':cur()+' lost to '+o+'.',s1.pvpW>w0)}else msg('refused: '+r.why,false);draw()};
 $('give').onclick=function(){var t=$('gto').value,i=$('gitem').value;if(!t||!i){msg('pick an item and a pet to give it to',false);return}go([row('GIVEITEM',cur(),i,t)],'gave a '+i+' to '+t)};
@@ -81,5 +85,19 @@ $('freeze').onclick=function(){var p=TA.state().pets[cur()];go([row(p.frozen?'TH
 $('xfer').onclick=function(){var t=TA.id($('to').value);if(!t){msg('type the new owner name',false);return}go([row('TRANSFER',cur(),t)],cur()+' now belongs to '+t)};
 $('list').onclick=function(){var pr=parseInt($('price').value,10);if(!(pr>0)){msg('type a price',false);return}go([row('LIST',cur(),pr,cur())],cur()+' is for sale for '+pr+' (the money goes to '+cur()+')')};
 $('unlist').onclick=function(){go([row('UNLIST',cur())],'no longer for sale')};
-$('dl').onclick=function(){TA.download('tearit-ranch-save.txt',TA.load())};draw();
+$("dl").onclick=function(){TA.download("tearit-ranch-save.txt",TA.load())};
+/* ---- Talk card (D230): the thread is local, the words are chain rows ---- */
+var talkProp='';
+function tkey(){return 'tearit_petchat_'+cur()}
+function tload(){try{return JSON.parse(localStorage.getItem(tkey())||'[]')}catch(e){return[]}}
+function tsave(a){localStorage.setItem(tkey(),JSON.stringify(a.slice(-60)))}
+function talkDraw(){var s=TA.state(),c=cur(),p=s.pets&&s.pets[c];if(!p)return;var u=PetChat.pub(p),th=tload(),h='';
+ $('talkh').textContent='Talk to '+c;$('talkpub').innerHTML='public: <b>'+TA.esc(u.species)+'</b> &middot; voice <b>'+u.voice+'</b> &middot; knows <b>'+u.known+'</b> word'+(u.known===1?'':'s')+(u.top.length?' ('+u.top.map(TA.esc).join(', ')+')':'')+' &middot; word Elo <b>'+u.welo+'</b> &middot; record '+u.record;
+ th.forEach(function(m){h+='<div class="msgl'+(m.me?' me':'')+'"><b>'+(m.me?'you':TA.esc(c))+'</b> '+TA.esc(m.t)+'</div>'});$('talkth').innerHTML=h||'<span class="dim">say something</span>';$('talkth').scrollTop=$('talkth').scrollHeight;
+ $('talkteach').style.display=talkProp?'':'none';$('talkteach').textContent=talkProp?'Teach "'+talkProp+'" ('+TearChain.WORD.teachCost+' coins)':''}
+var _drawBase=draw;draw=function(){_drawBase();talkDraw()};
+$('talksend').onclick=function(){var t=$('talkin').value.replace(/^\s+|\s+$/g,'');if(!t)return;var th=tload(),r=PetChat.reply(TA.state(),cur(),t);th.push({me:1,t:t});th.push({t:r.say});tsave(th);talkProp=r.teach;$('talkin').value='';talkDraw()};
+$('talkin').onkeydown=function(e){if(e.key==='Enter')$('talksend').onclick()};
+$('talkteach').onclick=function(){var w=talkProp;if(!w)return;var th=tload(),ok=go([row('TEACH',cur(),w)],cur()+' learned "'+w+'"');th.push({t:ok?'I learned "'+w+'". I will remember it.':'I could not learn it (see the message above).'});tsave(th);if(ok)talkProp='';talkDraw()};
+draw();
 </script></body></html>

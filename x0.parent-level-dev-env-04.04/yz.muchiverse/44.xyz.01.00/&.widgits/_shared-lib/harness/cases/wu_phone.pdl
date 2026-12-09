@@ -1,0 +1,153 @@
+# wu_phone - the WU Sim +phone app (design BOOK 16.game/PLUS-PHONE-WU-APP-DESIGN-2026-11-29.md, D182): the thin phone op @ &.hq-apps/app-edit/projects/wu/ops/wu_phone_op.c over the rules op @.apps/wu/ops/wu_op.c.
+# SOURCE OF TRUTH is the app-edit project (&.hq-apps/app-edit/projects/wu); the phone's apps/wu is the installed copy made by `phone_op install` (untracked). FILE-LEVEL checks only (a scratch instance, no window): the on-screen proof is a separate photograph (see the design doc section 7). HAND = a number in the school reports; PIN = a number the rules op produced and the case `wu` pins.
+# Every negative has a positive control; the phone op holds no rule, so every number below is the rules op's.
+RESULTS | ../results/wu_phone.txt
+CASE | wu_phone
+SCRATCH
+MKDIR | bin
+MKDIR | inst
+COPY | @.apps/wu/rules.pdl | rules.pdl
+COPY | &.hq-apps/app-edit/projects/wu/stages.pdl | stages.pdl
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/wu_op.+x | $HOUSE/@.apps/wu/ops/wu_op.c | -lm
+EXPECT_EXIT | 0 | the rules op compiles
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/wu_phone_op.+x | $HOUSE/&.hq-apps/app-edit/projects/wu/ops/wu_phone_op.c | -lm
+EXPECT_EXIT | 0 | the phone op compiles
+RUN | $HOUSE/&.hq-apps/plus-phone/ops/+x/app_check.+x | $HOUSE/&.hq-apps/app-edit/projects/wu | $HOUSE
+EXPECT_OUT | CHECK-OK wu | the platform's own package check accepts the app
+# ---- the screen carries the phone's tokens and every button points at this app's op (pitfall 10: a wrong path = dead buttons)
+RUN | grep | -c | PHONE_BARS | $HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm
+EXPECT_OUT_IS | 1 | the screen uses the phone's top-bar token (it never draws the phone's bars)
+RUN | grep | -c | PHONE_FOOTER | $HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm
+EXPECT_OUT_IS | 1 | the screen uses the phone's bottom-bar token
+RUN | grep | -c | APP_CHROME | $HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm
+EXPECT_OUT_IS | 1 | the screen uses the app chrome token
+RUN | grep | -c | PKG}/../ops/+x/wu_phone_op.+x | $HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm
+EXPECT_OUT_IS | 1 | the button action points at the app's own op through ${PKG}/../ops
+RUN | sh | -c | sed 's#/../ops/#/ops/#' '$HOUSE/&.hq-apps/app-edit/projects/wu/screens/wu.xhtpm' > $T/wrong.xhtpm; grep -c 'PKG}/../ops/+x/wu_phone_op' $T/wrong.xhtpm
+EXPECT_OUT_IS | 0 | NEGATIVE-a-screen-with-the-wrong-op-path-fails-the-same-grep
+# ---- no company yet
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
+EXPECT_EXIT | 0 | the module publishes once
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | page_title=Game setup | with no ledger the screen is the Game setup page
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | More options will be added here | and it carries the (for now short) open section line
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Game length in quarters | the options come from wu_op options (a data row, not phone code)
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | a_0_verb=ui_setopt | the options are buttons
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | verb=ui_new | and the two start buttons follow
+# ---- a switch writes the PREFERENCE only (setup.txt), never the ledger; the start commits it as an OPT row
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_setopt | staged | $T/inst
+EXPECT_EXIT | 0 | a switch press is accepted
+EXPECT_HAS | $T/inst/wu/setup.txt | staged=0 | the choice is in the preference file
+EXPECT_NOFILE | $T/inst/wu/ledger.txt | NEGATIVE-no-ledger-exists-yet-so-the-switch-changed-no-game-fact
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_setopt | quarters:-1 | $T/inst
+EXPECT_HAS | $T/inst/wu/setup.txt | quarters=14 | a stepper moves by its step (16 to 14)
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_new | new | $T/inst
+EXPECT_HAS | $T/inst/wu/ledger.txt | OPT\pstaged\p0 | the start commits the switch as a ledger row
+EXPECT_HAS | $T/inst/wu/ledger.txt | OPT\pquarters\p14 | and the stepper
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_setopt | staged | $T/inst
+EXPECT_HAS | $T/inst/.hq_manager/last.txt | options are fixed | NEGATIVE-an-option-cannot-change-after-the-game-began
+RUN | rm | -rf | $T/inst/wu
+# ---- start a new company; the second start is refused
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_new | new | $T/inst
+EXPECT_EXIT | 0 | a new company starts
+EXPECT_HAS | $T/inst/wu/ledger.txt | NEW\pnew\p | the ledger got its NEW row
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_new | new | $T/inst
+EXPECT_EXIT | 1 | NEGATIVE-starting-a-second-company-over-the-first-is-refused
+# ---- the quarter filter: a quarter-2 control is refused in quarter 1 and writes NOTHING (positive control: a quarter-1 control is accepted)
+RUN | wc | -l | $T/inst/wu/ledger.txt
+CAPTURE | rows0
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_step | pq:+1 | $T/inst
+EXPECT_EXIT | 1 | NEGATIVE-a-price-step-in-quarter-1-is-refused
+EXPECT_HAS | $T/inst/.hq_manager/last.txt | not open in quarter 1 | the refusal says why in words
+RUN | wc | -l | $T/inst/wu/ledger.txt
+CAPTURE | rows1
+EXPECT_EQ | $rows0 | $rows1 | the refused press wrote no ledger row
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_toggle | dq | $T/inst
+EXPECT_EXIT | 0 | POSITIVE-CONTROL-a-quarter-1-switch-is-accepted
+RUN | wc | -l | $T/inst/wu/ledger.txt
+CAPTURE | rows2
+EXPECT_NE | $rows1 | $rows2 | and it wrote a DECIDE row
+# ---- play the real quarter 1 with buttons only
+WRITE | play.sh | export WU_OP=$T/bin/wu_op.+x WU_RULES=$T/rules.pdl WU_STAGES=$T/stages.pdl; while [ -n "$1" ]; do if ! $T/bin/wu_phone_op.+x $1 $2 $T/inst; then echo FAILED $1 $2; fi; shift; shift; done; echo played
+RUN | sh | $T/play.sh | ui_toggle | dg | ui_toggle | c_ams | ui_step | buy:+1 | ui_step | buy:+1 | ui_step | cd:+1 | ui_step | cd:+1
+EXPECT_OUT_IS | played | six button presses are accepted (no FAILED line)
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_submit | - | $T/inst
+EXPECT_EXIT | 0 | the quarter is submitted
+EXPECT_HAS | $T/inst/.hq_manager/last.txt | net income -184,000 | HAND: the loss is brand design 60,000 + Amsterdam opening 136,000 - CD interest 12,000 = 184,000 (the real Q1 report)
+EXPECT_HAS | $T/inst/wu/ledger.txt | RESULT\p1\p0\p0\p0\p-184000\p36000\p0 | HAND: cash 36,000 (the real Q1 balance sheet shows 36,001)
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Cash 36,000 | the screen shows the new cash after the quarter
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | quarter 2 | and the company is in quarter 2
+WRITE | inst/wu/page.txt | decide
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Price O-Queen | quarter 2 opens the price controls
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Sales people | and the sales force
+# ---- LAYOUT STABILITY (found on the real window 2026-11-29: a message row that appeared after a press pushed every button down one row, so fixed clicks drifted onto the wrong buttons): the number of rows is the same with and without a message
+RUN | sh | -c | rm -f $T/inst/.hq_manager/last.txt; env WU_OP=$T/bin/wu_op.+x WU_RULES=$T/rules.pdl WU_STAGES=$T/stages.pdl $T/bin/wu_phone_op.+x / / --once $T/inst; grep -c '^i_[0-9]*_text' $T/inst/.hq_manager/ui.txt
+CAPTURE | nrows0
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_step | sfn:+1 | $T/inst
+EXPECT_EXIT | 0 | a step press on the Decide page is accepted
+RUN | sh | -c | env WU_OP=$T/bin/wu_op.+x WU_RULES=$T/rules.pdl WU_STAGES=$T/stages.pdl $T/bin/wu_phone_op.+x / / --once $T/inst; grep -c '^i_[0-9]*_text' $T/inst/.hq_manager/ui.txt
+CAPTURE | nrows1
+EXPECT_EQ | $nrows0 | $nrows1 | the info rows are the same before and after the press, so no button moves
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | is now | and the message did appear (vacuity: the second screen really carries a message)
+RUN | grep | -c | ^i_[0-9]*_text=.*is now | $T/inst/.hq_manager/ui.txt
+EXPECT_OUT_IS | 0 | the message is NOT among the rows above the buttons: it is its own row below them (m_0_text), so it can never move a button
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | m_0_text=
+# ---- submitting with nothing to sell is refused in words: a fresh company, no brand
+MKDIR | inst_b
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_new | new | $T/inst_b
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_submit | - | $T/inst_b
+EXPECT_EXIT | 1 | NEGATIVE-submitting-with-no-brand-is-refused
+EXPECT_HAS | $T/inst_b/.hq_manager/last.txt | design at least one brand | the refusal is the rules op's own words
+# ---- a forged ledger shows NO numbers (positive control: the unforged one showed cash 36,000 above)
+MKDIR | inst_f
+RUN | sh | -c | mkdir -p $T/inst_f/wu; cp $T/inst/wu/ledger.txt $T/inst_f/wu/ledger.txt; sed -i 's/-184000/-100000/' $T/inst_f/wu/ledger.txt; cmp -s $T/inst/wu/ledger.txt $T/inst_f/wu/ledger.txt
+EXPECT_EXIT | 1 | VACUITY-the-forgery-really-changed-the-file
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst_f
+EXPECT_HAS | $T/inst_f/.hq_manager/ui.txt | does not replay | the phone says the ledger does not replay
+EXPECT_LACKS | $T/inst_f/.hq_manager/ui.txt | 36,000 | and shows nothing from it
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_step | buy:+1 | $T/inst_f
+EXPECT_EXIT | 1 | NEGATIVE-a-button-on-a-forged-ledger-writes-nothing
+# ---- the rescue lab: three one-quarter button presses equal the rules op's three-quarter run (PIN: 742+205, 939+265, 1073+305)
+MKDIR | inst_r
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_new | q6 | $T/inst_r
+EXPECT_EXIT | 0 | the finished company starts
+WRITE | resc.sh | export WU_OP=$T/bin/wu_op.+x WU_RULES=$T/rules.pdl WU_STAGES=$T/stages.pdl; while [ -n "$1" ]; do $T/bin/wu_phone_op.+x ui_rescue $1 $T/inst_r; shift; done; echo ran
+RUN | sh | $T/resc.sh | big | big | big
+EXPECT_OUT_IS | ran | three rescue presses are accepted
+RUN | env | WU_RULES=$T/rules.pdl | $T/bin/wu_op.+x | $T/direct.txt | new | q6
+RUN | env | WU_RULES=$T/rules.pdl | $T/bin/wu_op.+x | $T/direct.txt | rescue | big | 3
+RUN | sh | -c | grep '^RESULT' $T/inst_r/wu/ledger.txt > $T/rp.txt; grep '^RESULT' $T/direct.txt > $T/rd.txt; cmp $T/rp.txt $T/rd.txt && wc -l < $T/rp.txt
+EXPECT_OUT | 3 | PARITY: the phone's three rescue quarters give the same RESULT rows as the rules op's own run, and there are three of them (vacuity)
+EXPECT_HAS | $T/inst_r/wu/ledger.txt | RESULT\p8\p939\p265\p | PIN: quarter 8 sells 939 + 265
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_rescue | big | $T/inst
+EXPECT_EXIT | 1 | NEGATIVE-the-rescue-lab-is-for-the-finished-company-only
+# ---- no ghost data: the projections can be deleted and nothing changes; start over keeps the old game
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
+RUN | sh | -c | cp $T/inst/.hq_manager/ui.txt $T/ui.before; cp $T/inst/wu/ledger.txt $T/ledger.before; rm -f $T/inst/.hq_manager/ui.txt $T/inst/.hq_manager/marker.txt; echo gone
+EXPECT_OUT_IS | gone | ui.txt and marker.txt are deleted
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
+RUN | cmp | $T/ui.before | $T/inst/.hq_manager/ui.txt
+EXPECT_EXIT | 0 | ui.txt is rebuilt byte for byte from the ledger
+RUN | cmp | $T/ledger.before | $T/inst/wu/ledger.txt
+EXPECT_EXIT | 0 | the ledger did not change
+RUN | sh | -c | rm -f $T/inst/.hq_manager/last.txt $T/inst/wu/page.txt; echo gone2
+EXPECT_OUT_IS | gone2 | last.txt and page.txt (a message and a page preference) are deleted
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Cash 36,000 | the numbers on screen come from the ledger alone: deleting the message and the page changes none
+RUN | cmp | $T/ledger.before | $T/inst/wu/ledger.txt
+EXPECT_EXIT | 0 | and the ledger is still the same bytes
+RUN | find | $T/inst/wu | -type | f
+EXPECT_OUT_LACKS | extra | no undeclared file beside the ledger and the page preferences
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | ui_restart | - | $T/inst
+EXPECT_EXIT | 0 | start over is accepted
+EXPECT_EXISTS | $T/inst/wu/ledger-prev-1.txt | the old game is kept as a file
+EXPECT_NOFILE | $T/inst/wu/ledger.txt | and the ledger slot is free for the new company
+# ---- the scorecard opens in quarter 3 (the web page rule): hidden for a quarter-1 company, shown for the finished one (found on the real window: Q1 showed 'Investment in future 1960001')
+WRITE | inst_b/wu/page.txt | check
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst_b
+EXPECT_HAS | $T/inst_b/.hq_manager/ui.txt | If you submit now | the Check page shows the projection in quarter 1
+EXPECT_LACKS | $T/inst_b/.hq_manager/ui.txt | Total Performance | NEGATIVE-the-scorecard-is-hidden-in-quarter-1
+WRITE | inst_r/wu/page.txt | check
+RUN | env | WU_OP=$T/bin/wu_op.+x | WU_RULES=$T/rules.pdl | WU_STAGES=$T/stages.pdl | $T/bin/wu_phone_op.+x | / | / | --once | $T/inst_r
+EXPECT_HAS | $T/inst_r/.hq_manager/ui.txt | Total Performance | POSITIVE-CONTROL-the-finished-company-shows-the-scorecard

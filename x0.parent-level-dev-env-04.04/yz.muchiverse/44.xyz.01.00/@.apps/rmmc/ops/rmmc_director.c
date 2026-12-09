@@ -9,7 +9,7 @@
  *   SEAT | human|harness                         run the seat verb (who may act); written to the manifest as a caption row
  *   SHOT | name | who | act | look | frames | gap_ms | caption
  *      who   : human = the action is a KEY into the window relay (the driver maps it exactly like a person's key); harness = the action is an rmmc_verb call as seat harness
- *      act   : click:<x>,<y> (a real mouse click at that window pixel) | idle (project --idle: a drop still showing is collected) | verb:<verb> <arg> (harness) e.g. verb:walk e | xkey:<xdotool key name> (human) e.g. xkey:Right xkey:space xkey:b | key:<decimal> (a line in the window relay, not the engine; rarely useful) | none (camera only, a hold)
+ *      act   : click:<x>,<y> (a real mouse click at that window pixel) | selasa (click the left list cell only when the first party row names ava; never toggles Asa off) | idle (project --idle: a drop still showing is collected) | verb:<verb> <arg> (harness) e.g. verb:walk e | xkey:<xdotool key name> (human) e.g. xkey:Right xkey:space xkey:b | key:<decimal> (a line in the window relay, not the engine; rarely useful) | none (camera only, a hold)
  *      look  : sel <dist> <yaw> <pitch> (orbit Asa) | <x> <y> <z> <dist> <yaw> <pitch> (orbit a cell) | off
  *      frames: PNGs to take after the action; an optional 9th field `window` captures the whole editor window (the UI) instead of the raw 3D frame; gap_ms: pause between frames (0 = as fast as the engine renders)
  * Outputs: <outdir>/<name>_NNN.png, <outdir>/manifest.txt (png | hold seconds | caption), <outdir>/director.log. Raw copies are deleted once converted (3 MB each) and the folder is capped at 600 frames.
@@ -109,12 +109,16 @@ int main(int argc, char **argv) {
         if (frames < 1) frames = 1;
         if (frames > 120) frames = 120;
         if (strcmp(look, "keep")) do_look(look);
+        if (!strcmp(act, "selasa")) {   /* select Asa in the left list WITHOUT toggling her off: the list cell CYCLES the selected character (2026-12-07 live run), so read possessed_id in the editor xelector state (the real selection, what rmmc_driver follows) and click only when it is rig:ava */
+            static char selact[24]; char fp[PATH_MAX + 80], ln[300]; int ava = 0; snprintf(fp, sizeof fp, "%s/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01/state.txt", HOUSE); FILE *gf = fopen(fp, "r");
+            while (gf && fgets(ln, sizeof ln, gf)) if (!strncmp(ln, "possessed_id=", 13) && strstr(ln, "rig:ava")) ava = 1;
+            if (gf) fclose(gf); snprintf(selact, sizeof selact, "%s", ava ? "click:90,275" : "none"); act = selact; fprintf(LOG, "selasa: possessed_id %s -> %s\n", ava ? "ava" : "not ava", selact); }
         if (!strncmp(act, "verb:", 5)) { char v[40], a[120] = ""; if (sscanf(act + 5, "%39s %119[^\n]", v, a) >= 1) do_verb(v, a); }
         else if (!strcmp(act, "idle")) do_idle();
         else if (!strncmp(act, "click:", 6)) {   /* a real mouse click at window pixel x,y (board_ctl click: pointer onto the spot, then the press through the window relay), as a person clicks a hotbar slot */
             int cx = 0, cy = 0; char bin[PATH_MAX + 80], app[PATH_MAX + 40], o[300], sx[16], sy[16]; sscanf(act + 6, "%d,%d", &cx, &cy); snprintf(sx, sizeof sx, "%d", cx); snprintf(sy, sizeof sy, "%d", cy);
             snprintf(bin, sizeof bin, "%s/&.widgits/board-viewer/tools/+x/board_ctl.+x", HOUSE); snprintf(app, sizeof app, "%s/@.apps/rpg-edit-hq", HOUSE); char *ev[] = { "BOARD_CTL_SIZE=1365x934", NULL }; char *av[] = { bin, "click", app, sx, sy, NULL };
-            int r = run(av, ev, o, sizeof o); fprintf(LOG, "click %d,%d -> %d %s\n", cx, cy, r, o); }
+            int r = run(av, ev, o, sizeof o); fprintf(LOG, "click %d,%d -> %d %s\n", cx, cy, r, o); usleep(1500000); /* let the driver follow the new possession before the next row (a SEAT verb right after a click acted on the OLD actor, 2026-12-07) */ }
         else if (!strncmp(act, "xkey:", 5)) {   /* a real X key into the board window, exactly what a person does (board_ctl key: pointer onto the window, focus, xdotool key, wait) */
             char bin[PATH_MAX + 80], app[PATH_MAX + 40], o[300], kn[64], ms[16] = "500"; snprintf(bin, sizeof bin, "%s/&.widgits/board-viewer/tools/+x/board_ctl.+x", HOUSE); snprintf(app, sizeof app, "%s/@.apps/rpg-edit-hq", HOUSE);
             char seq[160]; snprintf(seq, sizeof seq, "%s", act + 5); char *ev[] = { "BOARD_CTL_SIZE=1365x934", NULL };   /* xkey:<key> [<key> ...]: a sequence, as a person types a nav number then Enter (2 2 Return) */

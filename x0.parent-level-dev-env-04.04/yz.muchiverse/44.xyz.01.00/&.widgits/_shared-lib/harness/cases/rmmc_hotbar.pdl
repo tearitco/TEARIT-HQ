@@ -1,0 +1,76 @@
+# rmmc_hotbar (2026-12-08, D234): the 9-slot ASSIGNED hotbar and the INVENTORY panel (key e), like Minecraft: the hotbar is what you choose, the inventory is the bigger grid, a move is pick-up then put-down, an item already in another slot swaps. All PREFERENCES (play/hotbar_assign.txt, play/inv_hold.txt, play/inv_panel.txt), never a ledger row. HAND facts from hotbar.pdl: the first nine catalogue items are dirt stone sand snow wood_side leaves gravel pick axe (the default assignment); the labels are Dirt, Wool.
+RESULTS | ../results/rmmc_hotbar.txt
+
+CASE | picker-hold-assign-swap-empty-refusals
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_pick_op.c
+EXPECT_EXIT | 0 | the picker compiles
+COPY | @.apps/rmmc/hotbar.pdl | h/@.apps/rmmc/hotbar.pdl
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __slot | 1
+EXPECT_OUT_IS | picked dirt | HAND-with-no-assignment-file-slot-1-is-the-first-catalogue-item
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __slot | 9
+EXPECT_OUT_IS | picked axe | HAND-slot-9-is-the-ninth-catalogue-item
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __assign | 3
+EXPECT_EXIT | 2 | NEGATIVE-nothing-is-held-so-nothing-can-be-put-down
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __hold | mutton
+EXPECT_EXIT | 2 | NEGATIVE-mutton-is-not-a-placeable-catalogue-item
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __hold | wool
+EXPECT_OUT_IS | holding wool | pick-up
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __assign | 10
+EXPECT_EXIT | 2 | NEGATIVE-there-is-no-slot-10
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __assign | 3
+EXPECT_OUT_IS | slot 3 = wool | put-down
+RUN | sed | -n | 3p | $T/h/@.apps/rmmc/play/hotbar_assign.txt
+EXPECT_OUT_IS | wool | the-assignment-file-holds-wool-on-line-3
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __slot | 3
+EXPECT_OUT_IS | picked wool | the-number-key-3-now-picks-wool
+EXPECT_HAS | h/@.apps/rmmc/play/pick.txt | wool | the-pick-preference-holds-wool
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __hold | dirt
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __assign | 3
+EXPECT_OUT_IS | slot 3 = dirt | SWAP-put-dirt-where-wool-was
+RUN | sh | -c | sed -n '1p;3p' $T/h/@.apps/rmmc/play/hotbar_assign.txt \p paste -sd' '
+EXPECT_OUT_IS | wool dirt | HAND-the-swap-moved-wool-to-slot-1-and-dirt-to-slot-3
+RUN | sh | -c | sed -i '5s/.*/-/' $T/h/@.apps/rmmc/play/hotbar_assign.txt; $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x __slot 5
+EXPECT_OUT_IS | slot 5 is empty | an-empty-slot-says-so
+EXPECT_HAS | h/@.apps/rmmc/play/pick.txt | wool | and-changes-nothing-the-pick-stays-wool-(the-last-picked-via-slot-3)
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __inv_open
+EXPECT_OUT_IS | inventory open | the-panel-switch
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __hold | stone
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __inv_close
+EXPECT_NOFILE | h/@.apps/rmmc/play/inv_hold.txt | closing-the-panel-drops-what-was-held
+EXPECT_NOFILE | h/@.apps/rmmc/play/inv_panel.txt | and-removes-the-panel-marker
+
+CASE | the-feed-the-player-sees
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_pick_op.c
+EXPECT_EXIT | 0 | the picker compiles
+COPY | @.apps/rmmc/hotbar.pdl | h/@.apps/rmmc/hotbar.pdl
+WRITE | relay_none.txt | 65 1\n
+WRITE | relay_e.txt | 69 10\n
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | human
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | wool | 3 | test
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_a.txt
+EXPECT_HAS | feed_a.txt | gmbar_n=9\n | the-bar-has-exactly-9-slots-(no-more-flip-slot)
+EXPECT_LACKS | feed_a.txt | more | NEGATIVE-no-page-flip-slot-is-left
+EXPECT_HAS | feed_a.txt | __slot 1 | a-slot-click-runs-the-slot-word
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_e.txt | --from-start | --once | --feed | $T/feed_b.txt
+EXPECT_HAS | h/@.apps/rmmc/play/inv_panel.txt | open | the-e-key-opened-the-panel
+EXPECT_HAS | feed_b.txt | gm_title=Inventory | the-popup-is-the-inventory
+EXPECT_HAS | feed_b.txt | gmb_0_label=Hold Wool x3 | HAND-the-bag-has-3-wool-and-wool-is-placeable
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __hold | wool
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_c.txt
+EXPECT_HAS | feed_c.txt | Holding Wool | holding-wool-the-popup-says-so
+EXPECT_HAS | feed_c.txt | gmb_0_label=Slot 1  (now: Dirt) | HAND-slot-1-holds-Dirt-by-default
+EXPECT_LACKS | feed_c.txt | Hold Wool x3 | NEGATIVE-while-holding-the-item-buttons-are-replaced-by-slot-buttons
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __assign | 2
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_d.txt
+EXPECT_HAS | feed_d.txt | Hotbar: 1=Dirt 2=Wool | HAND-wool-is-now-in-slot-2
+RUN | sh | -c | wc -c < $T/led.txt
+CAPTURE | led_n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_e.txt | --from-start | --once | --feed | $T/feed_e.txt
+RUN | sh | -c | wc -c < $T/led.txt
+CAPTURE | led_m
+EXPECT_EQ | $led_n | $led_m | the-inventory-is-a-view-it-appends-NOT-ONE-byte-to-the-ledger

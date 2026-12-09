@@ -1512,6 +1512,24 @@ int main(int argc, char **argv) {
                 fclose(lf);
             }
             snprintf(message, sizeof(message), "Loading world select screen...");
+        } else if (strncmp(cmd, "DOOM_HANGAR:", 12) == 0) {
+            /* 2026-12-01 (owner: the hangar keys): a VERB row in keybinds.pdl sends DOOM_HANGAR:move:N (or :fire). Only the
+             * argument characters a shell word can hold are passed on; doom_event.sh hangar checks the desk and does nothing elsewhere. */
+            char hv[64] = "";
+            int hok = 1;
+            snprintf(hv, sizeof(hv), "%s", cmd + 12);
+            for (char *p = hv; *p; p++) {
+                if (*p == ':') *p = ' ';
+                else if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || *p == ' ')) hok = 0;
+            }
+            if (hok) {
+                char real_root[PATH_BUF];
+                resolve_real_root(project_root, real_root, sizeof(real_root));
+                char hcmd[PATH_BUF * 2];
+                snprintf(hcmd, sizeof(hcmd), "sh '%s/ops/doom_event.sh' hangar %s", real_root, hv);
+                int _rc = system(hcmd);
+                (void)_rc;
+            }
         } else if (strncmp(cmd, "LOAD_WORLD:", 11) == 0) {
             /* REAL, NEW 2026-08-30: load a saved piececraft world by name.
              * Calls pc_world_manager.+x to handle the actual file copying

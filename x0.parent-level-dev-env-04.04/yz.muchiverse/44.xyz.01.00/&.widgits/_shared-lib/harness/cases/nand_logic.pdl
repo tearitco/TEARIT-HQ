@@ -1,0 +1,43 @@
+# nand_logic (2026-12-01, the NAND plan section 3): the NAND evaluator op @.apps/nand-logic/ops/nand_sim.c, pure, and the gate library in @.apps/nand-logic/netlists. Every gate is ONE NAND; NOT, AND, OR, XOR and an SR latch are built from NANDs only. Truth tables are checked for all inputs. The latch is checked for set and reset; HOLD needs a clocked run (a later step, with the ledger), so it is not claimed here. Negative control: removing one XOR gate changes the table.
+RESULTS | ../results/nand_logic.txt
+CASE | nand-truth-tables
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | nets
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | fixture: nand_sim compiles
+RUN | $T/nand_sim.+x | $T/nets/and.pdl | a=0 | b=0
+EXPECT_OUT | y 0 | AND of 0 and 0
+RUN | $T/nand_sim.+x | $T/nets/or.pdl | a=0 | b=0
+EXPECT_OUT | y 0 | OR of 0 and 0
+RUN | $T/nand_sim.+x | $T/nets/xor.pdl | a=0 | b=0
+EXPECT_OUT | y 0 | XOR of 0 and 0
+RUN | $T/nand_sim.+x | $T/nets/and.pdl | a=0 | b=1
+EXPECT_OUT | y 0 | AND of 0 and 1
+RUN | $T/nand_sim.+x | $T/nets/or.pdl | a=0 | b=1
+EXPECT_OUT | y 1 | OR of 0 and 1
+RUN | $T/nand_sim.+x | $T/nets/xor.pdl | a=0 | b=1
+EXPECT_OUT | y 1 | XOR of 0 and 1
+RUN | $T/nand_sim.+x | $T/nets/and.pdl | a=1 | b=0
+EXPECT_OUT | y 0 | AND of 1 and 0
+RUN | $T/nand_sim.+x | $T/nets/or.pdl | a=1 | b=0
+EXPECT_OUT | y 1 | OR of 1 and 0
+RUN | $T/nand_sim.+x | $T/nets/xor.pdl | a=1 | b=0
+EXPECT_OUT | y 1 | XOR of 1 and 0
+RUN | $T/nand_sim.+x | $T/nets/and.pdl | a=1 | b=1
+EXPECT_OUT | y 1 | AND of 1 and 1
+RUN | $T/nand_sim.+x | $T/nets/or.pdl | a=1 | b=1
+EXPECT_OUT | y 1 | OR of 1 and 1
+RUN | $T/nand_sim.+x | $T/nets/xor.pdl | a=1 | b=1
+EXPECT_OUT | y 0 | XOR of 1 and 1
+RUN | $T/nand_sim.+x | $T/nets/not.pdl | a=0
+EXPECT_OUT | y 1 | NOT of 0
+RUN | $T/nand_sim.+x | $T/nets/not.pdl | a=1
+EXPECT_OUT | y 0 | NOT of 1
+RUN | $T/nand_sim.+x | $T/nets/sr.pdl | sn=0 | rn=1
+EXPECT_OUT | q 1 | SET: sn=0 gives q=1
+RUN | $T/nand_sim.+x | $T/nets/sr.pdl | sn=1 | rn=0
+EXPECT_OUT | q 0 | RESET: rn=0 gives q=0
+RUN | sed | -i | /GATE \p g3/d | $T/nets/xor.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the gate g3 from the XOR netlist
+RUN | $T/nand_sim.+x | $T/nets/xor.pdl | a=1 | b=1
+EXPECT_OUT | y 1 | the real XOR gives 0 at 1,1; without g3 it gives 1: the sabotage shows

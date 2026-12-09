@@ -1,0 +1,134 @@
+# tutorial_video (2026-12-06, D219 P0): the DATA gate of the tutorial video pipeline. tutorial_video_op reads the VIDEO / SERIES rows of a book's tutorials.pdl, its lessons and its lines files,
+# refuses anything inconsistent (exit 4, one `problem:` line each), computes the cache key, and writes NOTHING. Scratch houses only ($T). Real data: @.apps/pre-design (lesson t3_see, 5 STEPs).
+# Hand-known facts: t3_see has 5 STEP rows and 5 LINE rows, 1 VIDEO, 1 SERIES => `ok videos=1 series=1 steps=5`. (2026-12-08: the clouds film c1_sky joined: 8 STEP rows => `ok videos=2 series=2 steps=13`.)
+# Sabotage: the "step has no LINE" check turned off; the same bad fixture then passes (exit 0) while the real op refuses it (exit 4); vacuity-guarded.
+RESULTS | ../results/tutorial_video.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tvo.+x | $HOUSE/&.widgits/_shared-lib/ops/tutorial_video_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | mkdir | -p | $T/h/@.apps
+COPYDIR | @.apps/pre-design | h/@.apps/pre-design
+
+CASE | the-real-data-passes
+RUN | $T/tvo.+x | $T/h | check | pre-design
+EXPECT_EXIT | 0 | the-shipped-recipe-is-valid
+EXPECT_OUT_IS | ok videos=8 series=4 steps=49 | HAND-8-videos-4-series-49-steps-t3_see-5-plus-clouds-8-plus-six-gym-lessons-of-6
+RUN | grep | -c | ^STEP | $T/h/@.apps/pre-design/tutorials/t3_see.pdl
+EXPECT_OUT_IS | 5 | CONTROL-the-lesson-really-has-5-STEP-rows
+RUN | grep | -c | ^LINE | $T/h/@.apps/pre-design/tutorials/t3_see.lines.pdl
+EXPECT_OUT_IS | 5 | CONTROL-the-lines-file-really-has-5-LINE-rows
+
+CASE | cache-key
+RUN | $T/tvo.+x | $T/h | key | pre-design | v_t3_see
+EXPECT_EXIT | 0 | key-prints
+RUN | sh | -c | $T/tvo.+x $T/h key pre-design v_t3_see \p wc -c
+EXPECT_OUT_IS | 17 | the-key-is-16-hex-digits-plus-a-newline
+RUN | cp | -r | $T/h | $T/hk
+RUN | sed | -i | s/First, list/First, show/ | $T/hk/@.apps/pre-design/tutorials/t3_see.lines.pdl
+RUN | sh | -c | test "$($T/tvo.+x $T/h key pre-design v_t3_see)" = "$($T/tvo.+x $T/hk key pre-design v_t3_see)"
+EXPECT_EXIT | 1 | a-changed-word-in-the-lines-file-changes-the-key
+RUN | cp | -r | $T/h | $T/hk2
+RUN | sed | -i | s/\p 120 \p XO/\p 121 \p XO/ | $T/hk2/@.apps/pre-design/tutorials.pdl
+RUN | sh | -c | test "$($T/tvo.+x $T/h key pre-design v_t3_see)" = "$($T/tvo.+x $T/hk2 key pre-design v_t3_see)"
+EXPECT_EXIT | 1 | a-changed-recipe-row-changes-the-key
+RUN | sh | -c | test "$($T/tvo.+x $T/h key pre-design v_t3_see)" = "$($T/tvo.+x $T/h key pre-design v_t3_see)"
+EXPECT_EXIT | 0 | CONTROL-the-same-data-gives-the-same-key-twice
+
+CASE | refusals
+RUN | cp | -r | $T/h | $T/ha
+RUN | sed | -i | /^LINE \p 3 \p/d | $T/ha/@.apps/pre-design/tutorials/t3_see.lines.pdl
+RUN | $T/tvo.+x | $T/ha | check | pre-design
+EXPECT_EXIT | 4 | a-step-with-no-LINE-is-refused
+EXPECT_OUT | step 3 has no LINE | the-missing-step-is-named
+RUN | cp | -r | $T/h | $T/hb
+APPEND | hb/@.apps/pre-design/tutorials/t3_see.lines.pdl | LINE \p 2 \p again \p もう一度\n
+RUN | $T/tvo.+x | $T/hb | check | pre-design
+EXPECT_EXIT | 4 | two-LINE-rows-for-one-step-is-refused
+EXPECT_OUT | step 2 has two LINE rows | the-duplicate-is-named
+RUN | cp | -r | $T/h | $T/hc
+APPEND | hc/@.apps/pre-design/tutorials/t3_see.lines.pdl | LINE \p 9 \p extra \p 余分\n
+RUN | $T/tvo.+x | $T/hc | check | pre-design
+EXPECT_EXIT | 4 | a-LINE-for-a-step-that-does-not-exist-is-refused
+EXPECT_OUT | no such STEP | the-orphan-is-named
+RUN | cp | -r | $T/h | $T/hd
+RUN | sed | -i | s/^LINE \p 1 \p \(.*\) \p .*$/LINE \p 1 \p same \p same/ | $T/hd/@.apps/pre-design/tutorials/t3_see.lines.pdl
+RUN | $T/tvo.+x | $T/hd | check | pre-design
+EXPECT_EXIT | 4 | the-same-text-in-both-languages-is-refused
+EXPECT_OUT | same text in both languages | the-rule-is-named
+RUN | cp | -r | $T/h | $T/he
+RUN | sed | -i | s/\p 120 \p XO/\p 120 \p FTP/ | $T/he/@.apps/pre-design/tutorials.pdl
+RUN | $T/tvo.+x | $T/he | check | pre-design
+EXPECT_EXIT | 4 | an-out-value-other-than-dash-or-XO-is-refused
+RUN | cp | -r | $T/h | $T/hf
+RUN | rm | $T/hf/@.apps/pre-design/tutorials/t3_see.lines.pdl
+RUN | $T/tvo.+x | $T/hf | check | pre-design
+EXPECT_EXIT | 4 | a-missing-lines-file-is-refused
+EXPECT_OUT | lines file | the-missing-file-is-named
+RUN | cp | -r | $T/h | $T/hg
+RUN | sed | -i | s/\p getting-around \p/\p getting-around \p/ | $T/hg/@.apps/pre-design/tutorials.pdl
+RUN | sed | -i | s/^SERIES \(.*\)t3_see$/SERIES \1t3_see,t9_nope/ | $T/hg/@.apps/pre-design/tutorials.pdl
+RUN | $T/tvo.+x | $T/hg | check | pre-design
+EXPECT_EXIT | 4 | a-series-naming-a-lesson-with-no-VIDEO-is-refused
+EXPECT_OUT | t9_nope | the-lesson-is-named
+RUN | $T/tvo.+x | $T/h | check | no-such-book
+EXPECT_EXIT | 3 | an-unknown-book-exits-3
+RUN | $T/tvo.+x | $T/h | check | ../x
+EXPECT_EXIT | 2 | an-unsafe-book-name-exits-2
+
+CASE | writes-nothing
+SUMTREE | sa | h
+RUN | $T/tvo.+x | $T/h | check | pre-design
+RUN | $T/tvo.+x | $T/h | key | pre-design | v_t3_see
+SUMTREE | sb | h
+EXPECT_EQ | $sa | $sb | check-and-key-leave-the-whole-book-unchanged
+
+CASE | sabotage-no-LINE-check-off
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/tutorial_video_op.c | $T/m1.c
+RUN | sed | -i | s/if (!seen\[s\]) problem/if (0) problem/ | $T/m1.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/tutorial_video_op.c | $T/m1.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m1.+x | $T/m1.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | $T/m1.+x | $T/ha | check | pre-design
+EXPECT_EXIT | 0 | SABOTAGE-caught-the-mutant-passes-the-bad-fixture-that-the-real-op-refuses-with-4-above
+
+CASE | destination-folder
+ENV | TUTORIAL_XO_ROOT | /x/XO
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --date | 2026-12-06
+EXPECT_OUT_IS | /x/XO/32.Dec/dec-6 | HAND-out-XO-of-2026-12-06-is-month-12-so-32.Dec-and-dec-6-the-owners-naming
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --date | 2026-11-04
+EXPECT_OUT_IS | /x/XO/31.Nov/nov-4 | HAND-the-owners-own-example-31.Nov-nov-4
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --out | /tmp/my_films | --date | 2026-12-06
+EXPECT_OUT_IS | /tmp/my_films | the-out-argument-beats-the-VIDEO-row-and-any-absolute-folder-is-allowed
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --out | -
+EXPECT_OUT_IS | none | out-dash-means-no-copy
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --out | relative/x
+EXPECT_EXIT | 4 | a-relative-folder-is-refused
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --out | /a/../b
+EXPECT_EXIT | 4 | a-dotdot-folder-is-refused
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_t3_see | --bogus | 1
+EXPECT_EXIT | 2 | an-unknown-option-exits-2
+RUN | $T/tvo.+x | $T/h | dest | pre-design | v_nope
+EXPECT_EXIT | 4 | an-unknown-video-id-exits-4
+RUN | cp | -r | $T/h | $T/hp
+RUN | sed | -i | s#\p 120 \p XO#\p 120 \p /tmp/films_by_row# | $T/hp/@.apps/pre-design/tutorials.pdl
+RUN | $T/tvo.+x | $T/hp | dest | pre-design | v_t3_see
+EXPECT_OUT_IS | /tmp/films_by_row | a-folder-designated-in-the-pdl-row-is-used
+RUN | $T/tvo.+x | $T/hp | check | pre-design
+EXPECT_EXIT | 0 | and-the-recipe-with-that-folder-validates
+RUN | sed | -i | s#\p 120 \p /tmp/films_by_row#\p 120 \p films_by_row# | $T/hp/@.apps/pre-design/tutorials.pdl
+RUN | $T/tvo.+x | $T/hp | check | pre-design
+EXPECT_EXIT | 4 | a-relative-folder-in-the-pdl-row-fails-the-check
+
+CASE | the-rmmc-book-recipe
+RUN | $T/tvo.+x | $HOUSE | check | rmmc
+EXPECT_OUT_IS | ok videos=1 series=1 steps=7 | HAND-the-rmmc-lesson-has-7-steps-and-7-narration-lines
+RUN | grep | -c | ^STEP | $HOUSE/@.apps/rmmc/tutorial.pdl
+EXPECT_OUT_IS | 7 | the-in-game-checker-file-has-7-steps
+RUN | grep | -c | ^STEP | $HOUSE/@.apps/rmmc/tutorials/l1_drive.pdl
+EXPECT_OUT_IS | 7 | DRIFT-GUARD-the-question-mark-lesson-has-the-same-7-steps
+RUN | test | -e | $HOUSE/@.apps/rmmc/tutorials.pdl
+EXPECT_EXIT | 1 | the-rmmc-book-has-NO-tutorials.pdl-so-its-question-mark-menu-keeps-showing-the-office-lessons

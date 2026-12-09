@@ -1,0 +1,16 @@
+# wu_coverage.spec.pdl - where the EXPECTED buttons of the WU phone app come from (read by ui_walk_op). The ids that data announces (stages, options) are derived; the rest are listed here and the case cross-checks them against the app source.
+STAGES|&.hq-apps/app-edit/projects/wu/stages.pdl
+OPTIONS|@.apps/wu/ops/+x/wu_op.+x|/nonexistent/wu-coverage-ledger.txt
+FIXED|ui_new:new
+FIXED|ui_new:q6
+FIXED|ui_restart:-
+FIXED|ui_page:prev
+FIXED|ui_page:next
+FIXED|ui_dpage:next
+FIXED|ui_submit:-
+FIXED|ui_rescue:hold
+FIXED|ui_rescue:pm
+FIXED|ui_rescue:size
+FIXED|ui_rescue:grow
+FIXED|ui_rescue:big
+REPEAT|ui_setopt:quarters:-1|2

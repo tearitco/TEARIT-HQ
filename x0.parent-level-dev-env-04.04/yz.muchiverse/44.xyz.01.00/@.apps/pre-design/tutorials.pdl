@@ -1,0 +1,36 @@
+# tutorials.pdl - the tutorials of the pre-design book, shown by the top "?" cell on the office page (owner 2026-12-06; decision D218).
+# TUTORIAL | id | page | label | lesson file (relative to this book folder, no `..`)      page = * (every page) or one page id
+# A lesson file holds LESSON, STEP and NOTE rows (grammar: the header of &.widgits/_shared-lib/ops/harness_menu_op.c, verb `tutorials`).
+# Every command in a lesson was run on 2026-12-06 unless the lesson says NOT BUILT. Read in order: 1 is the start of the Minecraft (rmmc) game.
+TUTORIAL | t1_setup    | office | 1 Setup a new game (Minecraft) | tutorials/t1_setup.pdl
+TUTORIAL | t2_drive    | office | 2 Drive a window by relay      | tutorials/t2_drive.pdl
+TUTORIAL | t3_see      | office | 3 Photograph and read state    | tutorials/t3_see.pdl
+TUTORIAL | t4_commands | office | 4 Commands and receipts        | tutorials/t4_commands.pdl
+TUTORIAL | t5_run      | office | 5 Run a harness case           | tutorials/t5_run.pdl
+TUTORIAL | t6_write    | office | 6 Write your own case          | tutorials/t6_write.pdl
+# VIDEO | id | lesson id | lines file | face | est_seconds | out    (D219: a lesson ships a recipe; the film is made on demand; out = XO also copies it to the owner XO folder)
+VIDEO | v_t3_see | t3_see | tutorials/t3_see.lines.pdl | random | 120 | XO
+SERIES | getting-around | Getting around LyfeDesk | t3_see
+# 7: a STORY lesson, not a how-to (2026-12-08, D226). Its pictures are PHOTOGRAPHED when the film is made (c1_sky.scenes.pdl), so it needs the board open.
+TUTORIAL | c1_sky | office | 7 Clouds over the island (a film) | tutorials/c1_sky.pdl
+VIDEO | v_c1_sky | c1_sky | tutorials/c1_sky.lines.pdl | random | 80 | XO
+SERIES | clouds | Clouds over the island | c1_sky
+# 8 and the series "gyms" (2026-12-08, D229, owner: ONE tutorial series shows all the gyms, each gym's lesson makes its own film through the Watch button). g1 = the lever; the other five machines are PLAN.
+TUTORIAL | g1_lever | office | 8 The lever gym (a film) | tutorials/g1_lever.pdl
+VIDEO | v_g1_lever | g1_lever | tutorials/g1_lever.lines.pdl | random | 90 | XO
+SERIES | gyms | The simple-machine gyms | g1_lever
+# 9 to 13: the other five gyms (2026-12-08, D229). PICTURES and numbers only (machine_op), no game verb yet; the text of each lesson was drafted by the free worker (job type lessons) and corrected by me (it had invented verbs and ops that do not exist). The Japanese has NOT been read by a Japanese reader.
+TUTORIAL | g2_pulley  | office | 9 The pulley gym (a film)           | tutorials/g2_pulley.pdl
+TUTORIAL | g3_incline | office | 10 The inclined plane gym (a film)  | tutorials/g3_incline.pdl
+TUTORIAL | g4_wheel   | office | 11 The wheel and axle gym (a film)  | tutorials/g4_wheel.pdl
+TUTORIAL | g5_wedge   | office | 12 The wedge gym (a film)           | tutorials/g5_wedge.pdl
+TUTORIAL | g6_screw   | office | 13 The screw gym (a film)           | tutorials/g6_screw.pdl
+VIDEO | v_g2_pulley  | g2_pulley  | tutorials/g2_pulley.lines.pdl  | random | 80 | XO
+VIDEO | v_g3_incline | g3_incline | tutorials/g3_incline.lines.pdl | random | 80 | XO
+VIDEO | v_g4_wheel   | g4_wheel   | tutorials/g4_wheel.lines.pdl   | random | 80 | XO
+VIDEO | v_g5_wedge   | g5_wedge   | tutorials/g5_wedge.lines.pdl   | random | 80 | XO
+VIDEO | v_g6_screw   | g6_screw   | tutorials/g6_screw.lines.pdl   | random | 80 | XO
+SERIES | gyms-all | All the simple-machine gyms | g1_lever,g2_pulley,g3_incline,g4_wheel,g5_wedge,g6_screw
+# 14 (2026-12-08, D229): the final, hands-on lesson of the gyms: how a player uses the machines with the keys n and h. No film (the six gym films are 8 to 13).
+TUTORIAL | g0_play | office | 14 Play the simple machines (hands-on) | tutorials/g0_play.pdl
+TUTORIAL | s0_survive | office | 15 Survive your first day (hands-on) | tutorials/s0_survive.pdl

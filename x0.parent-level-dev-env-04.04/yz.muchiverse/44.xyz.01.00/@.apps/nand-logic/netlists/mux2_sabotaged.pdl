@@ -1,0 +1,25 @@
+INPUT | sel | 0
+INPUT | a | 0
+INPUT | b | 0
+GATE | g1 | sel | sel | not_sel
+GATE | g2 | not_sel | a | int_1
+GATE | g3 | int_1 | int_1 | int_2
+GATE | g4 | b | b | not_b
+GATE | g5 | int_2 | not_b | int_3
+GATE | g6 | int_3 | int_3 | int_4
+GATE | g7 | not_sel | a | int_5
+GATE | g8 | int_5 | int_5 | int_6
+GATE | g9 | int_6 | b | int_7
+GATE | g10 | int_7 | int_7 | int_8
+GATE | g11 | int_4 | int_4 | int_9
+GATE | g12 | int_8 | int_8 | int_10
+GATE | g13 | int_9 | int_10 | int_11
+GATE | g14 | sel | a | int_12
+GATE | g15 | int_12 | int_12 | int_13
+GATE | g16 | int_13 | b | int_14
+GATE | g17 | int_14 | int_14 | int_15
+GATE | g18 | int_11 | int_11 | int_16
+GATE | g19 | int_15 | int_15 | int_17
+GATE | g20 | int_16 | int_17 | int_18
+WIRE | out | int_18
+OUTPUT | out | out

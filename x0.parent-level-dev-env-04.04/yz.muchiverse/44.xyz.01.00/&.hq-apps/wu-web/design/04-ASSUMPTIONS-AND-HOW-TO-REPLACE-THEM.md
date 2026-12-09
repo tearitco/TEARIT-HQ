@@ -21,3 +21,6 @@ All in `<script id="engine">` unless noted. Replacing one: change the value, run
 | A15 | Allocated history: the per-quarter split of future investments in Q1-Q5 (totals are exact: 1,088,556) | `history0().fut` | the per-quarter Balanced Scorecard drill-downs (q3, q4 have them) |
 
 How to test an assumption without trusting it: Model page -> change the dial -> Rescue lab -> does the plan ranking change? Rankings that survive every dial are robust; the plan-F-beats-plan-B result survived x0 in {2M, 3M, 5M}, decay in {0.2, 0.4}, wtp in {0, 0.1}, elU in {3, 5} (OBS, see 05).
+
+| A6 | Sales force split by city (8/8/6/5) and its effect on reach (^0.3, 0.5 to 1.25) | `BASEALLOC`, `ALLOCEXP`, `gfac()` | the per-city sales force in the Competitors in City / Hire Sales People screens |
+| A7 | Ad copy effect: half the shortfall against the segment's best need | `adCopyF()` | Design an Ad, Check Ad Claims, ad judgment by segment |

@@ -1,0 +1,5 @@
+# helm.pdl (D208, 2026-11-30, owner: "Asa and Ava get in car/plane/rocket and use the helm like the space ship currently uses"): the words of the HELM popup, in the grammar of the ship's @.apps/rpg-space/events/helm/choice.pdl. CONFIG, read by rmmc_driver.c when Enter is pressed next to a vehicle.
+#   CHOICE | model or * | title | question | yes label | no label      the row of the vehicle's own model wins, * is the default
+# Yes runs the `ride` verb page (door, key, seat: refusals in words); while seated, Enter or Esc releases the helm (the same page gets her out; refused in flight). The arrows then drive or fly (rmmc_verb walk page).
+CHOICE | * | HELM | Take the helm? | Yes: take the helm | No: stay here
+CHOICE | rocket | HELM | Climb in and take the controls of the rocket? | Yes: strap in | No: stay on the ground

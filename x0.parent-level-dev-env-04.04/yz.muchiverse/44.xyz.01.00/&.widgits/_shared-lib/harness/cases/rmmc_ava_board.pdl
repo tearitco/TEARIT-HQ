@@ -1,0 +1,61 @@
+# rmmc_ava_board (2026-11-30, D199 design, step A1): Ava is on the MAIN board. Her rig files (rig_ava.pdl, rig_ava.skin.csv: a data copy from rmmc-alpha) and her events row live in the SEED of rmmc-0001; the existing projector (rmmc_project_op) already rewrites every seed `rig:<actor>` row whose actor has ledger MOVE rows and copies every rig_* file to the desk folder, so no code changed.
+# Precedent for her cell: rmmc-alpha has Ava at 149 102 and Asa at 140 100. Scratch house and scratch ledger only; the live desk folder is never touched.
+RESULTS | ../results/rmmc_ava_board.txt
+CASE | ava-on-the-main-board
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap
+EXPECT_OUT | projected actors=0 pattern=-1 marker=1 | an empty ledger projects no actor, and the marker starts at 1 byte
+EXPECT_HAS | out/events.txt | 149 102 230 90 150 rig:ava 0 4 0 | HAND: Ava is a row of the main seed (the same row rmmc-alpha has), direction 4 (west), pattern 0
+EXPECT_HAS | out/events.txt | 140 100 200 90 60 rig:asa 0 2 0 | and Asa's seed row is unchanged
+EXPECT_HAS | out/rig_ava.pdl | RIG \p head \p 230 191 160 | her rig file reached the desk folder (the projector copies every rig_ file of the seed)
+EXPECT_HAS | out/rig_ava.skin.csv | , | and so did her skin file (a non-empty csv)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+EXPECT_EXIT | 0 | Asa spawns at desk 140,100 (ground top 5, so level 6)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | walk | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | ava | 149 | 6 | 102
+EXPECT_EXIT | 0 | Ava spawns at desk 149,102 on the same ledger (ground top 5, so level 6)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | walk | $T/h/@.apps/rmmc/vox | $T/led.txt | ava | e
+EXPECT_EXIT | 0 | Ava walks one cell east
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap
+EXPECT_OUT | projected actors=2 | HAND: two actors of one ledger are both projected
+EXPECT_HAS | out/events.txt | 141 100 200 90 60 rig:asa 0 6 1 | HAND (the same pin as rmmc_project): Asa one cell east, direction 6, pattern 1
+EXPECT_HAS | out/events.txt | 150 102 230 90 150 rig:ava 0 6 1 | HAND: Ava one cell east of 149,102, direction 6 (east), pattern 1 (first ground step), her colours kept
+RUN | grep | -c | rig: | $T/out/events.txt
+EXPECT_OUT_IS | 2 | exactly two rig rows: Ava did not duplicate or replace Asa
+RUN | sh | -c | cp -r $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed $T/ctlseed; grep -v 'rig:ava' $T/ctlseed/events.txt > $T/ctlseed/e2.txt; cp $T/ctlseed/e2.txt $T/ctlseed/events.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/ctlseed | $T/out_ctl | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap
+EXPECT_OUT | projected actors=1 | CONTROL: with no Ava row in the seed (the old board) the same ledger projects only Asa, Ava's ledger rows draw nothing
+RUN | grep | -c | rig:ava | $T/out_ctl/events.txt
+EXPECT_OUT_IS | 0 | CONTROL: and no Ava row appears
+RUN | grep | -c | 141 100 200 90 60 rig:asa 0 6 1 | $T/out_ctl/events.txt
+EXPECT_OUT_IS | 1 | CONTROL: Asa's row is identical with and without Ava (the second actor does not disturb the first)
+CASE | sabotage
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | walk | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | ava | 149 | 6 | 102
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | walk | $T/h/@.apps/rmmc/vox | $T/led.txt | ava | e
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m1.c
+RUN | cp | $T/m/m1.c | $T/m/o1.c
+RUN | sed | -i | s/for (int i = 0; i < na; i++) if (!strcmp(A\[i\].name, nm + 4)) a = [&]A\[i\];/for (int i = 0; i < 1; i++) if (!strcmp(A[i].name, nm + 4)) a = \&A[i];/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/m1.c | $T/m/o1.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(only-the-first-ledger-actor-is-looked-up)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p1.+x | $T/m/m1.c
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | $T/m/p1.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/om1 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap
+RUN | grep | -c | rig:ava 0 6 1 | $T/om1/events.txt
+EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 1 looks up only the first ledger actor, so Ava stays at her seed cell where the real op moves her
+COPY | @.apps/rmmc/ops/rmmc_project_op.c | m/m2.c
+RUN | cp | $T/m/m2.c | $T/m/o2.c
+RUN | sed | -i | s/if (a->dir >= 0) dir = a->dir;// | $T/m/m2.c
+RUN | cmp | -s | $T/m/m2.c | $T/m/o2.c
+EXPECT_EXIT | 1 | VACUITY-mutant-2-(the-direction-is-never-applied)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/p2.+x | $T/m/m2.c
+EXPECT_EXIT | 0 | mutant 2 compiles
+RUN | $T/m/p2.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/om2 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap
+RUN | grep | -c | rig:ava 0 6 1 | $T/om2/events.txt
+EXPECT_OUT_IS | 0 | SABOTAGE-caught: mutant 2 never turns the actor, so Ava keeps her seed direction 4 where the real op writes 6

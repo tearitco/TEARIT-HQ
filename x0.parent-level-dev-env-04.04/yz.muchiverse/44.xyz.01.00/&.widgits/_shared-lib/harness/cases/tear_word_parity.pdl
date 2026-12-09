@@ -1,0 +1,65 @@
+# tear_word_parity (2026-12-08): PARITY of the C op tear_chain_op with chain.js on the WORD DUEL (TEACH, arena mode hang, word Elo; D230 and D231).
+# The chain fixtures/tear_word_chain.txt was MINED BY chain.js (node fixtures/tear_word_gen.js fixtures/tear_word_chain.txt): 23 blocks, ten words taught to rex, four to kai, THREE hangman duels with different pets and unequal Elo. Every pinned value below is what chain.js printed, not what the C op printed.
+# Three parts: (1) the C op verifies that chain and gives the same tip hash, balances and word state; (2) the C op refuses the same bad rows with the same reasons; (3) a deliberately broken COPY of the C source (K doubled) is built here and must DISAGREE, so the comparison can fail.
+RESULTS | ../results/tear_word_parity.txt
+ENV     | LC_ALL | C
+CASE    | c-agrees-with-js-on-the-word-chain
+SCRATCH |
+COPY    | &.hq-apps/tear-offline/ops/+x/tear_chain_op.+x | op.+x
+COPY    | &.widgits/_shared-lib/harness/fixtures/tear_word_chain.txt | w.txt
+RUN | $T/op.+x | verify | $T/w.txt
+EXPECT_EXIT | 0 | the-chain-chain.js-mined-verifies-in-C
+EXPECT_OUT | OK height=23 tip=008785ea2e752b8f6e722d9ee23a2882e14fa9db429c082e6b4ea682a6c61763 | tip-hash-equals-the-one-chain.js-printed
+RUN | $T/op.+x | balance | $T/w.txt | rex
+EXPECT_OUT_IS | 810 | rex-coins-equal-JS-(teach-costs-and-duel-payouts)
+RUN | $T/op.+x | balance | $T/w.txt | tia
+EXPECT_OUT_IS | 932 | tia-coins-equal-JS
+RUN | $T/op.+x | balance | $T/w.txt | kai
+EXPECT_OUT_IS | 876 | kai-coins-equal-JS
+RUN | $T/op.+x | balance | $T/w.txt | _ranch
+EXPECT_OUT_IS | 82 | the-house-pool-equals-JS-(rakes-and-teach-fees)
+RUN | $T/op.+x | wordstate | $T/w.txt
+EXPECT_OUT | rex\p969\p0-2\pand:12,had:12,king:10,lord:14,out:12,said:14,set:10,the:12,wide:14,you:12 | rex-Elo-record-and-every-word-weight-equal-JS
+EXPECT_OUT | tia\p1032\p2-0\p | tia-Elo-and-record-equal-JS
+EXPECT_OUT | kai\p999\p1-1\ppeople:12,that:14,the:12,they:12 | kai-Elo-record-and-weights-equal-JS-(a-non-equal-Elo-duel-moved-15)
+CLEAN   |
+CASE    | c-refuses-what-js-refuses
+SCRATCH |
+COPY    | &.hq-apps/tear-offline/ops/+x/tear_chain_op.+x | op.+x
+COPY    | &.widgits/_shared-lib/harness/fixtures/tear_word_chain.txt | w.txt
+RUN | $T/op.+x | mine | $T/w.txt | minr | 9990 | TEACH\prex\pthe\pann\p99
+EXPECT_EXIT | 1 | teaching-a-word-twice-is-refused
+EXPECT_OUT | already knows the | same-reason-as-JS-(rex-already-knows-the)
+RUN | $T/op.+x | mine | $T/w.txt | minr | 9991 | TEACH\prex\pBad1\pann\p99
+EXPECT_EXIT | 1 | a-bad-word-is-refused
+EXPECT_OUT | a word is 2 to 12 letters, a to z | same-reason-as-JS
+RUN | $T/op.+x | mine | $T/w.txt | minr | 9992 | TEACH\prex\pgrace\pbob\p99
+EXPECT_EXIT | 1 | teaching-a-pet-that-is-not-yours-is-refused
+EXPECT_OUT | not the owner of rex | same-reason-as-JS
+RUN | $T/op.+x | mine | $T/w.txt | minr | 9993 | ARENA\pd9\phang\pann\p99
+EXPECT_EXIT | 0 | a-word-duel-arena-opens
+RUN | $T/op.+x | mine | $T/w.txt | minr | 9994 | JOIN\pd9\prex\pann\p99
+EXPECT_EXIT | 0 | the-first-pet-joins
+RUN | $T/op.+x | mine | $T/w.txt | minr | 9995 | JOIN\pd9\ptia\pbob\p99
+EXPECT_EXIT | 0 | the-second-pet-joins
+RUN | $T/op.+x | mine | $T/w.txt | minr | 9996 | FIGHT\pd9\pann\p99
+EXPECT_EXIT | 1 | fighting-before-the-phrase-block-exists-is-refused
+EXPECT_OUT | the phrase is chosen from block 27: fight in a later block | same-block-number-as-JS-(the-last-JOIN-is-block-25-plus-the-wait-of-2)
+RUN | $T/op.+x | mine | $T/w.txt | minr | 9997 | FILL\pd9\pann\p99
+EXPECT_EXIT | 1 | filling-a-word-duel-with-an-AI-is-refused
+EXPECT_OUT | a word duel needs two real pets | same-reason-as-JS
+RUN | $T/op.+x | mine | $T/w.txt | minr | 9998 | JOIN\pd9\pkai\pcat\p99
+EXPECT_EXIT | 1 | a-third-pet-cannot-join-a-two-pet-duel
+EXPECT_OUT | the arena is full | same-reason-as-JS
+CLEAN   |
+CASE    | sabotage-C-with-doubled-K-must-disagree
+SCRATCH |
+COPY    | &.hq-apps/tear-offline/ops/tear_chain_op.c | t.c
+COPY    | &.widgits/_shared-lib/harness/fixtures/tear_word_chain.txt | w.txt
+RUN | sed | -i | s/#define HW_K 32/#define HW_K 64/ | $T/t.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/op2.+x | $T/t.c | -lcrypto | -lm
+EXPECT_EXIT | 0 | the-sabotaged-copy-builds
+RUN | $T/op2.+x | wordstate | $T/w.txt
+EXPECT_EXIT | 0 | the-sabotaged-copy-runs
+EXPECT_OUT_LACKS | tia\p1032\p2-0\p | the-doubled-K-moves-the-Elo-so-the-pinned-JS-value-is-no-longer-printed
+CLEAN   |

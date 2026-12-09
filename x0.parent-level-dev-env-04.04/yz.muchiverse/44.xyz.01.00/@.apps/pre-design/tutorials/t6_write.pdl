@@ -1,0 +1,11 @@
+# Lesson 6: writing your own case.
+LESSON | t6 | 6. Write your own case
+NOTE | You add a case by writing data, not code, then registering one row so the tools list shows it.
+STEP | 1 | Read the verbs | The README lists the case verbs (RUN, SPAWN, EXPECT_*, WAIT_HAS, SCRATCH, COPY ...). Read it before writing anything. | less '&.widgits/_shared-lib/harness/README.md'
+STEP | 2 | Copy a small case | Start from a short existing case and change it. office_tools is a good size. | cp '&.widgits/_shared-lib/harness/cases/office_tools.pdl' '&.widgits/_shared-lib/harness/cases/my_case.pdl'
+STEP | 3 | Work in a scratch house | A case copies what it needs into a /tmp scratch folder (SCRATCH, COPY). Never run a test against the live desk data. 
+STEP | 4 | Register it | Add one HARNESS row (kind CASE) to the book's harness.pdl, then check. | '&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' check "$HOUSE" pre-design
+STEP | 5 | See it in Tools | The top Tools cell now lists it with its last verdict. Click it, then read #.desktop/harness_last.txt.
+STEP | 6 | Prove it can fail | Break the input once and confirm the case says FAIL; fix it and confirm it passes. Then commit with the explicit paths only.
+CONCEPT | write_case | 45 | a case is data: verbs, a scratch house, expectations
+CONCEPT | register_case | 40 | one HARNESS row makes the case appear in Tools

@@ -110,3 +110,18 @@ External lead (REF, web search): the `quickjs-jit` fork reports about 32x on a s
 
 ## 7. Status of this document
 Written 2026-10-20 in a research sprint. Sizes are estimates from the October pace and the reference projects above; none were tested. The first line to correct when real work lands is the calendar mapping in section 3. Report: `XO/28.oct20/browser-report-oct20.html`.
+
+## 8. Addendum 2026-12-06: YouTube, search, comments, Cloudflare - where it stands (owner asked "when will it run like a normal browser")
+Full report (styled): `XO/32.Dec/dec-5/0.report-network-browser-youtube-cloudflare-roadmap-2026-12-06.html` (+ `.md`). Basis labels as above. No single date is honest; four projects:
+
+| Want | Size (EST, if a lane starts; October pace 2-4 days a sprint) | State 2026-12-06 |
+|---|---|---|
+| YouTube search, watch, read comments by SITE ADAPTERS (our code calls YouTube's data API, like `ops/yt_resolve.c`) | B1 search, B2 watch, B3 comments: 3-6 sprints, about 1-3 weeks | `ops/yt_resolve.+x` resolved a real video in 0.5 s (RAN, no audio played); **B1 op built: `ops/yt_search.c`** (commit 15a841842; rows videoId, title, channel, length; fixtures in `tests/yt_search/`; checked on one saved real response: 18 markers = 18 rows, 0 empty lengths, 5 live). NOT done: a harness case (pal), the window hook (search box + result list), B2, B3 |
+| Post a comment (real Google login) | B4: 4-8 sprints, high risk | only loopback fixtures (`tests/worker_sapisid_test.c`, `worker_innertube_test.c`); real login NOT MEASURED; use a throwaway account |
+| Pass Cloudflare checks | C0 spike 2-3 days first; C1 handshake 2-4, C2 fingerprint surface 4-8, C3 unknown sprints; 1-3 months, success not guaranteed | challenge script on glassdoor threw "TypeError: not a function" (measured 2026-10-26, worker comment near `nb_watchdog_cb`); LEAD, NOT MEASURED: the TLS handshake fingerprint of system `curl` may be refused before any JS runs, so C0 compares plain curl, our browser and a Chrome-handshake client on 5 sites |
+| The whole web (real youtube.com in our engine, Gmail ...) | R3: 6-12 months, 3 lanes (this doc, unchanged) | not re-tested; the browser lane went quiet about 2026-11-08 (git log); today only sidebars, Stop fix, wasm3 vendoring (11-23) |
+
+Re-counted in source today (READ): worker 10,759 lines (9,352 on 10-20), manager 7,655; WebSocket, iframes, Service Workers, sandbox (no seccomp/unshare) NOT BUILT; IndexedDB is a null stub, localStorage one inert object; WebAssembly landed (wasm3, 11-23); FormData/Blob/FileReader real (10-20); `@font-face` parsed (minimal). **Measuring equipment still missing**: no Web Platform Tests import, no top-site sweep (section 4 step 2 never done), so R1 is NOT MEASURED. The October rung dates assumed lanes that were not running: read every date as "if a lane starts".
+Proposed order: (1) yardstick (top-50 sweep + WPT import as a harness case, 1-2 weeks); (2) B1-B3 in parallel; (3) C0 spike; (4) decide B4 and C1-C3 with the C0 table; (5) park, sized: real youtube.com in the engine, JIT, sandbox, extensions, DevTools ("open, sized, queued", rule 1 of section 0).
+Owner decisions pending: Path B now (recommended) vs wait for the engine; who staffs the lane; accept the Cloudflare risk and the C0 spike; throwaway Google account for B4; DRM stays parked.
+Not verified today: no video played, youtube.com / a search page / a Cloudflare page not loaded in the engine, browser suites not run. The B1 op was drafted by the free `cline` worker (skill `cline-free-worker`, job log) and reviewed: 4 hand fixes, one of them a wrong-shape fixture that hid empty lengths.

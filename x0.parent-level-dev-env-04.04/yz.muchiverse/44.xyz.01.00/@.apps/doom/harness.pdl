@@ -1,0 +1,13 @@
+# Doom lessons on the ? tab (ids start with tut_, so pal_side lists them there, not under Tools).
+# HARNESS | id | page | kind | label | target | args | writes | confirm | note
+HARNESS | tut_open | * | ACTION | Open the game | @.apps/doom/ops/+x/doom_tutorial_op.+x | start ${HOUSE}/@.apps/doom ${HOUSE}/@.apps/doom/play/play.txt open | - | no | book Doom, page E1M1 Hangar, In on, Y for first person
+HARNESS | tut_lesson1 | * | ACTION | Play the hangar | @.apps/doom/ops/+x/doom_tutorial_op.+x | start ${HOUSE}/@.apps/doom ${HOUSE}/@.apps/doom/play/play.txt lesson1 | - | no | ten steps read from the play ledger
+HARNESS | tut_stop | * | ACTION | Stop the lesson | @.apps/doom/ops/+x/doom_tutorial_op.+x | stop ${HOUSE}/@.apps/doom | - | no | deletes play/tutorial.txt only
+HARNESS | tut_key_eye | * | ACTION | Y: first person, In on | @.apps/doom/ops/+x/doom_tutorial_op.+x | keys ${HOUSE}/@.apps/doom | - | no | shown in the rpg-edit ? menu; click only prints the keys
+HARNESS | tut_key_turn | * | ACTION | Q or E: turn | @.apps/doom/ops/+x/doom_tutorial_op.+x | keys ${HOUSE}/@.apps/doom | - | no | hangar keys
+HARNESS | tut_key_walk | * | ACTION | Arrows: walk and strafe | @.apps/doom/ops/+x/doom_tutorial_op.+x | keys ${HOUSE}/@.apps/doom | - | no | up down forward back, left right strafe
+HARNESS | tut_key_drag | * | ACTION | Drag: look around | @.apps/doom/ops/+x/doom_tutorial_op.+x | keys ${HOUSE}/@.apps/doom | - | no | same drag on Teropoly and rmmc once the renderer is installed
+HARNESS | tut_key_shot | * | ACTION | N: shoot or punch | @.apps/doom/ops/+x/doom_tutorial_op.+x | keys ${HOUSE}/@.apps/doom | - | no | bar picks the gun or a fist
+HARNESS | tut_key_use | * | ACTION | space: door or switch | @.apps/doom/ops/+x/doom_tutorial_op.+x | keys ${HOUSE}/@.apps/doom | - | no | hangar keys
+HARNESS | tut_key_dead | * | ACTION | Died: Reset button | @.apps/doom/ops/+x/doom_tutorial_op.+x | keys ${HOUSE}/@.apps/doom | - | no | red YOU DIED line, Reset or Z starts E1M1
+HARNESS | tut_key_back | * | ACTION | Z: restart after death | @.apps/doom/ops/+x/doom_tutorial_op.+x | keys ${HOUSE}/@.apps/doom | - | no | works on the title desk too

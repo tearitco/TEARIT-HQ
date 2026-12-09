@@ -1,0 +1,4 @@
+# no_symlinks.pal - no TRACKED symlink (owner 2026-12-06, D202) and the ASSET row resolver that replaced the 190 links (cases/no_symlinks.pdl). Run it before every commit that adds files.
+exec ./ops/+x/harness_case_op.+x cases/no_symlinks.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/no_symlinks.pdl
+halt

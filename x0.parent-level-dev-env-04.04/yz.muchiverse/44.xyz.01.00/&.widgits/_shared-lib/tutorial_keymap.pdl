@@ -1,0 +1,10 @@
+# tutorial_keymap.pdl - what a lesson STEP's "key to press" text means as REAL keys for the shoot stage (tutorial_shoot_op). One authority; a token with no row is REFUSED (exit 4), never guessed.
+# KEY | token as written in the lesson | what the director presses (xdotool key names, space separated; `-` = nothing) | seat (`-`, or human: a SEAT row is written first)
+# The keys are the ones the rmmc driver reads (RMMC tutorial doc, hotbar: 1..9 pick a slot, B mine, G place, Home Home = go back, ] = drive Asa).
+KEY | ] | - | human
+KEY | arrow keys | Right Right Right Right Right | -
+KEY | space | space | -
+KEY | B B | b b | -
+KEY | 1 | 1 | -
+KEY | G | g | -
+KEY | Home Home | Home Home | -

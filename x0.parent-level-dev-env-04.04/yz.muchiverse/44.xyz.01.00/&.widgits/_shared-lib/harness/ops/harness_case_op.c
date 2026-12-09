@@ -33,6 +33,7 @@
  *   WAIT_HAS  | <path under $T> | <substring> | <max_ms> | <label>     poll every 10 ms until the file contains it: PASS inside max_ms, else FAIL (the PASS row's detail is the wait)
  *   EXPECT_ALIVE | <pid or $var> | <label>   /   EXPECT_DEAD | <pid or $var> | <label>      kill(pid, 0)
  *   APPEND    | <path under $T> | <text>               append to a file (like WRITE, but keeps what is there)
+ *   APPENDFILE| <src under $HOUSE> | <dst under $T>      append a whole file's bytes to dst (2026-11-30: builds one JS page from two files, e.g. nacl-fast.js + chain.js, without a shell)
  *   CAPTURE   | <var>                                    $var = the last RUN's output with trailing newlines trimmed
  *   SUMTREE   | <var> | <dir under $T>                    $var = a hash of every file under the dir (sorted path + content): "did this tree change?"
  *   EXPECT_EQ | <a> | <b> | <label>      /   EXPECT_NE | <a> | <b> | <label>      compare two expanded strings (e.g. two $vars)
@@ -208,9 +209,25 @@ static FILE *g_inc[INCMAX]; static int g_ninc = 0;
 static char *next_line(char *buf, size_t n, FILE **cur) {
     for (;;) { if (fgets(buf, (int)n, *cur)) return buf; if (!g_ninc) return NULL; fclose(*cur); *cur = g_inc[--g_ninc]; }
 }
+/* --lint <case.pdl> (2026-12-08): READ-ONLY. A row whose first word is not a verb below is silently ignored by a normal run (EXPECT_HAS_OUT never ran), so name every such row. Keep this list equal to the dispatch in main(). */
+static int lint_case(const char *path) {
+    static const char *const KNOWN[] = { "APPEND","APPENDFILE","CALC","CAPTURE","CASE","CLEAN","COPY","COPYDIR","ENV","EXPECT_ALIVE","EXPECT_DEAD","EXPECT_EQ","EXPECT_EXISTS","EXPECT_EXIT","EXPECT_FILE","EXPECT_GE","EXPECT_HAS","EXPECT_LACKS","EXPECT_LE","EXPECT_NE","EXPECT_NOFILE","EXPECT_OUT","EXPECT_OUT_IS","EXPECT_OUT_LACKS","INCLUDE","MKDIR","NEEDENV","PLAY_PAGE","RESTORE","RESULTS","RUN","SCRATCH","SLEEP","SNAPSHOT","SPAWN","SUMTREE","WAIT_HAS","WRITE" };
+    char line[P], tmp[P]; FILE *f = fopen(path, "r"); int n = 0, ln = 0; if (!f) { fprintf(stderr, "harness_case_op: no case file %s\n", path); return 2; }
+    snprintf(tmp, sizeof tmp, "%s", path); const char *base = basename(tmp);
+    while (fgets(line, sizeof line, f)) {
+        char *p = trim(line), *bar; int known = 0; ln++;
+        if (!*p || *p == '#') continue;
+        if ((bar = strchr(p, '|'))) *bar = 0;
+        p = trim(p);
+        for (size_t i = 0; i < sizeof KNOWN / sizeof KNOWN[0]; i++) if (!strcmp(p, KNOWN[i])) known = 1;
+        if (!known) { printf("UNKNOWN | %s | line %d | %s\n", base, ln, p); n++; }
+    }
+    fclose(f); printf("LINT | %d unknown\n", n); return n ? 6 : 0;
+}
 int main(int argc, char **argv) {
     char line[P], cdir[P], cpath[P]; FILE *f;
     if (argc < 2) { fprintf(stderr, "usage: harness_case_op <cases.pdl> [house_root]\n"); return 2; }
+    if (argc == 3 && !strcmp(argv[1], "--lint")) return lint_case(argv[2]);
     if (!realpath(argv[1], cpath)) { fprintf(stderr, "harness_case_op: no case file %s\n", argv[1]); return 2; }
     snprintf(cdir, sizeof cdir, "%s", cpath); { char *d = dirname(cdir); memmove(cdir, d, strlen(d) + 1); }
     if (argc > 2) snprintf(HOUSE, sizeof HOUSE, "%s", argv[2]);
@@ -322,6 +339,10 @@ int main(int argc, char **argv) {
             expand(fld[1], a, sizeof a); expand(fld[2], b, sizeof b);
             if (!a[0] && !b[0]) check(0, fld[3], "both sides empty (an unset $var?)");
             else { char seen[P * 2 + 8]; snprintf(seen, sizeof seen, "%s vs %s", a, b); check(!strcmp(v, "EXPECT_EQ") ? !strcmp(a, b) : strcmp(a, b) != 0, fld[3], seen); }
+        }
+        else if (!strcmp(v, "APPENDFILE") && nf >= 3 && T[0]) {
+            expand(fld[1], a, sizeof a); expand(fld[2], b, sizeof b); snprintf(pa, sizeof pa, "%s/%s", HOUSE, a); snprintf(pb, sizeof pb, "%s/%s", T, b);
+            { FILE *r = fopen(pa, "rb"), *w = r ? fopen(pb, "ab") : NULL; if (r && w) { char buf[8192]; size_t n; while ((n = fread(buf, 1, sizeof buf, r)) > 0) fwrite(buf, 1, n, w); fputc('\n', w); } else check(0, "appendfile", pa); if (r) fclose(r); if (w) fclose(w); }
         }
         else if (!strcmp(v, "APPEND") && nf >= 3 && T[0]) {
             char raw[P * 2]; size_t rl = 0; raw[0] = 0;

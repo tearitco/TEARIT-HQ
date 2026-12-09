@@ -8119,7 +8119,93 @@ static void hdr_drag_finish(void) {
     hdr_pos_save();
 }
 
+/* bottom_bar_flex in livedesk_taskbar.pdl: 1 = the bottom bar is only as wide as its cells (one row), 0 or missing = the full screen width (the old shape) */
+static int g_dock_bottom_flex = 0;
+static int g_dock_bottom_fit_w = 0;   /* the width the flex branch of layout_dock_bar fitted the bottom bar to this pass (0 = not flexed): the end of that function re-sets the width and must keep it */
+/* bar_corner_radius in livedesk_taskbar.pdl: pixels, 0 or missing = square corners (the old shape). Both bars are clipped to a rounded rectangle with the X shape extension; only our own windows are touched. */
+static int g_dock_bar_radius = 0;
+static int g_window_radius = 0;   /* window_corner_radius in livedesk_taskbar.pdl: the normal (non-bar) windows, 0 or missing = square, capped at 14 so the resize grip (about 9 px in from the corner) stays whole */
+/* Set ONE `SECTION | <key> | <value>` row of #.desktop/livedesk_taskbar.pdl (the Taskbar Settings window's bar rows, 2026-12-06): the row is replaced in place or appended, every other line is kept byte for byte, and the file is swapped in atomically. Returns 1 on success. */
+static int taskbar_pdl_set_section(const char *house_root, const char *key, int value) {
+    char path[PATH_BUF], tmp[PATH_BUF + 8], line[2048], want[96], k2[96];
+    snprintf(path, sizeof(path), "%s/#.desktop/livedesk_taskbar.pdl", house_root);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    snprintf(want, sizeof(want), "SECTION      | %-22s | ", key);
+    snprintf(k2, sizeof(k2), "| %s ", key);
+    FILE *in = fopen(path, "r"), *out = fopen(tmp, "w");
+    int done = 0;
+    if (!out) { if (in) fclose(in); return 0; }
+    while (in && fgets(line, sizeof(line), in)) {
+        char *hit = strstr(line, k2);
+        if (!done && !strncmp(line, "SECTION", 7) && hit && (hit - line) < 20) { fprintf(out, "%s%d\n", want, value); done = 1; }
+        else fputs(line, out);
+    }
+    if (in) fclose(in);
+    if (!done) fprintf(out, "%s%d\n", want, value);
+    if (fclose(out) != 0) return 0;
+    return rename(tmp, path) == 0;
+}
+/* Clip a bar window to a rounded rectangle (2026-12-06, owner: optional rounded bars, set in the pdl). A scanline set of rectangles: one per row in the four corner bands, one body rectangle. The last (w, h, r) per window is remembered so a steady bar costs nothing; r = 0 puts the full rectangle back. */
+static void dock_round_apply(Window w, int ww, int hh, int r) {
+    static struct { Window w; int ww, hh, r; } seen[4];
+    int i, slot = -1;
+    if (!w || ww < 8 || hh < 8) return;
+    for (i = 0; i < 4; i++) { if (seen[i].w == w) { slot = i; break; } if (slot < 0 && !seen[i].w) slot = i; }
+    if (slot < 0) slot = 0;
+    if (seen[slot].w == w && seen[slot].ww == ww && seen[slot].hh == hh && seen[slot].r == r) return;
+    seen[slot].w = w; seen[slot].ww = ww; seen[slot].hh = hh; seen[slot].r = r;
+    if (r > hh / 2) r = hh / 2;
+    if (r <= 0) { XRectangle full = { 0, 0, (unsigned short)ww, (unsigned short)hh }; XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, &full, 1, ShapeSet, Unsorted); return; }
+    { XRectangle rs[96]; int n = 0, y;
+      for (y = 0; y < r && n < 46; y++) {
+          double dy = (double)(r - y) - 0.5, dx = sqrt((double)r * r - dy * dy); int inset = r - (int)(dx + 0.5);
+          rs[n].x = (short)inset; rs[n].y = (short)y; rs[n].width = (unsigned short)(ww - 2 * inset); rs[n].height = 1; n++;
+          rs[n].x = (short)inset; rs[n].y = (short)(hh - 1 - y); rs[n].width = (unsigned short)(ww - 2 * inset); rs[n].height = 1; n++;
+      }
+      rs[n].x = 0; rs[n].y = (short)r; rs[n].width = (unsigned short)ww; rs[n].height = (unsigned short)(hh - 2 * r); n++;
+      XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, rs, n, ShapeSet, Unsorted); }
+}
+/* The rounded bar's FRAME (2026-12-06, owner: "why doesn't rounding draw the secondary color outline on edges"): the clip in dock_round_apply cuts the window, so the straight 2px frame rectangle had nothing on the corners. This draws the same 2px band along the rounded edge, in the colour the caller already set on the gc: per scanline, the span of the outer rounded rectangle minus the span of the same rectangle inset by the thickness. Same inset formula as the clip, so the band sits exactly on the cut. */
+static int dock_round_inset(int r, int y) {            /* left inset of a rounded rectangle of corner radius r at row y (< r) */
+    double dy = (double)(r - y) - 0.5;
+    double q = (double)r * r - dy * dy;
+    return r - (int)((q > 0 ? sqrt(q) : 0.0) + 0.5);
+}
+static void dock_frame_round(Drawable d, GC g, int ww, int hh, int r, int t) {
+    int y;
+    if (r > hh / 2) r = hh / 2;
+    if (r <= 0 || ww < 4 * t || hh < 4 * t) return;
+    for (y = 0; y < hh; y++) {
+        int yy = y < hh / 2 ? y : hh - 1 - y;           /* mirrored row from the nearest horizontal edge */
+        int o = yy < r ? dock_round_inset(r, yy) : 0;   /* outer left inset on this row */
+        int in;
+        if (yy < t) { XFillRectangle(dpy, d, g, o, y, (unsigned)(ww - 2 * o), 1); continue; }   /* the straight top / bottom band */
+        {   /* inner rounded rectangle: inset t, radius r - t, rows measured from its own top */
+            int ri = r - t, iy = yy - t;
+            in = t + ((ri > 0 && iy < ri) ? dock_round_inset(ri, iy) : 0);
+        }
+        if (in < o + t) in = o + t;                      /* never thinner than the frame */
+        XFillRectangle(dpy, d, g, o, y, (unsigned)(in - o), 1);
+        XFillRectangle(dpy, d, g, ww - in, y, (unsigned)(in - o), 1);
+    }
+}
+/* ONE entry for both bars (2026-12-06): the rounded frame (when bar_corner_radius > 0) and the clip to the same rounded shape. Called LAST from each bar's own paint path before the present: dock_paint_peer (bottom) and redraw() (header). Radius 0 puts the plain rectangle back. Layout never touches X for this. */
+static void dock_bar_rounding(Window w, Drawable d, GC g, int ww, int hh) {
+    if (g_dock_bar_radius > 0) { XSetForeground(dpy, g, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#888888")); dock_frame_round(d, g, ww, hh, g_dock_bar_radius, 2); }
+    dock_round_apply(w, ww, hh, g_dock_bar_radius);
+}
+/* the same for a normal window (2026-12-06, owner: windows should round too, optional): window_corner_radius, re-read from the pdl at most once a second because a normal window never runs the dock layout that loads it. Frame band + clip, last before the present. */
+static void load_dock_strip_offset(int *out_x, int *out_y);   /* fwd: defined just below */
+static void window_rounding(Window w, Drawable d, GC g, int ww, int hh) {
+    static time_t last_read = 0;
+    time_t now = time(NULL);
+    if (now != last_read) { int ox_, oy_; last_read = now; load_dock_strip_offset(&ox_, &oy_); }
+    if (g_window_radius > 0) { XSetForeground(dpy, g, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#888888")); dock_frame_round(d, g, ww, hh, g_window_radius, 2); }
+    dock_round_apply(w, ww, hh, g_window_radius);
+}
 static void load_dock_strip_offset(int *out_x, int *out_y) {
+    g_dock_bottom_flex = 0;
+    g_dock_bar_radius = 0;
     *out_x = 0;
     *out_y = 40;
     char path[PATH_BUF];
@@ -8146,6 +8232,9 @@ static void load_dock_strip_offset(int *out_x, int *out_y) {
         while (*v == ' ') v++;
         v[strcspn(v, "\r\n")] = '\0';
         if (strcmp(key, "strip_x_offset") == 0) *out_x = atoi(v);
+        else if (strcmp(key, "bottom_bar_flex") == 0) g_dock_bottom_flex = atoi(v) != 0;
+        else if (strcmp(key, "window_corner_radius") == 0) { g_window_radius = atoi(v); if (g_window_radius < 0) g_window_radius = 0; if (g_window_radius > 14) g_window_radius = 14; }
+        else if (strcmp(key, "bar_corner_radius") == 0) { g_dock_bar_radius = atoi(v); if (g_dock_bar_radius < 0) g_dock_bar_radius = 0; if (g_dock_bar_radius > 40) g_dock_bar_radius = 40; }
         else if (strcmp(key, "strip_y_offset") == 0) *out_y = atoi(v);
         else if (strcmp(key, "dock_cell_sprite_px") == 0) g_dock_cell_sprite_base = atoi(v);
         else if (strcmp(key, "dock_cell_gap_px") == 0) g_dock_cell_gap_base = atoi(v);
@@ -8252,6 +8341,13 @@ static int layout_dock_toolbar_row(Elem *row, int x, int y, int max_w) {
             if (cw < g_dock_status_min_px) cw = g_dock_status_min_px;
             /* WRAP (2026-11-16, owner: "the %N should be able to wrap", the clock cell already does): this status cell is last and had no width cap, so on a full bar (the + cell, a small screen) it ran past the row and lost its "N". It now takes only the room left in the row (never less than the status minimum) and its text wraps inside the cell. */
             { int room = max_w - (col_x - x); if (room >= g_dock_status_min_px && cw > room) cw = room; }
+            /* ALWAYS WRAP (2026-12-06, owner: the top bar is too long after the "?" cell; "cpu % wraps instead of being on the same line"): a two-word status label ("1234 %15") is sized to its WIDEST word, so the pid and the % stack on two lines inside the cell. A one-word label is unchanged. */
+            { const char *sp = strchr(t->label, ' ');
+              if (sp) { char w1[64]; size_t n1 = (size_t)(sp - t->label); if (n1 >= sizeof(w1)) n1 = sizeof(w1) - 1; memcpy(w1, t->label, n1); w1[n1] = 0;
+                int p1 = dock_text_px(w1), p2 = dock_text_px(sp + 1), pw = p1 > p2 ? p1 : p2;
+                int cw2 = g_dock_cell_pad_px + pw + g_dock_text_pad_px + dock_skin_slack();
+                if (cw2 < g_dock_status_min_px) cw2 = g_dock_status_min_px;
+                if (cw2 < cw) cw = cw2; } }
             t->x = col_x; t->y = y; t->w = cw; t->h = DOCK_BAR_H; t->nav_index = 0;
             css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
             col_x += cw + DOCK_CELL_GAP;
@@ -8521,6 +8617,14 @@ static int layout_dock_bar(Elem *page) {
                 }
             }
         }
+        /* FLEX WIDTH (2026-12-06, owner: the bottom bar "doesn't need to be that long if not occupied ... flex till it goes to the +- limit"): when every cell fits ONE row, the window ends at the last cell plus the pager margin (the +- limit) instead of the full screen width. More cells than one row = the old full width and wrapping. g_win_w is rebuilt from the screen every pass, so the bar grows back by itself. */
+        g_dock_bottom_fit_w = 0;
+        if (g_dock_bottom_flex && row_elem && g_dock_packed_rows == 1 && n_pack > 0) {
+            int k, right = 0, fit;
+            for (k = 0; k < row_elem->n_children; k++) { Elem *t = row_elem->children[k]; if (strcmp(t->tag, "item") == 0 && t->w > 0 && t->x + t->w > right) right = t->x + t->w; }
+            fit = right + DOCK_PAGER_W + 8;
+            if (fit >= 80 && fit < g_win_w) { g_win_w = fit; g_dock_bottom_fit_w = fit; }
+        }
         y = g_dock_visible_rows * DOCK_BAR_H;
         dock_place_pager(g_win_w, 0);
         for (i = 0; i < page->n_children; i++) {
@@ -8776,7 +8880,7 @@ static int layout_dock_bar(Elem *page) {
         if (bar_max < 80) bar_max = 80;
         g_win_x = inset;
         g_win_y = sh - g_win_h;
-        g_win_w = bar_max;
+        g_win_w = (g_dock_bottom_fit_w >= 80 && g_dock_bottom_fit_w < bar_max) ? g_dock_bottom_fit_w : bar_max;   /* flex bottom bar keeps its fitted width */
     } else {
         g_win_x = ox;
         g_win_y = oy;
@@ -8952,9 +9056,10 @@ static void dock_paint_peer(void) {
      * dimensions here (swapped in above). */
     {
         XSetForeground(dpy, gc, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#888888"));
-        XDrawRectangle(dpy, buf, gc, 0, 0,
+        if (g_dock_bar_radius <= 0) XDrawRectangle(dpy, buf, gc, 0, 0,
                        (unsigned)(g_win_w - 1), (unsigned)(g_win_h - 1));
     }
+    dock_bar_rounding(win, buf, gc, g_win_w, g_win_h);
     {
         kh_present(buf, win, gc, g_win_w, g_win_h);
     }
@@ -10804,6 +10909,22 @@ static void dispatch(const char *action) {
         write_theme_opacity(opacity);
         set_window_opacity(dpy, win, opacity);
         redraw();
+        return;
+    }
+    if (!strcmp(action, "BAR_ROUND_MINUS") || !strcmp(action, "BAR_ROUND_PLUS")) {
+        /* bar_corner_radius (livedesk_taskbar.pdl), step 2 px, 0 = square .. 40; the bars and the desktop icon both follow it */
+        int ox_, oy_, v; load_dock_strip_offset(&ox_, &oy_);
+        v = g_dock_bar_radius + (action[10] == 'P' ? 2 : -2);
+        if (v < 0) v = 0;
+        if (v > 40) v = 40;
+        taskbar_pdl_set_section(g_house_root, "bar_corner_radius", v);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
+    if (!strcmp(action, "BAR_FLEX_TOGGLE")) {
+        int ox_, oy_; load_dock_strip_offset(&ox_, &oy_);
+        taskbar_pdl_set_section(g_house_root, "bottom_bar_flex", g_dock_bottom_flex ? 0 : 1);
+        if (!g_quit) { assign_nav_and_layout(); redraw(); }
         return;
     }
     if (strcmp(action, "GRID_CELL_MINUS") == 0 || strcmp(action, "GRID_CELL_PLUS") == 0) {
@@ -13319,6 +13440,8 @@ static void redraw_body(void) {
         XftDrawStringUtf8(xftdraw_buf, &hcol, font_ui, bx + 14, by + 58, (const FcChar8 *)"Enter / y = yes      any other key = no", 38);
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &tcol); XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &hcol);
     }
+    if (!window_is_dock()) window_rounding(win, buf, gc, g_win_w, g_win_h);
+    if (window_is_dock()) dock_bar_rounding(win, buf, gc, g_win_w, g_win_h);   /* the header's rounded frame + clip, like dock_paint_peer does for the bottom bar */
     XSync(dpy, False);
     kh_present(buf, win, gc, g_win_w, g_win_h);      /* one server-side copy; see kh_present() */
     XFlush(dpy);
@@ -13736,8 +13859,12 @@ static void handle_key(KeySym ks, char ch) {
          * (proving reparse/badge/canvas state at that instant)
          * without ever needing to disarm first. Forward always
          * happens above regardless, in case some future game module
-         * genuinely does bind 'p'. */
-        if (ch == 'p') dump_frame_png();
+         * genuinely does bind 'p'.
+         * 2026-12-01: the dump key is the APOSTROPHE now, house-wide.
+         * p is the board's 2D/3D toggle (D152), so p and the dump ran on
+         * one press and every dump flipped the view. Keys are forwarded
+         * above as before; only the dump key changed. */
+        if (ch == '\'') dump_frame_png();
         return;
     }
     /* REAL, events-hq mode only - routed BEFORE the shared 'p' dump
@@ -13862,7 +13989,11 @@ static void handle_key(KeySym ks, char ch) {
         }
         if (f && f->label[0]) { kh_clipboard_copy(f->label); return; }
     }
-    if (ch == 'p') { dump_frame_png(); return; }
+    /* 2026-12-01: the shared PNG dump is the APOSTROPHE (39), not 'p'.
+     * 'p' is the board's 2D/3D toggle (D152), so a dump on 'p' flipped
+     * the view. Typed text is unaffected: an armed field takes the
+     * apostrophe as a literal character before this line is reached. */
+    if (ch == '\'') { dump_frame_png(); return; }
     /* Anything past this point that isn't a bare digit ends a
      * pending multi-digit nav jump (tpmos digit_accum "reset on
      * non-digit keys"). */
@@ -23994,7 +24125,11 @@ static void kh_ensure_dock_peer_window(void) {
          * XGetWindowAttributes call here is safe: it returns 0
          * (failure) and the already-installed non-fatal handler logs
          * and continues instead of aborting. */
-        if (XGetWindowAttributes(dpy, g_dock_peer_win, &wa)) return; /* still real and alive - nothing to do */
+        if (XGetWindowAttributes(dpy, g_dock_peer_win, &wa)) {
+            /* the flex width (layout_dock_bar) changes the peer's width: follow it */
+            if (g_dock_peer_w > 0 && wa.width != g_dock_peer_w) XResizeWindow(dpy, g_dock_peer_win, (unsigned)g_dock_peer_w, (unsigned)(g_dock_peer_h > 0 ? g_dock_peer_h : wa.height));
+            return; /* still real and alive */
+        }
         /* Window id is stale/invalid - fall through and rebuild for
          * real, same as "never created" below. */
         g_dock_peer_win = 0;

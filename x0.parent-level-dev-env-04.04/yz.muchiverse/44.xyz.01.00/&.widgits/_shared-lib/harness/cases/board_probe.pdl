@@ -1,0 +1,81 @@
+# board_probe (2026-12-07, D225): the tools that read a board picture as NUMBERS, so a test never depends on a person's eyes. frame_region_op (diff, count, project, info) and board_probe_op (the FSM calibrate, base shot, budget, inject, variant shot, restore, locate, measure, judge)
+# driven by a FAKE shooter (shot_fake_op) so every verdict path runs offline: PASS, a row that does not show (FAIL), a failed known-good control (INVALID_RIG, tests SKIPPED, never passed), a full GPU box budget (FAIL with the cause), and the events file restored byte for byte after every run.
+# Hand-known numbers: a 200x160 picture with a 32x32 white square at 84,64 has exactly 1024 white pixels; frame_region_op project of a 2x2x2 box 10 cells ahead with fov 60 on 100x80 lands as a 16 px square around the centre.
+RESULTS | ../results/board_probe.txt
+CASE | frame-region-numbers-are-the-hand-known-ones
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/fro.+x | $HOUSE/&.widgits/_shared-lib/ops/frame_region_op.c | -lpng | -lm
+EXPECT_EXIT | 0 | frame_region_op compiles
+RUN | ffmpeg | -loglevel | error | -y | -f | lavfi | -i | color=c=0x335577:s=100x80 | -frames:v | 1 | $T/a.png
+RUN | ffmpeg | -loglevel | error | -y | -i | $T/a.png | -vf | drawbox=x=20:y=10:w=30:h=20:color=white:t=fill | $T/b.png
+RUN | $T/fro.+x | info | $T/a.png
+EXPECT_OUT_IS | size=100x80 | the picture size is read
+RUN | $T/fro.+x | diff | $T/a.png | $T/b.png
+EXPECT_OUT_IS | changed=600 of=8000 bbox=20,10,49,29 | the 30x20 square is 600 pixels and the box is where it was drawn
+RUN | $T/fro.+x | diff | $T/a.png | $T/b.png | ignore=15,5,40,30
+EXPECT_OUT_IS | changed=0 of=6800 bbox=none | NEGATIVE-an-ignore-rectangle-over-the-square-leaves-nothing-to-count-(the-animated-rig-mask)
+RUN | $T/fro.+x | count | $T/b.png | roi=0,0,100,80 | pred=white
+EXPECT_OUT_IS | count=600 of=8000 | white pixels are counted
+RUN | $T/fro.+x | count | $T/a.png | roi=0,0,100,80 | pred=white
+EXPECT_OUT_IS | count=0 of=8000 | CONTROL-the-picture-without-the-square-has-no-white
+RUN | $T/fro.+x | project | eye=0,0,0 | at=0,0,10 | fov=60 | size=100x80 | box=-1,-1,9,1,1,11
+EXPECT_OUT_IS | rect=42,32,16,16 visible=1 | a box ahead lands as a small square at the centre
+RUN | $T/fro.+x | project | eye=0,0,0 | at=0,0,-10 | fov=60 | size=100x80 | box=-1,-1,9,1,1,11
+EXPECT_OUT_IS | rect=0,0,0,0 visible=0 | NEGATIVE-a-box-behind-the-camera-is-not-visible
+
+CASE | board-probe-fsm-pass-fail-invalid-rig-budget-and-restore
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/fro.+x | $HOUSE/&.widgits/_shared-lib/ops/frame_region_op.c | -lpng | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/bpo.+x | $HOUSE/&.widgits/_shared-lib/ops/board_probe_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/sfo.+x | $HOUSE/&.widgits/_shared-lib/ops/shot_fake_op.c
+MKDIR | fake
+MKDIR | out
+RUN | sh | -c | mkdir -p $T/h/\&.widgits/_shared-lib/ops/+x && cp $T/fro.+x $T/h/\&.widgits/_shared-lib/ops/+x/frame_region_op.+x
+RUN | ffmpeg | -loglevel | error | -y | -f | lavfi | -i | color=c=0x88aadd:s=200x160 | -frames:v | 1 | $T/fake/base.png
+RUN | ffmpeg | -loglevel | error | -y | -i | $T/fake/base.png | -vf | drawbox=x=84:y=64:w=32:h=32:color=white:t=fill | $T/fake/var.png
+RUN | sh | -c | printf 'gpu_boxes=10\ngpu_box_cap=128\ngpu_box_full=0\nboxes_before_events=4\n' > $T/fake/report_base.txt && cp $T/fake/report_base.txt $T/fake/report_var.txt
+RUN | sh | -c | printf 'EV\n' > $T/events.txt && cp $T/events.txt $T/events.orig
+RUN | sh | -c | printf 'APP \p /tmp\nEVENTS \p %s/events.txt\nFOV \p 60\nPROBE \p cal_white \p CAL \p 1 1 255 255 255 cal:x 0 0 0 \p 0,0,0 \p 0,0,10 \p -1,-1,9,1,1,11 \p white \p 50 \p -\nPROBE \p t_ok \p TEST \p 1 1 255 255 255 t:x 0 0 0 \p 0,0,0 \p 0,0,10 \p -1,-1,9,1,1,11 \p white \p 50 \p -\n' $T > $T/probes.pdl
+RUN | sh | -c | cp $HOUSE/\&.widgits/_shared-lib/board_probe.fsm.pdl $T/steps.pdl
+# 1 the good path
+RUN | sh | -c | BOARD_PROBE_SHOT=$T/sfo.+x FAKE_DIR=$T/fake FAKE_EVENTS=$T/events.txt FAKE_NEEDLE=':x' $T/bpo.+x $T/h $T/probes.pdl $T/steps.pdl $T/out \p tail -1
+EXPECT_OUT_IS | VERDICT\pPASS\ppassed=2\pfailed=0\pskipped=0 | both probes pass: the white square is counted inside the predicted rectangle (1024 more white pixels than the base)
+RUN | sh | -c | cmp $T/events.txt $T/events.orig && echo restored
+EXPECT_OUT_IS | restored | the events file is byte for byte as before the injection
+# 2 NEGATIVE: the row does not change the picture (variant = base) -> the TEST probe fails, the rig is still valid
+RUN | sh | -c | cp $T/fake/base.png $T/fake/var.png && cp $T/fake/base.png $T/fake/var_keep.png
+RUN | sh | -c | printf 'APP \p /tmp\nEVENTS \p %s/events.txt\nFOV \p 60\nPROBE \p t_nothing \p TEST \p 1 1 255 255 255 t:x 0 0 0 \p 0,0,0 \p 0,0,10 \p -1,-1,9,1,1,11 \p white \p 50 \p -\n' $T > $T/probes2.pdl
+RUN | sh | -c | BOARD_PROBE_SHOT=$T/sfo.+x FAKE_DIR=$T/fake FAKE_EVENTS=$T/events.txt FAKE_NEEDLE=':x' $T/bpo.+x $T/h $T/probes2.pdl $T/steps.pdl $T/out \p tail -1
+EXPECT_OUT_IS | VERDICT\pFAIL\ppassed=0\pfailed=1\pskipped=0 | NEGATIVE-a-row-that-draws-nothing-FAILS-(no-calibration-needed-when-there-is-no-CAL-row)
+RUN | sh | -c | cmp $T/events.txt $T/events.orig && echo restored
+EXPECT_OUT_IS | restored | restored after a failing probe too
+# 3 CONTROL: the known-good control fails -> INVALID_RIG, the TEST is SKIPPED (never passed), exit 7
+RUN | sh | -c | BOARD_PROBE_SHOT=$T/sfo.+x FAKE_DIR=$T/fake FAKE_EVENTS=$T/events.txt FAKE_NEEDLE=':x' $T/bpo.+x $T/h $T/probes.pdl $T/steps.pdl $T/out \p tail -1
+EXPECT_OUT_IS | VERDICT\pINVALID_RIG\ppassed=0\pfailed=1\pskipped=1 | a failed known-good control makes the rig invalid and the TEST is skipped, not passed
+RUN | sh | -c | BOARD_PROBE_SHOT=$T/sfo.+x FAKE_DIR=$T/fake FAKE_EVENTS=$T/events.txt FAKE_NEEDLE=':x' $T/bpo.+x $T/h $T/probes.pdl $T/steps.pdl $T/out > /dev/null; echo $?
+EXPECT_OUT_IS | 7 | exit code 7 = invalid rig
+# 4 the GPU box budget is full: the cause is named
+RUN | sh | -c | printf 'gpu_boxes=128\ngpu_box_cap=128\ngpu_box_full=1\nboxes_before_events=78\n' > $T/fake/report_base.txt
+RUN | sh | -c | cp $T/fake/base.png $T/fake/var.png; ffmpeg -loglevel error -y -i $T/fake/base.png -vf drawbox=x=84:y=64:w=32:h=32:color=white:t=fill $T/fake/var.png
+RUN | sh | -c | BOARD_PROBE_SHOT=$T/sfo.+x FAKE_DIR=$T/fake FAKE_EVENTS=$T/events.txt FAKE_NEEDLE=':x' $T/bpo.+x $T/h $T/probes2.pdl $T/steps.pdl $T/out \p grep -c 'GPU BOX BUDGET FULL'
+EXPECT_OUT_IS | 1 | a full budget (128 of 128) is reported as the cause, with the 78 boxes spent before any event
+RUN | sh | -c | cmp $T/events.txt $T/events.orig && echo restored
+EXPECT_OUT_IS | restored | restored after a budget stop (the row was never injected)
+
+CASE | board-look-op-refuses-the-mistakes-that-cost-a-session-and-prints-a-receipt
+# board_look_op wraps bv_look. A test double (/bin/echo) stands in for bv_look, so no board is needed: the op's own text is what is under test.
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/blo.+x | $HOUSE/&.widgits/_shared-lib/ops/board_look_op.c
+EXPECT_EXIT | 0 | board_look_op compiles
+RUN | sh | -c | BV_LOOK=/bin/echo $T/blo.+x /h /app orbit 160 126 34 8 200 -3
+EXPECT_OUT_IS | LOOK\pok\pmode=orbit\p/app /h 160 126 34 8 200 -3 | a good orbit is passed to bv_look in game order and answered with a receipt
+RUN | sh | -c | BV_LOOK=/bin/echo $T/blo.+x /h /app eye 160 126 34 165 117 33
+EXPECT_OUT_IS | LOOK\pok\pmode=eye\p/app /h eye 160 126 34 at 165 117 33 | a game-order eye (col row level) is accepted
+RUN | sh | -c | BV_LOOK=/bin/echo $T/blo.+x /h /app eye 160 34 126 165 33 117 \p cut -c1-22
+EXPECT_OUT_IS | LOOK\prefused\pthe LEVEL | NEGATIVE-the-world-order-triple-that-put-the-camera-126-cells-up-is-refused
+RUN | sh | -c | BV_LOOK=/bin/echo $T/blo.+x /h /app orbit 160 126 34 8 200 -120 \p cut -c1-42
+EXPECT_OUT_IS | LOOK\prefused\ppitch must be -90..90 degrees | a pitch outside -90..90 is refused
+RUN | sh | -c | BV_LOOK=/bin/echo $T/blo.+x /h /app orbit 160 126 34 0 200 -3 \p cut -c1-38
+EXPECT_OUT_IS | LOOK\prefused\pdist must be 1..80 cells | a dist of 0 is refused
+RUN | sh | -c | BV_LOOK=/bin/false $T/blo.+x /h /app orbit 160 126 34 8 200 -3 > /dev/null; echo $?
+EXPECT_OUT_IS | 6 | CONTROL-when-bv_look-itself-fails-the-op-exits-6-and-does-not-claim-ok

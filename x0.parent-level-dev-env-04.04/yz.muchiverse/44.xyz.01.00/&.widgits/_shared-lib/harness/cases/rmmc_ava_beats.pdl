@@ -1,0 +1,43 @@
+# rmmc_ava_beats (2026-11-30, D199 step A2): Ava acts on her own through the SAME controller as Asa (rmmc_beat_op, RMMC_ACTOR=ava, beats_ava.pdl). While her seat is human (the owner possesses her) it refuses, exit 24, and writes NOTHING; Asa is untouched either way. Scratch house, scratch ledger.
+RESULTS | ../results/rmmc_ava_beats.txt
+CASE | ava-plays-her-beats-and-yields-to-a-human
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/rmmc/beats_ava.pdl | h/@.apps/rmmc/beats_ava.pdl
+ENV | RMMC_ACTOR | ava
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_beat_op.+x | $T/h | $T/h/@.apps/rmmc/beats_ava.pdl | check
+EXPECT_OUT | ok | check resolves every beat on the real seed cells: each ends on grass_top, no write
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_beat_op.+x | $T/h | $T/h/@.apps/rmmc/beats_ava.pdl | all
+EXPECT_EXIT | 0 | all three beats play on the harness seat
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | ava
+EXPECT_OUT | 143 | HAND: 149 minus six west steps is desk x 143
+RUN | grep | -c | ava | $T/led.txt
+EXPECT_OUT_IS | 8 | HAND: 1 spawn row + 6 walk rows + 1 face row = 8 ledger rows name her
+RUN | grep | -c | asa | $T/led.txt
+EXPECT_OUT_IS | 0 | Asa has no row: Ava's beats never touch her
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | ava | human
+EXPECT_OUT_IS | seat=human | the owner possesses Ava: a SEAT row
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_beat_op.+x | $T/h | $T/h/@.apps/rmmc/beats_ava.pdl | 2
+EXPECT_EXIT | 24 | NEGATIVE CONTROL: with a human seat the controller refuses with exit 24
+RUN | grep | -c | ava | $T/led.txt
+EXPECT_OUT_IS | 9 | and Ava has 9 ledger rows (8 + the SEAT row): the refused beat wrote nothing
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | ava | harness
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_beat_op.+x | $T/h | $T/h/@.apps/rmmc/beats_ava.pdl | 3
+EXPECT_EXIT | 0 | released back to the harness seat, she plays again
+CASE | sabotage
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/rmmc/beats_ava.pdl | h/@.apps/rmmc/beats_ava.pdl
+COPY | @.apps/rmmc/ops/rmmc_beat_op.c | m/m1.c
+COPY | @.apps/rmmc/ops/rmmc_play.inc | m/rmmc_play.inc
+ENV | RMMC_ACTOR | ava
+RUN | cp | $T/m/m1.c | $T/m/o1.c
+RUN | sed | -i | s/if (!strcmp(out, "seat=human"))/if (0 \&\& !strcmp(out, "seat=human"))/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/m1.c | $T/m/o1.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(the-human-seat-refusal-removed)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $T/m | -o | $T/h/@.apps/rmmc/ops/+x/beat_mut1.+x | $T/m/m1.c
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | ava | human
+RUN | $T/h/@.apps/rmmc/ops/+x/beat_mut1.+x | $T/h | $T/h/@.apps/rmmc/beats_ava.pdl | 1
+RUN | grep | -c | ava | $T/led.txt
+EXPECT_OUT_IS | 1 | TWO-GUARDS (not a caught mutant): with the controller pre-check removed the verb page itself still refuses (not your seat), so only the SEAT row exists; the seat rule has two independent guards

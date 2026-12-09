@@ -1,0 +1,15 @@
+# reusable_parts (2026-12-07): the inventory _shared-lib/reusable_parts.pdl cannot lie. Every PART row with a path other than `-` must exist (path from the house), every harness case it names must have a cases/<name>.pdl, every id is unique and every row has 10 columns.
+RESULTS | ../results/reusable_parts.txt
+CASE | inventory-paths-and-cases-exist
+RUN | sh | -c | grep -c '^PART' "$HOUSE/&.widgits/_shared-lib/reusable_parts.pdl"
+EXPECT_OUT_IS | 29 | HAND-29-PART-rows
+RUN | sh | -c | grep '^PART' "$HOUSE/&.widgits/_shared-lib/reusable_parts.pdl" \p awk -v h="$HOUSE" -F' [\p] ' '{ p=$5; sub(/ *$/,"",p); if (p != "-") { if (system("test -e \"" h "/" p "\"")) bad++ } } END { print bad+0 }'
+EXPECT_OUT_IS | 0 | every-listed-path-exists
+RUN | sh | -c | grep '^PART' "$HOUSE/&.widgits/_shared-lib/reusable_parts.pdl" \p awk -v h="$HOUSE" -F' [\p] ' '{ c=$6; gsub(/ /,"",c); if (c != "-") { if (system("test -e \"" h "/&.widgits/_shared-lib/harness/cases/" c ".pdl\"")) bad++ } } END { print bad+0 }'
+EXPECT_OUT_IS | 0 | every-named-harness-case-has-a-case-file
+RUN | sh | -c | grep '^PART' "$HOUSE/&.widgits/_shared-lib/reusable_parts.pdl" \p awk -v h="$HOUSE" -F' [\p] ' '{ id=$2; gsub(/ /,"",id); if (seen[id]++) d++ } END { print d+0 }'
+EXPECT_OUT_IS | 0 | no-duplicate-ids
+
+CASE | control-a-missing-path-is-caught
+RUN | sh | -c | grep '^PART' "$HOUSE/&.widgits/_shared-lib/reusable_parts.pdl" \p sed 's/cline_job_op.c/no_such_file.c/' \p awk -v h="$HOUSE" -F' [\p] ' '{ p=$5; sub(/ *$/,"",p); if (p != "-") { if (system("test -e \"" h "/" p "\"")) bad++ } } END { print bad+0 }'
+EXPECT_OUT_IS | 1 | CONTROL-a-sabotaged-path-is-found-(the-check-can-fail)

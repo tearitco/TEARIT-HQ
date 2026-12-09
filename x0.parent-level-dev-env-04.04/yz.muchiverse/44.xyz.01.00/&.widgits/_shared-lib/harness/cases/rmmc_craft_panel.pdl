@@ -1,0 +1,284 @@
+# rmmc_craft_panel (2026-11-29, D192): a friendly CRAFT panel for rmmc, built on surfaces that already exist (zero new UI engine). Three layers, each proved here:
+#   (1) the read-only DERIVATION: the vox_op verb `recipes <actor>` lists every RECIPE row of rules.pdl with ok 1|0, what it makes, what it costs, the station and the REASON in words ("missing 2 planks", "needs a craft_table within 2 cells"),
+#       craftable first (rule order inside a group); it folds the ledger on every call and verifies it first (a forged ledger is refused 14 like the writing verbs); nothing is stored.
+#   (2) the DRAW: rmmc_driver renders it into the generic game popup feed (gm_pop=1, gm_title=Craft, gmt_<i>_text rows, gmb_<i>_label / gmb_<i>_act buttons) while the preference file play/craft_panel.txt exists (key k, rmmc_pick_op __craft_toggle; Close = __craft_close).
+#       A craftable recipe is a BUTTON whose act is the rmmc_verb craft call for that recipe (the same engine the m key runs); the others are TEXT rows with the reason. This case RUNS the act string it finds in the feed, as the renderer would.
+#   (3) the verdict of the click: one CRAFT row, byte-identical to `vox_op craft` called directly; a refused craft appends no byte.
+# LABELS: HAND = computed by hand from rules.pdl (14 RECIPE rows, RULE craft_reach 2). Island spawn (140,6,100) is where rmmc_verbs puts Asa; the table goes on (141,6,100) (rmmc_verbs puts her on 141,6,100 after one step east, so it is solid ground).
+#   Recipes HAND: planks 4 from wood_side 1 | craft_table 1 from planks 4 | pick, axe from planks 3 at a craft_table | shovel from planks 2 at a craft_table | pistol22 planks 2 stone 3 | autogun planks 3 stone 6 | bazooka planks 4 stone 8 | flamer planks 3 gravel 4 | watergun planks 3 sand 4
+#   | bullets (x12) gravel 1 | rockets (x2) sand 2 gravel 2 (these last six at a craft_table too) | fuel (x6) leaves 4 | waterpack (x8) snow 2 (no station).
+# The popup rows show the OUT item (pick), the click passes the recipe NAME (pickaxe) in GAME_ARG.
+# Sabotage: nine mutants (six of vox_op `recipes`, three of the driver's panel), each cmp-checked as changed, compiled and caught; control unmutated.
+RESULTS | ../results/rmmc_craft_panel.txt
+ENV | LC_ALL | C
+CASE | derive-and-draw
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_pick_op.c
+EXPECT_EXIT | 0 | the hotbar and panel switch op compiles
+COPY | @.apps/rmmc/hotbar.pdl | h/@.apps/rmmc/hotbar.pdl
+# a key that is not bound (65) changes nothing: the relay of "no key"; 107 is k
+WRITE | relay_none.txt | 65 1\n
+WRITE | relay_k.txt | 107 10\n
+RUN | grep | -c | ^RECIPE | $T/h/@.apps/rmmc/vox/rules.pdl
+EXPECT_OUT | 14 | HAND: rules.pdl has 14 RECIPE rows (5 hand-made tools and 9 weapon, ammo and fuel rows)
+# ---- STATE A: an empty bag, just spawned
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+EXPECT_EXIT | 0 | asa spawns on the island
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | human
+EXPECT_EXIT | 0 | the human takes the seat (a click runs as the human, like the keys do; the harness seat would be refused 24)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_EXIT | 0 | recipes runs on an empty bag
+EXPECT_OUT | recipes=14 craftable=0 reach=2 | HAND: 14 recipes, none craftable with an empty bag, craft_reach 2 (the numbers come from the rules rows)
+EXPECT_OUT | 0\pplanks\pplanks\p4\pwood_side:1\p-\pmissing 1 wood_side | HAND: planks (4 from 1 wood_side) is not craftable: missing 1 wood_side
+RUN | sh | -c | $T/h/@.apps/vox/ops/+x/vox_op.+x recipes $T/h/@.apps/rmmc/vox $T/led.txt asa > $T/ra.txt; grep -c '^1\p' $T/ra.txt; grep -c '^0\p' $T/ra.txt
+EXPECT_OUT | 0\n14 | VACUITY CONTROL: with an empty bag NO recipe is craftable (no line starts with 1 and all 14 start with 0), so the "craftable" answers below are not a default
+RUN | wc | -c | $T/led.txt
+CAPTURE | led_a
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_k.txt | --from-start | --once | --feed | $T/feed_a.txt
+EXPECT_EXIT | 0 | the driver takes the k key (the panel key is a preference: no seat check, no ledger row)
+EXPECT_HAS | h/@.apps/rmmc/play/craft_panel.txt | open | the key made the preference file (the panel switch)
+RUN | wc | -c | $T/led.txt
+CAPTURE | led_a2
+EXPECT_EQ | $led_a | $led_a2 | opening the panel appends NOT ONE byte to the ledger (it is a view)
+EXPECT_HAS | feed_a.txt | gm_pop=1\n | the popup is switched on (gm_pop=1) while the panel is open
+EXPECT_HAS | feed_a.txt | gm_title=Craft\n | the popup title is Craft
+EXPECT_HAS | feed_a.txt | gm_nt=18\ngm_nb=1\n | HAND: 3 base rows + 1 header + 14 reason rows = 18 text rows, and ONE button (Close)
+EXPECT_HAS | feed_a.txt | gmt_3_text=You can make 0 of 14 things now (a station must be within 2 cells)\n | HAND: the header row
+EXPECT_HAS | feed_a.txt | gmt_4_text=planks x4: missing 1 wood_side\n | HAND: planks needs 1 wood_side
+EXPECT_HAS | feed_a.txt | gmt_5_text=craft_table x1: missing 4 planks\n | HAND: the table needs 4 planks, no station
+EXPECT_HAS | feed_a.txt | gmt_6_text=pick x1: missing 3 planks; needs a craft_table within 2 cells\n | HAND: the pickaxe needs 3 planks AND a table within RULE craft_reach 2 cells (both reasons, in words)
+EXPECT_HAS | feed_a.txt | gmt_9_text=pistol22 x1: missing 2 planks and 3 stone; needs a craft_table within 2 cells\n | HAND: two missing inputs are joined with "and"
+EXPECT_HAS | feed_a.txt | gmt_16_text=fuel x6: missing 4 leaves\n | HAND: fuel needs 4 leaves and no station (no station clause)
+EXPECT_HAS | feed_a.txt | gmt_17_text=waterpack x8: missing 2 snow\n | HAND: waterpack is the last row
+EXPECT_HAS | feed_a.txt | gmb_0_label=Close\n | the only button is Close
+EXPECT_LACKS | feed_a.txt | gmb_0_label=Make | NEGATIVE: no Make button with an empty bag
+# ---- STATE B: 1 log (wood_side)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | wood_side | 1 | log
+EXPECT_EXIT | 0 | one log (wood_side 1) enters the bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | recipes=14 craftable=1 reach=2 | HAND: with 1 wood_side exactly ONE recipe is craftable
+EXPECT_OUT | 1\pplanks\pplanks\p4\pwood_side:1\p-\p-\n0\ptable\p | HAND: sorted craftable first: planks (ok, no reason "-") is the first line, then the table, not craftable
+EXPECT_OUT | 0\ptable\pcraft_table\p1\pplanks:4\p-\pmissing 4 planks | HAND: the table still needs 4 planks (a table is not craftable from a log)
+RUN | cp | $T/led.txt | $T/ledB.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_b.txt
+EXPECT_EXIT | 0 | the driver redraws (no key)
+EXPECT_HAS | feed_b.txt | gm_nt=17\ngm_nb=2\n | HAND: 3 + 1 header + 13 reason rows = 17 text rows; two buttons (Make planks, Close)
+EXPECT_HAS | feed_b.txt | gmt_3_text=You can make 1 of 14 things now (a station must be within 2 cells)\n | HAND: 1 of 14
+EXPECT_HAS | feed_b.txt | gmb_0_label=Make planks x4  (costs 1 wood_side)\n | HAND: the craftable recipe is a button with its cost in words
+EXPECT_HAS | feed_b.txt | gmt_4_text=craft_table x1: missing 4 planks\n | HAND: the table is a reason row now (planks left the list of reasons)
+EXPECT_HAS | feed_b.txt | gmb_1_label=Close\n | Close is the last button
+EXPECT_HAS | feed_b.txt | gmb_0_act=sh -c "RMMC_LEDGER='$T/led.txt' RMMC_DESK='$T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001' | the button action carries the page's own ledger and desk (not the editor default) so a click hits the same ledger as the keys
+EXPECT_HAS | feed_b.txt | GAME_ARG='planks' '$T/h/@.apps/rmmc/ops/+x/rmmc_verb.+x' craft" | and it is the rmmc_verb craft call for the recipe NAME
+# ---- the refusals: no byte
+RUN | wc | -c | $T/led.txt
+CAPTURE | before
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | table
+EXPECT_EXIT | 16 | NEGATIVE: the table from one log is refused (16, inputs missing)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | pickaxe
+EXPECT_EXIT | 20 | NEGATIVE: a pickaxe with no table near is refused (20), exactly as the panel says
+RUN | wc | -c | $T/led.txt
+CAPTURE | after
+EXPECT_EQ | $before | $after | a refused craft appends no byte
+# ---- THE CLICK: run the act string of the Make button, as the renderer would (sh -c "..." with extra args)
+RUN | sh | -c | act=$(grep '^gmb_0_act=' $T/feed_b.txt); act=${act#gmb_0_act=}; eval "$act"
+EXPECT_EXIT | 0 | the click (the button's own action) crafts
+EXPECT_HAS | led.txt | CRAFT \p asa \p planks \p planks \p 4\n | the click wrote ONE CRAFT row for the recipe planks
+RUN | grep | -c | ^CRAFT | $T/led.txt
+EXPECT_OUT | 1 | exactly one CRAFT row
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led2.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led2.txt | asa | human
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led2.txt | asa | wood_side | 1 | log
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led2.txt | asa | planks
+EXPECT_EXIT | 0 | the same history with the direct verb (what the m key runs for the picked planks)
+RUN | cmp | $T/led.txt | $T/led2.txt
+EXPECT_EXIT | 0 | the click and the direct verb leave BYTE-IDENTICAL ledgers
+RUN | cmp | -s | $T/led.txt | $T/ledB.txt
+EXPECT_EXIT | 1 | VACUITY: the ledger really changed with the click
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | 1\ptable\pcraft_table\p1\pplanks:4\p-\p- | HAND: after planks the bag holds exactly 4 planks: the table is now craftable (exactly enough counts)
+EXPECT_OUT | 0\ppickaxe\ppick\p1\pplanks:3\pcraft_table\pneeds a craft_table within 2 cells | HAND: the pickaxe has its 3 planks but NO table: the only reason is the station
+# ---- the table, then the pickaxe next to it
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | table
+EXPECT_EXIT | 0 | the table is crafted (4 planks leave the bag)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | craft_table | 141 | 6 | 100
+EXPECT_EXIT | 0 | the table is placed beside her (one cell east)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks | 2 | wood
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | 1\pshovel\pshovel\p1\pplanks:2\pcraft_table\p- | HAND: 2 planks next to the table: the shovel is craftable
+EXPECT_OUT | 0\paxe\paxe\p1\pplanks:3\pcraft_table\pmissing 1 planks | HAND: the axe needs 3: missing 1 planks, and NO station clause because the table is near
+EXPECT_OUT | 0\ptable\pcraft_table\p1\pplanks:4\p-\pmissing 2 planks | HAND: the table needs 4, has 2: missing 2 planks
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks | 1 | wood
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | recipes=14 craftable=3 reach=2 | HAND: with 3 planks next to the table: pick, axe, shovel
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_c.txt
+EXPECT_EXIT | 0 | the driver redraws
+EXPECT_HAS | feed_c.txt | gm_nt=15\ngm_nb=4\n | HAND: 3 + 1 header + 11 reason rows = 15 text rows; three Make buttons and Close
+EXPECT_HAS | feed_c.txt | gmt_3_text=You can make 3 of 14 things now (a station must be within 2 cells)\n | HAND: 3 of 14
+EXPECT_HAS | feed_c.txt | gmb_0_label=Make pick x1  (costs 3 planks, at a craft_table)\n | HAND: the pickaxe button names its station
+EXPECT_HAS | feed_c.txt | gmb_1_label=Make axe x1  (costs 3 planks, at a craft_table)\n | HAND: the axe button (rule order)
+EXPECT_HAS | feed_c.txt | gmb_2_label=Make shovel x1  (costs 2 planks, at a craft_table)\n | HAND: the shovel button
+EXPECT_HAS | feed_c.txt | gmb_3_label=Close\n | HAND: Close is last
+EXPECT_HAS | feed_c.txt | gmt_4_text=planks x4: missing 1 wood_side\n | HAND: first reason row (planks)
+EXPECT_HAS | feed_c.txt | gmt_5_text=craft_table x1: missing 1 planks\n | HAND: 3 planks held, the table needs 4
+EXPECT_HAS | feed_c.txt | gmt_6_text=pistol22 x1: missing 3 stone\n | HAND: 2 planks are enough, 3 stone are missing, no station clause (a table is near)
+EXPECT_HAS | feed_c.txt | gmt_8_text=bazooka x1: missing 1 planks and 8 stone\n | HAND: bazooka needs 4 planks, has 3, and 8 stone
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | pickaxe
+EXPECT_EXIT | 0 | the pickaxe is crafted next to the table (bag: 0 planks)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | recipes=14 craftable=0 reach=2 | HAND: after the pickaxe the bag has no planks left: nothing is craftable (the list follows the ledger)
+# ---- determinism, regeneration, the switch
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_c2.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_c3.txt
+RUN | sh | -c | grep -v ^gm_pid= $T/feed_c2.txt > $T/fc2.n; grep -v ^gm_pid= $T/feed_c3.txt > $T/fc3.n; cmp $T/fc2.n $T/fc3.n
+EXPECT_EXIT | 0 | DETERMINISM: the same ledger and panel state give the same bytes twice (but for gm_pid, the pid of each --once run; the loop keeps one pid)
+RUN | cmp | -s | $T/feed_c.txt | $T/feed_c2.txt
+EXPECT_EXIT | 1 | VACUITY: the feed after the pickaxe differs from the feed before it (the ledger drives the text)
+RUN | rm | -f | $T/feed_c3.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_c3.txt
+RUN | sh | -c | grep -v ^gm_pid= $T/feed_c2.txt > $T/fc2.n; grep -v ^gm_pid= $T/feed_c3.txt > $T/fc3.n; cmp $T/fc2.n $T/fc3.n
+EXPECT_EXIT | 0 | PROJECTION: the feed deleted and regenerated is byte for byte the same (but for gm_pid)
+RUN | sh | -c | act=$(grep '^gmb_0_act=' $T/feed_c3.txt); act=${act#gmb_0_act=}; eval "$act"; echo rc=$?
+EXPECT_OUT | rc=0 | the Close button (the only one now: nothing is craftable) runs
+EXPECT_NOFILE | h/@.apps/rmmc/play/craft_panel.txt | Close removed the preference file
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_d.txt
+EXPECT_HAS | feed_d.txt | gm_pop=0\n | the popup is off again after Close
+EXPECT_HAS | feed_d.txt | gm_title=rmmc\n | and the title is the book's again
+EXPECT_LACKS | feed_d.txt | gmb_0_label=Close | NEGATIVE: no craft button is left in the feed (the hotbar uses gmbar_*, never gmb_*)
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_k.txt | --from-start | --once | --feed | $T/feed_e.txt
+EXPECT_HAS | feed_e.txt | gm_title=Craft\n | k opens it again
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_k.txt | --from-start | --once | --feed | $T/feed_f.txt
+EXPECT_HAS | feed_f.txt | gm_title=rmmc\n | k a second time closes it (a toggle)
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __craft_open
+EXPECT_OUT | craft panel open | the op's open word
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __craft_sideways
+EXPECT_EXIT | 2 | NEGATIVE: an unknown panel word is refused (2)
+# ---- the forged ledger
+RUN | cp | $T/led.txt | $T/forged.txt
+RUN | sed | -i | s#CRAFT \p asa \p planks \p planks \p 4#CRAFT \p asa \p planks \p planks \p 40# | $T/forged.txt
+RUN | cmp | -s | $T/led.txt | $T/forged.txt
+EXPECT_EXIT | 1 | VACUITY: the forged copy really differs
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/forged.txt | asa
+EXPECT_EXIT | 14 | FORGED: a CRAFT row that makes 40 planks is refused (14), like every other verb
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | extra
+EXPECT_EXIT | 2 | NEGATIVE: a wrong argument count is a usage error (2)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/led.txt | nobody
+EXPECT_EXIT | 10 | NEGATIVE: an unknown actor is refused (10)
+# ---- a table too far away does not count: the reach is the RULE (2), tested at 3 cells
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 144 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks | 3 | wood
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | recipes | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | 0\pshovel\pshovel\p1\pplanks:2\pcraft_table\pneeds a craft_table within 2 cells | HAND: the table at x 141 is 3 cells from x 144: out of craft_reach 2, so the shovel needs it again
+CLEAN |
+CASE | sabotage
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_pick_op.c
+COPY | @.apps/rmmc/hotbar.pdl | h/@.apps/rmmc/hotbar.pdl
+MKDIR | m
+# vox scenario: X = 4 planks, no table; Y = a table placed beside her and 2 planks. The output is X, the recipes of X, Y, the recipes of Y.
+WRITE | scen.sh | V=$1; D=$2; L=$3; rm -f $L\n$V move $D $L asa 140 6 100 >/dev/null\n$V give $D $L asa planks 4 1 >/dev/null\necho X\n$V recipes $D $L asa\n$V craft $D $L asa table >/dev/null\n$V place $D $L asa craft_table 141 6 100 >/dev/null\n$V give $D $L asa planks 2 1 >/dev/null\necho Y\n$V recipes $D $L asa\n
+WRITE | want.txt | 1\ptable\pcraft_table\p1\pplanks:4\p-\p-\n0\ppickaxe\ppick\p1\pplanks:3\pcraft_table\pneeds a craft_table within 2 cells\n0\ptable\pcraft_table\p1\pplanks:4\p-\pmissing 2 planks\n1\pshovel\pshovel\p1\pplanks:2\pcraft_table\p-\n0\paxe\paxe\p1\pplanks:3\pcraft_table\pmissing 1 planks\n
+RUN | cp | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m/orig.c
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v0.+x | $T/m/orig.c | -lm
+EXPECT_EXIT | 0 | the unmutated vox_op compiles
+RUN | sh | -c | sh $T/scen.sh $T/m/v0.+x $T/h/@.apps/rmmc/vox $T/m0.led > $T/out0.txt; grep -c -x -F -f $T/out0.txt $T/want.txt; sed -n 3p $T/out0.txt
+EXPECT_OUT_IS | 5\n1\ptable\pcraft_table\p1\pplanks:4\p-\p- | CONTROL: the unmutated op prints all 5 hand-labelled lines of the two states, and the first recipe line of state X is the craftable table (craftable first)
+RUN | cp | $T/m0.led | $T/forged.led
+RUN | sed | -i | s#CRAFT \p asa \p table \p craft_table \p 1#CRAFT \p asa \p table \p craft_table \p 10# | $T/forged.led
+RUN | sh | -c | $T/m/v0.+x recipes $T/h/@.apps/rmmc/vox $T/forged.led asa >/dev/null 2>&1; echo rc=$?
+EXPECT_OUT_IS | rc=14 | CONTROL: the unmutated op refuses the forged ledger (14)
+# ---- mutant 1: the station check of `recipes` is dropped
+RUN | cp | $T/m/orig.c | $T/m/m1.c
+RUN | sed | -i | s/if (strcmp(r->st, "-") \&\& !station_near(w, a, r->st, reach)) snprintf/if (0 \&\& !station_near(w, a, r->st, reach)) snprintf/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/m1.c | $T/m/orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(station-never-needed)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v1.+x | $T/m/m1.c | -lm
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | sh | -c | sh $T/scen.sh $T/m/v1.+x $T/h/@.apps/rmmc/vox $T/m1.led > $T/out1.txt; grep -c -x -F -f $T/out1.txt $T/want.txt; sed -n 3p $T/out1.txt
+EXPECT_OUT_LACKS | 5\n1\ptable | SABOTAGE-caught: mutant 1 (station never needed) no longer prints the 5 hand lines
+# ---- mutant 2: the missing count shows the whole need instead of need minus have
+RUN | cp | $T/m/orig.c | $T/m/m2.c
+RUN | sed | -i | s/need - have, it)/need, it)/ | $T/m/m2.c
+RUN | cmp | -s | $T/m/m2.c | $T/m/orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-2-(missing-count-is-the-whole-need)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v2.+x | $T/m/m2.c | -lm
+EXPECT_EXIT | 0 | mutant 2 compiles
+RUN | sh | -c | sh $T/scen.sh $T/m/v2.+x $T/h/@.apps/rmmc/vox $T/m2.led > $T/out2.txt; grep -c -x -F -f $T/out2.txt $T/want.txt; sed -n 3p $T/out2.txt
+EXPECT_OUT_LACKS | 5\n1\ptable | SABOTAGE-caught: mutant 2 (the whole need) is not "missing 2 planks" for a bag of 2
+# ---- mutant 3: not craftable first
+RUN | cp | $T/m/orig.c | $T/m/m3.c
+RUN | sed | -i | s/for (int pass = 1; pass >= 0; pass--)/for (int pass = 0; pass <= 1; pass++)/ | $T/m/m3.c
+RUN | cmp | -s | $T/m/m3.c | $T/m/orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-3-(sort-order-reversed)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v3.+x | $T/m/m3.c | -lm
+EXPECT_EXIT | 0 | mutant 3 compiles
+RUN | sh | -c | sh $T/scen.sh $T/m/v3.+x $T/h/@.apps/rmmc/vox $T/m3.led > $T/out3.txt; grep -c -x -F -f $T/out3.txt $T/want.txt; sed -n 3p $T/out3.txt
+EXPECT_OUT_LACKS | 5\n1\ptable | SABOTAGE-caught: mutant 3 (craftable last) puts a not-craftable line first
+# ---- mutant 4: exactly enough is not enough
+RUN | cp | $T/m/orig.c | $T/m/m4.c
+RUN | sed | -i | s/if (have >= need) continue;/if (have > need) continue;/ | $T/m/m4.c
+RUN | cmp | -s | $T/m/m4.c | $T/m/orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-4-(exactly-enough-refused)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v4.+x | $T/m/m4.c | -lm
+EXPECT_EXIT | 0 | mutant 4 compiles
+RUN | sh | -c | sh $T/scen.sh $T/m/v4.+x $T/h/@.apps/rmmc/vox $T/m4.led > $T/out4.txt; grep -c -x -F -f $T/out4.txt $T/want.txt; sed -n 3p $T/out4.txt
+EXPECT_OUT_LACKS | 5\n1\ptable | SABOTAGE-caught: mutant 4 (4 planks do not make the table) no longer prints the 5 hand lines
+# ---- mutant 5: the reach is not the rule (0 cells)
+RUN | cp | $T/m/orig.c | $T/m/m5.c
+RUN | sed | -i | s/int reach = R("craft_reach"); if (!word_ok(an)) return 2;/int reach = 0; if (!word_ok(an)) return 2;/ | $T/m/m5.c
+RUN | cmp | -s | $T/m/m5.c | $T/m/orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-5-(reach-not-the-rule)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v5.+x | $T/m/m5.c | -lm
+EXPECT_EXIT | 0 | mutant 5 compiles
+RUN | sh | -c | sh $T/scen.sh $T/m/v5.+x $T/h/@.apps/rmmc/vox $T/m5.led > $T/out5.txt; grep -c -x -F -f $T/out5.txt $T/want.txt; sed -n 3p $T/out5.txt
+EXPECT_OUT_LACKS | 5\n1\ptable | SABOTAGE-caught: mutant 5 (reach 0) does not see the table beside her
+# ---- mutant 6: the ledger is no longer verified before the read
+RUN | cp | $T/m/orig.c | $T/m/m6.c
+RUN | sed | -i | s/\p\p !strcmp(v, "recipes") \p\p !strcmp(v, "eat")/\p\p !strcmp(v, "eat")/ | $T/m/m6.c
+RUN | cmp | -s | $T/m/m6.c | $T/m/orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-6-(no-verify)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v6.+x | $T/m/m6.c | -lm
+EXPECT_EXIT | 0 | mutant 6 compiles
+RUN | sh | -c | $T/m/v6.+x recipes $T/h/@.apps/rmmc/vox $T/forged.led asa >/dev/null 2>&1; echo rc=$?
+EXPECT_OUT_LACKS | rc=14 | SABOTAGE-caught: mutant 6 reads a forged ledger without refusing
+# ---- the driver: state B ledger (1 log), panel open, relay of no key. Summary = Make button count, popup on, panel closed by the Close act
+WRITE | relay.txt | 65 1\n
+WRITE | drv.sh | DRV=$1; H=$2; F=$3; R=$4; B=$H/@.apps/rmmc\nrm -f $B/play/craft_panel.txt\n$B/ops/+x/rmmc_pick_op.+x __craft_open >/dev/null\n$DRV $H $R --from-start --once --feed $F >/dev/null 2>&1\ngrep -c '^gmb_0_label=Make planks' $F\ngrep -c '^gm_pop=1' $F\nact=$(grep '^gmb_1_act=' $F); act=${act#gmb_1_act=}; eval "$act" >/dev/null\nif [ -f $B/play/craft_panel.txt ]; then echo stillopen; else echo closed; fi\n
+ENV | RMMC_LEDGER | $T/ledB.txt
+RUN | $T/m/v0.+x | move | $T/h/@.apps/rmmc/vox | $T/ledB.txt | asa | 140 | 6 | 100
+RUN | $T/m/v0.+x | seat | $T/h/@.apps/rmmc/vox | $T/ledB.txt | asa | human
+RUN | $T/m/v0.+x | give | $T/h/@.apps/rmmc/vox | $T/ledB.txt | asa | wood_side | 1 | log
+RUN | cp | $HOUSE/@.apps/rmmc/ops/rmmc_driver.c | $T/m/drv_orig.c
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/rmmc/ops | -o | $T/m/d0.+x | $T/m/drv_orig.c
+EXPECT_EXIT | 0 | the unmutated driver compiles
+RUN | sh | $T/drv.sh | $T/m/d0.+x | $T/h | $T/feed_d0.txt | $T/relay.txt
+EXPECT_OUT_IS | 1\n1\nclosed | CONTROL: the real driver draws one Make planks button, the popup is on, and the Close action closes the panel
+# ---- mutant 7: a craftable recipe is drawn as a text row, not a button
+RUN | cp | $T/m/drv_orig.c | $T/m/d7.c
+RUN | sed | -i | s/if (f\[0\]\[0\] == '1') {/if (f[0][0] == '9') {/ | $T/m/d7.c
+RUN | cmp | -s | $T/m/d7.c | $T/m/drv_orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-7-(no-buttons)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/rmmc/ops | -o | $T/m/d7.+x | $T/m/d7.c
+EXPECT_EXIT | 0 | mutant 7 compiles
+RUN | sh | $T/drv.sh | $T/m/d7.+x | $T/h | $T/feed_d7.txt | $T/relay.txt
+EXPECT_OUT_LACKS | 1\n1\nclosed | SABOTAGE-caught: mutant 7 (a craftable recipe is text) differs from the control
+# ---- mutant 8: the Close button opens instead of closing
+RUN | cp | $T/m/drv_orig.c | $T/m/d8.c
+RUN | sed | -i | s/__craft_close/__craft_open/ | $T/m/d8.c
+RUN | cmp | -s | $T/m/d8.c | $T/m/drv_orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-8-(Close-opens)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/rmmc/ops | -o | $T/m/d8.+x | $T/m/d8.c
+EXPECT_EXIT | 0 | mutant 8 compiles
+RUN | sh | $T/drv.sh | $T/m/d8.+x | $T/h | $T/feed_d8.txt | $T/relay.txt
+EXPECT_OUT_LACKS | closed | SABOTAGE-caught: mutant 8 leaves the panel open after Close
+# ---- mutant 9: the popup is never switched on
+RUN | cp | $T/m/drv_orig.c | $T/m/d9.c
+RUN | sed | -i | s/"gm_pop=%d/"gm_pop=0%d/ | $T/m/d9.c
+RUN | cmp | -s | $T/m/d9.c | $T/m/drv_orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-9-(popup-off)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/rmmc/ops | -o | $T/m/d9.+x | $T/m/d9.c
+EXPECT_EXIT | 0 | mutant 9 compiles
+RUN | sh | $T/drv.sh | $T/m/d9.+x | $T/h | $T/feed_d9.txt | $T/relay.txt
+EXPECT_OUT_LACKS | 1\n1\nclosed | SABOTAGE-caught: mutant 9 (gm_pop=0) differs from the control
+CLEAN |

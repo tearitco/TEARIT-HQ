@@ -1,0 +1,21 @@
+<!-- wu.xhtpm - WU Sim, the business simulation as a +phone app (2026-11-29, D182). Everything on screen comes from <instance>/.hq_manager/ui.txt, written by wu_phone_op from the company ledger (the rules op wu_op owns every number). -->
+<window label="${window_title}" class="wu database-window phone-portrait managed">
+  <module id="projector" src="&.hq-apps/plus-phone/apps/wu/ops/+x/wu_phone_op.+x"/>
+  <page name="main">
+    ${PHONE_BARS}
+    ${APP_CHROME}
+    <text label="${page_title}" class="hp-line"/>
+    <scrolllist class="from-top">
+      <repeat count="${n_i}" bind="i">
+        <text label="${i.text}" class="verse"/>
+      </repeat>
+      <repeat count="${n_a}" bind="a">
+        <item id="a${a.#}" class="btn" label="${a.label}" action="'${PKG}/../ops/+x/wu_phone_op.+x' '${a.verb}' '${a.arg}' '${ARG3}'"/>
+      </repeat>
+      <repeat count="${n_m}" bind="m">
+        <text label="${m.text}" class="verse"/>
+      </repeat>
+    </scrolllist>
+    ${PHONE_FOOTER}
+  </page>
+</window>

@@ -1,0 +1,18 @@
+# Lesson 1: the new-game setup of the Minecraft (rmmc) book. The setup is DATA; nothing reads it yet (2026-12-06).
+LESSON | t1 | 1. Setup a new game (Minecraft)
+NOTE | Run every command in these lessons from the HOUSE folder (the one that holds #.desktop and @.apps); paths are relative to it. HOUSE below means that folder.
+OPEN | Open the toys menu and search it | menu:toys | rpg-edit
+NOTE | You start the survival game with Asa, in the Earth map, near the old river lands. The choices live in one data file; this lesson shows how to read and check them. The game does not read the file yet: that is Phase 1 of the plan.
+STEP | 1 | Read the setup | The file lists the character, the map, the start place, the family rules and the animals. One row per fact. Rows that start with # are comments. | cat '@.apps/rmmc/newgame.pdl'
+STEP | 2 | The character | SETUP character is asa. The choice of male or female is OFF for now (character_choice off). Ava joins later as the first family member. | grep -n 'SETUP\|FAMILY' '@.apps/rmmc/newgame.pdl'
+STEP | 3 | The start place | Two places were MEASURED on the real elevation file, not guessed: eden_egypt (Nile delta head, 30.46 N 31.00 E, 13 m) and eden_euphrates (31.00 N 47.45 E, 3 m). The Garden of Eden itself is not located by science. | grep -n 'PLACE' '@.apps/rmmc/newgame.pdl'
+STEP | 4 | Faith | FAITH is how much an entity trusts that the xelector (the spirit, you) can possess it. Asa, Ava and the terumon start at 99 percent for debugging. A body can be possessed from 70 percent. The stat does not exist in code yet. | grep -n 'FAITH' '@.apps/rmmc/newgame.pdl'
+STEP | 5 | Check the book | The tutorial checker validates the lessons of the book; run it from the house folder; it prints "ok: 7 steps fit ..." when all is well (from another folder it fails with exit 2). | '@.apps/rmmc/ops/+x/rmmc_tutorial_op.+x' check rmmc
+STEP | 6 | Search a long menu | A top-bar menu with many rows (toys has 58) has a search: row at the bottom. The button on the right does it for you: it opens the toys menu (type its number 12, then Enter), clicks search:, types rpg-edit, makes one typo on purpose and fixes it with Backspace, and the list narrows to the one match. Do it yourself: click search:, type a few letters, press Backspace to take one back, Esc twice to leave. Then click the row you want.
+STEP | 7 | Then play | When the setup is wired in, the in-game lesson "Drive Asa" follows: take control with ] and walk, jump, dig, place. Today that lesson is in @.apps/rmmc/tutorial.pdl.
+NOTE | Plan and decisions: 16.game/RMMC-SURVIVAL-FAMILY-PLAN-ASA-AVA-EDEN-2026-12-06.md in the HQ-IQ-BOOK (D217).
+# CONCEPT | id | prior 0..100 | what it teaches. Priors are authored; the weight shown by `tutorials concepts` is derived from the harness SCORE rows (see the standard, section 17 of the tutorial plan).
+CONCEPT | read_setup | 60 | a game setup is data: one row per fact, read with cat or grep
+CONCEPT | relay_typing | 50 | type a cell number and Enter through the bar relay to open a menu (Esc first)
+CONCEPT | menu_search | 60 | a long menu has a search: row; click it, then type, and the list narrows
+CONCEPT | backspace_fix | 40 | Backspace takes a wrong letter back and the list grows again

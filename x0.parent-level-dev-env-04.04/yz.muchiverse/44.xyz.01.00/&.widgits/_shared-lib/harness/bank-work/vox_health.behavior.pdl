@@ -1,0 +1,10 @@
+# Work-intent entry (2026-12-06): a repeated job of mine, routed to the real command or doc.
+BEHAVIOR | work.vox_health
+KIND | spoke
+KEYWORDS | hurt, hp, starvation, respawn, regeneration, damage, death, died
+SENTENCE | Actor health in the voxel ledger: hurt an actor, read hp, starvation, regeneration, death and respawn.
+SEQUENCE | 1 | exec @.apps/vox/ops/+x/vox_op.+x hurt <data_dir> <ledger> <actor> <n> <why>
+SEQUENCE | 2 | exec @.apps/vox/ops/+x/vox_op.+x hunger <data_dir> <ledger> <actor>
+SOURCE | drafted by the free cline worker, reviewed 2026-12-06 (claude, Sonnet)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

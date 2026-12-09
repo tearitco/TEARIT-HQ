@@ -1,0 +1,61 @@
+# animal_op (2026-12-08, D233): the passive animals. HAND facts from animals.pdl: chicken hp 4 drop chicken x1; sheep hp 8 drop mutton x2; wander radius 3 cells from the spawn. Wander positions come from a hash so they are checked as INVARIANTS (same answer twice, never beyond the radius), not copied from a run.
+RESULTS | ../results/animal_op.txt
+
+CASE | spawn-wander-hit-drop-refusals-tamper
+SCRATCH
+COPY | @.apps/rmmc/animals.pdl | animals.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/a.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-builds
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | spawn | hen1 | chicken | 150 | 100 | 0
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | spawn | sh1 | sheep | 152 | 100 | 0
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | pos | hen1 | 0
+EXPECT_OUT_IS | x=150 z=100 alive=1 hp=4 | HAND-at-its-spawn-turn-it-stands-on-the-spawn-cell
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | spawn | hen1 | chicken | 1 | 1 | 0
+EXPECT_EXIT | 15 | a-used-id-is-refused
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | spawn | cow1 | cow | 1 | 1 | 0
+EXPECT_EXIT | 9 | an-unknown-kind-is-refused
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | pos | nobody | 0
+EXPECT_EXIT | 12 | an-unknown-animal-is-refused
+RUN | sh | -c | for t in 1 5 9 20 40 80 160; do $T/a.+x $T/animals.pdl $T/l.txt pos hen1 $t; done \p awk '{split($1,a,"=");split($2,b,"="); dx=a[2]-150; dz=b[2]-100; if (dx<0) dx=-dx; if (dz<0) dz=-dz; if (dx>3) bad++; if (dz>3) bad++} END {print (NR==7 && !bad) ? "inside-radius" : "ESCAPED"}'
+EXPECT_OUT_IS | inside-radius | the-chicken-never-strays-more-than-3-cells-in-160-turns
+RUN | sh | -c | a=$($T/a.+x $T/animals.pdl $T/l.txt pos hen1 40); b=$($T/a.+x $T/animals.pdl $T/l.txt pos hen1 40); [ "$a" = "$b" ] && echo same
+EXPECT_OUT_IS | same | the-wander-is-derived-so-the-same-turn-gives-the-same-cell
+RUN | sh | -c | n=$(for t in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do $T/a.+x $T/animals.pdl $T/l.txt pos hen1 $t; done \p sort -u \p wc -l); if [ $n -ge 2 ]; then echo moves; else echo still; fi
+EXPECT_OUT_IS | moves | CONTROL-it-does-move-(at-least-two-different-cells-in-20-turns)
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | hit | hen1 | 140 | 100 | 0 | 2
+EXPECT_EXIT | 13 | a-strike-from-10-cells-away-is-refused
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | verify
+EXPECT_OUT_IS | ok rows=2 | the-refused-strikes-wrote-nothing
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | hit | hen1 | 150 | 101 | 0 | 2
+EXPECT_OUT_IS | hit hp=2 | HAND-4-minus-2
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | hit | hen1 | 150 | 101 | 0 | 2
+EXPECT_OUT_IS | dead drop=chicken n=1 | HAND-the-chicken-dies-and-drops-1-chicken
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | hit | hen1 | 150 | 101 | 0 | 2
+EXPECT_EXIT | 14 | a-dead-animal-cannot-be-hit
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | hit | sh1 | 152 | 100 | 0 | 8
+EXPECT_OUT_IS | dead drop=mutton n=2 drop2=wool n2=1 | HAND-sheep-hp-8-one-strong-hit-drops-2-mutton-and-1-wool
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | state | 0
+EXPECT_OUT | alive=0 | the-state-lists-the-dead
+RUN | sed | -i | s/chicken \p 150/chicken \p 151/ | $T/l.txt
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | verify
+EXPECT_EXIT | 40 | NEGATIVE-CONTROL-a-hand-edited-row-breaks-the-hash-chain
+
+CASE | populate-once-and-facing
+SCRATCH
+COPY | @.apps/rmmc/animals.pdl | animals.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/a.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-builds
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | populate | 143 | 100 | 5
+EXPECT_OUT_IS | populated=5 | HAND-START-rows-are-2-chickens-plus-3-sheep
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | populate | 143 | 100 | 5
+EXPECT_EXIT | 16 | NEGATIVE-a-second-populate-is-refused
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | verify
+EXPECT_OUT_IS | ok rows=5 | the-refused-populate-wrote-nothing-and-the-chain-holds
+RUN | sh | -c | $T/a.+x $T/animals.pdl $T/l.txt state 5 \p awk '{dx=$3-143; dz=$4-100; if (dx<0) dx=-dx; if (dz<0) dz=-dz; if (dx<3 \p\p dx>9 \p\p dz<3 \p\p dz>9) bad++} END {print (NR==5 && !bad) ? "all-within-3-to-9" : "OUT-OF-RANGE"}'
+EXPECT_OUT_IS | all-within-3-to-9 | every-animal-starts-3-to-9-cells-from-the-player-on-both-axes-(RULE-start_min-start_max)
+RUN | sh | -c | a=$($T/a.+x $T/animals.pdl $T/l.txt state 5); b=$($T/a.+x $T/animals.pdl $T/l.txt state 5); [ "$a" = "$b" ] && echo same
+EXPECT_OUT_IS | same | the-start-is-derived-so-asking-twice-gives-the-same-cells
+RUN | sh | -c | $T/a.+x $T/animals.pdl $T/l.txt state 5 \p grep -c 'dir=0'
+EXPECT_OUT_IS | 5 | HAND-nobody-has-walked-yet-so-all-5-face-the-default-(+z)
+RUN | sh | -c | n=$($T/a.+x $T/animals.pdl $T/l.txt state 80 \p grep -vc 'dir=0'); if [ $n -ge 1 ]; then echo turned; else echo never; fi
+EXPECT_OUT_IS | turned | after-80-turns-at-least-one-animal-faces-the-way-it-last-stepped

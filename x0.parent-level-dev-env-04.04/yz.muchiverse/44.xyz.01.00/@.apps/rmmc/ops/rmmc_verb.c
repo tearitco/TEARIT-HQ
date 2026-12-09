@@ -17,7 +17,12 @@
 #include <sys/wait.h>
 #include <unistd.h>
 static int known(const char *v) {
-    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot"); }
+    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot") || !strcmp(v, "ride") || !strcmp(v, "refuel") || !strcmp(v, "panel") || !strcmp(v, "lever") || !strcmp(v, "animal") || !strcmp(v, "survival") || !strcmp(v, "eat") || !strcmp(v, "sleep"); }   /* D208: the helm popup's Yes button runs the CLI, so the vehicle verbs are known to it */
+static int rule_int(const char *dir, const char *key, int def) {   /* one number of the vox rules.pdl (RULE | key | value), def when absent: the keys read it, the rule is data (D207) */
+    char p[PATH_MAX + 32], l[300]; snprintf(p, sizeof p, "%s/rules.pdl", dir); FILE *f = fopen(p, "r"); if (!f) return def; int v = def;
+    while (fgets(l, sizeof l, f)) { char k[64], n[16]; if (sscanf(l, " RULE | %63[^| ] | %15s", k, n) == 2 && !strcmp(k, key)) { v = atoi(n); break; } }
+    fclose(f); return v;
+}
 static int run(char *const av[], char *out, size_t osz) {
     int p[2]; if (pipe(p)) return 2; pid_t c = fork(); if (c < 0) return 2;
     if (c == 0) { alarm(20); dup2(p[1], 1); dup2(p[1], 2); close(p[0]); close(p[1]); execv(av[0], av); _exit(127); }
@@ -61,9 +66,16 @@ int main(int argc, char **argv) {
     char house[PATH_MAX]; snprintf(house, sizeof house, "%s", self); for (int i = 0; i < 5; i++) { char *s = strrchr(house, '/'); if (!s) return 2; *s = 0; }   /* <house>/@.apps/rmmc/ops/+x/<this> */
     char xo[PATH_MAX + 16]; snprintf(xo, sizeof xo, "%s/xyzfs", house); struct stat st; if (stat(xo, &st) != 0) { fprintf(stderr, "rmmc_verb: house not found above %s\n", self); return 2; }
     static char book[PATH_MAX + 32], vop[PATH_MAX + 64], pop[PATH_MAX + 64], data[PATH_MAX + 64], led[PATH_MAX + 128], desk[PATH_MAX + 160], seed[PATH_MAX + 200], pose[PATH_MAX + 64], hm[PATH_MAX + 96], rp[PATH_MAX + 80], dir[PATH_MAX + 64];
+    static char gymop[PATH_MAX + 128], gymrules[PATH_MAX + 128], gymled[PATH_MAX + 160];   /* D229: the lever gym (op, its rules, its own ledger beside the game ledger) */
+    static char ewin[PATH_MAX + 128], einst[PATH_MAX + 128];   /* D215: the cabin panel talks to the elevator window op (its instance and op) */
+    snprintf(ewin, sizeof ewin, "%s/@.apps/nand-logic/museum/elevator/window/ops/+x/elev_win.+x", house); snprintf(einst, sizeof einst, "%s/@.apps/nand-logic/museum/elevator/window/instances/elevator", house);
+    if (getenv("RMMC_ELEV_INSTANCE") && *getenv("RMMC_ELEV_INSTANCE")) snprintf(einst, sizeof einst, "%s", getenv("RMMC_ELEV_INSTANCE"));   /* a harness points the panel at a scratch elevator */
     snprintf(book, sizeof book, "%s/@.apps/rmmc", house); snprintf(vop, sizeof vop, "%s/@.apps/vox/ops/+x/vox_op.+x", house); snprintf(pop, sizeof pop, "%s/ops/+x/rmmc_project_op.+x", book);
     snprintf(data, sizeof data, "%s/vox", book); snprintf(pose, sizeof pose, "%s/pose.pdl", book); snprintf(hm, sizeof hm, "%s/vox/terrain.heightmap", book);
     const char *e = getenv("RMMC_LEDGER"); if (e && *e) snprintf(led, sizeof led, "%s", e); else snprintf(led, sizeof led, "%s/@.apps/rpg-edit-hq/state/games/rmmc/game/ledger.txt", house);
+    snprintf(gymop, sizeof gymop, "%s/@.apps/simple-machines/ops/+x/gym_op.+x", house); snprintf(gymrules, sizeof gymrules, "%s/@.apps/simple-machines/rules.pdl", house); { snprintf(gymled, sizeof gymled, "%s", led); char *sl = strrchr(gymled, '/'); if (sl) snprintf(sl, 20, "/gym_ledger.txt"); else snprintf(gymled, sizeof gymled, "gym_ledger.txt"); } e = getenv("RMMC_GYM_LEDGER"); if (e && *e) snprintf(gymled, sizeof gymled, "%s", e);
+    static char anop[PATH_MAX + 128], andata[PATH_MAX + 128], anled[PATH_MAX + 160];   /* D233: the passive animals (op, its data, its own ledger beside the game ledger) */
+    snprintf(anop, sizeof anop, "%s/ops/+x/animal_op.+x", book); snprintf(andata, sizeof andata, "%s/animals.pdl", book); { snprintf(anled, sizeof anled, "%s", led); char *sl = strrchr(anled, '/'); if (sl) snprintf(sl, 24, "/animal_ledger.txt"); else snprintf(anled, sizeof anled, "animal_ledger.txt"); } e = getenv("RMMC_ANIMAL_LEDGER"); if (e && *e) snprintf(anled, sizeof anled, "%s", e);
     e = getenv("RMMC_DESK"); if (e && *e) snprintf(desk, sizeof desk, "%s", e); else snprintf(desk, sizeof desk, "%s/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001", book);
     e = getenv("RMMC_SEED"); if (e && *e) snprintf(seed, sizeof seed, "%s", e); else snprintf(seed, sizeof seed, "%s/seed", desk);
     const char *actor = getenv("RMMC_ACTOR"); if (!actor || !*actor) actor = "asa";
@@ -77,7 +89,74 @@ int main(int argc, char **argv) {
         int top = -1; if (c2 == 0) sscanf(o2, "top=%d", &top);
         if (c2 != 0 || top < 0) { snprintf(out, sizeof out, "no ground at %d,%d", sx, sz); code = 11; }
         else { char my[32]; snprintf(my, sizeof my, "%d", top + 1); char *av[] = { vop, "move", data, led, (char *)actor, gx, my, gz, NULL }; code = run(av, out, sizeof out); } }
-    else if (!strcmp(v, "walk")) { char *av[] = { vop, "walk", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }
+    else if (!strcmp(v, "walk")) {   /* D201 (C1): in a car the arrow keys DRIVE: up = throttle 100, down = throttle -100 (brakes, then reverses), left or right = throttle 100 with a steer; on foot it is the walk it always was */
+        char o2[200]; char *wa[] = { vop, "where", data, led, (char *)actor, NULL }; int incar = run(wa, o2, sizeof o2) == 0 && strstr(o2, " car=") != NULL;
+        if (incar) {
+            char vid[32] = "", vo[600] = ""; const char *cp = strstr(o2, " car="); snprintf(vid, sizeof vid, "%.30s", cp + 5); vid[strcspn(vid, " \n")] = 0;
+            { char *vs[] = { vop, "vstate", data, led, vid, NULL }; run(vs, vo, sizeof vo); }
+            if (strstr(vo, " flight=1")) {   /* D207: a ROCKET (a model with a thruster): up = full thrust for RULE rocket_key_rows steps, down = engine off for as many (coast), left or right = pitch the nose one step, one step of time */
+                char rows[16] = "1", *thr = "0", *st = "-"; int nr = rule_int(data, "rocket_key_rows", 50);
+                if (a1[0] == 'n') { thr = "100"; snprintf(rows, sizeof rows, "%d", nr); } else if (a1[0] == 's') snprintf(rows, sizeof rows, "%d", nr); else st = a1[0] == 'w' ? "l" : "r";
+                char *av[] = { vop, "drive", data, led, (char *)actor, thr, st, "0", rows, NULL }; code = run(av, out, sizeof out); }
+            else { const char *thr = a1[0] == 's' ? "-100" : "100", *st = a1[0] == 'w' ? "l" : a1[0] == 'e' ? "r" : "-"; char *av[] = { vop, "drive", data, led, (char *)actor, (char *)thr, (char *)st, "0", NULL }; code = run(av, out, sizeof out); } }
+        else { char *av[] = { vop, "walk", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); } }
+    else if (!strcmp(v, "panel")) {   /* D215 (2026-12-01): a press on the numbered cabin panel: floor a1 (0, 1 or 2) is a CALL through elev_win (the window and the game share one ledger op) */
+        if (strlen(a1) != 1 || a1[0] < 48 || a1[0] > 50) { fprintf(stderr, "rmmc_verb: panel needs a floor 0, 1 or 2\n"); return 2; }
+        char *av[] = { ewin, "call", a1, einst, NULL }; code = run(av, out, sizeof out);
+    }
+    else if (!strcmp(v, "refuel")) { char nn[16]; snprintf(nn, sizeof nn, "%d", a1[0] ? atoi(a1) : 1); char *av[] = { vop, "refuel", data, led, (char *)actor, nn, NULL }; code = run(av, out, sizeof out); }   /* D202 (C3): fuel items from the bag into the nearest car */
+    else if (!strcmp(v, "ride")) { char *av[] = { vop, "ride", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }   /* D201 (C1): one key to get in (nearest car in reach, opens the driver door, sits) and out */
+    else if (!strcmp(v, "lever")) {   /* D229: the lever gym. GAME_ARG = build | load [mN] | board | push; the rules are gym_op (hash-chained GYM rows in gym_ledger.txt beside the game ledger), the physics lever_op. build puts the lever two cells east of her; board needs her to STAND on the effort plate (she walks there with the ordinary walk verb). */
+        char o2[200]; int ax = 0, ay = 0, az = 0; char *wa[] = { vop, "where", data, led, (char *)actor, NULL };
+        if (!strcmp(a1, "auto")) {   /* the KEY h (D229): the next valid step, read from the gym ledger: nothing built = build; no load = load; nobody aboard = board (refused until she stands on the plate); else push. The key holds no rule: it only picks a verb. */
+            char st[300], ab[64] = "-"; long long ld = 0; char *sv[] = { gymop, gymrules, gymled, "state", NULL };
+            if (run(sv, st, sizeof st) != 0) snprintf(a1, sizeof a1, "build");
+            else { char *q = strstr(st, "load_mN="); if (q) ld = atoll(q + 8); q = strstr(st, "aboard="); if (q) sscanf(q + 7, "%63s", ab); snprintf(a1, sizeof a1, "%s", ld < 1 ? "load" : !strcmp(ab, "-") ? "board" : "push"); } }
+        if (!strcmp(a1, "build") || !strcmp(a1, "board")) {
+            if (run(wa, o2, sizeof o2) != 0 || sscanf(o2, "at=%d,%d,%d", &ax, &ay, &az) != 3) { snprintf(out, sizeof out, "no such actor"); code = 10; }
+            else if (!strcmp(a1, "build")) { char xs[16], zs[16], kd[32] = "lever"; snprintf(xs, sizeof xs, "%d", ax + 2); snprintf(zs, sizeof zs, "%d", az);
+                if (a2[0]) snprintf(kd, sizeof kd, "%s", a2); else { char kp[PATH_MAX + 96], kl[32] = ""; snprintf(kp, sizeof kp, "%s/play/gym_kind.txt", book); FILE *kf = fopen(kp, "r"); if (kf) { if (fgets(kl, sizeof kl, kf)) kl[strcspn(kl, "\r\n")] = 0; fclose(kf); } if (kl[0]) snprintf(kd, sizeof kd, "%s", kl); }   /* no kind given: the PREFERENCE file play/gym_kind.txt (lever kind <name>), else the lever */
+                char *av[] = { gymop, gymrules, gymled, "build", kd, xs, zs, NULL }; code = run(av, out, sizeof out); }   /* dimensions: RULE gym_default_<kind>_p1/p2 */
+            else { char o3[200]; int px = -1, pz = -1; char *pv[] = { gymop, gymrules, gymled, "plate", NULL }; code = run(pv, o3, sizeof o3);
+                if (code == 0 && sscanf(o3, "plate=%d,%d", &px, &pz) == 2 && (ax != px || az != pz)) { snprintf(out, sizeof out, "walk onto the effort plate first: it is the cell %d,%d", px, pz); code = 13; }
+                else if (code != 0) snprintf(out, sizeof out, "%s", o3);
+                else { char *av[] = { gymop, gymrules, gymled, "board", (char *)actor, NULL }; code = run(av, out, sizeof out); } } }
+        else if (!strcmp(a1, "next")) {   /* the KEY n (D229): the next machine in the order lever pulley incline wheel wedge screw, a PREFERENCE (play/gym_kind.txt), never a ledger row */
+            static const char *kn[] = { "lever", "pulley", "incline", "wheel", "wedge", "screw" }; char kp[PATH_MAX + 96], cur[32] = "lever"; snprintf(kp, sizeof kp, "%s/play/gym_kind.txt", book); FILE *kf = fopen(kp, "r"); if (kf) { if (fgets(cur, sizeof cur, kf)) cur[strcspn(cur, "\r\n")] = 0; fclose(kf); }
+            int ci = 0; for (int i = 0; i < 6; i++) if (!strcmp(cur, kn[i])) ci = i; kf = fopen(kp, "w"); if (kf) { fprintf(kf, "%s\n", kn[(ci + 1) % 6]); fclose(kf); code = 0; } else { snprintf(out, sizeof out, "cannot write %s", kp); code = 3; } }
+        else if (!strcmp(a1, "kind")) {   /* a PREFERENCE (never a ledger row): which machine the key h builds next: lever pulley incline wheel wedge screw */
+            static const char *kinds[] = { "lever", "pulley", "incline", "wheel", "wedge", "screw" }; int okk = 0; for (int i = 0; i < 6; i++) if (!strcmp(a2, kinds[i])) okk = 1;
+            if (!okk) { snprintf(out, sizeof out, "kind must be lever, pulley, incline, wheel, wedge or screw"); code = 13; } else { char kp[PATH_MAX + 96]; snprintf(kp, sizeof kp, "%s/play/gym_kind.txt", book); FILE *kf = fopen(kp, "w"); if (kf) { fprintf(kf, "%s\n", a2); fclose(kf); code = 0; } else { snprintf(out, sizeof out, "cannot write %s", kp); code = 3; } } }
+        else if (!strcmp(a1, "load")) { char *av[] = { gymop, gymrules, gymled, "load", a2[0] ? a2 : (char *)"1000000", NULL }; code = run(av, out, sizeof out); }
+        else if (!strcmp(a1, "push")) { char *av[] = { gymop, gymrules, gymled, "push", NULL }; code = run(av, out, sizeof out); }
+        else { snprintf(out, sizeof out, "lever needs build, load, board or push"); code = 2; } }
+    else if (!strcmp(v, "eat")) { char *av[] = { vop, "act", data, led, (char *)actor, (char *)"eat", NULL }; code = run(av, out, sizeof out); }   /* D233: eat the first food in the bag (vox_op: food_<item> or survival_food_<item>, refused 16 no food, 23 not hungry) */
+    else if (!strcmp(v, "sleep")) { char *av[] = { vop, "sleep", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }   /* D233: sleep in a bed within reach; night only (19), a bed near (20); skips to the wake minute */
+    else if (!strcmp(v, "survival")) {   /* D232/D233: the survival switch. GAME_ARG = on | off | toggle (default toggle). The rule is vox_op survival (one SURVIVAL row); turning it ON for the first time also calls animal_op populate (the START rows of animals.pdl appear around her, once: a repeat is refused 16 and ignored here). Hunger and health then follow the survival_* rules. */
+        char cur[64] = "", o2[200], so[200]; char *rd[] = { vop, "survival", data, led, NULL }; int rc0 = run(rd, cur, sizeof cur); int on = rc0 == 0 && strstr(cur, "survival=on") != NULL;
+        int want = !strcmp(a1, "on") ? 1 : !strcmp(a1, "off") ? 0 : (!a1[0] || !strcmp(a1, "toggle")) ? !on : -1;
+        if (want < 0) { snprintf(out, sizeof out, "survival needs on, off or toggle"); code = 2; }
+        else if (want == on) snprintf(out, sizeof out, "survival is already %s", on ? "on" : "off");
+        else { char *sv[] = { vop, "survival", data, led, want ? (char *)"on" : (char *)"off", NULL }; code = run(sv, out, sizeof out);
+            if (code == 0 && want) { int ax = 0, ay = 0, az = 0, turn = 0; char *wa[] = { vop, "where", data, led, (char *)actor, NULL }; char *st[] = { vop, "status", data, led, NULL };
+                if (run(wa, o2, sizeof o2) == 0 && sscanf(o2, "at=%d,%d,%d", &ax, &ay, &az) == 3) { if (run(st, so, sizeof so) == 0) { char *q = strstr(so, "turn="); if (q) turn = atoi(q + 5); }
+                    char xs[16], zs[16], ts[16]; snprintf(xs, sizeof xs, "%d", ax); snprintf(zs, sizeof zs, "%d", az); snprintf(ts, sizeof ts, "%d", turn); char pp[300]; char *pv[] = { anop, andata, anled, "populate", xs, zs, ts, NULL };
+                    if (run(pv, pp, sizeof pp) == 0) { size_t L = strlen(out); while (L && out[L - 1] == '\n') out[--L] = 0; snprintf(out + L, sizeof out - L, " %s", pp); } } } } }
+    else if (!strcmp(v, "animal")) {   /* D233: the passive animals. GAME_ARG = spawn [chicken|sheep] | hit | auto. The rules are animal_op (hash-chained ANIMAL rows in animal_ledger.txt beside the game ledger, numbers in animals.pdl); this verb only picks the cell and turn and puts a drop in the bag. spawn is a STOPGAP for natural spawning (removal condition: the map generator places animals). */
+        char o2[200], so[200]; int ax = 0, ay = 0, az = 0, turn = 0; char *wa[] = { vop, "where", data, led, (char *)actor, NULL }; char *sv[] = { vop, "status", data, led, NULL };
+        if (run(wa, o2, sizeof o2) != 0 || sscanf(o2, "at=%d,%d,%d", &ax, &ay, &az) != 3) { snprintf(out, sizeof out, "no such actor"); code = 10; }
+        else { if (run(sv, so, sizeof so) == 0) { char *q = strstr(so, "turn="); if (q) turn = atoi(q + 5); }
+            char ts[16], xs[16], zs[16], xe[16]; snprintf(ts, sizeof ts, "%d", turn); snprintf(xs, sizeof xs, "%d", ax); snprintf(zs, sizeof zs, "%d", az); snprintf(xe, sizeof xe, "%d", ax + 1);
+            int doh = !strcmp(a1, "hit") || !strcmp(a1, "auto"), dos = !strcmp(a1, "spawn");
+            if (!doh && !dos) { snprintf(out, sizeof out, "animal needs spawn, hit or auto"); code = 2; }
+            if (doh) { char *av[] = { anop, andata, anled, "strike", xs, zs, ts, NULL }; code = run(av, out, sizeof out);
+                if (code == 0) { char cp[300]; snprintf(cp, sizeof cp, "%s", out); size_t L = strlen(out); while (L && out[L - 1] == '\n') out[--L] = 0;   /* a death carries drop=<item> n=<count> and maybe drop2=<item> n2=<count>: each is a GIVE row in the bag */
+                    const char *pat[2] = { "drop=%31s n=%d", "drop2=%31s n2=%d" }; const char *key[2] = { " drop=", " drop2=" };
+                    for (int k = 0; k < 2; k++) { char *d = strstr(cp, key[k]); char item[32] = ""; int n = 0; if (d && sscanf(d + 1, pat[k], item, &n) == 2 && n > 0) { char ns[16], gv[160]; snprintf(ns, sizeof ns, "%d", n); char *gi[] = { vop, "give", data, led, (char *)actor, item, ns, (char *)"animal_drop", NULL }; if (run(gi, gv, sizeof gv) == 0) { L = strlen(out); snprintf(out + L, sizeof out - L, " bag+%d %s", n, item); } } } }
+                else if (!strcmp(a1, "auto") && code == 13) dos = 1; else if (code == 13) snprintf(out, sizeof out, "no animal within one cell"); }
+            if (dos) { char st[120]; char *sa[] = { anop, andata, anled, "count", NULL }; int cnt = 0; if (run(sa, st, sizeof st) == 0) { char *q = strstr(st, "animals="); if (q) cnt = atoi(q + 8); }   /* run() keeps only the FIRST line, so the count is its own verb */
+                char id[32], kd[16]; snprintf(kd, sizeof kd, "%s", a2[0] ? a2 : (cnt % 2 == 0 ? "chicken" : "sheep")); snprintf(id, sizeof id, "%s%d", kd, cnt + 1);
+                char *av[] = { anop, andata, anled, "spawn", id, kd, xe, zs, ts, NULL }; code = run(av, out, sizeof out); } } }
     else if (!strcmp(v, "face")) { char *av[] = { vop, "face", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }
     else if (!strcmp(v, "jump")) { char *av[] = { vop, "jump", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }
     else if (!strcmp(v, "reset")) { char *av[] = { vop, "reset", data, led, (char *)actor, NULL }; code = run(av, out, sizeof out); }
@@ -123,6 +202,10 @@ int main(int argc, char **argv) {
         if (!rec[0]) { snprintf(out, sizeof out, "no recipe makes %s: pick the item to craft in the hotbar", item[0] ? item : "nothing"); code = 16; }
         else { char *av[] = { vop, "craft", data, led, (char *)actor, rec, NULL }; code = run(av, out, sizeof out); } }
     else { char *av[] = { vop, "seat", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }
-    if (code == 0 && access(pop, X_OK) == 0) { char o2[300]; char *av[] = { pop, "project", seed, desk, led, pose, hm, NULL }; if (run(av, o2, sizeof o2)) { snprintf(out, sizeof out, "projection failed: %s", o2); code = 5; } }
+    if (code == 0 && access(pop, X_OK) == 0) { char o2[300]; char *av[] = { pop, "project", seed, desk, led, pose, hm, "--sky-layers", vop, data, "--gym", gymop, gymrules, gymled, "--animals", anop, andata, anled, NULL }; if (run(av, o2, sizeof o2)) { snprintf(out, sizeof out, "projection failed: %s", o2); code = 5; } }
+    if (code == 0) {   /* D237: the 3D sun and moon follow the game's day (the vox clock that sleep already reads); a projection, a failure here never fails the verb. RMMC_PCHQ points a harness at a scratch root */
+        char sr[PATH_MAX + 64], sp[PATH_MAX + 64], so[300]; const char *ev = getenv("RMMC_PCHQ"); if (ev && *ev) snprintf(sr, sizeof sr, "%s", ev); else snprintf(sr, sizeof sr, "%s/@.apps/rpg-edit-hq/rpg-edit-hq-pchq", house);
+        snprintf(sp, sizeof sp, "%s/ops/+x/rmmc_sun_op.+x", book); char *sv[] = { (char *)vop, "status", (char *)data, led, NULL };
+        if (access(sp, X_OK) == 0 && !run(sv, so, sizeof so)) { long mn = -1; char *q = strstr(so, "minute="); if (q) mn = atol(q + 7); char ms[24]; snprintf(ms, sizeof ms, "%ld", mn); char *av2[] = { sp, sr, ms, "1440", NULL }; char o3[200]; if (mn >= 0) (void)run(av2, o3, sizeof o3); } }
     result(rp, code, out); if (code) fprintf(stderr, "%s\n", out);
     return code; }

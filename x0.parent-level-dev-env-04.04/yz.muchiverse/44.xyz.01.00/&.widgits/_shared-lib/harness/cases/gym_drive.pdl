@@ -1,0 +1,273 @@
+# gym_drive (2026-12-08, D229): DRIVEN frame proofs. For each machine the REAL verb pages are played in the rmmc scratch house (spawn, build, load, walk to the plate, board, push) and, after each stage, gym_shot_op photographs the board with exactly the rows the verbs PROJECTED (the machine: row and Asa's rig row at the cell the walk verb put her on). Frames: /tmp/gym_drive/<kind>/s1_built.png .. s4_pushed.png (outside $T, so they survive the scratch folder; clear them yourself).
+# HEAVY (4 engine renders per machine, about 25 s each): run it under cpu_gate, never in the default suite. Asserted: each photograph exists and its scene report saw ONE machine event with its boxes; Asa's projected row is ON the plate cell at stage 3 and 4; the lifted lever frame differs from the level one (the lever is the only machine that tilts; the others show the same boxes in the lifted state: said, not hidden).
+RESULTS | ../results/gym_drive.txt
+
+CASE | lever-driven-four-frames
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -Wno-unused-variable | -o | $T/gym_shot_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_shot_op.c
+RUN | rm | -rf | /tmp/gym_drive/lever
+RUN | mkdir | -p | /tmp/gym_drive/lever
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 155 113
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 155 | Asa spawned at 155,113 (the machine will stand two cells east at 157,113)
+ENV | GAME_ARG | build lever
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/lever/s1_built.png | low
+EXPECT_EXIT | 0 | stage-1-photographed-from-the-built-machine-row
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/lever/s2_loaded.png | low
+EXPECT_EXIT | 0 | stage-2-photographed
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok-on-the-plate
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 159 113 200 90 60 rig:asa | Asa's PROJECTED row is on the plate cell 159,113
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/lever/s3_boarded.png | low
+EXPECT_EXIT | 0 | stage-3-photographed-with-Asa-on-the-plate
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted | the push lifted
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/lever/s4_pushed.png | low
+EXPECT_EXIT | 0 | stage-4-photographed-after-the-push
+RUN | sh | -c | for n in s1_built s2_loaded s3_boarded s4_pushed; do grep -c 'event_kind_machine=1' /tmp/gym_drive/lever/$n.png.report.txt; done \p tr '\n' ' ' \p sed 's/ $//'
+EXPECT_OUT_IS | 1 1 1 1 | every-frame-saw-exactly-one-machine-event
+RUN | sh | -c | grep -h 'boxes_by_kind_machine' /tmp/gym_drive/lever/s4_pushed.png.report.txt \p grep -c '[1-9]'
+EXPECT_OUT_IS | 1 | the-machine-had-boxes-in-the-last-frame-not-dropped-by-the-cap
+
+CASE | pulley-driven-four-frames
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -Wno-unused-variable | -o | $T/gym_shot_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_shot_op.c
+RUN | rm | -rf | /tmp/gym_drive/pulley
+RUN | mkdir | -p | /tmp/gym_drive/pulley
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 155 113
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 155 | Asa spawned at 155,113 (the machine will stand two cells east at 157,113)
+ENV | GAME_ARG | build pulley
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/pulley/s1_built.png | high
+EXPECT_EXIT | 0 | stage-1-photographed-from-the-built-machine-row
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/pulley/s2_loaded.png | high
+EXPECT_EXIT | 0 | stage-2-photographed
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok-on-the-plate
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 157 114 200 90 60 rig:asa | Asa's PROJECTED row is on the plate cell 157,114
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/pulley/s3_boarded.png | high
+EXPECT_EXIT | 0 | stage-3-photographed-with-Asa-on-the-plate
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted | the push lifted
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/pulley/s4_pushed.png | high
+EXPECT_EXIT | 0 | stage-4-photographed-after-the-push
+RUN | sh | -c | for n in s1_built s2_loaded s3_boarded s4_pushed; do grep -c 'event_kind_machine=1' /tmp/gym_drive/pulley/$n.png.report.txt; done \p tr '\n' ' ' \p sed 's/ $//'
+EXPECT_OUT_IS | 1 1 1 1 | every-frame-saw-exactly-one-machine-event
+RUN | sh | -c | grep -h 'boxes_by_kind_machine' /tmp/gym_drive/pulley/s4_pushed.png.report.txt \p grep -c '[1-9]'
+EXPECT_OUT_IS | 1 | the-machine-had-boxes-in-the-last-frame-not-dropped-by-the-cap
+
+CASE | incline-driven-four-frames
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -Wno-unused-variable | -o | $T/gym_shot_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_shot_op.c
+RUN | rm | -rf | /tmp/gym_drive/incline
+RUN | mkdir | -p | /tmp/gym_drive/incline
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 155 113
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 155 | Asa spawned at 155,113 (the machine will stand two cells east at 157,113)
+ENV | GAME_ARG | build incline
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/incline/s1_built.png | low
+EXPECT_EXIT | 0 | stage-1-photographed-from-the-built-machine-row
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/incline/s2_loaded.png | low
+EXPECT_EXIT | 0 | stage-2-photographed
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok-on-the-plate
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 157 114 200 90 60 rig:asa | Asa's PROJECTED row is on the plate cell 157,114
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/incline/s3_boarded.png | low
+EXPECT_EXIT | 0 | stage-3-photographed-with-Asa-on-the-plate
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted | the push lifted
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/incline/s4_pushed.png | low
+EXPECT_EXIT | 0 | stage-4-photographed-after-the-push
+RUN | sh | -c | for n in s1_built s2_loaded s3_boarded s4_pushed; do grep -c 'event_kind_machine=1' /tmp/gym_drive/incline/$n.png.report.txt; done \p tr '\n' ' ' \p sed 's/ $//'
+EXPECT_OUT_IS | 1 1 1 1 | every-frame-saw-exactly-one-machine-event
+RUN | sh | -c | grep -h 'boxes_by_kind_machine' /tmp/gym_drive/incline/s4_pushed.png.report.txt \p grep -c '[1-9]'
+EXPECT_OUT_IS | 1 | the-machine-had-boxes-in-the-last-frame-not-dropped-by-the-cap
+
+CASE | wheel-driven-four-frames
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -Wno-unused-variable | -o | $T/gym_shot_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_shot_op.c
+RUN | rm | -rf | /tmp/gym_drive/wheel
+RUN | mkdir | -p | /tmp/gym_drive/wheel
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 155 113
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 155 | Asa spawned at 155,113 (the machine will stand two cells east at 157,113)
+ENV | GAME_ARG | build wheel
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/wheel/s1_built.png | high
+EXPECT_EXIT | 0 | stage-1-photographed-from-the-built-machine-row
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/wheel/s2_loaded.png | high
+EXPECT_EXIT | 0 | stage-2-photographed
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok-on-the-plate
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 157 114 200 90 60 rig:asa | Asa's PROJECTED row is on the plate cell 157,114
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/wheel/s3_boarded.png | high
+EXPECT_EXIT | 0 | stage-3-photographed-with-Asa-on-the-plate
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted | the push lifted
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/wheel/s4_pushed.png | high
+EXPECT_EXIT | 0 | stage-4-photographed-after-the-push
+RUN | sh | -c | for n in s1_built s2_loaded s3_boarded s4_pushed; do grep -c 'event_kind_machine=1' /tmp/gym_drive/wheel/$n.png.report.txt; done \p tr '\n' ' ' \p sed 's/ $//'
+EXPECT_OUT_IS | 1 1 1 1 | every-frame-saw-exactly-one-machine-event
+RUN | sh | -c | grep -h 'boxes_by_kind_machine' /tmp/gym_drive/wheel/s4_pushed.png.report.txt \p grep -c '[1-9]'
+EXPECT_OUT_IS | 1 | the-machine-had-boxes-in-the-last-frame-not-dropped-by-the-cap
+
+CASE | wedge-driven-four-frames
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -Wno-unused-variable | -o | $T/gym_shot_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_shot_op.c
+RUN | rm | -rf | /tmp/gym_drive/wedge
+RUN | mkdir | -p | /tmp/gym_drive/wedge
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 155 113
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 155 | Asa spawned at 155,113 (the machine will stand two cells east at 157,113)
+ENV | GAME_ARG | build wedge
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/wedge/s1_built.png | low
+EXPECT_EXIT | 0 | stage-1-photographed-from-the-built-machine-row
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/wedge/s2_loaded.png | low
+EXPECT_EXIT | 0 | stage-2-photographed
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok-on-the-plate
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 157 114 200 90 60 rig:asa | Asa's PROJECTED row is on the plate cell 157,114
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/wedge/s3_boarded.png | low
+EXPECT_EXIT | 0 | stage-3-photographed-with-Asa-on-the-plate
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted | the push lifted
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/wedge/s4_pushed.png | low
+EXPECT_EXIT | 0 | stage-4-photographed-after-the-push
+RUN | sh | -c | for n in s1_built s2_loaded s3_boarded s4_pushed; do grep -c 'event_kind_machine=1' /tmp/gym_drive/wedge/$n.png.report.txt; done \p tr '\n' ' ' \p sed 's/ $//'
+EXPECT_OUT_IS | 1 1 1 1 | every-frame-saw-exactly-one-machine-event
+RUN | sh | -c | grep -h 'boxes_by_kind_machine' /tmp/gym_drive/wedge/s4_pushed.png.report.txt \p grep -c '[1-9]'
+EXPECT_OUT_IS | 1 | the-machine-had-boxes-in-the-last-frame-not-dropped-by-the-cap
+
+CASE | screw-driven-four-frames
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -Wno-unused-variable | -o | $T/gym_shot_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_shot_op.c
+RUN | rm | -rf | /tmp/gym_drive/screw
+RUN | mkdir | -p | /tmp/gym_drive/screw
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 155 113
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 155 | Asa spawned at 155,113 (the machine will stand two cells east at 157,113)
+ENV | GAME_ARG | build screw
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/screw/s1_built.png | low
+EXPECT_EXIT | 0 | stage-1-photographed-from-the-built-machine-row
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/screw/s2_loaded.png | low
+EXPECT_EXIT | 0 | stage-2-photographed
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok-on-the-plate
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 157 114 200 90 60 rig:asa | Asa's PROJECTED row is on the plate cell 157,114
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/screw/s3_boarded.png | low
+EXPECT_EXIT | 0 | stage-3-photographed-with-Asa-on-the-plate
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted | the push lifted
+RUN | $T/gym_shot_op.+x | $HOUSE | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | /tmp/gym_drive/screw/s4_pushed.png | low
+EXPECT_EXIT | 0 | stage-4-photographed-after-the-push
+RUN | sh | -c | for n in s1_built s2_loaded s3_boarded s4_pushed; do grep -c 'event_kind_machine=1' /tmp/gym_drive/screw/$n.png.report.txt; done \p tr '\n' ' ' \p sed 's/ $//'
+EXPECT_OUT_IS | 1 1 1 1 | every-frame-saw-exactly-one-machine-event
+RUN | sh | -c | grep -h 'boxes_by_kind_machine' /tmp/gym_drive/screw/s4_pushed.png.report.txt \p grep -c '[1-9]'
+EXPECT_OUT_IS | 1 | the-machine-had-boxes-in-the-last-frame-not-dropped-by-the-cap

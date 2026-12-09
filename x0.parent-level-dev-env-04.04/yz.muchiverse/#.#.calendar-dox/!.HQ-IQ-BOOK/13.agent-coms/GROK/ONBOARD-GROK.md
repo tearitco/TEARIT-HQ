@@ -1,5 +1,51 @@
 # Grok onboarding (read this first)
 
+## START HERE: Doom hangar, the whole job (2026-12-01, supersedes the older sections below for Doom work)
+
+**Your scope is the Doom hangar only.** Not the elevator in rmmc (Claude's, parked), not the dump-key chunks (Claude's). If you find yourself in either, stop and say so.
+
+### Read in this order (about 30 minutes; each one is short)
+1. `HANDOFF-2026-12-01-TARGETED-AGENT-HOW-TO-WORK-LIKE-THIS-SESSION.md`: section 7 is your status and open list, section 8 is what not to do, section 9 is the wisdom list. Read section 9 twice.
+2. `ROADMAP-DOOM-2026-12-01-FOR-GROK.md`: what exists, what is missing, the steps with their acceptance tests, and the owner's five decisions. Its status lines are the record; trust them only after you have opened the commits they name.
+2b. `SIDEQUEST-DOOM-PAINTING-DETAIL-AND-SHAPE-BANK-2026-12-01-FOR-GROK.md`: a sidequest, given by the owner: better painted detail on the rigs, a bigger enemy, guns as shapes, and the shape bank (`&.widgits/concept-bank/data/shapes/shapes.pdl`, decision D198). Every shape is a bank row; no shape is written in C.
+3. `SKILL-BOARD-PHOTO-AND-DRIVING-FOR-GROK-2026-12-01.md`: how to photograph a played board from the scratch copy on debil, and the camera recipe.
+4. The skills in `.claude/skills/`: `pchq-3d-board-driving` (camera, the stale-picture trap, In on), `game-mechanics-are-events` (the Doom page pattern, a worked example at its end), `lyfedesk-taskbar-driving` (the sound fix and how to restart the player), `debil-window-presentations` (the voiced-deck checklist).
+5. `02-architecture/EVENT-ARCHITECTURE-ONBOARDING-2026-11-05.md`, its section "Worked example: the Doom hangar" (the four layers, traced on Doom).
+6. The two other 2026-12-01 handoffs (`HANDOFF-2026-12-01-CLAUDE-TO-GROK-DOOM-STYLE-LEVEL-PLAYABLE-AND-PRESENTATION.md`, `HANDOFF-2026-12-01-FINAL-CLAUDE-TO-GROK-CABIN-DOOM-VOCABULARY-AND-HOW-WE-WORK.md`): they hold the vocabulary and the cabin history. Read the cabin part only as history.
+
+### Where the Doom code is (repo, branch `claude`)
+- The app: `44.xyz.01.00/@.apps/doom/`. Rules: `hangar/rules.pdl` (numbers as RULE rows). Rule op: `ops/doom_hangar_op.c`. Projection writers: `ops/hangar_events_op.c` (rig, tracer, flash, hurt, pool and lying rows). Page dispatcher: `ops/doom_page_op.c`. Events: `events/<verb>/event_pkg/pages/page_1/`, generated from `verbs.pdl` by verbgen.
+- The desk (the map and the rig files): `44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/`. The rig files `rig_asa.pdl` and `rig_imp1.pdl` are CONFIG, committed in a87ade74c.
+- The 2x2 view (Shift+P, panes a to d): `pchq_board_projector.c`, commit 5accdacf4.
+- Shot sound: `&.widgits/ui-sounds/` (the player, the cue writer `ui_cue_op.c`, capped at 200 lines in 90d5bc53e).
+- Harness cases: `doom_*` in `&.widgits/_shared-lib/harness/cases/` (pal + case + C ops; no Python, no new `.sh`).
+
+### What is done (each has a commit, a photo or a recording, and a harness case; check them before you repeat them)
+- Panes a to d of the 2x2; rig files in git; muzzle flash (dff3faf4b); hit flash (cb6be0427); death pose (14761d555); the live sound fix (53f8eec4c); the cue cap (90d5bc53e); the random narrator face picker (15072ad08, harness `face_pick`).
+- The XO deck `64-doom-feel-presentation-en-voice-ja-subs` (English voice, Japanese subtitles, 92 s): the owner has watched it and said it looks good so far.
+
+### What is open (in the roadmap order)
+- Roadmap steps 3 to 5 are committed (imp2 947b04bb4 PARTLY, the monster event pages 27486f506 DONE, the second desk e1m2_annex d9591201a PARTLY). Still open: a photo of both monsters on the real board, and a photo of desk 2. The real board is launched with `open_pchq_board.sh`, which uses `pgrep -f` across the whole house: do NOT run it without first replacing that match (it kills other processes).
+- Shot sound: the recording used in the deck is not confirmed as the live path.
+- Music and enemy sprites: no music exists; the MIDI source is the owner's decision (roadmap section 5). Doom's own music and WADs are not ours to ship.
+- Japanese voice: not verified. Do not claim a Japanese deck.
+
+### How to prove a result (the standard the owner set)
+- Open every photo yourself and say what it shows. A subagent's "done" is a claim until you have opened its photo and read its commit.
+- Check the frame time changed after the action (`stat -c %Y` on `current_frame.txt`). Bump `bv_screen_changed.txt` before you photograph, or the picture can be one action old.
+- Every change has a harness case that can fail, and a sabotage run that makes it fail.
+- For sound, a recording of the default sink with a silent control (-91 dB) first. A player log line is not a result.
+- Say what you did NOT prove. The reports in this line that did not do that were wrong more than once.
+
+### How to write up
+- Put the commit hashes, the photo paths, the harness PASS counts (fresh verdicts), and the NOT-proven list in one message. For a progress deck, use the presentations rules: the narrator face is random per deck (presentations doc section 3c and 13b), English voice, Japanese subtitles, real photos and real sounds, XO output only.
+
+### Do not
+- Do not touch the owner's live engine (pid 3172495) or send keys to his session. Do not `pkill -f`. Do not `button.sh reset`.
+- Do not push, merge or reset. Commit only your own paths with the house op (`commit_scoped`), and read `git diff --cached --name-only` first.
+- Do not write a state file by hand. Change game state only through its verb (the ledger rule).
+- Do not add Python or a new `.sh` to the repo.
+
 ## This session is the seeded map, then a real board (2026-11-24)
 
 Read this block first. The city block below is still true and is not the current task.

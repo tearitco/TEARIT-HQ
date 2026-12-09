@@ -30,3 +30,6 @@
 ## 2026-11-29 read-out pages and the in-house Rescue lab
 - New pages: Demand projection by city, Employee survey, an advertising-judgment card on Ads and a quality inspection card on Quality. They show numbers the model already computes; the city split of demand, the 25% web reach (`WEBF`) and the ad-judgment rule are ASSUMPTIONS and say so on the page. A page that printed NaN (a missing dial) was caught by the drive test and fixed. Browser drive test: 32 checks, all PASS. Engine self-tests unchanged (22/22).
 - In-house: `wu_op rescue <plan> <quarters>` ports plans A-D and F; the house case `wu` (38 checks) pins each against the web engine.
+
+## 2026-11-29 sales people by city and ad copy
+- Both added, both ASSUMED and neutral at the default. Engine self-tests 24 PASS (new: lopsided split 547 -> 369, worst ad need 547 -> 511, defaults neutral). Browser drive test 35 checks PASS (new: hire page split, ad copy card, save/load of the new draft keys). House case `wu` 42 checks PASS: the C op reproduces 369 and 511 and the unchanged 547, and plan F is unchanged (357,400 in quarter 9).

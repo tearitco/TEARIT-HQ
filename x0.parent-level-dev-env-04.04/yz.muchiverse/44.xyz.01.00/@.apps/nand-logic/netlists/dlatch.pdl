@@ -1,0 +1,10 @@
+# Gated D latch, the standard form from four NANDs plus an inverter: Q follows D while En=1, and HOLDS while En=0.
+# Stored state: give the previous Q as @q=<value> (the caller feeds the last output back in).
+INPUT | d | 0
+INPUT | en | 0
+GATE | nd | d | d | ndv
+GATE | s | d | en | sn
+GATE | r | ndv | en | rn
+GATE | qn | rn | q | qnv
+GATE | qg | sn | qnv | q
+OUTPUT | q | q

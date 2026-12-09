@@ -29,7 +29,6 @@ x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/#.Z.HUMAN_LLM/3.stage.l
 x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/#.Z.HUMAN_LLM/3.stage.llm.tomom@qroq.fame]921🐋️/harnec/tune.py
 x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/#.Z.HUMAN_LLM/3.stage.llm.tomom@qroq.fame]921🐋️/harnec/tune_output.py
 x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/#.Z.HUMAN_LLM/3.stage.llm.tomom@qroq.fame]921🐋️/harnec/validate.py
-x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/$.crypts/livedesk-icon-gen.py
 x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.hq-apps/blueprintz/tools/doom_verb_fix.py
 x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.hq-apps/blueprintz/tools/map_trigger_convert.py
 x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.hq-apps/network/tests/bluebands.py

@@ -1,0 +1,28 @@
+RULE | lever_eff_pct | 95
+RULE | lever_ref_de_mm | 2000
+RULE | lever_ref_dl_mm | 1000
+RULE | lever_ref_force_n | 10
+RULE | lever_arm_max_mm | 10000
+# D229 (2026-12-08): the other five machines. Efficiency = the share of the work that reaches the load (percent); the rest is friction heat. GAME CONVENTION (typical textbook orders, not measured): ideal static force, losses only in work, as lever_op does.
+RULE | machine_eff_incline_pct | 90
+RULE | machine_eff_wedge_pct | 85
+RULE | machine_eff_wheel_pct | 95
+RULE | machine_eff_pulley_pct | 92
+RULE | machine_eff_screw_pct | 35
+RULE | machine_cell_mm | 1000
+# D229 gym ledger: what Asa or Ava can push with (a body weight on the effort plate: 70 kg x 9.8 m/s2 = 686 N = 686000 mN) and the heaviest load a plate may carry. GAME CONVENTION: both stand in for a real body and a real plank.
+RULE | gym_actor_force_mN | 686000
+RULE | gym_load_max_mN | 3000000
+# D229 gym defaults per machine kind (what `build <kind>` makes when no dimensions are given): p1 and p2 as machine_op / lever_op read them (lengths in mm; pulley p1 = supporting strands, p2 unused; screw p1 = thread radius, p2 = pitch). The numbers of the lessons.
+RULE | gym_default_lever_p1 | 3000
+RULE | gym_default_lever_p2 | 1000
+RULE | gym_default_pulley_p1 | 4
+RULE | gym_default_pulley_p2 | 0
+RULE | gym_default_incline_p1 | 4000
+RULE | gym_default_incline_p2 | 1000
+RULE | gym_default_wheel_p1 | 2000
+RULE | gym_default_wheel_p2 | 500
+RULE | gym_default_wedge_p1 | 3000
+RULE | gym_default_wedge_p2 | 1000
+RULE | gym_default_screw_p1 | 10
+RULE | gym_default_screw_p2 | 2

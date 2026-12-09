@@ -1,0 +1,21 @@
+# tutorial_faces.pdl - which VOICE goes with which narrator FACE (owner rule 2026-11-29, presentations doc 13e: "the voice matches the face: male face, male voice; female face, female voice; a monster, an odd voice").
+# FACE | sheet | col | row | kind | voice | lang | effect | what the face is (READ by eye from the RPG Maker sheets 2026-12-07; the owner may correct any row: this file is the one authority)
+#   kind    male | female | monster          voice = a Kokoro voice (LOCAL_VOICES of convert_night_to_audio_remote.py: bm_george = THE NARRATOR male en-gb, am_michael = RAHWEH male en-us, bf_emma = MAXINE female en-gb, af_heart = TOMO female en-us)
+#   effect  `-` none, or `deep` = the voice is pitched down about a fifth and its speed restored (ffmpeg asetrate 19200 + atempo 1.25 on the 24 kHz Kokoro audio), the "odd voice" for a monster. GAME CONVENTION: 13e left the monster voice undecided; this is the first try.
+# A fixed face in a VIDEO row (Sheet:col:row) and a random pick are both looked up here; a face with no row is REFUSED (add a row), never given a default voice.
+FACE | Monster | 0 | 0 | monster | bm_george | en-gb | deep | a blue-maned winged bat-dragon, mouth open
+FACE | Monster | 1 | 0 | monster | bm_george | en-gb | deep | a blue slime with one eye
+FACE | Monster | 2 | 0 | monster | bm_george | en-gb | deep | a green orc in a cream scarf
+FACE | Monster | 3 | 0 | monster | bm_george | en-gb | deep | a purple horned dragon with a gold collar
+FACE | Monster | 0 | 1 | monster | bm_george | en-gb | deep | a grey horned imp with red eyes
+FACE | Monster | 1 | 1 | monster | bm_george | en-gb | deep | a skeleton with a purple hair ornament
+FACE | Monster | 2 | 1 | monster | bm_george | en-gb | deep | a hooded shadow with a glowing flame face
+FACE | Monster | 3 | 1 | monster | bm_george | en-gb | deep | a red horned demon, grinning (a man's face, a demon's horns)
+FACE | Evil | 0 | 0 | male | bm_george | en-gb | - | a blond man in a purple headband and scarf
+FACE | Evil | 1 | 0 | male | bm_george | en-gb | - | a grey-haired man with stubble, in armour
+FACE | Evil | 2 | 0 | male | am_michael | en-us | - | a man in a green hood and a mitre-like hat
+FACE | Evil | 3 | 0 | male | am_michael | en-us | - | a hooded, masked figure with one red eye (read as male)
+FACE | Evil | 0 | 1 | male | bm_george | en-gb | - | a hooded, masked ninja with red trim (read as male)
+FACE | Evil | 1 | 1 | monster | bm_george | en-gb | deep | a faceless green-glowing armoured helmet (a robot or armour, no face)
+FACE | Evil | 2 | 1 | female | bf_emma | en-gb | - | a red-haired woman in a horned helm
+FACE | Evil | 3 | 1 | male | am_michael | en-us | - | a smiling heavy man in a big turban

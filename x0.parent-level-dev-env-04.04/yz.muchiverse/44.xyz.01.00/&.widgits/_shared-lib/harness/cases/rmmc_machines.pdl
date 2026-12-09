@@ -1,0 +1,229 @@
+# rmmc_machines (2026-12-08, D229): the five other machines are played through the SAME verb page as the lever (GAME_ARG build <kind>, load, board, push) in the rmmc scratch house. HAND-COMPUTED: Asa spawns at 140,100; build puts the machine two cells east (142,100); its plate is the cell just south of it (142,101); effort RULE gym_actor_force_mN = 686000 mN; the heaviest load = 686000 x MA: pulley 4 strands MA 4 = 2744000, incline 4000/1000 = 2744000, wheel 2000/500 = 2744000, wedge 3000/1000 MA 3 = 2058000, screw r10 pitch 2 MA 31415 = 21550690. A 1000000 mN load is lifted by all (and a wedge load of 2500000 is stuck).
+RESULTS | ../results/rmmc_machines.txt
+
+CASE | pulley-is-built-boarded-and-pushed-through-the-verb-page
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | build pulley
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p pulley \p 142 \p 100 | HAND-pulley-built-at-142-100
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:pulley:4:2:0 | the projection drew the pulley (level)
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | walk onto the effort plate first: it is the cell 142,101 | NEGATIVE-she-must-stand-on-the-plate-142-101
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 142 | HAND-two-steps-east-and-one-south-is-142-101
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted \p maxload 2744000 \p load 1000000 | HAND-686000-x-MA-is-2744000
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:pulley:4:2:1 | the projection draws the lifted state
+
+CASE | incline-is-built-boarded-and-pushed-through-the-verb-page
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | build incline
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p incline \p 142 \p 100 | HAND-incline-built-at-142-100
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:incline:4:1:0 | the projection drew the incline (level)
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | walk onto the effort plate first: it is the cell 142,101 | NEGATIVE-she-must-stand-on-the-plate-142-101
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 142 | HAND-two-steps-east-and-one-south-is-142-101
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted \p maxload 2744000 \p load 1000000 | HAND-686000-x-MA-is-2744000
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:incline:4:1:1 | the projection draws the lifted state
+
+CASE | wheel-is-built-boarded-and-pushed-through-the-verb-page
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | build wheel
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p wheel \p 142 \p 100 | HAND-wheel-built-at-142-100
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:wheel:2:1:0 | the projection drew the wheel (level)
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | walk onto the effort plate first: it is the cell 142,101 | NEGATIVE-she-must-stand-on-the-plate-142-101
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 142 | HAND-two-steps-east-and-one-south-is-142-101
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted \p maxload 2744000 \p load 1000000 | HAND-686000-x-MA-is-2744000
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:wheel:2:1:1 | the projection draws the lifted state
+
+CASE | wedge-is-built-boarded-and-pushed-through-the-verb-page
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | build wedge
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p wedge \p 142 \p 100 | HAND-wedge-built-at-142-100
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:wedge:3:1:0 | the projection drew the wedge (level)
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | walk onto the effort plate first: it is the cell 142,101 | NEGATIVE-she-must-stand-on-the-plate-142-101
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 142 | HAND-two-steps-east-and-one-south-is-142-101
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted \p maxload 2058000 \p load 1000000 | HAND-686000-x-MA-is-2058000
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:wedge:3:1:1 | the projection draws the lifted state
+
+CASE | screw-is-built-boarded-and-pushed-through-the-verb-page
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | build screw
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p screw \p 142 \p 100 | HAND-screw-built-at-142-100
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:screw:3:1:0 | the projection drew the screw (level)
+ENV | GAME_ARG | load 1000000
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | walk onto the effort plate first: it is the cell 142,101 | NEGATIVE-she-must-stand-on-the-plate-142-101
+ENV | GAME_ARG | e
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+ENV | GAME_ARG | s
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/walk | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 142 | HAND-two-steps-east-and-one-south-is-142-101
+ENV | GAME_ARG | board
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | board-ok
+ENV | GAME_ARG | push
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | push \p lifted \p maxload 21550690 \p load 1000000 | HAND-686000-x-MA-is-21550690
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | machine:screw:3:1:1 | the projection draws the lifted state
+
+CASE | the-kind-preference-picks-what-the-key-h-builds
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | kind spoon
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | refused | NEGATIVE-a-machine-that-does-not-exist-is-refused
+RUN | sh | -c | ls $T/h/@.apps/rmmc/play/gym_kind.txt 2>&1 \p grep -c 'No such'
+EXPECT_OUT_IS | 1 | NEGATIVE-the-refused-kind-wrote-no-preference-file
+ENV | GAME_ARG | kind screw
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/gym_kind.txt | screw | the-preference-is-screw
+ENV | GAME_ARG | auto
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p screw \p 142 \p 100 \p 10 \p 2 | HAND-the-key-built-the-screw-with-the-default-r10-pitch-2
+
+CASE | the-key-n-cycles-the-machine-and-h-builds-it
+# n sends GAME_ARG next: lever (the default) -> pulley -> incline -> wheel -> wedge -> screw -> lever. HAND: two presses = incline; the third and fourth = wheel then wedge; the sixth press wraps to lever.
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | h/@.apps/simple-machines/ops/+x
+COPY | @.apps/simple-machines/rules.pdl | h/@.apps/simple-machines/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/simple-machines/ops/+x/gym_op.+x | $HOUSE/@.apps/simple-machines/ops/gym_op.c
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | next
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/gym_kind.txt | pulley | press 1: pulley
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/gym_kind.txt | incline | press 2: incline
+ENV | GAME_ARG | auto
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | gym_ledger.txt | GYM \p 1 \p build \p incline \p 142 \p 100 \p 4000 \p 1000 | h builds the chosen incline with its default 4000 / 1000 mm
+ENV | GAME_ARG | next
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/lever | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/gym_kind.txt | lever | press 6 (counting from incline: wheel, wedge, screw, lever) wraps to the lever

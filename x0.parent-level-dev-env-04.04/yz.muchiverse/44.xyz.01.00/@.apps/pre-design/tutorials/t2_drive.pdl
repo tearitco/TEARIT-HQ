@@ -1,0 +1,11 @@
+# Lesson 2: driving a window like a person, through the relay.
+LESSON | t2 | 2. Drive a window by relay
+NOTE | Every khtpm window watches its own relay file and treats a line in it exactly like a real key or click. This is the house way to test: no xdotool first. The pid CHANGES whenever the desktop is relaunched, so look it up each time.
+STEP | 1 | Find the window | List the renderer processes and read the xhtpm name at the end of each line. The top bar is the one ending in khtpm_strip_header.xhtpm. | ps -eo pid,etime,args | grep '[k]htpm_core_render'
+STEP | 2 | Send a key | relay_drive appends the line for you. A printable key is the character; 13 is Enter, 27 Escape. The key goes to the window, not to your keyboard focus. | '&.widgits/_shared-lib/ops/+x/relay_drive.+x' <pid> key 13
+STEP | 3 | The raw way | The same thing by hand: append (never rewrite) a line to the window's relay file. | echo 'KEY_PRESSED: 13' >> '#.desktop/entity_menu_history/<pid>.txt'
+STEP | 4 | Number jumps | Nav numbers are shared by ALL open windows, not 1..n per window. Photograph first (lesson 3) and read the badge, then send its digits. | '&.widgits/_shared-lib/ops/+x/relay_drive.+x' <pid> key 5
+STEP | 5 | Board windows | A 3D board takes keys through its engine file instead: bv_keys sends one key per character. | '&.widgits/board-viewer/tools/+x/bv_keys.+x' "$SESSION" zz
+NOTE | Why raw keys are weak (the external review in the quality-control notes): the same key means different things in different contexts, a key carries no target and no completion, and a hand-over between entities can drop the input. Lesson 4 is the answer: commands with receipts.
+CONCEPT | relay_key | 55 | a key is one appended line KEY_PRESSED: <code> in the window relay file
+CONCEPT | find_window | 45 | windows are found by size and pid, never by name

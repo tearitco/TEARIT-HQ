@@ -1,0 +1,12 @@
+INPUT | at_floor | 0
+INPUT | moving | 0
+GATE | g1 | moving | moving | not_moving
+GATE | g2 | at_floor | not_moving | int_1
+GATE | g3 | int_1 | int_1 | int_2
+GATE | g4 | at_floor | moving | int_3
+GATE | g5 | int_3 | int_3 | int_4
+GATE | g6 | int_2 | int_2 | int_5
+GATE | g7 | int_4 | int_4 | int_6
+GATE | g8 | int_5 | int_6 | int_7
+WIRE | door_open | int_7
+OUTPUT | door_open | door_open

@@ -7,6 +7,7 @@ who is allowed to append one, and the other house jobs that are not
 a game at all.
 
 - `AI.md` — start here.
+- `SELF-PLAY-FILM-AND-LEARN-HARNESS-DESIGN-2026-11-29.md` — **design only (D184)**: a harness that plays sessions randomly but smartly (each different), learns from session rows, ends with a meta report; filming is a switch and a film is a later REPLAY of a session's ledger rows, narrated by an avatar from template lines; first game WU Sim.
 - `META-STRATEGY-ATTRITION-HARNESS-TOOL-USE-AND-CHEAP-BUILDING-2026-11-22.md` — **the meta strategy (2026-11-22)**: harness verdict as the loss, tool use as weighted scores (Toolformer / ToolkenGPT / synthetic-trace SFT mapped to house parts), the attrition rules, what is built vs design, the build plan. Read before building any harness, generator or training hook.
 - `../08-roadmap/design-docs/LLMUD-HACK.md` — the research-side
   design. Describe, score, store. Not a license to classify in one
@@ -24,3 +25,4 @@ a game at all.
 
 - `API-REGISTRY-AND-CAPS.md` - living record of free-API caps, probe runs and worker grades (2026-10-27).
 - `AI-ROADMAP-MICRO-AI-AND-IN-HOUSE-MODELS-2026-11-05.md` — the one-page AI roadmap: flywheel, micro-AI, token minimization, in-house data and models, chain receipts (2026-11-05).
+- `TEACHING-CLINE-TO-MAKE-THINGS-AND-CONCEPT-BANKS-DESIGN-2026-12-08.md` — how the harness TEACHES the free worker (`cline`): job types as data, judge ops that say what is wrong, one repair round, a score ledger and a Laplace weight per job type, a curriculum, concept banks, clouds as places (idea). First slice BUILT (`cline_judge_op`, `cline_job_op --judge --repair --ledger`, case `cline_teach` 35).

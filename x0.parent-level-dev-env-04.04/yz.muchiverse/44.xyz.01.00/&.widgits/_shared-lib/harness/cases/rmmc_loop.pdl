@@ -1,0 +1,71 @@
+# rmmc_loop (2026-12-08, D232 D233): the whole Minecraft SURVIVE LOOP through the real verb pages, hunt, eat, bed, sleep. HAND numbers: survival_hunger_per_turn 1, food chicken 10, hit_dmg 2, chicken hp 4 (2 hits), sheep hp 8 (4 hits, 1 wool each), bed = 3 wool + 3 planks at a table, sleep from minute 260 to 420 = 16 turns, a sleeping body is hungry every 10th turn (survival_sleep_hunger_every). Animals are called with the animal verb (the stopgap for walking up to a wandering one); wood, the table and the bed block are given and placed with vox_op (their own cases cover the wood chain).
+RESULTS | ../results/rmmc_loop.txt
+
+CASE | survive-the-first-day
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+COPY | @.apps/rmmc/animals.pdl | h/@.apps/rmmc/animals.pdl
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | RMMC_ANIMAL_LEDGER | $T/animal_ledger.txt
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+ENV | GAME_ARG | on
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/survival | $T/h | ui
+EXPECT_HAS | led.txt | SURVIVAL \p world \p on | 1-survival-is-on
+ENV | GAME_ARG | spawn chicken
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | led.txt | GIVE \p asa \p chicken \p 1 | 2-two-hits-killed-the-chicken-and-it-is-in-the-bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | wait | $T/h/@.apps/rmmc/vox | $T/led.txt | 12
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | hunger | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | hunger=12 | HAND-12-turns-at-1-per-turn-(the-hits-cost-no-turn)
+ENV | GAME_ARG |
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/eat | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | 3-she-eats-the-chicken
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | hunger | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | hunger=3 | HAND-12-minus-food-chicken-10-plus-1-turn-of-eating
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/eat | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | refused | NEGATIVE-nothing-left-to-eat
+ENV | GAME_ARG | spawn sheep
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+ENV | GAME_ARG | spawn sheep
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+ENV | GAME_ARG | spawn sheep
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | wool=3 | 4-three-sheep-gave-3-wool
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks | 3 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | craft_table | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | craft_table | 141 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | bed
+EXPECT_OUT_IS | crafted=bed n=1 | 5-3-wool-plus-3-planks-make-a-bed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | bed | 142 | 6 | 99
+ENV | GAME_ARG |
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/sleep | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | not night | NEGATIVE-6-by-day-she-cannot-sleep
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | status | $T/h/@.apps/rmmc/vox | $T/led.txt
+CAPTURE | st0
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | wait | $T/h/@.apps/rmmc/vox | $T/led.txt | 640
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/sleep | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | 7-at-night-with-a-bed-she-sleeps
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | status | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT | light=15 | 8-the-sun-is-up-after-the-sleep

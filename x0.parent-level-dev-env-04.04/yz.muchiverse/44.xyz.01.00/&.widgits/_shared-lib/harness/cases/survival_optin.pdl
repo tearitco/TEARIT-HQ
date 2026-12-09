@@ -1,0 +1,28 @@
+# survival_optin (2026-12-08, D232): survival is OPT-IN. A SURVIVAL on|off ROW in the ledger switches the survival_<rule> numbers; with no row the world is exactly as before. Hand-computed against RULE rows (rmmc): survival_hunger_per_turn 1, hp_max 20, starve_dmg 1, regen 4 turns while hunger <= 10, food_apple 4.
+RESULTS | ../results/survival_optin.txt
+
+CASE | off-then-on-then-eat-then-starve
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/v.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | vox_op-builds
+RUN | $T/v.+x | move | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa | 143 | 6 | 100
+RUN | $T/v.+x | give | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa | apple | 5 | test
+RUN | $T/v.+x | wait | $HOUSE/@.apps/rmmc/vox | $T/l.txt | 10
+RUN | $T/v.+x | hunger | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa
+EXPECT_OUT_IS | hunger=0 max=40 starved=0 | OFF-by-default-ten-turns-hunger-stays-0
+RUN | $T/v.+x | survival | $HOUSE/@.apps/rmmc/vox | $T/l.txt | on
+EXPECT_OUT_IS | survival=on | the-switch-is-one-row
+RUN | $T/v.+x | wait | $HOUSE/@.apps/rmmc/vox | $T/l.txt | 10
+RUN | $T/v.+x | hunger | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa
+EXPECT_OUT_IS | hunger=10 max=40 starved=0 hp=20 of 20 deaths=0 last_death_turn=0 | ON-ten-turns-HAND-hunger-10
+RUN | $T/v.+x | survival | $HOUSE/@.apps/rmmc/vox | $T/l.txt | on
+EXPECT_EXIT | 38 | a-repeat-is-refused-and-writes-nothing
+RUN | $T/v.+x | eat | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa | apple
+EXPECT_OUT_IS | ate=apple hunger=7 | HAND-10-minus-food_apple-4-plus-1-turn-of-hunger
+RUN | $T/v.+x | wait | $HOUSE/@.apps/rmmc/vox | $T/l.txt | 40
+RUN | $T/v.+x | hunger | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa
+EXPECT_OUT | starved=1 | starving-at-the-cap
+RUN | $T/v.+x | survival | $HOUSE/@.apps/rmmc/vox | $T/l.txt | off
+RUN | $T/v.+x | wait | $HOUSE/@.apps/rmmc/vox | $T/l.txt | 5
+RUN | $T/v.+x | hunger | $HOUSE/@.apps/rmmc/vox | $T/l.txt | asa
+EXPECT_OUT_IS | hunger=40 max=40 starved=1 | OFF-again-hunger-stops-rising

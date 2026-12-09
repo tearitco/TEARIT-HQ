@@ -1,0 +1,58 @@
+# dope_wars_sim (2026-12-01, sim mode): the same op &.hq-apps/plus-phone/apps/dope-wars/ops/dw_op.c with mode=sim. Realty (one per city), rent per day, no hotel in an owned city, brewing a RECIPE row (two goods into one).
+# Invariants: a legal realty, brew and wait move cash, property and stock exactly as replay says; a second realty in one city is refused; brewing needs both ingredients and a recipe; in CLASSIC mode both verbs are refused; SABOTAGE: rent set to zero leaves the cash 40 lower per day owned.
+RESULTS | ../results/dope_wars_sim.txt
+CASE | dope-wars-sim-rules
+SCRATCH
+COPY | &.hq-apps/plus-phone/apps/dope-wars/rules.pdl | rules.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/dw_op.+x | $HOUSE/&.hq-apps/plus-phone/apps/dope-wars/ops/dw_op.c
+EXPECT_EXIT | 0 | fixture: dw_op compiles with -Werror
+RUN | sed | -i | s/^RULE \p mode \p classic$/RULE \p mode \p sim/; s/^RULE \p realty_cost \p 2000$/RULE \p realty_cost \p 500/ | $T/rules.pdl
+EXPECT_EXIT | 0 | the scratch rules are sim mode with a cheaper property (500) so the test fits the starting cash
+RUN | $T/dw_op.+x | show | $T/rules.pdl
+EXPECT_OUT | mode=sim | the mode is read from the rules file
+RUN | $T/dw_op.+x | price | $T/rules.pdl | sf_dogpatch | weed | 5
+EXPECT_OUT | 55 | MARKET SHOCK: on day 5 the weed price in SF spikes (37 base x 150 percent) in sim mode
+RUN | cp | $T/rules.pdl | $T/off.pdl
+EXPECT_EXIT | 0 | the copy with the shocks switched off
+RUN | sed | -i | s/^RULE \p shock_odds_pct \p 20$/RULE \p shock_odds_pct \p 0/ | $T/off.pdl
+EXPECT_EXIT | 0 | SABOTAGE: shock odds set to zero in the copy
+RUN | $T/dw_op.+x | price | $T/off.pdl | sf_dogpatch | weed | 5
+EXPECT_OUT | 37 | NEGATIVE CONTROL: without shocks the same price is 37, so the shock is what the 55 measures
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/tabs.txt | buy | coke | 1
+EXPECT_OUT | OK BUY\pcoke\p1 | tabs recipe: buy one coke
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/tabs.txt | buy | heroin | 1
+EXPECT_OUT | OK BUY\pheroin\p1 | tabs recipe: buy one heroin
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/tabs.txt | brew | coke | heroin
+EXPECT_OUT | OK BREW\pcoke\pheroin | the second recipe: coke and heroin make tabs (lab cost 90)
+RUN | $T/dw_op.+x | replay | $T/rules.pdl | $T/tabs.txt
+EXPECT_OUT | day=1/30 city=sf_dogpatch cash=305 debt=5000 stock=tabs:1 property=none status=playing score=-4695 | cash 1000 - coke 159 - heroin 446 - lab 90 = 305, one tab in the bag
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/tabs.txt | brew | tabs | tabs
+EXPECT_OUT | REFUSED no recipe for those two goods | a pair with no recipe is refused
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | brew | weed | coke
+EXPECT_OUT | REFUSED you do not hold the ingredients | a brew with nothing in the bag is refused
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | realty
+EXPECT_OUT | OK REALTY | a property is bought in the current city
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | realty
+EXPECT_OUT | REFUSED you already own property here | one property per city
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | buy | weed | 1
+EXPECT_OUT | OK BUY\pweed\p1 | buy one weed
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | buy | coke | 1
+EXPECT_OUT | OK BUY\pcoke\p1 | buy one coke
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | brew | weed | coke
+EXPECT_OUT | OK BREW\pweed\pcoke | the recipe turns weed and coke into pills (lab cost 60)
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/l.txt | wait
+EXPECT_OUT | OK WAIT | in an owned city the hotel is waived and the rent comes in
+RUN | $T/dw_op.+x | replay | $T/rules.pdl | $T/l.txt
+EXPECT_OUT | day=2/30 city=sf_dogpatch cash=287 debt=5100 stock=pills:1 property=sf_dogpatch status=playing score=-4813 | derived from the rows: cash 500 - weed 34 - coke 159 - lab 60 + rent 40 = 287
+EXPECT_EXIT | 0 | a clean sim ledger replays with exit 0
+RUN | sed | -i | s/^RULE \p realty_rent \p 40$/RULE \p realty_rent \p 0/ | $T/rules.pdl
+EXPECT_EXIT | 0 | SABOTAGE: rent set to zero in the scratch rules
+RUN | $T/dw_op.+x | replay | $T/rules.pdl | $T/l.txt
+EXPECT_OUT | cash=247 | NEGATIVE CONTROL: without rent the same ledger has 40 less cash, so the rent is what the cash test measures
+RUN | sed | -i | s/^RULE \p mode \p sim$/RULE \p mode \p classic/ | $T/rules.pdl
+EXPECT_EXIT | 0 | the same scratch rules switched back to classic
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/c.txt | realty
+EXPECT_OUT | REFUSED property is sim mode only | CLASSIC refuses property
+RUN | $T/dw_op.+x | act | $T/rules.pdl | $T/c.txt | brew | weed | coke
+EXPECT_OUT | REFUSED brewing is sim mode only | CLASSIC refuses brewing
+CLEAN

@@ -201,7 +201,10 @@ static int piece_exists(const char *host_root, const char *entity_id) {
     char p[PATH_BUF]; snprintf(p, sizeof(p), "%s/pieces/%s/state.txt", host_root, entity_id); return access(p, F_OK) == 0;
 }
 /* The entity standing on cell (x,y): any pieces/<id>/state.txt with entity_type and that pos_x/pos_y (owner 2026-11-05: ALL possession is controlling, there is no special hero; before this Enter could only possess hero_01). hero_01 is tried first so a cell shared with it behaves as before; the xelector and the world piece are never targets. Returns 1 and fills out. */
+static int desk_tokens(const char *root, char names[][48], int *tx, int *ty, int max);
 static int entity_at_cell(const char *root, int x, int y, char *out, size_t osz) {
+    /* 2026-12-01: a rig: token (Asa, Ava) on the cell wins over an engine piece (the voxel hero_01), so Enter possesses the rig and no state file is hand-moved */
+    { char rn[16][48]; int rx[16], ry[16]; int nr = desk_tokens(root, rn, rx, ry, 16); for (int i = 0; i < nr; i++) if (rx[i] == x && ry[i] == y) { snprintf(out, osz, "%s", rn[i]); return 1; } }
     char dir[PATH_BUF]; snprintf(dir, sizeof(dir), "%s/pieces", root);
     const char *first = "hero_01"; char best[64] = "";
     for (int pass = 0; pass < 2 && !best[0]; pass++) {
@@ -662,6 +665,7 @@ static int handle_one_key(int key) {
     int key_pov_5 = 9;
     int key_pov_6 = '7';   /* maker_view: RPG Maker tile terrain (writes bv_state.txt maker_view=1; POV 1-4 write 0) */
     int key_cjk_view = '`';   /* 96 - always -> 2D Chinese/ASCII view */
+    int key_quad_view = 80;   /* 'P' (Shift+P) - toggles the 2x2 four-pane view: bv_state view_quad 1/0 (KEY row quad_view) */
     int key_file_menu = '5', key_desk_menu = '6';
     if (focused_project_root[0]) {
         snprintf(arrow_cfg_path, sizeof(arrow_cfg_path), "%s/pieces/system/arrow_config.txt", focused_project_root);
@@ -695,6 +699,7 @@ static int handle_one_key(int key) {
         up_dy    = pdl_bind_int(kb_pdl_path, "AXIS", "up_dy",    up_dy);
         down_dy  = pdl_bind_int(kb_pdl_path, "AXIS", "down_dy",  down_dy);
         key_toggle_render_mode = pdl_bind_int(kb_pdl_path, "KEY", "render_mode_toggle", key_toggle_render_mode);
+        key_quad_view = pdl_bind_int(kb_pdl_path, "KEY", "quad_view", key_quad_view);
         key_possess        = pdl_bind_int(kb_pdl_path, "KEY", "possess",         key_possess);
         key_possess_commit = pdl_bind_int(kb_pdl_path, "KEY", "possess_commit",  key_possess_commit);
         key_poss_next = pdl_bind_int(kb_pdl_path, "KEY", "possess_next", key_poss_next);          /* optional rows: absent = 0 = off, the old behaviour */
@@ -743,10 +748,20 @@ static int handle_one_key(int key) {
         snprintf(xsp, sizeof(xsp), "%s/pieces/xelector_01/state.txt", focused_project_root);
         read_kv_str(xsp, "possessed_id", pid_, sizeof(pid_));
         if (pid_[0] && strcmp(pid_, "none") != 0 && !piece_exists(focused_project_root, pid_)) {
+            /* Doom arrows are the walk (up/down forward/back, left/right strafe). They are listed as GAMEKEYs for the rmmc hotbar, which would swallow them here. */
+            int doom_arrow = 0;
+            if (key >= ARROW_LEFT && key <= ARROW_DOWN) {
+                char wmap[PATH_BUF], mid[32] = "";
+                snprintf(wmap, sizeof wmap, "%s/pieces/world_01/state.txt", focused_project_root);
+                read_kv_str(wmap, "map_id", mid, sizeof mid);
+                doom_arrow = !strcmp(mid, "doom");
+            }
+            if (!doom_arrow) {
             char relay[PATH_BUF]; snprintf(relay, sizeof(relay), "%s/../state/interact_relay.txt", focused_project_root);
             FILE *rf = fopen(relay, "a");
             if (rf) { struct timespec gts; clock_gettime(CLOCK_MONOTONIC, &gts); fprintf(rf, "%d %lld\n", key, (long long)gts.tv_sec * 1000 + gts.tv_nsec / 1000000); fclose(rf); }
             return 0;
+            }
         }
     }
 #endif
@@ -839,6 +854,34 @@ static int handle_one_key(int key) {
              * impossible - human expectation is that pressing left-arrow
              * moves the view left. Re-enabled correct baseline behavior. */
             /* dx = -dx;  REVERTED - see note above */
+        }
+    }
+
+    /* Doom (2026-12-02): arrows walk the player, they do not pan the camera.
+     * Up/down are forward/back and left/right are strafe, in the facing the
+     * block above already snapped to one grid step. +x is east, +y is south. */
+    if ((dx || dy) && focused_project_root[0]) {
+        char wmap[PATH_BUF], mid[32] = "";
+        snprintf(wmap, sizeof wmap, "%s/pieces/world_01/state.txt", focused_project_root);
+        read_kv_str(wmap, "map_id", mid, sizeof mid);
+        if (!strcmp(mid, "doom")) {
+            /* Look cardinal from the same forward as build_camera (do not change that function):
+             * sin(yaw) is east, cos(yaw) is south. Up walks that cardinal. Down walks the opposite.
+             * Right walks the camera's right, which is (south, -east). The body keeps the look
+             * cardinal, so a strafe or a step back does not turn it. */
+            int yaw = read_kv_int(state_path, "cam_yaw", 180);
+            double rad = yaw * M_PI / 180.0;
+            double east = sin(rad), south = cos(rad);
+            int look = (fabs(east) >= fabs(south)) ? (east >= 0 ? 1 : 3) : (south >= 0 ? 2 : 0);
+            int step = look;
+            static const char *NESW = "NESW";
+            if (key == ARROW_DOWN) step = (look + 2) & 3;
+            else if (key == ARROW_RIGHT) step = (look + 3) & 3;
+            else if (key == ARROW_LEFT) step = (look + 1) & 3;
+            char act[40];
+            snprintf(act, sizeof act, "DOOM_HANGAR:move:%c:%c", NESW[step], NESW[look]);
+            send_action_to_host(focused_project_root, act);
+            return 0;
         }
     }
 
@@ -995,6 +1038,16 @@ static int handle_one_key(int key) {
      * persists correctly regardless of whether the 3D pass exists yet,
      * so this is independently testable via bv_state.txt/receipts
      * before any 3D pixels are drawn. */
+    /* Shift+P (KEY row quad_view): the 2x2 four-pane view. A pure view
+     * flag in bv_state.txt (view_quad 1/0), read by the renderers on the
+     * next frame; it changes no game state and works in every render_mode. */
+    if (key == key_quad_view) {
+        int view_quad = read_kv_int(state_path, "view_quad", 0);
+        write_kv_int(state_path, "view_quad", !view_quad);
+        bump_screen_changed(project_root);
+        return 0;
+    }
+
     if (key == key_toggle_render_mode) {
         int render_mode = read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root));
         write_kv_int(state_path, "render_mode", !render_mode);
@@ -1103,10 +1156,10 @@ static int handle_one_key(int key) {
         return 0;
     }
 
-    /* 'p' (112) - house PNG dump. Same path as khtpm dump_frame_png():
-     * /tmp/entity-menu-frame.png. The board has no X window id of its
+    /* ''' (39, apostrophe) - house PNG dump. 2026-12-01: moved off 'p', which is the 2D/3D toggle since D152 (both ran on one press).
+     * Same path as khtpm dump_frame_png(): /tmp/entity-menu-frame.png. The board has no X window id of its
      * own, so the bytes are the 2D frame it just painted. */
-    if (key == 'p' && g_dump_sh[0]) {
+    if (key == 39 && g_dump_sh[0]) {
         char cmd[PATH_BUF * 2];
         snprintf(cmd, sizeof(cmd), "sh '%s' '%s' >/tmp/entity-menu-frame.log 2>&1", g_dump_sh, project_root);
         if (system(cmd)) {}
@@ -1700,7 +1753,8 @@ static int handle_one_key(int key) {
                 fclose(kf);
             }
         }
-        if (action[0] && (possessing_hero || verb_always_allowed)) {
+        int possessing_rig = (!strncmp(possessed_id_verb, "rig:", 4));   /* 2026-12-01 (owner: Asa plays the Doom hangar): a rig: token takes the DOOM_HANGAR verbs and nothing else */
+        if (action[0] && (possessing_hero || verb_always_allowed || (possessing_rig && !strncmp(action, "DOOM_HANGAR:", 12)))) {
             send_action_to_host(focused_project_root, action);
         }
     }

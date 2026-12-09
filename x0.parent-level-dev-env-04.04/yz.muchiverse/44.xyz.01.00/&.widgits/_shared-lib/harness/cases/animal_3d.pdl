@@ -1,0 +1,17 @@
+# animal_3d (2026-12-08, D233): the engine DRAWS the passive animals. Two animal: rows are injected into a SCRATCH copy of the live board's events (scene_shot, the live desk is never edited) and the engine report counts them. HAND: a chicken is 6 boxes (body, head, comb, beak, 2 legs) and a sheep is 6 (body, head, 4 legs = 6), so two animals are 12 boxes. HEAVY (1 engine render, needs the live board session open): run under cpu_gate, never in the default suite.
+RESULTS | ../results/animal_3d.txt
+
+CASE | chicken-and-sheep-are-drawn
+SCRATCH
+RUN | sh | -c | test -d "$(sed -n 's/^bv_session=//p' "$HOUSE/@.apps/rpg-edit-hq/board/state/ui.txt" \p head -1)" && echo live-board-session-present
+EXPECT_OUT_IS | live-board-session-present | this-case-needs-the-live-board-session-open
+RUN | sh | -c | W="$HOUSE/&.widgits"; export SHOT_BIN="$W/board-viewer/ops/+x/bv_render_3d.+x"; sh "$W/board-viewer/tools/scene_shot.sh" "$HOUSE/@.apps/rpg-edit-hq" $T/a.png look:eye_x=151.5 look:eye_y=10 look:eye_z=105.5 look:at_x=151 look:at_y=6.6 look:at_z=100.5 'edit:pieces/system/maps/rmmc/rmmc-alpha/events.txt\p$a 150 100 245 245 237 animal:chicken:4:0:0 0 0 0' 'edit:pieces/system/maps/rmmc/rmmc-alpha/events.txt\p$a 152 100 232 232 224 animal:sheep:8:0:0 0 0 0' >/dev/null 2>&1; ls $T/a.png \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 1 | the-photograph-was-made
+RUN | grep | -x | event_kind_animal=2 | $T/a.png.report.txt
+EXPECT_OUT_IS | event_kind_animal=2 | the-engine-read-both-animal-events
+RUN | grep | -x | boxes_by_kind_animal=12 | $T/a.png.report.txt
+EXPECT_OUT_IS | boxes_by_kind_animal=12 | HAND-6-boxes-a-chicken-plus-6-a-sheep
+RUN | sh | -c | grep -c 'kind_animal' $T/a.png.report.txt \p tr -d ' '
+EXPECT_OUT_IS | 2 | CONTROL-the-report-has-exactly-two-animal-lines-(event-count-and-box-count)
+RUN | sh | -c | grep -c 'boxes_by_kind_dragon' $T/a.png.report.txt; true
+EXPECT_OUT_IS | 0 | NEGATIVE-an-absent-kind-is-not-counted

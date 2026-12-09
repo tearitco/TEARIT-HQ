@@ -1,0 +1,7 @@
+# CONCEPT_SPOKE - wu_price (self-play, game wu): a decision family and the master concepts it serves
+NODE | wu_price
+KIND | spoke
+N_SLOTS | 3
+SLOT | 0 | POINTS_TO=price | WEIGHT=0.9
+SLOT | 1 | POINTS_TO=growth | WEIGHT=0.5
+SLOT | 2 | POINTS_TO=quality | WEIGHT=0.3

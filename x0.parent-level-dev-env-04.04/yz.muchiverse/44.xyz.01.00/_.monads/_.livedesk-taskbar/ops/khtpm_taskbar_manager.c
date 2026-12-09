@@ -4099,6 +4099,30 @@ static int livedesk_build_harness_menu(const char *house_root, HQMenuItem *menu,
     return count;
 }
 
+/* The "?" cell (positional 19, owner 2026-12-06, decision D218): the TUTORIALS of the open book and page, listed by harness_menu_op (verb `tutorials list`, data = @.apps/<book>/tutorials.pdl;
+ * a book with none shows the office tutorials). Same shape as the harness cell: the op writes label<TAB>id lines to a projection file (rewritten every call), this side turns them into rows
+ * `livedesk:run-tutorial:<id>`; a click runs `tutorials show`, which opens the read-only tutorial-hq window (or refreshes it). Nothing here changes game state. */
+static int livedesk_build_tutorial_menu(const char *house_root, HQMenuItem *menu, int max) {
+    char op[KTB_PATH_BUF], rows[KTB_PATH_BUF];
+    snprintf(op, sizeof(op), "%s/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x", house_root);
+    snprintf(rows, sizeof(rows), "%s/#.desktop/tutorial_rows.txt", house_root);      /* PROJECTION: rewritten atomically by the op on every call, at most 64 rows */
+    if (access(op, X_OK) != 0) return 0;
+    char ob[80], op2[80]; ktb_open_book_page(house_root, ob, sizeof ob, op2, sizeof op2);
+    pid_t c = fork();
+    if (c == 0) { int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); } execl(op, op, "tutorials", "list", house_root, ob[0] ? ob : "-", op2[0] ? op2 : "-", rows, (char *)NULL); _exit(127); }
+    if (c > 0) { int st; waitpid(c, &st, 0); }
+    FILE *fp = fopen(rows, "r"); int count = 0; char ln[300];
+    while (fp && count < max - 1 && fgets(ln, sizeof(ln), fp)) {
+        char *tab = strchr(ln, '\t'); if (!tab) continue; *tab++ = '\0'; char *nl = strchr(tab, '\n'); if (nl) *nl = '\0';
+        snprintf(menu[count].label, sizeof(menu[count].label), "%s", ln);
+        snprintf(menu[count].command, sizeof(menu[count].command), "livedesk:run-tutorial:%s", tab);
+        count++;
+    }
+    if (fp) fclose(fp);
+    if (count < max) { snprintf(menu[count].label, sizeof(menu[count].label), "cancel"); menu[count].command[0] = '\0'; count++; }      /* every header-cell menu ends with a cancel row */
+    return count;
+}
+
 /* Real HQ button's own menu ($.restart / X.quit / cancel), ported from
  * tp_taskbar.c's load_hq_config(): reads #.desktop/livedesk_taskbar.pdl's
  * "SECTION | hq_menu_N_label | value" / "SECTION | hq_menu_N_cmd | value"
@@ -5227,6 +5251,8 @@ void ktb_hq_open(KtbState *s, int which) {
         ktb_hq_close(s);
         return;
     }
+    /* ? - owner 2026-12-06: cell 19 lists the tutorials (see livedesk_build_tutorial_menu). Positional only, like store (no id in livedesk_header_cell_ids.txt). */
+    else if (strcmp(cid, "help") == 0 || which == 19) n = livedesk_build_tutorial_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX);
     /* harness - owner 2026-11-07: cell 11 (was the inert "plugins" cell) lists the harness cases to run (harness_menu_N_* rows in livedesk_taskbar.pdl). */
     else if (strcmp(cid, "harness") == 0 || which == 11) n = livedesk_build_harness_menu(s->house_root, s->hq_menu, KTB_LIVEDESK_DYN_MAX);
     else { ktb_hq_close(s); return; } /* inert cell (8/11/13, no real id declared - "edit"/"plugins"/"store") or unknown - close any open popup, no-op otherwise, matching the legacy exactly. */
@@ -5657,6 +5683,19 @@ void ktb_hq_activate(KtbState *s, int row) {
             char sh[KTB_PATH_BUF * 3];
             char pb[80], pp[80]; ktb_open_book_page(s->house_root, pb, sizeof pb, pp, sizeof pp);      /* the same open book and page the list was built for */
             snprintf(sh, sizeof(sh), KTB_SETSID "nohup sh -c '\"%s\" pick \"%s\" %s %s \"%s\"' >/dev/null 2>&1 &", op, s->house_root, pb[0] ? pb : "-", pp[0] ? pp : "-", id);
+            int rc = ktb_system_recorded(s->house_root, sh);
+            (void)rc;
+        }
+        ktb_hq_close(s);
+    } else if (strncmp(m->command, "livedesk:run-tutorial:", 22) == 0) {
+        /* ? cell rows (2026-12-06, D218): ONE row picked by id; harness_menu_op `tutorials show` writes the lesson into the tutorial-hq window. The id is checked to be one plain word here and again by the op. */
+        const char *id = m->command + 22; int ok = id[0] != '\0' && strlen(id) < 40;
+        for (const char *p = id; ok && *p; p++) if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '_' || *p == '-')) ok = 0;
+        char op[KTB_PATH_BUF];
+        snprintf(op, sizeof(op), "%s/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x", s->house_root);
+        if (ok && access(op, X_OK) == 0) {
+            char sh[KTB_PATH_BUF * 3]; char pb[80], pp[80]; ktb_open_book_page(s->house_root, pb, sizeof pb, pp, sizeof pp);
+            snprintf(sh, sizeof(sh), KTB_SETSID "nohup sh -c '\"%s\" tutorials show \"%s\" %s %s \"%s\"' >/dev/null 2>&1 &", op, s->house_root, pb[0] ? pb : "-", pp[0] ? pp : "-", id);
             int rc = ktb_system_recorded(s->house_root, sh);
             (void)rc;
         }

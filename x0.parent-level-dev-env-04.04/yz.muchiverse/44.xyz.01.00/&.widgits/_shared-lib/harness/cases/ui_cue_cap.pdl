@@ -1,0 +1,53 @@
+# ui_cue_cap (2026-12-01, RUNTIME-FILE-GROWTH-STANDARD): the UI cue writer ops/ui_cue_op.c (&.widgits/ui-sounds) keeps ui_cue.txt capped. Before this, the Doom
+# fire verb appended one `shot` line per fire with no cap, and nothing read the file back when no sound player ran. The op keeps the newest 200 lines.
+# A scratch folder only. Cases: 500 appends from new (the file has exactly 200 lines, the newest is the last line, the oldest kept is the 300th),
+# a file under the cap is untouched, a 2000-line legacy file is trimmed by the first append, a bad field is refused and writes nothing, no temp file is left.
+RESULTS | ../results/ui_cue_cap.txt
+ENV | LC_ALL | C
+
+CASE    | build
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ui_cue_op | $HOUSE/&.widgits/ui-sounds/ops/ui_cue_op.c
+EXPECT_EXIT | 0 | ui_cue_op-builds-with-warnings-as-errors
+
+CASE    | five-hundred-cues-keep-the-newest-200
+MKDIR | desk
+RUN | sh | -c | for i in $(seq 0 499); do $T/ui_cue_op $T/desk/ui_cue.txt $i $((1000+i)) shot; r=$?; if [ $r -ne 0 ]; then exit 1; fi; done
+EXPECT_EXIT | 0 | all-500-appends-succeed
+RUN | sh | -c | wc -l < $T/desk/ui_cue.txt
+EXPECT_OUT_IS | 200 | the-file-has-exactly-the-cap-lines-not-500
+RUN | sh | -c | tail -1 $T/desk/ui_cue.txt
+EXPECT_OUT_IS | 499 1499 shot | the-newest-cue-is-the-last-line
+RUN | sh | -c | head -1 $T/desk/ui_cue.txt
+EXPECT_OUT_IS | 300 1300 shot | the-oldest-kept-line-is-the-300th-cue-not-a-cut-line
+RUN | sh | -c | ls $T/desk
+EXPECT_OUT_LACKS | captmp | no-temp-file-is-left-behind
+
+CASE    | a-file-under-the-cap-is-untouched
+MKDIR | small
+RUN | sh | -c | for n in 1 2 3; do $T/ui_cue_op $T/small/ui_cue.txt $n $n nav_move; r=$?; if [ $r -ne 0 ]; then exit 1; fi; done
+EXPECT_EXIT | 0 | three-appends-succeed
+RUN | sh | -c | wc -l < $T/small/ui_cue.txt
+EXPECT_OUT_IS | 3 | three-lines-are-all-kept
+RUN | sh | -c | paste -sd, - < $T/small/ui_cue.txt
+EXPECT_OUT_IS | 1 1 nav_move,2 2 nav_move,3 3 nav_move | the-order-is-kept
+
+CASE    | a-legacy-big-file-is-trimmed-by-the-first-append
+MKDIR | legacy
+RUN | sh | -c | i=0; while [ $i -lt 2000 ]; do echo "1 2 activate"; i=$((i+1)); done > $T/legacy/ui_cue.txt
+RUN | sh | -c | wc -l < $T/legacy/ui_cue.txt
+EXPECT_OUT_IS | 2000 | the-legacy-file-starts-with-2000-lines
+RUN | $T/ui_cue_op | $T/legacy/ui_cue.txt | 2000 | 9 | shot
+EXPECT_EXIT | 0 | the-append-to-the-legacy-file-succeeds
+RUN | sh | -c | wc -l < $T/legacy/ui_cue.txt
+EXPECT_OUT_IS | 200 | the-first-append-trims-it-to-the-cap
+RUN | sh | -c | tail -1 $T/legacy/ui_cue.txt
+EXPECT_OUT_IS | 2000 9 shot | the-newest-line-is-last
+
+CASE    | a-bad-field-is-refused-and-writes-nothing
+RUN | $T/ui_cue_op | $T/desk/ui_cue.txt | 5 | 6 | bad name
+EXPECT_EXIT | 2 | a-name-with-a-space-is-refused
+RUN | sh | -c | wc -l < $T/desk/ui_cue.txt
+EXPECT_OUT_IS | 200 | the-refused-line-is-not-written
+
+CLEAN |
