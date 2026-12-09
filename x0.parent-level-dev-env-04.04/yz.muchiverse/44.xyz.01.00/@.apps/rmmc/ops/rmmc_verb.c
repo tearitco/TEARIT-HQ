@@ -188,7 +188,14 @@ int main(int argc, char **argv) {
             if (c2 != 0 || top < 0) { snprintf(out, sizeof out, "no ground in front at %d,%d", fx, fz); code = 11; }
             else if (!strcmp(v, "mine")) { char cell[96], tool[64] = "hand"; snprintf(cell, sizeof cell, "%d,%d,%d", fx, top, fz);
                 if (picked_tool(book, data, tool, sizeof tool) && creative_on(book)) { char one[8] = "1", og[200]; char *gv[] = { vop, "give", data, led, (char *)actor, tool, one, "hotbar", NULL }; run(gv, og, sizeof og); }      /* picked_tool FIRST: it also names the tool that is swung; only the free GIVE needs creative mode */   /* creative hotbar: the picked tool is given first, as for a placed block */
-                char *av[] = { vop, "mine", data, led, (char *)actor, tool, cell, NULL }; code = run(av, out, sizeof out); }
+                char *av[] = { vop, "mine", data, led, (char *)actor, tool, cell, NULL }; code = run(av, out, sizeof out);
+                if (code == 12) { char first[200]; snprintf(first, sizeof first, "%s", out);   /* D239: when the top is out of reach, walk down the column to the next SOLID cell in reach, at most eight tries */
+                    for (int i = 1; i <= 8 && top - i >= 0; i++) { int yy = top - i; char ys[16], xs[16], zs[16], cy[96], co[200] = "";
+                        snprintf(ys, sizeof ys, "%d", yy); snprintf(xs, sizeof xs, "%d", fx); snprintf(zs, sizeof zs, "%d", fz);
+                        char *cv[] = { vop, "cell", data, led, xs, ys, zs, NULL }; if (run(cv, co, sizeof co) == 0 && strstr(co, "air")) continue;
+                        snprintf(cy, sizeof cy, "%d,%d,%d", fx, yy, fz); char *bv[] = { vop, "mine", data, led, (char *)actor, tool, cy, NULL }; code = run(bv, out, sizeof out);
+                        if (code != 12) break; }
+                    if (code == 12) snprintf(out, sizeof out, "%s", first); } }
             else { char item[64] = "dirt", pp[PATH_MAX + 96]; snprintf(pp, sizeof pp, "%s/play/pick.txt", book); FILE *pf = fopen(pp, "r"); if (pf) { if (fgets(item, sizeof item, pf)) item[strcspn(item, "\r\n'| ")] = 0; fclose(pf); } if (!item[0]) snprintf(item, sizeof item, "dirt");
                 char cell[96], one[8] = "1"; snprintf(cell, sizeof cell, "%d,%d,%d", fx, top + 1, fz); char *gv[] = { vop, "give", data, led, (char *)actor, item, one, "hotbar", NULL }; char og[200]; if (creative_on(book)) run(gv, og, sizeof og);   /* creative hotbar: the picked block is given first, as a GIVE row */
                 char *av[] = { vop, "place", data, led, (char *)actor, item, cell, NULL }; code = run(av, out, sizeof out); } } }
@@ -202,7 +209,7 @@ int main(int argc, char **argv) {
         if (!rec[0]) { snprintf(out, sizeof out, "no recipe makes %s: pick the item to craft in the hotbar", item[0] ? item : "nothing"); code = 16; }
         else { char *av[] = { vop, "craft", data, led, (char *)actor, rec, NULL }; code = run(av, out, sizeof out); } }
     else { char *av[] = { vop, "seat", data, led, (char *)actor, a1, NULL }; code = run(av, out, sizeof out); }
-    if (code == 0 && access(pop, X_OK) == 0) { char o2[300]; char *av[] = { pop, "project", seed, desk, led, pose, hm, "--sky-layers", vop, data, "--gym", gymop, gymrules, gymled, "--animals", anop, andata, anled, NULL }; if (run(av, o2, sizeof o2)) { snprintf(out, sizeof out, "projection failed: %s", o2); code = 5; } }
+    if (code == 0 && access(pop, X_OK) == 0) { char o2[300]; char *av[] = { pop, "project", seed, desk, led, pose, hm, "--sky-layers", vop, data, "--gym", gymop, gymrules, gymled, "--animals", anop, andata, anled, "--lights", vop, data, led, NULL }; if (run(av, o2, sizeof o2)) { snprintf(out, sizeof out, "projection failed: %s", o2); code = 5; } }
     if (code == 0) {   /* D237: the 3D sun and moon follow the game's day (the vox clock that sleep already reads); a projection, a failure here never fails the verb. RMMC_PCHQ points a harness at a scratch root */
         char sr[PATH_MAX + 64], sp[PATH_MAX + 64], so[300]; const char *ev = getenv("RMMC_PCHQ"); if (ev && *ev) snprintf(sr, sizeof sr, "%s", ev); else snprintf(sr, sizeof sr, "%s/@.apps/rpg-edit-hq/rpg-edit-hq-pchq", house);
         snprintf(sp, sizeof sp, "%s/ops/+x/rmmc_sun_op.+x", book); char *sv[] = { (char *)vop, "status", (char *)data, led, NULL };

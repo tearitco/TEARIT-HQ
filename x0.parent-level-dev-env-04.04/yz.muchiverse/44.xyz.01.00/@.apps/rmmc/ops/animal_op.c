@@ -1,11 +1,12 @@
 /* animal_op - the passive animals (chicken, sheep) of the survival loop (D233, 2026-12-08). Every fact is an append-only, FNV-hash-chained row; position and health are DERIVED, nothing is stored.
- *   animal_op <animals.pdl> <ledger> spawn <id> <chicken|sheep> <x> <z> <turn>   an animal appears (id: letters/digits, unique)
+ *   animal_op <animals.pdl> <ledger> spawn <id> <chicken|sheep|zombie> <x> <z> <turn>   an animal appears (id: letters/digits, unique); a HOSTILE kind is refused 16 in daylight
  *   animal_op <animals.pdl> <ledger> pos <id> <turn>                              x= z= alive= hp= : where it is at that turn. WANDER is derived: each turn since the spawn, with chance wander_pct (FNV of id and turn, so a replay is exact) it steps one cell N/E/S/W, never beyond RULE radius from its spawn.
  *   animal_op <animals.pdl> <ledger> hit <id> <ax> <az> <turn> <dmg>              the actor at ax,az strikes; refused 13 unless within one cell (manhattan) of it at that turn. At hp 0 it dies and the answer carries drop=<item> n=<count>.
  *   animal_op <animals.pdl> <ledger> strike <ax> <az> <turn>                      the nearest alive animal within one cell takes RULE hit_dmg (animals.pdl); 13 if none near. Prints <id> hit hp=N or <id> dead drop=<item> n=<count>
+ *   animal_op <animals.pdl> <ledger> night <turn>                                 night=1 or night=0: the game minute (420 + 10*turn) mod 1440 is night when >= RULE night_start (1080) or < RULE night_end (360), a GAME CONVENTION (Minecraft: hostile mobs spawn in the dark)
  *   animal_op <animals.pdl> <ledger> count                                         animals=N: every animal ever spawned (dead too), so a new id is kind+(N+1)
  *   animal_op <animals.pdl> <ledger> state <turn> | verify                         state = one line per animal; verify = the hash chain
- * Refusals write NOTHING: 2 usage, 9 unknown kind, 12 unknown animal, 13 too far / bad argument, 14 already dead, 15 id already used, 40 ledger tampered.
+ * Refusals write NOTHING: 2 usage, 9 unknown kind, 12 unknown animal, 13 too far / bad argument, 14 already dead, 15 id already used, 16 hostile kind in daylight (GAME CONVENTION; Minecraft: hostile mobs spawn in the dark), 40 ledger tampered.
  * Rows: ANIMAL | n | verb | args | h=<hex>. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/animal_op.+x ops/animal_op.c */
 #define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
@@ -15,10 +16,13 @@ typedef unsigned long long u64;
 static u64 fnv(u64 h, const char *s) { for (; *s; s++) { h ^= (unsigned char)*s; h *= 1099511628211ULL; } return h; }
 typedef struct { char name[16], drop[24], drop2[24]; int hp, dn, pct, rad, dn2; } Kind;
 static Kind K[8]; static int nk;
+static char host[8][16]; static int nh;
 static void kinds(const char *f) { FILE *p = fopen(f, "r"); char b[200]; if (!p) return; while (fgets(b, sizeof b, p) && nk < 8) { Kind k; k.drop2[0] = 0; k.dn2 = 0; int sc = sscanf(b, "KIND | %15[^ ] | %d | %23[^ ] | %d | %d | %d | %23[^ ] | %d", k.name, &k.hp, k.drop, &k.dn, &k.pct, &k.rad, k.drop2, &k.dn2); if (sc >= 6) { if (sc < 8 || !strcmp(k.drop2, "-")) { k.drop2[0] = 0; k.dn2 = 0; } K[nk++] = k; } } fclose(p); }
-static int hit_dmg = 2, start_min = 3, start_max = 9; static char st_kind[8][16]; static int st_n[8], nst;
-static void rules(const char *f) { FILE *p = fopen(f, "r"); char b[200]; int v; if (!p) return; while (fgets(b, sizeof b, p)) { char kn[16]; if (sscanf(b, "RULE | hit_dmg | %d", &v) == 1) hit_dmg = v; else if (sscanf(b, "RULE | start_min | %d", &v) == 1) start_min = v; else if (sscanf(b, "RULE | start_max | %d", &v) == 1) start_max = v; else if (sscanf(b, "START | %15[^ ] | %d", kn, &v) == 2 && nst < 8) { snprintf(st_kind[nst], 16, "%s", kn); st_n[nst++] = v; } } fclose(p); }
+static int hit_dmg = 2, start_min = 3, start_max = 9, night_start = 1080, night_end = 360; static char st_kind[8][16]; static int st_n[8], nst;
+static void rules(const char *f) { FILE *p = fopen(f, "r"); char b[200]; int v; if (!p) return; while (fgets(b, sizeof b, p)) { char kn[16]; if (sscanf(b, "RULE | hit_dmg | %d", &v) == 1) hit_dmg = v; else if (sscanf(b, "RULE | start_min | %d", &v) == 1) start_min = v; else if (sscanf(b, "RULE | start_max | %d", &v) == 1) start_max = v; else if (sscanf(b, "RULE | night_start | %d", &v) == 1) night_start = v; else if (sscanf(b, "RULE | night_end | %d", &v) == 1) night_end = v; else if (sscanf(b, "HOSTILE | %15s", kn) == 1 && nh < 8) { snprintf(host[nh++], 16, "%s", kn); } else if (sscanf(b, "START | %15[^ ] | %d", kn, &v) == 2 && nst < 8) { snprintf(st_kind[nst], 16, "%s", kn); st_n[nst++] = v; } } fclose(p); }
 static Kind *kind(const char *n) { for (int i = 0; i < nk; i++) if (!strcmp(K[i].name, n)) return &K[i]; return NULL; }
+static int is_hostile(const char *n) { for (int i = 0; i < nh; i++) if (!strcmp(host[i], n)) return 1; return 0; }
+static int is_night(int turn) { int m = (420 + 10 * turn) % 1440; if (m < 0) m += 1440; return m >= night_start || m < night_end; }
 typedef struct { char id[24], kind[24]; int x, z, t0, hurt, dead; } A;
 typedef struct { A a[64]; int n, rows; u64 h; } L;
 static A *find(L *l, const char *id) { for (int i = 0; i < l->n; i++) if (!strcmp(l->a[i].id, id)) return &l->a[i]; return NULL; }
@@ -50,12 +54,13 @@ static int append(const char *led, L *l, const char *text) {
     FILE *f = fopen(led, "a"); if (!f) return 3; fprintf(f, "%s | h=%016llx\n", row, h); fclose(f); l->h = h; l->rows++; return 0;   /* the chain advances in memory too, so one run may append several rows (populate) */
 }
 int main(int argc, char **argv) {
-    if (argc < 4) { fprintf(stderr, "usage: animal_op <animals.pdl> <ledger> spawn|pos|hit|state|verify ...\n"); return 2; }
+    if (argc < 4) { fprintf(stderr, "usage: animal_op <animals.pdl> <ledger> spawn|pos|hit|night|state|verify ...\n"); return 2; }
     const char *led = argv[2], *vb = argv[3]; kinds(argv[1]); rules(argv[1]); L l; if (replay(led, &l)) { fprintf(stderr, "ledger tampered\n"); return 40; }
     if (!strcmp(vb, "verify")) { printf("ok rows=%d\n", l.rows); return 0; }
     if (!strcmp(vb, "count") && argc == 4) { printf("animals=%d\n", l.n); return 0; }   /* every animal ever spawned, dead ones too (ids are never reused) */
+    if (!strcmp(vb, "night") && argc == 5) { printf("night=%d\n", is_night(atoi(argv[4]))); return 0; }
     if (!strcmp(vb, "spawn") && argc == 9) {
-        Kind *k = kind(argv[5]); if (!k) return 9; if (find(&l, argv[4])) return 15; if (l.n >= 64) return 13;
+        Kind *k = kind(argv[5]); if (!k) return 9; if (is_hostile(argv[5]) && !is_night(atoi(argv[8]))) return 16; if (find(&l, argv[4])) return 15; if (l.n >= 64) return 13;
         for (const char *c = argv[4]; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9'))) return 13;
         char t[200]; snprintf(t, sizeof t, "spawn | %s | %s | %d | %d | %d", argv[4], argv[5], atoi(argv[6]), atoi(argv[7]), atoi(argv[8])); int r = append(led, &l, t); if (!r) printf("spawned=%s\n", argv[4]); return r;
     }
@@ -69,7 +74,7 @@ int main(int argc, char **argv) {
         char t[200]; snprintf(t, sizeof t, "hit | %s | %d | %d | %d", a->id, ax, az, d); int r = append(led, &l, t); if (r) return r;
         if (a->hurt + d >= k->hp) { printf("dead drop=%s n=%d", k->drop, k->dn); if (k->dn2 > 0) printf(" drop2=%s n2=%d", k->drop2, k->dn2); printf("\n"); } else printf("hit hp=%d\n", k->hp - a->hurt - d); return 0;
     }
-    if (!strcmp(vb, "populate") && argc == 7) {   /* populate <cx> <cz> <turn>: the START rows of animals.pdl appear around the player, ONCE (refused 16 when the ledger already has animals). Each cell is a hash of kind and index, start_min..start_max cells from the centre on both axes (the side picked by the hash): the same start gives the same animals. */
+    if (!strcmp(vb, "populate") && argc == 7) {   /* populate <cx> <cz> <turn>: the START rows of animals.pdl appear around the player, ONCE (refused 16 when the ledger already has animals). Each cell is a hash of kind and index, start_min..start_max cells from the centre on both axes (the side picked by the hash): the same start gives the same animals. No HOSTILE kind has a START row, so a zombie never appears at survival start. */
         if (l.n > 0) return 16;
         if (start_max < start_min || start_min < 0) return 9;
         int cx = atoi(argv[4]), cz = atoi(argv[5]), t = atoi(argv[6]), made = 0;

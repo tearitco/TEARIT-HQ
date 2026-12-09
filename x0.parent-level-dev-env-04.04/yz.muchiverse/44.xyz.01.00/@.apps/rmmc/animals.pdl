@@ -2,8 +2,13 @@
 # KIND | name | hp | drop item | drop count | wander_pct (chance per turn to step one cell) | radius (cells from the spawn it may stray) | second drop item (- = none) | its count
 KIND | chicken | 4 | chicken | 1 | 50 | 3 | - | 0
 KIND | sheep | 8 | mutton | 2 | 30 | 3 | wool | 1
+KIND | zombie | 6 | rotten_flesh | 1 | 40 | 6 | - | 0
+# HOSTILE | kind: zombies are HOSTILE, a GAME CONVENTION (Minecraft: hostile mobs spawn in the dark); one row per hostile kind, refused in daylight
+HOSTILE | zombie
 # RULE | name | value
 RULE | hit_dmg | 2
+RULE | night_start | 1080
+RULE | night_end | 360
 # START | kind | how many: the animals that appear when survival begins (the verb `survival on` calls animal_op populate once; GAME CONVENTION)
 START | chicken | 2
 START | sheep | 3

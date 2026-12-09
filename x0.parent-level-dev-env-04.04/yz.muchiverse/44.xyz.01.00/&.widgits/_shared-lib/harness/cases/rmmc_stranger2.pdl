@@ -1,0 +1,125 @@
+# rmmc_stranger2 (2026-12-09, D239): lessons s0 step 7 and s1 steps 2-5 played by a STRANGER through KEYS ONLY, never vox_op for an action. HAND numbers: four B (98) presses from 128,6,99 facing n on tree_c give DAMAGE then MINE at 128 9 98 and wood_side=2; two craft picks of planks give planks=8 (1 wood_side -> 4 planks each, rmmc_loop); one stick pick gives stick=4 and planks=6 (2 planks -> 4 sticks); one torch pick with 1 given coal gives torch=4, stick=3, no coal (1 coal + 1 stick -> 4 torches); Shift+E (69) + digit 1 (49) + G (103) writes one PLACE row of kind torch and one light source; the same G with an empty pick (digit 2 = 50) writes NO second ledger row. Only setup (spawn, hops, face, give, reads) uses vox_op/verbs; the chop, crafts and place are keys or the nearest page for a UI click.
+RESULTS | ../results/rmmc_stranger2.txt
+
+CASE | stranger-plays-chop-craft-and-light-by-keys
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+# --- SETUP ONLY (no player action here): seat, world, tree, walk to 128,6,99 facing n, the items a player would have.
+RUN | rm | -f | $T/h/@.apps/rmmc/play/creative.txt
+MKDIR | h/@.apps/rmmc/play/world
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/op | $HOUSE/@.apps/rmmc/ops/rmmc_tree_op.c | -lm
+EXPECT_EXIT | 0 | tree-op-compiles
+RUN | $T/op | gen | $HOUSE/@.apps/rmmc/biomes.pdl | $HOUSE/@.apps/rmmc/vox/terrain.heightmap | $T/h/@.apps/rmmc/vox/trees.gen.pdl
+EXPECT_EXIT | 0 | tree-c-trunk-is-wood-beside-the-world-data
+ENV | GAME_ARG | 142 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | axe | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 138 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 134 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 130 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 128 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 128 | 6 | 99
+NOTE | move_max is 4: the hops to the tree and the last step to 128,6,99 (rmmc_chop)
+ENV | GAME_ARG | n
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/face | $T/h | ui
+WRITE | h/@.apps/rmmc/play/pick.txt | axe\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_pick_op.c
+EXPECT_EXIT | 0 | the-hotbar-pick-op-compiles
+COPY | @.apps/rmmc/hotbar.pdl | h/@.apps/rmmc/hotbar.pdl
+# The coal is SETUP: its ore is two blocks under a grey mountain top (s1 steps 1-2) which this case does not walk to.
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | coal | 1 | test
+MKDIR | pkg/pieces/world_01
+MKDIR | pkg/pieces/xelector_01
+WRITE | pkg/pieces/world_01/state.txt | desk_id=rmmc-0001\n
+WRITE | pkg/pieces/xelector_01/state.txt | possessed_id=rig:asa\npos_z=17\n
+WRITE | relay.txt |
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_HAS | led.txt | SEAT \p asa \p human | the-harness-holds-the-seat-so-a-strangers-keys-are-heard
+
+# --- ACTION 1 (KEY): B = 98, four separate --once presses, axe picked in setup as rmmc_chop does.
+WRITE | relay.txt | 98 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_EXIT | 0 | the-first-B-press-is-accepted
+EXPECT_HAS | led.txt | DAMAGE \p asa \p axe \p 128 \p 9 \p 98 | HAND-swing-1-damaged-the-highest-reachable-trunk-block-y9
+EXPECT_HAS | feed.txt | key mine: | the-bar-names-what-the-key-did
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_HAS | led.txt | MINE \p asa \p 128 \p 9 \p 98 | HAND-swing-2-broke-y9-a-MINE-row
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | wood_side=2 | HAND-four-B-presses-chopped-two-trunk-blocks-one-wood-each
+
+# --- ACTION 2 (KEY + FALLBACK-CLICK): K = 107 opens the crafts panel; the Make-planks BUTTON is a UI click (no relay code), covered by events/craft. rmmc_loop: 1 wood_side -> 4 planks, so two picks -> 8.
+WRITE | relay.txt | 107 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_HAS | feed.txt | gmb_ | the-K-key-drew-the-craft-panel-buttons
+EXPECT_HAS | feed.txt | Make planks | the-panel-offers-the-planks-recipe
+ENV | GAME_ARG | planks
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/craft | $T/h | ui
+ENV | GAME_ARG | planks
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/craft | $T/h | ui
+ENV | GAME_ARG |
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | planks=8 | HAND-FALLBACK-CLICK-two-wood_side-and-two-planks-picks-make-8-planks
+WRITE | relay.txt | 107 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+
+# --- ACTION 3 (KEY + FALLBACK-CLICK): K = 107, then the Make-stick click covered by events/craft (2 planks -> 4 sticks).
+WRITE | relay.txt | 107 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_HAS | feed.txt | Make stick | the-K-key-offered-the-stick-recipe
+ENV | GAME_ARG | stick
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/craft | $T/h | ui
+ENV | GAME_ARG |
+RUN | /bin/sh | -c | $T/h/@.apps/vox/ops/+x/vox_op.+x inv $T/h/@.apps/rmmc/vox $T/led.txt asa > $T/inv_stick.txt
+EXPECT_HAS | inv_stick.txt | stick=4 | HAND-FALLBACK-CLICK-2-planks-make-4-sticks
+EXPECT_HAS | inv_stick.txt | planks=6 | HAND-8-planks-minus-2-for-the-sticks
+WRITE | relay.txt | 107 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+
+# --- ACTION 4 (KEY + FALLBACK-CLICK): K = 107, then the Make-torch click covered by events/craft (1 coal + 1 stick -> 4 torches; the coal was given in setup).
+WRITE | relay.txt | 107 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_HAS | feed.txt | Make torch | the-K-key-offered-the-torch-recipe
+ENV | GAME_ARG | torch
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/craft | $T/h | ui
+ENV | GAME_ARG |
+RUN | /bin/sh | -c | $T/h/@.apps/vox/ops/+x/vox_op.+x inv $T/h/@.apps/rmmc/vox $T/led.txt asa > $T/inv_torch.txt
+EXPECT_HAS | inv_torch.txt | torch=4 | HAND-FALLBACK-CLICK-1-coal-plus-1-stick-make-4-torches
+EXPECT_HAS | inv_torch.txt | stick=3 | HAND-4-sticks-minus-1-for-the-torches
+EXPECT_LACKS | inv_torch.txt | coal=1 | HAND-the-1-coal-was-consumed-by-the-torch-pick
+WRITE | relay.txt | 107 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+
+# --- ACTION 5 (KEYS around FALLBACK-CLICKs): Shift+E = 69 opens inventory; Hold Torch / Slot 1 are UI clicks (rmmc_pick_op __hold/__assign, no relay code) covered by the nearest page op and labelled; digit 1 = 49 and G = 103 are keys.
+WRITE | relay.txt | 69 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_HAS | feed.txt | You carry | the-Shift-E-key-opened-the-inventory-panel
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __hold | torch
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __assign | 1
+WRITE | relay.txt | 49 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_FILE | h/@.apps/rmmc/play/pick.txt | torch\n | HAND-the-digit-1-key-picked-the-torch-from-slot-1
+# She still faces the tree (north): place would target the trunk top, out of reach. A stranger turns toward open ground first (the lesson says: place it on the block you face).
+ENV | GAME_ARG | w
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/face | $T/h | ui
+EXPECT_EXIT | 0 | she-turns-west-toward-open-ground
+WRITE | relay.txt | 103 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_HAS | led.txt | PLACE \p asa \p torch | HAND-the-G-key-wrote-one-PLACE-row-of-kind-torch
+RUN | /bin/sh | -c | $T/h/@.apps/vox/ops/+x/vox_op.+x lights $T/h/@.apps/rmmc/vox $T/led.txt > $T/lights.txt
+EXPECT_HAS | lights.txt | 127 6 99 14 | HAND-the-single-light-source-is-the-placed-torch
+
+# --- ACTION 6 (NEGATIVE control): the SAME G key with an EMPTY hotbar pick must add no ledger row, hence no second PLACE row.
+WRITE | relay.txt | 50 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+EXPECT_LACKS | h/@.apps/rmmc/play/pick.txt | torch | the-digit-2-key-picked-an-empty-slot
+RUN | cp | $T/led.txt | $T/led_before_empty_g.txt
+EXPECT_EXIT | 0 | snapshot-the-ledger-before-the-empty-G-press
+WRITE | relay.txt | 103 0\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay.txt | --from-start | --once | --feed | $T/feed.txt | --editor-pkg | $T/pkg
+RUN | cmp | $T/led.txt | $T/led_before_empty_g.txt
+EXPECT_EXIT | 0 | NEGATIVE-the-empty-G-added-no-ledger-row-so-no-second-PLACE
+EXPECT_HAS | led.txt | PLACE \p asa \p torch | the-one-real-place-from-the-key-is-still-there
+CLEAN |

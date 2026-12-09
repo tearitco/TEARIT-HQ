@@ -1,0 +1,51 @@
+# rmmc_chop (2026-12-09, D239): the B key chops a tree in third person (no crosshair). HAND numbers: tree_c at x=128,z=98 has trunk y=6..10; from 128,6,99 facing n the top y=10 is sqrt(17)>4 away (exit 12) while y=9 is sqrt(10)<=4, so swing 1 = damaged stage=1 progress=2/4, swing 2 = broken stage=3 progress=4/4, wood_side=1, cell y=9 air, y=10 and y=8 wood_side; two more swings make wood_side=2 and y=8 air while y=10 stays wood_side and is still refused 12. Before the fix the first press was refused out of reach, so the first check is labelled NEGATIVE to prove the fix is needed, and the case ends with the same out-of-reach refusal as a control; the place verb is not tested.
+RESULTS | ../results/rmmc_chop.txt
+
+CASE | chop-tree-third-person
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/op | $HOUSE/@.apps/rmmc/ops/rmmc_tree_op.c | -lm
+EXPECT_EXIT | 0 | tree-op-compiles
+RUN | $T/op | gen | $HOUSE/@.apps/rmmc/biomes.pdl | $HOUSE/@.apps/rmmc/vox/terrain.heightmap | $T/h/@.apps/rmmc/vox/trees.gen.pdl
+EXPECT_EXIT | 0 | tree-c-trunks-are-wood-beside-the-world-data
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | GAME_ARG | 142 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | axe | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 138 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 134 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 130 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 128 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 128 | 6 | 99
+NOTE | move_max is 4: the cells to the tree take four hops, plus the last step to 128,6,99
+ENV | GAME_ARG | n
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/face | $T/h | ui
+WRITE | h/@.apps/rmmc/play/pick.txt | axe\n
+ENV | GAME_ARG |
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/mine | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | the-first-press-is-accepted-(before-D239-it-was-refused-out-of-reach-because-the-top-block-y10-is-4.1-away)
+EXPECT_HAS | led.txt | DAMAGE \p asa \p axe \p 128 \p 9 \p 98 | HAND-the-first-swing-damaged-the-highest-REACHABLE-block-y9-not-the-unreachable-top-y10
+ENV | GAME_ARG |
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/mine | $T/h | ui
+EXPECT_HAS | led.txt | MINE \p asa \p 128 \p 9 \p 98 | HAND-the-second-swing-broke-y9-(a-MINE-row)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | wood_side=1 | HAND-one-trunk-block-gave-one-wood
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 128 | 9 | 98
+EXPECT_OUT | air | HAND-the-reachable-block-is-gone
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 128 | 10 | 98
+EXPECT_OUT | wood_side | HAND-the-unreachable-top-stays
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 128 | 8 | 98
+EXPECT_OUT | wood_side | HAND-the-next-trunk-block-is-still-there
+ENV | GAME_ARG |
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/mine | $T/h | ui
+ENV | GAME_ARG |
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/mine | $T/h | ui
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | wood_side=2 | HAND-four-swings-chopped-two-trunk-blocks
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 128 | 8 | 98
+EXPECT_OUT | air | HAND-the-second-reachable-block-is-gone
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 128 | 10 | 98
+EXPECT_OUT | wood_side | HAND-the-top-is-untouched-by-the-fallback
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | axe | 128 | 10 | 98
+EXPECT_EXIT | 12 | NEGATIVE-the-top-block-is-still-out-of-reach-from-the-same-spot

@@ -13,6 +13,7 @@
  * `event_lift=1` stays because cells.txt is the seed's header. Axes: desk(x, row) = vox(x, y height, z = row). Prints: projected actors=<n> pattern=<last> marker=<size>.
    D158 D159: HIT = a crack like DAMAGE; SHOT = the swing pose; IGNITE SPREAD BURNOUT EXTING WATER FLOW DRY draw `fire:<L>` `char:<L>` `wet:<L>` event cubes (see paint_kind); a burnt-away cell is a carve.
  * D226: --sky-layers <vox_op> <vox dir> writes one skylayer: event row per cloud LAYER (drawn by the shader, zero boxes); --clouds (the clump boxes) is SUPERSEDED while the GPU box budget is full.
+ * D239: --lights <vox_op> <vox dir> <ledger> writes <out>/lights.pdl: a header then one `LIGHT | x | z | y-5 | 8.0 | 1.00 | 0.78 | 0.40 | 1.20` row per line of `vox_op lights` (read only, at most 8, in helper order); header only when there is no source, no file without the option, no `torch:` event rows.
  * D182: an optional building layer (<heightmap folder>/building.gen.pdl + building_tiles.pdl) is projected too, see BUILDING LAYER below.
  * Exit: 0 ok, 2 usage, 3 a seed file is missing, 4 a bad row, 5 cannot write, 6 more voxedit rows than MAXVE (nothing written).
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -o +x/rmmc_project_op.+x rmmc_project_op.c */
@@ -203,9 +204,9 @@ static int bt_slot(const char *kind) { for (int i = 0; i < nbt; i++) if (!strcmp
 static int apply_building(const char *vdir, const char *seed) {
     char p[1300], l[512], *x[10]; FILE *f; snprintf(p, sizeof p, "%s/building.gen.pdl", vdir); int have_bg = (f = fopen(p, "r")) != NULL;   /* D205: no building.gen.pdl no longer returns early: the car tiles (vehicle_tiles.pdl) still load, so a map with cars and no building draws the car in its own tiles, not planks */
     static struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } B[MAXBB]; int nb = 0;
-    int have_tr = 0;   /* D238: trees.gen.pdl from the same folder: extra BUILD boxes appended after the building boxes; either file activates the layer */
-    for (int bi = 0; bi < 2; bi++) {
-        if (bi) { snprintf(p, sizeof p, "%s/trees.gen.pdl", vdir); f = fopen(p, "r"); have_tr = f != NULL; }
+    int have_tr = 0;   /* D238: trees.gen.pdl from the same folder: extra BUILD boxes appended after the building boxes; D239: ore.gen.pdl after the trees; either file activates the layer */
+    for (int bi = 0; bi < 3; bi++) {
+        if (bi) { snprintf(p, sizeof p, "%s/%s", vdir, bi == 1 ? "trees.gen.pdl" : "ore.gen.pdl"); f = fopen(p, "r"); have_tr |= (f != NULL); }
         if (f) while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
             if (n == 5 && !strcmp(x[0], "SHAPE") && nshp < 512) { SHP[nshp][0] = atoi(x[1]); SHP[nshp][1] = atoi(x[2]); SHP[nshp][2] = atoi(x[3]); SHP[nshp++][3] = atoi(x[4]); }
             if (n == 4 && !strcmp(x[0], "DOOR") && ndc < 64) { DC[ndc][0] = atoi(x[1]); DC[ndc][1] = atoi(x[2]); DC[ndc][2] = atoi(x[3]); DCO[ndc++] = 0; }
@@ -288,13 +289,13 @@ static int fold_ledger(const char *p) {
         else if (n >= 8 && !strcmp(x[0], "WATER")) paint_kind(atoi(x[3]), atoi(x[4]), atoi(x[5]), x[6]);
         else if (n >= 6 && !strcmp(x[0], "FLOW")) paint_kind(atoi(x[1]), atoi(x[2]), atoi(x[3]), x[4]);
         else if (n >= 4 && !strcmp(x[0], "DRY")) de_rm(atoi(x[1]), atoi(x[2]), atoi(x[3]));
-        else if (n >= 6 && !strcmp(x[0], "MINE")) { Act *a = act(x[1]); if (a) snprintf(a->last, sizeof a->last, "MINE"); dm_clear(atoi(x[2]), atoi(x[4])); de_rm(atoi(x[2]), atoi(x[3]), atoi(x[4])); lastact = 1; lastx = atoi(x[2]); lastz = atoi(x[4]); lastdrop[0] = 0; edit_col(atoi(x[2]), atoi(x[4]), atoi(x[3]), 1, ""); }
-        else if (n >= 6 && !strcmp(x[0], "PLACE")) { Act *a = act(x[1]); if (a) snprintf(a->last, sizeof a->last, "PLACE"); dm_clear(atoi(x[3]), atoi(x[5])); de_rm(atoi(x[3]), atoi(x[4]), atoi(x[5])); lastact = 0; edit_col(atoi(x[3]), atoi(x[5]), atoi(x[4]), 0, x[2]); } }
+        else if (n >= 6 && !strcmp(x[0], "MINE")) { Act *a = act(x[1]); if (a) snprintf(a->last, sizeof a->last, "MINE"); dm_clear(atoi(x[2]), atoi(x[4])); de_rm(atoi(x[2]), atoi(x[3]), atoi(x[4])); lastact = 1; lastx = atoi(x[2]); lastz = atoi(x[4]); lastdrop[0] = 0; if (strcmp(x[5], "torch")) edit_col(atoi(x[2]), atoi(x[4]), atoi(x[3]), 1, ""); }   /* D239: a torch is a thin event (torch:<level>), never a column block */
+        else if (n >= 6 && !strcmp(x[0], "PLACE")) { Act *a = act(x[1]); if (a) snprintf(a->last, sizeof a->last, "PLACE"); dm_clear(atoi(x[3]), atoi(x[5])); de_rm(atoi(x[3]), atoi(x[4]), atoi(x[5])); lastact = 0; if (strcmp(x[2], "torch")) edit_col(atoi(x[3]), atoi(x[5]), atoi(x[4]), 0, x[2]); } }
     fclose(f); return 0;
 }
 int main(int argc, char **argv) {
-    int idle = 0, nomarker = 0, np = 0, ncloud = 0, skyl = 0; const char *pa[8], *cl_op = NULL, *cl_dir = NULL, *gy_op = NULL, *gy_rules = NULL, *gy_led = NULL, *an_op = NULL, *an_pdl = NULL, *an_led = NULL;
-    for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--idle")) idle = 1; else if (!strcmp(argv[i], "--no-marker")) nomarker = 1; else if (!strcmp(argv[i], "--animals") && i + 3 < argc) { an_op = argv[i + 1]; an_pdl = argv[i + 2]; an_led = argv[i + 3]; i += 3; } else if (!strcmp(argv[i], "--gym") && i + 3 < argc) { gy_op = argv[i + 1]; gy_rules = argv[i + 2]; gy_led = argv[i + 3]; i += 3; } else if (!strcmp(argv[i], "--sky-layers") && i + 2 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; skyl = 1; i += 2; } else if (!strcmp(argv[i], "--clouds") && i + 3 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; ncloud = atoi(argv[i + 3]); i += 3; } else if (np < 8) pa[np++] = argv[i]; }
+    int idle = 0, nomarker = 0, np = 0, ncloud = 0, skyl = 0; const char *pa[8], *cl_op = NULL, *cl_dir = NULL, *gy_op = NULL, *gy_rules = NULL, *gy_led = NULL, *an_op = NULL, *an_pdl = NULL, *an_led = NULL, *li_op = NULL, *li_dir = NULL, *li_led = NULL;
+    for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--idle")) idle = 1; else if (!strcmp(argv[i], "--no-marker")) nomarker = 1; else if (!strcmp(argv[i], "--animals") && i + 3 < argc) { an_op = argv[i + 1]; an_pdl = argv[i + 2]; an_led = argv[i + 3]; i += 3; } else if (!strcmp(argv[i], "--lights") && i + 3 < argc) { li_op = argv[i + 1]; li_dir = argv[i + 2]; li_led = argv[i + 3]; i += 3; } else if (!strcmp(argv[i], "--gym") && i + 3 < argc) { gy_op = argv[i + 1]; gy_rules = argv[i + 2]; gy_led = argv[i + 3]; i += 3; } else if (!strcmp(argv[i], "--sky-layers") && i + 2 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; skyl = 1; i += 2; } else if (!strcmp(argv[i], "--clouds") && i + 3 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; ncloud = atoi(argv[i + 3]); i += 3; } else if (np < 8) pa[np++] = argv[i]; }
     if (np != 6 || strcmp(pa[0], "project")) { fprintf(stderr, "usage: rmmc_project_op project <seed_dir> <out_dir> <ledger> <pose.pdl> <terrain.heightmap> [--idle] [--no-marker]\n"); return 2; }
     const char *seed = pa[1], *out = pa[2]; int r;
     if ((r = load_pose(pa[4]))) { fprintf(stderr, "bad pose file\n"); return r; } if ((r = load_heightmap_shift(pa[5]))) { fprintf(stderr, "bad heightmap (no META shift)\n"); return r; }
@@ -314,7 +315,7 @@ int main(int argc, char **argv) {
     size_t cap = (size_t)W * Hh * 20 + cells_head_len + 64; char *cb = malloc(cap), *mb = malloc((size_t)(W + 1) * Hh + 1); if (!cb || !mb) return 5; size_t cn = 0, mn = 0;
     memcpy(cb, cells_head, cells_head_len); cn = cells_head_len;
     for (int z = 0; z < Hh; z++) { for (int xx = 0; xx < W; xx++) { if (xx) cb[cn++] = ' '; size_t k = strlen(tok[z][xx]); memcpy(cb + cn, tok[z][xx], k); cn += k; mb[mn++] = glyph[z][xx]; } cb[cn++] = '\n'; mb[mn++] = '\n'; }
-    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 100 * (size_t)(ncloud > 0 ? ncloud : 0) + 800 + 64 + 64 * 140);   /* + room for 64 animal rows (animal_op keeps at most 64) */ size_t en = 0; int projected = 0, lastpat = -1;
+    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 100 * (size_t)(ncloud > 0 ? ncloud : 0) + 800 + 64 + 64 * 140 + 8 * 80);   /* + room for 64 animal rows (animal_op keeps at most 64) and 8 light rows (lights keeps at most 8) */ size_t en = 0; int projected = 0, lastpat = -1;
     for (char *s = seed_events; *s; ) { char *e = strchr(s, '\n'); size_t len = e ? (size_t)(e - s) : strlen(s); char ln[512]; if (len >= sizeof ln) len = sizeof ln - 1; memcpy(ln, s, len); ln[len] = 0; s += len + (e ? 1 : 0); if (!ln[0]) continue;
         int ex, ey, cr, cg, cb2, fl, dir, pat; char nm[NM] = "";
         if (sscanf(ln, "%d %d %d %d %d %31s %d %d %d", &ex, &ey, &cr, &cg, &cb2, nm, &fl, &dir, &pat) == 9 && !strncmp(nm, "rig:", 4)) {
@@ -345,6 +346,20 @@ int main(int argc, char **argv) {
         int turn = 0; if (cl_op && cl_dir) { char tc[3000]; snprintf(tc, sizeof tc, "'%s' status '%s' '%s' 2>/dev/null", cl_op, cl_dir, pa[3]); FILE *tp = popen(tc, "r"); if (tp) { char tl[200]; if (fgets(tl, sizeof tl, tp)) { char *q = strstr(tl, "turn="); if (q) turn = atoi(q + 5); } pclose(tp); } }
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' '%s' '%s' state %d 2>/dev/null", an_op, an_pdl, an_led, turn); FILE *ap = popen(cmd, "r");
         if (ap) { char al[200]; int nan = 0; while (fgets(al, sizeof al, ap)) { char id[32], kd[24]; int ax, az, hp, dr = 0; if (sscanf(al, "%31s %23s %d %d alive=1 hp=%d dir=%d", id, kd, &ax, &az, &hp, &dr) >= 5 && nan++ < 64) { int ccol = !strcmp(kd, "chicken") ? 245 : 232; en += (size_t)snprintf(ev + en, 140, "%d %d %d %d %d animal:%s:%d:%d:0 0 0 0\n", ax, az, ccol, ccol, ccol - 8, kd, hp, dr & 3); } } pclose(ap); } }
+/* D239, tuned by photo 2026-12-09: height y-4, radius 12 (a Minecraft torch reaches about 14) */
+#define LI_MAX 8
+#define LI_FLOOR_Y 4
+#define LI_RADIUS "12.0"
+#define LI_RED "1.00"
+#define LI_GREEN "0.78"
+#define LI_BLUE "0.40"
+#define LI_INTENSITY "1.20"
+#define LI_HEADER "# lights.pdl: PROJECTION of the placed light sources (rmmc_project_op --lights, vox_op lights); safe to delete, regenerated every projection\n"
+    if (li_op && li_dir && li_led) {   /* D239: the placed light sources. vox_op lights <vox dir> <ledger> (read only) prints one `<x> <y> <z> <level>` line per source still in the fold in changed-cell order; at most 8 lights, in helper order, become LIGHT rows in <out>/lights.pdl (x = board column, z = board row, height = y - 5). The 3D engine ignores event rows, so no `torch:` row is written. The file is always written when --lights is given, even with no sources (header only), so the engine clears stale lights as it reads it every frame. A helper failure or an empty list never fails the projection. No ledger row is written. */
+        char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' lights '%s' '%s' 2>/dev/null", li_op, li_dir, li_led); FILE *lp = popen(cmd, "r");
+        char lb[2048]; size_t lbn = (size_t)snprintf(lb, sizeof lb, "%s", LI_HEADER);
+        if (lp) { char ll[200]; int nl = 0; while (fgets(ll, sizeof ll, lp)) { int lx, ly, lz, lv; if (sscanf(ll, "%d %d %d %d", &lx, &ly, &lz, &lv) == 4 && nl++ < LI_MAX) lbn += (size_t)snprintf(lb + lbn, sizeof lb - lbn, "LIGHT | %d | %d | %d | " LI_RADIUS " | " LI_RED " | " LI_GREEN " | " LI_BLUE " | " LI_INTENSITY "\n", lx, lz, ly - LI_FLOOR_Y), en += (size_t)snprintf(ev + en, 80, "%d %d 255 200 100 torch:%d 0 0 0\n", lx, lz, ly - shift); } pclose(lp); }
+        snprintf(p, sizeof p, "%s/lights.pdl", out); if (write_atomic(p, lb, lbn)) return 5; }
     snprintf(p, sizeof p, "%s/cells.txt", out); if (write_atomic(p, cb, cn)) return 5;
     snprintf(p, sizeof p, "%s/map.txt", out); if (write_atomic(p, mb, mn)) return 5;
     snprintf(p, sizeof p, "%s/events.txt", out); if (write_atomic(p, ev, en)) return 5;
