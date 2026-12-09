@@ -215,8 +215,19 @@ hangar_start() {
     build_op "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || return 0
     build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || return 0
     "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE" project >/dev/null 2>&1
-    "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" >/dev/null 2>&1
+    board_events e1m1_hangar
     return 0
+}
+
+# The open board follows pieces under doom-pchq. The annex map folder is a symlink to the book, so one write covers it. The hangar folder is its own copy, so write that events.txt too. Both files are projections of play_state.txt.
+board_events() {
+    desk="$1"
+    op="$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x"
+    "$op" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/$desk" >/dev/null 2>&1
+    inst="$HOUSE/@.apps/doom/doom-pchq/pieces/system/maps/doom/$desk"
+    [ -d "$inst" ] || return 0
+    [ "$inst/events.txt" -ef "$BOOKDIR/$desk/events.txt" ] && return 0
+    "$op" "$BOOKDIR/e1m1_hangar" "$inst" >/dev/null 2>&1
 }
 
 kill_event() {
@@ -441,7 +452,7 @@ case "$VERB" in
         "$OPBIN" "$HOUSE" project >/dev/null 2>&1
         # 2026-12-01: redraw the board's events after every action, so a dead imp is no longer drawn (the board reads events.txt).
         build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || exit 9
-        "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/$DESK_NOW" >/dev/null 2>&1
+        board_events "$DESK_NOW"
         for k in hp ammo; do
             v=$(sed -n "s/^$k=//p" "$PS" | head -1)
             if grep -q "^$k=" "$ST"; then sed -i "s/^$k=.*/$k=$v/" "$ST"; else printf '%s=%s\n' "$k" "$v" >> "$ST"; fi
@@ -461,7 +472,7 @@ case "$VERB" in
                 if [ "$DESK_NOW" = e1m1_hangar ] && "$OPBIN" "$HOUSE" next >/dev/null 2>&1; then
                     sh "$0" next_level
                     "$OPBIN" "$HOUSE" project >/dev/null 2>&1
-                    "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/e1m2_annex" >/dev/null 2>&1
+                    board_events e1m2_annex
                 fi ;;
         esac
         ;;

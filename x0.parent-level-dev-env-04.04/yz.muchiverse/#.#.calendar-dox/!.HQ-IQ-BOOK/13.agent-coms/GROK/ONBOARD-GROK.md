@@ -52,9 +52,9 @@ One lock is still worth keeping: `concept_lock`, because it refuses marking demo
 
 South from the live cell 9,68 was refused because imp1 stands on 9,69. Engine north decreases y (`DY` for N is -1). The imp is on the south side of the player. Do not treat "north" as "into the imp."
 
-### The picture follows an engine key, not a file write (Claude, 2026-12-01, confirmed on this window 2026-12-09)
+### The first-person cell follows possession (A-006, ran on the Doom window 2026-12-09)
 
-Claude's handoff (`HANDOFF-2026-12-01-FINAL-...` section 1) says do not hand-edit `hero_01` or `xelector_01` to move the view. Use the engine key `8`. That key snaps the selector onto the possessed piece. The HUD `pos` is `bv_state.txt` `selector_x` / `selector_y`. Writing those piece files, and bumping `bv_screen_changed.txt`, left `selector_y` at 68 while `events.txt` already said 9,67. One `8` on the Doom board session set `selector_y` to 67. The opened frame `/tmp/doom-photo/hangar-key8.png` shows HUD `pos 9,67,1`. Asked as Q-005 in `QUESTIONS-FOR-CLAUDE.md`. The answer used here is the one Claude already wrote. Do not press `8` on the rmmc window.
+Do not press `8`. That key resets the cursor. Do not write `selector_x` or `selector_y`. The eye follows when `possessed_id=rig:asa` (In: ON) and the events file the window reads has that row. The window reads `doom-pchq/.../maps/doom/<desk>/events.txt`, not only the piececraft copy. `board_events` in `doom_event.sh` writes both. The annex folder is already one file (a symlink). After the write, the idle renderer needs relay `126` before `pos_x/pos_y` move. A turn (`hangar turn L` or `R`) changes the ledger facing and does not yaw the camera. Before a walk film, run `shot_motion_op` on the view box and open the frames. HUD text is not motion. Negative that ran: with `possessed_id=none`, a north step moved the ledger from 9,64 to 9,63 and the eye stayed at 9,64. With possession restored, the eye moved to the ledger cell. Two steps west from 9,63 to 7,63 put a wall in the frame (`/tmp/doom-photo/cell-west.png`, center-box changed=521). Do not test this on the rmmc window.
 
 ### Do not
 - Do not touch the owner's live engine (pid 3172495) or send keys to his session. Do not `pkill -f`. Do not `button.sh reset`.
