@@ -24,3 +24,16 @@ RUN | sh | -c | awk -F, 'NR>1{c[$5","$6","$7]++} END{m=0; for(k in c) if(c[k]>m)
 EXPECT_OUT_IS | ok | NEGATIVE-no-single-colour-covers-60-percent
 RUN | $T/ds.+x | ogre
 EXPECT_EXIT | 2 | NEGATIVE-an-unknown-kind-is-refused
+COPY | @.apps/doom/skins.pdl | skins.pdl
+RUN | sh | -c | $T/ds.+x imp $T/skins.pdl > $T/imp_data.csv; $T/ds.+x demon $T/skins.pdl > $T/demon_data.csv
+RUN | cmp | $T/imp.csv | $T/imp_data.csv
+EXPECT_EXIT | 0 | ONE-AUTHORITY-the-skins-pdl-palette-gives-the-same-bytes-as-the-built-in-one-(imp)
+RUN | cmp | $T/demon.csv | $T/demon_data.csv
+EXPECT_EXIT | 0 | the-same-for-the-demon
+RUN | sh | -c | sed 's/eye  *\(.\) 255 *\(.\) 210 *\(.\) 40/eye \1 10 \2 200 \3 10/' $T/skins.pdl > $T/skins_green.pdl; $T/ds.+x imp $T/skins_green.pdl > $T/imp_green.csv
+EXPECT_HAS | imp_green.csv | head,F,2,3,10,200,10 | CONTROL-a-changed-PALETTE-row-changes-the-pixel
+RUN | $T/ds.+x | imp | $T/nofile.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-missing-palette-file-is-refused
+COPY | &.widgits/concept-bank/data/img/words.pdl | words.pdl
+RUN | sh | -c | bad=0; for w in $(grep -o 'w_[a-z_]*' $T/skins.pdl); do if grep -q "WORD . $w " $T/words.pdl; then :; else bad=$((bad+1)); fi; done; echo bad=$bad
+EXPECT_OUT_IS | bad=0 | LINK-all-12-PALETTE-rows-name-a-word-that-exists-in-the-concept-bank-image-words
