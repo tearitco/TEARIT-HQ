@@ -321,3 +321,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - New pal case `nb_sweep` (cases/nb_sweep.pdl + nb_sweep.pal), `NEEDENV NB_SWEEP_OK`: 10 sites (google, youtube, wikipedia, amazon, github, bbc, reddit, hackernews, instagram, example.com control) through the chrome worker via nb_probe; per site: load+probe exit, title substring seen, not CF-walled. Wired into nb_all_tests.sh as an opt-in final section (NB_SWEEP_OK).
 - First run: **VERDICT PASS 30/30** (10/10 sites) through the chrome path. Baseline recorded; the same case against the QuickJS worker is the future comparison (expected much lower - that delta is the CfC2/yardstick signal). WPT corpus import still pending (no corpus in repo).
 - SKIP verified without the env; lint clean.
+
+### T. Yardstick comparison half: QuickJS sweep 9/10 (2026-12-09)
+
+- `nb_sweep_quickjs` rewritten as a manager-session pal case (SPAWN scratch manager, sequential go:/WAIT_HAS URL+TITLE per site) after the first probe-based version measured only its own dom-fixture plumbing (worker LOAD dom-deserialize error, all title checks failing on format) - that version is replaced, not kept.
+- Result: 19/21 checks PASS. google, youtube, wikipedia, github, bbc, reddit, hackernews, instagram, example all load with correct titles through the default QuickJS path. amazon times out (URL never adopted in 45s; failure mode not diagnosed further - likely bot-wall/slow fetch).
+- Delta vs chrome baseline (10/10): one site. The QuickJS path is much closer on ordinary top sites than the C0 CF result suggested; the remaining gaps are CF-managed sites (pexels/glassdoor class) and amazon-class botwalls. WPT corpus import still pending.

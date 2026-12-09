@@ -1,0 +1,49 @@
+# nb_sweep_quickjs (2026-12-09): yardstick comparison half - the SAME top-10
+# sweep against the default QuickJS path, through a real scratchhouse manager
+# (the nb_probe hand-dom fixture does NOT reproduce the manager fetch pipeline:
+# measured 2026-12-09, worker LOAD failed dom deserialize and every title
+# check failed on plumbing, not on the sites). One manager session, sequential
+# go: loads; per site: WAIT URL then WAIT TITLE. FAILs are the delta vs the
+# chrome baseline (nb_sweep.pdl 30/30) - record them, never tune them away.
+# Live network; needs the built ops in the copied tree (manager, nb_js_worker,
+# nb_media_to_sprite). No NEEDENV gate: failures here are measurements.
+RESULTS | ../results/nb_sweep_quickjs.txt
+ENV     | LC_ALL | C
+ENV     | NB_JS_WORKER |
+CASE    | sweep
+SCRATCH |
+COPYDIR | &.hq-apps/network | house/&.hq-apps/network | tmp,downloads,audit,.hq_manager
+SPAWN   | mgr | $T/house/&.hq-apps/network/+x/network_browser_manager.+x | $T/house | x | ui
+SLEEP   | 3000
+WRITE | house/#.desktop/network_browser_request.txt | go:https://www.google.com/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://www.google.com/ | 45000 | google-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pGoogle | 45000 | google-title
+WRITE | house/#.desktop/network_browser_request.txt | go:https://www.youtube.com/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://www.youtube.com/ | 45000 | youtube-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pYouTube | 45000 | youtube-title
+WRITE | house/#.desktop/network_browser_request.txt | go:https://www.wikipedia.org/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://www.wikipedia.org/ | 45000 | wikipedia-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pWikipedia | 45000 | wikipedia-title
+WRITE | house/#.desktop/network_browser_request.txt | go:https://www.amazon.com/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://www.amazon.com/ | 45000 | amazon-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pAmazon | 45000 | amazon-title
+WRITE | house/#.desktop/network_browser_request.txt | go:https://github.com/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://github.com/ | 45000 | github-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pGitHub | 45000 | github-title
+WRITE | house/#.desktop/network_browser_request.txt | go:https://www.bbc.com/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://www.bbc.com/ | 45000 | bbc-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pBBC | 45000 | bbc-title
+WRITE | house/#.desktop/network_browser_request.txt | go:https://www.reddit.com/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://www.reddit.com/ | 45000 | reddit-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pReddit | 45000 | reddit-title
+WRITE | house/#.desktop/network_browser_request.txt | go:https://news.ycombinator.com/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://news.ycombinator.com/ | 45000 | hackernews-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pHacker News | 45000 | hackernews-title
+WRITE | house/#.desktop/network_browser_request.txt | go:https://www.instagram.com/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://www.instagram.com/ | 45000 | instagram-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pInstagram | 45000 | instagram-title
+WRITE | house/#.desktop/network_browser_request.txt | go:https://example.com/\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | URL\phttps://example.com/ | 45000 | example-url
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TITLE\pExample Domain | 45000 | example-title
+EXPECT_ALIVE | $mgr | manager-survived-the-sweep
+CLEAN   |
