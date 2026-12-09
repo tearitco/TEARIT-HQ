@@ -48,7 +48,7 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rm
 EXPECT_EXIT | 0 | the picker compiles
 COPY | @.apps/rmmc/hotbar.pdl | h/@.apps/rmmc/hotbar.pdl
 WRITE | relay_none.txt | 65 1\n
-WRITE | relay_e.txt | 101 10\n
+WRITE | relay_e.txt | 69 10\n
 RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | human
 RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
 RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | wool | 3 | test

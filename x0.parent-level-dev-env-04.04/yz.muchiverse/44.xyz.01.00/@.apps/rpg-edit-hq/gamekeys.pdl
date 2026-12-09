@@ -19,13 +19,13 @@ GAMEKEY      | slot8  | 56
 GAMEKEY      | slot9  | 57
 GAMEKEY      | page  | 48
 GAMEKEY      | reset | 65360   # Home: back to the spawn point (press twice; X key number of Home, the renderer forwards a key without a house code as its raw number)
-# the letter keys added 2026-12-08 (D235)
+# the letter keys added 2026-12-08 (D235). The five camera-letter actions are SHIFT+letter (uppercase codes): the engine binds only lowercase, so the camera keys q e r t f keep working while she is possessed (a first version used the lowercase codes and silently disabled them)
 GAMEKEY      | panel | 107   # k: the CRAFT panel
 GAMEKEY      | refuel | 106   # j: put one fuel item into the car
 GAMEKEY      | lever | 104   # h: the lever gym, the next step
 GAMEKEY      | machinenext | 110   # n: choose the next simple machine
-GAMEKEY      | animal | 102   # f: hit the animal next to her, else call one
-GAMEKEY      | inventory | 101   # e: the INVENTORY popup
-GAMEKEY      | survival | 116   # t: survival on or off
-GAMEKEY      | eat | 114   # r: eat the first food in the bag
-GAMEKEY      | sleep | 113   # q: sleep in a bed at night
+GAMEKEY      | animal | 70   # Shift+F: hit the animal next to her, else call one (D233; lowercase f stays the camera reset)
+GAMEKEY      | inventory | 69   # Shift+E: the INVENTORY popup (D234; lowercase e stays the camera turn)
+GAMEKEY      | survival | 84   # Shift+T: survival on or off (D232; lowercase t stays the camera tilt)
+GAMEKEY      | eat | 82   # Shift+R: eat the first food in the bag (D233; lowercase r stays the camera tilt)
+GAMEKEY      | sleep | 81   # Shift+Q: sleep in a bed at night (D233; lowercase q stays the camera turn)

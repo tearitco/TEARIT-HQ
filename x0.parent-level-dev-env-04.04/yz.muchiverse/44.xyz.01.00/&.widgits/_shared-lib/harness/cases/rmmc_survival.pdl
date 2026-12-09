@@ -11,7 +11,7 @@ EXPECT_EXIT | 0 | animal_op-and-the-picker-compile
 COPY | @.apps/rmmc/animals.pdl | h/@.apps/rmmc/animals.pdl
 COPY | @.apps/rmmc/hotbar.pdl | h/@.apps/rmmc/hotbar.pdl
 WRITE | relay_none.txt | 65 1\n
-WRITE | relay_e.txt | 101 10\n
+WRITE | relay_e.txt | 69 10\n
 ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
 ENV | RMMC_ANIMAL_LEDGER | $T/animal_ledger.txt
 ENV | GAME_ARG | 140 100

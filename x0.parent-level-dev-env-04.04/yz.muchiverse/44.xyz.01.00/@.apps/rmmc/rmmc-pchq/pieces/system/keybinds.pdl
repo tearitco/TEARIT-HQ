@@ -17,11 +17,11 @@ GAMEKEY      | release | 27   # Esc: releases the helm when seated (D208; the ed
 GAMEKEY      | refuel | 106   # j: put one fuel item into the nearest car (D202)
 GAMEKEY      | lever | 104   # h: the lever gym, the next valid step (D229)
 GAMEKEY      | machinenext | 110   # n: choose the next machine (D229)
-GAMEKEY      | animal | 102   # f: hit the animal next to her, else call one (D233)
-GAMEKEY      | inventory | 101   # e: the INVENTORY panel, pick an item up and put it in a hotbar slot (D234)
-GAMEKEY      | survival | 116   # t: survival on or off (D232; l is the engine release-possession key)
-GAMEKEY      | eat | 114   # r: eat the first food in the bag (D233)
-GAMEKEY      | sleep | 113   # q: sleep in a bed at night (D233; z is the engine cursor-level key)
+GAMEKEY      | animal | 70   # Shift+F: hit the animal next to her, else call one (D233; lowercase f stays the camera reset)
+GAMEKEY      | inventory | 69   # Shift+E: the INVENTORY popup (D234; lowercase e stays the camera turn)
+GAMEKEY      | survival | 84   # Shift+T: survival on or off (D232; lowercase t stays the camera tilt)
+GAMEKEY      | eat | 82   # Shift+R: eat the first food in the bag (D233; lowercase r stays the camera tilt)
+GAMEKEY      | sleep | 81   # Shift+Q: sleep in a bed at night (D233; lowercase q stays the camera turn)
 GAMEKEY      | slot1 | 49
 GAMEKEY      | slot2 | 50
 GAMEKEY      | slot3 | 51
