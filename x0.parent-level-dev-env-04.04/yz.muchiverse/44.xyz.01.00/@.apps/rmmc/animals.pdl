@@ -15,3 +15,11 @@ START | sheep | 3
 # RULE | start_min | start_max: how far from the player (cells, each axis) an animal may appear, never closer than start_min
 RULE | start_min | 3
 RULE | start_max | 9
+# 2026-12-09: zombies at night and the SPAWNER block (animal_op nightspawn / spawner place|break|tick). GAME CONVENTIONS, Minecraft-like, scaled to manual turns.
+# night_cap: most zombies alive at once from night spawning; night_spawn_pct: chance per nightspawn call (one call per game turn) that one appears
+RULE | night_cap | 3
+RULE | night_spawn_pct | 30
+# spawner_every: turns between spawns of one spawner; spawner_cap: most alive zombies within spawner_radius cells of it; a spawner works at any hour (a dark cage) and is destroyed by mining it
+RULE | spawner_every | 4
+RULE | spawner_cap | 4
+RULE | spawner_radius | 6
