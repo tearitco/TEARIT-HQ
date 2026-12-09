@@ -429,3 +429,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - With a temporary `ui_scale=1.0` override in hq_ui.pdl (ROW_H=30 = worker pitch; backed up and restored after), `nb_gbcr_test.sh` PASSes 12/12 rows at 100% agreement in QuickJS mode. So G2.2's criterion is sound; it is simply scale-environment-bound (auto 79% on this 1920x1080 screen vs 2496x1664 reference). Run gbcr under ui_scale=1.0 (or on the reference screen) when quoting it; do not weaken the +/-2px criterion.
 - All other section-9Y failures are fixed (bar/table/span_select/hover/theme/zoom/find/gutter/grouping/reach). Remaining known suite caveat: live sections must run in default QuickJS mode (chrome mode changes row semantics), and gbcr needs the scale override above.
+
+### Y4. Full-suite state after all triage (2026-12-09)
+
+- Full `nb_all_tests.sh` rerun (QuickJS mode, natural scale): only TWO failing sections - G2.2 gbcr (scale-environment, passes at ui_scale=1.0 reference, see Z3) and G1.4 focus safety (passes standalone; in-suite failure is a timing flake: keystroke raced a republish - text intact, focus check raced). Every other section green, including span click-through after capture-retry hardening (dump retries per candidate window).
+- Ship gate remains: one fully-green suite run (needs gbcr at reference scale + luck on focus timing), CF default-lane decision, QuickJS WPT delta. Presentable for scoped use today (local/trusted pages + opt-in chrome lane), not yet a professional default browser.

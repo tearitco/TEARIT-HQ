@@ -304,6 +304,13 @@ else
             [ "$VW" = "1" ] || continue
             NCAND=$((NCAND + 1))
             PNG="$(mktemp /tmp/nb_click_XXXXXX.png)"
+            # Retry the capture a few times: under full-suite load a dump can
+            # land mid-repaint (no underline band yet) - measured 2026-12-09
+            # failing all 3 outer attempts in-suite while passing standalone.
+            for _try in 1 2 3; do
+              "$DUMPOP" "$W" "$PNG" >/tmp/nb_dumpop_err.txt 2>&1 && python3 "$BANDPY" "$PNG" 2>/dev/null | awk '$2==$1 && ($4-$3)>=15 {found=1} END{exit !found}' && break
+              sleep 2
+            done
             if "$DUMPOP" "$W" "$PNG" >/tmp/nb_dumpop_err.txt 2>&1; then
                 # underline band: exactly 1px tall, >=15px wide
                 UL="$(python3 "$BANDPY" "$PNG" 2>/dev/null | awk '$2==$1 && ($4-$3)>=15 {print $1, $3, $4}' | head -1)"
