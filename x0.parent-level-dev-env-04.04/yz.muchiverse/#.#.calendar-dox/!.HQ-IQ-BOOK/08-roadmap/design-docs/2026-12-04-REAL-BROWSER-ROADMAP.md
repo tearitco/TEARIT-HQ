@@ -398,3 +398,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - After the fix: nb_span_digit + nb_span_drag PASS. Five tests now fail deeper (previously hidden behind the dump failure): table_width (analyzer IndexError on frame.txt), span_select (wrapped band not 2+ lines), hover (no whitening/dispatch), theme (0 DARK lines), bar (fill pixel counts). These track the merged renderer/bar commits - each needs its own triage (test expectation vs renderer regression), NOT done here.
 - Live-mode sections (span grouping, find band) ran against the chrome worker and likely need a QuickJS-mode rerun to separate mode artifacts from regressions. Zoom monotonic + gutter-conditional also failed in the full run; uninvestigated.
 - Net: suite is RED on those sections as of 2026-12-09. Do not quote "ALL TESTS PASS" until triaged. The dump-key fix itself is verified (digit/drag pass, dumps occur).
+
+### Y1. nb_bar triaged: threshold recalibration (2026-12-09)
+
+- Fill logic correct; label ink counts dropped ~3x across all rows with the merged font/scale changes. Enlarged crop of the dump verifies the two-tone split visually (dark on fill left of the edge line, light on track right). Thresholds recalibrated to measured counts with margin (b1 right-side ink asserted as lightR+darkR, per the test's own AA-fringe caveat). nb_bar_test.sh PASS.
+- Remaining Y failures: table_width, span_select, hover, theme (hermetic) + span grouping/find/gutter/zoom (live-mode suspects) - still open.

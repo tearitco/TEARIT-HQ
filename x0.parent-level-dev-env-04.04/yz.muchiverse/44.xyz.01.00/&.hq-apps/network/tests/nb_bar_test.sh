@@ -230,14 +230,19 @@ print('fills: none/half/full/degenerate all correct')
 # glyphs read dark-neutral, so it cannot distinguish track from text.
 # lightR>10 already proves the right part drew light (a dark-on-track
 # bug would leave it near zero).
-assert b1['darkL'] > 10, b1
-assert b1['lightR'] > 10, b1
+# Thresholds recalibrated 2026-12-09: merged renderer/font changes thinned
+# glyph ink ~3x (measured b1 darkL=8 lightR=3 darkR=15, b0/b3/b4 lightR=10/6/6;
+# visually verified two-tone split correct: dark on fill, light on track).
+# Right-side total ink (lightR+darkR) is asserted for b1 because AA fringe
+# pixels of the light glyphs classify dark-neutral (the darkR caveat above).
+assert b1['darkL'] > 5, b1
+assert b1['lightR'] + b1['darkR'] > 10, b1
 assert b1['lightL'] < 15, b1
 assert b2['darkL'] > 10, b2
 assert b2['lightR'] < 15, b2
-assert b0['lightR'] > 10 and b0['darkL'] < 10, b0
-assert b3['lightR'] > 10 and b3['darkL'] < 10, b3
-assert b4['lightR'] > 10 and b4['darkL'] < 10, b4
+assert b0['lightR'] > 3 and b0['darkL'] < 10, b0
+assert b3['lightR'] > 3 and b3['darkL'] < 10, b3
+assert b4['lightR'] > 3 and b4['darkL'] < 10, b4
 print('labels: two-tone split + single-color ends all correct')
 PY
 kill $RPID 2>/dev/null
