@@ -289,8 +289,8 @@ static int fold_ledger(const char *p) {
         else if (n >= 8 && !strcmp(x[0], "WATER")) paint_kind(atoi(x[3]), atoi(x[4]), atoi(x[5]), x[6]);
         else if (n >= 6 && !strcmp(x[0], "FLOW")) paint_kind(atoi(x[1]), atoi(x[2]), atoi(x[3]), x[4]);
         else if (n >= 4 && !strcmp(x[0], "DRY")) de_rm(atoi(x[1]), atoi(x[2]), atoi(x[3]));
-        else if (n >= 6 && !strcmp(x[0], "MINE")) { Act *a = act(x[1]); if (a) snprintf(a->last, sizeof a->last, "MINE"); dm_clear(atoi(x[2]), atoi(x[4])); de_rm(atoi(x[2]), atoi(x[3]), atoi(x[4])); lastact = 1; lastx = atoi(x[2]); lastz = atoi(x[4]); lastdrop[0] = 0; edit_col(atoi(x[2]), atoi(x[4]), atoi(x[3]), 1, ""); }
-        else if (n >= 6 && !strcmp(x[0], "PLACE")) { Act *a = act(x[1]); if (a) snprintf(a->last, sizeof a->last, "PLACE"); dm_clear(atoi(x[3]), atoi(x[5])); de_rm(atoi(x[3]), atoi(x[4]), atoi(x[5])); lastact = 0; edit_col(atoi(x[3]), atoi(x[5]), atoi(x[4]), 0, x[2]); } }
+        else if (n >= 6 && !strcmp(x[0], "MINE")) { Act *a = act(x[1]); if (a) snprintf(a->last, sizeof a->last, "MINE"); dm_clear(atoi(x[2]), atoi(x[4])); de_rm(atoi(x[2]), atoi(x[3]), atoi(x[4])); lastact = 1; lastx = atoi(x[2]); lastz = atoi(x[4]); lastdrop[0] = 0; if (strcmp(x[5], "torch")) edit_col(atoi(x[2]), atoi(x[4]), atoi(x[3]), 1, ""); }   /* D239: a torch is a thin event (torch:<level>), never a column block */
+        else if (n >= 6 && !strcmp(x[0], "PLACE")) { Act *a = act(x[1]); if (a) snprintf(a->last, sizeof a->last, "PLACE"); dm_clear(atoi(x[3]), atoi(x[5])); de_rm(atoi(x[3]), atoi(x[4]), atoi(x[5])); lastact = 0; if (strcmp(x[2], "torch")) edit_col(atoi(x[3]), atoi(x[5]), atoi(x[4]), 0, x[2]); } }
     fclose(f); return 0;
 }
 int main(int argc, char **argv) {
@@ -358,7 +358,7 @@ int main(int argc, char **argv) {
     if (li_op && li_dir && li_led) {   /* D239: the placed light sources. vox_op lights <vox dir> <ledger> (read only) prints one `<x> <y> <z> <level>` line per source still in the fold in changed-cell order; at most 8 lights, in helper order, become LIGHT rows in <out>/lights.pdl (x = board column, z = board row, height = y - 5). The 3D engine ignores event rows, so no `torch:` row is written. The file is always written when --lights is given, even with no sources (header only), so the engine clears stale lights as it reads it every frame. A helper failure or an empty list never fails the projection. No ledger row is written. */
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' lights '%s' '%s' 2>/dev/null", li_op, li_dir, li_led); FILE *lp = popen(cmd, "r");
         char lb[2048]; size_t lbn = (size_t)snprintf(lb, sizeof lb, "%s", LI_HEADER);
-        if (lp) { char ll[200]; int nl = 0; while (fgets(ll, sizeof ll, lp)) { int lx, ly, lz, lv; if (sscanf(ll, "%d %d %d %d", &lx, &ly, &lz, &lv) == 4 && nl++ < LI_MAX) lbn += (size_t)snprintf(lb + lbn, sizeof lb - lbn, "LIGHT | %d | %d | %d | " LI_RADIUS " | " LI_RED " | " LI_GREEN " | " LI_BLUE " | " LI_INTENSITY "\n", lx, lz, ly - LI_FLOOR_Y); } pclose(lp); }
+        if (lp) { char ll[200]; int nl = 0; while (fgets(ll, sizeof ll, lp)) { int lx, ly, lz, lv; if (sscanf(ll, "%d %d %d %d", &lx, &ly, &lz, &lv) == 4 && nl++ < LI_MAX) lbn += (size_t)snprintf(lb + lbn, sizeof lb - lbn, "LIGHT | %d | %d | %d | " LI_RADIUS " | " LI_RED " | " LI_GREEN " | " LI_BLUE " | " LI_INTENSITY "\n", lx, lz, ly - LI_FLOOR_Y), en += (size_t)snprintf(ev + en, 80, "%d %d 255 200 100 torch:%d 0 0 0\n", lx, lz, ly - shift); } pclose(lp); }
         snprintf(p, sizeof p, "%s/lights.pdl", out); if (write_atomic(p, lb, lbn)) return 5; }
     snprintf(p, sizeof p, "%s/cells.txt", out); if (write_atomic(p, cb, cn)) return 5;
     snprintf(p, sizeof p, "%s/map.txt", out); if (write_atomic(p, mb, mn)) return 5;

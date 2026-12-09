@@ -5001,6 +5001,10 @@ static int render_one_frame(void) {
                         ARB(0.16f, yb, 0.58f, 0.30f, yb + 0.36f, 0.72f, 78, 66, 60); ARB(0.70f, yb, 0.58f, 0.84f, yb + 0.36f, 0.72f, 78, 66, 60);   /* the front legs */
                     }
                     #undef ARB
+                } else if (!strncmp(g_mk.ev[i].name, "torch:", 6)) {      /* A TORCH (rmmc D239, owner 2026-12-09: "it will not be a box, thin like 2x2x8 in an 8x8x8 voxel box"): torch:<level> = a thin stick 2/8 x 6/8 x 2/8 standing in the middle of the cell at that level of the column (level 0 = the floor block, the same level rule as fire:) and a 2/8 cube flame on top, SELF-LIT (glows at night, like Minecraft's torch). TWO boxes of the 128 in the GPU scene. A real cutout texture needs shader alpha (not built); the silhouette here is the stick and the flame. The warm light itself is the desk's lights.pdl, written by rmmc_project_op --lights. */
+                    int tlv = atoi(g_mk.ev[i].name + 6); float tbx = (float)g_mk.ev[i].x + 0.5f, tbz = (float)g_mk.ev[i].y + 0.5f, tyb = (float)tlv;
+                    ADDBOX(tbx - 0.125f, tyb, tbz - 0.125f, tbx + 0.125f, tyb + 0.75f, tbz + 0.125f, 122, 84, 42, 0);              /* the stick */
+                    ADDBOX(tbx - 0.125f, tyb + 0.75f, tbz - 0.125f, tbx + 0.125f, tyb + 1.0f, tbz + 0.125f, 255, 196, 72, 1);      /* the flame, self-lit */
                 } else if (!strncmp(g_mk.ev[i].name, "tree:", 5)) {      /* A TREE (rmmc): tree:<trunk>:<crown_r>:<crown_h>. A trunk box (wood brown) stands on the column top and a crown box in the event colour FLOATS on it: the crown spans crown_h blocks and
                      * its lowest block is crown_h - 1 under the trunk top, so the trunk shows below the leaves (the old column tree had leaves from the ground up and the trunk poking out of the top). Radius 2 or more gets a one block cap. The numbers are TREE rows of biomes.pdl. */
                     int tk = 5, cr = 1, ch = 3; sscanf(g_mk.ev[i].name + 5, "%d:%d:%d", &tk, &cr, &ch); if (tk < 1) tk = 1; if (tk > 16) tk = 16; if (cr < 0) cr = 0; if (cr > 4) cr = 4; if (ch < 1) ch = 1; if (ch > 8) ch = 8;
