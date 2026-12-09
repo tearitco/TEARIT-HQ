@@ -169,7 +169,11 @@ Opened proof: `/tmp/doom-photo/hangar-arm-spawn.png`. HUD `pos 9,66,1`, Player O
 
 ### The level is not finished
 
-A restart put the player at 9,66, hp 100, both imps idle. The key and the red door were taken again, and the walk reached 15,64. imp1 then stood on 15,65. Stepping onto that cell is refused. Shooting while an imp is adjacent lets the imp hit on the same page (25 hp a time). The player died at 14,64, hp 0. A later `hangar restart` put the player back at 9,66, hp 100, ammo 50, facing south, both imps idle (11,70 and 13,62). The exit is still not stepped. The next attempt has to shoot an imp from two or more cells away, then step.
+A restart put the player at 9,66, hp 100, both imps idle. The key and the red door were taken again, and the walk reached 15,64. imp1 then stood on 15,65. Stepping onto that cell is refused. Shooting while an imp is adjacent lets the imp hit on the same page (25 hp a time). The player died at 14,64, hp 0. A later `hangar restart` put the player back at 9,66, hp 100, ammo 50, facing south, both imps idle (11,70 and 13,62).
+
+That attempt finished the hangar. North to 9,64 took the red key. `use` at 10,64 facing east opened `red1`. Both imps were then killed with `hangar shoot` (imp2 north on column 12, four shots, then imp1 south, three shots). A killing shot does not let that imp hit on the same page. The player stepped east to 15,64 and south onto 15,66. The op printed `status=complete`, then the projection was `desk=e1m2_annex`, `pos` 2,7, hp 5, ammo 43, facing east. Annex monsters are idle: imp1 at 10,3 and bolt at 13,13. Do not take another step at 5 hp. One hit ends it.
+
+`/tmp/doom-photo/hangar-exit.png` shows HUD `pos 2,7,1`, Player ON, the arm and pistol, pitch -25. The page tab still says E1M1 Hangar and the debug line still says `doom:e1m1_hangar`. The ledger changed desks. The window title did not.
 2. Keep using the existing pages until the red key, the red door, and cell 15,66. Do not send `j` north again into the imp.
 3. The exit's existing `next` must change this window's page to `e1m2_annex` and the HUD to 2,7. Photograph that frame.
 4. One step on the annex, photographed. Then re-run `doom_hangar_level2` in a scratch house so the ledger half is fresh.
