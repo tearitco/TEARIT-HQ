@@ -20,12 +20,14 @@ ENV | GAME_ARG | spawn chicken
 RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
 EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | the-chicken-is-called
 EXPECT_HAS | animal_ledger.txt | spawn \p chicken1 \p chicken \p 141 \p 100 | HAND-one-cell-east-of-Asa
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 141 100 245 245 237 animal:chicken:4:0:0 | the-projection-draws-the-live-chicken-(4-hp)-where-it-stands
 ENV | GAME_ARG | hit
 RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
 EXPECT_HAS | animal_ledger.txt | ANIMAL \p 2 \p hit \p chicken1 \p 140 \p 100 \p 2 | HAND-first-hit-is-row-2-damage-2-(hp-4-to-2)
 RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
 EXPECT_HAS | animal_ledger.txt | ANIMAL \p 3 \p hit \p chicken1 | HAND-the-second-hit-is-row-3-(hp-2-to-0-dead)
 EXPECT_HAS | led.txt | GIVE \p asa \p chicken \p 1 | the-bag-gain-is-a-GIVE-row-in-the-game-ledger-(and-only-after-the-kill)
+EXPECT_LACKS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | animal:chicken | NEGATIVE-the-dead-chicken-is-gone-from-the-picture
 ENV | GAME_ARG | hit
 RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
 EXPECT_HAS | h/@.apps/rmmc/play/result.txt | no animal within one cell | NEGATIVE-the-dead-chicken-is-not-hit-again

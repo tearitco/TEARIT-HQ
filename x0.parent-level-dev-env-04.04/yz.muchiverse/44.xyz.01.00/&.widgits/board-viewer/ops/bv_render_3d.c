@@ -4791,7 +4791,7 @@ static int render_one_frame(void) {
             int used_model[96];
             char used_key[96][64];
             int used_n = 0;
-            { int w = 0; for (int i = 0; i < g_mk.ev_n; i++) if (!strncmp(g_mk.ev[i].name, "machine:", 8)) { if (i != w) { __typeof__(g_mk.ev[0]) t = g_mk.ev[i]; for (int j = i; j > w; j--) g_mk.ev[j] = g_mk.ev[j - 1]; g_mk.ev[w] = t; } w++; } }   /* D229: a MACHINE event is drawn FIRST (stable partition): the island is at the 128-box cap and the later events (trees, cracks) are the ones to drop, never the machine the player is looking at */
+            { int w = 0; for (int i = 0; i < g_mk.ev_n; i++) if (!strncmp(g_mk.ev[i].name, "machine:", 8) || !strncmp(g_mk.ev[i].name, "animal:", 7)) { if (i != w) { __typeof__(g_mk.ev[0]) t = g_mk.ev[i]; for (int j = i; j > w; j--) g_mk.ev[j] = g_mk.ev[j - 1]; g_mk.ev[w] = t; } w++; } }   /* D229: a MACHINE event is drawn FIRST (stable partition): the island is at the 128-box cap and the later events (trees, cracks) are the ones to drop, never the machine the player is looking at */
             for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1;
                 int hm = -1;
                 char key[64];
@@ -4981,6 +4981,21 @@ static int render_one_frame(void) {
                         float ys = yb - (pc ? 0.6f : 0.0f);   /* pc = 1: the screw has been driven in (sunk 0.6 of a cell) */
                         ADDBOX(mx + 0.25f, ys, mz + 0.25f, mx + 0.75f, ys + (float)pa * 4.0f * 0.3f * (float)(pb < 1 ? 1 : pb) + 0.6f, mz + 0.75f, 90, 90, 95, 0);   /* the shaft */
                         int n = pa * 4; if (n > 16) n = 16; for (int a = 0; a < n; a++) { float an = (float)a * 1.5707963f, hh = (float)a * 0.3f * (float)(pb < 1 ? 1 : pb); ADDBOX(mx + 0.5f + 0.6f * cosf(an) - 0.38f, ys + hh, mz + 0.5f + 0.6f * sinf(an) - 0.38f, mx + 0.5f + 0.6f * cosf(an) + 0.38f, ys + hh + 0.4f, mz + 0.5f + 0.6f * sinf(an) + 0.38f, mr, mg, mb, 0); }
+                    }
+                } else if (!strncmp(g_mk.ev[i].name, "animal:", 7)) {      /* PASSIVE ANIMALS (D233, 2026-12-08): animal:<chicken|sheep>:<hp>:0:0, a PICTURE of one animal from 6 to 8 boxes standing on its column, facing +z; the cell is DERIVED by animal_op (the wander), nothing here moves it. A dead animal is simply not in the events. Drawn first with the machines (the island is at the 128-box cap). */
+                    char ak[24] = ""; int ahp = 0; sscanf(g_mk.ev[i].name + 7, "%23[a-z]:%d", ak, &ahp); (void)ahp;
+                    float ax = (float)g_mk.ev[i].x, az = (float)g_mk.ev[i].y, yb = 1.0f + lift; unsigned char ar = (unsigned char)g_mk.ev[i].r, ag = (unsigned char)g_mk.ev[i].g, ab = (unsigned char)g_mk.ev[i].b;
+                    if (!strcmp(ak, "chicken")) {
+                        ADDBOX(ax + 0.28f, yb + 0.20f, az + 0.28f, ax + 0.72f, yb + 0.52f, az + 0.70f, ar, ag, ab, 0);                  /* the body */
+                        ADDBOX(ax + 0.38f, yb + 0.44f, az + 0.62f, ax + 0.62f, yb + 0.76f, az + 0.82f, ar, ag, ab, 0);                  /* the head */
+                        ADDBOX(ax + 0.46f, yb + 0.76f, az + 0.66f, ax + 0.54f, yb + 0.86f, az + 0.78f, 205, 45, 45, 0);                  /* the comb */
+                        ADDBOX(ax + 0.44f, yb + 0.52f, az + 0.82f, ax + 0.56f, yb + 0.60f, az + 0.92f, 235, 190, 60, 0);                 /* the beak */
+                        ADDBOX(ax + 0.34f, yb, az + 0.42f, ax + 0.42f, yb + 0.20f, az + 0.50f, 235, 190, 60, 0); ADDBOX(ax + 0.58f, yb, az + 0.42f, ax + 0.66f, yb + 0.20f, az + 0.50f, 235, 190, 60, 0);   /* the legs */
+                    } else if (!strcmp(ak, "sheep")) {
+                        ADDBOX(ax + 0.12f, yb + 0.36f, az + 0.12f, ax + 0.88f, yb + 0.86f, az + 0.78f, ar, ag, ab, 0);                  /* the woolly body */
+                        ADDBOX(ax + 0.30f, yb + 0.52f, az + 0.76f, ax + 0.70f, yb + 0.92f, az + 0.98f, 78, 66, 60, 0);                  /* the dark head */
+                        ADDBOX(ax + 0.16f, yb, az + 0.16f, ax + 0.30f, yb + 0.36f, az + 0.30f, 78, 66, 60, 0); ADDBOX(ax + 0.70f, yb, az + 0.16f, ax + 0.84f, yb + 0.36f, az + 0.30f, 78, 66, 60, 0);   /* the back legs */
+                        ADDBOX(ax + 0.16f, yb, az + 0.58f, ax + 0.30f, yb + 0.36f, az + 0.72f, 78, 66, 60, 0); ADDBOX(ax + 0.70f, yb, az + 0.58f, ax + 0.84f, yb + 0.36f, az + 0.72f, 78, 66, 60, 0);   /* the front legs */
                     }
                 } else if (!strncmp(g_mk.ev[i].name, "tree:", 5)) {      /* A TREE (rmmc): tree:<trunk>:<crown_r>:<crown_h>. A trunk box (wood brown) stands on the column top and a crown box in the event colour FLOATS on it: the crown spans crown_h blocks and
                      * its lowest block is crown_h - 1 under the trunk top, so the trunk shows below the leaves (the old column tree had leaves from the ground up and the trunk poking out of the top). Radius 2 or more gets a one block cap. The numbers are TREE rows of biomes.pdl. */

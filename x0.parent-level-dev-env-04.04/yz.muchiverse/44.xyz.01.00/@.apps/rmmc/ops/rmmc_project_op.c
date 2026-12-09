@@ -288,8 +288,8 @@ static int fold_ledger(const char *p) {
     fclose(f); return 0;
 }
 int main(int argc, char **argv) {
-    int idle = 0, nomarker = 0, np = 0, ncloud = 0, skyl = 0; const char *pa[8], *cl_op = NULL, *cl_dir = NULL, *gy_op = NULL, *gy_rules = NULL, *gy_led = NULL;
-    for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--idle")) idle = 1; else if (!strcmp(argv[i], "--no-marker")) nomarker = 1; else if (!strcmp(argv[i], "--gym") && i + 3 < argc) { gy_op = argv[i + 1]; gy_rules = argv[i + 2]; gy_led = argv[i + 3]; i += 3; } else if (!strcmp(argv[i], "--sky-layers") && i + 2 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; skyl = 1; i += 2; } else if (!strcmp(argv[i], "--clouds") && i + 3 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; ncloud = atoi(argv[i + 3]); i += 3; } else if (np < 8) pa[np++] = argv[i]; }
+    int idle = 0, nomarker = 0, np = 0, ncloud = 0, skyl = 0; const char *pa[8], *cl_op = NULL, *cl_dir = NULL, *gy_op = NULL, *gy_rules = NULL, *gy_led = NULL, *an_op = NULL, *an_pdl = NULL, *an_led = NULL;
+    for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--idle")) idle = 1; else if (!strcmp(argv[i], "--no-marker")) nomarker = 1; else if (!strcmp(argv[i], "--animals") && i + 3 < argc) { an_op = argv[i + 1]; an_pdl = argv[i + 2]; an_led = argv[i + 3]; i += 3; } else if (!strcmp(argv[i], "--gym") && i + 3 < argc) { gy_op = argv[i + 1]; gy_rules = argv[i + 2]; gy_led = argv[i + 3]; i += 3; } else if (!strcmp(argv[i], "--sky-layers") && i + 2 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; skyl = 1; i += 2; } else if (!strcmp(argv[i], "--clouds") && i + 3 < argc) { cl_op = argv[i + 1]; cl_dir = argv[i + 2]; ncloud = atoi(argv[i + 3]); i += 3; } else if (np < 8) pa[np++] = argv[i]; }
     if (np != 6 || strcmp(pa[0], "project")) { fprintf(stderr, "usage: rmmc_project_op project <seed_dir> <out_dir> <ledger> <pose.pdl> <terrain.heightmap> [--idle] [--no-marker]\n"); return 2; }
     const char *seed = pa[1], *out = pa[2]; int r;
     if ((r = load_pose(pa[4]))) { fprintf(stderr, "bad pose file\n"); return r; } if ((r = load_heightmap_shift(pa[5]))) { fprintf(stderr, "bad heightmap (no META shift)\n"); return r; }
@@ -309,7 +309,7 @@ int main(int argc, char **argv) {
     size_t cap = (size_t)W * Hh * 20 + cells_head_len + 64; char *cb = malloc(cap), *mb = malloc((size_t)(W + 1) * Hh + 1); if (!cb || !mb) return 5; size_t cn = 0, mn = 0;
     memcpy(cb, cells_head, cells_head_len); cn = cells_head_len;
     for (int z = 0; z < Hh; z++) { for (int xx = 0; xx < W; xx++) { if (xx) cb[cn++] = ' '; size_t k = strlen(tok[z][xx]); memcpy(cb + cn, tok[z][xx], k); cn += k; mb[mn++] = glyph[z][xx]; } cb[cn++] = '\n'; mb[mn++] = '\n'; }
-    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 100 * (size_t)(ncloud > 0 ? ncloud : 0) + 800 + 64); size_t en = 0; int projected = 0, lastpat = -1;
+    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 100 * (size_t)(ncloud > 0 ? ncloud : 0) + 800 + 64 + 64 * 140);   /* + room for 64 animal rows (animal_op keeps at most 64) */ size_t en = 0; int projected = 0, lastpat = -1;
     for (char *s = seed_events; *s; ) { char *e = strchr(s, '\n'); size_t len = e ? (size_t)(e - s) : strlen(s); char ln[512]; if (len >= sizeof ln) len = sizeof ln - 1; memcpy(ln, s, len); ln[len] = 0; s += len + (e ? 1 : 0); if (!ln[0]) continue;
         int ex, ey, cr, cg, cb2, fl, dir, pat; char nm[NM] = "";
         if (sscanf(ln, "%d %d %d %d %d %31s %d %d %d", &ex, &ey, &cr, &cg, &cb2, nm, &fl, &dir, &pat) == 9 && !strncmp(nm, "rig:", 4)) {
@@ -336,6 +336,10 @@ int main(int argc, char **argv) {
     if (gy_op && gy_rules && gy_led) {   /* D229: the gym machine. gym_op scene (read only) prints the events rows of the lever built in the gym ledger; only the machine: row is taken here (the actor is the ordinary Asa row, who must WALK onto the plate: board checks it). No ledger row is written. */
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' '%s' '%s' scene 2>/dev/null", gy_op, gy_rules, gy_led); FILE *gp = popen(cmd, "r");
         if (gp) { char gl[200]; while (fgets(gl, sizeof gl, gp)) if (strstr(gl, " machine:")) { size_t gn = strlen(gl); if (gn < 190) en += (size_t)snprintf(ev + en, 200, "%s", gl); } pclose(gp); } }
+    if (an_op && an_pdl && an_led) {   /* D233: the passive animals. animal_op state <turn> (read only) lists each animal with its DERIVED cell; the turn is the game ledger's (vox_op status). Only ALIVE animals become an `animal:<kind>:<hp>:0:0` event row; the engine draws the boxes. No ledger row is written. */
+        int turn = 0; if (cl_op && cl_dir) { char tc[3000]; snprintf(tc, sizeof tc, "'%s' status '%s' '%s' 2>/dev/null", cl_op, cl_dir, pa[3]); FILE *tp = popen(tc, "r"); if (tp) { char tl[200]; if (fgets(tl, sizeof tl, tp)) { char *q = strstr(tl, "turn="); if (q) turn = atoi(q + 5); } pclose(tp); } }
+        char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' '%s' '%s' state %d 2>/dev/null", an_op, an_pdl, an_led, turn); FILE *ap = popen(cmd, "r");
+        if (ap) { char al[200]; int nan = 0; while (fgets(al, sizeof al, ap)) { char id[32], kd[24]; int ax, az, hp; if (sscanf(al, "%31s %23s %d %d alive=1 hp=%d", id, kd, &ax, &az, &hp) == 5 && nan++ < 64) { int ccol = !strcmp(kd, "chicken") ? 245 : 232; en += (size_t)snprintf(ev + en, 140, "%d %d %d %d %d animal:%s:%d:0:0 0 0 0\n", ax, az, ccol, ccol, ccol - 8, kd, hp); } } pclose(ap); } }
     snprintf(p, sizeof p, "%s/cells.txt", out); if (write_atomic(p, cb, cn)) return 5;
     snprintf(p, sizeof p, "%s/map.txt", out); if (write_atomic(p, mb, mn)) return 5;
     snprintf(p, sizeof p, "%s/events.txt", out); if (write_atomic(p, ev, en)) return 5;
