@@ -19,3 +19,6 @@ ALIAS|wood_side|wood_side
 # D238 (2026-12-09): the wool and bed blocks had NO tile (their TILE rows were added to biomes.pdl but the seed atlas was never repainted, so a placed bed had no texture slot). Free slots 25 and 26 + the real 16x16 Mineclonia wool textures (MIT assets of this repo, converted once with ffmpeg: scale=16:16 neighbor, rgba rawvideo).
 TILE|wool|25|file:tex_wool.rgba
 TILE|bed|26|file:tex_bed.rgba
+# D239 (2026-12-09): coal ore (inside the stone mountains, ore.gen.pdl from rmmc_ore_op) and the torch have their own tiles: free slots 27 and 28, real Mineclonia textures converted once (ffmpeg scale 16x16 neighbour rgba rawvideo). The torch is drawn as a full cube with its texture until the engine has a thin-block shape.
+TILE|coal_ore|27|file:tex_coal_ore.rgba
+TILE|torch|28|file:tex_torch.rgba

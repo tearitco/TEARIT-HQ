@@ -203,9 +203,9 @@ static int bt_slot(const char *kind) { for (int i = 0; i < nbt; i++) if (!strcmp
 static int apply_building(const char *vdir, const char *seed) {
     char p[1300], l[512], *x[10]; FILE *f; snprintf(p, sizeof p, "%s/building.gen.pdl", vdir); int have_bg = (f = fopen(p, "r")) != NULL;   /* D205: no building.gen.pdl no longer returns early: the car tiles (vehicle_tiles.pdl) still load, so a map with cars and no building draws the car in its own tiles, not planks */
     static struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } B[MAXBB]; int nb = 0;
-    int have_tr = 0;   /* D238: trees.gen.pdl from the same folder: extra BUILD boxes appended after the building boxes; either file activates the layer */
-    for (int bi = 0; bi < 2; bi++) {
-        if (bi) { snprintf(p, sizeof p, "%s/trees.gen.pdl", vdir); f = fopen(p, "r"); have_tr = f != NULL; }
+    int have_tr = 0;   /* D238: trees.gen.pdl from the same folder: extra BUILD boxes appended after the building boxes; D239: ore.gen.pdl after the trees; either file activates the layer */
+    for (int bi = 0; bi < 3; bi++) {
+        if (bi) { snprintf(p, sizeof p, "%s/%s", vdir, bi == 1 ? "trees.gen.pdl" : "ore.gen.pdl"); f = fopen(p, "r"); have_tr |= (f != NULL); }
         if (f) while (fgets(l, sizeof l, f)) { int n = split(l, x, 10);
             if (n == 5 && !strcmp(x[0], "SHAPE") && nshp < 512) { SHP[nshp][0] = atoi(x[1]); SHP[nshp][1] = atoi(x[2]); SHP[nshp][2] = atoi(x[3]); SHP[nshp++][3] = atoi(x[4]); }
             if (n == 4 && !strcmp(x[0], "DOOR") && ndc < 64) { DC[ndc][0] = atoi(x[1]); DC[ndc][1] = atoi(x[2]); DC[ndc][2] = atoi(x[3]); DCO[ndc++] = 0; }
