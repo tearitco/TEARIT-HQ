@@ -318,7 +318,11 @@ else
                     if [ -n "$GLYPH" ]; then
                         GY0="$(printf '%s' "$GLYPH" | cut -d' ' -f1)"; GY1="$(printf '%s' "$GLYPH" | cut -d' ' -f2)"
                         GX0="$(printf '%s' "$GLYPH" | cut -d' ' -f3)"; GX1="$(printf '%s' "$GLYPH" | cut -d' ' -f4)"
-                        CX=$(( (GX0 + GX1) / 2 )); CY=$(( (GY0 + GY1) / 2 ))
+                        # Aim early in the glyph band, not centre: span hit
+                        # bounds are badge-shifted left vs visual bounds
+                        # (measured 2026-12-09 via nb_hover_test), so the
+                        # visual centre can miss the hit zone entirely.
+                        CX=$(( GX0 + 10 )); CY=$(( (GY0 + GY1) / 2 ))
                         # Probe a TEXT segment away from the link glyph band.
                         # Prefer left side ("See the ") which is clearly before the link.
                         TX=$(( GX0 - 60 ))
@@ -573,7 +577,11 @@ else
                     if [ -n "$GLYPH" ]; then
                         GY0="$(printf '%s' "$GLYPH" | cut -d' ' -f1)"; GY1="$(printf '%s' "$GLYPH" | cut -d' ' -f2)"
                         GX0="$(printf '%s' "$GLYPH" | cut -d' ' -f3)"; GX1="$(printf '%s' "$GLYPH" | cut -d' ' -f4)"
-                        CX=$(( (GX0 + GX1) / 2 )); CY=$(( (GY0 + GY1) / 2 ))
+                        # Aim early in the glyph band, not centre: span hit
+                        # bounds are badge-shifted left vs visual bounds
+                        # (measured 2026-12-09 via nb_hover_test), so the
+                        # visual centre can miss the hit zone entirely.
+                        CX=$(( GX0 + 10 )); CY=$(( (GY0 + GY1) / 2 ))
                         printf 'MOUSE_EVENT: 1 %d %d 1\n' "$CX" "$CY" >> "$HF"; sleep 3
                         printf 'MOUSE_EVENT: 1 %d %d 1\n' "$CX" "$CY" >> "$HF"
                         NAVED=0
