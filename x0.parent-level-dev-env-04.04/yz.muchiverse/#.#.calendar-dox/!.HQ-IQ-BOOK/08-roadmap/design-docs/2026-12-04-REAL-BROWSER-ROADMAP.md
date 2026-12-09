@@ -258,3 +258,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Shots now go to `nb_tabs/<current>/nb_chrome_shot.png` (`nb_shot_path()` via `tab_paths(g_tab_current)`) instead of the shared `/tmp/nb_chrome_shot.png`, which collided across browser-owned tabs. Hi-res detection in `fetch_to_sprite` still matches by filename.
 - Live proof: YouTube tab wrote `nb_tabs/3/nb_chrome_shot.png`; a new tab + example.com wrote its own `nb_tabs/4/nb_chrome_shot.png` (different size/time); `/tmp/nb_chrome_shot.png` untouched since before the change. NB window frame `/tmp/opencode/nbvid/nb_window_youtube_pertab.png` shows tab 4's own Example Domain hero. `nb_img_local_test.sh` PASS.
 - Next candidates: pal harness case for the SHOT framed protocol; `yt_search` manager hook (Claude B1 follow-up: show search results in NB); periodic refresh only for the active tab.
+
+### J. SHOT protocol harness case (2026-12-09)
+
+- `nb_probe --shot <png>`: after EVAL, sends the framed `SHOT` command and verifies the output file (size + PNG magic), reporting `=>SHOT_OK bytes=N` / `=>SHOT_FAIL` in the console capture and `shot_status`/`shot_bytes` in its JSON. Exit nonzero when the shot fails.
+- Pal case `nb_shot` (cases/nb_shot.pdl + nb_shot.pal), opt-in via `NEEDENV NB_CHROME_OK` (without it: SKIP, verified). With it: local file page through the chrome launcher, 4 checks. **VERDICT PASS 4/4.**
+- Negative control: same probe command against the QuickJS worker exits 1, `SHOT_FAIL`, no file (QuickJS answers STATUS ok to anything but writes nothing) - the checks can fail.
+- Next candidates: `yt_search` manager hook (Claude B1 follow-up); periodic refresh only for the active tab; run nb_shot in the all-tests gate when NB_CHROME_OK is set.
