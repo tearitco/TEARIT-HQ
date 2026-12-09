@@ -1,0 +1,46 @@
+# rmmc_torch (2026-12-09, D239): proves coal ore, sticks and torches are DATA only (no C change) by driving them through the real vox_op verbs: mine coal_ore with a pick, craft stick and torch by hand, place a torch that lights. HAND numbers: pick power 3 on coal_ore hardness 6 gives damaged stage=1 progress=3/6 then broken stage=3 progress=6/6 and coal=1; the cell becomes air; 2 planks give 4 sticks and no planks left; 1 coal + 1 stick give 4 torches with stick=3 and no coal= line; torch light is 14 in blocks.pdl and the placed cell reads torch; a second torch craft with no coal is refused; a bare hand on hardness 6 only does progress=1/6 per swing.
+RESULTS | ../results/rmmc_torch.txt
+
+CASE | light-the-first-night
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 141 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | pick | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | coal_ore | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | coal_ore | 141 | 6 | 99
+EXPECT_OUT_IS | placed | 1-the-ore-block-was-placed-next-to-the-spawn
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 141 | 6 | 99
+EXPECT_OUT_IS | coal_ore | HAND-2-the-cell-is-coal_ore
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | pick | 141 | 6 | 99
+EXPECT_OUT_IS | damaged stage=1 progress=3/6 | HAND-3-pick-power-3-on-hardness-6
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | pick | 141 | 6 | 99
+EXPECT_OUT_IS | broken stage=3 progress=6/6 | HAND-4-the-second-pick-swing-breaks-the-ore
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | coal=1 | HAND-5-the-ore-dropped-one-coal
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 141 | 6 | 99
+EXPECT_OUT_IS | air | HAND-6-the-ore-cell-is-air-after-the-break
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks | 2 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | stick
+EXPECT_OUT_IS | crafted=stick n=4 | HAND-7-2-planks-by-hand-make-4-sticks
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | stick=4 | HAND-8-four-sticks-in-the-bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch
+EXPECT_OUT_IS | crafted=torch n=4 | HAND-9-1-coal-plus-1-stick-make-4-torches
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | torch=4 | HAND-10-four-torches-in-the-bag
+EXPECT_OUT | stick=3 | HAND-11-one-stick-was-spent-so-three-remain
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch
+EXPECT_EXIT | 16 | NEGATIVE-12-no-coal-left-so-the-second-torch-craft-is-refused
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch | 142 | 6 | 99
+EXPECT_OUT_IS | placed | 13-the-torch-was-placed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 142 | 6 | 99
+EXPECT_OUT_IS | torch | HAND-14-the-placed-cell-reads-torch-light-14
+
+CASE | a-hand-only-mine-is-slow
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 141 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | coal_ore | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | coal_ore | 141 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | hand | 141 | 6 | 99
+EXPECT_OUT_IS | damaged stage=0 progress=1/6 | HAND-hand-power-1-on-hardness-6-is-one-sixth-per-swing
