@@ -41,5 +41,7 @@ VIDEO | v_s0_survive | s0_survive | tutorials/s0_survive.lines.pdl | random | 15
 VIDEO | v_s1_light   | s1_light   | tutorials/s1_light.lines.pdl   | random | 100 | XO
 VIDEO | v_s2_night   | s2_night   | tutorials/s2_night.lines.pdl   | random | 100 | XO
 VIDEO | v_d1_goalposts | d1_goalposts | tutorials/d1_goalposts.lines.pdl | random | 300 | XO
+VIDEO | v_d2_pipelines | d2_pipelines | tutorials/d2_pipelines.lines.pdl | random | 300 | XO
 SERIES | survive | Survive on the island | s0_survive,s1_light,s2_night
 TUTORIAL | d1_goalposts | office | 18 Where we stand: goalposts (deck) | tutorials/d1_goalposts.pdl
+TUTORIAL | d2_pipelines | office | 19 How we prove work: pipelines and own copies (deck) | tutorials/d2_pipelines.pdl
