@@ -149,7 +149,11 @@ Shown on 2026-12-09: `move N` from 9,67 reached 9,66. The first key `8`, before 
 
 ### The film recipe
 
-The string of steps is a lesson, not a hand-built ffmpeg command. `@.apps/doom/tutorials.pdl` has one VIDEO, `v_hangar_walk`, six STEPs, and a lines file. Harness `doom_lesson` checks it: 3/3, `ok videos=1 series=1 steps=6`. `tutorial_film_op frames` wrote six frames in `/tmp/doom-film-frames`. Steps 1, 3 and 5 used the opened window photos. Steps 2, 4 and 6 are slides. `tutorial_film_op make` then ran on `debil@10.0.0.16` with those shots. The film is `XO/32.Dec/dec-9/grok-d9/0.doom-walk-the-hangar.mp4`, 40.045 seconds, six clips. ffprobe read that duration on the delivered file. Do not hand-roll a second film.
+The string of steps is a lesson, not a hand-built ffmpeg command. `@.apps/doom/tutorials.pdl` has one VIDEO, `v_hangar_walk`, six STEPs, and a lines file. Harness `doom_lesson` checks it: `ok videos=1 series=1 steps=6`.
+
+The first film, `0.doom-walk-the-hangar.mp4` (40.045 s), stops on a refused south step and says the level is not finished. It does not reach the annex.
+
+The lesson was rewritten after the exit was stepped. The same six steps now run from cell 9,66 to the annex start at 2,7. `tutorial_video_op check doom` printed `ok videos=1 series=1 steps=6`. `tutorial_film_op make` on `debil@10.0.0.16` wrote `XO/32.Dec/dec-9/grok-d9/0.doom-hangar-to-the-annex.mp4`. ffprobe read 36.357 seconds. Steps 1 and 6 are the opened photos (`hangar-arm-spawn.png`, `hangar-exit.png`). Steps 2 through 5 are slides, because the key, the door, the shots, and cell 15,66 were not photographed on the winning run. Do not hand-roll ffmpeg. Do not overwrite the older film.
 
 ### The picture must show the corridor, not a flat wall (2026-12-09)
 

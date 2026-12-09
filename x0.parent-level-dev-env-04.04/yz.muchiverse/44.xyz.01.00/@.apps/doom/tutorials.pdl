@@ -1,4 +1,4 @@
 # Doom hangar lessons. The film is made by tutorial_film_op from these rows. out is `-` until a real film is delivered.
-TUTORIAL | hangar_walk | doom | 1 Walk the hangar | tutorials/hangar_walk.pdl
+TUTORIAL | hangar_walk | doom | 1 Hangar to the annex | tutorials/hangar_walk.pdl
 VIDEO | v_hangar_walk | hangar_walk | tutorials/hangar_walk.lines.pdl | random | 90 | -
-SERIES | hangar | The hangar walk | hangar_walk
+SERIES | hangar | Hangar to the annex | hangar_walk

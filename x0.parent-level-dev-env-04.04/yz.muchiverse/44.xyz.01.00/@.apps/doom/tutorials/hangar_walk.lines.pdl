@@ -1,7 +1,7 @@
-# One LINE per STEP. English is the voice. Japanese is the subtitle.
-LINE | 1 | You stand where the ledger says. In is on, and the page is the hangar. | 立っている場所は台帳が決めます。操作はオンで、ページは格納庫です。
-LINE | 2 | Walk north twice. North lowers the y number, from 66 to the key on 64. | 北へ二歩進みます。北はyの数字が減り、66から鍵のある64へ着きます。
-LINE | 3 | The red key is yours. The ledger says key_red is 1, and the picture shows 9, 64. | 赤い鍵を取りました。台帳は鍵を持ったと記録し、画面は9、64を示します。
-LINE | 4 | Face east and use the door. The ledger writes that the red door opened. | 東を向いて扉を使います。台帳には赤い扉が開いたと書かれます。
-LINE | 5 | Walk east to cell 15, 64. Health is 60. The picture shows that cell. | 東へ歩き、マス15、64まで来ます。体力は60です。画面もそのマスを示します。
-LINE | 6 | South is refused. An imp stands on 15, 65. The exit is 15, 66. This level is not finished. | 南は拒否されます。インプが15、65にいます。出口は15、66です。この階はまだ終わりではありません。
+# One LINE per STEP. English is the voice. Japanese is the subtitle. The two texts differ.
+LINE | 1 | You start on cell 9, 66. The hall is in view, and the pistol is in your hand. | 開始地点は9、66です。廊下が見え、手にピストルがあります。
+LINE | 2 | Walk north twice. You pick up the red key on cell 9, 64. | 北へ二歩進むと、9、64の赤い鍵を拾います。
+LINE | 3 | At 10, 64 you face east and use the door. The red door opens. | 10、64で東を向き、扉を使います。赤い扉が開きます。
+LINE | 4 | Shoot the north imp, then the south imp. Both die. Your health is 5. | 北のインプを撃ち、その後に南のインプを撃ちます。両方倒れ、体力は5です。
+LINE | 5 | Walk east to 15, 64, then south onto 15, 66. The hangar is complete. | 東へ15、64まで歩き、南の15、66に入ります。格納庫は完了です。
+LINE | 6 | The next desk is the annex. You stand on 2, 7. The page tab still says the hangar. | 次の場は別棟です。立っているのは2、7です。ページの見出しはまだ格納庫です。
