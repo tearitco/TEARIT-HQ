@@ -17,7 +17,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 static int known(const char *v) {
-    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot") || !strcmp(v, "ride") || !strcmp(v, "refuel") || !strcmp(v, "panel") || !strcmp(v, "lever") || !strcmp(v, "animal"); }   /* D208: the helm popup's Yes button runs the CLI, so the vehicle verbs are known to it */
+    return !strcmp(v, "spawn") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "seat") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "craft") || !strcmp(v, "shoot") || !strcmp(v, "ride") || !strcmp(v, "refuel") || !strcmp(v, "panel") || !strcmp(v, "lever") || !strcmp(v, "animal") || !strcmp(v, "survival"); }   /* D208: the helm popup's Yes button runs the CLI, so the vehicle verbs are known to it */
 static int rule_int(const char *dir, const char *key, int def) {   /* one number of the vox rules.pdl (RULE | key | value), def when absent: the keys read it, the rule is data (D207) */
     char p[PATH_MAX + 32], l[300]; snprintf(p, sizeof p, "%s/rules.pdl", dir); FILE *f = fopen(p, "r"); if (!f) return def; int v = def;
     while (fgets(l, sizeof l, f)) { char k[64], n[16]; if (sscanf(l, " RULE | %63[^| ] | %15s", k, n) == 2 && !strcmp(k, key)) { v = atoi(n); break; } }
@@ -130,6 +130,16 @@ int main(int argc, char **argv) {
         else if (!strcmp(a1, "load")) { char *av[] = { gymop, gymrules, gymled, "load", a2[0] ? a2 : (char *)"1000000", NULL }; code = run(av, out, sizeof out); }
         else if (!strcmp(a1, "push")) { char *av[] = { gymop, gymrules, gymled, "push", NULL }; code = run(av, out, sizeof out); }
         else { snprintf(out, sizeof out, "lever needs build, load, board or push"); code = 2; } }
+    else if (!strcmp(v, "survival")) {   /* D232/D233: the survival switch. GAME_ARG = on | off | toggle (default toggle). The rule is vox_op survival (one SURVIVAL row); turning it ON for the first time also calls animal_op populate (the START rows of animals.pdl appear around her, once: a repeat is refused 16 and ignored here). Hunger and health then follow the survival_* rules. */
+        char cur[64] = "", o2[200], so[200]; char *rd[] = { vop, "survival", data, led, NULL }; int rc0 = run(rd, cur, sizeof cur); int on = rc0 == 0 && strstr(cur, "survival=on") != NULL;
+        int want = !strcmp(a1, "on") ? 1 : !strcmp(a1, "off") ? 0 : (!a1[0] || !strcmp(a1, "toggle")) ? !on : -1;
+        if (want < 0) { snprintf(out, sizeof out, "survival needs on, off or toggle"); code = 2; }
+        else if (want == on) snprintf(out, sizeof out, "survival is already %s", on ? "on" : "off");
+        else { char *sv[] = { vop, "survival", data, led, want ? (char *)"on" : (char *)"off", NULL }; code = run(sv, out, sizeof out);
+            if (code == 0 && want) { int ax = 0, ay = 0, az = 0, turn = 0; char *wa[] = { vop, "where", data, led, (char *)actor, NULL }; char *st[] = { vop, "status", data, led, NULL };
+                if (run(wa, o2, sizeof o2) == 0 && sscanf(o2, "at=%d,%d,%d", &ax, &ay, &az) == 3) { if (run(st, so, sizeof so) == 0) { char *q = strstr(so, "turn="); if (q) turn = atoi(q + 5); }
+                    char xs[16], zs[16], ts[16]; snprintf(xs, sizeof xs, "%d", ax); snprintf(zs, sizeof zs, "%d", az); snprintf(ts, sizeof ts, "%d", turn); char pp[300]; char *pv[] = { anop, andata, anled, "populate", xs, zs, ts, NULL };
+                    if (run(pv, pp, sizeof pp) == 0) { size_t L = strlen(out); while (L && out[L - 1] == '\n') out[--L] = 0; snprintf(out + L, sizeof out - L, " %s", pp); } } } } }
     else if (!strcmp(v, "animal")) {   /* D233: the passive animals. GAME_ARG = spawn [chicken|sheep] | hit | auto. The rules are animal_op (hash-chained ANIMAL rows in animal_ledger.txt beside the game ledger, numbers in animals.pdl); this verb only picks the cell and turn and puts a drop in the bag. spawn is a STOPGAP for natural spawning (removal condition: the map generator places animals). */
         char o2[200], so[200]; int ax = 0, ay = 0, az = 0, turn = 0; char *wa[] = { vop, "where", data, led, (char *)actor, NULL }; char *sv[] = { vop, "status", data, led, NULL };
         if (run(wa, o2, sizeof o2) != 0 || sscanf(o2, "at=%d,%d,%d", &ax, &ay, &az) != 3) { snprintf(out, sizeof out, "no such actor"); code = 10; }

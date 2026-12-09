@@ -4983,20 +4983,24 @@ static int render_one_frame(void) {
                         int n = pa * 4; if (n > 16) n = 16; for (int a = 0; a < n; a++) { float an = (float)a * 1.5707963f, hh = (float)a * 0.3f * (float)(pb < 1 ? 1 : pb); ADDBOX(mx + 0.5f + 0.6f * cosf(an) - 0.38f, ys + hh, mz + 0.5f + 0.6f * sinf(an) - 0.38f, mx + 0.5f + 0.6f * cosf(an) + 0.38f, ys + hh + 0.4f, mz + 0.5f + 0.6f * sinf(an) + 0.38f, mr, mg, mb, 0); }
                     }
                 } else if (!strncmp(g_mk.ev[i].name, "animal:", 7)) {      /* PASSIVE ANIMALS (D233, 2026-12-08): animal:<chicken|sheep>:<hp>:0:0, a PICTURE of one animal from 6 to 8 boxes standing on its column, facing +z; the cell is DERIVED by animal_op (the wander), nothing here moves it. A dead animal is simply not in the events. Drawn first with the machines (the island is at the 128-box cap). */
-                    char ak[24] = ""; int ahp = 0; sscanf(g_mk.ev[i].name + 7, "%23[a-z]:%d", ak, &ahp); (void)ahp;
+                    char ak[24] = ""; int ahp = 0, adir = 0; sscanf(g_mk.ev[i].name + 7, "%23[a-z]:%d:%d", ak, &ahp, &adir); (void)ahp; adir &= 3;
                     float ax = (float)g_mk.ev[i].x, az = (float)g_mk.ev[i].y, yb = 1.0f + lift; unsigned char ar = (unsigned char)g_mk.ev[i].r, ag = (unsigned char)g_mk.ev[i].g, ab = (unsigned char)g_mk.ev[i].b;
+                    #define ARB(u0,y0,v0,u1,y1,v1,cr,cg,cb) do { float ra = (u0) - 0.5f, rb = (v0) - 0.5f, rc = (u1) - 0.5f, rd = (v1) - 0.5f, qa, qb, qc, qd; \
+                        switch (adir) { case 1: qa = rb; qb = -ra; qc = rd; qd = -rc; break; case 2: qa = -ra; qb = -rb; qc = -rc; qd = -rd; break; case 3: qa = -rb; qb = ra; qc = -rd; qd = rc; break; default: qa = ra; qb = rb; qc = rc; qd = rd; } \
+                        ADDBOX(ax + 0.5f + (qa < qc ? qa : qc), (y0), az + 0.5f + (qb < qd ? qb : qd), ax + 0.5f + (qa < qc ? qc : qa), (y1), az + 0.5f + (qb < qd ? qd : qb), cr, cg, cb, 0); } while (0)   /* a box given in cell offsets facing +z, turned about the cell centre by adir quarter turns (0 +z, 1 +x, 2 -z, 3 -x) */
                     if (!strcmp(ak, "chicken")) {
-                        ADDBOX(ax + 0.28f, yb + 0.20f, az + 0.28f, ax + 0.72f, yb + 0.52f, az + 0.70f, ar, ag, ab, 0);                  /* the body */
-                        ADDBOX(ax + 0.38f, yb + 0.44f, az + 0.62f, ax + 0.62f, yb + 0.76f, az + 0.82f, ar, ag, ab, 0);                  /* the head */
-                        ADDBOX(ax + 0.46f, yb + 0.76f, az + 0.66f, ax + 0.54f, yb + 0.86f, az + 0.78f, 205, 45, 45, 0);                  /* the comb */
-                        ADDBOX(ax + 0.44f, yb + 0.52f, az + 0.82f, ax + 0.56f, yb + 0.60f, az + 0.92f, 235, 190, 60, 0);                 /* the beak */
-                        ADDBOX(ax + 0.34f, yb, az + 0.42f, ax + 0.42f, yb + 0.20f, az + 0.50f, 235, 190, 60, 0); ADDBOX(ax + 0.58f, yb, az + 0.42f, ax + 0.66f, yb + 0.20f, az + 0.50f, 235, 190, 60, 0);   /* the legs */
+                        ARB(0.28f, yb + 0.20f, 0.28f, 0.72f, yb + 0.52f, 0.70f, ar, ag, ab);                  /* the body */
+                        ARB(0.38f, yb + 0.44f, 0.62f, 0.62f, yb + 0.76f, 0.82f, ar, ag, ab);                  /* the head */
+                        ARB(0.46f, yb + 0.76f, 0.66f, 0.54f, yb + 0.86f, 0.78f, 205, 45, 45);                  /* the comb */
+                        ARB(0.44f, yb + 0.52f, 0.82f, 0.56f, yb + 0.60f, 0.92f, 235, 190, 60);                 /* the beak */
+                        ARB(0.34f, yb, 0.42f, 0.42f, yb + 0.20f, 0.50f, 235, 190, 60); ARB(0.58f, yb, 0.42f, 0.66f, yb + 0.20f, 0.50f, 235, 190, 60);   /* the legs */
                     } else if (!strcmp(ak, "sheep")) {
-                        ADDBOX(ax + 0.12f, yb + 0.36f, az + 0.12f, ax + 0.88f, yb + 0.86f, az + 0.78f, ar, ag, ab, 0);                  /* the woolly body */
-                        ADDBOX(ax + 0.30f, yb + 0.52f, az + 0.76f, ax + 0.70f, yb + 0.92f, az + 0.98f, 78, 66, 60, 0);                  /* the dark head */
-                        ADDBOX(ax + 0.16f, yb, az + 0.16f, ax + 0.30f, yb + 0.36f, az + 0.30f, 78, 66, 60, 0); ADDBOX(ax + 0.70f, yb, az + 0.16f, ax + 0.84f, yb + 0.36f, az + 0.30f, 78, 66, 60, 0);   /* the back legs */
-                        ADDBOX(ax + 0.16f, yb, az + 0.58f, ax + 0.30f, yb + 0.36f, az + 0.72f, 78, 66, 60, 0); ADDBOX(ax + 0.70f, yb, az + 0.58f, ax + 0.84f, yb + 0.36f, az + 0.72f, 78, 66, 60, 0);   /* the front legs */
+                        ARB(0.12f, yb + 0.36f, 0.12f, 0.88f, yb + 0.86f, 0.78f, ar, ag, ab);                  /* the woolly body */
+                        ARB(0.30f, yb + 0.52f, 0.76f, 0.70f, yb + 0.92f, 0.98f, 78, 66, 60);                  /* the dark head */
+                        ARB(0.16f, yb, 0.16f, 0.30f, yb + 0.36f, 0.30f, 78, 66, 60); ARB(0.70f, yb, 0.16f, 0.84f, yb + 0.36f, 0.30f, 78, 66, 60);   /* the back legs */
+                        ARB(0.16f, yb, 0.58f, 0.30f, yb + 0.36f, 0.72f, 78, 66, 60); ARB(0.70f, yb, 0.58f, 0.84f, yb + 0.36f, 0.72f, 78, 66, 60);   /* the front legs */
                     }
+                    #undef ARB
                 } else if (!strncmp(g_mk.ev[i].name, "tree:", 5)) {      /* A TREE (rmmc): tree:<trunk>:<crown_r>:<crown_h>. A trunk box (wood brown) stands on the column top and a crown box in the event colour FLOATS on it: the crown spans crown_h blocks and
                      * its lowest block is crown_h - 1 under the trunk top, so the trunk shows below the leaves (the old column tree had leaves from the ground up and the trunk poking out of the top). Radius 2 or more gets a one block cap. The numbers are TREE rows of biomes.pdl. */
                     int tk = 5, cr = 1, ch = 3; sscanf(g_mk.ev[i].name + 5, "%d:%d:%d", &tk, &cr, &ch); if (tk < 1) tk = 1; if (tk > 16) tk = 16; if (cr < 0) cr = 0; if (cr > 4) cr = 4; if (ch < 1) ch = 1; if (ch > 8) ch = 8;

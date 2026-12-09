@@ -39,3 +39,23 @@ EXPECT_OUT | alive=0 | the-state-lists-the-dead
 RUN | sed | -i | s/chicken \p 150/chicken \p 151/ | $T/l.txt
 RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | verify
 EXPECT_EXIT | 40 | NEGATIVE-CONTROL-a-hand-edited-row-breaks-the-hash-chain
+
+CASE | populate-once-and-facing
+SCRATCH
+COPY | @.apps/rmmc/animals.pdl | animals.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/a.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-builds
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | populate | 143 | 100 | 5
+EXPECT_OUT_IS | populated=5 | HAND-START-rows-are-2-chickens-plus-3-sheep
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | populate | 143 | 100 | 5
+EXPECT_EXIT | 16 | NEGATIVE-a-second-populate-is-refused
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | verify
+EXPECT_OUT_IS | ok rows=5 | the-refused-populate-wrote-nothing-and-the-chain-holds
+RUN | sh | -c | $T/a.+x $T/animals.pdl $T/l.txt state 5 \p awk '{dx=$3-143; dz=$4-100; if (dx<0) dx=-dx; if (dz<0) dz=-dz; if (dx<3 \p\p dx>9 \p\p dz<3 \p\p dz>9) bad++} END {print (NR==5 && !bad) ? "all-within-3-to-9" : "OUT-OF-RANGE"}'
+EXPECT_OUT_IS | all-within-3-to-9 | every-animal-starts-3-to-9-cells-from-the-player-on-both-axes-(RULE-start_min-start_max)
+RUN | sh | -c | a=$($T/a.+x $T/animals.pdl $T/l.txt state 5); b=$($T/a.+x $T/animals.pdl $T/l.txt state 5); [ "$a" = "$b" ] && echo same
+EXPECT_OUT_IS | same | the-start-is-derived-so-asking-twice-gives-the-same-cells
+RUN | sh | -c | $T/a.+x $T/animals.pdl $T/l.txt state 5 \p grep -c 'dir=0'
+EXPECT_OUT_IS | 5 | HAND-nobody-has-walked-yet-so-all-5-face-the-default-(+z)
+RUN | sh | -c | n=$($T/a.+x $T/animals.pdl $T/l.txt state 80 \p grep -vc 'dir=0'); if [ $n -ge 1 ]; then echo turned; else echo never; fi
+EXPECT_OUT_IS | turned | after-80-turns-at-least-one-animal-faces-the-way-it-last-stepped

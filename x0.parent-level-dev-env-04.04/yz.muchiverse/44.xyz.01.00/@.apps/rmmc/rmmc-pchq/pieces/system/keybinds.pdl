@@ -19,6 +19,7 @@ GAMEKEY      | lever | 104   # h: the lever gym, the next valid step (D229)
 GAMEKEY      | machinenext | 110   # n: choose the next machine (D229)
 GAMEKEY      | animal | 102   # f: hit the animal next to her, else call one (D233)
 GAMEKEY      | inventory | 101   # e: the INVENTORY panel, pick an item up and put it in a hotbar slot (D234)
+GAMEKEY      | survival | 108   # l: survival on or off (D232)
 GAMEKEY      | slot1 | 49
 GAMEKEY      | slot2 | 50
 GAMEKEY      | slot3 | 51

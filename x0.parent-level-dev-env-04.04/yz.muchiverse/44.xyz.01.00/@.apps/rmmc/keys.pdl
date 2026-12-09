@@ -39,3 +39,4 @@ KEYVERB | page | pick | page
 KEYVERB | reset | reset | -
 KEYVERB | animal | animal | auto
 KEYVERB | inventory | invpanel | -
+KEYVERB | survival | survival | toggle

@@ -4,3 +4,9 @@ KIND | chicken | 4 | chicken | 1 | 50 | 3 | - | 0
 KIND | sheep | 8 | mutton | 2 | 30 | 3 | wool | 1
 # RULE | name | value
 RULE | hit_dmg | 2
+# START | kind | how many: the animals that appear when survival begins (the verb `survival on` calls animal_op populate once; GAME CONVENTION)
+START | chicken | 2
+START | sheep | 3
+# RULE | start_min | start_max: how far from the player (cells, each axis) an animal may appear, never closer than start_min
+RULE | start_min | 3
+RULE | start_max | 9
