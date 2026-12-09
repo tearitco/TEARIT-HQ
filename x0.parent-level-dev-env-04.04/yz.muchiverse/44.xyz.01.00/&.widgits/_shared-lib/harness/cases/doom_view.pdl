@@ -1,0 +1,18 @@
+# doom_view: a step that names a new cell must change the picture. The identical pair fails. The moved pair passes.
+RESULTS | ../results/doom_view.txt
+
+CASE | the-picture-must-change-when-the-cell-does
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/shot_motion_op | $HOUSE/&.widgits/_shared-lib/harness/ops/shot_motion_op.c | -lpng | -lz
+EXPECT_EXIT | 0 | the-auditor-compiles
+RUN | $T/shot_motion_op | selftest | $T
+EXPECT_EXIT | 0 | the-selftest-passes
+EXPECT_HAS | selftest-ok | HAND-identical-fails-and-a-move-passes
+RUN | $T/shot_motion_op | gate | $T/same1.png | $T/same2.png | 0 | 0 | 32 | 32 | 1
+EXPECT_EXIT | 3 | a-frozen-picture-fails
+EXPECT_OUT_IS | changed=0 | HAND-identical-pixels
+RUN | $T/shot_motion_op | gate | $T/move1.png | $T/move2.png | 0 | 0 | 32 | 32 | 1
+EXPECT_EXIT | 0 | a-moved-block-passes
+EXPECT_OUT_IS | changed=128 | HAND-one-hundred-twenty-eight-pixels
+RUN | $T/shot_motion_op | cells | $T | $T/cells.txt | 0 | 0 | 32 | 32 | 1
+EXPECT_EXIT | 0 | a-cell-change-with-a-new-picture-passes
