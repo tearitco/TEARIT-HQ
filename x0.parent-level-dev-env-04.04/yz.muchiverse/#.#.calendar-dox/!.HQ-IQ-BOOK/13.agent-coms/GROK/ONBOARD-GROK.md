@@ -52,6 +52,10 @@ One lock is still worth keeping: `concept_lock`, because it refuses marking demo
 
 South from the live cell 9,68 was refused because imp1 stands on 9,69. Engine north decreases y (`DY` for N is -1). The imp is on the south side of the player. Do not treat "north" as "into the imp."
 
+### Next agent, read this before you film (2026-12-09 evening)
+
+`0.hangar-key-fallen.mp4` has fallen bodies and the red key column, and no muzzle flash. The driver called `settle` on every frame, including the shots. That hid the flash for the whole sentence. The owner wants the flash visible on the fire photo and gone on the next photo. Hit redness is the same shape: one flash, then a small bloody mark scaled by health remaining, not a full-body recolor and not a hole. That mark is NOT BUILT. The procedure, the wrong cuts, and the commit traps are in `SOP-DOOM-HANGAR-STUDIO-2026-12-09.md` under "The flash was stripped" and "What made this session slow". Give Claude `doom_level1.pal`, not `doom_hangar.pal` (that suite never takes the key) and not a shell script.
+
 ### The first-person cell follows possession (A-006, ran on the Doom window 2026-12-09)
 
 Do not press `8`. That key resets the cursor. Do not write `selector_x` or `selector_y`. The eye follows when `possessed_id=rig:asa` (In: ON) and the events file the window reads has that row. The window reads `doom-pchq/.../maps/doom/<desk>/events.txt`, not only the piececraft copy. `board_events` in `doom_event.sh` writes both. The annex folder is already one file (a symlink). After the write, the idle renderer needs relay `126` before `pos_x/pos_y` move. A turn (`hangar turn L` or `R`) changes the ledger facing and does not yaw the camera. Before a walk film, run `shot_motion_op` on the view box and open the frames. HUD text is not motion. Negative that ran: with `possessed_id=none`, a north step moved the ledger from 9,64 to 9,63 and the eye stayed at 9,64. With possession restored, the eye moved to the ledger cell. Two steps west from 9,63 to 7,63 put a wall in the frame (`/tmp/doom-photo/cell-west.png`, center-box changed=521). Do not test this on the rmmc window.
