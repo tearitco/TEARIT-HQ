@@ -1,4 +1,11 @@
-# Doom hangar lessons. A tutorial is these rows. The film is rendered by tutorial_film_op. out is XO, the owner's folder of the day.
-TUTORIAL | hangar_walk | doom | 1 Hangar to the annex | tutorials/hangar_walk.pdl
+# Doom hangar lessons. Older lessons stay. A newer one is a new id. The film op never overwrites an mp4.
+# hangar_walk_blocked: the refused south step (film 0.doom-walk-the-hangar.mp4).
+# hangar_walk_cells: the annex was reached, spoken lines still used digits (film 0.doom-hangar-to-the-annex.mp4).
+# hangar_walk: the house shape, numbers spoken as words (film 0.hangar-to-annex-words.mp4). This is the current one.
+TUTORIAL | hangar_walk_blocked | doom | 1 Walk the hangar | tutorials/hangar_walk_blocked.pdl
+TUTORIAL | hangar_walk_cells | doom | 2 Hangar to the annex | tutorials/hangar_walk_cells.pdl
+TUTORIAL | hangar_walk | doom | 3 Hangar to the annex | tutorials/hangar_walk.pdl
+VIDEO | v_hangar_walk_blocked | hangar_walk_blocked | tutorials/hangar_walk_blocked.lines.pdl | random | 90 | XO
+VIDEO | v_hangar_walk_cells | hangar_walk_cells | tutorials/hangar_walk_cells.lines.pdl | random | 90 | XO
 VIDEO | v_hangar_walk | hangar_walk | tutorials/hangar_walk.lines.pdl | random | 90 | XO
-SERIES | hangar | Hangar to the annex | hangar_walk
+SERIES | hangar | Hangar to the annex | hangar_walk_blocked,hangar_walk_cells,hangar_walk

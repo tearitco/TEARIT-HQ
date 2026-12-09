@@ -149,6 +149,8 @@ Shown on 2026-12-09: `move N` from 9,67 reached 9,66. The first key `8`, before 
 
 ### The film recipe
 
+Do not rewrite a lesson file or delete a delivered film. The next version is a new id and a new filename. The three that stay are `hangar_walk_blocked` (the refused step, `0.doom-walk-the-hangar.mp4`), `hangar_walk_cells` (digits in the voice, `0.doom-hangar-to-the-annex.mp4`), and `hangar_walk` (the current shape, `0.hangar-to-annex-words.mp4`). `tutorial_video_op check doom` printed `ok videos=3 series=1 steps=18`.
+
 A tutorial is data, in the shape Claude wrote in `CORRECTION-TUTORIAL-FORMAT-FROM-CLAUDE-FOR-GROK-2026-12-09.md` (commit 4b7cabeb5). `@.apps/doom/tutorials.pdl` has one TUTORIAL, one VIDEO (`v_hangar_walk`, out `XO`), and one SERIES. Each STEP ends with `-`. Each spoken line spells its numbers and has a different Japanese subtitle. `doom_lesson_form_op` fails when a STEP carries a command or the spoken English contains a digit. The sabotage in `doom_lesson` is a line that says "cell 9".
 
 The first film, `0.doom-walk-the-hangar.mp4` (40.045 s), stops on a refused south step and says the level is not finished. It does not reach the annex.

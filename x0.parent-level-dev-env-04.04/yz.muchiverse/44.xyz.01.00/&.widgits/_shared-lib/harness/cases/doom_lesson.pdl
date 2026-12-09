@@ -7,7 +7,7 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tutorial_vide
 EXPECT_EXIT | 0 | the-checker-compiles
 RUN | $T/tutorial_video_op | $HOUSE | check | doom
 EXPECT_EXIT | 0 | the-recipe-is-valid
-EXPECT_OUT_IS | ok videos=1 series=1 steps=6 | HAND-one-film-six-steps
+EXPECT_OUT_IS | ok videos=3 series=1 steps=18 | HAND-three-films-eighteen-steps
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/ops/doom_lesson_form_op.c
 EXPECT_EXIT | 0 | the-form-checker-compiles
 RUN | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/tutorials/hangar_walk.pdl | $HOUSE/@.apps/doom/tutorials/hangar_walk.lines.pdl
