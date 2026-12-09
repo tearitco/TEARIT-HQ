@@ -1,0 +1,14 @@
+# Work-intent entry (2026-12-09, claude): how to check generated monster art, the Doom blood mark, zombies with a spawner, and grass and flowers. Seeds are hand-authored guesses; only WEIGHT is measured.
+BEHAVIOR | work.monster_art_cases
+KIND | spoke
+KEYWORDS | skin, generator, imp, demon, blood, spawner, zombie, grass, flowers, decor, palette, diffusion
+SYNONYM | paint | 0.6
+SYNONYM | monster | 0.7
+SYNONYM | cage | 0.5
+SYNONYM | plants | 0.6
+SYNONYM | wound | 0.5
+SENTENCE | Check generated art and the new mobs with the harness cases doom_skin (palette as data, every row names a concept-bank word), doom_blood, rmmc_zombie, rmmc_zombie_verb and rmmc_decor; a row check does NOT prove a picture, so photograph it too.
+SEQUENCE | 1 | cd &.widgits/_shared-lib/harness; rm -f results/<case>.txt; HOUSE=<house> /tmp/prisc <case>.pal
+SEQUENCE | 2 | read the last VERDICT line of results/<case>.txt, then open the real photo of the thing
+SOURCE | hand-authored 2026-12-09 (claude, Sonnet); keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
