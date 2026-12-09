@@ -1,5 +1,6 @@
 # harness/ - pal harnesses (owner direction 2026-10-07: harnesses are pal + events, not sh, not C one-offs)
 | `doom_skin.pal` | `cases/doom_skin.pdl` | 16 | the imp and demon skin generator: 1632 rows, deterministic, palette as DATA, every PALETTE row names a concept-bank word (D240) |
+| `pipe_state.pal` | `cases/pipe_state.pdl` | 25 | the indexed pipeline: derived state from a hash-chained run ledger (never, blocked, running, checks-pending, look-pending, look-stale, stale, failed, proven), tamper refused (D241 step 1) |
 
 | `doom_skin.pal` | `cases/doom_skin.pdl` | 16 | the imp and demon skin generator: 1632 rows, deterministic, palette as DATA, every PALETTE row names a concept-bank word (D240) |
 A harness is three small things:
