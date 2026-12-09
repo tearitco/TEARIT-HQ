@@ -2,12 +2,13 @@
  *
  *   instance_op <recipe.pdl> plan  <house>     print what would be copied, what is always excluded, where, and the processes (changes nothing)
  *   instance_op <recipe.pdl> start <house>     copy the INCLUDE paths into dest with tar (always excluding user data, .git, assets, results), then start the PROC rows in order, each in its own session, logging to <dest>/<id>.log; waits for a `wait=` file
+ *   instance_op <recipe.pdl> push  <house> <user@host>  pipe the same tar (same exclusions/INCLUDE/EXCLUDE) into `ssh -o BatchMode=yes <user@host> "mkdir -p <dest> && tar -C <dest> -xf -"`
  *   instance_op <recipe.pdl> status            `<id> pid=<n> alive|dead|reused` for every recorded process
  *   instance_op <recipe.pdl> stop              signal every recorded process GROUP by EXACT pid (TERM, then KILL after 3 s), refusing a pid whose start time no longer matches the record (reused), then delete the copy
  * Recipe rows (pipe-separated, '#' comments):  INSTANCE | name | dest=/tmp/inst_<name>    INCLUDE | <path relative to the house>    EXCLUDE | <extra tar pattern>    ENV | NAME | value    PROC | id | argv;argv;argv | wait=<file relative to dest>
  * SAFETY (code, not data): dest must start with the prefix of env INSTANCE_ROOT (default /tmp/inst_) and must not be the house or inside it; these are ALWAYS excluded: xyzfs/users, .git, #.NNEST_ASSETS, node_modules, results; nothing is run through a shell; stop never deletes a folder that has no .instance.pids marker; a pid is never signalled unless its /proc start time equals the one recorded at start.
  * 2026-12-09 (first real run on debil): `wait=<file>@<seconds>` (default 10 s); `once=1` runs a step to completion and fails the start if it exits non-zero; argv fields up to 2400 chars; `stop` also SWEEPS: every process of this user whose cwd is inside dest or that has an ARGUMENT equal to or under dest (the board launcher starts its engine and watcher with setsid -f, outside any recorded group), never itself or an ancestor, never text inside a longer argument.
- * Exit: 0 ok, 2 usage / unsafe recipe, 3 copy failed, 4 a process failed to start or its wait file never appeared, 5 already started (marker exists), 6 nothing to stop. Local host only in this version: the same recipe over ssh to debil (tar piped into ssh, kill by remote pid) is NOT built.
+ * Exit: 0 ok, 2 usage / unsafe recipe, 3 copy failed, 4 a process failed to start or its wait file never appeared, 5 already started (marker exists), 6 nothing to stop. `push` exits 3 if either the local tar child or the ssh child fails. start/stop/status remain local-host only.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/instance_op.+x ops/instance_op.c */
 #define _POSIX_C_SOURCE 200809L
 #define _DEFAULT_SOURCE
@@ -45,23 +46,36 @@ static int spawn(char *const av[], const char *cwd, const char *logp, pid_t *out
     if (c == 0) { setsid(); if (cwd && chdir(cwd)) _exit(126); if (logp) { int fd = open(logp, O_WRONLY | O_CREAT | O_APPEND, 0644); if (fd >= 0) { dup2(fd, 1); dup2(fd, 2); close(fd); } } int nul = open("/dev/null", O_RDONLY); if (nul >= 0) { dup2(nul, 0); close(nul); } for (int i = 0; i < nenv; i++) setenv(envn[i], envv[i], 1); execvp(av[0], av); _exit(127); }
     *out = c; return 0; }
 static int split(char *s, char **av, int max) { int n = 0; char *t = s; while (*t && n < max - 1) { av[n++] = t; char *e = strchr(t, ';'); if (!e) break; *e = 0; t = e + 1; } av[n] = NULL; return n; }
-static int copy_tree(const char *house) {
-    int pp[2]; if (pipe(pp)) return 3; pid_t a, b;
+static pid_t fork_tar(const char *house, int pp[2]) {
     char *tav[80]; int n = 0; static const char *always[] = { "xyzfs/users", ".git", "#.NNEST_ASSETS", "node_modules", "results" };
     tav[n++] = (char *)"tar"; tav[n++] = (char *)"-C"; tav[n++] = (char *)house; tav[n++] = (char *)"-cf"; tav[n++] = (char *)"-";
     char ex[MI + 6][260]; int ne = 0; for (size_t i = 0; i < sizeof always / sizeof *always; i++) { snprintf(ex[ne], sizeof ex[0], "--exclude=%s", always[i]); tav[n++] = ex[ne++]; }
-    for (int i = 0; i < nexc; i++) { snprintf(ex[ne], sizeof ex[0], "--exclude=%s", exc[i]); tav[n++] = ex[ne++]; }
+    for (int i = 0; i < nexc; i++) { snprintf(ex[ne], sizeof ex[0], "--exclude=%.199s", exc[i]); tav[n++] = ex[ne++]; }
     for (int i = 0; i < ninc && n < 78; i++) tav[n++] = inc[i];
     tav[n] = NULL;
-    a = fork(); if (a == 0) { dup2(pp[1], 1); close(pp[0]); close(pp[1]); execvp("tar", tav); _exit(127); }
-    b = fork(); if (b == 0) { dup2(pp[0], 0); close(pp[0]); close(pp[1]); execlp("tar", "tar", "-C", dest, "-xf", "-", (char *)NULL); _exit(127); }
-    close(pp[0]); close(pp[1]); int sa = 0, sb = 0; waitpid(a, &sa, 0); waitpid(b, &sb, 0); return (WIFEXITED(sa) && WEXITSTATUS(sa) == 0 && WIFEXITED(sb) && WEXITSTATUS(sb) == 0) ? 0 : 3; }
+    pid_t a = fork(); if (a == 0) { dup2(pp[1], 1); close(pp[0]); close(pp[1]); execvp("tar", tav); _exit(127); }
+    return a; }
+static int copy_tree(const char *house) {
+    int pp[2]; if (pipe(pp)) return 3;
+    pid_t a = fork_tar(house, pp);
+    pid_t b = fork(); if (b == 0) { dup2(pp[0], 0); close(pp[0]); close(pp[1]); execlp("tar", "tar", "-C", dest, "-xf", "-", (char *)NULL); _exit(127); }
+    close(pp[0]); close(pp[1]); int sa = 0, sb = 0; if (a > 0) waitpid(a, &sa, 0); if (b > 0) waitpid(b, &sb, 0); if (a <= 0 || b <= 0) return 3; return (WIFEXITED(sa) && WEXITSTATUS(sa) == 0 && WIFEXITED(sb) && WEXITSTATUS(sb) == 0) ? 0 : 3; }
+static int push_tree(const char *house, const char *target) {
+    if (target[0] == 0x2d) return 2;
+    for (const char *p = target; *p; p++) { char c = *p; if (!((c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || (c >= 0x30 && c <= 0x39) || c == 0x40 || c == 0x2e || c == 0x2d || c == 0x5f || c == 0x3a)) return 2; }
+    for (const char *p = dest; *p; p++) { char c = *p; if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '/' || c == '_' || c == '.' || c == '-')) return 2; }
+    char remote[900]; snprintf(remote, sizeof remote, "mkdir -p %s && tar -C %s -xf -", dest, dest);
+    int pp[2]; if (pipe(pp)) return 3;
+    pid_t a = fork_tar(house, pp);
+    pid_t b = fork(); if (b == 0) { dup2(pp[0], 0); close(pp[0]); close(pp[1]); char *sav[] = { (char *)"ssh", (char *)"-o", (char *)"BatchMode=yes", (char *)target, remote, NULL }; execvp("ssh", sav); _exit(127); }
+    close(pp[0]); close(pp[1]); int sa = 0, sb = 0; if (a > 0) waitpid(a, &sa, 0); if (b > 0) waitpid(b, &sb, 0); if (a <= 0 || b <= 0) return 3; return (WIFEXITED(sa) && WEXITSTATUS(sa) == 0 && WIFEXITED(sb) && WEXITSTATUS(sb) == 0) ? 0 : 3; }
 int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "usage: instance_op <recipe.pdl> plan|start <house> | status | stop\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: instance_op <recipe.pdl> plan|start <house> | push <house> <user@host> | status | stop\n"); return 2; }
     if (!load(argv[1])) { fprintf(stderr, "instance_op: bad recipe\n"); return 2; }
     const char *vb = argv[2], *house = argc >= 4 ? argv[3] : NULL; char pf[500]; pids_path(pf, sizeof pf);
     if (!safe_dest(house)) { fprintf(stderr, "instance_op: unsafe dest %s (must be under INSTANCE_ROOT, not the house)\n", dest); return 2; }
     if (!strcmp(vb, "plan") && house) { printf("dest %s\n", dest); for (int i = 0; i < ninc; i++) printf("include %s\n", inc[i]); printf("always-excluded xyzfs/users .git #.NNEST_ASSETS node_modules results\n"); for (int i = 0; i < nexc; i++) printf("exclude %s\n", exc[i]); for (int i = 0; i < np; i++) printf("proc %s %s\n", P[i].id, P[i].argv); return 0; }
+    if (!strcmp(vb, "push") && house && argc >= 5) { int rc = push_tree(house, argv[4]); if (rc == 2) { fprintf(stderr, "instance_op: unsafe dest %s\n", dest); return 2; } if (rc) { fprintf(stderr, "instance_op: push failed\n"); return 3; } printf("pushed %s to %s\n", dest, argv[4]); return 0; }
     if (!strcmp(vb, "start") && house) {
         if (access(pf, F_OK) == 0) { fprintf(stderr, "instance_op: already started (%s)\n", pf); return 5; }
         char cmd[600]; if (mkdir(dest, 0755) && access(dest, F_OK)) return 3; (void)cmd;
@@ -93,4 +107,4 @@ int main(int argc, char **argv) {
           if (nf) usleep(1500000);
           for (int i = 0; i < nf; i++) { char pth[80]; snprintf(pth, sizeof pth, "/proc/%d", found[i]); if (access(pth, F_OK) == 0) kill(found[i], SIGKILL); printf("swept pid=%d\n", found[i]); } }
         char *rm[] = { (char *)"rm", (char *)"-rf", dest, NULL }; pid_t c; if (spawn(rm, NULL, NULL, &c) == 0) waitpid(c, NULL, 0); printf("removed %s\n", dest); return 0; }
-    fprintf(stderr, "usage: instance_op <recipe.pdl> plan|start <house> | status | stop\n"); return 2; }
+    fprintf(stderr, "usage: instance_op <recipe.pdl> plan|start <house> | push <house> <user@host> | status | stop\n"); return 2; }

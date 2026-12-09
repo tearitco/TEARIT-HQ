@@ -87,3 +87,5 @@ The first rule kept engine and shared C for ourselves. That was about context an
 - Never `pkill -f <path>` from the tool shell (it matches the shell itself): kill workers by exact pid.
 
 - 2026-12-09 (late, claude): the skin generator job (a C op that paints pixel skins, TASK.md with HAND values) produced NO file from opencode/hy4-flash-free in 4 minutes 11 s (killed by exact pid) and none from opencode/deepseek-v4.1-flash-free in about 1 minute (killed on the owner's word that the free quota may be exhausted). Nothing was written to the repo by either. The log showed no quota message, only silence, so the quota theory is UNPROVEN. Rule kept: do not retry in a loop; wait for a new day; the task file stays in a scratch folder and I wrote the generator myself (doom_skin_op, 16 checks).
+
+- 2026-12-09 (late): `opencode run -m opencode/hy4-flash-free` on a bounded C task (instance_op `push` verb over ssh, scratch copy plus a fake ssh script): RAN, FAILED. 10 minutes, only the startup line in the log, the file unchanged. Probably the free quota; not retried. Next agent: try again after the quota resets, or write it yourself (about 25 lines).

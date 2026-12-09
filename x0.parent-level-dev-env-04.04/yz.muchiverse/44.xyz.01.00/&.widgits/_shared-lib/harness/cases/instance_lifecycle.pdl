@@ -74,3 +74,18 @@ RUN | sh | -c | kill -0 $(cat $T/foreign.pid)
 EXPECT_EXIT | 0 | and-the-foreign-process-is-still-alive
 RUN | sh | -c | kill $(cat $T/foreign.pid)
 EXPECT_EXIT | 0 | test-cleanup-by-exact-pid
+COPY | &.widgits/_shared-lib/harness/fixtures/fake_ssh | ssh
+RUN | sh | -c | chmod +x $T/ssh; rm -rf /tmp/inst_pipecase
+COPY | &.widgits/_shared-lib/harness/fixtures/instance_push.pdl | push.pdl
+RUN | sh | -c | PATH=$T:$PATH $T/io.+x $T/push.pdl push $T/house u@h
+EXPECT_EXIT | 0 | push-pipes-the-copy-through-ssh
+RUN | sh | -c | test -f /tmp/inst_pipecase/app/f.txt
+EXPECT_EXIT | 0 | the-app-file-arrived-by-push
+RUN | sh | -c | grep -rl SECRET /tmp/inst_pipecase
+EXPECT_EXIT | 1 | NEGATIVE-the-user-data-secret-did-not-travel
+RUN | sh | -c | PATH=$T:$PATH $T/io.+x $T/push.pdl push $T/house -oProxyCommand=x
+EXPECT_EXIT | 2 | NEGATIVE-a-host-starting-with-a-dash-is-refused
+RUN | sh | -c | PATH=$T:$PATH $T/io.+x $T/push.pdl push $T/house 'u@h;id'
+EXPECT_EXIT | 2 | NEGATIVE-a-host-with-a-semicolon-is-refused
+RUN | sh | -c | rm -rf /tmp/inst_pipecase
+EXPECT_EXIT | 0 | push-test-cleanup

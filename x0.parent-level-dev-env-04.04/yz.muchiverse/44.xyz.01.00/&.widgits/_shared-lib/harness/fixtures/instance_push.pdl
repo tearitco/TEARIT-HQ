@@ -1,0 +1,4 @@
+# instance_push: recipe for the push verb (dest under /tmp/inst_).
+INSTANCE | p | dest=/tmp/inst_pipecase
+INCLUDE | app
+INCLUDE | xyzfs

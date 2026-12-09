@@ -2,7 +2,7 @@
 | `doom_skin.pal` | `cases/doom_skin.pdl` | 16 | the imp and demon skin generator: 1632 rows, deterministic, palette as DATA, every PALETTE row names a concept-bank word (D240) |
 | `pipe_state.pal` | `cases/pipe_state.pdl` | 25 | the indexed pipeline: derived state from a hash-chained run ledger (never, blocked, running, checks-pending, look-pending, look-stale, stale, failed, proven), tamper refused (D241 step 1) |
 | `pipe_run.pal` | `cases/pipe_run.pdl` | 28 | pipe_op runs stages: no shell, alarm limit, needs refused 5, exit 3 for a missing artifact, cpu gate refused 6, resume stops at an unlooked picture 7, lock refuses a second writer 8 (D241 step 2) |
-| `instance_lifecycle.pal` | `cases/instance_lifecycle.pdl` | 30 | instance_op: copy into /tmp/inst_* without xyzfs/users, .git or results, start and stop processes by exact pid, unsafe dest refused, reused pid not signalled (D241 step 3) |
+| `instance_lifecycle.pal` | `cases/instance_lifecycle.pdl` | 36 | instance_op: copy into /tmp/inst_* without xyzfs/users, .git or results, start and stop processes by exact pid, unsafe dest refused, reused pid not signalled (D241 step 3) |
 
 | `doom_skin.pal` | `cases/doom_skin.pdl` | 16 | the imp and demon skin generator: 1632 rows, deterministic, palette as DATA, every PALETTE row names a concept-bank word (D240) |
 A harness is three small things:
