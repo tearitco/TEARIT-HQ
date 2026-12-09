@@ -1,0 +1,90 @@
+# rmmc_night_mobs (2026-12-09, D233): a hostile ZOMBIE kind obeys the GAME clock. HAND: minute = (420 + 10*turn) mod 1440, night when minute >= 1080 or < 360, so turn 0 = 07:00 day, 65 = 17:50 day, 66 = 18:00 night, 114 = 02:00 night, 137 = 05:50 night, 138 = 06:00 day. Zombie hp 6 with hit_dmg 2 needs three hits and drops 1 rotten_flesh; a daylight spawn is refused 16 and writes NOTHING; populate uses START rows only, so no zombie at survival start even at night turn 66.
+RESULTS | ../results/rmmc_night_mobs.txt
+
+CASE | the-clock-decides-night
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-compiles
+COPY | @.apps/rmmc/animals.pdl | h/@.apps/rmmc/animals.pdl
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | RMMC_ANIMAL_LEDGER | $T/animal_ledger.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | night | 0
+EXPECT_OUT_IS | night=0 | HAND-turn-0-is-07:00-day
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | night | 65
+EXPECT_OUT_IS | night=0 | HAND-turn-65-is-17:50-day
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | night | 66
+EXPECT_OUT_IS | night=1 | HAND-turn-66-is-18:00-night
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | night | 114
+EXPECT_OUT_IS | night=1 | HAND-turn-114-is-02:00-night-after-the-clock-wraps
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | night | 137
+EXPECT_OUT_IS | night=1 | HAND-turn-137-is-05:50-night
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | night | 138
+EXPECT_OUT_IS | night=0 | HAND-turn-138-is-06:00-day
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | night | 0 | extra
+EXPECT_EXIT | 2 | NEGATIVE-night-with-an-extra-argument-is-a-bad-argument
+
+CASE | hostile-daylight-refused-ordinary-kind-unaffected
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-compiles
+COPY | @.apps/rmmc/animals.pdl | h/@.apps/rmmc/animals.pdl
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | RMMC_ANIMAL_LEDGER | $T/animal_ledger.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | spawn | zombie1 | zombie | 10 | 10 | 10
+EXPECT_EXIT | 16 | NEGATIVE-hostile-zombie-refused-in-daylight-at-turn-10
+EXPECT_NOFILE | animal_ledger.txt | NEGATIVE-the-refusal-writes-nothing
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | spawn | sheep1 | sheep | 10 | 10 | 10
+EXPECT_EXIT | 0 | HAND-an-ordinary-sheep-at-the-same-daylight-turn-is-not-refused
+EXPECT_HAS | animal_ledger.txt | spawn \p sheep1 \p sheep \p 10 \p 10 \p 10 | HAND-the-sheep-row-is-written-normally
+EXPECT_LACKS | animal_ledger.txt | zombie1 | NEGATIVE-no-zombie-row-from-the-refused-spawn
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | count
+EXPECT_OUT_IS | animals=1 | HAND-only-the-sheep-was-ever-spawned
+
+CASE | zombie-at-night-strikes-and-drops
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-compiles
+COPY | @.apps/rmmc/animals.pdl | h/@.apps/rmmc/animals.pdl
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | RMMC_ANIMAL_LEDGER | $T/animal_ledger.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | spawn | zombie1 | zombie | 10 | 10 | 70
+EXPECT_EXIT | 0 | HAND-turn-70-is-18:40-night-so-the-zombie-may-spawn
+EXPECT_HAS | animal_ledger.txt | spawn \p zombie1 \p zombie \p 10 \p 10 \p 70 | HAND-the-zombie-spawn-row-is-at-turn-70
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | pos | zombie1 | 70
+EXPECT_OUT_IS | x=10 z=10 alive=1 hp=6 | HAND-at-its-spawn-turn-it-has-not-wandered-and-has-6-hp
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | strike | 11 | 10 | 70
+EXPECT_OUT_IS | zombie1 hit hp=4 | HAND-first-hit-6-to-4
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | strike | 11 | 10 | 70
+EXPECT_OUT_IS | zombie1 hit hp=2 | HAND-second-hit-4-to-2
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | strike | 11 | 10 | 70
+EXPECT_OUT_IS | zombie1 dead drop=rotten_flesh n=1 | HAND-third-hit-2-to-0-and-one-rotten_flesh
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | count
+EXPECT_OUT_IS | animals=1 | HAND-the-zombie-is-counted
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | verify
+EXPECT_OUT_IS | ok rows=4 | HAND-one-spawn-row-plus-three-hit-rows
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | strike | 11 | 10 | 70
+EXPECT_EXIT | 13 | NEGATIVE-the-dead-zombie-is-not-struck-again
+
+CASE | survival-start-never-spawns-a-zombie
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-compiles
+COPY | @.apps/rmmc/animals.pdl | h/@.apps/rmmc/animals.pdl
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | RMMC_ANIMAL_LEDGER | $T/animal_ledger.txt
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | populate | 0 | 0 | 66
+EXPECT_EXIT | 0 | HAND-populate-at-night-turn-66-succeeds
+EXPECT_OUT_IS | populated=5 | HAND-two-chickens-plus-three-sheep-from-START-rows
+EXPECT_HAS | animal_ledger.txt | spawn \p chicken1 \p chicken | HAND-START-rows-produce-passive-animals-only
+EXPECT_LACKS | animal_ledger.txt | zombie | NEGATIVE-no-hostile-kind-in-survival-start-(state-is-a-projection-of-this-ledger)
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | state | 66
+RUN | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $T/h/@.apps/rmmc/animals.pdl | $T/animal_ledger.txt | populate | 0 | 0 | 66
+EXPECT_EXIT | 16 | NEGATIVE-a-second-populate-is-refused-when-the-ledger-has-animals
