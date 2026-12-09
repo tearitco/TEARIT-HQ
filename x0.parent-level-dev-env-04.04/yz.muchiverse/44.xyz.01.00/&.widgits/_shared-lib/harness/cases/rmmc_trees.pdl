@@ -68,3 +68,12 @@ RUN | sh | -c | grep -c ' tree:[0-9]*:[0-9]*:[0-9]*:c 0 0 0' "$HOUSE/@.apps/rmmc
 EXPECT_OUT_IS | 5 | HAND-5-trees-have-ground-so-5-crown-only-rows
 RUN | sh | -c | grep -c ' tree:[0-9]*:[0-9]*:[0-9]*  *0' "$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-alpha/seed/events.txt" \p tr -d ' '
 EXPECT_OUT_IS | 0 | NEGATIVE-no-tree-row-still-draws-its-own-trunk
+
+CASE | wool-and-bed-have-a-tile
+SCRATCH
+EXPECT_HAS | $HOUSE/@.apps/rmmc/vox/building_tiles.pdl | TILE\pwool\p25\pfile:tex_wool.rgba | HAND-wool-has-its-own-free-slot-25-(17-is-brick)
+EXPECT_HAS | $HOUSE/@.apps/rmmc/vox/building_tiles.pdl | TILE\pbed\p26\pfile:tex_bed.rgba | HAND-bed-has-its-own-free-slot-26-(18-is-the-car-body)
+RUN | sh | -c | stat -c %s "$HOUSE/@.apps/rmmc/vox/tex_wool.rgba" "$HOUSE/@.apps/rmmc/vox/tex_bed.rgba" \p tr '\n' ' '
+EXPECT_OUT | 1024 1024 | HAND-a-16x16-RGBA-texture-is-16*16*4=1024-bytes
+RUN | sh | -c | grep -h '^TILE' "$HOUSE/@.apps/rmmc/vox/building_tiles.pdl" "$HOUSE/@.apps/rmmc/vox/vehicle_tiles.pdl" \p cut -d'\p' -f3 \p sort \p uniq -d \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 0 | NEGATIVE-no-two-building-or-car-tiles-share-a-slot-(the-bug-was-17-and-18-being-reused)

@@ -16,3 +16,6 @@ ALIAS|stair|planks
 ALIAS|door_closed|wood_side
 # D238: tree trunks (trees.gen.pdl, rmmc_tree_op) are wood_side boxes: draw them with the island's own wood_side tile
 ALIAS|wood_side|wood_side
+# D238 (2026-12-09): the wool and bed blocks had NO tile (their TILE rows were added to biomes.pdl but the seed atlas was never repainted, so a placed bed had no texture slot). Free slots 25 and 26 + the real 16x16 Mineclonia wool textures (MIT assets of this repo, converted once with ffmpeg: scale=16:16 neighbor, rgba rawvideo).
+TILE|wool|25|file:tex_wool.rgba
+TILE|bed|26|file:tex_bed.rgba
