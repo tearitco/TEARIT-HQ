@@ -1,0 +1,11 @@
+# decor.pdl - grass and flowers of the rmmc island as DATA (2026-12-09, plan RMMC-SURVIVAL-FAMILY item 4). Read by ops/rmmc_decor_op.c (its header is the format reference).
+# DECOR | kind | ground_block | biome | density_per_1000 | min_level | rgb | note
+#   kind: the plant (Minecraft names; GAME CONVENTION where we invent a rule). ground_block: the heightmap kind_top the plant may stand on.
+#   biome: any | plain (ground_y <= 5) | hill (ground_y >= 6)   ASSUMED: the heightmap carries no biome name, so the biome is read from the ground height.
+#   density_per_1000: chance per eligible cell; the kinds that match one cell share ONE roll (cumulative), so a cell holds at most one plant.
+#   min_level: lowest ground_y the plant grows at. rgb: hex colour for the drawing code.
+# Never on water, on stone, or on a tree trunk cell: the op enforces that for every row, whatever this file says.
+DECOR | tall_grass  | grass_top | any   | 120 | 3 | 5d9a3a | Minecraft short grass
+DECOR | dandelion   | grass_top | any   | 12  | 3 | f2e23c | Minecraft dandelion
+DECOR | poppy       | grass_top | any   | 10  | 3 | d62828 | Minecraft poppy
+DECOR | blue_orchid | grass_top | hill  | 8   | 6 | 2ec4e6 | GAME CONVENTION: Minecraft grows it in swamps; here it grows on grass hills (no swamp biome yet)
