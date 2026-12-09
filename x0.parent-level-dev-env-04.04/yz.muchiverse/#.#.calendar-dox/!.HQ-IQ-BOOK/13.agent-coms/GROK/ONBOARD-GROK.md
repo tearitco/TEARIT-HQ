@@ -43,6 +43,14 @@
 ### How to write up
 - Put the commit hashes, the photo paths, the harness PASS counts (fresh verdicts), and the NOT-proven list in one message. For a progress deck, use the presentations rules: the narrator face is random per deck (presentations doc section 3c and 13b), English voice, Japanese subtitles, real photos and real sounds, XO output only.
 
+### Managerial pitfall (2026-12-09): locks instead of the picture
+
+A run of text checkers (`shape_lock`, `place_lock`, `pickup_lock`, `stand_lock`, `room_lock`, `shot_lock`, and the rest in `doom_shapes.pal`) pinned numbers that were already in `rules.pdl` after `doom_hangar_kit` had passed. They do not open a door, move the HUD, or finish a level. The next session starts on the photo list in `SOP-DOOM-HANGAR-STUDIO-2026-12-09.md` section 10, not on another checker.
+
+One lock is still worth keeping: `concept_lock`, because it refuses marking demon_big, the pistol, or the shotgun RENDERED without an opened photo. Do not add a new lock for a fact a passing harness already checks. `hero_place_op` is not a lock. It copies the ledger cell onto the board hero.
+
+South from the live cell 9,68 was refused because imp1 stands on 9,69. Engine north decreases y (`DY` for N is -1). The imp is on the south side of the player. Do not treat "north" as "into the imp."
+
 ### Do not
 - Do not touch the owner's live engine (pid 3172495) or send keys to his session. Do not `pkill -f`. Do not `button.sh reset`.
 - Do not push, merge or reset. Commit only your own paths with the house op (`commit_scoped`), and read `git diff --cached --name-only` first.

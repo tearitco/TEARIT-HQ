@@ -130,7 +130,7 @@ Playable means a person, on this window, walks a level with the keys and the pic
 
 Order from here. Stop when a row's picture is opened.
 
-1. One south step on this window (`k`, the existing verb), then `hero_place_op`, then a new PNG. The HUD must leave 9,68. If it does not, stop and say so. Tried 2026-12-09: `k` on the Doom board session was consumed and the ledger stayed 9,68. The same verb run directly (`doom_event.sh hangar move S`) printed `refused by a rule: move S` and exited 3. The ledger was not changed. Do not send another direction until the blocking cell is named.
+1. One south step on this window (`k`, the existing verb), then `hero_place_op`, then a new PNG. The HUD must leave 9,68. If it does not, stop and say so. Tried 2026-12-09: `k` and `doom_event.sh hangar move S` were refused (exit 3). The block is imp1 on 9,69. Engine north decreases y, so that imp is south of the player. One `move N` then succeeded: ledger and `events.txt` are `9 67` for `rig:asa`, hp 90. The opened frame `/tmp/doom-photo/hangar-north.png` still prints HUD `pos 9,68,1`. `bv_state.txt` `selector_y` stayed 68. The picture did not follow the token on that dump.
 2. Keep using the existing pages until the red key, the red door, and cell 15,66. Do not send `j` north again into the imp.
 3. The exit's existing `next` must change this window's page to `e1m2_annex` and the HUD to 2,7. Photograph that frame.
 4. One step on the annex, photographed. Then re-run `doom_hangar_level2` in a scratch house so the ledger half is fresh.
