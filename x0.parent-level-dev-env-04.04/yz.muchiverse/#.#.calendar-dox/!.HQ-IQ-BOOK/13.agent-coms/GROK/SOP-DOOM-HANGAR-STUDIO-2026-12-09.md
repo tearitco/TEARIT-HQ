@@ -84,6 +84,10 @@ The other Doom verbs in `doom-pchq/pieces/system/keybinds.pdl`, not re-fired aft
 
 Do not send another move into that ledger until the picture and the ledger are the same position. The rmmc window stays up. Subq does not press these keys.
 
+The play camera for a person or an agent is the engine default, not a pitched experiment. On this Doom window that is `camera_mode=2` (third person), `cam_yaw=180`, `cam_pitch=6`, pan and height 0. `u` selects third person. `f` restores that pitch and the pan. Do not send `f` to the rmmc window.
+
+`hero_place_op` copies `play_state.txt` pos_x and pos_y onto `hero_01` and leaves every other line, including `pos_z`. It refuses a dead player. Harness `hero_place` passed 16/16. It was run once on the open Doom hero: the overlay then read `pos 9,68` and `poss hero_01`, the same cell as the ledger. `doom_event.sh` was not edited. That file already had uncommitted changes on the live tree. The next `j` will move the ledger again and will not move the piece until something calls `hero_place_op`.
+
 The board's actor list is already on the ledger cell. `e1m1_hangar/events.txt` (both the shared book and `doom-pchq`) has `9 68 ... rig:asa`. `hangar_events_op` writes that from `play_state.txt`. It does not move `hero_01`. One `t` on this window set `cam_pitch` from 6 to -25. The photo `/tmp/doom-photo/hangar-look.png` shows the room floor, a brown wall, and a green block. The overlay still says `9,66`. No pistol is in that frame. The asa row is red (`200 40 40`), so the green block is not that row.
 
 ## 8. Learnings the next agent must keep

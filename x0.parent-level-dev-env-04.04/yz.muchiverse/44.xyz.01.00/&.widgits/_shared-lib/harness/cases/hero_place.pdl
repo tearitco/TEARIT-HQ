@@ -1,0 +1,39 @@
+# hero_place (2026-12-09, hangar placement): the hero piece lands on the cell the hangar projection reports, and only the pos lines move. HAND: play.pdl is status=alive pos 9,68 and hero.txt starts 9,66 with pos_z=17, so the op prints placed=9,68 and the file becomes pos_x=9, pos_y=68, pos_z=17; a dead projection exits 3 with empty stdout.
+RESULTS | ../results/hero_place.txt
+
+CASE | the-hero-piece-follows-the-ledger-cell
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hero_place_op | $HOUSE/@.apps/doom/ops/hero_place_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+WRITE | play.pdl | status=alive\npos_x=9\npos_y=68\nhp=90\n
+WRITE | hero.txt | entity_type=hero\npos_x=9\npos_y=66\npos_z=17\n
+RUN | $T/hero_place_op | $T/play.pdl | $T/hero.txt
+EXPECT_EXIT | 0 | the-place-runs
+EXPECT_OUT_IS | placed=9,68 | HAND-the-cell
+RUN | grep | -x | pos_x=9 | $T/hero.txt
+EXPECT_EXIT | 0 | the-hero-x-is-the-ledger-x
+RUN | grep | -x | pos_y=68 | $T/hero.txt
+EXPECT_EXIT | 0 | the-hero-y-is-the-ledger-y
+RUN | grep | -x | pos_z=17 | $T/hero.txt
+EXPECT_EXIT | 0 | the-height-line-stays
+WRITE | gap.pdl | status=alive\n\npos_x=3\n\npos_y=4\n
+RUN | $T/hero_place_op | $T/gap.pdl | $T/hero.txt
+EXPECT_EXIT | 0 | a-blank-line-does-not-stop-the-scan
+EXPECT_OUT_IS | placed=3,4 | HAND-blank-lines-are-skipped
+WRITE | hero2.txt | entity_type=hero\nxlector_pos_x=8\npos_x=1\npos_y=2\npos_z=17\n
+RUN | $T/hero_place_op | $T/play.pdl | $T/hero2.txt
+RUN | grep | -x | xlector_pos_x=8 | $T/hero2.txt
+EXPECT_EXIT | 0 | the-other-x-line-is-not-touched
+WRITE | bare.txt | entity_type=hero\nhp=5\n
+RUN | $T/hero_place_op | $T/play.pdl | $T/bare.txt
+EXPECT_EXIT | 0 | the-append-runs
+EXPECT_HAS | bare.txt | pos_x=9 | HAND-appended-x
+EXPECT_HAS | bare.txt | pos_y=68 | HAND-appended-y
+EXPECT_HAS | bare.txt | hp=5 | the-old-line-survives
+WRITE | dead.pdl | status=dead\npos_x=1\npos_y=1\n
+RUN | $T/hero_place_op | $T/dead.pdl | $T/hero.txt
+EXPECT_EXIT | 3 | NEGATIVE-a-dead-player-is-refused
+RUN | $T/hero_place_op | $T/play.pdl
+EXPECT_EXIT | 2 | NEGATIVE-one-argument-is-usage
+RUN | $T/hero_place_op | $T/nowhere.pdl | $T/hero.txt
+EXPECT_EXIT | 2 | NEGATIVE-a-missing-projection-is-refused
