@@ -1,0 +1,34 @@
+# nb_wpt_quickjs (2026-12-09): the vendored WPT testharness tests through
+# the DEFAULT QuickJS path (scratch manager session, like nb_sweep_quickjs)
+# - the comparison half of the WPT yardstick. Summary counts are read from
+# the rendered page.state TEXT rows (testharness summary section), joined
+# in order by check.awk. A FAIL is a measurement (engine gap), never tune
+# counts to hide it. Measured 2026-12-09: dom-before PASSes 45/45 in
+# QuickJS; flex-align-content TIMEOUTs in QuickJS (check-layout async
+# assertions never settle - Chrome completes 72/72), so this case's
+# verdict is FAIL until that engine gap closes. Live timers in
+# testharness rely on the nested-timer clamp + tick floor (roadmap 9X3).
+RESULTS | ../results/nb_wpt_quickjs.txt
+ENV     | LC_ALL | C
+ENV     | NB_JS_WORKER |
+CASE    | sweep
+SCRATCH |
+COPYDIR | &.hq-apps/network | house/&.hq-apps/network | tmp,downloads,audit,.hq_manager,kh_focus_debug.log,kh_focus_debug.log.old,afot
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | house/&.widgits/_shared-lib/harness/fixtures/wpt
+WRITE   | check.awk | BEGIN{buf=""} {if (substr($0,1,4)=="TEXT") {v=substr($0,6); buf=buf v " "}} END{gsub(/[ 	]+/," ",buf); s="Found " n " tests " n " Pass"; exit !(buf ~ s)}
+SPAWN   | mgr | $T/house/&.hq-apps/network/+x/network_browser_manager.+x | $T/house | x | ui
+SLEEP   | 3000
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ChildNode-before.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ChildNode-before.html | 90000 | dom-before-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | dom-before-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=45 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | dom-before-45-of-45-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-horiz-001a.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-horiz-001a.html | 90000 | flex-align-content-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-72-of-72-pass
+EXPECT_ALIVE | $mgr | manager-survived
+CLEAN   |

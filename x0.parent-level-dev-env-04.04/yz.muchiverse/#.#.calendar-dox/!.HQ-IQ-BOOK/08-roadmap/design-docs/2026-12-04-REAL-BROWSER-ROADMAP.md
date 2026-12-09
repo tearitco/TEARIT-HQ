@@ -460,3 +460,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - 16ms tick floor in tick_wait_ms: slices that fire timers run at most every 16ms (compositor-frame-like), so clamped 4ms chains cannot re-render the whole DOM hundreds of times a second.
 - Measured on the WPT ChildNode-before page in QuickJS: worker CPU 95% -> ~12% instantaneous (~2s CPU over 26s wall), tests still complete 45/45. Regressions: nb_media (20 PASS), nb_atob (4 PASS), nb_img_local PASS.
 - Next for QuickJS WPT: a pal case running vendored tests through a scratch manager (not nb_probe hand-dom), same pattern as nb_sweep_quickjs.
+
+### X4. nb_wpt_quickjs pal case: dom 45/45 PASS, flex TIMEOUT (2026-12-09)
+
+- New pal case `nb_wpt_quickjs` (manager-session, COPYDIR pkg+fixtures, SPAWN manager, sequential go:/WAIT_HAS, awk summary-count check on page.state TEXT rows): **dom ChildNode-before 45/45 PASS in the QuickJS worker** - testharness now runs end-to-end in our engine.
+- flex align-content-horiz: Harness status **Timeout** in QuickJS (check-layout-th async checks never settle; Chrome 72/72). Case verdict FAIL 6/7 checks - recorded as the delta, not tuned away. Not wired into nb_all_tests gate (would redden it) until flex completes.
+- Pal WRITE pitfall found: literal `|` in WRITE text gets field-split mangling (spaces inserted around pipes) - check.awk rewritten pipe-free (substr-based).
