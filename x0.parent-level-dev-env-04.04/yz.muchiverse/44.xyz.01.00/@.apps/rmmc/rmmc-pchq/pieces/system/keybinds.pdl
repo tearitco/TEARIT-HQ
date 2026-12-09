@@ -22,6 +22,7 @@ GAMEKEY      | inventory | 69   # Shift+E: the INVENTORY popup (D234; lowercase 
 GAMEKEY      | survival | 84   # Shift+T: survival on or off (D232; lowercase t stays the camera tilt)
 GAMEKEY      | eat | 82   # Shift+R: eat the first food in the bag (D233; lowercase r stays the camera tilt)
 GAMEKEY      | sleep | 81   # Shift+Q: sleep in a bed at night (D233; lowercase q stays the camera turn)
+GAMEKEY      | keys | 63   # ?: the KEY CHEAT SHEET (D236): every key and what it does, generated from the key data
 GAMEKEY      | slot1 | 49
 GAMEKEY      | slot2 | 50
 GAMEKEY      | slot3 | 51

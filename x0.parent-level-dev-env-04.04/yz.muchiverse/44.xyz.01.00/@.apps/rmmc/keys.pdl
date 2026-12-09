@@ -42,3 +42,4 @@ KEYVERB | inventory | invpanel | -
 KEYVERB | survival | survival | toggle
 KEYVERB | eat | eat | -
 KEYVERB | sleep | sleep | -
+KEYVERB | keys | keypanel | -

@@ -20,7 +20,7 @@ int main(int argc, char **argv) {
     char self[PATH_MAX]; if (!realpath(argv[0], self)) return 2;
     char book[PATH_MAX + 8]; snprintf(book, sizeof book, "%s", self);
     for (int i = 0; i < 3; i++) { char *s = strrchr(book, '/'); if (!s) return 2; *s = 0; }          /* <book>/ops/+x/<this> */
-    if (!strcmp(item, "__hold") || !strcmp(item, "__assign") || !strcmp(item, "__unhold") || !strncmp(item, "__inv_", 6)) {   /* D234: the INVENTORY panel's two-step move (pick an item up, put it in a hotbar slot) and its open switch: all PREFERENCES (play/inv_hold.txt, play/hotbar_assign.txt, play/inv_panel.txt), never the ledger */
+    if (!strcmp(item, "__hold") || !strcmp(item, "__assign") || !strcmp(item, "__unhold") || !strncmp(item, "__inv_", 6) || !strncmp(item, "__keys_", 7)) {   /* D234: the INVENTORY panel's two-step move (pick an item up, put it in a hotbar slot) and its open switch: all PREFERENCES (play/inv_hold.txt, play/hotbar_assign.txt, play/inv_panel.txt), never the ledger */
         char d6[PATH_MAX + 32], h6[PATH_MAX + 96]; snprintf(d6, sizeof d6, "%s/play", book); mkdir(d6, 0755); snprintf(h6, sizeof h6, "%s/inv_hold.txt", d6);
         if (!strcmp(item, "__unhold")) { remove(h6); printf("nothing held\n"); return 0; }
         if (!strcmp(item, "__hold")) { const char *it = argv[2]; if (!*it || strlen(it) > 40) return 2; for (const char *c = it; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_')) return 2;
@@ -30,10 +30,11 @@ int main(int argc, char **argv) {
             char as[HB_N][64]; hb_assign_load(book, as); int m = -1; for (int i = 0; i < HB_N; i++) if (!strcmp(as[i], hold)) m = i;
             char old[64]; snprintf(old, sizeof old, "%s", as[n6 - 1]); if (m >= 0 && m != n6 - 1) snprintf(as[m], 64, "%s", old);   /* Minecraft: the item that was in the target slot swaps into the slot the held one came from */
             snprintf(as[n6 - 1], 64, "%s", hold); int rc = hb_assign_save(book, as); if (rc) return rc; remove(h6); printf("slot %d = %s\n", n6, hold); return 0; }
-        { char p7[PATH_MAX + 96], t7[PATH_MAX + 112]; snprintf(p7, sizeof p7, "%s/inv_panel.txt", d6); snprintf(t7, sizeof t7, "%s.tmp", p7); const char *sfx = item + 6; int isopen = access(p7, F_OK) == 0;
+        { char p7[PATH_MAX + 96], t7[PATH_MAX + 112]; int kp = !strncmp(item, "__keys_", 7); snprintf(p7, sizeof p7, "%s/%s", d6, kp ? "keys_panel.txt" : "inv_panel.txt"); snprintf(t7, sizeof t7, "%s.tmp", p7); const char *sfx = item + (kp ? 7 : 6); int isopen = access(p7, F_OK) == 0;
             int want = !strcmp(sfx, "open") ? 1 : !strcmp(sfx, "close") ? 0 : !strcmp(sfx, "toggle") ? !isopen : -1; if (want < 0) { fprintf(stderr, "rmmc_pick_op: unknown panel word\n"); return 2; }
-            if (want && !isopen) { FILE *o7 = fopen(t7, "w"); if (!o7) return 6; fputs("open\n", o7); if (fclose(o7) || rename(t7, p7)) { remove(t7); return 6; } } else if (!want) { if (isopen && remove(p7)) return 6; remove(h6); }   /* closing drops what was held */
-            printf("inventory %s\n", want ? "open" : "closed"); return 0; } }
+            if (want && !isopen) { FILE *o7 = fopen(t7, "w"); if (!o7) return 6; fputs("open\n", o7); if (fclose(o7) || rename(t7, p7)) { remove(t7); return 6; } } else if (!want) { if (isopen && remove(p7)) return 6; remove(h6); }
+            if (want) { char o8[PATH_MAX + 96]; const char *others[3] = { kp ? "inv_panel.txt" : "keys_panel.txt", "craft_panel.txt", kp ? "inv_hold.txt" : "" }; for (int i = 0; i < 3; i++) if (others[i][0]) { snprintf(o8, sizeof o8, "%s/%s", d6, others[i]); remove(o8); } }   /* one popup at a time: opening this one closes the others (D236) */   /* closing drops what was held */
+            printf("%s %s\n", kp ? "keys" : "inventory", want ? "open" : "closed"); return 0; } }
     if (!strncmp(item, "__craft_", 8) || !strncmp(item, "__helm_", 7)) {   /* D208: the HELM popup is a second marker beside the craft panel, same code: play/helm_ask.txt (words __helm_open | __helm_close | __helm_toggle) */
         int hm = !strncmp(item, "__helm_", 7); const char *sfx = item + (hm ? 7 : 8);   /* the CRAFT panel switch (D192): a PREFERENCE (play/craft_panel.txt exists = open, absent = closed); __craft_open | __craft_close | __craft_toggle. It decides nothing in the game, only whether the driver draws the panel */
         char dir3[PATH_MAX + 32], p3[PATH_MAX + 56], t3[PATH_MAX + 64]; snprintf(dir3, sizeof dir3, "%s/play", book); mkdir(dir3, 0755); snprintf(p3, sizeof p3, "%s/%s", dir3, hm ? "helm_ask.txt" : "craft_panel.txt"); snprintf(t3, sizeof t3, "%s.tmp", p3);
