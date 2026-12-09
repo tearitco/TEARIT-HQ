@@ -367,3 +367,7 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored grid tests (all passing in Chrome probes first): computed-grid-column (1), parsing/grid-area-computed (35), parsing/grid-auto-flow-computed (7), plus shared `css/support/computed-testcommon.js` (unmodified; test srcs rewritten relative).
 - `nb_wpt` now 7 CASEs: **VERDICT PASS 21/21** (239 subtests: dom 90, flexbox 72, mediaqueries 34, grid 43).
+
+### W addendum 4 (2026-12-09): WPT cases wired into nb_all_tests gate
+
+- `nb_all_tests.sh` gained an opt-in `NB_WPT_OK` section running `nb_wpt` + `nb_wpt_reftest` case+verdict (same pattern as nb_shot/NB_SWEEP_OK); header comment updated. Block verified standalone: VERDICT PASS 21 and PASS 6.
