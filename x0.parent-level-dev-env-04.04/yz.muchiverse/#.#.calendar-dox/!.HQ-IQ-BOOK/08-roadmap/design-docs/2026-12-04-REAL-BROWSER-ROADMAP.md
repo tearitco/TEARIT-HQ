@@ -245,3 +245,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - NB: projector emits `c_N_is_hero=1` instead of `is_media` for the `browser-render` IMG row; static template gains a `sprite-hero` item (`ch${c.#}`) gated on it. All other media unchanged.
 - Live YouTube proof after reset+relaunch: window frame `/tmp/opencode/nbvid/nb_window_youtube_hero.png` shows the screenshot as a large centred hero (YouTube header, thumbnail, "Me at the zoo / jawed / Subscribe" strip readable) above extracted text rows; console shows repeated `DBG|SHOT.ok` from periodic refresh. `nb_img_local_test.sh` still PASS.
 - Honest limits: sprite is square-sampled from a 16:9 shot, so the hero is a centred square blit (240px-ish), not edge-to-edge 16:9; rectangular sprites are the follow-up if wanted. Shared `/tmp/nb_chrome_shot.png` path still shared across tabs.
+
+### H. Rectangular hero blit (2026-12-09)
+
+- `hq_blit_sprite_rect` in shared `khtpm_draw_core.c`: stretches the square sprite into the hero box (dw x dh), flattened onto the theme bg, uncached (one hero per page; screenshots are opaque). Used only for `sprite-hero`; every other sprite keeps the square skin-tile path. Square->16:9 stretch also restores the original aspect of a 16:9 shot square-sampled into the sprite, so no sprite-format change was needed.
+- Live YouTube proof after reset: `/tmp/opencode/nbvid/nb_window_youtube_rect.png` — edge-to-edge hero, correct aspect: YouTube header, the actual "Me at the zoo" frame (jawed at the zoo), and the title/jawed/Subscribe strip, all readable in the NB window. This is the closest in-window parity yet, still a periodic screenshot (not a live DOM surface).
+- `nb_img_local_test.sh` PASS after the change.
+- Next candidates: per-tab shot path (kill shared `/tmp/nb_chrome_shot.png` collisions), pal harness case for SHOT protocol, rectangular sprite format only if a second consumer needs it.

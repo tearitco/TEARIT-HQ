@@ -298,6 +298,52 @@ static void hq_blit_sprite(HqSprite *sp, int x0, int y0, int px, unsigned long b
     if (back) XDestroyImage(back);
 }
 
+/* RECTANGULAR blit (sprite-hero): stretch a square sprite.csv into a
+ * dw x dh box. Deliberately uncached and backdrop-free (flattened onto
+ * bg_pixel): a hero tile is one per page, and page screenshots are
+ * opaque anyway. The square->rect stretch also restores the original
+ * aspect of a 16:9 shot that was square-sampled into the sprite. */
+static void hq_blit_sprite_rect(HqSprite *sp, int x0, int y0, int dw, int dh, unsigned long bg_pixel) {
+    Visual *vis = DefaultVisual(dpy, DefaultScreen(dpy));
+    int depth = DefaultDepth(dpy, DefaultScreen(dpy));
+    unsigned long rmask = vis->red_mask, gmask = vis->green_mask, bmask = vis->blue_mask;
+    int rshift = 0, gshift = 0, bshift = 0;
+    while (rmask && !(rmask & (1UL << rshift))) rshift++;
+    while (gmask && !(gmask & (1UL << gshift))) gshift++;
+    while (bmask && !(bmask & (1UL << bshift))) bshift++;
+    int br = (int)((bg_pixel >> rshift) & 0xff);
+    int bg2 = (int)((bg_pixel >> gshift) & 0xff);
+    int bb = (int)((bg_pixel >> bshift) & 0xff);
+    int res = sp->res;
+    if (dw <= 0 || dh <= 0 || res <= 0) return;
+    unsigned char *bufpx = calloc((size_t)dw * dh, 4);
+    if (!bufpx) return;
+    for (int y = 0; y < dh; y++) {
+        int sy = (y * res) / dh; if (sy >= res) sy = res - 1;
+        for (int x = 0; x < dw; x++) {
+            int sx = (x * res) / dw; if (sx >= res) sx = res - 1;
+            const unsigned char *pix = &sp->rgba[(sy * res + sx) * 4];
+            int a = pix[3];
+            int r = (pix[0] * a + br * (255 - a)) / 255;
+            int g = (pix[1] * a + bg2 * (255 - a)) / 255;
+            int b = (pix[2] * a + bb * (255 - a)) / 255;
+            unsigned long word = ((unsigned long)r << rshift) | ((unsigned long)g << gshift) | ((unsigned long)b << bshift);
+            bufpx[(y * dw + x) * 4 + 0] = (unsigned char)(word & 0xff);
+            bufpx[(y * dw + x) * 4 + 1] = (unsigned char)((word >> 8) & 0xff);
+            bufpx[(y * dw + x) * 4 + 2] = (unsigned char)((word >> 16) & 0xff);
+            bufpx[(y * dw + x) * 4 + 3] = (unsigned char)((word >> 24) & 0xff);
+        }
+    }
+    XImage *img = XCreateImage(dpy, vis, depth, ZPixmap, 0, (char *)bufpx, dw, dh, 32, 0);
+    if (img) {
+        img->byte_order = LSBFirst;
+        XPutImage(dpy, buf, gc, img, 0, 0, x0, y0, dw, dh);
+        XDestroyImage(img);
+    } else {
+        free(bufpx);
+    }
+}
+
 /* SKIN TILE CACHE (owner 2026-10-22: "cache those and push"). A skin tile is rescaled from its sprite.csv and alpha-blended over a flat colour one pixel at a time, then sent to the server with
  * XPutImage, on EVERY paint of every skinned tab and button: hq_blit_sprite under kh_draw_skin_rect was about half of the CPU of a board window (SIGPROF profile). With sample_backdrop off the
  * result depends only on (sprite file + mtime, tile size, background colour), so each distinct tile is rendered ONCE through hq_blit_sprite, captured into a server-side Pixmap, and every later
@@ -2377,7 +2423,10 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                         : (e->y + (e->h - px) / 2);
                 }
                 {   double _b0 = hqs_now_ms();
-                    kh_blit_skin_tile(sp, blit_x, blit_y, px, bg_pixel, !e->style.has_bg_color);
+                    if (elem_has_class(e, "sprite-hero"))
+                        hq_blit_sprite_rect(sp, e->x + pad_s, e->y + pad_s, box_w, box_h, bg_pixel);
+                    else
+                        kh_blit_skin_tile(sp, blit_x, blit_y, px, bg_pixel, !e->style.has_bg_color);
                     g_hqs_blit_ms += hqs_now_ms() - _b0; g_hqs_blits++;
                 }
                 drew_sprite = 1;
