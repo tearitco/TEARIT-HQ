@@ -5667,7 +5667,21 @@ static void do_fetch(const char *url_in, int record_history) {
     html[n] = '\0';
     fclose(hf);
     if (n == 0) {
-        publish_status("error: empty fetch");
+        /* Empty body: some sites (amazon.com measured 2026-12-09: HTTP 202,
+         * 0 bytes) serve a JS bot challenge to fetch clients. Say so on a
+         * real error page instead of a bare status, and point at the
+         * browser-owned path, which is the client class those sites accept. */
+        char etmp[PATH_BUF];
+        FILE *ef = atomic_open(g_page_state_path, etmp, sizeof(etmp));
+        if (ef) {
+            fprintf(ef, "URL|%s\nTITLE|Blocked fetch\n", url);
+            fprintf(ef, "TEXT|%s returned an empty response (bot challenge).\n", url);
+            fprintf(ef, "TEXT|This site needs a real browser engine: enable the browser-owned worker (NB_JS_WORKER=.../nb_js_worker_chrome.+x, or NB_BROWSER_WORKER_AUTO=1) and reload.\n");
+            fclose(ef);
+            atomic_commit(g_page_state_path, etmp);
+        }
+        publish_status("error: empty fetch (bot challenge?)");
+        write_chtpm_projection();
         return;
     }
 
