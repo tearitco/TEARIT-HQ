@@ -5,8 +5,9 @@
 # EXIT | x | y                           the exit cell: reaching it completes the level
 # NEXT | <desk>                         the desk the exit leads to (2026-12-01 D197): its rules are hangar/<desk>.pdl, its START and map are
 #                                              in the book folder <desk>. The change is one IN | level row, written only after the exit.
-# Cells: (x, y) with y growing SOUTH. Glyphs not in RULE solid are walkable floor
-# (events, pickups and doors are NOT run by this op yet).
+# Cells: (x, y) with y growing SOUTH. Glyphs not in RULE solid are walkable floor.
+# Doors, keys, clips, armor and stims ARE run by this op (D200). Proof: harness doom_hangar_kit.
+# Do not add a second door or pickup path.
 SECTION      | KEY                | VALUE
 RULE         | solid              | W
 RULE         | desk               | e1m1_hangar

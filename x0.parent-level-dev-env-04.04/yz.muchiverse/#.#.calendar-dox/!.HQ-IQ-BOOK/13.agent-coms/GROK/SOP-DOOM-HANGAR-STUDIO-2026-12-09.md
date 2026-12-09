@@ -49,8 +49,8 @@ A phase report is five lines: DONE, PARTLY, or OPEN; the commit; the harness nam
 ## 5. Next three, in order
 
 1. Photograph `demon_big` and the pistol box, with the owner watching the window. Until those pictures are opened, both stay CONCEPT.
-2. Roadmap step 6: pickups and doors as ledger rows, with a case that a closed door refuses a move.
-3. Shotgun only as a set: verb, RULE numbers, case, sprite, photo. Not a row by itself.
+2. Do not rebuild doors or pickups. They already run in `doom_hangar_op` (D200). `doom_hangar_kit` passed 16/16 on 2026-12-09: a closed red door refuses the step, use writes `OPEN | red1`, the key and the clip are ledger rows.
+3. Shotgun only as a set: verb, RULE numbers, case, sprite, photo. Not a row by itself. The flying bullet is still open and is not a second shape file.
 
 ## 6. Files
 
