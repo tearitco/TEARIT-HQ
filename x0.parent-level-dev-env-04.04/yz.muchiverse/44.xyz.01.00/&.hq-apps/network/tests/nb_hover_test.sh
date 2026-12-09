@@ -92,7 +92,7 @@ dump_frame() {
     rm -f /tmp/entity-menu-frame.png
     printf '206\n' >> "$HIST"
     for _ in $(seq 1 20); do
-        [ -f /tmp/entity-menu-frame.png ] && { sleep 1; cp /tmp/entity-menu-frame.png "$WORK/frame_$1.png"; echo "$WORK/frame_$1.png"; return 0; }
+        [ -f /tmp/entity-menu-frame.png ] && { sleep 1; cp /tmp/entity-menu-frame.png "$WORK/frame_$1.png"; cp /tmp/entity-menu-frame.png.frame.txt "$WORK/frame_$1.frame.txt" 2>/dev/null; echo "$WORK/frame_$1.png"; return 0; }
         sleep 0.5
     done
     return 1
@@ -102,7 +102,7 @@ dump_frame() {
 # EXCLUDING the 1px underline row (the underline keeps the link tint
 # while hovered, so counting it would mask the very change under test).
 link_tint_px() {
-    python3 - "$1" "$2" "$3" <<'PY'
+    python3 - "$1" "$2" "$3" "$4" "$5" <<'PY'
 import sys, zlib, struct
 def load(path):
     d = open(path, 'rb').read()
@@ -148,7 +148,7 @@ def load(path):
         prev = line
     return w, h, nch, depth, bytes(out), ctype, pal
 
-path, y0, y1 = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+path, y0, y1, x0, x1 = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
 w, h, nch, depth, data, ctype, pal = load(path)
 bpp = max(1, nch * depth // 8)
 def px(x, y):
@@ -163,39 +163,67 @@ def px(x, y):
     else:
         r = g = b = data[i]
     return r, g, b
-n = 0
+per_row = []
 for y in range(y0, min(y1, h)):
-    if y == 84:          # the 1px link underline row: tinted even when hovered
-        continue
-    for x in range(w):
+    c = 0
+    for x in range(x0, min(x1, w)):
         r, g, b = px(x, y)
-        if abs(r-0x8f) <= 14 and abs(g-0xb8) <= 14 and abs(b-0xff) <= 14:
-            n += 1
-print(n)
+        # Blue-dominant, not exact #8fb8ff: current glyphs are thin AA strokes
+        # with almost no solid-colour core (measured 2026-12-09: exact-tint
+        # pixels dropped from ~50/row to ~2/row while the feature still
+        # renders and whitens correctly). AA blends of the link colour over
+        # the dark row bg stay blue-dominant; whitened glyphs do not.
+        if b > r + 20 and b > g + 15 and b > 120:
+            c += 1
+    per_row.append(c)
+# Exclude the single densest row: that is the 1px link underline, which
+# stays tinted even when hovered (deriving it beats hardcoding its y,
+# which moved with the row layout - measured 2026-12-09).
+print(sum(per_row) - (max(per_row) if per_row else 0))
 PY
 }
-
-# Text-band pixel bounds, in the fixture's own window coordinates:
-# row 1 (seg) text sits at y 70..84, row 2 (seg) at y 100..114.
-R1_Y0=64; R1_Y1=90; R2_Y0=94; R2_Y1=122
 
 move() { printf 'MOUSE_EVENT: 0 %s %s 0\n' "$1" "$2" >> "$HIST"; sleep 0.6; }
 
 move 700 250
 F0="$(dump_frame parked)" || { echo "FAIL: no parked dump"; kill $RPID 2>/dev/null; exit 1; }
-move 150 76
+# Row bands + hover Y derived from the parked frame's own seg-row boxes
+# (hardcoded pixels rotted when row heights changed; measured 2026-12-09).
+read R1_Y0 R1_Y1 HY1 R2_Y0 R2_Y1 HY2 <<EOF
+$(python3 - "$WORK/frame_parked.frame.txt" <<'PYEOF'
+import sys
+segs = []
+for line in open(sys.argv[1], encoding='utf-8', errors='replace'):
+    f = line.rstrip('\n').split('|')
+    if len(f) > 11 and f[0] == 'text' and f[2] == 'seg':
+        segs.append((int(f[9]), int(f[11])))
+assert len(segs) >= 2, segs
+(y1, h1), (y2, h2) = segs[0], segs[1]
+print(y1 - 2, y1 + h1 + 2, y1 + h1 // 2, y2 - 2, y2 + h2 + 2, y2 + h2 // 2)
+PYEOF
+)
+EOF
+[ -n "$R1_Y0" ] && [ -n "$HY2" ] || { echo "FAIL: no seg row boxes in parked frame"; kill $RPID 2>/dev/null; exit 1; }
+note "bands from frame: R1 y=$R1_Y0..$R1_Y1 hoverY=$HY1  R2 y=$R2_Y0..$R2_Y1 hoverY=$HY2"
+# Hover X positions are early inside the link segments (measured 2026-12-09:
+# HOVERME spans ~x95-140, ALPHA ~x60-100 in the 764px fixture window; the old
+# hardcoded 150/207 landed past the segment ends at current font metrics).
+move 100 $HY1
 F1="$(dump_frame hover1)" || { echo "FAIL: no hover dump"; kill $RPID 2>/dev/null; exit 1; }
-move 207 106
+move 75 $HY2
 F2="$(dump_frame hover2)" || { echo "FAIL: no second-hover dump"; kill $RPID 2>/dev/null; exit 1; }
 move 400 250
 F3="$(dump_frame cleared)" || { echo "FAIL: no cleared dump"; kill $RPID 2>/dev/null; exit 1; }
 
-T0=$(link_tint_px "$F0" $R1_Y0 $R1_Y1)
-T1=$(link_tint_px "$F1" $R1_Y0 $R1_Y1)
-U0=$(link_tint_px "$F0" $R2_Y0 $R2_Y1)
-U1=$(link_tint_px "$F2" $R2_Y0 $R2_Y1)
-T3=$(link_tint_px "$F3" $R1_Y0 $R1_Y1)
-U3=$(link_tint_px "$F3" $R2_Y0 $R2_Y1)
+# X ranges bracket the link segments only (HOVERME / ALPHA), excluding the
+# focused-row outline and other rows' ink. Measured parked counts with this
+# counter: R1=197, R2=112; hovered drops by the whitened glyph pixels.
+T0=$(link_tint_px "$F0" $R1_Y0 $R1_Y1 85 165)
+T1=$(link_tint_px "$F1" $R1_Y0 $R1_Y1 85 165)
+U0=$(link_tint_px "$F0" $R2_Y0 $R2_Y1 55 105)
+U1=$(link_tint_px "$F2" $R2_Y0 $R2_Y1 55 105)
+T3=$(link_tint_px "$F3" $R1_Y0 $R1_Y1 85 165)
+U3=$(link_tint_px "$F3" $R2_Y0 $R2_Y1 55 105)
 note "row1 tint: parked=$T0 hovered=$T1 back=$T3   row2 tint: parked=$U0 hovered=$U1 back=$U3"
 
 [ "${T0:-0}" -gt 40 ] || fail "parked row1 has too few tinted pixels ($T0) - links never drew"
@@ -208,13 +236,13 @@ note "row1 tint: parked=$T0 hovered=$T1 back=$T3   row2 tint: parked=$U0 hovered
 # Hover owns no input state: a click through the same coordinates must
 # still dispatch the right action.
 rm -f "$WORK/click.log"
-move 150 76
+move 100 $HY1
 # TWO clicks, deliberately: the house default is two-step (first click
 # focuses the row, second activates), so a single relayed click is
 # CORRECT behaviour and asserting on one click would pin the wrong
 # contract. Hover owns no input state either way.
 for _ in 1 2; do
-    printf 'MOUSE_EVENT: 1 150 76 1\n' >> "$HIST"
+    printf 'MOUSE_EVENT: 1 100 %s 1\n' "$HY1" >> "$HIST"
     sleep 1.5
 done
 if grep -q 'CLICKED HOVERME' "$WORK/click.log" 2>/dev/null; then

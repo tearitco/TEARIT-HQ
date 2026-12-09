@@ -409,3 +409,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Bug: flat-page fallback allocated ROW_H for every text/item row, while seg-text paint wraps to 2 lines - box under-reported height, following rows would overlap. Fixed rows path already used scroll_row_span; flat path now does too (`sp` rows when >1).
 - nb_span_select S6: the old "band on 2+ sampled lines" check was font-metric dependent (ALPHA..BETA range now fits line 1; copy was exact). Assertion replaced with direct evidence: band present + frame box height >= 2 rows (which now guards the allocation fix). Test PASS.
 - KH_WRAP_DEBUG env-gated diagnostic added in scroll_row_span (seg rows).
+
+### Y2. nb_hover fixed (2026-12-09)
+
+- Bands/coords derived from the parked frame's seg-row boxes instead of hardcoded pixels (rows moved when heights changed); hover X positions measured empirically (hit bounds are badge-shifted vs visual: HOVERME hits at x=100, ALPHA at x=75).
+- Tint counter changed from exact #8fb8ff core pixels (glyphs are now thin AA strokes with almost no solid core: ~2px/row) to blue-dominant pixels within the link segment x-range, densest (underline) row excluded. Measured: row1 197->104, row2 112->25, cleared restores exactly; click after hover dispatches. PASS.
