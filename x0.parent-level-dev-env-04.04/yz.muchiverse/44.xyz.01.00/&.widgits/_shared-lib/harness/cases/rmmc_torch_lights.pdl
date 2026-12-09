@@ -1,4 +1,4 @@
-# rmmc_torch_lights (2026-12-09, D239): the projection writes the per-desk lights.pdl the 3D engine reads every frame, instead of `torch:` event rows (the engine ignores event rows); writing it even with no sources clears stale lights. HAND numbers: asa at 141,6,100 and torches placed at 142,6,99 and 143,6,99 make `vox_op lights` print `142 6 99 14` then `143 6 99 14` (helper order). Board column = x, board row = vox z = 99, height = helper y - 5 (the island's floor is cell y=5) = 1; radius 8.0 world units, warm colour 1.00 0.78 0.40, intensity 1.20. So after the header the file has exactly `LIGHT | 142 | 99 | 1 | 8.0 | 1.00 | 0.78 | 0.40 | 1.20` then `LIGHT | 143 | 99 | 1 | 8.0 | 1.00 | 0.78 | 0.40 | 1.20`. A fresh ledger has the header only; hand mining the first torch (hardness 1, hand power 1, one swing) leaves exactly the 143 row; without --lights no lights.pdl is written.
+# rmmc_torch_lights (2026-12-09, D239): the projection writes the per-desk lights.pdl the 3D engine reads every frame, instead of `torch:` event rows (the engine ignores event rows); writing it even with no sources clears stale lights. HAND numbers: asa at 141,6,100 and torches placed at 142,6,99 and 143,6,99 make `vox_op lights` print `142 6 99 14` then `143 6 99 14` (helper order). Board column = x, board row = vox z = 99, height = helper y - 5 (the island's floor is cell y=5) = 1; radius 8.0 world units, warm colour 1.00 0.78 0.40, intensity 1.20. So after the header the file has exactly `LIGHT | 142 | 99 | 2 | 12.0 | 1.00 | 0.78 | 0.40 | 1.20` then `LIGHT | 143 | 99 | 2 | 12.0 | 1.00 | 0.78 | 0.40 | 1.20`. A fresh ledger has the header only; hand mining the first torch (hardness 1, hand power 1, one swing) leaves exactly the 143 row; without --lights no lights.pdl is written.
 RESULTS | ../results/rmmc_torch_lights.txt
 
 CASE | projected-torches-follow-the-lights-list
@@ -25,19 +25,19 @@ RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.t
 EXPECT_OUT_IS | placed | 3-the-second-torch-was-placed
 RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap | --sky-layers | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox | --lights | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox | $T/led.txt
 EXPECT_EXIT | 0 | the-projection-with---lights-runs
-EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl | LIGHT \p 142 \p 99 \p 1 \p 8.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | HAND-4a-the-first-source-is-column-142-row-99-height-1
-EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl | LIGHT \p 143 \p 99 \p 1 \p 8.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | HAND-4b-the-second-source-is-column-143-row-99-height-1
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl | LIGHT \p 142 \p 99 \p 2 \p 12.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | HAND-4a-the-first-source-is-column-142-row-99-height-2
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl | LIGHT \p 143 \p 99 \p 2 \p 12.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | HAND-4b-the-second-source-is-column-143-row-99-height-2
 EXPECT_LACKS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | torch: | NEGATIVE-4c-the-events-file-has-no-torch-text
 RUN | sh | -c | grep LIGHT $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl \p head -1
-EXPECT_OUT_IS | LIGHT \p 142 \p 99 \p 1 \p 8.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | HAND-4d-the-x142-row-is-first-(helper-order)
+EXPECT_OUT_IS | LIGHT \p 142 \p 99 \p 2 \p 12.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | HAND-4d-the-x142-row-is-first-(helper-order)
 RUN | sh | -c | grep LIGHT $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl \p wc -l \p tr -d ' '
 EXPECT_OUT_IS | 2 | HAND-4e-exactly-two-light-rows
 RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | hand | 142 | 6 | 99
 EXPECT_OUT | broken | 5-the-first-torch-broke-in-one-hand-swing
 RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001 | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap | --sky-layers | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox | --lights | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox | $T/led.txt
 EXPECT_EXIT | 0 | the-re-projection-with---lights-runs
-EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl | LIGHT \p 143 \p 99 \p 1 \p 8.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | HAND-6a-the-surviving-source-is-still-drawn
-EXPECT_LACKS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl | LIGHT \p 142 \p 99 \p 1 \p 8.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | NEGATIVE-6b-the-mined-source-is-gone-from-the-picture
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl | LIGHT \p 143 \p 99 \p 2 \p 12.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | HAND-6a-the-surviving-source-is-still-drawn
+EXPECT_LACKS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl | LIGHT \p 142 \p 99 \p 2 \p 12.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | NEGATIVE-6b-the-mined-source-is-gone-from-the-picture
 RUN | sh | -c | grep LIGHT $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl \p wc -l \p tr -d ' '
 EXPECT_OUT_IS | 1 | HAND-6c-only-one-light-row-remains
 RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_project_op.+x | project | $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/desk-no-lights | $T/led.txt | $T/h/@.apps/rmmc/pose.pdl | $T/h/@.apps/rmmc/vox/terrain.heightmap | --sky-layers | $T/h/@.apps/vox/ops/+x/vox_op.+x | $T/h/@.apps/rmmc/vox

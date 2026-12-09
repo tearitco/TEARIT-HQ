@@ -346,10 +346,10 @@ int main(int argc, char **argv) {
         int turn = 0; if (cl_op && cl_dir) { char tc[3000]; snprintf(tc, sizeof tc, "'%s' status '%s' '%s' 2>/dev/null", cl_op, cl_dir, pa[3]); FILE *tp = popen(tc, "r"); if (tp) { char tl[200]; if (fgets(tl, sizeof tl, tp)) { char *q = strstr(tl, "turn="); if (q) turn = atoi(q + 5); } pclose(tp); } }
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' '%s' '%s' state %d 2>/dev/null", an_op, an_pdl, an_led, turn); FILE *ap = popen(cmd, "r");
         if (ap) { char al[200]; int nan = 0; while (fgets(al, sizeof al, ap)) { char id[32], kd[24]; int ax, az, hp, dr = 0; if (sscanf(al, "%31s %23s %d %d alive=1 hp=%d dir=%d", id, kd, &ax, &az, &hp, &dr) >= 5 && nan++ < 64) { int ccol = !strcmp(kd, "chicken") ? 245 : 232; en += (size_t)snprintf(ev + en, 140, "%d %d %d %d %d animal:%s:%d:%d:0 0 0 0\n", ax, az, ccol, ccol, ccol - 8, kd, hp, dr & 3); } } pclose(ap); } }
-/* D239, tune by photo */
+/* D239, tuned by photo 2026-12-09: height y-4, radius 12 (a Minecraft torch reaches about 14) */
 #define LI_MAX 8
-#define LI_FLOOR_Y 5
-#define LI_RADIUS "8.0"
+#define LI_FLOOR_Y 4
+#define LI_RADIUS "12.0"
 #define LI_RED "1.00"
 #define LI_GREEN "0.78"
 #define LI_BLUE "0.40"
