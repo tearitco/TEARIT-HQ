@@ -13,7 +13,7 @@
  * `event_lift=1` stays because cells.txt is the seed's header. Axes: desk(x, row) = vox(x, y height, z = row). Prints: projected actors=<n> pattern=<last> marker=<size>.
    D158 D159: HIT = a crack like DAMAGE; SHOT = the swing pose; IGNITE SPREAD BURNOUT EXTING WATER FLOW DRY draw `fire:<L>` `char:<L>` `wet:<L>` event cubes (see paint_kind); a burnt-away cell is a carve.
  * D226: --sky-layers <vox_op> <vox dir> writes one skylayer: event row per cloud LAYER (drawn by the shader, zero boxes); --clouds (the clump boxes) is SUPERSEDED while the GPU box budget is full.
- * D239: --lights <vox_op> <vox dir> <ledger> writes one warm `torch:<level>:<y>` event row per line of `vox_op lights` (read only, at most 8, in helper order), none when there is no source.
+ * D239: --lights <vox_op> <vox dir> <ledger> writes <out>/lights.pdl: a header then one `LIGHT | x | z | y-5 | 8.0 | 1.00 | 0.78 | 0.40 | 1.20` row per line of `vox_op lights` (read only, at most 8, in helper order); header only when there is no source, no file without the option, no `torch:` event rows.
  * D182: an optional building layer (<heightmap folder>/building.gen.pdl + building_tiles.pdl) is projected too, see BUILDING LAYER below.
  * Exit: 0 ok, 2 usage, 3 a seed file is missing, 4 a bad row, 5 cannot write, 6 more voxedit rows than MAXVE (nothing written).
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -o +x/rmmc_project_op.+x rmmc_project_op.c */
@@ -346,9 +346,20 @@ int main(int argc, char **argv) {
         int turn = 0; if (cl_op && cl_dir) { char tc[3000]; snprintf(tc, sizeof tc, "'%s' status '%s' '%s' 2>/dev/null", cl_op, cl_dir, pa[3]); FILE *tp = popen(tc, "r"); if (tp) { char tl[200]; if (fgets(tl, sizeof tl, tp)) { char *q = strstr(tl, "turn="); if (q) turn = atoi(q + 5); } pclose(tp); } }
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' '%s' '%s' state %d 2>/dev/null", an_op, an_pdl, an_led, turn); FILE *ap = popen(cmd, "r");
         if (ap) { char al[200]; int nan = 0; while (fgets(al, sizeof al, ap)) { char id[32], kd[24]; int ax, az, hp, dr = 0; if (sscanf(al, "%31s %23s %d %d alive=1 hp=%d dir=%d", id, kd, &ax, &az, &hp, &dr) >= 5 && nan++ < 64) { int ccol = !strcmp(kd, "chicken") ? 245 : 232; en += (size_t)snprintf(ev + en, 140, "%d %d %d %d %d animal:%s:%d:%d:0 0 0 0\n", ax, az, ccol, ccol, ccol - 8, kd, hp, dr & 3); } } pclose(ap); } }
-    if (li_op && li_dir && li_led) {   /* D239: the placed light sources. vox_op lights <vox dir> <ledger> (read only) prints one `<x> <y> <z> <level>` line per source still in the fold in changed-cell order; draw each as a warm `torch:<level>:<y>` row at the desk cell (x, z). At most 8 lights; the helper failing or printing nothing emits nothing and never fails the projection. No ledger row is written. */
+/* D239, tune by photo */
+#define LI_MAX 8
+#define LI_FLOOR_Y 5
+#define LI_RADIUS "8.0"
+#define LI_RED "1.00"
+#define LI_GREEN "0.78"
+#define LI_BLUE "0.40"
+#define LI_INTENSITY "1.20"
+#define LI_HEADER "# lights.pdl: PROJECTION of the placed light sources (rmmc_project_op --lights, vox_op lights); safe to delete, regenerated every projection\n"
+    if (li_op && li_dir && li_led) {   /* D239: the placed light sources. vox_op lights <vox dir> <ledger> (read only) prints one `<x> <y> <z> <level>` line per source still in the fold in changed-cell order; at most 8 lights, in helper order, become LIGHT rows in <out>/lights.pdl (x = board column, z = board row, height = y - 5). The 3D engine ignores event rows, so no `torch:` row is written. The file is always written when --lights is given, even with no sources (header only), so the engine clears stale lights as it reads it every frame. A helper failure or an empty list never fails the projection. No ledger row is written. */
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' lights '%s' '%s' 2>/dev/null", li_op, li_dir, li_led); FILE *lp = popen(cmd, "r");
-        if (lp) { char ll[200]; int nl = 0; while (fgets(ll, sizeof ll, lp)) { int lx, ly, lz, lv; if (sscanf(ll, "%d %d %d %d", &lx, &ly, &lz, &lv) == 4 && nl++ < 8) en += (size_t)snprintf(ev + en, 80, "%d %d 255 200 100 torch:%d:%d 0 0 0\n", lx, lz, lv, ly); } pclose(lp); } }
+        char lb[2048]; size_t lbn = (size_t)snprintf(lb, sizeof lb, "%s", LI_HEADER);
+        if (lp) { char ll[200]; int nl = 0; while (fgets(ll, sizeof ll, lp)) { int lx, ly, lz, lv; if (sscanf(ll, "%d %d %d %d", &lx, &ly, &lz, &lv) == 4 && nl++ < LI_MAX) lbn += (size_t)snprintf(lb + lbn, sizeof lb - lbn, "LIGHT | %d | %d | %d | " LI_RADIUS " | " LI_RED " | " LI_GREEN " | " LI_BLUE " | " LI_INTENSITY "\n", lx, lz, ly - LI_FLOOR_Y); } pclose(lp); }
+        snprintf(p, sizeof p, "%s/lights.pdl", out); if (write_atomic(p, lb, lbn)) return 5; }
     snprintf(p, sizeof p, "%s/cells.txt", out); if (write_atomic(p, cb, cn)) return 5;
     snprintf(p, sizeof p, "%s/map.txt", out); if (write_atomic(p, mb, mn)) return 5;
     snprintf(p, sizeof p, "%s/events.txt", out); if (write_atomic(p, ev, en)) return 5;
