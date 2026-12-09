@@ -292,3 +292,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - `browser_render_attach()` runs after the click branch's merge: when the browser-owned page has no `browser-render` row (navigation changed URL, so same-URL preservation dropped the old hero), it SHOTs the worker, inserts a `MEDIA|I` row after the URL line, sprites it via `collect_page_media`, and adopts the new loaded URL. Same-URL clicks keep the preserved row (no-op here).
 - Proof (scratch manager + chrome worker + local HTTP two-page site): load A (hero attached at load), `click:a` navigates to B, page.state has exactly 1 `browser-render` row on B with per-tab shot present. (A direct YouTube SPA selector click did not observably navigate in live testing; the EVENT branch itself is proven locally.)
 - `nb_img_local_test.sh` PASS.
+
+### O. nb_shot wired into the all-tests gate (2026-12-09)
+
+- `tests/nb_all_tests.sh` gained an opt-in final section: with `NB_CHROME_OK=1` it runs the pal case `nb_shot` (harness ops must be built) and the verdict; without it prints SKIP. Top-of-file pal-case comment updated (nb_shot is the one pal case this runner executes).
+- Verified: `bash -n` clean; block run standalone: `VERDICT|PASS|passed=4|failed=0`; unset-env path is the SKIP echo in the same block (case-level SKIP also verified in 9J).
+- Remaining deliberate candidates: rectangular sprite format only if a second consumer appears; CF spike C0-C3 per sizing doc section 8; W2 layout gaps (flex/grid/media) on the SYNC (non-chrome) path.

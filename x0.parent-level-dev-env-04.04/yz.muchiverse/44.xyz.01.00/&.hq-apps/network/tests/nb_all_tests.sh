@@ -24,6 +24,8 @@ RC=0
 # where a bug is invisible to any ASCII-only test.
 # The five worker-primitive gates (atob, element methods, crypto entropy, text/blob, @media) are PAL CASES now (2026-11-08; no new .sh, AGENTS.md):
 #   &.widgits/_shared-lib/harness/{nb_atob,nb_element_methods,nb_crypto_random,nb_text_blob,nb_media}.pal  (run each from that folder: prisc+x <name>.pal)
+# nb_shot.pal is the exception: it IS wired into this runner below, opt-in
+# via NB_CHROME_OK=1 (needs node + puppeteer + chromium + harness ops built).
 # Probes are data in harness/fixtures/nb_probes/*.js. They need ops/+x/nb_js_worker.+x built from CURRENT source (needs wasm3, see the audit doc P1-5).
 echo "########## worker primitives: see the pal cases listed in the comment above (not run from this shell runner)"
 
@@ -368,6 +370,16 @@ sh "$HERE/nb_reach_test.sh" || RC=1
 echo
 echo "########## video playhead bar (hermetic: own fixture window)"
 sh "$HERE/nb_bar_test.sh" || RC=1
+
+echo
+echo "########## chrome SHOT protocol (pal case nb_shot, opt-in NB_CHROME_OK)"
+if [ -n "${NB_CHROME_OK:-}" ]; then
+    _HARNESS="$HR/&.widgits/_shared-lib/harness"
+    mkdir -p "$_HARNESS/results"
+    ( cd "$_HARNESS" && NB_CHROME_OK=1 ./ops/+x/harness_case_op.+x cases/nb_shot.pdl && ./ops/+x/harness_verdict_op.+x cases/nb_shot.pdl ) || RC=1
+else
+    echo "SKIP nb_shot (set NB_CHROME_OK=1 with node+puppeteer+chromium to run)"
+fi
 
 echo
 [ "$RC" -eq 0 ] && echo "ALL TESTS PASS" || echo "SOME TESTS FAILED"
