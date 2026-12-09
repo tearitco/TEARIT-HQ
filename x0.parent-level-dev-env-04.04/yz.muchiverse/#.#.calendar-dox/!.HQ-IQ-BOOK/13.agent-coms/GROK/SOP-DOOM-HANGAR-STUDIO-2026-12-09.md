@@ -130,7 +130,22 @@ Playable means a person, on this window, walks a level with the keys and the pic
 
 Order from here. Stop when a row's picture is opened.
 
-1. One south step on this window (`k`, the existing verb), then `hero_place_op`, then a new PNG. The HUD must leave 9,68. If it does not, stop and say so. Tried 2026-12-09: `k` and `doom_event.sh hangar move S` were refused (exit 3). The block is imp1 on 9,69. Engine north decreases y, so that imp is south of the player. One `move N` then succeeded: ledger and `events.txt` are `9 67` for `rig:asa`, hp 90. The opened frame `/tmp/doom-photo/hangar-north.png` still prints HUD `pos 9,68,1`. `bv_state.txt` `selector_y` stayed 68. Claude's already-written tip is engine key `8`, not a file edit (`HANDOFF-2026-12-01-FINAL` section 1). One `8` on this Doom session set `selector_y` to 67. `/tmp/doom-photo/hangar-key8.png` shows HUD `pos 9,67,1`. After a verb, press `8` on this window so the HUD catches the new cell. Do not press it on rmmc.
+1. One south step on this window (`k`, the existing verb), then `hero_place_op`, then a new PNG. The HUD must leave 9,68. If it does not, stop and say so. Tried 2026-12-09: `k` and `doom_event.sh hangar move S` were refused (exit 3). The block is imp1 on 9,69. Engine north decreases y, so that imp is south of the player. One `move N` then succeeded: ledger and `events.txt` are `9 67` for `rig:asa`, hp 90. The opened frame `/tmp/doom-photo/hangar-north.png` still prints HUD `pos 9,68,1`. `bv_state.txt` `selector_y` stayed 68. Claude's already-written tip is engine key `8`, not a file edit (`HANDOFF-2026-12-01-FINAL` section 1). One `8` on this Doom session set `selector_y` to 67. `/tmp/doom-photo/hangar-key8.png` shows HUD `pos 9,67,1`. After a verb, place the hero, then press `8` on this window so the HUD catches the new cell. Key `8` alone snaps to the old hero file. Do not press it on rmmc.
+
+### One shown step (the reusable recipe)
+
+Do these four in order. Skip none.
+
+1. `doom_event.sh hangar move <N|E|S|W>` — the existing page. If it prints `refused by a rule`, stop.
+2. `hero_place_op` on `play_state.txt` for both `hero_01` and `xelector_01`.
+3. Engine key `8` on the Doom board session only.
+4. Dump the window and open the PNG. The HUD cell must match `play_state.txt`.
+
+`doom_path_op` only names those pages. It does not walk, does not write the ledger, and does not open a door. A living monster cell is blocked. A dead one is not. North decreases y. Harness `doom_path` was 10/10 on 2026-12-09.
+
+From the live cell 9,66 after the step below, it printed `STEPS | N move_n | N move_n` to the red key at 9,64, and `STEPS | E move_e` six times to the exit 15,66. Run them one shown step at a time. The picture is not done until each HUD is opened.
+
+Shown on 2026-12-09: `move N` from 9,67 reached 9,66. The first key `8`, before `hero_place_op`, left the selector at 67. After the place and a second `8`, `/tmp/doom-photo/hangar-n2.png` shows HUD `pos 9,66,1`.
 2. Keep using the existing pages until the red key, the red door, and cell 15,66. Do not send `j` north again into the imp.
 3. The exit's existing `next` must change this window's page to `e1m2_annex` and the HUD to 2,7. Photograph that frame.
 4. One step on the annex, photographed. Then re-run `doom_hangar_level2` in a scratch house so the ledger half is fresh.
