@@ -1,0 +1,13 @@
+# rules_lock (2026-12-09): six hangar facts stay text. HAND: solid W, pistol damage 10, shot range 8, melee 2, door red1 colour red, clip amount 10. A damage of 99 exits 3. This does not run the game. doom_hangar_kit still owns the behaviour.
+RESULTS | ../results/rules_lock.txt
+
+CASE | the-six-rule-texts-stay
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rules_lock_op | $HOUSE/&.widgits/concept-bank/ops/rules_lock_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/rules_lock_op | $HOUSE/@.apps/doom/hangar/rules.pdl
+EXPECT_EXIT | 0 | the-rules-match
+EXPECT_OUT_IS | solid=W damage=10 range=8 melee=2 door=red clip=10 | HAND-the-six-facts
+WRITE | bad.pdl | RULE \p pistol_damage \p 99\n
+RUN | $T/rules_lock_op | $T/bad.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-changed-damage-is-refused
