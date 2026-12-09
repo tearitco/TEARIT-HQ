@@ -147,13 +147,20 @@ int main(int argc, char **argv) {
         if (run(wa, o2, sizeof o2) != 0 || sscanf(o2, "at=%d,%d,%d", &ax, &ay, &az) != 3) { snprintf(out, sizeof out, "no such actor"); code = 10; }
         else { if (run(sv, so, sizeof so) == 0) { char *q = strstr(so, "turn="); if (q) turn = atoi(q + 5); }
             char ts[16], xs[16], zs[16], xe[16]; snprintf(ts, sizeof ts, "%d", turn); snprintf(xs, sizeof xs, "%d", ax); snprintf(zs, sizeof zs, "%d", az); snprintf(xe, sizeof xe, "%d", ax + 1);
-            int doh = !strcmp(a1, "hit") || !strcmp(a1, "auto"), dos = !strcmp(a1, "spawn");
-            if (!doh && !dos) { snprintf(out, sizeof out, "animal needs spawn, hit or auto"); code = 2; }
+            int doh = !strcmp(a1, "hit") || !strcmp(a1, "auto"), dos = !strcmp(a1, "spawn"), don = !strcmp(a1, "night"), dosp = !strcmp(a1, "spawner");
+            if (!doh && !dos && !don && !dosp) { snprintf(out, sizeof out, "animal needs spawn, hit, auto, night or spawner"); code = 2; }
+            if (don) {   /* 2026-12-09: one game turn of the night: a zombie may appear (animal_op nightspawn, refused 16 in daylight) and every standing spawner may make one (spawner tick). The rules and numbers are animal_op and animals.pdl */
+                char *nv[] = { anop, andata, anled, "nightspawn", xs, zs, ts, NULL }; code = run(nv, out, sizeof out); if (code == 16) snprintf(out, sizeof out, "it is day: nothing spawns from the dark");
+                { char o3[120]; char *tk[] = { anop, andata, anled, "spawner", "tick", ts, NULL }; if (run(tk, o3, sizeof o3) == 0 && strcmp(o3, "spawned=0")) { size_t L = strlen(out); snprintf(out + L, sizeof out - L, " %s", o3); if (code == 16) code = 0; } } }
+            if (dosp) {   /* a SPAWNER block one cell east of the actor; creative mode only (Minecraft survival cannot get one) */
+                if (!creative_on(book)) { snprintf(out, sizeof out, "a spawner can only be placed in creative mode"); code = 16; }
+                else { char *sp[] = { anop, andata, anled, "spawner", "place", xe, zs, ts, NULL }; code = run(sp, out, sizeof out); } }
             if (doh) { char *av[] = { anop, andata, anled, "strike", xs, zs, ts, NULL }; code = run(av, out, sizeof out);
                 if (code == 0) { char cp[300]; snprintf(cp, sizeof cp, "%s", out); size_t L = strlen(out); while (L && out[L - 1] == '\n') out[--L] = 0;   /* a death carries drop=<item> n=<count> and maybe drop2=<item> n2=<count>: each is a GIVE row in the bag */
                     const char *pat[2] = { "drop=%31s n=%d", "drop2=%31s n2=%d" }; const char *key[2] = { " drop=", " drop2=" };
                     for (int k = 0; k < 2; k++) { char *d = strstr(cp, key[k]); char item[32] = ""; int n = 0; if (d && sscanf(d + 1, pat[k], item, &n) == 2 && n > 0) { char ns[16], gv[160]; snprintf(ns, sizeof ns, "%d", n); char *gi[] = { vop, "give", data, led, (char *)actor, item, ns, (char *)"animal_drop", NULL }; if (run(gi, gv, sizeof gv) == 0) { L = strlen(out); snprintf(out + L, sizeof out - L, " bag+%d %s", n, item); } } } }
-                else if (!strcmp(a1, "auto") && code == 13) dos = 1; else if (code == 13) snprintf(out, sizeof out, "no animal within one cell"); }
+                else if (!strcmp(a1, "auto") && code == 13) dos = 1; else if (code == 13) { int bk = 1; const int ox[5] = { 0, 1, -1, 0, 0 }, oz[5] = { 0, 0, 0, 1, -1 }; for (int k = 0; k < 5 && bk; k++) { char bx[16], bz[16]; snprintf(bx, sizeof bx, "%d", ax + ox[k]); snprintf(bz, sizeof bz, "%d", az + oz[k]); char *bv[] = { anop, andata, anled, "spawner", "break", bx, bz, ts, NULL }; if (run(bv, out, sizeof out) == 0) { code = 0; bk = 0; snprintf(out, sizeof out, "spawner destroyed"); } }   /* 2026-12-09: no animal near, so a standing spawner within one cell is mined */
+                    if (bk) snprintf(out, sizeof out, "no animal within one cell and no spawner"); } }
             if (dos) { char st[120]; char *sa[] = { anop, andata, anled, "count", NULL }; int cnt = 0; if (run(sa, st, sizeof st) == 0) { char *q = strstr(st, "animals="); if (q) cnt = atoi(q + 8); }   /* run() keeps only the FIRST line, so the count is its own verb */
                 char id[32], kd[16]; snprintf(kd, sizeof kd, "%s", a2[0] ? a2 : (cnt % 2 == 0 ? "chicken" : "sheep")); snprintf(id, sizeof id, "%s%d", kd, cnt + 1);
                 char *av[] = { anop, andata, anled, "spawn", id, kd, xe, zs, ts, NULL }; code = run(av, out, sizeof out); } } }

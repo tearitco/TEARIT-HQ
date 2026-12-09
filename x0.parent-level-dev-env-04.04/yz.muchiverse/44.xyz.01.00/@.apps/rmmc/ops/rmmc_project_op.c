@@ -315,7 +315,7 @@ int main(int argc, char **argv) {
     size_t cap = (size_t)W * Hh * 20 + cells_head_len + 64; char *cb = malloc(cap), *mb = malloc((size_t)(W + 1) * Hh + 1); if (!cb || !mb) return 5; size_t cn = 0, mn = 0;
     memcpy(cb, cells_head, cells_head_len); cn = cells_head_len;
     for (int z = 0; z < Hh; z++) { for (int xx = 0; xx < W; xx++) { if (xx) cb[cn++] = ' '; size_t k = strlen(tok[z][xx]); memcpy(cb + cn, tok[z][xx], k); cn += k; mb[mn++] = glyph[z][xx]; } cb[cn++] = '\n'; mb[mn++] = '\n'; }
-    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 100 * (size_t)(ncloud > 0 ? ncloud : 0) + 800 + 64 + 64 * 140 + 8 * 80);   /* + room for 64 animal rows (animal_op keeps at most 64) and 8 light rows (lights keeps at most 8) */ size_t en = 0; int projected = 0, lastpat = -1;
+    char *ev = malloc(strlen(seed_events) + 64 * MAXA + 100 * (66 + MAXDE) + 100 * (size_t)(ncloud > 0 ? ncloud : 0) + 800 + 64 + 64 * 140 + 16 * 80);   /* + room for 64 animal rows (animal_op keeps at most 64) and 8 light rows (lights keeps at most 8) */ size_t en = 0; int projected = 0, lastpat = -1;
     for (char *s = seed_events; *s; ) { char *e = strchr(s, '\n'); size_t len = e ? (size_t)(e - s) : strlen(s); char ln[512]; if (len >= sizeof ln) len = sizeof ln - 1; memcpy(ln, s, len); ln[len] = 0; s += len + (e ? 1 : 0); if (!ln[0]) continue;
         int ex, ey, cr, cg, cb2, fl, dir, pat; char nm[NM] = "";
         if (sscanf(ln, "%d %d %d %d %d %31s %d %d %d", &ex, &ey, &cr, &cg, &cb2, nm, &fl, &dir, &pat) == 9 && !strncmp(nm, "rig:", 4)) {
@@ -345,7 +345,9 @@ int main(int argc, char **argv) {
     if (an_op && an_pdl && an_led) {   /* D233: the passive animals. animal_op state <turn> (read only) lists each animal with its DERIVED cell; the turn is the game ledger's (vox_op status). Only ALIVE animals become an `animal:<kind>:<hp>:0:0` event row; the engine draws the boxes. No ledger row is written. */
         int turn = 0; if (cl_op && cl_dir) { char tc[3000]; snprintf(tc, sizeof tc, "'%s' status '%s' '%s' 2>/dev/null", cl_op, cl_dir, pa[3]); FILE *tp = popen(tc, "r"); if (tp) { char tl[200]; if (fgets(tl, sizeof tl, tp)) { char *q = strstr(tl, "turn="); if (q) turn = atoi(q + 5); } pclose(tp); } }
         char cmd[3000]; snprintf(cmd, sizeof cmd, "'%s' '%s' '%s' state %d 2>/dev/null", an_op, an_pdl, an_led, turn); FILE *ap = popen(cmd, "r");
-        if (ap) { char al[200]; int nan = 0; while (fgets(al, sizeof al, ap)) { char id[32], kd[24]; int ax, az, hp, dr = 0; if (sscanf(al, "%31s %23s %d %d alive=1 hp=%d dir=%d", id, kd, &ax, &az, &hp, &dr) >= 5 && nan++ < 64) { int ccol = !strcmp(kd, "chicken") ? 245 : 232; en += (size_t)snprintf(ev + en, 140, "%d %d %d %d %d animal:%s:%d:%d:0 0 0 0\n", ax, az, ccol, ccol, ccol - 8, kd, hp, dr & 3); } } pclose(ap); } }
+        if (ap) { char al[200]; int nan = 0; while (fgets(al, sizeof al, ap)) { char id[32], kd[24]; int ax, az, hp, dr = 0; if (sscanf(al, "%31s %23s %d %d alive=1 hp=%d dir=%d", id, kd, &ax, &az, &hp, &dr) >= 5 && nan++ < 64) { int ccol = !strcmp(kd, "chicken") ? 245 : 232; en += (size_t)snprintf(ev + en, 140, "%d %d %d %d %d animal:%s:%d:%d:0 0 0 0\n", ax, az, ccol, ccol, ccol - 8, kd, hp, dr & 3); } } pclose(ap); }
+        { char sc[3000]; snprintf(sc, sizeof sc, "'%s' '%s' '%s' spawner list 0 2>/dev/null", an_op, an_pdl, an_led); FILE *sp = popen(sc, "r");   /* 2026-12-09: one `spawner` row per STANDING spawner block (animal_op spawner list); the engine draws the cage */
+            if (sp) { char sl[120]; int nsp = 0; while (fgets(sl, sizeof sl, sp)) { int sx, sz; if (sscanf(sl, "spawner %d %d", &sx, &sz) == 2 && nsp++ < 8) en += (size_t)snprintf(ev + en, 80, "%d %d 70 70 84 spawner 0 0 0\n", sx, sz); } pclose(sp); } } }
 /* D239, tuned by photo 2026-12-09: height y-4, radius 12 (a Minecraft torch reaches about 14) */
 #define LI_MAX 8
 #define LI_FLOOR_Y 4
