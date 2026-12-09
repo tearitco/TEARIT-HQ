@@ -2046,6 +2046,30 @@ static int merge_render_rows(void) {
         return 0;
     }
     int wrote_title = 0;
+    /* Preserve the browser-render hero row across tick merges: the filter
+     * below drops old IMG rows whenever the worker render has images, which
+     * silently deleted the hero on the first tick RENDER after load. Keep it
+     * only when the page URL is unchanged (same page), so navigating to a
+     * new page never inherits the previous page's screenshot row. */
+    char hero_row[PATH_BUF + 512] = "";
+    if (pf) {
+        char scan[PATH_BUF + 512], old_url[PATH_BUF] = "", wk_url[PATH_BUF] = "";
+        {
+            const char *wu = strstr(g_worker_render, "\nURL|");
+            if (!wu) wu = (strncmp(g_worker_render, "URL|", 4) == 0) ? g_worker_render - 1 : NULL;
+            if (wu) { wu += 5; size_t wl = strcspn(wu, "\n"); if (wl >= sizeof(wk_url)) wl = sizeof(wk_url) - 1; memcpy(wk_url, wu, wl); wk_url[wl] = 0; }
+        }
+        long savepos = ftell(pf);
+        while (fgets(scan, sizeof(scan), pf)) {
+            if (strncmp(scan, "URL|", 4) == 0 && !old_url[0]) snprintf(old_url, sizeof(old_url), "%s", scan + 4);
+            if (strncmp(scan, "IMG|", 4) == 0 && strstr(scan, "|browser-render")) snprintf(hero_row, sizeof(hero_row), "%s", scan);
+        }
+        if (savepos >= 0) fseek(pf, savepos, SEEK_SET);
+        if (hero_row[0] && old_url[0] && wk_url[0]) {
+            size_t ol = strlen(old_url); while (ol > 0 && (old_url[ol-1] == '\n' || old_url[ol-1] == '\r')) old_url[--ol] = 0;
+            if (strcmp(old_url, wk_url) != 0) hero_row[0] = 0;
+        } else hero_row[0] = 0;
+    }
     if (pf) {
         /* Worker authority is per-domain: when its render carries no
          * image rows at all (file:// pages, image fetch disabled), keep
@@ -2095,6 +2119,7 @@ static int merge_render_rows(void) {
         }
         fclose(pf);
     }
+    if (hero_row[0]) { fprintf(wf, "%s", hero_row); if (hero_row[strlen(hero_row)-1] != '\n') fprintf(wf, "\n"); }
     /* Worker rows bypass the extractor, so its IMG/MEDIA lines need the
      * same furniture filter here (manager side, no worker changes). */
     char worker_url[PATH_BUF]; worker_url[0] = 0;
@@ -8389,7 +8414,11 @@ int main(int argc, char **argv) {
         {
             static time_t last_shot_t = 0;
             time_t now = time(NULL);
-            if (g_browser_worker && g_browser_worker_loaded_url[0] && g_worker_pid > 0 && g_worker_fd >= 0 && (now - last_shot_t) >= 10) {
+            /* Active-tab guard: only refresh while the displayed page IS the
+             * browser-owned one. Otherwise we'd SHOT the worker's page into
+             * whichever tab is being viewed (wrong sprite, wasted work). */
+            if (g_browser_worker && g_browser_worker_loaded_url[0] && g_worker_pid > 0 && g_worker_fd >= 0 && (now - last_shot_t) >= 10 &&
+                strcmp(g_current_url, g_browser_worker_loaded_url) == 0) {
                 last_shot_t = now;
                 char shotbuf[PATH_BUF]; nb_shot_path(shotbuf, sizeof(shotbuf));
                 const char *shot = shotbuf;

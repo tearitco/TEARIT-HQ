@@ -279,3 +279,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Manager emits `MEDIA|I|<thumb>|<title>` before each LINK; the ytsearch branch now calls `collect_page_media`, which sprites thumbs into IMG rows (projector pairs IMG+LINK, tile click opens the watch page).
 - Live proof: 19/19 sprite rows in scratch; NB window frame `/tmp/opencode/nbvid/nb_window_ytsearch_thumbs.png` shows real thumbnails in the flow grid (one webp thumb fell back to the grey placeholder). `nb_img_local_test.sh` PASS.
 - Next candidates: periodic SHOT refresh only for the active tab; click-through verification from a search tile to the watch hero.
+
+### M. Active-tab SHOT guard + hero survives tick merges (2026-12-09)
+
+- Periodic SHOT refresh now requires `g_current_url == g_browser_worker_loaded_url` (displayed page is the browser-owned one); no more wasted shots or wrong-tab sprite writes when viewing another tab.
+- Bug found via click-through test: `merge_render_rows` drops old IMG rows whenever a tick RENDER carries images, deleting the injected hero on the first tick merge after load (intermittent hero loss). Fix: pre-scan the old file for the `browser-render` row and re-emit it when the URL is unchanged; the row stays exactly once.
+- Click-through verified live: search tile `tapid cm1` (relay_drive, gentle) navigated to the watch page (`browser-worker ok`). After 25s of tick merges the hero row persists (count=1) and the window frame `/tmp/opencode/nbvid/nb_window_hero_persist.png` shows the edge-to-edge YouTube hero. `nb_img_local_test.sh` PASS.
+- Next candidates: EVENT-path hero injection (clicks within a browser page currently lose the hero until next load/refresh recreates only the sprite), rectangular sprite format if a second consumer appears.
