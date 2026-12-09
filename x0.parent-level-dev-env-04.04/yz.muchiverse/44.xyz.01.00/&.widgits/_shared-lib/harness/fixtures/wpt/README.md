@@ -8,7 +8,9 @@ file:// in a scratch tree. Upstream is BSD-3-Clause (see upstream LICENSE).
 
 Tests (testharness-based only; reftests are a later slice):
 - dom/nodes/ChildNode-before.html — 45 tests, all pass in Chrome (measured)
+- dom/nodes/ChildNode-after.html — 45 tests, all pass in Chrome (measured 2026-12-09)
 - css/css-flexbox/align-content-horiz-001a.html — 72 tests, all pass in Chrome (measured)
+- css/mediaqueries/match-media-parsing.html — 34 tests, all pass in Chrome (measured 2026-12-09)
 
 Run via cases/nb_wpt.pdl (NEEDENV NB_WPT_OK, chrome worker). The summary
 probe reads section#summary innerText ("Found N tests X Pass ...").

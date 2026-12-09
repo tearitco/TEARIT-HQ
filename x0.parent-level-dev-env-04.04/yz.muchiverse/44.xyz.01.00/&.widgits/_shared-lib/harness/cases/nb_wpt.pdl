@@ -36,3 +36,31 @@ EXPECT_EXIT | 0 | flex-72-of-72-pass
 RUN | grep | -qF | Harness status: OK | console.txt
 EXPECT_EXIT | 0 | flex-harness-ok
 CLEAN   |
+CASE    | dom-childnode-after
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/dom/nodes/ChildNode-after.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | dom-childnode-after-ran
+RUN | grep | -qF | Found 45 tests 45 Pass | console.txt
+EXPECT_EXIT | 0 | dom-childnode-after-45-of-45-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | dom-childnode-after-harness-ok
+CLEAN   |
+CASE    | mq-match-media-parsing
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/mediaqueries/match-media-parsing.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | mq-match-media-parsing-ran
+RUN | grep | -qF | Found 34 tests 34 Pass | console.txt
+EXPECT_EXIT | 0 | mq-match-media-parsing-34-of-34-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | mq-match-media-parsing-harness-ok
+CLEAN   |

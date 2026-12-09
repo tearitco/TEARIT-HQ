@@ -351,3 +351,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Tried the vendored ChildNode-before test through the default QuickJS path (live house manager): page renders TITLE + testharness "Running, 0 complete, 1 remain" and stalls. Worker log: slices 0 (testharness.js, 198KB) and 1 (testharnessreport.js) execute, then the test script slice fails with `TypeError: not a function` (a testharness global such as `test` never got exposed - slice 0 likely dies partway through setup on a missing API).
 - Conclusion: WPT-on-QuickJS is a deep engine-compat workstream (testharness.js is 198KB of modern JS), not a slice. The chrome-worker WPT case (9W) remains the yardstick baseline; QuickJS WPT delta is parked until someone scopes slice-by-slice testharness bring-up. Scratch-house variant also fails earlier (script src resolution), same conclusion.
+
+### W addendum (2026-12-09): corpus grows to 4 tests / 196 subtests
+
+- Vendored two more testharness tests (same rules): `dom/nodes/ChildNode-after.html` (45) and `css/mediaqueries/match-media-parsing.html` (34), both fully passing in Chrome probes before vendoring.
+- `nb_wpt` extended to 4 CASEs: **VERDICT PASS 12/12**. Corpus now: dom before/after (45+45), flexbox align-content (72), mediaqueries parsing (34).
