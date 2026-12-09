@@ -1,0 +1,26 @@
+# doom_skin (2026-12-09): the imp and demon skin generator. HAND facts: 1 header + 1632 pixel rows (head 6*64, torso 2*96+2*48+2*32, four limbs 4*48+2*16 each); same input same bytes; imp and demon differ;
+# the imp eyes are the row head,F,2,3,255,210,40 (yellow, HAND from the design); the demon eyes at the same pixel are orange 255,120,20; an unknown kind exits 2 with nothing on stdout.
+RESULTS | ../results/doom_skin.txt
+ENV | LC_ALL | C
+CASE | skin
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ds.+x | $HOUSE/@.apps/doom/ops/doom_skin_op.c
+EXPECT_EXIT | 0 | skin-op-compiles
+RUN | sh | -c | $T/ds.+x imp > $T/imp.csv; $T/ds.+x imp > $T/imp2.csv; $T/ds.+x demon > $T/demon.csv
+RUN | sh | -c | wc -l < $T/imp.csv
+EXPECT_OUT_IS | 1633 | imp-is-a-header-plus-1632-rows
+RUN | sh | -c | wc -l < $T/demon.csv
+EXPECT_OUT_IS | 1633 | demon-is-a-header-plus-1632-rows
+RUN | cmp | $T/imp.csv | $T/imp2.csv
+EXPECT_EXIT | 0 | same-input-same-bytes
+RUN | cmp | $T/imp.csv | $T/demon.csv
+EXPECT_EXIT | 1 | NEGATIVE-imp-and-demon-are-different-skins
+EXPECT_HAS | imp.csv | head,F,2,3,255,210,40 | HAND-the-imp-eyes-are-yellow
+EXPECT_HAS | demon.csv | head,F,2,3,255,120,20 | HAND-the-demon-eyes-are-orange
+EXPECT_HAS | imp.csv | part,face,u,v,r,g,b | the-header-is-the-engine-format
+RUN | sh | -c | awk -F, 'NR>1{c[$5","$6","$7]=1} END{n=0; for(k in c) n++; print (n>=12)?"ok":"few"}' $T/imp.csv
+EXPECT_OUT_IS | ok | the-imp-uses-at-least-12-distinct-colours
+RUN | sh | -c | awk -F, 'NR>1{c[$5","$6","$7]++} END{m=0; for(k in c) if(c[k]>m) m=c[k]; print (m*100/1632<=60)?"ok":"flat"}' $T/imp.csv
+EXPECT_OUT_IS | ok | NEGATIVE-no-single-colour-covers-60-percent
+RUN | $T/ds.+x | ogre
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-kind-is-refused
