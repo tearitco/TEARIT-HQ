@@ -1,5 +1,7 @@
 # Grok onboarding (read this first)
 
+
+**FIRST (2026-12-09, owner): learn to offload small jobs to the free workers.** Read `OFFLOAD-TO-FREE-WORKERS-STEP-BY-STEP-FOR-GROK-2026-12-09.md` in this folder before anything else. It is short, simple and in numbered steps; it saves your tokens.
 ## START HERE: Doom hangar, the whole job (2026-12-01, supersedes the older sections below for Doom work)
 
 **Your scope is the Doom hangar only.** Not the elevator in rmmc (Claude's, parked), not the dump-key chunks (Claude's). If you find yourself in either, stop and say so.
