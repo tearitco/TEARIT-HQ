@@ -333,3 +333,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Diagnosis: amazon.com returns HTTP 202 with a 0-byte body to curl (JS bot challenge), so the manager fetch is empty by design of the server, not a hang. Sweep failure was the URL never being adopted (bare `error: empty fetch` status, no page).
 - Fix: empty fetch now publishes an error page (`TITLE|Blocked fetch`, explains the empty bot-challenge response and the browser-owned worker remedy) with status `error: empty fetch (bot challenge?)`.
 - Re-sweep: amazon-url now PASSes in ~2.6s, amazon-title still FAILs (expected: "Blocked fetch" != "Amazon"); bbc-url flaked once on a 45s timeout (load variance) - net still 19/21. `nb_img_local_test.sh` PASS.
+
+### V. Yardstick expanded to 16 sites; CF class isolated (2026-12-09)
+
+- Both sweeps extended 10 -> 16 sites (+pexels, glassdoor, stackoverflow, cnn, spotify, twitch). Chrome title checks converted to `grep -qF <needle>` + EXPECT_EXIT (EXPECT_HAS reads only 16KB and long titles are not adjacent to `EVAL.ok|` - both bugs bit here, needles corrected, not sites tuned).
+- Chrome: **VERDICT PASS 48/48 (16/16)**.
+- QuickJS: 28/33 checks. URLs adopted 16/16. Titles pass 11/16 in-sweep (cnn load actually succeeds standalone - sweep miss was 90s load variance). Confirmed stuck titles: pexels/glassdoor/stackoverflow = CF "Just a moment...", amazon = Blocked fetch (empty 202). spotify/twitch pass.
+- Reading: the QuickJS delta is now precisely the CF-managed class (+amazon's empty-202 botwall), not general web loading. Next yardstick slice: WPT corpus import.
