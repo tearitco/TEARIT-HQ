@@ -164,17 +164,19 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots,
                 snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=24:fontcolor=0xffd866:line_spacing=6:x=60:y=430", DM, cp);
             }
         }
-        wrap(s->ja, 30, w, sizeof w); snprintf(jpth, sizeof jpth, "%s/txt/%s_j.txt", od, nn); write_text(jpth, w);
-        snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=34:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=12:line_spacing=6:x=(w-text_w)/2:y=h-text_h-36", cjk, jpth);
+        wrap(s->ja, 22, w, sizeof w); snprintf(jpth, sizeof jpth, "%s/txt/%s_j.txt", od, nn); write_text(jpth, w);
+        /* Subtitle starts to the right of the face at x=240 so the portrait does not cover the words. */
+        snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=34:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=12:line_spacing=6:x=240:y=h-text_h-36", cjk, jpth);
         snprintf(png, sizeof png, "%s/png/%s.png", od, nn);
         int r;
         if (photo) {
             char vf[30000];
             snprintf(vf, sizeof vf, "scale=1280:620:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:0:0x101018,%s", flt);
-            char fg[30500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1050:70", vf);
+            char fg[30500]; /* Face sits by the subtitle (bottom left). 1050:70 covered the board minimap. */
+            snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=24:500", vf);
             char *av[] = {"ffmpeg", "-v", "error", "-y", "-i", shot, "-i", facepng, "-filter_complex", fg, "-frames:v", "1", png, NULL}; r = run(av);
         } else {
-            char fg[24500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1050:70", flt);
+            char fg[24500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=24:500", flt);
             char *av[] = {"ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x1b1b2f:s=1280x720:d=1", "-i", facepng, "-filter_complex", fg, "-frames:v", "1", png, NULL}; r = run(av);
         }
         if (r) { fprintf(stderr, "tutorial_film_op: ffmpeg failed on step %s (exit %d)\n", s->n, r); return 6; }

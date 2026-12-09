@@ -60,6 +60,9 @@ set_world_desk() {
     grep -q '^map_id=' "$WORLD" && sed -i 's/^map_id=.*/map_id=doom/' "$WORLD" || printf 'map_id=doom\n' >> "$WORLD"
     grep -q '^desk_id=' "$WORLD" && sed -i "s/^desk_id=.*/desk_id=$desk/" "$WORLD" || printf 'desk_id=%s\n' "$desk" >> "$WORLD"
     mirror_open_board "$desk"
+    # The open Doom board drains doom-pchq, not the piececraft inbox. A missing map folder falls back to Title.
+    dib="$HOUSE/@.apps/doom/doom-pchq/pieces/system/widget_cmds/inbox.txt"
+    [ -d "$(dirname "$dib")" ] && printf 'CONFIRM_SET_DESK:%s\n' "$desk" >> "$dib"
 }
 
 one_desk() {

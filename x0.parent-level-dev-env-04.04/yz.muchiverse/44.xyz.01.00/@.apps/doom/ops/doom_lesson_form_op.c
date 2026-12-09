@@ -25,7 +25,7 @@ static int digits(const char *s) { for (; *s; s++) if (isdigit((unsigned char)*s
 
 int main(int argc, char **argv) {
     if (argc != 3) { fprintf(stderr, "usage: doom_lesson_form_op <lesson.pdl> <lines.pdl>\n"); return 2; }
-    char step[16][16]; int ns = 0;
+    char step[40][16]; int ns = 0;
     FILE *fp = fopen(argv[1], "r"); if (!fp) return 2;
     char ln[800];
     while (fgets(ln, sizeof ln, fp)) {
@@ -36,7 +36,7 @@ int main(int argc, char **argv) {
         if (n != 5) { fprintf(stderr, "STEP fields %d\n", n); fclose(fp); return 3; }
         for (int i = 1; i < 5; i++) trim(f[i]);
         if (strcmp(f[4], "-")) { fprintf(stderr, "STEP command is not a dash\n"); fclose(fp); return 3; }
-        if (ns >= 16) { fclose(fp); return 3; }
+        if (ns >= 40) { fclose(fp); return 3; }
         snprintf(step[ns++], 16, "%s", f[1]);
     }
     fclose(fp);

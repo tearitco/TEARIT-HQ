@@ -194,3 +194,9 @@ New lesson `annex_arrival` (subq-savant drafted the two files; the comment was c
 5. Arrows, only if they call those same pages. Do not add Doom letters to the shared `gamekeys.pdl`. `j` and `n` already belong to rmmc.
 
 Item 3 of that list is the opened frame `/tmp/doom-photo/annex-now.png`. Item 4 stays undone on purpose: at 5 hp the annex is not walked.
+
+### Every play frame is a photo (2026-12-09)
+
+`set_world_desk` now also appends `CONFIRM_SET_DESK` to the doom-pchq inbox, so the open window changes desks only when the script changes desks. A fresh `hangar restart` returned the page to E1M1 Hangar. The same play then walked north, took the red key, used the door, shot until both imps were dead, walked to 15,66, and the exit step alone opened `page:e1m2_annex` at cell 2,7. Health ended at 5, ammo 41. The annex ledger has imp1 idle at 10,3 and bolt idle at 13,13. They show as the two marks on the minimap. They are not in the forward view from the start cell.
+
+Twenty-one window dumps, one per action, are the film `XO/32.Dec/dec-9/grok-d9/0.hangar-every-frame.mp4`. ffprobe read 90.922 seconds. Every step is a photo. The narrator face is `overlay=24:500` and the subtitle starts at x=240, so the portrait sits beside the words and no longer covers the minimap. The older four mp4s stay. `doom_lesson` was `passed=11 failed=0`. The hangar frames look down at the floor (HUD z is -16). The annex frame looks down the room (HUD z is 1).
