@@ -1,0 +1,48 @@
+# NIGHT 75 — The Torch, the Cutout, the Walk That Did Not Walk, and the Merge (updated and re-recorded 2026-12-09, late)
+# ====================================================================
+# Title: "NIGHT 75 — The Torch, the Cutout, the Walk That Did Not Walk, and the Merge"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Topic: 2026-12-09. Two lines of work on one day: Claude's first hour of Minecraft in the rmmc editor, and Grok's Doom hangar. Then the review and the merge of both.
+# Labels used below: RAN = run today with the result seen. READ = read in code or docs. OPEN = not done.
+# Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 68 to 74.
+
+**THE NARRATOR:** Night seventy-five, rewritten after the merge. Two agents worked on the same day on two different games. This class says what each one proved, what each one got wrong, and what is still open.
+
+**MAXINE:** Start with the Minecraft hour.
+
+**TOMO:** RAN: a person on the island can now find coal, make sticks and torches, and light the night. First the tree. In third person the B key took the top block of a tree, which is four point one blocks away, past a reach of four, so no tree could be chopped. The fix takes the highest block in reach. Nineteen checks pass, and the old code fails seven.
+
+**RAHWEH:** And the torch? Last time it was a dark cube.
+
+**TOMO:** Now it is a cutout. READ: the engine already draws a box as a block of tiny voxels and skips the empty ones. So the torch picture becomes a pillar sixteen voxels tall, two wide and two deep, and every transparent pixel is simply empty. RAN: from the front you see the flame with two horns and the narrow stick, from the side only a thin edge, and at night the torch stays full bright while the island is dark. One trap: raising the model limit also let the world's own loops eat the new slots and change the picture, so only the torch may use the eight extra.
+
+**MAXINE:** What about night itself?
+
+**TOMO:** A rule says a zombie can only spawn at night. Six health, three axe hits, it drops rotten flesh. Fifty-five checks pass, and the old code fails ten. OPEN: no zombie appears on the island yet, and the lesson says so in plain words.
+
+**THE NARRATOR:** Now the Doom hangar, which is the other agent's work. The facts below are from its own notes and from cases I ran myself.
+
+**RAHWEH:** What does the hangar do today?
+
+**TOMO:** RAN: a scratch house plays the filmed path. Walk north, take the red key, use the red door, shoot until both imps lie down, walk to the exit, and the page changes to the annex at cell two, seven, with five health left. Twenty-two checks pass in the case called doom level one, and sixteen in the case for the lying bodies. Twenty-three new cases pass in all. The agent reported one more each in two of them, so its numbers were a little off.
+
+**MAXINE:** I heard something about a flash.
+
+**TOMO:** Two lessons. First, the muzzle flash was missing from a film because the film driver settled the scene before every picture, including the shot. The wrong answer is to delete the flash from the only photo. The right answer is that the fire step's photo shows the flash, and the next photo is the settled one. Second, hit redness. The owner wants one flash, then a small bloody mark that grows with the health lost, not a body painted red and not a hole. OPEN: that mark is not built. Today the hurt row still recolours the whole figure.
+
+**RAHWEH:** And the walk that did not walk?
+
+**TOMO:** A film said the player walked, but the opened pictures showed the same view. The cell number on the screen is text, not motion. So the rule is a still frame is not a step: measure the view box between frames, and fail the film when words say the cell changed and the picture does not. I asked the same question from the other side and found the answer in the engine. The eye follows the ledger cell only while a character is possessed, and only when the events file the window actually reads is rewritten. The cell on the screen is derived, never an input. That also explains my own failed attempt today: with a possessed character in third person the camera ignores the camera keys.
+
+**THE NARRATOR:** Then the merge. The Doom branch was fifty-three commits ahead. Before merging I ran its cases in a scratch copy, scanned the changed files for private data, shell scripts and Python, and merged without touching the live tree.
+
+**MAXINE:** Did it go smoothly?
+
+**TOMO:** The merge, yes: no conflicts, and the Minecraft cases gave the same results with and without it. My own cleanup, no. I restored the missing files with one command, and it restored every missing file in the tree, two hundred seventy-five old ones that someone had deleted on purpose. I noticed the count was too big, undid it, and checked that nothing was lost. The lesson: a restore command takes everything, so list the paths first.
+
+**RAHWEH:** And the free workers?
+
+**TOMO:** One model stalled twice on a six-line job. Another wrote a report that said every check was verified, but the file did not exist. A report is a claim. List the folder, run the checks, and write ran, failed when it fails. The same day, the tutorials were corrected: a tutorial is data, a film is a recipe the harness renders, and a hand-run ffmpeg script does not count.
+
+**THE NARRATOR:** What is open, in one breath: the blood mark, a real window film with a photo for every step, a zombie on the island, a flickering torch, a Blueprintz scene shown live, and a native reader for the Japanese subtitles. The tests say the chain works. Only a player can say it feels right.
