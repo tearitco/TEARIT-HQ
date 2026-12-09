@@ -7,12 +7,15 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tutorial_vide
 EXPECT_EXIT | 0 | the-checker-compiles
 RUN | $T/tutorial_video_op | $HOUSE | check | doom
 EXPECT_EXIT | 0 | the-recipe-is-valid
-EXPECT_OUT_IS | ok videos=3 series=1 steps=18 | HAND-three-films-eighteen-steps
+EXPECT_OUT_IS | ok videos=4 series=1 steps=20 | HAND-four-films-twenty-steps
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/ops/doom_lesson_form_op.c
 EXPECT_EXIT | 0 | the-form-checker-compiles
 RUN | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/tutorials/hangar_walk.pdl | $HOUSE/@.apps/doom/tutorials/hangar_walk.lines.pdl
 EXPECT_EXIT | 0 | the-lesson-matches-the-house-shape
 EXPECT_OUT_IS | form-ok steps=6 | HAND-six-steps-end-in-a-dash
+RUN | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/tutorials/annex_arrival.pdl | $HOUSE/@.apps/doom/tutorials/annex_arrival.lines.pdl
+EXPECT_EXIT | 0 | the-annex-lesson-matches-the-house-shape
+EXPECT_OUT_IS | form-ok steps=2 | HAND-two-arrival-steps
 WRITE | bad.lines.pdl | LINE \p 1 \p cell 9 \p マス\n
 RUN | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/tutorials/hangar_walk.pdl | $T/bad.lines.pdl
 EXPECT_EXIT | 3 | a-digit-in-the-spoken-line-fails

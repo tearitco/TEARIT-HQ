@@ -180,7 +180,17 @@ A restart put the player at 9,66, hp 100, both imps idle. The key and the red do
 That attempt finished the hangar. North to 9,64 took the red key. `use` at 10,64 facing east opened `red1`. Both imps were then killed with `hangar shoot` (imp2 north on column 12, four shots, then imp1 south, three shots). A killing shot does not let that imp hit on the same page. The player stepped east to 15,64 and south onto 15,66. The op printed `status=complete`, then the projection was `desk=e1m2_annex`, `pos` 2,7, hp 5, ammo 43, facing east. Annex monsters are idle: imp1 at 10,3 and bolt at 13,13. Do not take another step at 5 hp. One hit ends it.
 
 `/tmp/doom-photo/hangar-exit.png` shows HUD `pos 2,7,1`, Player ON, the arm and pistol, pitch -25. The page tab still says E1M1 Hangar and the debug line still says `doom:e1m1_hangar`. The ledger changed desks. The window title did not.
+
+### The window follows onto the annex (2026-12-09, later the same morning)
+
+`pc_generate_chunk` looks for `doom-pchq/pieces/system/maps/doom/<desk>/map.txt`. If that file is missing it falls back to `game.pdl` desk 1, which is `title`. The first `CONFIRM_SET_DESK:e1m2_annex` written into `@.apps/doom/doom-pchq/pieces/system/widget_cmds/inbox.txt` was consumed and the page became Title. The annex map already lived under piececraft-hq. A symlink `doom-pchq/.../maps/doom/e1m2_annex` points at that folder (one map, not a copy). The same inbox line was sent again. `doom_event.sh` was left as Claude had it.
+
+Opened after that switch: `/tmp/doom-photo/annex-now.png`. The page cell reads `page:e1m2_annex`. The debug line reads `doom:e1m2_annex`. HUD `pos 2,7,1`. First person, yaw 180, pitch -25 (`bv_state.txt` on session `1796824080-3749077`). The arm and the pistol are in the lower right. `held.txt` and `hb_visible=0` were still set. The camera keys were not pressed. The player was not walked. Ledger still alive, hp 5, ammo 43, facing east.
+
+New lesson `annex_arrival` (subq-savant drafted the two files; the comment was corrected so step 2 is named as the ledger). Older lessons were not rewritten. `tutorial_video_op check doom` printed `ok videos=4 series=1 steps=20`. `doom_lesson` verdict `passed=9 failed=0`, including the digit sabotage and `form-ok steps=2`. `tutorial_film_op make` wrote `XO/32.Dec/dec-9/grok-d9/0.annex-page-arrival.mp4`. ffprobe read 12.874 seconds. Step 1 is the opened photo. Step 2 is a slide. The three older mp4s are still in that folder.
 2. Keep using the existing pages until the red key, the red door, and cell 15,66. Do not send `j` north again into the imp.
 3. The exit's existing `next` must change this window's page to `e1m2_annex` and the HUD to 2,7. Photograph that frame.
 4. One step on the annex, photographed. Then re-run `doom_hangar_level2` in a scratch house so the ledger half is fresh.
 5. Arrows, only if they call those same pages. Do not add Doom letters to the shared `gamekeys.pdl`. `j` and `n` already belong to rmmc.
+
+Item 3 of that list is the opened frame `/tmp/doom-photo/annex-now.png`. Item 4 stays undone on purpose: at 5 hp the annex is not walked.
