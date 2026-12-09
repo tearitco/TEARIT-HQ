@@ -80,3 +80,8 @@ The first rule kept engine and shared C for ourselves. That was about context an
 
 ## Pitfall found 2026-12-09: opencode stops when it touches a path outside its folder
 `opencode run` auto-rejects any read or command outside the folder it was started in (`! permission requested: external_directory ...; auto-rejecting`) and a model that is refused may simply end (hy4 did, after 63 s, with no files). Fix, put it in every TASK.md: "Work ONLY inside this folder... do not stop when something is refused: skip it, finish from the hand values, write what you could not run in NOTES.md", and keep your own run scripts out of the worker's way (do not tell it about them). Also: it cannot run a harness case (no runner in its folder): the supervisor runs it.
+
+## Failure log 2026-12-09 (read before trusting a worker)
+- hy4-flash-free stalled twice on a plain 6-row lesson brief (600 s timeout, no file; the service, not the brief: it had done about 18 jobs in 60 to 215 s that day). Switch model or wait for a new day.
+- nemotron-3.5-lightning-free ran in 104 s and its NOTES.md said "all hand checks verified", but the lesson file was never written and its diff garbled an unrelated row. A worker report is not evidence: list the folder and run the greps yourself. Record such a run as RAN, FAILED and do the job by hand.
+- Never `pkill -f <path>` from the tool shell (it matches the shell itself): kill workers by exact pid.

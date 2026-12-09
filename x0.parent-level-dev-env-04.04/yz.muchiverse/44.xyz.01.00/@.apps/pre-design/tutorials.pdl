@@ -35,3 +35,4 @@ SERIES | gyms-all | All the simple-machine gyms | g1_lever,g2_pulley,g3_incline,
 TUTORIAL | g0_play | office | 14 Play the simple machines (hands-on) | tutorials/g0_play.pdl
 TUTORIAL | s0_survive | office | 15 Survive your first day (hands-on) | tutorials/s0_survive.pdl
 TUTORIAL | s1_light | office | 16 Light the night (hands-on) | tutorials/s1_light.pdl
+TUTORIAL | s2_night | office | 17 Survive the night (hands-on) | tutorials/s2_night.pdl
