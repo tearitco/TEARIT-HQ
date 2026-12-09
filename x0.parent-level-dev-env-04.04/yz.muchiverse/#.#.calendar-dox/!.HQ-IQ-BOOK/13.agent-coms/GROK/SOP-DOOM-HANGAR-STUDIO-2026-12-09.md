@@ -1,0 +1,64 @@
+# Studio SOP: Doom hangar (2026-12-09)
+
+One procedure for this line. The owner plays the hangar. Grok builds the next piece. Claude owns the elevator and the dump-key chunks. A free worker writes a bounded file. A harness says pass or fail. A photo is the only thing that makes a shape RENDERED.
+
+## 1. Where the work stands
+
+| Piece | Status | Proof |
+|---|---|---|
+| Shape bank checker | DONE as a checker | `shape_bank` 7/7. Commit `1c8bea543`. It does not open the rig file on disk. |
+| demon_big | PARTLY | Rig is imp1 times 1.5, body stack 2.7, two horns. `demon_rig` 3/3. Commits `f77f9c110`, `3342a0784`. Not on a map. Status CONCEPT. No photo. |
+| Pistol | PARTLY | One box on Asa's right hand (`PART pistol` on `arm_r`, length 0.28) in both the hangar rig and the annex copy. Sprite `@.apps/doom/sprites/pistol.pdl` is the `pistol22` pixels, 16 rows. `pistol_shape` 4/4. Commits `59c24fd59`, `4f290cb06`. Status CONCEPT. No photo. The sprite is not drawn into a hotbar image. |
+| Shotgun | OPEN | Numbers only (range 4, damage 15, 1 shell). No verb, no row, no sprite. |
+| Flying bullet | OPEN | A shot is still one frozen box for the last action. |
+| Mouse-drag look | OPEN | In source. Not in the renderer that is running. |
+
+`grok` was pushed through `1c8bea543`. The demon and pistol commits are local until the next push.
+
+## 2. Who does what
+
+- **Owner.** Plays, looks, and decides. A shape is not done because a file exists. It is done when the owner can see it.
+- **Grok.** Scope is the hangar. Writes the hand values before a worker runs. Reads every line that is kept. Commits on `grok` only, path by path. Does not push unless asked.
+- **Claude.** Elevator and dump-key chunks. Uses `opencode/hy4-flash-free`. Do not take that model.
+- **subq.** `opencode/subq-savant-1.4-free` for a small file with a check. `opencode/flint-40b-free` only if savant is unavailable. One job at a time, niced, 600 second cap. Scratch folder under `/tmp`. No house paths, no network.
+
+## 3. How a phase is finished
+
+1. Read the decision row (D198, D199) and this SOP. Do not rebuild a piece whose harness still passes.
+2. Write the hand values yourself. A height, a row count, or an exact file. Include one case that must fail.
+3. If the job is a bounded file, fill `TASK.md` from the free-worker template and run subq. Say 25, 50, 75, 100.
+4. Judge with a script (`cmp`, `gcc -Werror`, or the harness). Then read every kept line.
+5. Install. Declare the file in `state.pdl` as CONFIG. Point the shape row at it. Leave status CONCEPT until a photo you opened.
+6. Add a harness case that can fail. Run it fresh. Run `shape_bank` again if the bank changed.
+7. Commit on `grok`. Some hangar files are skip-worktree (`state.pdl`, `shapes.pdl`, `rig_asa.pdl`). Clear the flag, commit, put the flag back. Read `git diff --cached --name-only` first.
+8. Photograph only when the owner asks to touch the live window. Open the PNG. Then, and only then, flip the shape to RENDERED.
+
+A phase report is five lines: DONE, PARTLY, or OPEN; the commit; the harness name and the pass count; what the photo showed, or that there is no photo; what you did not prove.
+
+## 4. What not to do
+
+- Do not call the bullet a flying body.
+- Do not call drag-look live.
+- Do not put the demon on the map until a photo of the rig is the goal.
+- Do not add shotgun numbers to a RULE row before the verb and the case exist.
+- Do not edit `build_camera` or the shared yaw math.
+- Do not use hy4 while Claude is on it.
+- Do not commit `xyzfs/users`, harness result logs, or binaries.
+- Do not `pkill -f prisc`. Do not reset the desktop.
+
+## 5. Next three, in order
+
+1. Photograph `demon_big` and the pistol box, with the owner watching the window. Until those pictures are opened, both stay CONCEPT.
+2. Roadmap step 6: pickups and doors as ledger rows, with a case that a closed door refuses a move.
+3. Shotgun only as a set: verb, RULE numbers, case, sprite, photo. Not a row by itself.
+
+## 6. Files
+
+- This SOP: `13.agent-coms/GROK/SOP-DOOM-HANGAR-STUDIO-2026-12-09.md`
+- Onboard: `ONBOARD-GROK.md` item 2c
+- Worker steps: `OFFLOAD-TO-FREE-WORKERS-STEP-BY-STEP-FOR-GROK-2026-12-09.md`
+- Sidequest: `SIDEQUEST-DOOM-PAINTING-DETAIL-AND-SHAPE-BANK-2026-12-01-FOR-GROK.md`
+- Bank: `&.widgits/concept-bank/data/shapes/shapes.pdl`
+- Rigs: `e1m1_hangar/rig_demon_big.pdl`, `e1m1_hangar/rig_asa.pdl`, `e1m2_annex/rig_asa.pdl`
+- Sprite: `@.apps/doom/sprites/pistol.pdl`
+- Cases: `shape_bank.pdl`, `demon_rig.pdl`, `pistol_shape.pdl`
