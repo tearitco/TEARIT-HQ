@@ -265,3 +265,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Pal case `nb_shot` (cases/nb_shot.pdl + nb_shot.pal), opt-in via `NEEDENV NB_CHROME_OK` (without it: SKIP, verified). With it: local file page through the chrome launcher, 4 checks. **VERDICT PASS 4/4.**
 - Negative control: same probe command against the QuickJS worker exits 1, `SHOT_FAIL`, no file (QuickJS answers STATUS ok to anything but writes nothing) - the checks can fail.
 - Next candidates: `yt_search` manager hook (Claude B1 follow-up); periodic refresh only for the active tab; run nb_shot in the all-tests gate when NB_CHROME_OK is set.
+
+### K. yt_search manager hook (2026-12-09)
+
+- Type `ytsearch:<words>` in the address bar: `go_target_or_search` passes the pseudo-scheme through untouched (instead of rewriting it to a YouTube results URL), `do_fetch` intercepts it before resolution/curl, runs `ops/yt_search` (20 rows), and publishes LINK (watch URL) + TEXT (channel · length) rows. Logs `[ytsearch] op rc=.. rows=..`.
+- Bug caught by ASan during development: the TEXT fprintf had 4 `%s` for 3 arguments (segfault on the first result row). Fixed format; ASan binary used to pinpoint.
+- Live proof: NB window frame `/tmp/opencode/nbvid/nb_window_ytsearch.png` shows the results list for "lofi beats" (19 rows, clickable titles). `nb_img_local_test.sh` PASS.
+- Next candidates: periodic refresh only for the active tab; thumbnails for search rows (yt_search has no thumb field - would need innertube thumbnail URL added to the op); click-through from a result to the watch hero (already works via chrome load, re-verify after hook).

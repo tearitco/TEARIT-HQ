@@ -402,6 +402,9 @@ static void urlenc_query(char *dst, size_t dstsz, const char *s) {
     dst[o] = 0;
 }
 static void go_target_or_search(char *out, size_t outsz, const char *t) {
+    /* ytsearch:<query> is our adapter pseudo-scheme, handled in do_fetch;
+     * pass it through untouched instead of rewriting it to a YT results URL. */
+    if (strncmp(t, "ytsearch:", 9) == 0) { snprintf(out, outsz, "%s", t); return; }
     if (looks_like_bare_host(t)) { snprintf(out, outsz, "https://%s", t); return; }
     if (!is_searchish(t)) { snprintf(out, outsz, "%s", t); return; }
     const char *base = g_current_url[0] ? g_current_url : "https://www.youtube.com/";
@@ -4603,6 +4606,75 @@ static int publish_direct_video(const char *url) {
     return 1;
 }
 
+/* ytsearch: adapter (Claude B1 follow-up, 2026-12-09): run ops/yt_search
+ * (ANDROID innertube client) and publish its TSV rows as LINK/TEXT page
+ * rows, so results are clickable watch pages in NB. Query comes from the
+ * address bar (go:ytsearch:<words>), intercepted at the top of do_fetch
+ * before URL resolution/curl. The op is exec'd with an argv-safe escaped
+ * query (single-quote escaping); its stdout goes to one capped temp file
+ * in #.desktop, overwritten per search. */
+static void yt_sanitize_field(char *f) {
+    for (char *q = f; *q; q++) if (*q == '|' || *q == '\n' || *q == '\r' || *q == '\t') *q = ' ';
+}
+static int publish_youtube_search(const char *query) {
+    char urlbuf[PATH_BUF];
+    snprintf(urlbuf, sizeof(urlbuf), "ytsearch:%s", query);
+    char tmp[PATH_BUF];
+    FILE *out = atomic_open(g_page_state_path, tmp, sizeof(tmp));
+    if (!out) return 0;
+    fprintf(out, "URL|%s\nTITLE|YouTube search: %s\n", urlbuf, query);
+    int rows = 0;
+    if (query[0]) {
+        char respath[PATH_BUF];
+        snprintf(respath, sizeof(respath), "%s/#.desktop/nb_ytsearch.tsv", g_house);
+        char qesc[2048]; shell_escape_squote(query, qesc, sizeof(qesc));
+        char op[PATH_BUF]; snprintf(op, sizeof(op), "%s/ops/+x/yt_search.+x", g_package_dir);
+        char cmd[PATH_BUF * 4];
+        snprintf(cmd, sizeof(cmd), "'%s' '%s' 20 > '%s' 2>/dev/null", op, qesc, respath);
+        int sysrc = system(cmd);
+        fprintf(stderr, "[ytsearch] op rc=%d q=%.40s\n", sysrc, query);
+        if (sysrc == 0) {
+            FILE *rf = fopen(respath, "r");
+            if (rf) {
+                char line[4096];
+                while (fgets(line, sizeof(line), rf)) {
+                    line[strcspn(line, "\r\n")] = 0;
+                    char *t1 = strchr(line, '\t'); if (!t1) continue;
+                    char *t2 = strchr(t1 + 1, '\t'); if (!t2) continue;
+                    char *t3 = strchr(t2 + 1, '\t'); if (!t3) continue;
+                    *t1 = 0; *t2 = 0; *t3 = 0;
+                    const char *vid = line, *title = t1 + 1, *chan = t2 + 1, *len = t3 + 1;
+                    size_t vl = strlen(vid);
+                    if (vl < 6 || vl > 20) continue;
+                    int ok = 1;
+                    for (size_t i = 0; i < vl; i++) {
+                        char ch = vid[i];
+                        if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_')) { ok = 0; break; }
+                    }
+                    if (!ok) continue;
+                    char ttl[700], chn[300], ln[64];
+                    snprintf(ttl, sizeof(ttl), "%s", title[0] ? title : vid); yt_sanitize_field(ttl);
+                    snprintf(chn, sizeof(chn), "%s", chan); yt_sanitize_field(chn);
+                    snprintf(ln, sizeof(ln), "%s", len); yt_sanitize_field(ln);
+                    fprintf(out, "LINK|https://www.youtube.com/watch?v=%s|%s\n", vid, ttl);
+                    if (chn[0] || ln[0])
+                        fprintf(out, "TEXT|%s%s%s\n", chn, (chn[0] && ln[0]) ? " \xC2\xB7 " : "", ln);
+                    rows++;
+                    if (rows >= 20) break;
+                }
+                fclose(rf);
+            }
+        }
+        unlink(respath);
+    }
+    fprintf(stderr, "[ytsearch] rows=%d\n", rows);
+    if (!rows)
+        fprintf(out, "TEXT|No results (type ytsearch:<words> in the address bar, e.g. ytsearch:lofi beats)\n");
+    fclose(out);
+    atomic_commit(g_page_state_path, tmp);
+    return rows;
+}
+
 
 #define CATALOG_MAX 24
 
@@ -5294,6 +5366,22 @@ static int browser_worker_url_allowed(const char *url) {
 }
 
 static void do_fetch(const char *url_in, int record_history) {
+    /* ytsearch:<query> adapter: results page from ops/yt_search, no fetch. */
+    if (strncmp(url_in, "ytsearch:", 9) == 0) {
+        publish_status("loading");
+        write_chtpm_projection();
+        char surl[PATH_BUF];
+        snprintf(surl, sizeof(surl), "ytsearch:%s", url_in + 9);
+        publish_youtube_search(url_in + 9);
+        if (record_history && g_current_url[0] && strcmp(g_current_url, surl) != 0)
+            stack_push(g_back_path, g_current_url);
+        snprintf(g_current_url, sizeof(g_current_url), "%s", surl);
+        visit_log_append(surl);
+        tab_after_fetch_ok(surl);
+        publish_status("ready");
+        write_chtpm_projection();
+        return;
+    }
     char url[PATH_BUF];
     if (g_current_url[0]) resolve_url(g_current_url, url_in, url, sizeof(url));
     else snprintf(url, sizeof(url), "%s", url_in);
