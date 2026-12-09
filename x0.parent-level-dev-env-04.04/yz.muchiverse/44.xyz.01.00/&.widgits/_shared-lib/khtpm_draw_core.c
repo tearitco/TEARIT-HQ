@@ -2336,7 +2336,7 @@ static void draw_elem(Elem *e, int hover_id_hash) {
             int box_w = e->w - 2 * pad_s, box_h = e->h - 2 * pad_s - label_reserve;
             int px = box_w < box_h ? box_w : box_h;
             /* 2026-11-15 (plus phone: "icons make themselves as big as they can"): a swatch tile whose own css asked for a size above the default may draw its art up to 256px; every other tile keeps the 64px cap */
-            { int pxcap = (elem_has_class(e, "swatch") && e->style.has_width && e->style.width > 34) ? 256 : HQ_SPRITE_PX_MAX; if (px > pxcap) px = pxcap; }
+            { int pxcap = (elem_has_class(e, "sprite-hero") || (elem_has_class(e, "swatch") && e->style.has_width && e->style.width > 34)) ? 256 : HQ_SPRITE_PX_MAX; if (px > pxcap) px = pxcap; } /* sprite-hero: opt-in large centred blit (page screenshot hero), generic class only */
             if (px > 0) {
                 /* REAL FIX 2026-09-03 - sprite alpha is flattened onto
                  * bg_pixel at blit time (this window's visual has no
@@ -2360,7 +2360,8 @@ static void draw_elem(Elem *e, int hover_id_hash) {
                  * real taskbar-strip items (short cell + a caption beside
                  * the icon) take the left-anchored path. */
                 int is_grid_tile = elem_has_class(e, "pal-tile") ||
-                                   elem_has_class(e, "swatch");
+                                   elem_has_class(e, "swatch") ||
+                                   elem_has_class(e, "sprite-hero");
                 int short_bar = (e->h < 64) && !is_grid_tile;
                 if (short_bar) {
                     /* Taskbar-height cells: sprite LEFT of the label,

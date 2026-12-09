@@ -7928,7 +7928,10 @@ static void write_ui_projection(void) {
                     char lab_s[700];
                     if (s2[0]) uisan(s2, lab_s, sizeof(lab_s));
                     else snprintf(lab_s, sizeof(lab_s), "[image, no alt text]");
-                    UI_PUT("c_%d_kind=img\nc_%d_is_media=1\nc_%d_sprite=%s\nc_%d_label=%s\n", rc, rc, rc, s1, rc, lab_s);
+                    if (strcmp(lab_s, "browser-render") == 0)
+                        UI_PUT("c_%d_kind=img\nc_%d_is_hero=1\nc_%d_sprite=%s\nc_%d_label=%s\n", rc, rc, rc, s1, rc, lab_s);
+                    else
+                        UI_PUT("c_%d_kind=img\nc_%d_is_media=1\nc_%d_sprite=%s\nc_%d_label=%s\n", rc, rc, rc, s1, rc, lab_s);
                     if (click_action[0]) UI_PUT("c_%d_sel=%s\nc_%d_click_action=%s", rc, pending_sel, rc, click_action);
                     /* V4 2026-09-12: an IMG immediately tailed by a LINK
                      * row is the tile's action (watch-page related videos

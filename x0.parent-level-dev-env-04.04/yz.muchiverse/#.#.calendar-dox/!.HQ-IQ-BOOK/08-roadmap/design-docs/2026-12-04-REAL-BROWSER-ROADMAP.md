@@ -238,3 +238,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - `nb_media_to_sprite` gained an optional resolution arg (16..512, default 64); manager passes 256 for the chrome shot (`nb_chrome_shot.png`) both on first convert (`fetch_to_sprite`) and periodic refresh. Renderer reads any resolution from the CSV header (nearest-neighbour), so no renderer change needed.
 - Live YouTube re-proof: sprite 256 (`65537` lines), window frame `/tmp/opencode/nbvid/nb_window_youtube_hires.png` — tile is sharper (thumbnails/text legible at tile size) but **same small box**: the limiter is the sprite-flow tile (`SPRITE_GRID_TILE_W/H` 168x96 in `khtpm_core_render.c`, `layout_scroll_sprite_flow`), not resolution.
 - Next deliberate step: a full-width hero slot for `browser-render` (template var + non-flow sprite item or a big-tile class), then re-photograph; also per-tab shot path instead of shared `/tmp/nb_chrome_shot.png`.
+
+### G. Full-width hero slot for browser-render (2026-12-09)
+
+- Generic renderer capability (class opt-in, no per-app checks): `sprite-hero` in a scrolllist gets a 16:9-of-column row span, clamped 96..360px (`scroll_row_span`, khtpm_core_render.c); paint centres the blit and lifts the cap to 256px (khtpm_draw_core.c, alongside the existing swatch cap).
+- NB: projector emits `c_N_is_hero=1` instead of `is_media` for the `browser-render` IMG row; static template gains a `sprite-hero` item (`ch${c.#}`) gated on it. All other media unchanged.
+- Live YouTube proof after reset+relaunch: window frame `/tmp/opencode/nbvid/nb_window_youtube_hero.png` shows the screenshot as a large centred hero (YouTube header, thumbnail, "Me at the zoo / jawed / Subscribe" strip readable) above extracted text rows; console shows repeated `DBG|SHOT.ok` from periodic refresh. `nb_img_local_test.sh` still PASS.
+- Honest limits: sprite is square-sampled from a 16:9 shot, so the hero is a centred square blit (240px-ish), not edge-to-edge 16:9; rectangular sprites are the follow-up if wanted. Shared `/tmp/nb_chrome_shot.png` path still shared across tabs.

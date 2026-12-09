@@ -6309,6 +6309,15 @@ static int scroll_row_span(const Elem *c, int w) {
         if (fh < ROW_H) fh = ROW_H;
         return (fh + ROW_H - 1) / ROW_H;
     }
+    /* sprite-hero (generic opt-in, class name only): a full-width sprite row
+     * (page screenshot / hero image) sized 16:9 of its column, clamped
+     * 96..360px tall. Paint caps the blit at 256px (draw_core) and centres
+     * it - the sprite itself is square-sampled, so it centres with side
+     * margins rather than stretching. */
+    if (c && c->sprite[0] && elem_has_class((Elem *)c, "sprite-hero")) {
+        int hh = (w * 9) / 16; if (hh < 96) hh = 96; if (hh > 360) hh = 360;
+        return (hh + ROW_H - 1) / ROW_H;
+    }
     if (c && c->sprite[0]) return (64 + ROW_H + 8 + ROW_H - 1) / ROW_H; /* 64px blit + one ROW_H for the nav chip */
     /* REAL FIX 2026-09-03 (direct live report: co-lab-hai's own long
      * agent messages clipped with "..." instead of wrapping, unlike
