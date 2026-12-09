@@ -286,3 +286,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Bug found via click-through test: `merge_render_rows` drops old IMG rows whenever a tick RENDER carries images, deleting the injected hero on the first tick merge after load (intermittent hero loss). Fix: pre-scan the old file for the `browser-render` row and re-emit it when the URL is unchanged; the row stays exactly once.
 - Click-through verified live: search tile `tapid cm1` (relay_drive, gentle) navigated to the watch page (`browser-worker ok`). After 25s of tick merges the hero row persists (count=1) and the window frame `/tmp/opencode/nbvid/nb_window_hero_persist.png` shows the edge-to-edge YouTube hero. `nb_img_local_test.sh` PASS.
 - Next candidates: EVENT-path hero injection (clicks within a browser page currently lose the hero until next load/refresh recreates only the sprite), rectangular sprite format if a second consumer appears.
+
+### N. EVENT-path hero attach (2026-12-09)
+
+- `browser_render_attach()` runs after the click branch's merge: when the browser-owned page has no `browser-render` row (navigation changed URL, so same-URL preservation dropped the old hero), it SHOTs the worker, inserts a `MEDIA|I` row after the URL line, sprites it via `collect_page_media`, and adopts the new loaded URL. Same-URL clicks keep the preserved row (no-op here).
+- Proof (scratch manager + chrome worker + local HTTP two-page site): load A (hero attached at load), `click:a` navigates to B, page.state has exactly 1 `browser-render` row on B with per-tab shot present. (A direct YouTube SPA selector click did not observably navigate in live testing; the EVENT branch itself is proven locally.)
+- `nb_img_local_test.sh` PASS.

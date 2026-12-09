@@ -5969,6 +5969,47 @@ static void nb_relay_send_text(const char *text) {
     fclose(rf);
 }
 
+/* EVENT-path hero attach: after a click merge, if the browser-owned page
+ * has no browser-render row (navigation changed the URL, so the same-URL
+ * preservation in merge_render_rows dropped the old page's hero), take a
+ * fresh SHOT and insert it as a MEDIA row right after the URL line, then
+ * collect_page_media sprites it. Same-URL in-page clicks keep the preserved
+ * row and are refreshed by the periodic path, so this is a no-op then. */
+static void browser_render_attach(void) {
+    if (!g_browser_worker || g_worker_fd < 0 || !g_current_url[0]) return;
+    FILE *pf = fopen(g_page_state_path, "r");
+    if (!pf) return;
+    char line[PATH_BUF + 512];
+    int have = 0;
+    while (fgets(line, sizeof(line), pf)) if (strstr(line, "|browser-render")) { have = 1; break; }
+    fclose(pf);
+    if (have) return;
+    char shotbuf[PATH_BUF]; nb_shot_path(shotbuf, sizeof(shotbuf));
+    char shotcmd[8192];
+    snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shotbuf);
+    if (!worker_send(shotcmd, strlen(shotcmd))) return;
+    char sresp[1024];
+    if (!worker_recv_line_to(sresp, sizeof(sresp), 5000) || strncmp(sresp, "STATUS ok", 9) != 0) return;
+    pf = fopen(g_page_state_path, "r");
+    if (!pf) return;
+    char tmp[PATH_BUF];
+    FILE *wf = atomic_open(g_page_state_path, tmp, sizeof(tmp));
+    if (!wf) { fclose(pf); return; }
+    int inserted = 0;
+    while (fgets(line, sizeof(line), pf)) {
+        fputs(line, wf);
+        if (!inserted && strncmp(line, "URL|", 4) == 0) {
+            fprintf(wf, "MEDIA|I|file://%s|browser-render\n", shotbuf);
+            inserted = 1;
+        }
+    }
+    if (!inserted) fprintf(wf, "MEDIA|I|file://%s|browser-render\n", shotbuf);
+    fclose(pf); fclose(wf);
+    atomic_commit(g_page_state_path, tmp);
+    collect_page_media(NULL, NULL);
+    snprintf(g_browser_worker_loaded_url, sizeof(g_browser_worker_loaded_url), "%s", g_current_url);
+}
+
 static void handle_request(void) {
     FILE *f = fopen(g_request_path, "r");
     if (!f) return;
@@ -6042,6 +6083,7 @@ static void handle_request(void) {
             if (worker_event(sel, type, value)) {
                 publish_status("ready");
                 (void)merge_render_rows();
+                browser_render_attach();
                 if (g_current_url[0] && prev_url[0] && strcmp(g_current_url, prev_url) != 0)
                     stack_push(g_back_path, prev_url);
                 write_ui_projection();
