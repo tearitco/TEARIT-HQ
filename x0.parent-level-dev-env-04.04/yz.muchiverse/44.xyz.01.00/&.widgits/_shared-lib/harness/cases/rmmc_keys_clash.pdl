@@ -1,0 +1,12 @@
+# rmmc_keys_clash (2026-12-08, D235): no LETTER game key of the rmmc book is also a key the 3D engine acts on. Found by playing live: l (my first survival key) is the engine's release-possession key and e r f q were its camera keys, so one press did two things. The check reads the real keybinds.pdl with fixtures/engine_keys.awk (engine defaults overridden by the KEY rows). CONTROL: the same check on the OLD bindings (survival l, eat... on the default camera keys) must report the clashes, so a green result can fail.
+RESULTS | ../results/rmmc_keys_clash.txt
+
+
+CASE | the-live-keybinds-and-the-old-ones
+SCRATCH
+RUN | sh | -c | A="$HOUSE/&.widgits/_shared-lib/harness/fixtures/engine_keys.awk"; awk -f "$A" "$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl" \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 0 | HAND-no-letter-GAMEKEY-equals-an-engine-key-(0-clashes)
+RUN | sh | -c | grep -c '^GAMEKEY' "$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl" \p tr -d ' '
+EXPECT_OUT_IS | 30 | the-check-sees-all-30-game-keys-(a-vacuity-guard:-it-did-read-the-file)
+RUN | sh | -c | A="$HOUSE/&.widgits/_shared-lib/harness/fixtures/engine_keys.awk"; printf 'GAMEKEY \p survival \p 108\nGAMEKEY \p inventory \p 101\nGAMEKEY \p eat \p 114\nGAMEKEY \p animal \p 102\nGAMEKEY \p sleep \p 122\nGAMEKEY \p place \p 103\nKEY \p possess_release_alt \p 108\n' > $T/old.pdl; awk -f "$A" $T/old.pdl \p sort \p tr '\n' ';'
+EXPECT_OUT_IS | CLASH animal 102 reset_view;CLASH eat 114 pitch_down;CLASH inventory 101 yaw_right;CLASH sleep 122 xelector_z_down;CLASH survival 108 possess_release_alt; | NEGATIVE-CONTROL-the-old-bindings-clash-five-times-(and-place-g-103-does-not)
