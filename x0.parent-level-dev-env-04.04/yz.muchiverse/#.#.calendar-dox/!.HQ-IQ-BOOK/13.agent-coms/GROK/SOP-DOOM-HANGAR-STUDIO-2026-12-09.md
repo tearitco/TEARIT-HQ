@@ -84,6 +84,8 @@ The other Doom verbs in `doom-pchq/pieces/system/keybinds.pdl`, not re-fired aft
 
 Do not send another move into that ledger until the picture and the ledger are the same position. The rmmc window stays up. Subq does not press these keys.
 
+The board's actor list is already on the ledger cell. `e1m1_hangar/events.txt` (both the shared book and `doom-pchq`) has `9 68 ... rig:asa`. `hangar_events_op` writes that from `play_state.txt`. It does not move `hero_01`. One `t` on this window set `cam_pitch` from 6 to -25. The photo `/tmp/doom-photo/hangar-look.png` shows the room floor, a brown wall, and a green block. The overlay still says `9,66`. No pistol is in that frame. The asa row is red (`200 40 40`), so the green block is not that row.
+
 ## 8. Learnings the next agent must keep
 
 - The rmmc board is another agent's. Doom lives at `@.apps/doom/doom-pchq`. Do not run `@.apps/doom/open.sh`. It rewrites the shared piececraft world and can push a desk into the rpg-edit world.
