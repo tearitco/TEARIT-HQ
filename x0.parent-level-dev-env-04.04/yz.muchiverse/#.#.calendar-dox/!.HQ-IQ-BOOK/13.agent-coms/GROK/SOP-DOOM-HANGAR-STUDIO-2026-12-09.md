@@ -88,7 +88,7 @@ The play camera for a person or an agent is the engine default, not a pitched ex
 
 `hero_place_op` copies `play_state.txt` pos_x and pos_y onto `hero_01` and leaves every other line, including `pos_z`. It refuses a dead player. Harness `hero_place` passed 16/16. It was run once on the open Doom hero: the overlay then read `pos 9,68` and `poss hero_01`, the same cell as the ledger. `doom_event.sh` was not edited. That file already had uncommitted changes on the live tree. The next `j` will move the ledger again and will not move the piece until something calls `hero_place_op`.
 
-The board's actor list is already on the ledger cell. `e1m1_hangar/events.txt` (both the shared book and `doom-pchq`) has `9 68 ... rig:asa`. `hangar_events_op` writes that from `play_state.txt`. It does not move `hero_01`. One `t` on this window set `cam_pitch` from 6 to -25. The photo `/tmp/doom-photo/hangar-look.png` shows the room floor, a brown wall, and a green block. The overlay still says `9,66`. No pistol is in that frame. The asa row is red (`200 40 40`), so the green block is not that row.
+The board's actor list is already on the ledger cell. `e1m1_hangar/events.txt` (both the shared book and `doom-pchq`) has `9 68 ... rig:asa`. `hangar_events_op` writes that from `play_state.txt`. It does not move `hero_01`. One `t` on this window set `cam_pitch` from 6 to -25. The photo `/tmp/doom-photo/hangar-look.png` shows the room floor, a brown wall, and a green block. That frame's overlay still said `9,66`. A later frame, `/tmp/doom-photo/hangar-start.png` (2026-12-09), shows the same window with In on, `poss hero_01`, and HUD `pos 9,68,1`, which matches the ledger. The engine follows the possessed token (`bv_render_3d.c` `desk_token_cell`), the same follow rmmc uses. Writing the hero file to `START.txt` (9, 66) did not move that HUD. No pistol is in that frame. The asa row is red (`200 40 40`), so the green block is not that row.
 
 ## 8. Learnings the next agent must keep
 
@@ -115,3 +115,23 @@ Each phase is one sitting. A phase is not done because the ledger passed. It is 
 | 4. mp4 | A short film of phase 2, real frames only | Stills from phase 2 exist first. Then one niced ffmpeg job, on debil if the machine is hot. No generated art. No second board while an engine is starting. |
 
 Shotgun and the flying bullet stay after phase 2. They are not part of the tutorial or the mp4.
+
+## 10. First and second level, playable parity (2026-12-09)
+
+Playable means a person, on this window, walks a level with the keys and the picture changes, and reaches the end. A ledger pass with no new frame is not the end of that level. The two desks are `e1m1_hangar` and `e1m2_annex`. Do not build a second walker. The pages and `doom_hangar_level2` already are the path.
+
+| Step | E1M1 hangar | E1M2 annex | State on 2026-12-09 |
+|---|---|---|---|
+| Rules and pages | Move, fire, use, key, red door, exit 15,66 | `next` lands at START 2,7; exit 13,13; one imp and a bolt | Ledger harnesses recorded PASS on 2026-12-01 (`doom_hangar_level2` 16/16, `doom_hangar_kit` 16/16). Not re-run today. |
+| Open on the start cell | `START.txt` is 9,66. A first world uses it. | `START.txt` is 2,7. | This window's HUD is the token at 9,68, not the start cell. A house reset keeps the ledger. |
+| A step changes the picture | One key, the HUD cell changes, the PNG is opened | Same, after the page tab says `e1m2_annex` | Not done. The last opened frame is still 9,68. An arrow did not walk. `j` walked the ledger only. |
+| The goal on screen | Key, red door, then HUD 15,66 | HUD at the annex start, then one step, then the annex exit | Not done on this window. An older film named the annex page while the HUD still said 9,66. |
+| What stays out | A new key scheme, a new door op, camera equations | A maze, a second enemy, shotgun, a flying bullet | Those are later. The annex is still the 15 by 15 room from 2026-12-01. |
+
+Order from here. Stop when a row's picture is opened.
+
+1. One south step on this window (`k`, the existing verb), then `hero_place_op`, then a new PNG. The HUD must leave 9,68. If it does not, stop and say so. Tried 2026-12-09: `k` on the Doom board session was consumed and the ledger stayed 9,68. The same verb run directly (`doom_event.sh hangar move S`) printed `refused by a rule: move S` and exited 3. The ledger was not changed. Do not send another direction until the blocking cell is named.
+2. Keep using the existing pages until the red key, the red door, and cell 15,66. Do not send `j` north again into the imp.
+3. The exit's existing `next` must change this window's page to `e1m2_annex` and the HUD to 2,7. Photograph that frame.
+4. One step on the annex, photographed. Then re-run `doom_hangar_level2` in a scratch house so the ledger half is fresh.
+5. Arrows, only if they call those same pages. Do not add Doom letters to the shared `gamekeys.pdl`. `j` and `n` already belong to rmmc.
