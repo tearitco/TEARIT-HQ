@@ -1,0 +1,15 @@
+# Work-intent entry (2026-12-09, claude): how to check the rmmc first-hour survival loop (chop, craft, torch, night). Seeds are hand-authored guesses; only WEIGHT is measured.
+BEHAVIOR | work.rmmc_survival_cases
+KIND | spoke
+KEYWORDS | chop, tree, torch, zombie, night, stranger, survival, rmmc, coal, lesson
+SYNONYM | wood | 0.6
+SYNONYM | light | 0.6
+SYNONYM | hostile | 0.6
+SYNONYM | mob | 0.7
+SYNONYM | keys | 0.4
+SENTENCE | Prove the rmmc survival loop with the harness cases rmmc_chop, rmmc_stranger2 (keys), rmmc_torch_lights and rmmc_night_mobs, never by a ledger case alone.
+SEQUENCE | 1 | cd &.widgits/_shared-lib/harness; rm -f results/<case>.txt; HOUSE=<house> /tmp/prisc <case>.pal
+SEQUENCE | 2 | read the last VERDICT line of results/<case>.txt
+SOURCE | hand-authored 2026-12-09 (claude, Sonnet); keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000
