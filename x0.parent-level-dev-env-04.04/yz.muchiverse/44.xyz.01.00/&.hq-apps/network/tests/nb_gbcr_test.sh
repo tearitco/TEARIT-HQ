@@ -16,7 +16,7 @@
 #                                        pane box (x, y, w) -> the
 #                                        translation into page space
 #   /tmp/entity-menu-frame.png.frame.txt the renderer's laid-out Elem tree,
-#                                        via relay 112, parsed by
+#                                        via relay 206 (forced frame dump; p moved to apostrophe), parsed by
 #                                        frame_geom.py -> the painted rows
 #   #.desktop/network_browser_console.txt the manager's capture of the
 #                                        worker's own gBCR, via eval
@@ -110,9 +110,9 @@ PANEW=$(sed -n 's/^content_w=//p' "$PANE"); PANEX=$(sed -n 's/^content_x=//p' "$
 echo "  renderer pane: x=$PANEX y=$PANEY w=$PANEW"
 
 rm -f "$FRAME"
-printf '112\n' >> "$RELAY"
+printf '206\n' >> "$RELAY"
 for _ in $(seq 1 30); do [ -s "$FRAME" ] && break; sleep 0.5; done
-[ -s "$FRAME" ] || { echo "FAIL: no frame dump after relay 112"; exit 1; }
+[ -s "$FRAME" ] || { echo "FAIL: no frame dump after relay 206"; exit 1; }
 
 # The worker's own gBCR, read back through the manager's console capture.
 #

@@ -90,7 +90,7 @@ done
 # that "did not work" only in the test.)
 dump_frame() {
     rm -f /tmp/entity-menu-frame.png
-    printf '112\n' >> "$HIST"
+    printf '206\n' >> "$HIST"
     for _ in $(seq 1 20); do
         [ -f /tmp/entity-menu-frame.png ] && { sleep 1; cp /tmp/entity-menu-frame.png "$WORK/frame_$1.png"; echo "$WORK/frame_$1.png"; return 0; }
         sleep 0.5

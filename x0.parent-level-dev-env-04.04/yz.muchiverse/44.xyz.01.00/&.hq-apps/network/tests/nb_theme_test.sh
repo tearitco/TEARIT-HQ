@@ -146,7 +146,7 @@ PY
 sleep 1
 HIST="$HR/#.desktop/entity_menu_history/$RPID.txt"
 rm -f /tmp/entity-menu-frame.png
-printf '112\n' >> "$HIST"
+printf '206\n' >> "$HIST"
 for _ in $(seq 1 20); do
     [ -f /tmp/entity-menu-frame.png ] && break
     sleep 0.5
@@ -244,7 +244,7 @@ x11.XFlush(d)
 PY
 sleep 1
 rm -f /tmp/entity-menu-frame.png
-printf '112\n' >> "$HR/#.desktop/entity_menu_history/$RPID.txt"
+printf '206\n' >> "$HR/#.desktop/entity_menu_history/$RPID.txt"
 for _ in $(seq 1 20); do
     [ -f /tmp/entity-menu-frame.png ] && break
     sleep 0.5

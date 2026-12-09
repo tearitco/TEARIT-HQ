@@ -109,7 +109,7 @@ span_candidate_windows() {
 span_fresh_frame() {
     rm -f "$2"
     sleep 0.5
-    printf '112\n' >> "$1"
+    printf '206\n' >> "$1"
     for _ in $(seq 1 20); do
         [ -f "$2" ] && { sleep 1; return 0; }
         sleep 0.5
@@ -274,7 +274,7 @@ else
     BANDPY="$HERE/bluebands.py"
     CLICKDONE=0
     # Disarm first (2026-10-09: an armed address bar eats every relay
-    # key - digits/arrows/Enter get typed, and even the 112 frame probe
+    # key - digits/arrows/Enter get typed, and even the 206 frame probe
     # types 'p' - so nav/click proofs fail with zero code involvement.
     # Bare Esc is a no-op when nothing is armed; twice covers cursor+
     # field stacked. kh_focus_debug.log proved the mechanism.)

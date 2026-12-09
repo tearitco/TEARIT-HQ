@@ -391,3 +391,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored `dom/collections/HTMLCollection-own-props.html` (8) and `HTMLCollection-iterator.html` (6), both fully passing in Chrome probes first.
 - `nb_wpt` now 14 CASEs: **VERDICT PASS 42/42** (297 subtests).
+
+### Y. Full-suite run triage (2026-12-09): dump key moved, deeper failures unmasked
+
+- Ran `nb_all_tests.sh` end-to-end (live NB in chrome mode): exit 1. Biggest cluster was "no frame dump" in 8 sections: Claude's wip commit b74fc8b68 moved the PNG dump key from `p` to apostrophe, but tests still sent relay `112`. Fixed all 11 test scripts to relay `206` (forced dump, works armed or not; comments updated).
+- After the fix: nb_span_digit + nb_span_drag PASS. Five tests now fail deeper (previously hidden behind the dump failure): table_width (analyzer IndexError on frame.txt), span_select (wrapped band not 2+ lines), hover (no whitening/dispatch), theme (0 DARK lines), bar (fill pixel counts). These track the merged renderer/bar commits - each needs its own triage (test expectation vs renderer regression), NOT done here.
+- Live-mode sections (span grouping, find band) ran against the chrome worker and likely need a QuickJS-mode rerun to separate mode artifacts from regressions. Zoom monotonic + gutter-conditional also failed in the full run; uninvestigated.
+- Net: suite is RED on those sections as of 2026-12-09. Do not quote "ALL TESTS PASS" until triaged. The dump-key fix itself is verified (digit/drag pass, dumps occur).
