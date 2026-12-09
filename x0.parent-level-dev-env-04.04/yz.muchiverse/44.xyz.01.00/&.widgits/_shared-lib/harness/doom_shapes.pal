@@ -20,3 +20,5 @@ exec ./ops/+x/harness_case_op.+x cases/annex_lock.pdl
 exec ./ops/+x/harness_verdict_op.+x cases/annex_lock.pdl
 exec ./ops/+x/harness_case_op.+x cases/concept_lock.pdl
 exec ./ops/+x/harness_verdict_op.+x cases/concept_lock.pdl
+exec ./ops/+x/harness_case_op.+x cases/effect_lock.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/effect_lock.pdl
