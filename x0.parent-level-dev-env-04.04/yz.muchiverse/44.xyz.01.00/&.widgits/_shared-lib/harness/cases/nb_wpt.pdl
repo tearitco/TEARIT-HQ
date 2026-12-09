@@ -148,3 +148,31 @@ EXPECT_EXIT | 0 | fetch-headers-combine-6-of-6-pass
 RUN | grep | -qF | Harness status: OK | console.txt
 EXPECT_EXIT | 0 | fetch-headers-combine-harness-ok
 CLEAN   |
+CASE    | cssom-css-supports
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/cssom/CSS-supports.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | cssom-css-supports-ran
+RUN | grep | -qF | Found 11 tests 11 Pass | console.txt
+EXPECT_EXIT | 0 | cssom-css-supports-11-of-11-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | cssom-css-supports-harness-ok
+CLEAN   |
+CASE    | selectors-has-where-computed
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/selectors/has-where-computed.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | selectors-has-where-computed-ran
+RUN | grep | -qF | Found 1 tests 1 Pass | console.txt
+EXPECT_EXIT | 0 | selectors-has-where-computed-1-of-1-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | selectors-has-where-computed-harness-ok
+CLEAN   |

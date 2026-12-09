@@ -381,3 +381,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored `headers-normalize.any.js` (3 tests) and `headers-combine.any.js` (6 tests) with generated wrappers; both fully passing in Chrome probes first.
 - `nb_wpt` now 10 CASEs: **VERDICT PASS 30/30** (271 subtests).
+
+### W addendum 7 (2026-12-09): cssom + selectors areas
+
+- Vendored `css/cssom/CSS-supports.html` (11 tests) and `css/selectors/has-where-computed.html` (1), both fully passing in Chrome probes first.
+- `nb_wpt` now 12 CASEs: **VERDICT PASS 36/36** (283 subtests across dom, flexbox, grid, mediaqueries, cssom, selectors, fetch).
