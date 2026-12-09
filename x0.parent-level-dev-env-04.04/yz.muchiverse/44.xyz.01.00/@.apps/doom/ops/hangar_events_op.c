@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #define MAXM 16
-typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s; } Mon;
+typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s, hp, maxhp; } Mon;
 static Mon m[MAXM]; static int nm;
 static Mon *get(const char *id) {
     for (int i = 0; i < nm; i++) if (!strcmp(m[i].id, id)) return &m[i];
@@ -54,6 +54,8 @@ int main(int argc, char **argv) {
         if (!strcmp(key, "state")) { snprintf(q->state, sizeof q->state, "%s", val); q->has_s = 1; }
         else if (!strcmp(key, "x")) { q->x = atoi(val); q->has_x = 1; }
         else if (!strcmp(key, "y")) { q->y = atoi(val); q->has_y = 1; }
+        else if (!strcmp(key, "hp")) q->hp = atoi(val);
+        else if (!strcmp(key, "maxhp")) q->maxhp = atoi(val);
     }
     fclose(f);
     snprintf(tp, sizeof tp, "%s.tmp", ep);
@@ -92,6 +94,20 @@ int main(int argc, char **argv) {
         for (int i = 0; i < nm; i++)
             if (!strcmp(m[i].id, hitid) && m[i].has_x && m[i].has_y) fprintf(f, "%d %d 255 32 32 hurt:%s 0 0 0\n", m[i].x, m[i].y, m[i].id);
     }
+    /* 2026-12-09 (owner): the BLOOD MARK. A live monster that has lost health carries one small dark-red plate on the face toward the player, at chest height.
+     * Its edge grows with health lost over health full (0.08 to 0.30 of a cell, always smaller than the rig, which is about 0.45 wide), it is ABSENT at full health,
+     * and a dead monster has the pool instead. The one-beat red flash is the hurt row above; this mark is what is left after it. maxhp comes from the rule op (play_state mon.<id>.maxhp). */
+#ifndef HE_MUT_NO_BLOOD   /* sabotage build (harness doom_blood): no blood mark */
+    if (have_h == 3)
+        for (int i = 0; i < nm; i++) {
+            if (!m[i].has_x || !m[i].has_y || !m[i].has_s || !strcmp(m[i].state, "dead") || m[i].maxhp <= 0 || m[i].hp >= m[i].maxhp) continue;
+            float fr = (float)(m[i].maxhp - m[i].hp) / (float)m[i].maxhp; if (fr > 1.f) fr = 1.f;
+            float e = 0.04f + 0.13f * fr;   /* half edge */
+            int ddx = hx - m[i].x, ddy = hy - m[i].y;
+            if (abs(ddx) >= abs(ddy)) { float fx = ddx >= 0 ? 0.78f : 0.22f; fprintf(f, "%d %d 150 8 8 blood 0 0 0 %.3f 1.85 %.3f %.3f 2.15 %.3f\n", m[i].x, m[i].y, fx - 0.02f, 0.5f - e, fx + 0.02f, 0.5f + e); }
+            else { float fz = ddy >= 0 ? 0.78f : 0.22f; fprintf(f, "%d %d 150 8 8 blood 0 0 0 %.3f 1.85 %.3f %.3f 2.15 %.3f\n", m[i].x, m[i].y, 0.5f - e, fz - 0.02f, 0.5f + e, fz + 0.02f); }
+        }
+#endif
     for (int i = 0; i < nm; i++) {
         if (!m[i].has_x || !m[i].has_y || !m[i].has_s) continue;
         /* 2026-12-01 (owner): a dead monster leaves a BLOOD POOL: a flat dark-red box on the floor of its cell (y 1.00 to 1.04, 0.76 of the cell wide). */

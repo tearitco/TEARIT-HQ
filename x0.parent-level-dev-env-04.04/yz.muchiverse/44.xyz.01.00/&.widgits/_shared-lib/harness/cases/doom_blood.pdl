@@ -1,0 +1,35 @@
+# doom_blood (2026-12-09, owner): the BLOOD MARK. After the one-beat red hurt flash, a wounded live monster keeps one small dark-red plate on the face toward the player.
+# Its size follows health lost over health full (play_state mon.<id>.maxhp, written by the rule op), it is ABSENT at full health, it is always smaller than the rig
+# (half edge 0.04 + 0.13 * lost/full: at most 0.34 of a cell across, the rig is about 0.45), and a dead monster has the pool and no plate. Scratch dir only.
+# Sequence is doom_dead's: imp1 30 hp, three hits of 10. Negative control: a sabotaged events op (-DHE_MUT_NO_BLOOD) writes no plate.
+RESULTS | ../results/doom_blood.txt
+ENV | LC_ALL | C
+CASE | blood
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | events-op-compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -DHE_MUT_NO_BLOOD | -o | $T/hem.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | no-blood-sabotage-compiles
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | $T/dh.+x | $T/house | project
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | blood | control-no-blood-at-full-health
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.maxhp=30 | the-rule-op-writes-the-full-health
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | fire
+RUN | $T/dh.+x | $T/house | move | S
+RUN | $T/dh.+x | $T/house | fire
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.hp=20 | the-imp-lost-ten
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | blood | the-wounded-imp-has-a-blood-mark
+RUN | $T/hem.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | blood | negative-control-the-sabotaged-op-draws-no-mark
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | $T/dh.+x | $T/house | fire
+RUN | $T/dh.+x | $T/house | fire
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | pool | the-dead-imp-has-the-pool
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | blood | the-dead-imp-has-no-plate
