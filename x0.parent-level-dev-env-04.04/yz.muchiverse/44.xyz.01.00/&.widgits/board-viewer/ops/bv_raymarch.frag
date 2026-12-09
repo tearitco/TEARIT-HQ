@@ -47,7 +47,7 @@ uniform vec3  u_bmax[128];
 uniform vec4  u_bcol[128];
 uniform int   u_bmdl[128];
 uniform highp sampler3D u_mdl;
-uniform ivec3 u_mdim[80];
+uniform ivec3 u_mdim[88];
 
 bool slab(vec3 ro, vec3 rd, vec3 bn, vec3 bx, out float t, out int face) {
   float tmin = -1e30, tmax = 1e30; face = -1;

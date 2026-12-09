@@ -29,6 +29,8 @@ EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pd
 EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl | LIGHT \p 143 \p 99 \p 2 \p 12.0 \p 1.00 \p 0.78 \p 0.40 \p 1.20 | HAND-4b-the-second-source-is-column-143-row-99-height-2
 EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 142 99 255 200 100 torch:3 0 0 0 | HAND-4c-the-first-torch-is-a-thin-event-at-level-3-(vox-y-6-minus-shift-3)
 EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 143 99 255 200 100 torch:3 0 0 0 | HAND-4c2-the-second-torch-event
+RUN | sh | -c | wc -c < $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/sprite_torch.rgba \p tr -d ' '
+EXPECT_OUT_IS | 1024 | HAND-4g-the-projection-copies-the-torch-picture-(16x16-RGBA-is-1024-bytes)-beside-the-desk-for-the-engine-cutout
 RUN | sh | -c | cat $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/voxedit.txt 2>/dev/null \p grep -c '^14[23] 99 ' ; true
 EXPECT_OUT_IS | 0 | NEGATIVE-4f-no-torch-is-a-column-or-voxedit-cube
 RUN | sh | -c | grep LIGHT $T/h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/lights.pdl \p head -1

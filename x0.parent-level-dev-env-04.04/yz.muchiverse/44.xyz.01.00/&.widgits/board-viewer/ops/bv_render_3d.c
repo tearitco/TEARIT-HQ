@@ -73,6 +73,7 @@
 #include <unistd.h>
 #include "../../_shared-lib/house_wait.h"
 #include <sys/stat.h>
+#define BV_MODEL_SOFT 80   /* D239: every model user except the torch sprite stops at the OLD limit of 80 slots, so nothing else changes; BV_GPU_MAX_MODEL (88) leaves 8 more slots only the torch cutout may take */
 #endif
 
 #define MAX_LINE 512
@@ -4658,7 +4659,7 @@ static int render_one_frame(void) {
          * test_phymoji_hit world->local mapping: local (lx,ly,lz) <-
          * scaled world (X, Y=height, Z). --- */
         #define GPU_ADD_MODEL(VOX,CNT,MLX,MLY,MLZ) ({ int _m=-1; \
-            if ((CNT) > 0 && sc.model_n < BV_GPU_MAX_MODEL) { \
+            if ((CNT) > 0 && sc.model_n < BV_MODEL_SOFT) { \
                 _m = sc.model_n++; \
                 memset(sc.model_vox[_m], 0, sizeof(sc.model_vox[_m])); \
                 int _dx=(MLX)+1, _dy=(MLY)+1, _dz=(MLZ)+1; \
@@ -4707,8 +4708,8 @@ static int render_one_frame(void) {
             if (g_mk.atlas && g_mk.glyph && g_mk.cells && g_mk.tile_px > 0 && g_mk.cols > 0) {
                 int tp = g_mk.tile_px;
                 int bslot_key[BSPR_MAX_SLOTS], bslot_model[BSPR_MAX_SLOTS], bslot_n = 0;      /* building pictures: one model per distinct tile, shared by every cell that shows it */
-                for (int my = 0; my < g_mk.h && sc.model_n < BV_GPU_MAX_MODEL - 6; my++)
-                    for (int mx = 0; mx < g_mk.w && sc.model_n < BV_GPU_MAX_MODEL - 6; mx++) {
+                for (int my = 0; my < g_mk.h && sc.model_n < BV_MODEL_SOFT - 6; my++)
+                    for (int mx = 0; mx < g_mk.w && sc.model_n < BV_MODEL_SOFT - 6; mx++) {
                         unsigned char zg = (unsigned char)g_mk.glyph[my * g_mk.w + mx];
                         int furn = card && zg < 128 && g_mk.zh[zg] == 2;
                         int isb = BSPR(mx, my);
@@ -4799,7 +4800,7 @@ static int render_one_frame(void) {
                          g_mk.ev[i].name, g_mk.ev[i].index, g_mk.ev[i].dir, g_mk.ev[i].pat);
                 for (int k = 0; k < used_n; k++)
                     if (strcmp(used_key[k], key) == 0) hm = used_model[k];
-                if (hm < 0 && used_n < 96 && sc.model_n < BV_GPU_MAX_MODEL - 6) {
+                if (hm < 0 && used_n < 96 && sc.model_n < BV_MODEL_SOFT - 6) {
                     unsigned char frame[16 * 24 * 4];
                     char walk[4352], fp[4400];
                     int got = 0;
@@ -4941,7 +4942,7 @@ static int render_one_frame(void) {
                     for (int rp = 0; rp < rn; rp++) { const unsigned char *k = rc[rci[rp]]; if (skinned && rp >= 6) break;
                         int bn0 = sc.box_n;
                         ADDBOX(g_mk.ev[i].x + 0.5f + rb[rp][0], 1.0f + lift + rb[rp][1], g_mk.ev[i].y + 0.5f + rb[rp][2], g_mk.ev[i].x + 0.5f + rb[rp][3], 1.0f + lift + rb[rp][4], g_mk.ev[i].y + 0.5f + rb[rp][5], k[0], k[1], k[2], 0);
-                        if (skinned && sc.box_n > bn0 && sc.model_n < BV_GPU_MAX_MODEL && bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, rp, &skv, sdim)) {
+                        if (skinned && sc.box_n > bn0 && sc.model_n < BV_MODEL_SOFT && bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, rp, &skv, sdim)) {
                             int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm]));
                             for (int mz = 0; mz < sdim[2]; mz++) for (int my = 0; my < sdim[1]; my++) memcpy(&sc.model_vox[mm][((mz * BV_GPU_MDL_DIM + my) * BV_GPU_MDL_DIM) * 4], &skv[((mz * sdim[1] + my) * sdim[0]) * 4], (size_t)sdim[0] * 4);
                             sc.model_dim[mm][0] = sdim[0]; sc.model_dim[mm][1] = sdim[1]; sc.model_dim[mm][2] = sdim[2]; sc.box[sc.box_n - 1].model = mm; } }
@@ -5003,8 +5004,18 @@ static int render_one_frame(void) {
                     #undef ARB
                 } else if (!strncmp(g_mk.ev[i].name, "torch:", 6)) {      /* A TORCH (rmmc D239, owner 2026-12-09: "it will not be a box, thin like 2x2x8 in an 8x8x8 voxel box"): torch:<level> = a thin stick 2/8 x 6/8 x 2/8 standing in the middle of the cell at that level of the column (level 0 = the floor block, the same level rule as fire:) and a 2/8 cube flame on top, SELF-LIT (glows at night, like Minecraft's torch). TWO boxes of the 128 in the GPU scene. A real cutout texture needs shader alpha (not built); the silhouette here is the stick and the flame. The warm light itself is the desk's lights.pdl, written by rmmc_project_op --lights. */
                     int tlv = atoi(g_mk.ev[i].name + 6); float tbx = (float)g_mk.ev[i].x + 0.5f, tbz = (float)g_mk.ev[i].y + 0.5f, tyb = (float)tlv;
-                    ADDBOX(tbx - 0.125f, tyb, tbz - 0.125f, tbx + 0.125f, tyb + 0.75f, tbz + 0.125f, 122, 84, 42, 0);              /* the stick */
-                    ADDBOX(tbx - 0.125f, tyb + 0.75f, tbz - 0.125f, tbx + 0.125f, tyb + 1.0f, tbz + 0.125f, 255, 196, 72, 1);      /* the flame, self-lit */
+                    /* THE PNG CUTOUT (owner 2026-12-09: "a png transparency cutout, thin like 2x2x8 in an 8x8x8 voxel box"): when the desk folder has sprite_torch.rgba (16x16 RGBA, the torch picture; the projection copies it from the seed) the torch is ONE box holding a 16 x 16 x 2 voxel MODEL: every pixel with alpha above 127 becomes two voxels deep (a 2 wide, 2 deep, up to 16 tall pillar, Minecraft's own torch), every transparent pixel is EMPTY (the shader skips empty voxels). The box is SELF-LIT (a torch is full bright, as in Minecraft). No file, or no free model slot: the two plain boxes below. */
+                    { static unsigned char tsp[1024]; static char tsp_key[4400] = ""; static long tsp_sz = -2; char tpth[4500]; struct stat tst; snprintf(tpth, sizeof tpth, "%s/sprite_torch.rgba", g_mk.key); long tcur = (stat(tpth, &tst) == 0) ? (long)tst.st_size : -1;
+                      if (strcmp(tsp_key, g_mk.key) != 0 || tsp_sz != tcur) { snprintf(tsp_key, sizeof tsp_key, "%s", g_mk.key); tsp_sz = -1; if (tcur == 1024) { FILE *tf = fopen(tpth, "rb"); if (tf) { if (fread(tsp, 1, 1024, tf) == 1024) tsp_sz = 1024; fclose(tf); } } if (tsp_sz == 1024) tsp_sz = tcur; else tsp_sz = -1; }
+                      if (tsp_sz == 1024 && sc.box_n < BV_GPU_MAX_BOX && sc.model_n < BV_GPU_MAX_MODEL) {
+                          ADDBOX(tbx - 0.5f, tyb, tbz - 0.0625f, tbx + 0.5f, tyb + 1.0f, tbz + 0.0625f, 255, 196, 72, 1);
+                          int tmm = sc.model_n++; memset(sc.model_vox[tmm], 0, sizeof(sc.model_vox[tmm]));
+                          for (int tr = 0; tr < 16; tr++) for (int tc = 0; tc < 16; tc++) { const unsigned char *tp = &tsp[(tr * 16 + tc) * 4]; if (tp[3] > 127) for (int tz = 0; tz < 2; tz++) { unsigned char *tv = &sc.model_vox[tmm][((tz * BV_GPU_MDL_DIM + (15 - tr)) * BV_GPU_MDL_DIM + tc) * 4]; tv[0] = tp[0]; tv[1] = tp[1]; tv[2] = tp[2]; tv[3] = 255; } }
+                          sc.model_dim[tmm][0] = 16; sc.model_dim[tmm][1] = 16; sc.model_dim[tmm][2] = 2; sc.box[sc.box_n - 1].model = tmm;
+                      } else {
+                          ADDBOX(tbx - 0.125f, tyb, tbz - 0.125f, tbx + 0.125f, tyb + 0.75f, tbz + 0.125f, 122, 84, 42, 0);              /* the stick */
+                          ADDBOX(tbx - 0.125f, tyb + 0.75f, tbz - 0.125f, tbx + 0.125f, tyb + 1.0f, tbz + 0.125f, 255, 196, 72, 1);      /* the flame, self-lit */
+                      } }
                 } else if (!strncmp(g_mk.ev[i].name, "tree:", 5)) {      /* A TREE (rmmc): tree:<trunk>:<crown_r>:<crown_h>. A trunk box (wood brown) stands on the column top and a crown box in the event colour FLOATS on it: the crown spans crown_h blocks and
                      * its lowest block is crown_h - 1 under the trunk top, so the trunk shows below the leaves (the old column tree had leaves from the ground up and the trunk poking out of the top). Radius 2 or more gets a one block cap. The numbers are TREE rows of biomes.pdl. */
                     int tk = 5, cr = 1, ch = 3; sscanf(g_mk.ev[i].name + 5, "%d:%d:%d", &tk, &cr, &ch); if (tk < 1) tk = 1; if (tk > 16) tk = 16; if (cr < 0) cr = 0; if (cr > 4) cr = 4; if (ch < 1) ch = 1; if (ch > 8) ch = 8;
@@ -5013,7 +5024,7 @@ static int render_one_frame(void) {
                     float tx = (float)g_mk.ev[i].x, tz = (float)g_mk.ev[i].y, yb = 1.0f + lift, ytop = yb + (float)tk + 1.0f, ybot = ytop - (float)ch;
                     if (!crown_only) ADDBOX(tx + 0.32f, yb, tz + 0.32f, tx + 0.68f, ytop - 0.5f, tz + 0.68f, 107, 79, 42, 0);
                     /* LEAF TEXTURE: each crown box carries an 8x8x8 voxel model (one slot, the box size is the scale) of three leaf shades with about one voxel in ten missing, hashed from the tree's cell so no two crowns match. */
-                    #define LEAFMODEL(bn0) do { if (sc.box_n > (bn0) && sc.model_n < BV_GPU_MAX_MODEL) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm])); \
+                    #define LEAFMODEL(bn0) do { if (sc.box_n > (bn0) && sc.model_n < BV_MODEL_SOFT) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm])); \
                         for (int lz = 0; lz < 8; lz++) for (int ly = 0; ly < 8; ly++) for (int lx = 0; lx < 8; lx++) { \
                             unsigned hh = (unsigned)(lx * 73856093) ^ (unsigned)(ly * 19349663) ^ (unsigned)(lz * 83492791) ^ (unsigned)((g_mk.ev[i].x * 31 + g_mk.ev[i].y) * 2654435761u); hh ^= hh >> 13; hh *= 1274126177u; hh ^= hh >> 16; \
                             int vv = (int)(hh % 100); if (vv < 10) continue; float sh = vv < 40 ? 0.74f : vv < 75 ? 1.0f : 1.22f; \
@@ -5028,7 +5039,7 @@ static int render_one_frame(void) {
                     int cw = 6, cd = 6, ch = 1, cl = 36; sscanf(g_mk.ev[i].name + 6, "%d:%d:%d:%d", &cw, &cd, &ch, &cl); if (cw < 1) cw = 1; if (cw > 16) cw = 16; if (cd < 1) cd = 1; if (cd > 16) cd = 16; if (ch < 1) ch = 1; if (ch > 4) ch = 4; if (cl < 0) cl = 0; if (cl > 200) cl = 200;
                     int cb0 = sc.box_n;
                     ADDBOX((float)g_mk.ev[i].x, (float)cl, (float)g_mk.ev[i].y, (float)(g_mk.ev[i].x + cw), (float)(cl + ch), (float)(g_mk.ev[i].y + cd), g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
-                    if (sc.box_n > cb0 && sc.model_n < BV_GPU_MAX_MODEL) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm]));
+                    if (sc.box_n > cb0 && sc.model_n < BV_MODEL_SOFT) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm]));
                         for (int lz = 0; lz < 8; lz++) for (int ly = 0; ly < 8; ly++) for (int lx = 0; lx < 8; lx++) {
                             unsigned hh = (unsigned)(lx * 73856093) ^ (unsigned)(ly * 19349663) ^ (unsigned)(lz * 83492791) ^ (unsigned)((g_mk.ev[i].x * 31 + g_mk.ev[i].y) * 2654435761u); hh ^= hh >> 13; hh *= 1274126177u; hh ^= hh >> 16;
                             int vv = (int)(hh % 100); if (vv < 16) continue; int sh = vv < 45 ? 214 : vv < 75 ? 236 : 255;

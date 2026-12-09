@@ -308,7 +308,7 @@ int main(int argc, char **argv) {
     if (ve_over) { fprintf(stderr, "refused: more than %d voxedit rows; nothing written (raise MAXVE here and BV_VOXEDIT_MAX in bv_render_3d.c together)\n", MAXVE); return 6; }
     char p[1300], q[1300]; mkdir(out, 0775);
     { const char *sup[] = { "extrusion.pdl", "legend.txt", "cells.rgba", "skin.txt" }; for (int i = 0; i < 4; i++) { snprintf(p, sizeof p, "%s/%s", seed, sup[i]); snprintf(q, sizeof q, "%s/%s", out, sup[i]); if ((r = copy_if_differs(p, q))) return r; } }
-    { DIR *d = opendir(seed); struct dirent *e; if (d) { while ((e = readdir(d))) if (!strncmp(e->d_name, "rig_", 4)) { snprintf(p, sizeof p, "%s/%s", seed, e->d_name); snprintf(q, sizeof q, "%s/%s", out, e->d_name); if ((r = copy_if_differs(p, q))) { closedir(d); return r; } } closedir(d); } }
+    { DIR *d = opendir(seed); struct dirent *e; if (d) { while ((e = readdir(d))) if (!strncmp(e->d_name, "rig_", 4) || !strncmp(e->d_name, "sprite_", 7)) { snprintf(p, sizeof p, "%s/%s", seed, e->d_name); snprintf(q, sizeof q, "%s/%s", out, e->d_name); if ((r = copy_if_differs(p, q))) { closedir(d); return r; } } closedir(d); } }
     if (bld_active) { snprintf(p, sizeof p, "%s/cells.rgba", out); size_t on; char *od = slurp(p, &on); if (!od || on != atlas_out_n || memcmp(od, atlas_out, on)) { if (write_atomic(p, atlas_out, atlas_out_n)) return 5; } free(od);
         snprintf(p, sizeof p, "%s/legend.txt", out); od = slurp(p, &on); if (!od || on != legend_out_n || memcmp(od, legend_out, on)) { if (write_atomic(p, legend_out, legend_out_n)) return 5; } free(od);
         printf("building rows=%d carves=%d solid=%d columns=%d tiles=%d\n", bld_rows, bld_carves, bld_solid, bld_cols, nbt); }

@@ -25,7 +25,7 @@
 #define BV_GPU_MAX_BOX    128
 #define BV_GPU_MAX_PTEX   32     /* tile pictures a frame can carry for tile-faced pieces */
 #define BV_GPU_PTEX_PX    24
-#define BV_GPU_MAX_MODEL  80     /* charset extrusions share this list with hero/trees; 24 left classic-board people as flat boxes */
+#define BV_GPU_MAX_MODEL  88     /* charset extrusions share this list with hero/trees; 24 left classic-board people as flat boxes */
 #define BV_GPU_MDL_DIM    32     /* max local grid side */
 #define BV_GPU_MDL_DEPTH  16     /* phymoji lz is 0..7; vehicle pieces (ship_01) use up to 16 */
 
