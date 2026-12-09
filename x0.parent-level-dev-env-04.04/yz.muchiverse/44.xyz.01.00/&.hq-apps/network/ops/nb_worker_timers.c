@@ -1,6 +1,14 @@
 /* nb_worker_timers.c - timer schedule/clear bindings (mechanical extract, single-TU include) */
 static int timer_schedule(JSContext *ctx, JSValueConst cb, long interval, int repeat, int argc, JSValueConst *argv) {
     if (!JS_IsFunction(ctx, cb) || g_timer_count >= MAX_TIMERS) return 0;
+    /* HTML nested-timer clamp: timers created inside a timer callback get
+     * nesting+1; beyond depth 5 the delay is at least 4ms. Without this a
+     * setTimeout(0) self-chain (testharness's async runner) fires ~1000x/s
+     * and the tick loop re-renders the whole DOM every iteration - measured
+     * 2026-12-09: worker pinned at 95% CPU after WPT tests completed. */
+    int nesting = g_firing_nesting + 1;
+    if (nesting > 32) nesting = 32;
+    if (nesting > 5 && interval < 4) interval = 4;
     int slot = g_timer_count++;
     g_timers[slot].id = g_next_id++;
     g_timers[slot].active = 1;
@@ -8,6 +16,7 @@ static int timer_schedule(JSContext *ctx, JSValueConst cb, long interval, int re
     g_timers[slot].due = now_ms() + (uint64_t)(interval > 0 ? interval : 1);
     g_timers[slot].slot = slot;
     g_timers[slot].cb = JS_DupValue(ctx, cb);
+    g_timers[slot].nesting = nesting;
     g_timers[slot].argc = (argc > MAX_TIMER_ARGS) ? MAX_TIMER_ARGS : (argc < 0 ? 0 : argc);
     for (int i = 0; i < g_timers[slot].argc; i++) g_timers[slot].argv[i] = JS_DupValue(ctx, argv[i]);
     for (int i = g_timers[slot].argc; i < MAX_TIMER_ARGS; i++) g_timers[slot].argv[i] = JS_UNDEFINED;

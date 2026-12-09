@@ -24,7 +24,9 @@ static int nb_budget(void) {
 #define RAF_MS 16
 
 #define MAX_TIMER_ARGS 8
-typedef struct { int id, active; long interval; uint64_t due; int slot; JSValue cb; int argc; JSValue argv[MAX_TIMER_ARGS]; } Timer;
+typedef struct { int id, active; long interval; uint64_t due; int slot; JSValue cb; int argc; JSValue argv[MAX_TIMER_ARGS]; int nesting; } Timer;
+static int g_firing_nesting = 0; /* nesting of the timer currently firing, 0 = not in a timer callback */
+static uint64_t g_last_tick_ms = 0; /* last tick_slice that fired timers (16ms floor below) */
 typedef struct { int kind; NbNode *node; char type[48]; int slot, active; JSValue cb; } EvL;
 /* el.on<type> handlers CANNOT live as data props on the wrapper objects:
  * push_node() creates a fresh JS object per wrap, so the C side must own the

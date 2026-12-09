@@ -21,7 +21,14 @@ static int tick_wait_ms(void) {
     uint64_t due = timer_min_due();
     if (!due) return jobs ? 0 : g_tick_cap_ms;            /* nothing scheduled */
     uint64_t now = now_ms();
-    if (due <= now) return 0;                   /* already due: tick now */
+    if (due <= now) {
+        /* Frame-rate floor: even clamped 4ms timer chains would otherwise
+         * re-render the whole DOM hundreds of times a second (measured
+         * 95% CPU after WPT testharness completion, 2026-12-09). Ticks that
+         * fire timers run at most every 16ms, like a compositor frame. */
+        if (g_last_tick_ms && now - g_last_tick_ms < 16) return (int)(16 - (now - g_last_tick_ms));
+        return 0;                   /* already due: tick now */
+    }
     uint64_t gap = due - now;
     if (gap > (uint64_t)g_tick_cap_ms) gap = (uint64_t)g_tick_cap_ms;
     if (jobs && gap > 0) gap = 0;
@@ -36,7 +43,7 @@ static int tick_slice(void) {
     uint64_t due = timer_min_due();
     int jobs = JS_IsJobPending(JS_GetRuntime(g_live_ctx));
     if ((!due || due > now) && !jobs) return 0;            /* nothing due yet */
-    if (due && due <= now) run_due_timers(g_live_ctx, now);
+    if (due && due <= now) { run_due_timers(g_live_ctx, now); g_last_tick_ms = now_ms(); }
     drain_jobs(g_live_ctx);
     if (g_pending_err) return 0;
 

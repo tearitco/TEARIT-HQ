@@ -32,7 +32,11 @@ static int run_due_timers(JSContext *ctx, uint64_t now) {
         if (!g_timers[i].active || g_timers[i].due > now) continue;
         if (g_invocations >= MAX_TIMER_INVOCATIONS) break;
         long iv = g_timers[i].interval;
-        if (invoke_cb(ctx, g_timers[i].cb, g_timers[i].argc, g_timers[i].argv)) { g_invocations++; break; }
+        int saved_nesting = g_firing_nesting;
+        g_firing_nesting = g_timers[i].nesting;
+        int invoke_failed = invoke_cb(ctx, g_timers[i].cb, g_timers[i].argc, g_timers[i].argv);
+        g_firing_nesting = saved_nesting;
+        if (invoke_failed) { g_invocations++; break; }
         g_invocations++; ran = 1;
         if (iv > 0) g_timers[i].due = now + (uint64_t)iv;   /* repeating — re-arm */
         else {

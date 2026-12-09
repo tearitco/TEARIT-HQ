@@ -453,3 +453,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Fix: functional AbortController in nb_host.h prelude. Result: ChildNode-before runs 45/45 PASS in the QuickJS worker (summary in page.state).
 - Also fixed: orphan free-list shared `next_sibling` with the tree (could cycle and spin the worker at 97% CPU in orphan walks) - separate `orphan_next` linkage.
 - Open: worker spins ~95% CPU after the test completes (suspected unclamped nested setTimeout(0) chains; spec clamps nested timers). Kill signal for manual runs until fixed; WPT-on-QuickJS pal case waits for the timer-clamp slice.
+
+### X3. Timer clamping + tick floor (2026-12-09)
+
+- HTML nested-timer clamp in the worker scheduler: timers created inside a timer callback inherit nesting+1; beyond depth 5 the delay is at least 4ms. Firing nesting is tracked around callbacks in run_due_timers.
+- 16ms tick floor in tick_wait_ms: slices that fire timers run at most every 16ms (compositor-frame-like), so clamped 4ms chains cannot re-render the whole DOM hundreds of times a second.
+- Measured on the WPT ChildNode-before page in QuickJS: worker CPU 95% -> ~12% instantaneous (~2s CPU over 26s wall), tests still complete 45/45. Regressions: nb_media (20 PASS), nb_atob (4 PASS), nb_img_local PASS.
+- Next for QuickJS WPT: a pal case running vendored tests through a scratch manager (not nb_probe hand-dom), same pattern as nb_sweep_quickjs.
