@@ -17,6 +17,8 @@ Tests (testharness-based only; reftests are a later slice):
 - css/support/computed-testcommon.js — shared support lib for the computed-style tests (unmodified)
 - css/cssom/CSS-supports.html — 11 tests, all pass in Chrome (measured 2026-12-09)
 - css/selectors/has-where-computed.html — 1 test, pass in Chrome (measured 2026-12-09)
+- dom/collections/HTMLCollection-own-props.html — 8 tests, all pass in Chrome (measured 2026-12-09)
+- dom/collections/HTMLCollection-iterator.html — 6 tests, all pass in Chrome (measured 2026-12-09)
 - fetch/api/headers/headers-basic.any.js — 23 tests, all pass in Chrome (measured 2026-12-09), run via locally generated headers-basic.any.html wrapper (upstream .any.js unmodified)
 - fetch/api/headers/headers-normalize.any.js — 3 tests, all pass in Chrome (measured 2026-12-09, same wrapper pattern)
 - fetch/api/headers/headers-combine.any.js — 6 tests, all pass in Chrome (measured 2026-12-09, same wrapper pattern)

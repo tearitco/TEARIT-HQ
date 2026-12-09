@@ -386,3 +386,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored `css/cssom/CSS-supports.html` (11 tests) and `css/selectors/has-where-computed.html` (1), both fully passing in Chrome probes first.
 - `nb_wpt` now 12 CASEs: **VERDICT PASS 36/36** (283 subtests across dom, flexbox, grid, mediaqueries, cssom, selectors, fetch).
+
+### W addendum 8 (2026-12-09): dom/collections area
+
+- Vendored `dom/collections/HTMLCollection-own-props.html` (8) and `HTMLCollection-iterator.html` (6), both fully passing in Chrome probes first.
+- `nb_wpt` now 14 CASEs: **VERDICT PASS 42/42** (297 subtests).
