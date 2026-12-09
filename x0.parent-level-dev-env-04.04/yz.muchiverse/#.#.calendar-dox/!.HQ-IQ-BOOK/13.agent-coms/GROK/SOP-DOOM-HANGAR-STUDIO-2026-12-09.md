@@ -61,4 +61,4 @@ A phase report is five lines: DONE, PARTLY, or OPEN; the commit; the harness nam
 - Bank: `&.widgits/concept-bank/data/shapes/shapes.pdl`
 - Rigs: `e1m1_hangar/rig_demon_big.pdl`, `e1m1_hangar/rig_asa.pdl`, `e1m2_annex/rig_asa.pdl`
 - Sprite: `@.apps/doom/sprites/pistol.pdl`
-- Cases: `shape_bank.pdl`, `demon_rig.pdl`, `pistol_shape.pdl`
+- Cases: `shape_bank.pdl`, `demon_rig.pdl`, `pistol_shape.pdl`. One run of all three: `harness/doom_shapes.pal`. Re-ran 2026-12-09: 7/7, 3/3, 4/4.
