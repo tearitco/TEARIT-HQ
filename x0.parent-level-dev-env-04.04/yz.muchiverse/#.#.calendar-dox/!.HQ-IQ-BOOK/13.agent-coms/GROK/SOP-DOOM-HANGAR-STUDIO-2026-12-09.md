@@ -157,9 +157,19 @@ Default third person is `camera_mode=2`, `cam_yaw=180`, `cam_pitch=6`. That aim 
 
 The presentation aim that worked: key `u` back to third person, then `t` three times. Pitch went from 6 to -25. `/tmp/doom-photo/hangar-look2.png` shows the corridor, floor in the middle, walls on both sides. Do that before a film dump. Do not press `f`. That returns the aim that looks into the floor. Do not press these keys on the rmmc window. The camera equations were not edited.
 
+### The arm is rmmc's view model (2026-12-09)
+
+rmmc does not draw a gun in third person. `bv_draw_hand` runs only when `camera_mode` is 1, and only when `pieces/system/held.txt` exists. rmmc's driver writes that file from the picked item's GUN row (`shape=pistol` and the rest). Doom had no writer, so the drawer returned immediately. The pistol boxes were already in `bv_draw_hand`. Nothing new was modelled.
+
+What was written, same fields as `held_write`: `item=pistol`, `swing=0`, `kind=` empty, `skin=138,90,58` (this map's rig head), `sleeve=21,22,26` (this map's rig arm), `shape=pistol`. File: `@.apps/doom/doom-pchq/pieces/system/held.txt`. Then key `y` (mode 1 resets pitch to 6) and `t` three times back to pitch -25, yaw 180.
+
+The engine frame (`rgb_frame_3d_overlay.raw`, 931x392) showed the arm and the pistol. The window did not, until `state/pchq/ui.txt` `hb_visible=0`. The in-canvas hotbar covers the bottom of this 392px canvas. rmmc's live canvas is 951x773 (`board_view.txt` on session 1796817007-3341100), so the same model sits above its bar. Do not edit the shared drawer to move the arm while that other board is up. Leave Doom's in-canvas bar hidden so the gun stays in the picture. The bottom LyfeDesk bar is a different strip and stayed.
+
+Opened proof: `/tmp/doom-photo/hangar-arm-spawn.png`. HUD `pos 9,66,1`, Player ON, corridor, arm and pistol in the lower right. `concept_lock` was not flipped. This is the existing view-model boxes, not a new rendered pistol sprite.
+
 ### The level is not finished
 
-A restart put the player at 9,66, hp 100, both imps idle. The key and the red door were taken again, and the walk reached 15,64. imp1 then stood on 15,65. Stepping onto that cell is refused. Shooting while an imp is adjacent lets the imp hit on the same page (25 hp a time). The player died at 14,64, hp 0. Do not call the exit done. The next attempt has to shoot an imp from two or more cells away, then step.
+A restart put the player at 9,66, hp 100, both imps idle. The key and the red door were taken again, and the walk reached 15,64. imp1 then stood on 15,65. Stepping onto that cell is refused. Shooting while an imp is adjacent lets the imp hit on the same page (25 hp a time). The player died at 14,64, hp 0. A later `hangar restart` put the player back at 9,66, hp 100, ammo 50, facing south, both imps idle (11,70 and 13,62). The exit is still not stepped. The next attempt has to shoot an imp from two or more cells away, then step.
 2. Keep using the existing pages until the red key, the red door, and cell 15,66. Do not send `j` north again into the imp.
 3. The exit's existing `next` must change this window's page to `e1m2_annex` and the HUD to 2,7. Photograph that frame.
 4. One step on the annex, photographed. Then re-run `doom_hangar_level2` in a scratch house so the ledger half is fresh.
