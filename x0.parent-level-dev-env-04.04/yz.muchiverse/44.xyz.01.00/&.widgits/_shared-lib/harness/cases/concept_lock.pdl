@@ -1,0 +1,13 @@
+# concept_lock (2026-12-09, D199): demon_big, pistol and shotgun stay CONCEPT until a photo. hero_asa stays RENDERED. HAND: demon=CONCEPT pistol=CONCEPT shotgun=CONCEPT hero=RENDERED. A RENDERED demon exits 3.
+RESULTS | ../results/concept_lock.txt
+
+CASE | the-unphotographed-shapes-stay-concept
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/concept_lock_op | $HOUSE/&.widgits/concept-bank/ops/concept_lock_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/concept_lock_op | $HOUSE/&.widgits/concept-bank/data/shapes/shapes.pdl
+EXPECT_EXIT | 0 | the-bank-matches
+EXPECT_OUT_IS | demon=CONCEPT pistol=CONCEPT shotgun=CONCEPT hero=RENDERED | HAND-the-four-statuses
+WRITE | bad.pdl | SHAPE \p demon_big \p enemy \p t \p rig=- \p status=RENDERED \p n\n
+RUN | $T/concept_lock_op | $T/bad.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-rendered-demon-without-a-photo-is-refused
