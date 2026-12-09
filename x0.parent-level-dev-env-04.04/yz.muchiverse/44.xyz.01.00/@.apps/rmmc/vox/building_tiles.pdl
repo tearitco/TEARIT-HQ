@@ -14,3 +14,5 @@ WALLTILE|stair
 ALIAS|roof|sandstone
 ALIAS|stair|planks
 ALIAS|door_closed|wood_side
+# D238: tree trunks (trees.gen.pdl, rmmc_tree_op) are wood_side boxes: draw them with the island's own wood_side tile
+ALIAS|wood_side|wood_side

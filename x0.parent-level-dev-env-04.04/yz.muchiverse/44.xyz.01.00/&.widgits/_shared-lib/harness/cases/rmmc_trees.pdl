@@ -56,3 +56,15 @@ RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.tx
 EXPECT_OUT_IS | grass_top | NEGATIVE-the-ground-under-the-trunk-is-still-grass
 RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 112 | 8 | 92
 EXPECT_OUT_IS | air | NEGATIVE-the-tree-with-no-ground-got-no-trunk
+
+CASE | the-data-that-switches-it-on
+SCRATCH
+EXPECT_HAS | $HOUSE/@.apps/rmmc/biomes.pdl | tree_trunk_blocks | the-rule-row-exists
+EXPECT_HAS | $HOUSE/@.apps/rmmc/vox/building_tiles.pdl | ALIAS\pwood_side\pwood_side | the-trunk-uses-the-island-wood-tile
+EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-alpha/seed/events.txt | tree:6:2:4:c | HAND-tree_a-is-crown-only-in-the-alpha-seed
+EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed/events.txt | tree:5:1:4:c | HAND-tree_c-is-crown-only-in-the-0001-seed
+EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-alpha/seed/events.txt | rig:asa | the-hand-written-actor-rows-are-kept
+RUN | sh | -c | grep -c ' tree:[0-9]*:[0-9]*:[0-9]*:c 0 0 0' "$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-alpha/seed/events.txt" \p tr -d ' '
+EXPECT_OUT_IS | 5 | HAND-5-trees-have-ground-so-5-crown-only-rows
+RUN | sh | -c | grep -c ' tree:[0-9]*:[0-9]*:[0-9]*  *0' "$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-alpha/seed/events.txt" \p tr -d ' '
+EXPECT_OUT_IS | 0 | NEGATIVE-no-tree-row-still-draws-its-own-trunk
