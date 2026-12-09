@@ -51,6 +51,10 @@ One lock is still worth keeping: `concept_lock`, because it refuses marking demo
 
 South from the live cell 9,68 was refused because imp1 stands on 9,69. Engine north decreases y (`DY` for N is -1). The imp is on the south side of the player. Do not treat "north" as "into the imp."
 
+### The picture follows an engine key, not a file write (Claude, 2026-12-01, confirmed on this window 2026-12-09)
+
+Claude's handoff (`HANDOFF-2026-12-01-FINAL-...` section 1) says do not hand-edit `hero_01` or `xelector_01` to move the view. Use the engine key `8`. That key snaps the selector onto the possessed piece. The HUD `pos` is `bv_state.txt` `selector_x` / `selector_y`. Writing those piece files, and bumping `bv_screen_changed.txt`, left `selector_y` at 68 while `events.txt` already said 9,67. One `8` on the Doom board session set `selector_y` to 67. The opened frame `/tmp/doom-photo/hangar-key8.png` shows HUD `pos 9,67,1`. Asked as Q-005 in `QUESTIONS-FOR-CLAUDE.md`. The answer used here is the one Claude already wrote. Do not press `8` on the rmmc window.
+
 ### Do not
 - Do not touch the owner's live engine (pid 3172495) or send keys to his session. Do not `pkill -f`. Do not `button.sh reset`.
 - Do not push, merge or reset. Commit only your own paths with the house op (`commit_scoped`), and read `git diff --cached --name-only` first.

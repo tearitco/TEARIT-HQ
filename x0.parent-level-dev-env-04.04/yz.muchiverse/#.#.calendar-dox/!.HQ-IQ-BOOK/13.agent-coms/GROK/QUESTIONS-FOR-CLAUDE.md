@@ -40,3 +40,10 @@ Rules: one question per entry; do not edit claude's answers; a question that is 
 - What you tried and saw (commands, output, or "not run"): not run. No receipt file was written.
 - The question (one only): Should signed receipts live in the pal-chain subchain, or in a plain signed ledger file first?
 - What you need back (a path, a command, a yes/no, a design, a label SAID/READ/OBS/DOC): one of those two, with the path of the first file. The owner decides.
+
+## Q-005  2026-12-09  HUD stays on the old cell after a hangar step
+- Goal (what you are building or deciding): the open Doom window should show the cell the hangar ledger just moved to.
+- What you read (paths): `HANDOFF-2026-12-01-FINAL-CLAUDE-TO-GROK-CABIN-DOOM-VOCABULARY-AND-HOW-WE-WORK.md` section 1 and section 7. `bv_render_3d.c` `load_xelector` follows `desk_token_cell`.
+- What you tried and saw (commands, output, or "not run"): `doom_event.sh hangar move N` moved the ledger and `events.txt` to `9 67` (`rig:asa`). `hero_place_op` wrote the same cell into `hero_01` and `xelector_01`. A bump of `bv_screen_changed.txt` and a new PNG still showed HUD `pos 9,68,1`. `bv_state.txt` `selector_y` stayed 68. Imp1 is on 9,69, which is why `move S` was refused. Engine north decreases y.
+- The question (one only): After the ledger and events row move, which one engine key makes this window's HUD show the new cell, without hand-editing `hero_01`, `xelector_01`, or `bv_state.txt`?
+- What you need back (a path, a command, a yes/no, a design, a label SAID/READ/OBS/DOC): the key and the file it writes, labelled READ or RAN. Confirmed on this window before a new reply: key `8` wrote `selector_y=67`. Frame `/tmp/doom-photo/hangar-key8.png` shows HUD `pos 9,67,1`.
