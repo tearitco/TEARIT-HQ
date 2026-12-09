@@ -414,3 +414,7 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Bands/coords derived from the parked frame's seg-row boxes instead of hardcoded pixels (rows moved when heights changed); hover X positions measured empirically (hit bounds are badge-shifted vs visual: HOVERME hits at x=100, ALPHA at x=75).
 - Tint counter changed from exact #8fb8ff core pixels (glyphs are now thin AA strokes with almost no solid core: ~2px/row) to blue-dominant pixels within the link segment x-range, densest (underline) row excluded. Measured: row1 197->104, row2 112->25, cleared restores exactly; click after hover dispatches. PASS.
+
+### Y3. nb_zoom triaged: ROW_H quantization plateau (2026-12-09)
+
+- Heights 38 -> 57 -> 57 at 100/125/175% are correct: span is quantized to ROW_H units (3 lines x 13px and 3 lines x 18px both ceil to 3 rows). Layout/paint agree (3 visual lines fit the 57px box). Test now asserts non-decreasing + glyph growth (already proven at 125%). PASS.
