@@ -1,0 +1,13 @@
+# rig_stack (2026-12-09, D199): the demon body is text, not a float sum. HAND: torso height text 1.0125, leg_r 1.0125, head 0.675, both horns. 1.0125 + 1.0125 + 0.675 = 2.7. A short rig exits 3.
+RESULTS | ../results/rig_stack.txt
+
+CASE | the-demon-stack-is-the-hand-text
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rig_stack_op | $HOUSE/&.widgits/concept-bank/ops/rig_stack_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/rig_stack_op | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/rig_demon_big.pdl
+EXPECT_EXIT | 0 | the-demon-matches
+EXPECT_OUT_IS | torso=1.0125 leg=1.0125 head=0.675 horns=2 | HAND-the-three-heights
+WRITE | short.pdl | PART \p torso \p - \p voxel \p 8 \p 0.675 0.5 0.3 \p 0 0 0 \p 0 0 0 \p 0 0 0 \p 1 1 1 \p 255 \p skin\n
+RUN | $T/rig_stack_op | $T/short.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-short-torso-is-refused

@@ -50,10 +50,10 @@ For every step: the command, the exit code, the photo path, and what the photo s
 - Elevator: the first-person view from Asa's seat cell works (photo `s2-prev-asa.png`). The cabin and the rise are NOT in any photo yet: the eye is inside a block. Next: `camset` to a third-person spot outside the building, then photos of storey 0 and storey 4, then the exit.
 - Doom: a real-key kill of the imp in scratch was done by a subagent; the `hero_01` hand edit must be removed first.
 
-## 9. Whole-screen photo with the P key (verified 2026-12-01, owner's suggestion)
-- **CORRECTION 2026-12-01: the board's full-screen dump is the APOSTROPHE, `KEY_PRESSED: 39` (`'`), not `p`.** `p` (112) is now only the 2D/3D toggle (D152), and it used to dump too, so every dump flipped the view. The apostrophe dump is NOT YET VERIFIED on a board window (2026-12-01 test: `'` wrote nothing, while `p` still wrote `/tmp/entity-menu-frame.png` through the shared khtpm window renderer). Until that is fixed, `p` still dumps AND toggles on board windows. Check `render_mode` in `bv_state.txt` before you trust which view a photo shows.
-- Use it when a window-id dump is not enough, or to check the whole screen (HUD, minimap, the book bar). It is the same picture as `dump_frame_png_op`, and costs one key.
-- Trap: the file is overwritten on each `p`; copy it straight away and name your copy.
+## 9. Whole-screen photo with the apostrophe (owner, 2026-12-09)
+- The board dump is `'` (key 39), hard-coded in `bv_menu_input.c`. It used to be `p`. `p` (112) is only the 2D/3D toggle (D152). Pressing `p` to take a picture used to flip the view as well.
+- The key runs `dump_board_frame.sh` and writes `/tmp/entity-menu-frame.png`. The bytes are the 2D frame the board just painted. Copy the file straight away. The next apostrophe overwrites it.
+- A 2026-12-01 test of `'` wrote nothing. The owner says the apostrophe path is baked in (2026-12-09). This note was not re-proven with a new PNG on that day.
 - Outside camera frames that worked (RUN): `camset camera_mode=2 cam_yaw=180 cam_pitch=-32 cam_pan_z=6 cam_z_level=4` shows the building from outside. Third person adds the pan OFFSET to the cabin cell; the pan is not an absolute cell.
 - What did NOT work yet (RUN): the cabin is not visible from outside or from above: the building's walls and roof hide the shaft. That is a building-design question, not a camera one.
 

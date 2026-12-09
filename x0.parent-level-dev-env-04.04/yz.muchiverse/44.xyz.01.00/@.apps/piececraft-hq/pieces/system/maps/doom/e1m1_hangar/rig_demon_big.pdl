@@ -1,0 +1,61 @@
+# rig_demon_big: imp1 scaled by 1.5 on every size, pivot and position (D199). Body stack is leg 1.0125 + torso 1.0125 + head 0.675 = 2.7 blocks. Horns sit above the head and are not part of the 2.7. Not placed on a map.
+RIG | head | 80 20 20
+RIG | hair | 50 15 15
+RIG | torso | 90 25 20
+RIG | sleeve | 90 25 20
+RIG | arm | 80 20 20
+RIG | leg | 70 18 16
+RIG | shoe | 40 12 12
+RIG | face | 180 40 30
+RIG | horn | 220 200 140
+
+SCHEMA | rig | 2
+PART | torso | -     | voxel | 8 | 0.675 1.0125 0.3375 | 0.3375 0 0.16875    | 0 1.0125 0      | 0 0 0 | 1 1 1 | 255 | skin
+PART | head  | torso | voxel | 8 | 0.675 0.675 0.675   | 0.3375 0 0.3375     | 0 1.0125 0      | 0 0 0 | 1 1 1 | 255 | skin
+PART | horn_r | head | voxel | 4 | 0.12 0.34 0.12      | 0.06 0 0.06         | 0.18 0.45 0.05  | 0 0 0 | 1 1 1 | 255 | horn
+PART | horn_l | head | voxel | 4 | 0.12 0.34 0.12      | 0.06 0 0.06         | -0.18 0.45 0.05 | 0 0 0 | 1 1 1 | 255 | horn
+PART | arm_r | torso | voxel | 4 | 0.3375 1.0125 0.3375 | 0.16875 1.0125 0.16875 | 0.50625 1.0125 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | arm_l | torso | voxel | 4 | 0.3375 1.0125 0.3375 | 0.16875 1.0125 0.16875 | -0.50625 1.0125 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_r | torso | voxel | 4 | 0.3375 1.0125 0.3375 | 0.16875 1.0125 0.16875 | 0.16875 0 0     | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_l | torso | voxel | 4 | 0.3375 1.0125 0.3375 | 0.16875 1.0125 0.16875 | -0.16875 0 0    | 0 0 0 | 1 1 1 | 255 | skin
+ANIM | idle  | 2400 | loop
+ANIM | walk  | 800  | loop
+ANIM | jump  | 600  | loop
+ANIM | mine  | 600  | loop
+ANIM | place | 700  | loop
+STATE | 0 | idle  | 120
+STATE | 1 | walk  | 120
+STATE | 2 | walk  | 120
+STATE | 3 | jump  | 80
+STATE | 4 | mine  | 80
+STATE | 5 | place | 80
+TRACK | idle | head  | pos_y | 0    | 1.0125 | sine
+TRACK | idle | head  | pos_y | 1200 | 1.026  | sine
+TRACK | idle | arm_r | rot_z | 0    | 2     | sine
+TRACK | idle | arm_r | rot_z | 1200 | -2    | sine
+TRACK | idle | arm_l | rot_z | 0    | -2    | sine
+TRACK | idle | arm_l | rot_z | 1200 | 2     | sine
+TRACK | walk | arm_r | rot_x | 0   | -45 | sine
+TRACK | walk | arm_r | rot_x | 400 | 45  | sine
+TRACK | walk | arm_l | rot_x | 0   | 45  | sine
+TRACK | walk | arm_l | rot_x | 400 | -45 | sine
+TRACK | walk | leg_r | rot_x | 0   | 45  | sine
+TRACK | walk | leg_r | rot_x | 400 | -45 | sine
+TRACK | walk | leg_l | rot_x | 0   | -45 | sine
+TRACK | walk | leg_l | rot_x | 400 | 45  | sine
+TRACK | walk | torso | pos_y | 0   | 1.0125 | sine
+TRACK | walk | torso | pos_y | 200 | 1.05   | sine
+TRACK | walk | torso | pos_y | 400 | 1.0125 | sine
+TRACK | walk | torso | pos_y | 600 | 1.05   | sine
+TRACK | jump | arm_r | rot_x | 0 | -160
+TRACK | jump | arm_l | rot_x | 0 | -160
+TRACK | jump | leg_r | rot_x | 0 | -15
+TRACK | jump | leg_l | rot_x | 0 | 15
+TRACK | mine | arm_r | rot_x | 0   | -100 | ease_in
+TRACK | mine | arm_r | rot_x | 250 | -30  | ease_out
+TRACK | mine | arm_l | rot_x | 0   | 12   | sine
+TRACK | mine | arm_l | rot_x | 300 | -6   | sine
+TRACK | place | arm_r | rot_x | 0   | -70 | sine
+TRACK | place | arm_r | rot_x | 350 | -40 | sine
+TRACK | place | arm_l | rot_x | 0   | -70 | sine
+TRACK | place | arm_l | rot_x | 350 | -40 | sine

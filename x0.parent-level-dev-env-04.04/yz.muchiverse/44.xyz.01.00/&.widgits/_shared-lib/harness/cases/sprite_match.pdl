@@ -1,0 +1,13 @@
+# sprite_match (2026-12-09, D199): the Doom pistol sprite is the pistol22 pixels. HAND: 16 rows, each 16 letters, match=1. A one-row sprite exits 3.
+RESULTS | ../results/sprite_match.txt
+
+CASE | the-pistol-pixels-match-pistol22
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/sprite_match_op | $HOUSE/&.widgits/concept-bank/ops/sprite_match_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/sprite_match_op | $HOUSE/@.apps/doom/sprites/pistol.pdl | $HOUSE/@.apps/rmmc/sprites.pdl
+EXPECT_EXIT | 0 | the-pixels-match
+EXPECT_OUT_IS | rows=16 width=16 match=1 | HAND-sixteen-by-sixteen
+WRITE | short.pdl | SPRITE \p pistol\nROW \p ....\n
+RUN | $T/sprite_match_op | $T/short.pdl | $HOUSE/@.apps/rmmc/sprites.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-short-sprite-is-refused

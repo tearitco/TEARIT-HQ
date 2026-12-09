@@ -1,0 +1,13 @@
+# pistol_shape (2026-12-09, D199): one pistol box on Asa's right hand, and a 16x16 sprite with the same pixels as rmmc pistol22. HAND: one PART pistol line, 16 ROW lines, no shotgun row. Not photographed, so the shape stays CONCEPT.
+RESULTS | ../results/pistol_shape.txt
+
+CASE | the-pistol-is-one-box-and-one-sprite
+SCRATCH
+RUN | grep | -F | -c | PART \p pistol | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/rig_asa.pdl
+EXPECT_OUT_IS | 1 | HAND-one-pistol-part-on-e1m1
+RUN | grep | -F | -c | PART \p pistol | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m2_annex/rig_asa.pdl
+EXPECT_OUT_IS | 1 | HAND-the-annex-copy-matches
+RUN | grep | -c | ^ROW | $HOUSE/@.apps/doom/sprites/pistol.pdl
+EXPECT_OUT_IS | 16 | HAND-sixteen-sprite-rows
+RUN | grep | -c | ^SPRITE \p shotgun | $HOUSE/@.apps/doom/sprites/pistol.pdl
+EXPECT_OUT_IS | 0 | NEGATIVE-no-shotgun-sprite

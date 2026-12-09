@@ -1,0 +1,24 @@
+# doom_lesson: the hangar film recipe. tutorial_video_op check is the gate. It does not walk and it does not render.
+RESULTS | ../results/doom_lesson.txt
+
+CASE | the-hangar-film-recipe-checks
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tutorial_video_op | $HOUSE/&.widgits/_shared-lib/ops/tutorial_video_op.c
+EXPECT_EXIT | 0 | the-checker-compiles
+RUN | $T/tutorial_video_op | $HOUSE | check | doom
+EXPECT_EXIT | 0 | the-recipe-is-valid
+EXPECT_OUT_IS | ok videos=5 series=1 steps=41 | HAND-five-films-forty-one-steps
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/ops/doom_lesson_form_op.c
+EXPECT_EXIT | 0 | the-form-checker-compiles
+RUN | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/tutorials/hangar_walk.pdl | $HOUSE/@.apps/doom/tutorials/hangar_walk.lines.pdl
+EXPECT_EXIT | 0 | the-lesson-matches-the-house-shape
+EXPECT_OUT_IS | form-ok steps=6 | HAND-six-steps-end-in-a-dash
+RUN | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/tutorials/annex_arrival.pdl | $HOUSE/@.apps/doom/tutorials/annex_arrival.lines.pdl
+EXPECT_EXIT | 0 | the-annex-lesson-matches-the-house-shape
+EXPECT_OUT_IS | form-ok steps=2 | HAND-two-arrival-steps
+RUN | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/tutorials/hangar_every_step.pdl | $HOUSE/@.apps/doom/tutorials/hangar_every_step.lines.pdl
+EXPECT_EXIT | 0 | the-every-step-lesson-matches-the-house-shape
+EXPECT_OUT_IS | form-ok steps=21 | HAND-twenty-one-photographed-steps
+WRITE | bad.lines.pdl | LINE \p 1 \p cell 9 \p マス\n
+RUN | $T/doom_lesson_form_op | $HOUSE/@.apps/doom/tutorials/hangar_walk.pdl | $T/bad.lines.pdl
+EXPECT_EXIT | 3 | a-digit-in-the-spoken-line-fails

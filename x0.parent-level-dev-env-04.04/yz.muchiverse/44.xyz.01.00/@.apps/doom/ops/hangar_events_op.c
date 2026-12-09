@@ -19,14 +19,21 @@ static Mon *get(const char *id) {
 int main(int argc, char **argv) {
     char sp[1024], tp[1100], ep[1024], line[256];
     FILE *f;
-    int hx = 0, hy = 0, have_h = 0, halive = 0;
+    int hx = 0, hy = 0, have_h = 0, halive = 0, keyred = 1, have_key = 0;
     char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
     int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
     char hitid[32] = "";           /* 2026-12-01 (hit flash): last_hit in the projection: the monster the last input hit ("" = none) */
     /* 2026-12-01 (D197, step 5): an optional second folder is where events.txt goes (the rig files sit beside it); the state is always argv[1] */
-    if (argc < 2 || argc > 3) { fprintf(stderr, "usage: hangar_events_op <play folder> [events folder]\n"); return 2; }
+    /* settle: write the same rows but omit the muzzle flash and the tracer. The ledger is not touched.
+     * A still holds a photo for the whole spoken line, so the held frame is this settled picture. */
+    int settle = 0;
+    const char *dest = NULL;
+    if (argc == 3 && !strcmp(argv[2], "settle")) settle = 1;
+    else if (argc == 3) dest = argv[2];
+    else if (argc == 4 && !strcmp(argv[3], "settle")) { dest = argv[2]; settle = 1; }
+    else if (argc != 2) { fprintf(stderr, "usage: hangar_events_op <play folder> [events folder] [settle]\n"); return 2; }
     snprintf(sp, sizeof sp, "%s/play_state.txt", argv[1]);
-    snprintf(ep, sizeof ep, "%s/events.txt", argc == 3 ? argv[2] : argv[1]);
+    snprintf(ep, sizeof ep, "%s/events.txt", dest ? dest : argv[1]);
     f = fopen(sp, "r"); if (!f) return 4;
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;
@@ -37,6 +44,7 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "shot_len=", 9)) { slen = atoi(line + 9); continue; }
         if (!strncmp(line, "last_action=", 12)) { lact = !strcmp(line + 12, "fire") ? 2 : !strcmp(line + 12, "move") ? 1 : 0; continue; }
         if (!strncmp(line, "last_hit=", 9)) { snprintf(hitid, sizeof hitid, "%s", strcmp(line + 9, "none") ? line + 9 : ""); continue; }
+        if (!strncmp(line, "key_red=", 8)) { keyred = atoi(line + 8); have_key = 1; continue; }
         if (strncmp(line, "mon.", 4)) continue;
         char *eq = strchr(line, '='); if (!eq) continue;
         *eq = 0; char *val = eq + 1; char *dot = strrchr(line, '.'); if (!dot) continue;
@@ -57,21 +65,25 @@ int main(int argc, char **argv) {
      * read as no bullet. A move clears shot_len, so the tracer lasts one action. */
     /* slen 0 and a fire means the wall is the next cell: still draw the bullet, stopped on that face.
      * A monster or barrel hit stops on the near face of its cell. A wall stop is the face after the last open cell. */
-    if (have_h == 3 && sdir && (slen > 0 || lact == 2)) {
+    /* PICKUP red is cell 9,64 in hangar/rules.pdl. Drawn only while key_red is still 0, and only on the hangar desk. */
+    if (have_key && keyred == 0 && !strstr(ep, "e1m2_annex"))
+        fprintf(f, "9 64 220 20 30 key 0 2 0\n");
+    if (!settle && have_h == 3 && sdir && (slen > 0 || lact == 2)) {
         int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
-        float near = 0.85f, far = hitid[0] ? ((float)slen - 0.5f) : (0.5f + (float)slen);
+        /* Start 1.2 cells out so the eye is not inside the rod. The rod sits above the floor, not across the lens. */
+        float near = 1.20f, far = hitid[0] ? ((float)slen - 0.5f) : (0.5f + (float)slen);
         float x0 = 0.46f, x1 = 0.54f, z0 = 0.46f, z1 = 0.54f;
         if (far < 0.5f) far = 0.5f;
         if (dx) { x0 = 0.5f + (float)dx * near; x1 = 0.5f + (float)dx * far; if (x0 > x1) { float t = x0; x0 = x1; x1 = t; } }
         if (dy) { z0 = 0.5f + (float)dy * near; z1 = 0.5f + (float)dy * far; if (z0 > z1) { float t = z0; z0 = z1; z1 = t; } }
-        fprintf(f, "%d %d 255 230 80 tracer 0 0 0 %.2f 0.92 %.2f %.2f 1.08 %.2f\n", hx, hy, x0, z0, x1, z1);
+        fprintf(f, "%d %d 255 230 80 tracer 0 0 0 %.2f 1.42 %.2f %.2f 1.50 %.2f\n", hx, hy, x0, z0, x1, z1);
     }
     /* The MUZZLE FLASH (2026-12-01): a small bright box at chest height, inside the shooter's own cell on the muzzle side (0.3 cell
      * toward the shot). Written only when the LAST input was a fire, so a move clears it. Box offsets are from the cell corner. */
-    if (have_h == 3 && lact == 2) {
+    if (!settle && have_h == 3 && lact == 2) {
         int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
-        float cx = 0.5f + 0.3f * (float)dx, cz = 0.5f + 0.3f * (float)dy;
-        fprintf(f, "%d %d 255 240 120 flash 0 0 0 %.2f 1.00 %.2f %.2f 1.45 %.2f\n", hx, hy, cx - 0.14f, cz - 0.14f, cx + 0.14f, cz + 0.14f);
+        float cx = 0.5f + 1.15f * (float)dx, cz = 0.5f + 1.15f * (float)dy;
+        fprintf(f, "%d %d 255 240 120 flash 0 0 0 %.2f 1.55 %.2f %.2f 1.75 %.2f\n", hx, hy, cx - 0.08f, cz - 0.08f, cx + 0.08f, cz + 0.08f);
     }
     /* The HIT MARK (2026-12-01): one `hurt:<id>` row on the hit monster's cell. It exists only while the projection's last_hit names
      * the monster (a move clears it, so the mark lasts one action). bv_render_3d draws no box for it: it recolours the rig row on the
@@ -88,7 +100,8 @@ int main(int argc, char **argv) {
         if (!strcmp(m[i].state, "dead")) {
             fprintf(f, "%d %d 120 0 0 pool 0 0 0 0.12 1.00 0.12 0.88 1.04 0.88\n", m[i].x, m[i].y);
 #ifndef HE_MUT_NO_LYING   /* sabotage build (harness doom_dead): the dead monster has no lying rig row */
-            fprintf(f, "%d %d 200 40 40 rig:%s 0 6 0\n", m[i].x, m[i].y, m[i].id);
+            /* Field order is index, direction, pattern. Pattern 6 is the lying pose. Direction 2 keeps a facing. 0 6 0 put the 6 in the facing and the body stayed upright. */
+            fprintf(f, "%d %d 200 40 40 rig:%s 0 2 6\n", m[i].x, m[i].y, m[i].id);
 #endif
             continue;
         }

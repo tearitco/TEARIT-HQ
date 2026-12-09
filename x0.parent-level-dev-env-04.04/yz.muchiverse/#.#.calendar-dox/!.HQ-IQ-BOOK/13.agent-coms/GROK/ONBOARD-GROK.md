@@ -10,6 +10,8 @@
 1. `HANDOFF-2026-12-01-TARGETED-AGENT-HOW-TO-WORK-LIKE-THIS-SESSION.md`: section 7 is your status and open list, section 8 is what not to do, section 9 is the wisdom list. Read section 9 twice.
 2. `ROADMAP-DOOM-2026-12-01-FOR-GROK.md`: what exists, what is missing, the steps with their acceptance tests, and the owner's five decisions. Its status lines are the record; trust them only after you have opened the commits they name.
 2b. `SIDEQUEST-DOOM-PAINTING-DETAIL-AND-SHAPE-BANK-2026-12-01-FOR-GROK.md`: a sidequest, given by the owner: better painted detail on the rigs, a bigger enemy, guns as shapes, and the shape bank (`&.widgits/concept-bank/data/shapes/shapes.pdl`, decision D198). Every shape is a bank row; no shape is written in C.
+2c. `SOP-DOOM-HANGAR-STUDIO-2026-12-09.md`: the studio procedure for this line. Where the work stands, how a phase is finished, which free model to use, and what is not yet proven. Read it before starting the next shape.
+2d. `CORRECTION-TUTORIAL-FORMAT-FROM-CLAUDE-FOR-GROK-2026-12-09.md` (Claude, commit 4b7cabeb5): a tutorial is data. A STEP row ends in `-`. Spoken English uses words for numbers. The VIDEO row's out field is `XO`. A film is `tutorial_film_op make` behind `cpu_gate`, never a hand-made ffmpeg. The pistol stays CONCEPT in the lesson until a photo of that thing is opened. Photos come from the Doom window only. A newer lesson or film is a new id and a new file. Do not rewrite or delete the older one. The annex page is on the window when `doom-pchq` has a map folder for `e1m2_annex` (a symlink to the piececraft annex). Without that file a desk switch falls back to Title. Film of that frame: `0.annex-page-arrival.mp4` (12.874 s, lesson `annex_arrival`).
 3. `SKILL-BOARD-PHOTO-AND-DRIVING-FOR-GROK-2026-12-01.md`: how to photograph a played board from the scratch copy on debil, and the camera recipe.
 4. The skills in `.claude/skills/`: `pchq-3d-board-driving` (camera, the stale-picture trap, In on), `game-mechanics-are-events` (the Doom page pattern, a worked example at its end), `lyfedesk-taskbar-driving` (the sound fix and how to restart the player), `debil-window-presentations` (the voiced-deck checklist).
 5. `02-architecture/EVENT-ARCHITECTURE-ONBOARDING-2026-11-05.md`, its section "Worked example: the Doom hangar" (the four layers, traced on Doom).
@@ -41,6 +43,22 @@
 
 ### How to write up
 - Put the commit hashes, the photo paths, the harness PASS counts (fresh verdicts), and the NOT-proven list in one message. For a progress deck, use the presentations rules: the narrator face is random per deck (presentations doc section 3c and 13b), English voice, Japanese subtitles, real photos and real sounds, XO output only.
+
+### Managerial pitfall (2026-12-09): locks instead of the picture
+
+A run of text checkers (`shape_lock`, `place_lock`, `pickup_lock`, `stand_lock`, `room_lock`, `shot_lock`, and the rest in `doom_shapes.pal`) pinned numbers that were already in `rules.pdl` after `doom_hangar_kit` had passed. They do not open a door, move the HUD, or finish a level. The next session starts on the photo list in `SOP-DOOM-HANGAR-STUDIO-2026-12-09.md` section 10, not on another checker.
+
+One lock is still worth keeping: `concept_lock`, because it refuses marking demon_big, the pistol, or the shotgun RENDERED without an opened photo. Do not add a new lock for a fact a passing harness already checks. `hero_place_op` is not a lock. It copies the ledger cell onto the board hero.
+
+South from the live cell 9,68 was refused because imp1 stands on 9,69. Engine north decreases y (`DY` for N is -1). The imp is on the south side of the player. Do not treat "north" as "into the imp."
+
+### Next agent, read this before you film (2026-12-09 evening)
+
+`0.hangar-key-fallen.mp4` has fallen bodies and the red key column, and no muzzle flash. The driver called `settle` on every frame, including the shots. That hid the flash for the whole sentence. The owner wants the flash visible on the fire photo and gone on the next photo. Hit redness is the same shape: one flash, then a small bloody mark scaled by health remaining, not a full-body recolor and not a hole. That mark is NOT BUILT. The procedure, the wrong cuts, and the commit traps are in `SOP-DOOM-HANGAR-STUDIO-2026-12-09.md` under "The flash was stripped" and "What made this session slow". Give Claude `doom_level1.pal`, not `doom_hangar.pal` (that suite never takes the key) and not a shell script.
+
+### The first-person cell follows possession (A-006, ran on the Doom window 2026-12-09)
+
+Do not press `8`. That key resets the cursor. Do not write `selector_x` or `selector_y`. The eye follows when `possessed_id=rig:asa` (In: ON) and the events file the window reads has that row. The window reads `doom-pchq/.../maps/doom/<desk>/events.txt`, not only the piececraft copy. `board_events` in `doom_event.sh` writes both. The annex folder is already one file (a symlink). After the write, the idle renderer needs relay `126` before `pos_x/pos_y` move. A turn (`hangar turn L` or `R`) changes the ledger facing and does not yaw the camera. Before a walk film, run `shot_motion_op` on the view box and open the frames. HUD text is not motion. Negative that ran: with `possessed_id=none`, a north step moved the ledger from 9,64 to 9,63 and the eye stayed at 9,64. With possession restored, the eye moved to the ledger cell. Two steps west from 9,63 to 7,63 put a wall in the frame (`/tmp/doom-photo/cell-west.png`, center-box changed=521). Do not test this on the rmmc window.
 
 ### Do not
 - Do not touch the owner's live engine (pid 3172495) or send keys to his session. Do not `pkill -f`. Do not `button.sh reset`.

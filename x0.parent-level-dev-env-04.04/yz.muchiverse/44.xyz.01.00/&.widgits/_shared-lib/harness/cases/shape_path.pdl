@@ -1,0 +1,16 @@
+# shape_path (2026-12-09, D198): every shape rig path is a real file. HAND: 5 paths (asa is shared by hero and pistol, plus imp1, imp2, demon_big), 0 missing. rig=- is not a path. A missing file and a .. path exit 3.
+RESULTS | ../results/shape_path.txt
+
+CASE | the-rig-paths-exist
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/shape_path_op | $HOUSE/&.widgits/concept-bank/ops/shape_path_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/shape_path_op | $HOUSE/&.widgits/concept-bank/data/shapes/shapes.pdl | $HOUSE
+EXPECT_EXIT | 0 | the-bank-paths-exist
+EXPECT_OUT_IS | paths=5 missing=0 | HAND-five-paths
+WRITE | bad.pdl | SHAPE \p x \p hero \p t \p rig=no/such.pdl \p status=CONCEPT \p n\n
+RUN | $T/shape_path_op | $T/bad.pdl | $HOUSE
+EXPECT_EXIT | 3 | NEGATIVE-a-missing-file-is-refused
+WRITE | up.pdl | SHAPE \p x \p hero \p t \p rig=../../etc/passwd \p status=CONCEPT \p n\n
+RUN | $T/shape_path_op | $T/up.pdl | $HOUSE
+EXPECT_EXIT | 3 | NEGATIVE-a-dotdot-path-is-refused
