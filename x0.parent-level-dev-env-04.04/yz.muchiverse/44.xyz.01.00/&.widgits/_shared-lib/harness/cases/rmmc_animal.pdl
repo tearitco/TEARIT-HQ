@@ -1,0 +1,41 @@
+# rmmc_animal (2026-12-08, D233): the animal verb as an EVENT PAGE in the rmmc scratch house. HAND facts (animals.pdl): chicken hp 4, hit_dmg 2, drop 1 chicken; sheep hp 8, drop 2 mutton. Asa stands at 140,100; an animal is called ONE cell east (141,100); a turn does not pass on spawn or hit, so it stays on that cell and two hits kill the chicken.
+RESULTS | ../results/rmmc_animal.txt
+
+CASE | hit-nothing-spawn-hit-hit-drop-auto
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-compiles
+COPY | @.apps/rmmc/animals.pdl | h/@.apps/rmmc/animals.pdl
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | RMMC_ANIMAL_LEDGER | $T/animal_ledger.txt
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 140 \p 6 \p 100 | Asa-stands-at-140-100
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | no animal within one cell | NEGATIVE-nothing-to-hit-yet
+ENV | GAME_ARG | spawn chicken
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | ok | the-chicken-is-called
+EXPECT_HAS | animal_ledger.txt | spawn \p chicken1 \p chicken \p 141 \p 100 | HAND-one-cell-east-of-Asa
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | animal_ledger.txt | ANIMAL \p 2 \p hit \p chicken1 \p 140 \p 100 \p 2 | HAND-first-hit-is-row-2-damage-2-(hp-4-to-2)
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | animal_ledger.txt | ANIMAL \p 3 \p hit \p chicken1 | HAND-the-second-hit-is-row-3-(hp-2-to-0-dead)
+EXPECT_HAS | led.txt | GIVE \p asa \p chicken \p 1 | the-bag-gain-is-a-GIVE-row-in-the-game-ledger-(and-only-after-the-kill)
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | no animal within one cell | NEGATIVE-the-dead-chicken-is-not-hit-again
+ENV | GAME_ARG | auto
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | animal_ledger.txt | ANIMAL \p 4 \p spawn \p sheep2 \p sheep \p 141 \p 100 | the-key-f-with-nothing-near-calls-the-next-animal-a-sheep
+ENV | GAME_ARG | auto
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | animal_ledger.txt | ANIMAL \p 8 \p hit \p sheep2 | HAND-sheep-hp-8-needs-four-hits-of-2-rows-5-to-8
+EXPECT_HAS | led.txt | GIVE \p asa \p mutton \p 2 | the-mutton-is-a-GIVE-row

@@ -2,3 +2,5 @@
 # KIND | name | hp | drop item | drop count | wander_pct (chance per turn to step one cell) | radius (cells from the spawn it may stray)
 KIND | chicken | 4 | chicken | 1 | 50 | 3
 KIND | sheep | 8 | mutton | 2 | 30 | 3
+# RULE | name | value
+RULE | hit_dmg | 2

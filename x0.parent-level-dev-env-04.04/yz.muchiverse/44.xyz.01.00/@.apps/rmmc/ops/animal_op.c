@@ -2,6 +2,7 @@
  *   animal_op <animals.pdl> <ledger> spawn <id> <chicken|sheep> <x> <z> <turn>   an animal appears (id: letters/digits, unique)
  *   animal_op <animals.pdl> <ledger> pos <id> <turn>                              x= z= alive= hp= : where it is at that turn. WANDER is derived: each turn since the spawn, with chance wander_pct (FNV of id and turn, so a replay is exact) it steps one cell N/E/S/W, never beyond RULE radius from its spawn.
  *   animal_op <animals.pdl> <ledger> hit <id> <ax> <az> <turn> <dmg>              the actor at ax,az strikes; refused 13 unless within one cell (manhattan) of it at that turn. At hp 0 it dies and the answer carries drop=<item> n=<count>.
+ *   animal_op <animals.pdl> <ledger> strike <ax> <az> <turn>                      the nearest alive animal within one cell takes RULE hit_dmg (animals.pdl); 13 if none near. Prints <id> hit hp=N or <id> dead drop=<item> n=<count>
  *   animal_op <animals.pdl> <ledger> state <turn> | verify                         state = one line per animal; verify = the hash chain
  * Refusals write NOTHING: 2 usage, 9 unknown kind, 12 unknown animal, 13 too far / bad argument, 14 already dead, 15 id already used, 40 ledger tampered.
  * Rows: ANIMAL | n | verb | args | h=<hex>. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/animal_op.+x ops/animal_op.c */
@@ -14,6 +15,8 @@ static u64 fnv(u64 h, const char *s) { for (; *s; s++) { h ^= (unsigned char)*s;
 typedef struct { char name[16], drop[24]; int hp, dn, pct, rad; } Kind;
 static Kind K[8]; static int nk;
 static void kinds(const char *f) { FILE *p = fopen(f, "r"); char b[200]; if (!p) return; while (fgets(b, sizeof b, p) && nk < 8) { Kind k; if (sscanf(b, "KIND | %15[^ ] | %d | %23[^ ] | %d | %d | %d", k.name, &k.hp, k.drop, &k.dn, &k.pct, &k.rad) == 6) K[nk++] = k; } fclose(p); }
+static int hit_dmg = 2;
+static void rules(const char *f) { FILE *p = fopen(f, "r"); char b[200]; int v; if (!p) return; while (fgets(b, sizeof b, p)) if (sscanf(b, "RULE | hit_dmg | %d", &v) == 1) hit_dmg = v; fclose(p); }
 static Kind *kind(const char *n) { for (int i = 0; i < nk; i++) if (!strcmp(K[i].name, n)) return &K[i]; return NULL; }
 typedef struct { char id[24], kind[24]; int x, z, t0, hurt, dead; } A;
 typedef struct { A a[64]; int n, rows; u64 h; } L;
@@ -46,7 +49,7 @@ static int append(const char *led, L *l, const char *text) {
 }
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: animal_op <animals.pdl> <ledger> spawn|pos|hit|state|verify ...\n"); return 2; }
-    const char *led = argv[2], *vb = argv[3]; kinds(argv[1]); L l; if (replay(led, &l)) { fprintf(stderr, "ledger tampered\n"); return 40; }
+    const char *led = argv[2], *vb = argv[3]; kinds(argv[1]); rules(argv[1]); L l; if (replay(led, &l)) { fprintf(stderr, "ledger tampered\n"); return 40; }
     if (!strcmp(vb, "verify")) { printf("ok rows=%d\n", l.rows); return 0; }
     if (!strcmp(vb, "spawn") && argc == 9) {
         Kind *k = kind(argv[5]); if (!k) return 9; if (find(&l, argv[4])) return 15; if (l.n >= 64) return 13;
@@ -62,6 +65,13 @@ int main(int argc, char **argv) {
         int x, z, ax = atoi(argv[5]), az = atoi(argv[6]); where(a, k, atoi(argv[7]), &x, &z); if (abs(ax - x) + abs(az - z) > 1) return 13;
         char t[200]; snprintf(t, sizeof t, "hit | %s | %d | %d | %d", a->id, ax, az, d); int r = append(led, &l, t); if (r) return r;
         if (a->hurt + d >= k->hp) printf("dead drop=%s n=%d\n", k->drop, k->dn); else printf("hit hp=%d\n", k->hp - a->hurt - d); return 0;
+    }
+    if (!strcmp(vb, "strike") && argc == 7) {   /* strike <ax> <az> <turn>: the nearest ALIVE animal within one cell takes RULE hit_dmg; 13 if none */
+        int ax = atoi(argv[4]), az = atoi(argv[5]), t = atoi(argv[6]), best = -1, bd = 99;
+        for (int i = 0; i < l.n; i++) { A *a = &l.a[i]; if (a->dead) continue; int x, z; where(a, kind(a->kind), t, &x, &z); int d = abs(ax - x) + abs(az - z); if (d <= 1 && d < bd) { bd = d; best = i; } }
+        if (best < 0) return 13;
+        A *a = &l.a[best]; Kind *k = kind(a->kind); char t2[200]; snprintf(t2, sizeof t2, "hit | %s | %d | %d | %d", a->id, ax, az, hit_dmg); int r = append(led, &l, t2); if (r) return r;
+        if (a->hurt + hit_dmg >= k->hp) printf("%s dead drop=%s n=%d\n", a->id, k->drop, k->dn); else printf("%s hit hp=%d\n", a->id, k->hp - a->hurt - hit_dmg); return 0;
     }
     if (!strcmp(vb, "state") && argc == 5) {
         for (int i = 0; i < l.n; i++) { A *a = &l.a[i]; Kind *k = kind(a->kind); int x, z; where(a, k, atoi(argv[4]), &x, &z); printf("%s %s %d %d alive=%d hp=%d\n", a->id, a->kind, x, z, !a->dead, k->hp - a->hurt); }
