@@ -382,5 +382,15 @@ else
 fi
 
 echo
+echo "########## top-sites sweep (pal case nb_sweep, opt-in NB_SWEEP_OK; live network, minutes)"
+if [ -n "${NB_SWEEP_OK:-}" ]; then
+    _HARNESS="$HR/&.widgits/_shared-lib/harness"
+    mkdir -p "$_HARNESS/results"
+    ( cd "$_HARNESS" && NB_SWEEP_OK=1 ./ops/+x/harness_case_op.+x cases/nb_sweep.pdl && ./ops/+x/harness_verdict_op.+x cases/nb_sweep.pdl ) || RC=1
+else
+    echo "SKIP nb_sweep (set NB_SWEEP_OK=1 to run the live top-10 sweep)"
+fi
+
+echo
 [ "$RC" -eq 0 ] && echo "ALL TESTS PASS" || echo "SOME TESTS FAILED"
 exit $RC

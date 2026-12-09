@@ -315,3 +315,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Chrome worker EVENT click settle-poll now waits for the title to change too (or 2 polls after the URL change), not just the URL. Framed live proof: related-link click render now carries the new page's title immediately; before, it carried the old title with the new URL.
 - `nb_shot` pal case PASS after the change. Plan item 3 of the CF fix plan closed; next is the yardstick (top-50 sweep + WPT import), still not measured.
+
+### S. Yardstick first slice: top-10 sweep baseline (2026-12-09)
+
+- New pal case `nb_sweep` (cases/nb_sweep.pdl + nb_sweep.pal), `NEEDENV NB_SWEEP_OK`: 10 sites (google, youtube, wikipedia, amazon, github, bbc, reddit, hackernews, instagram, example.com control) through the chrome worker via nb_probe; per site: load+probe exit, title substring seen, not CF-walled. Wired into nb_all_tests.sh as an opt-in final section (NB_SWEEP_OK).
+- First run: **VERDICT PASS 30/30** (10/10 sites) through the chrome path. Baseline recorded; the same case against the QuickJS worker is the future comparison (expected much lower - that delta is the CfC2/yardstick signal). WPT corpus import still pending (no corpus in repo).
+- SKIP verified without the env; lint clean.
