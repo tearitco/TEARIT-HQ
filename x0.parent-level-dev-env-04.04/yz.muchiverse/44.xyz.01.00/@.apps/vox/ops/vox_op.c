@@ -24,6 +24,7 @@
  *   reset <actor>                        RESET row: back to the spawn point (the first MOVE, or the last SPAWNPOINT)      ground <x> <z>  top=<highest solid y> kind=<kind> water=<highest water y or -1>      where <actor>
  *   (data_dir may also hold terrain.heightmap: a second terrain source, see load_heightmap; limits DMAX 216 for the desk projection, HMAX 256 columns for the heightmap)
  *   status | cell <x y z> | inv <actor> | hunger <actor>  read only (hunger: rises hunger_per_turn on every TURN row for a spawned actor, cap hunger_max; at starve_at mine/place refuse 22)
+ *   light <x y z>                        read only: light=<L> sky=<S> block=<B> at a cell (S = the `status` light at the current minute, B = the brightest placed light-source level minus Manhattan distance, L = max(S,B); walls do not stop light yet); refused 11 out of bounds
  *   verify                               re-run every intent row into memory and compare bytes (exit 14 = hand-edited or not reproducible)
  *   replay <dst_ledger>                  re-run every intent row of <ledger> into a NEW file (identical bytes expected)
  * Rows: FACE|actor|dir  RESET|actor|spawn  SEAT|actor|who  GIVE|actor|item|n|why  MOVE|actor|x|y|z  DAMAGE|actor|tool|x|y|z|power|progress  MINE|actor|x|y|z|kind  DROP|actor|item|n
@@ -53,7 +54,7 @@
 typedef struct { char name[NM]; int x, y, z, has, hunger, ni; char item[MAXI][NM]; int cnt[MAXI]; int sx, sy, sz; char dir; int seat; char rveh[NM], rseat[NM]; int hurt, deaths, ldt; } Actor;   /* sx sy sz = the spawn point (first MOVE, then the last SPAWNPOINT), dir = the last FACE letter (n e s w) or 0 */
 typedef struct { int x, y, z; char kind[NM]; } Cell;
 typedef struct { int x, y, z, prog; } Dmg;
-typedef struct { char kind[NM], tool[NM], drops[NM]; int hard, minp, count, solid, flam; } Blk;
+typedef struct { char kind[NM], tool[NM], drops[NM]; int hard, minp, count, solid, flam, light; } Blk;
 typedef struct { char k[NM]; int v; } Rule;
 typedef struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } Box;
 #define MAXF 512
@@ -207,7 +208,7 @@ static int load_data(const char *dir) {
     if (!(fp = fopen(p, "r"))) return -1;
     while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
         if (n >= 9 && !strcmp(f[0], "BLOCK") && nb < MAXB) { Blk *b = &BL[nb++]; snprintf(b->kind, NM, "%s", f[1]); b->hard = atoi(f[2]);
-            snprintf(b->tool, NM, "%s", f[3]); b->minp = atoi(f[4]); snprintf(b->drops, NM, "%s", f[5]); b->count = atoi(f[6]); b->solid = atoi(f[7]); b->flam = n >= 12 ? atoi(f[11]) : 0; }
+            snprintf(b->tool, NM, "%s", f[3]); b->minp = atoi(f[4]); snprintf(b->drops, NM, "%s", f[5]); b->count = atoi(f[6]); b->solid = atoi(f[7]); b->flam = n >= 12 ? atoi(f[11]) : 0; b->light = n > 9 ? atoi(f[9]) : 0; }   /* column 9 of BLOCK = light (8 is opaque, 10 gravity); D239 */
         else if (n >= 6 && !strcmp(f[0], "PICTURE") && npc < MAXB) { Pic *c = &PC[npc++]; snprintf(c->kind, NM, "%s", f[1]); c->slot = atoi(f[2]); c->r = atoi(f[3]); c->g = atoi(f[4]); c->b = atoi(f[5]); }
         else if (n >= 5 && !strcmp(f[0], "SHADE") && !strcmp(f[1], "pit")) { for (int k = 0; k < 3; k++) SH_PIT[k] = atoi(f[2 + k]); has_pit = 1; }
         else if (n >= 5 && !strcmp(f[0], "SHADE") && !strcmp(f[1], "raise")) { for (int k = 0; k < 3; k++) SH_RAISE[k] = atoi(f[2 + k]); has_raise = 1; }
@@ -1149,6 +1150,16 @@ static void board_hook(W *w, FILE *L, const char *ledger, const char *data, cons
     Opt o = { self[0] ? self : me, data, ledger, desk, feed, png[0] ? png : NULL };
     fold(w, L); project(w, desk, -1, o.png); if (feed[0]) write_feed(w, actor, &o); reload3d(data);
 }
+/* light <x> <y> <z> (read only): S = light_of(minute_of(w->turn)), the same sky level `status` prints; B = max over placed light-source blocks of (light - Manhattan distance), floored at 0; L = max(S, B).
+ * Walls do not stop light in this first version: distance only. The changed cells of the fold (w->c) are the blocks the player placed or mined. */
+static int v_light(W *w, int x, int y, int z) {
+    if (!inb(x, y, z)) { fprintf(stderr, "out of bounds\n"); return 11; }
+    int s = light_of(minute_of(w->turn)), b = 0;
+    for (int i = 0; i < w->nc; i++) { Blk *bl = blk(w->c[i].kind);
+        if (!bl || bl->light <= 0) continue;   /* only BLOCK rows with light > 0 are sources */
+        int d = abs(w->c[i].x - x) + abs(w->c[i].y - y) + abs(w->c[i].z - z), c = bl->light - d;
+        if (c > b) b = c; }
+    fprintf(OUT, "light=%d sky=%d block=%d\n", s > b ? s : b, s, b); return 0; }
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--describe")) {
         puts("rule vox inputs data_dir(rules,blocks,terrain),ledger outputs GIVE MOVE DAMAGE MINE DROP PLACE TURN DAY SLEEP SPAWNPOINT HURT PICKUP TAKE rows numbers from RULE TOOL DAYLIGHT BLOCK rows refusal writes nothing");
@@ -1237,6 +1248,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "fire") && ac == 0) { Ent f[MAXF], l[MAXF]; memcpy(f, w.fire, sizeof(Ent) * (size_t)w.nf); memcpy(l, w.flow, sizeof(Ent) * (size_t)w.nfl); qsort(f, (size_t)w.nf, sizeof(Ent), cmp_ent); qsort(l, (size_t)w.nfl, sizeof(Ent), cmp_ent);   /* read only: the burning and flowing cells the fold knows, sorted z y x: fire=x,y,z@start;... flow=... ('-' = none) */
         fputs("fire=", OUT); for (int i = 0; i < w.nf; i++) fprintf(OUT, "%s%d,%d,%d@%d", i ? ";" : "", f[i].x, f[i].y, f[i].z, f[i].start); if (!w.nf) fputc('-', OUT);
         fputs(" flow=", OUT); for (int i = 0; i < w.nfl; i++) fprintf(OUT, "%s%d,%d,%d@%d", i ? ";" : "", l[i].x, l[i].y, l[i].z, l[i].start); if (!w.nfl) fputc('-', OUT); fputc('\n', OUT); r = 0; }
+    else if (!strcmp(v, "light")) { if (ac != 3) { fprintf(stderr, "usage: vox_op light <data_dir> <ledger> <x y z>\n"); r = 2; } else r = v_light(&w, atoi(av[0]), atoi(av[1]), atoi(av[2])); }
     else if (!strcmp(v, "cell") && ac == 3) { fprintf(OUT, "%s\n", kind_at(&w, atoi(av[0]), atoi(av[1]), atoi(av[2]))); r = 0; }
     else if (!strcmp(v, "inv") && ac == 1) { Actor *a = actor(&w, av[0], 0);
         if (!a) { fprintf(stderr, "unknown actor\n"); r = 10; } else { for (int i = 0; i < a->ni; i++) if (a->cnt[i]) fprintf(OUT, "%s=%d\n", a->item[i], a->cnt[i]); r = 0; } }

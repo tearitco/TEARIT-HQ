@@ -1,0 +1,38 @@
+# rmmc_light (2026-12-09, D239): proves the read-only `light <x y z>` verb reports the current sky level and the brightest placed block light, and writes nothing. HAND numbers: a fresh game starts at minute 420 with sky 15, so before any torch `light 142 6 99` is light=15 sky=15 block=0; blocks.pdl gives torch light 14, so after `place torch 142 6 99` and 78 waits (minute 1220 = 420 + 2 spawn/place turns + 780; sky 2) the torch cell is light=14 sky=2 block=14, distance 3 is 14-3=11, distance 9 is 5, distance 12 is 2 (equal to sky), distance 14 is 0 so the sky decides; an unrelated cell far away has block=0. Light does not pass through walls in this first version (Manhattan distance only). A missing argument exits 2, an out-of-map coordinate exits 11, and the ledger byte count is unchanged by every light call.
+RESULTS | ../results/rmmc_light.txt
+
+CASE | torch-light-falls-off-with-manhattan-distance
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 141 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | light | $T/h/@.apps/rmmc/vox | $T/led.txt | 142 | 6 | 99
+EXPECT_OUT_IS | light=15 sky=15 block=0 | HAND-1-fresh-game-sky-15-no-sources-block-0
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch | 142 | 6 | 99
+EXPECT_OUT_IS | placed | 2-the-torch-was-placed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | cell | $T/h/@.apps/rmmc/vox | $T/led.txt | 142 | 6 | 99
+EXPECT_OUT_IS | torch | HAND-3-the-placed-cell-reads-torch
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | wait | $T/h/@.apps/rmmc/vox | $T/led.txt | 78
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | status | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT | light=2 | HAND-4-after-78-waits-the-minute-is-1220-and-the-status-sky-is-2
+RUN | wc | -c | $T/led.txt
+CAPTURE | led_before
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | light | $T/h/@.apps/rmmc/vox | $T/led.txt | 142 | 6 | 99
+EXPECT_OUT_IS | light=14 sky=2 block=14 | HAND-5-the-torch-cell-itself
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | light | $T/h/@.apps/rmmc/vox | $T/led.txt | 145 | 6 | 99
+EXPECT_OUT_IS | light=11 sky=2 block=11 | HAND-6-distance-3-is-14-minus-3
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | light | $T/h/@.apps/rmmc/vox | $T/led.txt | 142 | 6 | 90
+EXPECT_OUT_IS | light=5 sky=2 block=5 | HAND-7-distance-9-is-14-minus-9
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | light | $T/h/@.apps/rmmc/vox | $T/led.txt | 142 | 6 | 87
+EXPECT_OUT_IS | light=2 sky=2 block=2 | HAND-8-distance-12-is-2-equal-to-the-sky
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | light | $T/h/@.apps/rmmc/vox | $T/led.txt | 142 | 6 | 85
+EXPECT_OUT_IS | light=2 sky=2 block=0 | HAND-9-distance-14-is-below-zero-so-the-sky-decides
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | light | $T/h/@.apps/rmmc/vox | $T/led.txt | 120 | 6 | 99
+EXPECT_OUT_IS | light=2 sky=2 block=0 | HAND-10-an-unrelated-cell-far-away-has-no-block-light
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | light | $T/h/@.apps/rmmc/vox | $T/led.txt | 142 | 6
+EXPECT_EXIT | 2 | NEGATIVE-11-a-missing-coordinate-is-refused-with-usage
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | light | $T/h/@.apps/rmmc/vox | $T/led.txt | 9999 | 6 | 99
+EXPECT_EXIT | 11 | NEGATIVE-12-an-out-of-map-coordinate-is-refused
+RUN | wc | -c | $T/led.txt
+CAPTURE | led_after
+EXPECT_EQ | $led_before | $led_after | HAND-13-the-read-only-light-calls-wrote-no-ledger-bytes
