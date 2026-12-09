@@ -188,7 +188,14 @@ int main(int argc, char **argv) {
             if (c2 != 0 || top < 0) { snprintf(out, sizeof out, "no ground in front at %d,%d", fx, fz); code = 11; }
             else if (!strcmp(v, "mine")) { char cell[96], tool[64] = "hand"; snprintf(cell, sizeof cell, "%d,%d,%d", fx, top, fz);
                 if (picked_tool(book, data, tool, sizeof tool) && creative_on(book)) { char one[8] = "1", og[200]; char *gv[] = { vop, "give", data, led, (char *)actor, tool, one, "hotbar", NULL }; run(gv, og, sizeof og); }      /* picked_tool FIRST: it also names the tool that is swung; only the free GIVE needs creative mode */   /* creative hotbar: the picked tool is given first, as for a placed block */
-                char *av[] = { vop, "mine", data, led, (char *)actor, tool, cell, NULL }; code = run(av, out, sizeof out); }
+                char *av[] = { vop, "mine", data, led, (char *)actor, tool, cell, NULL }; code = run(av, out, sizeof out);
+                if (code == 12) { char first[200]; snprintf(first, sizeof first, "%s", out);   /* D239: when the top is out of reach, walk down the column to the next SOLID cell in reach, at most eight tries */
+                    for (int i = 1; i <= 8 && top - i >= 0; i++) { int yy = top - i; char ys[16], xs[16], zs[16], cy[96], co[200] = "";
+                        snprintf(ys, sizeof ys, "%d", yy); snprintf(xs, sizeof xs, "%d", fx); snprintf(zs, sizeof zs, "%d", fz);
+                        char *cv[] = { vop, "cell", data, led, xs, ys, zs, NULL }; if (run(cv, co, sizeof co) == 0 && strstr(co, "air")) continue;
+                        snprintf(cy, sizeof cy, "%d,%d,%d", fx, yy, fz); char *bv[] = { vop, "mine", data, led, (char *)actor, tool, cy, NULL }; code = run(bv, out, sizeof out);
+                        if (code != 12) break; }
+                    if (code == 12) snprintf(out, sizeof out, "%s", first); } }
             else { char item[64] = "dirt", pp[PATH_MAX + 96]; snprintf(pp, sizeof pp, "%s/play/pick.txt", book); FILE *pf = fopen(pp, "r"); if (pf) { if (fgets(item, sizeof item, pf)) item[strcspn(item, "\r\n'| ")] = 0; fclose(pf); } if (!item[0]) snprintf(item, sizeof item, "dirt");
                 char cell[96], one[8] = "1"; snprintf(cell, sizeof cell, "%d,%d,%d", fx, top + 1, fz); char *gv[] = { vop, "give", data, led, (char *)actor, item, one, "hotbar", NULL }; char og[200]; if (creative_on(book)) run(gv, og, sizeof og);   /* creative hotbar: the picked block is given first, as a GIVE row */
                 char *av[] = { vop, "place", data, led, (char *)actor, item, cell, NULL }; code = run(av, out, sizeof out); } } }
