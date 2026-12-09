@@ -1,0 +1,4 @@
+# instance_dotdot: a dest that climbs out of /tmp/inst_ with `..`.
+INSTANCE | bad2 | dest=/tmp/inst_x/../etc
+INCLUDE | app
+PROC | sleeper | sleep;300

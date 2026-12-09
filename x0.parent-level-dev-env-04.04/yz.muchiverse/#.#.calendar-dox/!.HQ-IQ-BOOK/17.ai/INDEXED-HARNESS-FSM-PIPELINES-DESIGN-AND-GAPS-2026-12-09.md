@@ -2,7 +2,7 @@
 
 Owner, 2026-12-09: "try to get it done using reusable harnesses and organize those harnesses into like an indexed FSM that agents can reuse parts of at different times, using commands or indexes. Write up a design doc specifically for this and where the gaps are. We may do an agent/human driver for this under tools, a visual GUI or something, to keep us honest."
 
-Labels used: **BUILT** (exists, run today or a case pins it), **DESIGN** (proposed here, nothing built), **GAP** (a hole found by doing the job). **Status 2026-12-09 late: steps 1 and 2 of section 10 are BUILT** (`ops/pipe_op.c`: show, why, verify, add, run, check, resume, a lock file; cases `pipe_state` 25 and `pipe_run` 28 pass; first real pipeline `@.apps/doom/pipes/skin.pipe.pdl` ran by `resume`: 3 stages, 9 ledger rows, imp skin byte-identical to the installed one); find, instance_op and the window are still DESIGN.
+Labels used: **BUILT** (exists, run today or a case pins it), **DESIGN** (proposed here, nothing built), **GAP** (a hole found by doing the job). **Status 2026-12-09 late: steps 1, 2 and the MACHINERY of step 3 are BUILT** (`ops/instance_op.c`: plan, start, status, stop; local host only; case `instance_lifecycle` 22 pass; a real rmmc or Doom recipe and the ssh-to-debil mode are NOT built) (`ops/pipe_op.c`: show, why, verify, add, run, check, resume, a lock file; cases `pipe_state` 25 and `pipe_run` 28 pass; first real pipeline `@.apps/doom/pipes/skin.pipe.pdl` ran by `resume`: 3 stages, 9 ledger rows, imp skin byte-identical to the installed one); find, instance_op and the window are still DESIGN.
 
 ## 1. Why this doc exists: the job that exposed it
 
@@ -107,7 +107,7 @@ Cost and risk: moderate (one op of about 400 lines, one window); the risk is wri
 
 | # | Gap | Evidence | Needed |
 |---|---|---|---|
-| G1 | No op starts an OWN instance (copy, nested X, launch, daemon, kill by pid) | three 8 to 15 minute subagent runs, each redoing it; `open_board.sh`/`edit_last.sh` fail on debil's mawk (`{1,48}` regex: "bad demo id"); the copied ledger refused verbs ("cell is solid"); the first copy held the owner's chat | `instance_op start/stop/status` with a copy list that EXCLUDES `xyzfs/users`, `.git`, chat; portable awk |
+| G1 | (machinery BUILT 2026-12-09 as `instance_op`, local only; the rmmc and Doom recipes and the debil mode are still open) No op starts an OWN instance (copy, nested X, launch, daemon, kill by pid) | three 8 to 15 minute subagent runs, each redoing it; `open_board.sh`/`edit_last.sh` fail on debil's mawk (`{1,48}` regex: "bad demo id"); the copied ledger refused verbs ("cell is solid"); the first copy held the owner's chat | `instance_op start/stop/status` with a copy list that EXCLUDES `xyzfs/users`, `.git`, chat; portable awk |
 | G2 | `scene_shot.sh` needs a LIVE session; none exists unless a window is open | refused today ("no live engine session") | a session builder from a scratch house, or `instance_op` above |
 | G3 | No machine gate for "a picture is right" | blood plate full block and missing hurt flash both passed row cases | the LOOK gate and ledger row; later a cheap pixel probe (`shot_motion_op` exists for walks) |
 | G4 | No artifact registry or hashes between stages | "was this PNG taken before or after the engine fix?" answered by file mtimes and memory | `makes=` hashes in EXIT rows, stale detection |
