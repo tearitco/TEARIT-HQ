@@ -63,7 +63,28 @@ A phase report is five lines: DONE, PARTLY, or OPEN; the commit; the harness nam
 - Sprite: `@.apps/doom/sprites/pistol.pdl`
 - Cases in `harness/doom_shapes.pal`: `shape_bank`, `demon_rig`, `pistol_shape`, `shape_path`, `rig_stack`, `sprite_match`, `asa_copy`, `rules_lock` (solid W, damage 10, range 8, melee 2, door red, clip 10), `imp_lock` (imp1 30, imp2 40, imp2 hits for 15, next desk e1m2_annex), `annex_lock` (desk e1m2_annex, facing 1, bolt 30 hp and 10 damage, exit 13,13; the hangar file must fail this one), `concept_lock` (demon_big, pistol and shotgun stay CONCEPT; hero_asa stays RENDERED), `effect_lock` (tracer, flash, hurt and pool stay ENGINE_ROW), `place_lock` (desk e1m1_hangar, facing 2, exit 15,66, next e1m2_annex), `pickup_lock` (red key 9,64, clip 8,64, suit 7,64, stim 10,64), `stand_lock` (imp1 at 11,70 idle, imp2 at 13,62 idle), `room_lock` (secret 4,65, barrel 4,64,10, lift 3,65, switch 4,65 to lift1), `shot_lock` (ammo 1, sight 8, attack range 1). Behaviour of doors and pickups stays in `doom_hangar_kit`.
 
-## 7. Learnings the next agent must keep
+## 7. Player control (locked 2026-12-09)
+
+Two positions exist. Do not treat them as one.
+
+- The board piece `hero_01` is what the overlay prints. After Enter it read `poss hero_01` and `pos 9,66`. A later photo still printed `9,66`.
+- The hangar ledger is `piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt`. Its projection `play_state.txt` read `pos_x=9`, `pos_y=68`, `hp=90`, `facing=N` after one north step. That ledger was already a fight (a shot, then `HURT | player | 100 | 90 | imp1`) before that step.
+
+Keys, checked on this window. Send them with `bv_keys` to the board session named in `doom-pchq/state/ui.txt`. In must be on.
+
+| Key | What it did |
+|---|---|
+| `y` | `camera_mode=1` on that session. Do not press `f` or `5`. |
+| `8` | Selector moved to `9,66`, the hero cell. |
+| Enter (`\n`) | `possessed_id=hero_01`. |
+| arrow `1003` | Consumed. The hero piece did not move. |
+| `j` | North. The ledger appended `IN \| move \| N` and `MOVE \| player \| 9 \| 68`. The overlay stayed at `9,66`. |
+
+The other Doom verbs in `doom-pchq/pieces/system/keybinds.pdl`, not re-fired after the one north step: `k` south, `l` east, `b` west, `n` fire, `q`/`e` turn, space use, `z` restart, `.` tick. `9` releases possession. Do not press it while the hero should stay possessed.
+
+Do not send another move into that ledger until the picture and the ledger are the same position. The rmmc window stays up. Subq does not press these keys.
+
+## 8. Learnings the next agent must keep
 
 - The rmmc board is another agent's. Doom lives at `@.apps/doom/doom-pchq`. Do not run `@.apps/doom/open.sh`. It rewrites the shared piececraft world and can push a desk into the rpg-edit world.
 - `open_pchq_board.sh` reaps board-viewer sessions that are not in its live list. Launch only with `PCHQ_PKG` set to `doom-pchq`. The board template's projector argument must be `doom-pchq`. If it still says `piececraft-hq`, the canvas stays `no_session=1`.
@@ -75,7 +96,7 @@ A phase report is five lines: DONE, PARTLY, or OPEN; the commit; the harness nam
 - Subq is `opencode/subq-savant-1.4-free`, one job, scratch under `/tmp`, hand values written first. Read every kept line. A blank line must not stop a scanner. Do not use hy4 while Claude is on it.
 - Commits are on branch `grok` from the grok worktree, by path. `origin/grok` is `1c8bea543`. Later commits are local. Do not push unless the owner says so. `state.pdl`, `shapes.pdl`, and the Asa rigs are skip-worktree: clear the flag, commit, put the flag back.
 
-## 8. Timeline (proposed order, not a promised date)
+## 9. Timeline (proposed order, not a promised date)
 
 Each phase is one sitting. A phase is not done because the ledger passed. It is done when the acceptance line is true.
 
