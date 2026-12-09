@@ -120,3 +120,31 @@ EXPECT_EXIT | 0 | fetch-headers-basic-23-of-23-pass
 RUN | grep | -qF | Harness status: OK | console.txt
 EXPECT_EXIT | 0 | fetch-headers-basic-harness-ok
 CLEAN   |
+CASE    | fetch-headers-normalize
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/fetch/api/headers/headers-normalize.any.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | fetch-headers-normalize-ran
+RUN | grep | -qF | Found 3 tests 3 Pass | console.txt
+EXPECT_EXIT | 0 | fetch-headers-normalize-3-of-3-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | fetch-headers-normalize-harness-ok
+CLEAN   |
+CASE    | fetch-headers-combine
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/fetch/api/headers/headers-combine.any.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | fetch-headers-combine-ran
+RUN | grep | -qF | Found 6 tests 6 Pass | console.txt
+EXPECT_EXIT | 0 | fetch-headers-combine-6-of-6-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | fetch-headers-combine-harness-ok
+CLEAN   |

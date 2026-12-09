@@ -376,3 +376,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored `fetch/api/headers/headers-basic.any.js` (unmodified) + locally generated `headers-basic.any.html` wrapper (WPT .any style, window scope). Chrome probe first: 23/23 pass.
 - `nb_wpt` now 8 CASEs: **VERDICT PASS 24/24** (262 subtests across dom/flexbox/mediaqueries/grid/fetch).
+
+### W addendum 6 (2026-12-09): two more fetch tests
+
+- Vendored `headers-normalize.any.js` (3 tests) and `headers-combine.any.js` (6 tests) with generated wrappers; both fully passing in Chrome probes first.
+- `nb_wpt` now 10 CASEs: **VERDICT PASS 30/30** (271 subtests).

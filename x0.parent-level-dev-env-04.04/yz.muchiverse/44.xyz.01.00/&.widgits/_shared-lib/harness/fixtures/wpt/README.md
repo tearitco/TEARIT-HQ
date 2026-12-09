@@ -16,6 +16,8 @@ Tests (testharness-based only; reftests are a later slice):
 - css/css-grid/parsing/grid-auto-flow-computed.html — 7 tests, all pass in Chrome (measured 2026-12-09; same rewrites)
 - css/support/computed-testcommon.js — shared support lib for the computed-style tests (unmodified)
 - fetch/api/headers/headers-basic.any.js — 23 tests, all pass in Chrome (measured 2026-12-09), run via locally generated headers-basic.any.html wrapper (upstream .any.js unmodified)
+- fetch/api/headers/headers-normalize.any.js — 3 tests, all pass in Chrome (measured 2026-12-09, same wrapper pattern)
+- fetch/api/headers/headers-combine.any.js — 6 tests, all pass in Chrome (measured 2026-12-09, same wrapper pattern)
 
 Reftests (unmodified, self-contained; run via cases/nb_wpt_reftest.pdl,
 chrome SHOT + img_op diff, threshold 0):
