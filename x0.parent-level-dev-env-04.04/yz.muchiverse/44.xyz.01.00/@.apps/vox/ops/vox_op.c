@@ -62,7 +62,7 @@ typedef struct { int x, y, z, start; } Ent;   /* a burning cell or a flowing-wat
 typedef struct { int x, y, z, n; char item[NM]; } Pile;   /* D222: a pile of dropped belongings on the ground: where, what, how many (FOLDED from the ledger: a death drops it, TAKE rows lower it) */
 #define MAXV 4
 typedef struct { char id[NM], model[NM]; int x, y, z, cd; char dir; long v, rem; int dst[8]; long fuel; long alt, vr, vt, down; int pitch, fst; long odo, hit; } Veh;   /* D216: hit = the damage of the VHIT rows (a source row); hit points = RULE veh_hp_<model> minus this */   /* D212w: odo = the distance driven (um), a derived VODO row */   /* a vehicle of the fold (D178): cell of the rear-left corner, heading, speed (um/s), the sub-cell remainder (um), the turn cooldown, door states (0 locked, 1 closed, 2 open) */
-typedef struct { Actor a[MAXA]; int na; Veh v[MAXV]; int nv; Cell c[MAXC]; int nc; Dmg d[MAXC]; int nd; int turn; Ent fire[MAXF]; int nf; Ent flow[MAXF]; int nfl; char bdo[64]; Pile pile[MAXP]; int np; } W;   /* bdo = open state of each building DOOR cell (D181), folded from BDOOR rows */
+typedef struct { Actor a[MAXA]; int na; int survival; Veh v[MAXV]; int nv; Cell c[MAXC]; int nc; Dmg d[MAXC]; int nd; int turn; Ent fire[MAXF]; int nf; Ent flow[MAXF]; int nfl; char bdo[64]; Pile pile[MAXP]; int np; } W;   /* bdo = open state of each building DOOR cell (D181), folded from BDOOR rows */
 
 static FILE *OUT; /* stdout, or /dev/null while verify and replay re-run verbs */
 static Blk BL[MAXB]; static int nb; static Rule RU[MAXR]; static int nr; static Rule TL[MAXT]; static int nt;
@@ -233,6 +233,8 @@ static int R(const char *k) { for (int i = 0; i < nr; i++) if (!strcmp(RU[i].k, 
 static long tank_pi(const char *model) { Tnk *t = tnk_of(model); return t ? t->per_item : R("veh_fuel_per_item"); }   /* D207: fuel units one FUEL item makes, per model */
 static long tank_max(const char *model) { Tnk *t = tnk_of(model); return t ? t->max : R("veh_tank_max"); }
 static int R0(const char *k) { for (int i = 0; i < nr; i++) if (!strcmp(RU[i].k, k)) return RU[i].v; return 0; }   /* an OPTIONAL rule: absent = 0 (D203: a rules.pdl written before veh_fuel_on existed keeps its cars driving, fuel off) */
+/* SURVIVAL (D232, 2026-12-08, owner: survival is OPT-IN): a SURVIVAL on|off ledger row (folded, nothing stored) switches the survival rules: every rule k is read as survival_<k> when it exists and survival is on, else as k. Off (the default) = the rules as before, byte for byte. */
+static int Rs(const W *w, const char *k, int req) { if (w && w->survival) { char b[96]; snprintf(b, sizeof b, "survival_%s", k); for (int i = 0; i < nr; i++) if (!strcmp(RU[i].k, b)) return RU[i].v; } return req ? R(k) : R0(k); }
 static Blk *blk(const char *kind) { for (int i = 0; i < nb; i++) if (!strcmp(BL[i].kind, kind)) return &BL[i]; return NULL; }
 static Rcp *rcp(const char *k) { for (int i = 0; i < nrc; i++) if (!strcmp(RC[i].k, k)) return &RC[i]; return NULL; }
 static int tool_power(const char *t) { for (int i = 0; i < nt; i++) if (!strcmp(TL[i].k, t)) return TL[i].v; fprintf(stderr, "missing tool %s\n", t); exit(9); }
@@ -277,7 +279,7 @@ static Mdl *mdl_find(const char *id); static Veh *veh_find(W *w, const char *id)
  * DROPS (D222): RULE death_drop_pct percent of every stack in the bag stays on the ground WHERE THE BODY FELL (a pile, folded; 0 or missing = keep everything, the H1 behaviour; Minecraft = 100). Real: belongings do not
  * vanish with the body. The pile rests on its cell (GAME CONVENTION: no falling and no despawn yet). A full pile table keeps the items in the bag (never lost). Anyone can take it (pickup verb). */
 static void hp_check(W *w, Actor *a, int turn) {
-    int hm = R0("hp_max"); if (hm <= 0 || a->hurt < hm) return;
+    int hm = Rs(w, "hp_max", 0); if (hm <= 0 || a->hurt < hm) return;
     int pct = R0("death_drop_pct"); if (pct > 100) pct = 100;
     if (pct > 0 && a->has) for (int i = 0; i < a->ni; i++) {
         int d = a->cnt[i] * pct / 100; if (d <= 0) continue;
@@ -298,6 +300,7 @@ static void fold_rows(W *w, FILE *L) {   /* the row loop alone: folds from L's C
         else if (n >= 3 && !strcmp(f[0], "RESET")) { Actor *a = actor(w, f[1], 1); if (a && a->has) { a->x = a->sx; a->y = a->sy; a->z = a->sz; } }
         else if (n >= 3 && !strcmp(f[0], "FACE")) { Actor *a = actor(w, f[1], 1); if (a) a->dir = f[2][0]; }
         else if (n >= 3 && !strcmp(f[0], "SEAT")) { Actor *a = actor(w, f[1], 1); if (a) a->seat = !strcmp(f[2], "human") ? 1 : 2; }
+        else if (n >= 3 && !strcmp(f[0], "SURVIVAL")) w->survival = !strcmp(f[2], "on");   /* D232: survival is a WORLD fact, a ledger row; the rules read survival_<k> while it is on */
         else if (n >= 8 && !strcmp(f[0], "DAMAGE")) { int *p = dmg_at(w, atoi(f[3]), atoi(f[4]), atoi(f[5]), 1); if (p) *p = atoi(f[7]); }
         else if (n >= 8 && !strcmp(f[0], "HIT")) { int *p = dmg_at(w, atoi(f[3]), atoi(f[4]), atoi(f[5]), 1); if (p) *p = atoi(f[7]); }   /* a shot's damage: the same durability table as a mined DAMAGE row (D158) */
         else if (n >= 6 && !strcmp(f[0], "SHOT")) { Actor *a = actor(w, f[1], 1); int *c = a ? bag(a, f[3], 0) : NULL; if (c) *c -= atoi(f[4]); }   /* SHOT | actor | weapon | ammo | n | aim */
@@ -337,11 +340,11 @@ static void fold_rows(W *w, FILE *L) {   /* the row loop alone: folds from L's C
         else if (n >= 3 && !strcmp(f[0], "VBURN")) { Veh *v = veh_find(w, f[1]); if (v) v->fuel = atol(f[2]); }   /* D202: derived, what is left after a drive row */
         else if (n >= 7 && !strcmp(f[0], "RIDE")) { Actor *a = actor(w, f[1], 1); if (a) { a->x = atoi(f[4]); a->y = atoi(f[5]); a->z = atoi(f[6]); a->has = 1; } }
         else if (n >= 5 && !strcmp(f[0], "LAND")) { Actor *a = actor(w, f[1], 1); if (a) { a->x = atoi(f[2]); a->y = atoi(f[3]); a->z = atoi(f[4]); a->has = 1; } }
-        else if (n >= 3 && !strcmp(f[0], "TURN")) { int t = atoi(f[1]), hpt = R("hunger_per_turn"), hmax = R("hunger_max");
-            if (R0("hp_max") <= 0) {
+        else if (n >= 3 && !strcmp(f[0], "TURN")) { int t = atoi(f[1]), hpt = Rs(w, "hunger_per_turn", 1), hmax = Rs(w, "hunger_max", 1);
+            if (Rs(w, "hp_max", 0) <= 0) {
                 for (int i = 0; i < w->na; i++) if (w->a[i].has) { w->a[i].hunger += (t - w->turn) * hpt; if (w->a[i].hunger > hmax) w->a[i].hunger = hmax; }
             } else {   /* health on (D220): one step per turn passed: hunger, then starvation damage or regeneration, then death */
-                int hm = R0("hp_max"), sd = R0("starve_dmg"), rg = R0("regen_hunger_max"), rt = R0("regen_turns"), fl = R0("starve_floor");
+                int hm = Rs(w, "hp_max", 0), sd = Rs(w, "starve_dmg", 0), rg = Rs(w, "regen_hunger_max", 0), rt = Rs(w, "regen_turns", 0), fl = Rs(w, "starve_floor", 0);
                 for (int k = w->turn + 1; k <= t; k++) for (int i = 0; i < w->na; i++) if (w->a[i].has) { Actor *a = &w->a[i];
                     a->hunger += hpt; if (a->hunger > hmax) a->hunger = hmax;
                     if (a->hunger >= hmax) { if (sd > 0 && hm - a->hurt > fl) { a->hurt += sd; if (hm - a->hurt < fl) a->hurt = hm - fl; } }   /* starvation stops at hp starve_floor (Minecraft: Easy 10, Normal 1, Hard 0) */
@@ -351,7 +354,8 @@ static void fold_rows(W *w, FILE *L) {   /* the row loop alone: folds from L's C
 }
 static void fold(W *w, FILE *L) { memset(w, 0, sizeof *w); rewind(L); fold_rows(w, L); }
 /* hunger rises only on TURN rows (manual turns; no wall clock): every actor that has spawned gains hunger_per_turn per turn, capped at hunger_max; EAT lowers it */
-static int food_value(const char *item) {   /* RULE food_<item>; -1 = not food */
+static int food_value(const W *w, const char *item) {   /* RULE food_<item> (survival_food_<item> when survival is on); -1 = not food */
+    if (w && w->survival) { char sk[NM + 24]; snprintf(sk, sizeof sk, "survival_food_%s", item); for (int i = 0; i < nr; i++) if (!strcmp(RU[i].k, sk)) return RU[i].v; }
     char k[NM + 8]; snprintf(k, sizeof k, "food_%s", item);
     for (int i = 0; i < nr; i++) if (!strcmp(RU[i].k, k)) return RU[i].v;
     return -1;
@@ -458,7 +462,7 @@ static int v_pickup(W *w, FILE *L, const char *an) {
  * Later damage sources (a mob, a fall, fire, a gun) are more of these rows, so the death rule never changes. */
 static int v_hurt(W *w, FILE *L, const char *an, int n, const char *why) {
     if (!word_ok(an) || !word_ok(why) || n < 1 || n > 1000) return 2;
-    if (R0("hp_max") <= 0) { fprintf(stderr, "refused: health is off (no RULE hp_max)\n"); return 36; }
+    if (Rs(w, "hp_max", 0) <= 0) { fprintf(stderr, "refused: health is off (no RULE hp_max)\n"); return 36; }
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
     char o[256]; snprintf(o, sizeof o, "HURT | %s | %d | %s\n", an, n, why); commit(L, o); fprintf(OUT, "hurt=%d\n", n); return 0;
 }
@@ -499,7 +503,7 @@ static int v_path(W *w, FILE *L, const char *an, int tx, int ty, int tz) {
 static int v_mine(W *w, FILE *L, const char *an, const char *tool, int x, int y, int z) {
     int reach = R("reach"), tm = R("turns_mine"), smax = R("stack_max"); if (!word_ok(an) || !word_ok(tool)) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
-    if (a->hunger >= R("starve_at")) { fprintf(stderr, "refused: starved (hunger %d)\n", a->hunger); return 22; }
+    if (a->hunger >= Rs(w, "starve_at", 1)) { fprintf(stderr, "refused: starved (hunger %d)\n", a->hunger); return 22; }
     if (!inb(x, y, z)) { fprintf(stderr, "refused: out of bounds\n"); return 11; }
     if (!in_reach(a, x, y, z, reach)) { fprintf(stderr, "refused: out of reach\n"); return 12; }
     Blk *b = blk(kind_at(w, x, y, z)); if (!b || !b->solid) { fprintf(stderr, "refused: nothing to mine\n"); return 13; }
@@ -517,7 +521,7 @@ static int v_mine(W *w, FILE *L, const char *an, const char *tool, int x, int y,
 static int v_place(W *w, FILE *L, const char *an, const char *item, int x, int y, int z) {
     int reach = R("reach"), tm = R("turns_place"), need = R("place_needs_support"); if (!word_ok(an) || !word_ok(item)) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
-    if (a->hunger >= R("starve_at")) { fprintf(stderr, "refused: starved (hunger %d)\n", a->hunger); return 22; }
+    if (a->hunger >= Rs(w, "starve_at", 1)) { fprintf(stderr, "refused: starved (hunger %d)\n", a->hunger); return 22; }
     if (!inb(x, y, z)) { fprintf(stderr, "refused: out of bounds\n"); return 11; }
     if (!in_reach(a, x, y, z, reach)) { fprintf(stderr, "refused: out of reach\n"); return 12; }
     int *c = bag(a, item, 0); if (!c || *c < 1 || !blk(item)) { fprintf(stderr, "refused: item missing or not placeable\n"); return 16; }
@@ -530,11 +534,11 @@ static int v_place(W *w, FILE *L, const char *an, const char *item, int x, int y
 static int v_eat(W *w, FILE *L, const char *an, const char *item) {
     int tm = R("turns_eat"); if (!word_ok(an) || !word_ok(item)) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
-    int fv = food_value(item); if (fv < 1) { fprintf(stderr, "refused: not food\n"); return 16; }
+    int fv = food_value(w, item); if (fv < 1) { fprintf(stderr, "refused: not food\n"); return 16; }
     int *c = bag(a, item, 0); if (!c || *c < 1) { fprintf(stderr, "refused: no food in bag\n"); return 16; }
     if (a->hunger < 1) { fprintf(stderr, "refused: not hungry\n"); return 23; }
     char *o = OBUF; snprintf(o, OBZ, "EAT | %s | %s | %d\n", an, item, fv); adv(o, w->turn, tm, "eat"); commit(L, o);
-    int h = a->hunger - fv; if (h < 0) h = 0; h += tm * R("hunger_per_turn"); if (h > R("hunger_max")) h = R("hunger_max"); fprintf(OUT, "ate=%s hunger=%d\n", item, h); return 0;
+    int h = a->hunger - fv; if (h < 0) h = 0; h += tm * Rs(w, "hunger_per_turn", 1); if (h > Rs(w, "hunger_max", 1)) h = Rs(w, "hunger_max", 1); fprintf(OUT, "ate=%s hunger=%d\n", item, h); return 0;
 }
 static int v_wait(W *w, FILE *L, int n) {
     if (n < 1 || n > R("wait_max_turns")) { fprintf(stderr, "refused: wait n\n"); return 2; }
@@ -597,6 +601,10 @@ static int v_seat(W *w, FILE *L, const char *an, const char *who) {   /* who dri
     if (!word_ok(an) || (strcmp(who, "human") && strcmp(who, "harness"))) return 2; (void)w;
     char o[160]; snprintf(o, sizeof o, "SEAT | %s | %s\n", an, who); commit(L, o); fprintf(OUT, "seat=%s\n", who); return 0;
 }
+static int v_survival(W *w, FILE *L, const char *st) {   /* survival on|off (D232, owner: opt-in): ONE row of the world, never an edit of the rules. Refused: 2 usage, 38 already in that state (writes nothing) */
+    if (strcmp(st, "on") && strcmp(st, "off")) return 2; int want = !strcmp(st, "on"); if (w->survival == want) { fprintf(stderr, "refused: survival is already %s\n", st); return 38; }
+    char o[96]; snprintf(o, sizeof o, "SURVIVAL | world | %s\n", st); commit(L, o); fprintf(OUT, "survival=%s\n", st); return 0;
+}
 static int v_reset(W *w, FILE *L, const char *an) {
     int tm = R("turns_move"); if (!word_ok(an)) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
@@ -631,7 +639,7 @@ static void hit_block(char *o, const char *an, const Gun *g, int x, int y, int z
 static int v_shoot(W *w, FILE *L, const char *an, const char *wn, const char *aim) {
     if (!word_ok(an) || !word_ok(wn) || strlen(aim) > 40) return 2;
     Actor *a = actor(w, an, 0); if (!a || !a->has) { fprintf(stderr, "refused: unknown actor\n"); return 10; }
-    if (a->hunger >= R("starve_at")) { fprintf(stderr, "refused: starved (hunger %d)\n", a->hunger); return 22; }
+    if (a->hunger >= Rs(w, "starve_at", 1)) { fprintf(stderr, "refused: starved (hunger %d)\n", a->hunger); return 22; }
     Gun *g = gun(wn); if (!g) { fprintf(stderr, "refused: %s is not a weapon\n", wn); return 16; }
     int *wc = bag(a, wn, 0); if (!wc || *wc < 1) { fprintf(stderr, "refused: no %s in the bag\n", wn); return 16; }
     int need = g->rounds, *ac = bag(a, g->ammo, 0); if (need < 1 || g->range < 1) return 9;
@@ -971,6 +979,7 @@ static int intent(FILE *dst, const char *line) {
     else if (n >= 3 && !strcmp(f[0], "FACE")) r = v_face(wp, dst, f[1], f[2]);
     else if (n >= 3 && !strcmp(f[0], "RESET")) r = v_reset(wp, dst, f[1]);
     else if (n >= 3 && !strcmp(f[0], "SEAT")) r = v_seat(wp, dst, f[1], f[2]);
+    else if (n >= 3 && !strcmp(f[0], "SURVIVAL")) r = v_survival(wp, dst, f[2]);
     else if (n >= 8 && !strcmp(f[0], "DAMAGE")) r = v_mine(wp, dst, f[1], f[2], atoi(f[3]), atoi(f[4]), atoi(f[5]));
     else if (n >= 6 && !strcmp(f[0], "PLACE")) r = v_place(wp, dst, f[1], f[2], atoi(f[3]), atoi(f[4]), atoi(f[5]));
     else if (n >= 3 && !strcmp(f[0], "TURN") && !strcmp(f[2], "wait")) { int k = atoi(f[1]) - wp->turn; r = v_wait(wp, dst, k); }
@@ -989,7 +998,7 @@ static int intent(FILE *dst, const char *line) {
 }
 static int is_intent(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
-    return n >= 3 && (!strcmp(f[0], "PICKUP") || !strcmp(f[0], "HURT") || !strcmp(f[0], "VLIFT") || !strcmp(f[0], "VHIT") || !strcmp(f[0], "SHOT") || !strcmp(f[0], "GIVE") || !strcmp(f[0], "MOVE") || !strcmp(f[0], "FACE") || !strcmp(f[0], "RESET") || !strcmp(f[0], "SEAT") || !strcmp(f[0], "DAMAGE") || !strcmp(f[0], "PLACE") || !strcmp(f[0], "SLEEP") || !strcmp(f[0], "EAT") || !strcmp(f[0], "CRAFT") || !strcmp(f[0], "VSPAWN") || !strcmp(f[0], "VFUEL") || !strcmp(f[0], "VDOOR") || !strcmp(f[0], "BDOOR") || !strcmp(f[0], "VENTER") || !strcmp(f[0], "VEXIT") || !strcmp(f[0], "VDRIVE") || (!strcmp(f[0], "TURN") && !strcmp(f[2], "wait")));
+    return n >= 3 && (!strcmp(f[0], "SURVIVAL") || !strcmp(f[0], "PICKUP") || !strcmp(f[0], "HURT") || !strcmp(f[0], "VLIFT") || !strcmp(f[0], "VHIT") || !strcmp(f[0], "SHOT") || !strcmp(f[0], "GIVE") || !strcmp(f[0], "MOVE") || !strcmp(f[0], "FACE") || !strcmp(f[0], "RESET") || !strcmp(f[0], "SEAT") || !strcmp(f[0], "DAMAGE") || !strcmp(f[0], "PLACE") || !strcmp(f[0], "SLEEP") || !strcmp(f[0], "EAT") || !strcmp(f[0], "CRAFT") || !strcmp(f[0], "VSPAWN") || !strcmp(f[0], "VFUEL") || !strcmp(f[0], "VDOOR") || !strcmp(f[0], "BDOOR") || !strcmp(f[0], "VENTER") || !strcmp(f[0], "VEXIT") || !strcmp(f[0], "VDRIVE") || (!strcmp(f[0], "TURN") && !strcmp(f[2], "wait")));
 }
 static int is_derived(const char *s) {
     char l[512], *f[10]; snprintf(l, sizeof l, "%s", s); int n = split(l, f, 10);
@@ -1102,7 +1111,7 @@ static int write_feed(W *w, const char *an, const Opt *o) {
     n += snprintf(b + n, sizeof b - n, "gm_on=1\ngm_title=Voxel\n");
     n += snprintf(b + n, sizeof b - n, "gmt_0_text=turn %d  day %ld  light %d\n", w->turn, total_min(w->turn) / R("day_minutes"), light_of(mm));
     if (a && a->has) { char bg[600] = ""; for (int i = 0; i < a->ni; i++) if (a->cnt[i]) { char t[80]; snprintf(t, sizeof t, "%s%s %d", bg[0] ? ", " : "", a->item[i], a->cnt[i]); strncat(bg, t, sizeof bg - strlen(bg) - 1); }
-        n += snprintf(b + n, sizeof b - n, "gmt_1_text=%s at %d,%d,%d  hunger %d/%d\ngmt_2_text=bag: %s\n", an, a->x, a->y, a->z, a->hunger, R("hunger_max"), bg[0] ? bg : "empty"); }
+        n += snprintf(b + n, sizeof b - n, "gmt_1_text=%s at %d,%d,%d  hunger %d/%d\ngmt_2_text=bag: %s\n", an, a->x, a->y, a->z, a->hunger, Rs(w, "hunger_max", 1), bg[0] ? bg : "empty"); }
     else n += snprintf(b + n, sizeof b - n, "gmt_1_text=no player %s yet (give and move first)\ngmt_2_text=bag: empty\n", an);
     for (int i = 0; i < NACT; i++) n += snprintf(b + n, sizeof b - n, "gmb_%d_label=%s\ngmb_%d_act='%s' act '%s' '%s' '%s' '%s' 'desk=%s' 'feed=%s' 'png=%s'\n", i, ACTS[i][1], i, o->self, o->data, o->ledger, an, ACTS[i][0], o->desk, o->feed, o->png ? o->png : "");
     int nt = 3; { char kp[2100], kl[400]; snprintf(kp, sizeof kp, "%s/keys.pdl", o->data); FILE *kf = fopen(kp, "r"); if (kf) { while (fgets(kl, sizeof kl, kf)) if (!strncmp(kl, "LEGEND | ", 9)) { kl[strcspn(kl, "\r\n")] = 0; n += snprintf(b + n, sizeof b - n, "gmt_%d_text=%s\n", nt++, kl + 9); } fclose(kf); } }   /* D115: the key legend is DATA (keys.pdl LEGEND rows); no keys.pdl, no extra line */
@@ -1115,7 +1124,7 @@ static int act(W *w, FILE *L, const char *an, const char *what) {
     for (int i = 0; i < 6; i++) if (!strcmp(what, mv[i].k)) return v_move(w, L, an, a->x + mv[i].d[0], a->y + mv[i].d[1], a->z + mv[i].d[2]);
     if (!strcmp(what, "wait")) return v_wait(w, L, 1);
     if (!strcmp(what, "sleep")) return v_sleep(w, L, an);
-    if (!strcmp(what, "eat")) { for (int i = 0; i < a->ni; i++) if (a->cnt[i] > 0 && food_value(a->item[i]) > 0) return v_eat(w, L, an, a->item[i]); fprintf(stderr, "refused: no food in bag\n"); return 16; }
+    if (!strcmp(what, "eat")) { for (int i = 0; i < a->ni; i++) if (a->cnt[i] > 0 && food_value(w, a->item[i]) > 0) return v_eat(w, L, an, a->item[i]); fprintf(stderr, "refused: no food in bag\n"); return 16; }
     int ty = -1; for (int y = a->y - 1; y >= 0; y--) if (solid_at(w, a->x, y, a->z)) { ty = y; break; }   /* the highest solid block under the player's feet */
     if (!strcmp(what, "mine")) { if (ty < 0) { fprintf(stderr, "refused: nothing to mine\n"); return 13; } Blk *b = blk(kind_at(w, a->x, ty, a->z)); int *c = b ? bag(a, b->tool, 0) : NULL;
         return v_mine(w, L, an, (c && *c > 0) ? b->tool : "hand", a->x, ty, a->z); }
@@ -1154,7 +1163,7 @@ int main(int argc, char **argv) {
             if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else av[k++] = o; }
         ac = k > 2 ? 2 : k; }
     else while (ac > 0 && strchr(av[ac - 1], (int)'=')) { char *o = av[ac - 1]; if (!strncmp(o, "desk=", 5)) op.desk = o + 5; else if (!strncmp(o, "feed=", 5)) op.feed = o + 5; else if (!strncmp(o, "png=", 4)) op.png = o[4] ? o + 4 : NULL; else if (!strncmp(o, "self=", 5)) op.self = o + 5; else break; ac--; }
-    int mut = !strcmp(v, "pickup") || !strcmp(v, "hurt") || !strcmp(v, "hit") || !strcmp(v, "shootveh") || !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "recipes") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || !strcmp(v, "ride") || !strcmp(v, "refuel") || (!strcmp(v, "seat") && argc == 6);
+    int mut = !strcmp(v, "survival") || !strcmp(v, "pickup") || !strcmp(v, "hurt") || !strcmp(v, "hit") || !strcmp(v, "shootveh") || !strcmp(v, "give") || !strcmp(v, "move") || !strcmp(v, "mine") || !strcmp(v, "place") || !strcmp(v, "wait") || !strcmp(v, "sleep") || !strcmp(v, "craft") || !strcmp(v, "recipes") || !strcmp(v, "eat") || !strcmp(v, "act") || !strcmp(v, "walk") || !strcmp(v, "face") || !strcmp(v, "jump") || !strcmp(v, "reset") || !strcmp(v, "shoot") || !strcmp(v, "vspawn") || !strcmp(v, "door") || !strcmp(v, "bdoor") || !strcmp(v, "enter") || !strcmp(v, "exit") || !strcmp(v, "drive") || !strcmp(v, "ride") || !strcmp(v, "refuel") || (!strcmp(v, "seat") && argc == 6);
     if (mut && (r = verify(L))) { fclose(L); return r; }
     char cx[3][32]; char *av5[5];   /* a page passes the cell as one word x,y,z (the registry allows 4 params) */
     if ((!strcmp(v, "mine") || !strcmp(v, "place")) && ac == 3 && sscanf(av[2], "%31[-0-9],%31[-0-9],%31[-0-9]", cx[0], cx[1], cx[2]) == 3) {
@@ -1179,6 +1188,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "jump") && ac == 1) r = v_jump(&w, L, av[0]);
     else if (!strcmp(v, "reset") && ac == 1) r = v_reset(&w, L, av[0]);
     else if (!strcmp(v, "seat") && ac == 2) r = v_seat(&w, L, av[0], av[1]);
+    else if (!strcmp(v, "survival") && ac == 1) r = v_survival(&w, L, av[0]);
+    else if (!strcmp(v, "survival") && ac == 0) { fprintf(OUT, "survival=%s\n", w.survival ? "on" : "off"); r = 0; }   /* read only: the folded world state */
     else if (!strcmp(v, "vspawn") && ac == 6) r = v_vspawn(&w, L, av[0], av[1], atoi(av[2]), atoi(av[3]), atoi(av[4]), av[5]);
     else if (!strcmp(v, "door") && ac == 4) r = v_vdoor(&w, L, av[0], av[1], av[2], av[3]);
     else if (!strcmp(v, "bdoor") && ac == 5) r = v_bdoor(&w, L, av[0], av[1], atoi(av[2]), atoi(av[3]), atoi(av[4]));
@@ -1219,7 +1230,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "where") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->has) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fprintf(OUT, "at=%d,%d,%d spawn=%d,%d,%d face=%c%s%s\n", a->x, a->y, a->z, a->sx, a->sy, a->sz, a->dir ? a->dir : '-', a->rveh[0] ? " car=" : "", a->rveh); r = 0; } }
     else if (!strcmp(v, "bag") && ac == 1) { Actor *a = actor(&w, av[0], 0); if (!a || !a->has) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fputs("bag=", OUT); int first = 1; for (int i = 0; i < a->ni; i++) if (a->cnt[i] > 0) { fprintf(OUT, "%s%s:%d", first ? "" : ",", a->item[i], a->cnt[i]); first = 0; } if (first) fputc('-', OUT); fputc('\n', OUT); r = 0; } }
     else if (!strcmp(v, "hunger") && ac == 1) { Actor *a = actor(&w, av[0], 0);
-        if (!a) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fprintf(OUT, "hunger=%d max=%d starved=%d", a->hunger, R("hunger_max"), a->hunger >= R("starve_at")); if (R0("hp_max") > 0) fprintf(OUT, " hp=%d of %d deaths=%d last_death_turn=%d", R0("hp_max") - a->hurt, R0("hp_max"), a->deaths, a->ldt); fputc(10, OUT); r = 0; } }
+        if (!a) { fprintf(stderr, "unknown actor\n"); r = 10; } else { fprintf(OUT, "hunger=%d max=%d starved=%d", a->hunger, Rs(&w, "hunger_max", 1), a->hunger >= Rs(&w, "starve_at", 1)); if (Rs(&w, "hp_max", 0) > 0) fprintf(OUT, " hp=%d of %d deaths=%d last_death_turn=%d", Rs(&w, "hp_max", 0) - a->hurt, Rs(&w, "hp_max", 0), a->deaths, a->ldt); fputc(10, OUT); r = 0; } }
     else if (!strcmp(v, "status") && ac == 0) {
         int mm = minute_of(w.turn); fprintf(OUT, "turn=%d minute=%d day=%ld light=%d\n", w.turn, mm, total_min(w.turn) / R("day_minutes"), light_of(mm)); r = 0; }
     else if (!strcmp(v, "fire") && ac == 0) { Ent f[MAXF], l[MAXF]; memcpy(f, w.fire, sizeof(Ent) * (size_t)w.nf); memcpy(l, w.flow, sizeof(Ent) * (size_t)w.nfl); qsort(f, (size_t)w.nf, sizeof(Ent), cmp_ent); qsort(l, (size_t)w.nfl, sizeof(Ent), cmp_ent);   /* read only: the burning and flowing cells the fold knows, sorted z y x: fire=x,y,z@start;... flow=... ('-' = none) */

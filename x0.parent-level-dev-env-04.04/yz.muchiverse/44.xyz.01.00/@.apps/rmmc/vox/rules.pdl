@@ -216,3 +216,15 @@ PART | cabin | seat_r | seat | fabric | 60 | -
 ENGINE | cabin | engine | 0 | 0
 SEAT | cabin | passenger | seat_r | 1 | 1 | door_l | passenger
 DOOR | cabin | door_l | l | -
+# SURVIVAL (D232, 2026-12-08, owner: opt-in, off by default). While a SURVIVAL on row is in the ledger every rule k is read as survival_<k> when it exists. A GAME CONVENTION (Minecraft-like numbers, scaled to manual turns): hunger rises 1 per turn, starvation hurts, a fed body heals.
+RULE | survival_hunger_per_turn | 1
+RULE | survival_hp_max | 20
+RULE | survival_starve_dmg | 1
+RULE | survival_regen_hunger_max | 10
+RULE | survival_regen_turns | 4
+RULE | survival_starve_floor | 1
+RULE | survival_food_apple | 4
+RULE | survival_food_bread | 12
+RULE | survival_food_chicken | 10
+RULE | survival_food_mutton | 12
+RULE | survival_food_egg | 3
