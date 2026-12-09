@@ -356,3 +356,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored two more testharness tests (same rules): `dom/nodes/ChildNode-after.html` (45) and `css/mediaqueries/match-media-parsing.html` (34), both fully passing in Chrome probes before vendoring.
 - `nb_wpt` extended to 4 CASEs: **VERDICT PASS 12/12**. Corpus now: dom before/after (45+45), flexbox align-content (72), mediaqueries parsing (34).
+
+### W addendum 2 (2026-12-09): reftest slice
+
+- Vendored two reftest pairs (unmodified upstream bytes): flexbox align-content-001 + ref, mediaqueries aspect-ratio-001 + shared green-square ref.
+- New pal case `nb_wpt_reftest`: SHOT test and ref via chrome worker, `img_op diff` at 800x600, threshold exactly 0. **VERDICT PASS 6/6** (pairs byte-identical).
+- Lesson recorded: a provenance comment prepended before the DOCTYPE threw the XHTML-strict flex test into quirks mode (16969px diff in pal run, 0 with pristine bytes). Vendored reftests stay byte-pristine; provenance lives in fixtures/wpt/README.md only.

@@ -12,5 +12,10 @@ Tests (testharness-based only; reftests are a later slice):
 - css/css-flexbox/align-content-horiz-001a.html — 72 tests, all pass in Chrome (measured)
 - css/mediaqueries/match-media-parsing.html — 34 tests, all pass in Chrome (measured 2026-12-09)
 
+Reftests (unmodified, self-contained; run via cases/nb_wpt_reftest.pdl,
+chrome SHOT + img_op diff, threshold 0):
+- css/css-flexbox/align-content-001.htm + reference/align-content-001-ref.html
+- css/mediaqueries/aspect-ratio-001.html + css/reference/ref-filled-green-100px-square.xht
+
 Run via cases/nb_wpt.pdl (NEEDENV NB_WPT_OK, chrome worker). The summary
 probe reads section#summary innerText ("Found N tests X Pass ...").
