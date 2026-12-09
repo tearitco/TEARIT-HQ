@@ -2095,7 +2095,11 @@ static int merge_render_rows(void) {
             if (strncmp(row, "TEXT|", 5) == 0 ||
                 strncmp(row, "LINK|", 5) == 0 ||
                 strncmp(row, "SEL|", 4) == 0 ||
-                ((strncmp(row, "IMG|", 4) == 0 || strncmp(row, "MEDIA|", 6) == 0) && worker_has_images))
+                ((strncmp(row, "IMG|", 4) == 0 || strncmp(row, "MEDIA|", 6) == 0) && worker_has_images) ||
+                /* hero rows are re-emitted once by the preservation above;
+                 * letting one also pass here duplicates it on every
+                 * image-less tick merge (measured: 4 copies accumulated) */
+                (strncmp(row, "IMG|", 4) == 0 && strstr(row, "|browser-render")))
                 continue;
             /* TITLE| from the manager stays: the worker RENDER usually
              * only covers TEXT/LINK/IMG, not document.title. Keep only
@@ -6696,21 +6700,29 @@ static int nb_seg_link_action(const char *url, char *out, size_t outsz) {
 static void trim_tail_file(const char *path, size_t maxbytes) {
     struct stat st;
     if (!path || stat(path, &st) != 0 || (size_t)st.st_size <= maxbytes) return;
-    FILE *in = fopen(path, "r");
+    FILE *in = fopen(path, "r+");
     if (!in) return;
     long skip = (long)(st.st_size - (long)maxbytes);
     if (fseek(in, skip, SEEK_SET) != 0) { fclose(in); return; }
     int c;
     while ((c = fgetc(in)) != EOF && c != '\n') {}   /* align to a line start */
-    char tmp[PATH_BUF];
-    snprintf(tmp, sizeof(tmp), "%s.trim", path);
-    FILE *out = fopen(tmp, "w");
-    if (!out) { fclose(in); return; }
-    char buf[8192];
-    size_t n;
-    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
-    fclose(in); fclose(out);
-    rename(tmp, path);
+    long tail = (long)st.st_size - ftell(in);
+    if (tail <= 0 || tail > (long)(maxbytes + 8192)) { fclose(in); return; }
+    char *buf = malloc((size_t)tail);
+    if (!buf) { fclose(in); return; }
+    if (fread(buf, 1, (size_t)tail, in) != (size_t)tail) { free(buf); fclose(in); return; }
+    /* Rewrite IN PLACE (same inode): the resident worker holds this file
+     * open O_APPEND for the console capture, and a rename-over would orphan
+     * its fd onto the unlinked old inode - every later console echo would
+     * vanish into a deleted file (measured 2026-12-09: fd pointed at
+     * "(deleted)", eval echoes stopped reaching the path). O_APPEND makes
+     * concurrent worker writes land at the new EOF either way. */
+    fseek(in, 0, SEEK_SET);
+    fwrite(buf, 1, (size_t)tail, in);
+    fflush(in);
+    (void)ftruncate(fileno(in), tail);
+    free(buf);
+    fclose(in);
 }
 
 /* REAL, NEW 2026-09-14 (video V4 "Nav row with play/pause + progress"

@@ -238,11 +238,20 @@ function buildMultipart(postBody, multipartSpec){
   return {contentType:'multipart/form-data; boundary='+boundary, body:Buffer.concat(chunks)};
 }
 
-async function doLoad(url, html, pagejs, method, postBody, multipartSpec){
+async function doLoad(url, html, pagejs, method, postBody, multipartSpec, vw, vh){
   clog('DBG|LOAD|'+String(url||'')+'|cf='+String(String(pagejs||'').includes('_cf_chl_opt'))+'|jslen='+String((pagejs||'').length));
   await ensureBrowser();
   if(page){ try{ await page.close(); }catch(_e){} page=null; }
   page = await browser.newPage();
+  // Viewport from the LOAD pane dims (parts[6]/[7]): the manager already
+  // sends its content-pane size; without this the worker laid out at
+  // puppeteer's 800x600 default while NB painted at ~438px, so wraps and
+  // geometry never matched the pane (measured 2026-12-09 in nb_gbcr).
+  try{
+    const w = Math.max(200, Math.min(4000, parseInt(vw,10) || 0));
+    const h = Math.max(200, Math.min(4000, parseInt(vh,10) || 0));
+    if(w > 0 && h > 0) await page.setViewport({width:w, height:h});
+  }catch(_e){}
   href = String(url||'');
   clog('DBG|href|'+href);
   await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
@@ -379,7 +388,7 @@ async function handleFrame(frame){
     const multipartSpec=parts[11]||'';
     let pageJs='';
     try{ if(pageJsPath && fs.existsSync(pageJsPath)) pageJs=fs.readFileSync(pageJsPath,'utf8'); else pageJs=pageJsPath; }catch(_e){ pageJs=''; }
-    await doLoad(url, '', pageJs, method, postBody, multipartSpec);
+    await doLoad(url, '', pageJs, method, postBody, multipartSpec, parts[6], parts[7]);
   } else if(frame.startsWith('EVENT\n')){
     const parts=frame.split('\n');
     let selector=parts[1]||'';

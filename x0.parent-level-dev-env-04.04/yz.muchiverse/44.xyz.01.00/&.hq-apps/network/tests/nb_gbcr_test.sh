@@ -172,6 +172,8 @@ for r in rows:
         continue                                 # clipped, never painted
     if "page-title" in r["class"]:
         continue                                 # the document title is not a <p>
+    if "sprite-hero" in r["class"]:
+        continue                                 # browser-render screenshot tile, not a document row
     painted.append(r)
 painted.sort(key=lambda r: r["y"])
 

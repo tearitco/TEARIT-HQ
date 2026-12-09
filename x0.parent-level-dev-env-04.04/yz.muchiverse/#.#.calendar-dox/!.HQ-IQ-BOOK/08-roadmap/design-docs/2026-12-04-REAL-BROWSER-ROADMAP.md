@@ -418,3 +418,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 ### Y3. nb_zoom triaged: ROW_H quantization plateau (2026-12-09)
 
 - Heights 38 -> 57 -> 57 at 100/125/175% are correct: span is quantized to ROW_H units (3 lines x 13px and 3 lines x 18px both ceil to 3 rows). Layout/paint agree (3 visual lines fit the 57px box). Test now asserts non-decreasing + glyph growth (already proven at 125%). PASS.
+
+### Z2. Console-trim inode bug + gbcr scale blocker (2026-12-09)
+
+- Bug: manager `trim_tail_file` rewrote the console capture via tmp+rename; the long-lived worker kept its O_APPEND fd on the unlinked inode, so all later console echoes (eval results, LOG lines) vanished into a deleted file. This was the root cause of the gbcr standalone "p1 missing" failures and flaky eval echoes generally. Fix: trim in place (same inode; O_APPEND writers land at the new EOF).
+- Chrome worker now honours LOAD pane dims (parts[6]/[7]) via setViewport, aligning its layout width with the NB pane (gbcr dw=0 in QuickJS mode too via manager pane sync).
+- gbcr G2.2 remaining failure is environmental, not a regression: painted pitch is ROW_H=19 at this machine's auto UI scale (79%: 1920x1080 screen vs 2496x1664 reference, user 125%) while worker pitch is 30px, so dy drifts 11px/row. Widths agree exactly (dw=0). Passing G2.2 as written needs the reference scale (ROW_H=30) - run it there or set a ui_scale override for the test window; do not weaken the criterion silently.
