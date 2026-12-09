@@ -106,3 +106,17 @@ EXPECT_EXIT | 0 | grid-auto-flow-computed-7-of-7-pass
 RUN | grep | -qF | Harness status: OK | console.txt
 EXPECT_EXIT | 0 | grid-auto-flow-computed-harness-ok
 CLEAN   |
+CASE    | fetch-headers-basic
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/fetch/api/headers/headers-basic.any.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | fetch-headers-basic-ran
+RUN | grep | -qF | Found 23 tests 23 Pass | console.txt
+EXPECT_EXIT | 0 | fetch-headers-basic-23-of-23-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | fetch-headers-basic-harness-ok
+CLEAN   |

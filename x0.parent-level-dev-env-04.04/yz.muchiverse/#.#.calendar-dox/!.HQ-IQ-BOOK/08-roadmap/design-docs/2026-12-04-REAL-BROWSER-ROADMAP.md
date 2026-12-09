@@ -371,3 +371,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 ### W addendum 4 (2026-12-09): WPT cases wired into nb_all_tests gate
 
 - `nb_all_tests.sh` gained an opt-in `NB_WPT_OK` section running `nb_wpt` + `nb_wpt_reftest` case+verdict (same pattern as nb_shot/NB_SWEEP_OK); header comment updated. Block verified standalone: VERDICT PASS 21 and PASS 6.
+
+### W addendum 5 (2026-12-09): fetch area via .any.js wrapper
+
+- Vendored `fetch/api/headers/headers-basic.any.js` (unmodified) + locally generated `headers-basic.any.html` wrapper (WPT .any style, window scope). Chrome probe first: 23/23 pass.
+- `nb_wpt` now 8 CASEs: **VERDICT PASS 24/24** (262 subtests across dom/flexbox/mediaqueries/grid/fetch).
