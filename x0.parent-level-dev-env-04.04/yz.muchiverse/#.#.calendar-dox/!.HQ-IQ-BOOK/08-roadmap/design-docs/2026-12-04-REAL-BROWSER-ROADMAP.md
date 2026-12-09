@@ -340,3 +340,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Chrome: **VERDICT PASS 48/48 (16/16)**.
 - QuickJS: 28/33 checks. URLs adopted 16/16. Titles pass 11/16 in-sweep (cnn load actually succeeds standalone - sweep miss was 90s load variance). Confirmed stuck titles: pexels/glassdoor/stackoverflow = CF "Just a moment...", amazon = Blocked fetch (empty 202). spotify/twitch pass.
 - Reading: the QuickJS delta is now precisely the CF-managed class (+amazon's empty-202 botwall), not general web loading. Next yardstick slice: WPT corpus import.
+
+### W. WPT yardstick first slice vendored (2026-12-09)
+
+- Vendored from web-platform-tests/wpt master (2026-12-09) into `harness/fixtures/wpt/` mirroring upstream paths: `resources/testharness.js`, `testharnessreport.js`, `check-layout-th.js`, `dom/nodes/ChildNode-before.html` (45 tests), `css/css-flexbox/align-content-horiz-001a.html` (72 tests). Only local change: `/resources/` srcs rewritten to `../../resources/` for file:// runs (documented in each file + fixtures/wpt/README.md; upstream BSD-3).
+- Pal case `nb_wpt` (NEEDENV NB_WPT_OK): runs each vendored test through the chrome worker, probe reads `section#summary` innerText; checks harness OK + exact pass counts. **VERDICT PASS 6/6** (45/45 dom, 72/72 flex, matching direct probes).
+- Next WPT slices: more areas (mediaqueries testharness tests, fetch, html), reftest pixel-compare via img_op, and eventually the same tests against the QuickJS worker for the delta (needs manager-style dom plumbing, not nb_probe hand-dom - see 9T).

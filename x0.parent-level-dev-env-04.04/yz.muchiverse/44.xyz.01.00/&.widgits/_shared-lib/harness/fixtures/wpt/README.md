@@ -1,0 +1,14 @@
+# wpt - vendored Web Platform Tests slice (2026-12-09)
+
+First yardstick slice: upstream web-platform-tests files fetched from
+github.com/web-platform-tests/wpt master on 2026-12-09, vendored under
+fixtures/wpt/ mirroring upstream paths. ONLY local change: absolute
+/resources/ script srcs rewritten to ../../resources/ so tests run from
+file:// in a scratch tree. Upstream is BSD-3-Clause (see upstream LICENSE).
+
+Tests (testharness-based only; reftests are a later slice):
+- dom/nodes/ChildNode-before.html — 45 tests, all pass in Chrome (measured)
+- css/css-flexbox/align-content-horiz-001a.html — 72 tests, all pass in Chrome (measured)
+
+Run via cases/nb_wpt.pdl (NEEDENV NB_WPT_OK, chrome worker). The summary
+probe reads section#summary innerText ("Found N tests X Pass ...").

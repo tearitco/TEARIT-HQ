@@ -1,0 +1,38 @@
+# nb_wpt (2026-12-09): WPT yardstick first slice - vendored testharness tests
+# (fixtures/wpt/, upstream paths mirrored, /resources/ rewritten relative)
+# run through the chrome worker; the probe reads section#summary innerText
+# ("Found N tests X Pass"). Opt-in: NEEDENV NB_WPT_OK (chrome worker).
+# Baselines measured 2026-12-09 in Chrome: dom ChildNode-before 45/45,
+# flexbox align-content-horiz-001a 72/72. A FAIL here is a measurement
+# (engine or vendored-file drift), never tune expectations to hide it.
+RESULTS | ../results/nb_wpt.txt
+ENV     | LC_ALL | C
+NEEDENV | NB_WPT_OK
+CASE    | dom-childnode-before
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/dom/nodes/ChildNode-before.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | dom-test-ran
+RUN | grep | -qF | Found 45 tests 45 Pass | console.txt
+EXPECT_EXIT | 0 | dom-45-of-45-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | dom-harness-ok
+CLEAN   |
+CASE    | flex-align-content-horiz
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/css-flexbox/align-content-horiz-001a.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | flex-test-ran
+RUN | grep | -qF | Found 72 tests 72 Pass | console.txt
+EXPECT_EXIT | 0 | flex-72-of-72-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | flex-harness-ok
+CLEAN   |
