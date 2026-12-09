@@ -1,0 +1,10 @@
+# skin.pipe.pdl (2026-12-09, D241 step 2): the FIRST REAL pipeline. Build the Doom skin generator, paint the imp skin from skins.pdl, check the row count. Run:
+#   HOUSE=<house> PIPE_DIR=<scratch dir> PIPE_ACTOR=agent:<name> ops/+x/pipe_op.+x @.apps/doom/pipes/skin.pipe.pdl <scratch>/pipe_ledger.txt resume
+# The ledger is a runtime file (not in git). A picture stage (a photo of the painted imp) is NOT in this pipeline yet: it needs the own-instance launcher (gap G1).
+PIPE | doom_skin | Build and paint the Doom imp skin
+STAGE | 1 | build_skin_op | op=gcc;-std=gnu11;-Wall;-Wextra;-Werror;-O2;-o;${PIPE_DIR}/doom_skin_op.+x;${HOUSE}/@.apps/doom/ops/doom_skin_op.c | makes=${PIPE_DIR}/doom_skin_op.+x
+STAGE | 2 | paint_imp | needs=1 | op=sh;-c;${PIPE_DIR}/doom_skin_op.+x imp ${HOUSE}/@.apps/doom/skins.pdl > ${PIPE_DIR}/rig_imp.skin.csv | makes=${PIPE_DIR}/rig_imp.skin.csv | check=imp_rows;imp_eye
+STAGE | 3 | paint_demon | needs=1 | op=sh;-c;${PIPE_DIR}/doom_skin_op.+x demon ${HOUSE}/@.apps/doom/skins.pdl > ${PIPE_DIR}/rig_demon.skin.csv | makes=${PIPE_DIR}/rig_demon.skin.csv | check=demon_rows
+CHECKDEF | imp_rows | sh;-c;wc -l < ${PIPE_DIR}/rig_imp.skin.csv | out=1633
+CHECKDEF | imp_eye | grep;-m1;head,F,2,3,255,210,40;${PIPE_DIR}/rig_imp.skin.csv | out=head,F,2,3,255,210,40
+CHECKDEF | demon_rows | sh;-c;wc -l < ${PIPE_DIR}/rig_demon.skin.csv | out=1633

@@ -1,0 +1,6 @@
+# pipe_resume (2026-12-09, D241 step 2): resume walks to the first stage that is not proven, runs what it can and STOPS at a stage that needs a person's look.
+PIPE | resume | Resume demo
+STAGE | 1 | make | op=sh;-c;echo one > ${PIPE_DIR}/one.txt | makes=${PIPE_DIR}/one.txt | check=has_one
+STAGE | 2 | picture | needs=1 | op=sh;-c;echo pic > ${PIPE_DIR}/pic.png | makes=${PIPE_DIR}/pic.png | look=1
+STAGE | 3 | final | needs=2 | op=sh;-c;echo done > ${PIPE_DIR}/final.txt | makes=${PIPE_DIR}/final.txt
+CHECKDEF | has_one | grep;-q;one;${PIPE_DIR}/one.txt | exit0

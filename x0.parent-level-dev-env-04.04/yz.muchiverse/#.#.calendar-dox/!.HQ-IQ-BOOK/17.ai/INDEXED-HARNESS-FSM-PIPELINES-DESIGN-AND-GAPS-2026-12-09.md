@@ -2,7 +2,7 @@
 
 Owner, 2026-12-09: "try to get it done using reusable harnesses and organize those harnesses into like an indexed FSM that agents can reuse parts of at different times, using commands or indexes. Write up a design doc specifically for this and where the gaps are. We may do an agent/human driver for this under tools, a visual GUI or something, to keep us honest."
 
-Labels used: **BUILT** (exists, run today or a case pins it), **DESIGN** (proposed here, nothing built), **GAP** (a hole found by doing the job). **Status 2026-12-09 late: step 1 of section 10 is BUILT** (`ops/pipe_op.c`: show, why, verify, add; case `pipe_state` 25 pass); run, resume, find, instance_op and the window are still DESIGN.
+Labels used: **BUILT** (exists, run today or a case pins it), **DESIGN** (proposed here, nothing built), **GAP** (a hole found by doing the job). **Status 2026-12-09 late: steps 1 and 2 of section 10 are BUILT** (`ops/pipe_op.c`: show, why, verify, add, run, check, resume, a lock file; cases `pipe_state` 25 and `pipe_run` 28 pass; first real pipeline `@.apps/doom/pipes/skin.pipe.pdl` ran by `resume`: 3 stages, 9 ledger rows, imp skin byte-identical to the installed one); find, instance_op and the window are still DESIGN.
 
 ## 1. Why this doc exists: the job that exposed it
 
