@@ -62,3 +62,29 @@ A phase report is five lines: DONE, PARTLY, or OPEN; the commit; the harness nam
 - Rigs: `e1m1_hangar/rig_demon_big.pdl`, `e1m1_hangar/rig_asa.pdl`, `e1m2_annex/rig_asa.pdl`
 - Sprite: `@.apps/doom/sprites/pistol.pdl`
 - Cases in `harness/doom_shapes.pal`: `shape_bank`, `demon_rig`, `pistol_shape`, `shape_path`, `rig_stack`, `sprite_match`, `asa_copy`, `rules_lock` (solid W, damage 10, range 8, melee 2, door red, clip 10), `imp_lock` (imp1 30, imp2 40, imp2 hits for 15, next desk e1m2_annex), `annex_lock` (desk e1m2_annex, facing 1, bolt 30 hp and 10 damage, exit 13,13; the hangar file must fail this one), `concept_lock` (demon_big, pistol and shotgun stay CONCEPT; hero_asa stays RENDERED), `effect_lock` (tracer, flash, hurt and pool stay ENGINE_ROW), `place_lock` (desk e1m1_hangar, facing 2, exit 15,66, next e1m2_annex), `pickup_lock` (red key 9,64, clip 8,64, suit 7,64, stim 10,64), `stand_lock` (imp1 at 11,70 idle, imp2 at 13,62 idle). Behaviour of doors and pickups stays in `doom_hangar_kit`.
+
+## 7. Learnings the next agent must keep
+
+- The rmmc board is another agent's. Doom lives at `@.apps/doom/doom-pchq`. Do not run `@.apps/doom/open.sh`. It rewrites the shared piececraft world and can push a desk into the rpg-edit world.
+- `open_pchq_board.sh` reaps board-viewer sessions that are not in its live list. Launch only with `PCHQ_PKG` set to `doom-pchq`. The board template's projector argument must be `doom-pchq`. If it still says `piececraft-hq`, the canvas stays `no_session=1`.
+- The rmmc window pid `3341169` was still up after the Doom window opened. Do not kill it.
+- In must be on or window keys do nothing. Apostrophe dumps the PNG. `P` is only the 2D/3D toggle. Do not press `F` or `5` while looking. Do not edit camera equations.
+- A shape stays CONCEPT until a photo of that shape is opened. `concept_lock` refuses a flip. The 2026-12-09 hangar photo shows the floor and the minimap, not the demon and not a pistol on a hand.
+- Digits 1-9 do not select guns while a rig is possessed. The gun bar is a click. A shot is one frozen yellow box. The bullet does not fly.
+- Doors, keys, and clips already run. Proof is `doom_hangar_kit` 16/16. Do not add a second path.
+- Subq is `opencode/subq-savant-1.4-free`, one job, scratch under `/tmp`, hand values written first. Read every kept line. A blank line must not stop a scanner. Do not use hy4 while Claude is on it.
+- Commits are on branch `grok` from the grok worktree, by path. `origin/grok` is `1c8bea543`. Later commits are local. Do not push unless the owner says so. `state.pdl`, `shapes.pdl`, and the Asa rigs are skip-worktree: clear the flag, commit, put the flag back.
+
+## 8. Timeline (proposed order, not a promised date)
+
+Each phase is one sitting. A phase is not done because the ledger passed. It is done when the acceptance line is true.
+
+| Phase | What | Done when |
+|---|---|---|
+| 0. Locks and a private window | Text checkers and `@.apps/doom/doom-pchq` | Done 2026-12-09. Tip `59e9c6a23`. Gameplay is not complete. |
+| 1. A played view | In on, possess Asa, first person, no `F` | A photo you opened shows the pistol box on the hand, or you write that it does not and leave CONCEPT. Same for the two imps. |
+| 2. Hangar completion | Walk, red key, red door, exit cell 15,66, then the annex | `doom_hangar_level2` still passes, and a photo of this window shows the exit cell and the level change. That is gameplay completion of E1M1. |
+| 3. Tutorial harness | One lesson in data: five steps, the key, the door, the exit | A harness case that can fail. Completion is a ledger row, not a stored check mark. Do not type digits into an open top-bar menu. |
+| 4. mp4 | A short film of phase 2, real frames only | Stills from phase 2 exist first. Then one niced ffmpeg job, on debil if the machine is hot. No generated art. No second board while an engine is starting. |
+
+Shotgun and the flying bullet stay after phase 2. They are not part of the tutorial or the mp4.
