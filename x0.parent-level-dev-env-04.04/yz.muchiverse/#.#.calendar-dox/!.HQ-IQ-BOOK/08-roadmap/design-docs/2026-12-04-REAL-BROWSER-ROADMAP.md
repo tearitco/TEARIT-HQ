@@ -272,3 +272,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Bug caught by ASan during development: the TEXT fprintf had 4 `%s` for 3 arguments (segfault on the first result row). Fixed format; ASan binary used to pinpoint.
 - Live proof: NB window frame `/tmp/opencode/nbvid/nb_window_ytsearch.png` shows the results list for "lofi beats" (19 rows, clickable titles). `nb_img_local_test.sh` PASS.
 - Next candidates: periodic refresh only for the active tab; thumbnails for search rows (yt_search has no thumb field - would need innertube thumbnail URL added to the op); click-through from a result to the watch hero (already works via chrome load, re-verify after hook).
+
+### L. Search-result thumbnails (2026-12-09)
+
+- `yt_search` gained a 5th TSV field: the thumbnail URL (last ytimg URL in the renderer's thumbnail array, empty when none). Fixture updated (largest-of-two picked; missing stays empty) and matches.
+- Manager emits `MEDIA|I|<thumb>|<title>` before each LINK; the ytsearch branch now calls `collect_page_media`, which sprites thumbs into IMG rows (projector pairs IMG+LINK, tile click opens the watch page).
+- Live proof: 19/19 sprite rows in scratch; NB window frame `/tmp/opencode/nbvid/nb_window_ytsearch_thumbs.png` shows real thumbnails in the flow grid (one webp thumb fell back to the grey placeholder). `nb_img_local_test.sh` PASS.
+- Next candidates: periodic SHOT refresh only for the active tab; click-through verification from a search tile to the watch hero.

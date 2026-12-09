@@ -9,7 +9,9 @@
  * temp file, then parses it. Temp files are removed on every exit path.
  *
  * Output: one line per compactVideoRenderer to stdout,
- *   videoId<TAB>title<TAB>channel<TAB>length   (length = "LIVE" if absent)
+ *   videoId<TAB>title<TAB>channel<TAB>length<TAB>thumburl
+ *   (length = "LIVE" if absent; thumburl = last ytimg URL in the
+ *   renderer's thumbnail array, empty when the block has none)
  * Default max 20, capped at 50 (max<1 -> default).
  * Exit 0 with rows; exit 1 with one line on stderr on failure/no results.
  * Nothing else is written to stdout.
@@ -255,12 +257,32 @@ static int print_results(const char *buf, size_t len, int max) {
         const char *nxt = strstr(m + 22, "\"compactVideoRenderer\"");
         const char *blk_end = nxt ? nxt : end;
 
-        Buf idb, tb, cb, lb;
-        buf_init(&idb); buf_init(&tb); buf_init(&cb); buf_init(&lb);
+        Buf idb, tb, cb, lb, thb;
+        buf_init(&idb); buf_init(&tb); buf_init(&cb); buf_init(&lb); buf_init(&thb);
 
         (void)field_string(m, blk_end, "videoId", &idb);
         (void)field_text(m, blk_end, "title", "text", &tb);
         (void)field_text(m, blk_end, "longBylineText", "text", &cb);
+        /* Thumbnail: last ytimg url in the thumbnail array (largest last).
+         * Scan scope ends at the title key that follows the array. */
+        {
+            const char *tv = find_key_value(m, blk_end, "thumbnail");
+            if (tv) {
+                const char *tk = find_key_value(tv, blk_end, "title");
+                const char *send = tk ? tk : blk_end;
+                const char *u = tv;
+                const char *uv;
+                while ((uv = find_key_value(u, send, "url")) != NULL) {
+                    Buf cand; buf_init(&cand);
+                    if (*uv == '"' && decode_string(uv, send, &cand) && strstr(cstr(&cand), "ytimg.com")) {
+                        buf_free(&thb); thb = cand;
+                    } else {
+                        buf_free(&cand);
+                    }
+                    u = uv + 1;
+                }
+            }
+        }
         const char *lv = find_key_value(m, blk_end, "lengthText");
         if (!lv) buf_puts(&lb, "LIVE");
         else {
@@ -268,8 +290,8 @@ static int print_results(const char *buf, size_t len, int max) {
             if (!cstr(&lb)[0]) (void)field_text(lv, blk_end, "simpleText", NULL, &lb);
         }
 
-        printf("%s\t%s\t%s\t%s\n", cstr(&idb), cstr(&tb), cstr(&cb), cstr(&lb));
-        buf_free(&idb); buf_free(&tb); buf_free(&cb); buf_free(&lb);
+        printf("%s\t%s\t%s\t%s\t%s\n", cstr(&idb), cstr(&tb), cstr(&cb), cstr(&lb), cstr(&thb));
+        buf_free(&idb); buf_free(&tb); buf_free(&cb); buf_free(&lb); buf_free(&thb);
         p = blk_end;
         n++;
     }

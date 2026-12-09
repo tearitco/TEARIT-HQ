@@ -4642,8 +4642,10 @@ static int publish_youtube_search(const char *query) {
                     char *t1 = strchr(line, '\t'); if (!t1) continue;
                     char *t2 = strchr(t1 + 1, '\t'); if (!t2) continue;
                     char *t3 = strchr(t2 + 1, '\t'); if (!t3) continue;
-                    *t1 = 0; *t2 = 0; *t3 = 0;
+                    char *t4 = strchr(t3 + 1, '\t');
+                    *t1 = 0; *t2 = 0; *t3 = 0; if (t4) *t4 = 0;
                     const char *vid = line, *title = t1 + 1, *chan = t2 + 1, *len = t3 + 1;
+                    const char *thumb = t4 ? t4 + 1 : "";
                     size_t vl = strlen(vid);
                     if (vl < 6 || vl > 20) continue;
                     int ok = 1;
@@ -4656,6 +4658,13 @@ static int publish_youtube_search(const char *query) {
                     snprintf(ttl, sizeof(ttl), "%s", title[0] ? title : vid); yt_sanitize_field(ttl);
                     snprintf(chn, sizeof(chn), "%s", chan); yt_sanitize_field(chn);
                     snprintf(ln, sizeof(ln), "%s", len); yt_sanitize_field(ln);
+                    /* Thumbnail first as a MEDIA row: collect_page_media sprites it
+                     * into an IMG row, and the projector pairs IMG+LINK so the
+                     * tile click opens the watch page. */
+                    if (strncmp(thumb, "https://", 8) == 0) {
+                        char thu[700]; snprintf(thu, sizeof(thu), "%s", thumb); yt_sanitize_field(thu);
+                        fprintf(out, "MEDIA|I|%s|%s\n", thu, ttl);
+                    }
                     fprintf(out, "LINK|https://www.youtube.com/watch?v=%s|%s\n", vid, ttl);
                     if (chn[0] || ln[0])
                         fprintf(out, "TEXT|%s%s%s\n", chn, (chn[0] && ln[0]) ? " \xC2\xB7 " : "", ln);
@@ -5373,6 +5382,7 @@ static void do_fetch(const char *url_in, int record_history) {
         char surl[PATH_BUF];
         snprintf(surl, sizeof(surl), "ytsearch:%s", url_in + 9);
         publish_youtube_search(url_in + 9);
+        collect_page_media(NULL, surl); /* sprite the result thumbnails (IMG rows) */
         if (record_history && g_current_url[0] && strcmp(g_current_url, surl) != 0)
             stack_push(g_back_path, g_current_url);
         snprintf(g_current_url, sizeof(g_current_url), "%s", surl);
