@@ -1,0 +1,31 @@
+# gamekeys.pdl (rpg-edit-hq, 2026-12-08, D235): ALL the game keys of the books played in this editor (rmmc) that the engine must forward to the game: the arrows, jump, mine, place, craft, the hotbar digits, page, reset (these 19 were only in the local runtime copy before D235: the shared seed template has no GAMEKEY rows) and the letter keys. The engine forwards a key ONLY when its code is a GAMEKEY row of the editor's pchq keybinds.pdl while a game-driven token is possessed, and a forwarded key is consumed (it is not also a camera key). That file is a git-ignored runtime copy, so board/open_board.sh appends every row below that is missing, by code, at each launch (idempotent). Enter and Esc are not listed: the engine gives them possess and release meanings. REMOVE when a book can bring its own keybinds.pdl (the stopgap named in the engine file). Case rmmc_keys_clash checks every rmmc GAMEKEY is listed here or in the editor file.
+# the original rows (2026-11-25 stopgap, see the engine file)
+GAMEKEY      | left   | 1000
+GAMEKEY      | right  | 1001
+GAMEKEY      | up     | 1002
+GAMEKEY      | down   | 1003
+GAMEKEY      | jump   | 32
+GAMEKEY      | mine   | 98
+GAMEKEY      | place  | 103
+GAMEKEY      | craft | 109   # m: craft (it was c, which is the engine camera key: c/v lower and raise the camera)
+GAMEKEY      | slot1  | 49
+GAMEKEY      | slot2  | 50
+GAMEKEY      | slot3  | 51
+GAMEKEY      | slot4  | 52
+GAMEKEY      | slot5  | 53
+GAMEKEY      | slot6  | 54
+GAMEKEY      | slot7  | 55
+GAMEKEY      | slot8  | 56
+GAMEKEY      | slot9  | 57
+GAMEKEY      | page  | 48
+GAMEKEY      | reset | 65360   # Home: back to the spawn point (press twice; X key number of Home, the renderer forwards a key without a house code as its raw number)
+# the letter keys added 2026-12-08 (D235)
+GAMEKEY      | panel | 107   # k: the CRAFT panel
+GAMEKEY      | refuel | 106   # j: put one fuel item into the car
+GAMEKEY      | lever | 104   # h: the lever gym, the next step
+GAMEKEY      | machinenext | 110   # n: choose the next simple machine
+GAMEKEY      | animal | 102   # f: hit the animal next to her, else call one
+GAMEKEY      | inventory | 101   # e: the INVENTORY popup
+GAMEKEY      | survival | 116   # t: survival on or off
+GAMEKEY      | eat | 114   # r: eat the first food in the bag
+GAMEKEY      | sleep | 113   # q: sleep in a bed at night
