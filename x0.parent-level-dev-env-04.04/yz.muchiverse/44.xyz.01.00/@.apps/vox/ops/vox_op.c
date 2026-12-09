@@ -25,6 +25,7 @@
  *   (data_dir may also hold terrain.heightmap: a second terrain source, see load_heightmap; limits DMAX 216 for the desk projection, HMAX 256 columns for the heightmap)
  *   status | cell <x y z> | inv <actor> | hunger <actor>  read only (hunger: rises hunger_per_turn on every TURN row for a spawned actor, cap hunger_max; at starve_at mine/place refuse 22)
  *   light <x y z>                        read only: light=<L> sky=<S> block=<B> at a cell (S = the `status` light at the current minute, B = the brightest placed light-source level minus Manhattan distance, L = max(S,B); walls do not stop light yet); refused 11 out of bounds
+ *   lights                                read only: one line `<x> <y> <z> <level>` per placed light source still in the fold, in changed-cell order (a mined source is air and is skipped); prints nothing when there is none; refused 2 if given an argument
  *   verify                               re-run every intent row into memory and compare bytes (exit 14 = hand-edited or not reproducible)
  *   replay <dst_ledger>                  re-run every intent row of <ledger> into a NEW file (identical bytes expected)
  * Rows: FACE|actor|dir  RESET|actor|spawn  SEAT|actor|who  GIVE|actor|item|n|why  MOVE|actor|x|y|z  DAMAGE|actor|tool|x|y|z|power|progress  MINE|actor|x|y|z|kind  DROP|actor|item|n
@@ -508,7 +509,7 @@ static int v_mine(W *w, FILE *L, const char *an, const char *tool, int x, int y,
     if (a->hunger >= Rs(w, "starve_at", 1)) { fprintf(stderr, "refused: starved (hunger %d)\n", a->hunger); return 22; }
     if (!inb(x, y, z)) { fprintf(stderr, "refused: out of bounds\n"); return 11; }
     if (!in_reach(a, x, y, z, reach)) { fprintf(stderr, "refused: out of reach\n"); return 12; }
-    Blk *b = blk(kind_at(w, x, y, z)); if (!b || !b->solid) { fprintf(stderr, "refused: nothing to mine\n"); return 13; }
+    Blk *b = blk(kind_at(w, x, y, z)); if (!b || (!b->solid && b->hard < 1)) {   /* D239: a non-solid block with hardness 0 (water, cloud) cannot be mined; a torch (hardness 1) can be picked up */  fprintf(stderr, "refused: nothing to mine\n"); return 13; }
     if (strcmp(tool, "hand")) { int *c = bag(a, tool, 0); if (!c || *c < 1) { fprintf(stderr, "refused: tool not in bag\n"); return 16; } }
     int power = tool_power(!strcmp(tool, b->tool) ? tool : "hand");
     if (power < b->minp) { fprintf(stderr, "refused: power %d below %d\n", power, b->minp); return 17; }
@@ -1160,6 +1161,12 @@ static int v_light(W *w, int x, int y, int z) {
         int d = abs(w->c[i].x - x) + abs(w->c[i].y - y) + abs(w->c[i].z - z), c = bl->light - d;
         if (c > b) b = c; }
     fprintf(OUT, "light=%d sky=%d block=%d\n", s > b ? s : b, s, b); return 0; }
+/* lights (read only): one line `<x> <y> <z> <level>` per placed block whose BLOCK row has light > 0 and that is still in the fold, in changed-cell (w->c) order; the same blk(w->c[i].kind) reading as light skips mined sources (air); writes nothing. */
+static int v_lights(W *w) {
+    for (int i = 0; i < w->nc; i++) { Blk *bl = blk(w->c[i].kind);
+        if (!bl || bl->light <= 0) continue;   /* only BLOCK rows with light > 0 are sources */
+        fprintf(OUT, "%d %d %d %d\n", w->c[i].x, w->c[i].y, w->c[i].z, bl->light); }
+    return 0; }
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--describe")) {
         puts("rule vox inputs data_dir(rules,blocks,terrain),ledger outputs GIVE MOVE DAMAGE MINE DROP PLACE TURN DAY SLEEP SPAWNPOINT HURT PICKUP TAKE rows numbers from RULE TOOL DAYLIGHT BLOCK rows refusal writes nothing");
@@ -1249,6 +1256,7 @@ int main(int argc, char **argv) {
         fputs("fire=", OUT); for (int i = 0; i < w.nf; i++) fprintf(OUT, "%s%d,%d,%d@%d", i ? ";" : "", f[i].x, f[i].y, f[i].z, f[i].start); if (!w.nf) fputc('-', OUT);
         fputs(" flow=", OUT); for (int i = 0; i < w.nfl; i++) fprintf(OUT, "%s%d,%d,%d@%d", i ? ";" : "", l[i].x, l[i].y, l[i].z, l[i].start); if (!w.nfl) fputc('-', OUT); fputc('\n', OUT); r = 0; }
     else if (!strcmp(v, "light")) { if (ac != 3) { fprintf(stderr, "usage: vox_op light <data_dir> <ledger> <x y z>\n"); r = 2; } else r = v_light(&w, atoi(av[0]), atoi(av[1]), atoi(av[2])); }
+    else if (!strcmp(v, "lights")) { if (ac != 0) { fprintf(stderr, "usage: vox_op lights <data_dir> <ledger>\n"); r = 2; } else r = v_lights(&w); }
     else if (!strcmp(v, "cell") && ac == 3) { fprintf(OUT, "%s\n", kind_at(&w, atoi(av[0]), atoi(av[1]), atoi(av[2]))); r = 0; }
     else if (!strcmp(v, "inv") && ac == 1) { Actor *a = actor(&w, av[0], 0);
         if (!a) { fprintf(stderr, "unknown actor\n"); r = 10; } else { for (int i = 0; i < a->ni; i++) if (a->cnt[i]) fprintf(OUT, "%s=%d\n", a->item[i], a->cnt[i]); r = 0; } }
