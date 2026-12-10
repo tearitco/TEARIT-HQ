@@ -60,6 +60,8 @@ RECIPE | bed | bed | 1 | wool | 3 | planks | 3 | craft_table
 # D239: first-night light by hand: 2 planks make 4 sticks; 1 coal plus 1 stick makes 4 torches.
 RECIPE | stick | stick | 4 | planks | 2 | - | 0 | -
 RECIPE | torch | torch | 4 | coal | 1 | stick | 1 | -
+# D242: the furnace is 8 stone at a crafting table (Minecraft: 8 cobblestone); smelting recipes live in smelting.gen.pdl (a projection of smelting.pdl by smelt_op gen), station furnace.
+RECIPE | furnace | furnace | 1 | stone | 8 | - | 0 | craft_table
 # guns (D158, owner 2026-11-27: "give one of their tools to be guns .22, auto/bazooka"): a held item that has a GUN row is FIRED by the use key (b) instead of swung. The ammo is a bag item taken by the SHOT row.
 # GUN | name | ammo item | effect (dmg ignite water) | dmg per round | range (cells) | rounds per pull (ammo used) | blast radius | dmg lost per cell of distance | max hardness it can chip | turns per shot | deposit kind (- none)
 GUN | pistol22 | bullets   | dmg    | 1 | 24 | 1 | 0 | 0 | 2 | 1 | -

@@ -68,7 +68,7 @@ typedef struct { Actor a[MAXA]; int na; int survival; Veh v[MAXV]; int nv; Cell 
 
 static FILE *OUT; /* stdout, or /dev/null while verify and replay re-run verbs */
 static Blk BL[MAXB]; static int nb; static Rule RU[MAXR]; static int nr; static Rule TL[MAXT]; static int nt;
-typedef struct { char k[NM], out[NM], i1[NM], i2[NM], st[NM]; int on, n1, n2; } Rcp; static Rcp RC[32]; static int nrc;   /* RECIPE rows of rules.pdl: name out outn in1 n1 in2 n2 station (- = none) */
+typedef struct { char k[NM], out[NM], i1[NM], i2[NM], st[NM]; int on, n1, n2; } Rcp; static Rcp RC[96]; static int nrc;   /* RECIPE rows of rules.pdl: name out outn in1 n1 in2 n2 station (- = none) */
 /* GUN | name | ammo item | effect (dmg, ignite, water) | dmg | range | rounds | blast | falloff | max hardness | turns | deposit kind (- none): the weapons of D158/D159, data only (rules.pdl).
  * BURN | kind | burn_turns | catch_pct | into: what a flammable block (blocks.pdl flammable column) does on fire (D159). */
 #define MAXG 24
@@ -190,7 +190,7 @@ static int load_data(const char *dir) {
     while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
         if (n >= 3 && !strcmp(f[0], "RULE") && nr < MAXR) { snprintf(RU[nr].k, NM, "%s", f[1]); RU[nr++].v = atoi(f[2]); }
         else if (n >= 3 && !strcmp(f[0], "TOOL") && nt < MAXT) { snprintf(TL[nt].k, NM, "%s", f[1]); TL[nt++].v = atoi(f[2]); }
-        else if (n >= 9 && !strcmp(f[0], "RECIPE") && nrc < 32) { Rcp *c = &RC[nrc++]; snprintf(c->k, NM, "%s", f[1]); snprintf(c->out, NM, "%s", f[2]); c->on = atoi(f[3]); snprintf(c->i1, NM, "%s", f[4]); c->n1 = atoi(f[5]); snprintf(c->i2, NM, "%s", f[6]); c->n2 = atoi(f[7]); snprintf(c->st, NM, "%s", f[8]); }
+        else if (n >= 9 && !strcmp(f[0], "RECIPE") && nrc < 96) { Rcp *c = &RC[nrc++]; snprintf(c->k, NM, "%s", f[1]); snprintf(c->out, NM, "%s", f[2]); c->on = atoi(f[3]); snprintf(c->i1, NM, "%s", f[4]); c->n1 = atoi(f[5]); snprintf(c->i2, NM, "%s", f[6]); c->n2 = atoi(f[7]); snprintf(c->st, NM, "%s", f[8]); }
         else if (n >= 12 && !strcmp(f[0], "GUN") && ngn < MAXG) { Gun *g = &GN[ngn++]; snprintf(g->name, NM, "%s", f[1]); snprintf(g->ammo, NM, "%s", f[2]); snprintf(g->eff, NM, "%s", f[3]); g->dmg = atoi(f[4]); g->range = atoi(f[5]); g->rounds = atoi(f[6]); g->blast = atoi(f[7]); g->fall = atoi(f[8]); g->maxh = atoi(f[9]); g->turns = atoi(f[10]); snprintf(g->dep, NM, "%s", f[11]); }
         else if (n >= 5 && !strcmp(f[0], "BURN") && nbn < MAXG) { Bn *b = &BN[nbn++]; snprintf(b->kind, NM, "%s", f[1]); b->turns = atoi(f[2]); b->catch_pct = atoi(f[3]); snprintf(b->into, NM, "%s", f[4]); }
         else if (n >= 3 && !strcmp(f[0], "MATERIAL") && nmt < 16) { snprintf(MT[nmt].id, NM, "%s", f[1]); MT[nmt++].dens = atoi(f[2]); }
@@ -205,6 +205,11 @@ static int load_data(const char *dir) {
         else if (n >= 5 && !strcmp(f[0], "DOOR") && ndr < 8) { Doord *d = &DR[ndr++]; snprintf(d->model, NM, "%s", f[1]); snprintf(d->id, NM, "%s", f[2]); d->side = f[3][0]; snprintf(d->key, NM, "%s", f[4]); }
         else if (n >= 3 && !strcmp(f[0], "DAYLIGHT") && ndl < MAXD) { snprintf(DL[ndl].k, NM, "%s", f[1]); DL[ndl++].v = atoi(f[2]); } }
     fclose(fp);
+    /* 2026-12-10 (D242): the SMELTING recipes are a PROJECTION of @.apps/rmmc/smelting.pdl (smelt_op gen), kept in their own file beside rules.pdl so nobody hand-edits them: read the RECIPE rows of <data>/smelting.gen.pdl when it exists (no file = nothing changes). */
+    snprintf(p, sizeof p, "%s/smelting.gen.pdl", dir);
+    if ((fp = fopen(p, "r"))) { while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
+            if (n >= 9 && !strcmp(f[0], "RECIPE") && nrc < 96) { Rcp *c = &RC[nrc++]; snprintf(c->k, NM, "%s", f[1]); snprintf(c->out, NM, "%s", f[2]); c->on = atoi(f[3]); snprintf(c->i1, NM, "%s", f[4]); c->n1 = atoi(f[5]); snprintf(c->i2, NM, "%s", f[6]); c->n2 = atoi(f[7]); snprintf(c->st, NM, "%s", f[8]); } }
+        fclose(fp); }
     snprintf(p, sizeof p, "%s/blocks.pdl", dir);
     if (!(fp = fopen(p, "r"))) return -1;
     while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);

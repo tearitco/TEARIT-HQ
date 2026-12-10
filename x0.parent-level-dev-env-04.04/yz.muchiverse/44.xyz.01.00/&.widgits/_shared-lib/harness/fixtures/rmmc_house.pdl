@@ -31,6 +31,7 @@ COPY | @.apps/rmmc/verbs.pdl | h/@.apps/rmmc/verbs.pdl
 COPY | @.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | h/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl
 COPY | @.apps/rmmc/vox/rules.pdl | h/@.apps/rmmc/vox/rules.pdl
 COPY | @.apps/rmmc/vox/blocks.pdl | h/@.apps/rmmc/vox/blocks.pdl
+COPY | @.apps/rmmc/vox/smelting.gen.pdl | h/@.apps/rmmc/vox/smelting.gen.pdl
 COPY | @.apps/rmmc/vox/terrain.pdl | h/@.apps/rmmc/vox/terrain.pdl
 COPY | @.apps/rmmc/vox/terrain.heightmap | h/@.apps/rmmc/vox/terrain.heightmap
 COPYDIR | @.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed
