@@ -372,6 +372,48 @@ static int match_compound(const NbNode *n, const char *cmp) {
             char inner[256]; size_t il = (size_t)(p - is); if (il>255) il=255; memcpy(inner,is,il); inner[il]=0;
             if (*p == ')') p++;
             if (match_any_selector((NbNode*)n, inner)) return 0;
+        } else if (strncmp(p, "has(", 4) == 0) {
+            /* :has relative selector anchored at n (2026-12-10): '>' =
+               children, '+'/'~' = following siblings, bare = descendants.
+               :scope inside refers to g_sel_scope (matches/closest/query
+               receiver), untouched here. WPT Element-closest :has(> :scope). */
+            p += 4;
+            const char *is = p; int depth = 1;
+            while (*p && depth > 0) { if (*p=='(') depth++; else if (*p==')') depth--; if (depth>0) p++; }
+            char inner[512]; size_t il = (size_t)(p - is); if (il > 511) il = 511; memcpy(inner, is, il); inner[il] = 0;
+            if (*p == ')') p++;
+            const char *q = inner;
+            while (*q == ' ' || *q == '\t') q++;
+            int ok = 0;
+            if (*q == '>') {
+                q++;
+                for (NbNode *c = n->first_child; c && !ok; c = c->next_sibling)
+                    if (c->tag && match_any_selector(c, q)) ok = 1;
+            } else if (*q == '+') {
+                q++;
+                NbNode *nx = NULL; int seen = 0;
+                for (NbNode *s = n->parent ? n->parent->first_child : NULL; s; s = s->next_sibling) {
+                    if (seen) { if (s->tag) { nx = s; break; } }
+                    if (s == n) seen = 1;
+                }
+                if (nx && match_any_selector(nx, q)) ok = 1;
+            } else if (*q == '~') {
+                q++;
+                int seen = 0;
+                for (NbNode *s = n->parent ? n->parent->first_child : NULL; s && !ok; s = s->next_sibling) {
+                    if (s == n) { seen = 1; continue; }
+                    if (seen && s->tag && match_any_selector(s, q)) ok = 1;
+                }
+            } else {
+                NbNode *stack[256]; int sp = 0;
+                for (NbNode *c = n->first_child; c && sp < 256; c = c->next_sibling) stack[sp++] = c;
+                while (sp > 0 && !ok) {
+                    NbNode *c = stack[--sp];
+                    if (c->tag && match_any_selector(c, inner)) ok = 1;
+                    for (NbNode *g = c->first_child; g && sp < 256; g = g->next_sibling) stack[sp++] = g;
+                }
+            }
+            if (!ok) return 0;
         } else if (strncmp(p, "first-child", 11) == 0 && (p[11]==0||p[11]==':'||p[11]==' '||p[11]==']'||p[11]==',')) {
             p += 11;
             NbNode *par=n->parent; int ok=0; if(par){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s->tag[0]&&s->tag[0]!='#'){ ok=(s==n); break; } } }
