@@ -1,0 +1,102 @@
+# NIGHT 76 — The Pit Stop: Teropoly, the Ready Car, and the Time-Fu Refit Not Fitted Yet
+# ====================================================================
+# Title: "NIGHT 76 — The Pit Stop: Teropoly, the Ready Car, and the Time-Fu Refit Not Fitted Yet"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Topic: A pit-stop explanation of Teropoly and its proposed mutation into FFU, Footrace Fu or Time Fu. Teropoly is tested, with auctions and the trading engine done 2026-11-08. FFU is read in ffu_rules.txt and is not built yet.
+# Labels used below: RAN = tested and seen. READ = read in a document. OPEN = not built.
+# Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 68 to 74.
+
+**THE NARRATOR:** Welcome to the pit stop. The car is on the lift and the pit crew has clipboards out. We are not racing today. We are inspecting Teropoly, saying what already runs, and reading a proposed refit called FFU. Racing words are only explanations here. The labels underneath them carry the facts.
+
+**MAXINE:** Crew chief first, please. What car is actually on the lift? Not the poster, not the dream. What is Teropoly now, before we talk about any refit?
+
+**TOMO:** RAN: Teropoly is a classic Monopoly-rules property game, with the full classic rules through buildings and mortgages. Players move round the board, buy properties, collect rent, build, mortgage when cash is tight, and try to outlast the others.
+
+**RAHWEH:** Full rules, including corners? Auctions when a property is refused, and trading when players start swapping promises in the pit lane? Those are where a neat-looking car can still fall apart.
+
+**TOMO:** RAN: auctions done 2026-11-08, and the trading engine done 2026-11-08. Those belong to tested Teropoly; no extra dates are needed. In metaphor, the tyres already grip the corners.
+
+**MAXINE:** And the unusual passenger seat? I recall our garage allows a player many games would not expect to carry at all.
+
+**TOMO:** RAN: pets can play seats. A seat is not reserved only for a human player. That is the stated fact; I will not invent a mechanism beyond it.
+
+**RAHWEH:** My worry is control. If ownership, money, houses, and turn order live in different notebooks, the car has five opinions and no driver. Where is the one dashboard we all trust?
+
+**TOMO:** RAN: the ledger is the only authority of the game state. Displays may show the state, but they do not overrule the ledger. RAN: replay reproduces a game exactly, so the same recorded game gives the same laps back, without the story changing.
+
+**MAXINE:** And how do we stop a rule becoming folklore, remembered kindly by whoever happens to be holding the spanner that day?
+
+**TOMO:** RAN: every rule is a small program a test can judge. A rule has a result a test can check, rather than relying on memory. Think of a sensor light: it stops the crew guessing.
+
+**THE NARRATOR:** Green flag for Teropoly itself, then. RAN: full classic rules through buildings and mortgages, auctions and trading engine done 2026-11-08, pets can play seats, every rule a small program a test can judge, the ledger the only authority, and replay exact. That car has passed inspection.
+
+**MAXINE:** Now the refit sheet. FFU, slowly, please. Pit crews mishear names over engine noise and order entirely the wrong part.
+
+**TOMO:** READ: FFU is Footrace Fu, also called Time Fu, with rules in ffu_rules.txt. Ninjas race from Start to Finish on a track or a chutes-and-ladders board. It would mutate, not erase, Teropoly.
+
+**RAHWEH:** Yellow flag before excitement, please. Is any FFU part actually fitted to the car?
+
+**TOMO:** OPEN: FFU is not built. Plainly: nothing of FFU is built yet. We have read the proposal. We do not have a tested FFU race inside Teropoly. The catalogue picture is not a fitted part.
+
+**MAXINE:** Biggest destination change first. Teropoly classically ends when money squeezes the others out. FFU seems to add another finish line. How do two finishes sit on one car?
+
+**TOMO:** READ: FFU adds a race win condition beside the money win condition. First to get a ninja to the Finish wins the race. Beside means beside. The money finish remains the classic route, and the race finish is the proposed new route.
+
+**RAHWEH:** A race with no limit would be chaos in matching socks. What stops a player moving, attacking, casting magic, and healing all in the same breath?
+
+**TOMO:** READ: each player gets 1-3 action tokens per turn. An action may be a move, a cast, an attack, a block, or, in the Buffet variant, a heal. Tokens are the fuel gauge. Spend one, act once. Empty tank, ninja waits.
+
+**MAXINE:** Fuel only as metaphor there, noted. The fact is tokens per turn. Now who are the drivers in this proposed race, and why do some break sooner than others?
+
+**TOMO:** READ: FFU has ninja classes with HP, where HP is health. A class gives a ninja its strengths, special ability, and starting health. Battles and magic can wear HP down, and a ninja at no health is out under the rules as read.
+
+**RAHWEH:** Magic is still on my clipboard, underlined twice. Time Skip, Warp Ally, Banish Foe, Chrono Shield. Those names sound like a car that can teleport. What do the rules actually say they do?
+
+**TOMO:** READ: Time Skip moves a ninja forward, Warp Ally teleports a friendly ninja, Banish Foe sends an enemy away, and Chrono Shield gives protection. READ: abilities with cooldowns must wait before reuse. None of this is a free lap.
+
+**MAXINE:** Slow down at that corner, pace car style. Colourful names are not fitted parts. Say the build status plainly, without garnish.
+
+**RAHWEH:** OPEN: the time magic is not built. I can read Time Skip, Warp Ally, Banish Foe, and Chrono Shield in ffu_rules.txt. OPEN: FFU is not built yet, and no tested ninja has used that magic in Teropoly.
+
+**THE NARRATOR:** Next corner: the Buffet, the variant most like Teropoly and therefore easiest to misunderstand.
+
+**MAXINE:** Buffet facts from the document, slowly. How big is the loop, what buys the properties, and what does Food do? Food sounds like lunch, but here it sounds like money with toppings.
+
+**TOMO:** READ: the Time-Fu Buffet variant is a loop of 24 food-themed property spaces bought with Time Coins. Food is the rent and healing currency. Dumpling Dojo and Ramen Rift are named Buffet properties, and the board has chutes and ladders.
+
+**RAHWEH:** Dumpling Dojo for training, Ramen Rift for sliding backwards into trouble. Lovely names. But are Time Coins, Food rent, and those chutes and ladders in Teropoly today?
+
+**TOMO:** OPEN: the Buffet is not built. OPEN: Time Coins, Food as rent and healing, the 24-space loop, Dumpling Dojo, Ramen Rift, and the FFU chutes and ladders are not in the tested game yet. READ is the proposal. OPEN is the garage truth.
+
+**MAXINE:** Now engineering. If we ever fit this refit, how do we avoid turning a good car into a pile of special cases, each taped on by a different enthusiast?
+
+**TOMO:** Proposed build, not a result: each FFU rule is a new op and an event page. The op performs the action. The event page records it under the ledger’s authority. A token spend, a race finish, a Buffet rent payment: each would need that discipline when built.
+
+**RAHWEH:** Numbers are where race cars live or die. Action tokens, HP, cooldowns, prices, rent. If those numbers hide inside code like loose bolts, every tune-up becomes archaeology.
+
+**TOMO:** Proposed build: numbers in rule rows, never hard-coded into the game core. The 1-3 token count, HP values, cooldown lengths, Time Coin prices, and Food amounts would be readable rows. The core stays general. The tuning stays visible.
+
+**MAXINE:** And beside each row, what tells us the rule and its numbers work together, rather than merely looking tidy on a clipboard?
+
+**TOMO:** Proposed build: a test case beside each FFU rule. Run it, judge it, label only what was seen. Until then, OPEN: FFU is not built. After a seen pass, a piece could move towards RAN. Before that, the yellow flags stay up.
+
+**THE NARRATOR:** Notice the order. Read the rule, write the op, add the event page, put numbers in rule rows, place a test case beside the rule, then run it. Only then change a label.
+
+**RAHWEH:** Teropoly already has laps it can repeat exactly, because replay reproduces a game exactly. It does not yet have FFU laps to the Finish. Same garage, different shelves: one shelf RAN, one shelf READ, and one clearly marked OPEN.
+
+**THE NARRATOR:** One last look at the tyres: Teropoly’s grip is tested rules, one ledger, and exact replay. FFU’s proposed grip would be its own ops, event pages, rule rows, and test cases, which do not yet exist.
+
+**MAXINE:** And the checkered finish today waves over our inspection, not over a built FFU. If anyone leaves believing FFU has won a race, they have mistaken the flag for the race.
+
+**RAHWEH:** Then finish with the pit-stop checklist. Five first jobs for a new agent, in order, while the car is stationary.
+
+**THE NARRATOR:** Pit-stop checklist, item one: read this script and ffu_rules.txt, mark claims RAN, READ, or OPEN, and repeat that FFU is OPEN and not built yet. Follow the pace car slowly before trying to overtake anything.
+
+**MAXINE:** Pit-stop checklist, item two: inspect or run the existing Teropoly replay lap, and confirm the ledger as the only authority and replay reproducing a game exactly. Add no new dates or test numbers. If you did not see a result, do not call it RAN.
+
+**TOMO:** Pit-stop checklist, item three: choose one small FFU rule only, such as the 1-3 action-token limit, and design its new op and event page. Put its numbers in rule rows, never hard-coded into the game core.
+
+**RAHWEH:** Pit-stop checklist, item four: put a test case beside that rule, run it, and record only the result actually seen. A failure stays a failure. No run stays OPEN. That discipline is how a part earns its place.
+
+**THE NARRATOR:** Pit-stop checklist, item five: report RAN, READ, and OPEN honestly to the crew chief, then repeat the process rule by rule. Only a built FFU rule with a seen test pass moves towards its own checkered finish.
