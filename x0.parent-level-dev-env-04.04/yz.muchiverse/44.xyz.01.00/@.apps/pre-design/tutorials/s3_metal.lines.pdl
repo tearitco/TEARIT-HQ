@@ -1,0 +1,10 @@
+# s3_metal.lines.pdl - the words of the metal film. LINE | step | english | japanese. English voice, Japanese subtitles (a person must read the Japanese). Written 2026-12-10, one LINE per STEP of the lesson of the same name.
+LINE | 1 | Walk with the arrow keys to the grey mountains. Iron has peach-brown dots, copper orange dots, tin white dots, and coal black dots. | 矢印キーで灰色の山へ行きます。鉄は桃色の点、銅はオレンジ色の点、スズは白い点、石炭は黒い点です。
+LINE | 2 | Face iron ore and press B with the pickaxe. Two swings break it, and a bare hand is refused: power too low. | 鉄鉱石に向かって、つるはしでBキーを押します。二回で壊れ、素手では力が足りずに断られます。
+LINE | 3 | Face grey stone and press B with the pickaxe until you have eight stone for the furnace. | 灰色の石に向かってつるはしでBキーを押し、かまど用に石を八個集めます。
+LINE | 4 | If no table is placed within two cells, press K and make one from four planks. Place it with Shift+E, its hotbar number, and G. | 二マス以内に作業台がなければ、Kキーを押して板四枚で作ります。Shift+Eとホットバーの番号、Gキーで置きます。
+LINE | 5 | Stand within two cells of the table and press K. Choose the furnace button: eight stone at a table makes one furnace. | 作業台の二マス以内に立ち、Kキーを押し、かまどボタンを選びます。石八個でかまどが一つできます。
+LINE | 6 | Press Shift+E, hold the furnace in a hotbar slot, press its number, face open ground, and press G. | Shift+Eを押し、かまどをホットバーに入れて番号を押し、開けた地面に向かってGキーを押します。
+LINE | 7 | Within two cells of the furnace, press K and choose to smelt iron with coal. One iron ore and one coal make one iron ingot. | かまどの二マス以内でKキーを押し、石炭で鉄を溶かすものを選びます。鉄鉱石一つと石炭一つで鉄インゴットが一つできます。
+LINE | 8 | A wood fire is too cool for iron and copper, so the list has no wood recipe for them. Tin melts low, so two tin ore and one log make one tin ingot with wood. | 木の火は鉄と銅には低すぎるので、一覧に木を使うレシピはありません。スズは低い温度で溶けるので、スズ鉱石二つと丸太一つでスズインゴットが一つできます。
+LINE | 9 | Smelting is reduction: carbon takes oxygen from ore, leaving metal and carbon dioxide. Later, fourteen copper ingots and one tin ingot make fifteen bronze ingots. | 製錬は還元で、炭素が鉱石から酸素を奪って金属と二酸化炭素を作ります。後で、銅インゴット14個とスズインゴット1個でブロンズインゴット15個ができます。
