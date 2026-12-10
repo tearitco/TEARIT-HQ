@@ -10,3 +10,6 @@ window { font-family: DejaVu Serif; font-size: 11px; }
 .ft-narrow { width: 108px; }
 .dd-row { border: 1px solid #444444; background-color: #1a1a1a; width: 200px; }
 .hqwin-minimized { color: #666666; border: 1px dashed #555555; }
+/* secondary bar (File, Options, Settings, Help): amber, so it reads as a different level from the green top bar (owner 2026-12-10) */
+.tab-bar.sub { background-color: #2e2410; border: 1px solid #6a5424; }
+.tab.sub { background-color: #2e2410; color: #ffe2a8; border: 1px solid #8a6a2c; }

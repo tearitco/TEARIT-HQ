@@ -1,14 +1,24 @@
-<!-- psr.xhtpm - PSR (Phone Street Raider), the +phone app's main interface (2026-12-10). Everything on screen comes from <instance>/.hq_manager/ui.txt, projected by psr_phone_op. Economy NOT wired: the numbers are placeholders, labelled on the screen. -->
+<!-- psr.xhtpm - PSR (Phone Street Raider), the +phone app's main interface (2026-12-10). HYBRID: two fixed <tabbar> strips at the top (the renderer lays a tabbar's <tab> children out across the window, wrapping if needed; the same mechanism as the phone's own top bar and rpg-edit), then ONE scrolling body for the page text and buttons. Everything on screen comes from <instance>/.hq_manager/ui.txt, projected by psr_phone_op. Economy NOT wired: the numbers are placeholders, labelled on the screen. -->
 <window label="${window_title}" class="psr database-window phone-portrait managed">
   <module id="projector" src="&.hq-apps/plus-phone/apps/psr/ops/+x/psr_phone_op.+x"/>
   <page name="main">
     ${PHONE_BARS}
     ${APP_CHROME}
+    <tabbar id="psrtabs" class="tab-bar">
+      <tab id="tab0" class="tab" label="${t_0_label}" onclick="'${PKG}/../ops/+x/psr_phone_op.+x' '${t_0_verb}' '${t_0_arg}' '${ARG3}'"/>
+      <tab id="tab1" class="tab" label="${t_1_label}" onclick="'${PKG}/../ops/+x/psr_phone_op.+x' '${t_1_verb}' '${t_1_arg}' '${ARG3}'"/>
+      <tab id="tab2" class="tab" label="${t_2_label}" onclick="'${PKG}/../ops/+x/psr_phone_op.+x' '${t_2_verb}' '${t_2_arg}' '${ARG3}'"/>
+      <tab id="tab3" class="tab" label="${t_3_label}" onclick="'${PKG}/../ops/+x/psr_phone_op.+x' '${t_3_verb}' '${t_3_arg}' '${ARG3}'"/>
+      <tab id="tab4" class="tab" label="${t_4_label}" onclick="'${PKG}/../ops/+x/psr_phone_op.+x' '${t_4_verb}' '${t_4_arg}' '${ARG3}'"/>
+    </tabbar>
+    <tabbar id="psropts" class="tab-bar sub">
+      <tab id="opt0" class="tab sub" label="File" onclick="'${PKG}/../ops/+x/psr_phone_op.+x' 'ui_stub' 'File' '${ARG3}'"/>
+      <tab id="opt1" class="tab sub" label="Options" onclick="'${PKG}/../ops/+x/psr_phone_op.+x' 'ui_stub' 'Game Options' '${ARG3}'"/>
+      <tab id="opt2" class="tab sub" label="Settings" onclick="'${PKG}/../ops/+x/psr_phone_op.+x' 'ui_stub' 'Settings' '${ARG3}'"/>
+      <tab id="opt3" class="tab sub" label="Help" onclick="'${PKG}/../ops/+x/psr_phone_op.+x' 'ui_stub' 'Help' '${ARG3}'"/>
+    </tabbar>
     <text label="${page_title}" class="hp-line"/>
     <scrolllist class="from-top">
-      <repeat count="${n_t}" bind="t">
-        <item id="t${t.#}" class="btn" label="${t.label}" action="'${PKG}/../ops/+x/psr_phone_op.+x' '${t.verb}' '${t.arg}' '${ARG3}'"/>
-      </repeat>
       <repeat count="${n_i}" bind="i">
         <text label="${i.text}" class="verse"/>
       </repeat>
