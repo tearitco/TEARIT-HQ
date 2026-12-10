@@ -5930,6 +5930,33 @@ static int kh_sbar_under_dropdown(int i) {
     return 0;
 }
 
+/* 2026-12-10 (plus phone, owner: "no pop up or anything showing app name"): hovering a swatch tile with a name shows that name
+ * in a small box under the tile. The tile is found from the pointer motion (no button held), and only a CHANGE of tile redraws,
+ * so a still pointer costs nothing. Generic: any <item class="swatch"> with a label, no app names here. */
+static Elem *g_tip_elem = NULL;
+static void kh_tip_update(int mx, int my) {
+    Elem *hit = NULL; int i;
+    for (i = 0; i < g_n_nav; i++) {
+        Elem *e = g_nav[i];
+        if (!e || e->w <= 0 || e->h <= 0 || !e->label[0] || !elem_has_class(e, "swatch")) continue;
+        if (mx >= e->x && mx < e->x + e->w && my >= e->y && my < e->y + e->h) { hit = e; break; }
+    }
+    if (hit != g_tip_elem) { g_tip_elem = hit; if (!g_quit) redraw(); }
+}
+static void kh_draw_swatch_tip(void) {
+    XGlyphInfo gi; int tw, th = 22, x, y; XftColor tcol;
+    if (!g_tip_elem || !g_tip_elem->label[0] || !font_ui) return;
+    XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)g_tip_elem->label, (int)strlen(g_tip_elem->label), &gi);
+    tw = gi.xOff + 12; if (tw > g_win_w - 8) tw = g_win_w - 8;
+    x = g_tip_elem->x; if (x + tw > g_win_w - 4) x = g_win_w - 4 - tw; if (x < 4) x = 4;
+    y = g_tip_elem->y + g_tip_elem->h + 2; if (y + th > g_win_h - 4) y = g_tip_elem->y - th - 2; if (y < 4) y = 4;
+    XSetForeground(dpy, gc, alloc_pixel("#202020")); XFillRectangle(dpy, buf, gc, x, y, tw, th);
+    XSetForeground(dpy, gc, alloc_pixel("#c0c0c0")); XDrawRectangle(dpy, buf, gc, x, y, tw - 1, th - 1);
+    tcol = xft_color("#ffffff");
+    XftDrawStringUtf8(xftdraw_buf, &tcol, font_ui, x + 6, y + 15, (const FcChar8 *)g_tip_elem->label, (int)strlen(g_tip_elem->label));
+    XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &tcol);
+}
+
 static void kh_draw_pointer_marker(void) {
     if (!g_show_pointer) return;
     XSetLineAttributes(dpy, gc, 1, LineSolid, CapButt, JoinMiter);
@@ -5975,6 +6002,31 @@ static int generic_sbar_wheel(int mx, int my, int dir) {
         }
     }
     return 0;
+}
+
+/* 2026-12-10 (plus phone, owner: "page down may not be setup, but u can set it up"): Page_Up / Page_Down for a registered
+ * generic scroll region (a swatch grid, a list). The region that holds the focused element moves by one page (its visible
+ * rows minus one); with focus outside every region, the first region moves. Returns 0 when no region can scroll, so the
+ * sidebar and scroll-list branches of handle_key() keep their behaviour. */
+static int generic_sbar_page(int dir) {
+    GenericScrollBar *pick = NULL;
+    Elem *f = (g_focus_nav >= 1 && g_focus_nav <= g_n_nav) ? g_nav[g_focus_nav - 1] : NULL;
+    int i, step, v;
+    for (i = 0; i < g_n_generic_sbars && !pick; i++) {
+        GenericScrollBar *b = &g_generic_sbars[i];
+        if (!b->scroll || b->max_scroll < 1) continue;
+        if (f && f->x >= b->vx && f->x < b->vx + b->vw && f->y >= b->vy && f->y < b->vy + b->vh) pick = b;
+    }
+    for (i = 0; i < g_n_generic_sbars && !pick; i++)
+        if (g_generic_sbars[i].scroll && g_generic_sbars[i].max_scroll >= 1) pick = &g_generic_sbars[i];
+    if (!pick) return 0;
+    step = pick->visible - 1;
+    if (step < 1) step = 1;
+    v = *pick->scroll + dir * step;
+    if (v < 0) v = 0;
+    if (v > pick->max_scroll) v = pick->max_scroll;
+    *pick->scroll = v;
+    return 1;
 }
 
 /* REAL, NEW 2026-09-01 (live report: "still missing x and !" - real
@@ -13215,6 +13267,7 @@ static void redraw_body(void) {
         }
         draw_generic_scrollbars();
         kh_draw_pointer_marker();
+        kh_draw_swatch_tip();
         if (window_is_dock()) dock_draw_separators(page);
         /* Drop-hover UX: fill already used drop color for the file
          * area; paint a dashed frame + name on TOP of the list so it
@@ -14187,6 +14240,7 @@ static void handle_key(KeySym ks, char ch) {
             g_default_sidebar_scroll += dir;
         else if (g_focus_nav >= g_default_scrolllist_nav_lo && g_focus_nav <= g_default_scrolllist_nav_hi)
             g_default_scrolllist_scroll += dir;
+        else generic_sbar_page(dir);      /* 2026-12-10: a swatch grid or other registered region (see generic_sbar_page) */
         return;
     }
     /* INLINE SPANS step 12: '.' arms link entry for the next digit
@@ -16637,6 +16691,7 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         if (!g_quit) { assign_nav_and_layout(); redraw(); }
         return;
     }
+    if (ev->type == MotionNotify && !(ev->xmotion.state & Button1Mask)) kh_tip_update(ev->xmotion.x, ev->xmotion.y);      /* 2026-12-10: the swatch name popup follows the pointer */
     if (ev->type == MotionNotify && g_show_pointer && !(ev->xmotion.state & Button1Mask)) {      /* pointer marker: follow the pointer over a canvas, one redraw per >= 2 px */
         XEvent mp; while (XCheckTypedWindowEvent(dpy, ev->xmotion.window, MotionNotify, &mp)) *ev = mp;
         int nx = ev->xmotion.x, ny = ev->xmotion.y, over = kh_canvas_hit(nx, ny);
