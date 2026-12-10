@@ -8,6 +8,7 @@
  *   bots_op do    <dir> buy bullets <n>              buy bullets; prints "bought bullets <n> cost <c>"
  *   bots_op do    <dir> end_turn                     pay the blood tax ceil(units/tax_units_per_credit) and pass, or go bankrupt; prints "tax paid=<t> bank=<b> next=<p>" or "bankrupt winner=<other>"
  *   bots_op check <dir>                              replay the whole ledger; prints "ok rows=<n>"
+ *   bots_op legal <dir>                              read-only: print "PLAYER <p>" then one ACT line per action `do` would accept, end_turn last; exit 4 if a winner exists
  * Ledger rows: SETUP|<back>|<front> (or SETUP|empty), PLACE|p|L|x|y, MOVE|p|x|y|nx|ny, ATTACK|p|x|y|tx|ty, BUY|p|bullets|n, END|p.
  * Exit 0 ok | 1 check failed (a ledger row is illegal when replayed) | 2 usage or bad data | 3 illegal move or target | 4 game over | 5 no actions left | 6 not enough credits or bullets | 7 out of range. Errors are one short line on stderr.
  * Compile-time mutation: defining BOTS_MUT_NO_TAX skips the tax payment in end_turn; it is used only as a negative control.
@@ -84,6 +85,7 @@ typedef struct {
 } State;
 
 typedef struct {
+    long damage;
     long hp_left;
     int killed;
     int queen_killed;
@@ -328,6 +330,82 @@ static int load_rules(const char *path, Rules *rules) {
     return 0;
 }
 
+/* Legality predicates shared by apply_row (the `do`/replay path) and cmd_legal,
+ * so `legal` lists exactly the actions `do` would accept. Each returns 0 when
+ * the action is currently legal for player p, else the exit code `do` gives. */
+
+static int check_move(const State *st, const Rules *rules, long p, long x, long y, long nx, long ny) {
+    long dx, dy;
+    if (st->winner != 0) return 4;
+    if (p != 1 && p != 2) return 3;
+    if ((int)p != st->player) return 3;
+    if (st->actions <= 0) return 5;
+    if (!on_board(x, y) || !on_board(nx, ny)) return 3;
+    if (st->board[y][x].owner != (int)p) return 3;
+    if (st->board[ny][nx].owner != 0) return 3;
+    dx = labs(nx - x);
+    dy = labs(ny - y);
+    if (!((dy == 0 && dx == rules->move_steps) || (dx == 0 && dy == rules->move_steps))) return 3;
+    return 0;
+}
+
+static int check_attack(const State *st, const Rules *rules, long p, long x, long y, long tx, long ty,
+                        long *damage_out, int *spend_out) {
+    long d, damage;
+    int idx, spend = 0;
+    if (damage_out) *damage_out = 0;
+    if (spend_out) *spend_out = 0;
+    if (st->winner != 0) return 4;
+    if (p != 1 && p != 2) return 3;
+    if ((int)p != st->player) return 3;
+    if (st->actions <= 0) return 5;
+    if (!on_board(x, y) || !on_board(tx, ty)) return 3;
+    if (st->board[y][x].owner != (int)p) return 3;
+    if (st->board[ty][tx].owner == 0 || st->board[ty][tx].owner == (int)p) return 3;
+    idx = find_piece(rules, st->board[y][x].letter);
+    if (idx < 0) return 3;
+    d = labs(tx - x) + labs(ty - y);
+    if (d > rules->pieces[idx].range) return 7;
+    if (rules->pieces[idx].uses_bullet) {
+        if (st->bullets[p] >= 1) {
+            damage = rules->pieces[idx].damage;
+            spend = 1;
+        } else if (d == 1) {
+            damage = 1;
+        } else {
+            return 6;
+        }
+    } else {
+        damage = rules->pieces[idx].damage;
+    }
+    if (damage_out) *damage_out = damage;
+    if (spend_out) *spend_out = spend;
+    return 0;
+}
+
+static int check_buy(const State *st, const Rules *rules, long p, const char *item, long n, long *cost_out) {
+    long cost;
+    if (cost_out) *cost_out = 0;
+    if (st->winner != 0) return 4;
+    if (p != 1 && p != 2) return 3;
+    if ((int)p != st->player) return 3;
+    if (st->actions <= 0) return 5;
+    if (strcmp(item, "bullets")) return 2;
+    if (n < 1) return 2;
+    if (rules->bullet_price > 0 && n > LONG_MAX / rules->bullet_price) return 6;
+    cost = n * rules->bullet_price;
+    if (st->bank[p] < cost) return 6;
+    if (cost_out) *cost_out = cost;
+    return 0;
+}
+
+static int check_end_turn(const State *st, long p) {
+    if (st->winner != 0) return 4;
+    if (p != 1 && p != 2) return 3;
+    if ((int)p != st->player) return 3;
+    return 0;
+}
+
 static int apply_row(State *st, const Rules *rules, const char *text, ApplyInfo *info) {
     char buf[LINE_BUF];
     char *f[MAX_FIELDS];
@@ -390,19 +468,13 @@ static int apply_row(State *st, const Rules *rules, const char *text, ApplyInfo 
         return 0;
     }
     if (!strcmp(f[0], "MOVE")) {
-        long p, x, y, nx, ny, dx, dy;
+        long p, x, y, nx, ny;
+        int rc;
         if (nf != 6) return 1;
         if (op_long(f[1], &p) || op_long(f[2], &x) || op_long(f[3], &y) ||
             op_long(f[4], &nx) || op_long(f[5], &ny)) return 1;
-        if (p != 1 && p != 2) return 3;
-        if ((int)p != st->player) return 3;
-        if (st->actions <= 0) return 5;
-        if (!on_board(x, y) || !on_board(nx, ny)) return 3;
-        if (st->board[y][x].owner != (int)p) return 3;
-        if (st->board[ny][nx].owner != 0) return 3;
-        dx = labs(nx - x);
-        dy = labs(ny - y);
-        if (!((dy == 0 && dx == rules->move_steps) || (dx == 0 && dy == rules->move_steps))) return 3;
+        rc = check_move(st, rules, p, x, y, nx, ny);
+        if (rc) return rc;
         st->board[ny][nx] = st->board[y][x];
         st->board[y][x].letter = 0;
         st->board[y][x].owner = 0;
@@ -412,35 +484,16 @@ static int apply_row(State *st, const Rules *rules, const char *text, ApplyInfo 
         return 0;
     }
     if (!strcmp(f[0], "ATTACK")) {
-        long p, x, y, tx, ty, d, damage;
-        int idx, spend = 0;
+        long p, x, y, tx, ty, damage;
+        int spend = 0, rc;
         Cell *target;
         char killed_letter;
         if (nf != 6) return 1;
         if (op_long(f[1], &p) || op_long(f[2], &x) || op_long(f[3], &y) ||
             op_long(f[4], &tx) || op_long(f[5], &ty)) return 1;
-        if (p != 1 && p != 2) return 3;
-        if ((int)p != st->player) return 3;
-        if (st->actions <= 0) return 5;
-        if (!on_board(x, y) || !on_board(tx, ty)) return 3;
-        if (st->board[y][x].owner != (int)p) return 3;
-        if (st->board[ty][tx].owner == 0 || st->board[ty][tx].owner == (int)p) return 3;
-        idx = find_piece(rules, st->board[y][x].letter);
-        if (idx < 0) return 3;
-        d = labs(tx - x) + labs(ty - y);
-        if (d > rules->pieces[idx].range) return 7;
-        if (rules->pieces[idx].uses_bullet) {
-            if (st->bullets[p] >= 1) {
-                damage = rules->pieces[idx].damage;
-                spend = 1;
-            } else if (d == 1) {
-                damage = 1;
-            } else {
-                return 6;
-            }
-        } else {
-            damage = rules->pieces[idx].damage;
-        }
+        rc = check_attack(st, rules, p, x, y, tx, ty, &damage, &spend);
+        if (rc) return rc;
+        if (info) info->damage = damage;
         if (spend) st->bullets[p]--;
         st->actions--;
         st->started = 1;
@@ -465,16 +518,11 @@ static int apply_row(State *st, const Rules *rules, const char *text, ApplyInfo 
     }
     if (!strcmp(f[0], "BUY")) {
         long p, n, cost;
+        int rc;
         if (nf != 4) return 1;
         if (op_long(f[1], &p) || op_long(f[3], &n)) return 1;
-        if (p != 1 && p != 2) return 3;
-        if ((int)p != st->player) return 3;
-        if (st->actions <= 0) return 5;
-        if (strcmp(f[2], "bullets")) return 2;
-        if (n < 1) return 2;
-        if (rules->bullet_price > 0 && n > LONG_MAX / rules->bullet_price) return 6;
-        cost = n * rules->bullet_price;
-        if (st->bank[p] < cost) return 6;
+        rc = check_buy(st, rules, p, f[2], n, &cost);
+        if (rc) return rc;
         st->bank[p] -= cost;
         st->bullets[p] += n;
         st->actions--;
@@ -487,11 +535,11 @@ static int apply_row(State *st, const Rules *rules, const char *text, ApplyInfo 
     }
     if (!strcmp(f[0], "END")) {
         long p, units, tax;
-        int other;
+        int other, rc;
         if (nf != 2) return 1;
         if (op_long(f[1], &p)) return 1;
-        if (p != 1 && p != 2) return 3;
-        if ((int)p != st->player) return 3;
+        rc = check_end_turn(st, p);
+        if (rc) return rc;
         other = (p == 1) ? 2 : 1;
         units = units_of(st, (int)p);
         tax = (units + rules->tax_units_per_credit - 1) / rules->tax_units_per_credit;
@@ -888,8 +936,91 @@ static int cmd_end_turn(const char *dir) {
     return 0;
 }
 
+static long nearest_enemy_queen_dist(const State *st, int player, long x, long y, int *found) {
+    long best = LONG_MAX;
+    int other = (player == 1) ? 2 : 1;
+    for (int yy = 0; yy < BOARD_N; yy++) {
+        for (int xx = 0; xx < BOARD_N; xx++) {
+            if (st->board[yy][xx].owner == other &&
+                toupper((unsigned char)st->board[yy][xx].letter) == 'Q') {
+                long d = labs(x - xx) + labs(y - yy);
+                if (d < best) best = d;
+            }
+        }
+    }
+    *found = (best != LONG_MAX);
+    return *found ? best : 0;
+}
+
+static int cmd_legal(const char *dir) {
+    Rules rules;
+    State st;
+    long step;
+    int rc = load_game(dir, &rules, &st);
+    if (rc) return rc;
+    if (st.winner != 0) {
+        fprintf(stderr, "bots_op: %s\n", err_text(4));
+        return 4;
+    }
+    printf("PLAYER %d\n", st.player);
+    step = rules.move_steps;
+    /* Moves: scan y then x; steps up, down, left, right. */
+    for (int y = 0; y < BOARD_N; y++) {
+        for (int x = 0; x < BOARD_N; x++) {
+            long dxs[4], dys[4];
+            if (st.board[y][x].owner != st.player) continue;
+            dxs[0] = 0;    dys[0] = -step;
+            dxs[1] = 0;    dys[1] = step;
+            dxs[2] = -step; dys[2] = 0;
+            dxs[3] = step;  dys[3] = 0;
+            for (int s = 0; s < 4; s++) {
+                long nx = x + dxs[s], ny = y + dys[s], advance = 0;
+                int fb = 0, fa = 0;
+                long before, after;
+                if (check_move(&st, &rules, st.player, x, y, nx, ny) != 0) continue;
+                before = nearest_enemy_queen_dist(&st, st.player, x, y, &fb);
+                after = nearest_enemy_queen_dist(&st, st.player, nx, ny, &fa);
+                if (fb && fa) advance = before - after;
+                printf("ACT move %d %d %ld %ld ; dmg=0 ; kill=0 ; queen_kill=0 ; cost=0 ; advance=%ld\n",
+                       x, y, nx, ny, advance);
+            }
+        }
+    }
+    /* Attacks: attacker scan y then x, target scan y then x. */
+    for (int y = 0; y < BOARD_N; y++) {
+        for (int x = 0; x < BOARD_N; x++) {
+            if (st.board[y][x].owner != st.player) continue;
+            for (int ty = 0; ty < BOARD_N; ty++) {
+                for (int tx = 0; tx < BOARD_N; tx++) {
+                    long damage = 0;
+                    int spend = 0, kill, queen_kill;
+                    Cell *target;
+                    if (check_attack(&st, &rules, st.player, x, y, tx, ty, &damage, &spend) != 0) continue;
+                    target = &st.board[ty][tx];
+                    kill = (damage >= target->hp) ? 1 : 0;
+                    queen_kill = (kill && toupper((unsigned char)target->letter) == 'Q') ? 1 : 0;
+                    printf("ACT attack %d %d %d %d ; dmg=%ld ; kill=%d ; queen_kill=%d ; cost=0 ; advance=0\n",
+                           x, y, tx, ty, damage, kill, queen_kill);
+                }
+            }
+        }
+    }
+    /* Buy one bullet, if affordable (and actions remain, via check_buy). */
+    {
+        long cost = 0;
+        if (check_buy(&st, &rules, st.player, "bullets", 1, &cost) == 0) {
+            printf("ACT buy bullets 1 ; dmg=0 ; kill=0 ; queen_kill=0 ; cost=%ld ; advance=0\n", cost);
+        }
+    }
+    /* end_turn is always legal here (no winner) and always last. */
+    if (check_end_turn(&st, st.player) == 0) {
+        printf("ACT end_turn ; dmg=0 ; kill=0 ; queen_kill=0 ; cost=0 ; advance=0\n");
+    }
+    return 0;
+}
+
 static int usage(void) {
-    fprintf(stderr, "usage: bots_op new <dir> <rules.pdl> [empty] | place <dir> <player> <letter> <x> <y> | show <dir> | do <dir> move|attack|buy|end_turn ... | check <dir>\n");
+    fprintf(stderr, "usage: bots_op new <dir> <rules.pdl> [empty] | place <dir> <player> <letter> <x> <y> | show <dir> | do <dir> move|attack|buy|end_turn ... | check <dir> | legal <dir>\n");
     return 2;
 }
 
@@ -909,6 +1040,10 @@ int main(int argc, char **argv) {
     if (argc >= 2 && !strcmp(argv[1], "check")) {
         if (argc != 3) return usage();
         return cmd_check(argv[2]);
+    }
+    if (argc >= 2 && !strcmp(argv[1], "legal")) {
+        if (argc != 3) return usage();
+        return cmd_legal(argv[2]);
     }
     if (argc >= 2 && !strcmp(argv[1], "place")) {
         if (argc != 7) return usage();

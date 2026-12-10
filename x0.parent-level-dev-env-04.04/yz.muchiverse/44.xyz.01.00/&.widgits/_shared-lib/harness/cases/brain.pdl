@@ -1,0 +1,59 @@
+# brain (2026-12-10): brain_op, the ONE shared AI chooser (17.ai/AI-PLAYERS-ONE-FRAME-...md). It knows no game rule: it scores `legal` lines by a personality's WEIGHT rows. Judge written FIRST. HAND scores for fixtures/brain_legal.txt: bold = 3*dmg + 1*advance: move 1, attack 6, buy 0, end 0, so attack; cautious = -1*cost + 2*advance: move 2, attack 0, buy -2, end 0, so move; thrifty = -5*cost: buy -10, the other three tie at 0 (seeded tie-break, never buy).
+RESULTS | ../results/brain.txt
+ENV | LC_ALL | C
+CASE | pick
+SCRATCH |
+COPY | &.widgits/_shared-lib/harness/fixtures/brain_legal.txt | legal.txt
+COPY | &.widgits/_shared-lib/harness/fixtures/brain_no_acts.txt | noacts.txt
+COPY | &.widgits/_shared-lib/harness/fixtures/brain_personalities.pdl | pers.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/brain_bad_weight.pdl | badw.pdl
+COPY | @.apps/bots/bots_rules.pdl | rules.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/brain | $HOUSE/&.widgits/_shared-lib/ops/brain_op.c
+EXPECT_EXIT | 0 | brain_op-compiles-clean
+RUN | gcc | -std=gnu11 | -O2 | -w | -DBRAIN_MUT_SIGN | -o | $T/brain_sab | $HOUSE/&.widgits/_shared-lib/ops/brain_op.c
+EXPECT_EXIT | 0 | the-sabotaged-build-compiles
+RUN | $T/brain | pick | $T/pers.pdl | bold | $T/legal.txt | 1
+EXPECT_OUT_IS | attack 0 0 0 2 | HAND-bold-scores-1-6-0-0-so-the-attack
+RUN | $T/brain | pick | $T/pers.pdl | cautious | $T/legal.txt | 1
+EXPECT_OUT_IS | move 0 0 0 1 | HAND-cautious-scores-2-0-minus-2-0-so-the-move
+RUN | $T/brain | pick | $T/pers.pdl | bold | $T/legal.txt | 99
+EXPECT_OUT_IS | attack 0 0 0 2 | the-seed-does-not-change-a-clear-winner
+RUN | $T/brain | pick | $T/pers.pdl | thrifty | $T/legal.txt | 5
+EXPECT_OUT_LACKS | buy | HAND-thrifty-never-buys-minus-10
+RUN | sh | -c | for s in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do $T/brain pick $T/pers.pdl thrifty $T/legal.txt $s; done > $T/tie.txt
+RUN | sh | -c | sort -u $T/tie.txt > $T/tieu.txt
+RUN | grep | -c | buy | $T/tieu.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-no-seed-ever-picks-the-minus-10-action
+RUN | grep | -c | ^ | $T/tieu.txt
+CAPTURE | tied
+EXPECT_GE | $tied | 2 | the-tie-break-uses-the-seed-so-at-least-2-different-tied-actions-appear-over-20-seeds
+RUN | sh | -c | $T/brain pick $T/pers.pdl thrifty $T/legal.txt 7 > $T/a.txt
+RUN | sh | -c | $T/brain pick $T/pers.pdl thrifty $T/legal.txt 7 > $T/b.txt
+RUN | cmp | $T/a.txt | $T/b.txt
+EXPECT_EXIT | 0 | the-same-seed-gives-the-same-answer
+RUN | $T/brain | pick | $T/pers.pdl | nobody | $T/legal.txt | 1
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-personality-is-refused
+RUN | $T/brain | pick | $T/badw.pdl | bad | $T/legal.txt | 1
+EXPECT_EXIT | 2 | NEGATIVE-a-non-integer-weight-is-refused
+RUN | $T/brain | pick | $T/pers.pdl | bold | $T/noacts.txt | 1
+EXPECT_EXIT | 3 | NEGATIVE-no-ACT-lines-is-exit-3
+RUN | $T/brain_sab | pick | $T/pers.pdl | bold | $T/legal.txt | 1
+EXPECT_OUT_LACKS | attack | NEGATIVE-CONTROL-a-build-that-flips-the-sign-no-longer-attacks
+CASE | play-loop-with-the-bots-game
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/bots | $HOUSE/@.apps/bots/ops/bots_op.c
+EXPECT_EXIT | 0 | bots_op-compiles
+RUN | sh | -c | $T/bots new $T/p1 $T/rules.pdl > $T/n1.txt
+RUN | sh | -c | $T/brain play $T/bots $T/p1 $T/pers.pdl bold cautious 3 600 > $T/r1.txt
+EXPECT_EXIT | 0 | a-seeded-game-plays-with-no-illegal-action
+RUN | sh | -c | $T/bots new $T/p2 $T/rules.pdl > $T/n2.txt
+RUN | sh | -c | $T/brain play $T/bots $T/p2 $T/pers.pdl bold cautious 3 600 > $T/r2.txt
+RUN | cmp | $T/r1.txt | $T/r2.txt
+EXPECT_EXIT | 0 | the-same-seed-and-personalities-give-the-same-game
+RUN | cmp | $T/p1/ledger.txt | $T/p2/ledger.txt
+EXPECT_EXIT | 0 | and-the-same-ledger-bytes
+RUN | sh | -c | for s in 1 2 3 4 5 6 7 8 9 10; do $T/bots new $T/t$s $T/rules.pdl > /dev/null; $T/brain play $T/bots $T/t$s $T/pers.pdl killer cautious $s 800; done > $T/all.txt
+RUN | grep | -c | illegal | $T/all.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-10-seeded-games-never-meet-an-illegal-action
+RUN | grep | -c | ^done winner=[12] | $T/all.txt
+CAPTURE | finished
+EXPECT_GE | $finished | 1 | MEASURED-a-brain-that-hunts-the-queen-finishes-at-least-one-of-10-games

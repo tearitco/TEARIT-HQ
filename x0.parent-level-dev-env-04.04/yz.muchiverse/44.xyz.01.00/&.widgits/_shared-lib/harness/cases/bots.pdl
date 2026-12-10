@@ -142,3 +142,41 @@ EXPECT_EXIT | 4 | NEGATIVE-the-game-is-over
 RUN | sh | -c | $T/op show $T/g6 > $T/s7.txt
 RUN | sed | -n | 9p | $T/s7.txt
 EXPECT_OUT_IS | turn=1 player=1 actions=3 bank1=3 bank2=3 bullets1=0 bullets2=0 winner=2 | HAND-bankruptcy-status
+CASE | legal-verb-the-AI-interface
+RUN | $T/op | new | $T/g8 | $T/rules.pdl | empty
+RUN | $T/op | place | $T/g8 | 1 | E | 3 | 3
+RUN | $T/op | place | $T/g8 | 2 | Q | 3 | 4
+RUN | sh | -c | $T/op legal $T/g8 > $T/l1.txt
+EXPECT_EXIT | 0 | legal-works
+RUN | sed | -n | 1p | $T/l1.txt
+EXPECT_OUT_IS | PLAYER 1 | HAND-the-first-line-names-the-player
+RUN | grep | -c | ^ACT | $T/l1.txt
+EXPECT_OUT_IS | 6 | HAND-3-moves-1-attack-1-buy-1-end-turn
+RUN | grep | -c | ^ACT move | $T/l1.txt
+EXPECT_OUT_IS | 3 | HAND-the-down-step-is-onto-the-queen-so-3-moves
+RUN | grep | ^ACT attack | $T/l1.txt
+EXPECT_OUT_IS | ACT attack 3 3 3 4 ; dmg=1 ; kill=0 ; queen_kill=0 ; cost=0 ; advance=0 | HAND-engineer-hits-queen-for-1
+RUN | grep | ^ACT move 3 3 3 2 | $T/l1.txt
+EXPECT_OUT_IS | ACT move 3 3 3 2 ; dmg=0 ; kill=0 ; queen_kill=0 ; cost=0 ; advance=-1 | HAND-stepping-away-from-the-queen-is-advance-minus-1
+RUN | grep | ^ACT buy | $T/l1.txt
+EXPECT_OUT_IS | ACT buy bullets 1 ; dmg=0 ; kill=0 ; queen_kill=0 ; cost=2 ; advance=0 | HAND-a-bullet-costs-2
+RUN | sed | -n | 7p | $T/l1.txt
+EXPECT_OUT_IS | ACT end_turn ; dmg=0 ; kill=0 ; queen_kill=0 ; cost=0 ; advance=0 | HAND-end-turn-is-always-last
+RUN | $T/op | new | $T/g9 | $T/rules.pdl | empty
+RUN | $T/op | place | $T/g9 | 1 | K | 3 | 3
+RUN | $T/op | place | $T/g9 | 2 | Q | 3 | 4
+RUN | sh | -c | $T/op legal $T/g9 > $T/l2.txt
+RUN | grep | ^ACT attack | $T/l2.txt
+EXPECT_OUT_IS | ACT attack 3 3 3 4 ; dmg=3 ; kill=1 ; queen_kill=1 ; cost=0 ; advance=0 | HAND-the-king-kills-the-queen-hp-3-in-one-hit
+RUN | $T/op | do | $T/g9 | attack | 3 | 3 | 3 | 4
+RUN | $T/op | legal | $T/g9
+EXPECT_EXIT | 4 | NEGATIVE-no-legal-actions-after-a-win
+RUN | $T/op | new | $T/g10 | $T/rules.pdl | empty
+RUN | $T/op | place | $T/g10 | 1 | E | 0 | 0
+RUN | $T/op | place | $T/g10 | 2 | Q | 7 | 7
+RUN | $T/op | do | $T/g10 | move | 0 | 0 | 0 | 1
+RUN | $T/op | do | $T/g10 | move | 0 | 1 | 0 | 2
+RUN | $T/op | do | $T/g10 | move | 0 | 2 | 0 | 3
+RUN | sh | -c | $T/op legal $T/g10 > $T/l3.txt
+RUN | grep | -c | ^ACT | $T/l3.txt
+EXPECT_OUT_IS | 1 | HAND-with-0-actions-only-end-turn

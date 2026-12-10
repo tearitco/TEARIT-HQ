@@ -13,3 +13,10 @@ USAGE
 The ledger is the ONLY authority: show/do/check derive everything by replaying ledger.txt (rows: SETUP|, PLACE|p|L|x|y, MOVE|p|x|y|nx|ny, ATTACK|p|x|y|tx|ty, BUY|p|bullets|n, END|p). Appending a row happens only after the move was validated against the replayed state. Same ledger = same show bytes.
 Exit codes: 0 ok, 1 check failed, 2 usage or bad data, 3 illegal move or target, 4 game over, 5 no actions left, 6 not enough credits or bullets, 7 out of range.
 Build with: gcc -std=gnu11 -Wall -Wextra -Werror -O2. Add `#ifdef BOTS_MUT_NO_TAX` around the tax payment in end_turn (a sabotage switch the judge uses: with it the tax is skipped).
+
+ADDENDUM 2026-12-10: the `legal` verb (the AI frame's one interface, see 17.ai/AI-PLAYERS-ONE-FRAME-...md). Separator is ' ; ' (NOT a pipe: the harness splits case lines on pipes).
+  bots_op legal <dir>   read-only. Exit 4 if a winner exists. Else prints, in this order: first line `PLAYER <current player>`, then one line per legal action:
+        ACT <action text> ; dmg=<n> ; kill=<0|1> ; queen_kill=<0|1> ; cost=<credits> ; advance=<n>
+     where <action text> is exactly the arguments that follow `do <dir>`: `move x y nx ny`, `attack x y tx ty`, `buy bullets 1`, `end_turn`.
+     With actions left: every orthogonal one-step move of each own piece onto an empty on-board cell (scan y then x, then the steps up y-1, down y+1, left x-1, right x+1); every attack an own piece can legally make on every enemy piece in range (the same rules as `do attack`, including barehanded); `buy bullets 1` when the bank >= bullet_price; ALWAYS last `end_turn`. With 0 actions left only `end_turn`.
+     Features: dmg = damage the action would do (0 for a non-attack; barehanded = 1); kill = 1 if the target would die; queen_kill = 1 if that target is a Queen; cost = credits spent (bullet_price for buy, else 0); advance = for a move, (Manhattan distance of the piece to the nearest enemy Queen before) minus (after), else 0 (0 when there is no enemy Queen).
