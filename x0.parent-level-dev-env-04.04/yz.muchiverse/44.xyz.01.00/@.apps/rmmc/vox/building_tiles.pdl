@@ -22,3 +22,8 @@ TILE|bed|26|file:tex_bed.rgba
 # D239 (2026-12-09): coal ore (inside the stone mountains, ore.gen.pdl from rmmc_ore_op) and the torch have their own tiles: free slots 27 and 28, real Mineclonia textures converted once (ffmpeg scale 16x16 neighbour rgba rawvideo). The torch is drawn as a full cube with its texture until the engine has a thin-block shape.
 TILE|coal_ore|27|file:tex_coal_ore.rgba
 TILE|torch|28|file:tex_torch.rgba
+# D242 (2026-12-10): metal ores take atlas slots 29, 30, 31: the LAST three of the 32 (all of 17 to 28 are used by brick, the car tiles, glass, wool, bed, coal ore and torch). Textures are made by rmmc_tex_op retint from the coal ore tile (only the dark flecks change: iron peach-brown, copper orange, tin white). Lead ore has no tile (no free slot): no lead_ore block yet. The furnace has no tile of its own: it is drawn with an existing one by ALIAS (a stand-in until the atlas grows a row).
+TILE|iron_ore|29|file:tex_iron_ore.rgba
+TILE|copper_ore|30|file:tex_copper_ore.rgba
+TILE|tin_ore|31|file:tex_tin_ore.rgba
+ALIAS|furnace|brick

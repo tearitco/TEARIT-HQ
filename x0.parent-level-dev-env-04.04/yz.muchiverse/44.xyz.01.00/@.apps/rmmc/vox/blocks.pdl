@@ -22,7 +22,7 @@ BLOCK | bed | 1 | - | 0 | bed | 1 | 1 | 1 | 0 | 0 | 1
 # D239 (2026-12-09): coal_ore is mined with a pick and drops coal; torch is a placeable light block with light 14.
 BLOCK | coal_ore | 6 | pick | 1 | coal | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | torch | 1 | - | 0 | torch | 1 | 0 | 0 | 14 | 0 | 0
-# D242 (2026-12-10): metal ores (mined with a pick: iron needs the full pick power 3, copper and tin 2; the hand cannot) and the furnace (a stone block you place, the station of the smelting recipes; its tile is the brick tile for now, a stand-in). Lead ore has data (smelting.pdl) but no block yet: the island atlas has no free tile.
+# D242 (2026-12-10): metal ores (mined with a pick: iron needs the full pick power 3, copper and tin 2; the hand cannot) and the furnace (a stone block you place, the station of the smelting recipes).
 BLOCK | iron_ore | 6 | pick | 3 | iron_ore | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | copper_ore | 6 | pick | 2 | copper_ore | 1 | 1 | 1 | 0 | 0 | 0
 BLOCK | tin_ore | 6 | pick | 2 | tin_ore | 1 | 1 | 1 | 0 | 0 | 0
