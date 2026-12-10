@@ -1015,8 +1015,6 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
             scores[pid] = score;
         }
         break;
-    case PD_GRID_AREA: case PD_GRID_ROW: case PD_GRID_COLUMN:
-    case PD_GRID_ROW_START: case PD_GRID_ROW_END:
     case PD_BG_COLOR: {
         if (score >= scores[pid]) {
             snprintf(out->background_color, sizeof(out->background_color), "%s", cv);
@@ -1025,6 +1023,8 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
         }
         break;
     }
+    case PD_GRID_AREA: case PD_GRID_ROW: case PD_GRID_COLUMN:
+    case PD_GRID_ROW_START: case PD_GRID_ROW_END:
     case PD_GRID_COLUMN_START: case PD_GRID_COLUMN_END:
     case PD_GRID_AUTO_FLOW: {
         /* Raw trimmed declaration text for computed-style expansion;
