@@ -5,6 +5,8 @@
  * document/window levels without a shared cursor skipping their listeners. */
 static void dispatch_level(JSContext *ctx, int kind, NbNode *node, JSValue ev,
                            const char *type, int *stopped) {
+    if (node) nb_inline_on_register(ctx, node);
+    if (kind == EVT_WIN) nb_inline_on_register_body(ctx);   /* body onload -> window */
     for (int i = 0; i < g_evl_count; i++) {
         if (!g_evl[i].active || g_evl[i].kind != kind || g_evl[i].node != node) continue;
         if (strcmp(g_evl[i].type, type)) continue;

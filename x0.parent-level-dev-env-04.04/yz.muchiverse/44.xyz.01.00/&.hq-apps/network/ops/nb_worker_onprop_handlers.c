@@ -61,3 +61,43 @@ static JSValue nb_doc_onprop_get(JSContext *ctx, JSValueConst this_val, int argc
 static JSValue nb_win_onprop_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv, int magic) {
     return nb_onprop_get_core(ctx, EVT_WIN, NULL, magic);
 }
+/* ---- inline on* attributes (2026-12-09): <body onload="...">, onclick="..."
+ * were stored as plain attributes and never compiled, so e.g. WPT flex tests
+ * (body onload="checkLayout(...)") registered zero tests and harness-timed-out.
+ * Lazily compile an element's on<type> attribute into the onprop registry on
+ * first dispatch to it (idempotent via onprop_find). Body onload/onunload
+ * forward to window, per HTML. Scope is deliberately plain function(event):
+ * no `with(element)` scope chain (documented limitation). */
+static void nb_inline_on_register(JSContext *ctx, NbNode *n) {
+    if (!n || !n->tag) return;
+    for (int i = 0; ONPROPS[i]; i++) {
+        const char *type = ONPROPS[i];
+        int kind = EVT_NODE; NbNode *target = n;
+        if (!strcasecmp(n->tag, "body") && (!strcmp(type, "load") || !strcmp(type, "unload"))) {
+            kind = EVT_WIN; target = NULL;
+        }
+        if (onprop_find(kind, target, type) >= 0) continue;
+        char aname[64];
+        snprintf(aname, sizeof(aname), "on%s", type);
+        size_t vlen = 0;
+        const char *v = nb_attr_get_len(n, aname, &vlen);
+        if (!v || !vlen) continue;
+        const char *pre = "(function(event){";
+        const char *post = "\n})";
+        size_t prelen = strlen(pre), postlen = strlen(post);
+        char *src = malloc(prelen + vlen + postlen + 1);
+        if (!src) continue;
+        memcpy(src, pre, prelen);
+        memcpy(src + prelen, v, vlen);
+        memcpy(src + prelen + vlen, post, postlen + 1);
+        JSValue fn = JS_Eval(ctx, src, prelen + vlen + postlen, aname, JS_EVAL_TYPE_GLOBAL);
+        free(src);
+        if (JS_IsException(fn)) { JS_FreeValue(ctx, JS_GetException(ctx)); continue; }
+        onprop_set_core(ctx, kind, target, i, fn);
+        JS_FreeValue(ctx, fn);
+    }
+}
+static void nb_inline_on_register_body(JSContext *ctx) {
+    NbNode *b = g_dom_root ? find_tag_first(g_dom_root, "body") : NULL;
+    if (b) nb_inline_on_register(ctx, b);
+}

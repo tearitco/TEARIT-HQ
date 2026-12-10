@@ -48,6 +48,8 @@
         background: purple;
       }
     </style>
+    <!-- local change: long harness timeout (QuickJS slice exec + layout exceeds the 10s default; measured summary at ~12s, 2026-12-09) -->
+    <meta name="timeout" content="long">
     <script src="../../resources/testharness.js"></script>
     <script src="../../resources/testharnessreport.js"></script>
     <script src="../../resources/check-layout-th.js"></script>

@@ -459,6 +459,22 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_section_rows, "get rows", 0), JS_UNDEFINED,
                 JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
             JS_FreeAtom(ctx, nm);
+        } else if (strcmp(n->tag, "meta") == 0) {
+            JSAtom nm = JS_NewAtom(ctx, "name");
+            JS_DefinePropertyGetSet(ctx, el, nm,
+                JS_NewCFunction(ctx, nb_el_meta_name_get, "get name", 0), JS_NewCFunction(ctx, nb_el_meta_name_set, "set name", 1),
+                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_FreeAtom(ctx, nm);
+            nm = JS_NewAtom(ctx, "content");
+            JS_DefinePropertyGetSet(ctx, el, nm,
+                JS_NewCFunction(ctx, nb_el_meta_content_get, "get content", 0), JS_NewCFunction(ctx, nb_el_meta_content_set, "set content", 1),
+                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_FreeAtom(ctx, nm);
+            nm = JS_NewAtom(ctx, "httpEquiv");
+            JS_DefinePropertyGetSet(ctx, el, nm,
+                JS_NewCFunction(ctx, nb_el_meta_httpequiv_get, "get httpEquiv", 0), JS_NewCFunction(ctx, nb_el_meta_httpequiv_set, "set httpEquiv", 1),
+                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_FreeAtom(ctx, nm);
         } else if (strcmp(n->tag, "tr") == 0) {
             JSAtom nm = JS_NewAtom(ctx, "cells");
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_tr_cells, "get cells", 0), JS_UNDEFINED,

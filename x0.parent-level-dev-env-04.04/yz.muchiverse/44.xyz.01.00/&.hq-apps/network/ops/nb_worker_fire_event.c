@@ -1,5 +1,7 @@
 /* nb_worker_fire_event.c - legacy/simple event firing helper (mechanical extract, single-TU include) */
 static void fire_event(JSContext *ctx, int kind, NbNode *n, const char *type) {
+    if (n) nb_inline_on_register(ctx, n);
+    if (kind == EVT_WIN) nb_inline_on_register_body(ctx);   /* body onload -> window */
     for (int i = 0; i < g_evl_count; i++) {
         if (!g_evl[i].active || g_evl[i].kind != kind || g_evl[i].node != n) continue;
         if (strcmp(g_evl[i].type, type)) continue;
