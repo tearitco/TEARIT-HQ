@@ -1,0 +1,21 @@
+<!-- psr.xhtpm - PSR (Phone Street Raider), the +phone app's main interface (2026-12-10). Everything on screen comes from <instance>/.hq_manager/ui.txt, projected by psr_phone_op. Economy NOT wired: the numbers are placeholders, labelled on the screen. -->
+<window label="${window_title}" class="psr database-window phone-portrait managed">
+  <module id="projector" src="&.hq-apps/plus-phone/apps/psr/ops/+x/psr_phone_op.+x"/>
+  <page name="main">
+    ${PHONE_BARS}
+    ${APP_CHROME}
+    <text label="${page_title}" class="hp-line"/>
+    <scrolllist class="from-top">
+      <repeat count="${n_t}" bind="t">
+        <item id="t${t.#}" class="btn" label="${t.label}" action="'${PKG}/../ops/+x/psr_phone_op.+x' '${t.verb}' '${t.arg}' '${ARG3}'"/>
+      </repeat>
+      <repeat count="${n_i}" bind="i">
+        <text label="${i.text}" class="verse"/>
+      </repeat>
+      <repeat count="${n_a}" bind="a">
+        <item id="a${a.#}" class="btn" label="${a.label}" action="'${PKG}/../ops/+x/psr_phone_op.+x' '${a.verb}' '${a.arg}' '${ARG3}'"/>
+      </repeat>
+    </scrolllist>
+    ${PHONE_FOOTER}
+  </page>
+</window>
