@@ -169,7 +169,7 @@ static void order(const char *kind, const char *ent, long value) {
 }
 
 static int valid_page(const char *p) {
-    static const char *ok[] = { "home", "market", "stores", "bank", "setup", "menu-research", "menu-trade", "menu-other" };
+    static const char *ok[] = { "home", "market", "stores", "bank", "setup", "population", "ledger", "menu-research", "menu-trade", "menu-other" };
     for (size_t i = 0; i < sizeof ok / sizeof ok[0]; i++) if (!strcmp(p, ok[i])) return 1;
     return 0;
 }
@@ -200,6 +200,22 @@ static void stub_list(const char *const *names, int n, const char *prefix) {
         snprintf(label, sizeof label, "%s%s (not built)", prefix, names[i]);
         btn(label, "ui_stub", names[i]);
     }
+}
+
+/* the last n lines of a sim file that start with prefix (oldest first). Read only: the sim's own files are the authority. */
+static int tail_rows(const char *path, const char *prefix, char rows[][256], int n) {
+    FILE *fp = fopen(path, "r");
+    int got = 0;
+    if (!fp) return 0;
+    char ln[256];
+    while (fgets(ln, sizeof ln, fp)) {
+        if (strncmp(ln, prefix, strlen(prefix))) continue;
+        ln[strcspn(ln, "\r\n")] = 0;
+        if (got < n) snprintf(rows[got++], 256, "%s", ln);
+        else { memmove(rows[0], rows[1], (size_t)(n - 1) * 256); snprintf(rows[n - 1], 256, "%s", ln); }
+    }
+    fclose(fp);
+    return got;
 }
 
 static void publish(void) {
@@ -307,6 +323,36 @@ static void publish(void) {
                 btn(lb, "ui_repay", ag);
             }
         }
+    } else if (!strcmp(page, "population")) {
+        /* Civ A's population pal (the sim's variables) and its last days (the sim's dsr_history.txt) */
+        pal_var(pth, sizeof pth, "dsrtest_population_a");
+        if (have) {
+            long cnt = kv(pth, "count"), cash = kv(pth, "cash"), wage = kv(pth, "avg_wage"), un = kv(pth, "unemployment"), food = kv(pth, "food_supply");
+            money(cash, m1, sizeof m1);
+            snprintf(ln, sizeof ln, "People %ld. Cash %s. Average wage %s.", cnt, m1, (money(wage, m2, sizeof m2), m2)); txt(ln);
+            snprintf(ln, sizeof ln, "Unemployment %ld permille. Food bought today %ld units.", un, food); txt(ln);
+        }
+        txt("Last days (count, cash, avg wage, unemployment):");
+        {
+            char rows[8][256], hp[P];
+            snprintf(hp, sizeof hp, "%s/pals/dsrtest_population_a/dsr_history.txt", GAMED);
+            int nr = tail_rows(hp, "DAY|", rows, 8);
+            if (nr == 0) txt("no days yet");
+            for (int i = 0; i < nr; i++) txt(rows[i]);
+        }
+        btn("Back to Menu", "ui_page", "menu-other");
+    } else if (!strcmp(page, "ledger")) {
+        /* the sim's world ledger: the last days' totals, and any order that did not fit (ORDERSKIP) */
+        char lf[P], rows[8][256];
+        snprintf(lf, sizeof lf, "%s/dsr_world/world_ledger.txt", GAMED);
+        txt("Days (day, cash, sink, loans out, wages, tax, interest):");
+        int nr = tail_rows(lf, "DAY|", rows, 8);
+        if (nr == 0) txt("no days yet");
+        for (int i = 0; i < nr; i++) txt(rows[i]);
+        int ns = tail_rows(lf, "ORDERSKIP|", rows, 4);
+        txt(ns ? "Orders that did not fit (applied to nothing):" : "No order was skipped.");
+        for (int i = 0; i < ns; i++) txt(rows[i]);
+        btn("Back to Menu", "ui_page", "menu-other");
     } else if (!strcmp(page, "setup")) {
         snprintf(ln, sizeof ln, "Current game: day %ld, seed %ld.", day, have ? kv(vf, "seed") : 0L);
         txt(ln);
@@ -323,6 +369,8 @@ static void publish(void) {
             txt("OTHER (8). Items marked not built say so when pressed.");
             btn("End Turn (advance 1 day)", "ui_advance", "1");
             btn("New Game (setup)", "ui_page", "setup");
+            btn("Population (Civ A)", "ui_page", "population");
+            btn("Ledger (the economy's days)", "ui_page", "ledger");
             stub_list((const char *const[]){ "Select Player", "Select Corp.", "Misc. Menu", "Auto", "Back", "DB Search" }, 6, "");
         } else {
             txt("RESEARCH (15). Items marked not built say so when pressed.");
