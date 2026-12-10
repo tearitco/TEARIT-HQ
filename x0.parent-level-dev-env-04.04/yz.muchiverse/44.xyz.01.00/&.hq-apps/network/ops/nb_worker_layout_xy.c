@@ -306,13 +306,30 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
         *out_y = y;
         return;
     }
-    /* Block flow with float packing (2026-12-10): float:left siblings pack
-       onto a line inside the parent's content box (advance x, wrap when
-       the line is full, line height = max outer height on the line);
-       non-float siblings stack below all preceding content INCLUDING
-       float lines (simplified: floats occupy their lines in flow). */
+    /* Block flow (original stack) + float packing (2026-12-10): when the
+       parent has any float:left children, pack them onto lines inside the
+       content box; non-float siblings stack by outer height as before.
+       The historical walk (heights accumulate over ALL preceding siblings)
+       is preserved verbatim for the no-float case. */
     {
-        double flow_y = 0;          /* bottom of completed block lines */
+        int any_float = 0;
+        if (n->parent) {
+            for (NbNode *s = n->parent->first_child; s; s = s->next_sibling) {
+                if (layout_hidden_anc(s)) continue;
+                NbCssStyle sst;
+                nb_css_resolve(g_css, s, nb_attr_get(s, "style"), &sst);
+                if (sst.has_float_left) { any_float = 1; break; }
+            }
+        }
+        if (!any_float) {
+            for (NbNode *s = n->parent ? n->parent->first_child : NULL; s && s != n; s = s->next_sibling) {
+                if (layout_hidden_anc(s)) continue;
+                y += nb_outer_h(s);
+            }
+            *out_x = x; *out_y = y;
+            return;
+        }
+        double flow_y = 0;
         double line_x = 0, line_h = 0;
         int in_float_run = 0;
         double avail_w = n->parent ? nb_box_w(n->parent) : g_col_px(n);
@@ -323,7 +340,7 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
             NbCssStyle sst;
             nb_css_resolve(g_css, s, nb_attr_get(s, "style"), &sst);
             if (sst.has_float_left) {
-                double sw = nb_box_w(s) + (sst.has_mar_right ? sst.mar_right : 0) + (sst.has_mar_left ? sst.mar_left : 0);
+                double sw = nb_box_w(s) + nb_edge_pad_h(s);
                 double sh = nb_outer_h(s);
                 if (line_x > 0 && line_x + sw > avail_w) { flow_y += line_h; line_x = 0; line_h = 0; }
                 if (isme) { x += line_x; y += flow_y; *out_x = x; *out_y = y; return; }

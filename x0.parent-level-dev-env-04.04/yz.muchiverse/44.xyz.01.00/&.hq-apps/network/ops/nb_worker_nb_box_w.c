@@ -81,7 +81,22 @@ static double nb_box_w(NbNode *n) {
     }
     if (n->parent) {
         double avail = nb_box_w(n->parent);
-        if (avail > 0) return avail;
+        if (avail > 0) {
+            /* Block width fills the parent's content box minus this
+               element's own horizontal margins (2026-12-10: with the UA
+               body margin modeled, <body> itself is viewport-16 and its
+               children are 784 in an 800 pane, as in Chrome; before, the
+               child kept the full 800 and overflowed the right edge). */
+            NbCssStyle ost;
+            nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &ost);
+            double mine = (ost.has_mar_left ? ost.mar_left : 0) + (ost.has_mar_right ? ost.mar_right : 0);
+            if (n->tag && !strcasecmp(n->tag, "body")) {
+                if (!ost.has_mar_left) mine += 8.0;
+                if (!ost.has_mar_right) mine += 8.0;
+            }
+            double w = avail - mine;
+            return w > 0 ? w : avail;
+        }
     }
     return g_col_px(n);            /* the document's usable content column */
 }

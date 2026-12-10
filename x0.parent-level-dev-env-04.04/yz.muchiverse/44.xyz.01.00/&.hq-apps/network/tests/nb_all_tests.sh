@@ -394,6 +394,12 @@ else
 fi
 
 echo
+echo "########## WPT corpus through the DEFAULT QuickJS path (pal case nb_wpt_quickjs)"
+_HARNESS="$HR/&.widgits/_shared-lib/harness"
+mkdir -p "$_HARNESS/results"
+( cd "$_HARNESS" && ./ops/+x/harness_case_op.+x cases/nb_wpt_quickjs.pdl && ./ops/+x/harness_verdict_op.+x cases/nb_wpt_quickjs.pdl ) || RC=1
+
+echo
 echo "########## WPT yardstick (pal cases nb_wpt + nb_wpt_reftest, opt-in NB_WPT_OK)"
 if [ -n "${NB_WPT_OK:-}" ]; then
     _HARNESS="$HR/&.widgits/_shared-lib/harness"

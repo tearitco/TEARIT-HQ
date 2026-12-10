@@ -55,7 +55,7 @@ cat > "$WORK/probe.js" <<'PROBE'
   var byTag = document.getElementsByTagName('div');
   check('hc-item-fn', typeof byTag.item, 'function');
   check('hc-item-0', byTag.item(0) && byTag.item(0).id, 'a');
-  check('hc-forEach-fn', typeof byTag.forEach, 'function');
+  check('hc-forEach-fn', typeof byTag.forEach, 'undefined'); /* spec: HTMLCollection has no forEach (WPT HTMLCollection-iterator) */
   check('hc-iter-fn', typeof byTag[Symbol.iterator], 'function');
   var hids=[]; for (var m of byTag) hids.push(m.id);
   check('hc-for-of', hids.join(','), 'a,b');
