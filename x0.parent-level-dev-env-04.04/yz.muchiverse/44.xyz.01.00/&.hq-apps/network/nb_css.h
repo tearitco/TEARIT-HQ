@@ -123,6 +123,10 @@ typedef struct NbCssStyle {
     int has_grid_area, has_grid_row, has_grid_column;
     int has_grid_row_start, has_grid_row_end, has_grid_column_start, has_grid_column_end;
     int has_grid_auto_flow;
+    /* background-color raw text (2026-12-10): serialized at the computed
+       style layer (rgb() comma form). Empty = unset (initial transparent). */
+    char background_color[96];
+    int has_background_color;
 } NbCssStyle;
 
 /* Parse CSS text into a fresh NbCss (never NULL; rules may be 0). Free with

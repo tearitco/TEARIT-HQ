@@ -1,7 +1,10 @@
 /* nb_worker_install_list_classes.c - NodeList/HTMLCollection global installs (mechanical extract, single-TU include) */
         /* List classes (2026-11-09): NodeList/HTMLCollection prototypes
            carry item(); query results are arrays with these prototypes set.
-           2026-11-13: add forEach and @@iterator (Array-like collection compat). */
+           2026-11-13: add forEach and @@iterator (Array-like collection compat).
+           2026-12-10: HTMLCollection must NOT carry forEach/values/entries
+           (DOM spec; WPT HTMLCollection-iterator asserts absence). NodeList
+           keeps forEach per spec. @@iterator stays on both. */
         {
             JSValue Arr = JS_GetPropertyStr(ctx, g, "Array");
             JSValue ArrP = JS_GetPropertyStr(ctx, Arr, "prototype");
@@ -46,8 +49,7 @@
                 JS_DefinePropertyGetSet(ctx, p, ln, JS_NewCFunction(ctx, nb_list_length, "get length", 0), JS_UNDEFINED, JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE);
                 JS_FreeAtom(ctx, ln);
             }
-            if (JS_IsFunction(ctx, arrForEach))
-                JS_SetPropertyStr(ctx, p, "forEach", JS_DupValue(ctx, arrForEach));
+            /* NO forEach on HTMLCollection (spec + WPT). */
             if (iterAtom != JS_ATOM_NULL && JS_IsFunction(ctx, arrIter))
                 JS_SetProperty(ctx, p, iterAtom, JS_DupValue(ctx, arrIter));
             if (tstAtom != JS_ATOM_NULL)

@@ -567,6 +567,78 @@ static JSValue push_computed_style(JSContext *ctx, NbNode *n) {
         JS_SetPropertyStr(ctx, o, "grid-column-end", JS_NewString(ctx, gr.grid_column_end));
         JS_SetPropertyStr(ctx, o, "grid-auto-flow", JS_NewString(ctx, gr.grid_auto_flow));
     }
+    { /* backgroundColor (2026-12-10): serialize rgb()/rgba() to the
+         comma form browsers return; keywords/hex pass through lowercased
+         except named colors, which resolve to rgb(). Unset = initial
+         transparent. */
+        char bg[128];
+        if (st.has_background_color && st.background_color[0]) {
+            const char *v = st.background_color;
+            /* trim + lowercase copy */
+            char lv[96]; size_t li = 0;
+            const char *p = v;
+            while (*p == ' ' || *p == '\t') p++;
+            for (; *p && li < sizeof(lv) - 1; p++) {
+                if (*p == ' ' || *p == '\t' || *p == '\n') { if (li && lv[li-1] != ' ') lv[li++] = ' '; }
+                else lv[li++] = (char)tolower((unsigned char)*p);
+            }
+            while (li && lv[li-1] == ' ') li--;
+            lv[li] = 0;
+            if (!strncmp(lv, "rgb(", 4) || !strncmp(lv, "rgba(", 5)) {
+                /* space-separated modern syntax -> comma form */
+                int isrgba = !strncmp(lv, "rgba(", 5);
+                char body[80];
+                const char *b = lv + (isrgba ? 5 : 4);
+                snprintf(body, sizeof(body), "%s", b);
+                size_t bl = strlen(body);
+                if (bl && body[bl-1] == ')') body[bl-1] = 0;
+                /* split on spaces/commas */
+                char nums[4][24]; int nn = 0;
+                char *save = NULL;
+                char *tok = strtok_r(body, " ,\t", &save);
+                /* alpha may be "r g b / a" modern syntax */
+                int alpha = -1;
+                while (tok && nn < 4) {
+                    if (!strcmp(tok, "/")) {
+                        char *at = strtok_r(NULL, " ,\t", &save);
+                        if (at) alpha = atoi(at);
+                        break;
+                    }
+                    snprintf(nums[nn], 24, "%s", tok);
+                    nn++;
+                    tok = strtok_r(NULL, " ,\t", &save);
+                }
+                if (nn >= 3) {
+                    if (isrgba && alpha < 0 && nn >= 4) alpha = atoi(nums[3]);
+                    if (alpha >= 0) snprintf(bg, sizeof(bg), "rgba(%s, %s, %s, %s)", nums[0], nums[1], nums[2], nums[3]);
+                    else snprintf(bg, sizeof(bg), "rgb(%s, %s, %s)", nums[0], nums[1], nums[2]);
+                } else {
+                    snprintf(bg, sizeof(bg), "%s", lv);
+                }
+            } else if (lv[0] == '#') {
+                int r = 0, g = 0, b = 0, ok = 0;
+                if (strlen(lv) == 4) { r = strtol((char[]){lv[1],lv[1],0}, NULL, 16); g = strtol((char[]){lv[2],lv[2],0}, NULL, 16); b = strtol((char[]){lv[3],lv[3],0}, NULL, 16); ok = 1; }
+                else if (strlen(lv) == 7) { char t2[3] = {lv[1],lv[2],0}; r = strtol(t2, NULL, 16); t2[0] = lv[3]; t2[1] = lv[4]; g = strtol(t2, NULL, 16); t2[0] = lv[5]; t2[1] = lv[6]; b = strtol(t2, NULL, 16); ok = 1; }
+                if (ok) snprintf(bg, sizeof(bg), "rgb(%d, %d, %d)", r, g, b);
+                else snprintf(bg, sizeof(bg), "%s", lv);
+            } else {
+                static const struct { const char *name; int r, g, b; } named[] = {
+                    {"black",0,0,0},{"white",255,255,255},{"red",255,0,0},{"green",0,128,0},{"lime",0,255,0},
+                    {"blue",0,0,255},{"yellow",255,255,0},{"gray",128,128,128},{"grey",128,128,128},{"silver",192,192,192},
+                    {"maroon",128,0,0},{"purple",128,0,128},{"fuchsia",255,0,255},{"olive",128,128,0},{"navy",0,0,128},
+                    {"teal",0,128,128},{"aqua",0,255,255},{"orange",255,165,0},{NULL,0,0,0}};
+                int done = 0;
+                if (!strcmp(lv, "transparent")) { snprintf(bg, sizeof(bg), "rgba(0, 0, 0, 0)"); done = 1; }
+                for (int i = 0; named[i].name && !done; i++)
+                    if (!strcmp(lv, named[i].name)) { snprintf(bg, sizeof(bg), "rgb(%d, %d, %d)", named[i].r, named[i].g, named[i].b); done = 1; }
+                if (!done) snprintf(bg, sizeof(bg), "%s", lv);
+            }
+        } else {
+            snprintf(bg, sizeof(bg), "rgba(0, 0, 0, 0)");
+        }
+        JS_SetPropertyStr(ctx, o, "backgroundColor", JS_NewString(ctx, bg));
+        JS_SetPropertyStr(ctx, o, "background-color", JS_NewString(ctx, bg));
+    }
     /* font-size is read as a CSS string (kevlar: fontSize.replace('px','')) */
     JS_SetPropertyStr(ctx, o, "fontSize", JS_NewString(ctx, "16px"));
     JS_SetPropertyStr(ctx, o, "getPropertyValue",

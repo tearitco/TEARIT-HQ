@@ -73,11 +73,109 @@ static int is_token_char(char c) {
     return isalnum((unsigned char)c) || c == '_' || c == '-' || c == '.' || c == '#';
 }
 
+static int match_part(const NbNode *el, const char *part, size_t len);
+static int match_compound(const NbNode *el, const char *tok);
+
+/* :has(<selector-list>) relative match: any descendant of el matches any
+ * comma part (descendant combinator only - child/sibling relative
+ * selectors starting with combinators are tolerated as descendants,
+ * which is the common ":has(> .x)" shape). The argument may itself
+ * contain :where()/:has() (recursion through match_part). */
+static int nb_has_descendant(const NbNode *el, const char *arg, size_t len) {
+    if (!el || !arg) return 0;
+    /* walk descendants (DFS) */
+    const NbNode *stack[512];
+    int sp = 0;
+    for (const NbNode *c = el->first_child; c && sp < 512; c = c->next_sibling) stack[sp++] = c;
+    while (sp > 0) {
+        const NbNode *n = stack[--sp];
+        /* try each comma part of the argument */
+        size_t j = 0;
+        while (j < len) {
+            while (j < len && is_ws(arg[j])) j++;
+            if (j >= len) break;
+            const char *part = arg + j;
+            size_t start = j;
+            int depth = 0;
+            while (j < len) {
+                if (arg[j] == '(') depth++;
+                else if (arg[j] == ')') depth--;
+                else if (arg[j] == ',' && depth == 0) break;
+                j++;
+            }
+            size_t pl = j - start;
+            while (pl && is_ws(part[pl - 1])) pl--;
+            if (pl > 0 && match_part(n, part, pl)) return 1;
+            if (j < len && arg[j] == ',') j++;
+        }
+        for (const NbNode *c = n->first_child; c && sp < 512; c = c->next_sibling) stack[sp++] = c;
+    }
+    return 0;
+}
+
 /* Match one sanitized compound (e.g. "span.wide#hero", ".a.b", "#x", "*")
  * against an element. Pseudo-classes/attribute brackets are stripped by
  * the caller; we never see ':'/'['. Returns 1 on match. */
 static int match_compound(const NbNode *el, const char *tok) {
     if (!tok || !*tok || !el) return 0;
+    /* Functional pseudos first (2026-12-10): :where(<sel>) contributes its
+       inner selector as if written inline (zero specificity handled by the
+       specificity counter treating ":where" as a pseudo with no weight);
+       :has(<sel>) requires a matching descendant. The compound may carry
+       other simple selectors around them ("div:where(.x):has(.y)"): strip
+       each functional pseudo we understand, check :has, then fall through
+       to the plain compound match on what remains. */
+    {
+        char work[512];
+        size_t wl = strlen(tok);
+        if (wl >= sizeof(work)) wl = sizeof(work) - 1;
+        memcpy(work, tok, wl); work[wl] = 0;
+        int changed = 1, guard = 0;
+        while (changed && guard++ < 8) {
+            changed = 0;
+            for (size_t i = 0; work[i]; i++) {
+                int is_where = !strncasecmp(work + i, ":where(", 7);
+                int is_has = !strncasecmp(work + i, ":has(", 5);
+                if (!is_where && !is_has) continue;
+                size_t oplen = is_where ? 7 : 5;
+                size_t argst = i + oplen;
+                int depth = 1; size_t j = argst;
+                while (work[j] && depth) {
+                    if (work[j] == '(') depth++;
+                    else if (work[j] == ')') { depth--; if (!depth) break; }
+                    if (depth) j++;
+                }
+                if (work[j] != ')') break;
+                if (is_where) {
+                    /* replace ":where(X)" with X */
+                    char nb2[512];
+                    size_t o = 0;
+                    for (size_t k = 0; k < i && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    for (size_t k = argst; k < j && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    for (size_t k = j + 1; work[k] && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    nb2[o] = 0;
+                    snprintf(work, sizeof(work), "%s", nb2);
+                    changed = 1;
+                    break;
+                } else {
+                    if (!nb_has_descendant(el, work + argst, j - argst)) return 0;
+                    /* remove the :has(...) span and continue */
+                    char nb2[512];
+                    size_t o = 0;
+                    for (size_t k = 0; k < i && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    for (size_t k = j + 1; work[k] && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    nb2[o] = 0;
+                    snprintf(work, sizeof(work), "%s", nb2);
+                    changed = 1;
+                    break;
+                }
+            }
+        }
+        if (changed || strchr(tok, ':')) {
+            if (!work[0]) return 1;   /* was only pseudos (e.g. :has alone) */
+            return match_compound(el, work);
+        }
+    }
     char clean[192];
     size_t cl = 0;
     const char *p = tok;
@@ -604,6 +702,7 @@ enum { PD_DISPLAY = 0, PD_VIS, PD_OP, PD_W, PD_H,
        PD_GRID_AREA, PD_GRID_ROW, PD_GRID_COLUMN,
        PD_GRID_ROW_START, PD_GRID_ROW_END, PD_GRID_COLUMN_START, PD_GRID_COLUMN_END,
        PD_GRID_AUTO_FLOW,
+       PD_BG_COLOR,
        PD_COUNT };
 
 static int prop_id(const char *key) {
@@ -629,6 +728,7 @@ static int prop_id(const char *key) {
     if (strcmp(key, "grid-column-start") == 0) return PD_GRID_COLUMN_START;
     if (strcmp(key, "grid-column-end") == 0) return PD_GRID_COLUMN_END;
     if (strcmp(key, "grid-auto-flow") == 0) return PD_GRID_AUTO_FLOW;
+    if (strcmp(key, "background-color") == 0) return PD_BG_COLOR;
     if (strcmp(key, "position") == 0) return PD_POSITION;
     if (strcmp(key, "top") == 0) return PD_TOP;
     if (strcmp(key, "left") == 0) return PD_LEFT;
@@ -917,6 +1017,14 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
         break;
     case PD_GRID_AREA: case PD_GRID_ROW: case PD_GRID_COLUMN:
     case PD_GRID_ROW_START: case PD_GRID_ROW_END:
+    case PD_BG_COLOR: {
+        if (score >= scores[pid]) {
+            snprintf(out->background_color, sizeof(out->background_color), "%s", cv);
+            out->has_background_color = 1;
+            scores[pid] = score;
+        }
+        break;
+    }
     case PD_GRID_COLUMN_START: case PD_GRID_COLUMN_END:
     case PD_GRID_AUTO_FLOW: {
         /* Raw trimmed declaration text for computed-style expansion;
