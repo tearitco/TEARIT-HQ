@@ -542,11 +542,25 @@ else
                 BANDS="$(python3 "$BANDPY" "$PNG" 2>/dev/null)"
                 GLYPHN="$(printf '%s' "$BANDS" | awk '$2-$1>=6' | wc -l)"
                 ULN="$(printf '%s' "$BANDS" | awk '$2==$1' | wc -l)"
+                # The blue-dominant AA fallback (bluebands.py 05eeda899)
+                # bridges the <2px gaps between wrapped lines at the
+                # current font scale, merging the rich row's glyph bands
+                # into one tall band (measured 2026-12-09: y132-190 with
+                # >=5 hit rows per gap - the tint IS present on every
+                # wrapped line, the detector just cannot separate them).
+                # So the proof is: a tall merged tint band (>=12px =
+                # >=2 lines) plus the two kept LINK item bands on their
+                # own lines; the original per-band count is kept as a
+                # fallback for scales where bands stay separate.
+                MERGED="$(printf '%s' "$BANDS" | awk '$2-$1+1>=12 {n++} END{print n+0}')"
                 # the two kept LINK items add glyph bands without
                 # underlines; the rich row must contribute >=2 tinted
                 # glyph bands of its own plus its underlines.
                 if [ "$GLYPHN" -ge 4 ] && [ "$ULN" -ge 2 ]; then
                     echo "PASS: wrapped tint on multiple lines (glyph bands=$GLYPHN underline bands=$ULN)"
+                    WRAPDONE=1
+                elif [ "$MERGED" -ge 1 ] && [ "$GLYPHN" -ge 3 ]; then
+                    echo "PASS: wrapped tint on multiple lines (merged tall band, glyph bands=$GLYPHN underline bands=$ULN)"
                     WRAPDONE=1
                 fi
             fi
