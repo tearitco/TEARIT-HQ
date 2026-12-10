@@ -218,6 +218,37 @@ static int tail_rows(const char *path, const char *prefix, char rows[][256], int
     return got;
 }
 
+/* a sim row as a line a player reads. The raw rows stay in the sim's files; this is only the words on the screen.
+ * Population row:  DAY|day|count|cash|avg_wage|unemployment            (5 pipes)
+ * Ledger row:      DAY|day|cash|sink|loans_out|loans_owed|wages|tax|interest  (8 pipes)
+ * ORDERSKIP row:   ORDERSKIP|day|kind|entity|why
+ * Anything else is shown as it is. */
+static void row_text(const char *row, char *out, size_t cap) {
+    char b1[32], b2[32], b3[32], b4[32], b5[32];
+    long d = 0, x1 = 0, x2 = 0, x3 = 0, x4 = 0, x5 = 0, x6 = 0, x7 = 0;
+    size_t pipes = 0;
+    for (const char *c = row; *c; c++) if (*c == '|') pipes++;
+    if (!strncmp(row, "ORDERSKIP|", 10)) {
+        char k[32] = "", e[80] = "", w[64] = "";
+        if (sscanf(row + 10, "%ld|%31[^|]|%79[^|]|%63s", &d, k, e, w) == 4) {
+            const char *shown = strlen(e) > 14 ? e + 14 : e;   /* dsrtest_store_a1 -> a1 */
+            snprintf(out, cap, "Day %ld: %s on %s did not fit (%s)", d, k, shown, w);
+        } else snprintf(out, cap, "%s", row);
+        return;
+    }
+    if (pipes == 5 && sscanf(row, "DAY|%ld|%ld|%ld|%ld|%ld", &d, &x1, &x2, &x3, &x4) == 5) {
+        money(x2, b1, sizeof b1); money(x3, b2, sizeof b2);
+        snprintf(out, cap, "Day %ld: %ld people, cash %s, average wage %s, unemployment %ld permille", d, x1, b1, b2, x4);
+        return;
+    }
+    if (pipes == 8 && sscanf(row, "DAY|%ld|%ld|%ld|%ld|%ld|%ld|%ld|%ld", &d, &x1, &x2, &x3, &x4, &x5, &x6, &x7) == 8) {
+        money(x1, b1, sizeof b1); money(x3, b2, sizeof b2); money(x5, b3, sizeof b3); money(x6, b4, sizeof b4); money(x7, b5, sizeof b5);
+        snprintf(out, cap, "Day %ld: cash %s, loans out %s, wages %s, tax %s, interest %s", d, b1, b2, b3, b4, b5);
+        return;
+    }
+    snprintf(out, cap, "%s", row);
+}
+
 static void publish(void) {
     char page[64], buf[256], ln[256], last[256] = "", m1[32], m2[32], m3[32], vf[P], pth[P];
     get_page(page, sizeof page);
@@ -354,7 +385,7 @@ static void publish(void) {
             snprintf(hp, sizeof hp, "%s/pals/dsrtest_population_a/dsr_history.txt", GAMED);
             int nr = tail_rows(hp, "DAY|", rows, 8);
             if (nr == 0) txt("no days yet");
-            for (int i = 0; i < nr; i++) txt(rows[i]);
+            for (int i = 0; i < nr; i++) { char t[300]; row_text(rows[i], t, sizeof t); txt(t); }
         }
         btn("Back to Menu", "ui_page", "menu-other");
     } else if (!strcmp(page, "ledger")) {
@@ -364,10 +395,10 @@ static void publish(void) {
         txt("Days (day, cash, sink, loans out, wages, tax, interest):");
         int nr = tail_rows(lf, "DAY|", rows, 8);
         if (nr == 0) txt("no days yet");
-        for (int i = 0; i < nr; i++) txt(rows[i]);
+        for (int i = 0; i < nr; i++) { char t[300]; row_text(rows[i], t, sizeof t); txt(t); }
         int ns = tail_rows(lf, "ORDERSKIP|", rows, 4);
         txt(ns ? "Orders that did not fit (applied to nothing):" : "No order was skipped.");
-        for (int i = 0; i < ns; i++) txt(rows[i]);
+        for (int i = 0; i < ns; i++) { char t[300]; row_text(rows[i], t, sizeof t); txt(t); }
         btn("Back to Menu", "ui_page", "menu-other");
     } else if (!strcmp(page, "setup")) {
         snprintf(ln, sizeof ln, "Current game: day %ld, seed %ld.", day, have ? kv(vf, "seed") : 0L);

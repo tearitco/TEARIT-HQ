@@ -1,0 +1,47 @@
+# psr_phone (2026-12-10): the PSR phone op (app-edit/projects/psr/ops/psr_phone_op.c) proven by its button verbs on a scratch MINI HOUSE ($T/h), never the live house.
+# HAND numbers (computed by hand): after 2 advances the day is 2; one 500-dollar borrow (50000 cents) on a loan of 100000 cents gives loan_balance=150000;
+# the money total of the sim is 14200000 cents (the scenario's cash, unchanged by orders). Negatives must fail: a castle is not a store (refused), an unknown verb exits 2.
+RESULTS | ../results/psr_phone.txt
+CASE    | build-setup-advance-pages-orders-and-negatives-share-one-scratch-house
+SCRATCH |
+MKDIR   | h/&.hq-apps/plus-phone/instances/1
+MKDIR   | h/&.hq-apps/app-edit/projects/psr/ops
+MKDIR   | h/&.widgits/dsr-sim/ops/+x
+COPY    | &.widgits/dsr-sim/ops/+x/dsr_scenario_gen.+x | h/&.widgits/dsr-sim/ops/+x/dsr_scenario_gen.+x
+COPY    | &.widgits/dsr-sim/ops/+x/dsr_day_tick.+x | h/&.widgits/dsr-sim/ops/+x/dsr_day_tick.+x
+COPY    | &.widgits/dsr-sim/ops/+x/dsr_order_op.+x | h/&.widgits/dsr-sim/ops/+x/dsr_order_op.+x
+COPY    | &.widgits/dsr-sim/ops/+x/dsr_sim_query_op.+x | q
+COPY    | &.widgits/dsr-sim/scenario.pdl | h/&.widgits/dsr-sim/scenario.pdl
+WRITE   | h/&.hq-apps/plus-phone/instances/1/phone.txt | PHONE | 1\nPORT | 41000\n
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -Wno-format-truncation | -o | $T/psrop | $HOUSE/&.hq-apps/app-edit/projects/psr/ops/psr_phone_op.c
+EXPECT_EXIT | 0 | HAND-op-builds
+RUN | $T/psrop | ui_advance | 2 | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_EXIT | 0 | HAND-advance-2-exits-0
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/last.txt | now day 2 | HAND-day-is-2
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/psr/game/dsr_world/world_ledger.txt | DAY\p2\p | HAND-ledger-has-day-2
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/ui.txt | page_title=PSR - Day 2 | HAND-title-shows-day-2
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/ui.txt | window_title=+1 :41000 PSR | HAND-window-title-from-phone-txt
+RUN | $T/psrop | ui_page | population | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_EXIT | 0 | HAND-population-page-exits-0
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/ui.txt | People  | HAND-population-rows-published
+RUN | $T/psrop | ui_page | ledger | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/ui.txt | Days (day, cash | HAND-ledger-rows-published
+RUN | $T/psrop | ui_page | nosuchpage | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/psr/page.txt | home | NEGATIVE-invalid-page-falls-back-to-home
+RUN | $T/psrop | ui_price | dsrtest_store_a1 +1 | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/last.txt | queued set_price a1 | HAND-price-order-queued
+RUN | $T/psrop | ui_price | dsrtest_castle_a +1 | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/last.txt | not queued (not-a-store) | NEGATIVE-castle-is-refused-as-a-store
+RUN | $T/psrop | ui_borrow | dsrtest_store_a1 500 | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/last.txt | queued borrow a1 | HAND-borrow-order-queued
+RUN | $T/psrop | ui_advance | 1 | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_EXIT | 0 | HAND-day-3-applies-the-orders
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/psr/game/pals/dsrtest_store_a1/variables.txt | loan_balance=150000 | HAND-loan-is-150000
+RUN | $T/q | $T/h/&.hq-apps/plus-phone/instances/1/psr/game | total
+EXPECT_OUT | total=14200000 | HAND-money-total-is-14200000
+RUN | $T/psrop | ui_newgame | 42 | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_EXIT | 0 | HAND-new-game-exits-0
+RUN | /usr/bin/ls | $T/h/&.hq-apps/plus-phone/instances/1/psr
+EXPECT_OUT | archive- | HAND-old-game-is-archived-not-deleted
+RUN | $T/psrop | ui_nonsense | x | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_EXIT | 2 | NEGATIVE-unknown-verb-exits-2
