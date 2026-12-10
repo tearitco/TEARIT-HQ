@@ -228,6 +228,22 @@ static void publish(void) {
 
     snprintf(buf, sizeof buf, "page_title=PSR - Day %ld (Civ A, you)\n", day);
     UN += snprintf(UI + UN, UIMAX - UN, "%s", buf);
+    /* the window's title bar: the phone's number and port, then the app (not the page name "main") */
+    {
+        char pf[P], pnum[32] = "?", pport[32] = "?", pl[256];
+        snprintf(pf, sizeof pf, "%s/phone.txt", INST);
+        FILE *pp = fopen(pf, "r");
+        if (pp) {
+            while (fgets(pl, sizeof pl, pp)) {
+                /* lines look like "PHONE | 2": the value follows the bar, after spaces */
+                if (!strncmp(pl, "PHONE", 5)) { char *b = strchr(pl, '|'); if (b) { const char *v = b + 1; while (*v == ' ') v++; snprintf(pnum, sizeof pnum, "%s", v); pnum[strcspn(pnum, "\r\n ")] = 0; } }
+                if (!strncmp(pl, "PORT", 4)) { char *b = strchr(pl, '|'); if (b) { const char *v = b + 1; while (*v == ' ') v++; snprintf(pport, sizeof pport, "%s", v); pport[strcspn(pport, "\r\n ")] = 0; } }
+            }
+            fclose(pp);
+        }
+        snprintf(buf, sizeof buf, "window_title=+%s :%s PSR\n", pnum, pport);
+        UN += snprintf(UI + UN, UIMAX - UN, "%s", buf);
+    }
 
     /* tab bar: the current page is marked with ">". ta = the page the tab opens (Menu opens Research) */
     static const char *tn[] = { "home", "market", "stores", "bank", "menu" };
