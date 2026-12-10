@@ -9,3 +9,5 @@ DECOR | tall_grass  | grass_top | any   | 120 | 3 | 5d9a3a | Minecraft short gra
 DECOR | dandelion   | grass_top | any   | 12  | 3 | f2e23c | Minecraft dandelion
 DECOR | poppy       | grass_top | any   | 10  | 3 | d62828 | Minecraft poppy
 DECOR | blue_orchid | grass_top | hill  | 8   | 6 | 2ec4e6 | GAME CONVENTION: Minecraft grows it in swamps; here it grows on grass hills (no swamp biome yet)
+# PLANTS | <per mille> | <seed>   (2026-12-09) how thickly the shader scatters its crossed grass and flower sprites over empty cells above solid ground: 150 = 15 percent of cells. rmmc_project_op turns this row into the event row plants:<per mille>:<seed>. Delete the row for no plants. NOTE: the shader hash places them, NOT the DECOR rows above (the engine does not read heightmap, biome or water yet).
+PLANTS | 150 | 7

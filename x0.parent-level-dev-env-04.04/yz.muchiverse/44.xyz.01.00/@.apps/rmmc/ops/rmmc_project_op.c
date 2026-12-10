@@ -349,6 +349,9 @@ int main(int argc, char **argv) {
         { char sc[3000]; snprintf(sc, sizeof sc, "'%s' '%s' '%s' spawner list 0 2>/dev/null", an_op, an_pdl, an_led); FILE *sp = popen(sc, "r");   /* 2026-12-09: one `spawner` row per STANDING spawner block (animal_op spawner list); the engine draws the cage */
             if (sp) { char sl[120]; int nsp = 0; while (fgets(sl, sizeof sl, sp)) { int sx, sz; if (sscanf(sl, "spawner %d %d", &sx, &sz) == 2 && nsp++ < 8) en += (size_t)snprintf(ev + en, 80, "%d %d 70 70 84 spawner 0 0 0\n", sx, sz); } pclose(sp); } } }
 /* D239, tuned by photo 2026-12-09: height y-4, radius 12 (a Minecraft torch reaches about 14) */
+    if (an_pdl) {   /* 2026-12-09 PLANTS: one `plants:<per mille>:<seed>` event row from decor.pdl `PLANTS | <per mille> | <seed>` (beside animals.pdl); the shader draws the crossed grass and flower sprites (u_plants). No row = no plants, the picture is unchanged. */
+        char dpp[1500]; snprintf(dpp, sizeof dpp, "%s", an_pdl); char *dsl = strrchr(dpp, '/'); if (dsl) { snprintf(dsl + 1, sizeof dpp - (size_t)(dsl + 1 - dpp), "decor.pdl"); FILE *df = fopen(dpp, "r");
+            if (df) { char dl[300]; int pm, ps; while (fgets(dl, sizeof dl, df)) { if (sscanf(dl, "PLANTS | %d | %d", &pm, &ps) == 2) { en += (size_t)snprintf(ev + en, 80, "0 0 90 150 60 plants:%d:%d 0 0 0\n", pm, ps); break; } } fclose(df); } } }
 #define LI_MAX 8
 #define LI_FLOOR_Y 4
 #define LI_RADIUS "12.0"
