@@ -13,3 +13,6 @@ window { font-family: DejaVu Serif; font-size: 11px; }
 /* secondary bar (File, Options, Settings, Help): amber, so it reads as a different level from the green top bar (owner 2026-12-10) */
 .tab-bar.sub { background-color: #2e2410; border: 1px solid #6a5424; }
 .tab.sub { background-color: #2e2410; color: #ffe2a8; border: 1px solid #8a6a2c; }
+/* titled submenu bars (Research, Trade, Other), shown on the Menu tab: blue, a third level */
+.tab-bar.sub2 { background-color: #142238; border: 1px solid #2c4a78; }
+.tab.sub2 { background-color: #142238; color: #cfe0ff; border: 1px solid #3c5e94; }

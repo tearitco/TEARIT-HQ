@@ -158,23 +158,27 @@ static void publish(void) {
         btn("Borrow 500 (not built)", "ui_stub", "Borrow 500");
         btn("Repay 500 (not built)", "ui_stub", "Repay 500");
     } else {
-        /* the three desk menu groups, with the desk's own counts */
-        btn("Research (15)", "ui_page", "menu-research");
-        btn("Trade (6)", "ui_page", "menu-trade");
-        btn("Other (8)", "ui_page", "menu-other");
-        if (!strcmp(page, "menu-research")) {
-            static const char *r[] = { "Research Report", "List Portfolio", "Financial Profile", "List Options",
-                "Earnings Report", "Shareholder List", "My Corporations", "Chart", "Watchlist", "TICKER",
-                "History", "Entity Info", "Culture", "General", "Tools" };
-            stub_list(r, 15, "");
-        } else if (!strcmp(page, "menu-trade")) {
-            static const char *t[] = { "Buy/Sell", "Financing", "Private", "Other Trans", "List Futures", "Management" };
-            stub_list(t, 6, "");
-        } else {
+        /* a menu page: the chosen group's items are buttons in the SCROLLING body (the page-level bars do not scroll) */
+        if (!strcmp(page, "menu-trade")) {
+            txt("TRADE (6). Items marked not built say so when pressed.");
+            stub_list((const char *const[]){ "Buy/Sell", "Financing", "Private", "Other Trans", "List Futures", "Management" }, 6, "");
+        } else if (!strcmp(page, "menu-other")) {
+            txt("OTHER (8). Items marked not built say so when pressed.");
             btn("End Turn (advance 1 day)", "ui_advance", "1");
-            static const char *o[] = { "Select Player", "Select Corp.", "Misc. Menu", "Auto", "New Game", "Back", "DB Search" };
-            stub_list(o, 7, "");
+            stub_list((const char *const[]){ "Select Player", "Select Corp.", "Misc. Menu", "Auto", "New Game", "Back", "DB Search" }, 7, "");
+        } else {
+            txt("RESEARCH (15). Items marked not built say so when pressed.");
+            stub_list((const char *const[]){ "Research Report", "List Portfolio", "Financial Profile", "List Options",
+                "Earnings Report", "Shareholder List", "My Corporations", "Chart", "Watchlist", "TICKER",
+                "History", "Entity Info", "Culture", "General", "Tools" }, 15, "");
         }
+    }
+    /* the group selector: one blue bar, the chosen group marked "> ". Shown only on a menu-* page (menu_on = 1). */
+    UN += snprintf(UI + UN, UIMAX - UN, "menu_on=%d\n", strncmp(page, "menu-", 5) ? 0 : 1);
+    {
+        int rr = !strcmp(page, "menu-research"), tt = !strcmp(page, "menu-trade"), oo = !rr && !tt;
+        UN += snprintf(UI + UN, UIMAX - UN, "g_r=%sRESEARCH (15)\ng_t=%sTRADE (6)\ng_o=%sOTHER (8)\n",
+            rr ? "> " : "", tt ? "> " : "", oo ? "> " : "");
     }
 
     /* the last press, as a line the player can read */
