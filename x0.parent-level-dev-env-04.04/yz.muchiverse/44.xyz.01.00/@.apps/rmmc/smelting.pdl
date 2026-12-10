@@ -1,0 +1,40 @@
+# smelting.pdl (2026-12-10, D242): metals, fuels, reduction reactions and alloys of the rmmc island as DATA, in the same shape as the chemistry domain
+# (&.widgits/concept-bank/data/chem: element ground truth, formulas checked by code, FEEDBACK rows with concept weights). Read by ops/smelt_op.c (its header is the format reference).
+# Every rule here models a real chemical or physical process, named in `process`; where we simplify it says GAME CONVENTION (AGENTS.md: games model real processes).
+#
+# ELEMENT ground truth: &.widgits/concept-bank/data/chem/elements.pdl (hash-locked). smelt_op check refuses a METAL whose symbol, or a REACTION whose formula, is not made of real elements.
+#
+# METAL | id | symbol | ore_item | ore_formula | melt_c | smelt_c | density_g_cm3 | ingot_atoms | note
+#   melt_c: REAL melting point of the pure metal (Celsius, standard references). smelt_c: GAME CONVENTION, the temperature at which the ore is reduced to metal (real bloomery iron is reduced
+#   well below its melting point; real values differ by ore and draft), simplified to ONE number per metal. ore_formula: the mineral as a formula smelt_op can balance.
+#   ingot_atoms: GAME CONVENTION, how many metal atoms one ingot stands for (2). Ore items per ingot are DERIVED from the reaction (never typed): ceil(ingot_atoms / metal atoms per ore unit).
+METAL | iron   | Fe | iron_ore   | Fe2O3 | 1538 | 1200 | 7.87  | 2 | hematite (a real iron ore); smelted in a charcoal bloomery
+METAL | copper | Cu | copper_ore | Cu2O  | 1085 | 1100 | 8.96  | 2 | cuprite (a real copper ore); needs charcoal, a plain wood fire is too cool
+METAL | tin    | Sn | tin_ore    | SnO2  | 232  | 650  | 7.31  | 2 | cassiterite (the only important tin ore); melts low, so a wood fire is enough
+METAL | lead   | Pb | lead_ore   | PbO   | 327  | 600  | 11.34 | 2 | litharge, GAME CONVENTION (the common real ore galena PbS needs roasting first, not modelled)
+#
+# FUEL | item | max_c | burn_note
+#   max_c: highest furnace temperature the fuel can hold. ASSUMED round numbers (an open wood fire is about 600-900, a charcoal fire with air blast about 1100-1300), said plainly.
+#   A recipe is generated ONLY for a fuel whose max_c reaches the metal's smelt_c: so tin can be smelted with wood but iron and copper need charcoal or coal. That is derived, not typed.
+FUEL | wood_side | 800  | an open wood fire
+FUEL | charcoal  | 1200 | wood heated without air (pyrolysis), burns hotter
+FUEL | coal      | 1400 | mined coal, hotter than charcoal
+#
+# REACTION | id | reactants | products | process      reactants and products: `<coef> <formula> + ...`; formulas are element symbols with counts (no brackets); smelt_op check demands the atoms balance PER ELEMENT
+#   (conservation of mass: the same rule chem_label applies to a formula, applied to a whole equation).
+REACTION | r_iron   | 2 Fe2O3 + 3 C | 4 Fe + 3 CO2 | carbothermic reduction of hematite
+REACTION | r_copper | 2 Cu2O + C    | 4 Cu + CO2   | carbothermic reduction of cuprite
+REACTION | r_tin    | SnO2 + C      | Sn + CO2     | carbothermic reduction of cassiterite
+REACTION | r_lead   | 2 PbO + C     | 2 Pb + CO2   | carbothermic reduction of litharge
+REACTION | r_char   | C6H10O5       | 6 C + 5 H2O  | pyrolysis of cellulose: wood heated without air leaves carbon (GAME CONVENTION: real charcoal making also gives tar and gases)
+#
+# REACTION_OF | metal id | reaction id     which reaction reduces which metal (smelt_op counts metal atoms per ore unit from it)
+REACTION_OF | iron   | r_iron
+REACTION_OF | copper | r_copper
+REACTION_OF | tin    | r_tin
+REACTION_OF | lead   | r_lead
+#
+# ALLOY | id | parts (metal:mass_percent, ...) | melt_c | process      percentages must sum to 100 (smelt_op check). REAL composition and melting range, round numbers.
+ALLOY | bronze | copper:88,tin:12 | 950 | bronze is copper with about 12 percent tin: harder than either, and it melts below copper
+# STEEL | carbon_percent_min | carbon_percent_max   iron with 0.2 to 2.1 percent carbon is steel (real definition); more is cast iron, less is wrought iron
+STEEL | 0.2 | 2.1

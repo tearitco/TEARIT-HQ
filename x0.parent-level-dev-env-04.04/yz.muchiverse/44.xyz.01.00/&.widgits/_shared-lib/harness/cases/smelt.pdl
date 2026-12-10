@@ -1,0 +1,68 @@
+# smelt (2026-12-10, D242): smelt_op over @.apps/rmmc/smelting.pdl and the locked element table. HAND ARITHMETIC (so the pins are not copies of the output):
+#  ore items per ingot = ceil(ingot_atoms 2 / metal atoms per ore unit): iron Fe2O3 gives 2 Fe so 1; copper Cu2O gives 2 so 1; tin SnO2 gives 1 so 2; lead PbO gives 1 so 2.
+#  a fuel reaches a metal when fuel max_c >= metal smelt_c: wood 800 vs tin 650 and lead 600 yes, copper 1100 and iron 1200 no; charcoal 1200 reaches all four; coal 1400 reaches all four.
+#  so smelting recipes: tin 3 + lead 3 + copper 2 + iron 2 = 10, plus 1 bronze recipe = 11.
+#  bronze: 88 percent copper and 12 percent tin by mass; the recipe is the integer pair n1 copper ingots : n2 tin ingots with n1+n2 <= 16 whose tin MASS percent is CLOSEST to 12 (ties: the smaller total). Masses are the mass_number column of elements.pdl (an integer approximation: Cu 64, Sn 119). n2=1: 13 copper gives 119/(13*64+119) = 12.51 percent (off by 0.51), 14 copper gives 11.72 (off by 0.28, the closest), 15 copper gives 11.03 (off by 0.97); n2=2 would need 27 copper, over the limit. So 14 copper ingots and 1 tin ingot make 15 bronze ingots (mass is conserved: the alloy ingots are the sum).
+#  steel is iron with 0.2 to 2.1 percent carbon: wrought iron below, cast iron above.
+RESULTS | ../results/smelt.txt
+ENV | LC_ALL | C
+CASE | smelt
+SCRATCH |
+COPY | @.apps/rmmc/smelting.pdl | smelting.pdl
+COPY | &.widgits/concept-bank/data/chem/elements.pdl | elements.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/smelting_bad.pdl | bad.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/so.+x | $HOUSE/@.apps/rmmc/ops/smelt_op.c
+EXPECT_EXIT | 0 | smelt_op-compiles
+RUN | gcc | -std=gnu11 | -O2 | -w | -DSMELT_MUT_NO_BALANCE | -o | $T/so_sab.+x | $HOUSE/@.apps/rmmc/ops/smelt_op.c
+EXPECT_EXIT | 0 | the-sabotaged-build-compiles
+RUN | sh | -c | $T/so.+x $T/smelting.pdl $T/elements.pdl check > $T/check.txt
+EXPECT_EXIT | 0 | the-real-data-passes-check
+EXPECT_HAS | check.txt | metals=4 reactions=5 balanced=5 alloys=1 fuels=3 ok | HAND-4-metals-5-reactions-all-balanced-1-alloy-3-fuels
+RUN | sh | -c | $T/so.+x $T/bad.pdl $T/elements.pdl check > $T/badcheck.txt
+EXPECT_EXIT | 1 | NEGATIVE-the-bad-data-fails-check
+EXPECT_HAS | badcheck.txt | BAD reaction r_bad does not balance | the-unbalanced-reaction-is-named
+EXPECT_HAS | badcheck.txt | BAD metal fakium symbol Xx is not an element | the-fake-element-is-named
+EXPECT_HAS | badcheck.txt | BAD alloy badalloy parts sum to 99 | the-alloy-that-sums-to-99-is-named
+RUN | sh | -c | $T/so_sab.+x $T/bad.pdl $T/elements.pdl check > $T/sabcheck.txt
+EXPECT_HAS | sabcheck.txt | BAD metal fakium | the-sabotaged-build-still-sees-the-fake-element
+RUN | sh | -c | $T/so_sab.+x $T/bad.pdl $T/elements.pdl check > $T/sab2.txt
+EXPECT_LACKS | sab2.txt | BAD reaction r_bad | NEGATIVE-control-the-balance-check-is-what-finds-the-unbalanced-reaction
+RUN | sh | -c | $T/so.+x $T/smelting.pdl $T/elements.pdl table > $T/table.txt
+EXPECT_HAS | table.txt | iron charcoal ok ore_n=1 | iron-with-charcoal-is-possible-and-needs-1-ore
+EXPECT_HAS | table.txt | iron wood_side too_cool | iron-cannot-be-smelted-with-a-wood-fire
+EXPECT_HAS | table.txt | copper wood_side too_cool | copper-cannot-either
+EXPECT_HAS | table.txt | copper coal ok ore_n=1 | copper-with-coal
+EXPECT_HAS | table.txt | tin wood_side ok ore_n=2 | tin-melts-low-so-wood-is-enough-and-needs-2-ore
+EXPECT_HAS | table.txt | lead wood_side ok ore_n=2 | lead-with-wood-needs-2-ore
+RUN | sh | -c | $T/so.+x $T/smelting.pdl $T/elements.pdl gen $T/out.gen.pdl > $T/gen.txt
+EXPECT_EXIT | 0 | gen-runs
+RUN | sh | -c | awk '/^RECIPE/ {n++} END {print n+0}' $T/out.gen.pdl
+EXPECT_OUT_IS | 11 | HAND-10-smelting-recipes-plus-1-bronze
+EXPECT_LACKS | out.gen.pdl | smelt_iron_wood_side | NEGATIVE-no-recipe-for-iron-on-a-wood-fire
+EXPECT_LACKS | out.gen.pdl | smelt_copper_wood_side | NEGATIVE-and-none-for-copper-on-a-wood-fire
+RUN | sh | -c | tr -d ' ' < $T/out.gen.pdl > $T/gen_nospace.txt
+RUN | sh | -c | awk '/^RECIPE.smelt_tin_wood_side.tin_ingot.1.tin_ore.2.wood_side.1.furnace$/ {n++} END {print n+0}' $T/gen_nospace.txt
+EXPECT_OUT_IS | 1 | the-tin-recipe-row-is-exact
+RUN | sh | -c | awk '/^RECIPE.bronze.bronze_ingot.15.copper_ingot.14.tin_ingot.1.furnace$/ {n++} END {print n+0}' $T/gen_nospace.txt
+EXPECT_OUT_IS | 1 | HAND-14-copper-and-1-tin-make-15-bronze-the-closest-to-12-percent-tin
+RUN | sh | -c | for p in 0.1 0.2 1.0 2.1 2.2 ; do $T/so.+x $T/smelting.pdl $T/elements.pdl iron_class $p ; done > $T/class.txt
+EXPECT_HAS | class.txt | wrought_iron | 0.1-percent-carbon-is-wrought-iron
+EXPECT_HAS | class.txt | cast_iron | 2.2-percent-carbon-is-cast-iron
+RUN | sh | -c | awk '/steel/ {n++} END {print n+0}' $T/class.txt
+EXPECT_OUT_IS | 3 | HAND-0.2-1.0-2.1-are-steel-the-limits-are-inclusive
+RUN | sh | -c | $T/so.+x $T/smelting.pdl $T/elements.pdl feedback $T/fb.txt
+EXPECT_EXIT | 0 | feedback-runs
+RUN | sh | -c | awk '/concept=smelt_balance/ {n++} END {print n+0}' $T/fb.txt
+EXPECT_OUT_IS | 5 | one-feedback-row-per-reaction
+RUN | sh | -c | awk '/valence=\+1/ {n++} END {print n+0}' $T/fb.txt
+EXPECT_OUT_IS | 6 | HAND-5-balanced-reactions-plus-1-alloy-that-sums-to-100
+RUN | sh | -c | $T/so.+x $T/bad.pdl $T/elements.pdl feedback $T/fbbad.txt
+RUN | sh | -c | awk '/valence=-1/ {n++} END {print n+0}' $T/fbbad.txt
+EXPECT_OUT_IS | 2 | HAND-the-unbalanced-reaction-and-the-99-percent-alloy-score-minus-1
+COPY | &.widgits/_shared-lib/harness/fixtures/smelting_empty.pdl | empty.pdl
+RUN | sh | -c | $T/so.+x $T/empty.pdl $T/elements.pdl check > $T/empty_out.txt 2>&1
+EXPECT_EXIT | 2 | NEGATIVE-an-empty-data-file-is-refused-not-reported-ok
+EXPECT_HAS | empty_out.txt | no METAL or REACTION rows | and-it-says-why
+RUN | sh | -c | $T/so.+x $T/smelting.pdl $T/nonexistent.pdl check > $T/noel.txt 2>&1
+EXPECT_EXIT | 2 | NEGATIVE-a-missing-element-table-is-refused
+EXPECT_HAS | noel.txt | cannot read the element table | and-it-says-why

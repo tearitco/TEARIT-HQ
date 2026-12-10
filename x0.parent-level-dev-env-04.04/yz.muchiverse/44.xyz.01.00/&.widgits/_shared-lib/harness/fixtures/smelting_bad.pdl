@@ -1,0 +1,9 @@
+# smelting_bad (2026-12-10): three deliberate faults, one each: an UNBALANCED reaction (O: 6 on the left, 5 on the right), a metal with a FAKE element symbol (Xx), an alloy whose parts sum to 99.
+METAL | iron | Fe | iron_ore | Fe2O3 | 1538 | 1200 | 7.87 | 2 | fine
+METAL | fakium | Xx | fake_ore | Xx2O3 | 100 | 90 | 1.0 | 2 | the symbol Xx is not an element
+FUEL | charcoal | 1200 | fine
+REACTION | r_bad | 2 Fe2O3 + 3 C | 4 Fe + 2 CO2 | unbalanced on purpose
+REACTION | r_iron | 2 Fe2O3 + 3 C | 4 Fe + 3 CO2 | fine
+REACTION_OF | iron | r_iron
+ALLOY | badalloy | iron:60,carbon:39 | 1000 | sums to 99
+STEEL | 0.2 | 2.1
