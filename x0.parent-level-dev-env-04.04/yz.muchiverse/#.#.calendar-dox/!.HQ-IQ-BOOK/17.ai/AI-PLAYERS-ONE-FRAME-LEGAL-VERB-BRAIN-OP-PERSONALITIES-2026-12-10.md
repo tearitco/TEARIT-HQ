@@ -49,3 +49,9 @@ BOTS already exists as a rules op. In the AOW build I add `legal` to both games,
 - Weights alone play shallow games; the frame leaves room for search (a few plies of lookahead using the rules op itself as the simulator, which the ledger makes cheap: copy the ledger, try an action, score).
 - AOW combat is coin flips: a brain needs the same seeded rolls the game uses, or it will cheat by peeking; the `legal` lines must give expected values, not outcomes.
 - The Teropoly retrofit must not change the pinned replays; it needs its own parity case.
+
+## 7. UPDATE 2026-12-10 (later the same day): steps 1 to 4 are partly built (commit 5b6daa07a)
+- `brain_op` EXISTS (`H/&.widgits/_shared-lib/ops/brain_op.c`, case `brain` 19 pass): `pick` and `play`, personalities as WEIGHT rows, seeded tie-break, a sign-flip sabotage control.
+- `bots_op legal` EXISTS (case `bots` 65 pass). Teropoly, Civ and AOW still OPEN.
+- MEASURED (10 seeded BOTS games per pairing, none undecided): killer vs cautious 9 to 1 from seat 1 and 8 to 2 from seat 2; bold vs cautious 9 to 1; bold vs killer 9 to 1 (killer has no weight on advancing). So the weights matter and seat order matters little.
+- Still OPEN: FSM mode rows, seats as ledger rows, the shared driver for a live window, lookahead search, weight tuning, the Teropoly and Civ retrofits.
