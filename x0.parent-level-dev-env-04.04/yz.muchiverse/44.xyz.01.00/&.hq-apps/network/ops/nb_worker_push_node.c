@@ -1,4 +1,24 @@
 /* nb_worker_push_node.c - DOM node wrapper builder (mechanical extract, single-TU include) */
+/* Tags whose interface is plain HTMLElement (WHATWG known generic
+ * elements). Anything else without a specialized interface and without
+ * a hyphen (custom-element names keep HTMLElement) is
+ * HTMLUnknownElement. */
+static int nb_is_generic_html_tag(const char *tag) {
+    static const char *gen[] = {
+        "abbr","acronym","address","article","aside","b","bdi","bdo","bgsound",
+        "big","blockquote","center","cite","code","dd","dfn","div","dt","em",
+        "hgroup","i","kbd","keygen","listing","main","mark","marquee","nobr",
+        "noembed","noframes","noscript","plaintext","rb","rp","rt","ruby","s",
+        "samp","search","section","small","span","strike","strong","sub","summary",
+        "sup","table","tbody","td","tfoot","th","thead","tr","tt","u","var","wbr","xmp",
+        NULL
+    };
+    /* table-family tags have specialized interfaces in push_node's table;
+       listed here only so the unknown fallback never misfires if the
+       table lookup is bypassed. */
+    for (int i = 0; gen[i]; i++) if (!strcmp(tag, gen[i])) return 1;
+    return 0;
+}
 static int nb_is_html_document(JSContext *ctx, JSValueConst node) {
     JSValue owner = JS_GetPropertyStr(ctx, node, "ownerDocument");
     if (!JS_IsObject(owner)) {
@@ -126,6 +146,35 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
                 else if (!strcmp(tag,"picture")) ctor="HTMLPictureElement";
                 else if (!strcmp(tag,"source")) ctor="HTMLSourceElement";
                 else if (!strcmp(tag,"track")) ctor="HTMLTrackElement";
+                else if (!strcmp(tag,"area")) ctor="HTMLAreaElement";
+                else if (!strcmp(tag,"base")) ctor="HTMLBaseElement";
+                else if (!strcmp(tag,"caption")) ctor="HTMLTableCaptionElement";
+                else if (!strcmp(tag,"col")) ctor="HTMLTableColElement";
+                else if (!strcmp(tag,"td") || !strcmp(tag,"th")) ctor="HTMLTableCellElement";
+                else if (!strcmp(tag,"tr")) ctor="HTMLTableRowElement";
+                else if (!strcmp(tag,"tbody") || !strcmp(tag,"thead") || !strcmp(tag,"tfoot")) ctor="HTMLTableSectionElement";
+                else if (!strcmp(tag,"data")) ctor="HTMLDataElement";
+                else if (!strcmp(tag,"datalist")) ctor="HTMLDataListElement";
+                else if (!strcmp(tag,"del") || !strcmp(tag,"ins")) ctor="HTMLModElement";
+                else if (!strcmp(tag,"dir")) ctor="HTMLDirectoryElement";
+                else if (!strcmp(tag,"embed")) ctor="HTMLEmbedElement";
+                else if (!strcmp(tag,"fieldset")) ctor="HTMLFieldSetElement";
+                else if (!strcmp(tag,"font")) ctor="HTMLFontElement";
+                else if (!strcmp(tag,"frame")) ctor="HTMLFrameElement";
+                else if (!strcmp(tag,"frameset")) ctor="HTMLFrameSetElement";
+                else if (!strcmp(tag,"legend")) ctor="HTMLLegendElement";
+                else if (!strcmp(tag,"map")) ctor="HTMLMapElement";
+                else if (!strcmp(tag,"meter")) ctor="HTMLMeterElement";
+                else if (!strcmp(tag,"object")) ctor="HTMLObjectElement";
+                else if (!strcmp(tag,"optgroup")) ctor="HTMLOptGroupElement";
+                else if (!strcmp(tag,"output")) ctor="HTMLOutputElement";
+                else if (!strcmp(tag,"param")) ctor="HTMLParamElement";
+                else if (!strcmp(tag,"progress")) ctor="HTMLProgressElement";
+                else if (!strcmp(tag,"q") || !strcmp(tag,"blockquote")) ctor="HTMLQuoteElement";
+                else if (!strcmp(tag,"time")) ctor="HTMLTimeElement";
+                else if ((!n->ns || !strcmp(n->ns, "http://www.w3.org/1999/xhtml")) &&
+                         !strchr(tag, '-') && !nb_is_generic_html_tag(tag))
+                    ctor="HTMLUnknownElement";
                 else if (tag[0]=='h' && tag[1]>='1' && tag[1]<='6' && tag[2]==0) ctor="HTMLHeadingElement";
                 if (ctor) {
                     JSValue c = JS_GetPropertyStr(ctx, g2, ctor);

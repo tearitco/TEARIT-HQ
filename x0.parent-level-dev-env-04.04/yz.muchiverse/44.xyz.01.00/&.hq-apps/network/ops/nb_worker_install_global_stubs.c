@@ -18,7 +18,16 @@
             "HTMLTitleElement", "HTMLSlotElement", "HTMLPictureElement",
             "HTMLSourceElement", "HTMLTrackElement", "HTMLBRElement",
             "HTMLHRElement", "HTMLPreElement", "HTMLOListElement",
-            "HTMLDListElement", "HTMLMenuElement", "HTMLDialogElement"
+            "HTMLDListElement", "HTMLMenuElement", "HTMLDialogElement",
+            "HTMLAreaElement", "HTMLBaseElement", "HTMLTableCaptionElement",
+            "HTMLTableColElement", "HTMLTableCellElement", "HTMLTableRowElement",
+            "HTMLTableSectionElement", "HTMLDataElement", "HTMLDataListElement",
+            "HTMLModElement", "HTMLDirectoryElement", "HTMLEmbedElement",
+            "HTMLFieldSetElement", "HTMLFontElement", "HTMLFrameElement",
+            "HTMLFrameSetElement", "HTMLLegendElement", "HTMLMapElement",
+            "HTMLMeterElement", "HTMLObjectElement", "HTMLOptGroupElement",
+            "HTMLOutputElement", "HTMLParamElement", "HTMLProgressElement",
+            "HTMLQuoteElement", "HTMLTimeElement"
         };
         for (size_t i = 0; i < sizeof(html_els) / sizeof(html_els[0]); i++)
             add_global_class(ctx, g, html_els[i], Hp);
