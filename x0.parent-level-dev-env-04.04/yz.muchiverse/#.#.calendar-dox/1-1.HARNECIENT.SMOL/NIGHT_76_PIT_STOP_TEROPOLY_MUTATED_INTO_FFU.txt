@@ -3,11 +3,101 @@
 # Title: "NIGHT 76 — The Pit Stop: Teropoly, the Ready Car, and the Time-Fu Refit Not Fitted Yet"
 # Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
 # Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
-# Topic: A pit-stop explanation of Teropoly and its proposed mutation into FFU, Footrace Fu or Time Fu. Teropoly is tested, with auctions and the trading engine done 2026-11-08. FFU is read in ffu_rules.txt and is not built yet.
-# Labels used below: RAN = tested and seen. READ = read in a document. OPEN = not built.
+# Topic: A pit-stop explanation of Teropoly and its proposed mutation into FFU, Footrace Fu or Time Fu, expanded to walk a new agent round the whole garage: the honest timeline and verdict, the Chimochio classic board and its map ids, the first story levels, BOTS, AOW Booty Land, My Chara, the ranch html pages, the 9-step roadmap, the visual guide for artifacts, and a final pit-stop checklist. Teropoly is tested, with auctions and the trading engine done 2026-11-08. FFU is read in ffu_rules.txt and is not built yet.
+# Labels used below: RAN = tested and seen, READ = read in a document, OPEN = not built, ASSUMED = judgement, not evidence.
 # Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 68 to 74.
 
-**THE NARRATOR:** Welcome to the pit stop. The car is on the lift and the pit crew has clipboards out. We are not racing today. We are inspecting Teropoly, saying what already runs, and reading a proposed refit called FFU. Racing words are only explanations here. The labels underneath them carry the facts.
+**THE NARRATOR:** Welcome to the pit stop. The car is on the lift and the pit crew has clipboards out. We are not racing today. We are walking a new agent round the whole garage, bay by bay, saying what already runs, what we have only read on paper, and what is plainly not built yet. Racing words are only explanations here. The labels underneath them carry the facts.
+
+**MAXINE:** Crew chief first, please. When a new agent arrives, what is the honest headline before we lift any bonnet or open any toolbox?
+
+**TOMO:** READ: the honest verdict is written in five lines in the roadmap dated 2026-12-10. I will read those five lines slowly, with the labels attached, so nobody leaves with the poster instead of the car.
+
+**THE NARRATOR:** Pit bay one: the honest timeline — where we are, how far we came, the dates and the evidence, and the verdict that sits above them all like the timing screen.
+
+**MAXINE:** Start with the timing screen, then. What exists today, in one honest sentence, without the marketing paint?
+
+**TOMO:** READ: the marketing page promises a world; what exists is a strong engine and test habit, and one finished-rules board game, Teropoly. The engine and test habit are counted as 5121 commits since 2026-08-25, 544 harness cases, and 97 apps, READ from git and ls today.
+
+**RAHWEH:** So the workshop itself is busy and disciplined, even where a particular product is still only a drawing. Engine strong, test habit strong, finish line narrower than the poster. Is that a fair pit-lane summary?
+
+**MAXINE:** Second verdict line, please. The page has a first priority. Is that first priority a product a player can sit in today?
+
+**TOMO:** READ: the page's first priority is quoted as a quick competitive match on a 4x4 board, timed PvP, chat, badges. The verdict says that is not built as a player product.
+
+**RAHWEH:** Plainly, then: no player sits down to that quick match today, however good the engine room sounds behind the garage door.
+
+**TOMO:** OPEN: Chimochio, also spelled Chimichio, Classic has no app in the house. READ: the nearest asset is the imported map map071, which is 42x52, not 4x4. That size difference matters, and we will inspect it properly in the classic board bay.
+
+**MAXINE:** Third verdict line. What is built and tested, so the new agent knows which cars on the lift have actually turned wheels?
+
+**TOMO:** READ: Teropoly engine M0 to M7, M9 trading engine, and M11 board page, recorded in the BOOK file 16.game/DESKOPOLY-CLASSIC-HOW-TO-PLAY-AND-DRIVE.md.
+
+**TOMO:** READ: the TEAR-IT web chain with signed wallets, ranch, arena, store, and auction is also recorded as built and tested, in the BOOK file 16.game/TEAR-IT-WEB-WALLETS-HANDOFF-2026-11-30.md.
+
+**TOMO:** READ: the Minecraft-like island rmmc is built and tested too, with mining, crafting, fire, torches, plants, smelting data, and metal ores since 2026-12-10.
+
+**TOMO:** OPEN: not built at all are BOTS, AOW, FFU, Expanse mode, shooter PvP, creator world sharing, and cross-world entity travel.
+
+**TOMO:** OPEN: also not built is a human clicking the wallet in a real browser. READ: the handoff says so itself. That is the source's own honesty, and we repeat it without softening it.
+
+**MAXINE:** Fifth verdict line, the one about the marketing page itself. Is the page lying, or is it labelled like a race poster should be?
+
+**TOMO:** READ: the marketing page is honest about its own risk. The quoted words are ambitious vision and first priority is quick competitive play.
+
+**MAXINE:** Timeline first entry, please. Where does the clock start in this repo?
+
+**TOMO:** READ: 2026-08-25, first commit in this repo. Evidence: git log --reverse.
+
+**TOMO:** READ: 2026-11-05, TSOTS maps imported, 98 of them, and the lore and promise roadmap written. Evidence: the BOOK folder 22.lore-ip, and 08-roadmap/ROADMAP-TEAR-IT-PROMISE-AND-TSOTS-2026-11-05.md.
+
+**TOMO:** READ: 2026-11-08, Teropoly auctions, case dsk_auction 57. Trading engine, case dsk_trade 113. Board page, case dsk_page 42. Evidence: the BOOK file for DESKOPOLY rows M7, M9, and M11 in 16.game.
+
+**TOMO:** READ: 2026-11-24 to 2026-11-30, TEAR-IT Ranch, Arena, tear-off and tear-on, signed wallets, and one shared chain. Evidence: the BOOK files named TEAR-IT-RANCH-ARENA and TEAR-IT-WEB-WALLETS-HANDOFF-2026-11-30.md in 16.game.
+
+**TOMO:** READ: 2026-11-26 to 2026-12-10, rmmc: first person, tutorials, guns, fire, car, plants, smelting, metals, and ores. Evidence: commits 895768933, 471be8a48, and f55a631c2.
+
+**TOMO:** READ: 2026-12-09, pipelines and own instances for agent managers, named instance_op. Evidence: the BOOK file HOW-TO-PIPELINES-AND-OWN-INSTANCES in 17.ai.
+
+**TOMO:** READ: 2026-12-10, smelting lesson s3 drafted, not registered, because no human has pressed its keys yet. Evidence: commit 2f1871e20.
+
+**TOMO:** READ: Chimichio Classic 4x4 timed PvP. State: OPEN, no app, and the map071 asset exists at 42x52.
+
+**RAHWEH:** OPEN again, plainly. No app. An asset at 42x52. A missing 4x4 player product. If a new agent writes anything softer than that, the crew chief will send the notebook back.
+
+**TOMO:** READ: partly. Chat and IRC and forum windows exist, from memory notes. Badges are OPEN.
+
+**TOMO:** READ: partly. Pets as wallet-owned entities on the web chain are RAN, harness web_chain_signed. Travel between modes is OPEN.
+
+**RAHWEH:** RAN for pets as wallet-owned entities on the web chain, with harness web_chain_signed named. OPEN for travel between modes. A pet owned on one shelf has not travelled to another shelf just because we can picture the journey.
+
+**TOMO:** READ: story adventures with Adam, Eve, angels, sheep, cows are OPEN as levels. The island rmmc is the Asa and Ava line, recorded in the BOOK file 16.game/RMMC-TUTORIAL.
+
+**RAHWEH:** OPEN as levels for the Adam and Eve adventure line. The rmmc island belongs to the Asa and Ava line. Two different story roads on two different signs. Do not merge them because both sound like first chapters.
+
+**TOMO:** READ: 2D and 3D levels and creator worlds: the editor exists, rpg-edit and Teario-Make. Sharing is OPEN.
+
+**RAHWEH:** Editor exists. Sharing OPEN. A tool on the bench is not a world handed to other players. Say sharing out loud, because that is the missing step in that row.
+
+**MAXINE:** Promise six. Expanse, the planets and ships word. What physically sits in the garage for that promise today?
+
+**TOMO:** READ: Expanse, planets, naval, space, is OPEN. Maps 064, 065, and 066 are placeholders, in section 3 of the roadmap.
+
+**RAHWEH:** Placeholders, 064, 065, 066. A placeholder is a taped label where a part will go. Useful for the walk round, useless as a spaceship. OPEN stays on that hook.
+
+**TOMO:** READ: RAN on rmmc for ore, wood, trees, and smelting. Water and fire RAN, with case rmmc_fire 113 named for the water and fire half.
+
+**TOMO:** READ: chemistry concept bank plus smelting data RAN. Bones, blood, brains, and wire, RAM, ROM are OPEN.
+
+**RAHWEH:** RAN: chemistry concept bank, smelting data. OPEN: bones, blood, brains, wire, RAM, ROM. A concept bank is a shelf of ideas tested as data, not a body system fitted to a character. Keep the shelf label on the shelf.
+
+**MAXINE:** Last promise, the wallet promise itself. Ownership on a chain sounds grand in a poster. What exactly is built for pets, and what remains open for everything else?
+
+**TOMO:** READ: blockchain ownership built for pets, signed rows. Other assets OPEN. The page's own disclaimer on value stands.
+
+**RAHWEH:** Built for pets. Signed rows. Other assets OPEN. Disclaimer on value stands, in the page's own words as reported. That row is a narrow bridge, not a motorway, and the crew should walk it at that width.
+
+**THE NARRATOR:** Pit bay two: Teropoly and its mutation into FFU — the ready car on the lift, and the refit sheet that is read, proposed, and not fitted yet.
 
 **MAXINE:** Crew chief first, please. What car is actually on the lift? Not the poster, not the dream. What is Teropoly now, before we talk about any refit?
 
@@ -28,10 +118,6 @@
 **MAXINE:** And how do we stop a rule becoming folklore, remembered kindly by whoever happens to be holding the spanner that day?
 
 **TOMO:** RAN: every rule is a small program a test can judge. A rule has a result a test can check, rather than relying on memory. Think of a sensor light: it stops the crew guessing.
-
-**THE NARRATOR:** Green flag for Teropoly itself, then. RAN: full classic rules through buildings and mortgages, auctions and trading engine done 2026-11-08, pets can play seats, every rule a small program a test can judge, the ledger the only authority, and replay exact. That car has passed inspection.
-
-**MAXINE:** Now the refit sheet. FFU, slowly, please. Pit crews mishear names over engine noise and order entirely the wrong part.
 
 **TOMO:** READ: FFU is Footrace Fu, also called Time Fu, with rules in ffu_rules.txt. Ninjas race from Start to Finish on a track or a chutes-and-ladders board. It would mutate, not erase, Teropoly.
 
@@ -55,11 +141,7 @@
 
 **TOMO:** READ: Time Skip moves a ninja forward, Warp Ally teleports a friendly ninja, Banish Foe sends an enemy away, and Chrono Shield gives protection. READ: abilities with cooldowns must wait before reuse. None of this is a free lap.
 
-**MAXINE:** Slow down at that corner, pace car style. Colourful names are not fitted parts. Say the build status plainly, without garnish.
-
 **RAHWEH:** OPEN: the time magic is not built. I can read Time Skip, Warp Ally, Banish Foe, and Chrono Shield in ffu_rules.txt. OPEN: FFU is not built yet, and no tested ninja has used that magic in Teropoly.
-
-**THE NARRATOR:** Next corner: the Buffet, the variant most like Teropoly and therefore easiest to misunderstand.
 
 **MAXINE:** Buffet facts from the document, slowly. How big is the loop, what buys the properties, and what does Food do? Food sounds like lunch, but here it sounds like money with toppings.
 
@@ -71,9 +153,7 @@
 
 **MAXINE:** Now engineering. If we ever fit this refit, how do we avoid turning a good car into a pile of special cases, each taped on by a different enthusiast?
 
-**TOMO:** Proposed build, not a result: each FFU rule is a new op and an event page. The op performs the action. The event page records it under the ledger’s authority. A token spend, a race finish, a Buffet rent payment: each would need that discipline when built.
-
-**RAHWEH:** Numbers are where race cars live or die. Action tokens, HP, cooldowns, prices, rent. If those numbers hide inside code like loose bolts, every tune-up becomes archaeology.
+**TOMO:** Proposed build, not a result: each FFU rule is a new op and an event page. The op performs the action. The event page records it under the ledger's authority. A token spend, a race finish, a Buffet rent payment: each would need that discipline when built.
 
 **TOMO:** Proposed build: numbers in rule rows, never hard-coded into the game core. The 1-3 token count, HP values, cooldown lengths, Time Coin prices, and Food amounts would be readable rows. The core stays general. The tuning stays visible.
 
@@ -81,22 +161,402 @@
 
 **TOMO:** Proposed build: a test case beside each FFU rule. Run it, judge it, label only what was seen. Until then, OPEN: FFU is not built. After a seen pass, a piece could move towards RAN. Before that, the yellow flags stay up.
 
-**THE NARRATOR:** Notice the order. Read the rule, write the op, add the event page, put numbers in rule rows, place a test case beside the rule, then run it. Only then change a label.
-
 **RAHWEH:** Teropoly already has laps it can repeat exactly, because replay reproduces a game exactly. It does not yet have FFU laps to the Finish. Same garage, different shelves: one shelf RAN, one shelf READ, and one clearly marked OPEN.
 
-**THE NARRATOR:** One last look at the tyres: Teropoly’s grip is tested rules, one ledger, and exact replay. FFU’s proposed grip would be its own ops, event pages, rule rows, and test cases, which do not yet exist.
+**THE NARRATOR:** Pit bay two is complete. Teropoly passed inspection on 2026-11-08 for auctions and trading. FFU remains READ on paper and OPEN in the garage. We roll the lift sideways now, to the classic board maps.
 
-**MAXINE:** And the checkered finish today waves over our inspection, not over a built FFU. If anyone leaves believing FFU has won a race, they have mistaken the flag for the race.
+**THE NARRATOR:** Pit bay three: the Chimochio classic board — the exact map names and ids, the spelling fork in the road, and the caveat nobody should drive past at speed.
 
-**RAHWEH:** Then finish with the pit-stop checklist. Five first jobs for a new agent, in order, while the car is stationary.
+**MAXINE:** New agent, eyes on the map shelf. When the roadmap says the classic board, which single map id is named first, and what are its exact words and size?
 
-**THE NARRATOR:** Pit-stop checklist, item one: read this script and ffu_rules.txt, mark claims RAN, READ, or OPEN, and repeat that FFU is OPEN and not built yet. Follow the pace car slowly before trying to overtake anything.
+**TOMO:** READ: map071 classic board4 plys, quoted name "classic board4 plys", size 42x52, 4 players. That is the classic Chimochio board entry as listed in section 3.
 
-**MAXINE:** Pit-stop checklist, item two: inspect or run the existing Teropoly replay lap, and confirm the ledger as the only authority and replay reproducing a game exactly. Add no new dates or test numbers. If you did not see a result, do not call it RAN.
+**TOMO:** READ: the source folder is H/@.apps/piececraft-hq/pieces/system/maps/tsots/map071/. Each map folder holds map.txt, cells files, events.txt, extrusion.pdl, and map.painted.png.
 
-**TOMO:** Pit-stop checklist, item three: choose one small FFU rule only, such as the 1-3 action-token limit, and design its new op and event page. Put its numbers in rule rows, never hard-coded into the game core.
+**TOMO:** READ: the list file is the tsots game.pdl beside those folders, with the row desk_71_label and the words classic board4 plys. That row is where the quoted name lives.
 
-**RAHWEH:** Pit-stop checklist, item four: put a test case beside that rule, run it, and record only the result actually seen. A failure stays a failure. No run stays OPEN. That discipline is how a part earns its place.
+**MAXINE:** And the role table that sorts all 98 imported maps? A new agent needs the document, not a rumour about a document.
 
-**THE NARRATOR:** Pit-stop checklist, item five: report RAN, READ, and OPEN honestly to the crew chief, then repeat the process rule by rule. Only a built FFU rule with a seen test pass moves towards its own checkered finish.
+**TOMO:** READ: the role table is in BOOK 22.lore-ip/TSOTS-GAME-FAMILY-AND-LEVEL-MAP-2026-11-05.md, section 2, headed The 98 imported maps by role.
+
+**TOMO:** READ: the atlas is 22.lore-ip/MAP-ATLAS-VISUALS-LORE-AND-MAPS-TO-MAKE-2026-11-05.md. The owner's digest is 16.game/TSOTS-SECRETS-VISION-SUMMARY-2026-11-05.md. Both are named as sources for section 3.
+
+**TOMO:** READ: map017, quoted name classic board, size 42x52.
+
+**TOMO:** READ: map016, quoted name classic board MARS VERSION, size 42x53.
+
+**TOMO:** READ: map063, quoted name Board game version, size 42x52.
+
+**TOMO:** READ: map052, quoted name CLASSIC MODE, size 17x13.
+
+**TOMO:** READ: map053, quoted name ONLINE APP. No size is given for map053 in that sibling list.
+
+**TOMO:** READ: map057, quoted name ONLINE LOBBY (S), size 24x25.
+
+**TOMO:** READ: the marketing page says Chimichio. The owner's notes say chimochio, in the original file TsotsNotesGlobal, inside TSOTS SECRETS]0003.
+
+**TOMO:** READ: the roadmap instruction is exactly that: pick one for public use. Until picked and used consistently, a new agent should write both spellings when reporting what the sources say.
+
+**RAHWEH:** Now the caveat, the yellow flag in this bay. Nobody checks a board size by wishing. What has not been verified, in so many words?
+
+**TOMO:** READ: the house docs say chimochio 4x4 for the board of the old notes. The roadmap says, in capitals, I have NOT verified that map071 is that board.
+
+**TOMO:** READ: an earlier session viewed only its painted image. That limit is stated in the caveat. Viewing a painted image in an earlier session is not the same as verifying map071 is the 4x4 board.
+
+**MAXINE:** Who has to look, and at what, before any page may claim either map is the little board?
+
+**TOMO:** READ: a human should look at map071/map.painted.png and at map017 before the page claims either one. That is the roadmap's own instruction for closing the caveat.
+
+**THE NARRATOR:** Pit bay four: the first story levels — Earth, Middle East, Moon, and Mars — with their map ids, and the old story beats that came before the imports.
+
+**TOMO:** READ: the owner's story script is Tsots story mode.js, in the same secrets folder. Its beats are numbered map 1 to map 12 in the old script order.
+
+**TOMO:** READ: story-script numbers, map 1 to 12, are the old script order, not the imported ids. Do not equate them. That sentence is in section 3, word for word in substance.
+
+**TOMO:** READ: map 1 start, with Lucky, Edge, and the president named in that beat.
+
+**TOMO:** READ: map 3, over world, pakistan, with battleship, Gulf of Canaan, and bar named in that beat.
+
+**TOMO:** READ: map 4, small town. Map 5, bar.
+
+**TOMO:** READ: map 6, arms deal scam. Map 7, chase into the caves.
+
+**TOMO:** READ: map 8, unlucky vision. Map 9, god delusion.
+
+**TOMO:** READ: map 10, launch plateau. Map 11, inside saucer, which recurs between moon and Afghanistan. Map 12, lunar hangar.
+
+**TOMO:** READ: 003, Unlukky vision. That spelling, Unlukky, is the quoted map name in the roadmap list.
+
+**TOMO:** READ: 077, unlucky vision 2.
+
+**TOMO:** READ: 045, AFGANI TOWN.
+
+**TOMO:** READ: 010, empty afgani desert.
+
+**TOMO:** READ: 067, afgan hills.
+
+**TOMO:** READ: 006, RABBIT HOLE, size 91x36.
+
+**TOMO:** READ: 046, Rabbit hole caves.
+
+**TOMO:** READ: 047, launch plataue. That is the quoted spelling in the list.
+
+**TOMO:** READ: 049, inside saucer.
+
+**TOMO:** READ: 008, Lunar hangar cut scene.
+
+**TOMO:** READ: 073, lunar city, size 28x73.
+
+**TOMO:** READ: 082, lunar roof.
+
+**TOMO:** READ: 085, LUNAR BLDG FIRST FLOOR TRADING.
+
+**TOMO:** READ: 030, mars. 031, landing hangar.
+
+**TOMO:** READ: 033, labs. 034, clone slums.
+
+**TOMO:** READ: 035, city square. 066, Mars xpans MMO.
+
+**TOMO:** READ: 048, mars final battle.
+
+**TOMO:** READ: for Earth, no clearly named Earth map exists in the matching list. The closest are 064 Ocean Expanse MMO and 001 to 002.
+
+**TOMO:** ASSUMED: the roadmap marks the Earth judgement with the word ASSUMED and the instruction check. Closest, assumed, check. Three hedges, all load-bearing.
+
+**THE NARRATOR:** Pit bay five: BOTS — Battle of the Sovereigns — its rules as read, the gaps the rules leave open, and the quick slice proposed. OPEN is the status light for the whole bay.
+
+**MAXINE:** Ground rule for this bay, crew chief speaking. BOTS is OPEN, not built. Say it plainly before any rule is read, so the rules land on the right shelf.
+
+**RAHWEH:** OPEN: BOTS is not built. I can read its rules today. I cannot point to a built BOTS game in the house. Rules READ, game OPEN. Plainly.
+
+**TOMO:** READ: BOTS stands for Battle of the Sovereigns. The source file is BOTS_Rules.txt, 2 KB, in the folder TTS_TSOTS+BOTSOV+AOW.
+
+**TOMO:** READ: BOTS is played on an 8x8 board, with 16 pieces each, and 13 piece types.
+
+**TOMO:** READ: 3 actions per turn. Start with 100 credits.
+
+**TOMO:** READ: blood tax. Cannot pay means lose. Those are the rule words as the roadmap summarises them.
+
+**TOMO:** READ: win by killing the enemy Queen, or by bankruptcy.
+
+**RAHWEH:** Kill the enemy Queen, or bankrupt the enemy. Two finish lines, one by a piece falling, one by a wallet emptying. And remember, those are READ rules for an OPEN game.
+
+**MAXINE:** Gap one for BOTS. Attacks. The summary mentioned ranges and probabilities. What numbers exist, and what numbers do not?
+
+**TOMO:** READ: most attacks have a range and a probability, with no numbers given. That absence is listed as a gap the rules leave to decide.
+
+**MAXINE:** Gap two. The Market. Prices in a market rule decide half the feel of a game, so what does the rule leave undecided?
+
+**TOMO:** READ: the Market price rule is a gap. The rules leave it to decide.
+
+**RAHWEH:** No Market price rule to read aloud, because none is given to read. OPEN gap, plainly. BOTS itself is OPEN, and its Market pricing is an undecided gap inside the proposal.
+
+**MAXINE:** Gap three. The Queen has a_convert power, by name at least. What odds govern it in the rules as read?
+
+**TOMO:** READ: the Queen's Convert odds are a gap the rules leave to decide.
+
+**MAXINE:** How would either quick game be assembled in house style, if the crew were given the spanners? The design-choice test, please.
+
+**TOMO:** READ: the build shape is the design-choice test, house rule D92. Each rule is an OP. The game is data, rule rows with numbers, plus events pages, plus a harness case. The ledger is the only state.
+
+**TOMO:** READ: the generator command named is game_new_op, with the house placeholder, new, the name, and the flag --kind ledger, to start both BOTS and AOW from the shared game_core. The guide is BOOK 16.game/GAME-FOUNDATION-GENERATOR-HOW-TO-AGENT-GUIDE-2026-11-09.md.
+
+**TOMO:** READ: a twin page in html reuses the same rule table, the way chain.js and tear_chain_op.c do for the chain: one rule, two implementations, a parity case. That sentence belongs to the shared build shape for BOTS and AOW.
+
+**TOMO:** READ: the first slice of BOTS is the board, moves, melee and ranged with a fixed hit table, bullets, blood tax, and Queen win.
+
+**TOMO:** READ: missing numbers get ASSUMED values written in rule rows and labelled, to be replaced by the owner. That instruction covers the slices of both games.
+
+**RAHWEH:** OPEN: the BOTS quick slice is not built. Nothing in bay five is a built BOTS game. Rules READ today, gaps named, slice proposed, values ASSUMED when written. That is the whole honest sentence.
+
+**THE NARRATOR:** Pit bay six: AOW Booty Land — Armor of War — its island rules, its coin-flip combat table, its gaps, and its quick slice. OPEN is again the status light.
+
+**RAHWEH:** OPEN: AOW is not built. Plainly again: Armor of War, Booty Land, is a read proposal today, not a built game in the house. I will read its rules and keep that light red all bay long.
+
+**TOMO:** READ: the source file is AOW.Booty_Rules.txt, 2 KB, in the same TTS_TSOTS+BOTSOV+AOW folder as the BOTS rules.
+
+**TOMO:** READ: bots&aow-edge-plan.txt is a TTS session plan with Magister, Edge, Rahweh, and Maxine. It plans voiced sessions, not game code.
+
+**RAHWEH:** Noted, and I am in that plan's name list as read, which makes it doubly important that I do not upgrade a conversation into a build. OPEN stays.
+
+**TOMO:** READ: AOW is about 25x25 islands, 4 players, and one action per turn: move, or a capital action.
+
+**TOMO:** READ: Tax 10 minus units owned.
+
+**TOMO:** READ: the combat table is a coin-flip combat table. The entries quoted in the roadmap are Mech vs Capital, 1 head, and Jet vs Capital, 3. The table continues with an ellipsis in the summary.
+
+**TOMO:** READ: transports take a turn to enter. That transport rule is stated in the AOW summary as read.
+
+**TOMO:** READ: win by capturing all Capitals, or by economy.
+
+**MAXINE:** Gap one, the islands themselves. A 25x25 island does not grow by being wished at. What does the roadmap propose, and what does the existing toolkit already offer?
+
+**TOMO:** READ: island generation is a gap. A seed, plus the existing dust seed generator, can do it, in the roadmap's words.
+
+**RAHWEH:** Generation gap, with a proposed seed route and the existing dust seed generator named as able to do it. Proposed, existing tool named. Not yet a generated Booty Land island anyone can play. OPEN.
+
+**TOMO:** READ: the 1200-token central treasury rule is a gap the rules leave to decide.
+
+**MAXINE:** Gap three, yields. War bond and gold mine, two phrases that sound like income. What numbers do the rules give for them?
+
+**TOMO:** READ: the war bond and gold mine yields are gaps. No yields are quoted in the roadmap summary.
+
+**TOMO:** READ: the first slice of AOW is a small 12x12 seeded map, Capital Tax and Production, Mech and Truck and Cruiser, coin-flip combat, and capital capture win.
+
+**TOMO:** READ: missing numbers get ASSUMED values written in rule rows and labelled, to be replaced by the owner. The sentence covers the first slice of each game, BOTS and AOW alike.
+
+**RAHWEH:** ASSUMED, in rule rows, labelled, owner replaces later. And the status sentence, said without garnish: OPEN, AOW is not built, and its quick slice is not built either. Booty Land is read, proposed, and waiting.
+
+**THE NARRATOR:** Pit bay seven: MY CHARA — the little Adam and Eve in the Garden of Eden, a profile instead of a background, token prices, the Eden herb flip chain, the visit price with its 24 hour pass, and BLOCKFLIP 3D. OPEN is the status light here too.
+
+**MAXINE:** First question in this bay is a fetch-or-found question. Did My Chara have to be fetched from outside, or was its source already in the secrets folder?
+
+**TOMO:** READ: the answer in section 8 is blunt: the source IS in the secrets folder, nothing needs fetching. Capitals on IS in the original, and I keep the emphasis by pausing before it.
+
+**TOMO:** READ: two files in TSOTS SECRETS]0003. First, notesMyChara+-.swift, 1.7 KB, an iOS note dated 2019-06-22. Second, mychara.txt, 4.5 KB, the BLOCKFLIP 3D notes.
+
+**TOMO:** READ: the repo digest 16.game/TSOTS-SECRETS-VISION-SUMMARY-2026-11-05.md mentions My Chara. No dedicated design doc exists, so section 8 of the roadmap is the first.
+
+**RAHWEH:** Mentioned in a digest, no dedicated design doc, section 8 is the first. That is the documentation status, stated plainly. A mention is not a design, and a first section is not a build.
+
+**RAHWEH:** OPEN: My Chara is not built. Nothing built today wears that name in the house. What we have is READ notes from 2019 and a proposed quick slice. Say it again later in the bay, because garden tours are beguiling.
+
+**MAXINE:** Who is the character, in the notes' own picture? Not a hero from a poster, I gather, but something smaller and stranger.
+
+**TOMO:** READ: My Chara is not customizable like a full avatar. It is a little Adam and Eve in the Garden of Eden, a small sprite you recolour.
+
+**TOMO:** READ: recolour skin on a PNG template. That is the customisation method named in the notes.
+
+**MAXINE:** And the bio, and the showing place? I recall these are shown after a follow, and instead of a background. Instead-of is a strong word, so read it carefully.
+
+**TOMO:** READ: a bio with favourite colour, shown on your profile after someone follows you, instead of a custom background image.
+
+**TOMO:** READ: MySpace's revenge, as a mini game. And you can own more than one, and manage them like Pokemon attributes, a simplified Digimon and Tamagotchi in the notes' comparison.
+
+**TOMO:** READ: it is something to spend tokens on. Buys a car and a house. PvP with others. Those three clauses are the notes' spend-and-play summary, as read.
+
+**RAHWEH:** Spend tokens on it. It buys a car and a house. PvP with others. Read as a 2019 note's ambitions. Built today as a player product: OPEN. The note is READ, the product is OPEN, and bay seven keeps that sentence in view.
+
+**TOMO:** READ: wood 500 tokens, weakest.
+
+**TOMO:** READ: brick 1000 tokens, average.
+
+**TOMO:** READ: stone 7500 tokens.
+
+**TOMO:** READ: metal 15000 tokens, strongest and dearest.
+
+**TOMO:** READ: Eden herb: attack it with coin flips, and it turns into thin wood in 2 flips, then log, then lumber in 3 flips.
+
+**TOMO:** READ: lumber can be sold back at 50 percent, so mining and crafting is a job.
+
+**TOMO:** READ: graduating to luxury textiles and antiques. Wood chain-explodes if blown up. A holy sword turns it to lumber at once.
+
+**RAHWEH:** Note material, exactly. OPEN as builds. The chain, the explosion, and the sword all live in notesMyChara and mychara.txt as read, not in a tested My Chara game.
+
+**TOMO:** READ: seeds: 3 heads grow into a plant, 2 stay, 1 destroys. So, flip your way up to a house, a gamble, not a guarantee.
+
+**MAXINE:** The VISIT PRICE, in capitals as the notes use it. Who sets it, what does paying it buy, and for how long?
+
+**TOMO:** READ: property owners set a VISIT PRICE, a party ticket: pay once, go in and out for 24 hours, others can visit at the same time. Plus real-estate sale.
+
+**TOMO:** READ: BLOCKFLIP 3D is the same rules, tiles, and menus in 3D, no cars, house building and shootouts and block trading, Wolfenstein-style code as reference.
+
+**TOMO:** ASSUMED: the mapping is the roadmap author's judgement, not evidence. Single house, pared-down territory, social page maps to one property per user, a profile page showing the chara, visitors, and a visit-price row.
+
+**MAXINE:** Which existing pieces does that sketch borrow? The ranch pets, the rent logic, the voxel verbs, the territory maps. Read them.
+
+**TOMO:** READ: we already have most pieces, in the section's judgement. The ranch pets on the web chain. Teropoly rent logic, with visit price as a rent variant. The rmmc voxel verbs: wood, brick, stone, metal now exist as blocks and smelting.
+
+**TOMO:** READ: metal ingots finally give the 15000 tier a meaning. Territory-mode maps 019, 054, 055, and 056 are named, with the caveat that roles come from names only.
+
+**TOMO:** READ: coin-flip combat is the same family as AOW in section 4. One flip table op can serve both the Eden herb chain and AOW combat, in the section's judgement.
+
+**RAHWEH:** One flip table op serving both. Judgement layer on read pieces again. When built, that op would be new work judged by a case. Today: AOW OPEN, My Chara OPEN, proposal READ.
+
+**TOMO:** READ: the quick slice is OPEN, nothing built. Proposed: mychara_op, to recolour a template and hold bio rows.
+
+**RAHWEH:** Recolour a template, bio rows, one proposed op named mychara_op. Proposed, OPEN, nothing built. The sprite from the garden notes would meet its first house op here, if approved and built.
+
+**TOMO:** READ: a visit-price rule row plus a visit verb with a 24 hour pass in the ledger.
+
+**RAHWEH:** Rule row, visit verb, 24h pass, ledger authority, same discipline as Teropoly's rent taking a new costume. Proposed build, OPEN today. The 24 hours from the notes survive into the proposal unchanged.
+
+**TOMO:** READ: the flip chain, seed, herb, thin wood, log, lumber, as one table of rows judged by a case.
+
+**TOMO:** READ: then a mychara.html page on the ranch site, menus and picture first, chain later. Add to the roadmap after step 3.
+
+**RAHWEH:** Menus and picture first, chain later, after step 3. And the status sentence for the whole garden, said plainly one final time in this bay: OPEN, My Chara is not built, mychara_op is not built, the visit verb is not built, the flip-chain table is not built.
+
+**THE NARRATOR:** Pit bay eight: the ranch html pages and mockups — chimochio.html, levels.html, bots.html, aow.html, and mychara.html — menus and pictures first, chain later, playability beyond hotseat OPEN.
+
+**MAXINE:** Website bays need a ground rule before any page name is read. Pages as mockups are OPEN until a human opens them in a browser. Confirm the publishing discipline first.
+
+**TOMO:** READ: live site files sit in H/&.hq-apps/tearit-web/docs/. The pages listed there are index, ranch, arena, store, auction, chain, chat, wallet, and help.
+
+**TOMO:** READ: publishing rule from AGENTS.md: file by file from a scratch clone, under the tear-it identity, never push without the owner.
+
+**RAHWEH:** Menus and picture first, chain later. Nav entries only to start. OPEN, the new ranch pages are not built and not wired to the chain. Plainly, for the notebook's margin.
+
+**MAXINE:** chimochio.html contents, please. What picture may it use today, and what larger honest option waits until the picture is checked?
+
+**TOMO:** READ: chimochio.html shows the board, using the painted image of map071 or a drawn 4x4 until checked.
+
+**TOMO:** READ: levels.html is the first levels as a picture strip: Earth, Middle East, Moon, Mars, using the maps of section 3, each with its name and id.
+
+**TOMO:** READ: bots.html and aow.html each get a menu, rules, and a click-to-move toy board from the same rule table.
+
+**MAXINE:** Split them, then. bots.html carries which bay five numbers, in mockup form?
+
+**TOMO:** READ: bots.html would carry BOTS as read: 8x8, 16 pieces each, 13 piece types, 3 actions per turn, 100 credits, blood tax, Queen win, with its gaps labelled. As a page today: OPEN, not built.
+
+**MAXINE:** And aow.html carries which bay six numbers in its mockup?
+
+**TOMO:** READ: aow.html would carry AOW as read: about 25x25 islands, 4 players, one action per turn, Tax 10 minus units owned, coin-flip combat quoted as Mech vs Capital 1 head and Jet vs Capital 3, transports taking a turn to enter, win by all Capitals or economy. As a page today: OPEN, not built.
+
+**RAHWEH:** With its gaps labelled as well: island generation, the 1200-token central treasury rule, war bond and gold mine yields. And the twin principle behind both pages, one rule two implementations with a parity case, from bay five's build shape. Principle read, pages OPEN.
+
+**TOMO:** READ: mychara.html shows the garden sprite picture and menus first, chain later, following the quick slice: mychara_op for recolour and bio rows, the visit-price row and visit verb with a 24h pass, the flip chain table. Page today: OPEN, not built.
+
+**RAHWEH:** Picture first, chain later. The Adam and Eve sprite picture, the profile-instead-of-background idea, the four token prices from bay seven if the mockup shows an economy corner, all as mockup material. OPEN, plainly, like its four shelf-mates.
+
+**TOMO:** READ: playability beyond hotseat is OPEN. That sentence closes section 5.
+
+**RAHWEH:** Beyond hotseat, OPEN. Hotseat itself is the ceiling named for the mockup boards, click-to-move toys from a shared rule table. Timed PvP on two machines belongs to roadmap step 8, far down the pit lane, and we will meet it there with its OPEN label intact.
+
+**THE NARRATOR:** Pit bay nine: the roadmap in order, steps 0 to 9 as tabled, who does each step, what done looks like for each step, and the effort estimates kept under their ASSUMED label.
+
+**MAXINE:** Roadmap ground rule, crew chief speaking. Every step ends with something a person can see. That is the section's own opening promise, and the crew holds every step to it.
+
+**TOMO:** READ: step 0, finish the smelting lesson s3 with a real human run, register, and film. Done when there are photos from pressed keys and an mp4. Who: in progress, opencode plus a debil run, in the table's wording.
+
+**TOMO:** READ: step 1, decide the Chimochio board: open map071 and map017 PNGs, write the 4x4 rule as rule rows. Done when there is a 1-page rule doc and a decision log row. Who: owner picks, I draft, in the table's wording.
+
+**TOMO:** READ: step 2, BOTS quick slice in house, ops plus events plus case. Done when the case passes with a sabotage control, and there is a PNG of the board. Who: opencode drafts ops, I judge, in the table's wording.
+
+**RAHWEH:** Sabotage control beside the pass, a PNG of the board as the visible finish. Judge separate from drafter. That separation is the test habit from bay one's 544 harness cases, applied to one new game. BOTS remains OPEN until that seen pass exists.
+
+**TOMO:** READ: step 3, AOW quick slice in house. Done when the case passes with a sabotage control, and there is a PNG of the board, same as step 2. Who: same, opencode drafts, I judge.
+
+**TOMO:** READ: step 4, html twins plus ranch pages, chimochio, levels, bots, aow. Done when pages open in a browser from the scratch clone, with screenshots. Who: opencode drafts, I judge, owner OKs the push.
+
+**TOMO:** READ: step 5, levels strip: Earth, Middle East, Moon, Mars as playable rooms in the editor, with the old story beats as event pages. Done when there is one walkable level per world and a harness case each. Who: long, weeks, one level at a time, in the table's wording.
+
+**TOMO:** READ: step 6, Teropoly mutated to FFU: race win condition, action tokens, ninja classes, buffet board. Done when there is a case per rule. Who: after 2 and 3. And FFU is OPEN today, stated in the row itself.
+
+**RAHWEH:** Case per rule, after steps 2 and 3, FFU OPEN today. The refit sheet from ffu_rules.txt meets its timetable slot here, not before. Race win beside money win, 1-3 tokens, ninja classes with HP, the 24-space Buffet loop with Time Coins and Food: each earns a case when built, none before.
+
+**TOMO:** READ: step 7, entities that travel: one pet entity usable in two modes. Done when one pet enters a board match and an island scene. Who: needs the owner's chain-key decision.
+
+**RAHWEH:** One pet, a board match, and an island scene. Bay one's partly verdict split exactly here: pets RAN as wallet-owned entities, travel between modes OPEN. Step seven is the bridge job, gated on a chain-key decision by the owner. No decision, no bridge, however tidy the drawing.
+
+**TOMO:** READ: step 8, quick match product: timed PvP, lobby, badges, chat. Done when two humans finish a match on two machines. Who: needs cross-machine networking, OPEN, same-machine only today.
+
+**RAHWEH:** Two humans, two machines, one finished match: that is the visible finish. Same-machine only today, networking OPEN. Badges OPEN from bay one, chat partly existing from bay one, timed PvP the first-priority promise from the verdict. Step eight assembles all of those threads at once, which is why its risk note follows.
+
+**TOMO:** READ: step 9, creator tools, Expanse, shooter. Done when: not scheduled. Who: far.
+
+**RAHWEH:** Not scheduled, far. Editor exists today as rpg-edit and Teario-Make from bay one, sharing OPEN. Expanse placeholders 064, 065, 066 from bay one. Shooter PvP not built at all from the verdict. Step nine honestly parks all three on the far shelf.
+
+**TOMO:** ASSUMED effort: steps 1 to 4, about one focused week with free workers. Step 5 is months. Step 6 is about a week after steps 2 and 3. Step 8 is the real risk, networking, rating, anti-cheat. These are estimates, not measurements.
+
+**RAHWEH:** Bay nine status sentence, crew-wide: the roadmap is READ and ordered, steps 0 to 9 tabled with owners and visible finishes. BOTS OPEN, AOW OPEN, FFU OPEN, ranch pages OPEN, My Chara OPEN. Reading a timetable is not driving the race.
+
+**THE NARRATOR:** Pit bay ten: the visual guide for artifacts — what each artifact should look like, what it must include, and the evidence rule that governs every picture a new agent makes or claims.
+
+**MAXINE:** Artifacts bay ground rule first, because pictures are where READ and invented most easily swap jackets. Who opens the picture, and what counts as evidence?
+
+**TOMO:** READ: sources are tearitco-VID-prompt.txt and tearitco-XT-lore from the TEAR_IT.co folder on the external drive, ff-fu-IQ-a29-RULES for FFU, and BOOK 22.lore-ip. All READ, per section 7's heading note.
+
+**TOMO:** READ: characters and cover sheets: glossy manga with collectible polish, bright saturated colour, clean line, dramatic light, phi-spiral motifs.
+
+**TOMO:** READ: must include full body plus close-up, house crest, power list, pet partner, and a Tear-It stack example. Age-appropriate, never explicit.
+
+**TOMO:** READ: pogs look round, metallic edge, glowing soul core, power icon. Must include one per power, with stack height drawn.
+
+**TOMO:** READ: cards are rectangular, pet or summoned entity in a dynamic pose. Must include name, element, house.
+
+**TOMO:** READ: dev-log video, 10-15 seconds. Look: chibi tactical RPG, floating fortress over an asteroid, gold particles.
+
+**TOMO:** READ: timing: 0-3 seconds enter, 3-7 seconds battles, 7-12 seconds reveal, 12-15 seconds end card reading DEVELOPMENT IN PROGRESS.
+
+**TOMO:** READ: FFU and Time Fu look: night, outer space, alien ninja demons, gold and red architecture, pink cherry blossoms, time crystals. Realistic for the commercial, anime for fights.
+
+**RAHWEH:** Night, outer space, alien ninja demons, gold and red architecture, pink cherry blossoms, time crystals. Realistic commercial, anime fights: two styles, two jobs, kept apart in one sentence. And FFU itself remains OPEN from bay two, however finished the mood sounds.
+
+**TOMO:** READ: FFU boards: grid, chutes-and-ladders, and the 24-space Buffet loop. Cut-out pieces.
+
+**RAHWEH:** Grid board, chutes-and-ladders board, 24-space Buffet loop from bay two, cut-out pieces. The 24 is the same 24 as Dumpling Dojo and Ramen Rift's loop. One number, two bays, consistent. Visual spec READ, game OPEN.
+
+**TOMO:** READ: level art is RPG Maker tiles from the imported maps. New Tear-It art is for NEW levels only, capitals on NEW in the guide.
+
+**TOMO:** READ: a PNG you opened and described, plus the section's closing rule: real photographs of the real window, opened and described, a worker's verified is not evidence. Both sentences govern artifacts.
+
+**RAHWEH:** Bay ten status sentence: the visual guide is READ from the owner's lore prompts and FFU rules file. Artifacts described here are specs to aim at. No spec in this bay promotes BOTS, AOW, FFU, My Chara, or any ranch page from OPEN to built.
+
+**THE NARRATOR:** Pit bay eleven: the pit-stop checklist — five first actions for a new agent, in order, while the car is stationary, each item labelled so the run starts honest.
+
+**MAXINE:** Checklist item one, crew chief reading. In the original script this meant reading the script and ffu_rules.txt. In the full garage walk it grows by exactly the roadmap's own first virtues: read, label, repeat OPEN where OPEN.
+
+**TOMO:** Checklist item one: read this script, ffu_rules.txt, and roadmap.md, mark every claim RAN, READ, OPEN, or ASSUMED, and repeat plainly that FFU, BOTS, AOW, My Chara, and the new ranch pages are OPEN and not built yet. Slow pace-car lap first, no overtaking the evidence.
+
+**RAHWEH:** Item one accepted with its additions. Five OPEN names repeated at the start, so the new agent's notebook opens with the empty hooks labelled before the full shelves are admired.
+
+**TOMO:** Checklist item two: inspect or run the existing Teropoly replay lap, and confirm the ledger as the only authority and replay reproducing a game exactly. Add no new dates or test numbers. If you did not see a result, do not call it RAN.
+
+**TOMO:** Checklist item three: choose one small rule only and design its op and event page, with numbers in rule rows, never hard-coded into the game core. The original example was one FFU rule, such as the 1-3 action-token limit. The roadmap's other first doors are the BOTS quick slice, the AOW quick slice, and the My Chara quick slice, each with its ASSUMED numbers labelled.
+
+**MAXINE:** Item four, the test beside the rule, with bay nine's sabotage control admitted into the checklist for the slice games.
+
+**TOMO:** Checklist item four: put a test case beside that rule or slice, run it, include the sabotage control where the roadmap's Done-when for steps 2 and 3 requires it, and record only the result actually seen. A failure stays a failure. No run stays OPEN.
+
+**TOMO:** Checklist item five: report RAN, READ, OPEN, and ASSUMED honestly to the crew chief, carrying bay three's caveat that map071 is NOT verified as the 4x4 board, bay four's Earth ASSUMED check, and bay nine's estimates as estimates, not measurements. Then repeat the process rule by rule, slice by slice, page by page.
+
+**THE NARRATOR:** Pit-stop checklist complete, five items, in order. Read and label. Confirm the ready car's replay. Choose one small door and design its op and rows. Test beside it, sabotage control where required, record only what was seen. Report honestly with caveats and ASSUMED tags attached, then repeat.
+
+**MAXINE:** Final crew chief word, then, for the new agent's first page of notebook. What do we actually have, in one breath?
+
+**TOMO:** RAN and READ in one breath: a strong engine and test habit, 5121 commits since 2026-08-25, 544 harness cases, 97 apps, Teropoly tested through buildings and mortgages with auctions and trading on 2026-11-08, the TEAR-IT web chain and rmmc island built and tested as tabled, ninety-eight TSOTS maps imported on 2026-11-05, and a roadmap dated 2026-12-10 that reads every promise against that house.
+
+**RAHWEH:** And OPEN in the same breath, so the breath stays honest: FFU not built, BOTS not built, AOW not built, My Chara not built, the five new ranch pages not built, the 4x4 quick match not built as a player product, map071 not verified as that 4x4 board. Seven empty hooks, labelled, awaiting visible finishes step by step.
+
+**THE NARRATOR:** Checkered flag over the inspection, not over any unbuilt race. The pit crew has walked the whole garage: timeline and verdict, ready car and refit sheet, classic board caveat, story worlds, two quick games, a garden sprite, five web mockups, an ordered roadmap, an art bench, and a five-item checklist. New agent, clipboards out, labels on, spanners ready — and remember, a poster is not a car until a person has seen it run.
