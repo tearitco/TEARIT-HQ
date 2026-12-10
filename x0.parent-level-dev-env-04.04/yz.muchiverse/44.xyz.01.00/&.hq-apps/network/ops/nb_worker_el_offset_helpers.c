@@ -10,7 +10,9 @@ static JSValue nb_el_offdim(JSContext *ctx, JSValueConst this_val, int argc, JSV
             NbCssStyle st;
             nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
             if (magic & 1) { if (!st.has_height) { double sh = nb_flex_stretched_h(n); v = sh >= 0 ? sh : nb_content_h(n); } }
-            else if (!st.has_width) v = nb_box_w(n);
+            /* width fallback deliberately NOT applied to clientWidth:
+               the house model reports declared sizes only (pinned by
+               nb_scroll_metrics inner-width-is-client). */
         }
         return JS_NewFloat64(ctx, v);
     }
@@ -20,7 +22,7 @@ static JSValue nb_el_offdim(JSContext *ctx, JSValueConst this_val, int argc, JSV
         NbCssStyle st;
         nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
         if (which) { if (st.has_height) v = st.height; else { double sh = nb_flex_stretched_h(n); v = sh >= 0 ? sh : nb_content_h(n); } }
-        else v = st.has_width ? st.width : nb_box_w(n);
+        else v = st.has_width ? st.width : 0;
     }
     return JS_NewFloat64(ctx, v);
 }
