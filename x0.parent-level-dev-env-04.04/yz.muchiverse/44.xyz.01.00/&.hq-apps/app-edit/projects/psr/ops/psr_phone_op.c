@@ -1,20 +1,24 @@
-/* psr_phone_op.c - PSR (Phone Street Raider), the +phone app's op (2026-12-10).
- * Economy: NOT WIRED. Every number on the screen is a PLACEHOLDER constant in this
- * file, labelled as such on the screen. The only fact the op keeps is the day counter.
+/* psr_phone_op.c - PSR (Phone Street Raider), the +phone app's op.
+ *
+ * ECONOMY: WIRED to the DSR economy in &.widgits/dsr-sim (its own compiled ops). This op
+ * holds NO economy rule. It only (a) starts a game with dsr_scenario_gen, (b) advances one
+ * day per call of dsr_day_tick (--game <root>), and (c) reads the sim's files for the screen.
+ * The game lives beside the instance: <instance>/psr/game (a SCRATCH game; test phones only
+ * until the owner says otherwise). The sim's dsr_world/variables.txt (day) and
+ * dsr_world/world_ledger.txt are the authority; nothing here copies them.
  *
  * Module mode (launched by the window with KHTPM_ARG3 = the instance dir):
  *   psr_phone_op <house> <package dir>
- *   projects <instance>/.hq_manager/ui.txt from <instance>/psr/ledger.txt and page.txt,
- *   when the marker grows or every 5 s; ends when its parent window is gone.
+ *   projects <instance>/.hq_manager/ui.txt when the marker grows or every 5 s; ends when its
+ *   parent window is gone. Starts the game on first open if it is not there yet.
  * Button mode (one press):
  *   psr_phone_op ui_<verb> <arg> <instance>
- *   verbs: ui_page <home|market|stores|bank|menu-research|menu-trade|menu-other>
- *          ui_advance <days 1..30>   appends one DAY row per day
+ *   verbs: ui_page <home|market|stores|bank|menu-research|menu-trade|menu-other>  (a preference)
+ *          ui_advance <days 1..30>   runs dsr_day_tick once per day
  *          ui_stub <name>            a button whose rule is not built; says so
  * Test only: psr_phone_op <house> <package dir> --once <instance>
  *
- * State: psr/ledger.txt (DAY|n|... rows) is the only fact. psr/page.txt is a PREFERENCE
- * (which page the player looks at); it never changes an outcome. ui.txt and last.txt are
+ * State: the sim's game (authority). page.txt is a PREFERENCE. last.txt and ui.txt are
  * PROJECTIONS. Build: gcc -std=gnu11 -Wall -O2 -o +x/psr_phone_op.+x psr_phone_op.c
  */
 #define _GNU_SOURCE
@@ -22,13 +26,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <fcntl.h>
 #include <time.h>
+#include <dirent.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 
 #define P 4096
 #define UIMAX 16384
+#define MAXST 16
 
-static char INST[P], HQD[P], PSRD[P];
+static char INST[P], HQD[P], PSRD[P], HOUSED[P], GAMED[P], SIMD[P];
 static char UI[UIMAX];
 static size_t UN;
 static int NI, NA, NT;
@@ -37,6 +45,11 @@ static void setup(const char *inst) {
     snprintf(INST, sizeof INST, "%s", inst);
     snprintf(HQD, sizeof HQD, "%s/.hq_manager", inst);
     snprintf(PSRD, sizeof PSRD, "%s/psr", inst);
+    /* the house root is the part of the instance path before /&.hq-apps/plus-phone/instances/ */
+    const char *h = strstr(inst, "/&.hq-apps/plus-phone/instances/");
+    snprintf(HOUSED, sizeof HOUSED, "%.*s", h ? (int)(h - inst) : 0, inst);
+    snprintf(GAMED, sizeof GAMED, "%s/game", PSRD);
+    snprintf(SIMD, sizeof SIMD, "%s/&.widgits/dsr-sim", HOUSED);
     mkdir(HQD, 0775);
     mkdir(PSRD, 0775);
 }
@@ -65,16 +78,68 @@ static long marker_size(void) {
     return stat(f, &sb) ? 0 : (long)sb.st_size;
 }
 
-static int day_now(void) {
-    char f[P], ln[256];
+/* ---- reading the sim's key=int files ---- */
+static long kv(const char *path, const char *key) {
+    char ln[256];
+    size_t kl = strlen(key);
+    long v = 0;
+    FILE *fp = fopen(path, "r");
+    if (!fp) return 0;
+    while (fgets(ln, sizeof ln, fp))
+        if (!strncmp(ln, key, kl) && ln[kl] == '=') { v = atol(ln + kl + 1); break; }
+    fclose(fp);
+    return v;
+}
+
+static void money(long cents, char *out, size_t cap) { snprintf(out, cap, "$%ld.%02ld", cents / 100, cents % 100); }
+
+static int cmp_str(const void *a, const void *b) { return strcmp((const char *)a, (const char *)b); }
+
+/* the entity folders of the game whose name starts with prefix, sorted */
+static int list_pals(const char *prefix, char names[][64], int max) {
+    char d[P];
+    snprintf(d, sizeof d, "%s/pals", GAMED);
+    DIR *dp = opendir(d);
     int n = 0;
-    snprintf(f, sizeof f, "%s/ledger.txt", PSRD);
-    FILE *fp = fopen(f, "r");
-    if (fp) {
-        while (fgets(ln, sizeof ln, fp)) if (!strncmp(ln, "DAY|", 4)) n++;
-        fclose(fp);
+    if (!dp) return 0;
+    struct dirent *e;
+    while ((e = readdir(dp)) && n < max)
+        if (!strncmp(e->d_name, prefix, strlen(prefix))) { snprintf(names[n], 64, "%s", e->d_name); n++; }
+    closedir(dp);
+    qsort(names, (size_t)n, 64, cmp_str);
+    return n;
+}
+
+static void pal_var(char *out, size_t cap, const char *name) {
+    snprintf(out, cap, "%s/pals/%s/variables.txt", GAMED, name);
+}
+
+/* ---- running the sim's ops (short-lived children, waited for; output to /dev/null) ---- */
+static int run_op(char *const argv[]) {
+    pid_t pid = fork();
+    if (pid < 0) return -1;
+    if (pid == 0) {
+        int fd = open("/dev/null", O_WRONLY);
+        if (fd >= 0) { dup2(fd, 1); dup2(fd, 2); close(fd); }
+        execv(argv[0], argv);
+        _exit(127);
     }
-    return n + 1;
+    int st = 0;
+    waitpid(pid, &st, 0);
+    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
+/* starts the game (dsr_scenario_gen) if it is not there yet. 0 = a game exists now. */
+static int ensure_game(void) {
+    char f[P], op[P], scen[P];
+    snprintf(f, sizeof f, "%s/dsr_world/variables.txt", GAMED);
+    if (!access(f, R_OK)) return 0;
+    if (!HOUSED[0]) return 1;
+    snprintf(op, sizeof op, "%s/ops/+x/dsr_scenario_gen.+x", SIMD);
+    snprintf(scen, sizeof scen, "%s/scenario.pdl", SIMD);
+    mkdir(GAMED, 0775);
+    char *av[] = { op, scen, GAMED, NULL };
+    return run_op(av) == 0 ? 0 : 1;
 }
 
 static int valid_page(const char *p) {
@@ -112,16 +177,17 @@ static void stub_list(const char *const *names, int n, const char *prefix) {
 }
 
 static void publish(void) {
-    char page[64], buf[256], ln[256], last[256] = "";
+    char page[64], buf[256], ln[256], last[256] = "", m1[32], m2[32], m3[32], vf[P], pth[P];
     get_page(page, sizeof page);
-    int day = day_now();
+    snprintf(vf, sizeof vf, "%s/dsr_world/variables.txt", GAMED);
+    int have = !access(vf, R_OK);
+    long day = have ? kv(vf, "day") : 0;
     UN = 0; NI = 0; NA = 0; NT = 0; UI[0] = 0;
 
-    snprintf(buf, sizeof buf, "page_title=PSR - Day %d (Civ A, you)\n", day);
+    snprintf(buf, sizeof buf, "page_title=PSR - Day %ld (Civ A, you)\n", day);
     UN += snprintf(UI + UN, UIMAX - UN, "%s", buf);
 
-    /* tab bar: the current page is marked with ">" */
-    /* tn = the page the tab name is marked for; ta = the page the tab opens (Menu opens Research) */
+    /* tab bar: the current page is marked with ">". ta = the page the tab opens (Menu opens Research) */
     static const char *tn[] = { "home", "market", "stores", "bank", "menu" };
     static const char *ta[] = { "home", "market", "stores", "bank", "menu-research" };
     static const char *tl[] = { "Home", "Market", "Stores", "Bank", "Menu" };
@@ -131,30 +197,60 @@ static void publish(void) {
         tab(buf, ta[i]);
     }
 
-    if (!strcmp(page, "home")) {
-        txt("PLACEHOLDER numbers, not the economy:");
-        txt("Cash 1,613");
-        txt("Bank reserves 24,300");
-        txt("News: Corp AFL falls 4% after a weak quarter.");
-        txt("World: population 1,000, unemployment 18%, food 92%");
+    if (!have) {
+        txt("The economy is not started. Advance will start it (needs the dsr-sim ops built).");
+        btn("Start the economy", "ui_advance", "0");
+    } else if (!strcmp(page, "home")) {
+        /* Civ A = the scenario's human seat (a*): stores, banks, population, castle */
+        char names[MAXST][64];
+        long st_cash = 0, reserves = 0, loans = 0;
+        int ns = list_pals("dsrtest_store_a", names, MAXST);
+        for (int i = 0; i < ns; i++) { pal_var(pth, sizeof pth, names[i]); st_cash += kv(pth, "cash"); }
+        int nb = list_pals("dsrtest_bank_a", names, MAXST);
+        for (int i = 0; i < nb; i++) { pal_var(pth, sizeof pth, names[i]); reserves += kv(pth, "reserves"); loans += kv(pth, "loans_out"); }
+        pal_var(pth, sizeof pth, "dsrtest_population_a");
+        long people = kv(pth, "count"), unemp = kv(pth, "unemployment"), food = kv(pth, "food_supply");
+        pal_var(pth, sizeof pth, "dsrtest_castle_a");
+        long treas = kv(pth, "treasury"), taxr = kv(pth, "tax_rate");
+        money(st_cash, m1, sizeof m1); money(reserves, m2, sizeof m2); money(loans, m3, sizeof m3);
+        snprintf(ln, sizeof ln, "Your stores hold %s cash (%d stores)", m1, ns); txt(ln);
+        snprintf(ln, sizeof ln, "Your banks: reserves %s, loans out %s", m2, m3); txt(ln);
+        snprintf(ln, sizeof ln, "Population %ld, unemployment %ld permille", people, unemp); txt(ln);
+        snprintf(ln, sizeof ln, "Food supply %ld. Castle treasury %s, tax rate %ld", food, (money(treas, m1, sizeof m1), m1), taxr); txt(ln);
         btn("Advance 1 day", "ui_advance", "1");
         btn("Advance 30 days", "ui_advance", "30");
     } else if (!strcmp(page, "market")) {
-        txt("PLACEHOLDER household bids (cents):");
-        txt("Bread 8   Fuel 14   Tools 31");
-        txt("Each bid is 5% of your cash per good (WSR rule, not wired yet).");
-        btn("Buy bread (not built)", "ui_stub", "Buy bread");
-        btn("Sell tools (not built)", "ui_stub", "Sell tools");
+        /* the latest MARKET row of the sim's own ledger (read, not copied) */
+        char lf[P], row[256] = "";
+        snprintf(lf, sizeof lf, "%s/dsr_world/world_ledger.txt", GAMED);
+        FILE *fp = fopen(lf, "r");
+        if (fp) { char l2[256]; while (fgets(l2, sizeof l2, fp)) if (!strncmp(l2, "MARKET|", 7)) snprintf(row, sizeof row, "%s", l2); fclose(fp); }
+        row[strcspn(row, "\r\n")] = 0;
+        txt("The shared market, last trading row from the economy's ledger:");
+        txt(row[0] ? row : "no trades yet");
+        stub_list((const char *const[]){ "Buy bread", "Sell tools" }, 2, "");
     } else if (!strcmp(page, "stores")) {
-        txt("PLACEHOLDER store AFL Grocery:");
-        txt("Cash 4,200   price 8c   stock 120");
-        txt("Wages 310 a day   share price 115.04");
+        char names[MAXST][64];
+        int ns = list_pals("dsrtest_store_a", names, MAXST);
+        for (int i = 0; i < ns; i++) {
+            pal_var(pth, sizeof pth, names[i]);
+            long c = kv(pth, "cash"), pr = kv(pth, "price"), sk = kv(pth, "stock"), sh = kv(pth, "share_price");
+            money(c, m1, sizeof m1); money(sh, m2, sizeof m2);
+            snprintf(ln, sizeof ln, "%s: cash %s, price %ldc, stock %ld, share %s", names[i] + 14, m1, pr, sk, m2);
+            txt(ln);
+        }
         btn("Raise price +1c (not built)", "ui_stub", "Raise price");
         btn("Lower price -1c (not built)", "ui_stub", "Lower price");
     } else if (!strcmp(page, "bank")) {
-        txt("PLACEHOLDER bank A1:");
-        txt("Reserves 24,300   loans out 2,000");
-        txt("Rate 0.05% a day");
+        char names[MAXST][64];
+        int nb = list_pals("dsrtest_bank_a", names, MAXST);
+        for (int i = 0; i < nb; i++) {
+            pal_var(pth, sizeof pth, names[i]);
+            long r = kv(pth, "reserves"), lo = kv(pth, "loans_out"), rt = kv(pth, "rate");
+            money(r, m1, sizeof m1); money(lo, m2, sizeof m2);
+            snprintf(ln, sizeof ln, "%s: reserves %s, loans out %s, rate %ld ppm/day", names[i] + 14, m1, m2, rt);
+            txt(ln);
+        }
         btn("Borrow 500 (not built)", "ui_stub", "Borrow 500");
         btn("Repay 500 (not built)", "ui_stub", "Repay 500");
     } else {
@@ -209,16 +305,23 @@ static int button(const char *v, const char *arg) {
         snprintf(msg, sizeof msg, "opened %s", p);
         say(msg);
     } else if (!strcmp(v, "ui_advance")) {
-        int n = atoi(arg), d = day_now(), k;
-        if (n < 1) n = 1;
+        int n = atoi(arg);
+        if (n < 0) n = 0;
         if (n > 30) n = 30;
-        snprintf(f, sizeof f, "%s/ledger.txt", PSRD);
-        FILE *w = fopen(f, "a");
-        if (!w) { say("could not write the ledger"); bump(); return 1; }
-        for (k = 0; k < n; k++) fprintf(w, "DAY|%d|placeholder: counter only, economy not wired\n", d + k);
-        fclose(w);
-        char msg[160];
-        snprintf(msg, sizeof msg, "%d day(s) passed, now day %d (counter only, economy not wired)", n, d + n);
+        if (ensure_game()) { say("the economy could not start (dsr-sim ops not built?)"); bump(); return 1; }
+        char op[P], vf[P], msg[200];
+        snprintf(op, sizeof op, "%s/ops/+x/dsr_day_tick.+x", SIMD);
+        int done = 0;
+        for (int k = 0; k < n; k++) {
+            char *av[] = { op, "--game", GAMED, NULL };
+            if (run_op(av)) break;
+            done++;
+        }
+        snprintf(vf, sizeof vf, "%s/dsr_world/variables.txt", GAMED);
+        long day = kv(vf, "day");
+        if (done < n) snprintf(msg, sizeof msg, "a day failed after %d; now day %ld", done, day);
+        else if (n == 0) snprintf(msg, sizeof msg, "the economy started at day %ld", day);
+        else snprintf(msg, sizeof msg, "%d day(s) passed, now day %ld (the economy's own tick)", done, day);
         say(msg);
     } else if (!strcmp(v, "ui_stub")) {
         char msg[160];
@@ -236,6 +339,7 @@ static int module_loop(void) {
     pid_t pp = getppid();
     long seen = -1;
     time_t last = 0;
+    ensure_game();
     publish();
     for (;;) {
         if (getppid() != pp) return 0;
