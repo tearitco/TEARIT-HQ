@@ -13,7 +13,12 @@ static JSValue nb_el_getBoundingClientRect(JSContext *ctx, JSValueConst this_val
         NbCssStyle st;
         nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
         w = nb_box_w(n);
+        /* Auto-height flex items report their stretched cross size, as
+           nb_el_offdim already does (WPT align-content-stretch-rounding:
+           rect.bottom must track the grown line, fractional free space
+           included). Declared height still wins. */
         h = st.has_height ? st.height : nb_content_h(n);
+        if (!st.has_height) { double sh = nb_flex_stretched_h(n); if (sh >= 0) h = sh; }
         layout_xy(n, &x, &y);
         /* Shift the whole tree down by the chrome the renderer puts above the
          * first content row. Uniform, so every relative offset below the

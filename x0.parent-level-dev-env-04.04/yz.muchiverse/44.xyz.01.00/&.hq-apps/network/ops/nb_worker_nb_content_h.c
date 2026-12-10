@@ -1,5 +1,6 @@
 /* nb_worker_nb_content_h.c - content height helper (mechanical extract, single-TU include) */
-static double nb_content_h(NbNode *n) {
+static double nb_content_h(NbNode *n);
+static double nb_content_h_raw(NbNode *n) {
     if (!n || layout_hidden_anc(n)) return 0;
     NbCssStyle st;
     nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
@@ -37,4 +38,18 @@ static double nb_content_h(NbNode *n) {
     /* Each wrapped line projects as its OWN row, so height is rows x row
      * height - not lines x line height. */
     return (double)lines * g_row_px;
+}
+
+/* min-height floor (2026-12-10): used height never drops below a
+ * declared min-height, whatever path produced it (declared height,
+ * content sum, empty box). WPT align-content-stretch-rounding items
+ * carry only min-height:5px and no height/content. */
+static double nb_content_h(NbNode *n) {
+    double h = nb_content_h_raw(n);
+    if (n && !layout_hidden_anc(n)) {
+        NbCssStyle st;
+        nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
+        if (st.has_min_height && st.min_height >= 0 && h < st.min_height) h = st.min_height;
+    }
+    return h;
 }

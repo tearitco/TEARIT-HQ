@@ -3,14 +3,13 @@
 # - the comparison half of the WPT yardstick. Summary counts are read from
 # the rendered page.state TEXT rows (testharness summary section), joined
 # in order by check.awk. A FAIL is a measurement (engine gap), never tune
-# counts to hide it. Measured 2026-12-10 (roadmap X5-X13): dom-before
+# counts to hide it. Measured 2026-12-10 (roadmap X5-X16): dom-before
 # 45/45, dom-after 45/45, own-props 8/8, iterator 6/6, CSS.supports
 # 11/11, matchMedia 34/34, grid-area 35/35, grid-auto-flow 7/7,
 # computed-grid-column 1/1, has-where 1/1, headers-basic 23/23,
-# combine 6/6, normalize 3/3 all PASS in QuickJS. flex-align-content
-# registers 72 but all fail on offsetLeft/margin layout geometry (no
-# layout engine) vs Chrome 72/72, so this case's verdict stays FAIL
-# (single documented delta) until that gap closes.
+# combine 6/6, normalize 3/3, flex align-content 001a/001b/002 72/72
+# each, align-content rounding + stretch-rounding 1/1 each - all PASS
+# in QuickJS (verdict PASS 55/55 after the X17 batch; was 43/43).
 RESULTS | ../results/nb_wpt_quickjs.txt
 ENV     | LC_ALL | C
 ENV     | NB_JS_WORKER |
@@ -33,6 +32,30 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | flex-align-content-72-of-72-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-horiz-001b.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-horiz-001b.html | 90000 | flex-align-content-maxwidth-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-maxwidth-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-maxwidth-72-of-72-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-horiz-002.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-horiz-002.html | 90000 | flex-align-content-wrap-reverse-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-wrap-reverse-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-wrap-reverse-72-of-72-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-rounding.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-rounding.html | 90000 | flex-align-content-rounding-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-rounding-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-rounding-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-stretch-rounding.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-stretch-rounding.html | 90000 | flex-align-content-stretch-rounding-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-stretch-rounding-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-stretch-rounding-1-of-1-pass
 WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ChildNode-after.html\n
 WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ChildNode-after.html | 90000 | dom-after-url-row
 WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | dom-after-summary-rendered

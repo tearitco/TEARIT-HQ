@@ -185,6 +185,8 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
         parent_is_row = pst.has_display_flex && pst.display_flex == 1 && !dir_col;
     }
     if (parent_is_row) {
+        double flex_base_y = y;   /* container content-box top (mirror anchor) */
+        double wr_cont_h = -1;    /* container content height when distributing */
         double inner_w = nb_box_w(n->parent);
         if (inner_w <= 0) inner_w = g_col_px(n->parent);
         /* Wrapped lines (2026-12-10): walk siblings accumulating main-axis
@@ -229,6 +231,7 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
             }
             total_h += lh;
             double cont_h = pst.has_height ? pst.height : total_h;
+            wr_cont_h = cont_h;
             double free = cont_h - total_h;
             int nlines = 1;
             {
@@ -241,7 +244,13 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
                 }
             }
             double extra = 0;
-            switch (pst.align_content) {
+            /* Logical start/end (7/8) are physical block-start/end: in a
+               wrap-reverse container they distribute opposite to
+               flex-start/end in wrap coordinates (the mirror below then
+               lands them on the correct physical edge). */
+            int ac = pst.align_content;
+            if (pst.flex_wrap_reverse) { if (ac == 7) ac = 2; else if (ac == 8) ac = 1; }
+            switch (ac) {
             case 1: case 7: extra = 0; break;                    /* flex-start/start */
             case 2: case 8: extra = free; break;                 /* flex-end/end */
             case 3: extra = free / 2.0; break;                   /* center */
@@ -299,6 +308,17 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
                 { double sw = nb_box_w(n); if (lx3 > 0 && lx3 + sw > inner_w) myline++; }
                 y += myline * (free / (nlines + 1.0));
             }
+        }
+        /* wrap-reverse (2026-12-10): lines stack from the container's
+           cross-end. Everything above computed wrap coordinates
+           (align-content distribution included); mirror the item
+           within the container content box - flex-start/end swap
+           correctly under the mirror, symmetric values unaffected.
+           WPT align-content-horiz-002 (wrap-reverse twin of 001a). */
+        if (pst.flex_wrap_reverse && wr_cont_h >= 0) {
+            double sh = nb_flex_stretched_h(n);
+            double ih = sh >= 0 ? sh : nb_content_h(n);
+            y = flex_base_y + (wr_cont_h - ((y - flex_base_y) + ih));
         }
         *out_x = x;
         *out_y = y;

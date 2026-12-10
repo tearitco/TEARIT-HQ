@@ -1,5 +1,6 @@
 /* nb_worker_nb_box_w.c - box width helper (mechanical extract, single-TU include) */
-static double nb_box_w(NbNode *n) {
+static double nb_box_w(NbNode *n);
+static double nb_box_w_raw(NbNode *n) {
     if (!n || layout_hidden_anc(n)) return 0;
     NbCssStyle st;
     nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
@@ -100,4 +101,18 @@ static double nb_box_w(NbNode *n) {
         }
     }
     return g_col_px(n);            /* the document's usable content column */
+}
+
+/* max-width clamp (2026-12-10): used width never exceeds a declared
+ * max-width, whatever path produced it (declared width, fill, flex
+ * share). WPT align-content-horiz-001b sizes its container purely by
+ * max-width. `none` parses as no numeric value, so no clamp. */
+static double nb_box_w(NbNode *n) {
+    double w = nb_box_w_raw(n);
+    if (w > 0 && n && !layout_hidden_anc(n)) {
+        NbCssStyle st;
+        nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
+        if (st.has_max_width && st.max_width >= 0 && w > st.max_width) w = st.max_width;
+    }
+    return w;
 }

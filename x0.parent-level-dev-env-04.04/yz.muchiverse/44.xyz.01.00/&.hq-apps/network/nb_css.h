@@ -75,6 +75,10 @@ typedef struct NbCssStyle {
     char opacity[16];       /* normalized string (e.g. "0.5"), else "" (=1) */
     double width, height;   /* CSS px when declared, else 0 */
     int has_width, has_height;
+    double max_width;       /* CSS px when declared, else 0 (clamps used width) */
+    int has_max_width;
+    double min_height;      /* CSS px when declared, else 0 (floor for used height) */
+    int has_min_height;
     /* FLEX, G2.3 steps 6.2/6.3 (2026-10-19). Mirrors the renderer's own
      * shared CSS layer (khtpm_css_parser.h:42-45 has exactly these four,
      * with has_/value pairs and the same meanings) rather than inventing a
@@ -114,6 +118,7 @@ typedef struct NbCssStyle {
        the modeled layout (layout_xy float packing + wrapped flex lines). */
     int has_float_left;                  /* float: left */
     int has_flex_wrap;                   /* flex-wrap: wrap */
+    int flex_wrap_reverse;               /* flex-wrap: wrap-reverse */
     int align_content;                   /* 0 unset/stretch default, 1 flex-start, 2 flex-end, 3 center,
                                             4 space-between, 5 space-around, 6 space-evenly, 7 start(=flex-start), 8 end(=flex-end) */
     /* Position (2026-10-21). Mirrors khtpm_css_parser.h: position_absolute,
