@@ -4,10 +4,12 @@
 # the rendered page.state TEXT rows (testharness summary section), joined
 # in order by check.awk. A FAIL is a measurement (engine gap), never tune
 # counts to hide it. Measured 2026-12-09: dom-before PASSes 45/45 in
-# QuickJS; flex-align-content TIMEOUTs in QuickJS (check-layout async
-# assertions never settle - Chrome completes 72/72), so this case's
-# verdict is FAIL until that engine gap closes. Live timers in
-# testharness rely on the nested-timer clamp + tick floor (roadmap 9X3).
+# QuickJS; flex-align-content registers 72 tests in QuickJS (after the
+# inline-onload + meta-timeout fixes, roadmap X5) but all 72 fail on
+# offsetLeft/margin layout geometry (no layout engine) vs Chrome 72/72,
+# so this case's verdict is FAIL until that engine gap closes. Live
+# timers in testharness rely on the nested-timer clamp + tick floor
+# (roadmap 9X3).
 RESULTS | ../results/nb_wpt_quickjs.txt
 ENV     | LC_ALL | C
 ENV     | NB_JS_WORKER |

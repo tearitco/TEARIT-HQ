@@ -1,6 +1,6 @@
 /* nb_worker_render_row_helpers.c - render row/selection helpers (mechanical extract, single-TU include) */
 #define RWS_TEXT 88
-#define RENDER_MAX 60000        /* keep the RENDER frame inside every buffer */
+#define RENDER_MAX 262144       /* keep the RENDER frame inside every buffer (raised 2026-12-09 from 60000: WPT flex page's rendered rows exceed 60KB, so the whole frame was dropped and the testharness summary never reached page.state) */
 static void rw_row(SB *b, const char *key, const char *val) {
     if (b->len >= RENDER_MAX) return;
     size_t o = 0;

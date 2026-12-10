@@ -2017,7 +2017,7 @@ static void collect_styles(const char *html, const char *page_url, FILE *css_out
  * worker authoritative. RPC framing follows plan §4 (length-prefixed). */
 static int g_worker_fd = -1;
 static pid_t g_worker_pid = -1;
-static char g_worker_render[65536];   /* step 4: last RENDER rows, or "" */
+static char g_worker_render[262144];   /* step 4: last RENDER rows, or "" (raised 2026-12-09 with worker RENDER_MAX) */
 static char g_worker_err_path[PATH_BUF];  /* hygiene: worker stderr log */
 static char g_console_path[PATH_BUF];     /* devtools console capture (NBW_CONSOLE) */
 static long g_werr_tail = 0;              /* bytes of that log already surfaced */
@@ -3084,7 +3084,7 @@ static void worker_spawn(void) {
  * arms the worker's tick loop, so it needs these names first. */
 static void worker_tick_arm(int cap_ms);   /* defined below */
 static int g_tick_armed;             /* we asked the worker to tick */
-static char g_push_buf[65536];
+static char g_push_buf[262144];
 
 /* How long the manager is willing to wait on the worker fd for a pushed
  * frame. A page ticking faster than this still renders correctly, just no
@@ -3138,7 +3138,7 @@ static int worker_load(const char *js_path, const char *dom_path,
     g_pending_nav_kind[0] = 0; g_pending_nav_url[0] = 0; g_pending_nav_count = 1;
     time_t t_load_start = time(NULL);
 #define NB_LOAD_WALL_MAX_S 45
-    char resp[65536];
+    char resp[262144];
     for (;;) {
         if (!worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS)) { worker_close(); return 0; }
         /* REAL FIX 2026-10-05: YouTube-class pages evaluate dozens of
@@ -3297,7 +3297,7 @@ static int worker_event(const char *selector, const char *type, const char *valu
 }
 
 static int worker_pump_reply(int quiet_ms) {
-    char resp[65536];
+    char resp[262144];
     for (;;) {
         /* A console command can run the page's own handlers (input/click),
          * which may then drain a long quiet stretch — same generous budget
@@ -5509,7 +5509,7 @@ static void do_fetch(const char *url_in, int record_history) {
                     if (worker_recv_line_to(sresp, sizeof(sresp), 5000) && strncmp(sresp, "STATUS ok", 9) == 0) {
                         /* Promote chrome screenshot as main page visual (closer to "same as
                          * regular browser") by injecting it as a top IMG row in render rows. */
-                        char newrender[65536];
+                        char newrender[262144];
                         char imgrow[600];
                         snprintf(imgrow, sizeof(imgrow), "IMG|file://%s|browser-render\n", shot);
                         const char *body = g_worker_render;
