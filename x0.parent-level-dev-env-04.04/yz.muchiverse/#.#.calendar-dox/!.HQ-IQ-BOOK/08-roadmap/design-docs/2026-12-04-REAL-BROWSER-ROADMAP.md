@@ -562,3 +562,11 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - `flex-wrap: wrap-reverse`: lines mirror within the container content box after align-content distribution; logical `start`/`end` got distinct codes (7/8) and are not flipped by the mirror (physical block-start/end), unlike flex-start/end.
 - gBCR reports the stretched cross size for auto-height flex items (was content height), matching `nb_el_offdim`.
 - Vendored + wired into `nb_wpt_quickjs`: align-content-horiz-001b (max-width container), align-content-horiz-002 (wrap-reverse), align-content-rounding, align-content-stretch-rounding. Pal verdict **PASS 55/55** (was 43/43). Regressions: nb_css_props 45/45, nb_flex, nb_geometry, nb_grid PASS.
+
+### X18. Column flex, writing-mode axis, box shorthand expansion (2026-12-10)
+
+- `layout_xy` child origin no longer re-adds the parent's margin (it was already in the parent's own y/x): every child of a margined container sat +margin too far (WPT wrap-001 measured +5px).
+- `margin`/`padding` shorthands expand 1–4 values (all / tb-lr / t-lr-b / trbl) instead of first-component-only; `nb_css_props_test` pins updated. `pad_right` field added.
+- Flex COLUMN layout implemented (transpose of the row branch): columns group by main-axis overflow, `align-content` distributes columns along x, stretch widths come from max-content (`nb_content_w`); `offsetWidth` falls back to `nb_box_w` for column items. Single-line (nowrap) containers size their one line to the container's inner cross size in both axes.
+- `writing-mode: vertical-*` parses and flips the flex main axis through one predicate (`nb_flex_is_column`) used by every consumer (layout, box width, content height, gBCR/offsets). Rotated glyphs and vertical-rl cross reversal are NOT modeled (documented in the parser comment).
+- Vendored + wired: align-content-vert-001a (72/72), align-content-wrap-001 (13/13, incl. verticalWriting containers), align-content-wrap-002 (6/6). Pal verdict **PASS 64/64**. Regressions: css_props, flex, geometry, grid, scroll 9/9, IO 4/4, RO 4/4, gutter PASS.
