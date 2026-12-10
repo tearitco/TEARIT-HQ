@@ -1,3 +1,4 @@
+<!-- Vendored from web-platform-tests/wpt master (fetched 2026-12-09 with the grid fixtures); no local changes. Upstream: css/support/computed-testcommon.js -->
 'use strict';
 
 /**

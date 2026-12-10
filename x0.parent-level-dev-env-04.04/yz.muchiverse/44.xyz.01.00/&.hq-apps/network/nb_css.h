@@ -114,6 +114,15 @@ typedef struct NbCssStyle {
     int has_z_index;        int z_index;   /* stacking context */
     /* font-family (2026-10-22). Resolved font-family for @font-face resolution. */
     char font_family[64];
+    /* Grid placement raw declaration text (2026-12-10): carried verbatim
+     * (trimmed, lowercased value tails are the caller's job to normalize)
+     * so getComputedStyle can expand shorthands per spec. Empty = unset. */
+    char grid_area[256], grid_row[256], grid_column[256];
+    char grid_row_start[160], grid_row_end[160], grid_column_start[160], grid_column_end[160];
+    char grid_auto_flow[64];
+    int has_grid_area, has_grid_row, has_grid_column;
+    int has_grid_row_start, has_grid_row_end, has_grid_column_start, has_grid_column_end;
+    int has_grid_auto_flow;
 } NbCssStyle;
 
 /* Parse CSS text into a fresh NbCss (never NULL; rules may be 0). Free with

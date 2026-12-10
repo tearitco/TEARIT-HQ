@@ -32,6 +32,11 @@ static char *nb_style_build_attr(JSContext *ctx, JSValue obj, size_t *out_len) {
         const char *k = JS_AtomToCString(ctx, props[i].atom);
         if (!k) continue;
         if (strncmp(k, "__nb_", 5) == 0) { JS_FreeCString(ctx, k); continue; }
+        /* API surface on the target (methods + cssText accessor added
+         * 2026-12-10) is not a declaration: serializing cssText read its
+         * own serialized form back in ("cssText: cssText: ...", measured
+         * live) and poisoned the whole style attribute. */
+        if (!strcmp(k, "cssText") || !strcmp(k, "getPropertyValue") || !strcmp(k, "setProperty") || !strcmp(k, "removeProperty")) { JS_FreeCString(ctx, k); continue; }
         JSValue v = JS_GetProperty(ctx, obj, props[i].atom);
         if (JS_IsString(v)) {
             size_t vlen = 0;
@@ -80,11 +85,24 @@ static JSValue nb_style_set(JSContext *ctx, JSValueConst this_val, int argc, JSV
     JSValue target = argv[0];
     JSValue prop = argv[1];
     JSValue val = argv[2];
-    /* set on target (camelCase JS keys normalize to kebab storage) */
+    /* set on target (camelCase JS keys normalize to kebab storage);
+       assigning "" REMOVES the declaration (CSSOM) - leaving an empty
+       tombstone made computed readers re-apply stale values. */
     char *pk = JS_IsString(prop) ? JS_ToCString(ctx, prop) : NULL;
     char kb[96];
     nb_style_kebab(pk ? pk : "", kb, sizeof(kb));
-    JS_SetPropertyStr(ctx, target, kb, JS_DupValue(ctx, val));
+    {
+        char *vv = JS_IsString(val) ? JS_ToCString(ctx, val) : NULL;
+        int empty = !vv || !*vv;
+        JS_FreeCString(ctx, vv);
+        if (empty) {
+            JSAtom a = JS_NewAtom(ctx, kb);
+            JS_DeleteProperty(ctx, target, a, 0);
+            JS_FreeAtom(ctx, a);
+        } else {
+            JS_SetPropertyStr(ctx, target, kb, JS_DupValue(ctx, val));
+        }
+    }
     JS_FreeCString(ctx, pk);
     nb_style_set_attr_from_target(ctx, target);
     return JS_TRUE;

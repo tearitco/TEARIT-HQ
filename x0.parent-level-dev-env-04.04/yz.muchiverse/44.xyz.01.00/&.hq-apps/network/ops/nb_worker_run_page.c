@@ -255,6 +255,22 @@ static void run_page(void) {
 
         boot_install_safe(ctx);
 
+        /* Window named properties must exist before page scripts run
+           (2026-12-10: WPT computed-grid-column reads bare `target` in a
+           test() callback - DOMContentLoaded registration was too late).
+           Re-run the prelude's registrar now that the DOM is installed. */
+        {
+            JSValue gv = JS_GetGlobalObject(ctx);
+            JSValue reg = JS_GetPropertyStr(ctx, gv, "_nb_register_named");
+            if (JS_IsFunction(ctx, reg)) {
+                JSValue rr = JS_Call(ctx, reg, JS_UNDEFINED, 0, NULL);
+                if (JS_IsException(rr)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+                JS_FreeValue(ctx, rr);
+            }
+            JS_FreeValue(ctx, reg);
+            JS_FreeValue(ctx, gv);
+        }
+
         run_scripts_slices(ctx, src, src_n);
         free(src);
 

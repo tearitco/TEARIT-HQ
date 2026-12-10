@@ -601,6 +601,9 @@ enum { PD_DISPLAY = 0, PD_VIS, PD_OP, PD_W, PD_H,
        PD_GRID_TEMPLATE_COLUMNS,
        PD_POSITION, PD_TOP, PD_LEFT, PD_Z_INDEX,
        PD_FONT_FAMILY,
+       PD_GRID_AREA, PD_GRID_ROW, PD_GRID_COLUMN,
+       PD_GRID_ROW_START, PD_GRID_ROW_END, PD_GRID_COLUMN_START, PD_GRID_COLUMN_END,
+       PD_GRID_AUTO_FLOW,
        PD_COUNT };
 
 static int prop_id(const char *key) {
@@ -618,6 +621,14 @@ static int prop_id(const char *key) {
     if (strcmp(key, "flex-direction") == 0) return PD_FLEX_DIR;
     if (strcmp(key, "flex-grow") == 0) return PD_FLEX_GROW;
     if (strcmp(key, "grid-template-columns") == 0) return PD_GRID_TEMPLATE_COLUMNS;
+    if (strcmp(key, "grid-area") == 0) return PD_GRID_AREA;
+    if (strcmp(key, "grid-row") == 0) return PD_GRID_ROW;
+    if (strcmp(key, "grid-column") == 0) return PD_GRID_COLUMN;
+    if (strcmp(key, "grid-row-start") == 0) return PD_GRID_ROW_START;
+    if (strcmp(key, "grid-row-end") == 0) return PD_GRID_ROW_END;
+    if (strcmp(key, "grid-column-start") == 0) return PD_GRID_COLUMN_START;
+    if (strcmp(key, "grid-column-end") == 0) return PD_GRID_COLUMN_END;
+    if (strcmp(key, "grid-auto-flow") == 0) return PD_GRID_AUTO_FLOW;
     if (strcmp(key, "position") == 0) return PD_POSITION;
     if (strcmp(key, "top") == 0) return PD_TOP;
     if (strcmp(key, "left") == 0) return PD_LEFT;
@@ -904,6 +915,47 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
             scores[pid] = score;
         }
         break;
+    case PD_GRID_AREA: case PD_GRID_ROW: case PD_GRID_COLUMN:
+    case PD_GRID_ROW_START: case PD_GRID_ROW_END:
+    case PD_GRID_COLUMN_START: case PD_GRID_COLUMN_END:
+    case PD_GRID_AUTO_FLOW: {
+        /* Raw trimmed declaration text for computed-style expansion;
+           cascade score machinery already guards ordering. Value is
+           copied verbatim (case preserved; normalization downstream). */
+        char *dst = NULL; size_t cap = 0; int *has = NULL;
+        switch (pid) {
+        case PD_GRID_AREA: dst = out->grid_area; cap = sizeof(out->grid_area); has = &out->has_grid_area; break;
+        case PD_GRID_ROW: dst = out->grid_row; cap = sizeof(out->grid_row); has = &out->has_grid_row; break;
+        case PD_GRID_COLUMN: dst = out->grid_column; cap = sizeof(out->grid_column); has = &out->has_grid_column; break;
+        case PD_GRID_ROW_START: dst = out->grid_row_start; cap = sizeof(out->grid_row_start); has = &out->has_grid_row_start; break;
+        case PD_GRID_ROW_END: dst = out->grid_row_end; cap = sizeof(out->grid_row_end); has = &out->has_grid_row_end; break;
+        case PD_GRID_COLUMN_START: dst = out->grid_column_start; cap = sizeof(out->grid_column_start); has = &out->has_grid_column_start; break;
+        case PD_GRID_COLUMN_END: dst = out->grid_column_end; cap = sizeof(out->grid_column_end); has = &out->has_grid_column_end; break;
+        default: dst = out->grid_auto_flow; cap = sizeof(out->grid_auto_flow); has = &out->has_grid_auto_flow; break;
+        }
+        if (score >= scores[pid]) {
+            /* The shorthand resets its longhands in the same declaration
+               block ordering is handled by apply order; here, a winning
+               shorthand clears previously-set longhand fields so a later
+               longhand (higher score pass) can re-set them. */
+            if (pid == PD_GRID_AREA) {
+                out->grid_row_start[0] = out->grid_row_end[0] = out->grid_column_start[0] = out->grid_column_end[0] = 0;
+                out->grid_row[0] = out->grid_column[0] = 0;
+                out->has_grid_row_start = out->has_grid_row_end = out->has_grid_column_start = out->has_grid_column_end = 0;
+                out->has_grid_row = out->has_grid_column = 0;
+            } else if (pid == PD_GRID_ROW) {
+                out->grid_row_start[0] = out->grid_row_end[0] = 0;
+                out->has_grid_row_start = out->has_grid_row_end = 0;
+            } else if (pid == PD_GRID_COLUMN) {
+                out->grid_column_start[0] = out->grid_column_end[0] = 0;
+                out->has_grid_column_start = out->has_grid_column_end = 0;
+            }
+            snprintf(dst, cap, "%s", cv);
+            *has = 1;
+            scores[pid] = score;
+        }
+        break;
+    }
     }
 }
 
