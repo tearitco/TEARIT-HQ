@@ -7,6 +7,10 @@ static int nbi_do(JSContext *ctx, int argc, JSValueConst *argv, NbNode *self, in
 static JSValue nb_el_appendChild(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (argc < 1) return JS_ThrowTypeError(ctx, "appendChild: argument required");
+    /* WebIDL conversion precedes pre-insert validation: appendChild(null)
+       on a leaf node throws TypeError, not HierarchyRequestError
+       (WPT Node-appendChild testLeaf). */
+    if (!JS_IsObject(argv[0])) return JS_ThrowTypeError(ctx, "appendChild: argument is not a Node");
     if (!n) {
         JSValue nt = JS_GetPropertyStr(ctx, this_val, "nodeType");
         int32_t t=0; JS_ToInt32(ctx,&t,nt); JS_FreeValue(ctx,nt);
@@ -18,12 +22,22 @@ static JSValue nb_el_appendChild(JSContext *ctx, JSValueConst this_val, int argc
         return JS_NULL;
     }
     NbNode *ch = JS_IsObject(argv[0]) ? get_node(ctx, argv[0]) : NULL;
-    if (!ch) return JS_ThrowTypeError(ctx, "appendChild: argument is not a Node");
+    if (!ch) {
+        /* A Document wrapper has no NbNode here; still a hierarchy
+           error, not a TypeError (pre-insert step 5). */
+        JSValue ntv = JS_GetPropertyStr(ctx, argv[0], "nodeType");
+        int32_t nt = 0; JS_ToInt32(ctx, &nt, ntv); JS_FreeValue(ctx, ntv);
+        if (nt == 9) return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot append a Document");
+        return JS_ThrowTypeError(ctx, "appendChild: argument is not a Node");
+    }
     if (n->tag && !strcmp(n->tag, "template")) {   /* appends land in content */
         NbNode *frag = nb_template_content_frag(ctx, this_val, n);
         if (frag) n = frag;
     }
     if (ch == n) return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot append self");
+    /* Pre-insert: a Document node can never be inserted. */
+    if (ch->tag && !strcmp(ch->tag, "#document"))
+        return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot append a Document");
     /* Parent must be able to contain children: Document, DocumentFragment, Element. */
     if (!n->tag || !n->tag[0]) {
         return nb_throw_hierarchy(ctx, "HierarchyRequestError: parent cannot have children");

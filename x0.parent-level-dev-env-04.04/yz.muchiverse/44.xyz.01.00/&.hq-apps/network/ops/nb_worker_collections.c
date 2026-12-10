@@ -3,13 +3,25 @@ static void nb_list_maybe_refresh(JSContext *ctx, JSValueConst this_val) {
     JSValue guard = JS_GetPropertyStr(ctx, this_val, "__nb_live_refreshing");
     int refreshing = JS_ToBool(ctx, guard);
     JS_FreeValue(ctx, guard);
-    if (!refreshing) {
+    if (refreshing) return;
+    /* Generation gate: skip re-collection when the DOM has not mutated
+       since this list last refreshed (refresh-per-read was quadratic
+       on matrix-style tests walking childNodes repeatedly). */
+    {
+        JSValue gv = JS_GetPropertyStr(ctx, this_val, "__nb_live_gen");
+        double seen = -1;
+        if (JS_IsNumber(gv)) JS_ToFloat64(ctx, &seen, gv);
+        JS_FreeValue(ctx, gv);
+        if (seen >= 0 && seen == (double)g_dom_mutation_gen) return;
+    }
+    {
         JSValue refresher = JS_GetPropertyStr(ctx, this_val, "__nb_live_refresh");
         if (JS_IsFunction(ctx, refresher)) {
             JS_SetPropertyStr(ctx, (JSValue)this_val, "__nb_live_refreshing", JS_NewBool(ctx, 1));
             JSValue rv = JS_Call(ctx, refresher, this_val, 0, NULL);
             JS_FreeValue(ctx, rv);
             JS_SetPropertyStr(ctx, (JSValue)this_val, "__nb_live_refreshing", JS_NewBool(ctx, 0));
+            JS_SetPropertyStr(ctx, (JSValue)this_val, "__nb_live_gen", JS_NewFloat64(ctx, (double)g_dom_mutation_gen));
         }
         JS_FreeValue(ctx, refresher);
     }
@@ -322,6 +334,23 @@ static void nb_list_set_length(JSContext *ctx, JSValue arr, uint32_t len) {
     }
     JS_FreeAtom(ctx, a);
     JS_FreeValue(ctx, sym);
+    /* Sync the array's OWN length too: it auto-grows when indices are
+       defined but never shrinks on delete, and as an own data property
+       it shadows the prototype length getter above - after removals the
+       list read back the pre-removal length (WPT Node-childNodes live
+       test: expected 4, got 5). Define it NON-enumerable like the magic
+       array length (a plain set made "length" enumerable own, breaking
+       for-in enumeration - WPT Element-children). */
+    /* Only true arrays (childNodes targets) get the sync: plain-object
+       HTMLCollection targets must NOT gain an own "length" (it would
+       appear in Object.getOwnPropertyNames - WPT Element-children);
+       their length comes from the prototype getter. */
+    if (JS_IsArray(ctx, arr)) {
+        JSAtom la = JS_NewAtom(ctx, "length");
+        JS_DefinePropertyValue(ctx, arr, la, JS_NewUint32(ctx, len),
+                               JS_PROP_HAS_VALUE | JS_PROP_WRITABLE);
+        JS_FreeAtom(ctx, la);
+    }
 }
 static void nb_list_add_named(JSContext *ctx, JSValue arr, NbNode *n) {
     if (!n) return;

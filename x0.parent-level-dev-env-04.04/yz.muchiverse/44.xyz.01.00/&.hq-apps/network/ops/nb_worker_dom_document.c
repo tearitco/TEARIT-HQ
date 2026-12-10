@@ -263,6 +263,12 @@ static JSValue make_fake_doc(JSContext *ctx) {
 }
 static void nb_append_nbnode(NbNode *parent, NbNode *child) {
     if (!parent || !child) return;
+    /* Linking into a tree ends loose ownership: created nodes are
+       orphan-listed at creation (createElement etc.), and leaving them
+       listed double-frees at teardown (orphans freed first, then the
+       tree walk reads the freed child - ASan-verified via
+       createHTMLDocument's html/head/body/title links). */
+    orphan_remove(child);
     child->parent = parent;
     child->next_sibling = NULL;
     if (parent->last_child) {
@@ -287,7 +293,9 @@ static JSValue nb_Document_ctor(JSContext *ctx, JSValueConst new_target, int arg
     JS_SetPropertyStr(ctx, d, "documentElement", JS_NULL);
     JS_SetPropertyStr(ctx, d, "firstChild", JS_NULL);
     JS_SetPropertyStr(ctx, d, "lastChild", JS_NULL);
-    JS_SetPropertyStr(ctx, d, "childNodes", JS_NewArray(ctx));
+    { JSValue cn = JS_NewArray(ctx);
+      nb_list_proto(ctx, cn, "NodeList");   /* item() etc. like a real NodeList */
+      JS_SetPropertyStr(ctx, d, "childNodes", cn); }
     return d;
 }
 

@@ -3302,6 +3302,11 @@ static JSValue nb_wasm_table_ctor(JSContext *ctx, JSValueConst this_val, int arg
     return o;
 }
 
+/* Real Blob constructor/method (nb_worker_blob.c, included later in
+ * the TU): install_host creates the one Blob global so the later C
+ * install never overwrites (and frees) a stub other slots reference. */
+static JSValue nb_blob_from_parts(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_blob_slice(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static void install_host(JSContext *ctx) {
     /* A fresh context means the previous page's JSValues are gone. Drop the
      * reachability of its wasm import table without freeing the (now dead)
@@ -3593,10 +3598,25 @@ static void install_host(JSContext *ctx) {
                       JS_NewCFunction(ctx, native_noop, "getCanonicalLocales", 1));
     JS_SetPropertyStr(ctx, g, "Intl", intl);
 
-    /* Blob / File / FileReader — stubs */
-    JSValue blob_ctor = JS_NewCFunction(ctx, native_noop, "Blob", 2);
+    /* Blob: created ONCE here with the real C constructor. The former
+       native_noop stub (aliased to File with a consumed JSValue - a
+       refcount undercount) was later overwritten by the C install in
+       nb_install_formdata_blob, freeing the stub while its prototype's
+       constructor back-reference still pointed at it (ASan-verified
+       heap-use-after-free in gc_decref_child). File gets its own class
+       from the global-stubs install; FileReader stub stays below (C
+       install overwrites it the same way - single-use var, no alias,
+       but watch for the same pattern if it ever gains a second slot). */
+    JSValue blob_ctor = JS_NewCFunction2(ctx, nb_blob_from_parts, "Blob", 2, JS_CFUNC_constructor, 0);
+    {
+        /* Plain-object prototype, single ownership transfer to the ctor
+           slot (no get/free dance on the auto-created prototype). */
+        JSValue bp = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, bp, "constructor", JS_DupValue(ctx, blob_ctor));
+        JS_SetPropertyStr(ctx, bp, "slice", JS_NewCFunction(ctx, nb_blob_slice, "slice", 2));
+        JS_SetPropertyStr(ctx, blob_ctor, "prototype", bp);
+    }
     JS_SetPropertyStr(ctx, g, "Blob", blob_ctor);
-    JS_SetPropertyStr(ctx, g, "File", blob_ctor);
     JSValue fr_ctor = JS_NewCFunction(ctx, native_noop, "FileReader", 0);
     JS_SetPropertyStr(ctx, fr_ctor, "readAsText", JS_NewCFunction(ctx, native_noop, "readAsText", 1));
     JS_SetPropertyStr(ctx, fr_ctor, "readAsDataURL", JS_NewCFunction(ctx, native_noop, "readAsDataURL", 1));

@@ -23,6 +23,12 @@
 
             f = add_class(ctx, "NodeList", JS_UNDEFINED);
             p = JS_GetPropertyStr(ctx, f, "prototype");
+            /* NodeList.prototype extends %Array.prototype% (DOM spec):
+               map/filter/join etc. resolve through it, and species
+               creation falls back to a real Array for non-array
+               constructors. Without this, array methods on a NodeList
+               (e.g. testharness format_value calling .map) throw. */
+            JS_SetPrototype(ctx, p, ArrP);
             JS_SetPropertyStr(ctx, p, "constructor", JS_DupValue(ctx, f));
             JS_SetPropertyStr(ctx, p, "item", JS_NewCFunction(ctx, nb_list_item, "item", 1));
             {
@@ -32,6 +38,17 @@
             }
             if (JS_IsFunction(ctx, arrForEach))
                 JS_SetPropertyStr(ctx, p, "forEach", JS_DupValue(ctx, arrForEach));
+            /* keys/values/entries: same Array.prototype identity the
+               forEach copy above already provides (WPT Node-childNodes
+               asserts list.keys === Array.prototype.keys). */
+            {
+                const char *iter_names[] = {"keys", "values", "entries", NULL};
+                for (int i = 0; iter_names[i]; i++) {
+                    JSValue fn = JS_GetPropertyStr(ctx, ArrP, iter_names[i]);
+                    if (JS_IsFunction(ctx, fn)) JS_SetPropertyStr(ctx, p, iter_names[i], JS_DupValue(ctx, fn));
+                    JS_FreeValue(ctx, fn);
+                }
+            }
             if (iterAtom != JS_ATOM_NULL && JS_IsFunction(ctx, arrIter))
                 JS_SetProperty(ctx, p, iterAtom, JS_DupValue(ctx, arrIter));
             if (tstAtom != JS_ATOM_NULL)

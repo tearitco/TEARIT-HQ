@@ -129,6 +129,7 @@ static JSValue nb_mut_record(JSContext *ctx, const char *type, NbNode *target,
     return rec;
 }
 static void nb_mutation_notify_childlist(JSContext *ctx, NbNode *target, NbNode *added, NbNode *removed, NbNode *prev, NbNode *next) {
+    g_dom_mutation_gen++;
     if (!ctx || !target) return;
     NbNode *rprev = prev, *rnext = next;
     if (added) {
@@ -160,6 +161,7 @@ static void nb_mutation_notify_childlist(JSContext *ctx, NbNode *target, NbNode 
     nb_obs_recheck(ctx);
 }
 static void nb_mutation_notify_attribute(JSContext *ctx, NbNode *target, const char *name, const char *old_value) {
+    g_dom_mutation_gen++;
     if (!ctx || !target || !name) return;
     for (int oi = 0; oi < g_mut_obs_count; oi++) {
         NbMutObserver *o = &g_mut_obs[oi];
