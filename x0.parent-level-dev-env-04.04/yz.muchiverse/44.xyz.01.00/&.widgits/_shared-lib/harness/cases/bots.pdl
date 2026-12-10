@@ -1,0 +1,144 @@
+# bots (2026-12-10): the B.O.T.S. v1 quick slice (@.apps/bots, spec in SPEC.txt, rules in bots_rules.pdl). The judge was written BEFORE the op. HAND values: 16 pieces each; board rows ENSGKQGS / PPPPAANE; tax = ceil(units/4): 16 units pay 4, 1 unit pays 1; Queen hp 3 minus three Engineer hits of 1 is dead; Sniper dmg 2 on King hp 5 leaves 3; barehanded dmg 1 on Queen hp 3 leaves 2; buy 2 bullets at 2 = 4.
+RESULTS | ../results/bots.txt
+ENV | LC_ALL | C
+CASE | build-and-setup
+SCRATCH |
+COPY | @.apps/bots/bots_rules.pdl | rules.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/bots_poor.pdl | poor.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/bots_bad_row.txt | badrow.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/op | $HOUSE/@.apps/bots/ops/bots_op.c
+EXPECT_EXIT | 0 | bots_op-compiles-clean
+RUN | gcc | -std=gnu11 | -O2 | -w | -DBOTS_MUT_NO_TAX | -o | $T/op_sab | $HOUSE/@.apps/bots/ops/bots_op.c
+EXPECT_EXIT | 0 | the-sabotaged-build-compiles
+RUN | $T/op
+EXPECT_EXIT | 2 | no-arguments-is-a-usage-error
+RUN | $T/op | new | $T/g0 | /dev/null
+EXPECT_EXIT | 2 | rules-with-no-rows-are-refused
+RUN | $T/op | new | $T/g1 | $T/rules.pdl
+EXPECT_OUT_IS | new 16 16 | HAND-16-pieces-each
+RUN | $T/op | new | $T/g1 | $T/rules.pdl
+EXPECT_EXIT | 2 | an-existing-ledger-is-refused
+RUN | sh | -c | $T/op show $T/g1 > $T/s1.txt
+EXPECT_EXIT | 0 | show-works
+RUN | sed | -n | 1p | $T/s1.txt
+EXPECT_OUT_IS | ENSGKQGS | HAND-player-1-back-row
+RUN | sed | -n | 2p | $T/s1.txt
+EXPECT_OUT_IS | PPPPAANE | HAND-player-1-front-row
+RUN | sed | -n | 3p | $T/s1.txt
+EXPECT_OUT_IS | ........ | HAND-row-2-empty
+RUN | sed | -n | 7p | $T/s1.txt
+EXPECT_OUT_IS | ppppaane | HAND-player-2-front-row-lowercase
+RUN | sed | -n | 8p | $T/s1.txt
+EXPECT_OUT_IS | ensgkqgs | HAND-player-2-back-row-lowercase
+RUN | sed | -n | 9p | $T/s1.txt
+EXPECT_OUT_IS | turn=1 player=1 actions=3 bank1=100 bank2=100 bullets1=0 bullets2=0 winner=- | HAND-the-start-status
+CASE | moves-actions-tax-turns
+RUN | $T/op | do | $T/g1 | move | 0 | 1 | 0 | 2
+EXPECT_OUT_IS | moved | a-front-pawn-steps-forward
+RUN | $T/op | do | $T/g1 | move | 0 | 1 | 0 | 2
+EXPECT_EXIT | 3 | NEGATIVE-the-cell-it-left-is-empty-now
+RUN | $T/op | do | $T/g1 | move | 1 | 1 | 1 | 3
+EXPECT_EXIT | 3 | NEGATIVE-two-steps-are-refused
+RUN | $T/op | do | $T/g1 | move | 1 | 1 | 1 | 0
+EXPECT_EXIT | 3 | NEGATIVE-an-occupied-cell-is-refused
+RUN | $T/op | do | $T/g1 | move | 0 | 6 | 0 | 5
+EXPECT_EXIT | 3 | NEGATIVE-the-enemys-piece-is-not-yours
+RUN | $T/op | do | $T/g1 | move | 1 | 1 | 1 | 2
+EXPECT_OUT_IS | moved | second-action
+RUN | $T/op | do | $T/g1 | move | 2 | 1 | 2 | 2
+EXPECT_OUT_IS | moved | third-action
+RUN | $T/op | do | $T/g1 | move | 3 | 1 | 3 | 2
+EXPECT_EXIT | 5 | HAND-the-fourth-action-is-refused
+RUN | sh | -c | $T/op show $T/g1 > $T/s2.txt
+RUN | sed | -n | 9p | $T/s2.txt
+EXPECT_OUT_IS | turn=1 player=1 actions=0 bank1=100 bank2=100 bullets1=0 bullets2=0 winner=- | HAND-no-actions-left
+RUN | $T/op | do | $T/g1 | end_turn
+EXPECT_OUT_IS | tax paid=4 bank=96 next=2 | HAND-16-units-pay-ceil-16-over-4-is-4
+RUN | sh | -c | $T/op show $T/g1 > $T/s3.txt
+RUN | sed | -n | 9p | $T/s3.txt
+EXPECT_OUT_IS | turn=2 player=2 actions=3 bank1=96 bank2=100 bullets1=0 bullets2=0 winner=- | HAND-the-turn-passed-and-actions-reset
+RUN | sed | -n | 2p | $T/s3.txt
+EXPECT_OUT_IS | ...PAANE | HAND-three-pawns-left-row-1
+RUN | sed | -n | 3p | $T/s3.txt
+EXPECT_OUT_IS | PPP..... | HAND-and-stand-on-row-2
+RUN | $T/op | do | $T/g1 | move | 0 | 2 | 0 | 3
+EXPECT_EXIT | 3 | NEGATIVE-player-2-cannot-move-player-1s-piece
+RUN | $T/op | check | $T/g1
+EXPECT_OUT_IS | ok rows=5 | HAND-SETUP-3-moves-and-END-is-5-rows
+RUN | sh | -c | $T/op show $T/g1 > $T/s4.txt
+RUN | cmp | $T/s3.txt | $T/s4.txt
+EXPECT_EXIT | 0 | the-same-ledger-gives-the-same-bytes
+RUN | sh | -c | cp -r $T/g1 $T/g1b && cat $T/badrow.txt >> $T/g1b/ledger.txt
+RUN | $T/op | check | $T/g1b
+EXPECT_EXIT | 1 | NEGATIVE-a-hand-edited-ledger-row-fails-the-replay
+RUN | $T/op_sab | new | $T/gs | $T/rules.pdl
+RUN | $T/op_sab | do | $T/gs | end_turn
+EXPECT_OUT_LACKS | paid=4 | NEGATIVE-CONTROL-a-build-that-skips-the-tax-no-longer-pays-4
+CASE | combat-and-win
+RUN | $T/op | new | $T/g2 | $T/rules.pdl | empty
+EXPECT_OUT_IS | new 0 0 | an-empty-board
+RUN | $T/op | place | $T/g2 | 1 | E | 3 | 3
+EXPECT_OUT_IS | placed | engineer-placed
+RUN | $T/op | place | $T/g2 | 2 | Q | 3 | 4
+EXPECT_OUT_IS | placed | queen-placed
+RUN | $T/op | place | $T/g2 | 2 | K | 3 | 4
+EXPECT_EXIT | 3 | NEGATIVE-an-occupied-cell-is-refused
+RUN | $T/op | place | $T/g2 | 2 | Z | 0 | 0
+EXPECT_EXIT | 3 | NEGATIVE-an-unknown-letter-is-refused
+RUN | $T/op | do | $T/g2 | attack | 3 | 3 | 3 | 4
+EXPECT_OUT_IS | hit hp=2 | HAND-queen-hp-3-minus-1
+RUN | $T/op | do | $T/g2 | attack | 3 | 3 | 3 | 4
+EXPECT_OUT_IS | hit hp=1 | HAND-second-hit
+RUN | $T/op | do | $T/g2 | attack | 3 | 3 | 3 | 4
+EXPECT_OUT_IS | killed winner=1 | HAND-killing-the-queen-wins
+RUN | $T/op | do | $T/g2 | move | 3 | 3 | 3 | 4
+EXPECT_EXIT | 4 | NEGATIVE-the-game-is-over
+RUN | $T/op | place | $T/g2 | 1 | E | 0 | 0
+EXPECT_EXIT | 4 | NEGATIVE-no-placing-after-a-win
+RUN | sh | -c | $T/op show $T/g2 > $T/s5.txt
+RUN | sed | -n | 9p | $T/s5.txt
+EXPECT_OUT_IS | turn=1 player=1 actions=0 bank1=100 bank2=100 bullets1=0 bullets2=0 winner=1 | HAND-winner-1-and-no-actions
+RUN | $T/op | new | $T/g3 | $T/rules.pdl | empty
+RUN | $T/op | place | $T/g3 | 1 | E | 0 | 0
+RUN | $T/op | place | $T/g3 | 2 | Q | 7 | 7
+RUN | $T/op | do | $T/g3 | move | 0 | 0 | 0 | 1
+RUN | $T/op | place | $T/g3 | 1 | N | 5 | 5
+EXPECT_EXIT | 3 | NEGATIVE-no-placing-once-play-has-begun
+CASE | ranged-bullets-barehanded-and-the-market
+RUN | $T/op | new | $T/g4 | $T/rules.pdl | empty
+RUN | $T/op | place | $T/g4 | 1 | S | 0 | 0
+RUN | $T/op | place | $T/g4 | 2 | K | 0 | 5
+RUN | $T/op | place | $T/g4 | 2 | Q | 7 | 7
+RUN | $T/op | do | $T/g4 | attack | 0 | 0 | 0 | 5
+EXPECT_EXIT | 6 | HAND-no-bullet-and-not-adjacent-so-no-attack
+RUN | $T/op | do | $T/g4 | attack | 0 | 0 | 7 | 7
+EXPECT_EXIT | 7 | HAND-14-is-beyond-the-sniper-range-6
+RUN | $T/op | do | $T/g4 | buy | bullets | 100
+EXPECT_EXIT | 6 | NEGATIVE-200-credits-are-more-than-the-bank
+RUN | $T/op | do | $T/g4 | buy | bullets | 2
+EXPECT_OUT_IS | bought bullets 2 cost 4 | HAND-2-bullets-at-2
+RUN | $T/op | do | $T/g4 | attack | 0 | 0 | 0 | 5
+EXPECT_OUT_IS | hit hp=3 | HAND-sniper-damage-2-on-king-hp-5
+RUN | sh | -c | $T/op show $T/g4 > $T/s6.txt
+RUN | sed | -n | 9p | $T/s6.txt
+EXPECT_OUT_IS | turn=1 player=1 actions=1 bank1=96 bank2=100 bullets1=1 bullets2=0 winner=- | HAND-refused-moves-cost-nothing-buy-and-attack-cost-2-actions
+RUN | $T/op | new | $T/g5 | $T/rules.pdl | empty
+RUN | $T/op | place | $T/g5 | 1 | P | 0 | 0
+RUN | $T/op | place | $T/g5 | 2 | Q | 0 | 1
+RUN | $T/op | place | $T/g5 | 2 | K | 7 | 7
+RUN | $T/op | do | $T/g5 | attack | 0 | 0 | 0 | 1
+EXPECT_OUT_IS | hit hp=2 | HAND-barehanded-damage-1-on-queen-hp-3
+RUN | $T/op | new | $T/g7 | $T/rules.pdl | empty
+RUN | $T/op | place | $T/g7 | 1 | K | 0 | 0
+RUN | $T/op | place | $T/g7 | 2 | Q | 7 | 7
+RUN | $T/op | do | $T/g7 | end_turn
+EXPECT_OUT_IS | tax paid=1 bank=99 next=2 | HAND-1-unit-pays-ceil-1-over-4-is-1-not-0
+CASE | blood-tax-bankruptcy
+RUN | $T/op | new | $T/g6 | $T/poor.pdl
+RUN | $T/op | do | $T/g6 | end_turn
+EXPECT_OUT_IS | bankrupt winner=2 | HAND-3-credits-cannot-pay-4
+RUN | $T/op | do | $T/g6 | move | 0 | 1 | 0 | 2
+EXPECT_EXIT | 4 | NEGATIVE-the-game-is-over
+RUN | sh | -c | $T/op show $T/g6 > $T/s7.txt
+RUN | sed | -n | 9p | $T/s7.txt
+EXPECT_OUT_IS | turn=1 player=1 actions=3 bank1=3 bank2=3 bullets1=0 bullets2=0 winner=2 | HAND-bankruptcy-status
