@@ -87,6 +87,16 @@ span_window_onscreen() {
     return 0
 }
 
+# Top-level only: a window nested under another in the xwininfo tree is a
+# child surface (e.g. Firefox's content child 0xc00049, 833x834) - capturing
+# it reads the owner's other browser, never NB, and the click-through then
+# fails 3x with "no underline band" (measured 2026-12-09: /tmp/nb_span_fail.png
+# was a Discord tab). NB's own window is a direct child of root: its tree
+# line starts at column 5 (5 spaces), children at 8.
+span_window_toplevel() {
+    xwininfo -root -tree 2>/dev/null | grep -q "^     $1 "
+}
+
 span_candidate_windows() {
     xwininfo -root -tree 2>/dev/null | grep -E '\(has no name\)' | while read -r tline; do
         W="$(printf '%s' "$tline" | awk '{print $1}')"
@@ -98,6 +108,7 @@ span_candidate_windows() {
         [ "${WW:-0}" -ge 640 ] 2>/dev/null || continue
         [ "${HH:-0}" -ge 480 ] 2>/dev/null || continue
         span_window_onscreen "$W" || continue
+        span_window_toplevel "$W" || continue
         if [ "$WW"x"$HH" = "784x504" ]; then printf '1 %s\n' "$W"; else printf '2 %s\n' "$W"; fi
     done | sort -n | awk '{print $2}'
 }
