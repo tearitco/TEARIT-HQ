@@ -205,3 +205,9 @@ Trace lines (gdb on `css_layout_pass`): pass 1 `panel detail args w=579`, `foote
 - Focus-driven rebuilds (section 7) and the unneeded load-tick rebuilds are a separate small CPU cost, not the blank. Leave the section-6 patch parked.
 - I did not run the other renderer harness cases; run `layout_windows`, `window_place` and `irc_friends_pane` after the real build.
 - Scratch processes (Xephyr :7 and my renderers) were stopped by exact pid; the scratch folder is under the session scratchpad.
+
+## 14. Applied live (Claude Sonnet 5.5, 2026-12-10 10:27, owner said "do till fixed")
+- Built `+x/khtpm_core_render.+x` through `cpu_gate` + `build_core_render.sh` (OK, 10:27:26). Stopped the old hai window by exact pid (122978; its manager ended with it) and relaunched with `hai-cli/button.sh` (renderer 724584, manager 724590).
+- LIVE check on the owner's themed window (display :0): 9 focus clicks on the session rows; every frame 50.9k to 51.1k bytes (the blank was 15.9k); I opened the PNG after a click on the session row: chat, composer and title all drawn, row focus shown `[>]11`. These were focus clicks and one-step clicks; a full session switch was proven in the scratch window, not repeated live.
+- `layout_windows` 101 of 101 and `flex_footer` 11 of 11 after the build. `window_place` and `irc_friends_pane` NOT run (they may drive live windows).
+- Other windows already open keep the old binary until they are relaunched (no flex page with a footer was seen to blank except hai).
