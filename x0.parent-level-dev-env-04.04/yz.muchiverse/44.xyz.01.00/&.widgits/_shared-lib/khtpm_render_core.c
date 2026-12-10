@@ -570,6 +570,13 @@ void elem_inject_loop(Elem *parent, void **rows, int n, ElemFactory fn, void *ct
  * khtpm-merge-how2.md §5.3 step 3/4 for the real, required standalone-
  * test-then-port-db-hq-first sequence before this is trusted on a live
  * window. */
+/* 2026-12-10: a <footer> in a flex row takes no row space (see the FIX comment in the flex loop). -DKH_FLEX_FOOTER_OLD rebuilds the
+ * old behaviour for the harness negative control (case flex_footer). */
+#ifdef KH_FLEX_FOOTER_OLD
+#define KH_FLEX_FOOTER_SKIP(c) 0
+#else
+#define KH_FLEX_FOOTER_SKIP(c) (strcmp((c)->tag, "footer") == 0 && !(c)->style.has_width)
+#endif
 static void css_layout_pass(Elem *e, int x, int y, int avail_w, int avail_h) {
     e->x = x;
     e->y = y;
@@ -716,7 +723,13 @@ static void css_layout_pass(Elem *e, int x, int y, int avail_w, int avail_h) {
         flow_count++;
         int c_grow = c->style.has_flex_grow ? c->style.flex_grow : 0;
         if (c_grow > 0) { grow_total += c_grow; continue; }
-        int c_size = is_row
+        /* 2026-12-10 FIX (hai window centre went blank on any click; traced with gdb on a scratch copy): a <footer> child of a flex
+         * page has NO css size, so its size fell back to its own c->w. The first pass leaves c->w = 0, but the dedicated footer
+         * layout (khtpm_core_render.c, after this pass) then sets footer->w to the window width. Every LATER pass (any focus
+         * change calls assign_nav_and_layout again) counted that stale 779 as fixed width, remaining hit 0 and the grow panel got
+         * width 0. A footer is laid out by its own code and takes no row space, so its size here is always 0, exactly what the
+         * first pass already gave it. Rebuilds healed it only because they reset c->w to 0. */
+        int c_size = KH_FLEX_FOOTER_SKIP(c) ? 0 : is_row
             ? (c->style.has_width ? c->style.width : c->w)
             : (c->style.has_height ? c->style.height : c->h);
         fixed_total += c_size;
@@ -744,6 +757,7 @@ static void css_layout_pass(Elem *e, int x, int y, int avail_w, int avail_h) {
         int c_grow = c->style.has_flex_grow ? c->style.flex_grow : 0;
         int main_size;
         if (c_grow > 0 && grow_total > 0) main_size = (remaining * c_grow) / grow_total;
+        else if (KH_FLEX_FOOTER_SKIP(c)) main_size = 0; /* same rule as the first loop */
         else main_size = is_row
             ? (c->style.has_width ? c->style.width : c->w)
             : (c->style.has_height ? c->style.height : c->h);

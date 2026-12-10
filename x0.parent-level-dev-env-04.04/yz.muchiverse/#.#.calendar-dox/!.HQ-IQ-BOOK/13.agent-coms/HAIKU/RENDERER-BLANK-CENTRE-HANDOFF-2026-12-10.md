@@ -158,3 +158,50 @@ Needs: a nested X display on `:7` (`Xephyr :7 -screen 900x600 -br -ac -noreset`)
 - hai window and renderer: `#.hai/harnecient-hai/window/` (the `hai_active.c` rename is committed, `d9d9e2b` and `d68addb`; cases `hai_send` 13 of 13 and `hai_agents` 68 of 68 pass).
 - The earlier question to Claude: `13.agent-coms/HAIKU/QUESTIONS-FOR-CLAUDE.md` (answered there).
 - The rules: `44.xyz.01.00/_.monads/_.livedesk-taskbar/ops/build_core_render.sh`, `hq_ui.pdl` (incremental_reparse line), `#.desktop/` marker files.
+
+---
+## 12. Review by Claude Sonnet 5.5 (2026-12-10). Read-only: I changed no source, built nothing, relaunched nothing.
+
+**Verdict: the rebuild mechanism is real and the patch is safe, but the blank is NOT yet shown to be caused by it.** Do not tell the owner it is fixed.
+
+READ in `khtpm_core_render.c` (line numbers as of today): the load block at ~3280 sets `vars_changed = 1` for a non-dock window when `load_changed.txt` grows; ~3287 then falls through to a full reparse; ~2180 injects `load_label/ok/warn` into every window's vars. The mechanism in section 3 matches. The live log still shows `ANCHOR cleared` + `content_same=1` at 10:11, so the running window is still the old binary, as expected.
+
+**What is proven:** unpatched, every load tick rebuilds an unchanged page (9 of 9); patched it does not (0). **What is NOT proven:** that a content-identical rebuild blanks the centre. Evidence so far is timing (a screenshot right after a rebuild) and the owner's report. The blank appears on a session-row click, while the rebuilds run every 10 to 14 s whether or not anyone clicks. A rebuild that happens every 10 s would blank constantly if it were the whole story. So the click path (the manager republishes `ui.txt`, the renderer reparses, and the page may render empty for one frame) is still the stronger suspect. Do not apply on the claim "fixes the blank"; apply it as "removes pointless rebuilds" and then re-test the blank.
+
+**Answers to section 10**
+1. **Gate:** the `${load_` gate is right for now (small, reversible, labelled). "Rebuild only if the rendered tree differs" is the correct end state but belongs with the incremental-reparse work (off for a known pool leak, per section 8 item 5). Do not widen this patch.
+2. **String search misses fragments.** `kh_watch_hash` (~2505) hashes `g_vars_path` and `g_frag_paths`, so a template can pull in other files. `strstr` on `g_chtpm_path` alone would miss a `${load_` that lives in a fragment, and that window would silently stop updating its load label. Fix: also scan every file in `g_frag_paths`, or keep the old behaviour whenever `g_frag_paths[0]` is non-empty (safest, one line). Also treat an unreadable file as "uses it" (the patch already does).
+3. **Focus rebuilds:** I did not trace the REPARSE block near 3685. Unanswered; measure it next, as section 7 says.
+4. **Approval:** a shared-renderer change needs a second reader, and I have now read it. It still needs the owner's OK to build and relaunch. An open window only gets the fix in a NEW session.
+5. **Harness:** not answered; do not invent a driver. A source-text check proves wiring, not behaviour, and must be labelled so.
+
+**Before it goes live:** (a) add the fragment guard from answer 2; (b) re-run the four measured cases plus one case whose `${load_` sits in a fragment, which must still rebuild per tick; (c) get the owner's OK for a build under `cpu_gate` and a hai-window restart; (d) after the restart, click session rows 20 times and count blanks with the new binary. If it still blanks, the cause is the click path and this patch is only a CPU saving.
+
+**Next for me:** I can apply the patch with the fragment guard to `khtpm_core_render.c` and build under `cpu_gate` if you say so. I have not touched the live desktop.
+
+---
+## 13. ROOT CAUSE FOUND AND FIXED (Claude Sonnet 5.5, 2026-12-10, owner asked me to lead). This supersedes sections 3, 6 and 12.
+
+**The load-tick patch in section 6 is NOT the fix and should NOT be applied on its own.** I reproduced the blank in a scratch window and measured it: with no click, 60 frames over 30 s were all healthy, even with the rebuilds still firing. The blank starts at a CLICK (any item, even one that only takes focus), not at a rebuild, and it ENDS at the next rebuild. So the periodic rebuild was what healed the window, and removing it would have made the blank last longer (the owner's "it comes back on its own, sometimes").
+
+**Cause (MEAS, gdb on a scratch debug build, each fact seen):**
+1. The hai page is a flex row: tabbar, sidebar (200 px), panel `detail` (flex-grow 3), and the `footer`. The footer is a DIRECT child of the flex page.
+2. A footer has no css width, so the flex loop sizes it from its own stale `c->w` (`khtpm_render_core.c`, the `fixed_total` loop). On pass 1 that is 0, so the panel gets 579 px.
+3. The footer's own layout code then sets `footer->w` to the window width (779).
+4. Any focus change calls `assign_nav_and_layout()` again. Pass 2 counts the footer as 779 px of fixed width, `remaining` hits 0, and the grow panel gets width 0. The centre, composer and title vanish; the sidebar and bottom bar stay.
+5. A content rebuild re-parses the tree, resets `c->w` to 0, and the panel comes back.
+
+Trace lines (gdb on `css_layout_pass`): pass 1 `panel detail args w=579`, `footer args w=0`; pass 2 `panel detail args w=0`, `footer args x=200 w=779`.
+
+**Fix (APPLIED to the source, not to the running desktop):** `_.widgits/_shared-lib/khtpm_render_core.c`: a `<footer>` with no explicit width counts as 0 in both flex loops (macro `KH_FLEX_FOOTER_SKIP`; `-DKH_FLEX_FOOTER_OLD` rebuilds the old behaviour for the negative control). It gives the footer exactly the size pass 1 already gave it, so pass 2 equals pass 1. The footer keeps its own layout. Any flex page with a footer had this latent bug.
+
+**Evidence:**
+- Scratch window with the fixed binary, 6 clicks on session rows plus a real session switch: every frame the same size as the healthy one (49.6k bytes, never the 15.9k blank), and I opened one PNG (chat visible, row focused). Control with the old binary, same clicks: blank within 0.2 s, until the next rebuild.
+- Harness case `flex_footer` (new, 11 of 11): builds the renderer from source, runs it `--headless` (no window), presses a key, reads the per-frame objects file. Fixed build: composer stays `w=913` after two key presses. Old-behaviour build (negative control): composer collapses to `w=0` after the first key. So the case can fail.
+- NOT proven by the case: drawn pixels (I looked at the real PNG by hand), and other windows.
+
+**NOT done / for the owner:**
+- The installed `+x/khtpm_core_render.+x` is still the OLD binary and the owner's open hai window still has the bug. Needs a build through the house gate (`build_core_render.sh` under `cpu_gate`) and then the hai window restarted. The die temperature read 85 C during my last run, so I did not start that build; say when.
+- Focus-driven rebuilds (section 7) and the unneeded load-tick rebuilds are a separate small CPU cost, not the blank. Leave the section-6 patch parked.
+- I did not run the other renderer harness cases; run `layout_windows`, `window_place` and `irc_friends_pane` after the real build.
+- Scratch processes (Xephyr :7 and my renderers) were stopped by exact pid; the scratch folder is under the session scratchpad.

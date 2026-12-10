@@ -1,0 +1,16 @@
+<!-- flex_footer.xhtpm - harness fixture (case flex_footer): the SHAPE of the hai window that went blank, with no data and no module. A flex-row page: a fixed sidebar, a grow panel with a composer, and a footer. No angle brackets inside comments. -->
+<window label="flex-footer" class="hai database-window">
+  <page name="main" class="hai-cols">
+    <sidebar id="sidebar" class="hai-left">
+      <item id="one" label="one" action="true"/>
+      <item id="two" label="two" action="true"/>
+    </sidebar>
+    <panel id="detail" class="hai-mid">
+      <text label="centre panel" class="block-title"/>
+      <cli_io id="composer" target_id="composer" rows="2" class="composer-text" label="&gt; " action="true"/>
+    </panel>
+    <footer id="statusbar" class="pchq-footer">
+      <text label="bars" class="quiet"/>
+    </footer>
+  </page>
+</window>

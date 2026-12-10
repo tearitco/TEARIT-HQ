@@ -1,0 +1,4 @@
+.hai-cols  { display: flex; flex-direction: row; }
+.hai-left  { width: 200px; background-color: #161616; }
+.hai-mid   { flex-grow: 3; background-color: #181818; }
+.pchq-footer { height: 40px; background-color: #181818; }
