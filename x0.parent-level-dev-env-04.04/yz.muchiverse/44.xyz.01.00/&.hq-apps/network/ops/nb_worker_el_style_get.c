@@ -1,6 +1,26 @@
 /* nb_worker_el_style_get.c - element style getter (mechanical extract, single-TU include) */
 static char *attrs_set(const NbNode *n, const char *name, const char *val, size_t vlen, size_t *out_len);
 
+/* Style keys are stored kebab-case ("font-size"); JS access is camelCase
+ * ("fontSize"). Translate camel->kebab on lookup/write so both spellings
+ * hit the same slot (2026-12-10: WPT CSS.supports keyword/min tests set
+ * div.style.fontSize then read getPropertyValue("font-size") - before this
+ * they were different keys and the read came back ""). Custom properties
+ * (--x) pass through unchanged. */
+static void nb_style_kebab(const char *in, char *out, size_t cap) {
+    size_t o = 0;
+    if (!in) { if (cap) out[0] = 0; return; }
+    if (in[0] == '-' && in[1] == '-') { snprintf(out, cap, "%s", in); return; }
+    for (size_t i = 0; in[i] && o + 2 < cap; i++) {
+        unsigned char c = (unsigned char)in[i];
+        if (c >= 'A' && c <= 'Z') { out[o++] = '-'; out[o++] = (char)(c - 'A' + 'a'); }
+        else out[o++] = (char)c;
+    }
+    out[o] = 0;
+}
+static void nb_style_set_attr_from_target(JSContext *ctx, JSValue target);
+static JSValue nb_el_style_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+
 static char *nb_style_build_attr(JSContext *ctx, JSValue obj, size_t *out_len) {
     SB b = {0, 0, 0};
     int first = 1;
@@ -35,20 +55,7 @@ static char *nb_style_build_attr(JSContext *ctx, JSValue obj, size_t *out_len) {
     return r;
 }
 
-static JSValue nb_style_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    (void)this_val;
-    if (argc < 4) return JS_FALSE;
-    /* argv: target, prop, value, receiver */
-    JSValue target = argv[0];
-    JSValue prop = argv[1];
-    JSValue val = argv[2];
-    /* set on target */
-    JSAtom atom = JS_ValueToAtom(ctx, prop);
-    if (atom == JS_ATOM_NULL) return JS_FALSE;
-    JS_SetProperty(ctx, target, atom, JS_DupValue(ctx, val));
-    JS_FreeAtom(ctx, atom);
-
-    /* sync to DOM style attribute */
+static void nb_style_set_attr_from_target(JSContext *ctx, JSValue target) {
     JSValue nval = JS_GetPropertyStr(ctx, target, "__nb_node");
     int32_t idx = -1;
     if (JS_IsNumber(nval)) JS_ToInt32(ctx, &idx, nval);
@@ -64,7 +71,139 @@ static JSValue nb_style_set(JSContext *ctx, JSValueConst this_val, int argc, JSV
         n->attrs_len = out_len;
         free(sattr);
     }
+}
+
+static JSValue nb_style_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    if (argc < 4) return JS_FALSE;
+    /* argv: target, prop, value, receiver */
+    JSValue target = argv[0];
+    JSValue prop = argv[1];
+    JSValue val = argv[2];
+    /* set on target (camelCase JS keys normalize to kebab storage) */
+    char *pk = JS_IsString(prop) ? JS_ToCString(ctx, prop) : NULL;
+    char kb[96];
+    nb_style_kebab(pk ? pk : "", kb, sizeof(kb));
+    JS_SetPropertyStr(ctx, target, kb, JS_DupValue(ctx, val));
+    JS_FreeCString(ctx, pk);
+    nb_style_set_attr_from_target(ctx, target);
     return JS_TRUE;
+}
+
+/* el.style object methods: this is the proxy. Unwrap by reading
+ * "__nb_node" through the proxy get trap (target lookup), which returns
+ * the node index; the raw target is then re-fetched from the element's
+ * cached style proxy target via the node. We keep it simple: the methods
+ * operate through the proxy traps themselves (get/set traps already
+ * translate camel->kebab and sync the DOM attribute), so no raw-target
+ * access is needed - JS_GetPropertyStr on the proxy routes through the
+ * get trap, JS_SetPropertyStr through the set trap. */
+static JSValue nb_style_unwrap(JSContext *ctx, JSValueConst this_val) {
+    return JS_DupValue(ctx, this_val);
+}
+static JSValue nb_style_method_getprop(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue me = nb_style_unwrap(ctx, this_val);
+    if (!JS_IsObject(me)) return JS_NewString(ctx, "");
+    char *pk = (argc > 0 && JS_IsString(argv[0])) ? JS_ToCString(ctx, argv[0]) : NULL;
+    char kb[96];
+    nb_style_kebab(pk ? pk : "", kb, sizeof(kb));
+    JSValue v = JS_GetPropertyStr(ctx, me, kb);
+    char *vs = JS_IsString(v) ? JS_ToCString(ctx, v) : NULL;
+    JSValue r = JS_NewString(ctx, vs ? vs : "");
+    JS_FreeCString(ctx, vs);
+    JS_FreeCString(ctx, pk);
+    JS_FreeValue(ctx, v);
+    return r;
+}
+static JSValue nb_style_method_setprop(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue me = nb_style_unwrap(ctx, this_val);
+    if (!JS_IsObject(me) || argc < 2) return JS_UNDEFINED;
+    char *pk = JS_IsString(argv[0]) ? JS_ToCString(ctx, argv[0]) : NULL;
+    char kb[96];
+    nb_style_kebab(pk ? pk : "", kb, sizeof(kb));
+    JS_SetPropertyStr(ctx, me, kb, JS_DupValue(ctx, argv[1]));
+    JS_FreeCString(ctx, pk);
+    nb_style_set_attr_from_target(ctx, me);
+    return JS_UNDEFINED;
+}
+static JSValue nb_style_method_removeprop(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue me = nb_style_unwrap(ctx, this_val);
+    if (!JS_IsObject(me) || argc < 1) return JS_NewString(ctx, "");
+    char *pk = JS_IsString(argv[0]) ? JS_ToCString(ctx, argv[0]) : NULL;
+    char kb[96];
+    nb_style_kebab(pk ? pk : "", kb, sizeof(kb));
+    JSValue old = JS_GetPropertyStr(ctx, me, kb);
+    char *os = JS_IsString(old) ? JS_ToCString(ctx, old) : NULL;
+    JSValue r = JS_NewString(ctx, os ? os : "");
+    JS_FreeCString(ctx, os);
+    JS_FreeValue(ctx, old);
+    JSAtom a = JS_NewAtom(ctx, kb);
+    JS_DeleteProperty(ctx, me, a, 0);
+    JS_FreeAtom(ctx, a);
+    JS_FreeCString(ctx, pk);
+    nb_style_set_attr_from_target(ctx, me);
+    return r;
+}
+/* el.style = "..." and el.style.cssText: clear + reparse the declaration
+ * block into the proxy target, then sync the DOM attribute. */
+static void nb_style_assign_text(JSContext *ctx, JSValue target, const char *text) {
+    JSPropertyEnum *props = NULL;
+    uint32_t plen = 0;
+    if (JS_GetOwnPropertyNames(ctx, &props, &plen, target, JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) >= 0) {
+        for (uint32_t i = 0; i < plen; i++) {
+            const char *k = JS_AtomToCString(ctx, props[i].atom);
+            if (k && strncmp(k, "__nb_", 5) != 0) JS_DeleteProperty(ctx, target, props[i].atom, 0);
+            JS_FreeCString(ctx, k);
+            JS_FreeAtom(ctx, props[i].atom);
+        }
+        js_free(ctx, props);
+    }
+    if (text && *text) {
+        const char *p = text;
+        while (*p) {
+            while (*p && (*p == ';' || *p == ' ' || *p == '\t' || *p == '\n')) p++;
+            if (!*p) break;
+            const char *cs = p;
+            while (*p && *p != ';') p++;
+            const char *colon = memchr(cs, ':', (size_t)(p - cs));
+            if (colon && p > cs) {
+                size_t kl = (size_t)(colon - cs);
+                while (kl && (cs[kl - 1] == ' ' || cs[kl - 1] == '\t')) kl--;
+                if (kl > 0 && kl < 96) {
+                    char kbuf[96];
+                    for (size_t i = 0; i < kl; i++) kbuf[i] = (char)tolower((unsigned char)cs[i]);
+                    kbuf[kl] = 0;
+                    const char *vs = colon + 1;
+                    while (*vs == ' ' || *vs == '\t') vs++;
+                    size_t vn = (size_t)(p - vs);
+                    while (vn && (vs[vn - 1] == ' ' || vs[vn - 1] == '\t' || vs[vn - 1] == '\n')) vn--;
+                    char vbuf[256];
+                    size_t vv = vn < sizeof(vbuf) - 1 ? vn : sizeof(vbuf) - 1;
+                    memcpy(vbuf, vs, vv); vbuf[vv] = 0;
+                    JS_SetPropertyStr(ctx, target, kbuf, JS_NewString(ctx, vbuf));
+                }
+            }
+        }
+    }
+    nb_style_set_attr_from_target(ctx, target);
+}
+static JSValue nb_style_cssText_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue me = nb_style_unwrap(ctx, this_val);
+    if (!JS_IsObject(me)) return JS_NewString(ctx, "");
+    size_t len = 0;
+    char *s = nb_style_build_attr(ctx, me, &len);
+    JSValue r = JS_NewStringLen(ctx, s ? s : "", s ? (int)strlen(s) : 0);
+    free(s);
+    return r;
+}
+static JSValue nb_style_cssText_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue me = nb_style_unwrap(ctx, this_val);
+    if (!JS_IsObject(me)) return JS_UNDEFINED;
+    char *vs = (argc > 0 && JS_IsString(argv[0])) ? JS_ToCString(ctx, argv[0]) : NULL;
+    nb_style_assign_text(ctx, me, vs ? vs : "");
+    JS_FreeCString(ctx, vs);
+    return JS_UNDEFINED;
 }
 
 static JSValue nb_style_get_trap(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
@@ -72,10 +211,19 @@ static JSValue nb_style_get_trap(JSContext *ctx, JSValueConst this_val, int argc
     if (argc < 2) return JS_UNDEFINED;
     JSValue target = argv[0];
     JSValue prop = argv[1];
-    JSAtom atom = JS_ValueToAtom(ctx, prop);
-    if (atom == JS_ATOM_NULL) return JS_UNDEFINED;
-    JSValue r = JS_GetProperty(ctx, target, atom);
-    JS_FreeAtom(ctx, atom);
+    /* camelCase JS access (div.style.fontSize) reads the kebab slot */
+    char *pk = JS_IsString(prop) ? JS_ToCString(ctx, prop) : NULL;
+    char kb[96];
+    nb_style_kebab(pk ? pk : "", kb, sizeof(kb));
+    JS_FreeCString(ctx, pk);
+    JSValue r = JS_GetPropertyStr(ctx, target, kb);
+    if (JS_IsUndefined(r)) {
+        JSAtom a = JS_ValueToAtom(ctx, prop);
+        JSValue r2 = JS_GetProperty(ctx, target, a);
+        JS_FreeAtom(ctx, a);
+        JS_FreeValue(ctx, r);
+        return r2;
+    }
     return r;
 }
 
@@ -120,6 +268,37 @@ static JSValue nb_style_getOwnPropertyDescriptor(JSContext *ctx, JSValueConst th
     return o;
 }
 
+/* el.style = "..." (assignment replaces the whole declaration block;
+ * testharness cleanups reset with style = "" and it threw before). */
+static JSValue nb_el_style_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc;
+    NbNode *n = get_this(ctx, this_val);
+    if (!n) return JS_UNDEFINED;
+    char *vs = (argc > 0 && JS_IsString(argv[0])) ? JS_ToCString(ctx, argv[0]) : NULL;
+    /* ensure the cached proxy exists, then reassign its target */
+    JSValue st = nb_el_style_get(ctx, this_val, 0, NULL);
+    JSValue tgt = JS_GetPropertyStr(ctx, st, "__nb_node");
+    if (JS_IsObject(st)) {
+        /* operate on the raw target behind the proxy */
+        JSValue holder = JS_GetPropertyStr(ctx, this_val, STYK);
+        if (JS_IsObject(holder)) {
+            /* holder IS the proxy cached on the element; its target is
+             * reachable through the get trap for "__nb_node" (index) -
+             * but reassignment needs the target object itself. Rebuild:
+             * clear via cssText path on the proxy. */
+            JSValue ct = JS_NewString(ctx, vs ? vs : "");
+            JS_SetPropertyStr(ctx, holder, "cssText", ct);
+            JS_FreeValue(ctx, ct);
+        }
+        JS_FreeValue(ctx, holder);
+    }
+    JS_FreeValue(ctx, tgt);
+    JS_FreeValue(ctx, st);
+    JS_FreeCString(ctx, vs);
+    /* DOM attribute text is synced by the proxy set trap via cssText */
+    return JS_UNDEFINED;
+}
+
 static JSValue nb_el_style_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
     JSValue cached = JS_GetPropertyStr(ctx, this_val, STYK);
@@ -160,6 +339,21 @@ static JSValue nb_el_style_get(JSContext *ctx, JSValueConst this_val, int argc, 
                 }
             }
         }
+    }
+    /* CSSStyleDeclaration methods + cssText on the target (the proxy get
+     * trap surfaces them; this binds `this` to the proxy so the traps
+     * round-trip). getPropertyValue/setProperty/removeProperty are the
+     * surface testharness + real pages call (2026-12-10). */
+    {
+        JS_SetPropertyStr(ctx, target, "getPropertyValue", JS_NewCFunction(ctx, nb_style_method_getprop, "getPropertyValue", 1));
+        JS_SetPropertyStr(ctx, target, "setProperty", JS_NewCFunction(ctx, nb_style_method_setprop, "setProperty", 2));
+        JS_SetPropertyStr(ctx, target, "removeProperty", JS_NewCFunction(ctx, nb_style_method_removeprop, "removeProperty", 1));
+        JSAtom nm2 = JS_NewAtom(ctx, "cssText");
+        JS_DefinePropertyGetSet(ctx, target, nm2,
+            JS_NewCFunction(ctx, nb_style_cssText_get, "get cssText", 0),
+            JS_NewCFunction(ctx, nb_style_cssText_set, "set cssText", 1),
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_ENUMERABLE);
+        JS_FreeAtom(ctx, nm2);
     }
     /* Proxy to sync style writes back to the DOM style attribute */
     JSValue handler = JS_NewObject(ctx);

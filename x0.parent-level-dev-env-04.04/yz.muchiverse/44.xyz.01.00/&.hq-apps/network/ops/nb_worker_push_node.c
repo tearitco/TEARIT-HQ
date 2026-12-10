@@ -488,8 +488,8 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
      * persist on the snapshot; not fed back into layout metrics). */
     {
         JSAtom nm = JS_NewAtom(ctx, "style");
-        JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_style_get, "get style", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+        JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_style_get, "get style", 0), JS_NewCFunction(ctx, nb_el_style_set, "set style", 1),
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_ENUMERABLE | JS_PROP_ENUMERABLE);
         JS_FreeAtom(ctx, nm);
     }
 
