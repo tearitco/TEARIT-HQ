@@ -194,8 +194,13 @@ PCT3="$(zoom)"
 grab in3 || { echo "FAIL: no frame dump at 150%"; exit 1; }
 H3="$(rowh "$WORK/in3.frame.txt")"
 echo "  at ${PCT3}%: r1 height=${H3}px"
-if [ "$PCT3" = "$((BASE_PCT + 75))" ] && [ -n "$H3" ] && [ "$H3" -gt "$H1" ]; then
-    echo "PASS: zoom is monotonic - r1 keeps growing (${BASE_H} -> ${H1} -> ${H3}px) up to ${PCT3}%"
+# Heights are ROW_H-quantized spans (ceil(lines*line_h/ROW_H)): growth can
+# plateau across a step when line count and line height trade off (measured
+# 2026-12-09: 125% and 175% both span 3 rows - 3 lines x 13px and 3 lines x
+# 18px both ceil to 3 - while glyphs themselves keep growing, proven by the
+# ink-run check above). Monotonic here means non-decreasing, never shrinking.
+if [ "$PCT3" = "$((BASE_PCT + 75))" ] && [ -n "$H3" ] && [ "$H3" -ge "$H1" ]; then
+    echo "PASS: zoom is monotonic (non-decreasing) - r1 ${BASE_H} -> ${H1} -> ${H3}px up to ${PCT3}%"
 else
     fail "zoom not monotonic: heights ${BASE_H} -> ${H1} -> ${H3}, scale ${PCT3}% (expected $((BASE_PCT + 75))%)"
 fi

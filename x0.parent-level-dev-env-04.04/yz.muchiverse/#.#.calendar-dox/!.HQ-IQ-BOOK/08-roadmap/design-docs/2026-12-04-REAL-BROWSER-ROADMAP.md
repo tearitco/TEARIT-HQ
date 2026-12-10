@@ -1,0 +1,586 @@
+# REAL BROWSER ROADMAP (2026-12-04)
+
+House copy. Status: planning doc (no code claims beyond cited evidence).
+
+## 0. Why this exists
+
+The owner asked for a "completely real browser". This roadmap defines what that means in measurable tiers, what is already real, and what is still missing. It does not replace the existing browser docs; it orders them into one execution plan.
+
+Primary references (read before changing scope):
+- `08-roadmap/design-docs/2026-10-11-BROWSER-GAP-ASSESSMENT-AND-KPI-PLAN.md` (gap/KPI source of truth, G1/G2 history)
+- `08-roadmap/2026-10-18-BROWSER-BURNDOWN.md` (scored KPI board)
+- `08-roadmap/2026-10-18-BROWSER-LANE-HANDOFF.md` (lane handoff / next slices)
+- `08-roadmap/2026-10-20-CHROME-REPLACEMENT-SIZING.md` (Chrome-replacement rungs R1-R4)
+- `08-roadmap/NETWORK-BROWSER-RENDER-ROADMAP-2026-10-05.md` (original definition of done)
+- `08-roadmap/design-docs/2026-12-02-CF-PEXELS-CHALLENGE-TRACE.md` (CF/chrome-worker trace, rollout evidence)
+
+## 1. Baseline (evidence, 2026-12-04)
+
+| Area | Evidence | Status |
+|---|---|---|
+| K1/K2 full browser suite | `nb_all_tests.sh` verdict `ALL TESTS PASS` (`/tmp/nb_all_tests5.out`) | PASS |
+| K3 live interaction gate | `nb_milestone_gate.sh`: `field commit` PASS, `submit navigates` PASS; clipboard step SKIP in prior run because `/tmp/clipget` missing | PASS with one environmental skip |
+| Clipboard tool blocker | `/tmp/clipget` wrapper added to `tests/xclipget.py` (local env fix) | unblocked for tool discovery; end-to-end clipboard gate still needs a clean browser state |
+| DOM/JS host fixes landed this session | `b1ff39fc0` case-sensitive named HTML entities; `1591ce6f6` broken prelude string fixed (restored full prelude/`atob`); `88d98d758` no duplicate idle render after tick arm | committed on `opencode` (unpushed) |
+| G1/G2 core | gap plan marks G1 complete and G2.1/G2.2 closed (2026-10-14/17) | closed historically; keep regression gates green |
+| CF managed-challenge path | chrome worker (Puppeteer+Chromium) passes CF on Pexels trace; QuickJS does not | opt-in path exists, not default |
+| Default runtime | QuickJS worker remains default; chrome worker explicit/auto+allowlist | by design (see rollout evidence) |
+| YouTube watch (live, 2026-12-04) | scratch manager loaded `https://www.youtube.com/watch?v=jNQXAC9IVRw` (ready): title `Me at the zoo`, main `VIDEO` row + sprite + ffplay action, related thumbnail `IMG` sprite rows (`m1`..`m23`), text/metadata rows. Evidence: `/tmp/nb_yt/house/#.desktop/network-browser-hq_ui.txt` + `page.state.txt` | projected/parsed, **NOT** visually verified as "same as regular browser in window" |
+
+This baseline is "real browser engine progress", not "Chrome replacement".
+
+## 2. Definition of "completely real browser"
+
+**Real goal (owner, 2026-12-04):** a page must show **in the NB window the same as a regular browser** (visible/rendered result the user sees), not merely "loaded" in page.state/projection/UI text rows. Projection/row evidence is useful for debugging, but it is not the acceptance criterion; the acceptance criterion is the rendered window.
+
+Use tiers. A tier is only claimed when its gate artifact exists.
+
+### Tier A - Real readable/interactive browser (current target to keep green)
+A human can browse normal content sites, read, click, type, navigate, scroll, select/copy, and use basic forms without leaving the window.
+- Gate: `nb_all_tests.sh` PASS + `nb_milestone_gate.sh` K3 PASS (no SKIP for required steps on a prepared machine).
+
+### Tier B - Real everyday browser
+Tier A plus: images, downloads, history/session basics, stable redirects/cookies, common layouts (flex/grid/media/cascade) good enough for top sites, and playable media for common cases.
+- Gate: KPI rows in burndown for media/images/video/download/session + site smoke pack.
+
+### Tier C - Real web-app browser
+Tier B plus: modern JS app behavior is reliable (timers/rAF/events/storage/fetch/CORS/WS as needed), SPA routing, auth flows, uploads, clipboard, richer input.
+- Gate: app-flow smoke pack (login, search, SPA nav, upload, playback) with recorded evidence.
+
+### Tier D - Chrome-replacement (owner target, long tail)
+Tier C plus the R1-R4 backlog in `2026-10-20-CHROME-REPLACEMENT-SIZING.md` (process model, hardened network stack, full CSS/layout, full JS/Web APIs, media pipeline, DevTools, extensions as needed).
+- Gate: explicit replacement checklist, not "feels close".
+
+"Completely real browser" for day-to-day use means Tier B/C, not instant Tier D parity.
+
+## 3. Non-negotiable rules
+
+- One KPI at a time, red-before-green, evidence before claim (`AGENTS.md` Verification).
+- No "fixed/done" without fresh build + fresh run + artifact.
+- No Python harnesses/tools in repo; use C ops + pal/case harnesses + existing shell test scripts.
+- Chrome worker remains opt-in unless owner decides rollout default; QuickJS remains default.
+- Browser-owned chrome path requires Node + Puppeteer + system Chromium/Chrome (documented in CF trace).
+- Do not hit external sites in automated tests unless explicitly required and owner-approved; prefer local fixtures/localhost.
+- Every runtime writer has a cap/guard (house rule).
+
+## 4. Workstreams (what "real" actually needs)
+
+### W1. Correctness and stability (always on)
+- Keep `nb_all_tests.sh` green.
+- Keep K3 gate green on a prepared machine (build/provide clipget deterministically).
+- Fix regressions before new surface area.
+
+### W2. Page rendering completeness
+- Finish layout correctness gaps already tracked (G2.3+ flex/grid/positioning/stacking, G2.5 broader media, G2.6 cascade completeness).
+- Text shaping, fonts, inline/block edge cases, form controls.
+
+### W3. Media (images/video/audio)
+- Images: deterministic URL resolve/fetch/decode/sprite/cache/display; file:// and http(s); sizing/alt/fallback; lazy-load triggers.
+- Video: real playback path (not just row metadata) for common MP4/HLS cases where feasible; controls, seek, mute, poster, cleanup.
+- Audio: basic playback/controls.
+
+### W4. JS/Web platform
+- Keep G1 invariants green (timers, rAF, push, focus safety, SPA click-through).
+- Add missing APIs by site-driven need (storage, fetch/XHR edges, CORS behavior, history, clipboard, modules, workers as required).
+- Service worker/offline only as explicitly scoped (high cost).
+
+### W5. Network/security/downloads
+- Cookies/redirects/cache correctness.
+- Downloads (already partly present) hardened with tests.
+- TLS/cert UX, mixed content, permissions prompts.
+- CF/anti-bot: keep evidence-based; do not claim universal bypass.
+
+### W6. UX/browser chrome
+- Tabs/session restore, history, bookmarks, find, print, view-source/devtools-lite.
+- Clear error pages and loading/progress states.
+- Keyboard/mouse parity for normal browsing.
+
+## 5. Ordered roadmap
+
+### Phase 0 - Gate hygiene (now, 1-2 slices)
+Goal: make "green" unambiguous.
+- Make clipget deterministic for K3 (document/build path or checked-in C op; avoid ad hoc /tmp only).
+- Add a single "browser gate" note/script doc that records: K1/K2 verdict line + K3 output + artifact path.
+- Keep all-tests green after every slice.
+Exit: K3 has no SKIP on prepared machine.
+
+### Phase 1 - Images real (first visible "real browser" gap)
+Goal: common pages show images **in the rendered NB window** (same visible outcome as a regular browser for the supported case), not just as rows.
+- KPI IMG1: local fixture page with `<img src>` (png/jpg/svg/static) renders pixels in browser window; red-before-green harness.
+- KPI IMG2: remote http(s) image fixture (localhost server) renders with correct size/alt fallback.
+- KPI IMG3: file:// image resolves.
+- KPI IMG4: broken image shows deterministic fallback (no crash/hang).
+Evidence: screenshots/frame dumps + harness case. **A passing projection/row test is not enough for this phase's real goal.**
+
+### Phase 2 - Layout/CSS for mainstream sites
+Goal: top content sites look structurally right.
+- G2.3 flex row/column closure (per gap plan next slice).
+- G2.4 grid minimum.
+- G2.5 media query breadth needed by real sites.
+- G2.6 cascade/selector completeness.
+- Form controls and overflow/positioning basics.
+Exit: targeted site smoke pack (local snapshots) passes visual/structure assertions.
+
+### Phase 3 - Media playback real
+Goal: common video/audio plays.
+- KPI VID1: local MP4 plays (poster, play/pause, ended) via existing video pipeline.
+- KPI VID2: seek + mute/volume + cleanup (no orphan process, capped temp files).
+- KPI VID3: common web embed path (progressive download) for a local fixture.
+- KPI AUD1: basic audio playback.
+Exit: no orphan ffplay/pump processes; CPU/FD caps respected.
+
+### Phase 4 - Web-app reliability
+Goal: everyday web apps usable.
+- SPA routing/history/popstate/hash.
+- storage/indexedDB minimum (as needed).
+- clipboard end-to-end.
+- uploads/downloads/forms/auth cookies.
+- websocket/SSE only where required by selected app targets.
+Exit: defined app-flow smoke pack passes.
+
+### Phase 5 - Chrome-replacement rungs
+Goal: owner can replace Chrome for scoped workflows, then broaden.
+- Follow `2026-10-20-CHROME-REPLACEMENT-SIZING.md` R1-R4.
+- Pick explicit target workflows (docs, mail, video, banking) and gate each.
+- Only claim replacement for workflows with passing evidence.
+
+## 6. Site smoke pack (practical definition)
+
+Maintain a small, versioned smoke pack (local fixtures + a few owner-approved live checks):
+- Static article/content page
+- Form/login-like local fixture
+- SPA-like local fixture (timer + route + fetch)
+- Image-heavy local fixture
+- Video local fixture
+- One real content site (owner-approved)
+- One real JS-heavy site (owner-approved)
+
+For each: record URL/fixture, expected behavior, artifact path, pass/fail.
+
+## 7. Immediate next slices (recommended)
+
+1. **Gate hygiene:** make K3 clipboard step deterministic (build/install clipget in a known path or change test to use `tests/xclipget.py` when binary missing) and rerun milestone gate.
+2. **IMG1 harness:** local fixture + red test proving current image render behavior.
+3. **IMG1 implementation:** smallest end-to-end image display path for local/static images.
+4. **Flex G2.3:** continue existing gap-plan sequence.
+
+## 8. Exit criteria for calling it "real"
+
+Can claim "real browser" (Tier B/C) only when:
+- K1/K2 all-tests PASS.
+- K3 PASS with no skips on prepared machine.
+- IMG1-IMG4 PASS.
+- VID1-V2 PASS (or explicitly deferred with owner decision).
+- Layout smoke pack passes for chosen target sites.
+- No orphan process / no unbounded runtime file growth / CPU guard quiet under normal browsing.
+
+Anything beyond that is Chrome-replacement work and must be tracked against R1-R4, not implied.
+
+## 8. Named real-site target (owner, 2026-12-04)
+
+- Real goal: pages such as YouTube must **show in the NB window the same as a regular browser** (visible rendered outcome). Projection/page.state/UI-row evidence is debugging evidence only.
+- 2026-12-04 live probe (scratch manager, explicit user request): `https://www.youtube.com/watch?v=jNQXAC9IVRw` loaded ready; page.state/UI showed title `Me at the zoo`, main `VIDEO` row + sprite + ffplay action, and related thumbnail `IMG` sprite rows (`m1`..`m23`), plus metadata/text. This proves fetch/parse/projection, **not** visual in-window parity.
+- 2026-12-04 live NB window frame dump (pid 583098, running browser): window renders as structured text/list projection (controls + extracted rows + console), not regular-browser visual layout/pixels. This confirms the gap: "same as regular browser in window" is unmet. Visual PNG proof: `/tmp/entity-menu-frame.png` (copy `/tmp/nb_window.png`, captured 2026-12-04).
+- Next proof required for YouTube: rendered NB window screenshot/frame dump showing the watch page content visibly (video/thumbnail/text layout) comparable to a regular browser for the supported subset.
+
+## 9. Progress (2026-12-05, opencode)
+
+### A. Browser-owned chrome screenshot path (toward visual parity)
+
+- Added `SHOT` command to `ops/nb_js_worker_chrome.mjs` (Puppeteer `page.screenshot`) and manager wiring to request `SHOT` after a browser-owned chrome load succeeds.
+- Fixed a blocking bug: live LOAD branch emitted `RENDER` then waited on post-render `title()`/cookies work, so manager never received `STATUS` (and SHOT never ran). Fix: send `STATUS ok` immediately after `emitRender()`, then do title fetch with a short timeout (`10058ad06`).
+- `network_browser_manager.c`: retry `poll/read` on `EINTR` in `worker_recv_line_to()` (`10058ad06`).
+- On browser-owned chrome load, manager injects screenshot as **top `IMG` row** in RENDER rows (after URL/TITLE) so it is main page content, not just a media thumbnail (`e2a325ddf`).
+- Periodic refresh: every ~10s in browser-worker mode, re-SHOT, copy updated PNG over the existing browser-render sprite, and refresh projection (`99a9fa628`).
+
+Evidence (controlled scratch, not live desktop):
+- `NB_JS_WORKER=.../nb_js_worker_chrome.+x`, local page `http://127.0.0.1:18765/shot2.html` => `[browser-worker] ok ...`, RENDER+STATUS+SHOT STATUS observed, `/tmp/nb_chrome_shot.png` created.
+- `page.state` top rows: `URL|...shot2.html` then `IMG|.../nb_sprites/m0|browser-render` before TEXT rows.
+- In-window PNG proof: scratch renderer dumped `/tmp/entity-menu-frame.png` (76963 bytes, 2026-12-05), copied to `/tmp/nb_window_browser_render.png`, showing the injected browser-render screenshot as main NB page content. Dump triggered via existing renderer relay code `206` (`KEY_PRESSED: 206`); scratch house needed `&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x` present.
+
+Gap (real goal still unmet): this is a chrome-rendered screenshot injected/refreshed as NB content (visual snapshot). It is not a native interactive DOM/layout engine inside NB, and not yet proven on YouTube in-window.
+
+### B. Video pipeline proof
+
+- `ffmpeg` installed (user-authorized sudo) so NB video ops can run.
+- Test video created with ffmpeg (`/tmp/test.mp4`, 2s, red/blue, 8fps). `nb_video_player` extracted frames (`frame_0001.png`..`frame_0018.png`) and wrote `current_frame.png`/`video.playback`.
+- `nb_media_to_sprite` converted extracted frame to sprite; `nb_video_pump` updated sprite from `current_frame.png`.
+- Local `<video ... poster=...>` parse/render proof (scratch manager, normal path): `page.state` contained `VIDEO|.../nb_sprites/m0|file:///tmp/nope.mp4|video`.
+- Not proven: real in-window playback/frame advance (renderer dump unstable in scratch video attempt; no live-window video capture).
+
+### C. Commits (this session)
+
+- `9b709bb75` nb: raise browser worker LOAD wall timeout to 45s
+- `10058ad06` nb: fix chrome SHOT path hanging after RENDER
+- `e2a325ddf` nb: show chrome screenshot as top page image
+- `99a9fa628` nb: periodically refresh browser-owned chrome screenshot
+
+Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`, `e7939a7e4`, `17c27c26e`, `29c4fcc72`, `8ed85a9d6`, `4f817fed9`, `2dc8f53ad`, `9a9d28810`, `328df88f4`, `9f74cc89f`, `159fa81fa`, `b6b5d6fb2`, `bc63510f8`, `6fea52992`, `7646e633e`, `5ccf8b46e`, `ccafd2c5e`, `08dcae048`, `9e7c64fb3`, `fc451a53d` (see git log).
+
+### D. Next slices
+
+1. Prove chrome-shot in-window on a real target (YouTube watch page) with captured NB window PNG and compare to regular browser.
+2. Make shot view live/useful (refresh only when tab active; avoid stale `/tmp/nb_chrome_shot.png` collisions across tabs; consider per-tab shot path).
+3. Add a harness case for chrome SHOT protocol (framed SHOT -> STATUS ok + file exists) with a local fixture; keep it opt-in (needs node/puppeteer/chrome).
+4. Video: in-window playback proof with real ffmpeg fixture and pump/player running; confirm no orphan processes and bounded temp files.
+5. Continue W2/W4 for real-page parity (layout/JS gaps) once visual proof path is stable.
+
+### E. Chrome-shot on a real target (2026-12-09, after merging all of origin/claude)
+
+- Merged all of `origin/claude` into `opencode` (`26f93fd11`, pushed): taskbar `net` cell 14 / 16-cell strip / `?` cell 19, NB sidebar minimise + Stop (`nb_request_op`), `yt_search`. Rebuilt and relaunched LyfeDesk (`button.sh reset`, exit 0); top-bar photo `/tmp/tb-latest-net.png` shows `net` + `?` live.
+- Re-ran `tests/nb_img_local_test.sh` post-merge: PASS (IMG1-IMG6, VID1-VID3).
+- Video in-window proof (live NB, local mp4): window frame `/tmp/opencode/nbvid/nb_window_video_live.png` shows the extracted frame (blue) filling the content pane with play button and `0:02 / 0:02` progress.
+- YouTube chrome-shot proof (live NB, `NB_JS_WORKER=nb_js_worker_chrome.+x`, `watch?v=jNQXAC9IVRw`): `[browser-worker] ok`, raw `/tmp/nb_chrome_shot.png` is the full real watch page (header, thumbnails, `Me at the zoo`, jawed/Subscribe/20M). **Bug found:** the injected sprite stayed the first grey/unpainted frame (3 distinct colours) because the periodic refresh copied PNG bytes onto the sprite *directory* path (`EISDIR`, silent). **Fix:** periodic refresh now re-converts via `nb_media_to_sprite` into the sprite dir. After fix: sprite has 821 distinct colours; NB window frame `/tmp/opencode/nbvid/nb_window_youtube_fixed.png` shows the colourful YouTube screenshot as the `browser-render` tile (small 64x64 sprite) followed by extracted TEXT rows.
+- Honest gap: in-window visual is a 64px sprite tile, recognizable but not full-size parity with a regular browser. Next: larger sprite resolution and/or tile sizing for `browser-render`, then re-photograph. Also per-tab shot path (avoid shared `/tmp/nb_chrome_shot.png`).
+
+### F. Hi-res browser-render sprite (2026-12-09)
+
+- `nb_media_to_sprite` gained an optional resolution arg (16..512, default 64); manager passes 256 for the chrome shot (`nb_chrome_shot.png`) both on first convert (`fetch_to_sprite`) and periodic refresh. Renderer reads any resolution from the CSV header (nearest-neighbour), so no renderer change needed.
+- Live YouTube re-proof: sprite 256 (`65537` lines), window frame `/tmp/opencode/nbvid/nb_window_youtube_hires.png` — tile is sharper (thumbnails/text legible at tile size) but **same small box**: the limiter is the sprite-flow tile (`SPRITE_GRID_TILE_W/H` 168x96 in `khtpm_core_render.c`, `layout_scroll_sprite_flow`), not resolution.
+- Next deliberate step: a full-width hero slot for `browser-render` (template var + non-flow sprite item or a big-tile class), then re-photograph; also per-tab shot path instead of shared `/tmp/nb_chrome_shot.png`.
+
+### G. Full-width hero slot for browser-render (2026-12-09)
+
+- Generic renderer capability (class opt-in, no per-app checks): `sprite-hero` in a scrolllist gets a 16:9-of-column row span, clamped 96..360px (`scroll_row_span`, khtpm_core_render.c); paint centres the blit and lifts the cap to 256px (khtpm_draw_core.c, alongside the existing swatch cap).
+- NB: projector emits `c_N_is_hero=1` instead of `is_media` for the `browser-render` IMG row; static template gains a `sprite-hero` item (`ch${c.#}`) gated on it. All other media unchanged.
+- Live YouTube proof after reset+relaunch: window frame `/tmp/opencode/nbvid/nb_window_youtube_hero.png` shows the screenshot as a large centred hero (YouTube header, thumbnail, "Me at the zoo / jawed / Subscribe" strip readable) above extracted text rows; console shows repeated `DBG|SHOT.ok` from periodic refresh. `nb_img_local_test.sh` still PASS.
+- Honest limits: sprite is square-sampled from a 16:9 shot, so the hero is a centred square blit (240px-ish), not edge-to-edge 16:9; rectangular sprites are the follow-up if wanted. Shared `/tmp/nb_chrome_shot.png` path still shared across tabs.
+
+### H. Rectangular hero blit (2026-12-09)
+
+- `hq_blit_sprite_rect` in shared `khtpm_draw_core.c`: stretches the square sprite into the hero box (dw x dh), flattened onto the theme bg, uncached (one hero per page; screenshots are opaque). Used only for `sprite-hero`; every other sprite keeps the square skin-tile path. Square->16:9 stretch also restores the original aspect of a 16:9 shot square-sampled into the sprite, so no sprite-format change was needed.
+- Live YouTube proof after reset: `/tmp/opencode/nbvid/nb_window_youtube_rect.png` — edge-to-edge hero, correct aspect: YouTube header, the actual "Me at the zoo" frame (jawed at the zoo), and the title/jawed/Subscribe strip, all readable in the NB window. This is the closest in-window parity yet, still a periodic screenshot (not a live DOM surface).
+- `nb_img_local_test.sh` PASS after the change.
+- Next candidates: per-tab shot path (kill shared `/tmp/nb_chrome_shot.png` collisions), pal harness case for SHOT protocol, rectangular sprite format only if a second consumer needs it.
+
+### I. Per-tab chrome shot paths (2026-12-09)
+
+- Shots now go to `nb_tabs/<current>/nb_chrome_shot.png` (`nb_shot_path()` via `tab_paths(g_tab_current)`) instead of the shared `/tmp/nb_chrome_shot.png`, which collided across browser-owned tabs. Hi-res detection in `fetch_to_sprite` still matches by filename.
+- Live proof: YouTube tab wrote `nb_tabs/3/nb_chrome_shot.png`; a new tab + example.com wrote its own `nb_tabs/4/nb_chrome_shot.png` (different size/time); `/tmp/nb_chrome_shot.png` untouched since before the change. NB window frame `/tmp/opencode/nbvid/nb_window_youtube_pertab.png` shows tab 4's own Example Domain hero. `nb_img_local_test.sh` PASS.
+- Next candidates: pal harness case for the SHOT framed protocol; `yt_search` manager hook (Claude B1 follow-up: show search results in NB); periodic refresh only for the active tab.
+
+### J. SHOT protocol harness case (2026-12-09)
+
+- `nb_probe --shot <png>`: after EVAL, sends the framed `SHOT` command and verifies the output file (size + PNG magic), reporting `=>SHOT_OK bytes=N` / `=>SHOT_FAIL` in the console capture and `shot_status`/`shot_bytes` in its JSON. Exit nonzero when the shot fails.
+- Pal case `nb_shot` (cases/nb_shot.pdl + nb_shot.pal), opt-in via `NEEDENV NB_CHROME_OK` (without it: SKIP, verified). With it: local file page through the chrome launcher, 4 checks. **VERDICT PASS 4/4.**
+- Negative control: same probe command against the QuickJS worker exits 1, `SHOT_FAIL`, no file (QuickJS answers STATUS ok to anything but writes nothing) - the checks can fail.
+- Next candidates: `yt_search` manager hook (Claude B1 follow-up); periodic refresh only for the active tab; run nb_shot in the all-tests gate when NB_CHROME_OK is set.
+
+### K. yt_search manager hook (2026-12-09)
+
+- Type `ytsearch:<words>` in the address bar: `go_target_or_search` passes the pseudo-scheme through untouched (instead of rewriting it to a YouTube results URL), `do_fetch` intercepts it before resolution/curl, runs `ops/yt_search` (20 rows), and publishes LINK (watch URL) + TEXT (channel · length) rows. Logs `[ytsearch] op rc=.. rows=..`.
+- Bug caught by ASan during development: the TEXT fprintf had 4 `%s` for 3 arguments (segfault on the first result row). Fixed format; ASan binary used to pinpoint.
+- Live proof: NB window frame `/tmp/opencode/nbvid/nb_window_ytsearch.png` shows the results list for "lofi beats" (19 rows, clickable titles). `nb_img_local_test.sh` PASS.
+- Next candidates: periodic refresh only for the active tab; thumbnails for search rows (yt_search has no thumb field - would need innertube thumbnail URL added to the op); click-through from a result to the watch hero (already works via chrome load, re-verify after hook).
+
+### L. Search-result thumbnails (2026-12-09)
+
+- `yt_search` gained a 5th TSV field: the thumbnail URL (last ytimg URL in the renderer's thumbnail array, empty when none). Fixture updated (largest-of-two picked; missing stays empty) and matches.
+- Manager emits `MEDIA|I|<thumb>|<title>` before each LINK; the ytsearch branch now calls `collect_page_media`, which sprites thumbs into IMG rows (projector pairs IMG+LINK, tile click opens the watch page).
+- Live proof: 19/19 sprite rows in scratch; NB window frame `/tmp/opencode/nbvid/nb_window_ytsearch_thumbs.png` shows real thumbnails in the flow grid (one webp thumb fell back to the grey placeholder). `nb_img_local_test.sh` PASS.
+- Next candidates: periodic SHOT refresh only for the active tab; click-through verification from a search tile to the watch hero.
+
+### M. Active-tab SHOT guard + hero survives tick merges (2026-12-09)
+
+- Periodic SHOT refresh now requires `g_current_url == g_browser_worker_loaded_url` (displayed page is the browser-owned one); no more wasted shots or wrong-tab sprite writes when viewing another tab.
+- Bug found via click-through test: `merge_render_rows` drops old IMG rows whenever a tick RENDER carries images, deleting the injected hero on the first tick merge after load (intermittent hero loss). Fix: pre-scan the old file for the `browser-render` row and re-emit it when the URL is unchanged; the row stays exactly once.
+- Click-through verified live: search tile `tapid cm1` (relay_drive, gentle) navigated to the watch page (`browser-worker ok`). After 25s of tick merges the hero row persists (count=1) and the window frame `/tmp/opencode/nbvid/nb_window_hero_persist.png` shows the edge-to-edge YouTube hero. `nb_img_local_test.sh` PASS.
+- Next candidates: EVENT-path hero injection (clicks within a browser page currently lose the hero until next load/refresh recreates only the sprite), rectangular sprite format if a second consumer appears.
+
+### N. EVENT-path hero attach (2026-12-09)
+
+- `browser_render_attach()` runs after the click branch's merge: when the browser-owned page has no `browser-render` row (navigation changed URL, so same-URL preservation dropped the old hero), it SHOTs the worker, inserts a `MEDIA|I` row after the URL line, sprites it via `collect_page_media`, and adopts the new loaded URL. Same-URL clicks keep the preserved row (no-op here).
+- Proof (scratch manager + chrome worker + local HTTP two-page site): load A (hero attached at load), `click:a` navigates to B, page.state has exactly 1 `browser-render` row on B with per-tab shot present. (A direct YouTube SPA selector click did not observably navigate in live testing; the EVENT branch itself is proven locally.)
+- `nb_img_local_test.sh` PASS.
+
+### O. nb_shot wired into the all-tests gate (2026-12-09)
+
+- `tests/nb_all_tests.sh` gained an opt-in final section: with `NB_CHROME_OK=1` it runs the pal case `nb_shot` (harness ops must be built) and the verdict; without it prints SKIP. Top-of-file pal-case comment updated (nb_shot is the one pal case this runner executes).
+- Verified: `bash -n` clean; block run standalone: `VERDICT|PASS|passed=4|failed=0`; unset-env path is the SKIP echo in the same block (case-level SKIP also verified in 9J).
+- Remaining deliberate candidates: rectangular sprite format only if a second consumer appears; CF spike C0-C3 per sizing doc section 8; W2 layout gaps (flex/grid/media) on the SYNC (non-chrome) path.
+
+### P. CF C0 spike measured (2026-12-09)
+
+- Compared curl vs NB QuickJS vs Chrome/puppeteer on pexels.com, glassdoor.com, nowsecure.nl. Table in sizing doc section 8 (C0 result): curl blocked on pexels/glassdoor, NB stuck on "Just a moment..." on both, Chrome passes all three, nowsecure passes everywhere.
+- Conclusion: TLS fingerprint is not the primary blocker; the JS environment is. Browser-owned chrome navigation (already built) is the practical CF route. Full table in `2026-10-20-CHROME-REPLACEMENT-SIZING.md` section 8.
+
+### Q. CF fix plan + EVENT click diagnosis (2026-12-09)
+
+- Plan documented in sizing doc section 8 (CF fix plan): browser-owned robustness first, yardstick before any C1/C2 reconsideration, QuickJS CF parity parked.
+- Step 2 done: chrome worker EVENT click retries with scroll steps (lazy DOMs), settle-polls for SPA URL changes, and logs `DBG|EVENT.click|ok=...`.
+- Diagnosis (framed tests against live youtube.com): selector for a specific related video matched 0 nodes at load (shelf populates on scroll; that video is not in the first batch). Clicking a present related link: `ok=true`, RENDER URL changes to the new watch page. So the mechanism works; absence was content timing, not a click bug.
+- `nb_shot` pal case re-run PASS after the worker change.
+
+### R. SPA title settle (2026-12-09)
+
+- Chrome worker EVENT click settle-poll now waits for the title to change too (or 2 polls after the URL change), not just the URL. Framed live proof: related-link click render now carries the new page's title immediately; before, it carried the old title with the new URL.
+- `nb_shot` pal case PASS after the change. Plan item 3 of the CF fix plan closed; next is the yardstick (top-50 sweep + WPT import), still not measured.
+
+### S. Yardstick first slice: top-10 sweep baseline (2026-12-09)
+
+- New pal case `nb_sweep` (cases/nb_sweep.pdl + nb_sweep.pal), `NEEDENV NB_SWEEP_OK`: 10 sites (google, youtube, wikipedia, amazon, github, bbc, reddit, hackernews, instagram, example.com control) through the chrome worker via nb_probe; per site: load+probe exit, title substring seen, not CF-walled. Wired into nb_all_tests.sh as an opt-in final section (NB_SWEEP_OK).
+- First run: **VERDICT PASS 30/30** (10/10 sites) through the chrome path. Baseline recorded; the same case against the QuickJS worker is the future comparison (expected much lower - that delta is the CfC2/yardstick signal). WPT corpus import still pending (no corpus in repo).
+- SKIP verified without the env; lint clean.
+
+### T. Yardstick comparison half: QuickJS sweep 9/10 (2026-12-09)
+
+- `nb_sweep_quickjs` rewritten as a manager-session pal case (SPAWN scratch manager, sequential go:/WAIT_HAS URL+TITLE per site) after the first probe-based version measured only its own dom-fixture plumbing (worker LOAD dom-deserialize error, all title checks failing on format) - that version is replaced, not kept.
+- Result: 19/21 checks PASS. google, youtube, wikipedia, github, bbc, reddit, hackernews, instagram, example all load with correct titles through the default QuickJS path. amazon times out (URL never adopted in 45s; failure mode not diagnosed further - likely bot-wall/slow fetch).
+- Delta vs chrome baseline (10/10): one site. The QuickJS path is much closer on ordinary top sites than the C0 CF result suggested; the remaining gaps are CF-managed sites (pexels/glassdoor class) and amazon-class botwalls. WPT corpus import still pending.
+
+### U. Amazon sweep failure diagnosed; empty-fetch error page (2026-12-09)
+
+- Diagnosis: amazon.com returns HTTP 202 with a 0-byte body to curl (JS bot challenge), so the manager fetch is empty by design of the server, not a hang. Sweep failure was the URL never being adopted (bare `error: empty fetch` status, no page).
+- Fix: empty fetch now publishes an error page (`TITLE|Blocked fetch`, explains the empty bot-challenge response and the browser-owned worker remedy) with status `error: empty fetch (bot challenge?)`.
+- Re-sweep: amazon-url now PASSes in ~2.6s, amazon-title still FAILs (expected: "Blocked fetch" != "Amazon"); bbc-url flaked once on a 45s timeout (load variance) - net still 19/21. `nb_img_local_test.sh` PASS.
+
+### V. Yardstick expanded to 16 sites; CF class isolated (2026-12-09)
+
+- Both sweeps extended 10 -> 16 sites (+pexels, glassdoor, stackoverflow, cnn, spotify, twitch). Chrome title checks converted to `grep -qF <needle>` + EXPECT_EXIT (EXPECT_HAS reads only 16KB and long titles are not adjacent to `EVAL.ok|` - both bugs bit here, needles corrected, not sites tuned).
+- Chrome: **VERDICT PASS 48/48 (16/16)**.
+- QuickJS: 28/33 checks. URLs adopted 16/16. Titles pass 11/16 in-sweep (cnn load actually succeeds standalone - sweep miss was 90s load variance). Confirmed stuck titles: pexels/glassdoor/stackoverflow = CF "Just a moment...", amazon = Blocked fetch (empty 202). spotify/twitch pass.
+- Reading: the QuickJS delta is now precisely the CF-managed class (+amazon's empty-202 botwall), not general web loading. Next yardstick slice: WPT corpus import.
+
+### W. WPT yardstick first slice vendored (2026-12-09)
+
+- Vendored from web-platform-tests/wpt master (2026-12-09) into `harness/fixtures/wpt/` mirroring upstream paths: `resources/testharness.js`, `testharnessreport.js`, `check-layout-th.js`, `dom/nodes/ChildNode-before.html` (45 tests), `css/css-flexbox/align-content-horiz-001a.html` (72 tests). Only local change: `/resources/` srcs rewritten to `../../resources/` for file:// runs (documented in each file + fixtures/wpt/README.md; upstream BSD-3).
+- Pal case `nb_wpt` (NEEDENV NB_WPT_OK): runs each vendored test through the chrome worker, probe reads `section#summary` innerText; checks harness OK + exact pass counts. **VERDICT PASS 6/6** (45/45 dom, 72/72 flex, matching direct probes).
+- Next WPT slices: more areas (mediaqueries testharness tests, fetch, html), reftest pixel-compare via img_op, and eventually the same tests against the QuickJS worker for the delta (needs manager-style dom plumbing, not nb_probe hand-dom - see 9T).
+
+### X. WPT on QuickJS diagnosed: testharness.js itself does not run (2026-12-09)
+
+- Tried the vendored ChildNode-before test through the default QuickJS path (live house manager): page renders TITLE + testharness "Running, 0 complete, 1 remain" and stalls. Worker log: slices 0 (testharness.js, 198KB) and 1 (testharnessreport.js) execute, then the test script slice fails with `TypeError: not a function` (a testharness global such as `test` never got exposed - slice 0 likely dies partway through setup on a missing API).
+- Conclusion at the time: WPT-on-QuickJS is a deep engine-compat workstream (testharness.js is 198KB of modern JS), not a slice. The chrome-worker WPT case (9W) remains the yardstick baseline; QuickJS WPT delta is parked until someone scopes slice-by-slice testharness bring-up. Scratch-house variant also fails earlier (script src resolution), same conclusion.
+
+**Update 2026-12-09 (same day, later): SLICE 1 DONE - the blocker was one stub.** Stack trace from a minimal `test()` probe pinpointed testharness cleanup calling `AbortController.abort()`. Our prelude stub was an empty constructor (no `abort`, no `signal`). Implemented a functional AbortController in nb_host.h prelude (signal{aborted,reason,onabort,add/removeEventListener,throwIfAborted} + abort(reason) with DOMException fallback). After rebuild: ChildNode-before runs FULLY in the QuickJS worker - summary renders "Found 45 tests / 45 Pass", Harness status OK. Remaining issue: worker spins at ~95% CPU afterwards (suspected unclamped nested setTimeout(0) chains in testharness's async runner; browsers clamp nested timers to >=4ms - implement timer clamping as the next slice). Also fixed en route: orphan free-list shared next_sibling linkage could cycle and spin the worker (separate orphan_next field now).
+
+### W addendum (2026-12-09): corpus grows to 4 tests / 196 subtests
+
+- Vendored two more testharness tests (same rules): `dom/nodes/ChildNode-after.html` (45) and `css/mediaqueries/match-media-parsing.html` (34), both fully passing in Chrome probes before vendoring.
+- `nb_wpt` extended to 4 CASEs: **VERDICT PASS 12/12**. Corpus now: dom before/after (45+45), flexbox align-content (72), mediaqueries parsing (34).
+
+### W addendum 2 (2026-12-09): reftest slice
+
+- Vendored two reftest pairs (unmodified upstream bytes): flexbox align-content-001 + ref, mediaqueries aspect-ratio-001 + shared green-square ref.
+- New pal case `nb_wpt_reftest`: SHOT test and ref via chrome worker, `img_op diff` at 800x600, threshold exactly 0. **VERDICT PASS 6/6** (pairs byte-identical).
+- Lesson recorded: a provenance comment prepended before the DOCTYPE threw the XHTML-strict flex test into quirks mode (16969px diff in pal run, 0 with pristine bytes). Vendored reftests stay byte-pristine; provenance lives in fixtures/wpt/README.md only.
+
+### W addendum 3 (2026-12-09): css-grid area added
+
+- Vendored grid tests (all passing in Chrome probes first): computed-grid-column (1), parsing/grid-area-computed (35), parsing/grid-auto-flow-computed (7), plus shared `css/support/computed-testcommon.js` (unmodified; test srcs rewritten relative).
+- `nb_wpt` now 7 CASEs: **VERDICT PASS 21/21** (239 subtests: dom 90, flexbox 72, mediaqueries 34, grid 43).
+
+### W addendum 4 (2026-12-09): WPT cases wired into nb_all_tests gate
+
+- `nb_all_tests.sh` gained an opt-in `NB_WPT_OK` section running `nb_wpt` + `nb_wpt_reftest` case+verdict (same pattern as nb_shot/NB_SWEEP_OK); header comment updated. Block verified standalone: VERDICT PASS 21 and PASS 6.
+
+### W addendum 5 (2026-12-09): fetch area via .any.js wrapper
+
+- Vendored `fetch/api/headers/headers-basic.any.js` (unmodified) + locally generated `headers-basic.any.html` wrapper (WPT .any style, window scope). Chrome probe first: 23/23 pass.
+- `nb_wpt` now 8 CASEs: **VERDICT PASS 24/24** (262 subtests across dom/flexbox/mediaqueries/grid/fetch).
+
+### W addendum 6 (2026-12-09): two more fetch tests
+
+- Vendored `headers-normalize.any.js` (3 tests) and `headers-combine.any.js` (6 tests) with generated wrappers; both fully passing in Chrome probes first.
+- `nb_wpt` now 10 CASEs: **VERDICT PASS 30/30** (271 subtests).
+
+### W addendum 7 (2026-12-09): cssom + selectors areas
+
+- Vendored `css/cssom/CSS-supports.html` (11 tests) and `css/selectors/has-where-computed.html` (1), both fully passing in Chrome probes first.
+- `nb_wpt` now 12 CASEs: **VERDICT PASS 36/36** (283 subtests across dom, flexbox, grid, mediaqueries, cssom, selectors, fetch).
+
+### W addendum 8 (2026-12-09): dom/collections area
+
+- Vendored `dom/collections/HTMLCollection-own-props.html` (8) and `HTMLCollection-iterator.html` (6), both fully passing in Chrome probes first.
+- `nb_wpt` now 14 CASEs: **VERDICT PASS 42/42** (297 subtests).
+
+### Y. Full-suite run triage (2026-12-09): dump key moved, deeper failures unmasked
+
+- Ran `nb_all_tests.sh` end-to-end (live NB in chrome mode): exit 1. Biggest cluster was "no frame dump" in 8 sections: Claude's wip commit b74fc8b68 moved the PNG dump key from `p` to apostrophe, but tests still sent relay `112`. Fixed all 11 test scripts to relay `206` (forced dump, works armed or not; comments updated).
+- After the fix: nb_span_digit + nb_span_drag PASS. Five tests now fail deeper (previously hidden behind the dump failure): table_width (analyzer IndexError on frame.txt), span_select (wrapped band not 2+ lines), hover (no whitening/dispatch), theme (0 DARK lines), bar (fill pixel counts). These track the merged renderer/bar commits - each needs its own triage (test expectation vs renderer regression), NOT done here.
+- Live-mode sections (span grouping, find band) ran against the chrome worker and likely need a QuickJS-mode rerun to separate mode artifacts from regressions. Zoom monotonic + gutter-conditional also failed in the full run; uninvestigated.
+- Net: suite is RED on those sections as of 2026-12-09. Do not quote "ALL TESTS PASS" until triaged. The dump-key fix itself is verified (digit/drag pass, dumps occur).
+
+### Y1. nb_bar triaged: threshold recalibration (2026-12-09)
+
+- Fill logic correct; label ink counts dropped ~3x across all rows with the merged font/scale changes. Enlarged crop of the dump verifies the two-tone split visually (dark on fill left of the edge line, light on track right). Thresholds recalibrated to measured counts with margin (b1 right-side ink asserted as lightR+darkR, per the test's own AA-fringe caveat). nb_bar_test.sh PASS.
+- Remaining Y failures: table_width, span_select, hover, theme (hermetic) + span grouping/find/gutter/zoom (live-mode suspects) - still open.
+
+### Z. Flat-page wrapped-row allocation (2026-12-09)
+
+- Bug: flat-page fallback allocated ROW_H for every text/item row, while seg-text paint wraps to 2 lines - box under-reported height, following rows would overlap. Fixed rows path already used scroll_row_span; flat path now does too (`sp` rows when >1).
+- nb_span_select S6: the old "band on 2+ sampled lines" check was font-metric dependent (ALPHA..BETA range now fits line 1; copy was exact). Assertion replaced with direct evidence: band present + frame box height >= 2 rows (which now guards the allocation fix). Test PASS.
+- KH_WRAP_DEBUG env-gated diagnostic added in scroll_row_span (seg rows).
+
+### Y2. nb_hover fixed (2026-12-09)
+
+- Bands/coords derived from the parked frame's seg-row boxes instead of hardcoded pixels (rows moved when heights changed); hover X positions measured empirically (hit bounds are badge-shifted vs visual: HOVERME hits at x=100, ALPHA at x=75).
+- Tint counter changed from exact #8fb8ff core pixels (glyphs are now thin AA strokes with almost no solid core: ~2px/row) to blue-dominant pixels within the link segment x-range, densest (underline) row excluded. Measured: row1 197->104, row2 112->25, cleared restores exactly; click after hover dispatches. PASS.
+
+### Y3. nb_zoom triaged: ROW_H quantization plateau (2026-12-09)
+
+- Heights 38 -> 57 -> 57 at 100/125/175% are correct: span is quantized to ROW_H units (3 lines x 13px and 3 lines x 18px both ceil to 3 rows). Layout/paint agree (3 visual lines fit the 57px box). Test now asserts non-decreasing + glyph growth (already proven at 125%). PASS.
+
+### Z2. Console-trim inode bug + gbcr scale blocker (2026-12-09)
+
+- Bug: manager `trim_tail_file` rewrote the console capture via tmp+rename; the long-lived worker kept its O_APPEND fd on the unlinked inode, so all later console echoes (eval results, LOG lines) vanished into a deleted file. This was the root cause of the gbcr standalone "p1 missing" failures and flaky eval echoes generally. Fix: trim in place (same inode; O_APPEND writers land at the new EOF).
+- Chrome worker now honours LOAD pane dims (parts[6]/[7]) via setViewport, aligning its layout width with the NB pane (gbcr dw=0 in QuickJS mode too via manager pane sync).
+- gbcr G2.2 remaining failure is environmental, not a regression: painted pitch is ROW_H=19 at this machine's auto UI scale (79%: 1920x1080 screen vs 2496x1664 reference, user 125%) while worker pitch is 30px, so dy drifts 11px/row. Widths agree exactly (dw=0). Passing G2.2 as written needs the reference scale (ROW_H=30) - run it there or set a ui_scale override for the test window; do not weaken the criterion silently.
+
+### Z3. Gbcr passes at reference scale (2026-12-09)
+
+- With a temporary `ui_scale=1.0` override in hq_ui.pdl (ROW_H=30 = worker pitch; backed up and restored after), `nb_gbcr_test.sh` PASSes 12/12 rows at 100% agreement in QuickJS mode. So G2.2's criterion is sound; it is simply scale-environment-bound (auto 79% on this 1920x1080 screen vs 2496x1664 reference). Run gbcr under ui_scale=1.0 (or on the reference screen) when quoting it; do not weaken the +/-2px criterion.
+- All other section-9Y failures are fixed (bar/table/span_select/hover/theme/zoom/find/gutter/grouping/reach). Remaining known suite caveat: live sections must run in default QuickJS mode (chrome mode changes row semantics), and gbcr needs the scale override above.
+
+### Y4. Full-suite state after all triage (2026-12-09)
+
+- Full `nb_all_tests.sh` rerun (QuickJS mode, natural scale): only TWO failing sections - G2.2 gbcr (scale-environment, passes at ui_scale=1.0 reference, see Z3) and G1.4 focus safety (passes standalone; in-suite failure is a timing flake: keystroke raced a republish - text intact, focus check raced). Every other section green, including span click-through after capture-retry hardening (dump retries per candidate window).
+- Ship gate remains: one fully-green suite run (needs gbcr at reference scale + luck on focus timing), CF default-lane decision, QuickJS WPT delta. Presentable for scoped use today (local/trusted pages + opt-in chrome lane), not yet a professional default browser.
+
+### Y5. Gbcr scale-gate + focus probe retry (2026-12-09)
+
+- Gbcr: painted pitch (ROW_H, UI-scale dependent) vs worker pitch mismatch now prints `SKIP: gbcr needs reference scale (painted pitch %dpx != worker pitch %dpx; set ui_scale=1.0 ...)` and exits 0, instead of a misleading 0% FAIL. At reference scale it still PASSes 100% (Z3) - the gate only triggers on pitch mismatch >2px.
+- Focus safety: cursor probe retries the single char (max 3) only while buffer is still exactly `addr=hello` (never over a prepend result). A truly lost arm still fails all retries identically. PASS standalone; full-suite rerun is the ship-gate check.
+
+### Y6. Full suite GREEN (2026-12-09)
+
+- `nb_all_tests.sh` exit 0, "ALL TESTS PASS" (QuickJS mode, natural scale; gbcr via its documented scale SKIP, opt-in sections skipped without env flags). First fully-green run after the 9Y triage fixes.
+- Ship-gate status: (1) one green suite run - DONE (with gbcr scale caveat above); (2) CF default-lane decision - OPEN, owner's call (chrome lane works opt-in; QuickJS fails CF-managed sites); (3) QuickJS WPT delta - PARKED (testharness.js engine compat workstream). Presentable for scoped use now; professional-default ship still needs (2) decided and ideally (3) scoped.
+
+### X2. QuickJS WPT slice 1: functional AbortController (2026-12-09)
+
+- Root cause of every testharness `TypeError: not a function`: prelude `AbortController` was an empty stub (no abort/signal); testharness cleanup calls `abort()` per test. Stack-traced via a minimal `test()` probe (testharness.js:3246 clause).
+- Fix: functional AbortController in nb_host.h prelude. Result: ChildNode-before runs 45/45 PASS in the QuickJS worker (summary in page.state).
+- Also fixed: orphan free-list shared `next_sibling` with the tree (could cycle and spin the worker at 97% CPU in orphan walks) - separate `orphan_next` linkage.
+- Open: worker spins ~95% CPU after the test completes (suspected unclamped nested setTimeout(0) chains; spec clamps nested timers). Kill signal for manual runs until fixed; WPT-on-QuickJS pal case waits for the timer-clamp slice.
+
+### X3. Timer clamping + tick floor (2026-12-09)
+
+- HTML nested-timer clamp in the worker scheduler: timers created inside a timer callback inherit nesting+1; beyond depth 5 the delay is at least 4ms. Firing nesting is tracked around callbacks in run_due_timers.
+- 16ms tick floor in tick_wait_ms: slices that fire timers run at most every 16ms (compositor-frame-like), so clamped 4ms chains cannot re-render the whole DOM hundreds of times a second.
+- Measured on the WPT ChildNode-before page in QuickJS: worker CPU 95% -> ~12% instantaneous (~2s CPU over 26s wall), tests still complete 45/45. Regressions: nb_media (20 PASS), nb_atob (4 PASS), nb_img_local PASS.
+- Next for QuickJS WPT: a pal case running vendored tests through a scratch manager (not nb_probe hand-dom), same pattern as nb_sweep_quickjs.
+
+### X4. nb_wpt_quickjs pal case: dom 45/45 PASS, flex TIMEOUT (2026-12-09)
+
+- New pal case `nb_wpt_quickjs` (manager-session, COPYDIR pkg+fixtures, SPAWN manager, sequential go:/WAIT_HAS, awk summary-count check on page.state TEXT rows): **dom ChildNode-before 45/45 PASS in the QuickJS worker** - testharness now runs end-to-end in our engine.
+- flex align-content-horiz: Harness status **Timeout** in QuickJS (check-layout-th async checks never settle; Chrome 72/72). Case verdict FAIL 6/7 checks - recorded as the delta, not tuned away. Not wired into nb_all_tests gate (would redden it) until flex completes.
+- Pal WRITE pitfall found: literal `|` in WRITE text gets field-split mangling (spaces inserted around pipes) - check.awk rewritten pipe-free (substr-based).
+
+### X5. WPT QuickJS: inline on* attributes + meta reflection; flex registers 72, all fail on layout geometry (2026-12-09)
+
+- Two real engine gaps found by running flex through the scratch manager:
+  (1) `<meta name="timeout" content="long">` reflection missing: worker DOM had no `.name`/`.content` on meta elements, so testharness never saw the long timeout. Fixed: HTMLMetaElement name/content/httpEquiv accessors (id/className pattern, nb_worker_id_class.c + push_node install). Vendored flex test carries the standard meta tag (documented local change).
+  (2) Inline `on*` attributes never compiled: `<body onload="checkLayout(...)">` was inert, so flex registered ZERO tests and harness-timed-out at 10s. Fixed: lazy registration (nb_inline_on_register in onprop handlers + call sites in fire_event/dispatch_level); body onload/onunload forward to window per HTML. Scope deliberately plain `function(event)` - no `with(element)` chain (limitation documented in code).
+- After both fixes flex in QuickJS: **72 tests found, Harness status OK, 72 Fail** (Chrome: 72/72 Pass). Systematic cause: check-layout-th asserts `offsetLeft`/`offsetTop` (e.g. expected 8, got 0) and margin/padding box values - our engine has no layout engine (x/y always 0 per rung-7 note) and NbCssStyle models only mar_top/mar_bottom (no left/right). Closing this needs layout geometry work (offsetParent-relative positions), NOT api stubs; recorded as the delta. nb_wpt_quickjs case updated expectation is still FAIL (timeout -> all-fail); not wired into nb_all_tests.
+
+### X6. RENDER frame cap 60KB -> 256KB (2026-12-09)
+
+- pal nb_wpt_quickjs run5: flex summary never reached page.state (WAIT_HAS 90s timeout) though a manual DOM eval in the scratch manager showed the summary in-DOM ("Summary Harness status: OK Found 72 tests 72 Fail"). Root cause: worker RENDER_MAX was 60000 bytes and `run_page` drops the WHOLE frame when rows exceed it (truncation happens only inside rw_row; the final gate discards everything) - and the manager's 65536 recv buffers would have failed the frame anyway (`worker_recv_line_to` returns 0 on `n >= cap`). Flex's rendered rows (72 flexboxes + testharness results table) exceed 60KB.
+- Fix: RENDER_MAX 60000 -> 262144; manager g_worker_render/g_push_buf/resp/newrender 65536 -> 262144. The 65536 download copy buffer is unrelated and unchanged.
+- Measured after: pal run6 VERDICT FAIL 6/7 (dom 45/45 PASS, flex summary renders, only the genuine 72-fail on layout geometry remains). Regressions after X5+X6: nb_media 20/20, nb_atob 4/4, nb_element_methods 4/4, nb_crypto_random 5/5, nb_text_blob 4/4, nb_probe 4/4.
+- Live NB restarted on the new worker after this commit; hero count verified 1.
+
+### X7. Full NB suite ALL TESTS PASS after X5/X6 (2026-12-09)
+
+- `nb_all_tests.sh` run9 (default QuickJS lane, fresh build): **ALL TESTS PASS, exit 0, 236 PASS / 0 FAIL**. gbcr G2.2 scale-SKIP as documented (natural scale; passes at ui_scale=1.0); opt-in sections (nb_shot/nb_sweep/nb_wpt) skipped (env unset) - run separately below.
+- Two suite-test bugs found en route (not engine regressions), both fixed and committed: (1) nb_span_test candidate windows enumerated ALL unnamed >=640x480 windows incl. child surfaces of other apps - it captured the owner's Firefox Discord child (0xc00049) and failed click-through 3x; now top-level only (direct children of root). (2) Wrapped-tint band count: bluebands AA fallback (05eeda899) merges wrapped-line bands at font_scale 1.25 - detector cannot separate lines that ARE tinted; check now also accepts a merged tall band (>=12px). Gutter test failure in run7 was a lane artifact (suite ran against the Chrome-lane manager I had relaunched); passes in default lane.
+- Ship-readiness still OPEN on: CF default-lane decision (owner's - QuickJS stuck on pexels/glassdoor/stackoverflow, amazon 202-empty; Chrome lane passes all), gbcr natural-scale SKIP, QuickJS WPT flex delta (72 fail on layout geometry, no layout engine). Not "professional/default-ready" until the CF decision lands.
+
+### X8. Opt-in sections green + ship-readiness (2026-12-09)
+
+- With NB_CHROME_OK=1 / NB_WPT_OK=1: nb_shot PASS 4/4, nb_wpt PASS 42/42, nb_wpt_reftest PASS 6/6 (Chrome lane). With NB_SWEEP_OK=1: nb_sweep PASS 48/48 (16 sites x loaded/title/not-CF-walled), including amazon, pexels, glassdoor, stackoverflow.
+- Combined with X7 (default-lane full suite ALL TESTS PASS exit 0): every automated gate that can run in this environment is green, modulo documented skips/deltas.
+- Ship-readiness: PRESENTABLE with the Chrome lane opt-in (NB_JS_WORKER=.../nb_js_worker_chrome.+x): YouTube hero verified live (hero rows = 1, settled), sweep 16/16, WPT-via-Chrome green. NOT yet professional/default-ready: (1) default QuickJS lane still CF-walled on pexels/glassdoor/stackoverflow and empty-202 on amazon - owner decision pending (keep opt-in / auto-enable for CF domains / default Chrome for http(s)); (2) gbcr G2.2 SKIPs at natural UI scale (passes at ui_scale=1.0 reference); (3) QuickJS WPT flex 72-fail on layout geometry (no layout engine). Do not declare ship until (1) is decided and applied.
+
+### X9. CSS.supports real validator + el.style methods (2026-12-10)
+
+- Whole-corpus QuickJS sweep (10 more vendored tests): ChildNode-after 45/45, HTMLCollection-own-props 8/8, HTMLCollection-iterator 5/6, matchMedia-parsing 9/34, grid computed clusters all-fail (selector/computed parsing), has-where 0/1, computed-grid-column 0/1 (target undefined), aspect-ratio is a reftest (no harness). Biggest bounded win: CSS.supports.
+- CSS.supports was a `return false` stub (prelude + worker_fp fallback). Now a real validator in the prelude: property grammar table (color/length/keyword classes mirroring nb_css.c's accepted surface), custom-property acceptance, CSS-wide keywords, min/max/clamp/calc lengths, condition parser ((prop: value) groups joined by not/and/or, case-insensitive operators, trailing-operator => false), no-arg => TypeError. One stray-`)` syntax error in the first draft silently killed the whole prelude (errors are swallowed) - caught by node --check extraction; all 25 vendored assertions verified under node before rebuild.
+- el.style surface completed (same test's last 4 tests): camelCase<->kebab translation in the style proxy traps (fontSize write must answer getPropertyValue("font-size")), getPropertyValue/setProperty/removeProperty methods, cssText get/set, and el.style = "..." setter (read-only before; testharness cleanups reset via style="").
+- Measured: CSS.supports.html 11/11 PASS, Harness status OK (was 1 Pass / 7 Fail / 3 Not Run + Error). Regressions: nb_media 20/20, nb_atob 4/4, nb_element_methods 4/4, nb_crypto_random 5/5, nb_text_blob 4/4, nb_probe 4/4. worker_css_test B6b/C1 fail identically on pre-change HEAD (verified by rebuilding HEAD worker) - pre-existing, not this slice.
+
+### X10. matchMedia .media serialization (2026-12-10)
+
+- Baseline (WPT match-media-parsing.html, QuickJS scratch manager): 9/34 - every failure was `.media` returning the raw query string. Spec requires the serialized form.
+- Fix in nb_worker_match_media.c: full item serializer (lowercased keywords/features/units, ", " list joins, "(feature: value)" spacing, "not" kept / "only" dropped, unclosed parens closed, any unparseable item => "not all", known-feature table, range forms, calc() folding with unit canonicalization). `.matches` still evaluates the raw query (evaluator unchanged); only the stored `__nb_mq_media` string changed, served by the existing getter.
+- Two refinements measured against the vendored test: plain (non-calc) resolution values keep their WRITTEN unit (1x stays 1x, 600dpi stays 600dpi - only calc() canonicalizes to dppx), and calc term folding for `*`/`/` (unitless-side rules).
+- Measured: match-media-parsing.html 34/34 PASS (was 9/34). Regressions: nb_media 20/20, nb_atob 4/4, nb_element_methods 4/4, nb_crypto_random 5/5, nb_text_blob 4/4, nb_probe 4/4.
+
+### X11. Computed grid placement + window named access (2026-12-10)
+
+- Baseline (vendored css-grid tests in QuickJS): grid-area-computed 0/35, grid-auto-flow-computed 0/7, computed-grid-column 0/1 - first failure everywhere was "'grid-area' doesn't seem to be supported in the computed style" (property absent from getComputedStyle), plus computed-testcommon.js not vendored (now vendored, documented, at css/support/).
+- Fix: computed grid placement in the worker (longhand > shorthand component > initial, declaration-order cascade over inline style; stylesheet fallback via new NbCssStyle raw-text grid fields + prop_id entries in nb_css.c/h), shorthand replication (1/2/3-part grid-area), single-component row/column serialization, grid-auto-flow normalization ("row dense" -> "dense"), calc()/sign() integer folding with proper */ precedence, span clamp, CSS escape normalization. CSS.supports grew grid validators (GRIDLINE).
+- Bugs found en route (all measured live): style proxy serialized its own cssText accessor into the attribute ("cssText: cssText: ...") poisoning every later computed read; empty style writes left "prop: ;" tombstones re-applying stale values (now deleted on both write paths); calc token split on spaces inside calc(...); sign() unit compare read past the NULed operator.
+- Window named properties: elements with ids materialize as window globals pre-script (registrar re-run after DOM install, before page scripts; DOMContentLoaded/load also re-run). QuickJS cannot Proxy the global object, so late-added ids use window._nb_named.
+- Measured: grid-area-computed 35/35, grid-auto-flow-computed 7/7, computed-grid-column 1/1, CSS-supports still 11/11 - all Harness status OK in QuickJS. Regressions: nb_media 20/20, nb_atob/element_methods/text_blob/probe 4/4, crypto 5/5; nb_wpt_quickjs remains 6/7 (flex layout-geometry delta, unchanged).
+
+### X12. HTMLCollection surface + :has()/:where() + background-color (2026-12-10)
+
+- HTMLCollection-iterator: 5/6 -> 6/6. `forEach` removed from HTMLCollection.prototype (spec: HTMLCollection has no iterable helpers; NodeList keeps forEach). @@iterator retained on both.
+- has-where-computed: 0/1 -> 1/1. Stylesheet matcher gains functional pseudos: :where(<sel>) unwraps inline (zero-specificity by construction in the counter), :has(<sel>) requires a matching descendant (DFS + match_part recursion). background-color modeled as a raw-text NbCssStyle field, serialized at the computed layer (modern space rgb() -> comma form, hex/named -> rgb(), unset -> rgba(0, 0, 0, 0)).
+- Measured (QuickJS scratch manager, Harness status OK): HTMLCollection-iterator 6/6, has-where-computed 1/1, CSS-supports still 11/11. Regressions: nb_media 20/20, atob/element/text/probe 4/4, crypto 5/5; nb_wpt_quickjs unchanged 6/7 (flex layout delta).
+- Corpus status now: dom-before 45/45, dom-after 45/45, own-props 8/8, iterator 6/6, CSS.supports 11/11, matchMedia 34/34, grid-area 35/35, grid-auto-flow 7/7, computed-grid-column 1/1, has-where 1/1. Unmeasured: fetch headers (.any wrappers), aspect-ratio (reftest). Known delta: flex align-content 0/72 (layout geometry).
+
+### X13. Headers spec implementation + full-corpus pal case (2026-12-10)
+
+- Headers was a case-sensitive plain-object stub (two of them: prelude + FPS block, the second shadowing the first). Both replaced by one spec implementation in nb_host.h: name lowercasing, value normalization (HTTP-whitespace trim + obs-fold), ", " combining, sorted keys/values/entries/@@iterator inheriting %IteratorPrototype% with index-based live-mutation iteration, sequence/record/Headers/iterator init, TypeError on null/non-object init, "null" stringification.
+- Measured in QuickJS: headers-basic 23/23 (was 4/23), headers-combine 6/6 (was 0/6), headers-normalize 3/3 (was 0/3), all Harness status OK.
+- Bug found en route: my PD_BG_COLOR case landed inside the grid case-label fallthrough in apply_decl, routing grid-row/grid-column to the background handler (computed-grid-column failed in sequential pal runs while passing standalone). Fixed by splitting the labels; debug traces removed.
+- nb_wpt_quickjs.pdl extended from 2 to 13 tests (dom-after, own-props, iterator, css-supports, match-media, grid-area, grid-auto-flow, computed-grid-column, has-where, headers-basic/combine/normalize + the original dom-before). Pal verdict: FAIL 42/43 - the sole failure is the documented flex layout-geometry delta (72 tests all-fail on offsetLeft/margins; no layout engine). Not wired into nb_all_tests until flex closes.
+- Regressions: nb_media 20/20, atob/element_methods/text_blob/probe 4/4, crypto 5/5.
+
+### X14. Flex layout geometry: offsetLeft/Top + float pack + wrapped lines (2026-12-10)
+
+- Baseline: align-content-horiz-001a 0/72 - offsetLeft/offsetTop were undefined (accessors did not exist), heights of auto items were content-only, no body margin, no float packing, single-line flex only.
+- Measured Chrome ground truth first (puppeteer probe): offsetParent=BODY for the flex children, body offsets 0,0, children document-relative (8,20...), .b stretched heights 110/70.
+- Fix: nb_css gains horizontal box fields + float/flex-wrap/align-content; layout_xy gains UA body margin (8px), float:left line packing in block flow, wrapped flex lines with align-content distribution (all values incl. stretch line growth shifting later lines); offsetLeft/offsetTop/clientLeft/clientTop accessors with spec offsetParent resolution (nearest positioned ancestor else body; body offsets 0,0); offsetHeight/clientHeight fall back to box/content metrics and stretched flex line heights.
+- Measured: align-content-horiz-001a 72/72 PASS in QuickJS (was 0/72). nb_wpt_quickjs pal verdict now PASS 43/43 (was FAIL 42/43) - the documented flex delta is closed. Regressions: nb_media 20/20, atob/element_methods/text_blob/probe 4/4, crypto 5/5.
+- Remaining corpus gaps: aspect-ratio reftest only (visual; Chrome lane covers it via nb_wpt_reftest).
+
+### X15. nb_wpt_quickjs wired into the default suite; full suite green (2026-12-10)
+
+- `nb_all_tests.sh` now runs `nb_wpt_quickjs.pdl` as a default (non-opt-in) section: the whole vendored WPT corpus through the DEFAULT QuickJS path, no network/Chrome needed.
+- Full suite run15: **ALL TESTS PASS, exit 0** (384 PASS lines, 0 FAIL) in the default QuickJS lane, gbcr scale-SKIP only (documented). This required fixing two X14 regressions found in-suite: the float branch had replaced the historical block-stack walk (restored verbatim for non-float containers), and block widths now subtract own horizontal margins (Chrome-true with the UA body margin); house scroll/IO/RO expectations recalibrated +8/784 accordingly (verified against Chrome measurements, not tuned to the engine).
+- Live NB restored to the Chrome presentable lane after the run (YouTube hero rows = 1, settled).
+- Ship-readiness update: every automated gate that can run in this environment is green by default (full suite incl. WPT-QuickJS corpus 43/43 + flex 72/72; opt-ins nb_shot/nb_wpt/nb_sweep green when enabled). Remaining blockers are unchanged and need owner/environment decisions, not engine work: (1) CF default-lane policy (QuickJS walled on pexels/glassdoor/stackoverflow, amazon empty-202; Chrome lane passes all) - owner's call; (2) gbcr G2.2 natural-scale SKIP (passes at ui_scale=1.0). Aspect-ratio reftest remains Chrome-lane only.
+
+### X16. CF lane decided (QuickJS default), scale-true row pitch; gbcr passes at natural scale (2026-12-10)
+
+- **Owner decision (2026-12-10): Chrome is NOT the default.** The earlier delegation to make the browser-owned Chrome lane default was vetoed ("no default isn't chrome. we hate that... get quickjs going"). Chrome stays opt-in only (`NB_JS_WORKER=.../nb_js_worker_chrome.+x`); the default worker is QuickJS. Nothing was changed on selection - this records the policy so no future session re-litigates it.
+- QuickJS-path honesty fixes that followed: the manager's document fetch now sends the same browser UA as worker subresources (was the conspicuous `Mozilla/5.0 (NNEST manager rung4)`; Amazon still returns a 0-byte bot-challenge body with the coherent UA - measured, not a CF pass); the empty-fetch blocked page no longer tells users to enable the Chrome worker - it states the QuickJS engine cannot complete the site's bot verification (commit `c900a900d`).
+- QuickJS live-web sweep measured (pal `nb_sweep_quickjs`, scratch manager): 28 pass / 5 title FAIL - amazon (empty 202), pexels/glassdoor/stackoverflow (Cloudflare `cf-mitigated: challenge` interstitial; CF orchestrate script loads and runs in QuickJS with no JS errors, then stalls at verification with no token exchange), cnn (renders fully; its title simply does not start with "CNN" - a sweep-expectation artifact, not an engine gap).
+- **Row pitch is now scale-true.** The renderer publishes its measured `ROW_H` as `content_row_h` in `khtpm_pane_geom.state.txt`; the manager carries it as LOAD field 12; the worker uses it (`g_row_px`) for row pitch and the title inset instead of the fixed 30px reference. The UA body margin stays in the spec layout model (WPT flex offsets, IO/RO/scroll suites - all Chrome-verified in X14); gbcr's painted->spec translation accounts for exactly that term because the flat row projection does not paint it (frame dump: title row at pane top, rows full pane width). ±2px criterion unchanged.
+- Full suite run17: **ALL TESTS PASS, exit 0** (281 PASS lines, 0 FAIL) in the default QuickJS lane, gbcr **12/12 (100.0%) at natural machine scale - no longer a SKIP**. (Run16 had one span click-through flake; standalone rerun 19/19 PASS incl. that click; run17 clean.)
+- Ship-readiness (honest): presentable/professional to ship **on the QuickJS lane** for the general web - full automated suite green by default. Known limits, stated not hidden: CF-walled sites (pexels/glassdoor/stackoverflow/amazon-class) show the challenge/blocked page instead of content on QuickJS (Chrome opt-in lane passes them); aspect-ratio reftest is Chrome-lane only. Neither is a default-lane regression; both are documented above.
+
+### X17. Selector combinators, max-width/min-height, wrap-reverse; WPT flex batch (2026-12-10)
+
+- CF stall traced to ground (scratch manager, pexels): orchestrate script loads and runs, Turnstile api.js loads, blob-worker probe runs - then nothing: Turnstile's solving widget lives in a cross-origin iframe this engine does not execute (no iframe fetch ever logged), and orchestrate retries api.js forever. Confirms the parked C1/C2 verdict; no bounded fix, not chased.
+- `match_part` rewritten with real combinator parsing (descendant, `>`, `+`, `~`; paren-depth aware). Before: whitespace-only tokenization made `>` a compound token that consumed the parent slot, so `#flex > div` never matched (children fell back to flex equal-share sizing).
+- `max-width` modeled (NbCssStyle + clamp in `nb_box_w` wrapper) and `min-height` modeled (floor in `nb_content_h` wrapper) - both were previously in the NOT-RECOGNIZED list by design; now consumed by layout.
+- `flex-wrap: wrap-reverse`: lines mirror within the container content box after align-content distribution; logical `start`/`end` got distinct codes (7/8) and are not flipped by the mirror (physical block-start/end), unlike flex-start/end.
+- gBCR reports the stretched cross size for auto-height flex items (was content height), matching `nb_el_offdim`.
+- Vendored + wired into `nb_wpt_quickjs`: align-content-horiz-001b (max-width container), align-content-horiz-002 (wrap-reverse), align-content-rounding, align-content-stretch-rounding. Pal verdict **PASS 55/55** (was 43/43). Regressions: nb_css_props 45/45, nb_flex, nb_geometry, nb_grid PASS.
+
+### X18. Column flex, writing-mode axis, box shorthand expansion (2026-12-10)
+
+- `layout_xy` child origin no longer re-adds the parent's margin (it was already in the parent's own y/x): every child of a margined container sat +margin too far (WPT wrap-001 measured +5px).
+- `margin`/`padding` shorthands expand 1–4 values (all / tb-lr / t-lr-b / trbl) instead of first-component-only; `nb_css_props_test` pins updated. `pad_right` field added.
+- Flex COLUMN layout implemented (transpose of the row branch): columns group by main-axis overflow, `align-content` distributes columns along x, stretch widths come from max-content (`nb_content_w`); `offsetWidth` falls back to `nb_box_w` for column items. Single-line (nowrap) containers size their one line to the container's inner cross size in both axes.
+- `writing-mode: vertical-*` parses and flips the flex main axis through one predicate (`nb_flex_is_column`) used by every consumer (layout, box width, content height, gBCR/offsets). Rotated glyphs and vertical-rl cross reversal are NOT modeled (documented in the parser comment).
+- Vendored + wired: align-content-vert-001a (72/72), align-content-wrap-001 (13/13, incl. verticalWriting containers), align-content-wrap-002 (6/6). Pal verdict **PASS 64/64**. Regressions: css_props, flex, geometry, grid, scroll 9/9, IO 4/4, RO 4/4, gutter PASS.
+
+### X19. Resolved grid track computed values; live Attr; grid/dom WPT batch (2026-12-10)
+
+- `getComputedStyle` carries `gridTemplateColumns/Rows` + `gridAutoRows/Columns` (camel + kebab, `in`-visible) with spec resolved values: repeat() expansion (fixed counts, calc() counts incl. sign(), auto-fill fit count, auto-fit zeroed tracks), line-name group merging, %/em/rem/calc resolution against definite axis size and font-size (`font-size` now parsed), negative track lengths clamped to 0. Inline-declared only (stylesheet templates return the initial - documented limitation). CSS.supports validators added for all four properties.
+- `element.attributes[]` records are now live Attr accessors (`value`/`nodeValue`/`textContent` delegate to setAttribute) instead of dead snapshots - `el.attributes[0].value = x` previously changed nothing (WPT Document-getElementById).
+- Geometry probe correction: depth expectation is now `p.y > d.y && s.y >= p.y` (inline span shares p's line box in Chrome); the old strict-increase passed only via the X18-removed parent-margin double-count. Probe is now fully green.
+- Vendored + wired: grid-template-{columns,rows}-computed (25/24), grid-auto-{rows,columns}-computed (25/25), CharacterData-appendData/data/substringData (14/16/28), ChildNode-replaceWith (33), Document-getElementById (18). (Document-createElement probed and excluded: its harness waits on iframe loads that never complete in this engine.) Pal verdict **PASS 91/91**. Regressions: css_props, flex, geometry, grid, scroll, IO, RO, gutter, attr_api/canonical/serialize, domparser PASS.
+
+### X20. Nogrid specified values, grid-template-areas; dom/grid batch 2 (2026-12-10)
+
+- Non-grid elements return the SPECIFIED track value with em/calc absolutized (%/fr/repeat kept - nogrid resolver mode in the track serializer). Bug found en route: `nb_decl_raw_last` never left-trimmed keys, so every declaration after the first (` grid-template-columns: ...`) failed to match and read back as the initial value.
+- `gridTemplateAreas` computed: row strings normalized (cell tokens trimmed/collapsed, all-dots cell -> `.`), initial `none`; CSS.supports validator added.
+- Vendored + wired: CharacterData-insertData/deleteData/replaceData (18/18/34), Document-createTextNode/createComment (6/6, + shared JS fixture), grid-template-areas-computed (9), grid-template-{columns,rows}-computed-nogrid (32/24). Pal verdict **PASS 115/115**.
+- Deferred, sized: `grid-template-*-computed-withcontent` needs the grid track-sizing algorithm (fr distribution with content contributions, auto track sizing against definite container + item sizes) - a subsystem, not a serializer tweak. Probed (7/30 and 6/24 passing), fixture not vendored. Next candidate when a sprint opens for it.

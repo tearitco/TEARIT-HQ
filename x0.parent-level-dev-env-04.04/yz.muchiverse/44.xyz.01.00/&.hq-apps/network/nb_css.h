@@ -75,6 +75,10 @@ typedef struct NbCssStyle {
     char opacity[16];       /* normalized string (e.g. "0.5"), else "" (=1) */
     double width, height;   /* CSS px when declared, else 0 */
     int has_width, has_height;
+    double max_width;       /* CSS px when declared, else 0 (clamps used width) */
+    int has_max_width;
+    double min_height;      /* CSS px when declared, else 0 (floor for used height) */
+    int has_min_height;
     /* FLEX, G2.3 steps 6.2/6.3 (2026-10-19). Mirrors the renderer's own
      * shared CSS layer (khtpm_css_parser.h:42-45 has exactly these four,
      * with has_/value pairs and the same meanings) rather than inventing a
@@ -87,6 +91,7 @@ typedef struct NbCssStyle {
      * display keeps the raw keyword for getComputedStyle, while these are
      * the typed values layout reads. Same split the renderer makes. */
     int has_display_flex, display_flex;      /* 1 flex, 2 grid */
+    int writing_vertical;                  /* writing-mode: vertical-* (flex main axis becomes vertical) */
     int has_flex_direction, flex_row;        /* 1=row, 0=column. CSS default (like the
                                               * renderer's model) is ROW, so layout must
                                               * treat "no direction set" as row, NOT column:
@@ -104,6 +109,19 @@ typedef struct NbCssStyle {
      * carries; `padding: 1px 2px` parses its first component. */
     double pad_top, pad_bottom, mar_top, mar_bottom;
     int has_pad_top, has_pad_bottom, has_mar_top, has_mar_bottom;
+    /* Horizontal box edges (2026-12-10): the SAME shorthand-first-value
+       convention as the vertical pair; needed for float packing and
+       flex-row sibling displacement (margin-right on the WPT flex
+       containers). Single-value declarations only, like the verticals. */
+    double pad_left, pad_right, mar_left, mar_right;
+    int has_pad_left, has_pad_right, has_mar_left, has_mar_right;
+    /* float / flex-wrap / align-content (2026-12-10): typed values for
+       the modeled layout (layout_xy float packing + wrapped flex lines). */
+    int has_float_left;                  /* float: left */
+    int has_flex_wrap;                   /* flex-wrap: wrap */
+    int flex_wrap_reverse;               /* flex-wrap: wrap-reverse */
+    int align_content;                   /* 0 unset/stretch default, 1 flex-start, 2 flex-end, 3 center,
+                                            4 space-between, 5 space-around, 6 space-evenly, 7 start(=flex-start), 8 end(=flex-end) */
     /* Position (2026-10-21). Mirrors khtpm_css_parser.h: position_absolute,
      * position_fixed, top, left, z_index. Used by layout_xy() for
      * fixed/absolute positioning. */
@@ -114,6 +132,21 @@ typedef struct NbCssStyle {
     int has_z_index;        int z_index;   /* stacking context */
     /* font-family (2026-10-22). Resolved font-family for @font-face resolution. */
     char font_family[64];
+    double font_size;       /* px when declared (em basis for computed resolution) */
+    int has_font_size;
+    /* Grid placement raw declaration text (2026-12-10): carried verbatim
+     * (trimmed, lowercased value tails are the caller's job to normalize)
+     * so getComputedStyle can expand shorthands per spec. Empty = unset. */
+    char grid_area[256], grid_row[256], grid_column[256];
+    char grid_row_start[160], grid_row_end[160], grid_column_start[160], grid_column_end[160];
+    char grid_auto_flow[64];
+    int has_grid_area, has_grid_row, has_grid_column;
+    int has_grid_row_start, has_grid_row_end, has_grid_column_start, has_grid_column_end;
+    int has_grid_auto_flow;
+    /* background-color raw text (2026-12-10): serialized at the computed
+       style layer (rgb() comma form). Empty = unset (initial transparent). */
+    char background_color[96];
+    int has_background_color;
 } NbCssStyle;
 
 /* Parse CSS text into a fresh NbCss (never NULL; rules may be 0). Free with

@@ -1,0 +1,4 @@
+# nb_wpt_reftest.pal - pal harness for cases/nb_wpt_reftest.pdl (vendored WPT reftest pairs via chrome-worker SHOT + img_op diff). Opt-in: NB_WPT_OK=1. Read results/nb_wpt_reftest.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/nb_wpt_reftest.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/nb_wpt_reftest.pdl
+halt

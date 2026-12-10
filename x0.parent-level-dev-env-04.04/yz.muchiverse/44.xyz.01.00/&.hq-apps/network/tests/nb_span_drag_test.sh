@@ -122,7 +122,7 @@ xe() {
                 [ "$_now" -gt "$_before" ] && { _fired=1; break; }
                 sleep 0.25
             done
-            [ "$_fired" = 1 ] || note "xe: WARN no capture receipt for $_kind $* after 30s"
+            if [ "$_fired" != 1 ]; then echo "FAIL: no capture receipt for $_kind $* after 30s"; exit 1; fi
             ;;
     esac
     sleep 0.2
@@ -155,7 +155,7 @@ wait_count() {
 settle() { sleep "${1:-2}"; }
 dump() {  # dump <tag>
     rm -f /tmp/entity-menu-frame.png
-    printf '112\n' >> "$HIST"
+    printf '206\n' >> "$HIST"
     for _ in $(seq 1 20); do
         [ -f /tmp/entity-menu-frame.png ] && { sleep 1; cp /tmp/entity-menu-frame.png "$WORK/frame_$1.png"; return 0; }
         sleep 0.5

@@ -1,6 +1,7 @@
 {
   "compactVideoRenderer": {
     "videoId": "qW3rTy7UiOp",
+    "thumbnail": { "thumbnails": [ { "url": "https://i.ytimg.com/vi/qW3rTy7UiOp/default.jpg", "width": 120, "height": 90 }, { "url": "https://i.ytimg.com/vi/qW3rTy7UiOp/hqdefault.jpg", "width": 480, "height": 360 } ] },
     "title": { "runs": [ { "text": "She said \"hi\" \\ here" } ] },
     "longBylineText": { "runs": [ { "text": "Chan Nel A" } ] },
     "viewCountText": { "runs": [ { "text": "1.2M views" } ] }
@@ -13,6 +14,7 @@
   },
   "compactVideoRenderer": {
     "videoId": "zZ9yY8xX7wV",
+    "thumbnail": { "thumbnails": [ { "url": "https://i9.ytimg.com/vi/zZ9yY8xX7wV/hqdefault.jpg", "width": 480, "height": 360 } ] },
     "title": { "runs": [ { "text": "Live stream now" } ] },
     "longBylineText": { "runs": [ { "text": "Chan Nel C" } ] }
   },

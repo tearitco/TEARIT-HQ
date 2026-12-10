@@ -1,0 +1,23 @@
+# nb_shot (2026-12-09): the chrome worker's SHOT frame through nb_probe --shot.
+# Opt-in: NEEDENV NB_CHROME_OK (node + puppeteer + chromium on this machine);
+# without it the case SKIPs instead of failing. With it, a local file:// page
+# must produce a real PNG. Negative control (manual, 2026-12-09): the same
+# nb_probe command against the QuickJS worker exits 1 with SHOT_FAIL and no
+# file (QuickJS answers STATUS ok to SHOT but writes nothing) - so the
+# SHOT_OK + EXPECT_EXISTS checks can fail.
+RESULTS | ../results/nb_shot.txt
+ENV     | LC_ALL | C
+NEEDENV | NB_CHROME_OK
+CASE    | shot-local-page
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | page.html | <html><head><title>ShotCase</title></head><body><h1>shot case</h1></body></html>\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/page.html | --shot | $T/shot.png | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | the-shot-completed-and-the-png-is-valid
+EXPECT_EXISTS | shot.png | the-screenshot-file-was-written
+EXPECT_HAS | console.txt | \n=>SHOT_OK bytes= | nb_probe-verified-size-and-png-magic
+EXPECT_HAS | console.txt | EVAL.ok\pShotCase | the-probe-saw-the-local-page-title
+CLEAN   |

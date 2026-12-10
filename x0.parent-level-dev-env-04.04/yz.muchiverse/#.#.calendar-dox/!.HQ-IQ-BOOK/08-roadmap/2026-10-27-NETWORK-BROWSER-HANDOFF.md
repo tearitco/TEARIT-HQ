@@ -531,3 +531,531 @@ the already-clamped 14 was not restored, so the next layout parked the row.
 - The commit is scoped to renderer, browser CSS/template/manager, and
   `tests/xsendevent.py`; generated browser bootstrap/state files were left
   uncommitted.
+
+### 2026-11-09 — matchMedia (commit `9ad82621f`)
+
+`matchMedia` had been a constant-false prelude stub since rung 6. It is now
+a native evaluator over the LOAD viewport (`g_viewport_px` /
+`g_viewport_h`, the values `innerWidth` / `innerHeight` already report).
+
+- Real queries: width/height (`min-`/`max-`), level-4 range form, aspect
+  ratio, resolution, orientation, color-scheme/reduced-motion/contrast,
+  hover/pointer, display-mode, scripting, color/monochrome, comma OR,
+  `and`, and leading `not`. Unknown features stay false.
+- `MediaQueryList` carries `media`, live-on-read `matches`,
+  `add/removeListener`, `add/removeEventListener("change")`,
+  `dispatchEvent`, and `onchange`.
+- Honest limit: no change **delivery** — the worker has no pane-resize
+  channel, so listeners register and dispatch but are not fired by a
+  viewport change that never reaches the worker.
+- The prelude's `matchMedia` line was deleted (it runs after the C install
+  and would shadow the native with the old false stub).
+- Gate `tests/nb_match_media_test.sh` **PASS (21/21)**, negative-tested by
+  forcing `matches` false (11 failures), then restored.
+- Full suite **ALL TESTS PASS**; live browser PID `3875779`.
+
+### 2026-11-10 — insertAdjacentHTML/Text/Element
+
+The three methods were absent entirely. They are now real, built on the same
+parser and tree/orphan helpers as `innerHTML`/`appendChild`:
+
+- all four positions (`beforebegin`, `afterbegin`, `beforeend`, `afterend`),
+  ASCII case-insensitive;
+- `insertAdjacentText` creates a text node; `insertAdjacentElement` moves and
+  returns the element, `null` on the no-op cases;
+- no parent means no-op for `beforebegin`/`afterend`; unknown position throws
+  `SyntaxError`; ancestor-into-descendant throws `HierarchyRequestError`;
+- installed per wrapper and on `Element.prototype`;
+- childList MutationObserver records fire for every inserted node (a parsed
+  fragment yields one record per node rather than one batched record);
+- script execution on element insertion is deliberately not claimed.
+
+Gate `tests/nb_insert_adjacent_test.sh` **PASS (20/20)**, negative-tested by
+forcing `beforebegin` to append (2 failures), then restored. Full suite
+**ALL TESTS PASS**.
+### 2026-11-11 — structural navigation getters
+
+`lastChild` was installed nowhere on elements, `previousSibling` existed only
+on TreeWalker, and `parentElement`, the element child/sibling accessors, and
+`childElementCount` were absent. All are now live-tree getters on element
+wrappers, the correct prototypes, and the fragment wrapper. Text nodes take
+part in `*Sibling` and are skipped by `*ElementSibling`; `parentElement` is
+null for `<html>`; `childElementCount` agrees with `children`.
+
+Known separate limitation surfaced by the new gate: `nb_parse_html`
+(`DOMParser` + `innerHTML`) stores character data on the element's own text
+field instead of creating child text nodes. The gate builds its mixed tree
+with `createTextNode`, so the getters are verified; fixing parsed text nodes
+is a DOM-model change with renderer impact and remains open.
+
+Gate `tests/nb_sibling_nav_test.sh` **PASS (27/27)**, negative-tested with
+two deliberate inversions (8 failures), then restored. Full suite
+**ALL TESTS PASS**.
+### 2026-11-11 — parsed text is a real node; RENDER emits it once
+
+`nb_parse_html_nodes` (new, in `nb_dom.c`) makes character data a child
+`#text` node. `DOMParser`, the `innerHTML` setter, and `insertAdjacentHTML`
+use it; the manager's fetch.dom extraction keeps the folded form so the live
+page wire path and row projector are untouched. `innerHTML =` and
+`replaceChildren()` now also drop the folded own text a LOAD element carries
+(pre-existing bug: old page text survived replacement). RENDER emits a TEXT
+row for a text child under its owning element's SEL and suppresses descendant
+TEXT under a caption row, so a parsed link renders once.
+
+Gate `tests/nb_parse_text_nodes_test.sh` **PASS (29/29 + rows)**; two negative
+tests (fold the parser again: 21 failures; remove caption suppression:
+duplicate `TEXT|hi` row), restored and green. Full suite **ALL TESTS PASS**.
+`nb_probe.py` has optional `--drain-ms` to catch a RENDER that trails STATUS.
+
+Open: parsed-document `doc.title` still undefined; `textContent =` still
+folded (childNodes 0); `innerHTML` does not escape `&`/`<`.
+### 2026-11-11 — viewport scroll metrics
+
+`pageXOffset`/`pageYOffset`, `document.scrollingElement`,
+`documentElement.scrollTop`/`scrollLeft`/`scrollHeight`/`scrollWidth`, root
+`clientHeight`/`clientWidth` (now the viewport, not the unstyled `<html>`
+box), and element-level `scroll*` are live. Root heights use the same
+`nb_doc_root_h`/`nb_content_h` box model the scrollbar gutter uses; root
+offsets are the existing `g_scroll_*` and re-run observer geometry.
+Non-root offsets are per-node worker-local values, like `window.scrollTo`.
+`<body>` is an ordinary element here, not the scroller.
+
+Found and fixed alongside: `css_hidden` ignored inline `display:none` on a
+page with no stylesheet (`g_css == NULL`), which also affected
+`offsetWidth`/`offsetHeight`/`getBoundingClientRect` in that case.
+
+Gate `tests/nb_scroll_metrics_test.sh` **PASS (39/39)**; negative A (root
+scroller forced false) 11 failures, negative B (`g_css` short-circuit
+restored) exactly the hidden-height assertion. Full suite **ALL TESTS PASS**.
+
+Open: non-root offsets are not clamped to a max (no per-element overflow
+model); `scrollWidth` stays the client box because the renderer wraps
+instead of scrolling horizontally.
+### 2026-11-11 — textContent authors a real Text node
+
+`el.textContent = s` now replaces all children with exactly one real Text
+node (`''`/`null` add none) instead of storing a folded C string. That makes
+`childNodes`, `firstChild`, `cloneNode`, `Range` and childList
+MutationObserver agree with a browser for the most common text update.
+Text-node self-assignment replaces `data`; `Document` is a no-op; non-string
+values convert like a DOMString (`undefined` -> `"undefined"`, `0` -> `"0"`).
+The old folded text is freed, so a LOAD element cannot keep stale page text.
+One childList record reports the added Text node; removed children are not
+reported (single-removedNode record + lifetime safety).
+
+Gate `tests/nb_text_content_test.sh` **PASS (28/28 + rows)**; negatives:
+folded setter (structural abort), empty-string node (2 failures), missing
+childList record (5 failures). Full suite **ALL TESTS PASS**.
+
+Open, found here: `document.createDocumentFragment` does not exist; fragment
+wrappers lack `textContent`; `document.textContent` getter still concatenates;
+`innerHTML` still does not escape `&`/`<`.
+### 2026-11-11 — DocumentFragment is real and movable
+
+`document.createDocumentFragment()` + the `DocumentFragment` constructor now
+exist. The fragment wrapper gained `textContent` (get/set), `append`,
+`prepend`, `replaceChildren` and `contains`. Inserting a fragment moves its
+children into the target in order and empties it — `appendChild`,
+`insertBefore`, `replaceChild` and the ParentNode helpers all expand it —
+and no fragment node ever enters the tree. `push_node` returns the cached
+fragment wrapper and reports nodeType 11, so `child.parentNode` is the
+fragment the page holds (`parentNode.nodeType === 11` works). One childList
+record per moved child from the three tree mutators.
+
+Gate `tests/nb_document_fragment_test.sh` **PASS (47/47 + rows)**;
+negatives: no appendChild expansion (14 failures), no fragment textContent
+(4), no ParentNode expansion (6), no identity caching (1). Full suite
+**ALL TESTS PASS**.
+
+Open: fragment-moved `<script>` does not execute; shadow roots are not
+movable fragments; parsed documents have no fragment factory; no
+`ownerDocument`/`isConnected` on fragments.
+### 2026-11-11 — raw-text/RCDATA content is preserved
+
+`script`, `style`, `noscript`, `title` and `textarea` now keep their source
+text instead of being skipped. Folded parses (`nb_parse_html`, fetch.dom)
+store it on the element; tree parses (`innerHTML`, `insertAdjacentHTML`,
+`DOMParser`) author a real `#text` child. `title`/`textarea` decode entities;
+the rest stay raw. The renderer prunes the three data tags so captured code
+never renders as prose.
+
+Gate `tests/nb_raw_text_test.sh` **PASS (15/15 folded C harness + 17/17
+probe + rows)**. Negatives: old skip 7 folded failures; no renderer prune
+leaks the script body; no title decode fails exactly the two title checks.
+Full suite **ALL TESTS PASS**.
+
+Open: `xmp`/`iframe`/`noembed`/`noframes`/`plaintext` not captured;
+`</script >` closing form; comments still skipped; fetch.dom grows with
+inline JS/CSS.
+### 2026-11-11 — real HTML serialization + writable outerHTML
+
+`innerHTML`/`outerHTML` now escape text (`&`, `<`, `>`, U+00A0), leave
+raw-text element bodies (`script`/`style`/...) literal and give void
+elements no end tag, so `el.innerHTML = el.innerHTML` is stable and `<br>`
+no longer doubles. `XMLSerializer` uses the same walker in XML mode (no
+`&nbsp;`, end tags kept). `outerHTML=` parses in the parent context and
+replaces the node in order, detaches/orphans the old node, supports
+`null`/text/multi-node values, throws `NoModificationAllowedError` without a
+parent element, and emits one childList record per moved node plus one for
+the removal.
+
+Gate `tests/nb_html_serialize_test.sh` **PASS (36/36 + rows)**. Negatives:
+no escaping (8 failures), void end tags (5), read-only outerHTML (13),
+escaping raw-text bodies (2). Full suite **ALL TESTS PASS**.
+
+Open: attribute blobs are not re-escaped; fragment-parsed scripts in
+`outerHTML=` do not execute; `</script >` closed form not captured.
+### 2026-11-11 — attribute values are markup-safe; entities decode as UTF-8
+
+`setAttribute`/`dataset`/`id`/`className` now store values escaped for HTML
+attribute mode (`&`, `"`, NBSP; `<`/`>` literal), so a quote can no longer
+truncate the blob and a literal `&amp;` survives as `&amp;amp;`. Parser
+blobs are still emitted as authored (no double escaping). `id=` and
+`className=` now sync the attribute blob, so outerHTML/innerHTML reflect
+them. `decode_entities` emits real UTF-8: `&nbsp;` -> U+00A0, `&mdash;` ->
+U+2014, `&copy;` -> U+00A9, numeric references UTF-8 (invalid -> U+FFFD).
+
+Gate `tests/nb_attrs_serialize_test.sh` **PASS (34/34 + rows)**. Negatives:
+raw storage (12 failures), old decoder (8), no id/class sync (4), no quote
+escape (5). Full suite **ALL TESTS PASS**.
+
+Open: parser-sourced attrs are not canonicalised; named-entity table still
+small; attribute names not validated; numeric out-of-range clamps to U+FFFD.
+### 2026-11-12 — DOMParser documents get a real Document surface
+
+`DOMParser.parseFromString` wrappers now have `title` (reads first `<title>`,
+decodes RCDATA entities; setter replaces content, creates `<title>` under
+`<head>` when missing, synthesizes `<head>` only under `<html>` and never
+inside a fragment root) and the node factories `createElement`,
+`createElementNS`, `createTextNode`, `createDocumentFragment`. Nodes they
+create append/serialize in the parsed tree and do not leak into the live
+RENDER. `document.textContent` is `null` for Document nodes (parsed wrapper
+and live host document) and assignment is a no-op.
+
+Gate `tests/nb_parsed_doc_test.sh` **PASS (37/37 + rows)**. Negatives:
+Document concat (1), title no-replace (5), no live textContent accessor (2),
+head synthesized into fragment root (1). Also fixed Range
+`cloneContents`/`extractContents` to return a `DocumentFragment` (exposed by
+correct Document `textContent`). Full suite **ALL TESTS PASS**.
+
+Open: parsed docs still miss `implementation`/URL/contentType/doctype/comment/
+importNode; `ownerDocument` not tracked; live `document.title` setter does not
+sync the `<title>` DOM node.
+### 2026-11-12 — live document.title syncs with the <title> element
+
+`document.title` getter now reads the live `<title>` element's text when
+present (falling back to `g_title`), and the setter updates the element
+(creating `<title>` under `<head>` when missing, synthesizing `<head>` only
+under `<html>`). RENDER, getter and DOM agree. Implemented in the host
+natives with local NbNode helpers; `g_dom_root` moved into host global state.
+
+Gate `tests/nb_live_title_test.sh` **PASS (13/13 + 6/6 + rows)**. Negatives:
+getter ignores element (1), setter skips DOM (12 across cases), setter
+no-create (6). Full suite **ALL TESTS PASS**.
+
+Open: first `<title>` only (no dedupe); multiple head/title edge cases follow
+browser parsing, not forced normalization.
+### 2026-11-13 — permissive raw-text/RCDATA end tags
+
+`skip_to_close` now accepts HTML whitespace before `>` in raw-text/RCDATA
+end tags (`</script >`, `</style\t>`, `</TITLE >`, newline forms), so closing
+no longer swallows following content. RCDATA entities still decode; trailing
+text becomes a sibling.
+
+Gate `tests/nb_rawtext_close_test.sh` **PASS (12/12)**. Negative (immediate
+`>` required): 10 failures. Full suite **ALL TESTS PASS**.
+
+Open: junk in end tags not accepted; `xmp`/`iframe`/`noembed`/`noframes`/
+`plaintext` not parsed as raw-text.
+### 2026-11-13 — xmp/iframe/noembed/noframes/plaintext raw-text capture
+
+`is_rawtext` now includes `xmp`, `iframe`, `noembed`, `noframes`, `plaintext`.
+Their bodies are captured as literal raw text (no markup parsing, no entity
+decoding) on both parse paths; `plaintext` consumes to EOF. Serializer
+round-trips; renderer prunes them from visible TEXT rows.
+
+Gate `tests/nb_rawtext_elements_test.sh` **PASS (32/32 + rows)**. Negative
+(normal parsing): 13 assertion failures. Full suite **ALL TESTS PASS**.
+
+Open: `xmp` not rendered visibly (DOM-correct but not preformatted display);
+`plaintext` uncloseable; `noscript` remains script-enabled/raw-text form.
+### 2026-11-13 — cheap document metadata on live and parsed documents
+
+Live and parsed documents now expose `contentType`, `URL`/`documentURI`,
+`compatMode` (`CSS1Compat`), `characterSet`/`charset`/`inputEncoding`
+(`UTF-8`), `doctype` (`null`), and `implementation`. Parsed docs use the
+requested MIME type and `about:blank`; live doc uses `text/html` and `g_href`.
+
+Gate `tests/nb_doc_metadata_test.sh` **PASS (26/26)**. Negative (no metadata):
+probe aborts on missing implementation. Full suite **ALL TESTS PASS**.
+
+Open: `doctype` always null; parsed URL always `about:blank`; compatMode
+fixed to standards mode; implementation surface minimal.
+
+### 2026-11-13 — ownerDocument propagation (live + parsed)
+
+Document and node wrappers now expose `ownerDocument`: documents return `null`;
+live-tree nodes and live-factory creations report the live `document`; parsed
+`DOMParser` trees and parsed-factory creations report the parsed document;
+detached creations keep the creating document recorded at creation time.
+Fragment wrappers get the getter directly.
+
+Gate `tests/nb_owner_document_test.sh` **PASS (18/18)**. Negative
+(`document.ownerDocument === document`) returns `false`. Full suite **ALL
+TESTS PASS**.
+
+Open: no `importNode`/`adoptNode`; in-tree ownership follows root walk (not an
+adopt/import API or cross-document insertion guard); unowned detached fall back
+to live document.
+
+**2026-11-13 — importNode/adoptNode blocker fix (on 9.38)**
+
+Implemented `document.importNode`/`adoptNode` (live + parsed): import clones
+into target doc with target ownership; adopt detaches and retargets owner;
+detached-subtree owner now propagates from root wrapper to descendants.
+`tests/nb_import_adopt_test.sh` **PASS (22/22)**; negative confirms imported
+node not source-owned. Full suite **ALL TESTS PASS**.
+
+Open: no automatic cross-document insertion guard/throw on append (adopt/import
+APIs now available); `importNode` deep defaults false per current signature
+handling.
+
+### 2026-11-13 — comment nodes (createComment, parse/preserve, serialize)
+
+Added `document.createComment` and comment-node support: `nodeType 8`,
+`#comment`, `nodeValue`/`data`/`textContent` get/set, correct owner, insertable,
+serialized as `<!--...-->`, excluded from rendered text/element `textContent`.
+Node-mode parser (`DOMParser`/`innerHTML`) now preserves HTML comments.
+
+Gate `tests/nb_comment_node_test.sh` **PASS (20/20)**. Negative:
+`textContent==='abc'` false / `==='ac'` true for `a<!--b-->c`. Full suite **ALL
+TESTS PASS**.
+
+Open: folded extraction parser still skips comments; comment `--` content not
+sanitized in serializer.
+
+### 2026-11-13 — parser attribute canonicalization
+
+HTML serializer now canonicalizes parser/load attribute blobs (decode+re-escape)
+so raw `&`/entity forms serialize safely; normalized `setAttribute` blobs remain
+as stored (no double-escape). Exposed `nb_decode_entities` for shared decoding.
+
+Gate `tests/nb_attr_canonical_test.sh` **PASS (20/20)**. Negative: raw
+`data-b="a&b"` no longer emitted unsafely (`NEG false`). Full suite **ALL TESTS
+PASS**.
+
+Open: parser-form attr order/spacing may normalize; pre-existing
+`getAttribute` returns `null` for present-empty attrs (hasAttribute true)
+unchanged.
+
+
+### 2026-11-13 — present-empty getAttribute semantics
+
+`element.getAttribute` now returns `""` for present-empty attributes (e.g.
+`data-empty=""`) and `null` only when absent, via presence check instead of
+empty-value-as-missing.
+
+Updated `tests/nb_attr_canonical_test.sh` **PASS (20/20)** (empty attr now
+`""`, hasAttribute true). `nb_attrs_serialize_test.sh` **PASS (34/34 + rows)**.
+Negative: missing -> `null`, present-empty -> `""`.
+
+Full-suite note: monolithic `nb_all_tests.sh` reruns stalled after
+`nb_span_select_test` without final summary in this session; post-span_select
+live tests run individually (`nb_raf`, `nb_geometry`, `nb_gbcr`, `nb_gutter`,
+`nb_flex`, `nb_grid`, `nb_reach`) all RC=0/PASS, `nb_bar` tail run
+inconclusive/no marker.
+
+
+### 2026-11-13 — element attribute helpers
+
+Implemented `getAttributeNames()`, `hasAttributes()`, and
+`toggleAttribute(name, force)` on elements (attribute-blob iteration consistent
+with existing parsing/normalization; `toggleAttribute` uses set/remove paths,
+optional force supported).
+
+Gate `tests/nb_attr_api_test.sh` **PASS (24/24)**. Negative:
+`getAttributeNames` excludes parser tag token, `toggleAttribute(x,false)` on
+absent attr does not create (`NEG tag=false created=false`).
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — cloneNode deep/default semantics
+
+Fixed `DocumentFragment.cloneNode(deep)` to honor `deep` (default false):
+shallow returns empty fragment, deep clones children. Element/text/comment
+defaults unchanged.
+
+Gate `tests/nb_clone_deep_test.sh` **PASS (18/18)**. Negative:
+`fragment.cloneNode(false).childNodes.length===1` -> `NEG false`.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — comment serialization safety
+
+HTML comment serialization now escapes premature-close sequences in comment
+data (`-->` -> `--&gt;`, `--!>` -> `--!&gt;`) so serialized comments don't
+terminate early/leak text on reparse.
+
+Gate `tests/nb_comment_serialize_test.sh` **PASS (9/9)**. Negative: comment
+`a--b-->c` reparses as 1 child with empty element textContent.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — Node.isSameNode
+
+Added `Node.isSameNode(other)` (Node prototype) returning identity for the same
+underlying node and `false` for null/undefined/non-node/missing args. Exposed
+`isSameNode`/`isEqualNode` on DocumentFragment wrappers.
+
+Gate `tests/nb_issamenode_test.sh` **PASS (15/15)**. Negative:
+`element.isSameNode(element.cloneNode(true))` -> `NEG false`.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — XMLSerializer comment well-formedness
+
+Made comment serialization mode-aware: HTML keeps prior behavior (escape
+premature-close `-->`/`--!>`, preserve safe readable `--`), while XMLSerializer
+breaks `--` sequences and avoids trailing `-` in comment data for well-formed
+XML output.
+
+Gate `tests/nb_xml_comment_serialize_test.sh` **PASS (9/9)**. Existing gates:
+`nb_comment_serialize_test.sh` **9/9**, `nb_serializer_test.sh` **6/6**,
+`nb_html_serialize_test.sh` **36/36 + rows**, `nb_comment_node_test.sh` **20/20**.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — Node.hasChildNodes
+
+Exposed `Node.hasChildNodes()` on Node prototype (implementation already used
+by DocumentFragment wrappers), returning whether `firstChild` exists.
+
+Gate `tests/nb_haschildnodes_test.sh` **PASS (12/12)**.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — Node.isConnected and getRootNode
+
+Added `Node.isConnected` and `Node.getRootNode()` (Node prototype and fragment
+wrappers). Connected when root is a `#document` (live or parsed DOMParser doc);
+`getRootNode()` returns live/parsed document wrapper or top detached root.
+
+Gate `tests/nb_node_root_connected_test.sh` **PASS (16/16)**.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — Node.normalize
+
+Implemented `Node.normalize()` (Node prototype and fragment wrappers):
+recursively merges adjacent Text nodes, removes empty Text nodes, and does not
+merge across comment boundaries.
+
+Gate `tests/nb_normalize_test.sh` **PASS (13/13)**.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive. Mutations are not emitted as observer
+records.
+
+
+### 2026-11-13 — CharacterData ChildNode methods
+
+Added `remove`, `before`, `after`, `replaceWith` to Text/Comment wrappers in
+`push_node` so CharacterData nodes support ChildNode operations (elements
+already had them).
+
+Gate `tests/nb_characterdata_childnode_test.sh` **PASS (13/13)**.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — Node.compareDocumentPosition
+
+Added `Node.DOCUMENT_POSITION_*` constants and `Node.compareDocumentPosition`
+(Node prototype and fragment wrappers). Handles same/ancestor/descendant/
+preceding/following in same tree and disconnected (including cross-document)
+cases with deterministic implementation-specific ordering.
+
+Gate `tests/nb_compare_document_position_test.sh` **PASS (20/20)**.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — CharacterData length and data methods
+
+Added CharacterData `length`, `substringData`, `appendData`, `insertData`,
+`deleteData`, `replaceData` on Text.prototype (shared by Text/Comment wrappers).
+
+Gate `tests/nb_characterdata_test.sh` **PASS (16/16)**.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+Limits: no strict DOM bounds exceptions; `Text.splitText`/`wholeText` still
+missing.
+
+
+### 2026-11-13 — Text.wholeText and Text.splitText
+
+Added `Text.wholeText` and `Text.splitText(offset)` on Text.prototype.
+`wholeText` returns data of contiguous adjacent text nodes. `splitText`
+splits at offset (JS/UTF-16 semantics), mutates current node, inserts/returns
+new text sibling when parented, and throws `IndexSizeError` for out-of-range
+offsets.
+
+Gate `tests/nb_text_whole_split_test.sh` **PASS (23/23)**.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.
+
+
+### 2026-11-13 — NodeList/HTMLCollection iteration compat
+
+Added `forEach` and `@@iterator` to `NodeList.prototype` and
+`HTMLCollection.prototype` (Array.prototype-backed) alongside `item()`.
+
+Gate `tests/nb_collection_iter_test.sh` **PASS (15/15)**.
+
+Full-suite note: monolithic `nb_all_tests.sh` rerun stalled after
+`nb_span_select_test` without final summary (env stall). Post-span_select live
+tests run individually all RC=0/PASS: raf, geometry, gbcr, gutter, flex, grid,
+reach; bar tail run inconclusive.

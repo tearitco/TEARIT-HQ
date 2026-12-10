@@ -53,7 +53,7 @@ RELAY="$HR/#.desktop/entity_menu_history/$PID.txt"
 
 dump() {   # dump - fresh frame for THIS pid, never a stale one
     rm -f "$RECEIPT"
-    printf '112\n' >> "$RELAY"
+    printf '206\n' >> "$RELAY"
     for _ in $(seq 1 20); do [ -f "$RECEIPT" ] && break; sleep 0.5; done
     [ -f "$RECEIPT" ] || return 1
     sleep 1
@@ -135,7 +135,7 @@ sleep 6
 if ! kill -0 $FPID 2>/dev/null; then
     fail "opt-in fixture renderer died"; head -3 "$D/render.log"
 else
-    printf '112\n' >> "$HR/#.desktop/entity_menu_history/$FPID.txt"; sleep 4
+    printf '206\n' >> "$HR/#.desktop/entity_menu_history/$FPID.txt"; sleep 4
     cp /tmp/entity-menu-frame.png "$D/f.png" 2>/dev/null
     cp /tmp/entity-menu-frame.png.frame.txt "$D/f.txt" 2>/dev/null
     o=$(awk -F'|' '$2=="opted" {print $7+0; exit}' "$D/f.txt")

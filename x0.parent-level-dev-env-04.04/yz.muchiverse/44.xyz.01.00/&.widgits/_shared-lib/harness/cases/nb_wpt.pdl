@@ -1,0 +1,206 @@
+# nb_wpt (2026-12-09): WPT yardstick first slice - vendored testharness tests
+# (fixtures/wpt/, upstream paths mirrored, /resources/ rewritten relative)
+# run through the chrome worker; the probe reads section#summary innerText
+# ("Found N tests X Pass"). Opt-in: NEEDENV NB_WPT_OK (chrome worker).
+# Baselines measured 2026-12-09 in Chrome: dom ChildNode-before 45/45,
+# flexbox align-content-horiz-001a 72/72. A FAIL here is a measurement
+# (engine or vendored-file drift), never tune expectations to hide it.
+RESULTS | ../results/nb_wpt.txt
+ENV     | LC_ALL | C
+NEEDENV | NB_WPT_OK
+CASE    | dom-childnode-before
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/dom/nodes/ChildNode-before.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | dom-test-ran
+RUN | grep | -qF | Found 45 tests 45 Pass | console.txt
+EXPECT_EXIT | 0 | dom-45-of-45-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | dom-harness-ok
+CLEAN   |
+CASE    | flex-align-content-horiz
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/css-flexbox/align-content-horiz-001a.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | flex-test-ran
+RUN | grep | -qF | Found 72 tests 72 Pass | console.txt
+EXPECT_EXIT | 0 | flex-72-of-72-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | flex-harness-ok
+CLEAN   |
+CASE    | dom-childnode-after
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/dom/nodes/ChildNode-after.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | dom-childnode-after-ran
+RUN | grep | -qF | Found 45 tests 45 Pass | console.txt
+EXPECT_EXIT | 0 | dom-childnode-after-45-of-45-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | dom-childnode-after-harness-ok
+CLEAN   |
+CASE    | mq-match-media-parsing
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/mediaqueries/match-media-parsing.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | mq-match-media-parsing-ran
+RUN | grep | -qF | Found 34 tests 34 Pass | console.txt
+EXPECT_EXIT | 0 | mq-match-media-parsing-34-of-34-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | mq-match-media-parsing-harness-ok
+CLEAN   |
+CASE    | grid-computed-column
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/css-grid/computed-grid-column.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | grid-computed-column-ran
+RUN | grep | -qF | Found 1 tests 1 Pass | console.txt
+EXPECT_EXIT | 0 | grid-computed-column-1-of-1-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | grid-computed-column-harness-ok
+CLEAN   |
+CASE    | grid-area-computed
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/css-grid/parsing/grid-area-computed.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | grid-area-computed-ran
+RUN | grep | -qF | Found 35 tests 35 Pass | console.txt
+EXPECT_EXIT | 0 | grid-area-computed-35-of-35-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | grid-area-computed-harness-ok
+CLEAN   |
+CASE    | grid-auto-flow-computed
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/css-grid/parsing/grid-auto-flow-computed.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | grid-auto-flow-computed-ran
+RUN | grep | -qF | Found 7 tests 7 Pass | console.txt
+EXPECT_EXIT | 0 | grid-auto-flow-computed-7-of-7-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | grid-auto-flow-computed-harness-ok
+CLEAN   |
+CASE    | fetch-headers-basic
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/fetch/api/headers/headers-basic.any.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | fetch-headers-basic-ran
+RUN | grep | -qF | Found 23 tests 23 Pass | console.txt
+EXPECT_EXIT | 0 | fetch-headers-basic-23-of-23-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | fetch-headers-basic-harness-ok
+CLEAN   |
+CASE    | fetch-headers-normalize
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/fetch/api/headers/headers-normalize.any.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | fetch-headers-normalize-ran
+RUN | grep | -qF | Found 3 tests 3 Pass | console.txt
+EXPECT_EXIT | 0 | fetch-headers-normalize-3-of-3-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | fetch-headers-normalize-harness-ok
+CLEAN   |
+CASE    | fetch-headers-combine
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/fetch/api/headers/headers-combine.any.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | fetch-headers-combine-ran
+RUN | grep | -qF | Found 6 tests 6 Pass | console.txt
+EXPECT_EXIT | 0 | fetch-headers-combine-6-of-6-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | fetch-headers-combine-harness-ok
+CLEAN   |
+CASE    | cssom-css-supports
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/cssom/CSS-supports.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | cssom-css-supports-ran
+RUN | grep | -qF | Found 11 tests 11 Pass | console.txt
+EXPECT_EXIT | 0 | cssom-css-supports-11-of-11-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | cssom-css-supports-harness-ok
+CLEAN   |
+CASE    | selectors-has-where-computed
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/selectors/has-where-computed.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | selectors-has-where-computed-ran
+RUN | grep | -qF | Found 1 tests 1 Pass | console.txt
+EXPECT_EXIT | 0 | selectors-has-where-computed-1-of-1-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | selectors-has-where-computed-harness-ok
+CLEAN   |
+CASE    | dom-htmlcollection-own-props
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/dom/collections/HTMLCollection-own-props.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | dom-htmlcollection-own-props-ran
+RUN | grep | -qF | Found 8 tests 8 Pass | console.txt
+EXPECT_EXIT | 0 | dom-htmlcollection-own-props-8-of-8-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | dom-htmlcollection-own-props-harness-ok
+CLEAN   |
+CASE    | dom-htmlcollection-iterator
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.querySelector("section#summary") ? document.querySelector("section#summary").innerText.replace(/\\s+/g," ").slice(0,300) : "NO_SUMMARY"\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/dom/collections/HTMLCollection-iterator.html | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | dom-htmlcollection-iterator-ran
+RUN | grep | -qF | Found 6 tests 6 Pass | console.txt
+EXPECT_EXIT | 0 | dom-htmlcollection-iterator-6-of-6-pass
+RUN | grep | -qF | Harness status: OK | console.txt
+EXPECT_EXIT | 0 | dom-htmlcollection-iterator-harness-ok
+CLEAN   |

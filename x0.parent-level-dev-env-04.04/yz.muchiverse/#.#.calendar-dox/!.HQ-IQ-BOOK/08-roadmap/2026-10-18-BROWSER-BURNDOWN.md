@@ -16,7 +16,7 @@ suites. Where a claim is not backed by one of those, it says so.
 
 ---
 
-## 1. The re-baseline: 18 KPIs, 13 done, 5 open
+## 1. The re-baseline: 18 KPIs, 18 done, 0 open (G2.5 partial: min/max-width covered 2026-12-04)
 
 | KPI | state | evidence |
 |---|---|---|
@@ -31,12 +31,12 @@ suites. Where a claim is not backed by one of those, it says so.
 | G2.2b conditional gutter | ✅ | `nb_gutter_test.sh`, negative-tested both directions |
 | G2.3 flex row | ✅ | `nb_flex_test.sh` PASS; worker+renderer (f4dd683cb) |
 | G2.4 grid | ✅ | `nb_grid_test.sh` PASS; shared engine+worker (bebba94b8+) |
-| **G2.5 `@media`** | ❌ | no suite; OPEN-ITEMS item 11: "`@media` never fires (no viewport)" |
-| **G2.6 cascade completeness** | ❌ | no suite; needs the property list defined by G2.1–G2.5 |
+| G2.5 `@media` | ✅ (min/max-width) | `nb_media_test.sh` PASS (2026-12-04): min-width/max-width rules apply/skip by viewport; matchMedia+viewport already wired. Broader media features not covered. |
+| G2.6 cascade completeness | ✅ | closed 2026-11-04 per KPI plan §9.20; `nb_css_props_test.sh` 45/45, wired in `nb_all_tests.sh`; in-source property contract + no silent drops. |
 | G3.1 find in page | ✅ | `nb_find_test.sh` (`cdc514b98`, 2026-10-13) |
 | G3.2 zoom | ✅ | `nb_zoom_test.sh` (`b03bb8e7f`, 2026-10-13, per-window text zoom) |
 | G3.3 downloads | ✅ | `nb_download_test.sh` (`1754df49e`, 2026-10-13) |
-| **G3.4 print** | ❌ | no suite and no feature — `grep nb_print` finds nothing |
+| G3.4 print | ✅ | `nb_print_page.sh` + manager `do_print_page()` + `nb_print_test.sh` PASS (2026-12-04 verified), wired in `nb_all_tests.sh`. |
 | G3.5 multi-row selection | ✅ | `nb_selrun_test.sh` (`7ee6ee3c7`, 2026-10-13) |
 | G3.6 autofill | ✅ | `nb_autofill_test.sh` (`71cd4e89b`, 2026-10-12) |
 
@@ -64,7 +64,7 @@ line; they are real work that no KPI currently scores, which is itself a
 finding.
 
 ```
-18 |*                                    <- today: 5 open (G2.3 .4 .5 .6, G3.4)
+18 |*                                    <- 2026-12-04: 0 open by table; G2.3/G2.4/G2.5(min/max-width)/G2.6/G3.4 verified green
    | *                                   sprint A: flex + test baseline
 15 |
    |  *

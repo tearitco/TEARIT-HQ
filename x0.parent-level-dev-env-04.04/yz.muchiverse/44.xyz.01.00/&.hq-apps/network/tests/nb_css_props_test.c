@@ -58,9 +58,9 @@ static const char SHEET[] =
     ".w1 { width: 120px; height: 34px; }\n"
     ".w2 { width: 75; height: 22; }\n"
     ".w3 { width: 50%; height: 40%; }\n"          /* %: ignored, never applied */
-    ".pad { padding: 10px; }\n"                   /* first component only */
+    ".pad { padding: 10px; }\n"                   /* shorthand expands to all sides */
     ".pad2 { padding-top: 12px; padding-bottom: 7px; }\n"
-    ".mar { margin: 9px; }\n"                     /* first component only */
+    ".mar { margin: 9px; }\n"                     /* shorthand expands to all sides */
     ".mar2 { margin-top: 13px; margin-bottom: 5px; }\n"
     ".pos-fixed { position: fixed; top: -8px; left: 90px; z-index: 30; }\n"
     ".pos-abs { position: absolute; top: 40px; left: 12px; }\n"
@@ -126,14 +126,16 @@ int main(void) {
 
     /* ---- box model: first-component-only shorthand, vertical only ---- */
     { NbCssStyle st; res(S, "div", NULL, "pad", NULL, &st);
-      C(st.has_pad_top && st.pad_top == 10 && !st.has_pad_bottom,
-        "padding shorthand sets top only (documented first-component rule)"); }
+      C(st.has_pad_top && st.pad_top == 10 && st.has_pad_bottom && st.pad_bottom == 10 &&
+        st.has_pad_left && st.pad_left == 10 && st.has_pad_right && st.pad_right == 10,
+        "padding shorthand expands one value to all sides"); }
     { NbCssStyle st; res(S, "div", NULL, "pad2", NULL, &st);
       C(st.has_pad_top && st.pad_top == 12 && st.has_pad_bottom && st.pad_bottom == 7,
         "padding-top/padding-bottom longhands"); }
     { NbCssStyle st; res(S, "div", NULL, "mar", NULL, &st);
-      C(st.has_mar_top && st.mar_top == 9 && !st.has_mar_bottom,
-        "margin shorthand sets top only (documented first-component rule)"); }
+      C(st.has_mar_top && st.mar_top == 9 && st.has_mar_bottom && st.mar_bottom == 9 &&
+        st.has_mar_left && st.mar_left == 9 && st.has_mar_right && st.mar_right == 9,
+        "margin shorthand expands one value to all sides"); }
     { NbCssStyle st; res(S, "div", NULL, "mar2", NULL, &st);
       C(st.has_mar_top && st.mar_top == 13 && st.has_mar_bottom && st.mar_bottom == 5,
         "margin-top/margin-bottom longhands"); }

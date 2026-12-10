@@ -58,7 +58,7 @@ dump_frame() {
     FRAME_FILE="$HR/#.desktop/ascii_frames/$PID.frame.txt"
     local marker now
     marker="$(date +%s)"
-    printf '112\n' >> "$HR/#.desktop/entity_menu_history/$PID.txt"
+    printf '206\n' >> "$HR/#.desktop/entity_menu_history/$PID.txt"
     for _ in $(seq 1 30); do
         if [ -f "$FRAME_FILE" ]; then
             now="$(stat -c %Y "$FRAME_FILE" 2>/dev/null || echo 0)"
@@ -121,7 +121,7 @@ else
     # if the pane is genuinely blank - it just stops failing for being slow.
     ROWS=0
     for _try in 1 2 3 4 5 6 7 8 9 10; do
-        printf '112\n' >> "$HR/#.desktop/entity_menu_history/$PID.txt"
+        printf '206\n' >> "$HR/#.desktop/entity_menu_history/$PID.txt"
         sleep 2
         # `grep -c ... || echo 0` is a trap: grep -c PRINTS its 0 and exits 1,
         # so the fallback appends a SECOND 0 and ROWS becomes "0\n0". The

@@ -6361,6 +6361,15 @@ static int scroll_row_span(const Elem *c, int w) {
         if (fh < ROW_H) fh = ROW_H;
         return (fh + ROW_H - 1) / ROW_H;
     }
+    /* sprite-hero (generic opt-in, class name only): a full-width sprite row
+     * (page screenshot / hero image) sized 16:9 of its column, clamped
+     * 96..360px tall. Paint caps the blit at 256px (draw_core) and centres
+     * it - the sprite itself is square-sampled, so it centres with side
+     * margins rather than stretching. */
+    if (c && c->sprite[0] && elem_has_class((Elem *)c, "sprite-hero")) {
+        int hh = (w * 9) / 16; if (hh < 96) hh = 96; if (hh > 360) hh = 360;
+        return (hh + ROW_H - 1) / ROW_H;
+    }
     if (c && c->sprite[0]) return (64 + ROW_H + 8 + ROW_H - 1) / ROW_H; /* 64px blit + one ROW_H for the nav chip */
     /* REAL FIX 2026-09-03 (direct live report: co-lab-hai's own long
      * agent messages clipped with "..." instead of wrapping, unlike
@@ -6410,6 +6419,8 @@ static int scroll_row_span(const Elem *c, int w) {
             avail_w -= ext.xOff;
         }
         int lines = wrap_line_count(font, c->label, avail_w);
+        if (getenv("KH_WRAP_DEBUG"))
+            fprintf(stderr, "[wrapdbg] id=%s w=%d avail=%d lines=%d labellen=%zu asc=%d desc=%d\n", c->id, w, avail_w, lines, strlen(c->label), font ? font->ascent : -1, font ? font->descent : -1);
         int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
         line_h += 4;
         int span = (lines * line_h + ROW_H - 1) / ROW_H;
@@ -9768,16 +9779,26 @@ static void publish_pane_geometry(void) {
     }
     if (!best || best->w <= 0) return;
 
-    static int last_x = -1, last_y = -1, last_w = -1;
-    if (best->x == last_x && best->y == last_y && best->w == last_w) return;
-    last_x = best->x; last_y = best->y; last_w = best->w;
+    int gutter = 0;
+    for (int si = 0; si < g_n_generic_sbars; si++) {
+        GenericScrollBar *sb = &g_generic_sbars[si];
+        if (sb->vx == best->x && sb->vy == best->y && sb->vw == best->w && sb->vh == best->h) {
+            if (sb->max_scroll > 0 && best->w > GENERIC_SCROLLBAR_W + 8) gutter = GENERIC_SCROLLBAR_W;
+            break;
+        }
+    }
+
+    static int last_x = -1, last_y = -1, last_w = -1, last_h = -1, last_gutter = -1, last_row_h = -1;
+    int row_h = ROW_H;
+    if (best->x == last_x && best->y == last_y && best->w == last_w && best->h == last_h && gutter == last_gutter && row_h == last_row_h) return;
+    last_x = best->x; last_y = best->y; last_w = best->w; last_h = best->h; last_gutter = gutter; last_row_h = row_h;
 
     char path[PATH_BUF];
     snprintf(path, sizeof(path), "%s/#.desktop/khtpm_pane_geom.state.txt", g_house_root);
     FILE *f = fopen(path, "wb");
     if (!f) return;
-    fprintf(f, "content_x=%d\ncontent_y=%d\ncontent_w=%d\ncontent_h=%d\n",
-            best->x, best->y, best->w, best->h);
+    fprintf(f, "content_x=%d\ncontent_y=%d\ncontent_w=%d\ncontent_h=%d\ncontent_gutter=%d\ncontent_row_h=%d\n",
+            best->x, best->y, best->w, best->h, gutter, row_h);
     fclose(f);
 }
 
@@ -10426,6 +10447,15 @@ static void assign_nav_and_layout(void) {
              * instead of this flat-list fallback path. */
             int is_multirow_field = (strcmp(item->tag, "cli_io") == 0 || strcmp(item->tag, "text_area") == 0);
             int item_h = is_multirow_field ? (item->rows > 0 ? item->rows : 1) * ROW_H : ROW_H;
+            /* Flat-page wrapped rows (long <text>/seg rows) must allocate their
+             * wrapped height here too, exactly like the fixed-rows path above
+             * (which calls scroll_row_span): allocating ROW_H while paint wraps
+             * to 2 lines makes the box under-report its height and the next row
+             * overlaps the overflow (measured 2026-12-09 in nb_span_select). */
+            if (!is_multirow_field) {
+                int sp = scroll_row_span(item, g_win_w);
+                if (sp > 1) item_h = sp * ROW_H;
+            }
             item->x = 0; item->y = y; item->w = g_win_w; item->h = item_h;
             /* INLINE SPANS step 4: same rule as the scroll region's own
              * layout - a <text> carrying link segments is clickable. */

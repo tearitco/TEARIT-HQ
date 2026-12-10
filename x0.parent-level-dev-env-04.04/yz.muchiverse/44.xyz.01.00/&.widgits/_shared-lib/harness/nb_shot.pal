@@ -1,0 +1,4 @@
+# nb_shot.pal - pal harness for cases/nb_shot.pdl (chrome worker SHOT frame via nb_probe --shot, local file page, no network). Opt-in: NB_CHROME_OK=1. Read results/nb_shot.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/nb_shot.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/nb_shot.pdl
+halt

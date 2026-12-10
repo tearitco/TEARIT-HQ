@@ -146,7 +146,7 @@ PY
 sleep 1
 HIST="$HR/#.desktop/entity_menu_history/$RPID.txt"
 rm -f /tmp/entity-menu-frame.png
-printf '112\n' >> "$HIST"
+printf '206\n' >> "$HIST"
 for _ in $(seq 1 20); do
     [ -f /tmp/entity-menu-frame.png ] && break
     sleep 0.5
@@ -205,17 +205,20 @@ if python3 "$HERE/themecheck.py" "$WORK/mut.xhtpm" "$WORK/mut.css" >/dev/null 2>
 else
     note "D1: bogus class fails the cross-check, as required"
 fi
-# D2 (pixels): the fixture css minus the .nb-text rule must render
-# black text that the scanner flags on the th-text row. A passing
-# scanner nobody can fail is decoration.
+# D2 (pixels): force .nb-text to explicit dark-neutral ink; the scanner
+# must flag it. A passing scanner nobody can fail is decoration.
+# (Original test removed the rule expecting black fallback; current theme
+# defaults can be light, so we force dark explicitly.)
 python3 - "$WORK/theme.css" "$WORK/norule.css" <<'PY'
 import re, sys
 src, dst = sys.argv[1], sys.argv[2]
 css = open(src).read()
-css2, n = re.subn(r'\.nb-text\s*\{[^}]*\}\n?', '', css, count=1)
-assert n == 1, 'nb-text rule not found'
+css2, n = re.subn(r'(\.nb-text\s*\{[^}]*?)color\s*:[^;}\n]+', r'\1color: #000000', css, count=1)
+if n == 0:
+    css2, n = re.subn(r'\.nb-text\s*\{', '.nb-text { color: #000000;', css, count=1)
+assert n >= 1, 'nb-text rule not found'
 open(dst, 'w').write(css2)
-print('nb-text rule removed for D2')
+print('nb-text rule forced dark for D2')
 PY
 cp "$WORK/theme.xhtpm" "$WORK/norule.xhtpm"
 setsid "$RENDER" "$HR" "$WORK/norule.xhtpm" "$WORK" >"$WORK/render_d2.log" 2>&1 &
@@ -241,7 +244,7 @@ x11.XFlush(d)
 PY
 sleep 1
 rm -f /tmp/entity-menu-frame.png
-printf '112\n' >> "$HR/#.desktop/entity_menu_history/$RPID.txt"
+printf '206\n' >> "$HR/#.desktop/entity_menu_history/$RPID.txt"
 for _ in $(seq 1 20); do
     [ -f /tmp/entity-menu-frame.png ] && break
     sleep 0.5
@@ -251,10 +254,10 @@ cp /tmp/entity-menu-frame.png.frame.txt "$WORK/norule.frame.txt"
 mv "$WORK/theme.css.kept" "$WORK/theme.css"
 python3 "$HERE/themescan.py" "$WORK/norule.png" "$WORK/norule.frame.txt" > "$WORK/norule.scan"
 if grep -q '^DARK th-text ' "$WORK/norule.scan"; then
-    note "D2: rule-less nb-text renders black and is flagged, as required"
+    note "D2: forced-dark nb-text is flagged, as required"
     grep '^DARK th-text ' "$WORK/norule.scan" | head -3
 else
-    echo "FAIL: D2: no dark ink flagged on th-text without its rule"
+    echo "FAIL: D2: no dark ink flagged on th-text with forced-dark rule"
     grep -c '^DARK' "$WORK/norule.scan" | xargs echo "total DARK lines:"
     exit 1
 fi

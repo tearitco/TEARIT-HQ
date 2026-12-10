@@ -49,7 +49,13 @@ echo "-- nb_request_op -> ops/+x/nb_request_op.+x"
 $CC -std=c11 -Wall -O2 -o "$SDIR/ops/+x/nb_request_op.+x" "$SDIR/ops/nb_request_op.c" && echo "OK nb_request_op" || exit 1
 
 echo "-- nb_js_eval -> ops/+x/nb_js_eval.+x"
-$CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -DCONFIG_VERSION=\"2026-06-04\" -DNDEBUG -fwrapv -pthread -I"$JSDIR" -I"$SDIR/../../../third_party/wasm3/source" -o "$SDIR/ops/+x/nb_js_eval.+x" "$SDIR/ops/nb_js_eval.c" "$JSDIR/quickjs.c" "$JSDIR/cutils.c" "$JSDIR/libregexp.c" "$JSDIR/libunicode.c" "$JSDIR/dtoa.c" "$SDIR/../../../third_party/wasm3/source/libwasm3.a" -lm -lcrypto && echo "OK nb_js_eval" || exit 1
+ICU_CFLAGS=""
+ICU_LIBS=""
+if pkg-config --exists icu-i18n 2>/dev/null; then
+  ICU_CFLAGS="$(pkg-config --cflags icu-i18n)"
+  ICU_LIBS="$(pkg-config --libs icu-i18n)"
+fi
+$CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -DCONFIG_VERSION=\"2026-06-04\" -DNDEBUG -fwrapv -pthread -I"$JSDIR" -I"$SDIR/../../../third_party/wasm3/source" $ICU_CFLAGS -o "$SDIR/ops/+x/nb_js_eval.+x" "$SDIR/ops/nb_js_eval.c" "$JSDIR/quickjs.c" "$JSDIR/cutils.c" "$JSDIR/libregexp.c" "$JSDIR/libunicode.c" "$JSDIR/dtoa.c" "$SDIR/../../../third_party/wasm3/source/libwasm3.a" -lm -lcrypto $ICU_LIBS && echo "OK nb_js_eval" || exit 1
 
 # 2026-09-04 (NB-JS worker plan step 2): resident worker owned by the
 # manager, line-RPC over a socketpair dup2'd to stdin/stdout. Shares the
@@ -68,9 +74,25 @@ if pkg-config --exists egl glesv2 2>/dev/null; then
 else
   echo "note: no egl/glesv2 dev - worker builds without WebGL"
 fi
+ICU_CFLAGS=""
+ICU_LIBS=""
+if pkg-config --exists icu-i18n 2>/dev/null; then
+  ICU_CFLAGS="$(pkg-config --cflags icu-i18n)"
+  ICU_LIBS="$(pkg-config --libs icu-i18n)"
+fi
 # -rdynamic: NB_CRASH_BT backtraces resolve function names instead of bare
 # addresses (backtrace_symbols_fd uses the dynamic symbol table).
-$CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -DCONFIG_VERSION=\"2026-06-04\" -DNDEBUG -fwrapv -pthread -rdynamic -I"$JSDIR" -I"$SDIR/../../../third_party/wasm3/source" $GL_CFLAGS -o "$SDIR/ops/+x/nb_js_worker.+x" "$SDIR/ops/nb_js_worker.c" "$SDIR/nb_dom.c" "$SDIR/nb_css.c" "$JSDIR/quickjs.c" "$JSDIR/cutils.c" "$JSDIR/libregexp.c" "$JSDIR/libunicode.c" "$JSDIR/dtoa.c" "$SDIR/../../../third_party/wasm3/source/libwasm3.a" -lm -lcrypto $GL_LIBS && echo "OK nb_js_worker" || exit 1
+$CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -DCONFIG_VERSION=\"2026-06-04\" -DNDEBUG -fwrapv -pthread -rdynamic -I"$JSDIR" -I"$SDIR/../../../third_party/wasm3/source" $GL_CFLAGS $ICU_CFLAGS -o "$SDIR/ops/+x/nb_js_worker.+x" "$SDIR/ops/nb_js_worker.c" "$SDIR/nb_dom.c" "$SDIR/nb_css.c" "$JSDIR/quickjs.c" "$JSDIR/cutils.c" "$JSDIR/libregexp.c" "$JSDIR/libunicode.c" "$JSDIR/dtoa.c" "$SDIR/../../../third_party/wasm3/source/libwasm3.a" -lm -lcrypto $GL_LIBS $ICU_LIBS && echo "OK nb_js_worker" || exit 1
+
+# 2026-12-02: V8 (Node) side-by-side worker launcher for CF/engine A/B.
+# Same framed NB protocol as nb_js_worker.+x; script selected by NB_V8_WORKER_SCRIPT.
+echo "-- nb_js_worker_v8 -> ops/+x/nb_js_worker_v8.+x"
+$CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -o "$SDIR/ops/+x/nb_js_worker_v8.+x" "$SDIR/ops/nb_js_worker_v8.c" && echo "OK nb_js_worker_v8" || exit 1
+
+# 2026-12-03: real-browser (Chromium/puppeteer) NB worker launcher for CF A/B.
+# Same framed NB protocol; script selected by NB_CHROME_WORKER_SCRIPT.
+echo "-- nb_js_worker_chrome -> ops/+x/nb_js_worker_chrome.+x"
+$CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -o "$SDIR/ops/+x/nb_js_worker_chrome.+x" "$SDIR/ops/nb_js_worker_chrome.c" && echo "OK nb_js_worker_chrome" || exit 1
 
 # 2026-11-08: C port of tests/nb_probe.py (hermetic page probe over the worker framed RPC; the five nb_*_test.sh use it). Replaces the Python harness.
 echo "-- nb_probe -> ops/+x/nb_probe.+x"

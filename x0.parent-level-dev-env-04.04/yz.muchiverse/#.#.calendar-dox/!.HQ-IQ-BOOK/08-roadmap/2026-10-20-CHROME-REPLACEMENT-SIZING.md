@@ -125,3 +125,25 @@ Re-counted in source today (READ): worker 10,759 lines (9,352 on 10-20), manager
 Proposed order: (1) yardstick (top-50 sweep + WPT import as a harness case, 1-2 weeks); (2) B1-B3 in parallel; (3) C0 spike; (4) decide B4 and C1-C3 with the C0 table; (5) park, sized: real youtube.com in the engine, JIT, sandbox, extensions, DevTools ("open, sized, queued", rule 1 of section 0).
 Owner decisions pending: Path B now (recommended) vs wait for the engine; who staffs the lane; accept the Cloudflare risk and the C0 spike; throwaway Google account for B4; DRM stays parked.
 Not verified today: no video played, youtube.com / a search page / a Cloudflare page not loaded in the engine, browser suites not run. The B1 op was drafted by the free `cline` worker (skill `cline-free-worker`, job log) and reviewed: 4 hand fixes, one of them a wrong-shape fixture that hid empty lengths.
+
+### C0 spike result (2026-12-09, measured): curl vs our NB (QuickJS) vs Chrome/puppeteer
+
+Same 3 CF-fronted sites, three clients. curl: system curl + Chrome UA. NB: scratch manager, default QuickJS worker, `go:` loads, TITLE read from page.state. Chrome client: `nb_probe` against the chrome launcher (live nav, empty pageJs), title read from probe eval.
+
+| Site | curl | NB (QuickJS) | Chrome/puppeteer |
+|---|---|---|---|
+| pexels.com | 403, "Just a moment..." | "Just a moment..." (stuck) | PASS, real title |
+| glassdoor.com | 403, "Security \| Glassdoor" | "Just a moment..." (stuck) | PASS, real title |
+| nowsecure.nl | 200, real title | PASS, real title | PASS, real title |
+
+Reading: the TLS-handshake-fingerprint lead is NOT the primary blocker - system curl and NB are both stopped exactly where Chrome passes, and nowsecure passes everywhere. The differentiator is the JS execution environment (real Chrome passes the managed challenge; QuickJS diverges in the CF VM - see the trace doc's guard classes). Practical consequence: the browser-owned chrome path already in the tree (NB_JS_WORKER / auto) is today's CF route; C1/C2 (handshake/fingerprint parity in QuickJS) would be chasing the wrong layer first. C0 decision input: invest in browser-owned navigation robustness (hero/EVENT/refresh, done 2026-12-05..09) rather than a TLS impersonation client.
+
+### CF fix plan (2026-12-09, after C0)
+
+Decision from C0: do not chase TLS/handshake parity in QuickJS. Invest in browser-owned chrome navigation robustness, in this order:
+
+1. ~~Hero screenshot attach on load + EVENT navigation + periodic refresh (done 2026-12-05..09, sections 9A-9N of the real-browser roadmap).~~
+2. EVENT click robustness for lazy/virtualized DOMs: retry with scroll steps, settle-poll for SPA URL changes, and log the outcome. **Diagnosed 2026-12-09:** a selector click on a YouTube related link "did nothing" because the target was not in the DOM at all (count 0; related shelf populates on scroll and does not contain every video in the first batch). Clicking a present related link navigates (`EVENT.click ok=true`, URL changes). Retry+scroll+log landed with this diagnosis.
+3. ~~Title lag after SPA navigation~~ DONE 2026-12-09: EVENT settle-poll now also waits for the title to change (or 2 polls past the URL change) before emitting RENDER. Framed live proof: related-link click render carries the NEW title immediately (was the old page's title with the new URL).
+4. Yardstick (top-50 sweep + WPT import): still NOT MEASURED, still the biggest evidence gap; do before any C1/C2 reconsideration.
+5. Parked: QuickJS CF parity (C1/C2), real youtube.com in our engine (R3), DRM.

@@ -1,0 +1,257 @@
+# nb_wpt_quickjs (2026-12-09): the vendored WPT testharness tests through
+# the DEFAULT QuickJS path (scratch manager session, like nb_sweep_quickjs)
+# - the comparison half of the WPT yardstick. Summary counts are read from
+# the rendered page.state TEXT rows (testharness summary section), joined
+# in order by check.awk. A FAIL is a measurement (engine gap), never tune
+# counts to hide it. Measured 2026-12-10 (roadmap X5-X16): dom-before
+# 45/45, dom-after 45/45, own-props 8/8, iterator 6/6, CSS.supports
+# 11/11, matchMedia 34/34, grid-area 35/35, grid-auto-flow 7/7,
+# computed-grid-column 1/1, has-where 1/1, headers-basic 23/23,
+# combine 6/6, normalize 3/3, flex align-content 001a/001b/002/vert
+# 72/72 each, wrap-001 13/13, wrap-002 6/6, align-content rounding +
+# stretch-rounding 1/1 each, grid template/auto computed 25/24/25/25,
+# CharacterData-appendData/data/substringData 14/16/28, replaceWith 33,
+# getElementById 18, CharacterData-insert/delete/replaceData 18/18/34,
+# createTextNode/createComment 6/6, grid-template-areas 9,
+# template-{columns,rows}-nogrid 32/24 - all PASS in QuickJS (verdict
+# PASS 115/115 after the X20 batch; was 91/91 at X19, 64/64 at X18).
+RESULTS | ../results/nb_wpt_quickjs.txt
+ENV     | LC_ALL | C
+ENV     | NB_JS_WORKER |
+CASE    | sweep
+SCRATCH |
+COPYDIR | &.hq-apps/network | house/&.hq-apps/network | tmp,downloads,audit,.hq_manager,kh_focus_debug.log,kh_focus_debug.log.old,afot
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | house/&.widgits/_shared-lib/harness/fixtures/wpt
+WRITE   | check.awk | BEGIN{buf=""} {if (substr($0,1,4)=="TEXT") {v=substr($0,6); buf=buf v " "}} END{gsub(/[ 	]+/," ",buf); s="Found " n " tests " n " Pass"; exit !(buf ~ s)}
+SPAWN   | mgr | $T/house/&.hq-apps/network/+x/network_browser_manager.+x | $T/house | x | ui
+SLEEP   | 3000
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ChildNode-before.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ChildNode-before.html | 90000 | dom-before-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | dom-before-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=45 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | dom-before-45-of-45-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-horiz-001a.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-horiz-001a.html | 90000 | flex-align-content-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-72-of-72-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-horiz-001b.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-horiz-001b.html | 90000 | flex-align-content-maxwidth-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-maxwidth-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-maxwidth-72-of-72-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-horiz-002.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-horiz-002.html | 90000 | flex-align-content-wrap-reverse-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-wrap-reverse-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-wrap-reverse-72-of-72-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-rounding.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-rounding.html | 90000 | flex-align-content-rounding-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-rounding-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-rounding-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-stretch-rounding.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-stretch-rounding.html | 90000 | flex-align-content-stretch-rounding-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-stretch-rounding-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-stretch-rounding-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-vert-001a.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-vert-001a.html | 90000 | flex-align-content-vert-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-vert-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-vert-72-of-72-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-wrap-001.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-wrap-001.html | 90000 | flex-align-content-wrap1-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-wrap1-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=13 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-wrap1-13-of-13-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-wrap-002.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-wrap-002.html | 90000 | flex-align-content-wrap2-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-wrap2-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-wrap2-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ChildNode-after.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ChildNode-after.html | 90000 | dom-after-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | dom-after-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=45 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | dom-after-45-of-45-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/collections/HTMLCollection-own-props.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/collections/HTMLCollection-own-props.html | 90000 | htmlcollection-own-props-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | htmlcollection-own-props-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=8 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | htmlcollection-own-props-8-of-8-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/collections/HTMLCollection-iterator.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/collections/HTMLCollection-iterator.html | 90000 | htmlcollection-iterator-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | htmlcollection-iterator-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | htmlcollection-iterator-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/cssom/CSS-supports.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/cssom/CSS-supports.html | 90000 | css-supports-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | css-supports-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=11 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | css-supports-11-of-11-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/mediaqueries/match-media-parsing.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/mediaqueries/match-media-parsing.html | 90000 | match-media-parsing-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | match-media-parsing-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=34 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | match-media-parsing-34-of-34-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-area-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-area-computed.html | 90000 | grid-area-computed-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-area-computed-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=35 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-area-computed-35-of-35-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-auto-flow-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-auto-flow-computed.html | 90000 | grid-auto-flow-computed-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-auto-flow-computed-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=7 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-auto-flow-computed-7-of-7-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/computed-grid-column.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/computed-grid-column.html | 90000 | computed-grid-column-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | computed-grid-column-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | computed-grid-column-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/selectors/has-where-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/selectors/has-where-computed.html | 90000 | has-where-computed-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | has-where-computed-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | has-where-computed-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/fetch/api/headers/headers-basic.any.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | fetch/api/headers/headers-basic.any.html | 90000 | headers-basic-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | headers-basic-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=23 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | headers-basic-23-of-23-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/fetch/api/headers/headers-combine.any.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | fetch/api/headers/headers-combine.any.html | 90000 | headers-combine-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | headers-combine-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | headers-combine-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/fetch/api/headers/headers-normalize.any.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | fetch/api/headers/headers-normalize.any.html | 90000 | headers-normalize-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | headers-normalize-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | headers-normalize-3-of-3-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-template-columns-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-template-columns-computed.html | 90000 | grid-template-columns-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-template-columns-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=25 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-template-columns-25-of-25-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-template-rows-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-template-rows-computed.html | 90000 | grid-template-rows-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-template-rows-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=24 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-template-rows-24-of-24-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-auto-rows-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-auto-rows-computed.html | 90000 | grid-auto-rows-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-auto-rows-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=25 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-auto-rows-25-of-25-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-auto-columns-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-auto-columns-computed.html | 90000 | grid-auto-columns-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-auto-columns-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=25 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-auto-columns-25-of-25-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-appendData.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-appendData.html | 90000 | characterdata-appenddata-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-appenddata-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=14 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-appenddata-14-of-14-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-data.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-data.html | 90000 | characterdata-data-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-data-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=16 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-data-16-of-16-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-substringData.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-substringData.html | 90000 | characterdata-substringdata-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-substringdata-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=28 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-substringdata-28-of-28-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ChildNode-replaceWith.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ChildNode-replaceWith.html | 90000 | childnode-replacewith-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | childnode-replacewith-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=33 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | childnode-replacewith-33-of-33-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-getElementById.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-getElementById.html | 90000 | document-getelementbyid-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-getelementbyid-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=18 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-getelementbyid-18-of-18-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-insertData.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-insertData.html | 90000 | characterdata-insertdata-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-insertdata-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=18 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-insertdata-18-of-18-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-deleteData.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-deleteData.html | 90000 | characterdata-deletedata-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-deletedata-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=18 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-deletedata-18-of-18-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-replaceData.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-replaceData.html | 90000 | characterdata-replacedata-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-replacedata-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=34 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-replacedata-34-of-34-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-createTextNode.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-createTextNode.html | 90000 | document-createtextnode-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-createtextnode-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-createtextnode-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-createComment.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-createComment.html | 90000 | document-createcomment-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-createcomment-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-createcomment-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-template-areas-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-template-areas-computed.html | 90000 | grid-template-areas-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-template-areas-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=9 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-template-areas-9-of-9-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-template-columns-computed-nogrid.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-template-columns-computed-nogrid.html | 90000 | grid-template-columns-nogrid-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-template-columns-nogrid-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=32 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-template-columns-nogrid-32-of-32-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-template-rows-computed-nogrid.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-template-rows-computed-nogrid.html | 90000 | grid-template-rows-nogrid-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-template-rows-nogrid-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=24 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-template-rows-nogrid-24-of-24-pass
+EXPECT_ALIVE | $mgr | manager-survived
+CLEAN   |

@@ -67,17 +67,29 @@ def main():
     w, h, px = decode(png)
 
     def ink(x, y):
+        # Glyph ink is now anti-aliased greys (no solid #cccccc core after the
+        # 2026 font changes: measured 113..180). Count any near-neutral pixel
+        # brighter than the dark row background; saturated colours (badge
+        # yellow, green fill) are not ink.
         i = (y * w + x) * 3
         r, g, b = px[i], px[i + 1], px[i + 2]
-        return abs(r - 0xcc) <= 14 and abs(g - 0xcc) <= 14 and abs(b - 0xcc) <= 14
+        if max(r, g, b) - min(r, g, b) > 24:
+            return False
+        v = (r + g + b) // 3
+        return 100 < v < 225
 
     for line in open(frame, encoding='utf-8', errors='replace'):
         f = line.rstrip('\n').split('|')
         if len(f) < 12 or f[0] != 'text' or f[2] != 'trow':
             continue
         lab, x, y, ww = f[3], int(f[8]), int(f[9]), int(f[10])
+        hh = int(f[11]) if len(f) > 11 and f[11] else 19
+        if hh <= 0: hh = 19
         col = [0] * w
-        for yy in range(y + 4, min(y + 26, h)):
+        # Band is the row's own box (capped), not a fixed 22px: rows shrank
+        # to 19px, and a fixed band bled into the next row's glyph tops,
+        # inventing phantom column starts (measured 2026-12-09).
+        for yy in range(y + 3, min(y + hh - 1, h)):
             for xx in range(w):
                 if ink(xx, yy):
                     col[xx] += 1
@@ -92,12 +104,14 @@ def main():
         if s is not None:
             runs.append((s, w - 1, sum(col[s:])))
         # A lone speckle pixel (border/antialias breaching the ink
-        # band for one row) is not a column: real glyphs deposit an
-        # order of magnitude more ink across the band.
-        runs = [(a, b) for (a, b, m) in runs if m >= 10]
+        # band for one row) is not a column. Keep the threshold low so
+        # small glyphs ("a", "1") in a computed-width column are not
+        # dropped (dropping them turns the next word into a fake column
+        # start). Real column gaps are >= TABLE_COL_GAP (16px).
+        runs = [(a, b) for (a, b, m) in runs if m >= 2]
         starts = [runs[0][0]] if runs else []
         for i in range(1, len(runs)):
-            if runs[i][0] - runs[i - 1][1] - 1 >= 10:
+            if runs[i][0] - runs[i - 1][1] - 1 >= 16:
                 starts.append(runs[i][0])
         print('%s|%d|%d|%d|%s' % (lab, x, ww, len(starts), ','.join(map(str, starts))))
 
