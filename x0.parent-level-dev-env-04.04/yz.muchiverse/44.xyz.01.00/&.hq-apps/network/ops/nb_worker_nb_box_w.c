@@ -83,10 +83,11 @@ static double nb_box_w(NbNode *n) {
         double avail = nb_box_w(n->parent);
         if (avail > 0) {
             /* Block width fills the parent's content box minus this
-               element's own horizontal margins (2026-12-10: with the UA
-               body margin modeled, <body> itself is viewport-16 and its
-               children are 784 in an 800 pane, as in Chrome; before, the
-               child kept the full 800 and overflowed the right edge). */
+               element's own horizontal margins, including the UA body
+               margin (8px/side, CSS2.1) when undeclared - the model the
+               WPT flex offsets and house IO/RO/scroll suites assert
+               (X14, Chrome-verified). The flat row projection paints
+               full-pane rows; gbcr translates for exactly this term. */
             NbCssStyle ost;
             nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &ost);
             double mine = (ost.has_mar_left ? ost.mar_left : 0) + (ost.has_mar_right ? ost.mar_right : 0);

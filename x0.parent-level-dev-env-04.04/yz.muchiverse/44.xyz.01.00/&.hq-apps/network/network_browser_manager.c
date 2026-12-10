@@ -1729,6 +1729,7 @@ static double read_pane_width(void)  { return read_pane_metric("content_w="); }
  * reserves GENERIC_SCROLLBAR_W for the track+thumb+arrows. See the G2.2 note
  * on nb_js_worker.c's g_col_px(). */
 static double read_pane_height(void) { return read_pane_metric("content_h="); }
+static double read_pane_row_h(void) { return read_pane_metric("content_row_h="); }
    /* rung 7: concatenated page CSS */
 static char g_media_op_path[PATH_BUF];
 static char g_media_root[PATH_BUF];
@@ -3109,6 +3110,7 @@ static int worker_load(const char *js_path, const char *dom_path,
      * method/post_body are optional (GET when empty) for browser-owned POST. */
     double pane_w = read_pane_width();
     double pane_h = read_pane_height();
+    double pane_row_h = read_pane_row_h();
     int pane_g = -1;
     if (g_pane_geom_path[0]) {
         FILE *gf = fopen(g_pane_geom_path, "rb");
@@ -3127,12 +3129,12 @@ static int worker_load(const char *js_path, const char *dom_path,
     size_t pcap = 8192 + strlen(pbody) + strlen(mspec) + 512;
     char *payload = (char *)malloc(pcap);
     if (!payload) { worker_close(); return 0; }
-    int n = snprintf(payload, pcap, "LOAD\n%s\n%s\n%s\n%s\n%s\n%d\n%d\n%d\n%s\n%s\n%s",
+    int n = snprintf(payload, pcap, "LOAD\n%s\n%s\n%s\n%s\n%s\n%d\n%d\n%d\n%s\n%s\n%s\n%d",
                      js_path ? js_path : "", dom_path ? dom_path : "",
                      href ? href : "", title ? title : "",
                      css_path ? css_path : "", (int)(pane_w > 0 ? pane_w : 0),
                      (int)(pane_h > 0 ? pane_h : 0), pane_g,
-                     meth, pbody, mspec);
+                     meth, pbody, mspec, (int)(pane_row_h > 0 ? pane_row_h : 0));
     if (n < 0 || (size_t)n >= pcap) { free(payload); worker_close(); return 0; }
     int sent = worker_send(payload, (size_t)n);
     free(payload);

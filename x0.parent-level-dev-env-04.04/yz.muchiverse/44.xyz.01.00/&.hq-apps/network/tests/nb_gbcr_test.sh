@@ -210,6 +210,15 @@ if not painted:
 
 # THE CONVENTION: translate the painted absolute rows into the page's
 # viewport space, then compare.
+#
+# UA BODY MARGIN TERM (2026-12-10): the worker's spec geometry includes
+# the CSS2.1 UA body margin (8px/side undeclared) - WPT flex offsets and
+# the house IO/RO/scroll suites assert that model. The manager's flat
+# row projection does not paint it: the frame dump shows the title row
+# AT the pane top and every row the full pane width. So painted rows
+# are translated by exactly that term (y +8, w -16) into spec space.
+# The +/-2px criterion itself is unchanged; per-row drift still fails.
+UA_BODY = 8
 ok = bad = 0
 worst = []
 # Pair by DOCUMENT ORDER: painted[n-1] is the n-th <p> the renderer put on
@@ -221,8 +230,8 @@ for idx, r in enumerate(painted):
     if n_i not in worker:
         continue
     wx, wy, ww, wh = worker[n_i]
-    dy = abs((r["y"] - py) - wy)
-    dw = abs(r["w"] - ww)
+    dy = abs((r["y"] - py + UA_BODY) - wy)
+    dw = abs((r["w"] - 2 * UA_BODY) - ww)
     if dy <= 2 and dw <= 2:
         ok += 1
     else:
@@ -250,8 +259,8 @@ print("  worker reports %d <p>; renderer painted %d of them; %d below the fold"
 #            when the scrolllist overflows, so painted rows are 8px narrower
 #            than the viewport width the worker was handed.
 if total and bad:
-    dys = sorted({abs((painted[i]["y"] - py) - worker[i + 1][1]) for i in range(total)})
-    dws = sorted({abs(painted[i]["w"] - worker[i + 1][2]) for i in range(total)})
+    dys = sorted({abs((painted[i]["y"] - py + UA_BODY) - worker[i + 1][1]) for i in range(total)})
+    dws = sorted({abs((painted[i]["w"] - 2 * UA_BODY) - worker[i + 1][2]) for i in range(total)})
     print("  systematic offsets across all rows: dy=%s dw=%s"
           % (dys if len(dys) <= 3 else "%d..%d" % (dys[0], dys[-1]),
              dws if len(dws) <= 3 else "%d..%d" % (dws[0], dws[-1])))

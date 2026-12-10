@@ -4,6 +4,6 @@ static char g_page_title[256];
 
 static double g_content_inset_top(void) {
     double inset = g_gutter_state ? (double)NB_SBAR_ARROW_H : 0.0;
-    if (g_page_title[0]) inset += (double)NB_ROW_PX;
+    if (g_page_title[0]) inset += g_row_px;
     return inset;
 }

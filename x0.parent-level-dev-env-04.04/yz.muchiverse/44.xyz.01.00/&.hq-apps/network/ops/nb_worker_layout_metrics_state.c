@@ -18,6 +18,7 @@
  * So block stacking uses NB_ROW_PX. NB_LINE_PX stays where it belongs:
  * inside the wrap calculation, as the per-line text box. */
 #define NB_ROW_PX     30
+static double g_row_px = NB_ROW_PX; /* renderer-published ROW_H (LOAD field 11); default is the reference pitch */
 #define NB_CHAR_PX     7
 #define NB_CONTENT_PX  640
 

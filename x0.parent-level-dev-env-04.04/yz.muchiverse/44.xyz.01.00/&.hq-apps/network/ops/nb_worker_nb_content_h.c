@@ -36,5 +36,5 @@ static double nb_content_h(NbNode *n) {
     if (lines < 1) lines = 1;
     /* Each wrapped line projects as its OWN row, so height is rows x row
      * height - not lines x line height. */
-    return (double)lines * NB_ROW_PX;
+    return (double)lines * g_row_px;
 }

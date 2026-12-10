@@ -6367,7 +6367,7 @@ static int scroll_row_span(const Elem *c, int w) {
             avail_w -= ext.xOff;
         }
         int lines = wrap_line_count(font, c->label, avail_w);
-        if (getenv("KH_WRAP_DEBUG") && c->segments[0])
+        if (getenv("KH_WRAP_DEBUG"))
             fprintf(stderr, "[wrapdbg] id=%s w=%d avail=%d lines=%d labellen=%zu asc=%d desc=%d\n", c->id, w, avail_w, lines, strlen(c->label), font ? font->ascent : -1, font ? font->descent : -1);
         int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
         line_h += 4;
@@ -9736,16 +9736,17 @@ static void publish_pane_geometry(void) {
         }
     }
 
-    static int last_x = -1, last_y = -1, last_w = -1, last_h = -1, last_gutter = -1;
-    if (best->x == last_x && best->y == last_y && best->w == last_w && best->h == last_h && gutter == last_gutter) return;
-    last_x = best->x; last_y = best->y; last_w = best->w; last_h = best->h; last_gutter = gutter;
+    static int last_x = -1, last_y = -1, last_w = -1, last_h = -1, last_gutter = -1, last_row_h = -1;
+    int row_h = ROW_H;
+    if (best->x == last_x && best->y == last_y && best->w == last_w && best->h == last_h && gutter == last_gutter && row_h == last_row_h) return;
+    last_x = best->x; last_y = best->y; last_w = best->w; last_h = best->h; last_gutter = gutter; last_row_h = row_h;
 
     char path[PATH_BUF];
     snprintf(path, sizeof(path), "%s/#.desktop/khtpm_pane_geom.state.txt", g_house_root);
     FILE *f = fopen(path, "wb");
     if (!f) return;
-    fprintf(f, "content_x=%d\ncontent_y=%d\ncontent_w=%d\ncontent_h=%d\ncontent_gutter=%d\n",
-            best->x, best->y, best->w, best->h, gutter);
+    fprintf(f, "content_x=%d\ncontent_y=%d\ncontent_w=%d\ncontent_h=%d\ncontent_gutter=%d\ncontent_row_h=%d\n",
+            best->x, best->y, best->w, best->h, gutter, row_h);
     fclose(f);
 }
 

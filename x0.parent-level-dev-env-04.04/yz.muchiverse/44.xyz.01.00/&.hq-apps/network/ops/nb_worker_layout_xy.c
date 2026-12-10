@@ -115,10 +115,11 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
         /* Horizontal origin inside the parent: parent padding-left/margin-left
            plus this node's margin-left. For <body> specifically the UA
            stylesheet gives 8px margins (CSS2.1): every WPT layout test's
-           expected offsets start at 8. Modeled here, not in nb_css_resolve,
-           so computed margin stays "" unless declared (pages that check
-           getComputedStyle(body).marginLeft see the UA value via the
-           computed-style layer instead). */
+           expected offsets start at 8, and the house scroll/IO/RO suites
+           are recalibrated to the same Chrome-verified model (X14). The
+           manager's flat row projection does not paint this margin, so
+           gbcr (nb_gbcr_test.sh) translates painted rows into this spec
+           space by exactly this term - see its convention note. */
         { /* parent content-box left edge: padding-left + margin-left only
              (margin-right displaces the NEXT sibling, not children). */
             NbCssStyle pst2;
@@ -131,9 +132,6 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
             nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &nst);
             if (nst.has_mar_left) x += nst.mar_left;
             if (n->tag && !strcasecmp(n->tag, "body") && !nst.has_mar_left) x += 8.0;
-            /* (vertical body margin is added via nb_edge_pad below in the
-               stack walk: body margin-top 8 is part of nb_edge_pad(n,1)
-               only when declared; add the UA 8 here for body itself) */
             if (n->tag && !strcasecmp(n->tag, "body") && !nst.has_mar_top) y += 8.0;
         }
     }
