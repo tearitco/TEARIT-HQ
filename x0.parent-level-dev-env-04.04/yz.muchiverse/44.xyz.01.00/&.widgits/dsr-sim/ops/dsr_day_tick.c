@@ -128,6 +128,73 @@ static int civ_ent(char kind, int civ, int n) {          /* n-th (1-based) entit
     return -1;
 }
 
+/* ---- PLAYER ORDERS (2026-12-10) ----
+ * The phone appends ORDER rows to world_ledger.txt (dsr_order_op): ORDER|<day>|<kind>|<entity>|<value>, where <day> is the tick that applies it.
+ * This tick applies the rows of the day it runs, after the population reset and before production, in file order:
+ *   set_price <store> <cents>  the store's standing posted price: while set, its ask is the posted price (a later set_price replaces it)
+ *   borrow    <store> <cents>  the store takes cents from its civ's bank: bank reserves and loans_out and the store's cash and loan_balance move together
+ *   repay     <store> <cents>  the reverse, bounded by the store's loan and cash
+ *   buy_food  <store> <units>  the civ's population buys FOOD units from the store at its posted price (else its last traded price); food_supply grows
+ * Money only moves between balances, so the conserved total does not change. An order that no longer fits is NOT applied: an ORDERSKIP row
+ * is written beside the day's rows, so nothing is dropped silently. No ORDER rows = the tick is exactly the step-1 economy. */
+static char SKIPS[8192]; static size_t NSKIPS;
+static void skip_order(long day, const char *kind, const char *ent, const char *why) {
+    if (NSKIPS + 256 >= sizeof SKIPS) return;
+    NSKIPS += (size_t)snprintf(SKIPS + NSKIPS, sizeof SKIPS - NSKIPS, "ORDERSKIP|%ld|%s|%s|%s\n", day, kind, ent, why);
+}
+static int find_ent(const char *name) { for (int i = 0; i < NE; i++) if (!strcmp(E[i].name, name)) return i; return -1; }
+static void apply_orders(long day) {
+    char path[P + 64], ln[512], want[32];
+    snprintf(path, sizeof path, "%s/world_ledger.txt", WORLD);
+    FILE *f = fopen(path, "r"); if (!f) return;
+    snprintf(want, sizeof want, "ORDER|%ld|", day);
+    size_t wl = strlen(want);
+    while (fgets(ln, sizeof ln, f)) {
+        if (strncmp(ln, want, wl)) continue;
+        char kind[32] = "", ent[64] = ""; long val = 0;
+        if (sscanf(ln + wl, "%31[^|]|%63[^|]|%ld", kind, ent, &val) != 3) { skip_order(day, "?", "?", "bad-row"); continue; }
+        int si = find_ent(ent);
+        if (si < 0 || E[si].kind != 's') { skip_order(day, kind, ent, "not-a-store"); continue; }
+        Vars *v = &E[si].v; int civ = E[si].civ;
+        if (!strcmp(kind, "set_price")) {
+            if (val < 1 || val > 100000) skip_order(day, kind, ent, "price-out-of-range");
+            else vset(v, "posted", val);
+        } else if (!strcmp(kind, "borrow") || !strcmp(kind, "repay")) {
+            long bn = vget(v, "loan_bank"); if (bn <= 0) bn = 1;
+            int bi = civ_ent('b', civ, (int)bn);
+            if (bi < 0) { skip_order(day, kind, ent, "no-bank"); continue; }
+            Vars *b = &E[bi].v; long cash = vget(v, "cash"), loan = vget(v, "loan_balance");
+            if (val <= 0) skip_order(day, kind, ent, "amount");
+            else if (!strcmp(kind, "borrow")) {
+                if (val > vget(b, "reserves")) skip_order(day, kind, ent, "bank-short");
+                else {
+                    vset(b, "reserves", vget(b, "reserves") - val); vset(b, "loans_out", vget(b, "loans_out") + val);
+                    vset(v, "cash", cash + val); vset(v, "loan_balance", loan + val); vset(v, "loan_bank", bn);
+                }
+            } else {
+                if (val > loan || val > cash) skip_order(day, kind, ent, "over-loan-or-cash");
+                else {
+                    vset(b, "reserves", vget(b, "reserves") + val); vset(b, "loans_out", vget(b, "loans_out") - val);
+                    vset(v, "cash", cash - val); vset(v, "loan_balance", loan - val);
+                }
+            }
+        } else if (!strcmp(kind, "buy_food")) {
+            int pi = civ_ent('p', civ, 1);
+            long px = vget(v, "posted"); if (px <= 0) px = vget(v, "price");
+            long stock = vget(v, "stock"), cost = val * px;
+            if (pi < 0) skip_order(day, kind, ent, "no-population");
+            else if (val <= 0 || val > stock || px <= 0) skip_order(day, kind, ent, "stock-or-price");
+            else if (cost > vget(&E[pi].v, "cash")) skip_order(day, kind, ent, "population-cash");
+            else {
+                vset(v, "stock", stock - val); vset(v, "cash", vget(v, "cash") + cost);
+                vset(&E[pi].v, "cash", vget(&E[pi].v, "cash") - cost);
+                vset(&E[pi].v, "food_supply", vget(&E[pi].v, "food_supply") + val);
+            }
+        } else skip_order(day, kind, ent, "unknown-kind");
+    }
+    fclose(f);
+}
+
 int main(int argc, char **argv) {
     const char *pkg = NULL, *house = NULL, *gameflag = NULL;
     if (argc == 3 && !strcmp(argv[1], "--game")) gameflag = argv[2];
@@ -187,6 +254,7 @@ int main(int argc, char **argv) {
 
     /* 1. production + quotes (populations reset their per-day counters first: production wages land on them) */
     for (int i = 0; i < NE; i++) if (E[i].kind == 'p') { vset(&E[i].v, "food_supply", 0); vset(&E[i].v, "wages_today", 0); }
+    apply_orders(day);   /* player orders for this day (none = no change) */
     for (int i = 0; i < NE; i++) {
         Ent *e = &E[i]; Vars *v = &e->v;
         if (e->kind == 's') {
@@ -213,6 +281,7 @@ int main(int argc, char **argv) {
                 double view = base * (1.0 + view_bias(e->name, GOODNAME[g], T("skill_corp_pct"), seed, day));
                 if (view <= (double)cost) view = cost * 1.01;
                 long ask = llround(view);
+                if (vget(v, "posted") > 0) ask = vget(v, "posted");   /* a player's standing posted price (see apply_orders) */
                 if (na[g] < MAXO) { asks[g][na[g]].ent = i; asks[g][na[g]].price = ask; asks[g][na[g]].units = stock; na[g]++; }
                 vset(v, "offered_today", stock);
             }
@@ -355,6 +424,7 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof path, "%s/world_ledger.txt", WORLD);
     FILE *lf = fopen(path, "a"); if (!lf) { fprintf(stderr, "dsr_day_tick: cannot append ledger\n"); return 1; }
     for (int g = 1; g <= NGOODS; g++) fprintf(lf, "MARKET|%ld|%s|%ld|%ld|%ld\n", day, GOODNAME[g], good_fills[g], good_units[g], good_last[g]);
+    fputs(SKIPS, lf);   /* orders that did not fit this day (see skip_order) */
     fprintf(lf, "DAY|%ld|%ld|%ld|%ld|%ld|%ld|%ld|%ld\n", day, cash_after, sink_after, lo, lw, wages_total, tax_total, interest_total);
     fclose(lf);
     for (int i = 0; i < NE; i++) { snprintf(path, sizeof path, "%s/variables.txt", E[i].dir); if (vsave(&E[i].v, path)) { fprintf(stderr, "dsr_day_tick: cannot write %s\n", path); return 1; } }

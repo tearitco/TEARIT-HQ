@@ -1,0 +1,43 @@
+# dsr_orders (2026-12-10): the DSR player orders. The phone queues ONE ORDER row with ops/dsr_order_op.c; the next dsr_day_tick applies it (apply_orders),
+# before production. The economy's own numbers are checked by dsr_sim_step1 (156 checks, must stay PASS). Scratch root only ($T): a fresh scenario each case.
+# Each check can fail: a refused order must exit 2, an applied price must show in the store's variables, and the money total must not move.
+RESULTS | ../results/dsr_orders.txt
+CASE    | orders-refused-applied-and-conserved
+SCRATCH |
+COPY    | &.widgits/dsr-sim/ops/+x/dsr_scenario_gen.+x | gen
+COPY    | &.widgits/dsr-sim/ops/+x/dsr_day_tick.+x | tick
+COPY    | &.widgits/dsr-sim/ops/+x/dsr_sim_query_op.+x | q
+COPY    | &.widgits/dsr-sim/ops/+x/dsr_order_op.+x | order
+COPY    | &.widgits/dsr-sim/scenario.pdl | scenario.pdl
+RUN | $T/gen | $T/scenario.pdl | $T/g
+EXPECT_EXIT | 0 | gen-ok
+RUN | $T/tick | --game | $T/g
+EXPECT_EXIT | 0 | day1-tick
+RUN | $T/order | $T/g | set_price | dsrtest_store_a1 | 150
+EXPECT_EXIT | 0 | set-price-queued
+EXPECT_OUT | ORDER-OK set_price dsrtest_store_a1 150 for day 2 | set-price-answer-names-the-day
+RUN | $T/order | $T/g | teleport | dsrtest_store_a1 | 1
+EXPECT_EXIT | 2 | unknown-kind-refused
+EXPECT_OUT | ORDER-REFUSED unknown-kind | unknown-kind-reason
+RUN | $T/order | $T/g | set_price | dsrtest_castle_a | 150
+EXPECT_EXIT | 2 | not-a-store-refused
+RUN | $T/order | $T/g | set_price | dsrtest_store_a1 | 0
+EXPECT_EXIT | 2 | price-zero-refused
+RUN | $T/order | $T/g | repay | dsrtest_store_a1 | 999999999
+EXPECT_EXIT | 2 | over-repay-refused
+RUN | $T/order | $T/g | buy_food | dsrtest_store_a1 | 999999
+EXPECT_EXIT | 2 | over-stock-refused
+RUN | $T/tick | --game | $T/g
+EXPECT_EXIT | 0 | day2-tick-applies-the-order
+EXPECT_HAS | $T/g/pals/dsrtest_store_a1/variables.txt | posted=150 | posted-price-applied-to-the-store
+RUN | $T/q | $T/g | total
+EXPECT_OUT | total=14200000 | money-total-unchanged-after-set-price
+RUN | $T/order | $T/g | borrow | dsrtest_store_a1 | 50000
+EXPECT_EXIT | 0 | borrow-queued
+RUN | $T/tick | --game | $T/g
+EXPECT_EXIT | 0 | day3-tick-applies-the-loan
+EXPECT_HAS | $T/g/pals/dsrtest_store_a1/variables.txt | loan_balance=150000 | loan-grew-by-the-borrowed-cents
+RUN | $T/q | $T/g | total
+EXPECT_OUT | total=14200000 | money-total-unchanged-after-borrow
+RUN | $T/q | $T/g | debtbalanced
+EXPECT_OUT | ok | debt-balanced-after-borrow

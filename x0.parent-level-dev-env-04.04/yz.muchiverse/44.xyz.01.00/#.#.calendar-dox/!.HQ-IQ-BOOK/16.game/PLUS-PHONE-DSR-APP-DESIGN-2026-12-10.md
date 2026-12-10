@@ -77,6 +77,8 @@ Two shapes: **A** one op holds the rules and the phone screens; **B** a thin `ds
 Case `dsr_phone`, modelled on `wu_phone`: (a) setup a scratch game from a fixed scenario, advance 30 days through the phone verb, and compare the history bytes with the step-1 run (same seed, same numbers); (b) money conserved on the phone screen (the same invariant the economy checks); (c) every screen's `ui.txt` fields present; (d) a sabotage (a tick that skips payroll) must fail; (e) the phone never writes outside its scratch instance. A photograph of each page on a real phone window, opened and looked at.
 
 ## 8. Build order (DOC; each step ends with a harness result, not "done")
+**STATUS 2026-12-10, LATER (WIRED + ORDERS):** PSR now runs the sim: New game (seed, archived not deleted), Advance = one `dsr_day_tick` per day, Home / Stores / Bank / Market read the sim's files. Player orders are built (decision 3 above, option (b) and the household purchase of (c)): `dsr_order_op` queues one `ORDER` row, and the tick applies it before production (`apply_orders`). Orders: set_price, borrow, repay, buy_food. Checks: harness `dsr_orders` 18 PASS (a one-cent mutant fails), `dsr_sim_step1` 156 PASS unchanged. NOT built: buying shares (d), selling goods as a stock order, Population and Ledger pages, the phone harness `dsr_phone` (step 5). The paragraph below is the earlier placeholder stage, kept as history.
+
 **STATUS 2026-12-10 (PSR, built as a placeholder main interface, NOT the economy):** the package `app-edit/projects/psr/` has `ops/psr_phone_op.c` (module + `ui_page` / `ui_advance` / `ui_stub` verbs), `screens/psr.xhtpm` with tabs Home, Market, Stores, Bank, Menu (the Menu tab opens the Research group; Trade and Other are one tap away on the same page). Seen on a test phone (instance 2, closed again afterwards): the tabs, the Menu groups with "(not built)" rows, and Advance 1 day writing a `DAY|1` row and moving the title to Day 2. Scratch checks (`--once`, a fake instance) passed. NOT built: the economy wiring (step 2), the player decisions, the harness (step 5), Setup, Population, Ledger. The numbers on screen are constants in the op, labelled PLACEHOLDER on screen.
 1. Owner answers section 9.
 2. The ledger authority: declare every DSR file in `state.pdl`, add a `dsr_audit` check (no stray file), and prove replay gives the same numbers.
@@ -97,7 +99,7 @@ Case `dsr_phone`, modelled on `wu_phone`: (a) setup a scratch game from a fixed 
 
 ## 10. Not built (honest list)
 - No WSR or DSR phone app, screen, manifest or op.
-- No player decision in the economy.
+- Player decisions: built for prices, loans and household food purchases (see the status above); buying shares and goods sales as stock orders are not.
 - The toy window does not read the economy; its actions are stubs.
 - The economy is scratch only; no live game data is touched.
 - No harness for the phone.

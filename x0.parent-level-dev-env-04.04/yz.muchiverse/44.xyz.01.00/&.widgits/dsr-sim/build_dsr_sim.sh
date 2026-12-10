@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/ops"
 mkdir -p +x
-for n in dsr_scenario_gen dsr_day_tick dsr_sim_query_op; do
+for n in dsr_scenario_gen dsr_day_tick dsr_sim_query_op dsr_order_op; do
   ${CC:-gcc} -std=gnu11 -Wall -Wextra -Wno-format-truncation -Wno-misleading-indentation -O2 -ffp-contract=off -o +x/$n.+x $n.c -lm
   echo "OK +x/$n.+x"
 done

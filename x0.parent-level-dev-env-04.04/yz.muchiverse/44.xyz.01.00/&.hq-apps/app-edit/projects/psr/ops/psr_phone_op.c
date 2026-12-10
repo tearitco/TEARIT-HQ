@@ -129,21 +129,47 @@ static int run_op(char *const argv[]) {
     return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
 
-/* starts the game (dsr_scenario_gen) if it is not there yet. 0 = a game exists now. */
-static int ensure_game(void) {
-    char f[P], op[P], scen[P];
+/* starts the game (dsr_scenario_gen) if it is not there yet. seed > 0 gives that seed (New game). 0 = a game exists now. */
+static int ensure_game(long seed) {
+    char f[P], op[P], scen[P], sd[32];
     snprintf(f, sizeof f, "%s/dsr_world/variables.txt", GAMED);
     if (!access(f, R_OK)) return 0;
     if (!HOUSED[0]) return 1;
     snprintf(op, sizeof op, "%s/ops/+x/dsr_scenario_gen.+x", SIMD);
     snprintf(scen, sizeof scen, "%s/scenario.pdl", SIMD);
+    snprintf(sd, sizeof sd, "%ld", seed);
     mkdir(GAMED, 0775);
-    char *av[] = { op, scen, GAMED, NULL };
-    return run_op(av) == 0 ? 0 : 1;
+    char *av[] = { op, scen, GAMED, "--seed", sd, NULL };
+    char *av0[] = { op, scen, GAMED, NULL };
+    return run_op(seed > 0 ? av : av0) == 0 ? 0 : 1;
+}
+
+/* ---- player orders: the sim's dsr_order_op queues ONE order for the next day; the next Advance applies it ---- */
+static void order(const char *kind, const char *ent, long value) {
+    char op[P], out[P], line[512] = "", msg[300], vs[32];
+    snprintf(op, sizeof op, "%s/ops/+x/dsr_order_op.+x", SIMD);
+    snprintf(out, sizeof out, "%s/order.out", PSRD);
+    snprintf(vs, sizeof vs, "%ld", value);
+    char *av[] = { op, GAMED, (char *)kind, (char *)ent, vs, NULL };
+    pid_t pid = fork();
+    if (pid < 0) { say("could not queue the order"); return; }
+    if (pid == 0) {
+        int fd = open(out, O_WRONLY | O_CREAT | O_TRUNC, 0664);
+        if (fd >= 0) { dup2(fd, 1); dup2(fd, 2); close(fd); }
+        execv(op, av);
+        _exit(127);
+    }
+    int st = 0;
+    waitpid(pid, &st, 0);
+    FILE *f = fopen(out, "r");
+    if (f) { if (fgets(line, sizeof line, f)) line[strcspn(line, "\r\n")] = 0; fclose(f); }
+    if (!strncmp(line, "ORDER-OK", 8)) snprintf(msg, sizeof msg, "queued %s %s for the next day: Advance to apply", kind, ent + 14);
+    else snprintf(msg, sizeof msg, "not queued (%s)", line[0] ? line + (line[0] == 'O' && !strncmp(line, "ORDER-REFUSED ", 14) ? 14 : 0) : "no answer from the economy");
+    say(msg);
 }
 
 static int valid_page(const char *p) {
-    static const char *ok[] = { "home", "market", "stores", "bank", "menu-research", "menu-trade", "menu-other" };
+    static const char *ok[] = { "home", "market", "stores", "bank", "setup", "menu-research", "menu-trade", "menu-other" };
     for (size_t i = 0; i < sizeof ok / sizeof ok[0]; i++) if (!strcmp(p, ok[i])) return 1;
     return 0;
 }
@@ -228,7 +254,17 @@ static void publish(void) {
         row[strcspn(row, "\r\n")] = 0;
         txt("The shared market, last trading row from the economy's ledger:");
         txt(row[0] ? row : "no trades yet");
-        stub_list((const char *const[]){ "Buy bread", "Sell tools" }, 2, "");
+        txt("Buy 5 food for your people (at the store's posted price, else its last traded price):");
+        {
+            char sn[MAXST][64];
+            int ms = list_pals("dsrtest_store_a", sn, MAXST);
+            for (int i = 0; i < ms; i++) {
+                char ag[96];
+                snprintf(ln, sizeof ln, "Buy 5 food from %s", sn[i] + 14);
+                snprintf(ag, sizeof ag, "%s 5", sn[i]);
+                btn(ln, "ui_buyfood", ag);
+            }
+        }
     } else if (!strcmp(page, "stores")) {
         char names[MAXST][64];
         int ns = list_pals("dsrtest_store_a", names, MAXST);
@@ -239,8 +275,15 @@ static void publish(void) {
             snprintf(ln, sizeof ln, "%s: cash %s, price %ldc, stock %ld, share %s", names[i] + 14, m1, pr, sk, m2);
             txt(ln);
         }
-        btn("Raise price +1c (not built)", "ui_stub", "Raise price");
-        btn("Lower price -1c (not built)", "ui_stub", "Lower price");
+        for (int i = 0; i < ns; i++) {
+            char ag[96], lb[96];
+            snprintf(lb, sizeof lb, "%s price +1c", names[i] + 14);
+            snprintf(ag, sizeof ag, "%s +1", names[i]);
+            btn(lb, "ui_price", ag);
+            snprintf(lb, sizeof lb, "%s price -1c", names[i] + 14);
+            snprintf(ag, sizeof ag, "%s -1", names[i]);
+            btn(lb, "ui_price", ag);
+        }
     } else if (!strcmp(page, "bank")) {
         char names[MAXST][64];
         int nb = list_pals("dsrtest_bank_a", names, MAXST);
@@ -251,8 +294,26 @@ static void publish(void) {
             snprintf(ln, sizeof ln, "%s: reserves %s, loans out %s, rate %ld ppm/day", names[i] + 14, m1, m2, rt);
             txt(ln);
         }
-        btn("Borrow 500 (not built)", "ui_stub", "Borrow 500");
-        btn("Repay 500 (not built)", "ui_stub", "Repay 500");
+        txt("A store borrows from its own civ's bank, $500 at a time, and repays it the same way.");
+        {
+            char sn[MAXST][64];
+            int ms = list_pals("dsrtest_store_a", sn, MAXST);
+            for (int i = 0; i < ms; i++) {
+                char ag[96], lb[96];
+                snprintf(ag, sizeof ag, "%s 500", sn[i]);
+                snprintf(lb, sizeof lb, "Borrow $500 for %s", sn[i] + 14);
+                btn(lb, "ui_borrow", ag);
+                snprintf(lb, sizeof lb, "Repay $500 for %s", sn[i] + 14);
+                btn(lb, "ui_repay", ag);
+            }
+        }
+    } else if (!strcmp(page, "setup")) {
+        snprintf(ln, sizeof ln, "Current game: day %ld, seed %ld.", day, have ? kv(vf, "seed") : 0L);
+        txt(ln);
+        txt("A new game starts a fresh economy. The current game is kept in an archive folder, never deleted.");
+        btn("New game, seed 1789", "ui_newgame", "1789");
+        btn("New game, seed 42", "ui_newgame", "42");
+        btn("Back to Home", "ui_page", "home");
     } else {
         /* a menu page: the chosen group's items are buttons in the SCROLLING body (the page-level bars do not scroll) */
         if (!strcmp(page, "menu-trade")) {
@@ -261,7 +322,8 @@ static void publish(void) {
         } else if (!strcmp(page, "menu-other")) {
             txt("OTHER (8). Items marked not built say so when pressed.");
             btn("End Turn (advance 1 day)", "ui_advance", "1");
-            stub_list((const char *const[]){ "Select Player", "Select Corp.", "Misc. Menu", "Auto", "New Game", "Back", "DB Search" }, 7, "");
+            btn("New Game (setup)", "ui_page", "setup");
+            stub_list((const char *const[]){ "Select Player", "Select Corp.", "Misc. Menu", "Auto", "Back", "DB Search" }, 6, "");
         } else {
             txt("RESEARCH (15). Items marked not built say so when pressed.");
             stub_list((const char *const[]){ "Research Report", "List Portfolio", "Financial Profile", "List Options",
@@ -308,7 +370,7 @@ static int button(const char *v, const char *arg) {
         int n = atoi(arg);
         if (n < 0) n = 0;
         if (n > 30) n = 30;
-        if (ensure_game()) { say("the economy could not start (dsr-sim ops not built?)"); bump(); return 1; }
+        if (ensure_game(0)) { say("the economy could not start (dsr-sim ops not built?)"); bump(); return 1; }
         char op[P], vf[P], msg[200];
         snprintf(op, sizeof op, "%s/ops/+x/dsr_day_tick.+x", SIMD);
         int done = 0;
@@ -323,6 +385,37 @@ static int button(const char *v, const char *arg) {
         else if (n == 0) snprintf(msg, sizeof msg, "the economy started at day %ld", day);
         else snprintf(msg, sizeof msg, "%d day(s) passed, now day %ld (the economy's own tick)", done, day);
         say(msg);
+    } else if (!strcmp(v, "ui_price")) {
+        /* arg = "<store> <+1|-1>": the posted price moves one cent from the price now in force */
+        char ent[96] = "", pth[P];
+        long d = 0;
+        if (sscanf(arg, "%95s %ld", ent, &d) != 2) say("bad price press");
+        else {
+            pal_var(pth, sizeof pth, ent);
+            long cur = kv(pth, "posted"); if (cur <= 0) cur = kv(pth, "price");
+            long nv = cur + d; if (nv < 1) nv = 1;
+            order("set_price", ent, nv);
+        }
+    } else if (!strcmp(v, "ui_buyfood")) {
+        char ent[96] = ""; long u = 0;
+        if (sscanf(arg, "%95s %ld", ent, &u) != 2) say("bad buy press");
+        else order("buy_food", ent, u);
+    } else if (!strcmp(v, "ui_borrow") || !strcmp(v, "ui_repay")) {
+        char ent[96] = ""; long dollars = 0;
+        if (sscanf(arg, "%95s %ld", ent, &dollars) != 2) say("bad loan press");
+        else order(!strcmp(v, "ui_borrow") ? "borrow" : "repay", ent, dollars * 100);   /* the sim's money is whole cents */
+    } else if (!strcmp(v, "ui_newgame")) {
+        /* the current game is MOVED into an archive folder (never deleted), then a new one starts with the seed */
+        long seed = atol(arg), t = (long)time(NULL);
+        char arch[P], msg[200];
+        if (seed <= 0) seed = 1789;
+        snprintf(arch, sizeof arch, "%s/archive-%ld", PSRD, t);
+        if (!access(GAMED, F_OK) && rename(GAMED, arch)) { say("could not archive the current game; nothing changed"); bump(); return 1; }
+        if (ensure_game(seed)) { say("the new game could not start (dsr-sim ops not built?)"); bump(); return 1; }
+        snprintf(msg, sizeof msg, "new game started, seed %ld; the old game is in archive-%ld", seed, t);
+        say(msg);
+        char pf[P]; snprintf(pf, sizeof pf, "%s/page.txt", PSRD);
+        FILE *w = fopen(pf, "w"); if (w) { fputs("home\n", w); fclose(w); }
     } else if (!strcmp(v, "ui_stub")) {
         char msg[160];
         snprintf(msg, sizeof msg, "not built yet: %s", arg);
@@ -339,7 +432,7 @@ static int module_loop(void) {
     pid_t pp = getppid();
     long seen = -1;
     time_t last = 0;
-    ensure_game();
+    ensure_game(0);
     publish();
     for (;;) {
         if (getppid() != pp) return 0;
