@@ -39,6 +39,14 @@ EXPECT_EXIT | 0 | HAND-day-3-applies-the-orders
 EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/psr/game/pals/dsrtest_store_a1/variables.txt | loan_balance=150000 | HAND-loan-is-150000
 RUN | $T/q | $T/h/&.hq-apps/plus-phone/instances/1/psr/game | total
 EXPECT_OUT | total=14200000 | HAND-money-total-is-14200000
+RUN | $T/psrop | ui_buyshares | dsrtest_store_a1 5 | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_EXIT | 0 | HAND-share-buy-exit-0
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/last.txt | queued buy_shares a1 | HAND-share-buy-queued
+RUN | $T/psrop | ui_sellshares | dsrtest_store_a1 99 | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/.hq_manager/last.txt | not queued (not-held) | NEGATIVE-sell-with-nothing-held-refused
+RUN | $T/psrop | ui_advance | 1 | $T/h/&.hq-apps/plus-phone/instances/1
+EXPECT_EXIT | 0 | HAND-advance-applies-share-buy
+EXPECT_HAS | $T/h/&.hq-apps/plus-phone/instances/1/psr/game/pals/dsrtest_store_a1/variables.txt | held_civ=5 | HAND-civ-holds-the-5-shares
 RUN | $T/psrop | ui_newgame | 42 | $T/h/&.hq-apps/plus-phone/instances/1
 EXPECT_EXIT | 0 | HAND-new-game-exits-0
 RUN | /usr/bin/ls | $T/h/&.hq-apps/plus-phone/instances/1/psr

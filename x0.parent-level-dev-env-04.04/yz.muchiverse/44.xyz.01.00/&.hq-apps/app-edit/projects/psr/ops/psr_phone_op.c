@@ -337,6 +337,8 @@ static void publish(void) {
             money(c, m1, sizeof m1); money(sh, m2, sizeof m2);
             snprintf(ln, sizeof ln, "%s: cash %s, price %ldc, stock %ld, share %s", names[i] + 14, m1, pr, sk, m2);
             txt(ln);
+            snprintf(ln, sizeof ln, "   you hold %ld shares of it", kv(pth, "held_civ"));
+            txt(ln);
         }
         for (int i = 0; i < ns; i++) {
             char ag[96], lb[96];
@@ -346,6 +348,11 @@ static void publish(void) {
             snprintf(lb, sizeof lb, "%s price -1c", names[i] + 14);
             snprintf(ag, sizeof ag, "%s -1", names[i]);
             btn(lb, "ui_price", ag);
+            snprintf(lb, sizeof lb, "Buy 5 shares of %s", names[i] + 14);
+            snprintf(ag, sizeof ag, "%s 5", names[i]);
+            btn(lb, "ui_buyshares", ag);
+            snprintf(lb, sizeof lb, "Sell 5 shares of %s", names[i] + 14);
+            btn(lb, "ui_sellshares", ag);
         }
     } else if (!strcmp(page, "bank")) {
         char names[MAXST][64];
@@ -491,6 +498,11 @@ static int button(const char *v, const char *arg) {
             long nv = cur + d; if (nv < 1) nv = 1;
             order("set_price", ent, nv);
         }
+    } else if (!strcmp(v, "ui_buyshares") || !strcmp(v, "ui_sellshares")) {
+        /* arg = "<store> <shares>": the civ's population buys new shares the store issues, or sells held ones back, at share_price */
+        char ent[96] = ""; long n = 0;
+        if (sscanf(arg, "%95s %ld", ent, &n) != 2) say("bad share press");
+        else order(!strcmp(v, "ui_buyshares") ? "buy_shares" : "sell_shares", ent, n);
     } else if (!strcmp(v, "ui_buyfood")) {
         char ent[96] = ""; long u = 0;
         if (sscanf(arg, "%95s %ld", ent, &u) != 2) say("bad buy press");
