@@ -10076,6 +10076,20 @@ static void assign_nav_and_layout(void) {
         static int g_swatch_grid_scroll = 0;
         int total_rows = (n_sw + cols - 1) / cols;
         int visible_rows = 12;
+        /* 2026-12-10 (plus phone, owner: "phone is 2 long instead of doing nav scroll"): a window that declares its OWN pixel
+         * height in its CSS fits the grid to that height and scrolls the rest (generic_sbar below). A window without one keeps
+         * the old 12-row cap, so the palette pickers are unchanged. The room taken by the footer and the bottom bar is
+         * measured the same way the layout below measures it. */
+        {
+            CssStyle khv; memset(&khv, 0, sizeof khv);
+            if (g_window) css_compute_style(&g_sheet, g_window->tag, g_window->id[0] ? g_window->id : NULL, g_window->classes, g_window->n_classes, 0, &khv);
+            if (g_window && khv.has_height && !khv.height_is_pct && khv.height > 0) {
+                int bottom_res = layout_page_footer(page, 0) + 8;
+                if (kh_bar_bottom) bottom_res += ((kh_bar_bottom->style.has_height && !kh_bar_bottom->style.height_is_pct) ? kh_bar_bottom->style.height : 28) + 6;
+                visible_rows = (khv.height - bottom_res - y0) / pitch_y;
+            }
+        }
+        if (visible_rows > 12) visible_rows = 12;
         if (visible_rows > total_rows) visible_rows = total_rows;
         if (visible_rows < 1) visible_rows = 1;
         int max_scroll = total_rows - visible_rows;
