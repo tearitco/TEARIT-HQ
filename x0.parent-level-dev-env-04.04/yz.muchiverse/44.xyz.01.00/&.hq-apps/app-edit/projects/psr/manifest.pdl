@@ -1,0 +1,8 @@
+# manifest.pdl - PSR (Phone Street Raider) as a +phone app. Named by the owner 2026-12-10 (was DSR). PLACEHOLDER first slice (2026-12-10): the icon and a home screen that says the economy is not wired yet. Design: BOOK 16.game/PLUS-PHONE-DSR-APP-DESIGN-2026-12-10.md
+APP | id | psr
+TITLE | PSR
+ICON | icon
+ORDER | 4
+ORIENT | portrait
+PLATFORM | 1
+SCREEN | home | screens/home.xhtpm

@@ -7,7 +7,7 @@ Owner 2026-12-10 (SAID): "i see we haven't started WSR yet for +phone. (in toys 
 Precedent to follow: `PLUS-PHONE-WU-APP-DESIGN-2026-11-29.md` (decision D182: a thin phone op over the existing rules op). Read first: `PLUS-PHONE-LAYOUT-SPEC-2026-11-16.md` and `PLUS-PHONE-PLATFORM-DEV-GUIDE-2026-11-15.md` section 8 (the pitfalls).
 
 ## 1. Names, in one table (READ)
-The owner's "WSR" and "DSR" are two different things in the repo. Please confirm the naming (question 1 in section 9).
+The owner's "WSR" and "DSR" are two different things in the repo. **Owner 2026-12-10 (SAID): the phone app is called PSR (Phone Street Raider).** Its icon is the pound stack (💷); the Dope Wars icon is the yen stack (💴) and stock+x's is the dollar stack (💵), by the owner's request. The placeholder package is `&.hq-apps/app-edit/projects/psr/` (installed as `plus-phone/apps/psr`). The rows below are the repo names; the phone name is PSR.
 
 | Name | What it is | Where (house `44.xyz.01.00/` unless noted) | State today |
 |---|---|---|---|
