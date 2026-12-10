@@ -72,6 +72,14 @@ static int    g_measuring = 0;
 static double g_scroll_x = 0.0;
 static double g_scroll_y = 0.0;
 
+/* Is this flex container column-directed? Explicit flex-direction:column,
+ * or a vertical writing mode (main axis vertical even for row direction).
+ * One predicate so every layout consumer agrees (2026-12-10). */
+static int nb_flex_is_column(NbCssStyle *st) {
+    return st->has_display_flex && st->display_flex == 1 &&
+           ((st->has_flex_direction && !st->flex_row) || st->writing_vertical);
+}
+
 static double nb_content_h(NbNode *n);
 /* 6.2/6.3 (2026-10-19): both are called from functions defined ABOVE their
  * own definitions (nb_box_w -> nb_edge_pad_h, nb_content_h -> nb_outer_h),

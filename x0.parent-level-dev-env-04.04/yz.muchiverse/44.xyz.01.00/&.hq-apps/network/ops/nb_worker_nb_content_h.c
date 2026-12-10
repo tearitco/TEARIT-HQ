@@ -12,7 +12,7 @@ static double nb_content_h_raw(NbNode *n) {
      * everything after it down. This mirrors the renderer's flex path,
      * where the cross-axis size is the largest child, not the total. */
     int flex_row = st.has_display_flex && st.display_flex &&
-                   !(st.has_flex_direction && !st.flex_row);  /* default is ROW */
+                   !nb_flex_is_column(&st);  /* default is ROW */
     if (flex_row) {
         double mx = 0;
         for (NbNode *c = n->first_child; c; c = c->next_sibling) {

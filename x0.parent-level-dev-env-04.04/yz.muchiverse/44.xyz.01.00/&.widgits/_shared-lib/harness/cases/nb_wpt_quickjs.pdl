@@ -7,9 +7,10 @@
 # 45/45, dom-after 45/45, own-props 8/8, iterator 6/6, CSS.supports
 # 11/11, matchMedia 34/34, grid-area 35/35, grid-auto-flow 7/7,
 # computed-grid-column 1/1, has-where 1/1, headers-basic 23/23,
-# combine 6/6, normalize 3/3, flex align-content 001a/001b/002 72/72
-# each, align-content rounding + stretch-rounding 1/1 each - all PASS
-# in QuickJS (verdict PASS 55/55 after the X17 batch; was 43/43).
+# combine 6/6, normalize 3/3, flex align-content 001a/001b/002/vert
+# 72/72 each, wrap-001 13/13, wrap-002 6/6, align-content rounding +
+# stretch-rounding 1/1 each - all PASS in QuickJS (verdict PASS 64/64
+# after the X18 batch; was 55/55 at X17, 43/43 at X15).
 RESULTS | ../results/nb_wpt_quickjs.txt
 ENV     | LC_ALL | C
 ENV     | NB_JS_WORKER |
@@ -56,6 +57,24 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | flex-align-content-stretch-rounding-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-vert-001a.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-vert-001a.html | 90000 | flex-align-content-vert-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-vert-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-vert-72-of-72-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-wrap-001.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-wrap-001.html | 90000 | flex-align-content-wrap1-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-wrap1-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=13 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-wrap1-13-of-13-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-flexbox/align-content-wrap-002.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-flexbox/align-content-wrap-002.html | 90000 | flex-align-content-wrap2-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | flex-align-content-wrap2-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | flex-align-content-wrap2-6-of-6-pass
 WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ChildNode-after.html\n
 WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ChildNode-after.html | 90000 | dom-after-url-row
 WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | dom-after-summary-rendered

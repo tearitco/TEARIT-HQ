@@ -678,9 +678,9 @@ static void parse_font_face_block(const char *block, NbCss *css) {
  *   opacity               - stored as the normalized string
  *   width, height         - px and bare numbers only
  *   padding, padding-top, padding-bottom
- *                         - shorthand parses its FIRST component only
+ *                         - shorthand expands 1-4 values (all/tb-lr/t-lr-b/trbl)
  *   margin, margin-top, margin-bottom
- *                         - shorthand parses its FIRST component only
+ *                         - shorthand expands 1-4 values (all/tb-lr/t-lr-b/trbl)
  *   position              - absolute | fixed (others => 0=static/relative)
  *   top, left             - px, signed
  *   flex-direction        - row | column (CSS default is row)
@@ -745,6 +745,8 @@ enum { PD_DISPLAY = 0, PD_VIS, PD_OP, PD_W, PD_H,
        PD_BG_COLOR,
        PD_MAX_W,
        PD_MIN_H,
+       PD_MARGIN_SH, PD_PADDING_SH,
+       PD_WRITING_MODE,
        PD_COUNT };
 
 static int prop_id(const char *key) {
@@ -755,10 +757,10 @@ static int prop_id(const char *key) {
     if (strcmp(key, "max-width") == 0) return PD_MAX_W;
     if (strcmp(key, "min-height") == 0) return PD_MIN_H;
     if (strcmp(key, "height") == 0) return PD_H;
-    if (strcmp(key, "padding") == 0) return PD_PAD_TOP;
+    if (strcmp(key, "padding") == 0) return PD_PADDING_SH;
     if (strcmp(key, "padding-top") == 0) return PD_PAD_TOP;
     if (strcmp(key, "padding-bottom") == 0) return PD_PAD_BOTTOM;
-    if (strcmp(key, "margin") == 0) return PD_MAR_TOP;
+    if (strcmp(key, "margin") == 0) return PD_MARGIN_SH;
     if (strcmp(key, "margin-top") == 0) return PD_MAR_TOP;
     if (strcmp(key, "margin-bottom") == 0) return PD_MAR_BOTTOM;
     if (strcmp(key, "padding-left") == 0) return PD_PAD_LEFT;
@@ -768,6 +770,7 @@ static int prop_id(const char *key) {
     if (strcmp(key, "flex-wrap") == 0) return PD_FLEX_WRAP;
     if (strcmp(key, "align-content") == 0) return PD_ALIGN_CONTENT;
     if (strcmp(key, "flex-direction") == 0) return PD_FLEX_DIR;
+    if (strcmp(key, "writing-mode") == 0) return PD_WRITING_MODE;
     if (strcmp(key, "flex-grow") == 0) return PD_FLEX_GROW;
     if (strcmp(key, "grid-template-columns") == 0) return PD_GRID_TEMPLATE_COLUMNS;
     if (strcmp(key, "grid-area") == 0) return PD_GRID_AREA;
@@ -1026,6 +1029,64 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
         }
         break;
     }
+    case PD_MARGIN_SH:
+    case PD_PADDING_SH: {
+        /* Shorthand expansion (2026-12-10): 1-4 values replicate
+           [all | tb/lr | t/lr/b | trbl]. Before, only the first
+           component landed (top), so margin:10px left bottom/right
+           at zero (WPT wrap-002 stretched height 90 instead of 80).
+           Cascade: one score slot per shorthand, like the longhands
+           it replaced - a shorthand/longhand mix in one rule resolves
+           by declaration order only if scores tie-break the same way;
+           documented approximation, same as the old first-only rule. */
+        char tmp[128];
+        int i2 = 0;
+        const char *v2 = clean_value(val, vlen, tmp, sizeof(tmp), &i2);
+        double vals[4]; int nv = 0;
+        const char *p = v2;
+        while (*p && nv < 4) {
+            while (*p && is_ws(*p)) p++;
+            if (!*p) break;
+            if (!strncasecmp(p, "auto", 4) && !isalnum((unsigned char)p[4])) { vals[nv++] = 0; p += 4; continue; }
+            char *ep = NULL;
+            double dv = strtod(p, &ep);
+            if (ep == p) break;
+            while (ep && is_ws(*ep)) ep++;
+            if (*ep == 'p' && ep[1] == 'x') ep += 2;
+            /* any other unit (%/em): value ignored as 0, token consumed */
+            vals[nv++] = dv;
+            p = ep;
+        }
+        if (nv > 0 && score >= scores[pid]) {
+            double t, r, b, l;
+            if (nv == 1) { t = r = b = l = vals[0]; }
+            else if (nv == 2) { t = b = vals[0]; r = l = vals[1]; }
+            else if (nv == 3) { t = vals[0]; r = l = vals[1]; b = vals[2]; }
+            else { t = vals[0]; r = vals[1]; b = vals[2]; l = vals[3]; }
+            if (pid == PD_MARGIN_SH) {
+                out->mar_top = t; out->has_mar_top = 1;
+                out->mar_bottom = b; out->has_mar_bottom = 1;
+                out->mar_left = l; out->has_mar_left = 1;
+                out->mar_right = r; out->has_mar_right = 1;
+            } else {
+                out->pad_top = t; out->has_pad_top = 1;
+                out->pad_bottom = b; out->has_pad_bottom = 1;
+                out->pad_left = l; out->has_pad_left = 1;
+                out->pad_right = r; out->has_pad_right = 1;
+            }
+            scores[pid] = score;
+        }
+        break;
+    }
+    case PD_WRITING_MODE:
+        /* Only the vertical/horizontal axis choice is modeled (it flips
+           flex main axis via nb_flex_is_column). vertical-rl's reversed
+           cross direction and rotated glyphs are NOT modeled. */
+        if (score >= scores[pid]) {
+            out->writing_vertical = (!strncasecmp(cv, "vertical", 8)) ? 1 : 0;
+            scores[pid] = score;
+        }
+        break;
     case PD_POSITION:
         if (score >= scores[pid]) {
             if (strcasecmp(cv, "absolute") == 0) {

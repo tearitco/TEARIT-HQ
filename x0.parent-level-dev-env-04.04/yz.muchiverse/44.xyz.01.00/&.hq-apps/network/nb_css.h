@@ -91,6 +91,7 @@ typedef struct NbCssStyle {
      * display keeps the raw keyword for getComputedStyle, while these are
      * the typed values layout reads. Same split the renderer makes. */
     int has_display_flex, display_flex;      /* 1 flex, 2 grid */
+    int writing_vertical;                  /* writing-mode: vertical-* (flex main axis becomes vertical) */
     int has_flex_direction, flex_row;        /* 1=row, 0=column. CSS default (like the
                                               * renderer's model) is ROW, so layout must
                                               * treat "no direction set" as row, NOT column:
@@ -112,8 +113,8 @@ typedef struct NbCssStyle {
        convention as the vertical pair; needed for float packing and
        flex-row sibling displacement (margin-right on the WPT flex
        containers). Single-value declarations only, like the verticals. */
-    double pad_left, mar_left, mar_right;
-    int has_pad_left, has_mar_left, has_mar_right;
+    double pad_left, pad_right, mar_left, mar_right;
+    int has_pad_left, has_pad_right, has_mar_left, has_mar_right;
     /* float / flex-wrap / align-content (2026-12-10): typed values for
        the modeled layout (layout_xy float packing + wrapped flex lines). */
     int has_float_left;                  /* float: left */

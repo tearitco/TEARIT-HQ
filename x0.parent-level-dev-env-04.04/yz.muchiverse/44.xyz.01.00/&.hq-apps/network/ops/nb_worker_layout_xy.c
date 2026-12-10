@@ -8,7 +8,7 @@ static double nb_flex_stretched_h(NbNode *n) {
     if (!n || !n->parent || !n->parent->tag) return -1;
     NbCssStyle pst, st;
     nb_css_resolve(g_css, n->parent, nb_attr_get(n->parent, "style"), &pst);
-    if (!(pst.has_display_flex && pst.display_flex == 1 && !(pst.has_flex_direction && !pst.flex_row))) return -1;
+    if (!pst.has_display_flex || pst.display_flex != 1 || nb_flex_is_column(&pst)) return -1;
     nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
     if (st.has_height) return -1;
     double inner_w = nb_box_w(n->parent);
@@ -42,6 +42,16 @@ static double nb_flex_stretched_h(NbNode *n) {
         lx += sw + nb_edge_pad_h(s);
     }
     total_h += lh;
+    /* Single-line container (flex-wrap: nowrap): the one line's cross
+       size IS the container's inner cross size (flexbox spec), even when
+       items overflow it - stretched items shrink to it (minus own
+       margins/padding). Multi-line (wrap) containers size lines by
+       content instead, below. WPT align-content-wrap-002. */
+    if (!pst.has_flex_wrap && pst.has_height) {
+        double edges = nb_edge_pad(n, 1) + nb_edge_pad(n, 0);
+        double v = pst.height - edges;
+        return v > 0 ? v : 0;
+    }
     if (pst.align_content == 0 && pst.has_height) {
         /* stretch: distribute free space equally over lines */
         double free = pst.height - total_h;
@@ -109,8 +119,12 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
         /* Inside the parent's content box: its padding-top, then this
          * node's own margin-top. G2.1's "strictly increasing y per depth"
          * depends on exactly this - without it a first child sits at the
-         * same y as its parent and no amount of walking produces depth. */
-        y += nb_edge_pad(n->parent, 1);
+         * same y as its parent and no amount of walking produces depth.
+         * Parent MARGIN is not added (2026-12-10): it is already in the
+         * parent's y (own level + stack walk via nb_outer_h); adding it
+         * here double-counted it for every child (WPT wrap-001 got +5). */
+        { NbCssStyle ppst; nb_css_resolve(g_css, n->parent, nb_attr_get(n->parent, "style"), &ppst);
+          if (ppst.has_pad_top) y += ppst.pad_top; }
         y += nb_edge_pad(n, 1);
         /* Horizontal origin inside the parent: parent padding-left/margin-left
            plus this node's margin-left. For <body> specifically the UA
@@ -120,12 +134,12 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
            manager's flat row projection does not paint this margin, so
            gbcr (nb_gbcr_test.sh) translates painted rows into this spec
            space by exactly this term - see its convention note. */
-        { /* parent content-box left edge: padding-left + margin-left only
-             (margin-right displaces the NEXT sibling, not children). */
+        { /* parent content-box left edge: padding-left only (margin-left
+             belongs outside the parent's border box and is already in
+             the parent's x - same double-count fix as the vertical axis). */
             NbCssStyle pst2;
             nb_css_resolve(g_css, n->parent, nb_attr_get(n->parent, "style"), &pst2);
             if (pst2.has_pad_left) x += pst2.pad_left;
-            if (pst2.has_mar_left) x += pst2.mar_left;
         }
         {
             NbCssStyle nst;
@@ -181,7 +195,7 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
         }
         /* flex-direction DEFAULTS TO ROW, per CSS. Only an explicit
          * `flex-direction:column` turns the main axis vertical. */
-        int dir_col = pst.has_flex_direction && !pst.flex_row;
+        int dir_col = nb_flex_is_column(&pst);
         parent_is_row = pst.has_display_flex && pst.display_flex == 1 && !dir_col;
     }
     if (parent_is_row) {
@@ -323,6 +337,62 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
         *out_x = x;
         *out_y = y;
         return;
+    }
+    /* Flex COLUMN (2026-12-10): main axis vertical, items wrap into
+       columns along x. Transpose of the row branch: y accumulates
+       preceding siblings' outer heights within the item's column;
+       x takes the column offset with align-content distribution
+       (container width definite or natural total). wrap-reverse
+       mirrors columns within the container width. WPT
+       align-content-vert-001a, align-content-wrap-002 (vertical). */
+    if (nb_flex_is_column(&pst)) {
+        double col_base_x = x;
+        double colw_nat[16]; int mycol = -1;
+        int ncols = nb_flex_columns(n->parent, &pst, colw_nat, &mycol, n);
+        if (ncols > 0 && mycol >= 0) {
+            double limit = (pst.has_flex_wrap && pst.has_height) ? pst.height : 1e18;
+            double main_off = 0, acc = 0;
+            int col = 0;
+            for (NbNode *s = n->parent->first_child; s; s = s->next_sibling) {
+                if (s == n) break;
+                if (layout_hidden_anc(s)) continue;
+                double mh = nb_outer_h(s);
+                if (acc > 0 && acc + mh > limit && col < 15) { col++; acc = 0; }
+                if (col == mycol) main_off += mh;
+                acc += mh;
+            }
+            double colw[16], tot = 0;
+            for (int i = 0; i < ncols; i++) { colw[i] = colw_nat[i]; tot += colw[i]; }
+            double cont_w = pst.has_width ? pst.width : tot;
+            double free = cont_w - tot;
+            int ac = pst.align_content;
+            double xoff = 0;
+            if (ac == 0) { /* stretch: grow columns equally */
+                if (free > 0) for (int i = 0; i < ncols; i++) colw[i] += free / ncols;
+            } else {
+                double extra = 0;
+                switch (ac) {
+                case 1: case 7: extra = 0; break;
+                case 2: case 8: extra = free; break;
+                case 3: extra = free / 2.0; break;
+                case 4: extra = ncols > 1 ? mycol * (free / (ncols - 1)) : 0; break;
+                case 5: extra = ncols > 0 ? free / (2.0 * ncols) + mycol * (free / ncols) : 0; break;
+                case 6: extra = (mycol + 1) * (free / (ncols + 1)); break;
+                default: break;
+                }
+                xoff += extra;
+            }
+            for (int i = 0; i < mycol; i++) xoff += colw[i];
+            x += xoff;
+            y += main_off;
+            if (pst.flex_wrap_reverse) {
+                double iw = nb_box_w(n);
+                x = col_base_x + (cont_w - ((x - col_base_x) + iw));
+            }
+            *out_x = x;
+            *out_y = y;
+            return;
+        }
     }
     /* Block flow (original stack) + float packing (2026-12-10): when the
        parent has any float:left children, pack them onto lines inside the

@@ -1,5 +1,6 @@
 /* nb_worker_el_offset_helpers.c - element offset/dimension helpers (mechanical extract, single-TU include) */
 static double nb_content_h(NbNode *n);
+static int nb_flex_is_column(NbCssStyle *st); /* def in layout_metrics_state (included later) */
 static double nb_box_w(NbNode *n);
 static double nb_flex_stretched_h(NbNode *n);
 static JSValue nb_el_offdim(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv, int magic) {
@@ -22,7 +23,19 @@ static JSValue nb_el_offdim(JSContext *ctx, JSValueConst this_val, int argc, JSV
         NbCssStyle st;
         nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
         if (which) { if (st.has_height) v = st.height; else { double sh = nb_flex_stretched_h(n); v = sh >= 0 ? sh : nb_content_h(n); } }
-        else v = st.has_width ? st.width : 0;
+        else if (st.has_width) v = st.width;
+        else {
+            /* offsetWidth of an auto-width flex COLUMN item is its
+               stretched column-line width (nb_box_w), not 0. Row items
+               keep the declared-only rule above (pinned by nb_flex). */
+            v = 0;
+            if (n->parent && n->parent->tag) {
+                NbCssStyle pst;
+                nb_css_resolve(g_css, n->parent, nb_attr_get(n->parent, "style"), &pst);
+                if (nb_flex_is_column(&pst))
+                    v = nb_box_w(n);
+            }
+        }
     }
     return JS_NewFloat64(ctx, v);
 }
