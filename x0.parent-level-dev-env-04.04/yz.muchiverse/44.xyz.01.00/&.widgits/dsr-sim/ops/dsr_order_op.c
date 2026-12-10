@@ -5,6 +5,8 @@
  *   borrow     dsrtest_store_<c><n> <cents>     take a loan from the store's bank (bank reserves must cover it)
  *   repay      dsrtest_store_<c><n> <cents>     repay part of the loan (bounded by the loan and the store's cash)
  *   buy_food   dsrtest_store_<c><n> <units>     the civ's population buys FOOD units at the store's price
+ *   buy_shares dsrtest_store_<c><n> <shares>    the civ's population buys NEW shares the store issues, at share_price (shares outstanding grow; cash goes to the store)
+ *   sell_shares dsrtest_store_<c><n> <shares>   the civ sells shares it holds back to the store, at share_price (bounded by held_civ and the store's cash)
  *
  * It writes ONLY `ORDER|<day+1>|<kind>|<entity>|<value>` to <game>/dsr_world/world_ledger.txt (append-only). Nothing else changes: the tick
  * (dsr_day_tick, apply_orders) is the rule and re-checks every order when it applies it. This op checks the same things early so a bad
@@ -66,6 +68,17 @@ int main(int argc, char **argv) {
         snprintf(pop, sizeof pop, "%s/pals/dsrtest_population_%c/variables.txt", game, civ);
         if (val <= 0 || val > kv(pth, "stock") || px <= 0) return refuse("stock-or-price");
         if (val * px > kv(pop, "cash")) return refuse("population-cash");
+    } else if (!strcmp(kind, "buy_shares") || !strcmp(kind, "sell_shares")) {
+        long sp = kv(pth, "share_price");
+        char pop[P];
+        snprintf(pop, sizeof pop, "%s/pals/dsrtest_population_%c/variables.txt", game, civ);
+        if (val <= 0 || sp <= 0) return refuse("amount-or-price");
+        if (!strcmp(kind, "buy_shares")) {
+            if (val * sp > kv(pop, "cash")) return refuse("population-cash");
+        } else {
+            if (val > kv(pth, "held_civ")) return refuse("not-held");
+            if (val * sp > kv(pth, "cash")) return refuse("store-cash");
+        }
     } else {
         return refuse("unknown-kind");
     }

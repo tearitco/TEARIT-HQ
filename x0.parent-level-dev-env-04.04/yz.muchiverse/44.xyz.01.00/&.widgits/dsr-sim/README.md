@@ -35,4 +35,5 @@ The phone (PSR) acts on the economy by queuing ONE row with `ops/dsr_order_op.c`
 - `set_price <store> <cents>`: the store's standing `posted` price; while set, its ask is the posted price.
 - `borrow <store> <cents>` / `repay <store> <cents>`: the store's bank reserves, loans_out, and the store's cash and loan_balance move together (debt stays balanced).
 - `buy_food <store> <units>`: the civ's population buys FOOD units at the posted (else last traded) price; its food_supply grows.
+- `buy_shares <store> <shares>` / `sell_shares <store> <shares>`: the civ's population buys new shares the store issues (or sells held ones back) at the store's share_price. The store's shares and held_civ and the cash move together.
 An order that no longer fits is skipped and written as an `ORDERSKIP|<day>|<kind>|<entity>|<why>` row beside the day's rows. Money only moves between balances, so the conserved total is unchanged. No ORDER rows = the step-1 economy, byte for byte. Checks: harness `dsr_orders` (18 checks; a one-cent mutant fails) and `dsr_sim_step1` (156, unchanged).

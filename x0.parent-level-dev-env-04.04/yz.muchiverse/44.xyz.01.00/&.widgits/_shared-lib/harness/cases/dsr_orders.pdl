@@ -41,3 +41,22 @@ RUN | $T/q | $T/g | total
 EXPECT_OUT | total=14200000 | money-total-unchanged-after-borrow
 RUN | $T/q | $T/g | debtbalanced
 EXPECT_OUT | ok | debt-balanced-after-borrow
+RUN | $T/order | $T/g | sell_shares | dsrtest_store_a1 | 5
+EXPECT_EXIT | 2 | sell-with-nothing-held-refused
+EXPECT_OUT | ORDER-REFUSED not-held | sell-refusal-reason
+RUN | $T/order | $T/g | buy_shares | dsrtest_store_a1 | 999999999
+EXPECT_EXIT | 2 | buy-beyond-population-cash-refused
+RUN | $T/order | $T/g | buy_shares | dsrtest_store_a1 | 5
+EXPECT_EXIT | 0 | share-buy-queued
+RUN | $T/tick | --game | $T/g
+EXPECT_EXIT | 0 | day4-tick-applies-the-share-buy
+EXPECT_HAS | $T/g/pals/dsrtest_store_a1/variables.txt | held_civ=5 | civ-holds-the-5-bought-shares
+RUN | $T/q | $T/g | total
+EXPECT_OUT | total=14200000 | money-total-unchanged-after-share-buy
+RUN | $T/order | $T/g | sell_shares | dsrtest_store_a1 | 5
+EXPECT_EXIT | 0 | share-sale-queued
+RUN | $T/tick | --game | $T/g
+EXPECT_EXIT | 0 | day5-tick-applies-the-share-sale
+EXPECT_HAS | $T/g/pals/dsrtest_store_a1/variables.txt | held_civ=0 | civ-holds-nothing-after-the-sale
+RUN | $T/q | $T/g | total
+EXPECT_OUT | total=14200000 | money-total-unchanged-after-share-sale

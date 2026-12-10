@@ -190,6 +190,28 @@ static void apply_orders(long day) {
                 vset(&E[pi].v, "cash", vget(&E[pi].v, "cash") - cost);
                 vset(&E[pi].v, "food_supply", vget(&E[pi].v, "food_supply") + val);
             }
+        } else if (!strcmp(kind, "buy_shares") || !strcmp(kind, "sell_shares")) {
+            /* the civ's population buys new shares the store issues (shares outstanding grow; the cash goes to the store), or sells them back.
+             * held_civ = the store's shares held by its own civ (the population). Price = share_price in force today. */
+            int pi = civ_ent('p', civ, 1);
+            long sp = vget(v, "share_price"), held = vget(v, "held_civ"), sh = vget(v, "shares"), cost = val * sp;
+            long pcash = pi >= 0 ? vget(&E[pi].v, "cash") : 0, scash = vget(v, "cash");
+            if (pi < 0) skip_order(day, kind, ent, "no-population");
+            else if (val <= 0 || sp <= 0) skip_order(day, kind, ent, "amount-or-price");
+            else if (!strcmp(kind, "buy_shares")) {
+                if (cost > pcash) skip_order(day, kind, ent, "population-cash");
+                else {
+                    vset(&E[pi].v, "cash", pcash - cost); vset(v, "cash", scash + cost);
+                    vset(v, "shares", sh + val); vset(v, "held_civ", held + val);
+                }
+            } else {
+                if (val > held) skip_order(day, kind, ent, "not-held");
+                else if (cost > scash) skip_order(day, kind, ent, "store-cash");
+                else {
+                    vset(&E[pi].v, "cash", pcash + cost); vset(v, "cash", scash - cost);
+                    vset(v, "shares", sh - val); vset(v, "held_civ", held - val);
+                }
+            }
         } else skip_order(day, kind, ent, "unknown-kind");
     }
     fclose(f);
