@@ -38,3 +38,17 @@ REACTION_OF | lead   | r_lead
 ALLOY | bronze | copper:88,tin:12 | 950 | bronze is copper with about 12 percent tin: harder than either, and it melts below copper
 # STEEL | carbon_percent_min | carbon_percent_max   iron with 0.2 to 2.1 percent carbon is steel (real definition); more is cast iron, less is wrought iron
 STEEL | 0.2 | 2.1
+#
+# COLOR | metal id | metal_hex | mineral_hex | metal colour name | mineral colour name | source      (2026-12-10, owner: "use accurate hex colours of the elements ... synthesize the new data with the reusable concept tool")
+#   metal_hex: the colour of the pure metal, mineral_hex: the colour of its ore mineral, both #RRGGBB. SOURCE: ASSUMED from standard colour references (the repo has colours only for compounds, color_hex in
+#   #.ref/menu/palletes/chemistry_tiles_expanded.csv, none for elements); a person should check them. Real iron, tin and lead are all silvery grey, so the pure-metal colours alone would make ingots hard to tell apart:
+#   the ore TILE flecks and ingot icons may use a readability colour (GAME CONVENTION), these rows are the reference the concept words are made from. smelt_op words turns them into candidate image-word edits.
+COLOR | iron   | #A19D94 | #7C3F2F | iron grey      | earthy red brown | metal: common iron grey; mineral: hematite (ASSUMED)
+COLOR | copper | #B87333 | #8E3B2A | copper orange  | dark red         | metal: the standard copper colour; mineral: cuprite (ASSUMED)
+COLOR | tin    | #D3D4D5 | #5A4A3A | silvery white  | brown black      | metal: tin silver-white; mineral: cassiterite (ASSUMED)
+COLOR | lead   | #575961 | #C47F3A | blue grey      | orange yellow    | metal: lead blue-grey; mineral: litharge (ASSUMED)
+#
+# WORDWEIGHT | kind | weight     the starting weight of a generated image word by kind (GAME CONVENTION, 0 to 1; the bank leaves words under 0.30 out of a prompt). Weights change only through img_edit / joint_tune, never here after promotion.
+WORDWEIGHT | subject  | 0.9
+WORDWEIGHT | material | 0.8
+WORDWEIGHT | colour   | 0.7

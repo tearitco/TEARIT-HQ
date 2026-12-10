@@ -7,3 +7,5 @@ REACTION | r_iron | 2 Fe2O3 + 3 C | 4 Fe + 3 CO2 | fine
 REACTION_OF | iron | r_iron
 ALLOY | badalloy | iron:60,carbon:39 | 1000 | sums to 99
 STEEL | 0.2 | 2.1
+# a colour row with a malformed hex (5 digits) and no colour row at all for fakium: both must be refused
+COLOR | iron | #12345 | #7C3F2F | iron grey | red brown | bad on purpose

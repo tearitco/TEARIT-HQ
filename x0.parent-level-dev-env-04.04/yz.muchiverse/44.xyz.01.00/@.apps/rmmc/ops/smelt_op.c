@@ -5,6 +5,7 @@
  *        smelt_op <smelting.pdl> <elements.pdl> gen <out.pdl>
  *        smelt_op <smelting.pdl> <elements.pdl> iron_class <percent>
  *        smelt_op <smelting.pdl> <elements.pdl> feedback <out.txt>
+ *        smelt_op <smelting.pdl> <elements.pdl> words <out.cand>
  *   Exit 0 ok, 1 when check finds a problem, 2 usage or unreadable file.
  *
  * Parsing: rows are fields separated by " | " (space pipe space), each field trimmed;
@@ -17,6 +18,8 @@
  *     REACTION_OF | metal id | reaction id
  *     ALLOY | id | metal:percent,metal:percent | melt_c | note
  *     STEEL | min | max
+ *     COLOR | metal id | metal_hex | mineral_hex | metal colour name | mineral colour name | source
+ *     WORDWEIGHT | kind | weight
  * Formulas: element symbols (one uppercase letter plus an optional lowercase letter) each
  *   followed by an optional integer count (default 1); no brackets. Reactants and products
  *   are sums like "2 Fe2O3 + 3 C": terms separated by " + ", each with an optional integer
@@ -35,6 +38,8 @@
 #define MAX_REACTIONS 32
 #define MAX_ALLOYS 16
 #define MAX_REACTION_OF 128
+#define MAX_COLORS 32
+#define MAX_WORDWEIGHTS 8
 #define MAX_PARTS 16
 #define MAX_TERMS 64
 #define MAX_ELEMS 64
@@ -50,6 +55,11 @@ typedef struct {
     int unknown; int balanced;
 } Reaction;
 typedef struct { char metal_id[64]; char reaction_id[64]; } ReactionOf;
+typedef struct {
+    char metal_id[64]; char metal_hex[64]; char mineral_hex[64];
+    char metal_name[128]; char mineral_name[128];
+} ColorRow;
+typedef struct { char kind[32]; char weight[32]; } WordWeight;
 typedef struct { char id[64]; char parts[512]; double melt_c; } Alloy;
 typedef struct { char metal[64]; double percent; } AlloyPart;
 typedef struct { char sym[4]; long count; } ElemCount;
@@ -67,6 +77,10 @@ static ReactionOf reaction_of[MAX_REACTION_OF];
 static int n_reaction_of = 0;
 static Alloy alloys[MAX_ALLOYS];
 static int n_alloys = 0;
+static ColorRow colors[MAX_COLORS];
+static int n_colors = 0;
+static WordWeight wordweights[MAX_WORDWEIGHTS];
+static int n_wordweights = 0;
 static double steel_min = 0.0, steel_max = 0.0;
 static int have_steel = 0;
 static int limit_error = 0;
@@ -106,6 +120,19 @@ static int find_reaction(const char *id) {
     for (int i = 0; i < n_reactions; i++) if (!strcmp(reactions[i].id, id)) return i;
     return -1;
 }
+static int find_color(const char *metal_id) {
+    for (int i = 0; i < n_colors; i++) if (!strcmp(colors[i].metal_id, metal_id)) return i;
+    return -1;
+}
+static const char *find_wordweight(const char *kind) {
+    for (int i = 0; i < n_wordweights; i++) if (!strcmp(wordweights[i].kind, kind)) return wordweights[i].weight;
+    return NULL;
+}
+static int valid_hex(const char *s) {
+    if (strlen(s) != 7 || s[0] != '#') return 0;
+    for (int i = 1; i < 7; i++) if (!isxdigit((unsigned char)s[i])) return 0;
+    return 1;
+}
 
 static int load_elements(const char *path) {
     char line[L];
@@ -134,7 +161,7 @@ static int load_smelting(const char *path) {
     char line[L];
     FILE *f = fopen(path, "r");
     if (!f) return 0;
-    n_metals = n_fuels = n_reactions = n_reaction_of = n_alloys = 0;
+    n_metals = n_fuels = n_reactions = n_reaction_of = n_alloys = n_colors = n_wordweights = 0;
     have_steel = 0;
     while (fgets(line, sizeof line, f)) {
         char *p = line;
@@ -191,6 +218,21 @@ static int load_smelting(const char *path) {
             steel_min = strtod(fields[1], NULL);
             steel_max = strtod(fields[2], NULL);
             have_steel = 1;
+        } else if (!strcmp(fields[0], "COLOR")) {
+            if (nf < 6) { fclose(f); return 0; }
+            if (n_colors >= MAX_COLORS) { fclose(f); return 0; }
+            ColorRow *c = &colors[n_colors++];
+            copy_str(c->metal_id, sizeof c->metal_id, fields[1]);
+            copy_str(c->metal_hex, sizeof c->metal_hex, fields[2]);
+            copy_str(c->mineral_hex, sizeof c->mineral_hex, fields[3]);
+            copy_str(c->metal_name, sizeof c->metal_name, fields[4]);
+            copy_str(c->mineral_name, sizeof c->mineral_name, fields[5]);
+        } else if (!strcmp(fields[0], "WORDWEIGHT")) {
+            if (nf < 3) { fclose(f); return 0; }
+            if (n_wordweights >= MAX_WORDWEIGHTS) { fclose(f); return 0; }
+            copy_str(wordweights[n_wordweights].kind, sizeof wordweights[n_wordweights].kind, fields[1]);
+            copy_str(wordweights[n_wordweights].weight, sizeof wordweights[n_wordweights].weight, fields[2]);
+            n_wordweights++;
         } else {
             continue;
         }
@@ -436,6 +478,22 @@ static int do_check(void) {
             bad++;
         }
     }
+    for (int i = 0; i < n_colors; i++) {
+        if (!valid_hex(colors[i].metal_hex)) {
+            printf("BAD colour %s metal_hex %s is not #RRGGBB\n", colors[i].metal_id, colors[i].metal_hex);
+            bad++;
+        }
+        if (!valid_hex(colors[i].mineral_hex)) {
+            printf("BAD colour %s mineral_hex %s is not #RRGGBB\n", colors[i].metal_id, colors[i].mineral_hex);
+            bad++;
+        }
+    }
+    for (int i = 0; i < n_metals; i++) {
+        if (find_color(metals[i].id) < 0) {
+            printf("BAD metal %s has no colour\n", metals[i].id);
+            bad++;
+        }
+    }
     for (int i = 0; i < n_metals; i++) {
         Metal *m = &metals[i];
         int ok = 0;
@@ -546,8 +604,53 @@ static int do_feedback(const char *outpath) {
     return 0;
 }
 
+static int do_words(const char *outpath) {
+    const char *w_subject = find_wordweight("subject");
+    const char *w_material = find_wordweight("material");
+    const char *w_colour = find_wordweight("colour");
+    int needed = 0;
+    for (int i = 0; i < n_metals; i++) {
+        if (find_color(metals[i].id) >= 0) { needed = 1; break; }
+    }
+    if (needed) {
+        if (!w_subject) { fprintf(stderr, "smelt_op: no WORDWEIGHT row for kind subject\n"); return 2; }
+        if (!w_material) { fprintf(stderr, "smelt_op: no WORDWEIGHT row for kind material\n"); return 2; }
+        if (!w_colour) { fprintf(stderr, "smelt_op: no WORDWEIGHT row for kind colour\n"); return 2; }
+    }
+    size_t tmpsz = strlen(outpath) + 5;
+    char *tmp = malloc(tmpsz);
+    if (!tmp) return 2;
+    snprintf(tmp, tmpsz, "%s.tmp", outpath);
+    FILE *out = fopen(tmp, "w");
+    if (!out) { free(tmp); return 2; }
+    int count = 0;
+    for (int i = 0; i < n_metals; i++) {
+        int ci = find_color(metals[i].id);
+        if (ci < 0) continue;
+        const char *name = metals[i].id;
+        const ColorRow *c = &colors[ci];
+        fprintf(out, "EDIT | id=smelt_w_%s_ingot | type=img_word_add | target=w_%s_ingot | kind=subject | text=\"a %s ingot, a small bar of %s metal\" | weight=%s | reason=\"synthesized by smelt_op words from smelting.pdl: metal colour %s\" | proposer=smelt_op | status=candidate\n",
+                name, name, name, c->metal_name, w_subject, c->metal_hex);
+        count++;
+        fprintf(out, "EDIT | id=smelt_w_%s_ore | type=img_word_add | target=w_%s_ore | kind=subject | text=\"a stone block with flecks of %s %s ore\" | weight=%s | reason=\"synthesized by smelt_op words from smelting.pdl: mineral colour %s\" | proposer=smelt_op | status=candidate\n",
+                name, name, c->mineral_name, name, w_subject, c->mineral_hex);
+        count++;
+        fprintf(out, "EDIT | id=smelt_w_%s_metal | type=img_word_add | target=w_%s_metal | kind=material | text=\"%s metal\" | weight=%s | reason=\"synthesized by smelt_op words from smelting.pdl: metal colour %s\" | proposer=smelt_op | status=candidate\n",
+                name, name, name, w_material, c->metal_hex);
+        count++;
+        fprintf(out, "EDIT | id=smelt_w_%s_colour | type=img_word_add | target=w_%s_colour | kind=colour | text=\"%s\" | weight=%s | reason=\"synthesized by smelt_op words from smelting.pdl: metal colour %s\" | proposer=smelt_op | status=candidate\n",
+                name, name, c->metal_name, w_colour, c->metal_hex);
+        count++;
+    }
+    if (fclose(out) != 0) { remove(tmp); free(tmp); return 2; }
+    if (rename(tmp, outpath) != 0) { remove(tmp); free(tmp); return 2; }
+    free(tmp);
+    printf("words=%d\n", count);
+    return 0;
+}
+
 static void usage(void) {
-    fprintf(stderr, "usage: smelt_op <smelting.pdl> <elements.pdl> check | table | gen <out.pdl> | iron_class <percent> | feedback <out.txt>\n");
+    fprintf(stderr, "usage: smelt_op <smelting.pdl> <elements.pdl> check | table | gen <out.pdl> | iron_class <percent> | feedback <out.txt> | words <out.cand>\n");
 }
 
 int main(int argc, char **argv) {
@@ -560,9 +663,10 @@ int main(int argc, char **argv) {
     int is_gen = !strcmp(cmd, "gen");
     int is_iron = !strcmp(cmd, "iron_class");
     int is_feedback = !strcmp(cmd, "feedback");
-    if (!is_check && !is_table && !is_gen && !is_iron && !is_feedback) { usage(); return 2; }
+    int is_words = !strcmp(cmd, "words");
+    if (!is_check && !is_table && !is_gen && !is_iron && !is_feedback && !is_words) { usage(); return 2; }
     if ((is_check || is_table) && argc != 4) { usage(); return 2; }
-    if ((is_gen || is_iron || is_feedback) && argc != 5) { usage(); return 2; }
+    if ((is_gen || is_iron || is_feedback || is_words) && argc != 5) { usage(); return 2; }
     if (!load_elements(elements_path)) { fprintf(stderr, "smelt_op: cannot read the element table (or it has no ELEMENT rows): %s\n", elements_path); return 2; }
     if (!load_smelting(smelting_path)) { fprintf(stderr, "smelt_op: cannot read %s\n", smelting_path); return 2; }
     if (n_metals == 0 && n_reactions == 0) { fprintf(stderr, "smelt_op: no METAL or REACTION rows in %s (an empty file must not read as ok)\n", smelting_path); return 2; }
@@ -572,6 +676,7 @@ int main(int argc, char **argv) {
     if (is_table) return do_table();
     if (is_gen) return do_gen(argv[4]);
     if (is_feedback) return do_feedback(argv[4]);
+    if (is_words) return do_words(argv[4]);
     if (is_iron) {
         if (!have_steel) return 2;
         char *end = NULL;

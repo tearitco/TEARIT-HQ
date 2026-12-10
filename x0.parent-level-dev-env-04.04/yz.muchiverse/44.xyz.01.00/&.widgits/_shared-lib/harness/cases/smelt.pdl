@@ -66,3 +66,39 @@ EXPECT_HAS | empty_out.txt | no METAL or REACTION rows | and-it-says-why
 RUN | sh | -c | $T/so.+x $T/smelting.pdl $T/nonexistent.pdl check > $T/noel.txt 2>&1
 EXPECT_EXIT | 2 | NEGATIVE-a-missing-element-table-is-refused
 EXPECT_HAS | noel.txt | cannot read the element table | and-it-says-why
+# ---- colours and concept words (2026-12-10): smelt_op words synthesizes CANDIDATE image-word edits (the img_edit format) from the COLOR and WORDWEIGHT rows; the real img_edit validate is the judge; a model never promotes.
+# HAND: 4 metals x 4 words (ingot subject, ore subject, metal material, colour colour) = 16 EDIT rows; with the subject weight 0.9 in the data, 4 ingot + 4 ore words carry 0.9 (8 rows); changing the data to 0.5 changes exactly those 8.
+EXPECT_HAS | badcheck.txt | BAD colour iron metal_hex #12345 is not #RRGGBB | a-malformed-hex-is-named
+EXPECT_HAS | badcheck.txt | BAD metal fakium has no colour | a-metal-without-a-colour-row-is-named
+COPY | &.widgits/concept-bank/data/img/words.pdl | words.pdl
+COPY | &.widgits/concept-bank/data/img/parts.pdl | parts.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/ie.+x | $HOUSE/&.widgits/concept-bank/ops/img_edit.c
+EXPECT_EXIT | 0 | img_edit-compiles
+RUN | sh | -c | $T/so.+x $T/smelting.pdl $T/elements.pdl words $T/w.cand
+EXPECT_EXIT | 0 | words-runs
+RUN | sh | -c | awk '/^EDIT/ {n++} END {print n+0}' $T/w.cand
+EXPECT_OUT_IS | 16 | HAND-4-metals-times-4-words
+RUN | sh | -c | awk '{ if (match($0, /id=[^ ]+/)) a[substr($0, RSTART, RLENGTH)] = 1 } END { n = 0; for (k in a) n++; print n }' $T/w.cand
+EXPECT_OUT_IS | 16 | all-16-edit-ids-are-different
+RUN | sh | -c | awk '/target=w_copper_ingot/ && /kind=subject/ && /weight=0.9/ && /copper orange/ && /type=img_word_add/ && /status=candidate/ {n++} END {print n+0}' $T/w.cand
+EXPECT_OUT_IS | 1 | the-copper-ingot-word-is-exact
+RUN | sh | -c | awk '/target=w_lead_ore/ && /kind=subject/ && /weight=0.9/ && /orange yellow/ {n++} END {print n+0}' $T/w.cand
+EXPECT_OUT_IS | 1 | the-lead-ore-word-uses-the-mineral-colour-name
+RUN | sh | -c | awk '/target=w_tin_metal/ && /kind=material/ && /weight=0.8/ {n++} END {print n+0}' $T/w.cand
+EXPECT_OUT_IS | 1 | the-tin-metal-word
+RUN | sh | -c | awk '/target=w_iron_colour/ && /kind=colour/ && /weight=0.7/ && /iron grey/ && /#A19D94/ {n++} END {print n+0}' $T/w.cand
+EXPECT_OUT_IS | 1 | the-iron-colour-word-carries-the-hex-in-its-reason
+RUN | sh | -c | $T/ie.+x validate $T/words.pdl $T/parts.pdl $T/w.cand
+EXPECT_EXIT | 0 | the-REAL-img_edit-validate-accepts-all-16-candidates
+RUN | sh | -c | $T/so.+x $T/smelting.pdl $T/elements.pdl words $T/w2.cand
+RUN | sh | -c | cmp $T/w.cand $T/w2.cand
+EXPECT_EXIT | 0 | the-same-input-gives-the-same-bytes
+RUN | sh | -c | sed '/^WORDWEIGHT/s/0\.9$/0.5/' $T/smelting.pdl > $T/half.pdl
+RUN | sh | -c | $T/so.+x $T/half.pdl $T/elements.pdl words $T/w3.cand
+RUN | sh | -c | awk '/kind=subject/ && /weight=0.5/ {n++} END {print n+0}' $T/w3.cand
+EXPECT_OUT_IS | 8 | HAND-the-weights-come-from-the-data-8-subject-words-follow-the-change
+RUN | sh | -c | sed '0,/weight=0.9/s/weight=0.9/weight=7/' $T/w.cand > $T/tampered.cand
+RUN | sh | -c | $T/ie.+x validate $T/words.pdl $T/parts.pdl $T/tampered.cand
+EXPECT_EXIT | 1 | NEGATIVE-img_edit-validate-REJECTS-a-candidate-with-weight-7
+RUN | sh | -c | $T/so_sab.+x $T/bad.pdl $T/elements.pdl check > $T/sabcol.txt
+EXPECT_HAS | sabcol.txt | BAD colour iron metal_hex #12345 | the-colour-check-is-not-the-balance-check-so-the-sabotaged-build-still-sees-it
