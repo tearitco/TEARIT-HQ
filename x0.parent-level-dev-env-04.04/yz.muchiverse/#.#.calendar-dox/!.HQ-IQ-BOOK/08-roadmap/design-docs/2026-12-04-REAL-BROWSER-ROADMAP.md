@@ -480,3 +480,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Fix: RENDER_MAX 60000 -> 262144; manager g_worker_render/g_push_buf/resp/newrender 65536 -> 262144. The 65536 download copy buffer is unrelated and unchanged.
 - Measured after: pal run6 VERDICT FAIL 6/7 (dom 45/45 PASS, flex summary renders, only the genuine 72-fail on layout geometry remains). Regressions after X5+X6: nb_media 20/20, nb_atob 4/4, nb_element_methods 4/4, nb_crypto_random 5/5, nb_text_blob 4/4, nb_probe 4/4.
 - Live NB restarted on the new worker after this commit; hero count verified 1.
+
+### X7. Full NB suite ALL TESTS PASS after X5/X6 (2026-12-09)
+
+- `nb_all_tests.sh` run9 (default QuickJS lane, fresh build): **ALL TESTS PASS, exit 0, 236 PASS / 0 FAIL**. gbcr G2.2 scale-SKIP as documented (natural scale; passes at ui_scale=1.0); opt-in sections (nb_shot/nb_sweep/nb_wpt) skipped (env unset) - run separately below.
+- Two suite-test bugs found en route (not engine regressions), both fixed and committed: (1) nb_span_test candidate windows enumerated ALL unnamed >=640x480 windows incl. child surfaces of other apps - it captured the owner's Firefox Discord child (0xc00049) and failed click-through 3x; now top-level only (direct children of root). (2) Wrapped-tint band count: bluebands AA fallback (05eeda899) merges wrapped-line bands at font_scale 1.25 - detector cannot separate lines that ARE tinted; check now also accepts a merged tall band (>=12px). Gutter test failure in run7 was a lane artifact (suite ran against the Chrome-lane manager I had relaunched); passes in default lane.
+- Ship-readiness still OPEN on: CF default-lane decision (owner's - QuickJS stuck on pexels/glassdoor/stackoverflow, amazon 202-empty; Chrome lane passes all), gbcr natural-scale SKIP, QuickJS WPT flex delta (72 fail on layout geometry, no layout engine). Not "professional/default-ready" until the CF decision lands.
