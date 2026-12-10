@@ -584,3 +584,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - `gridTemplateAreas` computed: row strings normalized (cell tokens trimmed/collapsed, all-dots cell -> `.`), initial `none`; CSS.supports validator added.
 - Vendored + wired: CharacterData-insertData/deleteData/replaceData (18/18/34), Document-createTextNode/createComment (6/6, + shared JS fixture), grid-template-areas-computed (9), grid-template-{columns,rows}-computed-nogrid (32/24). Pal verdict **PASS 115/115**.
 - Deferred, sized: `grid-template-*-computed-withcontent` needs the grid track-sizing algorithm (fr distribution with content contributions, auto track sizing against definite container + item sizes) - a subsystem, not a serializer tweak. Probed (7/30 and 6/24 passing), fixture not vendored. Next candidate when a sprint opens for it.
+
+### X21. :has() in the JS selector engine; WPT Element batch (2026-12-10)
+
+- `matches()`/`closest()`/`querySelector` engine gains `:has()` with relative-selector anchoring (`>` children, `+`/`~` following siblings, bare descendants; `:scope` via `g_sel_scope`). It was previously unsupported-pseudo (always false) in this engine while the stylesheet matcher had it since X12 - the two can now disagree less.
+- Vendored + wired: Element-children (2), hasAttribute (2), hasAttributes (2), closest (29), firstElementChild (1), lastElementChild (1), nextElementSibling (1), previousElementSibling (1), childElementCount (1), remove (4, + shared ChildNode-remove.js). Pal verdict **PASS 145/145**.
+- Probed and excluded, with reasons recorded: Element-matches (iframe-driven async harness; iframes never load here), Element-classlist (~900KB of harness output exceeds the 256KB RENDER cap, summary unreachable in page.state - measured via DOM #log length). Both are harness-shape limits, not engine assertion failures.
+- Regressions: css_props, flex, geometry, grid, scroll, gutter, attr_api, domparser PASS.
