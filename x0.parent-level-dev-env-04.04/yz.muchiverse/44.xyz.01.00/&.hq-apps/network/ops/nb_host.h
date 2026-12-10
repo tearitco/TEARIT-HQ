@@ -1757,6 +1757,7 @@ static const char g_js_prelude[] =
 "      'grid-template-rows':function(v){return String(v).trim().length>0;},\n"
 "      'grid-auto-rows':function(v){return String(v).trim().length>0;},\n"
 "      'grid-auto-columns':function(v){return String(v).trim().length>0;},\n"
+"      'grid-template-areas':function(v){return String(v).trim().length>0;},\n"
 "      'grid-auto-flow':function(v){var t=String(v).trim().toLowerCase().split(/\\s+/);var ok={row:1,column:1,dense:1};return t.length>=1&&t.every(function(x){return ok[x]===1;})&&t.filter(function(x){return x==='dense';}).length<=1;},\n"
 "      'grid-row-start':function(v){return GRIDLINE(String(v));},'grid-row-end':function(v){return GRIDLINE(String(v));},\n"
 "      'grid-column-start':function(v){return GRIDLINE(String(v));},'grid-column-end':function(v){return GRIDLINE(String(v));},\n"

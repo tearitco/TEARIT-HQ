@@ -354,6 +354,8 @@ static int nb_decl_raw_last(NbNode *n, const char *prop, char *out, size_t cap) 
     int found = 0;
     const char *p = style;
     while (*p) {
+        while (*p == ' ' || *p == '\t') p++;   /* keys after ';' carry a leading space */
+        if (!*p) break;
         const char *colon = strchr(p, ':');
         const char *semi = strchr(p, ';');
         if (!colon || (semi && semi < colon)) { if (!semi) break; p = semi + 1; continue; }
@@ -382,7 +384,7 @@ static int nb_decl_raw_last(NbNode *n, const char *prop, char *out, size_t cap) 
  * track lengths clamped to 0. Inline declarations only (the
  * test_computed_value write path); stylesheet-declared templates
  * fall back to the initial value - documented limitation. */
-typedef struct { double axis; int axis_def; double font; } NbTrackCtx;
+typedef struct { double axis; int axis_def; double font; int nogrid; } NbTrackCtx;
 typedef struct { char toks[128][160]; int n; } NbTokList;
 
 static void nb_track_fmt_num(double v, char *out, size_t cap) {
@@ -524,6 +526,7 @@ static void nb_resolve_arg(const char *s, const char *e, NbTrackCtx *ctx, char *
     }
     nb_resolve_bare(s, (size_t)(e - s), ctx, out, cap);
 }
+static void nb_track_serialize(NbTokList *tl, char *out, size_t cap);
 static void nb_track_parse(const char *s, const char *e, NbTrackCtx *ctx, NbTokList *out, int zero_lengths) {
     const char *p = s;
     while (p < e) {
@@ -562,6 +565,19 @@ static void nb_track_parse(const char *s, const char *e, NbTrackCtx *ctx, NbTokL
             while (ce > cs && isspace((unsigned char)ce[-1])) ce--;
             size_t cnow = (size_t)(ce - cs) < sizeof(cnt) - 1 ? (size_t)(ce - cs) : sizeof(cnt) - 1;
             memcpy(cnt, cs, cnow); cnt[cnow] = 0;
+            if (ctx->nogrid) {
+                /* Non-grid: repeat() itself is not expanded; inner
+                   tracks still resolve em/calc (percentages kept). */
+                NbTokList inner = {0};
+                nb_track_parse(comma + 1, close, ctx, &inner, 0);
+                char inner_s[1024];
+                nb_track_serialize(&inner, inner_s, sizeof(inner_s));
+                char tok[1200];
+                snprintf(tok, sizeof(tok), "repeat(%s, %s)", cnt, inner_s);
+                nb_tok_push(out, tok);
+                p = close + 1;
+                continue;
+            }
             int zero = 0, count = 1;
             if (!strncasecmp(cnt, "auto-fill", 9) || !strncasecmp(cnt, "auto-fit", 9)) {
                 zero = !strncasecmp(cnt, "auto-fit", 8);
@@ -683,14 +699,14 @@ static void nb_track_serialize(NbTokList *tl, char *out, size_t cap) {
 }
 /* Returns 1 and fills out with the resolved value, or 0 when the
  * declaration is absent/empty (caller substitutes the initial). */
-static int nb_resolve_track_value(const char *spec, int axis_def, double axis,
-                                  double font, char *out, size_t cap) {
+static int nb_resolve_track_value_ng(const char *spec, int axis_def, double axis,
+                                  double font, int nogrid, char *out, size_t cap) {
     while (*spec && isspace((unsigned char)*spec)) spec++;
     size_t len = strlen(spec);
     while (len && isspace((unsigned char)spec[len-1])) len--;
     if (!len) return 0;
     if (len == 4 && !strncasecmp(spec, "none", 4)) { snprintf(out, cap, "none"); return 1; }
-    NbTrackCtx ctx = { axis, axis_def, font };
+    NbTrackCtx ctx = { axis, axis_def, font, nogrid };
     NbTokList tl = {0};
     /* parse over a NUL-padded copy so mid-string ranges stay safe */
     char tmp[1024];
@@ -933,18 +949,85 @@ static JSValue push_computed_style(JSContext *ctx, NbNode *n) {
             {"grid-template-rows", "gridTemplateRows", 1, "none"},
             {"grid-auto-rows", "gridAutoRows", 1, "auto"},
             {"grid-auto-columns", "gridAutoColumns", 0, "auto"}};
+        /* Non-grid elements keep the SPECIFIED value (no resolution):
+           WPT grid-template-*-computed-nogrid. Whitespace normalized
+           to single spaces (the specified serialization). */
+        int is_grid = st.display[0] && (!strcasecmp(st.display, "grid") || !strcasecmp(st.display, "inline-grid"));
         for (int i = 0; i < 4; i++) {
             char raw[1024] = "";
             const char *val = tp[i].initial;
             char resolved[1024];
             int axis_def = tp[i].rows_axis ? st.has_height : st.has_width;
             double axis = tp[i].rows_axis ? st.height : st.width;
-            if (n && nb_decl_raw_last(n, tp[i].kebab, raw, sizeof(raw)) &&
-                nb_resolve_track_value(raw, axis_def, axis, font_px, resolved, sizeof(resolved)))
-                val = resolved;
+            if (n && nb_decl_raw_last(n, tp[i].kebab, raw, sizeof(raw))) {
+                /* Non-grid: specified value with em/calc absolutized,
+                   %/fr/repeat kept (nogrid resolver mode). Grid:
+                   full resolution against the definite axis. */
+                if (nb_resolve_track_value_ng(raw, is_grid ? axis_def : 0, axis, font_px,
+                                              !is_grid, resolved, sizeof(resolved)))
+                    val = resolved;
+            }
             JS_SetPropertyStr(ctx, o, tp[i].camel, JS_NewString(ctx, val));
             JS_SetPropertyStr(ctx, o, tp[i].kebab, JS_NewString(ctx, val));
         }
+    }
+    { /* gridTemplateAreas (2026-12-10): quoted row strings; each row's
+         cell tokens trimmed/collapsed, all-dots cell -> ".".
+         Initial "none". Inline declarations (test_computed_value path). */
+        char areas[1024];
+        const char *aval = "none";
+        char raw[1024] = "";
+        if (n && nb_decl_raw_last(n, "grid-template-areas", raw, sizeof(raw))) {
+            /* trim */
+            char *s = raw;
+            while (*s && isspace((unsigned char)*s)) s++;
+            size_t L = strlen(s);
+            while (L && isspace((unsigned char)s[L-1])) s[--L] = 0;
+            if (!strcasecmp(s, "none")) {
+                aval = "none";
+            } else {
+                char *d = areas;
+                const char *p = s;
+                int first_row = 1;
+                while (*p) {
+                    while (*p && isspace((unsigned char)*p)) p++;
+                    if (*p != '"' && *p != '\'') break;
+                    char qc = *p++;
+                    const char *close = strchr(p, qc);
+                    if (!close) break;
+                    if (!first_row && d < areas + sizeof(areas) - 2) *d++ = ' ';
+                    first_row = 0;
+                    if (d < areas + sizeof(areas) - 1) *d++ = '"';
+                    /* tokens of the row */
+                    const char *q = p;
+                    int first_tok = 1;
+                    while (q < close) {
+                        while (q < close && isspace((unsigned char)*q)) q++;
+                        if (q >= close) break;
+                        const char *ts = q;
+                        while (q < close && !isspace((unsigned char)*q)) q++;
+                        size_t tl = (size_t)(q - ts);
+                        int all_dots = tl > 0;
+                        for (size_t k = 0; k < tl; k++) if (ts[k] != '.') all_dots = 0;
+                        if (!first_tok && d < areas + sizeof(areas) - 2) *d++ = ' ';
+                        first_tok = 0;
+                        if (all_dots) {
+                            if (d < areas + sizeof(areas) - 1) *d++ = '.';
+                        } else {
+                            size_t room = sizeof(areas) - 1 - (size_t)(d - areas);
+                            size_t cp = tl < room ? tl : room;
+                            memcpy(d, ts, cp); d += cp;
+                        }
+                    }
+                    if (d < areas + sizeof(areas) - 1) *d++ = '"';
+                    p = close + 1;
+                }
+                *d = 0;
+                if (areas[0]) aval = areas;
+            }
+        }
+        JS_SetPropertyStr(ctx, o, "gridTemplateAreas", JS_NewString(ctx, aval));
+        JS_SetPropertyStr(ctx, o, "grid-template-areas", JS_NewString(ctx, aval));
     }
     { /* backgroundColor (2026-12-10): serialize rgb()/rgba() to the
          comma form browsers return; keywords/hex pass through lowercased
