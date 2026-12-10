@@ -747,6 +747,7 @@ enum { PD_DISPLAY = 0, PD_VIS, PD_OP, PD_W, PD_H,
        PD_MIN_H,
        PD_MARGIN_SH, PD_PADDING_SH,
        PD_WRITING_MODE,
+       PD_FONT_SIZE,
        PD_COUNT };
 
 static int prop_id(const char *key) {
@@ -787,6 +788,7 @@ static int prop_id(const char *key) {
     if (strcmp(key, "left") == 0) return PD_LEFT;
     if (strcmp(key, "z-index") == 0) return PD_Z_INDEX;
     if (strcmp(key, "font-family") == 0) return PD_FONT_FAMILY;
+    if (strcmp(key, "font-size") == 0) return PD_FONT_SIZE;
     /* NB: @font-face's src/font-weight/font-style are NOT handled here.
      * They carry no computed meaning in the declaration table (nothing
      * consumed them), so they are deliberately NOT recognized - a page
@@ -997,6 +999,7 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
     case PD_MAR_BOTTOM:
     case PD_PAD_LEFT:
     case PD_MAR_LEFT:
+    case PD_FONT_SIZE:
     case PD_MAR_RIGHT: {
         char tmp[64];
         int i2 = 0;
@@ -1021,6 +1024,7 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
                 else if (pid == PD_PAD_BOTTOM) { out->pad_bottom = dv; out->has_pad_bottom = 1; }
                 else if (pid == PD_MAR_TOP) { out->mar_top = dv; out->has_mar_top = 1; }
                 else if (pid == PD_MAR_BOTTOM) { out->mar_bottom = dv; out->has_mar_bottom = 1; }
+                else if (pid == PD_FONT_SIZE) { out->font_size = dv; out->has_font_size = 1; }
                 else if (pid == PD_PAD_LEFT) { out->pad_left = dv; out->has_pad_left = 1; }
                 else if (pid == PD_MAR_LEFT) { out->mar_left = dv; out->has_mar_left = 1; }
                 else { out->mar_right = dv; out->has_mar_right = 1; }

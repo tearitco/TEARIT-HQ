@@ -7,6 +7,40 @@
  * Browsers expose a live NamedNodeMap; a fresh array of {name,value}
  * records per access is array-like and iterable, which is what kevlar
  * consumes (setUpProps walks name/value pairs). */
+static JSValue nb_el_setAttribute(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+/* Live Attr accessors: this = the attributes[] record carrying
+ * __nb_el (element wrapper) + __nb_name. */
+static JSValue nb_attr_value_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue elv = JS_GetPropertyStr(ctx, this_val, "__nb_el");
+    JSValue nmv = JS_GetPropertyStr(ctx, this_val, "__nb_name");
+    NbNode *n = get_this(ctx, elv);
+    const char *name = JS_ToCString(ctx, nmv);
+    JS_FreeValue(ctx, elv); JS_FreeValue(ctx, nmv);
+    if (!n || !name) { if (name) JS_FreeCString(ctx, name); return JS_NewString(ctx, ""); }
+    size_t vl = 0;
+    const char *v = nb_attr_get_len(n, name, &vl);
+    JSValue r = JS_NewStringLen(ctx, v ? v : "", v ? vl : 0);
+    JS_FreeCString(ctx, name);
+    return r;
+}
+static JSValue nb_attr_value_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    /* Delegate to setAttribute: id/cls fast fields, escaping and
+       mutation records all stay in one place. */
+    JSValue elv = JS_GetPropertyStr(ctx, this_val, "__nb_el");
+    JSValue nmv = JS_GetPropertyStr(ctx, this_val, "__nb_name");
+    if (argc < 1 || JS_IsUndefined(elv) || JS_IsUndefined(nmv)) {
+        JS_FreeValue(ctx, elv); JS_FreeValue(ctx, nmv);
+        return JS_UNDEFINED;
+    }
+    JSValue args[2];
+    args[0] = nmv;
+    args[1] = argv[0];
+    JSValue r = nb_el_setAttribute(ctx, elv, 2, args);
+    JS_FreeValue(ctx, r);
+    JS_FreeValue(ctx, elv); JS_FreeValue(ctx, nmv);
+    return JS_UNDEFINED;
+}
 static JSValue nb_el_attributes(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
     NbNode *n = get_this(ctx, this_val);
@@ -60,9 +94,35 @@ static JSValue nb_el_attributes(JSContext *ctx, JSValueConst this_val, int argc,
                 if (nsu && nsu[0]) JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NewString(ctx, nsu));
                 else JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NULL);
             }
-            JS_SetPropertyStr(ctx, o, "value", JS_NewStringLen(ctx, v ? v : "", vlen));
-            JS_SetPropertyStr(ctx, o, "nodeValue", JS_NewStringLen(ctx, v ? v : "", vlen));
-            JS_SetPropertyStr(ctx, o, "textContent", JS_NewStringLen(ctx, v ? v : "", vlen));
+            /* Live Attr (2026-12-10): value/nodeValue/textContent are
+               accessors onto the element's attribute, not snapshots -
+               `el.attributes[0].value = x` must change the attribute
+               (WPT Document-getElementById). Back-references ride on
+               the record as non-enumerable props. */
+            JS_DefinePropertyValue(ctx, o, JS_NewAtom(ctx, "__nb_el"), JS_DupValue(ctx, this_val),
+                                   JS_PROP_HAS_VALUE | JS_PROP_CONFIGURABLE);
+            JS_DefinePropertyValue(ctx, o, JS_NewAtom(ctx, "__nb_name"), JS_NewString(ctx, kbuf),
+                                   JS_PROP_HAS_VALUE | JS_PROP_CONFIGURABLE);
+            {
+                JSAtom av = JS_NewAtom(ctx, "value");
+                JS_DefinePropertyGetSet(ctx, o, av,
+                    JS_NewCFunction(ctx, nb_attr_value_get, "get", 0),
+                    JS_NewCFunction(ctx, nb_attr_value_set, "set", 1),
+                    JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
+                JS_FreeAtom(ctx, av);
+                JSAtom nv = JS_NewAtom(ctx, "nodeValue");
+                JS_DefinePropertyGetSet(ctx, o, nv,
+                    JS_NewCFunction(ctx, nb_attr_value_get, "get", 0),
+                    JS_NewCFunction(ctx, nb_attr_value_set, "set", 1),
+                    JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
+                JS_FreeAtom(ctx, nv);
+                JSAtom tv = JS_NewAtom(ctx, "textContent");
+                JS_DefinePropertyGetSet(ctx, o, tv,
+                    JS_NewCFunction(ctx, nb_attr_value_get, "get", 0),
+                    JS_NewCFunction(ctx, nb_attr_value_set, "set", 1),
+                    JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
+                JS_FreeAtom(ctx, tv);
+            }
             JS_SetPropertyStr(ctx, o, "specified", JS_NewBool(ctx, 1));
             JS_SetPropertyUint32(ctx, arr, (uint32_t)idx, o);
             idx++;

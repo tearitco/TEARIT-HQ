@@ -344,6 +344,363 @@ static int nb_inline_decl(const char *style, const char *prop, char *out, size_t
 static int nb_decl_raw(NbNode *n, const char *prop, char *out, size_t cap) {
     return nb_inline_decl(nb_attr_get(n, "style"), prop, out, cap);
 }
+
+/* Last non-empty inline declaration of prop (test_computed_value clears
+ * then sets: "prop: ; prop: <value>" - the tombstone must not win). */
+static int nb_decl_raw_last(NbNode *n, const char *prop, char *out, size_t cap) {
+    const char *style = nb_attr_get(n, "style");
+    if (!style) return 0;
+    size_t pl = strlen(prop);
+    int found = 0;
+    const char *p = style;
+    while (*p) {
+        const char *colon = strchr(p, ':');
+        const char *semi = strchr(p, ';');
+        if (!colon || (semi && semi < colon)) { if (!semi) break; p = semi + 1; continue; }
+        size_t kl = (size_t)(colon - p);
+        while (kl && (p[kl-1] == ' ' || p[kl-1] == '\t')) kl--;
+        const char *vs = colon + 1;
+        const char *ve = semi ? semi : vs + strlen(vs);
+        while (vs < ve && (*vs == ' ' || *vs == '\t')) vs++;
+        while (ve > vs && (ve[-1] == ' ' || ve[-1] == '\t' || ve[-1] == '\n')) ve--;
+        if (kl == pl && !strncasecmp(p, prop, pl) && ve > vs) {
+            size_t vl = (size_t)(ve - vs);
+            if (vl >= cap) vl = cap - 1;
+            memcpy(out, vs, vl); out[vl] = 0;
+            found = 1;
+        }
+        p = semi ? semi + 1 : ve;
+    }
+    return found;
+}
+
+/* ---- resolved track-list serialization (2026-12-10) ----
+ * grid-template-{columns,rows} / grid-auto-{rows,columns} computed
+ * values: repeat() expansion (fixed counts, calc() counts, auto-fill
+ * fit count, auto-fit zeroed), line-name group merging, %/em/calc
+ * resolution against the definite axis size / font-size, negative
+ * track lengths clamped to 0. Inline declarations only (the
+ * test_computed_value write path); stylesheet-declared templates
+ * fall back to the initial value - documented limitation. */
+typedef struct { double axis; int axis_def; double font; } NbTrackCtx;
+typedef struct { char toks[128][160]; int n; } NbTokList;
+
+static void nb_track_fmt_num(double v, char *out, size_t cap) {
+    if (fabs(v - (double)(long long)v) < 1e-9) snprintf(out, cap, "%lld", (long long)v);
+    else snprintf(out, cap, "%.6g", v);
+}
+static void nb_track_fmt_len(double v, char *out, size_t cap) {
+    char num[32];
+    if (v < 0) v = 0;
+    nb_track_fmt_num(v, num, sizeof(num));
+    snprintf(out, cap, "%spx", num);
+}
+static void nb_tok_push(NbTokList *tl, const char *tok) {
+    if (tl->n < 128) snprintf(tl->toks[tl->n++], 160, "%s", tok);
+}
+static const char *nb_track_match_paren(const char *s, const char *e) {
+    int depth = 0;
+    for (const char *p = s; p < e; p++) {
+        if (*p == '(') depth++;
+        else if (*p == ')') { depth--; if (!depth) return p; }
+    }
+    return NULL;
+}
+/* calc() evaluator: + - * / parens, sign(), px/em/rem/% operands.
+ * Returns 0 on success (*out in px), -1 on anything unsupported
+ * (caller passes the original text through, like an unrecognized
+ * computed value would surface). */
+typedef struct { const char *p, *end; NbTrackCtx *ctx; int fail; } NbCalc;
+static double nb_calc_expr(NbCalc *c);
+static void nb_calc_ws(NbCalc *c) { while (c->p < c->end && (*c->p == ' ' || *c->p == '\t')) c->p++; }
+static double nb_calc_factor(NbCalc *c) {
+    nb_calc_ws(c);
+    if (c->p >= c->end) { c->fail = 1; return 0; }
+    if (*c->p == '(') {
+        c->p++;
+        double v = nb_calc_expr(c);
+        nb_calc_ws(c);
+        if (c->p < c->end && *c->p == ')') c->p++; else c->fail = 1;
+        return v;
+    }
+    if (*c->p == '-') { c->p++; return -nb_calc_factor(c); }
+    if (*c->p == '+') { c->p++; return nb_calc_factor(c); }
+    if ((size_t)(c->end - c->p) >= 5 && !strncasecmp(c->p, "sign(", 5)) {
+        c->p += 5;
+        double v = nb_calc_expr(c);
+        nb_calc_ws(c);
+        if (c->p < c->end && *c->p == ')') c->p++; else c->fail = 1;
+        return v > 0 ? 1 : (v < 0 ? -1 : 0);
+    }
+    char *ep = NULL;
+    double v = strtod(c->p, &ep);
+    if (ep == c->p || ep > c->end) { c->fail = 1; return 0; }
+    c->p = ep;
+    /* unit */
+    const char *u = c->p;
+    if (u < c->end && *u == '%') {
+        c->p = u + 1;
+        return c->ctx->axis_def ? v * c->ctx->axis / 100.0 : (c->fail = 1, 0);
+    }
+    size_t ul = 0;
+    while (u + ul < c->end && isalpha((unsigned char)u[ul])) ul++;
+    if (ul == 0) return v;
+    if (ul == 2 && !strncasecmp(u, "px", 2)) { c->p = u + 2; return v; }
+    if (ul == 2 && !strncasecmp(u, "em", 2)) { c->p = u + 2; return v * c->ctx->font; }
+    if (ul == 3 && !strncasecmp(u, "rem", 3)) { c->p = u + 3; return v * c->ctx->font; }
+    c->fail = 1;
+    return 0;
+}
+static double nb_calc_term(NbCalc *c) {
+    double v = nb_calc_factor(c);
+    for (;;) {
+        nb_calc_ws(c);
+        if (c->p >= c->end || (*c->p != '*' && *c->p != '/')) break;
+        char op = *c->p++;
+        double r = nb_calc_factor(c);
+        if (op == '*') v *= r;
+        else { if (r == 0) { c->fail = 1; return 0; } v /= r; }
+    }
+    return v;
+}
+static double nb_calc_expr(NbCalc *c) {
+    double v = nb_calc_term(c);
+    for (;;) {
+        nb_calc_ws(c);
+        if (c->p >= c->end || (*c->p != '+' && *c->p != '-')) break;
+        char op = *c->p++;
+        double r = nb_calc_term(c);
+        v = (op == '+') ? v + r : v - r;
+    }
+    return v;
+}
+static int nb_calc_eval(const char *s, const char *e, NbTrackCtx *ctx, double *out) {
+    NbCalc c = { s, e, ctx, 0 };
+    double v = nb_calc_expr(&c);
+    nb_calc_ws(&c);
+    if (c.fail || c.p != c.end) return -1;
+    *out = v;
+    return 0;
+}
+/* Resolve one bare track token (length/fr/keyword) to its computed form. */
+static void nb_resolve_bare(const char *tok, size_t len, NbTrackCtx *ctx, char *out, size_t cap) {
+    char buf[160];
+    size_t n = len < sizeof(buf) - 1 ? len : sizeof(buf) - 1;
+    memcpy(buf, tok, n); buf[n] = 0;
+    char low[160];
+    for (size_t i = 0; i <= n; i++) low[i] = (char)tolower((unsigned char)buf[i]);
+    if (!strcmp(low, "auto") || !strcmp(low, "min-content") || !strcmp(low, "max-content")) {
+        snprintf(out, cap, "%s", low);
+        return;
+    }
+    char *ep = NULL;
+    double v = strtod(low, &ep);
+    if (ep == low) { snprintf(out, cap, "%s", buf); return; }
+    while (*ep == ' ') ep++;
+    if (!strcmp(ep, "fr")) {
+        char num[32]; nb_track_fmt_num(v, num, sizeof(num));
+        snprintf(out, cap, "%sfr", num);
+        return;
+    }
+    if (!strcmp(ep, "px") || *ep == 0) { nb_track_fmt_len(v, out, cap); return; }
+    if (!strcmp(ep, "em") || !strcmp(ep, "rem")) { nb_track_fmt_len(v * ctx->font, out, cap); return; }
+    if (!strcmp(ep, "%")) {
+        if (ctx->axis_def) nb_track_fmt_len(v * ctx->axis / 100.0, out, cap);
+        else { char num[32]; nb_track_fmt_num(v, num, sizeof(num)); snprintf(out, cap, "%s%%", num); }
+        return;
+    }
+    snprintf(out, cap, "%s", buf);
+}
+/* Resolve a function argument (calc/length/keyword) in [s,e). */
+static void nb_resolve_arg(const char *s, const char *e, NbTrackCtx *ctx, char *out, size_t cap) {
+    while (s < e && isspace((unsigned char)*s)) s++;
+    while (e > s && isspace((unsigned char)e[-1])) e--;
+    if ((size_t)(e - s) >= 5 && !strncasecmp(s, "calc(", 5)) {
+        const char *close = nb_track_match_paren(s + 4, e);
+        if (close == e - 1) {
+            double v;
+            if (nb_calc_eval(s + 5, close, ctx, &v) == 0) { nb_track_fmt_len(v, out, cap); return; }
+        }
+    }
+    nb_resolve_bare(s, (size_t)(e - s), ctx, out, cap);
+}
+static void nb_track_parse(const char *s, const char *e, NbTrackCtx *ctx, NbTokList *out, int zero_lengths) {
+    const char *p = s;
+    while (p < e) {
+        while (p < e && (isspace((unsigned char)*p) || *p == ',')) p++;
+        if (p >= e) break;
+        if (*p == '[') {
+            const char *close = strchr(p, ']');
+            if (!close || close >= e) break;
+            char tok[160]; size_t n = 0;
+            tok[n++] = '[';
+            int lastws = 1;
+            for (const char *q = p + 1; q < close; q++) {
+                if (isspace((unsigned char)*q)) { if (!lastws && n < 158) tok[n++] = ' '; lastws = 1; }
+                else { if (n < 158) tok[n++] = *q; lastws = 0; }
+            }
+            while (n > 1 && tok[n-1] == ' ') n--;
+            tok[n++] = ']'; tok[n] = 0;
+            nb_tok_push(out, tok);
+            p = close + 1;
+            continue;
+        }
+        if ((size_t)(e - p) >= 7 && !strncasecmp(p, "repeat(", 7)) {
+            const char *close = nb_track_match_paren(p + 6, e);
+            if (!close) break;
+            /* split count / inner at first top-level comma */
+            const char *comma = NULL; int depth = 0;
+            for (const char *q = p + 7; q < close; q++) {
+                if (*q == '(') depth++;
+                else if (*q == ')') depth--;
+                else if (*q == ',' && !depth) { comma = q; break; }
+            }
+            if (!comma) { p = close + 1; continue; }
+            char cnt[96];
+            const char *cs = p + 7, *ce = comma;
+            while (cs < ce && isspace((unsigned char)*cs)) cs++;
+            while (ce > cs && isspace((unsigned char)ce[-1])) ce--;
+            size_t cnow = (size_t)(ce - cs) < sizeof(cnt) - 1 ? (size_t)(ce - cs) : sizeof(cnt) - 1;
+            memcpy(cnt, cs, cnow); cnt[cnow] = 0;
+            int zero = 0, count = 1;
+            if (!strncasecmp(cnt, "auto-fill", 9) || !strncasecmp(cnt, "auto-fit", 9)) {
+                zero = !strncasecmp(cnt, "auto-fit", 8);
+                NbTokList inner = {0};
+                nb_track_parse(comma + 1, close, ctx, &inner, 0);
+                double sum = 0; int allpx = inner.n > 0;
+                for (int i = 0; i < inner.n; i++) {
+                    const char *t = inner.toks[i];
+                    if (t[0] == '[') continue;
+                    size_t tl = strlen(t);
+                    if (tl < 3 || strcmp(t + tl - 2, "px")) { allpx = 0; break; }
+                    sum += strtod(t, NULL);
+                }
+                count = (ctx->axis_def && allpx && sum > 0) ? (int)(ctx->axis / sum) : 1;
+                if (count < 1) count = 1;
+                if (count > 64) count = 64;
+            } else if (!strncasecmp(cnt, "calc(", 5)) {
+                double v;
+                const char *cp = cnt + 5;
+                const char *ce2 = cnt + strlen(cnt);
+                if (ce2 > cp && ce2[-1] == ')') ce2--;
+                count = (nb_calc_eval(cp, ce2, ctx, &v) == 0) ? (int)v : 1;
+                if (count < 0) count = 0;
+                if (count > 64) count = 64;
+            } else {
+                count = (int)strtol(cnt, NULL, 10);
+                if (count < 0) count = 0;
+                if (count > 64) count = 64;
+            }
+            for (int i = 0; i < count; i++)
+                nb_track_parse(comma + 1, close, ctx, out, zero_lengths || zero);
+            p = close + 1;
+            continue;
+        }
+        if ((size_t)(e - p) >= 7 && !strncasecmp(p, "minmax(", 7)) {
+            const char *close = nb_track_match_paren(p + 6, e);
+            if (!close) break;
+            const char *comma = NULL; int depth = 0;
+            for (const char *q = p + 7; q < close; q++) {
+                if (*q == '(') depth++;
+                else if (*q == ')') depth--;
+                else if (*q == ',' && !depth) { comma = q; break; }
+            }
+            if (!comma) { p = close + 1; continue; }
+            char a[160], b[160];
+            nb_resolve_arg(p + 7, comma, ctx, a, sizeof(a));
+            nb_resolve_arg(comma + 1, close, ctx, b, sizeof(b));
+            char tok[160];
+            snprintf(tok, sizeof(tok), "minmax(%s, %s)", a, b);
+            nb_tok_push(out, tok);
+            p = close + 1;
+            continue;
+        }
+        if ((size_t)(e - p) >= 12 && !strncasecmp(p, "fit-content(", 12)) {
+            const char *close = nb_track_match_paren(p + 11, e);
+            if (!close) break;
+            char a[160];
+            nb_resolve_arg(p + 12, close, ctx, a, sizeof(a));
+            char tok[160];
+            snprintf(tok, sizeof(tok), "fit-content(%s)", a);
+            nb_tok_push(out, tok);
+            p = close + 1;
+            continue;
+        }
+        if ((size_t)(e - p) >= 5 && !strncasecmp(p, "calc(", 5)) {
+            const char *close = nb_track_match_paren(p + 4, e);
+            if (!close) break;
+            double v;
+            char tok[160];
+            if (nb_calc_eval(p + 5, close, ctx, &v) == 0) nb_track_fmt_len(v, tok, sizeof(tok));
+            else { size_t n = (size_t)(close + 1 - p); if (n >= sizeof(tok)) n = sizeof(tok) - 1; memcpy(tok, p, n); tok[n] = 0; }
+            nb_tok_push(out, tok);
+            p = close + 1;
+            continue;
+        }
+        const char *ts = p;
+        while (p < e && !isspace((unsigned char)*p) && *p != ',') p++;
+        char tok[160];
+        nb_resolve_bare(ts, (size_t)(p - ts), ctx, tok, sizeof(tok));
+        if (zero_lengths) {
+            size_t tl = strlen(tok);
+            if ((tl >= 3 && !strcmp(tok + tl - 2, "px")) || (tl >= 2 && !strcmp(tok + tl - 2, "fr")))
+                snprintf(tok, sizeof(tok), "0px");
+        }
+        nb_tok_push(out, tok);
+    }
+}
+static void nb_track_serialize(NbTokList *tl, char *out, size_t cap) {
+    size_t o = 0;
+    char names[512]; names[0] = 0;
+    int have_names = 0;
+    for (int i = 0; i < tl->n; i++) {
+        const char *t = tl->toks[i];
+        if (t[0] == '[') {
+            if (have_names) strncat(names, " ", sizeof(names) - strlen(names) - 1);
+            size_t tl2 = strlen(t);
+            if (tl2 > 2) strncat(names, t + 1, (tl2 - 2 < sizeof(names) - strlen(names) - 1) ? tl2 - 2 : sizeof(names) - strlen(names) - 1);
+            have_names = 1;
+            continue;
+        }
+        char piece[640];
+        if (have_names) snprintf(piece, sizeof(piece), "[%s] %s", names, t);
+        else snprintf(piece, sizeof(piece), "%s", t);
+        names[0] = 0; have_names = 0;
+        if (o && o < cap - 1) out[o++] = ' ';
+        size_t pl = strlen(piece);
+        if (o + pl >= cap) pl = cap - 1 - o;
+        memcpy(out + o, piece, pl); o += pl;
+    }
+    if (have_names) {
+        char piece[640];
+        snprintf(piece, sizeof(piece), "[%s]", names);
+        if (o && o < cap - 1) out[o++] = ' ';
+        size_t pl = strlen(piece);
+        if (o + pl >= cap) pl = cap - 1 - o;
+        memcpy(out + o, piece, pl); o += pl;
+    }
+    out[o] = 0;
+}
+/* Returns 1 and fills out with the resolved value, or 0 when the
+ * declaration is absent/empty (caller substitutes the initial). */
+static int nb_resolve_track_value(const char *spec, int axis_def, double axis,
+                                  double font, char *out, size_t cap) {
+    while (*spec && isspace((unsigned char)*spec)) spec++;
+    size_t len = strlen(spec);
+    while (len && isspace((unsigned char)spec[len-1])) len--;
+    if (!len) return 0;
+    if (len == 4 && !strncasecmp(spec, "none", 4)) { snprintf(out, cap, "none"); return 1; }
+    NbTrackCtx ctx = { axis, axis_def, font };
+    NbTokList tl = {0};
+    /* parse over a NUL-padded copy so mid-string ranges stay safe */
+    char tmp[1024];
+    size_t n = len < sizeof(tmp) - 1 ? len : sizeof(tmp) - 1;
+    memcpy(tmp, spec, n); tmp[n] = 0;
+    nb_track_parse(tmp, tmp + n, &ctx, &tl, 0);
+    if (!tl.n) return 0;
+    nb_track_serialize(&tl, out, cap);
+    return out[0] != 0;
+}
 /* Stylesheet grid values: nb_css_resolve models only grid-template-*;
  * for grid placement declared in <style> we scan the resolved style's
  * raw declaration text is unavailable, so fall back to the raw style
@@ -566,6 +923,28 @@ static JSValue push_computed_style(JSContext *ctx, NbNode *n) {
         JS_SetPropertyStr(ctx, o, "grid-column-start", JS_NewString(ctx, gr.grid_column_start));
         JS_SetPropertyStr(ctx, o, "grid-column-end", JS_NewString(ctx, gr.grid_column_end));
         JS_SetPropertyStr(ctx, o, "grid-auto-flow", JS_NewString(ctx, gr.grid_auto_flow));
+    }
+    { /* resolved track lists (2026-12-10): template + auto tracks.
+         In the `in` operator and readable via camelCase and kebab
+         keys; values resolved per nb_resolve_track_value. */
+        double font_px = st.has_font_size ? st.font_size : 16.0;
+        static const struct { const char *kebab, *camel; int rows_axis; const char *initial; } tp[4] = {
+            {"grid-template-columns", "gridTemplateColumns", 0, "none"},
+            {"grid-template-rows", "gridTemplateRows", 1, "none"},
+            {"grid-auto-rows", "gridAutoRows", 1, "auto"},
+            {"grid-auto-columns", "gridAutoColumns", 0, "auto"}};
+        for (int i = 0; i < 4; i++) {
+            char raw[1024] = "";
+            const char *val = tp[i].initial;
+            char resolved[1024];
+            int axis_def = tp[i].rows_axis ? st.has_height : st.has_width;
+            double axis = tp[i].rows_axis ? st.height : st.width;
+            if (n && nb_decl_raw_last(n, tp[i].kebab, raw, sizeof(raw)) &&
+                nb_resolve_track_value(raw, axis_def, axis, font_px, resolved, sizeof(resolved)))
+                val = resolved;
+            JS_SetPropertyStr(ctx, o, tp[i].camel, JS_NewString(ctx, val));
+            JS_SetPropertyStr(ctx, o, tp[i].kebab, JS_NewString(ctx, val));
+        }
     }
     { /* backgroundColor (2026-12-10): serialize rgb()/rgba() to the
          comma form browsers return; keywords/hex pass through lowercased

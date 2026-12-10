@@ -9,8 +9,10 @@
 # computed-grid-column 1/1, has-where 1/1, headers-basic 23/23,
 # combine 6/6, normalize 3/3, flex align-content 001a/001b/002/vert
 # 72/72 each, wrap-001 13/13, wrap-002 6/6, align-content rounding +
-# stretch-rounding 1/1 each - all PASS in QuickJS (verdict PASS 64/64
-# after the X18 batch; was 55/55 at X17, 43/43 at X15).
+# stretch-rounding 1/1 each, grid template/auto computed 25/24/25/25,
+# CharacterData-appendData/data/substringData 14/16/28, replaceWith 33,
+# getElementById 18 - all PASS in QuickJS (verdict PASS 91/91 after the
+# X19 batch; was 64/64 at X18, 55/55 at X17, 43/43 at X15).
 RESULTS | ../results/nb_wpt_quickjs.txt
 ENV     | LC_ALL | C
 ENV     | NB_JS_WORKER |
@@ -147,5 +149,59 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | headers-normalize-3-of-3-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-template-columns-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-template-columns-computed.html | 90000 | grid-template-columns-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-template-columns-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=25 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-template-columns-25-of-25-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-template-rows-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-template-rows-computed.html | 90000 | grid-template-rows-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-template-rows-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=24 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-template-rows-24-of-24-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-auto-rows-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-auto-rows-computed.html | 90000 | grid-auto-rows-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-auto-rows-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=25 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-auto-rows-25-of-25-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/css/css-grid/parsing/grid-auto-columns-computed.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | css/css-grid/parsing/grid-auto-columns-computed.html | 90000 | grid-auto-columns-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | grid-auto-columns-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=25 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | grid-auto-columns-25-of-25-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-appendData.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-appendData.html | 90000 | characterdata-appenddata-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-appenddata-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=14 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-appenddata-14-of-14-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-data.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-data.html | 90000 | characterdata-data-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-data-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=16 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-data-16-of-16-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-substringData.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-substringData.html | 90000 | characterdata-substringdata-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-substringdata-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=28 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-substringdata-28-of-28-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ChildNode-replaceWith.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ChildNode-replaceWith.html | 90000 | childnode-replacewith-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | childnode-replacewith-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=33 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | childnode-replacewith-33-of-33-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-getElementById.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-getElementById.html | 90000 | document-getelementbyid-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-getelementbyid-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=18 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-getelementbyid-18-of-18-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

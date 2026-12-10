@@ -132,6 +132,8 @@ typedef struct NbCssStyle {
     int has_z_index;        int z_index;   /* stacking context */
     /* font-family (2026-10-22). Resolved font-family for @font-face resolution. */
     char font_family[64];
+    double font_size;       /* px when declared (em basis for computed resolution) */
+    int has_font_size;
     /* Grid placement raw declaration text (2026-12-10): carried verbatim
      * (trimmed, lowercased value tails are the caller's job to normalize)
      * so getComputedStyle can expand shorthands per spec. Empty = unset. */
