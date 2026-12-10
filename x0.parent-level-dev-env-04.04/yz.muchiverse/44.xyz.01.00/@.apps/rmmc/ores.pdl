@@ -1,0 +1,9 @@
+# ores.pdl (2026-12-10, D242): which ores the stone mountains hold, as DATA. Read by ops/rmmc_ore_op.c (gen <heightmap> <out> <ores.pdl>); no ores.pdl argument = the built-in coal rule (D239), unchanged.
+# ORE | kind | modulus | z_multiplier | y_below_top | min_ground_y
+#   a stone column (RUN row kind_top stone, ground_y >= min_ground_y) holds this ore at column x of row z when (x + z_multiplier * z) % modulus == 0; the deposit is one cell, y_below_top below the top (y = ground_y - y_below_top).
+#   A cell holds at most ONE ore: when two rows pick the same cell the EARLIER row wins. Deeper ores (a larger y_below_top) and rarer ones (a larger modulus) are the harder finds, like Minecraft.
+#   Hand counts on the island heightmap (2366 stone columns): coal 91, iron 41, copper 37, tin 24 (before the earlier-row-wins rule).
+ORE | coal_ore   | 25 | 7  | 2 | 3
+ORE | iron_ore   | 61 | 11 | 3 | 5
+ORE | copper_ore | 67 | 5  | 2 | 4
+ORE | tin_ore    | 97 | 13 | 2 | 6

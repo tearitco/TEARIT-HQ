@@ -1,0 +1,60 @@
+# rmmc_ore2 (2026-12-10, D242): rmmc_ore_op gen reads ORE rows from a data file (ores.pdl): coal, iron, copper and tin in the stone mountains. HAND numbers: the island has 2366 stone columns; by the rule (x + z_multiplier*z) % modulus == 0 on stone columns with ground_y >= min_ground_y the counts BEFORE collisions are coal 91, iron 41, copper 37, tin 24 (counted with awk on the heightmap); a cell holds one ore and the EARLIER row wins. The ORACLE below recomputes every expected count independently with awk from the heightmap and the ORE rows (so the pins are not copies of the op's output).
+RESULTS | ../results/rmmc_ore2.txt
+ENV | LC_ALL | C
+CASE | ores-from-data
+SCRATCH |
+COPY | @.apps/rmmc/vox/terrain.heightmap | hm.txt
+COPY | &.widgits/_shared-lib/harness/fixtures/ore_gen_coal_only_d239.pdl | committed.gen.pdl
+COPY | @.apps/rmmc/ores.pdl | ores.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/ores_coal_only.pdl | coal_only.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/ores_deep.pdl | deep.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/ores_zero_mod.pdl | zero.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/ores_empty.pdl | empty.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/ores_short.pdl | short.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/op | $HOUSE/@.apps/rmmc/ops/rmmc_ore_op.c | -lm
+EXPECT_EXIT | 0 | rmmc_ore_op-compiles
+RUN | gcc | -std=gnu11 | -O2 | -w | -DORE_MUT_IGNORE_MIN | -o | $T/op_sab | $HOUSE/@.apps/rmmc/ops/rmmc_ore_op.c | -lm
+EXPECT_EXIT | 0 | the-sabotaged-build-compiles
+RUN | sh | -c | $T/op gen $T/hm.txt $T/a.gen.pdl $T/coal_only.pdl
+EXPECT_EXIT | 0 | gen-with-the-coal-only-data
+RUN | sh | -c | cmp $T/a.gen.pdl $T/committed.gen.pdl
+EXPECT_EXIT | 0 | REGRESSION-coal-only-data-reproduces-the-frozen-D239-output-byte-for-byte
+RUN | sh | -c | $T/op gen $T/hm.txt $T/b.gen.pdl
+RUN | sh | -c | cmp $T/b.gen.pdl $T/committed.gen.pdl
+EXPECT_EXIT | 0 | REGRESSION-no-data-argument-is-the-built-in-coal-rule-unchanged-vs-the-frozen-D239-output
+RUN | sh | -c | $T/op gen $T/hm.txt $T/full.gen.pdl $T/ores.pdl
+EXPECT_EXIT | 0 | gen-with-the-real-ores-data
+RUN | sh | -c | $T/op gen $T/hm.txt $T/full2.gen.pdl $T/ores.pdl
+RUN | sh | -c | cmp $T/full.gen.pdl $T/full2.gen.pdl
+EXPECT_EXIT | 0 | the-same-input-gives-the-same-bytes
+RUN | sh | -c | awk -F"\174" 'FNR==NR { if ($1 ~ /^ORE/) { n++; k[n]=$2; gsub(/ /,"",k[n]); md[n]=$3+0; mu[n]=$4+0; yb[n]=$5+0; mg[n]=$6+0 } next } $1 ~ /^RUN/ { z=$2+0; x0=$3+0; w=$4+0; g=$5+0; t=$6; gsub(/ /,"",t); if (t!="stone") next; for (x=x0; x<x0+w; x++) { delete used; for (i=1;i<=n;i++) { if (g>=mg[i] && (x+mu[i]*z)%md[i]==0) { y=g-yb[i]; if (!(y in used)) { used[y]=1; c[k[i]]++ } } } } } END { print c["coal_ore"]+0, c["iron_ore"]+0, c["copper_ore"]+0, c["tin_ore"]+0 }' $T/ores.pdl $T/hm.txt > $T/oracle.txt
+RUN | sh | -c | awk -F"\174" '$1=="BUILD" { c[$8]++ } END { print c["coal_ore"]+0, c["iron_ore"]+0, c["copper_ore"]+0, c["tin_ore"]+0 }' $T/full.gen.pdl > $T/got.txt
+RUN | sh | -c | if cmp -s $T/oracle.txt $T/got.txt; then echo same; else echo differs; fi
+EXPECT_OUT_IS | same | ORACLE-the-op-places-exactly-the-deposits-the-independent-awk-count-says-for-all-four-ores
+RUN | sh | -c | awk '{ print ($1 > 0 && $2 > 0 && $3 > 0 && $4 > 0 ? "all-four-present" : "missing") }' $T/got.txt
+EXPECT_OUT_IS | all-four-present | HAND-coal-iron-copper-and-tin-each-have-deposits
+RUN | sh | -c | awk -F"\174" '$1=="BUILD" { key=$2 "," $3 "," $4; if (key in s) d++; s[key]=1 } END { print d+0 }' $T/full.gen.pdl
+EXPECT_OUT_IS | 0 | NEGATIVE-no-cell-holds-two-ores
+RUN | sh | -c | awk -F"\174" '$1=="BUILD" { if ($8=="coal_ore" && $3+2 < 3) b++; if ($8=="iron_ore" && $3+3 < 5) b++; if ($8=="copper_ore" && $3+2 < 4) b++; if ($8=="tin_ore" && $3+2 < 6) b++ } END { print b+0 }' $T/full.gen.pdl
+EXPECT_OUT_IS | 0 | NEGATIVE-no-deposit-below-its-minimum-ground-height
+RUN | sh | -c | awk 'END { print NR }' $T/full.gen.pdl
+EXPECT_HAS | full.gen.pdl | # ore.gen.pdl: PROJECTION | the-header-line-is-kept
+RUN | sh | -c | $T/op gen $T/hm.txt $T/deep.gen.pdl $T/deep.pdl
+RUN | sh | -c | awk -F"\174" 'FNR==NR { if ($1 ~ /^ORE/) { n++; k[n]=$2; gsub(/ /,"",k[n]); md[n]=$3+0; mu[n]=$4+0; yb[n]=$5+0; mg[n]=$6+0 } next } $1 ~ /^RUN/ { z=$2+0; x0=$3+0; w=$4+0; g=$5+0; t=$6; gsub(/ /,"",t); if (t!="stone") next; for (x=x0; x<x0+w; x++) { delete used; for (i=1;i<=n;i++) { if (g>=mg[i] && (x+mu[i]*z)%md[i]==0) { y=g-yb[i]; if (!(y in used)) { used[y]=1; c[k[i]]++ } } } } } END { print c["iron_ore"]+0 }' $T/deep.pdl $T/hm.txt > $T/oracle_deep.txt
+RUN | sh | -c | awk -F"\174" '$1=="BUILD" { c++ } END { print c+0 }' $T/deep.gen.pdl > $T/got_deep.txt
+RUN | sh | -c | if cmp -s $T/oracle_deep.txt $T/got_deep.txt; then echo same; else echo differs; fi
+EXPECT_OUT_IS | same | ORACLE-a-binding-min-ground-y-of-9-gives-the-oracle-count
+RUN | sh | -c | $T/op_sab gen $T/hm.txt $T/deep_sab.gen.pdl $T/deep.pdl
+RUN | sh | -c | awk -F"\174" '$1=="BUILD" { c++ } END { print c+0 }' $T/deep_sab.gen.pdl > $T/got_sab.txt
+RUN | sh | -c | if cmp -s $T/oracle_deep.txt $T/got_sab.txt; then echo same; else echo differs; fi
+EXPECT_OUT_IS | differs | NEGATIVE-control-a-build-that-ignores-min-ground-y-no-longer-matches-the-oracle
+RUN | sh | -c | $T/op gen $T/hm.txt $T/z.gen.pdl $T/zero.pdl
+EXPECT_EXIT | 2 | NEGATIVE-modulus-0-is-refused
+RUN | sh | -c | $T/op gen $T/hm.txt $T/e.gen.pdl $T/empty.pdl
+EXPECT_EXIT | 2 | NEGATIVE-a-data-file-with-no-ORE-row-is-refused
+RUN | sh | -c | $T/op gen $T/hm.txt $T/s.gen.pdl $T/short.pdl
+EXPECT_EXIT | 2 | NEGATIVE-an-ORE-row-with-five-fields-is-refused
+RUN | sh | -c | $T/op gen $T/hm.txt $T/m.gen.pdl $T/missing.pdl
+EXPECT_EXIT | 2 | NEGATIVE-a-missing-data-file-is-refused
+RUN | sh | -c | test -e $T/z.gen.pdl
+EXPECT_EXIT | 1 | and-a-refused-run-writes-no-output-file
