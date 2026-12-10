@@ -104,6 +104,18 @@ typedef struct NbCssStyle {
      * carries; `padding: 1px 2px` parses its first component. */
     double pad_top, pad_bottom, mar_top, mar_bottom;
     int has_pad_top, has_pad_bottom, has_mar_top, has_mar_bottom;
+    /* Horizontal box edges (2026-12-10): the SAME shorthand-first-value
+       convention as the vertical pair; needed for float packing and
+       flex-row sibling displacement (margin-right on the WPT flex
+       containers). Single-value declarations only, like the verticals. */
+    double pad_left, mar_left, mar_right;
+    int has_pad_left, has_mar_left, has_mar_right;
+    /* float / flex-wrap / align-content (2026-12-10): typed values for
+       the modeled layout (layout_xy float packing + wrapped flex lines). */
+    int has_float_left;                  /* float: left */
+    int has_flex_wrap;                   /* flex-wrap: wrap */
+    int align_content;                   /* 0 unset/stretch default, 1 flex-start, 2 flex-end, 3 center,
+                                            4 space-between, 5 space-around, 6 space-evenly, 7 start(=flex-start), 8 end(=flex-end) */
     /* Position (2026-10-21). Mirrors khtpm_css_parser.h: position_absolute,
      * position_fixed, top, left, z_index. Used by layout_xy() for
      * fixed/absolute positioning. */

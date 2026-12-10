@@ -17,8 +17,11 @@ static double nb_edge_pad_h(NbNode *n) {
     if (!n) return 0;
     NbCssStyle st;
     nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
-    double p = (st.has_pad_top ? st.pad_top : 0); /* only a top value is modelled */
-    double m = (st.has_mar_top ? st.mar_top : 0);
+    /* left-to-right displacement: padding-left + margin-left + margin-right
+       (2026-12-10: horizontal fields modeled; the flex container's
+       margin-right:2px now advances float packing correctly). */
+    double p = (st.has_pad_left ? st.pad_left : 0);
+    double m = (st.has_mar_left ? st.mar_left : 0) + (st.has_mar_right ? st.mar_right : 0);
     return p + m;
 }
 

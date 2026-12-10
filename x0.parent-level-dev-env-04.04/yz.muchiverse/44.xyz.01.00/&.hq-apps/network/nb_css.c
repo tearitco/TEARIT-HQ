@@ -695,6 +695,8 @@ static void parse_font_face_block(const char *block, NbCss *css) {
  * ====================================================================== */
 enum { PD_DISPLAY = 0, PD_VIS, PD_OP, PD_W, PD_H,
        PD_PAD_TOP, PD_PAD_BOTTOM, PD_MAR_TOP, PD_MAR_BOTTOM,
+       PD_PAD_LEFT, PD_MAR_LEFT, PD_MAR_RIGHT,
+       PD_FLOAT, PD_FLEX_WRAP, PD_ALIGN_CONTENT,
        PD_FLEX_DIR, PD_FLEX_GROW,
        PD_GRID_TEMPLATE_COLUMNS,
        PD_POSITION, PD_TOP, PD_LEFT, PD_Z_INDEX,
@@ -717,6 +719,12 @@ static int prop_id(const char *key) {
     if (strcmp(key, "margin") == 0) return PD_MAR_TOP;
     if (strcmp(key, "margin-top") == 0) return PD_MAR_TOP;
     if (strcmp(key, "margin-bottom") == 0) return PD_MAR_BOTTOM;
+    if (strcmp(key, "padding-left") == 0) return PD_PAD_LEFT;
+    if (strcmp(key, "margin-left") == 0) return PD_MAR_LEFT;
+    if (strcmp(key, "margin-right") == 0) return PD_MAR_RIGHT;
+    if (strcmp(key, "float") == 0) return PD_FLOAT;
+    if (strcmp(key, "flex-wrap") == 0) return PD_FLEX_WRAP;
+    if (strcmp(key, "align-content") == 0) return PD_ALIGN_CONTENT;
     if (strcmp(key, "flex-direction") == 0) return PD_FLEX_DIR;
     if (strcmp(key, "flex-grow") == 0) return PD_FLEX_GROW;
     if (strcmp(key, "grid-template-columns") == 0) return PD_GRID_TEMPLATE_COLUMNS;
@@ -907,12 +915,39 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
         }
         break;
     }
+    case PD_FLOAT:
+        if (score >= scores[pid]) {
+            out->has_float_left = !strcasecmp(cv, "left") ? 1 : 0;
+            scores[pid] = score;
+        }
+        break;
+    case PD_FLEX_WRAP:
+        if (score >= scores[pid]) {
+            out->has_flex_wrap = !strcasecmp(cv, "wrap") || !strcasecmp(cv, "wrap-reverse") ? 1 : 0;
+            scores[pid] = score;
+        }
+        break;
+    case PD_ALIGN_CONTENT:
+        if (score >= scores[pid]) {
+            if (!strcasecmp(cv, "flex-start") || !strcasecmp(cv, "start")) out->align_content = 1;
+            else if (!strcasecmp(cv, "flex-end") || !strcasecmp(cv, "end")) out->align_content = 2;
+            else if (!strcasecmp(cv, "center")) out->align_content = 3;
+            else if (!strcasecmp(cv, "space-between")) out->align_content = 4;
+            else if (!strcasecmp(cv, "space-around")) out->align_content = 5;
+            else if (!strcasecmp(cv, "space-evenly")) out->align_content = 6;
+            else out->align_content = 0; /* stretch / normal / unknown */
+            scores[pid] = score;
+        }
+        break;
     case PD_W:
     case PD_H:
     case PD_PAD_TOP:
     case PD_PAD_BOTTOM:
     case PD_MAR_TOP:
-    case PD_MAR_BOTTOM: {
+    case PD_MAR_BOTTOM:
+    case PD_PAD_LEFT:
+    case PD_MAR_LEFT:
+    case PD_MAR_RIGHT: {
         char tmp[64];
         int i2 = 0;
         const char *v2 = clean_value(val, vlen, tmp, sizeof(tmp), &i2);
@@ -933,7 +968,10 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
                 else if (pid == PD_PAD_TOP) { out->pad_top = dv; out->has_pad_top = 1; }
                 else if (pid == PD_PAD_BOTTOM) { out->pad_bottom = dv; out->has_pad_bottom = 1; }
                 else if (pid == PD_MAR_TOP) { out->mar_top = dv; out->has_mar_top = 1; }
-                else { out->mar_bottom = dv; out->has_mar_bottom = 1; }
+                else if (pid == PD_MAR_BOTTOM) { out->mar_bottom = dv; out->has_mar_bottom = 1; }
+                else if (pid == PD_PAD_LEFT) { out->pad_left = dv; out->has_pad_left = 1; }
+                else if (pid == PD_MAR_LEFT) { out->mar_left = dv; out->has_mar_left = 1; }
+                else { out->mar_right = dv; out->has_mar_right = 1; }
                 scores[pid] = score;
             }
         }

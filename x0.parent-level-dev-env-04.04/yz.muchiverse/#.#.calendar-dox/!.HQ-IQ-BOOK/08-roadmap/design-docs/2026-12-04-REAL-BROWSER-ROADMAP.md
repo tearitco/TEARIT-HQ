@@ -529,3 +529,11 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Bug found en route: my PD_BG_COLOR case landed inside the grid case-label fallthrough in apply_decl, routing grid-row/grid-column to the background handler (computed-grid-column failed in sequential pal runs while passing standalone). Fixed by splitting the labels; debug traces removed.
 - nb_wpt_quickjs.pdl extended from 2 to 13 tests (dom-after, own-props, iterator, css-supports, match-media, grid-area, grid-auto-flow, computed-grid-column, has-where, headers-basic/combine/normalize + the original dom-before). Pal verdict: FAIL 42/43 - the sole failure is the documented flex layout-geometry delta (72 tests all-fail on offsetLeft/margins; no layout engine). Not wired into nb_all_tests until flex closes.
 - Regressions: nb_media 20/20, atob/element_methods/text_blob/probe 4/4, crypto 5/5.
+
+### X14. Flex layout geometry: offsetLeft/Top + float pack + wrapped lines (2026-12-10)
+
+- Baseline: align-content-horiz-001a 0/72 - offsetLeft/offsetTop were undefined (accessors did not exist), heights of auto items were content-only, no body margin, no float packing, single-line flex only.
+- Measured Chrome ground truth first (puppeteer probe): offsetParent=BODY for the flex children, body offsets 0,0, children document-relative (8,20...), .b stretched heights 110/70.
+- Fix: nb_css gains horizontal box fields + float/flex-wrap/align-content; layout_xy gains UA body margin (8px), float:left line packing in block flow, wrapped flex lines with align-content distribution (all values incl. stretch line growth shifting later lines); offsetLeft/offsetTop/clientLeft/clientTop accessors with spec offsetParent resolution (nearest positioned ancestor else body; body offsets 0,0); offsetHeight/clientHeight fall back to box/content metrics and stretched flex line heights.
+- Measured: align-content-horiz-001a 72/72 PASS in QuickJS (was 0/72). nb_wpt_quickjs pal verdict now PASS 43/43 (was FAIL 42/43) - the documented flex delta is closed. Regressions: nb_media 20/20, atob/element_methods/text_blob/probe 4/4, crypto 5/5.
+- Remaining corpus gaps: aspect-ratio reftest only (visual; Chrome lane covers it via nb_wpt_reftest).

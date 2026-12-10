@@ -520,6 +520,24 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_offset_parent, "get offsetParent", 0), JS_UNDEFINED,
             JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
         JS_FreeAtom(ctx, nm);
+        nm = JS_NewAtom(ctx, "offsetLeft");
+        JS_DefinePropertyGetSet(ctx, el, nm,
+            JS_NewCFunctionMagic(ctx, nb_el_offset_pos, "get offsetLeft", 0, JS_CFUNC_generic_magic, 0), JS_UNDEFINED,
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+        JS_FreeAtom(ctx, nm);
+        nm = JS_NewAtom(ctx, "offsetTop");
+        JS_DefinePropertyGetSet(ctx, el, nm,
+            JS_NewCFunctionMagic(ctx, nb_el_offset_pos, "get offsetTop", 0, JS_CFUNC_generic_magic, 1), JS_UNDEFINED,
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+        JS_FreeAtom(ctx, nm);
+        nm = JS_NewAtom(ctx, "clientLeft");
+        JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_client_edge, "get clientLeft", 0), JS_UNDEFINED,
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+        JS_FreeAtom(ctx, nm);
+        nm = JS_NewAtom(ctx, "clientTop");
+        JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_client_edge, "get clientTop", 0), JS_UNDEFINED,
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+        JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "scrollTop");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_scroll_get, "get scrollTop", 0, JS_CFUNC_generic_magic, 1),

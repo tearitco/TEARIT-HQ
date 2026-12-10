@@ -1,4 +1,67 @@
 /* nb_worker_layout_xy.c - layout position helper (mechanical extract, single-TU include) */
+/* Stretched cross size for an auto-height flex-row item (2026-12-10):
+   align-items defaults to stretch, and align-content:stretch grows the
+   LINES to fill the container - so an auto-height item's used height is
+   its (stretched) line height, not its content height. Returns -1 when
+   no stretch applies (declared height, non-flex parent, column flex). */
+static double nb_flex_stretched_h(NbNode *n) {
+    if (!n || !n->parent || !n->parent->tag) return -1;
+    NbCssStyle pst, st;
+    nb_css_resolve(g_css, n->parent, nb_attr_get(n->parent, "style"), &pst);
+    if (!(pst.has_display_flex && pst.display_flex == 1 && !(pst.has_flex_direction && !pst.flex_row))) return -1;
+    nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
+    if (st.has_height) return -1;
+    double inner_w = nb_box_w(n->parent);
+    if (inner_w <= 0) inner_w = g_col_px(n->parent);
+    /* find n's line and its natural height */
+    double lx = 0, lh = 0, myline_h = 0;
+    int mine = 0;
+    for (NbNode *s = n->parent->first_child; s; s = s->next_sibling) {
+        if (layout_hidden_anc(s)) continue;
+        double sw = nb_box_w(s);
+        if (pst.has_flex_wrap && lx > 0 && lx + sw > inner_w) {
+            if (mine && !myline_h) myline_h = lh;
+            lx = 0; lh = 0; mine = 0;
+        }
+        if (s == n) mine = 1;
+        double sh = nb_content_h(s);
+        if (mine && sh > lh) { /* track current line max below */ }
+        if (sh > lh) lh = sh;
+        if (s == n) myline_h = lh;
+        lx += sw + nb_edge_pad_h(s);
+    }
+    if (!myline_h) myline_h = lh;
+    /* total lines cross size */
+    double total_h = 0; lx = 0; lh = 0;
+    for (NbNode *s = n->parent->first_child; s; s = s->next_sibling) {
+        if (layout_hidden_anc(s)) continue;
+        double sw = nb_box_w(s);
+        if (pst.has_flex_wrap && lx > 0 && lx + sw > inner_w) { total_h += lh; lx = 0; lh = 0; }
+        double sh = nb_content_h(s);
+        if (sh > lh) lh = sh;
+        lx += sw + nb_edge_pad_h(s);
+    }
+    total_h += lh;
+    if (pst.align_content == 0 && pst.has_height) {
+        /* stretch: distribute free space equally over lines */
+        double free = pst.height - total_h;
+        if (free > 0) {
+            int nlines = 1; double lx2 = 0; double myline = 0;
+            lx = 0;
+            for (NbNode *s = n->parent->first_child; s; s = s->next_sibling) {
+                if (layout_hidden_anc(s)) continue;
+                double sw = nb_box_w(s);
+                if (pst.has_flex_wrap && lx2 > 0 && lx2 + sw > inner_w) { nlines++; lx2 = 0; }
+                if (s == n) myline = (double)nlines;
+                lx2 += sw + nb_edge_pad_h(s);
+            }
+            (void)myline; (void)lx;
+            int nl = nlines;
+            return myline_h + (nl > 0 ? free / nl : 0);
+        }
+    }
+    return myline_h;
+}
 static void layout_xy(NbNode *n, double *out_x, double *out_y) {
     if (!n || layout_hidden_anc(n)) { *out_x = 0; *out_y = 0; return; }
     NbCssStyle st;
@@ -49,6 +112,30 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
          * same y as its parent and no amount of walking produces depth. */
         y += nb_edge_pad(n->parent, 1);
         y += nb_edge_pad(n, 1);
+        /* Horizontal origin inside the parent: parent padding-left/margin-left
+           plus this node's margin-left. For <body> specifically the UA
+           stylesheet gives 8px margins (CSS2.1): every WPT layout test's
+           expected offsets start at 8. Modeled here, not in nb_css_resolve,
+           so computed margin stays "" unless declared (pages that check
+           getComputedStyle(body).marginLeft see the UA value via the
+           computed-style layer instead). */
+        { /* parent content-box left edge: padding-left + margin-left only
+             (margin-right displaces the NEXT sibling, not children). */
+            NbCssStyle pst2;
+            nb_css_resolve(g_css, n->parent, nb_attr_get(n->parent, "style"), &pst2);
+            if (pst2.has_pad_left) x += pst2.pad_left;
+            if (pst2.has_mar_left) x += pst2.mar_left;
+        }
+        {
+            NbCssStyle nst;
+            nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &nst);
+            if (nst.has_mar_left) x += nst.mar_left;
+            if (n->tag && !strcasecmp(n->tag, "body") && !nst.has_mar_left) x += 8.0;
+            /* (vertical body margin is added via nb_edge_pad below in the
+               stack walk: body margin-top 8 is part of nb_edge_pad(n,1)
+               only when declared; add the UA 8 here for body itself) */
+            if (n->tag && !strcasecmp(n->tag, "body") && !nst.has_mar_top) y += 8.0;
+        }
     }
     /* 6.2/6.3 (2026-10-19) - THE HORIZONTAL AXIS. Before this, the walk
      * below accumulated heights unconditionally and finished `*out_x = 0`,
@@ -100,17 +187,155 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
         parent_is_row = pst.has_display_flex && pst.display_flex == 1 && !dir_col;
     }
     if (parent_is_row) {
-        for (NbNode *s = n->parent->first_child; s && s != n; s = s->next_sibling) {
+        double inner_w = nb_box_w(n->parent);
+        if (inner_w <= 0) inner_w = g_col_px(n->parent);
+        /* Wrapped lines (2026-12-10): walk siblings accumulating main-axis
+           widths; a child that doesn't fit the remaining line width starts
+           a new line below the tallest item of the finished line. With
+           flex-wrap OFF this degenerates to the old single-line row. */
+        double line_x = 0, line_y = 0, line_h = 0;
+        int started_new_line = 0;
+        for (NbNode *s = n->parent->first_child; s; s = s->next_sibling) {
             if (layout_hidden_anc(s)) continue;
-            x += nb_box_w(s) + nb_edge_pad_h(s);
+            double sw = nb_box_w(s);
+            double sh = nb_content_h(s);
+            if (pst.has_flex_wrap && line_x > 0 && line_x + sw > inner_w) {
+                line_y += line_h;
+                line_x = 0;
+                line_h = 0;
+                started_new_line = 1;
+            }
+            if (s == n) {
+                x += line_x;
+                y += line_y;
+                /* align-content distributes the LINES in the container's
+                   cross axis (also for a single line when the container
+                   has a definite height - flex-end/center on one line).
+                   Always fall through to the distribution below. */
+                break;
+            }
+            line_x += sw + nb_edge_pad_h(s);
+            if (sh > line_h) line_h = sh;
+        }
+        (void)started_new_line;
+        if (pst.has_height || pst.has_flex_wrap) {
+            /* total cross size of all lines */
+            double total_h = 0, lx = 0, lh = 0;
+            for (NbNode *s = n->parent->first_child; s; s = s->next_sibling) {
+                if (layout_hidden_anc(s)) continue;
+                double sw = nb_box_w(s);
+                if (lx > 0 && lx + sw > inner_w) { total_h += lh; lx = 0; lh = 0; }
+                double sh = nb_content_h(s);
+                if (sh > lh) lh = sh;
+                lx += sw + nb_edge_pad_h(s);
+            }
+            total_h += lh;
+            double cont_h = pst.has_height ? pst.height : total_h;
+            double free = cont_h - total_h;
+            int nlines = 1;
+            {
+                double lx2 = 0;
+                for (NbNode *s = n->parent->first_child; s; s = s->next_sibling) {
+                    if (layout_hidden_anc(s)) continue;
+                    double sw = nb_box_w(s);
+                    if (lx2 > 0 && lx2 + sw > inner_w) { nlines++; lx2 = 0; }
+                    lx2 += sw + nb_edge_pad_h(s);
+                }
+            }
+            double extra = 0;
+            switch (pst.align_content) {
+            case 1: case 7: extra = 0; break;                    /* flex-start/start */
+            case 2: case 8: extra = free; break;                 /* flex-end/end */
+            case 3: extra = free / 2.0; break;                   /* center */
+            case 4: extra = 0; break;                            /* space-between: per-line gap below */
+            case 5: extra = nlines > 0 ? free / (2.0 * nlines) : 0; break; /* space-around */
+            case 6: extra = free / (nlines + 1.0); break;        /* space-evenly */
+            default: extra = 0; break;                           /* stretch: lines grow (heights handled by caller) */
+            }
+            y += extra;
+            if (pst.align_content == 0 && free > 0 && nlines > 0) {
+                /* stretch: each line grows by free/nlines; an item on
+                   line k sits below k grown lines. */
+                double lx3 = 0; int myline = 0;
+                for (NbNode *s = n->parent->first_child; s && s != n; s = s->next_sibling) {
+                    if (layout_hidden_anc(s)) continue;
+                    double sw = nb_box_w(s);
+                    if (pst.has_flex_wrap && lx3 > 0 && lx3 + sw > inner_w) { myline++; lx3 = 0; }
+                    lx3 += sw + nb_edge_pad_h(s);
+                }
+                { double sw = nb_box_w(n); if (pst.has_flex_wrap && lx3 > 0 && lx3 + sw > inner_w) myline++; }
+                y += myline * (free / nlines);
+            }
+            if (pst.align_content == 4 && nlines > 1 && free > 0) {
+                /* space-between: distribute free space BETWEEN lines:
+                   recompute which line n is on and add idx*gap_before */
+                double lx3 = 0; int myline = 0;
+                for (NbNode *s = n->parent->first_child; s && s != n; s = s->next_sibling) {
+                    if (layout_hidden_anc(s)) continue;
+                    double sw = nb_box_w(s);
+                    if (lx3 > 0 && lx3 + sw > inner_w) { myline++; lx3 = 0; }
+                    lx3 += sw + nb_edge_pad_h(s);
+                }
+                { double sw = nb_box_w(n); if (lx3 > 0 && lx3 + sw > inner_w) myline++; }
+                y += myline * (free / (nlines - 1.0));
+            }
+            if (pst.align_content == 5 && nlines > 0 && free > 0) {
+                double lx3 = 0; int myline = 0;
+                for (NbNode *s = n->parent->first_child; s && s != n; s = s->next_sibling) {
+                    if (layout_hidden_anc(s)) continue;
+                    double sw = nb_box_w(s);
+                    if (lx3 > 0 && lx3 + sw > inner_w) { myline++; lx3 = 0; }
+                    lx3 += sw + nb_edge_pad_h(s);
+                }
+                { double sw = nb_box_w(n); if (lx3 > 0 && lx3 + sw > inner_w) myline++; }
+                y += myline * (free / nlines);
+            }
+            if (pst.align_content == 6 && nlines > 0 && free > 0) {
+                double lx3 = 0; int myline = 0;
+                for (NbNode *s = n->parent->first_child; s && s != n; s = s->next_sibling) {
+                    if (layout_hidden_anc(s)) continue;
+                    double sw = nb_box_w(s);
+                    if (lx3 > 0 && lx3 + sw > inner_w) { myline++; lx3 = 0; }
+                    lx3 += sw + nb_edge_pad_h(s);
+                }
+                { double sw = nb_box_w(n); if (lx3 > 0 && lx3 + sw > inner_w) myline++; }
+                y += myline * (free / (nlines + 1.0));
+            }
         }
         *out_x = x;
         *out_y = y;
         return;
     }
-    for (NbNode *s = n->parent ? n->parent->first_child : NULL; s && s != n; s = s->next_sibling) {
-        if (layout_hidden_anc(s)) continue;
-        y += nb_outer_h(s);
+    /* Block flow with float packing (2026-12-10): float:left siblings pack
+       onto a line inside the parent's content box (advance x, wrap when
+       the line is full, line height = max outer height on the line);
+       non-float siblings stack below all preceding content INCLUDING
+       float lines (simplified: floats occupy their lines in flow). */
+    {
+        double flow_y = 0;          /* bottom of completed block lines */
+        double line_x = 0, line_h = 0;
+        int in_float_run = 0;
+        double avail_w = n->parent ? nb_box_w(n->parent) : g_col_px(n);
+        if (avail_w <= 0) avail_w = g_col_px(n);
+        for (NbNode *s = n->parent ? n->parent->first_child : NULL; s; s = s->next_sibling) {
+            if (layout_hidden_anc(s)) continue;
+            int isme = (s == n);
+            NbCssStyle sst;
+            nb_css_resolve(g_css, s, nb_attr_get(s, "style"), &sst);
+            if (sst.has_float_left) {
+                double sw = nb_box_w(s) + (sst.has_mar_right ? sst.mar_right : 0) + (sst.has_mar_left ? sst.mar_left : 0);
+                double sh = nb_outer_h(s);
+                if (line_x > 0 && line_x + sw > avail_w) { flow_y += line_h; line_x = 0; line_h = 0; }
+                if (isme) { x += line_x; y += flow_y; *out_x = x; *out_y = y; return; }
+                line_x += sw;
+                if (sh > line_h) line_h = sh;
+                in_float_run = 1;
+            } else {
+                if (in_float_run) { flow_y += line_h; line_x = 0; line_h = 0; in_float_run = 0; }
+                if (isme) { y += flow_y; *out_x = x; *out_y = y; return; }
+                flow_y += nb_outer_h(s);
+            }
+        }
     }
     *out_x = x; *out_y = y;
 }
