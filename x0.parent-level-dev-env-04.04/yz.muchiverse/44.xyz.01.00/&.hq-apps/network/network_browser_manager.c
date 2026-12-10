@@ -2787,7 +2787,11 @@ static int handle_worker_fetch(const char *payload) {
             if (!cf) snprintf(err, sizeof(err), "cannot write curl config");
             else {
                 mcfg_line(cf, "url", urlbuf);
-                mcfg_line(cf, "user-agent", "Mozilla/5.0 (NNEST manager rung4)");
+                /* Match the worker subresource UA (nb_worker_fetch_sync.c):
+                   the initial document fetch and page JS must present one
+                   coherent browser identity. The former NNEST string was a
+                   conspicuous bot signal on the default QuickJS path. */
+                mcfg_line(cf, "user-agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
                 mcfg_line(cf, "max-time", "8");
                 mcfg_line(cf, "request", method);
                 mcfg_line(cf, "output", tbody);
@@ -5680,7 +5684,7 @@ static void do_fetch(const char *url_in, int record_history) {
         if (ef) {
             fprintf(ef, "URL|%s\nTITLE|Blocked fetch\n", url);
             fprintf(ef, "TEXT|%s returned an empty response (bot challenge).\n", url);
-            fprintf(ef, "TEXT|This site needs a real browser engine: enable the browser-owned worker (NB_JS_WORKER=.../nb_js_worker_chrome.+x, or NB_BROWSER_WORKER_AUTO=1) and reload.\n");
+            fprintf(ef, "TEXT|The site refused the request or returned no content. The QuickJS engine cannot complete this site's bot verification; try again later or open it with another browser.\n");
             fclose(ef);
             atomic_commit(g_page_state_path, etmp);
         }
