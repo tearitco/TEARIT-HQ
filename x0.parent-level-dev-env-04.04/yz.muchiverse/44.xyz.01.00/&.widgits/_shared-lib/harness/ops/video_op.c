@@ -3,7 +3,7 @@
  *   video_op deck   <deck.txt> <outdir>              1280x720 PNG slides -> <outdir>/snapshots/NN_*.png and <outdir>/manifest.txt
  *   video_op render <outdir> [--captions] [--no-tts]  <outdir>/manifest.txt -> <outdir>/video.mp4 (one frame per row, held while its narration plays)
   * Deck file (BRAND | tearit|tsots|classic recolours the slide rows that follow it: no blue unless classic) (fields split by "|", bullets by ";", "#" = comment):  TITLE | title | subtitle | narration      SLIDE | heading | bullet ; bullet ; ... | narration      SHOT | picture.png | | narration  (a real 1280x720 picture as one frame)
- * Manifest (one row per snapshot, playback order):  file | seconds | caption      (the caption is the narration text; with --captions it is also drawn on the frame, for window shots)
+ * Manifest (one row per snapshot, playback order):  file | seconds | caption [| subtitle]   (the caption is the narration text; with --captions the caption is drawn on the frame, or the optional 4th column SUBTITLE instead: spoken language and subtitle language must differ, house rule)
  * Pictures and video are made by ffmpeg (drawtext, concat, apad) and the audio length by ffprobe: external programs run with fork/exec, no shell. Narration: the wav of each caption comes from the Kokoro
  * service on another machine over ssh (the machine is named by PRESENT_TTS_HOST, user@host: never hardcoded here; heavy work goes off the desktop). Kokoro is Python on THAT machine: an outside service, not our code.
  * Without PRESENT_TTS_HOST (or with --no-tts) the video is silent. Every ffmpeg runs under `nice -n 15`; start this op itself behind cpu_gate (harness case does).
@@ -20,6 +20,7 @@
 #define MAXR 64
 #define FB "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 #define FR "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+#define FJ "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"   /* 2026-12-11: Japanese subtitles (CJK font) */
 
 static int run(char *const argv[], const char *outfile) {
     pid_t pid = fork(); if (pid < 0) return -1;
@@ -99,9 +100,12 @@ static double wav_len(const char *wav, const char *tmp) {
 static int cmd_render(const char *outdir, int captions, int notts) {
     char mpath[P], tmp[P], ln[8192]; snprintf(mpath, sizeof mpath, "%s/manifest.txt", outdir); snprintf(tmp, sizeof tmp, "%s/.t", outdir); mk(tmp);
     FILE *f = fopen(mpath, "r"); if (!f) { fprintf(stderr, "video_op: no %s\n", mpath); return 1; }
-    static char file[MAXR][160], cap[MAXR][2048]; static double secs[MAXR], hold[MAXR]; int nr = 0;
+    static char file[MAXR][160], cap[MAXR][2048], sub[MAXR][2048]; static double secs[MAXR], hold[MAXR]; int nr = 0;
     while (fgets(ln, sizeof ln, f) && nr < MAXR) { char *t = trim(ln); if (!*t || *t == '#') continue; char *a = strchr(t, '|'); if (!a) continue; *a = 0; char *b = strchr(a + 1, '|'); if (!b) continue; *b = 0;
-        snprintf(file[nr], sizeof file[0], "%s", trim(t)); secs[nr] = atof(a + 1); if (secs[nr] <= 0) secs[nr] = 6; snprintf(cap[nr], sizeof cap[0], "%s", trim(b + 1)); nr++; }
+        snprintf(file[nr], sizeof file[0], "%s", trim(t)); secs[nr] = atof(a + 1); if (secs[nr] <= 0) secs[nr] = 6; snprintf(cap[nr], sizeof cap[0], "%s", trim(b + 1));
+        /* 2026-12-11: an optional 4th column is the on-screen SUBTITLE (another language from the spoken caption, house rule); the spoken text stays the caption */
+        sub[nr][0] = 0; { char *s2 = strchr(cap[nr], '|'); if (s2) { char keep[2048]; *s2 = 0; snprintf(sub[nr], sizeof sub[0], "%s", trim(s2 + 1)); snprintf(keep, sizeof keep, "%s", trim(cap[nr])); snprintf(cap[nr], sizeof cap[0], "%s", keep); } }
+        nr++; }
     fclose(f); if (!nr) { fprintf(stderr, "video_op: manifest has no rows\n"); return 1; }
     const char *host = getenv("PRESENT_TTS_HOST"); int tts = !notts && host && host[0];
     if (!notts && !tts) fprintf(stderr, "video_op: PRESENT_TTS_HOST is not set: making a SILENT video\n");
@@ -109,7 +113,9 @@ static int cmd_render(const char *outdir, int captions, int notts) {
         char src[P], dst[P], wav[P], tf[P]; snprintf(src, sizeof src, "%s/snapshots/%s", outdir, file[i]); snprintf(dst, sizeof dst, "%s/f%02d.png", tmp, i); snprintf(wav, sizeof wav, "%s/n%02d.wav", tmp, i);
         if (access(src, R_OK) != 0) { fprintf(stderr, "video_op: manifest names a missing snapshot: %s\n", src); return 1; }
         char flt[2048]; size_t fl = (size_t)snprintf(flt, sizeof flt, "scale=1280:-2");
-        if (captions && cap[i][0]) { char L[8][200]; int nl = wrap(cap[i], 78, L, 8); char txt[2048] = ""; for (int k = 0; k < nl; k++) { strncat(txt, L[k], sizeof txt - strlen(txt) - 2); if (k + 1 < nl) strcat(txt, "\n"); }
+        if (captions && sub[i][0]) {   /* a subtitle column: drawn as one line in a CJK font (no wrap: a byte wrap would split a UTF-8 character) */
+            snprintf(tf, sizeof tf, "%s/c%02d.txt", tmp, i); wfile(tf, sub[i]); snprintf(flt + fl, sizeof flt - fl, ",drawtext=fontfile=%s:textfile=%s:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=10:x=(w-text_w)/2:y=h-text_h-24", FJ, tf); }
+        else if (captions && cap[i][0]) { char L[8][200]; int nl = wrap(cap[i], 78, L, 8); char txt[2048] = ""; for (int k = 0; k < nl; k++) { strncat(txt, L[k], sizeof txt - strlen(txt) - 2); if (k + 1 < nl) strcat(txt, "\n"); }
             snprintf(tf, sizeof tf, "%s/c%02d.txt", tmp, i); wfile(tf, txt); snprintf(flt + fl, sizeof flt - fl, ",drawtext=fontfile=%s:textfile=%s:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=10:x=(w-text_w)/2:y=h-text_h-24", FR, tf); }
         char *av[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vf", flt, "-frames:v", "1", dst, NULL };
         if (run(av, NULL) != 0) { fprintf(stderr, "video_op: ffmpeg could not prepare frame %d\n", i + 1); return 1; }
