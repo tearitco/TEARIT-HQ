@@ -48,7 +48,10 @@
 # ParentNode-querySelector scope 4/matches 4/basic-has 1/attribute-change
 # 7/class-change 6, querySelectorAll svg-append 2/svg-class 1,
 # querySelector-id-nth-child 2, querySelector-host-pseudo-class 1
-# (verdict PASS 370/370 after X32). Two
+# (verdict PASS 370/370 after X32). X33 batch: remove-unscopable 6,
+# remove-next-sibling-during-replace-with 1, ParentNode-querySelector
+# All-comma-selector 2/case-insensitive 2, Element-matches-namespaced
+# 6 (verdict PASS 385/385 after X33). Two
 # pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
@@ -805,5 +808,35 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | parentnode-queryselector-host-pseudo-class-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/remove-unscopable.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/remove-unscopable.html | 90000 | remove-unscopable-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | remove-unscopable-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | remove-unscopable-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/remove-next-sibling-during-replace-with.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/remove-next-sibling-during-replace-with.html | 90000 | remove-next-sibling-during-replace-with-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | remove-next-sibling-during-replace-with-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | remove-next-sibling-during-replace-with-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-All-comma-selector.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-All-comma-selector.html | 90000 | parentnode-queryselector-all-comma-selector-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-all-comma-selector-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-all-comma-selector-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-case-insensitive.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-case-insensitive.html | 90000 | parentnode-queryselector-case-insensitive-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-case-insensitive-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-case-insensitive-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-matches-namespaced-elements.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-matches-namespaced-elements.html | 90000 | element-matches-namespaced-elements-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-matches-namespaced-elements-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-matches-namespaced-elements-6-of-6-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

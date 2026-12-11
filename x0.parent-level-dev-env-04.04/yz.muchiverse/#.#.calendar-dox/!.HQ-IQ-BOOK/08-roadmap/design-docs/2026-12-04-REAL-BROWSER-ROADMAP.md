@@ -685,3 +685,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: ParentNode-querySelector-scope (4), -matches (4), -basic-has (1), -attribute-change (7), -class-change (6), ParentNode-querySelectorAll-svg-append (2), -svg-class (1), querySelector-id-nth-child (2), ParentNode-querySelector-host-pseudo-class (1). Pal verdict **PASS 370/370**.
 - Probed and excluded: ParentNode-querySelector-All (iframe-driven, never completes here).
 - Regressions: geometry, flex, css_props, document_collections, domparser, mutation_observer PASS.
+
+### X33. Element.prototype[Symbol.unscopables]; WPT batch 10 (2026-12-11)
+
+- Installed `Element.prototype[Symbol.unscopables]` = {before, after, replaceWith, remove, prepend, append} (set via JS_ValueToAtom on the Symbol.unscopables value; JS_ATOM_Symbol_unscopables is not exported by quickjs.h, and a JS-eval attempt failed because the Element global is not yet bound at that install point).
+- Vendored + wired: remove-unscopable (6), remove-next-sibling-during-replace-with (1), ParentNode-querySelector-All-comma-selector (2), ParentNode-querySelector-case-insensitive (2), Element-matches-namespaced-elements (6). Pal verdict **PASS 385/385**.
+- Probed and excluded: processing-instruction-attributes (485KB harness output over the 256KB RENDER cap; 679/755 fail on PI handling in the main parser).
+- Regressions: geometry, domparser, document_collections, mutation_observer PASS.

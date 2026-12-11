@@ -3,6 +3,27 @@
      * than per wrapper so elements made later by createElement get them too,
      * which is how a browser behaves. See the block above for what these do
      * and what is deliberately not-to-spec. */
+    {   /* Element.prototype[Symbol.unscopables]: ChildNode/ParentNode
+           methods that inline handlers must not resolve through the
+           element scope (WPT remove-unscopables). */
+        JSValue unsc = JS_NewObject(ctx);
+        const char *unames[] = {"before", "after", "replaceWith", "remove", "prepend", "append", NULL};
+        for (int i = 0; unames[i]; i++)
+            JS_SetPropertyStr(ctx, unsc, unames[i], JS_NewBool(ctx, 1));
+        JSValue gsym = JS_GetGlobalObject(ctx);
+        JSValue Sym = JS_GetPropertyStr(ctx, gsym, "Symbol");
+        JSValue symv = JS_GetPropertyStr(ctx, Sym, "unscopables");
+        if (JS_IsSymbol(symv)) {
+            JSAtom ua = JS_ValueToAtom(ctx, symv);
+            JS_SetProperty(ctx, Ep, ua, unsc);
+            JS_FreeAtom(ctx, ua);
+        } else {
+            JS_FreeValue(ctx, unsc);
+        }
+        JS_FreeValue(ctx, symv);
+        JS_FreeValue(ctx, Sym);
+        JS_FreeValue(ctx, gsym);
+    }
     JS_SetPropertyStr(ctx, Ep, "matches",        JS_NewCFunction(ctx, nb_el_matches, "matches", 1));
     JS_SetPropertyStr(ctx, Ep, "webkitMatchesSelector", JS_NewCFunction(ctx, nb_el_matches, "webkitMatchesSelector", 1));
     {
