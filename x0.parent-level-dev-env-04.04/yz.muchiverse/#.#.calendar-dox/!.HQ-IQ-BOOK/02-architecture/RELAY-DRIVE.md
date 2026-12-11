@@ -28,3 +28,9 @@ Row numbers shifted three times in one afternoon and broke tests, so `press`/`ta
 
 ## Not verified
 Mouse wheel, drag, right click, modifier keys, and windows that are not khtpm windows. The driver is a C op with case data; it is not yet wrapped as a pal harness case.
+
+## Phone apps: an action= that execs an op directly does NOT run (verified 2026-12-11)
+- On a +phone window, a relayed press on an app's own `<tab>` or `<item>` with `action="'<op>' 'verb' 'arg' '${ARG3}'"` (op exec'd directly) ran NOTHING: no process started, no page or ledger change. The same `action=` on the phone's HQ dropdown rows DOES run (app picker worked).
+- The same tab with `action="'/bin/sh' '-c' 'exec $1 $2 $3 $4 $5' 'sh' '<op>' '${verb}' '${arg}' '${ARG3}'"` runs the op with the same arguments: the Account tab switched and the item "Start with 500.00 USD" was refused with its message. This wrapper is the working pattern for app screens now (`projects/fx/screens/fx.xhtpm`, commit on branch claude).
+- The cause of the direct-exec failure is NOT identified. Candidates: the renderer's action parsing, or how it treats the `&.` in the path. Not yet tested: the same wrapper on PSR (`projects/psr/screens/psr.xhtpm` has the direct form too; suspected broken, not checked, owner's app).
+- Full method and the wrong turns: `13.agent-coms/HAIKU/RELAY-CLICKS-ON-PHONE-FINDINGS-2026-12-11.md`.
