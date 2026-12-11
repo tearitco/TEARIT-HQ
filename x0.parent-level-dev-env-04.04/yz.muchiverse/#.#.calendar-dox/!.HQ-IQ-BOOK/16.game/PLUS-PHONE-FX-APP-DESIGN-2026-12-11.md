@@ -27,7 +27,8 @@
 
 ## 4. State: the ledger is the only authority (BUILT)
 Per the no-ghost-data rule (`NO-GHOST-DATA-THE-LEDGER-IS-THE-AUTHORITY-2026-11-07`):
-- `<instance>/fx/ledger.txt`, append only: `OPEN|ts|CCY|hundredths` (written once, 10,000.00 USD) and `TRADE|ts|PAIR|BUY or SELL|units|rate|PAY CCY|pay|GET CCY|get`.
+- `<instance>/fx/ledger.txt`, append only: `OPEN|ts|CCY|hundredths` (written once, 100.00 USD), `TRADE|ts|PAIR|BUY or SELL|units|rate|PAY CCY|pay|GET CCY|get`, and the money settings: `SETUP|ts|START|hundredths` (start money, refused after the first trade), `SETUP|ts|ALLOW|hundredths` (monthly allowance, any time) and `ALLOW|ts|YYYY-MM|hundredths` (one credit per month).
+- **Money rules (owner, 2026-12-11):** start with 100.00 USD; a 100.00 USD allowance each month, changeable at the start (Account > Settings: presets 100, 500, 1,000 for the start; 0, 50, 100, 250 for the allowance). ASSUMPTION: the start month is not credited again; the first allowance arrives in the next month. Each missed month is credited once, at most 12 at a time, the next time the app is open.
 - Balances are **replayed** from these rows, never stored. Amounts are integer hundredths, so the replay is exact.
 - A trade is refused without a row when the balance is short.
 - Preferences only (they never change an outcome, safe to delete): `fx/page.txt` (the tab shown) and `fx/selected.txt` (the pair last opened).
@@ -57,7 +58,7 @@ The op is drafted by a free worker (opencode, `seaglass-alpha-free`), judged by 
 
 ## 8. Decisions for the owner (OPEN)
 1. **Fact content:** may the two placeholder facts per area stay as drafts until the owner reviews them, or should v1 ship with no facts?
-2. **Start balance:** 10,000 USD is the proposal. Is it right, or should the start be a different currency or amount?
+2. **Start balance and allowance:** settled by the owner (2026-12-11): 100.00 USD start, 100.00 USD a month, both changeable at the start. Open question: should the first allowance come in the start month too (the current build says no)?
 3. **Lot size:** 1,000 base units per button is the proposal. Should the ticket let the user choose the size?
 4. **Install timing:** install into the owner's phone now (for the photograph), or only in a scratch phone first?
 5. **Name:** the app is `+fx` in the owner's words. Confirm the name for the menu and the window title.

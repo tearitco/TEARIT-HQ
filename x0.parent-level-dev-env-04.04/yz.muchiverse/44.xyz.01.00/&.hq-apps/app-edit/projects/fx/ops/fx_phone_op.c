@@ -15,7 +15,11 @@
  * Ledger: <instance>/fx/ledger.txt, append only, integer hundredths, rate 5dp:
  *   OPEN|<ts>|<CCY>|<hundredths>
  *   TRADE|<ts>|<PAIR>|<BUY or SELL>|<units>|<rate 5dp>|<PAY CCY>|<pay hundredths>|<GET CCY>|<get hundredths>
- *   On first run one row OPEN|<ts>|USD|1000000 (10,000.00 USD) is written.
+ *   SETUP|<ts>|START|<hundredths> (start money, only before the first TRADE)
+ *   SETUP|<ts>|ALLOW|<hundredths> (monthly allowance, any time)
+ *   ALLOW|<ts>|<YYYY-MM>|<hundredths> (an allowance credit, one per month since the OPEN month)
+ *   On first run one row OPEN|<ts>|USD|10000 (100.00 USD) is written; allowance defaults to 100.00 a month.
+ *   FX_NOW (epoch seconds) overrides the clock: harness only.
  *   Balances are a replay from 0; OPEN adds; TRADE subtracts pay, adds get.
  *   bid = mid - spread/2; ask = mid + spread/2.
  *   BUY base : pay QUOTE at ASK; pay = llround(units*ask*100); get = units*100.
@@ -143,12 +147,26 @@ static int append_line(const char *f, const char *line) {
     return ok ? 0 : -1;
 }
 
-/* if the ledger does not exist, write one OPEN row first; only then */
+/* clock: FX_NOW (epoch seconds) overrides the real time, for the harness only */
+static long now_ts(void) {
+    const char *e = getenv("FX_NOW");
+    return (e && e[0]) ? strtol(e, NULL, 10) : (long)time(NULL);
+}
+
+/* "YYYY-MM" of an epoch time, local time */
+static void month_of(long ts, char *out, size_t cap) {
+    time_t t = (time_t)ts;
+    struct tm tmv;
+    localtime_r(&t, &tmv);
+    strftime(out, cap, "%Y-%m", &tmv);
+}
+
+/* if the ledger does not exist, write one OPEN row first (start money 100.00 USD); only then */
 static int ensure_ledger(void) {
     char f[P + 32], line[128];
     ledger_path(f, sizeof f);
     if (access(f, F_OK) == 0) return 0;
-    snprintf(line, sizeof line, "OPEN|%ld|USD|1000000\n", (long)time(NULL));
+    snprintf(line, sizeof line, "OPEN|%ld|USD|10000\n", now_ts());
     return append_line(f, line);
 }
 
@@ -304,11 +322,22 @@ static int load_data(Data *d) {
     return 1;
 }
 
-/* replay the ledger into per-currency balances; collect last 5 trades oldest first */
+/* settings as the ledger last set them (replay sets these): start money and monthly allowance, hundredths USD */
+static long CUR_START = 10000, CUR_ALLOW = 10000;
+/* TRADE rows seen by the last replay: start money is locked once this is above 0 */
+static int TRADE_ROWS = 0;
+
+/* replay the ledger into per-currency balances; collect last 5 trades oldest first.
+ * OPEN adds the opening money; SETUP START moves the opening money (a delta, so balances stay a sum);
+ * ALLOW credits the monthly allowance; SETUP ALLOW sets the amount for later credits. */
 static void replay(const Data *d, long *bal, Trade *recent, int *nrecent) {
     char f[P + 32], ln[512], work[512];
+    long open_h = 0;
     memset(bal, 0, (size_t)d->nccy * sizeof(long));
     if (nrecent) *nrecent = 0;
+    CUR_START = 10000;
+    CUR_ALLOW = 10000;
+    TRADE_ROWS = 0;
     ledger_path(f, sizeof f);
     FILE *fp = fopen(f, "r");
     if (!fp) return;
@@ -321,7 +350,17 @@ static void replay(const Data *d, long *bal, Trade *recent, int *nrecent) {
         if (!strcmp(fl[0], "OPEN") && nf == 4) {
             int i = ccy_index(d, fl[2]);
             if (i >= 0) bal[i] += strtol(fl[3], NULL, 10);
+            if (i >= 0 && !strcmp(fl[2], "USD")) open_h = strtol(fl[3], NULL, 10);
+        } else if (!strcmp(fl[0], "SETUP") && nf == 4) {
+            long v = strtol(fl[3], NULL, 10);
+            int u = ccy_index(d, "USD");
+            if (!strcmp(fl[2], "START") && u >= 0) { bal[u] += v - open_h; open_h = v; CUR_START = v; }
+            else if (!strcmp(fl[2], "ALLOW")) CUR_ALLOW = v;
+        } else if (!strcmp(fl[0], "ALLOW") && nf == 4) {
+            int u = ccy_index(d, "USD");
+            if (u >= 0) bal[u] += strtol(fl[3], NULL, 10);
         } else if (!strcmp(fl[0], "TRADE") && nf == 10) {
+            TRADE_ROWS++;
             int pi = ccy_index(d, fl[6]);
             int gi = ccy_index(d, fl[8]);
             if (pi >= 0) bal[pi] -= strtol(fl[7], NULL, 10);
@@ -344,6 +383,45 @@ static void replay(const Data *d, long *bal, Trade *recent, int *nrecent) {
         }
     }
     fclose(fp);
+}
+
+/* credit the monthly allowance for every month since the last credit (the OPEN month or the last ALLOW row),
+ * up to 12 months, as ALLOW|ts|YYYY-MM|hundredths rows. The OPEN month itself is not credited (start money
+ * is the start). Nothing is written when the allowance is 0 or the ledger has no OPEN row. */
+static void grant_allowance(void) {
+    Data d;
+    if (!load_data(&d)) return;
+    long bal[MAXC];
+    replay(&d, bal, NULL, NULL);
+    if (CUR_ALLOW <= 0) return;
+    char f[P + 32], ln[512], work[512], last[16] = "", now[16];
+    ledger_path(f, sizeof f);
+    FILE *fp = fopen(f, "r");
+    if (!fp) return;
+    while (fgets(ln, sizeof ln, fp)) {
+        ln[strcspn(ln, "\r\n")] = 0;
+        snprintf(work, sizeof work, "%s", ln);
+        char *fl[10];
+        int nf = split_pipe(work, fl, 10);
+        if (nf == 4 && !strcmp(fl[0], "OPEN")) month_of(strtol(fl[1], NULL, 10), last, sizeof last);
+        else if (nf == 4 && !strcmp(fl[0], "ALLOW")) snprintf(last, sizeof last, "%s", fl[2]);
+    }
+    fclose(fp);
+    if (!last[0]) return;
+    month_of(now_ts(), now, sizeof now);
+    int y = 0, m = 0, ny = 0, nm = 0;
+    if (sscanf(last, "%d-%d", &y, &m) != 2 || sscanf(now, "%d-%d", &ny, &nm) != 2) return;
+    int credits = 0;
+    while (credits < 12) {
+        m++;
+        if (m > 12) { m = 1; y++; }
+        if (y > ny || (y == ny && m > nm)) break;
+        char line[128], mon[16];
+        snprintf(mon, sizeof mon, "%04d-%02d", y, m);
+        snprintf(line, sizeof line, "ALLOW|%ld|%s|%ld\n", now_ts(), mon, CUR_ALLOW);
+        if (append_line(f, line)) return;
+        credits++;
+    }
 }
 
 /* count TRADE rows for one pair id */
@@ -524,6 +602,19 @@ static void render_account(Data *d) {
         trade_sentence(&recent[i], s, sizeof s);
         txt(s);
     }
+    /* settings: the start money can change only before the first trade; the allowance any time */
+    char sm[32], am[32];
+    fmt_money(CUR_START, sm, sizeof sm);
+    fmt_money(CUR_ALLOW, am, sizeof am);
+    snprintf(ln, sizeof ln, "Settings. Start money %s USD (changes only before the first trade). Allowance %s USD a month.", sm, am);
+    txt(ln);
+    btn("Start with 100.00 USD", "ui_setup", "START:10000");
+    btn("Start with 500.00 USD", "ui_setup", "START:50000");
+    btn("Start with 1,000.00 USD", "ui_setup", "START:100000");
+    btn("Allowance 0.00 a month", "ui_setup", "ALLOW:0");
+    btn("Allowance 50.00 a month", "ui_setup", "ALLOW:5000");
+    btn("Allowance 100.00 a month", "ui_setup", "ALLOW:10000");
+    btn("Allowance 250.00 a month", "ui_setup", "ALLOW:25000");
     btn("Back to pairs", "ui_page", "pairs");
 }
 
@@ -615,7 +706,7 @@ static int do_trade(Data *d, const char *arg) {
     ledger_path(lf, sizeof lf);
     snprintf(rate5, sizeof rate5, "%.5f", rate);
     snprintf(line, sizeof line, "TRADE|%ld|%s|%s|%ld|%s|%s|%ld|%s|%ld\n",
-        (long)time(NULL), p->id, side, units, rate5, pay_ccy, pay_h, get_ccy, get_h);
+        now_ts(), p->id, side, units, rate5, pay_ccy, pay_h, get_ccy, get_h);
     if (append_line(lf, line)) return 6;
     if (is_buy) {
         fmt_money(pay_h, amt, sizeof amt);
@@ -624,6 +715,33 @@ static int do_trade(Data *d, const char *arg) {
         fmt_money(get_h, amt, sizeof amt);
         snprintf(msg, sizeof msg, "sold %ld %s for %s %s at %.5f", units, p->base, amt, p->quote, rate);
     }
+    say(msg);
+    return 0;
+}
+
+/* settings: SETUP|ts|START|hund (start money, only before the first trade) or SETUP|ts|ALLOW|hund (monthly allowance).
+ * arg is START:<hund> or ALLOW:<hund>, in hundredths of USD (10000 = 100.00). */
+static int do_setup(Data *d, const char *arg) {
+    char copy[64], msg[160], amt[32], lf[P + 32], line[128];
+    char *colon, *end = NULL;
+    long v;
+    snprintf(copy, sizeof copy, "%s", arg);
+    colon = strchr(copy, ':');
+    if (!colon) { say("bad setting"); return 2; }
+    *colon = 0;
+    v = strtol(colon + 1, &end, 10);
+    if (!end || *end != 0 || v < 0) { say("bad setting"); return 2; }
+    long bal[MAXC];
+    replay(d, bal, NULL, NULL);
+    if (!strcmp(copy, "START")) {
+        if (TRADE_ROWS > 0) { say("start money is locked after the first trade"); return 1; }
+    } else if (strcmp(copy, "ALLOW")) { say("bad setting"); return 2; }
+    ledger_path(lf, sizeof lf);
+    snprintf(line, sizeof line, "SETUP|%ld|%s|%ld\n", now_ts(), copy, v);
+    if (append_line(lf, line)) return 6;
+    fmt_money(v, amt, sizeof amt);
+    if (!strcmp(copy, "START")) snprintf(msg, sizeof msg, "start money is now %s USD", amt);
+    else snprintf(msg, sizeof msg, "monthly allowance is now %s USD", amt);
     say(msg);
     return 0;
 }
@@ -647,6 +765,8 @@ static int button(const char *v, const char *arg) {
         say(msg);
     } else if (!strcmp(v, "ui_trade")) {
         return do_trade(&d, arg);
+    } else if (!strcmp(v, "ui_setup")) {
+        return do_setup(&d, arg);
     } else if (!strcmp(v, "ui_stub")) {
         char msg[160];
         snprintf(msg, sizeof msg, "not built yet: %s", arg);
@@ -668,7 +788,7 @@ static int module_loop(void) {
         if (getppid() != pp) return 0;
         long m = marker_size();
         time_t now = time(NULL);
-        if (m != seen || now - last >= 5) { publish(); seen = m; last = now; }
+        if (m != seen || now - last >= 5) { grant_allowance(); publish(); seen = m; last = now; }
         usleep(200000);
     }
 }
@@ -693,7 +813,7 @@ int main(int argc, char **argv) {
         int rc;
         if (!data_ok()) { say("cannot read data file"); fprintf(stderr, "fx_phone_op: cannot read data file\n"); rc = 2; }
         else if (ensure_ledger()) { say("could not write ledger"); rc = 6; }
-        else rc = button(argv[1], argv[2]);
+        else { grant_allowance(); rc = button(argv[1], argv[2]); }
         publish();
         bump();
         return rc;
@@ -705,6 +825,7 @@ int main(int argc, char **argv) {
             setup(argv[4]);
             if (!data_ok()) { say("cannot read data file"); fprintf(stderr, "fx_phone_op: cannot read data file\n"); publish(); return 2; }
             if (ensure_ledger()) { say("could not write ledger"); return 6; }
+            grant_allowance();
             publish();
             return 0;
         }
@@ -714,6 +835,7 @@ int main(int argc, char **argv) {
             setup(ki);
             if (!data_ok()) { say("cannot read data file"); publish(); fprintf(stderr, "fx_phone_op: cannot read data file\n"); return 2; }
             if (ensure_ledger()) { say("could not write ledger"); return 6; }
+            grant_allowance();
             return module_loop();
         }
     }
