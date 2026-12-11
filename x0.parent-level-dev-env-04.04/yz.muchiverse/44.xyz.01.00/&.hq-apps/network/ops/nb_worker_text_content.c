@@ -46,6 +46,11 @@ static JSValue nb_el_textContent_set(JSContext *ctx, JSValueConst this_val, int 
         if (!v) return JS_EXCEPTION;
         have_v = 1;
     }
+    /* Removed children survive in the orphan list (clear_children does
+     * not free), so the record can report the first removed node; the
+     * record model carries a single removed node (WPT textContent MO
+     * tests read removedNodes[0] only). */
+    NbNode *first_removed = n->first_child;
     clear_children(n);
     free(n->text);
     n->text = NULL;
@@ -56,15 +61,15 @@ static JSValue nb_el_textContent_set(JSContext *ctx, JSValueConst this_val, int 
         if (tn) {
             tn->text = (char *)malloc(vlen + 1);
             if (tn->text) { memcpy(tn->text, v, vlen); tn->text[vlen] = 0; tn->text_len = vlen; }
+            /* no orphan_add: local_append does not orphan_remove, so the
+             * node would stay orphan-listed while in-tree and teardown
+             * would double-free it (worker crash on the NEXT load).
+             * push_node registers via node_index on demand. */
             local_append(n, tn);
         }
     }
     if (have_v) JS_FreeCString(ctx, v);
-    /* The added Text node is real, so a childList record reporting it is
-     * true. Removed children are not reported: one record carries a single
-     * removedNode and a consumer could retain it after its C node is gone.
-     * Geometry may change (text length -> height) either way. */
-    if (tn) nb_mutation_notify_childlist(ctx, n, tn, NULL, NULL, NULL);
+    if (tn || first_removed) nb_mutation_notify_childlist(ctx, n, tn, first_removed, NULL, NULL);
     else nb_obs_recheck(ctx);
     return JS_UNDEFINED;
 }

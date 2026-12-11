@@ -12,6 +12,7 @@
 typedef struct {
     NbNode *target;
     int child_list, subtree, attributes, character_data;
+    int attr_old, cd_old;   /* record oldValue only when these are true */
     int attr_count;
     char attrs[NB_MUT_MAX_ATTRS][128];
 } NbMutTarget;
@@ -125,6 +126,7 @@ static JSValue nb_mut_record(JSContext *ctx, const char *type, NbNode *target,
     JS_SetPropertyStr(ctx, rec, "previousSibling", nb_mut_node_value(ctx, prev));
     JS_SetPropertyStr(ctx, rec, "nextSibling", nb_mut_node_value(ctx, next));
     JS_SetPropertyStr(ctx, rec, "attributeName", attr ? JS_NewString(ctx, attr) : JS_NULL);
+    JS_SetPropertyStr(ctx, rec, "attributeNamespace", JS_NULL);
     JS_SetPropertyStr(ctx, rec, "oldValue", old_value ? JS_NewString(ctx, old_value) : JS_NULL);
     return rec;
 }
@@ -175,7 +177,7 @@ static void nb_mutation_notify_attribute(JSContext *ctx, NbNode *target, const c
             for (int ai = 0; !allowed && ai < t->attr_count; ai++)
                 allowed = !strcasecmp(t->attrs[ai], name);
             if (allowed) {
-                nb_mut_append_record(ctx, o, nb_mut_record(ctx, "attributes", target, NULL, NULL, NULL, NULL, name, old_value));
+                nb_mut_append_record(ctx, o, nb_mut_record(ctx, "attributes", target, NULL, NULL, NULL, NULL, name, t->attr_old ? old_value : NULL));
                 break;
             }
         }
@@ -192,7 +194,7 @@ static void nb_mutation_notify_characterData(JSContext *ctx, NbNode *target, con
             int direct = (t->target == target);
             int nested = (t->subtree && t->character_data && nb_mut_node_is_ancestor(t->target, target));
             if (t->character_data && (direct || nested)) {
-                nb_mut_append_record(ctx, o, nb_mut_record(ctx, "characterData", target, NULL, NULL, NULL, NULL, NULL, old_value));
+                nb_mut_append_record(ctx, o, nb_mut_record(ctx, "characterData", target, NULL, NULL, NULL, NULL, NULL, t->cd_old ? old_value : NULL));
                 break;
             }
         }

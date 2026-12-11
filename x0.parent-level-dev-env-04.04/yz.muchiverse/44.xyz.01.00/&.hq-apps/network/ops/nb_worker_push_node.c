@@ -95,7 +95,8 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         JSValue holder = JS_GetPropertyStr(ctx, g2, PROTONAME);
         if (JS_IsObject(holder)) {
             int which = PROTO_TEXT;
-            if (n->tag && n->tag[0] && !is_comment && !is_pi) which = PROTO_EL;
+            if (n->tag && n->tag[0] && !is_comment && !is_pi &&
+                strcmp(n->tag, "#cdata-section") && strcmp(n->tag, "#text")) which = PROTO_EL;
             else if (is_comment) which = PROTO_COMMENT;
             JSValue p = JS_UNDEFINED;
             if (is_pi) {
@@ -192,10 +193,16 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
     JS_SetPropertyStr(ctx, el, NODEKEY, JS_NewInt32(ctx, nidx));
     {
         const char *tag = (n->tag && n->tag[0]) ? n->tag : NULL;
-        int nt = (tag && !strcmp(tag, "#document")) ? 9
-               : ((tag && !strcmp(tag, "#document-fragment")) ? 11
-               : ((tag && !strcmp(tag, "#doctype")) ? 10
-               : (is_comment ? 8 : (is_pi ? 7 : (tag ? 1 : 3)))));
+        int nt;
+        if (!tag) nt = 3;
+        else if (!strcmp(tag, "#document")) nt = 9;
+        else if (!strcmp(tag, "#document-fragment")) nt = 11;
+        else if (!strcmp(tag, "#doctype")) nt = 10;
+        else if (!strcmp(tag, "#cdata-section")) nt = 4;
+        else if (!strcmp(tag, "#text")) nt = 3;
+        else if (is_comment) nt = 8;
+        else if (is_pi) nt = 7;
+        else nt = 1;
         JS_SetPropertyStr(ctx, el, "nodeType", JS_NewInt32(ctx, nt));
 
         if (nt == 1) {

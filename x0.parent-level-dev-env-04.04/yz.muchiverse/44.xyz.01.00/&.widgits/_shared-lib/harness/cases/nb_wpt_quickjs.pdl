@@ -35,7 +35,9 @@
 # 268/268 after X27). X28 batch: removeAttributeNS 1, siblingElement-null
 # 1, tagName 6, getElementsByClassName-empty-set 3, NodeList-Iterable 8,
 # firstElementChild-namespace 1, Node-baseURI 9 (verdict PASS 289/289
-# after X28). Two pre-existing heap
+# after X28). X29 batch: MutationObserver-sanity 16, takeRecords 3,
+# textContent 4, Node-childNodes-cache 1 (verdict PASS 301/301 after
+# X29). Two pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
 # consumed-not-dup'd for Blob+File aliasing and later overwritten
@@ -629,5 +631,29 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=9 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | node-baseuri-9-of-9-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/MutationObserver-sanity.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/MutationObserver-sanity.html | 90000 | mutationobserver-sanity-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | mutationobserver-sanity-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=16 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | mutationobserver-sanity-16-of-16-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/MutationObserver-takeRecords.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/MutationObserver-takeRecords.html | 90000 | mutationobserver-takerecords-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | mutationobserver-takerecords-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | mutationobserver-takerecords-3-of-3-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/MutationObserver-textContent.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/MutationObserver-textContent.html | 90000 | mutationobserver-textcontent-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | mutationobserver-textcontent-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=4 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | mutationobserver-textcontent-4-of-4-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-childNodes-cache.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-childNodes-cache.html | 90000 | node-childnodes-cache-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-childnodes-cache-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-childnodes-cache-1-of-1-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |
