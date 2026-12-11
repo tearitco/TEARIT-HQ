@@ -28,7 +28,11 @@
 # X24). X26 batch: createComment 6, createTextNode 6,
 # DocumentType-literal 1, getElementsByTagName 18, *TagNameNS 14/16,
 # DocumentFragment-constructor 2, Document-constructor 5
-# (verdict PASS 244/244 after X26). Two pre-existing heap
+# (verdict PASS 244/244 after X26). X27 batch: CharacterData-appendChild
+# 9, surrogates 8, Document-implementation 2, childElementCount-dynamic-add
+# 1, closest-null-selectors 2, querySelectorAll-context-element 3,
+# DocumentFragment-getElementById 6, Document-importNode 7 (verdict PASS
+# 268/268 after X27). Two pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
 # consumed-not-dup'd for Blob+File aliasing and later overwritten
@@ -532,5 +536,53 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=5 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | document-constructor-5-of-5-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-appendChild.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-appendChild.html | 90000 | characterdata-appendchild-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-appendchild-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=9 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-appendchild-9-of-9-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-surrogates.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-surrogates.html | 90000 | characterdata-surrogates-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-surrogates-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=8 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-surrogates-8-of-8-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-implementation.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-implementation.html | 90000 | document-implementation-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-implementation-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-implementation-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-childElementCount-dynamic-add.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-childElementCount-dynamic-add.html | 90000 | element-childelementcount-dynamic-add-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-childelementcount-dynamic-add-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-childelementcount-dynamic-add-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-closest-null-selectors.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-closest-null-selectors.html | 90000 | element-closest-null-selectors-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-closest-null-selectors-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-closest-null-selectors-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-querySelectorAll-context-element.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-querySelectorAll-context-element.html | 90000 | element-queryselectorall-context-element-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-queryselectorall-context-element-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-queryselectorall-context-element-3-of-3-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/DocumentFragment-getElementById.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/DocumentFragment-getElementById.html | 90000 | documentfragment-getelementbyid-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | documentfragment-getelementbyid-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | documentfragment-getelementbyid-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-importNode.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-importNode.html | 90000 | document-importnode-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-importnode-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=7 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-importnode-7-of-7-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

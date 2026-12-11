@@ -631,3 +631,14 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: Document-createComment (6), Document-createTextNode (6), DocumentType-literal (1), Document-getElementsByTagName (18), Document-getElementsByTagNameNS (14), Element-getElementsByTagNameNS (16) + shared Document-Element-getElementsByTagNameNS.js, DocumentFragment-constructor (2), Document-constructor (5). Pal verdict **PASS 244/244**.
 - Probed and excluded: Comment-constructor (final test is iframe-async, never completes here - 15 complete, 1 remains), DocumentType-remove (4/4 fail in-DOM: createDocumentType wrapper in a fake document lacks ChildNode.remove - same fake-doc family as the X24 createDocument exclusion).
 - Regressions: domparser, geometry, text_content, display_none_proj, document_collections, comment_node, css_props, flex PASS.
+
+### X27. DocumentFragment.prototype; template contents; tag-name charset; WPT dom batch 6 (2026-12-11)
+
+- `DocumentFragment.prototype` was undefined (CFunction2 constructors carry no prototype object): installed a prototype chained to Node.prototype with getElementById in `install_dom`.
+- `<template>.content` was an empty fragment while the parsed children sat under the template element: `nb_template_content_frag` now moves them into the fragment on creation (template.childNodes empty, per spec).
+- Parser tag-name state now appends everything except whitespace/`/`/`>` (spec), so `<x<>` is an element named `x<` (was silently `<x>`).
+- `importNode` of a DocumentType (plain JS object from createDocumentType/createHTMLDocument, no NODEKEY) had no branch ("unknown node"): added nodeType-10 copy of name/publicId/systemId with own ownerDocument/parentNode; fake-doc doctype gained parentNode.
+- Empty-string getElementById never matches (document and fragment), per spec.
+- Vendored + wired: CharacterData-appendChild (9), CharacterData-surrogates (8), Document-implementation (2), Element-childElementCount-dynamic-add (1), Element-closest-null-selectors (2), Element-querySelectorAll-context-element (3), DocumentFragment-getElementById (6), Document-importNode (7). Pal verdict **PASS 268/268**.
+- Probed and excluded: Document-adoptNode (2/7 - same-document adopt works since the charset fix; remaining fails are the fake-doc createDocument family), case.html (235/285 - NS prefix/localName case preservation; 50 fails one root cause, sized as its own change since tag canonicalisation is load-bearing).
+- Regressions: domparser, import_adopt (22/22), geometry, flex, css_props, html_serialize, serializer, display_none_proj, text_content, comment_node PASS.

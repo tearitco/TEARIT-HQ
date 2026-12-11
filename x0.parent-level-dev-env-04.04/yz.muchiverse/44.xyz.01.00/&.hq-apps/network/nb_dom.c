@@ -335,7 +335,10 @@ static void parse_open(Parser *ps) {
     if (p < ps->end && *p=='/') { closing=1; p++; }
     while (p<ps->end && isspace((unsigned char)*p)) p++;
     const char *tname = p;
-    while (p<ps->end && (isalnum((unsigned char)*p)||*p=='-'||*p==':')) p++;
+    /* HTML tag-name state: everything except whitespace, '/' and '>'
+     * appends to the name (so <x<> is an element named "x<"; WPT
+     * Document-adoptNode relies on it). */
+    while (p<ps->end && !isspace((unsigned char)*p) && *p!='/' && *p!='>') p++;
     size_t tlen = (size_t)(p-tname);
     if (tlen==0) { ps->p = p+1<ps->end?p+1:ps->end; return; }
     const char *gt = p;

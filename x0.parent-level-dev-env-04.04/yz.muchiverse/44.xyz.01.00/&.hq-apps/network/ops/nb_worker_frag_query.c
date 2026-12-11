@@ -27,7 +27,8 @@ static JSValue nb_frag_getElementById(JSContext *ctx, JSValueConst this_val, int
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
     const char *id = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
-    if (!n || !id) { JS_FreeCString(ctx, owned); return JS_NULL; }
+    /* spec: an empty-string id never matches, even an element with id="" */
+    if (!n || !id || !*id) { JS_FreeCString(ctx, owned); return JS_NULL; }
     NbNode *r = find_by_id(n, id);
     JS_FreeCString(ctx, owned);
     if (r) return push_node(ctx, r);

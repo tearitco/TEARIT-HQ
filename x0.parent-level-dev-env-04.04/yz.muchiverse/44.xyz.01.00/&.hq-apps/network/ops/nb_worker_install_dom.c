@@ -79,7 +79,24 @@ static void install_dom(JSContext *ctx) {
             JS_SetPropertyStr(ctx, dt, "appendChild", JS_NewCFunction(ctx, nb_doctype_appendChild_throw, "appendChild", 1));
             JS_SetPropertyStr(ctx, doc, "doctype", dt);
         }
-        JS_SetPropertyStr(ctx, g, "DocumentFragment", JS_NewCFunction2(ctx, nb_dom_createDocumentFragment, "DocumentFragment", 0, JS_CFUNC_constructor, 0));
+        {
+            /* CFunction2 constructors carry no "prototype" object, so
+             * DocumentFragment.prototype read undefined (WPT
+             * DocumentFragment-getElementById). Give it one, chained to
+             * Node.prototype, with getElementById (instances still carry
+             * their own from the fragment wrapper). */
+            JSValue df = JS_NewCFunction2(ctx, nb_dom_createDocumentFragment, "DocumentFragment", 0, JS_CFUNC_constructor, 0);
+            JSValue dfp = JS_NewObject(ctx);
+            JSValue nctor = JS_GetPropertyStr(ctx, g, "Node");
+            JSValue npr = JS_IsObject(nctor) ? JS_GetPropertyStr(ctx, nctor, "prototype") : JS_UNDEFINED;
+            if (JS_IsObject(npr)) JS_SetPrototype(ctx, dfp, npr);
+            JS_FreeValue(ctx, npr);
+            JS_FreeValue(ctx, nctor);
+            JS_SetPropertyStr(ctx, dfp, "getElementById", JS_NewCFunction(ctx, nb_frag_getElementById, "getElementById", 1));
+            JS_SetPropertyStr(ctx, dfp, "constructor", JS_DupValue(ctx, df));
+            JS_SetPropertyStr(ctx, df, "prototype", dfp);
+            JS_SetPropertyStr(ctx, g, "DocumentFragment", df);
+        }
         {
             JSAtom nm = JS_NewAtom(ctx, "textContent");
             JS_DefinePropertyGetSet(ctx, doc, nm,

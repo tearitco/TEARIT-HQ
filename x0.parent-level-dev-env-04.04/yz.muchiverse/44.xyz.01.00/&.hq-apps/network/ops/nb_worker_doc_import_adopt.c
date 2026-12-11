@@ -22,6 +22,26 @@ static JSValue nb_doc_importNode(JSContext *ctx, JSValueConst this_val, int argc
             nb_set_owner_prop(ctx, a, this_val);
             return a;
         }
+        if (nodeType == 10) {
+            /* DocumentType from createDocumentType/createHTMLDocument is a
+             * plain JS object (no NODEKEY): copy its identity props. */
+            JSValue a = JS_NewObject(ctx);
+            JSValue v;
+            JS_SetPropertyStr(ctx, a, "nodeType", JS_NewInt32(ctx, 10));
+            JS_SetPropertyStr(ctx, a, "parentNode", JS_NULL);
+            v = JS_GetPropertyStr(ctx, argv[0], "name"); JS_SetPropertyStr(ctx, a, "name", v); JS_SetPropertyStr(ctx, a, "nodeName", JS_DupValue(ctx, v));
+            v = JS_GetPropertyStr(ctx, argv[0], "publicId"); JS_SetPropertyStr(ctx, a, "publicId", v);
+            v = JS_GetPropertyStr(ctx, argv[0], "systemId"); JS_SetPropertyStr(ctx, a, "systemId", v);
+            nb_set_owner_prop(ctx, a, this_val);
+            {   /* plain object: Node.prototype's setter-less ownerDocument
+                   accessor reads NODEKEY and returns undefined; define own */
+                JSAtom oa = JS_NewAtom(ctx, "ownerDocument");
+                JS_DefinePropertyValue(ctx, a, oa, JS_DupValue(ctx, this_val),
+                                       JS_PROP_HAS_VALUE | JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+                JS_FreeAtom(ctx, oa);
+            }
+            return a;
+        }
         return nb_doc_throw_dom(ctx, "NotFoundError", "importNode: unknown node");
     }
     if (n->tag && !strcmp(n->tag, "#document"))

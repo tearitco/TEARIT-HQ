@@ -2,7 +2,7 @@
 static JSValue nb_dom_getElementById(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
     const char *id = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
-    if (!id || !g_dom_root) { JS_FreeCString(ctx, owned); return JS_NULL; }
+    if (!id || !*id || !g_dom_root) { JS_FreeCString(ctx, owned); return JS_NULL; }
     for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling) {
         NbNode *r = find_by_id(c, id);
         if (r) { JS_FreeCString(ctx, owned); return push_node(ctx, r); }

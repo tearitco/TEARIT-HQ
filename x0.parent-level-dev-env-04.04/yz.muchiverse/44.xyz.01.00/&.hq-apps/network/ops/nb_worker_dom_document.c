@@ -370,6 +370,7 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, dt, "publicId", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, d));
+    JS_SetPropertyStr(ctx, dt, "parentNode", JS_DupValue(ctx, d));
     JS_SetPropertyStr(ctx, dt, "cloneNode", JS_NewCFunction(ctx, nb_fake_doctype_clone, "cloneNode", 1));
     JS_SetPropertyStr(ctx, dt, "remove", JS_NewCFunction(ctx, nb_fake_doctype_remove, "remove", 0));
     {
