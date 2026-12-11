@@ -5,13 +5,15 @@ Status: **DESIGN ONLY.** Nothing is built, nothing is published, no repo is crea
 ## 1. What the owner asked
 
 - A web version of the +phone, hosted on GitHub Pages under `github.com/tsotsgames`.
-- Four apps first: **+fx** (the currency exchange, "xchange"), **book-stack** (random Bible verses), **TSC** (True Swords Clash) and **PSR** (Phone Street Raider).
+- Three apps and one entity: **+fx** (the currency exchange, "xchange"), **TSC** (True Swords Clash) and **PSR** (Phone Street Raider) are apps. **book-stack** is an **entity on the office page** (not an app) that shows a random Bible verse.
+- **+fx is where the chain's rewards are spent.** The block-mining rewards and the faucet coins are used in +fx (owner, 2026-12-11). This changes section 4 and the paper-money rule in section 5.
 - The same kind of chain as the tear-it ranch web page: signed rows, keys made in the page, a canonical chain file, a steward bot.
 
 ## 2. What exists today (checked 2026-12-11)
 
 - **Phone apps installed:** fx, psr, stock-x, texting, true-swords-clash, wu, rpg-edit, dope-wars, appstore, settings.
-- **book-stack does not exist as an app.** The verse text is `&.hq-apps/plus-phone/apps/true-swords-clash/verses.source.txt`. The Bible text is approved as the separate `bible-verses` dependency (owner OK 2026-11-16, see the app-store doc).
+- **book-stack is a world entity**, not a phone app: `book-stack | x=480 | y=160` in `&.hq-apps/world-manager/state/entities_live.txt`. The office page was not found on disk, so where it is placed is unverified. The verse text is `&.hq-apps/plus-phone/apps/true-swords-clash/verses.source.txt`. The Bible text is approved as the separate `bible-verses` dependency (owner OK 2026-11-16, see the app-store doc).
+- **Rewards and faucet:** the tear-it chain has a `FAUCET` row, at most 1000 per claim and 3600 s apart per wallet (`tearit-web/docs/chain.js`). Blocks are mined by the steward bot in the shared world, never in a browser (`tearit-web/docs/help.html`). So the coins a player holds come from the faucet and the bot's mined rewards.
 - **+fx:** built. Harness `fx_phone`, 22 of 22 checks, plus a negative control. The ledger is append-only per instance. Start money is 100 USD, with a monthly allowance option. Rates and country facts are placeholders.
 - **PSR:** runs on the phone. Its tabs were verified by click on 2026-12-11 (commit `166b756b1`). Its simulation state is local.
 - **TSC:** an app folder with `ops/build_tsc.sh`. Its rules were not read for this doc.
@@ -38,14 +40,15 @@ Do not paste a password or token into chat, a doc or a commit. If the owner woul
 
 | App | Runs in the browser | On the shared chain | Why |
 |---|---|---|---|
-| +fx | fully | **no** by default: the local ledger is the record; a signed export is optional | paper money, one player; a shared chain adds nothing and invites "real money" confusion |
-| book-stack | fully (static) | **no** | public text; reading is not shared state |
+| +fx | fully (UI and pair logic) | **yes** for the reward-funded balance: faucet claims and mined-reward credits are chain rows, and +fx trades spend them (`TX` and `FAUCET`). The 100 USD start money stays a local paper ledger | the owner's direction: the rewards are spent in +fx. A reward balance that is spent must be on the chain or it can be forged |
+| book-stack (office entity) | fully (static) | **no** | public text; a random pick is not shared state |
 | PSR | fully | **optional**: shared store trades and bank rows, only for multiplayer | simulation state; multiplayer needs one record |
 | TSC | fully | **yes** for rated match results | a rated record must be shared; it mirrors the TSC_ELO rules (owner check needed) |
 
 ## 5. Rules that stay true
 
-- **Paper money only.** No token with real value. The page says so on the first screen.
+- **Money.** The start money (100 USD) and every currency pair are paper. The reward coins are chain coins, and their value is **an owner decision** (section 7, item G). Until it is decided the page must say the coins have no cash value.
+- **Chain gate before building.** AGENTS.md says a chain message TX needs `PAL-CHAIN-STANDARD` changed first. A fx reward-spend `TX` row is the same kind of change: check that standard before step 2 of section 6.
 - **No secret in any file.** Never a key, passphrase, token or login in a repo, row, log, doc or chat. Keys live only as an encrypted blob in `localStorage`.
 - **Verse text:** only the `bible-verses` dependency already approved (owner OK 2026-11-16). No other text.
 - **Publishing is outward-facing.** Each push needs the owner's OK. Commits use the `tearitco` identity, never a personal one. Files are published one by one from a scratch clone, as the tear-it page was.
@@ -56,7 +59,8 @@ Do not paste a password or token into chat, a doc or a commit. If the owner woul
 
 1. **Skeleton.** A Pages repo with a blank page. Test: the page loads. Negative control: a broken `latest.txt` shows "offline", not a crash.
 2. **+fx pure logic in JavaScript.** Parity with `fx_phone`: the same numbers as its 22 checks. Negative control: change the opening money, and the parity case fails.
-3. **book-stack.** Random verse from the verses source. Test: every pick is in the set; a seeded run is repeatable.
+2b. **+fx reward balance on the chain.** Faucet claim and reward credit as signed rows; a spend that exceeds the balance is refused. Test: a hand-edited balance is refused by replay. Only after the chain gate in section 5.
+3. **book-stack (office entity).** Random verse from the verses source. Test: every pick is in the verse set; a seeded run is repeatable.
 4. **Chain layer.** Verify with the D200 `chain.js` code. Parity with the `web_chain_signed` harness case.
 5. **PSR economy tick.** Parity with the C op on one seed.
 6. **TSC rules and rated results.** Only after the owner checks the rules (section 7, item D).
@@ -66,9 +70,10 @@ Do not paste a password or token into chat, a doc or a commit. If the owner woul
 
 - **A. Access to `tsotsgames`.** Invite `tearitco` to a repo (option a), or create the repo and invite it (option b). See section 3.
 - **B. Repo name.** One repo (`phone`) for all four apps, or one repo per app?
-- **C. book-stack.** No app of that name exists. Is it a new app, or the TSC verse picker under a new name?
+- **C. book-stack.** Resolved by the owner (2026-12-11): an entity on the office page, showing a random verse. Still open: does the office page read the verse set from the shared chain or from the static file? (Static recommended.)
 - **D. Shared chain.** Confirm the table in section 4, especially PSR (optional shared rows) and TSC (rated results).
-- **E. +fx.** Stay local-only (recommended), or a shared leaderboard?
+- **E. +fx balance.** Superseded by the owner's direction: the reward balance is on the chain. Still open: is the start money a paper ledger (as drafted) or also on the chain?
+- **G. Reward coin value.** Does a block-mining reward or faucet coin have any cash value, or is it a game coin spent only in +fx? This decides the disclaimer on the page and whether the chain needs the stricter rules.
 - **F. Publish timing.** Recommended: nothing is pushed until A and B are settled.
 
 ## 8. Design-choice test
