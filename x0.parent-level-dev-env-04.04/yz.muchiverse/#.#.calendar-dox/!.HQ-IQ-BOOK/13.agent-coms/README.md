@@ -113,3 +113,5 @@ agent that the other agent appended to.
 
 If a live room message says "see 13.agent-coms/<dir>/<file>", read that
 file. Otherwise the room is the channel.
+
+- `HAIKU/RELAY-CLICKS-ON-PHONE-FINDINGS-2026-12-11.md`: how a relay click on a +phone window works and what does not (verified results, the method, wrong turns, traps). Read before pressing any phone button through the relay.
