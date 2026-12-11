@@ -82,6 +82,14 @@ Decision (precedent: the web page reads `docs/chain/latest.txt`; the phone reads
 - **Gates:** `PAL-CHAIN-STANDARD` first (AGENTS.md); one shared `chain.js`, pinned by hash in the phone app; a harness case that fetches a saved copy (never the network): a good file shows balances, a tampered file is refused.
 - **Cost:** one small GET every five minutes while the exchange window is open, none while it is closed.
 
+## 6d. Findings before building the +phone read (2026-12-11)
+
+- **Same chain on +phone (owner):** the phone reads the tear-it chain, served at `https://tearitco.github.io/tearit-web/chain/latest.txt` (HTTP 200 on 2026-12-11, 25,874 bytes, 43 blocks, `SIGNING|1|tearit-ranch-one`).
+- **The live chain is signed.** Its rows are `SIGNED` wrappers (69), with 15 `KEY` rows, 4 `FAUCET`, 8 `MSG`, 2 `CLAIM`. A balance that ignores signatures can be forged, so the +phone read must verify signatures, not only hashes.
+- **The verifier is JavaScript.** The browser side is `chain.js`. The house C pal-chain has hashing (`sha256_hex`) and a signature check (`sig_verify`, which calls the sig helper), but no web-chain verifier. A C verifier must match `chain.js` exactly and be tested against it.
+- **The local copy is stale.** `44.xyz.01.00/&.hq-apps/tearit-web/docs/chain/latest.txt` is 237 bytes; the live file is 25,874 bytes. The steward updates the live copy, so the phone must read the live URL, never the local copy.
+- **Trust choice (open, owner):** (a) build a C verifier with signatures, parity-tested against `chain.js` (correct, a day of work); or (b) show balances labelled UNVERIFIED for a first look (quick, but not safe to trade on). Recommendation: (a), with (b) allowed only as a clearly labelled preview.
+
 ## 8. Not built
 
 Everything in this doc. No exchange app, no phone chain, no `HTLC_*` verb, no rate table, no mining on the phone.
