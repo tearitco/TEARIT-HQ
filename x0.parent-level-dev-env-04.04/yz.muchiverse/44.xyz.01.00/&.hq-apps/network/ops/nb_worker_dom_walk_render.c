@@ -1,12 +1,39 @@
 /* nb_worker_dom_walk_render.c - DOM walk/render serializer (mechanical extract, single-TU include) */
 static int css_hidden(const NbNode *n);
+/* Walker-local hidden test: same as css_hidden, except visibility on the
+ * html/body roots does not prune (see the prune site below). display:none
+ * on any ancestor-or-self still prunes, as do the never-rendered tags. */
+static int walker_hidden(const NbNode *n) {
+    for (const NbNode *a = n; a; a = a->parent) {
+        const char *tag = a->tag ? a->tag : "";
+        if (strcasecmp(tag, "head") == 0 || strcasecmp(tag, "style") == 0 ||
+            strcasecmp(tag, "script") == 0 || strcasecmp(tag, "meta") == 0 ||
+            strcasecmp(tag, "link") == 0 || strcasecmp(tag, "title") == 0 ||
+            strcasecmp(tag, "noscript") == 0 || strcasecmp(tag, "template") == 0)
+            return 1;
+        NbCssStyle st;
+        nb_css_resolve(g_css, a, nb_attr_get(a, "style"), &st);
+        if (strcmp(st.display, "none") == 0) return 1;
+        int is_root = !strcasecmp(tag, "html") || !strcasecmp(tag, "body") ||
+                      !strcasecmp(tag, "#document");
+        if (!is_root && (strcmp(st.visibility, "hidden") == 0 ||
+                         strcmp(st.visibility, "collapse") == 0))
+            return 1;
+    }
+    return 0;
+}
 static void dom_walk_render(const NbNode *n, int *titled, SB *b, int no_text) {
     if (!n) return;
     const char *tg = n->tag;
     if (tg && (!strcmp(tg, "#comment") || !strcmp(tg, "#pi"))) return;
     /* display:none/visibility:hidden collapse the subtree from projection,
-     * matching browser layout. Applies to parsed and JS-created nodes. */
-    if (tg && strcmp(tg, "#document") != 0 && css_hidden(n)) return;
+     * matching browser layout. Applies to parsed and JS-created nodes.
+     * EXCEPT the html/body roots for visibility: a page (or the WPT
+     * insertAdjacent tests, which set docElement.style.visibility=
+     * "hidden" and never unset it) can leave the root visibility:hidden
+     * while real content sits below; pruning at the root would erase
+     * the whole projection. Roots still prune on display:none. */
+    if (tg && strcmp(tg, "#document") != 0 && walker_hidden(n)) return;
     /* Raw-text/RCDATA bodies are data, not visible prose: script/style/
      * noscript/xmp/iframe/noembed/noframes/plaintext text now survives parsing
      * (JSON data islands, style rules, embedded markup strings) and must never

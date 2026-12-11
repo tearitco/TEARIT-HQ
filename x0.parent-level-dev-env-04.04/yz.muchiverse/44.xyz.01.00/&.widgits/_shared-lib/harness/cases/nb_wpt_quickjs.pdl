@@ -22,8 +22,10 @@
 # Node-normalize/(2) 4/2, Document-createAttribute 36, Attr-prefix 6,
 # DOMImplementation createHTMLDocument/createDocumentType/hasFeature
 # 13/82/137, lookupNamespaceURI 72, getElementsByTagName/ClassName
-# 19/3 - all PASS in QuickJS (verdict PASS 205/205 after the X24
-# batch; was 187/187 at X23, 169/169 at X22). Two pre-existing heap
+# 19/3, createCDATASection 1, createProcessingInstruction 49,
+# createTreeWalker 5, insertAdjacentElement/Text 6/6 - all PASS in
+# QuickJS (verdict PASS 220/220 after the X25 batch; was 205/205 at
+# X24). Two pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
 # consumed-not-dup'd for Blob+File aliasing and later overwritten
@@ -449,5 +451,35 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | element-getelementsbyclassname-3-of-3-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-createCDATASection.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-createCDATASection.html | 90000 | document-createcdatasection-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-createcdatasection-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-createcdatasection-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-createProcessingInstruction.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-createProcessingInstruction.html | 90000 | document-createpi-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-createpi-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=49 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-createpi-49-of-49-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-createTreeWalker.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-createTreeWalker.html | 90000 | document-createtreewalker-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-createtreewalker-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=5 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-createtreewalker-5-of-5-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-insertAdjacentElement.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-insertAdjacentElement.html | 90000 | element-insertadjacentelement-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-insertadjacentelement-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-insertadjacentelement-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-insertAdjacentText.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-insertAdjacentText.html | 90000 | element-insertadjacenttext-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-insertadjacenttext-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-insertadjacenttext-6-of-6-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |
