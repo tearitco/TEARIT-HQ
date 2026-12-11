@@ -699,3 +699,7 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: ParentNode-querySelector-hyphen-prefix (4), -All-multiple-not (1), -last-child-combinator (1), -nested-nth-child (1), -orphan-scope (2), ParentNode-querySelectorAll-scope-colon-id-class (2). Pal verdict **PASS 403/403**.
 - Probed and excluded: ParentNode-querySelectorAll-namespace (DOMParser XML document queries return nothing - fake-doc family), ParentNode-querySelectorAll-not-descendant (needs HTML implied-end-tag rules: <p> auto-close before <table> and stray </p> creating an element - sized parser change).
 - Regressions: geometry, domparser, document_collections PASS.
+
+### X35. WPT ParentNode batch 4 (2026-12-11)
+
+- Vendored + wired (all pass outright, no code change): ParentNode-querySelector-argument-stringification (3), -empty-attribute-value (2), -external-siblings (4), -is-not (1), ParentNode-querySelectorAll-nested-not-has (1), ParentNode-querySelectors-exclusive (1), ParentNode-querySelector-parent-context (1), -scope-in-not (1). Pal verdict **PASS 427/427**.
