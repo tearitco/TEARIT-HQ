@@ -70,6 +70,18 @@ Each verb is a rule. Under the house rules (`02-architecture/STANDARD-RULES-AS-O
 
 Stage C data: `phone-repo/docs/exchange/rates.txt`, rows `RATE|from|to|per|ts`, placeholders only. No cash, no fiat field, no withdrawal.
 
+## 6c. The exchange on +phone (owner, 2026-12-11: "should work on +phone too, by fetching chain or something")
+
+Decision (precedent: the web page reads `docs/chain/latest.txt`; the phone reads the same file):
+
+- **Read, do not copy.** The +phone exchange app fetches each chain's canonical `latest.txt` by URL (the GitHub Pages copy for the phone chain; the tear-it copy for tear-it). Balances and the rate table come from that file only. Nothing is stored as a balance on the phone (no ghost data).
+- **Verify before use.** The fetched file runs through the same verifier as the page (`chain.js`, the QuickJS runner the `web_chain` harness already uses). A file that fails the check is refused and the app shows "chain not verified", never a balance.
+- **Cache is a projection.** The last good copy is kept in the instance folder with its fetch time. It is deleted and re-fetched at will; the screen shows "as of <time>" when it is old.
+- **Trades are rows, not writes.** The phone builds the signed row and queues it, exactly like the page's pending list. Submitting is the issue route (steward). The phone never writes to a chain directly.
+- **Keys are the gap.** The phone has no key yet. Stage C on +phone starts read-only (rates, balances, pending preview). Trading on +phone waits for the key-file step (D200 section 2.4, not built).
+- **Gates:** `PAL-CHAIN-STANDARD` first (AGENTS.md); one shared `chain.js`, pinned by hash in the phone app; a harness case that fetches a saved copy (never the network): a good file shows balances, a tampered file is refused.
+- **Cost:** one small GET every five minutes while the exchange window is open, none while it is closed.
+
 ## 8. Not built
 
 Everything in this doc. No exchange app, no phone chain, no `HTLC_*` verb, no rate table, no mining on the phone.
