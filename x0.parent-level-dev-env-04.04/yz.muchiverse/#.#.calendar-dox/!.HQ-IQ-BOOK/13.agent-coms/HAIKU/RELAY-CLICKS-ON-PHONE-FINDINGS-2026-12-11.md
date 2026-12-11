@@ -49,3 +49,15 @@
 ## 7. Status and next step
 - No house harness case clicks a phone button. Do not claim a phone click test passed until a photo and a file change show it.
 - Next experiment (owner to OK any window relaunch first): pick one app item, press it once, wait 15 s, press it again immediately after a rebuild line; record which presses change a file. Then decide between Idea A and Idea B.
+
+## 8. Update 2026-12-11 (later): what the HQ-IQ book says, and what the new tests show
+**The book's rule (read these first):**
+- `02-architecture/XHTPM-PARSER-REFERENCE.md` ~275 and ~351: a click on a `<tab>` runs its **`action=`**. `onclick=` is for the RETURN key (~336). Our fx tabs used `onclick=` (copied from PSR), so a click could never run them. FIXED in `projects/fx/screens/fx.xhtpm` (tabs now `action=`). PSR's screen has the same mistake and was NOT changed (not ours): `projects/psr/screens/psr.xhtpm`, `plus-phone/apps/psr/screens/psr.xhtpm`.
+- `02-architecture/RELAY-DRIVE.md` ("What I learned about the relay"): the house is two-step click; `tap` does both presses; numbers and `press`/`tapid` by id are the robust route; click coordinates are window-relative.
+
+**New verified facts (photos and files, 2026-12-11, phone pid 968609 after relaunch):**
+- The HQ dropdown's "app picker" row, reached by a relayed `tap`, RAN its action: the phone switched to its app grid (photo `after-app-picker.png`). So relayed presses do run actions in the phone's own menu.
+- The fx tab `action=` (after the fix) still did NOT switch the page on a relayed `tap` at (170,119). The action string resolves to the real file, and the same command run by hand works. So the tab fix was correct but is not the whole story.
+- `ui.txt` is rewritten every 5 s by the fx module even when nothing changed (same size, mtime advances). The renderer's anchor clears are on the 10 to 14 s load ticks, so the 5 s rewrite is NOT yet proven to clear focus. It is still wasteful; the hai manager publishes only on change (`hai_manager.c`), which is the precedent to copy.
+
+**Open (next person):** why a fx item or tab does not fire on a relayed `tap` while a dropdown row does. Candidates: (a) focus lost between the two presses (test: `tap` on an item right after a fresh `ANCHOR` line, and with a longer gap); (b) items inside `<scrolllist>` + `<repeat>` need a different activation; (c) the module's writes. Discriminator: the same `tap` on a static screen of another window that uses `<repeat>` items.
