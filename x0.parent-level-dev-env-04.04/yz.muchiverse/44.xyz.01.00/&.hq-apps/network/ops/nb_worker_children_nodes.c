@@ -48,10 +48,24 @@ static void collect_childnodes_into(JSContext *ctx, NbNode *n, JSValue arr, int 
         nb_list_add_named(ctx, arr, (NbNode *)c);
     }
 }
+/* Resolve a childNodes receiver to its NbNode. The live document
+ * object is a prelude plain object without NODEKEY: nodeType 9 maps
+ * to the parsed tree root. */
+static NbNode *nb_childnodes_root(JSContext *ctx, JSValueConst v) {
+    NbNode *n = JS_IsObject(v) ? get_node(ctx, v) : NULL;
+    if (!n && JS_IsObject(v)) {
+        JSValue nt = JS_GetPropertyStr(ctx, v, "nodeType");
+        int32_t t = 0;
+        JS_ToInt32(ctx, &t, nt);
+        JS_FreeValue(ctx, nt);
+        if (t == 9) n = g_dom_root;
+    }
+    return n;
+}
 static JSValue nb_live_refresh_childnodes(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
     JSValue rv = JS_GetPropertyStr(ctx, this_val, "__nb_live_root");
-    NbNode *root = JS_IsObject(rv) ? get_node(ctx, rv) : NULL;
+    NbNode *root = JS_IsObject(rv) ? nb_childnodes_root(ctx, rv) : NULL;
     JS_FreeValue(ctx, rv);
     JSValue oldlv = JS_GetPropertyStr(ctx, this_val, "length");
     uint32_t oldlen = 0; JS_ToUint32(ctx, &oldlen, oldlv); JS_FreeValue(ctx, oldlv);
@@ -70,7 +84,7 @@ static JSValue nb_el_childNodes(JSContext *ctx, JSValueConst this_val, int argc,
     JSValue cached = JS_GetPropertyStr(ctx, this_val, "__nb_childNodes_cache");
     if (JS_IsObject(cached)) return cached;
     JS_FreeValue(ctx, cached);
-    NbNode *n = get_this(ctx, this_val);
+    NbNode *n = nb_childnodes_root(ctx, this_val);
     JSValue arr = JS_NewArray(ctx);
     int i = 0;
     if (n) collect_childnodes_into(ctx, n, arr, &i);

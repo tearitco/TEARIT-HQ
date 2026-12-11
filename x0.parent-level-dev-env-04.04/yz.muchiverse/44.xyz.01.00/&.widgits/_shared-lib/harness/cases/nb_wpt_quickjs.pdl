@@ -18,8 +18,10 @@
 # nextElementSibling/previousElementSibling/childElementCount/remove
 # 2/2/2/29/1/1/1/1/1/4, Node appendChild/childNodes/constants/
 # isConnected/isEqualNode/isSameNode/nodeName/nodeValue
-# 11/6/8/2/9/9/6/7 - all PASS in QuickJS (verdict PASS 169/169 after
-# the X22 batch; was 145/145 at X21). Two pre-existing heap bugs found
+# 11/6/8/2/9/9/6/7, CharacterData-remove 12, Document-doctype 2,
+# Node-normalize/(2) 4/2, Document-createAttribute 36, Attr-prefix 6 -
+# all PASS in QuickJS (verdict PASS 187/187 after the X23 batch; was
+# 169/169 at X22, 145/145 at X21). Two pre-existing heap bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
 # consumed-not-dup'd for Blob+File aliasing and later overwritten
 # (gc_decref_child UAF) - Blob is now created once in install_host;
@@ -372,5 +374,41 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=7 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | node-nodevalue-7-of-7-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/CharacterData-remove.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/CharacterData-remove.html | 90000 | characterdata-remove-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | characterdata-remove-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=12 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | characterdata-remove-12-of-12-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-doctype.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-doctype.html | 90000 | document-doctype-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-doctype-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-doctype-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-normalize.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-normalize.html | 90000 | node-normalize-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-normalize-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=4 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-normalize-4-of-4-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-normalize-2.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-normalize-2.html | 90000 | node-normalize2-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-normalize2-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-normalize2-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-createAttribute.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-createAttribute.html | 90000 | document-createattribute-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-createattribute-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=36 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-createattribute-36-of-36-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Attr-prefix.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Attr-prefix.html | 90000 | attr-prefix-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | attr-prefix-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | attr-prefix-6-of-6-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

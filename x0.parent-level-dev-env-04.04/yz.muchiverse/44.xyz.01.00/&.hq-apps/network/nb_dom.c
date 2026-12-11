@@ -247,7 +247,10 @@ static void parse_open(Parser *ps) {
         const char *open_end = p + 3;
         const char *close = strstr(open_end, "-->");
         const char *cend = close ? close : ps->end;
-        if (ps->text_nodes && ps->count < DOM_MAX_NODES) {
+        /* Comments are real nodes in both parse modes (folded fetch trees
+           dropped them, losing document.childNodes fidelity for
+           pre-doctype comments - WPT Document-doctype). */
+        if (ps->count < DOM_MAX_NODES) {
             NbNode *cmt = xmalloc(sizeof(*cmt));
             memset(cmt, 0, sizeof(*cmt));
             cmt->tag = str_dup("#comment");
@@ -263,8 +266,28 @@ static void parse_open(Parser *ps) {
         return;
     }
     if (p < ps->end && (*p=='!' || *p=='?')) {
-        if (*p=='!' && (size_t)(ps->end - p) >= 8 && !strncasecmp(p + 1, "DOCTYPE", 7))
+        if (*p=='!' && (size_t)(ps->end - p) >= 8 && !strncasecmp(p + 1, "DOCTYPE", 7)) {
             ps->saw_doctype = 1;
+            /* Materialize a #doctype node (name as text) as a #document
+               child so document.childNodes[0] and document.doctype are
+               the real node (WPT Document-doctype). Only the first. */
+            int have_dt = 0;
+            for (NbNode *c = ps->root->first_child; c; c = c->next_sibling)
+                if (c->tag && !strcmp(c->tag, "#doctype")) { have_dt = 1; break; }
+            if (!have_dt) {
+                NbNode *dt = node_new(ps, "#doctype");
+                const char *ns = p + 8;
+                while (ns < ps->end && isspace((unsigned char)*ns)) ns++;
+                const char *ne = ns;
+                while (ne < ps->end && *ne && !isspace((unsigned char)*ne) && *ne != '>') ne++;
+                size_t nl = (size_t)(ne - ns);
+                dt->text = xmalloc(nl + 1);
+                memcpy(dt->text, ns, nl);
+                dt->text[nl] = 0;
+                dt->text_len = nl;
+                append_child(ps->root, dt);
+            }
+        }
         const char *gt=strchr(p,'>'); ps->p = gt?gt+1:ps->end; return;
     }
     int closing = 0;
@@ -461,7 +484,10 @@ static void nb_ensure_implicit_html(NbNode *root) {
         while (c) {
             NbNode *nx = c->next_sibling;
             c->next_sibling = NULL;
-            if (c->tag && !strcmp(c->tag, "#doctype")) {
+            /* Pre-html comments stay Document children (spec "before html"
+               insertion mode), like the doctype: <!--c--><!doctype html>
+               gives childNodes [comment, doctype, html]. */
+            if (c->tag && (!strcmp(c->tag, "#doctype") || !strcmp(c->tag, "#comment"))) {
                 c->parent = root;
                 if (!root->first_child) root->first_child = c; else prev_doc->next_sibling = c;
                 prev_doc = c; root->last_child = c;

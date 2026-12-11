@@ -7,6 +7,7 @@ static double nb_box_w(NbNode *n);
  * child's width is its content width, not the fill width below. */
 static double nb_content_w(NbNode *n) {
     if (!n || layout_hidden_anc(n)) return 0;
+    if (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi") || !strcmp(n->tag, "#doctype"))) return 0;
     NbCssStyle st;
     nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
     if (st.has_width && st.width > 0) return st.width;
@@ -44,6 +45,9 @@ static int nb_flex_columns(NbNode *parent, NbCssStyle *pst, double *colw,
 }
 static double nb_box_w_raw(NbNode *n) {
     if (!n || layout_hidden_anc(n)) return 0;
+    /* Comment/PI/doctype nodes occupy no layout space (their text is
+       not rendered): zero width here as well as zero height. */
+    if (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi") || !strcmp(n->tag, "#doctype"))) return 0;
     NbCssStyle st;
     nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
     if (st.has_width && st.width > 0) return st.width;

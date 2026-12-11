@@ -152,9 +152,19 @@ static JSValue nb_make_attr_node(JSContext *ctx, const char *ns, const char *qna
     if (ns && ns[0]) JS_SetPropertyStr(ctx, a, "namespaceURI", JS_NewString(ctx, ns));
     else JS_SetPropertyStr(ctx, a, "namespaceURI", JS_NULL);
     JS_SetPropertyStr(ctx, a, "value", JS_NewString(ctx, value ? value : ""));
+    JS_SetPropertyStr(ctx, a, "nodeValue", JS_NewString(ctx, value ? value : ""));
+    JS_SetPropertyStr(ctx, a, "textContent", JS_NewString(ctx, value ? value : ""));
     JS_SetPropertyStr(ctx, a, "specified", JS_NewBool(ctx, 1));
     JS_SetPropertyStr(ctx, a, "ownerElement", JS_IsObject(owner) ? JS_DupValue(ctx, owner) : JS_NULL);
     return a;
+}
+/* Well-known prefix -> namespace URI (parser-inserted prefixed attrs in
+ * foreign content carry no ns_attrs record; the prefix is the record). */
+static const char *nb_ns_for_prefix(const char *pfx, size_t pl) {
+    if (pl == 3 && !strncmp(pfx, "xml", 3)) return "http://www.w3.org/XML/1998/namespace";
+    if (pl == 5 && !strncmp(pfx, "xlink", 5)) return "http://www.w3.org/1999/xlink";
+    if (pl == 5 && !strncmp(pfx, "xmlns", 5)) return "http://www.w3.org/2000/xmlns/";
+    return NULL;
 }
 static JSValue nb_el_getAttributeNodeNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
@@ -164,6 +174,53 @@ static JSValue nb_el_getAttributeNodeNS(JSContext *ctx, JSValueConst this_val, i
     const char *local = (argc>1 && JS_IsString(argv[1])) ? (local_owned=JS_ToCString(ctx,argv[1])) : NULL;
     if (ns && !ns[0]) { JS_FreeCString(ctx,ns_owned); ns_owned=NULL; ns=NULL; }
     if (!local) { JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned); return JS_NULL; }
+    if (!ns) {
+        /* Null namespace: flat attrs by full qname (HTML parsing keeps
+           "xml:lang" as one null-namespace attribute) or local part. */
+        const char *p = n->attrs ? n->attrs : "";
+        while (*p) {
+            while (*p && isspace((unsigned char)*p)) p++;
+            if (!*p) break;
+            const char *ks=p; while (*p && !isspace((unsigned char)*p) && *p!='=' && *p!='>') p++;
+            size_t kl=(size_t)(p-ks);
+            char kbuf[128]; size_t kc=kl<127?kl:127; memcpy(kbuf,ks,kc); kbuf[kc]=0;
+            int match = (!strcmp(kbuf, local) || nb_attr_local_match(kbuf, local));
+            const char *v = "";
+            static char dec[1200];
+            if (*p=='=') {
+                p++; while (*p && isspace((unsigned char)*p)) p++;
+                char qc=0; if(*p=='"'||*p=='\''){qc=*p;p++;}
+                const char *vs=p; if(qc){while(*p&&*p!=qc)p++;} else {while(*p && !isspace((unsigned char)*p))p++;}
+                size_t vl=(size_t)(p-vs);
+                if (match) {
+                    char vbuf[1200]; size_t vc=vl<1199?vl:1199; memcpy(vbuf,vs,vc); vbuf[vc]=0;
+                    nb_decode_entities(vbuf, strlen(vbuf), dec, 0);
+                    v = dec;
+                }
+                if (qc && *p) p++;
+            } else if (match) {
+                v = "";
+            }
+            if (match) {
+                JSValue a = JS_NewObject(ctx);
+                JS_SetPropertyStr(ctx, a, "nodeType", JS_NewInt32(ctx, 2));
+                JS_SetPropertyStr(ctx, a, "nodeName", JS_NewString(ctx, kbuf));
+                JS_SetPropertyStr(ctx, a, "name", JS_NewString(ctx, kbuf));
+                JS_SetPropertyStr(ctx, a, "prefix", JS_NULL);
+                JS_SetPropertyStr(ctx, a, "localName", JS_NewString(ctx, kbuf));
+                JS_SetPropertyStr(ctx, a, "namespaceURI", JS_NULL);
+                JS_SetPropertyStr(ctx, a, "value", JS_NewString(ctx, v));
+                JS_SetPropertyStr(ctx, a, "nodeValue", JS_NewString(ctx, v));
+                JS_SetPropertyStr(ctx, a, "textContent", JS_NewString(ctx, v));
+                JS_SetPropertyStr(ctx, a, "specified", JS_NewBool(ctx, 1));
+                JS_SetPropertyStr(ctx, a, "ownerElement", JS_DupValue(ctx, this_val));
+                JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
+                return a;
+            }
+        }
+        JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
+        return JS_NULL;
+    }
     if (ns) {
         const char *p = n->ns_attrs ? n->ns_attrs : "";
         while (*p) {
@@ -177,6 +234,43 @@ static JSValue nb_el_getAttributeNodeNS(JSContext *ctx, JSValueConst this_val, i
                 JSValue a = nb_make_attr_node(ctx, ns, qbuf, vbuf, this_val);
                 JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
                 return a;
+            }
+        }
+        /* Parser-inserted prefixed attrs carry no ns_attrs record: match
+           by well-known prefix namespace (xml/xlink/xmlns). */
+        {
+            const char *p = n->attrs ? n->attrs : "";
+            while (*p) {
+                while (*p && isspace((unsigned char)*p)) p++;
+                if (!*p) break;
+                const char *ks=p; while (*p && !isspace((unsigned char)*p) && *p!='=' && *p!='>') p++;
+                size_t kl=(size_t)(p-ks);
+                char kbuf[128]; size_t kc=kl<127?kl:127; memcpy(kbuf,ks,kc); kbuf[kc]=0;
+                const char *colon = strchr(kbuf, ':');
+                int match = 0;
+                if (colon) {
+                    const char *uri = nb_ns_for_prefix(kbuf, (size_t)(colon - kbuf));
+                    if (uri && !strcmp(uri, ns) && !strcmp(colon + 1, local)) match = 1;
+                }
+                static char dec2[1200];
+                const char *v = "";
+                if (*p=='=') {
+                    p++; while (*p && isspace((unsigned char)*p)) p++;
+                    char qc=0; if(*p=='"'||*p=='\''){qc=*p;p++;}
+                    const char *vs=p; if(qc){while(*p&&*p!=qc)p++;} else {while(*p && !isspace((unsigned char)*p))p++;}
+                    size_t vl=(size_t)(p-vs);
+                    if (match) {
+                        char vbuf[1200]; size_t vc=vl<1199?vl:1199; memcpy(vbuf,vs,vc); vbuf[vc]=0;
+                        nb_decode_entities(vbuf, strlen(vbuf), dec2, 0);
+                        v = dec2;
+                    }
+                    if (qc && *p) p++;
+                }
+                if (match) {
+                    JSValue a = nb_make_attr_node(ctx, ns, kbuf, v, this_val);
+                    JS_FreeCString(ctx,ns_owned); JS_FreeCString(ctx,local_owned);
+                    return a;
+                }
             }
         }
     }

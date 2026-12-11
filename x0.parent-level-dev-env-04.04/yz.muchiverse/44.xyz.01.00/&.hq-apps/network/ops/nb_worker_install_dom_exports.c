@@ -1,6 +1,15 @@
 /* nb_worker_install_dom_exports.c - Document/Animation prototypes and global DOM exports (mechanical extract, single-TU include) */
     JSValue Dp = JS_NewObject(ctx);
     JS_SetPrototype(ctx, Dp, Np);
+    /* Live document's childNodes: the prelude document object has no
+       push_node accessors, so expose the shared getter on the prototype
+       (fake docs keep their own childNodes array, shadowing this). */
+    {
+        JSAtom cn = JS_NewAtom(ctx, "childNodes");
+        JS_DefinePropertyGetSet(ctx, Dp, cn, JS_NewCFunction(ctx, nb_el_childNodes, "get childNodes", 0), JS_UNDEFINED,
+                                JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+        JS_FreeAtom(ctx, cn);
+    }
     JS_SetPropertyStr(ctx, Dp, "constructor", JS_DupValue(ctx, Df));
     JS_SetPropertyStr(ctx, Dp, "append", JS_NewCFunction(ctx, nb_el_append_js, "append", 0));
     JS_SetPropertyStr(ctx, Dp, "prepend", JS_NewCFunction(ctx, nb_el_prepend_js, "prepend", 0));

@@ -425,6 +425,12 @@ static void layout_xy(NbNode *n, double *out_x, double *out_y) {
         for (NbNode *s = n->parent ? n->parent->first_child : NULL; s; s = s->next_sibling) {
             if (layout_hidden_anc(s)) continue;
             int isme = (s == n);
+            /* Comment/PI/doctype siblings are transparent to float runs:
+               they occupy no space and must not end the run. */
+            if (s->tag && (!strcmp(s->tag, "#comment") || !strcmp(s->tag, "#pi") || !strcmp(s->tag, "#doctype"))) {
+                if (isme) { *out_x = x; *out_y = y; return; }
+                continue;
+            }
             NbCssStyle sst;
             nb_css_resolve(g_css, s, nb_attr_get(s, "style"), &sst);
             if (sst.has_float_left) {

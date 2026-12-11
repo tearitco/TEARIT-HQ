@@ -2,6 +2,8 @@
 static double nb_content_h(NbNode *n);
 static double nb_content_h_raw(NbNode *n) {
     if (!n || layout_hidden_anc(n)) return 0;
+    /* Comment/PI/doctype nodes occupy no layout space. */
+    if (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi") || !strcmp(n->tag, "#doctype"))) return 0;
     NbCssStyle st;
     nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
     if (st.has_height && st.height > 0) return st.height;

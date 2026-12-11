@@ -16,7 +16,24 @@ static void install_dom(JSContext *ctx) {
         nb_install_doc_metadata(ctx, doc, "text/html", g_href);
         JS_SetPropertyStr(ctx, doc, "ownerDocument", JS_NULL);
         {
-            JSValue dt = JS_NewObject(ctx);
+            /* Prefer the PARSED doctype node as document.doctype (identity
+               with document.childNodes[0] via the push_node cache);
+               synthetic object only when the page had no <!DOCTYPE>. */
+            JSValue dt;
+            NbNode *dtn = NULL;
+            if (g_dom_root) {
+                for (NbNode *c = g_dom_root->first_child; c; c = c->next_sibling)
+                    if (c->tag && !strcmp(c->tag, "#doctype")) { dtn = c; break; }
+            }
+            if (dtn) {
+                dt = push_node(ctx, dtn);
+                JS_SetPropertyStr(ctx, dt, "nodeType", JS_NewInt32(ctx, 10));
+                JS_SetPropertyStr(ctx, dt, "name", JS_NewString(ctx, dtn->text ? dtn->text : "html"));
+                JS_SetPropertyStr(ctx, dt, "nodeName", JS_NewString(ctx, dtn->text ? dtn->text : "html"));
+                JS_SetPropertyStr(ctx, dt, "publicId", JS_NewString(ctx, ""));
+                JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, ""));
+            } else {
+            dt = JS_NewObject(ctx);
             JS_SetPropertyStr(ctx, dt, "nodeType", JS_NewInt32(ctx, 10));
             JS_SetPropertyStr(ctx, dt, "nodeName", JS_NewString(ctx, "html"));
             JS_SetPropertyStr(ctx, dt, "name", JS_NewString(ctx, "html"));
@@ -29,6 +46,7 @@ static void install_dom(JSContext *ctx) {
                     JS_NewCFunction(ctx, nb_live_doc_textContent_set, "set textContent", 1),
                     JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_CONFIGURABLE);
                 JS_FreeAtom(ctx, nm);
+            }
             }
             JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, doc));
             {

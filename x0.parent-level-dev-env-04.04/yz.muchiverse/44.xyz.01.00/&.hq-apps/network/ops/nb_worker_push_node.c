@@ -194,7 +194,8 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         const char *tag = (n->tag && n->tag[0]) ? n->tag : NULL;
         int nt = (tag && !strcmp(tag, "#document")) ? 9
                : ((tag && !strcmp(tag, "#document-fragment")) ? 11
-               : (is_comment ? 8 : (is_pi ? 7 : (tag ? 1 : 3))));
+               : ((tag && !strcmp(tag, "#doctype")) ? 10
+               : (is_comment ? 8 : (is_pi ? 7 : (tag ? 1 : 3)))));
         JS_SetPropertyStr(ctx, el, "nodeType", JS_NewInt32(ctx, nt));
 
         if (nt == 1) {
@@ -253,6 +254,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
             else if (nt == 11) label = "#document-fragment";
             else if (nt == 8) label = "#comment";
             else if (nt == 7) label = (n->local_name && n->local_name[0]) ? n->local_name : "";
+            else if (nt == 10) label = (n->text && n->text[0]) ? n->text : "#doctype";
             else if (nt == 3) label = "#text";
             JS_SetPropertyStr(ctx, el, "nodeName", JS_NewString(ctx, label));
             if (nt == 9) {
