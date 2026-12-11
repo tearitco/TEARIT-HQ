@@ -48,7 +48,13 @@ static void install_dom(JSContext *ctx) {
                 JS_FreeAtom(ctx, nm);
             }
             }
-            JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, doc));
+            {   /* define, not set: Node.prototype ownerDocument is a
+                   setter-less accessor that swallows plain assignment */
+                JSAtom oa = JS_NewAtom(ctx, "ownerDocument");
+                JS_DefinePropertyValue(ctx, dt, oa, JS_DupValue(ctx, doc),
+                                       JS_PROP_HAS_VALUE | JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+                JS_FreeAtom(ctx, oa);
+            }
             {
                 JSValue glob2 = JS_GetGlobalObject(ctx);
                 JSValue dt_ctor2 = JS_GetPropertyStr(ctx, glob2, "DocumentType");

@@ -19,9 +19,12 @@
 # 2/2/2/29/1/1/1/1/1/4, Node appendChild/childNodes/constants/
 # isConnected/isEqualNode/isSameNode/nodeName/nodeValue
 # 11/6/8/2/9/9/6/7, CharacterData-remove 12, Document-doctype 2,
-# Node-normalize/(2) 4/2, Document-createAttribute 36, Attr-prefix 6 -
-# all PASS in QuickJS (verdict PASS 187/187 after the X23 batch; was
-# 169/169 at X22, 145/145 at X21). Two pre-existing heap bugs found
+# Node-normalize/(2) 4/2, Document-createAttribute 36, Attr-prefix 6,
+# DOMImplementation createHTMLDocument/createDocumentType/hasFeature
+# 13/82/137, lookupNamespaceURI 72, getElementsByTagName/ClassName
+# 19/3 - all PASS in QuickJS (verdict PASS 205/205 after the X24
+# batch; was 187/187 at X23, 169/169 at X22). Two pre-existing heap
+# bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
 # consumed-not-dup'd for Blob+File aliasing and later overwritten
 # (gc_decref_child UAF) - Blob is now created once in install_host;
@@ -410,5 +413,41 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | attr-prefix-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/DOMImplementation-createHTMLDocument.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/DOMImplementation-createHTMLDocument.html | 90000 | domimpl-createhtmldoc-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | domimpl-createhtmldoc-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=13 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | domimpl-createhtmldoc-13-of-13-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/DOMImplementation-createDocumentType.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/DOMImplementation-createDocumentType.html | 90000 | domimpl-createdoctype-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | domimpl-createdoctype-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=82 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | domimpl-createdoctype-82-of-82-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/DOMImplementation-hasFeature.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/DOMImplementation-hasFeature.html | 90000 | domimpl-hasfeature-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | domimpl-hasfeature-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=137 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | domimpl-hasfeature-137-of-137-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-lookupNamespaceURI.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-lookupNamespaceURI.html | 90000 | node-lookupnamespaceuri-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-lookupnamespaceuri-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=72 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-lookupnamespaceuri-72-of-72-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-getElementsByTagName.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-getElementsByTagName.html | 90000 | element-getelementsbytagname-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-getelementsbytagname-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=19 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-getelementsbytagname-19-of-19-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-getElementsByClassName.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-getElementsByClassName.html | 90000 | element-getelementsbyclassname-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-getelementsbyclassname-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-getelementsbyclassname-3-of-3-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |
