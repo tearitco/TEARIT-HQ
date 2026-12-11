@@ -43,12 +43,19 @@ Labels: **OBS** = seen in a log or file today. **DONE BY ME** = a hand change I 
 - Reason (OBS, read in the op): the gate uses one copy of the rule (`test_ok`, `final_ok`), and the printed `TEST` and `FINAL` lines use another copy written into `print_test` and `print_final`. Two copies of one rule can disagree, and here they can.
 - A second mutant folder (`mut2`, `case_mut2.pdl`) exists with `run.out`, dated 02:04. I have **no recorded result** for it in this session. It must be re-run before anyone quotes it.
 
-### Still open (OPEN)
-1. **One copy of the pass-mark rule.** The printed lines and the gate must read the same function. Fix in the op, then rerun the sabotage (76) and confirm the boundary check fails.
-2. **Commit.** The op, the case and the fixtures are not committed in the hai repo. Only the op and the case should go in, with explicit paths.
-3. **Notes.** There is no `NOTES.md`. The op's own run output has to be recorded before the op is called tested.
-4. **Length.** The op is 352 lines. The brief said under about 350. Close enough to keep, but say so in the commit.
-5. **Book 28 changed on disk** (`#.hai/harnecient-hai/book/28-vocabulary-grade-tests-design-2026-12-10.md`) while I was working. I have not reviewed that change.
+### Status after a git check (CORRECTED 2026-12-11, late)
+My first version of this section said the op was uncommitted and the book had changed without review. Both were wrong: I had not run `git log` on the hai repo. The other Claude session (commits by `jb m brooks`, with the Haiku trailer) has since done the following, on branch `hai`:
+1. **Committed the op, case and fixtures** as `70bf9c8` (02:04). The commit includes my two hand fixes and the worker's `cmpstr`.
+2. **Fixed the duplicated pass rule**: one `passes()` function, with named marks `QUIZ_MARK 70`, `TEST_MARK 75`, `FINAL_MARK 75`. Its commit says a sabotage at 76 fails 5 checks, including the boundary check. **I have not re-run that sabotage myself**, so it is their claim until I do.
+3. **Re-ran the case at HEAD today: 22 PASS, 0 FAIL** (`cases/hai_school.pdl`, output in the scratch folder as `school-head-run.out`).
+4. **Book 28 sections 1b and 1c** (`8bb984d`, `60577ad`): the ladder from grade school to college, and a lifelong course for driving the house. Not reviewed by me.
+- Still open: no `NOTES.md` from the worker; the op is 357 lines in the commit.
+
+### Curriculum work that I had not seen (found in git, not mine)
+- `a98bf64` (02:51) and `26ef4c4` (02:55): a grade-1 pilot curriculum, Desktop and Science, three units each, with "same-course" wrong options. Its own notes say the first worker run stopped with no files, and the draft was built by a script. Judged by the author in scratch; marked NOT YET RUN.
+- `d0638b6` (03:09): `chat/curriculum/grade1-core/`, eight courses (Reading, Math, Science, SocialStudies, Art, Music, PE, LunchRecess), 144 terms, one course per cline job (8 of 8 worked; a single job for all eight failed twice). Four homonyms renamed. All 24 units load through `hai_school lesson` into a scratch ledger. **Not matched to Common Core, NGSS or any state standard**; no quizzes yet.
+- `chat/curriculum/standards/` is **untracked** in the hai repo (`math.codes`, `reading.codes`, `science.codes`, `SOURCES.md`). I did not write it and have not read it. Leave it to its author.
+- House `33c1074a6` (03:09) records the cline-per-course method in the cline-free-worker skill, section 4b.
 
 ---
 
