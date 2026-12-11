@@ -61,3 +61,8 @@
 - `ui.txt` is rewritten every 5 s by the fx module even when nothing changed (same size, mtime advances). The renderer's anchor clears are on the 10 to 14 s load ticks, so the 5 s rewrite is NOT yet proven to clear focus. It is still wasteful; the hai manager publishes only on change (`hai_manager.c`), which is the precedent to copy.
 
 **Open (next person):** why a fx item or tab does not fire on a relayed `tap` while a dropdown row does. Candidates: (a) focus lost between the two presses (test: `tap` on an item right after a fresh `ANCHOR` line, and with a longer gap); (b) items inside `<scrolllist>` + `<repeat>` need a different activation; (c) the module's writes. Discriminator: the same `tap` on a static screen of another window that uses `<repeat>` items.
+
+## 9. Update 2026-12-11 (latest): resolved for fx, cause still open
+- The working pattern is the `sh -c 'exec ...'` wrapper in `projects/fx/screens/fx.xhtpm`, for all three tabs and the items. Method, why the direct form failed, and the commit are in `02-architecture/RELAY-DRIVE.md` (last section). Verified: a full click trade (Pairs tab, EUR/USD row, Sell 10 EUR) by relay, ledger row and replayed balances matched.
+- A tap on a tab needs two presses (focus, then activate); a single press only focuses. One tab was missed at first (the wrapper had been applied only to Account and the items), which made the Pairs tab look dead.
+- Cause of the direct-exec failure: still open. PSR's screen uses the direct form and is suspected broken (not tested).
