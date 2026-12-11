@@ -97,6 +97,13 @@ Decision (precedent: the web page reads `docs/chain/latest.txt`; the phone reads
 - **Consequence:** the +phone exchange needs Node on the machine that runs it. Node is present on this machine. If a phone machine has no Node, the exchange shows "chain not verified" and no balance, as 6c says.
 - **Still not built:** the phone window, the exchange op, the harness case, the trade rows (keys, 6c), and the chain-standard change (AGENTS.md gate, needed before any write).
 
+## 6f. BUILT (2026-12-11): the read-only exchange op, tested; not installed
+
+- **Where:** `44.xyz.01.00/&.hq-apps/app-edit/projects/exchange/` (manifest, `ops/exchange_op.c`, `ops/verify_chain.js`, `ops/chain.js` and `ops/nacl-fast.js` copied from the page and checked byte-for-byte by the harness, `data/rates.txt`). Fixtures: `&.widgits/_shared-lib/harness/fixtures/exchange/` (a saved copy of the live chain, and a tampered copy).
+- **Harness case:** `exchange_phone`, 15 of 15 PASS. A negative control (wrong height 44) FAILS as it should.
+- **What it does:** `exchange_op view <chain> <rates> <view>` verifies with the page's `chain.js` under node, and writes `status|ok|refused`, height, tip, balances and rates. A tampered chain is refused with its reason and no balance. A missing node, a missing file or bad usage is refused, never a guessed balance.
+- **Not done:** the screen (`screens/exchange.xhtpm`), the icon, the app check, install, relaunch and any phone window. Those need your OK. Also not done: a single shared `chain.js` pinned by hash (the harness's `cmp` check is the stopgap), and the trades (keys, 6c; the chain-standard gate, AGENTS.md).
+
 ## 8. Not built
 
 Everything in this doc. No exchange app, no phone chain, no `HTLC_*` verb, no rate table, no mining on the phone.
