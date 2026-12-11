@@ -25,7 +25,10 @@
 # 19/3, createCDATASection 1, createProcessingInstruction 49,
 # createTreeWalker 5, insertAdjacentElement/Text 6/6 - all PASS in
 # QuickJS (verdict PASS 220/220 after the X25 batch; was 205/205 at
-# X24). Two pre-existing heap
+# X24). X26 batch: createComment 6, createTextNode 6,
+# DocumentType-literal 1, getElementsByTagName 18, *TagNameNS 14/16,
+# DocumentFragment-constructor 2, Document-constructor 5
+# (verdict PASS 244/244 after X26). Two pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
 # consumed-not-dup'd for Blob+File aliasing and later overwritten
@@ -481,5 +484,53 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | element-insertadjacenttext-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-createComment.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-createComment.html | 90000 | document-createcomment-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-createcomment-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-createcomment-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-createTextNode.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-createTextNode.html | 90000 | document-createtextnode-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-createtextnode-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-createtextnode-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/DocumentType-literal.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/DocumentType-literal.html | 90000 | documenttype-literal-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | documenttype-literal-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | documenttype-literal-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-getElementsByTagName.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-getElementsByTagName.html | 90000 | document-getelementsbytagname-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-getelementsbytagname-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=18 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-getelementsbytagname-18-of-18-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-getElementsByTagNameNS.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-getElementsByTagNameNS.html | 90000 | document-getelementsbytagnamens-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-getelementsbytagnamens-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=14 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-getelementsbytagnamens-14-of-14-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-getElementsByTagNameNS.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-getElementsByTagNameNS.html | 90000 | element-getelementsbytagnamens-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-getelementsbytagnamens-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=16 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-getelementsbytagnamens-16-of-16-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/DocumentFragment-constructor.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/DocumentFragment-constructor.html | 90000 | documentfragment-constructor-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | documentfragment-constructor-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | documentfragment-constructor-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-constructor.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-constructor.html | 90000 | document-constructor-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-constructor-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=5 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-constructor-5-of-5-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

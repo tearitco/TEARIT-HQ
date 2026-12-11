@@ -11,6 +11,13 @@
     JS_SetPropertyStr(ctx, Np, "replaceChild",   JS_NewCFunction(ctx, nb_el_replaceChild, "replaceChild", 2));
     {
         JSAtom nm;
+        /* firstChild was only ever installed per-element by push_node, so
+         * document.firstChild (and any non-push_node receiver) read
+         * undefined; install it on Node.prototype like lastChild. */
+        nm = JS_NewAtom(ctx, "firstChild");
+        JS_DefinePropertyGetSet(ctx, Np, nm, JS_NewCFunction(ctx, nb_el_firstChild, "get firstChild", 0), JS_UNDEFINED,
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+        JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "lastChild");
         JS_DefinePropertyGetSet(ctx, Np, nm, JS_NewCFunction(ctx, nb_el_lastChild, "get lastChild", 0), JS_UNDEFINED,
             JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);

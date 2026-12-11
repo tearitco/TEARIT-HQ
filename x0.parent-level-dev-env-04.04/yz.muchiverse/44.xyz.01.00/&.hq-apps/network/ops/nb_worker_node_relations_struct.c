@@ -10,7 +10,8 @@ static int nb_is_element_node(const NbNode *n) {
     return n && n->tag && n->tag[0] && n->tag[0] != '#';
 }
 static JSValue nb_el_lastChild(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    NbNode *n = get_this(ctx, this_val);
+    /* document-aware, like nb_el_firstChild */
+    NbNode *n = nb_childnodes_root(ctx, this_val);
     if (n && n->last_child) return push_node(ctx, n->last_child);
     return JS_NULL;
 }

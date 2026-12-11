@@ -281,10 +281,51 @@ static void parse_open(Parser *ps) {
                 const char *ne = ns;
                 while (ne < ps->end && *ne && !isspace((unsigned char)*ne) && *ne != '>') ne++;
                 size_t nl = (size_t)(ne - ns);
-                dt->text = xmalloc(nl + 1);
-                memcpy(dt->text, ns, nl);
-                dt->text[nl] = 0;
-                dt->text_len = nl;
+                /* PUBLIC "pub" ["sys"] / SYSTEM "sys": stored as text
+                 * segments name\0publicId\0systemId (embedded NULs survive
+                 * the length-prefixed fetch.dom wire; C-string readers see
+                 * just the name). No keyword -> name only, as before. */
+                const char *pub = NULL, *sys = NULL;
+                size_t pub_len = 0, sys_len = 0;
+                int have_ids = 0;
+                const char *q = ne;
+                while (q < ps->end && isspace((unsigned char)*q)) q++;
+                #define DT_QUOTED(dst, dlen) do { \
+                    while (q < ps->end && isspace((unsigned char)*q)) q++; \
+                    if (q < ps->end && (*q == '"' || *q == '\'')) { \
+                        char qc = *q++; const char *qs = q; \
+                        while (q < ps->end && *q != qc) q++; \
+                        dst = qs; dlen = (size_t)(q - qs); \
+                        if (q < ps->end) q++; \
+                    } \
+                } while (0)
+                if ((size_t)(ps->end - q) >= 6 && !strncasecmp(q, "PUBLIC", 6)) {
+                    q += 6; have_ids = 1;
+                    DT_QUOTED(pub, pub_len);
+                    DT_QUOTED(sys, sys_len);
+                } else if ((size_t)(ps->end - q) >= 6 && !strncasecmp(q, "SYSTEM", 6)) {
+                    q += 6; have_ids = 1;
+                    DT_QUOTED(sys, sys_len);
+                }
+                #undef DT_QUOTED
+                if (have_ids) {
+                    if (!pub) { pub_len = 0; }
+                    if (!sys) { sys_len = 0; }
+                    size_t tl = nl + 1 + pub_len + 1 + sys_len;
+                    dt->text = xmalloc(tl + 1);
+                    memcpy(dt->text, ns, nl);
+                    dt->text[nl] = 0;
+                    if (pub_len) memcpy(dt->text + nl + 1, pub, pub_len);
+                    dt->text[nl + 1 + pub_len] = 0;
+                    if (sys_len) memcpy(dt->text + nl + 1 + pub_len + 1, sys, sys_len);
+                    dt->text[tl] = 0;
+                    dt->text_len = tl;
+                } else {
+                    dt->text = xmalloc(nl + 1);
+                    memcpy(dt->text, ns, nl);
+                    dt->text[nl] = 0;
+                    dt->text_len = nl;
+                }
                 append_child(ps->root, dt);
             }
         }

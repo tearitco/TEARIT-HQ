@@ -26,12 +26,24 @@ static void install_dom(JSContext *ctx) {
                     if (c->tag && !strcmp(c->tag, "#doctype")) { dtn = c; break; }
             }
             if (dtn) {
+                /* parser stores name\0publicId\0systemId in text (text_len
+                 * spans all segments; C-string reads stop at the name) */
+                const char *dt_name = dtn->text ? dtn->text : "html";
+                const char *dt_pub = "", *dt_sys = "";
+                if (dtn->text && dtn->text_len > strlen(dt_name) + 1) {
+                    const char *seg = dtn->text + strlen(dt_name) + 1;
+                    dt_pub = seg;
+                    size_t remain = dtn->text_len - (size_t)(seg - dtn->text);
+                    const char *nul = memchr(seg, 0, remain);
+                    if (nul && (size_t)(nul - seg) + 1 < remain)
+                        dt_sys = nul + 1;
+                }
                 dt = push_node(ctx, dtn);
                 JS_SetPropertyStr(ctx, dt, "nodeType", JS_NewInt32(ctx, 10));
-                JS_SetPropertyStr(ctx, dt, "name", JS_NewString(ctx, dtn->text ? dtn->text : "html"));
-                JS_SetPropertyStr(ctx, dt, "nodeName", JS_NewString(ctx, dtn->text ? dtn->text : "html"));
-                JS_SetPropertyStr(ctx, dt, "publicId", JS_NewString(ctx, ""));
-                JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, ""));
+                JS_SetPropertyStr(ctx, dt, "name", JS_NewString(ctx, dt_name));
+                JS_SetPropertyStr(ctx, dt, "nodeName", JS_NewString(ctx, dt_name));
+                JS_SetPropertyStr(ctx, dt, "publicId", JS_NewString(ctx, dt_pub));
+                JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, dt_sys));
             } else {
             dt = JS_NewObject(ctx);
             JS_SetPropertyStr(ctx, dt, "nodeType", JS_NewInt32(ctx, 10));
