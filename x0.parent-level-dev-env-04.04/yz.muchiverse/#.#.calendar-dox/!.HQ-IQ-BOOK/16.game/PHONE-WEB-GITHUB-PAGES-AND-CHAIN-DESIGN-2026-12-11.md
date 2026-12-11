@@ -47,7 +47,7 @@ Do not paste a password or token into chat, a doc or a commit. If the owner woul
 
 ## 5. Rules that stay true
 
-- **Money.** The start money (100 USD) and every currency pair are paper. The reward coins are chain coins, and their value is **an owner decision** (section 7, item G). Until it is decided the page must say the coins have no cash value.
+- **Money. NO CASH EXCHANGE, EVER** (owner, 2026-12-11: "there is no cash exchange ever, its for fun/learning/sim"). The start money (100 USD), every currency pair and every reward or faucet coin are game values with no cash value and no cash conversion. The page says this on the first screen, and no feature may add a cash path.
 - **Chain gate before building.** AGENTS.md says a chain message TX needs `PAL-CHAIN-STANDARD` changed first. A fx reward-spend `TX` row is the same kind of change: check that standard before step 2 of section 6.
 - **No secret in any file.** Never a key, passphrase, token or login in a repo, row, log, doc or chat. Keys live only as an encrypted blob in `localStorage`.
 - **Verse text:** only the `bible-verses` dependency already approved (owner OK 2026-11-16). No other text.
@@ -73,7 +73,7 @@ Do not paste a password or token into chat, a doc or a commit. If the owner woul
 - **C. book-stack.** Resolved by the owner (2026-12-11): an entity on the office page, showing a random verse. Still open: does the office page read the verse set from the shared chain or from the static file? (Static recommended.)
 - **D. Shared chain.** Confirm the table in section 4, especially PSR (optional shared rows) and TSC (rated results).
 - **E. +fx balance.** Superseded by the owner's direction: the reward balance is on the chain. Still open: is the start money a paper ledger (as drafted) or also on the chain?
-- **G. Reward coin value.** Does a block-mining reward or faucet coin have any cash value, or is it a game coin spent only in +fx? This decides the disclaimer on the page and whether the chain needs the stricter rules.
+- **G. Reward coin value. RESOLVED (owner, 2026-12-11):** no cash exchange ever. The site is for fun, learning and simulation. Reward and faucet coins are game values only.
 - **F. Publish timing.** Recommended: nothing is pushed until A and B are settled.
 
 ## 8. Design-choice test
