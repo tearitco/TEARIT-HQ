@@ -4,10 +4,10 @@
   <page name="main">
     ${PHONE_BARS}
     ${APP_CHROME}
-    <tabbar id="fxtabs" class="tab-bar">
-      <tab id="tab0" class="tab" label="${t_0_label}" onclick="'${PKG}/../ops/+x/fx_phone_op.+x' '${t_0_verb}' '${t_0_arg}' '${ARG3}'"/>
-      <tab id="tab1" class="tab" label="${t_1_label}" onclick="'${PKG}/../ops/+x/fx_phone_op.+x' '${t_1_verb}' '${t_1_arg}' '${ARG3}'"/>
-      <tab id="tab2" class="tab" label="${t_2_label}" onclick="'${PKG}/../ops/+x/fx_phone_op.+x' '${t_2_verb}' '${t_2_arg}' '${ARG3}'"/>
+    <tabbar id="fxtabs" class="tab-bar fx-tabs">
+      <tab id="tab0" class="tab fx-tab" label="${t_0_label}" onclick="'${PKG}/../ops/+x/fx_phone_op.+x' '${t_0_verb}' '${t_0_arg}' '${ARG3}'"/>
+      <tab id="tab1" class="tab fx-tab" label="${t_1_label}" onclick="'${PKG}/../ops/+x/fx_phone_op.+x' '${t_1_verb}' '${t_1_arg}' '${ARG3}'"/>
+      <tab id="tab2" class="tab fx-tab" label="${t_2_label}" onclick="'${PKG}/../ops/+x/fx_phone_op.+x' '${t_2_verb}' '${t_2_arg}' '${ARG3}'"/>
     </tabbar>
     <text label="${page_title}" class="hp-line"/>
     <scrolllist class="from-top">
