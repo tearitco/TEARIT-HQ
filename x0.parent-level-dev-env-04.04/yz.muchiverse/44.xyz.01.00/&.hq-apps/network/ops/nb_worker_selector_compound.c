@@ -513,6 +513,87 @@ static int match_compound(const NbNode *n, const char *cmp) {
         } else if (strncmp(p, "enabled", 7) == 0 && (p[7]==0||p[7]==':'||p[7]==' '||p[7]==']'||p[7]==',')) {
             p += 7;
             if (!nb_node_can_be_disabled(n) || nb_node_is_disabled(n)) return 0;
+        } else if (strncmp(p, "host", 4) == 0 && (p[4]==0||p[4]==':'||p[4]==' '||p[4]==']'||p[4]==',')) {
+            p += 4;
+            /* :host matches the host element when the query scope is its
+             * shadow root (WPT ParentNode-querySelector-host-pseudo-class). */
+            if (!g_sel_scope || !g_sel_scope->tag || strcmp(g_sel_scope->tag, "#shadow-root") ||
+                g_sel_scope->host != n) return 0;
+        } else if (strncmp(p, "first-of-type", 13) == 0 && (p[13]==0||p[13]==':'||p[13]==' '||p[13]==']'||p[13]==',')) {
+            p += 13;
+            NbNode *par=n->parent; int ok=0; if(par&&n->tag){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s==n){ ok=1; break; } if(s->tag&&!strcmp(s->tag,n->tag)) break; } }
+            if(!ok) return 0;
+        } else if (strncmp(p, "last-of-type", 12) == 0 && (p[12]==0||p[12]==':'||p[12]==' '||p[12]==']'||p[12]==',')) {
+            p += 12;
+            NbNode *par=n->parent; int ok=0; if(par&&n->tag){ NbNode *found=NULL; for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&!strcmp(s->tag,n->tag)) found=s; } ok=(found==n); }
+            if(!ok) return 0;
+        } else if (strncmp(p, "only-of-type", 12) == 0 && (p[12]==0||p[12]==':'||p[12]==' '||p[12]==']'||p[12]==',')) {
+            p += 12;
+            NbNode *par=n->parent; int cnt=0; if(par&&n->tag){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&!strcmp(s->tag,n->tag)) cnt++; } }
+            if(cnt!=1) return 0;
+        } else if (!strncmp(p, "nth-last-child(", 15) || !strncmp(p, "nth-last-of-type(", 18) ||
+                   !strncmp(p, "nth-child(", 10) || !strncmp(p, "nth-of-type(", 12)) {
+            /* :nth-*(An+B [of S]?) — was unimplemented: every nth-*
+             * selector silently matched nothing (WPT
+             * querySelector-id-nth-child). */
+            int from_end = !strncmp(p, "nth-last", 8);
+            int of_type = strstr(p, "of-type(") != NULL;
+            const char *open = strchr(p, '(');
+            if (!open) return 0;
+            const char *q2 = open + 1; int depth2 = 1;
+            while (*q2 && depth2 > 0) { if (*q2=='(') depth2++; else if (*q2==')') depth2--; if (depth2>0) q2++; }
+            if (*q2 != ')') return 0;
+            char arg[256]; size_t al = (size_t)(q2 - (open + 1)); if (al > 255) al = 255;
+            memcpy(arg, open + 1, al); arg[al] = 0;
+            p = q2 + 1;
+            /* split optional "of <selector>" at paren depth 0 */
+            char ofsel[256] = "";
+            {
+                int d2 = 0;
+                for (size_t i = 0; arg[i]; i++) {
+                    if (arg[i]=='(') d2++; else if (arg[i]==')') d2--;
+                    if (!d2 && arg[i]==' ' && !strncmp(arg+i+1, "of ", 3)) {
+                        snprintf(ofsel, sizeof(ofsel), "%s", arg + i + 4);
+                        arg[i] = 0;
+                        break;
+                    }
+                }
+            }
+            /* compact: strip spaces */
+            char cs[256]; size_t ci2 = 0;
+            for (size_t i = 0; arg[i] && ci2 < 255; i++) if (arg[i]!=' '&&arg[i]!='\t') cs[ci2++] = arg[i];
+            cs[ci2] = 0;
+            long A = 0, B = 0;
+            if (!strcmp(cs, "odd")) { A = 2; B = 1; }
+            else if (!strcmp(cs, "even")) { A = 2; B = 0; }
+            else {
+                char *np2 = strchr(cs, 'n');
+                if (np2) {
+                    *np2 = 0;
+                    if (!cs[0] || !strcmp(cs, "+")) A = 1;
+                    else if (!strcmp(cs, "-")) A = -1;
+                    else A = strtol(cs, NULL, 10);
+                    B = np2[1] ? strtol(np2 + 1, NULL, 10) : 0;
+                } else A = 0, B = strtol(cs, NULL, 10);
+            }
+            NbNode *par = n->parent;
+            if (!par) return 0;
+            long pos_start = -1, pos_end = -1, idx2 = 0;
+            for (NbNode *s = par->first_child; s; s = s->next_sibling) {
+                if (!s->tag || !s->tag[0] || s->tag[0]=='#') continue;
+                if (of_type && strcmp(s->tag, n->tag ? n->tag : "")) continue;
+                if (ofsel[0] && !match_any_selector(s, ofsel)) continue;
+                idx2++;
+                if (s == n) pos_start = idx2;
+            }
+            if (pos_start < 0) return 0;
+            pos_end = idx2 - pos_start + 1;
+            long ix = from_end ? pos_end : pos_start;
+            int ok;
+            if (A == 0) ok = (ix == B);
+            else if (A > 0) ok = (ix >= B && (ix - B) % A == 0);
+            else ok = (ix <= B && (B - ix) % (-A) == 0);
+            if (!ok) return 0;
         } else {
             /* unsupported pseudo -> no false match */
             return 0;

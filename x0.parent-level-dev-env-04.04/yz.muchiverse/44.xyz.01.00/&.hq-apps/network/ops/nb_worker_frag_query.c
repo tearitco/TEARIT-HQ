@@ -4,7 +4,9 @@ static JSValue nb_frag_querySelector(JSContext *ctx, JSValueConst this_val, int 
     char *owned = NULL;
     const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
     if (!n || !sel) { JS_FreeCString(ctx, owned); return JS_NULL; }
+    NbNode *old_scope = g_sel_scope; g_sel_scope = n;
     NbNode *r = query_first(n, sel);
+    g_sel_scope = old_scope;
     JS_FreeCString(ctx, owned);
     if (r) return push_node(ctx, r);
     return JS_NULL;
@@ -16,7 +18,9 @@ static JSValue nb_frag_querySelectorAll(JSContext *ctx, JSValueConst this_val, i
     JSValue arr = JS_NewArray(ctx);
     if (n && sel) {
         int i = 0;
+        NbNode *old_scope = g_sel_scope; g_sel_scope = n;
         qsa_into(ctx, n, sel, arr, &i);
+        g_sel_scope = old_scope;
         JS_SetPropertyStr(ctx, arr, "length", JS_NewInt32(ctx, i));
     }
     JS_FreeCString(ctx, owned);

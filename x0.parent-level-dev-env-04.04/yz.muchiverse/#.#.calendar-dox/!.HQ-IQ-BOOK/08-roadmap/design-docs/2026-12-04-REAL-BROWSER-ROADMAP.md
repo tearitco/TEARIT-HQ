@@ -677,3 +677,11 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: querySelector-empty-id (1), querySelector-mixed-case (1), ParentNode-querySelector-dupe-id (2), -tag-case (6), -nested (1), ParentNode-querySelectorAll-removed-elements (1), ParentNode-replaceChildren (31) + pre-insertion-validation-hierarchy.js. Pal verdict **PASS 343/343**.
 - Probed and excluded: ParentNode-querySelector-escapes (67/68 - the one failure is an id containing a literal NUL, truncated by the C-string id field), ParentNode-querySelectorAll-scope-change (DOMParser XML document querySelector returns null - fake-doc family), prepend-on-Document (fake-document cloneNode/prepend - fake-doc family).
 - Regressions: geometry, attr_api, domparser, flex, css_props, document_collections PASS.
+
+### X32. :nth-*() family + :host in JS selector engine; WPT ParentNode batch 2 (2026-12-11)
+
+- The JS selector engine had NO :nth-child/:nth-of-type/etc. handling - every nth-* selector silently matched nothing. Implemented the full family (An+B microsyntax incl. odd/even/negative A, optional `of <selector>` sibling filter, of-type variants, first/last/only-of-type beside the existing child variants).
+- `:host` matches the host element when the query scope is its shadow root; selector parent-walking hops shadow-root -> host for `>` and descendant combinators; fragment querySelector(All) now set g_sel_scope like element queries do.
+- Vendored + wired: ParentNode-querySelector-scope (4), -matches (4), -basic-has (1), -attribute-change (7), -class-change (6), ParentNode-querySelectorAll-svg-append (2), -svg-class (1), querySelector-id-nth-child (2), ParentNode-querySelector-host-pseudo-class (1). Pal verdict **PASS 370/370**.
+- Probed and excluded: ParentNode-querySelector-All (iframe-driven, never completes here).
+- Regressions: geometry, flex, css_props, document_collections, domparser, mutation_observer PASS.
