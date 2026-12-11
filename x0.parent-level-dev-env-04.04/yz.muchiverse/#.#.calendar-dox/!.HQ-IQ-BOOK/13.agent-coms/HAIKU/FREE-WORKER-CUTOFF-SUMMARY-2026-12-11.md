@@ -98,3 +98,20 @@ My first version of this section said the op was uncommitted and the book had ch
 - hai book 28 (school design): `#.hai/harnecient-hai/book/28-vocabulary-grade-tests-design-2026-12-10.md`.
 - +fx project: `44.xyz.01.00/&.hq-apps/app-edit/projects/fx/`; commits `85b0a17b2` (v1), `ac997ac22` (money rules) and `73026c7c5` (tab colour, another session).
 - +fx design doc: `16.game/PLUS-PHONE-FX-APP-DESIGN-2026-12-11.md`.
+
+---
+
+## 5. Continuation: the school work after the cut-offs (2026-12-11, afternoon)
+
+Owner: "update inhouse docs on this and continue its work on teaching/school." Done in the hai repo (branch `hai`), with the detail in book 28 section 11:
+
+- **`7ab1cc6` engine fix.** The chat engine had `TMAX 64`. The bank kept 64 of the grade-1 core's 144 terms and dropped the rest with no error. Raised to 512. Regression after the change: `hai_school` 22/22, `hai_chat` 17/17, `hai_teach` 54/54, `hai_send` 13/13; `hai_train_validate` 11 pass and 1 red by design. The silent drop is still there above 512 (open).
+- **`11f2473` quizzes, course tests and the grade final.** 24 unit quizzes (6 items), 8 course tests (18 items), one final (16 items), with keys. Built by a deterministic script, not a model: distractors are same-course terms at fixed offsets. A separate judge script found 0 failures; a planted wrong key was caught.
+- **Whole-grade judge case** `cases/hai_school_grade1core.pdl` (in `7ab1cc6`): 62 of 62 PASS through the real folder. A shuffled-key control on the whole grade fails all 24 quizzes and keeps the gate closed.
+- **`9bce5fc` book 28 section 11:** status, findings, and what the scores do not show.
+
+**What the 100% does and does not prove:** hai answers from the meanings it was taught, so full scores are the ceiling. They prove the pipeline (load, match, key, gate), not that a child learned. The terms are not matched to a standard yet; that work is in an untracked folder by another author (`chat/curriculum/standards/`), which I did not touch.
+
+**Still open:** the owner's decisions A to E in book 28 section 6 (the pilot grew from two courses to eight without a confirmed decision); retakes on an alternate item set; the regeneration check; the report-card format; and the silent cap above 512 terms.
+
+**Process note (new):** a two-course pilot could not have shown the cap. Run the whole grade before calling a pilot done.
