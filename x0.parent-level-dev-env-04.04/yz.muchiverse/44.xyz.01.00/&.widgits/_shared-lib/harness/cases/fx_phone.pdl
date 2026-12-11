@@ -1,0 +1,58 @@
+# fx_phone (2026-12-11): the +fx paper-trading app, through the INSTALLED op (the same binary the phone's buttons run).
+# SCRATCH instance only: the owner's phone ledger is never touched. Clock fixed with FX_NOW (2026-01-15 12:00 local).
+# Hand values (from the design doc and the scratch runs of 2026-12-11):
+#   start 100.00 USD; default ticket 10 units (tenth-micro); 10-unit EUR/USD buy = 11.00 USD at 1.10010
+#   a 10,000-unit buy with 89 USD is refused (not enough USD) with no row
+#   a size not in data/fx.pdl is refused (exit 2)
+#   a 10-unit USD/JPY sell = 10.00 USD for 1,499.90 JPY at 149.99000
+# Controls: the refused rows must not exist (no TRADE for a refused buy), the key-free ledger check, the replay of balances.
+RESULTS | ../results/fx_phone.txt
+ENV | LC_ALL | C
+ENV | FX_NOW | 1768507200
+
+CASE    | package
+SCRATCH |
+RUN | $HOUSE/&.hq-apps/app-edit/projects/fx/ops/+x/fx_phone_op.+x
+EXPECT_EXIT | 2 | usage-with-no-args-is-refused
+
+CASE    | app-check
+RUN | $HOUSE/&.hq-apps/plus-phone/ops/+x/app_check.+x | $HOUSE/&.hq-apps/app-edit/projects/fx | $HOUSE
+EXPECT_OUT | CHECK-OK fx | the-fx-package-passes-app_check
+
+CASE    | fresh-instance
+SCRATCH |
+MKDIR | i
+WRITE | i/phone.txt | PHONE \p 2\nPORT \p 41000\n
+RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | /h | $HOUSE/&.hq-apps/plus-phone/apps/fx | --once | $T/i
+EXPECT_EXIT | 0 | fresh-once-exits-zero
+EXPECT_HAS | $T/i/fx/ledger.txt | OPEN\p1768507200\pUSD\p10000 | opening-money-is-100-usd
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | n_a=6 | pairs-page-has-six-pairs
+
+CASE    | pair-and-tickets
+RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_pair | EURUSD | $T/i
+EXPECT_EXIT | 0 | pair-page-opens
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | a_0_label=Buy 10 EUR (pay USD at the ask) | default-ticket-is-10-units
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | Ticket size 10 units (tenth-micro) | tenth-micro-size-is-listed
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | Ticket size 10000 units (mini lot) | mini-lot-is-listed
+
+CASE    | buy-ok-and-refusals
+RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_trade | EURUSD:BUY:10 | $T/i
+EXPECT_EXIT | 0 | ten-unit-buy-is-ok
+EXPECT_HAS | $T/i/.hq_manager/last.txt | bought 10 EUR for 11.00 USD at 1.10010 | ten-unit-buy-message
+EXPECT_HAS | $T/i/fx/ledger.txt | TRADE\p1768507200\pEURUSD\pBUY\p10\p1.10010\pUSD\p1100\pEUR\p1000 | buy-row-is-written-in-hundredths
+RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_trade | EURUSD:BUY:10000 | $T/i
+EXPECT_EXIT | 1 | ten-thousand-buy-with-89-usd-is-refused
+EXPECT_OUT | not enough USD | refusal-says-why
+RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_lot | 5 | $T/i
+EXPECT_EXIT | 2 | size-5-is-not-in-the-lot-table
+
+CASE    | sell-and-replay
+RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_trade | USDJPY:SELL:10 | $T/i
+EXPECT_EXIT | 0 | ten-unit-usdjpy-sell-is-ok
+EXPECT_HAS | $T/i/.hq_manager/last.txt | sold 10 USD for 1499.90 JPY at 149.99000 | sell-message
+EXPECT_HAS | $T/i/fx/ledger.txt | TRADE\p1768507200\pUSDJPY\pSELL\p10\p149.99000\pUSD\p1000\pJPY\p149990 | sell-row-is-written
+EXPECT_LACKS | $T/i/fx/ledger.txt | KEY | the-answer-key-never-reaches-the-ledger
+EXPECT_LACKS | $T/i/fx/ledger.txt | PASS | no-pass-row-in-the-fx-ledger
+RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_page | account | $T/i
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | JPY  1499.90 | account-shows-the-replayed-yen
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | USD  79.00 | account-shows-the-replayed-dollars
