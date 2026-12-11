@@ -10,6 +10,22 @@
                                 JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, cn);
     }
+    {   /* ParentNode on Document (WPT ParentNode-properties): the mixin
+           getters live on Element.prototype, which Document does not
+           inherit; install them here with document-aware receivers. */
+        struct { const char *name; JSValue (*fn)(JSContext *, JSValueConst, int, JSValueConst *); } pnav[] = {
+            {"children", nb_el_children},
+            {"firstElementChild", nb_el_firstElementChild},
+            {"lastElementChild", nb_el_lastElementChild},
+            {"childElementCount", nb_el_childElementCount},
+        };
+        for (size_t i = 0; i < sizeof(pnav) / sizeof(pnav[0]); i++) {
+            JSAtom an = JS_NewAtom(ctx, pnav[i].name);
+            JS_DefinePropertyGetSet(ctx, Dp, an, JS_NewCFunction(ctx, pnav[i].fn, pnav[i].name, 0), JS_UNDEFINED,
+                                    JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+            JS_FreeAtom(ctx, an);
+        }
+    }
     JS_SetPropertyStr(ctx, Dp, "constructor", JS_DupValue(ctx, Df));
     JS_SetPropertyStr(ctx, Dp, "append", JS_NewCFunction(ctx, nb_el_append_js, "append", 0));
     JS_SetPropertyStr(ctx, Dp, "prepend", JS_NewCFunction(ctx, nb_el_prepend_js, "prepend", 0));

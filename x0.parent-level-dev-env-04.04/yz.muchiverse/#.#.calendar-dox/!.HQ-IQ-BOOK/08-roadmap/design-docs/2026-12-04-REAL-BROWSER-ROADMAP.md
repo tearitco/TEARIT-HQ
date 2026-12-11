@@ -703,3 +703,11 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 ### X35. WPT ParentNode batch 4 (2026-12-11)
 
 - Vendored + wired (all pass outright, no code change): ParentNode-querySelector-argument-stringification (3), -empty-attribute-value (2), -external-siblings (4), -is-not (1), ParentNode-querySelectorAll-nested-not-has (1), ParentNode-querySelectors-exclusive (1), ParentNode-querySelector-parent-context (1), -scope-in-not (1). Pal verdict **PASS 427/427**.
+
+### X36. ParentNode on Document; doctype textContent; getRootNode composed (2026-12-11)
+
+- Document gained the ParentNode accessors (children/firstElementChild/lastElementChild/childElementCount) on Document.prototype with document-aware receivers; HTMLCollection building now skips `#`-tags (document.children no longer counts the doctype).
+- DocumentType textContent is null (get and set), per spec.
+- getRootNode({composed:true}) climbs shadow-root -> host hops to the shadow-including root.
+- Vendored + wired: NonDocumentTypeChildNode-sibling-element (6), ParentNode-append (25), ParentNode-children (1), ParentNode-prepend (22), ParentNode-properties (12), Node-textContent (81), Text-splitText (6), Text-wholeText (1), rootNode (5). Pal verdict **PASS 454/454**.
+- Regressions: domparser, geometry, document_collections, text_content, mutation_observer PASS.

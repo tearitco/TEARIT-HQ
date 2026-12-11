@@ -59,7 +59,11 @@
 # empty-attribute-value 2, external-siblings 4, is-not 1,
 # querySelectorAll-nested-not-has 1, querySelectors-exclusive 1,
 # querySelector-parent-context 1, querySelector-scope-in-not 1
-# (verdict PASS 427/427 after X35). Two
+# (verdict PASS 427/427 after X35). X36 batch:
+# NonDocumentTypeChildNode-sibling-element 6, ParentNode-append 25,
+# ParentNode-children 1, ParentNode-prepend 22, ParentNode-properties
+# 12, Node-textContent 81, Text-splitText 6, Text-wholeText 1,
+# rootNode 5 (verdict PASS 454/454 after X36). Two
 # pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
@@ -930,5 +934,59 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | parentnode-queryselector-scope-in-not-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/NonDocumentTypeChildNode-sibling-element.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/NonDocumentTypeChildNode-sibling-element.html | 90000 | nondocumenttypechildnode-sibling-element-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | nondocumenttypechildnode-sibling-element-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | nondocumenttypechildnode-sibling-element-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-append.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-append.html | 90000 | parentnode-append-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-append-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=25 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-append-25-of-25-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-children.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-children.html | 90000 | parentnode-children-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-children-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-children-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-prepend.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-prepend.html | 90000 | parentnode-prepend-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-prepend-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=22 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-prepend-22-of-22-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-properties.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-properties.html | 90000 | parentnode-properties-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-properties-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=12 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-properties-12-of-12-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-textContent.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-textContent.html | 90000 | node-textcontent-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-textcontent-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=81 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-textcontent-81-of-81-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Text-splitText.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Text-splitText.html | 90000 | text-splittext-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | text-splittext-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | text-splittext-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Text-wholeText.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Text-wholeText.html | 90000 | text-wholetext-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | text-wholetext-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | text-wholetext-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/rootNode.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/rootNode.html | 90000 | rootnode-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | rootnode-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=5 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | rootnode-5-of-5-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

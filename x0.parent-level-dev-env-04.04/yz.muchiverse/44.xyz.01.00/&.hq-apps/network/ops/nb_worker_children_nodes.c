@@ -1,8 +1,9 @@
 /* nb_worker_children_nodes.c - children/childNodes getters (mechanical extract, single-TU include) */
+static NbNode *nb_childnodes_root(JSContext *ctx, JSValueConst v);
 static void collect_children_into(JSContext *ctx, NbNode *n, JSValue arr, int *i) {
     if (!n) return;
     for (const NbNode *c = n->first_child; c; c = c->next_sibling) {
-        if (!c->tag || !c->tag[0]) continue;
+        if (!c->tag || !c->tag[0] || c->tag[0] == '#') continue;   /* elements only (no doctype/text/comment) */
         JS_DefinePropertyValueUint32(ctx, arr, (uint32_t)(*i)++, push_node(ctx, (NbNode *)c),
             JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         nb_list_add_named(ctx, arr, (NbNode *)c);
@@ -12,6 +13,7 @@ static JSValue nb_live_refresh_children(JSContext *ctx, JSValueConst this_val, i
     (void)argc; (void)argv;
     JSValue rv = JS_GetPropertyStr(ctx, this_val, "__nb_live_root");
     NbNode *root = JS_IsObject(rv) ? get_node(ctx, rv) : NULL;
+    if (!root && JS_IsObject(rv)) root = nb_childnodes_root(ctx, rv);
     JS_FreeValue(ctx, rv);
     JSValue oldlv = JS_GetPropertyStr(ctx, this_val, "length");
     uint32_t oldlen = 0; JS_ToUint32(ctx, &oldlen, oldlv); JS_FreeValue(ctx, oldlv);
@@ -29,6 +31,7 @@ static JSValue nb_make_live_children(JSContext *ctx, JSValue arr, JSValueConst r
 }
 static JSValue nb_el_children(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
+    if (!n) n = nb_childnodes_root(ctx, this_val);   /* ParentNode on Document */
     JSValue arr = JS_NewObject(ctx);
     int i = 0;
     if (n) collect_children_into(ctx, n, arr, &i);

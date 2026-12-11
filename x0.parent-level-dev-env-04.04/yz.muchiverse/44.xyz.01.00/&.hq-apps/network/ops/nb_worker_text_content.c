@@ -4,7 +4,7 @@ static JSValue nb_el_textContent_get(JSContext *ctx, JSValueConst this_val, int 
     /* Node.textContent: for a Document this is null, not the concatenated
      * text of the tree. DocumentFragment (nodeType 11) still concatenates.
      * Comment/PI nodes return their data. */
-    if (n && n->tag && !strcmp(n->tag, "#document")) return JS_NULL;
+    if (n && n->tag && (!strcmp(n->tag, "#document") || !strcmp(n->tag, "#doctype"))) return JS_NULL;
     if (n && n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi"))) {
         size_t nlen = n->text_len ? n->text_len : (n->text ? strlen(n->text) : 0);
         return JS_NewStringLen(ctx, n->text ? n->text : "", nlen);
@@ -22,7 +22,7 @@ static JSValue nb_el_textContent_set(JSContext *ctx, JSValueConst this_val, int 
      * (tag is NULL here) replaces its data; everything else replaces all
      * children with one real Text node, and an empty string adds none.
      * null/undefined become the empty string (nullable DOMString). */
-    if (n->tag && !strcmp(n->tag, "#document")) return JS_UNDEFINED;
+    if (n->tag && (!strcmp(n->tag, "#document") || !strcmp(n->tag, "#doctype"))) return JS_UNDEFINED;
     if (!n->tag || !n->tag[0] || (n->tag && (!strcmp(n->tag, "#comment") || !strcmp(n->tag, "#pi")))) {   /* character-data node replaces its data */
         size_t vlen = 0;
         const char *v = "";
