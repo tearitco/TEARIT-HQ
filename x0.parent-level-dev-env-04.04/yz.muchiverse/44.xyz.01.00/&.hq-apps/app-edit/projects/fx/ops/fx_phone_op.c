@@ -539,7 +539,17 @@ static void render_pairs(const Data *d) {
     }
 }
 
-/* pair page: rate, two facts, holdings, trade buttons, back */
+/* ticket size in base units: the preference fx/lot.txt, one of 100 (default), 1000 (micro lot), 10000 (mini lot).
+ * The size of each trade is written into its TRADE row, so the ledger stays the authority. */
+static long lot_units(void) {
+    char f[P + 32], v[32];
+    join_path(f, sizeof f, FXD, "lot.txt");
+    read_line(f, v, sizeof v);
+    long n = strtol(v, NULL, 10);
+    return (n == 100 || n == 1000 || n == 10000) ? n : 100;
+}
+
+/* pair page: rate, two facts, holdings, trade buttons, ticket sizes, back */
 static void render_pair(Data *d, const char *sel) {
     Pair *p = find_pair(d, sel);
     char ln[512];
@@ -571,13 +581,17 @@ static void render_pair(Data *d, const char *sel) {
         }
         {
             char arg[48];
-            snprintf(ln, sizeof ln, "Buy 1,000 %s (pay %s at the ask)", p->base, p->quote);
-            snprintf(arg, sizeof arg, "%s:BUY:1000", p->id);
+            long lot = lot_units();
+            snprintf(ln, sizeof ln, "Buy %ld %s (pay %s at the ask)", lot, p->base, p->quote);
+            snprintf(arg, sizeof arg, "%s:BUY:%ld", p->id, lot);
             btn(ln, "ui_trade", arg);
-            snprintf(ln, sizeof ln, "Sell 1,000 %s (receive %s at the bid)", p->base, p->quote);
-            snprintf(arg, sizeof arg, "%s:SELL:1000", p->id);
+            snprintf(ln, sizeof ln, "Sell %ld %s (receive %s at the bid)", lot, p->base, p->quote);
+            snprintf(arg, sizeof arg, "%s:SELL:%ld", p->id, lot);
             btn(ln, "ui_trade", arg);
         }
+        btn("Ticket size 100 units (nano)", "ui_lot", "100");
+        btn("Ticket size 1,000 units (micro lot)", "ui_lot", "1000");
+        btn("Ticket size 10,000 units (mini lot)", "ui_lot", "10000");
     }
     btn("Back to pairs", "ui_page", "pairs");
 }
@@ -765,6 +779,14 @@ static int button(const char *v, const char *arg) {
         say(msg);
     } else if (!strcmp(v, "ui_trade")) {
         return do_trade(&d, arg);
+    } else if (!strcmp(v, "ui_lot")) {
+        long n = strtol(arg, NULL, 10);
+        char num[16], msg[96];
+        if (!(n == 100 || n == 1000 || n == 10000)) { say("ticket size must be 100, 1000 or 10000"); return 2; }
+        snprintf(num, sizeof num, "%ld", n);
+        if (set_pref("lot.txt", num)) return 6;
+        snprintf(msg, sizeof msg, "ticket size is now %ld units", n);
+        say(msg);
     } else if (!strcmp(v, "ui_setup")) {
         return do_setup(&d, arg);
     } else if (!strcmp(v, "ui_stub")) {
