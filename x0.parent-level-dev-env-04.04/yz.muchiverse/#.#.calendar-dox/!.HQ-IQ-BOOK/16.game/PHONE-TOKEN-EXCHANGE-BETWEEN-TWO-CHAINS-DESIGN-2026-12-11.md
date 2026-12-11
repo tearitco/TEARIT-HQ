@@ -90,6 +90,13 @@ Decision (precedent: the web page reads `docs/chain/latest.txt`; the phone reads
 - **The local copy is stale.** `44.xyz.01.00/&.hq-apps/tearit-web/docs/chain/latest.txt` is 237 bytes; the live file is 25,874 bytes. The steward updates the live copy, so the phone must read the live URL, never the local copy.
 - **Trust choice (open, owner):** (a) build a C verifier with signatures, parity-tested against `chain.js` (correct, a day of work); or (b) show balances labelled UNVERIFIED for a first look (quick, but not safe to trade on). Recommendation: (a), with (b) allowed only as a clearly labelled preview.
 
+## 6e. Trust choice decided (owner: "answer by precedent or the obvious answer"), and the first read (2026-12-11)
+
+- **Decision: option (a), verified.** Precedent: the steward already runs the page's `chain.js` in Node (`steward.js`, `TearChain.applyRows` / `verify`). The +phone read uses the same file, the same bytes, through `TearChain.verify`. No second (C) implementation, so no drift. A C wrapper may come later, once the output matches this one row for row.
+- **First read, scratch only:** `TearChain.verify` on the live file returns `ok: true`, height 43, and the signed-row check passes. It also returns balances per wallet: `tearit` 50, `steward` 2100, and a set of player wallets between 56 and 1016 (not copied here).
+- **Consequence:** the +phone exchange needs Node on the machine that runs it. Node is present on this machine. If a phone machine has no Node, the exchange shows "chain not verified" and no balance, as 6c says.
+- **Still not built:** the phone window, the exchange op, the harness case, the trade rows (keys, 6c), and the chain-standard change (AGENTS.md gate, needed before any write).
+
 ## 8. Not built
 
 Everything in this doc. No exchange app, no phone chain, no `HTLC_*` verb, no rate table, no mining on the phone.
