@@ -58,6 +58,18 @@ Each verb is a rule. Under the house rules (`02-architecture/STANDARD-RULES-AS-O
 - **Long term?** Atomic swaps (A) need no trusted middleman, which fits a shared, public game better than a bot bridge (B).
 - **Cost and risk.** A is the hardest. Its risk is timing (X4), so C ships first. B was rejected: a single key that can move both chains' tokens is the risk we are designing away.
 
+## 6b. Decisions (owner, 2026-12-11: "answer by precedent or the obvious answer; prove on TSOTS first")
+
+- **Scope:** the exchange may appear on the tear-it page (`tearit-web`) too, but **prove it on TSOTS (the phone) first**. Stage C (one chain) before stage A (two chains).
+- **X1 tokens (precedent: +fx spends the faucet and reward coins):** a tear-it coin and a TSOTS coin, each issued by its own faucet and its own mined rewards. Stage C swaps the two on the phone chain.
+- **X2 rate (precedent: fixed lot table and fixed pair rates in +fx):** a fixed rate table in a rule row. No order book. Numbers are placeholders until the owner sets them.
+- **X3 who mines the phone chain (precedent: tear-it steward bot):** the steward bot in `tsotsgames/phone`, same pattern.
+- **X4 timeouts (obvious; needed only for stage A):** wall-clock seconds in signed rows.
+- **X5 chat (precedent: `MSG` lives on the chain of the app that uses it):** each chain keeps its own chat. Tear-it's `MSG` stays on tear-it; the phone gets its own.
+- **X6 +fx (precedent: +fx spends faucet and reward coins):** yes, +fx also spends the exchanged TSOTS coins.
+
+Stage C data: `phone-repo/docs/exchange/rates.txt`, rows `RATE|from|to|per|ts`, placeholders only. No cash, no fiat field, no withdrawal.
+
 ## 8. Not built
 
 Everything in this doc. No exchange app, no phone chain, no `HTLC_*` verb, no rate table, no mining on the phone.
