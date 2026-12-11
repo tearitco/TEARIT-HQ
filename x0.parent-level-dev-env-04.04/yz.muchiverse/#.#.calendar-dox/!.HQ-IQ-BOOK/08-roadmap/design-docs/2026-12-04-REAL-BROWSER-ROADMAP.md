@@ -670,3 +670,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: Node-cloneNode-parser-created-names (2), getElementsByClassName-whitespace-class-names (26), getElementsByClassName-32 (4), Document-getElementsByClassName (1), MutationObserver-overlapping-registrations (3), Node-cloneNode-svg (4), Node-isConnected-shadow-dom (2). Pal verdict **PASS 322/322**.
 - Probed and excluded: name-validation (779KB harness output, over the 256KB RENDER cap; also createElement name-validation semantics), Element-tagName-adopt (fake-document createDocument family).
 - Regressions: mutation_observer, attr_api, attrs_serialize, geometry, domparser, clone_deep PASS. NOTE: nb_dom.h gained the host field - manager and worker must be rebuilt together (both compile nb_dom.c; pal copies fresh pairs).
+
+### X31. Selector attr presence + foreign-case matching; WPT ParentNode batch (2026-12-11)
+
+- JS selector engine (`nb_worker_selector_compound.c`): an absent attribute now matches NO value operation (nb_attr_get reads absent as "", so `[id='']` matched elements with no id at all). Foreign (SVG/MathML) elements match attribute names case-sensitively via an exact-token scan; HTML elements keep ASCII-case-insensitive lookup.
+- Vendored + wired: querySelector-empty-id (1), querySelector-mixed-case (1), ParentNode-querySelector-dupe-id (2), -tag-case (6), -nested (1), ParentNode-querySelectorAll-removed-elements (1), ParentNode-replaceChildren (31) + pre-insertion-validation-hierarchy.js. Pal verdict **PASS 343/343**.
+- Probed and excluded: ParentNode-querySelector-escapes (67/68 - the one failure is an id containing a literal NUL, truncated by the C-string id field), ParentNode-querySelectorAll-scope-change (DOMParser XML document querySelector returns null - fake-doc family), prepend-on-Document (fake-document cloneNode/prepend - fake-doc family).
+- Regressions: geometry, attr_api, domparser, flex, css_props, document_collections PASS.

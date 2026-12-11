@@ -85,6 +85,57 @@ static int has_class(const NbNode *n, const char *tok) {
     return any;
 }
 static int match_any_selector(NbNode *n, const char *sel);
+/* Foreign-content derivation for selector attr matching: attribute names
+ * are case-sensitive on SVG/MathML elements, ASCII-case-insensitive on
+ * HTML elements (WPT querySelector-mixed-case). Parsed nodes carry no
+ * ns on the wire, so derive from the ancestor chain. */
+static int nb_sel_is_foreign(const NbNode *n) {
+    if (n->ns) return strcmp(n->ns, "http://www.w3.org/1999/xhtml") != 0;
+    for (const NbNode *a = n; a; a = a->parent) {
+        if (!a->tag) continue;
+        if (!strcmp(a->tag, "svg") || !strcmp(a->tag, "math")) return 1;
+        if (a != n && !strcmp(a->tag, "foreignobject")) return 0;
+    }
+    return 0;
+}
+/* Exact-case attribute lookup in the flat blob (foreign elements).
+ * Returns 1 if present; decoded value (or "") into out. */
+static int nb_sel_attr_exact(const NbNode *n, const char *name, char *out, size_t outsz) {
+    if (outsz) out[0] = 0;
+    if (!n->attrs) return 0;
+    size_t nlen = strlen(name);
+    const char *p = n->attrs;
+    const char *end = n->attrs + (n->attrs_len ? n->attrs_len : strlen(n->attrs));
+    while (p < end && *p) {
+        while (p < end && *p && isspace((unsigned char)*p)) p++;
+        if (p >= end) break;
+        const char *ks = p;
+        while (p < end && *p && !isspace((unsigned char)*p) && *p != '=' && *p != '>') p++;
+        size_t kl = (size_t)(p - ks);
+        int found = (kl == nlen && !strncmp(ks, name, nlen));
+        if (p < end && *p == '=') {
+            p++;
+            while (p < end && *p && isspace((unsigned char)*p)) p++;
+            char qc = 0;
+            if (p < end && (*p == '"' || *p == '\'')) { qc = *p; p++; }
+            const char *vs = p;
+            if (qc) { while (p < end && *p != qc) p++; }
+            else { while (p < end && *p && !isspace((unsigned char)*p)) p++; }
+            size_t vl = (size_t)(p - vs);
+            if (found) {
+                char vbuf[1024]; size_t vc = vl < sizeof(vbuf) - 1 ? vl : sizeof(vbuf) - 1;
+                memcpy(vbuf, vs, vc); vbuf[vc] = 0;
+                (void)outsz;
+                nb_decode_entities(vbuf, vc, out, 1);
+                return 1;
+            }
+            if (qc && p < end && *p) p++;
+        } else if (found) {
+            return 1;
+        }
+    }
+    return 0;
+}
 static int nb_node_is_form_control(const NbNode *n) {
     if (!n || !n->tag) return 0;
     return !strcmp(n->tag,"input") || !strcmp(n->tag,"select") || !strcmp(n->tag,"textarea") || !strcmp(n->tag,"button");
@@ -300,6 +351,7 @@ static int match_compound(const NbNode *n, const char *cmp) {
                *as != '^' && *as != '$' && *as != '*') as++;
         char attr[64]; size_t ac = (size_t)(as - p); if (ac > 63) ac = 63;
         memcpy(attr, p, ac); attr[ac] = 0;
+        char attr_orig[64]; memcpy(attr_orig, attr, ac + 1);
         for (char *t = attr; *t; t++) *t = (char)tolower((unsigned char)*t);
         p = as;
         int op = 0;
@@ -307,9 +359,20 @@ static int match_compound(const NbNode *n, const char *cmp) {
             op = (*p == '~') ? 5 : (*p == '^') ? 3 : (*p == '$') ? 4 : 2;
             p++; if (*p == '=') p++;
         } else if (*p == '=') { op = 1; p++; }
-        const char *av = nb_attr_get(n, attr);
+        /* Foreign elements: attr names case-sensitive (exact token);
+         * HTML elements: ASCII-case-insensitive (lowercased lookup). */
+        char exact_val[1024];
+        int attr_has;
+        const char *av;
+        if (nb_sel_is_foreign(n)) {
+            attr_has = nb_sel_attr_exact(n, attr_orig, exact_val, sizeof(exact_val));
+            av = exact_val;
+        } else {
+            attr_has = nb_attr_has(n, attr);
+            av = nb_attr_get(n, attr);
+        }
         if (op == 0) {
-            if (!nb_attr_has(n, attr)) return 0;
+            if (!attr_has) return 0;
         } else {
             while (*p == ' ' || *p == '\t') p++;
             char q = 0;
@@ -325,6 +388,9 @@ static int match_compound(const NbNode *n, const char *cmp) {
             if (*p == 'i' || *p == 'I') { ci = 1; p++; }
             else if (*p == 's' || *p == 'S') { ci = 0; p++; }
             while (*p == ' ' || *p == '\t') p++;
+            /* An absent attribute matches NO value operation, not even
+             * equality with "" (nb_attr_get reads absent as ""). */
+            if (!attr_has) return 0;
             int ok = 0;
             if (!av) av = "";
             if (ci) {
