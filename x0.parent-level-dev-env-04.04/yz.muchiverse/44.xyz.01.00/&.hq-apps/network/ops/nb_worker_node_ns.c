@@ -131,26 +131,44 @@ static const char *nb_locate_ns(NbNode *n, const char *prefix) {
                 }
             }
         }
-        return n->parent ? nb_locate_ns(n->parent, prefix) : NULL;
+        /* Stop at the Document boundary: recursing into #document would
+           bounce back to the documentElement and loop forever. */
+        if (n->parent && !(n->parent->tag && !strcmp(n->parent->tag, "#document")))
+            return nb_locate_ns(n->parent, prefix);
+        return NULL;
     }
     if (n->tag && strcmp(n->tag,"#document")==0) {
         for (NbNode *c=n->first_child;c;c=c->next_sibling) if (nb_is_element_node(c)) return nb_locate_ns(c,prefix);
         return NULL;
     }
     if (n->tag && (strcmp(n->tag,"#document-fragment")==0 || strcmp(n->tag,"#doctype")==0)) return NULL;
-    return n->parent ? nb_locate_ns(n->parent, prefix) : NULL;
+    if (n->parent && !(n->parent->tag && !strcmp(n->parent->tag, "#document")))
+        return nb_locate_ns(n->parent, prefix);
+    return NULL;
 }
 
 static JSValue nb_node_lookupNamespaceURI(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) {
-        JSValue nt = JS_GetPropertyStr(ctx, this_val, "nodeType");
-        int32_t nodeType=0; JS_ToInt32(ctx,&nodeType,nt); JS_FreeValue(ctx,nt);
-        if (nodeType==9) n=g_dom_root; else return JS_NULL;
+        /* Only the LIVE document maps to g_dom_root; fake documents
+           (new Document()) have no element scope here. */
+        JSValue gdoc = nb_global_document(ctx);
+        int is_live = JS_IsObject(gdoc) && JS_StrictEq(ctx, this_val, gdoc);
+        JS_FreeValue(ctx, gdoc);
+        if (is_live) n = g_dom_root; else return JS_NULL;
     }
     const char *prefix = NULL;
     if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) prefix = JS_ToCString(ctx, argv[0]);
     if (prefix && !prefix[0]) { JS_FreeCString(ctx,prefix); prefix=NULL; }
+    /* DocumentFragment/DocumentType always null; Document without a
+       documentElement likewise (the xml/xmlns shortcuts are element-scope). */
+    if (n->tag && strcmp(n->tag,"#document-fragment")==0) { if (prefix) JS_FreeCString(ctx,prefix); return JS_NULL; }
+    if (n->tag && strcmp(n->tag,"#doctype")==0) { if (prefix) JS_FreeCString(ctx,prefix); return JS_NULL; }
+    if (n->tag && strcmp(n->tag,"#document")==0) {
+        int has_el = 0;
+        for (NbNode *c = n->first_child; c; c = c->next_sibling) if (nb_is_element_node(c)) { has_el = 1; break; }
+        if (!has_el) { if (prefix) JS_FreeCString(ctx,prefix); return JS_NULL; }
+    }
     if (prefix && strcmp(prefix,"xml")==0) { JS_FreeCString(ctx,prefix); return JS_NewString(ctx,"http://www.w3.org/XML/1998/namespace"); }
     if (prefix && strcmp(prefix,"xmlns")==0) { JS_FreeCString(ctx,prefix); return JS_NewString(ctx,"http://www.w3.org/2000/xmlns/"); }
     const char *ns = nb_locate_ns(n, prefix);
@@ -160,9 +178,10 @@ static JSValue nb_node_lookupNamespaceURI(JSContext *ctx, JSValueConst this_val,
 static JSValue nb_node_isDefaultNamespace(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);
     if (!n) {
-        JSValue nt = JS_GetPropertyStr(ctx, this_val, "nodeType");
-        int32_t nodeType=0; JS_ToInt32(ctx,&nodeType,nt); JS_FreeValue(ctx,nt);
-        if (nodeType==9) n=g_dom_root; else return JS_NewBool(ctx, 0);
+        JSValue gdoc = nb_global_document(ctx);
+        int is_live = JS_IsObject(gdoc) && JS_StrictEq(ctx, this_val, gdoc);
+        JS_FreeValue(ctx, gdoc);
+        if (is_live) n = g_dom_root; else return JS_NewBool(ctx, 0);
     }
     const char *ns = NULL;
     if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) ns = JS_ToCString(ctx, argv[0]);

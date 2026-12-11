@@ -608,3 +608,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - `getAttributeNodeNS` gains the null-namespace flat-attr path (HTML "xml:lang" stays one null-namespace attribute) and a well-known-prefix fallback (xml/xlink/xmlns) for parser-inserted namespaced attributes, which carry no ns_attrs record; attr nodes carry nodeValue/textContent too.
 - Vendored + wired: CharacterData-remove (12), Document-doctype (2), Node-normalize/-2 (4/2), Document-createAttribute (36), Attr-prefix (6) + attributes.js/productions.js. Pal verdict **PASS 187/187**.
 - Regressions: css_props, flex, geometry, grid, scroll, gutter, attr suites, domparser, text suites, span (standalone; its click-through flakes under load, as before), media PASS.
+
+### X24. DOMImplementation surfaces; lookupNamespaceURI loop fix (2026-12-10)
+
+- `createDocumentType`: ownerDocument is the creating document (implementation objects carry `__nb_owner_doc`; Node.prototype's setter-less ownerDocument accessor requires defineProperty), nodeValue null, and InvalidCharacterError only for `>`/space in qualifiedName per spec (the WPT table accepts nearly everything else).
+- `lookupNamespaceURI`: fixed an infinite document<->element recursion (worker hang on Node-lookupNamespaceURI) by stopping the element walk at the Document boundary; xml/xmlns shortcuts gated by node kind (fragment/doctype/empty-document return null); fake documents no longer resolve to the live tree; fragment wrapper gains lookupNamespaceURI/lookupPrefix/isDefaultNamespace.
+- Vendored + wired: DOMImplementation-createHTMLDocument (13), createDocumentType (82), hasFeature (137), Node-lookupNamespaceURI (72), Element-getElementsByTagName (19), Element-getElementsByClassName (3). Pal verdict **PASS 205/205**. Excluded: DOMImplementation-createDocument (432/434 fail in-DOM on fake-doc ownerDocument wiring, and its output exceeds RENDER cap) and Document-createElementNS (iframe dummy fixtures).
+- Regressions: css_props, flex, geometry, grid, scroll, gutter, attr suites, domparser, text suites PASS.
