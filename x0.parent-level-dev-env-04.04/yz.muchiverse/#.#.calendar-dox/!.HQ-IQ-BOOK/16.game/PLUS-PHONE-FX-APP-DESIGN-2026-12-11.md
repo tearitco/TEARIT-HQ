@@ -1,0 +1,69 @@
+# +fx: a currency-pair trading app for the +phone (design, 2026-12-11)
+
+**Owner's direction (2026-12-11, his words in substance):** a +phone app called **+fx**. First it is only currency-pair trading. Later the back end becomes a simulation like `wsr_preferred`, but only after the normal FX pair interface works, so the UX is right first. For now each traded country shows **random facts**. Later those facts become more and more interconnected, turning the sim into a real **due-diligence game**.
+
+**Symbol:** 💱️ (the owner's emoji, U+1F4B1 U+FE0F), made into the app icon through the house pipeline `emoji_icon_op`. Verified: `projects/fx/icon/emoji.made` records the same string, and `sprite.csv` is a complete 64 px sprite.
+
+**Labels:** OBS = observed in the repo today. BUILT = in the project folder. NOT BUILT = design only. OPEN = the owner decides.
+
+---
+
+## 1. What v1 is (BUILT, see section 7 for the state)
+- **A paper trading app.** Money is paper, rates are placeholder start values, and nothing moves them yet. A user can see pairs, open one, and buy or sell 1,000 base units.
+- **Three pages:** Pairs (a list of six pairs), Account (paper balance per currency and the last five trades), Help.
+- **A pair page** shows the bid and ask, one fact about each of the two currency areas, the balances, the two trade buttons, and Back.
+- **Ticket rule (real FX):** buying a pair pays the quote currency at the ask; selling a pair pays the base currency and receives the quote at the bid. A trade is refused when the paying currency is short, with the message `not enough <CCY>`. So the first move is to sell USD for JPY (SELL USDJPY), because there is no JPY to start with. That is how FX works, and the UX should say it.
+
+## 2. Pairs and currency areas (BUILT, data only)
+`projects/fx/data/fx.pdl` holds the data, and nothing writes to it:
+- `CCY` rows: EUR (Euro area), USD (United States), JPY (Japan), GBP (United Kingdom), CHF (Switzerland), AUD (Australia), CAD (Canada).
+- `PAIR` rows: EURUSD, USDJPY, GBPUSD, USDCHF, AUDUSD, USDCAD, each with a mid and a spread. These are **placeholder start rates, not market quotes**.
+- `FACT` rows: two per currency area, **placeholder facts** that the owner must check before they are shown as true.
+
+## 3. The random facts (BUILT as a rule, OPEN as content)
+- A fact is **not** random at display time. It is chosen by a formula, so the same state always shows the same fact: index = (sum of the bytes of the pair id + sum of the bytes of the currency code + the number of trades of this pair) modulo the number of facts for that currency. This keeps the view a projection, with no stored "current fact".
+- **Why this shape:** the later due-diligence game needs facts that depend on the state of the world (trades, holdings, the sim). A formula over state is the first step toward that, with no rewrite.
+- **OPEN:** the content of the facts. v1 has two per area, checked by the author only. Before any fact is called true, the owner (or a checked source) must confirm it.
+
+## 4. State: the ledger is the only authority (BUILT)
+Per the no-ghost-data rule (`NO-GHOST-DATA-THE-LEDGER-IS-THE-AUTHORITY-2026-11-07`):
+- `<instance>/fx/ledger.txt`, append only: `OPEN|ts|CCY|hundredths` (written once, 10,000.00 USD) and `TRADE|ts|PAIR|BUY or SELL|units|rate|PAY CCY|pay|GET CCY|get`.
+- Balances are **replayed** from these rows, never stored. Amounts are integer hundredths, so the replay is exact.
+- A trade is refused without a row when the balance is short.
+- Preferences only (they never change an outcome, safe to delete): `fx/page.txt` (the tab shown) and `fx/selected.txt` (the pair last opened).
+- Projections (safe to delete, rebuilt each publish): `.hq_manager/ui.txt`, `last.txt`, `marker.txt`.
+
+## 5. How it is built (the house shape)
+- Project folder: `&.hq-apps/app-edit/projects/fx/` with `manifest.pdl` (APP fx, TITLE +fx, ICON icon, ORDER 5, portrait, SCREEN home), `icon/`, `screens/fx.xhtpm` and `fx.css`, `data/fx.pdl`, and `ops/` (the op).
+- The screen binds to `ui.txt` with the same keys PSR uses (`i_N_text`, `a_N_label/verb/arg`, `t_N_*`, `n_i`, `n_a`, `n_t`), so the phone's own chrome (`PHONE_BARS`, `APP_CHROME`, `PHONE_FOOTER`) works unchanged.
+- The op (`ops/fx_phone_op.c`) has three modes, as PSR does: module mode (republish on a marker change or every 5 s, end when the parent is gone), button mode (one verb per press), and `--once` for the harness.
+- The op holds **no economy rule** beyond the ticket rule above. When the sim arrives, the rules move to an op called by event pages, per the mechanics rule (D92), and never into the phone's code.
+- Installing (`phone_op install`) puts the checked package into the phone. That changes the owner's live phone, so it waits for his OK.
+
+## 6. What is NOT built (NOT BUILT)
+- **Prices that move.** v1 rates are fixed. A rate model (random walk, then a sim) is the next big step, and it waits until the pair UX is right (the owner's order).
+- **Economy and the sim.** Like `wsr_preferred`. Not started. It needs its own design doc first.
+- **Interconnected facts and the due-diligence game.** Not started. v1 facts are independent text.
+- **Orders, limits, charts, margin, fees.** None. A chart belongs after the rate model.
+- **Live install on the owner's phone.** Waits for OK.
+
+## 7. Checks (OPEN until run)
+- `app_check` on the package (manifest keys, screens, icon).
+- `fx_phone_op --once` on a fresh scratch instance: the ledger holds one `OPEN` row; the pair page shows the fact index from the formula; a SELL with no balance is refused and writes no row; a SELL with balance writes one `TRADE` row, and balances equal the replay.
+- A negative control: a sabotaged rounding or a sabotaged fact index must make the case fail.
+- Photograph the screen after a real relay tap before anyone calls it done (the human IO evidence rule).
+
+The op is drafted by a free worker (opencode, `seaglass-alpha-free`), judged by the hand values in its task file, and read line by line by the author before it goes in. Status of that draft: see the commit message when it lands.
+
+## 8. Decisions for the owner (OPEN)
+1. **Fact content:** may the two placeholder facts per area stay as drafts until the owner reviews them, or should v1 ship with no facts?
+2. **Start balance:** 10,000 USD is the proposal. Is it right, or should the start be a different currency or amount?
+3. **Lot size:** 1,000 base units per button is the proposal. Should the ticket let the user choose the size?
+4. **Install timing:** install into the owner's phone now (for the photograph), or only in a scratch phone first?
+5. **Name:** the app is `+fx` in the owner's words. Confirm the name for the menu and the window title.
+
+## 9. Related
+- Phone shape: `PLUS-PHONE-PLATFORM-DEV-GUIDE-2026-11-15.md` section 2 (how an agent builds an app).
+- Nearest model: `projects/psr/` (screen and `ui.txt` keys). The DSR sim it reads is not used by +fx.
+- Ledger rule: `NO-GHOST-DATA-THE-LEDGER-IS-THE-AUTHORITY-2026-11-07.md`.
+- Mechanics rule: `02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md`.

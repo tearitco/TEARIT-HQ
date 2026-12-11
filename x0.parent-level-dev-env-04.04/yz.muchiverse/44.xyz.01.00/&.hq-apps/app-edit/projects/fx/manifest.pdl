@@ -1,0 +1,10 @@
+# manifest.pdl - +fx, a +phone app for currency-pair trading (paper money). Design: BOOK 16.game/PLUS-PHONE-FX-APP-DESIGN-2026-12-11.md
+# v1: pairs with a placeholder start rate, a paper ticket (buy and sell 1,000 base units), a per-currency paper account, random facts.
+# Not built yet: live or simulated rates, the economy, interconnected facts (the later dilligence game).
+APP | id | fx
+TITLE | +fx
+ICON | icon
+ORDER | 5
+ORIENT | portrait
+PLATFORM | 1
+SCREEN | home | screens/fx.xhtpm

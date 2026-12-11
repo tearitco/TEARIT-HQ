@@ -1,0 +1,31 @@
+# data/fx.pdl - the currencies, the pairs and the facts. DATA only (the op reads it; nothing writes it).
+# CCY | code | name of the currency area
+# PAIR | id | base | quote | placeholder start rate (mid) | spread (bid to ask). NOT a market quote: a fixed start value for v1.
+# FACT | code | a fact about that currency area. PLACEHOLDER facts, to be checked by the owner before they are shown as true.
+CCY | EUR | Euro area
+CCY | USD | United States
+CCY | JPY | Japan
+CCY | GBP | United Kingdom
+CCY | CHF | Switzerland
+CCY | AUD | Australia
+CCY | CAD | Canada
+PAIR | EURUSD | EUR | USD | 1.10000 | 0.00020
+PAIR | USDJPY | USD | JPY | 150.000 | 0.020
+PAIR | GBPUSD | GBP | USD | 1.27000 | 0.00020
+PAIR | USDCHF | USD | CHF | 0.90000 | 0.00020
+PAIR | AUDUSD | AUD | USD | 0.66000 | 0.00020
+PAIR | USDCAD | USD | CAD | 1.36000 | 0.00020
+FACT | EUR | The euro is the currency shared by the euro area's member countries.
+FACT | EUR | Euro coins have a common side and a side each country designs.
+FACT | USD | The United States has 50 states.
+FACT | USD | The US dollar's code is USD.
+FACT | JPY | Japan's currency is the yen, code JPY.
+FACT | JPY | Japan is made up of more than 6,000 islands.
+FACT | GBP | The pound sterling's code is GBP.
+FACT | GBP | The United Kingdom is made of four countries: England, Scotland, Wales and Northern Ireland.
+FACT | CHF | Switzerland's currency is the Swiss franc, code CHF.
+FACT | CHF | Switzerland is not a member of the European Union.
+FACT | AUD | The Australian dollar's code is AUD.
+FACT | AUD | Australia is both a country and a continent.
+FACT | CAD | The Canadian dollar's code is CAD.
+FACT | CAD | Canada has the longest coastline of any country in the world.
