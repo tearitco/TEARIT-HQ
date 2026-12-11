@@ -46,7 +46,18 @@ static JSValue nb_node_tagName_get(JSContext *ctx, JSValueConst this_val, int ar
     if (strcmp(n->tag, "#document") == 0 || strcmp(n->tag, "#document-fragment") == 0 ||
         strcmp(n->tag, "#comment") == 0 || strcmp(n->tag, "#text") == 0) return JS_UNDEFINED;
     const char *qname = n->qname ? n->qname : (n->local_name ? n->local_name : n->tag);
-    const char *ns = n->ns ? n->ns : "http://www.w3.org/1999/xhtml";
+    const char *ns = n->ns;
+    if (!ns) {
+        /* foreign-content derivation (see push_node identity block):
+         * parsed nodes carry no ns on the wire */
+        ns = "http://www.w3.org/1999/xhtml";
+        for (const NbNode *a = n; a; a = a->parent) {
+            if (!a->tag) continue;
+            if (!strcmp(a->tag, "svg")) { ns = "http://www.w3.org/2000/svg"; break; }
+            if (!strcmp(a->tag, "math")) { ns = "http://www.w3.org/1998/Math/MathML"; break; }
+            if (a != n && !strcmp(a->tag, "foreignobject")) break;
+        }
+    }
     int is_html_ns = (strcmp(ns, "http://www.w3.org/1999/xhtml") == 0);
     if (is_html_ns && nb_is_html_document(ctx, this_val)) {
         char up[256]; size_t i = 0;
@@ -210,6 +221,17 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
              * else derive HTML-namespace defaults from canonical lowercase tag. */
             int has_meta = (n->qname || n->local_name);
             const char *ns = has_meta ? n->ns : "http://www.w3.org/1999/xhtml";
+            if (!has_meta) {
+                /* Foreign content (the fetch.dom wire carries no ns):
+                 * an <svg>/<math> ancestor puts the subtree in that
+                 * namespace; <foreignObject> breaks out to XHTML below it. */
+                for (const NbNode *a = n; a; a = a->parent) {
+                    if (!a->tag) continue;
+                    if (!strcmp(a->tag, "svg")) { ns = "http://www.w3.org/2000/svg"; break; }
+                    if (!strcmp(a->tag, "math")) { ns = "http://www.w3.org/1998/Math/MathML"; break; }
+                    if (a != n && !strcmp(a->tag, "foreignobject")) break;
+                }
+            }
             const char *local = n->local_name ? n->local_name : (tag ? tag : "");
             const char *qname = n->qname ? n->qname : local;
             char up[256];

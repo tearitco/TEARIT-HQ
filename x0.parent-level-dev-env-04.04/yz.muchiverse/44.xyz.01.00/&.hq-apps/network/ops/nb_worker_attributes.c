@@ -92,6 +92,18 @@ static JSValue nb_el_attributes(JSContext *ctx, JSValueConst this_val, int argc,
                     if (strcasecmp(e_local2, lname)==0) { static char nsbuf2[256]; size_t nc2=ns_l<255?ns_l:255; memcpy(nsbuf2,e_ns,nc2); nsbuf2[nc2]=0; nsu=nsbuf2; break; }
                 }
                 if (nsu && nsu[0]) JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NewString(ctx, nsu));
+                else if (col) {
+                    /* Parser-inserted prefixed attrs carry no ns_attrs
+                     * record (same fallback as getAttributeNodeNS):
+                     * well-known prefixes resolve to their namespaces. */
+                    const char *uri = NULL;
+                    size_t pl = (size_t)(col - kbuf);
+                    if (pl == 3 && !strncmp(kbuf, "xml", 3)) uri = "http://www.w3.org/XML/1998/namespace";
+                    else if (pl == 5 && !strncmp(kbuf, "xlink", 5)) uri = "http://www.w3.org/1999/xlink";
+                    else if (pl == 5 && !strncmp(kbuf, "xmlns", 5)) uri = "http://www.w3.org/2000/xmlns/";
+                    if (uri) JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NewString(ctx, uri));
+                    else JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NULL);
+                }
                 else JS_SetPropertyStr(ctx, o, "namespaceURI", JS_NULL);
             }
             /* Live Attr (2026-12-10): value/nodeValue/textContent are

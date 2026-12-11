@@ -37,7 +37,11 @@
 # firstElementChild-namespace 1, Node-baseURI 9 (verdict PASS 289/289
 # after X28). X29 batch: MutationObserver-sanity 16, takeRecords 3,
 # textContent 4, Node-childNodes-cache 1 (verdict PASS 301/301 after
-# X29). Two pre-existing heap
+# X29). X30 batch: cloneNode-parser-created-names 2, getElementsByClassName
+# whitespace 26, -32 4, Document-getElementsByClassName 1,
+# MutationObserver-overlapping-registrations 3, cloneNode-svg 4,
+# Node-isConnected-shadow-dom 2 (verdict PASS 322/322 after X30). Two
+# pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
 # consumed-not-dup'd for Blob+File aliasing and later overwritten
@@ -655,5 +659,47 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | node-childnodes-cache-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-cloneNode-parser-created-names.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-cloneNode-parser-created-names.html | 90000 | node-clonenode-parser-created-names-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-clonenode-parser-created-names-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-clonenode-parser-created-names-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/getElementsByClassName-whitespace-class-names.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/getElementsByClassName-whitespace-class-names.html | 90000 | getelementsbyclassname-whitespace-class-names-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | getelementsbyclassname-whitespace-class-names-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=26 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | getelementsbyclassname-whitespace-class-names-26-of-26-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/getElementsByClassName-32.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/getElementsByClassName-32.html | 90000 | getelementsbyclassname-32-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | getelementsbyclassname-32-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=4 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | getelementsbyclassname-32-4-of-4-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Document-getElementsByClassName.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Document-getElementsByClassName.html | 90000 | document-getelementsbyclassname-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | document-getelementsbyclassname-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | document-getelementsbyclassname-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/MutationObserver-overlapping-registrations.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/MutationObserver-overlapping-registrations.html | 90000 | mutationobserver-overlapping-registrations-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | mutationobserver-overlapping-registrations-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | mutationobserver-overlapping-registrations-3-of-3-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-cloneNode-svg.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-cloneNode-svg.html | 90000 | node-clonenode-svg-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-clonenode-svg-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=4 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-clonenode-svg-4-of-4-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-isConnected-shadow-dom.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-isConnected-shadow-dom.html | 90000 | node-isconnected-shadow-dom-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-isconnected-shadow-dom-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-isconnected-shadow-dom-2-of-2-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

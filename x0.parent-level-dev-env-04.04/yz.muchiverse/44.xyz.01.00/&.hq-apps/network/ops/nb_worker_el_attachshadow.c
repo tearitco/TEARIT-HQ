@@ -9,6 +9,7 @@ static JSValue nb_el_attachShadow(JSContext *ctx, JSValueConst this_val, int arg
     NbNode *frag = calloc(1, sizeof(*frag));
     if (!frag) return JS_NULL;
     frag->tag = strdup("#shadow-root");
+    frag->host = n;
     orphan_add(frag);
     JSValue w = make_fragment_wrapper(ctx, frag, "#shadow-root");
     if (!JS_IsObject(w)) return JS_NULL;

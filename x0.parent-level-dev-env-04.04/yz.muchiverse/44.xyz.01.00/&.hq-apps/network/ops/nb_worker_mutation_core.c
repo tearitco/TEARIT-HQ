@@ -168,6 +168,10 @@ static void nb_mutation_notify_attribute(JSContext *ctx, NbNode *target, const c
     for (int oi = 0; oi < g_mut_obs_count; oi++) {
         NbMutObserver *o = &g_mut_obs[oi];
         if (JS_IsUndefined(o->self) || !JS_IsFunction(ctx, o->callback)) continue;
+        /* Overlapping registrations coalesce into ONE record; it carries
+         * oldValue if ANY matching registration requested it (WPT
+         * MutationObserver-overlapping-registrations). */
+        int matched = 0, matched_old = 0;
         for (int ti = 0; ti < o->target_count; ti++) {
             NbMutTarget *t = &o->targets[ti];
             int direct = (t->target == target);
@@ -177,10 +181,12 @@ static void nb_mutation_notify_attribute(JSContext *ctx, NbNode *target, const c
             for (int ai = 0; !allowed && ai < t->attr_count; ai++)
                 allowed = !strcasecmp(t->attrs[ai], name);
             if (allowed) {
-                nb_mut_append_record(ctx, o, nb_mut_record(ctx, "attributes", target, NULL, NULL, NULL, NULL, name, t->attr_old ? old_value : NULL));
-                break;
+                matched = 1;
+                if (t->attr_old) matched_old = 1;
             }
         }
+        if (matched)
+            nb_mut_append_record(ctx, o, nb_mut_record(ctx, "attributes", target, NULL, NULL, NULL, NULL, name, matched_old ? old_value : NULL));
     }
     nb_obs_recheck(ctx);
 }
@@ -189,15 +195,18 @@ static void nb_mutation_notify_characterData(JSContext *ctx, NbNode *target, con
     for (int oi = 0; oi < g_mut_obs_count; oi++) {
         NbMutObserver *o = &g_mut_obs[oi];
         if (JS_IsUndefined(o->self) || !JS_IsFunction(ctx, o->callback)) continue;
+        int matched = 0, matched_old = 0;
         for (int ti = 0; ti < o->target_count; ti++) {
             NbMutTarget *t = &o->targets[ti];
             int direct = (t->target == target);
             int nested = (t->subtree && t->character_data && nb_mut_node_is_ancestor(t->target, target));
             if (t->character_data && (direct || nested)) {
-                nb_mut_append_record(ctx, o, nb_mut_record(ctx, "characterData", target, NULL, NULL, NULL, NULL, NULL, t->cd_old ? old_value : NULL));
-                break;
+                matched = 1;
+                if (t->cd_old) matched_old = 1;
             }
         }
+        if (matched)
+            nb_mut_append_record(ctx, o, nb_mut_record(ctx, "characterData", target, NULL, NULL, NULL, NULL, NULL, matched_old ? old_value : NULL));
     }
     nb_obs_recheck(ctx);
 }

@@ -660,3 +660,13 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: MutationObserver-sanity (16), MutationObserver-takeRecords (3) + mutationobservers.js, MutationObserver-textContent (4), Node-childNodes-cache (1). Pal verdict **PASS 301/301**.
 - Probed and excluded: MutationObserver-attributes/childList/characterData/disconnect (async suites never reach a rendered summary in this harness shape), NodeList-static-length-getter-tampered-1 (own-length sync model vs prototype-getter tampering).
 - Regressions: mutation_observer local suite PASS (updated to request attributeOldValue for its oldValue checks, per spec), text_content, domparser, geometry PASS.
+
+### X30. Foreign-content namespace derivation; shadow host link; MO coalescing; WPT batch 9 (2026-12-11)
+
+- Overlapping MutationObserver registrations now coalesce into one record (was first-match-wins), carrying oldValue if ANY matching registration requested it (attributes and characterData).
+- Foreign content: parsed <svg>/<math> subtrees derive their namespace in push_node identity + tagName getter (the fetch.dom wire carries no ns; <foreignObject> breaks out to XHTML). Previously svg elements reported the XHTML namespace and uppercased tagName.
+- Shadow roots gained a worker-local `host` link on NbNode (never serialized); `isConnected` follows shadow-root -> host hops to the shadow-including root (closed trees included).
+- attributes[] records for parser-inserted prefixed attributes (xmlns:xlink, xlink:href) now resolve well-known prefix namespaces when no ns_attrs record exists.
+- Vendored + wired: Node-cloneNode-parser-created-names (2), getElementsByClassName-whitespace-class-names (26), getElementsByClassName-32 (4), Document-getElementsByClassName (1), MutationObserver-overlapping-registrations (3), Node-cloneNode-svg (4), Node-isConnected-shadow-dom (2). Pal verdict **PASS 322/322**.
+- Probed and excluded: name-validation (779KB harness output, over the 256KB RENDER cap; also createElement name-validation semantics), Element-tagName-adopt (fake-document createDocument family).
+- Regressions: mutation_observer, attr_api, attrs_serialize, geometry, domparser, clone_deep PASS. NOTE: nb_dom.h gained the host field - manager and worker must be rebuilt together (both compile nb_dom.c; pal copies fresh pairs).
