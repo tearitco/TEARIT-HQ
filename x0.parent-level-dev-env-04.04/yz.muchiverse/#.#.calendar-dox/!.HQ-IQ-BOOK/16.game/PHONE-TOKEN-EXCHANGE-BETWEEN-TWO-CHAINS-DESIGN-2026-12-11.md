@@ -1,0 +1,72 @@
+# Token exchange between two chains, from an exchange app on the phone (design, 2026-12-11)
+
+Status: **DESIGN ONLY.** Nothing is built. The phone chain does not exist yet. Owner's words: "id actually like to be able to exchange tokens on an exchange app between the 2 chains."
+
+**Hard rule (owner, 2026-12-11): NO CASH EXCHANGE, EVER.** Everything here is game tokens moving between game chains. No fiat, no cash out, no real-money price. Any feature that touches cash is out of scope.
+
+## 1. What exists (checked 2026-12-11)
+
+| Chain | Where | Mine | Trade | Chat | Notes |
+|---|---|---|---|---|---|
+| **Tear-it web chain** | `&.hq-apps/tearit-web/docs/chain.js`, canonical file `docs/chain/latest.txt` | steward bot, a labelled issue mines the accepted rows into one block; reward 50 at genesis (`initial: 50`) | `TX\|from\|to\|amount\|ts\|id`, balance checked | `MSG\|from\|channel\|text\|ts` | Faucet: `FAUCET`, at most 1000 per claim, 3600 s apart per wallet. Blocks: `BLOCK\|index\|prev\|nonce\|hash\|ts\|miner\|tx_list`, SHA-256, 2 leading zeros for the web chain. Signatures are a policy row (`SIGNING\|1\|salt`). |
+| **House pal-chain (C)** | `44.xyz.01.00/041.pal-chain⛓️/ops/chain_miner.c`, `sig_op` | the same block format, mined by the C miner | `TX` with `n=<nonce>\|s=<sig>` | not in the web chain | The format the web chain copies. Tear-it's `BLOCK` line says so. |
+| **Phone chain** | not built. The phone repo `tsotsgames/phone` has only `docs/chain/README.md` (placeholder) | would be the same steward pattern | would reuse `TX` | would reuse `MSG` | See `PHONE-WEB-GITHUB-PAGES-AND-CHAIN-DESIGN-2026-12-11.md`. |
+
+So: the **tear-it chain has mine, trade and chat**. The **phone does not have them yet**. The phone design says it will reuse the tear-it chain code. The pieces are there to reuse; nothing has been copied into the phone.
+
+## 2. What the owner wants
+
+An **exchange app** on the phone that swaps tokens of one chain for tokens of the other, e.g. tear-it coins for phone-chain coins. Still no cash.
+
+## 3. Options
+
+- **A. Atomic swap (hash-locked, time-locked), on both chains.** Each side locks its tokens against a hash. Revealing the secret on one chain lets the other side claim. If nobody reveals in time, both refund. No one holds the other's tokens. Needs three new row verbs on each chain: `HTLC_LOCK`, `HTLC_CLAIM` (with the preimage), `HTLC_REFUND` (after timeout). **Trust: none in a middleman.** Cost: two chains must agree on time, which is hard here (tear-it blocks come when the bot runs, not on a clock).
+- **B. Notary/bot bridge.** The steward bot watches both chains and moves tokens. Simple, fast. **Trust: the bot and its key.** Single point of failure. Not recommended.
+- **C. Stage 1: one-chain exchange first.** An order book on one chain (the phone chain) that swaps two token kinds that both live on it. No cross-chain trust at all. Build this first. It proves the app, the rate table and the UI.
+
+**Recommendation: C now, then A.** Do not start with B. C is the cheap, safe first step. A is the real cross-chain design and needs the timing question answered first (section 6).
+
+## 4. The rows (for option A, sketched; not final)
+
+- `HTLC_LOCK|from|hash|amount|timeout_ts|id` on the chain the sender pays from.
+- `HTLC_CLAIM|id|preimage` on the other chain, by whoever knows the secret. Reveals it.
+- `HTLC_REFUND|id` after `timeout_ts`, by the original sender only.
+
+Each verb is a rule. Under the house rules (`02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md`, section 17; `game-mechanics-are-events`) every rule is an op called by an event page, with its numbers in rule rows, and a harness case beside it. No rule is hard-coded in `chain.js`.
+
+## 5. Gates before any build
+
+1. **AGENTS.md:** a chain TX or message change needs `PAL-CHAIN-STANDARD` changed first. Read that standard and write the change before step 1 below.
+2. **One chain.js.** The phone must not keep a copy that drifts from tear-it's. Publish `chain.js` from one place and pin it by hash in both repos (the same pin pattern as `bible-verses`).
+3. **Signed rows.** Exchange rows must be signed (the `SIGNING` policy, `SIGNED` wrapper). An unsigned swap can be forged.
+4. **No cash path.** The rate table and the swap code must have no fiat field and no export to money.
+
+## 6. Owner decisions needed
+
+- **X1. Which two tokens first?** Tear-it coins and phone coins, or a phone-chain token that is only earned in +fx?
+- **X2. Who sets the rate?** A fixed table in a rule row (recommended for stage C), or a market of orders? A market is more fun and more work.
+- **X3. Who mines the phone chain?** The steward bot in `tsotsgames/phone` (same pattern as tear-it), or nobody yet?
+- **X4. Timeouts (option A).** Tear-it blocks are mined when the bot runs. A timeout in blocks would be unreliable. Use wall-clock seconds in signed rows, checked against the timestamp of the block that holds the row?
+- **X5. Chat.** Is `MSG` (chat) on the tear-it chain, the phone chain, or both? Chat is cheap to share; it is the least risky thing to put on the shared chain first.
+- **X6. Does +fx spend the exchanged tokens?** The earlier decision says +fx spends the faucet and reward coins. Confirm that the exchange feeds +fx too.
+
+## 7. Design-choice test
+
+- **One authority per fact?** Balances live in the chain rows only. The exchange app reads them and never stores a balance.
+- **Modular?** One shared `chain.js`, one exchange op, one rate-table row per pair.
+- **Scalable?** A third chain is one more lock/claim/refund set and one more pin, not a rewrite.
+- **Long term?** Atomic swaps (A) need no trusted middleman, which fits a shared, public game better than a bot bridge (B).
+- **Cost and risk.** A is the hardest. Its risk is timing (X4), so C ships first. B was rejected: a single key that can move both chains' tokens is the risk we are designing away.
+
+## 8. Not built
+
+Everything in this doc. No exchange app, no phone chain, no `HTLC_*` verb, no rate table, no mining on the phone.
+
+## External references
+
+- Phone web design (the phone chain, the apps): `16.game/PHONE-WEB-GITHUB-PAGES-AND-CHAIN-DESIGN-2026-12-11.md`
+- Tear-it web chain design (signatures, keys, steward): `16.game/TEAR-IT-WEB-WALLETS-KEYS-AND-ONE-SHARED-CHAIN-DESIGN-2026-11-30.md`
+- Code: `44.xyz.01.00/&.hq-apps/tearit-web/docs/chain.js`, `44.xyz.01.00/&.hq-apps/tearit-web/steward.js`
+- House pal-chain: `44.xyz.01.00/041.pal-chain⛓️/ops/chain_miner.c`
+- Phone repo: `github.com/tsotsgames/phone` (scaffold, `docs/chain/README.md` only)
+- Rules that apply: `02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md` section 17; `AGENTS.md` (texting row, the `PAL-CHAIN-STANDARD` gate)
