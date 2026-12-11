@@ -692,3 +692,10 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: remove-unscopable (6), remove-next-sibling-during-replace-with (1), ParentNode-querySelector-All-comma-selector (2), ParentNode-querySelector-case-insensitive (2), Element-matches-namespaced-elements (6). Pal verdict **PASS 385/385**.
 - Probed and excluded: processing-instruction-attributes (485KB harness output over the 256KB RENDER cap; 679/755 fail on PI handling in the main parser).
 - Regressions: geometry, domparser, document_collections, mutation_observer PASS.
+
+### X34. Invalid-selector SyntaxError validation; WPT ParentNode batch 3 (2026-12-11)
+
+- Public query entry points (element/document/fragment querySelector(All), matches, closest) now throw SyntaxError DOMExceptions for identifiers starting with a digit or "-"+digit after # or . (e.g. `#-123`, `.-123`), scanned outside quotes/brackets with escapes honoured. `#-abc`/`.-xyz` remain valid.
+- Vendored + wired: ParentNode-querySelector-hyphen-prefix (4), -All-multiple-not (1), -last-child-combinator (1), -nested-nth-child (1), -orphan-scope (2), ParentNode-querySelectorAll-scope-colon-id-class (2). Pal verdict **PASS 403/403**.
+- Probed and excluded: ParentNode-querySelectorAll-namespace (DOMParser XML document queries return nothing - fake-doc family), ParentNode-querySelectorAll-not-descendant (needs HTML implied-end-tag rules: <p> auto-close before <table> and stray </p> creating an element - sized parser change).
+- Regressions: geometry, domparser, document_collections PASS.

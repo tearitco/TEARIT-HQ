@@ -51,7 +51,11 @@
 # (verdict PASS 370/370 after X32). X33 batch: remove-unscopable 6,
 # remove-next-sibling-during-replace-with 1, ParentNode-querySelector
 # All-comma-selector 2/case-insensitive 2, Element-matches-namespaced
-# 6 (verdict PASS 385/385 after X33). Two
+# 6 (verdict PASS 385/385 after X33). X34 batch:
+# ParentNode-querySelector hyphen-prefix 4, All-multiple-not 1,
+# last-child-combinator 1, nested-nth-child 1, orphan-scope 2,
+# querySelectorAll-scope-colon-id-class 2 (verdict PASS 403/403 after
+# X34). Two
 # pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
@@ -838,5 +842,41 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | element-matches-namespaced-elements-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-hyphen-prefix.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-hyphen-prefix.html | 90000 | parentnode-queryselector-hyphen-prefix-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-hyphen-prefix-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=4 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-hyphen-prefix-4-of-4-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-All-multiple-not.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-All-multiple-not.html | 90000 | parentnode-queryselector-all-multiple-not-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-all-multiple-not-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-all-multiple-not-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-last-child-combinator.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-last-child-combinator.html | 90000 | parentnode-queryselector-last-child-combinator-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-last-child-combinator-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-last-child-combinator-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-nested-nth-child.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-nested-nth-child.html | 90000 | parentnode-queryselector-nested-nth-child-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-nested-nth-child-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-nested-nth-child-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-orphan-scope.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-orphan-scope.html | 90000 | parentnode-queryselector-orphan-scope-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-orphan-scope-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-orphan-scope-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelectorAll-scope-colon-id-class.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelectorAll-scope-colon-id-class.html | 90000 | parentnode-queryselectorall-scope-colon-id-class-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselectorall-scope-colon-id-class-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselectorall-scope-colon-id-class-2-of-2-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

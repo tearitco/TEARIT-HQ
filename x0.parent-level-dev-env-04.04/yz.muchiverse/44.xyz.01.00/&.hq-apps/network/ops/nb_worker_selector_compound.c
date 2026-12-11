@@ -136,6 +136,42 @@ static int nb_sel_attr_exact(const NbNode *n, const char *name, char *out, size_
     }
     return 0;
 }
+/* Invalid-selector check for the public query entry points: an identifier
+ * starting with a digit, or "-" followed by a digit, after # or . is a
+ * SyntaxError per CSS syntax (WPT ParentNode-querySelector-hyphen-prefix).
+ * Scans outside quotes and attribute brackets; backslash escapes skipped. */
+static int nb_sel_invalid(const char *sel) {
+    int depth = 0; char qch = 0;
+    for (const char *p = sel; *p; p++) {
+        if (*p == '\\') { if (p[1]) p++; continue; }
+        if (qch) { if (*p == qch) qch = 0; continue; }
+        if (*p == '"' || *p == '\'') { qch = *p; continue; }
+        if (*p == '[') { depth++; continue; }
+        if (*p == ']' && depth > 0) { depth--; continue; }
+        if (depth == 0 && (*p == '#' || *p == '.')) {
+            unsigned char c1 = (unsigned char)p[1];
+            if (isdigit(c1)) return 1;
+            if (c1 == '-' && isdigit((unsigned char)p[2])) return 1;
+        }
+    }
+    return 0;
+}
+static JSValue nb_sel_throw_syntax(JSContext *ctx, const char *sel) {
+    JSValue e = JS_NewError(ctx);
+    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "SyntaxError"));
+    char msg[320];
+    snprintf(msg, sizeof(msg), "'%s' is not a valid selector", sel ? sel : "");
+    JS_SetPropertyStr(ctx, e, "message", JS_NewString(ctx, msg));
+    JS_SetPropertyStr(ctx, e, "code", JS_NewInt32(ctx, 12));
+    JSValue glob = JS_GetGlobalObject(ctx);
+    JSValue domex = JS_GetPropertyStr(ctx, glob, "DOMException");
+    JSValue dp = JS_GetPropertyStr(ctx, domex, "prototype");
+    if (JS_IsObject(dp)) JS_SetPrototype(ctx, e, dp);
+    JS_FreeValue(ctx, dp);
+    JS_FreeValue(ctx, domex);
+    JS_FreeValue(ctx, glob);
+    return JS_Throw(ctx, e);
+}
 static int nb_node_is_form_control(const NbNode *n) {
     if (!n || !n->tag) return 0;
     return !strcmp(n->tag,"input") || !strcmp(n->tag,"select") || !strcmp(n->tag,"textarea") || !strcmp(n->tag,"button");
