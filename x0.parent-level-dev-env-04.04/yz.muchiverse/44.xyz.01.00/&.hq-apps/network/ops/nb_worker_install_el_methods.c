@@ -18,6 +18,7 @@
     JS_SetPropertyStr(ctx, Ep, "getElementsByTagNameNS", JS_NewCFunction(ctx, nb_el_getElementsByTagNameNS, "getElementsByTagNameNS", 2));
     JS_SetPropertyStr(ctx, Ep, "getElementsByClassName", JS_NewCFunction(ctx, nb_el_getElementsByClassName, "getElementsByClassName", 1));
     JS_SetPropertyStr(ctx, Ep, "getAttributeNS",    JS_NewCFunction(ctx, nb_el_getAttributeNS, "getAttributeNS", 2));
+    JS_SetPropertyStr(ctx, Ep, "getAttributeNode", JS_NewCFunction(ctx, nb_el_getAttributeNode, "getAttributeNode", 1));
     JS_SetPropertyStr(ctx, Ep, "getAttributeNodeNS", JS_NewCFunction(ctx, nb_el_getAttributeNodeNS, "getAttributeNodeNS", 2));
     JS_SetPropertyStr(ctx, Ep, "setAttributeNS",    JS_NewCFunction(ctx, nb_el_setAttributeNS, "setAttributeNS", 3));
     JS_SetPropertyStr(ctx, Ep, "removeAttributeNS", JS_NewCFunction(ctx, nb_el_removeAttributeNS, "removeAttributeNS", 2));

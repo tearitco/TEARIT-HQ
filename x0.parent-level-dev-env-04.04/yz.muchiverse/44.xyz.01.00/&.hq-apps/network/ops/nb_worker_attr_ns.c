@@ -156,6 +156,15 @@ static JSValue nb_make_attr_node(JSContext *ctx, const char *ns, const char *qna
     JS_SetPropertyStr(ctx, a, "textContent", JS_NewString(ctx, value ? value : ""));
     JS_SetPropertyStr(ctx, a, "specified", JS_NewBool(ctx, 1));
     JS_SetPropertyStr(ctx, a, "ownerElement", JS_IsObject(owner) ? JS_DupValue(ctx, owner) : JS_NULL);
+    {   /* chain to Node.prototype so inherited getters (baseURI) resolve */
+        JSValue glob = JS_GetGlobalObject(ctx);
+        JSValue nctor = JS_GetPropertyStr(ctx, glob, "Node");
+        JSValue np = JS_IsObject(nctor) ? JS_GetPropertyStr(ctx, nctor, "prototype") : JS_UNDEFINED;
+        if (JS_IsObject(np)) JS_SetPrototype(ctx, a, np);
+        JS_FreeValue(ctx, np);
+        JS_FreeValue(ctx, nctor);
+        JS_FreeValue(ctx, glob);
+    }
     return a;
 }
 /* Well-known prefix -> namespace URI (parser-inserted prefixed attrs in
@@ -165,6 +174,88 @@ static const char *nb_ns_for_prefix(const char *pfx, size_t pl) {
     if (pl == 5 && !strncmp(pfx, "xlink", 5)) return "http://www.w3.org/1999/xlink";
     if (pl == 5 && !strncmp(pfx, "xmlns", 5)) return "http://www.w3.org/2000/xmlns/";
     return NULL;
+}
+/* getAttributeNode(qualifiedName): was never installed on elements (only
+ * the NS variant), so typeof el.getAttributeNode was "undefined" (WPT
+ * Node-baseURI creators). First attr whose qualified name matches: flat
+ * attrs first, then ns_attrs records by full qname. */
+static JSValue nb_el_getAttributeNode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    NbNode *n = get_this(ctx, this_val);
+    if (!n || argc < 1 || !JS_IsString(argv[0])) return JS_NULL;
+    char *owned = JS_ToCString(ctx, argv[0]);
+    const char *name = owned;
+    JSValue r = JS_NULL;
+    const char *p = n->attrs ? n->attrs : "";
+    while (*p && JS_IsNull(r)) {
+        while (*p && isspace((unsigned char)*p)) p++;
+        if (!*p) break;
+        const char *ks = p;
+        while (*p && !isspace((unsigned char)*p) && *p != '=' && *p != '>') p++;
+        size_t kl = (size_t)(p - ks);
+        char kbuf[128]; size_t kc = kl < 127 ? kl : 127; memcpy(kbuf, ks, kc); kbuf[kc] = 0;
+        int match = !strcmp(kbuf, name);
+        static char dec[1200];
+        const char *v = "";
+        if (*p == '=') {
+            p++; while (*p && isspace((unsigned char)*p)) p++;
+            char qc = 0; if (*p == '"' || *p == '\'') { qc = *p; p++; }
+            const char *vs = p;
+            if (qc) { while (*p && *p != qc) p++; } else { while (*p && !isspace((unsigned char)*p)) p++; }
+            size_t vl = (size_t)(p - vs);
+            if (match) {
+                char vbuf[1200]; size_t vc = vl < 1199 ? vl : 1199; memcpy(vbuf, vs, vc); vbuf[vc] = 0;
+                nb_decode_entities(vbuf, strlen(vbuf), dec, 0);
+                v = dec;
+            }
+            if (qc && *p) p++;
+        }
+        if (match) {
+            r = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, r, "nodeType", JS_NewInt32(ctx, 2));
+            JS_SetPropertyStr(ctx, r, "nodeName", JS_NewString(ctx, kbuf));
+            JS_SetPropertyStr(ctx, r, "name", JS_NewString(ctx, kbuf));
+            const char *colon = strchr(kbuf, ':');
+            if (colon) {
+                char pbuf[128]; size_t pl = (size_t)(colon - kbuf); if (pl > 127) pl = 127; memcpy(pbuf, kbuf, pl); pbuf[pl] = 0;
+                JS_SetPropertyStr(ctx, r, "prefix", JS_NewString(ctx, pbuf));
+                JS_SetPropertyStr(ctx, r, "localName", JS_NewString(ctx, colon + 1));
+            } else {
+                JS_SetPropertyStr(ctx, r, "prefix", JS_NULL);
+                JS_SetPropertyStr(ctx, r, "localName", JS_NewString(ctx, kbuf));
+            }
+            JS_SetPropertyStr(ctx, r, "namespaceURI", JS_NULL);
+            JS_SetPropertyStr(ctx, r, "value", JS_NewString(ctx, v));
+            JS_SetPropertyStr(ctx, r, "nodeValue", JS_NewString(ctx, v));
+            JS_SetPropertyStr(ctx, r, "textContent", JS_NewString(ctx, v));
+            JS_SetPropertyStr(ctx, r, "specified", JS_NewBool(ctx, 1));
+            JS_SetPropertyStr(ctx, r, "ownerElement", JS_DupValue(ctx, this_val));
+            {   /* chain to Node.prototype (baseURI et al.), as nb_make_attr_node */
+                JSValue glob = JS_GetGlobalObject(ctx);
+                JSValue nctor = JS_GetPropertyStr(ctx, glob, "Node");
+                JSValue np = JS_IsObject(nctor) ? JS_GetPropertyStr(ctx, nctor, "prototype") : JS_UNDEFINED;
+                if (JS_IsObject(np)) JS_SetPrototype(ctx, r, np);
+                JS_FreeValue(ctx, np);
+                JS_FreeValue(ctx, nctor);
+                JS_FreeValue(ctx, glob);
+            }
+        }
+    }
+    if (JS_IsNull(r)) {
+        const char *q = n->ns_attrs ? n->ns_attrs : "";
+        while (*q) {
+            const char *e_ns = q; while (*q && *q != '\x1f') q++; size_t ns_l = (size_t)(q - e_ns); if (*q == '\x1f') q++;
+            const char *e_qn = q; while (*q && *q != '\x1f') q++; size_t qn_l = (size_t)(q - e_qn); if (*q == '\x1f') q++;
+            const char *e_v = q; while (*q && *q != '\x1e') q++; size_t v_l = (size_t)(q - e_v); if (*q == '\x1e') q++;
+            if (qn_l == strlen(name) && strncmp(e_qn, name, qn_l) == 0) {
+                char nsbuf[512]; size_t nc = ns_l < 511 ? ns_l : 511; memcpy(nsbuf, e_ns, nc); nsbuf[nc] = 0;
+                char vbuf[4096]; size_t vc = v_l < 4095 ? v_l : 4095; memcpy(vbuf, e_v, vc); vbuf[vc] = 0;
+                r = nb_make_attr_node(ctx, nsbuf, name, vbuf, this_val);
+                break;
+            }
+        }
+    }
+    JS_FreeCString(ctx, owned);
+    return r;
 }
 static JSValue nb_el_getAttributeNodeNS(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *n = get_this(ctx, this_val);

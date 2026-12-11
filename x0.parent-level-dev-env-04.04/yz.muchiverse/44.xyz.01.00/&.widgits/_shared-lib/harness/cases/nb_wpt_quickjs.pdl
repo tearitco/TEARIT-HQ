@@ -32,7 +32,10 @@
 # 9, surrogates 8, Document-implementation 2, childElementCount-dynamic-add
 # 1, closest-null-selectors 2, querySelectorAll-context-element 3,
 # DocumentFragment-getElementById 6, Document-importNode 7 (verdict PASS
-# 268/268 after X27). Two pre-existing heap
+# 268/268 after X27). X28 batch: removeAttributeNS 1, siblingElement-null
+# 1, tagName 6, getElementsByClassName-empty-set 3, NodeList-Iterable 8,
+# firstElementChild-namespace 1, Node-baseURI 9 (verdict PASS 289/289
+# after X28). Two pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
 # consumed-not-dup'd for Blob+File aliasing and later overwritten
@@ -584,5 +587,47 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=7 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | document-importnode-7-of-7-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-removeAttributeNS.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-removeAttributeNS.html | 90000 | element-removeattributens-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-removeattributens-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-removeattributens-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-siblingElement-null.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-siblingElement-null.html | 90000 | element-siblingelement-null-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-siblingelement-null-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-siblingelement-null-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-tagName.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-tagName.html | 90000 | element-tagname-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-tagname-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=6 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-tagname-6-of-6-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/getElementsByClassName-empty-set.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/getElementsByClassName-empty-set.html | 90000 | getelementsbyclassname-empty-set-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | getelementsbyclassname-empty-set-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | getelementsbyclassname-empty-set-3-of-3-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/NodeList-Iterable.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/NodeList-Iterable.html | 90000 | nodelist-iterable-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | nodelist-iterable-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=8 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | nodelist-iterable-8-of-8-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-firstElementChild-namespace.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-firstElementChild-namespace.html | 90000 | element-firstelementchild-namespace-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-firstelementchild-namespace-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-firstelementchild-namespace-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-baseURI.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-baseURI.html | 90000 | node-baseuri-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-baseuri-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=9 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-baseuri-9-of-9-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

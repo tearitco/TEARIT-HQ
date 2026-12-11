@@ -271,6 +271,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
     JS_SetPropertyStr(ctx, el, "removeAttribute", JS_NewCFunction(ctx, nb_el_removeAttribute, "removeAttribute", 1));
     JS_SetPropertyStr(ctx, el, "hasAttribute", JS_NewCFunction(ctx, nb_el_hasAttribute, "hasAttribute", 1));
     JS_SetPropertyStr(ctx, el, "getAttributeNS", JS_NewCFunction(ctx, nb_el_getAttributeNS, "getAttributeNS", 2));
+    JS_SetPropertyStr(ctx, el, "getAttributeNode", JS_NewCFunction(ctx, nb_el_getAttributeNode, "getAttributeNode", 1));
     JS_SetPropertyStr(ctx, el, "getAttributeNodeNS", JS_NewCFunction(ctx, nb_el_getAttributeNodeNS, "getAttributeNodeNS", 2));
     JS_SetPropertyStr(ctx, el, "setAttributeNS", JS_NewCFunction(ctx, nb_el_setAttributeNS, "setAttributeNS", 3));
     JS_SetPropertyStr(ctx, el, "removeAttributeNS", JS_NewCFunction(ctx, nb_el_removeAttributeNS, "removeAttributeNS", 2));

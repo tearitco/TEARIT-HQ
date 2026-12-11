@@ -642,3 +642,11 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: CharacterData-appendChild (9), CharacterData-surrogates (8), Document-implementation (2), Element-childElementCount-dynamic-add (1), Element-closest-null-selectors (2), Element-querySelectorAll-context-element (3), DocumentFragment-getElementById (6), Document-importNode (7). Pal verdict **PASS 268/268**.
 - Probed and excluded: Document-adoptNode (2/7 - same-document adopt works since the charset fix; remaining fails are the fake-doc createDocument family), case.html (235/285 - NS prefix/localName case preservation; 50 fails one root cause, sized as its own change since tag canonicalisation is load-bearing).
 - Regressions: domparser, import_adopt (22/22), geometry, flex, css_props, html_serialize, serializer, display_none_proj, text_content, comment_node PASS.
+
+### X28. Missing getAttributeNode; attr nodes chained to Node.prototype; WPT dom batch 7 (2026-12-11)
+
+- `el.getAttributeNode` was never installed (only the NS variant): `typeof` read "undefined" on live elements, breaking Node-baseURI's creators and any page using it. Implemented (first qualified-name match: flat attrs, then ns_attrs by full qname) and installed on element wrappers + Element.prototype.
+- Attr nodes from `nb_make_attr_node`/the new getter were unchained plain objects, so inherited Node.prototype getters (baseURI) read undefined on them; both makers now chain to Node.prototype.
+- Vendored + wired: Element-removeAttributeNS (1), Element-siblingElement-null (1), Element-tagName (6), getElementsByClassName-empty-set (3), NodeList-Iterable (8), Element-firstElementChild-namespace (1), Node-baseURI (9). Pal verdict **PASS 289/289**.
+- Probed and excluded: Element-removeAttribute, Element-setAttribute, Element-setAttributeNodeNS, getElementById-namespaced-id - one family: the flat+ns attribute model does not interleave records in one ordered list, so "first attribute irrespective of namespace" semantics (and setAttributeNodeNS, also uninstalled) fail. Sized as its own change.
+- Regressions: attr_api, attr_canonical, attrs_serialize, import_adopt, dataset, domparser PASS.
