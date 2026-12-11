@@ -29,3 +29,9 @@ FACT | AUD | The Australian dollar's code is AUD.
 FACT | AUD | Australia is both a country and a continent.
 FACT | CAD | The Canadian dollar's code is CAD.
 FACT | CAD | Canada has the longest coastline of any country in the world.
+# LOT | units | name | default (optional). The ticket sizes a player can choose. Exactly one row says default (10 units, 2026-12-11).
+# The names are ours, not broker standards: micro lot (1,000) and mini lot (10,000) are the broker names.
+LOT | 10 | tenth-micro | default
+LOT | 100 | nano
+LOT | 1000 | micro lot
+LOT | 10000 | mini lot
