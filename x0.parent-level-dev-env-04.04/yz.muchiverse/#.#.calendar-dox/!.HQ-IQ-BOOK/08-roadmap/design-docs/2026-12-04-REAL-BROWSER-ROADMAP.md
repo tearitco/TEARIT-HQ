@@ -803,3 +803,9 @@ Honest state after X43: youtube.com's Polymer boots and registers legacy element
 - After boot the page enters a Polymer mutation/tick storm: evals starve and the worker respawns page-less within ~2 minutes (suspected: textContent-set notifications feeding Polymer binding flushes that never quiesce because layout reads keep reporting unlaid-out geometry).
 - Next steps, in order: (1) pin ShadyDOM mode live (inUse()) via a hermetic probe that tolerates LOAD STATUS err; (2) make wrap()/shadowRoot getter return the native frag wrapper consistently under ShadyDOM wrapping; (3) shadow-aware walker descent so stamped content projects; (4) layout for shadow content.
 - Pal verdict unchanged **PASS 529/529**; no code changes this round.
+
+### X50. Protocol-relative URL resolution bug (YouTube lazy chunks never loaded) (2026-12-11)
+
+- resolve_doc_url built "https://" + "//host/..." = "https:////host/..." (scheme prefix included the slashes, then the protocol-relative URL added its own) - curl rc=768, so every dynamically-appended protocol-relative script silently failed to load. YouTube lazy-loads Polymer element chunks exactly this way (//www.google.com/js/th/...js). Fixed to scheme + ':' + rest (manager's resolve_url was already correct).
+- Measured after fix: chunk loads (64421 bytes, "script loaded https://www.google.com/js/th/..."), Polymer continues past registration into its binding/tick loop; guide/tiles still do not render (binding-flush/shadow-stamp layer from X47/X49), and live evals starve in the Polymer tick storm - the page no longer dies at LOAD, it stalls in rendering work.
+- Pal verdict **PASS 529/529**; domparser PASS.
