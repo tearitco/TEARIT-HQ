@@ -877,3 +877,13 @@ Owner directed: sign in via the QuickJS worker itself (no Chrome lane). Three bl
 - **Teardown UAF.** g_active_node pointed into the freed previous tree; next page's first focus() dispatched blur on freed memory (ASan heap-use-after-free, push_node via dispatch_event). dom_teardown now clears g_active_node; live_teardown resets timer/listener table counts.
 
 After: sign-in page loads, identifier fill + Next no longer kills the worker. Remaining: Google's Next does not yet advance to the password step in live-manager evals (handler/RPC path under investigation; click dispatch itself proven correct hermetically). Pal verdict **PASS 529/529**.
+
+### X60. Dispatch budget exhaustion, watchdog deadline leak, ValidityState (2026-12-12)
+
+Three more sign-in blockers found live on accounts.google.com (scratch house), all general engine bugs:
+
+- **Event dispatch died permanently after 5000 callbacks.** g_invocations was a lifetime counter; every dispatch_level/fire_event early-returned once MAX_TIMER_INVOCATIONS was reached, so after a chatty page load NO click handler ever ran again (Google's Next button included; measured: fresh-div listeners registered and dispatched in the same eval never fired live, while hermetic probes passed). Now a per-tick/per-command budget: reset in tick_slice, cmd_eval, cmd_event.
+- **Watchdog deadline leaked from fetch.** X59 replaced alarm() with nb_watchdog_begin() at fetch_sync end, arming a fresh 2s deadline that aborted whatever unrelated callback ran next (timer callback interrupted inside worker_fetch). Now the caller's deadline is saved before the blocking curl and restored extended by the blocked duration.
+- **input.validity was undefined.** Google's identifier validation reads `.validity.badInput` and threw, never reaching its RPC (its jserror beacon confirmed). Implemented ValidityState (live magic getters: valueMissing/typeMismatch/patternMismatch via real RegExp/tooLong/tooShort/range/badInput for number+date+time/customError/valid), validationMessage, setCustomValidity, checkValidity/reportValidity on input/textarea/select/form.
+
+After: sign-in Next handler runs, Google loads its post-click modules; its module system then throws inside its own code (`cannot read property 'length' of undefined`, service-dependency lookup) on some still-unidentified undefined value - tracing continues from there. Pal verdict **PASS 529/529**.

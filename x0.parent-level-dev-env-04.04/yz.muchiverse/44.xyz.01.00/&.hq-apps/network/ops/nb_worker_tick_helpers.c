@@ -39,6 +39,11 @@ static int tick_wait_ms(void) {
  * actually changed. Returns 1 if a frame went out. */
 static int tick_slice(void) {
     if (!g_live_ctx) return 0;
+    /* g_invocations is a per-tick callback budget, not a lifetime cap:
+     * as a lifetime counter it silently disabled ALL event dispatch
+     * after 5000 callbacks (a Google-sign-in load storm exhausts it in
+     * seconds; measured 2026-12-12 - Next button handlers never ran). */
+    g_invocations = 0;
     uint64_t now = now_ms();
     uint64_t due = timer_min_due();
     int jobs = JS_IsJobPending(JS_GetRuntime(g_live_ctx));

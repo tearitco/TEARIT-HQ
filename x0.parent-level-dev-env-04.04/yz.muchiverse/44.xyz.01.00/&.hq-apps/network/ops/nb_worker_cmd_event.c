@@ -6,6 +6,7 @@
  * RENDER so mutations show, same as EVAL. */
 static void cmd_event(const char *selector, const char *type) {
     if (!g_live_ctx) { send_status("STATUS err:no page loaded"); return; }
+    g_invocations = 0;   /* per-command dispatch budget (see tick_slice) */
     if (!selector || !selector[0]) { send_status("STATUS err:empty selector"); return; }
     const char *evtype = (type && type[0]) ? type : "click";
     JSContext *ctx = g_live_ctx;

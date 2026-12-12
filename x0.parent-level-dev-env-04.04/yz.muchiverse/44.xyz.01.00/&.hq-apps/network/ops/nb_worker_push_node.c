@@ -682,7 +682,25 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
           nb_install_refl(ctx, el, "multiple", NB_REFL_MULTIPLE, "multiple");
       } else if (node_is_tag(n, "option")) {
           nb_install_refl(ctx, el, "disabled", NB_REFL_DISABLED, "disabled");
+      }
+      /* ValidityState + constraint-validation methods (2026-12-12). */
+      if (node_is_tag(n, "input") || node_is_tag(n, "textarea") || node_is_tag(n, "select")) {
+          JSAtom nm = JS_NewAtom(ctx, "validity");
+          JS_DefinePropertyGetSet(ctx, el, nm,
+              JS_NewCFunction(ctx, nb_el_validity_get, "get validity", 0), JS_UNDEFINED,
+              JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
+          JS_FreeAtom(ctx, nm);
+          nm = JS_NewAtom(ctx, "validationMessage");
+          JS_DefinePropertyGetSet(ctx, el, nm,
+              JS_NewCFunction(ctx, nb_el_validity_msg_get, "get validationMessage", 0), JS_UNDEFINED,
+              JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
+          JS_FreeAtom(ctx, nm);
+          JS_SetPropertyStr(ctx, el, "setCustomValidity", JS_NewCFunction(ctx, nb_el_set_custom_validity, "setCustomValidity", 1));
+          JS_SetPropertyStr(ctx, el, "checkValidity", JS_NewCFunction(ctx, nb_el_check_validity, "checkValidity", 0));
+          JS_SetPropertyStr(ctx, el, "reportValidity", JS_NewCFunction(ctx, nb_el_check_validity, "reportValidity", 0));
       } else if (node_is_tag(n, "form")) {
+          JS_SetPropertyStr(ctx, el, "checkValidity", JS_NewCFunction(ctx, nb_el_check_validity, "checkValidity", 0));
+          JS_SetPropertyStr(ctx, el, "reportValidity", JS_NewCFunction(ctx, nb_el_check_validity, "reportValidity", 0));
           nb_install_refl(ctx, el, "action", NB_REFL_ACTION, "action");
           nb_install_refl(ctx, el, "method", NB_REFL_METHOD, "method");
           nb_install_refl(ctx, el, "enctype", NB_REFL_ENCTYPE, "enctype");

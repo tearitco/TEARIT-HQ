@@ -6,6 +6,7 @@
  * frame. Budget-guarded like page scripts (peval_budget / EVAL_BUDGET_SEC). */
 static void cmd_eval(const char *js) {
     if (!g_live_ctx) { send_status("STATUS err:no page loaded"); return; }
+    g_invocations = 0;   /* per-command dispatch budget (see tick_slice) */
     if (g_out) { fprintf(g_out, ">%s\n", js); fflush(g_out); }
     JSValue rv = peval_budget_value(g_live_ctx, js, strlen(js));
     if (JS_IsException(rv)) {
