@@ -34,7 +34,17 @@ static JSValue nb_el_appendChild(JSContext *ctx, JSValueConst this_val, int argc
         NbNode *frag = nb_template_content_frag(ctx, this_val, n);
         if (frag) n = frag;
     }
-    if (ch == n) return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot append self");
+    if (ch == n) {
+        /* ShadyDOM shadyUpgradeFragment flow: the stamped root fragment
+         * was adopted AS the shadow root surrogate by the patched
+         * attachShadow, so Polymer's subsequent appendChild(root) is
+         * fragment-to-self with the children already in place - in
+         * browsers ShadyDOM's patched appendChild makes this a no-op.
+         * Mirror that for fragment self-appends only. */
+        if (ch->tag && nb_is_doc_fragment_node(ch))
+            return JS_DupValue(ctx, argv[0]);
+        return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot append self");
+    }
     /* Pre-insert: a Document node can never be inserted. */
     if (ch->tag && !strcmp(ch->tag, "#document"))
         return nb_throw_hierarchy(ctx, "HierarchyRequestError: cannot append a Document");
