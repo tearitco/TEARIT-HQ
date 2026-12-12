@@ -6,6 +6,25 @@
         JS_SetPropertyStr(ctx, p, "setNamedItem", JS_NewCFunction(ctx, nbnnm_setNamedItem, "setNamedItem", 1));
         JS_SetPropertyStr(ctx, p, "removeNamedItem", JS_NewCFunction(ctx, nbnnm_removeNamedItem, "removeNamedItem", 1));
         JS_SetPropertyStr(ctx, p, "getNamedItem", JS_NewCFunction(ctx, nb_list_namedItem, "getNamedItem", 1));
+        {   /* NamedNodeMap is iterable over its Attrs (for..of in Polymer/
+               kevlar ctor bodies iterates el.attributes) - borrow
+               Array.prototype[Symbol.iterator] like NodeList does. */
+            JSValue Arr2 = JS_GetPropertyStr(ctx, g, "Array");
+            JSValue ArrP2 = JS_GetPropertyStr(ctx, Arr2, "prototype");
+            JSValue Sym2 = JS_GetPropertyStr(ctx, g, "Symbol");
+            JSValue symIt2 = JS_GetPropertyStr(ctx, Sym2, "iterator");
+            if (JS_IsSymbol(symIt2)) {
+                JSAtom ia2 = JS_ValueToAtom(ctx, symIt2);
+                JSValue itfn = JS_GetProperty(ctx, ArrP2, ia2);
+                if (JS_IsFunction(ctx, itfn)) JS_SetProperty(ctx, p, ia2, itfn);
+                else JS_FreeValue(ctx, itfn);
+                JS_FreeAtom(ctx, ia2);
+            }
+            JS_FreeValue(ctx, symIt2);
+            JS_FreeValue(ctx, Sym2);
+            JS_FreeValue(ctx, ArrP2);
+            JS_FreeValue(ctx, Arr2);
+        }
         JS_FreeValue(ctx, p);
         JS_SetPropertyStr(ctx, g, "NamedNodeMap", f);
         f = add_class(ctx, "MutationRecord", JS_UNDEFINED);
