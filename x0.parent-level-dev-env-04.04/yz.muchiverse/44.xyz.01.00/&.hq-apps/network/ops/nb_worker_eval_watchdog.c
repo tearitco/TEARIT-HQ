@@ -84,6 +84,7 @@ static int nb_watchdog_cb(JSRuntime *rt, void *opaque) {
 }
 static void nb_watchdog_install(JSRuntime *rt) {
     JS_SetInterruptHandler(rt, nb_watchdog_cb, NULL);
+    signal(SIGALRM, SIG_IGN);   /* no alarm() callers remain; belt and braces */
     const char *tc = getenv("NB_TRACE_CB");
     if (tc && tc[0] == '1') g_trace_cb = 1;
 }

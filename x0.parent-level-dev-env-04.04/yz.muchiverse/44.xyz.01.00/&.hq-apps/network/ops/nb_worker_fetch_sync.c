@@ -164,7 +164,13 @@ static JSValue nb_fetch_sync(JSContext *ctx, JSValueConst this_val, int argc, JS
         } else snprintf(errbuf, sizeof(errbuf), "unsupported scheme in %s", url);
     }
 
-    alarm(nb_budget());   /* re-arm the budget for the rest of the drain */
+    /* Re-arm the watchdog budget for the rest of the drain. This used to
+     * be alarm(nb_budget()) — a leftover from the pre-interrupt-handler
+     * watchdog: with no SIGALRM handler installed anywhere, the default
+     * disposition TERMINATED the worker (signal 14) whenever XHR/fetch
+     * armed it and it fired during C-side work. That was the silent
+     * mid-load worker death on youtube.com and accounts.google.com. */
+    nb_watchdog_begin();
 
     JSValue o = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, o, "ok", JS_NewBool(ctx, status >= 200 && status < 300 && rb != NULL));

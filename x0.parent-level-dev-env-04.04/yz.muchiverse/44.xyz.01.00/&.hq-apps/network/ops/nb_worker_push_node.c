@@ -653,6 +653,42 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
               JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
           JS_FreeAtom(ctx, nm);
       }
+      /* Reflected content attributes (2026-12-12): type/name/disabled/...
+       * as live IDL accessors over the attribute blob. */
+      if (node_is_tag(n, "input")) {
+          nb_install_refl(ctx, el, "type", NB_REFL_TYPE, "type");
+          nb_install_refl(ctx, el, "name", NB_REFL_NAME, "name");
+          nb_install_refl(ctx, el, "placeholder", NB_REFL_PLACEHOLDER, "placeholder");
+          nb_install_refl(ctx, el, "autocomplete", NB_REFL_AUTOCOMPLETE, "autocomplete");
+          nb_install_refl(ctx, el, "disabled", NB_REFL_DISABLED, "disabled");
+          nb_install_refl(ctx, el, "checked", NB_REFL_CHECKED, "checked");
+          nb_install_refl(ctx, el, "readOnly", NB_REFL_READONLY, "readOnly");
+          nb_install_refl(ctx, el, "required", NB_REFL_REQUIRED, "required");
+          nb_install_refl(ctx, el, "multiple", NB_REFL_MULTIPLE, "multiple");
+      } else if (node_is_tag(n, "button")) {
+          nb_install_refl(ctx, el, "type", NB_REFL_TYPE, "type");
+          nb_install_refl(ctx, el, "name", NB_REFL_NAME, "name");
+          nb_install_refl(ctx, el, "disabled", NB_REFL_DISABLED, "disabled");
+      } else if (node_is_tag(n, "textarea")) {
+          nb_install_refl(ctx, el, "name", NB_REFL_NAME, "name");
+          nb_install_refl(ctx, el, "placeholder", NB_REFL_PLACEHOLDER, "placeholder");
+          nb_install_refl(ctx, el, "disabled", NB_REFL_DISABLED, "disabled");
+          nb_install_refl(ctx, el, "readOnly", NB_REFL_READONLY, "readOnly");
+          nb_install_refl(ctx, el, "required", NB_REFL_REQUIRED, "required");
+      } else if (node_is_tag(n, "select")) {
+          nb_install_refl(ctx, el, "name", NB_REFL_NAME, "name");
+          nb_install_refl(ctx, el, "disabled", NB_REFL_DISABLED, "disabled");
+          nb_install_refl(ctx, el, "required", NB_REFL_REQUIRED, "required");
+          nb_install_refl(ctx, el, "multiple", NB_REFL_MULTIPLE, "multiple");
+      } else if (node_is_tag(n, "option")) {
+          nb_install_refl(ctx, el, "disabled", NB_REFL_DISABLED, "disabled");
+      } else if (node_is_tag(n, "form")) {
+          nb_install_refl(ctx, el, "action", NB_REFL_ACTION, "action");
+          nb_install_refl(ctx, el, "method", NB_REFL_METHOD, "method");
+          nb_install_refl(ctx, el, "enctype", NB_REFL_ENCTYPE, "enctype");
+          nb_install_refl(ctx, el, "name", NB_REFL_NAME, "name");
+          nb_install_refl(ctx, el, "noValidate", NB_REFL_NOVALIDATE, "noValidate");
+      }
       /* select/option state (2026-10-05): selectedIndex on the dropdown,
        * selected on the option. Both are registered per-node by tag so a
        * page's `typeof sel.selectedIndex` feature-detects honestly. */

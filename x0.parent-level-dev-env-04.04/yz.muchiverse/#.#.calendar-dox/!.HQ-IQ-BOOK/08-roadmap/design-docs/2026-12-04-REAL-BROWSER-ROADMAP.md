@@ -867,3 +867,13 @@ Honest state after X43: youtube.com's Polymer boots and registers legacy element
 - Measured live in scratch house: home = 20 trending tiles with thumbnails (status ready in seconds), results?search_query=lofi+hip+hop = 19 results, tile click -> existing watch adapter (ytInitialData -> VIDEO row -> wraith V3 player starts, title/meta/desc present). This is the wraith-alpha pattern: our own UI fed by structured data + native frame-pump playback, no Polymer.
 - browseId FEhome via youtubei/v1/browse was probed first (ANDROID and WEB contexts, visitorData from the live page): all 400 INVALID_ARGUMENT - search-backed home is the working v1.
 - Pal verdict **PASS 529/529**.
+
+### X59. Sign-in through QuickJS: SIGALRM death, attribute reflection, teardown UAF (2026-12-12)
+
+Owner directed: sign in via the QuickJS worker itself (no Chrome lane). Three blockers found and fixed, each measured live on accounts.google.com in a scratch house:
+
+- **Stale alarm() killed the worker (signal 14).** nb_worker_fetch_sync.c still called alarm(nb_budget()) after the watchdog migrated to QuickJS interrupt handlers; no SIGALRM handler existed anywhere, so the default disposition terminated the process whenever an XHR/fetch armed it and it fired during C-side work. This was also the silent mid-load death on youtube.com (X57). Replaced with nb_watchdog_begin(); SIGALRM ignored at watchdog install.
+- **Reflected attributes missing.** Parsed <input type=text name=identifier> answered .type/.name as undefined; fresh-element setters stored JS data props instead of attributes. Added generic reflected accessors (type with enumerated defaults text/submit, name, placeholder, autocomplete, disabled/checked/readOnly/required/multiple booleans via real attribute removal, plus button/textarea/select/option/form sets) in nb_worker_id_class.c + attrs_remove.
+- **Teardown UAF.** g_active_node pointed into the freed previous tree; next page's first focus() dispatched blur on freed memory (ASan heap-use-after-free, push_node via dispatch_event). dom_teardown now clears g_active_node; live_teardown resets timer/listener table counts.
+
+After: sign-in page loads, identifier fill + Next no longer kills the worker. Remaining: Google's Next does not yet advance to the password step in live-manager evals (handler/RPC path under investigation; click dispatch itself proven correct hermetically). Pal verdict **PASS 529/529**.
