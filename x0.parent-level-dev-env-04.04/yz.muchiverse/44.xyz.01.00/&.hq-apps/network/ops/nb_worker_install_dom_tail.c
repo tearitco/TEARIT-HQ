@@ -3,6 +3,9 @@
         p = JS_GetPropertyStr(ctx, f, "prototype");
         JS_SetPropertyStr(ctx, p, "constructor", JS_DupValue(ctx, f));
         JS_SetPropertyStr(ctx, p, "item", JS_NewCFunction(ctx, nb_list_item, "item", 1));
+        JS_SetPropertyStr(ctx, p, "setNamedItem", JS_NewCFunction(ctx, nbnnm_setNamedItem, "setNamedItem", 1));
+        JS_SetPropertyStr(ctx, p, "removeNamedItem", JS_NewCFunction(ctx, nbnnm_removeNamedItem, "removeNamedItem", 1));
+        JS_SetPropertyStr(ctx, p, "getNamedItem", JS_NewCFunction(ctx, nb_list_namedItem, "getNamedItem", 1));
         JS_FreeValue(ctx, p);
         JS_SetPropertyStr(ctx, g, "NamedNodeMap", f);
         f = add_class(ctx, "MutationRecord", JS_UNDEFINED);

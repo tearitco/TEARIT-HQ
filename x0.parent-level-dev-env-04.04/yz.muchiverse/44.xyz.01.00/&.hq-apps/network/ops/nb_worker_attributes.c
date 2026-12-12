@@ -41,11 +41,131 @@ static JSValue nb_attr_value_set(JSContext *ctx, JSValueConst this_val, int argc
     JS_FreeValue(ctx, elv); JS_FreeValue(ctx, nmv);
     return JS_UNDEFINED;
 }
+/* NamedNodeMap named access: el.attributes[name] is the Attr record,
+ * unless the name collides with a method/length (legacy platform object
+ * semantics - the named getter only fires when ordinary lookup fails). */
+static void nbnnm_add_named(JSContext *ctx, JSValue arr, const char *name, JSValue val) {
+    JSValue ex = JS_GetPropertyStr(ctx, arr, name);
+    int blocked = !JS_IsUndefined(ex) && (JS_IsFunction(ctx, ex) || !strcmp(name, "length"));
+    JS_FreeValue(ctx, ex);
+    if (blocked) return;
+    JSAtom a = JS_NewAtom(ctx, name);
+    JS_DefinePropertyValue(ctx, arr, a, JS_DupValue(ctx, val),
+                           JS_PROP_HAS_VALUE | JS_PROP_CONFIGURABLE);
+    JS_FreeAtom(ctx, a);
+}
+static int nbnnm_find(JSContext *ctx, JSValue arr, const char *name, uint32_t *out_idx) {
+    JSValue lv = JS_GetPropertyStr(ctx, arr, "length");
+    uint32_t len = 0; JS_ToUint32(ctx, &len, lv); JS_FreeValue(ctx, lv);
+    for (uint32_t i = 0; i < len; i++) {
+        JSValue rec = JS_GetPropertyUint32(ctx, arr, i);
+        JSValue nv = JS_IsObject(rec) ? JS_GetPropertyStr(ctx, rec, "name") : JS_UNDEFINED;
+        char *ns2 = JS_IsString(nv) ? JS_ToCString(ctx, nv) : NULL;
+        int hit = ns2 && !strcmp(ns2, name);
+        if (ns2) JS_FreeCString(ctx, ns2);
+        JS_FreeValue(ctx, nv);
+        JS_FreeValue(ctx, rec);
+        if (hit) { *out_idx = i; return 1; }
+    }
+    return 0;
+}
+static JSValue nbnnm_notfound(JSContext *ctx, const char *name) {
+    JSValue e = JS_NewError(ctx);
+    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "NotFoundError"));
+    char msg[256];
+    snprintf(msg, sizeof(msg), "NamedNodeMap: no attribute named '%s'", name ? name : "");
+    JS_SetPropertyStr(ctx, e, "message", JS_NewString(ctx, msg));
+    JS_SetPropertyStr(ctx, e, "code", JS_NewInt32(ctx, 8));
+    JSValue glob = JS_GetGlobalObject(ctx);
+    JSValue domex = JS_GetPropertyStr(ctx, glob, "DOMException");
+    JSValue dp = JS_GetPropertyStr(ctx, domex, "prototype");
+    if (JS_IsObject(dp)) JS_SetPrototype(ctx, e, dp);
+    JS_FreeValue(ctx, dp); JS_FreeValue(ctx, domex); JS_FreeValue(ctx, glob);
+    return JS_Throw(ctx, e);
+}
+/* NamedNodeMap.setNamedItem(attr): set on the element, mirror onto this
+ * snapshot map (identity: the passed attr object is what named/indexed
+ * access returns). Returns the replaced Attr or null. */
+static JSValue nbnnm_setNamedItem(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue elv = JS_GetPropertyStr(ctx, this_val, "__nb_el");
+    if (!JS_IsObject(elv) || argc < 1 || !JS_IsObject(argv[0])) {
+        JS_FreeValue(ctx, elv);
+        return JS_ThrowTypeError(ctx, "NamedNodeMap.setNamedItem: argument is not an Attr");
+    }
+    JSValue nameV = JS_GetPropertyStr(ctx, argv[0], "name");
+    JSValue valV = JS_GetPropertyStr(ctx, argv[0], "value");
+    char *name = JS_IsString(nameV) ? JS_ToCString(ctx, nameV) : NULL;
+    uint32_t idx = 0;
+    int had = name && nbnnm_find(ctx, this_val, name, &idx);
+    JSValue old = JS_NULL;
+    if (had) { JSValue tmp = JS_GetPropertyUint32(ctx, this_val, idx); old = JS_DupValue(ctx, tmp); JS_FreeValue(ctx, tmp); }
+    JSValue sargs[2] = { nameV, valV };
+    JSValue sr = nb_el_setAttribute(ctx, elv, 2, sargs);
+    int sexc = JS_IsException(sr);
+    JS_FreeValue(ctx, sr);
+    if (sexc) {
+        JS_FreeValue(ctx, old); JS_FreeValue(ctx, nameV); JS_FreeValue(ctx, valV);
+        JS_FreeValue(ctx, elv);
+        if (name) JS_FreeCString(ctx, name);
+        return JS_EXCEPTION;
+    }
+    if (had) {
+        JS_SetPropertyUint32(ctx, this_val, idx, JS_DupValue(ctx, argv[0]));
+    } else {
+        JSValue lv = JS_GetPropertyStr(ctx, this_val, "length");
+        uint32_t len = 0; JS_ToUint32(ctx, &len, lv); JS_FreeValue(ctx, lv);
+        JS_SetPropertyUint32(ctx, this_val, len, JS_DupValue(ctx, argv[0]));
+    }
+    if (name) nbnnm_add_named(ctx, this_val, name, argv[0]);
+    JS_FreeValue(ctx, nameV); JS_FreeValue(ctx, valV); JS_FreeValue(ctx, elv);
+    if (name) JS_FreeCString(ctx, name);
+    return old;
+}
+static JSValue nbnnm_removeNamedItem(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue elv = JS_GetPropertyStr(ctx, this_val, "__nb_el");
+    char *name = (argc > 0 && JS_IsString(argv[0])) ? JS_ToCString(ctx, argv[0]) : NULL;
+    uint32_t idx = 0;
+    if (!JS_IsObject(elv) || !name || !nbnnm_find(ctx, this_val, name, &idx)) {
+        JSValue r = nbnnm_notfound(ctx, name);
+        JS_FreeValue(ctx, elv);
+        if (name) JS_FreeCString(ctx, name);
+        return r;
+    }
+    JSValue removed;
+    { JSValue tmp = JS_GetPropertyUint32(ctx, this_val, idx); removed = JS_DupValue(ctx, tmp); JS_FreeValue(ctx, tmp); }
+    JSValue rargs[1] = { argv[0] };
+    /* removeAttribute is declared in the el-methods install TU segment;
+     * call through the element wrapper's own method property instead. */
+    JSValue rm = JS_GetPropertyStr(ctx, elv, "removeAttribute");
+    JSValue rr = JS_Call(ctx, rm, elv, 1, rargs);
+    JS_FreeValue(ctx, rr); JS_FreeValue(ctx, rm);
+    JSValue lv = JS_GetPropertyStr(ctx, this_val, "length");
+    uint32_t len = 0; JS_ToUint32(ctx, &len, lv); JS_FreeValue(ctx, lv);
+    for (uint32_t j = idx; j + 1 < len; j++) {
+        JSValue nxt = JS_GetPropertyUint32(ctx, this_val, j + 1);
+        JS_SetPropertyUint32(ctx, this_val, j, nxt);
+    }
+    /* delete alone leaves length unchanged (holes); truncate explicitly */
+    JS_SetPropertyStr(ctx, this_val, "length", JS_NewInt32(ctx, (int32_t)(len - 1)));
+    JSAtom na = JS_NewAtom(ctx, name);
+    JS_DeleteProperty(ctx, this_val, na, 0);
+    JS_FreeAtom(ctx, na);
+    JS_FreeValue(ctx, elv);
+    JS_FreeCString(ctx, name);
+    return removed;
+}
 static JSValue nb_el_attributes(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
     NbNode *n = get_this(ctx, this_val);
     JSValue arr = JS_NewArray(ctx);
-    if (!n || !n->attrs) return arr;
+    /* Empty-attribute elements still get a full NamedNodeMap (prototype +
+     * back-reference): setNamedItem on an empty map must work. */
+    if (!n || !n->attrs) {
+        JS_DefinePropertyValue(ctx, arr, JS_NewAtom(ctx, "__nb_el"), JS_DupValue(ctx, this_val),
+                               JS_PROP_HAS_VALUE | JS_PROP_CONFIGURABLE);
+        nb_list_proto(ctx, arr, "NamedNodeMap");
+        return arr;
+    }
     const char *p = n->attrs;
     int idx = 0;
     while (*p) {
@@ -137,10 +257,13 @@ static JSValue nb_el_attributes(JSContext *ctx, JSValueConst this_val, int argc,
             }
             JS_SetPropertyStr(ctx, o, "specified", JS_NewBool(ctx, 1));
             JS_SetPropertyUint32(ctx, arr, (uint32_t)idx, o);
+            nbnnm_add_named(ctx, arr, kbuf, o);
             idx++;
         }
         while (*p && !isspace((unsigned char)*p)) p++;
     }
+    JS_DefinePropertyValue(ctx, arr, JS_NewAtom(ctx, "__nb_el"), JS_DupValue(ctx, this_val),
+                           JS_PROP_HAS_VALUE | JS_PROP_CONFIGURABLE);
     nb_list_proto(ctx, arr, "NamedNodeMap");
     return arr;
 }

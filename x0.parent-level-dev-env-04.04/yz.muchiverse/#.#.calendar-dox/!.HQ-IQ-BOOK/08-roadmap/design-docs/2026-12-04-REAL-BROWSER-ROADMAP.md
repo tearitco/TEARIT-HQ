@@ -735,3 +735,11 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored + wired (no code change): DocumentFragment-querySelectorAll-after-modification (1), MutationObserver-callback-tricky (2), Element-matches-complex-nth-last-of-type (1). Pal verdict **PASS 517/517**.
 - Probed and excluded: MutationObserver-document (1/4 - expects mutation records for parser-inserted nodes registered mid-parse; our engine parses the whole DOM before running scripts, so parser insertions predate any observer).
+
+### X41. NamedNodeMap setNamedItem/removeNamedItem + named access; insertAdjacent arg validation (2026-12-11)
+
+- `element.attributes` now exposes named properties (el.attributes.x) with legacy-platform-object conflict rules (never shadows length/methods/toString), plus setNamedItem/removeNamedItem/getNamedItem on NamedNodeMap.prototype operating on the snapshot (identity preserved, length synced). The attributes builder's empty-attrs early return previously skipped prototype/back-reference setup entirely.
+- insertAdjacentElement: non-Element argument is a TypeError (was silent null). Parentless beforebegin/afterend returns null per spec; the fake-document documentElement case throws HierarchyRequestError via an ownerDocument check (its NbNode has no parent link).
+- Vendored + wired: attributes-namednodemap (8), Element-matches-disabled-pseudo-class (11), insert-adjacent (14). Pal verdict **PASS 526/526**.
+- Probed and excluded: MutationObserver-inner-outer (async suite never completes in this harness shape).
+- Regressions: attr_api, attrs_serialize, insert_adjacent (20/20), domparser, geometry PASS.

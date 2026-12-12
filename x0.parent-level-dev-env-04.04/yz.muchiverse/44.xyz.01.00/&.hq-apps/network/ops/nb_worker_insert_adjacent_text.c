@@ -7,7 +7,12 @@ static JSValue nb_el_insertAdjacentText(JSContext *ctx, JSValueConst this_val, i
     if (pos < 0) return nb_ia_syntax_error(ctx);
     if (!n) return JS_UNDEFINED;
     NbNode *parent = NULL, *ref = NULL;
-    if (!nb_ia_place(n, pos, &parent, &ref)) return JS_UNDEFINED;
+    if (!nb_ia_place(n, pos, &parent, &ref)) {
+        if (nb_ia_is_fake_doc_root(ctx, this_val))
+            return nb_throw_dom_ex(ctx, "HierarchyRequestError", 3,
+                "insertAdjacentText: cannot insert before/after the document element");
+        return JS_UNDEFINED;   /* no parent: spec returns */
+    }
     char *text = (argc > 1) ? JS_ToCString(ctx, argv[1]) : NULL;
     if (!text) return JS_EXCEPTION;
     NbNode *t = calloc(1, sizeof(*t));

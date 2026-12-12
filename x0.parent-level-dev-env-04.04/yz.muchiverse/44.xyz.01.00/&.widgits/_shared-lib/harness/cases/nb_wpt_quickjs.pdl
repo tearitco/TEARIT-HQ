@@ -79,7 +79,9 @@
 # X39). X40 batch: DocumentFragment-querySelectorAll-after-modification
 # 1, MutationObserver-callback-tricky 2,
 # Element-matches-complex-nth-last-of-type 1 (verdict PASS 517/517 after
-# X40). Two
+# X40). X41 batch: attributes-namednodemap 8,
+# Element-matches-disabled-pseudo-class 11, insert-adjacent 14
+# (verdict PASS 526/526 after X41). Two
 # pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
@@ -1130,5 +1132,23 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | element-matches-complex-nth-last-of-type-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/attributes-namednodemap.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/attributes-namednodemap.html | 90000 | attributes-namednodemap-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | attributes-namednodemap-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=8 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | attributes-namednodemap-8-of-8-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-matches-disabled-pseudo-class.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-matches-disabled-pseudo-class.html | 90000 | element-matches-disabled-pseudo-class-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-matches-disabled-pseudo-class-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=11 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-matches-disabled-pseudo-class-11-of-11-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/insert-adjacent.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/insert-adjacent.html | 90000 | insert-adjacent-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | insert-adjacent-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=14 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | insert-adjacent-14-of-14-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |
