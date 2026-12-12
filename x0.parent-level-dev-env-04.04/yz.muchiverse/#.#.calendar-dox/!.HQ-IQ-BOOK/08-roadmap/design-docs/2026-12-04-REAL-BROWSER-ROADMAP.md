@@ -725,3 +725,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: ParentNode-querySelector-All-scope (8), -innerHTML (1), -invalid-comment-like (3), -is-nested-pseudo-class (2), ParentNode-querySelectors-namespaces (1). Pal verdict **PASS 490/490**.
 - Probed and excluded: ParentNode-querySelector-namespace-tagname-attribute (XML document queries - fake-doc family), post-connection-steps-shadow-tree (script execution on shadow-tree connection is an engine feature gap).
 - Regressions: geometry, domparser, document_collections, css_props PASS.
+
+### X39. WPT batch 12 (2026-12-11)
+
+- Vendored + wired (no code change): Element-childElementCount-dynamic-remove (1), Element-childElementCount-nochild (1), Element-childElement-null (1), Element-setAttribute-crbug-1138487 (1), Node-childNodes-cache-2 (1), MutationObserver-callback-arguments (1). Pal verdict **PASS 508/508**.
+- Probed and excluded: append-on-Document and Node-cloneNode-document-with-doctype (fake-document cloneNode/prepend family - createDocument clones read null).

@@ -72,7 +72,11 @@
 # ParentNode-querySelector-All-scope 8, -innerHTML 1,
 # -invalid-comment-like 3, -is-nested-pseudo-class 2,
 # ParentNode-querySelectors-namespaces 1 (verdict PASS 490/490 after
-# X38). Two
+# X38). X39 batch: Element-childElementCount-dynamic-remove 1,
+# Element-childElementCount-nochild 1, Element-childElement-null 1,
+# Element-setAttribute-crbug-1138487 1, Node-childNodes-cache-2 1,
+# MutationObserver-callback-arguments 1 (verdict PASS 508/508 after
+# X39). Two
 # pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
@@ -1069,5 +1073,41 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | parentnode-queryselectors-namespaces-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-childElementCount-dynamic-remove.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-childElementCount-dynamic-remove.html | 90000 | element-childelementcount-dynamic-remove-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-childelementcount-dynamic-remove-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-childelementcount-dynamic-remove-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-childElementCount-nochild.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-childElementCount-nochild.html | 90000 | element-childelementcount-nochild-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-childelementcount-nochild-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-childelementcount-nochild-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-childElement-null.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-childElement-null.html | 90000 | element-childelement-null-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-childelement-null-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-childelement-null-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-setAttribute-crbug-1138487.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-setAttribute-crbug-1138487.html | 90000 | element-setattribute-crbug-1138487-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-setattribute-crbug-1138487-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-setattribute-crbug-1138487-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-childNodes-cache-2.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-childNodes-cache-2.html | 90000 | node-childnodes-cache-2-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-childnodes-cache-2-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-childnodes-cache-2-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/MutationObserver-callback-arguments.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/MutationObserver-callback-arguments.html | 90000 | mutationobserver-callback-arguments-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | mutationobserver-callback-arguments-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | mutationobserver-callback-arguments-1-of-1-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |
