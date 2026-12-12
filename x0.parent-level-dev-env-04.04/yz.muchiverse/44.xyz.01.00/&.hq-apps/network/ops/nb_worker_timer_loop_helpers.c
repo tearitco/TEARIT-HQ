@@ -9,7 +9,13 @@ static uint64_t timer_min_due(void) {
 static void drain_jobs(JSContext *ctx) {
     JSRuntime *rt = JS_GetRuntime(ctx);
     JSContext *jctx;
+    /* Bounded per call: self-sustaining job generators (Polymer binding
+     * flushes that re-enqueue via mutation records) otherwise monopolize
+     * the tick forever and starve frame reads (measured on youtube.com:
+     * post-boot evals never ran). Remaining jobs resume next tick. */
+    int budget = 20000;
     while (JS_IsJobPending(rt)) {
+        if (--budget < 0) break;
         if (JS_ExecutePendingJob(rt, &jctx) < 0) {
             /* Isolated per spec: report and keep draining (a Polymer
              * binding-flush throw must not abort the whole LOAD). */

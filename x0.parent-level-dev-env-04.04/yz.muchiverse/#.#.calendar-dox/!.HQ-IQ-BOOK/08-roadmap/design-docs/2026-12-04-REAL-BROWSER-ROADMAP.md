@@ -853,3 +853,10 @@ Honest state after X43: youtube.com's Polymer boots and registers legacy element
 - Node/Element prototype accessors (firstChild/lastChild/previousSibling/parentElement, isConnected/ownerDocument/nodeValue/baseURI, first/lastElementChild, next/previousElementSibling, childElementCount) and all per-element own accessors in push_node/frag_wrapper are now configurable, per WebIDL. Measured effects: ShadyDOM's w.l fast-path detection (Node.prototype.firstChild configurable+getter) now passes (wl=true live), and Polymer defineProperty collisions halved (2 -> 1 in the youtube trace segment).
 - Remaining youtube.com blockers, precisely: patched getRootNode recursion through __shady_parentNode when the parent is a ShadyDOM P-wrapper (P.prototype has no __shady_getRootNode accessor - cd() only installs on* names), one remaining non-configurable defineProperty, and guide-manager ready() running before its $-mapped guideInnerContent exists (template stamp ordering). Guide/video tiles still do not render; LOAD completes STATUS ok with isolated callback errors.
 - Pal verdict **PASS 529/529**; geometry, domparser PASS.
+
+### X57. Bounded job drain + render-skip on unchanged generation (2026-12-11)
+
+- drain_jobs caps at 20000 jobs per call (remaining jobs resume next tick): self-sustaining microtask generators (Polymer binding flushes re-enqueueing via mutation records) otherwise monopolize tick_slice forever and starve frame reads - post-boot evals never ran on youtube.com.
+- tick_slice skips the full render walk when g_dom_mutation_gen is unchanged since the last push (500ms poll fallback bounds staleness): Polymer keeps jobs pending every tick, and re-walking/serializing the whole DOM per tick was the storm cost.
+- Measured after: youtube.com LOAD still does not complete within the 180s manager wall (worker dies silently mid-registration in the armada of CE upgrades; no crash trace - resource exhaustion suspected in wrapper/node-index growth). Guide/tiles still do not render. The remaining work is registration-path performance/memory, not API surface.
+- Pal verdict **PASS 529/529**; tick_live, mutation_observer, geometry PASS.

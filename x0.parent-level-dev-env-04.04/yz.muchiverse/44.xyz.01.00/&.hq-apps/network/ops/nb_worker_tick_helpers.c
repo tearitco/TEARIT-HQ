@@ -47,6 +47,22 @@ static int tick_slice(void) {
     drain_jobs(g_live_ctx);
     if (g_pending_err) return 0;
 
+    /* Skip the full render walk when nothing mutated since the last
+     * push (Polymer-class pages keep jobs pending every tick; walking
+     * the whole DOM + serializing rows per tick was the storm cost).
+     * A 500ms poll fallback bounds staleness for any mutation path that
+     * misses the generation bump. */
+    {
+        static uint64_t last_render_gen = 0;
+        static uint64_t last_render_ms = 0;
+        uint64_t gen = g_dom_mutation_gen;
+        uint64_t tnow = now_ms();
+        if (g_last_push && gen == last_render_gen && tnow - last_render_ms < 500)
+            return 0;
+        last_render_gen = gen;
+        last_render_ms = tnow;
+    }
+
     SB r = {0, 0, 0};
     dom_render_rows(&r);
     int pushed = 0;
