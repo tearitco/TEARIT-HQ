@@ -92,6 +92,27 @@ static void nb_watchdog_begin(void) {
 }
 static void nb_watchdog_pause(void) { g_watchdog_deadline = 0; }
 
+static const char *js_error_to_cstr(JSContext *ctx, char *buf, size_t bl);
+/* Per-callback error isolation (spec): an exception in a microtask,
+ * timer, or event listener is REPORTED (stderr WERR + window.onerror)
+ * and draining continues with the next callback - it never aborts the
+ * whole LOAD. Consumes the pending exception. */
+static void nb_report_cb_error(JSContext *ctx, const char *where) {
+    char buf[1024];
+    const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
+    fprintf(stderr, "WERR| callback (%s): %s\n", where, m ? m : "error");
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue oe = JS_GetPropertyStr(ctx, g, "onerror");
+    if (JS_IsFunction(ctx, oe)) {
+        JSValue msg = JS_NewString(ctx, m ? m : "error");
+        JSValue r = JS_Call(ctx, oe, g, 1, (JSValueConst[]){msg});
+        if (JS_IsException(r)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+        JS_FreeValue(ctx, r);
+        JS_FreeValue(ctx, msg);
+    }
+    JS_FreeValue(ctx, oe);
+    JS_FreeValue(ctx, g);
+}
 /* Format + clear the current context exception into buf; returns buf. */
 static const char *js_error_to_cstr(JSContext *ctx, char *buf, size_t bl) {
     JSValue e = JS_GetException(ctx);

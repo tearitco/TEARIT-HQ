@@ -4,22 +4,12 @@ static int invoke_cb(JSContext *ctx, JSValue cb, int argc, JSValue *argv) {
     JSValue r = JS_Call(ctx, cb, g, argc, argv);
     JS_FreeValue(ctx, g);
     if (JS_IsException(r)) {
-        if (!g_pending_err) {
-            g_pending_err = 1;
-            char buf[512];
-            const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
-            snprintf(g_pending_errmsg, sizeof(g_pending_errmsg), "%s", m);
-        }
-        /* diagnosis aid: NB_TRACE_CB=1 prints the FULL callback exception
-         * (message + stack when NB_STACK=1) to stderr, even when the page's
-         * own error handler swallows it into a truncated console line. */
-        if (g_trace_cb) {
-            char buf[512];
-            const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
-            fprintf(stderr, "TRACE_CB| %s\n", m);
-        }
+        /* Isolated per spec (timer callbacks): report, keep going. The
+         * WERR line always carries the message (+stack under NB_STACK);
+         * TRACE_CB kept as an alias prefix for existing log greps. */
+        nb_report_cb_error(ctx, "timer");
         JS_FreeValue(ctx, r);
-        return 1;
+        return 0;
     }
     JS_FreeValue(ctx, r);
     return 0;

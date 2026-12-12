@@ -6,12 +6,7 @@ static JSValue microtask_job(JSContext *ctx, int argc, JSValueConst *argv) {
     JSValue r = JS_Call(ctx, argv[0], g, 0, NULL);
     JS_FreeValue(ctx, g);
     if (JS_IsException(r)) {
-        if (!g_pending_err) {
-            g_pending_err = 1;
-            char buf[512];
-            const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
-            snprintf(g_pending_errmsg, sizeof(g_pending_errmsg), "%s", m);
-        }
+        nb_report_cb_error(ctx, "queueMicrotask");
         JS_FreeValue(ctx, r);
     } else {
         JS_FreeValue(ctx, r);

@@ -777,3 +777,9 @@ Honest state after X43: youtube.com's Polymer boots and registers legacy element
 - NamedNodeMap.prototype gains Symbol.iterator (Array.prototype's). Measured necessity: kevlar ctor bodies do `for (let T of el.attributes)` - "value is not iterable" was the first connectedCallback failure after X44. That site is fixed; failures moved deeper (super.connectedCallback chain reads, dom-if stamp iteration, Polymer _setPendingProperty on host state).
 - YouTube state after X43-X45: Polymer boots, elements construct with state now copied to wrappers, legacy registration runs; LOAD then ends STATUS err inside Polymer's binding flush (miniGuideVisible path), so guide/tiles still do not render. The remaining work is Polymer property-effects/dom-if/shadow-stamping semantics against our DOM model - multi-week territory, down from "cannot boot at all".
 - Pal verdict **PASS 529/529** (unchanged); attr_api, attrs_serialize, document_collections PASS.
+
+### X46. Per-callback error isolation in the event-loop drain (2026-12-11)
+
+- Microtask/timer/listener exceptions no longer abort the whole LOAD (g_pending_err latch removed from callback paths): each is reported as WERR| callback (...) with stack under NB_STACK, window.onerror notified when present, and draining continues - spec behaviour. Measured on youtube.com: LOAD now completes STATUS ok (was STATUS err discarding the page over Polymer's miniGuideVisible binding throw); only 2 isolated callback errors after boot.
+- Remaining for real YouTube rendering: Polymer shadow-DOM stamping (ytd-app.shadowRoot still not populated - template clone/attach path), then shadow-aware layout/projection. Guide/tiles still do not render; search chrome does.
+- Pal verdict **PASS 529/529**; mutation_observer, timer, raf, geometry PASS.

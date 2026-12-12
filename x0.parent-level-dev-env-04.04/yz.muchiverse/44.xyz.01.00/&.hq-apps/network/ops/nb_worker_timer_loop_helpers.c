@@ -10,19 +10,10 @@ static void drain_jobs(JSContext *ctx) {
     JSRuntime *rt = JS_GetRuntime(ctx);
     JSContext *jctx;
     while (JS_IsJobPending(rt)) {
-        if (g_pending_err) return;
         if (JS_ExecutePendingJob(rt, &jctx) < 0) {
-            if (jctx && !g_pending_err) {
-                g_pending_err = 1;
-                char buf[512];
-                const char *m = js_error_to_cstr(jctx, buf, sizeof(buf));
-                snprintf(g_pending_errmsg, sizeof(g_pending_errmsg), "%s", m);
-            }
-            if (g_trace_cb && jctx) {
-                char buf[512];
-                const char *m = js_error_to_cstr(jctx, buf, sizeof(buf));
-                fprintf(stderr, "TRACE_CB| %s\n", m);
-            }
+            /* Isolated per spec: report and keep draining (a Polymer
+             * binding-flush throw must not abort the whole LOAD). */
+            if (jctx) nb_report_cb_error(jctx, "microtask");
         }
     }
 }
