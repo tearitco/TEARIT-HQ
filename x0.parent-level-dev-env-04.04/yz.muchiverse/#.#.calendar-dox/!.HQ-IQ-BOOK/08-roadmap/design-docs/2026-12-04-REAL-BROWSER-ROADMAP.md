@@ -783,3 +783,9 @@ Honest state after X43: youtube.com's Polymer boots and registers legacy element
 - Microtask/timer/listener exceptions no longer abort the whole LOAD (g_pending_err latch removed from callback paths): each is reported as WERR| callback (...) with stack under NB_STACK, window.onerror notified when present, and draining continues - spec behaviour. Measured on youtube.com: LOAD now completes STATUS ok (was STATUS err discarding the page over Polymer's miniGuideVisible binding throw); only 2 isolated callback errors after boot.
 - Remaining for real YouTube rendering: Polymer shadow-DOM stamping (ytd-app.shadowRoot still not populated - template clone/attach path), then shadow-aware layout/projection. Guide/tiles still do not render; search chrome does.
 - Pal verdict **PASS 529/529**; mutation_observer, timer, raf, geometry PASS.
+
+### X47. Pending-element CE construction (Polymer state lands on the real wrapper) (2026-12-11)
+
+- The X44 construct+copy fallback lost Polymer state that lives beyond plain own data props (accessors defined during _initializeProperties, closure-captured `this` in arrow props). Proper fix: HTMLElement is wrapped (install_dom) so that when __nb_ce_pending is flagged by ce_upgrade_one, the base constructor RETURNS the pre-allocated wrapper - derived-class super() chains then initialize the real element (verified with a mini ES6 CE: __data/ready/connectedCallback all correct on the wrapper the page holds).
+- Measured on youtube.com after X46+X47: ytd-app constructs with __data set and prototype chain intact (Y>Y>l>w>q>l>l>w, __attributeReaction resolves); remaining failures are inside Polymer's binding flush (ShadyDOM wrap()/getRootNode scoping, dom-if iteration) - shadow stamping semantics. LOAD completes (X46 isolation); tiles/guide still do not render.
+- Pal verdict **PASS 529/529**; geometry, clone_deep, domparser PASS.

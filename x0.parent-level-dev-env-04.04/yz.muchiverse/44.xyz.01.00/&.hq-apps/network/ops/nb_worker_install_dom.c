@@ -219,6 +219,20 @@ static void install_dom(JSContext *ctx) {
         }
         JS_SetPropertyStr(ctx, g, "sessionStorage", obj);
     }
+    /* HTMLElement pending-element wrapper (2026-12-11): ES6 CE ctors
+     * (Polymer 3) must initialize THE element object; our stub ctor
+     * returns a fresh twin, losing all state. When ce_upgrade flags
+     * __nb_ce_pending, the base ctor returns that wrapper instead, so
+     * derived `super()` chains land state on the real element. */
+    {
+        const char *wrap_js =
+        "(function(){var O=window.HTMLElement;if(!O||O.__nbPendingWrap)return;"
+        "function HTMLElement(){if(globalThis.__nb_ce_pending){var el=globalThis.__nb_ce_pending;globalThis.__nb_ce_pending=null;return el;}}"
+        "HTMLElement.prototype=O.prototype;HTMLElement.__nbPendingWrap=1;window.HTMLElement=HTMLElement;})();";
+        JSValue wr = JS_Eval(ctx, wrap_js, strlen(wrap_js), "<ce-pending>", JS_EVAL_TYPE_GLOBAL);
+        if (JS_IsException(wr)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+        JS_FreeValue(ctx, wr);
+    }
     JS_FreeValue(ctx, g);
 }
 
