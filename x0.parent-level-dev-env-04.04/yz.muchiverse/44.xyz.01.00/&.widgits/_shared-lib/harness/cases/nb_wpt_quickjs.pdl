@@ -76,7 +76,10 @@
 # Element-childElementCount-nochild 1, Element-childElement-null 1,
 # Element-setAttribute-crbug-1138487 1, Node-childNodes-cache-2 1,
 # MutationObserver-callback-arguments 1 (verdict PASS 508/508 after
-# X39). Two
+# X39). X40 batch: DocumentFragment-querySelectorAll-after-modification
+# 1, MutationObserver-callback-tricky 2,
+# Element-matches-complex-nth-last-of-type 1 (verdict PASS 517/517 after
+# X40). Two
 # pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
@@ -1109,5 +1112,23 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | mutationobserver-callback-arguments-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/DocumentFragment-querySelectorAll-after-modification.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/DocumentFragment-querySelectorAll-after-modification.html | 90000 | documentfragment-queryselectorall-after-modification-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | documentfragment-queryselectorall-after-modification-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | documentfragment-queryselectorall-after-modification-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/MutationObserver-callback-tricky.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/MutationObserver-callback-tricky.html | 90000 | mutationobserver-callback-tricky-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | mutationobserver-callback-tricky-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | mutationobserver-callback-tricky-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Element-matches-complex-nth-last-of-type.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Element-matches-complex-nth-last-of-type.html | 90000 | element-matches-complex-nth-last-of-type-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | element-matches-complex-nth-last-of-type-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | element-matches-complex-nth-last-of-type-1-of-1-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |

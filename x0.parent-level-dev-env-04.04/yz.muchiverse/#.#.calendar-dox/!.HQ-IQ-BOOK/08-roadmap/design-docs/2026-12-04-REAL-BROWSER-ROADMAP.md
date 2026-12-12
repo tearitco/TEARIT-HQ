@@ -730,3 +730,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored + wired (no code change): Element-childElementCount-dynamic-remove (1), Element-childElementCount-nochild (1), Element-childElement-null (1), Element-setAttribute-crbug-1138487 (1), Node-childNodes-cache-2 (1), MutationObserver-callback-arguments (1). Pal verdict **PASS 508/508**.
 - Probed and excluded: append-on-Document and Node-cloneNode-document-with-doctype (fake-document cloneNode/prepend family - createDocument clones read null).
+
+### X40. WPT batch 13 (2026-12-11)
+
+- Vendored + wired (no code change): DocumentFragment-querySelectorAll-after-modification (1), MutationObserver-callback-tricky (2), Element-matches-complex-nth-last-of-type (1). Pal verdict **PASS 517/517**.
+- Probed and excluded: MutationObserver-document (1/4 - expects mutation records for parser-inserted nodes registered mid-parse; our engine parses the whole DOM before running scripts, so parser insertions predate any observer).
