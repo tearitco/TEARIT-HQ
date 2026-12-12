@@ -23,6 +23,26 @@ static void ce_upgrade_one(JSContext *ctx, NbNode *n, JSValue ctor) {
                 char buf[1536];
                 const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
                 if (g_trace_cb) fprintf(stderr, "CE|ctor(%s): %s\n", n->tag ? n->tag : "?", m ? m : buf);
+                JS_FreeValue(ctx, r);
+                /* ES6 class ctor refused plain call (Polymer 3 elements):
+                 * construct properly, then copy own data properties onto
+                 * the real wrapper (the constructed twin is discarded;
+                 * Polymer state is plain own props like __data). */
+                JSValue inst = JS_CallConstructor(ctx, ctor, 0, NULL);
+                if (JS_IsObject(inst)) {
+                    JSPropertyEnum *props = NULL; uint32_t plen = 0;
+                    if (JS_GetOwnPropertyNames(ctx, &props, &plen, inst, JS_GPN_STRING_MASK) >= 0) {
+                        for (uint32_t pi = 0; pi < plen; pi++) {
+                            JSValue v = JS_GetProperty(ctx, inst, props[pi].atom);
+                            if (!JS_IsException(v)) JS_SetProperty(ctx, wrapper, props[pi].atom, v);
+                            else { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+                        }
+                        js_free(ctx, props);
+                    }
+                }
+                if (JS_IsException(inst)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+                JS_FreeValue(ctx, inst);
+                r = JS_UNDEFINED;
             }
             JS_FreeValue(ctx, r);
         }
