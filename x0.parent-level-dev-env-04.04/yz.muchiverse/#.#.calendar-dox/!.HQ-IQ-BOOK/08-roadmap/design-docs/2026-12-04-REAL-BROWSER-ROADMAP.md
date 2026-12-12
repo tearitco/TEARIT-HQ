@@ -748,3 +748,9 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored + wired (no code change): Element-matches-active-pseudo-class (4). Pal verdict **PASS 529/529**.
 - Probed and excluded: attributes.html (24/67 - diffuse failures around live NamedNodeMap identity/liveness: el.attributes must be one live object whose indices/length track mutations; ours is a per-access snapshot - sized rework), processing-instruction-attributes-greater-than (15/21 - remaining fails are xml-parser/DOMParser sources, fake-doc family).
+
+### X43. Probed exclusions recorded (2026-12-11)
+
+- attributes.html (24/67): diffuse failures - toggleAttribute name validation (INVALID_CHARACTER_ERR), attribute order on replace, first-attribute-irrespective-of-namespace semantics, and live NamedNodeMap identity (el.attributes must be one live object). Sized rework of the flat+ns attribute model; snapshot attributes remain.
+- Document-characterSet-normalization-2: iframe-driven completion, log never renders here.
+- Pal verdict unchanged **PASS 529/529** (no code or case changes this round).
