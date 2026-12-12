@@ -814,6 +814,19 @@ static JSValue nb_dom_head(JSContext *ctx, JSValueConst this_val, int argc, JSVa
 }
 
 /* document.createEvent — create a synthetic event object */
+static JSValue nb_ev_init_event(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc > 0) JS_SetPropertyStr(ctx, this_val, "type", JS_DupValue(ctx, argv[0]));
+    JS_SetPropertyStr(ctx, this_val, "bubbles", JS_NewBool(ctx, argc > 1 && JS_ToBool(ctx, argv[1])));
+    JS_SetPropertyStr(ctx, this_val, "cancelable", JS_NewBool(ctx, argc > 2 && JS_ToBool(ctx, argv[2])));
+    JS_SetPropertyStr(ctx, this_val, "defaultPrevented", JS_NewBool(ctx, 0));
+    return JS_DupValue(ctx, this_val);
+}
+static JSValue nb_ev_init_custom_event(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue r = nb_ev_init_event(ctx, this_val, argc, argv);
+    if (JS_IsException(r)) return r;
+    JS_SetPropertyStr(ctx, this_val, "detail", argc > 3 ? JS_DupValue(ctx, argv[3]) : JS_NULL);
+    return r;
+}
 static JSValue nb_dom_createEvent(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)this_val;
     if (argc < 1 || !JS_IsString(argv[0])) return JS_UNDEFINED;
@@ -824,6 +837,13 @@ static JSValue nb_dom_createEvent(JSContext *ctx, JSValueConst this_val, int arg
     JSValue ev = JS_CallConstructor(ctx, Event, 1, argv);
     JS_FreeValue(ctx, Event);
     JS_FreeCString(ctx, type);
+    /* The prelude JS patches initEvent/initCustomEvent onto events it
+     * constructs, but this C path bypasses that wrapper (Closure calls
+     * c.initCustomEvent(...) on createEvent results - youtube boot). */
+    if (JS_IsObject(ev)) {
+        JS_SetPropertyStr(ctx, ev, "initEvent", JS_NewCFunction(ctx, nb_ev_init_event, "initEvent", 3));
+        JS_SetPropertyStr(ctx, ev, "initCustomEvent", JS_NewCFunction(ctx, nb_ev_init_custom_event, "initCustomEvent", 4));
+    }
     return ev;
 }
 

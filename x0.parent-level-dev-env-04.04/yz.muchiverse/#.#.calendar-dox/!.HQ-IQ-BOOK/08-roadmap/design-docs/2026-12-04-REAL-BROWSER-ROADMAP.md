@@ -754,3 +754,14 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - attributes.html (24/67): diffuse failures - toggleAttribute name validation (INVALID_CHARACTER_ERR), attribute order on replace, first-attribute-irrespective-of-namespace semantics, and live NamedNodeMap identity (el.attributes must be one live object). Sized rework of the flat+ns attribute model; snapshot attributes remain.
 - Document-characterSet-normalization-2: iframe-driven completion, log never renders here.
 - Pal verdict unchanged **PASS 529/529** (no code or case changes this round).
+
+### X43. Real-site boot blockers: TreeWalker doc root, elementsFromPoint, initCustomEvent, Intl shim, RENDER headroom (2026-12-11)
+
+Measured live on youtube.com in a scratch house (worker err log + NB_STACK stacks):
+- `document.createTreeWalker(document, ...)`: Document receiver resolved to the parsed root (Polymer's first boot call in slice 6).
+- `document.elementsFromPoint/elementFromPoint` implemented on Document.prototype using layout boxes (ShadyDOM feature-detect + calls).
+- `document.createEvent` results now carry initEvent/initCustomEvent in C (the prelude JS patch was bypassed by the later C install; Closure's dispatch helper died on it, slice 14).
+- Intl.NumberFormat/Collator/getCanonicalLocales: this QuickJS fork has NO Intl; replaced native_noop stubs with a functional pure-JS NumberFormat (grouping, fractions, currency, percent, compact) + Collator in install_host. Slice 26 (main bundle) no longer dies at boot; Polymer reaches LegacyDataMixin registration.
+- RENDER_MAX 262144 -> 245760: rows could fill the cap exactly, and with the 7-byte frame prefix overflowed the manager's 262144 read buffer, dropping whole renders to the static fallback on huge pages.
+
+Honest state after X43: youtube.com's Polymer boots and registers legacy elements (console: "LegacyDataMixin will be applied..."), search input + footer copyright now reach page.state, but guide/video tiles still do not render - the Polymer render loop destabilizes the resident worker (evals error after boot; worker respawns page-less). Next layer is shadow-DOM rendering into layout/projection (walker does not descend shadow roots) plus Polymer dom-repeat stamping behaviour. Facebook still returns its error page server-side before JS. Pal verdict **PASS 529/529** (unchanged); geometry, flex, domparser, mutation_observer PASS.

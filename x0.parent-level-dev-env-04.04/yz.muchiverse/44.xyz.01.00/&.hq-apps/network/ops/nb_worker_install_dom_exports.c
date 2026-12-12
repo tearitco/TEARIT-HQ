@@ -26,6 +26,8 @@
             JS_FreeAtom(ctx, an);
         }
     }
+    JS_SetPropertyStr(ctx, Dp, "elementsFromPoint", JS_NewCFunction(ctx, nb_doc_elementsFromPoint, "elementsFromPoint", 2));
+    JS_SetPropertyStr(ctx, Dp, "elementFromPoint", JS_NewCFunction(ctx, nb_doc_elementFromPoint, "elementFromPoint", 2));
     JS_SetPropertyStr(ctx, Dp, "constructor", JS_DupValue(ctx, Df));
     JS_SetPropertyStr(ctx, Dp, "append", JS_NewCFunction(ctx, nb_el_append_js, "append", 0));
     JS_SetPropertyStr(ctx, Dp, "prepend", JS_NewCFunction(ctx, nb_el_prepend_js, "prepend", 0));

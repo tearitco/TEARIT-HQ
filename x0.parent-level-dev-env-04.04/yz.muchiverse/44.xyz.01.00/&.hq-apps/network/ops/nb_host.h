@@ -3597,6 +3597,45 @@ static void install_host(JSContext *ctx) {
     JS_SetPropertyStr(ctx, intl, "getCanonicalLocales",
                       JS_NewCFunction(ctx, native_noop, "getCanonicalLocales", 1));
     JS_SetPropertyStr(ctx, g, "Intl", intl);
+    /* Functional Intl.NumberFormat/Collator (2026-12-11): this QuickJS
+       fork has no Intl at all; the native_noop stubs above are not
+       constructors, so `new Intl.NumberFormat(...)` (YouTube's Closure
+       i18n/ytmain boot) threw TypeError and the main bundle died.
+       Pure-JS implementation: grouping, fraction digits, currency,
+       percent, compact notation - enough for app boot and labels. */
+    {
+        const char *intl_js =
+        "(function(){"
+        "var NF=function(locales,opts){if(!(this instanceof NF))return new NF(locales,opts);opts=opts||{};"
+        "this._o={minimumFractionDigits:opts.minimumFractionDigits!=null?opts.minimumFractionDigits:(opts.style==='currency'?2:0),"
+        "maximumFractionDigits:opts.maximumFractionDigits!=null?opts.maximumFractionDigits:(opts.style==='currency'?2:3),"
+        "useGrouping:opts.useGrouping!==false,style:opts.style||'decimal',currency:opts.currency||'USD',"
+        "notation:opts.notation||'standard',currencyDisplay:opts.currencyDisplay||'symbol'};"
+        "if(this._o.maximumFractionDigits<this._o.minimumFractionDigits)this._o.maximumFractionDigits=this._o.minimumFractionDigits;};"
+        "NF.prototype.format=function(v){var o=this._o,neg=v<0,a=Math.abs(Number(v)||0),s;"
+        "if(o.style==='percent')a*=100;"
+        "if(o.notation==='compact'){var tiers=[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];"
+        "for(var i=0;i<tiers.length;i++){if(a>=tiers[i][0]){var q=a/tiers[i][0];s=(Math.round(q*10)/10).toString().replace(/\\.0$/,'')+tiers[i][1];return (neg?'-':'')+s;}}}"
+        "var fd=o.maximumFractionDigits;s=a.toFixed(fd);var parts=s.split('.');"
+        "if(o.useGrouping)parts[0]=parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g,',');s=parts.join('.');"
+        "if(fd>o.minimumFractionDigits){var dp=s.indexOf('.');if(dp>=0){while(s.length-dp-1>o.minimumFractionDigits&&s[s.length-1]==='0')s=s.slice(0,-1);if(s[s.length-1]==='.')s=s.slice(0,-1);}}"
+        "if(o.style==='currency'){var sym={USD:'$',EUR:'\\u20ac',GBP:'\\u00a3',JPY:'\\u00a5'}[o.currency]||(o.currency+' ');s=sym+s;}"
+        "else if(o.style==='percent'){s+='%';}"
+        "return (neg?'-':'')+s;};"
+        "NF.prototype.formatToParts=function(v){return [{type:'integer',value:this.format(v)}];};"
+        "NF.prototype.resolvedOptions=function(){var o=this._o;return {locale:'en-US',numberingSystem:'latn',style:o.style,currency:o.currency,currencyDisplay:o.currencyDisplay,minimumIntegerDigits:1,minimumFractionDigits:o.minimumFractionDigits,maximumFractionDigits:o.maximumFractionDigits,useGrouping:o.useGrouping,notation:o.notation};};"
+        "NF.supportedLocalesOf=function(){return [];};"
+        "var Coll=function(locales,opts){if(!(this instanceof Coll))return new Coll(locales,opts);this._o=opts||{};};"
+        "Coll.prototype.compare=function(a,b){return a<b?-1:(a>b?1:0);};"
+        "Coll.prototype.resolvedOptions=function(){return {locale:'en-US'};};"
+        "Coll.supportedLocalesOf=function(){return [];};"
+        "Intl.NumberFormat=NF;Intl.Collator=Coll;"
+        "Intl.getCanonicalLocales=function(l){return Array.isArray(l)?l.slice():(l?[String(l)]:[]);};"
+        "})();";
+        JSValue irv = JS_Eval(ctx, intl_js, strlen(intl_js), "<intl>", JS_EVAL_TYPE_GLOBAL);
+        if (JS_IsException(irv)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+        JS_FreeValue(ctx, irv);
+    }
 
     /* Blob: created ONCE here with the real C constructor. The former
        native_noop stub (aliased to File with a consumed JSValue - a
