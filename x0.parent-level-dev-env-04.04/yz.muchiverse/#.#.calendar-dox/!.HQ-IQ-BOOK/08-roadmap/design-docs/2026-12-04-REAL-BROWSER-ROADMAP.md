@@ -860,3 +860,10 @@ Honest state after X43: youtube.com's Polymer boots and registers legacy element
 - tick_slice skips the full render walk when g_dom_mutation_gen is unchanged since the last push (500ms poll fallback bounds staleness): Polymer keeps jobs pending every tick, and re-walking/serializing the whole DOM per tick was the storm cost.
 - Measured after: youtube.com LOAD still does not complete within the 180s manager wall (worker dies silently mid-registration in the armada of CE upgrades; no crash trace - resource exhaustion suspected in wrapper/node-index growth). Guide/tiles still do not render. The remaining work is registration-path performance/memory, not API surface.
 - Pal verdict **PASS 529/529**; tick_live, mutation_observer, geometry PASS.
+
+### X58. YouTube adapter routing: home + results via youtubei search (2026-12-11)
+
+- Instead of rendering youtube.com's Polymer app (X43-X57 layers), the manager now intercepts youtube.com home and /results?search_query= in do_fetch and serves our adapter page built by the existing yt_search op (youtubei ANDROID search, proven) + publish_youtube_search rows (MEDIA thumb + LINK watch + TEXT meta), media-botched with the ytsearch: pseudo-URL as collect base (a real youtube URL base made collect_page_media re-fetch and overwrite the adapter rows with a static parse - measured). Bare https://www.youtube.com (no slash) routes home too.
+- Measured live in scratch house: home = 20 trending tiles with thumbnails (status ready in seconds), results?search_query=lofi+hip+hop = 19 results, tile click -> existing watch adapter (ytInitialData -> VIDEO row -> wraith V3 player starts, title/meta/desc present). This is the wraith-alpha pattern: our own UI fed by structured data + native frame-pump playback, no Polymer.
+- browseId FEhome via youtubei/v1/browse was probed first (ANDROID and WEB contexts, visitorData from the live page): all 400 INVALID_ARGUMENT - search-backed home is the working v1.
+- Pal verdict **PASS 529/529**.

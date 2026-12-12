@@ -4651,13 +4651,17 @@ static int publish_direct_video(const char *url) {
 static void yt_sanitize_field(char *f) {
     for (char *q = f; *q; q++) if (*q == '|' || *q == '\n' || *q == '\r' || *q == '\t') *q = ' ';
 }
-static int publish_youtube_search(const char *query) {
+static int publish_youtube_search(const char *query, const char *display_url) {
     char urlbuf[PATH_BUF];
-    snprintf(urlbuf, sizeof(urlbuf), "ytsearch:%s", query);
+    if (display_url && display_url[0]) snprintf(urlbuf, sizeof(urlbuf), "%s", display_url);
+    else snprintf(urlbuf, sizeof(urlbuf), "ytsearch:%s", query);
     char tmp[PATH_BUF];
     FILE *out = atomic_open(g_page_state_path, tmp, sizeof(tmp));
     if (!out) return 0;
-    fprintf(out, "URL|%s\nTITLE|YouTube search: %s\n", urlbuf, query);
+    if (display_url && display_url[0])
+        fprintf(out, "URL|%s\nTITLE|YouTube\n", urlbuf);
+    else
+        fprintf(out, "URL|%s\nTITLE|YouTube search: %s\n", urlbuf, query);
     int rows = 0;
     if (query[0]) {
         char respath[PATH_BUF];
@@ -5409,6 +5413,11 @@ static int browser_worker_url_allowed(const char *url) {
     return 0;
 }
 
+static int yt_hexval(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return c - 'A' + 10;
+}
 static void do_fetch(const char *url_in, int record_history) {
     /* ytsearch:<query> adapter: results page from ops/yt_search, no fetch. */
     if (strncmp(url_in, "ytsearch:", 9) == 0) {
@@ -5416,7 +5425,7 @@ static void do_fetch(const char *url_in, int record_history) {
         write_chtpm_projection();
         char surl[PATH_BUF];
         snprintf(surl, sizeof(surl), "ytsearch:%s", url_in + 9);
-        publish_youtube_search(url_in + 9);
+        publish_youtube_search(url_in + 9, NULL);
         collect_page_media(NULL, surl); /* sprite the result thumbnails (IMG rows) */
         if (record_history && g_current_url[0] && strcmp(g_current_url, surl) != 0)
             stack_push(g_back_path, g_current_url);
@@ -5426,6 +5435,75 @@ static void do_fetch(const char *url_in, int record_history) {
         publish_status("ready");
         write_chtpm_projection();
         return;
+    }
+    /* youtube.com adapter routing (2026-12-12): the real site is a
+     * Polymer app our engine cannot render (measured: boots, never
+     * stamps tiles within budget). Serve our own adapter page from the
+     * same youtubei search data instead - home gets trending tiles,
+     * /results?search_query= goes to the search op. Watch pages keep
+     * the existing ytInitialData adapter further down. */
+    {
+        const char *hp2 = strstr(url_in, "://");
+        const char *hostp = hp2 ? hp2 + 3 : url_in;
+        const char *slash = strchr(hostp, '/');
+        size_t hlen = slash ? (size_t)(slash - hostp) : strlen(hostp);
+        char hostb[128];
+        if (hlen > sizeof(hostb) - 1) hlen = sizeof(hostb) - 1;
+        memcpy(hostb, hostp, hlen); hostb[hlen] = 0;
+        int is_yt_host = !strcmp(hostb, "youtube.com") || !strcmp(hostb, "www.youtube.com") ||
+                         !strcmp(hostb, "m.youtube.com") || !strcmp(hostb, "music.youtube.com");
+        if (is_yt_host) {
+            const char *path = slash ? slash : "";
+            const char *qm = strchr(path, '?');
+            size_t plen = qm ? (size_t)(qm - path) : strlen(path);
+            int is_home = (plen == 0 || (plen == 1 && path[0] == '/'));
+            int is_results = (plen == 8 && !strncmp(path, "/results", 8));
+            if (is_home || is_results) {
+                char query[1024] = "";
+                char disp[PATH_BUF];
+                if (is_home) {
+                    snprintf(query, sizeof(query), "trending");
+                    snprintf(disp, sizeof(disp), "https://www.youtube.com/");
+                } else {
+                    const char *sq = qm ? strstr(qm, "search_query=") : NULL;
+                    if (sq) {
+                        sq += strlen("search_query=");
+                        size_t qi = 0;
+                        for (const char *s2 = sq; *s2 && *s2 != '&' && qi + 1 < sizeof(query); s2++) {
+                            if (*s2 == '+') query[qi++] = ' ';
+                            else if (*s2 == '%' && isxdigit((unsigned char)s2[1]) && isxdigit((unsigned char)s2[2])) {
+                                query[qi++] = (char)(yt_hexval(s2[1]) * 16 + yt_hexval(s2[2]));
+                                s2 += 2;
+                            } else query[qi++] = *s2;
+                        }
+                        query[qi] = 0;
+                    }
+                    if (!query[0]) snprintf(query, sizeof(query), "trending");
+                    snprintf(disp, sizeof(disp), "%s", url_in);
+                }
+                publish_status("loading");
+                write_chtpm_projection();
+                publish_youtube_search(query, disp);
+                /* media base MUST be the ytsearch: pseudo-URL, not disp:
+                 * collect_page_media fetches+parses real http(s) bases and
+                 * would overwrite the adapter rows with a static parse
+                 * of youtube.com (measured). Absolute thumb URLs in the
+                 * MEDIA rows resolve fine regardless of base. */
+                {
+                    char mbase[PATH_BUF];
+                    snprintf(mbase, sizeof(mbase), "ytsearch:%s", query);
+                    collect_page_media(NULL, mbase);
+                }
+                if (record_history && g_current_url[0] && strcmp(g_current_url, disp) != 0)
+                    stack_push(g_back_path, g_current_url);
+                snprintf(g_current_url, sizeof(g_current_url), "%s", disp);
+                visit_log_append(disp);
+                tab_after_fetch_ok(disp);
+                publish_status("ready");
+                write_chtpm_projection();
+                return;
+            }
+        }
     }
     char url[PATH_BUF];
     if (g_current_url[0]) resolve_url(g_current_url, url_in, url, sizeof(url));
