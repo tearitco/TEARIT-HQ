@@ -743,3 +743,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - Vendored + wired: attributes-namednodemap (8), Element-matches-disabled-pseudo-class (11), insert-adjacent (14). Pal verdict **PASS 526/526**.
 - Probed and excluded: MutationObserver-inner-outer (async suite never completes in this harness shape).
 - Regressions: attr_api, attrs_serialize, insert_adjacent (20/20), domparser, geometry PASS.
+
+### X42. WPT batch 14 (2026-12-11)
+
+- Vendored + wired (no code change): Element-matches-active-pseudo-class (4). Pal verdict **PASS 529/529**.
+- Probed and excluded: attributes.html (24/67 - diffuse failures around live NamedNodeMap identity/liveness: el.attributes must be one live object whose indices/length track mutations; ours is a per-access snapshot - sized rework), processing-instruction-attributes-greater-than (15/21 - remaining fails are xml-parser/DOMParser sources, fake-doc family).
