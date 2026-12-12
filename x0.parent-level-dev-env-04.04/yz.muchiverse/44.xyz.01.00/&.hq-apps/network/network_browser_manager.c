@@ -3143,7 +3143,7 @@ static int worker_load(const char *js_path, const char *dom_path,
     g_worker_render[0] = 0;
     g_pending_nav_kind[0] = 0; g_pending_nav_url[0] = 0; g_pending_nav_count = 1;
     time_t t_load_start = time(NULL);
-#define NB_LOAD_WALL_MAX_S 45
+#define NB_LOAD_WALL_MAX_S 180   /* raised 2026-12-11: Polymer-class apps (youtube.com) need minutes of unoptimized-JS registration on this engine; 45s aborted them mid-boot to a partial page. LIVE beats keep the wait honest. */
     char resp[262144];
     for (;;) {
         if (!worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS)) { worker_close(); return 0; }

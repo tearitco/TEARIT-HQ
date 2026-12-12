@@ -90,6 +90,18 @@ static void nb_watchdog_install(JSRuntime *rt) {
 static void nb_watchdog_begin(void) {
     g_watchdog_deadline = now_ms() + (uint64_t)nb_budget() * 1000u;
 }
+/* Size-scaled slice budget: a multi-MB bundle (youtube main, kevlar)
+ * legitimately runs minutes of unoptimized JS at REGISTRATION time
+ * (hundreds of element constructors); a flat 60s watchdog aborted it
+ * mid-boot. ~1s per 100KB, capped at 300s; the manager's LOAD wall
+ * clock still bounds the whole page load. */
+static void nb_watchdog_begin_sized(size_t src_n) {
+    long sec = nb_budget();
+    long sized = (long)(src_n / 100000) + 1;
+    if (sized > sec) sec = sized;
+    if (sec > 300) sec = 300;
+    g_watchdog_deadline = now_ms() + (uint64_t)sec * 1000u;
+}
 static void nb_watchdog_pause(void) { g_watchdog_deadline = 0; }
 
 static const char *js_error_to_cstr(JSContext *ctx, char *buf, size_t bl);

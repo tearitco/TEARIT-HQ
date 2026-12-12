@@ -30,11 +30,21 @@ static JSValue nb_el_textContent_set(JSContext *ctx, JSValueConst this_val, int 
             v = JS_ToCStringLen(ctx, &vlen, argv[0]);
             if (!v) return JS_EXCEPTION;
         }
+        /* characterData mutation record (ShadyDOM's flush queue rides on
+         * textContent increments of its sentinel text node) */
+        char *old_copy = NULL;
+        if (n->text) {
+            size_t ol = n->text_len ? n->text_len : strlen(n->text);
+            old_copy = malloc(ol + 1);
+            if (old_copy) { memcpy(old_copy, n->text, ol); old_copy[ol] = 0; }
+        }
         free(n->text);
         n->text = (char *)malloc(vlen + 1);
         if (n->text) { memcpy(n->text, v, vlen); n->text[vlen] = 0; n->text_len = vlen; }
         else { n->text_len = 0; }
         if (argc > 0 && !JS_IsNull(argv[0]) && !JS_IsUndefined(argv[0])) JS_FreeCString(ctx, v);
+        nb_mutation_notify_characterData(ctx, n, old_copy ? old_copy : "");
+        free(old_copy);
         nb_obs_recheck(ctx);
         return JS_UNDEFINED;
     }

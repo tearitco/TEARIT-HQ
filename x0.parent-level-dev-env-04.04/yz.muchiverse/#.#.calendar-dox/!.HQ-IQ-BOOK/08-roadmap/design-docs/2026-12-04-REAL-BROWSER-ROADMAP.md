@@ -827,3 +827,10 @@ Honest state after X43: youtube.com's Polymer boots and registers legacy element
 - classList gains live values/keys/entries/@@iterator/forEach (per-element object and DOMTokenList.prototype), and DOMTokenList.prototype gains the length getter it never had (classList.length was undefined/engine-totalled 0 through every consumer). Measured: for..of classList, Array.from(entries()) correct; YouTube's ytAction nodepath builder (x5e) no longer throws "value is not iterable".
 - YouTube remaining blockers, precisely: ShadyDOM patched getRootNode recursion through __shady_parentNode wrappers (c.__shady_getRootNode missing on some wrapped parent), one non-configurable defineProperty in Polymer property definition, and the post-boot render-loop starvation. Full patch-mode compatibility is the remaining subsystem.
 - Pal verdict **PASS 529/529**; domparser PASS.
+
+### X54. textContent characterData records; size-scaled slice budgets; LOAD wall 180s (2026-12-11)
+
+- textContent setter on CharacterData nodes now queues characterData mutation records (it previously replaced data silently; ShadyDOM's flush queue rides on sentinel text-node increments). Spec fix, verified by mutation_observer suite.
+- Manager LOAD wall raised 45s -> 180s, and the per-slice watchdog budget now scales with slice size (~1s/100KB, cap 300s; manager wall still bounds total LOAD): multi-MB bundles (youtube main 9.8MB, kevlar class) legitimately run minutes of registration JS on unoptimized QuickJS and were being aborted mid-boot by both caps.
+- Measured limit now: youtube.com's Polymer registration marathon exceeds even 180s - the LOAD ends "script aborted - partial page" with the worker completing run_page after the manager gave up. Rendering guide/tiles is now a PERFORMANCE problem (registration hot spots on a no-JIT engine), not a missing-API problem. Next lever is profiling registration hot paths (CE upgrade walks, MO notify fan-out per textContent set, layout_xy per gbcr).
+- Pal verdict **PASS 529/529**; mutation_observer, text_content PASS.
