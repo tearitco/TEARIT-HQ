@@ -716,3 +716,12 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 
 - Vendored + wired (no code change): Node-replaceChild (29) + pre-insertion-validation-notfound.js, ParentNode-querySelectorAll-case-insensitive-attribute-flag (2), ParentNode-querySelector-nth-of-type-complex (1), -shadowroot-nth-child (1), -svg-not-root (1), svg-template-querySelector (3), ParentNode-querySelectors-space-and-dash-attribute-value (2). Pal verdict **PASS 475/475**.
 - Probed and excluded: Text-constructor (shares Comment-Text-constructor.js whose final test is iframe-async: 15 complete, 1 remains forever here - same exclusion as Comment-constructor).
+
+### X38. :is()/:where(), namespace attr selectors, compound order loop-back (2026-12-11)
+
+- Selector validation now also rejects `/` and `<` outside quotes/brackets (comment-like selectors such as "//MAIN MENU ... #id" are SyntaxErrors).
+- `:is()`/`:where()` implemented (forgiving any-of inner list, nestable); compound parts in any order now work via loop-back (`:is(button)[type=submit]` - previously anything after a pseudo failed the compound).
+- Namespace attribute selectors ([*|href], [|href], [pre|href]) implemented against flat tokens + ns_attrs records; the attr-name scan no longer treats a namespace `*` as the `*=` operator.
+- Vendored + wired: ParentNode-querySelector-All-scope (8), -innerHTML (1), -invalid-comment-like (3), -is-nested-pseudo-class (2), ParentNode-querySelectors-namespaces (1). Pal verdict **PASS 490/490**.
+- Probed and excluded: ParentNode-querySelector-namespace-tagname-attribute (XML document queries - fake-doc family), post-connection-steps-shadow-tree (script execution on shadow-tree connection is an engine feature gap).
+- Regressions: geometry, domparser, document_collections, css_props PASS.

@@ -68,7 +68,11 @@
 # -attribute-flag 2, querySelector-nth-of-type-complex 1,
 # querySelector-shadowroot-nth-child 1, querySelector-svg-not-root 1,
 # svg-template-querySelector 3, querySelectors-space-and-dash 2
-# (verdict PASS 475/475 after X37). Two
+# (verdict PASS 475/475 after X37). X38 batch:
+# ParentNode-querySelector-All-scope 8, -innerHTML 1,
+# -invalid-comment-like 3, -is-nested-pseudo-class 2,
+# ParentNode-querySelectors-namespaces 1 (verdict PASS 490/490 after
+# X38). Two
 # pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
@@ -1035,5 +1039,35 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | parentnode-queryselectors-space-and-dash-attribute-value-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-All-scope.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-All-scope.html | 90000 | parentnode-queryselector-all-scope-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-all-scope-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=8 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-all-scope-8-of-8-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-innerHTML.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-innerHTML.html | 90000 | parentnode-queryselector-innerhtml-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-innerhtml-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-innerhtml-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-invalid-comment-like.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-invalid-comment-like.html | 90000 | parentnode-queryselector-invalid-comment-like-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-invalid-comment-like-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-invalid-comment-like-3-of-3-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html | 90000 | parentnode-queryselector-is-nested-pseudo-class-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-is-nested-pseudo-class-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-is-nested-pseudo-class-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelectors-namespaces.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelectors-namespaces.html | 90000 | parentnode-queryselectors-namespaces-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselectors-namespaces-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselectors-namespaces-1-of-1-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |
