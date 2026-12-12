@@ -16,18 +16,18 @@
          * undefined; install it on Node.prototype like lastChild. */
         nm = JS_NewAtom(ctx, "firstChild");
         JS_DefinePropertyGetSet(ctx, Np, nm, JS_NewCFunction(ctx, nb_el_firstChild, "get firstChild", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "lastChild");
         JS_DefinePropertyGetSet(ctx, Np, nm, JS_NewCFunction(ctx, nb_el_lastChild, "get lastChild", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "previousSibling");
         JS_DefinePropertyGetSet(ctx, Np, nm, JS_NewCFunction(ctx, nb_el_previousSibling, "get previousSibling", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "parentElement");
         JS_DefinePropertyGetSet(ctx, Np, nm, JS_NewCFunction(ctx, nb_el_parentElement, "get parentElement", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }

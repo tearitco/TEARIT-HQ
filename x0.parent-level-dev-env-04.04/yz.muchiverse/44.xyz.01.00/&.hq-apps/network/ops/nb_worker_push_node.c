@@ -343,19 +343,19 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
             JS_DefinePropertyGetSet(ctx, el, nm,
                 JS_NewCFunction(ctx, nb_img_src_get, "get src", 0),
                 JS_NewCFunction(ctx, nb_img_src_set, "set src", 1),
-                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
             nm = JS_NewAtom(ctx, "naturalWidth");
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_img_naturalWidth_get, "get naturalWidth", 0), JS_UNDEFINED,
-                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
             nm = JS_NewAtom(ctx, "naturalHeight");
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_img_naturalHeight_get, "get naturalHeight", 0), JS_UNDEFINED,
-                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
             nm = JS_NewAtom(ctx, "complete");
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_img_complete_get, "get complete", 0), JS_UNDEFINED,
-                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
         } else {
             if (!strcmp(n->tag, "script")) {
@@ -364,7 +364,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
                 JS_DefinePropertyGetSet(ctx, el, nm,
                     JS_NewCFunction(ctx, nb_script_src_get, "get src", 0),
                     JS_NewCFunction(ctx, nb_script_src_set, "set src", 1),
-                    JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                    JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
                 JS_FreeAtom(ctx, nm);
             } else {
                 static const char *src_tags[] = { "iframe","input",
@@ -379,7 +379,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
                     JS_DefinePropertyGetSet(ctx, el, nm,
                         JS_NewCFunction(ctx, nb_anchor_href_get, "get href", 0),
                         JS_NewCFunction(ctx, nb_anchor_href_set, "set href", 1),
-                        JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                        JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
                     JS_FreeAtom(ctx, nm);
                     static const char *urlprops[] = {"protocol","host","hostname","port","pathname","search","hash","origin","username","password"};
                     for (int mi = 0; mi < 10; mi++) {
@@ -387,7 +387,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
                         JS_DefinePropertyGetSet(ctx, el, nm,
                             JS_NewCFunctionMagic(ctx, nb_anchor_urlprop_get, urlprops[mi], 0, JS_CFUNC_generic_magic, mi),
                             JS_UNDEFINED,
-                            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
                         JS_FreeAtom(ctx, nm);
                     }
                 } else if (!strcmp(n->tag, "base")) {
@@ -395,14 +395,14 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
                     JS_DefinePropertyGetSet(ctx, el, nm,
                         JS_NewCFunction(ctx, nb_anchor_href_get, "get href", 0),
                         JS_NewCFunction(ctx, nb_anchor_href_set, "set href", 1),
-                        JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                        JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
                     JS_FreeAtom(ctx, nm);
                 } else if (!strcmp(n->tag, "link")) {
                     JSAtom nm = JS_NewAtom(ctx, "href");
                     JS_DefinePropertyGetSet(ctx, el, nm,
                         JS_NewCFunction(ctx, nb_anchor_href_get, "get href", 0),
                         JS_NewCFunction(ctx, nb_anchor_href_set, "set href", 1),
-                        JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                        JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
                     JS_FreeAtom(ctx, nm);
                 }
             }
@@ -435,7 +435,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_onprop_get, onname, 0, JS_CFUNC_generic_magic, i),
             JS_NewCFunctionMagic(ctx, nb_el_onprop_set, onname, 1, JS_CFUNC_generic_magic, i),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
 
@@ -443,59 +443,59 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
     {
         JSAtom nm = JS_NewAtom(ctx, "children");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_children, "children", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "childNodes");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_childNodes, "childNodes", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "attributes");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_attributes, "attributes", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "parentNode");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_parentNode, "parentNode", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "firstChild");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_firstChild, "firstChild", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "nextSibling");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_nextSibling, "nextSibling", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "lastChild");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_lastChild, "lastChild", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "previousSibling");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_previousSibling, "previousSibling", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "parentElement");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_parentElement, "parentElement", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "firstElementChild");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_firstElementChild, "firstElementChild", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "lastElementChild");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_lastElementChild, "lastElementChild", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "nextElementSibling");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_nextElementSibling, "nextElementSibling", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "previousElementSibling");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_previousElementSibling, "previousElementSibling", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "childElementCount");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_childElementCount, "childElementCount", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
 
@@ -504,22 +504,22 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         JSAtom nm = JS_NewAtom(ctx, "id");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunction(ctx, nb_el_id_get, "get id", 0), JS_NewCFunction(ctx, nb_el_id_set, "set id", 1),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "className");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunction(ctx, nb_el_className_get, "get className", 0), JS_NewCFunction(ctx, nb_el_className_set, "set className", 1),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "textContent");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunction(ctx, nb_el_textContent_get, "get textContent", 0), JS_NewCFunction(ctx, nb_el_textContent_set, "set textContent", 1),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "innerHTML");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunction(ctx, nb_el_innerHTML_get, "get innerHTML", 0), JS_NewCFunction(ctx, nb_el_innerHTML_set, "set innerHTML", 1),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
 
@@ -528,38 +528,38 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         if (strcmp(n->tag, "table") == 0) {
             JSAtom nm = JS_NewAtom(ctx, "tBodies");
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_tBodies, "get tBodies", 0), JS_UNDEFINED,
-                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
             nm = JS_NewAtom(ctx, "rows");
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_table_rows, "get rows", 0), JS_UNDEFINED,
-                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
             JS_SetPropertyStr(ctx, el, "deleteRow", JS_NewCFunction(ctx, nb_el_table_deleteRow, "deleteRow", 1));
         } else if (strcmp(n->tag, "thead") == 0 || strcmp(n->tag, "tbody") == 0 || strcmp(n->tag, "tfoot") == 0) {
             JSAtom nm = JS_NewAtom(ctx, "rows");
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_section_rows, "get rows", 0), JS_UNDEFINED,
-                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
         } else if (strcmp(n->tag, "meta") == 0) {
             JSAtom nm = JS_NewAtom(ctx, "name");
             JS_DefinePropertyGetSet(ctx, el, nm,
                 JS_NewCFunction(ctx, nb_el_meta_name_get, "get name", 0), JS_NewCFunction(ctx, nb_el_meta_name_set, "set name", 1),
-                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
             nm = JS_NewAtom(ctx, "content");
             JS_DefinePropertyGetSet(ctx, el, nm,
                 JS_NewCFunction(ctx, nb_el_meta_content_get, "get content", 0), JS_NewCFunction(ctx, nb_el_meta_content_set, "set content", 1),
-                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
             nm = JS_NewAtom(ctx, "httpEquiv");
             JS_DefinePropertyGetSet(ctx, el, nm,
                 JS_NewCFunction(ctx, nb_el_meta_httpequiv_get, "get httpEquiv", 0), JS_NewCFunction(ctx, nb_el_meta_httpequiv_set, "set httpEquiv", 1),
-                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
         } else if (strcmp(n->tag, "tr") == 0) {
             JSAtom nm = JS_NewAtom(ctx, "cells");
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_tr_cells, "get cells", 0), JS_UNDEFINED,
-                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
         }
     }
@@ -580,66 +580,66 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         JSAtom nm = JS_NewAtom(ctx, "offsetWidth");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_offdim, "get offsetWidth", 0, JS_CFUNC_generic_magic, 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "offsetHeight");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_offdim, "get offsetHeight", 0, JS_CFUNC_generic_magic, 1), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "clientWidth");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_offdim, "get clientWidth", 0, JS_CFUNC_generic_magic, 2), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "clientHeight");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_offdim, "get clientHeight", 0, JS_CFUNC_generic_magic, 3), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "offsetParent");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_offset_parent, "get offsetParent", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "offsetLeft");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_offset_pos, "get offsetLeft", 0, JS_CFUNC_generic_magic, 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "offsetTop");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_offset_pos, "get offsetTop", 0, JS_CFUNC_generic_magic, 1), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "clientLeft");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_client_edge, "get clientLeft", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "clientTop");
         JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_el_client_edge, "get clientTop", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "scrollTop");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_scroll_get, "get scrollTop", 0, JS_CFUNC_generic_magic, 1),
             JS_NewCFunctionMagic(ctx, nb_el_scroll_set, "set scrollTop", 1, JS_CFUNC_generic_magic, 1),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "scrollLeft");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_scroll_get, "get scrollLeft", 0, JS_CFUNC_generic_magic, 0),
             JS_NewCFunctionMagic(ctx, nb_el_scroll_set, "set scrollLeft", 1, JS_CFUNC_generic_magic, 0),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "scrollHeight");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_scroll_dim, "get scrollHeight", 0, JS_CFUNC_generic_magic, 1), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
         nm = JS_NewAtom(ctx, "scrollWidth");
         JS_DefinePropertyGetSet(ctx, el, nm,
             JS_NewCFunctionMagic(ctx, nb_el_scroll_dim, "get scrollWidth", 0, JS_CFUNC_generic_magic, 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
     JS_SetPropertyStr(ctx, el, "getBoundingClientRect",
@@ -650,7 +650,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
           JSAtom nm = JS_NewAtom(ctx, "value");
           JS_DefinePropertyGetSet(ctx, el, nm,
               JS_NewCFunction(ctx, nb_el_value_get, "get value", 0), JS_NewCFunction(ctx, nb_el_value_set, "set value", 1),
-              JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+              JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
           JS_FreeAtom(ctx, nm);
       }
       /* select/option state (2026-10-05): selectedIndex on the dropdown,
@@ -661,7 +661,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
           JS_DefinePropertyGetSet(ctx, el, nm,
               JS_NewCFunction(ctx, nb_sel_index_get, "get selectedIndex", 0),
               JS_NewCFunction(ctx, nb_sel_index_set, "set selectedIndex", 1),
-              JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+              JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
           JS_FreeAtom(ctx, nm);
           /* options/index are VALUE properties, not methods: registering
            * them with JS_SetPropertyStr made sel.options a function, and
@@ -669,24 +669,24 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
           nm = JS_NewAtom(ctx, "options");
           JS_DefinePropertyGetSet(ctx, el, nm,
               JS_NewCFunction(ctx, nb_sel_options, "get options", 0), JS_UNDEFINED,
-              JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+              JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
           JS_FreeAtom(ctx, nm);
           nm = JS_NewAtom(ctx, "length");
           JS_DefinePropertyGetSet(ctx, el, nm,
               JS_NewCFunction(ctx, nb_sel_length, "get length", 0), JS_UNDEFINED,
-              JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+              JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
           JS_FreeAtom(ctx, nm);
       } else if (node_is_tag(n, "option")) {
           JSAtom nm = JS_NewAtom(ctx, "selected");
           JS_DefinePropertyGetSet(ctx, el, nm,
               JS_NewCFunction(ctx, nb_opt_selected_get, "get selected", 0),
               JS_NewCFunction(ctx, nb_opt_selected_set, "set selected", 1),
-              JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+              JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
           JS_FreeAtom(ctx, nm);
           nm = JS_NewAtom(ctx, "index");
           JS_DefinePropertyGetSet(ctx, el, nm,
               JS_NewCFunction(ctx, nb_opt_index, "get index", 0), JS_UNDEFINED,
-              JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+              JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
           JS_FreeAtom(ctx, nm);
       }
 
