@@ -142,6 +142,27 @@ static void ce_upgrade_one(JSContext *ctx, NbNode *n, JSValue ctor) {
 }
 
 }
+/* Clone steps (DOM spec): cloned custom elements are upgraded - the
+ * constructor runs on the clone. Polymer dom-repeat/dom-if stamp via
+ * cloneNode(true) of template content; without this, cloned elements
+ * never construct (__data missing, binding flush throws). */
+static void ce_upgrade_clone_tree(JSContext *ctx, NbNode *root) {
+    if (!root) return;
+    if (root->tag && strchr(root->tag, '-')) {
+        JSValue reg = ce_registry(ctx, 0);
+        if (JS_IsObject(reg)) {
+            JSValue ctor = JS_GetPropertyStr(ctx, reg, root->tag);
+            if (JS_IsObject(ctor)) ce_upgrade_one(ctx, root, ctor);
+            JS_FreeValue(ctx, ctor);
+        }
+        JS_FreeValue(ctx, reg);
+    }
+    for (NbNode *c = root->first_child; c; ) {
+        NbNode *nx = c->next_sibling;
+        ce_upgrade_clone_tree(ctx, c);
+        c = nx;
+    }
+}
 static void ce_upgrade_node_if_registered(JSContext *ctx, JSValue el, NbNode *n) {
     (void)el;
     if (!n || !n->tag || !strchr(n->tag, '-')) return;

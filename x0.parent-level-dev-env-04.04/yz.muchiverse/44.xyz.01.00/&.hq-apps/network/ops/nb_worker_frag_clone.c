@@ -28,6 +28,7 @@ static JSValue nb_frag_clone(JSContext *ctx, JSValueConst this_val, int argc, JS
         }
     }
     orphan_add(frag);
+    ce_upgrade_clone_tree(ctx, frag);   /* clone steps upgrade CEs */
     return make_fragment_wrapper(ctx, frag, "#document-fragment");
 }
 

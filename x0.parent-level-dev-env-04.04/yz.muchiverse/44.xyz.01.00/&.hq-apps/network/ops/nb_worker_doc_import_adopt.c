@@ -50,6 +50,7 @@ static JSValue nb_doc_importNode(JSContext *ctx, JSValueConst this_val, int argc
     if (argc > 1) deep = JS_ToBool(ctx, argv[1]);
     NbNode *c = nbi_clone(n, deep);
     if (!c) return JS_ThrowOutOfMemory(ctx);
+    ce_upgrade_clone_tree(ctx, c);   /* clone steps upgrade CEs */
     JSValue w;
     if (nb_is_doc_fragment_node(c))
         w = make_fragment_wrapper(ctx, c, "#document-fragment");
