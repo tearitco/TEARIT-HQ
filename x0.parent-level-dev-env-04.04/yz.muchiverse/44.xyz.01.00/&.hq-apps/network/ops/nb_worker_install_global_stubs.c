@@ -49,6 +49,15 @@
         };
         for (size_t i = 0; i < sizeof(node_els) / sizeof(node_els[0]); i++)
             add_global_class(ctx, g, node_els[i], Np);
+        {   /* spec hierarchy: ShadowRoot extends DocumentFragment */
+            JSValue sr2 = JS_GetPropertyStr(ctx, g, "ShadowRoot");
+            JSValue srp2 = JS_IsObject(sr2) ? JS_GetPropertyStr(ctx, sr2, "prototype") : JS_UNDEFINED;
+            JSValue df2 = JS_GetPropertyStr(ctx, g, "DocumentFragment");
+            JSValue dfp2 = JS_IsObject(df2) ? JS_GetPropertyStr(ctx, df2, "prototype") : JS_UNDEFINED;
+            if (JS_IsObject(srp2) && JS_IsObject(dfp2)) JS_SetPrototype(ctx, srp2, dfp2);
+            JS_FreeValue(ctx, srp2); JS_FreeValue(ctx, sr2);
+            JS_FreeValue(ctx, dfp2); JS_FreeValue(ctx, df2);
+        }
         static const char *plain[] = {
             "NodeList", "HTMLCollection", "DOMTokenList", "NamedNodeMap",
             "MutationObserver", "MutationRecord", "CustomElementRegistry",

@@ -6,6 +6,30 @@ static JSValue make_fragment_wrapper(JSContext *ctx, NbNode *frag, const char *n
     JS_SetPropertyStr(ctx, w, NODEKEY, JS_NewInt32(ctx, nidx));
     JS_SetPropertyStr(ctx, w, "nodeType", JS_NewInt32(ctx, 11));
     JS_SetPropertyStr(ctx, w, "nodeName", JS_NewString(ctx, nodeName));
+    {   /* instanceof must work: Polymer/ShadyDOM branch on
+           `x instanceof ShadowRoot` / DocumentFragment - plain objects
+           took every wrong path. Chain via the global prototypes.
+           NOTE: install_dom later overwrites the DocumentFragment
+           global with a CFunction2, orphaning the stub chain set up
+           in install_global_stubs - re-link ShadowRoot.prototype to
+           the CURRENT DocumentFragment.prototype here (idempotent). */
+        int is_shadow = nodeName && !strcmp(nodeName, "#shadow-root");
+        if (is_shadow) {
+            JSValue dfc = get_global_attr(ctx, "DocumentFragment");
+            JSValue dfp = JS_IsObject(dfc) ? JS_GetPropertyStr(ctx, dfc, "prototype") : JS_UNDEFINED;
+            JSValue src2 = get_global_attr(ctx, "ShadowRoot");
+            JSValue srp = JS_IsObject(src2) ? JS_GetPropertyStr(ctx, src2, "prototype") : JS_UNDEFINED;
+            if (JS_IsObject(srp) && JS_IsObject(dfp)) JS_SetPrototype(ctx, srp, dfp);
+            JS_FreeValue(ctx, srp); JS_FreeValue(ctx, src2);
+            JS_FreeValue(ctx, dfp); JS_FreeValue(ctx, dfc);
+        }
+        const char *clsname = is_shadow ? "ShadowRoot" : "DocumentFragment";
+        JSValue cls = get_global_attr(ctx, clsname);
+        JSValue pr = JS_IsObject(cls) ? JS_GetPropertyStr(ctx, cls, "prototype") : JS_UNDEFINED;
+        if (JS_IsObject(pr)) JS_SetPrototype(ctx, w, pr);
+        JS_FreeValue(ctx, pr);
+        JS_FreeValue(ctx, cls);
+    }
     {
         JSAtom nm = JS_NewAtom(ctx, "ownerDocument");
         JS_DefinePropertyGetSet(ctx, w, nm,
