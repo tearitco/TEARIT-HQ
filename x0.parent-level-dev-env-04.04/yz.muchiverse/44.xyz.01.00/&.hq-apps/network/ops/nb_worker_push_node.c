@@ -700,6 +700,21 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
         JS_SetPropertyStr(ctx, cl, "toggle", JS_NewCFunction(ctx, nb_cl_toggle, "toggle", 1));
         JS_SetPropertyStr(ctx, cl, "contains", JS_NewCFunction(ctx, nb_cl_contains, "contains", 1));
         JS_SetPropertyStr(ctx, cl, "item", JS_NewCFunction(ctx, nb_cl_item, "item", 1));
+        JS_SetPropertyStr(ctx, cl, "values", JS_NewCFunction(ctx, nb_cl_values, "values", 0));
+        JS_SetPropertyStr(ctx, cl, "keys", JS_NewCFunction(ctx, nb_cl_keys, "keys", 0));
+        JS_SetPropertyStr(ctx, cl, "entries", JS_NewCFunction(ctx, nb_cl_entries, "entries", 0));
+        JS_SetPropertyStr(ctx, cl, "forEach", JS_NewCFunction(ctx, nb_cl_forEach, "forEach", 1));
+        {
+            JSValue g2 = JS_GetGlobalObject(ctx);
+            JSValue Sym2 = JS_GetPropertyStr(ctx, g2, "Symbol");
+            JSValue symIt2 = JS_GetPropertyStr(ctx, Sym2, "iterator");
+            if (JS_IsSymbol(symIt2)) {
+                JSAtom ia2 = JS_ValueToAtom(ctx, symIt2);
+                JS_SetProperty(ctx, cl, ia2, JS_NewCFunction(ctx, nb_cl_values, "[Symbol.iterator]", 0));
+                JS_FreeAtom(ctx, ia2);
+            }
+            JS_FreeValue(ctx, symIt2); JS_FreeValue(ctx, Sym2); JS_FreeValue(ctx, g2);
+        }
         {
             JSValue cls = get_global_attr(ctx, "DOMTokenList");
             JSValue proto = JS_GetPropertyStr(ctx, cls, "prototype");

@@ -821,3 +821,9 @@ Honest state after X43: youtube.com's Polymer boots and registers legacy element
 - appendChild of a DocumentFragment into itself now returns the fragment instead of throwing: in ShadyDOM patch mode the stamped root IS the shadow surrogate (adopted via the shadyUpgradeFragment option), and Polymer's _attachDom appends it to the shadow root it already backs. Real browsers never see this because ShadyDOM's patched appendChild handles it; our native appendChild is what the patch delegates to.
 - Measured on youtube.com: append-self errors gone; remaining connectedCallback failures are ShadyDOM patch-layer internals (__shady_getRootNode resolution through wrapped parents, dom-if iteration, one non-configurable defineProperty). Full patch-mode compatibility (wrapped-node identity throughout the native surface) is the remaining subsystem; shadowRoot still reads null on ytd-app because ShadyDOM's patched getter owns that slot in patch mode.
 - Pal verdict **PASS 529/529**; insert_adjacent local suite PASS.
+
+### X53. DOMTokenList iteration + length (2026-12-11)
+
+- classList gains live values/keys/entries/@@iterator/forEach (per-element object and DOMTokenList.prototype), and DOMTokenList.prototype gains the length getter it never had (classList.length was undefined/engine-totalled 0 through every consumer). Measured: for..of classList, Array.from(entries()) correct; YouTube's ytAction nodepath builder (x5e) no longer throws "value is not iterable".
+- YouTube remaining blockers, precisely: ShadyDOM patched getRootNode recursion through __shady_parentNode wrappers (c.__shady_getRootNode missing on some wrapped parent), one non-configurable defineProperty in Polymer property definition, and the post-boot render-loop starvation. Full patch-mode compatibility is the remaining subsystem.
+- Pal verdict **PASS 529/529**; domparser PASS.
