@@ -711,3 +711,8 @@ Plus earlier same-day commits from this thread context: `e6c829380`, `3f88ce895`
 - getRootNode({composed:true}) climbs shadow-root -> host hops to the shadow-including root.
 - Vendored + wired: NonDocumentTypeChildNode-sibling-element (6), ParentNode-append (25), ParentNode-children (1), ParentNode-prepend (22), ParentNode-properties (12), Node-textContent (81), Text-splitText (6), Text-wholeText (1), rootNode (5). Pal verdict **PASS 454/454**.
 - Regressions: domparser, geometry, document_collections, text_content, mutation_observer PASS.
+
+### X37. WPT batch 11 (2026-12-11)
+
+- Vendored + wired (no code change): Node-replaceChild (29) + pre-insertion-validation-notfound.js, ParentNode-querySelectorAll-case-insensitive-attribute-flag (2), ParentNode-querySelector-nth-of-type-complex (1), -shadowroot-nth-child (1), -svg-not-root (1), svg-template-querySelector (3), ParentNode-querySelectors-space-and-dash-attribute-value (2). Pal verdict **PASS 475/475**.
+- Probed and excluded: Text-constructor (shares Comment-Text-constructor.js whose final test is iframe-async: 15 complete, 1 remains forever here - same exclusion as Comment-constructor).

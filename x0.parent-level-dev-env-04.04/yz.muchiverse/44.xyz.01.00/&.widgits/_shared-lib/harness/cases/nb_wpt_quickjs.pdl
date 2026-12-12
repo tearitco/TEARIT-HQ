@@ -63,7 +63,12 @@
 # NonDocumentTypeChildNode-sibling-element 6, ParentNode-append 25,
 # ParentNode-children 1, ParentNode-prepend 22, ParentNode-properties
 # 12, Node-textContent 81, Text-splitText 6, Text-wholeText 1,
-# rootNode 5 (verdict PASS 454/454 after X36). Two
+# rootNode 5 (verdict PASS 454/454 after X36). X37 batch:
+# Node-replaceChild 29, ParentNode-querySelectorAll-case-insensitive
+# -attribute-flag 2, querySelector-nth-of-type-complex 1,
+# querySelector-shadowroot-nth-child 1, querySelector-svg-not-root 1,
+# svg-template-querySelector 3, querySelectors-space-and-dash 2
+# (verdict PASS 475/475 after X37). Two
 # pre-existing heap
 # bugs found
 # and fixed en route (ASan-verified): install_host's Blob stub was
@@ -988,5 +993,47 @@ WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 9000
 SLEEP | 5000
 RUN | awk | -v | n=5 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
 EXPECT_EXIT | 0 | rootnode-5-of-5-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/Node-replaceChild.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/Node-replaceChild.html | 90000 | node-replacechild-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | node-replacechild-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=29 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | node-replacechild-29-of-29-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelectorAll-case-insensitive-attribute-flag.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelectorAll-case-insensitive-attribute-flag.html | 90000 | parentnode-queryselectorall-case-insensitive-attribute-flag-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselectorall-case-insensitive-attribute-flag-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselectorall-case-insensitive-attribute-flag-2-of-2-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-nth-of-type-complex.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-nth-of-type-complex.html | 90000 | parentnode-queryselector-nth-of-type-complex-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-nth-of-type-complex-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-nth-of-type-complex-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-shadowroot-nth-child.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-shadowroot-nth-child.html | 90000 | parentnode-queryselector-shadowroot-nth-child-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-shadowroot-nth-child-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-shadowroot-nth-child-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelector-svg-not-root.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelector-svg-not-root.html | 90000 | parentnode-queryselector-svg-not-root-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselector-svg-not-root-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=1 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselector-svg-not-root-1-of-1-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/svg-template-querySelector.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/svg-template-querySelector.html | 90000 | svg-template-queryselector-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | svg-template-queryselector-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=3 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | svg-template-queryselector-3-of-3-pass
+WRITE | house/#.desktop/network_browser_request.txt | go:file://$T/house/&.widgits/_shared-lib/harness/fixtures/wpt/dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html\n
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html | 90000 | parentnode-queryselectors-space-and-dash-attribute-value-url-row
+WAIT_HAS | house/#.desktop/network_browser_page.state.txt | TEXT\pSummary | 90000 | parentnode-queryselectors-space-and-dash-attribute-value-summary-rendered
+SLEEP | 5000
+RUN | awk | -v | n=2 | -f | check.awk | house/#.desktop/network_browser_page.state.txt
+EXPECT_EXIT | 0 | parentnode-queryselectors-space-and-dash-attribute-value-2-of-2-pass
 EXPECT_ALIVE | $mgr | manager-survived
 CLEAN   |
