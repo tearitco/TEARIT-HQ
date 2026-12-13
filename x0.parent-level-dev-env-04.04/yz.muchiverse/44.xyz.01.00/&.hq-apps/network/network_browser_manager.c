@@ -889,7 +889,14 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                 for (char *c = type; *c; c++) *c = (char)tolower((unsigned char)*c);
                 strip_pipes(name); strip_pipes(val); strip_pipes(ph);
                 if (!type[0]) snprintf(type, sizeof(type), "%s", "text");
-                if (in_form && (!strcmp(type, "text") || !strcmp(type, "search")
+                /* Named fields emit even outside a <form> (2026-12-13):
+                 * JS-driven pages (accounts.google.com sign-in) have no
+                 * form element - without this the field never became an
+                 * editable cli_io row and could not be typed into at
+                 * all. aria-hidden trick fields (hiddenPassword) skip. */
+                char ahv[16] = "";
+                int ahid = tag_attrval(p, tag_end, "aria-hidden", ahv, sizeof(ahv)) && !strcmp(ahv, "true");
+                if (!ahid && (!strcmp(type, "text") || !strcmp(type, "search")
                                 || !strcmp(type, "email") || !strcmp(type, "url")
                                 || !strcmp(type, "number") || !strcmp(type, "tel")
                                 || !strcmp(type, "password"))) {
@@ -903,7 +910,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                         int req = tag_attrval(p, tag_end, "required", rq, sizeof(rq));
                         fprintf(out, "INPUT|%s|%s|%s|%s|%d\n", name, type, val, ph, req ? 1 : 0);
                     }
-                } else if (in_form && (!strcmp(type, "checkbox") || !strcmp(type, "radio"))) {
+                } else if (!ahid && (!strcmp(type, "checkbox") || !strcmp(type, "radio"))) {
                     /* Toggle controls ride INPUT rows with the checked
                      * state folded in; the projector renders an item row,
                      * not an editable field. */
@@ -913,7 +920,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                         fprintf(out, "INPUT|%s|%s|%s|%s\n", name, type,
                                 is_checked ? "checked" : "", val[0] ? val : "on");
                     }
-                } else if (in_form && !strcmp(type, "file")) {
+                } else if (!ahid && !strcmp(type, "file")) {
                     /* <input type=file> (2026-10-08): the control itself is
                      * a FILE row, not an INPUT row. It has no text value to
                      * type - the path arrives from the house file-explorer
@@ -1338,7 +1345,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                     if (*c == '\r' || *c == '\n' || *c == '\t') *c = ' ';
                     if (*c == '|') *c = 0x7f;
                 }
-                if (in_form && name[0]) {
+                if (name[0]) {
                     char rq[8] = "";
                     int req = tag_attrval(p, tag_end, "required", rq, sizeof(rq));
                     char pht[256] = "";
@@ -3280,6 +3287,61 @@ static int worker_type(const char *txt) {
     int n = snprintf(payload, sizeof(payload), "TYPE\n%s", txt ? txt : "");
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
     return worker_pump_reply(WORKER_LOAD_QUIET_MS);
+}
+
+/* Field-commit sync (2026-12-13): cli_io commits append name<TAB>value
+ * to network_browser_fields.txt (nb_write_field.sh), but JS-driven
+ * pages read the DOM input's value, not the file. Watch the file in
+ * the idle loop and mirror each new commit into the worker DOM (set
+ * value + input/change events), so typed values reach page handlers
+ * (accounts.google.com's identifier field was untypable end-to-end
+ * before this). */
+static void js_escape_sq(const char *in, char *out, size_t cap) {
+    size_t o = 0;
+    for (const char *p = in; *p && o + 2 < cap; p++) {
+        if (*p == '\\' || *p == '\'') out[o++] = '\\';
+        else if (*p == '\n') { out[o++] = ' '; continue; }
+        else if (*p == '\r') { continue; }
+        out[o++] = *p;
+    }
+    out[o] = 0;
+}
+static long g_fields_seen = 0;
+static void field_sync_poll(void) {
+    if (g_worker_fd < 0 || g_worker_pid <= 0) return;
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/network_browser_fields.txt", g_house);
+    struct stat st;
+    if (stat(path, &st) != 0) { g_fields_seen = 0; return; }
+    if ((long)st.st_size < g_fields_seen) g_fields_seen = 0; /* cleared on fetch */
+    if ((long)st.st_size == g_fields_seen) return;
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    fseek(f, g_fields_seen, SEEK_SET);
+    char pending[16][2048];
+    int np = 0;
+    char line[2048];
+    while (fgets(line, sizeof(line), f)) {
+        size_t L = strlen(line);
+        while (L > 0 && (line[L-1] == '\n' || line[L-1] == '\r')) line[--L] = 0;
+        if (line[0] && np < 16) snprintf(pending[np++], sizeof(pending[0]), "%s", line);
+    }
+    g_fields_seen = (long)ftell(f);
+    fclose(f);
+    for (int i = 0; i < np; i++) {
+        char *tab = strchr(pending[i], '\t');
+        if (!tab) continue;
+        *tab = 0;
+        char nesc[600], vesc[1800];
+        js_escape_sq(pending[i], nesc, sizeof(nesc));
+        js_escape_sq(tab + 1, vesc, sizeof(vesc));
+        char js[4400];
+        snprintf(js, sizeof(js),
+            "(function(){var e=document.querySelector('input[name=\"%s\"],textarea[name=\"%s\"]');"
+            "if(e){e.focus();e.value='%s';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}})()",
+            nesc, nesc, vesc);
+        (void)worker_eval(js);
+    }
 }
 
 /* Dispatch a real DOM event on the worker (EVENT|<selector>|<type>) and wait
@@ -8583,6 +8645,7 @@ int main(int argc, char **argv) {
          * page that updates itself while idle would only ever be seen on
          * the next navigation. Cheap when idle: one poll that returns
          * immediately, and the common case is "nothing pushed". */
+        field_sync_poll();
         drain_worker_push();
         write_chtpm_projection();
 

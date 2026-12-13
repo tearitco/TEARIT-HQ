@@ -948,3 +948,13 @@ Sign-in state: identifier RPC layer fully green in-engine (200s, params, cookies
 ### X67. document.hasFocus (2026-12-13)
 
 document.hasFocus was undefined (calling it threw TypeError inside page handlers). Added on Document.prototype returning true (visibilityState already "visible"). Sign-in post-RPC handler dead-end persists through X63-X67 fixes with no observable signal (no throw, network, or DOM change); every platform primitive it might await has been probed present and working (fonts/FontFace, credentials, WAAPI, IO/RO, rAF, timers, images/decode, blob+inline script execution, whenDefined pending semantics, computed styles, cookies, deferred execution). Pal **PASS 529/529**.
+
+### X68. Non-form fields editable + field-commit DOM sync; SVG sprite rasterization (2026-12-13)
+
+Owner-reported in the live window: sign-in logo showed the default image, and clicking the email field got no input area at all.
+
+- **INPUT rows outside `<form>`**: the manager's static parser only emitted INPUT rows for fields inside a form element; JS-driven pages (accounts.google.com) have none, so no editable cli_io row existed. Named text-ish/checkbox/radio/file/textarea fields now emit regardless of form membership (aria-hidden trick fields like hiddenPassword still skipped).
+- **Field-commit DOM sync**: cli_io commits append to network_browser_fields.txt, which JS pages never read (they read DOM input values). The manager idle loop now polls the fields file and mirrors each new commit into the worker DOM (set value + input/change events). Verified live: appended identifier=test@example.com via the fields file, worker DOM input reads it back.
+- **SVG sprites**: nb_media_to_sprite rasterizes SVG via ffmpeg's librsvg decoder (extension or content sniff; the manager hands it extensionless raw.bin), same poster pattern as video. Google's logo now sprites correctly (2371 non-transparent px, zero decode errors). Also fixed the unquoted filtergraph parentheses in both ffmpeg invocations (latent shell syntax error).
+
+Live window restarted onto current binaries (manager+worker were 2 days old); sign-in form renders with editable field + correct logo. Pal: worker unchanged since X67 pal (529/529); manager/sprite-op verified live.
