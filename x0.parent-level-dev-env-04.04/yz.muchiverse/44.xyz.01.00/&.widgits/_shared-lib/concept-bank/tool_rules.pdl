@@ -1,0 +1,5 @@
+# tool_rules.pdl: the thresholds of tool_score_op (read by `RULE | name | value`; a missing rule REFUSES, there is no default).
+# tool_fire_min 0.30: the fire threshold, as recorded in 17.ai/INDEXED-HARNESS-FSM-PIPELINES-DESIGN-AND-GAPS-2026-12-09.md (proposed, not re-measured).
+# tool_fire_margin 0.40: fitted in the tool_score_op header on 40 goals (4 wrong routes without a margin; 0.40 blocked all 4 and 7 right ones). Re-fit as tool_log grows.
+RULE | tool_fire_min | 0.30
+RULE | tool_fire_margin | 0.40
