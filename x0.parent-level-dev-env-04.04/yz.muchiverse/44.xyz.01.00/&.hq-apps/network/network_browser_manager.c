@@ -674,6 +674,71 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
     int g_hid_flag[32];
     int g_hid_sp = 0;
     int g_in_hidden = 0;
+    /* Compound-class hidden rules from <style> blocks (2026-12-13):
+     * e.g. ".lbFS4d.bG0xG{display:none}" hides accounts.google.com's
+     * captcha container; its input must not become an editable row.
+     * Only pure .class(.class)* selectors (comma lists allowed) with
+     * display:none / visibility:hidden bodies are collected. */
+    static char hid_sel[256][3][64];
+    int hid_sel_n[256];
+    int hid_sel_count = 0;
+    {
+        const char *sp = html;
+        while ((sp = strcasestr_local(sp, "<style")) != NULL) {
+            const char *sgt = strchr(sp, '>');
+            if (!sgt) break;
+            const char *send2 = strcasestr_local(sgt, "</style>");
+            if (!send2) send2 = sgt + strlen(sgt);
+            const char *r = sgt + 1;
+            while (r < send2) {
+                const char *brace = memchr(r, '{', (size_t)(send2 - r));
+                if (!brace) break;
+                const char *cb = memchr(brace, '}', (size_t)(send2 - brace));
+                if (!cb) break;
+                char nb2[512]; size_t nbi = 0;
+                for (const char *q = brace + 1; q < cb && nbi + 1 < sizeof(nb2); q++) {
+                    char ch = (char)tolower((unsigned char)*q);
+                    if (ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r') nb2[nbi++] = ch;
+                }
+                nb2[nbi] = 0;
+                if (strstr(nb2, "display:none") || strstr(nb2, "visibility:hidden")) {
+                    const char *seg = r;
+                    for (;;) {
+                        const char *comma = seg;
+                        while (comma < brace && *comma != ',') comma++;
+                        /* parse one pure .class(.class)* segment [seg,comma) */
+                        char tmpc[3][64]; int tn = 0; int ok = 1;
+                        const char *q = seg;
+                        while (q < comma && (*q == ' ' || *q == '\t' || *q == '\n' || *q == '\r')) q++;
+                        while (ok) {
+                            if (q >= comma || *q != '.') { ok = 0; break; }
+                            q++;
+                            char *dst = tmpc[tn]; int dn = 0;
+                            while (q < comma && (isalnum((unsigned char)*q) || *q == '-' || *q == '_')) {
+                                if (dn + 1 < 64) dst[dn++] = *q;
+                                q++;
+                            }
+                            dst[dn] = 0;
+                            if (!dn) { ok = 0; break; }
+                            tn++;
+                            while (q < comma && (*q == ' ' || *q == '\t' || *q == '\n' || *q == '\r')) q++;
+                            if (q >= comma) break;
+                            if (*q != '.' || tn >= 3) { ok = 0; break; }
+                        }
+                        if (ok && tn > 0 && hid_sel_count < 256) {
+                            hid_sel_n[hid_sel_count] = tn;
+                            for (int ci = 0; ci < tn; ci++) snprintf(hid_sel[hid_sel_count][ci], 64, "%s", tmpc[ci]);
+                            hid_sel_count++;
+                        }
+                        if (comma >= brace) break;
+                        seg = comma + 1;
+                    }
+                }
+                r = cb + 1;
+            }
+            sp = send2;
+        }
+    }
 
     /* List state (2026-10-08). A small explicit stack rather than
      * recursion, because the walker is a linear scan. `g_li_depth` counts
@@ -818,6 +883,28 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                             }
                             if (!hid) { char hv[8] = ""; if (tag_attrval(p, gt0, "hidden", hv, sizeof(hv))) hid = 1; }
                             if (!hid) { char av[16] = ""; if (tag_attrval(p, gt0, "aria-hidden", av, sizeof(av)) && !strcmp(av, "true")) hid = 1; }
+                            if (!hid && hid_sel_count) {
+                                char cls[512] = "";
+                                if (tag_attrval(p, gt0, "class", cls, sizeof(cls)) && cls[0]) {
+                                    for (int si = 0; si < hid_sel_count && !hid; si++) {
+                                        int all = 1;
+                                        for (int ci = 0; ci < hid_sel_n[si] && all; ci++) {
+                                            int found = 0;
+                                            const char *t = cls;
+                                            while (*t && !found) {
+                                                while (*t == ' ' || *t == '\t') t++;
+                                                const char *te = t;
+                                                while (*te && *te != ' ' && *te != '\t') te++;
+                                                size_t tl = (size_t)(te - t), wl = strlen(hid_sel[si][ci]);
+                                                if (tl == wl && !strncmp(t, hid_sel[si][ci], tl)) found = 1;
+                                                t = te;
+                                            }
+                                            if (!found) all = 0;
+                                        }
+                                        if (all) hid = 1;
+                                    }
+                                }
+                            }
                             snprintf(g_hid_stack[g_hid_sp], sizeof(g_hid_stack[0]), "%s", tname);
                             g_hid_flag[g_hid_sp] = hid;
                             g_hid_sp++;

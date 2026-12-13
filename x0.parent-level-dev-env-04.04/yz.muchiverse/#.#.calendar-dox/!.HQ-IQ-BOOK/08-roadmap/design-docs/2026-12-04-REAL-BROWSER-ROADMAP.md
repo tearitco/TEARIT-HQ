@@ -970,3 +970,7 @@ Owner: other sign-in images empty. Root causes: (1) CSS url() extraction stopped
 ### X71. Quote-aware CSS url() extraction (2026-12-13)
 
 CSS data-URI sprites truncated twice over: extraction stopped at the first inner single quote (xmlns='...'), then at the first ')' inside rgba(...) even when quoted. All four url() extraction sites now honor the opening quote as the terminator. Verified live: wave sprites decode complete (180B, no librsvg errors), logo intact. Manager-only change; worker unchanged since X67 pal.
+
+### X72. Compound-class hidden rules suppress the captcha field row (2026-12-13)
+
+The stray `INPUT|ca` row survived X68-X71 because its container is hidden by a stylesheet compound-class rule, not inline style: ancestor `div.lbFS4d.bG0xG` (`jsname=Si5T8b`) matches `.lbFS4d.bG0xG{display:none}`. The manager's static parser now pre-scans `<style>` blocks for pure `.class(.class)*` selectors (comma lists allowed) whose bodies set `display:none`/`visibility:hidden`, and the hidden-container stack marks an element hidden when its class list satisfies a collected compound selector. Verified live after manager restart + sign-in reload: `INPUT` rows are exactly `identifier` (ca gone), all six sprite slots hold real content (logo 3949B/2371px, waves complete), zero librsvg/decode errors. Manager-only change; worker unchanged since X67 pal.
