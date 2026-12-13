@@ -3508,9 +3508,16 @@ static void field_sync_poll(void) {
         js_escape_sq(pending[i], nesc, sizeof(nesc));
         js_escape_sq(tab + 1, vesc, sizeof(vesc));
         char js[4400];
+        /* The commit arrives here because the user pressed Enter in
+         * the cli_io row, so replay the full Enter gesture into the
+         * page: value + input/change, THEN keydown/keyup Enter.
+         * Without the key events a page that advances on Enter (not
+         * just on Next click - accounts.google.com's identifier)
+         * never sees the gesture and stays put (owner, 2026-12-13:
+         * "should have advanced from input enter being pressed"). */
         snprintf(js, sizeof(js),
             "(function(){var e=document.querySelector('input[name=\"%s\"],textarea[name=\"%s\"]');"
-            "if(e){e.focus();e.value='%s';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}})()",
+            "if(e){e.focus();e.value='%s';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}));e.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}));}})()",
             nesc, nesc, vesc);
         (void)worker_eval(js);
     }
