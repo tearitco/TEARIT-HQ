@@ -1,0 +1,52 @@
+# title_op (2026-12-13, Spike A): the START SCREEN and CLONE ledger op of @.apps/the_title_screen (ops/title_op.c, options.pdl). Scratch app only. Judges: new clone costs 1 tear and the 4th (0 tears) is refused (control), load with no clones says "no clones yet" (never blank), centroid with no clone is refused, a dead clone can never be picked, the ledger chain refuses a hand edit, bad names refused, stubs say "not yet". NOT proven here: the window, the picture, the landing on Mothra Base.
+RESULTS | ../results/title_op.txt
+CASE    | clone
+SCRATCH |
+MKDIR | app
+COPY | @.apps/the_title_screen/options.pdl | app/options.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/title_op | $HOUSE/@.apps/the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/title_op | $T/app | load
+EXPECT_OUT | no clones yet | empty-load-says-so
+RUN | $T/title_op | $T/app | centroid
+EXPECT_EXIT | 6 | centroid-refused-without-clone
+RUN | $T/title_op | $T/app | new_clone | Zed
+EXPECT_OUT | CLONE c1 Zed | first-clone
+RUN | $T/title_op | $T/app | new_clone | Amy
+RUN | $T/title_op | $T/app | new_clone | Bob
+EXPECT_OUT | CLONE c3 Bob | third-clone-uses-last-tear
+RUN | $T/title_op | $T/app | new_clone | Cat
+EXPECT_EXIT | 4 | NEGATIVE-fourth-clone-refused-no-tears
+RUN | $T/title_op | $T/app | load
+EXPECT_OUT | c3 Bob * | active-clone-marked
+RUN | $T/title_op | $T/app | centroid
+EXPECT_EXIT | 0 | centroid-opens-with-a-clone
+RUN | $T/title_op | $T/app | kill | c2
+EXPECT_OUT | DEAD c2 | kill-writes-dead
+RUN | $T/title_op | $T/app | pick | c2
+EXPECT_EXIT | 5 | NEGATIVE-dead-clone-cannot-be-picked
+RUN | $T/title_op | $T/app | replay
+EXPECT_OUT | tears=0 clones=2 active=c3 | replay-matches
+RUN | $T/title_op | $T/app | show
+EXPECT_OUT | n_option=6 | six-options
+EXPECT_FILE | app/state/ui.txt | ui-projection-written
+RUN | $T/title_op | $T/app | stub | admin
+EXPECT_OUT | admin: not yet | stub-says-not-yet
+CASE    | names
+MKDIR | app3
+COPY | @.apps/the_title_screen/options.pdl | app3/options.pdl
+RUN | $T/title_op | $T/app3 | new_clone | abcdefghijklmnopqrstuvwxyz
+EXPECT_EXIT | 2 | NEGATIVE-name-longer-than-24-refused
+RUN | $T/title_op | $T/app3 | load
+EXPECT_OUT | no clones yet | a-refused-name-wrote-nothing
+CASE    | tamper
+MKDIR | app2
+MKDIR | app2/state
+COPY | @.apps/the_title_screen/options.pdl | app2/options.pdl
+WRITE | app2/state/clones.ledger | CLONE_NEW \p c1 \p Zed \p 0 \p h=00000000\n
+RUN | $T/title_op | $T/app2 | replay
+EXPECT_EXIT | 3 | NEGATIVE-hand-edited-ledger-refused
+EXPECT_OUT | LEDGER TAMPERED at row 1 | names-the-row
+RUN | $T/title_op | $T/app2 | new_clone | Zed
+EXPECT_EXIT | 3 | no-new-clone-on-a-tampered-ledger
+CLEAN |

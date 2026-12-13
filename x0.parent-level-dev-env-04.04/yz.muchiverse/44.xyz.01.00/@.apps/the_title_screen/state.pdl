@@ -1,0 +1,5 @@
+# state.pdl - what files this book writes (NO-GHOST-DATA standard): LEDGER = the only authority, PROJECTION = derived and safe to delete, CONFIG = hand-written input.
+SECTION | KEY | VALUE
+FILE | options.pdl | CONFIG | hand-written | -
+FILE | state/clones.ledger | LEDGER | title_op (new_clone, pick, kill) | -
+FILE | state/ui.txt | PROJECTION | title_op show | title_op show
