@@ -30,7 +30,7 @@
  *                                  one in place (how a variant is written: include the base, restate one row)
  *   TILE  | name | slot | png_rel | fallback_rgb | tint_rgb | overlay_png     png_rel is under the asset root; tint multiplies; overlay is drawn over the base (tinted)
  *   BIOME | name | shape | cx | cy | rx | ry | mode | base | peak | top | side | cap | cap_from | jitter
- *           shape: all (the whole island), ellipse, rect (cx cy centre, rx ry half sizes), rim (land cells within rx cells of the outline; cx cy ry unused)
+ *           shape: all (the whole island), ellipse, rect (cx cy centre, rx ry half sizes), rim (land cells within rx cells of the outline; cx cy ry unused), span (row cy, x from cx to rx inclusive; ry unused)
  *           mode:  flat (H = base) or cone (raise: H falls linearly from peak at the centre to base at the edge, written only where it is above base and above what is there)
  *           top / side: TILE names; cap: TILE name or '-' (top face of a cell whose H >= cap_from); cap_from: number, a RULE name (snow_line) or '-'
  *           jitter: smooth integer value noise in levels (+- jitter), lattice spacing RULE noise_scale; biomes apply in FILE ORDER, later ones overwrite earlier
@@ -51,7 +51,7 @@
 #include <unistd.h>
 
 #define MAXT 40
-#define MAXB 96
+#define MAXB 1024 /* 2026-12-13: was 96; geom_op span rows (a diagonal line is one row per cell) */
 #define MAXR 24
 #define MAXTREE 256
 #define MAXINC 4
@@ -126,7 +126,7 @@ static int load_book(Book *bk, const char *path, int depth) {
             snprintf(b->mode, sizeof b->mode, "%s", fl[7]); b->base = atoi(fl[8]); b->peak = atoi(fl[9]);
             snprintf(b->top, NAMELEN, "%s", fl[10]); snprintf(b->side, NAMELEN, "%s", fl[11]); snprintf(b->cap, NAMELEN, "%s", fl[12]); snprintf(b->capfrom, NAMELEN, "%s", fl[13]);
             b->jitter = atoi(fl[14]);
-            if (strcmp(b->shape, "all") && strcmp(b->shape, "ellipse") && strcmp(b->shape, "rect") && strcmp(b->shape, "rim")) { fclose(f); return bad("shape is all|ellipse|rect|rim", raw); }
+            if (strcmp(b->shape, "all") && strcmp(b->shape, "ellipse") && strcmp(b->shape, "rect") && strcmp(b->shape, "rim") && strcmp(b->shape, "span")) { fclose(f); return bad("shape is all|ellipse|rect|rim|span", raw); }
             if (strcmp(b->mode, "flat") && strcmp(b->mode, "cone")) { fclose(f); return bad("mode is flat|cone", raw); }
             if ((!strcmp(b->shape, "ellipse") || !strcmp(b->shape, "rect")) && (b->rx < 1 || b->ry < 1)) { fclose(f); return bad("rx and ry must be >= 1", raw); }
         } else if (!strcmp(fl[0], "TREE") && n >= 7) {
@@ -347,6 +347,7 @@ static int build(const char *biomes_path, const char *dir) {
             if (!strcmp(b->shape, "all")) inside = 1;
             else if (!strcmp(b->shape, "rim")) inside = dist[i] <= b->rx;
             else if (!strcmp(b->shape, "rect")) inside = abs(x - b->cx) <= b->rx && abs(y - b->cy) <= b->ry;
+            else if (!strcmp(b->shape, "span")) inside = y == b->cy && x >= b->cx && x <= b->rx; /* 2026-12-13: one row, x from cx to rx (geom_op lines and polygons) */
             else { long dxs = (long)(x - b->cx) * 1000 / b->rx, dys = (long)(y - b->cy) * 1000 / b->ry; d2 = dxs * dxs + dys * dys; inside = d2 <= 1000000L; }
             if (!inside) continue;
             int h, j = jitter_at(seed, x, y, sc, bi + 1, b->jitter);

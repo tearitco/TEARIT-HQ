@@ -1,0 +1,27 @@
+# base_geometry.pdl - Mothra Base STRUTS as basic geometry (lines, polygons, circles), 1 cell = 2 m. Source: XO dec-13 mgsv-strut-2 blueprint (octagon platform, helipad, bridges on 4 sides, crane, pipes). geom_op turns it into base_biomes_geom.pdl.
+# the platform: chamfered octagon (blueprint "irregular_octagon_chamfered"), deck height 3
+POLY   | deck        | 3 | deck     | rust     | 36,26 60,26 65,31 65,49 60,54 36,54 31,49 31,31
+# bridges (3 cells wide) to the four sides
+POLY   | br_w        | 3 | deckedge | rust     | 12,39 31,39 31,42 12,42
+POLY   | br_e        | 3 | deckedge | rust     | 65,39 86,39 86,42 65,42
+POLY   | br_n        | 3 | deckedge | rust     | 47,6 47,26 50,26 50,6
+POLY   | br_s        | 3 | deckedge | rust     | 47,54 47,74 50,74 50,54
+# safety rails: yellow lines along the octagon edge
+LINE   | rail_n      | 4 | yellow   | yellow   | 36 | 26 | 60 | 26
+LINE   | rail_ne     | 4 | yellow   | yellow   | 60 | 26 | 65 | 31
+LINE   | rail_e      | 4 | yellow   | yellow   | 65 | 31 | 65 | 49
+LINE   | rail_se     | 4 | yellow   | yellow   | 65 | 49 | 60 | 54
+LINE   | rail_s      | 4 | yellow   | yellow   | 60 | 54 | 36 | 54
+LINE   | rail_sw     | 4 | yellow   | yellow   | 36 | 54 | 31 | 49
+LINE   | rail_w      | 4 | yellow   | yellow   | 31 | 49 | 31 | 31
+LINE   | rail_nw     | 4 | yellow   | yellow   | 31 | 31 | 36 | 26
+# helipad: yellow ring, green disc, H
+RING   | pad_ring    | 3 | yellow   | yellow   | 59 | 32 | 4
+CIRCLE | pad_disc    | 3 | pad      | deckedge | 59 | 32 | 3
+LINE   | pad_h1      | 3 | yellow   | yellow   | 57 | 30 | 57 | 34
+LINE   | pad_h2      | 3 | yellow   | yellow   | 61 | 30 | 61 | 34
+LINE   | pad_h3      | 3 | yellow   | yellow   | 57 | 32 | 61 | 32
+# crane boom over the water, pipes along the south edge
+LINE   | crane_boom  | 6 | yellow   | yellow   | 33 | 40 | 24 | 40
+LINE   | pipe_s1     | 4 | brown    | brown    | 38 | 52 | 58 | 52
+LINE   | pipe_s2     | 4 | brown    | brown    | 38 | 53 | 58 | 53

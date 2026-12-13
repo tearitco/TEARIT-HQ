@@ -22,13 +22,8 @@ TILE  | cblue        | 10 | ITEMS/mcl_wool/textures/wool_blue.png               
 TILE  | black        | 11 | ITEMS/mcl_wool/textures/wool_black.png                    | 202020 | -      | -
 # the sea
 BIOME | sea          | all     | 0  | 0  | 0  | 0  | flat | 1 | -  | water | water_deep | - | - | 0
-# the Command deck: a chamfered rectangle = three overlapping rectangles (centre 48,40)
-BIOME | deck_a       | rect    | 48 | 40 | 17 | 12 | flat | 3 | -  | deck | rust | - | - | 0
-BIOME | deck_b       | rect    | 48 | 40 | 15 | 14 | flat | 3 | -  | deck | rust | - | - | 0
-BIOME | deck_c       | rect    | 48 | 40 | 16 | 13 | flat | 3 | -  | deck | rust | - | - | 0
-# helipad (north east corner), an octagon-ish pad
-BIOME | pad_a        | rect    | 62 | 31 | 5  | 3  | flat | 3 | -  | pad  | deckedge | - | - | 0
-BIOME | pad_b        | rect    | 62 | 31 | 3  | 5  | flat | 3 | -  | pad  | deckedge | - | - | 0
+# platform, bridges, rails, helipad, crane boom and pipes are GEOMETRY (base_geometry.pdl -> geom_op -> this include)
+INCLUDE | base_biomes_geom.pdl
 # central command tower (tall) and its base
 BIOME | tower_base   | rect    | 48 | 38 | 5  | 4  | flat | 5 | -  | rust | brown | - | - | 0
 BIOME | tower_core   | rect    | 48 | 38 | 2  | 2  | flat | 8 | -  | yellow | rust | - | - | 0
