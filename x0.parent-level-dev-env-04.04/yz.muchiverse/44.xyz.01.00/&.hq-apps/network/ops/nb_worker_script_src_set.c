@@ -23,7 +23,9 @@ static JSValue nb_script_src_set(JSContext *ctx, JSValueConst this_val, int argc
     /* Fetch the script content using nbFetchSync logic */
     char *rb = NULL; size_t rn = 0; int status = 0; char errbuf[256] = "";
 
-    if (strncmp(resolved_url, "file:", 5) == 0) {
+    if (nb_blob_lookup(ctx, resolved_url, &rb, &rn)) {
+        status = 200;
+    } else if (strncmp(resolved_url, "file:", 5) == 0) {
         const char *p = resolved_url + 5;
         while (*p == '/') p++;
         if (strncmp(p, "localhost", 9) == 0 && p[9] == '/') p += 10;
