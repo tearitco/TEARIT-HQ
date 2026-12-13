@@ -111,6 +111,7 @@ static char g_faces_path[P] = ""; static char g_face_dir[P] = ""; static int g_p
 /* the face PICTURE: the row's cell of its RPG Maker sheet (a 4 x 2 grid: crop = iw/4 x ih/2 at col, row), scaled to FACE_PX, bottom right of the frame (clear of the subtitle) */
 #define FACE_PX 160
 #define FACE_MARGIN 24
+#define FACE_LIFT 80   /* bottom gap: the face sits above the one-line subtitle box, which is about 56 px tall from the bottom edge */
 static char rvoice[MAXR][40], reff[MAXR][16];
 static int load_faces(const char *path) {
     FILE *f = fopen(path, "r"); if (!f) { fprintf(stderr, "video_op: cannot read the face table %s\n", path); return 0; }
@@ -177,7 +178,7 @@ static int cmd_render(const char *outdir, int captions, int notts) {
             snprintf(cr, sizeof cr, "crop=iw/4:ih/2:(iw/4)*%d:(ih/2)*%d,scale=%d:%d", fc->col, fc->row, FACE_PX, FACE_PX);
             char *fa[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", sheetp, "-vf", cr, "-frames:v", "1", fcf, NULL };
             if (run(fa, NULL) != 0) { fprintf(stderr, "video_op: row %d: could not crop face %s from %s\n", i + 1, frow[i], sheetp); return 1; }
-            snprintf(fcx, sizeof fcx, "[0:v]%s[bg];[bg][1:v]overlay=x=main_w-overlay_w-%d:y=main_h-overlay_h-%d[v]", flt, FACE_MARGIN, FACE_MARGIN);
+            snprintf(fcx, sizeof fcx, "[0:v]%s[bg];[bg][1:v]overlay=x=main_w-overlay_w-%d:y=main_h-overlay_h-%d[v]", flt, FACE_MARGIN, FACE_LIFT);
             char *av[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", src, "-i", fcf, "-filter_complex", fcx, "-map", "[v]", "-frames:v", "1", dst, NULL };
             if (run(av, NULL) != 0) { fprintf(stderr, "video_op: ffmpeg could not prepare frame %d\n", i + 1); return 1; } }
         else {
