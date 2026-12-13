@@ -2869,6 +2869,11 @@ static int handle_worker_fetch(const char *payload) {
 
 /* One-byte pushback for the worker frame reader (2026-10-13). */
 static int g_worker_pb = -1;
+/* A reply pump that timed out quietly (slow drain, worker alive): its
+ * STATUS frame is still coming FIFO and must be consumed before the
+ * next command's reply is read, or every later reply is off by one.
+ * worker_pump_reply sets it; worker_consume_pending() clears it. */
+static int g_reply_pending = 0;
 
 static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
     if (g_worker_fd < 0) return 0;
@@ -2880,7 +2885,8 @@ static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
             if (pr < 0 && errno == EINTR) continue;
             break;
         }
-        if (pr <= 0) return 0;   /* worker stalled: caller closes + respawns */
+        if (pr == 0) return -1;  /* quiet timeout: worker may be slow, not dead */
+        if (pr < 0) return 0;    /* poll error: hard fail */
     }
     char lb[16]; size_t i = 0; char c;
     for (;;) {
@@ -2938,8 +2944,11 @@ static int worker_recv_line(char *out, size_t cap) {
  * genuinely stuck slice, and a dead worker EOFs instantly rather than
  * timing out — so a generous LOAD quiet-budget is safe. */
 #define WORKER_LOAD_QUIET_MS 90000
+static int worker_pump_reply(int quiet_ms);
+static void worker_consume_pending(void);
 
 static void worker_close(void) {
+    g_reply_pending = 0;
     if (g_worker_fd >= 0) { close(g_worker_fd); g_worker_fd = -1; }
     if (g_worker_pid > 0) {
         kill(g_worker_pid, SIGKILL);          /* plan step 5: no strays */
@@ -3106,6 +3115,7 @@ static int worker_load(const char *js_path, const char *dom_path,
     fprintf(stderr, "DEBUG MANAGER: worker_load called with href='%s' method='%s'\n", href ? href : "NULL", method ? method : "GET");
     worker_spawn();
     if (g_worker_fd < 0) return 0;
+    worker_consume_pending();
     /* Fields: js/dom/href/title/css/viewport_w/viewport_h/gutter/method/post_body.
      * method/post_body are optional (GET when empty) for browser-owned POST. */
     double pane_w = read_pane_width();
@@ -3146,7 +3156,7 @@ static int worker_load(const char *js_path, const char *dom_path,
 #define NB_LOAD_WALL_MAX_S 180   /* raised 2026-12-11: Polymer-class apps (youtube.com) need minutes of unoptimized-JS registration on this engine; 45s aborted them mid-boot to a partial page. LIVE beats keep the wait honest. */
     char resp[262144];
     for (;;) {
-        if (!worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS)) { worker_close(); return 0; }
+        if (worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS) != 1) { worker_close(); return 0; }
         /* REAL FIX 2026-10-05: YouTube-class pages evaluate dozens of
          * module-graph slices, each under the 60s per-slice budget - so
          * LOAD itself could quietly burn multiple minutes at
@@ -3235,6 +3245,7 @@ static int worker_pump_reply(int quiet_ms);
 static int worker_eval(const char *js) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     char payload[8192];
     int n = snprintf(payload, sizeof(payload), "EVAL\n%s", js ? js : "");
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
@@ -3244,6 +3255,7 @@ static int worker_eval(const char *js) {
 static int worker_scroll(int dy) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     char payload[64];
     int n = snprintf(payload, sizeof(payload), "SCROLL\n%d", dy);
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
@@ -3253,6 +3265,7 @@ static int worker_scroll(int dy) {
 static int worker_key(const char *key) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     char payload[256];
     int n = snprintf(payload, sizeof(payload), "KEY\n%s", key ? key : "");
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
@@ -3262,6 +3275,7 @@ static int worker_key(const char *key) {
 static int worker_type(const char *txt) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     char payload[4096];
     int n = snprintf(payload, sizeof(payload), "TYPE\n%s", txt ? txt : "");
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
@@ -3275,6 +3289,7 @@ static int worker_type(const char *txt) {
 static int worker_event(const char *selector, const char *type, const char *value) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     /* Browser-owned chrome worker: if current page wasn't loaded in this worker,
      * promote by loading it first so EVENT has a live page. */
     if (g_browser_worker && g_current_url[0] &&
@@ -3308,7 +3323,15 @@ static int worker_pump_reply(int quiet_ms) {
         /* A console command can run the page's own handlers (input/click),
          * which may then drain a long quiet stretch — same generous budget
          * as LOAD. A dead worker still EOFs immediately. */
-        if (!worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS)) { worker_close(); return 0; }
+        /* Quiet timeout is NOT death: a slow post-click drain (sync
+         * fetches + module executes inside cmd_eval's job drain) can
+         * legitimately exceed the budget. Killing the worker there
+         * threw away the live page (measured on accounts.google.com,
+         * 2026-12-13). Mark the reply pending (FIFO consume next time)
+         * and report slow (2); hard fail (EOF/error) still closes. */
+        int rr = worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS);
+        if (rr < 0) { g_reply_pending = 1; return 2; }
+        if (rr == 0) { worker_close(); return 0; }
         if (strncmp(resp, "LIVE|", 5) == 0) continue;   /* drain keepalive */
         if (strncmp(resp, "FETCH\n", 6) == 0) {
             handle_worker_fetch(resp);
@@ -3354,6 +3377,14 @@ static int worker_pump_reply(int quiet_ms) {
     }
 }
 
+/* Consume a slow reply left pending by an earlier pump timeout, so the
+ * next command's STATUS is the one read. No-op when nothing is pending. */
+static void worker_consume_pending(void) {
+    if (!g_reply_pending) return;
+    g_reply_pending = 0;
+    (void)worker_pump_reply(0);
+}
+
 /* ---- push protocol: frames the worker sends with nobody asking -------
  *
  * The worker arms its tick loop only when told (TICK\n<ms>), and once
@@ -3374,7 +3405,7 @@ static void drain_worker_push(void) {
     if (poll(&p, 1, 0) <= 0) return;           /* nothing pushed */
     int merged = 0;
     for (;;) {
-        if (!worker_recv_line_to(g_push_buf, sizeof(g_push_buf), 0)) break;
+        if (worker_recv_line_to(g_push_buf, sizeof(g_push_buf), 0) != 1) break;
         if (strncmp(g_push_buf, "RENDER\n", 7) == 0) {
             size_t rn = strlen(g_push_buf + 7);
             if (rn + 1 < sizeof(g_worker_render)) {
@@ -5590,7 +5621,7 @@ static void do_fetch(const char *url_in, int record_history) {
                 snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shot);
                 if (worker_send(shotcmd, strlen(shotcmd))) {
                     char sresp[1024];
-                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) && strncmp(sresp, "STATUS ok", 9) == 0) {
+                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) == 1 && strncmp(sresp, "STATUS ok", 9) == 0) {
                         /* Promote chrome screenshot as main page visual (closer to "same as
                          * regular browser") by injecting it as a top IMG row in render rows. */
                         char newrender[262144];
@@ -6091,7 +6122,7 @@ static void browser_render_attach(void) {
     snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shotbuf);
     if (!worker_send(shotcmd, strlen(shotcmd))) return;
     char sresp[1024];
-    if (!worker_recv_line_to(sresp, sizeof(sresp), 5000) || strncmp(sresp, "STATUS ok", 9) != 0) return;
+    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) != 1 || strncmp(sresp, "STATUS ok", 9) != 0) return;
     pf = fopen(g_page_state_path, "r");
     if (!pf) return;
     char tmp[PATH_BUF];
@@ -8578,7 +8609,7 @@ int main(int argc, char **argv) {
                 snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shot);
                 if (worker_send(shotcmd, strlen(shotcmd))) {
                     char sresp[1024];
-                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) && strncmp(sresp, "STATUS ok", 9) == 0) {
+                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) == 1 && strncmp(sresp, "STATUS ok", 9) == 0) {
                         /* Refresh the sprite copy used by UI (page.state points at sprite). */
                         FILE *pf = fopen(g_page_state_path, "r");
                         if (pf) {

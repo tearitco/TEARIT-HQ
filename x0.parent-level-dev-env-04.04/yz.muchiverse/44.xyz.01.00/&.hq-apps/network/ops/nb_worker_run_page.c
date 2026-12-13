@@ -286,6 +286,11 @@ static void run_page(void) {
                     "Object.defineProperty(window,\"WIZ_global_data\",{configurable:true,get:function(){return store;},"
                     "set:function(v){store=wrap(v);try{window.__wizreads.push(\"SET SNlM0e=\"+(v?typeof v.SNlM0e:\"nullv\"));}catch(e){}}});"
                     "var oi=Array.prototype.indexOf;Array.prototype.indexOf=function(x){var r=oi.apply(this,arguments);try{if(this.length===2&&this[0]===\"POST\"&&this[1]===\"PUT\"){window.__wizreads.push(\"VA Pn idxOf(\"+String(x)+\")=\"+r+\" :: \"+new Error().stack.split(\"\\n\").slice(1,3).join(\" | \"));}}catch(e){}return r;};"
+                    "function isWqAt(o){try{return !!(o&&typeof o===\"object\"&&o.wa&&o.wa.ea===\"at\");}catch(e){return false;}}"
+                    "var ap=Array.prototype.push;Array.prototype.push=function(x){if(isWqAt(x)){try{window.__wizreads.push(\"PUSH at-param :: \"+new Error().stack.split(\"\\n\").slice(1,4).join(\" | \"));}catch(e){}}return ap.apply(this,arguments);};"
+                    "if(Array.prototype.includes){var ai=Array.prototype.includes;Array.prototype.includes=function(x){var r=ai.apply(this,arguments);if(isWqAt(x)){try{window.__wizreads.push(\"INCLUDES at-param -> \"+r+\" :: \"+new Error().stack.split(\"\\n\").slice(1,4).join(\" | \"));}catch(e){}}return r;};}"
+                    "var apx=Array.prototype.push;Array.prototype.push=function(x){try{if(x&&typeof x===\"object\"&&\"wa\" in x&&window.__wizreads.length<400){window.__wizreads.push(\"PUSHANY wa=\"+(typeof x.wa)+\" ea=\"+String(x.wa&&x.wa.ea).slice(0,20)+\" ctor=\"+(x.constructor&&x.constructor.name));}}catch(e){}return apx.apply(this,arguments);};"
+                    ""
                     "}catch(e){}})();";
                 (void)peval_budget(ctx, snip, strlen(snip), NULL, 0);
             }
