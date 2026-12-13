@@ -9,3 +9,63 @@ CELL | title | 7  | 2 | hotspot | OPTIONS    | stub      | options
 CELL | title | 9  | 2 | hotspot | ADMIN      | stub      | admin
 CELL | title | 11 | 2 | hotspot | HELP       | stub      | help
 CELL | title | 6  | 6 | spawn   | start      | -         | -
+ROOM | mothra_base | 16 | 12 | 3
+CELL | mothra_base | 0 | 0 | wall | - | - | -
+CELL | mothra_base | 0 | 11 | wall | - | - | -
+CELL | mothra_base | 1 | 0 | wall | - | - | -
+CELL | mothra_base | 1 | 11 | wall | - | - | -
+CELL | mothra_base | 2 | 0 | wall | - | - | -
+CELL | mothra_base | 2 | 11 | wall | - | - | -
+CELL | mothra_base | 3 | 0 | wall | - | - | -
+CELL | mothra_base | 3 | 11 | wall | - | - | -
+CELL | mothra_base | 4 | 0 | wall | - | - | -
+CELL | mothra_base | 4 | 11 | wall | - | - | -
+CELL | mothra_base | 5 | 0 | wall | - | - | -
+CELL | mothra_base | 5 | 11 | wall | - | - | -
+CELL | mothra_base | 6 | 0 | wall | - | - | -
+CELL | mothra_base | 6 | 11 | wall | - | - | -
+CELL | mothra_base | 7 | 0 | wall | - | - | -
+CELL | mothra_base | 7 | 11 | wall | - | - | -
+CELL | mothra_base | 8 | 0 | wall | - | - | -
+CELL | mothra_base | 8 | 11 | wall | - | - | -
+CELL | mothra_base | 9 | 0 | wall | - | - | -
+CELL | mothra_base | 9 | 11 | wall | - | - | -
+CELL | mothra_base | 10 | 0 | wall | - | - | -
+CELL | mothra_base | 10 | 11 | wall | - | - | -
+CELL | mothra_base | 11 | 0 | wall | - | - | -
+CELL | mothra_base | 11 | 11 | wall | - | - | -
+CELL | mothra_base | 12 | 0 | wall | - | - | -
+CELL | mothra_base | 12 | 11 | wall | - | - | -
+CELL | mothra_base | 13 | 0 | wall | - | - | -
+CELL | mothra_base | 13 | 11 | wall | - | - | -
+CELL | mothra_base | 14 | 0 | wall | - | - | -
+CELL | mothra_base | 14 | 11 | wall | - | - | -
+CELL | mothra_base | 15 | 0 | wall | - | - | -
+CELL | mothra_base | 15 | 11 | wall | - | - | -
+CELL | mothra_base | 0 | 1 | wall | - | - | -
+CELL | mothra_base | 15 | 1 | wall | - | - | -
+CELL | mothra_base | 0 | 2 | wall | - | - | -
+CELL | mothra_base | 15 | 2 | wall | - | - | -
+CELL | mothra_base | 0 | 3 | wall | - | - | -
+CELL | mothra_base | 15 | 3 | wall | - | - | -
+CELL | mothra_base | 0 | 4 | wall | - | - | -
+CELL | mothra_base | 15 | 4 | wall | - | - | -
+CELL | mothra_base | 0 | 5 | wall | - | - | -
+CELL | mothra_base | 15 | 5 | wall | - | - | -
+CELL | mothra_base | 0 | 6 | wall | - | - | -
+CELL | mothra_base | 15 | 6 | wall | - | - | -
+CELL | mothra_base | 0 | 7 | wall | - | - | -
+CELL | mothra_base | 15 | 7 | wall | - | - | -
+CELL | mothra_base | 0 | 8 | wall | - | - | -
+CELL | mothra_base | 15 | 8 | wall | - | - | -
+CELL | mothra_base | 0 | 9 | wall | - | - | -
+CELL | mothra_base | 15 | 9 | wall | - | - | -
+CELL | mothra_base | 0 | 10 | wall | - | - | -
+CELL | mothra_base | 15 | 10 | wall | - | - | -
+CELL | mothra_base | 3  | 2 | hotspot | OFFICER BRIEFING | stub | briefing
+CELL | mothra_base | 7  | 2 | hotspot | MESS (EAT)       | stub | eat
+CELL | mothra_base | 11 | 2 | hotspot | KITCHEN (COOK)   | stub | cook
+CELL | mothra_base | 3  | 8 | hotspot | BUNK (SLEEP)     | stub | sleep
+CELL | mothra_base | 7  | 8 | hotspot | SHOWER           | stub | shower
+CELL | mothra_base | 12 | 5 | hotspot | HELIPAD          | stub | helipad
+CELL | mothra_base | 8  | 6 | spawn   | arrive           | -    | -

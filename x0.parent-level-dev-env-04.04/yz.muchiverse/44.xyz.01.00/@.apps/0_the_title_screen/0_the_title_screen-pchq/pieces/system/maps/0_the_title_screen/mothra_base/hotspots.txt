@@ -1,0 +1,7 @@
+3	2	OFFICER BRIEFING	stub	briefing
+7	2	MESS (EAT)	stub	eat
+11	2	KITCHEN (COOK)	stub	cook
+3	8	BUNK (SLEEP)	stub	sleep
+7	8	SHOWER	stub	shower
+12	5	HELIPAD	stub	helipad
+spawn 8 6
