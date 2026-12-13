@@ -886,6 +886,18 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                 tag_attrval(p, tag_end, "name", name, sizeof(name));
                 tag_attrval(p, tag_end, "value", val, sizeof(val));
                 tag_attrval(p, tag_end, "placeholder", ph, sizeof(ph));
+                if (!ph[0]) {
+                    const char *al = strcasestr_local(p, "aria-label=");
+                    if (al && al < tag_end) {
+                        al += 11;
+                        if (al < tag_end && (*al == '"' || *al == '\'')) al++;
+                        const char *e2 = al;
+                        while (e2 < tag_end && *e2 != '"' && *e2 != '\'') e2++;
+                        size_t nl = (size_t)(e2 - al);
+                        if (nl >= sizeof(ph)) nl = sizeof(ph) - 1;
+                        memcpy(ph, al, nl); ph[nl] = 0;
+                    }
+                }
                 for (char *c = type; *c; c++) *c = (char)tolower((unsigned char)*c);
                 strip_pipes(name); strip_pipes(val); strip_pipes(ph);
                 if (!type[0]) snprintf(type, sizeof(type), "%s", "text");

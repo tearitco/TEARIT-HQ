@@ -958,3 +958,7 @@ Owner-reported in the live window: sign-in logo showed the default image, and cl
 - **SVG sprites**: nb_media_to_sprite rasterizes SVG via ffmpeg's librsvg decoder (extension or content sniff; the manager hands it extensionless raw.bin), same poster pattern as video. Google's logo now sprites correctly (2371 non-transparent px, zero decode errors). Also fixed the unquoted filtergraph parentheses in both ffmpeg invocations (latent shell syntax error).
 
 Live window restarted onto current binaries (manager+worker were 2 days old); sign-in form renders with editable field + correct logo. Pal: worker unchanged since X67 pal (529/529); manager/sprite-op verified live.
+
+### X69. aria-hidden walker pruning + field aria-label fallback (2026-12-13)
+
+Live sign-in window polish from owner report: raw-markup TEXT rows leaked for aria-hidden elements (decorative logo img, hiddenPassword trick field). Walker now prunes aria-hidden="true" subtrees (logo still arrives via manager media spriting). Manager INPUT emission falls back to aria-label for the field label (manual parse; the tag_attrval call was inlined away by the compiler). Verified live: INPUT|identifier|text||Email or phone|0, no leaks, no decode errors. Pal **PASS 529/529** (qjs66, incl. walker change); display_none_proj + geometry PASS.
