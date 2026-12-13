@@ -1,0 +1,2 @@
+# harness.pdl - the Tools rows of the_title_screen (same grammar as @.apps/rmmc/harness.pdl).
+HARNESS | tut_check | * | CASE | Check the clone rules | title_op | - | - | no | the clone ledger op: new clone costs 1 tear, a 4th is refused, a dead clone cannot load, a hand-edited ledger is refused, the generated event pages
