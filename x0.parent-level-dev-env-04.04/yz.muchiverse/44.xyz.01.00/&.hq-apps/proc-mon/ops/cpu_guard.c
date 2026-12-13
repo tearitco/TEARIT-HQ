@@ -71,6 +71,7 @@ typedef struct {
     int cooldown_s, ask_timeout_s, ask_cooldown_s, kill_house, dry_run;
     int proc_registry;                              /* run the process registry reaper + audit every stray_scan_s (proc_reg_op) */
     int stray_reap, stray_grace_s, stray_scan_s;   /* the stray reaper: no LyfeDesk window for stray_grace_s => end every house process */
+     int kill_chrome_first;                          /* owner 2026-12-13: when the guard must act, end Chrome (SIGTERM, then SIGKILL) BEFORE any LyfeDesk process; the house is ended only if the load stays hot afterwards */
 } Cfg;
 static Cfg cfg;
 
@@ -116,7 +117,7 @@ static void logf_(const char *fmt, ...) {
 }
 
 static void cfg_defaults(void) {
-    cfg = (Cfg){1, 2000, 70, 85, 3, 5, 85, 92, 20, 15, 120, 90, 600, 1, 0, 1, 1, 120, 30};
+    cfg = (Cfg){1, 2000, 70, 85, 3, 5, 85, 92, 20, 15, 120, 90, 600, 1, 0, 1, 1, 120, 30}; cfg.kill_chrome_first = 1;
 }
 
 static void cfg_load(void) {
@@ -142,6 +143,7 @@ static void cfg_load(void) {
         else if (!strcmp(line, "ask_timeout_s")) cfg.ask_timeout_s = v < 10 ? 10 : v;
         else if (!strcmp(line, "ask_cooldown_s")) cfg.ask_cooldown_s = v;
         else if (!strcmp(line, "kill_house")) cfg.kill_house = v;
+        else if (!strcmp(line, "kill_chrome_first")) cfg.kill_chrome_first = v;
         else if (!strcmp(line, "dry_run")) cfg.dry_run = v;
         else if (!strcmp(line, "proc_registry")) cfg.proc_registry = v;
         else if (!strcmp(line, "stray_reap")) cfg.stray_reap = v;
@@ -847,6 +849,7 @@ int main(int argc, char **argv) {
     double t_prev = mono(), t_next = t_prev, baseline = -1;
     int warn_n = 0, act_n = 0, cool_n = 0, tick = 0, in_episode = 0, need_ask = 0;
     double cooldown_until = 0, ask_cooldown_until = 0, recheck_at = 0;
+    int chrome_pending = 0;   /* Chrome was ended first (owner 2026-12-13); the house is ended only if the load is still hot at the recheck */
     double hygiene_at = 0;
     int last_fd = open(last_path, O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
     char summary[700];
@@ -931,7 +934,11 @@ int main(int argc, char **argv) {
             logf_("ACT | %s", summary);
             cooldown_until = now + cfg.cooldown_s;
             int ended = 0;
-            if (cfg.kill_house && hshare >= cfg.house_min_pct) {
+            int chrome_n = cfg.kill_chrome_first ? kill_set(1, "chrome", 0, "chrome first (owner rule 2026-12-13)") : 0;
+            if (chrome_n > 0) {
+                chrome_pending = 1; recheck_at = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0;
+                logf_("ACT | ended %d chrome processes first; the house is ended only if the load stays hot", chrome_n);
+            } else if (cfg.kill_house && hshare >= cfg.house_min_pct) {
                 ended = kill_set(2, NULL, 1, "house process");
                 recheck_at = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0;  /* let the load drain before judging */
             } else {
@@ -953,6 +960,14 @@ int main(int argc, char **argv) {
             act_n = 0;
         }
 
+        if (chrome_pending && now >= recheck_at) {
+            chrome_pending = 0; need_ask = 0;
+            if (busy >= cfg.act_pct - 10 || (temp > 0 && temp >= cfg.temp_act_c)) {
+                classify_all();
+                int e2 = cfg.kill_house ? kill_set(2, NULL, 1, "house process (still hot after chrome)") : 0;
+                logf_("ACT | still %.0f%% after chrome: ended %d house processes", busy, e2);
+            } else logf_("RECOVERED | load drained to %.0f%% after chrome was ended; the house was kept", busy);
+        }
         if (need_ask && now >= recheck_at && ask_pid < 0) {
             need_ask = 0;
             if (busy >= cfg.act_pct - 10 || (temp > 0 && temp >= cfg.temp_act_c) ) {
