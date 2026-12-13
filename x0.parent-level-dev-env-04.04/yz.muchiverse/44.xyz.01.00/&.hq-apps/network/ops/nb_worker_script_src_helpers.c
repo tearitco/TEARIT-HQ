@@ -40,6 +40,50 @@ static int nb_execute_script_in_worker(JSContext *ctx, const char *script_url, c
     g_current_script_node = prev_cs;
     return rc;
 }
+/* Deferred dynamic-script execution (2026-12-13): browsers execute
+ * dynamically-inserted scripts asynchronously - after the setter and
+ * the loader's surrounding synchronous setup - never inside the src
+ * assignment itself. Synchronous execution stranded Google's module
+ * loader factories on accounts.google.com (factories appended to an
+ * already-loaded module never run; the transport service's XSRF
+ * param registration silently never happened). Queue execution as a
+ * microtask job; load/error fires right after, as before. */
+static void nb_script_fire(JSContext *ctx, NbNode *n, const char *type);
+typedef struct { char *url; char *src; NbNode *node; } NbPendingScript;
+static NbPendingScript g_pending_scripts[64];
+static JSValue nb_script_exec_job(JSContext *ctx, int argc, JSValueConst *argv) {
+    int32_t idx = -1;
+    if (argc > 0) JS_ToInt32(ctx, &idx, argv[0]);
+    if (idx < 0 || idx >= 64) return JS_UNDEFINED;
+    NbPendingScript *ps = &g_pending_scripts[idx];
+    if (!ps->src) return JS_UNDEFINED;
+    char *url = ps->url, *src = ps->src;
+    NbNode *node = ps->node;
+    ps->url = NULL; ps->src = NULL; ps->node = NULL;
+    int erc = nb_execute_script_in_worker(ctx, url, src, node);
+    nb_script_fire(ctx, node, erc == 0 ? "load" : "error");
+    free(url); free(src);
+    return JS_UNDEFINED;
+}
+static int nb_script_enqueue(JSContext *ctx, const char *url, const char *src, NbNode *node) {
+    for (int i = 0; i < 64; i++) {
+        if (g_pending_scripts[i].src) continue;
+        g_pending_scripts[i].url = strdup(url);
+        g_pending_scripts[i].src = strdup(src);
+        g_pending_scripts[i].node = node;
+        JSValue jv = JS_NewInt32(ctx, i);
+        if (JS_EnqueueJob(ctx, nb_script_exec_job, 1, &jv) < 0) {
+            JS_FreeValue(ctx, jv);
+            /* queue unavailable: fall back to synchronous execution */
+            int erc = nb_execute_script_in_worker(ctx, url, src, node);
+            nb_script_fire(ctx, node, erc == 0 ? "load" : "error");
+            free(g_pending_scripts[i].url); free(g_pending_scripts[i].src);
+            g_pending_scripts[i].url = NULL; g_pending_scripts[i].src = NULL; g_pending_scripts[i].node = NULL;
+        }
+        return 1;
+    }
+    return 0;
+}
 /* Fire a non-bubbling load/error event at a script element (the src setter
  * executes synchronously, so without this the loader waits forever and
  * retries the same module in a curl+execute loop - measured on
