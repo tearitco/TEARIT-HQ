@@ -112,6 +112,8 @@ Owner: "update inhouse docs on this and continue its work on teaching/school." D
 
 **What the 100% does and does not prove:** hai answers from the meanings it was taught, so full scores are the ceiling. They prove the pipeline (load, match, key, gate), not that a child learned. The terms are not matched to a standard yet; that work is in an untracked folder by another author (`chat/curriculum/standards/`), which I did not touch.
 
-**Still open:** the owner's decisions A to E in book 28 section 6 (the pilot grew from two courses to eight without a confirmed decision); retakes on an alternate item set; the regeneration check; the report-card format; and the silent cap above 512 terms.
+**Still open:** the owner's decisions A to E in book 28 section 6 (the pilot grew from two courses to eight without a confirmed decision); retakes on an alternate item set; the regeneration check; the report-card format.
+
+**Update 2026-12-13:** the silent cap is closed: a lesson that would pass 512 bank words is refused with exit 7 (`02d627b`, case `hai_school_cap` 9 of 9). The standards mapping was finished (`1bf7c62`, `746b9d0`, `788a516`). The other session's test-mark sabotage claim was re-run and holds (5 checks fail at 76).
 
 **Process note (new):** a two-course pilot could not have shown the cap. Run the whole grade before calling a pilot done.
