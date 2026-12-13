@@ -105,9 +105,12 @@ static double wav_len(const char *wav, const char *tmp) {
  * A manifest with NO FACE line keeps the old voice (af_heart) and says so on stderr: a stopgap for decks made before this, not a face voice.
  * one_line.py on the narration machine takes (text, voice, threads) and always speaks en-us: the table's lang column is not used yet (open). */
 #define FACE_MAX 64
-typedef struct { char key[48], voice[40], effect[16]; } face_t;
+typedef struct { char key[48], voice[40], effect[16], sheet[40]; int col, row; } face_t;
 static face_t g_faces[FACE_MAX]; static int g_nfaces = 0;
-static char g_faces_path[P] = ""; static int g_plan = 0;
+static char g_faces_path[P] = ""; static char g_face_dir[P] = ""; static int g_plan = 0;
+/* the face PICTURE: the row's cell of its RPG Maker sheet (a 4 x 2 grid: crop = iw/4 x ih/2 at col, row), scaled to FACE_PX, bottom right of the frame (clear of the subtitle) */
+#define FACE_PX 160
+#define FACE_MARGIN 24
 static char rvoice[MAXR][40], reff[MAXR][16];
 static int load_faces(const char *path) {
     FILE *f = fopen(path, "r"); if (!f) { fprintf(stderr, "video_op: cannot read the face table %s\n", path); return 0; }
@@ -120,6 +123,7 @@ static int load_faces(const char *path) {
         face_t *fc = &g_faces[g_nfaces];
         snprintf(fc->key, sizeof fc->key, "%s:%s:%s", fld[1], fld[2], fld[3]);
         snprintf(fc->voice, sizeof fc->voice, "%s", fld[5]); snprintf(fc->effect, sizeof fc->effect, "%s", fld[7]);
+        snprintf(fc->sheet, sizeof fc->sheet, "%s", fld[1]); fc->col = atoi(fld[2]); fc->row = atoi(fld[3]);
         g_nfaces++;
     }
     fclose(f); return 1;
@@ -156,6 +160,7 @@ static int cmd_render(const char *outdir, int captions, int notts) {
     if (!resolve_voices(nr, frow)) return 1;
     if (g_plan) { for (int i = 0; i < nr; i++) printf("ROW|%d|%s|%s|%s|%.2f|%s\n", i + 1, file[i], rvoice[i], reff[i], secs[i], frow[i][0] ? frow[i] : "-");
         { char *rm[] = { "rm", "-rf", tmp, NULL }; run(rm, NULL); } return 0; }
+    for (int i = 0; i < nr; i++) if (frow[i][0] && !g_face_dir[0]) { fprintf(stderr, "video_op: row %d has a FACE: the picture needs --face-dir <folder of RPG Maker face sheets>\n", i + 1); return 1; }
     const char *host = getenv("PRESENT_TTS_HOST"); int tts = !notts && host && host[0];
     if (!notts && !tts) fprintf(stderr, "video_op: PRESENT_TTS_HOST is not set: making a SILENT video\n");
     for (int i = 0; i < nr; i++) {
@@ -166,8 +171,18 @@ static int cmd_render(const char *outdir, int captions, int notts) {
             snprintf(tf, sizeof tf, "%s/c%02d.txt", tmp, i); wfile(tf, sub[i]); snprintf(flt + fl, sizeof flt - fl, ",drawtext=fontfile=%s:textfile=%s:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=10:x=(w-text_w)/2:y=h-text_h-24", FJ, tf); }
         else if (captions && cap[i][0]) { char L[8][200]; int nl = wrap(cap[i], 78, L, 8); char txt[2048] = ""; for (int k = 0; k < nl; k++) { strncat(txt, L[k], sizeof txt - strlen(txt) - 2); if (k + 1 < nl) strcat(txt, "\n"); }
             snprintf(tf, sizeof tf, "%s/c%02d.txt", tmp, i); wfile(tf, txt); snprintf(flt + fl, sizeof flt - fl, ",drawtext=fontfile=%s:textfile=%s:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=10:x=(w-text_w)/2:y=h-text_h-24", FR, tf); }
+        /* 2026-12-13: a row with a FACE gets its face picture: the cell of the sheet, overlaid bottom right (clear of the subtitle) */
+        char fcf[2 * P] = ""; if (frow[i][0]) { const face_t *fc = find_face(frow[i]); char sheetp[2 * P], cr[200], fcx[4096];
+            snprintf(fcf, sizeof fcf, "%s/face%02d.png", tmp, i); snprintf(sheetp, sizeof sheetp, "%s/%s.png", g_face_dir, fc->sheet);
+            snprintf(cr, sizeof cr, "crop=iw/4:ih/2:(iw/4)*%d:(ih/2)*%d,scale=%d:%d", fc->col, fc->row, FACE_PX, FACE_PX);
+            char *fa[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", sheetp, "-vf", cr, "-frames:v", "1", fcf, NULL };
+            if (run(fa, NULL) != 0) { fprintf(stderr, "video_op: row %d: could not crop face %s from %s\n", i + 1, frow[i], sheetp); return 1; }
+            snprintf(fcx, sizeof fcx, "[0:v]%s[bg];[bg][1:v]overlay=x=main_w-overlay_w-%d:y=main_h-overlay_h-%d[v]", flt, FACE_MARGIN, FACE_MARGIN);
+            char *av[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", src, "-i", fcf, "-filter_complex", fcx, "-map", "[v]", "-frames:v", "1", dst, NULL };
+            if (run(av, NULL) != 0) { fprintf(stderr, "video_op: ffmpeg could not prepare frame %d\n", i + 1); return 1; } }
+        else {
         char *av[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vf", flt, "-frames:v", "1", dst, NULL };
-        if (run(av, NULL) != 0) { fprintf(stderr, "video_op: ffmpeg could not prepare frame %d\n", i + 1); return 1; }
+        if (run(av, NULL) != 0) { fprintf(stderr, "video_op: ffmpeg could not prepare frame %d\n", i + 1); return 1; } }
         hold[i] = secs[i];
         if (tts && cap[i][0]) { static char e[4096]; b64(cap[i], e); char rc[4400]; fprintf(stderr, "video_op: row %d voice %s effect %s face %s\n", i + 1, rvoice[i], reff[i], frow[i][0] ? frow[i] : "-"); snprintf(rc, sizeof rc, "cd ~/house-tts && PYTHONPATH=lib nice -n 10 python3 one_line.py %s %s 4", e, rvoice[i]);
             char *tv[] = { "ssh", "-n", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", (char *)host, rc, NULL };
@@ -192,8 +207,8 @@ static int cmd_render(const char *outdir, int captions, int notts) {
 int main(int argc, char **argv) {
     if (argc >= 4 && !strcmp(argv[1], "deck")) return cmd_deck(argv[2], argv[3]);
     if (argc >= 3 && (!strcmp(argv[1], "render") || !strcmp(argv[1], "plan"))) {
-        int c = 0, n = 0; for (int i = 3; i < argc; i++) { if (!strcmp(argv[i], "--captions")) c = 1; else if (!strcmp(argv[i], "--no-tts")) n = 1; else if (!strcmp(argv[i], "--faces") && i + 1 < argc) snprintf(g_faces_path, sizeof g_faces_path, "%s", argv[++i]); else { fprintf(stderr, "video_op: unknown option %s\n", argv[i]); return 2; } }
+        int c = 0, n = 0; for (int i = 3; i < argc; i++) { if (!strcmp(argv[i], "--captions")) c = 1; else if (!strcmp(argv[i], "--no-tts")) n = 1; else if (!strcmp(argv[i], "--faces") && i + 1 < argc) snprintf(g_faces_path, sizeof g_faces_path, "%s", argv[++i]); else if (!strcmp(argv[i], "--face-dir") && i + 1 < argc) snprintf(g_face_dir, sizeof g_face_dir, "%s", argv[++i]); else { fprintf(stderr, "video_op: unknown option %s\n", argv[i]); return 2; } }
         if (!strcmp(argv[1], "plan")) { g_plan = 1; n = 1; }      /* plan: the voice and effect of each row, no TTS, no video */
         return cmd_render(argv[2], c, n); }
-    fprintf(stderr, "usage: video_op deck <deck.txt> <outdir> | render <outdir> [--captions] [--no-tts] [--faces <tutorial_faces.pdl>] | plan <outdir> --faces <tutorial_faces.pdl>\n"); return 2;
+    fprintf(stderr, "usage: video_op deck <deck.txt> <outdir> | render <outdir> [--captions] [--no-tts] [--faces <tutorial_faces.pdl>] [--face-dir <RPG Maker faces folder>] | plan <outdir> --faces <tutorial_faces.pdl>\n"); return 2;
 }
