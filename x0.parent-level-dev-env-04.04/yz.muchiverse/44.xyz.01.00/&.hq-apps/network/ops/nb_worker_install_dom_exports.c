@@ -26,6 +26,12 @@
             JS_FreeAtom(ctx, an);
         }
     }
+    {   /* document.styleSheets (see nb_doc_styleSheets) */
+        JSAtom sn = JS_NewAtom(ctx, "styleSheets");
+        JS_DefinePropertyGetSet(ctx, Dp, sn, JS_NewCFunction(ctx, nb_doc_styleSheets, "get styleSheets", 0), JS_UNDEFINED,
+                                JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+        JS_FreeAtom(ctx, sn);
+    }
     JS_SetPropertyStr(ctx, Dp, "elementsFromPoint", JS_NewCFunction(ctx, nb_doc_elementsFromPoint, "elementsFromPoint", 2));
     JS_SetPropertyStr(ctx, Dp, "elementFromPoint", JS_NewCFunction(ctx, nb_doc_elementFromPoint, "elementFromPoint", 2));
     JS_SetPropertyStr(ctx, Dp, "constructor", JS_DupValue(ctx, Df));

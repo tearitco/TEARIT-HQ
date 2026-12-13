@@ -907,19 +907,528 @@ static void nb_computed_grid(NbNode *n, NbComputedGrid *g) {
     }
 }
 
+static double nb_box_w(NbNode *n);      /* def in nb_worker_el_offset_helpers.c */
+static double nb_content_h(NbNode *n);  /* def in nb_worker_el_offset_helpers.c */
+/* ---- generic computed values (2026-12-12, option b: computed-style
+ * fidelity). push_computed_style used to expose ~15 modeled props and
+ * undefined for everything else (measured on accounts.google.com:
+ * getComputedStyle(el).color === undefined, display === ""), which
+ * stalls real pages' style-driven logic. Below: a property table with
+ * initial values + inheritance flags, a live resolver (generic cascade
+ * via nb_css_declared, var() substitution, color serialization, length
+ * resolution em/rem/pt/calc), and magic getters installed per property.
+ * Modeled specials (display/visibility/opacity/width/height/font-size/
+ * font-family/background-color/grid-*) keep their snapshot data props
+ * in push_computed_style and are excluded from the generic getters. */
+#define NB_CP_INH 1
+#define NB_CP_COLOR 2
+#define NB_CP_LEN 4
+#define NB_CP_BORDW 8
+typedef struct { const char *kebab; const char *initial; int flags; } NbCompProp;
+static const NbCompProp nb_comp_props[] = {
+    {"color","rgb(0, 0, 0)",NB_CP_INH|NB_CP_COLOR},
+    {"font-style","normal",NB_CP_INH},
+    {"font-weight","400",NB_CP_INH},
+    {"font-variant","normal",NB_CP_INH},
+    {"font-variant-caps","normal",NB_CP_INH},
+    {"font-stretch","normal",NB_CP_INH},
+    {"font-kerning","auto",NB_CP_INH},
+    {"font-optical-sizing","auto",NB_CP_INH},
+    {"letter-spacing","normal",NB_CP_INH},
+    {"line-height","normal",NB_CP_INH},
+    {"text-align","start",NB_CP_INH},
+    {"text-indent","0px",NB_CP_INH|NB_CP_LEN},
+    {"text-transform","none",NB_CP_INH},
+    {"text-shadow","none",NB_CP_INH},
+    {"white-space","normal",NB_CP_INH},
+    {"word-spacing","normal",NB_CP_INH},
+    {"word-break","normal",NB_CP_INH},
+    {"overflow-wrap","normal",NB_CP_INH},
+    {"hyphens","none",NB_CP_INH},
+    {"cursor","auto",NB_CP_INH},
+    {"direction","ltr",NB_CP_INH},
+    {"writing-mode","horizontal-tb",NB_CP_INH},
+    {"visibility","visible",NB_CP_INH},
+    {"quotes","auto",NB_CP_INH},
+    {"border-collapse","separate",NB_CP_INH},
+    {"border-spacing","0px",NB_CP_INH},
+    {"list-style-type","disc",NB_CP_INH},
+    {"list-style-position","outside",NB_CP_INH},
+    {"list-style-image","none",NB_CP_INH},
+    {"margin-top","0px",NB_CP_LEN},{"margin-right","0px",NB_CP_LEN},
+    {"margin-bottom","0px",NB_CP_LEN},{"margin-left","0px",NB_CP_LEN},
+    {"padding-top","0px",NB_CP_LEN},{"padding-right","0px",NB_CP_LEN},
+    {"padding-bottom","0px",NB_CP_LEN},{"padding-left","0px",NB_CP_LEN},
+    {"border-top-width","0px",NB_CP_LEN|NB_CP_BORDW},{"border-right-width","0px",NB_CP_LEN|NB_CP_BORDW},
+    {"border-bottom-width","0px",NB_CP_LEN|NB_CP_BORDW},{"border-left-width","0px",NB_CP_LEN|NB_CP_BORDW},
+    {"border-top-style","none",0},{"border-right-style","none",0},
+    {"border-bottom-style","none",0},{"border-left-style","none",0},
+    {"border-top-color","currentcolor",NB_CP_COLOR},{"border-right-color","currentcolor",NB_CP_COLOR},
+    {"border-bottom-color","currentcolor",NB_CP_COLOR},{"border-left-color","currentcolor",NB_CP_COLOR},
+    {"outline-width","0px",NB_CP_LEN|NB_CP_BORDW},{"outline-style","none",0},
+    {"outline-color","currentcolor",NB_CP_COLOR},{"outline-offset","0px",NB_CP_LEN},
+    {"min-width","auto",NB_CP_LEN},{"max-width","none",NB_CP_LEN},
+    {"min-height","auto",NB_CP_LEN},{"max-height","none",NB_CP_LEN},
+    {"box-sizing","content-box",0},
+    {"position","static",0},
+    {"top","auto",NB_CP_LEN},{"right","auto",NB_CP_LEN},{"bottom","auto",NB_CP_LEN},{"left","auto",NB_CP_LEN},
+    {"z-index","auto",0},{"float","none",0},{"clear","none",0},
+    {"overflow-x","visible",0},{"overflow-y","visible",0},
+    {"flex-direction","row",0},{"flex-wrap","nowrap",0},
+    {"flex-grow","0",0},{"flex-shrink","1",0},{"flex-basis","auto",0},
+    {"justify-content","normal",0},{"align-items","normal",0},
+    {"align-self","auto",0},{"align-content","normal",0},
+    {"justify-items","normal",0},{"justify-self","auto",0},
+    {"order","0",0},{"gap","normal",NB_CP_INH},
+    {"row-gap","normal",0},{"column-gap","normal",0},
+    {"text-decoration-line","none",0},{"text-decoration-style","solid",0},
+    {"text-decoration-color","currentcolor",NB_CP_COLOR},
+    {"text-decoration-thickness","auto",0},
+    {"text-overflow","clip",0},
+    {"vertical-align","baseline",0},
+    {"background-image","none",0},
+    {"background-repeat","repeat",0},
+    {"background-position","0% 0%",0},
+    {"background-size","auto",NB_CP_LEN},
+    {"background-attachment","scroll",0},
+    {"background-origin","padding-box",0},
+    {"background-clip","border-box",0},
+    {"transform","none",0},
+    {"transform-origin","50% 50% 0px",0},
+    {"translate","none",0},{"rotate","none",0},{"scale","none",0},
+    {"pointer-events","auto",0},
+    {"user-select","auto",0},
+    {"resize","none",0},
+    {"table-layout","auto",0},
+    {"caption-side","top",0},
+    {"empty-cells","show",0},
+    {"object-fit","fill",0},
+    {"object-position","50% 50%",0},
+    {"filter","none",0},
+    {"clip","auto",0},
+    {"box-shadow","none",0},
+    {"inset-inline-start","auto",NB_CP_LEN},{"inset-inline-end","auto",NB_CP_LEN},
+    {"margin-inline-start","0px",NB_CP_INH|NB_CP_LEN},{"margin-inline-end","0px",NB_CP_INH|NB_CP_LEN},
+    {"margin-block-start","0px",NB_CP_INH|NB_CP_LEN},{"margin-block-end","0px",NB_CP_INH|NB_CP_LEN},
+    {"padding-inline-start","0px",NB_CP_LEN},{"padding-inline-end","0px",NB_CP_LEN},
+    {"padding-block-start","0px",NB_CP_LEN},{"padding-block-end","0px",NB_CP_LEN},
+    {"border-inline-start-width","0px",NB_CP_LEN|NB_CP_BORDW},
+};
+#define NB_COMP_COUNT ((int)(sizeof(nb_comp_props)/sizeof(nb_comp_props[0])))
+static const NbCompProp *nb_comp_color_entry(void) {
+    for (int i = 0; i < NB_COMP_COUNT; i++) if (!strcmp(nb_comp_props[i].kebab, "color")) return &nb_comp_props[i];
+    return NULL;
+}
+static void nb_comp_trim(const char *in, char *out, size_t cap) {
+    const char *s = in;
+    while (*s && isspace((unsigned char)*s)) s++;
+    size_t l = strlen(s);
+    while (l && isspace((unsigned char)s[l-1])) l--;
+    char *d = out; int sp = 0;
+    for (size_t i = 0; i < l && d < out + cap - 1; i++) {
+        if (isspace((unsigned char)s[i])) { if (!sp) { *d++ = ' '; sp = 1; } }
+        else { *d++ = s[i]; sp = 0; }
+    }
+    *d = 0;
+}
+static void nb_comp_lower(char *s) { for (; *s; s++) *s = (char)tolower((unsigned char)*s); }
+static double nb_comp_root_font_px(JSContext *ctx, NbNode *n, int depth);
+static double nb_comp_font_px(JSContext *ctx, NbNode *n, int depth) {
+    if (!n || depth > 40) return 16.0;
+    char raw[256];
+    if (!nb_css_declared(g_css, n, nb_attr_get(n, "style"), "font-size", raw, sizeof(raw)))
+        return n->parent ? nb_comp_font_px(ctx, n->parent, depth + 1) : 16.0;
+    char v[256]; nb_comp_trim(raw, v, sizeof(v)); nb_comp_lower(v);
+    double parent = n->parent ? nb_comp_font_px(ctx, n->parent, depth + 1) : 16.0;
+    static const struct { const char *k; double v; } kw[] = {
+        {"xx-small",9},{"x-small",10},{"small",13},{"medium",16},{"large",18},{"x-large",24},{"xx-large",32},{"xxx-large",48}};
+    for (size_t i = 0; i < sizeof(kw)/sizeof(kw[0]); i++) if (!strcmp(v, kw[i].k)) return kw[i].v;
+    if (!strcmp(v, "larger")) return parent * 1.2;
+    if (!strcmp(v, "smaller")) return parent / 1.2;
+    char *end = NULL;
+    double num = strtod(v, &end);
+    if (end == v) return parent;
+    if (!strcmp(end, "px")) return num;
+    if (!strcmp(end, "pt")) return num * 96.0 / 72.0;
+    if (!strcmp(end, "pc")) return num * 16.0;
+    if (!strcmp(end, "in")) return num * 96.0;
+    if (!strcmp(end, "cm")) return num * 96.0 / 2.54;
+    if (!strcmp(end, "mm")) return num * 96.0 / 25.4;
+    if (!strcmp(end, "em")) return num * parent;
+    if (!strcmp(end, "%")) return parent * num / 100.0;
+    if (!strcmp(end, "rem")) return num * nb_comp_root_font_px(ctx, n, 0);
+    return parent;
+}
+static double nb_comp_root_font_px(JSContext *ctx, NbNode *n, int depth) {
+    (void)depth;
+    NbNode *root = n;
+    while (root && root->parent) {
+        NbNode *p = root->parent;
+        if (p->tag && !strcmp(p->tag, "#document")) break;
+        root = p;
+    }
+    if (!root || root == n) return 16.0;
+    /* root's own rem would recurse: measure with depth guard via parent=16 */
+    char raw[256];
+    if (!nb_css_declared(g_css, root, nb_attr_get(root, "style"), "font-size", raw, sizeof(raw)))
+        return 16.0;
+    char v[256]; nb_comp_trim(raw, v, sizeof(v)); nb_comp_lower(v);
+    char *end = NULL; double num = strtod(v, &end);
+    if (end == v) return 16.0;
+    if (!strcmp(end, "px")) return num;
+    if (!strcmp(end, "pt")) return num * 96.0 / 72.0;
+    if (!strcmp(end, "em") || !strcmp(end, "rem")) return num * 16.0;
+    if (!strcmp(end, "%")) return 16.0 * num / 100.0;
+    return 16.0;
+}
+static int nb_comp_lookup_custom(JSContext *ctx, NbNode *n, const char *name, char *out, size_t cap) {
+    (void)ctx;
+    for (NbNode *a = n; a; a = a->parent) {
+        if (nb_css_declared(g_css, a, nb_attr_get(a, "style"), name, out, cap)) return 1;
+    }
+    return 0;
+}
+/* Substitute var() references; returns 0 when a var has neither a value
+ * nor a fallback (invalid at computed-value time -> unset). */
+static int nb_comp_subst_vars(JSContext *ctx, NbNode *n, const char *raw, char *out, size_t cap) {
+    char cur[2048];
+    snprintf(cur, sizeof(cur), "%s", raw);
+    for (int iter = 0; iter < 12; iter++) {
+        char *vp = NULL;
+        for (char *p = cur; *p; p++) {
+            if ((p[0] == 'v' || p[0] == 'V') && (p[1] == 'a' || p[1] == 'A') && (p[2] == 'r' || p[2] == 'R') && p[3] == '(') { vp = p; break; }
+        }
+        if (!vp) break;
+        const char *open = vp + 3;
+        int depth = 0; const char *close = NULL; const char *comma = NULL;
+        for (const char *p = open; *p; p++) {
+            if (*p == '(') depth++;
+            else if (*p == ')') { depth--; if (!depth) { close = p; break; } }
+            else if (*p == ',' && depth == 1 && !comma) comma = p;
+        }
+        if (!close) return 0;
+        char name[160] = "";
+        const char *nend = comma ? comma : close;
+        size_t nl = (size_t)(nend - (open + 1)); if (nl > sizeof(name) - 1) nl = sizeof(name) - 1;
+        memcpy(name, open + 1, nl); name[nl] = 0;
+        char *ns = name; while (*ns && isspace((unsigned char)*ns)) ns++;
+        char *ne = ns + strlen(ns); while (ne > ns && isspace((unsigned char)ne[-1])) *--ne = 0;
+        char repl[1024] = "";
+        if (!nb_comp_lookup_custom(ctx, n, ns, repl, sizeof(repl))) {
+            if (comma) snprintf(repl, sizeof(repl), "%.*s", (int)(close - (comma + 1)), comma + 1);
+            else return 0;
+        }
+        char nxt[2048];
+        size_t pre = (size_t)(vp - cur);
+        snprintf(nxt, sizeof(nxt), "%.*s%s%s", (int)pre, cur, repl, close + 1);
+        snprintf(cur, sizeof(cur), "%s", nxt);
+    }
+    snprintf(out, cap, "%s", cur);
+    return 1;
+}
+static void nb_comp_serialize_color(const char *raw, char *out, size_t cap) {
+    char lv[512]; nb_comp_trim(raw, lv, sizeof(lv)); nb_comp_lower(lv);
+    if (!strncmp(lv, "rgba(", 5) || !strncmp(lv, "rgb(", 4)) {
+        int isrgba = !strncmp(lv, "rgba(", 5);
+        char body[160]; const char *b = lv + (isrgba ? 5 : 4);
+        snprintf(body, sizeof(body), "%s", b);
+        size_t bl = strlen(body); if (bl && body[bl-1] == ')') body[bl-1] = 0;
+        char nums[5][24]; int nn = 0;
+        char *save = NULL; char *tok = strtok_r(body, " ,\t/", &save);
+        int alpha_at = -1;
+        while (tok && nn < 5) { if (nn == 3 && isrgba) alpha_at = nn; snprintf(nums[nn], 24, "%s", tok); nn++; tok = strtok_r(NULL, " ,\t/", &save); }
+        if (nn >= 3) {
+            char abuf[24] = "";
+            if (nn >= 4) snprintf(abuf, sizeof(abuf), "%s", nums[3]);
+            (void)alpha_at;
+            if (isrgba || nn >= 4) snprintf(out, cap, "rgba(%s, %s, %s, %s)", nums[0], nums[1], nums[2], nn >= 4 ? abuf : "1");
+            else snprintf(out, cap, "rgb(%s, %s, %s)", nums[0], nums[1], nums[2]);
+            return;
+        }
+        snprintf(out, cap, "%s", lv); return;
+    }
+    if (!strncmp(lv, "hsla(", 5) || !strncmp(lv, "hsl(", 4)) {
+        int isa = !strncmp(lv, "hsla(", 5);
+        char body[160]; const char *b = lv + (isa ? 5 : 4);
+        snprintf(body, sizeof(body), "%s", b);
+        size_t bl = strlen(body); if (bl && body[bl-1] == ')') body[bl-1] = 0;
+        double hv = 0, sv = 0, lv2 = 0, av = 1;
+        char *svp = NULL, *tok = strtok_r(body, " ,\t/", &svp);
+        double vals[4] = {0,0,0,1}; int nn = 0;
+        while (tok && nn < 4) { vals[nn++] = strtod(tok, NULL); tok = strtok_r(NULL, " ,\t/", &svp); }
+        if (nn >= 3) {
+            hv = fmod(vals[0], 360.0); if (hv < 0) hv += 360.0;
+            sv = vals[1] / 100.0; lv2 = vals[2] / 100.0; if (nn >= 4) av = vals[3];
+            double c = (1.0 - fabs(2 * lv2 - 1)) * sv;
+            double x = c * (1 - fabs(fmod(hv / 60.0, 2) - 1));
+            double m = lv2 - c / 2;
+            double r1, g1, b1;
+            if (hv < 60) { r1=c; g1=x; b1=0; } else if (hv < 120) { r1=x; g1=c; b1=0; }
+            else if (hv < 180) { r1=0; g1=c; b1=x; } else if (hv < 240) { r1=0; g1=x; b1=c; }
+            else if (hv < 300) { r1=x; g1=0; b1=c; } else { r1=c; g1=0; b1=x; }
+            int R = (int)lrint((r1+m)*255), G = (int)lrint((g1+m)*255), B = (int)lrint((b1+m)*255);
+            if (isa) { char ab[24]; nb_track_fmt_num(av, ab, sizeof(ab)); snprintf(out, cap, "rgba(%d, %d, %d, %s)", R, G, B, ab); }
+            else snprintf(out, cap, "rgb(%d, %d, %d)", R, G, B);
+            return;
+        }
+        snprintf(out, cap, "%s", lv); return;
+    }
+    if (lv[0] == '#') {
+        int r = 0, g = 0, b = 0, a = 255, ok = 0;
+        size_t L = strlen(lv);
+        if (L == 4) { r = strtol((char[]){lv[1],lv[1],0}, NULL, 16); g = strtol((char[]){lv[2],lv[2],0}, NULL, 16); b = strtol((char[]){lv[3],lv[3],0}, NULL, 16); ok = 1; }
+        else if (L == 5) { r = strtol((char[]){lv[1],lv[1],0}, NULL, 16); g = strtol((char[]){lv[2],lv[2],0}, NULL, 16); b = strtol((char[]){lv[3],lv[3],0}, NULL, 16); a = strtol((char[]){lv[4],lv[4],0}, NULL, 16); ok = 1; }
+        else if (L == 7) { char t[3] = {lv[1],lv[2],0}; r = strtol(t, NULL, 16); t[0] = lv[3]; t[1] = lv[4]; g = strtol(t, NULL, 16); t[0] = lv[5]; t[1] = lv[6]; b = strtol(t, NULL, 16); ok = 1; }
+        else if (L == 9) { char t[3] = {lv[1],lv[2],0}; r = strtol(t, NULL, 16); t[0] = lv[3]; t[1] = lv[4]; g = strtol(t, NULL, 16); t[0] = lv[5]; t[1] = lv[6]; b = strtol(t, NULL, 16); t[0] = lv[7]; t[1] = lv[8]; a = strtol(t, NULL, 16); ok = 1; }
+        if (ok) {
+            if (a == 255) snprintf(out, cap, "rgb(%d, %d, %d)", r, g, b);
+            else { char ab[24]; nb_track_fmt_num(a / 255.0, ab, sizeof(ab)); snprintf(out, cap, "rgba(%d, %d, %d, %s)", r, g, b, ab); }
+        } else snprintf(out, cap, "%s", lv);
+        return;
+    }
+    static const struct { const char *name; int r, g, b; } named[] = {
+        {"black",0,0,0},{"white",255,255,255},{"red",255,0,0},{"green",0,128,0},{"lime",0,255,0},
+        {"blue",0,0,255},{"yellow",255,255,0},{"gray",128,128,128},{"grey",128,128,128},{"silver",192,192,192},
+        {"maroon",128,0,0},{"purple",128,0,128},{"fuchsia",255,0,255},{"magenta",255,0,255},{"olive",128,128,0},
+        {"navy",0,0,128},{"teal",0,128,128},{"aqua",0,255,255},{"cyan",0,255,255},{"orange",255,165,0},
+        {"pink",255,192,203},{"brown",165,42,42},{"gold",255,215,0},{"violet",238,130,238},{"indigo",75,0,130},
+        {"transparent",0,0,0},{NULL,0,0,0}};
+    for (int i = 0; named[i].name; i++)
+        if (!strcmp(lv, named[i].name)) {
+            if (!strcmp(lv, "transparent")) snprintf(out, cap, "rgba(0, 0, 0, 0)");
+            else snprintf(out, cap, "rgb(%d, %d, %d)", named[i].r, named[i].g, named[i].b);
+            return;
+        }
+    snprintf(out, cap, "%s", lv);
+}
+static void nb_comp_resolve_length(JSContext *ctx, NbNode *n, const char *raw, int bordw, char *out, size_t cap) {
+    char v[1024]; nb_comp_trim(raw, v, sizeof(v));
+    char low[1024]; snprintf(low, sizeof(low), "%s", v); nb_comp_lower(low);
+    if (bordw) {
+        if (!strcmp(low, "thin")) { snprintf(out, cap, "1px"); return; }
+        if (!strcmp(low, "medium")) { snprintf(out, cap, "3px"); return; }
+        if (!strcmp(low, "thick")) { snprintf(out, cap, "5px"); return; }
+    }
+    if (!strncmp(low, "calc(", 5)) {
+        NbTrackCtx tc = {0, 0, nb_comp_font_px(ctx, n, 0), 0};
+        NbCalc c = {low + 5, low + strlen(low), &tc, 0};
+        /* nb_calc_expr expects the wrapping parens handled by factor() */
+        double r = nb_calc_expr(&c);
+        if (!c.fail) { char num[40]; nb_track_fmt_len(r, num, sizeof(num)); snprintf(out, cap, "%s", num); return; }
+        snprintf(out, cap, "%s", v); return;
+    }
+    char *end = NULL;
+    double num = strtod(low, &end);
+    if (end == low) { snprintf(out, cap, "%s", v); return; }
+    while (*end && isspace((unsigned char)*end)) end++;
+    double px;
+    char numbuf[48];
+    if (!*end) { /* unitless: only 0 is a valid length */
+        if (num == 0) snprintf(out, cap, "0px");
+        else snprintf(out, cap, "%s", v);
+        return;
+    }
+    if (!strcmp(end, "px")) px = num;
+    else if (!strcmp(end, "em")) px = num * nb_comp_font_px(ctx, n, 0);
+    else if (!strcmp(end, "rem")) px = num * nb_comp_root_font_px(ctx, n, 0);
+    else if (!strcmp(end, "pt")) px = num * 96.0 / 72.0;
+    else if (!strcmp(end, "pc")) px = num * 16.0;
+    else if (!strcmp(end, "in")) px = num * 96.0;
+    else if (!strcmp(end, "cm")) px = num * 96.0 / 2.54;
+    else if (!strcmp(end, "mm")) px = num * 96.0 / 25.4;
+    else if (!strcmp(end, "q")) px = num * 96.0 / 101.6;
+    else if (!strcmp(end, "vw")) { if (g_viewport_px > 0) px = num * g_viewport_px / 100.0; else { snprintf(out, cap, "%s", v); return; } }
+    else if (!strcmp(end, "%")) { nb_track_fmt_num(num, numbuf, sizeof(numbuf)); snprintf(out, cap, "%s%%", numbuf); return; }
+    else { snprintf(out, cap, "%s", v); return; }
+    nb_track_fmt_len(px, numbuf, sizeof(numbuf));
+    snprintf(out, cap, "%s", numbuf);
+}
+static void nb_comp_value(JSContext *ctx, NbNode *n, const NbCompProp *e, char *out, size_t cap, int depth);
+static void nb_comp_finalize(JSContext *ctx, NbNode *ctxnode, const NbCompProp *e,
+                             const char *raw0, char *out, size_t cap, int depth) {
+    char raw[2048]; 
+    if (!nb_comp_subst_vars(ctx, ctxnode, raw0, raw, sizeof(raw))) {
+        /* invalid at computed-value time behaves as unset */
+        if ((e->flags & NB_CP_INH) && ctxnode->parent) { nb_comp_value(ctx, ctxnode->parent, e, out, cap, depth + 1); return; }
+        snprintf(raw, sizeof(raw), "%s", e->initial);
+    }
+    char low[256]; nb_comp_trim(raw, low, sizeof(low)); nb_comp_lower(low);
+    if (!strcmp(low, "inherit") || (!strcmp(low, "unset") && (e->flags & NB_CP_INH)) || !strcmp(low, "revert")) {
+        if (ctxnode->parent) { nb_comp_value(ctx, ctxnode->parent, e, out, cap, depth + 1); return; }
+        snprintf(raw, sizeof(raw), "%s", e->initial);
+    } else if (!strcmp(low, "initial") || !strcmp(low, "unset")) {
+        snprintf(raw, sizeof(raw), "%s", e->initial);
+    }
+    nb_comp_trim(raw, out, cap);
+    if ((e->flags & NB_CP_COLOR) && !strcasecmp(out, "currentcolor")) {
+        if (!strcmp(e->kebab, "color")) {
+            if (ctxnode->parent) { nb_comp_value(ctx, ctxnode->parent, e, out, cap, depth + 1); return; }
+            snprintf(out, cap, "rgb(0, 0, 0)"); return;
+        }
+        const NbCompProp *ce = nb_comp_color_entry();
+        char cbuf[256];
+        nb_comp_value(ctx, ctxnode, ce, cbuf, sizeof(cbuf), depth + 1);
+        snprintf(out, cap, "%s", cbuf);
+        return;
+    }
+    if (e->flags & NB_CP_COLOR) {
+        char cbuf[512]; nb_comp_serialize_color(out, cbuf, sizeof(cbuf));
+        snprintf(out, cap, "%s", cbuf);
+        return;
+    }
+    if (e->flags & NB_CP_LEN) {
+        char lbuf[1024];
+        nb_comp_resolve_length(ctx, ctxnode, out, (e->flags & NB_CP_BORDW) != 0, lbuf, sizeof(lbuf));
+        snprintf(out, cap, "%s", lbuf);
+        return;
+    }
+    /* keyword-ish values serialize lowercase when purely alphabetic */
+    int alpha = out[0] != 0;
+    for (const char *p = out; *p; p++) if (!(isalpha((unsigned char)*p) || *p == ' ' || *p == '-')) alpha = 0;
+    if (alpha) nb_comp_lower(out);
+}
+static void nb_comp_value(JSContext *ctx, NbNode *n, const NbCompProp *e, char *out, size_t cap, int depth) {
+    if (depth > 24 || !n || !e) { snprintf(out, cap, "%s", e ? e->initial : ""); return; }
+    char raw[2048];
+    if (nb_css_declared(g_css, n, nb_attr_get(n, "style"), e->kebab, raw, sizeof(raw))) {
+        nb_comp_finalize(ctx, n, e, raw, out, cap, depth);
+        return;
+    }
+    if ((e->flags & NB_CP_INH) && n->parent) {
+        for (NbNode *a = n->parent; a; a = a->parent) {
+            if (nb_css_declared(g_css, a, nb_attr_get(a, "style"), e->kebab, raw, sizeof(raw))) {
+                nb_comp_finalize(ctx, a, e, raw, out, cap, depth + 1);
+                return;
+            }
+        }
+    }
+    nb_comp_finalize(ctx, n, e, e->initial, out, cap, depth + 1);
+}
+static const NbCompProp *nb_comp_find(const char *kebab) {
+    for (int i = 0; i < NB_COMP_COUNT; i++) if (!strcmp(nb_comp_props[i].kebab, kebab)) return &nb_comp_props[i];
+    return NULL;
+}
+static void nb_comp_camel_of(const char *kebab, char *out, size_t cap) {
+    size_t d = 0; int up = 0;
+    for (size_t i = 0; kebab[i] && d + 1 < cap; i++) {
+        if (kebab[i] == '-') { up = 1; continue; }
+        out[d++] = up ? (char)toupper((unsigned char)kebab[i]) : kebab[i];
+        up = 0;
+    }
+    out[d] = 0;
+}
+static void nb_comp_kebab_of(const char *name, char *out, size_t cap) {
+    size_t d = 0;
+    for (size_t i = 0; name[i] && d + 1 < cap; i++) {
+        if (isupper((unsigned char)name[i])) {
+            if (d && d + 1 < cap) out[d++] = '-';
+            if (d + 1 < cap) out[d++] = (char)tolower((unsigned char)name[i]);
+        } else out[d++] = name[i];
+    }
+    out[d] = 0;
+}
+static JSValue nb_comp_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv, int magic) {
+    (void)argc; (void)argv;
+    NbNode *n = get_node(ctx, this_val);
+    if (!n || magic < 0 || magic >= NB_COMP_COUNT) return JS_NewString(ctx, "");
+    char buf[1024];
+    nb_comp_value(ctx, n, &nb_comp_props[magic], buf, sizeof(buf), 0);
+    return JS_NewString(ctx, buf);
+}
+static JSValue nb_comp_item(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    int idx = -1;
+    if (argc > 0) { double d; if (!JS_ToFloat64(ctx, &d, argv[0])) idx = (int)d; }
+    if (idx >= 0 && idx < NB_COMP_COUNT) return JS_NewString(ctx, nb_comp_props[idx].kebab);
+    return JS_NewString(ctx, "");
+}
+static JSValue nb_comp_getprio(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)ctx; (void)this_val; (void)argc; (void)argv;
+    return JS_NewString(ctx, "");
+}
+static JSValue nb_comp_setprop(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    /* computed style is read-only in browsers; accept and ignore */
+    (void)ctx; (void)this_val; (void)argc; (void)argv;
+    return JS_NewString(ctx, "");
+}
+static JSValue nb_comp_csstext(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    NbNode *n = get_node(ctx, this_val);
+    SB b = {0, 0, 0};
+    if (n) {
+        for (int i = 0; i < NB_COMP_COUNT; i++) {
+            char buf[1024];
+            nb_comp_value(ctx, n, &nb_comp_props[i], buf, sizeof(buf), 0);
+            if (b.s && b.len) sb_put(&b, " ");
+            sb_put(&b, nb_comp_props[i].kebab);
+            sb_put(&b, ": ");
+            sb_put(&b, buf);
+            sb_put(&b, ";");
+        }
+    }
+    JSValue r = JS_NewString(ctx, b.s ? b.s : "");
+    free(b.s);
+    return r;
+}
+static int nb_comp_is_special(const char *kebab) {
+    static const char *const sp[] = {
+        "display","visibility","opacity","width","height","font-family","font-size",
+        "background-color", NULL };
+    for (int i = 0; sp[i]; i++) if (!strcmp(kebab, sp[i])) return 1;
+    if (!strncmp(kebab, "grid-", 5)) return 1;
+    return 0;
+}
+
 /* Return (as JSValue) an object with the modeled computed style of `n` plus a
  * getPropertyValue(). Missing display => "" (visible), opacity => "1". */
+static const char *nb_ua_display_default(const NbNode *n) {
+    if (!n || !n->tag) return "inline";
+    const char *t = n->tag;
+    static const char *const none_tags[] = {"head","title","meta","link","style","script","noscript","template","base",NULL};
+    static const char *const block_tags[] = {"html","body","div","p","h1","h2","h3","h4","h5","h6","ul","ol","dl","dt","dd",
+        "section","article","aside","header","footer","nav","main","figure","figcaption","blockquote","pre","form",
+        "fieldset","address","hr","hgroup","search",NULL};
+    static const char *const ib_tags[] = {"button","input","select","textarea","meter","progress",NULL};
+    for (int i = 0; none_tags[i]; i++) if (!strcasecmp(t, none_tags[i])) return "none";
+    if (!strcasecmp(t, "li")) return "list-item";
+    if (!strcasecmp(t, "table")) return "table";
+    if (!strcasecmp(t, "tr")) return "table-row";
+    if (!strcasecmp(t, "td") || !strcasecmp(t, "th")) return "table-cell";
+    if (!strcasecmp(t, "thead")) return "table-header-group";
+    if (!strcasecmp(t, "tbody")) return "table-row-group";
+    if (!strcasecmp(t, "tfoot")) return "table-footer-group";
+    if (!strcasecmp(t, "caption")) return "table-caption";
+    if (!strcasecmp(t, "colgroup")) return "table-column-group";
+    if (!strcasecmp(t, "col")) return "table-column";
+    for (int i = 0; ib_tags[i]; i++) if (!strcasecmp(t, ib_tags[i])) return "inline-block";
+    for (int i = 0; block_tags[i]; i++) if (!strcasecmp(t, block_tags[i])) return "block";
+    return "inline";
+}
 static JSValue push_computed_style(JSContext *ctx, NbNode *n) {
     JSValue o = JS_NewObject(ctx);
     NbCssStyle st;
     memset(&st, 0, sizeof(st));
     if (n) nb_css_resolve(g_css, n, nb_attr_get(n, "style"), &st);
-    JS_SetPropertyStr(ctx, o, "display", JS_NewString(ctx, st.display[0] ? st.display : ""));
-    JS_SetPropertyStr(ctx, o, "visibility", JS_NewString(ctx, st.visibility));
+    if (n) JS_SetPropertyStr(ctx, o, NODEKEY, JS_NewInt32(ctx, node_index(n)));
+    JS_SetPropertyStr(ctx, o, "display", JS_NewString(ctx, st.display[0] ? st.display : nb_ua_display_default(n)));
+    JS_SetPropertyStr(ctx, o, "visibility", JS_NewString(ctx, st.visibility[0] ? st.visibility : "visible"));
     JS_SetPropertyStr(ctx, o, "opacity", JS_NewString(ctx, st.opacity[0] ? st.opacity : "1"));
-    JS_SetPropertyStr(ctx, o, "width", JS_NewFloat64(ctx, st.width));
-    JS_SetPropertyStr(ctx, o, "height", JS_NewFloat64(ctx, st.height));
+    {   /* computed width/height serialize as px strings (used values):
+           declared (max-width clamped) else the layout box. */
+        double w = st.has_width ? st.width : (n && !layout_hidden_anc(n) ? nb_box_w(n) : 0);
+        if (st.has_max_width && w > st.max_width) w = st.max_width;
+        double h = st.has_height ? st.height : (n && !layout_hidden_anc(n) ? nb_content_h(n) : 0);
+        char num1[48], num2[48];
+        nb_track_fmt_num(w, num1, sizeof(num1));
+        nb_track_fmt_num(h, num2, sizeof(num2));
+        char ws[64], hs[64];
+        snprintf(ws, sizeof(ws), "%spx", num1);
+        snprintf(hs, sizeof(hs), "%spx", num2);
+        JS_SetPropertyStr(ctx, o, "width", JS_NewString(ctx, ws));
+        JS_SetPropertyStr(ctx, o, "height", JS_NewString(ctx, hs));
+    }
     JS_SetPropertyStr(ctx, o, "font-family", JS_NewString(ctx, st.font_family[0] ? st.font_family : ""));
+    JS_SetPropertyStr(ctx, o, "fontFamily", JS_NewString(ctx, st.font_family[0] ? st.font_family : ""));
     { /* computed grid placement + auto-flow (2026-12-10) */
         NbComputedGrid gr;
         nb_computed_grid(n, &gr);
@@ -1101,19 +1610,91 @@ static JSValue push_computed_style(JSContext *ctx, NbNode *n) {
         JS_SetPropertyStr(ctx, o, "backgroundColor", JS_NewString(ctx, bg));
         JS_SetPropertyStr(ctx, o, "background-color", JS_NewString(ctx, bg));
     }
-    /* font-size is read as a CSS string (kevlar: fontSize.replace('px','')) */
-    JS_SetPropertyStr(ctx, o, "fontSize", JS_NewString(ctx, "16px"));
+    /* font-size resolved (px string; kevlar: fontSize.replace('px','')) */
+    {
+        char fnum[48];
+        nb_track_fmt_num(nb_comp_font_px(ctx, n, 0), fnum, sizeof(fnum));
+        char fstr[64];
+        snprintf(fstr, sizeof(fstr), "%spx", fnum);
+        JS_SetPropertyStr(ctx, o, "fontSize", JS_NewString(ctx, fstr));
+        JS_SetPropertyStr(ctx, o, "font-size", JS_NewString(ctx, fstr));
+    }
+    /* generic live getters for the broad property table (2026-12-12) */
+    if (n) {
+        for (int i = 0; i < NB_COMP_COUNT; i++) {
+            if (nb_comp_is_special(nb_comp_props[i].kebab)) continue;
+            char camel[96];
+            nb_comp_camel_of(nb_comp_props[i].kebab, camel, sizeof(camel));
+            JSAtom nm = JS_NewAtom(ctx, camel);
+            JS_DefinePropertyGetSet(ctx, o, nm,
+                JS_NewCFunctionMagic(ctx, nb_comp_get, camel, 0, JS_CFUNC_generic_magic, i),
+                JS_UNDEFINED, JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+            JS_FreeAtom(ctx, nm);
+        }
+    }
+    JS_SetPropertyStr(ctx, o, "length", JS_NewInt32(ctx, NB_COMP_COUNT + 24));
+    JS_SetPropertyStr(ctx, o, "item", JS_NewCFunction(ctx, nb_comp_item, "item", 1));
     JS_SetPropertyStr(ctx, o, "getPropertyValue",
                       JS_NewCFunction(ctx, nb_css_getprop, "getPropertyValue", 1));
+    JS_SetPropertyStr(ctx, o, "getPropertyPriority",
+                      JS_NewCFunction(ctx, nb_comp_getprio, "getPropertyPriority", 1));
+    JS_SetPropertyStr(ctx, o, "setProperty",
+                      JS_NewCFunction(ctx, nb_comp_setprop, "setProperty", 2));
+    JS_SetPropertyStr(ctx, o, "removeProperty",
+                      JS_NewCFunction(ctx, nb_comp_setprop, "removeProperty", 1));
+    {   /* cssText getter */
+        JSAtom nm = JS_NewAtom(ctx, "cssText");
+        JS_DefinePropertyGetSet(ctx, o, nm,
+            JS_NewCFunction(ctx, nb_comp_csstext, "get cssText", 0), JS_UNDEFINED,
+            JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+        JS_FreeAtom(ctx, nm);
+    }
     return o;
 }
 
 static JSValue nb_css_getprop(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    const char *name = (argc > 0 && JS_IsString(argv[0])) ? JS_ToCString(ctx, argv[0]) : NULL;
-    if (!name) return JS_NewString(ctx, "");
-    JSValue v = JS_GetPropertyStr(ctx, this_val, name);
-    JS_FreeCString(ctx, name);
-    return JS_ToString(ctx, v);
+    char *name_in = (argc > 0 && JS_IsString(argv[0])) ? JS_ToCString(ctx, argv[0]) : NULL;
+    if (!name_in) return JS_NewString(ctx, "");
+    NbNode *n = get_node(ctx, this_val);
+    char kebab[256];
+    nb_comp_kebab_of(name_in, kebab, sizeof(kebab));
+    JSValue result;
+    if (kebab[0] == '-' && kebab[1] == '-') {
+        /* custom property: declared value, inherited, var()-substituted */
+        char raw[2048] = "";
+        int found = n && nb_comp_lookup_custom(ctx, n, kebab, raw, sizeof(raw));
+        if (found) {
+            char sub[2048];
+            if (nb_comp_subst_vars(ctx, n, raw, sub, sizeof(sub))) snprintf(raw, sizeof(raw), "%s", sub);
+            char t[2048]; nb_comp_trim(raw, t, sizeof(t));
+            result = JS_NewString(ctx, t);
+        } else result = JS_NewString(ctx, "");
+    } else if (n && !nb_comp_is_special(kebab)) {
+        const NbCompProp *e = nb_comp_find(kebab);
+        if (e) {
+            char buf[1024];
+            nb_comp_value(ctx, n, e, buf, sizeof(buf), 0);
+            result = JS_NewString(ctx, buf);
+        } else {
+            /* unknown property name: browsers return "" (or the value for
+             * properties this snapshot happens to carry) */
+            JSValue v = JS_GetPropertyStr(ctx, this_val, name_in);
+            result = JS_IsString(v) ? v : JS_NewString(ctx, "");
+            if (!JS_IsString(v)) JS_FreeValue(ctx, v);
+        }
+    } else {
+        /* modeled specials live as snapshot data props (camel or kebab) */
+        JSValue v = JS_GetPropertyStr(ctx, this_val, name_in);
+        if (!JS_IsString(v)) {
+            JS_FreeValue(ctx, v);
+            char camel[256]; nb_comp_camel_of(kebab, camel, sizeof(camel));
+            v = JS_GetPropertyStr(ctx, this_val, camel);
+        }
+        result = JS_IsString(v) ? v : JS_NewString(ctx, "");
+        if (!JS_IsString(v)) JS_FreeValue(ctx, v);
+    }
+    JS_FreeCString(ctx, name_in);
+    return result;
 }
 
 /* window.getComputedStyle(el) — registered globally as `__nb_ges` by the
