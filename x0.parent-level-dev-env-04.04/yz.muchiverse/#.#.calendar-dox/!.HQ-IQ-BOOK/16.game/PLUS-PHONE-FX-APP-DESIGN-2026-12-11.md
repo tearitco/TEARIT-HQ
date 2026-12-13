@@ -74,3 +74,4 @@ The op is drafted by a free worker (opencode, `seaglass-alpha-free`), judged by 
 - **Fixed:** `phone_op open` now refuses a stopped phone (PHONE-STOPPED, exit 1, nothing written); commit `7a29b6d48`. Found when phone 2's window process had exited and `open` still said ok.
 - **Harness `fx_phone`: 22 of 22 pass** on this build.
 - **Still unchecked live:** the 1,000-unit ticket default and the LOT sizes from `bf9de9040`.
+- **Ticket sizes checked live (2026-12-13, phone 2):** the pair page shows the default 10 units ("Buy 10 EUR", "Ticket size 10 units (tenth-micro)") and the four LOT rows (10, 100, 1000, 10000). `ui_lot 1000` changed the page to "Buy 1000 EUR" and "Sell 1000 EUR"; `ui_lot 42` was refused (exit 2, not in the table). The test preference was removed afterwards (`fx/lot.txt` did not exist before, and the page is back to 10). The ledger checksum was the same before and after every step. No trade was placed.
