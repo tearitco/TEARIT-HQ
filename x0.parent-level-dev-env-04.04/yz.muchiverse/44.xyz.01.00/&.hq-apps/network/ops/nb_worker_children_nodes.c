@@ -390,6 +390,15 @@ static JSValue nb_el_getAnimations(JSContext *ctx, JSValueConst this_val, int ar
     JS_FreeValue(ctx, arr);
     return JS_NewArray(ctx);
 }
+/* document.hasFocus() (2026-12-13): was undefined - calling it threw
+ * TypeError inside page handlers (caught silently by their promise
+ * machinery), a dead-end candidate on accounts.google.com. The NB
+ * window is the focused surface for its pages; visibilityState is
+ * already "visible", so true is the consistent answer. */
+static JSValue nb_doc_hasFocus(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)ctx; (void)this_val; (void)argc; (void)argv;
+    return JS_NewBool(ctx, 1);
+}
 static JSValue nb_doc_fonts(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
     JSValue hit = JS_GetPropertyStr(ctx, this_val, "__nb_fonts");

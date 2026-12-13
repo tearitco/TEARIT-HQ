@@ -38,6 +38,7 @@
                                 JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, fn2);
     }
+    JS_SetPropertyStr(ctx, Dp, "hasFocus", JS_NewCFunction(ctx, nb_doc_hasFocus, "hasFocus", 0));
     JS_SetPropertyStr(ctx, Dp, "getAnimations", JS_NewCFunction(ctx, nb_el_getAnimations, "getAnimations", 0));
     JS_SetPropertyStr(ctx, Dp, "elementsFromPoint", JS_NewCFunction(ctx, nb_doc_elementsFromPoint, "elementsFromPoint", 2));
     JS_SetPropertyStr(ctx, Dp, "elementFromPoint", JS_NewCFunction(ctx, nb_doc_elementFromPoint, "elementFromPoint", 2));
