@@ -962,3 +962,7 @@ Live window restarted onto current binaries (manager+worker were 2 days old); si
 ### X69. aria-hidden walker pruning + field aria-label fallback (2026-12-13)
 
 Live sign-in window polish from owner report: raw-markup TEXT rows leaked for aria-hidden elements (decorative logo img, hiddenPassword trick field). Walker now prunes aria-hidden="true" subtrees (logo still arrives via manager media spriting). Manager INPUT emission falls back to aria-label for the field label (manual parse; the tag_attrval call was inlined away by the compiler). Verified live: INPUT|identifier|text||Email or phone|0, no leaks, no decode errors. Pal **PASS 529/529** (qjs66, incl. walker change); display_none_proj + geometry PASS.
+
+### X70. CSS data-URI extraction + sprite download atomicity (2026-12-13)
+
+Owner: other sign-in images empty. Root causes: (1) CSS url() extraction stopped at the first inner single quote, truncating data: SVGs to 11 bytes ("<svg xmlns=") - now quote-aware at all four extraction sites; (2) fetch_to_sprite downloads now land in raw.dl and rename only on a complete-looking result (one retry), so interrupted curls never clobber a good cached image with an 11-byte stub; local self-copy guarded. Walker aria-hidden prune exempts the img element itself (logo still sprites via manager media collection). Verified live: m0 logo 3949B/2371px, CSS wave sprites real content, flags intact, zero decode errors. Pal **PASS 529/529**.

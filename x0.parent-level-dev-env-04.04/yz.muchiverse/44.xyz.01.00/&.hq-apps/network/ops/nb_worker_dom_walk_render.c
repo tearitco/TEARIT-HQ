@@ -14,10 +14,12 @@ static int walker_hidden(const NbNode *n) {
         /* aria-hidden="true" subtrees are decorative/hidden by intent;
          * without this they leak as raw-markup TEXT rows (measured on
          * accounts.google.com: the aria-hidden logo <img> and the
-         * hiddenPassword trick field rendered as TEXT rows). */
+         * hiddenPassword trick field rendered as TEXT rows). The img
+         * element ITSELF still emits its IMG row (browsers render
+         * aria-hidden images; only the text leak is suppressed). */
         {
             const char *ah = nb_attr_get(a, "aria-hidden");
-            if (ah && !strcasecmp(ah, "true")) return 1;
+            if (ah && !strcasecmp(ah, "true") && !(a == n && !strcasecmp(tag, "img"))) return 1;
         }
         NbCssStyle st;
         nb_css_resolve(g_css, a, nb_attr_get(a, "style"), &st);

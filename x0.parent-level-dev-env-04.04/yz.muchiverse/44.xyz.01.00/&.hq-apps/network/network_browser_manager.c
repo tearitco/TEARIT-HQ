@@ -752,9 +752,11 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                                 if (!found) continue;
                             }
                             const char *v = u + 4;
-                            while (v < send && (*v == ' ' || *v == '\t' || *v == '"' || *v == '\'')) v++;
+                            while (v < send && (*v == ' ' || *v == '\t')) v++;
+                            char qq = 0;
+                            if (v < send && (*v == '"' || *v == '\'')) { qq = *v; v++; }
                             char burl[PATH_BUF] = ""; size_t bi = 0;
-                            while (v < send && *v != ')' && *v != '"' && *v != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *v++;
+                            while (v < send && *v != ')' && (qq ? *v != qq : (*v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++;
                             burl[bi] = 0;
                             if (!burl[0]) continue;
                             if (strncasecmp(burl, "javascript:", 11) == 0) continue;
@@ -1386,9 +1388,11 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                         if (u) u = strcasestr_local(u, "url(");
                         if (u) {
                             u += 4;
-                            while (*u == ' ' || *u == '\t' || *u == '"' || *u == '\'') u++;
+                            while (*u == ' ' || *u == '\t') u++;
+                            char qq2 = 0;
+                            if (*u == '"' || *u == '\'') { qq2 = *u; u++; }
                             char burl[PATH_BUF] = ""; size_t bi = 0;
-                            while (*u && *u != ')' && *u != '"' && *u != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *u++;
+                            while (*u && *u != ')' && (qq2 ? *u != qq2 : (*u != '"' && *u != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *u++;
                             burl[bi] = 0;
                             if (burl[0] && strncasecmp(burl, "javascript:", 11) != 0 &&
                                 (strncasecmp(burl, "data:", 5) != 0 || strncasecmp(burl, "data:image/", 11) == 0)) {
@@ -2264,7 +2268,7 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
     /* Local file:// (or plain local path) images: copy directly, no curl. */
     const char *local = abs_url;
     if (strncmp(local, "file://", 7) == 0) local += 7;
-    if (local[0] == '/') {
+    if (local[0] == '/' && strcmp(local, raw) != 0) {
         FILE *in = fopen(local, "rb");
         if (!in) return 0;
         FILE *out = fopen(raw, "wb");
@@ -2272,6 +2276,9 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
         char buf[8192]; size_t n;
         while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
         fclose(in); fclose(out);
+    } else if (local[0] == '/') {
+        /* self-copy (slot already holds this file): keep as-is */
+        if (stat(raw, &st) != 0 || st.st_size < 32) return 0;
     } else if (strncmp(abs_url, "data:image/", 11) == 0) {
         const char *comma = strchr(abs_url, ',');
         if (!comma) return 0;
@@ -2314,11 +2321,29 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
         }
         fprintf(uf, "\"\n");
         fclose(uf);
-        char cmd[PATH_BUF * 2];
-        snprintf(cmd, sizeof(cmd),
-            "curl -sL --max-time 8 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' -o '%s' -K '%s'",
-            raw, cfg);
-        if (system(cmd) != 0) return 0;
+        /* Download to a temp name and rename over raw.bin only on a
+         * complete-looking result: a truncated/interrupted curl must
+         * never clobber a good cached image with an 11-byte stub
+         * (measured on gstatic SVGs: logo raw.bin cut to "<svg xmlns=").
+         * One retry; if the slot already holds this same URL's image
+         * (cfg match) and the new download failed, keep the old file. */
+        char tmpdl[PATH_BUF];
+        snprintf(tmpdl, sizeof(tmpdl), "%s/raw.dl", out_dir);
+        int have_new = 0;
+        for (int attempt = 0; attempt < 2 && !have_new; attempt++) {
+            char cmd[PATH_BUF * 2];
+            snprintf(cmd, sizeof(cmd),
+                "curl -sL --max-time 8 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' -o '%s' -K '%s'",
+                tmpdl, cfg);
+            if (system(cmd) == 0 && stat(tmpdl, &st) == 0 && st.st_size >= 32) have_new = 1;
+        }
+        if (have_new) {
+            rename(tmpdl, raw);
+        } else {
+            unlink(tmpdl);
+            if (stat(raw, &st) != 0 || st.st_size < 32) return 0;
+            /* fall through: sprite the previously cached file */
+        }
     }
     if (stat(raw, &st) != 0 || st.st_size < 32) return 0;
     char cmd[PATH_BUF * 2];
@@ -2376,8 +2401,10 @@ static void append_css_bg_media(const char *html, const char *page_url) {
             const char *back = u; int found = 0;
             for (int k = 0; k < 120 && back > body; k++, back--) { if (strncasecmp(back, "background", 10) == 0) { found = 1; break; } if (*back == ';' || *back == '{' || *back == '}') break; }
             if (!found) continue;
-            const char *v = u + 4; while (v < close && (*v == ' ' || *v == '\t' || *v == '"' || *v == '\'')) v++;
-            char burl[PATH_BUF] = ""; size_t bi = 0; while (v < close && *v != ')' && *v != '"' && *v != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
+            const char *v = u + 4; while (v < close && (*v == ' ' || *v == '\t')) v++;
+            char qq3 = 0;
+            if (v < close && (*v == '"' || *v == '\'')) { qq3 = *v; v++; }
+            char burl[PATH_BUF] = ""; size_t bi = 0; while (v < close && *v != ')' && (qq3 ? *v != qq3 : (*v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
             if (!burl[0] || strncasecmp(burl, "javascript:", 11) == 0) continue;
             if (strncasecmp(burl, "data:", 5) == 0 && strncasecmp(burl, "data:image/", 11) != 0) continue;
             char resolved[PATH_BUF]; if (strncasecmp(burl, "data:", 5) == 0) snprintf(resolved, sizeof(resolved), "%s", burl); else resolve_url(page_url, burl, resolved, sizeof(resolved));
@@ -2422,8 +2449,10 @@ static void append_css_bg_media(const char *html, const char *page_url) {
                 const char *back = u; int found = 0;
                 for (int k = 0; k < 120 && back > css; k++, back--) { if (strncasecmp(back, "background", 10) == 0) { found = 1; break; } if (*back == ';' || *back == '{' || *back == '}') break; }
                 if (!found) continue;
-                const char *v = u + 4; while (*v == ' ' || *v == '\t' || *v == '"' || *v == '\'') v++;
-                char burl[PATH_BUF] = ""; size_t bi = 0; while (*v && *v != ')' && *v != '"' && *v != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
+                const char *v = u + 4; while (*v == ' ' || *v == '\t') v++;
+                char qq4 = 0;
+                if (*v == '"' || *v == '\'') { qq4 = *v; v++; }
+                char burl[PATH_BUF] = ""; size_t bi = 0; while (*v && *v != ')' && (qq4 ? *v != qq4 : (*v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
                 if (!burl[0] || strncasecmp(burl, "javascript:", 11) == 0) continue;
                 if (strncasecmp(burl, "data:", 5) == 0 && strncasecmp(burl, "data:image/", 11) != 0) continue;
                 char r2[PATH_BUF]; if (strncasecmp(burl, "data:", 5) == 0) snprintf(r2, sizeof(r2), "%s", burl); else resolve_url(resolved, burl, r2, sizeof(r2));
