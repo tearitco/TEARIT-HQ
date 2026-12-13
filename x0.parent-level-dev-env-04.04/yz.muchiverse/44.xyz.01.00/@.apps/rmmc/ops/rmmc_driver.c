@@ -278,6 +278,19 @@ static int chrome_feed(char *fb, size_t cap, const char *book, const char *actor
     n += (size_t)snprintf(fb + n, cap - n, "gm_pop=%d\ngmbar_on=%s\ngmbar_title=Blocks  (picked: %s)%s\ngmbar_min_act=void\ngmbar_n=%d\n%s", pan, k ? "1" : "", pick[0] ? pick : "none", meter, k, slots);
     return (int)(n < cap ? n : cap - 1);
 }
+/* camera_mode of the editor's open board session (1 first person, 2 third person: both FOLLOW the possessed character; 3 free roam and 4 bird's eye are DETACHED by design). The session folder is named by <pkg>/../board/state/ui.txt bv_session=. -1 = unknown. Used only for the pink hint. */
+static int cam_mode_of(const char *pkg) {
+    char up[PATH_MAX + 64], ln[PATH_MAX + 80], sp[PATH_MAX + 120]; snprintf(up, sizeof up, "%.4000s/../board/state/ui.txt", pkg); FILE *f = fopen(up, "r"); if (!f) return -1; sp[0] = 0;
+    while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "bv_session=", 11)) { ln[strcspn(ln, "\r\n")] = 0; snprintf(sp, sizeof sp, "%.4000s/pieces/system/bv_state.txt", ln + 11); } fclose(f); if (!sp[0]) return -1;
+    f = fopen(sp, "r"); if (!f) return -1; int m = -1; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "camera_mode=", 12)) m = atoi(ln + 12); fclose(f); return m;
+}
+/* AUTO-FOLLOW (owner 2026-12-13: "the board is stuck in the sky"): when the player takes control of a character while the camera is detached (mode 3 free roam or 4 bird's eye), switch to third person (key u, the follow camera) through the engine key file, so the view lands on the character. Modes 1 and 2 are left alone. */
+static void follow_cam(const char *house, const char *pkg) {
+    int cm = cam_mode_of(pkg); if (cm < 3) return;
+    char up[PATH_MAX + 64], ln[PATH_MAX + 80], sess[PATH_MAX + 80] = "", kb[PATH_MAX + 120]; snprintf(up, sizeof up, "%.4000s/../board/state/ui.txt", pkg); FILE *f = fopen(up, "r"); if (!f) return;
+    while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "bv_session=", 11)) { ln[strcspn(ln, "\r\n")] = 0; snprintf(sess, sizeof sess, "%s", ln + 11); } fclose(f); if (!sess[0]) return;
+    snprintf(kb, sizeof kb, "%.4000s/&.widgits/board-viewer/tools/+x/bv_keys.+x", house); char *av[] = { kb, sess, "u", NULL }; char o[100]; run_out(av, o, sizeof o);
+}
 /* THE HINT LINE (HUD standard, BOOK 16.game HUD-HINT-LINE): one line for a stranger, drawn pink at the top of the board by bv_render_3d.c from <pkg>/pieces/display/hint.txt (text=). Written only when it changes; empty text clears it. */
 static void hint_set(const char *pkg, const char *text) {
     static char last[200] = "\1"; if (!strcmp(last, text)) return; snprintf(last, sizeof last, "%s", text);
@@ -310,7 +323,7 @@ int main(int argc, char **argv) {
     char cur_did[96] = "", cur_poss[96] = "", poss_actor[48] = ""; int desk_ok = 1, first_follow = 1;
     for (;;) {
         if (pkg) {   /* FOLLOW THE EDITOR (2026-11-26): the open page picks desk and ledger (desks.pdl), the possessed rig: token picks the actor, and the seat follows the possession, a ledger row each way */
-            char pp[4500], did[96], pid_[96]; snprintf(pp, sizeof pp, "%s/pieces/world_01/state.txt", pkg); kv_get(pp, "desk_id", did, sizeof did); snprintf(pp, sizeof pp, "%s/pieces/xelector_01/state.txt", pkg); kv_get(pp, "possessed_id", pid_, sizeof pid_); { char hh[200]; g_possessed = !strncmp(pid_, "rig:", 4); if (g_stale) snprintf(hh, sizeof hh, "Every direction is blocked: if you are not stuck in a hole, your saved game may not fit this world"); else if (g_possessed) hh[0] = 0; else snprintf(hh, sizeof hh, "Press ] to take control of %.40s: then the arrows walk (Home twice resets)", actor[0] ? actor : "a character"); hint_set(pkg, hh); }
+            char pp[4500], did[96], pid_[96]; snprintf(pp, sizeof pp, "%s/pieces/world_01/state.txt", pkg); kv_get(pp, "desk_id", did, sizeof did); snprintf(pp, sizeof pp, "%s/pieces/xelector_01/state.txt", pkg); kv_get(pp, "possessed_id", pid_, sizeof pid_); { char hh[200]; g_possessed = !strncmp(pid_, "rig:", 4); if (!desk_ok) snprintf(hh, sizeof hh, "This page has no game: open book RM sandbox, page rmmc-0001"); else if (g_stale) snprintf(hh, sizeof hh, "Every direction is blocked: if you are not stuck in a hole, your saved game may not fit this world"); else if (g_possessed) { int cm = cam_mode_of(pkg); if (cm >= 3) snprintf(hh, sizeof hh, "The camera is detached (free roam): press U or Y to follow %.40s", actor[0] ? actor : "your character"); else hh[0] = 0; } else snprintf(hh, sizeof hh, "Press ] to take control of %.40s: then the arrows walk (Home twice resets)", actor[0] ? actor : "a character"); hint_set(pkg, hh); }
             if (strcmp(did, cur_did)) { snprintf(cur_did, sizeof cur_did, "%s", did); char lf[300];
                 if (env_fixed) desk_ok = 1;
                 else if (did[0] && !strchr(did, '/') && desk_row(book, did, lf, sizeof lf)) { snprintf(desk, sizeof desk, "%.4000s/rmmc-pchq/pieces/system/maps/rmmc/%s", book, did); snprintf(seed, sizeof seed, "%s/seed", desk); snprintf(led, sizeof led, "%.4000s/@.apps/rpg-edit-hq/state/games/rmmc/game/%.200s", house, lf); desk_ok = 1; }
@@ -338,7 +351,7 @@ int main(int argc, char **argv) {
                         while (ef2 && fgets(el2, sizeof el2, ef2)) { int ex, ey, er, eg, eb; char nm[48]; if (sscanf(el2, "%d %d %d %d %d %47s", &ex, &ey, &er, &eg, &eb, nm) != 6 || strcmp(nm, want)) continue;
                             char sa[40], m3[200]; snprintf(sa, sizeof sa, "%d %d", ex + 2, ey); rmmc_play_verb(house, book, "spawn", sa, "human", m3, sizeof m3); break; }
                         if (ef2) fclose(ef2); } } } }      /* a SEAT row only when the seat really changes (2026-11-27: every driver restart appended a SEAT human the ledger already said) */
-                if (poss_actor[0] && desk_ok) sync_view(pkg, vop, data, led, poss_actor);      /* a fresh possession frames the actor at once */
+                if (poss_actor[0] && desk_ok) { sync_view(pkg, vop, data, led, poss_actor); follow_cam(house, pkg); }      /* a fresh possession frames the actor at once */
                 last_feed = 0; }
             setenv("RMMC_ACTOR", actor_b, 1); }
         FILE *f = fopen(relay, "r"); char ln[200];

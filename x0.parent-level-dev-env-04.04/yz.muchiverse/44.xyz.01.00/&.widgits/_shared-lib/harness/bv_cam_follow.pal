@@ -1,0 +1,4 @@
+# bv_cam_follow.pal - pal harness for cases/bv_cam_follow.pdl: the follow camera follows a possessed token, free roam does not. Read results/bv_cam_follow.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/bv_cam_follow.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/bv_cam_follow.pdl
+halt
