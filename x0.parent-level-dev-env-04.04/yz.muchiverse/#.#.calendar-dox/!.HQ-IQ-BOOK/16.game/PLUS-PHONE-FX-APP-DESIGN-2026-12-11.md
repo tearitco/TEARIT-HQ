@@ -9,7 +9,7 @@
 ---
 
 ## 1. What v1 is (BUILT, see section 7 for the state)
-- **A paper trading app.** Money is paper, rates are placeholder start values, and nothing moves them yet. A user can see pairs, open one, and buy or sell 1,000 base units.
+- **A paper trading app.** Money is paper, rates are placeholder start values, and nothing moves them yet. A user can see pairs, open one, and buy or sell a ticket of 10 base units by default (the ticket size is chosen from the LOT rows: 10, 100, 1,000, 10,000).
 - **Three pages:** Pairs (a list of six pairs), Account (paper balance per currency and the last five trades), Help.
 - **A pair page** shows the bid and ask, one fact about each of the two currency areas, the balances, the two trade buttons, and Back.
 - **Ticket rule (real FX):** buying a pair pays the quote currency at the ask; selling a pair pays the base currency and receives the quote at the bid. A trade is refused when the paying currency is short, with the message `not enough <CCY>`. So the first move is to sell USD for JPY (SELL USDJPY), because there is no JPY to start with. That is how FX works, and the UX should say it.
@@ -82,3 +82,9 @@ The op is drafted by a free worker (opencode, `seaglass-alpha-free`), judged by 
 - The `fx_phone` case, unchanged: **22 of 22** pass.
 - **Negative control:** a scratch copy of the whole fx app with the buy's pay rounded one hundredth too high (`llround(...) + 1`). The same case then fails 3 checks: `ten-unit-buy-message`, `buy-row-is-written-in-hundredths`, `account-shows-the-replayed-dollars` (19 pass, 3 fail). So the case does catch a rounding error. Note: the first control run was invalid (the op finds its data from its own path, so a copy outside the app failed every check) and an earlier copy was built before the edit; both were discarded.
 - **Not repeated here:** the relay-tap photo (the earlier click trade and tab checks were photographed and are in the earlier commits).
+
+## Owner decisions: what is answered by the build (2026-12-13, claude)
+- **Q2, first allowance in the start month: the build says NO, verified.** Scratch instance (`--once`): opened in December 2026 gives only the OPEN row; running again in January 2027 adds one `ALLOW|…|2027-01|10000` (100.00 USD). The start month is never credited.
+- **Q3, can the user choose the ticket size: YES, built.** LOT rows in `data/fx.pdl` (10 default, 100, 1,000, 10,000); the pair page lists them; `ui_lot` sets the preference and refuses sizes not in the table. Verified live on phone 2 (1,000 shown, 42 refused, preference removed afterwards). The owner still confirms the choice.
+- **Still the owner's:** Q1 (fact content), Q4 (install timing: the app is already on phone 2, which was tested live; the owner decides whether it stays), Q5 (the name).
+- Section 1 said "buy or sell 1,000 base units"; corrected to the default of 10 units and the LOT choice (2026-12-13).
