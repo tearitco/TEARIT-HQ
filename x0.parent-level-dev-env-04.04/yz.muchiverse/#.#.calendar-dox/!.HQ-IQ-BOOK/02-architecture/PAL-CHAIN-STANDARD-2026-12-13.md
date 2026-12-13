@@ -67,3 +67,39 @@ The block format, the hash preimage and the signed-message shape are the same on
 - The pal chain's `sig_op` needs a fixed name for the signed-message context on every chain (today: `chain:<chain_id>`, same on both).
 - Difficulty (pal 5 vs web 2) is not unified. Both are per-chain config today; keep it that way unless the owner says otherwise.
 - The web chain's game verbs have no pal counterpart. Whether pal gets them is open.
+
+## 10. DRAFT AMENDMENT: tokens and swaps (owner said "sounds fine" on 2026-12-13; the draft is not yet code)
+
+**Why:** the chain has one coin, so a swap of TEAR for TSOTS needs a token kind on the row. The existing `TX` row stays exactly as it is and keeps meaning the one coin (legacy). Nothing in sections 1-9 changes.
+
+**New rows (each a verb, each with checks in chain.js and the C op, each with a parity case):**
+
+| Row | Fields | Checks |
+|---|---|---|
+| `TOKEN` | `TOKEN\|symbol\|issuer\|cap\|ts` | symbol `[A-Z]{3,8}`, not `COIN`; first claim wins; signed by the issuer's KEY; `cap` is a whole number, the total minted can never pass it |
+| `MINT` | `MINT\|symbol\|to\|amount\|ts\|id` | signed by the token's issuer; total minted stays within `cap` |
+| `XFER` | `XFER\|symbol\|from\|to\|amount\|ts\|id` | token must exist; amount a positive whole number; `from` holds it (balances are per wallet AND per token); signed by the holder of `from` |
+| `OFFER` | `OFFER\|id\|maker\|give_sym\|give_amt\|get_sym\|get_amt\|ts` | signed by the maker; the maker holds `give_amt` of `give_sym` at the time of the row; the offer is reserved against the maker's balance until filled or cancelled (so a maker cannot offer the same coins twice) |
+| `FILL` | `FILL\|offer_id\|taker\|amount\|ts\|id` | signed by the taker; fills part or all of an open offer, pro rata; the taker pays `get` and receives `give`, both legs in the same row, so there is no half-trade |
+| `CANCEL` | `CANCEL\|offer_id\|maker\|ts` | signed by the maker; releases the reserve |
+
+**Why an offer, not a swap of two rows:** one row, one signature, one block: an atomic trade without a second signature and without a "both legs in one block" rule. The taker's signature is the only one needed at fill time; the maker signed earlier, when the offer was made.
+
+**Legacy and compatibility:**
+- `TX` = the one coin, as today. `FAUCET` and `CLAIM` = the one coin, as today.
+- A chain that has no `TOKEN` row behaves exactly as before.
+- Balances are a map of wallet to token to amount. The one coin is the token named `COIN`.
+
+**Gates (must hold before any code is merged):**
+1. This amendment is approved by the owner (the draft is approved in principle; the exact checks above need the owner's sign-off).
+2. Each verb lands in `chain.js` AND the C op together, with a parity case (AGENTS.md: "a rule changes in BOTH and regrade").
+3. The steward accepts the new rows unchanged (it runs the same verifier).
+4. The phone and page read balances per token; the Exchange window shows them.
+
+**Open decisions (the owner's, with my recommendation):**
+- **T1. Symbols:** TEAR and TSOTS, issued by which wallets? Recommendation: each token issued by its own steward key, so no one issuer can mint the other's token.
+- **T2. Caps:** recommendation: a cap is set in the `TOKEN` row, never raised later.
+- **T3. Offers expire?** Recommendation: yes, by block index, so a stale offer can't hold coins forever.
+- **T4. Rates:** the offer sets the rate, so the fixed table in `rates.txt` becomes a suggestion only. Recommendation: keep the table as the default offer the page shows.
+
+**Not built:** all of section 10. Nothing in this section is live.
