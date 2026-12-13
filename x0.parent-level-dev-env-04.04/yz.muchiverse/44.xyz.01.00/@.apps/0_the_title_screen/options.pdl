@@ -10,3 +10,5 @@ OPTION | help       | HELP       | stub help
 RULE | clone_cost  | 1
 RULE | start_tears | 3
 RULE | name_max    | 24
+# GOTO | verb | page   after that verb succeeds, title_menu switches the editor to that page of this book (the same action as the page dropdown: pchq_board_action.sh desk <page>)
+GOTO | new_clone | mothra_base
