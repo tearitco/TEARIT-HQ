@@ -2116,3 +2116,15 @@ int main(void) {
 **Related:** `OPEN 2026-09-14: real physical keyboard input silently never arrives at an armed cli_io/text_area` (same symptom family: focus reported, keys not arriving; its one confirmed cause, the stuck display-wide grab, is ruled out here). `03-pitfalls/HOUSE_CODE_PITFALLS.md` #24.
 
 **Owner decisions:** whether the retry stays once the focus trace exists; whether the verse popup should keep focus at all (the Right/Escape keys are the only reason it takes focus).
+
+### UPDATE 2026-12-13 14:15-14:21: the focus trace is live, and it names the mechanism
+- **Build:** the renderer with the focus trace (`ed052cd7f`), running as the book-stack since 13:41. Logs `VERSE_FOCUS_IN` / `VERSE_FOCUS_OUT` with mode, detail and `focus_now` (the X focus owner read right then).
+- **Batch:** 30 rounds (Rand, click, plain `XGetInputFocus` read, Escape only when focused). **28 kept focus, 2 lost it** (rounds 21 and 23). The trace shows 59 focus-in and 8 focus-out events in total.
+- **The two losses, from the history:**
+  - 14:19:42 click logs `VERSE_FOCUS` and `VERSE_FOCUS_IN mode=Normal detail=Nonlinear`. **14:19:43 `VERSE_FOCUS_OUT mode=Normal detail=Nonlinear focus_now=0x0`.** Focus went to no window, one second later.
+  - 14:20:05 click, focus in; **14:20:07 `VERSE_FOCUS_OUT mode=Normal detail=Nonlinear focus_now=0x0`.** Two seconds later.
+- **What this rules out:** mode is `Normal`, not `Grab` or `WhileGrabbed`, so no keyboard grab is involved. No window took focus (`focus_now=0x0`), so the focus went to none. Our code never sets focus to none: every `XSetInputFocus` in `khtpm_entity.c` targets one of our own windows (lines 3855, 4010, 5331, 6627, and the popup paths), and the search for `None`/`PointerRoot` found nothing.
+- **Conclusion:** the loss is a server/compositor-side focus change after the click (Xwayland on a Wayland session). The entity's read-back (`VERSE_FOCUS`) was correct at click time, so the retry cannot catch it. The retry has never fired and should be treated as inert.
+- **Good cases look the same at the start:** 28 rounds show `VERSE_FOCUS_IN ... detail=Nonlinear` followed by no focus-out, so the click gives focus and the compositor keeps it in most cases.
+- **Possible fix, not done (needs a decision):** on a `VERSE_FOCUS_OUT` with `focus_now=0x0` while the popup is open, set focus back once (bounded, logged). This may fight the compositor, so it needs testing before it's kept. A second option is to stop relying on X focus for the verse keys.
+- **Next step:** owner decision on whether to try the re-assert, and whether the retry stays. Trace stays on in the meantime.
