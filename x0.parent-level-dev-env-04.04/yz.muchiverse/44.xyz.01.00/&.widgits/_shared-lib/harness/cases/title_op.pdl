@@ -1,10 +1,10 @@
-# title_op (2026-12-13, Spike A): the START SCREEN and CLONE ledger op of @.apps/the_title_screen (ops/title_op.c, options.pdl). Scratch app only. Judges: new clone costs 1 tear and the 4th (0 tears) is refused (control), load with no clones says "no clones yet" (never blank), centroid with no clone is refused, a dead clone can never be picked, the ledger chain refuses a hand edit, bad names refused, stubs say "not yet". NOT proven here: the window, the picture, the landing on Mothra Base.
+# title_op (2026-12-13, Spike A): the START SCREEN and CLONE ledger op of @.apps/0_the_title_screen (ops/title_op.c, options.pdl). Scratch app only. Judges: new clone costs 1 tear and the 4th (0 tears) is refused (control), load with no clones says "no clones yet" (never blank), centroid with no clone is refused, a dead clone can never be picked, the ledger chain refuses a hand edit, bad names refused, stubs say "not yet". NOT proven here: the window, the picture, the landing on Mothra Base.
 RESULTS | ../results/title_op.txt
 CASE    | clone
 SCRATCH |
 MKDIR | app
-COPY | @.apps/the_title_screen/options.pdl | app/options.pdl
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/title_op | $HOUSE/@.apps/the_title_screen/ops/title_op.c
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/title_op | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
 EXPECT_EXIT | 0 | builds-strict
 RUN | $T/title_op | $T/app | load
 EXPECT_OUT | no clones yet | empty-load-says-so
@@ -34,7 +34,7 @@ RUN | $T/title_op | $T/app | stub | admin
 EXPECT_OUT | admin: not yet | stub-says-not-yet
 CASE    | names
 MKDIR | app3
-COPY | @.apps/the_title_screen/options.pdl | app3/options.pdl
+COPY | @.apps/0_the_title_screen/options.pdl | app3/options.pdl
 RUN | $T/title_op | $T/app3 | new_clone | abcdefghijklmnopqrstuvwxyz
 EXPECT_EXIT | 2 | NEGATIVE-name-longer-than-24-refused
 RUN | $T/title_op | $T/app3 | load
@@ -42,7 +42,7 @@ EXPECT_OUT | no clones yet | a-refused-name-wrote-nothing
 CASE    | tamper
 MKDIR | app2
 MKDIR | app2/state
-COPY | @.apps/the_title_screen/options.pdl | app2/options.pdl
+COPY | @.apps/0_the_title_screen/options.pdl | app2/options.pdl
 WRITE | app2/state/clones.ledger | CLONE_NEW \p c1 \p Zed \p 0 \p h=00000000\n
 RUN | $T/title_op | $T/app2 | replay
 EXPECT_EXIT | 3 | NEGATIVE-hand-edited-ledger-refused
@@ -54,29 +54,29 @@ CASE    | pages
 MKDIR | h
 MKDIR | h/xyzfs
 MKDIR | h/@.apps
-MKDIR | h/@.apps/the_title_screen
-MKDIR | h/@.apps/the_title_screen/ops
-MKDIR | h/@.apps/the_title_screen/ops/+x
-MKDIR | h/@.apps/the_title_screen/events
-MKDIR | h/@.apps/the_title_screen/events/new_clone
-MKDIR | h/@.apps/the_title_screen/events/new_clone/event_pkg
-MKDIR | h/@.apps/the_title_screen/events/new_clone/event_pkg/pages
-MKDIR | h/@.apps/the_title_screen/events/new_clone/event_pkg/pages/page_1
-MKDIR | h/@.apps/the_title_screen/events/centroid
-MKDIR | h/@.apps/the_title_screen/events/centroid/event_pkg
-MKDIR | h/@.apps/the_title_screen/events/centroid/event_pkg/pages
-MKDIR | h/@.apps/the_title_screen/events/centroid/event_pkg/pages/page_1
-COPY | @.apps/the_title_screen/options.pdl | h/@.apps/the_title_screen/options.pdl
-COPY | @.apps/the_title_screen/events/new_clone/event_pkg/pages/page_1/cmd_1.sh | h/@.apps/the_title_screen/events/new_clone/event_pkg/pages/page_1/cmd_1.sh
-COPY | @.apps/the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh | h/@.apps/the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/h/@.apps/the_title_screen/ops/+x/title_op.+x | $HOUSE/@.apps/the_title_screen/ops/title_op.c
+MKDIR | h/@.apps/0_the_title_screen
+MKDIR | h/@.apps/0_the_title_screen/ops
+MKDIR | h/@.apps/0_the_title_screen/ops/+x
+MKDIR | h/@.apps/0_the_title_screen/events
+MKDIR | h/@.apps/0_the_title_screen/events/new_clone
+MKDIR | h/@.apps/0_the_title_screen/events/new_clone/event_pkg
+MKDIR | h/@.apps/0_the_title_screen/events/new_clone/event_pkg/pages
+MKDIR | h/@.apps/0_the_title_screen/events/new_clone/event_pkg/pages/page_1
+MKDIR | h/@.apps/0_the_title_screen/events/centroid
+MKDIR | h/@.apps/0_the_title_screen/events/centroid/event_pkg
+MKDIR | h/@.apps/0_the_title_screen/events/centroid/event_pkg/pages
+MKDIR | h/@.apps/0_the_title_screen/events/centroid/event_pkg/pages/page_1
+COPY | @.apps/0_the_title_screen/options.pdl | h/@.apps/0_the_title_screen/options.pdl
+COPY | @.apps/0_the_title_screen/events/new_clone/event_pkg/pages/page_1/cmd_1.sh | h/@.apps/0_the_title_screen/events/new_clone/event_pkg/pages/page_1/cmd_1.sh
+COPY | @.apps/0_the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh | h/@.apps/0_the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/h/@.apps/0_the_title_screen/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
 EXPECT_EXIT | 0 | page-mode-builds
-RUN | sh | $T/h/@.apps/the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/h/@.apps/0_the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh
 EXPECT_EXIT | 6 | PAGE-centroid-refused-with-no-clone
 ENV | GAME_ARG | Zed
-RUN | sh | $T/h/@.apps/the_title_screen/events/new_clone/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/h/@.apps/0_the_title_screen/events/new_clone/event_pkg/pages/page_1/cmd_1.sh
 EXPECT_OUT | CLONE c1 Zed | PAGE-new-clone-through-the-event-page
-EXPECT_HAS | h/@.apps/the_title_screen/state/clones.ledger | CLONE_NEW \p c1 \p Zed | the-page-wrote-the-ledger-row
-RUN | sh | $T/h/@.apps/the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_HAS | h/@.apps/0_the_title_screen/state/clones.ledger | CLONE_NEW \p c1 \p Zed | the-page-wrote-the-ledger-row
+RUN | sh | $T/h/@.apps/0_the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh
 EXPECT_OUT | CENTROID OPEN | PAGE-centroid-opens-after-a-clone
 CLEAN |
