@@ -19,7 +19,7 @@
 #include <sys/file.h>
 #include <sys/stat.h>
 #define MI 24
-static char jname[80], models[300], taskf[300], outf[80], worker[1200], judge[1200], inp[MI][300]; static int tmo = 240, ninp;
+static char jname[80], models[900], taskf[300], outf[80], worker[1200], judge[1200], inp[MI][300]; static int tmo = 240, ninp;
 static void trim(char *s) { char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; char *b = s; while (*b == ' ') b++; if (b != s) memmove(s, b, strlen(b) + 1); }
 static int load(const char *p) {
     FILE *f = fopen(p, "r"); char ln[2000]; if (!f) return 0;
@@ -50,7 +50,7 @@ int main(int argc, char **argv) {
     snprintf(c, sizeof c, "cp '%s/%s' '%s/TASK.txt'", house, taskf, sc); if (system(c)) { fprintf(stderr, "oc_job_op: task file missing\n"); return 2; }
     for (int i = 0; i < ninp; i++) { snprintf(c, sizeof c, "cp '%s/%s' '%s/'", house, inp[i], sc); if (system(c)) { fprintf(stderr, "oc_job_op: input missing %s\n", inp[i]); return 2; } }
     printf("PERCENT 25 task written in %s\n", sc); fflush(stdout);
-    char ml[300]; snprintf(ml, sizeof ml, "%s", models); char outp[600]; snprintf(outp, sizeof outp, "%s/%s", sc, outf);
+    char ml[900]; snprintf(ml, sizeof ml, "%s", models); char outp[600]; snprintf(outp, sizeof outp, "%s/%s", sc, outf);
     for (char *m = strtok(ml, ","); m; m = strtok(NULL, ",")) { char w[2600], cmd[3200]; trim(m); if (strchr(m, '\'')) continue;
         printf("PERCENT 50 model %s\n", m); fflush(stdout); unlink(outp); subst(w, sizeof w, worker, m, sc);
         snprintf(cmd, sizeof cmd, "cd '%s' && %s >worker_%d.log 2>&1", sc, w, ++attempt); int wr = system(cmd); (void)wr;

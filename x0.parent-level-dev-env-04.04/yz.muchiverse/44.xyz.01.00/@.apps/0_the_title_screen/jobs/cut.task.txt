@@ -1,0 +1,16 @@
+Create ONE file cut_op.c in the current directory (gnu11, libc only, no Python, no shell). Read title_menu.c here for the house style and its helper names (trim, has_quote).
+PURPOSE: play a cutscene as dialogue steps written into the editor's layout feed. Usage:  cut_op <app_dir> show <scene> <n> <feed_file>
+DATA <app_dir>/cutscene.pdl: rows "LINE | scene | n | speaker | text" (" | " separated, '#' comments). Only rows of <scene> count; N = the highest n of the scene; speaker "-" means narration.
+BEHAVIOUR: for 1 <= n <= N write <feed_file> atomically (write <feed_file>.tmp, rename):
+lay_on=1
+lay_cut=1
+lay_title=<speaker, or "..." when "-">
+n_lay=3
+lay_0_label=<text>
+lay_0_act=void
+lay_1_label=Next
+lay_1_act='<exe>' '<app_dir>' show <scene> <n+1> '<feed_file>'
+lay_2_label=Skip cutscene
+lay_2_act='<exe>' '<app_dir>' show <scene> <N+1> '<feed_file>'
+where <exe> is the absolute path of this program (realpath of /proc/self/exe). Print "STEP <n>/<N>". When n > N write exactly the lines "lay_on=" and "n_lay=0" (no lay_cut line) and print "END". n < 1 or a scene with no LINE rows: exit 2. Refuse (exit 3) a quote or newline in app_dir, scene or feed_file; exit 4 when a file cannot be read or written; also exit 2 when n is not a number. Lines of text up to 400 characters.
+Build line in the header: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/cut_op.+x ops/cut_op.c . Compile it yourself and fix every warning. Under 150 lines.

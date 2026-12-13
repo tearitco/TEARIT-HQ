@@ -67,6 +67,20 @@ static void goto_after(const char *app_dir, const char *verb) {
     fclose(f); if (!sess[0] || has_quote(sess) || has_quote(house) || has_quote(page)) return;
     char cmd[8000]; snprintf(cmd, sizeof cmd, "sh '%s/@.apps/piececraft-hq/ops/pchq_board_action.sh' '%s' desk '%s' >/dev/null 2>&1", house, sess, page);
     if (system(cmd) == 0) printf("GOTO %s\n", page); }
+/* CUTSCENE: after a verb and its GOTO, play the scene named by a "CUTSCENE | verb | scene" row of options.pdl through ops/+x/cut_op.+x (writes step 1 into the editor's layout feed). Silent when there is no row, no cut_op or no editor. */
+static void cutscene_after(const char *app_dir, const char *verb) {
+    char p[3400], ln[1024], scene[128] = "", ui[3600], house[3400], feed[3600], cmd[8000];
+    snprintf(p, sizeof p, "%s/options.pdl", app_dir); FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(ln, sizeof ln, f)) { char *g[3]; int k = 0; char *c = ln; while (k < 3) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } if (k < 3) continue; for (int i = 0; i < k; i++) trim(g[i]);
+        if (!strcmp(g[0], "CUTSCENE") && !strcmp(g[1], verb)) { snprintf(scene, sizeof scene, "%s", g[2]); break; } }
+    fclose(f); if (!scene[0]) return;
+    snprintf(house, sizeof house, "%s", app_dir); char *at = strstr(house, "/@.apps/"); if (!at) return; *at = 0;
+    snprintf(ui, sizeof ui, "%s/@.apps/rpg-edit-hq/board/state/ui.txt", house); if (access(ui, R_OK)) return;
+    snprintf(feed, sizeof feed, "%s/@.apps/rpg-edit-hq/state/layout_ui.txt", house);
+    if (has_quote(app_dir) || has_quote(scene) || has_quote(feed)) return;
+    snprintf(cmd, sizeof cmd, "( sleep 3; '%s/ops/+x/cut_op.+x' '%s' show '%s' 1 '%s' ) >/dev/null 2>&1 &", app_dir, app_dir, scene, feed);
+    char bin[3500]; snprintf(bin, sizeof bin, "%s/ops/+x/cut_op.+x", app_dir); if (access(bin, X_OK)) return;
+    if (system(cmd) == 0) printf("CUTSCENE %s\n", scene); }
 static int do_pick(const char *app_dir, int n) {
     char tmp[64]; snprintf(tmp, sizeof tmp, "/tmp/title_menu_%ld.txt", (long)getpid());
     int cnt = write_choices(app_dir, tmp); unlink(tmp);
@@ -81,10 +95,11 @@ static int do_pick(const char *app_dir, int n) {
     if (cn < 0 || (size_t)cn >= sizeof cmd) return 3;
     FILE *tp = popen(cmd, "r"); if (!tp) return 3;
     char buf[1024]; size_t rd; while ((rd = fread(buf, 1, sizeof buf, tp)) > 0) fwrite(buf, 1, rd, stdout);
-    int st = pclose(tp); int rc = WIFEXITED(st) ? WEXITSTATUS(st) : 3; if (rc == 0) goto_after(app_dir, verb); return rc; }
+    int st = pclose(tp); int rc = WIFEXITED(st) ? WEXITSTATUS(st) : 3; if (rc == 0) { goto_after(app_dir, verb); cutscene_after(app_dir, verb); } return rc; }
 /* hook: the editor's page_change hook. Writes the layout feed (lay_on, lay_title, n_lay, lay_N_label/act); the title page gets the options, any other page gets the off lines. */
 static int do_hook(const char *app_dir, const char *book, const char *page, const char *feed) {
     if (has_quote(app_dir) || has_quote(book) || has_quote(page) || has_quote(feed) || strchr(book, '\n') || strchr(page, '\n') || strchr(feed, '\n')) { fprintf(stderr, "title_menu: bad argument\n"); return 3; }
+    { FILE *cf = fopen(feed, "r"); if (cf) { char cl[256]; int cut = 0; while (fgets(cl, sizeof cl, cf)) if (!strncmp(cl, "lay_cut=1", 9)) cut = 1; fclose(cf); if (cut && !strcmp(book, "0_the_title_screen") && strcmp(page, "title")) { printf("LAYOUT kept (cutscene)\n"); return 0; } } }
     char tmp[3500]; snprintf(tmp, sizeof tmp, "%s.tmp", feed); FILE *o = fopen(tmp, "w"); if (!o) return 3;
     int on = !strcmp(book, "0_the_title_screen") && !strcmp(page, "title"), n = 0;
     if (on) { char c[64]; snprintf(c, sizeof c, "/tmp/title_menu_%ld.txt", (long)getpid()); n = write_choices(app_dir, c); unlink(c); if (n < 1) on = 0; }
