@@ -3829,6 +3829,23 @@ static char g_text_shown_file[TP_PATH_BUF] = ""; /* the text file the popup show
  * <pkg>/show_text_next_out.txt and the text on screen appended, then show that output through the normal
  * SHOW_TEXT_FILE path (appended to this process's own relay file, read by the poll on the next tick). The
  * command is a short op run to completion, the same as the other one-shot helpers this file starts. */
+/* 2026-12-13 FOCUS TRACE (logging only): names for the X FocusIn/FocusOut fields, so the history says what the server or the
+ * compositor did to a verse popup's focus. Bug: 04-bugs/bug_bounty.md, "book-stack verse popup loses keyboard focus". */
+static const char *focus_detail_name(int d) {
+    switch (d) {
+        case NotifyAncestor: return "Ancestor"; case NotifyVirtual: return "Virtual"; case NotifyInferior: return "Inferior";
+        case NotifyNonlinear: return "Nonlinear"; case NotifyNonlinearVirtual: return "NonlinearVirtual";
+        case NotifyPointer: return "Pointer"; case NotifyPointerRoot: return "PointerRoot"; case NotifyDetailNone: return "DetailNone";
+    }
+    return "?";
+}
+static const char *focus_mode_name(int m) {
+    switch (m) {
+        case NotifyNormal: return "Normal"; case NotifyGrab: return "Grab"; case NotifyUngrab: return "Ungrab"; case NotifyWhileGrabbed: return "WhileGrabbed";
+    }
+    return "?";
+}
+
 /* 2026-12-13 VERSE FOCUS: a verse popup's XSetInputFocus was sometimes accepted and then not kept (live: 1 click in 5
  * left X focus on no window; the book-stack menu's keyboard grab was checked with a probe and was NOT held, so it is not
  * the cause). Ask again, up to 3 times, and read the focus back each time, so the history says what happened.
@@ -5842,6 +5859,8 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                                                             tpx, tpy, pop_w, pop_h, 1,
                                                             CopyFromParent, InputOutput, CopyFromParent,
                                                             CWOverrideRedirect | CWBackPixel | CWEventMask, &swa2);
+                            /* 2026-12-13 FOCUS TRACE: also select focus changes (the mask above is kept; logging only). */
+                            XSelectInput(dpy, text_popup_win, swa2.event_mask | FocusChangeMask);
                             {
                                 XClassHint *ch2 = XAllocClassHint();
                                 if (ch2) {
@@ -6478,6 +6497,12 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                     g_text_has_next = 0;
                     append_history("SHOW_TEXT_DISMISSED");
                 }
+            } else if ((xev.type == FocusIn || xev.type == FocusOut) && text_popup_win && xev.xfocus.window == text_popup_win) {
+                /* 2026-12-13 FOCUS TRACE (logging only): every focus change of the verse popup, with what X says has focus now. */
+                Window now = None; int rev = 0;
+                XGetInputFocus(dpy, &now, &rev);
+                append_history("VERSE_FOCUS_%s mode=%s detail=%s focus_now=0x%lx", xev.type == FocusIn ? "IN" : "OUT",
+                               focus_mode_name(xev.xfocus.mode), focus_detail_name(xev.xfocus.detail), (unsigned long)now);
             } else if (xev.type == Expose) {
                 need_redraw = 1;
             } else if (xev.type == ButtonPress && xev.xbutton.button == 1 && g_is_cursword && g_cursword_awaiting_place) {
