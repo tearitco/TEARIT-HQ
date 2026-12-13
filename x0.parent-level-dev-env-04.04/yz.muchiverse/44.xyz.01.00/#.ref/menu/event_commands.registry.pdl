@@ -2008,3 +2008,12 @@ COMMAND civ_verb
   PARAMS verb,arg
   TEMPLATE exec "$D/@.apps/civ-snes/ops/+x/civ_verb.+x" '{verb}'[ '{arg}']
 END
+
+# title_verb = the verbs of the_title_screen book (start screen + clone ledger, 2026-12-13, RESPONSE-PLAN section 11). One rule op (title_op on state/clones.ledger); verb pages are written by verbgen from @.apps/the_title_screen/verbs.pdl.
+COMMAND title_verb
+  LABEL title: Run Verb
+  FIELD1 Verb:
+  FIELD2 Arg:
+  PARAMS verb,arg
+  TEMPLATE exec "$D/@.apps/the_title_screen/ops/+x/title_op.+x" "$D/@.apps/the_title_screen" '{verb}'[ '{arg}']
+END

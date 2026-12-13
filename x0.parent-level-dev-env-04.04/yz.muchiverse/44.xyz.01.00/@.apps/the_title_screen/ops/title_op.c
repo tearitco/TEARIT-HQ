@@ -55,7 +55,14 @@ static void write_ui(const char *status) {
     for (int i = 0; i < nopt; i++) n += snprintf(buf + n, sizeof buf - (size_t)n, "option_%d_id=%s\noption_%d_label=%s\noption_%d_action=%s\n", i + 1, opt[i].id, i + 1, opt[i].label, i + 1, opt[i].action);
     n += snprintf(buf + n, sizeof buf - (size_t)n, "tears=%ld\nclones=%d\nactive=%s\nstatus=%s\n", tears, living(), active, status);
     fputs(buf, stdout); if (f) { fputs(buf, f); fclose(f); } }
+/* PAGE MODE (verbgen pages, 2026-12-13): an event page runs  title_op <verb>  with the argument in env GAME_ARG and the app found from this binary's own path (<app>/ops/+x/title_op.+x), like rmmc_verb. */
+static int is_app_dir(const char *d) { char p[3300]; snprintf(p, sizeof p, "%s/options.pdl", d); return access(p, R_OK) == 0; }
 int main(int argc, char **argv) {
+    char *xv[8]; char gbuf[400]; /* page mode: first argument is a verb, not a folder */
+    if (argc >= 2 && !is_app_dir(argv[1])) { char rp[4200]; if (!realpath(argv[0], rp)) return 3; for (int k = 0; k < 3; k++) { char *sl = strrchr(rp, '/'); if (!sl) return 3; *sl = 0; }
+        if (!is_app_dir(rp)) { fprintf(stderr, "title_op: no options.pdl beside the op\n"); return 3; }
+        int n = 0; xv[n++] = argv[0]; xv[n++] = rp; xv[n++] = argv[1]; const char *ga = getenv("GAME_ARG"); if (ga && ga[0]) { snprintf(gbuf, sizeof gbuf, "%s", ga); for (char *t = strtok(gbuf, " "); t && n < 8; t = strtok(NULL, " ")) xv[n++] = t; }
+        argc = n; argv = xv; }
     if (argc < 3) { fprintf(stderr, "usage: title_op <app_dir> show|new_clone <name>|load|pick <id>|kill <id>|centroid|stub <name>|replay\n"); return 2; }
     snprintf(app, sizeof app, "%.2900s", argv[1]); const char *v = argv[2]; char sd[3100]; snprintf(sd, sizeof sd, "%s/state", app); mkdir(sd, 0755); snprintf(lpath, sizeof lpath, "%s/clones.ledger", sd);
     load_options(); int bad = replay_ledger();

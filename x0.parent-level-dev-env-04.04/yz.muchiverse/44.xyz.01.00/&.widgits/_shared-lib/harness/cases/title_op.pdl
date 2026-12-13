@@ -49,4 +49,34 @@ EXPECT_EXIT | 3 | NEGATIVE-hand-edited-ledger-refused
 EXPECT_OUT | LEDGER TAMPERED at row 1 | names-the-row
 RUN | $T/title_op | $T/app2 | new_clone | Zed
 EXPECT_EXIT | 3 | no-new-clone-on-a-tampered-ledger
+# PAGE MODE (the verbgen event pages that the title hotspots will play): the generated cmd_1.sh finds the house by walking up to a folder with xyzfs, so the scratch house carries one; the op finds its app from its own path; the argument comes in env GAME_ARG.
+CASE    | pages
+MKDIR | h
+MKDIR | h/xyzfs
+MKDIR | h/@.apps
+MKDIR | h/@.apps/the_title_screen
+MKDIR | h/@.apps/the_title_screen/ops
+MKDIR | h/@.apps/the_title_screen/ops/+x
+MKDIR | h/@.apps/the_title_screen/events
+MKDIR | h/@.apps/the_title_screen/events/new_clone
+MKDIR | h/@.apps/the_title_screen/events/new_clone/event_pkg
+MKDIR | h/@.apps/the_title_screen/events/new_clone/event_pkg/pages
+MKDIR | h/@.apps/the_title_screen/events/new_clone/event_pkg/pages/page_1
+MKDIR | h/@.apps/the_title_screen/events/centroid
+MKDIR | h/@.apps/the_title_screen/events/centroid/event_pkg
+MKDIR | h/@.apps/the_title_screen/events/centroid/event_pkg/pages
+MKDIR | h/@.apps/the_title_screen/events/centroid/event_pkg/pages/page_1
+COPY | @.apps/the_title_screen/options.pdl | h/@.apps/the_title_screen/options.pdl
+COPY | @.apps/the_title_screen/events/new_clone/event_pkg/pages/page_1/cmd_1.sh | h/@.apps/the_title_screen/events/new_clone/event_pkg/pages/page_1/cmd_1.sh
+COPY | @.apps/the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh | h/@.apps/the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/h/@.apps/the_title_screen/ops/+x/title_op.+x | $HOUSE/@.apps/the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | page-mode-builds
+RUN | sh | $T/h/@.apps/the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_EXIT | 6 | PAGE-centroid-refused-with-no-clone
+ENV | GAME_ARG | Zed
+RUN | sh | $T/h/@.apps/the_title_screen/events/new_clone/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_OUT | CLONE c1 Zed | PAGE-new-clone-through-the-event-page
+EXPECT_HAS | h/@.apps/the_title_screen/state/clones.ledger | CLONE_NEW \p c1 \p Zed | the-page-wrote-the-ledger-row
+RUN | sh | $T/h/@.apps/the_title_screen/events/centroid/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_OUT | CENTROID OPEN | PAGE-centroid-opens-after-a-clone
 CLEAN |
