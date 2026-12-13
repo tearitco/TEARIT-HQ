@@ -2070,3 +2070,49 @@ Owner report: the top bar (khtpm_strip_header, window ~2079x45 at the top) flick
 ## OPEN 2026-12-06: top bar, the typed badge number of the "?" cell opens the CLOCK menu (found while wiring the tutorials cell)
 The `?` cell was added as `strip-cell-19` BEFORE the datetime cell (`strip-cell-16`) so the clock kept its id and position (`16|clock` in `#.desktop/livedesk_header_cell_ids.txt`). The renderer shows nav badges by LAYOUT order: `?` carries 16 and the date 17 (photographed 2026-12-06). A mouse click sends `4000 + <cell id number>` (19 for `?`, `khtpm_core_render.c` around the strip-cell click code); a typed digit goes through `strip_focus_cell = nav - 1`, so typing 16 selects position 16 = the clock menu, and typing 17 selects position 17 (the pid/cpu status cell), not the date. **Not fixed.** Proposed fix: make the nav number follow the cell id number (renumber `?` to 16, date 17, cpu 18/19 in `khtpm_strip_header.xhtpm`, update the ids file and the renderer's width/wrap special cases), or have the manager map a typed badge through layout order. The tutorials cell (D218) answers a CLICK (19); typing its badge is wrong until this is fixed.
 **CORRECTION 2026-12-06 (later the same day):** (1) The owner reports that TYPING the index in the top bar works, so the claim above that typing 16 opens the clock is UNCONFIRMED (read from the code, never typed by me); treat it as a suspicion until someone types 16 and 17 and photographs what opens. (2) The real cause of the dead click on `?`: `khtpm_taskbar_manager_main.c` accepted header click codes only up to `4000 + KTB_STRIP_N_CELLS + 1` (16 cells), and `?` is cell id 19, so the click 4019 was silently dropped and no dropdown ever opened. Fixed by `ktb_is_header_cell()` (1..16 or the `?` cell, 19) in the three range checks; `KTB_STRIP_N_CELLS` stays 16 so the bottom-bar tab numbers do not shift. COMPILED ONLY at the time of writing; not clicked in the live bar after the fix.
+
+## OPEN 2026-12-13: book-stack verse popup sometimes loses keyboard focus after a click, so Right and Escape do nothing (about 1 click in 16; cause NOT found)
+**Reported by:** claude (own live test, owner's book-stack window). **Severity:** low: the verse popup only, nothing is lost; the user clicks the verse again. **Status:** open; a defensive retry is committed (`a6a0d2ebe`), it does not explain the loss.
+
+**Feature:** the book-stack `Rand` row opens a random Bible verse in a popup (`verse_next_op`, `METHOD Rand`). Clicking the verse should give it keyboard focus, so Right shows the next verse (`VERSE_NEXT`) and Escape closes it (`SHOW_TEXT_DISMISSED`). Design: `16.game/BOOK-STACK-VERSE-RIGHT-ARROW-DESIGN-2026-12-13.md`.
+
+**Steps:** 1) open the book-stack menu, run `Rand`; 2) click the verse; 3) press Right. **Expected:** the next verse. **Actual, in about 2 of 32 clicks:** the entity logs `VERSE_FOCUS`, but X reports no focused window, and Right and Escape do nothing until the verse is clicked again.
+
+**Evidence** (`xyzfs/users/<owner>/home/livedesk/pals/book-stack/history.txt`, the entity's own log; times are local):
+- Before the fix (process 1586772): 09:36:30 `Rand` opens the popup, X focus reads `0x0`. 09:36:40 click logs `VERSE_FOCUS`, X focus still `0x0` two seconds later.
+- After the fix (process 1657079), timing run 12:49: 12:49:17 popup opens; 12:49:24 click logs `VERSE_FOCUS`; the focus probe two seconds later reads a window other than the popup. The entity's read-back had passed, so no `VERSE_FOCUS_RETRY` was logged, and no `VERSE_FOCUS_LOST` either (the retry only runs at the moment of the click).
+- The other clicks all kept focus: 5 before the fix (one of them the loss above), 27 after it (5 `rounds.sh`, 1 photo session, 8 of 9 timing clicks at 0.5, 3 and 8 s, 12 sampled at 0.2, 0.8, 2 and 4 s). Total: 2 losses in 32 clicks.
+
+**What is ruled out:**
+- **The menu's keyboard grab** (the `grab_keyboard` STATE row in `book-stack/meta.pdl`): a probe reads the root keyboard grab as free every time, including with the popup open and right after the click. Positive control: a grab held on purpose reads `AlreadyGrabbed`. So releasing a grab would not have fixed this.
+- **Focus cannot be set at all:** a separate client's `XSetInputFocus` on the popup stuck (`setfocus` test, 09:36).
+- **The entity never receives the click:** each loss had its `VERSE_FOCUS` line, so the click reached the handler.
+- **Key sent to the wrong window:** the Right and Escape keys were sent only after a focus read confirmed the popup. The history matches the keys sent.
+- **The probe causing the loss:** the 12 sampled rounds read focus at 4 points each and kept focus every time. The probe does make a short root keyboard grab, so this is not fully excluded.
+
+**What is known about the mechanism:** the entity's `XSetInputFocus(text_popup_win, RevertToParent, CurrentTime)` is accepted, and focus is later taken or never set (`khtpm_entity.c`, `text_popup_take_focus` near line 3836; the click handler near line 6463). The session is Wayland (`XDG_SESSION_TYPE=wayland`, X.Org vendor string, so Xwayland). A reasonable suspect is the compositor reacting to the click (its own focus policy for an override-redirect window), but this is a guess, not measured.
+
+**Retry (`a6a0d2ebe`):** set focus, read it back with `XGetInputFocus`, retry up to 3 times, log `VERSE_FOCUS_RETRY n` or `VERSE_FOCUS_LOST`. It has never fired. It cannot catch a loss that happens after the read-back, which is the case seen at 12:49. Treat it as a guard, not a fix.
+
+**Next step (not done; needs a decision to change code):** track focus with `XSelectInput(text_popup_win, FocusChangeMask)` and log each `FocusIn`/`FocusOut` with its `detail` and `mode` (for example `NotifyWhileGrabbed` would point at a grab, `NotifyNormal` at a focus change by the server). Then leave it running until a loss happens and read the sequence. Decide afterwards whether the retry stays.
+
+**Probe used** (source inline; the scratch folder is deleted with the job):
+```c
+/* focus: prints the X input focus window and the root keyboard-grab state. Build: gcc -O2 focus.c -lX11 */
+#include <stdio.h>
+#include <X11/Xlib.h>
+static const char *st(int r) { return r == GrabSuccess ? "free" : r == AlreadyGrabbed ? "HELD" : "other"; }
+int main(void) {
+    Display *d = XOpenDisplay(NULL); if (!d) { printf("no display\n"); return 2; }
+    Window w; int rev; XGetInputFocus(d, &w, &rev);
+    int r = XGrabKeyboard(d, DefaultRootWindow(d), False, GrabModeAsync, GrabModeAsync, CurrentTime); XFlush(d);
+    if (r == GrabSuccess) XUngrabKeyboard(d, CurrentTime);
+    XFlush(d);
+    printf("focus=0x%lx probe=%s\n", (unsigned long)w, st(r));
+    XCloseDisplay(d); return 0;
+}
+```
+
+**Related:** `OPEN 2026-09-14: real physical keyboard input silently never arrives at an armed cli_io/text_area` (same symptom family: focus reported, keys not arriving; its one confirmed cause, the stuck display-wide grab, is ruled out here). `03-pitfalls/HOUSE_CODE_PITFALLS.md` #24.
+
+**Owner decisions:** whether the retry stays once the focus trace exists; whether the verse popup should keep focus at all (the Right/Escape keys are the only reason it takes focus).
