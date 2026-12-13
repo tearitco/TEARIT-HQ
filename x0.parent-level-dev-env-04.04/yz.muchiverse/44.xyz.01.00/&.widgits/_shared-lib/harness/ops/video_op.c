@@ -1,7 +1,9 @@
 #define _GNU_SOURCE
 /* video_op - slides and narrated videos WITHOUT Python (owner 2026-11-04: no Python; replaces presentation/make_deck.py, remote_tts.py and the PIL part of make_presentation_video.py).
  *   video_op deck   <deck.txt> <outdir>              1280x720 PNG slides -> <outdir>/snapshots/NN_*.png and <outdir>/manifest.txt
- *   video_op render <outdir> [--captions] [--no-tts]  <outdir>/manifest.txt -> <outdir>/video.mp4 (one frame per row, held while its narration plays)
+ *   video_op plan   <outdir> --faces <tutorial_faces.pdl>  prints ROW|n|file|voice|effect|seconds|face for each row (no TTS, no video; case video_face)
+ *   FACE line (2026-12-13): a manifest line `FACE | Sheet:col:row` sets the face of the rows below it; its voice and effect come from that row of tutorial_faces.pdl (render needs --faces). A face with no row, or a mix of face and no-face rows, is refused.
+ *   video_op render <outdir> [--captions] [--no-tts] [--faces <tutorial_faces.pdl>]  <outdir>/manifest.txt -> <outdir>/video.mp4 (one frame per row, held while its narration plays)
   * Deck file (BRAND | tearit|tsots|classic recolours the slide rows that follow it: no blue unless classic) (fields split by "|", bullets by ";", "#" = comment):  TITLE | title | subtitle | narration      SLIDE | heading | bullet ; bullet ; ... | narration      SHOT | picture.png | | narration  (a real 1280x720 picture as one frame)
  * Manifest (one row per snapshot, playback order):  file | seconds | caption [| subtitle]   (the caption is the narration text; with --captions the caption is drawn on the frame, or the optional 4th column SUBTITLE instead: spoken language and subtitle language must differ, house rule)
  * Pictures and video are made by ffmpeg (drawtext, concat, apad) and the audio length by ffprobe: external programs run with fork/exec, no shell. Narration: the wav of each caption comes from the Kokoro
@@ -97,16 +99,63 @@ static double wav_len(const char *wav, const char *tmp) {
     char o[P]; snprintf(o, sizeof o, "%s/dur.txt", tmp); char *av[] = { "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", (char *)wav, NULL };
     if (run(av, o) != 0) return 0; FILE *f = fopen(o, "r"); double d = 0; if (f) { if (fscanf(f, "%lf", &d) != 1) d = 0; fclose(f); } return d;
 }
+/* 2026-12-13: a manifest row may carry a FACE (a row of tutorial_faces.pdl). A line `FACE | Sheet:col:row` sets the face for the rows below it.
+ * The face's VOICE is the Kokoro voice for that row, and its EFFECT (`deep` = the monster's odd voice, `-` = none) is applied to the row's audio.
+ * A face with no table row is REFUSED, and a manifest that mixes face rows with rows that have none is refused: the house never gives a default voice.
+ * A manifest with NO FACE line keeps the old voice (af_heart) and says so on stderr: a stopgap for decks made before this, not a face voice.
+ * one_line.py on the narration machine takes (text, voice, threads) and always speaks en-us: the table's lang column is not used yet (open). */
+#define FACE_MAX 64
+typedef struct { char key[48], voice[40], effect[16]; } face_t;
+static face_t g_faces[FACE_MAX]; static int g_nfaces = 0;
+static char g_faces_path[P] = ""; static int g_plan = 0;
+static char rvoice[MAXR][40], reff[MAXR][16];
+static int load_faces(const char *path) {
+    FILE *f = fopen(path, "r"); if (!f) { fprintf(stderr, "video_op: cannot read the face table %s\n", path); return 0; }
+    char ln[1024];
+    while (fgets(ln, sizeof ln, f) && g_nfaces < FACE_MAX) {
+        char *t = trim(ln); if (strncmp(t, "FACE |", 6)) continue;
+        char *fld[9]; int nf = 0; char *p = t;
+        while (nf < 9) { char *q = strchr(p, '|'); if (q) *q = 0; fld[nf++] = trim(p); if (!q) break; p = q + 1; }
+        if (nf < 8) continue;     /* FACE | sheet | col | row | kind | voice | lang | effect | what */
+        face_t *fc = &g_faces[g_nfaces];
+        snprintf(fc->key, sizeof fc->key, "%s:%s:%s", fld[1], fld[2], fld[3]);
+        snprintf(fc->voice, sizeof fc->voice, "%s", fld[5]); snprintf(fc->effect, sizeof fc->effect, "%s", fld[7]);
+        g_nfaces++;
+    }
+    fclose(f); return 1;
+}
+static const face_t *find_face(const char *key) { for (int i = 0; i < g_nfaces; i++) if (!strcmp(g_faces[i].key, key)) return &g_faces[i]; return NULL; }
+static int resolve_voices(int nr, char frow[][48]) {
+    int any = 0; for (int i = 0; i < nr; i++) if (frow[i][0]) any = 1;
+    if (!any) fprintf(stderr, "video_op: WARNING no FACE line in this manifest: the voice is the old default af_heart, NOT a face voice\n");
+    for (int i = 0; i < nr; i++) {
+        if (!any) { snprintf(rvoice[i], sizeof rvoice[0], "%s", "af_heart"); snprintf(reff[i], sizeof reff[0], "%s", "-"); continue; }
+        if (!frow[i][0]) { fprintf(stderr, "video_op: row %d has no FACE, but other rows do: every row needs a face (no default voice)\n", i + 1); return 0; }
+        if (!g_faces_path[0]) { fprintf(stderr, "video_op: FACE rows need --faces <tutorial_faces.pdl>\n"); return 0; }
+        const face_t *fc = find_face(frow[i]);
+        if (!fc) { fprintf(stderr, "video_op: row %d: face %s has no row in %s (add a row; a face is never given a default voice)\n", i + 1, frow[i], g_faces_path); return 0; }
+        if (strcmp(fc->effect, "-") && strcmp(fc->effect, "deep")) { fprintf(stderr, "video_op: face %s: effect %s is not - or deep\n", frow[i], fc->effect); return 0; }
+        snprintf(rvoice[i], sizeof rvoice[0], "%s", fc->voice); snprintf(reff[i], sizeof reff[0], "%s", fc->effect);
+    }
+    return 1;
+}
 static int cmd_render(const char *outdir, int captions, int notts) {
     char mpath[P], tmp[P], ln[8192]; snprintf(mpath, sizeof mpath, "%s/manifest.txt", outdir); snprintf(tmp, sizeof tmp, "%s/.t", outdir); mk(tmp);
     FILE *f = fopen(mpath, "r"); if (!f) { fprintf(stderr, "video_op: no %s\n", mpath); return 1; }
-    static char file[MAXR][160], cap[MAXR][2048], sub[MAXR][2048]; static double secs[MAXR], hold[MAXR]; int nr = 0;
-    while (fgets(ln, sizeof ln, f) && nr < MAXR) { char *t = trim(ln); if (!*t || *t == '#') continue; char *a = strchr(t, '|'); if (!a) continue; *a = 0; char *b = strchr(a + 1, '|'); if (!b) continue; *b = 0;
+    static char file[MAXR][160], cap[MAXR][2048], sub[MAXR][2048], frow[MAXR][48]; static double secs[MAXR], hold[MAXR]; int nr = 0; char cur_face[48] = "";
+    while (fgets(ln, sizeof ln, f) && nr < MAXR) { char *t = trim(ln); if (!*t || *t == '#') continue;
+        if (!strncmp(t, "FACE |", 6)) { snprintf(cur_face, sizeof cur_face, "%s", trim(strchr(t, '|') + 1)); continue; }
+        char *a = strchr(t, '|'); if (!a) continue; *a = 0; char *b = strchr(a + 1, '|'); if (!b) continue; *b = 0;
         snprintf(file[nr], sizeof file[0], "%s", trim(t)); secs[nr] = atof(a + 1); if (secs[nr] <= 0) secs[nr] = 6; snprintf(cap[nr], sizeof cap[0], "%s", trim(b + 1));
+        snprintf(frow[nr], sizeof frow[0], "%s", cur_face);
         /* 2026-12-11: an optional 4th column is the on-screen SUBTITLE (another language from the spoken caption, house rule); the spoken text stays the caption */
         sub[nr][0] = 0; { char *s2 = strchr(cap[nr], '|'); if (s2) { char keep[2048]; *s2 = 0; snprintf(sub[nr], sizeof sub[0], "%s", trim(s2 + 1)); snprintf(keep, sizeof keep, "%s", trim(cap[nr])); snprintf(cap[nr], sizeof cap[0], "%s", keep); } }
         nr++; }
     fclose(f); if (!nr) { fprintf(stderr, "video_op: manifest has no rows\n"); return 1; }
+    if (g_faces_path[0] && !load_faces(g_faces_path)) return 1;
+    if (!resolve_voices(nr, frow)) return 1;
+    if (g_plan) { for (int i = 0; i < nr; i++) printf("ROW|%d|%s|%s|%s|%.2f|%s\n", i + 1, file[i], rvoice[i], reff[i], secs[i], frow[i][0] ? frow[i] : "-");
+        { char *rm[] = { "rm", "-rf", tmp, NULL }; run(rm, NULL); } return 0; }
     const char *host = getenv("PRESENT_TTS_HOST"); int tts = !notts && host && host[0];
     if (!notts && !tts) fprintf(stderr, "video_op: PRESENT_TTS_HOST is not set: making a SILENT video\n");
     for (int i = 0; i < nr; i++) {
@@ -120,7 +169,7 @@ static int cmd_render(const char *outdir, int captions, int notts) {
         char *av[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vf", flt, "-frames:v", "1", dst, NULL };
         if (run(av, NULL) != 0) { fprintf(stderr, "video_op: ffmpeg could not prepare frame %d\n", i + 1); return 1; }
         hold[i] = secs[i];
-        if (tts && cap[i][0]) { static char e[4096]; b64(cap[i], e); char rc[4400]; snprintf(rc, sizeof rc, "cd ~/house-tts && PYTHONPATH=lib nice -n 10 python3 one_line.py %s af_heart 4", e);
+        if (tts && cap[i][0]) { static char e[4096]; b64(cap[i], e); char rc[4400]; fprintf(stderr, "video_op: row %d voice %s effect %s face %s\n", i + 1, rvoice[i], reff[i], frow[i][0] ? frow[i] : "-"); snprintf(rc, sizeof rc, "cd ~/house-tts && PYTHONPATH=lib nice -n 10 python3 one_line.py %s %s 4", e, rvoice[i]);
             char *tv[] = { "ssh", "-n", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", (char *)host, rc, NULL };
             if (run(tv, wav) != 0) { fprintf(stderr, "video_op: narration failed for row %d (ssh to %s)\n", i + 1, host); return 1; }
             FILE *w = fopen(wav, "rb"); char h[4] = ""; if (w) { if (fread(h, 1, 4, w) != 4) h[0] = 0; fclose(w); } if (strncmp(h, "RIFF", 4)) { fprintf(stderr, "video_op: row %d: the narration machine returned no wav\n", i + 1); return 1; }
@@ -132,7 +181,7 @@ static int cmd_render(const char *outdir, int captions, int notts) {
     av[ac++] = "nice"; av[ac++] = "-n"; av[ac++] = "15"; av[ac++] = "ffmpeg"; av[ac++] = "-y"; av[ac++] = "-loglevel"; av[ac++] = "error"; av[ac++] = "-f"; av[ac++] = "concat"; av[ac++] = "-safe"; av[ac++] = "0"; av[ac++] = "-i"; av[ac++] = lst;
     static char wavs[MAXR][P]; char cat[2048] = "";
     if (tts) { for (int i = 0; i < nr; i++) { snprintf(wavs[i], sizeof wavs[0], "%s/n%02d.wav", tmp, i); if (access(wavs[i], R_OK) != 0 || !cap[i][0]) continue; av[ac++] = "-i"; av[ac++] = wavs[i]; na++;
-            fl += (size_t)snprintf(flc + fl, sizeof flc - fl, "[%d:a]apad=whole_dur=%.2f[a%d];", na, hold[i], na - 1); char one[16]; snprintf(one, sizeof one, "[a%d]", na - 1); strncat(cat, one, sizeof cat - strlen(cat) - 1); }
+            fl += (size_t)snprintf(flc + fl, sizeof flc - fl, "[%d:a]%sapad=whole_dur=%.2f[a%d];", na, !strcmp(reff[i], "deep") ? "asetrate=19200,aresample=24000,atempo=1.25," : "", hold[i], na - 1); char one[16]; snprintf(one, sizeof one, "[a%d]", na - 1); strncat(cat, one, sizeof cat - strlen(cat) - 1); }
         if (na) { snprintf(flc + fl, sizeof flc - fl, "%sconcat=n=%d:v=0:a=1[aout]", cat, na); av[ac++] = "-filter_complex"; av[ac++] = flc; av[ac++] = "-map"; av[ac++] = "0:v"; av[ac++] = "-map"; av[ac++] = "[aout]"; av[ac++] = "-c:a"; av[ac++] = "aac"; } }
     static char tot[24]; { double sum = 0; for (int i = 0; i < nr; i++) sum += hold[i]; snprintf(tot, sizeof tot, "%.2f", sum); }
     av[ac++] = "-t"; av[ac++] = tot; av[ac++] = "-vf"; av[ac++] = "fps=25";      /* 2026-11-09: NOT `-r 25`: after the concat demuxer an output -r dropped the later pictures' holds (a 9.68 s narration over a 5.72 s picture track, 143 frames instead of 242); the fps filter keeps every hold. Case video_sync. */      /* the concat demuxer gives the repeated last file an unspecified length: cut at the exact sum of the holds */ av[ac++] = "-c:v"; av[ac++] = "libx264"; av[ac++] = "-pix_fmt"; av[ac++] = "yuv420p"; av[ac++] = out; av[ac] = NULL;      /* no -shortest: both streams are exactly the sum of the holds */
@@ -142,6 +191,9 @@ static int cmd_render(const char *outdir, int captions, int notts) {
 }
 int main(int argc, char **argv) {
     if (argc >= 4 && !strcmp(argv[1], "deck")) return cmd_deck(argv[2], argv[3]);
-    if (argc >= 3 && !strcmp(argv[1], "render")) { int c = 0, n = 0; for (int i = 3; i < argc; i++) { if (!strcmp(argv[i], "--captions")) c = 1; else if (!strcmp(argv[i], "--no-tts")) n = 1; } return cmd_render(argv[2], c, n); }
-    fprintf(stderr, "usage: video_op deck <deck.txt> <outdir> | render <outdir> [--captions] [--no-tts]\n"); return 2;
+    if (argc >= 3 && (!strcmp(argv[1], "render") || !strcmp(argv[1], "plan"))) {
+        int c = 0, n = 0; for (int i = 3; i < argc; i++) { if (!strcmp(argv[i], "--captions")) c = 1; else if (!strcmp(argv[i], "--no-tts")) n = 1; else if (!strcmp(argv[i], "--faces") && i + 1 < argc) snprintf(g_faces_path, sizeof g_faces_path, "%s", argv[++i]); else { fprintf(stderr, "video_op: unknown option %s\n", argv[i]); return 2; } }
+        if (!strcmp(argv[1], "plan")) { g_plan = 1; n = 1; }      /* plan: the voice and effect of each row, no TTS, no video */
+        return cmd_render(argv[2], c, n); }
+    fprintf(stderr, "usage: video_op deck <deck.txt> <outdir> | render <outdir> [--captions] [--no-tts] [--faces <tutorial_faces.pdl>] | plan <outdir> --faces <tutorial_faces.pdl>\n"); return 2;
 }
