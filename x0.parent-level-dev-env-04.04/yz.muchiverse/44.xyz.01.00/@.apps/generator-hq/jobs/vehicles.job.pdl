@@ -1,4 +1,4 @@
 # vehicles.job.pdl - hand-off recipe for the free workers (BOOK 08-roadmap/RESPONSE-PLAN section 14, Spike B): oc_job_op <this file> run <house>. The worker drafts vehicles.pdl in a scratch folder; the judge parses it with generator_voxel_op and counts five MODEL rows. A person reads every row before it is installed into events/gen_voxel/.
-JOB | vehicles | opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/tidepool-alpha-free | 240 | @.apps/generator-hq/jobs/vehicles.task.txt | vehicles.pdl
+JOB | vehicles | opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free | 240 | @.apps/generator-hq/jobs/vehicles.task.txt | vehicles.pdl
 INPUT | @.apps/generator-hq/events/gen_voxel/scifi.pdl
 JUDGE | $HOUSE/@.apps/generator-hq/ops/+x/generator_voxel_op.+x check vehicles.pdl && test $(grep -c "^MODEL" vehicles.pdl) -eq 5

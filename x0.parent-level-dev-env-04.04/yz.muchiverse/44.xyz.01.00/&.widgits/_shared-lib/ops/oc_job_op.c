@@ -37,6 +37,7 @@ static void subst(char *o, size_t n, const char *tpl, const char *model, const c
         if (r) { size_t rl = strlen(r); if (l + rl + 2 >= n) break; memcpy(o + l, r, rl); l += rl; c += sk; } else o[l++] = *c++; }
     o[l] = 0; }
 int main(int argc, char **argv) {
+    int attempt = 0;
     if (argc < 4) { fprintf(stderr, "usage: oc_job_op <recipe.pdl> plan|run <house>\n"); return 2; }
     if (!load(argv[1])) { fprintf(stderr, "oc_job_op: bad recipe\n"); return 2; }
     const char *house = argv[3]; if (strchr(house, '\'') || strchr(jname, '\'') || strchr(models, '\'') || strchr(outf, '/') || strchr(outf, '\'')) { fprintf(stderr, "oc_job_op: unsafe name or path\n"); return 2; }
@@ -52,7 +53,7 @@ int main(int argc, char **argv) {
     char ml[300]; snprintf(ml, sizeof ml, "%s", models); char outp[600]; snprintf(outp, sizeof outp, "%s/%s", sc, outf);
     for (char *m = strtok(ml, ","); m; m = strtok(NULL, ",")) { char w[2600], cmd[3200]; trim(m); if (strchr(m, '\'')) continue;
         printf("PERCENT 50 model %s\n", m); fflush(stdout); unlink(outp); subst(w, sizeof w, worker, m, sc);
-        snprintf(cmd, sizeof cmd, "cd '%s' && %s >worker_%s.log 2>&1", sc, w, m[0] == 'o' ? "oc" : "x"); int wr = system(cmd); (void)wr;
+        snprintf(cmd, sizeof cmd, "cd '%s' && %s >worker_%d.log 2>&1", sc, w, ++attempt); int wr = system(cmd); (void)wr;
         struct stat st; if (stat(outp, &st) || st.st_size == 0) { printf("MODEL_FAILED %s no output\n", m); continue; }
         printf("PERCENT 75 output exists (%lld bytes)\n", (long long)st.st_size); fflush(stdout);
         if (judge[0]) { snprintf(cmd, sizeof cmd, "cd '%s' && HOUSE='%s' SCRATCH='%s' OUT='%s' sh -c '%s' >judge.log 2>&1", sc, house, sc, outf, judge); if (strchr(judge, '\'')) { printf("MODEL_FAILED %s judge command contains a quote\n", m); continue; }
