@@ -49,6 +49,32 @@ static int nb_execute_script_in_worker(JSContext *ctx, const char *script_url, c
  * param registration silently never happened). Queue execution as a
  * microtask job; load/error fires right after, as before. */
 static void nb_script_fire(JSContext *ctx, NbNode *n, const char *type);
+/* blob: URL content lookup (2026-12-13): URL.createObjectURL registers
+ * blobs in window.__nbBlobUrls (prelude), bytes in __nb_bytes (the C
+ * Blob). Script loads and fetches of blob: URLs previously always
+ * errored, so loaders that inject chunks via blob URLs (Google's
+ * boot loader among them) hung forever. Returns a malloc'd copy. */
+static int nb_blob_lookup(JSContext *ctx, const char *url, char **out, size_t *out_len) {
+    if (!url || strncmp(url, "blob:", 5) != 0) return 0;
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue reg = JS_GetPropertyStr(ctx, g, "__nbBlobUrls");
+    JS_FreeValue(ctx, g);
+    if (!JS_IsObject(reg)) { JS_FreeValue(ctx, reg); return 0; }
+    JSValue blob = JS_GetPropertyStr(ctx, reg, url);
+    JS_FreeValue(ctx, reg);
+    if (!JS_IsObject(blob)) { JS_FreeValue(ctx, blob); return 0; }
+    JSValue bytes = JS_GetPropertyStr(ctx, blob, "__nb_bytes");
+    JS_FreeValue(ctx, blob);
+    if (!JS_IsString(bytes)) { JS_FreeValue(ctx, bytes); return 0; }
+    size_t n = 0;
+    const char *s = JS_ToCStringLen(ctx, &n, bytes);
+    JS_FreeValue(ctx, bytes);
+    if (!s) return 0;
+    *out = malloc(n + 1);
+    if (*out) { memcpy(*out, s, n); (*out)[n] = 0; *out_len = n; }
+    JS_FreeCString(ctx, s);
+    return *out != NULL;
+}
 typedef struct { char *url; char *src; NbNode *node; } NbPendingScript;
 static NbPendingScript g_pending_scripts[64];
 static JSValue nb_script_exec_job(JSContext *ctx, int argc, JSValueConst *argv) {

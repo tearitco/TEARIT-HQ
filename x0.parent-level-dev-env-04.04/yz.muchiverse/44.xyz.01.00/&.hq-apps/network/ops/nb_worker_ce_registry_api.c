@@ -30,6 +30,7 @@ static void ce_registry_push_name(JSContext *ctx, JSValue reg, const char *name)
     JS_SetPropertyStr(ctx, reg, "__names", names);
 }
 
+static void ce_resolve_pending(JSContext *ctx, JSValue reg, const char *name, JSValue ctor);
 static JSValue ce_define(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
     const char *name = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
@@ -61,6 +62,7 @@ static JSValue ce_define(JSContext *ctx, JSValueConst this_val, int argc, JSValu
             }
             JS_SetPropertyStr(ctx, reg, name, JS_DupValue(ctx, argv[1]));
             ce_registry_push_name(ctx, reg, name);
+            ce_resolve_pending(ctx, reg, name, argv[1]);
         }
     }
     JS_FreeValue(ctx, reg);
@@ -88,8 +90,75 @@ static JSValue ce_get(JSContext *ctx, JSValueConst this_val, int argc, JSValueCo
     return r;
 }
 
+/* whenDefined (2026-12-13): spec pending semantics. Was an immediately
+ * resolved promise for EVERY name - handlers awaiting definition of a
+ * not-yet-registered element proceeded early and silently no-op'd.
+ * Invalid names reject with SyntaxError; defined names resolve with
+ * the constructor; others pend until ce_define resolves them. */
 static JSValue ce_when_def(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
-    return nb_promise_resolved(ctx, this_val, argc, argv);
+    (void)this_val;
+    char *owned = NULL;
+    const char *name = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    JSValue funcs[2];
+    JSValue p = JS_NewPromiseCapability(ctx, funcs);
+    if (JS_IsException(p)) { JS_FreeCString(ctx, owned); return p; }
+    if (!ce_valid_name(name)) {
+        JSValue e = JS_NewError(ctx);
+        if (!JS_IsException(e)) JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "SyntaxError"));
+        JSValue r = JS_Call(ctx, funcs[1], JS_UNDEFINED, 1, &e);
+        JS_FreeValue(ctx, r); JS_FreeValue(ctx, e);
+        JS_FreeValue(ctx, funcs[0]); JS_FreeValue(ctx, funcs[1]);
+        JS_FreeCString(ctx, owned);
+        return p;
+    }
+    JSValue reg = ce_registry(ctx, 1);
+    JSValue ctor = JS_UNDEFINED;
+    if (JS_IsObject(reg)) ctor = JS_GetPropertyStr(ctx, reg, name);
+    if (JS_IsObject(ctor) || JS_IsFunction(ctx, ctor)) {
+        JSValue r = JS_Call(ctx, funcs[0], JS_UNDEFINED, 1, &ctor);
+        JS_FreeValue(ctx, r);
+        JS_FreeValue(ctx, ctor);
+        JS_FreeValue(ctx, funcs[0]); JS_FreeValue(ctx, funcs[1]);
+        JS_FreeValue(ctx, reg);
+        JS_FreeCString(ctx, owned);
+        return p;
+    }
+    JS_FreeValue(ctx, ctor);
+    if (JS_IsObject(reg)) {
+        JSValue pend = JS_GetPropertyStr(ctx, reg, "__pending");
+        if (!JS_IsObject(pend)) { JS_FreeValue(ctx, pend); pend = JS_NewObject(ctx); JS_SetPropertyStr(ctx, reg, "__pending", JS_DupValue(ctx, pend)); }
+        JSValue arr = JS_GetPropertyStr(ctx, pend, name);
+        if (!JS_IsArray(ctx, arr)) { JS_FreeValue(ctx, arr); arr = JS_NewArray(ctx); JS_SetPropertyStr(ctx, pend, name, JS_DupValue(ctx, arr)); }
+        JSValue lv = JS_GetPropertyStr(ctx, arr, "length");
+        uint32_t len = 0; if (JS_IsNumber(lv)) JS_ToUint32(ctx, &len, lv);
+        JS_FreeValue(ctx, lv);
+        JS_SetPropertyUint32(ctx, arr, len, JS_DupValue(ctx, funcs[0]));
+        JS_FreeValue(ctx, arr);
+        JS_FreeValue(ctx, pend);
+    }
+    JS_FreeValue(ctx, funcs[0]); JS_FreeValue(ctx, funcs[1]);
+    JS_FreeValue(ctx, reg);
+    JS_FreeCString(ctx, owned);
+    return p;
+}
+static void ce_resolve_pending(JSContext *ctx, JSValue reg, const char *name, JSValue ctor) {
+    if (!JS_IsObject(reg)) return;
+    JSValue pend = JS_GetPropertyStr(ctx, reg, "__pending");
+    if (!JS_IsObject(pend)) { JS_FreeValue(ctx, pend); return; }
+    JSValue arr = JS_GetPropertyStr(ctx, pend, name);
+    if (JS_IsArray(ctx, arr)) {
+        JSValue lv = JS_GetPropertyStr(ctx, arr, "length");
+        uint32_t len = 0; if (JS_IsNumber(lv)) JS_ToUint32(ctx, &len, lv);
+        JS_FreeValue(ctx, lv);
+        for (uint32_t i = 0; i < len; i++) {
+            JSValue fn = JS_GetPropertyUint32(ctx, arr, i);
+            if (JS_IsFunction(ctx, fn)) { JSValue r = JS_Call(ctx, fn, JS_UNDEFINED, 1, &ctor); JS_FreeValue(ctx, r); }
+            JS_FreeValue(ctx, fn);
+        }
+        { JSAtom na = JS_NewAtom(ctx, name); JS_DeleteProperty(ctx, pend, na, 0); JS_FreeAtom(ctx, na); }
+    }
+    JS_FreeValue(ctx, arr);
+    JS_FreeValue(ctx, pend);
 }
 
 static JSValue ce_upgrade(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {

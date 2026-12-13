@@ -183,6 +183,213 @@ static JSValue nb_fonts_noop(JSContext *ctx, JSValueConst this_val, int argc, JS
     (void)ctx; (void)this_val; (void)argc; (void)argv;
     return JS_UNDEFINED;
 }
+/* WAAPI (2026-12-13): Animation/KeyframeEffect + Element.animate,
+ * implemented in C on the real Element.prototype. The JS prelude runs
+ * before install_dom_classes replaces window.Element (prelude patches
+ * to Element.prototype are discarded - measured live), and the C
+ * installer's Animation stub has no finished promise, so pages
+ * awaiting animation.finished hung silently. finished resolves via
+ * the worker timer queue after delay+duration*iterations. */
+static JSValue nb_kf_getKeyframes(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue k = JS_GetPropertyStr(ctx, this_val, "_keyframes");
+    if (JS_IsObject(k)) return k;
+    JS_FreeValue(ctx, k);
+    return JS_NewArray(ctx);
+}
+static JSValue nb_kf_getTiming(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue o = JS_GetPropertyStr(ctx, this_val, "_options");
+    if (JS_IsObject(o)) return o;
+    JS_FreeValue(ctx, o);
+    return JS_NewObject(ctx);
+}
+static JSValue nb_kf_effect_new(JSContext *ctx, JSValueConst target, JSValueConst keyframes, JSValueConst options) {
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "_target", JS_DupValue(ctx, target));
+    JS_SetPropertyStr(ctx, o, "_keyframes", JS_DupValue(ctx, keyframes));
+    JS_SetPropertyStr(ctx, o, "_options", JS_DupValue(ctx, options));
+    JS_SetPropertyStr(ctx, o, "getKeyframes", JS_NewCFunction(ctx, nb_kf_getKeyframes, "getKeyframes", 0));
+    JS_SetPropertyStr(ctx, o, "getTiming", JS_NewCFunction(ctx, nb_kf_getTiming, "getTiming", 0));
+    JS_SetPropertyStr(ctx, o, "getComputedTiming", JS_NewCFunction(ctx, nb_kf_getTiming, "getComputedTiming", 0));
+    JS_SetPropertyStr(ctx, o, "clone", JS_NewCFunction(ctx, nb_kf_getTiming, "clone", 0));
+    return o;
+}
+static JSValue nb_keyframe_effect_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    return nb_kf_effect_new(ctx,
+        argc > 0 ? argv[0] : JS_UNDEFINED,
+        argc > 1 ? argv[1] : JS_UNDEFINED,
+        argc > 2 ? argv[2] : JS_UNDEFINED);
+}
+static double nb_anim_duration(JSContext *ctx, JSValueConst anim) {
+    JSValue e = JS_GetPropertyStr(ctx, anim, "effect");
+    if (!JS_IsObject(e)) { JS_FreeValue(ctx, e); return 0; }
+    JSValue o = JS_GetPropertyStr(ctx, e, "_options");
+    JS_FreeValue(ctx, e);
+    double dur = 0, delay = 0, iters = 1;
+    if (JS_IsNumber(o)) { double d; JS_ToFloat64(ctx, &d, o); dur = d; }
+    else if (JS_IsObject(o)) {
+        JSValue v;
+        v = JS_GetPropertyStr(ctx, o, "duration"); { double d; if (JS_ToFloat64(ctx, &d, v) == 0) dur = d; JS_FreeValue(ctx, v); }
+        v = JS_GetPropertyStr(ctx, o, "delay"); { double d; if (JS_ToFloat64(ctx, &d, v) == 0) delay = d; JS_FreeValue(ctx, v); }
+        v = JS_GetPropertyStr(ctx, o, "iterations"); { double d; if (JS_ToFloat64(ctx, &d, v) == 0) iters = d; JS_FreeValue(ctx, v); }
+    }
+    JS_FreeValue(ctx, o);
+    if (!(iters > 0)) iters = 1;
+    return dur * iters + delay;
+}
+static JSValue nb_anim_finish_cb(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    JSValue anim = argc > 0 ? argv[0] : JS_UNDEFINED;
+    if (!JS_IsObject(anim)) return JS_UNDEFINED;
+    JS_SetPropertyStr(ctx, anim, "playState", JS_NewString(ctx, "finished"));
+    JSValue dur = JS_GetPropertyStr(ctx, anim, "_dur");
+    JS_SetPropertyStr(ctx, anim, "currentTime", JS_DupValue(ctx, dur));
+    JS_FreeValue(ctx, dur);
+    JSValue res = JS_GetPropertyStr(ctx, anim, "__nbRes");
+    if (JS_IsFunction(ctx, res)) { JSValue r = JS_Call(ctx, res, JS_UNDEFINED, 1, &anim); JS_FreeValue(ctx, r); }
+    JS_FreeValue(ctx, res);
+    return JS_UNDEFINED;
+}
+static void nb_anim_schedule(JSContext *ctx, JSValueConst anim) {
+    double dur = nb_anim_duration(ctx, anim);
+    JS_SetPropertyStr(ctx, anim, "_dur", JS_NewFloat64(ctx, dur));
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue st = JS_GetPropertyStr(ctx, g, "setTimeout");
+    if (JS_IsFunction(ctx, st)) {
+        JSValue cb = JS_NewCFunction(ctx, nb_anim_finish_cb, "_nbAnimFinish", 1);
+        JSValue targs[3];
+        targs[0] = cb; targs[1] = JS_NewFloat64(ctx, dur > 0 ? dur : 0); targs[2] = JS_DupValue(ctx, anim);
+        JSValue tid = JS_Call(ctx, st, JS_UNDEFINED, 3, targs);
+        JS_SetPropertyStr(ctx, anim, "_timer", JS_DupValue(ctx, tid));
+        JS_FreeValue(ctx, tid);
+        JS_FreeValue(ctx, cb);
+        JS_FreeValue(ctx, targs[1]);
+        JS_FreeValue(ctx, targs[2]);
+    }
+    JS_FreeValue(ctx, st);
+    JS_FreeValue(ctx, g);
+}
+static void nb_anim_clear_timer(JSContext *ctx, JSValueConst anim) {
+    JSValue tid = JS_GetPropertyStr(ctx, anim, "_timer");
+    if (JS_IsNumber(tid)) {
+        JSValue g = JS_GetGlobalObject(ctx);
+        JSValue ct = JS_GetPropertyStr(ctx, g, "clearTimeout");
+        if (JS_IsFunction(ctx, ct)) { JSValue r = JS_Call(ctx, ct, JS_UNDEFINED, 1, &tid); JS_FreeValue(ctx, r); }
+        JS_FreeValue(ctx, ct);
+        JS_FreeValue(ctx, g);
+    }
+    JS_FreeValue(ctx, tid);
+}
+static JSValue nb_anim_play(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue ps = JS_GetPropertyStr(ctx, this_val, "playState");
+    const char *pcs = JS_ToCString(ctx, ps);
+    int finished = pcs && !strcmp(pcs, "finished");
+    if (pcs) JS_FreeCString(ctx, pcs);
+    JS_FreeValue(ctx, ps);
+    if (finished) return JS_UNDEFINED;
+    JS_SetPropertyStr(ctx, this_val, "playState", JS_NewString(ctx, "running"));
+    nb_anim_schedule(ctx, this_val);
+    return JS_UNDEFINED;
+}
+static JSValue nb_anim_pause(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    nb_anim_clear_timer(ctx, this_val);
+    JS_SetPropertyStr(ctx, this_val, "playState", JS_NewString(ctx, "paused"));
+    return JS_UNDEFINED;
+}
+static JSValue nb_anim_finish(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    nb_anim_clear_timer(ctx, this_val);
+    JSValue cb_args[1] = { this_val };
+    return nb_anim_finish_cb(ctx, JS_UNDEFINED, 1, cb_args);
+}
+static JSValue nb_anim_cancel(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    nb_anim_clear_timer(ctx, this_val);
+    JS_SetPropertyStr(ctx, this_val, "playState", JS_NewString(ctx, "idle"));
+    JS_SetPropertyStr(ctx, this_val, "currentTime", JS_NULL);
+    JSValue rej = JS_GetPropertyStr(ctx, this_val, "__nbRej");
+    if (JS_IsFunction(ctx, rej)) {
+        JSValue e = JS_NewError(ctx);
+        JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "AbortError"));
+        JS_SetPropertyStr(ctx, e, "message", JS_NewString(ctx, "Animation canceled"));
+        JSValue r = JS_Call(ctx, rej, JS_UNDEFINED, 1, &e);
+        JS_FreeValue(ctx, r);
+        JS_FreeValue(ctx, e);
+    }
+    JS_FreeValue(ctx, rej);
+    return JS_UNDEFINED;
+}
+static JSValue nb_anim_noop(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)ctx; (void)this_val; (void)argc; (void)argv;
+    return JS_UNDEFINED;
+}
+static JSValue nb_anim_new(JSContext *ctx, JSValueConst effect) {
+    JSValue anim = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, anim, "effect", JS_DupValue(ctx, effect));
+    JS_SetPropertyStr(ctx, anim, "timeline", JS_NULL);
+    JS_SetPropertyStr(ctx, anim, "playState", JS_NewString(ctx, "idle"));
+    JS_SetPropertyStr(ctx, anim, "currentTime", JS_NewInt32(ctx, 0));
+    JS_SetPropertyStr(ctx, anim, "startTime", JS_NULL);
+    JSValue funcs[2];
+    JSValue fin = JS_NewPromiseCapability(ctx, funcs);
+    if (JS_IsException(fin)) { JS_FreeValue(ctx, fin); JS_SetPropertyStr(ctx, anim, "finished", JS_UNDEFINED); }
+    else {
+        JS_SetPropertyStr(ctx, anim, "finished", fin);
+        JS_SetPropertyStr(ctx, anim, "__nbRes", JS_DupValue(ctx, funcs[0]));
+        JS_SetPropertyStr(ctx, anim, "__nbRej", JS_DupValue(ctx, funcs[1]));
+        JS_FreeValue(ctx, funcs[0]);
+        JS_FreeValue(ctx, funcs[1]);
+    }
+    JS_SetPropertyStr(ctx, anim, "_timer", JS_NewInt32(ctx, 0));
+    JS_SetPropertyStr(ctx, anim, "_dur", JS_NewInt32(ctx, 0));
+    JS_SetPropertyStr(ctx, anim, "play", JS_NewCFunction(ctx, nb_anim_play, "play", 0));
+    JS_SetPropertyStr(ctx, anim, "pause", JS_NewCFunction(ctx, nb_anim_pause, "pause", 0));
+    JS_SetPropertyStr(ctx, anim, "finish", JS_NewCFunction(ctx, nb_anim_finish, "finish", 0));
+    JS_SetPropertyStr(ctx, anim, "cancel", JS_NewCFunction(ctx, nb_anim_cancel, "cancel", 0));
+    JS_SetPropertyStr(ctx, anim, "reverse", JS_NewCFunction(ctx, nb_anim_play, "reverse", 0));
+    JS_SetPropertyStr(ctx, anim, "commitStyles", JS_NewCFunction(ctx, nb_anim_noop, "commitStyles", 0));
+    JS_SetPropertyStr(ctx, anim, "getComputedTiming", JS_NewCFunction(ctx, nb_kf_getTiming, "getComputedTiming", 0));
+    JS_SetPropertyStr(ctx, anim, "addEventListener", JS_NewCFunction(ctx, nb_anim_noop, "addEventListener", 2));
+    JS_SetPropertyStr(ctx, anim, "removeEventListener", JS_NewCFunction(ctx, nb_anim_noop, "removeEventListener", 2));
+    JS_SetPropertyStr(ctx, anim, "dispatchEvent", JS_NewCFunction(ctx, nb_anim_noop, "dispatchEvent", 1));
+    return anim;
+}
+static JSValue nb_animation_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    JSValue eff = argc > 0 ? argv[0] : JS_UNDEFINED;
+    return nb_anim_new(ctx, eff);
+}
+static JSValue nb_el_animate(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue eff = nb_kf_effect_new(ctx, this_val,
+        argc > 0 ? argv[0] : JS_UNDEFINED,
+        argc > 1 ? argv[1] : JS_UNDEFINED);
+    JSValue anim = nb_anim_new(ctx, eff);
+    JS_FreeValue(ctx, eff);
+    JSValue arr = JS_GetPropertyStr(ctx, this_val, "__nbAnims");
+    if (!JS_IsArray(ctx, arr)) {
+        JS_FreeValue(ctx, arr);
+        arr = JS_NewArray(ctx);
+        JS_SetPropertyStr(ctx, this_val, "__nbAnims", JS_DupValue(ctx, arr));
+    }
+    JSValue lv = JS_GetPropertyStr(ctx, arr, "length");
+    uint32_t len = 0; JS_ToUint32(ctx, &len, lv); JS_FreeValue(ctx, lv);
+    JS_SetPropertyUint32(ctx, arr, len, JS_DupValue(ctx, anim));
+    JS_FreeValue(ctx, arr);
+    JS_SetPropertyStr(ctx, anim, "playState", JS_NewString(ctx, "running"));
+    nb_anim_schedule(ctx, anim);
+    return anim;
+}
+static JSValue nb_el_getAnimations(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue arr = JS_GetPropertyStr(ctx, this_val, "__nbAnims");
+    if (JS_IsArray(ctx, arr)) return arr;
+    JS_FreeValue(ctx, arr);
+    return JS_NewArray(ctx);
+}
 static JSValue nb_doc_fonts(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
     JSValue hit = JS_GetPropertyStr(ctx, this_val, "__nb_fonts");

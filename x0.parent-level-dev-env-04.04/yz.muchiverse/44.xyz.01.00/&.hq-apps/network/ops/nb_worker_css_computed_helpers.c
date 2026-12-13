@@ -1013,6 +1013,12 @@ static const NbCompProp nb_comp_props[] = {
     {"padding-inline-start","0px",NB_CP_LEN},{"padding-inline-end","0px",NB_CP_LEN},
     {"padding-block-start","0px",NB_CP_LEN},{"padding-block-end","0px",NB_CP_LEN},
     {"border-inline-start-width","0px",NB_CP_LEN|NB_CP_BORDW},
+    {"transition-duration","0s",0},{"transition-delay","0s",0},
+    {"transition-property","all",0},{"transition-timing-function","ease",0},
+    {"animation-duration","0s",0},{"animation-delay","0s",0},
+    {"animation-name","none",0},{"animation-iteration-count","1",0},
+    {"animation-timing-function","ease",0},{"animation-fill-mode","none",0},
+    {"animation-direction","normal",0},{"animation-play-state","running",0},
 };
 #define NB_COMP_COUNT ((int)(sizeof(nb_comp_props)/sizeof(nb_comp_props[0])))
 static const NbCompProp *nb_comp_color_entry(void) {

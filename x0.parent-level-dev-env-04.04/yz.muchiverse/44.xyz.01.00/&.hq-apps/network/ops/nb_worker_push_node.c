@@ -357,6 +357,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
             JS_DefinePropertyGetSet(ctx, el, nm, JS_NewCFunction(ctx, nb_img_complete_get, "get complete", 0), JS_UNDEFINED,
                 JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
             JS_FreeAtom(ctx, nm);
+            JS_SetPropertyStr(ctx, el, "decode", JS_NewCFunction(ctx, nb_img_decode, "decode", 0));
         } else {
             if (!strcmp(n->tag, "script")) {
                 /* script.src setter: when set, fetch and execute the script (Cloudflare challenge) */
@@ -521,6 +522,15 @@ static JSValue push_node(JSContext *ctx, NbNode *n) {
             JS_NewCFunction(ctx, nb_el_innerHTML_get, "get innerHTML", 0), JS_NewCFunction(ctx, nb_el_innerHTML_set, "set innerHTML", 1),
             JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
+        /* HTMLScriptElement.text reflects the script's text content
+         * (loaders set .text then append; was a plain expando). */
+        if (n->tag && !strcmp(n->tag, "script")) {
+            nm = JS_NewAtom(ctx, "text");
+            JS_DefinePropertyGetSet(ctx, el, nm,
+                JS_NewCFunction(ctx, nb_el_textContent_get, "get text", 0), JS_NewCFunction(ctx, nb_el_textContent_set, "set text", 1),
+                JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
+            JS_FreeAtom(ctx, nm);
+        }
     }
 
     /* Minimal table DOM (targeted WPT: tBodies/rows/cells/deleteRow). */

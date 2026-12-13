@@ -38,6 +38,7 @@
                                 JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, fn2);
     }
+    JS_SetPropertyStr(ctx, Dp, "getAnimations", JS_NewCFunction(ctx, nb_el_getAnimations, "getAnimations", 0));
     JS_SetPropertyStr(ctx, Dp, "elementsFromPoint", JS_NewCFunction(ctx, nb_doc_elementsFromPoint, "elementsFromPoint", 2));
     JS_SetPropertyStr(ctx, Dp, "elementFromPoint", JS_NewCFunction(ctx, nb_doc_elementFromPoint, "elementFromPoint", 2));
     JS_SetPropertyStr(ctx, Dp, "constructor", JS_DupValue(ctx, Df));
@@ -83,3 +84,8 @@
         JS_SetPropertyStr(ctx, g, "XMLDocument", XDf);
     }
     JS_SetPropertyStr(ctx, g, "Animation", Af);
+    /* WAAPI classes (2026-12-13): working Animation/KeyframeEffect in C
+     * (the Af stub above has no finished promise; pages awaiting it
+     * hung silently). Installed after Af so these win. */
+    JS_SetPropertyStr(ctx, g, "Animation", JS_NewCFunction2(ctx, nb_animation_ctor, "Animation", 1, JS_CFUNC_constructor, 0));
+    JS_SetPropertyStr(ctx, g, "KeyframeEffect", JS_NewCFunction2(ctx, nb_keyframe_effect_ctor, "KeyframeEffect", 2, JS_CFUNC_constructor, 0));

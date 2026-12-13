@@ -27,7 +27,9 @@ static JSValue nb_fetch_sync(JSContext *ctx, JSValueConst this_val, int argc, JS
     uint64_t wd_saved_ms = now_ms();
     nb_watchdog_pause();
 
-    if (strncmp(url, "file:", 5) == 0) {
+    if (nb_blob_lookup(ctx, url, &rb, &rn)) {
+        status = 200;
+    } else if (strncmp(url, "file:", 5) == 0) {
         /* normalize file://host/path, file:///path, file:/path -> /path */
         const char *p = url + 5;
         while (*p == '/') p++;

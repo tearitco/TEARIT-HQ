@@ -930,3 +930,17 @@ Sign-in trace continuations, all general engine fixes:
 - **document.fonts + FontFace**: both were entirely missing (FontFaceSet stub with resolved ready promise, check()→true, load()→resolved; FontFace constructor with load() resolving). Pages awaiting fonts.ready previously hung or threw.
 
 After these, the in-engine sign-in identifier RPC completes cleanly (batchexecute + browserinfo both 200, all params registered, zero script errors) but Google's post-RPC handler still does not transition the UI within minutes (no error, no further network, no DOM change) - one more silent await inside its machinery remains unidentified. Pal verdict **PASS 529/529**.
+
+### X66. WAAPI animate, whenDefined semantics, img.decode, blob: script/fetch, inline script execution (2026-12-13)
+
+More sign-in trace findings, all general engine fixes:
+
+- **mainline this round — dynamically-inserted inline scripts now execute.** A script element with text content inserted via appendChild/insertBefore (incl. via DocumentFragment) executes once (JS-type-guarded, load/error fired). Loaders that fetch chunk text and inject it this way previously hung forever with no error and no load event. Also fixed script.textContent-setter text nodes carrying NULL tag (collector now accepts them), and script.text is now a real textContent-backed accessor (was an expando).
+- **blob: URLs execute and fetch.** URL.createObjectURL blobs are served to script loads and fetch/XHR (nb_blob_lookup over window.__nbBlobUrls/__nb_bytes); blob: scripts previously always errored.
+- **WAAPI animate() in C** on the real Element.prototype (the JS prelude runs before install_dom_classes replaces window.Element, so prelude prototype patches are discarded - measured). Animation/KeyframeEffect constructors with a timer-resolved finished promise; getAnimations tracks per-element lists. document.getAnimations too.
+- **customElements.whenDefined spec semantics**: invalid names reject with SyntaxError, undefined names pend until define() resolves them (was: immediately resolved for every name, letting handlers proceed before registration).
+- **img.decode()**: resolves when decoded, pends on load/error otherwise, rejects on empty src (was missing entirely).
+- **navigator.credentials/clipboard/wakeLock/share/canShare stubs** (were undefined; identity flows await credentials.get()).
+- **transition-*/animation-* computed properties** added to the generic table (were undefined).
+
+Sign-in state: identifier RPC layer fully green in-engine (200s, params, cookies, zero errors across many runs). The post-RPC handler still does not transition the UI within minutes and now produces no observable signal at all (no network, no DOM mutation, no throw, no beacon) - its remaining await inside Google's machinery is unidentified despite the platform surface above being verified present/correct (fonts, FontFace, credentials, WAAPI, IO, RO, rAF, images, blob, inline scripts, whenDefined all probed working). Pal verdict **PASS 529/529**.
