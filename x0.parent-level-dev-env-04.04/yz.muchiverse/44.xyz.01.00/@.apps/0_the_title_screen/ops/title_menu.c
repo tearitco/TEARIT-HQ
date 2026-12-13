@@ -84,7 +84,7 @@ static int do_hook(const char *app_dir, const char *book, const char *page, cons
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: title_menu <app_dir> show|choices <out_file>\n"); return 2; }
     if (!strcmp(argv[2], "hook") && argc == 6) return do_hook(argv[1], argv[3], argv[4], argv[5]);
-    if (!strcmp(argv[2], "pick") && argc == 4) return do_pick(argv[1], atoi(argv[3]));
+    if (!strcmp(argv[2], "pick") && argc >= 4)   /* the renderer appends 2 args to every action */ return do_pick(argv[1], atoi(argv[3]));
     if (!strcmp(argv[2], "choices")) { if (argc != 4) { fprintf(stderr, "usage: title_menu <app_dir> choices <out_file>\n"); return 2; }
         int n = write_choices(argv[1], argv[3]); if (n < 0) { fprintf(stderr, "title_menu: no options\n"); return 2; } printf("choices=%d\n", n); return 0; }
     if (!strcmp(argv[2], "show")) { if (argc != 3) { fprintf(stderr, "usage: title_menu <app_dir> show\n"); return 2; } return do_show(argv[1]); }
