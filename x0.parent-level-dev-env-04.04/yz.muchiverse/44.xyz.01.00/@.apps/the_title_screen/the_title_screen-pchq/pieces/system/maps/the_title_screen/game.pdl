@@ -1,0 +1,13 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+# the_title_screen book (2026-12-13): the start screen and Mothra Base as PAGES. PLACEHOLDER desks (flat ground copied from the museum car page) until the pages are built from rows (BOOK 08-roadmap/DESIGN-AND-ROADMAP-TITLE-PAGE-BASE-PAGE-TRANSFER-AND-CUTSCENE-TUTORIAL-FILM-2026-12-13.md, step R1).
+GAME         | type               | board-game
+GAME         | icon               | 
+GAME         | label              | The Title Screen
+GAME         | chunk_0_x          | 0
+GAME         | chunk_0_y          | 0
+GAME         | n_desks            | 2
+GAME         | desk_1_id          | title
+GAME         | desk_1_label       | title
+GAME         | desk_2_id          | mothra_base
+GAME         | desk_2_label       | mothra base
