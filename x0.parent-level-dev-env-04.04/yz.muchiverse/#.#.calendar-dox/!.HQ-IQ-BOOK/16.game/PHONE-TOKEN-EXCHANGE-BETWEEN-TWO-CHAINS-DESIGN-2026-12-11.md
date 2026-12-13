@@ -118,3 +118,5 @@ Everything in this doc. No exchange app, no phone chain, no `HTLC_*` verb, no ra
 - Rules that apply: `02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md` section 17; `AGENTS.md` (texting row, the `PAL-CHAIN-STANDARD` gate)
 
 **Live fetch tested (2026-12-13):** the installed module, run for 25 s in a scratch instance, fetched the live URL (cache 25,874 bytes, the same as the live file), verified it (status ok, height 43) and published the window rows ("Chain verified."). No module process was left running.
+
+**Trade row proven (2026-12-13):** a signed TX on a scratch signed chain: a KEY bind, a faucet, a signed transfer (accepted: alice 400, bob 100), an overdraft and a wrong-key transfer (both refused). Harness `exchange_trade`, 5 of 5 PASS; negative control (a wrong balance) FAILS. The live chain was never written. The phone still cannot sign (keys, 6c).

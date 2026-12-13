@@ -1,6 +1,6 @@
 # PAL-CHAIN-STANDARD (drafted 2026-12-13 from the code, for the owner to approve)
 
-**Status: DRAFT. Written because `PAL-CHAIN-STANDARD.txt` is cited by the chain ops (`041.pal-chain⛓️/ops/chain_send.c`, `chain_miner.c`, `chain_balance.c`, `chain_faucet.c`) but is NOT on disk anywhere in the house (searched 2026-12-13). Every rule below was read from the code or the web chain code, with the source named. Nothing here changes behaviour. The owner approves it, and the approval becomes the standard.**
+**Status: DRAFT (the owner said "do it" on 2026-12-13 after this draft was offered; read as approval, and the owner may still amend it). Written because `PAL-CHAIN-STANDARD.txt` is cited by the chain ops (`041.pal-chain⛓️/ops/chain_send.c`, `chain_miner.c`, `chain_balance.c`, `chain_faucet.c`) but is NOT on disk anywhere in the house (searched 2026-12-13). Every rule below was read from the code or the web chain code, with the source named. Nothing here changes behaviour. The owner approves it, and the approval becomes the standard.**
 
 The two chains covered: the **house pal-chain** (C, `041.pal-chain⛓️`) and the **web chain** (JavaScript, `&.hq-apps/tearit-web/docs/chain.js`). They share one block format and one hash. They differ in difficulty, signing and faucet (section 7).
 
