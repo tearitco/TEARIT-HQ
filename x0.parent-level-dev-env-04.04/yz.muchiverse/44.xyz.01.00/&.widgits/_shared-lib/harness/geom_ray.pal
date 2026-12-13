@@ -1,0 +1,4 @@
+# geom_ray.pal - pal harness for cases/geom_ray.pdl. Read results/geom_ray.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/geom_ray.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/geom_ray.pdl
+halt
