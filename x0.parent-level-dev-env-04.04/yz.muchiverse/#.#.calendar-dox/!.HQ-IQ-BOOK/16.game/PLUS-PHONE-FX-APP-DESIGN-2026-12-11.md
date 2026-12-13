@@ -68,3 +68,9 @@ The op is drafted by a free worker (opencode, `seaglass-alpha-free`), judged by 
 - Nearest model: `projects/psr/` (screen and `ui.txt` keys). The DSR sim it reads is not used by +fx.
 - Ledger rule: `NO-GHOST-DATA-THE-LEDGER-IS-THE-AUTHORITY-2026-11-07.md`.
 - Mechanics rule: `02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md`.
+
+## Live state note (2026-12-13, claude, +fx resumed)
+- **Phone 2's ledger (`instances/2/fx/ledger.txt`) holds two test trades from 2026-12-11 (19:52 and 20:10 UTC)**: BUY 10 EURUSD and SELL 10 EURUSD, made in the click walkthrough film (XO `32.Dec/dec-11/2.*`). They net to zero (BUY paid 11.00 USD for 10 EUR; SELL sold 10 EUR for 11.00 USD), so the balance is still 100.00 USD. Decision: **kept as recorded history**. The ledger is append-only and the only record; no reversing row was written (a hand row would be a fake row, and a reversal through the app adds two more trades).
+- **Fixed:** `phone_op open` now refuses a stopped phone (PHONE-STOPPED, exit 1, nothing written); commit `7a29b6d48`. Found when phone 2's window process had exited and `open` still said ok.
+- **Harness `fx_phone`: 22 of 22 pass** on this build.
+- **Still unchecked live:** the 1,000-unit ticket default and the LOT sizes from `bf9de9040`.
