@@ -1,0 +1,4 @@
+# transfer_op.pal - pal harness for cases/transfer_op.pdl. Read results/transfer_op.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/transfer_op.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/transfer_op.pdl
+halt
