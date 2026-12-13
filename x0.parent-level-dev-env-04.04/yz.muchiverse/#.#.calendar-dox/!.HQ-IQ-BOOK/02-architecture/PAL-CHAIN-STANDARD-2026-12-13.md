@@ -103,3 +103,5 @@ The block format, the hash preimage and the signed-message shape are the same on
 - **T4. Rates:** the offer sets the rate, so the fixed table in `rates.txt` becomes a suggestion only. Recommendation: keep the table as the default offer the page shows.
 
 **Not built:** all of section 10. Nothing in this section is live.
+
+**Status (2026-12-13):** the web-side verifier (`tearit-web/docs/chain.js`) implements TOKEN, MINT, XFER, OFFER, ACCEPT and CANCEL, with the defaults T1-T4 (offer TTL 200 blocks; caps set in TOKEN; issuers are KEY names). Proof: `exchange_token` 9 of 9 PASS, negative control FAILS. Balances on the live chain are unchanged (height 43). NOT YET: the C op (`tear_chain_op.c`) parity case, which the gate in this section requires before merge; the page UI; publishing to tearitco/tearit-web. The verb is ACCEPT, not FILL, because FILL is the arena verb.
