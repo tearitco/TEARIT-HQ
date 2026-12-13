@@ -51,6 +51,17 @@ static int tick_slice(void) {
     if (due && due <= now) { run_due_timers(g_live_ctx, now); g_last_tick_ms = now_ms(); }
     drain_jobs(g_live_ctx);
     if (g_pending_err) return 0;
+    /* NB_TICK_TRACE=1: log slow ticks (post-click sign-in eval starvation
+     * diagnosis, 2026-12-12). Remove once the wedge is understood. */
+    {
+        static int tick_trace = -1;
+        if (tick_trace < 0) { const char *e = getenv("NB_TICK_TRACE"); tick_trace = (e && e[0] == '1') ? 1 : 0; }
+        if (tick_trace) {
+            uint64_t el = now_ms() - now;
+            if (el > 300) fprintf(stderr, "DEBUG: slow tick %llu ms (jobs=%d due=%lld)\n",
+                                  (unsigned long long)el, jobs, (long long)due);
+        }
+    }
 
     /* Skip the full render walk when nothing mutated since the last
      * push (Polymer-class pages keep jobs pending every tick; walking

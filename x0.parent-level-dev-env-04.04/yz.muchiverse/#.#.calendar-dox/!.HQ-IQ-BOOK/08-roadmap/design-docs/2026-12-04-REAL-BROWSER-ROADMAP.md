@@ -899,3 +899,9 @@ Owner chose option (b) full computed-style work over chasing Google's module loa
 - ASan-caught double-free in the first styleSheets draft (SetProperty consumption order) fixed before commit.
 
 Pal verdict **PASS 529/529**; geometry, flex, grid, css_props, tick_live suites PASS.
+
+### X62. Dynamic script load/error events (2026-12-12)
+
+The dynamic-script src setter executed modules synchronously but never fired `load` (or `error`), so module loaders waited forever and retried the same module in a curl+execute loop (measured: accounts.google.com post-click churn, ~16s ticks, eval starvation). nb_script_fire() now dispatches load on successful execution and error on failure (nb_execute_script_in_worker returns the eval rc). Tick phase timing added under NB_TICK_TRACE=1 (diagnostic).
+
+Sign-in state after X61+X62: identifier fill + Next runs Google's handler, the batchexecute RPC (rpcids=UEkKwb) fires with correct headers/body/cookies but WITHOUT the `at=` XSRF param, and Google answers 400 xsrf. Replay proved the server accepts the identical request with at= appended (200): the token is WIZ_global_data["SNlM0e"], present and correct in our page at RPC time (probed), but Google's transport service (Xq/JBa in its chunks) captures it once at configure time during load and our captured instance evidently holds null there - the precise divergence inside Google's service wiring is not yet identified (hermetic proxy probe shows exactly one SNlM0e read, at configure; live post-load proxy shows none after). Next step if resumed: live slice-2 proxy injection or service-registry tracing. Pal verdict **PASS 529/529**.

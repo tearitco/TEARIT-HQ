@@ -95,12 +95,15 @@ static JSValue nb_script_src_set(JSContext *ctx, JSValueConst this_val, int argc
     }
 
     if (status == 200 && rb && rn > 0) {
-        /* Execute the script in the worker context */
-        nb_execute_script_in_worker(ctx, resolved_url, rb, n);
+        /* Execute the script in the worker context, then fire load/error
+         * so loaders can mark the module done (see nb_script_fire). */
+        int erc = nb_execute_script_in_worker(ctx, resolved_url, rb, n);
         free(rb);
+        nb_script_fire(ctx, n, erc == 0 ? "load" : "error");
     } else {
         if (rb) free(rb);
         if (errbuf[0]) fprintf(stderr, "WERR| script load %s: %s\n", resolved_url, errbuf);
+        nb_script_fire(ctx, n, "error");
     }
 
     JS_FreeCString(ctx, s);
