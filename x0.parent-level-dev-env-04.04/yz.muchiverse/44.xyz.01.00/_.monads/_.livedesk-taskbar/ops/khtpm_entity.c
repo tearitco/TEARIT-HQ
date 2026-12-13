@@ -3829,6 +3829,23 @@ static char g_text_shown_file[TP_PATH_BUF] = ""; /* the text file the popup show
  * <pkg>/show_text_next_out.txt and the text on screen appended, then show that output through the normal
  * SHOW_TEXT_FILE path (appended to this process's own relay file, read by the poll on the next tick). The
  * command is a short op run to completion, the same as the other one-shot helpers this file starts. */
+/* 2026-12-13 VERSE FOCUS: a verse popup's XSetInputFocus was sometimes accepted and then not kept (live: 1 click in 5
+ * left X focus on no window; the book-stack menu's keyboard grab was checked with a probe and was NOT held, so it is not
+ * the cause). Ask again, up to 3 times, and read the focus back each time, so the history says what happened.
+ * Returns 1 when the popup holds focus. */
+static int text_popup_take_focus(Display *d, Window w) {
+    for (int attempt = 1; attempt <= 3; attempt++) {
+        XSetInputFocus(d, w, RevertToParent, CurrentTime);
+        XSync(d, False);
+        Window cur = None; int rev = 0;
+        XGetInputFocus(d, &cur, &rev);
+        if (cur == w) { if (attempt > 1) append_history("VERSE_FOCUS_RETRY %d", attempt); return 1; }
+        usleep(30000);
+    }
+    append_history("VERSE_FOCUS_LOST");
+    return 0;
+}
+
 static void text_popup_next(void) {
     char dir[TP_PATH_BUF], cmdp[TP_PATH_BUF], out[TP_PATH_BUF];
     snprintf(dir, sizeof(dir), "%s", g_relay_path);
@@ -5837,7 +5854,7 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                             XMapRaised(dpy, text_popup_win);
                             /* 2026-12-13 VERSE NEXT: a verse popup with a next command keeps keyboard focus across the
                              * re-open that Right causes; any other popup opens without focus, as before. */
-                            if (g_text_keep_focus) { XSetInputFocus(dpy, text_popup_win, RevertToParent, CurrentTime); g_text_keep_focus = 0; }
+                            if (g_text_keep_focus) { text_popup_take_focus(dpy, text_popup_win); g_text_keep_focus = 0; }
                             /* REAL FIX 2026-08-24, direct user report ("i
                              * want text to stay on screen till clicked...
                              * it closes very aggressively, when i press a
@@ -6443,8 +6460,7 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                  * see the creation-site fix above). */
                 if (g_text_has_next) {
                     /* 2026-12-13 VERSE NEXT: a verse popup takes focus on a click and stays open; Right/Escape do the rest. */
-                    XSetInputFocus(dpy, text_popup_win, RevertToParent, CurrentTime);
-                    append_history("VERSE_FOCUS");
+                    if (text_popup_take_focus(dpy, text_popup_win)) append_history("VERSE_FOCUS");
                 } else {
                     close_context_menu(dpy, text_popup_win);
                     text_popup_win = 0;
