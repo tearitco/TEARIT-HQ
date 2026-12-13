@@ -75,3 +75,10 @@ The op is drafted by a free worker (opencode, `seaglass-alpha-free`), judged by 
 - **Harness `fx_phone`: 22 of 22 pass** on this build.
 - **Still unchecked live:** the 1,000-unit ticket default and the LOT sizes from `bf9de9040`.
 - **Ticket sizes checked live (2026-12-13, phone 2):** the pair page shows the default 10 units ("Buy 10 EUR", "Ticket size 10 units (tenth-micro)") and the four LOT rows (10, 100, 1000, 10000). `ui_lot 1000` changed the page to "Buy 1000 EUR" and "Sell 1000 EUR"; `ui_lot 42` was refused (exit 2, not in the table). The test preference was removed afterwards (`fx/lot.txt` did not exist before, and the page is back to 10). The ledger checksum was the same before and after every step. No trade was placed.
+
+## Section 7 run (2026-12-13, claude)
+- `app_check` on the fx package: **CHECK-OK fx** (in the `fx_phone` case).
+- `--once` on a fresh scratch instance: one `OPEN|…|USD|10000` row (the case checks it); a **SELL with no balance is refused** (`fx_phone_op: not enough EUR`, exit 1) and the ledger checksum is unchanged, so no row was written. Run by hand, scratch instance only.
+- The `fx_phone` case, unchanged: **22 of 22** pass.
+- **Negative control:** a scratch copy of the whole fx app with the buy's pay rounded one hundredth too high (`llround(...) + 1`). The same case then fails 3 checks: `ten-unit-buy-message`, `buy-row-is-written-in-hundredths`, `account-shows-the-replayed-dollars` (19 pass, 3 fail). So the case does catch a rounding error. Note: the first control run was invalid (the op finds its data from its own path, so a copy outside the app failed every check) and an earlier copy was built before the edit; both were discarded.
+- **Not repeated here:** the relay-tap photo (the earlier click trade and tab checks were photographed and are in the earlier commits).
