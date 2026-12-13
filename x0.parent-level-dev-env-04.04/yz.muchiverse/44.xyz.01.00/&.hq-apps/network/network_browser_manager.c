@@ -666,6 +666,14 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
     char form_action[PATH_BUF] = "";
     char form_method[16] = "";
     int in_form = 0;
+    /* Hidden-container tracking (2026-12-13): fields inside
+     * display:none / hidden / aria-hidden subtrees (captcha step on
+     * accounts.google.com) must not become editable rows. Small tag
+     * stack maintained at the tag-dispatch hook below. */
+    char g_hid_stack[32][32];
+    int g_hid_flag[32];
+    int g_hid_sp = 0;
+    int g_in_hidden = 0;
 
     /* List state (2026-10-08). A small explicit stack rather than
      * recursion, because the walker is a linear scan. `g_li_depth` counts
@@ -756,7 +764,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                             char qq = 0;
                             if (v < send && (*v == '"' || *v == '\'')) { qq = *v; v++; }
                             char burl[PATH_BUF] = ""; size_t bi = 0;
-                            while (v < send && *v != ')' && (qq ? *v != qq : (*v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++;
+                            while (v < send && (qq ? *v != qq : (*v != ')' && *v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++;
                             burl[bi] = 0;
                             if (!burl[0]) continue;
                             if (strncasecmp(burl, "javascript:", 11) == 0) continue;
@@ -782,9 +790,45 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                 size_t nl = (size_t)(nameend - ns);
                 if (nl > 0 && nl < sizeof(tname)) { memcpy(tname, ns, nl); tname[nl] = 0; }
                 const char *gt0 = strchr(p, '>');
+                int hid_sp_save = g_hid_sp, hid_n_save = g_in_hidden;
+                /* hidden-container stack maintenance (see g_hid_stack) */
+                if (tname[0] && gt0) {
+                    if (p[1] == '/') {
+                        for (int hi = g_hid_sp - 1; hi >= 0; hi--) {
+                            if (!strcasecmp(g_hid_stack[hi], tname)) {
+                                for (int hj = g_hid_sp - 1; hj >= hi; hj--) if (g_hid_flag[hj]) g_in_hidden--;
+                                g_hid_sp = hi;
+                                break;
+                            }
+                        }
+                    } else {
+                        static const char *const nb_voids[] = {"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr",NULL};
+                        int is_void = 0;
+                        for (int vi = 0; nb_voids[vi]; vi++)
+                            if (!strcasecmp(tname, nb_voids[vi])) { is_void = 1; break; }
+                        int selfclose = (gt0 > p && gt0[-1] == '/');
+                        if (!is_void && !selfclose && g_hid_sp < 32) {
+                            char sty[512] = "";
+                            int hid = 0;
+                            tag_attrval(p, gt0, "style", sty, sizeof(sty));
+                            if (sty[0]) {
+                                for (char *q = sty; *q; q++) *q = (char)tolower((unsigned char)*q);
+                                const char *d = strstr(sty, "display");
+                                if (d) { d += 7; while (*d == ' ' || *d == '\t') d++; if (*d == ':') { d++; while (*d == ' ' || *d == '\t') d++; if (!strncmp(d, "none", 4)) hid = 1; } }
+                            }
+                            if (!hid) { char hv[8] = ""; if (tag_attrval(p, gt0, "hidden", hv, sizeof(hv))) hid = 1; }
+                            if (!hid) { char av[16] = ""; if (tag_attrval(p, gt0, "aria-hidden", av, sizeof(av)) && !strcmp(av, "true")) hid = 1; }
+                            snprintf(g_hid_stack[g_hid_sp], sizeof(g_hid_stack[0]), "%s", tname);
+                            g_hid_flag[g_hid_sp] = hid;
+                            g_hid_sp++;
+                            if (hid) g_in_hidden++;
+                        }
+                    }
+                }
                 if (tname[0] && gt0 && tag_is_chrome(tname, p, gt0)) {
                     FLUSH_LINE();
                     p = skip_named_element(p, tname);
+                    g_hid_sp = hid_sp_save; g_in_hidden = hid_n_save; /* subtree never entered */
                     continue;
                 }
             }
@@ -910,7 +954,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                  * all. aria-hidden trick fields (hiddenPassword) skip. */
                 char ahv[16] = "";
                 int ahid = tag_attrval(p, tag_end, "aria-hidden", ahv, sizeof(ahv)) && !strcmp(ahv, "true");
-                if (!ahid && (!strcmp(type, "text") || !strcmp(type, "search")
+                if (!ahid && !g_in_hidden && (!strcmp(type, "text") || !strcmp(type, "search")
                                 || !strcmp(type, "email") || !strcmp(type, "url")
                                 || !strcmp(type, "number") || !strcmp(type, "tel")
                                 || !strcmp(type, "password"))) {
@@ -924,7 +968,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                         int req = tag_attrval(p, tag_end, "required", rq, sizeof(rq));
                         fprintf(out, "INPUT|%s|%s|%s|%s|%d\n", name, type, val, ph, req ? 1 : 0);
                     }
-                } else if (!ahid && (!strcmp(type, "checkbox") || !strcmp(type, "radio"))) {
+                } else if (!ahid && !g_in_hidden && (!strcmp(type, "checkbox") || !strcmp(type, "radio"))) {
                     /* Toggle controls ride INPUT rows with the checked
                      * state folded in; the projector renders an item row,
                      * not an editable field. */
@@ -934,7 +978,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                         fprintf(out, "INPUT|%s|%s|%s|%s\n", name, type,
                                 is_checked ? "checked" : "", val[0] ? val : "on");
                     }
-                } else if (!ahid && !strcmp(type, "file")) {
+                } else if (!ahid && !g_in_hidden && !strcmp(type, "file")) {
                     /* <input type=file> (2026-10-08): the control itself is
                      * a FILE row, not an INPUT row. It has no text value to
                      * type - the path arrives from the house file-explorer
@@ -1359,7 +1403,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                     if (*c == '\r' || *c == '\n' || *c == '\t') *c = ' ';
                     if (*c == '|') *c = 0x7f;
                 }
-                if (name[0]) {
+                if (!g_in_hidden && name[0]) {
                     char rq[8] = "";
                     int req = tag_attrval(p, tag_end, "required", rq, sizeof(rq));
                     char pht[256] = "";
@@ -1392,7 +1436,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                             char qq2 = 0;
                             if (*u == '"' || *u == '\'') { qq2 = *u; u++; }
                             char burl[PATH_BUF] = ""; size_t bi = 0;
-                            while (*u && *u != ')' && (qq2 ? *u != qq2 : (*u != '"' && *u != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *u++;
+                            while (*u && (qq2 ? *u != qq2 : (*u != ')' && *u != '"' && *u != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *u++;
                             burl[bi] = 0;
                             if (burl[0] && strncasecmp(burl, "javascript:", 11) != 0 &&
                                 (strncasecmp(burl, "data:", 5) != 0 || strncasecmp(burl, "data:image/", 11) == 0)) {
@@ -2404,7 +2448,7 @@ static void append_css_bg_media(const char *html, const char *page_url) {
             const char *v = u + 4; while (v < close && (*v == ' ' || *v == '\t')) v++;
             char qq3 = 0;
             if (v < close && (*v == '"' || *v == '\'')) { qq3 = *v; v++; }
-            char burl[PATH_BUF] = ""; size_t bi = 0; while (v < close && *v != ')' && (qq3 ? *v != qq3 : (*v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
+            char burl[PATH_BUF] = ""; size_t bi = 0; while (v < close && (qq3 ? *v != qq3 : (*v != ')' && *v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
             if (!burl[0] || strncasecmp(burl, "javascript:", 11) == 0) continue;
             if (strncasecmp(burl, "data:", 5) == 0 && strncasecmp(burl, "data:image/", 11) != 0) continue;
             char resolved[PATH_BUF]; if (strncasecmp(burl, "data:", 5) == 0) snprintf(resolved, sizeof(resolved), "%s", burl); else resolve_url(page_url, burl, resolved, sizeof(resolved));
@@ -2452,7 +2496,7 @@ static void append_css_bg_media(const char *html, const char *page_url) {
                 const char *v = u + 4; while (*v == ' ' || *v == '\t') v++;
                 char qq4 = 0;
                 if (*v == '"' || *v == '\'') { qq4 = *v; v++; }
-                char burl[PATH_BUF] = ""; size_t bi = 0; while (*v && *v != ')' && (qq4 ? *v != qq4 : (*v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
+                char burl[PATH_BUF] = ""; size_t bi = 0; while (*v && (qq4 ? *v != qq4 : (*v != ')' && *v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
                 if (!burl[0] || strncasecmp(burl, "javascript:", 11) == 0) continue;
                 if (strncasecmp(burl, "data:", 5) == 0 && strncasecmp(burl, "data:image/", 11) != 0) continue;
                 char r2[PATH_BUF]; if (strncasecmp(burl, "data:", 5) == 0) snprintf(r2, sizeof(r2), "%s", burl); else resolve_url(resolved, burl, r2, sizeof(r2));

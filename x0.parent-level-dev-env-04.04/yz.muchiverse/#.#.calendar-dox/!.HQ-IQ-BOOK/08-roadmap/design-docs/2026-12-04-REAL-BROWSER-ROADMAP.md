@@ -966,3 +966,7 @@ Live sign-in window polish from owner report: raw-markup TEXT rows leaked for ar
 ### X70. CSS data-URI extraction + sprite download atomicity (2026-12-13)
 
 Owner: other sign-in images empty. Root causes: (1) CSS url() extraction stopped at the first inner single quote, truncating data: SVGs to 11 bytes ("<svg xmlns=") - now quote-aware at all four extraction sites; (2) fetch_to_sprite downloads now land in raw.dl and rename only on a complete-looking result (one retry), so interrupted curls never clobber a good cached image with an 11-byte stub; local self-copy guarded. Walker aria-hidden prune exempts the img element itself (logo still sprites via manager media collection). Verified live: m0 logo 3949B/2371px, CSS wave sprites real content, flags intact, zero decode errors. Pal **PASS 529/529**.
+
+### X71. Quote-aware CSS url() extraction (2026-12-13)
+
+CSS data-URI sprites truncated twice over: extraction stopped at the first inner single quote (xmlns='...'), then at the first ')' inside rgba(...) even when quoted. All four url() extraction sites now honor the opening quote as the terminator. Verified live: wave sprites decode complete (180B, no librsvg errors), logo intact. Manager-only change; worker unchanged since X67 pal.
