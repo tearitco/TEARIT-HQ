@@ -86,6 +86,12 @@ static void publish(const char *chain_path) {
                 char *p2 = strchr(p1, '|'); if (!p2) continue; *p2++ = 0;
                 char *p3 = strchr(p2, '|'); if (!p3) continue; *p3++ = 0;
                 snprintf(text, sizeof text, "1 %s = %s %s", p1, p3, p2);
+            } else if (!strcmp(buf, "offer")) {
+                /* offer|id|maker|give|left|get|getAmt|expires: maker offers `left` of give for `getAmt` of get */
+                char *f[7]; int nf = 0; char *q = p1;
+                while (nf < 7 && q) { f[nf++] = q; q = strchr(q, '|'); if (q) *q++ = 0; }
+                if (nf < 7) continue;
+                snprintf(text, sizeof text, "Offer %s by %s: %s %s for %s %s (open until block %s)", f[0], f[1], f[3], f[2], f[5], f[4], f[6]);
             } else continue;
             if (text[0]) {
                 UN += snprintf(UI + UN, UIMAX - UN, "i_%d_text=%s\n", rows, text);
