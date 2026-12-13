@@ -2722,6 +2722,29 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
         bv_blit_text(x, y, lines[i], 235, 245, 255, scale, 1);
     }
 
+    /* THE HINT LINE (HUD standard, owner 2026-12-13: "a hint on top of the screen like hud text but in pink"). One line the GAME writes
+     * to <root>/pieces/display/hint.txt (text=<words>, optional color=r,g,b, default pink 255,105,180), drawn centred at the top in a
+     * dark box. Empty or missing text = nothing drawn. hud.pdl `OPT | hud_hint | 0` turns it off. It tells a stranger what to press NEXT
+     * (e.g. "Press ] to take control of Asa"); the writer clears it when the player does it. Standard: BOOK 16.game HUD-HINT-LINE. */
+#ifndef BV_NO_HINT
+    if (hud_pdl_int(pdl, "hud_hint", 1)) {
+        char hp[PATH_BUF], htext[160] = "", hcol[32] = "";
+        snprintf(hp, sizeof(hp), "%s/pieces/display/hint.txt", game_root);
+        read_kv_str(hp, "text", htext, sizeof(htext));
+        read_kv_str(hp, "color", hcol, sizeof(hcol));
+        if (htext[0]) {
+            int cr = 255, cg = 105, cb = 180;
+            if (hcol[0]) { int a, b2, c2; if (sscanf(hcol, "%d,%d,%d", &a, &b2, &c2) == 3 && a >= 0 && a < 256 && b2 >= 0 && b2 < 256 && c2 >= 0 && c2 < 256) { cr = a; cg = b2; cb = c2; } }
+            int hs = scale > 1 ? scale : 1;
+            int maxc = (g_fw - 2 * pad) / (GLYPH_PX_W * hs); if (maxc < 4) maxc = 4;
+            if ((int)strlen(htext) > maxc) htext[maxc] = '\0';
+            int tw = (int)strlen(htext) * GLYPH_PX_W * hs;
+            int hx = (g_fw - tw) / 2; if (hx < 0) hx = 0;
+            bv_blit_text(hx, pad, htext, (unsigned char)cr, (unsigned char)cg, (unsigned char)cb, hs, 1);
+        }
+    }
+#endif
+
     /* milestone C minimap stacks in the SAME corner, right after the
      * text lines (n may be 0 - that's fine, it just starts at pad). */
     bv_draw_minimap(pdl, pad, top_anchor, right_anchor, n * row_h);

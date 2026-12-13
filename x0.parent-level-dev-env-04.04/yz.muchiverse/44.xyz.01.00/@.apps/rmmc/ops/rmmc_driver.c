@@ -275,6 +275,13 @@ static int chrome_feed(char *fb, size_t cap, const char *book, const char *actor
     n += (size_t)snprintf(fb + n, cap - n, "gm_pop=%d\ngmbar_on=%s\ngmbar_title=Blocks  (picked: %s)%s\ngmbar_min_act=void\ngmbar_n=%d\n%s", pan, k ? "1" : "", pick[0] ? pick : "none", meter, k, slots);
     return (int)(n < cap ? n : cap - 1);
 }
+/* THE HINT LINE (HUD standard, BOOK 16.game HUD-HINT-LINE): one line for a stranger, drawn pink at the top of the board by bv_render_3d.c from <pkg>/pieces/display/hint.txt (text=). Written only when it changes; empty text clears it. */
+static void hint_set(const char *pkg, const char *text) {
+    static char last[200] = "\1"; if (!strcmp(last, text)) return; snprintf(last, sizeof last, "%s", text);
+    char d[PATH_MAX + 64], p[PATH_MAX + 80], t[PATH_MAX + 96]; snprintf(d, sizeof d, "%.4000s/pieces/display", pkg); mkdir(d, 0777);
+    snprintf(p, sizeof p, "%s/hint.txt", d); snprintf(t, sizeof t, "%s.tmp", p); FILE *f = fopen(t, "w"); if (!f) return;
+    fprintf(f, "text=%s\n", text); fclose(f); rename(t, p);
+}
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: rmmc_driver <house> <relay_file> [--keys F] [--keybinds F] [--feed F] [--from-start] [--once] [--owner-pid N] [--editor-pkg DIR] [--lock FILE]\n"); return 2; }
     const char *house = argv[1], *relay = argv[2], *keys = NULL, *kbf = NULL, *feed = NULL, *pkg = NULL, *lockf = NULL; int from_start = 0, once = 0; long owner = 0;
@@ -300,7 +307,7 @@ int main(int argc, char **argv) {
     char cur_did[96] = "", cur_poss[96] = "", poss_actor[48] = ""; int desk_ok = 1, first_follow = 1;
     for (;;) {
         if (pkg) {   /* FOLLOW THE EDITOR (2026-11-26): the open page picks desk and ledger (desks.pdl), the possessed rig: token picks the actor, and the seat follows the possession, a ledger row each way */
-            char pp[4500], did[96], pid_[96]; snprintf(pp, sizeof pp, "%s/pieces/world_01/state.txt", pkg); kv_get(pp, "desk_id", did, sizeof did); snprintf(pp, sizeof pp, "%s/pieces/xelector_01/state.txt", pkg); kv_get(pp, "possessed_id", pid_, sizeof pid_);
+            char pp[4500], did[96], pid_[96]; snprintf(pp, sizeof pp, "%s/pieces/world_01/state.txt", pkg); kv_get(pp, "desk_id", did, sizeof did); snprintf(pp, sizeof pp, "%s/pieces/xelector_01/state.txt", pkg); kv_get(pp, "possessed_id", pid_, sizeof pid_); { char hh[200]; if (!strncmp(pid_, "rig:", 4)) hh[0] = 0; else snprintf(hh, sizeof hh, "Press ] to take control of %.40s: then the arrows walk (Home twice resets)", actor[0] ? actor : "a character"); hint_set(pkg, hh); }
             if (strcmp(did, cur_did)) { snprintf(cur_did, sizeof cur_did, "%s", did); char lf[300];
                 if (env_fixed) desk_ok = 1;
                 else if (did[0] && !strchr(did, '/') && desk_row(book, did, lf, sizeof lf)) { snprintf(desk, sizeof desk, "%.4000s/rmmc-pchq/pieces/system/maps/rmmc/%s", book, did); snprintf(seed, sizeof seed, "%s/seed", desk); snprintf(led, sizeof led, "%.4000s/@.apps/rpg-edit-hq/state/games/rmmc/game/%.200s", house, lf); desk_ok = 1; }
@@ -363,7 +370,7 @@ int main(int argc, char **argv) {
         if (feed) { char fb[32768]; g_tut_led = led[0] ? led : NULL; g_vop = vop; g_desk = desk; g_seed = seed; g_led = led; g_data = data; int n = chrome_feed(fb, sizeof fb, book, actor, where, seatn, msg); put_if_changed(feed, fb, (size_t)n); } }
         if (once) return first_refusal;
         if (idle_pending && now_ms() - last_key >= idle_ms) { char o2[200], go[4400], gr[4400], gl[4500], ao[4400], ad[4400], al2[4500]; snprintf(al2, sizeof al2, "%s", led); { char *s2 = strrchr(al2, '/'); if (s2) snprintf(s2, 24, "/animal_ledger.txt"); } snprintf(ao, sizeof ao, "%s/@.apps/rmmc/ops/+x/animal_op.+x", house); snprintf(ad, sizeof ad, "%s/@.apps/rmmc/animals.pdl", house); snprintf(gl, sizeof gl, "%s", led); { char *sl = strrchr(gl, '/'); if (sl) snprintf(sl, 20, "/gym_ledger.txt"); } snprintf(go, sizeof go, "%s/@.apps/simple-machines/ops/+x/gym_op.+x", house); snprintf(gr, sizeof gr, "%s/@.apps/simple-machines/rules.pdl", house); char *av[] = { pop, "project", seed, desk, led, pose, hm, "--idle", "--no-marker", "--sky-layers", vop, data, "--gym", go, gr, gl, "--animals", ao, ad, al2, "--lights", vop, data, led, NULL }; run_out(av, o2, sizeof o2); idle_pending = 0; }   /* D229: the idle re-projection keeps the gym machine row (it wiped it before: found live, 2026-12-08) */
-        if (stop_ || (owner > 0 && owner_gone(owner))) return 0;
+        if (stop_ || (owner > 0 && owner_gone(owner))) { if (pkg) hint_set(pkg, ""); return 0; }
         held_poll(pkg, book, actor);
         if (g_swing_ms && now_ms() - g_swing_ms <= 450) bump_view(pkg);      /* the engine only redraws on a change: nudge it every tick of a swing and once after, so the arm swings and comes back (about 8 nudges per press) */
         { int sl = poll_ms; if (idle_poll_ms > poll_ms && now_ms() - last_key > 3000 && !(g_swing_ms && now_ms() - g_swing_ms <= 600)) sl = idle_poll_ms; usleep((useconds_t)sl * 1000); }      /* at rest the loop wakes every idle_poll_ms (keys.pdl RULE, 0 = poll_ms); 3 s after the last key it is back to poll_ms */
