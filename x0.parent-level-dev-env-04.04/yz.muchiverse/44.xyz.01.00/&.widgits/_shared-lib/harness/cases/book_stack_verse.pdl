@@ -1,0 +1,40 @@
+# book_stack_verse (2026-12-13, design 16.game/BOOK-STACK-VERSE-RIGHT-ARROW-DESIGN-2026-12-13.md): the verse picker and the show-text next command, headless.
+# Live focus and the Right key on the entity window are NOT covered here (a window needs a real display; see the live test in the design).
+RESULTS | ../results/book_stack_verse.txt
+ENV | LC_ALL | C
+ENV | BOOK_STACK_DIR | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/_.monads/_.book-stack
+CASE | picker
+SCRATCH |
+MKDIR | pkg
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/verse_op | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/_shared-lib/harness/../../../_.monads/_.book-stack/ops/verse_next_op.c
+EXPECT_EXIT | 0 | the-picker-builds-with-zero-warnings-and-zero-errors
+RUN | $T/verse_op | rand | $T/rand1.txt
+EXPECT_EXIT | 0 | rand-mode-picks-a-bible-verse
+RUN | grep | -c | English: | $T/rand1.txt
+EXPECT_OUT | 1 | rand-output-has-one-English-line
+RUN | $T/verse_op | tao | $T/tao1.txt
+EXPECT_EXIT | 0 | tao-mode-picks-a-chapter
+RUN | $T/verse_op | all | $T/all1.txt
+EXPECT_EXIT | 0 | all-mode-picks-something
+RUN | $T/verse_op | nosuchmode | $T/x.txt
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-mode-is-refused
+RUN | $T/verse_op | rand
+EXPECT_EXIT | 2 | NEGATIVE-a-missing-output-is-a-usage-error
+CASE | show-text-next
+SCRATCH |
+MKDIR | pkg
+RUN | cp | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/tile-picker/ops/khtpm_show_text.c | $T/kst.c
+RUN | gcc | -Wall | -O2 | -o | $T/kst | $T/kst.c
+EXPECT_EXIT | 0 | show-text-builds-from-source
+RUN | $T/kst | $T/pkg | $T/rand1.txt | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/_shared-lib/harness/../../../_.monads/_.book-stack/ops/+x/verse_next_op.+x | rand
+EXPECT_EXIT | 0 | a-popup-with-a-next-command-is-accepted
+RUN | grep | -c | verse_next_op | $T/pkg/show_text_next.txt
+EXPECT_OUT | 1 | the-next-command-is-written-for-the-entity-to-read
+RUN | grep | -c | SHOW_TEXT_FILE | $T/pkg/interact_relay.txt
+EXPECT_OUT | 1 | the-popup-line-is-still-written
+RUN | $T/kst | $T/pkg | $T/rand1.txt
+EXPECT_EXIT | 0 | a-popup-without-a-next-command-is-accepted
+RUN | test | -f | $T/pkg/show_text_next.txt
+EXPECT_EXIT | 1 | a-popup-without-a-next-command-removes-the-old-next-file
+RUN | $T/kst | $T/no_such_dir_xyz | $T/rand1.txt
+EXPECT_EXIT | 1 | NEGATIVE-a-missing-package-folder-fails

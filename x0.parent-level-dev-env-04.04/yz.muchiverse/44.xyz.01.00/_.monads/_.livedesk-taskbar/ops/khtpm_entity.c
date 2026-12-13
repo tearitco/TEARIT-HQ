@@ -3816,6 +3816,52 @@ static void handle_shutdown_signal_info(int sig, siginfo_t *info, void *ctx) {
 static char g_text_popup_lines[64][256];
 static int g_text_popup_n_lines = 0;
 
+/* 2026-12-13 VERSE NEXT (book-stack; design 16.game/BOOK-STACK-VERSE-RIGHT-ARROW-DESIGN-2026-12-13.md, option A).
+ * A Show Text popup that has a NEXT command (written by khtpm_show_text as <pkg>/show_text_next.txt) becomes
+ * focusable: a click on it takes X keyboard focus (it does NOT close, unlike the other popups), Right runs the
+ * next command and shows its output in the same way, Escape closes it. Popups without a next command keep the
+ * old rules exactly (no focus, keys never close, a click closes). */
+static int g_text_has_next = 0;                 /* the popup on screen was opened with a next command */
+static int g_text_keep_focus = 0;               /* the next re-open must take focus again (the old popup closes first) */
+static char g_text_shown_file[TP_PATH_BUF] = ""; /* the text file the popup shows now (the next command's "previous") */
+
+/* Right on the focused verse popup: run the next command (argv lines in <pkg>/show_text_next.txt) with
+ * <pkg>/show_text_next_out.txt and the text on screen appended, then show that output through the normal
+ * SHOW_TEXT_FILE path (appended to this process's own relay file, read by the poll on the next tick). The
+ * command is a short op run to completion, the same as the other one-shot helpers this file starts. */
+static void text_popup_next(void) {
+    char dir[TP_PATH_BUF], cmdp[TP_PATH_BUF], out[TP_PATH_BUF];
+    snprintf(dir, sizeof(dir), "%s", g_relay_path);
+    char *slash = strrchr(dir, '/'); if (!slash) return; *slash = '\0';
+    snprintf(cmdp, sizeof(cmdp), "%s/show_text_next.txt", dir);
+    snprintf(out, sizeof(out), "%s/show_text_next_out.txt", dir);
+    FILE *cf = fopen(cmdp, "r");
+    if (!cf) { append_history("VERSE_NEXT: no command"); return; }
+    static char argl[64][TP_PATH_BUF];
+    char *av[70]; int na = 0, nl = 0;
+    while (nl < 64 && fgets(argl[nl], sizeof(argl[0]), cf)) {
+        argl[nl][strcspn(argl[nl], "\r\n")] = '\0';
+        if (argl[nl][0]) av[na++] = argl[nl];
+        nl++;
+    }
+    fclose(cf);
+    if (na < 1) { append_history("VERSE_NEXT: empty command"); return; }
+    av[na++] = out;
+    av[na++] = g_text_shown_file;
+    av[na] = NULL;
+    pid_t pid = fork();
+    if (pid == 0) { execv(av[0], av); _exit(127); }
+    int st = 0;
+    if (pid < 0 || waitpid(pid, &st, 0) < 0 || !WIFEXITED(st) || WEXITSTATUS(st) != 0) {
+        append_history("VERSE_NEXT: command failed");
+        return;
+    }
+    FILE *rf = fopen(g_relay_path, "a");
+    if (rf) { fprintf(rf, "SHOW_TEXT_FILE:%s\n", out); fclose(rf); }
+    g_text_keep_focus = 1;
+    append_history("VERSE_NEXT");
+}
+
 /* REAL FIX 2026-08-06, direct report ("book and monster are both having
  * focus control problems"): XGrabKeyboard/XGrabPointer are DISPLAY-WIDE
  * EXCLUSIVE resources - only one process can hold either at a time.
@@ -5789,6 +5835,9 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                                 }
                             }
                             XMapRaised(dpy, text_popup_win);
+                            /* 2026-12-13 VERSE NEXT: a verse popup with a next command keeps keyboard focus across the
+                             * re-open that Right causes; any other popup opens without focus, as before. */
+                            if (g_text_keep_focus) { XSetInputFocus(dpy, text_popup_win, RevertToParent, CurrentTime); g_text_keep_focus = 0; }
                             /* REAL FIX 2026-08-24, direct user report ("i
                              * want text to stay on screen till clicked...
                              * it closes very aggressively, when i press a
@@ -5838,6 +5887,18 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                                 strncpy(g_text_popup_lines[li], text_lines[li], sizeof(g_text_popup_lines[0]) - 1);
                             }
                             g_text_popup_n_lines = n_lines;
+                            /* 2026-12-13 VERSE NEXT: remember what is on screen (the next command's "previous") and whether
+                             * this popup has a next command (khtpm_show_text wrote show_text_next.txt for it). */
+                            snprintf(g_text_shown_file, sizeof(g_text_shown_file), "%s", textpath);
+                            {
+                                char nxp[TP_PATH_BUF], dirp[TP_PATH_BUF];
+                                snprintf(dirp, sizeof(dirp), "%s", g_relay_path);
+                                char *sl2 = strrchr(dirp, '/');
+                                if (sl2) *sl2 = '\0';
+                                snprintf(nxp, sizeof(nxp), "%s/show_text_next.txt", dirp);
+                                struct stat nst;
+                                g_text_has_next = (stat(nxp, &nst) == 0);
+                            }
                             append_history("SHOW_TEXT_FILE %s (%d lines)", textpath, n_lines);
                         }
                     } else if (strncmp(line, "OPEN_PAGE:", 10) == 0) {
@@ -6380,9 +6441,27 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                  * any kind never do; clicks on other windows are none of
                  * this process's business (no grab is taken at creation -
                  * see the creation-site fix above). */
-                close_context_menu(dpy, text_popup_win);
-                text_popup_win = 0;
-                append_history("SHOW_TEXT_DISMISSED");
+                if (g_text_has_next) {
+                    /* 2026-12-13 VERSE NEXT: a verse popup takes focus on a click and stays open; Right/Escape do the rest. */
+                    XSetInputFocus(dpy, text_popup_win, RevertToParent, CurrentTime);
+                    append_history("VERSE_FOCUS");
+                } else {
+                    close_context_menu(dpy, text_popup_win);
+                    text_popup_win = 0;
+                    append_history("SHOW_TEXT_DISMISSED");
+                }
+            } else if (text_popup_win && xev.type == KeyPress && xev.xany.window == text_popup_win && g_text_has_next) {
+                /* 2026-12-13 VERSE NEXT: keys reach the popup only while it has focus (a click on it). Right = the next
+                 * verse; Escape = close. Every other key is ignored here, so nothing typed elsewhere is taken. */
+                KeySym vk = XLookupKeysym(&xev.xkey, 0);
+                if (vk == XK_Right) {
+                    text_popup_next();
+                } else if (vk == XK_Escape) {
+                    close_context_menu(dpy, text_popup_win);
+                    text_popup_win = 0;
+                    g_text_has_next = 0;
+                    append_history("SHOW_TEXT_DISMISSED");
+                }
             } else if (xev.type == Expose) {
                 need_redraw = 1;
             } else if (xev.type == ButtonPress && xev.xbutton.button == 1 && g_is_cursword && g_cursword_awaiting_place) {
