@@ -105,14 +105,14 @@ static double wav_len(const char *wav, const char *tmp) {
  * A manifest with NO FACE line keeps the old voice (af_heart) and says so on stderr: a stopgap for decks made before this, not a face voice.
  * one_line.py on the narration machine takes (text, voice, threads) and always speaks en-us: the table's lang column is not used yet (open). */
 #define FACE_MAX 64
-typedef struct { char key[48], voice[40], effect[16], sheet[40]; int col, row; } face_t;
+typedef struct { char key[48], voice[40], lang[16], effect[16], sheet[40]; int col, row; } face_t;
 static face_t g_faces[FACE_MAX]; static int g_nfaces = 0;
 static char g_faces_path[P] = ""; static char g_face_dir[P] = ""; static int g_plan = 0;
 /* the face PICTURE: the row's cell of its RPG Maker sheet (a 4 x 2 grid: crop = iw/4 x ih/2 at col, row), scaled to FACE_PX, bottom right of the frame (clear of the subtitle) */
 #define FACE_PX 160
 #define FACE_MARGIN 24
 #define FACE_LIFT 80   /* bottom gap: the face sits above the one-line subtitle box, which is about 56 px tall from the bottom edge */
-static char rvoice[MAXR][40], reff[MAXR][16];
+static char rvoice[MAXR][40], reff[MAXR][16], rlang[MAXR][16];
 static int load_faces(const char *path) {
     FILE *f = fopen(path, "r"); if (!f) { fprintf(stderr, "video_op: cannot read the face table %s\n", path); return 0; }
     char ln[1024];
@@ -123,7 +123,7 @@ static int load_faces(const char *path) {
         if (nf < 8) continue;     /* FACE | sheet | col | row | kind | voice | lang | effect | what */
         face_t *fc = &g_faces[g_nfaces];
         snprintf(fc->key, sizeof fc->key, "%s:%s:%s", fld[1], fld[2], fld[3]);
-        snprintf(fc->voice, sizeof fc->voice, "%s", fld[5]); snprintf(fc->effect, sizeof fc->effect, "%s", fld[7]);
+        snprintf(fc->voice, sizeof fc->voice, "%s", fld[5]); snprintf(fc->lang, sizeof fc->lang, "%s", fld[6]); snprintf(fc->effect, sizeof fc->effect, "%s", fld[7]);
         snprintf(fc->sheet, sizeof fc->sheet, "%s", fld[1]); fc->col = atoi(fld[2]); fc->row = atoi(fld[3]);
         g_nfaces++;
     }
@@ -134,13 +134,14 @@ static int resolve_voices(int nr, char frow[][48]) {
     int any = 0; for (int i = 0; i < nr; i++) if (frow[i][0]) any = 1;
     if (!any) fprintf(stderr, "video_op: WARNING no FACE line in this manifest: the voice is the old default af_heart, NOT a face voice\n");
     for (int i = 0; i < nr; i++) {
-        if (!any) { snprintf(rvoice[i], sizeof rvoice[0], "%s", "af_heart"); snprintf(reff[i], sizeof reff[0], "%s", "-"); continue; }
+        if (!any) { snprintf(rvoice[i], sizeof rvoice[0], "%s", "af_heart"); snprintf(rlang[i], sizeof rlang[0], "%s", "en-us"); snprintf(reff[i], sizeof reff[0], "%s", "-"); continue; }
         if (!frow[i][0]) { fprintf(stderr, "video_op: row %d has no FACE, but other rows do: every row needs a face (no default voice)\n", i + 1); return 0; }
         if (!g_faces_path[0]) { fprintf(stderr, "video_op: FACE rows need --faces <tutorial_faces.pdl>\n"); return 0; }
         const face_t *fc = find_face(frow[i]);
         if (!fc) { fprintf(stderr, "video_op: row %d: face %s has no row in %s (add a row; a face is never given a default voice)\n", i + 1, frow[i], g_faces_path); return 0; }
         if (strcmp(fc->effect, "-") && strcmp(fc->effect, "deep")) { fprintf(stderr, "video_op: face %s: effect %s is not - or deep\n", frow[i], fc->effect); return 0; }
-        snprintf(rvoice[i], sizeof rvoice[0], "%s", fc->voice); snprintf(reff[i], sizeof reff[0], "%s", fc->effect);
+        if (strcmp(fc->lang, "en-us") && strcmp(fc->lang, "en-gb")) { fprintf(stderr, "video_op: face %s: lang %s is not en-us or en-gb\n", frow[i], fc->lang); return 0; }
+        snprintf(rvoice[i], sizeof rvoice[0], "%s", fc->voice); snprintf(rlang[i], sizeof rlang[0], "%s", fc->lang); snprintf(reff[i], sizeof reff[0], "%s", fc->effect);
     }
     return 1;
 }
@@ -159,7 +160,7 @@ static int cmd_render(const char *outdir, int captions, int notts) {
     fclose(f); if (!nr) { fprintf(stderr, "video_op: manifest has no rows\n"); return 1; }
     if (g_faces_path[0] && !load_faces(g_faces_path)) return 1;
     if (!resolve_voices(nr, frow)) return 1;
-    if (g_plan) { for (int i = 0; i < nr; i++) printf("ROW|%d|%s|%s|%s|%.2f|%s\n", i + 1, file[i], rvoice[i], reff[i], secs[i], frow[i][0] ? frow[i] : "-");
+    if (g_plan) { for (int i = 0; i < nr; i++) printf("ROW|%d|%s|%s|%s|%.2f|%s|%s\n", i + 1, file[i], rvoice[i], reff[i], secs[i], frow[i][0] ? frow[i] : "-", rlang[i]);
         { char *rm[] = { "rm", "-rf", tmp, NULL }; run(rm, NULL); } return 0; }
     for (int i = 0; i < nr; i++) if (frow[i][0] && !g_face_dir[0]) { fprintf(stderr, "video_op: row %d has a FACE: the picture needs --face-dir <folder of RPG Maker face sheets>\n", i + 1); return 1; }
     const char *host = getenv("PRESENT_TTS_HOST"); int tts = !notts && host && host[0];
@@ -185,7 +186,7 @@ static int cmd_render(const char *outdir, int captions, int notts) {
         char *av[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vf", flt, "-frames:v", "1", dst, NULL };
         if (run(av, NULL) != 0) { fprintf(stderr, "video_op: ffmpeg could not prepare frame %d\n", i + 1); return 1; } }
         hold[i] = secs[i];
-        if (tts && cap[i][0]) { static char e[4096]; b64(cap[i], e); char rc[4400]; fprintf(stderr, "video_op: row %d voice %s effect %s face %s\n", i + 1, rvoice[i], reff[i], frow[i][0] ? frow[i] : "-"); snprintf(rc, sizeof rc, "cd ~/house-tts && PYTHONPATH=lib nice -n 10 python3 one_line.py %s %s 4", e, rvoice[i]);
+        if (tts && cap[i][0]) { static char e[4096]; b64(cap[i], e); char rc[4400]; fprintf(stderr, "video_op: row %d voice %s lang %s effect %s face %s\n", i + 1, rvoice[i], rlang[i], reff[i], frow[i][0] ? frow[i] : "-"); snprintf(rc, sizeof rc, "cd ~/house-tts && PYTHONPATH=lib nice -n 10 python3 one_line.py %s %s 4 %s", e, rvoice[i], rlang[i]);
             char *tv[] = { "ssh", "-n", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", (char *)host, rc, NULL };
             if (run(tv, wav) != 0) { fprintf(stderr, "video_op: narration failed for row %d (ssh to %s)\n", i + 1, host); return 1; }
             FILE *w = fopen(wav, "rb"); char h[4] = ""; if (w) { if (fread(h, 1, 4, w) != 4) h[0] = 0; fclose(w); } if (strncmp(h, "RIFF", 4)) { fprintf(stderr, "video_op: row %d: the narration machine returned no wav\n", i + 1); return 1; }
