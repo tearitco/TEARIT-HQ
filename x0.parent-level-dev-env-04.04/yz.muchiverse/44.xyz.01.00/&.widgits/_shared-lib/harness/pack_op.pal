@@ -1,0 +1,4 @@
+# pack_op.pal - pal harness for cases/pack_op.pdl. Read results/pack_op.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/pack_op.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/pack_op.pdl
+halt

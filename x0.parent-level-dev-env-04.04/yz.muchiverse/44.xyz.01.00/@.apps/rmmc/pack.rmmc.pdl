@@ -1,0 +1,20 @@
+# pack.rmmc.pdl - the shippable ZIP recipe of rmmc (Asa and Ava on the island): pack_op <this file> build <house> <out.zip>. Rows: PACK | name | version, INCLUDE | path in the house, EXCLUDE | tar pattern, README | a line, RUN | how to start.
+# No LyfeDesk desktop bar (owner 2026-12-13): only the editor, the rmmc book, the board engine and the ops they need.
+PACK | rmmc | 2026-12-13
+README | RMMC, a playable copy (Asa and Ava on the floating island). Known-good state of 2026-12-13.
+README | Keys (editor window focused): ] take control, arrows walk, Home twice reset, y u i o p camera, w a s d pan in free roam.
+INCLUDE | @.apps/rmmc
+INCLUDE | @.apps/rpg-edit-hq
+INCLUDE | &.widgits/board-viewer
+INCLUDE | &.widgits/_shared-lib
+EXCLUDE | @.apps/rmmc/play/*.mp4
+EXCLUDE | *.stale-*
+EXCLUDE | *.log
+EXCLUDE | chat.txt
+EXCLUDE | chat_scroll.txt
+EXCLUDE | hai_chat.txt*
+EXCLUDE | chat_hai_history*
+EXCLUDE | nb_*
+EXCLUDE | *.test-rows-*
+EXCLUDE | @.apps/rpg-edit-hq/state/games/rmmc/game/ledger_alpha.txt
+RUN | sh '@.apps/rpg-edit-hq/board/open_board.sh' (see the full recipe in @.apps/rmmc/instance.rmmc.pdl)
