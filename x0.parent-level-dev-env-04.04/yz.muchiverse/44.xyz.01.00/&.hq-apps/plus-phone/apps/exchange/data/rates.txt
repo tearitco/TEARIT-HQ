@@ -1,0 +1,4 @@
+# Stage C exchange rate table (placeholders, owner to set). One row per pair. No cash, no fiat, no withdrawal.
+# RATE|from|to|per|ts
+RATE|TEAR|TSOTS|10|1765411200
+RATE|TSOTS|TEAR|0.1|1765411200
