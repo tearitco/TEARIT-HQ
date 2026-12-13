@@ -1,0 +1,12 @@
+Create ONE file title_menu.c in the current directory: it is the EXISTING title_menu.c (an input in this folder) with ONE new verb added; keep every existing verb's behaviour the same. Do not edit anything else.
+NEW VERB:  title_menu <app_dir> hook <book> <page> <feed_file>   (the editor's page_change hook calls it on every book or page change; <feed_file> is the editor's layout feed, written atomically: write <feed_file>.tmp then rename)
+RULES: the verb ALWAYS writes <feed_file>. When book is exactly "0_the_title_screen" and page is exactly "title" it writes the START SCREEN layout, built from <app_dir>/options.pdl (the same OPTION rows the existing choices use, in file order):
+lay_on=1
+lay_title=<the word LyfeDesk>
+n_lay=<number of options>
+lay_0_label=<LABEL of option 0>
+lay_0_act='<app_dir>/ops/+x/title_menu.+x' '<app_dir>' pick <N>
+...one label/act pair per option, N = 1-based row number...
+For any other book or page it writes exactly the two lines "lay_on=" and "n_lay=0" (so the layout disappears). Refuse (exit 3, stderr one line) an app_dir, book, page or feed path containing a single quote or newline. Print "LAYOUT on <n>" or "LAYOUT off" and exit 0.
+ALSO add the verb  title_menu <app_dir> pick <N>  : run option N (1-based, file order) exactly as the existing show verb does after a pick (print "PICKED <verb> <arg>", run title_op, copy its output, return its exit code; new_clone with no arg uses the name "Clone"); an N outside 1..n exits 2.
+Update the usage text and the header comment. Build line stays: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/title_menu.+x ops/title_menu.c . Compile it yourself and fix every warning.

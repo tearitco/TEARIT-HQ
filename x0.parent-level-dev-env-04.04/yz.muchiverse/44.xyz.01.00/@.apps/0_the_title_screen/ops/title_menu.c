@@ -1,5 +1,5 @@
 /* title_menu (2026-12-13): the START SCREEN as a nav-numbered choice popup: list the OPTION rows, let the picker choose one, then run the chosen verb of title_op.
- *   title_menu <app_dir> show | title_menu <app_dir> choices <out_file>
+ *   title_menu <app_dir> show | choices <out_file> | pick <N> | hook <book> <page> <feed_file>   (hook+pick added 2026-12-13, written by hand: the free-worker job failed, no output from 4 models)
  * DATA <app_dir>/options.pdl (" | " separated, '#' comments, other rows ignored): OPTION | id | LABEL | action   (action is a verb, optionally followed by one argument word)
  * CHOICES writes OBJECT | label=<LABEL> | action=<action, first space as :> lines in file order and prints choices=<n>.
  * SHOW writes choices to /tmp/title_menu_<pid>.txt, runs the picker ($TITLE_PICKER, else <app_dir>/../../&.widgits/tile-picker/ops/+x/khtpm_show_choices.+x) with <app_dir> and that file, reads its token (empty = CANCELLED), prints PICKED <verb> <arg>, then runs <app_dir>/ops/+x/title_op.+x <app_dir> <verb> [<arg>] (new_clone with no arg uses Clone).
@@ -54,8 +54,37 @@ static int do_show(const char *app_dir) {
     if (WIFEXITED(tst)) return WEXITSTATUS(tst);
     if (WIFSIGNALED(tst)) return 128 + WTERMSIG(tst);
     return 3; }
+static int do_pick(const char *app_dir, int n) {
+    char tmp[64]; snprintf(tmp, sizeof tmp, "/tmp/title_menu_%ld.txt", (long)getpid());
+    int cnt = write_choices(app_dir, tmp); unlink(tmp);
+    if (cnt < 1 || n < 1 || n > cnt) { fprintf(stderr, "title_menu: no option %d\n", n); return 2; }
+    char act[256]; snprintf(act, sizeof act, "%s", opt[n - 1].action);
+    char *verb = act, *arg = NULL, *sp = strchr(act, ' '); if (sp) { *sp = 0; arg = sp + 1; while (*arg == ' ') arg++; if (!*arg) arg = NULL; }
+    printf("PICKED %s %s\n", verb, arg ? arg : "-"); fflush(stdout);
+    const char *rarg = arg; if (!rarg && !strcmp(verb, "new_clone")) rarg = "Clone";
+    char bin[3400], cmd[7200]; snprintf(bin, sizeof bin, "%s/ops/+x/title_op.+x", app_dir);
+    if (has_quote(bin) || has_quote(app_dir) || has_quote(verb) || (rarg && has_quote(rarg))) return 3;
+    int cn = rarg ? snprintf(cmd, sizeof cmd, "'%s' '%s' '%s' '%s'", bin, app_dir, verb, rarg) : snprintf(cmd, sizeof cmd, "'%s' '%s' '%s'", bin, app_dir, verb);
+    if (cn < 0 || (size_t)cn >= sizeof cmd) return 3;
+    FILE *tp = popen(cmd, "r"); if (!tp) return 3;
+    char buf[1024]; size_t rd; while ((rd = fread(buf, 1, sizeof buf, tp)) > 0) fwrite(buf, 1, rd, stdout);
+    int st = pclose(tp); return WIFEXITED(st) ? WEXITSTATUS(st) : 3; }
+/* hook: the editor's page_change hook. Writes the layout feed (lay_on, lay_title, n_lay, lay_N_label/act); the title page gets the options, any other page gets the off lines. */
+static int do_hook(const char *app_dir, const char *book, const char *page, const char *feed) {
+    if (has_quote(app_dir) || has_quote(book) || has_quote(page) || has_quote(feed) || strchr(book, '\n') || strchr(page, '\n') || strchr(feed, '\n')) { fprintf(stderr, "title_menu: bad argument\n"); return 3; }
+    char tmp[3500]; snprintf(tmp, sizeof tmp, "%s.tmp", feed); FILE *o = fopen(tmp, "w"); if (!o) return 3;
+    int on = !strcmp(book, "0_the_title_screen") && !strcmp(page, "title"), n = 0;
+    if (on) { char c[64]; snprintf(c, sizeof c, "/tmp/title_menu_%ld.txt", (long)getpid()); n = write_choices(app_dir, c); unlink(c); if (n < 1) on = 0; }
+    if (!on) fputs("lay_on=\nn_lay=0\n", o);
+    else { fprintf(o, "lay_on=1\nlay_title=LyfeDesk\nn_lay=%d\n", n);
+        for (int i = 0; i < n; i++) fprintf(o, "lay_%d_label=%s\nlay_%d_act='%s/ops/+x/title_menu.+x' '%s' pick %d\n", i, opt[i].label, i, app_dir, app_dir, i + 1); }
+    if (fclose(o) || rename(tmp, feed)) return 3;
+    if (on) printf("LAYOUT on %d\n", n); else printf("LAYOUT off\n");
+    return 0; }
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: title_menu <app_dir> show|choices <out_file>\n"); return 2; }
+    if (!strcmp(argv[2], "hook") && argc == 6) return do_hook(argv[1], argv[3], argv[4], argv[5]);
+    if (!strcmp(argv[2], "pick") && argc == 4) return do_pick(argv[1], atoi(argv[3]));
     if (!strcmp(argv[2], "choices")) { if (argc != 4) { fprintf(stderr, "usage: title_menu <app_dir> choices <out_file>\n"); return 2; }
         int n = write_choices(argv[1], argv[3]); if (n < 0) { fprintf(stderr, "title_menu: no options\n"); return 2; } printf("choices=%d\n", n); return 0; }
     if (!strcmp(argv[2], "show")) { if (argc != 3) { fprintf(stderr, "usage: title_menu <app_dir> show\n"); return 2; } return do_show(argv[1]); }

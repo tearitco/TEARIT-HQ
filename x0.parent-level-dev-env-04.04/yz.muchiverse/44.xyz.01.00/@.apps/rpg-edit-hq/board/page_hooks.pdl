@@ -4,3 +4,4 @@
 # 2026-11-19: `pal_side book_layout` applies the OPEN BOOK's own default left panel (@.apps/<book>/layout.pdl, for example Teario-Make opens with the stamp bank) once per book change.
 HOOK | page_change | @.apps/rpg-edit-hq/ops/+x/pal_side.+x | ${HOUSE} harness ${BOOK} ${PAGE}
 HOOK | page_change | @.apps/rpg-edit-hq/ops/+x/pal_side.+x | ${HOUSE} book_layout ${BOOK} ${PAGE}
+HOOK | page_change | @.apps/0_the_title_screen/ops/+x/title_menu.+x | ${HOUSE}/@.apps/0_the_title_screen hook ${BOOK} ${PAGE} ${HOUSE}/@.apps/rpg-edit-hq/state/layout_ui.txt
