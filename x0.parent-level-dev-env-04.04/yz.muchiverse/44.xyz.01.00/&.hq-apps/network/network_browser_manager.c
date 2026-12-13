@@ -8426,11 +8426,22 @@ static void write_ui_projection(void) {
                     if (af_origin[0] && !is_password) {
                         char o_sq[1024];
                         shell_escape_squote(af_origin, o_sq, sizeof(o_sq));
-                        /* The remember half carries only name+origin as its
-                         * own words; the renderer appends dir, house_root
-                         * and the typed value, which is exactly the 6-arg
-                         * shape the script documents. */
-                        UI_PUT("c_%d_action='%s/ops/nb_write_field.sh' 'field' '%s'; '%s/ops/nb_write_autofill.sh' remember '%s' '%s'\n",
+                        /* The renderer appends dir, house_root and the
+                         * typed value at the END of the whole action
+                         * string (default_cli_io_run_action), so in a
+                         * plain "cmd1; cmd2" action only cmd2 ever
+                         * receives them - measured 2026-12-13: Enter in
+                         * the sign-in identifier field recorded the
+                         * autofill line but nb_write_field.sh exited on
+                         * its usage check (2 args), so no commit ever
+                         * reached fields.txt and JS pages never saw the
+                         * typed value. Wrapping both calls in a shell
+                         * function makes the appended words the call's
+                         * $2/$3/$4, which both scripts then receive in
+                         * their documented shapes (field: 5 args,
+                         * remember: 6 args). Order and ';' semantics
+                         * unchanged: commit first, jar second. */
+                        UI_PUT("c_%d_action=commit(){ '%s/ops/nb_write_field.sh' 'field' '%s' \"$2\" \"$3\" \"$4\"; '%s/ops/nb_write_autofill.sh' remember '%s' '%s' \"$2\" \"$3\" \"$4\"; }; commit x\n",
                                rc, g_package_dir, nm_sq, g_package_dir, nm_sq, o_sq);
                     } else {
                         UI_PUT("c_%d_action='%s/ops/nb_write_field.sh' 'field' '%s'\n", rc, g_package_dir, nm_sq);
