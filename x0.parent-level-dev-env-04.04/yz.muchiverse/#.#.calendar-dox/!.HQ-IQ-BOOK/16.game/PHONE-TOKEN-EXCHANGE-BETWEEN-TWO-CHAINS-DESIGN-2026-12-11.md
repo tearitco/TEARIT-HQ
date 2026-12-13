@@ -116,3 +116,5 @@ Everything in this doc. No exchange app, no phone chain, no `HTLC_*` verb, no ra
 - House pal-chain: `44.xyz.01.00/041.pal-chain⛓️/ops/chain_miner.c`
 - Phone repo: `github.com/tsotsgames/phone` (scaffold, `docs/chain/README.md` only)
 - Rules that apply: `02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md` section 17; `AGENTS.md` (texting row, the `PAL-CHAIN-STANDARD` gate)
+
+**Live fetch tested (2026-12-13):** the installed module, run for 25 s in a scratch instance, fetched the live URL (cache 25,874 bytes, the same as the live file), verified it (status ok, height 43) and published the window rows ("Chain verified."). No module process was left running.
