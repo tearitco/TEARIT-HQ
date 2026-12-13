@@ -114,6 +114,110 @@ static JSValue nb_doc_styleSheets(JSContext *ctx, JSValueConst this_val, int arg
     JS_SetPropertyStr(ctx, list, "item", JS_NewCFunction(ctx, nb_comp_item, "item", 1));
     return list;
 }
+/* document.fonts (2026-12-13): was entirely undefined; pages that
+ * await document.fonts.ready before rendering stall forever (found
+ * on accounts.google.com post-RPC transition). Minimal FontFaceSet:
+ * ready = already-resolved Promise, status "loaded", check() true,
+ * load() resolves [], empty iterators. No @font-face loading model
+ * behind it (faces are not tracked) - shape-correct stub. */
+static JSValue nb_fonts_resolved(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val; (void)argc; (void)argv;
+    JSValue funcs[2];
+    JSValue p = JS_NewPromiseCapability(ctx, funcs);
+    if (JS_IsException(p)) return p;
+    JSValue r = JS_Call(ctx, funcs[0], JS_UNDEFINED, 0, NULL);
+    JS_FreeValue(ctx, r);
+    JS_FreeValue(ctx, funcs[0]);
+    JS_FreeValue(ctx, funcs[1]);
+    return p;
+}
+static JSValue nb_fonts_iter_next(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue d = JS_GetPropertyStr(ctx, this_val, "_doneResult");
+    if (JS_IsObject(d)) return d;
+    JS_FreeValue(ctx, d);
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "done", JS_NewBool(ctx, 1));
+    JS_SetPropertyStr(ctx, o, "value", JS_UNDEFINED);
+    return o;
+}
+static JSValue nb_fonts_self2(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)ctx; (void)argc; (void)argv;
+    return JS_DupValue(ctx, this_val);
+}
+static JSValue nb_fonts_empty_iter(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val; (void)argc; (void)argv;
+    JSValue o = JS_NewObject(ctx);
+    JSValue done = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, done, "done", JS_NewBool(ctx, 1));
+    JS_SetPropertyStr(ctx, done, "value", JS_UNDEFINED);
+    JS_SetPropertyStr(ctx, o, "_doneResult", done);
+    JS_SetPropertyStr(ctx, o, "next", JS_NewCFunction(ctx, nb_fonts_iter_next, "next", 0));
+    /* [Symbol.iterator]() returns this (recipe from install_dom_tail) */
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue Sym = JS_GetPropertyStr(ctx, g, "Symbol");
+    JSValue symIt = JS_GetPropertyStr(ctx, Sym, "iterator");
+    if (JS_IsSymbol(symIt)) {
+        JSAtom ia = JS_ValueToAtom(ctx, symIt);
+        JS_SetProperty(ctx, o, ia, JS_NewCFunction(ctx, nb_fonts_self2, "[Symbol.iterator]", 0));
+        JS_FreeAtom(ctx, ia);
+    }
+    JS_FreeValue(ctx, symIt);
+    JS_FreeValue(ctx, Sym);
+    JS_FreeValue(ctx, g);
+    return o;
+}
+static JSValue nb_fonts_check(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)ctx; (void)this_val; (void)argc; (void)argv;
+    return JS_NewBool(ctx, 1);
+}
+static JSValue nb_fonts_self(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)ctx; (void)argc; (void)argv;
+    return JS_DupValue(ctx, this_val);
+}
+static JSValue nb_fonts_false(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)ctx; (void)this_val; (void)argc; (void)argv;
+    return JS_NewBool(ctx, 0);
+}
+static JSValue nb_fonts_noop(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)ctx; (void)this_val; (void)argc; (void)argv;
+    return JS_UNDEFINED;
+}
+static JSValue nb_doc_fonts(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)argc; (void)argv;
+    JSValue hit = JS_GetPropertyStr(ctx, this_val, "__nb_fonts");
+    if (JS_IsObject(hit)) return hit;
+    JS_FreeValue(ctx, hit);
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "ready", nb_fonts_resolved(ctx, JS_UNDEFINED, 0, NULL));
+    JS_SetPropertyStr(ctx, o, "status", JS_NewString(ctx, "loaded"));
+    JS_SetPropertyStr(ctx, o, "size", JS_NewInt32(ctx, 0));
+    JS_SetPropertyStr(ctx, o, "check", JS_NewCFunction(ctx, nb_fonts_check, "check", 1));
+    JS_SetPropertyStr(ctx, o, "load", JS_NewCFunction(ctx, nb_fonts_resolved, "load", 2));
+    JS_SetPropertyStr(ctx, o, "add", JS_NewCFunction(ctx, nb_fonts_self, "add", 1));
+    JS_SetPropertyStr(ctx, o, "delete", JS_NewCFunction(ctx, nb_fonts_false, "delete", 1));
+    JS_SetPropertyStr(ctx, o, "clear", JS_NewCFunction(ctx, nb_fonts_noop, "clear", 0));
+    JS_SetPropertyStr(ctx, o, "has", JS_NewCFunction(ctx, nb_fonts_false, "has", 1));
+    JS_SetPropertyStr(ctx, o, "forEach", JS_NewCFunction(ctx, nb_fonts_noop, "forEach", 1));
+    JS_SetPropertyStr(ctx, o, "entries", JS_NewCFunction(ctx, nb_fonts_empty_iter, "entries", 0));
+    JS_SetPropertyStr(ctx, o, "keys", JS_NewCFunction(ctx, nb_fonts_empty_iter, "keys", 0));
+    JS_SetPropertyStr(ctx, o, "values", JS_NewCFunction(ctx, nb_fonts_empty_iter, "values", 0));
+    {   /* FontFaceSet is itself iterable (empty) */
+        JSValue g = JS_GetGlobalObject(ctx);
+        JSValue Sym = JS_GetPropertyStr(ctx, g, "Symbol");
+        JSValue symIt = JS_GetPropertyStr(ctx, Sym, "iterator");
+        if (JS_IsSymbol(symIt)) {
+            JSAtom ia = JS_ValueToAtom(ctx, symIt);
+            JS_SetProperty(ctx, o, ia, JS_NewCFunction(ctx, nb_fonts_empty_iter, "[Symbol.iterator]", 0));
+            JS_FreeAtom(ctx, ia);
+        }
+        JS_FreeValue(ctx, symIt);
+        JS_FreeValue(ctx, Sym);
+        JS_FreeValue(ctx, g);
+    }
+    JS_SetPropertyStr(ctx, this_val, "__nb_fonts", JS_DupValue(ctx, o));
+    return o;
+}
 /* Resolve a childNodes receiver to its NbNode. The live document
  * object is a prelude plain object without NODEKEY: nodeType 9 maps
  * to the parsed tree root. */

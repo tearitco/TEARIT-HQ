@@ -89,6 +89,26 @@ static int nb_script_enqueue(JSContext *ctx, const char *url, const char *src, N
  * retries the same module in a curl+execute loop - measured on
  * accounts.google.com post-click module churn, 2026-12-12). */
 static void nb_script_fire(JSContext *ctx, NbNode *n, const char *type) {
+    /* Legacy loaders (Closure boot) also listen for readystatechange and
+     * poll script.readyState; without it they retry the same module
+     * forever (measured: accounts.google.com post-click chunk churn).
+     * Set readyState and fire readystatechange ahead of load/error. */
+    if (!strcmp(type, "load")) {
+        JSValue w = push_node(ctx, n);
+        JS_SetPropertyStr(ctx, w, "readyState", JS_NewString(ctx, "complete"));
+        JS_FreeValue(ctx, w);
+        JSValue Event0 = get_global_attr(ctx, "Event");
+        if (JS_IsFunction(ctx, Event0)) {
+            JSValue o0 = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, o0, "bubbles", JS_NewBool(ctx, 0));
+            JS_SetPropertyStr(ctx, o0, "cancelable", JS_NewBool(ctx, 0));
+            JSValue a0[2]; a0[0] = JS_NewString(ctx, "readystatechange"); a0[1] = o0;
+            JSValue ev0 = JS_CallConstructor(ctx, Event0, 2, a0);
+            JS_FreeValue(ctx, Event0); JS_FreeValue(ctx, a0[0]); JS_FreeValue(ctx, o0);
+            if (!JS_IsException(ev0)) { dispatch_event(ctx, NB_SCRIPT_EVT_NODE, n, ev0, 0); JS_FreeValue(ctx, ev0); }
+            else JS_FreeValue(ctx, ev0);
+        } else JS_FreeValue(ctx, Event0);
+    }
     JSValue Event = get_global_attr(ctx, "Event");
     if (!JS_IsFunction(ctx, Event)) { JS_FreeValue(ctx, Event); return; }
     JSValue opts = JS_NewObject(ctx);

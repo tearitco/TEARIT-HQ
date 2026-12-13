@@ -32,6 +32,12 @@
                                 JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, sn);
     }
+    {   /* document.fonts (FontFaceSet stub; see nb_doc_fonts) */
+        JSAtom fn2 = JS_NewAtom(ctx, "fonts");
+        JS_DefinePropertyGetSet(ctx, Dp, fn2, JS_NewCFunction(ctx, nb_doc_fonts, "get fonts", 0), JS_UNDEFINED,
+                                JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+        JS_FreeAtom(ctx, fn2);
+    }
     JS_SetPropertyStr(ctx, Dp, "elementsFromPoint", JS_NewCFunction(ctx, nb_doc_elementsFromPoint, "elementsFromPoint", 2));
     JS_SetPropertyStr(ctx, Dp, "elementFromPoint", JS_NewCFunction(ctx, nb_doc_elementFromPoint, "elementFromPoint", 2));
     JS_SetPropertyStr(ctx, Dp, "constructor", JS_DupValue(ctx, Df));

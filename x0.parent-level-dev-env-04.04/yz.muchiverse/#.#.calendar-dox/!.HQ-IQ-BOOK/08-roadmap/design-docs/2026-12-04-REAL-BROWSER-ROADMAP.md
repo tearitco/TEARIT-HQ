@@ -920,3 +920,13 @@ Two root-cause fixes from the sign-in trace, both general:
 - **Cookie jars merged on read.** The worker unified its own store but the manager still writes a separate Netscape jar (nb_curl_cookies.txt) from page fetches; worker RPCs missed manager-only cookies (__Host-GAPS) and Google answered 400. cookie_load_merged() (network-send path only) parses Netscape lines from $NB_CURL_COOKIES_FILE and merges under the worker jar (worker wins conflicts); dotted-domain suffix matching added. Saving still writes only the worker jar. Measured: identical replay 400 with worker jar alone, 200 with manager jar; in-engine RPC now 200.
 
 Remaining sign-in gap: after the 200 identifier response the UI does not yet transition to the password step within minutes (post-click module loads trickle at ~15s ticks; handler render chain not yet observed completing). Pal verdict **PASS 529/529**.
+
+### X65. Script readystatechange, working Headers iterators, document.fonts/FontFace (2026-12-13)
+
+Sign-in trace continuations, all general engine fixes:
+
+- **Script readystatechange + readyState**: dynamic-script completion now sets wrapper readyState="complete" and fires readystatechange before load (legacy Closure-style loaders poll/listen for it; without it the chunk loader kept re-requesting the same module).
+- **Response Headers iterators**: the fetch response stub returned plain [] from entries()/keys()/values(); Google's response processor calls .next() on entries() and died "not a function" (its jserror beacon named the exact frames). Stub now returns real iterator objects.
+- **document.fonts + FontFace**: both were entirely missing (FontFaceSet stub with resolved ready promise, check()→true, load()→resolved; FontFace constructor with load() resolving). Pages awaiting fonts.ready previously hung or threw.
+
+After these, the in-engine sign-in identifier RPC completes cleanly (batchexecute + browserinfo both 200, all params registered, zero script errors) but Google's post-RPC handler still does not transition the UI within minutes (no error, no further network, no DOM change) - one more silent await inside its machinery remains unidentified. Pal verdict **PASS 529/529**.
