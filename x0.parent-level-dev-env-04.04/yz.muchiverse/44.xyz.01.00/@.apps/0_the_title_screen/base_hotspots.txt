@@ -1,0 +1,7 @@
+44	44	OFFICER BRIEFING	stub	briefing
+52	44	MESS (EAT)	stub	eat
+56	38	KITCHEN (COOK)	stub	cook
+40	38	BUNK (SLEEP)	stub	sleep
+44	28	SHOWER	stub	shower
+58	31	HELIPAD	stub	helipad
+spawn 48 45

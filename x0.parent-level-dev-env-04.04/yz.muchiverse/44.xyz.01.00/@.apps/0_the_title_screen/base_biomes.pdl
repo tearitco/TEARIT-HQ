@@ -1,0 +1,50 @@
+# base_biomes.pdl - the Mothra Base page as BIOME rows for ops rmmc_biome_op (CONFIG, hand-written, 2026-12-13). Source of the shape: the owner's blueprint file XO/32.Dec/dec-13/mgsv-strut/mgsv_strut_blueprints.json ("Command Platform": irregular octagon deck about 70 x 65 m, central command tower, helipad, hangar, silo cluster, stacked containers, crane; look: rust orange, dark metal deck, yellow accents, green helipad, surrounded by sea). SCALE 1 cell = 2 m, so the deck is 34 x 30 cells. NOT 1:1 and not copied art: an original stand-in in that spirit.
+# Heights: sea surface 1, deck 3, buildings 4 to 8 (digits only on purpose: ops/title_step.c compares map characters).
+# The ten hotspot cells (yellow marker blocks, height 4) must match hotspots.txt beside the desk; a harness case checks both lists.
+RULE  | seed         | 20261213
+RULE  | noise_scale  | 7
+RULE  | snow_line    | 99
+RULE  | tile_px      | 16
+RULE  | rock_tile    | deck
+RULE  | tree_trunk   | rust
+RULE  | tree_leaves  | rust
+RULE  | tree_mode    | events
+TILE  | water        | 8  | ITEMS/mcl_core/textures/default_water_source_animated.png | 3f6fd0 | -      | -
+TILE  | water_deep   | 9  | ITEMS/mcl_core/textures/default_water_source_animated.png | 2a4ea0 | a0a8d8 | -
+TILE  | deck         | 1  | ITEMS/mcl_wool/textures/wool_dark_grey.png                | 5a5a5a | -      | -
+TILE  | deckedge     | 2  | ITEMS/mcl_wool/textures/wool_grey.png                     | 8a8a8a | -      | -
+TILE  | rust         | 3  | ITEMS/mcl_wool/textures/wool_orange.png                   | c45c26 | -      | -
+TILE  | brown        | 4  | ITEMS/mcl_wool/textures/wool_brown.png                    | 8b4513 | -      | -
+TILE  | yellow       | 5  | ITEMS/mcl_wool/textures/wool_yellow.png                   | d4a017 | -      | -
+TILE  | pad          | 6  | ITEMS/mcl_wool/textures/wool_dark_green.png               | 2e5a1c | -      | -
+TILE  | cred         | 7  | ITEMS/mcl_wool/textures/wool_red.png                      | b03030 | -      | -
+TILE  | cblue        | 10 | ITEMS/mcl_wool/textures/wool_blue.png                     | 304fb0 | -      | -
+TILE  | black        | 11 | ITEMS/mcl_wool/textures/wool_black.png                    | 202020 | -      | -
+# the sea
+BIOME | sea          | all     | 0  | 0  | 0  | 0  | flat | 1 | -  | water | water_deep | - | - | 0
+# the Command deck: a chamfered rectangle = three overlapping rectangles (centre 48,40)
+BIOME | deck_a       | rect    | 48 | 40 | 17 | 12 | flat | 3 | -  | deck | rust | - | - | 0
+BIOME | deck_b       | rect    | 48 | 40 | 15 | 14 | flat | 3 | -  | deck | rust | - | - | 0
+BIOME | deck_c       | rect    | 48 | 40 | 16 | 13 | flat | 3 | -  | deck | rust | - | - | 0
+# helipad (north east corner), an octagon-ish pad
+BIOME | pad_a        | rect    | 62 | 31 | 5  | 3  | flat | 3 | -  | pad  | deckedge | - | - | 0
+BIOME | pad_b        | rect    | 62 | 31 | 3  | 5  | flat | 3 | -  | pad  | deckedge | - | - | 0
+# central command tower (tall) and its base
+BIOME | tower_base   | rect    | 48 | 38 | 5  | 4  | flat | 5 | -  | rust | brown | - | - | 0
+BIOME | tower_core   | rect    | 48 | 38 | 2  | 2  | flat | 8 | -  | yellow | rust | - | - | 0
+# hangar (north west), office block (north), silo cluster (south east), crane base (west)
+BIOME | hangar       | rect    | 37 | 33 | 6  | 3  | flat | 5 | -  | black | rust | - | - | 0
+BIOME | office       | rect    | 48 | 32 | 4  | 2  | flat | 4 | -  | brown | rust | - | - | 0
+BIOME | silo_1       | rect    | 59 | 48 | 1  | 1  | flat | 7 | -  | deckedge | rust | - | - | 0
+BIOME | silo_2       | rect    | 62 | 48 | 1  | 1  | flat | 7 | -  | deckedge | rust | - | - | 0
+BIOME | crane        | rect    | 33 | 40 | 1  | 1  | flat | 8 | -  | yellow | yellow | - | - | 0
+# stacked shipping containers (south west)
+BIOME | cont_1       | rect    | 38 | 48 | 4  | 1  | flat | 4 | -  | cred | cred | - | - | 0
+BIOME | cont_2       | rect    | 42 | 49 | 3  | 1  | flat | 4 | -  | cblue | cblue | - | - | 0
+# hotspot markers (one yellow block each, height 4; must equal hotspots.txt)
+BIOME | hs_brief     | rect    | 44 | 44 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_mess      | rect    | 52 | 44 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_kitchen   | rect    | 56 | 38 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_bunk      | rect    | 40 | 38 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_shower    | rect    | 44 | 28 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_pad       | rect    | 58 | 31 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
