@@ -102,7 +102,8 @@ static int pick_bible(const char *house, const char *book, const char *raw, cons
 
     char rootfile[2*BIG]; snprintf(rootfile, sizeof rootfile, "%s.root", rawdir);
     char *av[] = { asset, roots, "bible", mount, NULL };
-    if (run_to_file(av, rootfile, NULL) != 0 || !first_line(rootfile, dir, sizeof dir)) { fprintf(stderr, "verse_next_op: no Bible folder (asset_root_op)\n"); return 0; }
+    if (run_to_file(av, rootfile, NULL) != 0 || !first_line(rootfile, dir, sizeof dir)) { unlink(rootfile); fprintf(stderr, "verse_next_op: no Bible folder (asset_root_op)\n"); return 0; }
+    unlink(rootfile);
     char bdir[8*BIG]; snprintf(bdir, sizeof bdir, "%s/bible.ch2en.ran", dir);
     char bin[16*BIG]; snprintf(bin, sizeof bin, "%s/bible_verses", bdir);
     if (access(bin, X_OK) != 0) { fprintf(stderr, "verse_next_op: bible_verses not found in %s\n", bdir); return 0; }
@@ -120,6 +121,7 @@ static int pick_tao(const char *house, const char *book, const char *raw, const 
     snprintf(shareraw, sizeof shareraw, "%s.share", rawdir);
     char *av[] = { asset, roots, "share", mount, NULL };
     if (run_to_file(av, shareraw, NULL) != 0 || !first_line(shareraw, share, sizeof share)) { fprintf(stderr, "verse_next_op: no share folder (asset_root_op)\n"); return 0; }
+    unlink(shareraw);
     snprintf(text, sizeof text, "%s/tao-te-ching-tty/tao-te-ching]a1.txt", share);
     static char all[1 << 20]; long n = slurp(text, all, sizeof all);
     if (n <= 0) { fprintf(stderr, "verse_next_op: tao text not found at %s\n", text); return 0; }

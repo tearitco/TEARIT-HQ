@@ -78,3 +78,17 @@ One authority per fact: the verse rows and the source rules are data; the picker
 - Left arrow (previous verse): not built.
 - The "office" page: still not located in the repo.
 - `khtpm_entity` child processes: the picker is a short op run to completion from the entity, not registered in `proc_registry.pdl`. Check it against the registry rule before a live test.
+
+## 11. Live result (2026-12-13, 09:25 to 09:28, owner's window)
+- Owner's menu copy (`xyzfs/users/.../pals/book-stack/meta.pdl`): only the `Rand` row changed to call the picker (backup in `/home/no/tear-live-backups/2026-12-13-claude/book-stack-pal/`). `Rand Tao` is not in that older copy, so it was not added.
+- Owner's book-stack window restarted with the new binary (old pid 1448317 ended by SIGTERM, new pid 1586772). Its saved position (2400,400) was kept.
+- **Rand via the entity's own relay** (`RUN_METHOD:Rand`): a verse popup appeared (900x350).
+- **Click on the verse** logged `VERSE_FOCUS`; **Right** logged `VERSE_NEXT` and showed a new verse each time. Four verses in a row (IDs 012904, 000666, 023508, 022946, 010888 across the presses): each differed from the one before.
+- **Escape**: closed the popup in one run (`SHOW_TEXT_DISMISSED`); in later runs it did not reach the popup.
+- Film (XO `32.Dec/dec-12/3.book-stack-verse-right-arrow-live-en-voice-ja-subs.mp4`, 37 s, EN voice, JA subtitles from real photos). The Japanese was written by me and is unchecked by a native reader.
+
+**OPEN, found by the live test:**
+1. **Focus does not stay on the popup reliably.** The first click after a re-open worked; later clicks logged `VERSE_FOCUS` but X reported no focused window, and Right and Escape then did nothing. Suspects, not proven: a keyboard grab left by the menu (`grab_keyboard=1` in the book-stack STATE), or the desktop's focus-follows-mouse. Next step: check the grab state when the popup opens, and call `XUngrabKeyboard` before `XSetInputFocus` if the menu grab is the cause.
+2. Left arrow (previous verse): not built.
+3. Harness case `book_stack_verse`: 14 of 14 pass; it does not cover the live focus.
+4. The picker's `verse_now.txt` / `show_text_next_out.txt` files are rewritten on each press (bounded, one file each).
