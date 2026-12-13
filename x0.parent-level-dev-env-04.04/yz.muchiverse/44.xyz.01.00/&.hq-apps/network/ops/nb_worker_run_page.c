@@ -271,6 +271,25 @@ static void run_page(void) {
             JS_FreeValue(ctx, gv);
         }
 
+        /* NB_WIZ_TRACE=1 diagnostic (2026-12-13): trap WIZ_global_data
+         * assignment + SNlM0e reads to trace Google's XSRF token capture
+         * (configure-time read returns null in the live worker while the
+         * value is present post-load). Logs land in window.__wizreads. */
+        {
+            const char *wt = getenv("NB_WIZ_TRACE");
+            if (wt && wt[0] == '1') {
+                const char *snip =
+                    "(function(){try{var store=null;window.__wizreads=[];"
+                    "function wrap(v){if(!v||typeof v!==\"object\")return v;return new Proxy(v,{"
+                    "get:function(t,k){if(k===\"SNlM0e\"){try{window.__wizreads.push(\"READ \"+String(t[k]).slice(0,24)+\" :: \"+new Error().stack.split(\"\\n\").slice(1,4).join(\" | \"));}catch(e){}}return t[k];},"
+                    "has:function(t,k){return k in t;}});}"
+                    "Object.defineProperty(window,\"WIZ_global_data\",{configurable:true,get:function(){return store;},"
+                    "set:function(v){store=wrap(v);try{window.__wizreads.push(\"SET SNlM0e=\"+(v?typeof v.SNlM0e:\"nullv\"));}catch(e){}}});"
+                    "var oi=Array.prototype.indexOf;Array.prototype.indexOf=function(x){var r=oi.apply(this,arguments);try{if(this.length===2&&this[0]===\"POST\"&&this[1]===\"PUT\"){window.__wizreads.push(\"VA Pn idxOf(\"+String(x)+\")=\"+r+\" :: \"+new Error().stack.split(\"\\n\").slice(1,3).join(\" | \"));}}catch(e){}return r;};"
+                    "}catch(e){}})();";
+                (void)peval_budget(ctx, snip, strlen(snip), NULL, 0);
+            }
+        }
         run_scripts_slices(ctx, src, src_n);
         free(src);
 
