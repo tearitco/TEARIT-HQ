@@ -1,0 +1,11 @@
+# rooms.pdl - the PAGES of the_title_screen as ROWS (design 08-roadmap/DESIGN-AND-ROADMAP-TITLE-PAGE-BASE-PAGE-TRANSFER-AND-CUTSCENE-TUTORIAL-FILM-2026-12-13.md, step R1). Read by ops/room_op.c (CONFIG, hand-written).
+# ROOM | page | width | depth | floor glyph (height in levels, as map.txt)
+# CELL | page | x | y | kind | label | verb | arg      kind: hotspot (a marked cell; Enter beside it plays the verb page), spawn (where a clone appears), wall (one glyph higher)
+ROOM | title | 13 | 8 | 3
+CELL | title | 1  | 2 | hotspot | NEW CLONE  | new_clone | -
+CELL | title | 3  | 2 | hotspot | LOAD CLONE | load      | -
+CELL | title | 5  | 2 | hotspot | CENTROID   | centroid  | -
+CELL | title | 7  | 2 | hotspot | OPTIONS    | stub      | options
+CELL | title | 9  | 2 | hotspot | ADMIN      | stub      | admin
+CELL | title | 11 | 2 | hotspot | HELP       | stub      | help
+CELL | title | 6  | 6 | spawn   | start      | -         | -
