@@ -20,6 +20,8 @@
  *            kill the biggest outside program (Chrome, Firefox, a script...).
  *            NEVER killed without a Yes.
  *   Every ACT writes state/cpu_guard_alert.txt = "the house needs a CPU-safety review".
+ *   EMERGENCY (2026-12-14, above ACT, rare): busy >= emergency_pct or die >= temp_emergency_c for emergency_samples, or a guard stall > emergency_stall_s:
+ *         step 1 ends the free workers and our niced batch jobs; step 2 ends LyfeDesk if still hot. See kill_workers().
  * EVIDENCE for the next freeze: state/cpu_guard_last.txt is rewritten every sample and
  * fdatasync'd every 3rd, so after a hard freeze it shows what the machine looked like in
  * its last seconds. A loop that wakes much later than asked is logged as STALL.
@@ -72,6 +74,8 @@ typedef struct {
     int proc_registry;                              /* run the process registry reaper + audit every stray_scan_s (proc_reg_op) */
     int stray_reap, stray_grace_s, stray_scan_s;   /* the stray reaper: no LyfeDesk window for stray_grace_s => end every house process */
      int kill_chrome_first;                          /* owner 2026-12-13: when the guard must act, end Chrome (SIGTERM, then SIGKILL) BEFORE any LyfeDesk process; the house is ended only if the load stays hot afterwards */
+    /* owner 2026-12-14 ("cpu froze, add back the emergency free worker / lyfedesk kills, but only for emergencies"): the EMERGENCY tier above ACT */
+    int emergency, emergency_pct, emergency_samples, temp_emergency_c, emergency_workers, emergency_house, emergency_cooldown_s, emergency_stall_s;
 } Cfg;
 static Cfg cfg;
 
@@ -117,7 +121,7 @@ static void logf_(const char *fmt, ...) {
 }
 
 static void cfg_defaults(void) {
-    cfg = (Cfg){1, 2000, 70, 85, 3, 5, 85, 92, 20, 15, 120, 90, 600, 1, 0, 1, 1, 120, 30, 1};
+    cfg = (Cfg){1, 2000, 70, 85, 3, 5, 85, 92, 20, 15, 120, 90, 600, 1, 0, 1, 1, 120, 30, 1, 1, 97, 3, 95, 1, 1, 60, 8};
 }
 
 static void cfg_load(void) {
@@ -145,6 +149,14 @@ static void cfg_load(void) {
         else if (!strcmp(line, "kill_house")) cfg.kill_house = v;
         else if (!strcmp(line, "kill_chrome_first")) cfg.kill_chrome_first = v;
         else if (!strcmp(line, "dry_run")) cfg.dry_run = v;
+        else if (!strcmp(line, "emergency")) cfg.emergency = v;
+        else if (!strcmp(line, "emergency_pct")) cfg.emergency_pct = v;
+        else if (!strcmp(line, "emergency_samples")) cfg.emergency_samples = v < 2 ? 2 : v;   /* never a single noisy sample */
+        else if (!strcmp(line, "temp_emergency_c")) cfg.temp_emergency_c = v;
+        else if (!strcmp(line, "emergency_workers")) cfg.emergency_workers = v;
+        else if (!strcmp(line, "emergency_house")) cfg.emergency_house = v;
+        else if (!strcmp(line, "emergency_cooldown_s")) cfg.emergency_cooldown_s = v < 20 ? 20 : v;
+        else if (!strcmp(line, "emergency_stall_s")) cfg.emergency_stall_s = v < 5 ? 5 : v;
         else if (!strcmp(line, "proc_registry")) cfg.proc_registry = v;
         else if (!strcmp(line, "stray_reap")) cfg.stray_reap = v;
         else if (!strcmp(line, "stray_grace_s")) cfg.stray_grace_s = v < 30 ? 30 : v;   /* never less than 30 s: a restart must not look like a close */
@@ -553,6 +565,51 @@ static int kill_set(int cls, const char *only_comm, int scripts_first, const cha
     return nv;
 }
 
+/* ---- the EMERGENCY tier (owner 2026-12-14: "cpu froze, add back the emergency free worker / lyfedesk kills, but only for emergencies") ----
+ * Why: on 2026-12-14 ~15:45 the machine hard-froze (reboot) while the guard sat at WARN/ACT: ffmpeg 350 %, a python TTS 369 %, Chrome 124 %, die 88 C, the house only 2 %.
+ * The ACT path refuses to blame a small house and only ASKS about outside programs (the dialog timed out to No), so nothing was ended in time. The free workers were
+ * made un-killable on 2026-12-14 for the ordinary ACT path; that stays. This tier is ABOVE it and rare: busy >= emergency_pct or die >= temp_emergency_c for
+ * emergency_samples samples in a row (default 97 % / 95 C / 3 samples = 6 s), or the guard itself stalled longer than emergency_stall_s (the machine was nearly frozen).
+ *   step 1 (emergency_workers=1): end the free workers and our own batch jobs: opencode, cline, kilo, oc_job_op, kokoro_local, video_op, scene_shot, cpu_gate wrappers,
+ *          and ANY process of ours niced >= 10 using >= 25 % of a core (the house niced-batch convention: ffmpeg, compiles). Outside programs are never touched here.
+ *   step 2 (emergency_house=1): if it is STILL at ACT level after the load had time to drain, end the LyfeDesk house processes whatever their share (house_min_pct ignored).
+ * Off: emergency=0. dry_run=1 only logs. Each emergency has its own cooldown (emergency_cooldown_s). */
+static const char *worker_pats[] = {"opencode", "cline", "kilo", "oc_job_op", "kokoro_local", "video_op", "scene_shot", "cpu_gate", NULL};
+static int nice_of(int pid) {
+    char path[48], buf[1024];
+    snprintf(path, sizeof path, "/proc/%d/stat", pid);
+    if (read_file(path, buf, sizeof buf) <= 0) return 0;
+    char *rp = strrchr(buf, ')');
+    long nice = 0;
+    if (!rp || sscanf(rp + 1, " %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %*u %*u %*d %*d %*d %ld", &nice) != 1) return 0;
+    return (int)nice;
+}
+static int kill_workers(const char *why) {
+    static Victim v[MAXP];
+    int nv = 0;
+    char cl[2048];
+    for (int i = 0; i < ncur; i++) {
+        Proc *p = &cur[i];
+        if (p->cls == 3 || p->pid == self_pid || p->pid <= 2 || is_ancestor_protected(p->pid) || p->uid != (int)getuid()) continue;
+        cmdline_of(p->pid, cl, sizeof cl);
+        int hit = 0;
+        for (int k = 0; worker_pats[k] && !hit; k++) if (strstr(cl, worker_pats[k])) hit = 1;
+        if (!hit && p->pct >= 25.0 && nice_of(p->pid) >= 10) hit = 1;
+        if (!hit) continue;
+        logf_("%s | %s pid=%d %.0f%% %s", cfg.dry_run ? "WOULD-KILL" : "KILL", why, p->pid, p->pct, p->comm);
+        if (cfg.dry_run) continue;
+        v[nv].pid = p->pid; v[nv].start = p->start; nv++;
+        kill(p->pid, SIGTERM);
+    }
+    if (!nv) return 0;
+    usleep(1500000);
+    blocked = 1;
+    int hard = 0;
+    for (int i = 0; i < nv; i++) if (still_same(v[i].pid, v[i].start)) { kill(v[i].pid, SIGKILL); hard++; }
+    logf_("KILLED | %s: %d ended, %d needed SIGKILL", why, nv, hard);
+    return nv;
+}
+
 /* ---- main loop ---- */
 
 /* ---- stray reaper (2026-11-02) --------------------------------------------------------------------------------------------------------
@@ -849,6 +906,8 @@ int main(int argc, char **argv) {
     double t_prev = mono(), t_next = t_prev, baseline = -1;
     int warn_n = 0, act_n = 0, cool_n = 0, tick = 0, in_episode = 0, need_ask = 0;
     double cooldown_until = 0, ask_cooldown_until = 0, recheck_at = 0;
+    int em_n = 0, em_pending = 0, em_stall = 0;   /* the EMERGENCY tier (see kill_workers) */
+    double em_cool = 0, em_recheck = 0;
     int chrome_pending = 0;   /* Chrome was ended first (owner 2026-12-13); the house is ended only if the load is still hot at the recheck */
     double hygiene_at = 0;
     int last_fd = open(last_path, O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
@@ -867,6 +926,7 @@ int main(int argc, char **argv) {
         if (blocked) blocked = 0;
         else if (dt > 3.0 * cfg.sample_ms / 1000.0)
             logf_("STALL | the guard slept %.1fs (asked for %.1fs): the machine was nearly frozen", dt, cfg.sample_ms / 1000.0);
+        if (dt > cfg.emergency_stall_s) em_stall = 1;   /* a sleep of more than emergency_stall_s with nothing of ours blocking = the machine was nearly frozen */
         if (++tick % 5 == 0) cfg_load();
         if (now >= hygiene_at) { hygiene_at = now + 120.0; hygiene_sweep(); }
         stray_tick(now);   /* independent of enabled, like the hygiene sweep */
@@ -926,6 +986,34 @@ int main(int argc, char **argv) {
             toast("normal", "LyfeDesk: CPU is high", summary);
         }
         if (cool_n >= 5 && in_episode) { in_episode = 0; need_ask = 0; logf_("CALM | back to %.0f%%", busy); }
+
+        /* EMERGENCY tier: above ACT, rare, owner 2026-12-14. Step 1 ends the free workers + our niced batch jobs; step 2 (after the load had time to drain) ends LyfeDesk if STILL at ACT level. */
+        {
+            int em_hot = busy >= cfg.emergency_pct || (temp > 0 && temp >= cfg.temp_emergency_c);
+            em_n = em_hot ? em_n + 1 : 0;
+            if (em_stall) { em_n = cfg.emergency_samples; em_stall = 0; }
+            if (cfg.emergency && em_n >= cfg.emergency_samples && now >= em_cool) {
+                classify_all();
+                write_incident("EMERGENCY", busy, temp, baseline, summary, sizeof summary);
+                logf_("EMERGENCY | %s", summary);
+                em_cool = now + cfg.emergency_cooldown_s;
+                int w = cfg.emergency_workers ? kill_workers("emergency: free worker / batch job") : 0;
+                logf_("EMERGENCY | step 1: ended %d free-worker / batch processes%s", w, cfg.dry_run ? " (dry run: none really)" : "");
+                em_pending = cfg.emergency_house; em_recheck = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0;
+                char body[900];
+                snprintf(body, sizeof body, "%s\nEMERGENCY: ended %d free-worker/batch processes. LyfeDesk is ended next only if the load stays at ACT level.", summary, w);
+                toast("critical", "LyfeDesk CPU EMERGENCY", body);
+                em_n = 0;
+            }
+            if (em_pending && now >= em_recheck) {
+                em_pending = 0;
+                if (busy >= cfg.act_pct || (temp > 0 && temp >= cfg.temp_act_c)) {
+                    classify_all();
+                    int e2 = kill_set(2, NULL, 1, "house process (emergency, still hot after the workers)");
+                    logf_("EMERGENCY | step 2: still %.0f%% / %.0f C after step 1: ended %d LyfeDesk processes (house share ignored)", busy, temp, e2);
+                } else logf_("EMERGENCY | RECOVERED: %.0f%% / %.0f C after step 1; LyfeDesk was kept", busy, temp);
+            }
+        }
 
         if (act_n >= cfg.act_samples && now >= cooldown_until) {
             classify_all();
