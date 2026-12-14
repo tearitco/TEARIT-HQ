@@ -795,51 +795,51 @@ GEO | BOX | gar_garage_parked1_body | 3.0 | 3.6 | 0 | cblue | cblue | 71 | 180.8
 GEO | BOX | gar_garage_parked1_cab | 3.6 | 4.1 | 0 | cblue | cblue | 70.7 | 180.8 | 0.6 | 0.55 | #304fb0
 GEO | BOX | gar_garage_parked2_body | 3.0 | 3.6 | 0 | cgreen | cgreen | 77 | 180.8 | 1.2 | 0.6 | #2f8f3f
 GEO | BOX | gar_garage_parked2_cab | 3.6 | 4.1 | 0 | cgreen | cgreen | 76.7 | 180.8 | 0.6 | 0.55 | #2f8f3f
-GEO | PRISM | car_carrier_hull | 3.0 | 9.0 | cgrey | cgrey | 12,211 12,229 106,229 112,220 106,211 | #7d8590
-GEO | BOX | car_carrier_deck | 9.0 | 10.0 | 0 | cgrey | cgrey | 62 | 220 | 50 | 9.5 | #7d8590
-GEO | PRISM | car_carrier_ski_jump | 10.0 | 12.0 | cgrey | cgrey | 106,211 112,220 106,229 | #7d8590
-GEO | BOX | car_carrier_island_base | 10.0 | 12.0 | 0 | cgrey | cgrey | 76 | 226 | 4.0 | 2.0 | #7d8590
-GEO | BOX | car_carrier_island_mid | 12.0 | 14.0 | 0 | cgrey | cgrey | 76 | 226 | 3.0 | 1.6 | #7d8590
-GEO | BOX | car_carrier_island_top | 14.0 | 15.0 | 0 | cgrey | cgrey | 76 | 226 | 2.0 | 1.2 | #7d8590
-GEO | SEG | car_carrier_radar | 15.0 | 0.3 | cgrey | cgrey | 74,226 | 78,226 | #7d8590
-GEO | BOX | car_carrier_centre_line | 10.0 | 10.1 | 0 | cwhite | cwhite | 62 | 220 | 48 | 0.15 | #e8e8e8
-GEO | BOX | car_carrier_landing_line | 10.0 | 10.1 | 0 | yellow | yellow | 46 | 220 | 12 | 0.2 | #d4a017
-GEO | BOX | car_carrier_elev1 | 9.0 | 9.8 | 0 | cnavy | cnavy | 51 | 214 | 3.0 | 2.0 | #1f2f5a
-GEO | BOX | car_carrier_elev2 | 9.0 | 9.8 | 0 | cnavy | cnavy | 51 | 226 | 3.0 | 2.0 | #1f2f5a
-GEO | CYL | car_carrier_gun1 | 10.0 | 11.0 | cgrey | cgrey | 91 | 214 | 0.4 | #7d8590
-GEO | CYL | car_carrier_gun2 | 10.0 | 11.0 | cgrey | cgrey | 91 | 226 | 0.4 | #7d8590
-GEO | CYL | car_carrier_gun3 | 10.0 | 11.0 | cgrey | cgrey | 36 | 214 | 0.4 | #7d8590
-GEO | PRISM | car_carrier_stern_ramp | 3.0 | 9.0 | cgrey | cgrey | 12,211 12,229 8,220 | #7d8590
-GEO | BOX | car_f1_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 26 | 216 | 1.2 | 0.3 | #7d8590
-GEO | BOX | car_f1_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 26 | 216 | 0.3 | 1.4 | #7d8590
-GEO | BOX | car_f1_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 24.8 | 216 | 0.4 | 0.2 | #7d8590
-GEO | BOX | car_f2_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 26 | 224 | 1.2 | 0.3 | #e8e8e8
-GEO | BOX | car_f2_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 26 | 224 | 0.3 | 1.4 | #e8e8e8
-GEO | BOX | car_f2_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 24.8 | 224 | 0.4 | 0.2 | #e8e8e8
-GEO | BOX | car_f3_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 38 | 216 | 1.2 | 0.3 | #7d8590
-GEO | BOX | car_f3_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 38 | 216 | 0.3 | 1.4 | #7d8590
-GEO | BOX | car_f3_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 36.8 | 216 | 0.4 | 0.2 | #7d8590
-GEO | BOX | car_f4_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 38 | 224 | 1.2 | 0.3 | #e8e8e8
-GEO | BOX | car_f4_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 38 | 224 | 0.3 | 1.4 | #e8e8e8
-GEO | BOX | car_f4_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 36.8 | 224 | 0.4 | 0.2 | #e8e8e8
-GEO | BOX | car_f5_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 64 | 216 | 1.2 | 0.3 | #7d8590
-GEO | BOX | car_f5_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 64 | 216 | 0.3 | 1.4 | #7d8590
-GEO | BOX | car_f5_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 62.8 | 216 | 0.4 | 0.2 | #7d8590
-GEO | BOX | car_f6_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 64 | 224 | 1.2 | 0.3 | #e8e8e8
-GEO | BOX | car_f6_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 64 | 224 | 0.3 | 1.4 | #e8e8e8
-GEO | BOX | car_f6_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 62.8 | 224 | 0.4 | 0.2 | #e8e8e8
-GEO | BOX | car_f7_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 86 | 216 | 1.2 | 0.3 | #7d8590
-GEO | BOX | car_f7_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 86 | 216 | 0.3 | 1.4 | #7d8590
-GEO | BOX | car_f7_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 84.8 | 216 | 0.4 | 0.2 | #7d8590
-GEO | BOX | car_f8_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 86 | 224 | 1.2 | 0.3 | #e8e8e8
-GEO | BOX | car_f8_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 86 | 224 | 0.3 | 1.4 | #e8e8e8
-GEO | BOX | car_f8_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 84.8 | 224 | 0.4 | 0.2 | #e8e8e8
-GEO | CYL | car_carrier_bollard1 | 10.0 | 10.6 | cgrey | cgrey | 18 | 214 | 0.2 | #7d8590
-GEO | CYL | car_carrier_bollard2 | 10.0 | 10.6 | cgrey | cgrey | 18 | 226 | 0.2 | #7d8590
-GEO | CYL | car_carrier_bollard3 | 10.0 | 10.6 | cgrey | cgrey | 56 | 214 | 0.2 | #7d8590
-GEO | CYL | car_carrier_bollard4 | 10.0 | 10.6 | cgrey | cgrey | 56 | 226 | 0.2 | #7d8590
-GEO | CYL | car_carrier_bollard5 | 10.0 | 10.6 | cgrey | cgrey | 96 | 220 | 0.2 | #7d8590
-GEO | CYL | car_carrier_bollard6 | 10.0 | 10.6 | cgrey | cgrey | 96 | 214 | 0.2 | #7d8590
+GEO | PRISM | car_carrier_hull | 3.0 | 9.0 | cgrey | cgrey | 12,213 12,231 106,231 112,222 106,213 | #7d8590
+GEO | BOX | car_carrier_deck | 9.0 | 10.0 | 0 | cgrey | cgrey | 62 | 222 | 50 | 9.5 | #7d8590
+GEO | PRISM | car_carrier_ski_jump | 10.0 | 12.0 | cgrey | cgrey | 106,213 112,222 106,231 | #7d8590
+GEO | BOX | car_carrier_island_base | 10.0 | 12.0 | 0 | cgrey | cgrey | 76 | 228 | 4.0 | 2.0 | #7d8590
+GEO | BOX | car_carrier_island_mid | 12.0 | 14.0 | 0 | cgrey | cgrey | 76 | 228 | 3.0 | 1.6 | #7d8590
+GEO | BOX | car_carrier_island_top | 14.0 | 15.0 | 0 | cgrey | cgrey | 76 | 228 | 2.0 | 1.2 | #7d8590
+GEO | SEG | car_carrier_radar | 15.0 | 0.3 | cgrey | cgrey | 74,228 | 78,228 | #7d8590
+GEO | BOX | car_carrier_centre_line | 10.0 | 10.1 | 0 | cwhite | cwhite | 62 | 222 | 48 | 0.15 | #e8e8e8
+GEO | BOX | car_carrier_landing_line | 10.0 | 10.1 | 0 | yellow | yellow | 46 | 222 | 12 | 0.2 | #d4a017
+GEO | BOX | car_carrier_elev1 | 9.0 | 9.8 | 0 | cnavy | cnavy | 51 | 216 | 3.0 | 2.0 | #1f2f5a
+GEO | BOX | car_carrier_elev2 | 9.0 | 9.8 | 0 | cnavy | cnavy | 51 | 228 | 3.0 | 2.0 | #1f2f5a
+GEO | CYL | car_carrier_gun1 | 10.0 | 11.0 | cgrey | cgrey | 91 | 216 | 0.4 | #7d8590
+GEO | CYL | car_carrier_gun2 | 10.0 | 11.0 | cgrey | cgrey | 91 | 228 | 0.4 | #7d8590
+GEO | CYL | car_carrier_gun3 | 10.0 | 11.0 | cgrey | cgrey | 36 | 216 | 0.4 | #7d8590
+GEO | PRISM | car_carrier_stern_ramp | 3.0 | 9.0 | cgrey | cgrey | 12,213 12,231 8,222 | #7d8590
+GEO | BOX | car_f1_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 26 | 218 | 1.2 | 0.3 | #7d8590
+GEO | BOX | car_f1_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 26 | 218 | 0.3 | 1.4 | #7d8590
+GEO | BOX | car_f1_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 24.8 | 218 | 0.4 | 0.2 | #7d8590
+GEO | BOX | car_f2_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 26 | 226 | 1.2 | 0.3 | #e8e8e8
+GEO | BOX | car_f2_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 26 | 226 | 0.3 | 1.4 | #e8e8e8
+GEO | BOX | car_f2_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 24.8 | 226 | 0.4 | 0.2 | #e8e8e8
+GEO | BOX | car_f3_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 38 | 218 | 1.2 | 0.3 | #7d8590
+GEO | BOX | car_f3_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 38 | 218 | 0.3 | 1.4 | #7d8590
+GEO | BOX | car_f3_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 36.8 | 218 | 0.4 | 0.2 | #7d8590
+GEO | BOX | car_f4_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 38 | 226 | 1.2 | 0.3 | #e8e8e8
+GEO | BOX | car_f4_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 38 | 226 | 0.3 | 1.4 | #e8e8e8
+GEO | BOX | car_f4_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 36.8 | 226 | 0.4 | 0.2 | #e8e8e8
+GEO | BOX | car_f5_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 64 | 218 | 1.2 | 0.3 | #7d8590
+GEO | BOX | car_f5_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 64 | 218 | 0.3 | 1.4 | #7d8590
+GEO | BOX | car_f5_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 62.8 | 218 | 0.4 | 0.2 | #7d8590
+GEO | BOX | car_f6_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 64 | 226 | 1.2 | 0.3 | #e8e8e8
+GEO | BOX | car_f6_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 64 | 226 | 0.3 | 1.4 | #e8e8e8
+GEO | BOX | car_f6_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 62.8 | 226 | 0.4 | 0.2 | #e8e8e8
+GEO | BOX | car_f7_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 86 | 218 | 1.2 | 0.3 | #7d8590
+GEO | BOX | car_f7_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 86 | 218 | 0.3 | 1.4 | #7d8590
+GEO | BOX | car_f7_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 84.8 | 218 | 0.4 | 0.2 | #7d8590
+GEO | BOX | car_f8_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 86 | 226 | 1.2 | 0.3 | #e8e8e8
+GEO | BOX | car_f8_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 86 | 226 | 0.3 | 1.4 | #e8e8e8
+GEO | BOX | car_f8_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 84.8 | 226 | 0.4 | 0.2 | #e8e8e8
+GEO | CYL | car_carrier_bollard1 | 10.0 | 10.6 | cgrey | cgrey | 18 | 216 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard2 | 10.0 | 10.6 | cgrey | cgrey | 18 | 228 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard3 | 10.0 | 10.6 | cgrey | cgrey | 56 | 216 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard4 | 10.0 | 10.6 | cgrey | cgrey | 56 | 228 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard5 | 10.0 | 10.6 | cgrey | cgrey | 96 | 222 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard6 | 10.0 | 10.6 | cgrey | cgrey | 96 | 216 | 0.2 | #7d8590
 GEO | PRISM | prt_ship_hull | 3.0 | 10.0 | cnavy | cnavy | 140,197 208,197 225,204 208,211 140,211 | #1f2f5a
 GEO | BOX | prt_ship_bridge_base | 10.0 | 12.5 | 0 | cwhite | cwhite | 145.5 | 204 | 2.0 | 4.6 | #e8e8e8
 GEO | BOX | prt_ship_bridge_glass | 12.5 | 13.5 | 0 | cglass | cglass | 145.5 | 204 | 2.15 | 5.0 | #9fc8e0
@@ -896,67 +896,102 @@ GEO | BOX | prt_truck1_cab | 4.0 | 6.1 | 0 | cred | cglass | 155.4 | 230.6 | 0.7
 GEO | BOX | prt_truck2_chassis | 3.0 | 4.0 | 0 | black | black | 200 | 230.6 | 2.0 | 0.65 | #202020
 GEO | BOX | prt_truck2_cargo | 4.0 | 6.6 | 0 | cwhite | cwhite | 199.2 | 230.6 | 1.3 | 0.62 | #e8e8e8
 GEO | BOX | prt_truck2_cab | 4.0 | 6.1 | 0 | cblue | cglass | 201.4 | 230.6 | 0.7 | 0.6 | #304fb0
-GEO | BOX | hos_hospital_wall_back | 3.0 | 14.0 | 0 | cwhite | cwhite | 230 | 137.35 | 20.0 | 0.15 | #e8e8e8
-GEO | BOX | hos_hospital_wall_left | 3.0 | 14.0 | 0 | cwhite | cwhite | 210.15 | 131.5 | 0.15 | 6.0 | #e8e8e8
-GEO | BOX | hos_hospital_wall_right | 3.0 | 14.0 | 0 | cwhite | cwhite | 249.85 | 131.5 | 0.15 | 6.0 | #e8e8e8
-GEO | BOX | hos_hospital_wall_front_l | 3.0 | 14.0 | 0 | cwhite | cwhite | 218 | 125.65 | 8.0 | 0.15 | #e8e8e8
-GEO | BOX | hos_hospital_wall_front_r | 3.0 | 14.0 | 0 | cwhite | cwhite | 242 | 125.65 | 8.0 | 0.15 | #e8e8e8
-GEO | BOX | hos_hospital_wall_front_top | 5.0 | 14.0 | 0 | cwhite | cwhite | 230 | 125.65 | 4.0 | 0.15 | #e8e8e8
-GEO | BOX | hos_hospital_floor | 3.0 | 3.2 | 0 | cgrey | cgrey | 230 | 131.5 | 20.0 | 6.0 | #7d8590
-GEO | BOX | hos_hospital_roof | 13.8 | 14.0 | 0 | cwhite | cwhite | 230 | 131.5 | 20.0 | 6.0 | #e8e8e8
-GEO | BOX | hos_hospital_band_1 | 4.8 | 4.95 | 0 | cgrey | cgrey | 230 | 131.5 | 20.1 | 6.1 | #7d8590
-GEO | BOX | hos_hospital_band_2 | 6.6 | 6.75 | 0 | cgrey | cgrey | 230 | 131.5 | 20.1 | 6.1 | #7d8590
-GEO | BOX | hos_hospital_band_3 | 8.4 | 8.55 | 0 | cgrey | cgrey | 230 | 131.5 | 20.1 | 6.1 | #7d8590
-GEO | BOX | hos_hospital_band_4 | 10.2 | 10.35 | 0 | cgrey | cgrey | 230 | 131.5 | 20.1 | 6.1 | #7d8590
-GEO | BOX | hos_hospital_band_5 | 12.0 | 12.15 | 0 | cgrey | cgrey | 230 | 131.5 | 20.1 | 6.1 | #7d8590
-GEO | BOX | hos_hospital_cross_v | 8.5 | 12.0 | 0 | cred | cred | 230 | 125.4 | 0.6 | 0.1 | #b03030
-GEO | BOX | hos_hospital_cross_h | 9.9 | 10.9 | 0 | cred | cred | 230 | 125.4 | 1.8 | 0.1 | #b03030
-GEO | BOX | hos_hospital_reception_floor | 3.0 | 3.2 | 0 | cgrey | cgrey | 230 | 124 | 12.0 | 1.5 | #7d8590
-GEO | BOX | hos_hospital_reception_back | 3.0 | 5.0 | 0 | cwhite | cwhite | 230 | 125.35 | 12.0 | 0.15 | #e8e8e8
-GEO | BOX | hos_hospital_reception_left | 3.0 | 5.0 | 0 | cwhite | cwhite | 218.15 | 124 | 0.15 | 1.5 | #e8e8e8
-GEO | BOX | hos_hospital_reception_right | 3.0 | 5.0 | 0 | cwhite | cwhite | 241.85 | 124 | 0.15 | 1.5 | #e8e8e8
-GEO | BOX | hos_hospital_reception_front_l | 3.0 | 5.0 | 0 | cglass | cglass | 222 | 122.65 | 4.0 | 0.15 | #9fc8e0
-GEO | BOX | hos_hospital_reception_front_r | 3.0 | 5.0 | 0 | cglass | cglass | 238 | 122.65 | 4.0 | 0.15 | #9fc8e0
-GEO | BOX | hos_hospital_reception_front_top | 4.5 | 5.0 | 0 | cglass | cglass | 230 | 122.65 | 4.0 | 0.15 | #9fc8e0
-GEO | BOX | hos_hospital_reception_roof | 5.0 | 5.2 | 0 | cwhite | cwhite | 230 | 124 | 12.0 | 1.5 | #e8e8e8
-GEO | BOX | hos_hospital_reception_glass_band | 3.4 | 4.3 | 0 | cglass | cglass | 230 | 122.55 | 11.8 | 0.05 | #9fc8e0
-GEO | BOX | hos_hospital_canopy | 4.8 | 5.0 | 0 | cblue | cblue | 230 | 122.8 | 4.5 | 1.0 | #304fb0
-GEO | CYL | hos_hospital_canopy_p1 | 3.0 | 4.8 | cblue | cblue | 226.5 | 122.2 | 0.15 | #304fb0
-GEO | CYL | hos_hospital_canopy_p2 | 3.0 | 4.8 | cblue | cblue | 233.5 | 122.2 | 0.15 | #304fb0
-GEO | BOX | hos_hospital_canopy_glass | 4.7 | 4.8 | 0 | cglass | cglass | 230 | 122.8 | 4.3 | 0.9 | #9fc8e0
-GEO | BOX | hos_hospital_helipad | 14.0 | 14.2 | 0 | cgrey | cgrey | 238 | 132.5 | 4.5 | 4.0 | #7d8590
-GEO | BOX | hos_hospital_helipad_h_left | 14.2 | 14.3 | 0 | cwhite | cwhite | 236.3 | 132.5 | 0.3 | 2.2 | #e8e8e8
-GEO | BOX | hos_hospital_helipad_h_right | 14.2 | 14.3 | 0 | cwhite | cwhite | 239.7 | 132.5 | 0.3 | 2.2 | #e8e8e8
-GEO | BOX | hos_hospital_helipad_h_mid | 14.2 | 14.3 | 0 | cwhite | cwhite | 238 | 132.5 | 1.7 | 0.35 | #e8e8e8
-GEO | BOX | hos_hospital_helo_body | 14.3 | 15.2 | 0 | cred | cred | 238 | 132.5 | 1.8 | 0.7 | #b03030
-GEO | BOX | hos_hospital_helo_tail | 14.5 | 14.9 | 0 | cred | cred | 240.2 | 132.5 | 1.0 | 0.25 | #b03030
-GEO | BOX | hos_hospital_helo_tailfin | 14.8 | 15.6 | 0 | cred | cred | 241 | 132.5 | 0.2 | 0.1 | #b03030
-GEO | BOX | hos_hospital_helo_skid_l | 14.1 | 14.3 | 0 | cgrey | cgrey | 238 | 131.7 | 1.6 | 0.1 | #7d8590
-GEO | BOX | hos_hospital_helo_skid_r | 14.1 | 14.3 | 0 | cgrey | cgrey | 238 | 133.3 | 1.6 | 0.1 | #7d8590
-GEO | BOX | hos_hospital_helo_rotor | 15.6 | 15.7 | 0 | cgrey | cgrey | 238 | 132.5 | 2.8 | 0.2 | #7d8590
-GEO | BOX | hos_hospital_roof_unit1 | 14.0 | 14.8 | 0 | cgrey | cgrey | 216 | 129 | 1.5 | 1.0 | #7d8590
-GEO | BOX | hos_hospital_roof_unit2 | 14.0 | 14.6 | 0 | cgrey | cgrey | 220 | 129 | 1.2 | 0.8 | #7d8590
-GEO | BOX | hos_hospital_roof_unit3 | 14.0 | 14.7 | 0 | cgrey | cgrey | 216 | 133 | 1.0 | 1.2 | #7d8590
-GEO | BOX | hos_hospital_bay_floor | 3.0 | 3.2 | 0 | cgrey | cgrey | 247 | 124 | 3.0 | 2.5 | #7d8590
-GEO | BOX | hos_hospital_bay_back | 3.0 | 5.5 | 0 | cwhite | cwhite | 247 | 126.35 | 3.0 | 0.15 | #e8e8e8
-GEO | BOX | hos_hospital_bay_right | 3.0 | 5.5 | 0 | cwhite | cwhite | 249.85 | 124 | 0.15 | 2.5 | #e8e8e8
-GEO | BOX | hos_hospital_bay_roof | 5.5 | 5.8 | 0 | csilver | csilver | 247 | 124 | 3.0 | 2.5 | #b0b8c0
-GEO | BOX | hos_hospital_bay_post1 | 3.0 | 5.5 | 0 | csilver | csilver | 244.15 | 121.65 | 0.15 | 0.15 | #b0b8c0
-GEO | BOX | hos_hospital_bay_post2 | 3.0 | 5.5 | 0 | csilver | csilver | 249.85 | 121.65 | 0.15 | 0.15 | #b0b8c0
-GEO | BOX | hos_hospital_amb1_body | 3.2 | 4.5 | 0 | cwhite | cwhite | 246 | 123.5 | 1.5 | 0.8 | #e8e8e8
-GEO | BOX | hos_hospital_amb1_stripe | 3.7 | 4.0 | 0 | cred | cred | 246 | 123.5 | 1.55 | 0.82 | #b03030
-GEO | BOX | hos_hospital_amb1_cab | 3.2 | 4.1 | 0 | cwhite | cwhite | 247.8 | 123.5 | 0.5 | 0.75 | #e8e8e8
-GEO | CYL | hos_hospital_amb1_w1 | 3.0 | 3.35 | black | black | 245 | 122.6 | 0.35 | #202020
-GEO | CYL | hos_hospital_amb1_w2 | 3.0 | 3.35 | black | black | 245 | 124.4 | 0.35 | #202020
-GEO | CYL | hos_hospital_amb1_w3 | 3.0 | 3.35 | black | black | 247.6 | 122.6 | 0.35 | #202020
-GEO | CYL | hos_hospital_amb1_w4 | 3.0 | 3.35 | black | black | 247.6 | 124.4 | 0.35 | #202020
-GEO | BOX | hos_hospital_amb2_body | 3.2 | 4.5 | 0 | cwhite | cwhite | 246 | 122 | 1.5 | 0.8 | #e8e8e8
-GEO | BOX | hos_hospital_amb2_stripe | 3.7 | 4.0 | 0 | cred | cred | 246 | 122 | 1.55 | 0.82 | #b03030
-GEO | BOX | hos_hospital_amb2_cab | 3.2 | 4.1 | 0 | cwhite | cwhite | 247.8 | 122 | 0.5 | 0.75 | #e8e8e8
-GEO | CYL | hos_hospital_amb2_w1 | 3.0 | 3.35 | black | black | 245 | 121.1 | 0.35 | #202020
-GEO | CYL | hos_hospital_amb2_w2 | 3.0 | 3.35 | black | black | 245 | 122.9 | 0.35 | #202020
-GEO | CYL | hos_hospital_amb2_w3 | 3.0 | 3.35 | black | black | 247.6 | 121.1 | 0.35 | #202020
-GEO | CYL | hos_hospital_amb2_w4 | 3.0 | 3.35 | black | black | 247.6 | 122.9 | 0.35 | #202020
+GEO | BOX | hos_hospital_wall_back | 3.0 | 14.0 | 0 | cwhite | cwhite | 235 | 112.35 | 20.0 | 0.15 | #e8e8e8
+GEO | BOX | hos_hospital_wall_left | 3.0 | 14.0 | 0 | cwhite | cwhite | 215.15 | 106.5 | 0.15 | 6.0 | #e8e8e8
+GEO | BOX | hos_hospital_wall_right | 3.0 | 14.0 | 0 | cwhite | cwhite | 254.85 | 106.5 | 0.15 | 6.0 | #e8e8e8
+GEO | BOX | hos_hospital_wall_front_l | 3.0 | 14.0 | 0 | cwhite | cwhite | 223 | 100.65 | 8.0 | 0.15 | #e8e8e8
+GEO | BOX | hos_hospital_wall_front_r | 3.0 | 14.0 | 0 | cwhite | cwhite | 247 | 100.65 | 8.0 | 0.15 | #e8e8e8
+GEO | BOX | hos_hospital_wall_front_top | 5.0 | 14.0 | 0 | cwhite | cwhite | 235 | 100.65 | 4.0 | 0.15 | #e8e8e8
+GEO | BOX | hos_hospital_floor | 3.0 | 3.2 | 0 | cgrey | cgrey | 235 | 106.5 | 20.0 | 6.0 | #7d8590
+GEO | BOX | hos_hospital_roof | 13.8 | 14.0 | 0 | cwhite | cwhite | 235 | 106.5 | 20.0 | 6.0 | #e8e8e8
+GEO | BOX | hos_hospital_band_1 | 4.8 | 4.95 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_2 | 6.6 | 6.75 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_3 | 8.4 | 8.55 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_4 | 10.2 | 10.35 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_5 | 12.0 | 12.15 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_cross_v | 8.5 | 12.0 | 0 | cred | cred | 235 | 100.4 | 0.6 | 0.1 | #b03030
+GEO | BOX | hos_hospital_cross_h | 9.9 | 10.9 | 0 | cred | cred | 235 | 100.4 | 1.8 | 0.1 | #b03030
+GEO | BOX | hos_hospital_reception_floor | 3.0 | 3.2 | 0 | cgrey | cgrey | 235 | 99 | 12.0 | 1.5 | #7d8590
+GEO | BOX | hos_hospital_reception_back | 3.0 | 5.0 | 0 | cwhite | cwhite | 235 | 100.35 | 12.0 | 0.15 | #e8e8e8
+GEO | BOX | hos_hospital_reception_left | 3.0 | 5.0 | 0 | cwhite | cwhite | 223.15 | 99 | 0.15 | 1.5 | #e8e8e8
+GEO | BOX | hos_hospital_reception_right | 3.0 | 5.0 | 0 | cwhite | cwhite | 246.85 | 99 | 0.15 | 1.5 | #e8e8e8
+GEO | BOX | hos_hospital_reception_front_l | 3.0 | 5.0 | 0 | cglass | cglass | 227 | 97.65 | 4.0 | 0.15 | #9fc8e0
+GEO | BOX | hos_hospital_reception_front_r | 3.0 | 5.0 | 0 | cglass | cglass | 243 | 97.65 | 4.0 | 0.15 | #9fc8e0
+GEO | BOX | hos_hospital_reception_front_top | 4.5 | 5.0 | 0 | cglass | cglass | 235 | 97.65 | 4.0 | 0.15 | #9fc8e0
+GEO | BOX | hos_hospital_reception_roof | 5.0 | 5.2 | 0 | cwhite | cwhite | 235 | 99 | 12.0 | 1.5 | #e8e8e8
+GEO | BOX | hos_hospital_reception_glass_band | 3.4 | 4.3 | 0 | cglass | cglass | 235 | 97.55 | 11.8 | 0.05 | #9fc8e0
+GEO | BOX | hos_hospital_canopy | 4.8 | 5.0 | 0 | cblue | cblue | 235 | 97.8 | 4.5 | 1.0 | #304fb0
+GEO | CYL | hos_hospital_canopy_p1 | 3.0 | 4.8 | cblue | cblue | 231.5 | 97.2 | 0.15 | #304fb0
+GEO | CYL | hos_hospital_canopy_p2 | 3.0 | 4.8 | cblue | cblue | 238.5 | 97.2 | 0.15 | #304fb0
+GEO | BOX | hos_hospital_canopy_glass | 4.7 | 4.8 | 0 | cglass | cglass | 235 | 97.8 | 4.3 | 0.9 | #9fc8e0
+GEO | BOX | hos_hospital_helipad | 14.0 | 14.2 | 0 | cgrey | cgrey | 243 | 107.5 | 4.5 | 4.0 | #7d8590
+GEO | BOX | hos_hospital_helipad_h_left | 14.2 | 14.3 | 0 | cwhite | cwhite | 241.3 | 107.5 | 0.3 | 2.2 | #e8e8e8
+GEO | BOX | hos_hospital_helipad_h_right | 14.2 | 14.3 | 0 | cwhite | cwhite | 244.7 | 107.5 | 0.3 | 2.2 | #e8e8e8
+GEO | BOX | hos_hospital_helipad_h_mid | 14.2 | 14.3 | 0 | cwhite | cwhite | 243 | 107.5 | 1.7 | 0.35 | #e8e8e8
+GEO | BOX | hos_hospital_helo_body | 14.3 | 15.2 | 0 | cred | cred | 243 | 107.5 | 1.8 | 0.7 | #b03030
+GEO | BOX | hos_hospital_helo_tail | 14.5 | 14.9 | 0 | cred | cred | 245.2 | 107.5 | 1.0 | 0.25 | #b03030
+GEO | BOX | hos_hospital_helo_tailfin | 14.8 | 15.6 | 0 | cred | cred | 246 | 107.5 | 0.2 | 0.1 | #b03030
+GEO | BOX | hos_hospital_helo_skid_l | 14.1 | 14.3 | 0 | cgrey | cgrey | 243 | 106.7 | 1.6 | 0.1 | #7d8590
+GEO | BOX | hos_hospital_helo_skid_r | 14.1 | 14.3 | 0 | cgrey | cgrey | 243 | 108.3 | 1.6 | 0.1 | #7d8590
+GEO | BOX | hos_hospital_helo_rotor | 15.6 | 15.7 | 0 | cgrey | cgrey | 243 | 107.5 | 2.8 | 0.2 | #7d8590
+GEO | BOX | hos_hospital_roof_unit1 | 14.0 | 14.8 | 0 | cgrey | cgrey | 221 | 104 | 1.5 | 1.0 | #7d8590
+GEO | BOX | hos_hospital_roof_unit2 | 14.0 | 14.6 | 0 | cgrey | cgrey | 225 | 104 | 1.2 | 0.8 | #7d8590
+GEO | BOX | hos_hospital_roof_unit3 | 14.0 | 14.7 | 0 | cgrey | cgrey | 221 | 108 | 1.0 | 1.2 | #7d8590
+GEO | BOX | hos_hospital_bay_floor | 3.0 | 3.2 | 0 | cgrey | cgrey | 252 | 99 | 3.0 | 2.5 | #7d8590
+GEO | BOX | hos_hospital_bay_back | 3.0 | 5.5 | 0 | cwhite | cwhite | 252 | 101.35 | 3.0 | 0.15 | #e8e8e8
+GEO | BOX | hos_hospital_bay_right | 3.0 | 5.5 | 0 | cwhite | cwhite | 254.85 | 99 | 0.15 | 2.5 | #e8e8e8
+GEO | BOX | hos_hospital_bay_roof | 5.5 | 5.8 | 0 | csilver | csilver | 252 | 99 | 3.0 | 2.5 | #b0b8c0
+GEO | BOX | hos_hospital_bay_post1 | 3.0 | 5.5 | 0 | csilver | csilver | 249.15 | 96.65 | 0.15 | 0.15 | #b0b8c0
+GEO | BOX | hos_hospital_bay_post2 | 3.0 | 5.5 | 0 | csilver | csilver | 254.85 | 96.65 | 0.15 | 0.15 | #b0b8c0
+GEO | BOX | hos_hospital_amb1_body | 3.2 | 4.5 | 0 | cwhite | cwhite | 251 | 98.5 | 1.5 | 0.8 | #e8e8e8
+GEO | BOX | hos_hospital_amb1_stripe | 3.7 | 4.0 | 0 | cred | cred | 251 | 98.5 | 1.55 | 0.82 | #b03030
+GEO | BOX | hos_hospital_amb1_cab | 3.2 | 4.1 | 0 | cwhite | cwhite | 252.8 | 98.5 | 0.5 | 0.75 | #e8e8e8
+GEO | CYL | hos_hospital_amb1_w1 | 3.0 | 3.35 | black | black | 250 | 97.6 | 0.35 | #202020
+GEO | CYL | hos_hospital_amb1_w2 | 3.0 | 3.35 | black | black | 250 | 99.4 | 0.35 | #202020
+GEO | CYL | hos_hospital_amb1_w3 | 3.0 | 3.35 | black | black | 252.6 | 97.6 | 0.35 | #202020
+GEO | CYL | hos_hospital_amb1_w4 | 3.0 | 3.35 | black | black | 252.6 | 99.4 | 0.35 | #202020
+GEO | BOX | hos_hospital_amb2_body | 3.2 | 4.5 | 0 | cwhite | cwhite | 251 | 97 | 1.5 | 0.8 | #e8e8e8
+GEO | BOX | hos_hospital_amb2_stripe | 3.7 | 4.0 | 0 | cred | cred | 251 | 97 | 1.55 | 0.82 | #b03030
+GEO | BOX | hos_hospital_amb2_cab | 3.2 | 4.1 | 0 | cwhite | cwhite | 252.8 | 97 | 0.5 | 0.75 | #e8e8e8
+GEO | CYL | hos_hospital_amb2_w1 | 3.0 | 3.35 | black | black | 250 | 96.1 | 0.35 | #202020
+GEO | CYL | hos_hospital_amb2_w2 | 3.0 | 3.35 | black | black | 250 | 97.9 | 0.35 | #202020
+GEO | CYL | hos_hospital_amb2_w3 | 3.0 | 3.35 | black | black | 252.6 | 96.1 | 0.35 | #202020
+GEO | CYL | hos_hospital_amb2_w4 | 3.0 | 3.35 | black | black | 252.6 | 97.9 | 0.35 | #202020
+GEO | BOX | sch_school_wall_back | 3.0 | 6.6 | 0 | brown | brown | 28 | 164.35 | 17.5 | 0.15 | #8b4513
+GEO | BOX | sch_school_wall_left | 3.0 | 6.6 | 0 | brown | brown | 10.65 | 158.25 | 0.15 | 6.25 | #8b4513
+GEO | BOX | sch_school_wall_right | 3.0 | 6.6 | 0 | brown | brown | 45.35 | 158.25 | 0.15 | 6.25 | #8b4513
+GEO | BOX | sch_school_wall_front_l | 3.0 | 6.6 | 0 | brown | brown | 18.5 | 152.15 | 8.0 | 0.15 | #8b4513
+GEO | BOX | sch_school_wall_front_r | 3.0 | 6.6 | 0 | brown | brown | 37.5 | 152.15 | 8.0 | 0.15 | #8b4513
+GEO | BOX | sch_school_roof | 6.6 | 6.9 | 0 | cgrey | cgrey | 28 | 158.25 | 17.5 | 6.25 | #7d8590
+GEO | BOX | sch_school_tower_left | 3.0 | 7.0 | 0 | cwhite | cwhite | 26.85 | 150.75 | 0.35 | 1.25 | #e8e8e8
+GEO | BOX | sch_school_tower_right | 3.0 | 7.0 | 0 | cwhite | cwhite | 29.15 | 150.75 | 0.35 | 1.25 | #e8e8e8
+GEO | BOX | sch_school_tower_top | 7.0 | 7.5 | 0 | cwhite | cwhite | 28 | 150.75 | 1.5 | 1.25 | #e8e8e8
+GEO | BOX | sch_school_tower_glass | 6.0 | 6.7 | 0 | cglass | cglass | 28 | 150.75 | 1.5 | 1.25 | #9fc8e0
+GEO | BOX | sch_school_win_l1a | 3.6 | 4.3 | 0 | cglass | cglass | 12.5 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_l1b | 3.6 | 4.3 | 0 | cglass | cglass | 15.5 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_l1c | 3.6 | 4.3 | 0 | cglass | cglass | 18.5 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_l1d | 3.6 | 4.3 | 0 | cglass | cglass | 22 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_r1a | 3.6 | 4.3 | 0 | cglass | cglass | 34 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_r1b | 3.6 | 4.3 | 0 | cglass | cglass | 37 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_r1c | 3.6 | 4.3 | 0 | cglass | cglass | 40 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_r1d | 3.6 | 4.3 | 0 | cglass | cglass | 43 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_l2a | 4.8 | 5.5 | 0 | cglass | cglass | 12.5 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_l2b | 4.8 | 5.5 | 0 | cglass | cglass | 15.5 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_l2c | 4.8 | 5.5 | 0 | cglass | cglass | 18.5 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_l2d | 4.8 | 5.5 | 0 | cglass | cglass | 22 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_r2a | 4.8 | 5.5 | 0 | cglass | cglass | 34 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_r2b | 4.8 | 5.5 | 0 | cglass | cglass | 37 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_r2c | 4.8 | 5.5 | 0 | cglass | cglass | 40 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | BOX | sch_school_win_r2d | 4.8 | 5.5 | 0 | cglass | cglass | 43 | 151.95 | 1.0 | 0.05 | #9fc8e0
+GEO | CYL | sch_school_flagpole | 3.0 | 7.5 | csilver | csilver | 30.8 | 150 | 0.08 | #b0b8c0
+GEO | BOX | sch_school_flag | 6.8 | 7.3 | 0 | cred | cred | 31.4 | 150 | 0.6 | 0.05 | #b03030
+GEO | BOX | sch_school_playground | 3.0 | 3.1 | 0 | cgrey | cgrey | 18 | 150.25 | 7.0 | 0.75 | #7d8590
+GEO | PRISM | sch_school_slide | 3.1 | 4.0 | yellow | yellow | 13,150 16,150 16,151 13,151 | #d4a017
+GEO | BOX | sch_school_swing1_frame | 3.1 | 5.2 | 0 | csilver | csilver | 20 | 150.2 | 0.08 | 0.6 | #b0b8c0
+GEO | BOX | sch_school_swing2_frame | 3.1 | 5.2 | 0 | csilver | csilver | 22 | 150.2 | 0.08 | 0.6 | #b0b8c0
+GEO | BOX | sch_school_swing_bar | 5.1 | 5.3 | 0 | csilver | csilver | 21 | 150.2 | 1.2 | 0.08 | #b0b8c0
+GEO | BOX | sch_school_bus_body | 3.2 | 4.6 | 0 | yellow | yellow | 42 | 161.5 | 2.0 | 1.2 | #d4a017
+GEO | BOX | sch_school_bus_glass | 4.1 | 4.5 | 0 | cglass | cglass | 42 | 161.5 | 1.9 | 1.25 | #9fc8e0
 GEO | BOX | gas_gasstation_shop_wall_back | 3.0 | 4.2 | 0 | cwhite | cwhite | 174 | 84.85 | 2.5 | 0.15 | #e8e8e8
 GEO | BOX | gas_gasstation_shop_wall_left | 3.0 | 4.2 | 0 | cwhite | cwhite | 171.65 | 83 | 0.15 | 2.0 | #e8e8e8
 GEO | BOX | gas_gasstation_shop_wall_right | 3.0 | 4.2 | 0 | cwhite | cwhite | 176.35 | 83 | 0.15 | 2.0 | #e8e8e8

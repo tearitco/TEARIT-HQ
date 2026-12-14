@@ -42,7 +42,7 @@ typedef struct {
  * kind 0 = convex prism (n <= 8 corners vx,vz in the XZ plane, solid between y0 and y1; a turned box is a 4-corner prism), 1 = upright cylinder (centre cx,cz = a[0],a[2]... see below), 2 = capsule (round rail).
  * prism: y0,y1,n,vx[],vz[]   cylinder: y0,y1, r in rad, centre in a[0] (x) and a[2] (z)   capsule: rad, ends a[] and b[] (x,y,z). rgb 0..1 flat colour. A ray that starts inside a shape does not draw it. */
 #define BV_GPU_MAX_PART 128   /* particles per frame: two vec4 each (the shader arrays u_pp and u_pc must match); the renderer keeps the nearest ones */
-#define BV_GPU_MAX_GEO 1024   /* shapes the GPU sees PER FRAME: one data-texture ROW each (8 RGBA32F texels, texture unit 8; was 64 uniform vec4 arrays until 2026-12-14, which dropped the rest silently). A page may hold more: the renderer keeps the nearest ones and reports gpu_geo_dropped */
+#define BV_GPU_MAX_GEO 2048   /* shapes the GPU sees PER FRAME: one data-texture ROW each (8 RGBA32F texels, texture unit 8; was 64 uniform vec4 arrays until 2026-12-14, which dropped the rest silently). A page may hold more: the renderer keeps the nearest ones and reports gpu_geo_dropped */
 typedef struct {
     int   kind;
     float y0, y1, rad;

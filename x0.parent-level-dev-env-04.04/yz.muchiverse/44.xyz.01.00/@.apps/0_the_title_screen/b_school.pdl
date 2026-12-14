@@ -1,0 +1,43 @@
+# b_school.pdl - a SCHOOL (brown brick walls, grey roof, a white clock tower with a glass band over the entrance, two rows of glass windows, a flagpole with a red flag, a playground with a yellow slide and swings, a yellow school bus). DRAFTED by a free worker on the Mac (opencode iceman-free, the SECOND model: subq-savant wrote nothing), judged by geom_op + geom_check_op against 70 x 30 m, 9 m (OK, 35 shapes), every line read by claude, no change. The worker did NOT browse the web.
+# b_school.pdl - SCHOOL page: one design 'school' (public: a primary school is a long low building about 70 x 30 m, 9 m high, with a flagpole and a playground). 1 cell = 2 m, floor top z = 3.0. Built from b_school.dims.pdl (major 70 m, minor 30 m, height 9 m, cx 26 cy 12). Hollow brown walls (0.3 m thick) with a door gap in the front (-y) wall, cgrey roof, cwhite clock-tower entrance with cglass band, cglass windows along front, flagpole, playground, bus. Colours only from lot_tiles.pdl.
+# --- main building (hollow, thin brown walls, front faces -y, bbox x 8.5..43.5 y 4.5..19.5) ---
+BOX | school_wall_back | 3.0 | 6.6 | 0 | brown | brown | 26.0 | 19.35 | 17.5 | 0.15
+BOX | school_wall_left | 3.0 | 6.6 | 0 | brown | brown | 8.65 | 13.25 | 0.15 | 6.25
+BOX | school_wall_right | 3.0 | 6.6 | 0 | brown | brown | 43.35 | 13.25 | 0.15 | 6.25
+BOX | school_wall_front_l | 3.0 | 6.6 | 0 | brown | brown | 16.5 | 7.15 | 8.0 | 0.15
+BOX | school_wall_front_r | 3.0 | 6.6 | 0 | brown | brown | 35.5 | 7.15 | 8.0 | 0.15
+BOX | school_roof | 6.6 | 6.9 | 0 | cgrey | cgrey | 26.0 | 13.25 | 17.5 | 6.25
+# --- central entrance block / clock tower (cwhite, taller, front protrusion to y 4.5) ---
+BOX | school_tower_left | 3.0 | 7.0 | 0 | cwhite | cwhite | 24.85 | 5.75 | 0.35 | 1.25
+BOX | school_tower_right | 3.0 | 7.0 | 0 | cwhite | cwhite | 27.15 | 5.75 | 0.35 | 1.25
+BOX | school_tower_top | 7.0 | 7.5 | 0 | cwhite | cwhite | 26.0 | 5.75 | 1.5 | 1.25
+BOX | school_tower_glass | 6.0 | 6.7 | 0 | cglass | cglass | 26.0 | 5.75 | 1.5 | 1.25
+# --- windows along front (-y side), two rows ---
+BOX | school_win_l1a | 3.6 | 4.3 | 0 | cglass | cglass | 10.5 | 6.95 | 1.0 | 0.05
+BOX | school_win_l1b | 3.6 | 4.3 | 0 | cglass | cglass | 13.5 | 6.95 | 1.0 | 0.05
+BOX | school_win_l1c | 3.6 | 4.3 | 0 | cglass | cglass | 16.5 | 6.95 | 1.0 | 0.05
+BOX | school_win_l1d | 3.6 | 4.3 | 0 | cglass | cglass | 20.0 | 6.95 | 1.0 | 0.05
+BOX | school_win_r1a | 3.6 | 4.3 | 0 | cglass | cglass | 32.0 | 6.95 | 1.0 | 0.05
+BOX | school_win_r1b | 3.6 | 4.3 | 0 | cglass | cglass | 35.0 | 6.95 | 1.0 | 0.05
+BOX | school_win_r1c | 3.6 | 4.3 | 0 | cglass | cglass | 38.0 | 6.95 | 1.0 | 0.05
+BOX | school_win_r1d | 3.6 | 4.3 | 0 | cglass | cglass | 41.0 | 6.95 | 1.0 | 0.05
+BOX | school_win_l2a | 4.8 | 5.5 | 0 | cglass | cglass | 10.5 | 6.95 | 1.0 | 0.05
+BOX | school_win_l2b | 4.8 | 5.5 | 0 | cglass | cglass | 13.5 | 6.95 | 1.0 | 0.05
+BOX | school_win_l2c | 4.8 | 5.5 | 0 | cglass | cglass | 16.5 | 6.95 | 1.0 | 0.05
+BOX | school_win_l2d | 4.8 | 5.5 | 0 | cglass | cglass | 20.0 | 6.95 | 1.0 | 0.05
+BOX | school_win_r2a | 4.8 | 5.5 | 0 | cglass | cglass | 32.0 | 6.95 | 1.0 | 0.05
+BOX | school_win_r2b | 4.8 | 5.5 | 0 | cglass | cglass | 35.0 | 6.95 | 1.0 | 0.05
+BOX | school_win_r2c | 4.8 | 5.5 | 0 | cglass | cglass | 38.0 | 6.95 | 1.0 | 0.05
+BOX | school_win_r2d | 4.8 | 5.5 | 0 | cglass | cglass | 41.0 | 6.95 | 1.0 | 0.05
+# --- flagpole (thin CYL) and flag (cred BOX) ---
+CYL | school_flagpole | 3.0 | 7.5 | csilver | csilver | 28.8 | 5.0 | 0.08
+BOX | school_flag | 6.8 | 7.3 | 0 | cred | cred | 29.4 | 5.0 | 0.6 | 0.05
+# --- playground in front (flat cgrey) with yellow slide (PRISM) and two swings (thin boxes) ---
+BOX | school_playground | 3.0 | 3.1 | 0 | cgrey | cgrey | 16.0 | 5.25 | 7.0 | 0.75
+PRISM | school_slide | 3.1 | 4.0 | yellow | yellow | 11,5 14,5 14,6 11,6
+BOX | school_swing1_frame | 3.1 | 5.2 | 0 | csilver | csilver | 18.0 | 5.2 | 0.08 | 0.6
+BOX | school_swing2_frame | 3.1 | 5.2 | 0 | csilver | csilver | 20.0 | 5.2 | 0.08 | 0.6
+BOX | school_swing_bar | 5.1 | 5.3 | 0 | csilver | csilver | 19.0 | 5.2 | 1.2 | 0.08
+# --- bus parked beside building (yellow long BOX with cglass band) ---
+BOX | school_bus_body | 3.2 | 4.6 | 0 | yellow | yellow | 40.0 | 16.5 | 2.0 | 1.2
+BOX | school_bus_glass | 4.1 | 4.5 | 0 | cglass | cglass | 40.0 | 16.5 | 1.9 | 1.25
