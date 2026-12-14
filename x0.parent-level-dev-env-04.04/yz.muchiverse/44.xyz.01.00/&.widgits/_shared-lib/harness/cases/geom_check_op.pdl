@@ -1,4 +1,4 @@
-# geom_check_op (2026-12-14): the DIMENSION JUDGE for worker-drafted designs: do the shapes of a geom3d.txt match a table of real dimensions? POSITIVE: the friend's Museum of Pals page (museum_cars_geometry.pdl, built by geom_op, 173 shapes: 3 cars as 41/62/40 voxel boxes and 3 as 10 smooth boxes) matches his real dimensions (4.5 x 1.8 x 1.5 m, 4.85 x 2 x 2.05, 3.55 x 1.67 x 1.44) within the tolerances: 6 OK lines, exit 0. NEGATIVE: a table that asks for a 15 m long Ember FAILS on major; a table naming a design that does not exist FAILS; a table whose centre is 12 cells off FAILS; a missing file is exit 3; no arguments exit 2.
+# geom_check_op (2026-12-14): the DIMENSION JUDGE for worker-drafted designs: do the shapes of a geom3d.txt match a table of real dimensions? POSITIVE: the friend's Museum of Pals page (museum_cars_geometry.pdl, built by geom_op, 167 shapes: 3 cars as 41/62/40 voxel boxes and 3 as 10/7/7 smooth boxes) matches his real dimensions (4.5 x 1.8 x 1.5 m, 4.85 x 2 x 2.05, 3.55 x 1.67 x 1.44) within the tolerances: 6 OK lines, exit 0. NEGATIVE: a table that asks for a 15 m long Ember FAILS on major; a table naming a design that does not exist FAILS; a table whose centre is 12 cells off FAILS; a missing file is exit 3; no arguments exit 2.
 RESULTS | ../results/geom_check_op.txt
 CASE    | check
 SCRATCH |
@@ -16,7 +16,7 @@ EXPECT_EXIT | 0 | geom_check_op-builds-strict
 RUN | $T/geom_op | $T/m.pdl | $T/b.pdl | $T/m3.txt | $T/t.pdl | $T/mc.txt
 EXPECT_EXIT | 0 | the-museum-page-builds
 RUN | grep | -c | ^GEO | $T/m3.txt
-EXPECT_OUT | 173 | 173-shapes-41-plus-62-plus-40-voxel-and-30-smooth
+EXPECT_OUT | 167 | 167-shapes-41-plus-62-plus-40-voxel-and-24-smooth
 RUN | $T/chk | $T/m3.txt | $T/dims.pdl
 EXPECT_EXIT | 0 | all-six-designs-match-the-real-dimensions
 EXPECT_OUT | shapes 62 | the-van-has-62-boxes
