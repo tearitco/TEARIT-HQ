@@ -117,7 +117,7 @@ static void logf_(const char *fmt, ...) {
 }
 
 static void cfg_defaults(void) {
-    cfg = (Cfg){1, 2000, 70, 85, 3, 5, 85, 92, 20, 15, 120, 90, 600, 1, 0, 1, 1, 120, 30}; cfg.kill_chrome_first = 1;
+    cfg = (Cfg){1, 2000, 70, 85, 3, 5, 85, 92, 20, 15, 120, 90, 600, 1, 0, 1, 1, 120, 30, 1};
 }
 
 static void cfg_load(void) {
@@ -937,7 +937,7 @@ int main(int argc, char **argv) {
             int chrome_n = cfg.kill_chrome_first ? kill_set(1, "chrome", 0, "chrome first (owner rule 2026-12-13)") : 0;
             if (chrome_n > 0) {
                 chrome_pending = 1; recheck_at = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0;
-                logf_("ACT | ended %d chrome processes first; the house is ended only if the load stays hot", chrome_n);
+                logf_("ACT | ended %d chrome processes first; the house is ended only if the load stays hot AND the house is a real share of the machine (the free workers are never ended by the guard: owner 2026-12-14, they are offloaded to the Mac instead)", chrome_n);
             } else if (cfg.kill_house && hshare >= cfg.house_min_pct) {
                 ended = kill_set(2, NULL, 1, "house process");
                 recheck_at = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0;  /* let the load drain before judging */
@@ -964,8 +964,15 @@ int main(int argc, char **argv) {
             chrome_pending = 0; need_ask = 0;
             if (busy >= cfg.act_pct - 10 || (temp > 0 && temp >= cfg.temp_act_c)) {
                 classify_all();
-                int e2 = cfg.kill_house ? kill_set(2, NULL, 1, "house process (still hot after chrome)") : 0;
-                logf_("ACT | still %.0f%% after chrome: ended %d house processes", busy, e2);
+                /* owner 2026-12-14: "really shouldn't be killing lyfedesk, even if we kill chrome". The first path above refuses to blame the house when it is a small share of the machine; this recheck skipped that rule and ended the whole house 6 s after chrome although the house was 13% (the heat was two opencode workers and a compiler, 2026-12-14 01:12). Same rule here: end the house only when it is a real part of the load; otherwise ask about the outside culprit instead. */
+                double hs2 = house_core_pct() / ncpu;
+                if (cfg.kill_house && hs2 >= cfg.house_min_pct) {
+                    int e2 = kill_set(2, NULL, 1, "house process (still hot after chrome)");
+                    logf_("ACT | still %.0f%% after chrome and the house is %.0f%% of the machine: ended %d house processes", busy, hs2, e2);
+                } else {
+                    logf_("ACT | still %.0f%% after chrome but the house is only %.0f%% of the machine (< %d%%): the house is KEPT, asking about the outside culprit", busy, hs2, cfg.house_min_pct);
+                    need_ask = 1; recheck_at = now;
+                }
             } else logf_("RECOVERED | load drained to %.0f%% after chrome was ended; the house was kept", busy);
         }
         if (need_ask && now >= recheck_at && ask_pid < 0) {
