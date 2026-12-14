@@ -24,6 +24,8 @@
  *   reset <actor>                        RESET row: back to the spawn point (the first MOVE, or the last SPAWNPOINT)      ground <x> <z>  top=<highest solid y> kind=<kind> water=<highest water y or -1>      where <actor>
  *   (data_dir may also hold terrain.heightmap: a second terrain source, see load_heightmap; limits DMAX 216 for the desk projection, HMAX 256 columns for the heightmap)
  *   status | cell <x y z> | inv <actor> | hunger <actor>  read only (hunger: rises hunger_per_turn on every TURN row for a spawned actor, cap hunger_max; at starve_at mine/place refuse 22)
+ *   light <x y z>                        read only: light=<L> sky=<S> block=<B> at a cell (S = the `status` light at the current minute, B = the brightest placed light-source level minus Manhattan distance, L = max(S,B); walls do not stop light yet); refused 11 out of bounds
+ *   lights                                read only: one line `<x> <y> <z> <level>` per placed light source still in the fold, in changed-cell order (a mined source is air and is skipped); prints nothing when there is none; refused 2 if given an argument
  *   verify                               re-run every intent row into memory and compare bytes (exit 14 = hand-edited or not reproducible)
  *   replay <dst_ledger>                  re-run every intent row of <ledger> into a NEW file (identical bytes expected)
  * Rows: FACE|actor|dir  RESET|actor|spawn  SEAT|actor|who  GIVE|actor|item|n|why  MOVE|actor|x|y|z  DAMAGE|actor|tool|x|y|z|power|progress  MINE|actor|x|y|z|kind  DROP|actor|item|n
@@ -53,7 +55,7 @@
 typedef struct { char name[NM]; int x, y, z, has, hunger, ni; char item[MAXI][NM]; int cnt[MAXI]; int sx, sy, sz; char dir; int seat; char rveh[NM], rseat[NM]; int hurt, deaths, ldt; } Actor;   /* sx sy sz = the spawn point (first MOVE, then the last SPAWNPOINT), dir = the last FACE letter (n e s w) or 0 */
 typedef struct { int x, y, z; char kind[NM]; } Cell;
 typedef struct { int x, y, z, prog; } Dmg;
-typedef struct { char kind[NM], tool[NM], drops[NM]; int hard, minp, count, solid, flam; } Blk;
+typedef struct { char kind[NM], tool[NM], drops[NM]; int hard, minp, count, solid, flam, light; } Blk;
 typedef struct { char k[NM]; int v; } Rule;
 typedef struct { int x1, y1, z1, x2, y2, z2; char kind[NM]; } Box;
 #define MAXF 512
@@ -66,7 +68,7 @@ typedef struct { Actor a[MAXA]; int na; int survival; Veh v[MAXV]; int nv; Cell 
 
 static FILE *OUT; /* stdout, or /dev/null while verify and replay re-run verbs */
 static Blk BL[MAXB]; static int nb; static Rule RU[MAXR]; static int nr; static Rule TL[MAXT]; static int nt;
-typedef struct { char k[NM], out[NM], i1[NM], i2[NM], st[NM]; int on, n1, n2; } Rcp; static Rcp RC[32]; static int nrc;   /* RECIPE rows of rules.pdl: name out outn in1 n1 in2 n2 station (- = none) */
+typedef struct { char k[NM], out[NM], i1[NM], i2[NM], st[NM]; int on, n1, n2; } Rcp; static Rcp RC[96]; static int nrc;   /* RECIPE rows of rules.pdl: name out outn in1 n1 in2 n2 station (- = none) */
 /* GUN | name | ammo item | effect (dmg, ignite, water) | dmg | range | rounds | blast | falloff | max hardness | turns | deposit kind (- none): the weapons of D158/D159, data only (rules.pdl).
  * BURN | kind | burn_turns | catch_pct | into: what a flammable block (blocks.pdl flammable column) does on fire (D159). */
 #define MAXG 24
@@ -121,7 +123,7 @@ typedef struct { char model[NM], id[NM], key[NM]; char side; } Doord; static Doo
 static char OBUF[OBZ]; static int g_ofl;   /* the one output buffer every verb builds its rows in; a verb that would overflow it refuses (21) and writes nothing */
 static Rule DL[MAXD]; static int ndl; static Box BX[MAXX]; static int nx;
 /* BUILDING layer (D179/D180, 2026-11-29): the generated boxes of <data>/building.gen.pdl (bld_op gen), later rows win, air carves; checked by kind_at BEFORE the heightmap so a stair under a floor is seen. Empty when the file is absent: every old behaviour is byte-identical. */
-#define MAXBB 256
+#define MAXBB 512
 static Box BB[MAXBB]; static int nbb;
 static int bb_covers(int x, int z) { for (int i = 0; i < nbb; i++) if (x >= BB[i].x1 && x <= BB[i].x2 && z >= BB[i].z1 && z <= BB[i].z2) return 1; return 0; }
 /* BUILDING DOORS (D181): the DOOR|x|y|z cells of building.gen.pdl. Closed = the BUILD box kind (door_closed); OPEN is a LEDGER fact (BDOOR rows) folded into W.bdo and read by kind_at as air. */
@@ -188,7 +190,7 @@ static int load_data(const char *dir) {
     while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
         if (n >= 3 && !strcmp(f[0], "RULE") && nr < MAXR) { snprintf(RU[nr].k, NM, "%s", f[1]); RU[nr++].v = atoi(f[2]); }
         else if (n >= 3 && !strcmp(f[0], "TOOL") && nt < MAXT) { snprintf(TL[nt].k, NM, "%s", f[1]); TL[nt++].v = atoi(f[2]); }
-        else if (n >= 9 && !strcmp(f[0], "RECIPE") && nrc < 32) { Rcp *c = &RC[nrc++]; snprintf(c->k, NM, "%s", f[1]); snprintf(c->out, NM, "%s", f[2]); c->on = atoi(f[3]); snprintf(c->i1, NM, "%s", f[4]); c->n1 = atoi(f[5]); snprintf(c->i2, NM, "%s", f[6]); c->n2 = atoi(f[7]); snprintf(c->st, NM, "%s", f[8]); }
+        else if (n >= 9 && !strcmp(f[0], "RECIPE") && nrc < 96) { Rcp *c = &RC[nrc++]; snprintf(c->k, NM, "%s", f[1]); snprintf(c->out, NM, "%s", f[2]); c->on = atoi(f[3]); snprintf(c->i1, NM, "%s", f[4]); c->n1 = atoi(f[5]); snprintf(c->i2, NM, "%s", f[6]); c->n2 = atoi(f[7]); snprintf(c->st, NM, "%s", f[8]); }
         else if (n >= 12 && !strcmp(f[0], "GUN") && ngn < MAXG) { Gun *g = &GN[ngn++]; snprintf(g->name, NM, "%s", f[1]); snprintf(g->ammo, NM, "%s", f[2]); snprintf(g->eff, NM, "%s", f[3]); g->dmg = atoi(f[4]); g->range = atoi(f[5]); g->rounds = atoi(f[6]); g->blast = atoi(f[7]); g->fall = atoi(f[8]); g->maxh = atoi(f[9]); g->turns = atoi(f[10]); snprintf(g->dep, NM, "%s", f[11]); }
         else if (n >= 5 && !strcmp(f[0], "BURN") && nbn < MAXG) { Bn *b = &BN[nbn++]; snprintf(b->kind, NM, "%s", f[1]); b->turns = atoi(f[2]); b->catch_pct = atoi(f[3]); snprintf(b->into, NM, "%s", f[4]); }
         else if (n >= 3 && !strcmp(f[0], "MATERIAL") && nmt < 16) { snprintf(MT[nmt].id, NM, "%s", f[1]); MT[nmt++].dens = atoi(f[2]); }
@@ -203,11 +205,16 @@ static int load_data(const char *dir) {
         else if (n >= 5 && !strcmp(f[0], "DOOR") && ndr < 8) { Doord *d = &DR[ndr++]; snprintf(d->model, NM, "%s", f[1]); snprintf(d->id, NM, "%s", f[2]); d->side = f[3][0]; snprintf(d->key, NM, "%s", f[4]); }
         else if (n >= 3 && !strcmp(f[0], "DAYLIGHT") && ndl < MAXD) { snprintf(DL[ndl].k, NM, "%s", f[1]); DL[ndl++].v = atoi(f[2]); } }
     fclose(fp);
+    /* 2026-12-10 (D242): the SMELTING recipes are a PROJECTION of @.apps/rmmc/smelting.pdl (smelt_op gen), kept in their own file beside rules.pdl so nobody hand-edits them: read the RECIPE rows of <data>/smelting.gen.pdl when it exists (no file = nothing changes). */
+    snprintf(p, sizeof p, "%s/smelting.gen.pdl", dir);
+    if ((fp = fopen(p, "r"))) { while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
+            if (n >= 9 && !strcmp(f[0], "RECIPE") && nrc < 96) { Rcp *c = &RC[nrc++]; snprintf(c->k, NM, "%s", f[1]); snprintf(c->out, NM, "%s", f[2]); c->on = atoi(f[3]); snprintf(c->i1, NM, "%s", f[4]); c->n1 = atoi(f[5]); snprintf(c->i2, NM, "%s", f[6]); c->n2 = atoi(f[7]); snprintf(c->st, NM, "%s", f[8]); } }
+        fclose(fp); }
     snprintf(p, sizeof p, "%s/blocks.pdl", dir);
     if (!(fp = fopen(p, "r"))) return -1;
     while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
         if (n >= 9 && !strcmp(f[0], "BLOCK") && nb < MAXB) { Blk *b = &BL[nb++]; snprintf(b->kind, NM, "%s", f[1]); b->hard = atoi(f[2]);
-            snprintf(b->tool, NM, "%s", f[3]); b->minp = atoi(f[4]); snprintf(b->drops, NM, "%s", f[5]); b->count = atoi(f[6]); b->solid = atoi(f[7]); b->flam = n >= 12 ? atoi(f[11]) : 0; }
+            snprintf(b->tool, NM, "%s", f[3]); b->minp = atoi(f[4]); snprintf(b->drops, NM, "%s", f[5]); b->count = atoi(f[6]); b->solid = atoi(f[7]); b->flam = n >= 12 ? atoi(f[11]) : 0; b->light = n > 9 ? atoi(f[9]) : 0; }   /* column 9 of BLOCK = light (8 is opaque, 10 gravity); D239 */
         else if (n >= 6 && !strcmp(f[0], "PICTURE") && npc < MAXB) { Pic *c = &PC[npc++]; snprintf(c->kind, NM, "%s", f[1]); c->slot = atoi(f[2]); c->r = atoi(f[3]); c->g = atoi(f[4]); c->b = atoi(f[5]); }
         else if (n >= 5 && !strcmp(f[0], "SHADE") && !strcmp(f[1], "pit")) { for (int k = 0; k < 3; k++) SH_PIT[k] = atoi(f[2 + k]); has_pit = 1; }
         else if (n >= 5 && !strcmp(f[0], "SHADE") && !strcmp(f[1], "raise")) { for (int k = 0; k < 3; k++) SH_RAISE[k] = atoi(f[2 + k]); has_raise = 1; }
@@ -220,11 +227,12 @@ static int load_data(const char *dir) {
         if (n >= 8 && !strcmp(f[0], "TERRAIN") && nx < MAXX) { Box *b = &BX[nx++]; b->x1 = atoi(f[1]); b->y1 = atoi(f[2]); b->z1 = atoi(f[3]);
             b->x2 = atoi(f[4]); b->y2 = atoi(f[5]); b->z2 = atoi(f[6]); snprintf(b->kind, NM, "%s", f[7]); } }
     fclose(fp);
-    snprintf(p, sizeof p, "%s/building.gen.pdl", dir);   /* OPTIONAL building layer: BUILD|x1|y1|z1|x2|y2|z2|kind rows, a projection of building.pdl and the seed */
-    if ((fp = fopen(p, "r"))) { while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
-        if (n == 4 && !strcmp(f[0], "DOOR") && nbd < MAXBD) { BD[nbd][0] = atoi(f[1]); BD[nbd][1] = atoi(f[2]); BD[nbd][2] = atoi(f[3]); nbd++; }
-        if (n >= 8 && !strcmp(f[0], "BUILD") && nbb < MAXBB) { Box *b = &BB[nbb++]; b->x1 = atoi(f[1]); b->y1 = atoi(f[2]); b->z1 = atoi(f[3]); b->x2 = atoi(f[4]); b->y2 = atoi(f[5]); b->z2 = atoi(f[6]); snprintf(b->kind, NM, "%s", f[7]); } }
-        fclose(fp); }
+    for (int bf = 0; bf < 3; bf++) {   /* D238: trees.gen.pdl from the same folder: extra BUILD boxes appended after the building boxes; D239: ore.gen.pdl after the trees */
+        snprintf(p, sizeof p, "%s/%s", dir, bf == 0 ? "building.gen.pdl" : bf == 1 ? "trees.gen.pdl" : "ore.gen.pdl");   /* OPTIONAL building layer: BUILD|x1|y1|z1|x2|y2|z2|kind rows, a projection of building.pdl and the seed */
+        if ((fp = fopen(p, "r"))) { while (fgets(l, sizeof l, fp)) { int n = split(l, f, 16);
+            if (n == 4 && !strcmp(f[0], "DOOR") && nbd < MAXBD) { BD[nbd][0] = atoi(f[1]); BD[nbd][1] = atoi(f[2]); BD[nbd][2] = atoi(f[3]); nbd++; }
+            if (n >= 8 && !strcmp(f[0], "BUILD") && nbb < MAXBB) { Box *b = &BB[nbb++]; b->x1 = atoi(f[1]); b->y1 = atoi(f[2]); b->z1 = atoi(f[3]); b->x2 = atoi(f[4]); b->y2 = atoi(f[5]); b->z2 = atoi(f[6]); snprintf(b->kind, NM, "%s", f[7]); } }
+            fclose(fp); } }
     snprintf(p, sizeof p, "%s/terrain.heightmap", dir);   /* OPTIONAL second terrain source (2026-11-25, D137): a generated CONFIG, columns of a whole island */
     if ((fp = fopen(p, "r"))) { int rc = load_heightmap(fp); fclose(fp); if (rc) return -2; }
     return 0;
@@ -506,7 +514,7 @@ static int v_mine(W *w, FILE *L, const char *an, const char *tool, int x, int y,
     if (a->hunger >= Rs(w, "starve_at", 1)) { fprintf(stderr, "refused: starved (hunger %d)\n", a->hunger); return 22; }
     if (!inb(x, y, z)) { fprintf(stderr, "refused: out of bounds\n"); return 11; }
     if (!in_reach(a, x, y, z, reach)) { fprintf(stderr, "refused: out of reach\n"); return 12; }
-    Blk *b = blk(kind_at(w, x, y, z)); if (!b || !b->solid) { fprintf(stderr, "refused: nothing to mine\n"); return 13; }
+    Blk *b = blk(kind_at(w, x, y, z)); if (!b || (!b->solid && b->hard < 1)) {   /* D239: a non-solid block with hardness 0 (water, cloud) cannot be mined; a torch (hardness 1) can be picked up */  fprintf(stderr, "refused: nothing to mine\n"); return 13; }
     if (strcmp(tool, "hand")) { int *c = bag(a, tool, 0); if (!c || *c < 1) { fprintf(stderr, "refused: tool not in bag\n"); return 16; } }
     int power = tool_power(!strcmp(tool, b->tool) ? tool : "hand");
     if (power < b->minp) { fprintf(stderr, "refused: power %d below %d\n", power, b->minp); return 17; }
@@ -1148,6 +1156,22 @@ static void board_hook(W *w, FILE *L, const char *ledger, const char *data, cons
     Opt o = { self[0] ? self : me, data, ledger, desk, feed, png[0] ? png : NULL };
     fold(w, L); project(w, desk, -1, o.png); if (feed[0]) write_feed(w, actor, &o); reload3d(data);
 }
+/* light <x> <y> <z> (read only): S = light_of(minute_of(w->turn)), the same sky level `status` prints; B = max over placed light-source blocks of (light - Manhattan distance), floored at 0; L = max(S, B).
+ * Walls do not stop light in this first version: distance only. The changed cells of the fold (w->c) are the blocks the player placed or mined. */
+static int v_light(W *w, int x, int y, int z) {
+    if (!inb(x, y, z)) { fprintf(stderr, "out of bounds\n"); return 11; }
+    int s = light_of(minute_of(w->turn)), b = 0;
+    for (int i = 0; i < w->nc; i++) { Blk *bl = blk(w->c[i].kind);
+        if (!bl || bl->light <= 0) continue;   /* only BLOCK rows with light > 0 are sources */
+        int d = abs(w->c[i].x - x) + abs(w->c[i].y - y) + abs(w->c[i].z - z), c = bl->light - d;
+        if (c > b) b = c; }
+    fprintf(OUT, "light=%d sky=%d block=%d\n", s > b ? s : b, s, b); return 0; }
+/* lights (read only): one line `<x> <y> <z> <level>` per placed block whose BLOCK row has light > 0 and that is still in the fold, in changed-cell (w->c) order; the same blk(w->c[i].kind) reading as light skips mined sources (air); writes nothing. */
+static int v_lights(W *w) {
+    for (int i = 0; i < w->nc; i++) { Blk *bl = blk(w->c[i].kind);
+        if (!bl || bl->light <= 0) continue;   /* only BLOCK rows with light > 0 are sources */
+        fprintf(OUT, "%d %d %d %d\n", w->c[i].x, w->c[i].y, w->c[i].z, bl->light); }
+    return 0; }
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--describe")) {
         puts("rule vox inputs data_dir(rules,blocks,terrain),ledger outputs GIVE MOVE DAMAGE MINE DROP PLACE TURN DAY SLEEP SPAWNPOINT HURT PICKUP TAKE rows numbers from RULE TOOL DAYLIGHT BLOCK rows refusal writes nothing");
@@ -1236,6 +1260,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "fire") && ac == 0) { Ent f[MAXF], l[MAXF]; memcpy(f, w.fire, sizeof(Ent) * (size_t)w.nf); memcpy(l, w.flow, sizeof(Ent) * (size_t)w.nfl); qsort(f, (size_t)w.nf, sizeof(Ent), cmp_ent); qsort(l, (size_t)w.nfl, sizeof(Ent), cmp_ent);   /* read only: the burning and flowing cells the fold knows, sorted z y x: fire=x,y,z@start;... flow=... ('-' = none) */
         fputs("fire=", OUT); for (int i = 0; i < w.nf; i++) fprintf(OUT, "%s%d,%d,%d@%d", i ? ";" : "", f[i].x, f[i].y, f[i].z, f[i].start); if (!w.nf) fputc('-', OUT);
         fputs(" flow=", OUT); for (int i = 0; i < w.nfl; i++) fprintf(OUT, "%s%d,%d,%d@%d", i ? ";" : "", l[i].x, l[i].y, l[i].z, l[i].start); if (!w.nfl) fputc('-', OUT); fputc('\n', OUT); r = 0; }
+    else if (!strcmp(v, "light")) { if (ac != 3) { fprintf(stderr, "usage: vox_op light <data_dir> <ledger> <x y z>\n"); r = 2; } else r = v_light(&w, atoi(av[0]), atoi(av[1]), atoi(av[2])); }
+    else if (!strcmp(v, "lights")) { if (ac != 0) { fprintf(stderr, "usage: vox_op lights <data_dir> <ledger>\n"); r = 2; } else r = v_lights(&w); }
     else if (!strcmp(v, "cell") && ac == 3) { fprintf(OUT, "%s\n", kind_at(&w, atoi(av[0]), atoi(av[1]), atoi(av[2]))); r = 0; }
     else if (!strcmp(v, "inv") && ac == 1) { Actor *a = actor(&w, av[0], 0);
         if (!a) { fprintf(stderr, "unknown actor\n"); r = 10; } else { for (int i = 0; i < a->ni; i++) if (a->cnt[i]) fprintf(OUT, "%s=%d\n", a->item[i], a->cnt[i]); r = 0; } }

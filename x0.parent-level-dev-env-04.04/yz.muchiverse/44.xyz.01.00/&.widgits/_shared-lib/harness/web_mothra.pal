@@ -1,0 +1,4 @@
+# web_mothra.pal - pal harness for cases/web_mothra.pdl. Read results/web_mothra.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/web_mothra.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/web_mothra.pdl
+halt

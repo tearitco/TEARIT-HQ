@@ -155,6 +155,21 @@ static void tree_hash(const char *dir, char *out, size_t n) {
 }
 static int rm_cb(const char *p, const struct stat *sb, int t, struct FTW *w) { (void)sb; (void)t; (void)w; return remove(p); }
 static int rd_all(const char *path, char *out, size_t n) { FILE *f = fopen(path, "r"); size_t k; if (!f) return -1; k = fread(out, 1, n - 1, f); out[k] = 0; fclose(f); return (int)k; }
+/* 2026-12-13: EXPECT_HAS / EXPECT_LACKS searched only the first 16 KB, so a long listing (the 512-word bank) could not be checked. This searches the WHOLE file in chunks.
+ * Returns -1 when the file is missing, 1 when the needle is in it, 0 when not. Needles longer than 1024 bytes are refused by the caller. */
+static int file_contains(const char *path, const char *needle) {
+    FILE *f = fopen(path, "rb"); if (!f) return -1;
+    size_t nl = strlen(needle); if (!nl) { fclose(f); return 0; }
+    static char buf[65536 + 1024]; size_t keep = 0; int found = 0;
+    for (;;) {
+        size_t n = fread(buf + keep, 1, 65536, f); if (n == 0) break;
+        size_t tot = keep + n;
+        for (size_t i = 0; !found && i + nl <= tot; i++) if (buf[i] == needle[0] && !memcmp(buf + i, needle, nl)) found = 1;
+        if (found) break;
+        keep = tot >= nl - 1 ? nl - 1 : tot; memmove(buf, buf + tot - keep, keep);
+    }
+    fclose(f); return found;
+}
 static int copy_file(const char *src, const char *dst) {
     FILE *a = fopen(src, "rb"), *b; char buf[8192]; size_t k; struct stat st;
     if (!a) return -1;
@@ -298,10 +313,12 @@ int main(int argc, char **argv) {
             if (rd_all(pa, got, sizeof got) < 0) check(0, fld[3], "file missing");
             else check(!strcmp(got, b), fld[3], "content differs");
         } else if ((!strcmp(v, "EXPECT_HAS") || !strcmp(v, "EXPECT_LACKS")) && nf >= 4 && T[0]) {
-            char got[16384]; int has; expand(fld[1], a, sizeof a); expand(fld[2], b, sizeof b); rpath(pa, sizeof pa, a);
-            if (rd_all(pa, got, sizeof got) < 0) check(0, fld[3], "file missing");
-            else if (!b[0]) check(0, fld[3], "EMPTY expectation (a bar in the text? use \\p)");
-            else { has = strstr(got, b) != NULL; check(!strcmp(v, "EXPECT_HAS") ? has : !has, fld[3], got); }
+            char got[1024]; expand(fld[1], a, sizeof a); expand(fld[2], b, sizeof b); rpath(pa, sizeof pa, a);
+            if (strlen(b) > 1024) check(0, fld[3], "needle longer than 1024 bytes");
+            else { int r = file_contains(pa, b);
+                if (r < 0) check(0, fld[3], "file missing");
+                else if (!b[0]) check(0, fld[3], "EMPTY expectation (a bar in the text? use \\p)");
+                else { snprintf(got, sizeof got, "%s", r ? "needle found in the whole file" : "needle not found in the whole file"); check(!strcmp(v, "EXPECT_HAS") ? r == 1 : r == 0, fld[3], got); } }
         } else if (!strcmp(v, "EXPECT_EXISTS") && nf >= 3 && T[0]) { expand(fld[1], a, sizeof a); rpath(pa, sizeof pa, a); check(access(pa, F_OK) == 0, fld[2], "no such file");
         } else if (!strcmp(v, "EXPECT_NOFILE") && nf >= 3 && T[0]) { expand(fld[1], a, sizeof a); rpath(pa, sizeof pa, a); check(access(pa, F_OK) != 0, fld[2], "file exists"); }
         else if (!strcmp(v, "CAPTURE") && nf >= 2) { char got[sizeof OUT]; size_t gl; snprintf(got, sizeof got, "%s", OUT); gl = strlen(got); while (gl && (got[gl - 1] == '\n' || got[gl - 1] == '\r')) got[--gl] = 0; var_set(fld[1], got); }

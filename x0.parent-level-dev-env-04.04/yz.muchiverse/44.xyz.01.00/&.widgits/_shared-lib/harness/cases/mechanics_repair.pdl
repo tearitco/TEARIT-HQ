@@ -1,0 +1,21 @@
+# mechanics_repair (2026-12-14): damage_op and repair_op COMPOSE by text only (no shared code, no shared state): damage_op prints the HEALTH lines of a car from the DAMAGE rows, repair_op prices them in tears. HAND VALUES: car_1 lost 85 hp -> ceil(85/20) = 5 tears; car_3 is a WRECK (body 100-150 -> 0): lost 100 -> 5, doubled = 10; an undamaged car costs 0.
+RESULTS | ../results/mechanics_repair.txt
+CASE    | repair
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/damage_op.c | damage_op.c
+COPY | @.apps/0_the_title_screen/ops/repair_op.c | repair_op.c
+COPY | @.apps/0_the_title_screen/jobs/damage_rules.pdl | dr.pdl
+COPY | @.apps/0_the_title_screen/jobs/damage_test.pdl | dt.pdl
+COPY | @.apps/0_the_title_screen/jobs/repair_rules.pdl | rr.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | d.bin | damage_op.c | -lm
+EXPECT_EXIT | 0 | damage_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | r.bin | repair_op.c | -lm
+EXPECT_EXIT | 0 | repair_op-builds-strict
+RUN | sh | -c | ./d.bin health dr.pdl dt.pdl car_1 > h1.txt; ./d.bin health dr.pdl dt.pdl car_3 > h3.txt; ./d.bin health dr.pdl dt.pdl car_9 > h9.txt
+RUN | ./r.bin | quote | rr.pdl | h1.txt
+EXPECT_OUT | cost 5 | car_1-lost-85-hp-costs-5-tears
+RUN | ./r.bin | quote | rr.pdl | h3.txt
+EXPECT_OUT | cost 10 | the-wreck-costs-double
+RUN | ./r.bin | quote | rr.pdl | h9.txt
+EXPECT_OUT | cost 0 | an-undamaged-car-is-free
+CLEAN |

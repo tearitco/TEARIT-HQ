@@ -1,0 +1,5 @@
+# videos.pdl - the VIDEO recipe of the_title_screen (same grammar as @.apps/rmmc/videos.pdl; read by tutorial_video_op / tutorial_film_op). NOT filmable yet: the title page and Mothra Base do not exist (see tutorials/t1_new_clone.pdl). When they do: tutorial_film_op makes the mp4 from real key presses.
+# TUTORIAL | id | page | label | lesson file     VIDEO | id | lesson id | lines file | face | est_seconds | out | command label
+TUTORIAL | t1_new_clone | * | 1 Start a new clone | tutorials/t1_new_clone.pdl
+VIDEO | v_t1_new_clone | t1_new_clone | tutorials/t1_new_clone.lines.pdl | random | 60 | XO | key:
+SERIES | title | The title screen: start a clone | t1_new_clone

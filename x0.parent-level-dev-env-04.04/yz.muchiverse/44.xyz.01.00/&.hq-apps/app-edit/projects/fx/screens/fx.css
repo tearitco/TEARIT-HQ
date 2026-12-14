@@ -1,0 +1,15 @@
+/* fx.css - structure only; colours come from the Settings 2 colors (owner 2026-11-15), like PSR. */
+window { font-family: DejaVu Serif; font-size: 11px; }
+.phone-portrait { width: 360px; height: 700px; }
+.btn            { border: 1px solid #808080; }
+/* the phone's own top toolbar stays BLUE: this css replaces plus-phone.css in the instance, so the phone's chrome rules are repeated here (same values as plus-phone.css) */
+.tab-bar { background-color: #1a2438; border: 1px solid #3a4a6a; }
+.tab { background-color: #1a2438; color: #aaaaaa; border: 1px solid #444444; padding: 2px 2px; width: 150px; }
+/* +fx's own tab bar (Pairs, Account, Help) is GREEN, the open-app level the other apps use (level shade 2026-11-29); fx-tabs and fx-tab are added on the screen */
+.tab-bar.fx-tabs { background-color: #1a2e24; border: 1px solid #3a5a48; }
+.tab.fx-tab { background-color: #1a2e24; color: #aaaaaa; border: 1px solid #444444; padding: 2px 2px; width: 120px; }
+.phone-footer { height: 44px; background-color: #162a20; border: 1px solid #2a4a38; }
+.phone-ft { width: 168px; border: 1px solid #444444; }
+.ft-narrow { width: 108px; }
+.hp-line { color: #e8f4ee; }
+.verse { color: #c8e0d4; }

@@ -1,0 +1,4 @@
+# traffic_bad.pdl - a faster car catches a slower one on the same loop
+LOOP | ring | 0,0 10,0 10,10 0,10
+CAR | t1 | ring | 2 | 0
+CAR | t2 | ring | 3 | 5

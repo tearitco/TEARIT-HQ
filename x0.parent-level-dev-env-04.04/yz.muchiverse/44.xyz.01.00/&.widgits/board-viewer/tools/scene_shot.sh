@@ -9,7 +9,7 @@
 #   look:key=value  the engine's debug camera in the pc-hq COPY (pieces/system/cam_look.txt, look_on is set): eye_x eye_y eye_z at_x at_y at_z in WORLD coordinates (X column, Y up with a painted floor top at 1.0, Z row), or look_dist/look_yaw/look_pitch to orbit the target
 #   edit:<path relative to the pc-hq folder>|<sed expression>  edit a file of the pc-hq COPY (e.g. blank a map cell to see what it contributes to a picture)
 #   env SHOT_XEL="x y z" puts the xelector of the COPY there (pieces/xelector_01/state.txt pos_x pos_y pos_z) (e.g. camera_mode=3 cam_yaw=180 cam_pitch=-60 cam_base_x=4 cam_base_z=8 cam_z_level=0 selector_x=4 selector_y=8); the file is shown first as `before`
-#   env SHOT_BIN = another engine binary to render with (a patched build under test); SHOT_INSET (default 25) = percent cut from each side before measuring; SHOT_KEEP=1 keeps the scratch copy; SHOT_TIMEOUT (default 150 s)
+#   env SHOT_BIN = another engine binary to render with (a patched build under test); SHOT_SHADER = another bv_raymarch.frag for the COPY (a session carries its OWN shader copy, so a shader change under test never reaches a picture without this; added 2026-12-14); SHOT_INSET (default 25) = percent cut from each side before measuring; SHOT_KEEP=1 keeps the scratch copy; SHOT_TIMEOUT (default 150 s)
 # Writes <out.png>, <out.png>.report.txt (scene_report.txt: events read per kind, GPU boxes), <out.png>.engine.txt (what the engine printed) and <out.png>.receipt.txt (session id, engine binary, every override, the camera lines AS RENDERED, the frame_stats numbers). Prints the verdict line.
 # Exit: 0 the frame is real (frame_stats ok or sparse) | 1 the frame is blank / flat / dark (do NOT trust it as a picture of the scene) | 2 usage or no session | 3 the render failed or produced no frame.
 # Verified by: harness frame_tools.pal (the two tools); this script was run on the live rpg-space session (see BOOK 16.game/GAMES-AS-BOOKS-AND-THE-EDIT-PIVOT-2026-10-28.md section 12).
@@ -49,6 +49,7 @@ for kv in "$@"; do
     cfg:*) kv=${kv#cfg:}; setkv "$CFG" "${kv%%=*}" "${kv#*=}";; *) setkv "$ST" "${kv%%=*}" "${kv#*=}";; esac
 done
 rm -f pieces/system/cam_home.txt
+[ -n "${SHOT_SHADER:-}" ] && [ -f "$SHOT_SHADER" ] && mkdir -p ops && cp "$SHOT_SHADER" ops/bv_raymarch.frag   # the copy only (cwd is the scratch session copy); the live session is never written
 BIN=${SHOT_BIN:-ops/+x/bv_render_3d.+x}; [ -x "$BIN" ] || BIN="$HOUSE/&.widgits/board-viewer/ops/+x/bv_render_3d.+x"
 rm -f pieces/display/rgb_frame_3d_overlay.raw pieces/display/rgb_frame_3d_overlay.receipt.txt
 PRISC_PROJECT_ROOT=$PWD nice -n 15 timeout "${SHOT_TIMEOUT:-150}" "$BIN" >"$W/engine.out" 2>&1

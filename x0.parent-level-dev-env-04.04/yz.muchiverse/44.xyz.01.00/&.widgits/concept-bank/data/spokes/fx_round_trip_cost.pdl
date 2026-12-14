@@ -1,0 +1,8 @@
+# CONCEPT_SPOKE - fx_round_trip_cost.pdl (2026-12-14, claude): what you lose buying and selling straight back. Real arithmetic: units x spread.
+NODE | fx round trip cost
+KIND | spoke
+N_SLOTS | 2
+SLOT | 0 | POINTS_TO=exchange | WEIGHT=0.5
+SLOT | 1 | POINTS_TO=price | WEIGHT=0.5
+DOC | buy at the ask and sell back at the bid: the loss is units x (ask - bid), in the quote currency
+SOURCE | hand-authored 2026-12-14 (claude); the WEIGHTs are seeds, not measured

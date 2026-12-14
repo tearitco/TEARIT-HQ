@@ -1,0 +1,5 @@
+HEALTH | car_3 | body | 0 | 100
+HEALTH | car_3 | engine | 60 | 60
+HEALTH | car_3 | tyres | 40 | 40
+HEALTH | car_3 | glass | 30 | 30
+STATUS | car_3 | WRECK

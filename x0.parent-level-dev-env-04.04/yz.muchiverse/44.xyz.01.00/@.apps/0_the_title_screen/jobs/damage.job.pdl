@@ -1,0 +1,12 @@
+# damage.job.pdl - hand-off recipe (2026-12-14): damage_op.c, a GAME MECHANIC as a pure op (the mechanics-as-ops standard, D92). Run on the MAC (WORKER row), judged here.
+JOB | damage | opencode/subq-savant-1.4-free,opencode/iceman-free,opencode/big-pickle,opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free,opencode/mimo-v2.6-flash-free,opencode/nemotron-3.5-lightning-free | 400 | @.apps/0_the_title_screen/jobs/damage.task.txt | damage_op.c
+INPUT | @.apps/0_the_title_screen/ops/title_step.c
+INPUT | @.apps/0_the_title_screen/jobs/damage_rules.pdl
+INPUT | @.apps/0_the_title_screen/jobs/damage_test.pdl
+INPUT | @.apps/0_the_title_screen/jobs/damage_h_car_1.txt
+INPUT | @.apps/0_the_title_screen/jobs/damage_h_car_2.txt
+INPUT | @.apps/0_the_title_screen/jobs/damage_h_car_3.txt
+INPUT | @.apps/0_the_title_screen/jobs/damage_h_car_9.txt
+INPUT | @.apps/0_the_title_screen/jobs/damage_impact.txt
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o d.bin damage_op.c -lm && for v in car_1 car_2 car_3 car_9; do ./d.bin health damage_rules.pdl damage_test.pdl $v > o.txt || exit 1; cmp o.txt damage_h_$v.txt || exit 1; done && { ./d.bin impact damage_rules.pdl generic 10 1500 1500; ./d.bin impact damage_rules.pdl steel 10 1500 1500; ./d.bin impact damage_rules.pdl glass 10 1500 1500; ./d.bin impact damage_rules.pdl generic 10 1000 0; ./d.bin impact damage_rules.pdl generic 0 1500 1500; } > oi.txt && cmp oi.txt damage_impact.txt && ./d.bin impact damage_rules.pdl nomat 10 1 1 2>/dev/null; [ $? = 3 ] && ./d.bin impact damage_rules.pdl generic -5 1 1 2>/dev/null; [ $? = 2 ] && ./d.bin health 2>/dev/null; [ $? = 2 ]
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

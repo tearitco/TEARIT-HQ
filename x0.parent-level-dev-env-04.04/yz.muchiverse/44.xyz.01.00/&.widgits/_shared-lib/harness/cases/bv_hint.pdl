@@ -1,0 +1,28 @@
+# bv_hint (2026-12-13, owner: "a hint on top of the screen like hud text but in pink; a standard for things like this"): the HUD HINT LINE. A game writes <root>/pieces/display/hint.txt (text=, optional color=r,g,b); the REAL engine (compiled from source here) draws it centred at the top, pink by default. Pixels are counted in the top 40 rows of the real frame (rgb_frame_3d_overlay.raw). NEGATIVE: the same test run against the engine built with -DBV_NO_HINT (the line is skipped) must fail. NOT proven: the line on the owner's live window (an open board needs a NEW session to get the new binary).
+RESULTS | ../results/bv_hint.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH |
+MKDIR | g1
+MKDIR | g2
+RUN | gcc | -O2 | -w | -DBV_HAVE_GPU | -fopenmp | -o | $T/engine_real | $HOUSE/&.widgits/board-viewer/ops/bv_render_3d.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | engine-builds-from-source
+RUN | gcc | -O2 | -w | -DBV_HAVE_GPU | -DBV_NO_HINT | -fopenmp | -o | $T/engine_old | $HOUSE/&.widgits/board-viewer/ops/bv_render_3d.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | engine-without-the-hint-builds-for-the-negative-control
+RUN | gcc | -O2 | -w | -o | $T/hint_test | $HOUSE/&.widgits/board-viewer/ops/bv_hint_test.c
+EXPECT_EXIT | 0 | test-program-builds
+CASE | positive-real-engine
+ENV | BV3D_BIN | $T/engine_real
+RUN | $T/hint_test | $T/g1 | $HOUSE/@.apps/yahoo-app/pieces/registry/fonts/ascii
+EXPECT_EXIT | 0 | every-check-holds
+EXPECT_OUT | ok  : hint.txt text=: pink pixels are drawn | pink-drawn
+EXPECT_OUT | ok  : the hint is centred (its pink columns straddle the middle) | centred
+EXPECT_OUT | ok  : color=0,255,0: the same line is green, not pink | colour-from-the-file
+EXPECT_OUT | ok  : OPT hud_hint 0 hides the hint | switch-off
+EXPECT_OUT_LACKS | FAIL | no-failed-check
+CASE | negative-engine-without-the-hint
+ENV | BV3D_BIN | $T/engine_old
+RUN | $T/hint_test | $T/g2 | $HOUSE/@.apps/yahoo-app/pieces/registry/fonts/ascii
+EXPECT_EXIT | 1 | the-test-fails-without-the-hint-line
+EXPECT_OUT | FAIL: hint.txt text=: pink pixels are drawn | pink-check-fails
+CLEAN |

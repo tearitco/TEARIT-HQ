@@ -1,0 +1,47 @@
+# geom_ray (2026-12-13): the pure ray tests for the true-geometry primitives (&.widgits/board-viewer/ops/bv_geom_ray.inc, test op bv_geom_ray_test.c). HAND VALUES worked out before the run: a unit box hit from the left at x=-5 gives t=4 and normal -x; from inside t=0; a cylinder r2 from x=-5 gives t=3, from above y=5 gives t=2 and a +y normal; a capsule a(0,1,0) b(4,1,0) r0.5 hit from the side gives t=4.5, its end cap from -x gives t=4.5; a triangle prism hit on its hypotenuse x+z=4 from x=5,z=2 gives t=3 and the normal (0.707,0,0.707). Then 20000 seeded rays per shape against an independent sampling oracle, and a MUTANT (the prism entry test flipped) that the oracle must catch. Scratch only.
+RESULTS | ../results/geom_ray.txt
+CASE    | ray
+SCRATCH |
+COPY | &.widgits/board-viewer/ops/bv_geom_ray.inc | bv_geom_ray.inc
+COPY | &.widgits/board-viewer/ops/bv_geom_ray_test.c | bv_geom_ray_test.c
+COPY | &.widgits/board-viewer/ops/bv_geom_ray.inc | mut/bv_geom_ray.inc
+COPY | &.widgits/board-viewer/ops/bv_geom_ray_test.c | mut/bv_geom_ray_test.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/g | $T/bv_geom_ray_test.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/g | ray | box | 0 | 0 | 1 | 1 | 0 | 0 | 1 | -- | -5 | 0.5 | 0 | 1 | 0 | 0
+EXPECT_OUT | HIT t=4.000000 inside=0 n=-1.000,0.000,0.000 | box-from-the-left
+RUN | $T/g | ray | box | 0 | 0 | 1 | 1 | 0 | 0 | 1 | -- | 0 | 0.5 | 0 | 1 | 0 | 0
+EXPECT_OUT | HIT t=0.000000 inside=1 | box-from-inside
+RUN | $T/g | ray | box | 0 | 0 | 1 | 1 | 0 | 0 | 1 | -- | -5 | 2 | 0 | 1 | 0 | 0
+EXPECT_OUT | MISS | NEGATIVE-box-passes-above
+RUN | $T/g | ray | box | 0 | 0 | 1 | 1 | 0 | 0 | 1 | -- | -5 | 0.5 | 2 | 1 | 0 | 0
+EXPECT_OUT | MISS | NEGATIVE-box-parallel-ray-outside-the-slab
+RUN | $T/g | ray | cyl | 0 | 0 | 2 | 0 | 3 | -- | -5 | 1 | 0 | 1 | 0 | 0
+EXPECT_OUT | HIT t=3.000000 inside=0 n=-1.000,0.000,0.000 | cylinder-side
+RUN | $T/g | ray | cyl | 0 | 0 | 2 | 0 | 3 | -- | 0 | 5 | 0 | 0 | -1 | 0
+EXPECT_OUT | HIT t=2.000000 inside=0 n=0.000,1.000,0.000 | cylinder-top-cap
+RUN | $T/g | ray | cyl | 0 | 0 | 2 | 0 | 3 | -- | -5 | 1 | 2.5 | 1 | 0 | 0
+EXPECT_OUT | MISS | NEGATIVE-cylinder-passes-beside
+RUN | $T/g | ray | cap | 0 | 1 | 0 | 4 | 1 | 0 | 0.5 | -- | 2 | 1 | -5 | 0 | 0 | 1
+EXPECT_OUT | HIT t=4.500000 inside=0 n=0.000,0.000,-1.000 | capsule-body
+RUN | $T/g | ray | cap | 0 | 1 | 0 | 4 | 1 | 0 | 0.5 | -- | -5 | 1 | 0 | 1 | 0 | 0
+EXPECT_OUT | HIT t=4.500000 inside=0 n=-1.000,0.000,0.000 | capsule-end-cap
+RUN | $T/g | ray | cap | 0 | 1 | 0 | 4 | 1 | 0 | 0.5 | -- | 2 | 3 | -5 | 0 | 0 | 1
+EXPECT_OUT | MISS | NEGATIVE-capsule-passes-above
+RUN | $T/g | ray | prism | 0 | 2 | 0 | 0 | 4 | 0 | 0 | 4 | -- | -3 | 1 | 1 | 1 | 0 | 0
+EXPECT_OUT | HIT t=3.000000 inside=0 n=-1.000,0.000,0.000 | prism-straight-face
+RUN | $T/g | ray | prism | 0 | 2 | 0 | 0 | 4 | 0 | 0 | 4 | -- | 5 | 1 | 2 | -1 | 0 | 0
+EXPECT_OUT | HIT t=3.000000 inside=0 n=0.707,0.000,0.707 | prism-hypotenuse
+RUN | $T/g | ray | prism | 0 | 2 | 0 | 0 | 4 | 0 | 0 | 4 | -- | 5 | 1 | 4.5 | -1 | 0 | 0
+EXPECT_OUT | MISS | NEGATIVE-prism-passes-beyond-the-hypotenuse
+RUN | $T/g | oracle
+EXPECT_EXIT | 0 | oracle-all-shapes-no-mismatch
+EXPECT_OUT | oracle box rays=20000 | oracle-box-ran
+EXPECT_OUT | oracle prism rays=20000 | oracle-prism-ran
+RUN | sed | -i | s/if (den < 0) { if (t > tmin)/if (den > 0) { if (t > tmin)/ | $T/mut/bv_geom_ray.inc
+EXPECT_EXIT | 0 | mutant-made
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m | $T/mut/bv_geom_ray_test.c | -lm
+EXPECT_EXIT | 0 | mutant-builds
+RUN | $T/m | oracle
+EXPECT_EXIT | 1 | NEGATIVE-the-oracle-catches-a-broken-prism-clip
+CLEAN |

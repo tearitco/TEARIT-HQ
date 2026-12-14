@@ -13,24 +13,47 @@
  * own result-file convention, same shape as khtpm_show_choices.c's -
  * add if a future real script needs commands AFTER a Show Text.
  *
- * Usage: khtpm_show_text.+x <entity_package_dir> <text_file>
+ * Usage: khtpm_show_text.+x <entity_package_dir> <text_file> [next_op [next_arg...]]
  *   text_file: a real, already-line-wrapped plain text file (the
  *   caller is responsible for real line wrapping - this op does not
  *   reflow text, it displays each real line as its own popup row).
+ *   next_op + next_arg...: OPTIONAL (2026-12-13, book-stack verse, design
+ *   16.game/BOOK-STACK-VERSE-RIGHT-ARROW-DESIGN-2026-12-13.md). The command the popup
+ *   runs when the player presses Right while it has focus. It is written, one
+ *   argument per line, to <entity_package_dir>/show_text_next.txt; the entity
+ *   reads that file on Right and runs it with the output file and the file on
+ *   screen appended. Without next arguments the file is removed, so a popup
+ *   without a next command never inherits one from an earlier popup.
  */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #define PATH_BUF 4352
 
 int main(int argc, char **argv) {
     if (argc < 3) {
-        fprintf(stderr, "Usage: khtpm_show_text.+x <entity_package_dir> <text_file>\n");
+        fprintf(stderr, "Usage: khtpm_show_text.+x <entity_package_dir> <text_file> [next_op [next_arg...]]\n");
         return 1;
     }
     const char *package_dir = argv[1];
     const char *text_file = argv[2];
+
+    /* the next command FIRST: the entity reads it when the popup line below arrives */
+    char next_path[PATH_BUF];
+    snprintf(next_path, sizeof(next_path), "%s/show_text_next.txt", package_dir);
+    if (argc > 3) {
+        FILE *nf = fopen(next_path, "w");
+        if (!nf) {
+            fprintf(stderr, "khtpm_show_text: cannot open %s\n", next_path);
+            return 1;
+        }
+        for (int i = 3; i < argc; i++) fprintf(nf, "%s\n", argv[i]);
+        fclose(nf);
+    } else {
+        unlink(next_path);
+    }
 
     char relay_path[PATH_BUF];
     snprintf(relay_path, sizeof(relay_path), "%s/interact_relay.txt", package_dir);

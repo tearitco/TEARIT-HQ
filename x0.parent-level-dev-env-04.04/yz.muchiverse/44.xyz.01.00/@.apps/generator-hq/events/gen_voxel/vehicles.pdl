@@ -1,0 +1,52 @@
+# generic vehicles, original geometry, 1 cell = 0.25 m (except the tank and the mecha, which are scaled down to fit 24 cells: tank_generic 1 cell = 0.4 m, mech_walker 1 cell = 0.5 m)
+MODEL | pickup_ember | prop
+PART | pickup_ember | chassis | 3 | 9 | 1 | 18 | 5 | 2 | #e83735
+PART | pickup_ember | bed_floor | 3 | 9 | 3 | 12 | 5 | 1 | #e83735
+PART | pickup_ember | bed_wall_left | 3 | 9 | 4 | 12 | 1 | 1 | #e83735
+PART | pickup_ember | bed_wall_right | 3 | 13 | 4 | 12 | 1 | 1 | #e83735
+PART | pickup_ember | bed_tailgate | 3 | 9 | 4 | 1 | 5 | 1 | #e83735
+PART | pickup_ember | cab | 15 | 9 | 3 | 6 | 5 | 3 | #e83735
+PART | pickup_ember | window | 17 | 8 | 4 | 4 | 7 | 1 | #7fc4e8
+PART | pickup_ember | wheel_front_left | 18 | 8 | 0 | 2 | 1 | 2 | #2a263a
+PART | pickup_ember | wheel_front_right | 18 | 14 | 0 | 2 | 1 | 2 | #2a263a
+PART | pickup_ember | wheel_rear_left | 5 | 8 | 0 | 2 | 1 | 2 | #2a263a
+PART | pickup_ember | wheel_rear_right | 5 | 14 | 0 | 2 | 1 | 2 | #2a263a
+MODEL | van_ranger | prop
+PART | van_ranger | chassis | 2 | 9 | 1 | 19 | 6 | 1 | #758746
+PART | van_ranger | body | 2 | 9 | 2 | 14 | 6 | 6 | #758746
+PART | van_ranger | bonnet | 16 | 9 | 2 | 5 | 6 | 3 | #758746
+PART | van_ranger | window_strip | 14 | 8 | 5 | 2 | 8 | 2 | #7fc4e8
+PART | van_ranger | grille | 20 | 10 | 2 | 1 | 4 | 2 | #2a263a
+PART | van_ranger | wheel_front_left | 18 | 8 | 0 | 2 | 1 | 2 | #2a263a
+PART | van_ranger | wheel_front_right | 18 | 15 | 0 | 2 | 1 | 2 | #2a263a
+PART | van_ranger | wheel_rear_left | 4 | 8 | 0 | 2 | 1 | 2 | #2a263a
+PART | van_ranger | wheel_rear_right | 4 | 15 | 0 | 2 | 1 | 2 | #2a263a
+MODEL | compact_poppy | prop
+PART | compact_poppy | chassis | 5 | 9 | 1 | 14 | 5 | 2 | #2e94cc
+PART | compact_poppy | body | 5 | 9 | 3 | 14 | 5 | 1 | #2e94cc
+PART | compact_poppy | cab_roof | 9 | 9 | 4 | 6 | 5 | 2 | #2e94cc
+PART | compact_poppy | window | 10 | 8 | 4 | 4 | 7 | 1 | #7fc4e8
+PART | compact_poppy | bumper_front | 18 | 9 | 1 | 1 | 5 | 1 | #2a263a
+PART | compact_poppy | wheel_front_left | 16 | 8 | 0 | 2 | 1 | 2 | #2a263a
+PART | compact_poppy | wheel_front_right | 16 | 14 | 0 | 2 | 1 | 2 | #2a263a
+PART | compact_poppy | wheel_rear_left | 7 | 8 | 0 | 2 | 1 | 2 | #2a263a
+PART | compact_poppy | wheel_rear_right | 7 | 14 | 0 | 2 | 1 | 2 | #2a263a
+MODEL | tank_generic | prop
+PART | tank_generic | hull | 1 | 8 | 1 | 14 | 8 | 3 | #5b6b3c
+PART | tank_generic | track_left | 1 | 6 | 0 | 14 | 2 | 3 | #3a3f46
+PART | tank_generic | track_right | 1 | 16 | 0 | 14 | 2 | 3 | #3a3f46
+PART | tank_generic | engine_deck | 1 | 9 | 4 | 3 | 6 | 1 | #5b6b3c
+PART | tank_generic | turret | 5 | 9 | 4 | 7 | 6 | 3 | #5b6b3c
+PART | tank_generic | hatch | 7 | 10 | 7 | 3 | 4 | 1 | #5b6b3c
+PART | tank_generic | gun_barrel | 12 | 11 | 5 | 11 | 2 | 1 | #3a3f46
+PART | tank_generic | muzzle | 22 | 10 | 4 | 1 | 4 | 2 | #3a3f46
+MODEL | mech_walker | prop
+PART | mech_walker | foot_left | 2 | 6 | 0 | 16 | 4 | 2 | #4a5058
+PART | mech_walker | foot_right | 2 | 14 | 0 | 16 | 4 | 2 | #4a5058
+PART | mech_walker | leg_left | 9 | 7 | 2 | 4 | 3 | 10 | #8d939c
+PART | mech_walker | leg_right | 9 | 14 | 2 | 4 | 3 | 10 | #8d939c
+PART | mech_walker | hip | 8 | 6 | 12 | 6 | 12 | 3 | #8d939c
+PART | mech_walker | body | 6 | 5 | 15 | 10 | 14 | 6 | #8d939c
+PART | mech_walker | head | 7 | 8 | 21 | 6 | 8 | 3 | #8d939c
+PART | mech_walker | cannon | 13 | 10 | 21 | 9 | 4 | 2 | #8d939c
+PART | mech_walker | radar_dish | 8 | 5 | 21 | 4 | 3 | 2 | #a8b0b8

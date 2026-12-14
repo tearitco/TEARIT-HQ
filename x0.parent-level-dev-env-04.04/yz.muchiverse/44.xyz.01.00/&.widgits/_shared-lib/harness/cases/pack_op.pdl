@@ -1,0 +1,38 @@
+# pack_op (2026-12-13): the reusable ZIP packager (op ops/pack_op.c, recipe rows PACK/INCLUDE/EXCLUDE/README/RUN, BOOK 02-architecture/PACK-OP-SHIPPABLE-ZIPS-HOW-TO-2026-12-13.md). Scratch house only; the real rmmc zip is built by hand with @.apps/rmmc/pack.rmmc.pdl. Controls: a tampered file makes verify FAIL (exit 1), a recipe with .. or a leading / is refused (exit 2), an out.zip inside the house is refused, and the always-excluded xyzfs/users and .git never reach the zip.
+RESULTS | ../results/pack_op.txt
+CASE    | pack
+SCRATCH |
+MKDIR | h
+MKDIR | h/app
+MKDIR | h/xyzfs
+MKDIR | h/xyzfs/users
+MKDIR | h/app/.git
+MKDIR | out
+WRITE | h/app/one.txt | hello\n
+WRITE | h/app/two.txt | world\n
+WRITE | h/app/skip.log | noise\n
+WRITE | h/xyzfs/users/secret.txt | PRIVATE\n
+WRITE | h/app/.git/config | gitstuff\n
+WRITE | r.pdl | PACK \p demo \p 1\nINCLUDE \p app\nINCLUDE \p xyzfs\nEXCLUDE \p *.log\nREADME \p A demo.\nRUN \p start it\n
+WRITE | bad1.pdl | PACK \p demo \p 1\nINCLUDE \p ../etc\n
+WRITE | bad2.pdl | PACK \p demo \p 1\nINCLUDE \p /etc\n
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/pack_op.+x | r.pdl | build | $T/h | $T/out/demo.zip
+EXPECT_EXIT | 0 | build-succeeds
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/pack_op.+x | verify | $T/out/demo.zip
+EXPECT_EXIT | 0 | verify-passes
+EXPECT_OUT | VERIFIED files=3 | manifest-counts-one-two-and-readme
+RUN | unzip | -o | -q | $T/out/demo.zip | -d | $T/x
+EXPECT_FILE | x/app/one.txt | one-is-in-the-zip
+EXPECT_FILE | x/README.txt | readme-written
+EXPECT_HAS | x/README.txt | Start: start it | run-line-in-readme
+EXPECT_NOFILE | x/app/skip.log | NEGATIVE-the-exclude-pattern-works
+EXPECT_NOFILE | x/xyzfs/users/secret.txt | NEGATIVE-user-data-never-ships
+EXPECT_NOFILE | x/app/.git/config | NEGATIVE-git-never-ships
+EXPECT_FILE | out/demo.zip.sha256 | sha-file-written
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/pack_op.+x | bad1.pdl | plan | $T/h
+EXPECT_EXIT | 2 | dotdot-include-refused
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/pack_op.+x | bad2.pdl | plan | $T/h
+EXPECT_EXIT | 2 | absolute-include-refused
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/pack_op.+x | r.pdl | build | $T/h | $T/h/in-house.zip
+EXPECT_EXIT | 2 | zip-inside-house-refused
+CLEAN |

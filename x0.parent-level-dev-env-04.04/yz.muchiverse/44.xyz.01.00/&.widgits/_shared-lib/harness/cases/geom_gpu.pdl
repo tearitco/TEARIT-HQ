@@ -1,0 +1,16 @@
+# geom_gpu (2026-12-13): the true-geometry shapes in the GPU raymarcher (bv_raymarch.frag, BvGpuScene.geo) against the CPU ray tests (bv_geom_ray.inc), headless EGL. Five overlapping shapes on a grey floor: for every pixel the CPU predicts the nearest shape, the GPU picture is decoded by hue. Needs a working GL stack on this machine (exit 2 = no GL). Controls: a MUTANT (the CPU box turned 15 degrees) must FAIL the same bound, and a run with no shapes must be reported VOID, never OK. Scratch only.
+RESULTS | ../results/geom_gpu.txt
+CASE    | gpu
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I | $HOUSE/&.widgits/board-viewer/ops | -o | $T/g | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_geo_test.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | builds-strict
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/g
+EXPECT_EXIT | 0 | parity-gpu-equals-cpu
+EXPECT_OUT | PARITY OK | parity-ok
+EXPECT_OUT | mismatches=0 | zero-mismatching-pixels
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/g | mutant
+EXPECT_EXIT | 1 | NEGATIVE-mutant-box-yaw-is-caught
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/g | none
+EXPECT_EXIT | 1 | NEGATIVE-no-shapes-is-void-not-ok
+EXPECT_OUT | TEST VOID | no-shapes-reported-void
+CLEAN |

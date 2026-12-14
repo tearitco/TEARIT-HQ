@@ -1,0 +1,30 @@
+# video_face_picture (2026-12-13): the narrator FACE is drawn on the frame. A FACE row's cell of the RPG Maker sheet (Monster 0 0 from tutorial_faces.pdl) is overlaid bottom right.
+# Uses --no-tts (no network). Checks: the bottom-right region of a frame with the face differs from the same frame without it (img_op diff); a face render without --face-dir is refused.
+# Control: the same frame without a face differs from itself by 0 (the measurement can be zero).
+RESULTS | ../results/video_face_picture.txt
+ENV | LC_ALL | C
+
+CASE    | face-picture
+SCRATCH |
+RUN | /bin/mkdir | -p | face/snapshots | noface/snapshots
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | color=c=0x121622:s=1280x720 | -frames:v | 1 | face/snapshots/01.png
+RUN | /bin/cp | face/snapshots/01.png | noface/snapshots/01.png
+WRITE | face/manifest.txt | FACE | Monster:0:0\n01.png | 8 | one line | ein
+WRITE | noface/manifest.txt | 01.png | 8 | one line | ein
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | render | $T/face | --no-tts | --faces | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl | --face-dir | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/faces
+EXPECT_EXIT | 0 | face-render-exits-zero
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | render | $T/noface | --no-tts
+EXPECT_EXIT | 0 | noface-render-exits-zero
+RUN | ffmpeg | -v | error | -y | -ss | 1 | -i | $T/face/video.mp4 | -frames:v | 1 | $T/face.png
+RUN | ffmpeg | -v | error | -y | -ss | 1 | -i | $T/noface/video.mp4 | -frames:v | 1 | $T/noface.png
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/img_op.+x | diff | $T/face.png | $T/noface.png | 1100 | 500 | 1280 | 720 | 40
+CAPTURE | d1
+EXPECT_GE | $d1 | 1000 | the-face-changes-the-bottom-right-corner
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/img_op.+x | diff | $T/noface.png | $T/noface.png | 1100 | 500 | 1280 | 720 | 40
+CAPTURE | d0
+EXPECT_LE | $d0 | 0 | control-same-frame-differs-by-nothing
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | render | $T/face | --no-tts | --faces | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl
+EXPECT_OUT | needs --face-dir | refusal-names-the-missing-folder
+EXPECT_EXIT | 1 | face-without-face-dir-is-refused
+CASE    | end
+CLEAN |

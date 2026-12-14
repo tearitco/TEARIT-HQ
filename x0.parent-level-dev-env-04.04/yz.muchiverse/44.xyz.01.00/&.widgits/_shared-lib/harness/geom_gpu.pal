@@ -1,0 +1,4 @@
+# geom_gpu.pal - pal harness for cases/geom_gpu.pdl. Read results/geom_gpu.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/geom_gpu.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/geom_gpu.pdl
+halt

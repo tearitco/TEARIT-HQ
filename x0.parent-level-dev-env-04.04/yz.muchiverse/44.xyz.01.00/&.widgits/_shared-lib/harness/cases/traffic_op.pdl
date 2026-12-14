@@ -1,0 +1,47 @@
+# traffic_op (2026-12-14): DERIVED traffic: a car's position is a pure function of (its row, time) round a closed loop, nothing stored; check = the proof that can fail (zero overlaps for a run, a faster car that catches a slower one MUST be reported). HAND VALUES: a 10 x 10 square ring (length 40), four cars 10 cells apart at speed 2: t=0 corners; t=2500 moves 5 cells: (5,0) (10,5) (5,10) (0,5); t=1250 2.5 cells; t=20000 a full lap back to t=0; min gap 10 over 21 samples; min_gap 11 is violated at once at t=0; a speed 3 car 5 cells behind a speed 2 car closes 1 cell per second: gap 5+t... first below 2 at t=34000 (gap 1.000).
+RESULTS | ../results/traffic_op.txt
+CASE    | hand
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/traffic_op.c | traffic_op.c
+COPY | @.apps/0_the_title_screen/jobs/traffic_test.pdl | t.pdl
+COPY | @.apps/0_the_title_screen/jobs/traffic_bad.pdl | b.pdl
+COPY | @.apps/0_the_title_screen/jobs/traffic_nocar.pdl | n.pdl
+COPY | @.apps/0_the_title_screen/jobs/traffic_p0.txt | p0.txt
+COPY | @.apps/0_the_title_screen/jobs/traffic_p1250.txt | p1250.txt
+COPY | @.apps/0_the_title_screen/jobs/traffic_p2500.txt | p2500.txt
+COPY | @.apps/0_the_title_screen/jobs/traffic_p3333.txt | p3333.txt
+COPY | @.apps/0_the_title_screen/jobs/traffic_p20000.txt | p20000.txt
+COPY | @.apps/0_the_title_screen/jobs/traffic_ok.txt | ok.txt
+COPY | @.apps/0_the_title_screen/jobs/traffic_col11.txt | col11.txt
+COPY | @.apps/0_the_title_screen/jobs/traffic_badcol.txt | badcol.txt
+COPY | @.apps/0_the_title_screen/jobs/traffic_comment.pdl | cm.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | t.bin | traffic_op.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | for t in 0 1250 2500 3333 20000; do ./t.bin pos t.pdl $t > o$t.txt; done
+RUN | cmp | o0.txt | p0.txt
+EXPECT_EXIT | 0 | t0-the-four-corners
+RUN | cmp | o1250.txt | p1250.txt
+EXPECT_EXIT | 0 | t1250-2.5-cells-along
+RUN | cmp | o2500.txt | p2500.txt
+EXPECT_EXIT | 0 | t2500-5-cells-along-each-edge-midpoint
+RUN | cmp | o3333.txt | p3333.txt
+EXPECT_EXIT | 0 | t3333-fractions
+RUN | cmp | o20000.txt | p20000.txt
+EXPECT_EXIT | 0 | a-full-lap-wraps-back-to-t0
+RUN | sh | -c | ./t.bin check t.pdl 0 20000 1000 5 > c1.txt
+RUN | cmp | c1.txt | ok.txt
+EXPECT_EXIT | 0 | zero-overlaps-for-21-samples-min-gap-10
+RUN | ./t.bin | check | t.pdl | 0 | 20000 | 1000 | 11
+EXPECT_EXIT | 1 | NEGATIVE-a-gap-rule-of-11-is-violated-at-once
+RUN | sh | -c | ./t.bin check t.pdl 0 20000 1000 11 > c2.txt; ./t.bin check b.pdl 0 40000 1000 2 > c3.txt; true
+RUN | cmp | c2.txt | col11.txt
+EXPECT_EXIT | 0 | the-collision-line-names-the-first-pair-and-the-time
+RUN | cmp | c3.txt | badcol.txt
+EXPECT_EXIT | 0 | a-faster-car-catching-a-slower-one-is-found-at-34000-ms
+RUN | ./t.bin | pos | n.pdl | 0
+EXPECT_EXIT | 3 | NEGATIVE-a-car-on-a-missing-loop-is-refused
+RUN | ./t.bin | pos
+EXPECT_EXIT | 2 | NEGATIVE-missing-arguments-are-refused
+RUN | ./t.bin | pos | cm.pdl | 2500
+EXPECT_OUT | 5.000 | trailing-comments-after-fields-do-not-corrupt-the-rows
+CLEAN |

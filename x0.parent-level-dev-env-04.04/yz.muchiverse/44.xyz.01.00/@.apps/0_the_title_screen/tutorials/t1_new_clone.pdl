@@ -1,0 +1,12 @@
+# Lesson 1 of the_title_screen: start a new clone. The "?" menu format (LESSON / STEP / NOTE), same grammar as @.apps/rmmc/tutorials/l1_drive.pdl.
+# STATUS 2026-12-13: the rules behind every step exist and pass (case title_op); the TITLE PAGE (the room with the six hotspot cells) and Mothra Base are NOT built yet, so this lesson cannot be played or filmed until they are.
+# STEP | n | heading | text | the key to press
+LESSON | t1 | 1. Start a new clone
+NOTE | The game always opens on the title page: a small room with six cells on the floor. You walk to a cell and press Enter. A new clone costs 1 tear and death is permanent.
+STEP | 1 | Walk to NEW CLONE | Use the arrow keys to stand next to the NEW CLONE cell. | arrow keys
+STEP | 2 | Make the clone | Press Enter. One tear is spent and your clone is made. | Enter
+STEP | 3 | Arrive on Mothra Base | The game moves you to Mothra Base, above Atlantis, where new clones are trained. | -
+STEP | 4 | Check the list | Go back to the title page and use LOAD CLONE: your clone is listed with a star. | Enter
+STEP | 5 | Out of tears | With no tears left a new clone is refused. Refunds cost strikes, and strikes grow back, so save them. | -
+CONCEPT | clone | 50 | one tear makes one clone; the clone ledger is the only authority
+CONCEPT | tear | 50 | the price of a clone; refunds spend strikes

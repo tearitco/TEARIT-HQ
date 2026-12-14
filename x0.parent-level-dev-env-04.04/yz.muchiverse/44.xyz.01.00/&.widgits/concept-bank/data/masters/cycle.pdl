@@ -1,0 +1,6 @@
+# CONCEPT_MASTER - cycle.pdl (2026-12-14, claude): a pattern that repeats after a fixed time. Used by fx_market_cycle.
+NODE | cycle
+KIND | master
+N_SLOTS | 0
+DOC | a pattern that returns to its start after a fixed period (days, seasons, a pendulum swing, a market's long cycle)
+SOURCE | hand-authored 2026-12-14 (claude); no weights yet

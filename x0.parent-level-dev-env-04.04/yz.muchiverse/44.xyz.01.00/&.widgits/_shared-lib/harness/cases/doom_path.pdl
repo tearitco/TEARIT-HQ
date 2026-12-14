@@ -1,0 +1,27 @@
+# doom_path: names the existing move pages. It does not walk and it does not write. HAND: a 3-row map, solid W, player 1,1, goal 1,0, one north step. A monster on 1,0 blocks that goal.
+RESULTS | ../results/doom_path.txt
+
+CASE | the-path-names-the-move-pages
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/doom_path_op | $HOUSE/@.apps/doom/ops/doom_path_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+WRITE | map.txt | W.W\nW.W\nWWW\n
+WRITE | rules.pdl | RULE \p solid \p W\n
+WRITE | play.txt | status=alive\npos_x=1\npos_y=1\nmon.imp1.state=chase\nmon.imp1.x=0\nmon.imp1.y=0\n
+RUN | $T/doom_path_op | $T/map.txt | $T/rules.pdl | $T/play.txt | 1 | 0
+EXPECT_EXIT | 0 | the-path-runs
+EXPECT_OUT_IS | STEPS \p N move_n | HAND-one-north-page
+RUN | $T/doom_path_op | $T/map.txt | $T/rules.pdl | $T/play.txt | 1 | 1
+EXPECT_EXIT | 0 | already-there
+EXPECT_OUT_IS | STEPS | HAND-empty-when-already-there
+WRITE | play2.txt | status=alive\npos_x=1\npos_y=1\nmon.imp1.state=chase\nmon.imp1.x=1\nmon.imp1.y=0\n
+RUN | $T/doom_path_op | $T/map.txt | $T/rules.pdl | $T/play2.txt | 1 | 0
+EXPECT_EXIT | 3 | NEGATIVE-a-living-monster-blocks-the-only-step
+WRITE | play3.txt | status=alive\npos_x=1\npos_y=1\nmon.imp1.state=dead\nmon.imp1.x=1\nmon.imp1.y=0\n
+RUN | $T/doom_path_op | $T/map.txt | $T/rules.pdl | $T/play3.txt | 1 | 0
+EXPECT_EXIT | 0 | a-dead-monster-is-not-a-wall
+EXPECT_OUT_IS | STEPS \p N move_n | HAND-dead-does-not-block
+RUN | $T/doom_path_op | $T/map.txt | $T/rules.pdl | $T/play.txt | 0 | 1
+EXPECT_EXIT | 3 | NEGATIVE-a-solid-glyph-is-not-a-goal
+RUN | $T/doom_path_op | $T/map.txt
+EXPECT_EXIT | 2 | NEGATIVE-too-few-arguments

@@ -1,0 +1,2 @@
+# smelting_empty (2026-12-10): a file with comments only. smelt_op must REFUSE it (exit 2), not report ok with zero of everything: a missing or emptied data file must never read as clean.
+# nothing here on purpose

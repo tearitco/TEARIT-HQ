@@ -60,3 +60,6 @@ Question 3 (may verified `DATA` rows leave the house?): **no. Ship only signed r
 
 ## 9. A new task family from the owner: learned glyph senses (2026-11-05)
 The owner: glyphs "will be learned as we go, using our tomom / Tear-It; multiple meanings; magic". It is the **best first real family for the attrition model**: input `glyph + context row`, output one fixed line (a candidate sense), judge = shape check + dictionary cross-check + human review; rows `GLYPH`, `SENSE` in `glyphs.pdl`; graduation = senses served in-house. It also gives the harness-as-judge a real caller (step A1) beyond True Swords Clash bots. Design: `../22.lore-ip/TSOTS-GAME-FAMILY-AND-LEVEL-MAP-2026-11-05.md` section 7b; decision D23.
+
+## Update 2026-12-09: the first cheap tier is the default for code too
+The "outside model is a bootstrap tier" plan now has a working first tier: free CLI workers (`opencode/hy4-flash-free`, `cline`, `opencode/seaglass-alpha-free`) given a compact house pack and a templated task, judged by scripts and the existing harness cases. Measured: a whole C op + case, and two edits of 1300-line shared files, written with 0 hand fixes. Procedure and rules: skill `cline-free-worker`, AGENTS.md "ALWAYS offload bounded drafts". Every such run is a harness-judged row: the pass or fail of the judge is the training signal, not the worker's own "verified".

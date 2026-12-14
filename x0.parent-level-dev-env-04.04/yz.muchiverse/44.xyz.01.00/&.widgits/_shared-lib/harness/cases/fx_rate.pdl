@@ -1,0 +1,28 @@
+# fx_rate (2026-12-14, claude): the rate source (RATE SOURCE in fx_phone_op.c; design: 16.game/PLUS-PHONE-FX-RATE-MODEL-DESIGN-2026-12-13.md).
+# Hand values, from scratch runs made before this case existed: the cycle with OPEN=1797238800 (ledger row) and clock=1831798800 gives EURUSD bid 1.11891
+# (noise on). The same clock on a second instance with the same OPEN gives the same value. The pair list shows the same rate as the pair page.
+# SCRATCH instances only; the owner's phone is never touched.
+RESULTS | ../results/fx_rate.txt
+ENV | LC_ALL | C
+ENV | FX_DATA | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/_shared-lib/harness/cases/fixtures/fx/rate_cycle.pdl
+ENV | FX_NOW | 1831798800
+CASE    | rate-source
+SCRATCH |
+MKDIR | i
+MKDIR | i/fx
+MKDIR | i/.hq_manager
+WRITE | i/phone.txt | PHONE \p 2\nPORT \p 41000\n
+WRITE | i/fx/ledger.txt | OPEN\p1797238800\pUSD\p10000\n
+RUN | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_pair | EURUSD | $T/i
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | EURUSD  bid 1.11891 | cycle-bid-at-day-400-is-1.11891
+CASE    | same-clock-same-rate
+SCRATCH |
+MKDIR | j
+MKDIR | j/fx
+MKDIR | j/.hq_manager
+WRITE | j/phone.txt | PHONE \p 2\nPORT \p 41000\n
+WRITE | j/fx/ledger.txt | OPEN\p1797238800\pUSD\p10000\n
+RUN | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_pair | EURUSD | $T/j
+EXPECT_HAS | $T/j/.hq_manager/ui.txt | EURUSD  bid 1.11891 | same-clock-same-rate-when-the-open-time-matches
+RUN | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_page | pairs | $T/j
+EXPECT_HAS | $T/j/.hq_manager/ui.txt | EURUSD  bid 1.11891 | pair-list-shows-the-same-rate-as-the-page

@@ -1,0 +1,6 @@
+# hook.job.pdl - hand-off recipe: title_menu learns the page_change hook (writes the editor's layout feed: the title PAGE is a layout of nav-numbered options, no game board) and the pick verb the layout rows call. Judge: strict compile, six rows written for the title page, two lines for any other page, pick runs a verb, bad input refused.
+JOB | hook | opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free | 280 | @.apps/0_the_title_screen/jobs/hook.task.txt | title_menu.c
+INPUT | @.apps/0_the_title_screen/ops/title_menu.c
+INPUT | @.apps/0_the_title_screen/ops/title_op.c
+INPUT | @.apps/0_the_title_screen/options.pdl
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o m.bin title_menu.c && mkdir -p app/ops/+x && cp options.pdl app/ && gcc -O2 -o app/ops/+x/title_op.+x title_op.c && ./m.bin app hook 0_the_title_screen title f.txt | grep -q "LAYOUT on 6" && grep -q "^lay_on=1" f.txt && grep -q "^n_lay=6" f.txt && grep -q "^lay_0_label=NEW CLONE" f.txt && grep -q "pick 6" f.txt && ./m.bin app hook other title g.txt | grep -q "LAYOUT off" && test $(wc -l < g.txt) -eq 2 && ./m.bin app pick 2 | grep -q "PICKED load -" && ! ./m.bin app pick 9

@@ -1,0 +1,3 @@
+# repair_rules.pdl - rules for repair_op (2026-12-14). GAME CONVENTION: 20 hp of damage costs 1 tear (rounded up); a WRECK costs double. Tears only, never cash.
+RULE | hp_per_tear | 20
+RULE | wreck_multiplier | 2

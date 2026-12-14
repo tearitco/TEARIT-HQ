@@ -1,0 +1,11 @@
+Create ONE file room_op.c in the current directory: a C program (gnu11, libc only, no Python, no shell scripts). Read title_op.c in this folder for the house style (header comment with usage and exit codes, small static functions, line parsing of " | " separated rows with '#' comments).
+PURPOSE: build one small PAGE (a "desk") of a book from rows. Usage:  room_op build <rooms.pdl> <page> <desk_dir>
+Inputs in the current folder: rooms.pdl (rows, see its comments), and a template desk made of map.txt, cells.txt, voxedit.txt (a flat 8 x 6 example; <desk_dir> already contains the other support files and they must stay untouched).
+ROW GRAMMAR: ROOM | page | width | depth | floor glyph   and   CELL | page | x | y | kind | label | verb | arg  (kind: hotspot, spawn, wall). Only rows whose page equals <page> count. x is the column (0 .. width-1), y the row (0 .. depth-1). Refuse (exit 2, stderr one line) a missing ROOM row, a size over 40 x 40, a CELL outside the room, an unknown kind, two CELL rows on the same x,y, or no spawn row.
+WRITE into <desk_dir> (overwrite):
+ 1. map.txt: <depth> lines of <width> characters; every character is the floor glyph, except a wall cell which is the floor glyph plus one (digits only, glyph 3 gives 4).
+ 2. cells.txt: copy the template's header lines up to and including the line "cells" but with the lines starting "width=" and "height=" replaced by width=<width> and height=<depth>; then <depth> lines of <width> cell triples separated by one space. A triple is "1,2,H" where H is the glyph digit of that cell; a hotspot cell is "19,18,H" (H its glyph) instead.
+ 3. voxedit.txt: one row "x y z 18" (four integers) for each hotspot cell, with z = floor glyph and again z = floor glyph + 1 (two rows per hotspot); nothing else.
+ 4. hotspots.txt: one line per hotspot in the order of the rows: "x y label verb arg" fields separated by a TAB; and a last line "spawn x y" with the spawn cell.
+Print "room=<page> w=<width> d=<depth> hotspots=<n>". Exit 0 ok, 2 bad row or usage, 4 file error.
+Build line in the header: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o room_op.+x room_op.c . Compile it yourself with that line and fix every warning. Keep it under 220 lines.

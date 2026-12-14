@@ -1,0 +1,16 @@
+# exchange_token (2026-12-13): PAL-CHAIN-STANDARD sec. 10 (TOKEN, MINT, XFER, OFFER, ACCEPT, CANCEL) on a SCRATCH signed chain built inside the test.
+# Runs tests/token_test.js under node: a fill (coin for TSOTS), seven refusals (refill, cap, duplicate token, wrong signer, uneven fill, reserve, expiry), and the reserve release after expiry. Live chain never written.
+# Hand values: alice 450 coin + 100 TSOTS; bob 50 coin + 200 TSOTS; TSOTS minted 300; offer TTL 3 blocks in the test (200 by default).
+# Note: ACCEPT, not FILL, because FILL is the arena's verb.
+CASE    | exchange_token
+SCRATCH |
+RUN | node | $HOUSE/&.hq-apps/app-edit/projects/exchange/tests/token_test.js
+EXPECT_EXIT | 0 | token-test-exits-0
+EXPECT_OUT | positive: fill ok; alice 450 coin + 100 TSOTS, bob 50 coin + 200 TSOTS, minted 300 | positive-fill
+EXPECT_OUT | negative 1: refill a closed offer | closed-offer-refused
+EXPECT_OUT | negative 2: MINT over the cap | cap-refused
+EXPECT_OUT | negative 4: mallory moves bob's TSOTS | wrong-signer-refused
+EXPECT_OUT | negative 5: fill that does not divide | uneven-fill-refused
+EXPECT_OUT | negative 6: offer more than is free | reserve-refused
+EXPECT_OUT | negative 7: fill after expiry: offer o2 has expired | expiry-refused
+EXPECT_OUT | negative controls passed; balances unchanged: alice 450 coin, bob 50 coin, bob 200 TSOTS | balances-unchanged

@@ -1,0 +1,4 @@
+# title_cars.pal - pal harness for cases/title_cars.pdl. Read results/title_cars.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/title_cars.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/title_cars.pdl
+halt

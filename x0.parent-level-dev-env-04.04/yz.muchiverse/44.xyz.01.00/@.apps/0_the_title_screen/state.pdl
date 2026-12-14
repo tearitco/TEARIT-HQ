@@ -1,0 +1,34 @@
+# state.pdl - what files this book writes (NO-GHOST-DATA standard): LEDGER = the only authority, PROJECTION = derived and safe to delete, CONFIG = hand-written input.
+SECTION | KEY | VALUE
+FILE | options.pdl | CONFIG | hand-written | -
+FILE | state/clones.ledger | LEDGER | title_op (new_clone, pick, kill, place, act) | -
+FILE | state/ui.txt | PROJECTION | title_op show | title_op show
+FILE | missions.pdl | CONFIG | hand-written | -
+FILE | keys.pdl | CONFIG | hand-written | -
+FILE | base_layers.pdl | CONFIG | hand-written (which layers are built) | -
+FILE | base_geometry.pdl | CONFIG | hand-written (true shapes and SPIN motion) | -
+FILE | base_vehicles.pdl | CONFIG | hand-written (helicopter, truck) | -
+FILE | base_layer_buildings.pdl | CONFIG | hand-written (voxel layer) | -
+FILE | base_layer_markers.pdl | CONFIG | hand-written (voxel layer) | -
+FILE | state/driver_feed.txt | PROJECTION | title_driver | delete it; the next key rewrites it from the ledger
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/events.txt | PROJECTION | title_driver (the clone's drawn row) | delete it; the next key rewrites it from the ledger
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom3d.txt | PROJECTION | geom_op (from the layers) | layers_op + geom_op
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | PROJECTION | geom_op (from the layers) | layers_op + geom_op
+FILE | vehicles.pdl | CONFIG | hand-written | -
+FILE | garage_geometry.pdl | CONFIG | hand-written (the GARAGE page: the three cars as true shapes) | -
+FILE | lot_geometry.pdl | CONFIG | hand-written (the CAR LOT page: 12 car designs as BOX shapes) | -
+FILE | lot_tiles.pdl | CONFIG | base_biomes.pdl plus 8 car colours (tile list for geom_op on the lot) | -
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/lot | PROJECTION | room_op build rooms.pdl lot + geom_op lot_geometry.pdl lot_tiles.pdl | room_op + geom_op
+FILE | state/menu_vehicles.pdl | PROJECTION | title_op vehicles (the stats page, rooms rows) | title_op vehicles
+FILE | state/menu_missions.pdl | PROJECTION | title_op missions (the mission list page, rooms rows) | title_op missions
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_base | PROJECTION | room_op build rooms.pdl menu_base (static page) | room_op build
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_vehicles | PROJECTION | title_driver on arrival (title_op vehicles + room_op build) | the next arrival rebuilds it from the ledger
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_missions | PROJECTION | title_driver on arrival (title_op missions + room_op build) | the next arrival rebuilds it from the ledger
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/garage | PROJECTION | room_op build rooms.pdl garage + geom_op garage_geometry.pdl (geom3d.txt, geom_cells.txt) | room_op + geom_op
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/traffic | PROJECTION | room_op build rooms.pdl traffic | room_op build
+FILE | state/load_clone.pdl | PROJECTION | title_op clones (the LOAD CLONE chooser page, rooms rows) | title_op clones
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/load_clone | PROJECTION | title_driver on arrival (title_op clones + room_op build) | the next arrival rebuilds it from the ledger
+FILE | base_particles.pdl | CONFIG | hand-written (the particles of the Mothra Base page: a burning barrel demo) | -
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/particles.pdl | PROJECTION | copy of base_particles.pdl (like hotspots.txt); the engine evaluates it from the clock, nothing is stored | cp base_particles.pdl
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/jail | PROJECTION | room_op build rooms.pdl jail | room_op build
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/hospital | PROJECTION | room_op build rooms.pdl hospital | room_op build

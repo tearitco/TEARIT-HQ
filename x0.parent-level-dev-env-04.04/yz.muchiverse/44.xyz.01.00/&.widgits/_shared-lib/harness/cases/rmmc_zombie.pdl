@@ -1,0 +1,54 @@
+# rmmc_zombie (2026-12-09, owner: zombies and a destroyable spawner like Minecraft's): the RULE layer of animal_op nightspawn and spawner place|break|tick. HAND facts from animals.pdl:
+# zombie hp 6; night is game minute >= 1080 or < 360 with minute = (420 + 10 * turn) mod 1440, so turn 30 is minute 720 (day) and turn 70 is minute 1120 (night);
+# night_cap 3, night_spawn_pct 30 (a dice per call, hashed from the turn, so replay is exact); a night zombie appears start_min..start_max = 3..9 cells from the player on each axis;
+# spawner_every 4 (turns between spawns of one spawner), spawner_cap 4 (alive zombies within spawner_radius 6), a spawner works at any hour and mining it removes it.
+# The spawn turn and the cell of each zombie are OBSERVED values of the hash (labelled); the rules (cap, day refusal, every-4, destroyed means nothing more) are HAND.
+RESULTS | ../results/rmmc_zombie.txt
+ENV | LC_ALL | C
+CASE | zombie
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ao.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-compiles
+COPY | @.apps/rmmc/animals.pdl | animals.pdl
+RUN | $T/ao.+x | $T/animals.pdl | $T/led.txt | nightspawn | 0 | 0 | 30
+EXPECT_EXIT | 16 | NEGATIVE-daylight-refuses-a-zombie-HAND-turn-30-is-minute-720
+RUN | $T/ao.+x | $T/animals.pdl | $T/led.txt | nightspawn | 0 | 0 | 70
+EXPECT_OUT_IS | none alive=0 | night-the-dice-said-no-on-turn-70-OBSERVED
+RUN | $T/ao.+x | $T/animals.pdl | $T/led.txt | nightspawn | 0 | 0 | 77
+EXPECT_OUT_IS | spawned=zombie1 | night-turn-77-a-zombie-appears-OBSERVED
+RUN | $T/ao.+x | $T/animals.pdl | $T/led.txt | state | 77
+EXPECT_OUT_IS | zombie1 zombie -5 -8 alive=1 hp=6 dir=0 | HAND-the-zombie-stands-5-and-8-cells-from-the-player-inside-3-to-9-and-has-6-hp
+RUN | $T/ao.+x | $T/animals.pdl | $T/led.txt | nightspawn | 0 | 0 | 78
+EXPECT_OUT_IS | none alive=1 | the-night-goes-on-and-one-is-alive
+RUN | $T/ao.+x | $T/animals.pdl | $T/led2.txt | nightspawn | 0 | 0 | 70
+RUN | $T/ao.+x | $T/animals.pdl | $T/led2.txt | nightspawn | 0 | 0 | 77
+RUN | $T/ao.+x | $T/animals.pdl | $T/led2.txt | nightspawn | 0 | 0 | 78
+RUN | cmp | $T/led.txt | $T/led2.txt
+EXPECT_EXIT | 0 | the-same-calls-make-the-same-ledger-bytes
+RUN | sh | -c | sed 's/night_cap \(.\) 3/night_cap \1 0/' $T/animals.pdl > $T/animals0.pdl
+RUN | $T/ao.+x | $T/animals0.pdl | $T/led3.txt | nightspawn | 0 | 0 | 77
+EXPECT_OUT_IS | none alive=0 | CONTROL-a-RULE-row-of-cap-0-stops-the-zombie-that-turn-77-made
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | place | 20 | 20 | 10
+EXPECT_OUT_IS | placed 20 20 | the-spawner-stands-at-20-20
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | place | 20 | 20 | 11
+EXPECT_EXIT | 15 | NEGATIVE-one-spawner-per-cell
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | tick | 12
+EXPECT_OUT_IS | spawned=0 | HAND-only-2-turns-since-the-spawner-was-placed-less-than-every-4
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | tick | 14
+EXPECT_OUT_IS | spawned=1 | HAND-4-turns-after-turn-10-a-zombie
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | tick | 15
+EXPECT_OUT_IS | spawned=0 | HAND-one-turn-after-a-spawn-nothing
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | tick | 19
+EXPECT_OUT_IS | spawned=1 | HAND-5-turns-after-turn-14-the-second-zombie
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | list | 0
+EXPECT_OUT_IS | spawner 20 20 | the-spawner-is-listed
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | break | 20 | 20 | 30
+EXPECT_OUT_IS | broken | mining-it-destroys-it
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | tick | 60
+EXPECT_OUT_IS | spawned=0 | NEGATIVE-a-broken-spawner-makes-nothing-though-60-turns-passed
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | list | 0
+EXPECT_OUT_IS | | the-list-is-empty-after-the-break
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | spawner | break | 20 | 20 | 61
+EXPECT_EXIT | 12 | NEGATIVE-it-cannot-be-broken-twice
+RUN | $T/ao.+x | $T/animals.pdl | $T/sp.txt | verify
+EXPECT_OUT_IS | ok rows=4 | the-hash-chain-is-whole-place-two-spawns-break

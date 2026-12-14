@@ -1,0 +1,3 @@
+FSM | patrol | foo>=3 | spot
+SPEED | patrol | 1
+SPEED | spot | 0

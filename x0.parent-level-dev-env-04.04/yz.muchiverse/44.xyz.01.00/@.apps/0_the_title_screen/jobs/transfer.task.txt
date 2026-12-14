@@ -1,0 +1,14 @@
+Create ONE file transfer_op.c in the current directory: a C program (gnu11, libc only, no Python, no shell scripts). Read title_op.c in this folder first and copy its house style: header comment with usage and exit codes, small static functions, an append-only ledger whose rows end with a chain value "h=<8 hex>" computed exactly like title_op.c does (same chain() function, same FNV-1a), the replay verifier that returns the first bad row.
+PURPOSE: the TRANSFER ledger: where every THING is. A thing (a clone, an entity, a vehicle) is on exactly ONE page at a time. Presence is DERIVED from ledger rows; there is no other state.
+Usage: transfer_op <dir> <verb> [args]   (<dir> holds state/transfers.ledger, created if missing; mkdir state)
+Ledger rows (" | " separated, last field h=): PLACE | thing | page | x | y | z      TRANSFER | thing | from_page | to_page | x | y | z | via      BOARD | thing | vehicle      UNBOARD | thing | page | x | y | z
+VERBS:
+ place <thing> <page> <x> <y> <z>     first appearance of a thing; refuse (exit 4, stderr "already placed") if it already exists. Print "PLACED <thing> <page>".
+ move <thing> <to_page> <x> <y> <z> [via]   refuse exit 5 "no such thing" if unknown; exit 6 "aboard a vehicle: move the vehicle" if the thing is aboard (BOARD row without a later UNBOARD); else append TRANSFER with from_page = its current page; via defaults to door. Print "MOVED <thing> <from> <to>".
+ board <thing> <vehicle>              both must exist and be on the SAME page, else exit 7 "not on the same page"; the vehicle itself cannot be aboard something; append BOARD. Print "BOARDED".
+ unboard <thing> <x> <y> <z>          thing must be aboard (exit 8 "not aboard" otherwise); append UNBOARD with the vehicle's current page. Print "UNBOARDED <thing> <page>".
+ where <thing>                         print the page, or "<thing> is aboard <vehicle> on <page>"; exit 5 if unknown.
+ replay                                recompute everything and verify the chain; print "things=<n> aboard=<n>" or "LEDGER TAMPERED at row <n>" exit 3. INVARIANT checked by replay: every thing has exactly one current page; a thing aboard has the page of its vehicle; print "INVARIANT BROKEN <thing>" exit 9 if not.
+KEY RULE: when a vehicle is moved (move <vehicle> ...), every thing aboard it moves with it in the same step: append one TRANSFER row per passenger (via=vehicle) right after the vehicle's row, so replay puts them all on the new page.
+Exit: 0 ok, 2 usage or bad argument (a name with '|' or empty), 3 tampered, 4 to 9 as above. Every verb except replay first verifies the chain. Append rows with O_APPEND, one write per row.
+Build line in the header: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o transfer_op.+x transfer_op.c . Compile it yourself with that line and fix every warning. Keep it under 250 lines.

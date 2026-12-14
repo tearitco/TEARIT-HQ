@@ -1,0 +1,18 @@
+# stand_lock (2026-12-09): the hangar imps stand where the rules say and start idle. HAND: imp1 at (11,70) idle, imp2 at (13,62) idle; an imp1 at x=1 exits 3, no arguments exits 2, a file of only a comment exits 2. This does not move them and does not write the file.
+RESULTS | ../results/stand_lock.txt
+
+CASE | the-imps-stand-where-the-rules-say
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/stand_lock_op | $HOUSE/@.apps/doom/ops/stand_lock_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/stand_lock_op | $HOUSE/@.apps/doom/hangar/rules.pdl
+EXPECT_EXIT | 0 | the-stands-match
+EXPECT_OUT_IS | imp1=11,70,idle imp2=13,62,idle | HAND-the-stands
+WRITE | bad.pdl | MONSTER \p imp1 \p 1 \p 70 \p 30 \p idle\nMONSTER \p imp2 \p 13 \p 62 \p 40 \p idle \p 15\n
+RUN | $T/stand_lock_op | $T/bad.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-moved-imp1-is-refused
+WRITE | only_comment.pdl | # comment\n
+RUN | $T/stand_lock_op | $T/only_comment.pdl
+EXPECT_EXIT | 2 | NEGATIVE-a-file-with-no-monster-rows-is-refused
+RUN | $T/stand_lock_op
+EXPECT_EXIT | 2 | NEGATIVE-no-arguments

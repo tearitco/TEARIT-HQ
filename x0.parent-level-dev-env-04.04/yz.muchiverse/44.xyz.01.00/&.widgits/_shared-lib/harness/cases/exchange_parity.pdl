@@ -1,0 +1,13 @@
+# exchange_parity (2026-12-13): the C verifier (tear_chain_op, tear-offline) and chain.js agree on the token rules (PAL-CHAIN-STANDARD sec. 10). THE GATE before the token rows merge.
+# Builds tear_chain_op fresh into the scratch folder, then runs tests/token_parity.js: TOKEN/HOLD/OFFER lines (sorted) equal, coin balances equal, each negative row refused by both.
+# Hand values: TSOTS minted 300; bob holds 200 TSOTS and 50 coin; alice 450 coin + 100 TSOTS; offer o2 (10 TSOTS for 3 coin) still open.
+CASE    | exchange_parity
+SCRATCH |
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/tco.+x | $HOUSE/&.hq-apps/tear-offline/ops/tear_chain_op.c | -lcrypto | -lm
+EXPECT_EXIT | 0 | c-op-builds
+RUN | node | $HOUSE/&.hq-apps/app-edit/projects/exchange/tests/token_parity.js | $T/tco.+x | $T
+EXPECT_EXIT | 0 | parity-exits-0
+EXPECT_OUT | PARITY OK | parity-ok
+EXPECT_OUT | refused by both: MINT over the cap | mint-cap-refused-by-both
+EXPECT_OUT | refused by both: uneven fill | uneven-fill-refused-by-both
+EXPECT_OUT | coin balances agree for alice, bob, tsotsbank, mallory | coin-balances-agree

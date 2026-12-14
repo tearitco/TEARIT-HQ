@@ -1,0 +1,28 @@
+# wanted_op (2026-12-14): the WANTED level derived from CRIME rows and the clock (nothing stored; GAME CONVENTION numbers in RULE/HEAT/STAR rows). HAND VALUES: c1 car_theft@0 (40) and hit_and_run@10000 (30), decay 1.5 heat per second counted from the LAST crime: t0 heat 40 -> 1 star; t9999 (only the first crime counts) 40-1.5*9.999 = 25.0 -> 1; t10000 70 -> 2 stars; t20000 70-15 = 55 -> 2; t30000 70-30 = 40 -> 1; t60000 70-75 -> 0 (clamped); c2 assault 20 -> 1 star; c3 two thefts and a hit-and-run = 110 -> 3 stars; an unknown clone 0.
+RESULTS | ../results/wanted_op.txt
+CASE    | hand
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/wanted_op.c | wanted_op.c
+COPY | @.apps/0_the_title_screen/jobs/wanted_rules.pdl | r.pdl
+COPY | @.apps/0_the_title_screen/jobs/wanted_test.pdl | c.pdl
+COPY | @.apps/0_the_title_screen/jobs/wanted_bad.pdl | bad.pdl
+COPY | @.apps/0_the_title_screen/jobs/wanted_expected.txt | exp.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | w.bin | wanted_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | for t in 0 9999 10000 20000 30000 60000; do ./w.bin r.pdl c.pdl c1 $t; done > o.txt; ./w.bin r.pdl c.pdl c2 5000 >> o.txt; ./w.bin r.pdl c.pdl c3 2000 >> o.txt; ./w.bin r.pdl c.pdl c9 5000 >> o.txt
+RUN | cmp | o.txt | exp.txt
+EXPECT_EXIT | 0 | nine-runs-byte-identical-to-the-hand-values-stars-and-heat
+RUN | ./w.bin | r.pdl | c.pdl | c1 | 20000
+EXPECT_OUT | 55.0 | heat-fades-with-the-clock-70-minus-15
+RUN | ./w.bin | r.pdl | c.pdl | c3 | 2000
+EXPECT_OUT | 110.0 | heat-adds-up-across-crimes
+RUN | sh | -c | ./w.bin r.pdl c.pdl c1 5000 > e5.txt; ./w.bin r.pdl c.pdl c1 5000 > e5b.txt
+RUN | cmp | e5.txt | e5b.txt
+EXPECT_EXIT | 0 | the-same-input-gives-the-same-bytes-derived-not-stored
+RUN | ./w.bin | r.pdl | c.pdl | c1 | -5
+EXPECT_EXIT | 2 | NEGATIVE-a-negative-time-is-refused
+RUN | ./w.bin | r.pdl | bad.pdl | c1 | 5
+EXPECT_EXIT | 3 | NEGATIVE-a-crime-with-no-HEAT-row-is-refused
+RUN | ./w.bin | r.pdl
+EXPECT_EXIT | 2 | NEGATIVE-missing-arguments-are-refused
+CLEAN |

@@ -129,7 +129,7 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots,
     char fsheet[PATH_MAX * 2], facepng[PATH_MAX * 2], facetxt[PATH_MAX * 2], fvf[160];
     snprintf(fsheet, sizeof fsheet, "%s/%s.png", fdir, sheet); snprintf(facepng, sizeof facepng, "%s/face.png", od); snprintf(facetxt, sizeof facetxt, "%s/face.txt", od);
     if (access(fsheet, R_OK)) { fprintf(stderr, "tutorial_film_op: no faces sheet %s\n", fsheet); return 3; }
-    snprintf(fvf, sizeof fvf, "crop=144:144:%d:%d,hflip,scale=192:192:flags=neighbor", 144 * fcol, 144 * frow);
+    snprintf(fvf, sizeof fvf, "crop=144:144:%d:%d,hflip,scale=112:112:flags=neighbor", 144 * fcol, 144 * frow);
     char *fav[] = {"ffmpeg", "-v", "error", "-y", "-i", fsheet, "-vf", fvf, "-frames:v", "1", facepng, NULL}; if (run(fav)) { fprintf(stderr, "tutorial_film_op: could not cut the face\n"); return 6; }
     { char fl[200]; snprintf(fl, sizeof fl, "face sheet=%s col=%d row=%d", sheet, fcol, frow); write_text(facetxt, fl); printf("%s\n", fl); }
     char vname[32], vlang[16], veff[16], vkind[16];
@@ -171,10 +171,10 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots,
         if (photo) {
             char vf[30000];
             snprintf(vf, sizeof vf, "scale=1280:620:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:0:0x101018,%s", flt);
-            char fg[30500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1050:70", vf);
+            char fg[30500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1160:590", vf);
             char *av[] = {"ffmpeg", "-v", "error", "-y", "-i", shot, "-i", facepng, "-filter_complex", fg, "-frames:v", "1", png, NULL}; r = run(av);
         } else {
-            char fg[24500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1050:70", flt);
+            char fg[24500]; snprintf(fg, sizeof fg, "[0:v]%s[bg];[bg][1:v]overlay=1160:590", flt);
             char *av[] = {"ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x1b1b2f:s=1280x720:d=1", "-i", facepng, "-filter_complex", fg, "-frames:v", "1", png, NULL}; r = run(av);
         }
         if (r) { fprintf(stderr, "tutorial_film_op: ffmpeg failed on step %s (exit %d)\n", s->n, r); return 6; }

@@ -1,0 +1,12 @@
+# verbs.pdl - the manifest of the_title_screen: which verbs are EVENT PAGES (BOOK 16.game/EVENT-VERB-PAGES-DESIGN.md; same grammar as @.apps/rmmc/verbs.pdl). Read by &.widgits/events-hq/ops/+x/verbgen.+x
+#   verbgen check @.apps/0_the_title_screen    verbgen gen @.apps/0_the_title_screen
+# The rules are ONE op (title_op, the clone ledger is the only authority); the title hotspots play these pages (RESPONSE-PLAN section 11).
+GAME | 0_the_title_screen | title_verb | ops/+x/title_op.+x | ops/title_op.c
+VERB | show       | no  | ui | -          | write the menu projection
+VERB | new_clone  | yes | action | name     | a new clone: costs 1 tear
+VERB | load       | yes | action | -        | list the living clones
+VERB | pick       | yes | action | id       | make a living clone the active one
+VERB | kill       | yes | action | id       | a clone dies for good
+VERB | centroid   | yes | action | -        | open Centroid (refused with no clone)
+VERB | stub       | yes | action | name     | Options, Admin, Help: says not yet
+VERB | replay     | no  | ui | -          | verify the ledger

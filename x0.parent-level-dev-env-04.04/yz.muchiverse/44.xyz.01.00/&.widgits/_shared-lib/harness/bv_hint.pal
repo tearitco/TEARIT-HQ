@@ -1,0 +1,4 @@
+# bv_hint.pal - pal harness for cases/bv_hint.pdl: the HUD hint line (pink, centred, from pieces/display/hint.txt). Read results/bv_hint.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/bv_hint.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/bv_hint.pdl
+halt

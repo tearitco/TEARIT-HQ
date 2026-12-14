@@ -1,0 +1,4 @@
+# title_driver.pal - pal harness for cases/title_driver.pdl. Read results/title_driver.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/title_driver.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/title_driver.pdl
+halt

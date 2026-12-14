@@ -1,0 +1,4 @@
+# base_layers.pal - pal harness for cases/base_layers.pdl. Read results/base_layers.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/base_layers.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/base_layers.pdl
+halt

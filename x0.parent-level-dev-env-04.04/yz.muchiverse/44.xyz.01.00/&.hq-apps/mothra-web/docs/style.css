@@ -1,0 +1,23 @@
+/* Mothra Base web - style of the Tear-it Ranch page family: parchment cards, gold, night. */
+:root{--ink:#3a2a14;--parch:#f2e4c4;--parch2:#e7d3a6;--gold:#d9a441;--gold2:#8a5f1c;--night:#15122b;--night2:#241d4a;--ok:#2e7d32;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Georgia,'Times New Roman',serif;color:#f4ead2;background:radial-gradient(ellipse at 50% 0,var(--night2),var(--night) 70%) fixed;min-height:100vh}
+a{color:var(--gold)}h1,h2,h3{font-family:Georgia,'Times New Roman',serif;letter-spacing:.04em;margin:.2em 0}
+#hdr{display:flex;align-items:center;gap:18px;padding:8px 18px;background:linear-gradient(#2a2358,#1a1538);border-bottom:2px solid var(--gold)}
+#hdr b{color:var(--gold);font-size:20px;letter-spacing:.08em}#hdr nav{display:flex;gap:6px;margin-left:auto}
+#hdr nav a{padding:5px 12px;border:1px solid transparent;border-radius:999px;text-decoration:none;color:#f4ead2}#hdr nav a:hover,#hdr nav a.on{border-color:var(--gold);color:var(--gold)}
+main{max-width:1060px;margin:0 auto;padding:18px}
+.hero{border-radius:14px;border:2px solid var(--gold);background:linear-gradient(135deg,#2a2358,#0b0820);padding:24px}.hero h1{font-size:38px;color:var(--gold)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:18px 0}
+.card{background:linear-gradient(var(--parch),var(--parch2));color:var(--ink);border:2px solid var(--gold2);border-radius:12px;padding:14px 16px}
+.card h2,.card h3{color:var(--gold2)}.card small,.dim{color:#7a6540}
+.card input{font:inherit;padding:6px 8px;border:1px solid var(--gold2);border-radius:6px;background:#fffaf0;width:100%}
+button,.btn{font:inherit;cursor:pointer;color:#2b1c05;background:linear-gradient(#ffd77a,var(--gold));border:1px solid var(--gold2);border-radius:8px;padding:6px 14px;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{filter:brightness(1.08)}button:disabled{opacity:.45;cursor:default}button.sec{background:linear-gradient(#e7d3a6,#cfb67e)}
+#msg{min-height:26px;font-weight:bold}#msg.ok{color:#9be7a0}#msg.bad{color:#ff9d96}
+.nocash{border:1px dashed var(--gold);border-radius:10px;padding:8px 12px;color:#f4ead2;background:#0003;margin:12px 0}
+.play{display:grid;grid-template-columns:1fr 290px;gap:16px}@media(max-width:860px){.play{grid-template-columns:1fr}}
+#cv{width:100%;max-width:100%;border:2px solid var(--gold);border-radius:12px;background:#0b2a44;display:block;image-rendering:pixelated}
+.hud div{font-size:14px;border-bottom:1px dotted #0003;padding:3px 0}.hud b{color:var(--gold2)}
+.log div{font-size:13px;border-bottom:1px dotted #0003;padding:2px 0}code{background:#0002;padding:0 4px;border-radius:4px}
+.keys{font-size:13px;color:#cdbf9b}

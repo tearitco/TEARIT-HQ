@@ -1,0 +1,21 @@
+# shape_bank (2026-12-09, D198): the Doom shape bank counts and refuses a broken row. HAND: 10 SHAPE rows, kinds hero 1, enemy 3, gun 2, effect 4, status RENDERED 3, CONCEPT 3, ENGINE_ROW 4.
+RESULTS | ../results/shape_bank.txt
+
+CASE | the-bank-counts
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/shape_bank_op | $HOUSE/&.widgits/concept-bank/ops/shape_bank_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/shape_bank_op | $HOUSE/&.widgits/concept-bank/data/shapes/shapes.pdl
+EXPECT_EXIT | 0 | the-real-bank-is-accepted
+EXPECT_OUT_IS | n=10 hero=1 enemy=3 gun=2 effect=4 rendered=3 concept=3 engine=4 | HAND-ten-rows
+RUN | $T/shape_bank_op
+EXPECT_EXIT | 2 | NEGATIVE-no-path-is-refused
+WRITE | bad.pdl | SHAPE \p x \p blob \p text \p rig=- \p status=CONCEPT \p n\n
+RUN | $T/shape_bank_op | $T/bad.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-bad-kind-is-refused
+WRITE | none.pdl | # only\n
+RUN | $T/shape_bank_op | $T/none.pdl
+EXPECT_EXIT | 2 | NEGATIVE-no-shape-rows
+WRITE | bare.pdl | SHAPE \p demon \p enemy \p words \p rig=- \p status=RENDERED \p n\n
+RUN | $T/shape_bank_op | $T/bare.pdl
+EXPECT_EXIT | 3 | NEGATIVE-rendered-without-a-rig

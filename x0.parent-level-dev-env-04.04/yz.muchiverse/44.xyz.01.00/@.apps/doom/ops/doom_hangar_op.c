@@ -814,9 +814,9 @@ static void write_projection(const char *path, const World *w) {
         fprintf(f, "last_hit=%s\n", w->last_hit[0] ? w->last_hit : "none");
     }
     for (int i = 0; i < w->nmon; i++) {
-        fprintf(f, "mon.%s.state=%s\nmon.%s.x=%d\nmon.%s.y=%d\nmon.%s.hp=%d\n",
+        fprintf(f, "mon.%s.state=%s\nmon.%s.x=%d\nmon.%s.y=%d\nmon.%s.hp=%d\nmon.%s.maxhp=%d\n",
                 w->mons[i].id, MS_NAME[w->mons[i].state], w->mons[i].id, w->mons[i].x,
-                w->mons[i].id, w->mons[i].y, w->mons[i].id, w->mons[i].hp);
+                w->mons[i].id, w->mons[i].y, w->mons[i].id, w->mons[i].hp, w->mons[i].id, R.mons0[i].hp);   /* 2026-12-09: maxhp is the rules row's starting hp, so the drawing op never hard-codes it */
     }
     fclose(f);
 }

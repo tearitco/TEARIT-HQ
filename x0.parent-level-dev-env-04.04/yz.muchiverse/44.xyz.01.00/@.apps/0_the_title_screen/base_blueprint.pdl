@@ -1,0 +1,33 @@
+# base_blueprint.pdl - the owner's MGSV strut blueprint (XO dec-13 mgsv-strut-2/mgsv_strut_blueprints.json, v2.0) as rows. The JSON had a syntax error (width_blocks: 8-12 unquoted); here it is data. Sizes are metres (1 cell = 2 m on the page); the page itself is drawn by base_geometry.pdl.
+UNIT     | metres_per_block | 1
+COLOR    | primary          | #C45C26
+COLOR    | secondary        | #8B4513
+COLOR    | metal_dark       | #3A3A3A
+COLOR    | deck_gray        | #5A5A5A
+COLOR    | helipad_green    | #2E5A1C
+COLOR    | accent_yellow    | #D4A017
+STRUT    | strut_basic      | irregular_octagon_chamfered | width 60 | depth 55 | deck_thickness 3 | legs_height 18 | total_height 25 | decks 1-4 | legs 4-8 | bridge_faces 4
+STRUT    | strut_command    | octagon | width 68 | depth 62 | core_height 28 | special central_command_tower,multiple_bridge_ports,antenna,lifeboat_spots
+MODULE   | helipad          | 18-22 across, octagon or circle, green with yellow H
+MODULE   | building_block   | hangar,tower,office,silo,tank,crane_base,container_stack
+MODULE   | crane            | tower plus horizontal boom
+MODULE   | container_storage| stacked 2x1x1 or 3x1x1 boxes
+MODULE   | pipes_ducts      | along edges and under decks
+BRIDGE   | width_blocks     | 8-12
+BRIDGE   | height_above_water| 8-12
+BRIDGE   | supports         | pillars every 40-70 blocks on long spans
+CLUSTER  | 0 | Command    | Command         | 4
+CLUSTER  | 1 | Combat     | Combat Unit     | 4
+CLUSTER  | 2 | Develop    | R&D             | 4
+CLUSTER  | 3 | Support    | Support         | 4
+CLUSTER  | 4 | Medical    | Medical         | 4
+CLUSTER  | 5 | Spy        | Intel           | 4
+CLUSTER  | 6 | BaseDev    | Base Development| 4
+CLUSTER  | 7 | Separation | Quarantine      | 1
+CENTER   | Command | 0    | 0 | 0
+CENTER   | Combat  | 1132 | 0 | -607
+CENTER   | Develop | 1189 | 0 | 307
+CENTER   | Support | 371  | 0 | 863
+CENTER   | Medical | -137 | 0 | -957
+CENTER   | Spy     | -681 | 0 | 536
+CENTER   | BaseDev | -746 | 0 | -372

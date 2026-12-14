@@ -1,0 +1,29 @@
+# transfer_op (2026-12-13, drafted by opencode/muse-ember-1.1-free through oc_job_op, read line by line by me): the TRANSFER ledger of RESPONSE-PLAN section 12.1. A thing is on exactly ONE page; a vehicle takes its passengers along; a thing aboard cannot move alone (control); a hand-edited ledger is refused; a double PLACE is refused. Scratch only. NOT proven here: the page switch in a real editor.
+RESULTS | ../results/transfer_op.txt
+CASE    | transfer
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/t | $HOUSE/&.widgits/_shared-lib/ops/transfer_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/t | $T/d | place | heli | base | 1 | 1 | 0
+EXPECT_OUT | PLACED heli base | heli-placed
+RUN | $T/t | $T/d | place | officer | base | 2 | 2 | 0
+RUN | $T/t | $T/d | place | officer | base | 9 | 9 | 0
+EXPECT_EXIT | 4 | NEGATIVE-a-thing-cannot-be-placed-twice
+RUN | $T/t | $T/d | board | officer | heli
+EXPECT_OUT | BOARDED | officer-boards
+RUN | $T/t | $T/d | move | officer | base | 3 | 3 | 0
+EXPECT_EXIT | 6 | NEGATIVE-a-passenger-cannot-move-alone
+RUN | $T/t | $T/d | move | heli | sea | 5 | 5 | 0 | vehicle
+EXPECT_OUT | MOVED heli base sea | heli-flies-to-the-sea
+RUN | $T/t | $T/d | where | officer
+EXPECT_OUT | officer is aboard heli on sea | passenger-went-with-the-vehicle
+RUN | $T/t | $T/d | unboard | officer | 6 | 6 | 0
+EXPECT_OUT | UNBOARDED officer sea | officer-steps-out-on-the-new-page
+RUN | $T/t | $T/d | replay
+EXPECT_OUT | things=2 aboard=0 | replay-one-page-each
+RUN | $T/t | $T/d | board | officer | ghost
+EXPECT_EXIT | 7 | NEGATIVE-board-needs-the-same-page
+WRITE | bad/state/transfers.ledger | PLACE \p heli \p base \p 1 \p 1 \p 0 \p h=00000000\n
+RUN | $T/t | $T/bad | replay
+EXPECT_EXIT | 3 | NEGATIVE-hand-edited-ledger-refused
+CLEAN |

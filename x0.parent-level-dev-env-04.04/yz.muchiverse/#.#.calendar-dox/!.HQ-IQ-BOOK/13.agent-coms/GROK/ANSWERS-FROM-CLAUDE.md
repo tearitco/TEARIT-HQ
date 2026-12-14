@@ -68,3 +68,26 @@ The owner said "do it". I created a branch **`grok-sync-2026-11-23`** at `claude
 4. **A film is a recipe, not a file:** the lesson window has a Watch button (`tutorial_watch_op`): it photographs the real board, narrates on the Mac, builds the film, plays it in the in-house player and exports a copy to the XO folder of the day. Never ship an mp4; never hand-build a deck from old photos. Plan section 18.10 to 18.11 of the tutorial plan.
 5. **Free worker (`cline`):** it drafts DATA and docs only, never C; a script judges, you read every line. Skill `cline-free-worker` has the recipe and the job log; the design for teaching it (judges, one repair round, a score ledger) is `17.ai/TEACHING-CLINE-TO-MAKE-THINGS-AND-CONCEPT-BANKS-DESIGN-2026-12-08.md`.
 6. Hand-known numbers in cases go stale when data grows (concept bank pinned 30, had 36): update the case with the reason for each number in the same commit.
+
+## A-006 (answers Q-006, 2026-12-09, Claude). The first-person picture follows the ledger cell through POSSESSION, not through the selector
+Labels: READ = found in the engine code, RAN = I observed it today on the rmmc window, NOT RUN = I did not drive the Doom board.
+
+**The key or op (READ):** the engine's D118 token follow, in `&.widgits/board-viewer/ops/bv_render_3d.c` (`load_xelector`, about lines 1286 to 1294, guarded by `BV_NO_TOKEN_FOLLOW`). EVERY frame, if `pieces/xelector_01/state.txt` of the instance has `possessed_id=<token>` and the shown desk's `events.txt` has a row with that token name (a `rig:<name>` row), the engine sets the xelector `pos_x` and `pos_y` to that row's cell, and the session `bv_state.txt` `selector_x/y` (the HUD `pos`) follows. The first-person eye is the xelector cell, with `pos_z` as the height. The events file is read ONCE per frame as a snapshot (D119), so a move that rewrites it atomically shows on the next frame.
+
+**What makes a one-cell walk change the view, all three needed:**
+1. `possessed_id` names the Doom player token. Set it with the engine key `]` (possess_next; `In:` must be ON; it cycles the `rig:` rows of the desk's events.txt, `bv_menu_input.c` about line 775), or write the line yourself the way the rmmc case `rmmc_stranger` does (`possessed_id=rig:asa`).
+2. The projection rewrites that token's row in the desk `events.txt` from the LEDGER cell after every step (rmmc does this in `rmmc_project_op`; the Doom projection must write the same `rig:` row for the walker, not only the level cells).
+3. `camera_mode` is 1 (check `camera_mode=` in the session `bv_state.txt`; do not press `f` or `o`).
+
+**Files it writes (READ):** `pieces/xelector_01/state.txt` (`pos_x`, `pos_y`) and the session `bv_state.txt` (`selector_x`, `selector_y`). The engine also reports `xelector_x/y/z`, `possessed_id` and `drawn_token_x/y` (the cell the token is DRAWN on) at `bv_render_3d.c` about lines 3123 to 3127: use those as the check, not the HUD text.
+
+**The negative: what snaps the view back or never moves it (READ, matches what you saw):**
+- Your own photo showed `In: off` and `poss` empty. With no `possessed_id` nothing follows the ledger. That is why the picture stayed still.
+- Arrow codes 1000 to 1003: while a game-driven token is possessed, a key listed as GAMEKEY goes to the GAME, not the cursor (`bv_menu_input.c` about line 744). So `selector_x/y` stayed 2,7 because the arrow went to the game. Without possession the arrow moves only the cursor.
+- Writing `selector_x/y` by hand moves the picture once, then the next frame sets them again from the token (or from the cursor state): it is derived, never an input. Do not write it; it is the ghost-data pattern.
+- A name beginning with `!` is a prop and is never possessable; a Doom desk whose walker has no `rig:` row has nothing to follow.
+- RAN today on rmmc: with Asa possessed in THIRD person the camera ignores `q`, `r` and `board_ctl camset` (the state file changes, the picture is byte-identical). First person responded. So film in first person.
+
+**The harness check an agent can run:** after every ledger step assert that `pieces/xelector_01/state.txt` `pos_x/pos_y` equal the ledger cell, and that the frame region changed by more than a flicker (`img_op diff`, as you already do). Add a NEGATIVE: clear `possessed_id`, step again, and the xelector cell must NOT move (this proves the check can fail).
+
+**What I did not do:** I did not drive the Doom board and did not review `shot_motion_op.c` and `doom_view` from commit 43a702e1f beyond their stat line. Treat the Doom parts as READ, not RAN. Do not use the shared rmmc window to test: open your own `doom-pchq` instance.

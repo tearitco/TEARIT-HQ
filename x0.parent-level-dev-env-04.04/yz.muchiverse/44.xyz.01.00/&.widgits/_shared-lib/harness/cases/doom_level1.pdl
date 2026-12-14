@@ -1,0 +1,58 @@
+# doom_level1: the hangar play Claude can rerun. Scratch house only. The path is the one on the film:
+# north to the red key, east, use the door, six shots north, three shots south, east to the exit, next opens the annex.
+# The red key row is on the desk until key_red becomes 1. A dead imp is pattern 6 (lying), not a standing rig.
+# settle drops the flash and the tracer and does not write a ledger row. A second settle is the same bytes.
+RESULTS | ../results/doom_level1.txt
+ENV | LC_ALL | C
+CASE | level1
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | events-op-compiles
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | project-the-fresh-ledger
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 9 64 220 20 30 key | the-red-key-is-on-the-desk
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 0 2 6 | nobody-is-dead-yet
+RUN | $T/dh.+x | $T/house | move | N
+RUN | $T/dh.+x | $T/house | move | N
+EXPECT_OUT_IS | ok move N status=alive pos_x=9 pos_y=64 hp=100 ammo=50 | the-second-step-takes-the-red-key
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | key_red=1 | the-ledger-projection-records-the-key
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 9 64 220 20 30 key | the-key-leaves-the-desk-once-it-is-taken
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | use
+EXPECT_OUT_IS | ok use status=alive pos_x=10 pos_y=64 hp=100 ammo=50 | the-door-is-used
+RUN | $T/dh.+x | $T/house | shoot | N
+RUN | $T/dh.+x | $T/house | shoot | N
+RUN | $T/dh.+x | $T/house | shoot | N
+RUN | $T/dh.+x | $T/house | shoot | N
+RUN | $T/dh.+x | $T/house | shoot | N
+RUN | $T/dh.+x | $T/house | shoot | N
+EXPECT_OUT_IS | ok shoot N status=alive pos_x=10 pos_y=64 hp=25 ammo=44 | the-sixth-north-shot-drops-the-north-imp
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp2.state=dead | north-imp-is-dead
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | rig:imp2 0 2 6 | the-north-imp-lies-down
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | flash | the-shot-still-has-a-flash
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar | settle
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | flash | settle-takes-the-flash-off
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | tracer | settle-takes-the-tracer-off
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | rig:imp2 0 2 6 | the-body-stays-down-after-the-flash-is-gone
+RUN | $T/dh.+x | $T/house | shoot | S
+RUN | $T/dh.+x | $T/house | shoot | S
+RUN | $T/dh.+x | $T/house | shoot | S
+EXPECT_OUT_IS | ok shoot S status=alive pos_x=10 pos_y=64 hp=5 ammo=41 | the-third-south-shot-drops-the-south-imp
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.state=dead | south-imp-is-dead
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | S
+RUN | $T/dh.+x | $T/house | move | S
+EXPECT_OUT_IS | ok move S status=complete pos_x=15 pos_y=66 hp=5 ammo=41 | the-exit-step-finishes-the-hangar
+RUN | $T/dh.+x | $T/house | next
+EXPECT_OUT_IS | ok next level=e1m2_annex status=alive pos_x=2 pos_y=7 hp=5 ammo=41 | level-two-opens-only-after-that-exit
+CLEAN |

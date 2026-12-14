@@ -1,0 +1,6 @@
+# step.job.pdl - hand-off recipe (R2, the pure rule of title_driver): oc_job_op <this file> run <house>. The judge compiles it strictly and plays: spawn, walk, a blocked wall and a blocked hotspot, the hint, Enter beside CENTROID, Enter beside nothing, an edge. A person reads every line before install.
+JOB | step | opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free | 280 | @.apps/0_the_title_screen/jobs/step.task.txt | title_step.c
+INPUT | @.apps/0_the_title_screen/ops/title_op.c
+INPUT | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/map.txt
+INPUT | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/hotspots.txt
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o s.bin title_step.c && mkdir -p d && cp map.txt hotspots.txt d/ && ./s.bin d spawn | grep -q "POS 6 6" && ./s.bin d 6 6 left | grep -q "POS 5 6" && ./s.bin d 5 4 up | grep -q "POS 5 3" && ./s.bin d 5 4 up | grep -q "HINT CENTROID: press Enter" && ./s.bin d 5 3 up | grep -q BLOCKED && ./s.bin d 5 3 enter | grep -q "ACT centroid -" && ./s.bin d 6 6 enter | grep -q NOTHING && ./s.bin d 0 0 left | grep -q BLOCKED && ./s.bin d 6 6 jump ; test $? -eq 2
