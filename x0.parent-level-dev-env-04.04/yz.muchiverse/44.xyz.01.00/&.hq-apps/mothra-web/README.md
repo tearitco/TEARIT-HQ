@@ -1,3 +1,5 @@
+**Play it in your browser: https://jbmblockroachezinc.github.io/mothra-base/**
+
 # Mothra Base (web, experimental)
 A small base on the sea in your browser: make a clone, walk the base, take a mission, recover a car, read the vehicle stats. Static files (GitHub Pages), no server, no cash. **This is a game: tears and everything in it are game values with no cash value and no cash exchange, ever.**
 
