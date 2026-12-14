@@ -1,0 +1,6 @@
+# missions.pdl - the MISSIONS of the Mothra Base page (CONFIG, hand-written, 2026-12-13). A mission is DATA; the ledger (state/clones.ledger) is the only authority on who started or finished one.
+# MISSION | id | title | giver action | goal action | reward tears
+#   giver action = the hotspot action (hotspots.txt arg) where pressing Enter OFFERS and STARTS the mission for the active clone
+#   goal action  = the hotspot action where pressing Enter, with the mission started, FINISHES it and grants the reward as a GRANT row
+# m_test is a FAKE mission to test the driver and the ledger (owner 2026-12-13: "a fake mission just 2 test"): take the briefing at the OFFICER BRIEFING desk, then report to the HELIPAD.
+MISSION | m_test | TEST: take the briefing, then report to the helipad | briefing | helipad | 2

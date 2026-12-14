@@ -1,5 +1,16 @@
 # state.pdl - what files this book writes (NO-GHOST-DATA standard): LEDGER = the only authority, PROJECTION = derived and safe to delete, CONFIG = hand-written input.
 SECTION | KEY | VALUE
 FILE | options.pdl | CONFIG | hand-written | -
-FILE | state/clones.ledger | LEDGER | title_op (new_clone, pick, kill) | -
+FILE | state/clones.ledger | LEDGER | title_op (new_clone, pick, kill, place, act) | -
 FILE | state/ui.txt | PROJECTION | title_op show | title_op show
+FILE | missions.pdl | CONFIG | hand-written | -
+FILE | keys.pdl | CONFIG | hand-written | -
+FILE | base_layers.pdl | CONFIG | hand-written (which layers are built) | -
+FILE | base_geometry.pdl | CONFIG | hand-written (true shapes and SPIN motion) | -
+FILE | base_vehicles.pdl | CONFIG | hand-written (helicopter, truck) | -
+FILE | base_layer_buildings.pdl | CONFIG | hand-written (voxel layer) | -
+FILE | base_layer_markers.pdl | CONFIG | hand-written (voxel layer) | -
+FILE | state/driver_feed.txt | PROJECTION | title_driver | delete it; the next key rewrites it from the ledger
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/events.txt | PROJECTION | title_driver (the clone's drawn row) | delete it; the next key rewrites it from the ledger
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom3d.txt | PROJECTION | geom_op (from the layers) | layers_op + geom_op
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | PROJECTION | geom_op (from the layers) | layers_op + geom_op
