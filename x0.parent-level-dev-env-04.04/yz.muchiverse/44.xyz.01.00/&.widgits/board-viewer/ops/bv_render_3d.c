@@ -6111,7 +6111,19 @@ int main(int argc, char **argv) {
                 }
             }
         }
-        if (now != last_req || view_changed) {
+        /* LIVE PAGES (owner 2026-12-13: the title screen is real time, "play always on, frames but real time"; the helicopter rotor must turn): when the SHOWN desk has a moving shape
+         * (a SPIN row, geom3d.txt) the engine asks itself for a frame every 1000/live_fps ms (arrow_config live_fps, default 10, 0 = off; the load governor's minimum gap still applies
+         * after each frame). A desk with no motion costs exactly what it did: this block does nothing. */
+        int live_tick = 0;
+        {
+            int spin_n = 0; for (int gi = 0; gi < g_geo_n; gi++) if (g_geo[gi].spin_dps != 0.0f) spin_n++;
+            if (spin_n) {
+                static double last_live_ms = 0; char lc[PATH_BUF]; snprintf(lc, sizeof(lc), "%s/pieces/system/arrow_config.txt", project_root);
+                int lfps = read_kv_int(lc, "live_fps", 10); double nowm = bv_now_ms_();
+                if (lfps > 0 && nowm - last_live_ms >= 1000.0 / (double)lfps) { live_tick = 1; last_live_ms = nowm; }
+            }
+        }
+        if (now != last_req || view_changed || live_tick) {
             idle_ticks = 0;
             last_req = now;
             last_vw = vw; last_vh = vh;
