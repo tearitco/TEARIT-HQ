@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define MAXROW 128 /* was 40: the Mothra Base page has 80 rows, every move below row 40 was refused (found 2026-12-13 by the water job judge control) */
+#define MAXROW 256 /* the page maximum; was 40 (every move below row 40 was refused), then 128 (the 160-row Mothra Base page still refused rows 128 and below: found 2026-12-13 while writing the how-to) */
 #define LBUF 8192
 #define MAXGEOM 8192
 static char desk[3000];

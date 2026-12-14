@@ -48,4 +48,9 @@ WRITE | g/blocked_glyphs.txt | 1\n
 RUN | $T/step | $T/g | 96 | 70 | left
 EXPECT_OUT | POS 95 70 | blocked-sea-glyph-does-not-block-a-deck-cell-over-sea
 RUN | $T/step | $T/g | 78 | 80 | left
+# --- 2026-12-13 the base page has 160 rows; the old cap of 128 refused every cell at row 128 and below. HAND VALUES: (96,140) down is a legal step to (96,141) (sea at the same height); (96,159) down would leave the map (row 160 does not exist) and is BLOCKED.
+RUN | $T/step | $T/b | 96 | 140 | down
+EXPECT_OUT | POS 96 141 | row-140-is-on-the-map
+RUN | $T/step | $T/b | 96 | 159 | down
+EXPECT_OUT | BLOCKED | NEGATIVE-the-last-row-still-ends-the-map
 CLEAN |

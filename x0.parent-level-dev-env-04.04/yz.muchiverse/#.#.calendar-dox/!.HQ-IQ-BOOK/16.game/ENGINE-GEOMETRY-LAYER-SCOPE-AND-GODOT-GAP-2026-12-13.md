@@ -81,3 +81,15 @@ Owner: "godot/unreal is good as long as you use their code to compare; grammar e
 | Returns | bool plus entry point and normal, no distance | a hit record: `t`, `inside`, normal | the shader and the collision code both need `t` |
 **Unreal** is source-available under a licence that does not allow copying its code into other engines; I did not read it. Its public documentation is a fair source for feature names (collision channels, navigation, Niagara, Sequencer) when we compare features in section 4, but not for code.
 **Next:** G3 (the same four tests in the GPU shader, parity against the CPU path with a stated pixel bound), then G4 (the base page rails, deck chamfers, round pad and crane boom drawn from `geom3d.txt`), then G5 (collision from the same rows). G3 touches `bv_gpu_raymarch.c` and `bv_render_3d.c` (shared, 6000 lines): engine work behind `cpu_gate --stop-engines`, and the fix reaches a board only through a new board session.
+
+## 8. Status 2026-12-13 (evening): G3 to G5 done, plus layers, motion and the live tick
+
+Operating guide with commands, costs and traps: `TITLE-SCREEN-LAYERS-MOTION-LIVE-DRIVER-AND-MISSIONS-HOW-TO-2026-12-13.md`. Decision log D244.
+
+- **G3 (GPU shapes): DONE.** Prism, cylinder and capsule tests in `bv_raymarch.frag`; case `geom_gpu` 7 of 7 (0 mismatches over 76,800 pixels, a mutant caught). The cap is now **64** shapes (it was 32: the 33rd shape of the base was dropped silently; `scene_report.txt` `gpu_geo` against `gpu_geo_cap` shows it).
+- **G4 (the engine loads a desk's `geom3d.txt`): DONE.** `bv_geom_load.inc`, case `geom_load` 14 of 14.
+- **G5 (collision and the 2D picture from the geometry rows, Option A): DONE for walking and the picture.** `geom_op` writes `geom_cells.txt`; **the taller of the terrain glyph and the shape height decides** (a plain override would erase the buildings from the deck and make them walkable). `title_step` reads it (drafted by a free worker, read line by line); cases `geom_op` 35, `title_step` 17.
+- **Layers: DONE.** One file per layer, `LAYER` rows in `base_layers.pdl`, op `layers_op`, case `base_layers` 14. Voxel layers are OFF for the base until the owner is happy with the geometry.
+- **Motion: DONE for 3D.** `SPIN | name | pivot x | pivot y | deg/s`, pure `bvg_spin`, the rotor turns once a second. Collision and the 2D picture stay at the rest pose.
+- **Live frames: DONE.** A desk with a `SPIN` shape makes the engine draw by itself at `live_fps` (default 10); measured about 27% of a core in all (engine 18.1%) on the editor, none for a desk without motion.
+- **Still open:** the CPU render loop draws no shapes; legs under the deck; weak-GPU uniform budget unmeasured; a `BOX` with a pitch/roll; shape-vs-shape collision; the web copy (`MOTHRA-BASE-WEB-VERSION-...`, design only).
