@@ -63,3 +63,34 @@ Both games scale because most of the world is **not simulated and not stored**: 
 ## 8. Decisions I need
 
 (a) Caught by the cops: lose tears, lose the car, or respawn at the base with a mark? (b) How many stars, and how fast heat decays (my default: 3 stars, decay in about 60 s unseen). (c) Is damage visible on the model at first or only in the stats? (d) Is the city a fixed seed (one Car City for everyone) or per clone? (my default: fixed seed per world, so friends share the same city). (e) A particle system for smoke and fire: a measured engine addition, yes or later.
+
+## 9. OWNER DECISIONS (2026-12-14, later) and the answers to section 8 (SAID; the rest I took with the hybrid default)
+
+| # | Question | Decision |
+|---|---|---|
+| a | Caught by the cops | **GTA style:** BUSTED goes to the **jail**; KILLED by a cop goes to the **hospital**. Both are **separate pages teleported to** (like the garage and traffic pages). You **lose some tears and some items** (rows `BUSTED` / `KO` with `place`, `tears_lost`, `items_lost`; the amounts are RULE rows, a GAME CONVENTION; items stay a hook until the bag exists: tears now, `ITEM_LOST` rows when the ledger has a bag). Time served is derived from the clock, not a counter. |
+| b | Stars, decay | **3 stars; heat decays in about 60 s unseen** (my default, accepted), numbers in RULE rows. |
+| c | Damage visible? | **Yes, visible, GENERIC for now** (a dent layer on the car plus smoke), with the **concept banks** holding the damage vocabulary. **Must scale** to realistic, **building-material-based** damage later: so it is **kept open and marked** (section 10). |
+| d | Seed | **One fixed seed per world** (friends share the same Car City). |
+| e | Particles | **YES, as soon as possible.** |
+| swarm | Workers | free workers, **two at a time**, to see if the machine copes (load and temperature recorded below). |
+
+## 10. Damage is "GENERIC V1" and built to grow (the ladder; every rung is data, never a rewrite)
+
+A `DAMAGE` row carries **`part`** and **`material`** from day one, even when v1 only ever writes `generic`: `DAMAGE | vehicle | part | material | amount | cause | tick`. Health is still DERIVED from the rows, so a later rule changes the derivation, not the ledger.
+- **V1 generic (now):** hit points per part, amount from speed and mass, the same for every material; dent shapes and smoke.
+- **V2 per-material tables (concept bank rows):** strength, brittleness, flammability, per material (steel, glass, brick, wood); the same impact gives different damage; glass shatters, wood burns.
+- **V3 energy and fracture:** damage from the kinetic energy actually transferred (a real quantity), parts that break off as separate shapes; fire spreads by the particle emitters.
+- **V4 structures:** buildings made of materials take damage by the same rule (a wall of brick vs a window), the voxel city chunks carry a material per column; collapse by support (a later, measured step).
+Every rung is MARKED where it is used (`GENERIC V1` in the comment and in the page), so nobody mistakes the simple rule for the final one (AGENTS.md: label GAME CONVENTION).
+
+## 11. Particles (the first build, ASAP)
+
+**Law: derive, do not store.** A particle is a pure function of (emitter row, number k, time t): birth = k*1000/rate, position from velocity and gravity and the age, size and alpha by life fraction, the jitter from a hash of (seed, k), never a random number or a stored list. So a smoke column over a wrecked car costs a few rows and no state, the same replay gives the same smoke, and two machines see the same particles.
+**Rows:** `PKIND | kind | vx | vy | vz | gravity | life_ms | size0 | size1 | spread` and `EMITTER | id | kind | x | y | z | rate | seed`. Op: `particle_op <file> <t_ms>` prints the live particles (`P | id | k | x | y | z | size | alpha`), refuses a runaway count (more than 512 live per emitter).
+**Build order:** (1) the op by a free worker, judged byte for byte against hand values (job `particle`, running); (2) a harness case; (3) the **engine draws them** (mine): first as soft spheres in the raymarcher through a SEPARATE small array (not the 64 shape cap), measured for frame cost with the live tick; if the GPU path is too dear, a cheap overlay in the window; (4) emitters attached to a car's damage (smoke from the engine part) and to fire; (5) the web copy (a JS twin of the op, a parity case).
+**Cost rule:** a cap per page (512 live in all), emitters only inside the streaming ring (the GTA trick); the cost per frame measured with a browser open and written next to the number.
+
+## 12. Planned tricks, stored here as the roadmap list (each adopted only after a measured number moves; see section 2 and the benchmark harness)
+
+1. benchmark harness (frame time and CPU, producer state next to the number) 2. `city_gen_op` chunks (deterministic; job `city` running) 3. streaming ring + cull 4. LOD (voxel far, shapes near) 5. derived traffic (seed + t) 6. particles (section 11) 7. damage V1 then the ladder (section 10) 8. wanted, jail and hospital pages 9. instancing (lifts the 64 cap) only if the benchmark says so 10. greedy meshing only if voxel faces become the wall.
