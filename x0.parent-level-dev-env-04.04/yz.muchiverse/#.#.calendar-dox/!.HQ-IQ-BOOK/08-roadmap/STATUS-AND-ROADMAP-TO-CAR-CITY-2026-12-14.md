@@ -86,3 +86,5 @@ Bounded drafts go to the free workers through `oc_job_op` **one at a time** with
 ## 8. Update 2026-12-14 (later): owner chose HYBRID; added scope
 
 Hybrid city confirmed. Added by the owner: the engine must scale with GTA / Minecraft tricks (chunks, streaming, culling, LOD, instancing, derived traffic), loading a clone with several clone files shows a choose page (BUILT, `title_cars` 36, `web_mothra` 28), traffic, car damage and cops with a wanted level. Design: `16.game/ENGINE-SCALE-GTA-MINECRAFT-TRICKS-TRAFFIC-CAR-DAMAGE-AND-WANTED-DESIGN-2026-12-14.md`. Phase C/D gain a **benchmark harness first**; new phases F (damage) and G (wanted and cops) follow driving.
+
+**UPDATE 2026-12-14 evening: A1 is BUILT.** The title driver takes `--editor <editor app dir>` and the live editor follows every teleport (garage -> car lot -> buildings -> base were played on the owner's real editor, pictures in XO dec-14 `7.`, `8.`; case `title_editor` 14). The engine also lost its 64-shape page cap the same day (data texture, 256 per frame, 4096 per page, `gpu_geo_dropped` reported; case `geom_many`). Design doc sections 17 and 18 of `16.game/ENGINE-SCALE-...-2026-12-14.md`.
