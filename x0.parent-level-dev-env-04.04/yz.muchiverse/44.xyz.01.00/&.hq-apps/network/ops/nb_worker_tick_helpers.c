@@ -63,6 +63,28 @@ static int tick_slice(void) {
         }
     }
 
+    /* NB_WIZ_TRACE dump (debug): persist __wizreads so we can inspect
+     * botguard/service init without relying on starved eval channel. */
+    {
+        static int wiz_trace = -1; static uint64_t last_wiz_dump = 0;
+        if (wiz_trace < 0) { const char *e = getenv("NB_WIZ_TRACE"); wiz_trace = (e && e[0] == '1') ? 1 : 0; }
+        if (wiz_trace && g_live_ctx) {
+            uint64_t tnow = now_ms();
+            if (tnow - last_wiz_dump > 2000) {
+                last_wiz_dump = tnow;
+                const char *sn = "(function(){try{var r=window.__wizreads||[];return JSON.stringify({n:r.length,head:r.slice(0,80),tail:r.slice(-40)});}catch(e){return JSON.stringify({e:String(e)})}})()";
+                JSValue rv = JS_Eval(g_live_ctx, sn, strlen(sn), "<wizdump>", JS_EVAL_TYPE_GLOBAL);
+                if (!JS_IsException(rv)) {
+                    const char *sv = JS_ToCString(g_live_ctx, rv);
+                    if (sv) { FILE *wf = fopen("/tmp/opencode/nb_wizreads.log", "a"); if (wf) { fprintf(wf, "--- %llu ---\n%s\n", (unsigned long long)tnow, sv); fclose(wf); } FILE *wf2=fopen("/tmp/opencode/nb_wizreads_full.json","w"); if(wf2){ fputs(sv,wf2); fclose(wf2);} JS_FreeCString(g_live_ctx, sv); }
+                } else {
+                    JSValue ex = JS_GetException(g_live_ctx); JS_FreeValue(g_live_ctx, ex);
+                }
+                JS_FreeValue(g_live_ctx, rv);
+            }
+        }
+    }
+
     /* Skip the full render walk when nothing mutated since the last
      * push (Polymer-class pages keep jobs pending every tick; walking
      * the whole DOM + serializing rows per tick was the storm cost).

@@ -2978,7 +2978,48 @@ static int handle_worker_fetch(const char *payload) {
                 mcfg_line(cf, "dump-header", thdr);
                 mcfg_line(cf, "write-out", "%{http_code}");
                 fputs("silent\nlocation\nfail\n", cf);
-                for (int i = 0; i < nreq; i++) mcfg_line(cf, "header", reqhdr[i]);
+                int have_origin=0, have_referer=0, have_accept=0;
+                for (int i = 0; i < nreq; i++) {
+                    if (strncasecmp(reqhdr[i], "origin:", 7) == 0) have_origin=1;
+                    if (strncasecmp(reqhdr[i], "referer:", 8) == 0) have_referer=1;
+                    if (strncasecmp(reqhdr[i], "accept:", 7) == 0) have_accept=1;
+                    mcfg_line(cf, "header", reqhdr[i]);
+                }
+                /* Add missing browser-like headers for Google/fetch compat. */
+                if (!have_accept) mcfg_line(cf, "header", "Accept: */*");
+                {
+                    int have_al=0, have_sfs=0, have_sfm=0, have_sfd=0;
+                    for (int i = 0; i < nreq; i++) {
+                        if (strncasecmp(reqhdr[i], "accept-language:", 16) == 0) have_al=1;
+                        if (strncasecmp(reqhdr[i], "sec-fetch-site:", 15) == 0) have_sfs=1;
+                        if (strncasecmp(reqhdr[i], "sec-fetch-mode:", 15) == 0) have_sfm=1;
+                        if (strncasecmp(reqhdr[i], "sec-fetch-dest:", 15) == 0) have_sfd=1;
+                    }
+                    if (!have_al) mcfg_line(cf, "header", "Accept-Language: en-US,en;q=0.9");
+                    if (!have_sfs) mcfg_line(cf, "header", "Sec-Fetch-Site: same-origin");
+                    if (!have_sfm) mcfg_line(cf, "header", "Sec-Fetch-Mode: cors");
+                    if (!have_sfd) mcfg_line(cf, "header", "Sec-Fetch-Dest: empty");
+                }
+                if (!have_origin || !have_referer) {
+                    char origin[512] = ""; char refhdr[1024] = ""; char orihdr[600] = "";
+                    const char *s = strstr(urlbuf, "://"); s = s ? s + 3 : NULL;
+                    if (s) {
+                        const char *sl = strchr(s, '/'); size_t hl = sl ? (size_t)(sl - s) : strlen(s);
+                        if (hl < 400) {
+                            char scheme[16]="https://";
+                            if (strncmp(urlbuf,"http://",7)==0) strcpy(scheme,"http://");
+                            snprintf(origin,sizeof(origin),"%s%.*s", scheme, (int)hl, s);
+                            snprintf(orihdr,sizeof(orihdr),"Origin: %s", origin);
+                            /* Referer: use the signin page for accounts.google.com, else origin/ */
+                            if (strstr(origin, "accounts.google.com"))
+                                snprintf(refhdr,sizeof(refhdr),"Referer: %s/signin", origin);
+                            else
+                                snprintf(refhdr,sizeof(refhdr),"Referer: %s/", origin);
+                            if (!have_origin) mcfg_line(cf, "header", orihdr);
+                            if (!have_referer) mcfg_line(cf, "header", refhdr);
+                        }
+                    }
+                }
                 /* GET/HEAD never carry a body: a WAF treats one as bot
                  * behaviour even when the method stays GET (see the
                  * separator comment above). */
@@ -3010,7 +3051,6 @@ static int handle_worker_fetch(const char *payload) {
                 }
             }
         }
-        unlink(tcfg); unlink(tbody); unlink(thdr); unlink(tcode);
         if (!body && !status) { status = 0; snprintf(err, sizeof(err), "curl failed"); }
     } else {
         snprintf(err, sizeof(err), "unsupported scheme");
@@ -3034,6 +3074,10 @@ static int handle_worker_fetch(const char *payload) {
             fclose(hf);
         }
     }
+    if (tcfg[0]) unlink(tcfg);
+    if (tbody[0]) unlink(tbody);
+    if (thdr[0]) unlink(thdr);
+    if (tcode[0]) unlink(tcode);
 
     static char out[140000];
     int n = snprintf(out, sizeof out, "FETCHED\n%s\n%d\n%d", idbuf, status, nresp);
@@ -3507,7 +3551,7 @@ static void field_sync_poll(void) {
         char nesc[600], vesc[1800];
         js_escape_sq(pending[i], nesc, sizeof(nesc));
         js_escape_sq(tab + 1, vesc, sizeof(vesc));
-        char js[4400];
+        char js[8192];
         /* The commit arrives here because the user pressed Enter in
          * the cli_io row, so replay the full Enter gesture into the
          * page: value + input/change, THEN keydown/keyup Enter.
@@ -3517,8 +3561,14 @@ static void field_sync_poll(void) {
          * "should have advanced from input enter being pressed"). */
         snprintf(js, sizeof(js),
             "(function(){var e=document.querySelector('input[name=\"%s\"],textarea[name=\"%s\"]');"
-            "if(e){e.focus();e.value='%s';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}));e.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}));}})()",
-            nesc, nesc, vesc);
+            "if(e){e.focus();var p=e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;"
+            "var d=Object.getOwnPropertyDescriptor(p,'value');if(d&&d.set){d.set.call(e,'%s');}else{e.value='%s';}"
+            "try{e.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:'%s'}));}"
+            "catch(_e){e.dispatchEvent(new Event('input',{bubbles:true}));}"
+            "e.dispatchEvent(new Event('change',{bubbles:true}));"
+            "e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));"
+            "e.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));}})()",
+            nesc, nesc, vesc, vesc, vesc);
         (void)worker_eval(js);
     }
 }
