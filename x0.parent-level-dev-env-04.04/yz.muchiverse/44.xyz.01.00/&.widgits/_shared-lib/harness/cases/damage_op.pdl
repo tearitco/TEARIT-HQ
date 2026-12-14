@@ -1,0 +1,41 @@
+# damage_op (2026-12-14): car DAMAGE derived from append-only DAMAGE rows (health never stored; GENERIC V1, material by strength only; the ladder to realistic materials is in the design doc). HAND VALUES: car_1 body 100-30-25=45, engine 60-20=40, tyres 40, glass 30-10=20 -> damaged; car_2 tyres 40-50 clamps at 0; car_3 body 100-150 -> 0 -> WRECK; an unknown vehicle is all full and ok. Impact: reduced mass 1500*1500/3000=750, E = 0.5*750*10^2 = 37500 J -> generic (500 J per hp) 75 hp, steel (800) 46, glass (100) 375; a wall (mass_b 0) uses mass_a: 0.5*1000*100 = 50000 J -> 100 hp; speed 0 -> 0.
+RESULTS | ../results/damage_op.txt
+CASE    | hand
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/damage_op.c | damage_op.c
+COPY | @.apps/0_the_title_screen/jobs/damage_rules.pdl | r.pdl
+COPY | @.apps/0_the_title_screen/jobs/damage_test.pdl | d.pdl
+COPY | @.apps/0_the_title_screen/jobs/damage_h_car_1.txt | h1.txt
+COPY | @.apps/0_the_title_screen/jobs/damage_h_car_2.txt | h2.txt
+COPY | @.apps/0_the_title_screen/jobs/damage_h_car_3.txt | h3.txt
+COPY | @.apps/0_the_title_screen/jobs/damage_h_car_9.txt | h9.txt
+COPY | @.apps/0_the_title_screen/jobs/damage_impact.txt | imp.txt
+COPY | @.apps/0_the_title_screen/jobs/damage_neg.pdl | neg.pdl
+COPY | @.apps/0_the_title_screen/jobs/damage_zero.pdl | zero.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | d.bin | damage_op.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | ./d.bin health r.pdl d.pdl car_1 > o1.txt; ./d.bin health r.pdl d.pdl car_2 > o2.txt; ./d.bin health r.pdl d.pdl car_3 > o3.txt; ./d.bin health r.pdl d.pdl car_9 > o9.txt
+RUN | cmp | o1.txt | h1.txt
+EXPECT_EXIT | 0 | car_1-body-45-engine-40-tyres-40-glass-20-damaged
+RUN | cmp | o2.txt | h2.txt
+EXPECT_EXIT | 0 | car_2-tyres-clamp-at-0
+RUN | cmp | o3.txt | h3.txt
+EXPECT_EXIT | 0 | car_3-body-0-is-a-WRECK
+RUN | cmp | o9.txt | h9.txt
+EXPECT_EXIT | 0 | an-unknown-vehicle-is-all-full-and-ok
+RUN | sh | -c | ./d.bin impact r.pdl generic 10 1500 1500 > oi.txt; ./d.bin impact r.pdl steel 10 1500 1500 >> oi.txt; ./d.bin impact r.pdl glass 10 1500 1500 >> oi.txt; ./d.bin impact r.pdl generic 10 1000 0 >> oi.txt; ./d.bin impact r.pdl generic 0 1500 1500 >> oi.txt
+RUN | cmp | oi.txt | imp.txt
+EXPECT_EXIT | 0 | impact-energy-and-hp-lost-for-5-cases-byte-identical-to-the-hand-values
+RUN | ./d.bin | impact | r.pdl | nomat | 10 | 1 | 1
+EXPECT_EXIT | 3 | NEGATIVE-an-unknown-material-is-refused
+RUN | ./d.bin | impact | r.pdl | generic | -5 | 1 | 1
+EXPECT_EXIT | 2 | NEGATIVE-a-negative-speed-is-refused
+RUN | ./d.bin | health
+EXPECT_EXIT | 2 | NEGATIVE-missing-arguments-are-refused
+RUN | ./d.bin | health | r.pdl | nofile.pdl | car_1
+EXPECT_EXIT | 3 | NEGATIVE-an-unreadable-file-is-refused
+RUN | ./d.bin | health | r.pdl | neg.pdl | car_1
+EXPECT_EXIT | 3 | NEGATIVE-a-negative-damage-amount-is-refused-it-would-heal-above-max
+RUN | ./d.bin | impact | zero.pdl | generic | 10 | 1 | 1
+EXPECT_EXIT | 3 | NEGATIVE-a-material-with-strength-0-is-refused
+CLEAN |
