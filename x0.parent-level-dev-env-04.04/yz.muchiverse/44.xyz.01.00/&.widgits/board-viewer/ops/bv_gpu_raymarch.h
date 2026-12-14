@@ -41,7 +41,7 @@ typedef struct {
 /* TRUE GEOMETRY (2026-12-13, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): analytic shapes beside the boxes, tested per pixel in the shader with the same maths as bv_geom_ray.inc.
  * kind 0 = convex prism (n <= 8 corners vx,vz in the XZ plane, solid between y0 and y1; a turned box is a 4-corner prism), 1 = upright cylinder (centre cx,cz = a[0],a[2]... see below), 2 = capsule (round rail).
  * prism: y0,y1,n,vx[],vz[]   cylinder: y0,y1, r in rad, centre in a[0] (x) and a[2] (z)   capsule: rad, ends a[] and b[] (x,y,z). rgb 0..1 flat colour. A ray that starts inside a shape does not draw it. */
-#define BV_GPU_MAX_GEO 32
+#define BV_GPU_MAX_GEO 64   /* 8 uniform vec4 per shape = 512; raised from 32 on 2026-12-13 (the base plus vehicles is 33 shapes); the shader arrays below must match */
 typedef struct {
     int   kind;
     float y0, y1, rad;

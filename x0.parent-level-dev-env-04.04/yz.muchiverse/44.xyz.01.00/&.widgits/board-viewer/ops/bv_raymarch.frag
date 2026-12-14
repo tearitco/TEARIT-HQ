@@ -124,11 +124,11 @@ vec3 cl_colour(int look) { return look == 1 ? vec3(0.80, 0.82, 0.86) : (look == 
 
 // ---- TRUE GEOMETRY (2026-12-13): analytic prism / cylinder / capsule, same maths as bv_geom_ray.inc (checked against it by bv_gpu_geo_test) ----
 uniform int   u_ngeo;
-uniform vec4  u_gA[32];   // kind, y0, y1, radius
-uniform vec4  u_gB[32];   // rgb, unused
-uniform vec4  u_gC[32];   // cylinder: cx, cz | capsule: end a (x,y,z) | prism: n in .w of gA
-uniform vec4  u_gD[32];   // capsule: end b (x,y,z)
-uniform vec4  u_gV[128];  // prism corners, 2 per vec4: (x0,z0,x1,z1); 8 corners = 4 vec4 per shape
+uniform vec4  u_gA[64];   // kind, y0, y1, radius
+uniform vec4  u_gB[64];   // rgb, unused
+uniform vec4  u_gC[64];   // cylinder: cx, cz | capsule: end a (x,y,z) | prism: n in .w of gA
+uniform vec4  u_gD[64];   // capsule: end b (x,y,z)
+uniform vec4  u_gV[256];  // prism corners, 2 per vec4: (x0,z0,x1,z1); 8 corners = 4 vec4 per shape
 vec2 geo_v(int g, int i) { vec4 v = u_gV[g * 4 + i / 2]; return (i - (i / 2) * 2 == 0) ? v.xy : v.zw; }
 bool geo_prism(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
   int n = int(u_gA[g].w + 0.5); float area = 0.0;
