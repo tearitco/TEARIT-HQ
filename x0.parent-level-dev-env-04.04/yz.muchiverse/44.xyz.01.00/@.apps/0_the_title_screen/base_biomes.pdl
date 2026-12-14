@@ -1,3 +1,4 @@
+# NOTE 2026-12-13: only the TERRAIN layer lives here (tiles, sea). The buildings, hotspot markers and vehicles are separate layer files switched in base_layers.pdl (op layers_op merges the enabled ones).
 # base_biomes.pdl - the Mothra Base page as BIOME rows for ops rmmc_biome_op (CONFIG, hand-written, 2026-12-13). Source of the shape: the owner's blueprint file XO/32.Dec/dec-13/mgsv-strut/mgsv_strut_blueprints.json ("Command Platform": irregular octagon deck about 70 x 65 m, central command tower, helipad, hangar, silo cluster, stacked containers, crane; look: rust orange, dark metal deck, yellow accents, green helipad, surrounded by sea). SCALE 1 cell = 2 m, so the deck is 34 x 30 cells. NOT 1:1 and not copied art: an original stand-in in that spirit.
 # Heights: sea surface 1, deck 3, buildings 4 to 8 (digits only on purpose: ops/title_step.c compares map characters).
 # The ten hotspot cells (yellow marker blocks, height 4) must match hotspots.txt beside the desk; a harness case checks both lists.
@@ -24,22 +25,3 @@ TILE  | black        | 11 | ITEMS/mcl_wool/textures/wool_black.png              
 BIOME | sea          | all     | 0  | 0  | 0  | 0  | flat | 1 | -  | water | water_deep | - | - | 0
 # platform, bridges, rails, helipad, crane boom and pipes are GEOMETRY (base_geometry.pdl -> geom_op -> this include)
 INCLUDE | base_biomes_geom.pdl
-# central command tower (tall) and its base
-BIOME | tower_base   | rect    | 96 | 78 | 5  | 4  | flat | 5 | -  | rust | brown | - | - | 0
-BIOME | tower_core   | rect    | 96 | 78 | 2  | 2  | flat | 8 | -  | yellow | rust | - | - | 0
-# hangar (north west), office block (north), silo cluster (south east), crane base (west)
-BIOME | hangar       | rect    | 85 | 73 | 6  | 3  | flat | 5 | -  | black | rust | - | - | 0
-BIOME | office       | rect    | 96 | 72 | 4  | 2  | flat | 4 | -  | brown | rust | - | - | 0
-BIOME | silo_1       | rect    | 107 | 88 | 1  | 1  | flat | 7 | -  | deckedge | rust | - | - | 0
-BIOME | silo_2       | rect    | 110 | 88 | 1  | 1  | flat | 7 | -  | deckedge | rust | - | - | 0
-BIOME | crane        | rect    | 81 | 80 | 1  | 1  | flat | 8 | -  | yellow | yellow | - | - | 0
-# stacked shipping containers (south west)
-BIOME | cont_1       | rect    | 86 | 88 | 4  | 1  | flat | 4 | -  | cred | cred | - | - | 0
-BIOME | cont_2       | rect    | 90 | 89 | 3  | 1  | flat | 4 | -  | cblue | cblue | - | - | 0
-# hotspot markers (one yellow block each, height 4; must equal hotspots.txt)
-BIOME | hs_brief     | rect    | 92 | 84 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_mess      | rect    | 100 | 84 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_kitchen   | rect    | 104 | 78 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_bunk      | rect    | 88 | 78 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_shower    | rect    | 92 | 68 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_pad       | rect    | 106 | 71 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0

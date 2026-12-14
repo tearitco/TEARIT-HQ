@@ -3,7 +3,3 @@ SECTION      | KEY                | VALUE
 META         | map_id             | 0_the_title_screen
 META         | desk_id            | mothra_base
 EXTRUDE      | 1                  | 1
-EXTRUDE      | 4                  | 4
-EXTRUDE      | 5                  | 5
-EXTRUDE      | 7                  | 7
-EXTRUDE      | 8                  | 8

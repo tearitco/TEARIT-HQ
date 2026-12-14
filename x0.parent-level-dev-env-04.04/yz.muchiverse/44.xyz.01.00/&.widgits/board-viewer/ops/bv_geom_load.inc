@@ -23,11 +23,11 @@ static int bvg_load(const char *path, BvGpuGeo *out, int max) {
             if (bad || np < 3 || g->y1 <= g->y0) continue;
             g->n = np; bvg_rgb(fl[8], g->rgb); cnt++;
         } else if (n >= 10 && !strcmp(fl[1], "SEG")) {
-            int ax, ay, bx, by;
-            if (sscanf(fl[7], "%d,%d", &ax, &ay) != 2 || sscanf(fl[8], "%d,%d", &bx, &by) != 2) continue;
+            double ax, ay, bx, by;
+            if (sscanf(fl[7], "%lf,%lf", &ax, &ay) != 2 || sscanf(fl[8], "%lf,%lf", &bx, &by) != 2) continue;
             float r = (float)atof(fl[4]);
             if (r <= 0) continue;
-            g->kind = 2; g->rad = r; g->a[0] = ax + 0.5f; g->a[1] = (float)atof(fl[3]); g->a[2] = ay + 0.5f; g->b[0] = bx + 0.5f; g->b[1] = g->a[1]; g->b[2] = by + 0.5f; bvg_rgb(fl[9], g->rgb); cnt++;
+            g->kind = 2; g->rad = r; g->a[0] = (float)ax + 0.5f; g->a[1] = (float)atof(fl[3]); g->a[2] = (float)ay + 0.5f; g->b[0] = (float)bx + 0.5f; g->b[1] = g->a[1]; g->b[2] = (float)by + 0.5f; bvg_rgb(fl[9], g->rgb); cnt++;
         } else if (n >= 11 && !strcmp(fl[1], "CYL")) {
             float r = (float)atof(fl[9]); g->kind = 1; g->y0 = (float)atof(fl[3]); g->y1 = (float)atof(fl[4]);
             if (r <= 0 || g->y1 <= g->y0) continue;

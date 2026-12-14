@@ -91,7 +91,7 @@ int main(int argc, char **argv) {
             int cx = atoi(fl[5]), cy = atoi(fl[6]), r = atoi(fl[7]), ring = kind[0] == 'R'; h = atoi(fl[2]); if (r < 1) { rc = bad("r >= 1", raw); break; }
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { long d = (long)(x - cx) * (x - cx) + (long)(y - cy) * (y - cy); g[y][x] = d <= (long)r * r && (!ring || d > (long)(r - 1) * (r - 1)); }
         } else if (!strcmp(kind, "SEG") && n >= 7) {
-            double z = atof(fl[2]), r = atof(fl[3]); int ax, ay, bx, by; if (r <= 0 || z < 0 || sscanf(fl[5], "%d,%d", &ax, &ay) != 2 || sscanf(fl[6], "%d,%d", &bx, &by) != 2) { rc = bad("SEG needs z>=0, radius>0, two points", raw); break; }
+            double z = atof(fl[2]), r = atof(fl[3]); double ax, ay, bx, by; if (r <= 0 || z < 0 || sscanf(fl[5], "%lf,%lf", &ax, &ay) != 2 || sscanf(fl[6], "%lf,%lf", &bx, &by) != 2) { rc = bad("SEG needs z>=0, radius>0, two points", raw); break; }
             double re = r < 0.5 ? 0.5 : r; h = (int)(z + r + 0.999); top = fl[4]; side = fl[4];
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) g[y][x] = segdist2(x + 0.5, y + 0.5, ax + 0.5, ay + 0.5, bx + 0.5, by + 0.5) <= re * re;
             if (o3) fprintf(o3, "GEO | SEG | %s | %s | %s | %s | %s | %s | %s | %s\n", fl[1], fl[2], fl[3], fl[4], fl[4], fl[5], fl[6], tilecol(fl[4]));

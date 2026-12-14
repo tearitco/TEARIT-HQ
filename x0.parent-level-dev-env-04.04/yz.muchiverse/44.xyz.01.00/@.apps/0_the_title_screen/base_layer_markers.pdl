@@ -1,0 +1,8 @@
+# base_layer_markers.pdl - LAYER 'hotspot_markers': one yellow block per hotspot (must equal hotspots.txt). A visual marker only; walking reads hotspots.txt, never this layer.
+# hotspot markers (one yellow block each, height 4; must equal hotspots.txt)
+BIOME | hs_brief     | rect    | 92 | 84 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_mess      | rect    | 100 | 84 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_kitchen   | rect    | 104 | 78 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_bunk      | rect    | 88 | 78 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_shower    | rect    | 92 | 68 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_pad       | rect    | 106 | 71 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0

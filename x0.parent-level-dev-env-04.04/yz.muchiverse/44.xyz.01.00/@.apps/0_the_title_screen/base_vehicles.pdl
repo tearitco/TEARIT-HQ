@@ -1,0 +1,18 @@
+# base_vehicles.pdl - LAYER 'vehicles': the transport helicopter and the utility truck of the blueprint (XO dec-13 mgsv-strut-2, "vehicles_and_units"), TRUE geometry, no voxels. 1 cell = 2 m across, heights in levels (1 level = 1 block).
+# Helicopter ("18x6x8 blocks": fuselage box, cockpit front, main rotor, tail boom, tail rotor, landing skids) parked on the helipad (disc top 3.0 at 105,74), nose to the west. Parts: BOX centre = middle of cell (cx+0.5), SEG endpoints are cell indices (+0.5), decimals allowed.
+BOX    | heli_body    | 3.5 | 5.3 | 0 | deck   | black  | 104 | 74 | 2.2 | 0.9
+BOX    | heli_cockpit | 3.6 | 5.0 | 0 | cblue  | cblue  | 101 | 74 | 0.9 | 0.7
+SEG    | heli_tail    | 4.6 | 0.3 | black  | 107,74 | 111,74
+BOX    | heli_fin     | 4.6 | 6.4 | 0 | yellow | yellow | 111 | 74 | 0.3 | 0.12
+CYL    | heli_mast    | 5.3 | 5.9 | black | black | 104 | 74 | 0.3
+SEG    | heli_rotor_a | 5.9 | 0.12 | black | 99,72 | 110,77
+SEG    | heli_rotor_b | 5.9 | 0.12 | black | 99,77 | 110,72
+SEG    | heli_skid_l  | 3.15 | 0.14 | yellow | 101.5,73.2 | 107,73.2
+SEG    | heli_skid_r  | 3.15 | 0.14 | yellow | 101.5,75.8 | 107,75.8
+# Utility truck ("6x3x3 blocks": chassis, cabin, bed, 4 wheels, optional machine-gun mount) on the deck south east of the containers, facing east.
+BOX    | truck_chassis | 3.3 | 3.8 | 0 | deckedge | deckedge | 98 | 85 | 1.5 | 0.75
+BOX    | truck_cabin   | 3.8 | 4.9 | 0 | brown  | brown  | 99.4 | 85 | 0.6 | 0.7
+BOX    | truck_bed     | 3.8 | 4.4 | 0 | rust   | rust   | 97 | 85 | 0.9 | 0.7
+SEG    | truck_axle_f  | 3.35 | 0.35 | black | 99.6,84.4 | 99.6,86.6
+SEG    | truck_axle_r  | 3.35 | 0.35 | black | 96.6,84.4 | 96.6,86.6
+SEG    | truck_mg      | 5.0 | 0.1 | black | 97,85.5 | 98.4,85.5

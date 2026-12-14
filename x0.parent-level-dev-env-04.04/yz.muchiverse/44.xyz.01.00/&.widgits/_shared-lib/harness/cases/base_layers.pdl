@@ -1,0 +1,40 @@
+# base_layers (2026-12-13): the LAYER switch of a page (owner: "layer by using different files and toggle it in .pdl"), op @.apps/0_the_title_screen/ops/layers_op.c. HAND VALUES: a layers file with 3 layers (terrain on, structure on, bldg off) merges to a biome file with the terrain rows and WITHOUT the bldg rows and a geometry file with the structure rows; flipping bldg to on adds exactly its rows; a bad state, a repeated name, a missing file and "no enabled biome layer" all exit 1; the real base has the 5 layers.
+RESULTS | ../results/base_layers.txt
+CASE    | layers
+SCRATCH |
+MKDIR | w
+WRITE | w/t.pdl | BIOME \p sea_row\n
+WRITE | w/s.pdl | PRISM \p deck_row\n
+WRITE | w/b.pdl | BIOME \p bldg_row\n
+WRITE | w/off.pdl | LAYER \p terrain \p on \p biome \p t.pdl\nLAYER \p structure \p on \p geometry \p s.pdl\nLAYER \p bldg \p off \p biome \p b.pdl\n
+WRITE | w/on.pdl | LAYER \p terrain \p on \p biome \p t.pdl\nLAYER \p structure \p on \p geometry \p s.pdl\nLAYER \p bldg \p on \p biome \p b.pdl\n
+WRITE | w/badstate.pdl | LAYER \p terrain \p maybe \p biome \p t.pdl\n
+WRITE | w/dup.pdl | LAYER \p terrain \p on \p biome \p t.pdl\nLAYER \p terrain \p on \p biome \p t.pdl\n
+WRITE | w/missing.pdl | LAYER \p terrain \p on \p biome \p nope.pdl\n
+WRITE | w/noterrain.pdl | LAYER \p terrain \p off \p biome \p t.pdl\nLAYER \p structure \p on \p geometry \p s.pdl\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/lay | $HOUSE/@.apps/0_the_title_screen/ops/layers_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/lay | $T/w/off.pdl | $T/w/ob.pdl | $T/w/og.pdl
+EXPECT_EXIT | 0 | merge-with-a-layer-off
+EXPECT_HAS | w/ob.pdl | sea_row | terrain-rows-are-in
+EXPECT_HAS | w/og.pdl | deck_row | structure-rows-are-in
+RUN | grep | -q | bldg_row | $T/w/ob.pdl
+EXPECT_EXIT | 1 | NEGATIVE-the-off-layer-rows-are-NOT-in-the-output
+RUN | $T/lay | $T/w/on.pdl | $T/w/ob2.pdl | $T/w/og2.pdl
+EXPECT_EXIT | 0 | merge-with-the-layer-on
+RUN | grep | -q | bldg_row | $T/w/ob2.pdl
+EXPECT_EXIT | 0 | the-same-layer-turned-on-is-in
+RUN | $T/lay | $T/w/off.pdl | $T/w/x1 | $T/w/x2 | list
+EXPECT_OUT | bldg off biome | list-says-off
+RUN | $T/lay | $T/w/badstate.pdl | $T/w/x1 | $T/w/x2
+EXPECT_EXIT | 1 | a-bad-state-is-refused
+RUN | $T/lay | $T/w/dup.pdl | $T/w/x1 | $T/w/x2
+EXPECT_EXIT | 1 | a-repeated-name-is-refused
+RUN | $T/lay | $T/w/missing.pdl | $T/w/x1 | $T/w/x2
+EXPECT_EXIT | 1 | a-missing-layer-file-is-refused
+RUN | $T/lay | $T/w/noterrain.pdl | $T/w/x1 | $T/w/x2
+EXPECT_EXIT | 1 | no-enabled-biome-layer-is-refused
+RUN | $T/lay | $HOUSE/@.apps/0_the_title_screen/base_layers.pdl | $T/w/x1 | $T/w/x2 | list
+EXPECT_OUT | vehicles on geometry | the-real-base-has-the-vehicles-layer
+EXPECT_OUT | voxel_buildings | the-real-base-has-the-voxel-layer
+CLEAN |
