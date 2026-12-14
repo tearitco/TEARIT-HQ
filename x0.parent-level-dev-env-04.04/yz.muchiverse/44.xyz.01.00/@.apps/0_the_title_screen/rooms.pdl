@@ -84,6 +84,7 @@ CELL | garage | 6  | 8  | hotspot | JEEP (RECOVER)          | stub | fulton_car_
 CELL | garage | 16 | 8  | hotspot | SEDAN (RECOVER)         | stub | fulton_car_2
 CELL | garage | 26 | 8  | hotspot | ARMORED CAR (RECOVER)   | stub | fulton_car_3
 CELL | garage | 16 | 18 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | garage | 24 | 18 | hotspot | CAR LOT (TELEPORT)     | goto | lot
 CELL | garage | 16 | 14 | spawn   | start | - | -
 ROOM | traffic | 13 | 8 | 3
 CELL | traffic | 6  | 2 | hotspot | TRAFFIC: NOT BUILT YET | stub | traffic
@@ -100,3 +101,7 @@ ROOM | hospital | 13 | 8 | 3
 CELL | hospital | 6 | 2 | hotspot | HOSPITAL: YOU WERE KILLED | stub | hospital
 CELL | hospital | 11 | 6 | hotspot | DISCHARGE (TELEPORT) | goto | mothra_base
 CELL | hospital | 6 | 5 | spawn | start | - | -
+# --- CAR LOT page (owner 2026-12-14): a lot of different car designs; geometry in lot_geometry.pdl. Buildings get the same treatment later.
+ROOM | lot | 40 | 28 | 3
+CELL | lot | 20 | 26 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | lot | 11 | 10 | spawn   | start | - | -

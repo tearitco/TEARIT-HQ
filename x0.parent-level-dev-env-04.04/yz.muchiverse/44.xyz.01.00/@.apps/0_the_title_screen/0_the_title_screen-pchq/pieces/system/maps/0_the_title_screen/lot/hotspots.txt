@@ -1,0 +1,2 @@
+20	26	BACK TO BASE (TELEPORT)	goto	mothra_base
+spawn 11 10
