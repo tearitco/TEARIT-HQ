@@ -69,3 +69,12 @@ CELL | mothra_base | 3  | 8 | hotspot | BUNK (SLEEP)     | stub | sleep
 CELL | mothra_base | 7  | 8 | hotspot | SHOWER           | stub | shower
 CELL | mothra_base | 12 | 5 | hotspot | HELIPAD          | stub | helipad
 CELL | mothra_base | 8  | 6 | spawn   | arrive           | -    | -
+# --- MENU PAGES (owner 2026-12-13: "menus in this sense are separate pages under the book", laid out like the main screen). menu_base is static; menu_missions and menu_vehicles are PROJECTIONS built from the ledger by `title_op missions` and `title_op vehicles` (state/menu_*.pdl, then room_op build). A hotspot with verb goto + a page name moves the clone to that page (a PAGE ledger row).
+ROOM | menu_base | 13 | 8 | 3
+CELL | menu_base | 1  | 2 | hotspot | MISSIONS  | goto | menu_missions
+CELL | menu_base | 3  | 2 | hotspot | VEHICLES  | goto | menu_vehicles
+CELL | menu_base | 5  | 2 | hotspot | CLONES    | stub | clones
+CELL | menu_base | 7  | 2 | hotspot | OPTIONS   | stub | options
+CELL | menu_base | 9  | 2 | hotspot | TITLE     | goto | title
+CELL | menu_base | 11 | 2 | hotspot | BACK TO BASE | goto | mothra_base
+CELL | menu_base | 6  | 6 | spawn   | start | - | -

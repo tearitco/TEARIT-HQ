@@ -14,3 +14,10 @@ FILE | state/driver_feed.txt | PROJECTION | title_driver | delete it; the next k
 FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/events.txt | PROJECTION | title_driver (the clone's drawn row) | delete it; the next key rewrites it from the ledger
 FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom3d.txt | PROJECTION | geom_op (from the layers) | layers_op + geom_op
 FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | PROJECTION | geom_op (from the layers) | layers_op + geom_op
+FILE | vehicles.pdl | CONFIG | hand-written | -
+FILE | base_yard.pdl | CONFIG | hand-written (layer yard: the car yard and its cars) | -
+FILE | state/menu_vehicles.pdl | PROJECTION | title_op vehicles (the stats page, rooms rows) | title_op vehicles
+FILE | state/menu_missions.pdl | PROJECTION | title_op missions (the mission list page, rooms rows) | title_op missions
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_base | PROJECTION | room_op build rooms.pdl menu_base (static page) | room_op build
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_vehicles | PROJECTION | title_driver on arrival (title_op vehicles + room_op build) | the next arrival rebuilds it from the ledger
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_missions | PROJECTION | title_driver on arrival (title_op missions + room_op build) | the next arrival rebuilds it from the ledger

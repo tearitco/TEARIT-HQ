@@ -1,0 +1,12 @@
+# vehicles.pdl - the VEHICLES of the Mothra Base (CONFIG, hand-written, 2026-12-13). The ledger (state/clones.ledger) says which yard vehicles were recovered to the base (VEHICLE_RECOVERED rows); nothing here says who owns what.
+# VTYPE | type | label | class        VEHICLE | id | type | name | start (base = already at the base, yard = in the car yard until recovered)
+VTYPE | helicopter | Transport Helicopter | air
+VTYPE | truck      | Utility Truck        | ground
+VTYPE | jeep       | Jeep                 | ground
+VTYPE | sedan      | Sedan                | ground
+VTYPE | armored    | Armored Car          | ground
+VEHICLE | heli_1  | helicopter | Heli One            | base
+VEHICLE | truck_1 | truck      | Truck One           | base
+VEHICLE | car_1   | jeep       | Jeep (red)          | yard
+VEHICLE | car_2   | sedan      | Sedan (blue)        | yard
+VEHICLE | car_3   | armored    | Armored Car (brown) | yard

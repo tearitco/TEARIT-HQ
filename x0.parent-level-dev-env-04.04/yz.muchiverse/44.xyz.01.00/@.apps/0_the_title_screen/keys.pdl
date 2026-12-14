@@ -1,5 +1,5 @@
 # keys.pdl - which relay key does what on the title page (CONFIG, data; read by ops/title_driver.c). Codes are what the editor's key relay appends (arrows 1000 to 1003, space 32, Enter 13, letters by ascii).
-# KEY | code | action   (left right up down enter)       RULE | poll_ms | n   (how often the driver looks at the relay, default 100)
+# KEY | code | action   (left right up down enter, menu = open the base menu page, back = leave a menu page for the base)       RULE | poll_ms | n   (how often the driver looks at the relay, default 100)
 KEY | 1000 | left
 KEY | 1001 | right
 KEY | 1002 | up
@@ -11,4 +11,6 @@ KEY | 115  | down
 KEY | 13   | enter
 KEY | 32   | enter
 KEY | 101  | enter
+KEY | 109  | menu
+KEY | 27   | back
 RULE | poll_ms | 100

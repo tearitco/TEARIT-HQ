@@ -1,0 +1,4 @@
+1	2	[OFFERED] MISSION 1: go to the cars in the yard and have one recovered	stub	m_cars
+1	4	[OFFERED] TEST: take the briefing, then report to the helipad	stub	m_test
+11	8	BACK	goto	menu_base
+spawn 6 8

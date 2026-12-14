@@ -1,3 +1,4 @@
+# 2026-12-13 later: the first Enter at the briefing desk now offers MISSION 1 (m_cars, file order); a SECOND Enter offers the fake m_test, so r3 has two Enters.
 # title_driver (2026-12-13): the key driver of the Mothra Base clone (@.apps/0_the_title_screen/ops/title_driver.c) with the position and mission rows of title_op, on a SCRATCH copy of the app and the real base desk files. HAND VALUES worked out before the run: spawn (96,85); 3 x left and 1 x up reach (93,84), beside the OFFICER BRIEFING hotspot (92,84) = 1 spawn POS row + 4 move rows = 5 POS rows; a 5th left key is BLOCKED by the hotspot (no new row); Enter starts the fake mission m_test; 13 x up and 12 x right from (93,84) reach (105,71), beside the HELIPAD hotspot (106,71); Enter finishes it: tears 3 - 1 (clone) + 2 (reward) = 4; a second Enter at the helipad gives no second reward; the projections (state/driver_feed.txt, the desk events.txt) are rewritten from the ledger when damaged; a tampered ledger makes the driver exit 3.
 RESULTS | ../results/title_driver.txt
 CASE    | driver
@@ -40,7 +41,7 @@ RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r2.txt | --desk | $T/desk | --
 RUN | grep | -c | ^POS | $T/app/state/clones.ledger
 EXPECT_OUT | 5 | NEGATIVE-a-blocked-move-writes-no-row
 EXPECT_HAS | app/state/driver_feed.txt | message=blocked | the-block-is-said
-WRITE | r3.txt | 13 6\n
+WRITE | r3.txt | 13 6\n13 7\n
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r3.txt | --desk | $T/desk | --once
 RUN | $T/app/ops/+x/title_op.+x | $T/app | missions | c1
 EXPECT_OUT | m_test STARTED | enter-at-the-briefing-starts-the-mission

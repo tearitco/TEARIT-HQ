@@ -21,10 +21,13 @@
 static char app[3000], lpath[3200];
 static struct { char id[40], label[80], action[80]; } opt[MAXO]; static int nopt;
 static long clone_cost = 1, start_tears = 3, name_max = 24;
-static struct { char id[16], name[100]; int dead, haspos, px, py; } cl[MAXC]; static int ncl; static char active[16] = "none"; static long tears; static int nrows;
+static struct { char id[16], name[100], page[40]; int dead, haspos, px, py; } cl[MAXC]; static int ncl; static char active[16] = "none"; static long tears; static int nrows;
 /* MISSIONS (missions.pdl, data) and their progress (ledger rows MISSION_START / MISSION_DONE) */
 static struct { char id[24], title[100], giver[24], goal[24]; long reward; } ms[16]; static int nms;
 static struct { char mid[24], clone[16]; int done; } pr[128]; static int npr;
+/* VEHICLES (vehicles.pdl, data) and recoveries (ledger rows VEHICLE_RECOVERED) */
+static struct { char id[24], label[60], cls[16]; } vt[16]; static int nvt;
+static struct { char id[24], type[24], name[60], start[8]; int recovered; } vh[32]; static int nvh;
 static void trim(char *s) { char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; char *b = s; while (*b == ' ') b++; if (b != s) memmove(s, b, strlen(b) + 1); }
 static void load_options(void) {
     char p[3100], ln[400]; snprintf(p, sizeof p, "%s/options.pdl", app); FILE *f = fopen(p, "r"); if (!f) { fprintf(stderr, "title_op: no options.pdl\n"); exit(3); }
@@ -39,6 +42,7 @@ static void chain(const char *prev, const char *row, char out[9]) { uint32_t h =
 static char lasth[9] = "0";
 /* replay the ledger: 0 ok, or the 1-based row number of the first bad row. */
 static int replay_ledger(void) {
+    for (int i = 0; i < nvh; i++) vh[i].recovered = 0;
     nrows = 0; ncl = 0; npr = 0; tears = start_tears; snprintf(active, sizeof active, "none"); snprintf(lasth, sizeof lasth, "0");
     FILE *f = fopen(lpath, "r"); if (!f) return 0; char ln[600]; int bad = 0;
     while (!bad && fgets(ln, sizeof ln, f)) { ln[strcspn(ln, "\r\n")] = 0; nrows++;
@@ -46,9 +50,11 @@ static int replay_ledger(void) {
         char hv[9]; snprintf(hv, 9, "%s", hp + 5); *hp = 0; char want[9]; chain(lasth, ln, want); if (strcmp(want, hv)) { bad = nrows; break; } snprintf(lasth, sizeof lasth, "%s", hv);
         char *g[5]; int k = 0; char *c = ln; while (k < 5) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; }
         if (!strcmp(g[0], "GRANT") && k >= 3) tears += atol(g[2]);
-        else if (!strcmp(g[0], "CLONE_NEW") && k >= 4 && ncl < MAXC) { snprintf(cl[ncl].id, 16, "%.15s", g[1]); snprintf(cl[ncl].name, 100, "%.99s", g[2]); cl[ncl].dead = 0; ncl++; tears -= atol(g[3]); }
+        else if (!strcmp(g[0], "CLONE_NEW") && k >= 4 && ncl < MAXC) { snprintf(cl[ncl].id, 16, "%.15s", g[1]); snprintf(cl[ncl].name, 100, "%.99s", g[2]); snprintf(cl[ncl].page, 40, "mothra_base"); cl[ncl].haspos = 0; cl[ncl].dead = 0; ncl++; tears -= atol(g[3]); }
         else if (!strcmp(g[0], "CLONE_DEAD") && k >= 2) { for (int i = 0; i < ncl; i++) if (!strcmp(cl[i].id, g[1])) cl[i].dead = 1; if (!strcmp(active, g[1])) snprintf(active, sizeof active, "none"); }
         else if (!strcmp(g[0], "ACTIVE") && k >= 2) snprintf(active, sizeof active, "%.15s", g[1]);
+        else if (!strcmp(g[0], "PAGE") && k >= 3) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; if (hit < 0) bad = nrows; else { snprintf(cl[hit].page, 40, "%.39s", g[2]); cl[hit].haspos = 0; } }
+        else if (!strcmp(g[0], "VEHICLE_RECOVERED") && k >= 3) { int hit = -1; for (int i = 0; i < nvh; i++) if (!strcmp(vh[i].id, g[1]) && !strcmp(vh[i].start, "yard") && !vh[i].recovered) hit = i; if (hit < 0) bad = nrows; else vh[hit].recovered = 1; }
         else if (!strcmp(g[0], "POS") && k >= 4) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; if (hit < 0) bad = nrows; else { cl[hit].haspos = 1; cl[hit].px = atoi(g[2]); cl[hit].py = atoi(g[3]); } }
         else if (!strcmp(g[0], "MISSION_START") && k >= 3 && npr < 128) { snprintf(pr[npr].mid, 24, "%.23s", g[1]); snprintf(pr[npr].clone, 16, "%.15s", g[2]); pr[npr].done = 0; npr++; }
         else if (!strcmp(g[0], "MISSION_DONE") && k >= 3) { int hit = -1; for (int i = 0; i < npr; i++) if (!pr[i].done && !strcmp(pr[i].mid, g[1]) && !strcmp(pr[i].clone, g[2])) hit = i; if (hit < 0) bad = nrows; else pr[hit].done = 1; }
@@ -57,6 +63,15 @@ static int replay_ledger(void) {
 static int append_row(const char *row) { char h[9]; chain(lasth, row, h); char full[1500]; int n = snprintf(full, sizeof full, "%.1400s | h=%s\n", row, h); int fd = open(lpath, O_WRONLY | O_CREAT | O_APPEND, 0644); if (fd < 0) return -1; ssize_t w = write(fd, full, (size_t)n); close(fd); if (w != n) return -1; snprintf(lasth, sizeof lasth, "%s", h); return 0; }
 static int living(void) { int n = 0; for (int i = 0; i < ncl; i++) if (!cl[i].dead) n++; return n; }
 static int find_living(const char *id) { for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, id)) return i; return -1; }
+static void load_vehicles(void) {
+    char p[3100], ln[500]; snprintf(p, sizeof p, "%s/vehicles.pdl", app); FILE *f = fopen(p, "r"); nvt = 0; nvh = 0; if (!f) return;
+    while (fgets(ln, sizeof ln, f)) { char *g[6]; int k = 0; char *c = ln; while (k < 6) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
+        if (g[0][0] == 0x23) continue;
+        if (!strcmp(g[0], "VTYPE") && k >= 4 && nvt < 16) { snprintf(vt[nvt].id, 24, "%.23s", g[1]); snprintf(vt[nvt].label, 60, "%.59s", g[2]); snprintf(vt[nvt].cls, 16, "%.15s", g[3]); nvt++; }
+        else if (!strcmp(g[0], "VEHICLE") && k >= 5 && nvh < 32) { snprintf(vh[nvh].id, 24, "%.23s", g[1]); snprintf(vh[nvh].type, 24, "%.23s", g[2]); snprintf(vh[nvh].name, 60, "%.59s", g[3]); snprintf(vh[nvh].start, 8, "%.7s", g[4]); vh[nvh].recovered = 0; nvh++; } }
+    fclose(f); }
+/* a generated PAGE description (rooms rows) written next to the ledger as a projection; safe to delete, rebuilt by the verb that wrote it */
+static void write_page(const char *name, const char *text) { char p[3300]; snprintf(p, sizeof p, "%s/state/%s", app, name); FILE *f = fopen(p, "w"); if (f) { fputs(text, f); fclose(f); } }
 static void load_missions(void) {
     char p[3100], ln[500]; snprintf(p, sizeof p, "%s/missions.pdl", app); FILE *f = fopen(p, "r"); nms = 0; if (!f) return;
     while (fgets(ln, sizeof ln, f)) { char *g[6]; int k = 0; char *c = ln; while (k < 6) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
@@ -80,7 +95,7 @@ int main(int argc, char **argv) {
         argc = n; argv = xv; }
     if (argc < 3) { fprintf(stderr, "usage: title_op <app_dir> show|new_clone <name>|load|pick <id>|kill <id>|centroid|stub <name>|replay|where [id]|place <id> <x> <y>|act <id> <action>|missions [id]\n"); return 2; }
     snprintf(app, sizeof app, "%.2900s", argv[1]); const char *v = argv[2]; char sd[3100]; snprintf(sd, sizeof sd, "%s/state", app); mkdir(sd, 0755); snprintf(lpath, sizeof lpath, "%s/clones.ledger", sd);
-    load_options(); load_missions(); int bad = replay_ledger();
+    load_options(); load_missions(); load_vehicles(); int bad = replay_ledger();
     if (!strcmp(v, "replay")) { if (bad) { printf("LEDGER TAMPERED at row %d\n", bad); return 3; } printf("tears=%ld clones=%d active=%s\n", tears, living(), active); return 0; }
     if (bad) { printf("LEDGER TAMPERED at row %d\n", bad); return 3; }
     if (!strcmp(v, "show")) { write_ui("ready"); return 0; }
@@ -92,17 +107,43 @@ int main(int argc, char **argv) {
         int pick = !strcmp(v, "pick"); int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; }
         char row[400]; snprintf(row, sizeof row, "%s | %.40s", pick ? "ACTIVE" : "CLONE_DEAD", cl[i].id); if (append_row(row)) return 3; printf("%s %s\n", pick ? "ACTIVE" : "DEAD", cl[i].id); return 0; }
     if (!strcmp(v, "where")) { const char *w = argc > 3 ? argv[3] : active; int i = find_living(w); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; }
-        if (cl[i].haspos) printf("%s POS %d %d\n", cl[i].id, cl[i].px, cl[i].py); else printf("%s POS none\n", cl[i].id); return 0; }
+        if (cl[i].haspos) printf("%s POS %d %d PAGE %s\n", cl[i].id, cl[i].px, cl[i].py, cl[i].page); else printf("%s POS none PAGE %s\n", cl[i].id, cl[i].page); return 0; }
     if (!strcmp(v, "place")) { if (argc < 6) return 2; int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; }
         int x = atoi(argv[4]), y = atoi(argv[5]); if (x < 0 || y < 0 || x > 9999 || y > 9999) return 2; char row[300]; snprintf(row, sizeof row, "POS | %.15s | %d | %d", cl[i].id, x, y); if (append_row(row)) return 3; printf("%s POS %d %d\n", cl[i].id, x, y); return 0; }
-    if (!strcmp(v, "missions")) { const char *w = argc > 3 ? argv[3] : active; int i = find_living(w); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; }
-        for (int m = 0; m < nms; m++) { int p = pr_find(ms[m].id, cl[i].id, 0); printf("%s %s reward=%ld %s\n", ms[m].id, p < 0 ? "OFFERED" : (pr[p].done ? "DONE" : "STARTED"), ms[m].reward, ms[m].title); } return 0; }
+    if (!strcmp(v, "goto")) { if (argc < 5) return 2; int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; }
+        for (const char *c = argv[4]; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_')) { fprintf(stderr, "bad page name\n"); return 2; }
+        if (!argv[4][0] || strlen(argv[4]) > 39) return 2;
+        char row[300]; snprintf(row, sizeof row, "PAGE | %.15s | %.39s", cl[i].id, argv[4]); if (append_row(row)) return 3; printf("%s PAGE %s\n", cl[i].id, argv[4]); return 0; }
+    if (!strcmp(v, "missions")) { const char *w = argc > 3 ? argv[3] : active; int i = find_living(w); if (i < 0 && argc > 3) { fprintf(stderr, "no such living clone\n"); return 5; } const char *cid = i >= 0 ? cl[i].id : "";
+        char pb[8000]; int pn = 0, shown = 0; pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "# GENERATED by title_op missions: the MISSION LIST page, a PROJECTION of missions.pdl and the ledger (room_op build state/menu_missions.pdl menu_missions <desk>)\nROOM | menu_missions | 13 | %d | 3\n", 6 + 2 * (nms + 1));
+        for (int m = 0; m < nms; m++) { int p = pr_find(ms[m].id, cid, 0); const char *st = p < 0 ? "OFFERED" : (pr[p].done ? "DONE" : "STARTED"); printf("%s %s reward=%ld %s\n", ms[m].id, st, ms[m].reward, ms[m].title);
+            pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "CELL | menu_missions | 1 | %d | hotspot | [%s] %.60s | stub | %.23s\n", 2 + 2 * shown, st, ms[m].title, ms[m].id); shown++; }
+        pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "CELL | menu_missions | 11 | %d | hotspot | BACK | goto | menu_base\nCELL | menu_missions | 6 | %d | spawn | start | - | -\n", 4 + 2 * nms, 4 + 2 * nms);
+        write_page("menu_missions.pdl", pb); return 0; }
+    if (!strcmp(v, "vehicles")) {   /* the base STATS screen: vehicles AT THE BASE by type (the base ones plus the recovered ones) */
+        char pb[8000]; int pn = 0, total = 0, rows = 0; int at_base[32]; for (int j = 0; j < nvh; j++) at_base[j] = !strcmp(vh[j].start, "base") || vh[j].recovered;
+        for (int t = 0; t < nvt; t++) { int cnt = 0; for (int j = 0; j < nvh; j++) if (at_base[j] && !strcmp(vh[j].type, vt[t].id)) cnt++; if (cnt) rows++; }
+        pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "# GENERATED by title_op vehicles: the VEHICLE STATS page, a PROJECTION of vehicles.pdl and the ledger (room_op build state/menu_vehicles.pdl menu_vehicles <desk>)\nROOM | menu_vehicles | 13 | %d | 3\n", 8 + 2 * rows);
+        printf("VEHICLES AT THE BASE\n"); int line = 0;
+        for (int t = 0; t < nvt; t++) { int cnt = 0; for (int j = 0; j < nvh; j++) if (at_base[j] && !strcmp(vh[j].type, vt[t].id)) cnt++; if (!cnt) continue; total += cnt;
+            printf("TYPE %s %s x%d\n", vt[t].cls, vt[t].label, cnt);
+            for (int j = 0; j < nvh; j++) if (at_base[j] && !strcmp(vh[j].type, vt[t].id)) printf("  %s %s\n", vh[j].id, vh[j].name);
+            pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "CELL | menu_vehicles | 1 | %d | hotspot | %s: %.40s x%d | stub | %.23s\n", 2 + 2 * line, vt[t].cls, vt[t].label, cnt, vt[t].id); line++; }
+        printf("TOTAL %d\n", total);
+        pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "CELL | menu_vehicles | 1 | %d | hotspot | TOTAL %d | stub | total\nCELL | menu_vehicles | 11 | %d | hotspot | BACK | goto | menu_base\nCELL | menu_vehicles | 6 | %d | spawn | start | - | -\n", 2 + 2 * line, total, 4 + 2 * line, 4 + 2 * line);
+        write_page("menu_vehicles.pdl", pb); return 0; }
     if (!strcmp(v, "act")) { if (argc < 5) return 2; int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; } const char *a = argv[4];
-        for (int m = 0; m < nms; m++) if (!strcmp(ms[m].goal, a) && pr_find(ms[m].id, cl[i].id, 1) >= 0) {   /* finishing wins over starting when one hotspot is both */
+        if (!strncmp(a, "fulton_", 7)) {   /* recovery of a yard vehicle to the base */
+            int hit = -1; for (int j = 0; j < nvh; j++) if (!strcmp(vh[j].id, a + 7) && !strcmp(vh[j].start, "yard")) hit = j;
+            if (hit < 0) { printf("ACT %s: nothing to recover\n", a); return 0; }
+            if (vh[hit].recovered) { printf("%s is already at the base\n", vh[hit].id); return 0; }
+            char row[300]; snprintf(row, sizeof row, "VEHICLE_RECOVERED | %.23s | %.15s", vh[hit].id, cl[i].id); if (append_row(row)) return 3; vh[hit].recovered = 1; printf("RECOVERED %s %s\n", vh[hit].id, vh[hit].name); }
+        for (int m = 0; m < nms; m++) { size_t gl = strlen(ms[m].goal); int wild = gl > 0 && ms[m].goal[gl - 1] == '*'; if (!(wild ? !strncmp(ms[m].goal, a, gl - 1) : !strcmp(ms[m].goal, a))) continue; if (pr_find(ms[m].id, cl[i].id, 1) < 0) continue;   /* finishing wins over starting when one hotspot is both */
             char row[300]; snprintf(row, sizeof row, "MISSION_DONE | %.23s | %.15s", ms[m].id, cl[i].id); if (append_row(row)) return 3;
             snprintf(row, sizeof row, "GRANT | tears | %ld", ms[m].reward); if (append_row(row)) return 3; printf("MISSION DONE %s +%ld tears\n", ms[m].id, ms[m].reward); return 0; }
         for (int m = 0; m < nms; m++) if (!strcmp(ms[m].giver, a) && pr_find(ms[m].id, cl[i].id, 0) < 0) {
             char row[300]; snprintf(row, sizeof row, "MISSION_START | %.23s | %.15s", ms[m].id, cl[i].id); if (append_row(row)) return 3; printf("MISSION START %s: %s\n", ms[m].id, ms[m].title); return 0; }
+        if (!strncmp(a, "fulton_", 7)) return 0;
         printf("ACT %s: not yet\n", a); return 0; }
     if (!strcmp(v, "new_clone")) { char name[200] = ""; for (int i = 3; i < argc; i++) { if (i > 3) strncat(name, " ", sizeof name - strlen(name) - 1); strncat(name, argv[i], sizeof name - strlen(name) - 1); } trim(name);
         if (!name[0] || (long)strlen(name) > name_max) { fprintf(stderr, "bad clone name\n"); return 2; } for (char *c = name; *c; c++) if (*c == '|' || (unsigned char)*c < 32) { fprintf(stderr, "bad clone name\n"); return 2; }

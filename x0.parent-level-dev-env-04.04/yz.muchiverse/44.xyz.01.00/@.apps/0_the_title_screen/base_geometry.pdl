@@ -10,19 +10,25 @@ PRISM | br_w        | 0 | 2.95 | deckedge | rust     | 49,79 79,79 79,83 49,83
 PRISM | br_e        | 0 | 2.95 | deckedge | rust     | 113,79 143,79 143,83 113,83
 PRISM | br_n        | 0 | 2.95 | deckedge | rust     | 95,36 95,66 99,66 99,36
 PRISM | br_s        | 0 | 2.95 | deckedge | rust     | 95,94 95,124 99,124 99,94
-# safety rails: slim round yellow rails along the octagon edge
-SEG    | rail_n      | 3.5 | 0.2 | yellow | 84,66 | 108,66
+# safety rails: slim round yellow rails along the octagon edge; each rail that met a bridge is split with a GAP at the bridge mouth (2026-12-13: a whole rail across the mouth blocked walking onto the bridge)
+SEG    | rail_n1     | 3.5 | 0.2 | yellow | 84,66 | 95,66
+SEG    | rail_n2     | 3.5 | 0.2 | yellow | 99,66 | 108,66
 SEG    | rail_ne     | 3.5 | 0.2 | yellow | 108,66 | 113,71
-SEG    | rail_e      | 3.5 | 0.2 | yellow | 113,71 | 113,89
+SEG    | rail_e1     | 3.5 | 0.2 | yellow | 113,71 | 113,79
+SEG    | rail_e2     | 3.5 | 0.2 | yellow | 113,83 | 113,89
 SEG    | rail_se     | 3.5 | 0.2 | yellow | 113,89 | 108,94
-SEG    | rail_s      | 3.5 | 0.2 | yellow | 108,94 | 84,94
+SEG    | rail_s1     | 3.5 | 0.2 | yellow | 108,94 | 99,94
+SEG    | rail_s2     | 3.5 | 0.2 | yellow | 95,94 | 84,94
 SEG    | rail_sw     | 3.5 | 0.2 | yellow | 84,94 | 79,89
-SEG    | rail_w      | 3.5 | 0.2 | yellow | 79,89 | 79,71
+SEG    | rail_w1     | 3.5 | 0.2 | yellow | 79,89 | 79,83
+SEG    | rail_w2     | 3.5 | 0.2 | yellow | 79,79 | 79,71
 SEG    | rail_nw     | 3.5 | 0.2 | yellow | 79,71 | 84,66
 # helipad: a yellow rim disc under a green disc
 CYL    | pad_rim     | 2.9 | 2.97 | yellow | yellow | 105 | 74 | 5.2
 CYL    | pad_disc    | 2.9 | 3.0  | pad    | deckedge | 105 | 74 | 4.5
-# crane boom over the water, pipes along the south edge
+# crane boom over the water, pipes along the south edge (each pipe has a GAP at the south bridge mouth, x 95..99, so the bridge can be walked)
 SEG    | crane_boom  | 6   | 0.4  | yellow | 81,80 | 72,80
-SEG    | pipe_s1     | 3.3 | 0.25 | brown  | 86,92 | 106,92
-SEG    | pipe_s2     | 3.3 | 0.25 | brown  | 86,93 | 106,93
+SEG    | pipe_s1a    | 3.3 | 0.25 | brown  | 86,92 | 94,92
+SEG    | pipe_s1b    | 3.3 | 0.25 | brown  | 100,92 | 106,92
+SEG    | pipe_s2a    | 3.3 | 0.25 | brown  | 86,93 | 94,93
+SEG    | pipe_s2b    | 3.3 | 0.25 | brown  | 100,93 | 106,93

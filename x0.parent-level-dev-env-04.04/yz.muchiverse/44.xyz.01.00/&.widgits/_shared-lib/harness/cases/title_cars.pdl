@@ -1,0 +1,75 @@
+# title_cars (2026-12-13): MISSION 1 (go to the cars in the yard and have one recovered to the base), the VEHICLE STATS page and the MENU PAGES, all through the key driver (@.apps/0_the_title_screen/ops/title_driver.c) on a SCRATCH copy of the app and of the book's maps folder. HAND VALUES worked out before the run: spawn (96,85); 3 x left + 1 x up + Enter at (93,84) starts m_cars; the parked TRUCK blocks the bridge mouth column (found by the first run): 7 x down along x 93 reach (93,91) (the pipes at y 92 and 93 cover x 86..94, found by the second run), 3 x right reach (96,91), the bridge column (rails and pipes have gaps at x 95..99), and 42 x down reach (96,133) beside the SEDAN hotspot (96,134); Enter there recovers car_2 and finishes m_cars: tears 3 - 1 (clone) + 3 (reward) = 5; the base had 2 vehicles (helicopter, truck) and has 3 (a sedan joins); a second Enter recovers nothing; key m opens the menu page menu_base (spawn 6,6); 3 x up + 3 x left reach (3,3) beside VEHICLES (3,2); Enter goes to menu_vehicles, whose hotspots are rebuilt from the ledger (a "ground: Sedan x1" row and TOTAL 3); 4 x right reach (10,10) beside BACK (11,10); Enter goes to the PARENT menu_base (6,6); 3 x up + 5 x right reach (11,3) beside BACK TO BASE (11,2) and Enter goes to mothra_base (96,85); Esc from a menu page goes back to the base, Esc on the base does nothing.
+RESULTS | ../results/title_cars.txt
+CASE    | cars
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/keys.pdl | app/keys.pdl
+RUN | cp | -r | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen | $T/app/maps
+EXPECT_EXIT | 0 | the-books-maps-are-copied
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_step.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_step.c
+EXPECT_EXIT | 0 | title_step-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_driver.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_driver.c
+EXPECT_EXIT | 0 | title_driver-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/room_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/room_op.c
+EXPECT_EXIT | 0 | room_op-builds-strict
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Test
+EXPECT_EXIT | 0 | a-clone-is-made
+RUN | $T/app/ops/+x/title_op.+x | $T/app | vehicles
+EXPECT_OUT | TOTAL 2 | the-base-starts-with-two-vehicles
+WRITE | rA.txt | 1000 1\n1000 1\n1000 1\n1002 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rA.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | missions | c1
+EXPECT_OUT | m_cars STARTED | enter-at-the-briefing-offers-mission-1
+WRITE | rB.txt | 1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1001 1\n1001 1\n1001 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 96 133 PAGE mothra_base | the-clone-walked-the-bridge-to-the-sedan
+RUN | $T/app/ops/+x/title_op.+x | $T/app | missions | c1
+EXPECT_OUT | m_cars DONE | the-recovery-finished-mission-1
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=5 | three-tears-minus-one-plus-three
+RUN | $T/app/ops/+x/title_op.+x | $T/app | vehicles
+EXPECT_OUT | TOTAL 3 | the-base-now-has-three-vehicles
+RUN | $T/app/ops/+x/title_op.+x | $T/app | vehicles
+EXPECT_OUT | TYPE ground Sedan x1 | the-sedan-is-counted-by-type
+RUN | grep | -c | ^VEHICLE_RECOVERED | $T/app/state/clones.ledger
+EXPECT_OUT | 1 | one-recovery-row
+WRITE | rB2.txt | 13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB2.txt | --maps | $T/app/maps | --once
+RUN | grep | -c | ^VEHICLE_RECOVERED | $T/app/state/clones.ledger
+EXPECT_OUT | 1 | NEGATIVE-a-second-enter-recovers-nothing
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=5 | NEGATIVE-and-grants-nothing
+WRITE | rC.txt | 109 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rC.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 6 6 PAGE menu_base | key-m-opens-the-base-menu-page-at-its-spawn
+WRITE | rD.txt | 1002 1\n1002 1\n1002 1\n1000 1\n1000 1\n1000 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rD.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE menu_vehicles | the-vehicles-item-goes-to-the-stats-page
+EXPECT_HAS | app/maps/menu_vehicles/hotspots.txt | ground: Sedan x1 | the-stats-page-is-rebuilt-from-the-ledger
+EXPECT_HAS | app/maps/menu_vehicles/hotspots.txt | TOTAL 3 | the-stats-page-shows-the-total
+WRITE | rE.txt | 1001 1\n1001 1\n1001 1\n1001 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rE.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 6 6 PAGE menu_base | BACK-on-a-sub-menu-returns-to-its-parent-menu-at-its-spawn
+WRITE | rE2.txt | 1002 1\n1002 1\n1002 1\n1001 1\n1001 1\n1001 1\n1001 1\n1001 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rE2.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 96 85 PAGE mothra_base | BACK-TO-BASE-on-the-menu-leaves-for-the-base-spawn
+WRITE | rF.txt | 109 1\n27 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rF.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE mothra_base | esc-leaves-a-menu-page-for-the-base
+WRITE | rG.txt | 27 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rG.txt | --maps | $T/app/maps | --once
+EXPECT_HAS | app/state/driver_feed.txt | nothing to go back to | NEGATIVE-esc-on-the-base-does-nothing
+CLEAN |

@@ -7,5 +7,6 @@
 LAYER | terrain          | on  | biome    | base_biomes.pdl
 LAYER | structure        | on  | geometry | base_geometry.pdl
 LAYER | vehicles         | on  | geometry | base_vehicles.pdl
+LAYER | yard             | on  | geometry | base_yard.pdl
 LAYER | voxel_buildings  | off | biome    | base_layer_buildings.pdl
 LAYER | hotspot_markers  | off | biome    | base_layer_markers.pdl

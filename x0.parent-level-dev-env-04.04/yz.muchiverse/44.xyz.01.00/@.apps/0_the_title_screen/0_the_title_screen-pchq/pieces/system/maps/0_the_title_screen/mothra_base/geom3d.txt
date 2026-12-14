@@ -4,19 +4,25 @@ GEO | PRISM | br_w | 0 | 2.95 | deckedge | rust | 49,79 79,79 79,83 49,83 | #8a8
 GEO | PRISM | br_e | 0 | 2.95 | deckedge | rust | 113,79 143,79 143,83 113,83 | #8a8a8a
 GEO | PRISM | br_n | 0 | 2.95 | deckedge | rust | 95,36 95,66 99,66 99,36 | #8a8a8a
 GEO | PRISM | br_s | 0 | 2.95 | deckedge | rust | 95,94 95,124 99,124 99,94 | #8a8a8a
-GEO | SEG | rail_n | 3.5 | 0.2 | yellow | yellow | 84,66 | 108,66 | #d4a017
+GEO | SEG | rail_n1 | 3.5 | 0.2 | yellow | yellow | 84,66 | 95,66 | #d4a017
+GEO | SEG | rail_n2 | 3.5 | 0.2 | yellow | yellow | 99,66 | 108,66 | #d4a017
 GEO | SEG | rail_ne | 3.5 | 0.2 | yellow | yellow | 108,66 | 113,71 | #d4a017
-GEO | SEG | rail_e | 3.5 | 0.2 | yellow | yellow | 113,71 | 113,89 | #d4a017
+GEO | SEG | rail_e1 | 3.5 | 0.2 | yellow | yellow | 113,71 | 113,79 | #d4a017
+GEO | SEG | rail_e2 | 3.5 | 0.2 | yellow | yellow | 113,83 | 113,89 | #d4a017
 GEO | SEG | rail_se | 3.5 | 0.2 | yellow | yellow | 113,89 | 108,94 | #d4a017
-GEO | SEG | rail_s | 3.5 | 0.2 | yellow | yellow | 108,94 | 84,94 | #d4a017
+GEO | SEG | rail_s1 | 3.5 | 0.2 | yellow | yellow | 108,94 | 99,94 | #d4a017
+GEO | SEG | rail_s2 | 3.5 | 0.2 | yellow | yellow | 95,94 | 84,94 | #d4a017
 GEO | SEG | rail_sw | 3.5 | 0.2 | yellow | yellow | 84,94 | 79,89 | #d4a017
-GEO | SEG | rail_w | 3.5 | 0.2 | yellow | yellow | 79,89 | 79,71 | #d4a017
+GEO | SEG | rail_w1 | 3.5 | 0.2 | yellow | yellow | 79,89 | 79,83 | #d4a017
+GEO | SEG | rail_w2 | 3.5 | 0.2 | yellow | yellow | 79,79 | 79,71 | #d4a017
 GEO | SEG | rail_nw | 3.5 | 0.2 | yellow | yellow | 79,71 | 84,66 | #d4a017
 GEO | CYL | pad_rim | 2.9 | 2.97 | yellow | yellow | 105 | 74 | 5.2 | #d4a017
 GEO | CYL | pad_disc | 2.9 | 3.0 | pad | deckedge | 105 | 74 | 4.5 | #2e5a1c
 GEO | SEG | crane_boom | 6 | 0.4 | yellow | yellow | 81,80 | 72,80 | #d4a017
-GEO | SEG | pipe_s1 | 3.3 | 0.25 | brown | brown | 86,92 | 106,92 | #8b4513
-GEO | SEG | pipe_s2 | 3.3 | 0.25 | brown | brown | 86,93 | 106,93 | #8b4513
+GEO | SEG | pipe_s1a | 3.3 | 0.25 | brown | brown | 86,92 | 94,92 | #8b4513
+GEO | SEG | pipe_s1b | 3.3 | 0.25 | brown | brown | 100,92 | 106,92 | #8b4513
+GEO | SEG | pipe_s2a | 3.3 | 0.25 | brown | brown | 86,93 | 94,93 | #8b4513
+GEO | SEG | pipe_s2b | 3.3 | 0.25 | brown | brown | 100,93 | 106,93 | #8b4513
 GEO | BOX | heli_body | 3.5 | 5.3 | 0 | deck | black | 104 | 74 | 2.2 | 0.9 | #5a5a5a
 GEO | BOX | heli_cockpit | 3.6 | 5.0 | 0 | cblue | cblue | 101 | 74 | 0.9 | 0.7 | #304fb0
 GEO | SEG | heli_tail | 4.6 | 0.3 | black | black | 107,74 | 111,74 | #202020
@@ -34,3 +40,15 @@ GEO | SEG | truck_axle_r | 3.35 | 0.35 | black | black | 96.6,84.4 | 96.6,86.6 |
 GEO | SEG | truck_mg | 5.0 | 0.1 | black | black | 97,85.5 | 98.4,85.5 | #202020
 SPIN | heli_rotor_a | 104 | 74 | 360
 SPIN | heli_rotor_b | 104 | 74 | 360
+GEO | PRISM | yard_deck | 0 | 2.95 | deckedge | rust | 80,124 112,124 112,142 80,142 | #8a8a8a
+GEO | SEG | yard_rail_w | 3.5 | 0.2 | yellow | yellow | 80,124 | 80,142 | #d4a017
+GEO | SEG | yard_rail_e | 3.5 | 0.2 | yellow | yellow | 112,124 | 112,142 | #d4a017
+GEO | SEG | yard_rail_s | 3.5 | 0.2 | yellow | yellow | 80,142 | 112,142 | #d4a017
+GEO | SEG | yard_rail_nw | 3.5 | 0.2 | yellow | yellow | 80,124 | 95,124 | #d4a017
+GEO | SEG | yard_rail_ne | 3.5 | 0.2 | yellow | yellow | 99,124 | 112,124 | #d4a017
+GEO | BOX | car_1_body | 3.0 | 3.8 | 0 | cred | cred | 88 | 130 | 1.5 | 0.8 | #b03030
+GEO | BOX | car_1_cab | 3.8 | 4.4 | 0 | black | black | 88 | 130 | 0.7 | 0.6 | #202020
+GEO | BOX | car_2_body | 3.0 | 3.7 | 0 | cblue | cblue | 96 | 134 | 1.7 | 0.8 | #304fb0
+GEO | BOX | car_2_cab | 3.7 | 4.3 | 0 | black | black | 96 | 134 | 0.8 | 0.6 | #202020
+GEO | BOX | car_3_body | 3.0 | 4.4 | 0 | brown | brown | 104 | 130 | 2.0 | 1.0 | #8b4513
+GEO | BOX | car_3_turret | 4.4 | 5.0 | 0 | black | black | 104 | 130 | 0.8 | 0.7 | #202020
