@@ -71,3 +71,12 @@ Rates are fixed placeholders in `data/fx.pdl` (EURUSD mid 1.10000, spread 0.0002
 4. **Start point:** at the mid (phase 0), or a random point of the cycle for each new player.
 5. **Noise size** (the tradeoff above).
 Nothing is built. The next step, when the owner has chosen 1 to 5, is the pure function plus its harness cases (section 4).
+
+## 10. Flexibility: the rate is a SOURCE, not the cycle (2026-12-14, owner: "later it ties to a real sim, do not get married to it")
+- **One interface, several sources.** The pair page and the buy call one function, `rate_at(pair, t)`. Its implementation is chosen by a RULE row, `rate_source = fixed | cycle | sim`. `fixed` is today's placeholder; `cycle` is section 8; `sim` is the later real sim. Nothing else in the app knows which one is in use.
+- **Each source is pure:** its output depends only on the pair, the time `t`, and the inputs the ledger holds (the seed, the phase, the OPEN time, and its own RULE rows). No source keeps state, so no source writes a file of rates (no ghost data).
+- **History does not change when the source does.** A trade stores the rate it used (`TRADE` rows). Switching `rate_source` changes future rates only; the replay still checks each trade against the rate it stored.
+- **Parameters live in RULE rows**, never in code: period, amplitude per pair, noise size, bucket length. A sim source brings its own rows, and the cycle's rows are left alone.
+- **Harness shape:** a shared test runs every source through the same cases (determinism, replay, bounds). A new source must pass them before it is selectable.
+- **Concept bank (2026-12-14, committed with this section):** masters `cycle`, `price`, `exchange`; spokes `fx exchange rate`, `fx bid ask spread`, `fx round trip cost` (real arithmetic) and `fx market cycle` (labelled GAME CONVENTION: real currency rates do not repeat on a fixed seven-year cycle). Weights are hand-seeded and say so; the owner's and harness's measurements replace them later.
+- **Still open (owner):** section 9, and whether a real sim feeds rates per phone or as one market.
