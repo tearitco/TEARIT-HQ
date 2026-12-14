@@ -45,3 +45,29 @@ Rates are fixed placeholders in `data/fx.pdl` (EURUSD mid 1.10000, spread 0.0002
 - No charts, orders, limits, margin or fees (section 6 of the fx design doc).
 - No economy or sim (`wsr_preferred`); this is only the rate input for it.
 - No change to the existing two test trades (they keep their stored fixed rates, as history).
+
+## 8. Owner direction (2026-12-14): rates cycle, like real markets over about seven years
+**Direction, in the owner's words:** "rates should be cyclical like irl over 7 years or w/e." This answers part of section 5 (the shape): a cycle around the start mid, not a plain random walk. Still open: the amplitude per pair, the exact period, and whether the cycle is anchored per player or to the calendar (section 9).
+
+**Proposed model (integer only, so every machine gets the same rate):**
+- **Cycle:** a triangle wave with period `P` (2557 days, about seven years), amplitude `A` per pair (proposal: plus or minus 10% of the mid for EURUSD). A triangle wave is used instead of a sine on purpose: it needs no floating point, so the value is the same on every machine.
+- **Noise:** a small integer term per 30-day bucket, from the hash of the instance seed and the bucket number (proposal: plus or minus 0.0015 on EURUSD). It stops the cycle from being a perfect, learnable curve.
+- **Phase:** a per-instance offset from the seed, so two players do not start at the same point of the cycle (or the start mid is kept at phase 0; owner choice).
+- **Formula:** `rate(t) = mid_0 + A * tri((t + phase) mod P) + noise(k)`, with `k = floor(t / 30 days)`. No state: `t` is the time since OPEN, and the seed, the phase and the OPEN time are ledger rows.
+
+**Prototype (scratch only, `cycle.c`, not in the repo):** EURUSD, mid 1.10000, plus or minus 10% and the noise above.
+- Over one seven-year period the rate ranges from 0.99121 to 1.20926 (one seed).
+- With the noise off, the rate at day 0 and at day P is the same (0.99000), so the cycle repeats.
+- The sampled path (one value per year, day 0 to day 4770) is in the scratch output: it goes from 0.99 up to 1.18, back down to 1.05 and up again, roughly once per seven years.
+
+**Tradeoff for the owner:**
+- A pure cycle is predictable. A player who learns it wins every time, so the game gets boring in a new way. The noise and the per-player phase are what keep it from being solved; the noise has to stay large compared with the cycle's slope over one bucket.
+- Real markets also have trends that break the cycle. Adding a slow drift is possible, but it needs its own parameter; this design does not add one.
+
+## 9. Decisions still open (owner)
+1. **Amplitude per pair** (the proposal is plus or minus 10%; real majors have moved within roughly that range over years, but this is a choice, not a fact).
+2. **Period:** seven years (proposed), or another length.
+3. **Anchor:** per player (a seed-based phase, each phone its own market; the design so far assumes this), or the calendar (every phone sees the same rate on the same day, which makes one shared market and brings in the shared-data standard).
+4. **Start point:** at the mid (phase 0), or a random point of the cycle for each new player.
+5. **Noise size** (the tradeoff above).
+Nothing is built. The next step, when the owner has chosen 1 to 5, is the pure function plus its harness cases (section 4).
