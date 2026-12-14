@@ -1,0 +1,2 @@
+# b_gasstation.dims.pdl - a GAS STATION (public: a forecourt about 25 x 20 m, canopy 5.5 m high, 4 pumps under it, a small shop 10 x 8 m). cx,cy in cells in the file's own page (24 x 20 cells).
+DESIGN | gasstation | 25.0 | 20.0 | 7.0 | 12 | 10 | 10 | 60

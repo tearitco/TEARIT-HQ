@@ -1,0 +1,2 @@
+# b_school.dims.pdl - a SCHOOL (public: a primary school is a long low building about 70 x 30 m, 9 m high, with a flagpole and a playground). cx,cy in cells in the file's own page (48 x 28 cells).
+DESIGN | school | 70.0 | 30.0 | 9.0 | 26 | 12 | 15 | 90
