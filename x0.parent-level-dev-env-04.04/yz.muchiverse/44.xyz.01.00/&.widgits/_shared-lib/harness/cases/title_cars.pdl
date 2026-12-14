@@ -1,4 +1,4 @@
-# title_cars (2026-12-13): MISSION 1 (go to the cars in the yard and have one recovered to the base), the VEHICLE STATS page and the MENU PAGES, all through the key driver (@.apps/0_the_title_screen/ops/title_driver.c) on a SCRATCH copy of the app and of the book's maps folder. HAND VALUES worked out before the run: spawn (96,85); 3 x left + 1 x up + Enter at (93,84) starts m_cars; the parked TRUCK blocks the bridge mouth column (found by the first run): 7 x down along x 93 reach (93,91) (the pipes at y 92 and 93 cover x 86..94, found by the second run), 3 x right reach (96,91), the bridge column (rails and pipes have gaps at x 95..99), and 42 x down reach (96,133) beside the SEDAN hotspot (96,134); Enter there recovers car_2 and finishes m_cars: tears 3 - 1 (clone) + 3 (reward) = 5; the base had 2 vehicles (helicopter, truck) and has 3 (a sedan joins); a second Enter recovers nothing; key m opens the menu page menu_base (spawn 6,6); 3 x up + 3 x left reach (3,3) beside VEHICLES (3,2); Enter goes to menu_vehicles, whose hotspots are rebuilt from the ledger (a "ground: Sedan x1" row and TOTAL 3); 4 x right reach (10,10) beside BACK (11,10); Enter goes to the PARENT menu_base (6,6); 3 x up + 5 x right reach (11,3) beside BACK TO BASE (11,2) and Enter goes to mothra_base (96,85); Esc from a menu page goes back to the base, Esc on the base does nothing.
+# title_cars (2026-12-13): MISSION 1 (take it at the briefing desk, TELEPORT to the GARAGE page, have one car recovered to the base), the VEHICLE STATS page and the MENU PAGES, all through the key driver (@.apps/0_the_title_screen/ops/title_driver.c) on a SCRATCH copy of the app and of the book's maps folder. The garage and traffic are SEPARATE PAGES (owner 2026-12-13), not part of the base page. HAND VALUES worked out before the run: spawn (96,85); 3 x left + 1 x up + Enter at (93,84) starts m_cars; 3 x down + 3 x left reach (90,87) beside the GARAGE (TELEPORT) hotspot (90,88) and Enter teleports to the page garage (spawn 16,14); 5 x up reach (16,9) beside the SEDAN hotspot (16,8); Enter recovers car_2 and finishes m_cars: tears 3 - 1 (clone) + 3 (reward) = 5; the base had 2 vehicles (helicopter, truck) and has 3 (a sedan joins); a second Enter recovers nothing; 8 x down reach (16,17) beside BACK TO BASE (TELEPORT) (16,18), Enter returns to the base spawn (96,85); key m opens menu_base (spawn 6,6); 3 x up + 3 x left reach (3,3) beside VEHICLES (3,2), Enter goes to menu_vehicles (a "ground: Sedan x1" row and TOTAL 3, rebuilt from the ledger); 4 x right reach (10,10) beside BACK (11,10): the PARENT menu_base; 3 x up + 5 x right reach (11,3) beside BACK TO BASE (11,2): the base; Esc from a menu page goes to the base, Esc on the base does nothing; from menu_base 3 x left + 1 x up reach (3,5) beside TRAFFIC (3,4), Enter goes to the traffic page, and 3 x up + 5 x right reach (11,3) beside BACK TO BASE (11,2) there.
 RESULTS | ../results/title_cars.txt
 CASE    | cars
 SCRATCH |
@@ -27,10 +27,14 @@ WRITE | rA.txt | 1000 1\n1000 1\n1000 1\n1002 1\n13 1\n
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rA.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_op.+x | $T/app | missions | c1
 EXPECT_OUT | m_cars STARTED | enter-at-the-briefing-offers-mission-1
-WRITE | rB.txt | 1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1001 1\n1001 1\n1001 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n13 1\n
+WRITE | rB.txt | 1003 1\n1003 1\n1003 1\n1000 1\n1000 1\n1000 1\n13 1\n
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_op.+x | $T/app | where
-EXPECT_OUT | c1 POS 96 133 PAGE mothra_base | the-clone-walked-the-bridge-to-the-sedan
+EXPECT_OUT | c1 POS 16 14 PAGE garage | the-teleport-hotspot-takes-the-clone-to-the-garage-page-at-its-spawn
+WRITE | rB2.txt | 1002 1\n1002 1\n1002 1\n1002 1\n1002 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB2.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 16 9 PAGE garage | the-clone-stands-beside-the-sedan
 RUN | $T/app/ops/+x/title_op.+x | $T/app | missions | c1
 EXPECT_OUT | m_cars DONE | the-recovery-finished-mission-1
 RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
@@ -41,12 +45,16 @@ RUN | $T/app/ops/+x/title_op.+x | $T/app | vehicles
 EXPECT_OUT | TYPE ground Sedan x1 | the-sedan-is-counted-by-type
 RUN | grep | -c | ^VEHICLE_RECOVERED | $T/app/state/clones.ledger
 EXPECT_OUT | 1 | one-recovery-row
-WRITE | rB2.txt | 13 1\n
-RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB2.txt | --maps | $T/app/maps | --once
+WRITE | rB3.txt | 13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB3.txt | --maps | $T/app/maps | --once
 RUN | grep | -c | ^VEHICLE_RECOVERED | $T/app/state/clones.ledger
 EXPECT_OUT | 1 | NEGATIVE-a-second-enter-recovers-nothing
 RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
 EXPECT_OUT | tears=5 | NEGATIVE-and-grants-nothing
+WRITE | rB4.txt | 1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB4.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 96 85 PAGE mothra_base | BACK-TO-BASE-teleports-the-clone-to-the-base-spawn
 WRITE | rC.txt | 109 1\n
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rC.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_op.+x | $T/app | where
@@ -72,4 +80,12 @@ EXPECT_OUT | PAGE mothra_base | esc-leaves-a-menu-page-for-the-base
 WRITE | rG.txt | 27 1\n
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rG.txt | --maps | $T/app/maps | --once
 EXPECT_HAS | app/state/driver_feed.txt | nothing to go back to | NEGATIVE-esc-on-the-base-does-nothing
+WRITE | rH.txt | 109 1\n1000 1\n1000 1\n1000 1\n1002 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rH.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 6 6 PAGE traffic | the-TRAFFIC-menu-item-teleports-to-the-traffic-page
+WRITE | rI.txt | 1002 1\n1002 1\n1002 1\n1001 1\n1001 1\n1001 1\n1001 1\n1001 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rI.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 96 85 PAGE mothra_base | BACK-TO-BASE-on-the-traffic-page-returns-to-the-base
 CLEAN |

@@ -6,7 +6,7 @@ GAME         | icon               |
 GAME         | label              | The Title Screen
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 5
+GAME         | n_desks            | 7
 GAME         | desk_1_id          | title
 GAME         | desk_1_label       | title
 GAME         | desk_2_id          | mothra_base
@@ -17,3 +17,7 @@ GAME         | desk_4_id          | menu_missions
 GAME         | desk_4_label       | menu missions
 GAME         | desk_5_id          | menu_vehicles
 GAME         | desk_5_label       | menu vehicles
+GAME         | desk_6_id          | garage
+GAME         | desk_6_label       | garage
+GAME         | desk_7_id          | traffic
+GAME         | desk_7_label       | traffic

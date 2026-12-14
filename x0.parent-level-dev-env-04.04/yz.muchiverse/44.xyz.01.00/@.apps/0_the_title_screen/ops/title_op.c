@@ -54,7 +54,7 @@ static int replay_ledger(void) {
         else if (!strcmp(g[0], "CLONE_DEAD") && k >= 2) { for (int i = 0; i < ncl; i++) if (!strcmp(cl[i].id, g[1])) cl[i].dead = 1; if (!strcmp(active, g[1])) snprintf(active, sizeof active, "none"); }
         else if (!strcmp(g[0], "ACTIVE") && k >= 2) snprintf(active, sizeof active, "%.15s", g[1]);
         else if (!strcmp(g[0], "PAGE") && k >= 3) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; if (hit < 0) bad = nrows; else { snprintf(cl[hit].page, 40, "%.39s", g[2]); cl[hit].haspos = 0; } }
-        else if (!strcmp(g[0], "VEHICLE_RECOVERED") && k >= 3) { int hit = -1; for (int i = 0; i < nvh; i++) if (!strcmp(vh[i].id, g[1]) && !strcmp(vh[i].start, "yard") && !vh[i].recovered) hit = i; if (hit < 0) bad = nrows; else vh[hit].recovered = 1; }
+        else if (!strcmp(g[0], "VEHICLE_RECOVERED") && k >= 3) { int hit = -1; for (int i = 0; i < nvh; i++) if (!strcmp(vh[i].id, g[1]) && !strcmp(vh[i].start, "garage") && !vh[i].recovered) hit = i; if (hit < 0) bad = nrows; else vh[hit].recovered = 1; }
         else if (!strcmp(g[0], "POS") && k >= 4) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; if (hit < 0) bad = nrows; else { cl[hit].haspos = 1; cl[hit].px = atoi(g[2]); cl[hit].py = atoi(g[3]); } }
         else if (!strcmp(g[0], "MISSION_START") && k >= 3 && npr < 128) { snprintf(pr[npr].mid, 24, "%.23s", g[1]); snprintf(pr[npr].clone, 16, "%.15s", g[2]); pr[npr].done = 0; npr++; }
         else if (!strcmp(g[0], "MISSION_DONE") && k >= 3) { int hit = -1; for (int i = 0; i < npr; i++) if (!pr[i].done && !strcmp(pr[i].mid, g[1]) && !strcmp(pr[i].clone, g[2])) hit = i; if (hit < 0) bad = nrows; else pr[hit].done = 1; }
@@ -134,7 +134,7 @@ int main(int argc, char **argv) {
         write_page("menu_vehicles.pdl", pb); return 0; }
     if (!strcmp(v, "act")) { if (argc < 5) return 2; int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; } const char *a = argv[4];
         if (!strncmp(a, "fulton_", 7)) {   /* recovery of a yard vehicle to the base */
-            int hit = -1; for (int j = 0; j < nvh; j++) if (!strcmp(vh[j].id, a + 7) && !strcmp(vh[j].start, "yard")) hit = j;
+            int hit = -1; for (int j = 0; j < nvh; j++) if (!strcmp(vh[j].id, a + 7) && !strcmp(vh[j].start, "garage")) hit = j;
             if (hit < 0) { printf("ACT %s: nothing to recover\n", a); return 0; }
             if (vh[hit].recovered) { printf("%s is already at the base\n", vh[hit].id); return 0; }
             char row[300]; snprintf(row, sizeof row, "VEHICLE_RECOVERED | %.23s | %.15s", vh[hit].id, cl[i].id); if (append_row(row)) return 3; vh[hit].recovered = 1; printf("RECOVERED %s %s\n", vh[hit].id, vh[hit].name); }

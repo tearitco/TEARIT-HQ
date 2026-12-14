@@ -4,7 +4,5 @@
 88	78	BUNK (SLEEP)	stub	sleep
 92	68	SHOWER	stub	shower
 106	71	HELIPAD	stub	helipad
-88	130	JEEP (RECOVER)	stub	fulton_car_1
-96	134	SEDAN (RECOVER)	stub	fulton_car_2
-104	130	ARMORED CAR (RECOVER)	stub	fulton_car_3
+90	88	GARAGE (TELEPORT)	goto	garage
 spawn 96 85

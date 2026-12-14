@@ -40,15 +40,3 @@ GEO | SEG | truck_axle_r | 3.35 | 0.35 | black | black | 96.6,84.4 | 96.6,86.6 |
 GEO | SEG | truck_mg | 5.0 | 0.1 | black | black | 97,85.5 | 98.4,85.5 | #202020
 SPIN | heli_rotor_a | 104 | 74 | 360
 SPIN | heli_rotor_b | 104 | 74 | 360
-GEO | PRISM | yard_deck | 0 | 2.95 | deckedge | rust | 80,124 112,124 112,142 80,142 | #8a8a8a
-GEO | SEG | yard_rail_w | 3.5 | 0.2 | yellow | yellow | 80,124 | 80,142 | #d4a017
-GEO | SEG | yard_rail_e | 3.5 | 0.2 | yellow | yellow | 112,124 | 112,142 | #d4a017
-GEO | SEG | yard_rail_s | 3.5 | 0.2 | yellow | yellow | 80,142 | 112,142 | #d4a017
-GEO | SEG | yard_rail_nw | 3.5 | 0.2 | yellow | yellow | 80,124 | 95,124 | #d4a017
-GEO | SEG | yard_rail_ne | 3.5 | 0.2 | yellow | yellow | 99,124 | 112,124 | #d4a017
-GEO | BOX | car_1_body | 3.0 | 3.8 | 0 | cred | cred | 88 | 130 | 1.5 | 0.8 | #b03030
-GEO | BOX | car_1_cab | 3.8 | 4.4 | 0 | black | black | 88 | 130 | 0.7 | 0.6 | #202020
-GEO | BOX | car_2_body | 3.0 | 3.7 | 0 | cblue | cblue | 96 | 134 | 1.7 | 0.8 | #304fb0
-GEO | BOX | car_2_cab | 3.7 | 4.3 | 0 | black | black | 96 | 134 | 0.8 | 0.6 | #202020
-GEO | BOX | car_3_body | 3.0 | 4.4 | 0 | brown | brown | 104 | 130 | 2.0 | 1.0 | #8b4513
-GEO | BOX | car_3_turret | 4.4 | 5.0 | 0 | black | black | 104 | 130 | 0.8 | 0.7 | #202020

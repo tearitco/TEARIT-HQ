@@ -90,7 +90,7 @@
     else if (g[0] === 'CLONE_DEAD' && k >= 2) { for (i = 0; i < st.clones.length; i++) if (st.clones[i].id === g[1]) st.clones[i].dead = true; if (st.active === g[1]) st.active = 'none'; }
     else if (g[0] === 'ACTIVE' && k >= 2) st.active = cut(g[1], 15);
     else if (g[0] === 'PAGE' && k >= 3) { c = this.living(g[1]); if (!c) return false; c.page = cut(g[2], 39); c.haspos = false; }
-    else if (g[0] === 'VEHICLE_RECOVERED' && k >= 3) { var v = null; for (i = 0; i < this.D.vehicles.length; i++) if (this.D.vehicles[i].id === g[1] && this.D.vehicles[i].start === 'yard' && !st.rec[g[1]]) v = this.D.vehicles[i]; if (!v) return false; st.rec[v.id] = true; }
+    else if (g[0] === 'VEHICLE_RECOVERED' && k >= 3) { var v = null; for (i = 0; i < this.D.vehicles.length; i++) if (this.D.vehicles[i].id === g[1] && this.D.vehicles[i].start === 'garage' && !st.rec[g[1]]) v = this.D.vehicles[i]; if (!v) return false; st.rec[v.id] = true; }
     else if (g[0] === 'POS' && k >= 4) { c = this.living(g[1]); if (!c) return false; c.haspos = true; c.px = atol(g[2]); c.py = atol(g[3]); }
     else if (g[0] === 'MISSION_START' && k >= 3 && st.prog.length < 128) st.prog.push({ mid: cut(g[1], 23), clone: cut(g[2], 15), done: false });
     else if (g[0] === 'MISSION_DONE' && k >= 3) { var hit = -1; for (i = 0; i < st.prog.length; i++) if (!st.prog[i].done && st.prog[i].mid === g[1] && st.prog[i].clone === g[2]) hit = i; if (hit < 0) return false; st.prog[hit].done = true; }
@@ -133,7 +133,7 @@
   Game.prototype.act = function (id, a) {
     var c = this.living(id), D = this.D, i, m, row; if (!c) return { ok: false, code: 5 };
     if (a.indexOf('fulton_') === 0) {
-      var vid = a.slice(7), hit = null; for (i = 0; i < D.vehicles.length; i++) if (D.vehicles[i].id === vid && D.vehicles[i].start === 'yard') hit = D.vehicles[i];
+      var vid = a.slice(7), hit = null; for (i = 0; i < D.vehicles.length; i++) if (D.vehicles[i].id === vid && D.vehicles[i].start === 'garage') hit = D.vehicles[i];
       if (!hit) return { ok: true, msg: 'ACT ' + a + ': nothing to recover' };
       if (this.st.rec[hit.id]) return { ok: true, msg: hit.id + ' is already at the base' };
       this.append('VEHICLE_RECOVERED | ' + hit.id + ' | ' + cut(c.id, 15)); var first = 'RECOVERED ' + hit.id + ' ' + hit.name;
@@ -177,7 +177,7 @@
     if (page === 'mothra_base' && this.files && this.files.base) {
       if (!this.base) { var hs = parseHotspots(this.files.base.hotspots); this.base = { rows: lines(this.files.base.map).filter(function (l, i, a) { return !(i === a.length - 1 && l === ''); }), hot: hs.hot, spawn: hs.spawn || { x: 0, y: 0 }, geom: parseGeomCells(this.files.base.geomcells), bglyph: '' }; }
       return this.base; }
-    var room = this.pageRoom(page); return room ? buildRoom(room) : null;
+    var room = this.pageRoom(page); if (!room) return null; var dk = buildRoom(room), gt = this.files && this.files.geom && this.files.geom[page]; if (gt) dk.geom = parseGeomCells(gt); return dk;   /* a page may have its own true-geometry collision cells (the garage cars) */
   };
 
   /* ---------- the key driver (title_driver.c): one key code -> the same ops, writes no fact itself ---------- */

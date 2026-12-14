@@ -2,7 +2,7 @@
 # MISSION | id | title | giver action | goal action | reward tears
 #   giver action = the hotspot action (hotspots.txt arg) where pressing Enter OFFERS and STARTS the mission for the active clone (one mission per press, in file order)
 #   goal action  = the hotspot action where pressing Enter, with the mission started, FINISHES it and grants the reward as a GRANT row; a goal ending in * matches every action with that prefix
-# MISSION 1 (owner 2026-12-13): go to the cars in the car yard (south end of the south bridge) and have one of them recovered (fultoned) back to the base. The recovery itself is a VEHICLE_RECOVERED row; the base's vehicle stats page then shows it.
-MISSION | m_cars | MISSION 1: go to the cars in the yard and have one recovered to the base | briefing | fulton_* | 3
+# MISSION 1 (owner 2026-12-13): go to the cars in the GARAGE (a separate page, teleported to from the base) and have one of them recovered (fultoned) back to the base. The recovery itself is a VEHICLE_RECOVERED row; the base's vehicle stats page then shows it.
+MISSION | m_cars | MISSION 1: go to the garage (teleport from the base), and have one car recovered to the base | briefing | fulton_* | 3
 # m_test is the FAKE mission that tests the driver and the ledger: take the briefing, then report to the helipad.
 MISSION | m_test | TEST: take the briefing, then report to the helipad | briefing | helipad | 2

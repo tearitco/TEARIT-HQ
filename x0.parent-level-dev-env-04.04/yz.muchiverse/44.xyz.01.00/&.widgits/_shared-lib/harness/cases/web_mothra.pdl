@@ -21,28 +21,36 @@ EXPECT_EXIT | 0 | title_driver-builds-strict
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/room_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/room_op.c
 EXPECT_EXIT | 0 | room_op-builds-strict
 WRITE | rA.txt | 1000 1\n1000 1\n1000 1\n1002 1\n13 1\n
-WRITE | rB.txt | 1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1001 1\n1001 1\n1001 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n13 1\n
-WRITE | rB2.txt | 13 1\n
+WRITE | rB.txt | 1003 1\n1003 1\n1003 1\n1000 1\n1000 1\n1000 1\n13 1\n
+WRITE | rB2.txt | 1002 1\n1002 1\n1002 1\n1002 1\n1002 1\n13 1\n
+WRITE | rB3.txt | 13 1\n
+WRITE | rB4.txt | 1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n13 1\n
 WRITE | rC.txt | 109 1\n
 WRITE | rD.txt | 1002 1\n1002 1\n1002 1\n1000 1\n1000 1\n1000 1\n13 1\n
 WRITE | rE.txt | 1001 1\n1001 1\n1001 1\n1001 1\n13 1\n
 WRITE | rE2.txt | 1002 1\n1002 1\n1002 1\n1001 1\n1001 1\n1001 1\n1001 1\n1001 1\n13 1\n
 WRITE | rF.txt | 109 1\n27 1\n
 WRITE | rG.txt | 27 1\n
+WRITE | rH.txt | 109 1\n1000 1\n1000 1\n1000 1\n1002 1\n13 1\n
+WRITE | rI.txt | 1002 1\n1002 1\n1002 1\n1001 1\n1001 1\n1001 1\n1001 1\n1001 1\n13 1\n
 RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Test
 EXPECT_EXIT | 0 | the-C-side-makes-its-clone
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rA.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB2.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB3.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB4.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rC.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rD.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rE.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rE2.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rF.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rG.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rH.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rI.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
 EXPECT_OUT | tears=5 | the-C-ledger-ends-with-5-tears
-RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/run_relay.js | $T/app | $T/js.ledger | Test | $T/rA.txt | $T/rB.txt | $T/rB2.txt | $T/rC.txt | $T/rD.txt | $T/rE.txt | $T/rE2.txt | $T/rF.txt | $T/rG.txt
+RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/run_relay.js | $T/app | $T/js.ledger | Test | $T/rA.txt | $T/rB.txt | $T/rB2.txt | $T/rB3.txt | $T/rB4.txt | $T/rC.txt | $T/rD.txt | $T/rE.txt | $T/rE2.txt | $T/rF.txt | $T/rG.txt | $T/rH.txt | $T/rI.txt
 EXPECT_EXIT | 0 | the-JS-side-runs-the-same-relays
 EXPECT_OUT | tears=5 page=mothra_base pos=96 85 | the-JS-ledger-ends-with-5-tears-on-the-base-at-its-spawn
 RUN | cmp | $T/app/state/clones.ledger | $T/js.ledger
@@ -72,8 +80,6 @@ RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_geometry.pdl | $HOUSE/&.hq-app
 EXPECT_EXIT | 0 | published-base_geometry.pdl-equals-the-house-file
 RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_vehicles.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/base_vehicles.pdl
 EXPECT_EXIT | 0 | published-base_vehicles.pdl-equals-the-house-file
-RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_yard.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/base_yard.pdl
-EXPECT_EXIT | 0 | published-base_yard.pdl-equals-the-house-file
 RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_biomes.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/base_biomes.pdl
 EXPECT_EXIT | 0 | published-base_biomes.pdl-equals-the-house-file
 RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_layers.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/base_layers.pdl
@@ -84,4 +90,8 @@ RUN | cmp | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/syst
 EXPECT_EXIT | 0 | published-hotspots.txt-equals-the-house-file
 RUN | cmp | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | $HOUSE/&.hq-apps/mothra-web/docs/data/geom_cells.txt
 EXPECT_EXIT | 0 | published-geom_cells.txt-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/garage_geometry.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/garage_geometry.pdl
+EXPECT_EXIT | 0 | published-garage_geometry.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/garage/geom_cells.txt | $HOUSE/&.hq-apps/mothra-web/docs/data/garage_geom_cells.txt
+EXPECT_EXIT | 0 | published-garage_geom_cells-equals-the-house-file
 CLEAN |

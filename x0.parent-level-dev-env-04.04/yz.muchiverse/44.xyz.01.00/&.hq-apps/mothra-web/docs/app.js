@@ -4,13 +4,13 @@
   'use strict';
   var STORE = 'mothra.ledger.v1';
   function get(url) { return new Promise(function (ok, bad) { var x = new XMLHttpRequest(); x.open('GET', url); x.onload = function () { x.status >= 200 && x.status < 300 ? ok(x.responseText) : bad(new Error(url + ' ' + x.status)); }; x.onerror = function () { bad(new Error(url + ' failed')); }; x.send(); }); }
-  var NAMES = ['options.pdl', 'missions.pdl', 'vehicles.pdl', 'keys.pdl', 'rooms.pdl', 'map.txt', 'hotspots.txt', 'geom_cells.txt', 'base_geometry.pdl', 'base_vehicles.pdl', 'base_yard.pdl', 'base_biomes.pdl', 'base_layers.pdl'];
+  var NAMES = ['options.pdl', 'missions.pdl', 'vehicles.pdl', 'keys.pdl', 'rooms.pdl', 'map.txt', 'hotspots.txt', 'geom_cells.txt', 'garage_geom_cells.txt', 'garage_geometry.pdl', 'base_geometry.pdl', 'base_vehicles.pdl', 'base_biomes.pdl', 'base_layers.pdl'];
   function loadData(prefix) {
     return Promise.all(NAMES.map(function (n) { return get((prefix || '') + 'data/' + n); })).then(function (t) { var d = {}; NAMES.forEach(function (n, i) { d[n] = t[i]; }); return d; });
   }
   function makeGame(d) {
     var data = { options: d['options.pdl'], missions: d['missions.pdl'], vehicles: d['vehicles.pdl'], keys: d['keys.pdl'], rooms: d['rooms.pdl'] };
-    var files = { base: { map: d['map.txt'], hotspots: d['hotspots.txt'], geomcells: d['geom_cells.txt'] } };
+    var files = { geom: { garage: d['garage_geom_cells.txt'] }, base: { map: d['map.txt'], hotspots: d['hotspots.txt'], geomcells: d['geom_cells.txt'] } };
     var g = new Mothra.Game(data, files), saved = null; try { saved = root.localStorage.getItem(STORE); } catch (e) {}
     var status = { ok: true, restored: false };
     if (saved) { var r = g.load(saved); if (r.ok) status.restored = true; else { status = { ok: false, bad: r.bad }; g = new Mothra.Game(data, files); } }

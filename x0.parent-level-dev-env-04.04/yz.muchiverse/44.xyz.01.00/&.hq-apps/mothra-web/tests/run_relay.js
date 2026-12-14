@@ -8,7 +8,7 @@ var app = process.argv[2], out = process.argv[3], name = process.argv[4], relays
 function rd(f) { return fs.readFileSync(path.join(app, f), 'utf8'); }
 var maps = path.join(app, 'maps');
 var data = { options: rd('options.pdl'), missions: rd('missions.pdl'), vehicles: rd('vehicles.pdl'), keys: rd('keys.pdl'), rooms: fs.existsSync(path.join(app, 'rooms.pdl')) ? rd('rooms.pdl') : fs.readFileSync(path.join(__dirname, '..', 'docs', 'data', 'rooms.pdl'), 'utf8') };
-var files = { base: { map: fs.readFileSync(path.join(maps, 'mothra_base', 'map.txt'), 'utf8'), hotspots: fs.readFileSync(path.join(maps, 'mothra_base', 'hotspots.txt'), 'utf8'), geomcells: fs.readFileSync(path.join(maps, 'mothra_base', 'geom_cells.txt'), 'utf8') } };
+var gcp = path.join(maps, 'garage', 'geom_cells.txt'); var files = { geom: { garage: fs.existsSync(gcp) ? fs.readFileSync(gcp, 'utf8') : '' }, base: { map: fs.readFileSync(path.join(maps, 'mothra_base', 'map.txt'), 'utf8'), hotspots: fs.readFileSync(path.join(maps, 'mothra_base', 'hotspots.txt'), 'utf8'), geomcells: fs.readFileSync(path.join(maps, 'mothra_base', 'geom_cells.txt'), 'utf8') } };
 var g = new M.Game(data, files), r = g.newClone(name);
 if (!r.ok) { console.error('new clone failed: ' + r.msg); process.exit(2); }
 relays.forEach(function (f) { M.lines(fs.readFileSync(f, 'utf8')).forEach(function (l) { if (!l) return; g.key(parseInt(l, 10)); }); });

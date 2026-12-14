@@ -1,0 +1,8 @@
+# garage_geometry.pdl - the GARAGE PAGE: a separate page of the book (owner 2026-12-13: "garage and traffic will be a separate page teleported to"), TRUE geometry in the page's own coordinates (32 x 20 cells, 1 cell = 2 m, heights in levels). Not part of the Mothra Base page: the base reaches it with the hotspot GARAGE (TELEPORT) (verb goto, a PAGE ledger row).
+# The floor is the page's ROOM (rooms.pdl, glyph 3). Cars are BOX shapes; each has a hotspot on its centre cell (hotspots.txt: action fulton_car_N) and a row in vehicles.pdl (start garage).
+BOX    | car_1_body   | 3.0 | 3.8 | 0 | cred   | cred   | 6  | 8 | 1.5 | 0.8
+BOX    | car_1_cab    | 3.8 | 4.4 | 0 | black  | black  | 6  | 8 | 0.7 | 0.6
+BOX    | car_2_body   | 3.0 | 3.7 | 0 | cblue  | cblue  | 16 | 8 | 1.7 | 0.8
+BOX    | car_2_cab    | 3.7 | 4.3 | 0 | black  | black  | 16 | 8 | 0.8 | 0.6
+BOX    | car_3_body   | 3.0 | 4.4 | 0 | brown  | brown  | 26 | 8 | 2.0 | 1.0
+BOX    | car_3_turret | 4.4 | 5.0 | 0 | black  | black  | 26 | 8 | 0.8 | 0.7

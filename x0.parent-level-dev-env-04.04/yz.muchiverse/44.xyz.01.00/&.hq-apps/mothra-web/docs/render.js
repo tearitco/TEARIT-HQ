@@ -5,9 +5,9 @@
   var F = function (l) { return Mothra.fields(l); };
   function tiles(text) { var t = {}; Mothra.lines(text).forEach(function (l) { var g = F(l); if (g[0] === 'TILE' && g.length >= 5) t[g[1]] = '#' + g[4]; }); return t; }
   function layersOn(text) { var on = {}; Mothra.lines(text).forEach(function (l) { var g = F(l); if (g[0] === 'LAYER' && g.length >= 5 && g[3] === 'geometry') on[g[4]] = g[2] === 'on'; }); return on; }
-  function shapes(raw) {
+  function shapes(raw, which) {
     var tl = tiles(raw['base_biomes.pdl']), on = layersOn(raw['base_layers.pdl']), out = [], spin = {};
-    ['base_geometry.pdl', 'base_vehicles.pdl', 'base_yard.pdl'].forEach(function (f) { if (on[f] === false) return;
+    (which === 'garage' ? ['garage_geometry.pdl'] : ['base_geometry.pdl', 'base_vehicles.pdl']).forEach(function (f) { if (on[f] === false) return;
       Mothra.lines(raw[f]).forEach(function (l) { if (!l || l[0] === '#') return; var g = F(l), k = g[0], s;
         if (k === 'SPIN' && g.length >= 5) { spin[g[1]] = { x: +g[2] + .5, y: +g[3] + .5, dps: +g[4] }; return; }
         if (k === 'PRISM' && g.length >= 7) { var pts = g[6].split(' ').map(function (p) { var q = p.split(','); return [+q[0], +q[1]]; }); s = { k: 'P', name: g[1], z: +g[3], col: tl[g[4]] || '#888', pts: pts }; }
@@ -24,14 +24,14 @@
     function rot(p) { var dx = p[0] - m.x, dy = p[1] - m.y; return [m.x + dx * c - dy * sn, m.y + dx * sn + dy * c]; }
     return { k: 'S', name: s.name, z: s.z, r: s.r, col: s.col, a: rot(s.a), b: rot(s.b) };
   }
-  function drawBase(ctx, W, H, sh, game, clone, t, zoom) {
+  function drawBase(ctx, W, H, sh, game, clone, t, zoom, page) {
     var S = zoom, cx = clone ? clone.px + .5 : 96, cy = clone ? clone.py + .5 : 85, ox = W / 2 - cx * S, oy = H / 2 - cy * S;
-    ctx.fillStyle = '#245f80'; ctx.fillRect(0, 0, W, H);
+    page = page || 'mothra_base'; var dk0 = game.desk(page); ctx.fillStyle = page === 'mothra_base' ? '#245f80' : '#1b1740'; ctx.fillRect(0, 0, W, H); if (page !== 'mothra_base' && dk0) { ctx.fillStyle = '#5a5a5a'; ctx.fillRect(ox, oy, dk0.rows[0].length * S, dk0.rows.length * S); }
     sh.list.forEach(function (s0) { var s = spun(s0, sh.spin, t); ctx.fillStyle = s.col; ctx.strokeStyle = s.col;
       if (s.k === 'P') { ctx.beginPath(); s.pts.forEach(function (p, i) { var x = ox + p[0] * S, y = oy + p[1] * S; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.fill(); }
       else if (s.k === 'C') { ctx.beginPath(); ctx.arc(ox + s.c[0] * S, oy + s.c[1] * S, s.r * S, 0, 6.2832); ctx.fill(); }
       else { ctx.lineWidth = Math.max(2, 2 * s.r * S); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ox + s.a[0] * S, oy + s.a[1] * S); ctx.lineTo(ox + s.b[0] * S, oy + s.b[1] * S); ctx.stroke(); } });
-    var d = game.desk('mothra_base'); ctx.lineWidth = 2; ctx.font = '12px Georgia'; ctx.textBaseline = 'bottom';
+    var d = dk0; ctx.lineWidth = 2; ctx.font = '12px Georgia'; ctx.textBaseline = 'bottom';
     d.hot.forEach(function (h) { var x = ox + h.x * S, y = oy + h.y * S, near = clone && Math.abs(h.x - clone.px) + Math.abs(h.y - clone.py) <= 3;
       ctx.strokeStyle = '#ffd77a'; ctx.strokeRect(x + 1, y + 1, S - 2, S - 2); if (near) { ctx.fillStyle = '#fff6d6'; ctx.fillText(h.label, x - 4, y - 2); } });
     if (clone) { ctx.fillStyle = '#5aa0dc'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox + (clone.px + .5) * S, oy + (clone.py + .5) * S, S * .8, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(clone.name, ox + (clone.px + .5) * S - 14, oy + (clone.py - .3) * S); }

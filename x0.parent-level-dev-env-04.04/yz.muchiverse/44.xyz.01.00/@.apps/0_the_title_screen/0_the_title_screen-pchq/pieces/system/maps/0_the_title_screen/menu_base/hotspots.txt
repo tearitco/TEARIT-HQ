@@ -4,4 +4,6 @@
 7	2	OPTIONS	stub	options
 9	2	TITLE	goto	title
 11	2	BACK TO BASE	goto	mothra_base
+1	4	GARAGE	goto	garage
+3	4	TRAFFIC	goto	traffic
 spawn 6 6

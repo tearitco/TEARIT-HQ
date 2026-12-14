@@ -78,3 +78,16 @@ CELL | menu_base | 7  | 2 | hotspot | OPTIONS   | stub | options
 CELL | menu_base | 9  | 2 | hotspot | TITLE     | goto | title
 CELL | menu_base | 11 | 2 | hotspot | BACK TO BASE | goto | mothra_base
 CELL | menu_base | 6  | 6 | spawn   | start | - | -
+# --- GARAGE and TRAFFIC are SEPARATE PAGES teleported to (owner 2026-12-13), not part of the base page. The garage floor is this ROOM; its cars are TRUE geometry (garage_geometry.pdl -> geom3d.txt and geom_cells.txt in the page's desk).
+ROOM | garage | 32 | 20 | 3
+CELL | garage | 6  | 8  | hotspot | JEEP (RECOVER)          | stub | fulton_car_1
+CELL | garage | 16 | 8  | hotspot | SEDAN (RECOVER)         | stub | fulton_car_2
+CELL | garage | 26 | 8  | hotspot | ARMORED CAR (RECOVER)   | stub | fulton_car_3
+CELL | garage | 16 | 18 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | garage | 16 | 14 | spawn   | start | - | -
+ROOM | traffic | 13 | 8 | 3
+CELL | traffic | 6  | 2 | hotspot | TRAFFIC: NOT BUILT YET | stub | traffic
+CELL | traffic | 11 | 2 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | traffic | 6  | 6 | spawn   | start | - | -
+CELL | menu_base | 1 | 4 | hotspot | GARAGE  | goto | garage
+CELL | menu_base | 3 | 4 | hotspot | TRAFFIC | goto | traffic
