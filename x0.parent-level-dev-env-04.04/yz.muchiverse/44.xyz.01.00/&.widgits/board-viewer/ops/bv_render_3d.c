@@ -65,6 +65,11 @@
 #include "bv_gpu_raymarch.h"   /* Path A - GPU raymarch backend (BV-GPU-RENDER-DESIGN.md) */
 #include "bv_geom_load.inc"    /* the desk's geom3d.txt -> BvGpuGeo shapes (G4) */
 static BvGpuGeo g_geo[BV_GPU_MAX_GEO]; static int g_geo_n = 0;   /* the loaded desk's true geometry, cell space, replaced whenever the desk reloads */
+#include <ctype.h>
+#include <stdint.h>
+#include "bv_particles.inc"    /* the desk particles.pdl: smoke, fire, sparks as a pure function of the clock (2026-12-14; same rule as @.apps/0_the_title_screen/ops/particle_op.c, case bv_particles) */
+static BvPSet g_part; static int g_part_n = 0; static double g_part_t0 = 0;   /* the loaded desk particles (cell space) and the monotonic ms they started at */
+typedef struct { float d; int i; } BvPOrd; static int bvp_ord_cmp(const void *a, const void *b) { float x = ((const BvPOrd *)a)->d, y = ((const BvPOrd *)b)->d; return (x > y) - (x < y); }
 #include "bv_move_range.c"    /* shared Move range finder file helpers */
 #include "../../_shared-lib/khtpm_locations.c"   /* loc_resolve_saved(): saved paths resolved against the live house root */
 #include "../../_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
@@ -687,6 +692,7 @@ static int maker_load_base(const char *root) {
     g_mk.ok = 1;
     if (!g_ml_dir_override) { snprintf(s_good_dir, sizeof(s_good_dir), "%s", dir); snprintf(s_good_root, sizeof(s_good_root), "%s", root); }
     if (!g_ml_dir_override) { char gp[4500]; snprintf(gp, sizeof gp, "%s/geom3d.txt", dir); g_geo_n = bvg_load(gp, g_geo, BV_GPU_MAX_GEO); }      /* true geometry of this desk (cell space), reloaded with it; no file = 0 shapes, the picture is as before */
+    if (!g_ml_dir_override) { char pp[4500]; snprintf(pp, sizeof pp, "%s/particles.pdl", dir); g_part_n = bvp_load(pp, &g_part); { struct timespec pt; clock_gettime(CLOCK_MONOTONIC, &pt); g_part_t0 = ((double)pt.tv_sec + pt.tv_nsec * 1e-9) * 1000.0; }  }  /* the desk particles, reloaded with it; no file = 0 emitters, the picture is as before */
     return 1;
 }
 
@@ -4599,6 +4605,19 @@ static int render_one_frame(void) {
                 sc.light_col[li][0] = L[4]; sc.light_col[li][1] = L[5]; sc.light_col[li][2] = L[6]; sc.light_col[li][3] = L[7]; }
             /* TRUE GEOMETRY (G4, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): the desk's geom3d.txt shapes in world space (X = x - vox, Z = y - voy, Y = zoff + 1 + height); drawn by the GPU path only (the CPU loop does not draw them) */
             for (int gi = 0; gi < g_geo_n && sc.geo_n < BV_GPU_MAX_GEO; gi++) { { struct timespec gt; clock_gettime(CLOCK_MONOTONIC, &gt); bvg_spin(&g_geo[gi], (double)gt.tv_sec + gt.tv_nsec * 1e-9, &sc.geo[sc.geo_n]); } bvg_place(&sc.geo[sc.geo_n], vox, voy, g_mk.zoff); sc.geo_n++; }
+            /* PARTICLES (2026-12-14, bv_particles.inc): the desk's emitters evaluated at the engine clock (nothing stored), cell space -> world like a shape (X = x - vox, Z = y - voy, Y = zoff + 1 + z), the nearest
+             * BV_GPU_MAX_PART kept, drawn far to near by the shader as soft spheres. Looks only. */
+            if (g_part_n > 0) {
+                static BvPart pb[512]; static BvPOrd po[512]; struct timespec pt; clock_gettime(CLOCK_MONOTONIC, &pt);
+                static int toff_done = 0; static double toff = 0; if (!toff_done) { char ac[PATH_BUF]; snprintf(ac, sizeof ac, "%s/pieces/system/arrow_config.txt", focused_project_root); toff = (double)read_kv_int(ac, "particle_t_ms", 0); toff_done = 1; fprintf(stderr, "particles: %d emitters, clock offset %.0f ms (arrow_config particle_t_ms at %s)\n", g_part_n, toff, ac); }   /* particle_t_ms (arrow_config, default 0): starts the particle clock that many ms in; a PHOTO knob (scene_shot cfg:particle_t_ms=3000 shows the plume at 3 s), read once */
+                int pn = bvp_eval(&g_part, ((double)pt.tv_sec + pt.tv_nsec * 1e-9) * 1000.0 - g_part_t0 + toff, pb, 512);
+                for (int pi = 0; pi < pn; pi++) { float wx = (float)(pb[pi].x - vox), wy = (float)(g_mk.zoff + 1 + pb[pi].z), wz = (float)(pb[pi].y - voy); float dx = wx - sc.eye[0], dy = wy - sc.eye[1], dz = wz - sc.eye[2]; po[pi].d = dx * dx + dy * dy + dz * dz; po[pi].i = pi; }
+                qsort(po, (size_t)pn, sizeof po[0], bvp_ord_cmp);
+                int keep = pn < BV_GPU_MAX_PART ? pn : BV_GPU_MAX_PART;
+                for (int s = 0; s < keep; s++) { const BvPart *q = &pb[po[keep - 1 - s].i]; int o = sc.part_n++;   /* far to near */
+                    sc.part_p[o][0] = (float)(q->x - vox); sc.part_p[o][1] = (float)(g_mk.zoff + 1 + q->z); sc.part_p[o][2] = (float)(q->y - voy); sc.part_p[o][3] = (float)(q->size < 0.02 ? 0.02 : q->size);
+                    sc.part_c[o][0] = q->rgb[0]; sc.part_c[o][1] = q->rgb[1]; sc.part_c[o][2] = q->rgb[2]; sc.part_c[o][3] = (float)(q->alpha < 0 ? 0 : q->alpha > 1 ? 1 : q->alpha); }
+            }
         }
         double ll = lighting_enabled ? game_light_level_sky : 1.0;
         if (ll < 0.15) ll = 0.15;
@@ -5280,7 +5299,7 @@ static int render_one_frame(void) {
                 char kn[24][24]; int kc[24], nk = 0; for (int i = 0; i < g_mk.ev_n; i++) { char kind[24]; const char *nm = g_mk.ev[i].name; size_t kl = strcspn(nm, ":"); if (kl > 23) kl = 23; memcpy(kind, nm, kl); kind[kl] = 0; int f = -1; for (int k = 0; k < nk; k++) if (!strcmp(kn[k], kind)) f = k; if (f < 0 && nk < 24) { f = nk++; snprintf(kn[f], 24, "%s", kind); kc[f] = 0; } if (f >= 0) kc[f]++; }
                 for (int k = 0; k < nk; k++) fprintf(rf, "event_kind_%s=%d\n", kn[k], kc[k]);
                 fprintf(rf, "gpu_boxes=%d\ngpu_box_cap=%d\ngpu_models=%d\ngpu_box_full=%d\nboxes_before_events=%d\n", sc.box_n, BV_GPU_MAX_BOX, sc.model_n, sc.box_n >= BV_GPU_MAX_BOX, g_rb_pre);
-                fprintf(rf, "gpu_geo=%d\ngpu_geo_loaded=%d\ngpu_geo_cap=%d\n", sc.geo_n, g_geo_n, BV_GPU_MAX_GEO);   /* TRUE GEOMETRY: shapes handed to the GPU this frame / loaded from the desk geom3d.txt */
+                fprintf(rf, "gpu_geo=%d\ngpu_geo_loaded=%d\ngpu_geo_cap=%d\ngpu_part=%d\ngpu_part_emitters=%d\ngpu_part_cap=%d\n", sc.geo_n, g_geo_n, BV_GPU_MAX_GEO, sc.part_n, g_part_n, BV_GPU_MAX_PART);   /* TRUE GEOMETRY: shapes handed to the GPU this frame / loaded from the desk geom3d.txt */
                 for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
                 fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\nsky_layers=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct, sc.cl_n);
                 fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
@@ -6116,7 +6135,7 @@ int main(int argc, char **argv) {
          * after each frame). A desk with no motion costs exactly what it did: this block does nothing. */
         int live_tick = 0;
         {
-            int spin_n = 0; for (int gi = 0; gi < g_geo_n; gi++) if (g_geo[gi].spin_dps != 0.0f) spin_n++;
+            int spin_n = g_part_n > 0 ? 1 : 0; for (int gi = 0; gi < g_geo_n; gi++) if (g_geo[gi].spin_dps != 0.0f) spin_n++;   /* particles move by the clock too (2026-12-14) */
             if (spin_n) {
                 static double last_live_ms = 0; char lc[PATH_BUF]; snprintf(lc, sizeof(lc), "%s/pieces/system/arrow_config.txt", project_root);
                 int lfps = read_kv_int(lc, "live_fps", 10); double nowm = bv_now_ms_();

@@ -1,0 +1,19 @@
+# base_particles.pdl - the particles of the Mothra Base page (CONFIG, hand-assembled 2026-12-14; copied to the desk as particles.pdl like hotspots). A burning barrel demo: fire, black smoke, sparks and steam. Kinds and colours are the presets (particle_presets.pdl); emitters are in page CELLS (x y) and levels (z). z is an ABSOLUTE height in levels: the deck top is 2.95 (a first try at z 0.6 was buried inside the deck and invisible). GENERIC V1: looks only.
+PKIND | fire | 0 | 0 | 2.5 | 0.6 | 600 | 1.2 | 0.15 | 0.3
+PKIND | smoke_black | 0.3 | -0.2 | 0.8 | 0.1 | 5000 | 0.5 | 3.2 | 1.0
+PKIND | smoke_white | -0.2 | 0.3 | 1.2 | 0.2 | 3500 | 0.4 | 1.6 | 0.6
+PKIND | spark | 1.4 | -0.9 | 2 | -6.5 | 400 | 0.12 | 0.05 | 0.9
+PKIND | dust | 0.6 | 0.4 | 0.1 | -0.5 | 4000 | 0.25 | 0.45 | 0.5
+PKIND | steam | 0.1 | -0.1 | 1.6 | 0.3 | 2500 | 0.3 | 2 | 0.5
+PKIND | ember | 0.2 | 0.1 | 1.2 | -3 | 1200 | 0.25 | 0.08 | 0.2
+PCOLOR | fire | 255 | 140 | 30
+PCOLOR | smoke_black | 45 | 45 | 50
+PCOLOR | smoke_white | 225 | 225 | 230
+PCOLOR | spark | 255 | 225 | 120
+PCOLOR | dust | 175 | 155 | 125
+PCOLOR | steam | 235 | 240 | 248
+PCOLOR | ember | 255 | 100 | 30
+EMITTER | barrel_fire | fire | 92 | 80 | 3.1 | 12 | 11
+EMITTER | barrel_smoke | smoke_black | 92 | 80 | 3.7 | 6 | 12
+EMITTER | barrel_spark | spark | 92 | 80 | 3.3 | 5 | 13
+EMITTER | pipe_steam | steam | 100 | 92 | 3.1 | 6 | 14

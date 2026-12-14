@@ -20,3 +20,11 @@ EMITTER | demo_spark | spark | 10 | 10 | 0 | 20 | 404
 EMITTER | demo_dust | dust | 10 | 10 | 0 | 5 | 505
 EMITTER | demo_steam | steam | 10 | 10 | 0 | 9 | 606
 EMITTER | demo_ember | ember | 10 | 10 | 0 | 15 | 707
+# LOOK colours (the engine's own PCOLOR rows, r g b 0..255; particle_op ignores them). Looks only: no light, no heat, GENERIC V1.
+PCOLOR | fire | 255 | 140 | 30
+PCOLOR | smoke_black | 45 | 45 | 50
+PCOLOR | smoke_white | 225 | 225 | 230
+PCOLOR | spark | 255 | 225 | 120
+PCOLOR | dust | 175 | 155 | 125
+PCOLOR | steam | 235 | 240 | 248
+PCOLOR | ember | 255 | 100 | 30

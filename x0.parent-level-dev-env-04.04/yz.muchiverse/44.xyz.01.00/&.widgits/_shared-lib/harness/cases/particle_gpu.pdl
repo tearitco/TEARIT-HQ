@@ -1,0 +1,13 @@
+# particle_gpu (2026-12-14): the PARTICLE pass of the GPU raymarcher (bv_raymarch.frag, BvGpuScene.part_*), headless EGL. HAND VALUES: a particle on the centre ray blends exactly out = mix(base, colour, alpha) at the centre pixel (alpha 1 gives pure red 255,0,0; alpha 0.5 the half mix with the baseline pixel); far pixels, alpha 0, part_n 0 and a particle BEHIND the surface the ray hit leave the picture byte-identical; the same particle IN FRONT of that surface shows (the control that makes the occlusion check able to fail); the edge is soft. The mutant moves the particle off the ray and the SAME checks must fail.
+RESULTS | ../results/particle_gpu.txt
+CASE    | gpu
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I | $HOUSE/&.widgits/board-viewer/ops | -o | $T/g | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_part_test.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | builds-strict
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/g
+EXPECT_EXIT | 0 | all-nine-checks-pass
+EXPECT_OUT | PARTICLE PASS OK | pass-line
+EXPECT_OUT | CONTROL | the-in-front-control-ran
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/g | mutant
+EXPECT_EXIT | 1 | NEGATIVE-a-particle-moved-off-the-ray-fails-the-checks
+CLEAN |

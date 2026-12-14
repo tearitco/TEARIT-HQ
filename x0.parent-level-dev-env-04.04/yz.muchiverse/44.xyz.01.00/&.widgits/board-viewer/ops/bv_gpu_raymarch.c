@@ -107,7 +107,7 @@ static int        s_terr_alloc = 0;           /* terrain-array storage created *
 static int        s_mdl_alloc = 0;
 /* cached uniform locations (glGetUniformLocation is a string lookup) */
 static struct {
-    GLint ngeo, ga, gb, gc, gd, gv, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
+    GLint np, pp, pc, ngeo, ga, gb, gc, gd, gv, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
 } s_u;
 
 static GLuint compile(GLenum type, const char *src) {
@@ -261,6 +261,7 @@ static int gl_ensure_context(void) {
     s_u.para=UL("u_para"); s_u.para_on=UL("u_para_on"); s_u.para_size=UL("u_para_size"); s_u.para_loop=UL("u_para_loop");
     s_u.wire_edge=UL("u_wire_edge"); s_u.wire_thin=UL("u_wire_thin"); s_u.nbox=UL("u_nbox"); s_u.bmin=UL("u_bmin"); s_u.bmax=UL("u_bmax"); s_u.bcol=UL("u_bcol");
     s_u.cut=UL("u_cut"); s_u.cuty=UL("u_cuty"); s_u.cutp=UL("u_cutp"); s_u.cutr=UL("u_cutr"); s_u.cuta=UL("u_cuta"); s_u.cutt=UL("u_cutt"); s_u.cutb=UL("u_cutb");
+    s_u.np=UL("u_np"); s_u.pp=UL("u_pp"); s_u.pc=UL("u_pc");   /* particles */
     s_u.ngeo=UL("u_ngeo"); s_u.ga=UL("u_gA"); s_u.gb=UL("u_gB"); s_u.gc=UL("u_gC"); s_u.gd=UL("u_gD"); s_u.gv=UL("u_gV");   /* true geometry */
     s_u.ptex=UL("u_ptex"); s_u.bmdl=UL("u_bmdl"); s_u.mdl=UL("u_mdl"); s_u.mdim=UL("u_mdim"); s_u.plants=UL("u_plants"); s_u.plant_seed=UL("u_plant_seed");
     #undef UL
@@ -530,6 +531,11 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
             glUniform4fv(s_u.bcol, nb, bcol);
             glUniform1iv(s_u.bmdl, nb, bmdl);
         }
+    }
+    {   /* PARTICLES: two vec4 arrays; part_n 0 draws exactly as before */
+        int np = s->part_n; if (np < 0) np = 0; if (np > BV_GPU_MAX_PART) np = BV_GPU_MAX_PART;
+        glUniform1i(s_u.np, np);
+        if (np > 0) { glUniform4fv(s_u.pp, np, &s->part_p[0][0]); glUniform4fv(s_u.pc, np, &s->part_c[0][0]); }
     }
     {   /* TRUE GEOMETRY (BvGpuGeo): packed into five vec4 arrays; geo_n 0 draws exactly as before */
         int ng = s->geo_n; if (ng < 0) ng = 0; if (ng > BV_GPU_MAX_GEO) ng = BV_GPU_MAX_GEO;

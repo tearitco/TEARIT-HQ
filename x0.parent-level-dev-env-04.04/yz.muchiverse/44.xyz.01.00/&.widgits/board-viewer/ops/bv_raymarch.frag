@@ -123,6 +123,9 @@ float cl_hgt(int i, int cx, int cz) {   // 0.0 = no cloud in this column, else i
 vec3 cl_colour(int look) { return look == 1 ? vec3(0.80, 0.82, 0.86) : (look == 2 ? vec3(0.95, 0.97, 1.0) : (look == 3 ? vec3(0.48, 0.50, 0.56) : vec3(0.97, 0.98, 1.0))); }
 
 // ---- TRUE GEOMETRY (2026-12-13): analytic prism / cylinder / capsule, same maths as bv_geom_ray.inc (checked against it by bv_gpu_geo_test) ----
+uniform int   u_np;
+uniform vec4  u_pp[128];   // PARTICLES: world x, y, z, radius (sorted far to near by the renderer)
+uniform vec4  u_pc[128];   // r, g, b, alpha
 uniform int   u_ngeo;
 uniform vec4  u_gA[64];   // kind, y0, y1, radius
 uniform vec4  u_gB[64];   // rgb, unused
@@ -495,5 +498,18 @@ void main() {
     if (u_clear != 0) fa = 1.0 - f;
     else col = mix(col, u_sky, f);
   }
+  /* PARTICLES (2026-12-14, bv_particles.inc): soft translucent spheres (smoke, fire, sparks) blended over the finished picture, far to near (the renderer sorts them). A particle behind the
+   * surface this ray hit is skipped. The edge fades (1 - d2/r2 squared) so a puff reads as a cloud, not a ball. Looks only: no light, no shadow. GENERIC V1. */
+  float pa = 0.0;
+  for (int i = 0; i < 128; i++) {
+    if (i >= u_np) break;
+    vec3 oc = u_pp[i].xyz - ro; float tc = dot(oc, rd);
+    if (tc <= 0.0 || (hit && tc > bestT)) continue;
+    float r2 = u_pp[i].w * u_pp[i].w, d2 = dot(oc, oc) - tc * tc;
+    if (d2 >= r2) continue;
+    float f = 1.0 - d2 / r2, a = u_pc[i].a * f * f;
+    col = mix(col, u_pc[i].rgb, a); pa = max(pa, a);
+  }
+  fa = max(fa, pa);
   o_col = vec4(clamp(col, 0.0, 1.0), fa);
 }
