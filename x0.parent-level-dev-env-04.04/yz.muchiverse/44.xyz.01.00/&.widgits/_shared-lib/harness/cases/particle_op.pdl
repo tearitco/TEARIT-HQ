@@ -8,6 +8,7 @@ COPY | @.apps/0_the_title_screen/jobs/particle_spread.pdl | particle_spread.pdl
 COPY | @.apps/0_the_title_screen/jobs/particle_bad.pdl | particle_bad.pdl
 COPY | @.apps/0_the_title_screen/jobs/particle_big.pdl | particle_big.pdl
 COPY | @.apps/0_the_title_screen/jobs/particle_old.pdl | particle_old.pdl
+COPY | @.apps/0_the_title_screen/particle_presets.pdl | particle_presets.pdl
 COPY | @.apps/0_the_title_screen/jobs/particle_h0.txt | particle_h0.txt
 COPY | @.apps/0_the_title_screen/jobs/particle_h1200.txt | particle_h1200.txt
 COPY | @.apps/0_the_title_screen/jobs/particle_h2000.txt | particle_h2000.txt
@@ -48,4 +49,10 @@ EXPECT_EXIT | 3 | an-unreadable-file-is-refused
 RUN | sh | -c | ./p.bin particle_old.pdl 360000000 > old.out
 RUN | grep | -c | ^P | old.out
 EXPECT_OUT | 100 | a-100-hour-old-world-still-has-exactly-rate-times-life-live-particles-and-answers-at-once
+RUN | ./p.bin | particle_presets.pdl | 1500
+EXPECT_EXIT | 0 | the-seven-presets-run
+EXPECT_OUT | demo_fire | the-fire-emitter-is-alive-at-1500-ms
+EXPECT_OUT | demo_smoke_black | the-black-smoke-emitter-is-alive
+EXPECT_OUT | demo_spark | the-spark-emitter-is-alive-at-1500-ms-its-particles-live-400-ms
+EXPECT_OUT | demo_ember | the-ember-emitter-is-alive
 CLEAN |

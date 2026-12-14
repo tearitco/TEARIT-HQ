@@ -1,0 +1,22 @@
+# particle_presets.pdl - seven particle kinds as DATA (fire, smoke_black, smoke_white, spark, dust, steam, ember) and one demo emitter each (2026-12-14). DRAFTED by a free worker on the MAC (opencode subq-savant-1.4-free, the first job run there), every line read and accepted by claude; the comment above each kind names the real process it models. GENERIC V1 values (owner: scale to realistic later). Used by particle_op; case particle_op checks it runs and every demo emitter is alive at 1500 ms.
+# fire: hot gas is lighter than the air around it, so it rises fast and burns out quickly, shrinking as it goes.
+PKIND | fire | 0 | 0 | 2.5 | 0.6 | 600 | 1.2 | 0.15 | 0.3
+# smoke_black: soot from burning oil or rubber is heavy, rises slowly and spreads wider for a long time.
+PKIND | smoke_black | 0.3 | -0.2 | 0.8 | 0.1 | 5000 | 0.5 | 3.2 | 1.0
+# smoke_white: smoke from burning wood or damp fuel is lighter and thinner, rising gently as it spreads.
+PKIND | smoke_white | -0.2 | 0.3 | 1.2 | 0.2 | 3500 | 0.4 | 1.6 | 0.6
+# spark: a tiny fleck of burning material is thrown fast and briefly, then gravity pulls it back down.
+PKIND | spark | 1.4 | -0.9 | 2 | -6.5 | 400 | 0.12 | 0.05 | 0.9
+# dust: fine grit drifts slowly sideways on the air and settles back to the ground.
+PKIND | dust | 0.6 | 0.4 | 0.1 | -0.5 | 4000 | 0.25 | 0.45 | 0.5
+# steam: water vapour is buoyant, so it climbs and expands, then condenses away to nothing.
+PKIND | steam | 0.1 | -0.1 | 1.6 | 0.3 | 2500 | 0.3 | 2 | 0.5
+# ember: a small glowing coal is carried up by hot air, then cools and falls back.
+PKIND | ember | 0.2 | 0.1 | 1.2 | -3 | 1200 | 0.25 | 0.08 | 0.2
+EMITTER | demo_fire | fire | 10 | 10 | 0 | 12 | 101
+EMITTER | demo_smoke_black | smoke_black | 10 | 10 | 0 | 6 | 202
+EMITTER | demo_smoke_white | smoke_white | 10 | 10 | 0 | 8 | 303
+EMITTER | demo_spark | spark | 10 | 10 | 0 | 20 | 404
+EMITTER | demo_dust | dust | 10 | 10 | 0 | 5 | 505
+EMITTER | demo_steam | steam | 10 | 10 | 0 | 9 | 606
+EMITTER | demo_ember | ember | 10 | 10 | 0 | 15 | 707
