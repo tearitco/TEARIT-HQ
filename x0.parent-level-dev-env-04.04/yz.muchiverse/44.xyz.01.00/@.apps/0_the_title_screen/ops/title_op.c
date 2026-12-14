@@ -1,6 +1,6 @@
 /* title_op (2026-12-13, Spike A of RESPONSE-PLAN-MOTHRA-BASE...): the logic of a game START SCREEN and the CLONE ledger. Rows are data, the ledger is the only authority.
  *   title_op <app_dir> <verb> [args]      <app_dir> holds options.pdl; state/ is created when missing
- *   show | new_clone <name...> | load | pick <id> | kill <id> | centroid | stub <name> | replay | shop <dept> | inventory [id] | buggy <id> take/return | order <id> <item> <qty> <dest> <now_ms> | delivered <dest> <now_ms>   (STORE 2026-12-14: ledger row BUY | clone | item | qty | unit_price; act buy_<id> buys one; store/stock.pdl is data)
+ *   show | new_clone <name...> | load | pick <id> | kill <id> | centroid | stub <name> | replay | shop <dept> | inventory [id] | buggy <id> take/return | order <id> <item> <qty> <dest> <now_ms> | delivered <dest> <now_ms> | blueprints [id]   (STORE 2026-12-14: ledger row BUY | clone | item | qty | unit_price; act buy_<id> buys one; store/stock.pdl is data)
  * DATA options.pdl (" | " separated, '#' comments): OPTION | id | LABEL | action    RULE | key | number   (clone_cost, start_tears, name_max)
  * LEDGER state/clones.ledger, append-only, last field of every row is a chain value h=<8 hex>: 32-bit FNV-1a of (the previous row's h text, "0" for the first) followed by the row text without its h field.
  *   Row kinds: GRANT | tears | n    CLONE_NEW | id | name | cost    CLONE_DEAD | id    ACTIVE | id.   tears = start_tears + GRANT - cost of CLONE_NEW rows.
@@ -192,6 +192,16 @@ int main(int argc, char **argv) {
         for (int j = 0; j < ninv; j++) if (!strcmp(inv[j].clone, cl[i].id)) { const char *nm = inv[j].item; for (int s = 0; s < nst; s++) if (!strcmp(st[s].id, inv[j].item)) nm = st[s].name; printf("BAG %s %s x%ld\n", inv[j].item, nm, inv[j].qty); any = 1; }
         if (!any) printf("the bag is empty\n");
         return 0; }
+    if (!strcmp(v, "blueprints")) {   /* blueprints [id]: the build list with its cost in tears, DERIVED from store/blueprints.pdl (BLUEPRINT and NEED rows) and the stock prices: no cost is stored anywhere */
+        char p[3100], ln[400]; snprintf(p, sizeof p, "%s/store/blueprints.pdl", app); FILE *f = fopen(p, "r"); if (!f) { printf("no blueprints\n"); return 0; }
+        static char bid[64][40], bname[64][60]; static long bcost[64]; static int bn[64]; int nb = 0; int missing = 0;
+        while (fgets(ln, sizeof ln, f)) { char *g[6]; int k = 0; char *c = ln; while (k < 6) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int j = 0; j < k; j++) trim(g[j]);
+            if (g[0][0] == 0x23) continue;
+            if (!strcmp(g[0], "BLUEPRINT") && k >= 5 && nb < 64) { snprintf(bid[nb], 40, "%.39s", g[1]); snprintf(bname[nb], 60, "%.59s", g[2]); bcost[nb] = 0; bn[nb] = 0; nb++; }
+            else if (!strcmp(g[0], "NEED") && k >= 4) { int bi = -1; for (int j = 0; j < nb; j++) if (!strcmp(bid[j], g[1])) bi = j; int si = -1; for (int j = 0; j < nst; j++) if (!strcmp(st[j].id, g[2])) si = j; if (bi < 0) continue; if (si < 0) { missing++; continue; } bcost[bi] += atol(g[3]) * st[si].price; bn[bi]++; } }
+        fclose(f); for (int j = 0; j < nb; j++) { if (argc > 3 && strcmp(argv[3], bid[j])) continue; printf("BLUEPRINT %s %s needs %d items costs %ld tears\n", bid[j], bname[j], bn[j], bcost[j]); }
+        if (missing) printf("WARNING %d NEED rows name an item that is not in the stock\n", missing);
+        return 0; }
     if (!strcmp(v, "buggy")) {   /* buggy <id> take|return: the shopping buggy (a cart): while you hold one you can carry carry_buggy items instead of carry_plain */
         if (argc < 5 || (strcmp(argv[4], "take") && strcmp(argv[4], "return"))) { fprintf(stderr, "usage: title_op <app_dir> buggy <id> take|return\n"); return 2; }
         int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; } int take = !strcmp(argv[4], "take");
@@ -212,6 +222,10 @@ int main(int argc, char **argv) {
         if (!any) printf("nothing ordered to %s\n", argv[3]);
         return 0; }
     if (!strcmp(v, "act")) { if (argc < 5) return 2; int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; } const char *a = argv[4];
+        if (!strcmp(a, "buggy_take") || !strcmp(a, "buggy_return")) {   /* the two Walmart hotspots (entrance rack): the same rules as the buggy verb */
+            int take = a[6] == 't'; if (take && cl[i].buggy) { printf("you already hold a buggy\n"); return 0; } if (!take && !cl[i].buggy) { printf("you hold no buggy\n"); return 0; }
+            if (!take && bagqty(cl[i].id) > carry_plain) { printf("BAG TOO FULL to return the buggy: %ld items, %ld by hand\n", bagqty(cl[i].id), carry_plain); return 0; }
+            char row[200]; snprintf(row, sizeof row, "BUGGY | %.15s | %s", cl[i].id, take ? "take" : "return"); if (append_row(row)) return 3; cl[i].buggy = take; printf("BUGGY %s %s (carry %ld)\n", cl[i].id, take ? "take" : "return", carry_limit(i)); return 0; }
         if (!strncmp(a, "buy_", 4)) {   /* buy one of a STOCK item: a BUY row with the price in it, or a message when there are not enough tears (nothing is written then) */
             int hit = -1; for (int s = 0; s < nst; s++) if (!strcmp(st[s].id, a + 4)) hit = s;
             if (hit < 0) { printf("ACT %s: not in stock\n", a); return 0; }

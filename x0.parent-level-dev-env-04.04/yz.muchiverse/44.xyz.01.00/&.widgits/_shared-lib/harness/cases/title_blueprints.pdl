@@ -1,0 +1,29 @@
+# title_blueprints (2026-12-14): the build list with a DERIVED cost (store/blueprints.pdl x the stock prices). HAND VALUES with the stock fixture (hammer 4, nails_box 2, bread 1): shelf = 1 x 4 + 3 x 2 + 2 x 1 = 12 tears from 3 items; ghostly needs a unicorn that is not in the stock: it is counted only for what exists (2 hammers = 8 tears, 1 item) and a WARNING says one NEED names a missing item; an unknown id prints nothing; changing a stock price changes the cost (nothing is stored).
+RESULTS | ../results/title_blueprints.txt
+CASE    | blueprints
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+MKDIR | app/store
+COPY | @.apps/0_the_title_screen/jobs/options_start20.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/jobs/store_stock_fixture.pdl | app/store/stock.pdl
+COPY | @.apps/0_the_title_screen/jobs/bp_fixture.pdl | app/store/blueprints.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | $T/app/ops/+x/title_op.+x | $T/app | blueprints | shelf
+EXPECT_OUT | needs 3 items costs 12 tears | the-shelf-costs-12-from-three-items
+RUN | $T/app/ops/+x/title_op.+x | $T/app | blueprints | ghostly
+EXPECT_OUT | needs 1 items costs 8 tears | a-missing-item-is-not-counted
+EXPECT_OUT | WARNING 1 NEED | and-the-warning-says-so
+RUN | sh | -c | $T/app/ops/+x/title_op.+x $T/app blueprints nothing > $T/o.txt
+RUN | grep | -c | BLUEPRINT | $T/o.txt
+EXPECT_OUT | 0 | NEGATIVE-an-unknown-id-prints-no-blueprint-line
+RUN | grep | -c | BLUEPRINT | $T/app/state/none.txt
+EXPECT_EXIT | 2 | CONTROL-grep-on-a-missing-file-is-exit-2
+WRITE | app/store/stock.pdl | STOCK \p hardware \p hammer \p Claw hammer \p tool \p 10 \p each \p generic\nSTOCK \p hardware \p nails_box \p Nails \p material \p 2 \p box \p generic\nSTOCK \p grocery \p bread \p Bread \p food \p 1 \p each \p generic\n
+RUN | $T/app/ops/+x/title_op.+x | $T/app | blueprints | shelf
+EXPECT_OUT | costs 18 tears | CONTROL-a-dearer-hammer-changes-the-derived-cost-to-18
+CLEAN |

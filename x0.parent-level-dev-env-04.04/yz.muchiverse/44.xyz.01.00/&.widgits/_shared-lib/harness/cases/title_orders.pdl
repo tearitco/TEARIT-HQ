@@ -33,6 +33,10 @@ RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_bread
 EXPECT_OUT | (13 left) | with-the-buggy-the-sixth-bread-works
 RUN | $T/app/ops/+x/title_op.+x | $T/app | buggy | c1 | return
 EXPECT_OUT | BAG TOO FULL | NEGATIVE-the-buggy-cannot-be-returned-with-six-items
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buggy_return
+EXPECT_OUT | BAG TOO FULL | the-Walmart-hotspot-form-follows-the-same-rule
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buggy_take
+EXPECT_OUT | already hold a buggy | and-the-take-hotspot-too
 RUN | $T/app/ops/+x/title_op.+x | $T/app | order | c1 | hammer | 2 | home | 10000
 EXPECT_OUT | -8 tears (5 left), arrives at 11000 | the-order-costs-8-and-arrives-at-11000
 RUN | $T/app/ops/+x/title_op.+x | $T/app | delivered | home | 10500

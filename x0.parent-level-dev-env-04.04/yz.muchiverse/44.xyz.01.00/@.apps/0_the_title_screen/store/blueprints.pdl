@@ -1,0 +1,120 @@
+# blueprints.pdl - SIXTEEN buildable things and their bill of materials (2026-12-14). BLUEPRINT | id | name | category | difficulty(1..5)   NEED | blueprint | item_id | qty | note. DRAFTED by a free worker on the Mac (opencode subq-savant) from the Walmart stock only; judged by item_op bom against store/stock.pdl (16 blueprints, 119 rows, bad 0); every row read by claude, no change (quantities are GAME numbers, not real plans: the real plans come from the Grok list, XO dec-14 20). The worker did NOT browse the web.
+BLUEPRINT | shed | Garden shed | structure | 3
+NEED | shed | 2x4 | 24 | wall studs
+NEED | shed | nail | 4 | assembly nails
+NEED | shed | hinge | 2 | door hinges
+NEED | shed | lock | 1 | door lock
+NEED | shed | wood_panel | 6 | siding panels
+NEED | shed | paint_can | 1 | exterior paint
+NEED | shed | paint_brush | 1 | paint brush
+NEED | shed | sandpaper | 2 | finish sanding
+NEED | shed | concrete | 4 | floor footing
+BLUEPRINT | doghouse | Doghouse | structure | 2
+NEED | doghouse | 2x4 | 8 | frame lumber
+NEED | doghouse | nail | 2 | assembly nails
+NEED | doghouse | wood_panel | 2 | wall panels
+NEED | doghouse | hinge | 1 | roof hatch hinge
+NEED | doghouse | paint_can | 1 | weather paint
+NEED | doghouse | sandpaper | 1 | edge smoothing
+BLUEPRINT | chicken_coop | Chicken coop | structure | 3
+NEED | chicken_coop | 2x4 | 16 | coop frame
+NEED | chicken_coop | nail | 3 | assembly nails
+NEED | chicken_coop | wire_mesh | 4 | run fencing
+NEED | chicken_coop | hinge | 2 | nest box hinges
+NEED | chicken_coop | wood_panel | 3 | wall panels
+NEED | chicken_coop | rope_6 | 1 | hanging feeder
+NEED | chicken_coop | lock | 1 | predator latch
+NEED | chicken_coop | straw_pile | 2 | nesting straw
+BLUEPRINT | workbench | Workbench | workshop | 2
+NEED | workbench | 2x4 | 10 | sturdy frame
+NEED | workbench | nail | 2 | joinery nails
+NEED | workbench | wood_panel | 3 | bench top
+NEED | workbench | nuts_bolts | 2 | bolted joints
+NEED | workbench | sandpaper | 2 | smooth top
+NEED | workbench | clamp | 2 | vise clamps
+BLUEPRINT | picnic_table | Picnic table | outdoor | 2
+NEED | picnic_table | 2x4 | 12 | table frame
+NEED | picnic_table | nail | 3 | assembly nails
+NEED | picnic_table | wood_panel | 2 | tabletop boards
+NEED | picnic_table | paint_can | 1 | weather sealant
+NEED | picnic_table | sandpaper | 2 | splinter removal
+NEED | picnic_table | nuts_bolts | 1 | leg bolts
+BLUEPRINT | bookshelf | Bookshelf | furniture | 2
+NEED | bookshelf | 2x4 | 8 | shelf frame
+NEED | bookshelf | nail | 2 | assembly nails
+NEED | bookshelf | wood_panel | 4 | shelf boards
+NEED | bookshelf | sandpaper | 2 | smooth shelves
+NEED | bookshelf | paint_can | 1 | finish paint
+BLUEPRINT | bed_frame | Bed frame | furniture | 2
+NEED | bed_frame | 2x4 | 10 | frame rails
+NEED | bed_frame | nail | 2 | assembly nails
+NEED | bed_frame | wood_panel | 2 | headboard panels
+NEED | bed_frame | nuts_bolts | 2 | bed bolts
+NEED | bed_frame | sandpaper | 2 | smooth rails
+NEED | bed_frame | paint_can | 1 | wood finish
+BLUEPRINT | raised_garden_bed | Raised garden bed | garden | 1
+NEED | raised_garden_bed | 2x4 | 6 | bed walls
+NEED | raised_garden_bed | nail | 2 | corner nails
+NEED | raised_garden_bed | compost_bag | 3 | soil fill
+NEED | raised_garden_bed | seeds | 2 | starter seeds
+NEED | raised_garden_bed | straw_pile | 1 | mulch layer
+BLUEPRINT | fence_section | Fence section | outdoor | 1
+NEED | fence_section | 2x4 | 4 | posts and rails
+NEED | fence_section | nail | 2 | fence nails
+NEED | fence_section | paint_can | 1 | weather paint
+NEED | fence_section | sandpaper | 1 | edge smoothing
+NEED | fence_section | wire_mesh | 1 | bottom guard
+BLUEPRINT | small_cabin_frame | Small cabin frame | structure | 4
+NEED | small_cabin_frame | 2x4 | 40 | wall and roof framing
+NEED | small_cabin_frame | nail | 8 | framing nails
+NEED | small_cabin_frame | concrete | 6 | foundation footings
+NEED | small_cabin_frame | nuts_bolts | 4 | anchored joints
+NEED | small_cabin_frame | wood_panel | 4 | sheathing panels
+NEED | small_cabin_frame | tarp | 1 | weather cover
+NEED | small_cabin_frame | rope_6 | 2 | lift lines
+BLUEPRINT | garage_single | Single garage | structure | 4
+NEED | garage_single | 2x4 | 36 | wall framing
+NEED | garage_single | nail | 6 | framing nails
+NEED | garage_single | concrete | 8 | slab and footing
+NEED | garage_single | hinge | 4 | door hinges
+NEED | garage_single | lock | 1 | door lock
+NEED | garage_single | paint_can | 2 | exterior paint
+NEED | garage_single | sheet_metal | 2 | door panels
+BLUEPRINT | rain_barrel | Rain barrel | garden | 1
+NEED | rain_barrel | barrel | 1 | storage barrel
+NEED | rain_barrel | hose | 1 | overflow hose
+NEED | rain_barrel | pipe_fittings | 1 | spigot fittings
+NEED | rain_barrel | wire_mesh | 1 | leaf screen
+NEED | rain_barrel | tarp | 1 | lid cover
+BLUEPRINT | kitchen_counter | Kitchen counter | furniture | 2
+NEED | kitchen_counter | 2x4 | 8 | cabinet frame
+NEED | kitchen_counter | nail | 2 | assembly nails
+NEED | kitchen_counter | wood_panel | 4 | counter and sides
+NEED | kitchen_counter | sandpaper | 2 | finish sanding
+NEED | kitchen_counter | paint_can | 1 | counter paint
+NEED | kitchen_counter | hinge | 2 | cabinet hinges
+BLUEPRINT | wheelbarrow | Wheelbarrow | garden | 2
+NEED | wheelbarrow | wheel_bicycle | 1 | front wheel
+NEED | wheelbarrow | 2x4 | 4 | handles and legs
+NEED | wheelbarrow | nail | 1 | assembly nails
+NEED | wheelbarrow | sheet_metal | 1 | bucket tray
+NEED | wheelbarrow | nuts_bolts | 1 | axle bolts
+NEED | wheelbarrow | paint_can | 1 | rust paint
+BLUEPRINT | bicycle_repair_kit | Bicycle repair kit | workshop | 2
+NEED | bicycle_repair_kit | wrench | 1 | spoke wrench
+NEED | bicycle_repair_kit | screwdriver | 1 | cable adjuster
+NEED | bicycle_repair_kit | pliers | 1 | cable pliers
+NEED | bicycle_repair_kit | tire_pump | 1 | tire pump
+NEED | bicycle_repair_kit | duct_tape | 1 | rim tape
+NEED | bicycle_repair_kit | penetrating_oil | 1 | chain oil
+NEED | bicycle_repair_kit | chain | 1 | spare chain
+NEED | bicycle_repair_kit | wheel_bicycle | 1 | spare wheel
+BLUEPRINT | tool_chest | Tool chest | storage | 2
+NEED | tool_chest | 2x4 | 6 | chest frame
+NEED | tool_chest | hinge | 2 | lid hinges
+NEED | tool_chest | lock | 1 | chest lock
+NEED | tool_chest | paint_can | 1 | chest paint
+NEED | tool_chest | screwdriver | 1 | starter screwdriver
+NEED | tool_chest | wrench | 1 | starter wrench
+NEED | tool_chest | pliers | 1 | starter pliers
+NEED | tool_chest | hammer | 1 | starter hammer

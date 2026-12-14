@@ -1,0 +1,7 @@
+BLUEPRINT | shelf | Shelf | furniture | 1
+NEED | shelf | hammer | 1 | h
+NEED | shelf | nails_box | 3 | n
+NEED | shelf | bread | 2 | b
+BLUEPRINT | ghostly | Ghostly | misc | 2
+NEED | ghostly | unicorn | 1 | u
+NEED | ghostly | hammer | 2 | h2

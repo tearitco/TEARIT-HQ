@@ -18,6 +18,7 @@ PLACE | b_carrier.pdl           | 6   | 206 | car
 PLACE | b_port.pdl              | 124 | 190 | prt
 PLACE | b_hospital.pdl          | 209 | 93  | hos
 PLACE | b_school.pdl            | 2   | 145 | sch
+PLACE | b_firestation.pdl       | 217 | 14  | fir
 PLACE | b_gasstation.pdl        | 162 | 70  | gas
 # --- roads (a flat dark box on the ground, 3 cells = 6 m wide) with a dashed centre line ---
 RAW | BOX | road_h1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 128 | 56 | 126 | 1.5
