@@ -88,3 +88,8 @@ The op is drafted by a free worker (opencode, `seaglass-alpha-free`), judged by 
 - **Q3, can the user choose the ticket size: YES, built.** LOT rows in `data/fx.pdl` (10 default, 100, 1,000, 10,000); the pair page lists them; `ui_lot` sets the preference and refuses sizes not in the table. Verified live on phone 2 (1,000 shown, 42 refused, preference removed afterwards). The owner still confirms the choice.
 - **Still the owner's:** Q1 (fact content), Q4 (install timing: the app is already on phone 2, which was tested live; the owner decides whether it stays), Q5 (the name).
 - Section 1 said "buy or sell 1,000 base units"; corrected to the default of 10 units and the LOT choice (2026-12-13).
+
+## Live buy (2026-12-13, claude, owner's go-ahead)
+- **Buy 10 EURUSD on phone 2** through the button path (`ui_trade EURUSD:BUY:10`). Ledger row: `TRADE|1797203041|EURUSD|BUY|10|1.10010|USD|1100|EUR|1000` (paid 11.00 USD, got 10.00 EUR). Ledger went from 3 to 4 rows; the two earlier test trades are unchanged.
+- **Balances after it, as shown on the account page (photo taken after the trade):** USD 89.00, EUR 10.00. This matches 100.00 start less 11.00 paid.
+- **Not done:** no relay tap; the buy was the button's own verb, not a tap on the phone window. The earlier relay click trade (commit `c673983c2`) is the tap evidence.
