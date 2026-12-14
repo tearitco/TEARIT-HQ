@@ -89,3 +89,17 @@ One free-worker job per building (the PACK of the cline-free-worker skill): a di
 | **T5** | walkable supermarket interior (aisles are the department pages; items drawn as labelled boxes) | a photo of an aisle with item names |
 | **T6** | mall shops as hotspots (one per department); the warehouse as the order desk | cases |
 | **T7** | `SHIPMENT` rows and the port; trucks (traffic) bring stock to the stores | replay case: a shipment is not delivered before its time |
+
+## 9. STATUS 2026-12-14 (end of the day): what is built since section 8
+| Roadmap | State |
+|---|---|
+| **One city page** | the six showroom pages are COLLAPSED into `town` (256 x 248 cells, 1,182 shapes, 20 places, 0 footprint overlaps); the editor was opened on it (pictures XO dec-14 28 and 31) |
+| **W1** stock | 349 items, 12 departments (household 45, furniture 49 after the fourth worker list); `item_op check` bad 0 |
+| **W2** buying | `BUY` row, derived bag, generated department pages (case title_shop 19) |
+| **W3** the buggy | `BUGGY` rows, carry 5 by hand / 40 with a buggy, Walmart hotspots TAKE A BUGGY / RETURN THE BUGGY (case title_orders 23) |
+| **W4** orders | `ORDER` rows paid now, delivered by the clock (`delivered <dest> <now_ms>`), destinations as data (`destinations.pdl`); houses and businesses as entities NOT yet |
+| **W5** blueprints | 16 blueprints with 119 NEED rows (free worker), judged by `item_op bom`; `title_op blueprints [id]` prints each cost DERIVED from the stock (fence 34 to single garage 236 tears); consuming stock to BUILD is NOT built (case title_blueprints 7) |
+| **W6** Museum of People | built as a building with eight generic figures at real height (free worker, 76 shapes); the figures stand inside behind the door, not visible from outside |
+| **T1** buildings | placed: supermarket, mall, grocery, warehouse, hangar, garage, carrier, port, hospital, school, gas station, fire station, police station (all but the mall and grocery from free workers; the workers did not browse) |
+| **T3** frame cost | cap 2048; one headless town frame 1.2 s at 256 shapes vs 1.9 s at 994; fog culling is in the engine but its effect (gpu_geo_culled above 0) is NOT yet read from the owner's live report |
+Still open: item names drawn as text in the shops, a walkable supermarket interior, houses and businesses as entities (order destinations), SHIPMENT rows and the port economy, blueprints that consume stock, the JS twin and the web copy, the Grok blueprint and building lists (prompts in XO dec-14 20 and 21).

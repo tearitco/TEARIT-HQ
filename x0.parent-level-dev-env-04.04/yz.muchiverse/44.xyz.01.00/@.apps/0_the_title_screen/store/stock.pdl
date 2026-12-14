@@ -1,4 +1,4 @@
-# stock.pdl - the WALMART stock (2026-12-14; third worker list stock_c added: electronics, toys, sporting, clothing, furniture; crossbow, bolts and bow removed as weapons), STOCK | dept | id | name | type | price | unit | source. MERGED from free-worker drafts (opencode subq-savant on the Mac: stock_a = grocery, household, health; stock_b = hardware, tools, garden, auto; more departments follow), judged by item_op check, every line read by claude. CHANGES BY CLAUDE: one malformed separator fixed (and item_op made strict about it), the opioid rows (codeine, oxycodone, tramadol, morphine) and condoms removed (a family game), ids that appear in two lists kept once (the dedicated hardware/tools department wins). Prices are in TEARS, a game currency with no cash value. The workers did not browse the web; source cdda = the id is in catalog/cdda_item_ids.txt (id string only, CC-BY-SA 3.0 tileset list), df/rpgmaker = a category name only.
+# stock.pdl - the WALMART stock (2026-12-14; fourth worker list stock_d added 79 household and furniture rows, razor removed; third worker list stock_c added: electronics, toys, sporting, clothing, furniture; crossbow, bolts and bow removed as weapons), STOCK | dept | id | name | type | price | unit | source. MERGED from free-worker drafts (opencode subq-savant on the Mac: stock_a = grocery, household, health; stock_b = hardware, tools, garden, auto; more departments follow), judged by item_op check, every line read by claude. CHANGES BY CLAUDE: one malformed separator fixed (and item_op made strict about it), the opioid rows (codeine, oxycodone, tramadol, morphine) and condoms removed (a family game), ids that appear in two lists kept once (the dedicated hardware/tools department wins). Prices are in TEARS, a game currency with no cash value. The workers did not browse the web; source cdda = the id is in catalog/cdda_item_ids.txt (id string only, CC-BY-SA 3.0 tileset list), df/rpgmaker = a category name only.
 STOCK  | hardware  | 2x4  | Lumber 2x4  | material  | 3  | each  | cdda
 STOCK  | hardware  | nail  | Nails  | material  | 2  | box  | cdda
 STOCK  | hardware  | hinge  | Door hinge  | material  | 4  | each  | cdda
@@ -269,3 +269,82 @@ STOCK  | furniture  | cabinet  | Cabinet  | furniture  | 40  | each  | df
 STOCK  | furniture  | chest  | Storage chest  | furniture  | 35  | each  | df
 STOCK  | furniture  | sofa  | Sofa  | furniture  | 35  | each  | generic
 STOCK  | furniture  | coffee_table  | Coffee table  | furniture  | 22  | each  | generic
+STOCK | household | sponge | Sponge | misc | 1 | pack | cdda
+STOCK | household | towel | Bath towel | misc | 5 | each | cdda
+STOCK | household | dish_towel | Dish towel | misc | 3 | each | cdda
+STOCK | household | paper_towels | Paper towels | misc | 2 | pack | generic
+STOCK | household | paper | Writing paper | material | 2 | pack | cdda
+STOCK | household | broom | Broom | tool | 8 | each | cdda
+STOCK | household | mop | Mop | tool | 10 | each | cdda
+STOCK | household | plastic_bucket | Plastic bucket | container | 4 | each | cdda
+STOCK | household | plunger_toilet | Toilet plunger | tool | 5 | each | cdda
+STOCK | household | brush_toilet | Toilet brush | tool | 4 | each | cdda
+STOCK | household | basket_laundry | Laundry basket | container | 9 | each | cdda
+STOCK | household | washboard | Washboard | tool | 12 | each | cdda
+STOCK | household | wash_kit | Wash kit | tool | 6 | box | cdda
+STOCK | household | laundry_detergent | Laundry detergent | material | 4 | box | generic
+STOCK | household | dish_soap | Dish soap | material | 2 | each | generic
+STOCK | household | cutting_board | Cutting board | tool | 6 | each | cdda
+STOCK | household | pan | Frying pan | tool | 15 | each | cdda
+STOCK | household | steel_pan | Steel pan | tool | 12 | each | cdda
+STOCK | household | iron_pot | Iron pot | container | 14 | each | cdda
+STOCK | household | kettle | Kettle | tool | 14 | each | cdda
+STOCK | household | ladle | Ladle | tool | 4 | each | cdda
+STOCK | household | spatula | Spatula | tool | 4 | each | cdda
+STOCK | household | whisk | Whisk | tool | 5 | each | cdda
+STOCK | household | tongs | Tongs | tool | 5 | each | cdda
+STOCK | household | fork | Fork | misc | 2 | pack | cdda
+STOCK | household | spoon | Spoon | misc | 2 | pack | cdda
+STOCK | household | chopsticks | Chopsticks | misc | 3 | pack | cdda
+STOCK | household | ceramic_bowl | Ceramic bowl | container | 6 | each | cdda
+STOCK | household | ceramic_plate | Ceramic plate | container | 6 | each | cdda
+STOCK | household | ceramic_cup | Ceramic cup | container | 5 | each | cdda
+STOCK | household | glass_bowl | Glass bowl | container | 7 | each | cdda
+STOCK | household | glass_plate | Glass plate | container | 7 | each | cdda
+STOCK | household | wine_glass | Wine glass | container | 6 | each | cdda
+STOCK | household | toothbrush | Toothbrush | misc | 2 | each | cdda
+STOCK | household | hairbrush | Hairbrush | misc | 4 | each | cdda
+STOCK | household | comb_pocket | Pocket comb | misc | 2 | each | cdda
+STOCK | household | coffeemaker | Coffee maker | electronics | 35 | each | cdda
+STOCK | household | aluminum_foil | Aluminum foil | material | 2 | each | cdda
+STOCK | household | bag_garbage | Garbage bags | container | 3 | pack | cdda
+STOCK | furniture | cot | Folding cot | furniture | 30 | each | cdda
+STOCK | furniture | rollmat | Sleeping mat | furniture | 10 | each | cdda
+STOCK | furniture | fur_rollmat | Fur sleeping mat | furniture | 20 | each | cdda
+STOCK | furniture | down_mattress | Down mattress | furniture | 60 | each | cdda
+STOCK | furniture | pillow | Pillow | misc | 8 | each | cdda
+STOCK | furniture | blanket | Blanket | misc | 15 | each | cdda
+STOCK | furniture | down_pillow | Down pillow | misc | 12 | each | cdda
+STOCK | furniture | down_blanket | Down blanket | misc | 25 | each | cdda
+STOCK | furniture | reading_light | Reading lamp | furniture | 12 | each | cdda
+STOCK | furniture | overhead_light | Ceiling light | furniture | 20 | each | cdda
+STOCK | furniture | smart_lamp | Smart lamp | furniture | 30 | each | cdda
+STOCK | furniture | oxylamp | Oxy lamp | furniture | 25 | each | cdda
+STOCK | furniture | propane_lantern | Propane lantern | furniture | 14 | each | cdda
+STOCK | furniture | gasoline_lantern | Gasoline lantern | furniture | 12 | each | cdda
+STOCK | furniture | aluminum_stepladder | Aluminum step ladder | furniture | 35 | each | cdda
+STOCK | furniture | tourist_table | Folding table | furniture | 25 | each | cdda
+STOCK | furniture | wooden_barrel | Wooden barrel | container | 15 | each | cdda
+STOCK | furniture | metal_tank | Metal tank | container | 40 | each | cdda
+STOCK | furniture | box_large_wood | Wooden crate | container | 22 | each | cdda
+STOCK | furniture | pedestal_square | Display pedestal | furniture | 30 | each | cdda
+STOCK | furniture | brazier | Brazier | furniture | 35 | each | cdda
+STOCK | furniture | kiln | Kiln | furniture | 90 | each | cdda
+STOCK | furniture | char_smoker | Charcoal smoker | furniture | 80 | each | cdda
+STOCK | furniture | pallet | Wood pallet | furniture | 8 | each | cdda
+STOCK | furniture | doormat | Doormat | furniture | 5 | each | cdda
+STOCK | furniture | minifridge | Mini fridge | furniture | 120 | each | cdda
+STOCK | furniture | chest_freezer | Chest freezer | furniture | 180 | each | cdda
+STOCK | furniture | bed_frame | Bed frame | furniture | 55 | each | generic
+STOCK | furniture | bunk_bed | Bunk bed | furniture | 75 | each | generic
+STOCK | furniture | crib | Baby crib | furniture | 65 | each | generic
+STOCK | furniture | dining_table | Dining table | furniture | 45 | each | generic
+STOCK | furniture | desk_wood | Wooden desk | furniture | 40 | each | generic
+STOCK | furniture | office_chair | Office chair | furniture | 30 | each | generic
+STOCK | furniture | recliner | Recliner | furniture | 50 | each | generic
+STOCK | furniture | bookshelf_tall | Tall bookshelf | furniture | 42 | each | generic
+STOCK | furniture | curtains | Curtains | furniture | 12 | pack | generic
+STOCK | furniture | area_rug | Area rug | furniture | 25 | each | generic
+STOCK | furniture | floor_lamp | Floor lamp | furniture | 18 | each | generic
+STOCK | furniture | storage_ottoman | Storage ottoman | furniture | 28 | each | generic
+STOCK | furniture | wardrobe_wood | Wooden wardrobe | furniture | 60 | each | generic

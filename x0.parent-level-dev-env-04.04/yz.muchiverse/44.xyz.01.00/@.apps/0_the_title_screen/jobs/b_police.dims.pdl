@@ -1,0 +1,2 @@
+# b_police.dims.pdl - a POLICE STATION (public: a district station is about 35 x 20 m, 10 m high with a short radio mast to 14 m). cx,cy in cells in the file page (32 x 24 cells).
+DESIGN | police | 35.0 | 20.0 | 12.0 | 16 | 12 | 15 | 80

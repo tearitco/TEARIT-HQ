@@ -4,5 +4,44 @@
 19	4	Candle  1 tears	stub	buy_candle
 2	6	Microwave  45 tears	stub	buy_microwave
 19	6	Bed  50 tears	stub	buy_bed
-17	10	BACK TO THE STORE	goto	walmart
-spawn 17 9
+2	8	Sponge  1 tears	stub	buy_sponge
+19	8	Bath towel  5 tears	stub	buy_towel
+2	10	Dish towel  3 tears	stub	buy_dish_towel
+19	10	Paper towels  2 tears	stub	buy_paper_towels
+2	12	Writing paper  2 tears	stub	buy_paper
+19	12	Broom  8 tears	stub	buy_broom
+2	14	Mop  10 tears	stub	buy_mop
+19	14	Plastic bucket  4 tears	stub	buy_plastic_bucket
+2	16	Toilet plunger  5 tears	stub	buy_plunger_toilet
+19	16	Toilet brush  4 tears	stub	buy_brush_toilet
+2	18	Laundry basket  9 tears	stub	buy_basket_laundry
+19	18	Washboard  12 tears	stub	buy_washboard
+2	20	Wash kit  6 tears	stub	buy_wash_kit
+19	20	Laundry detergent  4 tears	stub	buy_laundry_detergent
+2	22	Dish soap  2 tears	stub	buy_dish_soap
+19	22	Cutting board  6 tears	stub	buy_cutting_board
+2	24	Frying pan  15 tears	stub	buy_pan
+19	24	Steel pan  12 tears	stub	buy_steel_pan
+2	26	Iron pot  14 tears	stub	buy_iron_pot
+19	26	Kettle  14 tears	stub	buy_kettle
+2	28	Ladle  4 tears	stub	buy_ladle
+19	28	Spatula  4 tears	stub	buy_spatula
+2	30	Whisk  5 tears	stub	buy_whisk
+19	30	Tongs  5 tears	stub	buy_tongs
+2	32	Fork  2 tears	stub	buy_fork
+19	32	Spoon  2 tears	stub	buy_spoon
+2	34	Chopsticks  3 tears	stub	buy_chopsticks
+19	34	Ceramic bowl  6 tears	stub	buy_ceramic_bowl
+2	36	Ceramic plate  6 tears	stub	buy_ceramic_plate
+19	36	Ceramic cup  5 tears	stub	buy_ceramic_cup
+2	38	Glass bowl  7 tears	stub	buy_glass_bowl
+19	38	Glass plate  7 tears	stub	buy_glass_plate
+2	40	Wine glass  6 tears	stub	buy_wine_glass
+19	40	Toothbrush  2 tears	stub	buy_toothbrush
+2	42	Hairbrush  4 tears	stub	buy_hairbrush
+19	42	Pocket comb  2 tears	stub	buy_comb_pocket
+2	44	Coffee maker  35 tears	stub	buy_coffeemaker
+19	44	Aluminum foil  2 tears	stub	buy_aluminum_foil
+2	46	Garbage bags  3 tears	stub	buy_bag_garbage
+17	50	BACK TO THE STORE	goto	walmart
+spawn 17 49

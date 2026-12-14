@@ -1,0 +1,100 @@
+# b_people.pdl - the MUSEUM OF PEOPLE (a gallery hall with a glass front band and a navy canopy holding EIGHT generic human figures at real height on plinths: baker, mechanic, pilot, farmer, nurse, child, elder, builder; no faces, no real person). DRAFTED by a free worker on the Mac (opencode subq-savant), judged by geom_op + geom_check_op (hall 36 x 20 m, 8 m: OK, 76 shapes, 0 grey fallbacks); figure heights read by claude from the rows: adults 1.7 m, elder 1.65 m, child 1.1 m; no change. The worker did NOT browse the web.
+# b_people.pdl - MUSEUM OF PEOPLE: one design 'museum' (dims: 36 x 20 m hall, 8 m high, cx,cy 16,12).
+# 1 cell = 2 m, heights are levels above the floor top z = 3.0, front faces -y (small y).
+# Hall x 7..25, y 7..17. Hollow thin walls (0.3 m -> 0.15 cell half), door gap x 14..18 in the front wall.
+# Eight archetype figures at REAL height on 0.5 m plinths: adult 1.7 m (0.85 levels), child 1.1 m (0.55), elder 1.6 m (0.8).
+# Colours are tile names from lot_tiles.pdl only.
+
+# --- the hall shell
+BOX | museum_wall_back    | 3.0 | 6.6 | 0 | cwhite | cwhite | 16   | 16.85 | 9.0  | 0.15
+BOX | museum_wall_left    | 3.0 | 6.6 | 0 | cwhite | cwhite | 7.15 | 12    | 0.15 | 5.0
+BOX | museum_wall_right   | 3.0 | 6.6 | 0 | cwhite | cwhite | 24.85| 12    | 0.15 | 5.0
+BOX | museum_wall_front_l | 3.0 | 6.6 | 0 | cwhite | cwhite | 10.5 | 7.15  | 3.5  | 0.15
+BOX | museum_wall_front_r | 3.0 | 6.6 | 0 | cwhite | cwhite | 21.5 | 7.15  | 3.5  | 0.15
+BOX | museum_roof         | 6.6 | 7.0 | 0 | cgrey  | cgrey  | 16   | 12    | 9.0  | 5.0
+BOX | museum_glass_band   | 5.0 | 6.4 | 0 | cglass | cglass | 16   | 7.1   | 8.7  | 0.10
+BOX | museum_canopy       | 5.0 | 5.4 | 0 | cnavy  | cnavy  | 16   | 6.6   | 2.2  | 0.40
+BOX | museum_post_left    | 3.0 | 5.0 | 0 | cnavy  | cnavy  | 14.2 | 6.7   | 0.08 | 0.08
+BOX | museum_post_right   | 3.0 | 5.0 | 0 | cnavy  | cnavy  | 17.8 | 6.7   | 0.08 | 0.08
+
+# --- baker (cwhite), adult 1.7 m, plinth top 3.25 -> 4.10
+BOX | museum_baker_plinth | 3.0  | 3.25 | 0 | cgrey  | cgrey  | 10   | 10   | 0.40 | 0.40
+BOX | museum_baker_sign   | 3.0  | 3.3  | 0 | cwhite | cwhite | 10   | 9.45 | 0.25 | 0.04
+BOX | museum_baker_legs   | 3.25 | 3.65 | 0 | cwhite | cwhite | 10   | 10   | 0.15 | 0.12
+BOX | museum_baker_torso  | 3.65 | 3.95 | 0 | cwhite | cwhite | 10   | 10   | 0.22 | 0.14
+BOX | museum_baker_arm_l  | 3.65 | 3.90 | 0 | cwhite | cwhite | 9.73 | 10   | 0.06 | 0.14
+BOX | museum_baker_arm_r  | 3.65 | 3.90 | 0 | cwhite | cwhite | 10.27| 10   | 0.06 | 0.14
+BOX | museum_baker_head   | 3.95 | 4.05 | 0 | csand  | csand  | 10   | 10   | 0.10 | 0.10
+BOX | museum_baker_hat    | 4.05 | 4.10 | 0 | cwhite | cwhite | 10   | 10   | 0.12 | 0.12
+
+# --- mechanic (cblue), adult 1.7 m
+BOX | museum_mechanic_plinth | 3.0  | 3.25 | 0 | cgrey | cgrey | 13.5 | 10   | 0.40 | 0.40
+BOX | museum_mechanic_sign   | 3.0  | 3.3  | 0 | cblue | cblue | 13.5 | 9.45 | 0.25 | 0.04
+BOX | museum_mechanic_legs   | 3.25 | 3.65 | 0 | cblue | cblue | 13.5 | 10   | 0.15 | 0.12
+BOX | museum_mechanic_torso  | 3.65 | 3.95 | 0 | cblue | cblue | 13.5 | 10   | 0.22 | 0.14
+BOX | museum_mechanic_arm_l  | 3.65 | 3.90 | 0 | cblue | cblue | 13.23| 10   | 0.06 | 0.14
+BOX | museum_mechanic_arm_r  | 3.65 | 3.90 | 0 | cblue | cblue | 13.77| 10   | 0.06 | 0.14
+BOX | museum_mechanic_head   | 3.95 | 4.05 | 0 | csand | csand | 13.5 | 10   | 0.10 | 0.10
+BOX | museum_mechanic_hat    | 4.05 | 4.10 | 0 | black | black | 13.5 | 10   | 0.12 | 0.12
+
+# --- pilot (cnavy), adult 1.7 m
+BOX | museum_pilot_plinth | 3.0  | 3.25 | 0 | cgrey | cgrey | 17   | 10   | 0.40 | 0.40
+BOX | museum_pilot_sign   | 3.0  | 3.3  | 0 | cnavy | cnavy | 17   | 9.45 | 0.25 | 0.04
+BOX | museum_pilot_legs   | 3.25 | 3.65 | 0 | cnavy | cnavy | 17   | 10   | 0.15 | 0.12
+BOX | museum_pilot_torso  | 3.65 | 3.95 | 0 | cnavy | cnavy | 17   | 10   | 0.22 | 0.14
+BOX | museum_pilot_arm_l  | 3.65 | 3.90 | 0 | cnavy | cnavy | 16.73| 10   | 0.06 | 0.14
+BOX | museum_pilot_arm_r  | 3.65 | 3.90 | 0 | cnavy | cnavy | 17.27| 10   | 0.06 | 0.14
+BOX | museum_pilot_head   | 3.95 | 4.05 | 0 | csand | csand | 17   | 10   | 0.10 | 0.10
+BOX | museum_pilot_hat    | 4.05 | 4.10 | 0 | black | black | 17   | 10   | 0.12 | 0.12
+
+# --- farmer (cgreen), adult 1.7 m
+BOX | museum_farmer_plinth | 3.0  | 3.25 | 0 | cgrey | cgrey | 20.5 | 10   | 0.40 | 0.40
+BOX | museum_farmer_sign   | 3.0  | 3.3  | 0 | cgreen| cgreen| 20.5 | 9.45 | 0.25 | 0.04
+BOX | museum_farmer_legs   | 3.25 | 3.65 | 0 | cgreen| cgreen| 20.5 | 10   | 0.15 | 0.12
+BOX | museum_farmer_torso  | 3.65 | 3.95 | 0 | cgreen| cgreen| 20.5 | 10   | 0.22 | 0.14
+BOX | museum_farmer_arm_l  | 3.65 | 3.90 | 0 | cgreen| cgreen| 20.23| 10   | 0.06 | 0.14
+BOX | museum_farmer_arm_r  | 3.65 | 3.90 | 0 | cgreen| cgreen| 20.77| 10   | 0.06 | 0.14
+BOX | museum_farmer_head   | 3.95 | 4.05 | 0 | csand | csand | 20.5 | 10   | 0.10 | 0.10
+BOX | museum_farmer_hat    | 4.05 | 4.10 | 0 | csand | csand | 20.5 | 10   | 0.12 | 0.12
+
+# --- nurse (cwhite with a cred cross), adult 1.7 m, 8 figure boxes
+BOX | museum_nurse_plinth | 3.0  | 3.25 | 0 | cgrey | cgrey | 10   | 14   | 0.40 | 0.40
+BOX | museum_nurse_sign   | 3.0  | 3.3  | 0 | cwhite| cwhite| 10   | 13.45| 0.25 | 0.04
+BOX | museum_nurse_legs   | 3.25 | 3.65 | 0 | cwhite| cwhite| 10   | 14   | 0.15 | 0.12
+BOX | museum_nurse_torso  | 3.65 | 3.95 | 0 | cwhite| cwhite| 10   | 14   | 0.22 | 0.14
+BOX | museum_nurse_arm_l  | 3.65 | 3.90 | 0 | cwhite| cwhite| 9.73 | 14   | 0.06 | 0.14
+BOX | museum_nurse_arm_r  | 3.65 | 3.90 | 0 | cwhite| cwhite| 10.27| 14   | 0.06 | 0.14
+BOX | museum_nurse_cross_v| 3.68 | 3.92 | 0 | cred  | cred  | 10   | 13.84| 0.03 | 0.02
+BOX | museum_nurse_cross_h| 3.76 | 3.82 | 0 | cred  | cred  | 10   | 13.84| 0.10 | 0.02
+BOX | museum_nurse_head   | 3.95 | 4.05 | 0 | csand | csand | 10   | 14   | 0.10 | 0.10
+BOX | museum_nurse_hat    | 4.05 | 4.10 | 0 | cwhite| cwhite| 10   | 14   | 0.12 | 0.12
+
+# --- child (yellow), 1.1 m -> 0.55 levels, top 3.80
+BOX | museum_child_plinth | 3.0  | 3.25 | 0 | cgrey | cgrey | 13.5 | 14   | 0.40 | 0.40
+BOX | museum_child_sign   | 3.0  | 3.3  | 0 | yellow| yellow| 13.5 | 13.45| 0.25 | 0.04
+BOX | museum_child_legs   | 3.25 | 3.45 | 0 | yellow| yellow| 13.5 | 14   | 0.13 | 0.11
+BOX | museum_child_torso  | 3.45 | 3.65 | 0 | yellow| yellow| 13.5 | 14   | 0.18 | 0.12
+BOX | museum_child_arm_l  | 3.45 | 3.62 | 0 | yellow| yellow| 13.28| 14   | 0.05 | 0.12
+BOX | museum_child_arm_r  | 3.45 | 3.62 | 0 | yellow| yellow| 13.72| 14   | 0.05 | 0.12
+BOX | museum_child_head   | 3.65 | 3.75 | 0 | csand | csand | 13.5 | 14   | 0.09 | 0.09
+BOX | museum_child_hat    | 3.75 | 3.80 | 0 | yellow| yellow| 13.5 | 14   | 0.10 | 0.10
+
+# --- elder (cgrey), 1.6 m -> 0.80 levels, top 4.05
+BOX | museum_elder_plinth | 3.0  | 3.25 | 0 | cgrey | cgrey | 17   | 14   | 0.40 | 0.40
+BOX | museum_elder_sign   | 3.0  | 3.3  | 0 | cgrey | cgrey | 17   | 13.45| 0.25 | 0.04
+BOX | museum_elder_legs   | 3.25 | 3.60 | 0 | cgrey | cgrey | 17   | 14   | 0.15 | 0.12
+BOX | museum_elder_torso  | 3.60 | 3.90 | 0 | cgrey | cgrey | 17   | 14   | 0.21 | 0.14
+BOX | museum_elder_arm_l  | 3.60 | 3.85 | 0 | cgrey | cgrey | 16.73| 14   | 0.06 | 0.14
+BOX | museum_elder_arm_r  | 3.60 | 3.85 | 0 | cgrey | cgrey | 17.27| 14   | 0.06 | 0.14
+BOX | museum_elder_head   | 3.90 | 4.00 | 0 | csand | csand | 17   | 14   | 0.10 | 0.10
+BOX | museum_elder_hat    | 4.00 | 4.05 | 0 | cgrey | cgrey | 17   | 14   | 0.12 | 0.12
+
+# --- builder (corange), adult 1.7 m, yellow hard hat
+BOX | museum_builder_plinth | 3.0  | 3.25 | 0 | cgrey  | cgrey  | 20.5 | 14   | 0.40 | 0.40
+BOX | museum_builder_sign   | 3.0  | 3.3  | 0 | corange| corange| 20.5 | 13.45| 0.25 | 0.04
+BOX | museum_builder_legs   | 3.25 | 3.65 | 0 | corange| corange| 20.5 | 14   | 0.15 | 0.12
+BOX | museum_builder_torso  | 3.65 | 3.95 | 0 | corange| corange| 20.5 | 14   | 0.22 | 0.14
+BOX | museum_builder_arm_l  | 3.65 | 3.90 | 0 | corange| corange| 20.23| 14   | 0.06 | 0.14
+BOX | museum_builder_arm_r  | 3.65 | 3.90 | 0 | corange| corange| 20.77| 14   | 0.06 | 0.14
+BOX | museum_builder_head   | 3.95 | 4.05 | 0 | csand  | csand  | 20.5 | 14   | 0.10 | 0.10
+BOX | museum_builder_hat    | 4.05 | 4.10 | 0 | yellow | yellow | 20.5 | 14   | 0.12 | 0.12

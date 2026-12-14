@@ -1,0 +1,66 @@
+# b_police.pdl - a POLICE STATION (white walls with a blue band, glass entrance with a navy canopy, yellow sign, blue-and-white tower, a car port with three police cars, a flagpole). DRAFTED by a free worker on the Mac (opencode subq-savant), judged by geom_op + geom_check_op against 35 x 20 m, 12 m (OK, 40 shapes, 0 grey fallbacks), every line read by claude, no change. The worker did NOT browse the web.
+# b_police.pdl - a POLICE STATION design 'police' for geom_op (2026-12-14).
+# Real size from b_police.dims.pdl: 35 x 20 m major/minor, 12 m high, centred at cell 16,12.
+# 1 cell = 2 m; x,y in cells; z in levels above the floor top (floor top z = 3.0), so every row starts at z0 >= 3.0.
+# Front faces -y (small y): walls cwhite, a cblue band, a flat cgrey roof, a glass entrance with a cnavy canopy,
+# a yellow sign band, a small tower with a blue light (cblue box, cwhite top), a car port on the +x side with thin
+# posts and three police cars, and a flagpole. Colours are tile names from lot_tiles.pdl only.
+
+# --- main building: HOLLOW shell, thin walls (0.3 m = 0.15 half size), outer footprint x 7.25..18.75, y 7..17, two storeys z 3..7
+BOX | police_wall_front_l | 3.0 | 7.0 | 0 | cwhite | cwhite | 9.50 | 7.15 | 2.25 | 0.15
+BOX | police_wall_front_r | 3.0 | 7.0 | 0 | cwhite | cwhite | 16.00 | 7.15 | 2.75 | 0.15
+BOX | police_wall_back | 3.0 | 7.0 | 0 | cwhite | cwhite | 13.00 | 16.85 | 5.75 | 0.15
+BOX | police_wall_left | 3.0 | 7.0 | 0 | cwhite | cwhite | 7.40 | 12.00 | 0.15 | 5.00
+BOX | police_wall_right | 3.0 | 7.0 | 0 | cwhite | cwhite | 18.60 | 12.00 | 0.15 | 5.00
+
+# --- cblue band dividing the two storeys, wrapped around all four walls at z 5.0..5.6
+BOX | police_band_front | 5.0 | 5.6 | 0 | cblue | cblue | 13.00 | 7.15 | 5.75 | 0.16
+BOX | police_band_back | 5.0 | 5.6 | 0 | cblue | cblue | 13.00 | 16.85 | 5.75 | 0.16
+BOX | police_band_left | 5.0 | 5.6 | 0 | cblue | cblue | 7.40 | 12.00 | 0.16 | 5.00
+BOX | police_band_right | 5.0 | 5.6 | 0 | cblue | cblue | 18.60 | 12.00 | 0.16 | 5.00
+
+# --- flat cgrey roof slab over the whole shell
+BOX | police_roof | 7.0 | 7.6 | 0 | cgrey | cgrey | 13.00 | 12.00 | 5.75 | 5.00
+
+# --- glass entrance filling the door gap in the front wall, with a cnavy canopy over it
+BOX | police_entrance | 3.0 | 5.0 | 0 | cglass | cglass | 12.50 | 7.15 | 0.75 | 0.15
+BOX | police_canopy | 5.0 | 5.3 | 0 | cnavy | cnavy | 12.50 | 6.65 | 1.50 | 0.65
+
+# --- yellow sign band above the entrance
+BOX | police_sign | 5.6 | 6.2 | 0 | yellow | yellow | 12.50 | 6.95 | 2.00 | 0.10
+
+# --- small tower on the roof with a blue light: cblue box, cwhite top (top z 9.0 = 12 m high)
+BOX | police_tower | 7.6 | 8.5 | 0 | cblue | cblue | 9.50 | 14.50 | 0.60 | 0.60
+BOX | police_tower_top | 8.5 | 9.0 | 0 | cwhite | cwhite | 9.50 | 14.50 | 0.70 | 0.70
+
+# --- car port on the +x side: a cgrey roof on four thin csilver posts
+BOX | police_carport_roof | 6.0 | 6.4 | 0 | cgrey | cgrey | 21.70 | 12.00 | 2.40 | 3.50
+BOX | police_post_1 | 3.0 | 6.0 | 0 | csilver | csilver | 19.40 | 8.60 | 0.10 | 0.10
+BOX | police_post_2 | 3.0 | 6.0 | 0 | csilver | csilver | 19.40 | 15.40 | 0.10 | 0.10
+BOX | police_post_3 | 3.0 | 6.0 | 0 | csilver | csilver | 24.00 | 8.60 | 0.10 | 0.10
+BOX | police_post_4 | 3.0 | 6.0 | 0 | csilver | csilver | 24.00 | 15.40 | 0.10 | 0.10
+
+# --- flagpole (csilver) with a cblue flag
+CYL | police_flagpole | 3.0 | 8.5 | csilver | csilver | 24.60 | 16.30 | 0.15
+BOX | police_flag | 7.5 | 8.1 | 0 | cblue | cblue | 23.90 | 16.30 | 0.60 | 0.05
+
+# --- three police cars under the car port (rows y 9.5, 12.0, 14.5), nose +x:
+#     cwhite body, cblue stripe, cab with a cglass band, black wheel (axle) boxes
+BOX | police_car1_axle_r | 3.0 | 3.45 | 0 | black | black | 20.70 | 9.50 | 0.28 | 0.75
+BOX | police_car1_axle_f | 3.0 | 3.45 | 0 | black | black | 22.70 | 9.50 | 0.28 | 0.75
+BOX | police_car1_body | 3.2 | 3.7 | 0 | cwhite | cwhite | 21.70 | 9.50 | 1.50 | 0.70
+BOX | police_car1_stripe | 3.4 | 3.55 | 0 | cblue | cblue | 21.70 | 9.50 | 1.52 | 0.72
+BOX | police_car1_cab | 3.7 | 4.2 | 0 | cwhite | cwhite | 22.05 | 9.50 | 0.70 | 0.63
+BOX | police_car1_glass | 3.85 | 4.15 | 0 | cglass | cglass | 22.05 | 9.50 | 0.55 | 0.65
+BOX | police_car2_axle_r | 3.0 | 3.45 | 0 | black | black | 20.70 | 12.00 | 0.28 | 0.75
+BOX | police_car2_axle_f | 3.0 | 3.45 | 0 | black | black | 22.70 | 12.00 | 0.28 | 0.75
+BOX | police_car2_body | 3.2 | 3.7 | 0 | cwhite | cwhite | 21.70 | 12.00 | 1.50 | 0.70
+BOX | police_car2_stripe | 3.4 | 3.55 | 0 | cblue | cblue | 21.70 | 12.00 | 1.52 | 0.72
+BOX | police_car2_cab | 3.7 | 4.2 | 0 | cwhite | cwhite | 22.05 | 12.00 | 0.70 | 0.63
+BOX | police_car2_glass | 3.85 | 4.15 | 0 | cglass | cglass | 22.05 | 12.00 | 0.55 | 0.65
+BOX | police_car3_axle_r | 3.0 | 3.45 | 0 | black | black | 20.70 | 14.50 | 0.28 | 0.75
+BOX | police_car3_axle_f | 3.0 | 3.45 | 0 | black | black | 22.70 | 14.50 | 0.28 | 0.75
+BOX | police_car3_body | 3.2 | 3.7 | 0 | cwhite | cwhite | 21.70 | 14.50 | 1.50 | 0.70
+BOX | police_car3_stripe | 3.4 | 3.55 | 0 | cblue | cblue | 21.70 | 14.50 | 1.52 | 0.72
+BOX | police_car3_cab | 3.7 | 4.2 | 0 | cwhite | cwhite | 22.05 | 14.50 | 0.70 | 0.63
+BOX | police_car3_glass | 3.85 | 4.15 | 0 | cglass | cglass | 22.05 | 14.50 | 0.55 | 0.65
