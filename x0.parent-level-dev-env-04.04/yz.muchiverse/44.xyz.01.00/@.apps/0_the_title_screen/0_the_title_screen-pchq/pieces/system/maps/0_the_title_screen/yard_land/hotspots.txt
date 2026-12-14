@@ -1,0 +1,4 @@
+10	42	BACK: AIR YARD (TELEPORT)	goto	yard_air
+32	42	NEXT: SEA YARD (TELEPORT)	goto	yard_sea
+54	42	BACK TO BASE (TELEPORT)	goto	mothra_base
+spawn 22 28
