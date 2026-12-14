@@ -604,6 +604,16 @@ static void render_pair(Data *d, const char *sel) {
             snprintf(arg, sizeof arg, "%s:SELL:%ld", p->id, lot);
             btn(ln, "ui_trade", arg);
         }
+        {
+            /* 2026-12-13 PLAY TEST: the spread is what a round trip costs (buy at the ask, sell back at the bid), so the pair
+             * page says it in USD for the ticket in use. Units are base currency; the loss is in the quote currency. */
+            double loss = (double)lot_units(d) * p->spread;
+            double usd = strcmp(p->quote, "USD") == 0 ? loss : loss / p->mid;
+            char sp[160];
+            if (usd < 0.01) snprintf(sp, sizeof sp, "Round trip on %ld units costs about %.3f USD (the spread)", lot_units(d), usd);
+            else snprintf(sp, sizeof sp, "Round trip on %ld units costs about %.2f USD (the spread)", lot_units(d), usd);
+            txt(sp);
+        }
         for (int i = 0; i < d->nlots; i++) {
             char lab[96], arg2[16];
             snprintf(lab, sizeof lab, "Ticket size %ld units (%s)", d->lots[i].units, d->lots[i].label);
@@ -640,9 +650,13 @@ static void render_account(Data *d) {
     fmt_money(CUR_ALLOW, am, sizeof am);
     snprintf(ln, sizeof ln, "Settings. Start money %s USD (changes only before the first trade). Allowance %s USD a month.", sm, am);
     txt(ln);
-    btn("Start with 100.00 USD", "ui_setup", "START:10000");
-    btn("Start with 500.00 USD", "ui_setup", "START:50000");
-    btn("Start with 1,000.00 USD", "ui_setup", "START:100000");
+    /* 2026-12-13 PLAY TEST: the start buttons are shown only before the first trade (they were refused after it). */
+    if (TRADE_ROWS > 0) txt("Start money is locked: the first trade is made.");
+    else {
+        btn("Start with 100.00 USD", "ui_setup", "START:10000");
+        btn("Start with 500.00 USD", "ui_setup", "START:50000");
+        btn("Start with 1,000.00 USD", "ui_setup", "START:100000");
+    }
     btn("Allowance 0.00 a month", "ui_setup", "ALLOW:0");
     btn("Allowance 50.00 a month", "ui_setup", "ALLOW:5000");
     btn("Allowance 100.00 a month", "ui_setup", "ALLOW:10000");

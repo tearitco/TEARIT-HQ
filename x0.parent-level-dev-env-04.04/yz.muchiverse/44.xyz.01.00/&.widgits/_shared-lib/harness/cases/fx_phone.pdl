@@ -34,6 +34,7 @@ EXPECT_EXIT | 0 | pair-page-opens
 EXPECT_HAS | $T/i/.hq_manager/ui.txt | a_0_label=Buy 10 EUR (pay USD at the ask) | default-ticket-is-10-units
 EXPECT_HAS | $T/i/.hq_manager/ui.txt | Ticket size 10 units (tenth-micro) | tenth-micro-size-is-listed
 EXPECT_HAS | $T/i/.hq_manager/ui.txt | Ticket size 10000 units (mini lot) | mini-lot-is-listed
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | Round trip on 10 units costs about 0.002 USD | spread-cost-is-shown-in-usd
 
 CASE    | buy-ok-and-refusals
 RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_trade | EURUSD:BUY:10 | $T/i
@@ -56,3 +57,6 @@ EXPECT_LACKS | $T/i/fx/ledger.txt | PASS | no-pass-row-in-the-fx-ledger
 RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_page | account | $T/i
 EXPECT_HAS | $T/i/.hq_manager/ui.txt | JPY  1499.90 | account-shows-the-replayed-yen
 EXPECT_HAS | $T/i/.hq_manager/ui.txt | USD  79.00 | account-shows-the-replayed-dollars
+RUN | $HOUSE/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_page | account | $T/i
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | Start money is locked | start-money-is-locked-after-a-trade
+EXPECT_LACKS | $T/i/.hq_manager/ui.txt | Start with 100.00 USD | start-buttons-are-hidden-after-a-trade
