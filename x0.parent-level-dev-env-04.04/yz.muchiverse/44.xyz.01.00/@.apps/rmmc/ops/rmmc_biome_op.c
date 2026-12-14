@@ -504,6 +504,13 @@ static int picture(const char *dir, const char *outp, int ppc) {
             for (int k = 0; k < 3; k++) { int v = (o + 3 < d.atlas_n ? d.atlas[o + k] : 128) + shade; c[k] = (unsigned char)(v < 0 ? 0 : v > 255 ? 255 : v); }
         }
     }
+    {   /* 2026-12-13: TRUE GEOMETRY cells (geom_cells.txt "x y h #rrggbb", written by geom_op) are drawn over the terrain, so the picture shows what walks and what the 3D view draws */
+        char gp[1100]; snprintf(gp, sizeof gp, "%s/geom_cells.txt", dir); FILE *gf = fopen(gp, "r");
+        if (gf) { char gl[200]; while (fgets(gl, sizeof gl, gf)) { int gx, gy, gh; unsigned col; if (gl[0] == 0x23 || sscanf(gl, "%d %d %d #%x", &gx, &gy, &gh, &col) != 4) continue; if (gx < 0 || gy < 0 || gx >= d.w || gy >= d.h || gh < cell_h(&d, gx, gy)) continue;   /* the TALLER of terrain and shape shows (a building on the deck stays visible) */
+            int sh = 12 + gh * 6; for (int yy = 0; yy < ppc; yy++) for (int xx = 0; xx < ppc; xx++) { unsigned char *c = &img[((size_t)(gy * ppc + yy) * W + (gx * ppc + xx)) * 3]; int v[3] = { (int)((col >> 16) & 255), (int)((col >> 8) & 255), (int)(col & 255) };
+                for (int k = 0; k < 3; k++) { int t = v[k] + sh - 30; c[k] = (unsigned char)(t < 0 ? 0 : t > 255 ? 255 : t); } } }
+            fclose(gf); }
+    }
     if (write_png(outp, img, W, Hh)) { fprintf(stderr, "rmmc_biome_op: cannot write %s\n", outp); return 3; }
     printf("png %s %dx%d\n", outp, W, Hh);
     return 0;
