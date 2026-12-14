@@ -127,21 +127,23 @@ uniform int   u_np;
 uniform vec4  u_pp[128];   // PARTICLES: world x, y, z, radius (sorted far to near by the renderer)
 uniform vec4  u_pc[128];   // r, g, b, alpha
 uniform int   u_ngeo;
-uniform vec4  u_gA[64];   // kind, y0, y1, radius
-uniform vec4  u_gB[64];   // rgb, unused
-uniform vec4  u_gC[64];   // cylinder: cx, cz | capsule: end a (x,y,z) | prism: n in .w of gA
-uniform vec4  u_gD[64];   // capsule: end b (x,y,z)
-uniform vec4  u_gV[256];  // prism corners, 2 per vec4: (x0,z0,x1,z1); 8 corners = 4 vec4 per shape
-vec2 geo_v(int g, int i) { vec4 v = u_gV[g * 4 + i / 2]; return (i - (i / 2) * 2 == 0) ? v.xy : v.zw; }
+// The shapes live in a DATA TEXTURE (unit 8, RGBA32F, 8 texels wide, ONE ROW PER SHAPE) instead of uniform arrays: the old 64-entry vec4 arrays capped a page at 64 shapes and dropped the rest silently.
+// texels 0..3 = A (kind, y0, y1, radius or corner count), B (rgb), C (cylinder cx, cz | capsule end a), D (capsule end b); texels 4..7 = the prism corners, 2 per texel (x0,z0,x1,z1).
+uniform highp sampler2D u_gtex;
+#define GA(g) texelFetch(u_gtex, ivec2(0, (g)), 0)
+#define GB(g) texelFetch(u_gtex, ivec2(1, (g)), 0)
+#define GC(g) texelFetch(u_gtex, ivec2(2, (g)), 0)
+#define GD(g) texelFetch(u_gtex, ivec2(3, (g)), 0)
+vec2 geo_v(int g, int i) { vec4 v = texelFetch(u_gtex, ivec2(4 + i / 2, g), 0); return (i - (i / 2) * 2 == 0) ? v.xy : v.zw; }
 bool geo_prism(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
-  int n = int(u_gA[g].w + 0.5); float area = 0.0;
+  int n = int(GA(g).w + 0.5); float area = 0.0;
   for (int i = 0; i < 8; i++) { if (i >= n) break; vec2 p0 = geo_v(g, i), p1 = geo_v(g, (i + 1 >= n) ? 0 : i + 1); area += p0.x * p1.y - p1.x * p0.y; }
   float sg = area >= 0.0 ? 1.0 : -1.0, tmin = -1e30, tmax = 1e30; vec3 nin = vec3(0.0);
   for (int i = -2; i < 8; i++) {
     if (i >= n) break;
     vec3 pn; vec3 q;
-    if (i == -2) { pn = vec3(0.0, -1.0, 0.0); q = vec3(ro.x, u_gA[g].y, ro.z); }
-    else if (i == -1) { pn = vec3(0.0, 1.0, 0.0); q = vec3(ro.x, u_gA[g].z, ro.z); }
+    if (i == -2) { pn = vec3(0.0, -1.0, 0.0); q = vec3(ro.x, GA(g).y, ro.z); }
+    else if (i == -1) { pn = vec3(0.0, 1.0, 0.0); q = vec3(ro.x, GA(g).z, ro.z); }
     else {
       vec2 p0 = geo_v(g, i), p1 = geo_v(g, (i + 1 >= n) ? 0 : i + 1), e = p1 - p0, nn = vec2(sg * e.y, -sg * e.x); float l = length(nn);
       if (l == 0.0) continue;
@@ -157,7 +159,7 @@ bool geo_prism(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool insi
   nrm = nin; inside = tmin < 0.0; t = inside ? 0.0 : tmin; return true;
 }
 bool geo_cyl(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
-  vec2 o2 = ro.xz - u_gC[g].xy, d2 = rd.xz; float r = u_gA[g].w, y0 = u_gA[g].y, y1 = u_gA[g].z;
+  vec2 o2 = ro.xz - GC(g).xy, d2 = rd.xz; float r = GA(g).w, y0 = GA(g).y, y1 = GA(g).z;
   float a = dot(d2, d2), b = 2.0 * dot(o2, d2), cc = dot(o2, o2) - r * r, t0 = -1e30, t1 = 1e30;
   if (a < 1e-9) { if (cc > 0.0) return false; } else { float disc = b * b - 4.0 * a * cc; if (disc < 0.0) return false; float q = sqrt(disc); t0 = (-b - q) / (2.0 * a); t1 = (-b + q) / (2.0 * a); }
   float u0 = -1e30, u1 = 1e30;
@@ -175,7 +177,7 @@ bool geo_sphere(vec3 ro, vec3 rd, vec3 c, float r, out float t) {
   float ts = (-b - sqrt(disc)) / a; if (ts < 0.0) return false; t = ts; return true;
 }
 bool geo_cap(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
-  vec3 a = u_gC[g].xyz, b = u_gD[g].xyz, u = b - a; float r = u_gA[g].w, L2 = dot(u, u), L = sqrt(L2);
+  vec3 a = GC(g).xyz, b = GD(g).xyz, u = b - a; float r = GA(g).w, L2 = dot(u, u), L = sqrt(L2);
   vec3 w = ro - a; float s = L2 > 0.0 ? clamp(dot(w, u) / L2, 0.0, 1.0) : 0.0; vec3 q = w - s * u;
   nrm = vec3(0.0);
   if (dot(q, q) <= r * r) { inside = true; t = 0.0; return true; }
@@ -278,10 +280,10 @@ void main() {
   // TRUE GEOMETRY (2026-12-13): the analytic shapes compete with the boxes through bestT; a ray that starts inside a shape does not draw it
   for (int g = 0; g < u_ngeo; g++) {
     float gt = 0.0; vec3 gn = vec3(0.0); bool gin = false, gh = false;
-    int gk = int(u_gA[g].x + 0.5);
+    int gk = int(GA(g).x + 0.5);
     if (gk == 0) gh = geo_prism(ro, rd, g, gt, gn, gin); else if (gk == 1) gh = geo_cyl(ro, rd, g, gt, gn, gin); else gh = geo_cap(ro, rd, g, gt, gn, gin);
     if (!gh || gin || gt >= bestT) continue;
-    bestT = gt; col = u_gB[g].rgb; hit = true; self_lit = false; face = -1;
+    bestT = gt; col = GB(g).rgb; hit = true; self_lit = false; face = -1;
     mshade = gn.y > 0.5 ? 1.0 : (gn.y < -0.5 ? 0.5 : (abs(gn.x) >= abs(gn.z) ? 0.82 : 0.66));   // the same face shades the terrain uses
   }
 

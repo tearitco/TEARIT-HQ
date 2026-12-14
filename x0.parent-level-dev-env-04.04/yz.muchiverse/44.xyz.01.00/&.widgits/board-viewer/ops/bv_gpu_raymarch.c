@@ -97,6 +97,7 @@ static int        s_persist = 0;
 static EGLDisplay s_dpy = EGL_NO_DISPLAY;
 static EGLContext s_ctx = EGL_NO_CONTEXT;
 static GLuint     s_tex_ptex = 0;   /* unit 7: the tile pictures of tile-faced pieces (24x24 x BV_GPU_MAX_PTEX layers) */
+static GLuint     s_tex_geo = 0;    /* unit 8: the true-geometry shapes, RGBA32F, 8 texels wide x BV_GPU_MAX_GEO rows (one row per shape; see bv_raymarch.frag u_gtex) */
 static GLuint     s_prog = 0, s_vao = 0, s_fbo = 0, s_rbo = 0, s_tex_grid = 0, s_tex_leg = 0, s_tex_terr = 0, s_tex_mdl = 0, s_tex_atlas = 0, s_tex_cells = 0, s_tex_para = 0;
 static int        s_maker_id = -1;            /* maker_id currently uploaded to s_tex_atlas / s_tex_cells */
 static int        s_para_id = -1, s_para_ver = -1;
@@ -107,7 +108,7 @@ static int        s_terr_alloc = 0;           /* terrain-array storage created *
 static int        s_mdl_alloc = 0;
 /* cached uniform locations (glGetUniformLocation is a string lookup) */
 static struct {
-    GLint np, pp, pc, ngeo, ga, gb, gc, gd, gv, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
+    GLint np, pp, pc, ngeo, gtex, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
 } s_u;
 
 static GLuint compile(GLenum type, const char *src) {
@@ -240,6 +241,13 @@ static int gl_ensure_context(void) {
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, BV_GPU_PTEX_PX, BV_GPU_PTEX_PX, BV_GPU_MAX_PTEX, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     s_tex_ptex = ptx;
+    {   /* TRUE GEOMETRY data texture (unit 8): 8 RGBA32F texels per shape, one row each, allocated once, rows refreshed every frame */
+        GLuint gtx = 0; glGenTextures(1, &gtx); glActiveTexture(GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, gtx);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 8, BV_GPU_MAX_GEO, 0, GL_RGBA, GL_FLOAT, NULL);
+        s_tex_geo = gtx;
+    }
     GLuint para = 0;
     glGenTextures(1, &para);
     glActiveTexture(GL_TEXTURE6);
@@ -262,7 +270,7 @@ static int gl_ensure_context(void) {
     s_u.wire_edge=UL("u_wire_edge"); s_u.wire_thin=UL("u_wire_thin"); s_u.nbox=UL("u_nbox"); s_u.bmin=UL("u_bmin"); s_u.bmax=UL("u_bmax"); s_u.bcol=UL("u_bcol");
     s_u.cut=UL("u_cut"); s_u.cuty=UL("u_cuty"); s_u.cutp=UL("u_cutp"); s_u.cutr=UL("u_cutr"); s_u.cuta=UL("u_cuta"); s_u.cutt=UL("u_cutt"); s_u.cutb=UL("u_cutb");
     s_u.np=UL("u_np"); s_u.pp=UL("u_pp"); s_u.pc=UL("u_pc");   /* particles */
-    s_u.ngeo=UL("u_ngeo"); s_u.ga=UL("u_gA"); s_u.gb=UL("u_gB"); s_u.gc=UL("u_gC"); s_u.gd=UL("u_gD"); s_u.gv=UL("u_gV");   /* true geometry */
+    s_u.ngeo=UL("u_ngeo"); s_u.gtex=UL("u_gtex");   /* true geometry */
     s_u.ptex=UL("u_ptex"); s_u.bmdl=UL("u_bmdl"); s_u.mdl=UL("u_mdl"); s_u.mdim=UL("u_mdim"); s_u.plants=UL("u_plants"); s_u.plant_seed=UL("u_plant_seed");
     #undef UL
     return 0;
@@ -321,13 +329,14 @@ void bv_gpu_shutdown(void) {
     if (s_tex_cells) glDeleteTextures(1, &s_tex_cells);
     if (s_tex_mdl) glDeleteTextures(1, &s_tex_mdl);
     if (s_tex_ptex) glDeleteTextures(1, &s_tex_ptex);
+    if (s_tex_geo) glDeleteTextures(1, &s_tex_geo);
     if (s_rbo) glDeleteRenderbuffers(1, &s_rbo);
     if (s_fbo) glDeleteFramebuffers(1, &s_fbo);
     eglMakeCurrent(s_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     if (s_ctx != EGL_NO_CONTEXT) eglDestroyContext(s_dpy, s_ctx);
     eglTerminate(s_dpy);
     s_dpy = EGL_NO_DISPLAY; s_ctx = EGL_NO_CONTEXT;
-    s_prog = s_vao = s_fbo = s_rbo = s_tex_grid = s_tex_leg = s_tex_terr = s_tex_mdl = s_tex_atlas = s_tex_cells = s_tex_para = s_tex_ptex = 0;
+    s_prog = s_vao = s_fbo = s_rbo = s_tex_grid = s_tex_leg = s_tex_terr = s_tex_mdl = s_tex_atlas = s_tex_cells = s_tex_para = s_tex_ptex = s_tex_geo = 0;
     s_fw = s_fh = s_gw = s_gh = s_gd = 0;
     s_leg_alloc = 0;
     s_terr_alloc = 0;
@@ -537,21 +546,24 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
         glUniform1i(s_u.np, np);
         if (np > 0) { glUniform4fv(s_u.pp, np, &s->part_p[0][0]); glUniform4fv(s_u.pc, np, &s->part_c[0][0]); }
     }
-    {   /* TRUE GEOMETRY (BvGpuGeo): packed into five vec4 arrays; geo_n 0 draws exactly as before */
+    {   /* TRUE GEOMETRY (BvGpuGeo): one texture ROW per shape (8 RGBA32F texels, layout in bv_raymarch.frag), the rows 0..ng-1 re-sent every frame (spinning shapes move); geo_n 0 draws exactly as before */
+        static float gt[BV_GPU_MAX_GEO * 8 * 4];
         int ng = s->geo_n; if (ng < 0) ng = 0; if (ng > BV_GPU_MAX_GEO) ng = BV_GPU_MAX_GEO;
         glUniform1i(s_u.ngeo, ng);
-        if (ng > 0) {
-            float ga[BV_GPU_MAX_GEO*4], gb[BV_GPU_MAX_GEO*4], gc[BV_GPU_MAX_GEO*4], gd[BV_GPU_MAX_GEO*4], gv[BV_GPU_MAX_GEO*16];
-            memset(ga, 0, sizeof ga); memset(gb, 0, sizeof gb); memset(gc, 0, sizeof gc); memset(gd, 0, sizeof gd); memset(gv, 0, sizeof gv);
+        glUniform1i(s_u.gtex, 8);
+        if (ng > 0 && s_tex_geo) {
+            memset(gt, 0, (size_t)ng * 8 * 4 * sizeof(float));
             for (int i = 0; i < ng; i++) {
-                const BvGpuGeo *q = &s->geo[i];
-                ga[i*4+0] = (float)q->kind; ga[i*4+1] = q->y0; ga[i*4+2] = q->y1; ga[i*4+3] = q->kind == 0 ? (float)(q->n > 8 ? 8 : q->n) : q->rad;
-                gb[i*4+0] = q->rgb[0]; gb[i*4+1] = q->rgb[1]; gb[i*4+2] = q->rgb[2];
-                if (q->kind == 1) { gc[i*4+0] = q->a[0]; gc[i*4+1] = q->a[2]; }
-                else { gc[i*4+0] = q->a[0]; gc[i*4+1] = q->a[1]; gc[i*4+2] = q->a[2]; gd[i*4+0] = q->b[0]; gd[i*4+1] = q->b[1]; gd[i*4+2] = q->b[2]; }
-                for (int k = 0; k < 8 && k < q->n; k++) { gv[(i*8 + k)*2 + 0] = q->vx[k]; gv[(i*8 + k)*2 + 1] = q->vz[k]; }   /* corner k = vec4 (i*4 + k/2), xy for even k, zw for odd k */
+                const BvGpuGeo *q = &s->geo[i]; float *r = &gt[(size_t)i * 32];   /* texel k = r[k*4 .. k*4+3] */
+                r[0] = (float)q->kind; r[1] = q->y0; r[2] = q->y1; r[3] = q->kind == 0 ? (float)(q->n > 8 ? 8 : q->n) : q->rad;      /* A */
+                r[4] = q->rgb[0]; r[5] = q->rgb[1]; r[6] = q->rgb[2];                                                                  /* B */
+                if (q->kind == 1) { r[8] = q->a[0]; r[9] = q->a[2]; }                                                                  /* C: cylinder centre */
+                else { r[8] = q->a[0]; r[9] = q->a[1]; r[10] = q->a[2]; r[12] = q->b[0]; r[13] = q->b[1]; r[14] = q->b[2]; }          /* C and D: capsule ends */
+                for (int k = 0; k < 8 && k < q->n; k++) { r[16 + k * 2] = q->vx[k]; r[16 + k * 2 + 1] = q->vz[k]; }                  /* texels 4..7: corner k = texel 4 + k/2, xy for even k, zw for odd k */
             }
-            glUniform4fv(s_u.ga, ng, ga); glUniform4fv(s_u.gb, ng, gb); glUniform4fv(s_u.gc, ng, gc); glUniform4fv(s_u.gd, ng, gd); glUniform4fv(s_u.gv, ng * 4, gv);
+            glActiveTexture(GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, s_tex_geo); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 8, ng, GL_RGBA, GL_FLOAT, gt);
+            glActiveTexture(GL_TEXTURE0);
         }
     }
 
