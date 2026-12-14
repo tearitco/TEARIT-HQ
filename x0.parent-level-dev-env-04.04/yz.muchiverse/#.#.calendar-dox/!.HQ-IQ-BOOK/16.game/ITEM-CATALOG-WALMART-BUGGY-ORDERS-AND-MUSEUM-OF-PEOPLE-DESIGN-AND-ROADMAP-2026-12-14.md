@@ -56,3 +56,36 @@ A showroom page like the car lot and the friend's Museum cars: **archetypes of p
 ## 7. Design-choice test (D249)
 1. **One authority per fact?** Yes: the catalog is data, prices are IN the ledger row, inventories are derived. 2. **Modular?** Yes: one op (`item_op`) for lists, `title_op` for ledger rows, pages generated from data, no per-item code. 3. **Scales to the 10th consumer?** Yes: a new department or item is a data row; a new source list is a row of SKIP/KEYWORD rules and an `ids` run. 4. **Long term?** Fits the roadmap to the car city (shops, trade, businesses) and the chain economy. 5. **House shapes?** pdl rows, C op, hash-chained ledger, harness case that can fail, generated projections.
 **Open owner decisions:** (a) the currency scale: tears for everything (prices 1..999 against a start of 3 tears) or a second currency; (b) CDDA share-alike if the catalog is published; (c) whether a worker that really browses should fetch public retail lists.
+
+## 8. ADDENDUM (owner, 2026-12-14, later the same day): OPEN WORLD, store kinds and a building swarm
+
+**Owner's words:** "the walmart should have the look, feel, colours of a supermarket, like a Walmart, or even a mall, a separate shopping mall, and even a warehouse fulfilment center, and later port shipments; put that in docs and keep using free agents to swarm. Different buildings should all be on the same map (not teleports anymore for the car level), just a big open world with buildings all on the same map, spread them out. We were going to use buildings made from Grok. ... want an aircraft carrier? a different building shape? a garage? a hangar? you name it." and "widen the per-frame limit if you need".
+
+### 8.1 What changed (built, RAN)
+- **One open map: the town** (`town`, 240 x 248 cells = 480 x 496 m). `world_op` (`@.apps/0_the_title_screen/ops/world_op.c`, case `world_op` 15) composes it from `town_world.pdl`: `PLACE | file | dx | dy | prefix` moves a building's geometry file by whole cells and prefixes its shape names; `RAW` rows add roads. **To move a building edit `town_world.pdl`, never the generated `town_geometry.pdl`.** The garage in the base now has ONE hotspot, TOWN (OPEN WORLD); the chain of teleports between the showroom pages is gone (the old pages stay as desks).
+- **Only two kinds of hotspot remain on the town:** BACK TO BASE and the INTERIOR doors (today: WALMART: ENTER at the supermarket door, which opens the department pages; the way back lands at the town spawn: a "return to the door" memory is a carry-forward).
+- **Per-frame shape cap widened 256 -> 1024** (`BV_GPU_MAX_GEO`). The shader loops over only the shapes the frame actually holds, so small pages pay nothing more; **the frame cost of a full town on the owner's GPU is NOT measured yet** (roadmap T3).
+- **Grok's buildings are in:** `jobs/grok_extract.js` runs Grok's three.js scenes (`XO/32.Dec/dec-14/20.GROK_PAYLOAD`) with a stub THREE and writes their boxes and cylinders as geometry rows (`grok_mall_geometry.pdl` 142 shapes, 3 storeys, atrium, stairs, 12 shop fronts; `grok_store_geometry.pdl` 63 shapes, aisles and shelves; 208 tiny shelf products dropped). Grok's dark palette is lightened in `town_tiles.pdl`.
+
+### 8.2 Store KINDS (each its own building, its own look, one catalog)
+| Kind | Look and feel | Departments | Status |
+|---|---|---|---|
+| **Supermarket (Walmart style)** | white box, blue facade band, yellow sign, glass entrance and canopy, blue-and-yellow sign tower, back dock, cart corrals, parking stripes, aisle shelves in red, orange and green | grocery, household, health, hardware, tools, garden, auto + later electronics, toys, sporting, clothing, furniture (stock lists in `store/stock.pdl`) | **building placed** (`b_supermarket.pdl`, free worker, 110 x 64 m); interior = the generated department pages; walking interior = roadmap T5 |
+| **Mall** | three storeys, glass bands, atrium, shop fronts in colour, big sign | one shop per department, 12 fronts (Grok's design) | **building placed** (Grok); shops are not hotspots yet |
+| **Warehouse / fulfilment centre** | very long low box, twelve dock doors, trucks at the docks, office annex, conveyor gallery | where ORDERS (section 3) are picked, packed and shipped to a house or business; the lead time of an `ORDER` row = the pick-pack time | **worker job running** (`b_warehouse`) |
+| **Port** | container ship, quay cranes, container stacks, trucks | PORT SHIPMENTS: bulk imports for the stores and exports; a `SHIPMENT` row (container ids, ship, days) arrives by the clock like an order | **worker job queued** (`b_port`); the rows are later (roadmap T7) |
+| **Hangar, garage, aircraft carrier** | grey arched hangar with a fighter; four-bay service garage; a 200 m light carrier with eight fighters | vehicle service, aircraft, naval | hangar PLACED; garage and carrier jobs running |
+
+### 8.3 The swarm (how the buildings are made)
+One free-worker job per building (the PACK of the cline-free-worker skill): a dimension table of REAL sizes (`jobs/b_<name>.dims.pdl`), a brief (`b_<name>.task.txt`), a recipe (`b_<name>.job.pdl`), judged by `geom_op` and `geom_check_op` (size, centre, shape count), then I read every line. Mac slots (3, opencode) and the desktop (kilo, 25 min a job) run in parallel. Reuse and scale: a design that is "like" another (a bigger warehouse, a second garage) is a `PLACE` of the same file at another offset, or a worker job that takes the first as its INPUT and scales it; never a copy-paste. **Workers do not browse the web**: sizes come from tables I supply (public specifications), real plans come from Grok through the owner (`XO/32.Dec/dec-14/21.GROK-PROMPT-buildings-list`).
+
+### 8.4 Roadmap additions
+| Step | What | Judge |
+|---|---|---|
+| **T1** | all swarm buildings placed in the town (warehouse, garage, carrier, port) | geom_check_op each + a photo of each |
+| **T2** | replace worker buildings with Grok-plan buildings as they arrive (the same PLACE, a new file) | a dimension check against the plan |
+| **T3** | MEASURE the frame cost of the full town (fps with 700 to 1,000 shapes, near and far) and, if needed, cull shapes by distance in the shader | a number, with the producer state next to it |
+| **T4** | a first-person walk from the base garage to the Walmart door with the buggy | a relay-key play-through, photographed |
+| **T5** | walkable supermarket interior (aisles are the department pages; items drawn as labelled boxes) | a photo of an aisle with item names |
+| **T6** | mall shops as hotspots (one per department); the warehouse as the order desk | cases |
+| **T7** | `SHIPMENT` rows and the port; trucks (traffic) bring stock to the stores | replay case: a shipment is not delivered before its time |
