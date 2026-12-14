@@ -24,9 +24,9 @@ RUN | $T/step | $T/t | 6 | 6 | enter
 EXPECT_OUT | NOTHING | NEGATIVE-enter-beside-nothing
 RUN | $T/step | $T/t | 0 | 0 | left
 EXPECT_OUT | BLOCKED | NEGATIVE-the-map-edge-blocks
-RUN | $T/step | $T/b | 58 | 32 | up
+RUN | $T/step | $T/b | 106 | 72 | up
 EXPECT_OUT | BLOCKED | NEGATIVE-a-base-hotspot-cell-blocks
-RUN | $T/step | $T/b | 57 | 31 | enter
+RUN | $T/step | $T/b | 105 | 71 | enter
 EXPECT_OUT | ACT stub helipad | base-helipad-hotspot
 RUN | $T/step | $T/t | 6 | 6 | jump
 EXPECT_EXIT | 2 | NEGATIVE-unknown-key-refused

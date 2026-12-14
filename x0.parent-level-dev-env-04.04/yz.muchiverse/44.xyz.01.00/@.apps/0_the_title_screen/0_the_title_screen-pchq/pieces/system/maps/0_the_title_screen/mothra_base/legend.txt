@@ -2,10 +2,8 @@
 # glyph = the cell's height H in levels above the floor level. '.' = no land.
 # glyph | H | engine extrusion value
 GLYPH | 1 | 1 | 1
-GLYPH | 3 | 3 | 3
 GLYPH | 4 | 4 | 4
 GLYPH | 5 | 5 | 5
-GLYPH | 6 | 6 | 6
 GLYPH | 7 | 7 | 7
 GLYPH | 8 | 8 | 8
 # atlas slot | tile name | source png

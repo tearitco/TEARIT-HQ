@@ -1,27 +1,28 @@
-# base_geometry.pdl - Mothra Base STRUTS as basic geometry (lines, polygons, circles), 1 cell = 2 m. Source: XO dec-13 mgsv-strut-2 blueprint (octagon platform, helipad, bridges on 4 sides, crane, pipes). geom_op turns it into base_biomes_geom.pdl.
-# the platform: chamfered octagon (blueprint "irregular_octagon_chamfered"), deck height 3
-POLY   | deck        | 3 | deck     | rust     | 36,26 60,26 65,31 65,49 60,54 36,54 31,49 31,31
-# bridges (3 cells wide) to the four sides
-POLY   | br_w        | 3 | deckedge | rust     | 12,39 31,39 31,42 12,42
-POLY   | br_e        | 3 | deckedge | rust     | 65,39 86,39 86,42 65,42
-POLY   | br_n        | 3 | deckedge | rust     | 47,6 47,26 50,26 50,6
-POLY   | br_s        | 3 | deckedge | rust     | 47,54 47,74 50,74 50,54
-# safety rails: yellow lines along the octagon edge
-LINE   | rail_n      | 4 | yellow   | yellow   | 36 | 26 | 60 | 26
-LINE   | rail_ne     | 4 | yellow   | yellow   | 60 | 26 | 65 | 31
-LINE   | rail_e      | 4 | yellow   | yellow   | 65 | 31 | 65 | 49
-LINE   | rail_se     | 4 | yellow   | yellow   | 65 | 49 | 60 | 54
-LINE   | rail_s      | 4 | yellow   | yellow   | 60 | 54 | 36 | 54
-LINE   | rail_sw     | 4 | yellow   | yellow   | 36 | 54 | 31 | 49
-LINE   | rail_w      | 4 | yellow   | yellow   | 31 | 49 | 31 | 31
-LINE   | rail_nw     | 4 | yellow   | yellow   | 31 | 31 | 36 | 26
-# helipad: yellow ring, green disc, H
-RING   | pad_ring    | 3 | yellow   | yellow   | 59 | 32 | 4
-CIRCLE | pad_disc    | 3 | pad      | deckedge | 59 | 32 | 3
-LINE   | pad_h1      | 3 | yellow   | yellow   | 57 | 30 | 57 | 34
-LINE   | pad_h2      | 3 | yellow   | yellow   | 61 | 30 | 61 | 34
-LINE   | pad_h3      | 3 | yellow   | yellow   | 57 | 32 | 61 | 32
+# base_geometry.pdl - Mothra Base STRUTS as TRUE geometry (PRISM, SEG, CYL; BOX when needed), 1 cell = 2 m, heights in cell levels above the floor top. Source: XO dec-13 mgsv-strut-2 blueprint.
+# SCALE (owner 2026-12-13: "scaled more correctly", "allowed to make the water limits wider"): the page is 192 x 160 cells (384 x 320 m), the base sits at its centre (everything shifted by +48,+40 from the first version).
+# Blueprint sizes in cells: platform 60 x 55 m = 30 x 27 (ours 34 x 28), helipad 18 to 22 m across = 9 to 11 (ours: disc r 4.5 = 18 m, rim r 5.2 = 20.8 m), bridges 8 to 12 m wide = 4 to 6 (ours 4) and long spans (ours 30 cells = 60 m).
+# geom_op writes: geom3d.txt (the 3D view), geom_cells.txt (collision and the 2D picture), base_biomes_geom.pdl (cell-shorthand rows only: none here). Earlier versions: git history (51244d988 cells, a0ae4210b true shapes at 96 x 80).
+# Deck and bridge tops are 2.95 and the helipad discs 3.0 / 2.97, so the pad shows above the deck in 3D while every 2D height is 3.
+# the platform: chamfered octagon (blueprint "irregular_octagon_chamfered")
+PRISM | deck        | 0 | 2.95 | deck     | rust     | 84,66 108,66 113,71 113,89 108,94 84,94 79,89 79,71
+# bridges (4 cells = 8 m wide, 30 cells = 60 m long) to the four sides
+PRISM | br_w        | 0 | 2.95 | deckedge | rust     | 49,79 79,79 79,83 49,83
+PRISM | br_e        | 0 | 2.95 | deckedge | rust     | 113,79 143,79 143,83 113,83
+PRISM | br_n        | 0 | 2.95 | deckedge | rust     | 95,36 95,66 99,66 99,36
+PRISM | br_s        | 0 | 2.95 | deckedge | rust     | 95,94 95,124 99,124 99,94
+# safety rails: slim round yellow rails along the octagon edge
+SEG    | rail_n      | 3.5 | 0.2 | yellow | 84,66 | 108,66
+SEG    | rail_ne     | 3.5 | 0.2 | yellow | 108,66 | 113,71
+SEG    | rail_e      | 3.5 | 0.2 | yellow | 113,71 | 113,89
+SEG    | rail_se     | 3.5 | 0.2 | yellow | 113,89 | 108,94
+SEG    | rail_s      | 3.5 | 0.2 | yellow | 108,94 | 84,94
+SEG    | rail_sw     | 3.5 | 0.2 | yellow | 84,94 | 79,89
+SEG    | rail_w      | 3.5 | 0.2 | yellow | 79,89 | 79,71
+SEG    | rail_nw     | 3.5 | 0.2 | yellow | 79,71 | 84,66
+# helipad: a yellow rim disc under a green disc
+CYL    | pad_rim     | 2.9 | 2.97 | yellow | yellow | 105 | 74 | 5.2
+CYL    | pad_disc    | 2.9 | 3.0  | pad    | deckedge | 105 | 74 | 4.5
 # crane boom over the water, pipes along the south edge
-LINE   | crane_boom  | 6 | yellow   | yellow   | 33 | 40 | 24 | 40
-LINE   | pipe_s1     | 4 | brown    | brown    | 38 | 52 | 58 | 52
-LINE   | pipe_s2     | 4 | brown    | brown    | 38 | 53 | 58 | 53
+SEG    | crane_boom  | 6   | 0.4  | yellow | 81,80 | 72,80
+SEG    | pipe_s1     | 3.3 | 0.25 | brown  | 86,92 | 106,92
+SEG    | pipe_s2     | 3.3 | 0.25 | brown  | 86,93 | 106,93

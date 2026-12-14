@@ -25,21 +25,21 @@ BIOME | sea          | all     | 0  | 0  | 0  | 0  | flat | 1 | -  | water | wat
 # platform, bridges, rails, helipad, crane boom and pipes are GEOMETRY (base_geometry.pdl -> geom_op -> this include)
 INCLUDE | base_biomes_geom.pdl
 # central command tower (tall) and its base
-BIOME | tower_base   | rect    | 48 | 38 | 5  | 4  | flat | 5 | -  | rust | brown | - | - | 0
-BIOME | tower_core   | rect    | 48 | 38 | 2  | 2  | flat | 8 | -  | yellow | rust | - | - | 0
+BIOME | tower_base   | rect    | 96 | 78 | 5  | 4  | flat | 5 | -  | rust | brown | - | - | 0
+BIOME | tower_core   | rect    | 96 | 78 | 2  | 2  | flat | 8 | -  | yellow | rust | - | - | 0
 # hangar (north west), office block (north), silo cluster (south east), crane base (west)
-BIOME | hangar       | rect    | 37 | 33 | 6  | 3  | flat | 5 | -  | black | rust | - | - | 0
-BIOME | office       | rect    | 48 | 32 | 4  | 2  | flat | 4 | -  | brown | rust | - | - | 0
-BIOME | silo_1       | rect    | 59 | 48 | 1  | 1  | flat | 7 | -  | deckedge | rust | - | - | 0
-BIOME | silo_2       | rect    | 62 | 48 | 1  | 1  | flat | 7 | -  | deckedge | rust | - | - | 0
-BIOME | crane        | rect    | 33 | 40 | 1  | 1  | flat | 8 | -  | yellow | yellow | - | - | 0
+BIOME | hangar       | rect    | 85 | 73 | 6  | 3  | flat | 5 | -  | black | rust | - | - | 0
+BIOME | office       | rect    | 96 | 72 | 4  | 2  | flat | 4 | -  | brown | rust | - | - | 0
+BIOME | silo_1       | rect    | 107 | 88 | 1  | 1  | flat | 7 | -  | deckedge | rust | - | - | 0
+BIOME | silo_2       | rect    | 110 | 88 | 1  | 1  | flat | 7 | -  | deckedge | rust | - | - | 0
+BIOME | crane        | rect    | 81 | 80 | 1  | 1  | flat | 8 | -  | yellow | yellow | - | - | 0
 # stacked shipping containers (south west)
-BIOME | cont_1       | rect    | 38 | 48 | 4  | 1  | flat | 4 | -  | cred | cred | - | - | 0
-BIOME | cont_2       | rect    | 42 | 49 | 3  | 1  | flat | 4 | -  | cblue | cblue | - | - | 0
+BIOME | cont_1       | rect    | 86 | 88 | 4  | 1  | flat | 4 | -  | cred | cred | - | - | 0
+BIOME | cont_2       | rect    | 90 | 89 | 3  | 1  | flat | 4 | -  | cblue | cblue | - | - | 0
 # hotspot markers (one yellow block each, height 4; must equal hotspots.txt)
-BIOME | hs_brief     | rect    | 44 | 44 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_mess      | rect    | 52 | 44 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_kitchen   | rect    | 56 | 38 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_bunk      | rect    | 40 | 38 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_shower    | rect    | 44 | 28 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
-BIOME | hs_pad       | rect    | 58 | 31 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_brief     | rect    | 92 | 84 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_mess      | rect    | 100 | 84 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_kitchen   | rect    | 104 | 78 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_bunk      | rect    | 88 | 78 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_shower    | rect    | 92 | 68 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
+BIOME | hs_pad       | rect    | 106 | 71 | 1  | 1  | flat | 4 | -  | yellow | yellow | - | - | 0
