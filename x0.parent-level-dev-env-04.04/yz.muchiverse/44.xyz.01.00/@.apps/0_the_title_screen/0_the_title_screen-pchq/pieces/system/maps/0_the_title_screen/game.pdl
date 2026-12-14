@@ -6,64 +6,52 @@ GAME         | icon               |
 GAME         | label              | The Title Screen
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 30
-GAME         | desk_1_id          | title
-GAME         | desk_1_label       | title
-GAME         | desk_2_id          | mothra_base
-GAME         | desk_2_label       | mothra base
-GAME         | desk_3_id          | menu_base
-GAME         | desk_3_label       | menu base
-GAME         | desk_4_id          | menu_missions
-GAME         | desk_4_label       | menu missions
-GAME         | desk_5_id          | menu_vehicles
-GAME         | desk_5_label       | menu vehicles
-GAME         | desk_6_id          | garage
-GAME         | desk_6_label       | garage
-GAME         | desk_7_id          | traffic
-GAME         | desk_7_label       | traffic
-GAME         | desk_8_id          | load_clone
-GAME         | desk_8_label       | load clone
-GAME         | desk_9_id          | jail
-GAME         | desk_9_label       | jail
+GAME         | n_desks            | 24
+GAME         | desk_1_id         | title
+GAME         | desk_1_label      | title
+GAME         | desk_2_id         | mothra_base
+GAME         | desk_2_label      | mothra base
+GAME         | desk_3_id         | menu_base
+GAME         | desk_3_label      | menu base
+GAME         | desk_4_id         | menu_missions
+GAME         | desk_4_label      | menu missions
+GAME         | desk_5_id         | menu_vehicles
+GAME         | desk_5_label      | menu vehicles
+GAME         | desk_6_id         | garage
+GAME         | desk_6_label      | garage
+GAME         | desk_7_id         | traffic
+GAME         | desk_7_label      | traffic
+GAME         | desk_8_id         | load_clone
+GAME         | desk_8_label      | load clone
+GAME         | desk_9_id         | jail
+GAME         | desk_9_label      | jail
 GAME         | desk_10_id         | hospital
 GAME         | desk_10_label      | hospital
-GAME         | desk_11_id         | lot
-GAME         | desk_11_label      | lot
-GAME         | desk_12_id         | buildings
-GAME         | desk_12_label      | buildings
-GAME         | desk_13_id         | museum_cars
-GAME         | desk_13_label      | museum cars
-GAME         | desk_14_id         | yard_air
-GAME         | desk_14_label      | yard air
-GAME         | desk_15_id         | yard_land
-GAME         | desk_15_label      | yard land
-GAME         | desk_16_id         | yard_sea
-GAME         | desk_16_label      | yard sea
-GAME         | desk_17_id         | walmart
-GAME         | desk_17_label      | walmart
-GAME         | desk_18_id         | shop_grocery
-GAME         | desk_18_label      | shop grocery
-GAME         | desk_19_id         | shop_household
-GAME         | desk_19_label      | shop household
-GAME         | desk_20_id         | shop_health
-GAME         | desk_20_label      | shop health
-GAME         | desk_21_id         | shop_hardware
-GAME         | desk_21_label      | shop hardware
-GAME         | desk_22_id         | shop_tools
-GAME         | desk_22_label      | shop tools
-GAME         | desk_23_id         | shop_garden
-GAME         | desk_23_label      | shop garden
-GAME         | desk_24_id         | shop_auto
-GAME         | desk_24_label      | shop auto
-GAME         | desk_25_id         | town
-GAME         | desk_25_label      | town
-GAME         | desk_26_id         | shop_electronics
-GAME         | desk_26_label      | shop electronics
-GAME         | desk_27_id         | shop_toys
-GAME         | desk_27_label      | shop toys
-GAME         | desk_28_id         | shop_sporting
-GAME         | desk_28_label      | shop sporting
-GAME         | desk_29_id         | shop_clothing
-GAME         | desk_29_label      | shop clothing
-GAME         | desk_30_id         | shop_furniture
-GAME         | desk_30_label      | shop furniture
+GAME         | desk_11_id         | walmart
+GAME         | desk_11_label      | walmart
+GAME         | desk_12_id         | shop_grocery
+GAME         | desk_12_label      | shop grocery
+GAME         | desk_13_id         | shop_household
+GAME         | desk_13_label      | shop household
+GAME         | desk_14_id         | shop_health
+GAME         | desk_14_label      | shop health
+GAME         | desk_15_id         | shop_hardware
+GAME         | desk_15_label      | shop hardware
+GAME         | desk_16_id         | shop_tools
+GAME         | desk_16_label      | shop tools
+GAME         | desk_17_id         | shop_garden
+GAME         | desk_17_label      | shop garden
+GAME         | desk_18_id         | shop_auto
+GAME         | desk_18_label      | shop auto
+GAME         | desk_19_id         | town
+GAME         | desk_19_label      | town
+GAME         | desk_20_id         | shop_electronics
+GAME         | desk_20_label      | shop electronics
+GAME         | desk_21_id         | shop_toys
+GAME         | desk_21_label      | shop toys
+GAME         | desk_22_id         | shop_sporting
+GAME         | desk_22_label      | shop sporting
+GAME         | desk_23_id         | shop_clothing
+GAME         | desk_23_label      | shop clothing
+GAME         | desk_24_id         | shop_furniture
+GAME         | desk_24_label      | shop furniture
