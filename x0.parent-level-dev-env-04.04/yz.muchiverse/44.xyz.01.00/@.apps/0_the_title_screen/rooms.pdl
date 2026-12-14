@@ -105,8 +105,14 @@ CELL | hospital | 6 | 5 | spawn | start | - | -
 ROOM | lot | 40 | 28 | 3
 CELL | lot | 20 | 26 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
 CELL | lot | 34 | 26 | hotspot | BUILDINGS (TELEPORT) | goto | buildings
+CELL | lot | 6 | 26 | hotspot | MUSEUM CARS (TELEPORT) | goto | museum_cars
 CELL | lot | 11 | 10 | spawn   | start | - | -
 # --- BUILDING LOT page (owner 2026-12-14: "same with buildings"); geometry in buildings_geometry.pdl.
 ROOM | buildings | 40 | 30 | 3
 CELL | buildings | 20 | 28 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
 CELL | buildings | 20 | 14 | spawn   | start | - | -
+# --- MUSEUM CARS page (2026-12-14): the three cars of the owner's friend (Museum of Pals) in two looks, voxel row and smooth row; geometry in museum_cars_geometry.pdl.
+ROOM | museum_cars | 40 | 26 | 3
+CELL | museum_cars | 20 | 24 | hotspot | BACK TO LOT (TELEPORT) | goto | lot
+CELL | museum_cars | 36 | 24 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | museum_cars | 20 | 13 | spawn   | start | - | -

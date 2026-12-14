@@ -1,7 +1,7 @@
 /* room_op (2026-12-13): build one small PAGE (a "desk") of a book from rows.
  *   room_op build <rooms.pdl> <page> <desk_dir>
  * DATA rooms.pdl (" | " separated, '#' comments):
- *   ROOM | page | width | depth | floor glyph
+ *   ROOM | page | width | depth | floor glyph   (width and depth 1..96 since 2026-12-14; it was 40)
  *   CELL | page | x | y | kind | label | verb | arg   (kind: hotspot, spawn, wall)
  * WRITE into <desk_dir> (overwriting): map.txt, cells.txt (header copied from
  *   the template cells.txt, with width= and height= replaced), voxedit.txt,
@@ -19,7 +19,8 @@
 enum { K_NONE, K_HOTSPOT, K_SPAWN, K_WALL };
 static const char *page;
 static int width, depth, glyph, have_room;
-static int grid[40][40];
+#define MAXRD 96   /* the room size cap (width and depth); the grid below must match it */
+static int grid[MAXRD][MAXRD];
 static int spawn_x, spawn_y, have_spawn, nhot;
 static struct { int x, y, kind; char label[128], verb[128], arg[128]; } cell[MAXC];
 static int ncell;
@@ -58,7 +59,7 @@ static void load_rooms(const char *path) {
             if (k < 5) badrow("bad ROOM row");
             int w, d;
             if (!parse_int(g[2], &w) || !parse_int(g[3], &d)) badrow("bad ROOM row");
-            if (w <= 0 || d <= 0 || w > 40 || d > 40) badrow("bad room size");
+            if (w <= 0 || d <= 0 || w > MAXRD || d > MAXRD) badrow("bad room size");
             if (strlen(g[4]) != 1 || !isdigit((unsigned char)g[4][0])) badrow("bad floor glyph");
             width = w; depth = d; glyph = g[4][0] - '0'; have_room = 1;
         } else if (!strcmp(g[0], "CELL")) {

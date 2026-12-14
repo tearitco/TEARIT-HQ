@@ -1,3 +1,4 @@
 20	26	BACK TO BASE (TELEPORT)	goto	mothra_base
 34	26	BUILDINGS (TELEPORT)	goto	buildings
+6	26	MUSEUM CARS (TELEPORT)	goto	museum_cars
 spawn 11 10

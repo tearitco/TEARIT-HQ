@@ -29,3 +29,7 @@ TILE  | cteal        | 16 | ITEMS/mcl_wool/textures/wool_cyan.png               
 TILE  | cpurple      | 17 | ITEMS/mcl_wool/textures/wool_purple.png                   | 7a3fa0 | -      | -
 TILE  | cmaroon      | 18 | ITEMS/mcl_wool/textures/wool_red.png                      | 6a1f2a | -      | -
 TILE  | cglass       | 19 | ITEMS/mcl_wool/textures/wool_light_blue.png               | 9fc8e0 | -      | -
+TILE  | colive       | 20 | ITEMS/mcl_wool/textures/wool_green.png                    | 5b6b34 | -      | -
+TILE  | csand        | 21 | ITEMS/mcl_wool/textures/wool_yellow.png                   | c9b27a | -      | -
+TILE  | cgrey        | 22 | ITEMS/mcl_wool/textures/wool_grey.png                     | 7d8590 | -      | -
+TILE  | cnavy        | 23 | ITEMS/mcl_wool/textures/wool_blue.png                     | 1f2f5a | -      | -
