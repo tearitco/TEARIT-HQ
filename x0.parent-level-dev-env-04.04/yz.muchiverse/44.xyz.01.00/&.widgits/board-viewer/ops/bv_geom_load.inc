@@ -15,8 +15,13 @@ static int bvg_load(const char *path, BvGpuGeo *out, int max) {
     FILE *f = fopen(path, "r"); if (!f) return 0;
     char ln[2048]; int cnt = 0;
     while (cnt < max && fgets(ln, sizeof ln, f)) {
+        if (!strncmp(ln, "SPIN", 4)) {   /* SPIN | name | pivot x | pivot y | degrees per second: attaches motion to the shape of that name loaded above */
+            char *sf[8]; int sn = bvg_fields(ln, sf, 8);
+            if (sn >= 5) for (int i = 0; i < cnt; i++) if (!strcmp(out[i].name, sf[1])) { out[i].spin_dps = (float)atof(sf[4]); out[i].spin_x = (float)atof(sf[2]) + 0.5f; out[i].spin_z = (float)atof(sf[3]) + 0.5f; }
+            continue; }
         if (strncmp(ln, "GEO", 3)) continue;
         char *fl[16]; int n = bvg_fields(ln, fl, 16); BvGpuGeo *g = &out[cnt]; memset(g, 0, sizeof *g);
+        if (n >= 3) snprintf(g->name, sizeof g->name, "%s", fl[2]);
         if (n >= 9 && !strcmp(fl[1], "PRISM")) {
             g->kind = 0; g->y0 = (float)atof(fl[3]); g->y1 = (float)atof(fl[4]); char pts[900]; snprintf(pts, sizeof pts, "%s", fl[7]); int np = 0, bad = 0;
             for (char *t = strtok(pts, " "); t; t = strtok(NULL, " ")) { int x, y; if (sscanf(t, "%d,%d", &x, &y) != 2) { bad = 1; break; } if (np >= 8) { bad = 1; break; } g->vx[np] = (float)x; g->vz[np] = (float)y; np++; }
@@ -42,6 +47,16 @@ static int bvg_load(const char *path, BvGpuGeo *out, int max) {
         }
     }
     fclose(f); return cnt;
+}
+/* bvg_spin (MOTION, 2026-12-13): the shape as it stands at t_sec (seconds, any origin): turned about its pivot by spin_dps * t_sec degrees in the XZ plane
+ * (x' = px + dx*c - dz*s, z' = pz + dx*s + dz*c), in CELL space, BEFORE bvg_place. A shape without spin is copied unchanged. Pure: the same t gives the same shape. */
+static void bvg_spin(const BvGpuGeo *g, double t_sec, BvGpuGeo *o) {
+    *o = *g; if (g->spin_dps == 0.0f) return;
+    double a = fmod((double)g->spin_dps * t_sec, 360.0) * 3.14159265358979323846 / 180.0, c = cos(a), s = sin(a); float px = g->spin_x, pz = g->spin_z;
+    if (g->kind == 0) { for (int i = 0; i < o->n; i++) { double dx = o->vx[i] - px, dz = o->vz[i] - pz; o->vx[i] = (float)(px + dx * c - dz * s); o->vz[i] = (float)(pz + dx * s + dz * c); } }
+    else if (g->kind == 1) { double dx = o->a[0] - px, dz = o->a[2] - pz; o->a[0] = (float)(px + dx * c - dz * s); o->a[2] = (float)(pz + dx * s + dz * c); }
+    else { double dx = o->a[0] - px, dz = o->a[2] - pz; o->a[0] = (float)(px + dx * c - dz * s); o->a[2] = (float)(pz + dx * s + dz * c);
+           dx = o->b[0] - px; dz = o->b[2] - pz; o->b[0] = (float)(px + dx * c - dz * s); o->b[2] = (float)(pz + dx * s + dz * c); }
 }
 static void bvg_place(BvGpuGeo *g, int vox, int voy, int zoff) {
     float lift = (float)(zoff + 1);

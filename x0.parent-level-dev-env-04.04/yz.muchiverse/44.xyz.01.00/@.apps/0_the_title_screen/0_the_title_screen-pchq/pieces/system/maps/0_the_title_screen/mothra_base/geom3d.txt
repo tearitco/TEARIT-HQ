@@ -32,3 +32,5 @@ GEO | BOX | truck_bed | 3.8 | 4.4 | 0 | rust | rust | 97 | 85 | 0.9 | 0.7 | #c45
 GEO | SEG | truck_axle_f | 3.35 | 0.35 | black | black | 99.6,84.4 | 99.6,86.6 | #202020
 GEO | SEG | truck_axle_r | 3.35 | 0.35 | black | black | 96.6,84.4 | 96.6,86.6 | #202020
 GEO | SEG | truck_mg | 5.0 | 0.1 | black | black | 97,85.5 | 98.4,85.5 | #202020
+SPIN | heli_rotor_a | 104 | 74 | 360
+SPIN | heli_rotor_b | 104 | 74 | 360

@@ -58,4 +58,12 @@ EXPECT_EXIT | 0 | decimal-heights-build
 EXPECT_HAS | d.cells.txt | 20 20 3 #2e5a1c | disc-2.9-to-3.0-is-2d-height-3
 EXPECT_HAS | d.cells.txt | 31 31 3 #c45c26 | slab-2.95-is-2d-height-3
 EXPECT_HAS | d.geom3d.txt | GEO \p CYL \p disc \p 2.9 \p 3.0 \p pad | decimals-kept-for-the-3d-view
+# --- 2026-12-13 MOTION rows: SPIN | name | pivot x | pivot y | degrees per second goes to geom3d.txt unchanged and adds NO terrain row and NO collision cell; a SPIN row with too few fields is refused.
+WRITE | sp.pdl | SEG \p blade \p 4 \p 0.3 \p yellow \p 10,10 \p 20,10\nSPIN \p blade \p 15 \p 10 \p 360\n
+WRITE | spbad.pdl | SEG \p blade \p 4 \p 0.3 \p yellow \p 10,10 \p 20,10\nSPIN \p blade \p 15\n
+RUN | $T/geom_op | $T/sp.pdl | $T/s.biomes.pdl | $T/s.geom3d.txt | $T/tiles.pdl | $T/s.cells.txt
+EXPECT_EXIT | 0 | spin-row-accepted
+EXPECT_HAS | s.geom3d.txt | SPIN \p blade \p 15 \p 10 \p 360 | spin-row-reaches-geom3d
+RUN | $T/geom_op | $T/spbad.pdl | $T/b.biomes.pdl | $T/b.geom3d.txt | $T/tiles.pdl | $T/b.cells.txt
+EXPECT_EXIT | 4 | NEGATIVE-a-short-spin-row-is-refused
 CLEAN |

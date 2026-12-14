@@ -71,6 +71,7 @@ int main(int argc, char **argv) {
         if (!ln[0] || ln[0] == '#') continue;
         char *fl[16]; int n = 0; for (char *p = ln; n < 16;) { fl[n++] = p; char *q = strchr(p, 0x7c); if (!q) break; *q = 0; p = q + 1; }
         for (int i = 0; i < n; i++) { while (*fl[i] == 0x20) fl[i]++; char *e = fl[i] + strlen(fl[i]); while (e > fl[i] && e[-1] == 0x20) *--e = 0; }
+        if (!strcmp(fl[0], "SPIN")) { if (n < 5) { rc = bad("SPIN needs name, pivot x, pivot y, degrees per second", raw); break; } if (o3) fprintf(o3, "SPIN | %s | %s | %s | %s\n", fl[1], fl[2], fl[3], fl[4]); continue; }   /* MOTION (2026-12-13): the shape named fl[1] turns about the cell-index pivot at fl[4] degrees per second; only the 3D view moves, collision stays at the rest pose */
         if (n < 6) { rc = bad("too few fields", raw); break; }
         memset(g, 0, sizeof g);
         const char *kind = fl[0], *top = fl[3], *side = fl[4]; int h = 0; char t3[900] = "";

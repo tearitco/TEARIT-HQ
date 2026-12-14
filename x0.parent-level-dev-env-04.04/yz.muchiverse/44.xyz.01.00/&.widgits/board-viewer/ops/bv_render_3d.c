@@ -4598,7 +4598,7 @@ static int render_one_frame(void) {
             for (int li = 0; li < g_mk.light_n; li++) { const float *L = g_mk.light[li]; sc.light_pos[li][0] = L[0] + 0.5f; sc.light_pos[li][1] = (float)g_mk.zoff + 1.0f + L[2]; sc.light_pos[li][2] = L[1] + 0.5f; sc.light_pos[li][3] = L[3];
                 sc.light_col[li][0] = L[4]; sc.light_col[li][1] = L[5]; sc.light_col[li][2] = L[6]; sc.light_col[li][3] = L[7]; }
             /* TRUE GEOMETRY (G4, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): the desk's geom3d.txt shapes in world space (X = x - vox, Z = y - voy, Y = zoff + 1 + height); drawn by the GPU path only (the CPU loop does not draw them) */
-            for (int gi = 0; gi < g_geo_n && sc.geo_n < BV_GPU_MAX_GEO; gi++) { sc.geo[sc.geo_n] = g_geo[gi]; bvg_place(&sc.geo[sc.geo_n], vox, voy, g_mk.zoff); sc.geo_n++; }
+            for (int gi = 0; gi < g_geo_n && sc.geo_n < BV_GPU_MAX_GEO; gi++) { { struct timespec gt; clock_gettime(CLOCK_MONOTONIC, &gt); bvg_spin(&g_geo[gi], (double)gt.tv_sec + gt.tv_nsec * 1e-9, &sc.geo[sc.geo_n]); } bvg_place(&sc.geo[sc.geo_n], vox, voy, g_mk.zoff); sc.geo_n++; }
         }
         double ll = lighting_enabled ? game_light_level_sky : 1.0;
         if (ll < 0.15) ll = 0.15;

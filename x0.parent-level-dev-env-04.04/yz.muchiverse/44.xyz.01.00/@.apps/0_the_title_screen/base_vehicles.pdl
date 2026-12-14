@@ -16,3 +16,6 @@ BOX    | truck_bed     | 3.8 | 4.4 | 0 | rust   | rust   | 97 | 85 | 0.9 | 0.7
 SEG    | truck_axle_f  | 3.35 | 0.35 | black | 99.6,84.4 | 99.6,86.6
 SEG    | truck_axle_r  | 3.35 | 0.35 | black | 96.6,84.4 | 96.6,86.6
 SEG    | truck_mg      | 5.0 | 0.1 | black | 97,85.5 | 98.4,85.5
+# MOTION (owner 2026-12-13: "the helicopter animation should work"; the page is live, real time): the main rotor turns about the mast (cell 104,74) at 360 degrees per second, 1 revolution per second. Only the 3D view moves; collision and the 2D picture stay at the rest pose. The renderer turns the blades by the clock at every frame it draws.
+SPIN   | heli_rotor_a | 104 | 74 | 360
+SPIN   | heli_rotor_b | 104 | 74 | 360

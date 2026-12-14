@@ -49,6 +49,8 @@ typedef struct {
     float rgb[3];
     int   n;
     float vx[8], vz[8];
+    char  name[24];              /* the geometry row name (the loader matches SPIN rows by it) */
+    float spin_dps, spin_x, spin_z; /* MOTION: degrees per second about the pivot (cell space), 0 = still; applied by bvg_spin before placing; the GPU never reads these */
 } BvGpuGeo;
 
 typedef struct {
