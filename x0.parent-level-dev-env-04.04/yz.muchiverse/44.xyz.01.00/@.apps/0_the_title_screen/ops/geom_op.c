@@ -20,7 +20,7 @@
 #define H 256
 #define MP 64
 static unsigned char g[H][W];
-static char tnames[64][40], tcols[64][8]; static int ntiles;   /* TILE name -> fallback colour, read from the biomes file given as the 4th argument */
+static char tnames[256][40], tcols[256][8]; static int ntiles;   /* TILE name -> fallback colour, read from the biomes file given as the 4th argument */
 static const char *tilecol(const char *n) { for (int i = 0; i < ntiles; i++) if (!strcmp(tnames[i], n)) return tcols[i]; return "#808080"; }
 static int bad(const char *m, const char *r) { fprintf(stderr, "geom_op: %s: %s\n", m, r); return 4; }
 static int inpoly(const int *px, const int *py, int n, int x, int y) {
@@ -57,7 +57,7 @@ static void emit(FILE *o, const char *name, int h, const char *top, const char *
 }
 int main(int argc, char **argv) {
     if (argc < 3 || argc > 6) { fprintf(stderr, "usage: geom_op <geometry.pdl> <out_biomes.pdl> [out_geom3d.txt [tiles_biomes.pdl [out_geom_cells.txt]]]\n"); return 2; }
-    if (argc >= 5) { FILE *tf = fopen(argv[4], "r"); char tl[600]; if (!tf) return 3; while (fgets(tl, sizeof tl, tf) && ntiles < 64) { if (strncmp(tl, "TILE", 4)) continue; char *p[8]; int k = 0; for (char *s = tl; k < 8;) { p[k++] = s; char *q = strchr(s, 0x7c); if (!q) break; *q = 0; s = q + 1; } if (k < 5) continue; for (int i = 0; i < k; i++) { while (*p[i] == 0x20) p[i]++; char *e = p[i] + strlen(p[i]); while (e > p[i] && (e[-1] == 0x20 || e[-1] == 10)) *--e = 0; } if (strlen(p[1]) < 40 && strlen(p[4]) == 6) { snprintf(tnames[ntiles], 40, "%s", p[1]); snprintf(tcols[ntiles], 8, "#%s", p[4]); ntiles++; } } fclose(tf); }
+    if (argc >= 5) { FILE *tf = fopen(argv[4], "r"); char tl[600]; if (!tf) return 3; while (fgets(tl, sizeof tl, tf) && ntiles < 256) { if (strncmp(tl, "TILE", 4)) continue; char *p[8]; int k = 0; for (char *s = tl; k < 8;) { p[k++] = s; char *q = strchr(s, 0x7c); if (!q) break; *q = 0; s = q + 1; } if (k < 5) continue; for (int i = 0; i < k; i++) { while (*p[i] == 0x20) p[i]++; char *e = p[i] + strlen(p[i]); while (e > p[i] && (e[-1] == 0x20 || e[-1] == 10)) *--e = 0; } if (strlen(p[1]) < 40 && strlen(p[4]) == 6) { snprintf(tnames[ntiles], 40, "%s", p[1]); snprintf(tcols[ntiles], 8, "#%s", p[4]); ntiles++; } } fclose(tf); }
     FILE *f = fopen(argv[1], "r"); if (!f) return 3; FILE *o = fopen(argv[2], "w"); if (!o) { fclose(f); return 3; }
     FILE *o3 = argc >= 4 ? fopen(argv[3], "w") : NULL; if (argc >= 4 && !o3) { fclose(f); fclose(o); return 3; }
     FILE *oc = argc == 6 ? fopen(argv[5], "w") : NULL; if (argc == 6 && !oc) { fclose(f); fclose(o); return 3; }   /* with a cells file, TRUE shapes go there (collision and 2D) and NOT into the terrain rows */

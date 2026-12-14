@@ -5,5 +5,5 @@
 4	10	TOOLS	goto	shop_tools
 14	10	GARDEN	goto	shop_garden
 24	10	AUTO	goto	shop_auto
-34	17	BACK TO BASE (TELEPORT)	goto	mothra_base
+34	17	BACK TO TOWN	goto	town
 spawn 20 16

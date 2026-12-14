@@ -1,0 +1,3 @@
+# b_port.dims.pdl - a PORT with a CONTAINER SHIP (public: a feeder container ship about 170 m x 27 m, hull 14 m, stacked containers to 28 m; a 20 ft container is 6.1 x 2.4 x 2.6 m; a quay gantry crane is about 60 m wide x 55 m high). cx,cy in cells in the file's own page (112 x 48 cells).
+DESIGN | ship | 170.0 | 27.0 | 28.0 | 58 | 14 | 15 | 90
+DESIGN | cranes | 60.0 | 20.0 | 55.0 | 58 | 34 | 8 | 60

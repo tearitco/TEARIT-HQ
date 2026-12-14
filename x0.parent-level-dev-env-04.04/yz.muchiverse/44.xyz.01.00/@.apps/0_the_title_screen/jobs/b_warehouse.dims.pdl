@@ -1,0 +1,2 @@
+# b_warehouse.dims.pdl - an ORDER FULFILMENT CENTER (public: a regional fulfilment warehouse is about 180 x 90 m, 14 m high, with dock doors along one long side). cx,cy in cells in the file's own page (112 x 56 cells).
+DESIGN | fulfilment | 180.0 | 80.0 | 14.0 | 58 | 26 | 40 | 180

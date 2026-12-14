@@ -1,0 +1,2 @@
+# b_carrier.dims.pdl - a LIGHT AIRCRAFT CARRIER (public: about 200 m x 36 m flight deck, island tower to 22 m above the waterline; the flight deck sits about 14 m above the water). cx,cy in cells in the file's own page (112 x 32 cells).
+DESIGN | carrier | 200.0 | 36.0 | 22.0 | 56 | 16 | 20 | 140

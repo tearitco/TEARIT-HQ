@@ -1,0 +1,83 @@
+# NOTE 2026-12-13: only the TERRAIN layer lives here (tiles, sea). The buildings, hotspot markers and vehicles are separate layer files switched in base_layers.pdl (op layers_op merges the enabled ones).
+# base_biomes.pdl - the Mothra Base page as BIOME rows for ops rmmc_biome_op (CONFIG, hand-written, 2026-12-13). Source of the shape: the owner's base blueprint file ("Command Platform": irregular octagon deck about 70 x 65 m, central command tower, helipad, hangar, silo cluster, stacked containers, crane; look: rust orange, dark metal deck, yellow accents, green helipad, surrounded by sea). SCALE 1 cell = 2 m, so the deck is 34 x 30 cells. NOT 1:1 and not copied art: an original stand-in in that spirit.
+# Heights: sea surface 1, deck 3, buildings 4 to 8 (digits only on purpose: ops/title_step.c compares map characters).
+# The ten hotspot cells (yellow marker blocks, height 4) must match hotspots.txt beside the desk; a harness case checks both lists.
+RULE  | seed         | 20261213
+RULE  | noise_scale  | 7
+RULE  | snow_line    | 99
+RULE  | tile_px      | 16
+RULE  | rock_tile    | deck
+RULE  | tree_trunk   | rust
+RULE  | tree_leaves  | rust
+RULE  | tree_mode    | events
+TILE  | water        | 8  | ITEMS/mcl_core/textures/default_water_source_animated.png | 3f6fd0 | -      | -
+TILE  | water_deep   | 9  | ITEMS/mcl_core/textures/default_water_source_animated.png | 2a4ea0 | a0a8d8 | -
+TILE  | deck         | 1  | ITEMS/mcl_wool/textures/wool_dark_grey.png                | 5a5a5a | -      | -
+TILE  | deckedge     | 2  | ITEMS/mcl_wool/textures/wool_grey.png                     | 8a8a8a | -      | -
+TILE  | rust         | 3  | ITEMS/mcl_wool/textures/wool_orange.png                   | c45c26 | -      | -
+TILE  | brown        | 4  | ITEMS/mcl_wool/textures/wool_brown.png                    | 8b4513 | -      | -
+TILE  | yellow       | 5  | ITEMS/mcl_wool/textures/wool_yellow.png                   | d4a017 | -      | -
+TILE  | pad          | 6  | ITEMS/mcl_wool/textures/wool_dark_green.png               | 2e5a1c | -      | -
+TILE  | cred         | 7  | ITEMS/mcl_wool/textures/wool_red.png                      | b03030 | -      | -
+TILE  | cblue        | 10 | ITEMS/mcl_wool/textures/wool_blue.png                     | 304fb0 | -      | -
+TILE  | black        | 11 | ITEMS/mcl_wool/textures/wool_black.png                    | 202020 | -      | -
+TILE  | cwhite       | 12 | ITEMS/mcl_wool/textures/wool_white.png                    | e8e8e8 | -      | -
+TILE  | csilver      | 13 | ITEMS/mcl_wool/textures/wool_silver.png                   | b0b8c0 | -      | -
+TILE  | cgreen       | 14 | ITEMS/mcl_wool/textures/wool_green.png                    | 2f8f3f | -      | -
+TILE  | corange      | 15 | ITEMS/mcl_wool/textures/wool_orange.png                   | e8851a | -      | -
+TILE  | cteal        | 16 | ITEMS/mcl_wool/textures/wool_cyan.png                     | 1f9aa0 | -      | -
+TILE  | cpurple      | 17 | ITEMS/mcl_wool/textures/wool_purple.png                   | 7a3fa0 | -      | -
+TILE  | cmaroon      | 18 | ITEMS/mcl_wool/textures/wool_red.png                      | 6a1f2a | -      | -
+TILE  | cglass       | 19 | ITEMS/mcl_wool/textures/wool_light_blue.png               | 9fc8e0 | -      | -
+TILE  | colive       | 20 | ITEMS/mcl_wool/textures/wool_green.png                    | 5b6b34 | -      | -
+TILE  | csand        | 21 | ITEMS/mcl_wool/textures/wool_yellow.png                   | c9b27a | -      | -
+TILE  | cgrey        | 22 | ITEMS/mcl_wool/textures/wool_grey.png                     | 7d8590 | -      | -
+TILE  | cnavy        | 23 | ITEMS/mcl_wool/textures/wool_blue.png                     | 1f2f5a | -      | -
+TILE  | mp_2a263a | 30 | ITEMS/mcl_wool/textures/wool_white.png | 2a263a | -      | -
+TILE  | mp_babacb | 31 | ITEMS/mcl_wool/textures/wool_white.png | babacb | -      | -
+TILE  | mp_565368 | 32 | ITEMS/mcl_wool/textures/wool_white.png | 565368 | -      | -
+TILE  | mp_ffe786 | 33 | ITEMS/mcl_wool/textures/wool_white.png | ffe786 | -      | -
+TILE  | mp_e83735 | 34 | ITEMS/mcl_wool/textures/wool_white.png | e83735 | -      | -
+TILE  | mp_ffb42c | 35 | ITEMS/mcl_wool/textures/wool_white.png | ffb42c | -      | -
+TILE  | mp_ff5654 | 36 | ITEMS/mcl_wool/textures/wool_white.png | ff5654 | -      | -
+TILE  | mp_49779b | 37 | ITEMS/mcl_wool/textures/wool_white.png | 49779b | -      | -
+TILE  | mp_385c88 | 38 | ITEMS/mcl_wool/textures/wool_white.png | 385c88 | -      | -
+TILE  | mp_4f6120 | 39 | ITEMS/mcl_wool/textures/wool_white.png | 4f6120 | -      | -
+TILE  | mp_758746 | 40 | ITEMS/mcl_wool/textures/wool_white.png | 758746 | -      | -
+TILE  | mp_94a665 | 41 | ITEMS/mcl_wool/textures/wool_white.png | 94a665 | -      | -
+TILE  | mp_436890 | 42 | ITEMS/mcl_wool/textures/wool_white.png | 436890 | -      | -
+TILE  | mp_79b6cc | 43 | ITEMS/mcl_wool/textures/wool_white.png | 79b6cc | -      | -
+TILE  | mp_2e94cc | 44 | ITEMS/mcl_wool/textures/wool_white.png | 2e94cc | -      | -
+TILE  | mp_4db3eb | 45 | ITEMS/mcl_wool/textures/wool_white.png | 4db3eb | -      | -
+TILE  | gk_16a34a | 111 | ITEMS/mcl_wool/textures/wool_white.png | 99d9b1 | -      | -
+TILE  | gk_1e88e5 | 148 | ITEMS/mcl_wool/textures/wool_white.png | 1e88e5 | -      | -
+TILE  | gk_222233 | 142 | ITEMS/mcl_wool/textures/wool_white.png | 9f9fa6 | -      | -
+TILE  | gk_2563eb | 110 | ITEMS/mcl_wool/textures/wool_white.png | 2563eb | -      | -
+TILE  | gk_2c3e50 | 141 | ITEMS/mcl_wool/textures/wool_white.png | a3abb4 | -      | -
+TILE  | gk_2d3748 | 103 | ITEMS/mcl_wool/textures/wool_white.png | a4a8b0 | -      | -
+TILE  | gk_334455 | 147 | ITEMS/mcl_wool/textures/wool_white.png | a6aeb6 | -      | -
+TILE  | gk_374151 | 100 | ITEMS/mcl_wool/textures/wool_white.png | a8adb4 | -      | -
+TILE  | gk_3a3a4a | 140 | ITEMS/mcl_wool/textures/wool_white.png | aaaab1 | -      | -
+TILE  | gk_43a047 | 150 | ITEMS/mcl_wool/textures/wool_white.png | aed8af | -      | -
+TILE  | gk_5d4037 | 143 | ITEMS/mcl_wool/textures/wool_white.png | b9aca8 | -      | -
+TILE  | gk_78909c | 145 | ITEMS/mcl_wool/textures/wool_white.png | 78909c | -      | -
+TILE  | gk_7c3aed | 114 | ITEMS/mcl_wool/textures/wool_white.png | 7c3aed | -      | -
+TILE  | gk_8b6914 | 109 | ITEMS/mcl_wool/textures/wool_white.png | cebf99 | -      | -
+TILE  | gk_8d6e63 | 144 | ITEMS/mcl_wool/textures/wool_white.png | 8d6e63 | -      | -
+TILE  | gk_94a3b8 | 104 | ITEMS/mcl_wool/textures/wool_white.png | 94a3b8 | -      | -
+TILE  | gk_a8b5c4 | 107 | ITEMS/mcl_wool/textures/wool_white.png | a8b5c4 | -      | -
+TILE  | gk_a8d4f0 | 102 | ITEMS/mcl_wool/textures/wool_white.png | a8d4f0 | -      | -
+TILE  | gk_aaddff | 146 | ITEMS/mcl_wool/textures/wool_white.png | aaddff | -      | -
+TILE  | gk_b0b8c0 | 101 | ITEMS/mcl_wool/textures/wool_white.png | b0b8c0 | -      | -
+TILE  | gk_c4b5a5 | 106 | ITEMS/mcl_wool/textures/wool_white.png | c4b5a5 | -      | -
+TILE  | gk_d6d3d1 | 105 | ITEMS/mcl_wool/textures/wool_white.png | d6d3d1 | -      | -
+TILE  | gk_db2777 | 113 | ITEMS/mcl_wool/textures/wool_white.png | db2777 | -      | -
+TILE  | gk_dc2626 | 108 | ITEMS/mcl_wool/textures/wool_white.png | f3a1a1 | -      | -
+TILE  | gk_e53935 | 149 | ITEMS/mcl_wool/textures/wool_white.png | e53935 | -      | -
+TILE  | gk_ea580c | 115 | ITEMS/mcl_wool/textures/wool_white.png | ea580c | -      | -
+TILE  | gk_eab308 | 112 | ITEMS/mcl_wool/textures/wool_white.png | eab308 | -      | -
+TILE  | gk_f8fafc | 116 | ITEMS/mcl_wool/textures/wool_white.png | f8fafc | -      | -
+TILE  | road_asphalt | 200 | ITEMS/mcl_wool/textures/wool_grey.png | 3a3d42 | -      | -
+TILE  | road_line | 201 | ITEMS/mcl_wool/textures/wool_white.png | e8e2b0 | -      | -
+TILE  | lawn | 202 | ITEMS/mcl_wool/textures/wool_green.png | 5c8a3c | -      | -
+TILE  | cbrown | 203 | ITEMS/mcl_wool/textures/wool_brown.png | 8b5a2b | -      | -

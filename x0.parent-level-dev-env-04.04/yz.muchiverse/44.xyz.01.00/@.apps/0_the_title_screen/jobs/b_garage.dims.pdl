@@ -1,0 +1,2 @@
+# b_garage.dims.pdl - a SERVICE GARAGE (public: a four-bay car workshop is about 40 x 30 m, 8 m high, roller doors on one side). cx,cy in cells in the file's own page (32 x 24 cells).
+DESIGN | garage | 40.0 | 30.0 | 8.0 | 16 | 12 | 10 | 70

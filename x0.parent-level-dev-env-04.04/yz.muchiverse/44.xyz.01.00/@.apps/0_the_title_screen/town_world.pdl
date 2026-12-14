@@ -1,0 +1,18 @@
+# town_world.pdl - THE OPEN WORLD (2026-12-14; owner: "different buildings should all be on the same map, not teleports, a big open world, spread them out"). One page, 240 x 224 cells (480 x 448 m). world_op moves each building / yard geometry file to its place; roads are RAW rows. Edit THIS file to move a building; the combined file town_geometry.pdl is GENERATED (op world_op).
+# --- row 1: the three yards (air, land, sea) ---
+PLACE | yard_air.pdl            | 6   | 6   | air
+PLACE | yard_land.pdl           | 86  | 6   | land
+PLACE | yard_sea.pdl            | 166 | 6   | sea
+# --- row 2: cars, museum of cars, bank/buildings lot, the mall (Grok) ---
+PLACE | lot_geometry.pdl        | 6   | 66  | lot
+PLACE | museum_cars_geometry.pdl| 62  | 66  | mus
+PLACE | buildings_geometry.pdl  | 118 | 66  | bld
+PLACE | grok_mall_geometry.pdl  | 190 | 70  | mall
+# --- row 3: groceries (Grok), roads ---
+PLACE | grok_store_geometry.pdl | 6   | 126 | gro
+PLACE | b_supermarket.pdl      | 50  | 126 | wal
+# --- roads (a flat dark box on the ground, 3 cells = 6 m wide) with a dashed centre line ---
+RAW | BOX | road_h1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 120 | 56 | 118 | 1.5
+RAW | BOX | road_h2 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 120 | 112 | 118 | 1.5
+RAW | BOX | road_h3 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 120 | 168 | 118 | 1.5
+RAW | BOX | road_v1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 112 | 140 | 1.5 | 84

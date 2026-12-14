@@ -1,0 +1,3 @@
+12	112	BACK TO BASE (TELEPORT)	goto	mothra_base
+82	138	WALMART: ENTER (SHOP)	goto	walmart
+spawn 16 114
