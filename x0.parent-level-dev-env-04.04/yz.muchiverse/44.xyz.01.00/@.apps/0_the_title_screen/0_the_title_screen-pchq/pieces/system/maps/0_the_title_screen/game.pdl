@@ -6,7 +6,7 @@ GAME         | icon               |
 GAME         | label              | The Title Screen
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 15
+GAME         | n_desks            | 16
 GAME         | desk_1_id          | title
 GAME         | desk_1_label       | title
 GAME         | desk_2_id          | mothra_base
@@ -37,3 +37,5 @@ GAME         | desk_14_id         | yard_air
 GAME         | desk_14_label      | yard air
 GAME         | desk_15_id         | yard_land
 GAME         | desk_15_label      | yard land
+GAME         | desk_16_id         | yard_sea
+GAME         | desk_16_label      | yard sea
