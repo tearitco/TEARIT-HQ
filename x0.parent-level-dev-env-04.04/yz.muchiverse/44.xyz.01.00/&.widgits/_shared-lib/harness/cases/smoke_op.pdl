@@ -1,0 +1,51 @@
+# smoke_op (2026-12-14): HEALTH lines (damage_op output) -> particle EMITTER rows: a damaged engine smokes, a destroyed body burns (the first use of the particles on a car). Rules are DATA (SMOKE rows), strictly below a percent, the most severe rule wins. HAND VALUES: engine 20/60 = 33% -> smoke_white (below 50, not below 25); body 0/100 -> fire and engine 10/60 = 17% -> smoke_black; 45/100 body and 40/60 engine = 67% -> nothing; engine 30/60 = EXACTLY 50% -> nothing (strict); 29/60 = 48% -> white; 15/60 = EXACTLY 25% -> white (not below 25). Drafted by a free worker (kilo on the desktop), see the header of ops/smoke_op.c.
+RESULTS | ../results/smoke_op.txt
+CASE    | hand
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/smoke_op.c | smoke_op.c
+COPY | @.apps/0_the_title_screen/jobs/smoke_rules.pdl | r.pdl
+COPY | @.apps/0_the_title_screen/jobs/smoke_zero.txt | zero.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_badnum.txt | bad.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | s.bin | smoke_op.c
+EXPECT_EXIT | 0 | builds-strict
+COPY | @.apps/0_the_title_screen/jobs/smoke_in_a.txt | in_a.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_exp_a.txt | exp_a.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_in_b.txt | in_b.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_exp_b.txt | exp_b.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_in_c.txt | in_c.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_exp_c.txt | exp_c.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_in_d.txt | in_d.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_exp_d.txt | exp_d.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_in_e.txt | in_e.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_exp_e.txt | exp_e.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_in_f.txt | in_f.txt
+COPY | @.apps/0_the_title_screen/jobs/smoke_exp_f.txt | exp_f.txt
+RUN | sh | -c | ./s.bin r.pdl in_a.txt 10 20 3 > o_a.txt
+RUN | cmp | o_a.txt | exp_a.txt
+EXPECT_EXIT | 0 | hand-case-a-byte-identical
+RUN | sh | -c | ./s.bin r.pdl in_b.txt 10 20 3 > o_b.txt
+RUN | cmp | o_b.txt | exp_b.txt
+EXPECT_EXIT | 0 | hand-case-b-byte-identical
+RUN | sh | -c | ./s.bin r.pdl in_c.txt 10 20 3 > o_c.txt
+RUN | cmp | o_c.txt | exp_c.txt
+EXPECT_EXIT | 0 | hand-case-c-byte-identical
+RUN | sh | -c | ./s.bin r.pdl in_d.txt 10 20 3 > o_d.txt
+RUN | cmp | o_d.txt | exp_d.txt
+EXPECT_EXIT | 0 | hand-case-d-byte-identical
+RUN | sh | -c | ./s.bin r.pdl in_e.txt 10 20 3 > o_e.txt
+RUN | cmp | o_e.txt | exp_e.txt
+EXPECT_EXIT | 0 | hand-case-e-byte-identical
+RUN | sh | -c | ./s.bin r.pdl in_f.txt 10 20 3 > o_f.txt
+RUN | cmp | o_f.txt | exp_f.txt
+EXPECT_EXIT | 0 | hand-case-f-byte-identical
+RUN | ./s.bin | r.pdl | zero.txt | 1 | 2 | 3
+EXPECT_EXIT | 0 | max-0-is-0-percent-and-the-exact-rule-below-1-holds-for-body-only-so-engine-prints-the-severe-rule
+RUN | ./s.bin | r.pdl | bad.txt | 1 | 2 | 3
+EXPECT_EXIT | 3 | NEGATIVE-a-non-number-hp-is-a-bad-row
+RUN | ./s.bin | r.pdl | nofile.txt | 1 | 2 | 3
+EXPECT_EXIT | 3 | NEGATIVE-an-unreadable-file-is-refused
+RUN | ./s.bin | r.pdl | in_a.txt | 1 | 2
+EXPECT_EXIT | 2 | NEGATIVE-missing-arguments-are-refused
+RUN | ./s.bin | r.pdl | in_a.txt | x | 2 | 3
+EXPECT_EXIT | 2 | NEGATIVE-a-non-number-coordinate-is-refused
+CLEAN |

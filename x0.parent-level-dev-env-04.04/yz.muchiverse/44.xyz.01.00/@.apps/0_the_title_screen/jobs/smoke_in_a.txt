@@ -1,0 +1,5 @@
+HEALTH | car_2 | body | 100 | 100
+HEALTH | car_2 | engine | 20 | 60
+HEALTH | car_2 | tyres | 40 | 40
+HEALTH | car_2 | glass | 30 | 30
+STATUS | car_2 | damaged
