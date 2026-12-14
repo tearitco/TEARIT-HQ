@@ -1,0 +1,4 @@
+QUOTE | car_1 | lost 85 | cost 5 | wreck 0
+QUOTE | car_2 | lost 40 | cost 2 | wreck 0
+QUOTE | car_3 | lost 100 | cost 10 | wreck 1
+QUOTE | car_9 | lost 0 | cost 0 | wreck 0

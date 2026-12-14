@@ -14,6 +14,7 @@ COPY | @.apps/0_the_title_screen/jobs/traffic_p20000.txt | p20000.txt
 COPY | @.apps/0_the_title_screen/jobs/traffic_ok.txt | ok.txt
 COPY | @.apps/0_the_title_screen/jobs/traffic_col11.txt | col11.txt
 COPY | @.apps/0_the_title_screen/jobs/traffic_badcol.txt | badcol.txt
+COPY | @.apps/0_the_title_screen/jobs/traffic_comment.pdl | cm.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | t.bin | traffic_op.c | -lm
 EXPECT_EXIT | 0 | builds-strict
 RUN | sh | -c | for t in 0 1250 2500 3333 20000; do ./t.bin pos t.pdl $t > o$t.txt; done
@@ -41,4 +42,6 @@ RUN | ./t.bin | pos | n.pdl | 0
 EXPECT_EXIT | 3 | NEGATIVE-a-car-on-a-missing-loop-is-refused
 RUN | ./t.bin | pos
 EXPECT_EXIT | 2 | NEGATIVE-missing-arguments-are-refused
+RUN | ./t.bin | pos | cm.pdl | 2500
+EXPECT_OUT | 5.000 | trailing-comments-after-fields-do-not-corrupt-the-rows
 CLEAN |

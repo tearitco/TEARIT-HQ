@@ -1,0 +1,31 @@
+# repair_op (2026-12-14): the PRICE of repairing a car in tears (a game currency, never cash), computed from the OUTPUT of damage_op (the ops stay separate and compose by text). HAND VALUES: car_1 lost (100-45)+(60-40)+0+(30-20) = 85 hp, 20 hp per tear rounded up = 5 tears; car_2 lost 40 -> 2; car_3 is a WRECK, lost 100 -> 5 doubled = 10; car_9 undamaged -> 0. The composition is checked in case mechanics_chase_repair.
+RESULTS | ../results/repair_op.txt
+CASE    | hand
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/repair_op.c | repair_op.c
+COPY | @.apps/0_the_title_screen/jobs/repair_rules.pdl | r.pdl
+COPY | @.apps/0_the_title_screen/jobs/repair_in_car_1.txt | i1.txt
+COPY | @.apps/0_the_title_screen/jobs/repair_in_car_2.txt | i2.txt
+COPY | @.apps/0_the_title_screen/jobs/repair_in_car_3.txt | i3.txt
+COPY | @.apps/0_the_title_screen/jobs/repair_in_car_9.txt | i9.txt
+COPY | @.apps/0_the_title_screen/jobs/repair_expected.txt | exp.txt
+COPY | @.apps/0_the_title_screen/jobs/repair_bad.txt | bad.txt
+COPY | @.apps/0_the_title_screen/jobs/repair_two.txt | two.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | r.bin | repair_op.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | ./r.bin quote r.pdl i1.txt > o.txt; ./r.bin quote r.pdl i2.txt >> o.txt; ./r.bin quote r.pdl i3.txt >> o.txt; ./r.bin quote r.pdl i9.txt >> o.txt
+RUN | cmp | o.txt | exp.txt
+EXPECT_EXIT | 0 | four-quotes-byte-identical-to-the-hand-values
+RUN | ./r.bin | quote | r.pdl | i3.txt
+EXPECT_OUT | cost 10 | a-wreck-costs-double
+RUN | ./r.bin | quote | r.pdl | i9.txt
+EXPECT_OUT | cost 0 | an-undamaged-car-costs-nothing
+RUN | ./r.bin | quote | r.pdl | bad.txt
+EXPECT_EXIT | 3 | NEGATIVE-hp-above-max-is-a-bad-row
+RUN | ./r.bin | quote | r.pdl | nofile.txt
+EXPECT_EXIT | 3 | NEGATIVE-an-unreadable-file-is-refused
+RUN | ./r.bin | quote
+EXPECT_EXIT | 2 | NEGATIVE-missing-arguments-are-refused
+RUN | ./r.bin | quote | r.pdl | two.txt
+EXPECT_EXIT | 3 | NEGATIVE-two-vehicles-in-one-health-file-are-refused-not-added-together
+CLEAN |
