@@ -97,3 +97,9 @@ The op is drafted by a free worker (opencode, `seaglass-alpha-free`), judged by 
 ## Section 7, last check: relay tap and photo (2026-12-13, claude)
 - **Done:** a real relay tap on phone 2's Pairs tab (`relay_drive <pid> tap 85 119`, pixel coordinates from the window), then `relay_drive shot` on the phone window. The photo shows the Pairs page with six pairs (bid and ask). The ledger checksum was the same before and after.
 - **Not working:** `relay_drive press label:Pairs` on this phone reported "no frame dump after key p": the phone window does not write the frame dump that `press` needs. Taps by coordinates work; `press` and `tapid` do not, on this window, and the cause is not investigated.
+
+## Play test, round 2 (2026-12-13, claude)
+- **Two fixes, committed as `32f913620`:** the pair page shows the round-trip spread in USD for the ticket in use (10 units 0.002 USD, 1,000 units 0.20 USD, 10,000 units 2.00 USD); the start-money buttons are hidden after the first trade, and the screen says the money is locked.
+- **Checks:** `fx_phone` case 25 of 25 (three new rows: the spread line, the locked line, the buttons hidden). Control: the committed op, built in a scratch copy of the app, still shows three start buttons after a trade.
+- **Deck:** XO `32.Dec/dec-13/3.fx-play-test-2-en-voice-ja-subs.mp4` (presentations section 21).
+- **Still open:** the rates never move (the rate-model decisions); the Japanese lines need a native check; the owner's decisions on the default ticket size (10 units keeps the spread small in money) and on the placeholder facts.
