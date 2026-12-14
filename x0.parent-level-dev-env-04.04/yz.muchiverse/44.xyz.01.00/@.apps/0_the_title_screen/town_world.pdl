@@ -7,7 +7,7 @@ PLACE | yard_sea.pdl            | 166 | 6   | sea
 PLACE | lot_geometry.pdl        | 6   | 66  | lot
 PLACE | museum_cars_geometry.pdl| 62  | 66  | mus
 PLACE | buildings_geometry.pdl  | 118 | 66  | bld
-PLACE | grok_mall_geometry.pdl  | 190 | 70  | mall
+PLACE | arch_mall_geometry.pdl | 278 | 200 | mall
 # --- row 3: groceries (Grok), roads ---
 PLACE | grok_store_geometry.pdl | 6   | 126 | gro
 PLACE | b_supermarket.pdl      | 50  | 126 | wal
