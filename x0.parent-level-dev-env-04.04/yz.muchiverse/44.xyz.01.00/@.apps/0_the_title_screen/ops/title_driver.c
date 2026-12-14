@@ -1,5 +1,5 @@
 /* title_driver (2026-12-13): the HUMAN controller of the active clone on the Mothra Base page. Shape of rmmc_driver.c: tail the key relay, turn each key into the same ops a harness calls, write NO fact itself.
- *   title_driver <app_dir> <relay_file> [--desk <dir>] [--maps <dir>] [--keys <keys.pdl>] [--once] [--from-start] [--owner-pid N] [--poll-ms N]
+ *   title_driver <app_dir> <relay_file> [--desk <dir>] [--maps <dir>] [--keys <keys.pdl>] [--editor <editor app dir>] [--once] [--from-start] [--owner-pid N] [--poll-ms N]
  * relay_file = lines `<key> <ms>` (arrows 1000 left, 1001 right, 1002 up, 1003 down, space 32, Enter 13, letters by ascii: the editor appends them while a game token is possessed). A byte cursor starts at the END of the file
  * (history is never replayed) unless --from-start; --once reads from the start to the end and exits; the cursor lives in memory only (the relay is append-only INPUT, it decides nothing).
  * keys.pdl (default <app_dir>/keys.pdl, DATA):  KEY | code | left|right|up|down|enter     RULE | poll_ms | n
@@ -58,11 +58,21 @@ static void refresh_page(const char *page) {
     av[0] = opbin; av[1] = app; av[2] = (char *)verb; av[3] = NULL; run(av, o, sizeof o);
     snprintf(rp, sizeof rp, "%s/state/%s.pdl", app, page); snprintf(dk, sizeof dk, "%s/%s", maps, page);
     av[0] = rb; av[1] = (char *)"build"; av[2] = rp; av[3] = (char *)page; av[4] = dk; av[5] = NULL; run(av, o, sizeof o); }
+/* THE EDITOR'S PAGE SWITCH (2026-12-14, roadmap A1): with --editor <the editor app dir> a teleport also tells the LIVE editor to show the new page, by the editor's own Desk action (pchq_board_action.sh <bv_session> desk <page>, which writes
+ * CONFIRM_SET_DESK:<page> into the editor's command inbox, the same path its Desk menu takes). The ledger row is written FIRST and stays the authority; this only moves the picture. Without --editor (every harness case) nothing outside the app is touched. */
+static char editor[PB];
+static void switch_editor(const char *page) {
+    if (!editor[0]) return;
+    char ui[PB + 64], line[PB + 64], session[PB + 64] = "", script[PB + 64], o[256]; snprintf(ui, sizeof ui, "%s/board/state/ui.txt", editor);
+    FILE *f = fopen(ui, "r"); if (!f) return; while (fgets(line, sizeof line, f)) if (!strncmp(line, "bv_session=", 11)) { snprintf(session, sizeof session, "%s", line + 11); session[strcspn(session, "\r\n")] = 0; break; } fclose(f);
+    if (!session[0]) return;
+    snprintf(script, sizeof script, "%s/../piececraft-hq/ops/pchq_board_action.sh", app); if (access(script, R_OK)) return;
+    char *av[6]; av[0] = (char *)"/bin/sh"; av[1] = script; av[2] = session; av[3] = (char *)"desk"; av[4] = (char *)page; av[5] = NULL; run(av, o, sizeof o); }
 /* move the clone to another page: a PAGE row, the old page loses its clone row, the new page is refreshed, the clone is placed at its spawn */
 static int do_goto(const char *clone, const char *oldpage, const char *page, char *msg, size_t mn) {
     char out[512], *av[8]; av[0] = opbin; av[1] = app; av[2] = (char *)"goto"; av[3] = (char *)clone; av[4] = (char *)page; av[5] = NULL; if (run(av, out, sizeof out) != 0) return 3;
     char op[PB + 400]; set_desk(oldpage); snprintf(op, sizeof op, "%s/events.txt", cur_desk); project(op, "");
-    refresh_page(page); set_desk(page); snprintf(msg, mn, "-> %s", page); return 0; }
+    refresh_page(page); set_desk(page); switch_editor(page); snprintf(msg, mn, "-> %s", page); return 0; }
 /* handle ONE action; returns 0 ok, 3 an op failed hard */
 static int handle(const char *act_in) {
     char out[2048], xs[16], ys[16]; char *av[8]; const char *act = act_in; char msg[300] = "", hint[200] = "-";
@@ -112,10 +122,11 @@ static int handle(const char *act_in) {
         if (nx != x || ny != y) { snprintf(xs, sizeof xs, "%d", nx); snprintf(ys, sizeof ys, "%d", ny); av[0] = opbin; av[1] = app; av[2] = (char *)"place"; av[3] = clone; av[4] = xs; av[5] = ys; av[6] = NULL; if (run(av, out, sizeof out) != 0) return 3; } }
     write_projections(clone, page, nx, ny, hint, msg); return 0; }
 int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "usage: title_driver <app_dir> <relay_file> [--desk D] [--maps M] [--keys K] [--once] [--from-start] [--owner-pid N] [--poll-ms N]\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: title_driver <app_dir> <relay_file> [--desk D] [--maps M] [--keys K] [--editor E] [--once] [--from-start] [--owner-pid N] [--poll-ms N]\n"); return 2; }
     snprintf(app, sizeof app, "%s", argv[1]); const char *relay = argv[2]; int once = 0, from_start = 0, owner = 0; char keys[PB + 20]; snprintf(keys, sizeof keys, "%s/keys.pdl", app); desk[0] = 0; int pm = 0;
     for (int i = 3; i < argc; i++) { if (!strcmp(argv[i], "--once")) once = 1; else if (!strcmp(argv[i], "--from-start")) from_start = 1; else if (!strcmp(argv[i], "--desk") && i + 1 < argc) snprintf(desk, sizeof desk, "%s", argv[++i]);
         else if (!strcmp(argv[i], "--maps") && i + 1 < argc) snprintf(maps_arg, sizeof maps_arg, "%s", argv[++i]);
+        else if (!strcmp(argv[i], "--editor") && i + 1 < argc) snprintf(editor, sizeof editor, "%s", argv[++i]);
         else if (!strcmp(argv[i], "--keys") && i + 1 < argc) snprintf(keys, sizeof keys, "%s", argv[++i]); else if (!strcmp(argv[i], "--owner-pid") && i + 1 < argc) owner = atoi(argv[++i]); else if (!strcmp(argv[i], "--poll-ms") && i + 1 < argc) pm = atoi(argv[++i]); else { fprintf(stderr, "title_driver: unknown argument %s\n", argv[i]); return 2; } }
     snprintf(maps, sizeof maps, "%s/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen", app); if (maps_arg[0]) snprintf(maps, sizeof maps, "%s", maps_arg);   /* each PAGE is a desk folder under it; the base page is <maps>/mothra_base unless --desk says otherwise */
     snprintf(opbin, sizeof opbin, "%s/ops/+x/title_op.+x", app); snprintf(stepbin, sizeof stepbin, "%s/ops/+x/title_step.+x", app);

@@ -1,0 +1,57 @@
+# title_editor (2026-12-14): the EDITOR PAGE SWITCH of the title driver (roadmap A1). With --editor <editor app dir> a teleport also calls the editor's own Desk action (pchq_board_action.sh <bv_session> desk <page>); the ledger row is written first and stays the authority. On a SCRATCH copy with a STUB action script that only records its arguments, so no live window can be touched. HAND VALUES: the menu key (109) sends the clone to menu_base: WITHOUT --editor the stub is NOT called (control); the back key (27) with --editor calls it with "<session> desk mothra_base"; the ledger shows PAGE menu_base then PAGE mothra_base either way; an --editor dir with no ui.txt is ignored (exit 0, no call).
+RESULTS | ../results/title_editor.txt
+CASE    | editor
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+MKDIR | desk
+MKDIR | maps/menu_base
+MKDIR | editor/board/state
+MKDIR | noeditor
+MKDIR | piececraft-hq/ops
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/rooms.pdl | app/rooms.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/keys.pdl | app/keys.pdl
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/map.txt | desk/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/hotspots.txt | desk/hotspots.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | desk/geom_cells.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_base/map.txt | maps/menu_base/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_base/hotspots.txt | maps/menu_base/hotspots.txt
+NOTE | the stub below is a scratch fixture written by this case, not a file of the repo; it records its arguments and nothing else
+WRITE | piececraft-hq/ops/pchq_board_action.sh | echo "$@" > "$0.called"\n
+WRITE | editor/board/state/ui.txt | bv_session=/tmp/fake_session\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_step.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_step.c
+EXPECT_EXIT | 0 | title_step-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_driver.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_driver.c
+EXPECT_EXIT | 0 | title_driver-builds-strict
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Test
+EXPECT_EXIT | 0 | a-clone-is-made
+WRITE | r1.txt | 109 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r1.txt | --desk | $T/desk | --maps | $T/maps | --once
+EXPECT_EXIT | 0 | the-menu-key-without-editor-teleports
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE menu_base | the-ledger-moved-the-clone-to-menu_base
+RUN | test | -e | $T/piececraft-hq/ops/pchq_board_action.sh.called
+EXPECT_EXIT | 1 | CONTROL-without-the-editor-flag-the-switch-script-was-not-called
+WRITE | r2.txt | 27 2\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r2.txt | --desk | $T/desk | --maps | $T/maps | --editor | $T/noeditor | --once
+EXPECT_EXIT | 0 | an-editor-dir-with-no-ui-file-is-ignored-not-a-crash
+RUN | test | -e | $T/piececraft-hq/ops/pchq_board_action.sh.called
+EXPECT_EXIT | 1 | NEGATIVE-no-session-means-no-call
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE mothra_base | the-back-key-still-moved-the-clone-in-the-ledger
+WRITE | r3.txt | 109 3\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r3.txt | --desk | $T/desk | --maps | $T/maps | --editor | $T/editor | --once
+EXPECT_EXIT | 0 | the-menu-key-with-editor
+EXPECT_HAS | piececraft-hq/ops/pchq_board_action.sh.called | /tmp/fake_session desk menu_base | the-editor-was-told-to-show-menu_base
+WRITE | r4.txt | 27 4\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r4.txt | --desk | $T/desk | --maps | $T/maps | --editor | $T/editor | --once
+EXPECT_HAS | piececraft-hq/ops/pchq_board_action.sh.called | /tmp/fake_session desk mothra_base | the-back-key-tells-the-editor-to-show-mothra_base
+RUN | grep | -c | ^PAGE | $T/app/state/clones.ledger
+EXPECT_OUT | 4 | the-ledger-has-four-PAGE-rows-the-authority
+CLEAN |
