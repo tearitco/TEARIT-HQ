@@ -30,4 +30,22 @@ RUN | $T/step | $T/b | 105 | 71 | enter
 EXPECT_OUT | ACT stub helipad | base-helipad-hotspot
 RUN | $T/step | $T/t | 6 | 6 | jump
 EXPECT_EXIT | 2 | NEGATIVE-unknown-key-refused
+# --- 2026-12-13 geometry cells (Option A; the code part drafted by opencode/subq-savant-1.4-free via oc_job_op, read by me). HAND VALUES: the base deck cells are sea glyph 1 in map.txt and 3 in geom_cells.txt; the north rail cell (96,66) is taller (4) than the deck (96,67) = 3. So a step up from the deck onto the rail is BLOCKED with geom_cells.txt and is allowed (POS 96 66) without it, a walk along the deck stays allowed, and a blocked_glyphs.txt "1" blocks stepping onto bare sea.
+MKDIR | g
+MKDIR | n
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/map.txt | g/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/hotspots.txt | g/hotspots.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | g/geom_cells.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/map.txt | n/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/hotspots.txt | n/hotspots.txt
+RUN | $T/step | $T/g | 96 | 67 | up
+EXPECT_OUT | BLOCKED | geom-rail-taller-than-deck-blocks
+RUN | $T/step | $T/n | 96 | 67 | up
+EXPECT_OUT | POS 96 66 | NEGATIVE-the-same-step-without-geom-cells-is-allowed
+RUN | $T/step | $T/g | 96 | 70 | right
+EXPECT_OUT | POS 97 70 | geom-deck-walk-is-allowed
+WRITE | g/blocked_glyphs.txt | 1\n
+RUN | $T/step | $T/g | 96 | 70 | left
+EXPECT_OUT | POS 95 70 | blocked-sea-glyph-does-not-block-a-deck-cell-over-sea
+RUN | $T/step | $T/g | 78 | 80 | left
 CLEAN |
