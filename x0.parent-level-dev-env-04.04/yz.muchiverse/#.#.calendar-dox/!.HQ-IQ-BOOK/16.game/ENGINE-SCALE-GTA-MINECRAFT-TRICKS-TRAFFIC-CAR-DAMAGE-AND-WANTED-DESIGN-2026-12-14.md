@@ -117,7 +117,7 @@ Every mechanic is ONE small op + data rows + a hand-value case (the mechanics-as
 | Op | Rule (all pure, nothing stored) | Case |
 |---|---|---|
 | `damage_op` | health = max - sum of DAMAGE rows per part; impact damage = floor(E / material strength), E = 0.5 * reduced mass * v^2 (GENERIC V1) | `damage_op` 12 |
-| `repair_op` | tears = ceil(lost hp / hp_per_tear), a WRECK doubled; reads damage_op's text output | `repair_op` 8, `mechanics_repair` 6 |
+| `repair_op` | tears = ceil(lost hp / hp_per_tear), a WRECK doubled; reads damage_op's text output | `repair_op` 8, `mechanics_repair` 5 |
 | `wanted_op` | heat = sum of crimes up to t - decay since the LAST crime; stars from STAR rows (3 stars, about a minute) | `wanted_op` 8 |
 | `cop_op` | one step of a pursuit FSM read from DATA (first matching row wins, else stay) | `cop_op` 8 |
 | `traffic_op` | position along a closed loop = f(row, t); `check` reports the first overlap (a catching car is found at 34000 ms) | `traffic_op` 13 |
