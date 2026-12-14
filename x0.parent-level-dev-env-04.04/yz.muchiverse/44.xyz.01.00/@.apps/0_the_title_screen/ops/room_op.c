@@ -1,7 +1,7 @@
 /* room_op (2026-12-13): build one small PAGE (a "desk") of a book from rows.
  *   room_op build <rooms.pdl> <page> <desk_dir>
  * DATA rooms.pdl (" | " separated, '#' comments):
- *   ROOM | page | width | depth | floor glyph   (width and depth 1..256 since 2026-12-14; it was 40, then 96)
+ *   ROOM | page | width | depth | floor glyph   (width and depth 1..512 since 2026-12-14; it was 40, then 96, then 256)
  *   CELL | page | x | y | kind | label | verb | arg   (kind: hotspot, spawn, wall)
  * WRITE into <desk_dir> (overwriting): map.txt, cells.txt (header copied from
  *   the template cells.txt, with width= and height= replaced), voxedit.txt,
@@ -19,7 +19,7 @@
 enum { K_NONE, K_HOTSPOT, K_SPAWN, K_WALL };
 static const char *page;
 static int width, depth, glyph, have_room;
-#define MAXRD 256   /* the room size cap (width and depth); the grid below must match it */
+#define MAXRD 512   /* the room size cap (width and depth); the grid below must match it */
 static int grid[MAXRD][MAXRD];
 static int spawn_x, spawn_y, have_spawn, nhot;
 static struct { int x, y, kind; char label[128], verb[128], arg[128]; } cell[MAXC];

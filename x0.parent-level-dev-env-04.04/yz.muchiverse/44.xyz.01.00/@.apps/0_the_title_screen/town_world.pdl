@@ -23,7 +23,12 @@ PLACE | b_police.pdl            | 217 | 34  | pol
 PLACE | b_people.pdl            | 22  | 122 | peo
 PLACE | b_gasstation.pdl        | 162 | 70  | gas
 # --- roads (a flat dark box on the ground, 3 cells = 6 m wide) with a dashed centre line ---
-RAW | BOX | road_h1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 128 | 56 | 126 | 1.5
-RAW | BOX | road_h2 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 128 | 112 | 126 | 1.5
-RAW | BOX | road_h3 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 128 | 168 | 126 | 1.5
+RAW | BOX | road_h1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 200 | 56 | 198 | 1.5
+RAW | BOX | road_h2 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 200 | 112 | 198 | 1.5
+RAW | BOX | road_h3 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 200 | 168 | 198 | 1.5
 RAW | BOX | road_v1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 112 | 148 | 1.5 | 92
+# --- the EASTERN DISTRICT: the owner's own models (ARCHITECTURE folder, 2026-12-14), a vertical road at x=262 ---
+RAW | BOX | road_v2 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 262 | 128 | 1.5 | 128
+PLACE | arch_hotel_geometry.pdl     | 272 | 8   | hotel
+PLACE | arch_centroid_geometry.pdl  | 272 | 104 | cent
+PLACE | arch_homescape_geometry.pdl | 340 | 104 | home

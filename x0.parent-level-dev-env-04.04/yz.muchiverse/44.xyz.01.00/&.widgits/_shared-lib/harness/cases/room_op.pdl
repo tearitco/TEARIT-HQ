@@ -23,12 +23,12 @@ RUN | $T/room_op | build | $T/outside.pdl | t | $T/d
 EXPECT_EXIT | 2 | NEGATIVE-cell-outside-the-room-refused
 RUN | $T/room_op | build | $T/rooms.pdl | nopage | $T/d
 EXPECT_EXIT | 2 | NEGATIVE-unknown-page-refused
-WRITE | big.pdl | ROOM \p t \p 256 \p 256 \p 3\nCELL \p t \p 255 \p 255 \p spawn \p s\nCELL \p t \p 250 \p 254 \p hotspot \p h \p goto \p x\n
-WRITE | toobig.pdl | ROOM \p t \p 257 \p 5 \p 3\nCELL \p t \p 1 \p 1 \p spawn \p s\n
+WRITE | big.pdl | ROOM \p t \p 512 \p 512 \p 3\nCELL \p t \p 511 \p 511 \p spawn \p s\nCELL \p t \p 500 \p 510 \p hotspot \p h \p goto \p x\n
+WRITE | toobig.pdl | ROOM \p t \p 513 \p 5 \p 3\nCELL \p t \p 1 \p 1 \p spawn \p s\n
 RUN | $T/room_op | build | $T/big.pdl | t | $T/d
-EXPECT_OUT | room=t w=256 d=256 hotspots=1 | a-256-by-256-room-builds-the-cap-raised-from-40-to-96-to-256-in-2026-12-14
-EXPECT_HAS | d/cells.txt | width=256 | the-wide-width-is-written
-EXPECT_HAS | d/hotspots.txt | spawn 255 255 | the-far-corner-spawn-is-listed
+EXPECT_OUT | room=t w=512 d=512 hotspots=1 | a-512-by-512-room-builds-the-cap-raised-from-40-to-96-to-256-to-512-in-2026-12-14
+EXPECT_HAS | d/cells.txt | width=512 | the-wide-width-is-written
+EXPECT_HAS | d/hotspots.txt | spawn 511 511 | the-far-corner-spawn-is-listed
 RUN | $T/room_op | build | $T/toobig.pdl | t | $T/d
-EXPECT_EXIT | 2 | NEGATIVE-a-room-wider-than-256-is-refused
+EXPECT_EXIT | 2 | NEGATIVE-a-room-wider-than-512-is-refused
 CLEAN |

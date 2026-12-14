@@ -16,8 +16,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#define W 256
-#define H 256
+#define W 512
+#define H 512
 #define MP 64
 static unsigned char g[H][W];
 static char tnames[256][40], tcols[256][8]; static int ntiles;   /* TILE name -> fallback colour, read from the biomes file given as the 4th argument */
