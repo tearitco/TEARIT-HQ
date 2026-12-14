@@ -38,6 +38,19 @@ typedef struct {
     int   model;                 /* >=0 -> raymarch phymoji model[model] inside the box instead of a flat fill */
 } BvGpuBox;
 
+/* TRUE GEOMETRY (2026-12-13, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): analytic shapes beside the boxes, tested per pixel in the shader with the same maths as bv_geom_ray.inc.
+ * kind 0 = convex prism (n <= 8 corners vx,vz in the XZ plane, solid between y0 and y1; a turned box is a 4-corner prism), 1 = upright cylinder (centre cx,cz = a[0],a[2]... see below), 2 = capsule (round rail).
+ * prism: y0,y1,n,vx[],vz[]   cylinder: y0,y1, r in rad, centre in a[0] (x) and a[2] (z)   capsule: rad, ends a[] and b[] (x,y,z). rgb 0..1 flat colour. A ray that starts inside a shape does not draw it. */
+#define BV_GPU_MAX_GEO 32
+typedef struct {
+    int   kind;
+    float y0, y1, rad;
+    float a[3], b[3];
+    float rgb[3];
+    int   n;
+    float vx[8], vz[8];
+} BvGpuGeo;
+
 typedef struct {
     int   w, h;                  /* output frame size (always written full) */
     int   lod_step;              /* 1 = full res; >1 = raymarch at w/step x h/step and nearest-upscale (motion frames) */
@@ -99,6 +112,8 @@ typedef struct {
     int   plant_seed;                                      /* plant placement hash seed */
     int   box_n;
     BvGpuBox box[BV_GPU_MAX_BOX];
+    int   geo_n;                  /* true-geometry shapes (BvGpuGeo above); 0 = none, the picture is exactly as before */
+    BvGpuGeo geo[BV_GPU_MAX_GEO];
 
     /* phymoji models: dense local occupancy+colour grids. model_dim[m]
      * = {lx_count, ly_count, lz_count}; voxel (x,y,z) at

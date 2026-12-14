@@ -122,6 +122,73 @@ float cl_hgt(int i, int cx, int cz) {   // 0.0 = no cloud in this column, else i
 }
 vec3 cl_colour(int look) { return look == 1 ? vec3(0.80, 0.82, 0.86) : (look == 2 ? vec3(0.95, 0.97, 1.0) : (look == 3 ? vec3(0.48, 0.50, 0.56) : vec3(0.97, 0.98, 1.0))); }
 
+// ---- TRUE GEOMETRY (2026-12-13): analytic prism / cylinder / capsule, same maths as bv_geom_ray.inc (checked against it by bv_gpu_geo_test) ----
+uniform int   u_ngeo;
+uniform vec4  u_gA[32];   // kind, y0, y1, radius
+uniform vec4  u_gB[32];   // rgb, unused
+uniform vec4  u_gC[32];   // cylinder: cx, cz | capsule: end a (x,y,z) | prism: n in .w of gA
+uniform vec4  u_gD[32];   // capsule: end b (x,y,z)
+uniform vec4  u_gV[128];  // prism corners, 2 per vec4: (x0,z0,x1,z1); 8 corners = 4 vec4 per shape
+vec2 geo_v(int g, int i) { vec4 v = u_gV[g * 4 + i / 2]; return (i - (i / 2) * 2 == 0) ? v.xy : v.zw; }
+bool geo_prism(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
+  int n = int(u_gA[g].w + 0.5); float area = 0.0;
+  for (int i = 0; i < 8; i++) { if (i >= n) break; vec2 p0 = geo_v(g, i), p1 = geo_v(g, (i + 1 >= n) ? 0 : i + 1); area += p0.x * p1.y - p1.x * p0.y; }
+  float sg = area >= 0.0 ? 1.0 : -1.0, tmin = -1e30, tmax = 1e30; vec3 nin = vec3(0.0);
+  for (int i = -2; i < 8; i++) {
+    if (i >= n) break;
+    vec3 pn; vec3 q;
+    if (i == -2) { pn = vec3(0.0, -1.0, 0.0); q = vec3(ro.x, u_gA[g].y, ro.z); }
+    else if (i == -1) { pn = vec3(0.0, 1.0, 0.0); q = vec3(ro.x, u_gA[g].z, ro.z); }
+    else {
+      vec2 p0 = geo_v(g, i), p1 = geo_v(g, (i + 1 >= n) ? 0 : i + 1), e = p1 - p0, nn = vec2(sg * e.y, -sg * e.x); float l = length(nn);
+      if (l == 0.0) continue;
+      nn /= l; pn = vec3(nn.x, 0.0, nn.y); q = vec3(p0.x, 0.0, p0.y);
+    }
+    float den = dot(pn, rd), dist = dot(pn, ro - q);
+    if (abs(den) < 1e-9) { if (dist > 0.0) return false; continue; }
+    float tt = -dist / den;
+    if (den < 0.0) { if (tt > tmin) { tmin = tt; nin = pn; } } else if (tt < tmax) tmax = tt;
+    if (tmin > tmax) return false;
+  }
+  if (tmax < 0.0) return false;
+  nrm = nin; inside = tmin < 0.0; t = inside ? 0.0 : tmin; return true;
+}
+bool geo_cyl(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
+  vec2 o2 = ro.xz - u_gC[g].xy, d2 = rd.xz; float r = u_gA[g].w, y0 = u_gA[g].y, y1 = u_gA[g].z;
+  float a = dot(d2, d2), b = 2.0 * dot(o2, d2), cc = dot(o2, o2) - r * r, t0 = -1e30, t1 = 1e30;
+  if (a < 1e-9) { if (cc > 0.0) return false; } else { float disc = b * b - 4.0 * a * cc; if (disc < 0.0) return false; float q = sqrt(disc); t0 = (-b - q) / (2.0 * a); t1 = (-b + q) / (2.0 * a); }
+  float u0 = -1e30, u1 = 1e30;
+  if (abs(rd.y) < 1e-9) { if (ro.y < y0 || ro.y > y1) return false; }
+  else { float ta = (y0 - ro.y) / rd.y, tb = (y1 - ro.y) / rd.y; if (ta > tb) { float x = ta; ta = tb; tb = x; } u0 = ta; u1 = tb; }
+  float tin = max(t0, u0), tout = min(t1, u1);
+  if (tin > tout || tout < 0.0) return false;
+  inside = tin < 0.0; t = inside ? 0.0 : tin; nrm = vec3(0.0);
+  if (!inside) { if (u0 > t0) nrm.y = rd.y > 0.0 ? -1.0 : 1.0; else { vec2 p = normalize(o2 + tin * d2); nrm = vec3(p.x, 0.0, p.y); } }
+  return true;
+}
+bool geo_sphere(vec3 ro, vec3 rd, vec3 c, float r, out float t) {
+  vec3 m = ro - c; float a = dot(rd, rd), b = dot(m, rd), cc = dot(m, m) - r * r;
+  if (a < 1e-9) return false; float disc = b * b - a * cc; if (disc < 0.0) return false;
+  float ts = (-b - sqrt(disc)) / a; if (ts < 0.0) return false; t = ts; return true;
+}
+bool geo_cap(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
+  vec3 a = u_gC[g].xyz, b = u_gD[g].xyz, u = b - a; float r = u_gA[g].w, L2 = dot(u, u), L = sqrt(L2);
+  vec3 w = ro - a; float s = L2 > 0.0 ? clamp(dot(w, u) / L2, 0.0, 1.0) : 0.0; vec3 q = w - s * u;
+  nrm = vec3(0.0);
+  if (dot(q, q) <= r * r) { inside = true; t = 0.0; return true; }
+  inside = false; float best = 1e30; vec3 bn = vec3(0.0);
+  if (L > 0.0) {
+    vec3 ax = u / L; float dp = dot(rd, ax), wp = dot(w, ax); vec3 dd = rd - dp * ax, ww = w - wp * ax;
+    float A = dot(dd, dd), B = 2.0 * dot(dd, ww), C = dot(ww, ww) - r * r;
+    if (A > 1e-9) { float disc = B * B - 4.0 * A * C; if (disc >= 0.0) { float tc = (-B - sqrt(disc)) / (2.0 * A);
+      if (tc >= 0.0) { float along = wp + tc * dp; if (along >= 0.0 && along <= L) { best = tc; vec3 p = w + tc * rd - along * ax; bn = p / max(length(p), 1e-9); } } } }
+  }
+  float ts;
+  if (geo_sphere(ro, rd, a, r, ts) && ts < best) { best = ts; bn = (ro + ts * rd - a) / r; }
+  if (geo_sphere(ro, rd, b, r, ts) && ts < best) { best = ts; bn = (ro + ts * rd - b) / r; }
+  if (best > 1e29) return false;
+  t = best; nrm = bn; return true;
+}
 void main() {
   float a = (u_res.x * 0.5 - gl_FragCoord.x) / u_focal;
   float b = (u_res.y * 0.5 - gl_FragCoord.y) / u_focal;
@@ -203,6 +270,16 @@ void main() {
       pli = li0;
       mt += stepT;
     }
+  }
+
+  // TRUE GEOMETRY (2026-12-13): the analytic shapes compete with the boxes through bestT; a ray that starts inside a shape does not draw it
+  for (int g = 0; g < u_ngeo; g++) {
+    float gt = 0.0; vec3 gn = vec3(0.0); bool gin = false, gh = false;
+    int gk = int(u_gA[g].x + 0.5);
+    if (gk == 0) gh = geo_prism(ro, rd, g, gt, gn, gin); else if (gk == 1) gh = geo_cyl(ro, rd, g, gt, gn, gin); else gh = geo_cap(ro, rd, g, gt, gn, gin);
+    if (!gh || gin || gt >= bestT) continue;
+    bestT = gt; col = u_gB[g].rgb; hit = true; self_lit = false; face = -1;
+    mshade = gn.y > 0.5 ? 1.0 : (gn.y < -0.5 ? 0.5 : (abs(gn.x) >= abs(gn.z) ? 0.82 : 0.66));   // the same face shades the terrain uses
   }
 
   float bt; int bf;
