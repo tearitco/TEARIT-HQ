@@ -71,6 +71,14 @@ typedef struct { long units; char label[32]; int is_default; } Lot;
 #define MAXL 8
 typedef struct { Ccy ccy[MAXC]; Pair pairs[MAXP]; Fact facts[MAXF]; Lot lots[MAXL]; int nccy, npairs, nfacts, nlots; } Data;
 
+/* 2026-12-14 RATE SOURCE: the mid of a pair is one function, rate_at(). RULE rows choose the source: `fixed` (the data mid,
+ * the default, so nothing changes until the owner picks `cycle`) or `cycle` (a cycle around the mid with noise on top; a GAME
+ * CONVENTION, owner direction 2026-12-14). The seed and the phase come from the OPEN time (a ledger row), so no rate is stored
+ * per tick. A later real sim is one more branch in rate_at(). Parameters are RULE rows, with defaults below. */
+static char RATE_SOURCE[16] = "fixed";
+static long CYC_PERIOD_DAYS = 2557, CYC_AMP_PERMILLE = 100, CYC_NOISE_UNITS = 150, CYC_BUCKET_DAYS = 30;
+static long OPEN_TS = 0;
+
 static char INST[P], HQD[P], FXD[P], PKGD[P];
 static char UI[UIMAX];
 static size_t UN;
@@ -319,6 +327,13 @@ static int load_data(Data *d) {
             l->units = strtol(fl[1], NULL, 10);
             snprintf(l->label, sizeof l->label, "%s", fl[2]);
             l->is_default = nf >= 4 && !strcmp(fl[3], "default");
+        } else if (!strcmp(fl[0], "RULE") && nf == 3) {
+            /* 2026-12-14: rate source rules (see rate_at); unknown names are ignored, so an old data file still loads */
+            if (!strcmp(fl[1], "rate_source")) snprintf(RATE_SOURCE, sizeof RATE_SOURCE, "%s", fl[2]);
+            else if (!strcmp(fl[1], "cycle_period_days")) CYC_PERIOD_DAYS = strtol(fl[2], NULL, 10);
+            else if (!strcmp(fl[1], "cycle_amp_permille")) CYC_AMP_PERMILLE = strtol(fl[2], NULL, 10);
+            else if (!strcmp(fl[1], "cycle_noise_units")) CYC_NOISE_UNITS = strtol(fl[2], NULL, 10);
+            else if (!strcmp(fl[1], "cycle_bucket_days")) CYC_BUCKET_DAYS = strtol(fl[2], NULL, 10);
         } else if (!strcmp(fl[0], "FACT") && nf == 3 && d->nfacts < MAXF) {
             Fact *x = &d->facts[d->nfacts++];
             snprintf(x->code, sizeof x->code, "%s", fl[1]);
@@ -345,6 +360,7 @@ static void replay(const Data *d, long *bal, Trade *recent, int *nrecent) {
     CUR_START = 10000;
     CUR_ALLOW = 10000;
     TRADE_ROWS = 0;
+    OPEN_TS = 0;
     ledger_path(f, sizeof f);
     FILE *fp = fopen(f, "r");
     if (!fp) return;
@@ -355,6 +371,7 @@ static void replay(const Data *d, long *bal, Trade *recent, int *nrecent) {
         int nf = split_pipe(work, fl, 10);
         if (nf < 1) continue;
         if (!strcmp(fl[0], "OPEN") && nf == 4) {
+            if (!OPEN_TS) OPEN_TS = strtol(fl[1], NULL, 10);   /* the rate seed and phase (RATE SOURCE) */
             int i = ccy_index(d, fl[2]);
             if (i >= 0) bal[i] += strtol(fl[3], NULL, 10);
             if (i >= 0 && !strcmp(fl[2], "USD")) open_h = strtol(fl[3], NULL, 10);
@@ -506,10 +523,42 @@ static void trade_sentence(const Trade *t, char *out, size_t cap) {
         t->side, t->units, t->pair, t->rate, paid, t->pay_ccy, got, t->get_ccy);
 }
 
-/* bid and ask for a pair */
+/* a triangle wave, -1000..+1000 (permille), period in days: integer, so every machine gets the same value */
+static long long tri_permille(long long day, long long period) {
+    long long x = day % period, h = period / 2;
+    if (h < 1) h = 1;
+    return x < h ? -1000 + (2000 * x) / h : 1000 - (2000 * (x - h)) / h;
+}
+static unsigned long long mix64(unsigned long long x) {
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
+/* the mid of a pair at time `now` (see RATE SOURCE above). fixed: the data mid. cycle: mid + cycle + noise, in integer
+ * units of 0.00001; the cycle's phase and the noise come from OPEN_TS, so a reader at any time gets the same rate. */
+static double rate_at(const Pair *p, long now) {
+    if (strcmp(RATE_SOURCE, "cycle") != 0) return p->mid;
+    long long mid_u = llround(p->mid * 100000.0);
+    long long days = now > OPEN_TS ? (now - OPEN_TS) / 86400 : 0;
+    long long period = CYC_PERIOD_DAYS > 1 ? CYC_PERIOD_DAYS : 2557;
+    long long phase = (OPEN_TS / 86400) % period;
+    long long cyc = mid_u * CYC_AMP_PERMILLE * tri_permille(days + phase, period) / 1000000LL;
+    long long bucket = days / (CYC_BUCKET_DAYS > 0 ? CYC_BUCKET_DAYS : 30);
+    unsigned long long h = 0;
+    for (const char *c = p->id; *c; c++) h = h * 131 + (unsigned char)*c;
+    long long noise = 0;
+    if (CYC_NOISE_UNITS > 0)
+        noise = (long long)(mix64((unsigned long long)OPEN_TS * 1000003ULL + h * 7919ULL + (unsigned long long)bucket)
+                            % (unsigned long long)(2 * CYC_NOISE_UNITS + 1)) - CYC_NOISE_UNITS;
+    return (double)(mid_u + cyc + noise) / 100000.0;
+}
+
+/* bid and ask for a pair now */
 static void bid_ask(const Pair *p, double *bid, double *ask) {
-    *bid = p->mid - p->spread / 2.0;
-    *ask = p->mid + p->spread / 2.0;
+    double mid = rate_at(p, now_ts());
+    *bid = mid - p->spread / 2.0;
+    *ask = mid + p->spread / 2.0;
 }
 
 /* window title line: +<phone> :<port> +fx from phone.txt, '?' if missing */
@@ -608,7 +657,7 @@ static void render_pair(Data *d, const char *sel) {
             /* 2026-12-13 PLAY TEST: the spread is what a round trip costs (buy at the ask, sell back at the bid), so the pair
              * page says it in USD for the ticket in use. Units are base currency; the loss is in the quote currency. */
             double loss = (double)lot_units(d) * p->spread;
-            double usd = strcmp(p->quote, "USD") == 0 ? loss : loss / p->mid;
+            double usd = strcmp(p->quote, "USD") == 0 ? loss : loss / rate_at(p, now_ts());
             char sp[160];
             if (usd < 0.01) snprintf(sp, sizeof sp, "Round trip on %ld units costs about %.3f USD (the spread)", lot_units(d), usd);
             else snprintf(sp, sizeof sp, "Round trip on %ld units costs about %.2f USD (the spread)", lot_units(d), usd);

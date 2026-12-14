@@ -35,3 +35,9 @@ LOT | 10 | tenth-micro | default
 LOT | 100 | nano
 LOT | 1000 | micro lot
 LOT | 10000 | mini lot
+# rate source (2026-12-14): fixed = the PAIR mids above (today's behaviour); cycle = a cycle around each mid, with noise (a GAME CONVENTION, owner direction 2026-12-14). Amplitudes and noise are PROPOSALS until the owner decides.
+RULE | rate_source | fixed
+RULE | cycle_period_days | 2557
+RULE | cycle_amp_permille | 100
+RULE | cycle_noise_units | 150
+RULE | cycle_bucket_days | 30
