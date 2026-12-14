@@ -91,3 +91,12 @@ CELL | traffic | 11 | 2 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
 CELL | traffic | 6  | 6 | spawn   | start | - | -
 CELL | menu_base | 1 | 4 | hotspot | GARAGE  | goto | garage
 CELL | menu_base | 3 | 4 | hotspot | TRAFFIC | goto | traffic
+# --- JAIL and HOSPITAL: separate pages teleported to when BUSTED or KO (owner 2026-12-14, GTA style). v1: RELEASE is open at once; TIME SERVED (derived from the clock) is NOT built. Tears are lost by the BUSTED / KO ledger row; items are a reserved column (no bag yet).
+ROOM | jail | 13 | 8 | 3
+CELL | jail | 6 | 2 | hotspot | JAIL: YOU WERE BUSTED | stub | jail
+CELL | jail | 11 | 6 | hotspot | RELEASE (TELEPORT) | goto | mothra_base
+CELL | jail | 6 | 5 | spawn | start | - | -
+ROOM | hospital | 13 | 8 | 3
+CELL | hospital | 6 | 2 | hotspot | HOSPITAL: YOU WERE KILLED | stub | hospital
+CELL | hospital | 11 | 6 | hotspot | DISCHARGE (TELEPORT) | goto | mothra_base
+CELL | hospital | 6 | 5 | spawn | start | - | -

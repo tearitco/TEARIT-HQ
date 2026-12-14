@@ -27,3 +27,5 @@ FILE | state/load_clone.pdl | PROJECTION | title_op clones (the LOAD CLONE choos
 FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/load_clone | PROJECTION | title_driver on arrival (title_op clones + room_op build) | the next arrival rebuilds it from the ledger
 FILE | base_particles.pdl | CONFIG | hand-written (the particles of the Mothra Base page: a burning barrel demo) | -
 FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/particles.pdl | PROJECTION | copy of base_particles.pdl (like hotspots.txt); the engine evaluates it from the clock, nothing is stored | cp base_particles.pdl
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/jail | PROJECTION | room_op build rooms.pdl jail | room_op build
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/hospital | PROJECTION | room_op build rooms.pdl hospital | room_op build

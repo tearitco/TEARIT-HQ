@@ -11,6 +11,6 @@ var data = { options: rd('options.pdl'), missions: rd('missions.pdl'), vehicles:
 var gcp = path.join(maps, 'garage', 'geom_cells.txt'); var files = { geom: { garage: fs.existsSync(gcp) ? fs.readFileSync(gcp, 'utf8') : '' }, base: { map: fs.readFileSync(path.join(maps, 'mothra_base', 'map.txt'), 'utf8'), hotspots: fs.readFileSync(path.join(maps, 'mothra_base', 'hotspots.txt'), 'utf8'), geomcells: fs.readFileSync(path.join(maps, 'mothra_base', 'geom_cells.txt'), 'utf8') } };
 var g = new M.Game(data, files), r = g.newClone(name);
 if (!r.ok) { console.error('new clone failed: ' + r.msg); process.exit(2); }
-relays.forEach(function (f) { if (f.indexOf('clone:') === 0) { var rr = g.newClone(f.slice(6)); if (!rr.ok) { console.error('new clone failed: ' + rr.msg); process.exit(2); } return; } M.lines(fs.readFileSync(f, 'utf8')).forEach(function (l) { if (!l) return; g.key(parseInt(l, 10)); }); });
+relays.forEach(function (f) { if (f.indexOf('arrest:') === 0) { var ap = f.split(':'); var ar = g.arrest(ap[1], ap[2]); if (!ar.ok) { console.error('arrest failed: ' + ar.msg); process.exit(2); } return; } if (f.indexOf('clone:') === 0) { var rr = g.newClone(f.slice(6)); if (!rr.ok) { console.error('new clone failed: ' + rr.msg); process.exit(2); } return; } M.lines(fs.readFileSync(f, 'utf8')).forEach(function (l) { if (!l) return; g.key(parseInt(l, 10)); }); });
 fs.writeFileSync(out, g.text());
 var c = g.activeClone(); console.log('tears=' + g.tears() + ' page=' + (c ? c.page : '-') + ' pos=' + (c && c.haspos ? c.px + ' ' + c.py : 'none'));

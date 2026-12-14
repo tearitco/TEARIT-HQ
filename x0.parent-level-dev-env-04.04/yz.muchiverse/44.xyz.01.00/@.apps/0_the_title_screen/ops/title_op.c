@@ -20,7 +20,7 @@
 #define MAXC 64
 static char app[3000], lpath[3200];
 static struct { char id[40], label[80], action[80]; } opt[MAXO]; static int nopt;
-static long clone_cost = 1, start_tears = 3, name_max = 24;
+static long clone_cost = 1, start_tears = 3, name_max = 24, busted_pct = 20, ko_pct = 30;   /* busted_pct / ko_pct: the share of tears lost when busted (jail) or killed (hospital), GAME CONVENTION (owner 2026-12-14: "lose some money / items") */
 static struct { char id[16], name[100], page[40]; int dead, haspos, px, py; } cl[MAXC]; static int ncl; static char active[16] = "none"; static long tears; static int nrows;
 /* MISSIONS (missions.pdl, data) and their progress (ledger rows MISSION_START / MISSION_DONE) */
 static struct { char id[24], title[100], giver[24], goal[24]; long reward; } ms[16]; static int nms;
@@ -34,7 +34,7 @@ static void load_options(void) {
     while (fgets(ln, sizeof ln, f)) { char *g[4]; int k = 0; char *c = ln; while (k < 4) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
         if (g[0][0] == '#') continue;
         if (!strcmp(g[0], "OPTION") && k >= 4 && nopt < MAXO) { snprintf(opt[nopt].id, 40, "%.39s", g[1]); snprintf(opt[nopt].label, 80, "%.79s", g[2]); snprintf(opt[nopt].action, 80, "%.79s", g[3]); nopt++; }
-        else if (!strcmp(g[0], "RULE") && k >= 3) { long v = atol(g[2]); if (!strcmp(g[1], "clone_cost")) clone_cost = v; else if (!strcmp(g[1], "start_tears")) start_tears = v; else if (!strcmp(g[1], "name_max")) name_max = v; } }
+        else if (!strcmp(g[0], "RULE") && k >= 3) { long v = atol(g[2]); if (!strcmp(g[1], "clone_cost")) clone_cost = v; else if (!strcmp(g[1], "start_tears")) start_tears = v; else if (!strcmp(g[1], "name_max")) name_max = v; else if (!strcmp(g[1], "busted_pct")) busted_pct = v; else if (!strcmp(g[1], "ko_pct")) ko_pct = v; } }
     fclose(f); }
 static uint32_t fnv(uint32_t h, const char *s) { for (; *s; s++) { h ^= (unsigned char)*s; h *= 16777619u; } return h; }
 /* chain value of a row: FNV-1a over (previous h text) + row text. */
@@ -54,6 +54,7 @@ static int replay_ledger(void) {
         else if (!strcmp(g[0], "CLONE_DEAD") && k >= 2) { for (int i = 0; i < ncl; i++) if (!strcmp(cl[i].id, g[1])) cl[i].dead = 1; if (!strcmp(active, g[1])) snprintf(active, sizeof active, "none"); }
         else if (!strcmp(g[0], "ACTIVE") && k >= 2) snprintf(active, sizeof active, "%.15s", g[1]);
         else if (!strcmp(g[0], "PAGE") && k >= 3) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; if (hit < 0) bad = nrows; else { snprintf(cl[hit].page, 40, "%.39s", g[2]); cl[hit].haspos = 0; } }
+        else if ((!strcmp(g[0], "BUSTED") || !strcmp(g[0], "KO")) && k >= 4) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; long lost = atol(g[2]); if (hit < 0 || lost < 0 || lost > tears) bad = nrows; else { tears -= lost; snprintf(cl[hit].page, 40, "%s", g[0][0] == 'B' ? "jail" : "hospital"); cl[hit].haspos = 0; } }   /* BUSTED goes to the JAIL page, KO (killed by a cop) to the HOSPITAL page, both teleports; the row IS the move (one fact, one row); g[3] = items lost, always 0 until the bag exists (a hook, owner 2026-12-14) */
         else if (!strcmp(g[0], "VEHICLE_RECOVERED") && k >= 3) { int hit = -1; for (int i = 0; i < nvh; i++) if (!strcmp(vh[i].id, g[1]) && !strcmp(vh[i].start, "garage") && !vh[i].recovered) hit = i; if (hit < 0) bad = nrows; else vh[hit].recovered = 1; }
         else if (!strcmp(g[0], "POS") && k >= 4) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; if (hit < 0) bad = nrows; else { cl[hit].haspos = 1; cl[hit].px = atoi(g[2]); cl[hit].py = atoi(g[3]); } }
         else if (!strcmp(g[0], "MISSION_START") && k >= 3 && npr < 128) { snprintf(pr[npr].mid, 24, "%.23s", g[1]); snprintf(pr[npr].clone, 16, "%.15s", g[2]); pr[npr].done = 0; npr++; }
@@ -93,7 +94,7 @@ int main(int argc, char **argv) {
         if (!is_app_dir(rp)) { fprintf(stderr, "title_op: no options.pdl beside the op\n"); return 3; }
         int n = 0; xv[n++] = argv[0]; xv[n++] = rp; xv[n++] = argv[1]; const char *ga = getenv("GAME_ARG"); if (ga && ga[0]) { snprintf(gbuf, sizeof gbuf, "%s", ga); for (char *t = strtok(gbuf, " "); t && n < 8; t = strtok(NULL, " ")) xv[n++] = t; }
         argc = n; argv = xv; }
-    if (argc < 3) { fprintf(stderr, "usage: title_op <app_dir> show|new_clone <name>|load|pick <id>|kill <id>|centroid|stub <name>|replay|clones|where [id]|place <id> <x> <y>|act <id> <action>|missions [id]\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: title_op <app_dir> show|new_clone <name>|load|pick <id>|kill <id>|centroid|stub <name>|replay|clones|arrest <id> busted/ko|where [id]|place <id> <x> <y>|act <id> <action>|missions [id]\n"); return 2; }
     snprintf(app, sizeof app, "%.2900s", argv[1]); const char *v = argv[2]; char sd[3100]; snprintf(sd, sizeof sd, "%s/state", app); mkdir(sd, 0755); snprintf(lpath, sizeof lpath, "%s/clones.ledger", sd);
     load_options(); load_missions(); load_vehicles(); int bad = replay_ledger();
     if (!strcmp(v, "replay")) { if (bad) { printf("LEDGER TAMPERED at row %d\n", bad); return 3; } printf("tears=%ld clones=%d active=%s\n", tears, living(), active); return 0; }
@@ -122,6 +123,13 @@ int main(int argc, char **argv) {
         if (!n) printf("no clones yet\n");
         pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "CELL | load_clone | 11 | %d | hotspot | BACK | goto | menu_base\nCELL | load_clone | 6 | %d | spawn | start | - | -\n", 4 + 2 * n, 4 + 2 * n);
         write_page("load_clone.pdl", pb); return 0; }
+    if (!strcmp(v, "arrest")) {   /* arrest <id> busted|ko: GTA style. BUSTED -> the jail page, KO (killed by a cop) -> the hospital page; you lose busted_pct / ko_pct percent of your tears (at least 1 when you have any); items: 0 until a bag exists (the column is reserved). The row moves the clone (replay derives the page). */
+        if (argc < 5) { fprintf(stderr, "usage: title_op <app_dir> arrest <id> busted|ko\n"); return 2; }
+        int ko = !strcmp(argv[4], "ko"); if (!ko && strcmp(argv[4], "busted")) { fprintf(stderr, "kind must be busted or ko\n"); return 2; }
+        int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, argv[3])) hit = i; if (hit < 0) { fprintf(stderr, "no such living clone\n"); return 5; }
+        long lost = tears * (ko ? ko_pct : busted_pct) / 100; if (lost < 1 && tears > 0) lost = 1; if (lost > tears) lost = tears;
+        char row[200]; snprintf(row, sizeof row, "%s | %s | %ld | 0", ko ? "KO" : "BUSTED", cl[hit].id, lost); if (append_row(row)) return 3;
+        printf("%s %s lost %ld tears -> %s\n", ko ? "KO" : "BUSTED", cl[hit].id, lost, ko ? "hospital" : "jail"); return 0; }
     if (!strcmp(v, "missions")) { const char *w = argc > 3 ? argv[3] : active; int i = find_living(w); if (i < 0 && argc > 3) { fprintf(stderr, "no such living clone\n"); return 5; } const char *cid = i >= 0 ? cl[i].id : "";
         char pb[8000]; int pn = 0, shown = 0; pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "# GENERATED by title_op missions: the MISSION LIST page, a PROJECTION of missions.pdl and the ledger (room_op build state/menu_missions.pdl menu_missions <desk>)\nROOM | menu_missions | 13 | %d | 3\n", 6 + 2 * (nms + 1));
         for (int m = 0; m < nms; m++) { int p = pr_find(ms[m].id, cid, 0); const char *st = p < 0 ? "OFFERED" : (pr[p].done ? "DONE" : "STARTED"); printf("%s %s reward=%ld %s\n", ms[m].id, st, ms[m].reward, ms[m].title);

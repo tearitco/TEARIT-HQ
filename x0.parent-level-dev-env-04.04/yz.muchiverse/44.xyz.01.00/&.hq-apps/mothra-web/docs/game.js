@@ -18,10 +18,10 @@
 
   /* ---------- data: options RULE rows, missions, vehicles, keys ---------- */
   function parseData(d) {
-    var D = { rules: { clone_cost: 1, start_tears: 3, name_max: 24 }, options: [], missions: [], vtypes: [], vehicles: [], keys: [], rooms: {}, roomOrder: [] };
+    var D = { rules: { clone_cost: 1, start_tears: 3, name_max: 24, busted_pct: 20, ko_pct: 30 }, options: [], missions: [], vtypes: [], vehicles: [], keys: [], rooms: {}, roomOrder: [] };
     lines(d.options).forEach(function (l) { var g = fields(l); if (!g[0] || g[0][0] === '#') return;
       if (g[0] === 'OPTION' && g.length >= 4) D.options.push({ id: g[1], label: g[2], action: g[3] });
-      else if (g[0] === 'RULE' && g.length >= 3) { var v = atol(g[2]); if (g[1] === 'clone_cost') D.rules.clone_cost = v; else if (g[1] === 'start_tears') D.rules.start_tears = v; else if (g[1] === 'name_max') D.rules.name_max = v; } });
+      else if (g[0] === 'RULE' && g.length >= 3) { var v = atol(g[2]); if (g[1] === 'clone_cost') D.rules.clone_cost = v; else if (g[1] === 'start_tears') D.rules.start_tears = v; else if (g[1] === 'name_max') D.rules.name_max = v; else if (g[1] === 'busted_pct') D.rules.busted_pct = v; else if (g[1] === 'ko_pct') D.rules.ko_pct = v; } });
     lines(d.missions).forEach(function (l) { var g = fields(l); if (g[0] === 'MISSION' && g.length >= 6 && D.missions.length < 16) D.missions.push({ id: cut(g[1], 23), title: cut(g[2], 99), giver: cut(g[3], 23), goal: cut(g[4], 23), reward: atol(g[5]) }); });
     lines(d.vehicles).forEach(function (l) { var g = fields(l); if (g[0] === 'VTYPE' && g.length >= 4 && D.vtypes.length < 16) D.vtypes.push({ id: cut(g[1], 23), label: cut(g[2], 59), cls: cut(g[3], 15) });
       else if (g[0] === 'VEHICLE' && g.length >= 5 && D.vehicles.length < 32) D.vehicles.push({ id: cut(g[1], 23), type: cut(g[2], 23), name: cut(g[3], 59), start: cut(g[4], 7) }); });
@@ -90,6 +90,7 @@
     else if (g[0] === 'CLONE_DEAD' && k >= 2) { for (i = 0; i < st.clones.length; i++) if (st.clones[i].id === g[1]) st.clones[i].dead = true; if (st.active === g[1]) st.active = 'none'; }
     else if (g[0] === 'ACTIVE' && k >= 2) st.active = cut(g[1], 15);
     else if (g[0] === 'PAGE' && k >= 3) { c = this.living(g[1]); if (!c) return false; c.page = cut(g[2], 39); c.haspos = false; }
+    else if ((g[0] === 'BUSTED' || g[0] === 'KO') && k >= 4) { c = this.living(g[1]); var lost = atol(g[2]); if (!c || lost < 0 || lost > this.st.tears) return false; this.st.tears -= lost; c.page = g[0] === 'BUSTED' ? 'jail' : 'hospital'; c.haspos = false; }   /* the row IS the move; g[3] = items lost, 0 until a bag exists */
     else if (g[0] === 'VEHICLE_RECOVERED' && k >= 3) { var v = null; for (i = 0; i < this.D.vehicles.length; i++) if (this.D.vehicles[i].id === g[1] && this.D.vehicles[i].start === 'garage' && !st.rec[g[1]]) v = this.D.vehicles[i]; if (!v) return false; st.rec[v.id] = true; }
     else if (g[0] === 'POS' && k >= 4) { c = this.living(g[1]); if (!c) return false; c.haspos = true; c.px = atol(g[2]); c.py = atol(g[3]); }
     else if (g[0] === 'MISSION_START' && k >= 3 && st.prog.length < 128) st.prog.push({ mid: cut(g[1], 23), clone: cut(g[2], 15), done: false });
@@ -115,6 +116,14 @@
   Game.prototype.text = function () { return this.rows.join('\n') + (this.rows.length ? '\n' : ''); };
   Game.prototype.tears = function () { return this.st.tears; };
   Game.prototype.activeClone = function () { return this.living(this.st.active); };
+  /* arrest(id, 'busted'|'ko'): the twin of title_op arrest. BUSTED goes to the jail page, KO to the hospital page; lose busted_pct / ko_pct percent of the tears (at least 1 when any); the row moves the clone. */
+  Game.prototype.arrest = function (id, kind) {
+    if (kind !== 'busted' && kind !== 'ko') return { ok: false, code: 2, msg: 'kind must be busted or ko' };
+    var c = this.living(id); if (!c) return { ok: false, code: 5, msg: 'no such living clone' };
+    var ko = kind === 'ko', T = this.st.tears, lost = Math.floor(T * (ko ? this.D.rules.ko_pct : this.D.rules.busted_pct) / 100); if (lost < 1 && T > 0) lost = 1; if (lost > T) lost = T;
+    this.append((ko ? 'KO' : 'BUSTED') + ' | ' + c.id + ' | ' + lost + ' | 0');
+    return { ok: true, msg: (ko ? 'KO ' : 'BUSTED ') + c.id + ' lost ' + lost + ' tears -> ' + (ko ? 'hospital' : 'jail') };
+  };
 
   /* verbs (title_op.c): each returns {ok, msg, code} */
   Game.prototype.newClone = function (name) {

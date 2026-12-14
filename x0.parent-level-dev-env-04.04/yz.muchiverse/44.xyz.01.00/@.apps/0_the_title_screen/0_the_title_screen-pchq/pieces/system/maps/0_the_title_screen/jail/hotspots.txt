@@ -1,0 +1,3 @@
+6	2	JAIL: YOU WERE BUSTED	stub	jail
+11	6	RELEASE (TELEPORT)	goto	mothra_base
+spawn 6 5
