@@ -63,6 +63,8 @@
 
 #ifdef BV_HAVE_GPU
 #include "bv_gpu_raymarch.h"   /* Path A - GPU raymarch backend (BV-GPU-RENDER-DESIGN.md) */
+#include "bv_geom_load.inc"    /* the desk's geom3d.txt -> BvGpuGeo shapes (G4) */
+static BvGpuGeo g_geo[BV_GPU_MAX_GEO]; static int g_geo_n = 0;   /* the loaded desk's true geometry, cell space, replaced whenever the desk reloads */
 #include "bv_move_range.c"    /* shared Move range finder file helpers */
 #include "../../_shared-lib/khtpm_locations.c"   /* loc_resolve_saved(): saved paths resolved against the live house root */
 #include "../../_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
@@ -684,6 +686,7 @@ static int maker_load_base(const char *root) {
     }
     g_mk.ok = 1;
     if (!g_ml_dir_override) { snprintf(s_good_dir, sizeof(s_good_dir), "%s", dir); snprintf(s_good_root, sizeof(s_good_root), "%s", root); }
+    if (!g_ml_dir_override) { char gp[4500]; snprintf(gp, sizeof gp, "%s/geom3d.txt", dir); g_geo_n = bvg_load(gp, g_geo, BV_GPU_MAX_GEO); }      /* true geometry of this desk (cell space), reloaded with it; no file = 0 shapes, the picture is as before */
     return 1;
 }
 
@@ -4594,6 +4597,8 @@ static int render_one_frame(void) {
             sc.light_amb_on = g_mk.light_amb_on; sc.light_amb = g_mk.light_amb; sc.light_n = g_mk.light_n;      /* a desk's own lights (lights.pdl); world cell = column + 0.5, floor level + 1 + z, row + 0.5 */
             for (int li = 0; li < g_mk.light_n; li++) { const float *L = g_mk.light[li]; sc.light_pos[li][0] = L[0] + 0.5f; sc.light_pos[li][1] = (float)g_mk.zoff + 1.0f + L[2]; sc.light_pos[li][2] = L[1] + 0.5f; sc.light_pos[li][3] = L[3];
                 sc.light_col[li][0] = L[4]; sc.light_col[li][1] = L[5]; sc.light_col[li][2] = L[6]; sc.light_col[li][3] = L[7]; }
+            /* TRUE GEOMETRY (G4, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): the desk's geom3d.txt shapes in world space (X = x - vox, Z = y - voy, Y = zoff + 1 + height); drawn by the GPU path only (the CPU loop does not draw them) */
+            for (int gi = 0; gi < g_geo_n && sc.geo_n < BV_GPU_MAX_GEO; gi++) { sc.geo[sc.geo_n] = g_geo[gi]; bvg_place(&sc.geo[sc.geo_n], vox, voy, g_mk.zoff); sc.geo_n++; }
         }
         double ll = lighting_enabled ? game_light_level_sky : 1.0;
         if (ll < 0.15) ll = 0.15;
