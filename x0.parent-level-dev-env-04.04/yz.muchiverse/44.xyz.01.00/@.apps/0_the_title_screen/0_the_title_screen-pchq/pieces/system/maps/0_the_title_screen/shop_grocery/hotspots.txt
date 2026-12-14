@@ -1,0 +1,28 @@
+2	2	Apple  1 tears	stub	buy_apple
+19	2	Banana  1 tears	stub	buy_banana
+2	4	Orange  1 tears	stub	buy_orange
+19	4	Tomato  2 tears	stub	buy_tomato
+2	6	Carrot  1 tears	stub	buy_carrot
+19	6	Corn  2 tears	stub	buy_corn
+2	8	Onion  1 tears	stub	buy_onion
+19	8	Garlic  2 tears	stub	buy_garlic
+2	10	Bread  3 tears	stub	buy_bread
+19	10	Cheese  5 tears	stub	buy_cheese
+2	12	Butter  4 tears	stub	buy_butter
+19	12	Egg carton  4 tears	stub	buy_carton_egg
+2	14	Milk  3 tears	stub	buy_milk
+19	14	Honey  5 tears	stub	buy_honey
+2	16	Flour  3 tears	stub	buy_flour
+19	16	Salt  1 tears	stub	buy_salt
+2	18	Sausage  4 tears	stub	buy_sausage
+19	18	Bacon  5 tears	stub	buy_bacon
+2	20	Meat  6 tears	stub	buy_meat
+19	20	Fish  5 tears	stub	buy_fish
+2	22	Pizza  8 tears	stub	buy_pizza
+19	22	Cookies  3 tears	stub	buy_cookies
+2	24	Cake  7 tears	stub	buy_cake
+19	24	Tea bags  3 tears	stub	buy_tea_bag
+2	26	Coffee  5 tears	stub	buy_powder_coffee
+19	26	Bottled water  1 tears	stub	buy_water
+17	30	BACK TO THE STORE	goto	walmart
+spawn 17 29

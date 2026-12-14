@@ -1,0 +1,28 @@
+2	2	Lumber 2x4  3 tears	stub	buy_2x4
+19	2	Nails  2 tears	stub	buy_nail
+2	4	Door hinge  4 tears	stub	buy_hinge
+19	4	Door lock  12 tears	stub	buy_lock
+2	6	Chain  8 tears	stub	buy_chain
+19	6	Rope  5 tears	stub	buy_rope_6
+2	8	Electrical wire  4 tears	stub	buy_wire
+19	8	Steel pipe  6 tears	stub	buy_pipe
+2	10	Pipe fittings  5 tears	stub	buy_pipe_fittings
+19	10	Brick  2 tears	stub	buy_brick
+2	12	Concrete mix  6 tears	stub	buy_concrete
+19	12	Mortar  5 tears	stub	buy_mortar_build
+2	14	Paint can  10 tears	stub	buy_paint_can
+19	14	Paint brush  3 tears	stub	buy_paint_brush
+2	16	Duct tape  4 tears	stub	buy_duct_tape
+19	16	Super glue  3 tears	stub	buy_superglue
+2	18	Sandpaper  2 tears	stub	buy_sandpaper
+19	18	Window glass  8 tears	stub	buy_glass_sheet
+2	20	Sheet metal  10 tears	stub	buy_sheet_metal
+19	20	Steel block  12 tears	stub	buy_steel_lump
+2	22	Scrap metal  3 tears	stub	buy_scrap
+19	22	Nuts and bolts  4 tears	stub	buy_nuts_bolts
+2	24	Wire mesh  6 tears	stub	buy_wire_mesh
+19	24	Tarp  8 tears	stub	buy_tarp
+2	26	Bolt cutters  20 tears	stub	buy_boltcutters
+19	26	Anvil  45 tears	stub	buy_anvil
+17	30	BACK TO THE STORE	goto	walmart
+spawn 17 29

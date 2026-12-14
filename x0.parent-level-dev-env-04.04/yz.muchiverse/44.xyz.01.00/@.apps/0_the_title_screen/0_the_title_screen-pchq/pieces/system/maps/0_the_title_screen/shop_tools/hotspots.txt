@@ -1,0 +1,29 @@
+2	2	Claw hammer  15 tears	stub	buy_hammer
+19	2	Sledgehammer  30 tears	stub	buy_hammer_sledge
+2	4	Screwdriver  8 tears	stub	buy_screwdriver
+19	4	Screwdriver set  20 tears	stub	buy_screwdriver_set
+2	6	Wrench  12 tears	stub	buy_wrench
+19	6	Pliers  10 tears	stub	buy_pliers
+2	8	Hacksaw  12 tears	stub	buy_hacksaw
+19	8	Hand saw  18 tears	stub	buy_wood_saw
+2	10	Reciprocating saw  35 tears	stub	buy_reciprocating_saw
+19	10	Drill press  120 tears	stub	buy_drill_press
+2	12	Chisel  9 tears	stub	buy_chisel
+19	12	Clamp  6 tears	stub	buy_clamp
+2	14	Awl  5 tears	stub	buy_awl_steel
+19	14	Toolbox  25 tears	stub	buy_toolbox
+2	16	Flashlight  12 tears	stub	buy_flashlight
+19	16	Matches  2 tears	stub	buy_matches
+2	18	Lighter  3 tears	stub	buy_lighterred
+19	18	Sewing needle  2 tears	stub	buy_needle_steel
+2	20	Scissors  5 tears	stub	buy_scissors
+19	20	Crowbar  15 tears	stub	buy_crowbar
+2	22	Pickaxe  25 tears	stub	buy_pickaxe
+19	22	Nail gun  45 tears	stub	buy_nailgun
+2	24	Welder  90 tears	stub	buy_welder
+19	24	Jackhammer  150 tears	stub	buy_jackhammer
+2	26	Chainsaw  140 tears	stub	buy_chainsaw_off
+19	26	Step ladder  30 tears	stub	buy_stepladder
+2	28	Workbench  60 tears	stub	buy_workbench
+17	32	BACK TO THE STORE	goto	walmart
+spawn 17 31

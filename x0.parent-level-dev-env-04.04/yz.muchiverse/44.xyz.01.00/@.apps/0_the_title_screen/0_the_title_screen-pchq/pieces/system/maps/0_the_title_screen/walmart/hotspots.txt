@@ -1,0 +1,9 @@
+4	4	GROCERY	goto	shop_grocery
+14	4	HOUSEHOLD	goto	shop_household
+24	4	HEALTH	goto	shop_health
+34	4	HARDWARE	goto	shop_hardware
+4	10	TOOLS	goto	shop_tools
+14	10	GARDEN	goto	shop_garden
+24	10	AUTO	goto	shop_auto
+34	17	BACK TO BASE (TELEPORT)	goto	mothra_base
+spawn 20 16

@@ -55,8 +55,10 @@ int main(int argc, char **argv) {
         FILE *f = fopen(argv[3], "r"); if (!f) { fprintf(stderr, "item_op: cannot read %s\n", argv[3]); return 3; }
         static char *cd[MAXN]; int ncd = 0; if (argc == 5) { ncd = read_ids(argv[4], cd, MAXN); if (ncd < 0) { fprintf(stderr, "item_op: cannot read %s\n", argv[4]); return 3; } qsort(cd, (size_t)ncd, sizeof *cd, cmp); }
         static char *seen[MAXN]; int ns = 0, bad = 0, lineno = 0, rows = 0; static int dc[MAXT], tc[MAXT]; char ln[1024], *fl[12];
-        while (fgets(ln, sizeof ln, f)) { lineno++; char *h = strchr(ln, '#'); if (h) *h = 0; int n = split(ln, fl, 12); if (!fl[0][0] || strcmp(fl[0], "STOCK")) continue; rows++; char why[200] = "";
+        while (fgets(ln, sizeof ln, f)) { lineno++; char *h = strchr(ln, '#'); if (h) *h = 0; int seps = 0; for (const char *s = ln; (s = strstr(s, " | ")) != NULL; s += 3) seps++;   /* the house format is SPACE-PIPE-SPACE (title_op splits on it): a row that item_op accepts must load there too */
+            int n = split(ln, fl, 12); if (!fl[0][0] || strcmp(fl[0], "STOCK")) continue; rows++; char why[200] = "";
             if (n != 8) snprintf(why, sizeof why, "needs 8 fields, has %d", n);
+            else if (seps != 7) snprintf(why, sizeof why, "separator must be space-pipe-space (found %d, want 7)", seps);
             else { const char *dept = fl[1], *id = fl[2], *name = fl[3], *type = fl[4], *unit = fl[6], *src = fl[7]; char *e; long price = strtol(fl[5], &e, 10);
                 if (!in_list(depts, nd, dept)) snprintf(why, sizeof why, "unknown dept %s", dept); else if (!in_list(types, nt, type)) snprintf(why, sizeof why, "unknown type %s", type);
                 else if (!*id) snprintf(why, sizeof why, "empty id"); else { int okid = 1; for (const char *c = id; *c; c++) if (!(islower((unsigned char)*c) || isdigit((unsigned char)*c) || *c == '_')) okid = 0; if (!okid) snprintf(why, sizeof why, "bad id %s", id); }

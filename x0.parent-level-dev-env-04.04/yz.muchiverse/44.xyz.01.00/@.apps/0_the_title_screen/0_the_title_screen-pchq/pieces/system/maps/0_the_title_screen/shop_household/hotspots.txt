@@ -1,0 +1,8 @@
+2	2	Wood panel  5 tears	stub	buy_wood_panel
+19	2	Soap  1 tears	stub	buy_soap
+2	4	Toilet paper  2 tears	stub	buy_toilet_paper
+19	4	Candle  1 tears	stub	buy_candle
+2	6	Microwave  45 tears	stub	buy_microwave
+19	6	Bed  50 tears	stub	buy_bed
+17	10	BACK TO THE STORE	goto	walmart
+spawn 17 9

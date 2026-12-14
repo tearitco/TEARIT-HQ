@@ -6,7 +6,7 @@ GAME         | icon               |
 GAME         | label              | The Title Screen
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 16
+GAME         | n_desks            | 24
 GAME         | desk_1_id          | title
 GAME         | desk_1_label       | title
 GAME         | desk_2_id          | mothra_base
@@ -39,3 +39,19 @@ GAME         | desk_15_id         | yard_land
 GAME         | desk_15_label      | yard land
 GAME         | desk_16_id         | yard_sea
 GAME         | desk_16_label      | yard sea
+GAME         | desk_17_id         | walmart
+GAME         | desk_17_label      | walmart
+GAME         | desk_18_id         | shop_grocery
+GAME         | desk_18_label      | shop grocery
+GAME         | desk_19_id         | shop_household
+GAME         | desk_19_label      | shop household
+GAME         | desk_20_id         | shop_health
+GAME         | desk_20_label      | shop health
+GAME         | desk_21_id         | shop_hardware
+GAME         | desk_21_label      | shop hardware
+GAME         | desk_22_id         | shop_tools
+GAME         | desk_22_label      | shop tools
+GAME         | desk_23_id         | shop_garden
+GAME         | desk_23_label      | shop garden
+GAME         | desk_24_id         | shop_auto
+GAME         | desk_24_label      | shop auto

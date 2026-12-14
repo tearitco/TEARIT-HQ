@@ -7,6 +7,7 @@ COPY | @.apps/0_the_title_screen/jobs/item_tiles_fixture.pdl | tiles.pdl
 COPY | @.apps/0_the_title_screen/jobs/item_stock_good.pdl | good.pdl
 COPY | @.apps/0_the_title_screen/jobs/item_stock_bad.pdl | bad.pdl
 COPY | @.apps/0_the_title_screen/jobs/item_ids_fixture.txt | idsfix.txt
+COPY | @.apps/0_the_title_screen/jobs/item_stock_sep.pdl | sep.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/i | $HOUSE/@.apps/0_the_title_screen/ops/item_op.c
 EXPECT_EXIT | 0 | builds-strict
 RUN | sh | -c | $T/i ids tiles.pdl types.pdl > ids.txt
@@ -36,4 +37,7 @@ RUN | $T/i | check | types.pdl | $T/nofile.pdl
 EXPECT_EXIT | 3 | NEGATIVE-an-unreadable-stock-file-is-exit-3
 RUN | $T/i
 EXPECT_EXIT | 2 | NEGATIVE-no-arguments-is-exit-2
+RUN | $T/i | check | types.pdl | sep.pdl | idsfix.txt
+EXPECT_EXIT | 1 | NEGATIVE-a-pipe-without-the-spaces-is-refused-title_op-would-skip-that-row
+EXPECT_OUT | separator must be space-pipe-space | and-says-why
 CLEAN |

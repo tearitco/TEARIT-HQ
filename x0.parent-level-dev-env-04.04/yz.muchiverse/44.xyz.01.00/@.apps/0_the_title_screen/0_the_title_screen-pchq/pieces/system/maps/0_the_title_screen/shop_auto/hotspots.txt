@@ -1,0 +1,29 @@
+2	2	Lug wrench  15 tears	stub	buy_lug_wrench
+19	2	Tire iron  12 tears	stub	buy_tire_iron
+2	4	Car jack  40 tears	stub	buy_jack
+19	4	Scissor jack  30 tears	stub	buy_jack_small
+2	6	Car battery  90 tears	stub	buy_battery_car
+19	6	Jumper cables  18 tears	stub	buy_jumper_cable
+2	8	Motor oil  8 tears	stub	buy_motor_oil
+19	8	Gasoline  5 tears	stub	buy_gasoline
+2	10	Diesel  6 tears	stub	buy_diesel
+19	10	Funnel  4 tears	stub	buy_funnel
+2	12	Spare wheel  120 tears	stub	buy_wheel
+19	12	Wide wheel  180 tears	stub	buy_wheel_wide
+2	14	Motorcycle wheel  90 tears	stub	buy_wheel_motorbike
+19	14	Bicycle wheel  40 tears	stub	buy_wheel_bicycle
+2	16	Car seat  80 tears	stub	buy_seat
+19	16	Rear-view mirror  15 tears	stub	buy_mirror
+2	18	Alternator  110 tears	stub	buy_alternator_car
+19	18	Battery charger  35 tears	stub	buy_battery_charger
+2	20	Air filter  15 tears	stub	buy_filter_air
+19	20	Glow plug  10 tears	stub	buy_glowplug
+2	22	Suspension spring  25 tears	stub	buy_spring
+19	22	Fuel can  10 tears	stub	buy_jerrycan
+2	24	Tire pump  12 tears	stub	buy_tire_pump
+19	24	Jack stands  30 tears	stub	buy_jack_stands
+2	26	Penetrating oil  6 tears	stub	buy_penetrating_oil
+19	26	Brake fluid  7 tears	stub	buy_brake_fluid
+2	28	Grease  6 tears	stub	buy_grease_tub
+17	32	BACK TO THE STORE	goto	walmart
+spawn 17 31

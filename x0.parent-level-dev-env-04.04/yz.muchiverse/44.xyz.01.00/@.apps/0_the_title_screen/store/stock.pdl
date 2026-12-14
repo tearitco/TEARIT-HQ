@@ -1,0 +1,163 @@
+# stock.pdl - the WALMART stock (2026-12-14), STOCK | dept | id | name | type | price | unit | source. MERGED from free-worker drafts (opencode subq-savant on the Mac: stock_a = grocery, household, health; stock_b = hardware, tools, garden, auto; more departments follow), judged by item_op check, every line read by claude. CHANGES BY CLAUDE: one malformed separator fixed (and item_op made strict about it), the opioid rows (codeine, oxycodone, tramadol, morphine) and condoms removed (a family game), ids that appear in two lists kept once (the dedicated hardware/tools department wins). Prices are in TEARS, a game currency with no cash value. The workers did not browse the web; source cdda = the id is in catalog/cdda_item_ids.txt (id string only, CC-BY-SA 3.0 tileset list), df/rpgmaker = a category name only.
+STOCK  | hardware  | 2x4  | Lumber 2x4  | material  | 3  | each  | cdda
+STOCK  | hardware  | nail  | Nails  | material  | 2  | box  | cdda
+STOCK  | hardware  | hinge  | Door hinge  | material  | 4  | each  | cdda
+STOCK  | hardware  | lock  | Door lock  | material  | 12  | each  | cdda
+STOCK  | hardware  | chain  | Chain  | material  | 8  | each  | cdda
+STOCK  | hardware  | rope_6  | Rope  | material  | 5  | each  | cdda
+STOCK  | hardware  | wire  | Electrical wire  | material  | 4  | each  | cdda
+STOCK  | hardware  | pipe  | Steel pipe  | material  | 6  | each  | cdda
+STOCK  | hardware  | pipe_fittings  | Pipe fittings  | material  | 5  | box  | cdda
+STOCK  | hardware  | brick  | Brick  | material  | 2  | each  | cdda
+STOCK  | hardware  | concrete  | Concrete mix  | material  | 6  | kg  | cdda
+STOCK  | hardware  | mortar_build  | Mortar  | material  | 5  | kg  | cdda
+STOCK  | hardware  | paint_can  | Paint can  | material  | 10  | each  | cdda
+STOCK  | hardware  | paint_brush  | Paint brush  | tool  | 3  | each  | cdda
+STOCK  | hardware  | duct_tape  | Duct tape  | material  | 4  | each  | cdda
+STOCK  | hardware  | superglue  | Super glue  | material  | 3  | each  | cdda
+STOCK  | hardware  | sandpaper  | Sandpaper  | material  | 2  | pack  | cdda
+STOCK  | hardware  | glass_sheet  | Window glass  | material  | 8  | each  | cdda
+STOCK  | hardware  | sheet_metal  | Sheet metal  | material  | 10  | each  | cdda
+STOCK  | hardware  | steel_lump  | Steel block  | material  | 12  | kg  | cdda
+STOCK  | hardware  | scrap  | Scrap metal  | material  | 3  | kg  | cdda
+STOCK  | hardware  | nuts_bolts  | Nuts and bolts  | material  | 4  | box  | cdda
+STOCK  | hardware  | wire_mesh  | Wire mesh  | material  | 6  | each  | cdda
+STOCK  | hardware  | tarp  | Tarp  | misc  | 8  | each  | cdda
+STOCK  | hardware  | boltcutters  | Bolt cutters  | tool  | 20  | each  | cdda
+STOCK  | hardware  | anvil  | Anvil  | tool  | 45  | each  | cdda
+STOCK  | tools  | hammer  | Claw hammer  | tool  | 15  | each  | cdda
+STOCK  | tools  | hammer_sledge  | Sledgehammer  | tool  | 30  | each  | cdda
+STOCK  | tools  | screwdriver  | Screwdriver  | tool  | 8  | each  | cdda
+STOCK  | tools  | screwdriver_set  | Screwdriver set  | tool  | 20  | box  | cdda
+STOCK  | tools  | wrench  | Wrench  | tool  | 12  | each  | cdda
+STOCK  | tools  | pliers  | Pliers  | tool  | 10  | each  | cdda
+STOCK  | tools  | hacksaw  | Hacksaw  | tool  | 12  | each  | cdda
+STOCK  | tools  | wood_saw  | Hand saw  | tool  | 18  | each  | cdda
+STOCK  | tools  | reciprocating_saw  | Reciprocating saw  | tool  | 35  | each  | cdda
+STOCK  | tools  | drill_press  | Drill press  | tool  | 120  | each  | cdda
+STOCK  | tools  | chisel  | Chisel  | tool  | 9  | each  | cdda
+STOCK  | tools  | clamp  | Clamp  | tool  | 6  | each  | cdda
+STOCK  | tools  | awl_steel  | Awl  | tool  | 5  | each  | cdda
+STOCK  | tools  | toolbox  | Toolbox  | container  | 25  | each  | cdda
+STOCK  | tools  | flashlight  | Flashlight  | electronics  | 12  | each  | cdda
+STOCK  | tools  | matches  | Matches  | misc  | 2  | box  | cdda
+STOCK  | tools  | lighterred  | Lighter  | misc  | 3  | each  | cdda
+STOCK  | tools  | needle_steel  | Sewing needle  | tool  | 2  | pack  | cdda
+STOCK  | tools  | scissors  | Scissors  | tool  | 5  | each  | cdda
+STOCK  | tools  | crowbar  | Crowbar  | tool  | 15  | each  | cdda
+STOCK  | tools  | pickaxe  | Pickaxe  | tool  | 25  | each  | cdda
+STOCK  | tools  | nailgun  | Nail gun  | tool  | 45  | each  | cdda
+STOCK  | tools  | welder  | Welder  | tool  | 90  | each  | cdda
+STOCK  | tools  | jackhammer  | Jackhammer  | tool  | 150  | each  | cdda
+STOCK  | tools  | chainsaw_off  | Chainsaw  | tool  | 140  | each  | cdda
+STOCK  | tools  | stepladder  | Step ladder  | furniture  | 30  | each  | cdda
+STOCK  | tools  | workbench  | Workbench  | furniture  | 60  | each  | cdda
+STOCK  | garden  | seeds  | Seed packet  | material  | 2  | pack  | cdda
+STOCK  | garden  | trowel  | Trowel  | tool  | 3  | each  | cdda
+STOCK  | garden  | hoe  | Hoe  | tool  | 12  | each  | cdda
+STOCK  | garden  | rake  | Rake  | tool  | 10  | each  | cdda
+STOCK  | garden  | rake_plastic  | Plastic rake  | tool  | 7  | each  | cdda
+STOCK  | garden  | pitchfork  | Pitchfork  | tool  | 14  | each  | cdda
+STOCK  | garden  | scythe  | Scythe  | tool  | 25  | each  | cdda
+STOCK  | garden  | sickle  | Sickle  | tool  | 10  | each  | cdda
+STOCK  | garden  | shears  | Garden shears  | tool  | 12  | each  | cdda
+STOCK  | garden  | hose  | Garden hose  | tool  | 10  | each  | cdda
+STOCK  | garden  | bucket  | Bucket  | container  | 4  | each  | cdda
+STOCK  | garden  | lawnmower  | Lawn mower  | tool  | 80  | each  | cdda
+STOCK  | garden  | trimmer_off  | Weed trimmer  | tool  | 55  | each  | cdda
+STOCK  | garden  | shovel  | Shovel  | tool  | 18  | each  | cdda
+STOCK  | garden  | hatchet  | Hatchet  | tool  | 20  | each  | cdda
+STOCK  | garden  | pot  | Clay pot  | container  | 3  | each  | cdda
+STOCK  | garden  | straw_pile  | Straw bale  | material  | 5  | kg  | cdda
+STOCK  | garden  | potato  | Seed potatoes  | food  | 2  | kg  | cdda
+STOCK  | garden  | fertilizer_bag  | Fertilizer  | material  | 6  | kg  | generic
+STOCK  | garden  | watering_can  | Watering can  | container  | 5  | each  | generic
+STOCK  | garden  | compost_bag  | Compost  | material  | 5  | kg  | generic
+STOCK  | garden  | garden_gloves  | Garden gloves  | clothing  | 4  | pack  | generic
+STOCK  | garden  | sprinkler  | Sprinkler  | tool  | 8  | each  | generic
+STOCK  | garden  | trellis  | Trellis  | furniture  | 10  | each  | generic
+STOCK  | garden  | wheelbarrow  | Wheelbarrow  | misc  | 35  | each  | generic
+STOCK  | garden  | barrel  | Barrel  | container  | 15  | each  | df
+STOCK  | garden  | herb  | Herb  | medicine  | 3  | each  | rpgmaker
+STOCK  | auto  | lug_wrench  | Lug wrench  | tool  | 15  | each  | cdda
+STOCK  | auto  | tire_iron  | Tire iron  | tool  | 12  | each  | cdda
+STOCK  | auto  | jack  | Car jack  | tool  | 40  | each  | cdda
+STOCK  | auto  | jack_small  | Scissor jack  | tool  | 30  | each  | cdda
+STOCK  | auto  | battery_car  | Car battery  | electronics  | 90  | each  | cdda
+STOCK  | auto  | jumper_cable  | Jumper cables  | electronics  | 18  | each  | cdda
+STOCK  | auto  | motor_oil  | Motor oil  | material  | 8  | each  | cdda
+STOCK  | auto  | gasoline  | Gasoline  | material  | 5  | each  | cdda
+STOCK  | auto  | diesel  | Diesel  | material  | 6  | each  | cdda
+STOCK  | auto  | funnel  | Funnel  | tool  | 4  | each  | cdda
+STOCK  | auto  | wheel  | Spare wheel  | vehicle_part  | 120  | each  | cdda
+STOCK  | auto  | wheel_wide  | Wide wheel  | vehicle_part  | 180  | each  | cdda
+STOCK  | auto  | wheel_motorbike  | Motorcycle wheel  | vehicle_part  | 90  | each  | cdda
+STOCK  | auto  | wheel_bicycle  | Bicycle wheel  | vehicle_part  | 40  | each  | cdda
+STOCK  | auto  | seat  | Car seat  | vehicle_part  | 80  | each  | cdda
+STOCK  | auto  | mirror  | Rear-view mirror  | vehicle_part  | 15  | each  | cdda
+STOCK  | auto  | alternator_car  | Alternator  | vehicle_part  | 110  | each  | cdda
+STOCK  | auto  | battery_charger  | Battery charger  | electronics  | 35  | each  | cdda
+STOCK  | auto  | filter_air  | Air filter  | vehicle_part  | 15  | each  | cdda
+STOCK  | auto  | glowplug  | Glow plug  | vehicle_part  | 10  | each  | cdda
+STOCK  | auto  | spring  | Suspension spring  | vehicle_part  | 25  | each  | cdda
+STOCK  | auto  | jerrycan  | Fuel can  | container  | 10  | each  | cdda
+STOCK  | auto  | tire_pump  | Tire pump  | tool  | 12  | each  | generic
+STOCK  | auto  | jack_stands  | Jack stands  | tool  | 30  | each  | generic
+STOCK  | auto  | penetrating_oil  | Penetrating oil  | material  | 6  | each  | generic
+STOCK  | auto  | brake_fluid  | Brake fluid  | material  | 7  | each  | generic
+STOCK  | auto  | grease_tub  | Grease  | material  | 6  | each  | generic
+STOCK  | grocery  | apple  | Apple  | food  | 1  | each  | cdda
+STOCK  | grocery  | banana  | Banana  | food  | 1  | each  | cdda
+STOCK  | grocery  | orange  | Orange  | food  | 1  | each  | cdda
+STOCK  | grocery  | tomato  | Tomato  | food  | 2  | kg  | cdda
+STOCK  | grocery  | carrot  | Carrot  | food  | 1  | kg  | cdda
+STOCK  | grocery  | corn  | Corn  | food  | 2  | each  | cdda
+STOCK  | grocery  | onion  | Onion  | food  | 1  | kg  | cdda
+STOCK  | grocery  | garlic  | Garlic  | food  | 2  | pack  | cdda
+STOCK  | grocery  | bread  | Bread  | food  | 3  | each  | cdda
+STOCK  | grocery  | cheese  | Cheese  | food  | 5  | kg  | cdda
+STOCK  | grocery  | butter  | Butter  | food  | 4  | pack  | cdda
+STOCK  | grocery  | carton_egg  | Egg carton  | food  | 4  | box  | cdda
+STOCK  | grocery  | milk  | Milk  | drink  | 3  | each  | generic
+STOCK  | grocery  | honey  | Honey  | food  | 5  | each  | generic
+STOCK  | grocery  | flour  | Flour  | food  | 3  | kg  | cdda
+STOCK  | grocery  | salt  | Salt  | food  | 1  | kg  | cdda
+STOCK  | grocery  | sausage  | Sausage  | food  | 4  | pack  | cdda
+STOCK  | grocery  | bacon  | Bacon  | food  | 5  | pack  | cdda
+STOCK  | grocery  | meat  | Meat  | food  | 6  | kg  | cdda
+STOCK  | grocery  | fish  | Fish  | food  | 5  | kg  | cdda
+STOCK  | grocery  | pizza  | Pizza  | food  | 8  | each  | cdda
+STOCK  | grocery  | cookies  | Cookies  | food  | 3  | box  | cdda
+STOCK  | grocery  | cake  | Cake  | food  | 7  | each  | cdda
+STOCK  | grocery  | tea_bag  | Tea bags  | drink  | 3  | box  | cdda
+STOCK  | grocery  | powder_coffee  | Coffee  | drink  | 5  | kg  | cdda
+STOCK  | grocery  | water  | Bottled water  | drink  | 1  | each  | cdda
+STOCK  | household  | wood_panel  | Wood panel  | material  | 5  | each  | cdda
+STOCK  | household  | soap  | Soap  | misc  | 1  | each  | cdda
+STOCK  | household  | toilet_paper  | Toilet paper  | misc  | 2  | pack  | cdda
+STOCK  | household  | candle  | Candle  | misc  | 1  | each  | cdda
+STOCK  | household  | microwave  | Microwave  | electronics  | 45  | each  | cdda
+STOCK  | household  | bed  | Bed  | furniture  | 50  | each  | df
+STOCK  | health  | bandages  | Bandages  | medicine  | 3  | box  | cdda
+STOCK  | health  | adhesive_bandages  | Adhesive bandages  | medicine  | 2  | box  | cdda
+STOCK  | health  | medical_gauze  | Gauze  | medicine  | 2  | pack  | cdda
+STOCK  | health  | antibiotics  | Antibiotics  | medicine  | 12  | pack  | cdda
+STOCK  | health  | aspirin  | Aspirin  | medicine  | 4  | box  | cdda
+STOCK  | health  | vitamins  | Vitamins  | medicine  | 6  | box  | cdda
+STOCK  | health  | gummy_vitamins  | Gummy vitamins  | medicine  | 5  | box  | cdda
+STOCK  | health  | syringe  | Syringe  | medicine  | 2  | each  | cdda
+STOCK  | health  | thermometer  | Thermometer  | medicine  | 7  | each  | cdda
+STOCK  | health  | inhaler  | Inhaler  | medicine  | 9  | each  | cdda
+STOCK  | health  | mask_dust  | Dust mask  | clothing  | 4  | pack  | cdda
+STOCK  | health  | mask_gas  | Gas mask  | armor  | 20  | each  | cdda
+STOCK  | health  | scissors_medical  | Medical scissors  | tool  | 8  | each  | cdda
+STOCK  | health  | scalpel  | Scalpel  | tool  | 10  | each  | cdda
+STOCK  | health  | stethoscope  | Stethoscope  | tool  | 18  | each  | cdda
+STOCK  | health  | water_purifier  | Water purifier  | tool  | 90  | each  | cdda
+STOCK  | health  | strong_antibiotic  | Strong antibiotic  | medicine  | 25  | pack  | cdda
+STOCK  | health  | iodine  | Iodine  | medicine  | 5  | each  | cdda
+STOCK  | health  | eyedrops  | Eyedrops  | medicine  | 4  | each  | cdda
+STOCK  | health  | alcohol_wipes  | Alcohol wipes  | medicine  | 1  | box  | cdda
+STOCK  | health  | tourniquet_upper  | Tourniquet  | medicine  | 7  | each  | cdda
+STOCK  | health  | potion  | Potion  | medicine  | 10  | each  | rpgmaker
+STOCK  | health  | antidote  | Antidote  | medicine  | 12  | each  | rpgmaker

@@ -1,0 +1,29 @@
+2	2	Seed packet  2 tears	stub	buy_seeds
+19	2	Trowel  3 tears	stub	buy_trowel
+2	4	Hoe  12 tears	stub	buy_hoe
+19	4	Rake  10 tears	stub	buy_rake
+2	6	Plastic rake  7 tears	stub	buy_rake_plastic
+19	6	Pitchfork  14 tears	stub	buy_pitchfork
+2	8	Scythe  25 tears	stub	buy_scythe
+19	8	Sickle  10 tears	stub	buy_sickle
+2	10	Garden shears  12 tears	stub	buy_shears
+19	10	Garden hose  10 tears	stub	buy_hose
+2	12	Bucket  4 tears	stub	buy_bucket
+19	12	Lawn mower  80 tears	stub	buy_lawnmower
+2	14	Weed trimmer  55 tears	stub	buy_trimmer_off
+19	14	Shovel  18 tears	stub	buy_shovel
+2	16	Hatchet  20 tears	stub	buy_hatchet
+19	16	Clay pot  3 tears	stub	buy_pot
+2	18	Straw bale  5 tears	stub	buy_straw_pile
+19	18	Seed potatoes  2 tears	stub	buy_potato
+2	20	Fertilizer  6 tears	stub	buy_fertilizer_bag
+19	20	Watering can  5 tears	stub	buy_watering_can
+2	22	Compost  5 tears	stub	buy_compost_bag
+19	22	Garden gloves  4 tears	stub	buy_garden_gloves
+2	24	Sprinkler  8 tears	stub	buy_sprinkler
+19	24	Trellis  10 tears	stub	buy_trellis
+2	26	Wheelbarrow  35 tears	stub	buy_wheelbarrow
+19	26	Barrel  15 tears	stub	buy_barrel
+2	28	Herb  3 tears	stub	buy_herb
+17	32	BACK TO THE STORE	goto	walmart
+spawn 17 31
