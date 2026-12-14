@@ -82,3 +82,7 @@ Bounded drafts go to the free workers through `oc_job_op` **one at a time** with
 1. **A1:** measure the editor's page switch in a scratch editor, then `transfer_op` (nothing on your window).
 2. **A2:** with your OK, the driver on the live editor and a film (a short restart of the editor).
 3. **B1/B2:** enter and exit, then the trip model with its replay proof.
+
+## 8. Update 2026-12-14 (later): owner chose HYBRID; added scope
+
+Hybrid city confirmed. Added by the owner: the engine must scale with GTA / Minecraft tricks (chunks, streaming, culling, LOD, instancing, derived traffic), loading a clone with several clone files shows a choose page (BUILT, `title_cars` 36, `web_mothra` 28), traffic, car damage and cops with a wanted level. Design: `16.game/ENGINE-SCALE-GTA-MINECRAFT-TRICKS-TRAFFIC-CAR-DAMAGE-AND-WANTED-DESIGN-2026-12-14.md`. Phase C/D gain a **benchmark harness first**; new phases F (damage) and G (wanted and cops) follow driving.

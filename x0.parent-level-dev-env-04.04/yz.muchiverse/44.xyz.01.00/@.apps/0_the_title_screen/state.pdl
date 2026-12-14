@@ -23,3 +23,5 @@ FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_vehicl
 FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_missions | PROJECTION | title_driver on arrival (title_op missions + room_op build) | the next arrival rebuilds it from the ledger
 FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/garage | PROJECTION | room_op build rooms.pdl garage + geom_op garage_geometry.pdl (geom3d.txt, geom_cells.txt) | room_op + geom_op
 FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/traffic | PROJECTION | room_op build rooms.pdl traffic | room_op build
+FILE | state/load_clone.pdl | PROJECTION | title_op clones (the LOAD CLONE chooser page, rooms rows) | title_op clones
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/load_clone | PROJECTION | title_driver on arrival (title_op clones + room_op build) | the next arrival rebuilds it from the ledger

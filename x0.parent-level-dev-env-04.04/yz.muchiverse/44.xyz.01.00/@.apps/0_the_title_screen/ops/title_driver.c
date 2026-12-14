@@ -53,7 +53,7 @@ static void write_projections(const char *clone, const char *page, int x, int y,
     if (clone[0] && strcmp(clone, "none")) { snprintf(p, sizeof p, "%s/events.txt", cur_desk); snprintf(t, sizeof t, "%d %d 90 160 220 rig:asa 0 %d 0\n", x, y, dir_code(lastdir)); project(p, t); } }
 /* the stats and mission pages are PROJECTIONS: rebuild their desk from the ledger just before the clone arrives (title_op writes state/<page>.pdl, room_op builds the desk) */
 static void refresh_page(const char *page) {
-    char rb[PB + 32], rp[PB + 64], dk[PB + 160]; char *av[8]; char o[256]; const char *verb = !strcmp(page, "menu_vehicles") ? "vehicles" : !strcmp(page, "menu_missions") ? "missions" : NULL; if (!verb) return;
+    char rb[PB + 32], rp[PB + 64], dk[PB + 160]; char *av[8]; char o[256]; const char *verb = !strcmp(page, "menu_vehicles") ? "vehicles" : !strcmp(page, "menu_missions") ? "missions" : !strcmp(page, "load_clone") ? "clones" : NULL; if (!verb) return;
     snprintf(rb, sizeof rb, "%s/ops/+x/room_op.+x", app); if (access(rb, X_OK)) return;
     av[0] = opbin; av[1] = app; av[2] = (char *)verb; av[3] = NULL; run(av, o, sizeof o);
     snprintf(rp, sizeof rp, "%s/state/%s.pdl", app, page); snprintf(dk, sizeof dk, "%s/%s", maps, page);
@@ -95,6 +95,13 @@ static int handle(const char *act_in) {
                 av[0] = stepbin; av[1] = cur_desk; av[2] = (char *)"spawn"; av[3] = NULL; if (run(av, out, sizeof out) != 0 || sscanf(out, "POS %d %d", &nx, &ny) != 2) return 3;
                 snprintf(xs, sizeof xs, "%d", nx); snprintf(ys, sizeof ys, "%d", ny); av[0] = opbin; av[1] = app; av[2] = (char *)"place"; av[3] = clone; av[4] = xs; av[5] = ys; av[6] = NULL; if (run(av, out, sizeof out) != 0) return 3;
                 snprintf(page, sizeof page, "%s", arg); }
+            else if (!strcmp(verb, "pick")) {   /* the chooser page: make that clone the active one; it resumes where IT stood, and a clone left on an overlay page (a menu or the chooser) resumes on the base */
+                av[0] = opbin; av[1] = app; av[2] = (char *)"pick"; av[3] = arg; av[4] = NULL; if (run(av, out, sizeof out) != 0) return 3;
+                av[0] = opbin; av[1] = app; av[2] = (char *)"where"; av[3] = NULL; if (run(av, out, sizeof out) != 0) return 3;
+                char *tk[8]; int n = 0; for (char *t = strtok(out, " \n"); t && n < 8; t = strtok(NULL, " \n")) tk[n++] = t; if (n < 5) return 3;
+                snprintf(clone, sizeof clone, "%s", tk[0]); char pg[40]; snprintf(pg, sizeof pg, "%s", !strcmp(tk[2], "none") ? tk[4] : (n >= 6 ? tk[5] : "mothra_base"));
+                if (!strncmp(pg, "menu_", 5) || !strcmp(pg, "load_clone")) { if (do_goto(clone, pg, "mothra_base", msg, sizeof msg)) return 3; snprintf(pg, sizeof pg, "mothra_base"); } else snprintf(msg, sizeof msg, "ACTIVE %s", clone);
+                set_desk(pg); snprintf(page, sizeof page, "%s", pg); if (!strcmp(tk[2], "none") || !strcmp(msg, "-> mothra_base")) { nx = 0; ny = 0; } else { nx = atoi(tk[2]); ny = atoi(tk[3]); } }
             else { av[0] = opbin; av[1] = app; av[2] = (char *)"act"; av[3] = clone; av[4] = arg; av[5] = NULL; char o2[280]; rc = run(av, o2, sizeof o2); if (rc != 0) return 3; o2[strcspn(o2, "\n")] = 0; snprintf(msg, sizeof msg, "%s", o2); } }
         else snprintf(msg, sizeof msg, "nothing here"); }
     else {

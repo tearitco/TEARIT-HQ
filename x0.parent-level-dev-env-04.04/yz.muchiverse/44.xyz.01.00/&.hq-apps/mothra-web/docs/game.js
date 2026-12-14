@@ -171,6 +171,10 @@
       ml.forEach(function (e, n) { cs.push({ x: 1, y: 2 + 2 * n, kind: 'hotspot', label: '[' + e.state + '] ' + cut(e.m.title, 60), verb: 'stub', arg: cut(e.m.id, 23) }); });
       cs.push({ x: 11, y: 4 + 2 * ml.length, kind: 'hotspot', label: 'BACK', verb: 'goto', arg: 'menu_base' }); cs.push({ x: 6, y: 4 + 2 * ml.length, kind: 'spawn', label: 'start', verb: '-', arg: '-' });
       return { w: 13, d: 6 + 2 * (ml.length + 1), floor: '3', cells: cs }; }
+    if (page === 'load_clone') { var self = this, lc = [], k = 0;   /* the LOAD CLONE chooser: one hotspot per living clone (verb pick) */
+      this.st.clones.forEach(function (c) { if (c.dead) return; lc.push({ x: 1, y: 2 + 2 * k, kind: 'hotspot', label: cut(c.name, 60) + ' (' + c.id + ')' + (c.id === self.st.active ? ' *' : ''), verb: 'pick', arg: c.id }); k++; });
+      lc.push({ x: 11, y: 4 + 2 * k, kind: 'hotspot', label: 'BACK', verb: 'goto', arg: 'menu_base' }); lc.push({ x: 6, y: 4 + 2 * k, kind: 'spawn', label: 'start', verb: '-', arg: '-' });
+      return { w: 13, d: 8 + 2 * k, floor: '3', cells: lc }; }
     return D.rooms[page] || null;
   };
   Game.prototype.desk = function (page) {
@@ -202,7 +206,8 @@
     if (s.error) { res.msg = 'outside the map'; return res; }
     if (act === 'enter') {
       if (s.act) {
-        if (s.act.verb === 'goto') { this.goto(c.id, s.act.arg); var d2 = this.desk(s.act.arg); if (d2) this.place(c.id, d2.spawn.x, d2.spawn.y); res.msg = '-> ' + s.act.arg; }
+        if (s.act.verb === 'pick') { this.pick(s.act.arg); var pc = this.activeClone(); if (pc.page.indexOf('menu_') === 0 || pc.page === 'load_clone') { this.goto(pc.id, 'mothra_base'); res.msg = '-> mothra_base'; } else res.msg = 'ACTIVE ' + pc.id; }
+        else if (s.act.verb === 'goto') { this.goto(c.id, s.act.arg); var d2 = this.desk(s.act.arg); if (d2) this.place(c.id, d2.spawn.x, d2.spawn.y); res.msg = '-> ' + s.act.arg; }
         else { var r = this.act(c.id, s.act.arg); res.msg = r.msg; res.extra = r.extra; } }
       else res.msg = 'nothing here';
     } else {

@@ -33,6 +33,8 @@ WRITE | rF.txt | 109 1\n27 1\n
 WRITE | rG.txt | 27 1\n
 WRITE | rH.txt | 109 1\n1000 1\n1000 1\n1000 1\n1002 1\n13 1\n
 WRITE | rI.txt | 1002 1\n1002 1\n1002 1\n1001 1\n1001 1\n1001 1\n1001 1\n1001 1\n13 1\n
+WRITE | rJ.txt | 109 1\n1002 1\n1002 1\n1002 1\n1000 1\n13 1\n
+WRITE | rK.txt | 1002 1\n1002 1\n1002 1\n1002 1\n1002 1\n1002 1\n1000 1\n1000 1\n1000 1\n1000 1\n13 1\n
 RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Test
 EXPECT_EXIT | 0 | the-C-side-makes-its-clone
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rA.txt | --maps | $T/app/maps | --once
@@ -48,11 +50,14 @@ RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rF.txt | --maps | $T/app/maps 
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rG.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rH.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rI.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Second
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rJ.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rK.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
-EXPECT_OUT | tears=5 | the-C-ledger-ends-with-5-tears
-RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/run_relay.js | $T/app | $T/js.ledger | Test | $T/rA.txt | $T/rB.txt | $T/rB2.txt | $T/rB3.txt | $T/rB4.txt | $T/rC.txt | $T/rD.txt | $T/rE.txt | $T/rE2.txt | $T/rF.txt | $T/rG.txt | $T/rH.txt | $T/rI.txt
+EXPECT_OUT | tears=4 clones=2 active=c1 | the-C-ledger-ends-with-4-tears-two-clones-clone-1-active
+RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/run_relay.js | $T/app | $T/js.ledger | Test | $T/rA.txt | $T/rB.txt | $T/rB2.txt | $T/rB3.txt | $T/rB4.txt | $T/rC.txt | $T/rD.txt | $T/rE.txt | $T/rE2.txt | $T/rF.txt | $T/rG.txt | $T/rH.txt | $T/rI.txt | clone:Second | $T/rJ.txt | $T/rK.txt
 EXPECT_EXIT | 0 | the-JS-side-runs-the-same-relays
-EXPECT_OUT | tears=5 page=mothra_base pos=96 85 | the-JS-ledger-ends-with-5-tears-on-the-base-at-its-spawn
+EXPECT_OUT | tears=4 page=mothra_base pos=96 85 | the-JS-ledger-ends-with-4-tears-on-the-base-at-its-spawn
 RUN | cmp | $T/app/state/clones.ledger | $T/js.ledger
 EXPECT_EXIT | 0 | THE-TWO-LEDGERS-ARE-IDENTICAL-BYTE-FOR-BYTE
 WRITE | rShort.txt | 1000 1\n
@@ -60,7 +65,7 @@ RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/run_relay.js | $T/app | $T/js2.le
 RUN | cmp | -s | $T/app/state/clones.ledger | $T/js2.ledger
 EXPECT_EXIT | 1 | NEGATIVE-a-different-relay-gives-a-different-ledger
 RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/check_ledger.js | $T/app | $T/app/state/clones.ledger
-EXPECT_OUT | tears=5 clones=1 active=c1 | JS-reads-the-C-ledger-and-says-what-title_op-replay-says
+EXPECT_OUT | tears=4 clones=2 active=c1 | JS-reads-the-C-ledger-and-says-what-title_op-replay-says
 RUN | sed | -i | s/\p 3 \p h=/\p 9 \p h=/ | $T/app/state/clones.ledger
 RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
 EXPECT_OUT | LEDGER TAMPERED at row | NEGATIVE-C-refuses-the-edited-ledger

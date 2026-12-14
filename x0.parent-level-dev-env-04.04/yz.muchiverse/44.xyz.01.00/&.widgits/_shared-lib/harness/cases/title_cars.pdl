@@ -88,4 +88,21 @@ WRITE | rI.txt | 1002 1\n1002 1\n1002 1\n1001 1\n1001 1\n1001 1\n1001 1\n1001 1\
 RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rI.txt | --maps | $T/app/maps | --once
 RUN | $T/app/ops/+x/title_op.+x | $T/app | where
 EXPECT_OUT | c1 POS 96 85 PAGE mothra_base | BACK-TO-BASE-on-the-traffic-page-returns-to-the-base
+WRITE | rJ.txt | 109 1\n1002 1\n1002 1\n1002 1\n1000 1\n13 1\n
+WRITE | rK.txt | 1002 1\n1002 1\n1002 1\n1002 1\n1002 1\n1002 1\n1000 1\n1000 1\n1000 1\n1000 1\n13 1\n
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Second
+EXPECT_EXIT | 0 | a-second-clone-is-made
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rJ.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE load_clone | the-CLONES-item-opens-the-load-clone-chooser-page
+EXPECT_HAS | app/maps/load_clone/hotspots.txt | Second (c2) | the-chooser-lists-the-second-clone
+EXPECT_HAS | app/maps/load_clone/hotspots.txt | Test (c1) | the-chooser-lists-the-first-clone
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rK.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 96 85 PAGE mothra_base | picking-clone-1-resumes-IT-where-it-stood-on-the-base
+RUN | $T/app/ops/+x/title_op.+x | $T/app | clones
+EXPECT_OUT | c1 Test * | clone-1-is-the-active-one-marked-with-a-star
+EXPECT_OUT | c2 Second | the-second-clone-is-still-listed-not-active
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=4 clones=2 active=c1 | a-second-clone-cost-1-tear-choosing-it-back-costs-nothing-and-clone-1-is-active
 CLEAN |

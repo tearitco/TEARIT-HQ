@@ -1,5 +1,5 @@
 1	2	NEW CLONE	new_clone	-
-3	2	LOAD CLONE	load	-
+3	2	LOAD CLONE	goto	load_clone
 5	2	CENTROID	centroid	-
 7	2	OPTIONS	stub	options
 9	2	ADMIN	stub	admin
