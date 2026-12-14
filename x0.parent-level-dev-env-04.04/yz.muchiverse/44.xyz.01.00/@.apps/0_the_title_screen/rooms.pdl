@@ -104,4 +104,9 @@ CELL | hospital | 6 | 5 | spawn | start | - | -
 # --- CAR LOT page (owner 2026-12-14): a lot of different car designs; geometry in lot_geometry.pdl. Buildings get the same treatment later.
 ROOM | lot | 40 | 28 | 3
 CELL | lot | 20 | 26 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | lot | 34 | 26 | hotspot | BUILDINGS (TELEPORT) | goto | buildings
 CELL | lot | 11 | 10 | spawn   | start | - | -
+# --- BUILDING LOT page (owner 2026-12-14: "same with buildings"); geometry in buildings_geometry.pdl.
+ROOM | buildings | 40 | 30 | 3
+CELL | buildings | 20 | 28 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | buildings | 20 | 14 | spawn   | start | - | -

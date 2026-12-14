@@ -6,7 +6,7 @@ GAME         | icon               |
 GAME         | label              | The Title Screen
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 11
+GAME         | n_desks            | 12
 GAME         | desk_1_id          | title
 GAME         | desk_1_label       | title
 GAME         | desk_2_id          | mothra_base
@@ -29,3 +29,5 @@ GAME         | desk_10_id         | hospital
 GAME         | desk_10_label      | hospital
 GAME         | desk_11_id         | lot
 GAME         | desk_11_label      | lot
+GAME         | desk_12_id         | buildings
+GAME         | desk_12_label      | buildings

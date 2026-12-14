@@ -18,6 +18,8 @@ FILE | vehicles.pdl | CONFIG | hand-written | -
 FILE | garage_geometry.pdl | CONFIG | hand-written (the GARAGE page: the three cars as true shapes) | -
 FILE | lot_geometry.pdl | CONFIG | hand-written (the CAR LOT page: 12 car designs as BOX shapes) | -
 FILE | lot_tiles.pdl | CONFIG | base_biomes.pdl plus 8 car colours (tile list for geom_op on the lot) | -
+FILE | buildings_geometry.pdl | CONFIG | worker-drafted (free worker, Mac), read and accepted by claude (the BUILDING LOT page: 10 designs) | -
+FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/buildings | PROJECTION | room_op build rooms.pdl buildings + geom_op buildings_geometry.pdl lot_tiles.pdl | room_op + geom_op
 FILE | 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/lot | PROJECTION | room_op build rooms.pdl lot + geom_op lot_geometry.pdl lot_tiles.pdl | room_op + geom_op
 FILE | state/menu_vehicles.pdl | PROJECTION | title_op vehicles (the stats page, rooms rows) | title_op vehicles
 FILE | state/menu_missions.pdl | PROJECTION | title_op missions (the mission list page, rooms rows) | title_op missions
