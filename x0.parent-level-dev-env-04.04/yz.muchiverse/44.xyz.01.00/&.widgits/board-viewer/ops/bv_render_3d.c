@@ -65,7 +65,7 @@
 #include "bv_gpu_raymarch.h"   /* Path A - GPU raymarch backend (BV-GPU-RENDER-DESIGN.md) */
 #include "bv_geom_load.inc"    /* the desk's geom3d.txt -> BvGpuGeo shapes (G4) */
 #define BV_PAGE_MAX_GEO 4096   /* shapes a PAGE may hold; the GPU sees at most BV_GPU_MAX_GEO of them per frame (the nearest), the rest are counted in gpu_geo_dropped, never lost silently (2026-12-14) */
-static BvGpuGeo g_geo[BV_PAGE_MAX_GEO]; static int g_geo_n = 0, g_geo_dropped = 0;   /* the loaded desk's true geometry, cell space, replaced whenever the desk reloads */
+static BvGpuGeo g_geo[BV_PAGE_MAX_GEO]; static int g_geo_n = 0, g_geo_dropped = 0, g_geo_culled = 0;   /* the loaded desk's true geometry, cell space, replaced whenever the desk reloads */
 #include <ctype.h>
 #include <stdint.h>
 #include "bv_particles.inc"    /* the desk particles.pdl: smoke, fire, sparks as a pure function of the clock (2026-12-14; same rule as @.apps/0_the_title_screen/ops/particle_op.c, case bv_particles) */
@@ -4609,21 +4609,26 @@ static int render_one_frame(void) {
                  * (centre distance minus the shape's own extent) are kept, so a city streams by distance and the rest is COUNTED in gpu_geo_dropped, never lost silently (2026-12-14) */
                 static BvGpuGeo gpl[BV_PAGE_MAX_GEO]; static BvPOrd gor[BV_PAGE_MAX_GEO]; struct timespec gt; clock_gettime(CLOCK_MONOTONIC, &gt); double tnow = (double)gt.tv_sec + gt.tv_nsec * 1e-9;
                 for (int gi = 0; gi < g_geo_n; gi++) { bvg_spin(&g_geo[gi], tnow, &gpl[gi]); bvg_place(&gpl[gi], vox, voy, g_mk.zoff); }
-                if (g_geo_n <= BV_GPU_MAX_GEO) { memcpy(sc.geo, gpl, (size_t)g_geo_n * sizeof gpl[0]); sc.geo_n = g_geo_n; }
+                /* FOG CULL (2026-12-14, owner: "widen the per-frame limit"): the shader loops over EVERY shape for EVERY pixel, so a big town costs per shape (measured: one town frame 1.2 s at 256 shapes, 1.9 s at 994). A shape wholly beyond fog_end is sky colour anyway, so with fog on and a page of more than 48 shapes the far ones are not sent at all (they are NOT counted as dropped: nothing is lost). */
+                int fogcull = (fog_end > fog_start && g_geo_n > 48);
+                if (g_geo_n <= BV_GPU_MAX_GEO && !fogcull) { memcpy(sc.geo, gpl, (size_t)g_geo_n * sizeof gpl[0]); sc.geo_n = g_geo_n; g_geo_culled = 0; }
                 else {
+                    int gkept = 0; g_geo_culled = 0;
                     for (int gi = 0; gi < g_geo_n; gi++) {
                         const BvGpuGeo *q = &gpl[gi]; float mx, my, mz, ext;
                         if (q->kind == 0) { mx = mz = 0; for (int k = 0; k < q->n; k++) { mx += q->vx[k]; mz += q->vz[k]; } mx /= (float)q->n; mz /= (float)q->n; ext = 0; for (int k = 0; k < q->n; k++) { float ex = q->vx[k] - mx, ez = q->vz[k] - mz, e = sqrtf(ex * ex + ez * ez); if (e > ext) ext = e; } ext += (q->y1 - q->y0) * 0.5f; my = (q->y0 + q->y1) * 0.5f; }
                         else if (q->kind == 1) { mx = q->a[0]; mz = q->a[2]; my = (q->y0 + q->y1) * 0.5f; ext = q->rad + (q->y1 - q->y0) * 0.5f; }
                         else { mx = (q->a[0] + q->b[0]) * 0.5f; my = (q->a[1] + q->b[1]) * 0.5f; mz = (q->a[2] + q->b[2]) * 0.5f; float ex = q->b[0] - q->a[0], ey = q->b[1] - q->a[1], ez = q->b[2] - q->a[2]; ext = 0.5f * sqrtf(ex * ex + ey * ey + ez * ez) + q->rad; }
                         float dx = mx - sc.eye[0], dy = my - sc.eye[1], dz = mz - sc.eye[2], dd = sqrtf(dx * dx + dy * dy + dz * dz) - ext; if (dd < 0) dd = 0;
-                        gor[gi].d = dd; gor[gi].i = gi;
+                        if (fogcull && dd > (float)fog_end) { g_geo_culled++; continue; }
+                        gor[gkept].d = dd; gor[gkept].i = gi; gkept++;
                     }
-                    qsort(gor, (size_t)g_geo_n, sizeof gor[0], bvp_ord_cmp);
-                    for (int k = 0; k < BV_GPU_MAX_GEO; k++) sc.geo[k] = gpl[gor[k].i];
-                    sc.geo_n = BV_GPU_MAX_GEO;
+                    qsort(gor, (size_t)gkept, sizeof gor[0], bvp_ord_cmp);
+                    int gtake = gkept > BV_GPU_MAX_GEO ? BV_GPU_MAX_GEO : gkept;
+                    for (int k = 0; k < gtake; k++) sc.geo[k] = gpl[gor[k].i];
+                    sc.geo_n = gtake;
                 }
-                g_geo_dropped = g_geo_n - sc.geo_n;
+                g_geo_dropped = g_geo_n - g_geo_culled - sc.geo_n;
                 { static int warned = -1; if (g_geo_dropped != warned) { warned = g_geo_dropped; if (g_geo_dropped > 0) fprintf(stderr, "geometry: page holds %d shapes, the GPU takes the %d nearest per frame, %d not drawn this frame (gpu_geo_dropped)\n", g_geo_n, BV_GPU_MAX_GEO, g_geo_dropped); } }
             }
             /* PARTICLES (2026-12-14, bv_particles.inc): the desk's emitters evaluated at the engine clock (nothing stored), cell space -> world like a shape (X = x - vox, Z = y - voy, Y = zoff + 1 + z), the nearest
@@ -5320,7 +5325,7 @@ static int render_one_frame(void) {
                 char kn[24][24]; int kc[24], nk = 0; for (int i = 0; i < g_mk.ev_n; i++) { char kind[24]; const char *nm = g_mk.ev[i].name; size_t kl = strcspn(nm, ":"); if (kl > 23) kl = 23; memcpy(kind, nm, kl); kind[kl] = 0; int f = -1; for (int k = 0; k < nk; k++) if (!strcmp(kn[k], kind)) f = k; if (f < 0 && nk < 24) { f = nk++; snprintf(kn[f], 24, "%s", kind); kc[f] = 0; } if (f >= 0) kc[f]++; }
                 for (int k = 0; k < nk; k++) fprintf(rf, "event_kind_%s=%d\n", kn[k], kc[k]);
                 fprintf(rf, "gpu_boxes=%d\ngpu_box_cap=%d\ngpu_models=%d\ngpu_box_full=%d\nboxes_before_events=%d\n", sc.box_n, BV_GPU_MAX_BOX, sc.model_n, sc.box_n >= BV_GPU_MAX_BOX, g_rb_pre);
-                fprintf(rf, "gpu_geo=%d\ngpu_geo_loaded=%d\ngpu_geo_dropped=%d\ngpu_geo_cap=%d\ngpu_part=%d\ngpu_part_emitters=%d\ngpu_part_cap=%d\n", sc.geo_n, g_geo_n, g_geo_dropped, BV_GPU_MAX_GEO, sc.part_n, g_part_n, BV_GPU_MAX_PART);   /* TRUE GEOMETRY: shapes handed to the GPU this frame / loaded from the desk geom3d.txt */
+                fprintf(rf, "gpu_geo=%d\ngpu_geo_loaded=%d\ngpu_geo_dropped=%d\ngpu_geo_culled=%d\ngpu_geo_cap=%d\ngpu_part=%d\ngpu_part_emitters=%d\ngpu_part_cap=%d\n", sc.geo_n, g_geo_n, g_geo_dropped, g_geo_culled, BV_GPU_MAX_GEO, sc.part_n, g_part_n, BV_GPU_MAX_PART);   /* TRUE GEOMETRY: shapes handed to the GPU this frame / loaded from the desk geom3d.txt */
                 for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
                 fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\nsky_layers=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct, sc.cl_n);
                 fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }

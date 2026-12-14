@@ -1,0 +1,50 @@
+# b_gasstation.pdl - a GAS STATION (canopy with a red stripe on four pillars, four red pumps, a small shop with a glass front and yellow sign, a price pole, a blue car at a pump, tyre post and cones). DRAFTED by a free worker on the Mac (opencode subq-savant), judged by geom_op + geom_check_op against 25 x 20 m, 7 m (OK, 32 shapes), every line read by claude, no change. The worker did NOT browse the web.
+# b_gasstation.pdl - the GAS STATION design 'gasstation': a forecourt canopy on four thin
+# pillars over four pumps, a hollow shop with thin walls (0.3 m) and a door gap in its front
+# (-y) wall, a tall price sign, a car at one pump, a tyre post and cones.
+# 1 cell = 2 m, page 24 x 20 cells, floor top z = 3.0, real size 25 x 20 m, height 7 m.
+# Colours are tile names from lot_tiles.pdl only.
+
+# --- shop at the back (+y): hollow, thin cwhite walls, front wall at small y with a door gap
+BOX | gasstation_shop_wall_back | 3.0 | 4.2 | 0 | cwhite | cwhite | 12 | 14.85 | 2.5 | 0.15
+BOX | gasstation_shop_wall_left | 3.0 | 4.2 | 0 | cwhite | cwhite | 9.65 | 13 | 0.15 | 2.0
+BOX | gasstation_shop_wall_right | 3.0 | 4.2 | 0 | cwhite | cwhite | 14.35 | 13 | 0.15 | 2.0
+BOX | gasstation_shop_wall_front_l | 3.0 | 3.5 | 0 | cwhite | cwhite | 10.4 | 11.15 | 0.9 | 0.15
+BOX | gasstation_shop_wall_front_r | 3.0 | 3.5 | 0 | cwhite | cwhite | 13.6 | 11.15 | 0.9 | 0.15
+BOX | gasstation_shop_glass_l | 3.5 | 4.2 | 0 | cglass | cglass | 10.4 | 11.1 | 0.9 | 0.1
+BOX | gasstation_shop_glass_r | 3.5 | 4.2 | 0 | cglass | cglass | 13.6 | 11.1 | 0.9 | 0.1
+BOX | gasstation_shop_roof | 4.2 | 4.35 | 0 | cgrey | cgrey | 12 | 13 | 2.5 | 2.0
+BOX | gasstation_shop_sign | 4.35 | 4.6 | 0 | yellow | yellow | 12 | 11.1 | 2.4 | 0.12
+
+# --- forecourt canopy: four thin support CYLs, a cred stripe edge under a flat cwhite roof (5.5 m)
+CYL | gasstation_canopy_pillar_a | 3.0 | 5.4 | csilver | csilver | 6 | 6 | 0.2
+CYL | gasstation_canopy_pillar_b | 3.0 | 5.4 | csilver | csilver | 18 | 6 | 0.2
+CYL | gasstation_canopy_pillar_c | 3.0 | 5.4 | csilver | csilver | 6 | 9 | 0.2
+CYL | gasstation_canopy_pillar_d | 3.0 | 5.4 | csilver | csilver | 18 | 9 | 0.2
+BOX | gasstation_canopy_stripe | 5.4 | 5.55 | 0 | cred | cred | 12 | 7.5 | 6.3 | 2.55
+BOX | gasstation_canopy_roof | 5.55 | 5.75 | 0 | cwhite | cwhite | 12 | 7.5 | 6.25 | 2.5
+
+# --- four fuel pumps under the canopy: a small cred body with a cwhite top
+BOX | gasstation_pump1_base | 3.0 | 3.9 | 0 | cred | cred | 9 | 7 | 0.35 | 0.25
+BOX | gasstation_pump1_top | 3.9 | 4.1 | 0 | cwhite | cwhite | 9 | 7 | 0.4 | 0.3
+BOX | gasstation_pump2_base | 3.0 | 3.9 | 0 | cred | cred | 9 | 8.5 | 0.35 | 0.25
+BOX | gasstation_pump2_top | 3.9 | 4.1 | 0 | cwhite | cwhite | 9 | 8.5 | 0.4 | 0.3
+BOX | gasstation_pump3_base | 3.0 | 3.9 | 0 | cred | cred | 15 | 7 | 0.35 | 0.25
+BOX | gasstation_pump3_top | 3.9 | 4.1 | 0 | cwhite | cwhite | 15 | 7 | 0.4 | 0.3
+BOX | gasstation_pump4_base | 3.0 | 3.9 | 0 | cred | cred | 15 | 8.5 | 0.35 | 0.25
+BOX | gasstation_pump4_top | 3.9 | 4.1 | 0 | cwhite | cwhite | 15 | 8.5 | 0.4 | 0.3
+
+# --- car at pump 2: cblue body BOX and cab BOX, cab towards +x (length along x)
+BOX | gasstation_car_body | 3.0 | 3.6 | 0 | cblue | cblue | 10.6 | 8.5 | 0.95 | 0.4
+BOX | gasstation_car_cab | 3.6 | 4.1 | 0 | cblue | cglass | 10.95 | 8.5 | 0.5 | 0.35
+
+# --- tall price sign pole at the entrance: a CYL with a yellow box on top (top z 6.5 = 7 m)
+CYL | gasstation_price_pole | 3.0 | 6.2 | csilver | csilver | 7 | 4 | 0.1
+BOX | gasstation_price_box | 6.2 | 6.5 | 0 | yellow | yellow | 7 | 4 | 0.6 | 0.3
+
+# --- tyre-pressure post and three cones
+CYL | gasstation_tyre_post | 3.0 | 3.9 | csilver | csilver | 9 | 10 | 0.08
+BOX | gasstation_tyre_gauge | 3.9 | 4.1 | 0 | cgrey | cgrey | 9 | 10 | 0.15 | 0.12
+CYL | gasstation_cone_a | 3.0 | 3.35 | corange | corange | 8 | 5 | 0.15
+CYL | gasstation_cone_b | 3.0 | 3.35 | corange | corange | 14 | 5 | 0.15
+CYL | gasstation_cone_c | 3.0 | 3.35 | corange | corange | 12 | 9.5 | 0.15
