@@ -1,0 +1,16 @@
+# traffic.job.pdl - hand-off recipe (2026-12-14): traffic_op.c, a GAME MECHANIC as a pure op (the mechanics-as-ops standard, D92). Run on the MAC (WORKER row), judged here.
+JOB | traffic | opencode/subq-savant-1.4-free,opencode/iceman-free,opencode/big-pickle,opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free,opencode/mimo-v2.6-flash-free,opencode/nemotron-3.5-lightning-free | 400 | @.apps/0_the_title_screen/jobs/traffic.task.txt | traffic_op.c
+INPUT | @.apps/0_the_title_screen/ops/title_step.c
+INPUT | @.apps/0_the_title_screen/jobs/traffic_test.pdl
+INPUT | @.apps/0_the_title_screen/jobs/traffic_bad.pdl
+INPUT | @.apps/0_the_title_screen/jobs/traffic_nocar.pdl
+INPUT | @.apps/0_the_title_screen/jobs/traffic_p0.txt
+INPUT | @.apps/0_the_title_screen/jobs/traffic_p1250.txt
+INPUT | @.apps/0_the_title_screen/jobs/traffic_p2500.txt
+INPUT | @.apps/0_the_title_screen/jobs/traffic_p3333.txt
+INPUT | @.apps/0_the_title_screen/jobs/traffic_p20000.txt
+INPUT | @.apps/0_the_title_screen/jobs/traffic_ok.txt
+INPUT | @.apps/0_the_title_screen/jobs/traffic_col11.txt
+INPUT | @.apps/0_the_title_screen/jobs/traffic_badcol.txt
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o t.bin traffic_op.c -lm && for t in 0 1250 2500 3333 20000; do ./t.bin pos traffic_test.pdl $t > o.txt || exit 1; cmp o.txt traffic_p$t.txt || exit 1; done && ./t.bin check traffic_test.pdl 0 20000 1000 5 > c1.txt && cmp c1.txt traffic_ok.txt && ./t.bin check traffic_test.pdl 0 20000 1000 11 > c2.txt; [ $? = 1 ] && cmp c2.txt traffic_col11.txt && ./t.bin check traffic_bad.pdl 0 40000 1000 2 > c3.txt; [ $? = 1 ] && cmp c3.txt traffic_badcol.txt && ./t.bin pos traffic_nocar.pdl 0 2>/dev/null; [ $? = 3 ]
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

@@ -1,0 +1,8 @@
+# damage_rules.pdl - rules for damage_op (2026-12-14). GENERIC V1: every material behaves by its strength number; realistic per-material tables come later (the ladder in the design doc).
+PART | body | 100
+PART | engine | 60
+PART | tyres | 40
+PART | glass | 30
+MATERIAL | generic | 500
+MATERIAL | steel | 800
+MATERIAL | glass | 100
