@@ -115,4 +115,21 @@ CELL | buildings | 20 | 14 | spawn   | start | - | -
 ROOM | museum_cars | 40 | 26 | 3
 CELL | museum_cars | 20 | 24 | hotspot | BACK TO LOT (TELEPORT) | goto | lot
 CELL | museum_cars | 36 | 24 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | museum_cars | 28 | 24 | hotspot | NEXT: AIR YARD (TELEPORT) | goto | yard_air
 CELL | museum_cars | 20 | 13 | spawn   | start | - | -
+# --- YARD pages (2026-12-14; owner: jets, rockets, tanks, heavy machinery CAT, boats and submarines above water on trailers, car carriers). Geometry drafted by free workers from REAL dimensions (jobs/yard_*.dims.pdl, judged by geom_check_op). Chain: museum_cars -> yard_air -> yard_land -> yard_sea -> lot.
+ROOM | yard_air | 64 | 44 | 3
+CELL | yard_air | 10 | 42 | hotspot | BACK: MUSEUM CARS (TELEPORT) | goto | museum_cars
+CELL | yard_air | 32 | 42 | hotspot | NEXT: LAND YARD (TELEPORT) | goto | yard_land
+CELL | yard_air | 54 | 42 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | yard_air | 24 | 28 | spawn   | start | - | -
+ROOM | yard_land | 64 | 44 | 3
+CELL | yard_land | 10 | 42 | hotspot | BACK: AIR YARD (TELEPORT) | goto | yard_air
+CELL | yard_land | 32 | 42 | hotspot | NEXT: SEA YARD (TELEPORT) | goto | yard_sea
+CELL | yard_land | 54 | 42 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | yard_land | 22 | 28 | spawn   | start | - | -
+ROOM | yard_sea | 64 | 44 | 3
+CELL | yard_sea | 10 | 42 | hotspot | BACK: LAND YARD (TELEPORT) | goto | yard_land
+CELL | yard_sea | 32 | 42 | hotspot | NEXT: CAR LOT (TELEPORT) | goto | lot
+CELL | yard_sea | 54 | 42 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | yard_sea | 22 | 38 | spawn   | start | - | -

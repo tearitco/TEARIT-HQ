@@ -1,0 +1,4 @@
+10	42	BACK: MUSEUM CARS (TELEPORT)	goto	museum_cars
+32	42	NEXT: LAND YARD (TELEPORT)	goto	yard_land
+54	42	BACK TO BASE (TELEPORT)	goto	mothra_base
+spawn 24 28
