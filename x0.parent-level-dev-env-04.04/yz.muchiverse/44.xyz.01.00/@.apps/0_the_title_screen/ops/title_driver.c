@@ -53,9 +53,9 @@ static void write_projections(const char *clone, const char *page, int x, int y,
     if (clone[0] && strcmp(clone, "none")) { snprintf(p, sizeof p, "%s/events.txt", cur_desk); snprintf(t, sizeof t, "%d %d 90 160 220 rig:asa 0 %d 0\n", x, y, dir_code(lastdir)); project(p, t); } }
 /* the stats and mission pages are PROJECTIONS: rebuild their desk from the ledger just before the clone arrives (title_op writes state/<page>.pdl, room_op builds the desk) */
 static void refresh_page(const char *page) {
-    char rb[PB + 32], rp[PB + 64], dk[PB + 160]; char *av[8]; char o[256]; const char *verb = !strcmp(page, "menu_vehicles") ? "vehicles" : !strcmp(page, "menu_missions") ? "missions" : !strcmp(page, "load_clone") ? "clones" : NULL; if (!verb) return;
+    char rb[PB + 32], rp[PB + 64], dk[PB + 160]; char *av[8]; char o[256]; const char *verb = !strcmp(page, "menu_vehicles") ? "vehicles" : !strcmp(page, "menu_missions") ? "missions" : !strcmp(page, "load_clone") ? "clones" : !strncmp(page, "shop_", 5) ? "shop" : NULL; if (!verb) return;
     snprintf(rb, sizeof rb, "%s/ops/+x/room_op.+x", app); if (access(rb, X_OK)) return;
-    av[0] = opbin; av[1] = app; av[2] = (char *)verb; av[3] = NULL; run(av, o, sizeof o);
+    av[0] = opbin; av[1] = app; av[2] = (char *)verb; av[3] = !strncmp(page, "shop_", 5) ? (char *)page + 5 : NULL; av[4] = NULL; run(av, o, sizeof o);   /* a department page: shop <dept> */
     snprintf(rp, sizeof rp, "%s/state/%s.pdl", app, page); snprintf(dk, sizeof dk, "%s/%s", maps, page);
     av[0] = rb; av[1] = (char *)"build"; av[2] = rp; av[3] = (char *)page; av[4] = dk; av[5] = NULL; run(av, o, sizeof o); }
 /* THE EDITOR'S PAGE SWITCH (2026-12-14, roadmap A1): with --editor <the editor app dir> a teleport also tells the LIVE editor to show the new page, by the editor's own Desk action (pchq_board_action.sh <bv_session> desk <page>, which writes

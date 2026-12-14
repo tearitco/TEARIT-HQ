@@ -1,6 +1,6 @@
 /* title_op (2026-12-13, Spike A of RESPONSE-PLAN-MOTHRA-BASE...): the logic of a game START SCREEN and the CLONE ledger. Rows are data, the ledger is the only authority.
  *   title_op <app_dir> <verb> [args]      <app_dir> holds options.pdl; state/ is created when missing
- *   show | new_clone <name...> | load | pick <id> | kill <id> | centroid | stub <name> | replay
+ *   show | new_clone <name...> | load | pick <id> | kill <id> | centroid | stub <name> | replay | shop <dept> | inventory [id]   (STORE 2026-12-14: ledger row BUY | clone | item | qty | unit_price; act buy_<id> buys one; store/stock.pdl is data)
  * DATA options.pdl (" | " separated, '#' comments): OPTION | id | LABEL | action    RULE | key | number   (clone_cost, start_tears, name_max)
  * LEDGER state/clones.ledger, append-only, last field of every row is a chain value h=<8 hex>: 32-bit FNV-1a of (the previous row's h text, "0" for the first) followed by the row text without its h field.
  *   Row kinds: GRANT | tears | n    CLONE_NEW | id | name | cost    CLONE_DEAD | id    ACTIVE | id.   tears = start_tears + GRANT - cost of CLONE_NEW rows.
@@ -28,6 +28,11 @@ static struct { char mid[24], clone[16]; int done; } pr[128]; static int npr;
 /* VEHICLES (vehicles.pdl, data) and recoveries (ledger rows VEHICLE_RECOVERED) */
 static struct { char id[24], label[60], cls[16]; } vt[16]; static int nvt;
 static struct { char id[24], type[24], name[60], start[8]; int recovered; } vh[32]; static int nvh;
+/* THE STORE (2026-12-14, design BOOK 16.game/ITEM-CATALOG-WALMART-...): store/stock.pdl STOCK rows (data) and the BAGS derived from the ledger rows BUY | clone | item | qty | unit_price (the price is IN the row) */
+static struct { char id[40], name[64], dept[20]; long price; } st[1200]; static int nst;
+static struct { char clone[16], item[40]; long qty; } inv[600]; static int ninv;
+static int id_ok(const char *s) { if (!*s || strlen(s) > 39) return 0; for (; *s; s++) if (!((*s >= 'a' && *s <= 'z') || (*s >= '0' && *s <= '9') || *s == '_')) return 0; return 1; }
+static void inv_add(const char *clone, const char *item, long qty) { for (int i = 0; i < ninv; i++) if (!strcmp(inv[i].clone, clone) && !strcmp(inv[i].item, item)) { inv[i].qty += qty; return; } if (ninv < 600) { snprintf(inv[ninv].clone, 16, "%.15s", clone); snprintf(inv[ninv].item, 40, "%.39s", item); inv[ninv].qty = qty; ninv++; } }
 static void trim(char *s) { char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; char *b = s; while (*b == ' ') b++; if (b != s) memmove(s, b, strlen(b) + 1); }
 static void load_options(void) {
     char p[3100], ln[400]; snprintf(p, sizeof p, "%s/options.pdl", app); FILE *f = fopen(p, "r"); if (!f) { fprintf(stderr, "title_op: no options.pdl\n"); exit(3); }
@@ -43,7 +48,7 @@ static char lasth[9] = "0";
 /* replay the ledger: 0 ok, or the 1-based row number of the first bad row. */
 static int replay_ledger(void) {
     for (int i = 0; i < nvh; i++) vh[i].recovered = 0;
-    nrows = 0; ncl = 0; npr = 0; tears = start_tears; snprintf(active, sizeof active, "none"); snprintf(lasth, sizeof lasth, "0");
+    nrows = 0; ncl = 0; npr = 0; ninv = 0; tears = start_tears; snprintf(active, sizeof active, "none"); snprintf(lasth, sizeof lasth, "0");
     FILE *f = fopen(lpath, "r"); if (!f) return 0; char ln[600]; int bad = 0;
     while (!bad && fgets(ln, sizeof ln, f)) { ln[strcspn(ln, "\r\n")] = 0; nrows++;
         char *hp = strstr(ln, " | h="); if (!hp || strlen(hp + 5) != 8) { bad = nrows; break; }
@@ -59,6 +64,8 @@ static int replay_ledger(void) {
         else if (!strcmp(g[0], "POS") && k >= 4) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; if (hit < 0) bad = nrows; else { cl[hit].haspos = 1; cl[hit].px = atoi(g[2]); cl[hit].py = atoi(g[3]); } }
         else if (!strcmp(g[0], "MISSION_START") && k >= 3 && npr < 128) { snprintf(pr[npr].mid, 24, "%.23s", g[1]); snprintf(pr[npr].clone, 16, "%.15s", g[2]); pr[npr].done = 0; npr++; }
         else if (!strcmp(g[0], "MISSION_DONE") && k >= 3) { int hit = -1; for (int i = 0; i < npr; i++) if (!pr[i].done && !strcmp(pr[i].mid, g[1]) && !strcmp(pr[i].clone, g[2])) hit = i; if (hit < 0) bad = nrows; else pr[hit].done = 1; }
+        else if (!strcmp(g[0], "BUY") && k >= 5) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; long q = atol(g[3]), up = atol(g[4]);   /* BUY | clone | item | qty | unit_price: a living clone, an id, 1..99 of it, a price of at least 1, and the total must be within the tears it has (a hand-edited row that overspends is a tampered ledger) */
+            if (hit < 0 || !id_ok(g[2]) || q < 1 || q > 99 || up < 1 || q * up > tears) bad = nrows; else { tears -= q * up; inv_add(g[1], g[2], q); } }
         else bad = nrows; }
     fclose(f); return bad; }
 static int append_row(const char *row) { char h[9]; chain(lasth, row, h); char full[1500]; int n = snprintf(full, sizeof full, "%.1400s | h=%s\n", row, h); int fd = open(lpath, O_WRONLY | O_CREAT | O_APPEND, 0644); if (fd < 0) return -1; ssize_t w = write(fd, full, (size_t)n); close(fd); if (w != n) return -1; snprintf(lasth, sizeof lasth, "%s", h); return 0; }
@@ -79,6 +86,13 @@ static void load_missions(void) {
         if (g[0][0] == 0x23 || strcmp(g[0], "MISSION") || k < 6 || nms >= 16) continue;
         snprintf(ms[nms].id, 24, "%.23s", g[1]); snprintf(ms[nms].title, 100, "%.99s", g[2]); snprintf(ms[nms].giver, 24, "%.23s", g[3]); snprintf(ms[nms].goal, 24, "%.23s", g[4]); ms[nms].reward = atol(g[5]); nms++; }
     fclose(f); }
+static void load_stock(void) {   /* store/stock.pdl: STOCK | dept | id | name | type | price | unit | source (a bad or duplicate row is skipped: item_op check is the judge) */
+    char p[3100], ln[500]; snprintf(p, sizeof p, "%s/store/stock.pdl", app); FILE *f = fopen(p, "r"); nst = 0; if (!f) return;
+    while (fgets(ln, sizeof ln, f)) { char *g[8]; int k = 0; char *c = ln; while (k < 8) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
+        if (g[0][0] == 0x23 || strcmp(g[0], "STOCK") || k < 8 || nst >= 1200 || !id_ok(g[2]) || atol(g[5]) < 1) continue;
+        int dup = 0; for (int i = 0; i < nst; i++) if (!strcmp(st[i].id, g[2])) dup = 1; if (dup) continue;
+        snprintf(st[nst].dept, 20, "%.19s", g[1]); snprintf(st[nst].id, 40, "%.39s", g[2]); snprintf(st[nst].name, 64, "%.63s", g[3]); st[nst].price = atol(g[5]); nst++; }
+    fclose(f); }
 static int pr_find(const char *mid, const char *clone, int want_open) { for (int i = 0; i < npr; i++) if (!strcmp(pr[i].mid, mid) && !strcmp(pr[i].clone, clone) && (!want_open || !pr[i].done)) return i; return -1; }
 static void write_ui(const char *status) {
     char up[3200]; snprintf(up, sizeof up, "%s/state/ui.txt", app); FILE *f = fopen(up, "w"); char buf[3000]; int n = 0;
@@ -96,7 +110,7 @@ int main(int argc, char **argv) {
         argc = n; argv = xv; }
     if (argc < 3) { fprintf(stderr, "usage: title_op <app_dir> show|new_clone <name>|load|pick <id>|kill <id>|centroid|stub <name>|replay|clones|arrest <id> busted/ko|where [id]|place <id> <x> <y>|act <id> <action>|missions [id]\n"); return 2; }
     snprintf(app, sizeof app, "%.2900s", argv[1]); const char *v = argv[2]; char sd[3100]; snprintf(sd, sizeof sd, "%s/state", app); mkdir(sd, 0755); snprintf(lpath, sizeof lpath, "%s/clones.ledger", sd);
-    load_options(); load_missions(); load_vehicles(); int bad = replay_ledger();
+    load_options(); load_missions(); load_vehicles(); load_stock(); int bad = replay_ledger();
     if (!strcmp(v, "replay")) { if (bad) { printf("LEDGER TAMPERED at row %d\n", bad); return 3; } printf("tears=%ld clones=%d active=%s\n", tears, living(), active); return 0; }
     if (bad) { printf("LEDGER TAMPERED at row %d\n", bad); return 3; }
     if (!strcmp(v, "show")) { write_ui("ready"); return 0; }
@@ -148,7 +162,27 @@ int main(int argc, char **argv) {
         printf("TOTAL %d\n", total);
         pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "CELL | menu_vehicles | 1 | %d | hotspot | TOTAL %d | stub | total\nCELL | menu_vehicles | 11 | %d | hotspot | BACK | goto | menu_base\nCELL | menu_vehicles | 6 | %d | spawn | start | - | -\n", 2 + 2 * line, total, 4 + 2 * line, 4 + 2 * line);
         write_page("menu_vehicles.pdl", pb); return 0; }
+    if (!strcmp(v, "shop")) {   /* shop <dept>: the DEPARTMENT PAGE of the Walmart, a PROJECTION of store/stock.pdl: one hotspot per item (verb stub, action buy_<id>: Enter beside it buys one), two columns, BACK to the store page (room_op build state/shop_<dept>.pdl shop_<dept> <desk>) */
+        if (argc < 4 || !id_ok(argv[3]) || strlen(argv[3]) > 16) { fprintf(stderr, "usage: title_op <app_dir> shop <dept>\n"); return 2; }
+        char pb[12000]; int pn = 0, n = 0; for (int j = 0; j < nst; j++) if (!strcmp(st[j].dept, argv[3])) n++;
+        int rows = (n + 1) / 2; pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "# GENERATED by title_op shop: the %s DEPARTMENT page, a PROJECTION of store/stock.pdl\nROOM | shop_%s | 34 | %d | 3\n", argv[3], argv[3], 6 + 2 * rows); int k = 0;
+        for (int j = 0; j < nst; j++) { if (strcmp(st[j].dept, argv[3])) continue; printf("%s %s %ld\n", st[j].id, st[j].name, st[j].price);
+            pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "CELL | shop_%s | %d | %d | hotspot | %.28s  %ld tears | stub | buy_%s\n", argv[3], k % 2 ? 19 : 2, 2 + 2 * (k / 2), st[j].name, st[j].price, st[j].id); k++; }
+        if (!n) printf("nothing in stock in %s\n", argv[3]);
+        pn += snprintf(pb + pn, sizeof pb - (size_t)pn, "CELL | shop_%s | 17 | %d | hotspot | BACK TO THE STORE | goto | walmart\nCELL | shop_%s | 17 | %d | spawn | start | - | -\n", argv[3], 4 + 2 * rows, argv[3], 3 + 2 * rows);
+        char fn[60]; snprintf(fn, sizeof fn, "shop_%.16s.pdl", argv[3]); write_page(fn, pb); return 0; }
+    if (!strcmp(v, "inventory")) {   /* inventory [id]: the BAG of a clone, derived from its BUY rows (nothing else is a fact) */
+        const char *w = argc > 3 ? argv[3] : active; int i = find_living(w); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; } int any = 0;
+        for (int j = 0; j < ninv; j++) if (!strcmp(inv[j].clone, cl[i].id)) { const char *nm = inv[j].item; for (int s = 0; s < nst; s++) if (!strcmp(st[s].id, inv[j].item)) nm = st[s].name; printf("BAG %s %s x%ld\n", inv[j].item, nm, inv[j].qty); any = 1; }
+        if (!any) printf("the bag is empty\n");
+        return 0; }
     if (!strcmp(v, "act")) { if (argc < 5) return 2; int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; } const char *a = argv[4];
+        if (!strncmp(a, "buy_", 4)) {   /* buy one of a STOCK item: a BUY row with the price in it, or a message when there are not enough tears (nothing is written then) */
+            int hit = -1; for (int s = 0; s < nst; s++) if (!strcmp(st[s].id, a + 4)) hit = s;
+            if (hit < 0) { printf("ACT %s: not in stock\n", a); return 0; }
+            if (tears < st[hit].price) { printf("NOT ENOUGH TEARS for %s: %ld needed, %ld left\n", st[hit].name, st[hit].price, tears); return 0; }
+            char row[300]; snprintf(row, sizeof row, "BUY | %.15s | %.39s | 1 | %ld", cl[i].id, st[hit].id, st[hit].price); if (append_row(row)) return 3; tears -= st[hit].price; inv_add(cl[i].id, st[hit].id, 1);
+            printf("BOUGHT %s x1 -%ld tears (%ld left)\n", st[hit].name, st[hit].price, tears); return 0; }
         if (!strncmp(a, "fulton_", 7)) {   /* recovery of a yard vehicle to the base */
             int hit = -1; for (int j = 0; j < nvh; j++) if (!strcmp(vh[j].id, a + 7) && !strcmp(vh[j].start, "garage")) hit = j;
             if (hit < 0) { printf("ACT %s: nothing to recover\n", a); return 0; }

@@ -1,0 +1,5 @@
+# store_stock_fixture.pdl - a tiny STOCK list for the title_shop case: hammer 4 tears, nails 2, generator 500 (more than anyone has), bread 1.
+STOCK | hardware | hammer | Claw hammer | tool | 4 | each | generic
+STOCK | hardware | nails_box | Box of nails | material | 2 | box | generic
+STOCK | hardware | generator | Generator | electronics | 500 | each | generic
+STOCK | grocery | bread | Bread | food | 1 | each | generic
