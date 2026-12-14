@@ -1,0 +1,48 @@
+# b_garage.pdl - a four-bay SERVICE GARAGE (white walls, grey roof, four navy roller doors one half raised, yellow sign band, glass office, a red car on a lift, oil drums, two parked cars). DRAFTED by a free worker on the Mac (opencode subq-savant), judged by geom_op + geom_check_op against 40 x 30 m, 8 m (OK, 26 shapes), every line read by claude, no change. The worker did NOT browse the web.
+# b_garage.pdl - the SERVICE GARAGE page: ONE design 'garage', a four-bay car workshop.
+# 1 cell = 2 m, x,y in cells, heights are levels above the floor top (floor glyph 3, z = 3.0).
+# Real size from b_garage.dims.pdl: 40 x 30 m, 8 m high, centred at (16, 12). Length along x,
+# the front (four roller doors) on the long side facing -y. Hollow: four walls, flat roof,
+# the front wall is piers between door gaps. Colours from lot_tiles.pdl.
+
+# --- shell: back wall, two side walls, flat grey roof (roof top z 7.0 -> (7-3)*2 = 8 m high)
+BOX | garage_wall_back  | 3.0 | 6.5 | 0 | cwhite | cwhite | 16   | 18.5 | 10   | 0.5
+BOX | garage_wall_left  | 3.0 | 6.5 | 0 | cwhite | cwhite | 6.5  | 12.5 | 0.5  | 6.5
+BOX | garage_wall_right | 3.0 | 6.5 | 0 | cwhite | cwhite | 25.5 | 12.5 | 0.5  | 6.5
+BOX | garage_roof       | 6.5 | 7.0 | 0 | cgrey  | cgrey  | 16   | 12.5 | 10   | 6.5
+
+# --- front wall piers leave FOUR bay gaps (x 7.75..11.25, 12.25..15.75, 16.75..20.25, 21.25..24.75)
+BOX | garage_pier_1 | 3.0 | 6.5 | 0 | cwhite | cwhite | 6.875  | 6.5 | 0.875 | 0.5
+BOX | garage_pier_2 | 3.0 | 6.5 | 0 | cwhite | cwhite | 11.75  | 6.5 | 0.5   | 0.5
+BOX | garage_pier_3 | 3.0 | 6.5 | 0 | cwhite | cwhite | 16.25  | 6.5 | 0.5   | 0.5
+BOX | garage_pier_4 | 3.0 | 6.5 | 0 | cwhite | cwhite | 20.75  | 6.5 | 0.5   | 0.5
+BOX | garage_pier_5 | 3.0 | 6.5 | 0 | cwhite | cwhite | 25.375 | 6.5 | 0.625 | 0.5
+
+# --- four roller doors (navy); door 3 is half raised (z 4.6..5.8) so the bay below is open
+BOX | garage_door_1 | 3.0 | 5.8 | 0 | cnavy | cnavy | 9.5  | 6.5 | 1.75 | 0.5
+BOX | garage_door_2 | 3.0 | 5.8 | 0 | cnavy | cnavy | 14   | 6.5 | 1.75 | 0.5
+BOX | garage_door_3 | 4.6 | 5.8 | 0 | cnavy | cnavy | 18.5 | 6.5 | 1.75 | 0.5
+BOX | garage_door_4 | 3.0 | 5.8 | 0 | cnavy | cnavy | 23   | 6.5 | 1.75 | 0.5
+
+# --- yellow sign band across the front above the doors
+BOX | garage_sign | 5.8 | 6.5 | 0 | yellow | yellow | 16 | 6.5 | 10 | 0.5
+
+# --- glass office in the back-right corner
+BOX | garage_office | 3.0 | 6.0 | 0 | cglass | cglass | 23 | 16.75 | 2 | 1.75
+
+# --- car on a lift, seen through the open bay 3: two thin lift rails, red body and cab
+BOX | garage_lift_l        | 3.0 | 4.6 | 0 | cgrey | cgrey | 17.3 | 8.5 | 0.15 | 0.8
+BOX | garage_lift_r        | 3.0 | 4.6 | 0 | cgrey | cgrey | 19.7 | 8.5 | 0.15 | 0.8
+BOX | garage_showcar_body  | 4.6 | 5.2 | 0 | cred  | cred  | 18.5 | 8.5 | 1.4  | 0.7
+BOX | garage_showcar_cab   | 5.2 | 5.7 | 0 | cred  | cred  | 18.2 | 8.5 | 0.7  | 0.6
+
+# --- oil drum cluster by bay 1
+CYL | garage_drum_1 | 3.0 | 3.9 | corange | corange | 7.8 | 7.6 | 0.35
+CYL | garage_drum_2 | 3.0 | 3.9 | corange | corange | 8.6 | 7.6 | 0.35
+CYL | garage_drum_3 | 3.0 | 3.9 | corange | corange | 8.2 | 8.3 | 0.35
+
+# --- two parked cars outside the front (blue and green)
+BOX | garage_parked1_body | 3.0 | 3.6 | 0 | cblue  | cblue  | 9  | 4.8 | 1.2 | 0.6
+BOX | garage_parked1_cab  | 3.6 | 4.1 | 0 | cblue  | cblue  | 8.7  | 4.8 | 0.6 | 0.55
+BOX | garage_parked2_body | 3.0 | 3.6 | 0 | cgreen | cgreen | 15 | 4.8 | 1.2 | 0.6
+BOX | garage_parked2_cab  | 3.6 | 4.1 | 0 | cgreen | cgreen | 14.7 | 4.8 | 0.6 | 0.55

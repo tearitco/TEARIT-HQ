@@ -1,0 +1,93 @@
+# b_warehouse.pdl - an ORDER FULFILMENT CENTER (grey box, white roof, twelve navy dock doors, four trucks at the docks, two shelf-rack rows inside, glass office annex, conveyor gallery to a sorting annex, flagpole, yellow sign). DRAFTED by a free worker on the Mac (opencode subq-savant), judged by geom_op + geom_check_op against 180 x 80 m, 14 m (OK: the minor side reads 103 m because the trucks and annex are included, inside the tolerance), 64 shapes, every line read by claude, no change. The worker did NOT browse the web.
+# b_warehouse.pdl - an ORDER FULFILMENT CENTER (a big distribution warehouse) on a 112 x 56 cell page (1 cell = 2 m), one design 'fulfilment'.
+# Built FROM b_warehouse.dims.pdl: 180 x 80 m, 14 m high, centred at cx,cy = 58,26.
+# The main hall footprint is x 13..103, y 1..41 (90 x 40 cells = 180 x 80 m); the roof top is z 10.4 (14.8 m).
+# Front (+y) side carries the docks, trucks, apron and the sorting annex; the office annex sits at the +x end; the door gap is in the -x wall.
+# Ground/floor top is z 3.0, so every shape starts at z0 >= 3.0. Walls are thin boxes around a hollow interior.
+# Colours are tile names from lot_tiles.pdl. No web sources were browsed: built from the dimensions given, no drawing copied.
+
+# --- main hall: HOLLOW (thin walls) with a white roof on top; the -x wall has a door gap at y 30..34
+BOX | fulfilment_wall_front | 3.0 | 10.0 | 0 | cgrey | cgrey | 58  | 40.0 | 45.0 | 1.0
+BOX | fulfilment_wall_back  | 3.0 | 10.0 | 0 | cgrey | cgrey | 58  | 2.0  | 45.0 | 1.0
+BOX | fulfilment_wall_right | 3.0 | 10.0 | 0 | cgrey | cgrey | 102 | 21.0 | 1.0  | 20.0
+BOX | fulfilment_wall_left_a| 3.0 | 10.0 | 0 | cgrey | cgrey | 14  | 15.5 | 1.0  | 14.5
+BOX | fulfilment_wall_left_b| 3.0 | 10.0 | 0 | cgrey | cgrey | 14  | 37.5 | 1.0  | 3.5
+BOX | fulfilment_roof      | 10.0| 10.4 | 0 | cwhite| cwhite| 58  | 21.0 | 45.0 | 20.0
+
+# --- twelve dock doors along the long front wall, evenly spaced, set slightly in front
+BOX | fulfilment_dock1  | 3.0 | 7.0 | 0 | cnavy | cnavy | 17.0  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock2  | 3.0 | 7.0 | 0 | cnavy | cnavy | 24.6  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock3  | 3.0 | 7.0 | 0 | cnavy | cnavy | 32.2  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock4  | 3.0 | 7.0 | 0 | cnavy | cnavy | 39.8  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock5  | 3.0 | 7.0 | 0 | cnavy | cnavy | 47.4  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock6  | 3.0 | 7.0 | 0 | cnavy | cnavy | 55.0  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock7  | 3.0 | 7.0 | 0 | cnavy | cnavy | 62.6  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock8  | 3.0 | 7.0 | 0 | cnavy | cnavy | 70.2  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock9  | 3.0 | 7.0 | 0 | cnavy | cnavy | 77.8  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock10 | 3.0 | 7.0 | 0 | cnavy | cnavy | 85.4  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock11 | 3.0 | 7.0 | 0 | cnavy | cnavy | 93.0  | 41.3 | 1.5 | 0.4
+BOX | fulfilment_dock12 | 3.0 | 7.0 | 0 | cnavy | cnavy | 100.6 | 41.3 | 1.5 | 0.4
+
+# --- roof vents: small grey boxes standing on the roof, in two rows
+BOX | fulfilment_vent1  | 10.4 | 10.8 | 0 | cgrey | cgrey | 30 | 14 | 1.2 | 0.8
+BOX | fulfilment_vent2  | 10.4 | 10.8 | 0 | cgrey | cgrey | 45 | 14 | 1.2 | 0.8
+BOX | fulfilment_vent3  | 10.4 | 10.8 | 0 | cgrey | cgrey | 60 | 14 | 1.2 | 0.8
+BOX | fulfilment_vent4  | 10.4 | 10.8 | 0 | cgrey | cgrey | 75 | 14 | 1.2 | 0.8
+BOX | fulfilment_vent5  | 10.4 | 10.8 | 0 | cgrey | cgrey | 90 | 14 | 1.2 | 0.8
+BOX | fulfilment_vent6  | 10.4 | 10.8 | 0 | cgrey | cgrey | 30 | 28 | 1.2 | 0.8
+BOX | fulfilment_vent7  | 10.4 | 10.8 | 0 | cgrey | cgrey | 45 | 28 | 1.2 | 0.8
+BOX | fulfilment_vent8  | 10.4 | 10.8 | 0 | cgrey | cgrey | 60 | 28 | 1.2 | 0.8
+BOX | fulfilment_vent9  | 10.4 | 10.8 | 0 | cgrey | cgrey | 75 | 28 | 1.2 | 0.8
+BOX | fulfilment_vent10 | 10.4 | 10.8 | 0 | cgrey | cgrey | 90 | 28 | 1.2 | 0.8
+
+# --- shelf racks inside the hollow hall: two long low rows
+BOX | fulfilment_rack1 | 3.0 | 5.5 | 0 | corange | corange | 58 | 12 | 34.0 | 1.2
+BOX | fulfilment_rack2 | 3.0 | 5.5 | 0 | cblue   | cblue   | 58 | 30 | 34.0 | 1.2
+
+# --- loading apron: a flat grey slab on the ground in front of the docks
+BOX | fulfilment_apron | 3.0 | 3.2 | 0 | cgrey | cgrey | 58 | 45 | 44.0 | 3.2
+
+# --- trucks backed up at four of the doors (3, 6, 9, 12): cab (red/blue) at the -x end, long white trailer ending at the dock, black wheels.
+# truck 1 (red cab) at dock3
+BOX | fulfilment_trailer1 | 3.6 | 6.0 | 0 | cwhite | cwhite | 27.7 | 44 | 4.5 | 1.3
+BOX | fulfilment_cab1     | 3.0 | 5.2 | 0 | cred   | cred   | 21.7 | 44 | 1.5 | 1.3
+BOX | fulfilment_wheel1a  | 3.0 | 3.6 | 0 | black  | black  | 26.5 | 42.7 | 0.7 | 0.25
+BOX | fulfilment_wheel1b  | 3.0 | 3.6 | 0 | black  | black  | 26.5 | 45.3 | 0.7 | 0.25
+BOX | fulfilment_wheel1c  | 3.0 | 3.6 | 0 | black  | black  | 21.7 | 42.7 | 0.7 | 0.25
+BOX | fulfilment_wheel1d  | 3.0 | 3.6 | 0 | black  | black  | 21.7 | 45.3 | 0.7 | 0.25
+# truck 2 (blue cab) at dock6
+BOX | fulfilment_trailer2 | 3.6 | 6.0 | 0 | cwhite | cwhite | 50.5 | 44 | 4.5 | 1.3
+BOX | fulfilment_cab2     | 3.0 | 5.2 | 0 | cblue  | cblue  | 44.5 | 44 | 1.5 | 1.3
+BOX | fulfilment_wheel2a  | 3.0 | 3.6 | 0 | black  | black  | 49.3 | 42.7 | 0.7 | 0.25
+BOX | fulfilment_wheel2b  | 3.0 | 3.6 | 0 | black  | black  | 49.3 | 45.3 | 0.7 | 0.25
+BOX | fulfilment_wheel2c  | 3.0 | 3.6 | 0 | black  | black  | 44.5 | 42.7 | 0.7 | 0.25
+BOX | fulfilment_wheel2d  | 3.0 | 3.6 | 0 | black  | black  | 44.5 | 45.3 | 0.7 | 0.25
+# truck 3 (red cab) at dock9
+BOX | fulfilment_trailer3 | 3.6 | 6.0 | 0 | cwhite | cwhite | 73.3 | 44 | 4.5 | 1.3
+BOX | fulfilment_cab3     | 3.0 | 5.2 | 0 | cred   | cred   | 67.3 | 44 | 1.5 | 1.3
+BOX | fulfilment_wheel3a  | 3.0 | 3.6 | 0 | black  | black  | 72.1 | 42.7 | 0.7 | 0.25
+BOX | fulfilment_wheel3b  | 3.0 | 3.6 | 0 | black  | black  | 72.1 | 45.3 | 0.7 | 0.25
+BOX | fulfilment_wheel3c  | 3.0 | 3.6 | 0 | black  | black  | 67.3 | 42.7 | 0.7 | 0.25
+BOX | fulfilment_wheel3d  | 3.0 | 3.6 | 0 | black  | black  | 67.3 | 45.3 | 0.7 | 0.25
+# truck 4 (blue cab) at dock12
+BOX | fulfilment_trailer4 | 3.6 | 6.0 | 0 | cwhite | cwhite | 96.1 | 44 | 4.5 | 1.3
+BOX | fulfilment_cab4     | 3.0 | 5.2 | 0 | cblue  | cblue  | 90.1 | 44 | 1.5 | 1.3
+BOX | fulfilment_wheel4a  | 3.0 | 3.6 | 0 | black  | black  | 94.9 | 42.7 | 0.7 | 0.25
+BOX | fulfilment_wheel4b  | 3.0 | 3.6 | 0 | black  | black  | 94.9 | 45.3 | 0.7 | 0.25
+BOX | fulfilment_wheel4c  | 3.0 | 3.6 | 0 | black  | black  | 90.1 | 42.7 | 0.7 | 0.25
+BOX | fulfilment_wheel4d  | 3.0 | 3.6 | 0 | black  | black  | 90.1 | 45.3 | 0.7 | 0.25
+
+# --- office annex at the +x end: two storeys with a glass band between them
+BOX | fulfilment_office_low   | 3.0 | 7.0 | 0 | cwhite | cgrey  | 99.5 | 21 | 3.5 | 10.0
+BOX | fulfilment_office_glass | 7.0 | 8.0 | 0 | cglass | cglass | 99.5 | 21 | 3.6 | 10.0
+BOX | fulfilment_office_top   | 8.0 | 11.0| 0 | cwhite | cgrey  | 99.5 | 21 | 3.5 | 10.0
+
+# --- conveyor gallery bridge to a small sorting annex (lower box with a sloped roof PRISM)
+BOX   | fulfilment_gallery   | 6.0 | 7.0 | 0 | csilver | cglass | 58 | 45 | 20.0 | 3.5
+BOX   | fulfilment_sorting   | 3.0 | 6.0 | 0 | cgrey   | cgrey  | 58 | 51 | 6.0  | 1.6
+PRISM | fulfilment_sort_roof | 6.0 | 7.5 | cnavy | cgrey | 58,49.4 64,51 58,52.6 52,51
+
+# --- flagpole (upright pole plus a SEG flag) and a yellow sign band on the front wall
+CYL | fulfilment_flagpole | 3.0 | 11.0 | csilver | csilver | 15 | 47 | 0.2
+SEG | fulfilment_flag     | 10.5 | 0.5 | yellow | 15,47 | 18,47
+BOX | fulfilment_sign | 7.0 | 8.0 | 0 | yellow | yellow | 58 | 41.0 | 8.0 | 0.3

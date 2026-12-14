@@ -1,0 +1,47 @@
+# b_carrier.pdl - a LIGHT AIRCRAFT CARRIER (grey hull and flight deck, ski-jump bow, island tower with a radar mast, deck lines, two elevators, three deck guns, eight fighters, bollards). DRAFTED by a free worker on the desktop (kilo, kilo-auto/free), judged by geom_op + geom_check_op against 200 x 36 m, 22 m (OK, 21 design shapes). CHANGES BY CLAUDE: the worker joined two rows on one line (the first bollard was lost) and used a tile that does not exist (cyellow, drawn grey): both fixed. KNOWN WEAKNESS: the fighters are about 3 times too small (fuselage 4.8 m, a real fighter is 15 m): a size check for the small things on a design is roadmap work. The worker did NOT browse the web.
+# b_carrier.pdl - light aircraft carrier
+PRISM | carrier_hull | 3.0 | 9.0 | cgrey | cgrey | 6,7 6,25 100,25 106,16 100,7
+BOX | carrier_deck | 9.0 | 10.0 | 0 | cgrey | cgrey | 56 | 16 | 50 | 9.5
+PRISM | carrier_ski_jump | 10.0 | 12.0 | cgrey | cgrey | 100,7 106,16 100,25
+BOX | carrier_island_base | 10.0 | 12.0 | 0 | cgrey | cgrey | 70 | 22 | 4.0 | 2.0
+BOX | carrier_island_mid | 12.0 | 14.0 | 0 | cgrey | cgrey | 70 | 22 | 3.0 | 1.6
+BOX | carrier_island_top | 14.0 | 15.0 | 0 | cgrey | cgrey | 70 | 22 | 2.0 | 1.2
+SEG | carrier_radar | 15.0 | 0.3 | cgrey | 68,22 | 72,22
+BOX | carrier_centre_line | 10.0 | 10.1 | 0 | cwhite | cwhite | 56 | 16 | 48 | 0.15
+BOX | carrier_landing_line | 10.0 | 10.1 | 0 | yellow | yellow | 40 | 16 | 12 | 0.2
+BOX | carrier_elev1 | 9.0 | 9.8 | 0 | cnavy | cnavy | 45 | 10 | 3.0 | 2.0
+BOX | carrier_elev2 | 9.0 | 9.8 | 0 | cnavy | cnavy | 45 | 22 | 3.0 | 2.0
+CYL | carrier_gun1 | 10.0 | 11.0 | cgrey | cgrey | 85 | 10 | 0.4
+CYL | carrier_gun2 | 10.0 | 11.0 | cgrey | cgrey | 85 | 22 | 0.4
+CYL | carrier_gun3 | 10.0 | 11.0 | cgrey | cgrey | 30 | 10 | 0.4
+PRISM | carrier_stern_ramp | 3.0 | 9.0 | cgrey | cgrey | 6,7 6,25 2,16
+BOX | f1_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 20 | 12 | 1.2 | 0.3
+BOX | f1_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 20 | 12 | 0.3 | 1.4
+BOX | f1_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 18.8 | 12 | 0.4 | 0.2
+BOX | f2_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 20 | 20 | 1.2 | 0.3
+BOX | f2_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 20 | 20 | 0.3 | 1.4
+BOX | f2_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 18.8 | 20 | 0.4 | 0.2
+BOX | f3_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 32 | 12 | 1.2 | 0.3
+BOX | f3_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 32 | 12 | 0.3 | 1.4
+BOX | f3_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 30.8 | 12 | 0.4 | 0.2
+BOX | f4_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 32 | 20 | 1.2 | 0.3
+BOX | f4_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 32 | 20 | 0.3 | 1.4
+BOX | f4_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 30.8 | 20 | 0.4 | 0.2
+BOX | f5_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 58 | 12 | 1.2 | 0.3
+BOX | f5_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 58 | 12 | 0.3 | 1.4
+BOX | f5_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 56.8 | 12 | 0.4 | 0.2
+BOX | f6_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 58 | 20 | 1.2 | 0.3
+BOX | f6_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 58 | 20 | 0.3 | 1.4
+BOX | f6_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 56.8 | 20 | 0.4 | 0.2
+BOX | f7_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 80 | 12 | 1.2 | 0.3
+BOX | f7_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 80 | 12 | 0.3 | 1.4
+BOX | f7_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 78.8 | 12 | 0.4 | 0.2
+BOX | f8_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 80 | 20 | 1.2 | 0.3
+BOX | f8_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 80 | 20 | 0.3 | 1.4
+BOX | f8_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 78.8 | 20 | 0.4 | 0.2
+CYL | carrier_bollard1 | 10.0 | 10.6 | cgrey | cgrey | 12 | 10 | 0.2
+CYL | carrier_bollard2 | 10.0 | 10.6 | cgrey | cgrey | 12 | 22 | 0.2
+CYL | carrier_bollard3 | 10.0 | 10.6 | cgrey | cgrey | 50 | 10 | 0.2
+CYL | carrier_bollard4 | 10.0 | 10.6 | cgrey | cgrey | 50 | 22 | 0.2
+CYL | carrier_bollard5 | 10.0 | 10.6 | cgrey | cgrey | 90 | 16 | 0.2
+CYL | carrier_bollard6 | 10.0 | 10.6 | cgrey | cgrey | 90 | 10 | 0.2
