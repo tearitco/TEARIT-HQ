@@ -1,0 +1,15 @@
+# base_yard.pdl - LAYER 'yard': the CAR YARD at the far end of the south bridge (the field where the first mission's cars stand), true geometry. 1 cell = 2 m across, heights in levels.
+# The yard deck meets the end of br_s (x 95..99, y 94..124). Cars are BOX shapes; each has a hotspot cell on its centre (hotspots.txt: action fulton_car_N) and a row in vehicles.pdl.
+PRISM  | yard_deck    | 0 | 2.95 | deckedge | rust | 80,124 112,124 112,142 80,142
+SEG    | yard_rail_w  | 3.5 | 0.2 | yellow | 80,124 | 80,142
+SEG    | yard_rail_e  | 3.5 | 0.2 | yellow | 112,124 | 112,142
+SEG    | yard_rail_s  | 3.5 | 0.2 | yellow | 80,142 | 112,142
+SEG    | yard_rail_nw | 3.5 | 0.2 | yellow | 80,124 | 95,124
+SEG    | yard_rail_ne | 3.5 | 0.2 | yellow | 99,124 | 112,124
+# car 1: a jeep (3 x 1.6 cells), car 2: a sedan, car 3: an armored car (longer, taller)
+BOX    | car_1_body   | 3.0 | 3.8 | 0 | cred   | cred   | 88  | 130 | 1.5 | 0.8
+BOX    | car_1_cab    | 3.8 | 4.4 | 0 | black  | black  | 88  | 130 | 0.7 | 0.6
+BOX    | car_2_body   | 3.0 | 3.7 | 0 | cblue  | cblue  | 96  | 134 | 1.7 | 0.8
+BOX    | car_2_cab    | 3.7 | 4.3 | 0 | black  | black  | 96  | 134 | 0.8 | 0.6
+BOX    | car_3_body   | 3.0 | 4.4 | 0 | brown  | brown  | 104 | 130 | 2.0 | 1.0
+BOX    | car_3_turret | 4.4 | 5.0 | 0 | black  | black  | 104 | 130 | 0.8 | 0.7

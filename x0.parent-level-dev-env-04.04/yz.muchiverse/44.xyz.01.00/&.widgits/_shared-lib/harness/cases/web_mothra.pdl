@@ -1,0 +1,87 @@
+# web_mothra (2026-12-13): the web copy of the title screen game (&.hq-apps/mothra-web/docs/game.js) against the house C ops. The SAME key relays (those of case title_cars: the briefing, mission 1 down the bridge to the sedan, the stats page, the menu pages, Esc) go through the C driver (ops/title_driver.c) and through game.js (tests/run_relay.js); the two ledgers must be IDENTICAL, byte for byte (every row and every FNV chain value). HAND VALUES: tears 3 - 1 + 3 = 5; a tampered reward row is refused by both with the same row number; the published data files under docs/data equal the house files byte for byte. NEGATIVE controls: a relay with one key dropped gives a DIFFERENT ledger; a ledger edited in one row is refused by both.
+RESULTS | ../results/web_mothra.txt
+CASE    | web
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/keys.pdl | app/keys.pdl
+COPY | @.apps/0_the_title_screen/rooms.pdl | app/rooms.pdl
+RUN | cp | -r | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen | $T/app/maps
+EXPECT_EXIT | 0 | the-books-maps-are-copied
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_step.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_step.c
+EXPECT_EXIT | 0 | title_step-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_driver.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_driver.c
+EXPECT_EXIT | 0 | title_driver-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/room_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/room_op.c
+EXPECT_EXIT | 0 | room_op-builds-strict
+WRITE | rA.txt | 1000 1\n1000 1\n1000 1\n1002 1\n13 1\n
+WRITE | rB.txt | 1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1001 1\n1001 1\n1001 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n1003 1\n13 1\n
+WRITE | rB2.txt | 13 1\n
+WRITE | rC.txt | 109 1\n
+WRITE | rD.txt | 1002 1\n1002 1\n1002 1\n1000 1\n1000 1\n1000 1\n13 1\n
+WRITE | rE.txt | 1001 1\n1001 1\n1001 1\n1001 1\n13 1\n
+WRITE | rE2.txt | 1002 1\n1002 1\n1002 1\n1001 1\n1001 1\n1001 1\n1001 1\n1001 1\n13 1\n
+WRITE | rF.txt | 109 1\n27 1\n
+WRITE | rG.txt | 27 1\n
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Test
+EXPECT_EXIT | 0 | the-C-side-makes-its-clone
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rA.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rB2.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rC.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rD.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rE.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rE2.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rF.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rG.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=5 | the-C-ledger-ends-with-5-tears
+RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/run_relay.js | $T/app | $T/js.ledger | Test | $T/rA.txt | $T/rB.txt | $T/rB2.txt | $T/rC.txt | $T/rD.txt | $T/rE.txt | $T/rE2.txt | $T/rF.txt | $T/rG.txt
+EXPECT_EXIT | 0 | the-JS-side-runs-the-same-relays
+EXPECT_OUT | tears=5 page=mothra_base pos=96 85 | the-JS-ledger-ends-with-5-tears-on-the-base-at-its-spawn
+RUN | cmp | $T/app/state/clones.ledger | $T/js.ledger
+EXPECT_EXIT | 0 | THE-TWO-LEDGERS-ARE-IDENTICAL-BYTE-FOR-BYTE
+WRITE | rShort.txt | 1000 1\n
+RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/run_relay.js | $T/app | $T/js2.ledger | Test | $T/rA.txt | $T/rShort.txt
+RUN | cmp | -s | $T/app/state/clones.ledger | $T/js2.ledger
+EXPECT_EXIT | 1 | NEGATIVE-a-different-relay-gives-a-different-ledger
+RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/check_ledger.js | $T/app | $T/app/state/clones.ledger
+EXPECT_OUT | tears=5 clones=1 active=c1 | JS-reads-the-C-ledger-and-says-what-title_op-replay-says
+RUN | sed | -i | s/\p 3 \p h=/\p 9 \p h=/ | $T/app/state/clones.ledger
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | LEDGER TAMPERED at row | NEGATIVE-C-refuses-the-edited-ledger
+RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/check_ledger.js | $T/app | $T/app/state/clones.ledger
+EXPECT_OUT | LEDGER TAMPERED at row | NEGATIVE-JS-refuses-the-same-edit
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/options.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/options.pdl
+EXPECT_EXIT | 0 | published-options.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/missions.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/missions.pdl
+EXPECT_EXIT | 0 | published-missions.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/vehicles.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/vehicles.pdl
+EXPECT_EXIT | 0 | published-vehicles.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/keys.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/keys.pdl
+EXPECT_EXIT | 0 | published-keys.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/rooms.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/rooms.pdl
+EXPECT_EXIT | 0 | published-rooms.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_geometry.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/base_geometry.pdl
+EXPECT_EXIT | 0 | published-base_geometry.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_vehicles.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/base_vehicles.pdl
+EXPECT_EXIT | 0 | published-base_vehicles.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_yard.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/base_yard.pdl
+EXPECT_EXIT | 0 | published-base_yard.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_biomes.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/base_biomes.pdl
+EXPECT_EXIT | 0 | published-base_biomes.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/base_layers.pdl | $HOUSE/&.hq-apps/mothra-web/docs/data/base_layers.pdl
+EXPECT_EXIT | 0 | published-base_layers.pdl-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/map.txt | $HOUSE/&.hq-apps/mothra-web/docs/data/map.txt
+EXPECT_EXIT | 0 | published-map.txt-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/hotspots.txt | $HOUSE/&.hq-apps/mothra-web/docs/data/hotspots.txt
+EXPECT_EXIT | 0 | published-hotspots.txt-equals-the-house-file
+RUN | cmp | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | $HOUSE/&.hq-apps/mothra-web/docs/data/geom_cells.txt
+EXPECT_EXIT | 0 | published-geom_cells.txt-equals-the-house-file
+CLEAN |

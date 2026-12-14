@@ -1,4 +1,4 @@
-# base_vehicles.pdl - LAYER 'vehicles': the transport helicopter and the utility truck of the blueprint (XO dec-13 mgsv-strut-2, "vehicles_and_units"), TRUE geometry, no voxels. 1 cell = 2 m across, heights in levels (1 level = 1 block).
+# base_vehicles.pdl - LAYER 'vehicles': the transport helicopter and the utility truck of the owner's base blueprint, TRUE geometry, no voxels. 1 cell = 2 m across, heights in levels (1 level = 1 block).
 # Helicopter ("18x6x8 blocks": fuselage box, cockpit front, main rotor, tail boom, tail rotor, landing skids) parked on the helipad (disc top 3.0 at 105,74), nose to the west. Parts: BOX centre = middle of cell (cx+0.5), SEG endpoints are cell indices (+0.5), decimals allowed.
 BOX    | heli_body    | 3.5 | 5.3 | 0 | deck   | black  | 104 | 74 | 2.2 | 0.9
 BOX    | heli_cockpit | 3.6 | 5.0 | 0 | cblue  | cblue  | 101 | 74 | 0.9 | 0.7

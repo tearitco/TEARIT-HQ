@@ -1,0 +1,10 @@
+92	84	OFFICER BRIEFING	stub	briefing
+100	84	MESS (EAT)	stub	eat
+104	78	KITCHEN (COOK)	stub	cook
+88	78	BUNK (SLEEP)	stub	sleep
+92	68	SHOWER	stub	shower
+106	71	HELIPAD	stub	helipad
+88	130	JEEP (RECOVER)	stub	fulton_car_1
+96	134	SEDAN (RECOVER)	stub	fulton_car_2
+104	130	ARMORED CAR (RECOVER)	stub	fulton_car_3
+spawn 96 85

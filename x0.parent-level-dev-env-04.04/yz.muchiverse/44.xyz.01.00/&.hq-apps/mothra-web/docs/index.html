@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mothra Base - start</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="hdr"><b>MOTHRA BASE</b><nav><a class="on" href="index.html">Start</a><a href="play.html">Play</a><a href="help.html">Help</a></nav></div>
+<main>
+<div class="hero"><h1>MOTHRA BASE</h1><p>A small base on the sea. Make a clone, walk the base, take a mission, recover a car, read the vehicle stats.<br><small class="dim">Runs in your browser from static files. Your game is a ledger file you keep.</small></p></div>
+<div class="nocash"><b>This is a game.</b> Tears and everything in it are game values with no cash value and no cash exchange, ever. Offline mode: nothing is sent anywhere.</div>
+<div id="msg"></div>
+<div class="opts" id="opts"><div class="card">Loading the game data...</div></div>
+<div class="card" id="panel" style="display:none"></div>
+</main>
+<script src="game.js"></script><script src="app.js"></script>
+<script>
+(function () {
+  var A = MothraApp, G = null, D = null, msgEl = document.getElementById('msg'), panel = document.getElementById('panel');
+  function say(t, ok) { msgEl.textContent = t; msgEl.className = ok === false ? 'bad' : (ok ? 'ok' : ''); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function summary() { var c = G.activeClone(), n = G.st.clones.filter(function (x) { return !x.dead; }).length; return 'tears ' + G.tears() + ' - clones ' + n + (c ? ' - active ' + c.name : ''); }
+  function panelHtml(h) { panel.style.display = 'block'; panel.innerHTML = h; }
+  function render() {
+    var el = document.getElementById('opts'); el.innerHTML = '';
+    G.D.options.forEach(function (o) { var d = document.createElement('div'); d.className = 'card';
+      d.innerHTML = '<h2>' + esc(o.label) + '</h2><small>' + esc(o.action.indexOf('stub') === 0 ? 'not yet' : o.action) + '</small><p></p>';
+      var b = document.createElement('button'); b.textContent = o.label.charAt(0) + o.label.slice(1).toLowerCase(); b.onclick = function () { run(o); }; d.appendChild(b); el.appendChild(d); });
+    var s = document.createElement('div'); s.className = 'card'; s.innerHTML = '<h3>Your game</h3><div class="dim">' + esc(summary()) + '</div><p></p>';
+    var p = document.createElement('a'); p.className = 'btn'; p.href = 'play.html'; p.textContent = 'Continue to the base'; if (!G.activeClone()) { p.style.opacity = .45; p.onclick = function (e) { e.preventDefault(); say('make a clone first (NEW CLONE)', false); }; } s.appendChild(p); el.appendChild(s);
+  }
+  function run(o) {
+    var verb = o.action.split(' ')[0];
+    if (verb === 'new_clone') { panelHtml('<h3>New clone</h3><label>Name (up to ' + G.D.rules.name_max + ' characters)<input id="nm" maxlength="40" value="Clone"></label><p>A clone costs ' + G.D.rules.clone_cost + ' tear (you have ' + G.tears() + ').</p><button id="go">Make the clone</button>');
+      document.getElementById('go').onclick = function () { var r = G.newClone(document.getElementById('nm').value); if (r.ok) { A.save(G); say(r.msg, true); panel.style.display = 'none'; render(); } else say(r.msg, false); }; }
+    else if (verb === 'load') { var h = '<h3>Load</h3>', cl = G.st.clones.filter(function (x) { return !x.dead; });
+      h += cl.length ? '<div>' + cl.map(function (c) { return '<button class="sec" data-id="' + esc(c.id) + '">' + esc(c.name) + (c.id === G.st.active ? ' *' : '') + '</button> '; }).join('') + '</div>' : '<p class="dim">no clones yet</p>';
+      h += '<p>Or load a saved ledger file: <input type="file" id="up"></p><p><button id="dl" class="sec">Download my save</button> <button id="wipe" class="sec">Start over (erase this browser\'s game)</button></p>'; panelHtml(h);
+      Array.prototype.forEach.call(panel.querySelectorAll('button[data-id]'), function (b) { b.onclick = function () { G.pick(b.getAttribute('data-id')); A.save(G); say('active ' + b.textContent, true); render(); }; });
+      document.getElementById('dl').onclick = function () { A.download('mothra-save.ledger', G.text()); };
+      document.getElementById('wipe').onclick = function () { if (confirm('Erase the game in this browser?')) { A.wipe(); G = A.makeGame(D).game; say('fresh game', true); panel.style.display = 'none'; render(); } };
+      document.getElementById('up').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { var g2 = A.makeGame(D).game, res = g2.load(String(r.result)); if (res.ok) { G = g2; A.save(G); say('loaded: ' + summary(), true); render(); } else say('That file is not a valid save: it breaks at row ' + res.bad + '. Nothing was changed.', false); }; r.readAsText(f); }; }
+    else if (verb === 'centroid') { if (!G.activeClone()) say('you cannot possess anyone: no clone and no faith', false); else say('CENTROID OPEN - this page is not built yet (coming later).', true); }
+    else say((o.action.split(' ')[1] || o.label.toLowerCase()) + ': not yet', false);
+  }
+  A.loadData('').then(function (d) { D = d; var m = A.makeGame(d); G = m.game; if (!m.status.ok) say('Your saved game was damaged (it breaks at row ' + m.status.bad + ') and was not loaded.', false); else if (m.status.restored) say('Welcome back: ' + summary(), true); render(); })
+   .catch(function (e) { document.getElementById('opts').innerHTML = '<div class="card">The game data could not be loaded (' + esc(e.message) + '). Open this page from a web server, not from a file.</div>'; });
+}());
+</script></body></html>

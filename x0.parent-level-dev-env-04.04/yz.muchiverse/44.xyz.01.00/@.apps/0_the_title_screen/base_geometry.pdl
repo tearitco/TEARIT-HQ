@@ -1,4 +1,4 @@
-# base_geometry.pdl - Mothra Base STRUTS as TRUE geometry (PRISM, SEG, CYL; BOX when needed), 1 cell = 2 m, heights in cell levels above the floor top. Source: XO dec-13 mgsv-strut-2 blueprint.
+# base_geometry.pdl - Mothra Base STRUTS as TRUE geometry (PRISM, SEG, CYL; BOX when needed), 1 cell = 2 m, heights in cell levels above the floor top. Source: the owner's base blueprint (sizes only).
 # SCALE (owner 2026-12-13: "scaled more correctly", "allowed to make the water limits wider"): the page is 192 x 160 cells (384 x 320 m), the base sits at its centre (everything shifted by +48,+40 from the first version).
 # Blueprint sizes in cells: platform 60 x 55 m = 30 x 27 (ours 34 x 28), helipad 18 to 22 m across = 9 to 11 (ours: disc r 4.5 = 18 m, rim r 5.2 = 20.8 m), bridges 8 to 12 m wide = 4 to 6 (ours 4) and long spans (ours 30 cells = 60 m).
 # geom_op writes: geom3d.txt (the 3D view), geom_cells.txt (collision and the 2D picture), base_biomes_geom.pdl (cell-shorthand rows only: none here). Earlier versions: git history (51244d988 cells, a0ae4210b true shapes at 96 x 80).
