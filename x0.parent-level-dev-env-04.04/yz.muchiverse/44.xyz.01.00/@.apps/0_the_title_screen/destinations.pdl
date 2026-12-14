@@ -1,0 +1,4 @@
+# destinations.pdl - where an ORDER can be delivered (2026-12-14): DEST | id | label | lead_ms. lead_ms is the time an order takes (GAME CONVENTION, game clock milliseconds); an order is delivered when now >= order time + lead_ms (derived from the ORDER ledger rows, nothing stored). Houses and businesses join this list when they exist as entities (roadmap W4).
+DEST | base_storage | The base storage | 30000
+DEST | home | A house | 120000
+DEST | warehouse | The fulfilment warehouse | 60000

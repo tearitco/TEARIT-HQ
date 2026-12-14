@@ -1,0 +1,61 @@
+# title_orders (2026-12-14): the BUGGY and ORDERS (roadmap W3, W4 of BOOK 16.game/ITEM-CATALOG-WALMART-...). Scratch app, start 20 tears (19 after the clone), carry 5 by hand and 40 with a buggy. HAND VALUES: bread costs 1: five breads leave 14 tears, the SIXTH is BAG FULL and writes NO row; take a buggy: the sixth works (13); returning the buggy with 6 items is refused; ORDER 2 hammers (4 each) to home at time 10000 leaves 5 tears, arrives at 11000 (lead 1000): at 10500 it is PENDING, at 11000 it HAS two hammers; a generator (500) is NOT ENOUGH TEARS (exit 4, no row); an unknown destination is exit 2; the replayed tears are 5; changing a price afterwards changes nothing; a hand-edited ORDER row breaks the hash chain (exit 3).
+RESULTS | ../results/title_orders.txt
+CASE    | orders
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+MKDIR | app/store
+COPY | @.apps/0_the_title_screen/jobs/options_start20.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/jobs/store_stock_fixture.pdl | app/store/stock.pdl
+COPY | @.apps/0_the_title_screen/jobs/dest_fixture.pdl | app/destinations.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Shopper
+EXPECT_EXIT | 0 | a-clone-is-made
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_bread
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_bread
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_bread
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_bread
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_bread
+EXPECT_OUT | (14 left) | five-breads-leave-14-tears
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_bread
+EXPECT_OUT | BAG FULL | NEGATIVE-the-sixth-item-by-hand-is-refused
+RUN | grep | -c | ^BUY | $T/app/state/clones.ledger
+EXPECT_OUT | 5 | and-no-sixth-BUY-row-was-written
+RUN | $T/app/ops/+x/title_op.+x | $T/app | buggy | c1 | take
+EXPECT_OUT | carry 40 | a-buggy-raises-the-carry-limit-to-40
+RUN | $T/app/ops/+x/title_op.+x | $T/app | buggy | c1 | take
+EXPECT_OUT | already hold a buggy | NEGATIVE-a-second-buggy-is-refused
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_bread
+EXPECT_OUT | (13 left) | with-the-buggy-the-sixth-bread-works
+RUN | $T/app/ops/+x/title_op.+x | $T/app | buggy | c1 | return
+EXPECT_OUT | BAG TOO FULL | NEGATIVE-the-buggy-cannot-be-returned-with-six-items
+RUN | $T/app/ops/+x/title_op.+x | $T/app | order | c1 | hammer | 2 | home | 10000
+EXPECT_OUT | -8 tears (5 left), arrives at 11000 | the-order-costs-8-and-arrives-at-11000
+RUN | $T/app/ops/+x/title_op.+x | $T/app | delivered | home | 10500
+EXPECT_OUT | PENDING hammer x2 eta 11000 | before-the-time-the-order-is-pending
+RUN | $T/app/ops/+x/title_op.+x | $T/app | delivered | home | 11000
+EXPECT_OUT | HAS hammer x2 | at-the-time-it-has-arrived
+RUN | $T/app/ops/+x/title_op.+x | $T/app | delivered | farm | 99999
+EXPECT_OUT | nothing ordered to farm | NEGATIVE-another-destination-got-nothing
+RUN | $T/app/ops/+x/title_op.+x | $T/app | order | c1 | generator | 1 | home | 12000
+EXPECT_EXIT | 4 | NEGATIVE-the-generator-is-too-dear-exit-4
+RUN | $T/app/ops/+x/title_op.+x | $T/app | order | c1 | hammer | 1 | moon | 12000
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-destination-is-exit-2
+RUN | grep | -c | ^ORDER | $T/app/state/clones.ledger
+EXPECT_OUT | 1 | only-one-ORDER-row-exists
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=5 | the-replayed-ledger-says-5-tears
+WRITE | app/store/stock.pdl | STOCK \p hardware \p hammer \p Claw hammer \p tool \p 99 \p each \p generic\n
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=5 | the-price-is-IN-the-row-new-prices-change-nothing
+RUN | sh | -c | sed -i s/hammer/hammeq/ $T/app/state/clones.ledger
+RUN | grep | -c | hammeq | $T/app/state/clones.ledger
+EXPECT_OUT | 1 | CONTROL-the-edit-landed-in-the-ledger
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_EXIT | 3 | NEGATIVE-a-hand-edited-ORDER-row-breaks-the-chain
+EXPECT_OUT | LEDGER TAMPERED | and-says-so
+CLEAN |

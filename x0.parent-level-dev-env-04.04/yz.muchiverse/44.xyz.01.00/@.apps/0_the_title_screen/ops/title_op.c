@@ -1,6 +1,6 @@
 /* title_op (2026-12-13, Spike A of RESPONSE-PLAN-MOTHRA-BASE...): the logic of a game START SCREEN and the CLONE ledger. Rows are data, the ledger is the only authority.
  *   title_op <app_dir> <verb> [args]      <app_dir> holds options.pdl; state/ is created when missing
- *   show | new_clone <name...> | load | pick <id> | kill <id> | centroid | stub <name> | replay | shop <dept> | inventory [id]   (STORE 2026-12-14: ledger row BUY | clone | item | qty | unit_price; act buy_<id> buys one; store/stock.pdl is data)
+ *   show | new_clone <name...> | load | pick <id> | kill <id> | centroid | stub <name> | replay | shop <dept> | inventory [id] | buggy <id> take/return | order <id> <item> <qty> <dest> <now_ms> | delivered <dest> <now_ms>   (STORE 2026-12-14: ledger row BUY | clone | item | qty | unit_price; act buy_<id> buys one; store/stock.pdl is data)
  * DATA options.pdl (" | " separated, '#' comments): OPTION | id | LABEL | action    RULE | key | number   (clone_cost, start_tears, name_max)
  * LEDGER state/clones.ledger, append-only, last field of every row is a chain value h=<8 hex>: 32-bit FNV-1a of (the previous row's h text, "0" for the first) followed by the row text without its h field.
  *   Row kinds: GRANT | tears | n    CLONE_NEW | id | name | cost    CLONE_DEAD | id    ACTIVE | id.   tears = start_tears + GRANT - cost of CLONE_NEW rows.
@@ -21,7 +21,7 @@
 static char app[3000], lpath[3200];
 static struct { char id[40], label[80], action[80]; } opt[MAXO]; static int nopt;
 static long clone_cost = 1, start_tears = 3, name_max = 24, busted_pct = 20, ko_pct = 30;   /* busted_pct / ko_pct: the share of tears lost when busted (jail) or killed (hospital), GAME CONVENTION (owner 2026-12-14: "lose some money / items") */
-static struct { char id[16], name[100], page[40]; int dead, haspos, px, py; } cl[MAXC]; static int ncl; static char active[16] = "none"; static long tears; static int nrows;
+static struct { char id[16], name[100], page[40]; int dead, haspos, px, py, buggy; } cl[MAXC]; static int ncl; static char active[16] = "none"; static long tears; static int nrows;
 /* MISSIONS (missions.pdl, data) and their progress (ledger rows MISSION_START / MISSION_DONE) */
 static struct { char id[24], title[100], giver[24], goal[24]; long reward; } ms[16]; static int nms;
 static struct { char mid[24], clone[16]; int done; } pr[128]; static int npr;
@@ -30,7 +30,13 @@ static struct { char id[24], label[60], cls[16]; } vt[16]; static int nvt;
 static struct { char id[24], type[24], name[60], start[8]; int recovered; } vh[32]; static int nvh;
 /* THE STORE (2026-12-14, design BOOK 16.game/ITEM-CATALOG-WALMART-...): store/stock.pdl STOCK rows (data) and the BAGS derived from the ledger rows BUY | clone | item | qty | unit_price (the price is IN the row) */
 static struct { char id[40], name[64], dept[20]; long price; } st[1200]; static int nst;
+/* THE BUGGY AND ORDERS (2026-12-14, design BOOK 16.game/ITEM-CATALOG-... roadmap W3, W4): ledger rows BUGGY | clone | take|return (holding a buggy raises the carry limit) and ORDER | clone | item | qty | unit_price | dest | tick_ms (paid now, DELIVERED when now >= tick + the destination's lead time: nothing about delivery is stored). Destinations are data: destinations.pdl  DEST | id | label | lead_ms. */
+static long carry_plain = 5, carry_buggy = 40;   /* RULE rows carry_plain / carry_buggy: GAME CONVENTION, how many items a clone can hold by hand or with a buggy */
+static struct { char id[24], label[60]; long lead; } ds[16]; static int nds;
+static struct { char clone[16], item[40], dest[24]; long qty, tick; } od[600]; static int nod;
 static struct { char clone[16], item[40]; long qty; } inv[600]; static int ninv;
+static long bagqty(const char *clone) { long n = 0; for (int i = 0; i < ninv; i++) if (!strcmp(inv[i].clone, clone)) n += inv[i].qty; return n; }
+static long carry_limit(int i) { return cl[i].buggy ? carry_buggy : carry_plain; }   /* by hand or with a buggy */
 static int id_ok(const char *s) { if (!*s || strlen(s) > 39) return 0; for (; *s; s++) if (!((*s >= 'a' && *s <= 'z') || (*s >= '0' && *s <= '9') || *s == '_')) return 0; return 1; }
 static void inv_add(const char *clone, const char *item, long qty) { for (int i = 0; i < ninv; i++) if (!strcmp(inv[i].clone, clone) && !strcmp(inv[i].item, item)) { inv[i].qty += qty; return; } if (ninv < 600) { snprintf(inv[ninv].clone, 16, "%.15s", clone); snprintf(inv[ninv].item, 40, "%.39s", item); inv[ninv].qty = qty; ninv++; } }
 static void trim(char *s) { char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; char *b = s; while (*b == ' ') b++; if (b != s) memmove(s, b, strlen(b) + 1); }
@@ -39,7 +45,7 @@ static void load_options(void) {
     while (fgets(ln, sizeof ln, f)) { char *g[4]; int k = 0; char *c = ln; while (k < 4) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
         if (g[0][0] == '#') continue;
         if (!strcmp(g[0], "OPTION") && k >= 4 && nopt < MAXO) { snprintf(opt[nopt].id, 40, "%.39s", g[1]); snprintf(opt[nopt].label, 80, "%.79s", g[2]); snprintf(opt[nopt].action, 80, "%.79s", g[3]); nopt++; }
-        else if (!strcmp(g[0], "RULE") && k >= 3) { long v = atol(g[2]); if (!strcmp(g[1], "clone_cost")) clone_cost = v; else if (!strcmp(g[1], "start_tears")) start_tears = v; else if (!strcmp(g[1], "name_max")) name_max = v; else if (!strcmp(g[1], "busted_pct")) busted_pct = v; else if (!strcmp(g[1], "ko_pct")) ko_pct = v; } }
+        else if (!strcmp(g[0], "RULE") && k >= 3) { long v = atol(g[2]); if (!strcmp(g[1], "clone_cost")) clone_cost = v; else if (!strcmp(g[1], "start_tears")) start_tears = v; else if (!strcmp(g[1], "name_max")) name_max = v; else if (!strcmp(g[1], "busted_pct")) busted_pct = v; else if (!strcmp(g[1], "ko_pct")) ko_pct = v; else if (!strcmp(g[1], "carry_plain")) carry_plain = v; else if (!strcmp(g[1], "carry_buggy")) carry_buggy = v; } }
     fclose(f); }
 static uint32_t fnv(uint32_t h, const char *s) { for (; *s; s++) { h ^= (unsigned char)*s; h *= 16777619u; } return h; }
 /* chain value of a row: FNV-1a over (previous h text) + row text. */
@@ -48,14 +54,14 @@ static char lasth[9] = "0";
 /* replay the ledger: 0 ok, or the 1-based row number of the first bad row. */
 static int replay_ledger(void) {
     for (int i = 0; i < nvh; i++) vh[i].recovered = 0;
-    nrows = 0; ncl = 0; npr = 0; ninv = 0; tears = start_tears; snprintf(active, sizeof active, "none"); snprintf(lasth, sizeof lasth, "0");
+    nrows = 0; ncl = 0; npr = 0; ninv = 0; nod = 0; tears = start_tears; snprintf(active, sizeof active, "none"); snprintf(lasth, sizeof lasth, "0");
     FILE *f = fopen(lpath, "r"); if (!f) return 0; char ln[600]; int bad = 0;
     while (!bad && fgets(ln, sizeof ln, f)) { ln[strcspn(ln, "\r\n")] = 0; nrows++;
         char *hp = strstr(ln, " | h="); if (!hp || strlen(hp + 5) != 8) { bad = nrows; break; }
         char hv[9]; snprintf(hv, 9, "%s", hp + 5); *hp = 0; char want[9]; chain(lasth, ln, want); if (strcmp(want, hv)) { bad = nrows; break; } snprintf(lasth, sizeof lasth, "%s", hv);
-        char *g[5]; int k = 0; char *c = ln; while (k < 5) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; }
+        char *g[8]; int k = 0; char *c = ln; while (k < 8) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; }
         if (!strcmp(g[0], "GRANT") && k >= 3) tears += atol(g[2]);
-        else if (!strcmp(g[0], "CLONE_NEW") && k >= 4 && ncl < MAXC) { snprintf(cl[ncl].id, 16, "%.15s", g[1]); snprintf(cl[ncl].name, 100, "%.99s", g[2]); snprintf(cl[ncl].page, 40, "mothra_base"); cl[ncl].haspos = 0; cl[ncl].dead = 0; ncl++; tears -= atol(g[3]); }
+        else if (!strcmp(g[0], "CLONE_NEW") && k >= 4 && ncl < MAXC) { snprintf(cl[ncl].id, 16, "%.15s", g[1]); snprintf(cl[ncl].name, 100, "%.99s", g[2]); snprintf(cl[ncl].page, 40, "mothra_base"); cl[ncl].haspos = 0; cl[ncl].dead = 0; cl[ncl].buggy = 0; ncl++; tears -= atol(g[3]); }
         else if (!strcmp(g[0], "CLONE_DEAD") && k >= 2) { for (int i = 0; i < ncl; i++) if (!strcmp(cl[i].id, g[1])) cl[i].dead = 1; if (!strcmp(active, g[1])) snprintf(active, sizeof active, "none"); }
         else if (!strcmp(g[0], "ACTIVE") && k >= 2) snprintf(active, sizeof active, "%.15s", g[1]);
         else if (!strcmp(g[0], "PAGE") && k >= 3) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; if (hit < 0) bad = nrows; else { snprintf(cl[hit].page, 40, "%.39s", g[2]); cl[hit].haspos = 0; } }
@@ -65,7 +71,11 @@ static int replay_ledger(void) {
         else if (!strcmp(g[0], "MISSION_START") && k >= 3 && npr < 128) { snprintf(pr[npr].mid, 24, "%.23s", g[1]); snprintf(pr[npr].clone, 16, "%.15s", g[2]); pr[npr].done = 0; npr++; }
         else if (!strcmp(g[0], "MISSION_DONE") && k >= 3) { int hit = -1; for (int i = 0; i < npr; i++) if (!pr[i].done && !strcmp(pr[i].mid, g[1]) && !strcmp(pr[i].clone, g[2])) hit = i; if (hit < 0) bad = nrows; else pr[hit].done = 1; }
         else if (!strcmp(g[0], "BUY") && k >= 5) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; long q = atol(g[3]), up = atol(g[4]);   /* BUY | clone | item | qty | unit_price: a living clone, an id, 1..99 of it, a price of at least 1, and the total must be within the tears it has (a hand-edited row that overspends is a tampered ledger) */
-            if (hit < 0 || !id_ok(g[2]) || q < 1 || q > 99 || up < 1 || q * up > tears) bad = nrows; else { tears -= q * up; inv_add(g[1], g[2], q); } }
+            if (hit < 0 || !id_ok(g[2]) || q < 1 || q > 99 || up < 1 || q * up > tears || bagqty(g[1]) + q > carry_limit(hit)) bad = nrows; else { tears -= q * up; inv_add(g[1], g[2], q); } }
+        else if (!strcmp(g[0], "BUGGY") && k >= 3) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; int take = !strcmp(g[2], "take"), ret = !strcmp(g[2], "return");   /* BUGGY | clone | take|return: you cannot take a second buggy or return one you do not hold */
+            if (hit < 0 || (!take && !ret) || (take && cl[hit].buggy) || (ret && !cl[hit].buggy)) bad = nrows; else if (ret && bagqty(g[1]) > carry_plain) bad = nrows; else cl[hit].buggy = take; }
+        else if (!strcmp(g[0], "ORDER") && k >= 7) { int hit = -1; for (int i = 0; i < ncl; i++) if (!cl[i].dead && !strcmp(cl[i].id, g[1])) hit = i; long q = atol(g[3]), up = atol(g[4]), tk = atol(g[6]); int dok = 0; for (int i = 0; i < nds; i++) if (!strcmp(ds[i].id, g[5])) dok = 1;   /* ORDER | clone | item | qty | unit_price | dest | tick_ms: paid now, delivered later (derived); a hand-edited row that overspends or names no destination is a tampered ledger */
+            if (hit < 0 || !id_ok(g[2]) || q < 1 || q > 99 || up < 1 || !dok || tk < 0 || q * up > tears || nod >= 600) bad = nrows; else { tears -= q * up; snprintf(od[nod].clone, 16, "%.15s", g[1]); snprintf(od[nod].item, 40, "%.39s", g[2]); snprintf(od[nod].dest, 24, "%.23s", g[5]); od[nod].qty = q; od[nod].tick = tk; nod++; } }
         else bad = nrows; }
     fclose(f); return bad; }
 static int append_row(const char *row) { char h[9]; chain(lasth, row, h); char full[1500]; int n = snprintf(full, sizeof full, "%.1400s | h=%s\n", row, h); int fd = open(lpath, O_WRONLY | O_CREAT | O_APPEND, 0644); if (fd < 0) return -1; ssize_t w = write(fd, full, (size_t)n); close(fd); if (w != n) return -1; snprintf(lasth, sizeof lasth, "%s", h); return 0; }
@@ -85,6 +95,12 @@ static void load_missions(void) {
     while (fgets(ln, sizeof ln, f)) { char *g[6]; int k = 0; char *c = ln; while (k < 6) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
         if (g[0][0] == 0x23 || strcmp(g[0], "MISSION") || k < 6 || nms >= 16) continue;
         snprintf(ms[nms].id, 24, "%.23s", g[1]); snprintf(ms[nms].title, 100, "%.99s", g[2]); snprintf(ms[nms].giver, 24, "%.23s", g[3]); snprintf(ms[nms].goal, 24, "%.23s", g[4]); ms[nms].reward = atol(g[5]); nms++; }
+    fclose(f); }
+static void load_dests(void) {   /* destinations.pdl: DEST | id | label | lead_ms (the time an order takes to arrive; GAME CONVENTION numbers in the data) */
+    char p[3100], ln[300]; snprintf(p, sizeof p, "%s/destinations.pdl", app); FILE *f = fopen(p, "r"); nds = 0; if (!f) return;
+    while (fgets(ln, sizeof ln, f)) { char *g[8]; int k = 0; char *c = ln; while (k < 8) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
+        if (g[0][0] == 0x23 || strcmp(g[0], "DEST") || k < 4 || nds >= 16 || !id_ok(g[1]) || atol(g[3]) < 0) continue;
+        snprintf(ds[nds].id, 24, "%.23s", g[1]); snprintf(ds[nds].label, 60, "%.59s", g[2]); ds[nds].lead = atol(g[3]); nds++; }
     fclose(f); }
 static void load_stock(void) {   /* store/stock.pdl: STOCK | dept | id | name | type | price | unit | source (a bad or duplicate row is skipped: item_op check is the judge) */
     char p[3100], ln[500]; snprintf(p, sizeof p, "%s/store/stock.pdl", app); FILE *f = fopen(p, "r"); nst = 0; if (!f) return;
@@ -110,7 +126,7 @@ int main(int argc, char **argv) {
         argc = n; argv = xv; }
     if (argc < 3) { fprintf(stderr, "usage: title_op <app_dir> show|new_clone <name>|load|pick <id>|kill <id>|centroid|stub <name>|replay|clones|arrest <id> busted/ko|where [id]|place <id> <x> <y>|act <id> <action>|missions [id]\n"); return 2; }
     snprintf(app, sizeof app, "%.2900s", argv[1]); const char *v = argv[2]; char sd[3100]; snprintf(sd, sizeof sd, "%s/state", app); mkdir(sd, 0755); snprintf(lpath, sizeof lpath, "%s/clones.ledger", sd);
-    load_options(); load_missions(); load_vehicles(); load_stock(); int bad = replay_ledger();
+    load_options(); load_missions(); load_vehicles(); load_stock(); load_dests(); int bad = replay_ledger();
     if (!strcmp(v, "replay")) { if (bad) { printf("LEDGER TAMPERED at row %d\n", bad); return 3; } printf("tears=%ld clones=%d active=%s\n", tears, living(), active); return 0; }
     if (bad) { printf("LEDGER TAMPERED at row %d\n", bad); return 3; }
     if (!strcmp(v, "show")) { write_ui("ready"); return 0; }
@@ -176,11 +192,31 @@ int main(int argc, char **argv) {
         for (int j = 0; j < ninv; j++) if (!strcmp(inv[j].clone, cl[i].id)) { const char *nm = inv[j].item; for (int s = 0; s < nst; s++) if (!strcmp(st[s].id, inv[j].item)) nm = st[s].name; printf("BAG %s %s x%ld\n", inv[j].item, nm, inv[j].qty); any = 1; }
         if (!any) printf("the bag is empty\n");
         return 0; }
+    if (!strcmp(v, "buggy")) {   /* buggy <id> take|return: the shopping buggy (a cart): while you hold one you can carry carry_buggy items instead of carry_plain */
+        if (argc < 5 || (strcmp(argv[4], "take") && strcmp(argv[4], "return"))) { fprintf(stderr, "usage: title_op <app_dir> buggy <id> take|return\n"); return 2; }
+        int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; } int take = !strcmp(argv[4], "take");
+        if (take && cl[i].buggy) { printf("you already hold a buggy\n"); return 0; } if (!take && !cl[i].buggy) { printf("you hold no buggy\n"); return 0; }
+        if (!take && bagqty(cl[i].id) > carry_plain) { printf("BAG TOO FULL to return the buggy: %ld items, %ld by hand\n", bagqty(cl[i].id), carry_plain); return 0; }
+        char row[200]; snprintf(row, sizeof row, "BUGGY | %.15s | %s", cl[i].id, argv[4]); if (append_row(row)) return 3; cl[i].buggy = take; printf("BUGGY %s %s (carry %ld)\n", cl[i].id, argv[4], carry_limit(i)); return 0; }
+    if (!strcmp(v, "order")) {   /* order <id> <item> <qty> <dest> <now_ms>: pay now (price in the row), delivered at now_ms + the destination's lead time: nothing is stored about delivery */
+        if (argc < 8) { fprintf(stderr, "usage: title_op <app_dir> order <id> <item> <qty> <dest> <now_ms>\n"); return 2; }
+        int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; } int hit = -1; for (int s = 0; s < nst; s++) if (!strcmp(st[s].id, argv[4])) hit = s; if (hit < 0) { printf("ORDER %s: not in stock\n", argv[4]); return 0; }
+        int dok = -1; for (int d = 0; d < nds; d++) if (!strcmp(ds[d].id, argv[6])) dok = d; if (dok < 0) { printf("ORDER: no such destination %s\n", argv[6]); return 2; }
+        long q = atol(argv[5]), now = atol(argv[7]); if (q < 1 || q > 99 || now < 0) { fprintf(stderr, "bad quantity or time\n"); return 2; }
+        long total = q * st[hit].price; if (tears < total) { printf("NOT ENOUGH TEARS to order %ld x %s: %ld needed, %ld left\n", q, st[hit].name, total, tears); return 4; }
+        char row[300]; snprintf(row, sizeof row, "ORDER | %.15s | %.39s | %ld | %ld | %.23s | %ld", cl[i].id, st[hit].id, q, st[hit].price, ds[dok].id, now); if (append_row(row)) return 3; tears -= total;
+        printf("ORDERED %ld x %s to %s -%ld tears (%ld left), arrives at %ld\n", q, st[hit].name, ds[dok].label, total, tears, now + ds[dok].lead); return 0; }
+    if (!strcmp(v, "delivered")) {   /* delivered <dest> <now_ms>: what has ARRIVED at a destination (orders whose time is up) and what is still on the way: both derived from the ORDER rows */
+        if (argc < 5) { fprintf(stderr, "usage: title_op <app_dir> delivered <dest> <now_ms>\n"); return 2; } long now = atol(argv[4]); int dok = -1; for (int d = 0; d < nds; d++) if (!strcmp(ds[d].id, argv[3])) dok = d; if (dok < 0) { fprintf(stderr, "no such destination\n"); return 2; }
+        int any = 0; for (int j = 0; j < nod; j++) { if (strcmp(od[j].dest, argv[3])) continue; long eta = od[j].tick + ds[dok].lead; if (eta <= now) printf("HAS %s x%ld\n", od[j].item, od[j].qty); else printf("PENDING %s x%ld eta %ld\n", od[j].item, od[j].qty, eta); any = 1; }
+        if (!any) printf("nothing ordered to %s\n", argv[3]);
+        return 0; }
     if (!strcmp(v, "act")) { if (argc < 5) return 2; int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; } const char *a = argv[4];
         if (!strncmp(a, "buy_", 4)) {   /* buy one of a STOCK item: a BUY row with the price in it, or a message when there are not enough tears (nothing is written then) */
             int hit = -1; for (int s = 0; s < nst; s++) if (!strcmp(st[s].id, a + 4)) hit = s;
             if (hit < 0) { printf("ACT %s: not in stock\n", a); return 0; }
             if (tears < st[hit].price) { printf("NOT ENOUGH TEARS for %s: %ld needed, %ld left\n", st[hit].name, st[hit].price, tears); return 0; }
+            if (bagqty(cl[i].id) + 1 > carry_limit(i)) { printf("BAG FULL: you carry %ld of %ld (take a buggy to carry more)\n", bagqty(cl[i].id), carry_limit(i)); return 0; }
             char row[300]; snprintf(row, sizeof row, "BUY | %.15s | %.39s | 1 | %ld", cl[i].id, st[hit].id, st[hit].price); if (append_row(row)) return 3; tears -= st[hit].price; inv_add(cl[i].id, st[hit].id, 1);
             printf("BOUGHT %s x1 -%ld tears (%ld left)\n", st[hit].name, st[hit].price, tears); return 0; }
         if (!strncmp(a, "fulton_", 7)) {   /* recovery of a yard vehicle to the base */

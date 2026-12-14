@@ -3,6 +3,7 @@
  *   item_op sort <types.pdl> <ids.txt>                    ids.txt = lines "ITEMID | id" (or bare ids); prints "ITEM | id | type | cdda": the type of the FIRST KEYWORD row whose substring the id contains, else misc; then "COUNT | type | n" lines
  *   item_op check <types.pdl> <stock.pdl> [ids.txt]       validates "STOCK | dept | id | name | type | price | unit | source" rows: 8 fields, dept in DEPT, type in TYPE, id [a-z0-9_]+ and UNIQUE, name not empty, price an integer 1..999, unit not empty,
  *                                                         source in generic|cdda|df|rpgmaker, and with ids.txt a source of cdda needs the id to be IN that list. Prints "BAD | line | why" (first 20), then "COUNT | dept | n" and "TYPES | type n ...". Exit 0 clean, 1 any BAD, 2 usage, 3 unreadable.
+ *   item_op bom <stock.pdl> <blueprints.pdl>              the BILL OF MATERIALS judge (BLUEPRINT and NEED rows, every NEED item must be a STOCK id; exit 0 clean, 1 any BAD)
  * types.pdl (" | " separated, '#' comments): TYPE | id | label  DEPT | id | label  SKIP | prefix  KEYWORD | type | substring.   Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/item_op.+x ops/item_op.c */
 #include <ctype.h>
 #include <stdio.h>
@@ -34,7 +35,7 @@ static int read_ids(const char *path, char **out, int max) {   /* "ITEMID | id" 
     while (fgets(ln, sizeof ln, f) && n < max) { char *h = strchr(ln, '#'); if (h) *h = 0; int k = split(ln, fl, 4); const char *id = k >= 2 && !strcmp(fl[0], "ITEMID") ? fl[1] : fl[0]; if (!*id) continue; out[n++] = dup(id); }
     fclose(f); return n; }
 int main(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "usage: item_op ids|sort|check ...\n"); return 2; }
+    if (argc < 2) { fprintf(stderr, "usage: item_op ids|sort|check|bom ...\n"); return 2; }
     if (!strcmp(argv[1], "ids") && argc == 4) {
         if (load_types(argv[3])) return 3;
         FILE *f = fopen(argv[2], "r"); if (!f) { fprintf(stderr, "item_op: cannot read %s\n", argv[2]); return 3; }
@@ -71,4 +72,21 @@ int main(int argc, char **argv) {
                 if (!why[0]) { if (ns < MAXN) seen[ns++] = dup(id); for (int j = 0; j < nd; j++) if (!strcmp(depts[j], dept)) dc[j]++; for (int j = 0; j < nt; j++) if (!strcmp(types[j], type)) tc[j]++; } }
             if (why[0]) { bad++; if (bad <= 20) printf("BAD | line %d | %s\n", lineno, why); } }
         fclose(f); for (int j = 0; j < nd; j++) if (dc[j]) printf("COUNT | %s | %d\n", depts[j], dc[j]); printf("TYPES |"); for (int j = 0; j < nt; j++) if (tc[j]) printf(" %s %d", types[j], tc[j]); printf("\nROWS | %d | bad %d\n", rows, bad); return bad ? 1 : 0; }
-    fprintf(stderr, "usage: item_op ids <cdda-tiles.pdl> <types.pdl> | sort <types.pdl> <ids.txt> | check <types.pdl> <stock.pdl> [ids.txt]\n"); return 2; }
+    if (!strcmp(argv[1], "bom") && argc == 4) {   /* bom <stock.pdl> <blueprints.pdl>: the BILL OF MATERIALS judge. BLUEPRINT | id | name | category | difficulty(1..5) and NEED | blueprint | item_id | qty(1..500) | note; every NEED item must be a STOCK id, every blueprint needs at least 3 NEED rows, ids unique, the separator exactly space-pipe-space */
+        FILE *f = fopen(argv[2], "r"); if (!f) { fprintf(stderr, "item_op: cannot read %s\n", argv[2]); return 3; }
+        static char *sid[MAXN]; int nsid = 0; char ln[1024];
+        while (fgets(ln, sizeof ln, f) && nsid < MAXN) { if (strncmp(ln, "STOCK", 5)) continue; char *p = strstr(ln, " | "); if (!p) continue; p = strstr(p + 3, " | "); if (!p) continue; p += 3; char *e = strstr(p, " | "); if (!e) continue; *e = 0; while (*p == ' ') p++; char *q = p + strlen(p); while (q > p && q[-1] == ' ') *--q = 0; sid[nsid++] = dup(p); }
+        fclose(f); FILE *g = fopen(argv[3], "r"); if (!g) { fprintf(stderr, "item_op: cannot read %s\n", argv[3]); return 3; }
+        static char bid[256][40]; static int bneed[256], bkind[256]; int nb = 0, bad = 0, lineno = 0, rows = 0;
+        while (fgets(ln, sizeof ln, g)) { lineno++; if (ln[0] == '#' || ln[0] == '\n' || ln[0] == '\r') continue; ln[strcspn(ln, "\r\n")] = 0; char *fl[8]; int k = 0; char *c = ln; while (k < 8) { fl[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; }
+            int isb = !strncmp(fl[0], "BLUEPRINT", 9), isn = !strncmp(fl[0], "NEED", 4);   /* a prefix match: a row that starts with the keyword but has a bare pipe must be reported, never silently skipped */ if (!isb && !isn) continue; rows++; char why[160] = "";
+            if (k != 5) snprintf(why, sizeof why, "needs 5 fields separated by space-pipe-space, has %d", k);
+            else if (isb) { int okid = *fl[1] != 0 && strlen(fl[1]) < 40; for (const char *s = fl[1]; *s; s++) if (!(islower((unsigned char)*s) || isdigit((unsigned char)*s) || *s == '_')) okid = 0; int d = atoi(fl[4]);
+                if (!okid) snprintf(why, sizeof why, "bad blueprint id %s", fl[1]); else if (d < 1 || d > 5) snprintf(why, sizeof why, "difficulty %s not 1..5", fl[4]); else if (!*fl[2]) snprintf(why, sizeof why, "empty name");
+                else { for (int i = 0; i < nb; i++) if (!strcmp(bid[i], fl[1])) snprintf(why, sizeof why, "duplicate blueprint %s", fl[1]); if (!why[0] && nb < 256) { snprintf(bid[nb], 40, "%s", fl[1]); bneed[nb] = 0; bkind[nb] = 0; nb++; } } }
+            else { int bi = -1; for (int i = 0; i < nb; i++) if (!strcmp(bid[i], fl[1])) bi = i; int found = 0; for (int i = 0; i < nsid; i++) if (!strcmp(sid[i], fl[2])) { found = 1; break; } long q = atol(fl[3]);
+                if (bi < 0) snprintf(why, sizeof why, "NEED for unknown blueprint %s", fl[1]); else if (!found) snprintf(why, sizeof why, "item %s is not in the stock", fl[2]); else if (q < 1 || q > 500) snprintf(why, sizeof why, "qty %s not 1..500", fl[3]); else bneed[bi]++; }
+            if (why[0]) { bad++; if (bad <= 20) printf("BAD | line %d | %s\n", lineno, why); } }
+        fclose(g); for (int i = 0; i < nb; i++) { printf("BP | %s | needs %d\n", bid[i], bneed[i]); if (bneed[i] < 3) { bad++; printf("BAD | blueprint %s | fewer than 3 NEED rows\n", bid[i]); } }
+        printf("BOMROWS | %d | blueprints %d | bad %d\n", rows, nb, bad); (void)bkind; return bad ? 1 : 0; }
+    fprintf(stderr, "usage: item_op ids <cdda-tiles.pdl> <types.pdl> | sort <types.pdl> <ids.txt> | check <types.pdl> <stock.pdl> [ids.txt] | bom <stock.pdl> <blueprints.pdl>\n"); return 2; }

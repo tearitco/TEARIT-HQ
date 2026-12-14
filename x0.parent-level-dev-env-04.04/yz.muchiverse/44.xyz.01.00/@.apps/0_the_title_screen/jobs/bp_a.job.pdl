@@ -1,0 +1,7 @@
+# bp_a.job.pdl - hand-off recipe (2026-12-14): twelve BLUEPRINTS with a bill of materials from the Walmart stock only, judged by item_op bom.
+JOB | bp_a | opencode/subq-savant-1.4-free,opencode/iceman-free,opencode/big-pickle,opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free,opencode/mimo-v2.6-flash-free,opencode/nemotron-3.5-lightning-free | 600 | @.apps/0_the_title_screen/jobs/bp_a.task.txt | BLUEPRINTS.pdl
+INPUT | @.apps/0_the_title_screen/ops/item_op.c
+INPUT | @.apps/0_the_title_screen/store/stock.pdl
+JUDGE | gcc -std=gnu11 -O2 -o i.bin item_op.c && ./i.bin bom stock.pdl BLUEPRINTS.pdl > r.txt && [ $(grep -c ^BP r.txt) -ge 12 ]
+# bp_a.job.pdl - hand-off recipe (2026-12-14): the bp_a page as DATA, judged by geom_op + geom_check_op against the real-dimension table bp_a.dims.pdl. Owner: jets, rockets, tanks, heavy machinery, boats, subs, trailers and carriers.
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

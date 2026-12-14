@@ -8,6 +8,8 @@ COPY | @.apps/0_the_title_screen/jobs/item_stock_good.pdl | good.pdl
 COPY | @.apps/0_the_title_screen/jobs/item_stock_bad.pdl | bad.pdl
 COPY | @.apps/0_the_title_screen/jobs/item_ids_fixture.txt | idsfix.txt
 COPY | @.apps/0_the_title_screen/jobs/item_stock_sep.pdl | sep.pdl
+COPY | @.apps/0_the_title_screen/jobs/bom_good.pdl | bomgood.pdl
+COPY | @.apps/0_the_title_screen/jobs/bom_bad.pdl | bombad.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/i | $HOUSE/@.apps/0_the_title_screen/ops/item_op.c
 EXPECT_EXIT | 0 | builds-strict
 RUN | sh | -c | $T/i ids tiles.pdl types.pdl > ids.txt
@@ -40,4 +42,15 @@ EXPECT_EXIT | 2 | NEGATIVE-no-arguments-is-exit-2
 RUN | $T/i | check | types.pdl | sep.pdl | idsfix.txt
 EXPECT_EXIT | 1 | NEGATIVE-a-pipe-without-the-spaces-is-refused-title_op-would-skip-that-row
 EXPECT_OUT | separator must be space-pipe-space | and-says-why
+RUN | $T/i | bom | good.pdl | bomgood.pdl
+EXPECT_EXIT | 0 | a-blueprint-with-three-stocked-needs-passes
+EXPECT_OUT | needs 3 | the-need-count-of-shelf-is-printed
+RUN | $T/i | bom | good.pdl | bombad.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-bad-bill-of-materials-fails
+EXPECT_OUT | NEED for unknown blueprint ghost | an-unknown-blueprint-is-named
+EXPECT_OUT | item unicorn is not in the stock | an-item-outside-the-stock-is-named
+EXPECT_OUT | qty 0 not 1..500 | a-zero-quantity-is-caught
+EXPECT_OUT | needs 5 fields | a-bare-pipe-row-is-caught
+EXPECT_OUT | difficulty 9 not 1..5 | a-bad-difficulty-is-caught
+EXPECT_OUT | fewer than 3 NEED rows | a-thin-blueprint-is-caught
 CLEAN |
