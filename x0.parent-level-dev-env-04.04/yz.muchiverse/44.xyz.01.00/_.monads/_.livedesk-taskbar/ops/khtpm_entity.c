@@ -3823,6 +3823,7 @@ static int g_text_popup_n_lines = 0;
  * old rules exactly (no focus, keys never close, a click closes). */
 static int g_text_has_next = 0;                 /* the popup on screen was opened with a next command */
 static int g_text_keep_focus = 0;               /* the next re-open must take focus again (the old popup closes first) */
+static int g_text_reassert = 0;               /* 2026-12-13: focus re-asserts used since the last click (cap 3); see the FocusOut handler */
 static char g_text_shown_file[TP_PATH_BUF] = ""; /* the text file the popup shows now (the next command's "previous") */
 
 /* Right on the focused verse popup: run the next command (argv lines in <pkg>/show_text_next.txt) with
@@ -5873,7 +5874,7 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                             XMapRaised(dpy, text_popup_win);
                             /* 2026-12-13 VERSE NEXT: a verse popup with a next command keeps keyboard focus across the
                              * re-open that Right causes; any other popup opens without focus, as before. */
-                            if (g_text_keep_focus) { text_popup_take_focus(dpy, text_popup_win); g_text_keep_focus = 0; }
+                            if (g_text_keep_focus) { g_text_reassert = 0; text_popup_take_focus(dpy, text_popup_win); g_text_keep_focus = 0; }
                             /* REAL FIX 2026-08-24, direct user report ("i
                              * want text to stay on screen till clicked...
                              * it closes very aggressively, when i press a
@@ -6479,6 +6480,7 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                  * see the creation-site fix above). */
                 if (g_text_has_next) {
                     /* 2026-12-13 VERSE NEXT: a verse popup takes focus on a click and stays open; Right/Escape do the rest. */
+                    g_text_reassert = 0;
                     if (text_popup_take_focus(dpy, text_popup_win)) append_history("VERSE_FOCUS");
                 } else {
                     close_context_menu(dpy, text_popup_win);
@@ -6503,6 +6505,11 @@ XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"Muc
                 XGetInputFocus(dpy, &now, &rev);
                 append_history("VERSE_FOCUS_%s mode=%s detail=%s focus_now=0x%lx", xev.type == FocusIn ? "IN" : "OUT",
                                focus_mode_name(xev.xfocus.mode), focus_detail_name(xev.xfocus.detail), (unsigned long)now);
+                /* 2026-12-13 FOCUS FIX (from the trace, bug bounty OPEN 2026-12-13): 3 drops to None, mode Normal (no grab), 1 to 3 s after a click, popup still open: the compositor took keyboard focus back. Ask again, but ONLY when nobody has focus (never steal it from a window the user went to), at most 3 times per click. */
+                if (xev.type == FocusOut && g_text_has_next && now == None && g_text_reassert < 3) {
+                    g_text_reassert++;
+                    if (text_popup_take_focus(dpy, text_popup_win)) append_history("VERSE_FOCUS_REASSERT %d", g_text_reassert);
+                }
             } else if (xev.type == Expose) {
                 need_redraw = 1;
             } else if (xev.type == ButtonPress && xev.xbutton.button == 1 && g_is_cursword && g_cursword_awaiting_place) {
