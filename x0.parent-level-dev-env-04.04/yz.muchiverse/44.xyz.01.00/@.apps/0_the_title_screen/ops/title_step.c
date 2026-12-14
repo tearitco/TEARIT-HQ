@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define MAXROW 40
+#define MAXROW 128 /* was 40: the Mothra Base page has 80 rows, every move below row 40 was refused (found 2026-12-13 by the water job judge control) */
 #define LBUF 8192
 static char desk[3000];
 static char mrows[MAXROW][LBUF]; static int roww[MAXROW], nrow;
