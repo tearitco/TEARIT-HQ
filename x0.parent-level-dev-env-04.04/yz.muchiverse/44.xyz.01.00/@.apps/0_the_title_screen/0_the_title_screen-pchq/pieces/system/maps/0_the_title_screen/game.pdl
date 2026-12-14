@@ -6,7 +6,7 @@ GAME         | icon               |
 GAME         | label              | The Title Screen
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 25
+GAME         | n_desks            | 30
 GAME         | desk_1_id          | title
 GAME         | desk_1_label       | title
 GAME         | desk_2_id          | mothra_base
@@ -57,3 +57,13 @@ GAME         | desk_24_id         | shop_auto
 GAME         | desk_24_label      | shop auto
 GAME         | desk_25_id         | town
 GAME         | desk_25_label      | town
+GAME         | desk_26_id         | shop_electronics
+GAME         | desk_26_label      | shop electronics
+GAME         | desk_27_id         | shop_toys
+GAME         | desk_27_label      | shop toys
+GAME         | desk_28_id         | shop_sporting
+GAME         | desk_28_label      | shop sporting
+GAME         | desk_29_id         | shop_clothing
+GAME         | desk_29_label      | shop clothing
+GAME         | desk_30_id         | shop_furniture
+GAME         | desk_30_label      | shop furniture

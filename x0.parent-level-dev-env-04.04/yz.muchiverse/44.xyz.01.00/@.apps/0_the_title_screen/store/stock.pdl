@@ -1,4 +1,4 @@
-# stock.pdl - the WALMART stock (2026-12-14), STOCK | dept | id | name | type | price | unit | source. MERGED from free-worker drafts (opencode subq-savant on the Mac: stock_a = grocery, household, health; stock_b = hardware, tools, garden, auto; more departments follow), judged by item_op check, every line read by claude. CHANGES BY CLAUDE: one malformed separator fixed (and item_op made strict about it), the opioid rows (codeine, oxycodone, tramadol, morphine) and condoms removed (a family game), ids that appear in two lists kept once (the dedicated hardware/tools department wins). Prices are in TEARS, a game currency with no cash value. The workers did not browse the web; source cdda = the id is in catalog/cdda_item_ids.txt (id string only, CC-BY-SA 3.0 tileset list), df/rpgmaker = a category name only.
+# stock.pdl - the WALMART stock (2026-12-14; third worker list stock_c added: electronics, toys, sporting, clothing, furniture; crossbow, bolts and bow removed as weapons), STOCK | dept | id | name | type | price | unit | source. MERGED from free-worker drafts (opencode subq-savant on the Mac: stock_a = grocery, household, health; stock_b = hardware, tools, garden, auto; more departments follow), judged by item_op check, every line read by claude. CHANGES BY CLAUDE: one malformed separator fixed (and item_op made strict about it), the opioid rows (codeine, oxycodone, tramadol, morphine) and condoms removed (a family game), ids that appear in two lists kept once (the dedicated hardware/tools department wins). Prices are in TEARS, a game currency with no cash value. The workers did not browse the web; source cdda = the id is in catalog/cdda_item_ids.txt (id string only, CC-BY-SA 3.0 tileset list), df/rpgmaker = a category name only.
 STOCK  | hardware  | 2x4  | Lumber 2x4  | material  | 3  | each  | cdda
 STOCK  | hardware  | nail  | Nails  | material  | 2  | box  | cdda
 STOCK  | hardware  | hinge  | Door hinge  | material  | 4  | each  | cdda
@@ -161,3 +161,111 @@ STOCK  | health  | alcohol_wipes  | Alcohol wipes  | medicine  | 1  | box  | cdd
 STOCK  | health  | tourniquet_upper  | Tourniquet  | medicine  | 7  | each  | cdda
 STOCK  | health  | potion  | Potion  | medicine  | 10  | each  | rpgmaker
 STOCK  | health  | antidote  | Antidote  | medicine  | 12  | each  | rpgmaker
+STOCK  | electronics  | battery  | Battery  | electronics  | 3  | pack  | cdda
+STOCK  | electronics  | heavy_flashlight  | Heavy flashlight  | electronics  | 15  | each  | cdda
+STOCK  | electronics  | light_bulb  | Light bulb  | electronics  | 4  | box  | cdda
+STOCK  | electronics  | cell_phone  | Cell phone  | electronics  | 40  | each  | cdda
+STOCK  | electronics  | smart_phone  | Smart phone  | electronics  | 120  | each  | cdda
+STOCK  | electronics  | laptop  | Laptop  | electronics  | 300  | each  | cdda
+STOCK  | electronics  | eink_tablet_pc  | E-ink tablet  | electronics  | 90  | each  | cdda
+STOCK  | electronics  | radio  | Radio  | electronics  | 30  | each  | cdda
+STOCK  | electronics  | two_way_radio  | Two-way radio  | electronics  | 45  | each  | cdda
+STOCK  | electronics  | television  | Television  | electronics  | 180  | each  | cdda
+STOCK  | electronics  | camera  | Camera  | electronics  | 60  | each  | cdda
+STOCK  | electronics  | headphones_circumaural  | Headphones  | electronics  | 20  | each  | cdda
+STOCK  | electronics  | microphone_xlr_generic  | Microphone  | electronics  | 35  | each  | cdda
+STOCK  | electronics  | soldering_iron  | Soldering iron  | tool  | 25  | each  | cdda
+STOCK  | electronics  | solder_wire  | Solder wire  | material  | 6  | pack  | cdda
+STOCK  | electronics  | multimeter  | Multimeter  | tool  | 30  | each  | cdda
+STOCK  | electronics  | hc_wire  | Heavy cable  | material  | 12  | pack  | cdda
+STOCK  | electronics  | antenna  | Antenna  | electronics  | 10  | each  | cdda
+STOCK  | electronics  | usb_drive  | USB drive  | electronics  | 9  | each  | cdda
+STOCK  | electronics  | hair_dryer  | Hair dryer  | electronics  | 22  | each  | cdda
+STOCK  | electronics  | toaster  | Toaster  | electronics  | 45  | each  | cdda
+STOCK  | electronics  | cable_speaker  | Speaker cable  | material  | 8  | pack  | cdda
+STOCK  | toys  | teddy_bear  | Teddy bear  | toy  | 8  | each  | cdda
+STOCK  | toys  | talking_doll  | Talking doll  | toy  | 12  | each  | cdda
+STOCK  | toys  | straw_doll  | Straw doll  | toy  | 3  | each  | cdda
+STOCK  | toys  | bath_toy  | Bath toy  | toy  | 3  | each  | cdda
+STOCK  | toys  | deck_of_cards  | Deck of cards  | toy  | 4  | pack  | cdda
+STOCK  | toys  | marble  | Marbles  | toy  | 2  | pack  | cdda
+STOCK  | toys  | bat_nerf  | Foam bat  | toy  | 9  | each  | cdda
+STOCK  | toys  | portable_game  | Handheld game  | toy  | 35  | each  | cdda
+STOCK  | toys  | robot_kit_box  | Robot kit  | toy  | 40  | box  | cdda
+STOCK  | toys  | puzzlebox  | Puzzle box  | toy  | 10  | each  | df
+STOCK  | toys  | toy_potion  | Toy potion  | toy  | 2  | each  | rpgmaker
+STOCK  | toys  | building_blocks  | Building blocks  | toy  | 12  | box  | generic
+STOCK  | toys  | wooden_puzzle  | Wooden puzzle  | toy  | 6  | each  | generic
+STOCK  | toys  | kite  | Kite  | toy  | 7  | each  | generic
+STOCK  | toys  | yo_yo  | Yo-yo  | toy  | 2  | each  | generic
+STOCK  | toys  | spinning_top  | Spinning top  | toy  | 2  | each  | generic
+STOCK  | toys  | toy_train  | Toy train  | toy  | 15  | each  | generic
+STOCK  | toys  | toy_car  | Toy car  | toy  | 4  | each  | generic
+STOCK  | toys  | rubber_duck  | Rubber duck  | toy  | 2  | each  | generic
+STOCK  | toys  | board_game  | Board game  | toy  | 18  | box  | generic
+STOCK  | toys  | dice_set  | Dice set  | toy  | 3  | pack  | generic
+STOCK  | toys  | crayons  | Crayons  | toy  | 3  | box  | generic
+STOCK  | toys  | coloring_book  | Coloring book  | book  | 4  | each  | generic
+STOCK  | toys  | jigsaw_puzzle  | Jigsaw puzzle  | toy  | 8  | box  | generic
+STOCK  | sporting  | baseball  | Baseball  | sports  | 3  | each  | cdda
+STOCK  | sporting  | basketball  | Basketball  | sports  | 12  | each  | cdda
+STOCK  | sporting  | football  | Football  | sports  | 10  | each  | cdda
+STOCK  | sporting  | bowling_ball  | Bowling ball  | sports  | 25  | each  | cdda
+STOCK  | sporting  | frisbee  | Frisbee  | sports  | 5  | each  | cdda
+STOCK  | sporting  | golf_ball  | Golf balls  | sports  | 3  | pack  | cdda
+STOCK  | sporting  | golf_club  | Golf club  | sports  | 20  | each  | cdda
+STOCK  | sporting  | golf_bag  | Golf bag  | container  | 18  | each  | cdda
+STOCK  | sporting  | boxing_gloves  | Boxing gloves  | sports  | 16  | each  | cdda
+STOCK  | sporting  | helmet_football  | Football helmet  | armor  | 25  | each  | cdda
+STOCK  | sporting  | helmet_bike  | Bike helmet  | armor  | 18  | each  | cdda
+STOCK  | sporting  | rollerblades  | Rollerblades  | sports  | 35  | each  | cdda
+STOCK  | sporting  | fishing_rod_basic  | Fishing rod  | tool  | 12  | each  | cdda
+STOCK  | sporting  | fishing_rod_professional  | Pro fishing rod  | tool  | 45  | each  | cdda
+STOCK  | sporting  | fishing_hook_basic  | Fishing hooks  | misc  | 2  | pack  | cdda
+STOCK  | sporting  | backpack_hiking  | Hiking backpack  | container  | 28  | each  | cdda
+STOCK  | sporting  | disc_golf  | Disc golf disc  | sports  | 6  | each  | cdda
+STOCK  | sporting  | tent_kit  | Tent kit  | tool  | 60  | box  | cdda
+STOCK  | sporting  | archery_target_box  | Archery target  | sports  | 40  | box  | cdda
+STOCK  | sporting  | beach_volleyball  | Beach volleyball  | sports  | 8  | each  | cdda
+STOCK  | sporting  | gloves_golf  | Golf glove  | clothing  | 7  | each  | cdda
+STOCK  | sporting  | jump_rope  | Jump rope  | sports  | 4  | each  | generic
+STOCK  | sporting  | dumbbell_pair  | Dumbbells  | sports  | 20  | each  | generic
+STOCK  | sporting  | yoga_mat  | Yoga mat  | sports  | 12  | each  | generic
+STOCK  | clothing  | dress_shirt  | Dress shirt  | clothing  | 15  | each  | cdda
+STOCK  | clothing  | dress  | Dress  | clothing  | 18  | each  | cdda
+STOCK  | clothing  | dress_shoes  | Dress shoes  | clothing  | 20  | each  | cdda
+STOCK  | clothing  | boots  | Boots  | clothing  | 22  | each  | cdda
+STOCK  | clothing  | boots_hiking  | Hiking boots  | clothing  | 30  | each  | cdda
+STOCK  | clothing  | boots_winter  | Winter boots  | clothing  | 28  | each  | cdda
+STOCK  | clothing  | boots_rubber  | Rubber boots  | clothing  | 14  | each  | cdda
+STOCK  | clothing  | coat_rain  | Raincoat  | clothing  | 16  | each  | cdda
+STOCK  | clothing  | coat_winter  | Winter coat  | clothing  | 35  | each  | cdda
+STOCK  | clothing  | cowboy_hat  | Cowboy hat  | clothing  | 12  | each  | cdda
+STOCK  | clothing  | hat_cotton  | Cotton hat  | clothing  | 6  | each  | cdda
+STOCK  | clothing  | wool_socks  | Wool socks  | clothing  | 4  | pack  | cdda
+STOCK  | clothing  | gloves_wool  | Wool gloves  | clothing  | 5  | each  | cdda
+STOCK  | clothing  | gloves_leather  | Leather gloves  | clothing  | 10  | each  | cdda
+STOCK  | clothing  | leather_jacket  | Leather jacket  | clothing  | 40  | each  | cdda
+STOCK  | clothing  | leather_belt  | Leather belt  | clothing  | 8  | each  | cdda
+STOCK  | clothing  | leather_sandals  | Leather sandals  | clothing  | 10  | each  | cdda
+STOCK  | clothing  | trenchcoat_leather  | Trench coat  | clothing  | 45  | each  | cdda
+STOCK  | clothing  | pants_leather  | Leather pants  | clothing  | 25  | each  | cdda
+STOCK  | clothing  | skirt_leather  | Leather skirt  | clothing  | 18  | each  | cdda
+STOCK  | clothing  | apron_cotton  | Cotton apron  | clothing  | 6  | each  | cdda
+STOCK  | clothing  | boxer_shorts  | Boxer shorts  | clothing  | 5  | pack  | cdda
+STOCK  | clothing  | wool_suit  | Wool suit  | clothing  | 55  | each  | cdda
+STOCK  | clothing  | sewing_kit  | Sewing kit  | tool  | 12  | box  | cdda
+STOCK  | clothing  | thread  | Thread spool  | material  | 2  | pack  | cdda
+STOCK  | clothing  | button_plastic  | Plastic buttons  | material  | 1  | pack  | cdda
+STOCK  | clothing  | knitting_needles  | Knitting needles  | tool  | 4  | each  | cdda
+STOCK  | clothing  | robe  | Robe  | clothing  | 20  | each  | rpgmaker
+STOCK  | clothing  | hood  | Hood  | clothing  | 8  | each  | df
+STOCK  | furniture  | mattress  | Mattress  | furniture  | 50  | each  | cdda
+STOCK  | furniture  | oil_lamp  | Oil lamp  | furniture  | 15  | each  | cdda
+STOCK  | furniture  | atomic_lamp  | Atomic lamp  | furniture  | 80  | each  | cdda
+STOCK  | furniture  | mountable_heater  | Wall heater  | furniture  | 120  | each  | cdda
+STOCK  | furniture  | bookcase  | Bookcase  | furniture  | 45  | each  | df
+STOCK  | furniture  | cabinet  | Cabinet  | furniture  | 40  | each  | df
+STOCK  | furniture  | chest  | Storage chest  | furniture  | 35  | each  | df
+STOCK  | furniture  | sofa  | Sofa  | furniture  | 35  | each  | generic
+STOCK  | furniture  | coffee_table  | Coffee table  | furniture  | 22  | each  | generic

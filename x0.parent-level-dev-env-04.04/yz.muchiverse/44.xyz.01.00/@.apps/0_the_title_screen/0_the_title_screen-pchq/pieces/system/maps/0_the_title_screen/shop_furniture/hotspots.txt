@@ -1,0 +1,11 @@
+2	2	Mattress  50 tears	stub	buy_mattress
+19	2	Oil lamp  15 tears	stub	buy_oil_lamp
+2	4	Atomic lamp  80 tears	stub	buy_atomic_lamp
+19	4	Wall heater  120 tears	stub	buy_mountable_heater
+2	6	Bookcase  45 tears	stub	buy_bookcase
+19	6	Cabinet  40 tears	stub	buy_cabinet
+2	8	Storage chest  35 tears	stub	buy_chest
+19	8	Sofa  35 tears	stub	buy_sofa
+2	10	Coffee table  22 tears	stub	buy_coffee_table
+17	14	BACK TO THE STORE	goto	walmart
+spawn 17 13

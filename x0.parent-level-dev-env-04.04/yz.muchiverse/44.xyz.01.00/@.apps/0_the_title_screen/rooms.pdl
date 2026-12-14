@@ -141,3 +141,9 @@ ROOM | town | 240 | 248 | 3
 CELL | town | 12 | 112 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
 CELL | town | 16 | 114 | spawn   | start | - | -
 CELL | town | 82 | 138 | hotspot | WALMART: ENTER (SHOP) | goto | walmart
+# --- the second row of Walmart departments (2026-12-14, from the third worker list) ---
+CELL | walmart | 3  | 13 | hotspot | ELECTRONICS | goto | shop_electronics
+CELL | walmart | 11 | 13 | hotspot | TOYS        | goto | shop_toys
+CELL | walmart | 19 | 13 | hotspot | SPORTING    | goto | shop_sporting
+CELL | walmart | 27 | 13 | hotspot | CLOTHING    | goto | shop_clothing
+CELL | walmart | 35 | 13 | hotspot | FURNITURE   | goto | shop_furniture
