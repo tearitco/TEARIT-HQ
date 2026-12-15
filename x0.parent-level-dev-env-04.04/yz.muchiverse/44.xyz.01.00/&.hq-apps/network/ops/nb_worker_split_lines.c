@@ -10,16 +10,20 @@
  *   line 6 = viewport width
  *   line 7 = viewport height
  *   line 8 = scrollbar gutter width (renderer decision)
+ *   line 9 = method
+ *   line 10 = post body
+ *   line 11 = multipart spec
+ *   line 12 = rendered row pitch (renderer ROW_H; 0/absent = reference pitch)
  */
-static void split_lines(char *fields[9]) {
+static void split_lines(char *fields[13]) {
     int fi = 0;
     char *p = g_rbuf;
     fields[0] = p;
     for (size_t i = 0; i < g_rlen; i++) {
         if (g_rbuf[i] == '\n') {
             g_rbuf[i] = 0;
-            if (i + 1 < g_rlen && fi < 8) fields[++fi] = &g_rbuf[i + 1];
+            if (i + 1 < g_rlen && fi < 12) fields[++fi] = &g_rbuf[i + 1];
         }
     }
-    for (int k = fi + 1; k < 9; k++) fields[k] = NULL;
+    for (int k = fi + 1; k < 13; k++) fields[k] = NULL;
 }

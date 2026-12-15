@@ -1,0 +1,124 @@
+# simple_machines (2026-12-06, D221): the lever gym (@.apps/simple-machines) and the concept report op. Scratch house only ($T); both ops are built from source into $T.
+# Every expected number is HAND-COMPUTED, not copied from a run:
+#   lever 2000/1000 mm, 10000 mN: MA = 2000/1000 = 2.000, load force = 10000 x 2000 / 1000 = 20000 mN, the load moves 1000/2000 = 0.500 as far, work out = RULE lever_eff_pct = 95.
+#   lever 500/1500 mm, 9000 mN: MA = 500/1500 = 0.333, load force = 9000 x 500 / 1500 = 3000 mN, the load moves 1500/500 = 3.000 times as far.
+#   weights: effect_force = |log2 2| = 1, effect_motion = |log2 0.5| = 1, effect_energy = |log2 0.95| = 0.0740 (0.9 gives 0.1520); each divided by the largest = 1.0000, 1.0000, 0.0740.
+#   lever vs a spoke that points at ONE master (a unit axis): cosine = 1 / sqrt(1 + 1 + 0.0740^2) = 1 / 1.4161 = 0.7061.
+#   fixture spokes over masters a b c: s1 (a), s2 (a b), s3 (c), s4 (a): cos(s1,s2) = 1/sqrt(2) = 0.7071, cos(s1,s3) = 0, cos(s1,s4) = 1.
+# NOTE: EXPECT_HAS / EXPECT_LACKS read only the first 16 KB of a file (harness_case_op.c), so a check on the 22 KB real report uses grep -c; EXPECT_LACKS on a big file would pass vacuously.
+# Sabotage: a mutant op (torque formula, tipping direction, cosine denominator) is built, run, and must LACK what the real op prints; each is vacuity-guarded with cmp.
+RESULTS | ../results/simple_machines.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+COPYDIR | @.apps/simple-machines | sm
+COPYDIR | @.apps/simple-machines/tests/fx | fx
+COPYDIR | &.widgits/concept-bank/data/spokes | cb/spokes
+COPYDIR | &.widgits/concept-bank/data/masters | cb/masters
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+EXPECT_EXIT | 0 | fixture-lever_op-builds-from-source
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/report_op.+x | $HOUSE/&.widgits/_shared-lib/ops/concept_report_op.c | -lm
+EXPECT_EXIT | 0 | fixture-concept_report_op-builds-from-source
+
+CASE | lever-solve
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | solve | 2000 | 1000 | 10000 | -
+EXPECT_OUT_IS | ma_x1000=2000 load_force_mN=20000 load_disp_ratio_x1000=500 work_ratio_pct=95 balanced=yes | HAND-2.000-advantage-20000-mN-load-moves-half-95-percent-work
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | solve | 2000 | 1000 | 10000 | 20000
+EXPECT_OUT | balanced=yes | HAND-effort-torque-2e7-equals-load-torque-2e7
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | solve | 2000 | 1000 | 10000 | 25000
+EXPECT_OUT | balanced=tips_load | HAND-load-torque-2.5e7-beats-effort-2e7-so-the-load-side-goes-down
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | solve | 2000 | 1000 | 10000 | 15000
+EXPECT_OUT | balanced=tips_effort | HAND-load-torque-1.5e7-loses-to-effort-2e7-so-the-effort-side-goes-down
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | solve | 500 | 1500 | 9000 | -
+EXPECT_OUT_IS | ma_x1000=333 load_force_mN=3000 load_disp_ratio_x1000=3000 work_ratio_pct=95 balanced=yes | HAND-a-short-effort-arm-gives-advantage-0.333-less-force-3x-the-distance
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | solve | 0 | 1000 | 10000 | -
+EXPECT_EXIT | 3 | an-arm-of-zero-refuses-exit-3
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | solve | 2000 | 10001 | 10000 | -
+EXPECT_EXIT | 3 | an-arm-over-lever_arm_max_mm-refuses-exit-3
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | solve | 2000
+EXPECT_EXIT | 2 | too-few-arguments-is-usage-exit-2
+RUN | cp | $T/sm/rules.pdl | $T/rules_missing.pdl
+RUN | sed | -i | /lever_eff_pct/d | $T/rules_missing.pdl
+RUN | $T/lever_op.+x | $T/rules_missing.pdl | solve | 2000 | 1000 | 10000 | -
+EXPECT_EXIT | 9 | a-missing-rule-refuses-exit-9-no-constant-hides-in-the-C
+
+CASE | provable-weights
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | measure
+EXPECT_OUT | WEIGHT \p force \p 1.0000 | HAND-effort-force-weight-1.0000
+EXPECT_OUT | WEIGHT \p motion \p 1.0000 | HAND-motion-weight-1.0000
+EXPECT_OUT | WEIGHT \p energy \p 0.0740 | HAND-energy-weight-0.0740-from-the-95-percent-efficiency
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | check | $T/sm/bank/spokes/lever.pdl
+EXPECT_OUT_IS | same | the-COMMITTED-lever-spoke-equals-what-the-op-derives
+RUN | cp | $T/sm/bank/spokes/lever.pdl | $T/lever_drift.pdl
+RUN | sed | -i | s/WEIGHT=0.0740/WEIGHT=0.0741/ | $T/lever_drift.pdl
+RUN | $T/lever_op.+x | $T/sm/rules.pdl | check | $T/lever_drift.pdl
+EXPECT_EXIT | 1 | a-hand-edited-weight-is-caught-exit-1
+RUN | cp | $T/sm/rules.pdl | $T/rules_eff90.pdl
+RUN | sed | -i | s/\(lever_eff_pct[^0-9]*\)95$/\190/ | $T/rules_eff90.pdl
+RUN | grep | -c | lever_eff_pct[^0-9]*90$ | $T/rules_eff90.pdl
+EXPECT_OUT_IS | 1 | fixture-the-eff90-rules-really-say-90
+RUN | $T/lever_op.+x | $T/rules_eff90.pdl | measure
+EXPECT_OUT | WEIGHT \p energy \p 0.1520 | HAND-more-friction-more-energy-weight-abs-log2-0.9-is-0.1520
+RUN | $T/lever_op.+x | $T/rules_eff90.pdl | check | $T/sm/bank/spokes/lever.pdl
+EXPECT_EXIT | 1 | the-direction-is-real-change-the-efficiency-rule-and-the-old-spoke-no-longer-matches
+
+CASE | sabotage-torque-formula
+RUN | cp | $HOUSE/@.apps/simple-machines/ops/lever_op.c | $T/m1.c
+RUN | sed | -i | s#load_force_mN = force \* de / dl#load_force_mN = force * dl / de# | $T/m1.c
+RUN | cmp | -s | $HOUSE/@.apps/simple-machines/ops/lever_op.c | $T/m1.c
+EXPECT_EXIT | 1 | vacuity-guard-mutant-1-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m1.+x | $T/m1.c | -lm
+EXPECT_EXIT | 0 | mutant-1-builds
+RUN | $T/m1.+x | $T/sm/rules.pdl | solve | 2000 | 1000 | 10000 | -
+EXPECT_LACKS | load_force_mN=20000 | SABOTAGE-1-is-caught-the-real-op-prints-20000-here-the-mutant-prints-5000
+
+CASE | sabotage-tipping-direction
+RUN | cp | $HOUSE/@.apps/simple-machines/ops/lever_op.c | $T/m2.c
+RUN | sed | -i | s/effort_torque < load_torque/effort_torque > load_torque/ | $T/m2.c
+RUN | cmp | -s | $HOUSE/@.apps/simple-machines/ops/lever_op.c | $T/m2.c
+EXPECT_EXIT | 1 | vacuity-guard-mutant-2-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m2.+x | $T/m2.c | -lm
+EXPECT_EXIT | 0 | mutant-2-builds
+RUN | $T/m2.+x | $T/sm/rules.pdl | solve | 2000 | 1000 | 10000 | 25000
+EXPECT_LACKS | balanced=tips_load | SABOTAGE-2-is-caught-the-real-op-says-tips_load-here-the-mutant-says-tips_effort
+
+CASE | cosine-report
+RUN | $T/report_op.+x | $T/fx/spokes | $T/fx/masters | $T/out_fx
+EXPECT_EXIT | 0 | the-report-op-runs-on-the-fixture-bank
+EXPECT_HAS | out_fx/concept_report.txt | NN \p s1 \p s4 1.0000 \p s2 0.7071 \p s3 0.0000 | HAND-s1-is-identical-to-s4-and-45-degrees-from-s2
+EXPECT_HAS | out_fx/concept_report.txt | NN \p s2 \p s1 0.7071 \p s4 0.7071 \p s3 0.0000 | HAND-s2-sits-45-degrees-from-both-a-only-spokes
+EXPECT_HAS | out_fx/concept_report.txt | NN \p s3 \p s1 0.0000 \p s2 0.0000 \p s4 0.0000 | HAND-s3-points-at-c-and-is-orthogonal-to-everyone
+EXPECT_HAS | out_fx/concept_report.md | s1 | the-markdown-twin-is-written-too
+RUN | $T/report_op.+x | $T/fx/spokes | $T/fx/masters | $T/out_fx2
+RUN | cmp | -s | $T/out_fx/concept_report.txt | $T/out_fx2/concept_report.txt
+EXPECT_EXIT | 0 | deterministic-two-runs-give-the-same-txt
+RUN | cmp | -s | $T/out_fx/concept_report.md | $T/out_fx2/concept_report.md
+EXPECT_EXIT | 0 | deterministic-two-runs-give-the-same-md
+
+CASE | cosine-real-bank-and-metabank
+SUMTREE | ba | cb
+RUN | $T/report_op.+x | $T/cb/spokes | $T/cb/masters | $T/out_real | $T/sm/bank/spokes
+EXPECT_EXIT | 0 | the-report-op-runs-on-the-real-bank-plus-the-lever-bank
+SUMTREE | bb | cb
+EXPECT_EQ | $ba | $bb | the-shared-bank-is-read-only-not-one-byte-changed
+RUN | grep | -c | -F | dangling=0 | $T/out_real/concept_report.txt
+EXPECT_OUT_IS | 1 | no-spoke-points-at-a-master-that-has-no-file
+RUN | grep | -c | -F | XN \p lever \p acceleration 0.7061 \p gravity_constant 0.7061 \p mass 0.7061 | $T/out_real/concept_report.txt
+EXPECT_OUT_IS | 1 | HAND-lever-vs-a-single-master-spoke-is-1-over-sqrt-2.0055-=-0.7061
+RUN | grep | -c | -F | XPTR \p lever \p energy \p 0.0740 | $T/out_real/concept_report.txt
+EXPECT_OUT_IS | 1 | the-metabank-view-lists-the-lever-pointers-with-the-derived-weight
+RUN | cmp | -s | $T/out_real/concept_report.txt | $HOUSE/@.apps/simple-machines/bank/concept_report.txt
+EXPECT_EXIT | 0 | the-COMMITTED-report-equals-a-fresh-run-it-is-never-stale
+RUN | cmp | -s | $T/out_real/concept_report.md | $HOUSE/@.apps/simple-machines/bank/concept_report.md
+EXPECT_EXIT | 0 | the-COMMITTED-markdown-report-equals-a-fresh-run
+
+CASE | sabotage-cosine-denominator
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/concept_report_op.c | $T/m3.c
+RUN | sed | -i | s#return d / (sqrt(na) \* sqrt(nb));#return d / (na * nb);# | $T/m3.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/concept_report_op.c | $T/m3.c
+EXPECT_EXIT | 1 | vacuity-guard-mutant-3-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m3.+x | $T/m3.c | -lm
+EXPECT_EXIT | 0 | mutant-3-builds
+RUN | $T/m3.+x | $T/fx/spokes | $T/fx/masters | $T/out_m3
+EXPECT_LACKS | out_m3/concept_report.txt | NN \p s1 \p s4 1.0000 \p s2 0.7071 | SABOTAGE-3-is-caught-the-real-op-prints-0.7071-here-the-mutant-does-not

@@ -24,3 +24,6 @@ Every rule of every game is an op: a small reusable program a harness, an FSM no
 - Visual feedback (muzzle flash, hit mark, death pose, tracer, pool) is derived from the ledger by `hangar_events_op`, as event rows, never state a rule reads.
 - Still open: the monster phase is inside `doom_hangar_op.c` (roadmap step 4 checks it), and the start path is still shell.
 - Proof per change: a case in `harness/cases/doom_*.pdl` that can fail, sabotage-checked, plus a photo opened by the agent.
+
+## OWNER RULE 2026-12-06: verbs follow real physical, anatomical and chemical logic
+Every new verb and rule models a REAL process (energy balance, tissue damage, combustion, buoyancy ...), named in the decision log row and in the concept bank (`@.apps/<app>/concepts.pdl`, real PARENT, realised-by, status), so a local AI can generalise from the causal shape. Cause before number: rule order and direction must be the real ones. Label every departure (Minecraft parity, game convenience) `GAME CONVENTION` with what the real process would be. Full text: `02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md` section 17; worked example: D220 and the physiology concepts of rmmc.

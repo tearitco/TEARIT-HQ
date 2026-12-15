@@ -32,3 +32,7 @@ The C op and the JS are graded byte for byte against each other (a chain mined b
 - UI state I changed by mistake while driving (a tap landed on the left palettes panel): the left panel shows the Chemicals+Compounds palette instead of the palettes list; the editor's HUD reads `poss hero_01` since my taps on the Player cell. Neither is data; restore from the editor's own menus.
 - Pals sidebar for the party and wallet options; rules as `COMMAND` rows with event pages (D92); signatures; market price discovery; multi-round tournaments.
 - Backup of the earlier state: git tag `tear-back-2026-11-24` and `/home/no/Desktop/github/work/tear-back/` (source archive + sha256).
+
+
+## Planned: word duels (2026-12-08)
+A second arena match kind, hangman / wheel of fortune played by pets from their taught words, is designed in `TEAR-IT-WORD-DUEL-HANGMAN-WHEEL-PVP-DESIGN-2026-12-08.md` (D231). NOT BUILT; it needs the `TEACH` verb first.

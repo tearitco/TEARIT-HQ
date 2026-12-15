@@ -12,6 +12,8 @@ RULE  | tree_trunk   | wood_side
 RULE  | tree_leaves  | leaves
 # tree_mode events = a tree is an EVENT (tree:trunk:crown_r:crown_h), drawn as a trunk with a FLOATING crown; columns = the old solid-column tree (leaves from the ground, trunk poking out the top). tree_leaf_rgb = the crown colour, hex.
 RULE  | tree_mode    | events
+# D238: tree_trunk_blocks 1 = trunks are world blocks so the engine draws only the crown (tree:<trunk>:<crown_r>:<crown_h>:c); 0 or absent = the old unsuffixed rows.
+RULE  | tree_trunk_blocks | 1
 RULE  | tree_leaf_rgb | 4f9a34
 # TILE | name | slot | png under the Mineclonia asset root (shared/MINECLONIA-ASSET-SOURCE-LOCATION.pdl) | fallback colour if the PNG is missing | tint | overlay
 # The grass top, the leaves and the grass-side overlay are grey in Mineclonia (the game tints them by biome), so they carry a tint here.
@@ -31,6 +33,9 @@ TILE  | gravel       | 13 | ITEMS/mcl_core/textures/default_gravel.png          
 TILE  | sandstone    | 14 | ITEMS/mcl_core/textures/mcl_core_sandstone_normal.png     | d8c890 | -      | -
 TILE  | planks       | 15 | ITEMS/mcl_core/textures/default_wood.png                  | a07a45 | -      | -
 TILE  | craft_table  | 16 | ITEMS/mcl_crafting_table/textures/crafting_workbench_top.png | a07a45 | -   | -
+TILE  | wool         | 17 | ITEMS/mcl_wool/textures/wool_white.png | e8e8e8 | -      | -
+# STOPGAP look: the bed is a red wool block until a real two-cell bed is drawn (removal condition: a bed model event)
+TILE  | bed          | 18 | ITEMS/mcl_wool/textures/wool_red.png   | b03030 | -      | -
 # BIOME | name | shape | cx | cy | rx | ry | mode | base | peak | top | side | cap | cap_from | jitter
 # 1. grass over the whole island, gently rolling (value noise, +-1 level)
 BIOME | grass        | all     | 0   | 0   | 0  | 0  | flat | 3 | -  | grass_top | grass_side | -    | -         | 1

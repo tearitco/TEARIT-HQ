@@ -1,0 +1,63 @@
+# rmmc_smelting (2026-12-10, D242): the smelting chain through the REAL vox_op verbs on a scratch house: mine iron ore with a pick (the bare hand is refused), craft a furnace from 8 stone at a crafting table, place it, smelt iron with charcoal, tin with a wood fire, and bronze from 14 copper ingots and 1 tin ingot. The recipes are the PROJECTION @.apps/rmmc/vox/smelting.gen.pdl of smelting.pdl (smelt_op gen). Case `smelt` proves the data; this proves the game uses it.
+# HAND numbers: iron ore hardness 6 and pick power 3: 2 swings (3/6, then 6/6); the hand has power 1, below the ore's minimum 3 (refused exit 17); smelting needs a furnace near (refused exit 20 without); fuel too cool for a metal means NO recipe (exit 16): wood 800 < iron 1200 and copper 1100; tin 650 <= 800 so tin takes wood; ore per ingot: iron 1, tin 2; bronze 14 copper + 1 tin = 15 ingots.
+RESULTS | ../results/rmmc_smelting.txt
+
+CASE | iron-in-a-charcoal-bloomery
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 141 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | pick | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | iron_ore | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | iron_ore | 141 | 6 | 99
+EXPECT_OUT_IS | placed | 1-the-iron-ore-block-was-placed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | hand | 141 | 6 | 99
+EXPECT_EXIT | 17 | NEGATIVE-2-the-bare-hand-is-refused-on-iron-ore-power-1-below-3
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | pick | 141 | 6 | 99
+EXPECT_OUT_IS | damaged stage=1 progress=3/6 | HAND-3-pick-power-3-on-hardness-6
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | pick | 141 | 6 | 99
+EXPECT_OUT_IS | broken stage=3 progress=6/6 | HAND-4-the-second-swing-breaks-it
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | iron_ore=1 | HAND-5-the-ore-dropped-one-iron-ore
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | charcoal | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | smelt_iron_charcoal
+EXPECT_EXIT | 20 | NEGATIVE-6-no-furnace-near-so-no-smelting
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | stone | 8 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | craft_table | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | craft_table | 140 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | furnace
+EXPECT_OUT_IS | crafted=furnace n=1 | HAND-7-8-stone-at-a-crafting-table-make-a-furnace
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | furnace | 142 | 6 | 99
+EXPECT_OUT_IS | placed | 8-the-furnace-was-placed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | smelt_iron_wood_side
+EXPECT_EXIT | 16 | NEGATIVE-9-there-is-no-iron-recipe-for-a-wood-fire-800-is-below-1200
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | smelt_iron_charcoal
+EXPECT_OUT_IS | crafted=iron_ingot n=1 | HAND-10-1-iron-ore-and-1-charcoal-make-1-iron-ingot
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | iron_ingot=1 | 11-one-iron-ingot-in-the-bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | smelt_iron_charcoal
+EXPECT_EXIT | 16 | NEGATIVE-12-the-ore-and-the-charcoal-are-spent-so-a-second-smelt-is-refused
+
+CASE | tin-with-wood-and-bronze
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 141 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | furnace | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | furnace | 142 | 6 | 99
+EXPECT_OUT_IS | placed | 1-the-furnace-stands-next-to-the-smith
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | tin_ore | 2 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | wood_side | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | smelt_tin_wood_side
+EXPECT_OUT_IS | crafted=tin_ingot n=1 | HAND-2-2-tin-ore-and-a-wood-fire-make-1-tin-ingot-650-is-below-800
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | tin_ingot=1 | 3-one-tin-ingot
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | copper_ore | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | wood_side | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | smelt_copper_wood_side
+EXPECT_EXIT | 16 | NEGATIVE-4-copper-cannot-be-smelted-in-a-wood-fire-800-is-below-1100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | copper_ingot | 14 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | bronze
+EXPECT_OUT_IS | crafted=bronze_ingot n=15 | HAND-5-14-copper-ingots-and-1-tin-ingot-make-15-bronze-ingots
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | inv | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | bronze_ingot=15 | 6-fifteen-bronze-ingots
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | craft | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | bronze
+EXPECT_EXIT | 16 | NEGATIVE-7-the-ingots-are-spent-so-a-second-bronze-is-refused

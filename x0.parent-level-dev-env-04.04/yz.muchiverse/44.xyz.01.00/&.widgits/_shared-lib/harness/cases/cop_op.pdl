@@ -1,0 +1,27 @@
+# cop_op (2026-12-14): one step of a police car pursuit FSM read from DATA (@.apps/0_the_title_screen/jobs/cop_fsm.pdl): the FIRST FSM row of the current state whose guards all hold wins, else the state stays; the speed comes from the SPEED row of the next state. HAND VALUES: 14 cases (patrol, spot, chase, ram, giveup) including the edges (unseen 3000 leaves spot, 2999 does not; stars 1 cannot ram at distance 2, stars 2 can; unseen 8000 gives up the chase).
+RESULTS | ../results/cop_op.txt
+CASE    | hand
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/cop_op.c | cop_op.c
+COPY | @.apps/0_the_title_screen/jobs/cop_fsm.pdl | f.pdl
+COPY | @.apps/0_the_title_screen/jobs/cop_bad.pdl | bad.pdl
+COPY | @.apps/0_the_title_screen/jobs/cop_cases.txt | cases.txt
+COPY | @.apps/0_the_title_screen/jobs/cop_expected.txt | exp.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | c.bin | cop_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | : > o.txt; while read s st d se u ns sp; do ./c.bin f.pdl step $s $st $d $se $u >> o.txt; done < cases.txt
+RUN | cmp | o.txt | exp.txt
+EXPECT_EXIT | 0 | all-14-steps-byte-identical-to-the-hand-values
+RUN | ./c.bin | f.pdl | step | chase | 2 | 2 | 1 | 0
+EXPECT_OUT | ram | stars-2-at-distance-2-rams
+RUN | ./c.bin | f.pdl | step | chase | 1 | 2 | 1 | 0
+EXPECT_OUT | chase | NEGATIVE-stars-1-cannot-ram-it-keeps-chasing
+RUN | ./c.bin | f.pdl | step | spot | 1 | 10 | 0 | 2999
+EXPECT_OUT | spot | NEGATIVE-unseen-2999-ms-does-not-yet-leave-spot
+RUN | ./c.bin | f.pdl | step | zzz | 1 | 1 | 1 | 0
+EXPECT_EXIT | 3 | NEGATIVE-an-unknown-state-is-refused
+RUN | ./c.bin | bad.pdl | step | patrol | 1 | 1 | 1 | 0
+EXPECT_EXIT | 3 | NEGATIVE-a-bad-guard-in-the-file-is-refused
+RUN | ./c.bin | f.pdl | step | patrol | 1
+EXPECT_EXIT | 2 | NEGATIVE-missing-arguments-are-refused
+CLEAN |

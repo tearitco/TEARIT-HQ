@@ -5,6 +5,8 @@
  * document/window levels without a shared cursor skipping their listeners. */
 static void dispatch_level(JSContext *ctx, int kind, NbNode *node, JSValue ev,
                            const char *type, int *stopped) {
+    if (node) nb_inline_on_register(ctx, node);
+    if (kind == EVT_WIN) nb_inline_on_register_body(ctx);   /* body onload -> window */
     for (int i = 0; i < g_evl_count; i++) {
         if (!g_evl[i].active || g_evl[i].kind != kind || g_evl[i].node != node) continue;
         if (strcmp(g_evl[i].type, type)) continue;
@@ -15,13 +17,8 @@ static void dispatch_level(JSContext *ctx, int kind, NbNode *node, JSValue ev,
         JSValue r = JS_Call(ctx, g_evl[i].cb, thr, 1, argv);
         JS_FreeValue(ctx, thr);
         if (JS_IsException(r)) {
-            if (!g_pending_err) {
-                g_pending_err = 1;
-                char buf[512];
-                const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
-                snprintf(g_pending_errmsg, sizeof(g_pending_errmsg), "%s", m);
-            }
-            JS_FreeValue(ctx, r); g_invocations++; return;
+            nb_report_cb_error(ctx, "listener");
+            JS_FreeValue(ctx, r); g_invocations++; continue;
         }
         JS_FreeValue(ctx, r); g_invocations++;
         JSValue sp = JS_GetPropertyStr(ctx, ev, "propagationStopped");
@@ -41,13 +38,8 @@ static void dispatch_level(JSContext *ctx, int kind, NbNode *node, JSValue ev,
         JSValue r = JS_Call(ctx, o->cb, thr, 1, argv);
         JS_FreeValue(ctx, thr);
         if (JS_IsException(r)) {
-            if (!g_pending_err) {
-                g_pending_err = 1;
-                char buf[512];
-                const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
-                snprintf(g_pending_errmsg, sizeof(g_pending_errmsg), "%s", m);
-            }
-            JS_FreeValue(ctx, r); g_invocations++; return;
+            nb_report_cb_error(ctx, "listener");
+            JS_FreeValue(ctx, r); g_invocations++; continue;
         }
         JS_FreeValue(ctx, r); g_invocations++;
         JSValue sp = JS_GetPropertyStr(ctx, ev, "propagationStopped");

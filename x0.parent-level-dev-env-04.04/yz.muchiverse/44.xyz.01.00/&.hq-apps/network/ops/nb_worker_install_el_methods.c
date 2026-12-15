@@ -3,6 +3,27 @@
      * than per wrapper so elements made later by createElement get them too,
      * which is how a browser behaves. See the block above for what these do
      * and what is deliberately not-to-spec. */
+    {   /* Element.prototype[Symbol.unscopables]: ChildNode/ParentNode
+           methods that inline handlers must not resolve through the
+           element scope (WPT remove-unscopables). */
+        JSValue unsc = JS_NewObject(ctx);
+        const char *unames[] = {"before", "after", "replaceWith", "remove", "prepend", "append", NULL};
+        for (int i = 0; unames[i]; i++)
+            JS_SetPropertyStr(ctx, unsc, unames[i], JS_NewBool(ctx, 1));
+        JSValue gsym = JS_GetGlobalObject(ctx);
+        JSValue Sym = JS_GetPropertyStr(ctx, gsym, "Symbol");
+        JSValue symv = JS_GetPropertyStr(ctx, Sym, "unscopables");
+        if (JS_IsSymbol(symv)) {
+            JSAtom ua = JS_ValueToAtom(ctx, symv);
+            JS_SetProperty(ctx, Ep, ua, unsc);
+            JS_FreeAtom(ctx, ua);
+        } else {
+            JS_FreeValue(ctx, unsc);
+        }
+        JS_FreeValue(ctx, symv);
+        JS_FreeValue(ctx, Sym);
+        JS_FreeValue(ctx, gsym);
+    }
     JS_SetPropertyStr(ctx, Ep, "matches",        JS_NewCFunction(ctx, nb_el_matches, "matches", 1));
     JS_SetPropertyStr(ctx, Ep, "webkitMatchesSelector", JS_NewCFunction(ctx, nb_el_matches, "webkitMatchesSelector", 1));
     {
@@ -18,6 +39,7 @@
     JS_SetPropertyStr(ctx, Ep, "getElementsByTagNameNS", JS_NewCFunction(ctx, nb_el_getElementsByTagNameNS, "getElementsByTagNameNS", 2));
     JS_SetPropertyStr(ctx, Ep, "getElementsByClassName", JS_NewCFunction(ctx, nb_el_getElementsByClassName, "getElementsByClassName", 1));
     JS_SetPropertyStr(ctx, Ep, "getAttributeNS",    JS_NewCFunction(ctx, nb_el_getAttributeNS, "getAttributeNS", 2));
+    JS_SetPropertyStr(ctx, Ep, "getAttributeNode", JS_NewCFunction(ctx, nb_el_getAttributeNode, "getAttributeNode", 1));
     JS_SetPropertyStr(ctx, Ep, "getAttributeNodeNS", JS_NewCFunction(ctx, nb_el_getAttributeNodeNS, "getAttributeNodeNS", 2));
     JS_SetPropertyStr(ctx, Ep, "setAttributeNS",    JS_NewCFunction(ctx, nb_el_setAttributeNS, "setAttributeNS", 3));
     JS_SetPropertyStr(ctx, Ep, "removeAttributeNS", JS_NewCFunction(ctx, nb_el_removeAttributeNS, "removeAttributeNS", 2));

@@ -1,0 +1,5 @@
+HEALTH | car_9 | body | 100 | 100
+HEALTH | car_9 | engine | 60 | 60
+HEALTH | car_9 | tyres | 40 | 40
+HEALTH | car_9 | glass | 30 | 30
+STATUS | car_9 | ok

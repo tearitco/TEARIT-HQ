@@ -1,0 +1,9 @@
+# Lesson g5 (rmmc, 2026-12-08, D229): the WEDGE gym, a simple machine of the series "gyms". Pictures are photographs of the real wedge made when the film is made (g5_wedge.scenes.pdl). The numbers are the ones of case gym_op / rmmc_wedge (from FACTS.txt).
+LESSON | g5 | The wedge gym
+NOTE | A PICTURE and the numbers only: machine_op solve gives the numbers and the engine draws the machine: event. NOT BUILT for this machine: a game verb, a key, a ledger, Asa operating it, a load placed by hand. Only the lever gym is playable today.
+STEP | 1 | A wedge and its ends | A wedge is a thick block that tapers to a thin edge. It is 3000 millimetres long and 1000 millimetres thick at the blunt end. | -
+STEP | 2 | A block in a crack | A block sits in a crack, and the wedge goes between the two sides. The resistance of the sides is the load. | -
+STEP | 3 | Asa drives in the wedge | She is the effort. She drives the wedge in with ten newtons, striking the blunt end. | -
+STEP | 4 | The sides move apart | Her ten newtons become thirty newtons pushing the two sides apart. The crack opens and the block is freed. | -
+STEP | 5 | The numbers | 10 newtons times 3 is 30 newtons: the force pushing the sides apart. A load of 30 newtons gives way; anything heavier holds. The wedge moves three times as far as the split opens. You gain force and pay in distance. 85 percent of the work reaches the load; the rest is friction. | -
+STEP | 6 | Change one dimension | Imagine a wedge 3000 millimetres long and 1000 millimetres thick, drive it into a crack. Make it thinner and the same ten newtons push harder, but the wedge goes farther for the same split. Only the lever has a game verb so far; this gym is shown from the physics numbers. | -

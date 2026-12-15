@@ -7,6 +7,8 @@ who is allowed to append one, and the other house jobs that are not
 a game at all.
 
 - `AI.md` — start here.
+- `INDEXED-HARNESS-FSM-PIPELINES-DESIGN-AND-GAPS-2026-12-09.md` — **design only (D241)**: harness stages as a numbered, resumable pipeline (`pipe_op run <pipe> <n>`) with a hash-chained run ledger and a read-only GUI window, so agents and people reuse parts at different times and a stage is proven only by a check and a looked-at picture; 13 gaps found by one film job (own-instance launcher, no picture gate, pipe characters in case files, live-state fixtures, silent 128 box cap, worker timeouts); nothing built.
+- `HOW-TO-PIPELINES-AND-OWN-INSTANCES-FOR-AGENT-MANAGERS-2026-12-09.md` — **a tutorial for agent managers (every command RAN 2026-12-09)**: run, resume, check and hand over a pipeline with `pipe_op`, write a LOOK row for a picture, write your own pipeline, work on an own copy with `instance_op`, a manager's checklist from the day's mistakes, and what is not built.
 - `SELF-PLAY-FILM-AND-LEARN-HARNESS-DESIGN-2026-11-29.md` — **design only (D184)**: a harness that plays sessions randomly but smartly (each different), learns from session rows, ends with a meta report; filming is a switch and a film is a later REPLAY of a session's ledger rows, narrated by an avatar from template lines; first game WU Sim.
 - `META-STRATEGY-ATTRITION-HARNESS-TOOL-USE-AND-CHEAP-BUILDING-2026-11-22.md` — **the meta strategy (2026-11-22)**: harness verdict as the loss, tool use as weighted scores (Toolformer / ToolkenGPT / synthetic-trace SFT mapped to house parts), the attrition rules, what is built vs design, the build plan. Read before building any harness, generator or training hook.
 - `../08-roadmap/design-docs/LLMUD-HACK.md` — the research-side
@@ -25,3 +27,4 @@ a game at all.
 
 - `API-REGISTRY-AND-CAPS.md` - living record of free-API caps, probe runs and worker grades (2026-10-27).
 - `AI-ROADMAP-MICRO-AI-AND-IN-HOUSE-MODELS-2026-11-05.md` — the one-page AI roadmap: flywheel, micro-AI, token minimization, in-house data and models, chain receipts (2026-11-05).
+- `TEACHING-CLINE-TO-MAKE-THINGS-AND-CONCEPT-BANKS-DESIGN-2026-12-08.md` — how the harness TEACHES the free worker (`cline`): job types as data, judge ops that say what is wrong, one repair round, a score ledger and a Laplace weight per job type, a curriculum, concept banks, clouds as places (idea). First slice BUILT (`cline_judge_op`, `cline_job_op --judge --repair --ledger`, case `cline_teach` 35).

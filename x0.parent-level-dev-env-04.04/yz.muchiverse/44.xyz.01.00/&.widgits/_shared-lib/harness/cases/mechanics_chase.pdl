@@ -1,0 +1,43 @@
+# mechanics_chase (2026-12-14): the GTA loop as a COMPOSITION of separate ops (the mechanics-as-ops standard, D92): crimes -> wanted_op (stars) -> cop_op (pursuit state) -> title_op arrest (the ledger rows BUSTED, jail page). Nothing here is a native rule: each step is one op call with hand values. SCRIPT (clone c1 with the fixture start 20 tears, 19 after the clone): t=0 car_theft: heat 40, 1 star; a patrol cop that sees c1 at distance 15 SPOTS it; t=10000 hit_and_run: heat 70, 2 stars; the spotting cop at distance 10 CHASES; the chasing cop at distance 2 with 2 stars RAMS; the ram busts the clone: 19*20/100 = 3 tears lost -> 16, the clone is on the JAIL page. CONTROL: with only 1 star the same cop at distance 2 keeps CHASING (no ram, so no arrest).
+RESULTS | ../results/mechanics_chase.txt
+CASE    | chase
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+COPY | @.apps/0_the_title_screen/jobs/options_start20.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/jobs/wanted_rules.pdl | r.pdl
+COPY | @.apps/0_the_title_screen/jobs/wanted_test.pdl | c.pdl
+COPY | @.apps/0_the_title_screen/jobs/cop_fsm.pdl | f.pdl
+COPY | @.apps/0_the_title_screen/ops/wanted_op.c | wanted_op.c
+COPY | @.apps/0_the_title_screen/ops/cop_op.c | cop_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | w.bin | wanted_op.c
+EXPECT_EXIT | 0 | wanted_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | c.bin | cop_op.c
+EXPECT_EXIT | 0 | cop_op-builds-strict
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Runner
+RUN | ./w.bin | r.pdl | c.pdl | c1 | 0
+EXPECT_OUT | 40.0 | t0-after-the-car-theft-heat-40
+RUN | ./c.bin | f.pdl | step | patrol | 1 | 15 | 1 | 0
+EXPECT_OUT | spot | one-star-and-seen-at-distance-15-the-patrol-cop-spots-the-clone
+RUN | ./w.bin | r.pdl | c.pdl | c1 | 10000
+EXPECT_OUT | 70.0 | t10000-after-the-hit-and-run-heat-70-which-is-2-stars
+RUN | ./c.bin | f.pdl | step | spot | 2 | 10 | 1 | 0
+EXPECT_OUT | chase | the-spotting-cop-at-distance-10-chases
+RUN | ./c.bin | f.pdl | step | chase | 1 | 2 | 1 | 0
+EXPECT_OUT | chase | CONTROL-with-1-star-the-cop-at-distance-2-keeps-chasing-no-ram
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE mothra_base | before-the-ram-the-clone-is-free-on-the-base
+RUN | ./c.bin | f.pdl | step | chase | 2 | 2 | 1 | 0
+EXPECT_OUT | ram | with-2-stars-the-cop-at-distance-2-rams
+RUN | $T/app/ops/+x/title_op.+x | $T/app | arrest | c1 | busted
+EXPECT_OUT | lost 3 tears -> jail | the-ram-busts-the-clone-19-times-20-percent-is-3-tears
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE jail | the-clone-is-on-the-jail-page
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=16 | 19-minus-3
+CLEAN |

@@ -6,6 +6,7 @@
  * RENDER so mutations show, same as EVAL. */
 static void cmd_event(const char *selector, const char *type) {
     if (!g_live_ctx) { send_status("STATUS err:no page loaded"); return; }
+    g_invocations = 0;   /* per-command dispatch budget (see tick_slice) */
     if (!selector || !selector[0]) { send_status("STATUS err:empty selector"); return; }
     const char *evtype = (type && type[0]) ? type : "click";
     JSContext *ctx = g_live_ctx;
@@ -15,7 +16,17 @@ static void cmd_event(const char *selector, const char *type) {
     JS_FreeValue(ctx, global);
     const char *js = "var __nb_el=document.querySelector(__nb_event_selector);"
                      "if(!__nb_el) throw new Error('not found:'+__nb_event_selector);"
-                     "var __nb_ev=new Event(__nb_event_type,{bubbles:true,cancelable:true});"
+                     "var __nb_t=__nb_event_type;"
+                     "var __nb_ev;"
+                     "try{"
+                     "  if(__nb_t==='click'||__nb_t==='mousedown'||__nb_t==='mouseup'||__nb_t==='dblclick'){"
+                     "    __nb_ev=new MouseEvent(__nb_t,{bubbles:true,cancelable:true,view:window,button:0,buttons:1,composed:true});"
+                     "  } else if(__nb_t==='keydown'||__nb_t==='keyup'||__nb_t==='keypress'){"
+                     "    __nb_ev=new KeyboardEvent(__nb_t,{bubbles:true,cancelable:true,key:'Enter',code:'Enter',composed:true});"
+                     "  } else {"
+                     "    __nb_ev=new Event(__nb_t,{bubbles:true,cancelable:true,composed:true});"
+                     "  }"
+                     "}catch(_e){ __nb_ev=new Event(__nb_t,{bubbles:true,cancelable:true}); }"
                      "__nb_el.dispatchEvent(__nb_ev); __nb_ev.type;";
     JSValue rv = peval_budget_value(ctx, js, strlen(js));
     JSValue g2 = JS_GetGlobalObject(ctx);

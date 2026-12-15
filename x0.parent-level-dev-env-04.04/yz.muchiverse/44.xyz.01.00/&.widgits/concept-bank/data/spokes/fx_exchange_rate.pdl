@@ -1,0 +1,8 @@
+# CONCEPT_SPOKE - fx_exchange_rate.pdl (2026-12-14, claude): the price of one currency in another. A real-world concept.
+NODE | fx exchange rate
+KIND | spoke
+N_SLOTS | 2
+SLOT | 0 | POINTS_TO=price | WEIGHT=0.6
+SLOT | 1 | POINTS_TO=exchange | WEIGHT=0.4
+DOC | how many units of the quote currency one unit of the base currency costs, e.g. 1.10000 dollars per euro
+SOURCE | hand-authored 2026-12-14 (claude); the WEIGHTs are seeds, not measured

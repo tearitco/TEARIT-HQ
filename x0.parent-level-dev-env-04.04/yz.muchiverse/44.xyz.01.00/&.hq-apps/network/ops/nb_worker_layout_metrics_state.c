@@ -18,6 +18,7 @@
  * So block stacking uses NB_ROW_PX. NB_LINE_PX stays where it belongs:
  * inside the wrap calculation, as the per-line text box. */
 #define NB_ROW_PX     30
+static double g_row_px = NB_ROW_PX; /* renderer-published ROW_H (LOAD field 11); default is the reference pitch */
 #define NB_CHAR_PX     7
 #define NB_CONTENT_PX  640
 
@@ -70,6 +71,16 @@ static int    g_measuring = 0;
  * the native pane; its ISV and IO math see a consistent within-worker world. */
 static double g_scroll_x = 0.0;
 static double g_scroll_y = 0.0;
+/* DOM mutation generation is declared in nb_worker_node_tree_helpers.c
+ * (included earlier in the TU; bumped by mutation notify + clear_children). */
+
+/* Is this flex container column-directed? Explicit flex-direction:column,
+ * or a vertical writing mode (main axis vertical even for row direction).
+ * One predicate so every layout consumer agrees (2026-12-10). */
+static int nb_flex_is_column(NbCssStyle *st) {
+    return st->has_display_flex && st->display_flex == 1 &&
+           ((st->has_flex_direction && !st->flex_row) || st->writing_vertical);
+}
 
 static double nb_content_h(NbNode *n);
 /* 6.2/6.3 (2026-10-19): both are called from functions defined ABOVE their

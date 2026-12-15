@@ -1,0 +1,15 @@
+# Work-intent entry (2026-12-08): the pet WORD DUEL (teach a pet words, hangman between two pets in the arena). Seeds are hand-authored guesses; only WEIGHT is measured.
+BEHAVIOR | work.word_duel
+KIND | spoke
+KEYWORDS | hangman, duel, teach, taught, vocabulary, phrase, elo
+SYNONYM | words | 0.7
+SYNONYM | word | 0.7
+SYNONYM | guess | 0.6
+SYNONYM | letters | 0.5
+SYNONYM | wheel | 0.4
+SENTENCE | Teach a pet words and let two pets play hangman in the arena: TEACH rows, the duel rule, the word Elo; chain.js and its C twin tear_chain_op.
+SEQUENCE | 1 | read 16.game/TEAR-IT-WORD-DUEL-HANGMAN-WHEEL-PVP-DESIGN-2026-12-08.md
+SEQUENCE | 2 | harness cases web_word (JS, hand-worked numbers), tear_word_parity (C twin), web_help
+SOURCE | hand-authored 2026-12-08 (claude, Sonnet); keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

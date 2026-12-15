@@ -1,0 +1,129 @@
+# vox_health (2026-12-06, D220 slice H1): actor health, starvation damage, regeneration, death and respawn in the vox ledger. hp = RULE hp_max - hurt, both FOLDED (nothing stored); hp_max missing = health OFF.
+# Scratch house only ($T); the op is built from source into $T. Every expected number is HAND-COMPUTED from the rules written below, not copied from a run.
+# Rules used (health on, data): hunger_per_turn 10, hunger_max 40, hp_max 20, starve_dmg 2, regen_hunger_max 10, regen_turns 3, starve_floor 0, turns_move 1.
+# Sabotage: three mutants (starvation damage zeroed, regeneration off by one turn, respawn position not restored) are built, run, and must LACK what the real op prints; each is checked to really differ from the source.
+RESULTS | ../results/vox_health.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+COPYDIR | @.apps/vox | data
+COPYDIR | @.apps/vox | data0
+COPYDIR | @.apps/vox | data_off
+RUN | sed | -i | s/\(hunger_per_turn[^0-9]*\)1$/\110/ | $T/data/rules.pdl
+RUN | sed | -i | s/\(hunger_per_turn[^0-9]*\)1$/\10/ | $T/data0/rules.pdl
+APPEND | data/rules.pdl | RULE \p hp_max \p 20\nRULE \p starve_dmg \p 2\nRULE \p regen_hunger_max \p 10\nRULE \p regen_turns \p 3\nRULE \p starve_floor \p 0\n
+APPEND | data0/rules.pdl | RULE \p hp_max \p 20\nRULE \p starve_dmg \p 2\nRULE \p regen_hunger_max \p 10\nRULE \p regen_turns \p 3\nRULE \p starve_floor \p 0\n
+RUN | grep | -c | hunger_per_turn[^0-9]*10$ | $T/data/rules.pdl
+EXPECT_OUT_IS | 1 | fixture-the-data-copy-really-has-hunger-10-per-turn
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture-vox_op-builds-from-source
+
+CASE | starve-then-die
+RUN | $T/vox_op.+x | move | $T/data | $T/l1 | joe | 3 | 3 | 3
+RUN | $T/vox_op.+x | move | $T/data | $T/l1 | joe | 3 | 3 | 4
+RUN | $T/vox_op.+x | hunger | $T/data | $T/l1 | joe
+EXPECT_OUT_IS | hunger=20 max=40 starved=0 hp=20 of 20 deaths=0 last_death_turn=0 | HAND-two-moves-two-turns-hunger-20-hp-full
+RUN | $T/vox_op.+x | wait | $T/data | $T/l1 | 2
+RUN | $T/vox_op.+x | hunger | $T/data | $T/l1 | joe
+EXPECT_OUT_IS | hunger=40 max=40 starved=1 hp=18 of 20 deaths=0 last_death_turn=0 | HAND-turn-3-hunger-30-turn-4-hunger-40-first-starvation-hit-hp-18
+RUN | $T/vox_op.+x | wait | $T/data | $T/l1 | 3
+RUN | $T/vox_op.+x | hunger | $T/data | $T/l1 | joe
+EXPECT_OUT_IS | hunger=40 max=40 starved=1 hp=12 of 20 deaths=0 last_death_turn=0 | HAND-three-more-turns-minus-6-hp-12
+RUN | $T/vox_op.+x | wait | $T/data | $T/l1 | 5
+RUN | $T/vox_op.+x | hunger | $T/data | $T/l1 | joe
+EXPECT_OUT_IS | hunger=40 max=40 starved=1 hp=2 of 20 deaths=0 last_death_turn=0 | HAND-five-more-turns-minus-10-hp-2
+RUN | $T/vox_op.+x | where | $T/data | $T/l1 | joe
+EXPECT_OUT_IS | at=3,3,4 spawn=3,3,3 face=- | POSITIVE-CONTROL-before-death-joe-stands-on-3-3-4-not-on-the-spawn
+RUN | $T/vox_op.+x | wait | $T/data | $T/l1 | 1
+RUN | $T/vox_op.+x | hunger | $T/data | $T/l1 | joe
+EXPECT_OUT_IS | hunger=0 max=40 starved=0 hp=20 of 20 deaths=1 last_death_turn=13 | HAND-turn-13-hp-0-death-respawn-with-full-hp-and-hunger-0
+RUN | $T/vox_op.+x | where | $T/data | $T/l1 | joe
+EXPECT_OUT_IS | at=3,3,3 spawn=3,3,3 face=- | the-respawn-stands-on-the-spawn-point
+RUN | $T/vox_op.+x | verify | $T/data | $T/l1
+EXPECT_OUT_IS | verified | the-ledger-with-a-death-replays-byte-for-byte
+RUN | grep | -c | ^DIED | $T/l1
+EXPECT_OUT_IS | 0 | death-is-folded-not-stored-no-DIED-row-in-the-ledger
+RUN | cp | $T/l1 | $T/l1f
+APPEND | l1f | DIED \p joe \p 13\n
+RUN | $T/vox_op.+x | verify | $T/data | $T/l1f
+EXPECT_EXIT | 14 | a-forged-stored-death-row-is-refused-exit-14
+
+CASE | regeneration-and-hurt
+RUN | $T/vox_op.+x | move | $T/data0 | $T/l2 | joe | 3 | 3 | 3
+RUN | $T/vox_op.+x | hurt | $T/data0 | $T/l2 | joe | 7 | test
+EXPECT_OUT_IS | hurt=7 | a-hurt-row-is-written
+RUN | $T/vox_op.+x | hunger | $T/data0 | $T/l2 | joe
+EXPECT_OUT_IS | hunger=0 max=40 starved=0 hp=13 of 20 deaths=0 last_death_turn=0 | HAND-20-minus-7
+RUN | $T/vox_op.+x | wait | $T/data0 | $T/l2 | 2
+RUN | $T/vox_op.+x | hunger | $T/data0 | $T/l2 | joe
+EXPECT_OUT_IS | hunger=0 max=40 starved=0 hp=14 of 20 deaths=0 last_death_turn=0 | HAND-turns-2-and-3-only-turn-3-is-a-multiple-of-3-one-hp-back
+RUN | $T/vox_op.+x | wait | $T/data0 | $T/l2 | 9
+RUN | $T/vox_op.+x | hunger | $T/data0 | $T/l2 | joe
+EXPECT_OUT_IS | hunger=0 max=40 starved=0 hp=17 of 20 deaths=0 last_death_turn=0 | HAND-turns-4-to-12-multiples-6-9-12-three-hp-back
+RUN | $T/vox_op.+x | wait | $T/data0 | $T/l2 | 30
+RUN | $T/vox_op.+x | hunger | $T/data0 | $T/l2 | joe
+EXPECT_OUT_IS | hunger=0 max=40 starved=0 hp=20 of 20 deaths=0 last_death_turn=0 | regeneration-stops-at-full-hp-never-above
+RUN | $T/vox_op.+x | move | $T/data0 | $T/l2 | joe | 3 | 3 | 4
+RUN | $T/vox_op.+x | hurt | $T/data0 | $T/l2 | joe | 25 | fall
+RUN | $T/vox_op.+x | hunger | $T/data0 | $T/l2 | joe
+EXPECT_OUT_IS | hunger=0 max=40 starved=0 hp=20 of 20 deaths=1 last_death_turn=43 | HAND-turns-1+2+9+30=42-plus-the-move-43-so-the-lethal-hurt-at-turn-43-is-a-death-and-a-respawn
+RUN | $T/vox_op.+x | where | $T/data0 | $T/l2 | joe
+EXPECT_OUT_IS | at=3,3,3 spawn=3,3,3 face=- | a-lethal-hurt-respawns-on-the-spawn-point
+SUMTREE | sa | l2
+RUN | $T/vox_op.+x | hurt | $T/data0 | $T/l2 | ghost | 3 | x
+EXPECT_EXIT | 10 | hurt-an-unknown-actor-refuses-exit-10
+RUN | $T/vox_op.+x | hurt | $T/data0 | $T/l2 | joe | 0 | x
+EXPECT_EXIT | 2 | hurt-zero-refuses-usage-exit-2
+SUMTREE | sb | l2
+EXPECT_EQ | $sa | $sb | the-refused-hurts-wrote-NOTHING
+RUN | $T/vox_op.+x | verify | $T/data0 | $T/l2
+EXPECT_OUT_IS | verified | the-hurt-and-regeneration-ledger-replays-identically
+
+CASE | health-off-changes-nothing
+RUN | $T/vox_op.+x | move | $T/data_off | $T/l3 | joe | 3 | 3 | 3
+RUN | $T/vox_op.+x | wait | $T/data_off | $T/l3 | 60
+RUN | $T/vox_op.+x | hunger | $T/data_off | $T/l3 | joe
+EXPECT_OUT_IS | hunger=40 max=40 starved=1 | HAND-health-off-the-old-line-is-byte-identical-no-hp-field
+RUN | $T/vox_op.+x | hurt | $T/data_off | $T/l3 | joe | 5 | x
+EXPECT_EXIT | 36 | hurt-with-health-off-refuses-exit-36
+RUN | $T/vox_op.+x | verify | $T/data_off | $T/l3
+EXPECT_OUT_IS | verified | a-health-off-ledger-verifies-as-before
+
+CASE | sabotage-starvation-damage-zeroed
+RUN | cp | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m1.c
+RUN | sed | -i | s/a->hurt += sd;/a->hurt += 0;/ | $T/m1.c
+RUN | cmp | -s | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m1.c
+EXPECT_EXIT | 1 | vacuity-guard-mutant-1-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m1.+x | $T/m1.c | -lm
+EXPECT_EXIT | 0 | mutant-1-builds
+RUN | $T/m1.+x | move | $T/data | $T/m1l | joe | 3 | 3 | 3
+RUN | $T/m1.+x | wait | $T/data | $T/m1l | 8
+RUN | $T/m1.+x | hunger | $T/data | $T/m1l | joe
+EXPECT_LACKS | hp=12 of 20 | SABOTAGE-1-is-caught-the-real-op-prints-hp=12-here-the-mutant-does-not
+
+CASE | sabotage-regeneration-off-by-one
+RUN | cp | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m2.c
+RUN | sed | -i | s/k % rt == 0/k % rt == 1/ | $T/m2.c
+RUN | cmp | -s | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m2.c
+EXPECT_EXIT | 1 | vacuity-guard-mutant-2-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m2.+x | $T/m2.c | -lm
+EXPECT_EXIT | 0 | mutant-2-builds
+RUN | $T/m2.+x | move | $T/data0 | $T/m2l | joe | 3 | 3 | 3
+RUN | $T/m2.+x | hurt | $T/data0 | $T/m2l | joe | 7 | test
+RUN | $T/m2.+x | wait | $T/data0 | $T/m2l | 2
+RUN | $T/m2.+x | hunger | $T/data0 | $T/m2l | joe
+EXPECT_LACKS | hp=14 of 20 | SABOTAGE-2-is-caught-the-real-op-prints-hp=14-here-the-mutant-does-not
+
+CASE | sabotage-respawn-position-not-restored
+RUN | cp | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m3.c
+RUN | sed | -i | s/if (a->has) { a->x = a->sx; a->y = a->sy; a->z = a->sz; }/if (a->has) { a->x = a->x; }/ | $T/m3.c
+RUN | cmp | -s | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m3.c
+EXPECT_EXIT | 1 | vacuity-guard-mutant-3-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m3.+x | $T/m3.c | -lm
+EXPECT_EXIT | 0 | mutant-3-builds
+RUN | $T/m3.+x | move | $T/data0 | $T/m3l | joe | 3 | 3 | 3
+RUN | $T/m3.+x | move | $T/data0 | $T/m3l | joe | 3 | 3 | 4
+RUN | $T/m3.+x | hurt | $T/data0 | $T/m3l | joe | 25 | fall
+RUN | $T/m3.+x | where | $T/data0 | $T/m3l | joe
+EXPECT_LACKS | at=3,3,3 | SABOTAGE-3-is-caught-the-real-op-puts-joe-on-3-3-3-here-the-mutant-leaves-him-on-3-3-4

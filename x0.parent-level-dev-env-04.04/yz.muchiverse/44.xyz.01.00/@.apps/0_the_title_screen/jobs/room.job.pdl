@@ -1,0 +1,8 @@
+# room.job.pdl - hand-off recipe: oc_job_op <this file> run <house>. The worker drafts room_op.c; the judge compiles it strictly, builds the title room into a scratch desk made from the template and checks sizes, hotspot count and that a bad row is refused. A person reads every line before install.
+JOB | room | opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free | 280 | @.apps/0_the_title_screen/jobs/room.task.txt | room_op.c
+INPUT | @.apps/0_the_title_screen/ops/title_op.c
+INPUT | @.apps/0_the_title_screen/rooms.pdl
+INPUT | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/map.txt
+INPUT | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/cells.txt
+INPUT | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/voxedit.txt
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o r.bin room_op.c && mkdir -p d && cp map.txt cells.txt voxedit.txt d/ && ./r.bin build rooms.pdl title d | grep -q "w=13 d=8 hotspots=6" && test $(wc -l < d/map.txt) -eq 8 && test $(head -1 d/map.txt | wc -c) -eq 14 && grep -q "width=13" d/cells.txt && grep -q "height=8" d/cells.txt && test $(grep -c 19,18 d/cells.txt) -eq 2 && test $(wc -l < d/voxedit.txt) -eq 12 && test $(wc -l < d/hotspots.txt) -eq 7 && ! ./r.bin build rooms.pdl nopage d

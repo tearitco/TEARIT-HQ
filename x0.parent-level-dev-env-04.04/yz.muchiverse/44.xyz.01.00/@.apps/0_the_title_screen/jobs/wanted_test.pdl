@@ -1,0 +1,7 @@
+# wanted_test.pdl - CRIME | clone | kind | tick_ms
+CRIME | c1 | car_theft | 0
+CRIME | c1 | hit_and_run | 10000
+CRIME | c2 | assault | 5000
+CRIME | c3 | car_theft | 0
+CRIME | c3 | car_theft | 1000
+CRIME | c3 | hit_and_run | 2000

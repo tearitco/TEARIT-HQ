@@ -5960,6 +5960,33 @@ static int kh_sbar_under_dropdown(int i) {
     return 0;
 }
 
+/* 2026-12-10 (plus phone, owner: "no pop up or anything showing app name"): hovering a swatch tile with a name shows that name
+ * in a small box under the tile. The tile is found from the pointer motion (no button held), and only a CHANGE of tile redraws,
+ * so a still pointer costs nothing. Generic: any <item class="swatch"> with a label, no app names here. */
+static Elem *g_tip_elem = NULL;
+static void kh_tip_update(int mx, int my) {
+    Elem *hit = NULL; int i;
+    for (i = 0; i < g_n_nav; i++) {
+        Elem *e = g_nav[i];
+        if (!e || e->w <= 0 || e->h <= 0 || !e->label[0] || !elem_has_class(e, "swatch")) continue;
+        if (mx >= e->x && mx < e->x + e->w && my >= e->y && my < e->y + e->h) { hit = e; break; }
+    }
+    if (hit != g_tip_elem) { g_tip_elem = hit; if (!g_quit) redraw(); }
+}
+static void kh_draw_swatch_tip(void) {
+    XGlyphInfo gi; int tw, th = 22, x, y; XftColor tcol;
+    if (!g_tip_elem || !g_tip_elem->label[0] || !font_ui) return;
+    XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)g_tip_elem->label, (int)strlen(g_tip_elem->label), &gi);
+    tw = gi.xOff + 12; if (tw > g_win_w - 8) tw = g_win_w - 8;
+    x = g_tip_elem->x; if (x + tw > g_win_w - 4) x = g_win_w - 4 - tw; if (x < 4) x = 4;
+    y = g_tip_elem->y + g_tip_elem->h + 2; if (y + th > g_win_h - 4) y = g_tip_elem->y - th - 2; if (y < 4) y = 4;
+    XSetForeground(dpy, gc, alloc_pixel("#202020")); XFillRectangle(dpy, buf, gc, x, y, tw, th);
+    XSetForeground(dpy, gc, alloc_pixel("#c0c0c0")); XDrawRectangle(dpy, buf, gc, x, y, tw - 1, th - 1);
+    tcol = xft_color("#ffffff");
+    XftDrawStringUtf8(xftdraw_buf, &tcol, font_ui, x + 6, y + 15, (const FcChar8 *)g_tip_elem->label, (int)strlen(g_tip_elem->label));
+    XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &tcol);
+}
+
 static void kh_draw_pointer_marker(void) {
     if (!g_show_pointer) return;
     XSetLineAttributes(dpy, gc, 1, LineSolid, CapButt, JoinMiter);
@@ -6005,6 +6032,31 @@ static int generic_sbar_wheel(int mx, int my, int dir) {
         }
     }
     return 0;
+}
+
+/* 2026-12-10 (plus phone, owner: "page down may not be setup, but u can set it up"): Page_Up / Page_Down for a registered
+ * generic scroll region (a swatch grid, a list). The region that holds the focused element moves by one page (its visible
+ * rows minus one); with focus outside every region, the first region moves. Returns 0 when no region can scroll, so the
+ * sidebar and scroll-list branches of handle_key() keep their behaviour. */
+static int generic_sbar_page(int dir) {
+    GenericScrollBar *pick = NULL;
+    Elem *f = (g_focus_nav >= 1 && g_focus_nav <= g_n_nav) ? g_nav[g_focus_nav - 1] : NULL;
+    int i, step, v;
+    for (i = 0; i < g_n_generic_sbars && !pick; i++) {
+        GenericScrollBar *b = &g_generic_sbars[i];
+        if (!b->scroll || b->max_scroll < 1) continue;
+        if (f && f->x >= b->vx && f->x < b->vx + b->vw && f->y >= b->vy && f->y < b->vy + b->vh) pick = b;
+    }
+    for (i = 0; i < g_n_generic_sbars && !pick; i++)
+        if (g_generic_sbars[i].scroll && g_generic_sbars[i].max_scroll >= 1) pick = &g_generic_sbars[i];
+    if (!pick) return 0;
+    step = pick->visible - 1;
+    if (step < 1) step = 1;
+    v = *pick->scroll + dir * step;
+    if (v < 0) v = 0;
+    if (v > pick->max_scroll) v = pick->max_scroll;
+    *pick->scroll = v;
+    return 1;
 }
 
 /* REAL, NEW 2026-09-01 (live report: "still missing x and !" - real
@@ -6339,6 +6391,15 @@ static int scroll_row_span(const Elem *c, int w) {
         if (fh < ROW_H) fh = ROW_H;
         return (fh + ROW_H - 1) / ROW_H;
     }
+    /* sprite-hero (generic opt-in, class name only): a full-width sprite row
+     * (page screenshot / hero image) sized 16:9 of its column, clamped
+     * 96..360px tall. Paint caps the blit at 256px (draw_core) and centres
+     * it - the sprite itself is square-sampled, so it centres with side
+     * margins rather than stretching. */
+    if (c && c->sprite[0] && elem_has_class((Elem *)c, "sprite-hero")) {
+        int hh = (w * 9) / 16; if (hh < 96) hh = 96; if (hh > 360) hh = 360;
+        return (hh + ROW_H - 1) / ROW_H;
+    }
     if (c && c->sprite[0]) return (64 + ROW_H + 8 + ROW_H - 1) / ROW_H; /* 64px blit + one ROW_H for the nav chip */
     /* REAL FIX 2026-09-03 (direct live report: co-lab-hai's own long
      * agent messages clipped with "..." instead of wrapping, unlike
@@ -6388,6 +6449,8 @@ static int scroll_row_span(const Elem *c, int w) {
             avail_w -= ext.xOff;
         }
         int lines = wrap_line_count(font, c->label, avail_w);
+        if (getenv("KH_WRAP_DEBUG"))
+            fprintf(stderr, "[wrapdbg] id=%s w=%d avail=%d lines=%d labellen=%zu asc=%d desc=%d\n", c->id, w, avail_w, lines, strlen(c->label), font ? font->ascent : -1, font ? font->descent : -1);
         int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
         line_h += 4;
         int span = (lines * line_h + ROW_H - 1) / ROW_H;
@@ -9755,16 +9818,17 @@ static void publish_pane_geometry(void) {
         }
     }
 
-    static int last_x = -1, last_y = -1, last_w = -1, last_h = -1, last_gutter = -1;
-    if (best->x == last_x && best->y == last_y && best->w == last_w && best->h == last_h && gutter == last_gutter) return;
-    last_x = best->x; last_y = best->y; last_w = best->w; last_h = best->h; last_gutter = gutter;
+    static int last_x = -1, last_y = -1, last_w = -1, last_h = -1, last_gutter = -1, last_row_h = -1;
+    int row_h = ROW_H;
+    if (best->x == last_x && best->y == last_y && best->w == last_w && best->h == last_h && gutter == last_gutter && row_h == last_row_h) return;
+    last_x = best->x; last_y = best->y; last_w = best->w; last_h = best->h; last_gutter = gutter; last_row_h = row_h;
 
     char path[PATH_BUF];
     snprintf(path, sizeof(path), "%s/#.desktop/khtpm_pane_geom.state.txt", g_house_root);
     FILE *f = fopen(path, "wb");
     if (!f) return;
-    fprintf(f, "content_x=%d\ncontent_y=%d\ncontent_w=%d\ncontent_h=%d\ncontent_gutter=%d\n",
-            best->x, best->y, best->w, best->h, gutter);
+    fprintf(f, "content_x=%d\ncontent_y=%d\ncontent_w=%d\ncontent_h=%d\ncontent_gutter=%d\ncontent_row_h=%d\n",
+            best->x, best->y, best->w, best->h, gutter, row_h);
     fclose(f);
 }
 
@@ -10115,6 +10179,20 @@ static void assign_nav_and_layout(void) {
         static int g_swatch_grid_scroll = 0;
         int total_rows = (n_sw + cols - 1) / cols;
         int visible_rows = 12;
+        /* 2026-12-10 (plus phone, owner: "phone is 2 long instead of doing nav scroll"): a window that declares its OWN pixel
+         * height in its CSS fits the grid to that height and scrolls the rest (generic_sbar below). A window without one keeps
+         * the old 12-row cap, so the palette pickers are unchanged. The room taken by the footer and the bottom bar is
+         * measured the same way the layout below measures it. */
+        {
+            CssStyle khv; memset(&khv, 0, sizeof khv);
+            if (g_window) css_compute_style(&g_sheet, g_window->tag, g_window->id[0] ? g_window->id : NULL, g_window->classes, g_window->n_classes, 0, &khv);
+            if (g_window && khv.has_height && !khv.height_is_pct && khv.height > 0) {
+                int bottom_res = layout_page_footer(page, 0) + 8;
+                if (kh_bar_bottom) bottom_res += ((kh_bar_bottom->style.has_height && !kh_bar_bottom->style.height_is_pct) ? kh_bar_bottom->style.height : 28) + 6;
+                visible_rows = (khv.height - bottom_res - y0) / pitch_y;
+            }
+        }
+        if (visible_rows > 12) visible_rows = 12;
         if (visible_rows > total_rows) visible_rows = total_rows;
         if (visible_rows < 1) visible_rows = 1;
         int max_scroll = total_rows - visible_rows;
@@ -10399,6 +10477,15 @@ static void assign_nav_and_layout(void) {
              * instead of this flat-list fallback path. */
             int is_multirow_field = (strcmp(item->tag, "cli_io") == 0 || strcmp(item->tag, "text_area") == 0);
             int item_h = is_multirow_field ? (item->rows > 0 ? item->rows : 1) * ROW_H : ROW_H;
+            /* Flat-page wrapped rows (long <text>/seg rows) must allocate their
+             * wrapped height here too, exactly like the fixed-rows path above
+             * (which calls scroll_row_span): allocating ROW_H while paint wraps
+             * to 2 lines makes the box under-report its height and the next row
+             * overlaps the overflow (measured 2026-12-09 in nb_span_select). */
+            if (!is_multirow_field) {
+                int sp = scroll_row_span(item, g_win_w);
+                if (sp > 1) item_h = sp * ROW_H;
+            }
             item->x = 0; item->y = y; item->w = g_win_w; item->h = item_h;
             /* INLINE SPANS step 4: same rule as the scroll region's own
              * layout - a <text> carrying link segments is clickable. */
@@ -13266,6 +13353,7 @@ static void redraw_body(void) {
         }
         draw_generic_scrollbars();
         kh_draw_pointer_marker();
+        kh_draw_swatch_tip();
         if (window_is_dock()) dock_draw_separators(page);
         /* Drop-hover UX: fill already used drop color for the file
          * area; paint a dashed frame + name on TOP of the list so it
@@ -14238,6 +14326,7 @@ static void handle_key(KeySym ks, char ch) {
             g_default_sidebar_scroll += dir;
         else if (g_focus_nav >= g_default_scrolllist_nav_lo && g_focus_nav <= g_default_scrolllist_nav_hi)
             g_default_scrolllist_scroll += dir;
+        else generic_sbar_page(dir);      /* 2026-12-10: a swatch grid or other registered region (see generic_sbar_page) */
         return;
     }
     /* INLINE SPANS step 12: '.' arms link entry for the next digit
@@ -16688,6 +16777,7 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         if (!g_quit) { assign_nav_and_layout(); redraw(); }
         return;
     }
+    if (ev->type == MotionNotify && !(ev->xmotion.state & Button1Mask)) kh_tip_update(ev->xmotion.x, ev->xmotion.y);      /* 2026-12-10: the swatch name popup follows the pointer */
     if (ev->type == MotionNotify && g_show_pointer && !(ev->xmotion.state & Button1Mask)) {      /* pointer marker: follow the pointer over a canvas, one redraw per >= 2 px */
         XEvent mp; while (XCheckTypedWindowEvent(dpy, ev->xmotion.window, MotionNotify, &mp)) *ev = mp;
         int nx = ev->xmotion.x, ny = ev->xmotion.y, over = kh_canvas_hit(nx, ny);

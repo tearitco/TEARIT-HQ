@@ -1,0 +1,8 @@
+# CONCEPT_SPOKE - fx_market_cycle.pdl (2026-12-14, claude). GAME CONVENTION: real currency rates do NOT repeat on a fixed seven-year cycle; the game uses one on purpose (owner direction 2026-12-14). Replaceable by a real sim.
+NODE | fx market cycle
+KIND | spoke
+N_SLOTS | 2
+SLOT | 0 | POINTS_TO=cycle | WEIGHT=0.8
+SLOT | 1 | POINTS_TO=price | WEIGHT=0.5
+DOC | GAME CONVENTION: a rate that rises and falls over a fixed period around its start value, with noise on top; not a claim about real markets
+SOURCE | hand-authored 2026-12-14 (claude); the WEIGHTs are seeds, not measured

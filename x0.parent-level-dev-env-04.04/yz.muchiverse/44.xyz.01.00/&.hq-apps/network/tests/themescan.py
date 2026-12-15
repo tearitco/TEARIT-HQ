@@ -127,7 +127,11 @@ def main():
                         best, core = L, P(xx, yy)
                     xx += 1
                 width = xx - x0
-                if width < 3 or width > 120:
+                # Width gate is 1px, not 3px: current thin glyph stems run
+                # 1-2px wide at scanline level and a >=3 gate filtered every
+                # real run (measured 2026-12-09: 0 DARK on forced-black ink;
+                # normal theme frame still yields 0 DARK at width>=1).
+                if width < 1 or width > 120:
                     continue
                 if best >= 0.05:
                     continue

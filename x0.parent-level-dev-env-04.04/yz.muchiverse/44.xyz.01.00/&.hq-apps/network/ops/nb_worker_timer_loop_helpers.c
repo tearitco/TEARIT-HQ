@@ -9,20 +9,17 @@ static uint64_t timer_min_due(void) {
 static void drain_jobs(JSContext *ctx) {
     JSRuntime *rt = JS_GetRuntime(ctx);
     JSContext *jctx;
+    /* Bounded per call: self-sustaining job generators (Polymer binding
+     * flushes that re-enqueue via mutation records) otherwise monopolize
+     * the tick forever and starve frame reads (measured on youtube.com:
+     * post-boot evals never ran). Remaining jobs resume next tick. */
+    int budget = 20000;
     while (JS_IsJobPending(rt)) {
-        if (g_pending_err) return;
+        if (--budget < 0) break;
         if (JS_ExecutePendingJob(rt, &jctx) < 0) {
-            if (jctx && !g_pending_err) {
-                g_pending_err = 1;
-                char buf[512];
-                const char *m = js_error_to_cstr(jctx, buf, sizeof(buf));
-                snprintf(g_pending_errmsg, sizeof(g_pending_errmsg), "%s", m);
-            }
-            if (g_trace_cb && jctx) {
-                char buf[512];
-                const char *m = js_error_to_cstr(jctx, buf, sizeof(buf));
-                fprintf(stderr, "TRACE_CB| %s\n", m);
-            }
+            /* Isolated per spec: report and keep draining (a Polymer
+             * binding-flush throw must not abort the whole LOAD). */
+            if (jctx) nb_report_cb_error(jctx, "microtask");
         }
     }
 }
@@ -32,7 +29,11 @@ static int run_due_timers(JSContext *ctx, uint64_t now) {
         if (!g_timers[i].active || g_timers[i].due > now) continue;
         if (g_invocations >= MAX_TIMER_INVOCATIONS) break;
         long iv = g_timers[i].interval;
-        if (invoke_cb(ctx, g_timers[i].cb, g_timers[i].argc, g_timers[i].argv)) { g_invocations++; break; }
+        int saved_nesting = g_firing_nesting;
+        g_firing_nesting = g_timers[i].nesting;
+        int invoke_failed = invoke_cb(ctx, g_timers[i].cb, g_timers[i].argc, g_timers[i].argv);
+        g_firing_nesting = saved_nesting;
+        if (invoke_failed) { g_invocations++; break; }
         g_invocations++; ran = 1;
         if (iv > 0) g_timers[i].due = now + (uint64_t)iv;   /* repeating — re-arm */
         else {

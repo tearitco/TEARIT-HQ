@@ -1,0 +1,29 @@
+# exchange_phone (2026-12-11): the +phone exchange READ (design: 16.game/PHONE-TOKEN-EXCHANGE-BETWEEN-TWO-CHAINS-DESIGN-2026-12-11.md, 6c-6e).
+# Runs exchange_op (the app's op) on a saved copy of the live tear-it chain (fixtures/exchange/chain_live.txt, fetched 2026-12-11, height 43). No network.
+# Hand values: height 43; balance steward 2100; rates TEAR->TSOTS 10 and TSOTS->TEAR 0.1 (data/rates.txt).
+# Controls: a tampered copy (one prev link changed) must be REFUSED with no balance; a missing node must refuse; a missing file must refuse; bad usage exits 2.
+# Drift: the app's chain.js and nacl-fast.js must be byte-identical to the page's (cmp), so one authority holds until the shared-file pin exists.
+CASE    | exchange_phone
+SCRATCH |
+RUN | cmp | $HOUSE/&.hq-apps/tearit-web/docs/chain.js | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/chain.js
+EXPECT_EXIT | 0 | drift-chain-js-matches-page
+RUN | cmp | $HOUSE/&.hq-apps/tearit-web/docs/nacl-fast.js | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/nacl-fast.js
+EXPECT_EXIT | 0 | drift-nacl-matches-page
+RUN | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/exchange_op.+x | view | $HOUSE/&.widgits/_shared-lib/harness/fixtures/exchange/chain_live.txt | $HOUSE/&.hq-apps/app-edit/projects/exchange/data/rates.txt | $T/view-good.txt
+EXPECT_EXIT | 0 | live-chain-view-written
+EXPECT_HAS | $T/view-good.txt | status\pok | live-chain-verifies
+EXPECT_HAS | $T/view-good.txt | height\p43 | live-chain-height-43
+EXPECT_HAS | $T/view-good.txt | balance\psteward\p2100 | steward-balance-2100
+EXPECT_HAS | $T/view-good.txt | rate\pTEAR\pTSOTS\p10 | rate-tear-to-tsots
+RUN | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/exchange_op.+x | view | $HOUSE/&.widgits/_shared-lib/harness/fixtures/exchange/chain_tampered.txt | $HOUSE/&.hq-apps/app-edit/projects/exchange/data/rates.txt | $T/view-bad.txt
+EXPECT_EXIT | 0 | tampered-view-written
+EXPECT_HAS | $T/view-bad.txt | status\prefused | tampered-refused
+EXPECT_LACKS | $T/view-bad.txt | balance\p | tampered-shows-no-balance
+RUN | env | PATH=/nonexistent | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/exchange_op.+x | view | $HOUSE/&.widgits/_shared-lib/harness/fixtures/exchange/chain_live.txt | $HOUSE/&.hq-apps/app-edit/projects/exchange/data/rates.txt | $T/view-nonode.txt
+EXPECT_EXIT | 0 | no-node-view-written
+EXPECT_HAS | $T/view-nonode.txt | status\prefused | no-node-refuses
+RUN | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/exchange_op.+x | view | $T/no_such_chain.txt | $HOUSE/&.hq-apps/app-edit/projects/exchange/data/rates.txt | $T/view-missing.txt
+EXPECT_EXIT | 0 | missing-file-view-written
+EXPECT_HAS | $T/view-missing.txt | status\prefused | missing-file-refuses
+RUN | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/exchange_op.+x | bogus
+EXPECT_EXIT | 2 | bad-usage-exits-2

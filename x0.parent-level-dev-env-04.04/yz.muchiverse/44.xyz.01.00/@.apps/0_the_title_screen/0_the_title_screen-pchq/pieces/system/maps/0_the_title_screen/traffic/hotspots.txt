@@ -1,0 +1,3 @@
+6	2	TRAFFIC: NOT BUILT YET	stub	traffic
+11	2	BACK TO BASE (TELEPORT)	goto	mothra_base
+spawn 6 6

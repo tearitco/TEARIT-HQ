@@ -1018,7 +1018,7 @@ EXPECT_OUT | no food in bag | CONTROL-the-real-op-passes-the-same-check-29
 MKDIR | m30
 MKDIR | c30
 RUN | cp | $HOUSE/@.apps/vox/ops/vox_op.c | $T/b/m30.c
-RUN | sed | -i | /static int v_mine/,/^}/s@if (a->hunger >= R("starve_at")) {@if (0) {@ | $T/b/m30.c
+RUN | sed | -i | /static int v_mine/,/^}/s@if (a->hunger >= Rs(w, "starve_at", 1)) {@if (0) {@ | $T/b/m30.c
 RUN | cmp | -s | $HOUSE/@.apps/vox/ops/vox_op.c | $T/b/m30.c
 EXPECT_EXIT | 1 | mutant-30-source-really-differs-(vacuity-guard)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/b/m30.+x | $T/b/m30.c
@@ -1036,7 +1036,7 @@ EXPECT_OUT | starved | CONTROL-the-real-op-passes-the-same-check-30
 MKDIR | m31
 MKDIR | c31
 RUN | cp | $HOUSE/@.apps/vox/ops/vox_op.c | $T/b/m31.c
-RUN | sed | -i | /static int v_place/,/^}/s@if (a->hunger >= R("starve_at")) {@if (0) {@ | $T/b/m31.c
+RUN | sed | -i | /static int v_place/,/^}/s@if (a->hunger >= Rs(w, "starve_at", 1)) {@if (0) {@ | $T/b/m31.c
 RUN | cmp | -s | $HOUSE/@.apps/vox/ops/vox_op.c | $T/b/m31.c
 EXPECT_EXIT | 1 | mutant-31-source-really-differs-(vacuity-guard)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/b/m31.+x | $T/b/m31.c

@@ -107,7 +107,7 @@ static int        s_terr_alloc = 0;           /* terrain-array storage created *
 static int        s_mdl_alloc = 0;
 /* cached uniform locations (glGetUniformLocation is a string lookup) */
 static struct {
-    GLint under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex;
+    GLint np, pp, pc, ngeo, ga, gb, gc, gd, gv, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
 } s_u;
 
 static GLuint compile(GLenum type, const char *src) {
@@ -256,12 +256,14 @@ static int gl_ensure_context(void) {
     s_u.eye=UL("u_eye"); s_u.fwd=UL("u_fwd"); s_u.right=UL("u_right"); s_u.up=UL("u_up");
     s_u.focal=UL("u_focal"); s_u.res=UL("u_res"); s_u.wext=UL("u_wext");
     s_u.grid=UL("u_grid"); s_u.leg=UL("u_leg"); s_u.terr=UL("u_terr"); s_u.lbbox=UL("u_lbbox");
-    s_u.light=UL("u_light"); s_u.nl=UL("u_nl"); s_u.amb_on=UL("u_amb_on"); s_u.amb=UL("u_amb"); s_u.lpos=UL("u_lpos"); s_u.lcol=UL("u_lcol"); s_u.sky=UL("u_sky"); s_u.clear=UL("u_clear"); s_u.fog_start=UL("u_fog_start"); s_u.fog_end=UL("u_fog_end");
+    s_u.light=UL("u_light"); s_u.nl=UL("u_nl"); s_u.amb_on=UL("u_amb_on"); s_u.amb=UL("u_amb"); s_u.lpos=UL("u_lpos"); s_u.lcol=UL("u_lcol"); s_u.sky=UL("u_sky"); s_u.cloud_on=UL("u_cloud_on"); s_u.cl_n=UL("u_cl_n"); s_u.cl_a=UL("u_cl_a"); s_u.cl_b=UL("u_cl_b"); s_u.cloud_clump=UL("u_cloud_clump"); s_u.cloud_pct=UL("u_cloud_pct"); s_u.cloud_seed=UL("u_cloud_seed"); s_u.cloud=UL("u_cloud"); s_u.clear=UL("u_clear"); s_u.fog_start=UL("u_fog_start"); s_u.fog_end=UL("u_fog_end");
     s_u.maker=UL("u_maker"); s_u.zoff=UL("u_zoff"); s_u.rock=UL("u_rock"); s_u.mk=UL("u_mk"); s_u.atlas=UL("u_atlas"); s_u.cells=UL("u_cells"); s_u.under=UL("u_under");
     s_u.para=UL("u_para"); s_u.para_on=UL("u_para_on"); s_u.para_size=UL("u_para_size"); s_u.para_loop=UL("u_para_loop");
     s_u.wire_edge=UL("u_wire_edge"); s_u.wire_thin=UL("u_wire_thin"); s_u.nbox=UL("u_nbox"); s_u.bmin=UL("u_bmin"); s_u.bmax=UL("u_bmax"); s_u.bcol=UL("u_bcol");
     s_u.cut=UL("u_cut"); s_u.cuty=UL("u_cuty"); s_u.cutp=UL("u_cutp"); s_u.cutr=UL("u_cutr"); s_u.cuta=UL("u_cuta"); s_u.cutt=UL("u_cutt"); s_u.cutb=UL("u_cutb");
-    s_u.ptex=UL("u_ptex"); s_u.bmdl=UL("u_bmdl"); s_u.mdl=UL("u_mdl"); s_u.mdim=UL("u_mdim");
+    s_u.np=UL("u_np"); s_u.pp=UL("u_pp"); s_u.pc=UL("u_pc");   /* particles */
+    s_u.ngeo=UL("u_ngeo"); s_u.ga=UL("u_gA"); s_u.gb=UL("u_gB"); s_u.gc=UL("u_gC"); s_u.gd=UL("u_gD"); s_u.gv=UL("u_gV");   /* true geometry */
+    s_u.ptex=UL("u_ptex"); s_u.bmdl=UL("u_bmdl"); s_u.mdl=UL("u_mdl"); s_u.mdim=UL("u_mdim"); s_u.plants=UL("u_plants"); s_u.plant_seed=UL("u_plant_seed");
     #undef UL
     return 0;
 }
@@ -496,9 +498,12 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
     { int nl = s->light_n < 0 ? 0 : s->light_n > BV_GPU_MAX_LIGHT ? BV_GPU_MAX_LIGHT : s->light_n; glUniform1i(s_u.nl, nl); glUniform1i(s_u.amb_on, s->light_amb_on ? 1 : 0); glUniform1f(s_u.amb, s->light_amb);
       if (nl) { glUniform4fv(s_u.lpos, nl, &s->light_pos[0][0]); glUniform4fv(s_u.lcol, nl, &s->light_col[0][0]); } }
     glUniform3fv(s_u.sky,   1, s->sky);
+    glUniform1i(s_u.cl_n, s->cl_n); glUniform4fv(s_u.cl_a, 10, &s->cl_a[0][0]); glUniform4iv(s_u.cl_b, 10, &s->cl_b[0][0]);
+    glUniform1i(s_u.cloud_on, s->cloud_on); glUniform1i(s_u.cloud_clump, s->cloud_clump); glUniform1i(s_u.cloud_pct, s->cloud_pct); glUniform1i(s_u.cloud_seed, s->cloud_seed); glUniform4f(s_u.cloud, s->cloud_y, s->cloud_h, s->cloud_w, s->cloud_d);
     glUniform1i(s_u.clear, s->see_through ? 1 : 0);
     glUniform1f(s_u.fog_start, s->fog_start);
     glUniform1f(s_u.fog_end,   s->fog_end);
+    glUniform1f(s_u.plants, s->plants); glUniform1i(s_u.plant_seed, s->plant_seed);
     glUniform1i(s_u.cut, s->cut_on ? 1 : 0); glUniform1i(s_u.cuty, s->cut_y); glUniform3fv(s_u.cutp, 1, s->cut_pos);
     glUniform1f(s_u.cutr, s->cut_r > 0 ? s->cut_r : 8.0f); glUniform1f(s_u.cuta, s->cut_a > 0 ? s->cut_a : 0.3f); glUniform1f(s_u.cutt, s->cut_depth > 0 ? s->cut_depth : 12.0f); glUniform1f(s_u.cutb, (float)s->cut_base);
     {
@@ -525,6 +530,28 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
             glUniform3fv(s_u.bmax, nb, bmax);
             glUniform4fv(s_u.bcol, nb, bcol);
             glUniform1iv(s_u.bmdl, nb, bmdl);
+        }
+    }
+    {   /* PARTICLES: two vec4 arrays; part_n 0 draws exactly as before */
+        int np = s->part_n; if (np < 0) np = 0; if (np > BV_GPU_MAX_PART) np = BV_GPU_MAX_PART;
+        glUniform1i(s_u.np, np);
+        if (np > 0) { glUniform4fv(s_u.pp, np, &s->part_p[0][0]); glUniform4fv(s_u.pc, np, &s->part_c[0][0]); }
+    }
+    {   /* TRUE GEOMETRY (BvGpuGeo): packed into five vec4 arrays; geo_n 0 draws exactly as before */
+        int ng = s->geo_n; if (ng < 0) ng = 0; if (ng > BV_GPU_MAX_GEO) ng = BV_GPU_MAX_GEO;
+        glUniform1i(s_u.ngeo, ng);
+        if (ng > 0) {
+            float ga[BV_GPU_MAX_GEO*4], gb[BV_GPU_MAX_GEO*4], gc[BV_GPU_MAX_GEO*4], gd[BV_GPU_MAX_GEO*4], gv[BV_GPU_MAX_GEO*16];
+            memset(ga, 0, sizeof ga); memset(gb, 0, sizeof gb); memset(gc, 0, sizeof gc); memset(gd, 0, sizeof gd); memset(gv, 0, sizeof gv);
+            for (int i = 0; i < ng; i++) {
+                const BvGpuGeo *q = &s->geo[i];
+                ga[i*4+0] = (float)q->kind; ga[i*4+1] = q->y0; ga[i*4+2] = q->y1; ga[i*4+3] = q->kind == 0 ? (float)(q->n > 8 ? 8 : q->n) : q->rad;
+                gb[i*4+0] = q->rgb[0]; gb[i*4+1] = q->rgb[1]; gb[i*4+2] = q->rgb[2];
+                if (q->kind == 1) { gc[i*4+0] = q->a[0]; gc[i*4+1] = q->a[2]; }
+                else { gc[i*4+0] = q->a[0]; gc[i*4+1] = q->a[1]; gc[i*4+2] = q->a[2]; gd[i*4+0] = q->b[0]; gd[i*4+1] = q->b[1]; gd[i*4+2] = q->b[2]; }
+                for (int k = 0; k < 8 && k < q->n; k++) { gv[(i*8 + k)*2 + 0] = q->vx[k]; gv[(i*8 + k)*2 + 1] = q->vz[k]; }   /* corner k = vec4 (i*4 + k/2), xy for even k, zw for odd k */
+            }
+            glUniform4fv(s_u.ga, ng, ga); glUniform4fv(s_u.gb, ng, gb); glUniform4fv(s_u.gc, ng, gc); glUniform4fv(s_u.gd, ng, gd); glUniform4fv(s_u.gv, ng * 4, gv);
         }
     }
 

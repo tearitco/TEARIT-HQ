@@ -1,0 +1,5 @@
+/* exchange.css - structure only; colours come from the Settings 2 colors, like fx and PSR. Same chrome values as plus-phone.css so the top toolbar stays blue. */
+window { font-family: DejaVu Serif; font-size: 11px; }
+.phone-portrait { width: 360px; height: 700px; }
+.tab-bar { background-color: #1a2438; border: 1px solid #3a4a6a; }
+.verse { padding: 6px 10px; }

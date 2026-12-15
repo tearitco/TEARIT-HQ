@@ -145,6 +145,9 @@
                file. Label shows the live pick, never a fake one. -->
           <item id="cf${c.#}" class="nb-file" label="${c.text}" action="${c.action}" show="${c.is_file}"/>
           <item id="cm${c.#}" class="quiet sprite-flow" label="${c.label}" sprite="${c.sprite}" action="${c.action}"  show="${c.is_media}"/>
+          <!-- browser-render hero: the chrome page screenshot as a full-width
+               sprite-hero row (generic renderer class), not a flow tile. -->
+          <item id="ch${c.#}" class="quiet sprite-hero" label="${c.label}" sprite="${c.sprite}" action="${c.action}"  show="${c.is_hero}"/>
           <!-- V3 video (nb_video_play): live canvas row inside the content
                scrolllist. The op writes surface.raw + surface.receipt.txt
                into &.hq-apps/network/tmp/nb_video0; the renderer's layout

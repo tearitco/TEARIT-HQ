@@ -1,0 +1,5 @@
+NODE | s3
+KIND | spoke
+N_SLOTS | 8
+SLOT | 0 | POINTS_TO=c | WEIGHT=1.0000
+GRADE | 1

@@ -1,0 +1,31 @@
+# title_menu (2026-12-13, drafted by opencode/muse-ember-1.1-free via oc_job_op, read line by line by me): the START SCREEN as a nav-numbered choice popup (owner: nothing on the title screen but a layout with nav-choosable options). A STUB picker stands in for the window (env PICK = which row); the real popup was run and photographed by hand (4 sections: NEW CLONE, LOAD CLONE, CENTROID, OPTIONS, ADMIN, HELP, Cancel; clicking LOAD CLONE printed "PICKED load -" and "no clones yet"). Scratch app only.
+RESULTS | ../results/title_menu.txt
+CASE    | menu
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/jobs/stub_picker.c | stub_picker.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/menu | $HOUSE/@.apps/0_the_title_screen/ops/title_menu.c
+EXPECT_EXIT | 0 | menu-builds-strict
+RUN | gcc | -O2 | -o | $T/stub | $T/stub_picker.c
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+RUN | $T/menu | $T/app | choices | $T/c.txt
+EXPECT_OUT | choices=6 | six-choices
+EXPECT_HAS | c.txt | action=stub:options | stub-arg-is-carried
+ENV | TITLE_PICKER | $T/stub
+ENV | PICK | 2
+RUN | $T/menu | $T/app | show
+EXPECT_OUT | PICKED load - | load-picked
+EXPECT_OUT | no clones yet | load-runs-the-op
+ENV | PICK | 1
+RUN | $T/menu | $T/app | show
+EXPECT_OUT | CLONE c1 Clone | new-clone-through-the-menu
+ENV | PICK | 3
+RUN | $T/menu | $T/app | show
+EXPECT_OUT | CENTROID OPEN | centroid-opens-after-a-clone
+ENV | PICK | 4
+RUN | $T/menu | $T/app | show
+EXPECT_OUT | options: not yet | stub-says-not-yet
+CLEAN |

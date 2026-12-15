@@ -21,6 +21,8 @@ uniform int   u_nl, u_amb_on;
 uniform float u_amb;
 uniform vec4  u_lpos[8], u_lcol[8];
 uniform vec3  u_sky;
+uniform int   u_cloud_on, u_cloud_clump, u_cloud_pct, u_cloud_seed;   // D226 SKY LAYER: a floating cloud slab drawn by a ray-plane test, zero boxes (the 128-box GPU budget is full on the rmmc island)
+uniform vec4  u_cloud;   // x = altitude (world y of the slab bottom), y = thickness, z = map width, w = map depth (cells; clouds only over the map)
 uniform int   u_clear;
 uniform float u_fog_start, u_fog_end;
 uniform int   u_maker;
@@ -45,7 +47,9 @@ uniform vec3  u_bmax[128];
 uniform vec4  u_bcol[128];
 uniform int   u_bmdl[128];
 uniform highp sampler3D u_mdl;
-uniform ivec3 u_mdim[80];
+uniform ivec3 u_mdim[88];
+uniform float u_plants;   // crossed-sprite plants: density 0..1, 0 = off (default: unchanged picture)
+uniform int   u_plant_seed;
 
 bool slab(vec3 ro, vec3 rd, vec3 bn, vec3 bx, out float t, out int face) {
   float tmin = -1e30, tmax = 1e30; face = -1;
@@ -71,6 +75,10 @@ bool solid_at(ivec3 c) {
   return int(texelFetch(u_leg, ivec2(int(g), 0), 0).a * 255.0 + 0.5) > 0;
 }
 
+// Plants: same 32-bit integer hash family as the clouds (no 64-bit ints in GLSL ES).
+uint plant_hash(int x, int z, int seed) { uint h = uint(x) * 73856093u ^ uint(z) * 19349663u ^ uint(seed) * 83492791u; h ^= h >> 13; h *= 2654435761u; h ^= h >> 16; return h; }
+float plant_hash01(int x, int z, int seed) { return float(plant_hash(x, z, seed) >> 8) / 16777216.0; }
+
 // The see-through face: a cell is blended when it is in a WALL column (the map's own extrusion: the column reaches
 // u_cutb levels above the character's feet, so a door, a wall and a tall pillar count and a crate or a table does not),
 // at or above the feet, in front of the character toward the camera (half-width u_cutr, out to u_cutt cells, never past
@@ -93,6 +101,97 @@ bool on_edge(vec3 hp, vec3 bn, vec3 bx, float e) {
   return (int(q.x < e) + int(q.y < e) + int(q.z < e)) >= 2;
 }
 
+/* SKY LAYERS (D227, 2026-12-08): up to 10 cloud GENERA, each a LAYER row. Per layer: a = (y, thickness, map width, map depth), b = (clump, pct, seed, look). The clump decision is the same integer hash as vox_op layer_kind (the data
+ * authority, cell for cell at clump level); the LOOK is added on top: corner cells of puffy and dark clumps are eroded, and a column's height (1 .. thickness levels) is tallest at the clump centre, so a thick layer is a lump of voxels with
+ * side faces, not a flat tile. Never adds a cloud where the data has none. look: 0 puffy, 1 flat, 2 thin, 3 dark. */
+uniform int u_cl_n; uniform vec4 u_cl_a[10]; uniform ivec4 u_cl_b[10];
+uint cloud_hash(int cx, int cz, int seed) { uint h = uint(cx) * 73856093u ^ uint(cz) * 19349663u ^ uint(seed) * 83492791u; h ^= h >> 13; h *= 2654435761u; h ^= h >> 16; return h; }
+float cl_hgt(int i, int cx, int cz) {   // 0.0 = no cloud in this column, else its height in levels (1 .. thickness)
+  vec4 a = u_cl_a[i]; ivec4 b = u_cl_b[i];
+  if (cx < 0 || cz < 0 || float(cx) >= a.z || float(cz) >= a.w) return 0.0;
+  int cl = max(b.x, 1); int ux = cx / cl, uz = cz / cl;
+  if (int(cloud_hash(ux, uz, b.z) % 100u) >= b.y) return 0.0;
+  float half_ = float(cl) * 0.5; float dx = abs(float(cx - ux * cl) + 0.5 - half_), dz = abs(float(cz - uz * cl) + 0.5 - half_);
+  float d = max(dx, dz) / half_;                                   // 0 centre .. 1 edge of the clump
+  bool lumpy = (b.w == 0 || b.w == 3);
+  if (lumpy && d > 0.60 && dx > 0.5 * half_ && dz > 0.5 * half_ && int(cloud_hash(cx, cz, b.z + 7) % 100u) < 60) return 0.0;   // corner cells: usually gone
+  float th = max(a.y, 1.0);
+  if (!lumpy || th < 1.5) return th < 1.5 ? 1.0 : th;
+  float jit = float(cloud_hash(cx, cz, b.z + 11) % 100u) / 100.0;
+  return clamp(floor((1.0 - 0.75 * d) * th + jit), 1.0, th);       // dome: tallest in the middle of the clump
+}
+vec3 cl_colour(int look) { return look == 1 ? vec3(0.80, 0.82, 0.86) : (look == 2 ? vec3(0.95, 0.97, 1.0) : (look == 3 ? vec3(0.48, 0.50, 0.56) : vec3(0.97, 0.98, 1.0))); }
+
+// ---- TRUE GEOMETRY (2026-12-13): analytic prism / cylinder / capsule, same maths as bv_geom_ray.inc (checked against it by bv_gpu_geo_test) ----
+uniform int   u_np;
+uniform vec4  u_pp[128];   // PARTICLES: world x, y, z, radius (sorted far to near by the renderer)
+uniform vec4  u_pc[128];   // r, g, b, alpha
+uniform int   u_ngeo;
+uniform vec4  u_gA[64];   // kind, y0, y1, radius
+uniform vec4  u_gB[64];   // rgb, unused
+uniform vec4  u_gC[64];   // cylinder: cx, cz | capsule: end a (x,y,z) | prism: n in .w of gA
+uniform vec4  u_gD[64];   // capsule: end b (x,y,z)
+uniform vec4  u_gV[256];  // prism corners, 2 per vec4: (x0,z0,x1,z1); 8 corners = 4 vec4 per shape
+vec2 geo_v(int g, int i) { vec4 v = u_gV[g * 4 + i / 2]; return (i - (i / 2) * 2 == 0) ? v.xy : v.zw; }
+bool geo_prism(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
+  int n = int(u_gA[g].w + 0.5); float area = 0.0;
+  for (int i = 0; i < 8; i++) { if (i >= n) break; vec2 p0 = geo_v(g, i), p1 = geo_v(g, (i + 1 >= n) ? 0 : i + 1); area += p0.x * p1.y - p1.x * p0.y; }
+  float sg = area >= 0.0 ? 1.0 : -1.0, tmin = -1e30, tmax = 1e30; vec3 nin = vec3(0.0);
+  for (int i = -2; i < 8; i++) {
+    if (i >= n) break;
+    vec3 pn; vec3 q;
+    if (i == -2) { pn = vec3(0.0, -1.0, 0.0); q = vec3(ro.x, u_gA[g].y, ro.z); }
+    else if (i == -1) { pn = vec3(0.0, 1.0, 0.0); q = vec3(ro.x, u_gA[g].z, ro.z); }
+    else {
+      vec2 p0 = geo_v(g, i), p1 = geo_v(g, (i + 1 >= n) ? 0 : i + 1), e = p1 - p0, nn = vec2(sg * e.y, -sg * e.x); float l = length(nn);
+      if (l == 0.0) continue;
+      nn /= l; pn = vec3(nn.x, 0.0, nn.y); q = vec3(p0.x, 0.0, p0.y);
+    }
+    float den = dot(pn, rd), dist = dot(pn, ro - q);
+    if (abs(den) < 1e-9) { if (dist > 0.0) return false; continue; }
+    float tt = -dist / den;
+    if (den < 0.0) { if (tt > tmin) { tmin = tt; nin = pn; } } else if (tt < tmax) tmax = tt;
+    if (tmin > tmax) return false;
+  }
+  if (tmax < 0.0) return false;
+  nrm = nin; inside = tmin < 0.0; t = inside ? 0.0 : tmin; return true;
+}
+bool geo_cyl(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
+  vec2 o2 = ro.xz - u_gC[g].xy, d2 = rd.xz; float r = u_gA[g].w, y0 = u_gA[g].y, y1 = u_gA[g].z;
+  float a = dot(d2, d2), b = 2.0 * dot(o2, d2), cc = dot(o2, o2) - r * r, t0 = -1e30, t1 = 1e30;
+  if (a < 1e-9) { if (cc > 0.0) return false; } else { float disc = b * b - 4.0 * a * cc; if (disc < 0.0) return false; float q = sqrt(disc); t0 = (-b - q) / (2.0 * a); t1 = (-b + q) / (2.0 * a); }
+  float u0 = -1e30, u1 = 1e30;
+  if (abs(rd.y) < 1e-9) { if (ro.y < y0 || ro.y > y1) return false; }
+  else { float ta = (y0 - ro.y) / rd.y, tb = (y1 - ro.y) / rd.y; if (ta > tb) { float x = ta; ta = tb; tb = x; } u0 = ta; u1 = tb; }
+  float tin = max(t0, u0), tout = min(t1, u1);
+  if (tin > tout || tout < 0.0) return false;
+  inside = tin < 0.0; t = inside ? 0.0 : tin; nrm = vec3(0.0);
+  if (!inside) { if (u0 > t0) nrm.y = rd.y > 0.0 ? -1.0 : 1.0; else { vec2 p = normalize(o2 + tin * d2); nrm = vec3(p.x, 0.0, p.y); } }
+  return true;
+}
+bool geo_sphere(vec3 ro, vec3 rd, vec3 c, float r, out float t) {
+  vec3 m = ro - c; float a = dot(rd, rd), b = dot(m, rd), cc = dot(m, m) - r * r;
+  if (a < 1e-9) return false; float disc = b * b - a * cc; if (disc < 0.0) return false;
+  float ts = (-b - sqrt(disc)) / a; if (ts < 0.0) return false; t = ts; return true;
+}
+bool geo_cap(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside) {
+  vec3 a = u_gC[g].xyz, b = u_gD[g].xyz, u = b - a; float r = u_gA[g].w, L2 = dot(u, u), L = sqrt(L2);
+  vec3 w = ro - a; float s = L2 > 0.0 ? clamp(dot(w, u) / L2, 0.0, 1.0) : 0.0; vec3 q = w - s * u;
+  nrm = vec3(0.0);
+  if (dot(q, q) <= r * r) { inside = true; t = 0.0; return true; }
+  inside = false; float best = 1e30; vec3 bn = vec3(0.0);
+  if (L > 0.0) {
+    vec3 ax = u / L; float dp = dot(rd, ax), wp = dot(w, ax); vec3 dd = rd - dp * ax, ww = w - wp * ax;
+    float A = dot(dd, dd), B = 2.0 * dot(dd, ww), C = dot(ww, ww) - r * r;
+    if (A > 1e-9) { float disc = B * B - 4.0 * A * C; if (disc >= 0.0) { float tc = (-B - sqrt(disc)) / (2.0 * A);
+      if (tc >= 0.0) { float along = wp + tc * dp; if (along >= 0.0 && along <= L) { best = tc; vec3 p = w + tc * rd - along * ax; bn = p / max(length(p), 1e-9); } } } }
+  }
+  float ts;
+  if (geo_sphere(ro, rd, a, r, ts) && ts < best) { best = ts; bn = (ro + ts * rd - a) / r; }
+  if (geo_sphere(ro, rd, b, r, ts) && ts < best) { best = ts; bn = (ro + ts * rd - b) / r; }
+  if (best > 1e29) return false;
+  t = best; nrm = bn; return true;
+}
 void main() {
   float a = (u_res.x * 0.5 - gl_FragCoord.x) / u_focal;
   float b = (u_res.y * 0.5 - gl_FragCoord.y) / u_focal;
@@ -174,6 +273,16 @@ void main() {
       pli = li0;
       mt += stepT;
     }
+  }
+
+  // TRUE GEOMETRY (2026-12-13): the analytic shapes compete with the boxes through bestT; a ray that starts inside a shape does not draw it
+  for (int g = 0; g < u_ngeo; g++) {
+    float gt = 0.0; vec3 gn = vec3(0.0); bool gin = false, gh = false;
+    int gk = int(u_gA[g].x + 0.5);
+    if (gk == 0) gh = geo_prism(ro, rd, g, gt, gn, gin); else if (gk == 1) gh = geo_cyl(ro, rd, g, gt, gn, gin); else gh = geo_cap(ro, rd, g, gt, gn, gin);
+    if (!gh || gin || gt >= bestT) continue;
+    bestT = gt; col = u_gB[g].rgb; hit = true; self_lit = false; face = -1;
+    mshade = gn.y > 0.5 ? 1.0 : (gn.y < -0.5 ? 0.5 : (abs(gn.x) >= abs(gn.z) ? 0.82 : 0.66));   // the same face shades the terrain uses
   }
 
   float bt; int bf;
@@ -266,6 +375,48 @@ void main() {
         }
         if (!ghosted && !shaped_pass) break;
       }
+      /* Plants: an empty cell over solid ground may carry two crossed vertical sprites (the cell
+       * diagonals, offset by a hash within +-0.15). The cutout is procedural in plane coords
+       * (u along the plane, v up the plant): three tapered blades, or a stem with a coloured
+       * head. Empty cutout = the ray marches on; a plant only wins (and stops the DDA) when
+       * its t beats the current bestT, so a cube behind the sprite still shows through gaps. */
+      if (u_plants > 0.0 && lay < 0 && solid_at(ivec3(c.x, c.y - 1, c.z)) && plant_hash01(c.x, c.z, u_plant_seed) < u_plants) {
+        bool flower = plant_hash01(c.x, c.z, u_plant_seed + 101) >= 0.70;
+        float phgt = 0.55 + 0.45 * plant_hash01(c.x, c.z, u_plant_seed + 202);
+        vec2 poff = vec2(plant_hash01(c.x, c.z, u_plant_seed + 303) - 0.5, plant_hash01(c.x, c.z, u_plant_seed + 404) - 0.5) * 0.30;
+        vec3 pcol = vec3(0.85, 0.12, 0.10);   // flower head palette: red, yellow, white, blue
+        if (flower) {
+          int pick = int(plant_hash(c.x, c.z, u_plant_seed + 505) % 4u);
+          pcol = pick == 0 ? vec3(0.85, 0.12, 0.10) : (pick == 1 ? vec3(0.92, 0.80, 0.14) : (pick == 2 ? vec3(0.96, 0.96, 0.92) : vec3(0.20, 0.32, 0.92)));
+        }
+        float pt_best = 1e30; vec3 pc_best = vec3(0.0); bool p_won = false;
+        for (int pi = 0; pi < 2; pi++) {
+          vec3 pn = (pi == 0) ? normalize(vec3(1.0, 0.0, -1.0)) : normalize(vec3(1.0, 0.0, 1.0));
+          vec3 pp0 = (pi == 0) ? vec3(float(c.x) + poff.x, float(c.y), float(c.z) + poff.y)
+                               : vec3(float(c.x) + 1.0 + poff.x, float(c.y), float(c.z) + poff.y);
+          float dn = dot(rd, pn);
+          if (abs(dn) < 1e-6) continue;
+          float pt = dot(pp0 - ro, pn) / dn;
+          if (pt <= 0.0 || pt >= pt_best) continue;
+          vec3 hp = ro + rd * pt;
+          if (hp.x < float(c.x) || hp.x > float(c.x) + 1.0 || hp.z < float(c.z) || hp.z > float(c.z) + 1.0) continue;
+          float pu = (pi == 0) ? hp.x - (float(c.x) + poff.x) : (float(c.x) + 1.0 + poff.x) - hp.x;
+          float pv = (hp.y - float(c.y)) / phgt;
+          if (pu < 0.0 || pu > 1.0 || pv < 0.0 || pv > 1.0) continue;
+          vec3 mc = vec3(0.0); bool mask = false;
+          if (flower) {
+            if (abs(pu - 0.5) < 0.035 && pv < 0.78) { mask = true; mc = vec3(0.14, 0.46, 0.12); }
+            float dx = (pu - 0.5) * 1.4142, dy = pv - 0.84;
+            if (dx * dx + dy * dy < 0.024) { mask = true; mc = pcol; }
+          } else {
+            if (pv < 1.00 && abs(pu - 0.28) < 0.11 * (1.0 - pv)) { mask = true; mc = vec3(0.08, 0.36, 0.08); }
+            if (pv < 0.78 && abs(pu - 0.50) < 0.13 * (1.0 - pv / 0.78)) { mask = true; mc = vec3(0.15, 0.53, 0.11); }
+            if (pv < 0.90 && abs(pu - 0.72) < 0.10 * (1.0 - pv / 0.90)) { mask = true; mc = vec3(0.05, 0.30, 0.06); }
+          }
+          if (mask) { pt_best = pt; pc_best = mc; p_won = true; }
+        }
+        if (p_won && pt_best < bestT) { bestT = pt_best; col = pc_best; hit = true; self_lit = false; face = 3; mshade = -1.0; break; }
+      }
       if (tmax.x < tmax.y) { if (tmax.x < tmax.z) ax = 0; else ax = 2; }
       else               { if (tmax.y < tmax.z) ax = 1; else ax = 2; }
       tcur = tmax[ax];
@@ -282,6 +433,39 @@ void main() {
   break;
   }
 
+  /* SKY LAYERS (D227): march each layer's slab y0..y0+thickness and stop at the first cloud column; the earliest hit wins and a cloud in FRONT of the terrain hit (or with none) is drawn. Zero boxes, zero models. */
+  if (u_cl_n > 0 && u_clear == 0) {
+    float bestC = 1e30, hy1 = 0.0; vec3 colC = vec3(0.0);
+    for (int li = 0; li < 10; li++) {
+      if (li >= u_cl_n) break;
+      vec4 a = u_cl_a[li]; ivec4 b = u_cl_b[li]; float y0 = a.x, y1 = a.x + max(a.y, 1.0);
+      float dy = abs(rd.y) < 1e-5 ? 1e-5 : rd.y; float ta = (y0 - ro.y) / dy, tb = (y1 - ro.y) / dy;
+      float t0 = max(min(ta, tb), 0.0), t1 = max(max(ta, tb), 0.0);
+      if (t1 <= 0.0 || t0 >= 400.0 || t0 >= bestT || t0 >= bestC) continue;
+      t1 = min(t1, min(bestT, 400.0));
+      int n = int(clamp(ceil((t1 - t0) / 0.45), 1.0, 48.0)); float dt = (t1 - t0) / float(n);
+      for (int s = 0; s < 48; s++) {
+        if (s >= n) break;
+        float t = t0 + (float(s) + 0.5) * dt; vec3 p = ro + rd * t; int cx = int(floor(p.x)), cz = int(floor(p.z));
+        float hg = cl_hgt(li, cx, cz);
+        if (hg > 0.0 && p.y - y0 < hg) {
+          float v = 0.93 + 0.07 * float(cloud_hash(cx, cz, b.z + 3) % 100u) / 99.0;   // each cell a little different (stays above the probes' white bar)
+          float rel = clamp((p.y - y0) / hg, 0.0, 1.0);                                // low in the column = a little darker
+          float shade = (rd.y < 0.0) ? mix(0.92, 1.0, rel) : 0.80;                    // from above the lit top; from below the shaded underside
+          float rim = 1.0; float fx = fract(p.x), fz = fract(p.z);
+          if ((cl_hgt(li, cx + 1, cz) < 0.5 && fx > 0.75) || (cl_hgt(li, cx - 1, cz) < 0.5 && fx < 0.25) || (cl_hgt(li, cx, cz + 1) < 0.5 && fz > 0.75) || (cl_hgt(li, cx, cz - 1) < 0.5 && fz < 0.25)) rim = 0.90;
+          bestC = t; hy1 = y1; colC = cl_colour(b.w) * shade * v * rim; break;
+        }
+      }
+    }
+    if (bestC < bestT) {
+      /* CLOUD FADE (D229, 2026-12-08, owner: a shippable fix, an intuitive effect): a cloud is SOLID seen from below (the sky ceiling), a translucent VEIL seen from above (you see the ground through it, like looking down on a cloud sea), and it DISSOLVES as it gets near the camera (no white wall when you fly into it). One blend, no camera rule, no per-page setting. */
+      float cl_above = (ro.y > hy1) ? 1.0 : 0.0;
+      float cl_alpha = mix(1.0, 0.38, cl_above) * smoothstep(1.5, 9.0, bestC);
+      if (cl_alpha > 0.985) { col = colC; bestT = max(bestC, 0.001); hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30; }
+      else if (cl_alpha > 0.004) { col = mix(hit ? col : u_sky, colC, cl_alpha); if (!hit) { hit = true; self_lit = true; face = -1; gA = 0.0; wT = 1e30; bestT = max(bestC, 0.001); } }
+    }
+  }
   /* Missed rays show the whole parallax picture. A screen-pixel
    * fetch only ever showed two rows, which wrapped as stripes.
    * u and v come from the ray that was already cast. This does not
@@ -314,5 +498,18 @@ void main() {
     if (u_clear != 0) fa = 1.0 - f;
     else col = mix(col, u_sky, f);
   }
+  /* PARTICLES (2026-12-14, bv_particles.inc): soft translucent spheres (smoke, fire, sparks) blended over the finished picture, far to near (the renderer sorts them). A particle behind the
+   * surface this ray hit is skipped. The edge fades (1 - d2/r2 squared) so a puff reads as a cloud, not a ball. Looks only: no light, no shadow. GENERIC V1. */
+  float pa = 0.0;
+  for (int i = 0; i < 128; i++) {
+    if (i >= u_np) break;
+    vec3 oc = u_pp[i].xyz - ro; float tc = dot(oc, rd);
+    if (tc <= 0.0 || (hit && tc > bestT)) continue;
+    float r2 = u_pp[i].w * u_pp[i].w, d2 = dot(oc, oc) - tc * tc;
+    if (d2 >= r2) continue;
+    float f = 1.0 - d2 / r2, a = u_pc[i].a * f * f;
+    col = mix(col, u_pc[i].rgb, a); pa = max(pa, a);
+  }
+  fa = max(fa, pa);
   o_col = vec4(clamp(col, 0.0, 1.0), fa);
 }

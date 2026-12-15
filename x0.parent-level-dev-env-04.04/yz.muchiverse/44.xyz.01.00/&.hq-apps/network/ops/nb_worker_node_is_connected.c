@@ -8,6 +8,15 @@ static JSValue nb_node_isConnected(JSContext *ctx, JSValueConst this_val, int ar
         JS_FreeValue(ctx, gdoc);
         return JS_NewBool(ctx, is_live);
     }
-    NbNode *root = (NbNode *)nb_top_root(n);
-    return JS_NewBool(ctx, root && root->tag && !strcmp(root->tag, "#document"));
+    /* Shadow-including root: climb parents, hopping shadow-root -> host,
+     * until the tree top; connected iff that top is the Document. */
+    const NbNode *cur = n;
+    for (int hops = 0; hops < 64 && cur; hops++) {
+        const NbNode *root = nb_top_root(cur);
+        if (!root || !root->tag) return JS_NewBool(ctx, 0);
+        if (!strcmp(root->tag, "#document")) return JS_NewBool(ctx, 1);
+        if (!strcmp(root->tag, "#shadow-root") && root->host) { cur = root->host; continue; }
+        return JS_NewBool(ctx, 0);
+    }
+    return JS_NewBool(ctx, 0);
 }

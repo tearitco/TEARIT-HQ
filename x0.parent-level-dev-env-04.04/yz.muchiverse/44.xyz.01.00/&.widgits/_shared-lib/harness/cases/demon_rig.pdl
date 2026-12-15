@@ -1,0 +1,11 @@
+# demon_rig (2026-12-09, D199): demon_big is imp1 times 1.5. HAND: leg height 1.0125 + torso height 1.0125 + head height 0.675 = 2.7. The token 1.0125 is on 10 lines. horn_ is on 2 lines. The unscaled imp torso triple 0.45 0.675 0.225 is on 0 lines. Horn positions use 0.45 and are not that triple.
+RESULTS | ../results/demon_rig.txt
+
+CASE | the-demon-is-one-and-a-half-imps
+SCRATCH
+RUN | grep | -F | -c | 1.0125 | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/rig_demon_big.pdl
+EXPECT_OUT_IS | 10 | HAND-ten-lines-carry-the-scaled-height
+RUN | grep | -F | -c | horn_ | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/rig_demon_big.pdl
+EXPECT_OUT_IS | 2 | HAND-two-horns
+RUN | grep | -F | -c | 0.45 0.675 0.225 | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/rig_demon_big.pdl
+EXPECT_OUT_IS | 0 | NEGATIVE-the-unscaled-imp-torso-is-absent

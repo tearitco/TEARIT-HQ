@@ -351,3 +351,4 @@ HARNESS | phone_entity_check | office | CASE | phone: entity (cursword) menu | p
 HARNESS | trunk_op_check | office | CASE | data: trunk and branch op | trunk_op | - | - | no | branches inherit, overrides survive trunk edits, owner/private/publish/sync/verify/compact rules (scratch, real op)
 HARNESS | texting_core_check | office | CASE | texting: core (contacts, send, threads, search) | texting_core | - | - | no | scratch house, real send op + router + trunk_op + text_op; notes private; search covers my files only
 HARNESS | texting_app_check | office | CASE | texting: the app (views, compose, contacts, search) | texting_app | - | - | no | scratch house, real ops; module ends with its window
+HARNESS | tutorials_check | office | CASE | tutorials: the ? cell data path | tutorials | - | - | no | the tutorials list and show verbs: the six office tutorials, the fallback, a refused id, a refused `..` row (and a sabotage-proven failure)

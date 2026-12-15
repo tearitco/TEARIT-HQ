@@ -1,0 +1,2 @@
+# tutorials.pdl - the lessons the top "?" cell lists for the_title_screen (decision D218; TUTORIAL | id | page | label | lesson file). The film recipe is videos.pdl (same lesson, VIDEO row).
+TUTORIAL | t1_new_clone | * | 1 Start a new clone | tutorials/t1_new_clone.pdl

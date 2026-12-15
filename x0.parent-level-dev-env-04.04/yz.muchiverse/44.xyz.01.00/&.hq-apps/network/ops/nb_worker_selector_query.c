@@ -1,12 +1,21 @@
 /* nb_worker_selector_query.c - selector chain and query helpers (mechanical extract, single-TU include) */
+/* Selector parent: a shadow-root parent hops to its host, so
+ * ":host > article" matches shadow children (their tree parent is the
+ * shadow root, whose host is their selector parent). */
+static NbNode *nb_sel_parent(NbNode *n) {
+    NbNode *p = n ? n->parent : NULL;
+    if (p && p->tag && !strcmp(p->tag, "#shadow-root") && p->host) return p->host;
+    return p;
+}
 static int match_chain(NbNode *n, char **parts, int idx) {
     if (!n) return 0;
     if (!match_compound(n, parts[idx])) return 0;
     if (idx == 0) return 1;
     const char *comb = parts[idx-1];
     if (idx >= 2 && strcmp(comb, ">") == 0) {
-        if (!n->parent) return 0;
-        return match_chain(n->parent, parts, idx - 2);
+        NbNode *par = nb_sel_parent(n);
+        if (!par) return 0;
+        return match_chain(par, parts, idx - 2);
     }
     if (idx >= 2 && (strcmp(comb, "+") == 0 || strcmp(comb, "~") == 0)) {
         NbNode *par = n->parent; if (!par) return 0;
@@ -33,7 +42,7 @@ static int match_chain(NbNode *n, char **parts, int idx) {
     }
     /* descendant combinator: try any ancestor */
     if (strcmp(comb, ">") == 0 || strcmp(comb, "+") == 0 || strcmp(comb, "~") == 0) return 0;
-    for (NbNode *p = n->parent; p; p = p->parent) {
+    for (NbNode *p = nb_sel_parent(n); p; p = nb_sel_parent(p)) {
         if (match_chain(p, parts, idx - 1)) return 1;
     }
     return 0;

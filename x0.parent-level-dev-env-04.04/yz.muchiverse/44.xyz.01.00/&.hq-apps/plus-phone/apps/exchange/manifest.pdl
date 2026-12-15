@@ -1,0 +1,10 @@
+# manifest.pdl - Exchange, a +phone app that reads the tear-it chain (verified) and shows rates and balances. READ-ONLY v1.
+# Design: 16.game/PHONE-TOKEN-EXCHANGE-BETWEEN-TWO-CHAINS-DESIGN-2026-12-11.md (sections 6c-6e). No trades, no keys, no cash.
+# NOT installed and NOT on any phone yet: needs an icon, a screen, the app check, and the owner's OK before install.
+APP | id | exchange
+TITLE | Exchange
+ICON | icon
+ORDER | 6
+ORIENT | portrait
+PLATFORM | 1
+SCREEN | home | screens/exchange.xhtpm

@@ -55,6 +55,13 @@ RECIPE | table | craft_table | 1 | planks | 4 | - | 0 | -
 RECIPE | pickaxe | pick | 1 | planks | 3 | - | 0 | craft_table
 RECIPE | axe | axe | 1 | planks | 3 | - | 0 | craft_table
 RECIPE | shovel | shovel | 1 | planks | 2 | - | 0 | craft_table
+# the BED (2026-12-08, D233, owner: the survival loop needs a bed): 3 wool + 3 planks at a craft_table, as in Minecraft; a sheep drops 1 wool, so a bed costs three sheep. `sleep` looks for a block of kind bed within sleep_bed_reach.
+RECIPE | bed | bed | 1 | wool | 3 | planks | 3 | craft_table
+# D239: first-night light by hand: 2 planks make 4 sticks; 1 coal plus 1 stick makes 4 torches.
+RECIPE | stick | stick | 4 | planks | 2 | - | 0 | -
+RECIPE | torch | torch | 4 | coal | 1 | stick | 1 | -
+# D242: the furnace is 8 stone at a crafting table (Minecraft: 8 cobblestone); smelting recipes live in smelting.gen.pdl (a projection of smelting.pdl by smelt_op gen), station furnace.
+RECIPE | furnace | furnace | 1 | stone | 8 | - | 0 | craft_table
 # guns (D158, owner 2026-11-27: "give one of their tools to be guns .22, auto/bazooka"): a held item that has a GUN row is FIRED by the use key (b) instead of swung. The ammo is a bag item taken by the SHOT row.
 # GUN | name | ammo item | effect (dmg ignite water) | dmg per round | range (cells) | rounds per pull (ammo used) | blast radius | dmg lost per cell of distance | max hardness it can chip | turns per shot | deposit kind (- none)
 GUN | pistol22 | bullets   | dmg    | 1 | 24 | 1 | 0 | 0 | 2 | 1 | -
@@ -216,3 +223,16 @@ PART | cabin | seat_r | seat | fabric | 60 | -
 ENGINE | cabin | engine | 0 | 0
 SEAT | cabin | passenger | seat_r | 1 | 1 | door_l | passenger
 DOOR | cabin | door_l | l | -
+# SURVIVAL (D232, 2026-12-08, owner: opt-in, off by default). While a SURVIVAL on row is in the ledger every rule k is read as survival_<k> when it exists. A GAME CONVENTION (Minecraft-like numbers, scaled to manual turns): hunger rises 1 per turn, starvation hurts, a fed body heals.
+RULE | survival_hunger_per_turn | 1
+RULE | survival_hp_max | 20
+RULE | survival_starve_dmg | 1
+RULE | survival_regen_hunger_max | 10
+RULE | survival_regen_turns | 4
+RULE | survival_starve_floor | 1
+RULE | survival_food_apple | 4
+RULE | survival_food_bread | 12
+RULE | survival_food_chicken | 10
+RULE | survival_food_mutton | 12
+RULE | survival_food_egg | 3
+RULE | survival_sleep_hunger_every | 10

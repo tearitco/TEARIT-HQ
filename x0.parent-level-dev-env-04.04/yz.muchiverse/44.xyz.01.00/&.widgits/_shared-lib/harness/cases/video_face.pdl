@@ -1,0 +1,48 @@
+# video_face (2026-12-13): a manifest's FACE line gives each narrated row its VOICE from tutorial_faces.pdl (the house rule: the voice matches the face; a face is never given a default voice).
+# Uses `video_op plan` (no TTS, no network). Hand values from the real table: Monster 0 0 = bm_george, effect deep; Evil 2 1 = bf_emma, effect -.
+# Negatives: a face with no row, a mixed manifest, an unknown effect, FACE without --faces are each REFUSED (exit 1).
+# Control: a manifest with no FACE line keeps af_heart (the old stopgap) and prints no bm_george, so the voice check can fail.
+RESULTS | ../results/video_face.txt
+ENV | LC_ALL | C
+
+CASE    | face-voice
+SCRATCH |
+RUN | /bin/mkdir | -p | $T/monster | $T/female | $T/mixed | $T/unknown | $T/legacy
+WRITE | monster/manifest.txt | FACE | Monster:0:0\n01.png | 8 | one line | ein\n02.png | 8 | two lines | zwei
+WRITE | female/manifest.txt | FACE | Evil:2:1\n01.png | 8 | one line | ein
+WRITE | mixed/manifest.txt | 01.png | 8 | one line | ein\nFACE | Monster:0:0\n02.png | 8 | two lines | zwei
+WRITE | unknown/manifest.txt | FACE | Monster:9:9\n01.png | 8 | one line | ein
+WRITE | legacy/manifest.txt | 01.png | 8 | one line | ein
+WRITE | weird.pdl | FACE | Monster | 0 | 0 | monster | bm_george | en-gb | weird | a row with an unknown effect
+WRITE | badlang.pdl | FACE | Monster | 0 | 0 | monster | bm_george | fr-fr | deep | a row with an unknown language
+
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | plan | $T/monster | --faces | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl
+EXPECT_EXIT | 0 | monster-plan-exit-zero
+EXPECT_OUT | ROW | monster-rows-are-printed
+EXPECT_OUT | bm_george | monster-row-uses-the-table-voice
+EXPECT_OUT | deep | monster-row-gets-the-deep-effect
+EXPECT_OUT | Monster:0:0\pen-gb | monster-row-carries-its-language
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | plan | $T/female | --faces | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl
+EXPECT_EXIT | 0 | female-plan-exit-zero
+EXPECT_OUT | bf_emma | female-row-uses-bf_emma
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | plan | $T/mixed | --faces | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl
+EXPECT_EXIT | 1 | mixed-manifest-is-refused
+EXPECT_OUT | every row needs a face | mixed-manifest-refused-for-the-right-reason
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | plan | $T/unknown | --faces | $HOUSE/&.widgits/_shared-lib/tutorial_faces.pdl
+EXPECT_EXIT | 1 | face-with-no-table-row-is-refused
+EXPECT_OUT | has no row in | unknown-face-refused-for-the-right-reason
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | plan | $T/monster | --faces | $T/weird.pdl
+EXPECT_EXIT | 1 | unknown-effect-is-refused
+EXPECT_OUT | effect weird is not | unknown-effect-refused-for-the-right-reason
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | plan | $T/monster | --faces | $T/badlang.pdl
+EXPECT_EXIT | 1 | unknown-language-is-refused
+EXPECT_OUT | lang fr-fr is not en-us or en-gb | unknown-language-refused-for-the-right-reason
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | plan | $T/monster
+EXPECT_EXIT | 1 | face-without-faces-file-is-refused
+EXPECT_OUT | FACE rows need --faces | no-faces-file-refused-for-the-right-reason
+RUN | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/video_op.+x | plan | $T/legacy
+EXPECT_EXIT | 0 | control-legacy-manifest-exits-zero
+EXPECT_OUT | af_heart | control-legacy-keeps-the-old-voice
+EXPECT_OUT_LACKS | bm_george | control-legacy-has-no-face-voice
+CASE    | end
+CLEAN |

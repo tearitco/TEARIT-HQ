@@ -1,0 +1,4 @@
+# instance_unsafe: a dest outside INSTANCE_ROOT (the owner's home). instance_op must refuse it before touching anything.
+INSTANCE | bad | dest=/home/no/instance_bad
+INCLUDE | app
+PROC | sleeper | sleep;300

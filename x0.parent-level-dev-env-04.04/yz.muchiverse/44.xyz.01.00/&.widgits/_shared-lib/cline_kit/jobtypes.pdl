@@ -1,0 +1,6 @@
+# jobtypes.pdl - what the free worker (cline) may be asked to draft, one row per kind of bounded, checkable job (D228, design: 17.ai/TEACHING-CLINE-TO-MAKE-THINGS-AND-CONCEPT-BANKS-DESIGN-2026-12-08.md).
+# JOBTYPE | id | what | judge | judge args | maxline | level | example (a harness-verified row file in the repo)
+# judge = a verb of cline_judge_op (BUILT: kinds, concept). NOT BUILT: lines, scenes, page, exhibit. A level opens only when the one below has enough passes AND a human says so (the weight ranks, it never delegates).
+# Run:  cline_job_op /tmp/<job> --rules cline_kit/RULES.md --inputs ... --outputs ... --judge <judge> --judge-args "<args>" --repair 1 --ledger <house>/#.desktop/cline_scores.txt --type <id>   (one job at a time; run_in_background, never a spinning wait)
+JOBTYPE | kinds | cloud KIND rows (look, altitude, size, prior, one true sentence each) | kinds | --rows 10 | 400 | L1 | @.apps/rmmc/clouds_kinds.pdl
+JOBTYPE | concept | concept-bank rows (id, parent, realized by, status) | concept | --bank @.apps/rmmc/concepts.pdl | 400 | L0 | @.apps/rmmc/concepts.pdl

@@ -14,7 +14,10 @@ static void resolve_doc_url(const char *rel, char *out, size_t olen) {
     while (*rp && *rp != ':' && *rp != '/' && *rp != '?' && *rp != '#') rp++;
     if (*rp == ':') { snprintf(out, olen, "%s", rel); return; }      /* has scheme */
     if (strncmp(rel, "//", 2) == 0 && sc) {
-        snprintf(out, olen, "%.*s%s", (int)(sc - g_href + 3), g_href, rel);
+        /* scheme + ':' + "//host/..." (sc+3 would double the slashes:
+         * "https://" + "//www..." -> "https:////www...", curl rc=768 and
+         * YouTube's lazy Polymer chunks silently never load) */
+        snprintf(out, olen, "%.*s%s", (int)(sc - g_href + 1), g_href, rel);
         return;
     }
     const char *hp = sc ? sc + 3 : NULL;

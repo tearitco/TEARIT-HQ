@@ -1,0 +1,12 @@
+# harness_read_limit (2026-12-13): EXPECT_HAS / EXPECT_LACKS search the WHOLE file. The fixture is 19 KB: HEADMARK on line 1, TAILMARK on the last line (past the old 16384-byte read).
+# Control: the same case on the binary before 2026-12-13 cannot find TAILMARK (16 of the 19 KB were read), so the check can fail.
+RESULTS | ../results/harness_read_limit.txt
+ENV | LC_ALL | C
+
+CASE    | read-limit
+SCRATCH |
+EXPECT_HAS | $HOUSE/&.widgits/_shared-lib/harness/cases/fixtures/read_limit/big.txt | HEADMARK | head-marker-is-found
+EXPECT_HAS | $HOUSE/&.widgits/_shared-lib/harness/cases/fixtures/read_limit/big.txt | TAILMARK | tail-marker-past-16-KB-is-found
+EXPECT_LACKS | $HOUSE/&.widgits/_shared-lib/harness/cases/fixtures/read_limit/big.txt | NOTTHERE | absent-needle-is-not-found
+CASE    | end
+CLEAN |

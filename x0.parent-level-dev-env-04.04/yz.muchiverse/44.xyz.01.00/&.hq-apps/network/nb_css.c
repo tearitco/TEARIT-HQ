@@ -1,6 +1,7 @@
 #include "nb_css.h"
 
 #include <ctype.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -73,11 +74,109 @@ static int is_token_char(char c) {
     return isalnum((unsigned char)c) || c == '_' || c == '-' || c == '.' || c == '#';
 }
 
+static int match_part(const NbNode *el, const char *part, size_t len);
+static int match_compound(const NbNode *el, const char *tok);
+
+/* :has(<selector-list>) relative match: any descendant of el matches any
+ * comma part (descendant combinator only - child/sibling relative
+ * selectors starting with combinators are tolerated as descendants,
+ * which is the common ":has(> .x)" shape). The argument may itself
+ * contain :where()/:has() (recursion through match_part). */
+static int nb_has_descendant(const NbNode *el, const char *arg, size_t len) {
+    if (!el || !arg) return 0;
+    /* walk descendants (DFS) */
+    const NbNode *stack[512];
+    int sp = 0;
+    for (const NbNode *c = el->first_child; c && sp < 512; c = c->next_sibling) stack[sp++] = c;
+    while (sp > 0) {
+        const NbNode *n = stack[--sp];
+        /* try each comma part of the argument */
+        size_t j = 0;
+        while (j < len) {
+            while (j < len && is_ws(arg[j])) j++;
+            if (j >= len) break;
+            const char *part = arg + j;
+            size_t start = j;
+            int depth = 0;
+            while (j < len) {
+                if (arg[j] == '(') depth++;
+                else if (arg[j] == ')') depth--;
+                else if (arg[j] == ',' && depth == 0) break;
+                j++;
+            }
+            size_t pl = j - start;
+            while (pl && is_ws(part[pl - 1])) pl--;
+            if (pl > 0 && match_part(n, part, pl)) return 1;
+            if (j < len && arg[j] == ',') j++;
+        }
+        for (const NbNode *c = n->first_child; c && sp < 512; c = c->next_sibling) stack[sp++] = c;
+    }
+    return 0;
+}
+
 /* Match one sanitized compound (e.g. "span.wide#hero", ".a.b", "#x", "*")
  * against an element. Pseudo-classes/attribute brackets are stripped by
  * the caller; we never see ':'/'['. Returns 1 on match. */
 static int match_compound(const NbNode *el, const char *tok) {
     if (!tok || !*tok || !el) return 0;
+    /* Functional pseudos first (2026-12-10): :where(<sel>) contributes its
+       inner selector as if written inline (zero specificity handled by the
+       specificity counter treating ":where" as a pseudo with no weight);
+       :has(<sel>) requires a matching descendant. The compound may carry
+       other simple selectors around them ("div:where(.x):has(.y)"): strip
+       each functional pseudo we understand, check :has, then fall through
+       to the plain compound match on what remains. */
+    {
+        char work[512];
+        size_t wl = strlen(tok);
+        if (wl >= sizeof(work)) wl = sizeof(work) - 1;
+        memcpy(work, tok, wl); work[wl] = 0;
+        int changed = 1, guard = 0;
+        while (changed && guard++ < 8) {
+            changed = 0;
+            for (size_t i = 0; work[i]; i++) {
+                int is_where = !strncasecmp(work + i, ":where(", 7);
+                int is_has = !strncasecmp(work + i, ":has(", 5);
+                if (!is_where && !is_has) continue;
+                size_t oplen = is_where ? 7 : 5;
+                size_t argst = i + oplen;
+                int depth = 1; size_t j = argst;
+                while (work[j] && depth) {
+                    if (work[j] == '(') depth++;
+                    else if (work[j] == ')') { depth--; if (!depth) break; }
+                    if (depth) j++;
+                }
+                if (work[j] != ')') break;
+                if (is_where) {
+                    /* replace ":where(X)" with X */
+                    char nb2[512];
+                    size_t o = 0;
+                    for (size_t k = 0; k < i && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    for (size_t k = argst; k < j && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    for (size_t k = j + 1; work[k] && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    nb2[o] = 0;
+                    snprintf(work, sizeof(work), "%s", nb2);
+                    changed = 1;
+                    break;
+                } else {
+                    if (!nb_has_descendant(el, work + argst, j - argst)) return 0;
+                    /* remove the :has(...) span and continue */
+                    char nb2[512];
+                    size_t o = 0;
+                    for (size_t k = 0; k < i && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    for (size_t k = j + 1; work[k] && o < sizeof(nb2) - 1; k++) nb2[o++] = work[k];
+                    nb2[o] = 0;
+                    snprintf(work, sizeof(work), "%s", nb2);
+                    changed = 1;
+                    break;
+                }
+            }
+        }
+        if (changed || strchr(tok, ':')) {
+            if (!work[0]) return 1;   /* was only pseudos (e.g. :has alone) */
+            return match_compound(el, work);
+        }
+    }
     char clean[192];
     size_t cl = 0;
     const char *p = tok;
@@ -130,53 +229,88 @@ static int match_compound(const NbNode *el, const char *tok) {
     return !fail;
 }
 
-/* Match one comma-part of a selector against el: last token must match el;
- * each earlier token matches some ancestor further up (descendant
- * combinator; `el>p` and `el+p` are tolerated by our token filtering). */
+/* Match one comma-part of a selector against el, honoring combinators
+ * (2026-12-10): compounds are parsed left-to-right with the combinator
+ * between each pair - whitespace (descendant), '>' (child), '+' (next
+ * sibling), '~' (any preceding sibling). Combinator characters inside
+ * parentheses belong to the compound (:has(> .x), :where(.a .b)).
+ * The last compound must match el; walking right-to-left, '>' requires
+ * the immediate parent, ' ' any ancestor, '+'/'~' preceding siblings.
+ * Before this, whitespace-only tokenization turned ">" into a token
+ * that consumed the parent slot and poisoned the whole match
+ * ("#flex > div" never matched - WPT align-content-rounding).
+ * A leading combinator (relative selector in :has) is skipped and the
+ * first step defaults to descendant, as before. */
 static int match_part(const NbNode *el, const char *part, size_t len) {
-    const char *end = part + len;
-    const char *p = end;
-    while (p > part && is_ws(p[-1])) p--;
-    if (p == part) return 0;
-    const char *te = p;
-    while (p > part && !is_ws(p[-1])) p--;
-    const char *tok = p;
-    size_t tl = (size_t)(te - tok);
-
-    char tbuf[192];
-    size_t tn = tl < sizeof(tbuf) - 1 ? tl : sizeof(tbuf) - 1;
-    memcpy(tbuf, tok, tn);
-    tbuf[tn] = 0;
-    if (!match_compound(el, tbuf)) return 0;
-
-    const char *rest = part;
-    while (rest < tok && is_ws(*rest)) rest++;
-    if (rest == tok) return 1;
-
-    /* remaining tokens still hold a comma-free whitespace-separated list;
-       they must all be satisfied climbing the ancestors, nearest first. */
-    const char *r = tok;
-    const char *tokens[8];
-    long token_len[8];
-    int ntok = 0;
-    while (r > rest) {
-        while (r > rest && is_ws(r[-1])) r--;
-        const char *rte = r;
-        while (r > rest && !is_ws(r[-1])) r--;
-        if (ntok < 8) { tokens[ntok] = r; token_len[ntok] = (long)(rte - r); }
-        ntok++;
+    const char *comp[16];
+    long complen[16];
+    char comb[16]; /* comb[k] joins compound k to k+1 */
+    int ncomp = 0;
+    size_t i = 0;
+    char pending = ' ';
+    while (i < len) {
+        while (i < len && is_ws(part[i])) i++;
+        if (i >= len) break;
+        if (part[i] == '>' || part[i] == '+' || part[i] == '~') {
+            if (ncomp > 0) pending = part[i];
+            i++;
+            continue;
+        }
+        size_t start = i;
+        int depth = 0;
+        while (i < len) {
+            char c = part[i];
+            if (c == '(') depth++;
+            else if (c == ')' && depth > 0) depth--;
+            else if (depth == 0 && (is_ws(c) || c == '>' || c == '+' || c == '~')) break;
+            i++;
+        }
+        if (ncomp > 0 && ncomp <= 16) comb[ncomp - 1] = pending;
+        if (ncomp < 16) { comp[ncomp] = part + start; complen[ncomp] = (long)(i - start); }
+        ncomp++;
+        pending = ' ';
     }
-    const NbNode *node = el->parent;
-    int idx = 0;
-    while (node && idx < ntok) {
-        char tb[192];
-        long tn2 = token_len[idx] < (long)sizeof(tb) - 1 ? token_len[idx] : (long)sizeof(tb) - 1;
-        memcpy(tb, tokens[idx], (size_t)tn2);
-        tb[tn2] = 0;
-        if (match_compound(node, tb)) idx++;
-        node = node->parent;
+    if (ncomp == 0 || ncomp > 16) return 0;
+
+    char tbuf[512];
+    const NbNode *node = el;
+    for (int k = ncomp - 1; k >= 0; k--) {
+        long tn = complen[k] < (long)sizeof(tbuf) - 1 ? complen[k] : (long)sizeof(tbuf) - 1;
+        memcpy(tbuf, comp[k], (size_t)tn);
+        tbuf[tn] = 0;
+        if (k == ncomp - 1) {
+            if (!match_compound(node, tbuf)) return 0;
+            continue;
+        }
+        char c = comb[k];
+        if (c == '>') {
+            node = node ? node->parent : NULL;
+            if (!node || !match_compound(node, tbuf)) return 0;
+        } else if (c == '+' || c == '~') {
+            const NbNode *found = NULL;
+            if (node && node->parent) {
+                const NbNode *prev = NULL;
+                for (const NbNode *s = node->parent->first_child; s && s != node; s = s->next_sibling) {
+                    if (!s->tag) continue;
+                    if (c == '~' && match_compound(s, tbuf)) found = s;
+                    prev = s;
+                }
+                if (c == '+') found = (prev && match_compound(prev, tbuf)) ? prev : NULL;
+            }
+            if (!found) return 0;
+            node = found;
+        } else { /* descendant */
+            const NbNode *anc = node ? node->parent : NULL;
+            int ok = 0;
+            while (anc) {
+                if (match_compound(anc, tbuf)) { ok = 1; break; }
+                anc = anc->parent;
+            }
+            if (!ok) return 0;
+            node = anc;
+        }
     }
-    return idx == ntok;
+    return 1;
 }
 
 typedef struct { int n_id, n_cls, n_type; } SelInfo;
@@ -545,9 +679,9 @@ static void parse_font_face_block(const char *block, NbCss *css) {
  *   opacity               - stored as the normalized string
  *   width, height         - px and bare numbers only
  *   padding, padding-top, padding-bottom
- *                         - shorthand parses its FIRST component only
+ *                         - shorthand expands 1-4 values (all/tb-lr/t-lr-b/trbl)
  *   margin, margin-top, margin-bottom
- *                         - shorthand parses its FIRST component only
+ *                         - shorthand expands 1-4 values (all/tb-lr/t-lr-b/trbl)
  *   position              - absolute | fixed (others => 0=static/relative)
  *   top, left             - px, signed
  *   flex-direction        - row | column (CSS default is row)
@@ -578,7 +712,10 @@ static void parse_font_face_block(const char *block, NbCss *css) {
  *                         carry no computed meaning and are dropped like
  *                         any other unlisted property, on purpose - no
  *                         half-applied rules.
- *   max/min-width, max/min-height, overflow
+ *   min-width, min/max-height, overflow
+ *   (max-width IS modeled since 2026-12-10: parsed into
+ *    NbCssStyle.max_width and clamped in nb_box_w - WPT
+ *    align-content-horiz-001b sizes its container by max-width.)
  *
  * @font-face: font-family, src, font-weight, font-style (up to 8 faces;
  * not declarations - parsed by their own block, not the table above).
@@ -597,10 +734,21 @@ static void parse_font_face_block(const char *block, NbCss *css) {
  * ====================================================================== */
 enum { PD_DISPLAY = 0, PD_VIS, PD_OP, PD_W, PD_H,
        PD_PAD_TOP, PD_PAD_BOTTOM, PD_MAR_TOP, PD_MAR_BOTTOM,
+       PD_PAD_LEFT, PD_MAR_LEFT, PD_MAR_RIGHT,
+       PD_FLOAT, PD_FLEX_WRAP, PD_ALIGN_CONTENT,
        PD_FLEX_DIR, PD_FLEX_GROW,
        PD_GRID_TEMPLATE_COLUMNS,
        PD_POSITION, PD_TOP, PD_LEFT, PD_Z_INDEX,
        PD_FONT_FAMILY,
+       PD_GRID_AREA, PD_GRID_ROW, PD_GRID_COLUMN,
+       PD_GRID_ROW_START, PD_GRID_ROW_END, PD_GRID_COLUMN_START, PD_GRID_COLUMN_END,
+       PD_GRID_AUTO_FLOW,
+       PD_BG_COLOR,
+       PD_MAX_W,
+       PD_MIN_H,
+       PD_MARGIN_SH, PD_PADDING_SH,
+       PD_WRITING_MODE,
+       PD_FONT_SIZE,
        PD_COUNT };
 
 static int prop_id(const char *key) {
@@ -608,21 +756,40 @@ static int prop_id(const char *key) {
     if (strcmp(key, "visibility") == 0) return PD_VIS;
     if (strcmp(key, "opacity") == 0) return PD_OP;
     if (strcmp(key, "width") == 0) return PD_W;
+    if (strcmp(key, "max-width") == 0) return PD_MAX_W;
+    if (strcmp(key, "min-height") == 0) return PD_MIN_H;
     if (strcmp(key, "height") == 0) return PD_H;
-    if (strcmp(key, "padding") == 0) return PD_PAD_TOP;
+    if (strcmp(key, "padding") == 0) return PD_PADDING_SH;
     if (strcmp(key, "padding-top") == 0) return PD_PAD_TOP;
     if (strcmp(key, "padding-bottom") == 0) return PD_PAD_BOTTOM;
-    if (strcmp(key, "margin") == 0) return PD_MAR_TOP;
+    if (strcmp(key, "margin") == 0) return PD_MARGIN_SH;
     if (strcmp(key, "margin-top") == 0) return PD_MAR_TOP;
     if (strcmp(key, "margin-bottom") == 0) return PD_MAR_BOTTOM;
+    if (strcmp(key, "padding-left") == 0) return PD_PAD_LEFT;
+    if (strcmp(key, "margin-left") == 0) return PD_MAR_LEFT;
+    if (strcmp(key, "margin-right") == 0) return PD_MAR_RIGHT;
+    if (strcmp(key, "float") == 0) return PD_FLOAT;
+    if (strcmp(key, "flex-wrap") == 0) return PD_FLEX_WRAP;
+    if (strcmp(key, "align-content") == 0) return PD_ALIGN_CONTENT;
     if (strcmp(key, "flex-direction") == 0) return PD_FLEX_DIR;
+    if (strcmp(key, "writing-mode") == 0) return PD_WRITING_MODE;
     if (strcmp(key, "flex-grow") == 0) return PD_FLEX_GROW;
     if (strcmp(key, "grid-template-columns") == 0) return PD_GRID_TEMPLATE_COLUMNS;
+    if (strcmp(key, "grid-area") == 0) return PD_GRID_AREA;
+    if (strcmp(key, "grid-row") == 0) return PD_GRID_ROW;
+    if (strcmp(key, "grid-column") == 0) return PD_GRID_COLUMN;
+    if (strcmp(key, "grid-row-start") == 0) return PD_GRID_ROW_START;
+    if (strcmp(key, "grid-row-end") == 0) return PD_GRID_ROW_END;
+    if (strcmp(key, "grid-column-start") == 0) return PD_GRID_COLUMN_START;
+    if (strcmp(key, "grid-column-end") == 0) return PD_GRID_COLUMN_END;
+    if (strcmp(key, "grid-auto-flow") == 0) return PD_GRID_AUTO_FLOW;
+    if (strcmp(key, "background-color") == 0) return PD_BG_COLOR;
     if (strcmp(key, "position") == 0) return PD_POSITION;
     if (strcmp(key, "top") == 0) return PD_TOP;
     if (strcmp(key, "left") == 0) return PD_LEFT;
     if (strcmp(key, "z-index") == 0) return PD_Z_INDEX;
     if (strcmp(key, "font-family") == 0) return PD_FONT_FAMILY;
+    if (strcmp(key, "font-size") == 0) return PD_FONT_SIZE;
     /* NB: @font-face's src/font-weight/font-style are NOT handled here.
      * They carry no computed meaning in the declaration table (nothing
      * consumed them), so they are deliberately NOT recognized - a page
@@ -796,12 +963,45 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
         }
         break;
     }
+    case PD_FLOAT:
+        if (score >= scores[pid]) {
+            out->has_float_left = !strcasecmp(cv, "left") ? 1 : 0;
+            scores[pid] = score;
+        }
+        break;
+    case PD_FLEX_WRAP:
+        if (score >= scores[pid]) {
+            out->has_flex_wrap = !strcasecmp(cv, "wrap") || !strcasecmp(cv, "wrap-reverse") ? 1 : 0;
+            out->flex_wrap_reverse = !strcasecmp(cv, "wrap-reverse") ? 1 : 0;
+            scores[pid] = score;
+        }
+        break;
+    case PD_ALIGN_CONTENT:
+        if (score >= scores[pid]) {
+            if (!strcasecmp(cv, "flex-start")) out->align_content = 1;
+            else if (!strcasecmp(cv, "flex-end")) out->align_content = 2;
+            else if (!strcasecmp(cv, "start")) out->align_content = 7;  /* logical: NOT flipped by wrap-reverse */
+            else if (!strcasecmp(cv, "end")) out->align_content = 8;
+            else if (!strcasecmp(cv, "center")) out->align_content = 3;
+            else if (!strcasecmp(cv, "space-between")) out->align_content = 4;
+            else if (!strcasecmp(cv, "space-around")) out->align_content = 5;
+            else if (!strcasecmp(cv, "space-evenly")) out->align_content = 6;
+            else out->align_content = 0; /* stretch / normal / unknown */
+            scores[pid] = score;
+        }
+        break;
     case PD_W:
+    case PD_MAX_W:
+    case PD_MIN_H:
     case PD_H:
     case PD_PAD_TOP:
     case PD_PAD_BOTTOM:
     case PD_MAR_TOP:
-    case PD_MAR_BOTTOM: {
+    case PD_MAR_BOTTOM:
+    case PD_PAD_LEFT:
+    case PD_MAR_LEFT:
+    case PD_FONT_SIZE:
+    case PD_MAR_RIGHT: {
         char tmp[64];
         int i2 = 0;
         const char *v2 = clean_value(val, vlen, tmp, sizeof(tmp), &i2);
@@ -818,16 +1018,80 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
             if (dv < 0) break;
             if (score >= scores[pid]) {
                 if (pid == PD_W) { out->width = dv; out->has_width = 1; }
+                else if (pid == PD_MAX_W) { out->max_width = dv; out->has_max_width = 1; }
+                else if (pid == PD_MIN_H) { out->min_height = dv; out->has_min_height = 1; }
                 else if (pid == PD_H) { out->height = dv; out->has_height = 1; }
                 else if (pid == PD_PAD_TOP) { out->pad_top = dv; out->has_pad_top = 1; }
                 else if (pid == PD_PAD_BOTTOM) { out->pad_bottom = dv; out->has_pad_bottom = 1; }
                 else if (pid == PD_MAR_TOP) { out->mar_top = dv; out->has_mar_top = 1; }
-                else { out->mar_bottom = dv; out->has_mar_bottom = 1; }
+                else if (pid == PD_MAR_BOTTOM) { out->mar_bottom = dv; out->has_mar_bottom = 1; }
+                else if (pid == PD_FONT_SIZE) { out->font_size = dv; out->has_font_size = 1; }
+                else if (pid == PD_PAD_LEFT) { out->pad_left = dv; out->has_pad_left = 1; }
+                else if (pid == PD_MAR_LEFT) { out->mar_left = dv; out->has_mar_left = 1; }
+                else { out->mar_right = dv; out->has_mar_right = 1; }
                 scores[pid] = score;
             }
         }
         break;
     }
+    case PD_MARGIN_SH:
+    case PD_PADDING_SH: {
+        /* Shorthand expansion (2026-12-10): 1-4 values replicate
+           [all | tb/lr | t/lr/b | trbl]. Before, only the first
+           component landed (top), so margin:10px left bottom/right
+           at zero (WPT wrap-002 stretched height 90 instead of 80).
+           Cascade: one score slot per shorthand, like the longhands
+           it replaced - a shorthand/longhand mix in one rule resolves
+           by declaration order only if scores tie-break the same way;
+           documented approximation, same as the old first-only rule. */
+        char tmp[128];
+        int i2 = 0;
+        const char *v2 = clean_value(val, vlen, tmp, sizeof(tmp), &i2);
+        double vals[4]; int nv = 0;
+        const char *p = v2;
+        while (*p && nv < 4) {
+            while (*p && is_ws(*p)) p++;
+            if (!*p) break;
+            if (!strncasecmp(p, "auto", 4) && !isalnum((unsigned char)p[4])) { vals[nv++] = 0; p += 4; continue; }
+            char *ep = NULL;
+            double dv = strtod(p, &ep);
+            if (ep == p) break;
+            while (ep && is_ws(*ep)) ep++;
+            if (*ep == 'p' && ep[1] == 'x') ep += 2;
+            /* any other unit (%/em): value ignored as 0, token consumed */
+            vals[nv++] = dv;
+            p = ep;
+        }
+        if (nv > 0 && score >= scores[pid]) {
+            double t, r, b, l;
+            if (nv == 1) { t = r = b = l = vals[0]; }
+            else if (nv == 2) { t = b = vals[0]; r = l = vals[1]; }
+            else if (nv == 3) { t = vals[0]; r = l = vals[1]; b = vals[2]; }
+            else { t = vals[0]; r = vals[1]; b = vals[2]; l = vals[3]; }
+            if (pid == PD_MARGIN_SH) {
+                out->mar_top = t; out->has_mar_top = 1;
+                out->mar_bottom = b; out->has_mar_bottom = 1;
+                out->mar_left = l; out->has_mar_left = 1;
+                out->mar_right = r; out->has_mar_right = 1;
+            } else {
+                out->pad_top = t; out->has_pad_top = 1;
+                out->pad_bottom = b; out->has_pad_bottom = 1;
+                out->pad_left = l; out->has_pad_left = 1;
+                out->pad_right = r; out->has_pad_right = 1;
+            }
+            scores[pid] = score;
+        }
+        break;
+    }
+    case PD_WRITING_MODE:
+        /* Only the vertical/horizontal axis choice is modeled (it flips
+           flex main axis via nb_flex_is_column). vertical-rl's reversed
+           cross direction and rotated glyphs are NOT modeled. */
+        if (score >= scores[pid]) {
+            out->writing_vertical = (!strncasecmp(cv, "vertical", 8)) ? 1 : 0;
+            scores[pid] = score;
+        }
+        break;
     case PD_POSITION:
         if (score >= scores[pid]) {
             if (strcasecmp(cv, "absolute") == 0) {
@@ -904,6 +1168,55 @@ static void apply_decl(int pid, const char *val, size_t vlen, int important,
             scores[pid] = score;
         }
         break;
+    case PD_BG_COLOR: {
+        if (score >= scores[pid]) {
+            snprintf(out->background_color, sizeof(out->background_color), "%s", cv);
+            out->has_background_color = 1;
+            scores[pid] = score;
+        }
+        break;
+    }
+    case PD_GRID_AREA: case PD_GRID_ROW: case PD_GRID_COLUMN:
+    case PD_GRID_ROW_START: case PD_GRID_ROW_END:
+    case PD_GRID_COLUMN_START: case PD_GRID_COLUMN_END:
+    case PD_GRID_AUTO_FLOW: {
+        /* Raw trimmed declaration text for computed-style expansion;
+           cascade score machinery already guards ordering. Value is
+           copied verbatim (case preserved; normalization downstream). */
+        char *dst = NULL; size_t cap = 0; int *has = NULL;
+        switch (pid) {
+        case PD_GRID_AREA: dst = out->grid_area; cap = sizeof(out->grid_area); has = &out->has_grid_area; break;
+        case PD_GRID_ROW: dst = out->grid_row; cap = sizeof(out->grid_row); has = &out->has_grid_row; break;
+        case PD_GRID_COLUMN: dst = out->grid_column; cap = sizeof(out->grid_column); has = &out->has_grid_column; break;
+        case PD_GRID_ROW_START: dst = out->grid_row_start; cap = sizeof(out->grid_row_start); has = &out->has_grid_row_start; break;
+        case PD_GRID_ROW_END: dst = out->grid_row_end; cap = sizeof(out->grid_row_end); has = &out->has_grid_row_end; break;
+        case PD_GRID_COLUMN_START: dst = out->grid_column_start; cap = sizeof(out->grid_column_start); has = &out->has_grid_column_start; break;
+        case PD_GRID_COLUMN_END: dst = out->grid_column_end; cap = sizeof(out->grid_column_end); has = &out->has_grid_column_end; break;
+        default: dst = out->grid_auto_flow; cap = sizeof(out->grid_auto_flow); has = &out->has_grid_auto_flow; break;
+        }
+        if (score >= scores[pid]) {
+            /* The shorthand resets its longhands in the same declaration
+               block ordering is handled by apply order; here, a winning
+               shorthand clears previously-set longhand fields so a later
+               longhand (higher score pass) can re-set them. */
+            if (pid == PD_GRID_AREA) {
+                out->grid_row_start[0] = out->grid_row_end[0] = out->grid_column_start[0] = out->grid_column_end[0] = 0;
+                out->grid_row[0] = out->grid_column[0] = 0;
+                out->has_grid_row_start = out->has_grid_row_end = out->has_grid_column_start = out->has_grid_column_end = 0;
+                out->has_grid_row = out->has_grid_column = 0;
+            } else if (pid == PD_GRID_ROW) {
+                out->grid_row_start[0] = out->grid_row_end[0] = 0;
+                out->has_grid_row_start = out->has_grid_row_end = 0;
+            } else if (pid == PD_GRID_COLUMN) {
+                out->grid_column_start[0] = out->grid_column_end[0] = 0;
+                out->has_grid_column_start = out->has_grid_column_end = 0;
+            }
+            snprintf(dst, cap, "%s", cv);
+            *has = 1;
+            scores[pid] = score;
+        }
+        break;
+    }
     }
 }
 
@@ -934,8 +1247,196 @@ static void apply_decls(const char *decls, int important_pass,
     }
 }
 
+/* Resolve cache (2026-12-11): layout/gbcr resolve every visited element
+ * against every rule, per query - on app pages (youtube: ~10^4 rules x
+ * 10^3 elements x repeated flushInitial measures) that dominated LOAD.
+ * Key = node + FNV hash of tag/id/cls/ns/attrs-blob of the node AND its
+ * ancestors (selector matching and inheritance read ancestors), plus the
+ * inline_style argument. Any attribute/class/id mutation changes a blob
+ * hash and misses naturally; the sheet itself is immutable per parse. */
+typedef struct NbCssCacheEnt {
+    const NbNode *el;
+    uint64_t hash;
+    NbCssStyle st;
+} NbCssCacheEnt;
+static uint64_t nb_css_hash_mix(uint64_t h, const char *s, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        h ^= (unsigned char)s[i];
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+/* ---- generic declared-value lookup (getComputedStyle support) ---- */
+/* Longhand -> shorthand + component index (0=t/first, 1=r, 2=b, 3=l for
+ * TRBL shorthands; 0=x/row, 1=y/column for overflow/gap). */
+typedef struct { const char *prop; const char *shorthand; int idx; } NbShorthandMap;
+static const NbShorthandMap nb_shorthand_map[] = {
+    {"margin-top","margin",0},{"margin-right","margin",1},{"margin-bottom","margin",2},{"margin-left","margin",3},
+    {"padding-top","padding",0},{"padding-right","padding",1},{"padding-bottom","padding",2},{"padding-left","padding",3},
+    {"border-top-width","border-width",0},{"border-right-width","border-width",1},{"border-bottom-width","border-width",2},{"border-left-width","border-width",3},
+    {"border-top-style","border-style",0},{"border-right-style","border-style",1},{"border-bottom-style","border-style",2},{"border-left-style","border-style",3},
+    {"border-top-color","border-color",0},{"border-right-color","border-color",1},{"border-bottom-color","border-color",2},{"border-left-color","border-color",3},
+    {"top","inset",0},{"right","inset",1},{"bottom","inset",2},{"left","inset",3},
+    {"overflow-x","overflow",0},{"overflow-y","overflow",1},
+    {"row-gap","gap",0},{"column-gap","gap",1},
+    {NULL,NULL,0}
+};
+/* Pick component `idx` from a TRBL/xy shorthand value (paren-aware). */
+static int nb_shorthand_pick(const char *val, int idx, char *out, size_t cap) {
+    char toks[4][160]; int n = 0;
+    const char *p = val;
+    while (*p && n < 4) {
+        while (*p && isspace((unsigned char)*p)) p++;
+        if (!*p) break;
+        const char *s = p; int depth = 0;
+        while (*p && (depth > 0 || !isspace((unsigned char)*p))) {
+            if (*p == '(') depth++;
+            else if (*p == ')') depth--;
+            p++;
+        }
+        size_t l = (size_t)(p - s); if (l > 159) l = 159;
+        memcpy(toks[n], s, l); toks[n][l] = 0; n++;
+    }
+    if (!n) return 0;
+    int pick;
+    if (n == 1) pick = 0;
+    else if (n == 2) pick = idx & 1;
+    else if (n == 3) pick = (idx == 2) ? 2 : (idx & 1);
+    else pick = idx;
+    snprintf(out, cap, "%s", toks[pick]);
+    return 1;
+}
+static void nb_decl_scan(const char *text, const char *prop, long long base,
+                         long long *best_score, char *best, size_t cap) {
+    if (!text) return;
+    const char *sh = NULL; int sidx = 0;
+    for (int i = 0; nb_shorthand_map[i].prop; i++)
+        if (!strcasecmp(prop, nb_shorthand_map[i].prop)) { sh = nb_shorthand_map[i].shorthand; sidx = nb_shorthand_map[i].idx; break; }
+    const char *p = text;
+    while (*p) {
+        while (*p == ';' || isspace((unsigned char)*p)) p++;
+        if (!*p) break;
+        const char *colon = strchr(p, ':');
+        const char *semi = strchr(p, ';');
+        if (!colon || (semi && semi < colon)) { if (!semi) break; p = semi + 1; continue; }
+        size_t kl = (size_t)(colon - p);
+        while (kl && isspace((unsigned char)p[kl - 1])) kl--;
+        const char *vs = colon + 1;
+        const char *ve = semi ? semi : vs + strlen(vs);
+        while (vs < ve && isspace((unsigned char)*vs)) vs++;
+        while (ve > vs && isspace((unsigned char)ve[-1])) ve--;
+        int direct = (kl == strlen(prop) && !strncasecmp(p, prop, kl));
+        int viash = (!direct && sh && kl == strlen(sh) && !strncasecmp(p, sh, kl));
+        if ((direct || viash) && ve > vs) {
+            char vraw[1024]; int imp = 0;
+            size_t vl = (size_t)(ve - vs); if (vl > sizeof(vraw) - 1) vl = sizeof(vraw) - 1;
+            memcpy(vraw, vs, vl); vraw[vl] = 0;
+            char vbuf[1024];
+            clean_value(vraw, strlen(vraw), vbuf, sizeof(vbuf), &imp);
+            char picked[1024];
+            const char *use = vbuf;
+            if (viash) { if (!nb_shorthand_pick(vbuf, sidx, picked, sizeof(picked))) { p = semi ? semi + 1 : ve; continue; } use = picked; }
+            long long score = base + (imp ? 3000000000LL : 0);
+            if (score >= *best_score) { *best_score = score; snprintf(best, cap, "%s", use); }
+        }
+        p = semi ? semi + 1 : ve;
+    }
+}
+int nb_css_declared(const NbCss *css, const NbNode *el,
+                    const char *inline_style, const char *prop,
+                    char *out, size_t cap) {
+    if (!el || !prop || !out || !cap) return 0;
+    long long best_score = -1;
+    char best[1024] = "";
+    if (css) {
+        for (size_t i = 0; i < css->nr; i++) {
+            const NbCssRule *rule = &css->r[i];
+            if (!rule->selector || !rule->decls) continue;
+            size_t sl = strlen(rule->selector);
+            size_t j = 0;
+            int matched = 0;
+            while (j < sl) {
+                while (j < sl && is_ws(rule->selector[j])) j++;
+                if (j >= sl) break;
+                const char *part = rule->selector + j;
+                while (j < sl && rule->selector[j] != ',') j++;
+                size_t pl = (size_t)((rule->selector + j) - part);
+                while (pl && is_ws(part[pl - 1])) pl--;
+                if (pl > 0 && match_part(el, part, pl)) { matched = 1; break; }
+                if (j < sl && rule->selector[j] == ',') j++;
+            }
+            if (!matched) continue;
+            long long base = (long long)rule->n_id * 1000000LL +
+                             (long long)rule->n_cls * 10000LL +
+                             (long long)rule->n_type * 100LL +
+                             (long long)i;
+            nb_decl_scan(rule->decls, prop, base, &best_score, best, sizeof(best));
+        }
+    }
+    if (inline_style && *inline_style)
+        nb_decl_scan(inline_style, prop, 4000000000LL, &best_score, best, sizeof(best));
+    if (best_score < 0) return 0;
+    snprintf(out, cap, "%s", best);
+    return 1;
+}
+
+static uint64_t nb_css_resolve_hash(const NbNode *el, const char *inline_style) {
+    uint64_t h = 1469598103934665603ULL;
+    int depth = 0;
+    for (const NbNode *a = el; a && depth < 64; a = a->parent, depth++) {
+        if (a->tag) h = nb_css_hash_mix(h, a->tag, strlen(a->tag));
+        if (a->id) h = nb_css_hash_mix(h, a->id, strlen(a->id));
+        if (a->cls) h = nb_css_hash_mix(h, a->cls, strlen(a->cls));
+        if (a->ns) h = nb_css_hash_mix(h, a->ns, strlen(a->ns));
+        if (a->attrs) {
+            size_t al = a->attrs_len ? a->attrs_len : strlen(a->attrs);
+            h = nb_css_hash_mix(h, a->attrs, al);
+        }
+        h = nb_css_hash_mix(h, "\x1f", 1);
+    }
+    if (inline_style) h = nb_css_hash_mix(h, inline_style, strlen(inline_style));
+    return h;
+}
 void nb_css_resolve(const NbCss *css, const NbNode *el,
                     const char *inline_style, NbCssStyle *out) {
+    if (css && el) {
+        NbCss *mcss = (NbCss *)css;   /* cache is a memo; sheet is immutable */
+        uint64_t h = nb_css_resolve_hash(el, inline_style);
+        NbCssCacheEnt *cache = (NbCssCacheEnt *)mcss->resolve_cache;
+        for (size_t i = 0; i < mcss->resolve_cache_len; i++) {
+            if (cache[i].el == el && cache[i].hash == h) {
+                *out = cache[i].st;
+                return;
+            }
+        }
+        /* miss: compute once via a guarded recursive call (the guard
+         * makes the inner call fall through to the full resolve), then
+         * memoize the result under this key. */
+        static __thread int in_resolve;
+        if (!in_resolve) {
+            in_resolve = 1;
+            nb_css_resolve(css, el, inline_style, out);
+            in_resolve = 0;
+            cache = (NbCssCacheEnt *)mcss->resolve_cache;
+            if (mcss->resolve_cache_len >= mcss->resolve_cache_cap) {
+                size_t ncap = mcss->resolve_cache_cap ? mcss->resolve_cache_cap * 2 : 1024;
+                if (ncap > 16384) ncap = 16384;
+                if (mcss->resolve_cache_len >= ncap) mcss->resolve_cache_len = 0;  /* flush-all eviction */
+                else {
+                    NbCssCacheEnt *nc = (NbCssCacheEnt *)realloc(cache, ncap * sizeof *nc);
+                    if (!nc) return;
+                    cache = nc;
+                    mcss->resolve_cache = nc;
+                    mcss->resolve_cache_cap = ncap;
+                }
+            }
+            cache[mcss->resolve_cache_len].el = el;
+            cache[mcss->resolve_cache_len].hash = h;
+            cache[mcss->resolve_cache_len].st = *out;
+            mcss->resolve_cache_len++;
+            return;
+        }
+    }
     memset(out, 0, sizeof(*out));
     if (!el) return;
     long long scores[PD_COUNT];
@@ -994,5 +1495,6 @@ void nb_css_free(NbCss *css) {
         free(css->r[i].decls);
     }
     free(css->r);
+    free(css->resolve_cache);
     free(css);
 }

@@ -1,0 +1,30 @@
+# web_arrest (2026-12-14): the JAIL / HOSPITAL rule in BOTH copies (title_op.c and the browser game.js): the same arrests through the C op and through game.js give the SAME ledger, byte for byte (every row and every hash). HAND VALUES as in case title_arrest (start 20, clone -1, BUSTED -3, KO -4 -> 12 tears). A rule that lives in two places needs a parity case.
+RESULTS | ../results/web_arrest.txt
+CASE    | parity
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+COPY | @.apps/0_the_title_screen/jobs/options_start20.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/keys.pdl | app/keys.pdl
+COPY | @.apps/0_the_title_screen/rooms.pdl | app/rooms.pdl
+RUN | cp | -r | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen | $T/app/maps
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Tester
+RUN | $T/app/ops/+x/title_op.+x | $T/app | arrest | c1 | busted
+RUN | $T/app/ops/+x/title_op.+x | $T/app | arrest | c1 | ko
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=12 | the-C-ledger-ends-with-12-tears
+RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/run_relay.js | $T/app | $T/js.ledger | Tester | arrest:c1:busted | arrest:c1:ko
+EXPECT_EXIT | 0 | game.js-runs-the-same-arrests
+RUN | cmp | $T/app/state/clones.ledger | $T/js.ledger
+EXPECT_EXIT | 0 | THE-TWO-LEDGERS-ARE-IDENTICAL-byte-for-byte
+RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/check_ledger.js | $T/app | $T/app/state/clones.ledger
+EXPECT_OUT | tears=12 | JS-reads-the-C-ledger-with-the-BUSTED-and-KO-rows-and-agrees
+RUN | node | $HOUSE/&.hq-apps/mothra-web/tests/run_relay.js | $T/app | $T/js2.ledger | Tester | arrest:c1:ko
+RUN | cmp | -s | $T/app/state/clones.ledger | $T/js2.ledger
+EXPECT_EXIT | 1 | NEGATIVE-a-different-arrest-gives-a-different-ledger
+CLEAN |

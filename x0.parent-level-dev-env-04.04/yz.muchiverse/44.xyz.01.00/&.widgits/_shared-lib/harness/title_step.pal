@@ -1,0 +1,4 @@
+# title_step.pal - pal harness for cases/title_step.pdl. Read results/title_step.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/title_step.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/title_step.pdl
+halt

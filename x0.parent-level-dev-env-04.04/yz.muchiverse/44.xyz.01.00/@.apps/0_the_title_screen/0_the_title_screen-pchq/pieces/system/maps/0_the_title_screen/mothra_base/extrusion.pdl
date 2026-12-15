@@ -1,0 +1,5 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+META         | map_id             | 0_the_title_screen
+META         | desk_id            | mothra_base
+EXTRUDE      | 1                  | 1

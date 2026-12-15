@@ -1,0 +1,7 @@
+# CONCEPT_SPOKE - fx_bid_ask_spread.pdl (2026-12-14, claude): the gap between what a dealer pays and what it charges. A real-world concept.
+NODE | fx bid ask spread
+KIND | spoke
+N_SLOTS | 1
+SLOT | 0 | POINTS_TO=price | WEIGHT=0.7
+DOC | the difference between the bid (sell) and ask (buy) price; the dealer's cost on every round trip
+SOURCE | hand-authored 2026-12-14 (claude); the WEIGHT is a seed, not measured

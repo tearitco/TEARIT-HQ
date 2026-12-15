@@ -9,7 +9,7 @@
  * discarded — use peval_budget_value() when the result is wanted. */
 static int peval_budget(JSContext *ctx, const char *src, size_t src_n,
                         char *errbuf, size_t errlen) {
-    nb_watchdog_begin();
+    nb_watchdog_begin_sized(src_n);
     JSValue r = JS_Eval(ctx, src, src_n, "<script>", JS_EVAL_TYPE_GLOBAL);
     nb_watchdog_pause();
     if (JS_IsException(r)) {
@@ -30,7 +30,7 @@ static int peval_budget(JSContext *ctx, const char *src, size_t src_n,
 /* Like peval_budget but returns the completion JSValue (owned; freed by the
  * caller — also on JS_EXCEPTION). No exception is consumed here. */
 static JSValue peval_budget_value(JSContext *ctx, const char *src, size_t src_n) {
-    nb_watchdog_begin();
+    nb_watchdog_begin_sized(src_n);
     JSValue r = JS_Eval(ctx, src, src_n, "<script>", JS_EVAL_TYPE_GLOBAL);
     nb_watchdog_pause();
     return r;
@@ -39,7 +39,7 @@ static JSValue peval_budget_value(JSContext *ctx, const char *src, size_t src_n)
  * Modules without imports work; imports need a module loader (not yet set). */
 static int peval_budget_module(JSContext *ctx, const char *src, size_t src_n,
                                char *errbuf, size_t errlen) {
-    nb_watchdog_begin();
+    nb_watchdog_begin_sized(src_n);
     JSValue r = JS_Eval(ctx, src, src_n, "<module>", JS_EVAL_TYPE_MODULE);
     nb_watchdog_pause();
     if (JS_IsException(r)) {

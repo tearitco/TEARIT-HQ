@@ -1,0 +1,9 @@
+# Lesson g3 (rmmc, 2026-12-08, D229): the INCLINE gym, a simple machine of the series "gyms". Pictures are photographs of the real ramp made when the film is made (g3_incline.scenes.pdl). The numbers are the ones of case gym_op / rmmc_incline (from FACTS.txt).
+LESSON | g3 | The incline gym
+NOTE | A PICTURE and the numbers only: machine_op solve gives the numbers and the engine draws the machine: event. NOT BUILT for this machine: a game verb, a key, a ledger, Asa operating it, a load placed by hand. Only the lever gym is playable today.
+STEP | 1 | A ramp up a slope | An inclined plane is a flat ramp that goes up a slope. It is 4000 millimetres long and 1000 millimetres high. | -
+STEP | 2 | A load on the ramp | A load sits on the ramp. Its weight is the load, and you push it up the slope. | -
+STEP | 3 | Asa pushes up the ramp | She is the effort. She pushes with ten newtons, walking up behind the load. | -
+STEP | 4 | The load goes up | Her ten newtons push forty newtons of load up the ramp. The load rises by the height of the ramp as she reaches the top. | -
+STEP | 5 | The numbers | 10 newtons times 4 is 40 newtons: the heaviest load she can push up the ramp. A 40 newton load goes up; anything heavier stays put. She pushes four times as far as the height gained. You gain force and pay in distance. 90 percent of the work reaches the load; the rest is friction. | -
+STEP | 6 | Change one dimension | Imagine a ramp 4000 millimetres long and 1000 millimetres high, put a load on it, push from the bottom. Make the ramp longer and the same ten newtons push more, but you push farther for the same height. Only the lever has a game verb so far; this gym is shown from the physics numbers. | -

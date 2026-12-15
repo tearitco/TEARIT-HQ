@@ -1,0 +1,18 @@
+# place_lock (2026-12-09): the hangar place stays put. HAND: desk e1m1_hangar, start facing 2, exit cell (15,66), next desk e1m2_annex; a facing of 9 exits 3, no arguments exits 2, a file of only a comment exits 2. This does not run the game.
+RESULTS | ../results/place_lock.txt
+
+CASE | the-hangar-place-stays-put
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/place_lock_op | $HOUSE/@.apps/doom/ops/place_lock_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/place_lock_op | $HOUSE/@.apps/doom/hangar/rules.pdl
+EXPECT_EXIT | 0 | the-place-matches
+EXPECT_OUT_IS | desk=e1m1_hangar face=2 exit=15,66 next=e1m2_annex | HAND-the-place
+WRITE | bad.pdl | RULE \p start_facing \p 9\nRULE \p desk \p e1m1_hangar\nEXIT \p 15 \p 66\nNEXT \p e1m2_annex\n
+RUN | $T/place_lock_op | $T/bad.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-wrong-facing-is-refused
+WRITE | only_comment.pdl | # comment\n
+RUN | $T/place_lock_op | $T/only_comment.pdl
+EXPECT_EXIT | 2 | NEGATIVE-a-file-with-no-rule-rows-is-refused
+RUN | $T/place_lock_op
+EXPECT_EXIT | 2 | NEGATIVE-no-arguments

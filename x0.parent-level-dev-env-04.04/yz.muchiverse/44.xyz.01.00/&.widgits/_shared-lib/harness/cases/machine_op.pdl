@@ -1,0 +1,35 @@
+# machine_op (2026-12-08, D229): the five other simple machines' physics and the picture row. Every number is HAND-COMPUTED, not copied from a run:
+#   incline 4000 mm long, 1000 mm rise: MA = 4000/1000 = 4.000; effort 10000 mN -> load 40000 mN; work out = RULE machine_eff_incline_pct = 90
+#   wedge 3000/1000: MA 3.000 -> 30000 mN, 85 | wheel 2000/500: MA 4.000 -> 40000 mN, 95 | pulley 4 strands: MA 4.000 -> 40000 mN, 92
+#   screw r 10 mm, pitch 2 mm: MA = 2 pi 10 / 2 = 31.416 (integer 6283 x 10 / 2 = 31415) -> 314150 mN, 35
+RESULTS | ../results/machine_op.txt
+
+CASE | solve-and-row
+SCRATCH
+COPY | @.apps/simple-machines/rules.pdl | rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+EXPECT_EXIT | 0 | machine_op-builds
+RUN | $T/m.+x | $T/rules.pdl | solve | incline | 4000 | 1000 | 10000
+EXPECT_OUT_IS | ma_x1000=4000 load_force_mN=40000 effort_dist_ratio_x1000=4000 work_ratio_pct=90 | HAND-incline
+RUN | $T/m.+x | $T/rules.pdl | solve | wedge | 3000 | 1000 | 10000
+EXPECT_OUT_IS | ma_x1000=3000 load_force_mN=30000 effort_dist_ratio_x1000=3000 work_ratio_pct=85 | HAND-wedge
+RUN | $T/m.+x | $T/rules.pdl | solve | wheel | 2000 | 500 | 10000
+EXPECT_OUT_IS | ma_x1000=4000 load_force_mN=40000 effort_dist_ratio_x1000=4000 work_ratio_pct=95 | HAND-wheel
+RUN | $T/m.+x | $T/rules.pdl | solve | pulley | 4 | 0 | 10000
+EXPECT_OUT_IS | ma_x1000=4000 load_force_mN=40000 effort_dist_ratio_x1000=4000 work_ratio_pct=92 | HAND-pulley
+RUN | $T/m.+x | $T/rules.pdl | solve | screw | 10 | 2 | 10000
+EXPECT_OUT_IS | ma_x1000=31415 load_force_mN=314150 effort_dist_ratio_x1000=31415 work_ratio_pct=35 | HAND-screw
+RUN | $T/m.+x | $T/rules.pdl | solve | incline | 4000 | 0 | 10000
+EXPECT_EXIT | 3 | NEGATIVE-a-zero-rise-is-refused-not-a-divide-by-zero
+RUN | $T/m.+x | $T/rules.pdl | solve | pulley | 13 | 0 | 10000
+EXPECT_EXIT | 3 | NEGATIVE-13-strands-is-refused
+RUN | $T/m.+x | $T/rules.pdl | solve | lever | 1 | 1 | 1
+EXPECT_EXIT | 9 | NEGATIVE-the-lever-physics-is-lever_op-not-this-op
+RUN | $T/m.+x | $T/rules.pdl | row | incline | 157 | 113 | 4000 | 1000
+EXPECT_OUT_IS | 157 113 200 180 120 machine:incline:4:1:0 0 0 0 | HAND-the-incline-row-4-cells-long-1-high
+RUN | $T/m.+x | $T/rules.pdl | row | lever | 157 | 113 | 3000 | 2000 | 1
+EXPECT_OUT_IS | 157 113 200 180 120 machine:lever:3:2:1 0 0 0 | HAND-the-lever-row-3-and-2-cells-effort-end-down
+RUN | $T/m.+x | $T/rules.pdl | row | pulley | 4 | 0 | 113 | 4 | 2
+EXPECT_EXIT | 0 | the-pulley-row-runs
+RUN | sh | -c | grep -c '^RULE \p machine_' $T/rules.pdl
+EXPECT_OUT_IS | 6 | HAND-six-machine-rules-five-efficiencies-and-the-cell-size

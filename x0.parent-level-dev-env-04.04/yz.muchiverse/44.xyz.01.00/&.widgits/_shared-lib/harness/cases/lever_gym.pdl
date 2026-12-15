@@ -1,0 +1,25 @@
+# lever_gym (2026-12-08): the lever gym WINDOW's action op (@.apps/simple-machines/museum/lever/window/ops/lever_win.c). Scratch copy of the gym in $T; the numbers are HAND-COMPUTED (D221 lever case): arm 4000 / 1000 mm, 10000 mN: MA 4.000, load 40000 mN = 40.000 N, moves 0.250 as far, work 95 percent.
+RESULTS | ../results/lever_gym.txt
+
+CASE | a-push-is-a-ledger-row-and-the-window-shows-the-numbers
+SCRATCH
+MKDIR | sm/ops/+x
+MKDIR | sm/museum/lever/window/ops/+x
+MKDIR | sm/museum/lever/window/instances/lever/.hq_manager
+COPY | @.apps/simple-machines/rules.pdl | sm/rules.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/sm/ops/+x/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+EXPECT_EXIT | 0 | lever_op-builds
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/sm/museum/lever/window/ops/+x/lever_win.+x | $HOUSE/@.apps/simple-machines/museum/lever/window/ops/lever_win.c
+EXPECT_EXIT | 0 | lever_win-builds
+RUN | $T/sm/museum/lever/window/ops/+x/lever_win.+x | push | 4000 | $T/sm/museum/lever/window/instances/lever
+EXPECT_EXIT | 0 | a-push-runs
+EXPECT_HAS | sm/museum/lever/ledger.txt | RUN \p 1 \p 4000 \p 1000 \p 10000 \p ma_x1000=4000 load_force_mN=40000 load_disp_ratio_x1000=250 work_ratio_pct=95 balanced=yes | HAND-the-ledger-row-carries-lever_op-numbers
+EXPECT_HAS | sm/museum/lever/window/instances/lever/.hq_manager/ui.txt | LOAD: 40.000 N lifted | HAND-the-window-says-40-N
+EXPECT_HAS | sm/museum/lever/window/instances/lever/.hq_manager/ui.txt | Mechanical advantage 4.000 | HAND-the-window-says-MA-4
+RUN | $T/sm/museum/lever/window/ops/+x/lever_win.+x | push | 100 | $T/sm/museum/lever/window/instances/lever
+EXPECT_EXIT | 2 | NEGATIVE-an-arm-outside-500-to-9000-is-refused
+RUN | sh | -c | grep -c '^RUN' $T/sm/museum/lever/ledger.txt
+EXPECT_OUT_IS | 1 | NEGATIVE-the-refused-push-wrote-no-row
+RUN | rm | $T/sm/museum/lever/window/instances/lever/.hq_manager/ui.txt
+RUN | $T/sm/museum/lever/window/ops/+x/lever_win.+x | refresh | - | $T/sm/museum/lever/window/instances/lever
+EXPECT_HAS | sm/museum/lever/window/instances/lever/.hq_manager/ui.txt | LOAD: 40.000 N lifted | the-deleted-projection-regenerates-from-the-ledger

@@ -37,9 +37,17 @@ typedef struct NbNode {
     char *qname;        /* qualified name, or NULL */
     char *ns_attrs;     /* NS attr blob: "ns\x1fqname\x1value\x1e" ... */
     struct NbNode *parent;
+    struct NbNode *host;    /* #shadow-root only: host element (worker-local,
+                               never serialized; isConnected follows it) */
     struct NbNode *first_child;
     struct NbNode *next_sibling;
     struct NbNode *last_child;
+    struct NbNode *orphan_next; /* detached-node free list linkage ONLY.
+                               * Never share next_sibling for this: a node
+                               * linked into both lists cycles whichever
+                               * walk follows the shared field (measured
+                               * 2026-12-09: worker spinning in orphan walks
+                               * during ChildNode.before() on a Comment). */
     /* Worker-local element scroll offsets (scrollLeft/scrollTop). The renderer
      * owns the native pane scroll, so these record what the page set and read
      * back, exactly like window.scrollTo's g_scroll_x/g_scroll_y. Kept on the

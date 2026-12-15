@@ -1,0 +1,58 @@
+# particle_op (2026-12-14): the stateless particle emitter. HAND VALUES worked on paper before the run (data files in @.apps/0_the_title_screen/jobs/): smoke rate 2 life 2000 rising 1 cell/s from z 1; ember rate 1 life 1000 vx 2 vz 3 gravity -4. At t=1200 smoke k=0,1,2 (ages 1200,700,200 -> z 2.2,1.7,1.2) and ember k=1 only (k=0 expired): x 0.4, z 3*0.2 - 2*0.04 = 0.52, size 0.2-0.1*0.2 = 0.18, alpha 0.8. A particle is a pure function of (emitter, k, t): the same run twice gives the same bytes, the seed changes only the jitter.
+RESULTS | ../results/particle_op.txt
+CASE    | hand
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/particle_op.c | particle_op.c
+COPY | @.apps/0_the_title_screen/jobs/particle_test.pdl | particle_test.pdl
+COPY | @.apps/0_the_title_screen/jobs/particle_spread.pdl | particle_spread.pdl
+COPY | @.apps/0_the_title_screen/jobs/particle_bad.pdl | particle_bad.pdl
+COPY | @.apps/0_the_title_screen/jobs/particle_big.pdl | particle_big.pdl
+COPY | @.apps/0_the_title_screen/jobs/particle_old.pdl | particle_old.pdl
+COPY | @.apps/0_the_title_screen/particle_presets.pdl | particle_presets.pdl
+COPY | @.apps/0_the_title_screen/jobs/particle_h0.txt | particle_h0.txt
+COPY | @.apps/0_the_title_screen/jobs/particle_h1200.txt | particle_h1200.txt
+COPY | @.apps/0_the_title_screen/jobs/particle_h2000.txt | particle_h2000.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | p.bin | particle_op.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | ./p.bin | particle_test.pdl | 0
+EXPECT_OUT | 1.000 | t0-smoke-born-at-z-1
+EXPECT_OUT | 0.200 | t0-ember-born
+RUN | ./p.bin | particle_test.pdl | 1200
+EXPECT_OUT | 2.200 | t1200-smoke-k0
+EXPECT_OUT | 1.200 | t1200-smoke-k2
+EXPECT_OUT | 0.520 | t1200-ember-k1-with-gravity
+RUN | sh | -c | ./p.bin particle_test.pdl 1200 > o1200.txt; ./p.bin particle_test.pdl 2000 > o2000.txt; ./p.bin particle_test.pdl 0 > o0.txt
+RUN | cmp | o0.txt | particle_h0.txt
+EXPECT_EXIT | 0 | whole-output-at-t0-is-byte-identical-to-the-hand-values
+RUN | cmp | o1200.txt | particle_h1200.txt
+EXPECT_EXIT | 0 | whole-output-at-t1200-is-byte-identical
+RUN | cmp | o2000.txt | particle_h2000.txt
+EXPECT_EXIT | 0 | whole-output-at-t2000-is-byte-identical-expired-particles-are-gone
+RUN | grep | -c | ^P | o1200.txt
+EXPECT_OUT | 4 | exactly-four-live-particles-at-t1200
+RUN | sh | -c | ./p.bin particle_spread.pdl 1200 > s1.txt; ./p.bin particle_spread.pdl 1200 > s2.txt; sed 's/9$/10/' particle_spread.pdl > sp2.pdl; ./p.bin sp2.pdl 1200 > s3.txt
+RUN | cmp | s1.txt | s2.txt
+EXPECT_EXIT | 0 | the-same-input-twice-gives-the-same-bytes-jitter-is-hashed-not-random
+RUN | cmp | -s | s1.txt | s3.txt
+EXPECT_EXIT | 1 | NEGATIVE-a-different-seed-gives-different-jitter
+EXPECT_HAS | s1.txt | 0.700 | the-jittered-particle-keeps-exact-z
+RUN | ./p.bin | particle_test.pdl | -5
+EXPECT_EXIT | 2 | a-negative-time-is-refused
+RUN | ./p.bin | particle_test.pdl
+EXPECT_EXIT | 2 | missing-argument-is-refused
+RUN | ./p.bin | particle_bad.pdl | 0
+EXPECT_EXIT | 3 | an-emitter-with-an-unknown-kind-is-refused
+RUN | ./p.bin | particle_big.pdl | 0
+EXPECT_EXIT | 4 | a-runaway-live-count-is-refused
+RUN | ./p.bin | nofile.pdl | 0
+EXPECT_EXIT | 3 | an-unreadable-file-is-refused
+RUN | sh | -c | ./p.bin particle_old.pdl 360000000 > old.out
+RUN | grep | -c | ^P | old.out
+EXPECT_OUT | 100 | a-100-hour-old-world-still-has-exactly-rate-times-life-live-particles-and-answers-at-once
+RUN | ./p.bin | particle_presets.pdl | 1500
+EXPECT_EXIT | 0 | the-seven-presets-run
+EXPECT_OUT | demo_fire | the-fire-emitter-is-alive-at-1500-ms
+EXPECT_OUT | demo_smoke_black | the-black-smoke-emitter-is-alive
+EXPECT_OUT | demo_spark | the-spark-emitter-is-alive-at-1500-ms-its-particles-live-400-ms
+EXPECT_OUT | demo_ember | the-ember-emitter-is-alive
+CLEAN |

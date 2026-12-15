@@ -63,6 +63,13 @@
 
 #ifdef BV_HAVE_GPU
 #include "bv_gpu_raymarch.h"   /* Path A - GPU raymarch backend (BV-GPU-RENDER-DESIGN.md) */
+#include "bv_geom_load.inc"    /* the desk's geom3d.txt -> BvGpuGeo shapes (G4) */
+static BvGpuGeo g_geo[BV_GPU_MAX_GEO]; static int g_geo_n = 0;   /* the loaded desk's true geometry, cell space, replaced whenever the desk reloads */
+#include <ctype.h>
+#include <stdint.h>
+#include "bv_particles.inc"    /* the desk particles.pdl: smoke, fire, sparks as a pure function of the clock (2026-12-14; same rule as @.apps/0_the_title_screen/ops/particle_op.c, case bv_particles) */
+static BvPSet g_part; static int g_part_n = 0; static double g_part_t0 = 0;   /* the loaded desk particles (cell space) and the monotonic ms they started at */
+typedef struct { float d; int i; } BvPOrd; static int bvp_ord_cmp(const void *a, const void *b) { float x = ((const BvPOrd *)a)->d, y = ((const BvPOrd *)b)->d; return (x > y) - (x < y); }
 #include "bv_move_range.c"    /* shared Move range finder file helpers */
 #include "../../_shared-lib/khtpm_locations.c"   /* loc_resolve_saved(): saved paths resolved against the live house root */
 #include "../../_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
@@ -73,6 +80,7 @@
 #include <unistd.h>
 #include "../../_shared-lib/house_wait.h"
 #include <sys/stat.h>
+#define BV_MODEL_SOFT 80   /* D239: every model user except the torch sprite stops at the OLD limit of 80 slots, so nothing else changes; BV_GPU_MAX_MODEL (88) leaves 8 more slots only the torch cutout may take */
 #endif
 
 #define MAX_LINE 512
@@ -545,6 +553,7 @@ static void maker_read_events(const char *dir) {
     fclose(f);
 }
 
+static char g_rb_kind[24][24]; static int g_rb_n[24], g_rb_nk, g_rb_seen, g_rb_pre;   /* D225 scene report: boxes spent per event kind this frame, events looked at (the loop stops at 80) */
 static int g_land_box_on = 0; static float g_land_box[6];      /* debug_land=1: the planet page's volume as one wireframe cube (x0 y0 z0 x1 y1 z1 in world cells) */
 static const char *g_ml_dir_override = NULL;      /* set while the land overlay loads its source desk: use this directory, leave the held-desk cache alone */
 static int maker_load_base(const char *root) {
@@ -682,6 +691,8 @@ static int maker_load_base(const char *root) {
     }
     g_mk.ok = 1;
     if (!g_ml_dir_override) { snprintf(s_good_dir, sizeof(s_good_dir), "%s", dir); snprintf(s_good_root, sizeof(s_good_root), "%s", root); }
+    if (!g_ml_dir_override) { char gp[4500]; snprintf(gp, sizeof gp, "%s/geom3d.txt", dir); g_geo_n = bvg_load(gp, g_geo, BV_GPU_MAX_GEO); }      /* true geometry of this desk (cell space), reloaded with it; no file = 0 shapes, the picture is as before */
+    if (!g_ml_dir_override) { char pp[4500]; snprintf(pp, sizeof pp, "%s/particles.pdl", dir); g_part_n = bvp_load(pp, &g_part); { struct timespec pt; clock_gettime(CLOCK_MONOTONIC, &pt); g_part_t0 = ((double)pt.tv_sec + pt.tv_nsec * 1e-9) * 1000.0; }  }  /* the desk particles, reloaded with it; no file = 0 emitters, the picture is as before */
     return 1;
 }
 
@@ -2720,6 +2731,29 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
         bv_blit_text(x, y, lines[i], 235, 245, 255, scale, 1);
     }
 
+    /* THE HINT LINE (HUD standard, owner 2026-12-13: "a hint on top of the screen like hud text but in pink"). One line the GAME writes
+     * to <root>/pieces/display/hint.txt (text=<words>, optional color=r,g,b, default pink 255,105,180), drawn centred at the top in a
+     * dark box. Empty or missing text = nothing drawn. hud.pdl `OPT | hud_hint | 0` turns it off. It tells a stranger what to press NEXT
+     * (e.g. "Press ] to take control of Asa"); the writer clears it when the player does it. Standard: BOOK 16.game HUD-HINT-LINE. */
+#ifndef BV_NO_HINT
+    if (hud_pdl_int(pdl, "hud_hint", 1)) {
+        char hp[PATH_BUF], htext[160] = "", hcol[32] = "";
+        snprintf(hp, sizeof(hp), "%s/pieces/display/hint.txt", game_root);
+        read_kv_str(hp, "text", htext, sizeof(htext));
+        read_kv_str(hp, "color", hcol, sizeof(hcol));
+        if (htext[0]) {
+            int cr = 255, cg = 105, cb = 180;
+            if (hcol[0]) { int a, b2, c2; if (sscanf(hcol, "%d,%d,%d", &a, &b2, &c2) == 3 && a >= 0 && a < 256 && b2 >= 0 && b2 < 256 && c2 >= 0 && c2 < 256) { cr = a; cg = b2; cb = c2; } }
+            int hs = scale > 1 ? scale : 1;
+            int maxc = (g_fw - 2 * pad) / (GLYPH_PX_W * hs); if (maxc < 4) maxc = 4;
+            if ((int)strlen(htext) > maxc) htext[maxc] = '\0';
+            int tw = (int)strlen(htext) * GLYPH_PX_W * hs;
+            int hx = (g_fw - tw) / 2; if (hx < 0) hx = 0;
+            bv_blit_text(hx, pad, htext, (unsigned char)cr, (unsigned char)cg, (unsigned char)cb, hs, 1);
+        }
+    }
+#endif
+
     /* milestone C minimap stacks in the SAME corner, right after the
      * text lines (n may be 0 - that's fine, it just starts at pad). */
     bv_draw_minimap(pdl, pad, top_anchor, right_anchor, n * row_h);
@@ -4569,6 +4603,21 @@ static int render_one_frame(void) {
             sc.light_amb_on = g_mk.light_amb_on; sc.light_amb = g_mk.light_amb; sc.light_n = g_mk.light_n;      /* a desk's own lights (lights.pdl); world cell = column + 0.5, floor level + 1 + z, row + 0.5 */
             for (int li = 0; li < g_mk.light_n; li++) { const float *L = g_mk.light[li]; sc.light_pos[li][0] = L[0] + 0.5f; sc.light_pos[li][1] = (float)g_mk.zoff + 1.0f + L[2]; sc.light_pos[li][2] = L[1] + 0.5f; sc.light_pos[li][3] = L[3];
                 sc.light_col[li][0] = L[4]; sc.light_col[li][1] = L[5]; sc.light_col[li][2] = L[6]; sc.light_col[li][3] = L[7]; }
+            /* TRUE GEOMETRY (G4, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): the desk's geom3d.txt shapes in world space (X = x - vox, Z = y - voy, Y = zoff + 1 + height); drawn by the GPU path only (the CPU loop does not draw them) */
+            for (int gi = 0; gi < g_geo_n && sc.geo_n < BV_GPU_MAX_GEO; gi++) { { struct timespec gt; clock_gettime(CLOCK_MONOTONIC, &gt); bvg_spin(&g_geo[gi], (double)gt.tv_sec + gt.tv_nsec * 1e-9, &sc.geo[sc.geo_n]); } bvg_place(&sc.geo[sc.geo_n], vox, voy, g_mk.zoff); sc.geo_n++; }
+            /* PARTICLES (2026-12-14, bv_particles.inc): the desk's emitters evaluated at the engine clock (nothing stored), cell space -> world like a shape (X = x - vox, Z = y - voy, Y = zoff + 1 + z), the nearest
+             * BV_GPU_MAX_PART kept, drawn far to near by the shader as soft spheres. Looks only. */
+            if (g_part_n > 0) {
+                static BvPart pb[512]; static BvPOrd po[512]; struct timespec pt; clock_gettime(CLOCK_MONOTONIC, &pt);
+                static int toff_done = 0; static double toff = 0; if (!toff_done) { char ac[PATH_BUF]; snprintf(ac, sizeof ac, "%s/pieces/system/arrow_config.txt", focused_project_root); toff = (double)read_kv_int(ac, "particle_t_ms", 0); toff_done = 1; fprintf(stderr, "particles: %d emitters, clock offset %.0f ms (arrow_config particle_t_ms at %s)\n", g_part_n, toff, ac); }   /* particle_t_ms (arrow_config, default 0): starts the particle clock that many ms in; a PHOTO knob (scene_shot cfg:particle_t_ms=3000 shows the plume at 3 s), read once */
+                int pn = bvp_eval(&g_part, ((double)pt.tv_sec + pt.tv_nsec * 1e-9) * 1000.0 - g_part_t0 + toff, pb, 512);
+                for (int pi = 0; pi < pn; pi++) { float wx = (float)(pb[pi].x - vox), wy = (float)(g_mk.zoff + 1 + pb[pi].z), wz = (float)(pb[pi].y - voy); float dx = wx - sc.eye[0], dy = wy - sc.eye[1], dz = wz - sc.eye[2]; po[pi].d = dx * dx + dy * dy + dz * dz; po[pi].i = pi; }
+                qsort(po, (size_t)pn, sizeof po[0], bvp_ord_cmp);
+                int keep = pn < BV_GPU_MAX_PART ? pn : BV_GPU_MAX_PART;
+                for (int s = 0; s < keep; s++) { const BvPart *q = &pb[po[keep - 1 - s].i]; int o = sc.part_n++;   /* far to near */
+                    sc.part_p[o][0] = (float)(q->x - vox); sc.part_p[o][1] = (float)(g_mk.zoff + 1 + q->z); sc.part_p[o][2] = (float)(q->y - voy); sc.part_p[o][3] = (float)(q->size < 0.02 ? 0.02 : q->size);
+                    sc.part_c[o][0] = q->rgb[0]; sc.part_c[o][1] = q->rgb[1]; sc.part_c[o][2] = q->rgb[2]; sc.part_c[o][3] = (float)(q->alpha < 0 ? 0 : q->alpha > 1 ? 1 : q->alpha); }
+            }
         }
         double ll = lighting_enabled ? game_light_level_sky : 1.0;
         if (ll < 0.15) ll = 0.15;
@@ -4657,7 +4706,7 @@ static int render_one_frame(void) {
          * test_phymoji_hit world->local mapping: local (lx,ly,lz) <-
          * scaled world (X, Y=height, Z). --- */
         #define GPU_ADD_MODEL(VOX,CNT,MLX,MLY,MLZ) ({ int _m=-1; \
-            if ((CNT) > 0 && sc.model_n < BV_GPU_MAX_MODEL) { \
+            if ((CNT) > 0 && sc.model_n < BV_MODEL_SOFT) { \
                 _m = sc.model_n++; \
                 memset(sc.model_vox[_m], 0, sizeof(sc.model_vox[_m])); \
                 int _dx=(MLX)+1, _dy=(MLY)+1, _dz=(MLZ)+1; \
@@ -4706,8 +4755,8 @@ static int render_one_frame(void) {
             if (g_mk.atlas && g_mk.glyph && g_mk.cells && g_mk.tile_px > 0 && g_mk.cols > 0) {
                 int tp = g_mk.tile_px;
                 int bslot_key[BSPR_MAX_SLOTS], bslot_model[BSPR_MAX_SLOTS], bslot_n = 0;      /* building pictures: one model per distinct tile, shared by every cell that shows it */
-                for (int my = 0; my < g_mk.h && sc.model_n < BV_GPU_MAX_MODEL - 6; my++)
-                    for (int mx = 0; mx < g_mk.w && sc.model_n < BV_GPU_MAX_MODEL - 6; mx++) {
+                for (int my = 0; my < g_mk.h && sc.model_n < BV_MODEL_SOFT - 6; my++)
+                    for (int mx = 0; mx < g_mk.w && sc.model_n < BV_MODEL_SOFT - 6; mx++) {
                         unsigned char zg = (unsigned char)g_mk.glyph[my * g_mk.w + mx];
                         int furn = card && zg < 128 && g_mk.zh[zg] == 2;
                         int isb = BSPR(mx, my);
@@ -4786,18 +4835,19 @@ static int render_one_frame(void) {
                     }
             }
             maker_read_events(g_mk.key); maker_read_parallax(g_mk.key); maker_read_lights(g_mk.key); maker_read_hotspots(g_mk.key);
-            int budget = 80;
+            int budget = 80; g_rb_nk = 0; g_rb_seen = 0; g_rb_pre = sc.box_n;   /* D225: g_rb_* = the scene report (boxes per event kind, events looked at) */
             int used_model[96];
             char used_key[96][64];
             int used_n = 0;
-            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) {
+            { int w = 0; for (int i = 0; i < g_mk.ev_n; i++) if (!strncmp(g_mk.ev[i].name, "machine:", 8) || !strncmp(g_mk.ev[i].name, "animal:", 7)) { if (i != w) { __typeof__(g_mk.ev[0]) t = g_mk.ev[i]; for (int j = i; j > w; j--) g_mk.ev[j] = g_mk.ev[j - 1]; g_mk.ev[w] = t; } w++; } }   /* D229: a MACHINE event is drawn FIRST (stable partition): the island is at the 128-box cap and the later events (trees, cracks) are the ones to drop, never the machine the player is looking at */
+            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1;
                 int hm = -1;
                 char key[64];
                 snprintf(key, sizeof(key), "%s_%d_%d_%d",
                          g_mk.ev[i].name, g_mk.ev[i].index, g_mk.ev[i].dir, g_mk.ev[i].pat);
                 for (int k = 0; k < used_n; k++)
                     if (strcmp(used_key[k], key) == 0) hm = used_model[k];
-                if (hm < 0 && used_n < 96 && sc.model_n < BV_GPU_MAX_MODEL - 6) {
+                if (hm < 0 && used_n < 96 && sc.model_n < BV_MODEL_SOFT - 6) {
                     unsigned char frame[16 * 24 * 4];
                     char walk[4352], fp[4400];
                     int got = 0;
@@ -4885,7 +4935,7 @@ static int render_one_frame(void) {
                     ADDBOX(g_mk.ev[i].x + 0.08f, 1.0f, g_mk.ev[i].y + 0.45f,
                            g_mk.ev[i].x + 0.92f, 2.95f, g_mk.ev[i].y + 0.55f,
                            g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
-                } else if ((!strcmp(g_mk.ev[i].name, "pool") || !strcmp(g_mk.ev[i].name, "tracer") || !strcmp(g_mk.ev[i].name, "flash")) && g_mk.ev[i].has == 1) {
+                } else if ((!strcmp(g_mk.ev[i].name, "pool") || !strcmp(g_mk.ev[i].name, "tracer") || !strcmp(g_mk.ev[i].name, "flash") || !strcmp(g_mk.ev[i].name, "blood")) && g_mk.ev[i].has == 1) {   /* 2026-12-09: the Doom BLOOD MARK is a small box from its six numbers like pool and flash; without this it fell into the generic branch and drew a full-cell block (found by the photos) */
                     /* 2026-12-01 (Doom hangar): a 15-field row named pool (a blood pool on the floor), tracer (the last shot) or flash (the muzzle
                      * flash, one action) is drawn as ITS OWN box, offset from the row's cell by the six floats (x0 y0 z0 x1 y1 z1), not as the full cell block. */
                     float *b = g_mk.ev[i].box;
@@ -4935,24 +4985,108 @@ static int render_one_frame(void) {
                     /* SKIN: with a rig_<name>.skin.csv beside the desk each of the six limb boxes carries a small voxel MODEL (one box slot, the box size is the voxel scale: 1/16 block pixels), so the sprite's whole pattern shows, not one colour a limb;
                      * the hair / sleeve / shoe / face extras are in the skin already, so they are skipped. No file: the flat-colour boxes as before. */
                     const unsigned char *skv = NULL; int sdim[3] = { 0, 0, 0 }, sfx = 0, sfz = 1; bv_rig_facing(g_mk.ev[i].dir, &sfx, &sfz);
+                    int skhit = 0; { char hn2[48]; snprintf(hn2, sizeof(hn2), "hurt:%s", g_mk.ev[i].name + 4); for (int hj = 0; hj < g_mk.ev_n && !skhit; hj++) skhit = !strcmp(g_mk.ev[hj].name, hn2) && g_mk.ev[hj].x == g_mk.ev[i].x && g_mk.ev[hj].y == g_mk.ev[i].y; }   /* 2026-12-09: the hurt flash must show on a PAINTED rig too: the flat-colour recolour above only reaches the limb boxes, and a skin model covers them */
                     int skinned = bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, 0, &skv, sdim) != NULL;
                     for (int rp = 0; rp < rn; rp++) { const unsigned char *k = rc[rci[rp]]; if (skinned && rp >= 6) break;
                         int bn0 = sc.box_n;
                         ADDBOX(g_mk.ev[i].x + 0.5f + rb[rp][0], 1.0f + lift + rb[rp][1], g_mk.ev[i].y + 0.5f + rb[rp][2], g_mk.ev[i].x + 0.5f + rb[rp][3], 1.0f + lift + rb[rp][4], g_mk.ev[i].y + 0.5f + rb[rp][5], k[0], k[1], k[2], 0);
-                        if (skinned && sc.box_n > bn0 && sc.model_n < BV_GPU_MAX_MODEL && bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, rp, &skv, sdim)) {
+                        if (skinned && sc.box_n > bn0 && sc.model_n < BV_MODEL_SOFT && bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, rp, &skv, sdim)) {
                             int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm]));
                             for (int mz = 0; mz < sdim[2]; mz++) for (int my = 0; my < sdim[1]; my++) memcpy(&sc.model_vox[mm][((mz * BV_GPU_MDL_DIM + my) * BV_GPU_MDL_DIM) * 4], &skv[((mz * sdim[1] + my) * sdim[0]) * 4], (size_t)sdim[0] * 4);
+                            if (skhit) for (int mz = 0; mz < sdim[2]; mz++) for (int my = 0; my < sdim[1]; my++) for (int mx = 0; mx < sdim[0]; mx++) { unsigned char *q = &sc.model_vox[mm][(((mz * BV_GPU_MDL_DIM + my) * BV_GPU_MDL_DIM) + mx) * 4]; if (q[3]) { q[0] = (unsigned char)(160 + q[0] / 2 > 255 ? 255 : 160 + q[0] / 2); q[1] = (unsigned char)(q[1] / 4); q[2] = (unsigned char)(q[2] / 4); } }   /* the one-beat red flash on the painted skin */
                             sc.model_dim[mm][0] = sdim[0]; sc.model_dim[mm][1] = sdim[1]; sc.model_dim[mm][2] = sdim[2]; sc.box[sc.box_n - 1].model = mm; } }
                 } else if (!strncmp(g_mk.ev[i].name, "item:", 5)) {      /* a DROPPED item (rmmc): a 0.28 cube in the block's colour hovering above the column top, bobbing on the wall clock; the projection writes it and takes it away when it is collected */
                     struct timespec it; clock_gettime(CLOCK_MONOTONIC, &it); float bob = 0.06f * sinf((float)(((long long)it.tv_sec * 1000 + it.tv_nsec / 1000000) % 1600) * 6.2831853f / 1600.f), hy = 1.0f + lift + 0.22f + bob;
                     ADDBOX(g_mk.ev[i].x + 0.33f, hy, g_mk.ev[i].y + 0.33f, g_mk.ev[i].x + 0.67f, hy + 0.34f, g_mk.ev[i].y + 0.67f, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if (!strncmp(g_mk.ev[i].name, "machine:", 8)) {      /* SIMPLE-MACHINE GYMS (D229, 2026-12-08): machine:<kind>:<a>:<b>:<c>, a PICTURE of one machine drawn from at most ~24 boxes (the island is near the 128-box cap), standing on the column top of the event cell. The numbers in the name are DERIVED by an op (lever_op), never decided here.
+                     * lever:<effort cells>:<load cells>:<state>   a plank bar along +x on a pivot block; state 0 level, 1 effort end down (the load end rises k times as far per cell: a straight bar tilts about the pivot), a stone on the load end
+                     * incline:<length>:<rise>     a staircase of boxes (the ramp) with a crate on it | wedge:<width>:<height>  a log split in two with a wedge driven between
+                     * wheel:<big r>:<small r>     a ring of boxes (the wheel) on an axle block, a rope and a load | pulley:<ropes>:<lift>   a beam, a wheel and a load hanging on the rope | screw:<turns>:<pitch>   a shaft with a helix of boxes */
+                    char mk[24] = ""; int pa = 0, pb = 0, pc = 0; sscanf(g_mk.ev[i].name + 8, "%23[a-z]:%d:%d:%d", mk, &pa, &pb, &pc);
+                    float mx = (float)g_mk.ev[i].x, mz = (float)g_mk.ev[i].y, yb = 1.0f + lift; unsigned char mr = (unsigned char)g_mk.ev[i].r, mg = (unsigned char)g_mk.ev[i].g, mb = (unsigned char)g_mk.ev[i].b;
+                    if (pa < 1) pa = 1; if (pa > 12) pa = 12; if (pb < 0) pb = 0; if (pb > 12) pb = 12;
+                    if (!strcmp(mk, "lever")) {
+                        float k = pc ? 0.30f : 0.0f, py = yb + 1.0f;   /* pivot block 1 high; the bar rests on it */
+                        ADDBOX(mx + 0.15f, yb, mz + 0.15f, mx + 0.85f, py, mz + 0.85f, 110, 110, 118, 0);
+                        for (int s = -pb; s < pa; s++) { float ym = py - k * ((float)s + 0.5f); ADDBOX(mx + (float)s, ym, mz + 0.3f, mx + (float)s + 1.0f, ym + 0.22f, mz + 0.7f, mr, mg, mb, 0); }
+                        { float ye = py - k * (-(float)pb + 0.5f) + 0.22f; ADDBOX(mx - (float)pb + 0.1f, ye, mz + 0.2f, mx - (float)pb + 0.9f, ye + 0.8f, mz + 0.8f, 120, 120, 125, 0); }   /* the load: a stone on the LOAD end (negative x) */
+                        { float yp = py - k * ((float)pa - 0.5f) - 0.12f; ADDBOX(mx + (float)pa - 0.9f, yp, mz + 0.15f, mx + (float)pa - 0.1f, yp + 0.12f, mz + 0.85f, 230, 200, 90, 0); }   /* the effort plate at the far end: where Asa stands */
+                    } else if (!strcmp(mk, "incline")) {
+                        for (int s = 0; s < pa; s++) { float h = (float)pb * (float)(s + 1) / (float)pa; if (h < 0.25f) h = 0.25f; ADDBOX(mx + (float)s, yb, mz + 0.1f, mx + (float)s + 1.0f, yb + h, mz + 0.9f, mr, mg, mb, 0); }
+                        { int s = pc ? pa - 1 : 0; float h = (float)pb * (float)(s + 1) / (float)pa; ADDBOX(mx + (float)s + 0.1f, yb + h, mz + 0.2f, mx + (float)s + 0.9f, yb + h + 0.8f, mz + 0.8f, 150, 100, 55, 0); }   /* a crate on the ramp */
+                    } else if (!strcmp(mk, "wedge")) {
+                        for (int s = 0; s < pb + 2; s++) { float w = (float)pa * (float)(pb + 2 - s) / (float)(pb + 2); if (w < 0.3f) w = 0.3f; ADDBOX(mx, yb + (float)s, mz + 0.5f - w * 0.5f, mx + 1.2f, yb + (float)s + 1.0f, mz + 0.5f + w * 0.5f, 150, 150, 160, 0); }   /* an upright wedge: a tall triangle that narrows to the edge (the thin end up, like an axe head) */
+                        ADDBOX(mx - 0.1f, yb + (float)pb + 2.0f, mz + 0.35f, mx + 1.3f, yb + (float)pb + 2.6f, mz + 0.65f, 120, 85, 50, 0);   /* the blow from above */
+                        { float g = pc ? 0.8f : 0.0f, cw = (float)pa * 0.5f; ADDBOX(mx - 0.1f, yb, mz + 0.5f - cw - 1.0f - g, mx + 1.3f, yb + 1.5f, mz + 0.5f - cw - g, 120, 85, 50, 0); ADDBOX(mx - 0.1f, yb, mz + 0.5f + cw + g, mx + 1.3f, yb + 1.5f, mz + 0.5f + cw + 1.0f + g, 120, 85, 50, 0); }   /* the log the wedge splits: its two halves part when pc = 1 (D229 state) */
+                    } else if (!strcmp(mk, "wheel")) {
+                        float cy = yb + (float)pa + 0.5f, R = (float)pa, wl = pc ? 1.2f : 0.0f; ADDBOX(mx + 0.3f, cy - 0.2f, mz - 0.3f, mx + 0.7f, cy + 0.2f, mz + 1.3f, 90, 90, 95, 0);   /* the axle */
+                        { int nr = 6 * (int)R; if (nr > 16) nr = 16; if (nr < 8) nr = 8; for (int a = 0; a < nr; a++) { float an = (float)a * 6.2831853f / (float)nr, px = mx + 0.5f + R * cosf(an), py2 = cy + R * sinf(an); ADDBOX(px - 0.42f, py2 - 0.42f, mz - 0.1f, px + 0.42f, py2 + 0.42f, mz + 0.4f, mr, mg, mb, 0); } }
+                        ADDBOX(mx + 0.4f, yb + 0.3f + wl, mz + 0.9f, mx + 0.6f, cy - 0.2f, mz + 1.1f, 200, 180, 120, 0); ADDBOX(mx + 0.2f, yb + wl, mz + 0.7f, mx + 0.8f, yb + 0.6f + wl, mz + 1.3f, 120, 120, 125, 0);   /* pc = 1: the load is pulled up */
+                    } else if (!strcmp(mk, "pulley")) {
+                        float top = yb + 5.0f; ADDBOX(mx - 1.0f, top, mz + 0.2f, mx + 2.0f, top + 0.3f, mz + 0.8f, 150, 100, 55, 0);   /* the beam */
+                        ADDBOX(mx + 0.2f, top - 0.8f, mz + 0.3f, mx + 0.8f, top, mz + 0.7f, mr, mg, mb, 0);   /* the wheel */
+                        float lh = yb + 0.3f + (float)(pb + 4 * (pc ? 1 : 0)) * 0.5f;   /* pc = 1: the load is hauled up by two cells */ ADDBOX(mx + 0.4f, lh + 0.8f, mz + 0.45f, mx + 0.5f, top - 0.8f, mz + 0.55f, 200, 180, 120, 0); ADDBOX(mx + 0.1f, lh, mz + 0.2f, mx + 0.9f, lh + 0.8f, mz + 0.8f, 120, 120, 125, 0);   /* rope and load */
+                        for (int r = 1; r < pa && r < 4; r++) ADDBOX(mx + 1.0f + 0.2f * (float)r, yb + 0.5f, mz + 0.45f, mx + 1.1f + 0.2f * (float)r, top - 0.8f, mz + 0.55f, 200, 180, 120, 0);   /* more rope runs: more ropes, less force */
+                    } else if (!strcmp(mk, "screw")) {
+                        float ys = yb - (pc ? 0.6f : 0.0f);   /* pc = 1: the screw has been driven in (sunk 0.6 of a cell) */
+                        ADDBOX(mx + 0.25f, ys, mz + 0.25f, mx + 0.75f, ys + (float)pa * 4.0f * 0.3f * (float)(pb < 1 ? 1 : pb) + 0.6f, mz + 0.75f, 90, 90, 95, 0);   /* the shaft */
+                        int n = pa * 4; if (n > 16) n = 16; for (int a = 0; a < n; a++) { float an = (float)a * 1.5707963f, hh = (float)a * 0.3f * (float)(pb < 1 ? 1 : pb); ADDBOX(mx + 0.5f + 0.6f * cosf(an) - 0.38f, ys + hh, mz + 0.5f + 0.6f * sinf(an) - 0.38f, mx + 0.5f + 0.6f * cosf(an) + 0.38f, ys + hh + 0.4f, mz + 0.5f + 0.6f * sinf(an) + 0.38f, mr, mg, mb, 0); }
+                    }
+                } else if (!strncmp(g_mk.ev[i].name, "animal:", 7)) {      /* PASSIVE ANIMALS (D233, 2026-12-08): animal:<chicken|sheep>:<hp>:0:0, a PICTURE of one animal from 6 to 8 boxes standing on its column, facing +z; the cell is DERIVED by animal_op (the wander), nothing here moves it. A dead animal is simply not in the events. Drawn first with the machines (the island is at the 128-box cap). */
+                    char ak[24] = ""; int ahp = 0, adir = 0; sscanf(g_mk.ev[i].name + 7, "%23[a-z]:%d:%d", ak, &ahp, &adir); (void)ahp; adir &= 3;
+                    float ax = (float)g_mk.ev[i].x, az = (float)g_mk.ev[i].y, yb = 1.0f + lift; unsigned char ar = (unsigned char)g_mk.ev[i].r, ag = (unsigned char)g_mk.ev[i].g, ab = (unsigned char)g_mk.ev[i].b;
+                    #define ARB(u0,y0,v0,u1,y1,v1,cr,cg,cb) do { float ra = (u0) - 0.5f, rb = (v0) - 0.5f, rc = (u1) - 0.5f, rd = (v1) - 0.5f, qa, qb, qc, qd; \
+                        switch (adir) { case 1: qa = rb; qb = -ra; qc = rd; qd = -rc; break; case 2: qa = -ra; qb = -rb; qc = -rc; qd = -rd; break; case 3: qa = -rb; qb = ra; qc = -rd; qd = rc; break; default: qa = ra; qb = rb; qc = rc; qd = rd; } \
+                        ADDBOX(ax + 0.5f + (qa < qc ? qa : qc), (y0), az + 0.5f + (qb < qd ? qb : qd), ax + 0.5f + (qa < qc ? qc : qa), (y1), az + 0.5f + (qb < qd ? qd : qb), cr, cg, cb, 0); } while (0)   /* a box given in cell offsets facing +z, turned about the cell centre by adir quarter turns (0 +z, 1 +x, 2 -z, 3 -x) */
+                    if (!strcmp(ak, "chicken")) {
+                        ARB(0.28f, yb + 0.20f, 0.28f, 0.72f, yb + 0.52f, 0.70f, ar, ag, ab);                  /* the body */
+                        ARB(0.38f, yb + 0.44f, 0.62f, 0.62f, yb + 0.76f, 0.82f, ar, ag, ab);                  /* the head */
+                        ARB(0.46f, yb + 0.76f, 0.66f, 0.54f, yb + 0.86f, 0.78f, 205, 45, 45);                  /* the comb */
+                        ARB(0.44f, yb + 0.52f, 0.82f, 0.56f, yb + 0.60f, 0.92f, 235, 190, 60);                 /* the beak */
+                        ARB(0.34f, yb, 0.42f, 0.42f, yb + 0.20f, 0.50f, 235, 190, 60); ARB(0.58f, yb, 0.42f, 0.66f, yb + 0.20f, 0.50f, 235, 190, 60);   /* the legs */
+                    } else if (!strcmp(ak, "sheep")) {
+                        ARB(0.12f, yb + 0.36f, 0.12f, 0.88f, yb + 0.86f, 0.78f, ar, ag, ab);                  /* the woolly body */
+                        ARB(0.30f, yb + 0.52f, 0.76f, 0.70f, yb + 0.92f, 0.98f, 78, 66, 60);                  /* the dark head */
+                        ARB(0.16f, yb, 0.16f, 0.30f, yb + 0.36f, 0.30f, 78, 66, 60); ARB(0.70f, yb, 0.16f, 0.84f, yb + 0.36f, 0.30f, 78, 66, 60);   /* the back legs */
+                        ARB(0.16f, yb, 0.58f, 0.30f, yb + 0.36f, 0.72f, 78, 66, 60); ARB(0.70f, yb, 0.58f, 0.84f, yb + 0.36f, 0.72f, 78, 66, 60);   /* the front legs */
+                    } else if (!strcmp(ak, "zombie")) {   /* 2026-12-09: a ZOMBIE, Minecraft's colours (green skin, blue shirt, dark blue trousers), arms held out FORWARD (+z), 1.8 blocks tall, 8 boxes. The colour of the row is ignored: a zombie is always this. */
+                        ARB(0.30f, yb, 0.32f, 0.48f, yb + 0.70f, 0.52f, 52, 58, 120); ARB(0.52f, yb, 0.32f, 0.70f, yb + 0.70f, 0.52f, 52, 58, 120);      /* the legs */
+                        ARB(0.30f, yb + 0.70f, 0.30f, 0.70f, yb + 1.30f, 0.54f, 40, 150, 160);                                                          /* the shirt */
+                        ARB(0.70f, yb + 1.00f, 0.32f, 0.88f, yb + 1.24f, 0.98f, 96, 150, 72); ARB(0.12f, yb + 1.00f, 0.32f, 0.30f, yb + 1.24f, 0.98f, 96, 150, 72);   /* the arms, straight forward */
+                        ARB(0.28f, yb + 1.30f, 0.28f, 0.72f, yb + 1.80f, 0.58f, 96, 150, 72);                                                           /* the green head */
+                        ARB(0.34f, yb + 1.52f, 0.575f, 0.44f, yb + 1.62f, 0.60f, 20, 24, 20); ARB(0.56f, yb + 1.52f, 0.575f, 0.66f, yb + 1.62f, 0.60f, 20, 24, 20);   /* the dark eyes */
+                    }
+                    #undef ARB
+                } else if (!strcmp(g_mk.ev[i].name, "spawner")) {   /* 2026-12-09: a SPAWNER (Minecraft's mob spawner): a metal cage (4 posts and a top ring of 4 bars) around a small self-lit zombie head. 1 block, destroyable (animal hit near it, or mine). 9 boxes (12 plus the head was cut by the 128 box cap in the photo). */
+                    float sx0 = (float)g_mk.ev[i].x, sz0 = (float)g_mk.ev[i].y, sy0 = 1.0f + lift, t = 0.09f;
+                    for (int ex = 0; ex < 2; ex++) for (int ez = 0; ez < 2; ez++) ADDBOX(sx0 + ex * (1.0f - t), sy0, sz0 + ez * (1.0f - t), sx0 + ex * (1.0f - t) + t, sy0 + 1.0f, sz0 + ez * (1.0f - t) + t, 104, 112, 138, 0);   /* the 4 posts */
+                    for (int ey = 1; ey < 2; ey++) for (int ee = 0; ee < 2; ee++) {   /* the TOP ring only: 4 bars (a cage open at the floor), to stay inside the 128 box cap */
+                        ADDBOX(sx0, sy0 + ey * (1.0f - t), sz0 + ee * (1.0f - t), sx0 + 1.0f, sy0 + ey * (1.0f - t) + t, sz0 + ee * (1.0f - t) + t, 104, 112, 138, 0);   /* 4 bars along x */
+                        ADDBOX(sx0 + ee * (1.0f - t), sy0 + ey * (1.0f - t), sz0, sx0 + ee * (1.0f - t) + t, sy0 + ey * (1.0f - t) + t, sz0 + 1.0f, 104, 112, 138, 0); }   /* 4 bars along z */
+                    ADDBOX(sx0 + 0.32f, sy0 + 0.30f, sz0 + 0.32f, sx0 + 0.68f, sy0 + 0.66f, sz0 + 0.68f, 140, 230, 110, 1);   /* the small zombie head inside, self-lit like the Minecraft spinning mob */
+                } else if (!strncmp(g_mk.ev[i].name, "torch:", 6)) {      /* A TORCH (rmmc D239, owner 2026-12-09: "it will not be a box, thin like 2x2x8 in an 8x8x8 voxel box"): torch:<level> = a thin stick 2/8 x 6/8 x 2/8 standing in the middle of the cell at that level of the column (level 0 = the floor block, the same level rule as fire:) and a 2/8 cube flame on top, SELF-LIT (glows at night, like Minecraft's torch). TWO boxes of the 128 in the GPU scene. A real cutout texture needs shader alpha (not built); the silhouette here is the stick and the flame. The warm light itself is the desk's lights.pdl, written by rmmc_project_op --lights. */
+                    int tlv = atoi(g_mk.ev[i].name + 6); float tbx = (float)g_mk.ev[i].x + 0.5f, tbz = (float)g_mk.ev[i].y + 0.5f, tyb = (float)tlv;
+                    /* THE PNG CUTOUT (owner 2026-12-09: "a png transparency cutout, thin like 2x2x8 in an 8x8x8 voxel box"): when the desk folder has sprite_torch.rgba (16x16 RGBA, the torch picture; the projection copies it from the seed) the torch is ONE box holding a 16 x 16 x 2 voxel MODEL: every pixel with alpha above 127 becomes two voxels deep (a 2 wide, 2 deep, up to 16 tall pillar, Minecraft's own torch), every transparent pixel is EMPTY (the shader skips empty voxels). The box is SELF-LIT (a torch is full bright, as in Minecraft). No file, or no free model slot: the two plain boxes below. */
+                    { static unsigned char tsp[1024]; static char tsp_key[4400] = ""; static long tsp_sz = -2; char tpth[4500]; struct stat tst; snprintf(tpth, sizeof tpth, "%s/sprite_torch.rgba", g_mk.key); long tcur = (stat(tpth, &tst) == 0) ? (long)tst.st_size : -1;
+                      if (strcmp(tsp_key, g_mk.key) != 0 || tsp_sz != tcur) { snprintf(tsp_key, sizeof tsp_key, "%s", g_mk.key); tsp_sz = -1; if (tcur == 1024) { FILE *tf = fopen(tpth, "rb"); if (tf) { if (fread(tsp, 1, 1024, tf) == 1024) tsp_sz = 1024; fclose(tf); } } if (tsp_sz == 1024) tsp_sz = tcur; else tsp_sz = -1; }
+                      if (tsp_sz == 1024 && sc.box_n < BV_GPU_MAX_BOX && sc.model_n < BV_GPU_MAX_MODEL) {
+                          ADDBOX(tbx - 0.5f, tyb, tbz - 0.0625f, tbx + 0.5f, tyb + 1.0f, tbz + 0.0625f, 255, 196, 72, 1);
+                          int tmm = sc.model_n++; memset(sc.model_vox[tmm], 0, sizeof(sc.model_vox[tmm]));
+                          for (int tr = 0; tr < 16; tr++) for (int tc = 0; tc < 16; tc++) { const unsigned char *tp = &tsp[(tr * 16 + tc) * 4]; if (tp[3] > 127) for (int tz = 0; tz < 2; tz++) { unsigned char *tv = &sc.model_vox[tmm][((tz * BV_GPU_MDL_DIM + (15 - tr)) * BV_GPU_MDL_DIM + tc) * 4]; tv[0] = tp[0]; tv[1] = tp[1]; tv[2] = tp[2]; tv[3] = 255; } }
+                          sc.model_dim[tmm][0] = 16; sc.model_dim[tmm][1] = 16; sc.model_dim[tmm][2] = 2; sc.box[sc.box_n - 1].model = tmm;
+                      } else {
+                          ADDBOX(tbx - 0.125f, tyb, tbz - 0.125f, tbx + 0.125f, tyb + 0.75f, tbz + 0.125f, 122, 84, 42, 0);              /* the stick */
+                          ADDBOX(tbx - 0.125f, tyb + 0.75f, tbz - 0.125f, tbx + 0.125f, tyb + 1.0f, tbz + 0.125f, 255, 196, 72, 1);      /* the flame, self-lit */
+                      } }
                 } else if (!strncmp(g_mk.ev[i].name, "tree:", 5)) {      /* A TREE (rmmc): tree:<trunk>:<crown_r>:<crown_h>. A trunk box (wood brown) stands on the column top and a crown box in the event colour FLOATS on it: the crown spans crown_h blocks and
                      * its lowest block is crown_h - 1 under the trunk top, so the trunk shows below the leaves (the old column tree had leaves from the ground up and the trunk poking out of the top). Radius 2 or more gets a one block cap. The numbers are TREE rows of biomes.pdl. */
                     int tk = 5, cr = 1, ch = 3; sscanf(g_mk.ev[i].name + 5, "%d:%d:%d", &tk, &cr, &ch); if (tk < 1) tk = 1; if (tk > 16) tk = 16; if (cr < 0) cr = 0; if (cr > 4) cr = 4; if (ch < 1) ch = 1; if (ch > 8) ch = 8;
+                    const char *c4 = g_mk.ev[i].name + 5; int nc = 0; while (*c4 && nc < 3) { if (*c4 == ':') nc++; c4++; } /* D238: a 4th field 'c' = crown only, trunks are world blocks now */
+                    int crown_only = (nc == 3 && *c4 == 'c');
                     float tx = (float)g_mk.ev[i].x, tz = (float)g_mk.ev[i].y, yb = 1.0f + lift, ytop = yb + (float)tk + 1.0f, ybot = ytop - (float)ch;
-                    ADDBOX(tx + 0.32f, yb, tz + 0.32f, tx + 0.68f, ytop - 0.5f, tz + 0.68f, 107, 79, 42, 0);
+                    if (!crown_only) ADDBOX(tx + 0.32f, yb, tz + 0.32f, tx + 0.68f, ytop - 0.5f, tz + 0.68f, 107, 79, 42, 0);
                     /* LEAF TEXTURE: each crown box carries an 8x8x8 voxel model (one slot, the box size is the scale) of three leaf shades with about one voxel in ten missing, hashed from the tree's cell so no two crowns match. */
-                    #define LEAFMODEL(bn0) do { if (sc.box_n > (bn0) && sc.model_n < BV_GPU_MAX_MODEL) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm])); \
+                    #define LEAFMODEL(bn0) do { if (sc.box_n > (bn0) && sc.model_n < BV_MODEL_SOFT) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm])); \
                         for (int lz = 0; lz < 8; lz++) for (int ly = 0; ly < 8; ly++) for (int lx = 0; lx < 8; lx++) { \
                             unsigned hh = (unsigned)(lx * 73856093) ^ (unsigned)(ly * 19349663) ^ (unsigned)(lz * 83492791) ^ (unsigned)((g_mk.ev[i].x * 31 + g_mk.ev[i].y) * 2654435761u); hh ^= hh >> 13; hh *= 1274126177u; hh ^= hh >> 16; \
                             int vv = (int)(hh % 100); if (vv < 10) continue; float sh = vv < 40 ? 0.74f : vv < 75 ? 1.0f : 1.22f; \
@@ -4963,7 +5097,24 @@ static int render_one_frame(void) {
                     ADDBOX(tx - (float)cr, ybot, tz - (float)cr, tx + (float)cr + 1.0f, ytop, tz + (float)cr + 1.0f, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0); LEAFMODEL(lb0);
                     if (cr >= 2) { int lb1 = sc.box_n; ADDBOX(tx - (float)cr + 1.0f, ytop, tz - (float)cr + 1.0f, tx + (float)cr, ytop + 1.0f, tz + (float)cr, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0); LEAFMODEL(lb1); }
                     #undef LEAFMODEL
-                } else if (!strncmp(g_mk.ev[i].name, "chip:", 5)) {      /* BREAK CHIPS (rmmc): chip:<n> = n tiny cubes in the block's colour that fly out of the broken cell, rise, fall and shrink, in a 1.6 s loop on the wall clock (half the loop is the burst, half is calm); the projection writes it next to the item: event and takes it away with it */
+                } else if (!strncmp(g_mk.ev[i].name, "cloud:", 6)) {      /* A CLOUD CLUMP (rmmc D225): cloud:<w>:<d>:<h>:<level>, the event cell is the clump's corner. ONE white box w by d by h blocks, level = the block level (vox y - shift; a block at level L fills y L..L+1, like fire:). It carries an 8x8x8 puff model (white and two greys, about one voxel in six missing, hashed from the cell) so it is a fluffy slab, not a plain box. The GPU scene holds 128 boxes, so the projection writes only the few clumps nearest the actor. */
+                    int cw = 6, cd = 6, ch = 1, cl = 36; sscanf(g_mk.ev[i].name + 6, "%d:%d:%d:%d", &cw, &cd, &ch, &cl); if (cw < 1) cw = 1; if (cw > 16) cw = 16; if (cd < 1) cd = 1; if (cd > 16) cd = 16; if (ch < 1) ch = 1; if (ch > 4) ch = 4; if (cl < 0) cl = 0; if (cl > 200) cl = 200;
+                    int cb0 = sc.box_n;
+                    ADDBOX((float)g_mk.ev[i].x, (float)cl, (float)g_mk.ev[i].y, (float)(g_mk.ev[i].x + cw), (float)(cl + ch), (float)(g_mk.ev[i].y + cd), g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                    if (sc.box_n > cb0 && sc.model_n < BV_MODEL_SOFT) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm]));
+                        for (int lz = 0; lz < 8; lz++) for (int ly = 0; ly < 8; ly++) for (int lx = 0; lx < 8; lx++) {
+                            unsigned hh = (unsigned)(lx * 73856093) ^ (unsigned)(ly * 19349663) ^ (unsigned)(lz * 83492791) ^ (unsigned)((g_mk.ev[i].x * 31 + g_mk.ev[i].y) * 2654435761u); hh ^= hh >> 13; hh *= 1274126177u; hh ^= hh >> 16;
+                            int vv = (int)(hh % 100); if (vv < 16) continue; int sh = vv < 45 ? 214 : vv < 75 ? 236 : 255;
+                            unsigned char *pp = &sc.model_vox[mm][((lz * BV_GPU_MDL_DIM + ly) * BV_GPU_MDL_DIM + lx) * 4]; pp[0] = pp[1] = (unsigned char)sh; pp[2] = (unsigned char)(sh + 0 > 255 ? 255 : sh); pp[3] = 255; }
+                        sc.model_dim[mm][0] = sc.model_dim[mm][1] = sc.model_dim[mm][2] = 8; sc.box[sc.box_n - 1].model = mm; }
+                } else if (!strncmp(g_mk.ev[i].name, "skylayer:", 9)) {      /* A SKY LAYER (rmmc D226): skylayer:<level>:<thickness>:<clump>:<pct>:<seed>:<width>:<depth>, ONE row per LAYER row of the book (vox_op layer_kind), no geometry here: the fragment shader (bv_raymarch.frag, u_cloud*) draws the slab by a ray-plane test with the same integer hash as vox_op, so it costs no box and no model (the 128-box GPU budget is full on the rmmc island). level = block level (a block at level L fills y L..L+1). Only the GPU path draws it. */
+                    int sl = 33, sh = 1, sc2 = 6, sp = 22, ss = 0, sw = 0, sd = 0, slook = 0; sscanf(g_mk.ev[i].name + 9, "%d:%d:%d:%d:%d:%d:%d:%d", &sl, &sh, &sc2, &sp, &ss, &sw, &sd, &slook); if (slook < 0 || slook > 3) slook = 0;
+                    if (sh < 1) sh = 1; if (sh > 8) sh = 8; if (sc2 < 1) sc2 = 1; if (sp < 0) sp = 0; if (sp > 100) sp = 100;
+                    sc.cloud_on = 1; sc.cloud_y = (float)sl; sc.cloud_h = (float)sh; sc.cloud_clump = sc2; sc.cloud_pct = sp; sc.cloud_seed = ss; sc.cloud_w = (float)sw; sc.cloud_d = (float)sd;
+                    if (sc.cl_n < 10) { int k = sc.cl_n++; sc.cl_a[k][0] = (float)sl; sc.cl_a[k][1] = (float)sh; sc.cl_a[k][2] = (float)sw; sc.cl_a[k][3] = (float)sd; sc.cl_b[k][0] = sc2; sc.cl_b[k][1] = sp; sc.cl_b[k][2] = ss; sc.cl_b[k][3] = slook; }   /* D227: up to 10 layers, one per cloud genus */
+                } else if (!strncmp(g_mk.ev[i].name, "plants:", 7)) {      /* PLANTS (2026-12-09, owner: Minecraft grass and flowers): plants:<per mille>:<seed>, ONE row; crossed procedural sprites on empty cells over solid ground, drawn by the shader (u_plants); no row = none, the picture is byte identical to before */
+                    int pm = 0, pseed = 1; sscanf(g_mk.ev[i].name + 7, "%d:%d", &pm, &pseed); if (pm < 0) pm = 0; if (pm > 1000) pm = 1000; sc.plants = (float)pm / 1000.0f; sc.plant_seed = pseed;
+} else if (!strncmp(g_mk.ev[i].name, "chip:", 5)) {      /* BREAK CHIPS (rmmc): chip:<n> = n tiny cubes in the block's colour that fly out of the broken cell, rise, fall and shrink, in a 1.6 s loop on the wall clock (half the loop is the burst, half is calm); the projection writes it next to the item: event and takes it away with it */
                     int nc = atoi(g_mk.ev[i].name + 5); if (nc < 1) nc = 1; if (nc > 12) nc = 12; struct timespec ct; clock_gettime(CLOCK_MONOTONIC, &ct);
                     float ph = (float)(((long long)ct.tv_sec * 1000 + ct.tv_nsec / 1000000) % 1600) / 1600.f;
                     if (ph < 0.5f) { float q = ph / 0.5f;
@@ -4999,6 +5150,7 @@ static int render_one_frame(void) {
                        g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
                 }
                 if (hm >= 0 && sc.box_n > 0) sc.box[sc.box_n - 1].model = hm;
+                { char kd[24]; size_t kl = strcspn(g_mk.ev[i].name, ":"); if (kl > 23) kl = 23; memcpy(kd, g_mk.ev[i].name, kl); kd[kl] = 0; int f = -1; for (int k = 0; k < g_rb_nk; k++) if (!strcmp(g_rb_kind[k], kd)) f = k; if (f < 0 && g_rb_nk < 24) { f = g_rb_nk++; snprintf(g_rb_kind[f], 24, "%s", kd); g_rb_n[f] = 0; } if (f >= 0) g_rb_n[f] += sc.box_n - rb_b0; }
             }
         }
 
@@ -5139,6 +5291,18 @@ static int render_one_frame(void) {
             }
         }
         g_view_ox = vox; g_view_oy = voy; g_view_w = vww; g_view_h = vwh;
+        {   /* SCENE REPORT (2026-12-07, D225; the "scene-tree introspection" a test can read as TEXT): what this frame READ and DREW, so "does the engine see my event row" is one cat, not a guess from pixels.
+             * pieces/display/scene_report.txt, rewritten each frame (one small file, no growth): the desk folder, the event rows read and how many of each kind (name up to the first ':'), the GPU boxes and models used
+             * (the scene holds BV_GPU_MAX_BOX 128 boxes), the box cap hit, and the camera eye. Read by board_probe_op and by hand. */
+            char rp[4400], rt[4400]; snprintf(rp, sizeof rp, "%s/pieces/display/scene_report.txt", project_root); snprintf(rt, sizeof rt, "%s.tmp", rp); FILE *rf = fopen(rt, "w");
+            if (rf) { fprintf(rf, "desk=%s\nevents_read=%d\n", g_mk.key, g_mk.ev_n);
+                char kn[24][24]; int kc[24], nk = 0; for (int i = 0; i < g_mk.ev_n; i++) { char kind[24]; const char *nm = g_mk.ev[i].name; size_t kl = strcspn(nm, ":"); if (kl > 23) kl = 23; memcpy(kind, nm, kl); kind[kl] = 0; int f = -1; for (int k = 0; k < nk; k++) if (!strcmp(kn[k], kind)) f = k; if (f < 0 && nk < 24) { f = nk++; snprintf(kn[f], 24, "%s", kind); kc[f] = 0; } if (f >= 0) kc[f]++; }
+                for (int k = 0; k < nk; k++) fprintf(rf, "event_kind_%s=%d\n", kn[k], kc[k]);
+                fprintf(rf, "gpu_boxes=%d\ngpu_box_cap=%d\ngpu_models=%d\ngpu_box_full=%d\nboxes_before_events=%d\n", sc.box_n, BV_GPU_MAX_BOX, sc.model_n, sc.box_n >= BV_GPU_MAX_BOX, g_rb_pre);
+                fprintf(rf, "gpu_geo=%d\ngpu_geo_loaded=%d\ngpu_geo_cap=%d\ngpu_part=%d\ngpu_part_emitters=%d\ngpu_part_cap=%d\n", sc.geo_n, g_geo_n, BV_GPU_MAX_GEO, sc.part_n, g_part_n, BV_GPU_MAX_PART);   /* TRUE GEOMETRY: shapes handed to the GPU this frame / loaded from the desk geom3d.txt */
+                for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
+                fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\nsky_layers=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct, sc.cl_n);
+                fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
         if (bv_gpu_raymarch(&sc, g_fbuf) == 0) gpu_done = 1;
         else fprintf(stderr, "bv_render_3d: GPU backend failed, using CPU\n");
         g_prof_gpu_ms = bv_now_ms_() - gpu_t0;
@@ -5966,7 +6130,19 @@ int main(int argc, char **argv) {
                 }
             }
         }
-        if (now != last_req || view_changed) {
+        /* LIVE PAGES (owner 2026-12-13: the title screen is real time, "play always on, frames but real time"; the helicopter rotor must turn): when the SHOWN desk has a moving shape
+         * (a SPIN row, geom3d.txt) the engine asks itself for a frame every 1000/live_fps ms (arrow_config live_fps, default 10, 0 = off; the load governor's minimum gap still applies
+         * after each frame). A desk with no motion costs exactly what it did: this block does nothing. */
+        int live_tick = 0;
+        {
+            int spin_n = g_part_n > 0 ? 1 : 0; for (int gi = 0; gi < g_geo_n; gi++) if (g_geo[gi].spin_dps != 0.0f) spin_n++;   /* particles move by the clock too (2026-12-14) */
+            if (spin_n) {
+                static double last_live_ms = 0; char lc[PATH_BUF]; snprintf(lc, sizeof(lc), "%s/pieces/system/arrow_config.txt", project_root);
+                int lfps = read_kv_int(lc, "live_fps", 10); double nowm = bv_now_ms_();
+                if (lfps > 0 && nowm - last_live_ms >= 1000.0 / (double)lfps) { live_tick = 1; last_live_ms = nowm; }
+            }
+        }
+        if (now != last_req || view_changed || live_tick) {
             idle_ticks = 0;
             last_req = now;
             last_vw = vw; last_vh = vh;

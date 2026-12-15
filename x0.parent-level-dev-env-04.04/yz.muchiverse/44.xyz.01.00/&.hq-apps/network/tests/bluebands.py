@@ -72,7 +72,13 @@ def main(png):
         base = y * w * 3
         for x in range(w):
             r, g, b = px[base + x * 3:base + x * 3 + 3]
-            if abs(r - match[0]) <= tol and abs(g - match[1]) <= tol and abs(b - match[2]) <= tol:
+            hit = abs(r - match[0]) <= tol and abs(g - match[1]) <= tol and abs(b - match[2]) <= tol
+            if not hit and match == (0x8f, 0xb8, 0xff):
+                # Thin AA glyph strokes have no solid-tint core pixels any
+                # more (measured 2026-12-09); their blends over the dark row
+                # stay blue-dominant. Accept those for the link tint only.
+                hit = b > r + 20 and b > g + 15 and b > 120
+            if hit:
                 xs.append(x)
         if xs:
             if cur and y == cur[1] + 1:

@@ -1,0 +1,18 @@
+# cop_fsm.pdl - the pursuit state machine of a police car as DATA (2026-12-14). FSM | from | guards joined by & | next ; the FIRST row of the current state whose guards all hold wins, else the state stays. SPEED | state | cells per second.
+FSM | patrol | stars>=1&seen=1&dist<=20 | spot
+FSM | spot | stars>=1&seen=1&dist<=20 | chase
+FSM | spot | seen=0&unseen>=3000 | patrol
+FSM | spot | stars<=0 | patrol
+FSM | chase | dist<=2&stars>=2 | ram
+FSM | chase | seen=0&unseen>=8000 | giveup
+FSM | chase | stars<=0 | giveup
+FSM | ram | dist>2 | chase
+FSM | ram | seen=0&unseen>=8000 | giveup
+FSM | ram | stars<=0 | giveup
+FSM | giveup | stars>=1&seen=1&dist<=20 | chase
+FSM | giveup | unseen>=1000 | patrol
+SPEED | patrol | 1
+SPEED | spot | 0
+SPEED | chase | 6
+SPEED | ram | 8
+SPEED | giveup | 2

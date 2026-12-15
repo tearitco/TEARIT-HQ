@@ -95,6 +95,9 @@
  * exactly like the bottom bar's own nav digit buffer):
  * 5000 + row_idx (idx in [0, KTB_LIVEDESK_DYN_MAX) ). */
 #define KSC_HQ_ITEM_BASE   5000
+/* The "?" cell (tutorials, D218) has the cell id number 19, ABOVE KTB_STRIP_N_CELLS (16): the strip counts the cells whose nav numbers it owns, and raising that count would shift every bottom-bar tab number. A header click code is therefore valid for 1..KTB_STRIP_N_CELLS or exactly the ? cell (found 2026-12-06: the click 4019 was silently dropped and the dropdown never opened). */
+#define KTB_HELP_CELL_POS  19
+static int ktb_is_header_cell(int n) { return (n >= 1 && n <= KTB_STRIP_N_CELLS) || n == KTB_HELP_CELL_POS; }
 /* Absolute focus set (2026-09-06): 6000 + nav_index. The X11 strip
  * renderer (khtpm_core_render.c dock mode) owns its own on-screen
  * highlight cursor g_focus_nav; whenever a mouse click or arrow key
@@ -634,7 +637,7 @@ static void publish_strip_ui(const KtbState *s, const char *house_root) {
      * drop_target. Real fix: use the real shared cell-count macro,
      * not another hand-counted literal - the exact bug class this
      * literal already was. */
-    if (s->hq_open >= 1 && s->hq_open <= KTB_STRIP_N_CELLS)
+    if (ktb_is_header_cell(s->hq_open))
         snprintf(drop, sizeof(drop), "strip-cell-%d", s->hq_open);
 
     ui_put(body, &off, sizeof(body), "username", user_lab);
@@ -910,7 +913,7 @@ static void dispatch_code(KtbState *s, int code) {
             ktb_hq_digit(s, code - '0');
         } else if (code >= KSC_HQ_ITEM_BASE && code < KSC_HQ_ITEM_BASE + KTB_LIVEDESK_DYN_MAX) {
             ktb_hq_activate(s, code - KSC_HQ_ITEM_BASE);
-        } else if (code >= KSC_HQ_HEADER_BASE && code < KSC_HQ_HEADER_BASE + KTB_STRIP_N_CELLS + 1) {
+        } else if (code >= KSC_HQ_HEADER_BASE && ktb_is_header_cell(code - KSC_HQ_HEADER_BASE)) {
             /* Real bug fix (2026-08-12, direct live-test report: "click
              * another button from header while previous is open, it just
              * shows [the] open submenu under [the] new button"). Root
@@ -963,7 +966,7 @@ static void dispatch_code(KtbState *s, int code) {
      * ktb_hq_open() like every other cell now that USER has a real
      * submenu (New User/Switch/Logout, see livedesk_build_user_menu() in
      * khtpm_taskbar_manager.c + au11-hq/USER_CREATION.md). */
-    if (code >= KSC_HQ_HEADER_BASE && code < KSC_HQ_HEADER_BASE + KTB_STRIP_N_CELLS + 1) {
+    if (code >= KSC_HQ_HEADER_BASE && ktb_is_header_cell(code - KSC_HQ_HEADER_BASE)) {
         int which = code - KSC_HQ_HEADER_BASE;
         ktb_hq_open(s, which);
         return;

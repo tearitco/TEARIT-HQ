@@ -24,7 +24,9 @@ static int nb_budget(void) {
 #define RAF_MS 16
 
 #define MAX_TIMER_ARGS 8
-typedef struct { int id, active; long interval; uint64_t due; int slot; JSValue cb; int argc; JSValue argv[MAX_TIMER_ARGS]; } Timer;
+typedef struct { int id, active; long interval; uint64_t due; int slot; JSValue cb; int argc; JSValue argv[MAX_TIMER_ARGS]; int nesting; } Timer;
+static int g_firing_nesting = 0; /* nesting of the timer currently firing, 0 = not in a timer callback */
+static uint64_t g_last_tick_ms = 0; /* last tick_slice that fired timers (16ms floor below) */
 typedef struct { int kind; NbNode *node; char type[48]; int slot, active; JSValue cb; } EvL;
 /* el.on<type> handlers CANNOT live as data props on the wrapper objects:
  * push_node() creates a fresh JS object per wrap, so the C side must own the
@@ -82,14 +84,48 @@ static int nb_watchdog_cb(JSRuntime *rt, void *opaque) {
 }
 static void nb_watchdog_install(JSRuntime *rt) {
     JS_SetInterruptHandler(rt, nb_watchdog_cb, NULL);
+    signal(SIGALRM, SIG_IGN);   /* no alarm() callers remain; belt and braces */
     const char *tc = getenv("NB_TRACE_CB");
     if (tc && tc[0] == '1') g_trace_cb = 1;
 }
 static void nb_watchdog_begin(void) {
     g_watchdog_deadline = now_ms() + (uint64_t)nb_budget() * 1000u;
 }
+/* Size-scaled slice budget: a multi-MB bundle (youtube main, kevlar)
+ * legitimately runs minutes of unoptimized JS at REGISTRATION time
+ * (hundreds of element constructors); a flat 60s watchdog aborted it
+ * mid-boot. ~1s per 100KB, capped at 300s; the manager's LOAD wall
+ * clock still bounds the whole page load. */
+static void nb_watchdog_begin_sized(size_t src_n) {
+    long sec = nb_budget();
+    long sized = (long)(src_n / 100000) + 1;
+    if (sized > sec) sec = sized;
+    if (sec > 300) sec = 300;
+    g_watchdog_deadline = now_ms() + (uint64_t)sec * 1000u;
+}
 static void nb_watchdog_pause(void) { g_watchdog_deadline = 0; }
 
+static const char *js_error_to_cstr(JSContext *ctx, char *buf, size_t bl);
+/* Per-callback error isolation (spec): an exception in a microtask,
+ * timer, or event listener is REPORTED (stderr WERR + window.onerror)
+ * and draining continues with the next callback - it never aborts the
+ * whole LOAD. Consumes the pending exception. */
+static void nb_report_cb_error(JSContext *ctx, const char *where) {
+    char buf[1024];
+    const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
+    fprintf(stderr, "WERR| callback (%s): %s\n", where, m ? m : "error");
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue oe = JS_GetPropertyStr(ctx, g, "onerror");
+    if (JS_IsFunction(ctx, oe)) {
+        JSValue msg = JS_NewString(ctx, m ? m : "error");
+        JSValue r = JS_Call(ctx, oe, g, 1, (JSValueConst[]){msg});
+        if (JS_IsException(r)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+        JS_FreeValue(ctx, r);
+        JS_FreeValue(ctx, msg);
+    }
+    JS_FreeValue(ctx, oe);
+    JS_FreeValue(ctx, g);
+}
 /* Format + clear the current context exception into buf; returns buf. */
 static const char *js_error_to_cstr(JSContext *ctx, char *buf, size_t bl) {
     JSValue e = JS_GetException(ctx);

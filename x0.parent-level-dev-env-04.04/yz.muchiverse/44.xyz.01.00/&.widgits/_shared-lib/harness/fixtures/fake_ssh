@@ -1,0 +1,2 @@
+#!/bin/sh
+while [ "${1#-}" != "$1" ]; do [ "$1" = "-o" ] && shift; shift; done; shift; exec sh -c "$*"

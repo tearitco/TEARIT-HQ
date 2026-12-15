@@ -1,5 +1,7 @@
 /* nb_worker_fire_event.c - legacy/simple event firing helper (mechanical extract, single-TU include) */
 static void fire_event(JSContext *ctx, int kind, NbNode *n, const char *type) {
+    if (n) nb_inline_on_register(ctx, n);
+    if (kind == EVT_WIN) nb_inline_on_register_body(ctx);   /* body onload -> window */
     for (int i = 0; i < g_evl_count; i++) {
         if (!g_evl[i].active || g_evl[i].kind != kind || g_evl[i].node != n) continue;
         if (strcmp(g_evl[i].type, type)) continue;
@@ -22,15 +24,10 @@ static void fire_event(JSContext *ctx, int kind, NbNode *n, const char *type) {
         JS_FreeValue(ctx, thr);
         JS_FreeValue(ctx, ev);
         if (JS_IsException(r)) {
-            if (!g_pending_err) {
-                g_pending_err = 1;
-                char buf[512];
-                const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
-                snprintf(g_pending_errmsg, sizeof(g_pending_errmsg), "%s", m);
-            }
+            nb_report_cb_error(ctx, "listener");
             JS_FreeValue(ctx, r);
             g_invocations++;
-            break;
+            continue;
         }
         JS_FreeValue(ctx, r);
         g_invocations++;
@@ -56,15 +53,10 @@ static void fire_event(JSContext *ctx, int kind, NbNode *n, const char *type) {
         JS_FreeValue(ctx, thr);
         JS_FreeValue(ctx, ev);
         if (JS_IsException(r)) {
-            if (!g_pending_err) {
-                g_pending_err = 1;
-                char buf[512];
-                const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
-                snprintf(g_pending_errmsg, sizeof(g_pending_errmsg), "%s", m);
-            }
+            nb_report_cb_error(ctx, "listener");
             JS_FreeValue(ctx, r);
             g_invocations++;
-            break;
+            continue;
         }
         JS_FreeValue(ctx, r);
         g_invocations++;

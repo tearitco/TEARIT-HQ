@@ -1,0 +1,13 @@
+# Lesson 1 of the rmmc (Minecraft) book: drive Asa. The "?" menu format (LESSON / STEP / NOTE); the in-game checker reads ../tutorial.pdl (same seven steps in the same order: a case compares the two, so they cannot drift).
+# STEP | n | heading | text | the key to press
+LESSON | l1 | 1. Drive Asa
+NOTE | The window shows menus on top, the Pals sidebar on the left, the island in the middle, chat on the right and the hotbar along the bottom. You steer Asa with the keyboard.
+STEP | 1 | Take control | Press the ] key to drive Asa. The seat in the ledger changes from harness to human. | ]
+STEP | 2 | Walk | The arrow keys walk Asa one cell. Walk five steps. | arrow keys
+STEP | 3 | Jump | Space jumps up one block. | space
+STEP | 4 | Dig | Aim at grass and press B twice to dig dirt. The dirt goes into the bag. | B B
+STEP | 5 | Pick | Press 1 to pick dirt in the hotbar. | 1
+STEP | 6 | Place | Press G to place dirt where you aim. | G
+STEP | 7 | Go back | Stuck? Press Home twice to go back to where you started. | Home Home
+CONCEPT | drive | 50 | one controller at a time: the seat is a ledger row
+CONCEPT | hotbar | 50 | number keys pick the item in the hand

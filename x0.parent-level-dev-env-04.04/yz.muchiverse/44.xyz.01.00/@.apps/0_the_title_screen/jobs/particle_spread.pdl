@@ -1,0 +1,3 @@
+# particle_spread.pdl - the spread test: x and y jitter inside +-0.5 of the emitter, z size alpha stay exact.
+PKIND | spark | 0 | 0 | 1 | 0 | 1000 | 1 | 1 | 0.5
+EMITTER | e3 | spark | 5 | 5 | 0 | 2 | 9

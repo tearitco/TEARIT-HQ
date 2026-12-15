@@ -1,0 +1,30 @@
+# Why the rmmc board looks "stuck in the sky" while rpg-dust works: research and fix (2026-12-13)
+**Owner (2026-12-13):** the board still does not change visually, it is stuck in the sky; rpg-dust works more or less as expected and its camera POV keys were never changed from numbers to letters; what is the discrepancy; document a fix; research whether it changed from grok or a few weeks ago; read the HQ-IQ docs and the Grok coms for clues. Labels: **MEAS** = measured today, **READ** = read in source or docs, **GUESS** = not proven.
+
+## 1. What I saw on the owner's screen (MEAS)
+- At 09:02 the editor window showed book `mineclonia_sample`, page `Desk 1`: a sky-only desk (`pick air`, `ray miss`), the left panel said `page desk1 has no row in desks.pdl: keys are ignored there`, and my own pink hint still said `Press ] to take control of asa` (wrong on that page). The owner then said "i changed it myself": they had left rmmc-0001 on purpose (a separate window `rpg-dust board`, page Bridge, was open on top at the same spot). So on that page nothing can follow anything: it is an empty desk, not a camera bug.
+- On `rmmc-0001` the camera state is held in the board session file `bv_state.txt`. During today's tests the camera was in mode 3 (free roam) and later mode 4 (bird's eye, pitch -90, `cam_base_x/z` = 108,78, pan = 140,95): both are DETACHED from the character BY DESIGN. Photos taken in those modes show a fixed view of sky and island while Asa walks. That looks exactly like "stuck in the sky". Those modes were set by key presses (`i`, `o`) during testing (some of them mine; the old default for a fresh session is mode 2, third person).
+
+## 2. Is the engine's follow camera broken? No (MEAS, new case `bv_cam_follow`, 8 of 8, real engine built from source)
+A possessed game-driven token (a row of the desk's `events.txt`, how rmmc moves Asa) was moved from cell 3,11 to 20,11 in a scratch board: the third-person eye x went 3.5 to 20.5, the first-person eye likewise, the eye height rose with the xelector layer (21.0 at layer 17, 29.0 at layer 25), and CONTROL: mode 3 with its own camera base did not follow (as designed). Engine code: `bv_render_3d.c` around line 4062: "Modes 1 and 2 follow the xelector. Possessing an entity already moved g_xelector_x/y onto that entity. Modes 3 and 4 stay detached." So the engine is not what leaves the view in the sky.
+
+## 3. The real discrepancy with rpg-dust (READ + MEAS)
+| | rpg-dust | rmmc in the editor |
+|---|---|---|
+| Camera keys | digits: `0` 2D/3D, `1` first person, `2` third, `3` free roam, `4` bird's eye (its `keybinds.pdl`) | letters since D152 (2026-11-27, a TRIAL on the editor and rmmc only): `p` 2D/3D, `y` first, `u` third, `i` free roam, `o` bird's eye |
+| Digits mean | camera | the HOTBAR (`1` to `9` pick a slot, `0` pages it): the editor lists them as GAMEKEY rows and a forwarded key is consumed, so a digit never reaches the camera |
+| Character | an engine piece (`hero_01`) | a game-driven desk token `rig:asa` moved by `rmmc_driver`, needs `]` to take control (`]` cycles Asa, Ava) |
+| Default view | 2D tile board: nothing to detach | 3D voxel board: four camera modes, two of them detached |
+So the owner pressing `3` or `4` (the rpg-dust habit) in the editor picks hotbar slots instead of changing the camera, and pressing `i`/`o` (letters) detaches the camera on purpose. D152 recorded "roll the letters out to the other 21 boards" as OPEN and the owner asked to be reminded: that roll-out was never done, so the two worlds have different camera keys by design of the trial, not by a recent break.
+
+## 4. Did it change from Grok or a few weeks ago? (READ: git + decision log)
+- No camera-follow code changed: the commits touching the engine camera since 2026-11-15 are D118 (2026-11-22, the xelector follows a possessed token), D119 (one `events.txt` read per frame), Doom arrows follow the camera look (2026-12-02), and today's hint line. Grok's 11 Doom commits were merged on 2026-12-06 (`ffb1de747`); none touched the follow rule.
+- What DID change the key feel: D152 (2026-11-27) digits to letters on the editor and rmmc; D235 (2026-12-08) game keys must be listed as GAMEKEY rows of the editor's `keybinds.pdl` and are consumed when forwarded; the addendum (owner: "did we break the camera?") moved the survival actions to SHIFT+letter so the camera letters keep working; D234 (2026-12-08) made the digits the 9 hotbar slots. The editor's runtime `keybinds.pdl` is git-ignored (made reproducible by `gamekeys.pdl` on 2026-12-08).
+- Grok coms (`13.agent-coms/GROK`): the camera notes there are about Doom (arrows step along the camera look); nothing says the follow camera changed.
+
+## 5. The fix (BUILT today, `rmmc_driver.c`; the engine needed no change)
+1. **Taking control re-attaches the camera (AUTO-FOLLOW):** when you take control of a character (`]`) while the camera is in mode 3 or 4, the driver presses `u` (third person) through the engine key file, so the view lands on the character.
+2. **The pink hint says why, in words:** `This page has no game: open book RM sandbox, page rmmc-0001` on a desk with no `desks.pdl` row (seen live); `The camera is detached (free roam): press U or Y to follow Asa` when you control a character but the camera is mode 3 or 4; the earlier hints stay (`Press ] to take control...`, blocked, stale save).
+3. **Judge:** case `bv_cam_follow` (8 checks) proves the engine side; the existing `rmmc_follow` case still passes (33).
+- **NOT built / NOT proven:** the auto-follow and the detached-camera hint were compiled and installed but NOT seen live (the owner was working in other windows, so I did not drive the editor again); (a) roll the letters out to rpg-dust and the other boards, or give the editor a per-book choice (the owner's call: his habit is digits in rpg-dust and he said he never wanted the numbers stolen; D152 says digits belong to the game); (b) a camera line in the `?` key cheat sheet.
+- **Quick manual recovery if it ever looks stuck:** press `u` (follow), then `]` if nobody is controlled; `f` resets the camera to the mode's default; `y` first person.

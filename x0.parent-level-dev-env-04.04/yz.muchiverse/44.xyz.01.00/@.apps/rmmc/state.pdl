@@ -25,3 +25,4 @@ FILE | EDIT state/games/rmmc/game/ledger_alpha.txt | LEDGER | the rmmc-alpha pag
 # 2026-11-29 the CRAFT panel (D192): the recipe list is DERIVED on every draw from rules.pdl + the ledger (vox_op recipes, read only); only the switch is a file.
 FILE | play/craft_panel.txt (beside this book) | PREFERENCE | rmmc_pick_op __craft_open / __craft_close / __craft_toggle (key k): the file exists = the panel is open; it changes no outcome | deleted any time (the panel is closed)
 FILE | newgame.pdl | CONFIG | hand-written new-game setup rows (D217, 2026-12-06); never written by the game; read by nothing yet | none
+FILE | gym_ledger.txt | LEDGER | gym_op (called by the lever verb page) appends hash-chained GYM rows beside the game ledger; the machine row in events.txt is a PROJECTION of it (rmmc_project_op --gym) | none (it IS the authority; D229)

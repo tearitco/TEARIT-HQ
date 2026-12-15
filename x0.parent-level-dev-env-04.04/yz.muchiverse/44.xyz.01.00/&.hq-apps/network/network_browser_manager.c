@@ -402,6 +402,9 @@ static void urlenc_query(char *dst, size_t dstsz, const char *s) {
     dst[o] = 0;
 }
 static void go_target_or_search(char *out, size_t outsz, const char *t) {
+    /* ytsearch:<query> is our adapter pseudo-scheme, handled in do_fetch;
+     * pass it through untouched instead of rewriting it to a YT results URL. */
+    if (strncmp(t, "ytsearch:", 9) == 0) { snprintf(out, outsz, "%s", t); return; }
     if (looks_like_bare_host(t)) { snprintf(out, outsz, "https://%s", t); return; }
     if (!is_searchish(t)) { snprintf(out, outsz, "%s", t); return; }
     const char *base = g_current_url[0] ? g_current_url : "https://www.youtube.com/";
@@ -663,6 +666,79 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
     char form_action[PATH_BUF] = "";
     char form_method[16] = "";
     int in_form = 0;
+    /* Hidden-container tracking (2026-12-13): fields inside
+     * display:none / hidden / aria-hidden subtrees (captcha step on
+     * accounts.google.com) must not become editable rows. Small tag
+     * stack maintained at the tag-dispatch hook below. */
+    char g_hid_stack[32][32];
+    int g_hid_flag[32];
+    int g_hid_sp = 0;
+    int g_in_hidden = 0;
+    /* Compound-class hidden rules from <style> blocks (2026-12-13):
+     * e.g. ".lbFS4d.bG0xG{display:none}" hides accounts.google.com's
+     * captcha container; its input must not become an editable row.
+     * Only pure .class(.class)* selectors (comma lists allowed) with
+     * display:none / visibility:hidden bodies are collected. */
+    static char hid_sel[256][3][64];
+    int hid_sel_n[256];
+    int hid_sel_count = 0;
+    {
+        const char *sp = html;
+        while ((sp = strcasestr_local(sp, "<style")) != NULL) {
+            const char *sgt = strchr(sp, '>');
+            if (!sgt) break;
+            const char *send2 = strcasestr_local(sgt, "</style>");
+            if (!send2) send2 = sgt + strlen(sgt);
+            const char *r = sgt + 1;
+            while (r < send2) {
+                const char *brace = memchr(r, '{', (size_t)(send2 - r));
+                if (!brace) break;
+                const char *cb = memchr(brace, '}', (size_t)(send2 - brace));
+                if (!cb) break;
+                char nb2[512]; size_t nbi = 0;
+                for (const char *q = brace + 1; q < cb && nbi + 1 < sizeof(nb2); q++) {
+                    char ch = (char)tolower((unsigned char)*q);
+                    if (ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r') nb2[nbi++] = ch;
+                }
+                nb2[nbi] = 0;
+                if (strstr(nb2, "display:none") || strstr(nb2, "visibility:hidden")) {
+                    const char *seg = r;
+                    for (;;) {
+                        const char *comma = seg;
+                        while (comma < brace && *comma != ',') comma++;
+                        /* parse one pure .class(.class)* segment [seg,comma) */
+                        char tmpc[3][64]; int tn = 0; int ok = 1;
+                        const char *q = seg;
+                        while (q < comma && (*q == ' ' || *q == '\t' || *q == '\n' || *q == '\r')) q++;
+                        while (ok) {
+                            if (q >= comma || *q != '.') { ok = 0; break; }
+                            q++;
+                            char *dst = tmpc[tn]; int dn = 0;
+                            while (q < comma && (isalnum((unsigned char)*q) || *q == '-' || *q == '_')) {
+                                if (dn + 1 < 64) dst[dn++] = *q;
+                                q++;
+                            }
+                            dst[dn] = 0;
+                            if (!dn) { ok = 0; break; }
+                            tn++;
+                            while (q < comma && (*q == ' ' || *q == '\t' || *q == '\n' || *q == '\r')) q++;
+                            if (q >= comma) break;
+                            if (*q != '.' || tn >= 3) { ok = 0; break; }
+                        }
+                        if (ok && tn > 0 && hid_sel_count < 256) {
+                            hid_sel_n[hid_sel_count] = tn;
+                            for (int ci = 0; ci < tn; ci++) snprintf(hid_sel[hid_sel_count][ci], 64, "%s", tmpc[ci]);
+                            hid_sel_count++;
+                        }
+                        if (comma >= brace) break;
+                        seg = comma + 1;
+                    }
+                }
+                r = cb + 1;
+            }
+            sp = send2;
+        }
+    }
 
     /* List state (2026-10-08). A small explicit stack rather than
      * recursion, because the walker is a linear scan. `g_li_depth` counts
@@ -749,9 +825,11 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                                 if (!found) continue;
                             }
                             const char *v = u + 4;
-                            while (v < send && (*v == ' ' || *v == '\t' || *v == '"' || *v == '\'')) v++;
+                            while (v < send && (*v == ' ' || *v == '\t')) v++;
+                            char qq = 0;
+                            if (v < send && (*v == '"' || *v == '\'')) { qq = *v; v++; }
                             char burl[PATH_BUF] = ""; size_t bi = 0;
-                            while (v < send && *v != ')' && *v != '"' && *v != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *v++;
+                            while (v < send && (qq ? *v != qq : (*v != ')' && *v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++;
                             burl[bi] = 0;
                             if (!burl[0]) continue;
                             if (strncasecmp(burl, "javascript:", 11) == 0) continue;
@@ -777,9 +855,67 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                 size_t nl = (size_t)(nameend - ns);
                 if (nl > 0 && nl < sizeof(tname)) { memcpy(tname, ns, nl); tname[nl] = 0; }
                 const char *gt0 = strchr(p, '>');
+                int hid_sp_save = g_hid_sp, hid_n_save = g_in_hidden;
+                /* hidden-container stack maintenance (see g_hid_stack) */
+                if (tname[0] && gt0) {
+                    if (p[1] == '/') {
+                        for (int hi = g_hid_sp - 1; hi >= 0; hi--) {
+                            if (!strcasecmp(g_hid_stack[hi], tname)) {
+                                for (int hj = g_hid_sp - 1; hj >= hi; hj--) if (g_hid_flag[hj]) g_in_hidden--;
+                                g_hid_sp = hi;
+                                break;
+                            }
+                        }
+                    } else {
+                        static const char *const nb_voids[] = {"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr",NULL};
+                        int is_void = 0;
+                        for (int vi = 0; nb_voids[vi]; vi++)
+                            if (!strcasecmp(tname, nb_voids[vi])) { is_void = 1; break; }
+                        int selfclose = (gt0 > p && gt0[-1] == '/');
+                        if (!is_void && !selfclose && g_hid_sp < 32) {
+                            char sty[512] = "";
+                            int hid = 0;
+                            tag_attrval(p, gt0, "style", sty, sizeof(sty));
+                            if (sty[0]) {
+                                for (char *q = sty; *q; q++) *q = (char)tolower((unsigned char)*q);
+                                const char *d = strstr(sty, "display");
+                                if (d) { d += 7; while (*d == ' ' || *d == '\t') d++; if (*d == ':') { d++; while (*d == ' ' || *d == '\t') d++; if (!strncmp(d, "none", 4)) hid = 1; } }
+                            }
+                            if (!hid) { char hv[8] = ""; if (tag_attrval(p, gt0, "hidden", hv, sizeof(hv))) hid = 1; }
+                            if (!hid) { char av[16] = ""; if (tag_attrval(p, gt0, "aria-hidden", av, sizeof(av)) && !strcmp(av, "true")) hid = 1; }
+                            if (!hid && hid_sel_count) {
+                                char cls[512] = "";
+                                if (tag_attrval(p, gt0, "class", cls, sizeof(cls)) && cls[0]) {
+                                    for (int si = 0; si < hid_sel_count && !hid; si++) {
+                                        int all = 1;
+                                        for (int ci = 0; ci < hid_sel_n[si] && all; ci++) {
+                                            int found = 0;
+                                            const char *t = cls;
+                                            while (*t && !found) {
+                                                while (*t == ' ' || *t == '\t') t++;
+                                                const char *te = t;
+                                                while (*te && *te != ' ' && *te != '\t') te++;
+                                                size_t tl = (size_t)(te - t), wl = strlen(hid_sel[si][ci]);
+                                                if (tl == wl && !strncmp(t, hid_sel[si][ci], tl)) found = 1;
+                                                t = te;
+                                            }
+                                            if (!found) all = 0;
+                                        }
+                                        if (all) hid = 1;
+                                    }
+                                }
+                            }
+                            snprintf(g_hid_stack[g_hid_sp], sizeof(g_hid_stack[0]), "%s", tname);
+                            g_hid_flag[g_hid_sp] = hid;
+                            g_hid_sp++;
+                            if (hid) g_in_hidden++;
+                        }
+                    }
+                }
                 if (tname[0] && gt0 && tag_is_chrome(tname, p, gt0)) {
                     FLUSH_LINE();
                     p = skip_named_element(p, tname);
+                    g_hid_sp = hid_sp_save; g_in_hidden = hid_n_save; /* subtree never entered */
                     continue;
                 }
             }
@@ -883,10 +1019,29 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                 tag_attrval(p, tag_end, "name", name, sizeof(name));
                 tag_attrval(p, tag_end, "value", val, sizeof(val));
                 tag_attrval(p, tag_end, "placeholder", ph, sizeof(ph));
+                if (!ph[0]) {
+                    const char *al = strcasestr_local(p, "aria-label=");
+                    if (al && al < tag_end) {
+                        al += 11;
+                        if (al < tag_end && (*al == '"' || *al == '\'')) al++;
+                        const char *e2 = al;
+                        while (e2 < tag_end && *e2 != '"' && *e2 != '\'') e2++;
+                        size_t nl = (size_t)(e2 - al);
+                        if (nl >= sizeof(ph)) nl = sizeof(ph) - 1;
+                        memcpy(ph, al, nl); ph[nl] = 0;
+                    }
+                }
                 for (char *c = type; *c; c++) *c = (char)tolower((unsigned char)*c);
                 strip_pipes(name); strip_pipes(val); strip_pipes(ph);
                 if (!type[0]) snprintf(type, sizeof(type), "%s", "text");
-                if (in_form && (!strcmp(type, "text") || !strcmp(type, "search")
+                /* Named fields emit even outside a <form> (2026-12-13):
+                 * JS-driven pages (accounts.google.com sign-in) have no
+                 * form element - without this the field never became an
+                 * editable cli_io row and could not be typed into at
+                 * all. aria-hidden trick fields (hiddenPassword) skip. */
+                char ahv[16] = "";
+                int ahid = tag_attrval(p, tag_end, "aria-hidden", ahv, sizeof(ahv)) && !strcmp(ahv, "true");
+                if (!ahid && !g_in_hidden && (!strcmp(type, "text") || !strcmp(type, "search")
                                 || !strcmp(type, "email") || !strcmp(type, "url")
                                 || !strcmp(type, "number") || !strcmp(type, "tel")
                                 || !strcmp(type, "password"))) {
@@ -900,7 +1055,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                         int req = tag_attrval(p, tag_end, "required", rq, sizeof(rq));
                         fprintf(out, "INPUT|%s|%s|%s|%s|%d\n", name, type, val, ph, req ? 1 : 0);
                     }
-                } else if (in_form && (!strcmp(type, "checkbox") || !strcmp(type, "radio"))) {
+                } else if (!ahid && !g_in_hidden && (!strcmp(type, "checkbox") || !strcmp(type, "radio"))) {
                     /* Toggle controls ride INPUT rows with the checked
                      * state folded in; the projector renders an item row,
                      * not an editable field. */
@@ -910,7 +1065,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                         fprintf(out, "INPUT|%s|%s|%s|%s\n", name, type,
                                 is_checked ? "checked" : "", val[0] ? val : "on");
                     }
-                } else if (in_form && !strcmp(type, "file")) {
+                } else if (!ahid && !g_in_hidden && !strcmp(type, "file")) {
                     /* <input type=file> (2026-10-08): the control itself is
                      * a FILE row, not an INPUT row. It has no text value to
                      * type - the path arrives from the house file-explorer
@@ -1335,7 +1490,7 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                     if (*c == '\r' || *c == '\n' || *c == '\t') *c = ' ';
                     if (*c == '|') *c = 0x7f;
                 }
-                if (in_form && name[0]) {
+                if (!g_in_hidden && name[0]) {
                     char rq[8] = "";
                     int req = tag_attrval(p, tag_end, "required", rq, sizeof(rq));
                     char pht[256] = "";
@@ -1364,9 +1519,11 @@ static void extract_and_publish(const char *html, const char *url, FILE *out) {
                         if (u) u = strcasestr_local(u, "url(");
                         if (u) {
                             u += 4;
-                            while (*u == ' ' || *u == '\t' || *u == '"' || *u == '\'') u++;
+                            while (*u == ' ' || *u == '\t') u++;
+                            char qq2 = 0;
+                            if (*u == '"' || *u == '\'') { qq2 = *u; u++; }
                             char burl[PATH_BUF] = ""; size_t bi = 0;
-                            while (*u && *u != ')' && *u != '"' && *u != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *u++;
+                            while (*u && (qq2 ? *u != qq2 : (*u != ')' && *u != '"' && *u != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *u++;
                             burl[bi] = 0;
                             if (burl[0] && strncasecmp(burl, "javascript:", 11) != 0 &&
                                 (strncasecmp(burl, "data:", 5) != 0 || strncasecmp(burl, "data:image/", 11) == 0)) {
@@ -1726,6 +1883,7 @@ static double read_pane_width(void)  { return read_pane_metric("content_w="); }
  * reserves GENERIC_SCROLLBAR_W for the track+thumb+arrows. See the G2.2 note
  * on nb_js_worker.c's g_col_px(). */
 static double read_pane_height(void) { return read_pane_metric("content_h="); }
+static double read_pane_row_h(void) { return read_pane_metric("content_row_h="); }
    /* rung 7: concatenated page CSS */
 static char g_media_op_path[PATH_BUF];
 static char g_media_root[PATH_BUF];
@@ -2014,7 +2172,7 @@ static void collect_styles(const char *html, const char *page_url, FILE *css_out
  * worker authoritative. RPC framing follows plan §4 (length-prefixed). */
 static int g_worker_fd = -1;
 static pid_t g_worker_pid = -1;
-static char g_worker_render[65536];   /* step 4: last RENDER rows, or "" */
+static char g_worker_render[262144];   /* step 4: last RENDER rows, or "" (raised 2026-12-09 with worker RENDER_MAX) */
 static char g_worker_err_path[PATH_BUF];  /* hygiene: worker stderr log */
 static char g_console_path[PATH_BUF];     /* devtools console capture (NBW_CONSOLE) */
 static long g_werr_tail = 0;              /* bytes of that log already surfaced */
@@ -2043,6 +2201,30 @@ static int merge_render_rows(void) {
         return 0;
     }
     int wrote_title = 0;
+    /* Preserve the browser-render hero row across tick merges: the filter
+     * below drops old IMG rows whenever the worker render has images, which
+     * silently deleted the hero on the first tick RENDER after load. Keep it
+     * only when the page URL is unchanged (same page), so navigating to a
+     * new page never inherits the previous page's screenshot row. */
+    char hero_row[PATH_BUF + 512] = "";
+    if (pf) {
+        char scan[PATH_BUF + 512], old_url[PATH_BUF] = "", wk_url[PATH_BUF] = "";
+        {
+            const char *wu = strstr(g_worker_render, "\nURL|");
+            if (!wu) wu = (strncmp(g_worker_render, "URL|", 4) == 0) ? g_worker_render - 1 : NULL;
+            if (wu) { wu += 5; size_t wl = strcspn(wu, "\n"); if (wl >= sizeof(wk_url)) wl = sizeof(wk_url) - 1; memcpy(wk_url, wu, wl); wk_url[wl] = 0; }
+        }
+        long savepos = ftell(pf);
+        while (fgets(scan, sizeof(scan), pf)) {
+            if (strncmp(scan, "URL|", 4) == 0 && !old_url[0]) snprintf(old_url, sizeof(old_url), "%s", scan + 4);
+            if (strncmp(scan, "IMG|", 4) == 0 && strstr(scan, "|browser-render")) snprintf(hero_row, sizeof(hero_row), "%s", scan);
+        }
+        if (savepos >= 0) fseek(pf, savepos, SEEK_SET);
+        if (hero_row[0] && old_url[0] && wk_url[0]) {
+            size_t ol = strlen(old_url); while (ol > 0 && (old_url[ol-1] == '\n' || old_url[ol-1] == '\r')) old_url[--ol] = 0;
+            if (strcmp(old_url, wk_url) != 0) hero_row[0] = 0;
+        } else hero_row[0] = 0;
+    }
     if (pf) {
         /* Worker authority is per-domain: when its render carries no
          * image rows at all (file:// pages, image fetch disabled), keep
@@ -2068,7 +2250,11 @@ static int merge_render_rows(void) {
             if (strncmp(row, "TEXT|", 5) == 0 ||
                 strncmp(row, "LINK|", 5) == 0 ||
                 strncmp(row, "SEL|", 4) == 0 ||
-                ((strncmp(row, "IMG|", 4) == 0 || strncmp(row, "MEDIA|", 6) == 0) && worker_has_images))
+                ((strncmp(row, "IMG|", 4) == 0 || strncmp(row, "MEDIA|", 6) == 0) && worker_has_images) ||
+                /* hero rows are re-emitted once by the preservation above;
+                 * letting one also pass here duplicates it on every
+                 * image-less tick merge (measured: 4 copies accumulated) */
+                (strncmp(row, "IMG|", 4) == 0 && strstr(row, "|browser-render")))
                 continue;
             /* TITLE| from the manager stays: the worker RENDER usually
              * only covers TEXT/LINK/IMG, not document.title. Keep only
@@ -2092,6 +2278,7 @@ static int merge_render_rows(void) {
         }
         fclose(pf);
     }
+    if (hero_row[0]) { fprintf(wf, "%s", hero_row); if (hero_row[strlen(hero_row)-1] != '\n') fprintf(wf, "\n"); }
     /* Worker rows bypass the extractor, so its IMG/MEDIA lines need the
      * same furniture filter here (manager side, no worker changes). */
     char worker_url[PATH_BUF]; worker_url[0] = 0;
@@ -2212,7 +2399,7 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
     /* Local file:// (or plain local path) images: copy directly, no curl. */
     const char *local = abs_url;
     if (strncmp(local, "file://", 7) == 0) local += 7;
-    if (local[0] == '/') {
+    if (local[0] == '/' && strcmp(local, raw) != 0) {
         FILE *in = fopen(local, "rb");
         if (!in) return 0;
         FILE *out = fopen(raw, "wb");
@@ -2220,6 +2407,9 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
         char buf[8192]; size_t n;
         while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
         fclose(in); fclose(out);
+    } else if (local[0] == '/') {
+        /* self-copy (slot already holds this file): keep as-is */
+        if (stat(raw, &st) != 0 || st.st_size < 32) return 0;
     } else if (strncmp(abs_url, "data:image/", 11) == 0) {
         const char *comma = strchr(abs_url, ',');
         if (!comma) return 0;
@@ -2262,15 +2452,38 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
         }
         fprintf(uf, "\"\n");
         fclose(uf);
-        char cmd[PATH_BUF * 2];
-        snprintf(cmd, sizeof(cmd),
-            "curl -sL --max-time 8 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' -o '%s' -K '%s'",
-            raw, cfg);
-        if (system(cmd) != 0) return 0;
+        /* Download to a temp name and rename over raw.bin only on a
+         * complete-looking result: a truncated/interrupted curl must
+         * never clobber a good cached image with an 11-byte stub
+         * (measured on gstatic SVGs: logo raw.bin cut to "<svg xmlns=").
+         * One retry; if the slot already holds this same URL's image
+         * (cfg match) and the new download failed, keep the old file. */
+        char tmpdl[PATH_BUF];
+        snprintf(tmpdl, sizeof(tmpdl), "%s/raw.dl", out_dir);
+        int have_new = 0;
+        for (int attempt = 0; attempt < 2 && !have_new; attempt++) {
+            char cmd[PATH_BUF * 2];
+            snprintf(cmd, sizeof(cmd),
+                "curl -sL --max-time 8 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' -o '%s' -K '%s'",
+                tmpdl, cfg);
+            if (system(cmd) == 0 && stat(tmpdl, &st) == 0 && st.st_size >= 32) have_new = 1;
+        }
+        if (have_new) {
+            rename(tmpdl, raw);
+        } else {
+            unlink(tmpdl);
+            if (stat(raw, &st) != 0 || st.st_size < 32) return 0;
+            /* fall through: sprite the previously cached file */
+        }
     }
     if (stat(raw, &st) != 0 || st.st_size < 32) return 0;
     char cmd[PATH_BUF * 2];
-    snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s'", g_media_op_path, raw, out_dir);
+    /* the chrome page screenshot (browser-render) gets a hi-res sprite: it is the
+     * main page view, and at the default 64 it is upscaled blur in a ~215px tile */
+    if (strstr(abs_url, "nb_chrome_shot.png"))
+        snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s' 256", g_media_op_path, raw, out_dir);
+    else
+        snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s'", g_media_op_path, raw, out_dir);
     if (system(cmd) != 0) return 0;
     char csv[PATH_BUF];
     snprintf(csv, sizeof(csv), "%s/sprite.csv", out_dir);
@@ -2319,8 +2532,10 @@ static void append_css_bg_media(const char *html, const char *page_url) {
             const char *back = u; int found = 0;
             for (int k = 0; k < 120 && back > body; k++, back--) { if (strncasecmp(back, "background", 10) == 0) { found = 1; break; } if (*back == ';' || *back == '{' || *back == '}') break; }
             if (!found) continue;
-            const char *v = u + 4; while (v < close && (*v == ' ' || *v == '\t' || *v == '"' || *v == '\'')) v++;
-            char burl[PATH_BUF] = ""; size_t bi = 0; while (v < close && *v != ')' && *v != '"' && *v != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
+            const char *v = u + 4; while (v < close && (*v == ' ' || *v == '\t')) v++;
+            char qq3 = 0;
+            if (v < close && (*v == '"' || *v == '\'')) { qq3 = *v; v++; }
+            char burl[PATH_BUF] = ""; size_t bi = 0; while (v < close && (qq3 ? *v != qq3 : (*v != ')' && *v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
             if (!burl[0] || strncasecmp(burl, "javascript:", 11) == 0) continue;
             if (strncasecmp(burl, "data:", 5) == 0 && strncasecmp(burl, "data:image/", 11) != 0) continue;
             char resolved[PATH_BUF]; if (strncasecmp(burl, "data:", 5) == 0) snprintf(resolved, sizeof(resolved), "%s", burl); else resolve_url(page_url, burl, resolved, sizeof(resolved));
@@ -2365,8 +2580,10 @@ static void append_css_bg_media(const char *html, const char *page_url) {
                 const char *back = u; int found = 0;
                 for (int k = 0; k < 120 && back > css; k++, back--) { if (strncasecmp(back, "background", 10) == 0) { found = 1; break; } if (*back == ';' || *back == '{' || *back == '}') break; }
                 if (!found) continue;
-                const char *v = u + 4; while (*v == ' ' || *v == '\t' || *v == '"' || *v == '\'') v++;
-                char burl[PATH_BUF] = ""; size_t bi = 0; while (*v && *v != ')' && *v != '"' && *v != '\'' && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
+                const char *v = u + 4; while (*v == ' ' || *v == '\t') v++;
+                char qq4 = 0;
+                if (*v == '"' || *v == '\'') { qq4 = *v; v++; }
+                char burl[PATH_BUF] = ""; size_t bi = 0; while (*v && (qq4 ? *v != qq4 : (*v != ')' && *v != '"' && *v != '\'')) && bi + 1 < sizeof(burl)) burl[bi++] = *v++; burl[bi] = 0;
                 if (!burl[0] || strncasecmp(burl, "javascript:", 11) == 0) continue;
                 if (strncasecmp(burl, "data:", 5) == 0 && strncasecmp(burl, "data:image/", 11) != 0) continue;
                 char r2[PATH_BUF]; if (strncasecmp(burl, "data:", 5) == 0) snprintf(r2, sizeof(r2), "%s", burl); else resolve_url(resolved, burl, r2, sizeof(r2));
@@ -2750,14 +2967,59 @@ static int handle_worker_fetch(const char *payload) {
             if (!cf) snprintf(err, sizeof(err), "cannot write curl config");
             else {
                 mcfg_line(cf, "url", urlbuf);
-                mcfg_line(cf, "user-agent", "Mozilla/5.0 (NNEST manager rung4)");
+                /* Match the worker subresource UA (nb_worker_fetch_sync.c):
+                   the initial document fetch and page JS must present one
+                   coherent browser identity. The former NNEST string was a
+                   conspicuous bot signal on the default QuickJS path. */
+                mcfg_line(cf, "user-agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
                 mcfg_line(cf, "max-time", "8");
                 mcfg_line(cf, "request", method);
                 mcfg_line(cf, "output", tbody);
                 mcfg_line(cf, "dump-header", thdr);
                 mcfg_line(cf, "write-out", "%{http_code}");
                 fputs("silent\nlocation\nfail\n", cf);
-                for (int i = 0; i < nreq; i++) mcfg_line(cf, "header", reqhdr[i]);
+                int have_origin=0, have_referer=0, have_accept=0;
+                for (int i = 0; i < nreq; i++) {
+                    if (strncasecmp(reqhdr[i], "origin:", 7) == 0) have_origin=1;
+                    if (strncasecmp(reqhdr[i], "referer:", 8) == 0) have_referer=1;
+                    if (strncasecmp(reqhdr[i], "accept:", 7) == 0) have_accept=1;
+                    mcfg_line(cf, "header", reqhdr[i]);
+                }
+                /* Add missing browser-like headers for Google/fetch compat. */
+                if (!have_accept) mcfg_line(cf, "header", "Accept: */*");
+                {
+                    int have_al=0, have_sfs=0, have_sfm=0, have_sfd=0;
+                    for (int i = 0; i < nreq; i++) {
+                        if (strncasecmp(reqhdr[i], "accept-language:", 16) == 0) have_al=1;
+                        if (strncasecmp(reqhdr[i], "sec-fetch-site:", 15) == 0) have_sfs=1;
+                        if (strncasecmp(reqhdr[i], "sec-fetch-mode:", 15) == 0) have_sfm=1;
+                        if (strncasecmp(reqhdr[i], "sec-fetch-dest:", 15) == 0) have_sfd=1;
+                    }
+                    if (!have_al) mcfg_line(cf, "header", "Accept-Language: en-US,en;q=0.9");
+                    if (!have_sfs) mcfg_line(cf, "header", "Sec-Fetch-Site: same-origin");
+                    if (!have_sfm) mcfg_line(cf, "header", "Sec-Fetch-Mode: cors");
+                    if (!have_sfd) mcfg_line(cf, "header", "Sec-Fetch-Dest: empty");
+                }
+                if (!have_origin || !have_referer) {
+                    char origin[512] = ""; char refhdr[1024] = ""; char orihdr[600] = "";
+                    const char *s = strstr(urlbuf, "://"); s = s ? s + 3 : NULL;
+                    if (s) {
+                        const char *sl = strchr(s, '/'); size_t hl = sl ? (size_t)(sl - s) : strlen(s);
+                        if (hl < 400) {
+                            char scheme[16]="https://";
+                            if (strncmp(urlbuf,"http://",7)==0) strcpy(scheme,"http://");
+                            snprintf(origin,sizeof(origin),"%s%.*s", scheme, (int)hl, s);
+                            snprintf(orihdr,sizeof(orihdr),"Origin: %s", origin);
+                            /* Referer: use the signin page for accounts.google.com, else origin/ */
+                            if (strstr(origin, "accounts.google.com"))
+                                snprintf(refhdr,sizeof(refhdr),"Referer: %s/signin", origin);
+                            else
+                                snprintf(refhdr,sizeof(refhdr),"Referer: %s/", origin);
+                            if (!have_origin) mcfg_line(cf, "header", orihdr);
+                            if (!have_referer) mcfg_line(cf, "header", refhdr);
+                        }
+                    }
+                }
                 /* GET/HEAD never carry a body: a WAF treats one as bot
                  * behaviour even when the method stays GET (see the
                  * separator comment above). */
@@ -2789,7 +3051,6 @@ static int handle_worker_fetch(const char *payload) {
                 }
             }
         }
-        unlink(tcfg); unlink(tbody); unlink(thdr); unlink(tcode);
         if (!body && !status) { status = 0; snprintf(err, sizeof(err), "curl failed"); }
     } else {
         snprintf(err, sizeof(err), "unsupported scheme");
@@ -2813,6 +3074,10 @@ static int handle_worker_fetch(const char *payload) {
             fclose(hf);
         }
     }
+    if (tcfg[0]) unlink(tcfg);
+    if (tbody[0]) unlink(tbody);
+    if (thdr[0]) unlink(thdr);
+    if (tcode[0]) unlink(tcode);
 
     static char out[140000];
     int n = snprintf(out, sizeof out, "FETCHED\n%s\n%d\n%d", idbuf, status, nresp);
@@ -2827,6 +3092,11 @@ static int handle_worker_fetch(const char *payload) {
 
 /* One-byte pushback for the worker frame reader (2026-10-13). */
 static int g_worker_pb = -1;
+/* A reply pump that timed out quietly (slow drain, worker alive): its
+ * STATUS frame is still coming FIFO and must be consumed before the
+ * next command's reply is read, or every later reply is off by one.
+ * worker_pump_reply sets it; worker_consume_pending() clears it. */
+static int g_reply_pending = 0;
 
 static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
     if (g_worker_fd < 0) return 0;
@@ -2838,7 +3108,8 @@ static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
             if (pr < 0 && errno == EINTR) continue;
             break;
         }
-        if (pr <= 0) return 0;   /* worker stalled: caller closes + respawns */
+        if (pr == 0) return -1;  /* quiet timeout: worker may be slow, not dead */
+        if (pr < 0) return 0;    /* poll error: hard fail */
     }
     char lb[16]; size_t i = 0; char c;
     for (;;) {
@@ -2896,8 +3167,11 @@ static int worker_recv_line(char *out, size_t cap) {
  * genuinely stuck slice, and a dead worker EOFs instantly rather than
  * timing out — so a generous LOAD quiet-budget is safe. */
 #define WORKER_LOAD_QUIET_MS 90000
+static int worker_pump_reply(int quiet_ms);
+static void worker_consume_pending(void);
 
 static void worker_close(void) {
+    g_reply_pending = 0;
     if (g_worker_fd >= 0) { close(g_worker_fd); g_worker_fd = -1; }
     if (g_worker_pid > 0) {
         kill(g_worker_pid, SIGKILL);          /* plan step 5: no strays */
@@ -3047,7 +3321,7 @@ static void worker_spawn(void) {
  * arms the worker's tick loop, so it needs these names first. */
 static void worker_tick_arm(int cap_ms);   /* defined below */
 static int g_tick_armed;             /* we asked the worker to tick */
-static char g_push_buf[65536];
+static char g_push_buf[262144];
 
 /* How long the manager is willing to wait on the worker fd for a pushed
  * frame. A page ticking faster than this still renders correctly, just no
@@ -3064,10 +3338,12 @@ static int worker_load(const char *js_path, const char *dom_path,
     fprintf(stderr, "DEBUG MANAGER: worker_load called with href='%s' method='%s'\n", href ? href : "NULL", method ? method : "GET");
     worker_spawn();
     if (g_worker_fd < 0) return 0;
+    worker_consume_pending();
     /* Fields: js/dom/href/title/css/viewport_w/viewport_h/gutter/method/post_body.
      * method/post_body are optional (GET when empty) for browser-owned POST. */
     double pane_w = read_pane_width();
     double pane_h = read_pane_height();
+    double pane_row_h = read_pane_row_h();
     int pane_g = -1;
     if (g_pane_geom_path[0]) {
         FILE *gf = fopen(g_pane_geom_path, "rb");
@@ -3086,12 +3362,12 @@ static int worker_load(const char *js_path, const char *dom_path,
     size_t pcap = 8192 + strlen(pbody) + strlen(mspec) + 512;
     char *payload = (char *)malloc(pcap);
     if (!payload) { worker_close(); return 0; }
-    int n = snprintf(payload, pcap, "LOAD\n%s\n%s\n%s\n%s\n%s\n%d\n%d\n%d\n%s\n%s\n%s",
+    int n = snprintf(payload, pcap, "LOAD\n%s\n%s\n%s\n%s\n%s\n%d\n%d\n%d\n%s\n%s\n%s\n%d",
                      js_path ? js_path : "", dom_path ? dom_path : "",
                      href ? href : "", title ? title : "",
                      css_path ? css_path : "", (int)(pane_w > 0 ? pane_w : 0),
                      (int)(pane_h > 0 ? pane_h : 0), pane_g,
-                     meth, pbody, mspec);
+                     meth, pbody, mspec, (int)(pane_row_h > 0 ? pane_row_h : 0));
     if (n < 0 || (size_t)n >= pcap) { free(payload); worker_close(); return 0; }
     int sent = worker_send(payload, (size_t)n);
     free(payload);
@@ -3100,10 +3376,10 @@ static int worker_load(const char *js_path, const char *dom_path,
     g_worker_render[0] = 0;
     g_pending_nav_kind[0] = 0; g_pending_nav_url[0] = 0; g_pending_nav_count = 1;
     time_t t_load_start = time(NULL);
-#define NB_LOAD_WALL_MAX_S 45
-    char resp[65536];
+#define NB_LOAD_WALL_MAX_S 180   /* raised 2026-12-11: Polymer-class apps (youtube.com) need minutes of unoptimized-JS registration on this engine; 45s aborted them mid-boot to a partial page. LIVE beats keep the wait honest. */
+    char resp[262144];
     for (;;) {
-        if (!worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS)) { worker_close(); return 0; }
+        if (worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS) != 1) { worker_close(); return 0; }
         /* REAL FIX 2026-10-05: YouTube-class pages evaluate dozens of
          * module-graph slices, each under the 60s per-slice budget - so
          * LOAD itself could quietly burn multiple minutes at
@@ -3192,6 +3468,7 @@ static int worker_pump_reply(int quiet_ms);
 static int worker_eval(const char *js) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     char payload[8192];
     int n = snprintf(payload, sizeof(payload), "EVAL\n%s", js ? js : "");
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
@@ -3201,6 +3478,7 @@ static int worker_eval(const char *js) {
 static int worker_scroll(int dy) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     char payload[64];
     int n = snprintf(payload, sizeof(payload), "SCROLL\n%d", dy);
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
@@ -3210,6 +3488,7 @@ static int worker_scroll(int dy) {
 static int worker_key(const char *key) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     char payload[256];
     int n = snprintf(payload, sizeof(payload), "KEY\n%s", key ? key : "");
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
@@ -3219,10 +3498,79 @@ static int worker_key(const char *key) {
 static int worker_type(const char *txt) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     char payload[4096];
     int n = snprintf(payload, sizeof(payload), "TYPE\n%s", txt ? txt : "");
     if (!worker_send(payload, (size_t)n)) { worker_close(); return 0; }
     return worker_pump_reply(WORKER_LOAD_QUIET_MS);
+}
+
+/* Field-commit sync (2026-12-13): cli_io commits append name<TAB>value
+ * to network_browser_fields.txt (nb_write_field.sh), but JS-driven
+ * pages read the DOM input's value, not the file. Watch the file in
+ * the idle loop and mirror each new commit into the worker DOM (set
+ * value + input/change events), so typed values reach page handlers
+ * (accounts.google.com's identifier field was untypable end-to-end
+ * before this). */
+static void js_escape_sq(const char *in, char *out, size_t cap) {
+    size_t o = 0;
+    for (const char *p = in; *p && o + 2 < cap; p++) {
+        if (*p == '\\' || *p == '\'') out[o++] = '\\';
+        else if (*p == '\n') { out[o++] = ' '; continue; }
+        else if (*p == '\r') { continue; }
+        out[o++] = *p;
+    }
+    out[o] = 0;
+}
+static long g_fields_seen = 0;
+static void field_sync_poll(void) {
+    if (g_worker_fd < 0 || g_worker_pid <= 0) return;
+    char path[PATH_BUF];
+    snprintf(path, sizeof(path), "%s/#.desktop/network_browser_fields.txt", g_house);
+    struct stat st;
+    if (stat(path, &st) != 0) { g_fields_seen = 0; return; }
+    if ((long)st.st_size < g_fields_seen) g_fields_seen = 0; /* cleared on fetch */
+    if ((long)st.st_size == g_fields_seen) return;
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    fseek(f, g_fields_seen, SEEK_SET);
+    char pending[16][2048];
+    int np = 0;
+    char line[2048];
+    while (fgets(line, sizeof(line), f)) {
+        size_t L = strlen(line);
+        while (L > 0 && (line[L-1] == '\n' || line[L-1] == '\r')) line[--L] = 0;
+        if (line[0] && np < 16) snprintf(pending[np++], sizeof(pending[0]), "%s", line);
+    }
+    g_fields_seen = (long)ftell(f);
+    fclose(f);
+    for (int i = 0; i < np; i++) {
+        char *tab = strchr(pending[i], '\t');
+        if (!tab) continue;
+        *tab = 0;
+        char nesc[600], vesc[1800];
+        js_escape_sq(pending[i], nesc, sizeof(nesc));
+        js_escape_sq(tab + 1, vesc, sizeof(vesc));
+        char js[8192];
+        /* The commit arrives here because the user pressed Enter in
+         * the cli_io row, so replay the full Enter gesture into the
+         * page: value + input/change, THEN keydown/keyup Enter.
+         * Without the key events a page that advances on Enter (not
+         * just on Next click - accounts.google.com's identifier)
+         * never sees the gesture and stays put (owner, 2026-12-13:
+         * "should have advanced from input enter being pressed"). */
+        snprintf(js, sizeof(js),
+            "(function(){var e=document.querySelector('input[name=\"%s\"],textarea[name=\"%s\"]');"
+            "if(e){e.focus();var p=e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;"
+            "var d=Object.getOwnPropertyDescriptor(p,'value');if(d&&d.set){d.set.call(e,'%s');}else{e.value='%s';}"
+            "try{e.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:'%s'}));}"
+            "catch(_e){e.dispatchEvent(new Event('input',{bubbles:true}));}"
+            "e.dispatchEvent(new Event('change',{bubbles:true}));"
+            "e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));"
+            "e.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));}})()",
+            nesc, nesc, vesc, vesc, vesc);
+        (void)worker_eval(js);
+    }
 }
 
 /* Dispatch a real DOM event on the worker (EVENT|<selector>|<type>) and wait
@@ -3232,6 +3580,7 @@ static int worker_type(const char *txt) {
 static int worker_event(const char *selector, const char *type, const char *value) {
     worker_spawn();
     if (g_worker_fd < 0) { publish_status("error: no worker"); return 0; }
+    worker_consume_pending();
     /* Browser-owned chrome worker: if current page wasn't loaded in this worker,
      * promote by loading it first so EVENT has a live page. */
     if (g_browser_worker && g_current_url[0] &&
@@ -3260,12 +3609,20 @@ static int worker_event(const char *selector, const char *type, const char *valu
 }
 
 static int worker_pump_reply(int quiet_ms) {
-    char resp[65536];
+    char resp[262144];
     for (;;) {
         /* A console command can run the page's own handlers (input/click),
          * which may then drain a long quiet stretch — same generous budget
          * as LOAD. A dead worker still EOFs immediately. */
-        if (!worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS)) { worker_close(); return 0; }
+        /* Quiet timeout is NOT death: a slow post-click drain (sync
+         * fetches + module executes inside cmd_eval's job drain) can
+         * legitimately exceed the budget. Killing the worker there
+         * threw away the live page (measured on accounts.google.com,
+         * 2026-12-13). Mark the reply pending (FIFO consume next time)
+         * and report slow (2); hard fail (EOF/error) still closes. */
+        int rr = worker_recv_line_to(resp, sizeof(resp), WORKER_LOAD_QUIET_MS);
+        if (rr < 0) { g_reply_pending = 1; return 2; }
+        if (rr == 0) { worker_close(); return 0; }
         if (strncmp(resp, "LIVE|", 5) == 0) continue;   /* drain keepalive */
         if (strncmp(resp, "FETCH\n", 6) == 0) {
             handle_worker_fetch(resp);
@@ -3311,6 +3668,14 @@ static int worker_pump_reply(int quiet_ms) {
     }
 }
 
+/* Consume a slow reply left pending by an earlier pump timeout, so the
+ * next command's STATUS is the one read. No-op when nothing is pending. */
+static void worker_consume_pending(void) {
+    if (!g_reply_pending) return;
+    g_reply_pending = 0;
+    (void)worker_pump_reply(0);
+}
+
 /* ---- push protocol: frames the worker sends with nobody asking -------
  *
  * The worker arms its tick loop only when told (TICK\n<ms>), and once
@@ -3331,7 +3696,7 @@ static void drain_worker_push(void) {
     if (poll(&p, 1, 0) <= 0) return;           /* nothing pushed */
     int merged = 0;
     for (;;) {
-        if (!worker_recv_line_to(g_push_buf, sizeof(g_push_buf), 0)) break;
+        if (worker_recv_line_to(g_push_buf, sizeof(g_push_buf), 0) != 1) break;
         if (strncmp(g_push_buf, "RENDER\n", 7) == 0) {
             size_t rn = strlen(g_push_buf + 7);
             if (rn + 1 < sizeof(g_worker_render)) {
@@ -3560,6 +3925,15 @@ static void tab_paths(int idx, char *dir, size_t dirsz, char *state, size_t stat
     snprintf(dir, dirsz, "%s/%d", g_tabs_root, idx);
     if (state) snprintf(state, statesz, "%s/page.state.txt", dir);
     if (urlp) snprintf(urlp, urlsz, "%s/url.txt", dir);
+}
+/* Per-tab chrome screenshot path: nb_tabs/<current>/nb_chrome_shot.png.
+ * The old single /tmp/nb_chrome_shot.png collided across tabs (two
+ * browser-owned tabs overwrote each other's shot). */
+static void nb_shot_path(char *out, size_t cap) {
+    char dir[PATH_BUF];
+    tab_paths(g_tab_current, dir, sizeof(dir), NULL, 0, NULL, 0);
+    mkdir_p_local(dir);
+    snprintf(out, cap, "%s/nb_chrome_shot.png", dir);
 }
 
 static void tab_save_snapshot(int idx) {
@@ -4589,6 +4963,88 @@ static int publish_direct_video(const char *url) {
     return 1;
 }
 
+/* ytsearch: adapter (Claude B1 follow-up, 2026-12-09): run ops/yt_search
+ * (ANDROID innertube client) and publish its TSV rows as LINK/TEXT page
+ * rows, so results are clickable watch pages in NB. Query comes from the
+ * address bar (go:ytsearch:<words>), intercepted at the top of do_fetch
+ * before URL resolution/curl. The op is exec'd with an argv-safe escaped
+ * query (single-quote escaping); its stdout goes to one capped temp file
+ * in #.desktop, overwritten per search. */
+static void yt_sanitize_field(char *f) {
+    for (char *q = f; *q; q++) if (*q == '|' || *q == '\n' || *q == '\r' || *q == '\t') *q = ' ';
+}
+static int publish_youtube_search(const char *query, const char *display_url) {
+    char urlbuf[PATH_BUF];
+    if (display_url && display_url[0]) snprintf(urlbuf, sizeof(urlbuf), "%s", display_url);
+    else snprintf(urlbuf, sizeof(urlbuf), "ytsearch:%s", query);
+    char tmp[PATH_BUF];
+    FILE *out = atomic_open(g_page_state_path, tmp, sizeof(tmp));
+    if (!out) return 0;
+    if (display_url && display_url[0])
+        fprintf(out, "URL|%s\nTITLE|YouTube\n", urlbuf);
+    else
+        fprintf(out, "URL|%s\nTITLE|YouTube search: %s\n", urlbuf, query);
+    int rows = 0;
+    if (query[0]) {
+        char respath[PATH_BUF];
+        snprintf(respath, sizeof(respath), "%s/#.desktop/nb_ytsearch.tsv", g_house);
+        char qesc[2048]; shell_escape_squote(query, qesc, sizeof(qesc));
+        char op[PATH_BUF]; snprintf(op, sizeof(op), "%s/ops/+x/yt_search.+x", g_package_dir);
+        char cmd[PATH_BUF * 4];
+        snprintf(cmd, sizeof(cmd), "'%s' '%s' 20 > '%s' 2>/dev/null", op, qesc, respath);
+        int sysrc = system(cmd);
+        fprintf(stderr, "[ytsearch] op rc=%d q=%.40s\n", sysrc, query);
+        if (sysrc == 0) {
+            FILE *rf = fopen(respath, "r");
+            if (rf) {
+                char line[4096];
+                while (fgets(line, sizeof(line), rf)) {
+                    line[strcspn(line, "\r\n")] = 0;
+                    char *t1 = strchr(line, '\t'); if (!t1) continue;
+                    char *t2 = strchr(t1 + 1, '\t'); if (!t2) continue;
+                    char *t3 = strchr(t2 + 1, '\t'); if (!t3) continue;
+                    char *t4 = strchr(t3 + 1, '\t');
+                    *t1 = 0; *t2 = 0; *t3 = 0; if (t4) *t4 = 0;
+                    const char *vid = line, *title = t1 + 1, *chan = t2 + 1, *len = t3 + 1;
+                    const char *thumb = t4 ? t4 + 1 : "";
+                    size_t vl = strlen(vid);
+                    if (vl < 6 || vl > 20) continue;
+                    int ok = 1;
+                    for (size_t i = 0; i < vl; i++) {
+                        char ch = vid[i];
+                        if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_')) { ok = 0; break; }
+                    }
+                    if (!ok) continue;
+                    char ttl[700], chn[300], ln[64];
+                    snprintf(ttl, sizeof(ttl), "%s", title[0] ? title : vid); yt_sanitize_field(ttl);
+                    snprintf(chn, sizeof(chn), "%s", chan); yt_sanitize_field(chn);
+                    snprintf(ln, sizeof(ln), "%s", len); yt_sanitize_field(ln);
+                    /* Thumbnail first as a MEDIA row: collect_page_media sprites it
+                     * into an IMG row, and the projector pairs IMG+LINK so the
+                     * tile click opens the watch page. */
+                    if (strncmp(thumb, "https://", 8) == 0) {
+                        char thu[700]; snprintf(thu, sizeof(thu), "%s", thumb); yt_sanitize_field(thu);
+                        fprintf(out, "MEDIA|I|%s|%s\n", thu, ttl);
+                    }
+                    fprintf(out, "LINK|https://www.youtube.com/watch?v=%s|%s\n", vid, ttl);
+                    if (chn[0] || ln[0])
+                        fprintf(out, "TEXT|%s%s%s\n", chn, (chn[0] && ln[0]) ? " \xC2\xB7 " : "", ln);
+                    rows++;
+                    if (rows >= 20) break;
+                }
+                fclose(rf);
+            }
+        }
+        unlink(respath);
+    }
+    fprintf(stderr, "[ytsearch] rows=%d\n", rows);
+    if (!rows)
+        fprintf(out, "TEXT|No results (type ytsearch:<words> in the address bar, e.g. ytsearch:lofi beats)\n");
+    fclose(out);
+    atomic_commit(g_page_state_path, tmp);
+    return rows;
+}
+
 
 #define CATALOG_MAX 24
 
@@ -5279,7 +5735,98 @@ static int browser_worker_url_allowed(const char *url) {
     return 0;
 }
 
+static int yt_hexval(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return c - 'A' + 10;
+}
 static void do_fetch(const char *url_in, int record_history) {
+    /* ytsearch:<query> adapter: results page from ops/yt_search, no fetch. */
+    if (strncmp(url_in, "ytsearch:", 9) == 0) {
+        publish_status("loading");
+        write_chtpm_projection();
+        char surl[PATH_BUF];
+        snprintf(surl, sizeof(surl), "ytsearch:%s", url_in + 9);
+        publish_youtube_search(url_in + 9, NULL);
+        collect_page_media(NULL, surl); /* sprite the result thumbnails (IMG rows) */
+        if (record_history && g_current_url[0] && strcmp(g_current_url, surl) != 0)
+            stack_push(g_back_path, g_current_url);
+        snprintf(g_current_url, sizeof(g_current_url), "%s", surl);
+        visit_log_append(surl);
+        tab_after_fetch_ok(surl);
+        publish_status("ready");
+        write_chtpm_projection();
+        return;
+    }
+    /* youtube.com adapter routing (2026-12-12): the real site is a
+     * Polymer app our engine cannot render (measured: boots, never
+     * stamps tiles within budget). Serve our own adapter page from the
+     * same youtubei search data instead - home gets trending tiles,
+     * /results?search_query= goes to the search op. Watch pages keep
+     * the existing ytInitialData adapter further down. */
+    {
+        const char *hp2 = strstr(url_in, "://");
+        const char *hostp = hp2 ? hp2 + 3 : url_in;
+        const char *slash = strchr(hostp, '/');
+        size_t hlen = slash ? (size_t)(slash - hostp) : strlen(hostp);
+        char hostb[128];
+        if (hlen > sizeof(hostb) - 1) hlen = sizeof(hostb) - 1;
+        memcpy(hostb, hostp, hlen); hostb[hlen] = 0;
+        int is_yt_host = !strcmp(hostb, "youtube.com") || !strcmp(hostb, "www.youtube.com") ||
+                         !strcmp(hostb, "m.youtube.com") || !strcmp(hostb, "music.youtube.com");
+        if (is_yt_host) {
+            const char *path = slash ? slash : "";
+            const char *qm = strchr(path, '?');
+            size_t plen = qm ? (size_t)(qm - path) : strlen(path);
+            int is_home = (plen == 0 || (plen == 1 && path[0] == '/'));
+            int is_results = (plen == 8 && !strncmp(path, "/results", 8));
+            if (is_home || is_results) {
+                char query[1024] = "";
+                char disp[PATH_BUF];
+                if (is_home) {
+                    snprintf(query, sizeof(query), "trending");
+                    snprintf(disp, sizeof(disp), "https://www.youtube.com/");
+                } else {
+                    const char *sq = qm ? strstr(qm, "search_query=") : NULL;
+                    if (sq) {
+                        sq += strlen("search_query=");
+                        size_t qi = 0;
+                        for (const char *s2 = sq; *s2 && *s2 != '&' && qi + 1 < sizeof(query); s2++) {
+                            if (*s2 == '+') query[qi++] = ' ';
+                            else if (*s2 == '%' && isxdigit((unsigned char)s2[1]) && isxdigit((unsigned char)s2[2])) {
+                                query[qi++] = (char)(yt_hexval(s2[1]) * 16 + yt_hexval(s2[2]));
+                                s2 += 2;
+                            } else query[qi++] = *s2;
+                        }
+                        query[qi] = 0;
+                    }
+                    if (!query[0]) snprintf(query, sizeof(query), "trending");
+                    snprintf(disp, sizeof(disp), "%s", url_in);
+                }
+                publish_status("loading");
+                write_chtpm_projection();
+                publish_youtube_search(query, disp);
+                /* media base MUST be the ytsearch: pseudo-URL, not disp:
+                 * collect_page_media fetches+parses real http(s) bases and
+                 * would overwrite the adapter rows with a static parse
+                 * of youtube.com (measured). Absolute thumb URLs in the
+                 * MEDIA rows resolve fine regardless of base. */
+                {
+                    char mbase[PATH_BUF];
+                    snprintf(mbase, sizeof(mbase), "ytsearch:%s", query);
+                    collect_page_media(NULL, mbase);
+                }
+                if (record_history && g_current_url[0] && strcmp(g_current_url, disp) != 0)
+                    stack_push(g_back_path, g_current_url);
+                snprintf(g_current_url, sizeof(g_current_url), "%s", disp);
+                visit_log_append(disp);
+                tab_after_fetch_ok(disp);
+                publish_status("ready");
+                write_chtpm_projection();
+                return;
+            }
+        }
+    }
     char url[PATH_BUF];
     if (g_current_url[0]) resolve_url(g_current_url, url_in, url, sizeof(url));
     else snprintf(url, sizeof(url), "%s", url_in);
@@ -5359,15 +5906,16 @@ static void do_fetch(const char *url_in, int record_history) {
                 }
             }
             if (g_browser_worker) {
-                const char *shot = "/tmp/nb_chrome_shot.png";
+                char shotbuf[PATH_BUF]; nb_shot_path(shotbuf, sizeof(shotbuf));
+                const char *shot = shotbuf;
                 char shotcmd[512];
                 snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shot);
                 if (worker_send(shotcmd, strlen(shotcmd))) {
                     char sresp[1024];
-                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) && strncmp(sresp, "STATUS ok", 9) == 0) {
+                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) == 1 && strncmp(sresp, "STATUS ok", 9) == 0) {
                         /* Promote chrome screenshot as main page visual (closer to "same as
                          * regular browser") by injecting it as a top IMG row in render rows. */
-                        char newrender[65536];
+                        char newrender[262144];
                         char imgrow[600];
                         snprintf(imgrow, sizeof(imgrow), "IMG|file://%s|browser-render\n", shot);
                         const char *body = g_worker_render;
@@ -5529,7 +6077,21 @@ static void do_fetch(const char *url_in, int record_history) {
     html[n] = '\0';
     fclose(hf);
     if (n == 0) {
-        publish_status("error: empty fetch");
+        /* Empty body: some sites (amazon.com measured 2026-12-09: HTTP 202,
+         * 0 bytes) serve a JS bot challenge to fetch clients. Say so on a
+         * real error page instead of a bare status, and point at the
+         * browser-owned path, which is the client class those sites accept. */
+        char etmp[PATH_BUF];
+        FILE *ef = atomic_open(g_page_state_path, etmp, sizeof(etmp));
+        if (ef) {
+            fprintf(ef, "URL|%s\nTITLE|Blocked fetch\n", url);
+            fprintf(ef, "TEXT|%s returned an empty response (bot challenge).\n", url);
+            fprintf(ef, "TEXT|The site refused the request or returned no content. The QuickJS engine cannot complete this site's bot verification; try again later or open it with another browser.\n");
+            fclose(ef);
+            atomic_commit(g_page_state_path, etmp);
+        }
+        publish_status("error: empty fetch (bot challenge?)");
+        write_chtpm_projection();
         return;
     }
 
@@ -5831,6 +6393,47 @@ static void nb_relay_send_text(const char *text) {
     fclose(rf);
 }
 
+/* EVENT-path hero attach: after a click merge, if the browser-owned page
+ * has no browser-render row (navigation changed the URL, so the same-URL
+ * preservation in merge_render_rows dropped the old page's hero), take a
+ * fresh SHOT and insert it as a MEDIA row right after the URL line, then
+ * collect_page_media sprites it. Same-URL in-page clicks keep the preserved
+ * row and are refreshed by the periodic path, so this is a no-op then. */
+static void browser_render_attach(void) {
+    if (!g_browser_worker || g_worker_fd < 0 || !g_current_url[0]) return;
+    FILE *pf = fopen(g_page_state_path, "r");
+    if (!pf) return;
+    char line[PATH_BUF + 512];
+    int have = 0;
+    while (fgets(line, sizeof(line), pf)) if (strstr(line, "|browser-render")) { have = 1; break; }
+    fclose(pf);
+    if (have) return;
+    char shotbuf[PATH_BUF]; nb_shot_path(shotbuf, sizeof(shotbuf));
+    char shotcmd[8192];
+    snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shotbuf);
+    if (!worker_send(shotcmd, strlen(shotcmd))) return;
+    char sresp[1024];
+    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) != 1 || strncmp(sresp, "STATUS ok", 9) != 0) return;
+    pf = fopen(g_page_state_path, "r");
+    if (!pf) return;
+    char tmp[PATH_BUF];
+    FILE *wf = atomic_open(g_page_state_path, tmp, sizeof(tmp));
+    if (!wf) { fclose(pf); return; }
+    int inserted = 0;
+    while (fgets(line, sizeof(line), pf)) {
+        fputs(line, wf);
+        if (!inserted && strncmp(line, "URL|", 4) == 0) {
+            fprintf(wf, "MEDIA|I|file://%s|browser-render\n", shotbuf);
+            inserted = 1;
+        }
+    }
+    if (!inserted) fprintf(wf, "MEDIA|I|file://%s|browser-render\n", shotbuf);
+    fclose(pf); fclose(wf);
+    atomic_commit(g_page_state_path, tmp);
+    collect_page_media(NULL, NULL);
+    snprintf(g_browser_worker_loaded_url, sizeof(g_browser_worker_loaded_url), "%s", g_current_url);
+}
+
 static void handle_request(void) {
     FILE *f = fopen(g_request_path, "r");
     if (!f) return;
@@ -5904,6 +6507,7 @@ static void handle_request(void) {
             if (worker_event(sel, type, value)) {
                 publish_status("ready");
                 (void)merge_render_rows();
+                browser_render_attach();
                 if (g_current_url[0] && prev_url[0] && strcmp(g_current_url, prev_url) != 0)
                     stack_push(g_back_path, prev_url);
                 write_ui_projection();
@@ -6502,21 +7106,29 @@ static int nb_seg_link_action(const char *url, char *out, size_t outsz) {
 static void trim_tail_file(const char *path, size_t maxbytes) {
     struct stat st;
     if (!path || stat(path, &st) != 0 || (size_t)st.st_size <= maxbytes) return;
-    FILE *in = fopen(path, "r");
+    FILE *in = fopen(path, "r+");
     if (!in) return;
     long skip = (long)(st.st_size - (long)maxbytes);
     if (fseek(in, skip, SEEK_SET) != 0) { fclose(in); return; }
     int c;
     while ((c = fgetc(in)) != EOF && c != '\n') {}   /* align to a line start */
-    char tmp[PATH_BUF];
-    snprintf(tmp, sizeof(tmp), "%s.trim", path);
-    FILE *out = fopen(tmp, "w");
-    if (!out) { fclose(in); return; }
-    char buf[8192];
-    size_t n;
-    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
-    fclose(in); fclose(out);
-    rename(tmp, path);
+    long tail = (long)st.st_size - ftell(in);
+    if (tail <= 0 || tail > (long)(maxbytes + 8192)) { fclose(in); return; }
+    char *buf = malloc((size_t)tail);
+    if (!buf) { fclose(in); return; }
+    if (fread(buf, 1, (size_t)tail, in) != (size_t)tail) { free(buf); fclose(in); return; }
+    /* Rewrite IN PLACE (same inode): the resident worker holds this file
+     * open O_APPEND for the console capture, and a rename-over would orphan
+     * its fd onto the unlinked old inode - every later console echo would
+     * vanish into a deleted file (measured 2026-12-09: fd pointed at
+     * "(deleted)", eval echoes stopped reaching the path). O_APPEND makes
+     * concurrent worker writes land at the new EOF either way. */
+    fseek(in, 0, SEEK_SET);
+    fwrite(buf, 1, (size_t)tail, in);
+    fflush(in);
+    (void)ftruncate(fileno(in), tail);
+    free(buf);
+    fclose(in);
 }
 
 /* REAL, NEW 2026-09-14 (video V4 "Nav row with play/pause + progress"
@@ -7871,11 +8483,22 @@ static void write_ui_projection(void) {
                     if (af_origin[0] && !is_password) {
                         char o_sq[1024];
                         shell_escape_squote(af_origin, o_sq, sizeof(o_sq));
-                        /* The remember half carries only name+origin as its
-                         * own words; the renderer appends dir, house_root
-                         * and the typed value, which is exactly the 6-arg
-                         * shape the script documents. */
-                        UI_PUT("c_%d_action='%s/ops/nb_write_field.sh' 'field' '%s'; '%s/ops/nb_write_autofill.sh' remember '%s' '%s'\n",
+                        /* The renderer appends dir, house_root and the
+                         * typed value at the END of the whole action
+                         * string (default_cli_io_run_action), so in a
+                         * plain "cmd1; cmd2" action only cmd2 ever
+                         * receives them - measured 2026-12-13: Enter in
+                         * the sign-in identifier field recorded the
+                         * autofill line but nb_write_field.sh exited on
+                         * its usage check (2 args), so no commit ever
+                         * reached fields.txt and JS pages never saw the
+                         * typed value. Wrapping both calls in a shell
+                         * function makes the appended words the call's
+                         * $2/$3/$4, which both scripts then receive in
+                         * their documented shapes (field: 5 args,
+                         * remember: 6 args). Order and ';' semantics
+                         * unchanged: commit first, jar second. */
+                        UI_PUT("c_%d_action=commit(){ '%s/ops/nb_write_field.sh' 'field' '%s' \"$2\" \"$3\" \"$4\"; '%s/ops/nb_write_autofill.sh' remember '%s' '%s' \"$2\" \"$3\" \"$4\"; }; commit x\n",
                                rc, g_package_dir, nm_sq, g_package_dir, nm_sq, o_sq);
                     } else {
                         UI_PUT("c_%d_action='%s/ops/nb_write_field.sh' 'field' '%s'\n", rc, g_package_dir, nm_sq);
@@ -7923,7 +8546,10 @@ static void write_ui_projection(void) {
                     char lab_s[700];
                     if (s2[0]) uisan(s2, lab_s, sizeof(lab_s));
                     else snprintf(lab_s, sizeof(lab_s), "[image, no alt text]");
-                    UI_PUT("c_%d_kind=img\nc_%d_is_media=1\nc_%d_sprite=%s\nc_%d_label=%s\n", rc, rc, rc, s1, rc, lab_s);
+                    if (strcmp(lab_s, "browser-render") == 0)
+                        UI_PUT("c_%d_kind=img\nc_%d_is_hero=1\nc_%d_sprite=%s\nc_%d_label=%s\n", rc, rc, rc, s1, rc, lab_s);
+                    else
+                        UI_PUT("c_%d_kind=img\nc_%d_is_media=1\nc_%d_sprite=%s\nc_%d_label=%s\n", rc, rc, rc, s1, rc, lab_s);
                     if (click_action[0]) UI_PUT("c_%d_sel=%s\nc_%d_click_action=%s", rc, pending_sel, rc, click_action);
                     /* V4 2026-09-12: an IMG immediately tailed by a LINK
                      * row is the tile's action (watch-page related videos
@@ -8259,6 +8885,7 @@ int main(int argc, char **argv) {
          * page that updates itself while idle would only ever be seen on
          * the next navigation. Cheap when idle: one poll that returns
          * immediately, and the common case is "nothing pushed". */
+        field_sync_poll();
         drain_worker_push();
         write_chtpm_projection();
 
@@ -8273,14 +8900,19 @@ int main(int argc, char **argv) {
         {
             static time_t last_shot_t = 0;
             time_t now = time(NULL);
-            if (g_browser_worker && g_browser_worker_loaded_url[0] && g_worker_pid > 0 && g_worker_fd >= 0 && (now - last_shot_t) >= 10) {
+            /* Active-tab guard: only refresh while the displayed page IS the
+             * browser-owned one. Otherwise we'd SHOT the worker's page into
+             * whichever tab is being viewed (wrong sprite, wasted work). */
+            if (g_browser_worker && g_browser_worker_loaded_url[0] && g_worker_pid > 0 && g_worker_fd >= 0 && (now - last_shot_t) >= 10 &&
+                strcmp(g_current_url, g_browser_worker_loaded_url) == 0) {
                 last_shot_t = now;
-                const char *shot = "/tmp/nb_chrome_shot.png";
+                char shotbuf[PATH_BUF]; nb_shot_path(shotbuf, sizeof(shotbuf));
+                const char *shot = shotbuf;
                 char shotcmd[512];
                 snprintf(shotcmd, sizeof(shotcmd), "SHOT\n%s", shot);
                 if (worker_send(shotcmd, strlen(shotcmd))) {
                     char sresp[1024];
-                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) && strncmp(sresp, "STATUS ok", 9) == 0) {
+                    if (worker_recv_line_to(sresp, sizeof(sresp), 5000) == 1 && strncmp(sresp, "STATUS ok", 9) == 0) {
                         /* Refresh the sprite copy used by UI (page.state points at sprite). */
                         FILE *pf = fopen(g_page_state_path, "r");
                         if (pf) {
@@ -8299,14 +8931,25 @@ int main(int argc, char **argv) {
                                         }
                                     }
                                     if (sprite[0]) {
-                                        FILE *in = fopen(shot, "rb");
-                                        FILE *out = fopen(sprite, "wb");
-                                        if (in && out) {
-                                            char buf[8192]; size_t nr;
-                                            while ((nr = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, nr, out);
+                                        /* page.state sprite is a DIRECTORY (m<N>/sprite.csv):
+                                         * re-convert the fresh shot into it. Copying PNG bytes
+                                         * onto the dir path silently failed (EISDIR), leaving the
+                                         * first, often not-yet-painted frame frozen forever. */
+                                        struct stat sst;
+                                        char cmd[8192];
+                                        if (stat(sprite, &sst) == 0 && S_ISDIR(sst.st_mode) && g_media_op_path[0]) {
+                                            snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s' 256 >/dev/null 2>&1", g_media_op_path, shot, sprite);
+                                            (void)system(cmd);
+                                        } else {
+                                            FILE *in = fopen(shot, "rb");
+                                            FILE *out = fopen(sprite, "wb");
+                                            if (in && out) {
+                                                char buf[8192]; size_t nr;
+                                                while ((nr = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, nr, out);
+                                            }
+                                            if (in) fclose(in);
+                                            if (out) fclose(out);
                                         }
-                                        if (in) fclose(in);
-                                        if (out) fclose(out);
                                     }
                                     break;
                                 }

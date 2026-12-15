@@ -238,11 +238,20 @@ function buildMultipart(postBody, multipartSpec){
   return {contentType:'multipart/form-data; boundary='+boundary, body:Buffer.concat(chunks)};
 }
 
-async function doLoad(url, html, pagejs, method, postBody, multipartSpec){
+async function doLoad(url, html, pagejs, method, postBody, multipartSpec, vw, vh){
   clog('DBG|LOAD|'+String(url||'')+'|cf='+String(String(pagejs||'').includes('_cf_chl_opt'))+'|jslen='+String((pagejs||'').length));
   await ensureBrowser();
   if(page){ try{ await page.close(); }catch(_e){} page=null; }
   page = await browser.newPage();
+  // Viewport from the LOAD pane dims (parts[6]/[7]): the manager already
+  // sends its content-pane size; without this the worker laid out at
+  // puppeteer's 800x600 default while NB painted at ~438px, so wraps and
+  // geometry never matched the pane (measured 2026-12-09 in nb_gbcr).
+  try{
+    const w = Math.max(200, Math.min(4000, parseInt(vw,10) || 0));
+    const h = Math.max(200, Math.min(4000, parseInt(vh,10) || 0));
+    if(w > 0 && h > 0) await page.setViewport({width:w, height:h});
+  }catch(_e){}
   href = String(url||'');
   clog('DBG|href|'+href);
   await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
@@ -379,7 +388,7 @@ async function handleFrame(frame){
     const multipartSpec=parts[11]||'';
     let pageJs='';
     try{ if(pageJsPath && fs.existsSync(pageJsPath)) pageJs=fs.readFileSync(pageJsPath,'utf8'); else pageJs=pageJsPath; }catch(_e){ pageJs=''; }
-    await doLoad(url, '', pageJs, method, postBody, multipartSpec);
+    await doLoad(url, '', pageJs, method, postBody, multipartSpec, parts[6], parts[7]);
   } else if(frame.startsWith('EVENT\n')){
     const parts=frame.split('\n');
     let selector=parts[1]||'';
@@ -429,25 +438,57 @@ async function handleFrame(frame){
         if(type==='click'){
           const beforePage = page;
           const beforeUrl = (()=>{ try{ return page.url(); }catch(_e){ return ''; } })();
+          let beforeTitle=''; try{ beforeTitle = await page.title(); }catch(_e){}
           const navP = page.waitForNavigation({waitUntil:'domcontentloaded', timeout:4000}).catch(()=>null);
           let clicked=false;
-          let direct=null;
-          if(!frameScope){
-            try{ direct = await page.$(selector); }catch(_e){}
-            if(direct){
-              try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
+          // Lazy/virtualized lists (YouTube related shelf) only put the target
+          // in the DOM after scrolling: measured 2026-12-09, the selector
+          // matched 0 nodes at load on a watch page. Retry with scroll
+          // steps for a few seconds before giving up, and log the outcome
+          // (this branch used to fail silently either way).
+          for(let attempt=0; attempt<5 && !clicked; attempt++){
+            if(attempt>0){
+              try{ await page.evaluate((d)=>{ window.scrollBy(0,d); }, 600); }catch(_e){}
+              await new Promise(r=>setTimeout(r,700));
+            }
+            let direct=null;
+            if(!frameScope){
+              try{ direct = await page.$(selector); }catch(_e){}
+              if(direct){
+                try{ await page.click(selector, {timeout:2000}); clicked=true; }catch(_e){}
+              }
+            }
+            if(!clicked){
+              try{
+                const found = await deepFind(selector);
+                if(found && found.handle){ await found.frame.evaluate(el => { try{ el.scrollIntoView({block:'center',inline:'nearest'}); }catch(_e){} el.click(); }, found.handle); clicked=true; }
+              }catch(_e){}
+            }
+            if(!clicked && attempt===4){
+              try{ clicked = await page.evaluate((sel)=>{ const t=String(sel||'').toLowerCase(); const nodes=Array.from(document.querySelectorAll('a,button,input,[role="button"],[onclick]')); for(const n of nodes){ const txt=(n.innerText||n.value||n.getAttribute('aria-label')||'').trim().toLowerCase(); if(txt && (txt===t || txt.includes(t))) { n.click(); return true; } } return false; }, selector); }catch(_e){}
             }
           }
-          if(!clicked){
-            try{
-              const found = await deepFind(selector);
-              if(found && found.handle){ await found.frame.evaluate(el => { try{ el.scrollIntoView({block:'center',inline:'nearest'}); }catch(_e){} el.click(); }, found.handle); clicked=true; }
-            }catch(_e){}
-          }
-          if(!clicked){
-            try{ clicked = await page.evaluate((sel)=>{ const t=String(sel||'').toLowerCase(); const nodes=Array.from(document.querySelectorAll('a,button,input,[role="button"],[onclick]')); for(const n of nodes){ const txt=(n.innerText||n.value||n.getAttribute('aria-label')||'').trim().toLowerCase(); if(txt && (txt===t || txt.includes(t))) { n.click(); return true; } } return false; }, selector); }catch(_e){}
-          }
+          clog('DBG|EVENT.click|ok='+String(clicked)+'|from='+String(beforeUrl).slice(0,120));
           await new Promise(r=>setTimeout(r,300));
+          // SPA pushState navigations may not fire waitForNavigation: poll
+          // briefly for the URL/title to actually change after a click.
+          // Title lags URL by a frame or two (measured 2026-12-09: render
+          // right after nav carried the OLD title with the NEW url), so
+          // require the title to change too, or settle 2 polls after the
+          // URL change, before falling through to emitRender.
+          if(page===beforePage && clicked){
+            let sinceUrlChange=0;
+            for(let i=0;i<8;i++){
+              let u='', t='';
+              try{ u=page.url(); }catch(_e){}
+              if(!u || u===beforeUrl){ await new Promise(r=>setTimeout(r,500)); continue; }
+              sinceUrlChange++;
+              try{ t=await page.title(); }catch(_e){}
+              if(t && t!==beforeTitle) break;
+              if(sinceUrlChange>=2) break;
+              await new Promise(r=>setTimeout(r,500));
+            }
+          }
           if(page !== beforePage){
             // Popup switched active page; give it a moment to settle.
             try{ await page.waitForNavigation({waitUntil:'domcontentloaded', timeout:1500}); }catch(_e){}

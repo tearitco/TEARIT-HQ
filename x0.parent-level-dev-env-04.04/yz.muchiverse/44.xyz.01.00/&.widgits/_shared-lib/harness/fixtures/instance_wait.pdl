@@ -1,0 +1,4 @@
+# instance_wait: wait=<file>@<seconds>: the file never appears, so start must fail (4) after 1 second, not 10.
+INSTANCE | wt | dest=/tmp/inst_pipewait
+INCLUDE | app
+PROC | slowpoke | sleep;304 | wait=never.txt@1

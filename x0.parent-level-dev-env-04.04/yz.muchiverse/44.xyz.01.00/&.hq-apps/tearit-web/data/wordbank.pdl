@@ -1,0 +1,46 @@
+# PHRASE bank for the word duel (2026-12-08). Rows: PHRASE | id | book code | chapter | verse | text. Text is copied by awk from &.hq-apps/plus-phone/deps/bible-verses/verses.txt (the owner-approved published dep); the harness case word_duel re-derives each row from that file and fails on any difference. The translation in that dep is NOT identified in the repo: its licence is UNVERIFIED, so this bank is labelled, not claimed public domain.
+PHRASE | p01 | 01O | 19 | 23 | Lo had obtained Zoar, and the sun had risen.
+PHRASE | p02 | 01O | 33 | 16 | So Esau set out that day and returned to Seir.
+PHRASE | p03 | 01O | 49 | 18 | O Lord, I have been waiting for your salvation.
+PHRASE | p04 | 02O | 23 | 14 | Three times a year, you must keep your loyalty to me.
+PHRASE | p05 | 02O | 38 | 13 | The east side of the court was fifty cubits wide.
+PHRASE | p06 | 03O | 27 | 4 | If she is a woman, you must estimate her at thirty shekels.
+PHRASE | p07 | 04O | 21 | 10 | The Israelites set out and camped in Abor.
+PHRASE | p08 | 04O | 33 | 26 | Set out from Magishilu and camped in Tahar.
+PHRASE | p09 | 05O | 5 | 2 | The Lord our God made a covenant with us in Mount Horeb.
+PHRASE | p10 | 06O | 12 | 17 | One is King Hepher, and the other is King Hepher.
+PHRASE | p11 | 09O | 18 | 29 | He was even more afraid of David and was often his enemy.
+PHRASE | p12 | 11O | 15 | 6 | During his lifetime, Ravana was always at war with Jaraboam.
+PHRASE | p13 | 13O | 2 | 15 | Axian, the sixth son, and David, the seventh son.
+PHRASE | p14 | 13O | 9 | 30 | Some of the priests used spices to make anointing oil.
+PHRASE | p15 | 14O | 34 | 29 | The king sent for the elders of Judah and Jerusalem.
+PHRASE | p16 | 18O | 13 | 2 | What you know, I also know, and it is not inferior to you.
+PHRASE | p17 | 18O | 33 | 2 | I now open my mouth and speak with my tongue.
+PHRASE | p18 | 19O | 25 | 9 | He will guide the meek with justice and teach them his ways.
+PHRASE | p19 | 19O | 69 | 11 | I use linen as clothes, which makes them laugh and talk.
+PHRASE | p20 | 19O | 104 | 21 | The young lion roared to catch food and asked God for food.
+PHRASE | p21 | 19O | 119 | 6 | I value all your commands, so I will not be ashamed.
+PHRASE | p22 | 19O | 120 | 6 | I lived with him for a long time who hated harmony.
+PHRASE | p23 | 20O | 3 | 8 | This will heal your navel and nourish your bones.
+PHRASE | p24 | 20O | 27 | 5 | Rebuke in person is better than love behind the scenes.
+PHRASE | p25 | 23O | 35 | 3 | Make your weak hands strong and your feeble knees firm.
+PHRASE | p26 | 25O | 3 | 45 | You have made us filth and dregs among all peoples.
+PHRASE | p27 | 27O | 5 | 24 | Therefore a finger appeared from God to write this text.
+PHRASE | p28 | 40N | 4 | 11 | So the devil left Jesus, and angels came to wait on Him.
+PHRASE | p29 | 40N | 13 | 18 | Therefore, listen to the parable of the sower.
+PHRASE | p30 | 40N | 25 | 2 | Five of them are foolish and five are wise.
+PHRASE | p31 | 41N | 5 | 17 | The people begged Jesus to leave their country.
+PHRASE | p32 | 41N | 14 | 52 | But he threw away the linen and fled naked.
+PHRASE | p33 | 42N | 6 | 16 | Judah, son of Jacob, and Judah Iscariot, the traitor.
+PHRASE | p34 | 42N | 18 | 23 | When he heard this, he was very sad, for he was very rich.
+PHRASE | p35 | 42N | 23 | 52 | This man went to Pilate and asked for the body of Jesus.
+PHRASE | p36 | 43N | 5 | 41 | I do not accept the glory from others.
+PHRASE | p37 | 43N | 10 | 42 | There, many believed in Jesus.
+PHRASE | p38 | 43N | 18 | 27 | Peter did not admit it. Immediately the rooster crows.
+PHRASE | p39 | 44N | 11 | 21 | The Lord was with them, and many believed and turned to Him.
+PHRASE | p40 | 45N | 2 | 6 | He will repay each one according to his deeds.
+PHRASE | p41 | 46N | 8 | 3 | If anyone loves God, this person is known to God.
+PHRASE | p42 | 47N | 10 | 17 | But whoever boasts, let him boast in the Lord.
+PHRASE | p43 | 50N | 1 | 4 | Whenever I pray for you all, it is always with joy.
+PHRASE | p44 | 52N | 5 | 25 | Brothers, please pray for us.
+PHRASE | p45 | 58N | 10 | 6 | You do not like burnt offerings and sin offerings.

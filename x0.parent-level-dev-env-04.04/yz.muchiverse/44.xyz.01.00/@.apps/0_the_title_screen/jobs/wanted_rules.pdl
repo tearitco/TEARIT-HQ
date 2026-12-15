@@ -1,0 +1,8 @@
+# wanted_rules.pdl - rules for wanted_op (2026-12-14). GAME CONVENTION numbers (owner: 3 stars, heat fades in about a minute unseen).
+HEAT | car_theft | 40
+HEAT | hit_and_run | 30
+HEAT | assault | 20
+RULE | decay_per_s | 1.5
+STAR | 1 | 20
+STAR | 2 | 50
+STAR | 3 | 100

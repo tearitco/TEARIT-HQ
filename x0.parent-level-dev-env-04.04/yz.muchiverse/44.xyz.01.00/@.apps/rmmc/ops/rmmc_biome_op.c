@@ -21,7 +21,7 @@
  *                shared/MINECLONIA-ASSET-SOURCE-LOCATION.pdl found by walking up from biomes.pdl, or $RMMC_HOUSE/shared/...). A missing PNG is reported on stderr
  *                ("MISSING asset") and the tile is a FLAT colour (the TILE row's fallback_rgb).
  *   cells.marker projection written last: size = old size mod 4000 + 1 (the engine reloads on a SIZE change); 1 byte when there was none.
- *   events.txt   written empty, or (RULE tree_mode events) one `x y r g b tree:<trunk>:<crown_r>:<crown_h> 0 0 0` row per TREE on land; the game adds its own actor rows.
+ *   events.txt   written empty, or (RULE tree_mode events) one `x y r g b tree:<trunk>:<crown_r>:<crown_h> 0 0 0` row per TREE on land; the game adds its own actor rows; RULE tree_trunk_blocks 1 appends a `:c` suffix so the engine draws the crown only.
  *   skin.txt     untouched.
  *
  * Rows of biomes.pdl ('#' comment, fields separated by '|', blanks trimmed):
@@ -30,7 +30,7 @@
  *                                  one in place (how a variant is written: include the base, restate one row)
  *   TILE  | name | slot | png_rel | fallback_rgb | tint_rgb | overlay_png     png_rel is under the asset root; tint multiplies; overlay is drawn over the base (tinted)
  *   BIOME | name | shape | cx | cy | rx | ry | mode | base | peak | top | side | cap | cap_from | jitter
- *           shape: all (the whole island), ellipse, rect (cx cy centre, rx ry half sizes), rim (land cells within rx cells of the outline; cx cy ry unused)
+ *           shape: all (the whole island), ellipse, rect (cx cy centre, rx ry half sizes), rim (land cells within rx cells of the outline; cx cy ry unused), span (row cy, x from cx to rx inclusive; ry unused)
  *           mode:  flat (H = base) or cone (raise: H falls linearly from peak at the centre to base at the edge, written only where it is above base and above what is there)
  *           top / side: TILE names; cap: TILE name or '-' (top face of a cell whose H >= cap_from); cap_from: number, a RULE name (snow_line) or '-'
  *           jitter: smooth integer value noise in levels (+- jitter), lattice spacing RULE noise_scale; biomes apply in FILE ORDER, later ones overwrite earlier
@@ -51,7 +51,7 @@
 #include <unistd.h>
 
 #define MAXT 40
-#define MAXB 96
+#define MAXB 1024 /* 2026-12-13: was 96; geom_op span rows (a diagonal line is one row per cell) */
 #define MAXR 24
 #define MAXTREE 256
 #define MAXINC 4
@@ -126,7 +126,7 @@ static int load_book(Book *bk, const char *path, int depth) {
             snprintf(b->mode, sizeof b->mode, "%s", fl[7]); b->base = atoi(fl[8]); b->peak = atoi(fl[9]);
             snprintf(b->top, NAMELEN, "%s", fl[10]); snprintf(b->side, NAMELEN, "%s", fl[11]); snprintf(b->cap, NAMELEN, "%s", fl[12]); snprintf(b->capfrom, NAMELEN, "%s", fl[13]);
             b->jitter = atoi(fl[14]);
-            if (strcmp(b->shape, "all") && strcmp(b->shape, "ellipse") && strcmp(b->shape, "rect") && strcmp(b->shape, "rim")) { fclose(f); return bad("shape is all|ellipse|rect|rim", raw); }
+            if (strcmp(b->shape, "all") && strcmp(b->shape, "ellipse") && strcmp(b->shape, "rect") && strcmp(b->shape, "rim") && strcmp(b->shape, "span")) { fclose(f); return bad("shape is all|ellipse|rect|rim|span", raw); }
             if (strcmp(b->mode, "flat") && strcmp(b->mode, "cone")) { fclose(f); return bad("mode is flat|cone", raw); }
             if ((!strcmp(b->shape, "ellipse") || !strcmp(b->shape, "rect")) && (b->rx < 1 || b->ry < 1)) { fclose(f); return bad("rx and ry must be >= 1", raw); }
         } else if (!strcmp(fl[0], "TREE") && n >= 7) {
@@ -347,6 +347,7 @@ static int build(const char *biomes_path, const char *dir) {
             if (!strcmp(b->shape, "all")) inside = 1;
             else if (!strcmp(b->shape, "rim")) inside = dist[i] <= b->rx;
             else if (!strcmp(b->shape, "rect")) inside = abs(x - b->cx) <= b->rx && abs(y - b->cy) <= b->ry;
+            else if (!strcmp(b->shape, "span")) inside = y == b->cy && x >= b->cx && x <= b->rx; /* 2026-12-13: one row, x from cx to rx (geom_op lines and polygons) */
             else { long dxs = (long)(x - b->cx) * 1000 / b->rx, dys = (long)(y - b->cy) * 1000 / b->ry; d2 = dxs * dxs + dys * dys; inside = d2 <= 1000000L; }
             if (!inside) continue;
             int h, j = jitter_at(seed, x, y, sc, bi + 1, b->jitter);
@@ -360,6 +361,7 @@ static int build(const char *biomes_path, const char *dir) {
         }
     }
     int tree_events = !strcmp(rule(bk, "tree_mode", "columns"), "events");
+    int trunk_blocks = !strcmp(rule(bk, "tree_trunk_blocks", "0"), "1");
     for (int ti = 0; ti < bk->ntr; ti++) {
         Tree *t = &bk->tr[ti];
         if (t->cx < 0 || t->cy < 0 || t->cx >= W || t->cy >= Hh || !land[(size_t)t->cy * W + t->cx]) continue;
@@ -427,7 +429,8 @@ static int build(const char *biomes_path, const char *dir) {
     if (f && tree_events) {        /* one event row per TREE on land: `x y r g b tree:<trunk>:<crown_r>:<crown_h> 0 0 0` (r g b = the leaf colour, RULE tree_leaf_rgb as hex); actors are added by the game, never here */
         unsigned lv = 0x4f9a34; sscanf(rule(bk, "tree_leaf_rgb", "4f9a34"), "%x", &lv);
         for (int ti = 0; ti < bk->ntr; ti++) { Tree *t = &bk->tr[ti]; if (t->cx < 0 || t->cy < 0 || t->cx >= W || t->cy >= Hh || !land[(size_t)t->cy * W + t->cx]) continue;
-            fprintf(f, "%d %d %u %u %u tree:%d:%d:%d 0 0 0\n", t->cx, t->cy, (lv >> 16) & 255, (lv >> 8) & 255, lv & 255, t->trunk, t->crown_r, t->crown_h); } }
+            if (trunk_blocks) fprintf(f, "%d %d %u %u %u tree:%d:%d:%d:c 0 0 0\n", t->cx, t->cy, (lv >> 16) & 255, (lv >> 8) & 255, lv & 255, t->trunk, t->crown_r, t->crown_h);
+            else fprintf(f, "%d %d %u %u %u tree:%d:%d:%d 0 0 0\n", t->cx, t->cy, (lv >> 16) & 255, (lv >> 8) & 255, lv & 255, t->trunk, t->crown_r, t->crown_h); } }
     if (f) fclose(f);
     snprintf(p, sizeof p, "%s/cells.marker", dir); f = fopen(p, "wb"); if (f) { for (long i = 0; i < nm; i++) fputc('1', f); fclose(f); }
     int landn = 0; for (size_t i = 0; i < N; i++) landn += land[i];
@@ -500,6 +503,13 @@ static int picture(const char *dir, const char *outp, int ppc) {
             size_t o = ((size_t)ty * aw + (size_t)tx) * 4; unsigned char *c = &img[((size_t)(y * ppc + yy) * W + (x * ppc + xx)) * 3];
             for (int k = 0; k < 3; k++) { int v = (o + 3 < d.atlas_n ? d.atlas[o + k] : 128) + shade; c[k] = (unsigned char)(v < 0 ? 0 : v > 255 ? 255 : v); }
         }
+    }
+    {   /* 2026-12-13: TRUE GEOMETRY cells (geom_cells.txt "x y h #rrggbb", written by geom_op) are drawn over the terrain, so the picture shows what walks and what the 3D view draws */
+        char gp[1100]; snprintf(gp, sizeof gp, "%s/geom_cells.txt", dir); FILE *gf = fopen(gp, "r");
+        if (gf) { char gl[200]; while (fgets(gl, sizeof gl, gf)) { int gx, gy, gh; unsigned col; if (gl[0] == 0x23 || sscanf(gl, "%d %d %d #%x", &gx, &gy, &gh, &col) != 4) continue; if (gx < 0 || gy < 0 || gx >= d.w || gy >= d.h || gh < cell_h(&d, gx, gy)) continue;   /* the TALLER of terrain and shape shows (a building on the deck stays visible) */
+            int sh = 12 + gh * 6; for (int yy = 0; yy < ppc; yy++) for (int xx = 0; xx < ppc; xx++) { unsigned char *c = &img[((size_t)(gy * ppc + yy) * W + (gx * ppc + xx)) * 3]; int v[3] = { (int)((col >> 16) & 255), (int)((col >> 8) & 255), (int)(col & 255) };
+                for (int k = 0; k < 3; k++) { int t = v[k] + sh - 30; c[k] = (unsigned char)(t < 0 ? 0 : t > 255 ? 255 : t); } } }
+            fclose(gf); }
     }
     if (write_png(outp, img, W, Hh)) { fprintf(stderr, "rmmc_biome_op: cannot write %s\n", outp); return 3; }
     printf("png %s %dx%d\n", outp, W, Hh);

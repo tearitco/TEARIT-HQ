@@ -1,0 +1,40 @@
+# nb_wpt_reftest (2026-12-09): WPT reftest slice - vendored test+reference
+# pairs (fixtures/wpt/, unmodified upstream files) screenshotted through the
+# chrome worker (nb_probe --shot) and pixel-diffed with img_op. Opt-in:
+# NEEDENV NB_WPT_OK. Measured 2026-12-09 in Chrome: both pairs byte-identical
+# (diff 0 at 800x600); threshold is exactly 0. A nonzero diff is a measurement.
+RESULTS | ../results/nb_wpt_reftest.txt
+ENV     | LC_ALL | C
+NEEDENV | NB_WPT_OK
+CASE    | flex-align-content-001
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+COPY    | &.widgits/_shared-lib/harness/ops/+x/img_op.+x | img.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/css-flexbox/align-content-001.htm | --shot | $T/test.png | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | flex-test-shot
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/css-flexbox/reference/align-content-001-ref.html | --shot | $T/ref.png | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | flex-ref-shot
+RUN | $T/img.+x | diff | $T/test.png | $T/ref.png | 0 | 0 | 800 | 600
+CAPTURE | d
+EXPECT_LE | $d | 0 | flex-pixels-identical
+CLEAN   |
+CASE    | mq-aspect-ratio-001
+SCRATCH |
+COPYDIR | &.widgits/_shared-lib/harness/fixtures/wpt | wpt
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+COPY    | &.widgits/_shared-lib/harness/ops/+x/img_op.+x | img.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/mediaqueries/aspect-ratio-001.html | --shot | $T/test.png | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | mq-test-shot
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | file://$T/wpt/css/reference/ref-filled-green-100px-square.xht | --shot | $T/ref.png | --load-timeout | 90 | --eval-timeout | 30
+EXPECT_EXIT | 0 | mq-ref-shot
+RUN | $T/img.+x | diff | $T/test.png | $T/ref.png | 0 | 0 | 800 | 600
+CAPTURE | d
+EXPECT_LE | $d | 0 | mq-pixels-identical
+CLEAN   |

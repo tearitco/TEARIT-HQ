@@ -1,0 +1,4 @@
+# nb_wpt.pal - pal harness for cases/nb_wpt.pdl (vendored WPT testharness slice through the chrome worker). Opt-in: NB_WPT_OK=1. Read results/nb_wpt.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/nb_wpt.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/nb_wpt.pdl
+halt

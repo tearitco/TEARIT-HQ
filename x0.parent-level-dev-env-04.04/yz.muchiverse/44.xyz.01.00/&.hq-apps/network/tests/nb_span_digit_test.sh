@@ -89,7 +89,7 @@ if ! kill -0 "$RPID" 2>/dev/null; then
 fi
 HIST="$HR/#.desktop/entity_menu_history/$RPID.txt"
 rm -f /tmp/entity-menu-frame.png
-printf '112\n' >> "$HIST"
+printf '206\n' >> "$HIST"
 for _ in $(seq 1 20); do
     [ -f /tmp/entity-menu-frame.png ] && break
     sleep 0.5

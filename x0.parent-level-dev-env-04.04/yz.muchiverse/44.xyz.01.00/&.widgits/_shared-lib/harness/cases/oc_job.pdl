@@ -1,0 +1,28 @@
+# oc_job (2026-12-13): the hand-off harness op oc_job_op (ops/oc_job_op.c) with a STUB worker (no network, no model): model "bad" writes nothing, model "wrong" writes a file the judge refuses, model "good" writes a good one. Judges: retry down the model list, the judge gates acceptance (control), percent lines, unsafe recipe paths refused, a busy lock refused. NOT proven here: a real opencode run (see BOOK 17.ai META-STRATEGY 8g).
+RESULTS | ../results/oc_job.txt
+CASE    | job
+SCRATCH |
+MKDIR | h
+MKDIR | h/work
+WRITE | h/work/task.txt | make the file\n
+WRITE | h/work/in.txt | an input\n
+WRITE | r.pdl | JOB \p demo \p bad,wrong,good \p 20 \p work/task.txt \p result.txt\nINPUT \p work/in.txt\nJUDGE \p grep -q GOOD result.txt\nWORKER \p sh -c 'case {model} in good) echo GOOD > {dir}/{out};; wrong) echo nope > {dir}/{out};; esac'\n
+WRITE | unsafe.pdl | JOB \p demo \p good \p 20 \p ../etc/passwd \p result.txt\n
+WRITE | unsafe2.pdl | JOB \p demo \p good \p 20 \p work/task.txt \p result.txt\nINPUT \p xyzfs/users/secret.txt\n
+WRITE | nojudge.pdl | JOB \p demo \p bad \p 20 \p work/task.txt \p result.txt\nWORKER \p sh -c 'true'\n
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | r.pdl | plan | $T/h
+EXPECT_OUT | job demo models bad,wrong,good | plan-prints-the-job
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | r.pdl | run | $T/h
+EXPECT_EXIT | 0 | accepted-after-two-failures
+EXPECT_OUT | MODEL_FAILED bad no output | first-model-gave-nothing
+EXPECT_OUT | MODEL_FAILED wrong judge failed | second-model-refused-by-the-judge
+EXPECT_OUT | PERCENT 25 | percent-25
+EXPECT_OUT | PERCENT 100 judged ok | percent-100
+EXPECT_OUT | model=good | third-model-accepted
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | nojudge.pdl | run | $T/h
+EXPECT_EXIT | 1 | NEGATIVE-every-model-failed-exits-1
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | unsafe.pdl | plan | $T/h
+EXPECT_EXIT | 2 | dotdot-task-refused
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | unsafe2.pdl | plan | $T/h
+EXPECT_EXIT | 2 | user-data-input-refused
+CLEAN |

@@ -87,11 +87,16 @@ function say(k, v) { lines.push(k + "=" + v); }
     say("box_" + id, (r.w > 0 ? "w+" : "w0") + (r.h > 0 ? "/h+" : "/h0"));
 });
 
-// --- G2.1b: nested div > p > span, strictly increasing y per depth -------
+// --- G2.1b: nested div > p > span, increasing y per depth ---------------
+// Block child p sits strictly below div (padding 10 + own margin 8).
+// Inline span SHARES p's line box, so s.y == p.y in a real browser -
+// strict increase there was an artifact of the parent-margin
+// double-count removed 2026-12-10 (X18), which inflated every child by
+// its parent's margin. Spec relationship: p.y > d.y && s.y >= p.y.
 var d = rect("d1"), p = rect("p1"), s = rect("s1");
 if (d && p && s) {
     say("depth_increasing",
-        (s.y > p.y && p.y >= d.y) ? "yes" : "no(" + d.y + "," + p.y + "," + s.y + ")");
+        (s.y >= p.y && p.y > d.y) ? "yes" : "no(" + d.y + "," + p.y + "," + s.y + ")");
 } else {
     say("depth_increasing", "unknown");
 }

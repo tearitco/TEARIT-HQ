@@ -126,8 +126,24 @@ else
 fi
 
 # ---- the cursor: one more character must APPEND, not prepend -------------
-type_ "X"; sleep 1.5
+# Retry while the buffer is still exactly "hello": under full-suite load a
+# keystroke can land mid-reparse and be dropped even though focus re-arms
+# correctly (measured 2026-12-09: standalone PASS, in-suite FAIL at this
+# exact probe). A truly lost arm fails every retry identically, so the
+# failure this guards (re-arm disabled -> X never lands) still fails.
+type_ "X"; sleep 2
 FINAL="$(state)"
+_tries=0
+while [ "$_tries" -lt 3 ]; do
+    case "$FINAL" in
+        *addr=Xhello) break ;;   # prepended: genuine fail below, never retry over it
+        *addr=hello) ;;
+        *) break ;;
+    esac
+    _tries=$((_tries + 1))
+    type_ "X"; sleep 2
+    FINAL="$(state)"
+done
 echo "  after typing one more char: $FINAL"
 case "$FINAL" in
   *addr=helloX) echo "PASS: the cursor is still at the end (appended, not prepended)" ;;

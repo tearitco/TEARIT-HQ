@@ -2,4 +2,5 @@
 # DESK | <desk id as in maps/rmmc/game.pdl> | <ledger file under @.apps/rpg-edit-hq/state/games/rmmc/game/>
 # A page with no row is looked at, never written (the driver says so in the game bar). The vox rules directory is still shared by every page (NOT separable yet: a rule experiment on rmmc-alpha changes both).
 DESK | rmmc-0001  | ledger.txt
+DESK | rmmc-0000  | ledger_0000.txt
 DESK | rmmc-alpha | ledger_alpha.txt

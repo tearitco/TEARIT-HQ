@@ -1,6 +1,6 @@
 /* nb_worker_render_row_helpers.c - render row/selection helpers (mechanical extract, single-TU include) */
 #define RWS_TEXT 88
-#define RENDER_MAX 60000        /* keep the RENDER frame inside every buffer */
+#define RENDER_MAX 245760       /* row budget: leave headroom under the manager's 262144 frame buffers for the "RENDER\n" prefix + one overshoot row, or full frames (youtube.com) overflow worker_recv_line_to and the whole render is dropped to the static fallback. Raised 2026-12-09 from 60000 for WPT flex summaries. */
 static void rw_row(SB *b, const char *key, const char *val) {
     if (b->len >= RENDER_MAX) return;
     size_t o = 0;

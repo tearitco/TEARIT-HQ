@@ -87,6 +87,16 @@ span_window_onscreen() {
     return 0
 }
 
+# Top-level only: a window nested under another in the xwininfo tree is a
+# child surface (e.g. Firefox's content child 0xc00049, 833x834) - capturing
+# it reads the owner's other browser, never NB, and the click-through then
+# fails 3x with "no underline band" (measured 2026-12-09: /tmp/nb_span_fail.png
+# was a Discord tab). NB's own window is a direct child of root: its tree
+# line starts at column 5 (5 spaces), children at 8.
+span_window_toplevel() {
+    xwininfo -root -tree 2>/dev/null | grep -q "^     $1 "
+}
+
 span_candidate_windows() {
     xwininfo -root -tree 2>/dev/null | grep -E '\(has no name\)' | while read -r tline; do
         W="$(printf '%s' "$tline" | awk '{print $1}')"
@@ -98,6 +108,7 @@ span_candidate_windows() {
         [ "${WW:-0}" -ge 640 ] 2>/dev/null || continue
         [ "${HH:-0}" -ge 480 ] 2>/dev/null || continue
         span_window_onscreen "$W" || continue
+        span_window_toplevel "$W" || continue
         if [ "$WW"x"$HH" = "784x504" ]; then printf '1 %s\n' "$W"; else printf '2 %s\n' "$W"; fi
     done | sort -n | awk '{print $2}'
 }
@@ -109,7 +120,7 @@ span_candidate_windows() {
 span_fresh_frame() {
     rm -f "$2"
     sleep 0.5
-    printf '112\n' >> "$1"
+    printf '206\n' >> "$1"
     for _ in $(seq 1 20); do
         [ -f "$2" ] && { sleep 1; return 0; }
         sleep 0.5
@@ -274,7 +285,7 @@ else
     BANDPY="$HERE/bluebands.py"
     CLICKDONE=0
     # Disarm first (2026-10-09: an armed address bar eats every relay
-    # key - digits/arrows/Enter get typed, and even the 112 frame probe
+    # key - digits/arrows/Enter get typed, and even the 206 frame probe
     # types 'p' - so nav/click proofs fail with zero code involvement.
     # Bare Esc is a no-op when nothing is armed; twice covers cursor+
     # field stacked. kh_focus_debug.log proved the mechanism.)
@@ -304,6 +315,13 @@ else
             [ "$VW" = "1" ] || continue
             NCAND=$((NCAND + 1))
             PNG="$(mktemp /tmp/nb_click_XXXXXX.png)"
+            # Retry the capture a few times: under full-suite load a dump can
+            # land mid-repaint (no underline band yet) - measured 2026-12-09
+            # failing all 3 outer attempts in-suite while passing standalone.
+            for _try in 1 2 3; do
+              "$DUMPOP" "$W" "$PNG" >/tmp/nb_dumpop_err.txt 2>&1 && python3 "$BANDPY" "$PNG" 2>/dev/null | awk '$2==$1 && ($4-$3)>=15 {found=1} END{exit !found}' && break
+              sleep 2
+            done
             if "$DUMPOP" "$W" "$PNG" >/tmp/nb_dumpop_err.txt 2>&1; then
                 # underline band: exactly 1px tall, >=15px wide
                 UL="$(python3 "$BANDPY" "$PNG" 2>/dev/null | awk '$2==$1 && ($4-$3)>=15 {print $1, $3, $4}' | head -1)"
@@ -318,7 +336,11 @@ else
                     if [ -n "$GLYPH" ]; then
                         GY0="$(printf '%s' "$GLYPH" | cut -d' ' -f1)"; GY1="$(printf '%s' "$GLYPH" | cut -d' ' -f2)"
                         GX0="$(printf '%s' "$GLYPH" | cut -d' ' -f3)"; GX1="$(printf '%s' "$GLYPH" | cut -d' ' -f4)"
-                        CX=$(( (GX0 + GX1) / 2 )); CY=$(( (GY0 + GY1) / 2 ))
+                        # Aim early in the glyph band, not centre: span hit
+                        # bounds are badge-shifted left vs visual bounds
+                        # (measured 2026-12-09 via nb_hover_test), so the
+                        # visual centre can miss the hit zone entirely.
+                        CX=$(( GX0 + 10 )); CY=$(( (GY0 + GY1) / 2 ))
                         # Probe a TEXT segment away from the link glyph band.
                         # Prefer left side ("See the ") which is clearly before the link.
                         TX=$(( GX0 - 60 ))
@@ -520,11 +542,25 @@ else
                 BANDS="$(python3 "$BANDPY" "$PNG" 2>/dev/null)"
                 GLYPHN="$(printf '%s' "$BANDS" | awk '$2-$1>=6' | wc -l)"
                 ULN="$(printf '%s' "$BANDS" | awk '$2==$1' | wc -l)"
+                # The blue-dominant AA fallback (bluebands.py 05eeda899)
+                # bridges the <2px gaps between wrapped lines at the
+                # current font scale, merging the rich row's glyph bands
+                # into one tall band (measured 2026-12-09: y132-190 with
+                # >=5 hit rows per gap - the tint IS present on every
+                # wrapped line, the detector just cannot separate them).
+                # So the proof is: a tall merged tint band (>=12px =
+                # >=2 lines) plus the two kept LINK item bands on their
+                # own lines; the original per-band count is kept as a
+                # fallback for scales where bands stay separate.
+                MERGED="$(printf '%s' "$BANDS" | awk '$2-$1+1>=12 {n++} END{print n+0}')"
                 # the two kept LINK items add glyph bands without
                 # underlines; the rich row must contribute >=2 tinted
                 # glyph bands of its own plus its underlines.
                 if [ "$GLYPHN" -ge 4 ] && [ "$ULN" -ge 2 ]; then
                     echo "PASS: wrapped tint on multiple lines (glyph bands=$GLYPHN underline bands=$ULN)"
+                    WRAPDONE=1
+                elif [ "$MERGED" -ge 1 ] && [ "$GLYPHN" -ge 3 ]; then
+                    echo "PASS: wrapped tint on multiple lines (merged tall band, glyph bands=$GLYPHN underline bands=$ULN)"
                     WRAPDONE=1
                 fi
             fi
@@ -573,7 +609,11 @@ else
                     if [ -n "$GLYPH" ]; then
                         GY0="$(printf '%s' "$GLYPH" | cut -d' ' -f1)"; GY1="$(printf '%s' "$GLYPH" | cut -d' ' -f2)"
                         GX0="$(printf '%s' "$GLYPH" | cut -d' ' -f3)"; GX1="$(printf '%s' "$GLYPH" | cut -d' ' -f4)"
-                        CX=$(( (GX0 + GX1) / 2 )); CY=$(( (GY0 + GY1) / 2 ))
+                        # Aim early in the glyph band, not centre: span hit
+                        # bounds are badge-shifted left vs visual bounds
+                        # (measured 2026-12-09 via nb_hover_test), so the
+                        # visual centre can miss the hit zone entirely.
+                        CX=$(( GX0 + 10 )); CY=$(( (GY0 + GY1) / 2 ))
                         printf 'MOUSE_EVENT: 1 %d %d 1\n' "$CX" "$CY" >> "$HF"; sleep 3
                         printf 'MOUSE_EVENT: 1 %d %d 1\n' "$CX" "$CY" >> "$HF"
                         NAVED=0

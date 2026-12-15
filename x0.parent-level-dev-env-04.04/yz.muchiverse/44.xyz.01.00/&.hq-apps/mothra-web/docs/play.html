@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mothra Base - play</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="hdr"><b>MOTHRA BASE</b><nav><a href="index.html">Start</a><a class="on" href="play.html">Play</a><a href="help.html">Help</a></nav></div>
+<main>
+<div id="msg">&nbsp;</div>
+<div class="play">
+ <div><canvas id="cv" width="760" height="560" tabindex="0"></canvas>
+  <div class="keys">Arrows or WASD walk - Enter, Space or E use what is beside you - M menu - Esc back - click the picture first so it gets the keys</div></div>
+ <div class="card hud">
+  <h3 id="who">-</h3>
+  <div><b>Page</b> <span id="page">-</span></div><div><b>Tears</b> <span id="tears">-</span></div><div><b>Here</b> <span id="hint">-</span></div>
+  <h3>Missions</h3><div class="log" id="mis"></div>
+  <p><button id="menu">Menu (M)</button> <button class="sec" id="dl">Save file</button></p>
+  <div class="dim" id="foot">offline - game values only, no cash</div>
+ </div>
+</div>
+</main>
+<script src="game.js"></script><script src="app.js"></script><script src="render.js"></script>
+<script>
+(function () {
+  var A = MothraApp, G, SH, SHG, RAW, cv = document.getElementById('cv'), ctx = cv.getContext('2d'), last = '', t0 = Date.now(), zoom = 10;
+  function el(i) { return document.getElementById(i); }
+  function say(t, ok) { var m = el('msg'); m.textContent = t || ' '; m.className = ok === false ? 'bad' : (ok ? 'ok' : ''); }
+  function hud() {
+    var c = G.activeClone(); if (!c) { el('who').textContent = 'no clone'; return; }
+    el('who').textContent = c.name; el('page').textContent = c.page; el('tears').textContent = G.tears();
+    el('mis').innerHTML = G.missionList(c.id).map(function (e) { return '<div>[' + e.state + '] ' + e.m.title.replace(/[<>&]/g, '') + '</div>'; }).join('');
+  }
+  function draw() {
+    var c = G.activeClone(); if (!c) return; var t = (Date.now() - t0) / 1000;
+    if (c.page === 'mothra_base') MothraRender.drawBase(ctx, cv.width, cv.height, SH, G, c.haspos ? c : { px: 96, py: 85, name: c.name }, t, zoom);
+    else if (c.page === 'garage') MothraRender.drawBase(ctx, cv.width, cv.height, SHG, G, c.haspos ? c : { px: 16, py: 14, name: c.name }, t, zoom + 6, 'garage');
+    else MothraRender.drawRoom(ctx, cv.width, cv.height, G, c.page, c.haspos ? c : null);
+  }
+  var lastFrame = 0;
+  function loop(ts) { var c = G.activeClone(); if (c && !document.hidden && (c.page !== 'mothra_base' ? false : SH.hasSpin) && ts - lastFrame > 100) { lastFrame = ts; draw(); } requestAnimationFrame(loop); }   /* ~10 frames a second only while the base with a moving shape is shown and the tab is visible */
+  function code(e) { var k = e.key; if (k === 'ArrowLeft') return 1000; if (k === 'ArrowRight') return 1001; if (k === 'ArrowUp') return 1002; if (k === 'ArrowDown') return 1003; if (k === 'Enter') return 13; if (k === 'Escape') return 27; if (k === ' ') return 32; if (k.length === 1) return k.toLowerCase().charCodeAt(0); return 0; }
+  function press(cd) { var r = G.key(cd); if (!r.handled) return; var c = G.activeClone(); A.save(G); say(r.msg, r.msg === 'blocked' ? false : true); el('hint').textContent = r.hint && r.hint !== '-' ? r.hint : '-'; hud(); draw(); if (r.extra) say(r.msg + ' - ' + r.extra, true); }
+  document.addEventListener('keydown', function (e) { if (!G || !G.activeClone()) return; var cd = code(e); if (!cd || e.ctrlKey || e.metaKey || e.altKey) return; if (G.keyAction(cd)) { e.preventDefault(); press(cd); } });
+  A.loadData('').then(function (d) {
+    RAW = d; var m = A.makeGame(d); G = m.game; SH = MothraRender.shapes(d, 'base'); SHG = MothraRender.shapes(d, 'garage');
+    if (!m.status.ok) { say('Your saved game was damaged (row ' + m.status.bad + ') and was not loaded.', false); }
+    if (!G.activeClone()) { el('who').innerHTML = 'no clone yet'; say('Make a clone on the Start page first.', false); ctx.fillStyle = '#1b1740'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+    var c = G.activeClone(); if (!c.haspos) { var d0 = G.desk(c.page); if (d0) { G.place(c.id, d0.spawn.x, d0.spawn.y); A.save(G); c = G.activeClone(); } }   /* a new clone stands at the spawn of its page (a POS row, as the house driver does) */
+    hud(); draw(); cv.focus(); requestAnimationFrame(loop);
+    el('menu').onclick = function () { press(109); cv.focus(); }; el('dl').onclick = function () { A.download('mothra-save.ledger', G.text()); };
+  }).catch(function (e) { say('The game data could not be loaded (' + e.message + '). Open the page from a web server.', false); });
+}());
+</script></body></html>

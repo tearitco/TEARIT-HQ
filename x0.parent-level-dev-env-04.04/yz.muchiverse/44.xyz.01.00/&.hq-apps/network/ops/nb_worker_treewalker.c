@@ -258,6 +258,13 @@ static JSValue nb_walker_set_cur(JSContext *ctx, JSValueConst this_val, int argc
 }
 static JSValue nb_doc_createTreeWalker(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *root = (argc > 0 && JS_IsObject(argv[0])) ? get_node(ctx, argv[0]) : NULL;
+    if (!root && argc > 0 && JS_IsObject(argv[0])) {
+        /* document root (prelude document has no NODEKEY; nb_childnodes_root
+         * is defined later in this TU, so resolve nodeType-9 here) */
+        JSValue ntv = JS_GetPropertyStr(ctx, argv[0], "nodeType");
+        int32_t ntnum = 0; JS_ToInt32(ctx, &ntnum, ntv); JS_FreeValue(ctx, ntv);
+        if (ntnum == 9) root = g_dom_root;
+    }
     if (!root) return JS_ThrowTypeError(ctx, "createTreeWalker: root is not a Node");
     uint32_t show = 0xFFFFFFFFu;
     if (argc > 1 && !JS_IsUndefined(argv[1])) JS_ToUint32(ctx, &show, argv[1]);

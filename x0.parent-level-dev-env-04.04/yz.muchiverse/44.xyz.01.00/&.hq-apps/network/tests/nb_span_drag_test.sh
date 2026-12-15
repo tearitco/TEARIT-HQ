@@ -155,7 +155,7 @@ wait_count() {
 settle() { sleep "${1:-2}"; }
 dump() {  # dump <tag>
     rm -f /tmp/entity-menu-frame.png
-    printf '112\n' >> "$HIST"
+    printf '206\n' >> "$HIST"
     for _ in $(seq 1 20); do
         [ -f /tmp/entity-menu-frame.png ] && { sleep 1; cp /tmp/entity-menu-frame.png "$WORK/frame_$1.png"; return 0; }
         sleep 0.5

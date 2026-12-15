@@ -25,7 +25,7 @@
 #define BV_GPU_MAX_BOX    128
 #define BV_GPU_MAX_PTEX   32     /* tile pictures a frame can carry for tile-faced pieces */
 #define BV_GPU_PTEX_PX    24
-#define BV_GPU_MAX_MODEL  80     /* charset extrusions share this list with hero/trees; 24 left classic-board people as flat boxes */
+#define BV_GPU_MAX_MODEL  88     /* charset extrusions share this list with hero/trees; 24 left classic-board people as flat boxes */
 #define BV_GPU_MDL_DIM    32     /* max local grid side */
 #define BV_GPU_MDL_DEPTH  16     /* phymoji lz is 0..7; vehicle pieces (ship_01) use up to 16 */
 
@@ -37,6 +37,22 @@ typedef struct {
     int   wire;                  /* 0 = solid, 1 = edges only (wire_edge wide), 2 = thin edges (wire_thin wide), 3 = translucent (D196: blended over what is behind, poured water) */
     int   model;                 /* >=0 -> raymarch phymoji model[model] inside the box instead of a flat fill */
 } BvGpuBox;
+
+/* TRUE GEOMETRY (2026-12-13, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): analytic shapes beside the boxes, tested per pixel in the shader with the same maths as bv_geom_ray.inc.
+ * kind 0 = convex prism (n <= 8 corners vx,vz in the XZ plane, solid between y0 and y1; a turned box is a 4-corner prism), 1 = upright cylinder (centre cx,cz = a[0],a[2]... see below), 2 = capsule (round rail).
+ * prism: y0,y1,n,vx[],vz[]   cylinder: y0,y1, r in rad, centre in a[0] (x) and a[2] (z)   capsule: rad, ends a[] and b[] (x,y,z). rgb 0..1 flat colour. A ray that starts inside a shape does not draw it. */
+#define BV_GPU_MAX_PART 128   /* particles per frame: two vec4 each (the shader arrays u_pp and u_pc must match); the renderer keeps the nearest ones */
+#define BV_GPU_MAX_GEO 64   /* 8 uniform vec4 per shape = 512; raised from 32 on 2026-12-13 (the base plus vehicles is 33 shapes); the shader arrays below must match */
+typedef struct {
+    int   kind;
+    float y0, y1, rad;
+    float a[3], b[3];
+    float rgb[3];
+    int   n;
+    float vx[8], vz[8];
+    char  name[24];              /* the geometry row name (the loader matches SPIN rows by it) */
+    float spin_dps, spin_x, spin_z; /* MOTION: degrees per second about the pivot (cell space), 0 = still; applied by bvg_spin before placing; the GPU never reads these */
+} BvGpuGeo;
 
 typedef struct {
     int   w, h;                  /* output frame size (always written full) */
@@ -92,8 +108,18 @@ typedef struct {
     float cut_pos[3], cut_r, cut_a;  /* cut_pos = world point to keep visible (the character); cut_r = half-width of the blended wall face in cells (0 = 8); cut_a = opacity of the blended cells (0 = 0.3) */
     float cut_depth;            /* how many cells toward the camera the face reaches (0 = 12) */
     int   cut_base;             /* a column must reach this many levels above cut_y to count as a wall (the map's own extrusion height); 0 = no height test */
+    int   cloud_on, cloud_clump, cloud_pct, cloud_seed;   /* D226 SKY LAYER: ray-plane cloud slab, zero boxes */
+    float cloud_y, cloud_h, cloud_w, cloud_d;             /* slab bottom (world y), thickness, map width, map depth in cells */
+    int   cl_n; float cl_a[10][4]; int cl_b[10][4];        /* D227 SKY LAYERS (up to 10 kinds): a = y, thickness, map width, map depth; b = clump, pct, seed, look (0 puffy 1 flat 2 thin 3 dark) */
+    float plants;                                          /* crossed-sprite plants on empty cells above solid ground: density 0..1, 0 = off (zero-initialised scenes keep the old picture) */
+    int   plant_seed;                                      /* plant placement hash seed */
     int   box_n;
     BvGpuBox box[BV_GPU_MAX_BOX];
+    int   geo_n;                  /* true-geometry shapes (BvGpuGeo above); 0 = none, the picture is exactly as before */
+    BvGpuGeo geo[BV_GPU_MAX_GEO];
+    int   part_n;                 /* PARTICLES (2026-12-14, bv_particles.inc): soft translucent spheres drawn after the scene, far to near; 0 = none, the picture is exactly as before */
+    float part_p[BV_GPU_MAX_PART][4];   /* world x, y, z, radius */
+    float part_c[BV_GPU_MAX_PART][4];   /* r, g, b, alpha */
 
     /* phymoji models: dense local occupancy+colour grids. model_dim[m]
      * = {lx_count, ly_count, lz_count}; voxel (x,y,z) at

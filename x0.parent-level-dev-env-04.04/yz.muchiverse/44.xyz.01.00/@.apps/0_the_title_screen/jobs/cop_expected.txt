@@ -1,0 +1,14 @@
+COP | patrol | 1
+COP | spot | 0
+COP | patrol | 1
+COP | chase | 6
+COP | patrol | 1
+COP | spot | 0
+COP | ram | 8
+COP | chase | 6
+COP | chase | 6
+COP | giveup | 2
+COP | giveup | 2
+COP | chase | 6
+COP | patrol | 1
+COP | giveup | 2

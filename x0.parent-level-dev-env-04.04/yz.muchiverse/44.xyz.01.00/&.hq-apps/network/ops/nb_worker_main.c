@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
             continue;
         }
 
-        char *f[9];           split_lines(f);
+        char *f[13];           split_lines(f);
         const char *cmd = f[0] ? f[0] : "";
         if (strcmp(cmd, "QUIT") == 0) {
             live_teardown();
@@ -77,6 +77,12 @@ int main(int argc, char **argv) {
              * whether the column scrolls, and a scrolling column is 8px
              * narrower once the scrollbar is drawn - see g_col_px(). */
             g_viewport_h = (f[7] && atof(f[7]) > 0) ? atof(f[7]) : 0.0;
+            /* Field 12: renderer-published row pitch (ROW_H). The painted
+               rows use this UI-scale-dependent pitch; using the reference
+               30px here made every stacked y disagree at non-reference
+               scale (gbcr). Absent/unusable keeps the reference default
+               so hermetic probes remain calibrated. */
+            g_row_px = (f[12] && atof(f[12]) > 0) ? atof(f[12]) : (double)NB_ROW_PX;
             /* The page title, which the manager projects into the content
              * scrolllist as a real row. Without it the worker's origin sits
              * 30px above where the renderer paints the first paragraph. */

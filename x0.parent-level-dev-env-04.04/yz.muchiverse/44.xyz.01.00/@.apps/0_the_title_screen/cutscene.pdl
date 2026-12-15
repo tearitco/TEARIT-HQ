@@ -1,0 +1,8 @@
+# cutscene.pdl - CUTSCENES as rows (CONFIG, hand-written; read by ops/cut_op.c). Placeholder wording: owner may rewrite; characters are stand-ins until sprites exist.
+# LINE | scene | n | speaker | text      (n = 1,2,3 ... in play order)
+LINE | morning | 1 | - | A helicopter lands on the pad as the sun comes up over Mothra Base.
+LINE | morning | 2 | Officer | Line up, recruits. Fresh clones, all of you. Eyes front.
+LINE | morning | 3 | Officer | Sir, this is the new batch from the vats. Cleared and ready for duty.
+LINE | morning | 4 | Anon | Hm. They will do. Teach them the base, then send them to Centroid.
+LINE | morning | 5 | - | The figure turns and walks back to the helicopter, which lifts off into the morning.
+LINE | morning | 6 | Officer | You heard it. Eat, wash, and find your bunk. The base is yours to walk.

@@ -183,7 +183,7 @@ int main(int argc, char **argv) {
         char *bc = strchr(bl, ':'); if (bc) memmove(bl, bc + 1, strlen(bc + 1) + 1);
         char *pc = strchr(pl, ':'); if (pc) memmove(pl, pc + 1, strlen(pc + 1) + 1);
         prefer_book_id(house, bl, sizeof bl);
-        if (argc > 4 && argv[3][0] && argv[4][0]) { snprintf(bl, sizeof bl, "%s", argv[3]); snprintf(pl, sizeof pl, "%s", argv[4]); }   /* the projector passes the ids: ui.txt may not be written yet this tick */
+        if (argc > 4 && argv[3][0] && argv[4][0]) { char dp_[4400]; snprintf(dp_, sizeof dp_, "%s/@.apps/%s", house, argv[3]); if (!strchr(argv[3], '/') && access(dp_, F_OK) == 0) snprintf(bl, sizeof bl, "%s", argv[3]); /* a book LABEL such as "RM sandbox" is not a folder: keep the id prefer_book_id found (2026-12-13: the ? tab vanished) */ snprintf(pl, sizeof pl, "%s", argv[4]); }   /* the projector passes the ids: ui.txt may not be written yet this tick */
         snprintf(hop, sizeof hop, "%s/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x", house);
         snprintf(hrows, sizeof hrows, "%s/@.apps/rpg-edit-hq/board/state/harness_rows.txt", house);
         int nhr = 0, ntut = 0, nhelp = 0;

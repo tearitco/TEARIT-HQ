@@ -1,0 +1,15 @@
+<!-- exchange.xhtpm - the Exchange window on +phone (2026-12-13). READ-ONLY v1: a verified view of the shared chain (balances and rates). No trade button yet: trades need keys and the PAL-CHAIN-STANDARD change first (design: 16.game/PHONE-TOKEN-EXCHANGE-BETWEEN-TWO-CHAINS-DESIGN-2026-12-11.md). Rows come from the module (exchange_phone_op), which writes ui.txt. -->
+<window label="${window_title}" class="exchange database-window phone-portrait managed">
+  <module id="projector" src="&.hq-apps/plus-phone/apps/exchange/ops/+x/exchange_phone_op.+x"/>
+  <page name="main">
+    ${PHONE_BARS}
+    ${APP_CHROME}
+    <text label="${page_title}" class="hp-line"/>
+    <scrolllist class="from-top">
+      <repeat count="${n_i}" bind="i">
+        <text label="${i.text}" class="verse"/>
+      </repeat>
+    </scrolllist>
+    ${PHONE_FOOTER}
+  </page>
+</window>

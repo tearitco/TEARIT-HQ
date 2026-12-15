@@ -1,0 +1,195 @@
+# web_word (2026-12-08): the TEACH verb, the hangman WORD DUEL and the word Elo of &.hq-apps/tearit-web/docs/chain.js (D230, D231) graded in the house JS worker, the same way as web_chain. Every expected number in the probe (fixtures/nb_probes/web_word.js) was worked out by hand on paper first.
+# The phrase bank is judged against the bible-verses dep the rows were copied from: one EXPECT_HAS per phrase on the dep file (the dep's translation is NOT identified in the repo; the case proves "the text is in the dep", not a licence).
+RESULTS | ../results/web_word.txt
+ENV     | LC_ALL | C
+CASE    | duel-teach-elo-hand-known
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+COPY    | &.hq-apps/tearit-web/docs/chain.js | page.js
+COPY    | &.widgits/_shared-lib/harness/fixtures/nb_probes/web_word.js | probe.js
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker.+x | --page | $T/page.js | --dom | $T/dom.txt | --href | https://example.invalid/ | --title | web_word:fixture | --probe | $T/probe.js | --console | $T/console.txt | --load-timeout | 60
+EXPECT_EXIT | 0 | the-probe-completed-LOAD-and-EVAL
+EXPECT_HAS | console.txt | \nLOG\pWORD_DONE | the-probe-ran-to-its-end
+EXPECT_HAS | console.txt | \nLOG\pWORD_TESTRESULT 35/35 | all-35-assertions-held
+EXPECT_LACKS | console.txt | \nLOG\pWORD_FAIL | no-assertion-named-a-failure
+CLEAN   |
+CASE    | sabotage-elo-k-doubled
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+COPY    | &.hq-apps/tearit-web/docs/chain.js | page.js
+APPEND  | page.js | \n;TearChain.WORD.k=64;\n
+COPY    | &.widgits/_shared-lib/harness/fixtures/nb_probes/web_word.js | probe.js
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker.+x | --page | $T/page.js | --dom | $T/dom.txt | --href | https://example.invalid/ | --title | web_word:sabotage-k | --probe | $T/probe.js | --console | $T/console.txt | --load-timeout | 60
+EXPECT_HAS | console.txt | \nLOG\pWORD_FAIL elo-equal-16 | doubling-K-is-caught-by-the-hand-known-Elo
+EXPECT_LACKS | console.txt | \nLOG\pWORD_TESTRESULT 35/35 | the-sabotaged-library-does-not-pass-everything
+CLEAN   |
+CASE    | sabotage-no-wait-for-the-phrase-block
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+COPY    | &.hq-apps/tearit-web/docs/chain.js | page.js
+APPEND  | page.js | \n;TearChain.WORD.wait=-1;\n
+COPY    | &.widgits/_shared-lib/harness/fixtures/nb_probes/web_word.js | probe.js
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker.+x | --page | $T/page.js | --dom | $T/dom.txt | --href | https://example.invalid/ | --title | web_word:sabotage-wait | --probe | $T/probe.js | --console | $T/console.txt | --load-timeout | 60
+EXPECT_HAS | console.txt | \nLOG\pWORD_FAIL fight-too-early-refused | a-phrase-chosen-from-an-early-block-is-caught
+EXPECT_LACKS | console.txt | \nLOG\pWORD_TESTRESULT 35/35 | the-sabotaged-library-does-not-pass-everything
+CLEAN   |
+CASE    | sabotage-pet-order-of-letters-changed
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+COPY    | &.hq-apps/tearit-web/docs/chain.js | page.js
+APPEND  | page.js | \n;TearChain.WORD.freq='zqxjkvbpygfwmucldrhsnioate';\n
+COPY    | &.widgits/_shared-lib/harness/fixtures/nb_probes/web_word.js | probe.js
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker.+x | --page | $T/page.js | --dom | $T/dom.txt | --href | https://example.invalid/ | --title | web_word:sabotage-freq | --probe | $T/probe.js | --console | $T/console.txt | --load-timeout | 60
+EXPECT_HAS | console.txt | \nLOG\pWORD_FAIL hand-guess-order-e-t-a | a-changed-guess-rule-is-caught-by-the-hand-worked-game
+EXPECT_LACKS | console.txt | \nLOG\pWORD_TESTRESULT 35/35 | the-sabotaged-library-does-not-pass-everything
+CLEAN   |
+CASE    | bank-rows-are-in-the-bible-verses-dep
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+COPY    | &.hq-apps/tearit-web/docs/chain.js | page.js
+COPY    | &.widgits/_shared-lib/harness/fixtures/nb_probes/web_word.js | probe.js
+COPY    | &.hq-apps/plus-phone/deps/bible-verses/verses.txt | verses.txt
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker.+x | --page | $T/page.js | --dom | $T/dom.txt | --href | https://example.invalid/ | --title | web_word:bank | --probe | $T/probe.js | --console | $T/console.txt | --load-timeout | 60
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p01 Lo had obtained Zoar, and the sun had risen. | p01-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p02 So Esau set out that day and returned to Seir. | p02-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p03 O Lord, I have been waiting for your salvation. | p03-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p04 Three times a year, you must keep your loyalty to me. | p04-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p05 The east side of the court was fifty cubits wide. | p05-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p06 If she is a woman, you must estimate her at thirty shekels. | p06-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p07 The Israelites set out and camped in Abor. | p07-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p08 Set out from Magishilu and camped in Tahar. | p08-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p09 The Lord our God made a covenant with us in Mount Horeb. | p09-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p10 One is King Hepher, and the other is King Hepher. | p10-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p11 He was even more afraid of David and was often his enemy. | p11-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p12 During his lifetime, Ravana was always at war with Jaraboam. | p12-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p13 Axian, the sixth son, and David, the seventh son. | p13-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p14 Some of the priests used spices to make anointing oil. | p14-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p15 The king sent for the elders of Judah and Jerusalem. | p15-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p16 What you know, I also know, and it is not inferior to you. | p16-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p17 I now open my mouth and speak with my tongue. | p17-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p18 He will guide the meek with justice and teach them his ways. | p18-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p19 I use linen as clothes, which makes them laugh and talk. | p19-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p20 The young lion roared to catch food and asked God for food. | p20-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p21 I value all your commands, so I will not be ashamed. | p21-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p22 I lived with him for a long time who hated harmony. | p22-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p23 This will heal your navel and nourish your bones. | p23-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p24 Rebuke in person is better than love behind the scenes. | p24-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p25 Make your weak hands strong and your feeble knees firm. | p25-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p26 You have made us filth and dregs among all peoples. | p26-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p27 Therefore a finger appeared from God to write this text. | p27-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p28 So the devil left Jesus, and angels came to wait on Him. | p28-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p29 Therefore, listen to the parable of the sower. | p29-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p30 Five of them are foolish and five are wise. | p30-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p31 The people begged Jesus to leave their country. | p31-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p32 But he threw away the linen and fled naked. | p32-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p33 Judah, son of Jacob, and Judah Iscariot, the traitor. | p33-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p34 When he heard this, he was very sad, for he was very rich. | p34-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p35 This man went to Pilate and asked for the body of Jesus. | p35-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p36 I do not accept the glory from others. | p36-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p37 There, many believed in Jesus. | p37-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p38 Peter did not admit it. Immediately the rooster crows. | p38-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p39 The Lord was with them, and many believed and turned to Him. | p39-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p40 He will repay each one according to his deeds. | p40-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p41 If anyone loves God, this person is known to God. | p41-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p42 But whoever boasts, let him boast in the Lord. | p42-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p43 Whenever I pray for you all, it is always with joy. | p43-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p44 Brothers, please pray for us. | p44-is-in-the-shipped-bank
+EXPECT_HAS | console.txt | \nLOG\pBANKROW p45 You do not like burnt offerings and sin offerings. | p45-is-in-the-shipped-bank
+RUN | grep | -q | -F | Lo had obtained Zoar, and the sun had risen. | $T/verses.txt
+EXPECT_EXIT | 0 | p01-text-is-in-the-dep
+RUN | grep | -q | -F | So Esau set out that day and returned to Seir. | $T/verses.txt
+EXPECT_EXIT | 0 | p02-text-is-in-the-dep
+RUN | grep | -q | -F | O Lord, I have been waiting for your salvation. | $T/verses.txt
+EXPECT_EXIT | 0 | p03-text-is-in-the-dep
+RUN | grep | -q | -F | Three times a year, you must keep your loyalty to me. | $T/verses.txt
+EXPECT_EXIT | 0 | p04-text-is-in-the-dep
+RUN | grep | -q | -F | The east side of the court was fifty cubits wide. | $T/verses.txt
+EXPECT_EXIT | 0 | p05-text-is-in-the-dep
+RUN | grep | -q | -F | If she is a woman, you must estimate her at thirty shekels. | $T/verses.txt
+EXPECT_EXIT | 0 | p06-text-is-in-the-dep
+RUN | grep | -q | -F | The Israelites set out and camped in Abor. | $T/verses.txt
+EXPECT_EXIT | 0 | p07-text-is-in-the-dep
+RUN | grep | -q | -F | Set out from Magishilu and camped in Tahar. | $T/verses.txt
+EXPECT_EXIT | 0 | p08-text-is-in-the-dep
+RUN | grep | -q | -F | The Lord our God made a covenant with us in Mount Horeb. | $T/verses.txt
+EXPECT_EXIT | 0 | p09-text-is-in-the-dep
+RUN | grep | -q | -F | One is King Hepher, and the other is King Hepher. | $T/verses.txt
+EXPECT_EXIT | 0 | p10-text-is-in-the-dep
+RUN | grep | -q | -F | He was even more afraid of David and was often his enemy. | $T/verses.txt
+EXPECT_EXIT | 0 | p11-text-is-in-the-dep
+RUN | grep | -q | -F | During his lifetime, Ravana was always at war with Jaraboam. | $T/verses.txt
+EXPECT_EXIT | 0 | p12-text-is-in-the-dep
+RUN | grep | -q | -F | Axian, the sixth son, and David, the seventh son. | $T/verses.txt
+EXPECT_EXIT | 0 | p13-text-is-in-the-dep
+RUN | grep | -q | -F | Some of the priests used spices to make anointing oil. | $T/verses.txt
+EXPECT_EXIT | 0 | p14-text-is-in-the-dep
+RUN | grep | -q | -F | The king sent for the elders of Judah and Jerusalem. | $T/verses.txt
+EXPECT_EXIT | 0 | p15-text-is-in-the-dep
+RUN | grep | -q | -F | What you know, I also know, and it is not inferior to you. | $T/verses.txt
+EXPECT_EXIT | 0 | p16-text-is-in-the-dep
+RUN | grep | -q | -F | I now open my mouth and speak with my tongue. | $T/verses.txt
+EXPECT_EXIT | 0 | p17-text-is-in-the-dep
+RUN | grep | -q | -F | He will guide the meek with justice and teach them his ways. | $T/verses.txt
+EXPECT_EXIT | 0 | p18-text-is-in-the-dep
+RUN | grep | -q | -F | I use linen as clothes, which makes them laugh and talk. | $T/verses.txt
+EXPECT_EXIT | 0 | p19-text-is-in-the-dep
+RUN | grep | -q | -F | The young lion roared to catch food and asked God for food. | $T/verses.txt
+EXPECT_EXIT | 0 | p20-text-is-in-the-dep
+RUN | grep | -q | -F | I value all your commands, so I will not be ashamed. | $T/verses.txt
+EXPECT_EXIT | 0 | p21-text-is-in-the-dep
+RUN | grep | -q | -F | I lived with him for a long time who hated harmony. | $T/verses.txt
+EXPECT_EXIT | 0 | p22-text-is-in-the-dep
+RUN | grep | -q | -F | This will heal your navel and nourish your bones. | $T/verses.txt
+EXPECT_EXIT | 0 | p23-text-is-in-the-dep
+RUN | grep | -q | -F | Rebuke in person is better than love behind the scenes. | $T/verses.txt
+EXPECT_EXIT | 0 | p24-text-is-in-the-dep
+RUN | grep | -q | -F | Make your weak hands strong and your feeble knees firm. | $T/verses.txt
+EXPECT_EXIT | 0 | p25-text-is-in-the-dep
+RUN | grep | -q | -F | You have made us filth and dregs among all peoples. | $T/verses.txt
+EXPECT_EXIT | 0 | p26-text-is-in-the-dep
+RUN | grep | -q | -F | Therefore a finger appeared from God to write this text. | $T/verses.txt
+EXPECT_EXIT | 0 | p27-text-is-in-the-dep
+RUN | grep | -q | -F | So the devil left Jesus, and angels came to wait on Him. | $T/verses.txt
+EXPECT_EXIT | 0 | p28-text-is-in-the-dep
+RUN | grep | -q | -F | Therefore, listen to the parable of the sower. | $T/verses.txt
+EXPECT_EXIT | 0 | p29-text-is-in-the-dep
+RUN | grep | -q | -F | Five of them are foolish and five are wise. | $T/verses.txt
+EXPECT_EXIT | 0 | p30-text-is-in-the-dep
+RUN | grep | -q | -F | The people begged Jesus to leave their country. | $T/verses.txt
+EXPECT_EXIT | 0 | p31-text-is-in-the-dep
+RUN | grep | -q | -F | But he threw away the linen and fled naked. | $T/verses.txt
+EXPECT_EXIT | 0 | p32-text-is-in-the-dep
+RUN | grep | -q | -F | Judah, son of Jacob, and Judah Iscariot, the traitor. | $T/verses.txt
+EXPECT_EXIT | 0 | p33-text-is-in-the-dep
+RUN | grep | -q | -F | When he heard this, he was very sad, for he was very rich. | $T/verses.txt
+EXPECT_EXIT | 0 | p34-text-is-in-the-dep
+RUN | grep | -q | -F | This man went to Pilate and asked for the body of Jesus. | $T/verses.txt
+EXPECT_EXIT | 0 | p35-text-is-in-the-dep
+RUN | grep | -q | -F | I do not accept the glory from others. | $T/verses.txt
+EXPECT_EXIT | 0 | p36-text-is-in-the-dep
+RUN | grep | -q | -F | There, many believed in Jesus. | $T/verses.txt
+EXPECT_EXIT | 0 | p37-text-is-in-the-dep
+RUN | grep | -q | -F | Peter did not admit it. Immediately the rooster crows. | $T/verses.txt
+EXPECT_EXIT | 0 | p38-text-is-in-the-dep
+RUN | grep | -q | -F | The Lord was with them, and many believed and turned to Him. | $T/verses.txt
+EXPECT_EXIT | 0 | p39-text-is-in-the-dep
+RUN | grep | -q | -F | He will repay each one according to his deeds. | $T/verses.txt
+EXPECT_EXIT | 0 | p40-text-is-in-the-dep
+RUN | grep | -q | -F | If anyone loves God, this person is known to God. | $T/verses.txt
+EXPECT_EXIT | 0 | p41-text-is-in-the-dep
+RUN | grep | -q | -F | But whoever boasts, let him boast in the Lord. | $T/verses.txt
+EXPECT_EXIT | 0 | p42-text-is-in-the-dep
+RUN | grep | -q | -F | Whenever I pray for you all, it is always with joy. | $T/verses.txt
+EXPECT_EXIT | 0 | p43-text-is-in-the-dep
+RUN | grep | -q | -F | Brothers, please pray for us. | $T/verses.txt
+EXPECT_EXIT | 0 | p44-text-is-in-the-dep
+RUN | grep | -q | -F | You do not like burnt offerings and sin offerings. | $T/verses.txt
+EXPECT_EXIT | 0 | p45-text-is-in-the-dep
+RUN | grep | -q | -F | A phrase that is surely not in any verse of the dep. | $T/verses.txt
+EXPECT_EXIT | 1 | a-text-that-is-not-in-the-dep-is-NOT-found-so-the-judge-can-fail
+CLEAN   |

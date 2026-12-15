@@ -1,0 +1,9 @@
+# Lesson hangar_walk (2026-12-09). Shape from CORRECTION-TUTORIAL-FORMAT: STEP ends with a dash, one key is not invented, every fact was measured on the window.
+LESSON | hangar_walk | Hangar to the annex
+NOTE | North lowers the y number. A shot that drops an imp to zero does not let that imp hit on the same page. At five health, do not take another step. The page tab still says the hangar after the ledger changes desks.
+STEP | 1 | Stand at the start | You are on cell 9, 66. In is on. The hall is in view and the pistol is in the picture. The aim is the one that shows the corridor. | -
+STEP | 2 | Take the red key | Walk north twice. You land on 9, 64 and the ledger records the red key. | -
+STEP | 3 | Open the red door | Stand on 10, 64, face east, and use the door. The red door at 11, 64 opens. | -
+STEP | 4 | Shoot both imps | Shoot north until the north imp is dead, then south until the south imp is dead. Health is 5. | -
+STEP | 5 | Step on the exit | Walk east to 15, 64, then south onto 15, 66. The op prints that the level is complete. | -
+STEP | 6 | The annex start | The ledger names the annex. You stand on 2, 7 with health 5 and ammo 43. The page tab still says E1M1 Hangar. | -

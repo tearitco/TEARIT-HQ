@@ -1,0 +1,39 @@
+# rmmc_tex (2026-12-10, D242): rmmc_tex_op retint makes the metal ore tiles from the coal ore tile: only the dark flecks change, the stone stays byte for byte. HAND ARITHMETIC: tex_coal_ore.rgba is 16 x 16 = 256 pixels = 1024 bytes; its pixel values counted with od: luma under 90 (luma = 0.299 R + 0.587 G + 0.114 B) are 58,56,61 (18 px), 38,37,35 (18), 9,8,8 (5), 81,75,81 (11) and 89,78,71 (16 px, luma 80.5): 18+18+5+11+16 = 68 flecks; so threshold 90 changes 68 pixels and leaves 188 untouched.
+RESULTS | ../results/rmmc_tex.txt
+ENV | LC_ALL | C
+CASE | retint
+SCRATCH |
+COPY | @.apps/rmmc/vox/tex_coal_ore.rgba | coal.rgba
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rt.+x | $HOUSE/@.apps/rmmc/ops/rmmc_tex_op.c | -lm
+EXPECT_EXIT | 0 | rmmc_tex_op-compiles
+RUN | sh | -c | $T/rt.+x retint $T/coal.rgba $T/iron.rgba 90 120 70 50 216 175 147
+EXPECT_OUT_IS | changed=68 | HAND-68-flecks-change-at-threshold-90
+RUN | sh | -c | wc -c < $T/iron.rgba
+EXPECT_OUT_IS | 1024 | the-output-is-16-x-16-rgba
+RUN | sh | -c | $T/rt.+x retint $T/coal.rgba $T/iron2.rgba 90 120 70 50 216 175 147
+RUN | sh | -c | cmp $T/iron.rgba $T/iron2.rgba
+EXPECT_EXIT | 0 | the-same-input-gives-the-same-bytes
+RUN | sh | -c | $T/rt.+x retint $T/coal.rgba $T/copper.rgba 90 140 70 30 230 150 90
+EXPECT_OUT_IS | changed=68 | copper-changes-the-same-68-flecks
+RUN | sh | -c | cmp $T/iron.rgba $T/copper.rgba
+EXPECT_EXIT | 1 | NEGATIVE-iron-and-copper-tiles-differ
+RUN | sh | -c | cmp $T/coal.rgba $T/iron.rgba
+EXPECT_EXIT | 1 | NEGATIVE-the-iron-tile-differs-from-the-coal-tile
+RUN | sh | -c | $T/rt.+x retint $T/coal.rgba $T/none.rgba 0 120 70 50 216 175 147
+EXPECT_OUT_IS | changed=0 | NEGATIVE-threshold-0-changes-nothing
+RUN | sh | -c | cmp $T/coal.rgba $T/none.rgba
+EXPECT_EXIT | 0 | and-the-output-is-then-identical-to-the-input
+RUN | sh | -c | od -An -v -tu1 -w4 $T/iron.rgba > $T/iron.txt
+RUN | sh | -c | awk '$4 != 255 {n++} END {print n+0}' $T/iron.txt
+EXPECT_OUT_IS | 0 | alpha-stays-255-everywhere
+RUN | sh | -c | od -An -v -tu1 -w4 $T/coal.rgba > $T/coal.txt
+RUN | sh | -c | paste -d: $T/coal.txt $T/iron.txt > $T/both.txt
+RUN | sh | -c | awk -F: '{split($1,a," "); l=0.299*a[1]+0.587*a[2]+0.114*a[3]; if (l >= 90 && $1 != $2) bad++} END {print bad+0}' $T/both.txt
+EXPECT_OUT_IS | 0 | HAND-every-pixel-at-or-above-luma-90-is-untouched
+RUN | sh | -c | $T/rt.+x retint $T/coal.rgba $T/bad.rgba 90 120 70
+EXPECT_EXIT | 2 | NEGATIVE-too-few-colour-arguments-is-refused
+RUN | sh | -c | $T/rt.+x retint $T/missing.rgba $T/bad.rgba 90 120 70 50 216 175 147
+EXPECT_EXIT | 2 | NEGATIVE-a-missing-input-is-refused
+RUN | sh | -c | head -c 1000 $T/coal.rgba > $T/short.rgba
+RUN | sh | -c | $T/rt.+x retint $T/short.rgba $T/bad.rgba 90 120 70 50 216 175 147
+EXPECT_EXIT | 2 | NEGATIVE-an-input-that-is-not-1024-bytes-is-refused

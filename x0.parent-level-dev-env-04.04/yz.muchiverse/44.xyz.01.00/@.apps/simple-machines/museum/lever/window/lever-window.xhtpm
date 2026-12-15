@@ -1,0 +1,22 @@
+<!-- lever-window.xhtpm - the LEVER gym window (2026-12-08). Static layout, every word is ${var} from instances/lever/.hq_manager/ui.txt which ops/lever_win.c rewrites from the LEDGER
+     (museum/lever/ledger.txt) after each press; the numbers come from lever_op. Launched as khtpm_core_render <house> <this file> <instance dir>, so ${ARG3} is the instance dir. -->
+<window label="${window_title}" class="database-window">
+  <page name="main">
+    <sidebar id="picture" class="sidebar">
+      <text label="the lever" class="block-title"/>
+      <text label="${bar_line}"/>
+      <text label="${fulcrum_line}"/>
+      <text label="${effort_line}"/>
+      <text label="${load_line}"/>
+      <text label="${lesson_line}" class="quiet"/>
+    </sidebar>
+    <panel id="controls" class="settings-block">
+      <text label="effort arm (the load arm is 1000 mm)" class="block-title"/>
+      <item id="a1" class="btn" label="arm 1000 mm" action="'${PKG}/ops/+x/lever_win.+x' 'push' '1000' '${ARG3}'"/>
+      <item id="a2" class="btn" label="arm 2000 mm" action="'${PKG}/ops/+x/lever_win.+x' 'push' '2000' '${ARG3}'"/>
+      <item id="a3" class="btn" label="arm 4000 mm" action="'${PKG}/ops/+x/lever_win.+x' 'push' '4000' '${ARG3}'"/>
+      <item id="a4" class="btn" label="arm 8000 mm" action="'${PKG}/ops/+x/lever_win.+x' 'push' '8000' '${ARG3}'"/>
+      <text label="${status_line}" class="quiet"/>
+    </panel>
+  </page>
+</window>

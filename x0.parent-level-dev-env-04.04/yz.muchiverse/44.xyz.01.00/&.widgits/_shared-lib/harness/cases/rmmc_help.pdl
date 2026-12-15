@@ -1,4 +1,4 @@
-# rmmc_help (2026-11-26): the Help tab says what each key does. Each help row names a key letter; keybinds.pdl owns the key code. A pair of rows here ties the two (b=98 g=103 m=109 space=32 0=48 Home=65360 y=121 u=117 i=105 o=111 p=112 l=108 ]=93 u=117), so changing a key without its help line (or the reverse) fails. Controls: a wrong code and a swapped line must NOT be found.
+# rmmc_help (2026-11-26): the Help tab says what each key does. Each help row names a key letter; keybinds.pdl owns the key code. A pair of rows here ties the two (b=98 g=103 m=109 space=32 ?=63 Home=65360 y=121 u=117 i=105 o=111 p=112 l=108 ]=93 u=117), so changing a key without its help line (or the reverse) fails. Controls: a wrong code and a swapped line must NOT be found.
 RESULTS | ../results/rmmc_help.txt
 CASE | help-rows-agree-with-the-key-bindings
 SCRATCH
@@ -11,7 +11,8 @@ EXPECT_HAS | $HOUSE/@.apps/rmmc/harness.pdl | M: craft item | the Help row says:
 EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | GAMEKEY      \p jump \p 32 | key binding jump is code 32
 EXPECT_HAS | $HOUSE/@.apps/rmmc/harness.pdl | Space: jump | the Help row says: Space: jump
 EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | GAMEKEY      \p page \p 48 | key binding page is code 48
-EXPECT_HAS | $HOUSE/@.apps/rmmc/harness.pdl | 0: next hotbar page | the Help row says: 0: next hotbar page
+EXPECT_HAS | $HOUSE/@.apps/rmmc/harness.pdl | ?: every key (the cheat sheet) | the Help row says: ?: every key (the cheat sheet)  (it was 0: next hotbar page, pages are gone since D234)
+EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | GAMEKEY      \p keys \p 63 | key binding keys is code 63 (the question mark)
 EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | GAMEKEY      \p reset \p 65360 | key binding reset is code 65360
 EXPECT_HAS | $HOUSE/@.apps/rmmc/harness.pdl | Home x2: spawn | the Help row says: Home x2: spawn
 EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | GAMEKEY      \p slot1 \p 49 | key binding slot1 is code 49

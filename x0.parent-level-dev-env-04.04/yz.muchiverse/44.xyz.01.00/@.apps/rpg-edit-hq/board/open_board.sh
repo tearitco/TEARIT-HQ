@@ -10,6 +10,8 @@ GATE="$HOUSE/&.widgits/_shared-lib/ops/+x/cpu_gate.+x"
 [ -x "$GATE" ] && { "$GATE" "$HOUSE" check --wait 90 >/dev/null || { echo "open_board: the machine is too busy right now (cpu_gate); not relaunching" >&2; exit 1; }; }
 export PCHQ_PKG="$APP/rpg-edit-hq-pchq"
 export PCHQ_NO_HERO=1   # this editor drives its own characters (rig: tokens): no hero_01 placeholder in its instance (owner 2026-11-26; pchq_instance_init.sh)
+# D235: list the game letter keys in the editor's (git-ignored) keybinds.pdl so the engine forwards them: one GAMEKEY row per missing code, from gamekeys.pdl (idempotent)
+KB="$PCHQ_PKG/pieces/system/keybinds.pdl"; if [ -f "$KB" ] && [ -f "$APP/gamekeys.pdl" ]; then while IFS= read -r gk; do case "$gk" in GAMEKEY*) code=$(printf '%s' "$gk" | cut -d'|' -f3 | sed 's/#.*//' | tr -d ' \t'); grep -q "^GAMEKEY.*|[ ]*$code[ ]*\(#.*\)\?$" "$KB" || printf '%s\n' "$gk" >> "$KB" ;; esac; done < "$APP/gamekeys.pdl"; fi
 sh "$HOUSE/@.apps/piececraft-hq/ops/pchq_instance_init.sh" "$PCHQ_PKG" >/dev/null 2>&1
 mkdir -p "$HERE/state"; [ -f "$HERE/state/sides.txt" ] || printf "side_left=1\nside_right=1\n" > "$HERE/state/sides.txt"
 # AIM (D147, owner 2026-11-27: dig what the crosshair points at): first person in this editor casts the screen-centre ray and writes pieces/system/aim.txt. Seeded only when the line is MISSING, so an edit you make stays (aim=0 turns it off); aim_reach matches the game's RULE reach (rmmc vox/rules.pdl)

@@ -1,0 +1,16 @@
+# asa_copy (2026-12-09, D199): hangar and annex Asa rigs are the same bytes, and the pistol box size text is 0.08 0.06 0.28. A differing copy exits 3. Two copies with the wrong size also exit 3.
+RESULTS | ../results/asa_copy.txt
+
+CASE | the-two-asa-rigs-stay-copies
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/asa_copy_op | $HOUSE/&.widgits/concept-bank/ops/asa_copy_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/asa_copy_op | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/rig_asa.pdl | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m2_annex/rig_asa.pdl
+EXPECT_EXIT | 0 | the-copies-match
+EXPECT_OUT_IS | copies=1 pistol=0.08 0.06 0.28 | HAND-the-box-size
+WRITE | other.pdl | PART \p pistol \p arm_r \p voxel \p 4 \p 0.08 0.06 0.10 \p 0 0 0 \p 0 0 0 \p 0 0 0 \p 1 1 1 \p 255 \p gun\n
+RUN | $T/asa_copy_op | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/rig_asa.pdl | $T/other.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-different-copy-is-refused
+RUN | cp | $T/other.pdl | $T/other2.pdl
+RUN | $T/asa_copy_op | $T/other.pdl | $T/other2.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-wrong-size-on-both-copies-is-refused

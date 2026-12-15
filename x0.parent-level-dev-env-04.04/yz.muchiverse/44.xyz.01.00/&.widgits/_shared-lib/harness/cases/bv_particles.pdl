@@ -1,0 +1,148 @@
+# bv_particles (2026-12-14): the ENGINE particle rule (&.widgits/board-viewer/ops/bv_particles.inc) against the OP rule (@.apps/0_the_title_screen/ops/particle_op.c): the SAME rule lives in two places (the engine reads the clock, a harness or a person asks the op), so the two outputs are compared BYTE FOR BYTE for 3 files x 14 times (0 ms to one hour), including the hashed jitter and a 1-hour-old world. The test tool prints in the op format.
+RESULTS | ../results/bv_particles.txt
+CASE    | parity
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/particle_op.c | particle_op.c
+COPY | &.widgits/board-viewer/ops/bv_particles.inc | bv_particles.inc
+COPY | &.widgits/board-viewer/ops/bv_particles_test.c | bv_particles_test.c
+COPY | @.apps/0_the_title_screen/jobs/particle_test.pdl | a.pdl
+COPY | @.apps/0_the_title_screen/jobs/particle_spread.pdl | b.pdl
+COPY | @.apps/0_the_title_screen/particle_presets.pdl | c.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | op.bin | particle_op.c | -lm
+EXPECT_EXIT | 0 | the-op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | eng.bin | bv_particles_test.c | -lm
+EXPECT_EXIT | 0 | the-engine-rule-builds-strict
+RUN | sh | -c | ./op.bin a.pdl 0 > o.txt; ./eng.bin a.pdl 0 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-0-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 1 > o.txt; ./eng.bin a.pdl 1 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-1-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 499 > o.txt; ./eng.bin a.pdl 499 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-499-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 500 > o.txt; ./eng.bin a.pdl 500 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-500-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 1199 > o.txt; ./eng.bin a.pdl 1199 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-1199-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 1200 > o.txt; ./eng.bin a.pdl 1200 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-1200-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 1999 > o.txt; ./eng.bin a.pdl 1999 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-1999-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 2000 > o.txt; ./eng.bin a.pdl 2000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-2000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 2001 > o.txt; ./eng.bin a.pdl 2001 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-2001-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 3777 > o.txt; ./eng.bin a.pdl 3777 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-3777-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 5000 > o.txt; ./eng.bin a.pdl 5000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-5000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 12345 > o.txt; ./eng.bin a.pdl 12345 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-12345-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 100000 > o.txt; ./eng.bin a.pdl 100000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-100000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin a.pdl 3600000 > o.txt; ./eng.bin a.pdl 3600000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-a-at-3600000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 0 > o.txt; ./eng.bin b.pdl 0 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-0-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 1 > o.txt; ./eng.bin b.pdl 1 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-1-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 499 > o.txt; ./eng.bin b.pdl 499 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-499-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 500 > o.txt; ./eng.bin b.pdl 500 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-500-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 1199 > o.txt; ./eng.bin b.pdl 1199 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-1199-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 1200 > o.txt; ./eng.bin b.pdl 1200 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-1200-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 1999 > o.txt; ./eng.bin b.pdl 1999 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-1999-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 2000 > o.txt; ./eng.bin b.pdl 2000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-2000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 2001 > o.txt; ./eng.bin b.pdl 2001 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-2001-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 3777 > o.txt; ./eng.bin b.pdl 3777 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-3777-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 5000 > o.txt; ./eng.bin b.pdl 5000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-5000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 12345 > o.txt; ./eng.bin b.pdl 12345 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-12345-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 100000 > o.txt; ./eng.bin b.pdl 100000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-100000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin b.pdl 3600000 > o.txt; ./eng.bin b.pdl 3600000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-b-at-3600000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 0 > o.txt; ./eng.bin c.pdl 0 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-0-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 1 > o.txt; ./eng.bin c.pdl 1 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-1-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 499 > o.txt; ./eng.bin c.pdl 499 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-499-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 500 > o.txt; ./eng.bin c.pdl 500 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-500-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 1199 > o.txt; ./eng.bin c.pdl 1199 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-1199-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 1200 > o.txt; ./eng.bin c.pdl 1200 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-1200-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 1999 > o.txt; ./eng.bin c.pdl 1999 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-1999-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 2000 > o.txt; ./eng.bin c.pdl 2000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-2000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 2001 > o.txt; ./eng.bin c.pdl 2001 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-2001-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 3777 > o.txt; ./eng.bin c.pdl 3777 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-3777-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 5000 > o.txt; ./eng.bin c.pdl 5000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-5000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 12345 > o.txt; ./eng.bin c.pdl 12345 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-12345-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 100000 > o.txt; ./eng.bin c.pdl 100000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-100000-ms-engine-equals-op
+RUN | sh | -c | ./op.bin c.pdl 3600000 > o.txt; ./eng.bin c.pdl 3600000 > e.txt
+RUN | cmp | o.txt | e.txt
+EXPECT_EXIT | 0 | file-c-at-3600000-ms-engine-equals-op
+RUN | sh | -c | ./eng.bin a.pdl 1200 > e1200.txt
+EXPECT_HAS | e1200.txt | 0.520 | HAND-the-engine-gives-the-ember-height-0.52-at-1200-ms-by-itself
+RUN | sh | -c | ./op.bin b.pdl 1200 > o1.txt; sed 's/9$/10/' b.pdl > b2.pdl; ./eng.bin b2.pdl 1200 > e2.txt
+RUN | cmp | -s | o1.txt | e2.txt
+EXPECT_EXIT | 1 | NEGATIVE-a-different-seed-gives-different-output-so-the-comparison-can-fail
+RUN | ./eng.bin | nofile.pdl | 0
+EXPECT_EXIT | 3 | no-file-is-refused-by-the-test-tool-the-engine-just-draws-nothing
+CLEAN |

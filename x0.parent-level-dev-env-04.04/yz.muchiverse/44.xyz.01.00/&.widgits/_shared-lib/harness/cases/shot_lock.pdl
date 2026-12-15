@@ -1,0 +1,21 @@
+# shot_lock (2026-12-09, shot lock): the three shot numbers stay put. HAND: hangar/rules.pdl has RULE ammo_per_shot 1, imp_sight 8, imp_attack_range 1, so the op prints ammo=1 sight=8 reach=1; a blank line between rows changes nothing; ammo 9 is refused with exit 3; no argument is a usage error (exit 2) and a missing file is refused (exit 2).
+RESULTS | ../results/shot_lock.txt
+
+CASE | the-shot-numbers-stay-put
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/shot_lock_op | $HOUSE/@.apps/doom/ops/shot_lock_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/shot_lock_op | $HOUSE/@.apps/doom/hangar/rules.pdl
+EXPECT_EXIT | 0 | the-shot-matches
+EXPECT_OUT_IS | ammo=1 sight=8 reach=1 | HAND-the-shot
+WRITE | bad.pdl | RULE \p ammo_per_shot \p 9\nRULE \p imp_sight \p 8\nRULE \p imp_attack_range \p 1\n
+RUN | $T/shot_lock_op | $T/bad.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-wrong-ammo-is-refused
+WRITE | gap.pdl | \nRULE \p ammo_per_shot \p 1\n\nRULE \p imp_sight \p 8\nRULE \p imp_attack_range \p 1\n
+RUN | $T/shot_lock_op | $T/gap.pdl
+EXPECT_EXIT | 0 | a-blank-line-does-not-stop-the-scan
+EXPECT_OUT_IS | ammo=1 sight=8 reach=1 | HAND-the-same-shot-through-a-gap
+RUN | $T/shot_lock_op
+EXPECT_EXIT | 2 | NEGATIVE-no-argument-is-a-usage-error
+RUN | $T/shot_lock_op | $T/nope.pdl
+EXPECT_EXIT | 2 | NEGATIVE-a-missing-file-is-refused

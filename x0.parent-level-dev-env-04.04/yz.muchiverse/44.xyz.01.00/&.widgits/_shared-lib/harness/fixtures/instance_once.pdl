@@ -1,0 +1,4 @@
+# instance_once: a once=1 step runs to completion and must exit 0; this one fails, so start must fail (4).
+INSTANCE | on | dest=/tmp/inst_pipeonce
+INCLUDE | app
+PROC | prep | false | once=1

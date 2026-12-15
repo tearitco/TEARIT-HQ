@@ -1,0 +1,12 @@
+# Lesson g0 (rmmc, 2026-12-08, D229): PLAY the simple machines, hands-on. The final tutorial of the gyms: no film, keys and what you should see. Every key below RAN in the harness (cases rmmc_lever, rmmc_machines) through the verb page the key sends; a human pressing them in the open window was NOT done by me.
+LESSON | g0 | Play the simple machines
+NOTE | Keys: arrows walk, n = the next machine (lever, pulley, incline, wheel, wedge, screw), h = the next step (build, load, board, push). The ledger decides; the keys only pick a verb. NOT BUILT: a key for a heavier load, moving the pivot, a stone you place by hand, motion between the two states of a machine.
+STEP | 1 | Open the game | Open the Minecraft island (rmmc) in the editor. The machines are drawn by the engine: after an update close the board and open it again, an open board keeps the old engine. | -
+STEP | 2 | Find open ground | Walk with the arrow keys to open grass with three free cells to the east of Asa. The machine will stand two cells east of her. | -
+STEP | 3 | Choose a machine | Press n to pick which machine h builds next. The order is lever, pulley, incline, wheel, wedge, screw, then the lever again. The lever is the default. | -
+STEP | 4 | Build it | Press h. The machine appears two cells east of Asa, with its default size: the lever arms are 3 and 1 cells, the ramp 4 long and 1 high, and so on. Press n then h again to rebuild a different one. | -
+STEP | 5 | Put a load on | Press h again. A load of 1000 newtons goes on the load side. It is a number in the ledger, not a block you place yet. | -
+STEP | 6 | Walk onto the plate | Press h once more: it refuses and tells you the cell of the effort plate. For the lever it is the far end of the long arm, for every other machine the cell just south of it. Walk there with the arrow keys. | -
+STEP | 7 | Board | Press h on the plate. Asa is now the effort: her weight is 686 newtons. | -
+STEP | 8 | Push | Press h. The result is lifted or stuck: her force times the machine's mechanical advantage must be at least the load. When it lifts, the picture changes: the lever tilts, the crate climbs the ramp, the load is hauled up, the log splits or the screw sinks in. | -
+STEP | 9 | See what you learned | Force is gained and distance is paid, and no machine gives back more work than you put in. Open the lessons 8 to 13 in this list and press Watch to see each machine explained in a film. | -

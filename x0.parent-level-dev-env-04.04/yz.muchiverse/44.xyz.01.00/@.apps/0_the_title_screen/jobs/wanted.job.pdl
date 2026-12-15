@@ -1,0 +1,9 @@
+# wanted.job.pdl - hand-off recipe (2026-12-14): wanted_op.c, a GAME MECHANIC as a pure op (the mechanics-as-ops standard, D92). Run on the MAC (WORKER row), judged here.
+JOB | wanted | opencode/subq-savant-1.4-free,opencode/iceman-free,opencode/big-pickle,opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free,opencode/mimo-v2.6-flash-free,opencode/nemotron-3.5-lightning-free | 400 | @.apps/0_the_title_screen/jobs/wanted.task.txt | wanted_op.c
+INPUT | @.apps/0_the_title_screen/ops/title_step.c
+INPUT | @.apps/0_the_title_screen/jobs/wanted_rules.pdl
+INPUT | @.apps/0_the_title_screen/jobs/wanted_test.pdl
+INPUT | @.apps/0_the_title_screen/jobs/wanted_expected.txt
+INPUT | @.apps/0_the_title_screen/jobs/wanted_bad.pdl
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o w.bin wanted_op.c && { for t in 0 9999 10000 20000 30000 60000; do ./w.bin wanted_rules.pdl wanted_test.pdl c1 $t; done; ./w.bin wanted_rules.pdl wanted_test.pdl c2 5000; ./w.bin wanted_rules.pdl wanted_test.pdl c3 2000; ./w.bin wanted_rules.pdl wanted_test.pdl c9 5000; } > o.txt && cmp o.txt wanted_expected.txt && ./w.bin wanted_rules.pdl wanted_test.pdl c1 -5 2>/dev/null; [ $? = 2 ] && ./w.bin wanted_rules.pdl wanted_bad.pdl c1 5 2>/dev/null; [ $? = 3 ]
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

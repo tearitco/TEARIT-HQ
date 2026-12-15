@@ -1,0 +1,14 @@
+# bv_plants (2026-12-09, owner: Minecraft style grass and flowers): the GPU shader draws crossed procedural sprites on empty cells over solid ground when u_plants > 0. Proof is headless (EGL): density 0 is BYTE IDENTICAL to the shader as it was before plants (pinned in fixtures/bv_raymarch_before_plants.frag), the same seed twice is identical, another seed differs, at density 0.5 more than 1 percent of pixels differ. A case that checks pixels does not judge the LOOK: the picture was opened by the lead agent (see the commit). TRAP: the shader file is looked up NEXT TO THE BINARY first, so a stale bv_raymarch.frag in /tmp was picked up once; this case sets BV_SHADER_FILE explicitly. Drafted by the free worker opencode/muse-ember-1.1-free, read and run by Claude.
+RESULTS | ../results/bv_plants.txt
+ENV | LC_ALL | C
+CASE | plants
+SCRATCH |
+COPY | &.widgits/_shared-lib/harness/fixtures/bv_raymarch_before_plants.frag | bv_raymarch_orig.frag
+RUN | sh | -c | cd "$HOUSE/&.widgits/board-viewer/ops" && gcc -O2 -I. -o $T/plant bv_gpu_plant_test.c bv_gpu_raymarch.c -lm -lEGL -lGLESv2
+EXPECT_EXIT | 0 | the-plant-test-compiles-against-the-real-shader-files
+RUN | sh | -c | cd "$HOUSE/&.widgits/board-viewer/ops" && BV_SHADER_FILE="$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag" $T/plant
+EXPECT_EXIT | 0 | all-four-pixel-checks-hold-including-density-0-byte-identical-to-the-pre-plants-shader
+RUN | sh | -c | cd "$HOUSE/&.widgits/board-viewer/ops" && gcc -O2 -I. -o $T/vt bv_gpu_voxel_test.c bv_gpu_raymarch.c -lm -lEGL -lGLESv2 && BV_SHADER_FILE="$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag" $T/vt
+EXPECT_EXIT | 0 | the-older-voxel-test-still-passes-with-the-plant-uniforms-added
+RUN | sh | -c | cd "$HOUSE/&.widgits/board-viewer/ops" && sed 's/plant_hash01(c.x, c.z, u_plant_seed) < u_plants/plant_hash01(c.x, c.z, u_plant_seed) < 0.0/' bv_raymarch.frag > $T/sab.frag && BV_SHADER_FILE=$T/sab.frag $T/plant
+EXPECT_EXIT | 1 | NEGATIVE-a-shader-that-never-places-a-plant-fails-the-pixel-check

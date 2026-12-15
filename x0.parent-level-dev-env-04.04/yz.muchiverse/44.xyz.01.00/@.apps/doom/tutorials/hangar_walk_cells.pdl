@@ -1,0 +1,9 @@
+# Kept from commit 837bb5873. The walk reached the annex. Spoken lines still used digits. Not rewritten.
+LESSON | hangar_walk_cells | Hangar to the annex
+NOTE | Each step is one shown beat. North decreases y. Shoot is hangar shoot with a direction. A killing shot does not let that imp hit on the same page. Do not walk the annex at 5 hp.
+STEP | 1 | Stand at the start | Cell 9, 66. In is on. The pistol is in the picture. Pitch is -25 so the hall shows. | hangar
+STEP | 2 | Take the red key | Two north steps land on 9, 64. The ledger writes the red key. | hangar move N
+STEP | 3 | Open the red door | At 10, 64, facing east, use opens red1 at 11, 64. | hangar use
+STEP | 4 | Shoot both imps | Shoot north until imp2 is dead, then south until imp1 is dead. Health is 5. | hangar shoot N
+STEP | 5 | Step on the exit | East to 15, 64, then south onto 15, 66. The op prints status complete. | hangar move S
+STEP | 6 | The annex start | The ledger is e1m2_annex at 2, 7, hp 5, ammo 43. The page tab still says E1M1 Hangar. | hangar

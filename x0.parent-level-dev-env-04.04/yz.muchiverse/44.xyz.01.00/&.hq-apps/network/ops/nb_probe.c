@@ -7,7 +7,11 @@
  *
  *   nb_probe --worker <nb_js_worker.+x> --page page.js --dom fetch.dom --probe probe.js --console console.txt
  *            [--href URL] [--title T] [--css FILE] [--width N] [--height N] [--budget SECONDS]
- *            [--load-timeout S] [--eval-timeout S]
+ *            [--load-timeout S] [--eval-timeout S] [--shot PNGFILE]
+ * [--shot PNGFILE]: after EVAL, send the chrome worker's SHOT frame and verify
+ * PNGFILE was written (size + PNG magic); a worker without SHOT support
+ * (e.g. QuickJS, which answers STATUS ok to anything) FAILs here, which is
+ * the negative control for cases/nb_shot.pdl.
  * Prints one JSON object on stdout: {status, eval_status, frames[], console[], fetches[], stderr, errors[]}. A non-empty "errors" means the run is NOT evidence.
  * Exit 0 when the worker answered STATUS for the probe's EVAL, 1 otherwise (same contract as the Python it replaces).
  *
@@ -151,7 +155,7 @@ static char *slurp(const char *path, size_t cap, int tail) {   /* whole file (or
 }
 
 int main(int argc, char **argv) {
-    const char *worker = NULL, *page = NULL, *dom = NULL, *href = "https://example.com/", *title = "probe", *css = "", *probe = NULL, *console = NULL;
+    const char *worker = NULL, *page = NULL, *dom = NULL, *href = "https://example.com/", *title = "probe", *css = "", *probe = NULL, *console = NULL, *shot = NULL;
     int width = 800, height = 600, budget = 120; double load_to = 180.0, eval_to = 120.0;
     for (int i = 1; i + 1 < argc; i += 2) {
         const char *k = argv[i], *v = argv[i + 1];
@@ -159,12 +163,12 @@ int main(int argc, char **argv) {
         else if (!strcmp(k, "--href")) href = v; else if (!strcmp(k, "--title")) title = v; else if (!strcmp(k, "--css")) css = v;
         else if (!strcmp(k, "--width")) width = atoi(v); else if (!strcmp(k, "--height")) height = atoi(v); else if (!strcmp(k, "--probe")) probe = v;
         else if (!strcmp(k, "--budget")) budget = atoi(v); else if (!strcmp(k, "--load-timeout")) load_to = atof(v); else if (!strcmp(k, "--eval-timeout")) eval_to = atof(v);
-        else if (!strcmp(k, "--console")) console = v; else { fprintf(stderr, "nb_probe: unknown option %s\n", k); return 2; }
+        else if (!strcmp(k, "--console")) console = v; else if (!strcmp(k, "--shot")) shot = v; else { fprintf(stderr, "nb_probe: unknown option %s\n", k); return 2; }
     }
-    if (!worker || !page || !dom || !probe || !console) { fprintf(stderr, "usage: nb_probe --worker W --page P --dom D --probe J --console C [--href U] [--title T] [--css F] [--width N] [--height N] [--budget S] [--load-timeout S] [--eval-timeout S]\n"); return 2; }
+    if (!worker || !page || !dom || !probe || !console) { fprintf(stderr, "usage: nb_probe --worker W --page P --dom D --probe J --console C [--href U] [--title T] [--css F] [--width N] [--height N] [--budget S] [--load-timeout S] [--eval-timeout S] [--shot PNG]\n"); return 2; }
     signal(SIGPIPE, SIG_IGN);
 
-    List errors = {0}, frames = {0}, fetches = {0}; char *st = NULL, *st2 = NULL;
+    List errors = {0}, frames = {0}, fetches = {0}; char *st = NULL, *st2 = NULL, *st3 = NULL; long shot_bytes = -1;
     unlink(console);
     char errpath[] = "/tmp/nb_probe_err.XXXXXX"; int efd = mkstemp(errpath); if (efd < 0) { perror("mkstemp"); return 2; }
     int to_w[2], from_w[2]; if (pipe(to_w) || pipe(from_w)) { perror("pipe"); return 2; }
@@ -188,6 +192,31 @@ int main(int argc, char **argv) {
     if (!errors.n) { st2 = pump(wfd, rfd, &fetches, eval_to, &frames); if (!st2) { char m[96]; snprintf(m, sizeof m, "no STATUS from EVAL within %.0fs", eval_to); list_add(&errors, m); } }
     free(ev); free(pr);
 
+    if (shot && !errors.n) {
+        char sp[8192]; snprintf(sp, sizeof(sp), "SHOT\n%s", shot);
+        if (wsend(wfd, sp) < 0) list_add(&errors, "worker is gone, SHOT could not be written");
+        else {
+            st3 = pump(wfd, rfd, &fetches, eval_to, &frames);
+            if (!st3) list_add(&errors, "no STATUS from SHOT");
+            else {
+                FILE *sf = fopen(shot, "rb");
+                unsigned char magic[4] = {0};
+                if (sf) { if (fread(magic, 1, 4, sf) < 4) magic[0] = 0; fclose(sf); }
+                struct stat sst;
+                if (sf && stat(shot, &sst) == 0 && sst.st_size > 32 &&
+                    magic[0] == 0x89 && magic[1] == 'P' && magic[2] == 'N' && magic[3] == 'G')
+                    shot_bytes = (long)sst.st_size;
+                else list_add(&errors, "SHOT produced no valid PNG");
+            }
+        }
+        FILE *cf = fopen(console, "a");
+        if (cf) {
+            if (shot_bytes >= 0) fprintf(cf, "\n=>SHOT_OK bytes=%ld\n", shot_bytes);
+            else fprintf(cf, "\n=>SHOT_FAIL\n");
+            fclose(cf);
+        }
+    }
+
     wsend(wfd, "QUIT"); close(wfd); usleep(300000);
     int status; if (waitpid(pid, &status, WNOHANG) == 0) {
         kill(pid, SIGTERM); double dl = now_s() + 5.0; while (waitpid(pid, &status, WNOHANG) == 0 && now_s() < dl) usleep(50000);
@@ -201,7 +230,9 @@ int main(int argc, char **argv) {
 
     FILE *o = stdout; fputs("{\n  \"status\": ", o); if (st) json_str(o, st); else fputs("null", o);
     fputs(",\n  \"eval_status\": ", o); if (st2) json_str(o, st2); else fputs("null", o);
+    fputs(",\n  \"shot_status\": ", o); if (st3) json_str(o, st3); else fputs("null", o);
+    fputs(",\n  \"shot_bytes\": ", o); fprintf(o, "%ld", shot_bytes);
     fputs(",\n  \"frames\": ", o); json_list(o, &frames); fputs(",\n  \"console\": ", o); json_list(o, &cons); fputs(",\n  \"fetches\": ", o); json_list(o, &fetches);
     fputs(",\n  \"stderr\": ", o); json_str(o, errtxt ? errtxt : ""); fputs(",\n  \"errors\": ", o); json_list(o, &errors); fputs("\n}\n", o); fflush(o);
-    return st2 ? 0 : 1;
+    return (st2 && (!shot || shot_bytes >= 0)) ? 0 : 1;
 }

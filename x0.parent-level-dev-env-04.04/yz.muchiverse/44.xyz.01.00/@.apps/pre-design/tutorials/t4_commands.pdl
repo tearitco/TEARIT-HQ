@@ -1,0 +1,11 @@
+# Lesson 4: commands with receipts (from the external review of 2026-12-05; the quality-control notes).
+LESSON | t4 | 4. Commands and receipts
+NOTE | The review's idea: do not make an agent pretend to be a keyboard. Both the keyboard and the agent send explicit commands that name their target, and every command returns a receipt (done, refused, out of range, blocked). The house already does this in its ops: a rule is an op, the ledger row is the receipt.
+STEP | 1 | An op is a command | harness_menu_op takes a verb and named arguments, and its EXIT CODE is the receipt: 0 ran ok, 1 ran and failed, 2 refused (unknown id, bad row), 3 needs confirm. | '&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' pick "$HOUSE" pre-design office stamp
+STEP | 2 | Read the receipt | Run it, then print the exit code. Never guess that it worked. | echo "exit=$?"
+STEP | 3 | A refusal is data | Ask for an id that does not exist: the op refuses with exit 2 and a line saying why. A good command refuses loudly. | '&.widgits/_shared-lib/ops/+x/harness_menu_op.+x' pick "$HOUSE" pre-design office nope; echo "exit=$?"
+STEP | 4 | One owner of input | Only ONE thing owns the control at a time: a menu layer or one entity (the xelector possesses a body). Possession needs faith 70 or more (lesson 1). A hand-over is one atomic row, not two key presses.
+STEP | 5 | Game rules | Every rule of a game is an op called by an event page; the ledger row it appends is the receipt. Read the decision D92 before adding a mechanic. | grep -n 'D92' '#.#.calendar-dox/!.HQ-IQ-BOOK/02-architecture/DESIGN-CHOICE-TEST-AND-DECISION-LOG.md'
+NOTE | NOT BUILT: ONE command bus where keys and agents both send PossessEntity, EquipItem, DestroyTarget and MenuNavigate with named targets, and get a structured receipt back. Today each game op has its own verbs. This is the design target; the review's four commands are the first names to use.
+CONCEPT | receipt | 55 | a command returns a structured result: the exit code and the ledger row
+CONCEPT | refusal_is_data | 45 | a good command refuses loudly (exit 2 and a reason)
