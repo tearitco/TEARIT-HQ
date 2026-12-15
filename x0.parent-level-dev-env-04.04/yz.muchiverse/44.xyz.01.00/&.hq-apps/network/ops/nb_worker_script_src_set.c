@@ -23,7 +23,9 @@ static JSValue nb_script_src_set(JSContext *ctx, JSValueConst this_val, int argc
     /* Fetch the script content using nbFetchSync logic */
     char *rb = NULL; size_t rn = 0; int status = 0; char errbuf[256] = "";
 
-    if (strncmp(resolved_url, "file:", 5) == 0) {
+    if (nb_blob_lookup(ctx, resolved_url, &rb, &rn)) {
+        status = 200;
+    } else if (strncmp(resolved_url, "file:", 5) == 0) {
         const char *p = resolved_url + 5;
         while (*p == '/') p++;
         if (strncmp(p, "localhost", 9) == 0 && p[9] == '/') p += 10;
@@ -95,12 +97,18 @@ static JSValue nb_script_src_set(JSContext *ctx, JSValueConst this_val, int argc
     }
 
     if (status == 200 && rb && rn > 0) {
-        /* Execute the script in the worker context */
-        nb_execute_script_in_worker(ctx, resolved_url, rb, n);
+        /* Defer execution to a microtask (Chrome-style async dynamic
+         * script execution); load/error fires after it runs. Sync
+         * fallback when the queue is full or unavailable. */
+        if (!nb_script_enqueue(ctx, resolved_url, rb, n)) {
+            int erc = nb_execute_script_in_worker(ctx, resolved_url, rb, n);
+            nb_script_fire(ctx, n, erc == 0 ? "load" : "error");
+        }
         free(rb);
     } else {
         if (rb) free(rb);
         if (errbuf[0]) fprintf(stderr, "WERR| script load %s: %s\n", resolved_url, errbuf);
+        nb_script_fire(ctx, n, "error");
     }
 
     JS_FreeCString(ctx, s);

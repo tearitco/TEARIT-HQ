@@ -23,6 +23,43 @@ static void ce_upgrade_one(JSContext *ctx, NbNode *n, JSValue ctor) {
                 char buf[1536];
                 const char *m = js_error_to_cstr(ctx, buf, sizeof(buf));
                 if (g_trace_cb) fprintf(stderr, "CE|ctor(%s): %s\n", n->tag ? n->tag : "?", m ? m : buf);
+                JS_FreeValue(ctx, r);
+                /* ES6 class ctor refused plain call (Polymer 3 elements):
+                 * flag the pending wrapper so the HTMLElement base ctor
+                 * returns IT (state lands on the real element directly);
+                 * fall back to construct+copy if the chain never reaches
+                 * HTMLElement. */
+                {
+                    JSValue gg = JS_GetGlobalObject(ctx);
+                    JS_SetPropertyStr(ctx, gg, "__nb_ce_pending", JS_DupValue(ctx, wrapper));
+                    JS_FreeValue(ctx, gg);
+                }
+                JSValue inst = JS_CallConstructor(ctx, ctor, 0, NULL);
+                {
+                    JSValue gg = JS_GetGlobalObject(ctx);
+                    JS_SetPropertyStr(ctx, gg, "__nb_ce_pending", JS_NULL);
+                    JS_FreeValue(ctx, gg);
+                }
+                if (JS_IsObject(inst) && JS_VALUE_GET_PTR(inst) != JS_VALUE_GET_PTR(wrapper)) {
+                    JSPropertyEnum *props = NULL; uint32_t plen = 0;
+                    if (JS_GetOwnPropertyNames(ctx, &props, &plen, inst, JS_GPN_STRING_MASK) >= 0) {
+                        for (uint32_t pi = 0; pi < plen; pi++) {
+                            JSValue v = JS_GetProperty(ctx, inst, props[pi].atom);
+                            if (!JS_IsException(v)) JS_SetProperty(ctx, wrapper, props[pi].atom, v);
+                            else { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+                        }
+                        js_free(ctx, props);
+                    }
+                }
+                if (JS_IsException(inst)) {
+                    if (g_trace_cb) {
+                        char buf2[1536];
+                        const char *m2 = js_error_to_cstr(ctx, buf2, sizeof(buf2));
+                        fprintf(stderr, "CE|ctor-construct(%s): %s\n", n->tag ? n->tag : "?", m2 ? m2 : buf2);
+                    } else { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+                }
+                JS_FreeValue(ctx, inst);
+                r = JS_UNDEFINED;
             }
             JS_FreeValue(ctx, r);
         }
@@ -104,6 +141,27 @@ static void ce_upgrade_one(JSContext *ctx, NbNode *n, JSValue ctor) {
     JS_FreeValue(ctx, proto);
 }
 
+}
+/* Clone steps (DOM spec): cloned custom elements are upgraded - the
+ * constructor runs on the clone. Polymer dom-repeat/dom-if stamp via
+ * cloneNode(true) of template content; without this, cloned elements
+ * never construct (__data missing, binding flush throws). */
+static void ce_upgrade_clone_tree(JSContext *ctx, NbNode *root) {
+    if (!root) return;
+    if (root->tag && strchr(root->tag, '-')) {
+        JSValue reg = ce_registry(ctx, 0);
+        if (JS_IsObject(reg)) {
+            JSValue ctor = JS_GetPropertyStr(ctx, reg, root->tag);
+            if (JS_IsObject(ctor)) ce_upgrade_one(ctx, root, ctor);
+            JS_FreeValue(ctx, ctor);
+        }
+        JS_FreeValue(ctx, reg);
+    }
+    for (NbNode *c = root->first_child; c; ) {
+        NbNode *nx = c->next_sibling;
+        ce_upgrade_clone_tree(ctx, c);
+        c = nx;
+    }
 }
 static void ce_upgrade_node_if_registered(JSContext *ctx, JSValue el, NbNode *n) {
     (void)el;

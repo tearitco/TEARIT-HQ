@@ -1,5 +1,7 @@
 /* nb_worker_install_proto_bases.c - Element.remove and HTMLElement/SVGElement/Text/CharacterData/Comment prototype bases (mechanical extract, single-TU include) */
     JS_SetPropertyStr(ctx, Ep, "remove",         JS_NewCFunction(ctx, nb_el_remove_js, "remove", 0));
+    JS_SetPropertyStr(ctx, Ep, "animate",        JS_NewCFunction(ctx, nb_el_animate, "animate", 2));
+    JS_SetPropertyStr(ctx, Ep, "getAnimations",  JS_NewCFunction(ctx, nb_el_getAnimations, "getAnimations", 0));
     JSValue Hp = JS_NewObject(ctx);
     JS_SetPrototype(ctx, Hp, Ep);
     JS_SetPropertyStr(ctx, Hp, "constructor", JS_DupValue(ctx, Hf));

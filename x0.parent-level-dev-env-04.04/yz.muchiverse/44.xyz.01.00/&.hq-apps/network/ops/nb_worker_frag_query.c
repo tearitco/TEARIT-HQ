@@ -3,8 +3,11 @@ static JSValue nb_frag_querySelector(JSContext *ctx, JSValueConst this_val, int 
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
     const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    if (sel && nb_sel_invalid(sel)) { JSValue e = nb_sel_throw_syntax(ctx, sel); JS_FreeCString(ctx, owned); return e; }
     if (!n || !sel) { JS_FreeCString(ctx, owned); return JS_NULL; }
+    NbNode *old_scope = g_sel_scope; g_sel_scope = n;
     NbNode *r = query_first(n, sel);
+    g_sel_scope = old_scope;
     JS_FreeCString(ctx, owned);
     if (r) return push_node(ctx, r);
     return JS_NULL;
@@ -13,10 +16,13 @@ static JSValue nb_frag_querySelectorAll(JSContext *ctx, JSValueConst this_val, i
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
     const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    if (sel && nb_sel_invalid(sel)) { JSValue e = nb_sel_throw_syntax(ctx, sel); JS_FreeCString(ctx, owned); return e; }
     JSValue arr = JS_NewArray(ctx);
     if (n && sel) {
         int i = 0;
+        NbNode *old_scope = g_sel_scope; g_sel_scope = n;
         qsa_into(ctx, n, sel, arr, &i);
+        g_sel_scope = old_scope;
         JS_SetPropertyStr(ctx, arr, "length", JS_NewInt32(ctx, i));
     }
     JS_FreeCString(ctx, owned);
@@ -27,7 +33,8 @@ static JSValue nb_frag_getElementById(JSContext *ctx, JSValueConst this_val, int
     NbNode *n = get_this(ctx, this_val);
     char *owned = NULL;
     const char *id = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
-    if (!n || !id) { JS_FreeCString(ctx, owned); return JS_NULL; }
+    /* spec: an empty-string id never matches, even an element with id="" */
+    if (!n || !id || !*id) { JS_FreeCString(ctx, owned); return JS_NULL; }
     NbNode *r = find_by_id(n, id);
     JS_FreeCString(ctx, owned);
     if (r) return push_node(ctx, r);

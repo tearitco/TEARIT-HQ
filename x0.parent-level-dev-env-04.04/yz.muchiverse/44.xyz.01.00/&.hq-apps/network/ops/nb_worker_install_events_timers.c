@@ -316,6 +316,10 @@ static void install_events_timers(JSContext *ctx) {
             "if(!Object.getOwnPropertyDescriptor(p,'contentWindow'))Object.defineProperty(p,'contentWindow',{get:function(){return window;},configurable:true});"
             "if(!Object.getOwnPropertyDescriptor(p,'contentDocument'))Object.defineProperty(p,'contentDocument',{get:function(){return window.document;},configurable:true});"
             "}"
+            /* frames[0] shim: first iframe's contentWindow is this window
+               in our model, so frames[0].document is the main document
+               (WPT Node-appendChild adopting tests). */
+            "try{if(document.querySelector('iframe')&&!Object.getOwnPropertyDescriptor(window,'0'))Object.defineProperty(window,'0',{get:function(){return window;},configurable:true});}catch(e){}"
             "}catch(e){}})();";
         JSValue rv = JS_Eval(ctx, ijs, strlen(ijs), "<worker_iframe>", JS_EVAL_TYPE_GLOBAL);
         if (JS_IsException(rv)) { JSValue ex=JS_GetException(ctx); JS_FreeValue(ctx,ex); }

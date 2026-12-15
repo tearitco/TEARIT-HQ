@@ -8,7 +8,25 @@ static NbNode *get_node(JSContext *ctx, JSValueConst v) {
         if (JS_ToInt32(ctx, &iv, k) == 0) i = (int)iv;
     }
     JS_FreeValue(ctx, k);
-    if (i < 0 || i >= g_nodecount) return NULL;
+    if (i < 0 || i >= g_nodecount) {
+        /* ShadyDOM wrapper interop: in force/noPatch mode (YouTube sets
+         * window.ShadyDOM={force:true,noPatch:true}) Polymer/ShadyDOM
+         * passes P-wrappers (own __shady + .node -> real wrapper) into
+         * native methods and calls natives with P as `this`. Without
+         * this, every such call saw a null node (append-self guard,
+         * empty attributes, dead Polymer bindings). Gate on __shady so
+         * ordinary {node} objects are unaffected. */
+        JSValue sh = JS_GetPropertyStr(ctx, v, "__shady");
+        int is_shady = JS_IsObject(sh);
+        JS_FreeValue(ctx, sh);
+        if (is_shady) {
+            JSValue inner = JS_GetPropertyStr(ctx, v, "node");
+            NbNode *rn = JS_IsObject(inner) ? get_node(ctx, inner) : NULL;
+            JS_FreeValue(ctx, inner);
+            return rn;
+        }
+        return NULL;
+    }
     return g_nodeindex[i];
 }
 /* Node from the `this` binding of an element native (QuickJS passes the

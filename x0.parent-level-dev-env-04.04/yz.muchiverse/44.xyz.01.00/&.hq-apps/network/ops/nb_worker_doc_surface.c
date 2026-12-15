@@ -90,7 +90,7 @@ static JSValue nb_impl_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSV
     (void)this_val;(void)argc;(void)argv;
     return JS_ThrowTypeError(ctx, "Illegal constructor");
 }
-static JSValue nb_make_implementation(JSContext *ctx) {
+static JSValue nb_make_implementation(JSContext *ctx, JSValueConst owner_doc) {
     JSValue glob = JS_GetGlobalObject(ctx);
     JSValue ctor = JS_GetPropertyStr(ctx, glob, "DOMImplementation");
     if (!JS_IsFunction(ctx, ctor)) {
@@ -114,6 +114,8 @@ static JSValue nb_make_implementation(JSContext *ctx) {
     JS_SetPropertyStr(ctx, impl, "createDocument", JS_NewCFunction(ctx, nb_impl_createDocument, "createDocument", 3));
     JS_SetPropertyStr(ctx, impl, "createDocumentType", JS_NewCFunction(ctx, nb_impl_createDocumentType, "createDocumentType", 3));
     JS_SetPropertyStr(ctx, impl, "hasFeature", JS_NewCFunction(ctx, nb_impl_hasFeature, "hasFeature", 2));
+    if (JS_IsObject(owner_doc))
+        JS_SetPropertyStr(ctx, impl, "__nb_owner_doc", JS_DupValue(ctx, owner_doc));
     JS_FreeValue(ctx, ctor);
     JS_FreeValue(ctx, glob);
     return impl;
@@ -130,5 +132,5 @@ static void nb_install_doc_metadata(JSContext *ctx, JSValue doc, const char *con
     JS_SetPropertyStr(ctx, doc, "charset", JS_NewString(ctx, "UTF-8"));
     JS_SetPropertyStr(ctx, doc, "inputEncoding", JS_NewString(ctx, "UTF-8"));
     JS_SetPropertyStr(ctx, doc, "doctype", JS_NULL);
-    JS_SetPropertyStr(ctx, doc, "implementation", nb_make_implementation(ctx));
+    JS_SetPropertyStr(ctx, doc, "implementation", nb_make_implementation(ctx, doc));
 }

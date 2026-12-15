@@ -1,4 +1,5 @@
 /* nb_worker_clone.c - cloneNode/nbi_clone helpers (mechanical extract, single-TU include) */
+static void ce_upgrade_clone_tree(JSContext *ctx, NbNode *root);
 /* Deep/shallow copy. A shallow copy keeps tag/id/class/attrs/text but no
  * children, which is what cloneNode(false) means. The copy is orphan-listed
  * so teardown reclaims it if the page never inserts it. */
@@ -35,5 +36,6 @@ static JSValue nb_el_cloneNode(JSContext *ctx, JSValueConst this_val, int argc, 
     if (!n) return JS_NULL;
     int deep = (argc > 0) ? JS_ToBool(ctx, argv[0]) : 0;
     NbNode *c = nbi_clone(n, deep);
+    if (c) ce_upgrade_clone_tree(ctx, c);   /* clone steps upgrade CEs */
     return c ? push_node(ctx, c) : JS_NULL;
 }

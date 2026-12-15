@@ -9,24 +9,49 @@ static JSValue nb_mutation_observer_ctor(JSContext *ctx, JSValueConst this_val, 
 }
 static JSValue nb_mutation_observe(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     NbNode *target = (argc > 0 && JS_IsObject(argv[0])) ? get_node(ctx, argv[0]) : NULL;
+    if (!target && argc > 0 && JS_IsObject(argv[0]))
+        target = nb_childnodes_root(ctx, argv[0]);   /* observe(document, ...) */
     JSValue cb = JS_GetPropertyStr(ctx, this_val, "__nb_mut_callback");
     if (!target || !JS_IsFunction(ctx, cb)) {
         JS_FreeValue(ctx, cb);
-        JSValue e = JS_NewError(ctx);
-        if (!JS_IsException(e)) JS_SetPropertyStr(ctx, e, "message", JS_NewString(ctx, "TypeError: MutationObserver.observe requires a node and callback"));
-        return JS_Throw(ctx, e);
+        return JS_ThrowTypeError(ctx, "MutationObserver.observe requires a node and callback");
     }
     JSValue opts = (argc > 1 && JS_IsObject(argv[1])) ? JS_DupValue(ctx, argv[1]) : JS_UNDEFINED;
     int child_list = nb_mut_option_bool(ctx, opts, "childList");
     int subtree = nb_mut_option_bool(ctx, opts, "subtree");
     int attributes = nb_mut_option_bool(ctx, opts, "attributes");
     int character_data = nb_mut_option_bool(ctx, opts, "characterData");
-    if (!child_list && !attributes && !character_data) {
-        JS_FreeValue(ctx, opts);
-        JS_FreeValue(ctx, cb);
-        JSValue e = JS_NewError(ctx);
-        if (!JS_IsException(e)) JS_SetPropertyStr(ctx, e, "message", JS_NewString(ctx, "TypeError: an observer must observe at least one of childList, attributes, or characterData"));
-        return JS_Throw(ctx, e);
+    /* Spec option validation (WPT MutationObserver-sanity): presence of
+     * attributeOldValue/attributeFilter defaults attributes on when
+     * attributes is omitted (likewise characterDataOldValue), and the
+     * explicit-false combinations are TypeErrors. Throws must be real
+     * TypeErrors (assert_throws_js checks the prototype). */
+    {
+        #define MUT_HAS(key) ({ JSValue _v = JS_IsObject(opts) ? JS_GetPropertyStr(ctx, opts, key) : JS_UNDEFINED; int _h = !JS_IsUndefined(_v); JS_FreeValue(ctx, _v); _h; })
+        int has_attr_old = MUT_HAS("attributeOldValue");
+        int has_filter = MUT_HAS("attributeFilter");
+        int has_cd_old = MUT_HAS("characterDataOldValue");
+        int attr_present = MUT_HAS("attributes");
+        int cd_present = MUT_HAS("characterData");
+        int attr_old = nb_mut_option_bool(ctx, opts, "attributeOldValue");
+        int cd_old = nb_mut_option_bool(ctx, opts, "characterDataOldValue");
+        #undef MUT_HAS
+        if (!attr_present && (has_attr_old || has_filter)) attributes = 1;
+        if (!cd_present && has_cd_old) character_data = 1;
+        const char *bad = NULL;
+        if (attr_old && attr_present && !attributes)
+            bad = "attributeOldValue is true but attributes is false";
+        else if (has_filter && attr_present && !attributes)
+            bad = "attributeFilter is present but attributes is false";
+        else if (cd_old && cd_present && !character_data)
+            bad = "characterDataOldValue is true but characterData is false";
+        else if (!child_list && !attributes && !character_data)
+            bad = "an observer must observe at least one of childList, attributes, or characterData";
+        if (bad) {
+            JS_FreeValue(ctx, opts);
+            JS_FreeValue(ctx, cb);
+            return JS_ThrowTypeError(ctx, "%s", bad);
+        }
     }
     int oi = nb_mut_find_observer(ctx, this_val);
     if (oi < 0) {
@@ -56,6 +81,8 @@ static JSValue nb_mutation_observe(JSContext *ctx, JSValueConst this_val, int ar
     t->subtree = subtree;
     t->attributes = attributes;
     t->character_data = character_data;
+    t->attr_old = nb_mut_option_bool(ctx, opts, "attributeOldValue");
+    t->cd_old = nb_mut_option_bool(ctx, opts, "characterDataOldValue");
     if (attributes && JS_IsObject(opts)) {
         JSValue names = JS_GetPropertyStr(ctx, opts, "attributeFilter");
         if (JS_IsArray(ctx, names)) {

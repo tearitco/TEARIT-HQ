@@ -21,9 +21,15 @@ static JSValue nb_fetch_sync(JSContext *ctx, JSValueConst this_val, int argc, JS
 
     char *rb = NULL; size_t rn = 0; int status = 0; char errbuf[256] = ""; char resp_hdrs[8192] = "";
 
-    nb_watchdog_pause();   /* a blocking curl must never trip the EVAL_BUDGET_SEC watchdog */
+    /* a blocking curl must never trip the watchdog: pause it here and
+     * restore-and-extend the caller's deadline after (see below). */
+    uint64_t wd_saved_deadline = g_watchdog_deadline;
+    uint64_t wd_saved_ms = now_ms();
+    nb_watchdog_pause();
 
-    if (strncmp(url, "file:", 5) == 0) {
+    if (nb_blob_lookup(ctx, url, &rb, &rn)) {
+        status = 200;
+    } else if (strncmp(url, "file:", 5) == 0) {
         /* normalize file://host/path, file:///path, file:/path -> /path */
         const char *p = url + 5;
         while (*p == '/') p++;
@@ -164,7 +170,19 @@ static JSValue nb_fetch_sync(JSContext *ctx, JSValueConst this_val, int argc, JS
         } else snprintf(errbuf, sizeof(errbuf), "unsupported scheme in %s", url);
     }
 
-    alarm(nb_budget());   /* re-arm the budget for the rest of the drain */
+    /* Restore the caller's watchdog deadline, extended by the time spent
+     * blocked in curl (no JS ran meanwhile, so the slice budget should
+     * not drain). Arming a fresh nb_budget() here instead leaked an
+     * armed deadline into whatever callback ran next and aborted it
+     * mid-flight (measured: timer callback interrupted inside fetch on
+     * accounts.google.com). This used to be alarm(nb_budget()) — a
+     * leftover from the pre-interrupt-handler watchdog: with no SIGALRM
+     * handler installed anywhere, the default disposition TERMINATED
+     * the worker (signal 14) whenever XHR/fetch armed it and it fired
+     * during C-side work. That was the silent mid-load worker death on
+     * youtube.com and accounts.google.com. */
+    if (wd_saved_deadline)
+        g_watchdog_deadline = wd_saved_deadline + (now_ms() - wd_saved_ms);
 
     JSValue o = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, o, "ok", JS_NewBool(ctx, status >= 200 && status < 300 && rb != NULL));

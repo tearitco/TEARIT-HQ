@@ -1,6 +1,10 @@
 /* nb_worker_node_tree_helpers.c - basic node tree helpers (mechanical extract, single-TU include) */
+/* DOM mutation generation (see clear_children): bumped at every
+ * structural choke point below so live-list caches never go stale. */
+static uint64_t g_dom_mutation_gen = 0;
 /* ---- node tree helpers (NbNode fields are public in nb_dom.h) ---- */
 static void local_append(NbNode *parent, NbNode *child) {
+    g_dom_mutation_gen++;
     child->parent = parent;
     child->next_sibling = NULL;
     if (parent->last_child) parent->last_child->next_sibling = child;
@@ -10,6 +14,7 @@ static void local_append(NbNode *parent, NbNode *child) {
 /* rung-2 remainder: insert `newn` before `refn` (a child of `parent`, or
  * NULL to append), like DOM insertBefore. Local append when refn is NULL. */
 static void local_insert_before(NbNode *parent, NbNode *newn, NbNode *refn) {
+    g_dom_mutation_gen++;
     newn->parent = parent;
     if (!refn) { local_append(parent, newn); return; }
     newn->next_sibling = refn;
@@ -29,6 +34,7 @@ static int is_child_of(NbNode *parent, NbNode *ch) {
 }
 static void node_detach(NbNode *n) {
     if (!n || !n->parent) return;
+    g_dom_mutation_gen++;
     NbNode *p = n->parent, *prev = NULL;
     for (NbNode *c = p->first_child; c; c = c->next_sibling) {
         if (c == n) break;
@@ -42,6 +48,10 @@ static void node_detach(NbNode *n) {
 }
 static void orphan_add(NbNode *n);
 static void clear_children(NbNode *n) {
+    /* Structural mutation: live lists must re-collect even where the
+       caller emits no childList record (empty textContent assignment
+       only rechecks observers). */
+    g_dom_mutation_gen++;
     while (n->first_child) {
         NbNode *c = n->first_child;
         node_detach(c);

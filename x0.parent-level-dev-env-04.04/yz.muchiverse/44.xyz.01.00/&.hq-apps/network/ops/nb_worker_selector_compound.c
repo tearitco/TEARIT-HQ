@@ -85,6 +85,162 @@ static int has_class(const NbNode *n, const char *tok) {
     return any;
 }
 static int match_any_selector(NbNode *n, const char *sel);
+/* Foreign-content derivation for selector attr matching: attribute names
+ * are case-sensitive on SVG/MathML elements, ASCII-case-insensitive on
+ * HTML elements (WPT querySelector-mixed-case). Parsed nodes carry no
+ * ns on the wire, so derive from the ancestor chain. */
+static int nb_sel_is_foreign(const NbNode *n) {
+    if (n->ns) return strcmp(n->ns, "http://www.w3.org/1999/xhtml") != 0;
+    for (const NbNode *a = n; a; a = a->parent) {
+        if (!a->tag) continue;
+        if (!strcmp(a->tag, "svg") || !strcmp(a->tag, "math")) return 1;
+        if (a != n && !strcmp(a->tag, "foreignobject")) return 0;
+    }
+    return 0;
+}
+/* Exact-case attribute lookup in the flat blob (foreign elements).
+ * Returns 1 if present; decoded value (or "") into out. */
+static int nb_sel_attr_exact(const NbNode *n, const char *name, char *out, size_t outsz) {
+    if (outsz) out[0] = 0;
+    if (!n->attrs) return 0;
+    size_t nlen = strlen(name);
+    const char *p = n->attrs;
+    const char *end = n->attrs + (n->attrs_len ? n->attrs_len : strlen(n->attrs));
+    while (p < end && *p) {
+        while (p < end && *p && isspace((unsigned char)*p)) p++;
+        if (p >= end) break;
+        const char *ks = p;
+        while (p < end && *p && !isspace((unsigned char)*p) && *p != '=' && *p != '>') p++;
+        size_t kl = (size_t)(p - ks);
+        int found = (kl == nlen && !strncmp(ks, name, nlen));
+        if (p < end && *p == '=') {
+            p++;
+            while (p < end && *p && isspace((unsigned char)*p)) p++;
+            char qc = 0;
+            if (p < end && (*p == '"' || *p == '\'')) { qc = *p; p++; }
+            const char *vs = p;
+            if (qc) { while (p < end && *p != qc) p++; }
+            else { while (p < end && *p && !isspace((unsigned char)*p)) p++; }
+            size_t vl = (size_t)(p - vs);
+            if (found) {
+                char vbuf[1024]; size_t vc = vl < sizeof(vbuf) - 1 ? vl : sizeof(vbuf) - 1;
+                memcpy(vbuf, vs, vc); vbuf[vc] = 0;
+                (void)outsz;
+                nb_decode_entities(vbuf, vc, out, 1);
+                return 1;
+            }
+            if (qc && p < end && *p) p++;
+        } else if (found) {
+            return 1;
+        }
+    }
+    return 0;
+}
+/* Invalid-selector check for the public query entry points: an identifier
+ * starting with a digit, or "-" followed by a digit, after # or . is a
+ * SyntaxError per CSS syntax (WPT ParentNode-querySelector-hyphen-prefix).
+ * Scans outside quotes and attribute brackets; backslash escapes skipped. */
+static int nb_sel_invalid(const char *sel) {
+    int depth = 0; char qch = 0;
+    for (const char *p = sel; *p; p++) {
+        if (*p == '\\') { if (p[1]) p++; continue; }
+        if (qch) { if (*p == qch) qch = 0; continue; }
+        if (*p == '"' || *p == '\'') { qch = *p; continue; }
+        if (*p == '[') { depth++; continue; }
+        if (*p == ']' && depth > 0) { depth--; continue; }
+        /* comment-like junk ("//MAIN MENU ...", "<!-- ..."): '/' and '<'
+         * never start a compound (WPT invalid-comment-like) */
+        if (depth == 0 && (*p == '/' || *p == '<')) return 1;
+        if (depth == 0 && (*p == '#' || *p == '.')) {
+            unsigned char c1 = (unsigned char)p[1];
+            if (isdigit(c1)) return 1;
+            if (c1 == '-' && isdigit((unsigned char)p[2])) return 1;
+        }
+    }
+    return 0;
+}
+static JSValue nb_sel_throw_syntax(JSContext *ctx, const char *sel) {
+    JSValue e = JS_NewError(ctx);
+    JS_SetPropertyStr(ctx, e, "name", JS_NewString(ctx, "SyntaxError"));
+    char msg[320];
+    snprintf(msg, sizeof(msg), "'%s' is not a valid selector", sel ? sel : "");
+    JS_SetPropertyStr(ctx, e, "message", JS_NewString(ctx, msg));
+    JS_SetPropertyStr(ctx, e, "code", JS_NewInt32(ctx, 12));
+    JSValue glob = JS_GetGlobalObject(ctx);
+    JSValue domex = JS_GetPropertyStr(ctx, glob, "DOMException");
+    JSValue dp = JS_GetPropertyStr(ctx, domex, "prototype");
+    if (JS_IsObject(dp)) JS_SetPrototype(ctx, e, dp);
+    JS_FreeValue(ctx, dp);
+    JS_FreeValue(ctx, domex);
+    JS_FreeValue(ctx, glob);
+    return JS_Throw(ctx, e);
+}
+/* Namespace attribute selector ([*|href], [|href], [pre|href]): match by
+ * local name / qualified name against flat-blob tokens and ns_attrs
+ * records. Returns 1 if present; decoded value into out (>=1024 buf). */
+static int nb_sel_attr_ns(const NbNode *n, const char *pre, const char *local, int foreign, char *out) {
+    out[0] = 0;
+    size_t llen = strlen(local);
+    const char *p = n->attrs ? n->attrs : "";
+    const char *end = p + (n->attrs_len ? n->attrs_len : strlen(p));
+    while (p < end && *p) {
+        while (p < end && *p && isspace((unsigned char)*p)) p++;
+        if (p >= end) break;
+        const char *ks = p;
+        while (p < end && *p && !isspace((unsigned char)*p) && *p != '=' && *p != '>') p++;
+        size_t kl = (size_t)(p - ks);
+        char qbuf[128]; size_t kc = kl < 127 ? kl : 127; memcpy(qbuf, ks, kc); qbuf[kc] = 0;
+        const char *colon = strrchr(qbuf, ':');
+        const char *lp = colon ? colon + 1 : qbuf;
+        int lmatch = foreign ? (!strcmp(lp, local)) : (!strcasecmp(lp, local));
+        int match = 0;
+        if (pre[0] == '*' && !pre[1]) match = lmatch;
+        else if (!pre[0]) match = lmatch && !colon && strlen(lp) == llen;
+        else {
+            size_t pl2 = strlen(pre);
+            match = colon && (size_t)(colon - qbuf) == pl2 && !strncmp(qbuf, pre, pl2) && lmatch;
+        }
+        char qc = 0; const char *vs = NULL; size_t vl = 0;
+        if (p < end && *p == '=') {
+            p++;
+            while (p < end && *p && isspace((unsigned char)*p)) p++;
+            if (p < end && (*p == '"' || *p == '\'')) { qc = *p; p++; }
+            vs = p;
+            if (qc) { while (p < end && *p != qc) p++; }
+            else { while (p < end && *p && !isspace((unsigned char)*p)) p++; }
+            vl = (size_t)(p - vs);
+            if (qc && p < end && *p) p++;
+        }
+        if (match) {
+            if (vs) {
+                char vbuf[1024]; size_t vc = vl < sizeof(vbuf) - 1 ? vl : sizeof(vbuf) - 1;
+                memcpy(vbuf, vs, vc); vbuf[vc] = 0;
+                nb_decode_entities(vbuf, vc, out, 1);
+            }
+            return 1;
+        }
+    }
+    const char *q = n->ns_attrs ? n->ns_attrs : "";
+    while (*q) {
+        while (*q && *q != '\x1f') q++; if (*q == '\x1f') q++;
+        const char *e_qn = q; while (*q && *q != '\x1f') q++; size_t qn_l = (size_t)(q - e_qn); if (*q == '\x1f') q++;
+        const char *e_v = q; while (*q && *q != '\x1e') q++; size_t v_l = (size_t)(q - e_v); if (*q == '\x1e') q++;
+        char qbuf[128]; size_t qc2 = qn_l < 127 ? qn_l : 127; memcpy(qbuf, e_qn, qc2); qbuf[qc2] = 0;
+        const char *colon = strrchr(qbuf, ':');
+        const char *lp = colon ? colon + 1 : qbuf;
+        int lmatch = foreign ? (!strcmp(lp, local)) : (!strcasecmp(lp, local));
+        int match = 0;
+        if (pre[0] == '*' && !pre[1]) match = lmatch;
+        else if (!pre[0]) match = lmatch && !colon;
+        else match = colon && (size_t)(colon - qbuf) == strlen(pre) && !strncmp(qbuf, pre, strlen(pre)) && lmatch;
+        if (match) {
+            size_t vc = v_l < 1023 ? v_l : 1023;
+            memcpy(out, e_v, vc); out[vc] = 0;
+            return 1;
+        }
+    }
+    return 0;
+}
 static int nb_node_is_form_control(const NbNode *n) {
     if (!n || !n->tag) return 0;
     return !strcmp(n->tag,"input") || !strcmp(n->tag,"select") || !strcmp(n->tag,"textarea") || !strcmp(n->tag,"button");
@@ -229,6 +385,7 @@ static int match_compound(const NbNode *n, const char *cmp) {
         nb_css_unescape(raw, tag, sizeof(tag));
         p = ts;
     }
+again_parts:
     while (*p == '#' || *p == '.') {
         if (*p == '#') {
             p++; const char *es = p;
@@ -297,9 +454,13 @@ static int match_compound(const NbNode *n, const char *cmp) {
         p++;
         const char *as = p;
         while (*as && *as != '=' && *as != ']' && *as != '~' &&
-               *as != '^' && *as != '$' && *as != '*') as++;
+               *as != '^' && *as != '$') {
+            if (*as == '*' && as[1] == '=') break;   /* *= operator, not [*|..] */
+            as++;
+        }
         char attr[64]; size_t ac = (size_t)(as - p); if (ac > 63) ac = 63;
         memcpy(attr, p, ac); attr[ac] = 0;
+        char attr_orig[64]; memcpy(attr_orig, attr, ac + 1);
         for (char *t = attr; *t; t++) *t = (char)tolower((unsigned char)*t);
         p = as;
         int op = 0;
@@ -307,9 +468,27 @@ static int match_compound(const NbNode *n, const char *cmp) {
             op = (*p == '~') ? 5 : (*p == '^') ? 3 : (*p == '$') ? 4 : 2;
             p++; if (*p == '=') p++;
         } else if (*p == '=') { op = 1; p++; }
-        const char *av = nb_attr_get(n, attr);
+        /* Foreign elements: attr names case-sensitive (exact token);
+         * HTML elements: ASCII-case-insensitive (lowercased lookup). */
+        char exact_val[1024];
+        int attr_has;
+        const char *av;
+        char *bar = strchr(attr_orig, '|');
+        if (bar) {
+            /* namespace attribute selector: [pre|local], [*|local], [|local] */
+            char pre[64]; size_t pl3 = (size_t)(bar - attr_orig); if (pl3 > 63) pl3 = 63;
+            memcpy(pre, attr_orig, pl3); pre[pl3] = 0;
+            attr_has = nb_sel_attr_ns(n, pre, bar + 1, nb_sel_is_foreign(n), exact_val);
+            av = exact_val;
+        } else if (nb_sel_is_foreign(n)) {
+            attr_has = nb_sel_attr_exact(n, attr_orig, exact_val, sizeof(exact_val));
+            av = exact_val;
+        } else {
+            attr_has = nb_attr_has(n, attr);
+            av = nb_attr_get(n, attr);
+        }
         if (op == 0) {
-            if (!nb_attr_has(n, attr)) return 0;
+            if (!attr_has) return 0;
         } else {
             while (*p == ' ' || *p == '\t') p++;
             char q = 0;
@@ -325,6 +504,9 @@ static int match_compound(const NbNode *n, const char *cmp) {
             if (*p == 'i' || *p == 'I') { ci = 1; p++; }
             else if (*p == 's' || *p == 'S') { ci = 0; p++; }
             while (*p == ' ' || *p == '\t') p++;
+            /* An absent attribute matches NO value operation, not even
+             * equality with "" (nb_attr_get reads absent as ""). */
+            if (!attr_has) return 0;
             int ok = 0;
             if (!av) av = "";
             if (ci) {
@@ -365,13 +547,64 @@ static int match_compound(const NbNode *n, const char *cmp) {
     }
     while (*p == ':') {
         p++;
-        if (strncmp(p, "not(", 4) == 0) {
+        if (strncmp(p, "is(", 3) == 0 || strncmp(p, "where(", 6) == 0) {
+            /* :is()/:where() - forgiving any-of inner selector list
+             * (WPT ParentNode-querySelector-is-nested-pseudo-class). */
+            p += (p[0] == 'i') ? 3 : 6;
+            const char *is = p; int depth = 1;
+            while (*p && depth > 0) { if (*p=='(') depth++; else if (*p==')') depth--; if (depth>0) p++; }
+            char inner[512]; size_t il = (size_t)(p - is); if (il>511) il=511; memcpy(inner,is,il); inner[il]=0;
+            if (*p == ')') p++;
+            if (!match_any_selector((NbNode*)n, inner)) return 0;
+        } else if (strncmp(p, "not(", 4) == 0) {
             p += 4;
             const char *is = p; int depth = 1;
             while (*p && depth > 0) { if (*p=='(') depth++; else if (*p==')') depth--; if (depth>0) p++; }
             char inner[256]; size_t il = (size_t)(p - is); if (il>255) il=255; memcpy(inner,is,il); inner[il]=0;
             if (*p == ')') p++;
             if (match_any_selector((NbNode*)n, inner)) return 0;
+        } else if (strncmp(p, "has(", 4) == 0) {
+            /* :has relative selector anchored at n (2026-12-10): '>' =
+               children, '+'/'~' = following siblings, bare = descendants.
+               :scope inside refers to g_sel_scope (matches/closest/query
+               receiver), untouched here. WPT Element-closest :has(> :scope). */
+            p += 4;
+            const char *is = p; int depth = 1;
+            while (*p && depth > 0) { if (*p=='(') depth++; else if (*p==')') depth--; if (depth>0) p++; }
+            char inner[512]; size_t il = (size_t)(p - is); if (il > 511) il = 511; memcpy(inner, is, il); inner[il] = 0;
+            if (*p == ')') p++;
+            const char *q = inner;
+            while (*q == ' ' || *q == '\t') q++;
+            int ok = 0;
+            if (*q == '>') {
+                q++;
+                for (NbNode *c = n->first_child; c && !ok; c = c->next_sibling)
+                    if (c->tag && match_any_selector(c, q)) ok = 1;
+            } else if (*q == '+') {
+                q++;
+                NbNode *nx = NULL; int seen = 0;
+                for (NbNode *s = n->parent ? n->parent->first_child : NULL; s; s = s->next_sibling) {
+                    if (seen) { if (s->tag) { nx = s; break; } }
+                    if (s == n) seen = 1;
+                }
+                if (nx && match_any_selector(nx, q)) ok = 1;
+            } else if (*q == '~') {
+                q++;
+                int seen = 0;
+                for (NbNode *s = n->parent ? n->parent->first_child : NULL; s && !ok; s = s->next_sibling) {
+                    if (s == n) { seen = 1; continue; }
+                    if (seen && s->tag && match_any_selector(s, q)) ok = 1;
+                }
+            } else {
+                NbNode *stack[256]; int sp = 0;
+                for (NbNode *c = n->first_child; c && sp < 256; c = c->next_sibling) stack[sp++] = c;
+                while (sp > 0 && !ok) {
+                    NbNode *c = stack[--sp];
+                    if (c->tag && match_any_selector(c, inner)) ok = 1;
+                    for (NbNode *g = c->first_child; g && sp < 256; g = g->next_sibling) stack[sp++] = g;
+                }
+            }
+            if (!ok) return 0;
         } else if (strncmp(p, "first-child", 11) == 0 && (p[11]==0||p[11]==':'||p[11]==' '||p[11]==']'||p[11]==',')) {
             p += 11;
             NbNode *par=n->parent; int ok=0; if(par){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s->tag[0]&&s->tag[0]!='#'){ ok=(s==n); break; } } }
@@ -405,11 +638,95 @@ static int match_compound(const NbNode *n, const char *cmp) {
         } else if (strncmp(p, "enabled", 7) == 0 && (p[7]==0||p[7]==':'||p[7]==' '||p[7]==']'||p[7]==',')) {
             p += 7;
             if (!nb_node_can_be_disabled(n) || nb_node_is_disabled(n)) return 0;
+        } else if (strncmp(p, "host", 4) == 0 && (p[4]==0||p[4]==':'||p[4]==' '||p[4]==']'||p[4]==',')) {
+            p += 4;
+            /* :host matches the host element when the query scope is its
+             * shadow root (WPT ParentNode-querySelector-host-pseudo-class). */
+            if (!g_sel_scope || !g_sel_scope->tag || strcmp(g_sel_scope->tag, "#shadow-root") ||
+                g_sel_scope->host != n) return 0;
+        } else if (strncmp(p, "first-of-type", 13) == 0 && (p[13]==0||p[13]==':'||p[13]==' '||p[13]==']'||p[13]==',')) {
+            p += 13;
+            NbNode *par=n->parent; int ok=0; if(par&&n->tag){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&s==n){ ok=1; break; } if(s->tag&&!strcmp(s->tag,n->tag)) break; } }
+            if(!ok) return 0;
+        } else if (strncmp(p, "last-of-type", 12) == 0 && (p[12]==0||p[12]==':'||p[12]==' '||p[12]==']'||p[12]==',')) {
+            p += 12;
+            NbNode *par=n->parent; int ok=0; if(par&&n->tag){ NbNode *found=NULL; for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&!strcmp(s->tag,n->tag)) found=s; } ok=(found==n); }
+            if(!ok) return 0;
+        } else if (strncmp(p, "only-of-type", 12) == 0 && (p[12]==0||p[12]==':'||p[12]==' '||p[12]==']'||p[12]==',')) {
+            p += 12;
+            NbNode *par=n->parent; int cnt=0; if(par&&n->tag){ for(NbNode *s=par->first_child;s;s=s->next_sibling){ if(s->tag&&!strcmp(s->tag,n->tag)) cnt++; } }
+            if(cnt!=1) return 0;
+        } else if (!strncmp(p, "nth-last-child(", 15) || !strncmp(p, "nth-last-of-type(", 18) ||
+                   !strncmp(p, "nth-child(", 10) || !strncmp(p, "nth-of-type(", 12)) {
+            /* :nth-*(An+B [of S]?) — was unimplemented: every nth-*
+             * selector silently matched nothing (WPT
+             * querySelector-id-nth-child). */
+            int from_end = !strncmp(p, "nth-last", 8);
+            int of_type = strstr(p, "of-type(") != NULL;
+            const char *open = strchr(p, '(');
+            if (!open) return 0;
+            const char *q2 = open + 1; int depth2 = 1;
+            while (*q2 && depth2 > 0) { if (*q2=='(') depth2++; else if (*q2==')') depth2--; if (depth2>0) q2++; }
+            if (*q2 != ')') return 0;
+            char arg[256]; size_t al = (size_t)(q2 - (open + 1)); if (al > 255) al = 255;
+            memcpy(arg, open + 1, al); arg[al] = 0;
+            p = q2 + 1;
+            /* split optional "of <selector>" at paren depth 0 */
+            char ofsel[256] = "";
+            {
+                int d2 = 0;
+                for (size_t i = 0; arg[i]; i++) {
+                    if (arg[i]=='(') d2++; else if (arg[i]==')') d2--;
+                    if (!d2 && arg[i]==' ' && !strncmp(arg+i+1, "of ", 3)) {
+                        snprintf(ofsel, sizeof(ofsel), "%s", arg + i + 4);
+                        arg[i] = 0;
+                        break;
+                    }
+                }
+            }
+            /* compact: strip spaces */
+            char cs[256]; size_t ci2 = 0;
+            for (size_t i = 0; arg[i] && ci2 < 255; i++) if (arg[i]!=' '&&arg[i]!='\t') cs[ci2++] = arg[i];
+            cs[ci2] = 0;
+            long A = 0, B = 0;
+            if (!strcmp(cs, "odd")) { A = 2; B = 1; }
+            else if (!strcmp(cs, "even")) { A = 2; B = 0; }
+            else {
+                char *np2 = strchr(cs, 'n');
+                if (np2) {
+                    *np2 = 0;
+                    if (!cs[0] || !strcmp(cs, "+")) A = 1;
+                    else if (!strcmp(cs, "-")) A = -1;
+                    else A = strtol(cs, NULL, 10);
+                    B = np2[1] ? strtol(np2 + 1, NULL, 10) : 0;
+                } else A = 0, B = strtol(cs, NULL, 10);
+            }
+            NbNode *par = n->parent;
+            if (!par) return 0;
+            long pos_start = -1, pos_end = -1, idx2 = 0;
+            for (NbNode *s = par->first_child; s; s = s->next_sibling) {
+                if (!s->tag || !s->tag[0] || s->tag[0]=='#') continue;
+                if (of_type && strcmp(s->tag, n->tag ? n->tag : "")) continue;
+                if (ofsel[0] && !match_any_selector(s, ofsel)) continue;
+                idx2++;
+                if (s == n) pos_start = idx2;
+            }
+            if (pos_start < 0) return 0;
+            pos_end = idx2 - pos_start + 1;
+            long ix = from_end ? pos_end : pos_start;
+            int ok;
+            if (A == 0) ok = (ix == B);
+            else if (A > 0) ok = (ix >= B && (ix - B) % A == 0);
+            else ok = (ix <= B && (B - ix) % (-A) == 0);
+            if (!ok) return 0;
         } else {
             /* unsupported pseudo -> no false match */
             return 0;
         }
     }
+    /* Compound parts may follow a pseudo in any order (e.g.
+     * :is(button)[type=submit]): loop back for more #/. /[attr]/:pseudo. */
+    if (*p == '#' || *p == '.' || *p == '[' || *p == ':') goto again_parts;
     if (*p) return 0;   /* unsupported selector syntax -> no false match */
     return 1;
 }

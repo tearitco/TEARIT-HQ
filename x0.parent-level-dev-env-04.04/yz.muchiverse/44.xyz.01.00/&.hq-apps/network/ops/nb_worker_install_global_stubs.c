@@ -18,7 +18,16 @@
             "HTMLTitleElement", "HTMLSlotElement", "HTMLPictureElement",
             "HTMLSourceElement", "HTMLTrackElement", "HTMLBRElement",
             "HTMLHRElement", "HTMLPreElement", "HTMLOListElement",
-            "HTMLDListElement", "HTMLMenuElement", "HTMLDialogElement"
+            "HTMLDListElement", "HTMLMenuElement", "HTMLDialogElement",
+            "HTMLAreaElement", "HTMLBaseElement", "HTMLTableCaptionElement",
+            "HTMLTableColElement", "HTMLTableCellElement", "HTMLTableRowElement",
+            "HTMLTableSectionElement", "HTMLDataElement", "HTMLDataListElement",
+            "HTMLModElement", "HTMLDirectoryElement", "HTMLEmbedElement",
+            "HTMLFieldSetElement", "HTMLFontElement", "HTMLFrameElement",
+            "HTMLFrameSetElement", "HTMLLegendElement", "HTMLMapElement",
+            "HTMLMeterElement", "HTMLObjectElement", "HTMLOptGroupElement",
+            "HTMLOutputElement", "HTMLParamElement", "HTMLProgressElement",
+            "HTMLQuoteElement", "HTMLTimeElement"
         };
         for (size_t i = 0; i < sizeof(html_els) / sizeof(html_els[0]); i++)
             add_global_class(ctx, g, html_els[i], Hp);
@@ -40,6 +49,15 @@
         };
         for (size_t i = 0; i < sizeof(node_els) / sizeof(node_els[0]); i++)
             add_global_class(ctx, g, node_els[i], Np);
+        {   /* spec hierarchy: ShadowRoot extends DocumentFragment */
+            JSValue sr2 = JS_GetPropertyStr(ctx, g, "ShadowRoot");
+            JSValue srp2 = JS_IsObject(sr2) ? JS_GetPropertyStr(ctx, sr2, "prototype") : JS_UNDEFINED;
+            JSValue df2 = JS_GetPropertyStr(ctx, g, "DocumentFragment");
+            JSValue dfp2 = JS_IsObject(df2) ? JS_GetPropertyStr(ctx, df2, "prototype") : JS_UNDEFINED;
+            if (JS_IsObject(srp2) && JS_IsObject(dfp2)) JS_SetPrototype(ctx, srp2, dfp2);
+            JS_FreeValue(ctx, srp2); JS_FreeValue(ctx, sr2);
+            JS_FreeValue(ctx, dfp2); JS_FreeValue(ctx, df2);
+        }
         static const char *plain[] = {
             "NodeList", "HTMLCollection", "DOMTokenList", "NamedNodeMap",
             "MutationObserver", "MutationRecord", "CustomElementRegistry",

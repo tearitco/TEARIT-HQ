@@ -6,7 +6,12 @@ static JSValue nb_el_insertAdjacentElement(JSContext *ctx, JSValueConst this_val
     if (pos == -2) return JS_EXCEPTION;
     if (pos < 0) return nb_ia_syntax_error(ctx);
     NbNode *node = (argc > 1 && JS_IsObject(argv[1])) ? get_node(ctx, argv[1]) : NULL;
-    if (!n || !node) return JS_NULL;
+    if (!n) return JS_NULL;
+    /* WebIDL: the element argument must be an Element (WPT insert-adjacent:
+     * a DocumentType argument is a TypeError, not a silent null). */
+    if (argc < 2 || !JS_IsObject(argv[1]) || !node ||
+        !node->tag || !node->tag[0] || node->tag[0] == '#')
+        return JS_ThrowTypeError(ctx, "insertAdjacentElement: argument 2 is not an Element");
     /* An element cannot be inserted into its own descendant. */
     for (NbNode *a = n; a; a = a->parent)
         if (a == node) {
@@ -16,7 +21,12 @@ static JSValue nb_el_insertAdjacentElement(JSContext *ctx, JSValueConst this_val
             return JS_Throw(ctx, e);
         }
     NbNode *parent = NULL, *ref = NULL;
-    if (!nb_ia_place(n, pos, &parent, &ref)) return JS_NULL;
+    if (!nb_ia_place(n, pos, &parent, &ref)) {
+        if (nb_ia_is_fake_doc_root(ctx, this_val))
+            return nb_throw_dom_ex(ctx, "HierarchyRequestError", 3,
+                "insertAdjacentElement: cannot insert before/after the document element");
+        return JS_NULL;   /* no parent: spec returns null */
+    }
     if (node == n) return JS_NULL;
     if (nbi_validate(ctx, parent, node, 0 /*NBI_APPEND*/) < 0) return JS_EXCEPTION;
     nb_ia_attach(ctx, parent, ref, node);

@@ -16,7 +16,36 @@ static void install_dom(JSContext *ctx) {
         nb_install_doc_metadata(ctx, doc, "text/html", g_href);
         JS_SetPropertyStr(ctx, doc, "ownerDocument", JS_NULL);
         {
-            JSValue dt = JS_NewObject(ctx);
+            /* Prefer the PARSED doctype node as document.doctype (identity
+               with document.childNodes[0] via the push_node cache);
+               synthetic object only when the page had no <!DOCTYPE>. */
+            JSValue dt;
+            NbNode *dtn = NULL;
+            if (g_dom_root) {
+                for (NbNode *c = g_dom_root->first_child; c; c = c->next_sibling)
+                    if (c->tag && !strcmp(c->tag, "#doctype")) { dtn = c; break; }
+            }
+            if (dtn) {
+                /* parser stores name\0publicId\0systemId in text (text_len
+                 * spans all segments; C-string reads stop at the name) */
+                const char *dt_name = dtn->text ? dtn->text : "html";
+                const char *dt_pub = "", *dt_sys = "";
+                if (dtn->text && dtn->text_len > strlen(dt_name) + 1) {
+                    const char *seg = dtn->text + strlen(dt_name) + 1;
+                    dt_pub = seg;
+                    size_t remain = dtn->text_len - (size_t)(seg - dtn->text);
+                    const char *nul = memchr(seg, 0, remain);
+                    if (nul && (size_t)(nul - seg) + 1 < remain)
+                        dt_sys = nul + 1;
+                }
+                dt = push_node(ctx, dtn);
+                JS_SetPropertyStr(ctx, dt, "nodeType", JS_NewInt32(ctx, 10));
+                JS_SetPropertyStr(ctx, dt, "name", JS_NewString(ctx, dt_name));
+                JS_SetPropertyStr(ctx, dt, "nodeName", JS_NewString(ctx, dt_name));
+                JS_SetPropertyStr(ctx, dt, "publicId", JS_NewString(ctx, dt_pub));
+                JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, dt_sys));
+            } else {
+            dt = JS_NewObject(ctx);
             JS_SetPropertyStr(ctx, dt, "nodeType", JS_NewInt32(ctx, 10));
             JS_SetPropertyStr(ctx, dt, "nodeName", JS_NewString(ctx, "html"));
             JS_SetPropertyStr(ctx, dt, "name", JS_NewString(ctx, "html"));
@@ -30,7 +59,14 @@ static void install_dom(JSContext *ctx) {
                     JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_CONFIGURABLE);
                 JS_FreeAtom(ctx, nm);
             }
-            JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, doc));
+            }
+            {   /* define, not set: Node.prototype ownerDocument is a
+                   setter-less accessor that swallows plain assignment */
+                JSAtom oa = JS_NewAtom(ctx, "ownerDocument");
+                JS_DefinePropertyValue(ctx, dt, oa, JS_DupValue(ctx, doc),
+                                       JS_PROP_HAS_VALUE | JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+                JS_FreeAtom(ctx, oa);
+            }
             {
                 JSValue glob2 = JS_GetGlobalObject(ctx);
                 JSValue dt_ctor2 = JS_GetPropertyStr(ctx, glob2, "DocumentType");
@@ -43,7 +79,24 @@ static void install_dom(JSContext *ctx) {
             JS_SetPropertyStr(ctx, dt, "appendChild", JS_NewCFunction(ctx, nb_doctype_appendChild_throw, "appendChild", 1));
             JS_SetPropertyStr(ctx, doc, "doctype", dt);
         }
-        JS_SetPropertyStr(ctx, g, "DocumentFragment", JS_NewCFunction2(ctx, nb_dom_createDocumentFragment, "DocumentFragment", 0, JS_CFUNC_constructor, 0));
+        {
+            /* CFunction2 constructors carry no "prototype" object, so
+             * DocumentFragment.prototype read undefined (WPT
+             * DocumentFragment-getElementById). Give it one, chained to
+             * Node.prototype, with getElementById (instances still carry
+             * their own from the fragment wrapper). */
+            JSValue df = JS_NewCFunction2(ctx, nb_dom_createDocumentFragment, "DocumentFragment", 0, JS_CFUNC_constructor, 0);
+            JSValue dfp = JS_NewObject(ctx);
+            JSValue nctor = JS_GetPropertyStr(ctx, g, "Node");
+            JSValue npr = JS_IsObject(nctor) ? JS_GetPropertyStr(ctx, nctor, "prototype") : JS_UNDEFINED;
+            if (JS_IsObject(npr)) JS_SetPrototype(ctx, dfp, npr);
+            JS_FreeValue(ctx, npr);
+            JS_FreeValue(ctx, nctor);
+            JS_SetPropertyStr(ctx, dfp, "getElementById", JS_NewCFunction(ctx, nb_frag_getElementById, "getElementById", 1));
+            JS_SetPropertyStr(ctx, dfp, "constructor", JS_DupValue(ctx, df));
+            JS_SetPropertyStr(ctx, df, "prototype", dfp);
+            JS_SetPropertyStr(ctx, g, "DocumentFragment", df);
+        }
         {
             JSAtom nm = JS_NewAtom(ctx, "textContent");
             JS_DefinePropertyGetSet(ctx, doc, nm,
@@ -165,6 +218,20 @@ static void install_dom(JSContext *ctx) {
             JS_FreeAtom(ctx, nm);
         }
         JS_SetPropertyStr(ctx, g, "sessionStorage", obj);
+    }
+    /* HTMLElement pending-element wrapper (2026-12-11): ES6 CE ctors
+     * (Polymer 3) must initialize THE element object; our stub ctor
+     * returns a fresh twin, losing all state. When ce_upgrade flags
+     * __nb_ce_pending, the base ctor returns that wrapper instead, so
+     * derived `super()` chains land state on the real element. */
+    {
+        const char *wrap_js =
+        "(function(){var O=window.HTMLElement;if(!O||O.__nbPendingWrap)return;"
+        "function HTMLElement(){if(globalThis.__nb_ce_pending){var el=globalThis.__nb_ce_pending;globalThis.__nb_ce_pending=null;return el;}}"
+        "HTMLElement.prototype=O.prototype;HTMLElement.__nbPendingWrap=1;window.HTMLElement=HTMLElement;})();";
+        JSValue wr = JS_Eval(ctx, wrap_js, strlen(wrap_js), "<ce-pending>", JS_EVAL_TYPE_GLOBAL);
+        if (JS_IsException(wr)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+        JS_FreeValue(ctx, wr);
     }
     JS_FreeValue(ctx, g);
 }

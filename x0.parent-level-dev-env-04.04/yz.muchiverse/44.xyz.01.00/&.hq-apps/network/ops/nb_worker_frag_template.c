@@ -11,6 +11,17 @@ static NbNode *nb_template_content_frag(JSContext *ctx, JSValue el, NbNode *n) {
         if (frag) {
             frag->tag = strdup("#document-fragment");
             orphan_add(frag);
+            /* The parser put the template's children under the template
+             * element; spec-wise they live in this content fragment and
+             * template.childNodes is empty. Move them over on creation
+             * (WPT DocumentFragment-getElementById template test). */
+            if (n->first_child) {
+                for (NbNode *c = n->first_child; c; c = c->next_sibling)
+                    c->parent = frag;
+                frag->first_child = n->first_child;
+                frag->last_child = n->last_child;
+                n->first_child = n->last_child = NULL;
+            }
             JSValue w = make_fragment_wrapper(ctx, frag, "#document-fragment");
             if (JS_IsObject(w)) JS_SetPropertyStr(ctx, el, "content", w);
         }
