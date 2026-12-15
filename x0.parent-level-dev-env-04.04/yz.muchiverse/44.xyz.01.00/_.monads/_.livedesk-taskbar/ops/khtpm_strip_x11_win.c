@@ -80,6 +80,10 @@ struct Xd {
      * untouched. A reparented window is a WS_CHILD, so its x/y are relative
      * to this parent rather than to the work area. */
     Window parent;
+    /* REAL, NEW 2026-12-14 - what XSelectInput/XCreateWindow(CWEventMask)
+     * asked for. Recorded, not enforced: see the XSelectInput comment in the
+     * header - the WndProc delivers the focus events Windows sends anyway. */
+    long event_mask;
 };
 
 struct Display {
@@ -445,7 +449,7 @@ static Window RootDummy(void) { return NULL; }
 Window XCreateWindow(Display *dpy, Window parent, int x, int y,
                      unsigned w, unsigned h, unsigned border, int depth, unsigned cls,
                      Visual *vis, unsigned long valuemask, XSetWindowAttributes *swa) {
-    (void)parent; (void)border; (void)depth; (void)cls; (void)valuemask;
+    (void)parent; (void)border; (void)depth; (void)cls;
     Xd *xd = (Xd *)calloc(1, sizeof(Xd));
     if (!xd) return NULL;
     clamp_to_work_area(&x, &y, &w, &h);
@@ -460,6 +464,11 @@ Window XCreateWindow(Display *dpy, Window parent, int x, int y,
      * exactly as before. */
     xd->pixel_alpha = (dpy && vis && vis == &dpy->vis_argb) ? 1 : 0;
     if (swa) xd->bg = swa->background_pixel;
+    /* REAL, NEW 2026-12-14 - honour CWEventMask by remembering it (see
+     * XSelectInput in the header: recorded, not enforced). Before this the
+     * valuemask was discarded outright, so a popup created with
+     * CWEventMask|FocusChangeMask had nothing to read back. */
+    if (swa && (valuemask & CWEventMask)) xd->event_mask = swa->event_mask;
     RECT wa;
     work_area(&wa);
     DWORD ex_style = WS_EX_TOPMOST | WS_EX_TOOLWINDOW;
@@ -489,6 +498,19 @@ Window XCreateWindow(Display *dpy, Window parent, int x, int y,
         if (w->hwnd) DestroyWindow(w->hwnd);
         free(w);
     }
+
+/* REAL, NEW 2026-12-14 - storage only, see the declaration in the header.
+ * khtpm_entity.c selects FocusChangeMask on its verse popup so the 2026-12-13
+ * FOCUS TRACE can log what the compositor did to that popup's focus; without
+ * this the call was an implicit declaration and the whole entity leg failed to
+ * link. The mask is kept on the record for anything that wants to read it
+ * back; the WndProc keeps delivering WM_SETFOCUS/WM_KILLFOCUS as before, so no
+ * focus event that used to reach the parser now stops arriving. */
+void XSelectInput(Display *dpy, Window w, long mask) {
+    (void)dpy;
+    if (!xd_valid(w)) return;
+    w->event_mask = mask;
+}
 
 void XMapRaised(Display *dpy, Window w) {
     if (!xd_valid(w) || !w->hwnd) return;

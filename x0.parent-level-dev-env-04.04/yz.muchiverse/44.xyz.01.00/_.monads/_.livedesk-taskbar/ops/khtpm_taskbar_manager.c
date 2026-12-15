@@ -4115,9 +4115,16 @@ static int livedesk_build_tutorial_menu(const char *house_root, HQMenuItem *menu
     snprintf(rows, sizeof(rows), "%s/#.desktop/tutorial_rows.txt", house_root);      /* PROJECTION: rewritten atomically by the op on every call, at most 64 rows */
     if (access(op, X_OK) != 0) return 0;
     char ob[80], op2[80]; ktb_open_book_page(house_root, ob, sizeof ob, op2, sizeof op2);
+#ifndef _WIN32
     pid_t c = fork();
     if (c == 0) { int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); } execl(op, op, "tutorials", "list", house_root, ob[0] ? ob : "-", op2[0] ? op2 : "-", rows, (char *)NULL); _exit(127); }
     if (c > 0) { int st; waitpid(c, &st, 0); }
+#else
+    /* Windows: no fork/exec (same guard as livedesk_build_harness_menu above):
+     * skip spawning the POSIX .+x helper so the Windows build stays clean; the
+     * menu falls through to the rows-file/cancel path below. */
+    (void)ob; (void)op2;
+#endif
     FILE *fp = fopen(rows, "r"); int count = 0; char ln[300];
     while (fp && count < max - 1 && fgets(ln, sizeof(ln), fp)) {
         char *tab = strchr(ln, '\t'); if (!tab) continue; *tab++ = '\0'; char *nl = strchr(tab, '\n'); if (nl) *nl = '\0';

@@ -199,14 +199,34 @@ extern "C" {
 #define SelectionRequest  30
 #define SelectionNotify   31
 
-/* Notify* modes (XSetIC/Xinerama style owner modes). */
+/* FocusIn/FocusOut MODE (xfocus.mode) - X.h values. */
 #define NotifyNormal        0
 #define NotifyGrab          1
 #define NotifyUngrab        2
 #define NotifyWhileGrabbed  3
-#define NotifyInferior      4
-#define NotifyPointer       5
-#define NotifyPointerRoot   6
+
+/* FocusIn/FocusOut DETAIL (xfocus.detail) - X.h values, added 2026-12-14 so
+ * khtpm_entity.c's focus_detail_name (the 2026-12-13 FOCUS TRACE) compiles and
+ * the log reads the same strings as on Linux.
+ *
+ * The shim previously borrowed NotifyInferior/NotifyPointer/NotifyPointerRoot
+ * for the numbers 4/5/6. Those are this field's names but not X11's numbering
+ * for it (2/5/6), and the names sat inside the mode block above, which is a
+ * different xfocus member. Both readers of these constants
+ * (khtpm_core_render.c's repaint filter, khtpm_entity.c's name table) read
+ * xfocus.detail, so they are corrected here to the real X11 detail values.
+ * The Windows shim never populates xfocus.detail (WM_SETFOCUS/WM_KILLFOCUS
+ * zero the event, so it reads 0 = NotifyAncestor, which is not in either
+ * reader's skip set), so this changes no Windows behaviour - only the compile
+ * and the logged detail name on Linux. */
+#define NotifyAncestor          0
+#define NotifyVirtual           1
+#define NotifyInferior          2
+#define NotifyNonlinear         3
+#define NotifyNonlinearVirtual  4
+#define NotifyPointer           5
+#define NotifyPointerRoot       6
+#define NotifyDetailNone        7
 #define NormalState         1
 
 /* WM_STATE / XSizeHints flag. */
@@ -546,6 +566,14 @@ Window XCreateWindow(Display *dpy, Window parent, int x, int y,
                      unsigned w, unsigned h, unsigned border, int depth, unsigned cls,
                      Visual *vis, unsigned long valuemask, XSetWindowAttributes *swa);
 void XDestroyWindow(Display *dpy, Window w);
+/* REAL, NEW 2026-12-14 - khtpm_entity.c's 2026-12-13 FOCUS TRACE selects
+ * FocusChangeMask on its verse popup through this. The shim records the mask
+ * on the window record but does NOT filter events by it: its WndProc delivers
+ * the FocusIn/FocusOut Windows sends (WM_SETFOCUS/WM_KILLFOCUS) regardless,
+ * which is what every existing caller already relies on - khtpm_core_render.c
+ * says as much at its own focus-handling site ("no XSelectInput change is
+ * needed"). So this is storage only, not a behaviour gate. */
+void XSelectInput(Display *dpy, Window w, long mask);
 void XMapRaised(Display *dpy, Window w);
 void XUnmapWindow(Display *dpy, Window w);
 void XRaiseWindow(Display *dpy, Window w);
