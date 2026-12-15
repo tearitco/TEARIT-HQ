@@ -1,0 +1,3 @@
+20	26	BACK TO BASE (TELEPORT)	goto	mothra_base
+34	26	BUILDINGS (TELEPORT)	goto	buildings
+spawn 11 10

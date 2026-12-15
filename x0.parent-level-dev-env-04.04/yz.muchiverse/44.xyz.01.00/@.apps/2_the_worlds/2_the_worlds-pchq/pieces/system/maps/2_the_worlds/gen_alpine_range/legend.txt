@@ -1,0 +1,85 @@
+# legend of map.txt (written by rmmc_biome_op from biomes.pdl; do not edit by hand)
+# glyph = the cell's height H in levels above the floor level. '.' = no land.
+# glyph | H | engine extrusion value
+# atlas slot | tile name | source png
+SLOT | 1 | grass_top | ITEMS/mcl_core/textures/mcl_core_grass_block_top.png
+SLOT | 2 | grass_side | ITEMS/mcl_core/textures/default_dirt.png
+SLOT | 3 | dirt | ITEMS/mcl_core/textures/default_dirt.png
+SLOT | 4 | stone | ITEMS/mcl_core/textures/default_stone.png
+SLOT | 5 | sand | ITEMS/mcl_core/textures/default_sand.png
+SLOT | 6 | snow | ITEMS/mcl_core/textures/default_snow.png
+SLOT | 7 | snow_side | ITEMS/mcl_core/textures/mcl_core_grass_side_snowed.png
+SLOT | 8 | water | ITEMS/mcl_core/textures/default_water_source_animated.png
+SLOT | 9 | water_deep | ITEMS/mcl_core/textures/default_water_source_animated.png
+SLOT | 10 | wood_side | ITEMS/mcl_core/textures/default_tree.png
+SLOT | 11 | wood_top | ITEMS/mcl_core/textures/default_tree_top.png
+SLOT | 12 | leaves | ITEMS/mcl_core/textures/default_leaves.png
+SLOT | 13 | gravel | ITEMS/mcl_core/textures/default_gravel.png
+SLOT | 14 | sandstone | ITEMS/mcl_core/textures/mcl_core_sandstone_normal.png
+SLOT | 15 | planks | ITEMS/mcl_core/textures/default_wood.png
+SLOT | 16 | craft_table | ITEMS/mcl_crafting_table/textures/crafting_workbench_top.png
+SLOT | rock_slot | stone | blocks hung under the island
+SLOT | 18 | car_body | texture tex_car_body.rgba (building_tiles.pdl, D193)
+SLOT | 19 | car_top | texture tex_car_top.rgba (building_tiles.pdl, D193)
+GLYPH | c | 0 | -1
+GLYPH | 0 | 0 | 0
+GLYPH | 1 | 1 | 1
+GLYPH | 2 | 2 | 2
+GLYPH | 3 | 3 | 3
+GLYPH | 4 | 4 | 4
+GLYPH | 5 | 5 | 5
+GLYPH | 6 | 6 | 6
+GLYPH | 7 | 7 | 7
+GLYPH | 8 | 8 | 8
+GLYPH | 9 | 9 | 9
+GLYPH | A | 10 | 10
+GLYPH | B | 11 | 11
+GLYPH | C | 12 | 12
+GLYPH | D | 13 | 13
+GLYPH | E | 14 | 14
+GLYPH | F | 15 | 15
+GLYPH | G | 16 | 16
+GLYPH | H | 17 | 17
+GLYPH | I | 18 | 18
+GLYPH | J | 19 | 19
+GLYPH | K | 20 | 20
+GLYPH | L | 21 | 21
+GLYPH | M | 22 | 22
+GLYPH | N | 23 | 23
+GLYPH | O | 24 | 24
+GLYPH | P | 25 | 25
+GLYPH | Q | 26 | 26
+GLYPH | R | 27 | 27
+GLYPH | S | 28 | 28
+GLYPH | T | 29 | 29
+GLYPH | U | 30 | 30
+GLYPH | V | 31 | 31
+GLYPH | W | 32 | 32
+GLYPH | X | 33 | 33
+GLYPH | Y | 34 | 34
+GLYPH | Z | 35 | 35
+GLYPH | a | 36 | 36
+GLYPH | b | 37 | 37
+GLYPH | d | 38 | 38
+GLYPH | e | 39 | 39
+GLYPH | f | 40 | 40
+GLYPH | g | 41 | 41
+GLYPH | h | 42 | 42
+GLYPH | i | 43 | 43
+GLYPH | j | 44 | 44
+GLYPH | k | 45 | 45
+GLYPH | l | 46 | 46
+GLYPH | m | 47 | 47
+GLYPH | n | 48 | 48
+GLYPH | o | 49 | 49
+GLYPH | p | 50 | 50
+GLYPH | q | 51 | 51
+GLYPH | r | 52 | 52
+GLYPH | s | 53 | 53
+GLYPH | t | 54 | 54
+GLYPH | u | 55 | 55
+GLYPH | v | 56 | 56
+GLYPH | w | 57 | 57
+GLYPH | x | 58 | 58
+GLYPH | y | 59 | 59
+GLYPH | z | 60 | 60

@@ -1,0 +1,2 @@
+262	496	RETURN TO THE SOLAR SYSTEM	goto	system
+spawn 256 490
