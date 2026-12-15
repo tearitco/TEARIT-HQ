@@ -1,0 +1,6 @@
+12	112	BACK TO BASE (TELEPORT)	goto	mothra_base
+82	138	WALMART: ENTER (SHOP)	goto	walmart
+19	116	WELCOME TO TOWN (SIGN)	stub	town_sign
+41	74	TEST DRIVE: PICKUP TRUCK (12 tears)	stub	drive_pickup_1
+44	74	SALES DESK: BUY THE PICKUP (12 tears)	stub	buyveh_pickup_1
+spawn 16 114

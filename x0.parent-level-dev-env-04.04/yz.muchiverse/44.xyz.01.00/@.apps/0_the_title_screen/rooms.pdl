@@ -133,3 +133,12 @@ CELL | walmart | 27 | 13 | hotspot | CLOTHING    | goto | shop_clothing
 CELL | walmart | 35 | 13 | hotspot | FURNITURE   | goto | shop_furniture
 
 # The showroom pages (car lot, buildings lot, museum of cars, air, land and sea yards) were COLLAPSED into the town page on 2026-12-14 (owner: "collapse all those pages into the one city page"); their geometry files are still the sources town_world.pdl places.
+
+# --- THE FRONTIER (2026-12-14): a copy of the town to extend (z levels, pits, mountains, lakes, forests, animals); the town stays as the safe original ---
+ROOM | frontier | 400 | 256 | 3
+CELL | frontier | 12 | 112 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | frontier | 16 | 114 | spawn   | start | - | -
+CELL | frontier | 82 | 138 | hotspot | WALMART: ENTER (SHOP) | goto | walmart
+CELL | frontier | 19 | 116 | hotspot | WELCOME TO TOWN (SIGN)                   | stub | town_sign
+CELL | frontier | 41 | 74  | hotspot | TEST DRIVE: PICKUP TRUCK (12 tears)      | stub | drive_pickup_1
+CELL | frontier | 44 | 74  | hotspot | SALES DESK: BUY THE PICKUP (12 tears)    | stub | buyveh_pickup_1
