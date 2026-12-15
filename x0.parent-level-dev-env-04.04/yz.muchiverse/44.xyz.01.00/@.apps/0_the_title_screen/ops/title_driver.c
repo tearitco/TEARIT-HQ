@@ -113,10 +113,10 @@ static int handle(const char *act_in) {
         o2[strcspn(o2, "\n")] = 0; snprintf(msg, sizeof msg, "%s", o2); strcpy(px, "none"); act = "enter";
     }
     if (!strcmp(act, "menu") || !strcmp(act, "back")) {
-        const char *to = !strcmp(act, "menu") ? "menu_base" : (!strncmp(page, "menu_", 5) ? "mothra_base" : NULL);
+        const char *to = !strcmp(act, "menu") ? (!strncmp(page, "menu_", 5) ? "mothra_base" : "menu_base") : (!strncmp(page, "menu_", 5) ? "mothra_base" : NULL);   /* Esc never reaches a game (the editor window takes it: release possession, then leave interact), so M is a TOGGLE: in a menu page it goes back (2026-12-15, found by driving it) */
         if (!to || !strcmp(to, page)) { set_desk(page); write_projections(clone, page, x, y, "-", "nothing to go back to"); return 0; }
         if (do_goto(clone, page, to, msg, sizeof msg)) return 3;
-        snprintf(page, sizeof page, "%s", to); strcpy(px, "none"); }
+        snprintf(page, sizeof page, "%s", to); strcpy(px, "none"); snprintf(msg, sizeof msg, "%s", !strncmp(to, "menu_", 5) ? "menu - walk onto a label and press Enter, M goes back" : "back at the base"); }
     set_desk(page);
     if (!strcmp(px, "none")) {
         av[0] = stepbin; av[1] = cur_desk; av[2] = (char *)"spawn"; av[3] = NULL; rc = run(av, out, sizeof out); if (rc != 0 || sscanf(out, "POS %d %d", &x, &y) != 2) return 3;
