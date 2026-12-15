@@ -1,0 +1,2 @@
+120	250	LAND ON THE PLANET	goto	planet
+spawn 128 250

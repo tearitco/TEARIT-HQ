@@ -1,0 +1,10 @@
+# planet_tiles.pdl: the globe's TILE colours (name | name | - | - | rrggbb). geom_op reads the 4th-arg file for the colour of a top tile.
+TILE | g_sea | 8 | - | 1f4e8c | - | -
+TILE | g_low | 1 | - | 3d8f3a | - | -
+TILE | g_hill | 1 | - | 8a9a4a | - | -
+TILE | g_mount | 1 | - | 8d7a66 | - | -
+TILE | g_snow | 1 | - | f2f6fa | - | -
+TILE | s_hull | 1 | - | d8dde3 | - | -
+TILE | s_wing | 1 | - | e07020 | - | -
+TILE | s_glow | 1 | - | ffd040 | - | -
+TILE | o_ring | 1 | - | 40e0ff | - | -

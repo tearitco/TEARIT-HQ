@@ -1,0 +1,1 @@
+# blocks.pdl: empty on purpose. vox_op wants the file to exist; the town vehicles use only `derive` (parts and physics), no voxel world.

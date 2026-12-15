@@ -1,0 +1,61 @@
+# worldgen_presets.pdl - CONFIG for ops/worldgen_op.c (every number of a generated world is a row here; the op holds none).
+# PRESET | name | W | H | sea_level | max_level | seed
+# LAYER  | name | KIND | p1..p8, applied in file order on a field of LEVELS:
+#   BASE level | WARP strength period | FBM amp period octaves persistence | RIDGED amp period octaves gain
+#   ISLANDS n radius(frac of W) edge_noise min_sep(frac) height ocean_depth | RADIAL cx cy r(frac) edge height ocean
+#   MOUNTAIN cx cy r(frac) height ridged | CRATER cx cy r(frac) depth terraces rim | TERRACE step strength | PLATEAU lo squash
+#   COAST width flatten | SMOOTH iterations | VALLEY rivers width depth | LAKE count radius(frac) depth
+# CLASSIFY | name | beach_width | rock_slope | rock_level | snow_level | forest_noise
+# FEATURES | name | site_w | site_d | site_slope | meadow_w | meadow_d | meadow_slope | max_each | roads
+# LEVELS   | name | n | w | h | cave|dungeon|mixed | fill_pct | iterations
+PRESET | archipelago | 512 | 512 | 10 | 90 | 1234
+LAYER | archipelago | BASE | 10
+LAYER | archipelago | WARP | 30 | 70
+LAYER | archipelago | ISLANDS | 6 | 0.16 | 0.4 | 0.27 | 44 | 38
+LAYER | archipelago | FBM | 10 | 60 | 4 | 0.5
+LAYER | archipelago | RIDGED | 24 | 90 | 4 | 0.5
+LAYER | archipelago | MOUNTAIN | 0.3 | 0.3 | 0.1 | 40 | 0.6
+LAYER | archipelago | VALLEY | 6 | 3 | 2.5
+LAYER | archipelago | COAST | 3 | 0.6
+CLASSIFY | archipelago | 2 | 6 | 58 | 80 | 0.55
+FEATURES | archipelago | 8 | 8 | 3 | 20 | 14 | 4 | 12 | 4
+LEVELS | archipelago | 3 | 96 | 96 | mixed | 45 | 4
+PRESET | highland_valley | 256 | 256 | 10 | 90 | 77
+LAYER | highland_valley | BASE | 30
+LAYER | highland_valley | WARP | 20 | 50
+LAYER | highland_valley | RIDGED | 60 | 120 | 4 | 0.5
+LAYER | highland_valley | FBM | 15 | 40 | 4 | 0.5
+LAYER | highland_valley | VALLEY | 3 | 4 | 5
+LAYER | highland_valley | LAKE | 2 | 0.05 | 5
+CLASSIFY | highland_valley | 2 | 4 | 60 | 85 | 0.5
+FEATURES | highland_valley | 12 | 12 | 1 | 30 | 20 | 2 | 10 | 3
+LEVELS | highland_valley | 2 | 64 | 64 | cave | 45 | 4
+PRESET | alpine_range | 256 | 256 | 8 | 100 | 99
+LAYER | alpine_range | BASE | 14
+LAYER | alpine_range | WARP | 25 | 60
+LAYER | alpine_range | RIDGED | 90 | 100 | 5 | 0.55
+LAYER | alpine_range | MOUNTAIN | 0.5 | 0.5 | 0.4 | 30 | 0.8
+LAYER | alpine_range | FBM | 8 | 30 | 3 | 0.5
+LAYER | alpine_range | VALLEY | 4 | 3 | 4
+CLASSIFY | alpine_range | 2 | 3 | 55 | 75 | 0.55
+FEATURES | alpine_range | 10 | 10 | 1 | 24 | 16 | 2 | 8 | 2
+LEVELS | alpine_range | 3 | 64 | 64 | mixed | 46 | 4
+PRESET | coastal_city_plateau | 256 | 256 | 10 | 60 | 31
+LAYER | coastal_city_plateau | BASE | 10
+LAYER | coastal_city_plateau | RADIAL | 0.55 | 0.5 | 0.5 | 0.3 | 30 | 30
+LAYER | coastal_city_plateau | FBM | 10 | 60 | 3 | 0.5
+LAYER | coastal_city_plateau | PLATEAU | 24 | 0.12
+LAYER | coastal_city_plateau | SMOOTH | 1
+LAYER | coastal_city_plateau | COAST | 3 | 0.7
+CLASSIFY | coastal_city_plateau | 2 | 4 | 50 | 90 | 0.6
+FEATURES | coastal_city_plateau | 16 | 16 | 1 | 40 | 24 | 1 | 16 | 6
+LEVELS | coastal_city_plateau | 2 | 64 | 64 | dungeon | 45 | 4
+PRESET | flat_golf_meadow | 256 | 256 | 6 | 40 | 5
+LAYER | flat_golf_meadow | BASE | 10
+LAYER | flat_golf_meadow | RADIAL | 0.5 | 0.5 | 0.46 | 0.2 | 6 | 14
+LAYER | flat_golf_meadow | FBM | 5 | 70 | 3 | 0.5
+LAYER | flat_golf_meadow | TERRACE | 1 | 1
+LAYER | flat_golf_meadow | LAKE | 3 | 0.03 | 3
+CLASSIFY | flat_golf_meadow | 2 | 4 | 60 | 90 | 0.6
+FEATURES | flat_golf_meadow | 12 | 12 | 1 | 48 | 32 | 1 | 14 | 3
+LEVELS | flat_golf_meadow | 0 | 64 | 64 | cave | 45 | 4
