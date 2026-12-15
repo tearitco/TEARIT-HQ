@@ -1,0 +1,6 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 13
+STATE        | source               | events-hq
+NODE         | id=1 type=comment | text=mv 122 6 6 0 3
+NODE         | id=2 type=comment | text=mv 122 7 7 0 3

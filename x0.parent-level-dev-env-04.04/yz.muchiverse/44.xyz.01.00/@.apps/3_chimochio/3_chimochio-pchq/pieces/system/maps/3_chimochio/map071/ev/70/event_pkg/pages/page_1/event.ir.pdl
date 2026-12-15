@@ -1,0 +1,5 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 70
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=Throw huge snowball 10 range 50% hit. freezes for 2 moves.|speaker=

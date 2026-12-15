@@ -1,0 +1,8 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 83
+STATE        | source               | events-hq
+NODE         | id=1 type=comment | text=mv 355 //contains key, 2 one of the chests on t
+NODE         | id=2 type=comment | text=mv 355 // chests contain large sums of money
+NODE         | id=3 type=comment | text=mv 355 // for novelty and challenge. at the beg
+NODE         | id=4 type=comment | text=mv 355 // THIS LEVER TURNS ON THE KEY BOXES TO 

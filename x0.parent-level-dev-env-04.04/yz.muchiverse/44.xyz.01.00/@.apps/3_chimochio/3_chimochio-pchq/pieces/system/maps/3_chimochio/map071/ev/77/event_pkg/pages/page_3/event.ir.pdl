@@ -1,0 +1,13 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 77
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=Smart wall produces 1 fuel point per turn. (can sell fuel 2  merchant) always only holds 1 fuel point per turn. A peice must farm it.|speaker=
+NODE         | id=2 type=show_choices | choices=Attack|Cancel|default=0
+NODE         | id=3 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=2
+NODE         | id=4 type=if | switch_name=choice_0|compare=on
+NODE         | id=5 type=show_text | text=+1 damage to adjacent enemy peice. No crime cost.|speaker=
+NODE         | id=6 type=end | 
+NODE         | id=7 type=if | switch_name=choice_1|compare=on
+NODE         | id=8 type=end | 
+NODE         | id=9 type=comment | text=mv 355 10k per wall. in ten turns pays itself o

@@ -1,0 +1,50 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 58
+STATE        | source               | events-hq
+NODE         | id=1 type=show_choices | choices=Sol|Stats|Cancel|default=0
+NODE         | id=2 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=3
+NODE         | id=3 type=if | switch_name=choice_0|compare=on
+NODE         | id=4 type=show_choices | choices=Move|Attack|Defend|Diplomacy|Spirit|Cancel|default=0
+NODE         | id=5 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=6
+NODE         | id=6 type=end | 
+NODE         | id=7 type=if | switch_name=choice_0|compare=on
+NODE         | id=8 type=control_self_switch | letter=A|value=1
+NODE         | id=9 type=end | 
+NODE         | id=10 type=if | switch_name=choice_1|compare=on
+NODE         | id=11 type=show_text | text=Does 5 damage. costs 1 soul.|speaker=
+NODE         | id=12 type=end | 
+NODE         | id=13 type=if | switch_name=choice_2|compare=on
+NODE         | id=14 type=show_text | text=50% chance to evade attack Otherwise take half damage|speaker=
+NODE         | id=15 type=end | 
+NODE         | id=16 type=if | switch_name=choice_3|compare=on
+NODE         | id=17 type=show_text | text=Does 3 diplomacy , costs 1 soul point|speaker=
+NODE         | id=18 type=end | 
+NODE         | id=19 type=if | switch_name=choice_4|compare=on
+NODE         | id=20 type=show_choices | choices=Energy|Item|Summon|default=0
+NODE         | id=21 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=3
+NODE         | id=22 type=end | 
+NODE         | id=23 type=if | switch_name=choice_0|compare=on
+NODE         | id=24 type=show_text | text=Soul -blast does 2 damage from 10 spaces costs 1 soul Fire- 3 damage from 5 spaces costs 2 soul Spirit blast- 5 damage 2 spaces 3 soul  Nothing blast does 10 damage from 3 spaces. Must charge.|speaker=
+NODE         | id=25 type=end | 
+NODE         | id=26 type=if | switch_name=choice_1|compare=on
+NODE         | id=27 type=show_text | text=Bread. Fortress  Spiked floor|speaker=
+NODE         | id=28 type=end | 
+NODE         | id=29 type=if | switch_name=choice_2|compare=on
+NODE         | id=30 type=end | 
+NODE         | id=31 type=if | switch_name=choice_5|compare=on
+NODE         | id=32 type=end | 
+NODE         | id=33 type=if | switch_name=choice_1|compare=on
+NODE         | id=34 type=show_choices | choices=Hp|Soul|Inventory.|Money.|default=0
+NODE         | id=35 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=4
+NODE         | id=36 type=end | 
+NODE         | id=37 type=if | switch_name=choice_0|compare=on
+NODE         | id=38 type=end | 
+NODE         | id=39 type=if | switch_name=choice_1|compare=on
+NODE         | id=40 type=end | 
+NODE         | id=41 type=if | switch_name=choice_2|compare=on
+NODE         | id=42 type=end | 
+NODE         | id=43 type=if | switch_name=choice_3|compare=on
+NODE         | id=44 type=end | 
+NODE         | id=45 type=if | switch_name=choice_2|compare=on
+NODE         | id=46 type=end | 

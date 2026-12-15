@@ -1,0 +1,6 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 96
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=Waste does 5 damage to loyalty and 1 hp damage to any adjacent peice.|speaker=
+NODE         | id=2 type=show_text | text=If a peices makes waste, it must go on closest adjacent square to peice that made waste.|speaker=

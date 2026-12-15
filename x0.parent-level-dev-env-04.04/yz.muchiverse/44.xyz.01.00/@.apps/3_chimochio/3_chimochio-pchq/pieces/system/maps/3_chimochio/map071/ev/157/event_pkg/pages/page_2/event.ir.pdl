@@ -1,0 +1,29 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 157
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=Calif  Merchant  pays 5,000 tax.|speaker=
+NODE         | id=2 type=show_choices | choices=Move|Item|Defend|Terrorism|Shop|Cancel|default=0
+NODE         | id=3 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=6
+NODE         | id=4 type=if | switch_name=choice_0|compare=on
+NODE         | id=5 type=control_self_switch | letter=A|value=1
+NODE         | id=6 type=end | 
+NODE         | id=7 type=if | switch_name=choice_1|compare=on
+NODE         | id=8 type=end | 
+NODE         | id=9 type=if | switch_name=choice_2|compare=on
+NODE         | id=10 type=end | 
+NODE         | id=11 type=if | switch_name=choice_3|compare=on
+NODE         | id=12 type=show_text | text=Opponent chooses lose 4 loyalty or 4 hp (+10 crime) Kill this peice and do 6 damage to all adjacent peices. (+5 crime)|speaker=
+NODE         | id=13 type=end | 
+NODE         | id=14 type=if | switch_name=choice_4|compare=on
+NODE         | id=15 type=show_choices | choices=Buy |Sell|default=0
+NODE         | id=16 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=2
+NODE         | id=17 type=end | 
+NODE         | id=18 type=if | switch_name=choice_0|compare=on
+NODE         | id=19 type=show_text | text=Food=2,000$ FUEL =1,000 PER UNIT.   amount in stock 50 (up 2 999) Clone Slave=5,000 per unit. (var amonnt in stock 50) 10 units for 40,000.|speaker=
+NODE         | id=20 type=show_text | text=turret.5k. mine.5k smart wall.5k mech.150k|speaker=
+NODE         | id=21 type=end | 
+NODE         | id=22 type=if | switch_name=choice_1|compare=on
+NODE         | id=23 type=end | 
+NODE         | id=24 type=if | switch_name=choice_5|compare=on
+NODE         | id=25 type=end | 

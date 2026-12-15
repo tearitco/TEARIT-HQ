@@ -1,0 +1,44 @@
+# event.pal - COMPILED from event.ir.pdl (tsots_event_ir.py, shape of khtpm_events_hq_manager.c output)
+exec cmd_1.sh
+exec cmd_2.sh
+li x15, 6
+ecall "/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt" "choice_0"
+li x2, 1
+bne x12, x2, _else_1
+exec cmd_4.sh
+_else_1:
+_endif_1:
+li x15, 6
+ecall "/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt" "choice_1"
+li x2, 1
+bne x12, x2, _else_2
+_else_2:
+_endif_2:
+li x15, 6
+ecall "/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt" "choice_2"
+li x2, 1
+bne x12, x2, _else_3
+exec cmd_9.sh
+_else_3:
+_endif_3:
+li x15, 6
+ecall "/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt" "choice_3"
+li x2, 1
+bne x12, x2, _else_4
+exec cmd_12.sh
+_else_4:
+_endif_4:
+li x15, 6
+ecall "/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt" "choice_4"
+li x2, 1
+bne x12, x2, _else_5
+exec cmd_15.sh
+_else_5:
+_endif_5:
+li x15, 6
+ecall "/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt" "choice_5"
+li x2, 1
+bne x12, x2, _else_6
+_else_6:
+_endif_6:
+halt

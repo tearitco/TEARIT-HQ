@@ -1,0 +1,7 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 128
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=ay i been cooped up in this ship for years  waiting for my clones. lets play some tear it cards.|speaker=
+NODE         | id=2 type=comment | text=mv 355 // from the share-it planet.
+NODE         | id=3 type=comment | text=mv 355 // also sells tear-it cards

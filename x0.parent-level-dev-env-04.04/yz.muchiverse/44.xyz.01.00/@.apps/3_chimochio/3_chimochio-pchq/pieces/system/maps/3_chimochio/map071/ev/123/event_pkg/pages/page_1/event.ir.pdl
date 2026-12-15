@@ -1,0 +1,5 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 123
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=Cause -3 loyalty to any peice in 3 block vicinity. Must be cleaned by "robot" or "clean" skill. If peiece loyalty reaches 3 or below there is a 50% chance diplomat can convert peice.|speaker=

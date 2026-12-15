@@ -1,0 +1,13 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 151
+STATE        | source               | events-hq
+NODE         | id=1 type=show_choices | choices=Ai|Remote |Cancel|default=0
+NODE         | id=2 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=3
+NODE         | id=3 type=if | switch_name=choice_0|compare=on
+NODE         | id=4 type=show_text | text=ai. 25% chance to gain another turn after use. (an army of ai could have a shit ton of turns potentiall :o)|speaker=
+NODE         | id=5 type=end | 
+NODE         | id=6 type=if | switch_name=choice_1|compare=on
+NODE         | id=7 type=end | 
+NODE         | id=8 type=if | switch_name=choice_2|compare=on
+NODE         | id=9 type=end | 
