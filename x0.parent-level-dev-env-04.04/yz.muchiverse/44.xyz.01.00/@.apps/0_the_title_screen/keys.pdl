@@ -15,4 +15,3 @@ KEY | 109  | menu
 KEY | 27   | back
 RULE | poll_ms | 100
 KEY | 110  | next
-RULE | step_ms | 120

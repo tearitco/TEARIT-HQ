@@ -4,6 +4,7 @@
  * BEHAVIOUR: for 1 <= n <= N write <feed_file> atomically (write <feed_file>.tmp, rename): lay_on=1, lay_cut=1, lay_title=<speaker or "...">, n_lay=3, lay_0_label=<text>, lay_0_act=void, lay_1_label=Next, lay_1_act='<exe>' '<app_dir>' show <scene> <n+1> '<feed_file>', lay_2_label=Skip cutscene, lay_2_act='<exe>' '<app_dir>' show <scene> <N+1> '<feed_file>'; <exe> is the absolute path of this program (realpath of /proc/self/exe). Print "STEP <n>/<N>". n > N: write exactly "lay_on=" and "n_lay=0", print "END".
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/cut_op.+x ops/cut_op.c */
 #define _POSIX_C_SOURCE 200809L
+#define _DEFAULT_SOURCE   /* 2026-12-15: realpath() on glibc 2.36 */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -9,6 +9,7 @@
  * Exit: 0 ok, 2 usage / bad argument, 3 tampered or unreadable data, 4 not enough tears, 5 no such living clone, 6 centroid refused.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/title_op.+x ops/title_op.c */
 #define _POSIX_C_SOURCE 200809L
+#define _DEFAULT_SOURCE   /* 2026-12-15: realpath() is hidden by _POSIX_C_SOURCE alone on glibc 2.36 (debil, Debian 12); found by the mirror run */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

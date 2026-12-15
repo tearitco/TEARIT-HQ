@@ -174,7 +174,8 @@ int main(int argc, char **argv) {
     snprintf(maps, sizeof maps, "%s/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen", app); if (maps_arg[0]) snprintf(maps, sizeof maps, "%s", maps_arg);   /* each PAGE is a desk folder under it; the base page is <maps>/mothra_base unless --desk says otherwise */
     snprintf(opbin, sizeof opbin, "%s/ops/+x/title_op.+x", app); snprintf(stepbin, sizeof stepbin, "%s/ops/+x/title_step.+x", app);
     if (access(opbin, X_OK) || access(stepbin, X_OK)) { fprintf(stderr, "title_driver: title_op.+x or title_step.+x is missing under %s/ops/+x\n", app); return 2; }
-    load_keys(keys); if (!nk) { fprintf(stderr, "title_driver: no KEY rows in %s\n", keys); return 2; } if (pm >= 10 && pm <= 2000) poll_ms = pm;
+    load_keys(keys); { char fp[PB + 40]; snprintf(fp, sizeof fp, "%s/feel.pdl", app); load_keys(fp); }   /* feel.pdl (2026-12-15): the movement FEEL numbers (RULE | step_ms | N) live beside keys.pdl, so the shared keys file (copied by 8 harness cases and compared with the web copy) stays untouched */
+    if (!nk) { fprintf(stderr, "title_driver: no KEY rows in %s\n", keys); return 2; } if (pm >= 10 && pm <= 2000) poll_ms = pm;
     struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = on_term; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL);
     long cur = 0; struct stat st; if (!once && !from_start) { if (stat(relay, &st) == 0) cur = (long)st.st_size; }
     if (editor[0] && !once) {   /* the first bar, before any key: from the driver's own last feed (a PROJECTION of the ledger), so a stale bar left by another game is replaced at once */
