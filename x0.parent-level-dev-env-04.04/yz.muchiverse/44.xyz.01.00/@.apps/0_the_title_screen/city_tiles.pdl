@@ -1,0 +1,18 @@
+# city_tiles.pdl (2026-12-14): the colour names of the planet-foundry model library (planet_model_library.pdl) plus road colours, for geom_op's tile argument.
+TILE | black | 1 | - | 222222 | - | -
+TILE | brown | 1 | - | 8b5a2b | - | -
+TILE | cblue | 1 | - | 2e6fbf | - | -
+TILE | cglass | 1 | - | 9fd3e6 | - | -
+TILE | cgreen | 1 | - | 3f9e4a | - | -
+TILE | cgrey | 1 | - | 8a8f94 | - | -
+TILE | colive | 1 | - | 6b7a3a | - | -
+TILE | corange | 1 | - | e67e22 | - | -
+TILE | cred | 1 | - | c0392b | - | -
+TILE | csand | 1 | - | d8c48a | - | -
+TILE | csilver | 1 | - | c8ccd0 | - | -
+TILE | cteal | 1 | - | 2a9d8f | - | -
+TILE | cwhite | 1 | - | f2f2f2 | - | -
+TILE | rust | 1 | - | a0522d | - | -
+TILE | yellow | 1 | - | f2c200 | - | -
+TILE | road_asphalt | 1 | - | 3a3d42 | - | -
+TILE | road_line | 1 | - | e8e8e8 | - | -

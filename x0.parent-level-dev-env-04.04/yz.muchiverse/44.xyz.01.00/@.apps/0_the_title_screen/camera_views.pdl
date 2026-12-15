@@ -8,3 +8,6 @@ VIEW | orbit        | orbit  | 128.5 | 110 | 330 | 128.5 | 110 | 128 | ORBIT AND
 VIEW | system       | system | 256.5 | 140 | 330 | 256.5 | 80  | 128 | MANY PLANETS (middle)
 VIEW | system_sun   | system | 90    | 140 | 330 | 90    | 80  | 128 | MANY PLANETS (sun side)
 VIEW | system_frost | system | 420   | 140 | 330 | 420   | 80  | 128 | MANY PLANETS (ice side)
+VIEW | city         | planet_city | 256   | 150 | 470 | 256   | 3  | 260 | THE CITY FROM ABOVE
+VIEW | city_street  | planet_city | 256   | 12  | 440 | 256   | 8  | 300 | THE CITY AT STREET LEVEL
+VIEW | runway       | planet_city | 290   | 20  | 500 | 290   | 8  | 452 | RUNWAY AND AIRLINERS

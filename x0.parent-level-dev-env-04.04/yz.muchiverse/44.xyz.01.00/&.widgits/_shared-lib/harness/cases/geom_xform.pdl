@@ -1,4 +1,4 @@
-# geom_xform (2026-12-14): move / scale / recolour a geometry file with geom_xform_op so ONE model (a globe, a tower) is placed many times (the many-planets view). Hand values worked BEFORE the run: scale 2 about origin (0,0,z3), translate (100,200,z10): box (10,20) z3..5 half 2,1 -> (120,240) z10..14 half 4,2; prism 0,0 4,0 4,4 -> 100,200 108,200 108,208 (whole cells) z10..12; cylinder (1,2) r3 z3..6 -> (102,204) r6 z10..16. Judges: values, the tile-prefix swap, the name prefix, a refused scale 0, a bad number removes the output (nothing partial), and a mutation (scale 1 and no move must NOT give the moved numbers).
+# geom_xform (2026-12-14): move / scale / turn (quarter turns) / recolour a geometry file with geom_xform_op so ONE model (a globe, a tower) is placed many times (the many-planets view). Hand values worked BEFORE the run: scale 2 about origin (0,0,z3), translate (100,200,z10): box (10,20) z3..5 half 2,1 -> (120,240) z10..14 half 4,2; prism 0,0 4,0 4,4 -> 100,200 108,200 108,208 (whole cells) z10..12; cylinder (1,2) r3 z3..6 -> (102,204) r6 z10..16. Judges: values, the tile-prefix swap, the name prefix, a refused scale 0, a bad number removes the output (nothing partial), and a mutation (scale 1 and no move must NOT give the moved numbers).
 RESULTS | ../results/geom_xform.txt
 CASE    | xform
 SCRATCH |
@@ -17,6 +17,13 @@ RUN | $T/gx | $T/in2.pdl | $T/bad2.pdl | 0 | 0 | 0 | 1 | 0 | 0 | 0 | -
 EXPECT_EXIT | 4 | NEGATIVE-bad-number-refused
 RUN | ls | $T/bad2.pdl
 EXPECT_EXIT | 2 | NEGATIVE-no-partial-output-left
+RUN | $T/gx | $T/in.pdl | $T/r90.pdl | 0 | 0 | 3 | 1 | 0 | 0 | 3 | r_ | rot=90
+EXPECT_HAS | r90.pdl | BOX \p r_b \p 3.000 \p 5.000 \p 135.000 \p g_sea \p g_low \p -20.000 \p 10.000 \p 1.000 \p 2.000 | rot90-box-moves-swaps-halves-and-turns
+EXPECT_HAS | r90.pdl | PRISM \p r_p \p 3.000 \p 4.000 \p g_snow \p g_snow \p 0,0 0,4 -4,4 | rot90-prism-points
+RUN | $T/gx | $T/in.pdl | $T/r180.pdl | 0 | 0 | 3 | 1 | 0 | 0 | 3 | - | rot=180
+EXPECT_HAS | r180.pdl | \p -10.000 \p -20.000 \p 2.000 \p 1.000 | rot180-box
+RUN | $T/gx | $T/in.pdl | $T/r45.pdl | 0 | 0 | 3 | 1 | 0 | 0 | 3 | - | rot=45
+EXPECT_EXIT | 2 | NEGATIVE-rot-45-refused
 CASE    | mutation
 SCRATCH |
 WRITE | in.pdl | BOX \p b \p 3 \p 5 \p 45 \p g_sea \p g_low \p 10 \p 20 \p 2 \p 1\n
