@@ -1,0 +1,9 @@
+# oc_job_new.job.pdl (2026-12-15): the recipe generator (a token saver for every agent) drafted by a free worker ON THE MAC; judge = a C program with two byte-exact fixtures and four refusals (oc_job_new_judge.c); the failing control was a stub that exits 1.
+JOB | oc_job_new | opencode/subq-savant-1.4-free,opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/big-pickle,opencode/deepseek-v4.1-flash-free | 600 | @.apps/0_the_title_screen/jobs/oc_job_new.task.txt | oc_job_new_op.c
+INPUT | @.apps/0_the_title_screen/jobs/mv_lod.job.pdl
+INPUT | @.apps/0_the_title_screen/jobs/b_police.job.pdl
+INPUT | @.apps/0_the_title_screen/jobs/oc_job_new_judge.c
+INPUT | @.apps/0_the_title_screen/jobs/oc_job_new.expected_debil.pdl
+INPUT | @.apps/0_the_title_screen/jobs/oc_job_new.expected_mac.pdl
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o g.bin oc_job_new_op.c && gcc -std=gnu11 -O2 -o j.bin oc_job_new_judge.c && ./j.bin
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -
