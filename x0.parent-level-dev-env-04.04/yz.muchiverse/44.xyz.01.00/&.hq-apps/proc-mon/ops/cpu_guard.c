@@ -570,11 +570,12 @@ static int kill_set(int cls, const char *only_comm, int scripts_first, const cha
  * The ACT path refuses to blame a small house and only ASKS about outside programs (the dialog timed out to No), so nothing was ended in time. The free workers were
  * made un-killable on 2026-12-14 for the ordinary ACT path; that stays. This tier is ABOVE it and rare: busy >= emergency_pct or die >= temp_emergency_c for
  * emergency_samples samples in a row (default 97 % / 95 C / 3 samples = 6 s), or the guard itself stalled longer than emergency_stall_s (the machine was nearly frozen).
- *   step 1 (emergency_workers=1): end the free workers and our own batch jobs: opencode, cline, kilo, oc_job_op, kokoro_local, video_op, scene_shot, cpu_gate wrappers,
+ *   step 1 (emergency_workers=1): end the free workers and our own batch jobs: cline, kilo, oc_job_op, kokoro_local, video_op, scene_shot, cpu_gate wrappers,
  *          and ANY process of ours niced >= 10 using >= 25 % of a core (the house niced-batch convention: ffmpeg, compiles). Outside programs are never touched here.
  *   step 2 (emergency_house=1): if it is STILL at ACT level after the load had time to drain, end the LyfeDesk house processes whatever their share (house_min_pct ignored).
  * Off: emergency=0. dry_run=1 only logs. Each emergency has its own cooldown (emergency_cooldown_s). */
-static const char *worker_pats[] = {"opencode", "cline", "kilo", "oc_job_op", "kokoro_local", "video_op", "scene_shot", "cpu_gate", NULL};
+/* owner 2026-12-15: opencode is NOT on this list any more ("take local opencode off the auto kill list, we run remote"). Do not add it back without asking. */
+static const char *worker_pats[] = {"cline", "kilo", "oc_job_op", "kokoro_local", "video_op", "scene_shot", "cpu_gate", NULL};
 static int nice_of(int pid) {
     char path[48], buf[1024];
     snprintf(path, sizeof path, "/proc/%d/stat", pid);
