@@ -1,0 +1,9 @@
+# facts the night class may use (the ONLY numbers allowed besides commit hashes); each line is observed 2026-12-15
+FACT | kepler_op case 11 of 11; 24 bodies Mercury to Halley, 22 orbits checked against Kepler third law, 0 failed (Earth 0.000 pct, Moon 0.14, Mars 0.002)
+FACT | free workers on debil and the Mac drafted: the Solar System table, the level of detail ladder, a space station (104 shapes, ISS size), the UX framework (104 cited quotes), a fall limit and a held-key step window for the title walking rule
+FACT | title cases on a debil mirror: title_driver 23, title_drive 29, title_cars 36, title_arrest 14, title_editor 14, title_menu 11, title_stepms 5, title_fall 7, title_missions 47, title_op 23
+FACT | the mirror found two bugs: a regression of mine (step_ms in the shared keys.pdl dropped keys in three cases) and realpath not declared on glibc 2.36
+FACT | the title banner now tells the user Press ] to take control; M toggles the menu back because Esc never reaches a game
+FACT | NOT BUILT: the continuous planet to city zoom with no door; the film shows pages joined by a door and says so; gravity and a real menu layout in the title book; the Play button does not start the title driver; weapon switching; 6 web parity cases fail because the web copy is stale
+FACT | Grok is building DOOM4, a PvP arena shooter in a sandbox copy of Doom; G1 and G3 accepted, G4 (start, possess, move, fire, die, respawn in a scratch copy) in progress; Grok writes no code itself and launches free-worker jobs
+FACT | the user said CI means continuous improvement: measure, fix, lock with a test, run the suite on a mirror

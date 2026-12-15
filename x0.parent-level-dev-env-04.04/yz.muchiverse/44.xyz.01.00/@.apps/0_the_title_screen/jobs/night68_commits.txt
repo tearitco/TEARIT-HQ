@@ -1,0 +1,12 @@
+9de5a2347 fix: found by the debil mirror run: step_ms moved to feel.pdl (my keys.pdl row broke 3 cases), and realpath() portability on glibc 2.36
+1a0bb52aa feat: title walking gets a fall limit (fall_max.txt) and a held-key step window (RULE step_ms), both drafted by free workers
+c65fb56c0 docs: Grok handoff for DOOM4, a PvP arena shooter in a sandbox copy of Doom, with a competence gate before any swarm
+01089976d docs: UX framework for human ease of use from house precedent (free worker draft with cited evidence + my audit of the title book)
+14b982f84 fix: M is a toggle in the title book menu pages (Esc never reaches a game), with a locking case title_menu
+8257c1685 fix: title driver: N moves the editor view to the entity, the banner says Press ] when nothing is possessed
+1ec55745c fix: the title driver writes its own game bar and hint into the editor, so title-book pages no longer show a dead rmmc driver banner
+854dd8508 feat: MONVERSE space station (104 shapes) drafted by a free worker on debil, plus the horse and human-vessels anatomy jobs
+96e98036a feat: MONVERSE data drafted by free workers on debil: 24-body Solar System table and the level-of-detail ladder
+631fc8c6a feat: MONVERSE: real orbit physics (kepler_op), the bodies table, the design for one continuous map with Mario Galaxy gravity, and three fre
+9dcf4c83e feat: the Planet Foundry flight film data, ships and pilots library, helm and hands, and the SEG fix in geom_xform_op
+d0cd70cd2 docs: Grok handoff for the Doom to modern procedural co-op FPS job (movement ops, damage, procedural guns and creatures, multi-z levels, 4-p

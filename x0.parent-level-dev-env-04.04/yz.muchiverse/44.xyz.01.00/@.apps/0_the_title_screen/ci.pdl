@@ -1,0 +1,31 @@
+# ci.pdl (2026-12-15): the CI suite of the stakeholder demo (title book, Monverse orbit physics, rmmc reference). Run on a MIRROR of the house, never on the owner's desktop:
+#   ssh debil@10.0.0.16 then  <mirror>/44.xyz.01.00/&.widgits/_shared-lib/harness/ops/+x/proof_all_op.+x run <mirror>/44.xyz.01.00 <mirror>/44.xyz.01.00/@.apps/0_the_title_screen/ci.pdl <outdir>
+# one HARNESS row per case: id = the case name in harness/cases. Exit 0 only when every case passed; a failure still writes the doc (0.proof-all.md) and a verdict list. Add a case here when a demo-visible rule gets a case; never remove a failing one to make CI green.
+# KNOWN ENVIRONMENT EXCEPTION (2026-12-15): on the debil mirror worldgen fails 3 of 49 (the 2048 x 2048 time and memory checks) because debil has no /usr/bin/time (no sudo to install it); 46 pass. Fix the mirror, not the case.
+# HARNESS | id | page | kind | label | target | args | writes | confirm | note
+HARNESS | title_op | * | CASE | title_op | title_op | - | - | no | CI
+HARNESS | title_step | * | CASE | title_step | title_step | - | - | no | CI
+HARNESS | title_driver | * | CASE | title_driver | title_driver | - | - | no | CI
+HARNESS | title_drive | * | CASE | title_drive | title_drive | - | - | no | CI
+HARNESS | title_cars | * | CASE | title_cars | title_cars | - | - | no | CI
+HARNESS | title_missions | * | CASE | title_missions | title_missions | - | - | no | CI
+HARNESS | title_orders | * | CASE | title_orders | title_orders | - | - | no | CI
+HARNESS | title_menu | * | CASE | title_menu | title_menu | - | - | no | CI
+HARNESS | title_fall | * | CASE | title_fall | title_fall | - | - | no | CI
+HARNESS | title_stepms | * | CASE | title_stepms | title_stepms | - | - | no | CI
+HARNESS | title_arrest | * | CASE | title_arrest | title_arrest | - | - | no | CI
+HARNESS | title_editor | * | CASE | title_editor | title_editor | - | - | no | CI
+HARNESS | title_entities | * | CASE | title_entities | title_entities | - | - | no | CI
+HARNESS | terrain_op | * | CASE | terrain_op | terrain_op | - | - | no | CI
+HARNESS | geom_xform | * | CASE | geom_xform | geom_xform | - | - | no | CI
+HARNESS | cam_view | * | CASE | cam_view | cam_view | - | - | no | CI
+HARNESS | kepler | * | CASE | kepler | kepler | - | - | no | CI
+HARNESS | worldgen | * | CASE | worldgen | worldgen | - | - | no | CI
+HARNESS | geom_op | * | CASE | geom_op | geom_op | - | - | no | CI
+HARNESS | room_op | * | CASE | room_op | room_op | - | - | no | CI
+HARNESS | world_op | * | CASE | world_op | world_op | - | - | no | CI
+HARNESS | rmmc_verbs | * | CASE | rmmc_verbs | rmmc_verbs | - | - | no | CI
+HARNESS | rmmc_tutorial | * | CASE | rmmc_tutorial | rmmc_tutorial | - | - | no | CI
+HARNESS | rmmc_guns | * | CASE | rmmc_guns | rmmc_guns | - | - | no | CI
+HARNESS | rmmc_fire | * | CASE | rmmc_fire | rmmc_fire | - | - | no | CI
+HARNESS | camera_keys | * | CASE | camera_keys | camera_keys | - | - | no | CI

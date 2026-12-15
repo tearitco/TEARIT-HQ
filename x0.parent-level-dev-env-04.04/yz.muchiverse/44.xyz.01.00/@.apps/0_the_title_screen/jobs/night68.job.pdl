@@ -1,0 +1,8 @@
+# night68.job.pdl (2026-12-15): the night class drafted by a free worker ON DEBIL from the commit log and an observed-facts list; judge = night68_judge.awk (every cited commit must exist, no overclaim).
+JOB | night68 | opencode/subq-savant-1.4-free,opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/big-pickle | 600 | @.apps/0_the_title_screen/jobs/night68.task.txt | NIGHT-68-draft.md
+INPUT | @.apps/0_the_title_screen/jobs/night68_commits.txt
+INPUT | @.apps/0_the_title_screen/jobs/night68_facts.txt
+INPUT | @.apps/0_the_title_screen/jobs/night67_style.md
+INPUT | @.apps/0_the_title_screen/jobs/night68_judge.awk
+JUDGE | awk -f night68_judge.awk night68_commits.txt NIGHT-68-draft.md
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 debil@10.0.0.16 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' opencode run -m {model} --auto \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -
