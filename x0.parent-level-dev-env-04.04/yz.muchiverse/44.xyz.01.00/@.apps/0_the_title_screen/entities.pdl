@@ -1,0 +1,9 @@
+# entities.pdl - every ENTITY you can possess and play (CONFIG, hand-written 2026-12-14; owner: "i should be able to use the current setup to play any entity like a pal and change thru them").
+# ENTITY | id | name | rig | r | g | b | home page | home x | home y     (a clone you made with NEW CLONE is an entity too; id = the ledger id; possessing one that has no clone yet writes a CLONE_NEW row of cost 0 then ACTIVE, so possession is a ledger fact)
+# Verbs: title_op entities | possess <id> | next | rig [id] | roster <page>.   Keys: n = next entity (keys.pdl).
+ENTITY | ava     | Ava     | ava     | 230 | 191 | 160 | frontier | 14 | 117
+ENTITY | asa     | Asa     | asa     | 145 |  90 |  60 | frontier | 16 | 117
+ENTITY | ember   | Ember   | ember   | 220 |  40 |  40 | frontier | 19 | 118
+ENTITY | glacine | Glacine | glacine |  40 |  80 | 220 | frontier | 21 | 118
+ENTITY | murmur  | Murmur  | murmur  | 160 |  40 | 200 | frontier | 23 | 118
+ENTITY | solvent | Solvent | solvent |  40 | 180 |  60 | frontier | 25 | 118

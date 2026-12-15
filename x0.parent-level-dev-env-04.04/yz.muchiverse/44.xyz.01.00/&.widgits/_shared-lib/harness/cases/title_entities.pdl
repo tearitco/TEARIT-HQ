@@ -1,0 +1,40 @@
+# title_entities (2026-12-14): play ANY entity (owner: "i should be able to play any entity like a pal and change thru them"). entities.pdl lists them; `possess <id>` writes CLONE_NEW cost 0 once, then ACTIVE; `next` cycles. Judges: hand values below, a refusal, no duplicate clone, no tears spent, and a mutation (an entities.pdl with the row removed must lose that entity). Scratch app only.
+RESULTS | ../results/title_entities.txt
+CASE    | possess
+SCRATCH |
+MKDIR | app
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/entities.pdl | app/entities.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/title_op | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/title_op | $T/app | entities
+EXPECT_OUT | ember Ember | lists-ember
+EXPECT_OUT | solvent Solvent | lists-solvent
+RUN | $T/title_op | $T/app | possess | ava
+EXPECT_OUT | POSSESS ava Ava | possess-ava
+RUN | $T/title_op | $T/app | possess | asa
+RUN | $T/title_op | $T/app | possess | ava
+RUN | $T/title_op | $T/app | replay
+EXPECT_OUT | clones=2 active=ava | no-duplicate-clone-on-repossess
+RUN | $T/title_op | $T/app | possess | nobody
+EXPECT_EXIT | 5 | NEGATIVE-unknown-entity-refused
+RUN | $T/title_op | $T/app | next
+EXPECT_OUT | POSSESS asa Asa | next-after-ava-is-asa
+RUN | $T/title_op | $T/app | next
+RUN | $T/title_op | $T/app | next
+RUN | $T/title_op | $T/app | next
+RUN | $T/title_op | $T/app | next
+RUN | $T/title_op | $T/app | next
+EXPECT_OUT | POSSESS ava Ava | next-wraps-to-the-first-entity
+RUN | $T/title_op | $T/app | replay
+EXPECT_OUT | tears=3 | possession-costs-no-tears
+CASE    | mutation
+SCRATCH |
+MKDIR | app
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+WRITE | app/entities.pdl | ENTITY \p ava \p Ava \p ava \p 1 \p 1 \p 1 \p frontier \p 1 \p 1\n
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/title_op | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+RUN | $T/title_op | $T/app | possess | ava
+EXPECT_OUT | POSSESS ava Ava | mutation-data-with-only-ava-still-possesses-ava
+RUN | $T/title_op | $T/app | possess | ember
+EXPECT_EXIT | 5 | MUTATION-entity-removed-from-the-data-cannot-be-possessed

@@ -179,6 +179,23 @@ int main(int argc, char **argv) {
     if (!strcmp(v, "stub")) { printf("%s: not yet\n", argc > 3 ? argv[3] : "this"); return 0; }
     if (!strcmp(v, "load")) { if (!living()) { printf("no clones yet\n"); return 0; } for (int i = 0; i < ncl; i++) if (!cl[i].dead) printf("%s %s%s\n", cl[i].id, cl[i].name, !strcmp(cl[i].id, active) ? " *" : ""); return 0; }
     if (!strcmp(v, "centroid")) { if (!living()) { printf("you cannot possess anyone: no clone and no faith\n"); return 6; } printf("CENTROID OPEN\n"); return 0; }
+    /* ENTITIES (entities.pdl, CONFIG): anything you can possess. `entities` lists them (* = active); `possess <id>` makes the entity's clone on first use (CLONE_NEW cost 0, a ledger row) and then ACTIVE (a ledger row), so who you play is a ledger fact. Written 2026-12-14. */
+    if (!strcmp(v, "entities") || !strcmp(v, "possess") || !strcmp(v, "next")) {
+        char ep[3100], ln[500]; snprintf(ep, sizeof ep, "%s/entities.pdl", app); FILE *ef = fopen(ep, "r"); if (!ef) { fprintf(stderr, "no entities.pdl\n"); return 5; }
+        char eid[40][16], enm[40][100]; int ne = 0;
+        while (fgets(ln, sizeof ln, ef) && ne < 40) { char *g[10]; int k = 0; char *c = ln; while (k < 10) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
+            if (k >= 3 && !strcmp(g[0], "ENTITY") && id_ok(g[1]) && strlen(g[1]) <= 15) { snprintf(eid[ne], 16, "%s", g[1]); snprintf(enm[ne], 100, "%.99s", g[2]); ne++; } }
+        fclose(ef);
+        if (!strcmp(v, "entities")) { for (int i = 0; i < ne; i++) { int ci = find_living(eid[i]); printf("%s %s%s%s\n", eid[i], enm[i], ci >= 0 ? " (clone)" : "", !strcmp(eid[i], active) ? " *" : ""); } return 0; }
+        int e = -1;
+        if (!strcmp(v, "next")) { int cur = -1; for (int i = 0; i < ne; i++) { if (!strcmp(eid[i], active)) cur = i; } if (ne > 0) e = (cur + 1) % ne; }
+        else {
+            if (argc < 4) return 2;
+            for (int i = 0; i < ne; i++) { if (!strcmp(eid[i], argv[3])) e = i; }
+        }
+        if (e < 0) { fprintf(stderr, "no such entity\n"); return 5; }
+        char row[600]; if (find_living(eid[e]) < 0) { if (ncl >= MAXC) return 2; snprintf(row, sizeof row, "CLONE_NEW | %s | %.99s | 0", eid[e], enm[e]); if (append_row(row)) return 3; }
+        snprintf(row, sizeof row, "ACTIVE | %s", eid[e]); if (append_row(row)) return 3; printf("POSSESS %s %s\n", eid[e], enm[e]); return 0; }
     if (!strcmp(v, "pick") || !strcmp(v, "kill")) {
         if (argc < 4) return 2;
         int pick = !strcmp(v, "pick"); int i = find_living(argv[3]); if (i < 0) { fprintf(stderr, "no such living clone\n"); return 5; }

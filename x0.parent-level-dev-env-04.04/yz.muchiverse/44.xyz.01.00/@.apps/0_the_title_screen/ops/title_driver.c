@@ -85,6 +85,12 @@ static int handle(const char *act_in) {
       cur_mount[0] = 0; for (int q = 0; q + 1 < n; q++) if (!strcmp(tk[q], "MOUNT")) snprintf(cur_mount, sizeof cur_mount, "%.23s", tk[q + 1]);
       snprintf(clone, sizeof clone, "%s", tk[0]); snprintf(px, sizeof px, "%s", tk[2]);
       if (!strcmp(px, "none")) { if (n >= 5) snprintf(page, sizeof page, "%s", tk[4]); } else { if (n < 6) return 3; x = atoi(tk[2]); y = atoi(tk[3]); snprintf(page, sizeof page, "%s", tk[5]); } }
+    if (!strcmp(act, "next")) {   /* n: possess the next entity (title_op next, a ledger row), then show where it is */
+        char o2[256]; char *a2[5]; a2[0] = opbin; a2[1] = app; a2[2] = (char *)"next"; a2[3] = NULL; run(a2, o2, sizeof o2);
+        a2[2] = (char *)"where"; run(a2, out, sizeof out);
+        { char *tk[8]; int n = 0; for (char *t = strtok(out, " \n"); t && n < 8; t = strtok(NULL, " \n")) tk[n++] = t; if (n > 0) snprintf(clone, sizeof clone, "%s", tk[0]); }
+        o2[strcspn(o2, "\n")] = 0; snprintf(msg, sizeof msg, "%s", o2); strcpy(px, "none"); act = "enter";
+    }
     if (!strcmp(act, "menu") || !strcmp(act, "back")) {
         const char *to = !strcmp(act, "menu") ? "menu_base" : (!strncmp(page, "menu_", 5) ? "mothra_base" : NULL);
         if (!to || !strcmp(to, page)) { set_desk(page); write_projections(clone, page, x, y, "-", "nothing to go back to"); return 0; }
