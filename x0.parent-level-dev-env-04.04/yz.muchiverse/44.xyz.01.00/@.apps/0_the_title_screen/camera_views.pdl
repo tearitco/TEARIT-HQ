@@ -1,0 +1,10 @@
+# camera_views.pdl (2026-12-14, CONFIG): named camera views for the editor, applied by ops/cam_view_op (what a sidebar button, a key or board_ctl calls). Owner: "a switch for camera angles ... and a view that shows the many planets".
+# VIEW | name | page | eye_x | eye_y | eye_z | at_x | at_y | at_z | label        (world coordinates: X column, Y up, Z row; the engine's debug camera cam_look.txt)
+# `follow` is the normal camera: it clears the pinned camera so the arrows and the camera keys (Y U I O P, Q E, F) work again. While a VIEW is pinned the arrows do NOT move the camera (cam_look look_on=1): press follow to steer.
+# Distances: shapes are culled far away; about 250 to 330 cells from the eye is what renders today, so a wide view takes the eye high and back, not further.
+VIEW | follow       | -      | 0     | 0   | 0   | 0     | 0  | 0   | FOLLOW (arrows and camera keys)
+VIEW | globe        | planet | 128.5 | 105 | 380 | 128.5 | 105 | 128 | THE HOME PLANET
+VIEW | orbit        | orbit  | 128.5 | 110 | 330 | 128.5 | 110 | 128 | ORBIT AND SHIP
+VIEW | system       | system | 256.5 | 140 | 330 | 256.5 | 80  | 128 | MANY PLANETS (middle)
+VIEW | system_sun   | system | 90    | 140 | 330 | 90    | 80  | 128 | MANY PLANETS (sun side)
+VIEW | system_frost | system | 420   | 140 | 330 | 420   | 80  | 128 | MANY PLANETS (ice side)

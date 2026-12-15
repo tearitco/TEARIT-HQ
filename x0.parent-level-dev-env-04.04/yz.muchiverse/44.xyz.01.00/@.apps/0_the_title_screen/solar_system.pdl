@@ -1,0 +1,12 @@
+# solar_system.pdl (2026-12-14, CONFIG): the many-planets page `system` (512 x 256 cells: the engine page cap today is 512 wide). One row per body: the SAME globe (planet_globe_geometry.pdl, centre 128,128 z 105.5, R 81.5 display cells) placed, scaled and recoloured by ops/geom_xform_op. Owner: "a view that shows the many planets".
+# PLANET | name | x | y | z | scale | palette_prefix (g_ = the original earth-like colours; y_ sun, l_ lava, d_ desert, i_ ice, tiles in system_tiles.pdl)
+# DISPLAY sizes only: the bodies are not to scale with each other or with planet_scale.pdl (the real playable planet is 83 km radius). Shapes: 290 per body, the engine page cap is 2048 today.
+# Build recipe (from @.apps/0_the_title_screen; D = 0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen):
+#   per row: ops/+x/geom_xform_op.+x planet_globe_geometry.pdl part_<name>.pdl 128 128 105.5 <scale> <x> <y> <z> <name>_ g_><palette>
+#   cat the parts into system_geometry.pdl; first time copy cells.txt cells.rgba cells.marker events.txt extrusion.pdl legend.txt skin.txt from $D/planet to $D/system;
+#   ops/+x/room_op.+x build system_room.pdl system $D/system; ops/+x/geom_op.+x system_geometry.pdl b.pdl $D/system/geom3d.txt system_tiles.pdl $D/system/geom_cells.txt
+PLANET | sun     | 62  | 128 | 80 | 0.70 | y_
+PLANET | cinder  | 156 | 128 | 80 | 0.30 | l_
+PLANET | dune    | 230 | 128 | 80 | 0.45 | d_
+PLANET | home    | 344 | 128 | 80 | 0.80 | g_
+PLANET | frost   | 462 | 128 | 80 | 0.50 | i_

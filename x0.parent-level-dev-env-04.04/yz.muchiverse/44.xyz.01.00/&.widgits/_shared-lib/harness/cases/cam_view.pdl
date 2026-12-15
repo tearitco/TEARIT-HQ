@@ -1,0 +1,32 @@
+# cam_view (2026-12-14): named camera views for the editor (camera_views.pdl, ops/cam_view_op). Hand values read from the data file: view `system` -> look_on=1 eye 256.5,140,330 at 256.5,80,128 and page `system`; `follow` -> look_on=0 and NO eye keys; other keys of the file (camera_mode, a made-up key) are kept; an unknown view exits 5 and leaves the file unchanged; a views file with no VIEW row has nothing to apply (mutation).
+RESULTS | ../results/cam_view.txt
+CASE    | apply
+SCRATCH |
+COPY | @.apps/0_the_title_screen/camera_views.pdl | views.pdl
+WRITE | cl.txt | look_on=0\nweird=keepme\ncamera_mode=2\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cv | $HOUSE/@.apps/0_the_title_screen/ops/cam_view_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/cv | apply | $T/views.pdl | system | $T/cl.txt
+EXPECT_OUT | PAGE system | prints-the-page-to-switch-to
+EXPECT_HAS | cl.txt | look_on=1 | pinned
+EXPECT_HAS | cl.txt | eye_x=256.5 | eye-x
+EXPECT_HAS | cl.txt | eye_y=140 | eye-y
+EXPECT_HAS | cl.txt | eye_z=330 | eye-z
+EXPECT_HAS | cl.txt | at_y=80 | at-y
+EXPECT_HAS | cl.txt | weird=keepme | other-keys-kept
+EXPECT_HAS | cl.txt | camera_mode=2 | camera-mode-kept
+RUN | $T/cv | apply | $T/views.pdl | follow | $T/cl.txt
+EXPECT_HAS | cl.txt | look_on=0 | follow-unpins
+EXPECT_LACKS | cl.txt | eye_x | follow-drops-the-eye
+RUN | $T/cv | apply | $T/views.pdl | nowhere | $T/cl.txt
+EXPECT_EXIT | 5 | NEGATIVE-unknown-view-refused
+EXPECT_HAS | cl.txt | look_on=0 | unknown-view-leaves-the-file-alone
+RUN | $T/cv | list | $T/views.pdl
+EXPECT_OUT | THE HOME PLANET | list-has-globe
+CASE    | mutation
+SCRATCH |
+WRITE | views.pdl | # no VIEW rows\n
+WRITE | cl.txt | look_on=0\n
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/cv | $HOUSE/@.apps/0_the_title_screen/ops/cam_view_op.c
+RUN | $T/cv | apply | $T/views.pdl | system | $T/cl.txt
+EXPECT_EXIT | 5 | MUTATION-views-file-without-VIEW-rows-applies-nothing
