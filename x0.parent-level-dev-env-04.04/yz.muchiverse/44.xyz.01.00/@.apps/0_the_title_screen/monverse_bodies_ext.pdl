@@ -1,0 +1,27 @@
+# monverse_bodies_ext.pdl (2026-12-15): monverse_bodies.pdl rows unchanged plus the other solar-system bodies.
+# BODY | id | name | parent | a_m | e | incl_deg | node_deg | argp_deg | M0_deg | gm_m3s2 | radius_m | period_s | tol_pct | kind
+# Sources: NASA planetary fact sheets (semi-major axis, eccentricity, inclination, node, perihelion argument, GM, mean radius, sidereal period).
+BODY | sgra | Sagittarius A* | - | 0 | 0 | 0 | 0 | 0 | 0 | 5.7027e26 | 1.269e10 | 0 | 0 | blackhole
+BODY | sun | Sun | sgra | 2.5236e20 | 0 | 0 | 0 | 0 | 0 | 1.32712440018e20 | 6.957e8 | 0 | 0 | star
+BODY | earth | Earth | sun | 1.495978707e11 | 0.0167086 | 0 | 0 | 102.9 | 0 | 3.986004418e14 | 6.371e6 | 3.155815e7 | 0.05 | planet
+BODY | moon | Moon | earth | 3.84399e8 | 0.0549 | 5.145 | 0 | 0 | 0 | 4.9048695e12 | 1.7374e6 | 2.360592e6 | 0.5 | moon
+BODY | iss | Space Station | earth | 6.791e6 | 0.0005 | 51.64 | 0 | 0 | 0 | 2.8e-5 | 55 | 5560.8 | 0.5 | station
+BODY | mars | Mars | sun | 2.27939366e11 | 0.0934 | 1.85 | 49.56 | 286.5 | 0 | 4.282837e13 | 3.3895e6 | 5.93556e7 | 0.2 | planet
+BODY | s2 | S2 (star at Sgr A*) | sgra | 1.526e14 | 0.8847 | 134.18 | 226.94 | 65.51 | 0 | 1.8e21 | 4.7e9 | 5.0646e8 | 3.0 | star
+BODY | mercury | Mercury | sun | 5.790905e10 | 0.20563 | 7.00487 | 48.33167 | 29.12478 | 0 | 2.2032e13 | 2.4397e6 | 7.60053e6 | 0.1 | planet
+BODY | venus | Venus | sun | 1.08209e11 | 0.006772 | 3.39458 | 76.68069 | 54.884 | 0 | 3.24859e14 | 6.0518e6 | 1.941417e7 | 0.1 | planet
+BODY | jupiter | Jupiter | sun | 7.78479e11 | 0.0489 | 1.303 | 100.464 | 273.867 | 0 | 1.26686534e17 | 6.9911e7 | 3.743358e8 | 0.1 | planet
+BODY | saturn | Saturn | sun | 1.4267e12 | 0.0565 | 2.485 | 113.665 | 339.392 | 0 | 3.7931187e16 | 5.8232e7 | 9.295966e8 | 0.1 | planet
+BODY | uranus | Uranus | sun | 2.87066e12 | 0.0457 | 0.773 | 74.006 | 96.999 | 0 | 5.793939e15 | 2.5362e7 | 2.6514864e9 | 0.1 | planet
+BODY | neptune | Neptune | sun | 4.49506e12 | 0.0113 | 1.770 | 131.783 | 273.187 | 0 | 6.836529e15 | 2.4622e7 | 5.200848e9 | 0.1 | planet
+BODY | phobos | Phobos | mars | 9.376e6 | 0.0151 | 1.093 | 0 | 0 | 0 | 7.11e5 | 1.1267e4 | 27553.8 | 0.1 | moon
+BODY | deimos | Deimos | mars | 2.3463e7 | 0.00033 | 1.788 | 0 | 0 | 0 | 9.85e4 | 6.2e3 | 109074.8 | 0.1 | moon
+BODY | io | Io | jupiter | 4.217e8 | 0.0041 | 0.036 | 0 | 0 | 0 | 5.9599e12 | 1.8216e6 | 152853.5 | 0.1 | moon
+BODY | europa | Europa | jupiter | 6.71034e8 | 0.009 | 0.466 | 0 | 0 | 0 | 3.2027e12 | 1.5608e6 | 306822.0 | 0.1 | moon
+BODY | ganymede | Ganymede | jupiter | 1.070412e9 | 0.0013 | 0.177 | 0 | 0 | 0 | 9.8878e12 | 2.6341e6 | 618153.4 | 0.1 | moon
+BODY | callisto | Callisto | jupiter | 1.882709e9 | 0.0074 | 0.192 | 0 | 0 | 0 | 7.1793e12 | 2.4103e6 | 1441931.2 | 0.1 | moon
+BODY | titan | Titan | saturn | 1.22187e9 | 0.0288 | 0.34854 | 0 | 0 | 0 | 8.9781e12 | 2.5747e6 | 1377684.4 | 0.1 | moon
+BODY | pluto | Pluto | sun | 5.90638e12 | 0.2488 | 17.16 | 110.299 | 113.834 | 0 | 8.71e11 | 1.1883e6 | 7.824384e9 | 0.5 | dwarf
+BODY | charon | Charon | pluto | 1.9591e7 | 0.0002 | 0.08 | 0 | 0 | 0 | 1.06e11 | 6.06e5 | 551856.7 | 0.5 | moon
+BODY | ceres | Ceres | sun | 4.1401e11 | 0.0758 | 10.593 | 80.305 | 73.597 | 0 | 6.263e10 | 4.696e5 | 1.4529e8 | 0.5 | dwarf
+BODY | halley | Halley's comet | sun | 2.66793e12 | 0.96714 | 162.26 | 58.42 | 111.33 | 0 | 1.5e4 | 5.5e3 | 2.376918432e9 | 3.0 | comet

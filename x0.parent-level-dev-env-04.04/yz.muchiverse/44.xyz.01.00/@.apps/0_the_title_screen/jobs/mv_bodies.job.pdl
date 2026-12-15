@@ -2,5 +2,6 @@
 JOB | mv_bodies | opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/subq-savant-1.4-free,opencode/big-pickle,opencode/deepseek-v4.1-flash-free,opencode/mimo-v2.6-flash-free | 600 | @.apps/0_the_title_screen/jobs/mv_bodies.task.txt | monverse_bodies_ext.pdl
 INPUT | @.apps/0_the_title_screen/ops/kepler_op.c
 INPUT | @.apps/0_the_title_screen/monverse_bodies.pdl
-JUDGE | gcc -std=gnu11 -O2 -o k.bin kepler_op.c -lm && ./k.bin check monverse_bodies_ext.pdl && awk -F' [|] ' '/^BODY/{n++; id[$2]++; if(id[$2]>1)bad++; if($14>3.0)bad++; if(($15=="planet"||$15=="moon"||$15=="dwarf"||$15=="station")&&$14>1.0)bad++} END{ok=(id["sgra"]&&id["sun"]&&id["earth"]&&id["moon"]&&id["iss"]&&id["mars"]&&id["s2"]); exit (n>=24&&bad==0&&ok)?0:1}' monverse_bodies_ext.pdl
-WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 debil@10.0.0.16 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -
+INPUT | @.apps/0_the_title_screen/jobs/mv_bodies_judge.awk
+JUDGE | gcc -std=gnu11 -O2 -o k.bin kepler_op.c -lm && ./k.bin check monverse_bodies_ext.pdl && awk -f mv_bodies_judge.awk monverse_bodies_ext.pdl
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 debil@10.0.0.16 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' opencode run -m {model} --auto \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

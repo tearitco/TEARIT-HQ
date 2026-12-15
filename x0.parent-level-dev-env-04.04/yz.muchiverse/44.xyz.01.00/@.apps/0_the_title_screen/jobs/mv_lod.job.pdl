@@ -2,5 +2,6 @@
 JOB | mv_lod | opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/subq-savant-1.4-free,opencode/big-pickle,opencode/deepseek-v4.1-flash-free,opencode/mimo-v2.6-flash-free | 420 | @.apps/0_the_title_screen/jobs/mv_lod.task.txt | monverse_lod.pdl
 INPUT | @.apps/0_the_title_screen/monverse_bodies.pdl
 INPUT | @.apps/0_the_title_screen/planet_scale.pdl
-JUDGE | awk -F' [|] ' '/^LOD/{n++; mn[n]=$3+0; mx[n]=$4+0; sh[n]=$6+0; r=$5; if(r!="speck"&&r!="disc"&&r!="globe_low"&&r!="globe_mid"&&r!="globe_high"&&r!="terrain_patch"&&r!="local_models")bad++} /^BUDGET/{b++} END{for(i=1;i<=n;i++)for(j=i+1;j<=n;j++)if(mn[j]<mn[i]){t=mn[i];mn[i]=mn[j];mn[j]=t;t=mx[i];mx[i]=mx[j];mx[j]=t;t=sh[i];sh[i]=sh[j];sh[j]=t} if(mn[1]!=0)bad++; if(mx[n]!=180)bad++; for(i=2;i<=n;i++){if(mn[i]!=mx[i-1])bad++; if(sh[i]<sh[i-1])bad++} exit (n>=7&&b>=2&&bad==0)?0:1}' monverse_lod.pdl
-WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 debil@10.0.0.16 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -
+INPUT | @.apps/0_the_title_screen/jobs/mv_lod_judge.awk
+JUDGE | awk -f mv_lod_judge.awk monverse_lod.pdl
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 debil@10.0.0.16 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' opencode run -m {model} --auto \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

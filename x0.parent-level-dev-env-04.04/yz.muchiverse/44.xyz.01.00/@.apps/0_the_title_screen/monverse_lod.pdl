@@ -1,0 +1,14 @@
+# monverse_lod.pdl (2026-12-15, CONFIG): the LEVEL OF DETAIL of every MONVERSE body by its APPARENT ANGULAR DIAMETER seen from the eye, in degrees (0 to 180). MONVERSE draws ONE continuous world with NO teleports: a body changes band only because it looks bigger or smaller, never because it moved to another page.
+# The engine can show at most page_shapes shapes per page. max_shapes is what ONE body may use in that band; reserve_shapes is kept free for ships, the eye's own models and the hud, so a full planet page never runs the engine out of shapes.
+# LOD | band | min_deg | max_deg | representation | max_shapes | note
+LOD | 1 | 0 | 0.05 | speck | 1 | under one pixel of the eye: the body is a single lit dot, so one shape is all that can be seen.
+LOD | 2 | 0.05 | 0.5 | disc | 1 | a few pixels wide (the Moon is 0.52 deg): a flat lit disc with a phase reads correctly and a sphere would be wasted.
+LOD | 3 | 0.5 | 2 | globe_low | 42 | the terminator can no longer hide the roundness: 42 facets follow the silhouette without visible corners at this size.
+LOD | 4 | 2 | 6 | globe_mid | 290 | about 290 shapes is the home planet page: continents and the terminator read clearly and the facets stay off the limb.
+LOD | 5 | 6 | 30 | globe_high | 900 | mountains start to break the limb: 900 shapes smooth the silhouette and carry coastline detail.
+LOD | 6 | 30 | 120 | terrain_patch | 1300 | horizon curvature matters: the limb is a visible arc and the ground under the eye is nearer than the globe, so one terrain patch is drawn.
+LOD | 7 | 120 | 170 | local_models | 1600 | ground detail appears: below about 13 km altitude a tree or a building is bigger than a patch cell, so it becomes a model.
+LOD | 8 | 170 | 180 | local_models | 1848 | under about 320 m the eye is among the buildings, trees and ships: the whole page is local models, 1848 = 2048 page cap - 200 reserve.
+# BUDGET | key | value
+BUDGET | page_shapes | 2048
+BUDGET | reserve_shapes | 200
