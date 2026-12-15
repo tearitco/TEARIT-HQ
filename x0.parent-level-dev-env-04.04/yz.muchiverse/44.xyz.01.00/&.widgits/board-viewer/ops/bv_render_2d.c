@@ -946,11 +946,18 @@ static void draw_map_events(unsigned char *px, int W, int H,
                 char *sl = strrchr(dirn, '/');
                 if (!sl) break;
                 *sl = 0;
-                snprintf(sheet, sizeof(sheet),
-                         "%s/#.NNEST_ASSETS/tsots-characters/%s.png", dirn, name);
-                if (load_rgba_png(sheet, &sheets[ns].px, &sheets[ns].w, &sheets[ns].h)) {
-                    snprintf(sheets[ns].name, sizeof(sheets[ns].name), "%s", name);
-                    si = ns++;
+                const char *roots[] = {
+                    "%s/#.NNEST_ASSETS/tsots-characters/%s.png",
+                    "%s/#.NNEST_ASSETS/rmmv-www-img/characters/%s.png",
+                    "%s/#.NNEST_ASSETS/generator-hq/good/characters/%s.png",
+                    NULL
+                };
+                for (int ri = 0; roots[ri] && si < 0; ri++) {
+                    snprintf(sheet, sizeof(sheet), roots[ri], dirn, name);
+                    if (load_rgba_png(sheet, &sheets[ns].px, &sheets[ns].w, &sheets[ns].h)) {
+                        snprintf(sheets[ns].name, sizeof(sheets[ns].name), "%s", name);
+                        si = ns++;
+                    }
                 }
             }
         }
