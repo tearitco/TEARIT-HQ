@@ -1,0 +1,11 @@
+# monverse_bodies.pdl (2026-12-15, CONFIG): the MONVERSE bodies as REAL orbital elements; kepler_op reads this and judges every listed period against Kepler's third law (`kepler_op check`). One authority per fact: a body is a row, its place at any time is derived from the clock, nothing is stored, nothing teleports.
+# BODY | id | name | parent | a_m | e | incl_deg | node_deg | argp_deg | M0_deg | gm_m3s2 | radius_m | period_s | tol_pct | kind
+# Sources are public astronomy values (NASA planetary fact sheets, GRAVITY collaboration for Sgr A* and S2); radius of a black hole = its Schwarzschild radius 2GM/c^2. period_s 0 = not checked.
+# GAME CONVENTION: two-body orbits only (a body orbits ONE parent), no perturbations; the Sun's orbit about Sgr A* is NOT Keplerian in reality (the galaxy's mass dominates), here it is a slow circular orbit about the centre and is left unchecked.
+BODY | sgra  | Sagittarius A*   | -    | 0           | 0      | 0      | 0      | 0      | 0 | 5.7027e26   | 1.269e10 | 0        | 0   | blackhole
+BODY | sun   | Sun              | sgra | 2.5236e20   | 0      | 0      | 0      | 0      | 0 | 1.32712440018e20 | 6.957e8 | 0   | 0   | star
+BODY | earth | Earth            | sun  | 1.495978707e11 | 0.0167086 | 0   | 0      | 102.9  | 0 | 3.986004418e14 | 6.371e6 | 3.155815e7 | 0.05 | planet
+BODY | moon  | Moon             | earth | 3.84399e8  | 0.0549 | 5.145  | 0      | 0      | 0 | 4.9048695e12 | 1.7374e6 | 2.360592e6 | 0.5 | moon
+BODY | iss   | Space Station    | earth | 6.791e6    | 0.0005 | 51.64  | 0      | 0      | 0 | 2.8e-5      | 55       | 5560.8   | 0.5 | station
+BODY | mars  | Mars             | sun  | 2.27939366e11 | 0.0934 | 1.85  | 49.56  | 286.5  | 0 | 4.282837e13 | 3.3895e6 | 5.93556e7 | 0.2 | planet
+BODY | s2    | S2 (star at Sgr A*) | sgra | 1.526e14 | 0.8847 | 134.18 | 226.94 | 65.51  | 0 | 1.8e21      | 4.7e9    | 5.0646e8 | 3.0 | star

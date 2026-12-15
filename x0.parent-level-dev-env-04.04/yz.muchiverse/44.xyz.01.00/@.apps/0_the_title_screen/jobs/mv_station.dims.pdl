@@ -1,0 +1,2 @@
+# mv_station.dims.pdl - a SPACE STATION like the International Space Station (public figures: truss 109 m, solar array span about 73 m, height about 20 m). 1 cell = 2 m, heights are levels above the floor top 3.0 (top z = 3.0 + 20/2 = 13.0). cx,cy in cells in the file's own 64 x 48 cell page.
+DESIGN | station | 109 | 73 | 20 | 32 | 24 | 60 | 200

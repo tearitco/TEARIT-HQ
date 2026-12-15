@@ -1,0 +1,29 @@
+# kepler (2026-12-15): MONVERSE orbit physics, ops/kepler_op.c. Hand values worked BEFORE the run (awk, independent of the C): Earth a=1.495978707e11 e=0.0167086: perihelion a(1-e)=1.470983e11, aphelion a(1+e)=1.520974e11, Kepler period 3.15582e7 s; the seed file monverse_bodies.pdl: 5 orbiting bodies, all inside their tolerance (Earth 0.000%, Moon 0.136%, ISS 0.155%, Mars 0.002%, S2 2.068%). Judges: the values, an inclined orbit, the parent chain, a refusal of a wrong period, an unknown body, and a mutation (a 10 percent wrong listed period must FAIL the check).
+RESULTS | ../results/kepler.txt
+CASE    | orbit
+SCRATCH |
+COPY | @.apps/0_the_title_screen/monverse_bodies.pdl | seed.pdl
+WRITE | one.pdl | BODY \p sun \p Sun \p - \p 0 \p 0 \p 0 \p 0 \p 0 \p 0 \p 1.32712440018e20 \p 6.957e8 \p 0 \p 0 \p star\nBODY \p earthp \p EarthPeri \p sun \p 1.495978707e11 \p 0.0167086 \p 0 \p 0 \p 0 \p 0 \p 3.986004418e14 \p 6.371e6 \p 3.15582e7 \p 0.05 \p planet\nBODY \p eartha \p EarthAph \p sun \p 1.495978707e11 \p 0.0167086 \p 0 \p 0 \p 0 \p 180 \p 3.986004418e14 \p 6.371e6 \p 0 \p 0 \p planet\nBODY \p polar \p Polar \p sun \p 1.495978707e11 \p 0 \p 90 \p 0 \p 0 \p 90 \p 1 \p 1 \p 0 \p 0 \p planet\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/k | $HOUSE/@.apps/0_the_title_screen/ops/kepler_op.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/k | check | $T/seed.pdl
+EXPECT_EXIT | 0 | seed-bodies-all-inside-tolerance
+EXPECT_OUT | checked 5, failed 0 | five-checked-none-failed
+EXPECT_OUT | ok   earth | earth-period-ok
+RUN | $T/k | pos | $T/one.pdl | earthp | 0
+EXPECT_OUT | X 1.470983e+11 0.000000e+00 0.000000e+00 | earth-perihelion-1.470983e11-on-the-x-axis
+RUN | $T/k | pos | $T/one.pdl | eartha | 0
+EXPECT_OUT | X -1.520974e+11 | earth-aphelion-minus-1.520974e11
+RUN | $T/k | pos | $T/one.pdl | polar | 0
+EXPECT_OUT | 1.495979e+11 | polar-orbit-z-equals-a-at-mean-anomaly-90
+RUN | $T/k | abs | $T/seed.pdl | moon | 0
+EXPECT_EXIT | 0 | absolute-position-sums-the-parent-chain
+RUN | $T/k | pos | $T/seed.pdl | nowhere | 0
+EXPECT_EXIT | 5 | NEGATIVE-unknown-body-refused
+CASE    | mutation
+SCRATCH |
+WRITE | bad.pdl | BODY \p sun \p Sun \p - \p 0 \p 0 \p 0 \p 0 \p 0 \p 0 \p 1.32712440018e20 \p 6.957e8 \p 0 \p 0 \p star\nBODY \p earth \p Earth \p sun \p 1.495978707e11 \p 0.0167086 \p 0 \p 0 \p 0 \p 0 \p 3.986004418e14 \p 6.371e6 \p 3.5e7 \p 0.05 \p planet\n
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/k | $HOUSE/@.apps/0_the_title_screen/ops/kepler_op.c | -lm
+RUN | $T/k | check | $T/bad.pdl
+EXPECT_EXIT | 5 | MUTATION-a-year-listed-10-percent-too-long-FAILS-the-check
+EXPECT_OUT | FAIL earth | the-failing-body-is-named
