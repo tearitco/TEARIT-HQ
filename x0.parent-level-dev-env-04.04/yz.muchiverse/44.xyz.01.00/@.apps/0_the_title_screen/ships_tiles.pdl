@@ -1,0 +1,6 @@
+# ships_tiles.pdl (2026-12-14): the extra colour names of ships_and_pilots_library.pdl (the pilots' bones, organs and skin) on top of city_tiles.pdl.
+TILE | bone | 1 | - | e8e0cc | - | -
+TILE | organ_brown | 1 | - | 6b3a2a | - | -
+TILE | organ_pink | 1 | - | e08a8a | - | -
+TILE | organ_red | 1 | - | b02020 | - | -
+TILE | skin | 1 | - | e0b090 | - | -

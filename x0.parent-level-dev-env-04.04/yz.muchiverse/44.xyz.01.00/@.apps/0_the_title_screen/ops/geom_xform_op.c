@@ -7,7 +7,7 @@
  * Rows read and written ('#' lines and rows it does not know are copied as they are):
  *   BOX   | name | z0 | z1 | rot | top | side | x | y | hx | hy
  *   CYL   | name | z0 | z1 | top | side | x | y | r
- *   SEG   | name | z0 | z1 | radius | material | x1,y1 | x2,y2
+ *   SEG   | name | z | radius | material | x1,y1 | x2,y2     (geom_op's round rail: ONE height z)
  *   PRISM | name | z0 | z1 | top | side | x,y x,y ...
  * Exit 0 ok, 2 usage, 3 file, 4 a number does not parse (nothing is a partial success: the output is removed).
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/geom_xform_op.+x ops/geom_xform_op.c -lm */
@@ -68,11 +68,11 @@ int main(int argc, char **argv) {
             if (!num(g[2], &a[0]) || !num(g[3], &a[1]) || !num(g[6], &a[2]) || !num(g[7], &a[3]) || !num(g[8], &a[4])) { bad = 1; break; }
             tile(g[4], t1, sizeof t1); tile(g[5], t2, sizeof t2); snprintf(nm, sizeof nm, "%s%s", pre, g[1]); T(a[2], a[3], &rx, &ry);
             fprintf(o, "CYL | %s | %.3f | %.3f | %s | %s | %.3f | %.3f | %.3f\n", nm, Z(a[0]), Z(a[1]), t1, t2, rx, ry, a[4] * sc); }
-        else if (!strcmp(g[0], "SEG") && k >= 8) {
+        else if (!strcmp(g[0], "SEG") && k >= 7) {   /* geom_op's SEG: name | z | radius | material | x1,y1 | x2,y2 */
             char p1[80], p2[80];
-            if (!num(g[2], &a[0]) || !num(g[3], &a[1]) || !num(g[4], &a[2]) || !pt(g[6], p1, sizeof p1) || !pt(g[7], p2, sizeof p2)) { bad = 1; break; }
-            tile(g[5], t1, sizeof t1); snprintf(nm, sizeof nm, "%s%s", pre, g[1]);
-            fprintf(o, "SEG | %s | %.3f | %.3f | %.3f | %s | %s | %s\n", nm, Z(a[0]), Z(a[1]), a[2] * sc, t1, p1, p2); }
+            if (!num(g[2], &a[0]) || !num(g[3], &a[1]) || !pt(g[5], p1, sizeof p1) || !pt(g[6], p2, sizeof p2)) { bad = 1; break; }
+            tile(g[4], t1, sizeof t1); snprintf(nm, sizeof nm, "%s%s", pre, g[1]);
+            fprintf(o, "SEG | %s | %.3f | %.3f | %s | %s | %s\n", nm, Z(a[0]), a[1] * sc, t1, p1, p2); }
         else if (!strcmp(g[0], "PRISM") && k >= 7) {
             if (!num(g[2], &a[0]) || !num(g[3], &a[1])) { bad = 1; break; }
             tile(g[4], t1, sizeof t1); tile(g[5], t2, sizeof t2); snprintf(nm, sizeof nm, "%s%s", pre, g[1]);

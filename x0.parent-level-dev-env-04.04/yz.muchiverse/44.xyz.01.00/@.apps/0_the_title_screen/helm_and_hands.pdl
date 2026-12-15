@@ -1,0 +1,20 @@
+# helm_and_hands.pdl (2026-12-14): the helm of an X-wing cockpit and the pilot's hands on it, in SHIP-LOCAL cells (nose toward +x, the xwing model of ships_and_pilots_library.pdl, canopy at x 1.8, seat z about 4.2 to 4.8). Hand-made for the first-person view: a console, the flight stick, a throttle, lit panels, two forearms in flight-suit orange and two hands in skin.
+# BOX | name | z0 | z1 | rot | top | side | x | y | hx | hy
+BOX | console       | 4.30 | 4.48 | 0 | cgrey   | black   | 2.20 | 0.00 | 0.45 | 0.50
+BOX | panel_left    | 4.48 | 4.52 | 0 | cteal   | cteal   | 2.30 | 0.32 | 0.18 | 0.14
+BOX | panel_mid     | 4.48 | 4.52 | 0 | yellow  | yellow  | 2.30 | 0.00 | 0.12 | 0.10
+BOX | panel_right   | 4.48 | 4.52 | 0 | cred    | cred    | 2.30 | -0.32 | 0.18 | 0.14
+CYL | stick_base    | 4.48 | 4.55 | black   | black   | 2.05 | -0.10 | 0.07
+CYL | stick         | 4.55 | 4.80 | cgrey   | black   | 2.05 | -0.10 | 0.035
+BOX | stick_grip    | 4.78 | 4.88 | 0 | black   | black   | 2.05 | -0.10 | 0.06 | 0.05
+BOX | throttle_slot | 4.48 | 4.50 | 0 | black   | black   | 2.00 | 0.34 | 0.20 | 0.03
+BOX | throttle      | 4.50 | 4.68 | 0 | cred    | cred    | 1.90 | 0.34 | 0.05 | 0.05
+# right forearm and hand (on the stick), left forearm and hand (on the throttle)
+BOX | forearm_r     | 4.55 | 4.68 | 0 | corange | corange | 1.72 | -0.16 | 0.34 | 0.06
+BOX | hand_r        | 4.76 | 4.90 | 0 | skin    | skin    | 2.04 | -0.10 | 0.07 | 0.06
+BOX | forearm_l     | 4.52 | 4.65 | 0 | corange | corange | 1.68 | 0.28 | 0.30 | 0.06
+BOX | hand_l        | 4.60 | 4.74 | 0 | skin    | skin    | 1.92 | 0.34 | 0.07 | 0.06
+# the cockpit tub (floor and side walls) so the OPEN variant (canopy and fuselage tube removed, see film_flight.pdl `open`) has something to sit in; in the closed ship these are hidden inside the fuselage
+BOX | cockpit_floor | 3.95 | 4.15 | 0 | cgrey  | cgrey  | 1.40 | 0.00 | 1.30 | 0.70
+BOX | wall_l         | 4.15 | 4.75 | 0 | cwhite | cwhite | 1.40 | 0.64 | 1.30 | 0.05
+BOX | wall_r         | 4.15 | 4.75 | 0 | cwhite | cwhite | 1.40 | -0.64 | 1.30 | 0.05

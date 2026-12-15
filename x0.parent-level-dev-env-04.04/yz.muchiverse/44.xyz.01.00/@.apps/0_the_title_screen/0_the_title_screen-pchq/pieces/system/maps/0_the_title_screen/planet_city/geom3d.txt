@@ -1785,26 +1785,26 @@ GEO | BOX | c112_wheel_fl | 3.000 | 3.500 | 270.000 | black | black | 400.450 | 
 GEO | BOX | c112_wheel_fr | 3.000 | 3.500 | 270.000 | black | black | 401.550 | 402.000 | 0.100 | 0.250 | #222222
 GEO | BOX | c112_wheel_rl | 3.000 | 3.500 | 270.000 | black | black | 400.450 | 406.000 | 0.100 | 0.250 | #222222
 GEO | BOX | c112_wheel_rr | 3.000 | 3.500 | 270.000 | black | black | 401.550 | 406.000 | 0.100 | 0.250 | #222222
-GEO | SEG | fuselage | 4.75 | 1.0 | cwhite | cwhite | -8.5,0 | 8.5,0 | #f2f2f2
-GEO | SEG | nose | 4.75 | 0.7 | cglass | cglass | 8.5,0 | 9.4,0 | #9fd3e6
-GEO | SEG | tailcone | 4.75 | 0.6 | cwhite | cwhite | -8.5,0 | -9.4,0 | #f2f2f2
+GEO | SEG | plane1_fuselage | 4.750 | 1.000 | cwhite | cwhite | 248,452 | 264,452 | #f2f2f2
+GEO | SEG | plane1_nose | 4.750 | 0.700 | cglass | cglass | 264,452 | 265,452 | #9fd3e6
+GEO | SEG | plane1_tailcone | 4.750 | 0.600 | cwhite | cwhite | 248,452 | 247,452 | #f2f2f2
 GEO | PRISM | plane1_wing_l | 4.200 | 4.400 | csilver | csilver | 259,453 255,453 251,461 253,461 | #c8ccd0
 GEO | PRISM | plane1_wing_r | 4.200 | 4.400 | csilver | csilver | 259,451 255,451 251,443 253,443 | #c8ccd0
 GEO | PRISM | plane1_tailplane_l | 4.900 | 5.000 | csilver | csilver | 249,453 247,453 247,456 248,456 | #c8ccd0
 GEO | PRISM | plane1_tailplane_r | 4.900 | 5.000 | csilver | csilver | 249,451 247,451 247,448 248,448 | #c8ccd0
 GEO | BOX | plane1_fin | 5.500 | 8.900 | 0.000 | cblue | cblue | 247.800 | 452.000 | 1.000 | 0.150 | #2e6fbf
-GEO | SEG | engine_l | 3.9 | 0.65 | cgrey | cgrey | 2.4,3.6 | -0.4,3.6 | #8a8f94
-GEO | SEG | engine_r | 3.9 | 0.65 | cgrey | cgrey | 2.4,-3.6 | -0.4,-3.6 | #8a8f94
-GEO | SEG | fuselage | 4.75 | 1.0 | cwhite | cwhite | -8.5,0 | 8.5,0 | #f2f2f2
-GEO | SEG | nose | 4.75 | 0.7 | cglass | cglass | 8.5,0 | 9.4,0 | #9fd3e6
-GEO | SEG | tailcone | 4.75 | 0.6 | cwhite | cwhite | -8.5,0 | -9.4,0 | #f2f2f2
+GEO | SEG | plane1_engine_l | 3.900 | 0.650 | cgrey | cgrey | 258,456 | 256,456 | #8a8f94
+GEO | SEG | plane1_engine_r | 3.900 | 0.650 | cgrey | cgrey | 258,448 | 256,448 | #8a8f94
+GEO | SEG | plane2_fuselage | 4.750 | 1.000 | cwhite | cwhite | 322,452 | 338,452 | #f2f2f2
+GEO | SEG | plane2_nose | 4.750 | 0.700 | cglass | cglass | 338,452 | 339,452 | #9fd3e6
+GEO | SEG | plane2_tailcone | 4.750 | 0.600 | cwhite | cwhite | 322,452 | 321,452 | #f2f2f2
 GEO | PRISM | plane2_wing_l | 4.200 | 4.400 | csilver | csilver | 333,453 329,453 325,461 327,461 | #c8ccd0
 GEO | PRISM | plane2_wing_r | 4.200 | 4.400 | csilver | csilver | 333,451 329,451 325,443 327,443 | #c8ccd0
 GEO | PRISM | plane2_tailplane_l | 4.900 | 5.000 | csilver | csilver | 323,453 321,453 321,456 322,456 | #c8ccd0
 GEO | PRISM | plane2_tailplane_r | 4.900 | 5.000 | csilver | csilver | 323,451 321,451 321,448 322,448 | #c8ccd0
 GEO | BOX | plane2_fin | 5.500 | 8.900 | 0.000 | cblue | cblue | 321.800 | 452.000 | 1.000 | 0.150 | #2e6fbf
-GEO | SEG | engine_l | 3.9 | 0.65 | cgrey | cgrey | 2.4,3.6 | -0.4,3.6 | #8a8f94
-GEO | SEG | engine_r | 3.9 | 0.65 | cgrey | cgrey | 2.4,-3.6 | -0.4,-3.6 | #8a8f94
+GEO | SEG | plane2_engine_l | 3.900 | 0.650 | cgrey | cgrey | 332,456 | 330,456 | #8a8f94
+GEO | SEG | plane2_engine_r | 3.900 | 0.650 | cgrey | cgrey | 332,448 | 330,448 | #8a8f94
 GEO | BOX | rock0_rock_a | 3.000 | 4.000 | 25.000 | cgrey | cgrey | 40.000 | 60.000 | 1.200 | 0.900 | #8a8f94
 GEO | BOX | rock0_rock_b | 3.800 | 4.400 | 55.000 | csand | cgrey | 40.200 | 60.000 | 0.700 | 0.600 | #d8c48a
 GEO | BOX | rock1_rock_a | 3.000 | 4.000 | 115.000 | cgrey | cgrey | 92.000 | 80.000 | 0.900 | 1.200 | #8a8f94

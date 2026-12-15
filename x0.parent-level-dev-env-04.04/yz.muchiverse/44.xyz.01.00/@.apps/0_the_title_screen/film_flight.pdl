@@ -1,0 +1,18 @@
+# film_flight.pdl (2026-12-14, DATA): the shots of the flight film "from the stars to the street" (owner: fly to the planets with more detail as we get closer, the camera inside the ship). One row per shot, rendered by a scratch script through cpu_gate (recipe below).
+# SHOT | name | page | ship_x | ship_row | ship_h | ship_scale | variant (closed = the whole X-wing; open = canopy glass and fuselage tube removed for the cockpit views) | eye_x | eye_row | eye_h | at_x | at_row | at_h | caption       (x and row are page cells, h is the height in levels; ship_x = - means no ship; the ship heads north, -row)
+# Ladder (the "dustopia" scale ladder of 16.game/WORLD-FROM-CITY-SLICES-AND-DUST-SCALE-2026-11-21.md, zoom = a door to a child page, not a camera move): system -> planet -> city -> street -> cockpit.
+# Pages: film_space = the many-planets page `system`, film_planet = `planet`, film_city = `planet_city`, each a scratch COPY plus the ship (an X-wing from ships_and_pilots_library.pdl with its pilot seated in the canopy, built with geom_xform_op).
+SHOT | s01_launch    | film_space  | 256   | 270 | 92  | 1.6 | closed | 256   | 283 | 98  | 256   | 120 | 82  | We leave the hangar and the whole solar system opens up ahead.
+SHOT | s02_approach  | film_space  | 290   | 225 | 88  | 1.6 | closed | 290   | 238 | 94  | 330   | 128 | 80  | A lava world, a desert, and our home planet. Every world is a seeded page.
+SHOT | s03_closer    | film_space  | 325   | 175 | 86  | 1.6 | closed | 325   | 188 | 92  | 344   | 128 | 80  | Closer: oceans, continents, ice.
+SHOT | s04_planet    | film_space  | 338   | 150 | 84  | 1.6 | closed | 338   | 162 | 90  | 344   | 128 | 80  | The home planet fills the sky.
+SHOT | s05_globe     | film_planet | 128.5 | 235 | 105 | 1.6 | closed | 128.5 | 248 | 111 | 128.5 | 150 | 105 | One scale, one gravity, from orbit down to the ground.
+SHOT | s06_descend   | film_planet | 128.5 | 195 | 105 | 1.6 | closed | 128.5 | 208 | 111 | 128.5 | 128 | 105 | Descending: the next page down the ladder holds a city.
+SHOT | s07_arrival   | film_city   | 256   | 330 | 70  | 2.5 | closed | 256   | 470 | 150 | 256   | 260 | 3   | A city of towers, roads and traffic, the same city from orbit and from the street.
+SHOT | s08_over      | film_city   | 256   | 330 | 30  | 1.8 | closed | 256   | 346 | 36  | 256   | 250 | 18  | Low over the towers.
+SHOT | s09_street    | film_city   | 256   | 300 | 14  | 1.4 | closed | 262   | 350 | 6   | 256   | 300 | 14  | Third person from the street: the ship passes low, cars and buses on the roads.
+SHOT | s10_chase     | film_city   | 256   | 300 | 10  | 1.2 | closed | 256   | 310 | 14  | 256   | 230 | 9   | Chasing the ship down the avenue.
+SHOT | s11_runway    | film_city   | 300   | 430 | 12  | 1.2 | closed | 276   | 470 | 10  | 256   | 452 | 6   | The airport: airliners on the runway.
+SHOT | s12_helm_hands | film_city   | 256   | 300 | 10  | 1.6 | open | 256   | 299.4  | 14.6  | 255.84 | 296.72 | 12.6  | First person: your hands on the stick and throttle, the helm lit in front of you.
+SHOT | s13_cockpit_view | film_city  | 256   | 300 | 10  | 1.6 | open | 256   | 299.4  | 14.6  | 256   | 200    | 13.4  | The camera is the pilot: through the canopy, down the avenue.
+SHOT | s14_pilot      | film_city   | 256   | 300 | 10  | 1.6 | open | 260.5 | 297.8 | 13.5 | 256   | 297.8 | 12.8 | And the pilot is a person, with a skeleton, organs and a flight suit (third person, from the side).
