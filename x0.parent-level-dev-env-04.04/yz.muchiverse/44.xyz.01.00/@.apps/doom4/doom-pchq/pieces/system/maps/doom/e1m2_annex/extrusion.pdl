@@ -1,0 +1,7 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+META         | map_id             | doom-level2
+META         | desk_id            | board
+META         | note               | walls stand; the green skeleton was a flat board with no EXTRUDE rows
+EXTRUDE      | W                  | 12
+EXTRUDE      | .                  | 0

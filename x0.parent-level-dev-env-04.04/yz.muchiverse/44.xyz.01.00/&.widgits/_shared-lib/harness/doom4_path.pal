@@ -1,0 +1,4 @@
+# doom4_path.pal - pal harness for cases/doom4_path.pdl. Read results/doom4_path.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/doom4_path.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom4_path.pdl
+halt

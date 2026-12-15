@@ -1,0 +1,6 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | mon_sight
+META         | generated          | verbgen
+STATE        | source               | events-hq
+NODE         | id=1 type=doom_verb | verb=mon_sight|arg=

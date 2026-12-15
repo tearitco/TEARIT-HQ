@@ -1,0 +1,24 @@
+# Doom lesson 1. Progress comes from play.txt. play/tutorial.txt stores only the start offset.
+# STEP | id | short | goal | kind | need
+# kinds: turn, move, shot, key, door, lift, found, boom, save, restart
+RULE | bar_width | 20
+RULE | goal_lines | 2
+LESSON | lesson1 | Play the hangar
+STEP | turn | Q or E: turn | Press Q or E to turn. | turn | 1
+STEP | walk | Arrows: walk | Up or down walks. Sides step aside. | move | 5
+STEP | shoot | N: shoot | Press N to shoot. | shot | 1
+STEP | key | walk: red key | Walk onto the red key. | key | 1
+STEP | door | space: door | Press space at the red door. | door | 1
+STEP | lift | space: switch | Press space at the switch. | lift | 1
+STEP | found | step: secret | Step on the secret. | found | 1
+STEP | barrel | N: barrel | Shoot the barrel. | boom | 1
+STEP | save | save slot 1 | Save the game in slot 1. | save | 1
+STEP | back | Z: restart | Death shows the title. Press Z. | restart | 1
+
+# How a person opens the game. Not graded yet: these kinds are not ledger rows.
+# The palette row named Doom is tiles. The game is the book.
+LESSON | open | Open Doom
+STEP | book | Book cell: Doom | On the LyfeDesk bar open book Doom. | book | 1
+STEP | page | Page: E1M1 | The page cell reads E1M1 Hangar. | page | 1
+STEP | in | In: on | Turn In on before engine keys. | in | 1
+STEP | eye | Y: first person | Press Y for the engine while In is on. | eye | 1

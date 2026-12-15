@@ -1,0 +1,14 @@
+# doom4_path: a planted line that names live @.apps/doom must fail. The doom4 tree must pass.
+RESULTS | ../results/doom4_path.txt
+CASE | path
+SCRATCH |
+WRITE | bad.txt | @.apps/doom/hangar\n
+COPY | @.apps/doom4/ops/doom4_path_op.c | doom4_path_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/doom4_path_op.+x | $T/doom4_path_op.c
+EXPECT_EXIT | 0 | path-op-builds
+RUN | $T/doom4_path_op.+x | $T/bad.txt
+EXPECT_EXIT | 1 | planted-live-doom-path-fails
+EXPECT_OUT | FAIL 1 | planted-line-is-reported
+RUN | $T/doom4_path_op.+x | $HOUSE/@.apps/doom4
+EXPECT_EXIT | 0 | clean-doom4-tree-passes
+EXPECT_OUT | PASS 0 | clean-tree-reports-zero

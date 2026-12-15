@@ -1,0 +1,22 @@
+# One LINE per STEP. Numbers are words. Japanese differs.
+LINE | 1 | You start on cell nine, sixty six. The page is the hangar, and the pistol is in view. | 開始は九の六十六です。ページは格納庫で、ピストルが見えています。
+LINE | 2 | You walk north to cell nine, sixty five. | 北へ歩き、九の六十五に着きます。
+LINE | 3 | You walk north to cell nine, sixty four and take the red key. | 北へ歩き、九の六十四で赤い鍵を拾います。
+LINE | 4 | You walk east to cell ten, sixty four. | 東へ歩き、十の六十四に着きます。
+LINE | 5 | You use the door. The red door opens. | 扉を使います。赤い扉が開きます。
+LINE | 6 | You shoot north. Ammo is forty nine. | 北へ撃ちます。弾は四十九です。
+LINE | 7 | You shoot north again. Ammo is forty eight. | もう一度北へ撃ちます。弾は四十八です。
+LINE | 8 | You shoot north. The imp hits you. Health is eighty five. | 北へ撃ち、インプに撃たれます。体力は八十五です。
+LINE | 9 | You shoot north. Health is sixty. | 北へ撃ちます。体力は六十です。
+LINE | 10 | You shoot north. Health is thirty five. | 北へ撃ちます。体力は三十五です。
+LINE | 11 | You shoot north. The north imp dies. Health is twenty five. | 北へ撃ち、北のインプが倒れます。体力は二十五です。
+LINE | 12 | You shoot south. Health is fifteen. | 南へ撃ちます。体力は十五です。
+LINE | 13 | You shoot south. Health is five. | 南へ撃ちます。体力は五です。
+LINE | 14 | You shoot south. The south imp dies. Ammo is forty one. | 南へ撃ち、南のインプが倒れます。弾は四十一です。
+LINE | 15 | You walk east to cell eleven, sixty four. | 東へ歩き、十一の六十四に着きます。
+LINE | 16 | You walk east to cell twelve, sixty four. | 東へ歩き、十二の六十四に着きます。
+LINE | 17 | You walk east to cell thirteen, sixty four. | 東へ歩き、十三の六十四に着きます。
+LINE | 18 | You walk east to cell fourteen, sixty four. | 東へ歩き、十四の六十四に着きます。
+LINE | 19 | You walk east to cell fifteen, sixty four. The page is still the hangar. | 東へ歩き、十五の六十四に着きます。ページはまだ格納庫です。
+LINE | 20 | You walk south to cell fifteen, sixty five. The page is still the hangar. | 南へ歩き、十五の六十五に着きます。ページはまだ格納庫です。
+LINE | 21 | You step on the exit. The page becomes e one m two annex, on cell two, seven. An imp and a bolt are waiting, and they are not in front of you. | 出口を踏むとページは別棟になり、二の七に立ちます。インプとボルトが待っていますが、正面にはいません。

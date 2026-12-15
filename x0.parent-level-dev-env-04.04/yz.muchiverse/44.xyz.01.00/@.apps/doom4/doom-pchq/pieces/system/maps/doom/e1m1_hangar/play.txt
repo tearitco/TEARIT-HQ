@@ -1,0 +1,19 @@
+IN | shoot | S
+SHOT | player | S | 49 | wall | 0
+IN | phase | sight
+MON | imp1 | chase | 11 | 70
+IN | phase | attack
+IN | phase | chase
+IN | move | S
+MOVE | player | 9 | 67
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 11 | 69
+IN | move | S
+MOVE | player | 9 | 68
+IN | phase | sight
+MON | imp2 | chase | 13 | 62
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 10 | 69
