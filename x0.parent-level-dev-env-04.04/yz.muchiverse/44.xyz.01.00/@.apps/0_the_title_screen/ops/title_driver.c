@@ -47,9 +47,19 @@ static char maps_arg[PB + 128]; static char lastdir[8] = "down"; static char cur
 static int dir_code(const char *d) { return !strcmp(d, "up") ? 0 : !strcmp(d, "right") ? 1 : !strcmp(d, "left") ? 3 : 2; }
 /* the desk of a PAGE: <maps>/<page>; --desk overrides the page mothra_base only (the harness cases walk a scratch copy of the base) */
 static void set_desk(const char *page) { if (!strcmp(page, "mothra_base") && desk[0]) snprintf(cur_desk, sizeof cur_desk, "%s", desk); else snprintf(cur_desk, sizeof cur_desk, "%s/%s", maps, page); }
+/* THE EDITOR'S GAME BAR (2026-12-15): the editor shows whatever <editor>/state/game_ui.txt says while gm_on=1 (a dead rmmc_driver had left "This page has no game: open book RM sandbox" and "page mothra_base has no row in desks.pdl" there, so the title pages looked dead). With --editor the title driver writes its OWN bar there: who is controlled, where, the hint and the last message. A PROJECTION of the ledger (nothing is decided by it), rewritten only when its bytes change. Without --editor (every harness case) nothing is written. */
+static char editor[PB];
+static void write_bar(const char *clone, const char *page, int x, int y, const char *hint, const char *msg) {
+    if (!editor[0]) return;
+    char p[PB + 400], t[2400]; snprintf(p, sizeof p, "%s/state/game_ui.txt", editor);
+    const char *m = msg[0] ? msg : "arrows move, Enter acts, n next entity"; const char *cl = clone[0] && strcmp(clone, "none") ? clone : "no clone";
+    snprintf(t, sizeof t, "gm_on=1\ngm_pid=%ld\ngm_title=Mothra Base\ngmt_0_text=%s: %s at %d,%d\ngmt_1_text=%s\ngmt_2_text=%s\ngm_nt=3\ngm_nb=0\ngm_ne=0\ngm_nl=0\nside_pal=\nside_left=1\nparty_0_label=> %s\nparty_0_id=title_%s\nparty_0_cls=active\nn_party=1\ncoins=0\nnick_line=YOU CONTROL %s\nstat_line=%s\nstat_line2=%s %d,%d\n",
+        (long)getpid(), cl, page, x, y, hint, m, cl, cl, cl, m, page, x, y); project(p, t);
+    snprintf(p, sizeof p, "%s/rpg-edit-hq-pchq/pieces/display/hint.txt", editor); snprintf(t, sizeof t, "text=%s: arrows move, Enter acts, n next entity (needs In: ON)\n", cl); project(p, t); }
 static void write_projections(const char *clone, const char *page, int x, int y, const char *hint, const char *msg) {
     char p[PB + 400], t[1200]; snprintf(p, sizeof p, "%s/state", app); mkdir(p, 0755);
     snprintf(p, sizeof p, "%s/state/driver_feed.txt", app); snprintf(t, sizeof t, "clone=%s\npage=%s\npos=%d %d\nhint=%s\nmessage=%s\n%s%s%s", clone, page, x, y, hint, msg, cur_mount[0] ? "mount=" : "", cur_mount, cur_mount[0] ? "\n" : ""); project(p, t);
+    write_bar(clone, page, x, y, hint, msg);
     if (clone[0] && strcmp(clone, "none")) { snprintf(p, sizeof p, "%s/events.txt", cur_desk); snprintf(t, sizeof t, "%d %d 90 160 220 rig:asa 0 %d 0\n", x, y, dir_code(lastdir)); project(p, t); } }
 /* the stats and mission pages are PROJECTIONS: rebuild their desk from the ledger just before the clone arrives (title_op writes state/<page>.pdl, room_op builds the desk) */
 static void refresh_page(const char *page) {
@@ -151,6 +161,11 @@ int main(int argc, char **argv) {
     load_keys(keys); if (!nk) { fprintf(stderr, "title_driver: no KEY rows in %s\n", keys); return 2; } if (pm >= 10 && pm <= 2000) poll_ms = pm;
     struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = on_term; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL);
     long cur = 0; struct stat st; if (!once && !from_start) { if (stat(relay, &st) == 0) cur = (long)st.st_size; }
+    if (editor[0] && !once) {   /* the first bar, before any key: from the driver's own last feed (a PROJECTION of the ledger), so a stale bar left by another game is replaced at once */
+        char fp[PB + 400], ln[400], cl[400] = "none", pg[400] = "-", hn[400] = "-", ms[400] = ""; int px = 0, py = 0; snprintf(fp, sizeof fp, "%s/state/driver_feed.txt", app); FILE *ff = fopen(fp, "r");
+        if (ff) { while (fgets(ln, sizeof ln, ff)) { ln[strcspn(ln, "\n")] = 0; if (!strncmp(ln, "clone=", 6)) snprintf(cl, sizeof cl, "%s", ln + 6); else if (!strncmp(ln, "page=", 5)) snprintf(pg, sizeof pg, "%s", ln + 5); else if (!strncmp(ln, "pos=", 4)) sscanf(ln + 4, "%d %d", &px, &py); else if (!strncmp(ln, "hint=", 5)) snprintf(hn, sizeof hn, "%s", ln + 5); else if (!strncmp(ln, "message=", 8)) snprintf(ms, sizeof ms, "%s", ln + 8); } fclose(ff); }
+        { char wo[300], *wv[5] = { opbin, app, (char *)"where", NULL, NULL }; run(wv, wo, sizeof wo); char *pp = strstr(wo, " PAGE "); if (pp) { snprintf(pg, sizeof pg, "%.60s", pp + 6); pg[strcspn(pg, " \n")] = 0; } char *ps = strstr(wo, " POS "); if (ps) sscanf(ps + 5, "%d %d", &px, &py); if (!strncmp(wo, "c", 1) && ps) { snprintf(cl, sizeof cl, "%.60s", wo); cl[strcspn(cl, " ")] = 0; } }
+        write_bar(cl, pg, px, py, hn, ms); }
     char buf[512]; int rc = 0;
     while (!stop_) {
         if (stat(relay, &st) == 0 && (long)st.st_size < cur) cur = 0;   /* the relay was trimmed or replaced: start over from its beginning */
