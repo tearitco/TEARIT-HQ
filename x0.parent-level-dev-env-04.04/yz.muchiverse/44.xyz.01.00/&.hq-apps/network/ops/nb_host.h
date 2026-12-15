@@ -1615,6 +1615,14 @@ static const char g_js_prelude[] =
 "  if(typeof navigator.pdfViewerEnabled==='undefined'){ try{ Object.defineProperty(navigator,'pdfViewerEnabled',{value:true,configurable:true}); }catch(e){} }\n"
 "  if(!navigator.serviceWorker){ try{ Object.defineProperty(navigator,'serviceWorker',{value:{register:function(){return Promise.reject(new Error('not supported'));},getRegistration:function(){return Promise.resolve(undefined);},getRegistrations:function(){return Promise.resolve([]);},ready:new Promise(function(){}),controller:null,addEventListener:function(){},removeEventListener:function(){}},configurable:true}); }catch(e){} }\n"
 "  if(typeof navigator.storage==='undefined'){ try{ Object.defineProperty(navigator,'storage',{value:{persist:function(){return Promise.resolve(false);},persisted:function(){return Promise.resolve(false);},estimate:function(){return Promise.resolve({quota:0,usage:0});},getDirectory:function(){return Promise.reject(new Error('not supported'));}},configurable:true}); }catch(e){} }\n"
+"  /* Credential Management / Clipboard / WakeLock / Share stubs (2026-12-13):\n"
+"   * all were undefined; identity flows await navigator.credentials.get()\n"
+"   * and hung silently. Resolved-promise shapes per spec. */\n"
+"  if(typeof navigator.credentials==='undefined'){ try{ Object.defineProperty(navigator,'credentials',{value:{get:function(){return Promise.resolve(null);},store:function(){return Promise.resolve();},preventSilentAccess:function(){return Promise.resolve();},create:function(){return Promise.resolve(null);}},configurable:true}); }catch(e){} }\n"
+"  if(typeof navigator.clipboard==='undefined'){ try{ Object.defineProperty(navigator,'clipboard',{value:{readText:function(){return Promise.resolve('');},writeText:function(){return Promise.resolve();},read:function(){return Promise.resolve([]);},write:function(){return Promise.resolve();}},configurable:true}); }catch(e){} }\n"
+"  if(typeof navigator.wakeLock==='undefined'){ try{ Object.defineProperty(navigator,'wakeLock',{value:{request:function(){return Promise.resolve({type:'screen',released:false,release:function(){return Promise.resolve();},addEventListener:function(){},removeEventListener:function(){}});}},configurable:true}); }catch(e){} }\n"
+"  if(typeof navigator.share==='undefined'){ try{ Object.defineProperty(navigator,'share',{value:function(){return Promise.reject(new Error('share not supported'));},configurable:true}); }catch(e){} }\n"
+"  if(typeof navigator.canShare==='undefined'){ try{ Object.defineProperty(navigator,'canShare',{value:function(){return false;},configurable:true}); }catch(e){} }\n"
 "  if(typeof window.CSS==='undefined'){ window.CSS={}; }\n"
 "  if(typeof window.CSS.escape!=='function'){ window.CSS.escape=function(s){return String(s).replace(/[^a-zA-Z0-9_-]/g,function(c){return '\\\\'+c;});}; }\n"
 "  /* CSS.supports (2026-12-10): real declaration validation (was a false stub).\n"
@@ -1707,6 +1715,58 @@ static const char g_js_prelude[] =
 "      while(!(s=it.next()).done){ cb.call(thisArg,s.value[1],s.value[0],this); }\n"
 "    };\n"
 "    window.Headers=Headers;\n"
+"  })(); }\n"
+"  /* FontFace: minimal spec-shaped stub (2026-12-13). Constructor was\n"
+"   * missing entirely; pages constructing faces before fonts.ready\n"
+"   * awaits died silently. load() resolves (no real font loading). */\n"
+"  if(typeof window.FontFace!=='function'){(function(){\n"
+"    function FontFace(family, source, descriptors){\n"
+"      if(!(this instanceof FontFace)) return new FontFace(family, source, descriptors);\n"
+"      descriptors=descriptors||{};\n"
+"      this.family=String(family);\n"
+"      this.style=descriptors.style?String(descriptors.style):'normal';\n"
+"      this.weight=descriptors.weight?String(descriptors.weight):'normal';\n"
+"      this.stretch=descriptors.stretch?String(descriptors.stretch):'normal';\n"
+"      this.unicodeRange=descriptors.unicodeRange?String(descriptors.unicodeRange):'U+0-10FFFF';\n"
+"      this.featureSettings=descriptors.featureSettings?String(descriptors.featureSettings):'normal';\n"
+"      this.variationSettings=descriptors.variationSettings?String(descriptors.variationSettings):'normal';\n"
+"      this.display=descriptors.display?String(descriptors.display):'auto';\n"
+"      this.status='unloaded';\n"
+"      this._source=source;\n"
+"    }\n"
+"    FontFace.prototype.load=function(){ var s=this; return Promise.resolve().then(function(){ s.status='loaded'; return s; }); };\n"
+"    window.FontFace=FontFace;\n"
+"  })(); }\n"
+"  /* WAAPI animate() (2026-12-13): was not a function on Element;\n"
+"   * component libraries await animation.finished for view\n"
+"   * transitions and hung silently. Minimal Animation with a\n"
+"   * timer-resolved finished promise + KeyframeEffect shape. */\n"
+"  if(typeof window.Element!=='undefined' && window.Element.prototype && typeof window.Element.prototype.animate!=='function'){(function(){\n"
+"    function KFEffect(target, keyframes, options){ this._t=target||null; this._k=keyframes||[]; this._o=(typeof options==='number')?{duration:options}:(options||{}); }\n"
+"    KFEffect.prototype.getKeyframes=function(){ return Array.isArray(this._k)?this._k.slice():[]; };\n"
+"    KFEffect.prototype.getTiming=function(){ return this._o; };\n"
+"    KFEffect.prototype.getComputedTiming=function(){ return {duration:this._o.duration||0,delay:this._o.delay||0,iterations:this._o.iterations||1}; };\n"
+"    window.KeyframeEffect=KFEffect;\n"
+"    function Animation(effect, timeline){\n"
+"      this.effect=effect||null; this.timeline=timeline||null; this.playState='idle'; this.currentTime=0; this.startTime=null; this._timer=0; this._dur=0;\n"
+"      var self=this;\n"
+"      this.finished=new Promise(function(res,rej){ self._res=res; self._rej=rej; });\n"
+"    }\n"
+"    Animation.prototype._durOf=function(){ var e=this.effect; if(!e) return 0; var o=(typeof e.getTiming==='function')?e.getTiming():e; var d=o.duration||0; var it=o.iterations||1; return (typeof d==='number'?d:0)*(typeof it==='number'?it:1)+(o.delay||0); };\n"
+"    Animation.prototype.play=function(){ if(this.playState==='finished') return; var self=this; this.playState='running'; this._dur=this._durOf(); if(this._timer) clearTimeout(this._timer); this._timer=setTimeout(function(){ self.playState='finished'; self.currentTime=self._dur; self._res(self); }, Math.max(0,this._dur)); };\n"
+"    Animation.prototype.pause=function(){ if(this.playState==='running'){ this.playState='paused'; if(this._timer) clearTimeout(this._timer); } };\n"
+"    Animation.prototype.finish=function(){ if(this._timer) clearTimeout(this._timer); this._dur=this._durOf(); this.playState='finished'; this.currentTime=this._dur; this._res(this); };\n"
+"    Animation.prototype.cancel=function(){ if(this._timer) clearTimeout(this._timer); this.playState='idle'; this.currentTime=null; var e=new Error('Animation canceled'); e.name='AbortError'; this._rej(e); };\n"
+"    Animation.prototype.reverse=function(){ this.play(); };\n"
+"    Animation.prototype.commitStyles=function(){};\n"
+"    Animation.prototype.getComputedTiming=function(){ var e=this.effect; return e&&e.getComputedTiming?e.getComputedTiming():{}; };\n"
+"    Animation.prototype.addEventListener=function(){};\n"
+"    Animation.prototype.removeEventListener=function(){};\n"
+"    Animation.prototype.dispatchEvent=function(){ return true; };\n"
+"    window.Animation=Animation;\n"
+"    /* Element.prototype.animate/getAnimations are installed in C\n"
+"     * (nb_el_animate): this prelude runs before install_dom_classes\n"
+"     * replaces window.Element, so prototype patches here are lost. */\n"
 "  })(); }\n"
 "  if(typeof window.CSS.supports!=='function'){(function(){\n"
 "    var KW={'initial':1,'inherit':1,'unset':1,'default':1,'revert':1,'revert-layer':1};\n"
@@ -1982,14 +2042,18 @@ static const char g_js_prelude[] =
 "    return h;\n"
 "  }\n"
 "  function fetch(input, init){\n"
+"    var reqMethod='', reqHeadersIn=null, reqBody;\n"
+"    if(input && typeof input==='object' && typeof input.url==='string'){ reqMethod=input.method||''; reqHeadersIn=input.headers||null; reqBody=input.body; input=input.url; }\n"
 "    input=String(input); init=init||{};\n"
 "    var url=resolveUrl((location&&location.href)?location.href:'', input);\n"
-"    var method=String(init.method||'GET');\n"
-"    var body=(init.body===undefined||init.body===null)?'':String(init.body);\n"
+"    var method=String(init.method||reqMethod||'GET');\n"
+"    var bodyIn=(init.body!==undefined&&init.body!==null)?init.body:reqBody;\n"
+"    var body=(bodyIn===undefined||bodyIn===null)?'':String(bodyIn);\n"
+"    var headersIn=(init.headers!==undefined)?init.headers:reqHeadersIn;\n"
 "    return new Promise(function(resolve,reject){\n"
 "      if(typeof nbFetchSync!=='function'){ reject(new Error('fetch unavailable in this host')); return; }\n"
 "      var r;\n"
-"      try{ r=nbFetchSync(method, url, reqHeaders(init.headers), body); }\n"
+"      try{ r=nbFetchSync(method, url, reqHeaders(headersIn), body); }\n"
 "      catch(e){ reject(e); return; }\n"
 "      if(!r.ok){ reject(new Error('fetch failed status='+r.status+(r.error?(' '+r.error):''))); return; }\n"
 "      var resp={\n"
@@ -2002,7 +2066,9 @@ static const char g_js_prelude[] =
 "        clone:function(){ return this; }\n"
 "      };\n"
 "      resp.headers={ get:function(){ return null; }, has:function(){ return false; }, forEach:function(){},\n"
-"        entries:function(){ return []; }, keys:function(){ return []; }, values:function(){ return []; } };\n"
+"        entries:function(){ var it={next:function(){return {done:true,value:undefined};}}; it[Symbol.iterator]=function(){return this;}; return it; },\n"
+"        keys:function(){ var it={next:function(){return {done:true,value:undefined};}}; it[Symbol.iterator]=function(){return this;}; return it; },\n"
+"        values:function(){ var it={next:function(){return {done:true,value:undefined};}}; it[Symbol.iterator]=function(){return this;}; return it; } };\n"
 "      resolve(resp);\n"
 "    });\n"
 "  }\n"
@@ -3302,6 +3368,11 @@ static JSValue nb_wasm_table_ctor(JSContext *ctx, JSValueConst this_val, int arg
     return o;
 }
 
+/* Real Blob constructor/method (nb_worker_blob.c, included later in
+ * the TU): install_host creates the one Blob global so the later C
+ * install never overwrites (and frees) a stub other slots reference. */
+static JSValue nb_blob_from_parts(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_blob_slice(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static void install_host(JSContext *ctx) {
     /* A fresh context means the previous page's JSValues are gone. Drop the
      * reachability of its wasm import table without freeing the (now dead)
@@ -3592,11 +3663,65 @@ static void install_host(JSContext *ctx) {
     JS_SetPropertyStr(ctx, intl, "getCanonicalLocales",
                       JS_NewCFunction(ctx, native_noop, "getCanonicalLocales", 1));
     JS_SetPropertyStr(ctx, g, "Intl", intl);
+    /* Functional Intl.NumberFormat/Collator (2026-12-11): this QuickJS
+       fork has no Intl at all; the native_noop stubs above are not
+       constructors, so `new Intl.NumberFormat(...)` (YouTube's Closure
+       i18n/ytmain boot) threw TypeError and the main bundle died.
+       Pure-JS implementation: grouping, fraction digits, currency,
+       percent, compact notation - enough for app boot and labels. */
+    {
+        const char *intl_js =
+        "(function(){"
+        "var NF=function(locales,opts){if(!(this instanceof NF))return new NF(locales,opts);opts=opts||{};"
+        "this._o={minimumFractionDigits:opts.minimumFractionDigits!=null?opts.minimumFractionDigits:(opts.style==='currency'?2:0),"
+        "maximumFractionDigits:opts.maximumFractionDigits!=null?opts.maximumFractionDigits:(opts.style==='currency'?2:3),"
+        "useGrouping:opts.useGrouping!==false,style:opts.style||'decimal',currency:opts.currency||'USD',"
+        "notation:opts.notation||'standard',currencyDisplay:opts.currencyDisplay||'symbol'};"
+        "if(this._o.maximumFractionDigits<this._o.minimumFractionDigits)this._o.maximumFractionDigits=this._o.minimumFractionDigits;};"
+        "NF.prototype.format=function(v){var o=this._o,neg=v<0,a=Math.abs(Number(v)||0),s;"
+        "if(o.style==='percent')a*=100;"
+        "if(o.notation==='compact'){var tiers=[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];"
+        "for(var i=0;i<tiers.length;i++){if(a>=tiers[i][0]){var q=a/tiers[i][0];s=(Math.round(q*10)/10).toString().replace(/\\.0$/,'')+tiers[i][1];return (neg?'-':'')+s;}}}"
+        "var fd=o.maximumFractionDigits;s=a.toFixed(fd);var parts=s.split('.');"
+        "if(o.useGrouping)parts[0]=parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g,',');s=parts.join('.');"
+        "if(fd>o.minimumFractionDigits){var dp=s.indexOf('.');if(dp>=0){while(s.length-dp-1>o.minimumFractionDigits&&s[s.length-1]==='0')s=s.slice(0,-1);if(s[s.length-1]==='.')s=s.slice(0,-1);}}"
+        "if(o.style==='currency'){var sym={USD:'$',EUR:'\\u20ac',GBP:'\\u00a3',JPY:'\\u00a5'}[o.currency]||(o.currency+' ');s=sym+s;}"
+        "else if(o.style==='percent'){s+='%';}"
+        "return (neg?'-':'')+s;};"
+        "NF.prototype.formatToParts=function(v){return [{type:'integer',value:this.format(v)}];};"
+        "NF.prototype.resolvedOptions=function(){var o=this._o;return {locale:'en-US',numberingSystem:'latn',style:o.style,currency:o.currency,currencyDisplay:o.currencyDisplay,minimumIntegerDigits:1,minimumFractionDigits:o.minimumFractionDigits,maximumFractionDigits:o.maximumFractionDigits,useGrouping:o.useGrouping,notation:o.notation};};"
+        "NF.supportedLocalesOf=function(){return [];};"
+        "var Coll=function(locales,opts){if(!(this instanceof Coll))return new Coll(locales,opts);this._o=opts||{};};"
+        "Coll.prototype.compare=function(a,b){return a<b?-1:(a>b?1:0);};"
+        "Coll.prototype.resolvedOptions=function(){return {locale:'en-US'};};"
+        "Coll.supportedLocalesOf=function(){return [];};"
+        "Intl.NumberFormat=NF;Intl.Collator=Coll;"
+        "Intl.getCanonicalLocales=function(l){return Array.isArray(l)?l.slice():(l?[String(l)]:[]);};"
+        "})();";
+        JSValue irv = JS_Eval(ctx, intl_js, strlen(intl_js), "<intl>", JS_EVAL_TYPE_GLOBAL);
+        if (JS_IsException(irv)) { JSValue ex = JS_GetException(ctx); JS_FreeValue(ctx, ex); }
+        JS_FreeValue(ctx, irv);
+    }
 
-    /* Blob / File / FileReader — stubs */
-    JSValue blob_ctor = JS_NewCFunction(ctx, native_noop, "Blob", 2);
+    /* Blob: created ONCE here with the real C constructor. The former
+       native_noop stub (aliased to File with a consumed JSValue - a
+       refcount undercount) was later overwritten by the C install in
+       nb_install_formdata_blob, freeing the stub while its prototype's
+       constructor back-reference still pointed at it (ASan-verified
+       heap-use-after-free in gc_decref_child). File gets its own class
+       from the global-stubs install; FileReader stub stays below (C
+       install overwrites it the same way - single-use var, no alias,
+       but watch for the same pattern if it ever gains a second slot). */
+    JSValue blob_ctor = JS_NewCFunction2(ctx, nb_blob_from_parts, "Blob", 2, JS_CFUNC_constructor, 0);
+    {
+        /* Plain-object prototype, single ownership transfer to the ctor
+           slot (no get/free dance on the auto-created prototype). */
+        JSValue bp = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, bp, "constructor", JS_DupValue(ctx, blob_ctor));
+        JS_SetPropertyStr(ctx, bp, "slice", JS_NewCFunction(ctx, nb_blob_slice, "slice", 2));
+        JS_SetPropertyStr(ctx, blob_ctor, "prototype", bp);
+    }
     JS_SetPropertyStr(ctx, g, "Blob", blob_ctor);
-    JS_SetPropertyStr(ctx, g, "File", blob_ctor);
     JSValue fr_ctor = JS_NewCFunction(ctx, native_noop, "FileReader", 0);
     JS_SetPropertyStr(ctx, fr_ctor, "readAsText", JS_NewCFunction(ctx, native_noop, "readAsText", 1));
     JS_SetPropertyStr(ctx, fr_ctor, "readAsDataURL", JS_NewCFunction(ctx, native_noop, "readAsDataURL", 1));

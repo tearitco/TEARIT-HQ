@@ -37,6 +37,8 @@ typedef struct NbNode {
     char *qname;        /* qualified name, or NULL */
     char *ns_attrs;     /* NS attr blob: "ns\x1fqname\x1value\x1e" ... */
     struct NbNode *parent;
+    struct NbNode *host;    /* #shadow-root only: host element (worker-local,
+                               never serialized; isConnected follows it) */
     struct NbNode *first_child;
     struct NbNode *next_sibling;
     struct NbNode *last_child;

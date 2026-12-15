@@ -1,6 +1,7 @@
 #include "nb_css.h"
 
 #include <ctype.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -1246,8 +1247,196 @@ static void apply_decls(const char *decls, int important_pass,
     }
 }
 
+/* Resolve cache (2026-12-11): layout/gbcr resolve every visited element
+ * against every rule, per query - on app pages (youtube: ~10^4 rules x
+ * 10^3 elements x repeated flushInitial measures) that dominated LOAD.
+ * Key = node + FNV hash of tag/id/cls/ns/attrs-blob of the node AND its
+ * ancestors (selector matching and inheritance read ancestors), plus the
+ * inline_style argument. Any attribute/class/id mutation changes a blob
+ * hash and misses naturally; the sheet itself is immutable per parse. */
+typedef struct NbCssCacheEnt {
+    const NbNode *el;
+    uint64_t hash;
+    NbCssStyle st;
+} NbCssCacheEnt;
+static uint64_t nb_css_hash_mix(uint64_t h, const char *s, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        h ^= (unsigned char)s[i];
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+/* ---- generic declared-value lookup (getComputedStyle support) ---- */
+/* Longhand -> shorthand + component index (0=t/first, 1=r, 2=b, 3=l for
+ * TRBL shorthands; 0=x/row, 1=y/column for overflow/gap). */
+typedef struct { const char *prop; const char *shorthand; int idx; } NbShorthandMap;
+static const NbShorthandMap nb_shorthand_map[] = {
+    {"margin-top","margin",0},{"margin-right","margin",1},{"margin-bottom","margin",2},{"margin-left","margin",3},
+    {"padding-top","padding",0},{"padding-right","padding",1},{"padding-bottom","padding",2},{"padding-left","padding",3},
+    {"border-top-width","border-width",0},{"border-right-width","border-width",1},{"border-bottom-width","border-width",2},{"border-left-width","border-width",3},
+    {"border-top-style","border-style",0},{"border-right-style","border-style",1},{"border-bottom-style","border-style",2},{"border-left-style","border-style",3},
+    {"border-top-color","border-color",0},{"border-right-color","border-color",1},{"border-bottom-color","border-color",2},{"border-left-color","border-color",3},
+    {"top","inset",0},{"right","inset",1},{"bottom","inset",2},{"left","inset",3},
+    {"overflow-x","overflow",0},{"overflow-y","overflow",1},
+    {"row-gap","gap",0},{"column-gap","gap",1},
+    {NULL,NULL,0}
+};
+/* Pick component `idx` from a TRBL/xy shorthand value (paren-aware). */
+static int nb_shorthand_pick(const char *val, int idx, char *out, size_t cap) {
+    char toks[4][160]; int n = 0;
+    const char *p = val;
+    while (*p && n < 4) {
+        while (*p && isspace((unsigned char)*p)) p++;
+        if (!*p) break;
+        const char *s = p; int depth = 0;
+        while (*p && (depth > 0 || !isspace((unsigned char)*p))) {
+            if (*p == '(') depth++;
+            else if (*p == ')') depth--;
+            p++;
+        }
+        size_t l = (size_t)(p - s); if (l > 159) l = 159;
+        memcpy(toks[n], s, l); toks[n][l] = 0; n++;
+    }
+    if (!n) return 0;
+    int pick;
+    if (n == 1) pick = 0;
+    else if (n == 2) pick = idx & 1;
+    else if (n == 3) pick = (idx == 2) ? 2 : (idx & 1);
+    else pick = idx;
+    snprintf(out, cap, "%s", toks[pick]);
+    return 1;
+}
+static void nb_decl_scan(const char *text, const char *prop, long long base,
+                         long long *best_score, char *best, size_t cap) {
+    if (!text) return;
+    const char *sh = NULL; int sidx = 0;
+    for (int i = 0; nb_shorthand_map[i].prop; i++)
+        if (!strcasecmp(prop, nb_shorthand_map[i].prop)) { sh = nb_shorthand_map[i].shorthand; sidx = nb_shorthand_map[i].idx; break; }
+    const char *p = text;
+    while (*p) {
+        while (*p == ';' || isspace((unsigned char)*p)) p++;
+        if (!*p) break;
+        const char *colon = strchr(p, ':');
+        const char *semi = strchr(p, ';');
+        if (!colon || (semi && semi < colon)) { if (!semi) break; p = semi + 1; continue; }
+        size_t kl = (size_t)(colon - p);
+        while (kl && isspace((unsigned char)p[kl - 1])) kl--;
+        const char *vs = colon + 1;
+        const char *ve = semi ? semi : vs + strlen(vs);
+        while (vs < ve && isspace((unsigned char)*vs)) vs++;
+        while (ve > vs && isspace((unsigned char)ve[-1])) ve--;
+        int direct = (kl == strlen(prop) && !strncasecmp(p, prop, kl));
+        int viash = (!direct && sh && kl == strlen(sh) && !strncasecmp(p, sh, kl));
+        if ((direct || viash) && ve > vs) {
+            char vraw[1024]; int imp = 0;
+            size_t vl = (size_t)(ve - vs); if (vl > sizeof(vraw) - 1) vl = sizeof(vraw) - 1;
+            memcpy(vraw, vs, vl); vraw[vl] = 0;
+            char vbuf[1024];
+            clean_value(vraw, strlen(vraw), vbuf, sizeof(vbuf), &imp);
+            char picked[1024];
+            const char *use = vbuf;
+            if (viash) { if (!nb_shorthand_pick(vbuf, sidx, picked, sizeof(picked))) { p = semi ? semi + 1 : ve; continue; } use = picked; }
+            long long score = base + (imp ? 3000000000LL : 0);
+            if (score >= *best_score) { *best_score = score; snprintf(best, cap, "%s", use); }
+        }
+        p = semi ? semi + 1 : ve;
+    }
+}
+int nb_css_declared(const NbCss *css, const NbNode *el,
+                    const char *inline_style, const char *prop,
+                    char *out, size_t cap) {
+    if (!el || !prop || !out || !cap) return 0;
+    long long best_score = -1;
+    char best[1024] = "";
+    if (css) {
+        for (size_t i = 0; i < css->nr; i++) {
+            const NbCssRule *rule = &css->r[i];
+            if (!rule->selector || !rule->decls) continue;
+            size_t sl = strlen(rule->selector);
+            size_t j = 0;
+            int matched = 0;
+            while (j < sl) {
+                while (j < sl && is_ws(rule->selector[j])) j++;
+                if (j >= sl) break;
+                const char *part = rule->selector + j;
+                while (j < sl && rule->selector[j] != ',') j++;
+                size_t pl = (size_t)((rule->selector + j) - part);
+                while (pl && is_ws(part[pl - 1])) pl--;
+                if (pl > 0 && match_part(el, part, pl)) { matched = 1; break; }
+                if (j < sl && rule->selector[j] == ',') j++;
+            }
+            if (!matched) continue;
+            long long base = (long long)rule->n_id * 1000000LL +
+                             (long long)rule->n_cls * 10000LL +
+                             (long long)rule->n_type * 100LL +
+                             (long long)i;
+            nb_decl_scan(rule->decls, prop, base, &best_score, best, sizeof(best));
+        }
+    }
+    if (inline_style && *inline_style)
+        nb_decl_scan(inline_style, prop, 4000000000LL, &best_score, best, sizeof(best));
+    if (best_score < 0) return 0;
+    snprintf(out, cap, "%s", best);
+    return 1;
+}
+
+static uint64_t nb_css_resolve_hash(const NbNode *el, const char *inline_style) {
+    uint64_t h = 1469598103934665603ULL;
+    int depth = 0;
+    for (const NbNode *a = el; a && depth < 64; a = a->parent, depth++) {
+        if (a->tag) h = nb_css_hash_mix(h, a->tag, strlen(a->tag));
+        if (a->id) h = nb_css_hash_mix(h, a->id, strlen(a->id));
+        if (a->cls) h = nb_css_hash_mix(h, a->cls, strlen(a->cls));
+        if (a->ns) h = nb_css_hash_mix(h, a->ns, strlen(a->ns));
+        if (a->attrs) {
+            size_t al = a->attrs_len ? a->attrs_len : strlen(a->attrs);
+            h = nb_css_hash_mix(h, a->attrs, al);
+        }
+        h = nb_css_hash_mix(h, "\x1f", 1);
+    }
+    if (inline_style) h = nb_css_hash_mix(h, inline_style, strlen(inline_style));
+    return h;
+}
 void nb_css_resolve(const NbCss *css, const NbNode *el,
                     const char *inline_style, NbCssStyle *out) {
+    if (css && el) {
+        NbCss *mcss = (NbCss *)css;   /* cache is a memo; sheet is immutable */
+        uint64_t h = nb_css_resolve_hash(el, inline_style);
+        NbCssCacheEnt *cache = (NbCssCacheEnt *)mcss->resolve_cache;
+        for (size_t i = 0; i < mcss->resolve_cache_len; i++) {
+            if (cache[i].el == el && cache[i].hash == h) {
+                *out = cache[i].st;
+                return;
+            }
+        }
+        /* miss: compute once via a guarded recursive call (the guard
+         * makes the inner call fall through to the full resolve), then
+         * memoize the result under this key. */
+        static __thread int in_resolve;
+        if (!in_resolve) {
+            in_resolve = 1;
+            nb_css_resolve(css, el, inline_style, out);
+            in_resolve = 0;
+            cache = (NbCssCacheEnt *)mcss->resolve_cache;
+            if (mcss->resolve_cache_len >= mcss->resolve_cache_cap) {
+                size_t ncap = mcss->resolve_cache_cap ? mcss->resolve_cache_cap * 2 : 1024;
+                if (ncap > 16384) ncap = 16384;
+                if (mcss->resolve_cache_len >= ncap) mcss->resolve_cache_len = 0;  /* flush-all eviction */
+                else {
+                    NbCssCacheEnt *nc = (NbCssCacheEnt *)realloc(cache, ncap * sizeof *nc);
+                    if (!nc) return;
+                    cache = nc;
+                    mcss->resolve_cache = nc;
+                    mcss->resolve_cache_cap = ncap;
+                }
+            }
+            cache[mcss->resolve_cache_len].el = el;
+            cache[mcss->resolve_cache_len].hash = h;
+            cache[mcss->resolve_cache_len].st = *out;
+            mcss->resolve_cache_len++;
+            return;
+        }
+    }
     memset(out, 0, sizeof(*out));
     if (!el) return;
     long long scores[PD_COUNT];
@@ -1306,5 +1495,6 @@ void nb_css_free(NbCss *css) {
         free(css->r[i].decls);
     }
     free(css->r);
+    free(css->resolve_cache);
     free(css);
 }

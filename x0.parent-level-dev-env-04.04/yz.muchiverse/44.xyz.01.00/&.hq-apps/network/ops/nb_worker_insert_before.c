@@ -57,13 +57,17 @@ static JSValue nb_el_insertBefore(JSContext *ctx, JSValueConst this_val, int arg
         if (nb_node_is_ancestor(nn, n))
             return nb_throw_hierarchy(ctx, "HierarchyRequestError: the fragment contains this node");
         orphan_remove(nn);
+        NbNode *frag_scripts[16];
+        int nscr = nb_collect_script_children(nn, frag_scripts, 16);
         nb_insert_fragment_children(ctx, n, nn, rn);
         orphan_add(nn);
+        for (int i = 0; i < nscr; i++) nb_script_maybe_exec_inline(ctx, frag_scripts[i]);
         return JS_DupValue(ctx, argv[0]);   /* spec returns the fragment */
     }
     node_detach(nn);
     orphan_remove(nn);
     local_insert_before(n, nn, rn);
     nb_mutation_notify_childlist(ctx, n, nn, NULL, NULL, rn);
+    nb_script_maybe_exec_inline(ctx, nn);
     return push_node(ctx, nn);
 }

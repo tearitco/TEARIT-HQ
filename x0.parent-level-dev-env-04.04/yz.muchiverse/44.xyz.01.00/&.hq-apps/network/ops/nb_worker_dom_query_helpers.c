@@ -2,7 +2,7 @@
 static JSValue nb_dom_getElementById(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
     const char *id = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
-    if (!id || !g_dom_root) { JS_FreeCString(ctx, owned); return JS_NULL; }
+    if (!id || !*id || !g_dom_root) { JS_FreeCString(ctx, owned); return JS_NULL; }
     for (const NbNode *c = g_dom_root->first_child; c; c = c->next_sibling) {
         NbNode *r = find_by_id(c, id);
         if (r) { JS_FreeCString(ctx, owned); return push_node(ctx, r); }
@@ -168,6 +168,7 @@ static void qsa_into(JSContext *ctx, NbNode *n, const char *sel, JSValue arr, in
 static JSValue nb_dom_querySelector(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
     const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    if (sel && nb_sel_invalid(sel)) { JSValue e = nb_sel_throw_syntax(ctx, sel); JS_FreeCString(ctx, owned); return e; }
     if (!sel || !g_dom_root) { JS_FreeCString(ctx, owned); return JS_NULL; }
     NbNode *old_scope=g_sel_scope; g_sel_scope=g_dom_root;
     NbNode *hit = NULL;
@@ -181,6 +182,7 @@ static JSValue nb_dom_querySelector(JSContext *ctx, JSValueConst this_val, int a
 static JSValue nb_dom_querySelectorAll(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     char *owned = NULL;
     const char *sel = (argc > 0) ? (owned = JS_ToCString(ctx, argv[0])) : NULL;
+    if (sel && nb_sel_invalid(sel)) { JSValue e = nb_sel_throw_syntax(ctx, sel); JS_FreeCString(ctx, owned); return e; }
     JSValue arr = JS_NewArray(ctx);
     NbNode *old_scope=g_sel_scope; g_sel_scope=g_dom_root;
     if (g_dom_root && sel) {

@@ -271,6 +271,39 @@ static void run_page(void) {
             JS_FreeValue(ctx, gv);
         }
 
+        /* NB_WIZ_TRACE=1 diagnostic (2026-12-13): trap WIZ_global_data
+         * assignment + SNlM0e reads to trace Google's XSRF token capture
+         * (configure-time read returns null in the live worker while the
+         * value is present post-load). Logs land in window.__wizreads. */
+        {
+            const char *wt = getenv("NB_WIZ_TRACE");
+            if (wt && wt[0] == '1') {
+                const char *snip =
+                    "(function(){try{var store=null;window.__wizreads=[];"
+                    "function wrap(v){if(!v||typeof v!==\"object\")return v;return new Proxy(v,{"
+                    "get:function(t,k){if(k===\"SNlM0e\"){try{window.__wizreads.push(\"READ \"+String(t[k]).slice(0,24)+\" :: \"+new Error().stack.split(\"\\n\").slice(1,4).join(\" | \"));}catch(e){}}return t[k];},"
+                    "has:function(t,k){return k in t;}});}"
+                    "Object.defineProperty(window,\"WIZ_global_data\",{configurable:true,get:function(){return store;},"
+                    "set:function(v){store=wrap(v);try{window.__wizreads.push(\"SET SNlM0e=\"+(v?typeof v.SNlM0e:\"nullv\"));}catch(e){}}});"
+                    "var oi=Array.prototype.indexOf;Array.prototype.indexOf=function(x){var r=oi.apply(this,arguments);try{if(this.length===2&&this[0]===\"POST\"&&this[1]===\"PUT\"){window.__wizreads.push(\"VA Pn idxOf(\"+String(x)+\")=\"+r+\" :: \"+new Error().stack.split(\"\\n\").slice(1,3).join(\" | \"));}}catch(e){}return r;};"
+                    "function isWqAt(o){try{return !!(o&&typeof o===\"object\"&&o.wa&&o.wa.ea===\"at\");}catch(e){return false;}}"
+                    "var ap=Array.prototype.push;Array.prototype.push=function(x){if(isWqAt(x)){try{window.__wizreads.push(\"PUSH at-param :: \"+new Error().stack.split(\"\\n\").slice(1,4).join(\" | \"));}catch(e){}}return ap.apply(this,arguments);};"
+                    "if(Array.prototype.includes){var ai=Array.prototype.includes;Array.prototype.includes=function(x){var r=ai.apply(this,arguments);if(isWqAt(x)){try{window.__wizreads.push(\"INCLUDES at-param -> \"+r+\" :: \"+new Error().stack.split(\"\\n\").slice(1,4).join(\" | \"));}catch(e){}}return r;};}"
+                    "var apx=Array.prototype.push;Array.prototype.push=function(x){try{if(x&&typeof x===\"object\"&&\"wa\" in x&&window.__wizreads.length<400){window.__wizreads.push(\"PUSHANY wa=\"+(typeof x.wa)+\" ea=\"+String(x.wa&&x.wa.ea).slice(0,20)+\" ctor=\"+(x.constructor&&x.constructor.name));}}catch(e){}return apx.apply(this,arguments);};"
+                    "try{var OMO=window.MutationObserver;if(typeof OMO===\"function\"){window.MutationObserver=function(cb){var n=0;return new OMO(function(recs,obs){n++;if(n<=25||n%200===0){try{console.log(\"MOWRAP n=\"+n+\" recs=\"+recs.length+\" :: \"+String(new Error().stack).split(\"\\n\").slice(1,5).join(\" | \"));}catch(e){}}return cb.call(this,recs,obs);});};window.MutationObserver.prototype=OMO.prototype;}}catch(e){}"
+                    "try{['IntersectionObserver','ResizeObserver','PerformanceObserver'].forEach(function(nm){var OC=window[nm];if(typeof OC===\"function\"){window[nm]=function(cb,opts){var n2=0;var self=this;return new OC(function(a,b){n2++;if(n2<=15||n2%500===0){try{console.log(\"OBSWrap \"+nm+\" n=\"+n2+\" entries=\"+(a?a.length:0)+\" :: \"+String(new Error().stack).split(\"\\n\").slice(1,4).join(\" | \"));}catch(e){}}return cb.apply(self,arguments);},opts);};window[nm].prototype=OC.prototype;}});}catch(e){}"
+                    "try{var __tn=0;var __ot=Promise.prototype.then;Promise.prototype.then=function(a,b){__tn++;if(__tn%3000===0){try{console.log(\"PROMISETHEN n=\"+__tn+\" :: \"+String(new Error().stack).split(\"\\n\").slice(1,6).join(\" | \"));}catch(e){}}return __ot.call(this,a,b);};window.__promiseThenCount=function(){return __tn;};}catch(e){}"
+                    "try{if(typeof window.queueMicrotask===\"function\"){var __oq=window.queueMicrotask;var __qn=0;window.queueMicrotask=function(cb){__qn++;if(__qn%2000===0){try{console.log(\"QMWRAP n=\"+__qn+\" :: \"+String(new Error().stack).split(\"\\n\").slice(1,6).join(\" | \"));}catch(e){}}return __oq(cb);};}}catch(e){}"
+                    "try{var __gn=0;var __ogbcr=Element.prototype.getBoundingClientRect;if(__ogbcr){Element.prototype.getBoundingClientRect=function(){__gn++;if(__gn%50===0){try{console.log(\"GBCRWRAP n=\"+__gn+\" :: \"+String(new Error().stack).split(\"\\n\").slice(1,6).join(\" | \"));}catch(e){}}return __ogbcr.apply(this,arguments);};}}catch(e){}"
+                    "try{var __pn=0;var onow=performance.now.bind(performance);performance.now=function(){__pn++;if(__pn%20000===0){try{console.log(\"NOWWRAP n=\"+__pn+\" :: \"+String(new Error().stack).split(\"\\n\").slice(1,6).join(\" | \"));}catch(e){}}return onow();};}catch(e){}"
+                    "try{var __cn=0;var ogcs=window.getComputedStyle;if(ogcs){window.getComputedStyle=function(el,p){__cn++;if(__cn%100===0){try{console.log(\"GCSWRAP n=\"+__cn+\" :: \"+String(new Error().stack).split(\"\\n\").slice(1,6).join(\" | \"));}catch(e){}}return ogcs.call(window,el,p);};}}catch(e){}"
+                    "try{if(window.requestAnimationFrame){var __rn=0;var oraf0=window.requestAnimationFrame;window.requestAnimationFrame=function(cb){__rn++;if(__rn%2000===0){try{console.log(\"RAFWRAP n=\"+__rn+\" :: \"+String(new Error().stack).split(\"\\n\").slice(1,6).join(\" | \"));}catch(e){}}return oraf0.call(window,cb);};}}catch(e){}"
+                    "try{if(window.customElements&&window.customElements.whenDefined){var owd=customElements.whenDefined.bind(customElements);customElements.whenDefined=function(n){console.log(\"WDWRAP whenDefined:\"+n);return owd(n);};var odf=customElements.define.bind(customElements);customElements.define=function(n,c,o){console.log(\"WDWRAP define:\"+n);return odf(n,c,o);};}}catch(e){}"
+                    ""
+                    "}catch(e){}})();";
+                (void)peval_budget(ctx, snip, strlen(snip), NULL, 0);
+            }
+        }
         run_scripts_slices(ctx, src, src_n);
         free(src);
 

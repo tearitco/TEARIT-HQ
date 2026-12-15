@@ -50,6 +50,11 @@ typedef struct {
 typedef struct NbCss {
     NbCssRule *r;
     size_t nr, cap;
+    /* resolve cache (2026-12-11): entries are { const NbNode *el;
+     * uint64_t hash; NbCssStyle st; } - see nb_css_resolve. Void here
+     * because NbCssStyle is defined below. */
+    void *resolve_cache;
+    size_t resolve_cache_len, resolve_cache_cap;
     /* The viewport this sheet is being evaluated for, in CSS px, set by
      * nb_css_parse_vp(). 0 means "no viewport known", and then @media blocks
      * are SKIPPED exactly as they were before 2026-11-04 - a media query
@@ -173,6 +178,19 @@ void nb_css_resolve(const NbCss *css, const NbNode *el,
 
 /* True when `el` (or any ancestor) computes to display:none / hidden. */
 int nb_css_hidden(const NbCss *css, const NbNode *el);
+
+/* Generic cascade lookup for getComputedStyle (2026-12-12): the winning
+ * raw declared value of `prop` (kebab-case, or a --custom property) for
+ * `el` across stylesheets + inline style, using the same scoring as
+ * nb_css_resolve (specificity+order, !important +3e9, inline base 4e9).
+ * Shorthand declarations expand to their longhands (margin/padding/
+ * inset/border-width|style|color 1-4 values, overflow, gap). `prop`
+ * may itself be a shorthand name, which then matches only identical
+ * declarations. Returns 1 and copies the trimmed value (without a
+ * trailing !important) when found. */
+int nb_css_declared(const NbCss *css, const NbNode *el,
+                    const char *inline_style, const char *prop,
+                    char *out, size_t cap);
 
 void nb_css_free(NbCss *css);
 

@@ -4,6 +4,7 @@ static JSValue push_node(JSContext *ctx, NbNode *n);
 static JSValue nb_img_src_get(JSContext *ctx, JSValueConst this_val);
 static JSValue nb_img_src_set(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_img_naturalWidth_get(JSContext *ctx, JSValueConst this_val);
+static JSValue nb_img_decode(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_img_naturalHeight_get(JSContext *ctx, JSValueConst this_val);
 static JSValue nb_img_complete_get(JSContext *ctx, JSValueConst this_val);
 static JSValue nb_image_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);

@@ -247,7 +247,10 @@ static void parse_open(Parser *ps) {
         const char *open_end = p + 3;
         const char *close = strstr(open_end, "-->");
         const char *cend = close ? close : ps->end;
-        if (ps->text_nodes && ps->count < DOM_MAX_NODES) {
+        /* Comments are real nodes in both parse modes (folded fetch trees
+           dropped them, losing document.childNodes fidelity for
+           pre-doctype comments - WPT Document-doctype). */
+        if (ps->count < DOM_MAX_NODES) {
             NbNode *cmt = xmalloc(sizeof(*cmt));
             memset(cmt, 0, sizeof(*cmt));
             cmt->tag = str_dup("#comment");
@@ -263,15 +266,79 @@ static void parse_open(Parser *ps) {
         return;
     }
     if (p < ps->end && (*p=='!' || *p=='?')) {
-        if (*p=='!' && (size_t)(ps->end - p) >= 8 && !strncasecmp(p + 1, "DOCTYPE", 7))
+        if (*p=='!' && (size_t)(ps->end - p) >= 8 && !strncasecmp(p + 1, "DOCTYPE", 7)) {
             ps->saw_doctype = 1;
+            /* Materialize a #doctype node (name as text) as a #document
+               child so document.childNodes[0] and document.doctype are
+               the real node (WPT Document-doctype). Only the first. */
+            int have_dt = 0;
+            for (NbNode *c = ps->root->first_child; c; c = c->next_sibling)
+                if (c->tag && !strcmp(c->tag, "#doctype")) { have_dt = 1; break; }
+            if (!have_dt) {
+                NbNode *dt = node_new(ps, "#doctype");
+                const char *ns = p + 8;
+                while (ns < ps->end && isspace((unsigned char)*ns)) ns++;
+                const char *ne = ns;
+                while (ne < ps->end && *ne && !isspace((unsigned char)*ne) && *ne != '>') ne++;
+                size_t nl = (size_t)(ne - ns);
+                /* PUBLIC "pub" ["sys"] / SYSTEM "sys": stored as text
+                 * segments name\0publicId\0systemId (embedded NULs survive
+                 * the length-prefixed fetch.dom wire; C-string readers see
+                 * just the name). No keyword -> name only, as before. */
+                const char *pub = NULL, *sys = NULL;
+                size_t pub_len = 0, sys_len = 0;
+                int have_ids = 0;
+                const char *q = ne;
+                while (q < ps->end && isspace((unsigned char)*q)) q++;
+                #define DT_QUOTED(dst, dlen) do { \
+                    while (q < ps->end && isspace((unsigned char)*q)) q++; \
+                    if (q < ps->end && (*q == '"' || *q == '\'')) { \
+                        char qc = *q++; const char *qs = q; \
+                        while (q < ps->end && *q != qc) q++; \
+                        dst = qs; dlen = (size_t)(q - qs); \
+                        if (q < ps->end) q++; \
+                    } \
+                } while (0)
+                if ((size_t)(ps->end - q) >= 6 && !strncasecmp(q, "PUBLIC", 6)) {
+                    q += 6; have_ids = 1;
+                    DT_QUOTED(pub, pub_len);
+                    DT_QUOTED(sys, sys_len);
+                } else if ((size_t)(ps->end - q) >= 6 && !strncasecmp(q, "SYSTEM", 6)) {
+                    q += 6; have_ids = 1;
+                    DT_QUOTED(sys, sys_len);
+                }
+                #undef DT_QUOTED
+                if (have_ids) {
+                    if (!pub) { pub_len = 0; }
+                    if (!sys) { sys_len = 0; }
+                    size_t tl = nl + 1 + pub_len + 1 + sys_len;
+                    dt->text = xmalloc(tl + 1);
+                    memcpy(dt->text, ns, nl);
+                    dt->text[nl] = 0;
+                    if (pub_len) memcpy(dt->text + nl + 1, pub, pub_len);
+                    dt->text[nl + 1 + pub_len] = 0;
+                    if (sys_len) memcpy(dt->text + nl + 1 + pub_len + 1, sys, sys_len);
+                    dt->text[tl] = 0;
+                    dt->text_len = tl;
+                } else {
+                    dt->text = xmalloc(nl + 1);
+                    memcpy(dt->text, ns, nl);
+                    dt->text[nl] = 0;
+                    dt->text_len = nl;
+                }
+                append_child(ps->root, dt);
+            }
+        }
         const char *gt=strchr(p,'>'); ps->p = gt?gt+1:ps->end; return;
     }
     int closing = 0;
     if (p < ps->end && *p=='/') { closing=1; p++; }
     while (p<ps->end && isspace((unsigned char)*p)) p++;
     const char *tname = p;
-    while (p<ps->end && (isalnum((unsigned char)*p)||*p=='-'||*p==':')) p++;
+    /* HTML tag-name state: everything except whitespace, '/' and '>'
+     * appends to the name (so <x<> is an element named "x<"; WPT
+     * Document-adoptNode relies on it). */
+    while (p<ps->end && !isspace((unsigned char)*p) && *p!='/' && *p!='>') p++;
     size_t tlen = (size_t)(p-tname);
     if (tlen==0) { ps->p = p+1<ps->end?p+1:ps->end; return; }
     const char *gt = p;
@@ -461,7 +528,10 @@ static void nb_ensure_implicit_html(NbNode *root) {
         while (c) {
             NbNode *nx = c->next_sibling;
             c->next_sibling = NULL;
-            if (c->tag && !strcmp(c->tag, "#doctype")) {
+            /* Pre-html comments stay Document children (spec "before html"
+               insertion mode), like the doctype: <!--c--><!doctype html>
+               gives childNodes [comment, doctype, html]. */
+            if (c->tag && (!strcmp(c->tag, "#doctype") || !strcmp(c->tag, "#comment"))) {
                 c->parent = root;
                 if (!root->first_child) root->first_child = c; else prev_doc->next_sibling = c;
                 prev_doc = c; root->last_child = c;

@@ -29,16 +29,25 @@ static void nb_install_formdata_blob(JSContext *ctx, JSValueConst g) {
     JS_FreeValue(ctx, p);
     JS_SetPropertyStr(ctx, g, "FormData", f);
 
-    /* Blob needs a custom constructor, so build its prototype explicitly and
-     * attach it — mirroring add_class. Reading the auto-created .prototype off
-     * a JS_CFUNC_constructor right after creation did not stick: slice ended
-     * up undefined on every instance (measured live, 2026-10-21). */
-    f = JS_NewCFunction2(ctx, nb_blob_from_parts, "Blob", 2, JS_CFUNC_constructor, 0);
-    p = JS_NewObject(ctx);
-    JS_SetPropertyStr(ctx, p, "slice", JS_NewCFunction(ctx, nb_blob_slice, "slice", 2));
-    JS_SetPropertyStr(ctx, f, "prototype", p);
-    JS_FreeValue(ctx, p);
-    JS_SetPropertyStr(ctx, g, "Blob", f);
+    /* Blob: created once in install_host (nb_host.h) with the real C
+     * constructor. Reuse that global here - creating a second ctor and
+     * overwriting freed the first while references to it lived on
+     * (ASan heap-use-after-free in gc_decref_child, WPT pal sequences).
+     * Only ensure slice exists on its prototype (idempotent). */
+    {
+        JSValue bf = JS_GetPropertyStr(ctx, g, "Blob");
+        if (JS_IsFunction(ctx, bf)) {
+            JSValue bp = JS_GetPropertyStr(ctx, bf, "prototype");
+            if (JS_IsObject(bp)) {
+                JSValue sl = JS_GetPropertyStr(ctx, bp, "slice");
+                if (!JS_IsFunction(ctx, sl))
+                    JS_SetPropertyStr(ctx, bp, "slice", JS_NewCFunction(ctx, nb_blob_slice, "slice", 2));
+                JS_FreeValue(ctx, sl);
+            }
+            JS_FreeValue(ctx, bp);
+        }
+        JS_FreeValue(ctx, bf);
+    }
 
     f = add_class(ctx, "FileReader", JS_UNDEFINED);
     p = JS_GetPropertyStr(ctx, f, "prototype");

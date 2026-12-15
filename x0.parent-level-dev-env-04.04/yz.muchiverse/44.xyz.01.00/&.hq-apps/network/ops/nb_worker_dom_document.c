@@ -6,7 +6,7 @@ static JSValue nb_dom_createCDATASection(JSContext *ctx, JSValueConst this_val, 
 static JSValue nb_dom_createDocumentFragment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static JSValue nb_throw_dom_ex(JSContext *ctx, const char *name, int code, const char *msg);
 static JSValue nb_dom_createAttribute(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
-static JSValue nb_make_implementation(JSContext *ctx);
+static JSValue nb_make_implementation(JSContext *ctx, JSValueConst owner_doc);
 
 static char *nb_ascii_lower_dup(const char *s) {
     size_t n = s ? strlen(s) : 0;
@@ -241,7 +241,7 @@ static JSValue make_fake_doc(JSContext *ctx) {
     }
     JS_SetPropertyStr(ctx, d, "ownerDocument", JS_NULL);
     JS_SetPropertyStr(ctx, d, "doctype", JS_NULL);
-    JS_SetPropertyStr(ctx, d, "implementation", nb_make_implementation(ctx));
+    JS_SetPropertyStr(ctx, d, "implementation", nb_make_implementation(ctx, d));
     JS_SetPropertyStr(ctx, d, "createElement", JS_NewCFunction(ctx, nb_dom_createElement, "createElement", 1));
     JS_SetPropertyStr(ctx, d, "createElementNS", JS_NewCFunction(ctx, nb_dom_createElementNS, "createElementNS", 2));
     JS_SetPropertyStr(ctx, d, "createTextNode", JS_NewCFunction(ctx, nb_dom_createTextNode, "createTextNode", 1));
@@ -263,6 +263,12 @@ static JSValue make_fake_doc(JSContext *ctx) {
 }
 static void nb_append_nbnode(NbNode *parent, NbNode *child) {
     if (!parent || !child) return;
+    /* Linking into a tree ends loose ownership: created nodes are
+       orphan-listed at creation (createElement etc.), and leaving them
+       listed double-frees at teardown (orphans freed first, then the
+       tree walk reads the freed child - ASan-verified via
+       createHTMLDocument's html/head/body/title links). */
+    orphan_remove(child);
     child->parent = parent;
     child->next_sibling = NULL;
     if (parent->last_child) {
@@ -271,6 +277,14 @@ static void nb_append_nbnode(NbNode *parent, NbNode *child) {
     } else {
         parent->first_child = parent->last_child = child;
     }
+}
+/* Fake docs carry their OWN childNodes array; Document.prototype has a
+ * setter-less childNodes getter for the live document, which would
+ * silently swallow JS_SetPropertyStr here - define the own prop. */
+static void nb_set_own_childnodes(JSContext *ctx, JSValueConst obj, JSValue val) {
+    JSAtom a = JS_NewAtom(ctx, "childNodes");
+    JS_DefinePropertyValue(ctx, obj, a, val, JS_PROP_HAS_VALUE | JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+    JS_FreeAtom(ctx, a);
 }
 static JSValue nb_Document_ctor(JSContext *ctx, JSValueConst new_target, int argc, JSValueConst *argv) {
     (void)argc; (void)argv;
@@ -287,7 +301,9 @@ static JSValue nb_Document_ctor(JSContext *ctx, JSValueConst new_target, int arg
     JS_SetPropertyStr(ctx, d, "documentElement", JS_NULL);
     JS_SetPropertyStr(ctx, d, "firstChild", JS_NULL);
     JS_SetPropertyStr(ctx, d, "lastChild", JS_NULL);
-    JS_SetPropertyStr(ctx, d, "childNodes", JS_NewArray(ctx));
+    { JSValue cn = JS_NewArray(ctx);
+      nb_list_proto(ctx, cn, "NodeList");   /* item() etc. like a real NodeList */
+      nb_set_own_childnodes(ctx, d, cn); }
     return d;
 }
 
@@ -306,7 +322,7 @@ static JSValue nb_fake_doctype_remove(JSContext *ctx, JSValueConst this_val, int
                 if (JS_StrictEq(ctx, c, this_val)) { JS_FreeValue(ctx, c); continue; }
                 JS_SetPropertyUint32(ctx, newArr, w++, c);
             }
-            JS_SetPropertyStr(ctx, doc, "childNodes", newArr);
+            nb_set_own_childnodes(ctx, doc, newArr);
             /* update doctype if it was this node */
             JSValue dt = JS_GetPropertyStr(ctx, doc, "doctype");
             if (JS_StrictEq(ctx, dt, this_val)) { JS_FreeValue(ctx, dt); JS_SetPropertyStr(ctx, doc, "doctype", JS_NULL); }
@@ -354,6 +370,7 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, dt, "publicId", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, dt, "systemId", JS_NewString(ctx, ""));
     JS_SetPropertyStr(ctx, dt, "ownerDocument", JS_DupValue(ctx, d));
+    JS_SetPropertyStr(ctx, dt, "parentNode", JS_DupValue(ctx, d));
     JS_SetPropertyStr(ctx, dt, "cloneNode", JS_NewCFunction(ctx, nb_fake_doctype_clone, "cloneNode", 1));
     JS_SetPropertyStr(ctx, dt, "remove", JS_NewCFunction(ctx, nb_fake_doctype_remove, "remove", 0));
     {
@@ -416,7 +433,7 @@ static JSValue nb_impl_createHTMLDocument(JSContext *ctx, JSValueConst this_val,
     JSValue childNodes = JS_NewArray(ctx);
     JS_SetPropertyUint32(ctx, childNodes, 0, JS_DupValue(ctx, dt));
     JS_SetPropertyUint32(ctx, childNodes, 1, JS_DupValue(ctx, html_el));
-    JS_SetPropertyStr(ctx, d, "childNodes", childNodes);
+    nb_set_own_childnodes(ctx, d, childNodes);
     JS_SetPropertyStr(ctx, d, "importNode", JS_NewCFunction(ctx, nb_doc_importNode, "importNode", 2));
     JS_SetPropertyStr(ctx, d, "adoptNode", JS_NewCFunction(ctx, nb_doc_adoptNode, "adoptNode", 1));
     JS_SetPropertyStr(ctx, d, "createCDATASection", JS_NewCFunction(ctx, nb_dom_createCDATASection, "createCDATASection", 1));
@@ -490,7 +507,7 @@ static JSValue nb_impl_createDocument(JSContext *ctx, JSValueConst this_val, int
         JSValue de = JS_GetPropertyStr(ctx, d, "documentElement");
         if (JS_IsObject(de)) JS_SetPropertyUint32(ctx, cn, idx++, JS_DupValue(ctx, de));
         JS_FreeValue(ctx, de);
-        JS_SetPropertyStr(ctx, d, "childNodes", cn);
+        nb_set_own_childnodes(ctx, d, cn);
     }
     JS_FreeValue(ctx, dt);
     JS_SetPropertyStr(ctx, d, "importNode", JS_NewCFunction(ctx, nb_doc_importNode, "importNode", 2));
@@ -521,8 +538,35 @@ static JSValue nb_doctype_appendChild_throw(JSContext *ctx, JSValueConst this_va
     return JS_Throw(ctx, er);
 }
 static JSValue nb_impl_createDocumentType(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    /* DOM spec: InvalidCharacterError iff qualifiedName contains '>' or
+       SPACE (the WPT table accepts digits/@/punctuation/empty names). */
+    if (argc > 0 && JS_IsString(argv[0])) {
+        const char *qn = JS_ToCString(ctx, argv[0]);
+        if (qn && (strchr(qn, '>') || strchr(qn, ' '))) {
+            JS_FreeCString(ctx, qn);
+            JSValue glob = JS_GetGlobalObject(ctx);
+            JSValue domex = JS_GetPropertyStr(ctx, glob, "DOMException");
+            JSValue er;
+            if (JS_IsFunction(ctx, domex)) {
+                JSValue args[2] = { JS_NewString(ctx, "InvalidCharacterError"), JS_NewString(ctx, "InvalidCharacterError") };
+                er = JS_CallConstructor(ctx, domex, 2, args);
+                JS_FreeValue(ctx, args[0]); JS_FreeValue(ctx, args[1]);
+                if (JS_IsException(er)) { JS_FreeValue(ctx, er); er = JS_UNDEFINED; }
+            } else er = JS_UNDEFINED;
+            JS_FreeValue(ctx, domex); JS_FreeValue(ctx, glob);
+            if (JS_IsUndefined(er)) {
+                er = JS_NewError(ctx);
+                JS_SetPropertyStr(ctx, er, "name", JS_NewString(ctx, "InvalidCharacterError"));
+                JS_SetPropertyStr(ctx, er, "code", JS_NewInt32(ctx, 5));
+                JS_SetPropertyStr(ctx, er, "message", JS_NewString(ctx, "InvalidCharacterError"));
+            }
+            return JS_Throw(ctx, er);
+        }
+        if (qn) JS_FreeCString(ctx, qn);
+    }
     JSValue t = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, t, "nodeType", JS_NewInt32(ctx, 10));
+    JS_SetPropertyStr(ctx, t, "nodeValue", JS_NULL);
     JS_SetPropertyStr(ctx, t, "nodeName", (argc > 0) ? JS_DupValue(ctx, argv[0]) : JS_NewString(ctx, "html"));
     JS_SetPropertyStr(ctx, t, "name", (argc > 0) ? JS_DupValue(ctx, argv[0]) : JS_NewString(ctx, "html"));
     JS_SetPropertyStr(ctx, t, "publicId", (argc > 1) ? JS_DupValue(ctx, argv[1]) : JS_NewString(ctx, ""));
@@ -551,9 +595,28 @@ static JSValue nb_impl_createDocumentType(JSContext *ctx, JSValueConst this_val,
         JS_FreeValue(ctx, dt_ctor);
         JS_FreeValue(ctx, glob);
     }
-    /* DocumentType cannot have children. */
+    /* DocumentType cannot have children. ownerDocument is the document
+       whose implementation created it (WPT createDocumentType asserts
+       identity for both the live document and a created document);
+       fall back to the live global through the prototype path. */
     JS_SetPropertyStr(ctx, t, "appendChild", JS_NewCFunction(ctx, nb_doctype_appendChild_throw, "appendChild", 1));
-    JS_SetPropertyStr(ctx, t, "ownerDocument", JS_NULL);
+    {
+        JSValue od = JS_GetPropertyStr(ctx, this_val, "__nb_owner_doc");
+        if (!JS_IsObject(od)) {
+            JS_FreeValue(ctx, od);
+            JSValue glob = JS_GetGlobalObject(ctx);
+            od = JS_GetPropertyStr(ctx, glob, "document");
+            JS_FreeValue(ctx, glob);
+        }
+        /* Node.prototype ownerDocument is a setter-less accessor: a plain
+           set is silently swallowed - define the own data prop. */
+        {
+            JSAtom oa = JS_NewAtom(ctx, "ownerDocument");
+            JS_DefinePropertyValue(ctx, t, oa, od,
+                                   JS_PROP_HAS_VALUE | JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+            JS_FreeAtom(ctx, oa);
+        }
+    }
     return t;
 }
 static JSValue nb_impl_hasFeature(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
@@ -751,6 +814,19 @@ static JSValue nb_dom_head(JSContext *ctx, JSValueConst this_val, int argc, JSVa
 }
 
 /* document.createEvent — create a synthetic event object */
+static JSValue nb_ev_init_event(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc > 0) JS_SetPropertyStr(ctx, this_val, "type", JS_DupValue(ctx, argv[0]));
+    JS_SetPropertyStr(ctx, this_val, "bubbles", JS_NewBool(ctx, argc > 1 && JS_ToBool(ctx, argv[1])));
+    JS_SetPropertyStr(ctx, this_val, "cancelable", JS_NewBool(ctx, argc > 2 && JS_ToBool(ctx, argv[2])));
+    JS_SetPropertyStr(ctx, this_val, "defaultPrevented", JS_NewBool(ctx, 0));
+    return JS_DupValue(ctx, this_val);
+}
+static JSValue nb_ev_init_custom_event(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue r = nb_ev_init_event(ctx, this_val, argc, argv);
+    if (JS_IsException(r)) return r;
+    JS_SetPropertyStr(ctx, this_val, "detail", argc > 3 ? JS_DupValue(ctx, argv[3]) : JS_NULL);
+    return r;
+}
 static JSValue nb_dom_createEvent(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)this_val;
     if (argc < 1 || !JS_IsString(argv[0])) return JS_UNDEFINED;
@@ -761,6 +837,13 @@ static JSValue nb_dom_createEvent(JSContext *ctx, JSValueConst this_val, int arg
     JSValue ev = JS_CallConstructor(ctx, Event, 1, argv);
     JS_FreeValue(ctx, Event);
     JS_FreeCString(ctx, type);
+    /* The prelude JS patches initEvent/initCustomEvent onto events it
+     * constructs, but this C path bypasses that wrapper (Closure calls
+     * c.initCustomEvent(...) on createEvent results - youtube boot). */
+    if (JS_IsObject(ev)) {
+        JS_SetPropertyStr(ctx, ev, "initEvent", JS_NewCFunction(ctx, nb_ev_init_event, "initEvent", 3));
+        JS_SetPropertyStr(ctx, ev, "initCustomEvent", JS_NewCFunction(ctx, nb_ev_init_custom_event, "initCustomEvent", 4));
+    }
     return ev;
 }
 

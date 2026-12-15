@@ -6,11 +6,35 @@ static JSValue make_fragment_wrapper(JSContext *ctx, NbNode *frag, const char *n
     JS_SetPropertyStr(ctx, w, NODEKEY, JS_NewInt32(ctx, nidx));
     JS_SetPropertyStr(ctx, w, "nodeType", JS_NewInt32(ctx, 11));
     JS_SetPropertyStr(ctx, w, "nodeName", JS_NewString(ctx, nodeName));
+    {   /* instanceof must work: Polymer/ShadyDOM branch on
+           `x instanceof ShadowRoot` / DocumentFragment - plain objects
+           took every wrong path. Chain via the global prototypes.
+           NOTE: install_dom later overwrites the DocumentFragment
+           global with a CFunction2, orphaning the stub chain set up
+           in install_global_stubs - re-link ShadowRoot.prototype to
+           the CURRENT DocumentFragment.prototype here (idempotent). */
+        int is_shadow = nodeName && !strcmp(nodeName, "#shadow-root");
+        if (is_shadow) {
+            JSValue dfc = get_global_attr(ctx, "DocumentFragment");
+            JSValue dfp = JS_IsObject(dfc) ? JS_GetPropertyStr(ctx, dfc, "prototype") : JS_UNDEFINED;
+            JSValue src2 = get_global_attr(ctx, "ShadowRoot");
+            JSValue srp = JS_IsObject(src2) ? JS_GetPropertyStr(ctx, src2, "prototype") : JS_UNDEFINED;
+            if (JS_IsObject(srp) && JS_IsObject(dfp)) JS_SetPrototype(ctx, srp, dfp);
+            JS_FreeValue(ctx, srp); JS_FreeValue(ctx, src2);
+            JS_FreeValue(ctx, dfp); JS_FreeValue(ctx, dfc);
+        }
+        const char *clsname = is_shadow ? "ShadowRoot" : "DocumentFragment";
+        JSValue cls = get_global_attr(ctx, clsname);
+        JSValue pr = JS_IsObject(cls) ? JS_GetPropertyStr(ctx, cls, "prototype") : JS_UNDEFINED;
+        if (JS_IsObject(pr)) JS_SetPrototype(ctx, w, pr);
+        JS_FreeValue(ctx, pr);
+        JS_FreeValue(ctx, cls);
+    }
     {
         JSAtom nm = JS_NewAtom(ctx, "ownerDocument");
         JS_DefinePropertyGetSet(ctx, w, nm,
             JS_NewCFunction(ctx, nb_node_ownerDocument, "get ownerDocument", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
     JS_SetPropertyStr(ctx, w, "appendChild", JS_NewCFunction(ctx, nb_el_appendChild, "appendChild", 1));
@@ -26,13 +50,16 @@ static JSValue make_fragment_wrapper(JSContext *ctx, NbNode *frag, const char *n
     JS_SetPropertyStr(ctx, w, "cloneNode", JS_NewCFunction(ctx, nb_frag_clone, "cloneNode", 1));
     JS_SetPropertyStr(ctx, w, "isEqualNode", JS_NewCFunction(ctx, nb_el_isEqualNode, "isEqualNode", 1));
     JS_SetPropertyStr(ctx, w, "isSameNode", JS_NewCFunction(ctx, nb_el_isSameNode, "isSameNode", 1));
+    JS_SetPropertyStr(ctx, w, "lookupNamespaceURI", JS_NewCFunction(ctx, nb_node_lookupNamespaceURI, "lookupNamespaceURI", 1));
+    JS_SetPropertyStr(ctx, w, "lookupPrefix", JS_NewCFunction(ctx, nb_node_lookupPrefix, "lookupPrefix", 1));
+    JS_SetPropertyStr(ctx, w, "isDefaultNamespace", JS_NewCFunction(ctx, nb_node_isDefaultNamespace, "isDefaultNamespace", 1));
     JS_SetPropertyStr(ctx, w, "getRootNode", JS_NewCFunction(ctx, nb_node_getRootNode, "getRootNode", 0));
     JS_SetPropertyStr(ctx, w, "compareDocumentPosition", JS_NewCFunction(ctx, nb_node_compareDocumentPosition, "compareDocumentPosition", 1));
     {
         JSAtom nm = JS_NewAtom(ctx, "isConnected");
         JS_DefinePropertyGetSet(ctx, w, nm,
             JS_NewCFunction(ctx, nb_node_isConnected, "get isConnected", 0), JS_UNDEFINED,
-            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
     JS_SetPropertyStr(ctx, w, "addEventListener", JS_NewCFunction(ctx, nb_el_addEventListener, "addEventListener", 2));
@@ -47,14 +74,14 @@ static JSValue make_fragment_wrapper(JSContext *ctx, NbNode *frag, const char *n
         JS_DefinePropertyGetSet(ctx, w, nm,
             JS_NewCFunction(ctx, nb_node_value_get, "get nodeValue", 0),
             JS_NewCFunction(ctx, nb_node_value_set, "set nodeValue", 1),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
     {
         JSAtom nm;
 #define FRAG_GET(nmstr, fn) do { nm = JS_NewAtom(ctx, nmstr); \
             JS_DefinePropertyGetSet(ctx, w, nm, JS_NewCFunction(ctx, fn, "get " nmstr, 0), JS_UNDEFINED, \
-                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE); JS_FreeAtom(ctx, nm); } while (0)
+                JS_PROP_HAS_GET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE); JS_FreeAtom(ctx, nm); } while (0)
         FRAG_GET("children", nb_el_children);
         FRAG_GET("childNodes", nb_el_childNodes);
         FRAG_GET("firstChild", nb_el_firstChild);
@@ -75,7 +102,7 @@ static JSValue make_fragment_wrapper(JSContext *ctx, NbNode *frag, const char *n
         JS_DefinePropertyGetSet(ctx, w, nm,
             JS_NewCFunction(ctx, nb_el_textContent_get, "get textContent", 0),
             JS_NewCFunction(ctx, nb_el_textContent_set, "set textContent", 1),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
     JS_SetPropertyStr(ctx, w, "append", JS_NewCFunction(ctx, nb_el_append_js, "append", 0));
@@ -86,7 +113,7 @@ static JSValue make_fragment_wrapper(JSContext *ctx, NbNode *frag, const char *n
         JS_DefinePropertyGetSet(ctx, w, nm,
             JS_NewCFunction(ctx, nb_el_innerHTML_get, "get innerHTML", 0),
             JS_NewCFunction(ctx, nb_el_innerHTML_set, "set innerHTML", 1),
-            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE);
+            JS_PROP_HAS_GET | JS_PROP_HAS_SET | JS_PROP_HAS_ENUMERABLE | JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);
         JS_FreeAtom(ctx, nm);
     }
     /* Identity: one C fragment must yield one JS object, so a child's

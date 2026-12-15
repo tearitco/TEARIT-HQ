@@ -71,6 +71,8 @@ static int    g_measuring = 0;
  * the native pane; its ISV and IO math see a consistent within-worker world. */
 static double g_scroll_x = 0.0;
 static double g_scroll_y = 0.0;
+/* DOM mutation generation is declared in nb_worker_node_tree_helpers.c
+ * (included earlier in the TU; bumped by mutation notify + clear_children). */
 
 /* Is this flex container column-directed? Explicit flex-direction:column,
  * or a vertical writing mode (main axis vertical even for row direction).

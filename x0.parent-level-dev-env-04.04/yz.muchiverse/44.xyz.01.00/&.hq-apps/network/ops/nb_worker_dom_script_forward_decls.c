@@ -15,6 +15,7 @@ static void resolve_doc_url(const char *rel, char *out, size_t olen);
 static int peval_budget(JSContext *ctx, const char *src, size_t src_n, char *errbuf, size_t errbuf_sz);
 static void nb_mutation_notify_childlist(JSContext *ctx, NbNode *target, NbNode *added, NbNode *removed, NbNode *prev, NbNode *next);
 static JSValue nb_dom_createDocumentFragment(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+static JSValue nb_frag_getElementById(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
 static void nb_mutation_notify_attribute(JSContext *ctx, NbNode *target, const char *name, const char *old_value);
 static void nb_mutation_notify_characterData(JSContext *ctx, NbNode *target, const char *old_value);
 static void nb_obs_recheck(JSContext *ctx);

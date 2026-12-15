@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <ctype.h>
 
@@ -71,11 +72,43 @@ int main(int argc, char **argv) {
 
     char work[4096];
     snprintf(work, sizeof(work), "%s", in);
+    /* SVG: stb_image cannot decode vector logos (the Google "G" showed
+     * as the default image). Rasterize via ffmpeg's librsvg decoder,
+     * same poster pattern as video below. Detected by extension or by
+     * content sniff (manager hands us raw.bin with no extension). */
+    int is_svg = 0;
+    {
+        const char *dot = strrchr(in, '.');
+        if (dot && !strcasecmp(dot, ".svg")) is_svg = 1;
+        else {
+            FILE *sf = fopen(in, "rb");
+            if (sf) {
+                char head[1024];
+                size_t hn = fread(head, 1, sizeof(head) - 1, sf);
+                fclose(sf);
+                head[hn] = 0;
+                for (size_t i = 0; i + 4 <= hn; i++) {
+                    if (!strncasecmp(head + i, "<svg", 4)) { is_svg = 1; break; }
+                }
+            }
+        }
+    }
+    if (is_svg) {
+        snprintf(work, sizeof(work), "%s/poster.png", dir);
+        char cmd[8192];
+        snprintf(cmd, sizeof(cmd),
+            "ffmpeg -y -hide_banner -loglevel error -i '%s' -vf \"scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2\" '%s'",
+            in, res, res, res, res, work);
+        if (system(cmd) != 0) {
+            fprintf(stderr, "nb_media_to_sprite: ffmpeg svg rasterize failed\n");
+            return 1;
+        }
+    }
     if (looks_video(in)) {
         snprintf(work, sizeof(work), "%s/poster.png", dir);
         char cmd[8192];
         snprintf(cmd, sizeof(cmd),
-            "ffmpeg -y -hide_banner -loglevel error -i '%s' -vframes 1 -vf scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2 '%s'",
+            "ffmpeg -y -hide_banner -loglevel error -i '%s' -vframes 1 -vf \"scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2\" '%s'",
             in, res, res, res, res, work);
         if (system(cmd) != 0) {
             fprintf(stderr, "nb_media_to_sprite: ffmpeg poster failed\n");

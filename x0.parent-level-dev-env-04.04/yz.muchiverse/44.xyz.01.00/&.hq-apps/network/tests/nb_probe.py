@@ -160,8 +160,12 @@ def main():
     env["NB_STACK"] = "1"
     env.pop("NB_CRASH_BT", None)
 
+    # Worker stderr goes to a FILE, not a pipe: an unread PIPE fills
+    # (64KB) on DEBUG-heavy pages and the worker blocks forever on
+    # write, stalling LOAD/EVAL (measured on accounts.google.com).
+    errfile = open(args.console + ".stderr", "wb")
     proc = subprocess.Popen([args.worker], stdin=subprocess.PIPE,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=errfile,
                             env=env, bufsize=0)
     fd = proc.stdin
     rfile = proc.stdout
@@ -222,10 +226,13 @@ def main():
     if proc.poll() is None:
         proc.terminate()
     try:
-        _, err = proc.communicate(timeout=5)
+        proc.communicate(timeout=5)
     except subprocess.TimeoutExpired:
         proc.kill()
-        _, err = proc.communicate()
+        proc.communicate()
+    errfile.flush()
+    with open(args.console + ".stderr", "rb") as ef:
+        err = ef.read()
 
     console = []
     if os.path.exists(args.console):

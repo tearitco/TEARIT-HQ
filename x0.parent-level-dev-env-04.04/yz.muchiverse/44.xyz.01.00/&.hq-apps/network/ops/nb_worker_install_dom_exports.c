@@ -1,6 +1,47 @@
 /* nb_worker_install_dom_exports.c - Document/Animation prototypes and global DOM exports (mechanical extract, single-TU include) */
     JSValue Dp = JS_NewObject(ctx);
     JS_SetPrototype(ctx, Dp, Np);
+    /* Live document's childNodes: the prelude document object has no
+       push_node accessors, so expose the shared getter on the prototype
+       (fake docs keep their own childNodes array, shadowing this). */
+    {
+        JSAtom cn = JS_NewAtom(ctx, "childNodes");
+        JS_DefinePropertyGetSet(ctx, Dp, cn, JS_NewCFunction(ctx, nb_el_childNodes, "get childNodes", 0), JS_UNDEFINED,
+                                JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+        JS_FreeAtom(ctx, cn);
+    }
+    {   /* ParentNode on Document (WPT ParentNode-properties): the mixin
+           getters live on Element.prototype, which Document does not
+           inherit; install them here with document-aware receivers. */
+        struct { const char *name; JSValue (*fn)(JSContext *, JSValueConst, int, JSValueConst *); } pnav[] = {
+            {"children", nb_el_children},
+            {"firstElementChild", nb_el_firstElementChild},
+            {"lastElementChild", nb_el_lastElementChild},
+            {"childElementCount", nb_el_childElementCount},
+        };
+        for (size_t i = 0; i < sizeof(pnav) / sizeof(pnav[0]); i++) {
+            JSAtom an = JS_NewAtom(ctx, pnav[i].name);
+            JS_DefinePropertyGetSet(ctx, Dp, an, JS_NewCFunction(ctx, pnav[i].fn, pnav[i].name, 0), JS_UNDEFINED,
+                                    JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+            JS_FreeAtom(ctx, an);
+        }
+    }
+    {   /* document.styleSheets (see nb_doc_styleSheets) */
+        JSAtom sn = JS_NewAtom(ctx, "styleSheets");
+        JS_DefinePropertyGetSet(ctx, Dp, sn, JS_NewCFunction(ctx, nb_doc_styleSheets, "get styleSheets", 0), JS_UNDEFINED,
+                                JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+        JS_FreeAtom(ctx, sn);
+    }
+    {   /* document.fonts (FontFaceSet stub; see nb_doc_fonts) */
+        JSAtom fn2 = JS_NewAtom(ctx, "fonts");
+        JS_DefinePropertyGetSet(ctx, Dp, fn2, JS_NewCFunction(ctx, nb_doc_fonts, "get fonts", 0), JS_UNDEFINED,
+                                JS_PROP_HAS_GET | JS_PROP_CONFIGURABLE);
+        JS_FreeAtom(ctx, fn2);
+    }
+    JS_SetPropertyStr(ctx, Dp, "hasFocus", JS_NewCFunction(ctx, nb_doc_hasFocus, "hasFocus", 0));
+    JS_SetPropertyStr(ctx, Dp, "getAnimations", JS_NewCFunction(ctx, nb_el_getAnimations, "getAnimations", 0));
+    JS_SetPropertyStr(ctx, Dp, "elementsFromPoint", JS_NewCFunction(ctx, nb_doc_elementsFromPoint, "elementsFromPoint", 2));
+    JS_SetPropertyStr(ctx, Dp, "elementFromPoint", JS_NewCFunction(ctx, nb_doc_elementFromPoint, "elementFromPoint", 2));
     JS_SetPropertyStr(ctx, Dp, "constructor", JS_DupValue(ctx, Df));
     JS_SetPropertyStr(ctx, Dp, "append", JS_NewCFunction(ctx, nb_el_append_js, "append", 0));
     JS_SetPropertyStr(ctx, Dp, "prepend", JS_NewCFunction(ctx, nb_el_prepend_js, "prepend", 0));
@@ -44,3 +85,8 @@
         JS_SetPropertyStr(ctx, g, "XMLDocument", XDf);
     }
     JS_SetPropertyStr(ctx, g, "Animation", Af);
+    /* WAAPI classes (2026-12-13): working Animation/KeyframeEffect in C
+     * (the Af stub above has no finished promise; pages awaiting it
+     * hung silently). Installed after Af so these win. */
+    JS_SetPropertyStr(ctx, g, "Animation", JS_NewCFunction2(ctx, nb_animation_ctor, "Animation", 1, JS_CFUNC_constructor, 0));
+    JS_SetPropertyStr(ctx, g, "KeyframeEffect", JS_NewCFunction2(ctx, nb_keyframe_effect_ctor, "KeyframeEffect", 2, JS_CFUNC_constructor, 0));
