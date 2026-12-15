@@ -49,13 +49,24 @@ static int dir_code(const char *d) { return !strcmp(d, "up") ? 0 : !strcmp(d, "r
 static void set_desk(const char *page) { if (!strcmp(page, "mothra_base") && desk[0]) snprintf(cur_desk, sizeof cur_desk, "%s", desk); else snprintf(cur_desk, sizeof cur_desk, "%s/%s", maps, page); }
 /* THE EDITOR'S GAME BAR (2026-12-15): the editor shows whatever <editor>/state/game_ui.txt says while gm_on=1 (a dead rmmc_driver had left "This page has no game: open book RM sandbox" and "page mothra_base has no row in desks.pdl" there, so the title pages looked dead). With --editor the title driver writes its OWN bar there: who is controlled, where, the hint and the last message. A PROJECTION of the ledger (nothing is decided by it), rewritten only when its bytes change. Without --editor (every harness case) nothing is written. */
 static char editor[PB];
+/* THE BANNER TELLS THE USER WHAT TO DO (2026-12-15): while the editor holds no possessed token (xelector possessed_id=none, e.g. right after n moved the view to another page) the keys never reach this driver, so the banner says to press ] ; once a token is possessed it lists the keys. Read-only look at the editor's state; refreshed about once a second from the loop. */
+static char g_hint_clone[80];
+static void write_hint(const char *clone) {
+    if (!editor[0]) return;
+    char cn[80]; snprintf(cn, sizeof cn, "%.70s", clone[0] && strcmp(clone, "none") ? clone : "no clone"); snprintf(g_hint_clone, sizeof g_hint_clone, "%s", cn);
+    char p[PB + 400], t[600], ln[300], poss[120] = "none"; snprintf(p, sizeof p, "%s/rpg-edit-hq-pchq/pieces/xelector_01/state.txt", editor);
+    FILE *f = fopen(p, "r"); if (f) { while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "possessed_id=", 13)) { snprintf(poss, sizeof poss, "%.100s", ln + 13); poss[strcspn(poss, "\r\n")] = 0; break; } fclose(f); }
+    if (!strcmp(poss, "none") || !poss[0]) snprintf(t, sizeof t, "text=Press ] to take control of %s (keys do nothing until you do)\n", g_hint_clone);
+    else snprintf(t, sizeof t, "text=%s: arrows or WASD move, Enter or E acts, N next entity, M menu, Esc back\n", g_hint_clone);
+    snprintf(p, sizeof p, "%s/rpg-edit-hq-pchq/pieces/display/hint.txt", editor); project(p, t); }
+static char editor[PB];
 static void write_bar(const char *clone, const char *page, int x, int y, const char *hint, const char *msg) {
     if (!editor[0]) return;
     char p[PB + 400], t[2400]; snprintf(p, sizeof p, "%s/state/game_ui.txt", editor);
     const char *m = msg[0] ? msg : "arrows move, Enter acts, n next entity"; const char *cl = clone[0] && strcmp(clone, "none") ? clone : "no clone";
     snprintf(t, sizeof t, "gm_on=1\ngm_pid=%ld\ngm_title=Mothra Base\ngmt_0_text=%s: %s at %d,%d\ngmt_1_text=%s\ngmt_2_text=%s\ngm_nt=3\ngm_nb=0\ngm_ne=0\ngm_nl=0\nside_pal=\nside_left=1\nparty_0_label=> %s\nparty_0_id=title_%s\nparty_0_cls=active\nn_party=1\ncoins=0\nnick_line=YOU CONTROL %s\nstat_line=%s\nstat_line2=%s %d,%d\n",
         (long)getpid(), cl, page, x, y, hint, m, cl, cl, cl, m, page, x, y); project(p, t);
-    snprintf(p, sizeof p, "%s/rpg-edit-hq-pchq/pieces/display/hint.txt", editor); snprintf(t, sizeof t, "text=%s: arrows move, Enter acts, n next entity (needs In: ON)\n", cl); project(p, t); }
+    write_hint(cl); }
 static void write_projections(const char *clone, const char *page, int x, int y, const char *hint, const char *msg) {
     char p[PB + 400], t[1200]; snprintf(p, sizeof p, "%s/state", app); mkdir(p, 0755);
     snprintf(p, sizeof p, "%s/state/driver_feed.txt", app); snprintf(t, sizeof t, "clone=%s\npage=%s\npos=%d %d\nhint=%s\nmessage=%s\n%s%s%s", clone, page, x, y, hint, msg, cur_mount[0] ? "mount=" : "", cur_mount, cur_mount[0] ? "\n" : ""); project(p, t);
@@ -98,7 +109,7 @@ static int handle(const char *act_in) {
     if (!strcmp(act, "next")) {   /* n: possess the next entity (title_op next, a ledger row), then show where it is */
         char o2[256]; char *a2[5]; a2[0] = opbin; a2[1] = app; a2[2] = (char *)"next"; a2[3] = NULL; run(a2, o2, sizeof o2);
         a2[2] = (char *)"where"; run(a2, out, sizeof out);
-        { char *tk[8]; int n = 0; for (char *t = strtok(out, " \n"); t && n < 8; t = strtok(NULL, " \n")) tk[n++] = t; if (n > 0) snprintf(clone, sizeof clone, "%s", tk[0]); }
+        { char *tk[8]; int n = 0; for (char *t = strtok(out, " \n"); t && n < 8; t = strtok(NULL, " \n")) tk[n++] = t; if (n > 0) snprintf(clone, sizeof clone, "%s", tk[0]); for (int q = 0; q + 1 < n; q++) if (!strcmp(tk[q], "PAGE")) { switch_editor(tk[q + 1]); break; } }   /* N: the editor picture follows the entity to its page (2026-12-15: Ava lived on mothra_base while the screen showed planet_city, so the keys seemed dead) */
         o2[strcspn(o2, "\n")] = 0; snprintf(msg, sizeof msg, "%s", o2); strcpy(px, "none"); act = "enter";
     }
     if (!strcmp(act, "menu") || !strcmp(act, "back")) {
@@ -164,9 +175,10 @@ int main(int argc, char **argv) {
     if (editor[0] && !once) {   /* the first bar, before any key: from the driver's own last feed (a PROJECTION of the ledger), so a stale bar left by another game is replaced at once */
         char fp[PB + 400], ln[400], cl[400] = "none", pg[400] = "-", hn[400] = "-", ms[400] = ""; int px = 0, py = 0; snprintf(fp, sizeof fp, "%s/state/driver_feed.txt", app); FILE *ff = fopen(fp, "r");
         if (ff) { while (fgets(ln, sizeof ln, ff)) { ln[strcspn(ln, "\n")] = 0; if (!strncmp(ln, "clone=", 6)) snprintf(cl, sizeof cl, "%s", ln + 6); else if (!strncmp(ln, "page=", 5)) snprintf(pg, sizeof pg, "%s", ln + 5); else if (!strncmp(ln, "pos=", 4)) sscanf(ln + 4, "%d %d", &px, &py); else if (!strncmp(ln, "hint=", 5)) snprintf(hn, sizeof hn, "%s", ln + 5); else if (!strncmp(ln, "message=", 8)) snprintf(ms, sizeof ms, "%s", ln + 8); } fclose(ff); }
-        { char wo[300], *wv[5] = { opbin, app, (char *)"where", NULL, NULL }; run(wv, wo, sizeof wo); char *pp = strstr(wo, " PAGE "); if (pp) { snprintf(pg, sizeof pg, "%.60s", pp + 6); pg[strcspn(pg, " \n")] = 0; } char *ps = strstr(wo, " POS "); if (ps) sscanf(ps + 5, "%d %d", &px, &py); if (!strncmp(wo, "c", 1) && ps) { snprintf(cl, sizeof cl, "%.60s", wo); cl[strcspn(cl, " ")] = 0; } }
+        { char wo[300], *wv[5] = { opbin, app, (char *)"where", NULL, NULL }; run(wv, wo, sizeof wo); char *pp = strstr(wo, " PAGE "); if (pp) { snprintf(pg, sizeof pg, "%.60s", pp + 6); pg[strcspn(pg, " \n")] = 0; } char *ps = strstr(wo, " POS "); if (ps) sscanf(ps + 5, "%d %d", &px, &py); if (ps) { snprintf(cl, sizeof cl, "%.60s", wo); cl[strcspn(cl, " ")] = 0; } }
         write_bar(cl, pg, px, py, hn, ms); }
     char buf[512]; int rc = 0;
+    int tick_ = 0;
     while (!stop_) {
         if (stat(relay, &st) == 0 && (long)st.st_size < cur) cur = 0;   /* the relay was trimmed or replaced: start over from its beginning */
         if (stat(relay, &st) == 0 && (long)st.st_size > cur) {
@@ -174,6 +186,7 @@ int main(int argc, char **argv) {
                 while (fgets(buf, sizeof buf, f)) { size_t L = strlen(buf); if (L == 0 || buf[L - 1] != '\n') break;   /* a half-written last line waits for its newline */
                     cur += (long)L; int code = atoi(buf); for (int i = 0; i < nk; i++) if (K[i].code == code) { int r = handle(K[i].act); if (r) rc = r; break; } }
                 fclose(f); } }
+        if (!once && editor[0] && ++tick_ >= 1000 / (poll_ms > 0 ? poll_ms : 100)) { tick_ = 0; write_hint(g_hint_clone); }   /* about once a second: the banner follows the possession state */
         if (once) break;
         if (owner > 0 && kill(owner, 0) && errno == ESRCH) break;
         struct timespec ts = { 0, (long)poll_ms * 1000000L }; nanosleep(&ts, NULL); }
