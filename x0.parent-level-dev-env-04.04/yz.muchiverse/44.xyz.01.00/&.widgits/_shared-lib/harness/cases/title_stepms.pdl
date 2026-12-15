@@ -1,0 +1,30 @@
+# title_stepms (2026-12-15): the optional RULE | step_ms | N of the title driver (precedent: rmmc keys.pdl step_ms 120 = about 8 cells a second, a press inside the window is dropped not queued). Drafted by a free worker (job mv_stepms), judged by jobs/mv_stepms_judge.c with HAND VALUES: relay 1003 at ms 1000 1050 1130 1300, step_ms 120: moves at 1000 1130 1300, the clone ends at 5 8 with 4 POS rows; no rule or step_ms 0: all four move, 5 9 and 5 rows. Mutation: the driver before the change fails the step_ms 120 checks. The judge needs a keys file WITHOUT a step_ms row, so the case writes its own.
+RESULTS | ../results/title_stepms.txt
+CASE    | window
+SCRATCH |
+COPY | @.apps/0_the_title_screen/jobs/mv_stepms_judge.c | mv_stepms_judge.c
+COPY | @.apps/0_the_title_screen/ops/title_op.c | title_op.c
+COPY | @.apps/0_the_title_screen/ops/title_step.c | title_step.c
+COPY | @.apps/0_the_title_screen/options.pdl | options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | missions.pdl
+WRITE | keys_orig.pdl | KEY | 1003 | down\nKEY | 1002 | up\nKEY | 1000 | left\nKEY | 1001 | right\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/g.bin | $HOUSE/@.apps/0_the_title_screen/ops/title_driver.c
+EXPECT_EXIT | 0 | title_driver-builds-strict-with-the-step-window
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/j.bin | $T/mv_stepms_judge.c
+EXPECT_EXIT | 0 | the-judge-builds
+RUN | sh | -c | cd $T && ./j.bin
+EXPECT_EXIT | 0 | the-judge-passes
+EXPECT_OUT | JUDGE PASSED | all-six-hand-value-checks-pass
+CASE    | mutation
+SCRATCH |
+COPY | @.apps/0_the_title_screen/jobs/mv_stepms_judge.c | mv_stepms_judge.c
+COPY | @.apps/0_the_title_screen/ops/title_op.c | title_op.c
+COPY | @.apps/0_the_title_screen/ops/title_step.c | title_step.c
+COPY | @.apps/0_the_title_screen/options.pdl | options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | missions.pdl
+WRITE | keys_orig.pdl | KEY | 1003 | down\nKEY | 1002 | up\nKEY | 1000 | left\nKEY | 1001 | right\n
+RUN | sh | -c | cd $T && git -C $HOUSE show 14b982f84:'@.apps/0_the_title_screen/ops/title_driver.c' > old_driver.c 2>/dev/null; test -s old_driver.c
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/g.bin | $T/old_driver.c
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/j.bin | $T/mv_stepms_judge.c
+RUN | sh | -c | cd $T && ./j.bin
+EXPECT_EXIT | 1 | MUTATION-the-driver-before-the-window-FAILS-the-judge

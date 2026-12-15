@@ -2,13 +2,15 @@
  *   title_driver <app_dir> <relay_file> [--desk <dir>] [--maps <dir>] [--keys <keys.pdl>] [--editor <editor app dir>] [--once] [--from-start] [--owner-pid N] [--poll-ms N]
  * relay_file = lines `<key> <ms>` (arrows 1000 left, 1001 right, 1002 up, 1003 down, space 32, Enter 13, letters by ascii: the editor appends them while a game token is possessed). A byte cursor starts at the END of the file
  * (history is never replayed) unless --from-start; --once reads from the start to the end and exits; the cursor lives in memory only (the relay is append-only INPUT, it decides nothing).
- * keys.pdl (default <app_dir>/keys.pdl, DATA):  KEY | code | left|right|up|down|enter     RULE | poll_ms | n
+ * keys.pdl (default <app_dir>/keys.pdl, DATA):  KEY | code | left|right|up|down|enter     RULE | poll_ms | n     RULE | step_ms | n
  * For each key, in this order:  title_op where  (the ACTIVE clone and its ledger position; no clone = a message, nothing written)  ->  a clone with no POS yet is placed at `title_step <desk> spawn` (a POS ROW)  ->
  * title_step <desk> <x> <y> <action> decides the move (the RULE lives there: walls, heights, hotspots, geometry cells)  ->  a legal move is a POS row (title_op place)  ->  Enter beside a hotspot runs title_op act <clone> <arg>
  * (starts or finishes a mission, or "not yet"). Position, missions and tears are therefore LEDGER facts (state/clones.ledger, hash chained); nothing is kept in memory between keys.
  * PROJECTIONS (derived, safe to delete, rewritten only when their bytes change, temp + rename): <app_dir>/state/driver_feed.txt (clone, pos, hint, message) and <desk>/events.txt (one row that draws the clone: `x y r g b rig:asa 0 dir 0`, dir 0 up 1 right 2 down 3 left is UNVERIFIED against the engine).
  * Loop mode ends when --owner-pid is gone or on SIGTERM (the house rule: a process the house starts exits with its owner; register it with proc_reg_op when started for real).
  * Exit (--once): 0 all keys handled, 2 usage, 3 an op failed (ledger tampered or unreadable). Idle cost: a stat of the relay every poll_ms (default 100).
+ * STEP WINDOW (2026-12-15): the optional row  RULE | step_ms | N  (default 0 = the old behaviour) applies to the four WALKING keys only (actions left, right, up, down). The relay already carries the milliseconds after the key on each line (`<key> <ms>`): a walking key whose ms is less than step_ms after the ms of the last ACCEPTED walking key is DROPPED (no ledger row, no queue, nothing written, no message). The very first walking key is always accepted. Other actions (enter, menu, back, next) are never dropped and never reset the window. The window lives in memory per run. A relay line with no second number counts as ms 0: never dropped when step_ms is 0, and dropped only if it follows an accepted walk at ms 0 inside the window.
+ *   PRECEDENT (rmmc keys.pdl, quote): "step_ms: the shortest time between two walk steps (a held arrow key repeats ~55 times a second); a press inside it is dropped, not queued. 120 = about 8 cells a second; 0 = every press steps (the old behaviour, a backlog builds)".
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/title_driver.+x ops/title_driver.c */
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -24,7 +26,7 @@
 #define PB 3200
 static volatile sig_atomic_t stop_; static void on_term(int s) { (void)s; stop_ = 1; }
 static char app[PB], desk[PB + 128], maps[PB + 128], cur_desk[PB + 256], opbin[PB + 32], stepbin[PB + 32];
-static struct { int code; char act[8]; } K[64]; static int nk; static int poll_ms = 100;
+static struct { int code; char act[8]; } K[64]; static int nk; static int poll_ms = 100, step_ms;
 /* run argv[0] with args, capture stdout (<= n-1 bytes, NUL terminated), stderr dropped; returns the exit code or -1 */
 static int run(char *const argv[], char *out, size_t n) {
     int pf[2]; if (pipe(pf)) return -1; pid_t p = fork(); if (p < 0) { close(pf[0]); close(pf[1]); return -1; }
@@ -36,8 +38,11 @@ static void load_keys(const char *path) {
     FILE *f = fopen(path, "r"); char ln[200]; if (!f) return;
     while (fgets(ln, sizeof ln, f)) { char *g[4]; int k = 0; char *c = ln; while (k < 4) { g[k++] = c; char *b = strstr(c, " | "); if (!b) break; *b = 0; c = b + 3; } for (int i = 0; i < k; i++) trim(g[i]);
         if (!strcmp(g[0], "KEY") && k >= 3 && nk < 64) { K[nk].code = atoi(g[1]); snprintf(K[nk].act, 8, "%.7s", g[2]); nk++; }
-        else if (!strcmp(g[0], "RULE") && k >= 3 && !strcmp(g[1], "poll_ms")) { int v = atoi(g[2]); if (v >= 10 && v <= 2000) poll_ms = v; } }
+        else if (!strcmp(g[0], "RULE") && k >= 3 && !strcmp(g[1], "poll_ms")) { int v = atoi(g[2]); if (v >= 10 && v <= 2000) poll_ms = v; }
+        else if (!strcmp(g[0], "RULE") && k >= 3 && !strcmp(g[1], "step_ms")) { int v = atoi(g[2]); if (v >= 0) step_ms = v; } }
     fclose(f); }
+/* the four WALKING keys: the only actions the step_ms window applies to */
+static int is_walk(const char *a) { return !strcmp(a, "left") || !strcmp(a, "right") || !strcmp(a, "up") || !strcmp(a, "down"); }
 /* write a projection only when its bytes change: temp + rename */
 static void project(const char *path, const char *text) {
     char old[4096] = ""; FILE *f = fopen(path, "r"); if (f) { size_t n = fread(old, 1, sizeof old - 1, f); old[n] = 0; fclose(f); }
@@ -179,12 +184,16 @@ int main(int argc, char **argv) {
         write_bar(cl, pg, px, py, hn, ms); }
     char buf[512]; int rc = 0;
     int tick_ = 0;
+    int walk_n = 0; long walk_ms = 0;   /* the step window: ms of the last ACCEPTED walking key (per run, in memory only) */
     while (!stop_) {
         if (stat(relay, &st) == 0 && (long)st.st_size < cur) cur = 0;   /* the relay was trimmed or replaced: start over from its beginning */
         if (stat(relay, &st) == 0 && (long)st.st_size > cur) {
             FILE *f = fopen(relay, "r"); if (f) { fseek(f, cur, SEEK_SET);
                 while (fgets(buf, sizeof buf, f)) { size_t L = strlen(buf); if (L == 0 || buf[L - 1] != '\n') break;   /* a half-written last line waits for its newline */
-                    cur += (long)L; int code = atoi(buf); for (int i = 0; i < nk; i++) if (K[i].code == code) { int r = handle(K[i].act); if (r) rc = r; break; } }
+                    cur += (long)L; int code = 0; long ms = 0; sscanf(buf, "%d %ld", &code, &ms);   /* `<key> <ms>`: no second number = ms 0 */
+                    for (int i = 0; i < nk; i++) if (K[i].code == code) {
+                        if (step_ms > 0 && is_walk(K[i].act)) { if (walk_n && ms >= walk_ms && ms - walk_ms < (long)step_ms) break; walk_n = 1; walk_ms = ms; }   /* inside the window: dropped, not queued (no ledger row, nothing written) */
+                        int r = handle(K[i].act); if (r) rc = r; break; } }
                 fclose(f); } }
         if (!once && editor[0] && ++tick_ >= 1000 / (poll_ms > 0 ? poll_ms : 100)) { tick_ = 0; write_hint(g_hint_clone); }   /* about once a second: the banner follows the possession state */
         if (once) break;
