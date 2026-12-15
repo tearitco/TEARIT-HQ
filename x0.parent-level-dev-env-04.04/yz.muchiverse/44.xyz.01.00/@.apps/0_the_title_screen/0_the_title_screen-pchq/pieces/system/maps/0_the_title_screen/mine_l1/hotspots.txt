@@ -1,0 +1,6 @@
+4	6	UP TO THE PIT (OUTSIDE)	goto	frontier
+10	6	DOWN SHAFT TO LEVEL 2	goto	mine_l2
+34	5	ORE CART (STUB)	stub	ore_cart
+34	39	DIAMOND VEIN (STUB)	stub	diamond_vein
+6	20	MINING EQUIPMENT LOCKER (STUB)	stub	equipment_locker
+spawn 6 6

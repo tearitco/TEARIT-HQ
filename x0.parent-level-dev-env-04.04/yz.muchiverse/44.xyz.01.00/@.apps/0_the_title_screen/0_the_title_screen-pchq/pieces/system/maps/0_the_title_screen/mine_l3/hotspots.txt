@@ -1,0 +1,6 @@
+4	6	UP SHAFT TO LEVEL 2	goto	mine_l2
+28	8	DUNGEON NOTICE BOARD (STUB)	stub	dungeon_board
+48	10	MONSTER LAIR: THE BOSS (STUB)	stub	lair_boss
+50	36	TREASURE CHEST 1 (STUB)	stub	chest_1
+56	40	TREASURE CHEST 2 (STUB)	stub	chest_2
+spawn 6 6

@@ -1,0 +1,4 @@
+# terrain_op.pal - pal harness for cases/terrain_op.pdl. Read results/terrain_op.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/terrain_op.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/terrain_op.pdl
+halt

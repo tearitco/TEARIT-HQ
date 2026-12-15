@@ -1,0 +1,5 @@
+4	6	UP THE THROAT, OUT OF THE PIT	goto	frontier
+10	6	THE WORM BROKE THROUGH: TO THE DUNGEON	goto	mine_l3
+15	42	WORM NEST: THE SARLACC (STUB)	stub	worm_nest
+8	40	WORM HOARD (STUB)	stub	worm_hoard
+spawn 6 6

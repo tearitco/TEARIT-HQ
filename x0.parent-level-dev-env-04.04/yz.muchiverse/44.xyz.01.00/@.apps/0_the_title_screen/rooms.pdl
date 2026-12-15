@@ -135,10 +135,47 @@ CELL | walmart | 35 | 13 | hotspot | FURNITURE   | goto | shop_furniture
 # The showroom pages (car lot, buildings lot, museum of cars, air, land and sea yards) were COLLAPSED into the town page on 2026-12-14 (owner: "collapse all those pages into the one city page"); their geometry files are still the sources town_world.pdl places.
 
 # --- THE FRONTIER (2026-12-14): a copy of the town to extend (z levels, pits, mountains, lakes, forests, animals); the town stays as the safe original ---
-ROOM | frontier | 400 | 256 | 3
+ROOM | frontier | 400 | 512 | 3
 CELL | frontier | 12 | 112 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
 CELL | frontier | 16 | 114 | spawn   | start | - | -
 CELL | frontier | 82 | 138 | hotspot | WALMART: ENTER (SHOP) | goto | walmart
 CELL | frontier | 19 | 116 | hotspot | WELCOME TO TOWN (SIGN)                   | stub | town_sign
 CELL | frontier | 41 | 74  | hotspot | TEST DRIVE: PICKUP TRUCK (12 tears)      | stub | drive_pickup_1
 CELL | frontier | 44 | 74  | hotspot | SALES DESK: BUY THE PICKUP (12 tears)    | stub | buyveh_pickup_1
+# --- FRONTIER z levels (2026-12-14, owner: "in rmmc we had z levels ... go for the moon"). The frontier is 400 x 512: the town on top (y < 256, flat) and WILD LAND below, shaped by frontier_terrain.pdl (ops/terrain_op.c) with step_up 1 (a hill is walked up one level per move). Level pages mine_l1..3 and worm_l1 are STACKED PAGES (rock = glyph 9, tunnels carved to 3, see terrain rows); a goto always lands on the target page's one spawn.
+CELL | frontier | 150 | 420 | hotspot | MINE SHAFT: DOWN TO LEVEL 1 (DIAMOND MINE)  | goto | mine_l1
+CELL | frontier | 128 | 420 | hotspot | MINING EQUIPMENT: PICKAXES, DRILL, CART (STUB) | stub | mining_equipment
+CELL | frontier | 150 | 396 | hotspot | DIAMOND MINE OFFICE (STUB) | stub | mine_office
+CELL | frontier | 80  | 470 | hotspot | SARLACC PIT: THE WORM'S MAW, WAY DOWN | goto | worm_l1
+CELL | frontier | 80  | 458 | hotspot | WARNING SIGN: SARLACC PIT (STUB) | stub | sarlacc_sign
+CELL | frontier | 300 | 400 | hotspot | SUMMIT FLAG (STUB) | stub | summit_flag
+CELL | frontier | 16  | 258 | hotspot | WILD LAND SIGN: MOUNTAINS, LAKES, A PIT AND A WORM (STUB) | stub | frontier_sign
+ROOM | mine_l1 | 64 | 48 | 9
+CELL | mine_l1 | 6  | 6  | spawn   | start | - | -
+CELL | mine_l1 | 4  | 6  | hotspot | UP TO THE PIT (OUTSIDE) | goto | frontier
+CELL | mine_l1 | 10 | 6  | hotspot | DOWN SHAFT TO LEVEL 2 | goto | mine_l2
+CELL | mine_l1 | 34 | 5  | hotspot | ORE CART (STUB) | stub | ore_cart
+CELL | mine_l1 | 34 | 39 | hotspot | DIAMOND VEIN (STUB) | stub | diamond_vein
+CELL | mine_l1 | 6  | 20 | hotspot | MINING EQUIPMENT LOCKER (STUB) | stub | equipment_locker
+ROOM | mine_l2 | 64 | 48 | 9
+CELL | mine_l2 | 6  | 6  | spawn   | start | - | -
+CELL | mine_l2 | 4  | 6  | hotspot | UP SHAFT TO LEVEL 1 | goto | mine_l1
+CELL | mine_l2 | 10 | 6  | hotspot | DOWN SHAFT TO THE DUNGEON | goto | mine_l3
+CELL | mine_l2 | 30 | 5  | hotspot | MONSTER MUSEUM: EXHIBIT A (STUB) | stub | museum_a
+CELL | mine_l2 | 44 | 5  | hotspot | MONSTER MUSEUM: EXHIBIT B (STUB) | stub | museum_b
+CELL | mine_l2 | 26 | 4  | hotspot | MUSEUM DESK (STUB) | stub | museum_desk
+CELL | mine_l2 | 33 | 32 | hotspot | JAIL CELL 1 (STUB) | stub | jail_1
+CELL | mine_l2 | 46 | 36 | hotspot | JAIL CELL 2 (STUB) | stub | jail_2
+ROOM | mine_l3 | 64 | 48 | 9
+CELL | mine_l3 | 6  | 6  | spawn   | start | - | -
+CELL | mine_l3 | 4  | 6  | hotspot | UP SHAFT TO LEVEL 2 | goto | mine_l2
+CELL | mine_l3 | 28 | 8  | hotspot | DUNGEON NOTICE BOARD (STUB) | stub | dungeon_board
+CELL | mine_l3 | 48 | 10 | hotspot | MONSTER LAIR: THE BOSS (STUB) | stub | lair_boss
+CELL | mine_l3 | 50 | 36 | hotspot | TREASURE CHEST 1 (STUB) | stub | chest_1
+CELL | mine_l3 | 56 | 40 | hotspot | TREASURE CHEST 2 (STUB) | stub | chest_2
+ROOM | worm_l1 | 64 | 48 | 9
+CELL | worm_l1 | 6  | 6  | spawn   | start | - | -
+CELL | worm_l1 | 4  | 6  | hotspot | UP THE THROAT, OUT OF THE PIT | goto | frontier
+CELL | worm_l1 | 10 | 6  | hotspot | THE WORM BROKE THROUGH: TO THE DUNGEON | goto | mine_l3
+CELL | worm_l1 | 15 | 42 | hotspot | WORM NEST: THE SARLACC (STUB) | stub | worm_nest
+CELL | worm_l1 | 8  | 40 | hotspot | WORM HOARD (STUB) | stub | worm_hoard

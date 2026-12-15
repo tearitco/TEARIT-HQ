@@ -1,0 +1,71 @@
+# frontier_terrain.pdl (2026-12-14) - TERRAIN ROWS with z levels for the pages of the frontier (CONFIG, hand-written; read by ops/terrain_op.c, whose header is the row reference).
+# Heights are glyph levels (floor 3; 0-9 then A=10 .. Z=35). Walking: step_up 1 = one level UP per move, any drop. Glyph 1 = the water level: BLOCKED. Rock = glyph 9 (a 6 level wall from a tunnel floor of 3).
+# Tile slots (town_tiles.pdl): 8 water, 9 deep water, 12 snow white, 18 maroon, 21 sand, 22 grey rock, 202 lawn, 203 brown earth.
+# DECISION (rmmc evidence, 2026-12-14): rmmc has NO z-aware walking and no caves; its z is ONE height per column (heightmap.pdl, rmmc_heightmap_op), so a tunnel under a hill cannot exist there. Hills, lakes and the pit are therefore a HEIGHT FIELD here too (one glyph per cell, step_up.txt makes it climbable), and tunnels that pass over/under each other are STACKED PAGES (mine_l1..3, worm_l1) linked by goto hotspots.
+# BUILD (run from @.apps/0_the_title_screen; D = the desk folder; order matters, room_op rewrites the flat floor, terrain_op then shapes it):
+#   room_op build rooms.pdl frontier $D/frontier ; terrain_op frontier_terrain.pdl frontier $D/frontier
+#   for each of mine_l1 mine_l2 mine_l3 worm_l1: copy the desk skeleton (cells.txt cells.rgba cells.marker events.txt extrusion.pdl legend.txt skin.txt) from frontier, then
+#   room_op build rooms.pdl <page> $D/<page> ; terrain_op frontier_terrain.pdl <page> $D/<page>
+# ---------------- page frontier ----------------
+RULE | frontier | step_up | 1
+RULE | frontier | blocked | 1
+FILL | frontier | 0 | 256 | 399 | 511 | 3 | 202 | 203
+# lakes (water blocks walking): west and east
+LAKE | frontier | 60  | 330 | 36 | 22 | 21 | 8 | 9
+LAKE | frontier | 340 | 300 | 22 | 14 | 21 | 8 | 9
+# the snow range (east) and two lesser peaks, step 2 cells per level
+CONE | frontier | 300 | 400 | 6 | 2 | 15 | 30 | 22 | 22
+CONE | frontier | 360 | 470 | 4 | 2 | 11 | 20 | 22 | 22
+CONE | frontier | 250 | 455 | 2 | 2 | 9  | 14 | 22 | 22
+SNOW | frontier | 12 | 12
+# the mine: a mesa (flat top radius 22 at level 9) with a terraced open pit cut into it, 6 terraces of 3 cells down to the floor level 3
+CONE | frontier | 150 | 420 | 22 | 1 | 9 | 28 | 22 | 22
+PIT  | frontier | 150 | 420 | 20 | 3 | 3 | 203 | 22
+# the sarlacc: a sand dune (level 7) with a funnel, 2 cells per level, down to level 2 at the maw
+CONE | frontier | 80 | 470 | 8 | 2 | 7 | 16 | 21 | 21
+PIT  | frontier | 80 | 470 | 10 | 2 | 2 | 21 | 21
+# forests: reserved land (trees are placed later; the rectangles are listed in forest_spots.txt)
+FOREST | frontier | forest_north | 200 | 270 | 280 | 340 | 202
+FOREST | frontier | forest_west  | 10  | 380 | 110 | 440 | 202
+FOREST | frontier | forest_south | 160 | 470 | 230 | 505 | 202
+# ---------------- the stacked level pages: rock 9, tunnels carved to 3 ----------------
+RULE | mine_l1 | step_up | 1
+FILL | mine_l1 | 0 | 0 | 63 | 47 | 9 | 22 | 22
+FILL | mine_l1 | 4 | 4 | 10 | 8 | 3 | 203 | 22
+FILL | mine_l1 | 11 | 7 | 30 | 8 | 3 | 203 | 22
+FILL | mine_l1 | 30 | 4 | 38 | 12 | 3 | 203 | 22
+FILL | mine_l1 | 33 | 13 | 34 | 36 | 3 | 203 | 22
+FILL | mine_l1 | 24 | 36 | 44 | 42 | 3 | 203 | 22
+FILL | mine_l1 | 6 | 9 | 7 | 38 | 3 | 203 | 22
+FILL | mine_l1 | 8 | 37 | 24 | 38 | 3 | 203 | 22
+RULE | mine_l2 | step_up | 1
+FILL | mine_l2 | 0 | 0 | 63 | 47 | 9 | 22 | 22
+FILL | mine_l2 | 4 | 4 | 10 | 8 | 3 | 203 | 22
+FILL | mine_l2 | 11 | 7 | 24 | 8 | 3 | 203 | 22
+FILL | mine_l2 | 24 | 3 | 52 | 14 | 3 | 203 | 22
+FILL | mine_l2 | 38 | 15 | 39 | 30 | 3 | 203 | 22
+FILL | mine_l2 | 30 | 30 | 50 | 44 | 3 | 203 | 22
+FILL | mine_l2 | 40 | 31 | 40 | 41 | 9 | 22 | 22
+FILL | mine_l2 | 6 | 9 | 7 | 44 | 3 | 203 | 22
+FILL | mine_l2 | 8 | 43 | 29 | 44 | 3 | 203 | 22
+RULE | mine_l3 | step_up | 1
+FILL | mine_l3 | 0 | 0 | 63 | 47 | 9 | 22 | 22
+FILL | mine_l3 | 4 | 4 | 10 | 8 | 3 | 203 | 22
+FILL | mine_l3 | 11 | 7 | 20 | 8 | 3 | 203 | 22
+FILL | mine_l3 | 20 | 4 | 34 | 12 | 3 | 203 | 22
+FILL | mine_l3 | 35 | 7 | 39 | 8 | 3 | 203 | 22
+FILL | mine_l3 | 40 | 4 | 56 | 20 | 3 | 203 | 22
+FILL | mine_l3 | 48 | 21 | 49 | 29 | 3 | 203 | 22
+FILL | mine_l3 | 42 | 30 | 58 | 44 | 3 | 203 | 22
+FILL | mine_l3 | 6 | 9 | 7 | 44 | 3 | 203 | 22
+FILL | mine_l3 | 8 | 43 | 41 | 44 | 3 | 203 | 22
+RULE | worm_l1 | step_up | 1
+FILL | worm_l1 | 0 | 0 | 63 | 47 | 9 | 21 | 22
+FILL | worm_l1 | 4 | 4 | 10 | 8 | 3 | 21 | 22
+FILL | worm_l1 | 11 | 7 | 20 | 8 | 3 | 21 | 22
+FILL | worm_l1 | 19 | 9 | 20 | 20 | 3 | 21 | 22
+FILL | worm_l1 | 21 | 19 | 36 | 20 | 3 | 21 | 22
+FILL | worm_l1 | 35 | 21 | 36 | 32 | 3 | 21 | 22
+FILL | worm_l1 | 12 | 31 | 34 | 32 | 3 | 21 | 22
+FILL | worm_l1 | 11 | 33 | 12 | 40 | 3 | 21 | 22
+FILL | worm_l1 | 6 | 38 | 24 | 45 | 3 | 18 | 22
