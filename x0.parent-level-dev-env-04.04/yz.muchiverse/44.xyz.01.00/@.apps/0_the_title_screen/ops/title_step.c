@@ -1,12 +1,13 @@
 /* title_step (2026-12-13): the pure walking and interaction rule of a small room page, plus geometry cells and blocked glyphs (drafted by opencode/subq-savant-1.4-free via oc_job_op, read line by line by me). No files are written.
  *   title_step <desk_dir> spawn                          print POS from the last "spawn x y" line of hotspots.txt
  *   title_step <desk_dir> <x> <y> <left|right|up|down|enter>
+ *   title_step <desk_dir> reach                          (2026-12-14) walk from the spawn over the same move rule: REACH yes <steps> <label> or REACH NO - <label> per hotspot
  * DATA <desk_dir>/map.txt: one text line per room row, one digit character per cell (the cell's height
  *      glyph); the first line is row y=0, the first character is column x=0.
  *      <desk_dir>/hotspots.txt: x TAB y TAB label TAB verb TAB arg per hotspot, then a last line "spawn x y".
  *      <desk_dir>/geom_cells.txt (optional): one cell per line, "x y h" (three integers, h 0..9).
  *      A line may end with a "#rrggbb" colour (geom_op writes one). Lines starting with # and lines that are not three integers are ignored; a later line for the
- *      same cell wins; at most 8192 cells are kept (the rest is ignored). A listed cell's EFFECTIVE
+ *      same cell wins; any number of cells is kept (a grid; 2026-12-14, was capped at 8192 and silently dropped the rest). A listed cell's EFFECTIVE
  *      glyph is the larger of its map.txt character and the digit of h: geometry raises terrain but
  *      never lowers it (height 3 on sea 1 makes 3, under a building 9 it stays 9). The effective glyph
  *      is used for the BLOCKED digit comparison and for the cell you stand on. A missing file means
@@ -29,10 +30,9 @@
 #include <string.h>
 #define MAXROW 256 /* the page maximum; was 40 (every move below row 40 was refused), then 128 (the 160-row Mothra Base page still refused rows 128 and below: found 2026-12-13 while writing the how-to) */
 #define LBUF 8192
-#define MAXGEOM 8192
 static char desk[3000];
 static char mrows[MAXROW][LBUF]; static int roww[MAXROW], nrow;
-static struct { int x, y; char h; } geom[MAXGEOM]; static int ngeom;
+static char gh[MAXROW][LBUF];   /* geometry height per cell: 0 = none, else the digit character (2026-12-14: a GRID, was a 8192-cell list; the town has 87,517 cells and every cell past the first 8192 was silently ignored, so most of its walls and roads did not block a walk) */
 static char bglyph[LBUF]; static int nbglyph;
 static struct { int x, y; char *label, *verb, *arg; } *hot; static int nhot, chot;
 static int spawn_x, spawn_y, has_spawn;
@@ -54,9 +54,7 @@ static void load_geom(void) {
         if (sscanf(ln, "%d %d %d%n", &x, &y, &h, &n) != 3) continue;
         while (ln[n] == ' ' || ln[n] == '\t') n++;
         if ((ln[n] && ln[n] != 0x23) || h < 0 || h > 9) continue;   /* a trailing "#rrggbb" colour (geom_op writes "x y h #rrggbb") is allowed; any other text means the line is not a cell */
-        int i, found = 0;
-        for (i = 0; i < ngeom; i++) if (geom[i].x == x && geom[i].y == y) { geom[i].h = (char)('0' + h); found = 1; break; }
-        if (!found && ngeom < MAXGEOM) { geom[ngeom].x = x; geom[ngeom].y = y; geom[ngeom].h = (char)('0' + h); ngeom++; } }
+        if (x >= 0 && y >= 0 && y < MAXROW && x < LBUF) gh[y][x] = (char)('0' + h); }   /* a later line for the same cell wins */
     fclose(f); }
 static void load_blocked(void) {
     char p[3400]; snprintf(p, sizeof p, "%s/blocked_glyphs.txt", desk); FILE *f = fopen(p, "r");
@@ -65,7 +63,7 @@ static void load_blocked(void) {
     fclose(f); }
 static char eff_char(int x, int y) {
     char c = mrows[y][x];
-    for (int i = 0; i < ngeom; i++) if (geom[i].x == x && geom[i].y == y && geom[i].h > c) c = geom[i].h;
+    if (gh[y][x] > c) c = gh[y][x];
     return c; }
 static int is_bglyph(char c) { for (int i = 0; i < nbglyph; i++) if (bglyph[i] == c) return 1; return 0; }
 static int add_hot(int x, int y, char *label, char *verb, char *arg) {
@@ -89,6 +87,12 @@ static int is_hotspot(int x, int y) { for (int i = 0; i < nhot; i++) if (hot[i].
 static int find_neighbour(int x, int y) {
     for (int i = 0; i < nhot; i++) { int dx = hot[i].x - x, dy = hot[i].y - y; if (dx < 0) dx = -dx; if (dy < 0) dy = -dy; if (dx + dy == 1) return i; }
     return -1; }
+static int step_ok(int x, int y, int nx, int ny) {   /* THE move rule, shared by a walk and by `reach`: inside the map, not a hotspot cell, not a blocked glyph, and never UP to a taller cell */
+    if (nx < 0 || ny < 0 || ny >= nrow || nx >= roww[ny]) return 0;
+    if (is_hotspot(nx, ny)) return 0;
+    if (is_bglyph(eff_char(nx, ny))) return 0;
+    if (eff_char(nx, ny) > eff_char(x, y)) return 0;
+    return 1; }
 static int usage(void) { fprintf(stderr, "usage: title_step <desk_dir> spawn| <x> <y> <left|right|up|down|enter>\n"); return 2; }
 int main(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[2], "spawn")) {
@@ -96,6 +100,24 @@ int main(int argc, char **argv) {
         if (load_map() || load_hotspots()) return 4;
         if (!has_spawn) { fprintf(stderr, "title_step: no spawn line in hotspots.txt\n"); return 4; }
         printf("POS %d %d\n", spawn_x, spawn_y); return 0; }
+    if (argc == 3 && !strcmp(argv[2], "reach")) {   /* reach (2026-12-14): a breadth-first WALK from the spawn over the real move rule (step_ok); for every hotspot: can a cell beside it be stood on (so Enter works), and the fewest steps. A mission whose hotspot says NO can never be finished. */
+        snprintf(desk, sizeof desk, "%s", argv[1]);
+        if (load_map() || load_hotspots()) return 4;
+        load_geom(); load_blocked();
+        if (!has_spawn) { fprintf(stderr, "title_step: no spawn line in hotspots.txt\n"); return 4; }
+        if (spawn_y < 0 || spawn_y >= nrow || spawn_x < 0 || spawn_x >= roww[spawn_y]) { fprintf(stderr, "title_step: the spawn is outside the map\n"); return 4; }
+        int maxw = 0; for (int r = 0; r < nrow; r++) if (roww[r] > maxw) maxw = roww[r];
+        long cells = (long)nrow * maxw; int *dist = malloc((size_t)cells * sizeof *dist); int *q = malloc((size_t)cells * sizeof *q); if (!dist || !q) return 4;
+        for (long i = 0; i < cells; i++) dist[i] = -1;
+        static const int DX[4] = { 1, -1, 0, 0 }, DY[4] = { 0, 0, 1, -1 };
+        long qh = 0, qt = 0; dist[(long)spawn_y * maxw + spawn_x] = 0; q[qt++] = spawn_y * maxw + spawn_x;
+        while (qh < qt) { int cur = q[qh++]; int cy = cur / maxw, cx = cur % maxw;
+            for (int d = 0; d < 4; d++) { int nx = cx + DX[d], ny = cy + DY[d]; if (!step_ok(cx, cy, nx, ny)) continue; if (dist[(long)ny * maxw + nx] >= 0) continue; dist[(long)ny * maxw + nx] = dist[cur] + 1; q[qt++] = ny * maxw + nx; } }
+        int unreach = 0;
+        for (int i = 0; i < nhot; i++) { int best = -1;
+            for (int d = 0; d < 4; d++) { int nx = hot[i].x + DX[d], ny = hot[i].y + DY[d]; if (ny < 0 || ny >= nrow || nx < 0 || nx >= roww[ny]) continue; int v = dist[(long)ny * maxw + nx]; if (v >= 0 && (best < 0 || v < best)) best = v; }
+            if (best < 0) { unreach++; printf("REACH NO - %s\n", hot[i].label); } else printf("REACH yes %d %s\n", best, hot[i].label); }
+        printf("REACHABLE %d of %d hotspots\n", nhot - unreach, nhot); free(dist); free(q); return 0; }
     if (argc != 5) return usage();
     int x, y; if (!parse_int(argv[2], &x) || !parse_int(argv[3], &y)) return usage();
     const char *key = argv[4]; int dx = 0, dy = 0, enter = 0;
@@ -107,11 +129,7 @@ int main(int argc, char **argv) {
     load_geom(); load_blocked();
     if (x < 0 || y < 0 || y >= nrow || x >= roww[y]) { fprintf(stderr, "title_step: (%d,%d) outside the map\n", x, y); return 2; }
     if (enter) { int i = find_neighbour(x, y); if (i >= 0) printf("ACT %s %s\n", hot[i].verb, hot[i].arg); else printf("NOTHING\n"); return 0; }
-    int nx = x + dx, ny = y + dy, blocked = 0;
-    if (nx < 0 || ny < 0 || ny >= nrow || nx >= roww[ny]) blocked = 1;
-    else if (is_hotspot(nx, ny)) blocked = 1;
-    else if (is_bglyph(eff_char(nx, ny))) blocked = 1;
-    else if (eff_char(nx, ny) > eff_char(x, y)) blocked = 1;
+    int nx = x + dx, ny = y + dy, blocked = !step_ok(x, y, nx, ny);
     if (blocked) { nx = x; ny = y; }
     printf("POS %d %d\n", nx, ny);
     if (blocked) printf("BLOCKED\n");

@@ -15,3 +15,11 @@ RULE | ko_pct      | 30
 # GOTO | verb | page   after that verb succeeds, title_menu switches the editor to that page of this book (the same action as the page dropdown: pchq_board_action.sh desk <page>)
 GOTO | new_clone | mothra_base
 CUTSCENE | new_clone | morning
+# DRIVING (2026-12-14, missions 2 and 3; docs: BOOK 16.game, the Mothra Base design doc, section 10). The speed of a vehicle comes from its PARTS: vox_op derive on vehicle_data/rules.pdl (the rmmc vehicle physics). One key press drives for drive_key_ms of game time at that top speed: cells per key = top speed x drive_key_ms / cell_um, at most drive_max_cells (GAME CONVENTION). cell_um = the size of a town cell (2 m).
+RULE | drive_key_ms | 600
+RULE | cell_um | 2000000
+RULE | drive_max_cells | 12
+# the dealer sells a vehicle only to a clone that drove it this many cells (GAME CONVENTION)
+RULE | test_drive_cells | 30
+# TOOL | vox_op | path from this app folder
+TOOL | vox_op | ../vox/ops/+x/vox_op.+x

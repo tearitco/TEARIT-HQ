@@ -10,3 +10,9 @@ VEHICLE | truck_1 | truck      | Truck One           | base
 VEHICLE | car_1   | jeep       | Jeep (red)          | garage
 VEHICLE | car_2   | sedan      | Sedan (blue)        | garage
 VEHICLE | car_3   | armored    | Armored Car (brown) | garage
+# FOR SALE ON THE CAR LOT of the town (2026-12-14, missions): start = lot, the last column is the price in tears. A vehicle bought is delivered to the base (the vehicle stats page lists it). Each type has a MODEL of the same name in vehicle_data/rules.pdl (parts -> mass -> top speed), which is what lets it be driven.
+VTYPE | pickup   | Pickup Truck | ground
+VTYPE | boxtruck | Box Truck    | ground
+VEHICLE | sedan_2    | sedan    | Sedan (green)      | lot | 6
+VEHICLE | pickup_1   | pickup   | Pickup Truck (red) | lot | 12
+VEHICLE | boxtruck_1 | boxtruck | Box Truck (white)  | lot | 20

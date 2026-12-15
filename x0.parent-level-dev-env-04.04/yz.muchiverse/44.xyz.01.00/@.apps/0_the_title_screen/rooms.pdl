@@ -121,6 +121,10 @@ ROOM | town | 400 | 256 | 3
 CELL | town | 12 | 112 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
 CELL | town | 16 | 114 | spawn   | start | - | -
 CELL | town | 82 | 138 | hotspot | WALMART: ENTER (SHOP) | goto | walmart
+# MISSIONS 2 to 4 (2026-12-14): the welcome sign near the arrival gate (goal of m_town), and the car lot dealer beside the pickup truck of the lot (x 39 to 42, y 71 to 72): a TEST DRIVE hotspot and the SALES DESK (action buyveh_pickup_1, goal of m_truck; the dealer sells only after 30 cells driven)
+CELL | town | 19 | 116 | hotspot | WELCOME TO TOWN (SIGN)                   | stub | town_sign
+CELL | town | 41 | 74  | hotspot | TEST DRIVE: PICKUP TRUCK (12 tears)      | stub | drive_pickup_1
+CELL | town | 44 | 74  | hotspot | SALES DESK: BUY THE PICKUP (12 tears)    | stub | buyveh_pickup_1
 # --- the second row of Walmart departments (2026-12-14, from the third worker list) ---
 CELL | walmart | 3  | 13 | hotspot | ELECTRONICS | goto | shop_electronics
 CELL | walmart | 11 | 13 | hotspot | TOYS        | goto | shop_toys

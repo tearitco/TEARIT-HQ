@@ -43,13 +43,13 @@ static void project(const char *path, const char *text) {
     char old[4096] = ""; FILE *f = fopen(path, "r"); if (f) { size_t n = fread(old, 1, sizeof old - 1, f); old[n] = 0; fclose(f); }
     if (!strcmp(old, text)) return;
     char tmp[PB + 16]; snprintf(tmp, sizeof tmp, "%s.tmp", path); f = fopen(tmp, "w"); if (!f) return; fputs(text, f); fclose(f); rename(tmp, path); }
-static char maps_arg[PB + 128]; static char lastdir[8] = "down";
+static char maps_arg[PB + 128]; static char lastdir[8] = "down"; static char cur_mount[24];   /* the vehicle the clone is driving ("" = on foot), read from title_op where (the MOUNT row is the authority) */
 static int dir_code(const char *d) { return !strcmp(d, "up") ? 0 : !strcmp(d, "right") ? 1 : !strcmp(d, "left") ? 3 : 2; }
 /* the desk of a PAGE: <maps>/<page>; --desk overrides the page mothra_base only (the harness cases walk a scratch copy of the base) */
 static void set_desk(const char *page) { if (!strcmp(page, "mothra_base") && desk[0]) snprintf(cur_desk, sizeof cur_desk, "%s", desk); else snprintf(cur_desk, sizeof cur_desk, "%s/%s", maps, page); }
 static void write_projections(const char *clone, const char *page, int x, int y, const char *hint, const char *msg) {
     char p[PB + 400], t[1200]; snprintf(p, sizeof p, "%s/state", app); mkdir(p, 0755);
-    snprintf(p, sizeof p, "%s/state/driver_feed.txt", app); snprintf(t, sizeof t, "clone=%s\npage=%s\npos=%d %d\nhint=%s\nmessage=%s\n", clone, page, x, y, hint, msg); project(p, t);
+    snprintf(p, sizeof p, "%s/state/driver_feed.txt", app); snprintf(t, sizeof t, "clone=%s\npage=%s\npos=%d %d\nhint=%s\nmessage=%s\n%s%s%s", clone, page, x, y, hint, msg, cur_mount[0] ? "mount=" : "", cur_mount, cur_mount[0] ? "\n" : ""); project(p, t);
     if (clone[0] && strcmp(clone, "none")) { snprintf(p, sizeof p, "%s/events.txt", cur_desk); snprintf(t, sizeof t, "%d %d 90 160 220 rig:asa 0 %d 0\n", x, y, dir_code(lastdir)); project(p, t); } }
 /* the stats and mission pages are PROJECTIONS: rebuild their desk from the ledger just before the clone arrives (title_op writes state/<page>.pdl, room_op builds the desk) */
 static void refresh_page(const char *page) {
@@ -82,6 +82,7 @@ static int handle(const char *act_in) {
     char clone[16] = "", px[16] = "", page[40] = "mothra_base"; int x = 0, y = 0;
     { char *tk[8]; int n = 0; for (char *t = strtok(out, " \n"); t && n < 8; t = strtok(NULL, " \n")) tk[n++] = t;   /* <clone> POS <x> <y> PAGE <page>  or  <clone> POS none PAGE <page> */
       if (n < 5) return 3;
+      cur_mount[0] = 0; for (int q = 0; q + 1 < n; q++) if (!strcmp(tk[q], "MOUNT")) snprintf(cur_mount, sizeof cur_mount, "%.23s", tk[q + 1]);
       snprintf(clone, sizeof clone, "%s", tk[0]); snprintf(px, sizeof px, "%s", tk[2]);
       if (!strcmp(px, "none")) { if (n >= 5) snprintf(page, sizeof page, "%s", tk[4]); } else { if (n < 6) return 3; x = atoi(tk[2]); y = atoi(tk[3]); snprintf(page, sizeof page, "%s", tk[5]); } }
     if (!strcmp(act, "menu") || !strcmp(act, "back")) {
@@ -112,14 +113,24 @@ static int handle(const char *act_in) {
                 snprintf(clone, sizeof clone, "%s", tk[0]); char pg[40]; snprintf(pg, sizeof pg, "%s", !strcmp(tk[2], "none") ? tk[4] : (n >= 6 ? tk[5] : "mothra_base"));
                 if (!strncmp(pg, "menu_", 5) || !strcmp(pg, "load_clone")) { if (do_goto(clone, pg, "mothra_base", msg, sizeof msg)) return 3; snprintf(pg, sizeof pg, "mothra_base"); } else snprintf(msg, sizeof msg, "ACTIVE %s", clone);
                 set_desk(pg); snprintf(page, sizeof page, "%s", pg); if (!strcmp(tk[2], "none") || !strcmp(msg, "-> mothra_base")) { nx = 0; ny = 0; } else { nx = atoi(tk[2]); ny = atoi(tk[3]); } }
-            else { av[0] = opbin; av[1] = app; av[2] = (char *)"act"; av[3] = clone; av[4] = arg; av[5] = NULL; char o2[280]; rc = run(av, o2, sizeof o2); if (rc != 0) return 3; o2[strcspn(o2, "\n")] = 0; snprintf(msg, sizeof msg, "%s", o2); } }
+            else { av[0] = opbin; av[1] = app; av[2] = (char *)"act"; av[3] = clone; av[4] = arg; av[5] = NULL; char o2[280]; rc = run(av, o2, sizeof o2); if (rc != 0) return 3; { size_t L2 = strlen(o2); while (L2 && o2[L2 - 1] == 0x0a) o2[--L2] = 0; for (char *q = o2; *q; q++) if (*q == 0x0a) *q = 0x3b; }   /* every line the action printed, joined with ; (a purchase that also finishes a mission says both) */
+                snprintf(msg, sizeof msg, "%s", o2); } }
+        else if (cur_mount[0]) { char o3[280]; av[0] = opbin; av[1] = app; av[2] = (char *)"dismount"; av[3] = clone; av[4] = NULL; if (run(av, o3, sizeof o3) != 0) return 3; o3[strcspn(o3, "\n")] = 0; snprintf(msg, sizeof msg, "%s", o3); }   /* Enter with no hotspot beside you while driving = get out (a DISMOUNT row) */
         else snprintf(msg, sizeof msg, "nothing here"); }
     else {
         snprintf(lastdir, sizeof lastdir, "%s", act);
         int px2, py2; if (sscanf(out, "POS %d %d", &px2, &py2) == 2) { nx = px2; ny = py2; }
+        if (cur_mount[0] && !strstr(out, "BLOCKED")) {   /* DRIVING (2026-12-14): one key = the vehicle's cells per key (title_op speed: the rmmc physics) taken one by one with the SAME step rule, stopping at the first wall; ONE POS row is written for the whole move */
+            char sp[200]; long cpk = 1; av[0] = opbin; av[1] = app; av[2] = (char *)"speed"; av[3] = clone; av[4] = NULL;
+            if (run(av, sp, sizeof sp) == 0) { char sv[40]; long c2 = 0; if (sscanf(sp, "SPEED %39s %ld", sv, &c2) == 2 && c2 > 1) cpk = c2; }
+            for (long s2 = 1; s2 < cpk; s2++) { snprintf(xs, sizeof xs, "%d", nx); snprintf(ys, sizeof ys, "%d", ny);
+                av[0] = stepbin; av[1] = cur_desk; av[2] = xs; av[3] = ys; av[4] = (char *)act; av[5] = NULL; if (run(av, out, sizeof out) != 0) return 3;
+                int qx, qy; if (sscanf(out, "POS %d %d", &qx, &qy) != 2) break; nx = qx; ny = qy; if (strstr(out, "BLOCKED")) break; } }
         if (strstr(out, "BLOCKED")) snprintf(msg, sizeof msg, "blocked");
         char *h = strstr(out, "HINT "); if (h) { snprintf(hint, sizeof hint, "%s", h + 5); hint[strcspn(hint, "\n")] = 0; }
         if (nx != x || ny != y) { snprintf(xs, sizeof xs, "%d", nx); snprintf(ys, sizeof ys, "%d", ny); av[0] = opbin; av[1] = app; av[2] = (char *)"place"; av[3] = clone; av[4] = xs; av[5] = ys; av[6] = NULL; if (run(av, out, sizeof out) != 0) return 3; } }
+    { char wo[300]; av[0] = opbin; av[1] = app; av[2] = (char *)"where"; av[3] = NULL; cur_mount[0] = 0;   /* the MOUNT rows are the authority: ask again after the action */
+      if (run(av, wo, sizeof wo) == 0) { char *tk[8]; int n2 = 0; for (char *t = strtok(wo, " \n"); t && n2 < 8; t = strtok(NULL, " \n")) tk[n2++] = t; for (int q = 0; q + 1 < n2; q++) if (!strcmp(tk[q], "MOUNT")) snprintf(cur_mount, sizeof cur_mount, "%.23s", tk[q + 1]); } }
     write_projections(clone, page, nx, ny, hint, msg); return 0; }
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: title_driver <app_dir> <relay_file> [--desk D] [--maps M] [--keys K] [--editor E] [--once] [--from-start] [--owner-pid N] [--poll-ms N]\n"); return 2; }

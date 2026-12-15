@@ -1,0 +1,76 @@
+# vehicle_data/rules.pdl - the vehicles of the TOWN as PARTS (CONFIG, hand-written 2026-12-14). Read by vox_op derive (the rmmc vehicle physics, D161): mass = sum(density x volume), top speed = where drive force meets drag; nothing is stored.
+# The MATERIAL and RULE veh_* rows are a COPY of @.apps/rmmc/vox/rules.pdl at 2026-12-14 (one physics, two games: change the numbers there first, then copy). The models sedan (= the rmmc car), pickup and boxtruck are new here.
+MATERIAL | steel | 7800
+MATERIAL | iron | 7200
+MATERIAL | alloy | 2700
+MATERIAL | rubber | 1100
+MATERIAL | fabric | 600
+RULE | veh_dt_ms | 100
+RULE | veh_cell_um | 1000000
+RULE | veh_max_cells | 8
+RULE | veh_g_mms2 | 9810
+RULE | veh_roll_permille | 15
+RULE | veh_drag_milli | 1200
+RULE | veh_mu_pct | 80
+RULE | veh_brake_n | 6000
+RULE | veh_rev_pct | 40
+RULE | veh_rev_max_um | 5000000
+RULE | veh_steer_min_um | 1500000
+RULE | veh_turn_keep_pct | 85
+RULE | veh_steer_cooldown | 3
+
+# MODEL | name | length | width | height (cells)     PART | model | id | kind | material | volume (dm3) | attached axle     AXLE | model | axle id | steered | driven     ENGINE | model | id | power (W) | max drive force (N)
+MODEL | sedan | 4 | 3 | 2
+PART | sedan | chassis | chassis | steel  | 60 | -
+PART | sedan | axle_f  | axle    | alloy  | 30 | -
+PART | sedan | axle_r  | axle    | alloy  | 30 | -
+PART | sedan | wheel_fl | wheel  | rubber | 30 | axle_f
+PART | sedan | wheel_fr | wheel  | rubber | 30 | axle_f
+PART | sedan | wheel_rl | wheel  | rubber | 30 | axle_r
+PART | sedan | wheel_rr | wheel  | rubber | 30 | axle_r
+PART | sedan | engine  | engine  | iron   | 25 | -
+PART | sedan | seat_l  | seat    | fabric | 60 | -
+PART | sedan | seat_r  | seat    | fabric | 60 | -
+PART | sedan | door_l  | door    | alloy  | 25 | -
+PART | sedan | door_r  | door    | alloy  | 25 | -
+AXLE | sedan | axle_f | 1 | 0
+AXLE | sedan | axle_r | 0 | 1
+ENGINE | sedan | engine | 14000 | 3500
+
+# the PICKUP: a heavier chassis, a steel bed behind the cab, bigger wheels and a bigger engine (the car's 14 kW would leave it slow)
+MODEL | pickup | 5 | 3 | 2
+PART | pickup | chassis | chassis | steel  | 90 | -
+PART | pickup | bed     | chassis | steel  | 40 | -
+PART | pickup | axle_f  | axle    | alloy  | 36 | -
+PART | pickup | axle_r  | axle    | alloy  | 40 | -
+PART | pickup | wheel_fl | wheel  | rubber | 36 | axle_f
+PART | pickup | wheel_fr | wheel  | rubber | 36 | axle_f
+PART | pickup | wheel_rl | wheel  | rubber | 36 | axle_r
+PART | pickup | wheel_rr | wheel  | rubber | 36 | axle_r
+PART | pickup | engine  | engine  | iron   | 45 | -
+PART | pickup | seat_l  | seat    | fabric | 60 | -
+PART | pickup | seat_r  | seat    | fabric | 60 | -
+PART | pickup | door_l  | door    | alloy  | 25 | -
+PART | pickup | door_r  | door    | alloy  | 25 | -
+AXLE | pickup | axle_f | 1 | 0
+AXLE | pickup | axle_r | 0 | 1
+ENGINE | pickup | engine | 30000 | 6500
+
+# the BOX TRUCK: a big aluminium box and a torquey, slower diesel (22 kW, 9.5 kN): heavier than the pickup and slower (four wheels, one driven axle for the first cut)
+MODEL | boxtruck | 7 | 3 | 3
+PART | boxtruck | chassis | chassis | steel  | 140 | -
+PART | boxtruck | box     | chassis | alloy  | 300 | -
+PART | boxtruck | axle_f  | axle    | alloy  | 44 | -
+PART | boxtruck | axle_r  | axle    | alloy  | 50 | -
+PART | boxtruck | wheel_fl | wheel  | rubber | 44 | axle_f
+PART | boxtruck | wheel_fr | wheel  | rubber | 44 | axle_f
+PART | boxtruck | wheel_rl | wheel  | rubber | 44 | axle_r
+PART | boxtruck | wheel_rr | wheel  | rubber | 44 | axle_r
+PART | boxtruck | engine  | engine  | iron   | 90 | -
+PART | boxtruck | seat_l  | seat    | fabric | 60 | -
+PART | boxtruck | seat_r  | seat    | fabric | 60 | -
+PART | boxtruck | door_l  | door    | alloy  | 30 | -
+PART | boxtruck | door_r  | door    | alloy  | 30 | -
+AXLE | boxtruck | axle_f | 1 | 0
+AXLE | boxtruck | axle_r | 0 | 1
+ENGINE | boxtruck | engine | 22000 | 9500

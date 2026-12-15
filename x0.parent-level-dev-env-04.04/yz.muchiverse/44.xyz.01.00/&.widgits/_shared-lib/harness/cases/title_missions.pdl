@@ -1,0 +1,126 @@
+# title_missions (2026-12-14): the three town missions as LEDGER rows (owner: "going in game from the base to town, making purchases", "supplies from grocery to take back to the dorm and test driving, and buying a truck for the Mothra Base"). Scratch app with the REAL options, missions, vehicles, stock and vehicle_data files and the real vox_op (the rmmc vehicle physics): the economy and the speed are therefore the real ones.
+# HAND VALUES worked out BEFORE the run: start 3 tears, a clone costs 1 -> 2. m_town pays 5 -> 7. Supplies: bread 3 + apple 1 + apple 1 + banana 1 = 6 -> 1 left, m_supplies pays 12 -> 13. The pickup costs 12 -> 1, m_truck pays 6 -> 7. Pickup speed: vox_op derive says top 26580999 um/s; cells per key = 26580999 / 1000 (integer) x 600 ms / 2000000 um = 7 (7.97 cut down). The sedan: 20615 x 600 / 2000000 = 6. Four POS rows of 7 cells while mounted = 28 driven (below the 30 the dealer wants), a fifth = 35.
+RESULTS | ../results/title_missions.txt
+CASE    | missions
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+MKDIR | app/store
+MKDIR | app/vehicle_data
+MKDIR | vox
+MKDIR | vox/ops
+MKDIR | vox/ops/+x
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/store/stock.pdl | app/store/stock.pdl
+COPY | @.apps/0_the_title_screen/vehicle_data/rules.pdl | app/vehicle_data/rules.pdl
+COPY | @.apps/0_the_title_screen/vehicle_data/blocks.pdl | app/vehicle_data/blocks.pdl
+COPY | @.apps/0_the_title_screen/vehicle_data/terrain.pdl | app/vehicle_data/terrain.pdl
+COPY | @.apps/vox/ops/+x/vox_op.+x | vox/ops/+x/vox_op.+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Runner
+EXPECT_EXIT | 0 | a-clone-is-made
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=2 | start-3-minus-the-clone-1-is-2
+# --- MISSION 2: from the base to the town ---
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | town_sign
+EXPECT_OUT | not yet | NEGATIVE-the-welcome-sign-does-nothing-before-the-mission-is-taken
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | board
+EXPECT_OUT | MISSION START m_town | the-board-offers-mission-2-first
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | board
+EXPECT_OUT | finish m_town first | NEGATIVE-mission-3-waits-for-mission-2
+RUN | grep | -c | ^MISSION_START | $T/app/state/clones.ledger
+EXPECT_OUT | 1 | and-only-one-MISSION_START-row-exists
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | town_sign
+EXPECT_OUT | MISSION DONE m_town +5 tears | reading-the-sign-in-town-finishes-mission-2
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=7 | 2-plus-5-is-7
+# --- MISSION 3: supplies from the Walmart grocery to the dorm bunk ---
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | board
+EXPECT_OUT | MISSION START m_supplies | mission-3-is-offered-after-mission-2
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | sleep
+EXPECT_OUT | you still need 1 x bread (you have 0), 2 x apple (you have 0), 1 x banana (you have 0) | NEGATIVE-the-bunk-refuses-an-empty-bag-and-says-what-is-missing
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_bread
+EXPECT_OUT | -3 tears (4 left) | bread-costs-3
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_apple
+EXPECT_OUT | (3 left) | an-apple-costs-1
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | sleep
+EXPECT_OUT | 2 x apple (you have 1) | NEGATIVE-one-apple-is-not-two-near-miss
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_apple
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_banana
+EXPECT_OUT | (1 left) | the-whole-list-cost-6-so-1-tear-is-left
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | sleep
+EXPECT_OUT | MISSION DONE m_supplies +12 tears | the-bunk-takes-the-supplies-and-pays-12
+RUN | grep | -c | ^DELIVER | $T/app/state/clones.ledger
+EXPECT_OUT | 3 | three-DELIVER-rows-one-per-item
+RUN | $T/app/ops/+x/title_op.+x | $T/app | inventory | c1
+EXPECT_OUT | the bag is empty | the-supplies-left-the-bag
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=13 | 1-plus-12-is-13
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | sleep
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=13 | NEGATIVE-a-second-hand-in-pays-nothing
+# --- MISSION 4: test drive, then buy the truck ---
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | board
+EXPECT_OUT | MISSION START m_truck | mission-4-is-offered-after-mission-3
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buyveh_pickup_1
+EXPECT_OUT | TEST DRIVE FIRST | NEGATIVE-the-dealer-will-not-sell-before-a-test-drive
+RUN | grep | -c | ^VEHICLE_BOUGHT | $T/app/state/clones.ledger
+EXPECT_OUT | 0 | and-no-sale-row-was-written
+RUN | $T/app/ops/+x/title_op.+x | $T/app | mount | c1 | car_1 | test
+EXPECT_OUT | MOUNT refused | NEGATIVE-a-car-in-the-garage-is-not-for-sale-on-the-lot
+RUN | $T/app/ops/+x/title_op.+x | $T/app | mount | c1 | heli_1 | own
+EXPECT_OUT | MOUNT refused | NEGATIVE-a-helicopter-is-not-a-ground-vehicle
+RUN | $T/app/ops/+x/title_op.+x | $T/app | vehicles
+EXPECT_OUT_LACKS | pickup_1 | NEGATIVE-the-pickup-is-not-at-the-base-before-it-is-bought
+EXPECT_OUT | TOTAL 2 | the-base-has-the-helicopter-and-the-truck
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | drive_pickup_1
+EXPECT_OUT | (test drive): 7 cells per key | the-pickup-drives-7-cells-per-key-from-its-parts
+RUN | $T/app/ops/+x/title_op.+x | $T/app | speed | c1
+EXPECT_OUT | SPEED pickup_1 7 | the-speed-verb-agrees
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | drive_pickup_1
+EXPECT_OUT | already | NEGATIVE-you-cannot-get-in-twice
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where | c1
+EXPECT_OUT | MOUNT pickup_1 | where-says-the-clone-is-driving
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 10 | 10
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 10 | 17
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 10 | 24
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 10 | 31
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 10 | 38
+RUN | $T/app/ops/+x/title_op.+x | $T/app | drove | c1 | pickup_1
+EXPECT_OUT | DROVE c1 pickup_1 28 | the-first-POS-row-is-the-start-and-four-moves-of-7-are-28
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buyveh_pickup_1
+EXPECT_OUT | you drove 28 | NEGATIVE-28-cells-is-short-of-30-near-miss
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 10 | 45
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buyveh_pickup_1
+EXPECT_OUT | BOUGHT Pickup Truck (red) -12 tears (1 left) | 35-cells-driven-the-pickup-is-sold-for-12
+EXPECT_OUT | MISSION DONE m_truck +6 tears | and-the-same-press-finishes-mission-4
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=7 | 13-minus-12-plus-6-is-7
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buyveh_pickup_1
+EXPECT_OUT | already sold | NEGATIVE-it-cannot-be-sold-twice
+RUN | $T/app/ops/+x/title_op.+x | $T/app | vehicles
+EXPECT_OUT | pickup_1 | the-bought-pickup-is-now-listed-at-the-base
+EXPECT_OUT | TOTAL 3 | three-vehicles-at-the-base
+RUN | $T/app/ops/+x/title_op.+x | $T/app | dismount | c1
+EXPECT_OUT | drove 35 cells in all | getting-out-reports-the-distance
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where | c1
+EXPECT_OUT_LACKS | MOUNT | on-foot-again
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | drive_pickup_1
+EXPECT_OUT | (own drive) | the-bought-pickup-is-an-own-drive-now
+RUN | $T/app/ops/+x/title_op.+x | $T/app | goto | c1 | walmart
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where | c1
+EXPECT_OUT_LACKS | MOUNT | a-page-change-ends-the-drive-nobody-drives-through-a-teleport
+# --- the ledger is the authority: an edited row breaks the chain ---
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_EXIT | 0 | CONTROL-the-untouched-ledger-replays
+RUN | sed | -i | s/DELIVER/DELIVEX/ | $T/app/state/clones.ledger
+RUN | grep | -c | DELIVEX | $T/app/state/clones.ledger
+EXPECT_OUT | 3 | CONTROL-the-edit-landed-on-all-three-rows
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_EXIT | 3 | NEGATIVE-an-edited-supplies-row-is-refused
+EXPECT_OUT | LEDGER TAMPERED | and-says-so
+CLEAN |

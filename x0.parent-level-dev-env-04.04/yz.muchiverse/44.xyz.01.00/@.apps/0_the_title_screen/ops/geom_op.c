@@ -19,6 +19,7 @@
 #define W 512
 #define H 512
 #define MP 64
+#define FLAT_EPS 0.05   /* 2026-12-14: a flat slab (a road at 3.02, a decal) counts as the level it lies on: its CELL height is ceil(top - 0.05), so a walker or a car is not stopped by a 2 cm curb. The 3D shapes keep their true tops. */
 static unsigned char g[H][W];
 static char tnames[256][40], tcols[256][8]; static int ntiles;   /* TILE name -> fallback colour, read from the biomes file given as the 4th argument */
 static const char *tilecol(const char *n) { for (int i = 0; i < ntiles; i++) if (!strcmp(tnames[i], n)) return tcols[i]; return "#808080"; }
@@ -81,7 +82,7 @@ int main(int argc, char **argv) {
             const char *ps = prism ? fl[6] : fl[5]; snprintf(pts, sizeof pts, "%s", ps); snprintf(t3, sizeof t3, "%s", ps);
             int np = points(pts, px, py); if (np < 3) { rc = bad("needs 3 points", raw); break; }
             if (prism) {
-                double z0 = atof(fl[2]), z1 = atof(fl[3]); h = (int)ceil(z1); top = fl[4]; side = fl[5];
+                double z0 = atof(fl[2]), z1 = atof(fl[3]); h = (int)ceil(z1 - FLAT_EPS); top = fl[4]; side = fl[5];
                 if (!convex(px, py, np)) { rc = bad("PRISM must be convex and not degenerate", raw); break; }
                 if (z1 <= z0 || z0 < 0 || z1 > 200) { rc = bad("PRISM needs 0 <= z0 < z1 <= 200", raw); break; }
             } else h = atoi(fl[2]);
@@ -97,12 +98,12 @@ int main(int argc, char **argv) {
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) g[y][x] = segdist2(x + 0.5, y + 0.5, ax + 0.5, ay + 0.5, bx + 0.5, by + 0.5) <= re * re;
             if (o3) fprintf(o3, "GEO | SEG | %s | %s | %s | %s | %s | %s | %s | %s\n", fl[1], fl[2], fl[3], fl[4], fl[4], fl[5], fl[6], tilecol(fl[4]));
         } else if (!strcmp(kind, "CYL") && n >= 9) {
-            int cx = atoi(fl[6]), cy = atoi(fl[7]); double z0 = atof(fl[2]), z1 = atof(fl[3]), r = atof(fl[8]); h = (int)ceil(z1); top = fl[4]; side = fl[5];
+            int cx = atoi(fl[6]), cy = atoi(fl[7]); double z0 = atof(fl[2]), z1 = atof(fl[3]), r = atof(fl[8]); h = (int)ceil(z1 - FLAT_EPS); top = fl[4]; side = fl[5];
             if (z1 <= z0 || z0 < 0 || r <= 0) { rc = bad("CYL needs 0 <= z0 < z1 and r > 0", raw); break; }
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { double dx = x + 0.5 - (cx + 0.5), dy = y + 0.5 - (cy + 0.5); g[y][x] = dx * dx + dy * dy <= r * r; }
             if (o3) fprintf(o3, "GEO | CYL | %s | %s | %s | %s | %s | %s | %s | %s | %s\n", fl[1], fl[2], fl[3], fl[4], fl[5], fl[6], fl[7], fl[8], tilecol(fl[4]));
         } else if (!strcmp(kind, "BOX") && n >= 11) {
-            double z0 = atof(fl[2]), z1 = atof(fl[3]); h = (int)ceil(z1); double yaw = atof(fl[4]) * M_PI / 180.0, cx = atof(fl[7]), cy = atof(fl[8]), hx = atof(fl[9]), hy = atof(fl[10]); top = fl[5]; side = fl[6];
+            double z0 = atof(fl[2]), z1 = atof(fl[3]); h = (int)ceil(z1 - FLAT_EPS); double yaw = atof(fl[4]) * M_PI / 180.0, cx = atof(fl[7]), cy = atof(fl[8]), hx = atof(fl[9]), hy = atof(fl[10]); top = fl[5]; side = fl[6];
             if (z1 <= z0 || z0 < 0 || hx <= 0 || hy <= 0) { rc = bad("BOX needs 0 <= z0 < z1 and half sizes > 0", raw); break; }
             double c = cos(yaw), s = sin(yaw);
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { double dx = x + 0.5 - (cx + 0.5), dy = y + 0.5 - (cy + 0.5), lx = dx * c + dy * s, ly = -dx * s + dy * c; g[y][x] = fabs(lx) <= hx + 1e-9 && fabs(ly) <= hy + 1e-9; } /* 1e-9: a centre exactly on the edge counts as inside (cos(90 deg) is 6e-17, not 0) */
