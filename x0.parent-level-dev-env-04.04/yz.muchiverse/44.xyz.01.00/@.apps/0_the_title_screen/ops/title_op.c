@@ -342,6 +342,8 @@ int main(int argc, char **argv) {
         if (blocked) { printf("MISSION: finish %s first\n", blocked); return 0; }
         printf("ACT %s: not yet\n", a); return 0; }
     if (!strcmp(v, "new_clone")) { char name[200] = ""; for (int i = 3; i < argc; i++) { if (i > 3) strncat(name, " ", sizeof name - strlen(name) - 1); strncat(name, argv[i], sizeof name - strlen(name) - 1); } trim(name);
+        /* owner 2026-12-15: a clone is a NEW numbered entity, named clone_<#> until it is named (the start screen passes the placeholder "Clone"; an empty name means the same) */
+        if (!name[0] || !strcmp(name, "Clone")) snprintf(name, sizeof name, "clone_%d", ncl + 1);
         if (!name[0] || (long)strlen(name) > name_max) { fprintf(stderr, "bad clone name\n"); return 2; } for (char *c = name; *c; c++) if (*c == '|' || (unsigned char)*c < 32) { fprintf(stderr, "bad clone name\n"); return 2; }
         if (tears < clone_cost) { fprintf(stderr, "not enough tears\n"); return 4; }
         if (ncl >= MAXC) return 2;
