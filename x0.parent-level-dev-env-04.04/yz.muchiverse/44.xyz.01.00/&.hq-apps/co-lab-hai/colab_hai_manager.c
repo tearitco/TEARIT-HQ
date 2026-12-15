@@ -263,6 +263,21 @@ static void drain_incoming(void) {
         char tmp[CH_LINE_BUF];
         snprintf(tmp, sizeof(tmp), "%s", line);
         if (!split2(tmp, &agent, &msg)) continue;
+        /* owner 2026-12-15: a post may name its own room as "agent@<session id>" (env COLAB_ROOM in colab_hai_post.sh).
+         * It goes to THAT session's pending.txt, so opencode can have a room of its own while claude and grok stay in the
+         * current one. No room = unchanged. The owner approves it by selecting that session in the sidebar. */
+        char *at = strchr(agent, '@');
+        if (at && at[1] && strspn(at + 1, "0123456789") == strlen(at + 1)) {
+            char sid[32], base[PATH_BUF], alt[PATH_BUF + 40];
+            snprintf(sid, sizeof sid, "%s", at + 1);
+            *at = 0;
+            snprintf(base, sizeof base, "%s", g_pending_path);
+            char *s1 = strrchr(base, '/');
+            if (s1) { *s1 = 0; s1 = strrchr(base, '/'); if (s1) *s1 = 0; }
+            snprintf(alt, sizeof alt, "%s/%s/pending.txt", base, sid);
+            FILE *af = fopen(alt, "a");
+            if (af) { fprintf(af, "%ld|%s|%s\n", (long)now, agent, msg); fclose(af); continue; }
+        }
         fprintf(pf, "%ld|%s|%s\n", (long)now, agent, msg);
     }
     fclose(pf);
