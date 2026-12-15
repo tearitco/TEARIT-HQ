@@ -6,7 +6,7 @@ GAME         | icon               |
 GAME         | label              | The Title Screen
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 24
+GAME         | n_desks            | 45
 GAME         | desk_1_id         | title
 GAME         | desk_1_label      | title
 GAME         | desk_2_id         | mothra_base
@@ -55,3 +55,45 @@ GAME         | desk_23_id         | shop_clothing
 GAME         | desk_23_label      | shop clothing
 GAME         | desk_24_id         | shop_furniture
 GAME         | desk_24_label      | shop furniture
+GAME         | desk_25_id         | buildings
+GAME         | desk_25_label      | buildings
+GAME         | desk_26_id         | frontier
+GAME         | desk_26_label      | frontier
+GAME         | desk_27_id         | gen_alpine_range
+GAME         | desk_27_label      | gen alpine range
+GAME         | desk_28_id         | gen_archipelago
+GAME         | desk_28_label      | gen archipelago
+GAME         | desk_29_id         | gen_coastal_city_plateau
+GAME         | desk_29_label      | gen coastal city plateau
+GAME         | desk_30_id         | gen_flat_golf_meadow
+GAME         | desk_30_label      | gen flat golf meadow
+GAME         | desk_31_id         | gen_highland_valley
+GAME         | desk_31_label      | gen highland valley
+GAME         | desk_32_id         | lot
+GAME         | desk_32_label      | lot
+GAME         | desk_33_id         | mine_l1
+GAME         | desk_33_label      | mine l1
+GAME         | desk_34_id         | mine_l2
+GAME         | desk_34_label      | mine l2
+GAME         | desk_35_id         | mine_l3
+GAME         | desk_35_label      | mine l3
+GAME         | desk_36_id         | museum_cars
+GAME         | desk_36_label      | museum cars
+GAME         | desk_37_id         | orbit
+GAME         | desk_37_label      | orbit
+GAME         | desk_38_id         | planet
+GAME         | desk_38_label      | planet
+GAME         | desk_39_id         | planet_192_189
+GAME         | desk_39_label      | planet 192 189
+GAME         | desk_40_id         | planet_city
+GAME         | desk_40_label      | planet city
+GAME         | desk_41_id         | system
+GAME         | desk_41_label      | system
+GAME         | desk_42_id         | worm_l1
+GAME         | desk_42_label      | worm l1
+GAME         | desk_43_id         | yard_air
+GAME         | desk_43_label      | yard air
+GAME         | desk_44_id         | yard_land
+GAME         | desk_44_label      | yard land
+GAME         | desk_45_id         | yard_sea
+GAME         | desk_45_label      | yard sea
