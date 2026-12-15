@@ -24,3 +24,6 @@ Owner, 2026-12-15: "make sure everyone is reusing reusable harnesses, scripts an
 - Several harness cases (title_driver, title_drive, title_cars, title_arrest, title_editor, title_menu) repeat the same setup block (copy options, missions, keys; build three ops). A shared setup include or a `SETUP` verb in `harness_case_op` may remove hundreds of lines. Check: `grep -c "title_op-builds-strict"`.
 - Blueprintz (`&.hq-apps/blueprintz`) is the book, pages and events editor; whether the doom4 and title pages are expressed in it, or only in raw `.pdl`, is NOT yet known. Check: does `bp_scan` list their pages?
 - Every new job I wrote repeated the same `WORKER` row text by copy. A `WORKER` default per machine (a named profile in `oc_job_op`) would remove the copying and the risk of a stale line (debil `--dir` bug). Check: `grep -c "^WORKER" jobs/*.job.pdl`.
+
+## OBSERVED later 2026-12-15 (owner network order)
+- `palnet_peer.c` exists as separate copies in at least five apps (041.pal-chain, TSC_ELO, myne-qrypto/qtc, plus-phone/true-swords-clash, the zoo ink folder). Command: `find 44.xyz.01.00 -name "palnet_peer*.c"`. Same name, possibly same bytes: CHECK with `md5sum` before the network job picks one; fork drift is likely (memory note: it was 127.0.0.1-only). A real shared module (text-include) or one op would remove the copies.
