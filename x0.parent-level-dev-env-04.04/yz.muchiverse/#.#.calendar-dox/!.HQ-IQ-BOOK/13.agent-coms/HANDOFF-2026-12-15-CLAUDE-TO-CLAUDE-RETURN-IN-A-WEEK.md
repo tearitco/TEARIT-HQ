@@ -30,3 +30,8 @@ Title driver started by hand (pid may be dead; dies with the editor window); edi
 
 ## First hour when I return
 1. `git log --oneline -15`, `git -C .kilo/worktrees/grok log --oneline -10`; read the room tail. 2. Read games draft + judge it. 3. Check Grok's N1 result (both ledgers same row hash?). 4. Ask owner: stay on Grok management, or build continuous planet-to-city map?
+
+## Push state (2026-12-15, owner ordered push and ff main)
+- `origin/main` fast-forwarded to 3dfd9d9de (= local claude at that time). DONE.
+- `git push origin claude` was REJECTED: origin/claude holds 67 commits not in local claude (another agent: google signin / QuickJS work, merge 31a3d6d49). NOT forced. Decision for the owner: merge origin/claude into claude (in a scratch worktree), or leave origin/claude as is since main already has my work. Never force-push.
+- Local `main` branch ref not yet moved (`git branch -f main claude` failed in my command chain); `git fetch` then `git branch -f main origin/main` is safe (main is not checked out).
