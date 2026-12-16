@@ -1,0 +1,23 @@
+# title_fall (2026-12-15): the optional fall_max.txt of the title walking rule (precedent: rmmc rules.pdl fall_max = 3). Drafted by a free worker (job mv_fall), JUDGED by jobs/mv_fall_judge.c with HAND VALUES worked before the run (map 9630 / 9999 / 9500 / 5555: drops of 3 allowed at fall_max 3, a drop of 4 BLOCKED, 4 allowed at fall_max 4, 0 blocks any drop but not a flat move, climbing still blocked, 64 moves identical to the frozen old rule when there is no file or a bad file). The old rule is frozen in jobs/title_step_before_fall.c for the regression half. The judge fails on the old op (checked 2026-12-15: it fails the two fall checks).
+RESULTS | ../results/title_fall.txt
+CASE    | fall
+SCRATCH |
+COPY | @.apps/0_the_title_screen/jobs/mv_fall_judge.c | mv_fall_judge.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/g.bin | $HOUSE/@.apps/0_the_title_screen/ops/title_step.c
+EXPECT_EXIT | 0 | title_step-builds-strict-with-the-fall-rule
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/o.bin | $HOUSE/@.apps/0_the_title_screen/jobs/title_step_before_fall.c
+EXPECT_EXIT | 0 | the-frozen-old-rule-builds
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/j.bin | $T/mv_fall_judge.c
+EXPECT_EXIT | 0 | the-judge-builds
+RUN | sh | -c | cd $T && ./j.bin
+EXPECT_EXIT | 0 | the-judge-passes
+EXPECT_OUT | JUDGE PASSED | all-ten-hand-value-checks-pass
+CASE    | mutation
+SCRATCH |
+COPY | @.apps/0_the_title_screen/jobs/mv_fall_judge.c | mv_fall_judge.c
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/g.bin | $HOUSE/@.apps/0_the_title_screen/jobs/title_step_before_fall.c
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/o.bin | $HOUSE/@.apps/0_the_title_screen/jobs/title_step_before_fall.c
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/j.bin | $T/mv_fall_judge.c
+RUN | sh | -c | cd $T && ./j.bin
+EXPECT_EXIT | 1 | MUTATION-the-old-rule-with-no-fall-rule-FAILS-the-judge
+EXPECT_OUT | JUDGE FAILED | the-failure-is-reported

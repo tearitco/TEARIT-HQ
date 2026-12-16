@@ -1,0 +1,2 @@
+344	140	VISIT THE HOME PLANET	goto	planet
+spawn 256 250

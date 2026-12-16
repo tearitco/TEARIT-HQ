@@ -21,7 +21,7 @@ HOUSE_ROOT="$(cd "$HOUSE_ROOT" && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 XHTPM="$HERE/irc-chat-hq.xhtpm"
 MGR="$HERE/ops/+x/irc_chat_manager.+x"
-RENDER_OPS_DIR="$HOUSE_ROOT"/*.monads/*.livedesk-taskbar/ops
+RENDER_OPS_DIR="$HOUSE_ROOT"/_.monads/_.livedesk-taskbar/ops
 BIN="$(cd $RENDER_OPS_DIR && pwd)/+x/khtpm_core_render.+x"
 
 [ -x "$BIN" ] || (cd $RENDER_OPS_DIR && sh build_core_render.sh) || true
@@ -47,7 +47,9 @@ if [ -n "$pids" ]; then
     [ -n "$pids" ] && { echo "$pids" | xargs -r kill -KILL; sleep 1; }
 fi
 
-setsid nohup "$BIN" "$HOUSE_ROOT" "$XHTPM" \
+# macOS has no setsid; fall back to plain nohup there
+SETSID=""; command -v setsid >/dev/null 2>&1 && SETSID=setsid
+$SETSID nohup "$BIN" "$HOUSE_ROOT" "$XHTPM" \
     >"$LOG_DIR/irc-chat-hq.log" 2>&1 < /dev/null &
 printf '%s %s 0 0 irc-chat-hq\n' "$!" "$!" >> "$HOUSE_ROOT/#.desktop/livedesk_proc_list.txt" 2>/dev/null || true
 disown 2>/dev/null || true

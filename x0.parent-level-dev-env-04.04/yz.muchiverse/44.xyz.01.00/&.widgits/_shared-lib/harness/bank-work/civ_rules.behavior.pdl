@@ -1,0 +1,16 @@
+# Work-intent entry (2026-11-29): checking or changing a rule of the civ-snes game (stages A to F: combat, terrain and growth, technology, score, governments and happiness, space race). Seeds are hand-authored guesses; only WEIGHT is measured.
+BEHAVIOR | work.civ_rules
+KIND | spoke
+KEYWORDS | civ, civilization, government, happiness, disorder, anarchy, revolution, apollo, spaceship, tech, technology, combat, conquest
+SYNONYM | space | 0.5
+SYNONYM | score | 0.4
+SYNONYM | terminal | 0.4
+SYNONYM | monarchy | 0.7
+SYNONYM | republic | 0.5
+SYNONYM | luxury | 0.5
+SENTENCE | Read the rules doc, then run the civ-snes cases; every rule is an op with its own case and mutants.
+SEQUENCE | 1 | read 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md
+SEQUENCE | 2 | exec ./ops/+x/harness_case_op.+x cases/civ_snes_gov.pdl
+SOURCE | hand-authored 2026-11-29 (claude, Sonnet); keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

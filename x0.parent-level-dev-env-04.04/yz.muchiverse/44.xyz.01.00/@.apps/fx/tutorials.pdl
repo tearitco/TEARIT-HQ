@@ -1,0 +1,5 @@
+# +fx book tutorials (2026-12-11). A tutorial is DATA: a lesson file plus one line per step. The film op makes the film when asked.
+# fx_first_trade: how to see a pair, make a paper sale and read the Account page. Placeholder rates and facts: say so in the lesson.
+TUTORIAL | fx_first_trade | fx | 1 Your first paper trade | tutorials/fx_first_trade.pdl
+VIDEO | v_fx_first_trade | fx_first_trade | tutorials/fx_first_trade.lines.pdl | random | 60 | XO
+SERIES | fx | +fx | fx_first_trade

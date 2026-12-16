@@ -1,0 +1,173 @@
+# civ_snes_space - STAGE E of the real Civilization 1 rules in civ-snes (decision D177, BOOK 16.game/CIV1-REAL-RULES-... section 7): the space race.
+# HYPOTHESIS: the Apollo Program (advance Space Flight, 600 resources) must exist anywhere in the world before any civ builds ship parts; structures (Space Flight, 80), components (Plastics, 160) and modules (Robotics, 320) are built in a city like a unit but complete in place (derived PROJECT row, nothing is born); a civ with at least one of each may `launch` (LAUNCH row); the ship arrives space_flight_turns later and the first arrival wins (VICTORY row, kind space); after that every verb is refused.
+# CRITERION (hand-computed): fixture fs = a four-advance tech file (alphabet, space_flight, plastics, robotics: the real tree needs about 40 advances, see section 1), research cost 0 so one advance a turn, grass 100 resources (a city makes 198 shields a turn with the centre and one worked tile: 100-1 each), flight 3 turns. Four research turns (turns 1 to 4), Apollo at turn 5 (stock 762 >= 600 already), parts at turns 6, 7, 8, LAUNCH at turn 8, arrival at turn 11, VICTORY|civ1|space|11. 5 mutants and 2 forged ledgers are caught.
+RESULTS | ../results/civ_snes_space.txt
+CASE | space
+SCRATCH
+MKDIR | app/ops/+x
+MKDIR | fs/ops/+x
+COPY | @.apps/civ-snes/rules.pdl | app/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | app/text.pdl
+COPY | @.apps/civ-snes/tech.pdl | app/tech.pdl
+COPY | &.widgits/_shared-lib/harness/cases/fixtures/civ_snes_space_tech.pdl | fs/tech.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/civ_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | the op compiles with -Wall -Wextra -Werror
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/fs/ops/+x/civ_op.+x
+RUN | cp | $T/app/text.pdl | $T/fs/text.pdl
+RUN | cp | $T/app/rules.pdl | $T/fs/rules.pdl
+RUN | sed | -i | s/^RULE \p sea \p 42/RULE \p sea \p 0/ | $T/fs/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_warrior \p 2/RULE \p mp_warrior \p 60/ | $T/fs/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/fs/rules.pdl
+RUN | sed | -i | s/^RULE \p yield_grass_r \p 0/RULE \p yield_grass_r \p 100/ | $T/fs/rules.pdl
+RUN | sed | -i | s/^RULE \p tech_cost_base \p [0-9]*/RULE \p tech_cost_base \p 0/ | $T/fs/rules.pdl
+RUN | sed | -i | s/^RULE \p space_flight_turns \p 15/RULE \p space_flight_turns \p 3/ | $T/fs/rules.pdl
+# ================= (1) THE DATA: the real tree and the unlocks
+EXPECT_HAS | app/rules.pdl | RULE \p cost_apollo \p 600\n | PC-MAN section 7 / stopgap minimum: cost_apollo
+EXPECT_HAS | app/rules.pdl | RULE \p cost_structure \p 80\n | PC-MAN section 7 / stopgap minimum: cost_structure
+EXPECT_HAS | app/rules.pdl | RULE \p cost_component \p 160\n | PC-MAN section 7 / stopgap minimum: cost_component
+EXPECT_HAS | app/rules.pdl | RULE \p cost_module \p 320\n | PC-MAN section 7 / stopgap minimum: cost_module
+EXPECT_HAS | app/rules.pdl | RULE \p space_min_structure \p 1\n | PC-MAN section 7 / stopgap minimum: space_min_structure
+EXPECT_HAS | app/rules.pdl | RULE \p space_min_component \p 1\n | PC-MAN section 7 / stopgap minimum: space_min_component
+EXPECT_HAS | app/rules.pdl | RULE \p space_min_module \p 1\n | PC-MAN section 7 / stopgap minimum: space_min_module
+EXPECT_HAS | app/tech.pdl | TECH \p space_flight \p computers \p rocketry\n | the real tree: Space Flight needs Computers and Rocketry
+EXPECT_HAS | app/tech.pdl | TECH \p robotics \p plastics \p computers\n | the real tree: Robotics needs Plastics and Computers
+EXPECT_HAS | app/tech.pdl | UNLOCK \p apollo \p space_flight\n | PC-MAN section 7: the advance each project needs
+EXPECT_HAS | app/tech.pdl | UNLOCK \p structure \p space_flight\n | PC-MAN section 7: the advance each project needs
+EXPECT_HAS | app/tech.pdl | UNLOCK \p component \p plastics\n | PC-MAN section 7: the advance each project needs
+EXPECT_HAS | app/tech.pdl | UNLOCK \p module \p robotics\n | PC-MAN section 7: the advance each project needs
+RUN | $T/app/ops/+x/civ_op.+x | $T/real.txt | new | 4 | small | normal | 1 | random
+RUN | $T/app/ops/+x/civ_op.+x | $T/real.txt | found | u1
+RUN | $T/app/ops/+x/civ_op.+x | $T/real.txt | build | c1 | component
+EXPECT_EXIT | 4 | NEGATIVE-on-the-real-tree-a-fresh-game-cannot-build-a-component
+EXPECT_OUT | Needs Plastics | the refusal names the advance
+# ================= (2) THE RACE on the fixture tree
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | found | u1
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | seat | civ2 | human
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | build | c1 | apollo
+EXPECT_EXIT | 4 | NEGATIVE-the-Apollo-Program-needs-the-advance
+EXPECT_OUT | Needs Space Flight | the refusal names the advance
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | research | civ1 | alphabet
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | research | civ1 | space_flight
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | research | civ1 | plastics
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | research | civ1 | robotics
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | build | c1 | structure
+EXPECT_EXIT | 4 | NEGATIVE-ship-parts-need-the-Apollo-Program-to-exist-first
+EXPECT_OUT | Apollo Program must exist | the refusal says why
+RUN | cp | $T/s.txt | $T/p1.txt
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | build | c1 | apollo
+EXPECT_EXIT | 0 | the Apollo Program is ordered
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT | PROJECT\pc1\pciv1\papollo | HAND: the stock is already 762 (4 turns of 198 less three warriors), 762 >= 600: it completes on the first endturn
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | space | civ1
+EXPECT_OUT | apollo=1 structure=0 component=0 module=0 launched=0 | the wonder exists, no part yet
+RUN | cp | $T/s.txt | $T/p2.txt
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | build | c1 | apollo
+EXPECT_EXIT | 4 | NEGATIVE-a-second-Apollo-Program-is-refused
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | launch | civ1
+EXPECT_EXIT | 4 | NEGATIVE-no-launch-without-parts
+EXPECT_OUT | at least one structure | the refusal says what is missing
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | build | c1 | structure
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT | PROJECT\pc1\pciv1\pstructure | HAND: structure costs less than the stock: it completes on the next endturn
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | build | c1 | component
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT | PROJECT\pc1\pciv1\pcomponent | HAND: component costs less than the stock: it completes on the next endturn
+RUN | cp | $T/s.txt | $T/p3.txt
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | build | c1 | module
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT | PROJECT\pc1\pciv1\pmodule | HAND: module costs less than the stock: it completes on the next endturn
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | space | civ1
+EXPECT_OUT | apollo=1 structure=1 component=1 module=1 launched=0 | one of each
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | launch | civ1
+EXPECT_OUT | LAUNCH\pciv1\p1\p1\p1\p8 | HAND: 4 research turns + 1 Apollo + 3 parts = turn 8
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | launch | civ1
+EXPECT_EXIT | 4 | NEGATIVE-a-second-launch-is-refused
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | space | civ1
+EXPECT_OUT | launched=8 arrives=11 | 8 + space_flight_turns 3 = 11
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT_LACKS | VICTORY | NEGATIVE-no-victory-after-one-flight-turn
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT_LACKS | VICTORY | NEGATIVE-no-victory-after-two-flight-turns
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT | VICTORY\pciv1\pspace\p11 | HAND: arrival on turn 11
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | victory
+EXPECT_OUT | winner=civ1 kind=space turn=11 | the victory verb names the kind
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_EXIT | 4 | NEGATIVE-every-verb-is-refused-after-the-victory
+RUN | $T/fs/ops/+x/civ_op.+x | $T/s.txt | verify
+EXPECT_EXIT | 0 | the whole race replays
+RUN | grep | -c | ^PROJECT | $T/s.txt
+EXPECT_OUT | 4 | VACUITY: the ledger really holds the four projects
+# ================= (3) FORGED LEDGERS
+RUN | sh | -c | grep -v ^PROJECT.c1.civ1.component $T/s.txt > $T/f1.txt; cmp -s $T/s.txt $T/f1.txt
+EXPECT_EXIT | 1 | VACUITY-the-PROJECT-row-really-went
+RUN | $T/fs/ops/+x/civ_op.+x | $T/f1.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-ledger-missing-a-derived-PROJECT-row-is-refused
+RUN | sh | -c | grep -v ^VICTORY $T/s.txt > $T/f2.txt; cmp -s $T/s.txt $T/f2.txt
+EXPECT_EXIT | 1 | VACUITY-the-VICTORY-row-really-went
+RUN | $T/fs/ops/+x/civ_op.+x | $T/f2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-ledger-missing-its-VICTORY-row-is-refused
+# ================= (4) SABOTAGE
+MKDIR | m1/ops/+x
+RUN | cp | $T/fs/text.pdl | $T/m1/text.pdl
+RUN | cp | $T/fs/rules.pdl | $T/m1/rules.pdl
+RUN | cp | $T/fs/tech.pdl | $T/m1/tech.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+RUN | sed | -i | s/if (kind >= 5 \&\& !W->apollo) return/if (0) return/ | $T/m1/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m1: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1/ops/+x/civ_op.+x | $T/m1/civ_op.c
+RUN | cp | $T/p1.txt | $T/m1/l.txt
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | build | c1 | structure
+EXPECT_EXIT | 0 | SABOTAGE m1 CAUGHT: parts without the Apollo Program are accepted (the real op refuses, exit 4)
+MKDIR | m2/ops/+x
+RUN | cp | $T/fs/text.pdl | $T/m2/text.pdl
+RUN | cp | $T/fs/rules.pdl | $T/m2/rules.pdl
+RUN | cp | $T/fs/tech.pdl | $T/m2/tech.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+RUN | sed | -i | s/if (kind == 4 \&\& W->apollo) return/if (0) return/ | $T/m2/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m2: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m2/ops/+x/civ_op.+x | $T/m2/civ_op.c
+RUN | cp | $T/p2.txt | $T/m2/l.txt
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | build | c1 | apollo
+EXPECT_EXIT | 0 | SABOTAGE m2 CAUGHT: a second Apollo Program is accepted (the real op refuses, exit 4)
+MKDIR | m3/ops/+x
+RUN | cp | $T/fs/text.pdl | $T/m3/text.pdl
+RUN | cp | $T/fs/rules.pdl | $T/m3/rules.pdl
+RUN | cp | $T/fs/tech.pdl | $T/m3/tech.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+RUN | sed | -i | s/ \p\p W->parts\[civ\]\[2\] < rule("space_min_module"))/)/ | $T/m3/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m3: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3/ops/+x/civ_op.+x | $T/m3/civ_op.c
+RUN | cp | $T/p3.txt | $T/m3/l.txt
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | launch | civ1
+EXPECT_EXIT | 0 | SABOTAGE m3 CAUGHT: a launch without a module is accepted (the real op refuses, exit 4)
+MKDIR | m4/ops/+x
+RUN | cp | $T/fs/text.pdl | $T/m4/text.pdl
+RUN | cp | $T/fs/rules.pdl | $T/m4/rules.pdl
+RUN | cp | $T/fs/tech.pdl | $T/m4/tech.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+RUN | sed | -i | s/W->turn >= W->launch\[civ\]\[0\] + W->launch\[civ\]\[1\]/W->turn >= W->launch[civ][0]/ | $T/m4/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m4: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m4/ops/+x/civ_op.+x | $T/m4/civ_op.c
+RUN | $T/m4/ops/+x/civ_op.+x | $T/s.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m4 CAUGHT: arrival ignores the flight time (the real op replays the ledger)
+MKDIR | m5/ops/+x
+RUN | cp | $T/fs/text.pdl | $T/m5/text.pdl
+RUN | cp | $T/fs/rules.pdl | $T/m5/rules.pdl
+RUN | cp | $T/fs/tech.pdl | $T/m5/tech.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+RUN | sed | -i | s/else W->parts\[c->civ\]\[pk - 5\]++;/;/ | $T/m5/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m5: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m5/ops/+x/civ_op.+x | $T/m5/civ_op.c
+RUN | $T/m5/ops/+x/civ_op.+x | $T/s.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m5 CAUGHT: finished parts are not counted (the real op replays the ledger)

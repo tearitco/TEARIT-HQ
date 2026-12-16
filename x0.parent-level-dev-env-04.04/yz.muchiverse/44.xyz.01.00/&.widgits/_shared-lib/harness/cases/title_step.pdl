@@ -1,0 +1,56 @@
+# title_step (2026-12-13, drafted by opencode/muse-ember-1.1-free via oc_job_op, read line by line by me): the pure walking and Enter rule of a room page (R2, the rule behind title_driver). Scratch copies of the real title and base desks. Controls: a hotspot cell and a wall block the walk, an edge blocks, Enter beside nothing says NOTHING, an unknown key is refused. NOT proven here: the key relay, the 3D board.
+RESULTS | ../results/title_step.txt
+CASE    | step
+SCRATCH |
+MKDIR | t
+MKDIR | b
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/map.txt | t/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/hotspots.txt | t/hotspots.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/map.txt | b/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/hotspots.txt | b/hotspots.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/step | $HOUSE/@.apps/0_the_title_screen/ops/title_step.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/step | $T/t | spawn
+EXPECT_OUT | POS 6 6 | title-spawn
+RUN | $T/step | $T/t | 6 | 6 | left
+EXPECT_OUT | POS 5 6 | walks-left
+RUN | $T/step | $T/t | 5 | 4 | up
+EXPECT_OUT | HINT CENTROID: press Enter | hint-names-the-cell-beside
+RUN | $T/step | $T/t | 5 | 3 | up
+EXPECT_OUT | BLOCKED | NEGATIVE-a-hotspot-cell-blocks
+RUN | $T/step | $T/t | 5 | 3 | enter
+EXPECT_OUT | ACT centroid - | enter-plays-the-verb
+RUN | $T/step | $T/t | 6 | 6 | enter
+EXPECT_OUT | NOTHING | NEGATIVE-enter-beside-nothing
+RUN | $T/step | $T/t | 0 | 0 | left
+EXPECT_OUT | BLOCKED | NEGATIVE-the-map-edge-blocks
+RUN | $T/step | $T/b | 106 | 72 | up
+EXPECT_OUT | BLOCKED | NEGATIVE-a-base-hotspot-cell-blocks
+RUN | $T/step | $T/b | 105 | 71 | enter
+EXPECT_OUT | ACT stub helipad | base-helipad-hotspot
+RUN | $T/step | $T/t | 6 | 6 | jump
+EXPECT_EXIT | 2 | NEGATIVE-unknown-key-refused
+# --- 2026-12-13 geometry cells (Option A; the code part drafted by opencode/subq-savant-1.4-free via oc_job_op, read by me). HAND VALUES: the base deck cells are sea glyph 1 in map.txt and 3 in geom_cells.txt; the north rail cell (90,66) is taller (4) than the deck (90,67) = 3 (the rail has a GAP at the bridge mouth x 95..99 since 2026-12-13, so the test column is 90). So a step up from the deck onto the rail is BLOCKED with geom_cells.txt and is allowed (POS 90 66) without it, a walk along the deck stays allowed, and a blocked_glyphs.txt "1" blocks stepping onto bare sea.
+MKDIR | g
+MKDIR | n
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/map.txt | g/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/hotspots.txt | g/hotspots.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | g/geom_cells.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/map.txt | n/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/hotspots.txt | n/hotspots.txt
+RUN | $T/step | $T/g | 90 | 67 | up
+EXPECT_OUT | BLOCKED | geom-rail-taller-than-deck-blocks
+RUN | $T/step | $T/n | 90 | 67 | up
+EXPECT_OUT | POS 90 66 | NEGATIVE-the-same-step-without-geom-cells-is-allowed
+RUN | $T/step | $T/g | 96 | 70 | right
+EXPECT_OUT | POS 97 70 | geom-deck-walk-is-allowed
+WRITE | g/blocked_glyphs.txt | 1\n
+RUN | $T/step | $T/g | 96 | 70 | left
+EXPECT_OUT | POS 95 70 | blocked-sea-glyph-does-not-block-a-deck-cell-over-sea
+RUN | $T/step | $T/g | 78 | 80 | left
+# --- 2026-12-13 the base page has 160 rows; the old cap of 128 refused every cell at row 128 and below. HAND VALUES: (96,140) down is a legal step to (96,141) (sea at the same height); (96,159) down would leave the map (row 160 does not exist) and is BLOCKED.
+RUN | $T/step | $T/b | 96 | 140 | down
+EXPECT_OUT | POS 96 141 | row-140-is-on-the-map
+RUN | $T/step | $T/b | 96 | 159 | down
+EXPECT_OUT | BLOCKED | NEGATIVE-the-last-row-still-ends-the-map
+CLEAN |

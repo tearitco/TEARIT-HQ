@@ -1,0 +1,51 @@
+2	2	Mattress  50 tears	stub	buy_mattress
+19	2	Oil lamp  15 tears	stub	buy_oil_lamp
+2	4	Atomic lamp  80 tears	stub	buy_atomic_lamp
+19	4	Wall heater  120 tears	stub	buy_mountable_heater
+2	6	Bookcase  45 tears	stub	buy_bookcase
+19	6	Cabinet  40 tears	stub	buy_cabinet
+2	8	Storage chest  35 tears	stub	buy_chest
+19	8	Sofa  35 tears	stub	buy_sofa
+2	10	Coffee table  22 tears	stub	buy_coffee_table
+19	10	Folding cot  30 tears	stub	buy_cot
+2	12	Sleeping mat  10 tears	stub	buy_rollmat
+19	12	Fur sleeping mat  20 tears	stub	buy_fur_rollmat
+2	14	Down mattress  60 tears	stub	buy_down_mattress
+19	14	Pillow  8 tears	stub	buy_pillow
+2	16	Blanket  15 tears	stub	buy_blanket
+19	16	Down pillow  12 tears	stub	buy_down_pillow
+2	18	Down blanket  25 tears	stub	buy_down_blanket
+19	18	Reading lamp  12 tears	stub	buy_reading_light
+2	20	Ceiling light  20 tears	stub	buy_overhead_light
+19	20	Smart lamp  30 tears	stub	buy_smart_lamp
+2	22	Oxy lamp  25 tears	stub	buy_oxylamp
+19	22	Propane lantern  14 tears	stub	buy_propane_lantern
+2	24	Gasoline lantern  12 tears	stub	buy_gasoline_lantern
+19	24	Aluminum step ladder  35 tears	stub	buy_aluminum_stepladder
+2	26	Folding table  25 tears	stub	buy_tourist_table
+19	26	Wooden barrel  15 tears	stub	buy_wooden_barrel
+2	28	Metal tank  40 tears	stub	buy_metal_tank
+19	28	Wooden crate  22 tears	stub	buy_box_large_wood
+2	30	Display pedestal  30 tears	stub	buy_pedestal_square
+19	30	Brazier  35 tears	stub	buy_brazier
+2	32	Kiln  90 tears	stub	buy_kiln
+19	32	Charcoal smoker  80 tears	stub	buy_char_smoker
+2	34	Wood pallet  8 tears	stub	buy_pallet
+19	34	Doormat  5 tears	stub	buy_doormat
+2	36	Mini fridge  120 tears	stub	buy_minifridge
+19	36	Chest freezer  180 tears	stub	buy_chest_freezer
+2	38	Bed frame  55 tears	stub	buy_bed_frame
+19	38	Bunk bed  75 tears	stub	buy_bunk_bed
+2	40	Baby crib  65 tears	stub	buy_crib
+19	40	Dining table  45 tears	stub	buy_dining_table
+2	42	Wooden desk  40 tears	stub	buy_desk_wood
+19	42	Office chair  30 tears	stub	buy_office_chair
+2	44	Recliner  50 tears	stub	buy_recliner
+19	44	Tall bookshelf  42 tears	stub	buy_bookshelf_tall
+2	46	Curtains  12 tears	stub	buy_curtains
+19	46	Area rug  25 tears	stub	buy_area_rug
+2	48	Floor lamp  18 tears	stub	buy_floor_lamp
+19	48	Storage ottoman  28 tears	stub	buy_storage_ottoman
+2	50	Wooden wardrobe  60 tears	stub	buy_wardrobe_wood
+17	54	BACK TO THE STORE	goto	walmart
+spawn 17 53

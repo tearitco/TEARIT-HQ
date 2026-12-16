@@ -23,17 +23,36 @@
 
 #define BV_GPU_MAX_LEGEND 64
 #define BV_GPU_MAX_BOX    128
-#define BV_GPU_MAX_MODEL  8      /* distinct phymoji models (hero, chicken, tree_small, ...) */
+#define BV_GPU_MAX_PTEX   32     /* tile pictures a frame can carry for tile-faced pieces */
+#define BV_GPU_PTEX_PX    24
+#define BV_GPU_MAX_MODEL  88     /* charset extrusions share this list with hero/trees; 24 left classic-board people as flat boxes */
 #define BV_GPU_MDL_DIM    32     /* max local grid side */
-#define BV_GPU_MDL_DEPTH  8      /* phymoji lz is always 0..7 */
+#define BV_GPU_MDL_DEPTH  16     /* phymoji lz is 0..7; vehicle pieces (ship_01) use up to 16 */
 
 typedef struct {
     float min_x, min_y, min_z;   /* world-space AABB */
     float max_x, max_y, max_z;
     float r, g, b;               /* 0..1 flat colour (used when model < 0) */
     int   self_lit;              /* 1 = skip the ground-light multiply (sun/moon) */
+    int   wire;                  /* 0 = solid, 1 = edges only (wire_edge wide), 2 = thin edges (wire_thin wide), 3 = translucent (D196: blended over what is behind, poured water) */
     int   model;                 /* >=0 -> raymarch phymoji model[model] inside the box instead of a flat fill */
 } BvGpuBox;
+
+/* TRUE GEOMETRY (2026-12-13, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): analytic shapes beside the boxes, tested per pixel in the shader with the same maths as bv_geom_ray.inc.
+ * kind 0 = convex prism (n <= 8 corners vx,vz in the XZ plane, solid between y0 and y1; a turned box is a 4-corner prism), 1 = upright cylinder (centre cx,cz = a[0],a[2]... see below), 2 = capsule (round rail).
+ * prism: y0,y1,n,vx[],vz[]   cylinder: y0,y1, r in rad, centre in a[0] (x) and a[2] (z)   capsule: rad, ends a[] and b[] (x,y,z). rgb 0..1 flat colour. A ray that starts inside a shape does not draw it. */
+#define BV_GPU_MAX_PART 128   /* particles per frame: two vec4 each (the shader arrays u_pp and u_pc must match); the renderer keeps the nearest ones */
+#define BV_GPU_MAX_GEO 2048   /* shapes the GPU sees PER FRAME: one data-texture ROW each (8 RGBA32F texels, texture unit 8; was 64 uniform vec4 arrays until 2026-12-14, which dropped the rest silently). A page may hold more: the renderer keeps the nearest ones and reports gpu_geo_dropped */
+typedef struct {
+    int   kind;
+    float y0, y1, rad;
+    float a[3], b[3];
+    float rgb[3];
+    int   n;
+    float vx[8], vz[8];
+    char  name[24];              /* the geometry row name (the loader matches SPIN rows by it) */
+    float spin_dps, spin_x, spin_z; /* MOTION: degrees per second about the pivot (cell space), 0 = still; applied by bvg_spin before placing; the GPU never reads these */
+} BvGpuGeo;
 
 typedef struct {
     int   w, h;                  /* output frame size (always written full) */
@@ -60,15 +79,57 @@ typedef struct {
     float legend_bbox[BV_GPU_MAX_LEGEND][4];  /* u0,v0,u1,v1 in 0..1 */
 
     float light_level;           /* ground light 0..1 (ambient floor already applied) */
+    /* Local lights (a desk's lights.pdl, opt-in): light_amb_on != 0 REPLACES the sun's light_level with light_amb for this desk (a ship interior is lit by its own lamps, not the clock); each light adds colour * strength * (1 - d / radius)^2 at a hit point d cells away.
+     * pos = x, y, z (world cells, the same space as the grid and the boxes), radius; col = r, g, b (0..1), strength. light_n == 0 and light_amb_on == 0 draws exactly as before. */
+#define BV_GPU_MAX_LIGHT 8
+    int   light_n, light_amb_on; float light_amb;
+    float light_pos[BV_GPU_MAX_LIGHT][4], light_col[BV_GPU_MAX_LIGHT][4];
     float sky[3];                /* 0..1 */
 
+    /* maker_view (RPG Maker tile terrain): per-cell atlas. When maker != 0 the grid holds solid voxels (legend glyph 1) and each hit
+     * voxel is textured from the atlas: level 0 uses the cell's floor slot, levels above use its wall slot. cells = cells_w*cells_h
+     * pairs of uint16 {floor_slot, wall_slot} (slot 0 = blank); atlas = RGBA8 atlas_w x atlas_h, atlas_cols tiles per row of tile_px px.
+     * maker_id changes whenever the atlas/cell data changes (the GL textures are re-uploaded only then). */
+    int   rock;                 /* maker maps: atlas slot of the hung (negative z) blocks, 0 = none */
+    int   zoff;                 /* maker maps: grid level of the floor (levels below it are DEPTH blocks) */
+    int   maker, maker_id, atlas_w, atlas_h, atlas_cols, tile_px, cells_w, cells_h;
+    const unsigned short *under;   /* maker maps, optional: cells_w * cells_h tile slots of a second solid run under a column (see the cells.txt tokens 4..6 in bv_render_3d.c); a voxel below the floor level minus one in such a column is painted with this slot. NULL = none. */
+    const unsigned char  *atlas;
+    const unsigned short *cells;
+    /* Far-plane sky. Sampled only when a ray misses. para == NULL keeps u_sky.
+     * loop tiles across the frame. The camera vectors are not involved. */
+    const unsigned char *para;
+    int para_w, para_h, para_loop_x, para_loop_y;
+    int para_ver;               /* bumped when the sky pixels change under the same maker_id (a day / night phase change): re-upload */
+    int see_through;             /* view.pdl see_through=1: no sky, no parallax, miss alpha 0 */
+    float fog_start, fog_end;    /* distance fog in cells: hits fade to the sky colour between start and end; fog_end <= fog_start = off */
+    float wire_edge, wire_thin;  /* edge half-widths in cells for wire 1 / wire 2; 0 = defaults (0.10 / 0.03) */
+    int   cut_on, cut_y;         /* see-through cutaway: cells with level >= cut_y between the eye and cut_pos are blended over what is behind them */
+    float cut_pos[3], cut_r, cut_a;  /* cut_pos = world point to keep visible (the character); cut_r = half-width of the blended wall face in cells (0 = 8); cut_a = opacity of the blended cells (0 = 0.3) */
+    float cut_depth;            /* how many cells toward the camera the face reaches (0 = 12) */
+    int   cut_base;             /* a column must reach this many levels above cut_y to count as a wall (the map's own extrusion height); 0 = no height test */
+    int   cloud_on, cloud_clump, cloud_pct, cloud_seed;   /* D226 SKY LAYER: ray-plane cloud slab, zero boxes */
+    float cloud_y, cloud_h, cloud_w, cloud_d;             /* slab bottom (world y), thickness, map width, map depth in cells */
+    int   cl_n; float cl_a[10][4]; int cl_b[10][4];        /* D227 SKY LAYERS (up to 10 kinds): a = y, thickness, map width, map depth; b = clump, pct, seed, look (0 puffy 1 flat 2 thin 3 dark) */
+    float plants;                                          /* crossed-sprite plants on empty cells above solid ground: density 0..1, 0 = off (zero-initialised scenes keep the old picture) */
+    int   plant_seed;                                      /* plant placement hash seed */
     int   box_n;
     BvGpuBox box[BV_GPU_MAX_BOX];
+    int   geo_n;                  /* true-geometry shapes (BvGpuGeo above); 0 = none, the picture is exactly as before */
+    BvGpuGeo geo[BV_GPU_MAX_GEO];
+    int   part_n;                 /* PARTICLES (2026-12-14, bv_particles.inc): soft translucent spheres drawn after the scene, far to near; 0 = none, the picture is exactly as before */
+    float part_p[BV_GPU_MAX_PART][4];   /* world x, y, z, radius */
+    float part_c[BV_GPU_MAX_PART][4];   /* r, g, b, alpha */
 
     /* phymoji models: dense local occupancy+colour grids. model_dim[m]
      * = {lx_count, ly_count, lz_count}; voxel (x,y,z) at
      * model_vox[m][((z*BV_GPU_MDL_DIM + y)*BV_GPU_MDL_DIM + x)*4],
      * RGBA, a=255 solid. */
+    /* TILE-FACED MODEL PIECES (owner 2026-10-27: the skiff is tile cubes with real tile textures like the ship, not a mosaic of voxel colours): a box whose .model is
+     * (model id + 256) carries a model whose voxels are CELLS: r = tile index for the top face, g = tile index for the side faces (into ptex), a = 255 solid. The shader gives each
+     * cell's faces the picture of that tile (BV_GPU_PTEX_PX x BV_GPU_PTEX_PX RGBA, uv across the whole face), exactly how the ship's own tile cubes are drawn. ptex_n tiles are used. */
+    int   ptex_n;
+    unsigned char ptex[BV_GPU_MAX_PTEX][BV_GPU_PTEX_PX * BV_GPU_PTEX_PX * 4];
     int   model_n;
     int   model_dim[BV_GPU_MAX_MODEL][3];
     unsigned char model_vox[BV_GPU_MAX_MODEL][BV_GPU_MDL_DIM * BV_GPU_MDL_DIM * BV_GPU_MDL_DEPTH * 4];
@@ -80,6 +141,14 @@ int  bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out);
 /* Keep the EGL context + GL objects alive across bv_gpu_raymarch()
  * calls (daemon mode). Passing 0 tears them down. */
 void bv_gpu_set_persistent(int on);
+int bv_gpu_column_top(const BvGpuScene *s, int gx, int gz);   /* highest solid level of a grid column, -1 = none / outside; the cutaway floor */
+/* 1 when the point (x = column, y = up / level, z = row, grid coordinates) lies inside a solid voxel of the grid; 0 for air and for anything outside the grid. */
+int bv_gpu_solid_at(const BvGpuScene *s, double x, double y, double z);
+/* Third-person spring arm (owner 2026-10-28: "the camera must not start in the floor"): eye[3] is the camera, target[3] the character. If the eye is in a solid voxel it is pulled toward the
+ * target along the straight line, in `steps` equal steps, to the first point that is clear, plus one more step of slack. Returns the fraction of the original distance kept (1.0 = untouched,
+ * 0.0 = no clear point on the line, eye left where it was). Pure: reads the grid only. */
+double bv_gpu_pull_in(const BvGpuScene *s, const double target[3], double eye[3], int steps);
+void bv_gpu_set_shader_path(const char *path);   /* where ops/bv_raymarch.frag is (the fragment shader lives in that file, read when the GL context is created; BV_SHADER_FILE overrides) */
 
 /* Explicit teardown (called on daemon exit; also implied by
  * set_persistent(0)). Safe to call when nothing is initialised. */

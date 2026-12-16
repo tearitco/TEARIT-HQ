@@ -1,0 +1,2 @@
+# feel.pdl (2026-12-15, CONFIG): how movement FEELS for a person, read by title_driver after keys.pdl. Precedent: rmmc keys.pdl step_ms (a held arrow key repeats about 55 times a second; a press inside the window is dropped, not queued; 120 = about 8 cells a second; 0 = every press steps). Kept in its own file so keys.pdl (copied by 8 harness cases and compared byte for byte with the web copy) is not changed by a feel number. A harness case that feeds fake 1 ms timestamps must not copy this file.
+RULE | step_ms | 120

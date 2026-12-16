@@ -1,0 +1,6 @@
+# Book museum (D209 v0, 2026-11-30, owner: "it needs to be a book of its own, then each thing is a page"): a VIEWING book. One PAGE per exhibit (the car, the rocket). No driver: a page is looked at, never played.
+GAME   | name        | museum
+GAME   | title       | Museum
+GAME   | kind        | editor
+GAME   | ruleset     | default
+GAME   | clock       | pause

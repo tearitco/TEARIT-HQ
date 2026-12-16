@@ -1,0 +1,25 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 45
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=Death   (var class(  Varhp- Var-loyalty I Suppose today is a good day to die...|speaker=
+NODE         | id=2 type=show_choices | choices=Move|Attack|Defend|Diplomacy|Death.|Cancel|default=0
+NODE         | id=3 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=6
+NODE         | id=4 type=if | switch_name=choice_0|compare=on
+NODE         | id=5 type=control_self_switch | letter=A|value=1
+NODE         | id=6 type=end | 
+NODE         | id=7 type=if | switch_name=choice_1|compare=on
+NODE         | id=8 type=show_text | text=9 Accidental damage to opponent peice without detection %25 chance 0 crime points|speaker=
+NODE         | id=9 type=end | 
+NODE         | id=10 type=if | switch_name=choice_2|compare=on
+NODE         | id=11 type=show_text | text=50% chance to evade attack Otherwise take half damage|speaker=
+NODE         | id=12 type=end | 
+NODE         | id=13 type=if | switch_name=choice_3|compare=on
+NODE         | id=14 type=show_text | text=-2 loyalty. (or) If peice loyalty is 2 or below , you may convert that peice now instead of doing damage.|speaker=
+NODE         | id=15 type=end | 
+NODE         | id=16 type=if | switch_name=choice_4|compare=on
+NODE         | id=17 type=exit_event | 
+NODE         | id=18 type=show_text | text=Death had a talk with them. U agreed to flip coins for your live Heads she dies. Tails They die. Or they lose 10 loyalty.|speaker=
+NODE         | id=19 type=end | 
+NODE         | id=20 type=if | switch_name=choice_5|compare=on
+NODE         | id=21 type=end | 

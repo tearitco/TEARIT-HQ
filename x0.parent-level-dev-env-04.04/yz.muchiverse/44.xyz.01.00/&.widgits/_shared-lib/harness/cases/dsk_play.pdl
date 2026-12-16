@@ -1,0 +1,146 @@
+# dsk_play: deskopoly classic ruleset, milestone M3 (spec sections 4.3, 5.4, 6, 9.3, 12.2: roll, landing, Start money, tax, rent, buy, skip, end_turn, bankruptcy to a player, over).
+# Pins were OBSERVED in scratch runs on 2026-11-08 (seed 7 classic; "tiny" = the classic board with 70 cash, no Start money and levies of 1, made in scratch so that rent causes a bankruptcy).
+# The pet policy used by autoplay here is a labelled STOPGAP (buy when affordable, else skip); M10 replaces it. Doubles, jail, cards, buildings and auctions are NOT in this milestone: those tiles resolve as todo-<kind>.
+RESULTS | ../results/dsk_play.txt
+ENV | LC_ALL | C
+
+CASE    | human
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+# M7 (2026-11-08): this case tests the game WITHOUT auctions (RULE auctions=off in its scratch ruleset: a declined tile stays with the bank, exactly the pre-M7 game, so its pinned winners and rounds stay valid). Auctions are tested in dsk_auction. LEDGER-HASH PINS were re-observed 2026-11-08: the row counts and winners are UNCHANGED (527 / 108 / 2643 rows), the hash moved only because the lobby row carries the rules hash and the scratch ruleset gained the row RULE auctions off.
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | h
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | join | A | human
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | join | B | human
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | start | 7
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | roll
+EXPECT_EXIT | 2 | NEGATIVE-no-roll-before-the-opening-is-decided
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | order
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | order
+EXPECT_OUT | first p2 | p2-wins-the-seed-7-opening
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | roll | as=p1
+EXPECT_EXIT | 2 | NEGATIVE-rolling-as-the-wrong-player-is-refused
+EXPECT_OUT | it is p2's turn, not p1's | NEGATIVE-the-refusal-names-whose-turn-it-is
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | roll
+EXPECT_OUT | p2 roll: to=7;card=luck:7;collect+50 | p2-draws-luck-7-and-collects-50
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | roll
+EXPECT_EXIT | 2 | NEGATIVE-a-second-roll-is-refused
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | buy
+EXPECT_EXIT | 2 | NEGATIVE-buy-with-nothing-for-sale-is-refused
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | end_turn
+EXPECT_OUT | p2 end_turn: next=p1;round=1 | the-round-counts-when-the-turn-wraps
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | end_turn
+EXPECT_EXIT | 2 | NEGATIVE-end-turn-before-rolling-is-refused
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | roll | as=p1
+EXPECT_OUT | p1 roll: to=8;for-sale | p1-lands-on-an-unowned-street
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | end_turn
+EXPECT_EXIT | 2 | NEGATIVE-end-turn-with-a-tile-for-sale-is-refused
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | buy
+EXPECT_OUT | p1 buy: bought-100 | p1-buys-sky2-for-100
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | status
+EXPECT_OUT | TILE 8 Sky2 owner=p1 | ownership-is-in-the-status
+EXPECT_OUT | cash=1400 | the-purchase-moved-the-cash
+EXPECT_OUT | TOTAL sum=3000 expect=3000 | money-is-conserved
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | tick
+EXPECT_OUT | waiting | a-human-seat-makes-tick-wait
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | help
+EXPECT_OUT | legal now: | help-says-what-is-legal-now
+EXPECT_OUT | DESKOPOLY-CLASSIC-HOW-TO-PLAY | help-points-at-the-how-to
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | help | roll
+EXPECT_OUT | the current player rolls two dice | help-for-one-verb
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | help | nosuchverb
+EXPECT_EXIT | 2 | NEGATIVE-help-for-an-unknown-verb-is-refused
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/h | check
+EXPECT_OUT | CHECK ok schema=2 | the-invariants-hold-mid-game
+
+CASE    | auto
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+MKDIR   | a
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | lobby | classic
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | join | C | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | start | 6
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | autoplay
+EXPECT_OUT | AUTOPLAY events=527 rounds=74 over=1 winner=p1 | three-pets-with-buildings-play-until-two-go-bankrupt
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | check
+EXPECT_OUT | CHECK ok schema=2 events=527 sum=4500 | money-conserved-after-527-rows-with-buildings-and-mortgages
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | replay
+EXPECT_EXIT | 0 | the-whole-game-replays
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | ledger_hash
+EXPECT_OUT | rows=527 hash=863e56853aa2b65e | the-ledger-hash-is-pinned
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | roll
+EXPECT_EXIT | 2 | NEGATIVE-nothing-moves-after-over
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | autoplay
+EXPECT_OUT | over=1 | autoplay-on-a-finished-game-just-reports-it
+WRITE   | a.awk | BEGIN{FS="\p"}\nFILENAME==ARGV[1]{if($1~/^TILE/){i=$2+0;k=$4;gsub(/ /,"",k);kind[i]=k;for(j=0;j<6;j++)r[i,j]=$(7+j)+0}next}\n($4=="roll"\p\p$4=="jail_roll")&&$7~/rent-/{n++;split($5,d,",");dice=d[1]+d[2];if($7~/cardroll=/){cr=$7;sub(/^.*cardroll=/,"",cr);sub(/;.*$/,"",cr);split(cr,e,",");dice=e[1]+e[2];cardutil=1}else cardutil=0;t=$7;sub(/^.*to=/,"",t);sub(/;.*$/,"",t);t=t+0;a=$7;sub(/^.*rent-/,"",a);sub(/->.*$/,"",a);a=a+0;ok=0\nif(a==0){ok=1;zero++}\nif(kind[t]=="street"){for(j=0;j<6;j++)if(a==r[t,j])ok=1;if(a==2*r[t,0]){ok=1;dbl++}else{for(j=1;j<6;j++)if(a==r[t,j])bt++}}\nif(kind[t]=="rail"){if(a==25)ok=1;if(a==50)ok=1;if(a==100)ok=1;if(a==200)ok=1;if($7~/card=/){if(a==400)ok=1}}\nif(kind[t]=="util"){if(cardutil){if(a==10*dice)ok=1}else{if(a==4*dice)ok=1;if(a==10*dice)ok=1}}\nif(!ok)bad++}\nEND{print "rentrows=" n " doubled=" dbl+0 " built=" bt+0 " zero=" zero+0 " bad=" bad+0}\n
+RUN | /usr/bin/awk | -f | $T/a.awk | $T/app/rulesets/classic/board.pdl | $T/a/ledger.txt
+EXPECT_OUT | rentrows=57 doubled=5 built=6 zero=4 bad=0 | every-rent-in-the-game-is-one-the-rent-function-allows
+RUN | /usr/bin/cp | $T/a/ledger.txt | $T/a/good.keep
+RUN | /usr/bin/sed | -i | 0,/rent-18->/s//rent-19->/ | $T/a/ledger.txt
+RUN | /usr/bin/cmp | -s | $T/a/good.keep | $T/a/ledger.txt
+EXPECT_EXIT | 1 | the-tamper-really-changed-the-ledger-so-the-next-refusal-is-not-vacuous
+RUN | /usr/bin/awk | -f | $T/a.awk | $T/app/rulesets/classic/board.pdl | $T/a/ledger.txt
+EXPECT_OUT | bad=1 | NEGATIVE-the-rent-check-can-fail-a-wrong-rent-is-found
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/a | replay
+EXPECT_EXIT | 1 | NEGATIVE-a-wrong-rent-written-into-the-ledger-is-refused-by-replay
+
+CASE    | bankrupt
+SCRATCH |
+COPYDIR | @.apps/deskopoly | app | ops,deskopoly-pchq,state
+APPEND  | app/rulesets/classic/rules.pdl | RULE \p auctions \p off\n
+COPYDIR | @.apps/deskopoly/rulesets/classic | app/rulesets/tiny
+APPEND  | app/rulesets/tiny/rules.pdl | RULE \p auctions \p off\n
+RUN | /usr/bin/sed | -i | s/start_cash    \p 1500/start_cash    \p 70/ | $T/app/rulesets/tiny/rules.pdl
+RUN | /usr/bin/sed | -i | s/pass_go       \p 200/pass_go       \p 0/ | $T/app/rulesets/tiny/rules.pdl
+RUN | /usr/bin/sed | -i | s/\p LevyA    \p tax      \p -1 \p 200/\p LevyA    \p tax      \p -1 \p 1  / | $T/app/rulesets/tiny/board.pdl
+RUN | /usr/bin/sed | -i | s/\p LevyB    \p tax      \p -1 \p 100/\p LevyB    \p tax      \p -1 \p 1  / | $T/app/rulesets/tiny/board.pdl
+MKDIR   | b
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | lobby | tiny
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | join | A | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | join | B | pet
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | start | 25
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | autoplay
+EXPECT_OUT | AUTOPLAY events=108 rounds=16 over=1 winner=p1 | two-poor-pets-play-until-one-is-bankrupt
+RUN | /usr/bin/grep | -F | EVENT\p16\pp2\pbankrupt\pp1\p7\pout;cash=10;props=1;cards=0 | $T/b/ledger.txt
+EXPECT_EXIT | 0 | p2-goes-bankrupt-to-p1-not-to-the-bank
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | status
+EXPECT_OUT | TILE 3 Brown2 owner=p1 | the-bankrupt-players-tile-went-to-the-creditor
+EXPECT_OUT_LACKS | owner=p2 | no-tile-stays-with-the-bankrupt-player
+EXPECT_OUT | TOTAL sum=140 expect=140 | money-is-conserved-through-a-bankruptcy
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | check
+EXPECT_OUT | CHECK ok schema=2 | the-invariants-hold-at-the-end
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | roll
+EXPECT_EXIT | 2 | NEGATIVE-nothing-moves-after-the-game-is-over
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | bankrupt
+EXPECT_EXIT | 2 | NEGATIVE-bankrupt-after-over-is-refused
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | ledger_hash
+EXPECT_OUT | rows=108 hash=61b3e70b2b86d060 | the-bankruptcy-game-hash
+RUN | /usr/bin/cp | $T/b/ledger.txt | $T/b/good.keep
+RUN | /usr/bin/sed | -i | s/\pbankrupt\pp1\p/\pbankrupt\pbank\p/ | $T/b/ledger.txt
+RUN | /usr/bin/cmp | -s | $T/b/good.keep | $T/b/ledger.txt
+EXPECT_EXIT | 1 | the-tamper-really-changed-the-ledger-so-the-next-refusal-is-not-vacuous
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | replay
+EXPECT_EXIT | 1 | NEGATIVE-changing-the-creditor-in-the-ledger-is-refused
+RUN | /usr/bin/cp | $T/b/good.keep | $T/b/ledger.txt
+RUN | /usr/bin/sed | -i | s/winner=p1/winner=p2/ | $T/b/ledger.txt
+RUN | /usr/bin/cmp | -s | $T/b/good.keep | $T/b/ledger.txt
+EXPECT_EXIT | 1 | the-tamper-really-changed-the-ledger-so-the-next-refusal-is-not-vacuous
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | replay
+EXPECT_EXIT | 1 | NEGATIVE-a-different-winner-in-the-over-row-is-refused
+RUN | /usr/bin/cp | $T/b/good.keep | $T/b/ledger.txt
+RUN | /usr/bin/sed | -i | $d | $T/b/ledger.txt
+RUN | /usr/bin/cmp | -s | $T/b/good.keep | $T/b/ledger.txt
+EXPECT_EXIT | 1 | the-tamper-really-changed-the-ledger-so-the-next-refusal-is-not-vacuous
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | check
+EXPECT_EXIT | 1 | NEGATIVE-a-lost-over-row-fails-the-check
+RUN | /usr/bin/cp | $T/b/good.keep | $T/b/ledger.txt
+RUN | /usr/bin/sed | -i | /p2\proll\p4,4\p7\pto=7;go+0;card=luck:15;debt/d | $T/b/ledger.txt
+RUN | /usr/bin/cmp | -s | $T/b/good.keep | $T/b/ledger.txt
+EXPECT_EXIT | 1 | the-tamper-really-changed-the-ledger-so-the-next-refusal-is-not-vacuous
+RUN | $HOUSE/@.apps/deskopoly/ops/+x/deskopoly.+x | $T/app | $T/b | replay
+EXPECT_EXIT | 1 | NEGATIVE-deleting-the-roll-that-caused-the-debt-is-refused
+

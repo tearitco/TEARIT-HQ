@@ -1,0 +1,17 @@
+# D flip-flop from two gated D latches (master, slave) on one clock. The master is open while clk=1 and the slave while clk=0,
+# so Q changes only at the falling edge of clk, and holds the value of D from before it. Stored state: @mq=<v> and @q=<v>.
+INPUT | d | 0
+INPUT | clk | 0
+GATE | mnd | d | d | mndv
+GATE | ms | d | clk | mset
+GATE | mr | mndv | clk | mrst
+GATE | mqn | mrst | mq | mqnv
+GATE | mqg | mset | mqnv | mq
+GATE | nclk | clk | clk | nclkv
+GATE | snd | mq | mq | sndv
+GATE | ss | mq | nclkv | sset
+GATE | sr | sndv | nclkv | srst
+GATE | sqn | srst | q | sqnv
+GATE | sqg | sset | sqnv | q
+OUTPUT | q | q
+OUTPUT | mq | mq

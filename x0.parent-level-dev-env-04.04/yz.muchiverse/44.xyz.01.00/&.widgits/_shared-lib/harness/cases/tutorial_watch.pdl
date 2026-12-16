@@ -1,0 +1,51 @@
+# tutorial_watch (2026-12-08, D226): the WATCH button's wiring, in a scratch house with nothing running. The lesson window gets `watch_args=<book> <video id>` from harness_menu_op show ("- -" when the lesson has no VIDEO row); tutorial_watch_op start refuses with a message IN the window when there is no film, no render machine, or a job already runs; unsafe words exit 2. The live half (a real film made from the button) is NOT covered here: it needs the board open and the render machine.
+RESULTS | ../results/tutorial_watch.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -Wno-misleading-indentation | -Wno-format-truncation | -o | $T/tw.+x | $HOUSE/&.widgits/_shared-lib/ops/tutorial_watch_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source
+
+CASE | the-window-gets-the-watch-arguments
+MKDIR | h/@.apps/pre-design/tutorials
+MKDIR | h/&.hq-apps/tutorial-hq/state
+MKDIR | h/_.monads/_.livedesk-taskbar/ops/+x
+COPY | @.apps/pre-design/tutorials/t4_commands.pdl | h/@.apps/pre-design/tutorials/t4_commands.pdl
+COPY | @.apps/pre-design/tutorials/t3_see.pdl | h/@.apps/pre-design/tutorials/t3_see.pdl
+COPY | &.hq-apps/tutorial-hq/tutorial-hq.xhtpm | h/&.hq-apps/tutorial-hq/tutorial-hq.xhtpm
+RUN | sh | -c | cp /bin/true "$T/h/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x"
+WRITE | h/@.apps/pre-design/tutorials.pdl | TUTORIAL \p t4_commands \p office \p Four \p tutorials/t4_commands.pdl\nTUTORIAL \p t3_see \p office \p Three \p tutorials/t3_see.pdl\nVIDEO \p v_t3 \p t3_see \p tutorials/x.lines.pdl \p random \p 60 \p -
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | show | $T/h | pre-design | office | t3_see
+RUN | /usr/bin/grep | -c | ^watch_args=pre-design v_t3$ | $T/h/&.hq-apps/tutorial-hq/state/ui.txt
+EXPECT_OUT | 1 | HAND-a-lesson-with-a-VIDEO-row-hands-over-book-and-video-id
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x | tutorials | show | $T/h | pre-design | office | t4_commands
+RUN | /usr/bin/grep | -c | ^watch_args=- -$ | $T/h/&.hq-apps/tutorial-hq/state/ui.txt
+EXPECT_OUT | 1 | NEGATIVE-a-lesson-with-no-VIDEO-row-hands-over-dash-dash
+RUN | /usr/bin/grep | -c | tutorial_watch_op.+x. start | $HOUSE/&.hq-apps/tutorial-hq/tutorial-hq.xhtpm
+EXPECT_OUT | 1 | the-real-window-file-has-the-Watch-button
+
+CASE | the-button-refuses-in-words
+MKDIR | h/@.apps/pre-design/tutorials
+MKDIR | h/&.hq-apps/tutorial-hq/state
+WRITE | h/&.hq-apps/tutorial-hq/state/ui.txt | title=x\nstatus= \nn_lines=0\n
+COPY | @.apps/pre-design/tutorials/t3_see.pdl | h/@.apps/pre-design/tutorials/t3_see.pdl
+WRITE | h/@.apps/pre-design/tutorials.pdl | TUTORIAL \p t3_see \p office \p Three \p tutorials/t3_see.pdl\nVIDEO \p v_t3 \p t3_see \p tutorials/x.lines.pdl \p random \p 60 \p -
+RUN | $T/tw.+x | start | - | - | pkg | $T/h
+EXPECT_EXIT | 3 | no-film-for-this-lesson-exits-3
+EXPECT_OUT | WATCH-NO-FILM | and-says-so
+RUN | $T/tw.+x | start | pre-design | v_t3 | pkg | $T/h
+EXPECT_EXIT | 3 | no-render-machine-set-exits-3-and-never-falls-back-silently
+EXPECT_OUT | WATCH-NO-HOST | with-that-word
+RUN | /usr/bin/grep | -c | ^status=No render machine is set | $T/h/&.hq-apps/tutorial-hq/state/ui.txt
+EXPECT_OUT | 1 | and-the-WINDOW-says-so
+RUN | $T/tw.+x | start | pre-design | nope_video | pkg | $T/h
+EXPECT_EXIT | 3 | an-unknown-video-id-exits-3
+RUN | $T/tw.+x | start | a;b | v_t3 | pkg | $T/h
+EXPECT_EXIT | 2 | an-unsafe-word-exits-2
+RUN | $T/tw.+x | status | $T/h | pre-design | v_t3
+EXPECT_OUT | stage=none | no-job-yet-status-says-none
+RUN | sh | -c | mkdir -p "$T/h/#.desktop/tutorial_watch"; sleep 5 >/dev/null 2>&1 & printf 'stage=narrate\npct=40\nmsg=x\npid=%s\n' "$!" > "$T/h/#.desktop/tutorial_watch/pre-design.v_t3.status"
+RUN | $T/tw.+x | start | pre-design | v_t3 | pkg | $T/h
+EXPECT_EXIT | 4 | a-running-job-is-not-started-twice
+EXPECT_OUT | WATCH-BUSY | with-that-word

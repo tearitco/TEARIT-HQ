@@ -1,0 +1,27 @@
+# rmmc_keys_clash (2026-12-08, D235): every game key of the rmmc book must reach the game from a real keyboard. The engine forwards a key to a game-driven possession ONLY when its code is a GAMEKEY row of the editor pchq keybinds.pdl, which is a git-ignored runtime copy seeded from @.apps/piececraft-hq/pieces/system/keybinds.pdl and topped up at launch from @.apps/rpg-edit-hq/gamekeys.pdl (board/open_board.sh). So the check reads the TRACKED files: the seed template plus gamekeys.pdl. Found by playing live: k, j, h, n and my new keys never arrived from a real key press. Esc is excepted (the editor window handles it); Enter (the helm) is checked. CONTROL: the seed template alone (what a fresh checkout had) must report nine missing, so a green result can fail.
+RESULTS | ../results/rmmc_keys_clash.txt
+
+CASE | every-game-key-is-listed-for-the-editor
+SCRATCH
+RUN | sh | -c | A="$HOUSE/&.widgits/_shared-lib/harness/fixtures/gamekeys_listed.awk"; R="$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl"; cat "$HOUSE/@.apps/piececraft-hq/pieces/system/keybinds.pdl" "$HOUSE/@.apps/rpg-edit-hq/gamekeys.pdl" > $T/effective.pdl; awk -f "$A" "$R" $T/effective.pdl \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 0 | HAND-no-game-key-is-missing-once-gamekeys.pdl-is-added-to-the-seed-template
+RUN | sh | -c | grep -c '^GAMEKEY' "$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl" \p tr -d ' '
+EXPECT_OUT_IS | 31 | the-check-reads-all-31-game-keys-(vacuity-guard)
+RUN | sh | -c | A="$HOUSE/&.widgits/_shared-lib/harness/fixtures/gamekeys_listed.awk"; R="$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl"; awk -f "$A" "$R" "$HOUSE/@.apps/piececraft-hq/pieces/system/keybinds.pdl" \p grep -c MISSING
+EXPECT_OUT_IS | 30 | NEGATIVE-CONTROL-the-seed-template-alone-misses-all-30-forwardable-game-keys-(Enter-and-the-new-question-mark-included)
+RUN | sh | -c | grep -c 'gamekeys.pdl' "$HOUSE/@.apps/rpg-edit-hq/board/open_board.sh" \p tr -d ' '
+EXPECT_OUT_IS | 2 | the-launch-script-reads-gamekeys.pdl-(its-comment-and-its-code)
+
+CASE | the-game-keys-leave-the-camera-keys-alone
+SCRATCH
+RUN | sh | -c | A="$HOUSE/&.widgits/_shared-lib/harness/fixtures/engine_keys.awk"; awk -f "$A" "$HOUSE/@.apps/rpg-edit-hq/gamekeys.pdl" \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 0 | HAND-no-lowercase-game-key-equals-an-engine-key-(a-forwarded-key-is-consumed-so-it-would-switch-that-camera-key-off-while-she-is-possessed)
+RUN | sh | -c | A="$HOUSE/&.widgits/_shared-lib/harness/fixtures/engine_keys.awk"; printf 'GAMEKEY \p animal \p 102\nGAMEKEY \p inventory \p 101\nGAMEKEY \p eat \p 114\nGAMEKEY \p survival \p 116\nGAMEKEY \p sleep \p 113\nGAMEKEY \p lever \p 104\n' > $T/old.pdl; awk -f "$A" $T/old.pdl \p sort \p tr '\n' ';'
+EXPECT_OUT_IS | CLASH animal 102 reset_view;CLASH eat 114 pitch_down;CLASH inventory 101 yaw_right;CLASH sleep 113 yaw_left;CLASH survival 116 pitch_up; | NEGATIVE-CONTROL-the-first-lowercase-bindings-clash-five-times-(h-lever-104-does-not)
+
+CASE | every-game-key-has-words-for-the-cheat-sheet
+SCRATCH
+RUN | sh | -c | A="$HOUSE/&.widgits/_shared-lib/harness/fixtures/keylabels_complete.awk"; awk -f "$A" "$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl" "$HOUSE/@.apps/rmmc/keylabels.pdl" \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 0 | HAND-every-GAMEKEY-has-a-KEYLABEL-row-(a-new-key-cannot-ship-without-words)
+RUN | sh | -c | A="$HOUSE/&.widgits/_shared-lib/harness/fixtures/keylabels_complete.awk"; grep -v 'KEYLABEL *\p *survival ' "$HOUSE/@.apps/rmmc/keylabels.pdl" > $T/short.pdl; awk -f "$A" "$HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl" $T/short.pdl
+EXPECT_OUT_IS | NOLABEL survival | NEGATIVE-CONTROL-a-labels-file-missing-the-survival-row-is-caught

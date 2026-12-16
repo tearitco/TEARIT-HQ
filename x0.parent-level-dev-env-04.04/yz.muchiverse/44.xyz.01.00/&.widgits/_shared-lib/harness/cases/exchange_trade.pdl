@@ -1,0 +1,11 @@
+# exchange_trade (2026-12-13): a trade is a SIGNED TX row on a signed chain (PAL-CHAIN-STANDARD-2026-12-13.md section 8).
+# Runs tests/trade_test.js under node on a SCRATCH chain built inside the test: KEY bind, faucet, a signed transfer (accepted), an overdraft and a wrong-key transfer (both refused). The live chain is never written.
+# Hand values: alice 500 by faucet, sends 100 to bob, ends alice 400 and bob 100, height 4.
+CASE    | exchange_trade
+SCRATCH |
+RUN | node | $HOUSE/&.hq-apps/app-edit/projects/exchange/tests/trade_test.js
+EXPECT_EXIT | 0 | trade-test-exits-0
+EXPECT_OUT | positive: trade accepted, alice 400, bob 100, chain ok, height 4 | positive-trade-accepted
+EXPECT_OUT | negative 1: overdraft refused | overdraft-refused
+EXPECT_OUT | negative 2: wrong-key trade refused | wrong-key-refused
+EXPECT_OUT | negative controls passed; balances unchanged: alice 400 bob 100 | balances-unchanged

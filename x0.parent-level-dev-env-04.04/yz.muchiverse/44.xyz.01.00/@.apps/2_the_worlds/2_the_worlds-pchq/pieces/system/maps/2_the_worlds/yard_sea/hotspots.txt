@@ -1,0 +1,4 @@
+10	42	BACK: LAND YARD (TELEPORT)	goto	yard_land
+32	42	NEXT: CAR LOT (TELEPORT)	goto	lot
+54	42	BACK TO BASE (TELEPORT)	goto	mothra_base
+spawn 22 38

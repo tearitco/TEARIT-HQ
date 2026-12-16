@@ -1,0 +1,7 @@
+# mv_lod.job.pdl (2026-12-15): the MONVERSE level-of-detail ladder as data, drafted by a free worker ON DEBIL; the judge is a script (contiguous bands 0..180, allowed representations, detail never shrinks as the body grows, two BUDGET rows).
+JOB | mv_lod | opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/subq-savant-1.4-free,opencode/big-pickle,opencode/deepseek-v4.1-flash-free,opencode/mimo-v2.6-flash-free | 420 | @.apps/0_the_title_screen/jobs/mv_lod.task.txt | monverse_lod.pdl
+INPUT | @.apps/0_the_title_screen/monverse_bodies.pdl
+INPUT | @.apps/0_the_title_screen/planet_scale.pdl
+INPUT | @.apps/0_the_title_screen/jobs/mv_lod_judge.awk
+JUDGE | awk -f mv_lod_judge.awk monverse_lod.pdl
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 debil@10.0.0.16 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' opencode run -m {model} --auto \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

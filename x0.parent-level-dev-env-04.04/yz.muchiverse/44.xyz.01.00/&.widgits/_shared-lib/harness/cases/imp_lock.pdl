@@ -1,0 +1,13 @@
+# imp_lock (2026-12-09): imp hit points, imp2 damage, and the next desk stay text. HAND: imp1 30, imp2 40, imp2 hits for 15, NEXT is e1m2_annex. An imp1 of 1 hp exits 3. This does not run the game.
+RESULTS | ../results/imp_lock.txt
+
+CASE | the-imp-and-exit-texts-stay
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/imp_lock_op | $HOUSE/&.widgits/concept-bank/ops/imp_lock_op.c
+EXPECT_EXIT | 0 | the-op-compiles
+RUN | $T/imp_lock_op | $HOUSE/@.apps/doom/hangar/rules.pdl
+EXPECT_EXIT | 0 | the-imps-match
+EXPECT_OUT_IS | imp1=30 imp2=40 hit=15 next=e1m2_annex | HAND-the-four-facts
+WRITE | bad.pdl | MONSTER \p imp1 \p 11 \p 70 \p 1 \p idle\n
+RUN | $T/imp_lock_op | $T/bad.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-changed-imp-is-refused

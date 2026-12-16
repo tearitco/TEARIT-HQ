@@ -1,0 +1,457 @@
+# civ_snes_wrap - D170 (2026-11-29): EAST-WEST WRAP and the MAP PROFILES of civ-snes (roadmap 1.1 and 1.2; BOOK 16.game/CIV-SNES-2D-AND-3D-PLAN-2026-11-27.md).
+# HYPOTHESIS: with RULE map_wrap_x = 1 the Earth profiles (earth = earth_classic, earth_world) and the profile random_wrap treat x modulo the width in move, attack, found distance, fog and replay; a wrap-off game (random) is unchanged; earth_world (lat 90 to -90) has land in Antarctica; earth_classic keeps its grid hash.
+# CRITERION (measured below): a unit one step west of x=0 lands on x=19 with the ledger row MOVE|u2|0|7|19|7|2; the fog shows column 19 from x=0; a city at x=0 blocks a settler at 19 and 18 but not at 17 (distance 3); an attack from x=0 hits a unit on x=19; replay of those ledgers is exit 0 and a forged row is 14; the same steps in a random (no wrap) game are refused; classic hashes equal the values observed on the PRE-CHANGE op; 14 mutants of the source each turn a check red.
+# Pins: HAND = derived from the fixture row text or the rules; PIN = observed once; CONTROL = the check that must be able to fail. Everything runs under $T. Fixture fx/: sea 0, 60 move points, 3 own units per field tile (the stage A fixture), so a scene walks across the map by verbs only.
+# Fixture world (seed 4 small), row 7 = ".T....T.TT...TT.^TTT" (x=0 '.', x=1 forest, x=18 and 19 forest): civ1 settler u1 5,7, warrior u2 6,7; civ2 settler u3 15,7, warrior u4 16,7 on hills.
+RESULTS | ../results/civ_snes_wrap.txt
+CASE | wrap
+SCRATCH
+MKDIR | app/ops/+x
+MKDIR | fx/ops/+x
+MKDIR | #.NNEST_ASSETS/rta-sources/earth-moth
+RUN | sh | -c | for d in "$HOUSE/../../../#.NNEST_ASSETS" "$HOUSE/../../#.NNEST_ASSETS"; do if [ -f "$d/rta-sources/earth-moth/ETOPO5.DAT" ]; then ln -s "$d/rta-sources/earth-moth/ETOPO5.DAT" "$T/#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT"; fi; done
+COPY | @.apps/civ-snes/rules.pdl | app/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | app/text.pdl
+COPY | @.apps/civ-snes/rules.pdl | fx/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | fx/text.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/civ_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | the op compiles with -Wall -Wextra -Werror
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/fx/ops/+x/civ_op.+x
+RUN | sed | -i | s/^RULE \p sea \p 42/RULE \p sea \p 0/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_warrior \p 2/RULE \p mp_warrior \p 60/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/fx/rules.pdl
+RUN | sed | -i | s/^RULE \p stack_max_field \p 1/RULE \p stack_max_field \p 3/ | $T/fx/rules.pdl
+# ================= (1) THE DATA
+EXPECT_HAS | app/rules.pdl | RULE \p map_wrap_x \p 1\n | RULE: the Earth profiles wrap east-west
+EXPECT_HAS | app/rules.pdl | RULE \p earthw_lat_north \p 90\n | RULE: earth_world starts at the North Pole
+EXPECT_HAS | app/rules.pdl | RULE \p earthw_lat_south \p -90\n | RULE: earth_world ends at the South Pole
+EXPECT_HAS | app/rules.pdl | RULE \p earth_lat_south \p -60\n | RULE: earth_classic is untouched (75 to -60)
+# ================= (2) MAP PROFILES: the grid hashes. CONTROL: the classic values were observed on the op BEFORE this change (the same four numbers); earth_world differs from them.
+RUN | $T/app/ops/+x/civ_op.+x | - | earthtile | small | 0 | 0
+EXPECT_OUT | hash=18885c3fc67ece8e | PIN (pre-change op): earth_classic small hash unchanged
+RUN | $T/app/ops/+x/civ_op.+x | - | earthtile | medium | 0 | 0
+EXPECT_OUT | hash=cd2ca31c9a2e37fa | PIN (pre-change op): earth_classic medium hash unchanged
+RUN | $T/app/ops/+x/civ_op.+x | - | earthtile | large | 0 | 0
+EXPECT_OUT | hash=346eec330b74360e | PIN (pre-change op): earth_classic large hash unchanged
+RUN | $T/app/ops/+x/civ_op.+x | - | earthtile | huge | 0 | 0
+EXPECT_OUT | hash=88210ee928afda40 | PIN (pre-change op): earth_classic huge hash unchanged
+RUN | $T/app/ops/+x/civ_op.+x | - | earthtile | small | 28 | 87 | earth_classic
+EXPECT_OUT | hash=18885c3fc67ece8e | the name earth_classic is the same profile as earth
+RUN | $T/app/ops/+x/civ_op.+x | - | earthtile | small | -80 | 0 | earth_world
+EXPECT_OUT | hash=dc8c1394d0915f30 | PIN: earth_world small hash (differs from the classic one)
+EXPECT_OUT | tile=10,13 water=0 class=mountain | HAND: lat -80 is row (90+80)*14/180 = 13 of 14, lon 0 is column 180*20/360 = 10; Antarctica is land (mountain: an ice cap above 1800 m)
+RUN | $T/app/ops/+x/civ_op.+x | - | earthtile | medium | -80 | 0 | earth_world
+EXPECT_OUT | hash=647c05d5a6e261da | PIN: earth_world medium hash
+RUN | $T/app/ops/+x/civ_op.+x | - | earthtile | large | -80 | 0 | earth_world
+EXPECT_OUT | hash=5987626274d6381a | PIN: earth_world large hash
+RUN | $T/app/ops/+x/civ_op.+x | - | earthtile | huge | -80 | 0 | earth_world
+EXPECT_OUT | hash=7a656130f850442b | PIN: earth_world huge hash
+EXPECT_OUT | tile=30,37 water=0 class=mountain | HAND: lat -80 on 40 rows is row 170*40/180 = 37; Antarctica is land
+# Antarctica from the RAW data, independent of the tile derivation (a hand-known fact: the continent is above sea level)
+RUN | $T/app/ops/+x/civ_op.+x | - | earthprobe | -800 | 0
+EXPECT_OUT | class=mountain | HAND: ETOPO5 at 80 S 0 E is ice-cap land
+# CONTROL: the open ocean is water in the same data (the check can fail)
+RUN | $T/app/ops/+x/civ_op.+x | - | earthprobe | 0 | -300
+EXPECT_OUT | class=water | CONTROL: the Atlantic is water
+# the whole bottom row of a large earth_world is land (the world map prints 40 land tiles of 40 in the last row)
+RUN | $T/app/ops/+x/civ_op.+x | - | world | 4 | large | earth_world
+EXPECT_OUT | MMMMMMMMMMM^MMMMMMMMMMMMMMMMMMMMMMMMMMMM\nland=395 | PIN: the last row (Antarctica) is 39 mountain tiles and one hills tile, 395 land tiles in all
+RUN | $T/app/ops/+x/civ_op.+x | - | world | 4 | large | earth
+EXPECT_OUT_LACKS | MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM | CONTROL: earth_classic (to 60 S) has no such row
+# the setup screen and the NEW row carry the profile
+RUN | $T/app/ops/+x/civ_op.+x | - | setup | $T/dr.txt | next
+EXPECT_OUT | stat_line=Map: random | HAND: the draft opens on Size; next is Map; the default map is random
+RUN | $T/app/ops/+x/civ_op.+x | - | setup | $T/dr.txt | inc
+EXPECT_OUT | stat_line=Map: earth\n | the first choice after random is earth (= earth_classic)
+RUN | $T/app/ops/+x/civ_op.+x | - | setup | $T/dr.txt | inc
+EXPECT_OUT | stat_line=Map: earth_world | the next choice is earth_world
+RUN | $T/app/ops/+x/civ_op.+x | - | setup | $T/dr.txt | inc
+EXPECT_OUT | stat_line=Map: random_wrap | and then random_wrap
+RUN | $T/app/ops/+x/civ_op.+x | - | setup | $T/dr.txt | dec
+EXPECT_OUT | stat_line=Map: earth_world | dec walks back
+RUN | $T/app/ops/+x/civ_op.+x | $T/g2.txt | start | $T/dr.txt
+EXPECT_EXIT | 0 | start commits the draft with earth_world
+RUN | head | -n | 1 | $T/g2.txt
+EXPECT_OUT | \pearth_world\p | the NEW row carries the profile name and the grid hash
+RUN | $T/app/ops/+x/civ_op.+x | $T/g2.txt | verify
+EXPECT_EXIT | 0 | the earth_world ledger replays
+RUN | $T/app/ops/+x/civ_op.+x | $T/g2.txt | status
+EXPECT_OUT | map=earth_world | status names the profile
+RUN | sed | -i | 1s/earth_world/earth/ | $T/g2.txt
+RUN | $T/app/ops/+x/civ_op.+x | $T/g2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a NEW row that names another profile than the one the grid hash was made with is refused
+# random vs random_wrap with the REAL rules: only the north and south edges sink on a wrapping map (HAND: no east/west coast)
+RUN | $T/app/ops/+x/civ_op.+x | - | world | 4 | small | random
+EXPECT_OUT | ^.~~~~~~~~~~~~~~~~~~\nT.~~~~~~.~~~~~~~~~~~\n~T~.~...TT | PIN: random, rows 0 to 2 begin ^ T ~ (the west edge sinks row 2 to water)
+RUN | $T/app/ops/+x/civ_op.+x | - | world | 4 | small | random_wrap
+EXPECT_OUT | ^.~~~~~~~~~~~~~~~~~~\nT.~~~~~~.~~~~~~~~~~~\n.T~.~...TT | PIN: random_wrap row 2 begins with land: the west edge is not a coast
+# ================= (3) THE SCENES (fixture), by verbs only
+# A. walk west across the seam
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | units
+EXPECT_OUT | unit u2 civ1 warrior 0 7 mp=53 | HAND: six steps 5,4,3,2 grass (1 each), 1 forest (2), 0 grass (1) = 7 of 60
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | map | civ1
+EXPECT_OUT | wT...sT.           T\n | HAND: standing on x=0 the civ sees column 19: rows 6 7 8 end with T (fixture rows 6 7 8 at x=19: T T T)
+EXPECT_OUT | ^.T....T           T\n | HAND: row 8 of the fixture also shows x=19 (T) from x=0, so the fog reaches the whole 3-row column
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | move | u2 | w
+EXPECT_OUT | ok: MOVE\pu2\p0\p7\p19\p7\p2 | HAND: one step west of x=0 lands on x=19, a forest square: cost 2
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | map | civ1
+EXPECT_OUT | Tw\n | HAND: x=18 forest T and the warrior w on x=19 end the row
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | verify
+EXPECT_EXIT | 0 | the ledger with a seam crossing replays
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | move | u2 | e
+EXPECT_OUT | ok: MOVE\pu2\p19\p7\p0\p7\p1 | HAND: east of x=19 is x=0, grass cost 1
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a.txt | verify
+EXPECT_EXIT | 0 | and back
+RUN | cp | $T/a.txt | $T/a2.txt
+RUN | sed | -i | $ s/\p0\p7\p1$/\p1\p7\p1/ | $T/a2.txt
+RUN | $T/fx/ops/+x/civ_op.+x | $T/a2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a forged seam move (east of 19 lands on 1) is refused
+# CONTROL: the same steps in a game with NO wrap are refused at the edge
+RUN | $T/fx/ops/+x/civ_op.+x | $T/n.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fx/ops/+x/civ_op.+x | $T/n.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/n.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/n.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/n.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/n.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/n.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/n.txt | move | u2 | w
+EXPECT_OUT | refused: off the map | CONTROL: a random map does not wrap
+# C. found across the seam: a city on x=0 and a settler walking east from 15
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | found | u1
+EXPECT_OUT | ok: FOUND\pu1\pc1\p0\p7 | the capital on x=0
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | move | u3 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | move | u3 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | move | u3 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | found | u3
+EXPECT_OUT | refused: too close to another city | HAND: u3 on x=18 is 2 columns from the city across the seam (18 to 19 to 0): distance 2 is below citygap 3
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | move | u3 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | found | u3
+EXPECT_OUT | ok: FOUND\pu3\pc2\p17\p7 | HAND: x=17 is 3 from x=0 across the seam: exactly citygap, allowed
+RUN | $T/fx/ops/+x/civ_op.+x | $T/c.txt | verify
+EXPECT_EXIT | 0 | the ledger replays
+# CONTROL: with no wrap the same settler founds at x=18
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | move | u1 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | found | u1
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | move | u3 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | move | u3 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | move | u3 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/m.txt | found | u3
+EXPECT_OUT | ok: FOUND\pu3\pc2\p18\p7 | CONTROL: without wrap x=18 is 18 columns away: allowed
+# D. attack across the seam
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | move | u2 | w
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | move | u4 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | move | u4 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | move | u4 | e
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | attack | u2 | w
+EXPECT_OUT | ATTACK\pu2\p0\p7\p19\p7 | HAND: the attack from x=0 west lands on the warrior on x=19
+EXPECT_OUT | COMBAT\pu2\pu4\pa=8\pd=12\p | HAND: attacker 1 x 8 = 8; the defender on forest (x1.5) 8 x 1.5 = 12
+EXPECT_OUT | winner=defender | PIN: the hash roll (ra=7 rd=10)
+RUN | $T/fx/ops/+x/civ_op.+x | $T/d.txt | verify
+EXPECT_EXIT | 0 | the ledger of an attack across the seam replays
+RUN | $T/fx/ops/+x/civ_op.+x | $T/n.txt | attack | u2 | w
+EXPECT_OUT | refused: off the map | CONTROL: no wrap, nothing to attack past the edge
+# E. the Earth profile wraps by the RULE: an all-land earth (earth_sea -20000 in the fixture) walked west from x=10 on row 3
+RUN | cp | -r | $T/fx | $T/fx2
+RUN | sed | -i | s/^RULE \p earth_sea \p 0/RULE \p earth_sea \p -20000/ | $T/fx2/rules.pdl
+RUN | $T/fx2/ops/+x/civ_op.+x | $T/e.txt | new | 4 | small | normal | 1 | earth
+RUN | $T/fx2/ops/+x/civ_op.+x | $T/e.txt | units
+EXPECT_OUT | unit u2 civ1 warrior 10 3 | PIN: the warrior starts on x=10, row 3
+RUN | sh | -c | for i in 1 2 3 4 5 6 7 8 9 10; do $T/fx2/ops/+x/civ_op.+x $T/e.txt move u2 w; done > $T/e.out
+RUN | $T/fx2/ops/+x/civ_op.+x | $T/e.txt | units
+EXPECT_OUT | unit u2 civ1 warrior 0 3 | HAND: ten steps west from x=10 reach x=0
+RUN | $T/fx2/ops/+x/civ_op.+x | $T/e.txt | move | u2 | w
+EXPECT_OUT | ok: MOVE\pu2\p0\p3\p19\p3 | the Earth profile wraps (RULE map_wrap_x 1): x=0 west is x=19
+RUN | $T/fx2/ops/+x/civ_op.+x | $T/e.txt | verify
+EXPECT_EXIT | 0 | the earth ledger with a seam crossing replays
+RUN | $T/fx2/ops/+x/civ_op.+x | $T/ew.txt | new | 4 | small | normal | 1 | earth_world
+EXPECT_EXIT | 0 | an earth_world game starts on the all-land fixture
+RUN | cp | -r | $T/fx2 | $T/fx0
+RUN | sed | -i | s/^RULE \p map_wrap_x \p 1/RULE \p map_wrap_x \p 0/ | $T/fx0/rules.pdl
+RUN | $T/fx0/ops/+x/civ_op.+x | $T/e0.txt | new | 4 | small | normal | 1 | earth
+RUN | sh | -c | for i in 1 2 3 4 5 6 7 8 9 10; do $T/fx0/ops/+x/civ_op.+x $T/e0.txt move u2 w; done > $T/e0.out
+RUN | $T/fx0/ops/+x/civ_op.+x | $T/e0.txt | move | u2 | w
+EXPECT_OUT | refused: off the map | CONTROL: map_wrap_x 0 turns the wrap off for the same Earth game
+# ================= (4) SABOTAGE: 13 mutants of the source. Each CAUGHT row asserts what the mutant gets WRONG; the real answer is pinned above
+# ---- M1
+MKDIR | m1/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m1/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m1/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m1/civ_op.c
+RUN | sed | -i | s/if (!W->wrap) return x;/if (1) return x;/ | $T/m1/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m1: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1/ops/+x/civ_op.+x | $T/m1/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m1: the mutant compiles
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/a.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/a.txt | move | u2 | w
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/a.txt | move | u2 | w
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/a.txt | move | u2 | w
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/a.txt | move | u2 | w
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/a.txt | move | u2 | w
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/a.txt | move | u2 | w
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/a.txt | move | u2 | w
+EXPECT_OUT_LACKS | MOVE\pu2\p0\p7\p19\p7\p2 | SABOTAGE m1 CAUGHT: without the wrap function no unit crosses the seam (the real op: MOVE u2 0 7 19 7 2)
+# ---- M2
+MKDIR | m2/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m2/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m2/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m2/civ_op.c
+RUN | sed | -i | s/wdx(W, W->c\[i\].x, u->x) + abs(W->c\[i\].y - u->y) < rule("citygap")) return refuse/abs(W->c[i].x - u->x) + abs(W->c[i].y - u->y) < rule("citygap")) return refuse/ | $T/m2/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m2: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m2/ops/+x/civ_op.+x | $T/m2/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m2: the mutant compiles
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | move | u1 | w
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | move | u1 | w
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | move | u1 | w
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | move | u1 | w
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | move | u1 | w
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | found | u1
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | move | u3 | e
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | move | u3 | e
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | move | u3 | e
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/c.txt | found | u3
+EXPECT_OUT_LACKS | refused: too close | SABOTAGE m2 CAUGHT: a settler 2 columns from a city across the seam may found (the real op refuses)
+# ---- M3
+MKDIR | m3/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m3/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m3/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m3/civ_op.c
+RUN | sed | -i | s/(y + dy) \* W->w + wnx(W, x + dx)\] = 1;/(y + dy) * W->w + x + dx] = 1;/ | $T/m3/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m3: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3/ops/+x/civ_op.+x | $T/m3/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m3: the mutant compiles
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/a.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/a.txt | move | u2 | w
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/a.txt | move | u2 | w
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/a.txt | move | u2 | w
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/a.txt | move | u2 | w
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/a.txt | move | u2 | w
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/a.txt | move | u2 | w
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/a.txt | map | civ1
+EXPECT_OUT_LACKS | ^.T....T           T\n | SABOTAGE m3 CAUGHT: the fog of x=19 is written to the wrong cell (the real op: row 7 ends with T)
+# ---- M4
+MKDIR | m4/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m4/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m4/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m4/civ_op.c
+RUN | sed | -i | s/int nx = wnx(W, u->x + DX\[d\]), ny = u->y + DY\[d\];/int nx = u->x + DX[d], ny = u->y + DY[d];/ | $T/m4/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m4: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m4/ops/+x/civ_op.+x | $T/m4/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m4: the mutant compiles
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/a.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/a.txt | move | u2 | w
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/a.txt | move | u2 | w
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/a.txt | move | u2 | w
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/a.txt | move | u2 | w
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/a.txt | move | u2 | w
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/a.txt | move | u2 | w
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/a.txt | move | u2 | w
+EXPECT_OUT_LACKS | MOVE\pu2\p0\p7\p19\p7\p2 | SABOTAGE m4 CAUGHT: the unit steps to x=-1 instead of 19
+EXPECT_EXIT | 0 | SABOTAGE m5: the mutant compiles
+# ---- M5
+MKDIR | m5/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m5/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m5/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m5/civ_op.c
+RUN | sed | -i | s/wnx(W, x0 + DX\[i\]) == x1/x0 + DX[i] == x1/ | $T/m5/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m5: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m5/ops/+x/civ_op.+x | $T/m5/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m5: the mutant compiles
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/a.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/a.txt | move | u2 | w
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/a.txt | move | u2 | w
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/a.txt | move | u2 | w
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/a.txt | move | u2 | w
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/a.txt | move | u2 | w
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/a.txt | move | u2 | w
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/a.txt | move | u2 | w
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/a.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m5 CAUGHT: replay cannot read a seam move and refuses the genuine ledger (the real op: exit 0)
+# ---- M6
+MKDIR | m6/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m6/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m6/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m6/civ_op.c
+RUN | sed | -i | s/wdx(W, x1, x0) > 1/abs(x1 - x0) > 1/ | $T/m6/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m6/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m6: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m6/ops/+x/civ_op.+x | $T/m6/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m6: the mutant compiles
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | move | u2 | w
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | move | u2 | w
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | move | u2 | w
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | move | u2 | w
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | move | u2 | w
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | move | u2 | w
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | move | u4 | e
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | move | u4 | e
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | move | u4 | e
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | attack | u2 | w
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/d.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m6 CAUGHT: replay refuses a genuine attack across the seam (the real op: exit 0)
+# ---- M7
+MKDIR | m7/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m7/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m7/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m7/civ_op.c
+RUN | sed | -i | s/is_earth(S->mapk) ? rule("map_wrap_x") : S->mapk == 3; W->civid/is_earth(S->mapk) ? 0 : S->mapk == 3; W->civid/ | $T/m7/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m7: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7/ops/+x/civ_op.+x | $T/m7/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m7: the mutant compiles
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | new | 4 | small | normal | 1 | earth
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/e.txt | move | u2 | w
+EXPECT_OUT_LACKS | MOVE\pu2\p0\p3\p19\p3 | SABOTAGE m7 CAUGHT: the Earth profile ignores RULE map_wrap_x (the real op wraps)
+# ---- M8
+MKDIR | m8/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m8/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m8/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m8/civ_op.c
+RUN | sed | -i | s/rule("map_wrap_x") : S->mapk == 3; W->civid/rule("map_wrap_x") : 0; W->civid/ | $T/m8/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m8/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m8: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m8/ops/+x/civ_op.+x | $T/m8/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m8: the mutant compiles
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/a.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/a.txt | move | u2 | w
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/a.txt | move | u2 | w
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/a.txt | move | u2 | w
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/a.txt | move | u2 | w
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/a.txt | move | u2 | w
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/a.txt | move | u2 | w
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/a.txt | move | u2 | w
+EXPECT_OUT_LACKS | MOVE\pu2\p0\p7\p19\p7\p2 | SABOTAGE m8 CAUGHT: the random_wrap profile does not wrap
+# ---- M9
+MKDIR | m9/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m9/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m9/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m9/civ_op.c
+RUN | sed | -i | s/W->wrap && W->w - d < d ? W->w - d : d/d/ | $T/m9/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m9/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m9: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m9/ops/+x/civ_op.+x | $T/m9/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m9: the mutant compiles
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | move | u1 | w
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | move | u1 | w
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | move | u1 | w
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | move | u1 | w
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | move | u1 | w
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | found | u1
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | move | u3 | e
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | move | u3 | e
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | move | u3 | e
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/c.txt | found | u3
+EXPECT_OUT_LACKS | refused: too close | SABOTAGE m9 CAUGHT: the shortest east-west distance ignores the seam
+# ---- M10
+MKDIR | m10/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m10/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m10/text.pdl
+RUN | cp | $T/app/rules.pdl | $T/m10/rules.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m10/civ_op.c
+RUN | sed | -i | s/rule(mapk == 2 ? (north ? "earthw_lat_north"/rule(mapk == 99 ? (north ? "earthw_lat_north"/ | $T/m10/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m10/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m10: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m10/ops/+x/civ_op.+x | $T/m10/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m10: the mutant compiles
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/x | earthtile | small | -80 | 0 | earth_world
+EXPECT_OUT_LACKS | hash=dc8c1394d0915f30 | SABOTAGE m10 CAUGHT: earth_world samples the classic latitudes (a different hash)
+# ---- M11
+MKDIR | m11/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m11/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m11/text.pdl
+RUN | cp | $T/app/rules.pdl | $T/m11/rules.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m11/civ_op.c
+RUN | sed | -i | s/int mk = cur_mapk, top/int mk = 1, top/ | $T/m11/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m11/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m11: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m11/ops/+x/civ_op.+x | $T/m11/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m11: the mutant compiles
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/x | earthtile | small | -80 | 0 | earth_world
+EXPECT_OUT_LACKS | hash=dc8c1394d0915f30 | SABOTAGE m11 CAUGHT: the elevation sampler ignores the profile
+# ---- M12
+MKDIR | m12/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m12/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m12/text.pdl
+RUN | cp | $T/app/rules.pdl | $T/m12/rules.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m12/civ_op.c
+RUN | sed | -i | s/return !strcmp(s, "earth_classic") ? 1 : -1;/return -1;/ | $T/m12/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m12/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m12: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m12/ops/+x/civ_op.+x | $T/m12/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m12: the mutant compiles
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/x | earthtile | small | 28 | 87 | earth_classic
+EXPECT_OUT_LACKS | hash= | SABOTAGE m12 CAUGHT: earth_classic is not a known name
+# ---- M13
+MKDIR | m13/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m13/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m13/text.pdl
+RUN | cp | $T/app/rules.pdl | $T/m13/rules.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m13/civ_op.c
+RUN | sed | -i | s/if (W->wrap) { dm = y;/if (0) { dm = y;/ | $T/m13/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m13/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m13: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m13/ops/+x/civ_op.+x | $T/m13/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m13: the mutant compiles
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/x | world | 4 | small | random_wrap
+EXPECT_OUT_LACKS | \n.T~.~...TT | SABOTAGE m13 CAUGHT: the east and west edges still sink on a wrapping map
+# ---- M14
+MKDIR | m14/ops/+x
+RUN | cp | $T/fx2/rules.pdl | $T/m14/rules.pdl
+RUN | cp | $T/fx/text.pdl | $T/m14/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m14/civ_op.c
+RUN | sed | -i | s/static int in_map(const World \*W, int x, int y) { x = wnx(W, x);/static int in_map(const World *W, int x, int y) {/ | $T/m14/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m14/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m14: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m14/ops/+x/civ_op.+x | $T/m14/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m14: the mutant compiles
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/a.txt | new | 4 | small | normal | 1 | random_wrap
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/a.txt | move | u2 | w
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/a.txt | move | u2 | w
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/a.txt | move | u2 | w
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/a.txt | move | u2 | w
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/a.txt | move | u2 | w
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/a.txt | move | u2 | w
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/a.txt | map | civ1
+EXPECT_OUT_LACKS | wT...sT.           T\n | SABOTAGE m14 CAUGHT: in_map does not normalise the column, so the fog never reaches x=19
+CLEAN |

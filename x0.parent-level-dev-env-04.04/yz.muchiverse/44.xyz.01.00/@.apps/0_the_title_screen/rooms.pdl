@@ -1,0 +1,181 @@
+# rooms.pdl - the PAGES of the_title_screen as ROWS (design 08-roadmap/DESIGN-AND-ROADMAP-TITLE-PAGE-BASE-PAGE-TRANSFER-AND-CUTSCENE-TUTORIAL-FILM-2026-12-13.md, step R1). Read by ops/room_op.c (CONFIG, hand-written).
+# ROOM | page | width | depth | floor glyph (height in levels, as map.txt)
+# CELL | page | x | y | kind | label | verb | arg      kind: hotspot (a marked cell; Enter beside it plays the verb page), spawn (where a clone appears), wall (one glyph higher)
+ROOM | title | 13 | 8 | 3
+CELL | title | 1  | 2 | hotspot | NEW CLONE  | new_clone | -
+CELL | title | 3  | 2 | hotspot | LOAD CLONE | goto      | load_clone
+CELL | title | 5  | 2 | hotspot | CENTROID   | centroid  | -
+CELL | title | 7  | 2 | hotspot | OPTIONS    | stub      | options
+CELL | title | 9  | 2 | hotspot | ADMIN      | stub      | admin
+CELL | title | 11 | 2 | hotspot | HELP       | stub      | help
+CELL | title | 6  | 6 | spawn   | start      | -         | -
+ROOM | mothra_base | 16 | 12 | 3
+CELL | mothra_base | 0 | 0 | wall | - | - | -
+CELL | mothra_base | 0 | 11 | wall | - | - | -
+CELL | mothra_base | 1 | 0 | wall | - | - | -
+CELL | mothra_base | 1 | 11 | wall | - | - | -
+CELL | mothra_base | 2 | 0 | wall | - | - | -
+CELL | mothra_base | 2 | 11 | wall | - | - | -
+CELL | mothra_base | 3 | 0 | wall | - | - | -
+CELL | mothra_base | 3 | 11 | wall | - | - | -
+CELL | mothra_base | 4 | 0 | wall | - | - | -
+CELL | mothra_base | 4 | 11 | wall | - | - | -
+CELL | mothra_base | 5 | 0 | wall | - | - | -
+CELL | mothra_base | 5 | 11 | wall | - | - | -
+CELL | mothra_base | 6 | 0 | wall | - | - | -
+CELL | mothra_base | 6 | 11 | wall | - | - | -
+CELL | mothra_base | 7 | 0 | wall | - | - | -
+CELL | mothra_base | 7 | 11 | wall | - | - | -
+CELL | mothra_base | 8 | 0 | wall | - | - | -
+CELL | mothra_base | 8 | 11 | wall | - | - | -
+CELL | mothra_base | 9 | 0 | wall | - | - | -
+CELL | mothra_base | 9 | 11 | wall | - | - | -
+CELL | mothra_base | 10 | 0 | wall | - | - | -
+CELL | mothra_base | 10 | 11 | wall | - | - | -
+CELL | mothra_base | 11 | 0 | wall | - | - | -
+CELL | mothra_base | 11 | 11 | wall | - | - | -
+CELL | mothra_base | 12 | 0 | wall | - | - | -
+CELL | mothra_base | 12 | 11 | wall | - | - | -
+CELL | mothra_base | 13 | 0 | wall | - | - | -
+CELL | mothra_base | 13 | 11 | wall | - | - | -
+CELL | mothra_base | 14 | 0 | wall | - | - | -
+CELL | mothra_base | 14 | 11 | wall | - | - | -
+CELL | mothra_base | 15 | 0 | wall | - | - | -
+CELL | mothra_base | 15 | 11 | wall | - | - | -
+CELL | mothra_base | 0 | 1 | wall | - | - | -
+CELL | mothra_base | 15 | 1 | wall | - | - | -
+CELL | mothra_base | 0 | 2 | wall | - | - | -
+CELL | mothra_base | 15 | 2 | wall | - | - | -
+CELL | mothra_base | 0 | 3 | wall | - | - | -
+CELL | mothra_base | 15 | 3 | wall | - | - | -
+CELL | mothra_base | 0 | 4 | wall | - | - | -
+CELL | mothra_base | 15 | 4 | wall | - | - | -
+CELL | mothra_base | 0 | 5 | wall | - | - | -
+CELL | mothra_base | 15 | 5 | wall | - | - | -
+CELL | mothra_base | 0 | 6 | wall | - | - | -
+CELL | mothra_base | 15 | 6 | wall | - | - | -
+CELL | mothra_base | 0 | 7 | wall | - | - | -
+CELL | mothra_base | 15 | 7 | wall | - | - | -
+CELL | mothra_base | 0 | 8 | wall | - | - | -
+CELL | mothra_base | 15 | 8 | wall | - | - | -
+CELL | mothra_base | 0 | 9 | wall | - | - | -
+CELL | mothra_base | 15 | 9 | wall | - | - | -
+CELL | mothra_base | 0 | 10 | wall | - | - | -
+CELL | mothra_base | 15 | 10 | wall | - | - | -
+CELL | mothra_base | 3  | 2 | hotspot | OFFICER BRIEFING | stub | briefing
+CELL | mothra_base | 7  | 2 | hotspot | MESS (EAT)       | stub | eat
+CELL | mothra_base | 11 | 2 | hotspot | KITCHEN (COOK)   | stub | cook
+CELL | mothra_base | 3  | 8 | hotspot | BUNK (SLEEP)     | stub | sleep
+CELL | mothra_base | 7  | 8 | hotspot | SHOWER           | stub | shower
+CELL | mothra_base | 12 | 5 | hotspot | HELIPAD          | stub | helipad
+CELL | mothra_base | 8  | 6 | spawn   | arrive           | -    | -
+# --- MENU PAGES (owner 2026-12-13: "menus in this sense are separate pages under the book", laid out like the main screen). menu_base is static; menu_missions and menu_vehicles are PROJECTIONS built from the ledger by `title_op missions` and `title_op vehicles` (state/menu_*.pdl, then room_op build). A hotspot with verb goto + a page name moves the clone to that page (a PAGE ledger row).
+ROOM | menu_base | 13 | 8 | 3
+CELL | menu_base | 1  | 2 | hotspot | MISSIONS  | goto | menu_missions
+CELL | menu_base | 3  | 2 | hotspot | VEHICLES  | goto | menu_vehicles
+CELL | menu_base | 5  | 2 | hotspot | CLONES    | goto | load_clone
+CELL | menu_base | 7  | 2 | hotspot | OPTIONS   | stub | options
+CELL | menu_base | 9  | 2 | hotspot | TITLE     | goto | title
+CELL | menu_base | 11 | 2 | hotspot | BACK TO BASE | goto | mothra_base
+CELL | menu_base | 6  | 6 | spawn   | start | - | -
+# --- GARAGE and TRAFFIC are SEPARATE PAGES teleported to (owner 2026-12-13), not part of the base page. The garage floor is this ROOM; its cars are TRUE geometry (garage_geometry.pdl -> geom3d.txt and geom_cells.txt in the page's desk).
+ROOM | garage | 32 | 20 | 3
+CELL | garage | 6  | 8  | hotspot | JEEP (RECOVER)          | stub | fulton_car_1
+CELL | garage | 16 | 8  | hotspot | SEDAN (RECOVER)         | stub | fulton_car_2
+CELL | garage | 26 | 8  | hotspot | ARMORED CAR (RECOVER)   | stub | fulton_car_3
+CELL | garage | 16 | 18 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | garage | 24 | 18 | hotspot | TOWN (OPEN WORLD)       | goto | town
+CELL | garage | 16 | 14 | spawn   | start | - | -
+ROOM | traffic | 13 | 8 | 3
+CELL | traffic | 6  | 2 | hotspot | TRAFFIC: NOT BUILT YET | stub | traffic
+CELL | traffic | 11 | 2 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | traffic | 6  | 6 | spawn   | start | - | -
+CELL | menu_base | 1 | 4 | hotspot | GARAGE  | goto | garage
+CELL | menu_base | 3 | 4 | hotspot | TRAFFIC | goto | traffic
+# --- JAIL and HOSPITAL: separate pages teleported to when BUSTED or KO (owner 2026-12-14, GTA style). v1: RELEASE is open at once; TIME SERVED (derived from the clock) is NOT built. Tears are lost by the BUSTED / KO ledger row; items are a reserved column (no bag yet).
+ROOM | jail | 13 | 8 | 3
+CELL | jail | 6 | 2 | hotspot | JAIL: YOU WERE BUSTED | stub | jail
+CELL | jail | 11 | 6 | hotspot | RELEASE (TELEPORT) | goto | mothra_base
+CELL | jail | 6 | 5 | spawn | start | - | -
+ROOM | hospital | 13 | 8 | 3
+CELL | hospital | 6 | 2 | hotspot | HOSPITAL: YOU WERE KILLED | stub | hospital
+CELL | hospital | 11 | 6 | hotspot | DISCHARGE (TELEPORT) | goto | mothra_base
+CELL | hospital | 6 | 5 | spawn | start | - | -
+
+# --- THE WALMART (2026-12-14; design BOOK 16.game/ITEM-CATALOG-WALMART-...): the store entrance with one hotspot per DEPARTMENT. Each department page shop_<dept> is GENERATED by title_op shop <dept> from store/stock.pdl and rebuilt by title_driver on arrival; walk to an item and press Enter to buy one (act buy_<id>, a BUY ledger row). ---
+ROOM | walmart | 40 | 20 | 3
+CELL | walmart | 4  | 4 | hotspot | GROCERY    | goto | shop_grocery
+CELL | walmart | 14 | 4 | hotspot | HOUSEHOLD  | goto | shop_household
+CELL | walmart | 24 | 4 | hotspot | HEALTH     | goto | shop_health
+CELL | walmart | 34 | 4 | hotspot | HARDWARE   | goto | shop_hardware
+CELL | walmart | 4  | 10 | hotspot | TOOLS     | goto | shop_tools
+CELL | walmart | 14 | 10 | hotspot | GARDEN    | goto | shop_garden
+CELL | walmart | 24 | 10 | hotspot | AUTO      | goto | shop_auto
+CELL | walmart | 34 | 17 | hotspot | BACK TO TOWN | goto | town
+CELL | walmart | 4  | 17 | hotspot | TAKE A BUGGY (carry 40) | stub | buggy_take
+CELL | walmart | 12 | 17 | hotspot | RETURN THE BUGGY | stub | buggy_return
+CELL | walmart | 20 | 16 | spawn   | start | - | -
+
+# --- THE TOWN (2026-12-14; owner: "all on the same map, not teleports, a big open world, spread them out"): ONE page that holds the yards, the car lot, the museum of cars, the buildings, the mall and the stores. Geometry = town_geometry.pdl, GENERATED by world_op from town_world.pdl. Walk between buildings; only the interiors (the WALMART) and the way back to the base are hotspots. ---
+ROOM | town | 400 | 256 | 3
+CELL | town | 12 | 112 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | town | 16 | 114 | spawn   | start | - | -
+CELL | town | 82 | 138 | hotspot | WALMART: ENTER (SHOP) | goto | walmart
+# MISSIONS 2 to 4 (2026-12-14): the welcome sign near the arrival gate (goal of m_town), and the car lot dealer beside the pickup truck of the lot (x 39 to 42, y 71 to 72): a TEST DRIVE hotspot and the SALES DESK (action buyveh_pickup_1, goal of m_truck; the dealer sells only after 30 cells driven)
+CELL | town | 19 | 116 | hotspot | WELCOME TO TOWN (SIGN)                   | stub | town_sign
+CELL | town | 41 | 74  | hotspot | TEST DRIVE: PICKUP TRUCK (12 tears)      | stub | drive_pickup_1
+CELL | town | 44 | 74  | hotspot | SALES DESK: BUY THE PICKUP (12 tears)    | stub | buyveh_pickup_1
+# --- the second row of Walmart departments (2026-12-14, from the third worker list) ---
+CELL | walmart | 3  | 13 | hotspot | ELECTRONICS | goto | shop_electronics
+CELL | walmart | 11 | 13 | hotspot | TOYS        | goto | shop_toys
+CELL | walmart | 19 | 13 | hotspot | SPORTING    | goto | shop_sporting
+CELL | walmart | 27 | 13 | hotspot | CLOTHING    | goto | shop_clothing
+CELL | walmart | 35 | 13 | hotspot | FURNITURE   | goto | shop_furniture
+
+# The showroom pages (car lot, buildings lot, museum of cars, air, land and sea yards) were COLLAPSED into the town page on 2026-12-14 (owner: "collapse all those pages into the one city page"); their geometry files are still the sources town_world.pdl places.
+
+# --- THE FRONTIER (2026-12-14): a copy of the town to extend (z levels, pits, mountains, lakes, forests, animals); the town stays as the safe original ---
+ROOM | frontier | 400 | 512 | 3
+CELL | frontier | 12 | 112 | hotspot | BACK TO BASE (TELEPORT) | goto | mothra_base
+CELL | frontier | 16 | 114 | spawn   | start | - | -
+CELL | frontier | 82 | 138 | hotspot | WALMART: ENTER (SHOP) | goto | walmart
+CELL | frontier | 19 | 116 | hotspot | WELCOME TO TOWN (SIGN)                   | stub | town_sign
+CELL | frontier | 41 | 74  | hotspot | TEST DRIVE: PICKUP TRUCK (12 tears)      | stub | drive_pickup_1
+CELL | frontier | 44 | 74  | hotspot | SALES DESK: BUY THE PICKUP (12 tears)    | stub | buyveh_pickup_1
+# --- FRONTIER z levels (2026-12-14, owner: "in rmmc we had z levels ... go for the moon"). The frontier is 400 x 512: the town on top (y < 256, flat) and WILD LAND below, shaped by frontier_terrain.pdl (ops/terrain_op.c) with step_up 1 (a hill is walked up one level per move). Level pages mine_l1..3 and worm_l1 are STACKED PAGES (rock = glyph 9, tunnels carved to 3, see terrain rows); a goto always lands on the target page's one spawn.
+CELL | frontier | 150 | 420 | hotspot | MINE SHAFT: DOWN TO LEVEL 1 (DIAMOND MINE)  | goto | mine_l1
+CELL | frontier | 128 | 420 | hotspot | MINING EQUIPMENT: PICKAXES, DRILL, CART (STUB) | stub | mining_equipment
+CELL | frontier | 150 | 396 | hotspot | DIAMOND MINE OFFICE (STUB) | stub | mine_office
+CELL | frontier | 80  | 470 | hotspot | SARLACC PIT: THE WORM'S MAW, WAY DOWN | goto | worm_l1
+CELL | frontier | 80  | 458 | hotspot | WARNING SIGN: SARLACC PIT (STUB) | stub | sarlacc_sign
+CELL | frontier | 300 | 400 | hotspot | SUMMIT FLAG (STUB) | stub | summit_flag
+CELL | frontier | 16  | 258 | hotspot | WILD LAND SIGN: MOUNTAINS, LAKES, A PIT AND A WORM (STUB) | stub | frontier_sign
+ROOM | mine_l1 | 64 | 48 | 9
+CELL | mine_l1 | 6  | 6  | spawn   | start | - | -
+CELL | mine_l1 | 4  | 6  | hotspot | UP TO THE PIT (OUTSIDE) | goto | frontier
+CELL | mine_l1 | 10 | 6  | hotspot | DOWN SHAFT TO LEVEL 2 | goto | mine_l2
+CELL | mine_l1 | 34 | 5  | hotspot | ORE CART (STUB) | stub | ore_cart
+CELL | mine_l1 | 34 | 39 | hotspot | DIAMOND VEIN (STUB) | stub | diamond_vein
+CELL | mine_l1 | 6  | 20 | hotspot | MINING EQUIPMENT LOCKER (STUB) | stub | equipment_locker
+ROOM | mine_l2 | 64 | 48 | 9
+CELL | mine_l2 | 6  | 6  | spawn   | start | - | -
+CELL | mine_l2 | 4  | 6  | hotspot | UP SHAFT TO LEVEL 1 | goto | mine_l1
+CELL | mine_l2 | 10 | 6  | hotspot | DOWN SHAFT TO THE DUNGEON | goto | mine_l3
+CELL | mine_l2 | 30 | 5  | hotspot | MONSTER MUSEUM: EXHIBIT A (STUB) | stub | museum_a
+CELL | mine_l2 | 44 | 5  | hotspot | MONSTER MUSEUM: EXHIBIT B (STUB) | stub | museum_b
+CELL | mine_l2 | 26 | 4  | hotspot | MUSEUM DESK (STUB) | stub | museum_desk
+CELL | mine_l2 | 33 | 32 | hotspot | JAIL CELL 1 (STUB) | stub | jail_1
+CELL | mine_l2 | 46 | 36 | hotspot | JAIL CELL 2 (STUB) | stub | jail_2
+ROOM | mine_l3 | 64 | 48 | 9
+CELL | mine_l3 | 6  | 6  | spawn   | start | - | -
+CELL | mine_l3 | 4  | 6  | hotspot | UP SHAFT TO LEVEL 2 | goto | mine_l2
+CELL | mine_l3 | 28 | 8  | hotspot | DUNGEON NOTICE BOARD (STUB) | stub | dungeon_board
+CELL | mine_l3 | 48 | 10 | hotspot | MONSTER LAIR: THE BOSS (STUB) | stub | lair_boss
+CELL | mine_l3 | 50 | 36 | hotspot | TREASURE CHEST 1 (STUB) | stub | chest_1
+CELL | mine_l3 | 56 | 40 | hotspot | TREASURE CHEST 2 (STUB) | stub | chest_2
+ROOM | worm_l1 | 64 | 48 | 9
+CELL | worm_l1 | 6  | 6  | spawn   | start | - | -
+CELL | worm_l1 | 4  | 6  | hotspot | UP THE THROAT, OUT OF THE PIT | goto | frontier
+CELL | worm_l1 | 10 | 6  | hotspot | THE WORM BROKE THROUGH: TO THE DUNGEON | goto | mine_l3
+CELL | worm_l1 | 15 | 42 | hotspot | WORM NEST: THE SARLACC (STUB) | stub | worm_nest
+CELL | worm_l1 | 8  | 40 | hotspot | WORM HOARD (STUB) | stub | worm_hoard

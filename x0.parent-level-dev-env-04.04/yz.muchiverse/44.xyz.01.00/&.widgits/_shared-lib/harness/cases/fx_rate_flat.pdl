@@ -1,0 +1,16 @@
+# fx_rate_flat: amplitude 0, noise 0 (control: the mid) (2026-12-14, claude): the rate source (RATE SOURCE in fx_phone_op.c; design: 16.game/PLUS-PHONE-FX-RATE-MODEL-DESIGN-2026-12-13.md).
+# Hand value: 1.09990 (from scratch runs before this case existed; OPEN=1797238800 from the ledger row, clock=1831798800).
+# SCRATCH instance only; the owner's phone is never touched.
+RESULTS | ../results/fx_rate_flat.txt
+ENV | LC_ALL | C
+ENV | FX_DATA | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/_shared-lib/harness/cases/fixtures/fx/rate_flat.pdl
+ENV | FX_NOW | 1831798800
+CASE    | rate-source
+SCRATCH |
+MKDIR | i
+MKDIR | i/fx
+MKDIR | i/.hq_manager
+WRITE | i/phone.txt | PHONE \p 2\nPORT \p 41000\n
+WRITE | i/fx/ledger.txt | OPEN\p1797238800\pUSD\p10000\n
+RUN | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.hq-apps/plus-phone/apps/fx/ops/+x/fx_phone_op.+x | ui_pair | EURUSD | $T/i
+EXPECT_HAS | $T/i/.hq_manager/ui.txt | EURUSD  bid 1.09990 | flat-cycle-equals-the-mid-1.09990

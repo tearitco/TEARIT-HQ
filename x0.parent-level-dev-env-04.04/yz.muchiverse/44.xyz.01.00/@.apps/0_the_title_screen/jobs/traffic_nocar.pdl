@@ -1,0 +1,2 @@
+LOOP | ring | 0,0 10,0 10,10 0,10
+CAR | t1 | nowhere | 2 | 0

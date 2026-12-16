@@ -1,0 +1,6 @@
+# state.pdl - every file the museum book keeps, and what kind of fact it is (no ghost data).
+# FILE | name | kind | writer | regenerate_with
+FILE | seed/ | CONFIG | copied once from rmmc-0001/seed (the island), never written by the museum | none
+FILE | ledgers/<page>.txt | LEDGER | vox_op vspawn (one VSPAWN row per exhibit page) | none (the authority)
+FILE | museum-pchq/pieces/system/maps/museum/<page>/ | PROJECTION | rmmc_project_op project (seed + the page ledger) | rmmc_project_op
+FILE | exhibits.pdl | CONFIG | hand-edited exhibit rows | none

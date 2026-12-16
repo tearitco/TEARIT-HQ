@@ -1,0 +1,238 @@
+# item_types.pdl - the TAXONOMY of the game's items (2026-12-14, owner: "a dump of things like items sorted by type, weapons, furniture; use the CDDA inventory item list and the DF / RPG Maker item lists to generate before we start inventing"). DATA read by ops/item_op.c.
+# TYPE | id | label            the item types (a type is what an aisle, a slot or a rule keys on)
+# DEPT | id | label            the departments of the WALMART (a department holds items of several types)
+# SKIP | prefix                 a source id that starts with this is NOT an item (terrain, overlays, monsters, vehicle parts, furniture-as-map-object, fields)
+# KEYWORD | type | substring    `sort` gives an id the type of the FIRST keyword row whose substring it contains, else misc; order matters (more specific first). A HEURISTIC to give the dump a first sort, not a truth: a human or a worker corrects rows.
+# SOURCES (provenance, kept in every row): cdda = an id found in the house CDDA tile list shared/cdda-tiles.pdl (UltimateCataclysm tileset, CC-BY-SA 3.0; only the id STRING is used, no picture, no stat); df = from the Dwarf Fortress item categories (names only, drafted by a worker); rpgmaker = from the RPG Maker default database categories (names only); generic = an everyday item named by a worker.
+TYPE | food      | Food
+TYPE | drink     | Drink
+TYPE | medicine  | Medicine
+TYPE | tool      | Tool
+TYPE | weapon    | Weapon
+TYPE | ammo      | Ammunition
+TYPE | armor     | Armor
+TYPE | clothing  | Clothing
+TYPE | furniture | Furniture
+TYPE | electronics | Electronics
+TYPE | material  | Material
+TYPE | container | Container
+TYPE | toy       | Toy
+TYPE | sports    | Sports
+TYPE | vehicle_part | Vehicle part
+TYPE | book      | Book
+TYPE | jewelry   | Jewelry
+TYPE | misc      | Miscellaneous
+DEPT | grocery     | Grocery
+DEPT | household   | Household
+DEPT | health      | Health
+DEPT | hardware    | Hardware
+DEPT | tools       | Tools
+DEPT | garden      | Garden
+DEPT | auto        | Auto
+DEPT | electronics | Electronics
+DEPT | toys        | Toys
+DEPT | sporting    | Sporting goods
+DEPT | clothing    | Clothing
+DEPT | furniture   | Furniture
+SKIP | t_
+SKIP | f_
+SKIP | fd_
+SKIP | mon_
+SKIP | vp_
+SKIP | overlay_
+SKIP | corpse_
+SKIP | lighting
+SKIP | national
+SKIP | pride
+SKIP | frame
+SKIP | xlframe
+SKIP | hdframe
+SKIP | int1
+SKIP | int2
+SKIP | int3
+SKIP | snow
+SKIP | survivor
+SKIP | unknown
+SKIP | explosion
+SKIP | bullet_hit
+SKIP | fire
+SKIP | smoke
+SKIP | weather
+SKIP | zombie
+KEYWORD | ammo     | ammo
+KEYWORD | ammo     | _round
+KEYWORD | ammo     | bullet
+KEYWORD | ammo     | arrow
+KEYWORD | ammo     | bolt
+KEYWORD | weapon   | pistol
+KEYWORD | weapon   | rifle
+KEYWORD | weapon   | shotgun
+KEYWORD | weapon   | smg
+KEYWORD | weapon   | revolver
+KEYWORD | weapon   | crossbow
+KEYWORD | weapon   | sword
+KEYWORD | weapon   | knife
+KEYWORD | weapon   | machete
+KEYWORD | weapon   | dagger
+KEYWORD | weapon   | katana
+KEYWORD | weapon   | spear
+KEYWORD | weapon   | axe
+KEYWORD | weapon   | mace
+KEYWORD | weapon   | club
+KEYWORD | weapon   | grenade
+KEYWORD | weapon   | bat_
+KEYWORD | armor    | armor
+KEYWORD | armor    | helmet
+KEYWORD | armor    | vest
+KEYWORD | armor    | kevlar
+KEYWORD | clothing | pants
+KEYWORD | clothing | shirt
+KEYWORD | clothing | jacket
+KEYWORD | clothing | coat
+KEYWORD | clothing | dress
+KEYWORD | clothing | skirt
+KEYWORD | clothing | gloves
+KEYWORD | clothing | boots
+KEYWORD | clothing | shoes
+KEYWORD | clothing | socks
+KEYWORD | clothing | stockings
+KEYWORD | clothing | hat
+KEYWORD | clothing | scarf
+KEYWORD | clothing | sweater
+KEYWORD | clothing | hoodie
+KEYWORD | clothing | jeans
+KEYWORD | medicine | bandage
+KEYWORD | medicine | aspirin
+KEYWORD | medicine | pills
+KEYWORD | medicine | antibiotic
+KEYWORD | medicine | medkit
+KEYWORD | medicine | splint
+KEYWORD | drink    | juice
+KEYWORD | drink    | soda
+KEYWORD | drink    | beer
+KEYWORD | drink    | wine
+KEYWORD | drink    | milk
+KEYWORD | drink    | coffee
+KEYWORD | drink    | water
+KEYWORD | drink    | whiskey
+KEYWORD | food     | bread
+KEYWORD | food     | meat
+KEYWORD | food     | cheese
+KEYWORD | food     | apple
+KEYWORD | food     | corn
+KEYWORD | food     | rice
+KEYWORD | food     | soup
+KEYWORD | food     | pizza
+KEYWORD | food     | cookie
+KEYWORD | food     | cake
+KEYWORD | food     | egg
+KEYWORD | food     | fish
+KEYWORD | food     | beans
+KEYWORD | food     | candy
+KEYWORD | furniture | chair
+KEYWORD | furniture | table
+KEYWORD | furniture | sofa
+KEYWORD | furniture | couch
+KEYWORD | furniture | bed
+KEYWORD | furniture | desk
+KEYWORD | furniture | shelf
+KEYWORD | furniture | cabinet
+KEYWORD | furniture | wardrobe
+KEYWORD | furniture | bench
+KEYWORD | electronics | phone
+KEYWORD | electronics | radio
+KEYWORD | electronics | laptop
+KEYWORD | electronics | battery
+KEYWORD | electronics | television
+KEYWORD | electronics | camera
+KEYWORD | electronics | flashlight
+KEYWORD | electronics | charger
+KEYWORD | tool     | hammer
+KEYWORD | tool     | saw
+KEYWORD | tool     | wrench
+KEYWORD | tool     | screwdriver
+KEYWORD | tool     | shovel
+KEYWORD | tool     | pliers
+KEYWORD | tool     | drill
+KEYWORD | tool     | pickaxe
+KEYWORD | tool     | crowbar
+KEYWORD | tool     | lighter
+KEYWORD | tool     | scissors
+KEYWORD | container | backpack
+KEYWORD | container | bag
+KEYWORD | container | box
+KEYWORD | container | jar
+KEYWORD | container | bottle
+KEYWORD | container | can_
+KEYWORD | container | bucket
+KEYWORD | container | barrel
+KEYWORD | material | plank
+KEYWORD | material | nail
+KEYWORD | material | rope
+KEYWORD | material | wire
+KEYWORD | material | steel
+KEYWORD | material | wood
+KEYWORD | material | brick
+KEYWORD | material | cement
+KEYWORD | material | cloth
+KEYWORD | material | leather
+KEYWORD | material | glass
+KEYWORD | material | rock
+KEYWORD | toy      | toy
+KEYWORD | toy      | doll
+KEYWORD | toy      | puzzle
+KEYWORD | sports   | ball
+KEYWORD | sports   | racket
+KEYWORD | sports   | skate
+KEYWORD | sports   | fishing
+KEYWORD | book     | book
+KEYWORD | book     | magazine
+KEYWORD | book     | manual
+KEYWORD | vehicle_part | tire
+KEYWORD | vehicle_part | wheel
+KEYWORD | vehicle_part | engine
+KEYWORD | vehicle_part | muffler
+KEYWORD | vehicle_part | seat
+# SKIPTOKEN | token             an id containing this WHOLE _-separated token is a tileset artifact (a connection piece, a facing sprite, a variant frame), not an item
+SKIPTOKEN | corner
+SKIPTOKEN | connection
+SKIPTOKEN | edge
+SKIPTOKEN | center
+SKIPTOKEN | unconnected
+SKIPTOKEN | piece
+SKIPTOKEN | end
+SKIPTOKEN | faceN
+SKIPTOKEN | faceE
+SKIPTOKEN | faceS
+SKIPTOKEN | faceW
+SKIPTOKEN | ns
+SKIPTOKEN | ew
+SKIPTOKEN | nw
+SKIPTOKEN | ne
+SKIPTOKEN | sw
+SKIPTOKEN | se
+SKIPTOKEN | var
+SKIPTOKEN | rot
+SKIPTOKEN | tower
+SKIPTOKEN | road
+SKIPTOKEN | park
+SKIPTOKEN | forest
+SKIPTOKEN | trail
+SKIPTOKEN | office
+SKIPTOKEN | shroom
+SKIPTOKEN | luna
+SKIPTOKEN | bp
+KEYWORD | jewelry  | bracelet
+KEYWORD | jewelry  | necklace
+KEYWORD | jewelry  | ring
+KEYWORD | jewelry  | cufflinks
+KEYWORD | jewelry  | pendant
+KEYWORD | jewelry  | earring
+KEYWORD | clothing | bikini
+KEYWORD | clothing | tshirt
+KEYWORD | clothing | tacjacket
+KEYWORD | clothing | mask
+KEYWORD | clothing | belt
+KEYWORD | furniture | bodypillow
+KEYWORD | book     | novel
+KEYWORD | material | powder

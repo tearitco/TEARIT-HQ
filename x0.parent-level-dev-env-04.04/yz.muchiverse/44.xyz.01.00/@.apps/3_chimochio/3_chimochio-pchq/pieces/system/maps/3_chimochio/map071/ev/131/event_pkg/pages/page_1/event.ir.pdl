@@ -1,0 +1,24 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 131
+STATE        | source               | events-hq
+NODE         | id=1 type=show_choices | choices=Teleport1|2|3|4|5|cancel|default=0
+NODE         | id=2 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=6
+NODE         | id=3 type=if | switch_name=choice_0|compare=on
+NODE         | id=4 type=transfer_player | map=map042|xy=16,20
+NODE         | id=5 type=end | 
+NODE         | id=6 type=if | switch_name=choice_1|compare=on
+NODE         | id=7 type=transfer_player | map=map007|xy=11,23
+NODE         | id=8 type=end | 
+NODE         | id=9 type=if | switch_name=choice_2|compare=on
+NODE         | id=10 type=transfer_player | map=map059|xy=25,17
+NODE         | id=11 type=end | 
+NODE         | id=12 type=if | switch_name=choice_3|compare=on
+NODE         | id=13 type=transfer_player | map=map045|xy=18,24
+NODE         | id=14 type=end | 
+NODE         | id=15 type=if | switch_name=choice_4|compare=on
+NODE         | id=16 type=transfer_player | map=map068|xy=19,44
+NODE         | id=17 type=end | 
+NODE         | id=18 type=if | switch_name=choice_5|compare=on
+NODE         | id=19 type=transfer_player | map=map017|xy=10,24
+NODE         | id=20 type=end | 

@@ -1,0 +1,8 @@
+# manifest.pdl - WU Sim, the business simulation as a +phone app (design: BOOK 16.game/PLUS-PHONE-WU-APP-DESIGN-2026-11-29.md, decision D182). SCREEN home = the whole screen, driven by ops/wu_phone_op.c over the rules op @.apps/wu/ops/wu_op.c.
+APP | id | wu
+TITLE | WU Sim
+ICON | icon
+ORDER | 3
+ORIENT | portrait
+PLATFORM | 1
+SCREEN | home | screens/wu.xhtpm

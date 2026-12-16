@@ -1,0 +1,15 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+STATE        | hp                 | 20
+STATE        | str                | 12
+STATE        | max_hp             | 20
+STATE        | xp                 | 0
+STATE        | aggression         | 50
+STATE        | ai_state           | idle
+STATE        | name               | Goblin
+STATE        | x                  | 7
+STATE        | y                  | 7
+METHOD       | on_move            | projects/dwarf-fortress/scripts/goblin_ai.asm
+METHOD       | on_mining          | void
+METHOD       | on_attack          | void
+METHOD       | on_look            | projects/dwarf-fortress/scripts/look.asm

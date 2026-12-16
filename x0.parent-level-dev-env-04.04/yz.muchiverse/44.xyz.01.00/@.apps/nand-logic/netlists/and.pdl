@@ -1,0 +1,6 @@
+# AND = NOT(NAND)
+INPUT | a | 0
+INPUT | b | 0
+GATE | g1 | a | b | n
+GATE | g2 | n | n | y
+OUTPUT | y | y

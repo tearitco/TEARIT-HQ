@@ -1,0 +1,2 @@
+EMITTER | smoke_car_4_body | fire | 10.000 | 20.000 | 3.500 | 10 | 73415
+EMITTER | smoke_car_4_engine | smoke_black | 10.000 | 20.000 | 3.800 | 8 | 62705

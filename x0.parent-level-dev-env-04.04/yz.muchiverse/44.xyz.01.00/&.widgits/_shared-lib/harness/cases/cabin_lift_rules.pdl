@@ -1,0 +1,277 @@
+# rules.pdl (rmmc skin of vox, D137) - copy of @.apps/vox/rules.pdl with the island numbers: the world is 216 x 156 columns (x 0..215, z = desk row 0..155) and 41 levels high (the tallest peak is level 28, vox y 30 with RULE shift 3); hunger is OFF (a rule value, not a code branch).
+RULE | world_x_max | 215
+RULE | world_y_max | 40
+RULE | world_z_max | 155
+RULE | reach | 4
+RULE | bdoor_reach | 3
+RULE | stack_max | 64
+RULE | place_needs_support | 1
+RULE | move_max | 4
+RULE | wait_max_turns | 10000
+RULE | turns_move | 1
+RULE | turns_mine | 1
+RULE | turns_place | 1
+RULE | minutes_per_turn | 10
+RULE | day_minutes | 1440
+RULE | start_minute | 420
+RULE | sleep_max_light | 3
+RULE | sleep_bed_reach | 3
+RULE | sleep_wake_minute | 420
+# TOOL | name | power (a swing of the block's tool_best uses that tool's power; any other tool swings at the hand's power)
+TOOL | hand | 1
+TOOL | shovel | 2
+TOOL | axe | 2
+TOOL | shears | 2
+TOOL | pick | 3
+# DAYLIGHT | minute | level 0..15 (linear between rows, integer division toward zero; the sky and rules read this, nothing stores a time of day)
+DAYLIGHT | 0 | 2
+DAYLIGHT | 300 | 2
+DAYLIGHT | 360 | 8
+DAYLIGHT | 420 | 15
+DAYLIGHT | 1080 | 15
+DAYLIGHT | 1140 | 8
+DAYLIGHT | 1200 | 2
+DAYLIGHT | 1440 | 2
+# hunger on manual turns (D110): every spawned actor gains hunger_per_turn on each TURN row (cap hunger_max); at starve_at mine and place refuse (22); EAT lowers hunger by food_<item> and costs turns_eat
+RULE | hunger_per_turn | 0
+RULE | hunger_max | 40
+RULE | starve_at | 30
+RULE | turns_eat | 1
+RULE | food_apple | 4
+RULE | food_bread | 12
+# walking (D137; read by vox_op walk and jump): a walk is ONE MOVE row of manhattan length 1 + |dy|, so move_max must be at least 1 + the larger of step_up and fall_max (1 + 3 = 4)
+RULE | step_up | 1
+# climbing out of water: the shore of a lake is 2 above its shallow bed, so a wader may step up 2
+RULE | fall_max | 3
+RULE | water_max_depth | 1
+RULE | jump_height | 1
+RULE | step_up_wade | 2
+# crafting (2026-11-25): a station block must be within craft_reach; each craft is one turn
+RULE | craft_reach | 2
+RULE | turns_craft | 1
+# RECIPE | name | out item | out n | in1 | n1 | in2 | n2 | station (- = none)      the out item of a recipe is what the hotbar slot picks: pick the item you want, press C
+RECIPE | planks | planks | 4 | wood_side | 1 | - | 0 | -
+RECIPE | table | craft_table | 1 | planks | 4 | - | 0 | -
+RECIPE | pickaxe | pick | 1 | planks | 3 | - | 0 | craft_table
+RECIPE | axe | axe | 1 | planks | 3 | - | 0 | craft_table
+RECIPE | shovel | shovel | 1 | planks | 2 | - | 0 | craft_table
+# guns (D158, owner 2026-11-27: "give one of their tools to be guns .22, auto/bazooka"): a held item that has a GUN row is FIRED by the use key (b) instead of swung. The ammo is a bag item taken by the SHOT row.
+# GUN | name | ammo item | effect (dmg ignite water) | dmg per round | range (cells) | rounds per pull (ammo used) | blast radius | dmg lost per cell of distance | max hardness it can chip | turns per shot | deposit kind (- none)
+GUN | pistol22 | bullets   | dmg    | 1 | 24 | 1 | 0 | 0 | 2 | 1 | -
+GUN | autogun  | bullets   | dmg    | 1 | 20 | 5 | 0 | 0 | 4 | 1 | -
+GUN | bazooka  | rockets   | dmg    | 8 | 30 | 1 | 2 | 2 | 6 | 2 | -
+GUN | flamer   | fuel      | ignite | 0 | 6  | 1 | 1 | 0 | 0 | 1 | -
+GUN | watergun | waterpack | water  | 0 | 10 | 1 | 2 | 0 | 0 | 1 | water_f3
+RULE | indestructible_hardness | 99
+RULE | eye_height | 1
+RULE | muzzle_height | 0
+RULE | pitch_run | 2
+# fire and water (D159): a BURN row says what a flammable block (the blocks.pdl flammable column) does on fire: BURN | kind | turns it burns | percent chance per turn that a burning neighbour sets it alight | what it becomes
+RULE | fire_seed | 7
+RULE | fire_cells_per_turn | 32
+RULE | extinguish_char_pct | 50
+RULE | flow_cells_per_turn | 16
+RULE | water_spread | 3
+RULE | water_dry_turns | 8
+BURN | wood_side | 6 | 25 | charcoal
+BURN | wood_top | 6 | 25 | charcoal
+BURN | planks | 5 | 40 | charcoal
+BURN | craft_table | 5 | 30 | charcoal
+BURN | leaves | 3 | 60 | air
+# ammo and weapons are crafted (the picked hotbar item is what is made, press m; the weapons need a craft_table within reach)
+RECIPE | pistol | pistol22 | 1 | planks | 2 | stone | 3 | craft_table
+RECIPE | auto | autogun | 1 | planks | 3 | stone | 6 | craft_table
+RECIPE | bazookarec | bazooka | 1 | planks | 4 | stone | 8 | craft_table
+RECIPE | flamerrec | flamer | 1 | planks | 3 | gravel | 4 | craft_table
+RECIPE | watergunrec | watergun | 1 | planks | 3 | sand | 4 | craft_table
+RECIPE | bulletsrec | bullets | 12 | gravel | 1 | - | 0 | craft_table
+RECIPE | rocketsrec | rockets | 2 | sand | 2 | gravel | 2 | craft_table
+RECIPE | fuelrec | fuel | 6 | leaves | 4 | - | 0 | -
+RECIPE | waterrec | waterpack | 8 | snow | 2 | - | 0 | -
+# vehicles, first cut (D161, owner 2026-11-28 "then we will try car/plane we planned"): a car is ROWS. Derived numbers (mass, top speed, acceleration) are computed from them on every read (vox_op derive / vstate), never stored.
+# Units: mass in grams (density kg per cubic metre x volume in cubic decimetres = grams), force in newtons, power in watts, speed in micrometres per second (integer fixed point, no float), time in milliseconds, 1 cell = veh_cell_um micrometres.
+# MATERIAL | id | density (kg per m3)
+MATERIAL | steel | 7800
+MATERIAL | iron | 7200
+MATERIAL | alloy | 2700
+MATERIAL | rubber | 1100
+MATERIAL | fabric | 600
+# MODEL | id | length (cells, front-to-back) | width (cells) | height (cells)       the footprint; local cell (f, r): f = 0 at the rear .. length-1 at the nose, r = 0 at the left .. width-1 at the right; the origin is the rear-left cell
+MODEL | car | 4 | 3 | 2   # D207 (2026-12-01): 3 cells wide, the cab is the middle with glass at the sides
+# PART | model | id | kind | material | volume (dm3) | attached to (axle id for a wheel, - none)       kinds: chassis axle wheel engine seat door (mass = density x volume, summed)
+PART | car | chassis | chassis | steel  | 60 | -
+PART | car | axle_f  | axle    | alloy  | 30 | -
+PART | car | axle_r  | axle    | alloy  | 30 | -
+PART | car | wheel_fl | wheel  | rubber | 30 | axle_f
+PART | car | wheel_fr | wheel  | rubber | 30 | axle_f
+PART | car | wheel_rl | wheel  | rubber | 30 | axle_r
+PART | car | wheel_rr | wheel  | rubber | 30 | axle_r
+PART | car | engine  | engine  | iron   | 25 | -
+PART | car | seat_l  | seat    | fabric | 60 | -
+PART | car | seat_r  | seat    | fabric | 60 | -
+PART | car | door_l  | door    | alloy  | 25 | -
+PART | car | door_r  | door    | alloy  | 25 | -
+# AXLE | model | axle part id | steered (1/0) | driven (1/0)      only DRIVEN axles propel: their wheels carry the drive force
+AXLE | car | axle_f | 1 | 0
+AXLE | car | axle_r | 0 | 1
+# ENGINE | model | engine part id | power (W) | max drive force (N)       drive force = min(max force, power / speed), then capped by the traction of the driven wheels (RULE veh_mu_pct)
+ENGINE | car | engine | 14000 | 3500
+# SEAT | model | seat id (the word the player uses) | part id | f | r | door id | role (driver can drive)
+SEAT | car | driver    | seat_l | 1 | 0 | door_l | driver
+SEAT | car | passenger | seat_r | 1 | 2 | door_r | passenger
+# DOOR | model | door part id | side (l = left, r = right: the cell beside the car at the seat's f) | key item (a locked door needs it in the bag to be unlocked; - none)
+DOOR | car | door_l | l | car_key
+DOOR | car | door_r | r | car_key
+# VBODY | model | name | f0 | r0 | y0 | f1 | r1 | y1 (sixteenths of a cell from the rear-left-bottom corner, heading local) | r | g | b : the boxes the engine draws (the generic box: event cube), no code per model
+VBODY | car | floor  | 0  | 0  | 2  | 64 | 48 | 9  | 60 60 66
+VBODY | car | hood   | 40 | 1  | 9  | 64 | 47 | 17 | 200 40 40
+VBODY | car | trunk  | 0  | 1  | 9  | 14 | 47 | 17 | 200 40 40
+VBODY | car | seat_l | 16 | 4  | 9  | 22 | 14 | 19 | 40 40 50
+VBODY | car | seat_r | 16 | 34 | 9  | 22 | 44 | 19 | 40 40 50
+VBODY | car | screen | 36 | 1  | 17 | 38 | 47 | 27 | 150 200 230
+VBODY | car | wheel_fl | 44 | -6 | 0 | 58 | -1 | 11 | 20 20 20
+VBODY | car | wheel_fr | 44 | 48 | 0 | 58 | 54 | 11 | 20 20 20
+VBODY | car | wheel_rl | 6  | -6 | 0 | 20 | -1 | 11 | 20 20 20
+VBODY | car | wheel_rr | 6  | 48 | 0 | 20 | 54 | 11 | 20 20 20
+# vehicle rules (all numbers): dt per drive row, cell size, the most cells one row may move, gravity, rolling resistance (per mille of weight), air drag (milli newtons per (m/s)^2), tyre grip (percent of the driven weight), full brake force,
+# reverse drive (percent of forward, speed cap), steering (slowest speed that can turn, speed kept after a turn in percent, drive rows before the next turn), enter reach, the fastest speed one may get out at, ground following, deepest water a car may enter (0 = none)
+RULE | veh_dt_ms | 100
+RULE | veh_cell_um | 1000000
+RULE | veh_max_cells | 8
+RULE | veh_g_mms2 | 9810
+RULE | veh_roll_permille | 15
+RULE | veh_drag_milli | 1200
+RULE | veh_mu_pct | 80
+RULE | veh_brake_n | 6000
+RULE | veh_rev_pct | 40
+RULE | veh_rev_max_um | 5000000
+RULE | veh_steer_min_um | 1500000
+RULE | veh_turn_keep_pct | 85
+RULE | veh_steer_cooldown | 3
+RULE | veh_enter_reach | 2
+RULE | veh_exit_max_um | 2000000
+RULE | veh_step_up | 1
+RULE | veh_fall_max | 1
+RULE | veh_water_max_depth | 0
+RULE | veh_notice | 4
+RULE | turns_drive | 0
+# fuel (D202, roadmap Track C step C3, 2026-11-30): ABSTRACT first (owner: choose by precedent). veh_fuel_on 0 = no fuel needed (every older case and ledger behaves as before); 1 = a drive row with a throttle burns veh_burn_per_drive tank units and an empty tank refuses it (exit 32). One FUEL item (RECIPE fuelrec above: 4 leaves make 6) fills veh_fuel_per_item tank units through `refuel` (exit 33 over veh_tank_max). The gauge is derived from the ledger (VFUEL rows in, VBURN rows out), never stored.
+RULE | veh_fuel_on | 0
+RULE | veh_fuel_per_item | 20
+RULE | veh_burn_per_drive | 1
+RULE | veh_tank_max | 100
+# ROCKET (D207, 2026-11-30, owner: "hop and land, orbit asap, using fuel, real gravity, from 2d platformer/jumping"): a rocket is a D161 vehicle (same rows, ride, refuel, drive) whose model has a THRUSTER row. The flight is one integer step (ops/rocket_phys.inc, tested alone by ops/rocket_phys_op): the platformer law (velocity += acceleration x dt, position += velocity x dt) on a round planet with real gravity g(r) = g0 (R/r)^2 and thrust split by the pitch; the fuel burn is DERIVED, thrust x dt / (isp x g0), and the mass falls as it burns. The planet is a SMALL one (radius 600 km, surface gravity the same 9.81 m/s2): circular orbit at 100 km is 2246 m/s, the planet is a game planet, not Earth (Earth would need 7800 m/s and 3x more fuel).
+# THRUSTER | model | part | force N | isp s          TANK | model | max units | grams per unit | units per fuel item (here 1 unit = 1 gram: 1500 kg of fuel, one FUEL item = 20 kg)
+RULE | planet_radius_m | 600000
+RULE | rocket_land_mms | 3000
+RULE | rocket_orbit_min_alt_m | 20000
+RULE | rocket_pitch_step_deg | 5
+RULE | rocket_rows_max | 600
+RULE | rocket_key_rows | 50
+MODEL | rocket | 1 | 1 | 6
+# dry mass = density x volume: hull 312 kg, tank shell 162, engine 216, nose cone 27, seat 12, door 27 = 756 kg
+PART | rocket | hull    | chassis | steel  | 40 | -
+PART | rocket | shell   | chassis | alloy  | 60 | -
+PART | rocket | engine  | engine  | iron   | 30 | -
+PART | rocket | cone    | chassis | alloy  | 10 | -
+PART | rocket | seat_l  | seat    | fabric | 20 | -
+PART | rocket | door_l  | door    | alloy  | 10 | -
+ENGINE | rocket | engine | 0 | 0
+THRUSTER | rocket | engine | 30000 | 300
+TANK | rocket | 1500000 | 1 | 20000
+SEAT | rocket | driver | seat_l | 0 | 0 | door_l | driver
+DOOR | rocket | door_l | l | -
+
+# PLANE (D212, hybrid model, 2026-11-30): the numbers of vox/ops/plane_phys.c (lift and drag now, a fuller sim later behind the same rows). Units: see plane_phys.c header.
+RULE | plane_dt_ms | 100
+RULE | plane_mass_kg | 1200
+RULE | plane_thrust_N | 6000
+RULE | plane_area_dm2 | 1600
+RULE | air_rho_x1000 | 1225
+RULE | plane_cl_x1000_per_deg | 100
+RULE | plane_stall_deg | 15
+RULE | plane_cl_post_x1000 | 400
+RULE | plane_cd_x1000 | 40
+RULE | plane_isp_s | 300
+RULE | plane_burn_g_per_s_x1000 | 2000000
+
+# D208 (2026-12-01): a MOTORCYCLE, the second vehicle, to show what changes between a car and a bike. Two cells long, ONE cell wide, one seat, no cab, no glass, no key: the rider swings a leg over from the left (the door is open, "-"). One wheel per axle, in line: the wheels sit IN the footprint, so the car's outside-footprint wheel cells do not draw them (a gap, see the motorcycle note).
+MODEL | moto | 2 | 1 | 2
+PART | moto | chassis | chassis | steel  | 40 | -
+PART | moto | axle_f  | axle    | alloy  | 10 | -
+PART | moto | axle_r  | axle    | alloy  | 10 | -
+PART | moto | wheel_f | wheel   | rubber | 15 | axle_f
+PART | moto | wheel_r | wheel   | rubber | 15 | axle_r
+PART | moto | engine  | engine  | iron   | 20 | -
+PART | moto | seat    | seat    | fabric | 10 | -
+AXLE | moto | axle_f | 1 | 0
+AXLE | moto | axle_r | 0 | 1
+ENGINE | moto | engine | 4000 | 1200
+SEAT | moto | rider | seat | 1 | 0 | door_l | driver
+DOOR | moto | door_l | l | -
+VBODY | moto | chassis | 4  | 0  | 2  | 28 | 16 | 9  | 60 60 66
+VBODY | moto | tank    | 10 | 2  | 9  | 20 | 14 | 13 | 200 40 40
+VBODY | moto | seat    | 8  | 3  | 13 | 16 | 13 | 15 | 40 40 50
+VBODY | moto | wheel_f | 27 | 3  | 0  | 31 | 13 | 11 | 20 20 20
+VBODY | moto | wheel_r | 1  | 3  | 0  | 5  | 13 | 11 | 20 20 20
+
+# D209 (2026-12-01): a PLANE on the test map, with its landing gear as wheel_* boxes (the same reusable rule as the car and the bike: any wheel_* VBODY box is a wheel). Six long, four wide, two high. A nose wheel under the nose and a main wheel each side under the wings. This is the GEAR and the look; the flight physics is plane_phys (D212), not these rows.
+MODEL | plane | 6 | 4 | 2
+PART | plane | fuselage | chassis | alloy | 300 | -
+PART | plane | wing_l | chassis | alloy | 120 | -
+PART | plane | wing_r | chassis | alloy | 120 | -
+PART | plane | axle_nose | axle | alloy | 10 | -
+PART | plane | axle_main | axle | alloy | 10 | -
+PART | plane | wheel_nose | wheel | rubber | 15 | axle_nose
+PART | plane | wheel_ml | wheel | rubber | 15 | axle_main
+PART | plane | wheel_mr | wheel | rubber | 15 | axle_main
+PART | plane | engine | engine | iron | 150 | -
+PART | plane | seat | seat | fabric | 20 | -
+AXLE | plane | axle_nose | 1 | 0
+AXLE | plane | axle_main | 0 | 1
+ENGINE | plane | engine | 20000 | 4000
+SEAT | plane | pilot | seat | 3 | 1 | door_l | driver
+DOOR | plane | door_l | l | -
+VBODY | plane | fuselage | 0   | 1  | 2  | 96 | 60 | 10 | 200 200 210
+VBODY | plane | wing_l   | 28  | -4 | 6  | 40 | 0  | 8  | 160 160 170
+VBODY | plane | wing_r   | 28  | 64 | 6  | 40 | 68 | 8  | 160 160 170
+VBODY | plane | wheel_nose | 80 | 20 | 0 | 90 | 28 | 11 | 20 20 20
+VBODY | plane | wheel_ml   | 28 | -6 | 0 | 40 | -1 | 11 | 20 20 20
+VBODY | plane | wheel_mr   | 28 | 64 | 0 | 40 | 69 | 11 | 20 20 20
+
+# D211w (2026-12-01): the wheel RADIUS of each model, in micrometres (WHEELR | model | radius_um). A real car wheel is about 0.33 m; the bike's about 0.30 m; the plane's gear about 0.40 m. Distance per turn is 2 pi r (about 2.07 m for the car). These are the numbers the physics will read for the turn of a wheel (not wired into the drive yet: the drive still uses grip and rolling numbers).
+RULE | veh_wheel_r_car | 330000
+RULE | veh_glass_car | 1
+RULE | veh_glass_moto | 0
+RULE | veh_glass_plane | 0
+RULE | veh_wheel_r_moto | 300000
+RULE | veh_wheel_r_plane | 400000
+
+# D215 (2026-12-01): the elevator cabin test model: 3 x 3 x 3 cells; panel buttons on the front face (f 2, r 1), one per floor: height 0 = floor 0, 1 = floor 1, 2 = floor 2
+MODEL | cabin | 3 | 3 | 3
+PANEL | cabin | 2 | 1 | 0 | 0
+PANEL | cabin | 2 | 1 | 1 | 1
+PANEL | cabin | 2 | 1 | 2 | 2
+
+# D216 (2026-12-01): hit points per model (the dogfight step 1): hp = this minus the HIT rows of the ledger, derived, never stored
+RULE | veh_hp_plane | 100
+RULE | veh_hp_car | 200
+
+# D217 (2026-12-01, the dogfight step 2, test rules only): what a gun does to a VEHICLE (shootveh): damage per shot and the reach in cells (Chebyshev, actor to the vehicle rear-left cell)
+RULE | gun_dmg_pistol22 | 30
+RULE | gun_dmg_autogun | 10
+RULE | gun_dmg_bazooka | 80
+RULE | gun_range_cells | 24
+
+# D216 (2026-12-01): the elevator cabin lift keys (vox_op vlift): the shaft cell, the storeys, the storey height
+RULE | veh_lift_x | 7
+RULE | veh_lift_z | 18
+RULE | veh_storeys | 5
+RULE | veh_storey_h | 4
+PART | cabin | chassis | chassis | steel | 60 | -
+PART | cabin | engine | engine | iron | 25 | -
+PART | cabin | door_l | door | alloy | 25 | -
+PART | cabin | seat_r | seat | fabric | 60 | -
+ENGINE | cabin | engine | 0 | 0
+SEAT | cabin | passenger | seat_r | 1 | 1 | door_l | passenger
+DOOR | cabin | door_l | l | -

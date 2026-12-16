@@ -1,0 +1,9 @@
+# Lesson g6 (rmmc, 2026-12-08, D229): the SCREW gym, a simple machine of the series "gyms". Pictures are photographs of the real screw made when the film is made (g6_screw.scenes.pdl). The numbers are the ones of case gym_op / rmmc_screw (from FACTS.txt).
+LESSON | g6 | The screw gym
+NOTE | A PICTURE and the numbers only: machine_op solve gives the numbers and the engine draws the machine: event. NOT BUILT for this machine: a game verb, a key, a ledger, Asa operating it, a load placed by hand. Only the lever gym is playable today.
+STEP | 1 | A screw and its thread | A screw is a shaft wrapped by a thread. The thread radius is 10 millimetres and the pitch is 2 millimetres, the distance it advances in one turn. | -
+STEP | 2 | A load on the shaft | A load hangs from the shaft. Its weight is the load, measured in newtons. | -
+STEP | 3 | Asa turns the handle | She is the effort. She turns the handle with ten newtons, braced on the plate. | -
+STEP | 4 | The load advances | The screw turns and advances, and her ten newtons become about 314 newtons driving the load along the shaft. The load rises. | -
+STEP | 5 | The numbers | One turn travels 62.8 millimetres at the handle and advances 2 millimetres: about 31 times the force. 10 newtons becomes about 314 newtons, the heaviest load she can drive. A heavier load stays put. You gain force and pay in distance. Only 35 percent of the work reaches the load; the rest is friction. | -
+STEP | 6 | Change one dimension | Imagine a screw with thread radius 10 millimetres and pitch 2 millimetres, hang a load, turn the handle. Make the pitch smaller and the same ten newtons drive more, but the handle turns more for the same advance. Only the lever has a game verb so far; this gym is shown from the physics numbers. | -

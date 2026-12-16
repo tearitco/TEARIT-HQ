@@ -1,0 +1,4 @@
+# ui_cue_cap.pal - the UI cue writer (&.widgits/ui-sounds/ops/ui_cue_op.c) caps ui_cue.txt. See cases/ui_cue_cap.pdl
+exec ./ops/+x/harness_case_op.+x cases/ui_cue_cap.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/ui_cue_cap.pdl
+halt

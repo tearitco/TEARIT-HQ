@@ -1,0 +1,36 @@
+# planet_tiles.pdl: the globe's TILE colours (name | name | - | - | rrggbb). geom_op reads the 4th-arg file for the colour of a top tile.
+TILE | g_sea | 8 | - | 1f4e8c | - | -
+TILE | g_low | 1 | - | 3d8f3a | - | -
+TILE | g_hill | 1 | - | 8a9a4a | - | -
+TILE | g_mount | 1 | - | 8d7a66 | - | -
+TILE | g_snow | 1 | - | f2f6fa | - | -
+TILE | s_hull | 1 | - | d8dde3 | - | -
+TILE | s_wing | 1 | - | e07020 | - | -
+TILE | s_glow | 1 | - | ffd040 | - | -
+TILE | o_ring | 1 | - | 40e0ff | - | -
+# the many-planets palettes (2026-12-14): the five globe classes sea / low / hill / mount / snow in other colours. d_ desert (rust and sand), i_ ice, l_ lava, o_ ocean world (mostly water), y_ the sun.
+TILE | d_sea | 8 | - | 7a3b1d | - | -
+TILE | d_low | 1 | - | c8854a | - | -
+TILE | d_hill | 1 | - | a8643a | - | -
+TILE | d_mount | 1 | - | 80482c | - | -
+TILE | d_snow | 1 | - | e8d9c0 | - | -
+TILE | i_sea | 8 | - | 6fa8d8 | - | -
+TILE | i_low | 1 | - | cfe6f2 | - | -
+TILE | i_hill | 1 | - | b4d3e6 | - | -
+TILE | i_mount | 1 | - | 8fb4cf | - | -
+TILE | i_snow | 1 | - | ffffff | - | -
+TILE | l_sea | 8 | - | ff6a00 | - | -
+TILE | l_low | 1 | - | 3a1d14 | - | -
+TILE | l_hill | 1 | - | 5a2a18 | - | -
+TILE | l_mount | 1 | - | 1f1210 | - | -
+TILE | l_snow | 1 | - | ffb030 | - | -
+TILE | o_sea | 8 | - | 1a6fb8 | - | -
+TILE | o_low | 1 | - | 2a8fd0 | - | -
+TILE | o_hill | 1 | - | e8d890 | - | -
+TILE | o_mount | 1 | - | 4a8a5a | - | -
+TILE | o_snow | 1 | - | f2f6fa | - | -
+TILE | y_sea | 8 | - | ffb800 | - | -
+TILE | y_low | 1 | - | ffd000 | - | -
+TILE | y_hill | 1 | - | ffe040 | - | -
+TILE | y_mount | 1 | - | ff9a00 | - | -
+TILE | y_snow | 1 | - | fff4b0 | - | -

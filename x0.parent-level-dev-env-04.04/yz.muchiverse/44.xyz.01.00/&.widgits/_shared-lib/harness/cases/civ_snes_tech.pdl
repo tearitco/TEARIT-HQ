@@ -1,0 +1,405 @@
+# civ_snes_tech - STAGE C of the real Civilization 1 rules in civ-snes (decision D174, BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md sections 4 and 8): technology as DATA, science points per advance, the units an advance unlocks.
+# HYPOTHESIS: the 68 advances and their prerequisites are rows of tech.pdl (folded into the rules hash); a civ researches one advance at a time whose prerequisites it knows; each turn's science points accumulate; the advance is learned when the points reach tech_cost_base x (known + 1) with the leftover carried; Phalanx needs Bronze Working and Legion Iron Working to be built.
+# CRITERION (measured below, every number derived BY HAND): 68 TECH rows (54 transcribed from the key + 14 base advances = the doc's 68); Monarchy needs two advances and is refused with the missing one named; with rates 3/3/4 and trade 8 a civ makes 3 points a turn: cost 8 learns Alphabet on TURN 3 with 1 left over; the next cost 16 learns Bronze Working on TURN 8 with exactly 0 left (equality learns); a Phalanx is refused before and born after (mp 1); a bad table (missing prerequisite, cycle, duplicate) is refused (exit 5) and an edited table refuses a started ledger (14); 15 mutants each turn a check red.
+# Fixture ftc: the stage B trade fixture (sea 0, grass trade 5, trade weight 10, 60 move points) with tech_cost_base 8, cost_phalanx 1 and grass resources 1 (so a city makes 2 shields a turn).
+RESULTS | ../results/civ_snes_tech.txt
+CASE | tech
+SCRATCH
+MKDIR | app/ops/+x
+MKDIR | ftc/ops/+x
+COPY | @.apps/civ-snes/rules.pdl | app/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | app/text.pdl
+COPY | @.apps/civ-snes/tech.pdl | app/tech.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/civ_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | the op compiles with -Wall -Wextra -Werror
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/ftc/ops/+x/civ_op.+x
+RUN | cp | $T/app/rules.pdl | $T/ftc/rules.pdl
+RUN | cp | $T/app/text.pdl | $T/ftc/text.pdl
+RUN | cp | $T/app/tech.pdl | $T/ftc/tech.pdl
+RUN | sed | -i | s/^RULE \p sea \p 42/RULE \p sea \p 0/ | $T/ftc/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_warrior \p 2/RULE \p mp_warrior \p 60/ | $T/ftc/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/ftc/rules.pdl
+RUN | sed | -i | s/^RULE \p tech_cost_base \p 30/RULE \p tech_cost_base \p 8/ | $T/ftc/rules.pdl
+RUN | sed | -i | s/^RULE \p yield_grass_t \p 0/RULE \p yield_grass_t \p 5/ | $T/ftc/rules.pdl
+RUN | sed | -i | s/^RULE \p work_w_trade \p 1/RULE \p work_w_trade \p 10/ | $T/ftc/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_phalanx \p 20/RULE \p cost_phalanx \p 1/ | $T/ftc/rules.pdl
+RUN | sed | -i | s/^RULE \p yield_grass_r \p 0/RULE \p yield_grass_r \p 1/ | $T/ftc/rules.pdl
+# ================= (1) THE DATA
+RUN | grep | -c | ^TECH | $T/app/tech.pdl
+EXPECT_OUT | 68 | HAND: the doc counts 68 advances: 54 rows of the key plus the 14 base advances
+RUN | grep | -c | ^TECH \p [a-z_]* \p - \p - | $T/app/tech.pdl
+EXPECT_OUT | 14 | HAND: the base advances (no prerequisite row in the sources: STOPGAP) are 14
+EXPECT_HAS | app/tech.pdl | TECH \p monarchy \p ceremonial_burial \p code_of_laws\n | PC-MAN key: Monarchy (Ceremonial Burial, Code of Laws)
+EXPECT_HAS | app/tech.pdl | TECH \p space_flight \p computers \p rocketry\n | PC-MAN key: Space Flight (Computers, Rocketry)
+EXPECT_HAS | app/tech.pdl | TECH \p fusion_power \p nuclear_power \p superconductor\n | PC-MAN key: Fusion Power (Nuclear Power, Superconductor)
+EXPECT_HAS | app/tech.pdl | UNLOCK \p phalanx \p bronze_working\n | PC-MAN section 4: Phalanx needs Bronze Working
+EXPECT_HAS | app/tech.pdl | UNLOCK \p legion \p iron_working\n | PC-MAN section 4: Legion needs Iron Working
+RUN | $T/app/ops/+x/civ_op.+x | - | world | 4 | small
+EXPECT_EXIT | 0 | CONTROL: the real table is sound (every prerequisite is an advance, no cycle)
+RUN | cp | $T/app/tech.pdl | $T/b1.pdl
+RUN | sed | -i | s/TECH \p monarchy \p ceremonial_burial \p code_of_laws/TECH \p monarchy \p nonexistent \p code_of_laws/ | $T/b1.pdl
+RUN | env | CIV_TECH=$T/b1.pdl | $T/app/ops/+x/civ_op.+x | - | world | 4 | small
+EXPECT_EXIT | 5 | NEGATIVE: a prerequisite that is no advance refuses the table
+RUN | cp | $T/app/tech.pdl | $T/b2.pdl
+RUN | sed | -i | s/TECH \p alphabet \p - \p -/TECH \p alphabet \p space_flight \p -/ | $T/b2.pdl
+RUN | env | CIV_TECH=$T/b2.pdl | $T/app/ops/+x/civ_op.+x | - | world | 4 | small
+EXPECT_EXIT | 5 | NEGATIVE: a cycle (Alphabet after Space Flight, which needs Alphabet through Mathematics) refuses the table
+RUN | cp | $T/app/tech.pdl | $T/b3.pdl
+RUN | sed | -i | $ a TECH \p alphabet \p - \p - | $T/b3.pdl
+RUN | env | CIV_TECH=$T/b3.pdl | $T/app/ops/+x/civ_op.+x | - | world | 4 | small
+EXPECT_EXIT | 5 | NEGATIVE: a duplicate advance refuses the table
+# ================= (2) THE SCENE: research, learn, carry, equality, unlock
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | new | 4 | small | normal | 1 | random
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | found | u1
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | research | civ1 | monarchy
+EXPECT_OUT | refused: Needs Ceremonial Burial | NEGATIVE: Monarchy needs Ceremonial Burial and Code of Laws; the first missing one is named in plain words
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | research | civ1 | foo
+EXPECT_OUT | refused: No such advance | NEGATIVE: an unknown advance
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | build | c1 | phalanx
+EXPECT_OUT | refused: Needs Bronze Working | NEGATIVE: a Phalanx before Bronze Working
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | research | civ1 | alphabet
+EXPECT_OUT | ok: RESEARCH\pciv1\palphabet | one RESEARCH row
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | endturn
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | endturn
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | tech
+EXPECT_OUT | known=0: | HAND: trade 8, science rate 4 tenths = 3 a turn: 6 points after two turns, below the cost 8
+EXPECT_OUT | research=alphabet bulbs=6 cost=8 | HAND: bulbs 6 of cost 8 x (0 known + 1)
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | endturn
+EXPECT_OUT | ECON\pciv1\p3\p2\p3\p59\p9 | HAND: tax 3, luxury 2, science 3 of trade 8; gold 50 + 9
+EXPECT_OUT | LEARN\pciv1\palphabet\p1\p1 | HAND: 3 points a turn: 9 >= 8 on TURN 3: Alphabet learned (the 1st), 1 point left over
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | tech
+EXPECT_OUT | known=1: alphabet | the advance is known
+EXPECT_OUT | research=none bulbs=1 cost=16 | HAND: the leftover 1 carries; the next advance costs 8 x (1 + 1) = 16; the choice is cleared
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | research | civ1 | alphabet
+EXPECT_OUT | refused: Already known | NEGATIVE: an advance already known
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | research | civ1 | bronze_working
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | endturn
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | endturn
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | endturn
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | endturn
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | endturn
+EXPECT_OUT | LEARN\pciv1\pbronze_working\p2\p0 | HAND: 1 + 5 turns x 3 = 16 = the cost on TURN 8: an EXACT match learns (>=), nothing left
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | build | c1 | phalanx
+EXPECT_OUT | ok: BUILD\pc1\pphalanx | after Bronze Working the Phalanx may be built
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | endturn
+EXPECT_OUT | BORN\pu6\pciv1\pphalanx\p5\p6 | PIN (u6 and the tile are the op, the kind is the rule): a Phalanx is born (cost_phalanx 1 in this fixture)
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | units
+EXPECT_OUT | unit u6 civ1 phalanx 5 6 mp=1 | HAND: PC-MAN Phalanx 1-2-1: one move point
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | ui | civ1
+EXPECT_OUT | research_line=No research chosen | the bar says no research is chosen
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | verify
+EXPECT_EXIT | 0 | the whole ledger replays
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | research | civ1 | iron_working
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | ui | civ1
+EXPECT_OUT | research_line=Research Iron Working 3/24 | the bar names the research and its points (HAND: cost 8 x (2+1) = 24; 3 points from TURN 9)
+RUN | cp | $T/t.txt | $T/f1.txt
+RUN | sed | -i | s/LEARN\pciv1\palphabet\p1\p1/LEARN\pciv1\palphabet\p1\p0/ | $T/f1.txt
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/f1.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a hand-edited LEARN leftover is refused
+RUN | cp | $T/t.txt | $T/f2.txt
+RUN | sed | -i | $ a RESEARCH\pciv1\pmonarchy | $T/f2.txt
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/f2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a forged RESEARCH row of an advance whose prerequisites are unknown is refused
+RUN | cp | $T/t.txt | $T/f3.txt
+RUN | sed | -i | /^LEARN/d | $T/f3.txt
+RUN | $T/ftc/ops/+x/civ_op.+x | $T/f3.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: deleted LEARN rows are refused
+RUN | cp | $T/app/tech.pdl | $T/e1.pdl
+RUN | sed | -i | s/TECH \p monarchy \p ceremonial_burial \p code_of_laws/TECH \p monarchy \p code_of_laws \p ceremonial_burial/ | $T/e1.pdl
+RUN | env | CIV_TECH=$T/e1.pdl | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: an edited tech.pdl (two prerequisites swapped, still a sound table) refuses the started ledger: its rows are in the rules hash
+RUN | env | CIV_TECH=$T/ftc/tech.pdl | $T/ftc/ops/+x/civ_op.+x | $T/t.txt | verify
+EXPECT_EXIT | 0 | CONTROL: the real table verifies the same ledger
+# ================= (2b) THE VERB PAGE research: the real play_event.sh in a scratch house; the bar words are the op's words
+MKDIR | house/xyzfs
+MKDIR | house/@.apps/civ-snes/ops/+x
+MKDIR | house/@.apps/civ-snes/play/world
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/house/@.apps/civ-snes/ops/+x/civ_op.+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/house/@.apps/civ-snes/ops/+x/civ_verb.+x | $HOUSE/@.apps/civ-snes/ops/civ_verb.c
+EXPECT_EXIT | 0 | the verb engine compiles with -Werror
+RUN | cp | $T/ftc/rules.pdl | $T/house/@.apps/civ-snes/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/house/@.apps/civ-snes/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/house/@.apps/civ-snes/tech.pdl
+COPYDIR | @.apps/civ-snes/events | house/@.apps/civ-snes/events
+EXPECT_HAS | house/@.apps/civ-snes/events/research/event_pkg/pages/page_1/event.ir.pdl | type=civ_verb \p verb=research | the research page names the registered command
+ENV | BLUEPRINTZ_DEBUG_FILE | /nonexistent
+ENV | CIV_LEDGER | $T/pgt.txt
+ENV | CIV_SEE | civ1
+ENV | MUCHI_TARGET_ENT | $T/house/@.apps/civ-snes/play/world
+RUN | cp | $T/t.txt | $T/pgt.txt
+ENV | GAME_ARG | civ1 monarchy
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/house/@.apps/civ-snes/events/research | $T/house | ui
+EXPECT_HAS | house/@.apps/civ-snes/play/result.txt | refused: Needs Ceremonial Burial | STRANGER: the bar names the missing advance in plain words
+ENV | GAME_ARG | civ1 pottery
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/house/@.apps/civ-snes/events/research | $T/house | ui
+EXPECT_HAS | pgt.txt | RESEARCH\pciv1\ppottery | the page appended the RESEARCH row (Pottery is a base advance)
+# ================= (3) SABOTAGE: 15 mutants of the source; each CAUGHT row asserts the WRONG behaviour of the mutant; the real answer is pinned above
+# ---- M1
+MKDIR | m1/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m1/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m1/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m1/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m1/civ_op.c
+RUN | sed | -i | s/if (q >= 0 \&\& !W->known\[civ\]\[q\]) {/if (0) {/ | $T/m1/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m1: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1/ops/+x/civ_op.+x | $T/m1/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m1: the mutant compiles
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | found | u1
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | research | civ1 | monarchy
+EXPECT_OUT_LACKS | refused | SABOTAGE m1 CAUGHT: Monarchy may be researched with no prerequisite known
+# ---- M2
+MKDIR | m2/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m2/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m2/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m2/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m2/civ_op.c
+RUN | sed | -i | s/if (W->known\[civ\]\[t\]) return refuse_t("ref_tech_known");// | $T/m2/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m2: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m2/ops/+x/civ_op.+x | $T/m2/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m2: the mutant compiles
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | found | u1
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | research | civ1 | alphabet
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | research | civ1 | alphabet
+EXPECT_OUT_LACKS | refused | SABOTAGE m2 CAUGHT: a known advance may be researched again
+# ---- M3
+MKDIR | m3/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m3/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m3/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m3/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m3/civ_op.c
+RUN | sed | -i | s/return rule("tech_cost_base") \* (W->nknown\[civ\] + 1);/return rule("tech_cost_base");/ | $T/m3/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m3: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3/ops/+x/civ_op.+x | $T/m3/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m3: the mutant compiles
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | found | u1
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | research | civ1 | alphabet
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | endturn
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | endturn
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | endturn
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | tech
+EXPECT_OUT_LACKS | cost=16 | SABOTAGE m3 CAUGHT: every advance costs the base (the real op: the second costs 16)
+# ---- M4
+MKDIR | m4/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m4/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m4/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m4/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m4/civ_op.c
+RUN | sed | -i | s/W->bulbs\[civ\] >= tech_cost(W, civ)) {/W->bulbs[civ] > tech_cost(W, civ)) {/ | $T/m4/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m4: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m4/ops/+x/civ_op.+x | $T/m4/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m4: the mutant compiles
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | found | u1
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | research | civ1 | alphabet
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | research | civ1 | bronze_working
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | tech
+EXPECT_OUT_LACKS | known=2 | SABOTAGE m4 CAUGHT: an EXACT match (16 of 16) does not learn on turn 8 (the real op learns)
+# ---- M5
+MKDIR | m5/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m5/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m5/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m5/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m5/civ_op.c
+RUN | sed | -i | s/W->bulbs\[civ\] -= tech_cost(W, civ);/W->bulbs[civ] = 0;/ | $T/m5/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m5: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m5/ops/+x/civ_op.+x | $T/m5/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m5: the mutant compiles
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | found | u1
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | research | civ1 | alphabet
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | tech
+EXPECT_OUT_LACKS | bulbs=1  | SABOTAGE m5 CAUGHT: the leftover point is thrown away (the real op: bulbs=1)
+# ---- M6
+MKDIR | m6/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m6/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m6/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m6/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m6/civ_op.c
+RUN | sed | -i | s/!W->known\[civ\]\[unlock_\[i\].tech\]) {/0) {/ | $T/m6/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m6/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m6: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m6/ops/+x/civ_op.+x | $T/m6/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m6: the mutant compiles
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | found | u1
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | build | c1 | phalanx
+EXPECT_OUT_LACKS | refused | SABOTAGE m6 CAUGHT: a Phalanx may be built with no Bronze Working
+# ---- M7
+MKDIR | m7/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m7/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m7/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m7/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m7/civ_op.c
+RUN | sed | -i | s/ntech++; char t\[160\]; snprintf(t, sizeof t, "tech=%s,%s,%s;", a, b, c); fold(t); }/ntech++; }/ | $T/m7/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m7: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7/ops/+x/civ_op.+x | $T/m7/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m7: the mutant compiles
+RUN | cp | $T/e1.pdl | $T/m7/e1.pdl
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | new | 4 | small | normal | 1 | random
+RUN | env | CIV_TECH=$T/m7/e1.pdl | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | verify
+EXPECT_EXIT | 0 | SABOTAGE m7 CAUGHT: tech.pdl is not in the rules hash, so an edited table passes a started ledger (the real op: 14)
+# ---- M8
+MKDIR | m8/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m8/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m8/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m8/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m8/civ_op.c
+RUN | sed | -i | s/if (strcmp(g_lines\[at + i - from\], R->r\[i\])) {/if (0) {/ | $T/m8/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m8/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m8: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m8/ops/+x/civ_op.+x | $T/m8/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m8: the mutant compiles
+RUN | cp | $T/f1.txt | $T/m8/l.txt
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | verify
+EXPECT_EXIT | 0 | SABOTAGE m8 CAUGHT: without the derived-row compare a forged LEARN row replays (the real op: 14)
+# ---- M9
+MKDIR | m9/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m9/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m9/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m9/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m9/civ_op.c
+RUN | sed | -i | s/sscanf(l, "RESEARCH\p%15\[^\p\]\p%31s", a, b) == 2/sscanf(l, "RESEARCHX\p%15[^\p]\p%31s", a, b) == 2/ | $T/m9/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m9/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m9: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m9/ops/+x/civ_op.+x | $T/m9/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m9: the mutant compiles
+RUN | cp | $T/t.txt | $T/m9/l.txt
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m9 CAUGHT: replay cannot read a RESEARCH row and refuses the genuine ledger (the real op: 0)
+# ---- M10
+MKDIR | m10/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m10/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m10/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m10/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m10/civ_op.c
+RUN | sed | -i | s/if (!bad \&\& tech_cycle()) bad = 1;// | $T/m10/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m10/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m10: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m10/ops/+x/civ_op.+x | $T/m10/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m10: the mutant compiles
+RUN | env | CIV_TECH=$T/b2.pdl | $T/m10/ops/+x/civ_op.+x | - | world | 4 | small
+EXPECT_EXIT | 0 | SABOTAGE m10 CAUGHT: a cyclic table is accepted (exit 0; the real op: 5, shown above)
+# ---- M11
+MKDIR | m11/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m11/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m11/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m11/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m11/civ_op.c
+RUN | sed | -i | s/if (strcmp(q, "-") \&\& t < 0) bad = 1;// | $T/m11/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m11/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m11: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m11/ops/+x/civ_op.+x | $T/m11/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m11: the mutant compiles
+RUN | env | CIV_TECH=$T/b1.pdl | $T/m11/ops/+x/civ_op.+x | - | world | 4 | small
+EXPECT_EXIT | 0 | SABOTAGE m11 CAUGHT: a prerequisite that is no advance is accepted (the real op: 5)
+# ---- M12
+MKDIR | m12/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m12/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m12/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m12/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m12/civ_op.c
+RUN | sed | -i | s/snprintf(n, sizeof n, "mp_%s", kindname\[kind\]);/snprintf(n, sizeof n, "mp_warrior");/ | $T/m12/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m12/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m12: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m12/ops/+x/civ_op.+x | $T/m12/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m12: the mutant compiles
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | found | u1
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | research | civ1 | bronze_working
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | build | c1 | phalanx
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | units
+EXPECT_OUT_LACKS | phalanx 5 6 mp=1 | SABOTAGE m12 CAUGHT: the Phalanx has the Militia move points (60 here, the real op: mp_phalanx 1)
+# ---- M13
+MKDIR | m13/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m13/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m13/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m13/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m13/civ_op.c
+RUN | sed | -i | s/W->research\[civ\] = 0; rowf(R, "LEARN\p/rowf(R, "LEARN\p/ | $T/m13/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m13/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m13: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m13/ops/+x/civ_op.+x | $T/m13/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m13: the mutant compiles
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | found | u1
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | research | civ1 | alphabet
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | endturn
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | endturn
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | endturn
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | tech
+EXPECT_OUT | research=alphabet | SABOTAGE m13 CAUGHT: after learning the research choice is not cleared (the real op: research=none)
+# ---- M14
+MKDIR | m14/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m14/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m14/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m14/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m14/civ_op.c
+RUN | sed | -i | s/W->bulbs\[civ\] += sc\[civ\];// | $T/m14/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m14/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m14: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m14/ops/+x/civ_op.+x | $T/m14/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m14: the mutant compiles
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | found | u1
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | rates | civ1 | 3 | 3 | 4
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | research | civ1 | alphabet
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | endturn
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | endturn
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | endturn
+RUN | $T/m14/ops/+x/civ_op.+x | $T/m14/l.txt | tech
+EXPECT_OUT_LACKS | known=1 | SABOTAGE m14 CAUGHT: science points never accumulate
+# ---- M15
+MKDIR | m15/ops/+x
+RUN | cp | $T/ftc/rules.pdl | $T/m15/rules.pdl
+RUN | cp | $T/ftc/text.pdl | $T/m15/text.pdl
+RUN | cp | $T/ftc/tech.pdl | $T/m15/tech.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m15/civ_op.c
+RUN | sed | -i | s/if (ntech >= MAXTECH \p\p tech_idx(a) >= 0) { bad = 1; continue; }/if (ntech >= MAXTECH) { bad = 1; continue; }/ | $T/m15/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m15/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m15: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m15/ops/+x/civ_op.+x | $T/m15/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m15: the mutant compiles
+RUN | env | CIV_TECH=$T/b3.pdl | $T/m15/ops/+x/civ_op.+x | - | world | 4 | small
+EXPECT_EXIT | 0 | SABOTAGE m15 CAUGHT: a duplicate advance is accepted (the real op: 5)
+CLEAN |

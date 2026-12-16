@@ -1,0 +1,7 @@
+# SABOTAGE (for the negative control only): the interlock ignores moving. The case must see the door open while moving.
+IN at_floor moving
+OUT door_open
+0 0 | 0
+0 1 | 0
+1 0 | 1
+1 1 | 1

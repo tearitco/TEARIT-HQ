@@ -1,0 +1,2 @@
+# ores_deep: a min_ground_y of 9 that really binds on the island (stone columns at heights 6, 7 and 8 are 628 of 2366), sparse enough (modulus 29) to stay far under the 256 cap even when a build ignores the minimum, so the case can tell such a build apart.
+ORE | iron_ore | 29 | 3 | 3 | 9

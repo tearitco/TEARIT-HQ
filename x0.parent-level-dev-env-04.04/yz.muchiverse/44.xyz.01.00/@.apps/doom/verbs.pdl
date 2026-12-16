@@ -1,0 +1,19 @@
+# verbs.pdl - the Doom hangar's VERB pages (EVENT-VERB-PAGES-DESIGN.md; decision D195 for the player verbs, D196 for the monster phases).
+# One source of truth: `verbgen gen @.apps/doom` writes events/<verb>/ for every page=yes row; `verbgen check @.apps/doom`
+# fails when a row is missing from ops/doom_page_op.c (the dispatcher) or a dispatcher verb is missing here.
+# The RULES are not in these pages: they are in ops/doom_hangar_op.c (numbers in hangar/rules.pdl). A page holds no rule.
+# Player verbs (trigger ui) run the player's action ALONE; the monster verbs (trigger monster, in the order sight, attack, chase)
+# run after every player action and each is one behaviour for every monster (doom_hangar_op phase <name>).
+GAME | doom | doom_verb | ops/+x/doom_page_op.+x | ops/doom_page_op.c
+VERB | move_n | yes | ui | - | step one cell north (doom_hangar_op player move N)
+VERB | move_e | yes | ui | - | step one cell east (doom_hangar_op player move E)
+VERB | move_s | yes | ui | - | step one cell south (doom_hangar_op player move S)
+VERB | move_w | yes | ui | - | step one cell west (doom_hangar_op player move W)
+VERB | fire | yes | ui | - | one pistol shot along the facing (doom_hangar_op player fire)
+VERB | turn_l | yes | ui | - | turn left without stepping (doom_hangar_op player turn L)
+VERB | turn_r | yes | ui | - | turn right without stepping (doom_hangar_op player turn R)
+VERB | use | yes | ui | - | open the door in front (doom_hangar_op player use)
+VERB | restart | yes | ui | - | after death, replay a fresh start on this desk (doom_hangar_op player restart)
+VERB | mon_sight | yes | monster | - | an idle monster that sees the player wakes (doom_hangar_op phase sight)
+VERB | mon_attack | yes | monster | - | a chasing monster next to the player hits (doom_hangar_op phase attack)
+VERB | mon_chase | yes | monster | - | a chasing monster not next to the player steps once (doom_hangar_op phase chase)

@@ -1,0 +1,188 @@
+# civ_snes_gov - STAGE F of the real Civilization 1 rules in civ-snes (decision D176, BOOK 16.game/CIV1-REAL-RULES-... section 5 and 6): governments and happiness.
+# HYPOTHESIS: the first `content` citizens of a city (by difficulty) are content, the rest unhappy; every lux_step (2) luxury makes an unhappy content, else a content happy; a city whose unhappy outnumber its happy is in DISORDER (derived row DISORDER, no production, tax, luxury or science); a REVOLUTION (needs the advance) means anarchy_turns (2) endturns of anarchy (all trade to luxury, rates locked) and then a GOV row; monarchy lifts the despotism -1 on 3-or-more squares, allows a rate maximum of 7 and martial law (each military unit in the city calms one unhappy).
+# CRITERION (hand-computed, fixture fg: normal content 0, grass trade 5, tech cost 1, no sea, 60 move points): the size-1 city has trade 8 (centre 5-1=4 plus one grass 4) under despotism and 10 under monarchy; luxury 6 of 10 = 4 lux = 2 steps = one HAPPY citizen; anarchy: ECON tax 0 lux 8 sci 0 for two endturns then GOV|civ1|monarchy; rates 0 3 7 refused under despotism and anarchy, accepted under monarchy; monarchy with lux 0 is DISORDER until a warrior stands in the city; 7 mutants and 2 forged ledgers are refused.
+RESULTS | ../results/civ_snes_gov.txt
+CASE | gov
+SCRATCH
+MKDIR | app/ops/+x
+MKDIR | fg/ops/+x
+COPY | @.apps/civ-snes/rules.pdl | app/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | app/text.pdl
+COPY | @.apps/civ-snes/tech.pdl | app/tech.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/civ_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | the op compiles with -Wall -Wextra -Werror
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/fg/ops/+x/civ_op.+x
+RUN | cp | $T/app/text.pdl | $T/fg/text.pdl
+RUN | cp | $T/app/tech.pdl | $T/fg/tech.pdl
+RUN | cp | $T/app/rules.pdl | $T/fg/rules.pdl
+RUN | sed | -i | s/^RULE \p sea \p 42/RULE \p sea \p 0/ | $T/fg/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_warrior \p 2/RULE \p mp_warrior \p 60/ | $T/fg/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/fg/rules.pdl
+RUN | sed | -i | s/^RULE \p yield_grass_t \p 0/RULE \p yield_grass_t \p 5/ | $T/fg/rules.pdl
+RUN | sed | -i | s/^RULE \p diff_normal_content \p 4/RULE \p diff_normal_content \p 0/ | $T/fg/rules.pdl
+RUN | sed | -i | s/^RULE \p tech_cost_base \p [0-9]*/RULE \p tech_cost_base \p 1/ | $T/fg/rules.pdl
+# ================= (1) THE DATA
+EXPECT_HAS | app/rules.pdl | RULE \p anarchy_turns \p 2\n | stage F data: anarchy_turns is 2
+EXPECT_HAS | app/rules.pdl | RULE \p rate_max_monarchy \p 7\n | stage F data: rate_max_monarchy is 7
+EXPECT_HAS | app/rules.pdl | RULE \p rate_max_republic \p 8\n | stage F data: rate_max_republic is 8
+EXPECT_HAS | app/rules.pdl | RULE \p republic_trade_bonus \p 1\n | stage F data: republic_trade_bonus is 1
+EXPECT_HAS | app/rules.pdl | RULE \p diff_easy_content \p 6\n | stage F data: diff_easy_content is 6
+EXPECT_HAS | app/rules.pdl | RULE \p diff_normal_content \p 4\n | stage F data: diff_normal_content is 4
+EXPECT_HAS | app/rules.pdl | RULE \p diff_hard_content \p 2\n | stage F data: diff_hard_content is 2
+EXPECT_HAS | app/rules.pdl | RULE \p lux_step \p 2\n | stage F data: lux_step is 2
+EXPECT_HAS | app/rules.pdl | RULE \p martial_max \p 3\n | stage F data: martial_max is 3
+# ================= (2) HAPPINESS under despotism (fg: content 0, so a size-1 city starts UNHAPPY)
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | found | u1
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | seat | civ2 | human
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | happy
+EXPECT_OUT | size=1 happy=0 content=0 unhappy=1 DISORDER | HAND: content 0 so the one citizen is unhappy; unhappy 1 > happy 0 = disorder
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | yield
+EXPECT_OUT | trade=8 | HAND: centre grass 5 minus the despotism penalty (3 or more loses one) = 4, one worked grass 4: 8
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT | DISORDER\pc1\p1\p0 | the derived row names the city, its unhappy and its happy
+EXPECT_OUT | ECON\pciv1\p0\p0\p0\p50\p0 | HAND: in disorder there is no tax, luxury or science: the treasury stays 50
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | rates | civ1 | 6 | 0 | 4
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | happy
+EXPECT_OUT | happy=1 content=0 unhappy=0 ok | HAND: 8 trade x 6/10 = 4 luxury = 2 steps: the unhappy becomes content, the content becomes HAPPY
+# ================= (3) RESEARCH monarchy, then the REVOLUTION
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | revolution | civ1 | monarchy
+EXPECT_EXIT | 4 | NEGATIVE-a-revolution-without-the-advance-is-refused
+EXPECT_OUT | you need the advance monarchy first | the refusal says which advance
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | revolution | civ1 | despotism
+EXPECT_EXIT | 4 | NEGATIVE-a-revolution-to-the-government-you-have-is-refused
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | revolution | civ1 | anarchy
+EXPECT_EXIT | 4 | NEGATIVE-anarchy-is-not-a-government-you-can-choose
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | research | civ1 | ceremonial_burial
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT | LEARN\pciv1\pceremonial_burial\p | HAND: science 3 a turn against a cost of 1, 2, 3
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | research | civ1 | code_of_laws
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT | LEARN\pciv1\pcode_of_laws\p | HAND: science 3 a turn against a cost of 1, 2, 3
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | research | civ1 | monarchy
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT | LEARN\pciv1\pmonarchy\p | HAND: science 3 a turn against a cost of 1, 2, 3
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | revolution | civ1 | monarchy
+EXPECT_EXIT | 0 | the revolution starts once the advance is known
+EXPECT_OUT | REVOLUTION\pciv1\pmonarchy | the row
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | gov | civ1
+EXPECT_OUT | gov civ1 anarchy anarchy_left=2 | anarchy lasts anarchy_turns = 2
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | rates | civ1 | 6 | 0 | 4
+EXPECT_EXIT | 4 | NEGATIVE-the-rates-cannot-be-set-under-anarchy
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT | ECON\pciv1\p0\p8\p0\p53\p9 | HAND: under anarchy all 8 trade is luxury: no tax, no science, the treasury stays 53
+EXPECT_OUT_LACKS | GOV\pciv1 | NEGATIVE-the-government-does-not-change-after-one-anarchy-turn
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT | GOV\pciv1\pmonarchy | after the second anarchy turn the government is monarchy
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | gov | civ1
+EXPECT_OUT | gov civ1 monarchy anarchy_left=0 | the new government
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | yield
+EXPECT_OUT | trade=10 | HAND: monarchy has no despotism penalty: centre 5 + grass 5
+# ================= (4) RATES by government: monarchy 7, despotism 6 (the control is the refusal before the revolution, below)
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | rates | civ1 | 0 | 3 | 7
+EXPECT_EXIT | 0 | monarchy allows a rate of 7
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | happy
+EXPECT_OUT | unhappy=1 DISORDER | HAND: lux 0 and no soldier in the city: the one unhappy citizen is disorder
+# ================= (5) MARTIAL LAW under monarchy
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | move | u2 | w
+EXPECT_EXIT | 0 | the warrior steps into the city
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | happy
+EXPECT_OUT | happy=0 content=1 unhappy=0 ok | HAND: one military unit in the city calms one unhappy under monarchy
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT_LACKS | DISORDER | NEGATIVE-no-disorder-row-while-the-soldier-keeps-order
+RUN | $T/fg/ops/+x/civ_op.+x | $T/g.txt | verify
+EXPECT_EXIT | 0 | the whole game replays
+RUN | grep | -c | ^REVOLUTION | $T/g.txt
+EXPECT_OUT | 1 | VACUITY: the ledger really holds the revolution
+# a fresh despotism game: the rate maximum is 6 there (CONTROL for the monarchy 7)
+RUN | $T/fg/ops/+x/civ_op.+x | $T/h.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fg/ops/+x/civ_op.+x | $T/h.txt | rates | civ1 | 0 | 3 | 7
+EXPECT_EXIT | 4 | NEGATIVE-despotism-refuses-a-rate-of-7
+# ================= (6) FORGED LEDGERS
+RUN | sh | -c | sed s/REVOLUTION.civ1.monarchy/REVOLUTION\pciv1\prepublic/ $T/g.txt > $T/forged1.txt; cmp -s $T/g.txt $T/forged1.txt
+EXPECT_EXIT | 1 | VACUITY-the-forgery-really-changed-the-file
+RUN | $T/fg/ops/+x/civ_op.+x | $T/forged1.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-ledger-that-changes-to-a-government-whose-advance-is-unknown-is-refused
+RUN | sh | -c | grep -v ^GOV $T/g.txt > $T/forged2.txt; cmp -s $T/g.txt $T/forged2.txt
+EXPECT_EXIT | 1 | VACUITY-the-GOV-row-really-went
+RUN | $T/fg/ops/+x/civ_op.+x | $T/forged2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE-a-ledger-missing-its-GOV-row-is-refused
+# ================= (7) SABOTAGE: each mutant must be refused-by-replay of the real ledger (exit 14) or show the wrong answer
+MKDIR | m1/ops/+x
+RUN | cp | $T/fg/text.pdl | $T/m1/text.pdl
+RUN | cp | $T/fg/tech.pdl | $T/m1/tech.pdl
+RUN | cp | $T/fg/rules.pdl | $T/m1/rules.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+RUN | sed | -i | s/static int disorder(const int h\[3\]) { return h\[2\] > h\[0\]; }/static int disorder(const int h[3]) { return 0; }/ | $T/m1/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m1: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1/ops/+x/civ_op.+x | $T/m1/civ_op.c
+RUN | $T/m1/ops/+x/civ_op.+x | $T/g.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m1 CAUGHT: disorder is never declared (the real op replays the ledger)
+MKDIR | m2/ops/+x
+RUN | cp | $T/fg/text.pdl | $T/m2/text.pdl
+RUN | cp | $T/fg/tech.pdl | $T/m2/tech.pdl
+RUN | cp | $T/fg/rules.pdl | $T/m2/rules.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+RUN | sed | -i | s/for (int k = lux \/ rule("lux_step"); k > 0; k--)/for (int k = 0; k > 0; k--)/ | $T/m2/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m2: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m2/ops/+x/civ_op.+x | $T/m2/civ_op.c
+RUN | $T/m2/ops/+x/civ_op.+x | $T/g.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m2 CAUGHT: luxury makes nobody content or happy (the real op replays the ledger)
+MKDIR | m3/ops/+x
+RUN | cp | $T/fg/text.pdl | $T/m3/text.pdl
+RUN | cp | $T/fg/tech.pdl | $T/m3/tech.pdl
+RUN | cp | $T/fg/rules.pdl | $T/m3/rules.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+RUN | sed | -i | s/--W->anarchy\[civ\] <= 0/0/ | $T/m3/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m3: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3/ops/+x/civ_op.+x | $T/m3/civ_op.c
+RUN | $T/m3/ops/+x/civ_op.+x | $T/g.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m3 CAUGHT: anarchy never ends (the real op replays the ledger)
+MKDIR | m4/ops/+x
+RUN | cp | $T/fg/text.pdl | $T/m4/text.pdl
+RUN | cp | $T/fg/tech.pdl | $T/m4/tech.pdl
+RUN | cp | $T/fg/rules.pdl | $T/m4/rules.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+RUN | sed | -i | s/if (W->gov\[c->civ\] == 2) { int m = mil_here/if (0) { int m = mil_here/ | $T/m4/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m4: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m4/ops/+x/civ_op.+x | $T/m4/civ_op.c
+RUN | $T/m4/ops/+x/civ_op.+x | $T/g.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m4 CAUGHT: martial law is ignored (the real op replays the ledger)
+MKDIR | m5/ops/+x
+RUN | cp | $T/fg/text.pdl | $T/m5/text.pdl
+RUN | cp | $T/fg/tech.pdl | $T/m5/tech.pdl
+RUN | cp | $T/fg/rules.pdl | $T/m5/rules.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+RUN | sed | -i | s/if (gov <= 1) return v >= rule/if (gov <= 2) return v >= rule/ | $T/m5/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m5: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m5/ops/+x/civ_op.+x | $T/m5/civ_op.c
+RUN | $T/m5/ops/+x/civ_op.+x | $T/g.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m5 CAUGHT: monarchy keeps the despotism penalty (the real op replays the ledger)
+MKDIR | m6/ops/+x
+RUN | cp | $T/fg/text.pdl | $T/m6/text.pdl
+RUN | cp | $T/fg/tech.pdl | $T/m6/tech.pdl
+RUN | cp | $T/fg/rules.pdl | $T/m6/rules.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m6/civ_op.c
+RUN | sed | -i | s/W->gov\[civ\] == 2 ? rule("rate_max_monarchy")/W->gov[civ] == 2 ? rule("rate_max")/ | $T/m6/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m6/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m6: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m6/ops/+x/civ_op.+x | $T/m6/civ_op.c
+RUN | $T/m6/ops/+x/civ_op.+x | $T/g.txt | verify
+EXPECT_EXIT | 14 | SABOTAGE m6 CAUGHT: monarchy has the despotism rate maximum (the real op replays the ledger)
+MKDIR | m7/ops/+x
+RUN | cp | $T/fg/text.pdl | $T/m7/text.pdl
+RUN | cp | $T/fg/tech.pdl | $T/m7/tech.pdl
+RUN | cp | $T/fg/rules.pdl | $T/m7/rules.pdl
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
+RUN | sed | -i | s/if (need) { int t/if (0) { int t/ | $T/m7/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m7: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7/ops/+x/civ_op.+x | $T/m7/civ_op.c
+RUN | $T/m7/ops/+x/civ_op.+x | $T/k.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m7/ops/+x/civ_op.+x | $T/k.txt | revolution | civ1 | monarchy
+EXPECT_EXIT | 0 | SABOTAGE m7 CAUGHT: a revolution without the advance is accepted (the real op refuses, exit 4)

@@ -1,0 +1,19 @@
+# cabin_popup (2026-12-01, D215): the cabin panel popup is a PREFERENCE marker (play/panel_ask.txt) written by rmmc_pick_op, the same pattern as the helm popup. The op is built from source into a scratch book (ops/+x beside a play folder). NEGATIVE CONTROL: a bad word is refused (exit 2) and writes nothing.
+RESULTS | ../results/cabin_popup.txt
+CASE | open-toggle-close
+SCRATCH
+RUN | mkdir | -p | $T/rmmc/ops/+x | $T/rmmc/play
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/rmmc/ops/+x/rmmc_pick_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_pick_op.c
+EXPECT_EXIT | 0 | fixture: rmmc_pick_op compiles
+RUN | $T/rmmc/ops/+x/rmmc_pick_op.+x | __panel_open
+EXPECT_OUT | cabin panel open | the popup opens
+RUN | test | -e | $T/rmmc/play/panel_ask.txt
+EXPECT_EXIT | 0 | the marker is written
+RUN | $T/rmmc/ops/+x/rmmc_pick_op.+x | __panel_toggle
+EXPECT_OUT | cabin panel closed | toggle closes it
+RUN | test | -e | $T/rmmc/play/panel_ask.txt
+EXPECT_EXIT | 1 | the marker is removed
+RUN | $T/rmmc/ops/+x/rmmc_pick_op.+x | __panel_bogus
+EXPECT_EXIT | 2 | NEGATIVE CONTROL: an unknown panel word is refused
+RUN | $T/rmmc/ops/+x/rmmc_pick_op.+x | __helm_open
+EXPECT_OUT | helm popup open | the helm popup still works

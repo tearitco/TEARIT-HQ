@@ -1,0 +1,107 @@
+# terrain_op (2026-12-14): TERRAIN with z levels (@.apps/0_the_title_screen/ops/terrain_op.c) and the optional step_up.txt of ops/title_step.c. A 9 x 7 scratch page, floor 3, spawn (0,0), a CONE at (6,3) peak 6 slope 1 r 3, a LAKE at (1,5) r 1.
+# HAND VALUES worked out BEFORE the run (d = floor(distance to the centre), h = 6 - d, only where it raises): map rows after RULE+CONE+LAKE are
+#   y0 333333333  y1 333344444  y2 333345554  y3 333345654  y4 313345554  y5 111344444  y6 313333333   (the lake is the 5 cells (1,4)(0,5)(1,5)(2,5)(1,6): n = 1 is water, the diagonals n = 1.41 are outside the 1.25 shore ring)
+# the second page u (floor 9) gets a PIT at (4,4) r 4 w 2 bottom 3 (h = 3 + d/2 for d < 4): row y4 = 944333449.   The check on page t: 63 cells - 5 water = 58, 110 pairs - 14 touching water = 96, cliffs 0, maxdiff 1.
+# Page c has one 9 cell at (8,6) on floor 3: 2 pairs differ by 6 = 2 cliffs, maxdiff 6.   Walking: 3 -> 4 is refused WITHOUT step_up.txt and allowed WITH it; 3 -> 9 is refused with it; a drop of 2 is allowed; water (glyph 1) is refused.
+RESULTS | ../results/terrain_op.txt
+CASE    | terrain
+SCRATCH |
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/cells.txt | t/cells.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/cells.txt | u/cells.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/title/cells.txt | c/cells.txt
+WRITE | rooms.pdl | ROOM \p t \p 9 \p 7 \p 3\nCELL \p t \p 0 \p 0 \p spawn \p start \p - \p -\nCELL \p t \p 6 \p 3 \p hotspot \p PEAK \p stub \p peak\nCELL \p t \p 1 \p 5 \p hotspot \p LAKE \p stub \p lake\nROOM \p u \p 9 \p 9 \p 9\nCELL \p u \p 0 \p 0 \p spawn \p start \p - \p -\nROOM \p c \p 9 \p 7 \p 3\nCELL \p c \p 0 \p 0 \p spawn \p start \p - \p -\n
+WRITE | terrain.pdl | RULE \p t \p step_up \p 1\nRULE \p t \p blocked \p 1\nCONE \p t \p 6 \p 3 \p 0 \p 1 \p 6 \p 3 \p 22 \p 22\nLAKE \p t \p 1 \p 5 \p 1 \p 1 \p 21 \p 8 \p 9\nPIT \p u \p 4 \p 4 \p 4 \p 2 \p 3 \p 203 \p 22\nRULE \p c \p step_up \p 1\nFILL \p c \p 8 \p 6 \p 8 \p 6 \p 9 \p 22 \p 22\n
+WRITE | bad.pdl | CONE \p t \p 6 \p 3 \p 0 \p 0 \p 6 \p 3 \p 22 \p 22\n
+WRITE | unk.pdl | MOUNTAIN \p t \p 6 \p 3\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tr | $HOUSE/@.apps/0_the_title_screen/ops/terrain_op.c | -lm
+EXPECT_EXIT | 0 | terrain_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/step | $HOUSE/@.apps/0_the_title_screen/ops/title_step.c
+EXPECT_EXIT | 0 | title_step-builds-strict
+RUN | $HOUSE/@.apps/0_the_title_screen/ops/+x/room_op.+x | build | rooms.pdl | t | t
+EXPECT_EXIT | 0 | room_op-builds-page-t
+RUN | $HOUSE/@.apps/0_the_title_screen/ops/+x/room_op.+x | build | rooms.pdl | u | u
+EXPECT_EXIT | 0 | room_op-builds-page-u
+RUN | $HOUSE/@.apps/0_the_title_screen/ops/+x/room_op.+x | build | rooms.pdl | c | c
+EXPECT_EXIT | 0 | room_op-builds-page-c
+RUN | sed | -n | 4p | t/map.txt
+EXPECT_OUT | 333333333 | CONTROL-before-terrain-the-flat-row-is-all-3
+RUN | $T/tr | terrain.pdl | t | t
+EXPECT_EXIT | 0 | terrain-applies-page-t
+RUN | sed | -n | 1p | t/map.txt
+EXPECT_OUT | 333333333 | row-y0-hand
+RUN | sed | -n | 2p | t/map.txt
+EXPECT_OUT | 333344444 | row-y1-hand
+RUN | sed | -n | 3p | t/map.txt
+EXPECT_OUT | 333345554 | row-y2-hand
+RUN | sed | -n | 4p | t/map.txt
+EXPECT_OUT | 333345654 | row-y3-hand-the-peak-6
+RUN | sed | -n | 5p | t/map.txt
+EXPECT_OUT | 313345554 | row-y4-hand-lake-top-cell
+RUN | sed | -n | 6p | t/map.txt
+EXPECT_OUT | 111344444 | row-y5-hand-lake-three-cells
+RUN | sed | -n | 7p | t/map.txt
+EXPECT_OUT | 313333333 | row-y6-hand-lake-bottom-cell
+RUN | cat | t/step_up.txt
+EXPECT_OUT | 1 | step_up-file-written
+RUN | cat | t/blocked_glyphs.txt
+EXPECT_OUT | 1 | blocked-glyphs-file-written
+RUN | grep | -c | -e 19,18,6 | t/cells.txt
+EXPECT_OUT | 1 | the-hotspot-tile-token-is-kept-and-carries-the-new-height-6
+RUN | cat | t/voxedit.txt
+EXPECT_OUT | 6 3 6 18 | voxedit-peak-hotspot-at-its-new-height-6-hand
+EXPECT_OUT | 6 3 7 18 | and-the-marker-above-it-7
+EXPECT_OUT | 1 5 2 18 | and-the-lake-hotspot-marker-at-1-and-2
+RUN | $T/tr | check | t
+EXPECT_OUT | cells=58 pairs=96 cliffs=0 maxdiff=1 | check-hand-values-no-cliff-and-no-trap
+RUN | $T/step | t | spawn
+EXPECT_OUT | POS 0 0 | spawn
+RUN | $T/step | t | 3 | 3 | right
+EXPECT_OUT | POS 4 3 | WALK-UP-one-level-3-to-4-is-allowed-with-step_up
+RUN | $T/step | t | 4 | 3 | right
+EXPECT_OUT | POS 5 3 | and-again-4-to-5
+RUN | $T/step | t | 5 | 3 | right
+EXPECT_OUT | BLOCKED | the-peak-cell-is-a-hotspot-and-blocks
+RUN | $T/step | t | 5 | 3 | enter
+EXPECT_OUT | ACT stub peak | Enter-beside-the-peak-plays-its-verb
+RUN | $T/step | t | 5 | 3 | left
+EXPECT_OUT | POS 4 3 | a-drop-is-free
+RUN | $T/step | t | 0 | 4 | down
+EXPECT_OUT | BLOCKED | WATER-glyph-1-blocks-the-walk-down-into-the-lake-0-5-is-water
+RUN | $T/step | t | reach
+EXPECT_OUT | REACH yes | the-peak-is-reachable-over-the-hill
+EXPECT_OUT | REACH NO - LAKE | a-hotspot-inside-the-lake-has-no-dry-neighbour
+EXPECT_OUT | REACHABLE 1 of 2 | one-of-two
+# NEGATIVE controls: take step_up.txt away and the same walk is refused, the same reach says NO
+RUN | rm | t/step_up.txt
+EXPECT_EXIT | 0 | removed-step_up
+RUN | $T/step | t | 3 | 3 | right
+EXPECT_OUT | BLOCKED | NEGATIVE-without-step_up-the-old-rule-never-climbs
+RUN | $T/step | t | reach
+EXPECT_OUT | REACHABLE 0 of 2 | NEGATIVE-without-step_up-the-peak-is-unreachable
+# NEGATIVE: take the blocked glyphs away and the water becomes walkable (a drop is free): proves the blocking comes from blocked_glyphs
+RUN | rm | t/blocked_glyphs.txt
+RUN | $T/step | t | 0 | 4 | down
+EXPECT_OUT | POS 0 5 | CONTROL-without-blocked_glyphs-the-drop-into-the-lake-is-walkable
+# the pit
+RUN | $T/tr | terrain.pdl | u | u
+EXPECT_EXIT | 0 | terrain-applies-page-u
+RUN | sed | -n | 5p | u/map.txt
+EXPECT_OUT | 944333449 | PIT-row-y4-hand-terraces-3-4-9
+RUN | sed | -n | 1p | u/map.txt
+EXPECT_OUT | 999999999 | the-pit-never-raises-or-touches-the-far-rows
+# cliffs
+RUN | $T/tr | terrain.pdl | c | c
+RUN | $T/tr | check | c
+EXPECT_OUT | cells=63 pairs=110 cliffs=2 maxdiff=6 | a-6-level-cliff-is-counted-twice
+RUN | $T/step | c | 7 | 6 | right
+EXPECT_OUT | BLOCKED | with-step_up-1-a-6-level-wall-still-blocks
+# negative: bad rows write NOTHING
+RUN | $T/tr | bad.pdl | t | t
+EXPECT_EXIT | 2 | NEGATIVE-slope-0-is-refused
+RUN | $T/tr | unk.pdl | t | t
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-row-is-refused
+RUN | $T/tr | missing.pdl | t | t
+EXPECT_EXIT | 3 | NEGATIVE-a-missing-terrain-file-is-exit-3
+RUN | $T/tr
+EXPECT_EXIT | 2 | NEGATIVE-wrong-arguments-exit-2
+CLEAN |

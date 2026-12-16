@@ -1,0 +1,35 @@
+# glass_rule (2026-12-01, D214): glass is a per-model rule (RULE veh_glass_<model>). A car with a glass row draws its 8 glass cells (windscreen, back, sides); a bike and a plane (rows 0) draw none. NEGATIVE CONTROL: set veh_glass_car to 0 and the car draws no glass.
+RESULTS | ../results/glass_rule.txt
+CASE | glass-per-model
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+COPY | @.apps/rmmc/vox/vehicle_tiles.pdl | data/vehicle_tiles.pdl
+COPY | @.apps/rmmc/vox/building_tiles.pdl | data/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_car_body.rgba | data/tex_car_body.rgba
+COPY | @.apps/rmmc/vox/tex_car_top.rgba | data/tex_car_top.rgba
+COPY | @.apps/rmmc/vox/tex_car_wheel_a.rgba | data/tex_car_wheel_a.rgba
+COPY | @.apps/rmmc/vox/tex_car_wheel_b.rgba | data/tex_car_wheel_b.rgba
+COPY | @.apps/rmmc/vox/tex_car_glass.rgba | data/tex_car_glass.rgba
+COPY | @.apps/rmmc/vox/tex_car_panel.rgba | data/tex_car_panel.rgba
+COPY | @.apps/rmmc/vox/tex_brick.rgba | data/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | data/tex_glass.rgba
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | mkdir | -p | $T/out | $T/out2
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/proj.+x | $HOUSE/@.apps/rmmc/ops/rmmc_project_op.c | -lm
+EXPECT_EXIT | 0 | fixture: rmmc_project_op compiles
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | rules load
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | cz1 | car | 7 | 4 | 18 | n
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | mc1 | moto | 12 | 4 | 18 | n
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | pl1 | plane | 20 | 4 | 18 | n
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the projection runs with three vehicles
+RUN | awk | BEGIN{n=0} ($4==23){n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 8 | the car draws its 8 glass cells (windscreen, back, sides); the bike and the plane draw none of the 8 more
+RUN | sed | -i | s/^RULE \p veh_glass_car \p 1/RULE \p veh_glass_car \p 0/ | $T/data/rules.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: switch the car glass off
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out2 | $T/led.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the projection still runs
+RUN | awk | BEGIN{n=0} ($4==23){n++} END{print n} | $T/out2/voxedit.txt
+EXPECT_OUT | 0 | NEGATIVE CONTROL: with the car glass row at 0 the car draws no glass

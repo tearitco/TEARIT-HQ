@@ -1,0 +1,43 @@
+# title_menu (2026-12-15): found by DRIVING the live editor as a person: M opened the menu page but the message said "nothing to go back to", and Esc (which the editor window keeps for itself and never forwards to a game, see rpg-edit-hq/gamekeys.pdl line 22) was the only way back that the page advertised. FIX: M is a TOGGLE. HAND VALUES before the run: on mothra_base M goes to menu_base (message "menu - walk onto a label ..."), M again goes back to mothra_base (message "back at the base"), Esc (27) sent straight to the driver also goes back The driver DOES handle key 27 (KEY | 27 | back in keys.pdl); the gap is that the editor never forwards Esc, so M is the way back a person has.
+RESULTS | ../results/title_menu.txt
+CASE    | toggle
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+MKDIR | desk
+MKDIR | maps
+MKDIR | maps/menu_base
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/keys.pdl | app/keys.pdl
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/map.txt | desk/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/hotspots.txt | desk/hotspots.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | desk/geom_cells.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_base/map.txt | maps/menu_base/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/menu_base/hotspots.txt | maps/menu_base/hotspots.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_step.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_step.c
+EXPECT_EXIT | 0 | title_step-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_driver.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_driver.c
+EXPECT_EXIT | 0 | title_driver-builds-strict
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Test
+EXPECT_EXIT | 0 | a-clone-is-made
+WRITE | r1.txt | 109 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r1.txt | --desk | $T/desk | --maps | $T/maps | --once
+EXPECT_EXIT | 0 | m-is-handled
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE menu_base | m-on-the-base-opens-the-menu-page
+EXPECT_HAS | app/state/driver_feed.txt | menu - walk onto a label | the-arrival-message-says-what-to-do-not-nothing-to-go-back-to
+WRITE | r2.txt | 109 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r2.txt | --desk | $T/desk | --maps | $T/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE mothra_base | m-again-in-the-menu-goes-back
+EXPECT_HAS | app/state/driver_feed.txt | back at the base | the-back-message-is-said
+WRITE | r3.txt | 109 1\n27 2\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r3.txt | --desk | $T/desk | --maps | $T/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE mothra_base | the-driver-itself-handles-27-as-back-the-gap-is-that-the-EDITOR-never-forwards-Esc
+RUN | grep | -c | ^PAGE | $T/app/state/clones.ledger
+EXPECT_OUT | 4 | four-trips-wrote-four-page-rows-not-more

@@ -1,0 +1,9 @@
+# frontier_cast.pdl (2026-12-14): events rows (x y r g b name 0 dir pattern) for the frontier desk: Ava, Asa and the four terumon (Ember, Glacine, Murmur, Solvent; colours from @.apps/rpg-space/party.pdl).
+# All on OPEN ground (no geom_cells.txt entry) at y 116..119, x 14..26, just south of the road (rows y 111..113) and the spawn 16,114. dir: 2 south 4 west 6 east 8 north. pattern 0 idle.
+# MERGE (never overwrite events.txt): ops/+x/events_merge_op <desk>/events.txt frontier_cast.pdl [other parts]
+14 117 230 191 160 rig:ava 0 2 0
+16 117 145 90 60 rig:asa 0 2 0
+19 118 220 40 40 rig:ember 0 2 0
+21 118 40 80 220 rig:glacine 0 2 0
+23 118 160 40 200 rig:murmur 0 2 0
+25 118 40 180 60 rig:solvent 0 2 0

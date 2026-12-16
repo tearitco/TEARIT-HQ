@@ -1,0 +1,27 @@
+# plane_phys (2026-11-30, DOGFIGHT D212 hybrid model): the flight step op @.apps/vox/ops/plane_phys.c, a PURE op (no ledger). Its numbers are RULE rows in @.apps/rmmc-vehicles/vox/rules.pdl (copied here).
+# Invariants: at rest on the ground nothing sinks and nothing lifts; full throttle at 60 m/s and 5 degrees climbs; lift is what holds the plane up (SABOTAGE: lift set to 0 sinks it); past the stall the lift drops (aoa 10 beats aoa 20); the same input gives the same output; a glide burns no fuel.
+RESULTS | ../results/plane_phys.txt
+CASE | plane-flight-invariants
+SCRATCH
+COPY | @.apps/rmmc-vehicles/vox/rules.pdl | rules.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/plane_phys.+x | $HOUSE/@.apps/vox/ops/plane_phys.c | -lm
+EXPECT_EXIT | 0 | fixture: plane_phys compiles
+RUN | $T/plane_phys.+x | $T/rules.pdl | show
+EXPECT_OUT | mass_kg=1200 thrust_N=6000 area_dm2=1600 | the rule numbers are read from the rules file
+RUN | $T/plane_phys.+x | $T/rules.pdl | step | 0 0 0 0 100000 | 100
+EXPECT_OUT | 0 500 0 0 99800 | at rest on the ground: full throttle accelerates along the nose, no sinking
+RUN | $T/plane_phys.+x | $T/rules.pdl | step | 10000000 60000 0 5 100000 | 100
+EXPECT_OUT | 10000000 60381 527 5 99800 | one step at 60 m/s, 5 degrees, full throttle: a climb (vertical speed 527 mm/s)
+RUN | $T/plane_phys.+x | $T/rules.pdl | step | 10000000 60000 0 10 100000 | 100
+EXPECT_OUT | 10000000 60375 2001 10 99800 | 10 degrees (below the stall): more lift, a faster climb
+RUN | $T/plane_phys.+x | $T/rules.pdl | step | 10000000 60000 0 20 100000 | 100
+EXPECT_OUT | 10000000 60352 295 20 99800 | 20 degrees (past the stall): lift drops, the climb is weaker than at 10 degrees
+RUN | $T/plane_phys.+x | $T/rules.pdl | step | 10000000 60000 0 5 100000 | 100
+EXPECT_OUT | 10000000 60381 527 5 99800 | DETERMINISM: the same input gives the same output (run twice)
+RUN | $T/plane_phys.+x | $T/rules.pdl | step | 10000000 60000 0 5 100000 | 0
+EXPECT_OUT | 5 100000 | a glide (throttle 0) burns no fuel
+RUN | sed | -i | s/^RULE \p plane_cl_x1000_per_deg \p 100$/RULE \p plane_cl_x1000_per_deg \p 0/ | $T/rules.pdl
+EXPECT_EXIT | 0 | SABOTAGE: lift per degree set to zero in the scratch rules
+RUN | $T/plane_phys.+x | $T/rules.pdl | step | 10000000 60000 0 5 100000 | 100
+EXPECT_OUT | 10000000 60381 -937 5 99800 | NEGATIVE CONTROL: without lift the same step sinks (vertical speed negative), so lift is what the climb tests
+CLEAN

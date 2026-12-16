@@ -1,0 +1,28 @@
+# doom_hangar_death (item 5): the imp's hits take the player to 0 hp -> status dead, DEAD row, moves and shots refused. A hp 15
+# start is a NOTE: a scratch-only RESET row (two imp hits of rule damage 10 kill it). Scratch dir only.
+RESULTS | ../results/doom_hangar_death.txt
+ENV | LC_ALL | C
+CASE | death
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-death
+APPEND | house/@.apps/piececraft-hq/pieces/system/maps/doom/ledger.txt | RESET \p hp \p 15
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | S
+EXPECT_OUT_IS | ok move S status=alive pos_x=11 pos_y=67 hp=15 ammo=50 | in-reach-of-the-imp
+RUN | $T/dh.+x | $T/house | shoot | S
+EXPECT_OUT_IS | ok shoot S status=alive pos_x=11 pos_y=67 hp=5 ammo=49 | first-imp-hit-leaves-5-hp
+RUN | $T/dh.+x | $T/house | shoot | S
+EXPECT_OUT_IS | ok shoot S status=dead pos_x=11 pos_y=67 hp=0 ammo=48 | second-imp-hit-kills-player
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | DEAD \p player \p imp1 | death-row-written
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | status=dead | projection-dead
+SUMTREE | before | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_EXIT | 3 | move-after-death-refused
+RUN | $T/dh.+x | $T/house | shoot | S
+EXPECT_EXIT | 3 | shot-after-death-refused
+SUMTREE | after | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EQ | $before | $after | refused-after-death-writes-nothing
+CLEAN |

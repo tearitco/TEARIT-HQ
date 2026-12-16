@@ -18,7 +18,7 @@ below.
 | `mon-hq.xhtpm` / `mon-hq.css` | the window, rendered by the shared `khtpm_core_render.+x` |
 | `mon_refresh.sh` | the `<module>` backend — re-runs `mon_scan.sh publish` every 2 s |
 | `button.sh` | launcher (single-instance guard + seed + `setsid` the renderer) |
-| `../../*.monads/*.livedesk-taskbar/ops/open_mon.sh` | glob-safe HQ-menu entry (a leading `&` in an `sh -c` menu row is job-control) |
+| `../../_.monads/_.livedesk-taskbar/ops/open_mon.sh` | glob-safe HQ-menu entry (a leading `&` in an `sh -c` menu row is job-control) |
 | `state/ui.txt` | runtime projection (git-ignored) |
 
 Run it by hand any time:
@@ -137,6 +137,13 @@ the monitor window structurally excluded.
 - `03-pitfalls/00-INDEX.md` → **CPU safety**.
 - `04-bugs` — the engine-split leak entry.
 - `#.desktop/livedesk_proc_list.txt` — the proc-ledger `kill-all` cross-checks.
-- `../../*.monads/*.livedesk-taskbar/ops/kill_hq_windows.sh` — the
+- `../../_.monads/_.livedesk-taskbar/ops/kill_hq_windows.sh` — the
   ledger-based emergency reaper (`!kill hq` row); mon-hq is the
   observable, engine-aware companion to it.
+
+---
+
+## CPU guard (2026-10-26)
+
+`guard.sh start|stop|status` runs `ops/cpu_guard.c`, an always-on watchdog (autostart row in `$.crypts/autostart.pdl`). It warns when the machine runs hot, ends the house's own processes when it stays hot, and asks (zenity, default No) before killing a big outside program such as Chrome. It never kills the desktop shell. Everything it did is in `state/cpu_guard.log`, `state/incidents/` and `state/cpu_guard_alert.txt`; `state/cpu_guard_last.txt` is the last-seconds record for a hard freeze. Config: `#.desktop/proc_mon_guard.pdl`. Full description and test record: BOOK `03-pitfalls/hq-cpu-safety.md` section 8. It supersedes `ops/cpu_watch_daemon.sh`, which nothing ever started.
+

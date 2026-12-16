@@ -1,0 +1,2 @@
+# b_firestation.dims.pdl - a FIRE STATION (public: a three-bay station is about 30 x 20 m, 10 m high, with a hose-drying tower to 16 m). cx,cy in cells in the file's own page (32 x 24 cells).
+DESIGN | firestation | 30.0 | 20.0 | 14.0 | 16 | 12 | 12 | 70

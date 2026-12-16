@@ -1,0 +1,82 @@
+<!-- palettes-studio.xhtpm - the palette-studio window (D34 step 4). Same frame as the rpg-edit and rpg-pet screens: a top toolbar of tabs (Template, Save and View are dropdowns, Knobs shows or hides the panel),
+     a 2 px rail that only holds the dropdown rows, and a canvas panel with a pinned collapsible knob bar on the left (its _ button and the Knobs tab flip left_visible).
+     No module and no resident process: every button runs @.apps/generator-hq/ops/+x/palette_studio_ui_op.+x (one short process per click), which updates the session, re-renders the preview
+     (palette_studio_op -> the real generator) and rewrites state/palettes-studio_ui.txt (this window's vars). button-pal.sh studio runs init first.
+     Preview = canvas on state/studio_preview.raw (768 x 576); object sheets show their top 576 px. Design: BOOK 16.game/PALETTE-STUDIO-WINDOW-AND-USER-CONCEPTS-DESIGN-2026-11-05.md. RULES: no angle brackets inside comments. -->
+<window label="palettes: palette-studio" class="ps-win palettes-pal database-window" vars="state/palettes-studio_ui.txt">
+  <page name="main">
+    <tabbar id="toolbar" class="tab-bar">
+      <tab id="tb-tpl" class="tab ps-tb" label="${tpl_short} ▾" onclick="ACTIVATE" target_id="tb-tpl"/>
+      <tab id="tb-save" class="tab ps-tb" label="Save ▾" onclick="ACTIVATE" target_id="tb-save"/>
+      <tab id="tb-sel" class="tab ps-tb" label="Select ▾" onclick="ACTIVATE" target_id="tb-sel"/>
+      <tab id="tb-player" class="tab ps-tb" label="Player ▾" onclick="ACTIVATE" target_id="tb-player"/>
+      <tab id="tb-mat" class="tab ps-tb" label="Material ▾" onclick="ACTIVATE" target_id="tb-mat"/>
+      <tab id="tb-view" class="tab ps-tb" label="View ▾" onclick="ACTIVATE" target_id="tb-view"/>
+      <tab id="tb-knobs" class="tab ps-tb" label="Knobs ${knobs_state}" onclick="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' toggle left"/>
+      <tab id="tb-cmp" class="tab ps-tb" label="Orig ${cmp_state}" onclick="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' compare"/>
+    </tabbar>
+    <sidebar id="rail" class="ps-rail sidebar">
+      <repeat count="${n_templates}" bind="tp">
+        <item id="tp${tp.#}" class="ps-menu-row dropdown-child ${tp.active}" target_id="tb-tpl" label="${tp.label}" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' pick ${tp.id}"/>
+      </repeat>
+      <item id="tp-cancel" class="ps-menu-row dropdown-child quiet" target_id="tb-tpl" label="- cancel -" action="void"/>
+      <item id="sv-save" class="ps-menu-row dropdown-child" target_id="tb-save" label="Save sheet" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' save"/>
+      <item id="sv-reset" class="ps-menu-row dropdown-child" target_id="tb-save" label="Reset knobs" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' reset"/>
+      <item id="sv-cancel" class="ps-menu-row dropdown-child quiet" target_id="tb-save" label="- cancel -" action="void"/>
+      <item id="sl-whole" class="ps-menu-row dropdown-child" target_id="tb-sel" label="Whole sheet" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' select whole"/>
+      <item id="sl-top" class="ps-menu-row dropdown-child" target_id="tb-sel" label="Top half" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' select top"/>
+      <item id="sl-bottom" class="ps-menu-row dropdown-child" target_id="tb-sel" label="Bottom half" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' select bottom"/>
+      <item id="sl-left" class="ps-menu-row dropdown-child" target_id="tb-sel" label="Left half" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' select left"/>
+      <item id="sl-right" class="ps-menu-row dropdown-child" target_id="tb-sel" label="Right half" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' select right"/>
+      <item id="sl-crop" class="ps-menu-row dropdown-child" target_id="tb-sel" label="Save selection as crop" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' savecrop"/>
+      <item id="sl-cancel" class="ps-menu-row dropdown-child quiet" target_id="tb-sel" label="- cancel -" action="void"/>
+      <item id="pl-save1" class="ps-menu-row dropdown-child" target_id="tb-player" label="Save preset 1" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' preset save 1"/>
+      <item id="pl-save2" class="ps-menu-row dropdown-child" target_id="tb-player" label="Save preset 2" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' preset save 2"/>
+      <item id="pl-load1" class="ps-menu-row dropdown-child" target_id="tb-player" label="Load preset 1" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' preset load 1"/>
+      <item id="pl-load2" class="ps-menu-row dropdown-child" target_id="tb-player" label="Load preset 2" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' preset load 2"/>
+      <item id="pl-undo" class="ps-menu-row dropdown-child" target_id="tb-player" label="Undo" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' undo"/>
+      <item id="pl-roll" class="ps-menu-row dropdown-child" target_id="tb-player" label="Roll variant" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' roll"/>
+      <item id="pl-cancel" class="ps-menu-row dropdown-child quiet" target_id="tb-player" label="- cancel -" action="void"/>
+      <item id="ml-show" class="ps-menu-row dropdown-child" target_id="tb-mat" label="Show gate" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' gate"/>
+      <item id="ml-bp" class="ps-menu-row dropdown-child" target_id="tb-mat" label="Top material: bias +0.1" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' bias top 0.1"/>
+      <item id="ml-bm" class="ps-menu-row dropdown-child" target_id="tb-mat" label="Top material: bias -0.1" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' bias top -0.1"/>
+      <item id="ml-wp" class="ps-menu-row dropdown-child" target_id="tb-mat" label="Top material: warmer +0.1" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' keyw top warm 0.1"/>
+      <item id="ml-wm" class="ps-menu-row dropdown-child" target_id="tb-mat" label="Top material: cooler -0.1" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' keyw top warm -0.1"/>
+      <item id="ml-ap" class="ps-menu-row dropdown-child" target_id="tb-mat" label="Top material: more worn +0.1" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' keyw top wear 0.1"/>
+      <item id="ml-am" class="ps-menu-row dropdown-child" target_id="tb-mat" label="Top material: cleaner -0.1" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' keyw top wear -0.1"/>
+      <item id="ml-rb" class="ps-menu-row dropdown-child" target_id="tb-mat" label="Reset top material's bias" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' bias top reset"/>
+      <item id="ml-rk" class="ps-menu-row dropdown-child" target_id="tb-mat" label="Reset top material's look" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' keyw top warm reset"/>
+      <item id="ml-cancel" class="ps-menu-row dropdown-child quiet" target_id="tb-mat" label="- cancel -" action="void"/>
+      <item id="vw-knobs" class="ps-menu-row dropdown-child" target_id="tb-view" label="Knob panel show / hide" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' toggle left"/>
+      <item id="vw-cancel" class="ps-menu-row dropdown-child quiet" target_id="tb-view" label="- cancel -" action="void"/>
+    </sidebar>
+    <panel id="view-panel" class="ps-panel">
+      <canvas id="ps-view" class="ps-view" sprite="${canvas_raw}"/>
+      <row id="side-l" class="canvas-overlay-left ov-pin ov-scroll ov-chrome ps-pinned theme" show="${left_visible}">
+        <text label="knobs - ${template_id}" class="ps-quiet ov-title theme-3"/>
+        <text id="sel-label" label="${sel_label}" class="ps-quiet"/>
+        <text id="gt1" label="${gate_l1}" class="ps-quiet"/>
+        <text id="gt2" label="${gate_l2}" class="ps-quiet"/>
+        <text id="gt3" label="${gate_l3}" class="ps-quiet"/>
+        <text id="gts" label="${gate_src}" class="ps-quiet"/>
+        <item id="side-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' toggle left"/>
+        <repeat count="${n_knobs}" bind="kb">
+          <text id="kt${kb.#}" label="${kb.name}  ${kb.val}" class="ps-knob"/>
+          <item id="kd${kb.#}" class="ps-btn" label="${kb.name} -10%" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' nudge ${kb.name} -0.10"/>
+          <item id="ku${kb.#}" class="ps-btn" label="${kb.name} +10%" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' nudge ${kb.name} 0.10"/>
+        </repeat>
+        <text id="status" label="${status}" class="ps-quiet"/>
+      </row>
+    </panel>
+    <footer id="statusbar" class="ps-footer">
+      <item id="ft-knobs" class="ps-ft skin-bar" label="Knobs ${knobs_state}" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' toggle left"/>
+      <item id="ft-cmp" class="ps-ft skin-bar" label="Orig ${cmp_state}" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' compare"/>
+      <item id="ft-roll" class="ps-ft skin-bar" label="Roll ${variant_val}" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' roll"/>
+      <item id="ft-view" class="ps-ft skin-bar" label="View ${view_state}" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' view"/>
+      <item id="ft-grid" class="ps-ft skin-bar" label="Grid ${grid_state}" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' grid"/>
+      <item id="ft-reset" class="ps-ft skin-bar" label="Reset" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' reset"/>
+      <item id="ft-save" class="ps-ft skin-bar" label="Save" action="'${HOUSE}/@.apps/generator-hq/ops/+x/palette_studio_ui_op.+x' save"/>
+      <text id="ft-status" label="${status}" class="quiet"/>
+    </footer>
+  </page>
+</window>

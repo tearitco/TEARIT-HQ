@@ -1,0 +1,13 @@
+# Night 67: the city that grew a planet
+
+Tonight the town learned to be a game. A player now walks out of Mothra Base, through the garage gate into the town, reads a sign, buys bread, apples and a banana at the Walmart, carries them home to the dorm bunk, test drives a pickup truck at the car lot, and buys it. Every step is a row in a hash-chained ledger. The screen is only a picture of the rows.
+
+The truck's speed is not a number we typed. It is worked out from its parts: steel chassis, aluminium axles, rubber wheels, an iron engine. The same function that rmmc used for its voxel car gives the pickup 26.6 metres a second, which the game turns into seven cells per key. A heavier box truck comes out slower to get going. The rule that makes this honest is that nothing is stored: mass, speed, distance driven and bag contents are all derived again from the ledger each time.
+
+Walking the town taught us humility. The walking rule had kept only the first 8,192 of 87,517 geometry cells, so most buildings did not block anyone. Fixing that made the roads into walls, because a road two centimetres above the ground had been rounded up a whole level. And when we checked the way from the base to the town, there was none: the garage gate still led to a page we had retired. A test that can only pass is not a test; each fix got a case that fails when the fix is removed.
+
+Then the manager asked for more: hills and valleys like GTA, forests, a mining pit with tunnels on several levels, a sarlacc pit, animals in the water and the woods, weather, highways that curve, a bigger city, and finally a globe with spaceships. The honest answer is in two parts. What is checked: the page caps, the clouds and flowers, the terrain rows with their walk rules, the missions. What is being built right now by a swarm of workers: relief you can see (the first picture was a flat green plain, and we said so), real trees, a reusable generator, biomes and weather, roads, towers, a planet with one gravity law.
+
+The idea underneath is one idea. A planet is a row. A ship is parts. A trade is a ledger row. Travel time, fuel and price come out of the rows and the clock, so a thousand ships and a nuclear reactor cost nothing while nobody looks. That is how an X-wing can fly from planet to planet at the end of the presentation while the traffic, the farms and the trade go on.
+
+Lessons: look at the picture before you believe the report; a number you did not observe is not a result; give every fix a case that can fail; keep the original safe and iterate on a copy; offload heavy work off the machine you are typing on.

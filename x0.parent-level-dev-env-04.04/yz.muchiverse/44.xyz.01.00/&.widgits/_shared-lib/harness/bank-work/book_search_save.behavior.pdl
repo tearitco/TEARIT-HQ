@@ -1,0 +1,16 @@
+# Work-intent entry (2026-11-28): prove the rpg-edit Book dropdown search (type part of a book name, Enter opens the first match) and the Player menu Save row, as a STRANGER who uses only what the screen shows; the case is also the tutorial (Tools tab rows tut_search, tut_search_check).
+# Seeds are hand-authored guesses; only WEIGHT is measured. Keywords are ONE whole word each ("test" and "window" are deliberately NOT used: they are shared with other entries).
+BEHAVIOR | work.book_search_save
+KIND | spoke
+KEYWORDS | book, books, dropdown, narrow, narrows, typing, save, slot
+SYNONYM | search | 0.6
+SYNONYM | find | 0.3
+SYNONYM | open | 0.3
+SYNONYM | persist | 0.5
+SYNONYM | stranger | 0.5
+SENTENCE | Prove the editor Book dropdown search and the Save row as a stranger who only reads the screen feed: a case with 6 mutants and controls, and the same steps as the Tutorial rows.
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x <absolute path of cases/book_search_stranger.pdl>
+SEQUENCE | 2 | read 16.game presentations doc: !.PRESENTATIONS-THE-ONE-PLACE-STYLE-TOOLS-AND-HOW-TO-2026-11-18.md section 14 (first example)
+SOURCE | hand-authored 2026-11-28 (claude, Sonnet); keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

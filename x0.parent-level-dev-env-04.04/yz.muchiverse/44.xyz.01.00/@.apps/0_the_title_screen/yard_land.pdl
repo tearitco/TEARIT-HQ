@@ -1,0 +1,109 @@
+# yard_land.pdl - the LAND page: tanks and heavy machinery (Abrams, T-34, APC, excavator, dozer, wheel loader, mining haul truck, articulated dumper, mobile crane). DRAFTED by a free worker on the Mac (opencode iceman-free, the SECOND model: subq-savant produced nothing), judged by geom_op + geom_check_op against REAL dimensions (jobs/yard_land.dims.pdl, all 9 OK), every line read by claude, no change. The worker did NOT browse the web (its NOTES.md): the proportions come from the dimension table.
+# yard_land.pdl - LAND showroom page (64 x 44 cells, 1 cell = 2 m).
+# Nine tank/heavy-machine designs from yard_land.dims.pdl. Floor top is z=3.0 so
+# every shape sits at z0 >= 3.0. Each design is centred at the table cx,cy, length
+# along +x (cab/nose toward +x), and its bounding box matches the real dimensions.
+# Colours are tile names from lot_tiles.pdl only.
+# ROW TYPES used: BOX, CYL, SEG, PRISM (see geom_op.c header).
+
+# --- abrams (M1 Abrams): low hull, turret, long gun barrel, two track skirts. cx=8 cy=6 ---
+# bbox target: x 5.55..10.45 (9.8m) y 5.075..6.925 (3.7m) top 4.2 (2.4m)
+BOX   | abrams_track_l  | 3.0  | 3.35 | 0 | black  | black  | 8.0  | 5.35 | 2.45 | 0.275
+BOX   | abrams_track_r  | 3.0  | 3.35 | 0 | black  | black  | 8.0  | 6.65 | 2.45 | 0.275
+BOX   | abrams_hull     | 3.3  | 3.75 | 0 | csand  | colive | 7.8  | 6.0  | 2.25 | 0.85
+BOX   | abrams_turret   | 3.75 | 4.15 | 0 | csand  | colive | 7.6  | 6.0  | 1.0  | 0.65
+BOX   | abrams_hatch    | 4.15 | 4.2  | 0 | colive | colive | 7.2  | 6.2  | 0.25 | 0.2
+SEG   | abrams_gun      | 3.95 | 0.10 | black  | 8.4,6.0 | 10.45,6.0
+BOX   | abrams_muzzle   | 3.88 | 4.02 | 0 | black  | black  | 10.35 | 6.0 | 0.10 | 0.10
+BOX   | abrams_rear     | 3.3  | 3.65 | 0 | colive | colive | 5.75 | 6.0  | 0.20 | 0.75
+
+# --- t34 (T-34): sloped hull prism, rounder turret, shorter gun. cx=22 cy=8 ---
+# bbox target: x 19.95..24.05 (8.2m) y 7.25..8.75 (3.0m) top 4.2
+PRISM | t34_hull       | 3.2  | 3.75 | cgreen | colive | 20,7 24,7 23,9 21,9
+BOX   | t34_track_l    | 3.0  | 3.35 | 0 | black  | black  | 22.0 | 7.45 | 2.05 | 0.2
+BOX   | t34_track_r    | 3.0  | 3.35 | 0 | black  | black  | 22.0 | 8.55 | 2.05 | 0.2
+BOX   | t34_turret     | 3.75 | 4.15 | 0 | cgreen | colive | 22.2 | 8.0  | 0.85 | 0.55
+CYL   | t34_dome       | 4.15 | 4.2  | cgreen | cgreen | 22.2 | 8.0  | 0.28
+SEG   | t34_gun        | 3.95 | 0.09 | black  | 22.9,8.0 | 24.05,8.0
+BOX   | t34_rear       | 3.25 | 3.6  | 0 | colive | colive | 20.2 | 8.0 | 0.25 | 0.55
+
+# --- apc (tracked armoured personnel carrier): boxy hull, hatch, tracks. cx=34 cy=8 ---
+# bbox target: x 32.775..35.225 (4.9m) y 7.325..8.675 (2.7m) top 4.1
+BOX   | apc_track_l    | 3.0  | 3.35 | 0 | black  | black  | 34.0 | 7.5  | 1.225 | 0.175
+BOX   | apc_track_r    | 3.0  | 3.35 | 0 | black  | black  | 34.0 | 8.5  | 1.225 | 0.175
+BOX   | apc_hull       | 3.3  | 3.85 | 0 | colive | cgrey  | 34.0 | 8.0  | 1.2  | 0.6
+BOX   | apc_cabin      | 3.85 | 4.1  | 0 | colive | cgrey  | 33.6 | 8.0  | 0.7  | 0.55
+BOX   | apc_hatch      | 4.05 | 4.1  | 0 | cgrey  | cgrey  | 33.4 | 8.0  | 0.2  | 0.2
+BOX   | apc_nose       | 3.3  | 3.7  | 0 | colive | colive | 35.05 | 8.0 | 0.15 | 0.55
+
+# --- excavator: two tracks, rotating cab, boom (2 SEG arm), bucket, yellow. cx=10 cy=20 ---
+# bbox target: x 7.225..12.775 (11.1m) y 19.2..20.8 (3.2m) top 4.7
+BOX   | excavator_track_l | 3.0 | 3.4  | 0 | black  | black  | 8.8  | 19.45 | 1.6 | 0.25
+BOX   | excavator_track_r | 3.0 | 3.4  | 0 | black  | black  | 8.8  | 20.55 | 1.6 | 0.25
+BOX   | excavator_body    | 3.4 | 3.9  | 0 | yellow | brown  | 8.8  | 20.0 | 1.5 | 0.65
+BOX   | excavator_cab     | 3.9 | 4.6  | 0 | yellow | cglass | 8.2  | 20.0 | 0.7 | 0.55
+BOX   | excavator_roof    | 4.6 | 4.7  | 0 | brown  | brown  | 8.2  | 20.0 | 0.75 | 0.6
+SEG   | excavator_boom    | 4.2 | 0.16 | yellow | 9.2,20.0 | 11.7,20.0
+SEG   | excavator_arm     | 4.0 | 0.12 | yellow | 11.7,20.0 | 12.75,20.0
+BOX   | excavator_bucket  | 3.6 | 4.1  | 0 | cgrey  | black  | 12.65 | 20.0 | 0.12 | 0.45
+
+# --- dozer: tracks, body, cab, front blade, rear ripper, yellow. cx=26 cy=20 ---
+# bbox target: x 23.75..28.25 (9.0m) y 18.85..21.15 (4.6m) top 5.0
+BOX   | dozer_track_l  | 3.0  | 3.45 | 0 | black  | black  | 26.0 | 19.2 | 2.0 | 0.35
+BOX   | dozer_track_r  | 3.0  | 3.45 | 0 | black  | black  | 26.0 | 20.8 | 2.0 | 0.35
+BOX   | dozer_body     | 3.45 | 4.1  | 0 | yellow | brown  | 25.6 | 20.0 | 1.8 | 0.9
+BOX   | dozer_cab      | 4.1  | 4.9  | 0 | yellow | cglass | 25.2 | 20.0 | 0.8 | 0.7
+BOX   | dozer_roof     | 4.9  | 5.0  | 0 | brown  | brown  | 25.2 | 20.0 | 0.85 | 0.75
+BOX   | dozer_blade    | 3.1  | 4.0  | 0 | yellow | brown  | 28.0 | 20.0 | 0.25 | 1.15
+BOX   | dozer_ripper   | 3.1  | 3.8  | 0 | cgrey  | black  | 23.9 | 20.0 | 0.15 | 0.6
+
+# --- loader: four wheels, articulated body, cab, front bucket, yellow. cx=42 cy=20 ---
+# bbox target: x 39.45..44.55 (10.2m) y 19.075..20.925 (3.7m) top 5.05
+BOX   | loader_wheel_fl | 3.0 | 3.6  | 0 | black  | cgrey  | 43.6 | 19.35 | 0.55 | 0.275
+BOX   | loader_wheel_fr | 3.0 | 3.6  | 0 | black  | cgrey  | 43.6 | 20.65 | 0.55 | 0.275
+BOX   | loader_wheel_rl | 3.0 | 3.6  | 0 | black  | cgrey  | 40.4 | 19.35 | 0.55 | 0.275
+BOX   | loader_wheel_rr | 3.0 | 3.6  | 0 | black  | cgrey  | 40.4 | 20.65 | 0.55 | 0.275
+BOX   | loader_body_rear | 3.5 | 4.1 | 0 | yellow | brown  | 40.6 | 20.0 | 1.1 | 0.75
+BOX   | loader_body_front| 3.5 | 4.0 | 0 | yellow | brown  | 42.8 | 20.0 | 1.0 | 0.75
+BOX   | loader_cab     | 4.1  | 5.05 | 0 | yellow | cglass | 41.0 | 20.0 | 0.7 | 0.7
+BOX   | loader_roof    | 5.0  | 5.05 | 0 | brown  | brown  | 41.0 | 20.0 | 0.75 | 0.75
+SEG   | loader_arm     | 3.9  | 0.14 | yellow | 43.6,20.0 | 44.4,20.0
+BOX   | loader_bucket  | 3.4  | 4.2  | 0 | cgrey  | black  | 44.45 | 20.0 | 0.10 | 0.7
+
+# --- haul (giant mining haul truck): huge dump body, small cab left, six big wheels. cx=52 cy=8 ---
+# bbox target: x 48.375..55.625 (14.5m) y 5.625..10.375 (9.5m) top 6.85
+BOX   | haul_wheel_fl  | 3.0  | 4.0  | 0 | black  | cgrey  | 54.5 | 6.2  | 0.8 | 0.575
+BOX   | haul_wheel_fr  | 3.0  | 4.0  | 0 | black  | cgrey  | 54.5 | 9.8  | 0.8 | 0.575
+BOX   | haul_wheel_ml  | 3.0  | 4.0  | 0 | black  | cgrey  | 52.0 | 6.2  | 0.8 | 0.575
+BOX   | haul_wheel_mr  | 3.0  | 4.0  | 0 | black  | cgrey  | 52.0 | 9.8  | 0.8 | 0.575
+BOX   | haul_wheel_rl  | 3.0  | 4.0  | 0 | black  | cgrey  | 49.5 | 6.2  | 0.8 | 0.575
+BOX   | haul_wheel_rr  | 3.0  | 4.0  | 0 | black  | cgrey  | 49.5 | 9.8  | 0.8 | 0.575
+BOX   | haul_chassis   | 4.0  | 4.8  | 0 | cgrey  | black  | 51.8 | 8.0  | 3.2 | 1.6
+PRISM | haul_bed       | 4.8  | 6.85 | yellow | brown  | 49,6 55,6 55,10 49,10
+BOX   | haul_cab       | 4.8  | 6.2  | 0 | yellow | cglass | 54.6 | 6.8  | 0.8 | 1.0
+BOX   | haul_cab_roof  | 6.2  | 6.4  | 0 | brown  | brown  | 54.6 | 6.8  | 0.85 | 1.05
+
+# --- dumper (articulated dump truck): cab section, dump bed, six wheels. cx=12 cy=34 ---
+# bbox target: x 9.4..14.6 (10.4m) y 33.15..34.85 (3.4m) top 4.85
+BOX   | dumper_wheel_fl | 3.0 | 3.7  | 0 | black  | cgrey  | 13.8 | 33.35 | 0.6 | 0.2
+BOX   | dumper_wheel_fr | 3.0 | 3.7  | 0 | black  | cgrey  | 13.8 | 34.65 | 0.6 | 0.2
+BOX   | dumper_wheel_ml | 3.0 | 3.7  | 0 | black  | cgrey  | 10.6 | 33.35 | 0.6 | 0.2
+BOX   | dumper_wheel_mr | 3.0 | 3.7  | 0 | black  | cgrey  | 10.6 | 34.65 | 0.6 | 0.2
+BOX   | dumper_wheel_rl | 3.0 | 3.7  | 0 | black  | cgrey  | 9.6  | 33.35 | 0.6 | 0.2
+BOX   | dumper_wheel_rr | 3.0 | 3.7  | 0 | black  | cgrey  | 9.6  | 34.65 | 0.6 | 0.2
+BOX   | dumper_front   | 3.6  | 4.2  | 0 | yellow | brown  | 13.6 | 34.0 | 1.0 | 0.7
+BOX   | dumper_cab     | 4.2  | 4.85 | 0 | yellow | cglass | 14.0 | 34.0 | 0.6 | 0.65
+BOX   | dumper_rear    | 3.6  | 4.1  | 0 | yellow | brown  | 10.6 | 34.0 | 1.6 | 0.75
+BOX   | dumper_bed     | 4.1  | 4.8  | 0 | corange| brown  | 10.2 | 34.0 | 1.2 | 0.7
+
+# --- crane (mobile crane, boom folded along top): carrier, cab, outriggers, boom. cx=32 cy=34 ---
+# bbox target: x 29..35 (12.0m) y 33.35..34.65 (2.6m) top 4.95
+BOX   | crane_carrier  | 3.2  | 3.9  | 0 | yellow | brown  | 32.0 | 34.0 | 3.0 | 0.55
+BOX   | crane_cab      | 3.9  | 4.7  | 0 | yellow | cglass | 29.8 | 34.0 | 0.8 | 0.5
+BOX   | crane_bed      | 3.9  | 4.2  | 0 | cgrey  | cgrey  | 33.2 | 34.0 | 1.8 | 0.5
+BOX   | crane_outrigger_l | 3.0 | 3.2 | 0 | cgrey | black  | 31.0 | 33.45 | 0.5 | 0.1
+BOX   | crane_outrigger_r | 3.0 | 3.2 | 0 | cgrey | black  | 31.0 | 34.55 | 0.5 | 0.1
+BOX   | crane_outrigger_l2| 3.0 | 3.2 | 0 | cgrey | black  | 33.5 | 33.45 | 0.5 | 0.1
+BOX   | crane_outrigger_r2| 3.0 | 3.2 | 0 | cgrey | black  | 33.5 | 34.55 | 0.5 | 0.1
+SEG   | crane_boom     | 4.6  | 0.14 | yellow | 29.2,34.0 | 35.0,34.0
+BOX   | crane_hook     | 4.2  | 4.5  | 0 | black  | black  | 34.8 | 34.0 | 0.15 | 0.12

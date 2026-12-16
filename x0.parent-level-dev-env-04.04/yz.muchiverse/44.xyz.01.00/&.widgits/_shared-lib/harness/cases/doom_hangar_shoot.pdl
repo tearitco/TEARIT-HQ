@@ -1,0 +1,27 @@
+# doom_hangar_shoot (item 4): a pistol shot ray along the real map cells, ammo and damage from RULE rows, a hit reduces the
+# imp's hp, ammo 0 refuses and writes nothing. Ammo 2 is a NOTE: a scratch-only RESET row (the way doom_start writes it),
+# so the dry gun can be reached in a short case. Scratch dir only.
+RESULTS | ../results/doom_hangar_shoot.txt
+ENV | LC_ALL | C
+CASE | shoot
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-shoot
+APPEND | house/@.apps/piececraft-hq/pieces/system/maps/doom/ledger.txt | RESET \p ammo \p 2
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+EXPECT_EXIT | 0 | two-moves-put-imp-in-line
+RUN | $T/dh.+x | $T/house | shoot | S
+EXPECT_OUT_IS | ok shoot S status=alive pos_x=11 pos_y=66 hp=100 ammo=1 | first-shot-spends-one-round
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | SHOT \p player \p S \p 1 \p imp1 \p 10 | ray-hits-imp-on-real-cells-with-rule-damage
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | HIT \p imp1 \p 30 \p 20 | hit-reduces-imp-hp-by-rule-damage
+RUN | $T/dh.+x | $T/house | shoot | S
+EXPECT_OUT_IS | ok shoot S status=alive pos_x=11 pos_y=66 hp=100 ammo=0 | second-shot-spends-last-round
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | HIT \p imp1 \p 20 \p 10 | second-hit
+SUMTREE | before | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | $T/dh.+x | $T/house | shoot | S
+EXPECT_EXIT | 3 | dry-gun-refused-by-rule
+SUMTREE | after | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EQ | $before | $after | dry-gun-writes-nothing
+CLEAN |

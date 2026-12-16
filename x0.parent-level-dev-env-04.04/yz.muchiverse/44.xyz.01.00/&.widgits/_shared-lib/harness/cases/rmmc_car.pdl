@@ -1,0 +1,1416 @@
+# rmmc_car (2026-11-29, D178): the first cut of a car, D161 choice C. The verbs vspawn door enter exit drive and the read-only derive and vstate live INSIDE vox_op (@.apps/vox/ops/vox_op.c); every number is a PART / AXLE / ENGINE / SEAT / DOOR / RULE veh_* row of @.apps/rmmc/vox/rules.pdl.
+# LABELS: HAND = computed by hand from the rows in this header; PIN = computed OUTSIDE the op by an awk emulation of the same integer arithmetic (scratch script, speeds in um/s, forces in micronewtons; every product stays under 2^53 so awk is exact), never read back from the op.
+# HAND mass of the stock car in grams = density x volume summed: chassis steel 7800x60=468000, axles 2x(2700x30)=162000, wheels 4x(1100x30)=132000, engine iron 7200x25=180000, seats 2x(600x60)=72000, doors 2x(2700x25)=135000: total 1149000.
+# HAND geometry: the car is 4 long, 2 wide, origin = the rear-left cell, heading e (+x): its cells are x..x+3, z..z+1; the left door cell is (x+1, z-1) (the driver seat is f=1 r=0, door_l side l); the right door cell is (x+1, z+2).
+# PIN stock car: weight = 1149000 g x 9810 = 11271690000 uN; rolling = weight x 15/1000 = 169075350 uN; traction of the 2 driven wheels = weight x 2 x 80 / (4 x 100) = 4508676000 uN; full drive force at rest = min(3500 N, traction) = 3500000000 uN.
+# NOTE the houses's op source has older -Wmisleading-indentation, -Wunused-result and -Wformat-truncation findings of its own: this case builds with -Wall -Wextra -Werror and those three classes demoted (they are not in the vehicle code).
+RESULTS | ../results/rmmc_car.txt
+ENV | LC_ALL | C
+
+CASE | build
+SCRATCH
+MKDIR | b
+MKDIR | dA
+MKDIR | dB
+MKDIR | dB2
+MKDIR | dB3
+MKDIR | dN
+MKDIR | dR
+MKDIR | dF
+MKDIR | dW
+MKDIR | dS
+MKDIR | dH
+MKDIR | dWat
+MKDIR | dE
+MKDIR | dM
+MKDIR | dX
+MKDIR | dT
+MKDIR | dW1
+MKDIR | dW2
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -Wno-unused-result | -Wno-format-truncation | -O2 | -o | $T/b/vox.+x | $HOUSE/@.apps/vox/ops/vox_op.c
+EXPECT_EXIT | 0 | the real vox_op (with the vehicle verbs) compiles with -Werror
+COPY | @.apps/rmmc/vox/rules.pdl | dA/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dA/blocks.pdl
+WRITE | dA/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dB/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dB/blocks.pdl
+WRITE | dB/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dB2/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dB2/blocks.pdl
+WRITE | dB2/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dB3/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dB3/blocks.pdl
+WRITE | dB3/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dN/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dN/blocks.pdl
+WRITE | dN/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dR/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dR/blocks.pdl
+WRITE | dR/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dF/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dF/blocks.pdl
+WRITE | dF/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dW/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dW/blocks.pdl
+WRITE | dW/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dS/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dS/blocks.pdl
+WRITE | dS/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dH/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dH/blocks.pdl
+WRITE | dH/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dWat/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dWat/blocks.pdl
+WRITE | dWat/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dE/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dE/blocks.pdl
+WRITE | dE/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dM/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dM/blocks.pdl
+WRITE | dM/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dX/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dX/blocks.pdl
+WRITE | dX/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dT/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dT/blocks.pdl
+WRITE | dT/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dW1/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dW1/blocks.pdl
+WRITE | dW1/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+COPY | @.apps/rmmc/vox/rules.pdl | dW2/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | dW2/blocks.pdl
+WRITE | dW2/terrain.pdl | TERRAIN \p 0 \p 0 \p 0 \p 100 \p 0 \p 40 \p dirt\n
+APPEND | dW/terrain.pdl | TERRAIN \p 30 \p 1 \p 9 \p 30 \p 3 \p 12 \p stone\n
+APPEND | dS/terrain.pdl | TERRAIN \p 17 \p 1 \p 10 \p 17 \p 1 \p 11 \p dirt\n
+APPEND | dH/terrain.pdl | TERRAIN \p 17 \p 1 \p 10 \p 17 \p 2 \p 11 \p dirt\n
+APPEND | dWat/terrain.pdl | TERRAIN \p 17 \p 1 \p 9 \p 20 \p 1 \p 12 \p water\n
+RUN | grep | -c | ^PART \p car \p chassis \p chassis \p steel * \p 60 | $T/dA/rules.pdl
+EXPECT_OUT_IS | 1 | the data has the chassis PART row
+RUN | grep | -c | ^ENGINE \p car \p engine \p 14000 \p 3500 | $T/dA/rules.pdl
+EXPECT_OUT_IS | 1 | the data has the engine row
+RUN | grep | -c | ^DOOR \p car \p door_l \p l \p car_key | $T/dA/rules.pdl
+EXPECT_OUT_IS | 1 | the data has the locked left door
+
+CASE | h1-mass-is-the-sum-of-the-part-rows
+RUN | $T/b/vox.+x | derive | $T/dA | $T/l0 | car
+EXPECT_OUT | mass_g=1149000 | HAND: the stock car is exactly 1149000 g (468000+162000+132000+180000+72000+135000, header)
+EXPECT_OUT_IS | model=car mass_g=1149000 wheels=4 driven=2 weight_uN=11271690000 traction_uN=4508676000 force0_uN=3500000000 roll_uN=169075350 dv0_um=289897 top_um=20615999 | PIN: the whole derive line (weight, traction, rest force, rolling, first-step speed gain, top speed)
+RUN | sed | -i | s#MATERIAL \p fabric \p 600#MATERIAL \p fabric \p 700# | $T/dB/rules.pdl
+RUN | cmp | -s | $T/dA/rules.pdl | $T/dB/rules.pdl
+EXPECT_EXIT | 1 | VACUITY: the fabric density row really changed (the two rule files differ)
+RUN | $T/b/vox.+x | derive | $T/dB | $T/l0 | car
+EXPECT_OUT | mass_g=1161000 | HAND: fabric 600 to 700 = +100 x (60 + 60 dm3 of the two seats) = +12000 g
+RUN | sed | -i | s#MATERIAL \p steel \p 7800#MATERIAL \p steel \p 7801# | $T/dB2/rules.pdl
+RUN | cmp | -s | $T/dA/rules.pdl | $T/dB2/rules.pdl
+EXPECT_EXIT | 1 | VACUITY: the steel density row really changed
+RUN | $T/b/vox.+x | derive | $T/dB2 | $T/l0 | car
+EXPECT_OUT | mass_g=1149060 | HAND: steel +1 x the chassis volume 60 = +60 g (the volume counts)
+RUN | sed | -i | s#PART \p car \p chassis \p chassis \p steel  \p 60#PART \p car \p chassis \p chassis \p steel  \p 61# | $T/dB3/rules.pdl
+RUN | cmp | -s | $T/dA/rules.pdl | $T/dB3/rules.pdl
+EXPECT_EXIT | 1 | VACUITY: the chassis volume row really changed
+RUN | $T/b/vox.+x | derive | $T/dB3 | $T/l0 | car
+EXPECT_OUT | mass_g=1156800 | HAND: one more dm3 of steel = +7800 g
+RUN | $T/b/vox.+x | derive | $T/dA | $T/l0 | boat
+EXPECT_EXIT | 13 | NEGATIVE: an unknown model is refused
+RUN | $T/b/vox.+x | vspawn | $T/dA | $T/l0 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | vspawn | $T/dA | $T/l0 | car2 | car | 90 | 1 | 10 | e
+RUN | $T/b/vox.+x | vstate | $T/dA | $T/l0 | car2
+EXPECT_OUT | mass_g=1149000 | the mass of a spawned car is derived on every read, it is not in the ledger
+EXPECT_LACKS | l0 | 1149000 | the ledger never stores the mass (no ghost data)
+
+CASE | h2-top-speed-is-where-force-meets-resistance
+RUN | $T/b/vox.+x | derive | $T/dA | $T/l0 | car
+EXPECT_OUT | top_um=20615999 | PIN: the largest whole mm/s (then +999 um) where min(3500 N, 14000 W / v) >= rolling + 1.2 v^2 is 20615 mm/s: 20615999 um/s (about 74 km/h)
+RUN | sed | -i | s#ENGINE \p car \p engine \p 14000 \p 3500#ENGINE \p car \p engine \p 7000 \p 1750# | $T/dW2/rules.pdl
+RUN | $T/b/vox.+x | derive | $T/dW2 | $T/l0 | car
+EXPECT_OUT | top_um=15413999 | PIN: half the power and force = a LOWER top speed (the weaker engine row lowers it)
+RUN | sed | -i | s#RULE \p veh_cell_um \p 1000000#RULE \p veh_cell_um \p 100000000# | $T/dE/rules.pdl
+RUN | cmp | -s | $T/dA/rules.pdl | $T/dE/rules.pdl
+EXPECT_EXIT | 1 | VACUITY: the cell-size rule really changed (a cell is 100 m so 60 s at full throttle stay on the 100-cell map)
+RUN | $T/b/vox.+x | move | $T/dE | $T/lE | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dE | $T/lE | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dE | $T/lE | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dE | $T/lE | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dE | $T/lE | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dE | $T/lE | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dE | $T/lE | asa | 100 | - | 0
+RUN | $T/b/vox.+x | vstate | $T/dE | $T/lE | car1
+EXPECT_OUT | speed_um=20432987 | PIN: after 600 full-throttle rows (60 s) the speed is 20432987 um/s = 99.1 percent of the top speed 20615999 (within 1 percent, below it)
+EXPECT_OUT | top_um=20615999 | and vstate repeats the same derived top speed
+RUN | grep | -c | ^VPOS | $T/lE
+EXPECT_OUT_IS | 600 | VACUITY: 600 position rows were written (every row of the run happened)
+RUN | awk | -F | [ ]*[\p][ ]* | $1=="VPOS" && $7 > 20615999 {n++} END {print n+0} | $T/lE
+EXPECT_OUT_IS | 0 | no row of the run ever exceeded the top speed 20615999
+RUN | awk | -F | [ ]*[\p][ ]* | $1=="VPOS" && $7 > m {m=$7} END {print m} | $T/lE
+EXPECT_OUT_IS | 20432987 | CONTROL for the line above: the largest speed seen IS the last one, so the check could have failed (the car never reached the top, never went past)
+RUN | $T/b/vox.+x | verify | $T/dE | $T/lE
+EXPECT_OUT | verified | the 600-row drive replays to identical bytes
+
+CASE | h3-only-driven-axles-propel
+RUN | sed | -i | s#AXLE \p car \p axle_r \p 0 \p 1#AXLE \p car \p axle_r \p 0 \p 0# | $T/dN/rules.pdl
+RUN | cmp | -s | $T/dA/rules.pdl | $T/dN/rules.pdl
+EXPECT_EXIT | 1 | VACUITY: the rear axle really lost its driven flag
+RUN | $T/b/vox.+x | derive | $T/dN | $T/l0 | car
+EXPECT_OUT_IS | model=car mass_g=1149000 wheels=4 driven=0 weight_uN=11271690000 traction_uN=0 force0_uN=0 roll_uN=169075350 dv0_um=0 top_um=0 | HAND: no driven wheel = no traction = no drive force: zero first-step gain, zero top speed
+RUN | $T/b/vox.+x | move | $T/dN | $T/lN | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dN | $T/lN | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dN | $T/lN | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dN | $T/lN | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dN | $T/lN | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dN | $T/lN | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dN | $T/lN | asa | 100 | - | 0
+RUN | $T/b/vox.+x | vstate | $T/dN | $T/lN | car1
+EXPECT_OUT | at=12,1,10 dir=e speed_um=0 rem_um=0 | after 20 full-throttle rows the car with no driven axle has not moved one um (still at its cell, speed 0)
+RUN | grep | -c | ^VDRIVE | $T/lN
+EXPECT_OUT_IS | 20 | VACUITY: all 20 drive rows were written and accepted
+RUN | sed | -i | s#ENGINE \p car \p engine \p 14000 \p 3500#ENGINE \p car \p engine \p 100000 \p 9000# | $T/dR/rules.pdl
+RUN | sed | -i | s#ENGINE \p car \p engine \p 14000 \p 3500#ENGINE \p car \p engine \p 100000 \p 9000# | $T/dF/rules.pdl
+RUN | sed | -i | s#AXLE \p car \p axle_f \p 1 \p 0#AXLE \p car \p axle_f \p 1 \p 1# | $T/dF/rules.pdl
+RUN | cmp | -s | $T/dR/rules.pdl | $T/dF/rules.pdl
+EXPECT_EXIT | 1 | VACUITY: the two strong-engine worlds differ only in the front axle being driven too
+RUN | $T/b/vox.+x | derive | $T/dR | $T/l0 | car
+EXPECT_OUT_IS | model=car mass_g=1149000 wheels=4 driven=2 weight_uN=11271690000 traction_uN=4508676000 force0_uN=4508676000 roll_uN=169075350 dv0_um=377685 top_um=42604999 | PIN: a 9000 N engine on 2 driven wheels is TRACTION-limited: force at rest = 4508676000 uN (not 9000000000), first-step gain 377685 um/s
+RUN | $T/b/vox.+x | derive | $T/dF | $T/l0 | car
+EXPECT_OUT_IS | model=car mass_g=1149000 wheels=4 driven=4 weight_uN=11271690000 traction_uN=9017352000 force0_uN=9000000000 roll_uN=169075350 dv0_um=768574 top_um=42604999 | PIN: all 4 wheels driven: traction 9017352000 uN exceeds the engine, so the engine limits: 9000000000 uN, first-step gain 768574 um/s
+RUN | $T/b/vox.+x | move | $T/dR | $T/lR | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dR | $T/lR | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dR | $T/lR | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dR | $T/lR | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dR | $T/lR | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dR | $T/lR | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dR | $T/lR | asa | 100 | - | 0
+EXPECT_OUT | speed_um=377685 | the REAL first drive row of the traction-limited car gains exactly the derived 377685 um/s
+RUN | $T/b/vox.+x | move | $T/dF | $T/lF | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dF | $T/lF | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dF | $T/lF | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dF | $T/lF | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dF | $T/lF | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dF | $T/lF | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dF | $T/lF | asa | 100 | - | 0
+EXPECT_OUT | speed_um=768574 | the REAL first drive row with every wheel driven gains exactly 768574 um/s (about twice the rear-only car)
+
+CASE | h6-door-gate-and-possession
+RUN | $T/b/vox.+x | move | $T/dA | $T/lg | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dA | $T/lg | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | vstate | $T/dA | $T/lg | car1
+EXPECT_OUT | doors=door_l:locked,door_r:locked | a fresh car has both doors LOCKED (each DOOR row names a key)
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | asa | car1 | driver
+EXPECT_EXIT | 12 | NEGATIVE: 3 cells from the car and out of reach of the door: refused 12
+RUN | $T/b/vox.+x | move | $T/dA | $T/lg | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | asa | car1 | driver
+EXPECT_EXIT | 27 | H6: a LOCKED door cannot be entered (27)
+EXPECT_OUT | locked | H6 words: the bar shows "the door is locked"
+RUN | $T/b/vox.+x | door | $T/dA | $T/lg | asa | car1 | door_l | open
+EXPECT_EXIT | 27 | H6: opening a locked door without the key is refused (27)
+RUN | cp | $T/lg | $T/lg.before
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | asa | car1 | driver
+RUN | cmp | $T/lg | $T/lg.before
+EXPECT_EXIT | 0 | the two refusals wrote NOT ONE byte
+RUN | $T/b/vox.+x | give | $T/dA | $T/lg | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | door | $T/dA | $T/lg | asa | car1 | door_l | open
+EXPECT_EXIT | 0 | with the key in the bag the locked door opens
+RUN | $T/b/vox.+x | door | $T/dA | $T/lg | asa | car1 | door_l | close
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | asa | car1 | driver
+EXPECT_EXIT | 27 | H6: a CLOSED (unlocked) door cannot be entered (27)
+EXPECT_OUT | door is closed | H6 words: the bar shows "the door is closed"
+RUN | $T/b/vox.+x | door | $T/dA | $T/lg | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | asa | car1 | driver
+EXPECT_OUT | seated=driver at=13,1,10 | H6: an OPEN door lets her in; HAND: the driver seat is f=1 r=0 = cell (12+1, 10+0) = (13,1,10)
+RUN | $T/b/vox.+x | where | $T/dA | $T/lg | asa
+EXPECT_OUT | at=13,1,10 | the rider stands on the seat cell (the possession: her position IS the seat)
+RUN | $T/b/vox.+x | walk | $T/dA | $T/lg | asa | n
+EXPECT_EXIT | 29 | a rider cannot walk (29)
+EXPECT_OUT | get out first | words: "you are in a car, get out first"
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | asa | car1 | passenger
+EXPECT_EXIT | 29 | already in a car: refused (29)
+RUN | $T/b/vox.+x | give | $T/dA | $T/lg | bob | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dA | $T/lg | bob | 13 | 1 | 9
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | bob | car1 | driver
+EXPECT_EXIT | 26 | a second actor cannot take the taken driver seat (26)
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | bob | car1 | passenger
+EXPECT_EXIT | 12 | the passenger door is on the right side, 3 cells away: out of reach (12)
+RUN | $T/b/vox.+x | move | $T/dA | $T/lg | bob | 13 | 1 | 12
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | bob | car1 | passenger
+EXPECT_EXIT | 27 | the right door is locked on its own (each door has its own state): 27
+RUN | $T/b/vox.+x | door | $T/dA | $T/lg | bob | car1 | door_r | open
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lg | bob | car1 | passenger
+EXPECT_OUT | seated=passenger at=13,1,11 | the passenger sits at f=1 r=1 = (13,1,11)
+RUN | $T/b/vox.+x | vstate | $T/dA | $T/lg | car1
+EXPECT_OUT | doors=door_l:open,door_r:open seats=driver:asa,passenger:bob | both seats are taken, both doors open
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lg | bob | 100 | - | 0
+EXPECT_EXIT | 31 | the passenger seat cannot drive (31)
+RUN | $T/b/vox.+x | verify | $T/dA | $T/lg
+EXPECT_OUT | verified | the whole door and seat story replays to identical bytes
+
+CASE | h7-round-trip-enter-drive-exit-replay
+RUN | $T/b/vox.+x | move | $T/dA | $T/lr | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dA | $T/lr | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dA | $T/lr | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dA | $T/lr | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dA | $T/lr | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dA | $T/lr | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+EXPECT_OUT | speed_um=289897 | PIN: the first row at full throttle: (3500000000 - 169075350) x 100 ms / 1149000 g = 289897 um/s
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+EXPECT_OUT | at=23,1,10 dir=e speed_um=6952404 moved=1 | PIN: after 28 rows the car is at x=23 (11 cells from 12), speed 6952404 um/s (awk integration of the same rows)
+RUN | $T/b/vox.+x | exit | $T/dA | $T/lr | asa
+EXPECT_EXIT | 28 | CONTROL: getting out at 6.9 m/s is refused (28, limit 2000000 um/s)
+EXPECT_OUT | too fast | words: "too fast to get out"
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+RUN | $T/b/vox.+x | exit | $T/dA | $T/lr | asa
+EXPECT_EXIT | 28 | CONTROL: after 9 brake rows the speed is 2096842 um/s, still above the 2000000 limit (PIN, awk): refused again
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 0 | - | 1
+EXPECT_OUT | at=27,1,10 dir=e speed_um=1559475 moved=1 | PIN: the 10th brake row (row 38): 1559475 um/s at x=27, below the limit
+RUN | $T/b/vox.+x | exit | $T/dA | $T/lr | asa
+EXPECT_OUT | landed=28,1,9 | HAND: the left door cell is (origin x + 1, z - 1) = (28,1,9): she is on the door cell
+RUN | $T/b/vox.+x | where | $T/dA | $T/lr | asa
+EXPECT_OUT | at=28,1,9 | the character is on the door cell
+RUN | $T/b/vox.+x | vstate | $T/dA | $T/lr | car1
+EXPECT_OUT | at=27,1,10 dir=e speed_um=1559475 rem_um=77068 | the car stays where it stopped (derived position of the ledger)
+EXPECT_OUT | doors=door_l:open,door_r:locked seats=driver:-,passenger:- | getting out opened the driver door by itself; the seat is free
+RUN | grep | -c | ^VPOS | $T/lr
+EXPECT_OUT_IS | 38 | VACUITY: 38 position rows (28 + 10)
+EXPECT_HAS | lr | VENTER \p asa \p car1 \p driver | the VENTER intent row
+EXPECT_HAS | lr | RIDE \p asa \p car1 \p driver \p 27 \p 1 \p 10 | the last RIDE row: the seat cell at the stopped car (27,1,10)
+EXPECT_HAS | lr | VEXIT \p asa \p car1 | the VEXIT row
+EXPECT_HAS | lr | LAND \p asa \p 28 \p 1 \p 9 | the LAND row
+RUN | $T/b/vox.+x | replay | $T/dA | $T/lr | $T/lr.replay
+EXPECT_OUT | replayed identical | the whole enter, 38 drive rows, exit ledger replays
+RUN | cmp | $T/lr | $T/lr.replay
+EXPECT_EXIT | 0 | and the bytes are identical (both positions reproduced)
+RUN | $T/b/vox.+x | drive | $T/dA | $T/lr | asa | 100 | - | 0
+EXPECT_EXIT | 30 | after getting out she cannot drive (30)
+RUN | $T/b/vox.+x | walk | $T/dA | $T/lr | asa | s
+EXPECT_EXIT | 0 | after getting out she can walk again
+RUN | cp | $T/lr | $T/f1
+RUN | sed | -i | s#VPOS \p car1 \p 27 \p#VPOS \p car1 \p 28 \p# | $T/f1
+RUN | cmp | -s | $T/lr | $T/f1
+EXPECT_EXIT | 1 | VACUITY: forgery 1 really changed the file
+RUN | $T/b/vox.+x | verify | $T/dA | $T/f1
+EXPECT_EXIT | 14 | FORGED: a VPOS row with the car one cell further is refused (14)
+RUN | cp | $T/lr | $T/f2
+APPEND | f2 | VPOS \p car1 \p 60 \p 1 \p 10 \p e \p 0 \p 0 \p 0\n
+RUN | $T/b/vox.+x | verify | $T/dA | $T/f2
+EXPECT_EXIT | 14 | FORGED: the car moved by hand (a VPOS with no drive row) is refused (14)
+RUN | cp | $T/lr | $T/f3
+APPEND | f3 | VENTER \p bob \p car1 \p driver\n
+RUN | $T/b/vox.+x | verify | $T/dA | $T/f3
+EXPECT_EXIT | 14 | FORGED: a made-up VENTER (bob, no move, no door, no key) is refused (14)
+RUN | cp | $T/lr | $T/f4
+RUN | sed | -i | /^RIDE/d | $T/f4
+RUN | cmp | -s | $T/lr | $T/f4
+EXPECT_EXIT | 1 | VACUITY: forgery 4 really deleted rows
+RUN | $T/b/vox.+x | verify | $T/dA | $T/f4
+EXPECT_EXIT | 14 | FORGED: the derived RIDE rows deleted is refused (14)
+RUN | cp | $T/lr | $T/f5
+RUN | sed | -i | s#LAND \p asa \p 28 \p 1 \p 9#LAND \p asa \p 28 \p 1 \p 8# | $T/f5
+RUN | cmp | -s | $T/lr | $T/f5
+EXPECT_EXIT | 1 | VACUITY: forgery 5 really changed the file
+RUN | $T/b/vox.+x | verify | $T/dA | $T/f5
+EXPECT_EXIT | 14 | FORGED: a LAND row on another cell is refused (14)
+RUN | $T/b/vox.+x | verify | $T/dA | $T/lr
+EXPECT_OUT | verified | CONTROL: the untouched ledger still verifies
+
+CASE | controls-wall-water-step-and-exit
+RUN | $T/b/vox.+x | move | $T/dW | $T/lW | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dW | $T/lW | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dW | $T/lW | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dW | $T/lW | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dW | $T/lW | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dW | $T/lW | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dW | $T/lW | asa | 100 | - | 0
+RUN | $T/b/vox.+x | vstate | $T/dW | $T/lW | car1
+EXPECT_OUT | at=26,1,10 dir=e | HAND: the stone wall at x=30 stops the nose cell (origin + 3) at x=29: the origin stops at 26
+EXPECT_HAS | lW | VPOS \p car1 \p 26 \p 1 \p 10 \p e \p 0 \p 0 \p 0 | the wall stop: speed and remainder zeroed by the impact
+EXPECT_LACKS | lW | VPOS \p car1 \p 27 | the car never got past the wall
+RUN | grep | -c | ^VPOS | $T/lW
+EXPECT_OUT_IS | 45 | VACUITY: all 45 rows were driven (the car did drive up to the wall)
+RUN | $T/b/vox.+x | move | $T/dH | $T/lH | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dH | $T/lH | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dH | $T/lH | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dH | $T/lH | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dH | $T/lH | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dH | $T/lH | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dH | $T/lH | asa | 100 | - | 0
+RUN | $T/b/vox.+x | move | $T/dS | $T/lS | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dS | $T/lS | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dS | $T/lS | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dS | $T/lS | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dS | $T/lS | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dS | $T/lS | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dS | $T/lS | asa | 100 | - | 0
+RUN | $T/b/vox.+x | move | $T/dWat | $T/lT | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dWat | $T/lT | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dWat | $T/lT | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dWat | $T/lT | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dWat | $T/lT | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dWat | $T/lT | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dWat | $T/lT | asa | 100 | - | 0
+RUN | $T/b/vox.+x | vstate | $T/dH | $T/lH | car1
+EXPECT_OUT | at=13,1,10 | HAND: a 2-high block at x=17 is above RULE veh_step_up 1: the nose (origin+3) stops at 16, origin 13
+EXPECT_LACKS | lH | VPOS \p car1 \p 14 | the car never passed the 2-high step
+RUN | grep | -c | ^VPOS | $T/lS
+EXPECT_OUT_IS | 30 | VACUITY: the step-up car drove all 30 rows
+EXPECT_HAS | lS | \p 2 \p 10 \p e \p | a 1-high step IS climbed: some position row has y = 2
+RUN | $T/b/vox.+x | vstate | $T/dWat | $T/lT | car1
+EXPECT_OUT | at=13,1,10 | HAND: water (veh_water_max_depth 0) in the footprint refuses the cell: the car stops with its nose at x=16
+EXPECT_LACKS | lT | VPOS \p car1 \p 14 | the car never entered the water
+RUN | $T/b/vox.+x | move | $T/dX | $T/lX | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dX | $T/lX | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dX | $T/lX | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dX | $T/lX | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dX | $T/lX | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dX | $T/lX | asa | car1 | driver
+RUN | $T/b/vox.+x | give | $T/dX | $T/lX | asa | planks | 1 | test
+RUN | $T/b/vox.+x | place | $T/dX | $T/lX | asa | planks | 13 | 1 | 9
+EXPECT_EXIT | 0 | a plank is placed on the door cell from the seat (the way out is walled)
+RUN | cp | $T/lX | $T/lX.before
+RUN | $T/b/vox.+x | exit | $T/dX | $T/lX | asa
+EXPECT_EXIT | 18 | exit with a wall at the door is refused (18)
+EXPECT_OUT | the way out is blocked | words: "the way out is blocked"
+RUN | cmp | $T/lX | $T/lX.before
+EXPECT_EXIT | 0 | the refusal wrote NOT ONE byte
+RUN | $T/b/vox.+x | mine | $T/dX | $T/lX | asa | hand | 13 | 1 | 9
+RUN | $T/b/vox.+x | mine | $T/dX | $T/lX | asa | hand | 13 | 1 | 9
+RUN | $T/b/vox.+x | mine | $T/dX | $T/lX | asa | hand | 13 | 1 | 9
+RUN | $T/b/vox.+x | exit | $T/dX | $T/lX | asa
+EXPECT_OUT | landed=13,1,9 | CONTROL: the plank mined away (3 hits by hand), the same exit works
+RUN | $T/b/vox.+x | move | $T/dM | $T/lM | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dM | $T/lM | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dM | $T/lM | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dM | $T/lM | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dM | $T/lM | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dM | $T/lM | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | - | 0
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | r | 0
+EXPECT_OUT | at=13,1,10 dir=s speed_um=2259749 moved=0 turned | PIN (awk): at 2317950 um/s a right turn heads s and keeps 85 percent (1970257), then one more row of coasting-free drive gives 2259749
+EXPECT_HAS | lM | VPOS \p car1 \p 13 \p 1 \p 10 \p s \p 2259749 \p 269306 \p 3 | the VPOS row: heading s, cooldown 3
+RUN | $T/b/vox.+x | drive | $T/dM | $T/lM | asa | 100 | l | 0
+EXPECT_OUT | wait to turn | steering again inside the cooldown does nothing
+RUN | $T/b/vox.+x | verify | $T/dM | $T/lM
+EXPECT_OUT | verified | turning replays
+RUN | $T/b/vox.+x | move | $T/dW1 | $T/lW1 | asa | 10 | 1 | 10
+RUN | $T/b/vox.+x | vspawn | $T/dW1 | $T/lW1 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/b/vox.+x | give | $T/dW1 | $T/lW1 | asa | car_key | 1 | test
+RUN | $T/b/vox.+x | move | $T/dW1 | $T/lW1 | asa | 13 | 1 | 9
+RUN | $T/b/vox.+x | door | $T/dW1 | $T/lW1 | asa | car1 | door_l | open
+RUN | $T/b/vox.+x | enter | $T/dW1 | $T/lW1 | asa | car1 | driver
+RUN | $T/b/vox.+x | drive | $T/dW1 | $T/lW1 | asa | 0 | r | 0
+EXPECT_OUT | too slow to turn | CONTROL: at a standstill the car cannot turn
+
+CASE | sabotage-mutants
+COPY | @.apps/vox/ops/vox_op.c | real.c
+COPY | @.apps/vox/ops/vox_op.c | m1.c
+RUN | sed | -i | s#m.mass += (long)dens_of(PT\[i\].mat) \* PT\[i\].vol;#m.mass += (long)dens_of(PT[i].mat);# | $T/m1.c
+RUN | cmp | -s | $T/real.c | $T/m1.c
+EXPECT_EXIT | 1 | VACUITY (m1): the sed really changed the op source (mass ignores the part volume)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1.+x | $T/m1.c
+EXPECT_EXIT | 0 | (m1) the mutant compiles
+RUN | $T/m1.+x | derive | $T/dA | $T/lm1 | car
+EXPECT_OUT_LACKS | mass_g=1149000 | MUTANT CAUGHT (m1): without the volume the mass is not 1149000 (H1 would FAIL)
+COPY | @.apps/vox/ops/vox_op.c | m2.c
+RUN | sed | -i | s# + (long)R("veh_drag_milli") \* vmm \* vmm / 1000;#;# | $T/m2.c
+RUN | cmp | -s | $T/real.c | $T/m2.c
+EXPECT_EXIT | 1 | VACUITY (m2): the sed really changed the op source (air drag dropped)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m2.+x | $T/m2.c
+EXPECT_EXIT | 0 | (m2) the mutant compiles
+RUN | $T/m2.+x | derive | $T/dA | $T/lm2 | car
+EXPECT_OUT_LACKS | top_um=20615999 | MUTANT CAUGHT (m2): with no drag term the top speed moves (H2 would FAIL)
+COPY | @.apps/vox/ops/vox_op.c | m3.c
+RUN | sed | -i | s#int st = v->dst\[door_slot(v->model, di)\];#int st = 2;# | $T/m3.c
+RUN | cmp | -s | $T/real.c | $T/m3.c
+EXPECT_EXIT | 1 | VACUITY (m3): the sed really changed the op source (door gate removed from enter)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3.+x | $T/m3.c
+EXPECT_EXIT | 0 | (m3) the mutant compiles
+RUN | $T/m3.+x | vspawn | $T/dA | $T/lm3 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/m3.+x | move | $T/dA | $T/lm3 | asa | 13 | 1 | 9
+RUN | $T/m3.+x | enter | $T/dA | $T/lm3 | asa | car1 | driver
+EXPECT_EXIT | 0 | MUTANT CAUGHT (m3): with the gate removed a locked car is entered (the real op refuses 27)
+COPY | @.apps/vox/ops/vox_op.c | m4.c
+RUN | sed | -i | s#if (!strcmp(what, "open") && st == 0)#if (!strcmp(what, "open") \&\& st == 99)# | $T/m4.c
+RUN | cmp | -s | $T/real.c | $T/m4.c
+EXPECT_EXIT | 1 | VACUITY (m4): the sed really changed the op source (lock ignored when opening)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m4.+x | $T/m4.c
+EXPECT_EXIT | 0 | (m4) the mutant compiles
+RUN | $T/m4.+x | vspawn | $T/dA | $T/lm4 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/m4.+x | move | $T/dA | $T/lm4 | asa | 13 | 1 | 9
+RUN | $T/m4.+x | door | $T/dA | $T/lm4 | asa | car1 | door_l | open
+EXPECT_EXIT | 0 | MUTANT CAUGHT (m4): the lock is ignored, a door opens without the key (the real op refuses 27)
+COPY | @.apps/vox/ops/vox_op.c | m5.c
+RUN | sed | -i | s#AX\[a\].driven) m.driven++#1) m.driven++# | $T/m5.c
+RUN | cmp | -s | $T/real.c | $T/m5.c
+EXPECT_EXIT | 1 | VACUITY (m5): the sed really changed the op source (every wheel counts as driven)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m5.+x | $T/m5.c
+EXPECT_EXIT | 0 | (m5) the mutant compiles
+RUN | $T/m5.+x | derive | $T/dN | $T/lm5 | car
+EXPECT_OUT_LACKS | driven=0 | MUTANT CAUGHT (m5): the car with no driven axle now has driven wheels (H3 would FAIL)
+COPY | @.apps/vox/ops/vox_op.c | m6.c
+RUN | sed | -i | s#if (sp > R("veh_exit_max_um"))#if (0)# | $T/m6.c
+RUN | cmp | -s | $T/real.c | $T/m6.c
+EXPECT_EXIT | 1 | VACUITY (m6): the sed really changed the op source (exit speed gate removed)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m6.+x | $T/m6.c
+EXPECT_EXIT | 0 | (m6) the mutant compiles
+RUN | $T/m6.+x | vspawn | $T/dA | $T/lm6 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/m6.+x | give | $T/dA | $T/lm6 | asa | car_key | 1 | test
+RUN | $T/m6.+x | move | $T/dA | $T/lm6 | asa | 13 | 1 | 9
+RUN | $T/m6.+x | door | $T/dA | $T/lm6 | asa | car1 | door_l | open
+RUN | $T/m6.+x | enter | $T/dA | $T/lm6 | asa | car1 | driver
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | drive | $T/dA | $T/lm6 | asa | 100 | - | 0
+RUN | $T/m6.+x | exit | $T/dA | $T/lm6 | asa
+EXPECT_EXIT | 0 | MUTANT CAUGHT (m6): the speed gate is gone, she gets out of a car doing 3 m/s (the real op refuses 28)
+COPY | @.apps/vox/ops/vox_op.c | m7.c
+RUN | sed | -i | s#return f < t ? f : t;#return f;# | $T/m7.c
+RUN | cmp | -s | $T/real.c | $T/m7.c
+EXPECT_EXIT | 1 | VACUITY (m7): the sed really changed the op source (traction cap ignored)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7.+x | $T/m7.c
+EXPECT_EXIT | 0 | (m7) the mutant compiles
+RUN | $T/m7.+x | derive | $T/dR | $T/lm7 | car
+EXPECT_OUT_LACKS | force0_uN=4508676000 | MUTANT CAUGHT (m7): without the grip limit the 9000 N engine is not traction-limited (H3 pin would FAIL)
+COPY | @.apps/vox/ops/vox_op.c | m8.c
+RUN | sed | -i | s#actor(w, an, 0); if (a \&\& a->rveh\[0\])#actor(w, an, 0); if (0 \&\& a->rveh[0])# | $T/m8.c
+RUN | cmp | -s | $T/real.c | $T/m8.c
+EXPECT_EXIT | 1 | VACUITY (m8): the sed really changed the op source (a rider may walk)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m8.+x | $T/m8.c
+EXPECT_EXIT | 0 | (m8) the mutant compiles
+RUN | $T/m8.+x | vspawn | $T/dA | $T/lm8 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/m8.+x | give | $T/dA | $T/lm8 | asa | car_key | 1 | test
+RUN | $T/m8.+x | move | $T/dA | $T/lm8 | asa | 13 | 1 | 9
+RUN | $T/m8.+x | door | $T/dA | $T/lm8 | asa | car1 | door_l | open
+RUN | $T/m8.+x | enter | $T/dA | $T/lm8 | asa | car1 | driver
+RUN | $T/m8.+x | move | $T/dA | $T/lm8 | asa | 13 | 1 | 9
+EXPECT_EXIT | 0 | MUTANT CAUGHT (m8): a rider can leave the seat by moving (the real op refuses 29)
+COPY | @.apps/vox/ops/vox_op.c | m9.c
+RUN | sed | -i | s#if (!strcmp(w->a\[i\].rveh, vid) \&\& !strcmp(w->a\[i\].rseat, seat))#if (0)# | $T/m9.c
+RUN | cmp | -s | $T/real.c | $T/m9.c
+EXPECT_EXIT | 1 | VACUITY (m9): the sed really changed the op source (seat taken ignored)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m9.+x | $T/m9.c
+EXPECT_EXIT | 0 | (m9) the mutant compiles
+RUN | $T/m9.+x | vspawn | $T/dA | $T/lm9 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/m9.+x | give | $T/dA | $T/lm9 | asa | car_key | 1 | test
+RUN | $T/m9.+x | give | $T/dA | $T/lm9 | bob | car_key | 1 | test
+RUN | $T/m9.+x | move | $T/dA | $T/lm9 | asa | 13 | 1 | 9
+RUN | $T/m9.+x | move | $T/dA | $T/lm9 | bob | 14 | 1 | 9
+RUN | $T/m9.+x | door | $T/dA | $T/lm9 | asa | car1 | door_l | open
+RUN | $T/m9.+x | enter | $T/dA | $T/lm9 | asa | car1 | driver
+RUN | $T/m9.+x | move | $T/dA | $T/lm9 | bob | 13 | 1 | 9
+RUN | $T/m9.+x | enter | $T/dA | $T/lm9 | bob | car1 | driver
+EXPECT_EXIT | 0 | MUTANT CAUGHT (m9): two people in one seat (the real op refuses 26)
+COPY | @.apps/vox/ops/vox_op.c | m10.c
+RUN | sed | -i | s#^static int same(FILE \*a, FILE \*b) {#static int same(FILE *a, FILE *b) { return 1;# | $T/m10.c
+RUN | cmp | -s | $T/real.c | $T/m10.c
+EXPECT_EXIT | 1 | VACUITY (m10): the sed really changed the op source (replay never compares the bytes)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m10.+x | $T/m10.c
+EXPECT_EXIT | 0 | (m10) the mutant compiles
+RUN | $T/m10.+x | vspawn | $T/dA | $T/lm10 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/m10.+x | give | $T/dA | $T/lm10 | asa | car_key | 1 | test
+RUN | $T/m10.+x | move | $T/dA | $T/lm10 | asa | 13 | 1 | 9
+RUN | $T/m10.+x | door | $T/dA | $T/lm10 | asa | car1 | door_l | open
+RUN | $T/m10.+x | enter | $T/dA | $T/lm10 | asa | car1 | driver
+RUN | $T/m10.+x | drive | $T/dA | $T/lm10 | asa | 100 | - | 0
+RUN | $T/m10.+x | drive | $T/dA | $T/lm10 | asa | 100 | - | 0
+RUN | $T/m10.+x | drive | $T/dA | $T/lm10 | asa | 100 | - | 0
+APPEND | lm10 | VPOS \p car1 \p 60 \p 1 \p 10 \p e \p 0 \p 0 \p 0\n
+RUN | $T/m10.+x | verify | $T/dA | $T/lm10
+EXPECT_EXIT | 0 | MUTANT CAUGHT (m10): when the replay does not compare bytes a hand-moved car passes (the real op refuses 14)
+COPY | @.apps/vox/ops/vox_op.c | m11.c
+RUN | sed | -i | s#(!strncmp(k, "water", 5) \&\& R("veh_water_max_depth") == 0)#0# | $T/m11.c
+RUN | cmp | -s | $T/real.c | $T/m11.c
+EXPECT_EXIT | 1 | VACUITY (m11): the sed really changed the op source (water ignored)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m11.+x | $T/m11.c
+EXPECT_EXIT | 0 | (m11) the mutant compiles
+RUN | $T/m11.+x | move | $T/dWat | $T/lm11 | asa | 10 | 1 | 10
+RUN | $T/m11.+x | vspawn | $T/dWat | $T/lm11 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/m11.+x | give | $T/dWat | $T/lm11 | asa | car_key | 1 | test
+RUN | $T/m11.+x | move | $T/dWat | $T/lm11 | asa | 13 | 1 | 9
+RUN | $T/m11.+x | door | $T/dWat | $T/lm11 | asa | car1 | door_l | open
+RUN | $T/m11.+x | enter | $T/dWat | $T/lm11 | asa | car1 | driver
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | drive | $T/dWat | $T/lm11 | asa | 100 | - | 0
+RUN | $T/m11.+x | vstate | $T/dWat | $T/lm11 | car1
+EXPECT_OUT_LACKS | at=13,1,10 | MUTANT CAUGHT (m11): the car drives into the water (the real car stops at x=13)
+COPY | @.apps/vox/ops/vox_op.c | m12.c
+RUN | sed | -i | s#if (solid_at(w, x, yy, z) \p\p#if (0 \p\p# | $T/m12.c
+RUN | cmp | -s | $T/real.c | $T/m12.c
+EXPECT_EXIT | 1 | VACUITY (m12): the sed really changed the op source (solid blocks ignored)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m12.+x | $T/m12.c
+EXPECT_EXIT | 0 | (m12) the mutant compiles
+RUN | $T/m12.+x | move | $T/dW | $T/lm12 | asa | 10 | 1 | 10
+RUN | $T/m12.+x | vspawn | $T/dW | $T/lm12 | car1 | car | 12 | 1 | 10 | e
+RUN | $T/m12.+x | give | $T/dW | $T/lm12 | asa | car_key | 1 | test
+RUN | $T/m12.+x | move | $T/dW | $T/lm12 | asa | 13 | 1 | 9
+RUN | $T/m12.+x | door | $T/dW | $T/lm12 | asa | car1 | door_l | open
+RUN | $T/m12.+x | enter | $T/dW | $T/lm12 | asa | car1 | driver
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | drive | $T/dW | $T/lm12 | asa | 100 | - | 0
+RUN | $T/m12.+x | vstate | $T/dW | $T/lm12 | car1
+EXPECT_OUT_LACKS | at=26,1,10 | MUTANT CAUGHT (m12): the car drives through the stone wall (the real car stops at x=26)

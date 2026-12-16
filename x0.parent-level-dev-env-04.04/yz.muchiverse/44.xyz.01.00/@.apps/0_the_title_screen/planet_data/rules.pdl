@@ -1,0 +1,43 @@
+MATERIAL | steel | 7800
+MATERIAL | iron | 7200
+MATERIAL | alloy | 2700
+MATERIAL | rubber | 1100
+MATERIAL | fabric | 600
+RULE | veh_dt_ms | 100
+RULE | veh_cell_um | 1000000
+RULE | veh_max_cells | 8
+RULE | veh_g_mms2 | 9810
+RULE | veh_roll_permille | 15
+RULE | veh_drag_milli | 1200
+RULE | veh_mu_pct | 80
+RULE | veh_brake_n | 6000
+RULE | veh_rev_pct | 40
+RULE | veh_rev_max_um | 5000000
+RULE | veh_steer_min_um | 1500000
+RULE | veh_turn_keep_pct | 85
+RULE | veh_steer_cooldown | 3
+
+# the SHUTTLE (spaceship, 2026-12-14): a D161 vehicle model with a THRUSTER and a TANK, same rows as the rmmc rocket (@.apps/rmmc/vox/rules.pdl). Dry mass = density x volume: hull 624 kg, shell 324, engine 432, cone 54, seats 24, door 27 = 1485 kg.
+MODEL | shuttle | 3 | 3 | 5
+PART | shuttle | hull   | chassis | steel  | 80  | -
+PART | shuttle | shell  | chassis | alloy  | 120 | -
+PART | shuttle | engine | engine  | iron   | 60  | -
+PART | shuttle | cone   | chassis | alloy  | 20  | -
+PART | shuttle | seat_l | seat    | fabric | 20  | -
+PART | shuttle | seat_r | seat    | fabric | 20  | -
+PART | shuttle | door_l | door    | alloy  | 10  | -
+ENGINE | shuttle | engine | 0 | 0
+THRUSTER | shuttle | engine | 80000 | 300
+TANK | shuttle | 3000000 | 1 | 20000
+# the WEAK ship: the same parts with half the thrust: TWR below 1, it cannot lift off (the negative control)
+MODEL | weakling | 3 | 3 | 5
+PART | weakling | hull   | chassis | steel  | 80  | -
+PART | weakling | shell  | chassis | alloy  | 120 | -
+PART | weakling | engine | engine  | iron   | 60  | -
+PART | weakling | cone   | chassis | alloy  | 20  | -
+PART | weakling | seat_l | seat    | fabric | 20  | -
+PART | weakling | seat_r | seat    | fabric | 20  | -
+PART | weakling | door_l | door    | alloy  | 10  | -
+ENGINE | weakling | engine | 0 | 0
+THRUSTER | weakling | engine | 40000 | 300
+TANK | weakling | 3000000 | 1 | 20000

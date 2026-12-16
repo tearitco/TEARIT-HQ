@@ -1,0 +1,54 @@
+# museum (2026-11-30, D209 v0.3): the museum book's page generator op. A page is a SMALL desk sized to its item: (L + 2 margin) x (W + 2 margin) cells of flat ground, nothing else. Numbers are by hand from the MODEL rows (car 4 x 2 x 2, rocket 1 x 1 x 6) and margin 2: car 8 x 6, rocket 5 x 5; ground 3 levels so the item stands at level 3 + 3 = 6. Scratch house only.
+RESULTS | ../results/museum.txt
+CASE | pages-sized-to-the-item
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/museum/exhibits.pdl | h/@.apps/museum/exhibits.pdl
+COPYDIR | @.apps/museum/seed | h/@.apps/museum/seed
+COPY | @.apps/rmmc/vox/vehicle_tiles.pdl | h/@.apps/rmmc/vox/vehicle_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_car_body.rgba | h/@.apps/rmmc/vox/tex_car_body.rgba
+COPY | @.apps/rmmc/vox/tex_car_top.rgba | h/@.apps/rmmc/vox/tex_car_top.rgba
+COPY | @.apps/museum/ops/museum_op.c | museum_op.c
+RUN | mkdir | -p | $T/h/@.apps/museum/ops/+x
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/h/@.apps/museum/ops/+x/museum_op.+x | $T/museum_op.c
+EXPECT_EXIT | 0 | the op builds
+RUN | $T/h/@.apps/museum/ops/+x/museum_op.+x | build | $T/h/@.apps/museum | $T/h/@.apps/rmmc | m_car
+EXPECT_OUT_IS | page=m_car w=8 d=6 h=3 cells=16 | HAND: 4 + 2 x 2 = 8 wide, 2 + 2 x 2 = 6 deep, ground 3, and the car is 4 x 2 x 2 = 16 cells
+RUN | cat | $T/h/@.apps/museum/ledgers/m_car.txt
+EXPECT_OUT_IS | VSPAWN \p m_car \p car \p 2 \p 6 \p 2 \p e | the page ledger: the car at the margin corner, level 3 + 3 = 6, facing east
+RUN | wc | -c | $T/h/@.apps/museum/seeds/m_car/events.txt
+EXPECT_OUT | 0 | NEGATIVE CONTROL: no actors, no trees on the page: events.txt is empty
+RUN | wc | -l | $T/h/@.apps/museum/seeds/m_car/map.txt
+EXPECT_OUT | 6 | the ground has 6 rows
+RUN | head | -1 | $T/h/@.apps/museum/seeds/m_car/map.txt
+EXPECT_OUT_IS | 33333333 | 8 cells of height 3, no island
+RUN | $T/h/@.apps/museum/ops/+x/museum_op.+x | build | $T/h/@.apps/museum | $T/h/@.apps/rmmc | m_rocket
+EXPECT_OUT_IS | page=m_rocket w=5 d=5 h=3 cells=6 | HAND: 1 + 4 = 5 by 1 + 4 = 5, the rocket is 1 x 1 x 6 = 6 cells
+RUN | sh | -c | du -sk $T/h/@.apps/museum/museum-pchq/pieces/system/maps/museum/m_car | cut -f1 > $T/sz.txt; test $(cat $T/sz.txt) -lt 100
+EXPECT_EXIT | 0 | a page folder is under 100 KB (the island page was about 600 KB)
+RUN | $T/h/@.apps/museum/ops/+x/museum_op.+x | build | $T/h/@.apps/museum | $T/h/@.apps/rmmc | nope
+EXPECT_EXIT | 2 | NEGATIVE CONTROL: a page that is not in exhibits.pdl is refused (2)
+WRITE | h/@.apps/museum/exhibits.pdl | EXHIBIT | m_x | spaceship | 2 | 3 | no such model\n
+RUN | $T/h/@.apps/museum/ops/+x/museum_op.+x | build | $T/h/@.apps/museum | $T/h/@.apps/rmmc
+EXPECT_EXIT | 3 | NEGATIVE CONTROL: an unknown model is refused (3), nothing is invented
+WRITE | h/@.apps/museum/exhibits.pdl | EXHIBIT | m_y | car | 9 | 3 | too wide\n
+RUN | $T/h/@.apps/museum/ops/+x/museum_op.+x | build | $T/h/@.apps/museum | $T/h/@.apps/rmmc
+EXPECT_EXIT | 2 | a margin over 8 is refused (2)
+CASE | sabotage
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/museum/exhibits.pdl | h/@.apps/museum/exhibits.pdl
+COPYDIR | @.apps/museum/seed | h/@.apps/museum/seed
+COPY | @.apps/rmmc/vox/vehicle_tiles.pdl | h/@.apps/rmmc/vox/vehicle_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_car_body.rgba | h/@.apps/rmmc/vox/tex_car_body.rgba
+COPY | @.apps/rmmc/vox/tex_car_top.rgba | h/@.apps/rmmc/vox/tex_car_top.rgba
+COPY | @.apps/museum/ops/museum_op.c | m/m1.c
+RUN | cp | $T/m/m1.c | $T/m/o1.c
+RUN | sed | -i | s/int w = L + 2 \* margin, d = W + 2 \* margin;/int w = L, d = W;/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/m1.c | $T/m/o1.c
+EXPECT_EXIT | 1 | VACUITY-mutant-(margin-ignored)-really-changed-the-source
+RUN | mkdir | -p | $T/h/@.apps/museum/ops/+x
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/h/@.apps/museum/ops/+x/museum_op.+x | $T/m/m1.c
+EXPECT_EXIT | 0 | the mutant builds
+RUN | $T/h/@.apps/museum/ops/+x/museum_op.+x | build | $T/h/@.apps/museum | $T/h/@.apps/rmmc | m_car
+EXPECT_OUT_IS | page=m_car w=4 d=2 h=3 cells=16 | SABOTAGE-caught: with the margin ignored the page is 4 x 2 (no ground around the car), where the real op gives 8 x 6

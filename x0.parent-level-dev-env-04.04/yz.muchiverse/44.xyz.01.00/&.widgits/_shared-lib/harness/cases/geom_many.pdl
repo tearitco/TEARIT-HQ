@@ -1,0 +1,15 @@
+# geom_many (2026-12-14): MORE THAN 64 true shapes in one GPU frame (headless EGL). The shapes moved from five 64-entry uniform arrays to a DATA TEXTURE (bv_raymarch.frag u_gtex, one row per shape, 256 rows), after a car lot lost its last two cars to the silent 64 cap. HAND VALUES: 200 cylinders, each its own colour, from above: the CPU ray test says which is nearest at each pixel and the GPU picture at each centre must decode to the same one: 200 of 200 visible, 200 decoded right (the 136 beyond the old cap included). NEGATIVE: the same scene sent with only 64 shapes (the old cap) must FAIL (exit 1, 136 wrong).
+RESULTS | ../results/geom_many.txt
+CASE    | many
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I | $HOUSE/&.widgits/board-viewer/ops | -o | $T/g | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_geomany_test.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | builds-strict
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/g
+EXPECT_EXIT | 0 | 200-shapes-all-decode-right
+EXPECT_OUT | visible=200 decoded_right=200 wrong=0 | every-one-of-the-200-shapes-is-drawn-in-its-own-colour
+EXPECT_OUT | MANY OK | pass-line
+EXPECT_OUT | shapes 64..199: visible=136 decoded_right=136 | the-136-beyond-the-old-cap-are-drawn
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/g | cap64
+EXPECT_EXIT | 1 | NEGATIVE-with-only-64-shapes-sent-the-check-fails
+EXPECT_OUT | decoded_right=64 wrong=136 | the-old-cap-loses-exactly-the-136
+CLEAN |

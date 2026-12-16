@@ -1,0 +1,20 @@
+# bv_cam_follow (2026-12-13, owner: "the board is stuck in the sky; rpg-dust follows, rmmc does not"): does the REAL engine's follow camera follow a possessed game-driven token (how rmmc's Asa is moved)? Engine compiled from source, one scratch project, scene receipt eye numbers. MEAS (2026-12-13): modes 1 and 2 follow (eye x 3.5 -> 20.5 when the token goes 3 -> 20), the eye rises with the xelector layer (21.0 at layer 17, 29.0 at 25), and mode 3 with its own base does NOT follow (control, by design). So the engine is not what leaves the view in the sky: a DETACHED camera mode (3 free roam, 4 bird's eye) or a page with no game is. NOT proven here: the drawn pixels or the live editor.
+RESULTS | ../results/bv_cam_follow.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH |
+MKDIR | g1
+RUN | gcc | -O2 | -w | -DBV_HAVE_GPU | -fopenmp | -o | $T/engine_real | $HOUSE/&.widgits/board-viewer/ops/bv_render_3d.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | engine-builds-from-source
+RUN | gcc | -O2 | -w | -o | $T/cam_test | $HOUSE/&.widgits/board-viewer/ops/bv_cam_follow_test.c | -lm
+EXPECT_EXIT | 0 | test-program-builds
+CASE | follow
+ENV | BV3D_BIN | $T/engine_real
+RUN | $T/cam_test | $T/g1
+EXPECT_EXIT | 0 | every-check-holds
+EXPECT_OUT | ok  : mode 2: the eye follows the possessed token (within 9 cells of it) | third-person-follows
+EXPECT_OUT | ok  : mode 1: the eye follows the possessed token (within 9 cells of it) | first-person-follows
+EXPECT_OUT | ok  : the eye height follows the xelector layer (8 layers higher gives a clearly higher eye) | height-follows-layer
+EXPECT_OUT | ok  : CONTROL: mode 3 with its own camera base does not follow the token | free-roam-is-detached
+EXPECT_OUT_LACKS | FAIL | no-failed-check
+CLEAN |

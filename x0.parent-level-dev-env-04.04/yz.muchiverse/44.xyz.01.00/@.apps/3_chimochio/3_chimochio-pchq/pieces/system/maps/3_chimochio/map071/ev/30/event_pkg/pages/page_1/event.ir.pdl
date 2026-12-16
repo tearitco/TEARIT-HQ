@@ -1,0 +1,30 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 30
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=Clone #111    SIR YES SIR!|speaker=
+NODE         | id=2 type=show_choices | choices=Order|Cancel|default=0
+NODE         | id=3 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=2
+NODE         | id=4 type=if | switch_name=choice_0|compare=on
+NODE         | id=5 type=show_choices | choices=Move|Attack|Defend|Build |Assault rifle|Cancel|default=0
+NODE         | id=6 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=6
+NODE         | id=7 type=end | 
+NODE         | id=8 type=if | switch_name=choice_0|compare=on
+NODE         | id=9 type=control_self_switch | letter=A|value=1
+NODE         | id=10 type=end | 
+NODE         | id=11 type=if | switch_name=choice_1|compare=on
+NODE         | id=12 type=show_text | text=Melee attack  2 pts. 100%chance to hit +1 Crime  Cost is free.|speaker=
+NODE         | id=13 type=end | 
+NODE         | id=14 type=if | switch_name=choice_2|compare=on
+NODE         | id=15 type=show_text | text=50% chance to evade attack Otherwise take half damage|speaker=
+NODE         | id=16 type=end | 
+NODE         | id=17 type=if | switch_name=choice_3|compare=on
+NODE         | id=18 type=comment | text=mv 355 // makes wall event. or strenghtens stat
+NODE         | id=19 type=end | 
+NODE         | id=20 type=if | switch_name=choice_4|compare=on
+NODE         | id=21 type=show_text | text=4 distance 3 damage. +2 crime 75% chance to hit|speaker=
+NODE         | id=22 type=end | 
+NODE         | id=23 type=if | switch_name=choice_5|compare=on
+NODE         | id=24 type=end | 
+NODE         | id=25 type=if | switch_name=choice_1|compare=on
+NODE         | id=26 type=end | 

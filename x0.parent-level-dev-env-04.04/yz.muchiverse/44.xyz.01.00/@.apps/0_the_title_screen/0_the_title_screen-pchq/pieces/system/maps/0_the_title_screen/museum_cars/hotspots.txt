@@ -1,0 +1,4 @@
+20	24	BACK TO LOT (TELEPORT)	goto	lot
+36	24	BACK TO BASE (TELEPORT)	goto	mothra_base
+28	24	NEXT: AIR YARD (TELEPORT)	goto	yard_air
+spawn 20 13

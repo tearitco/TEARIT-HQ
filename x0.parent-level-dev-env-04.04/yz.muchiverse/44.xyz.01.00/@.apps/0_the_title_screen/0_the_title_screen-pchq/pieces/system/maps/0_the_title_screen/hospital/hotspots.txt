@@ -1,0 +1,3 @@
+6	2	HOSPITAL: YOU WERE KILLED	stub	hospital
+11	6	DISCHARGE (TELEPORT)	goto	mothra_base
+spawn 6 5

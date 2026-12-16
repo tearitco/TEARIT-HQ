@@ -7,12 +7,17 @@ META         | note               | Unified board-viewer keybinds. Read by &.wid
 # render_mode_toggle, the pov_mode_* keys and cjk_view are NON-modal
 # (work from any mode). q/e/r/t rotate, w/a/s/d pan and c/v height now
 # work in EVERY 3D camera mode (2026-09-09).
-KEY          | render_mode_toggle | 48        # '0'  toggle 2D <-> 3D
+KEY          | render_mode_toggle | 112 # 'p'  toggle 2D <-> 3D (was 0; D152)
+# PNG dump of the board is the APOSTROPHE (39), hard-coded in bv_menu_input.c (not a KEY row). It was 'p' until 2026-12-01:
+# 'p' was both the toggle and the dump, so every dump flipped the view. The apostrophe is the one free key with no other meaning.
+# The engine only gets keys while In: is ON (same gate as every board key), and its dump is the 2D frame: in 3D it writes nothing.
 KEY          | cjk_view           | 96        # '`'  always -> 2D Chinese / ASCII terminal view
-KEY          | pov_mode_1         | 49        # '1'  first person   (-> 3D)
-KEY          | pov_mode_2         | 50        # '2'  third person   (-> 3D)
-KEY          | pov_mode_3         | 51        # '3'  free roam      (-> 3D, wasd pan)
-KEY          | pov_mode_4         | 52        # '4'  bird's eye     (-> 3D, wasd pan, no rotate)
+KEY          | quad_view         | 80        # 'P' (Shift+P)  toggle the 2x2 four-pane view (bv_state view_quad 1 <-> 0; any render_mode)
+KEY          | pov_mode_1         | 121 # 'y'  first person (was 1; D152)
+KEY          | pov_mode_2         | 117 # 'u'  third person (was 2; D152)
+KEY          | pov_mode_3         | 105 # 'i'  free roam (was 3; D152)
+KEY          | pov_mode_4         | 111 # 'o'  bird eye (was 4; D152)
+KEY          | pov_mode_6         | 255       # unused. Painted desks show in POV 1-4. 0 toggles 2D/3D.
 KEY          | yaw_left           | 113       # 'q'  turn left   (all 3D modes)
 KEY          | yaw_right          | 101       # 'e'  turn right  (all 3D modes)
 KEY          | pitch_down         | 114       # 'r'  look down   (all 3D modes)
@@ -56,6 +61,18 @@ VERB         | 44                 | CYCLE_TICK_SPEED
 OPT          | ctx_menu_enabled   | 1
 VERB         | 109                | CTX_MENU
 
+# ── Doom hangar (2026-12-01, owner: the keys): these fire only with In: on; doom_event.sh hangar does nothing outside the Doom hangar desk ──
+VERB         | 106                | DOOM_HANGAR:move:N
+VERB         | 107                | DOOM_HANGAR:move:S
+VERB         | 108                | DOOM_HANGAR:move:E
+VERB         | 98                 | DOOM_HANGAR:move:W
+VERB         | 110                | DOOM_HANGAR:fire
+VERB         | 113                | DOOM_HANGAR:turn:L
+VERB         | 101                | DOOM_HANGAR:turn:R
+VERB         | 32                 | DOOM_HANGAR:use
+VERB         | 122                | DOOM_HANGAR:restart
+VERB         | 46                 | DOOM_HANGAR:tick
+
 # ── input options ──
 # multipress_compensator: 1 = bv_dispatch drops stale queued keys (a
 #   held key that piled up behind a slow 3D render) so movement stops
@@ -64,6 +81,32 @@ VERB         | 109                | CTX_MENU
 #   was ~4fps; try 0 now that the GPU daemon renders at ~17fps
 #   (mc-speed-algos.md §7, BV-GPU-RENDER-DESIGN.md).
 OPT          | multipress_compensator | 1
+
+# Dispatcher drop tuning (read every tick by bv_dispatch, only used while
+# multipress_compensator is 1). A queued key older than
+#   clamp(dispatch_stale_factor x last 3D render ms, floor, ceil)
+# is dropped as backlog. Lower floor/ceil = stops sooner on release but
+# under-moves when frames are slow; raise them if the xelector feels
+# "inaccurate". dispatch_arrow_run_cap = max moves of one arrow per tick.
+# Defaults below equal the old compiled-in values (2 x, 150, 900, 3).
+OPT          | dispatch_stale_factor  | 2
+OPT          | dispatch_stale_floor_ms | 150
+OPT          | dispatch_stale_ceil_ms  | 900
+OPT          | dispatch_arrow_run_cap  | 3
+
+# REAL, NEW 2026-09-29, direct instruction ("well its cause i minimized
+# the window... we will keep game logic alive, unless 'minimize set to
+# pause' on a .pdl file which we will let user toggle thru menu later"):
+# read by bv_dispatch.c right alongside multipress_compensator above
+# (same focused_project_root/keybinds.pdl read, real precedent, not a
+# new per-app config file). 0 (default): a minimized board window still
+# skips its own render step (real, unconditional - the render is never
+# worth doing when nothing can see it), but world ticks/input dispatch
+# keep running exactly as if the window were visible. 1: also skip
+# dispatch entirely while minimized - a real pause, not just "don't
+# bother drawing it." No menu wiring yet - the instruction was explicit
+# that the UI toggle is later, separate work.
+OPT          | minimize_pauses_game | 0
 
 # ── arrow-key on-screen direction (flip a sign if it feels backwards) ──
 AXIS         | left_dx            | -1

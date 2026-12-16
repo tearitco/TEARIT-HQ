@@ -1,0 +1,97 @@
+# classic page.pdl: how the 40-tile classic board is DRAWN as an editor page (milestone M11-lite, 2026-11-08). A projection: it decides no rule. Same grammar as the app-level page.pdl (the mini ruleset keeps that one).
+# 40 tiles = 4 x (side - 1) with side 11, block 3 -> a 33 x 33 page. Atlas indexes (from looking at the 43-tile atlas): 1 grass 2 planks 3 pond 5 sand 7 sand 12 castle 16 blue-roof house 17 blue tower 19..27 village 28 purple hall
+# 29 grey hall 32 dirt 33 sword sign 34 door 35 orange 36 rough stone 37 dark boards 38 blue tile 40 orange diamond 41 white stone. Stand-ins, not art. Every block is one voxel high; buildings are decorations (house and hotel cells).
+HEADER  | tile_px     | 24
+HEADER  | atlas_cols  | 16
+HEADER  | atlas_tiles | 43
+HEADER  | rock_slot   | 36
+PAGE    | block       | 3
+TILEMAP | floor       | 2
+TILEMAP | go          | 33
+TILEMAP | jail        | 34
+TILEMAP | free        | 3
+TILEMAP | gotojail    | 13
+TILEMAP | chance      | 20
+TILEMAP | chest       | 29
+TILEMAP | tax         | 37
+TILEMAP | group0      | 32
+TILEMAP | group1      | 38
+TILEMAP | group2      | 28
+TILEMAP | group3      | 35
+TILEMAP | group4      | 40
+TILEMAP | group5      | 5
+TILEMAP | group6      | 1
+TILEMAP | group7      | 16
+TILEMAP | group8      | 36
+TILEMAP | group9      | 41
+TILEMAP | owner_p1    | 12
+TILEMAP | owner_p2    | 17
+TILEMAP | owner_p3    | 19
+TILEMAP | owner_p4    | 21
+TILEMAP | owner_p5    | 23
+TILEMAP | owner_p6    | 25
+TILEMAP | owner_p7    | 27
+TILEMAP | owner_p8    | 30
+# decorations (2026-11-08): a house sits on an edge-middle cell of its tile block, a hotel on all four, a mortgaged tile's block floods (pond), each player has a token in a block corner. Stand-in tiles picked by eye from the atlas.
+TILEMAP | house      | 16
+TILEMAP | hotel      | 14
+TILEMAP | mort       | 3
+TILEMAP | token_p1   | 18
+TILEMAP | token_p2   | 20
+TILEMAP | token_p3   | 22
+TILEMAP | token_p4   | 24
+TILEMAP | token_p5   | 26
+TILEMAP | token_p6   | 23
+TILEMAP | token_p7   | 25
+TILEMAP | token_p8   | 27
+# LABELS (2026-11-09): the names written ON the board. `deskopoly page` bakes each label into the floor texture (3D and 2D from one description, zero per-frame cost). Nothing in C names a tile or a place.
+#   LABELS     | on|off              off = the page is byte-identical to the unlabelled one (default on, and only with a real atlas argument)
+#   LABELCOLOR | text|outline | rrggbb   glyph colour and the 1 px outline round it (default ffffff / 000000)
+#   LABEL      | <tile id or kind> | <text>   display text; a tile's own row beats its kind's row; no row = the tile's own id; empty text = no label; a literal \n forces a line break. Long text wraps (up to 3 lines at
+#                                    the biggest font that fits, else smaller fonts, then more lines), so a rename is ONE edit here and no C change. Tile ids (board.pdl: 1 to 16 characters, typed in commands) are NOT touched.
+LABELS     | on
+LABELCOLOR | text    | ffffff
+LABELCOLOR | outline | 000000
+# --- PLACEHOLDERS (owner decision 2026-11-09: generic spiral-themed stand-ins until the real Centroid University lore names exist). REMOVAL CONDITION: the owner's lore names replace these rows. NOTHING else may depend on them:
+# --- no command, ledger row, test pin or chat parse reads a label; the ids in board.pdl stay (Orange3, Fund2 ...). Colour groups share a word so they stay recognisable.
+# Words of 6 letters or fewer get the biggest font (a longer word drops to the next smaller font tier, still readable); that is why these stand-ins use short words.
+# The two decks (the owner's own words): Luck and Lost & Found.
+LABEL | chance   | Luck
+LABEL | chest    | Lost & Found
+# corners
+LABEL | Start    | Spiral Start
+LABEL | Jail     | Helix Cell
+LABEL | Free     | Quiet Spiral
+LABEL | GoJail   | Helix Snare
+# brown, sky, pink, orange, red, yellow, green, navy
+LABEL | Brown1   | Seed Lane
+LABEL | Brown2   | Sprout Lane
+LABEL | Sky1     | Phi Lane
+LABEL | Sky2     | Phi Court
+LABEL | Sky3     | Phi Row
+LABEL | Pink1    | Helix Court
+LABEL | Pink2    | Helix Row
+LABEL | Pink3    | Helix Walk
+LABEL | Orange1  | Coil Street
+LABEL | Orange2  | Coil Square
+LABEL | Orange3  | Coil Plaza
+LABEL | Red1     | Vortex Way
+LABEL | Red2     | Vortex Hall
+LABEL | Red3     | Vortex Plaza
+LABEL | Yellow1  | Golden Row
+LABEL | Yellow2  | Golden Ratio Row
+LABEL | Yellow3  | Golden Ratio Way
+LABEL | Green1   | Shell Row
+LABEL | Green2   | Shell Hall
+LABEL | Green3   | Shell Bay
+LABEL | Navy1    | Hub Row
+LABEL | Navy2    | Hub Crown
+# rails, utilities, taxes
+LABEL | Line1    | Spiral Line I
+LABEL | Line2    | Spiral Line II
+LABEL | Line3    | Spiral Line III
+LABEL | Line4    | Spiral Line IV
+LABEL | Power    | Spin Works
+LABEL | Water    | Whirl Works
+LABEL | LevyA    | Spiral Tithe
+LABEL | LevyB    | Turn Toll

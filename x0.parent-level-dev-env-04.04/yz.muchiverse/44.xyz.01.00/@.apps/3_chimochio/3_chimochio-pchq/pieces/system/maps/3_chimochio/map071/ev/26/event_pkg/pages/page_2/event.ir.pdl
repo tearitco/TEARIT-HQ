@@ -1,0 +1,7 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 26
+STATE        | source               | events-hq
+NODE         | id=1 type=comment | text=mv 355 if peice dies.
+NODE         | id=2 type=comment | text=mv 355 Dead opponent body 
+NODE         | id=3 type=show_text | text=takes 5 soul 2 bring opponent bakc 2 life with 5 soul takes 1 soul 2 try 2 bring zombie 2 life :p|speaker=

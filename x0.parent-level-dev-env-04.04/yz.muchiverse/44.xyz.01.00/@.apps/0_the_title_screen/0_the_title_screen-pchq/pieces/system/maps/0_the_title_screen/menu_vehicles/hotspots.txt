@@ -1,0 +1,5 @@
+1	2	air: Transport Helicopter x1	stub	helicopter
+1	4	ground: Utility Truck x1	stub	truck
+1	6	TOTAL 2	stub	total
+11	8	BACK	goto	menu_base
+spawn 6 8

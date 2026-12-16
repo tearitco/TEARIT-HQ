@@ -1,0 +1,13 @@
+# missions.pdl - the MISSIONS of the Mothra Base page (CONFIG, hand-written, 2026-12-13). A mission is DATA; the ledger (state/clones.ledger) is the only authority on who started or finished one.
+# MISSION | id | title | giver action | goal action | reward tears
+#   giver action = the hotspot action (hotspots.txt arg) where pressing Enter OFFERS and STARTS the mission for the active clone (one mission per press, in file order)
+#   goal action  = the hotspot action where pressing Enter, with the mission started, FINISHES it and grants the reward as a GRANT row; a goal ending in * matches every action with that prefix
+# MISSION 1 (owner 2026-12-13): go to the cars in the GARAGE (a separate page, teleported to from the base) and have one of them recovered (fultoned) back to the base. The recovery itself is a VEHICLE_RECOVERED row; the base's vehicle stats page then shows it.
+MISSION | m_cars | MISSION 1: go to the garage (teleport from the base), and have one car recovered to the base | briefing | fulton_* | 3
+# m_test is the FAKE mission that tests the driver and the ledger: take the briefing, then report to the helipad.
+MISSION | m_test | TEST: take the briefing, then report to the helipad | briefing | helipad | 2
+# MISSIONS 2 to 4 (owner 2026-12-14: "going in game from the base to town, making purchases", "supplies from grocery to take back to the dorm and test driving, and buying a truck for the Mothra Base"). Optional columns: after = a mission that must be DONE first (- = none), need = what the clone must have when it hands in (comma tokens: bag:<item>:<n> leaves the bag as DELIVER rows; owns:<vehicle>; drove:<vehicle>:<cells>), both checked from the ledger. All three are given by the MISSION BOARD hotspot of the base (action board), one at a time.
+# MISSION | id | title | giver | goal | reward | after | need
+MISSION | m_town     | MISSION 2: go from the base to the town (garage gate, then the town gate) and read the welcome sign | board | town_sign | 5 | - | -
+MISSION | m_supplies | MISSION 3: buy bread, 2 apples and a banana at the Walmart in town and bring them back to the dorm bunk | board | sleep | 12 | m_town | bag:bread:1,bag:apple:2,bag:banana:1
+MISSION | m_truck     | MISSION 4: test drive the pickup truck at the car lot (30 cells), then buy it for the base | board | buyveh_pickup_1 | 6 | m_supplies | drove:pickup_1:30,owns:pickup_1

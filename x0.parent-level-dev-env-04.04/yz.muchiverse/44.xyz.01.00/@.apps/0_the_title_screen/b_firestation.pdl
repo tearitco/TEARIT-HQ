@@ -1,0 +1,59 @@
+# b_firestation.pdl - a THREE-BAY FIRE STATION (white walls with a red band, three grey roller doors one half raised, yellow sign band, red hose tower with a yellow light, flagpole, two red fire engines with ladders). DRAFTED by a free worker on the Mac (opencode subq-savant), judged by geom_op + geom_check_op against 30 x 20 m, 14 m (OK, 37 shapes, 0 grey fallbacks), every line read by claude, no change. The worker did NOT browse the web.
+# b_firestation.pdl - FIRE STATION (design 'firestation', dims from b_firestation.dims.pdl: 30 x 20 m, 14 m high, centred at 16,12 on a 32 x 24 cell page).
+# Three-bay red-and-white station: hollow cwhite walls with a cred band, three cgrey roller doors on the -y front (one half raised),
+# a square hose tower at the back-right corner (cred body, cwhite top, yellow light), a flat cgrey roof, a yellow sign band,
+# a flagpole, and two fire engines parked on the apron in front. 1 cell = 2 m, floor top z = 3.0.
+# Front wall has three door gaps; walls are thin (half size 0.15 cell = 0.3 m).
+
+# --- shell: hollow building, x 8.5..23.5, y 10..17, flat roof at z 8
+BOX | firestation_roof          | 8.0 | 8.4  | 0 | cgrey  | cgrey  | 16    | 13.5  | 7.5   | 3.5
+BOX | firestation_wall_back     | 3.0 | 8.0  | 0 | cwhite | cwhite | 16    | 16.85 | 7.35  | 0.15
+BOX | firestation_wall_left     | 3.0 | 8.0  | 0 | cwhite | cwhite | 8.65  | 13.5  | 0.15  | 3.5
+BOX | firestation_wall_right    | 3.0 | 8.0  | 0 | cwhite | cwhite | 23.35 | 13.5  | 0.15  | 3.5
+BOX | firestation_wall_front_l  | 3.0 | 8.0  | 0 | cwhite | cwhite | 9.5   | 10.15 | 1.0   | 0.15
+BOX | firestation_wall_front_m1 | 3.0 | 8.0  | 0 | cwhite | cwhite | 14.0  | 10.15 | 0.5   | 0.15
+BOX | firestation_wall_front_m2 | 3.0 | 8.0  | 0 | cwhite | cwhite | 18.0  | 10.15 | 0.5   | 0.15
+BOX | firestation_wall_front_r  | 3.0 | 8.0  | 0 | cwhite | cwhite | 22.5  | 10.15 | 1.0   | 0.15
+BOX | firestation_lintel        | 7.0 | 8.0  | 0 | cwhite | cwhite | 16    | 10.15 | 5.5   | 0.15
+
+# --- three roller doors in the front gaps (10.5..13.5, 14.5..17.5, 18.5..21.5); the right one is half raised (panel up, bay open below)
+BOX | firestation_door1         | 3.0 | 7.0  | 0 | cgrey  | cgrey  | 12    | 10.15 | 1.5   | 0.12
+BOX | firestation_door2         | 3.0 | 7.0  | 0 | cgrey  | cgrey  | 16    | 10.15 | 1.5   | 0.12
+BOX | firestation_door3         | 5.0 | 7.0  | 0 | cgrey  | cgrey  | 20    | 10.15 | 1.5   | 0.12
+
+# --- cred band around the walls at mid height (front band only on the piers so it does not cross the doors)
+BOX | firestation_band_front_l  | 5.5 | 6.5  | 0 | cred   | cred   | 9.5   | 9.95  | 1.0   | 0.1
+BOX | firestation_band_front_m1 | 5.5 | 6.5  | 0 | cred   | cred   | 14.0  | 9.95  | 0.5   | 0.1
+BOX | firestation_band_front_m2 | 5.5 | 6.5  | 0 | cred   | cred   | 18.0  | 9.95  | 0.5   | 0.1
+BOX | firestation_band_front_r  | 5.5 | 6.5  | 0 | cred   | cred   | 22.5  | 9.95  | 1.0   | 0.1
+BOX | firestation_band_left     | 5.5 | 6.5  | 0 | cred   | cred   | 8.45  | 13.5  | 0.1   | 3.5
+BOX | firestation_band_right    | 5.5 | 6.5  | 0 | cred   | cred   | 23.55 | 13.5  | 0.1   | 3.5
+BOX | firestation_band_back     | 5.5 | 6.5  | 0 | cred   | cred   | 16    | 17.05 | 7.5   | 0.1
+
+# --- yellow sign band over the doors
+BOX | firestation_sign          | 8.0 | 8.7  | 0 | yellow | yellow | 16    | 9.95  | 5.0   | 0.1
+
+# --- hose tower at the back-right corner: cred body, cwhite top, small yellow light
+BOX | firestation_tower         | 3.0 | 9.5  | 0 | cred   | cred   | 22.5  | 15.5  | 1.2   | 1.2
+BOX | firestation_tower_top     | 9.5 | 10.0 | 0 | cwhite | cwhite | 22.5  | 15.5  | 1.3   | 1.3
+BOX | firestation_tower_light   | 10.0 | 10.2 | 0 | yellow | yellow | 22.5 | 15.5  | 0.2   | 0.2
+
+# --- flagpole (upright cylinder) with a small cred flag, on the apron
+CYL | firestation_flagpole      | 3.0 | 9.0  | csilver | csilver | 9   | 7   | 0.15
+BOX | firestation_flag          | 8.0 | 8.7  | 0 | cred   | cred   | 9.6   | 7     | 0.5   | 0.05
+
+# --- fire engine 1 parked in front of the left bays (cab towards +x): cred body, cred cab with a cglass band, cwhite ladder, black wheel boxes
+BOX | firestation_engine1_body    | 3.7 | 4.9  | 0 | cred   | cred   | 11.5 | 8.2 | 2.0  | 0.55
+BOX | firestation_engine1_cab     | 3.7 | 5.0  | 0 | cred   | cred   | 13.0 | 8.2 | 0.5  | 0.5
+BOX | firestation_engine1_glass   | 4.3 | 4.9  | 0 | cglass | cglass | 13.0 | 8.2 | 0.42 | 0.52
+BOX | firestation_engine1_ladder  | 4.9 | 5.05 | 0 | cwhite | cwhite | 11.3 | 8.2 | 1.6  | 0.12
+BOX | firestation_engine1_axle_f  | 3.0 | 3.7  | 0 | black  | black  | 12.7 | 8.2 | 0.3  | 0.6
+BOX | firestation_engine1_axle_r  | 3.0 | 3.7  | 0 | black  | black  | 10.3 | 8.2 | 0.3  | 0.6
+
+# --- fire engine 2 parked in front of the right bays
+BOX | firestation_engine2_body    | 3.7 | 4.9  | 0 | cred   | cred   | 16.5 | 8.2 | 2.0  | 0.55
+BOX | firestation_engine2_cab     | 3.7 | 5.0  | 0 | cred   | cred   | 18.0 | 8.2 | 0.5  | 0.5
+BOX | firestation_engine2_glass   | 4.3 | 4.9  | 0 | cglass | cglass | 18.0 | 8.2 | 0.42 | 0.52
+BOX | firestation_engine2_ladder  | 4.9 | 5.05 | 0 | cwhite | cwhite | 16.3 | 8.2 | 1.6  | 0.12
+BOX | firestation_engine2_axle_f  | 3.0 | 3.7  | 0 | black  | black  | 17.7 | 8.2 | 0.3  | 0.6
+BOX | firestation_engine2_axle_r  | 3.0 | 3.7  | 0 | black  | black  | 15.3 | 8.2 | 0.3  | 0.6

@@ -1,0 +1,22 @@
+# hit_points (2026-12-01, D216, the dogfight step 1): a VHIT row is a SOURCE row (what happened to a vehicle); the hit points left are derived: RULE veh_hp_<model> minus the sum of the VHIT rows. Checks: a plane (100 hp) hit for 30 then 20 shows 50 left, the ledger verifies; NEGATIVE CONTROL: remove the VHIT rows and the plane is back to 100 (the ledger still verifies, because the hits are the only source of damage).
+RESULTS | ../results/hit_points.txt
+CASE | plane-loses-hit-points
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | rules load (the plane hp rule is in the test rules)
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | pl1 | plane | 20 | 4 | 18 | n
+RUN | $T/vox_op.+x | hit | $T/data | $T/led.txt | pl1 | 30
+EXPECT_EXIT | 0 | a hit of 30 is accepted
+RUN | $T/vox_op.+x | hit | $T/data | $T/led.txt | pl1 | 20
+EXPECT_EXIT | 0 | a second hit of 20 is accepted
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | pl1
+EXPECT_OUT | hp=50 of 100 | 100 hp minus 30 and 20 leaves 50
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the ledger replays with the hits
+RUN | sh | -c | grep -v ^VHIT $T/led.txt > $T/led2.txt
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: the hit rows are removed into a second ledger (led2)
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led2.txt | pl1
+EXPECT_OUT | hp=100 of 100 | NEGATIVE CONTROL: with no hit rows the plane is back to 100 hp

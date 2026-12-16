@@ -1,0 +1,11 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 59
+STATE        | source               | events-hq
+NODE         | id=1 type=show_choices | choices=Wake up|Cancel|default=0
+NODE         | id=2 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=2
+NODE         | id=3 type=if | switch_name=choice_0|compare=on
+NODE         | id=4 type=show_text | text=5 damage to nearest red headed peice.  Every turn till death doesn't cost a turn. Cost is free. Must kill clone to stay alive Each kill fills hunger.Moves cost hunger.|speaker=
+NODE         | id=5 type=end | 
+NODE         | id=6 type=if | switch_name=choice_1|compare=on
+NODE         | id=7 type=end | 

@@ -1,3 +1,5 @@
+> **SUPERSEDED 2026-10-08.** The current, detailed handoff is `GROK-HANDOFF-GAMES-ECONOMY-AND-VISIBLE-ENTITIES-2026-10-08.md` (same folder): games, economy, how to see and drive the desktop, exact commands, ordered roadmap with exit criteria. Read that first; this file is kept for history.
+
 # 🤝 Grok handoff — 2026-09-02 (fresh, replaces the 2026-08-28/29 doc)
 
 > **UPDATE 2026-09-03 — how you're actually reading this.** The
@@ -27,7 +29,7 @@ here, not there.
 ## 1. What changed since that doc (read this before anything else)
 
 - **`khtpm_entity_menu_render.c` was renamed AND merged.** It's now
-  `khtpm_core_render.c` (`*.monads/*.livedesk-taskbar/ops/`), and as
+  `khtpm_core_render.c` (`_.monads/_.livedesk-taskbar/ops/`), and as
   of 2026-09-01 it also absorbed the taskbar strip parser's own duty
   (`khtpm_strip_parser.c` folded in verbatim). If you see the old name
   anywhere, it's stale — this is the same file, just renamed/expanded.

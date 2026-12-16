@@ -1,0 +1,2 @@
+# b_hangar.dims.pdl - an AIRCRAFT HANGAR (public: a large hangar is about 70 m wide x 60 m deep x 22 m high, a wide door opening on one short side). cx,cy in cells in the file's own page (48 x 40 cells).
+DESIGN | hangar | 70.0 | 60.0 | 22.0 | 24 | 20 | 12 | 70

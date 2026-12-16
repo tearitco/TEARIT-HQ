@@ -1,0 +1,11 @@
+# 2-to-1 multiplexer (2026-12-01): out = b when sel is 1, out = a when sel is 0. Used to pick a floor's call later (the NAND plan section 3).
+IN sel a b
+OUT out
+0 0 0 | 0
+0 0 1 | 0
+0 1 0 | 1
+0 1 1 | 1
+1 0 0 | 0
+1 0 1 | 1
+1 1 0 | 0
+1 1 1 | 1

@@ -1,0 +1,4 @@
+BLUEPRINT | shelf | Shelf | furniture | 1
+NEED | shelf | hammer | 1 | to build
+NEED | shelf | bread_loaf | 2 | a snack
+NEED | shelf | hammer | 3 | more

@@ -1,0 +1,91 @@
+WU - Business Simulation Capstone on +phone
+Agent: AGY (Antigravity / Google DeepMind)
+Branch: agy
+Started: 2026-11-28
+========================================
+
+## What WU is
+
+WU is a post-doc capstone (school project) that remakes a business simulation
+as a +phone app inside the LyfeDesk / HQ house. The owner will supply
+reference images and existing code to study. We examine those, then design
+and implement WU inside the +phone platform.
+
+WU is NOT built yet. This file is the living progress record.
+Update it at the end of every session before committing.
+
+---
+
+## SESSION 1 — 2026-11-28 (AGY first session)
+
+STATUS: Onboarding only. No WU code written.
+
+### What I learned this session
+
+HOUSE:
+- House root: 44.xyz.01.00/  Book root: #.#.calendar-dox/!.HQ-IQ-BOOK/
+- Live checkout is on branch `claude` (HEAD 1d06bbf47 as of this session).
+- My branch: `agy`. Commit explicit pathspec only.
+- No Python anywhere. No per-app C in khtpm_core_render.c.
+- Ledger is the only authority (no ghost data).
+- Every rule is an op called by an event page.
+
++PHONE PLATFORM (the target for WU):
+- One X11 window per phone. Stack: chrome / phone-top-tb / app-chrome /
+  app-top-tb / app-view / app-bottom-bar / app-hotbar / phone-bottom-tb.
+- App declares view/top/bottom screens in manifest.pdl.
+- Harness: phone_layers (40 checks).
+- Key pitfall: phone_op open must NOT create a new X11 window.
+- Key doc: 16.game/PLUS-PHONE-LAYOUT-SPEC-2026-11-16.md
+
+WHAT WAS RECENTLY BUILT (by claude / grok, not agy):
+- civ-snes: a Civilization-style 2D/3D strategy game (lessons, fog, ETOPO5 dep).
+- Guns/fire/water in rmmc (the vox sandbox).
+- BOOK dropdown search in rpg-edit board.
+- LyfeDesk book: cell open design (D164, not built yet).
+- Car (D161): inert data only. Building (D162): design only.
+
+### Open WU design questions (unanswered — need owner input + reference material)
+
+1. WHAT GAME: Which business simulation is WU remaking? (reference material
+   not yet seen by me)
+2. KIND: ledger | realtime | editor? (see game_new_op; most sims = ledger)
+3. CORE LOOP: buy/sell inventory? hire/fire staff? build/expand? turn-based?
+4. DATA MODEL: what are the entities? (companies, workers, resources, money?)
+5. EVENT PAGES: what verbs does the player have? (buy, hire, build, advance turn?)
+6. HARNESS: what is the minimum provable unit? (one ledger round-trip?)
+7. REUSE: which existing ops apply? (tear_chain_op, vox_op, civ_op patterns?)
+8. SCREEN LAYOUT on +phone: portrait or landscape? how many tabs?
+
+### Next session for WU
+
+Owner will show reference images and/or code.
+Steps:
+1. Read the reference material (LABEL each fact: READ | SAID | DOC)
+2. Answer the 8 design questions above
+3. Add a D-log row (design choice) before writing any code
+4. Read 16.game/PLUS-PHONE-PLATFORM-DEV-GUIDE-2026-11-15.md section 8 pitfalls
+5. Write a minimal manifest.pdl + one screen stub
+6. Write the first harness case (one round-trip, fail on empty ledger)
+
+---
+
+## TEMPLATE FOR FUTURE SESSIONS
+
+SESSION N — YYYY-MM-DD
+STATUS: [in progress | done | stalled | waiting for owner]
+
+Built (OBS — things I ran and saw):
+-
+
+Agent reported (AGENT — a subagent ran it; I did not re-run):
+-
+
+Doc / Design (DOC — plan, nothing ran):
+-
+
+NOT done / open proofs:
+-
+
+Next session starts at:
+-

@@ -36,7 +36,7 @@ Chooser CSS families (same for rmmv / piececraft / cdda / emojis):
 Generated thumbs: `&.widgits/palettes/sprites/{rmmv,pc,cdda,emoji}/`
 — **do not gitadd**.
 
-Manager: `*.monads/*.livedesk-taskbar/ops/palettes_manager.c`.
+Manager: `_.monads/_.livedesk-taskbar/ops/palettes_manager.c`.
 Projector: `&.widgits/palettes/ops/palettes_projector.c` (chooser-grid
 for rmmv|piececraft|cdda|emojis).
 
@@ -157,6 +157,8 @@ db-hq: `&.hq-apps/db-hq-pal/dashboard.xhtpm` has all 15 RMMV tabs;
 `44.xyz.01.00/#.ref/menu/db-tabs-remaining.txt`.
 
 ---
+
+**Update 2026-10-08:** this table has no row for 007 or for the multiplayer economy (stocks, auctions, bidding, chain prices). The ordered plan joining all of these is `design-docs/GROK-HANDOFF-GAMES-ECONOMY-AND-VISIBLE-ENTITIES-2026-10-08.md`; install/store/accounts constraints are in `design-docs/INSTALL-STORE-ACCOUNTS-AND-USER-DATA-COMPLICATIONS-2026-10-08.md`.
 
 ## 6. Known gaps (do not paper over)
 

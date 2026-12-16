@@ -1,0 +1,26 @@
+2	2	Teddy bear  8 tears	stub	buy_teddy_bear
+19	2	Talking doll  12 tears	stub	buy_talking_doll
+2	4	Straw doll  3 tears	stub	buy_straw_doll
+19	4	Bath toy  3 tears	stub	buy_bath_toy
+2	6	Deck of cards  4 tears	stub	buy_deck_of_cards
+19	6	Marbles  2 tears	stub	buy_marble
+2	8	Foam bat  9 tears	stub	buy_bat_nerf
+19	8	Handheld game  35 tears	stub	buy_portable_game
+2	10	Robot kit  40 tears	stub	buy_robot_kit_box
+19	10	Puzzle box  10 tears	stub	buy_puzzlebox
+2	12	Toy potion  2 tears	stub	buy_toy_potion
+19	12	Building blocks  12 tears	stub	buy_building_blocks
+2	14	Wooden puzzle  6 tears	stub	buy_wooden_puzzle
+19	14	Kite  7 tears	stub	buy_kite
+2	16	Yo-yo  2 tears	stub	buy_yo_yo
+19	16	Spinning top  2 tears	stub	buy_spinning_top
+2	18	Toy train  15 tears	stub	buy_toy_train
+19	18	Toy car  4 tears	stub	buy_toy_car
+2	20	Rubber duck  2 tears	stub	buy_rubber_duck
+19	20	Board game  18 tears	stub	buy_board_game
+2	22	Dice set  3 tears	stub	buy_dice_set
+19	22	Crayons  3 tears	stub	buy_crayons
+2	24	Coloring book  4 tears	stub	buy_coloring_book
+19	24	Jigsaw puzzle  8 tears	stub	buy_jigsaw_puzzle
+17	28	BACK TO THE STORE	goto	walmart
+spawn 17 27

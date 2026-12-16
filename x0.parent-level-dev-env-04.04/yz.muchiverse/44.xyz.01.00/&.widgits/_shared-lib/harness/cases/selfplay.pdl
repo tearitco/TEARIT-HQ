@@ -1,0 +1,34 @@
+# selfplay - the self-play harness op (D184, BOOK 17.ai/SELF-PLAY-FILM-AND-LEARN-HARNESS-DESIGN-2026-11-29.md). It plays the game through its rules op and the game's data in the concept bank; every session is a ledger of the rules op.
+# Scratch batches under $T; the game data and the rules op binary are the house's. Sessions are deterministic: a seed, a personality and options give one session.
+RESULTS | ../results/selfplay.txt
+CASE | selfplay
+SCRATCH
+MKDIR | bin
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/bin/selfplay_op.+x | $HOUSE/&.widgits/_shared-lib/ops/selfplay_op.c | -lm
+EXPECT_EXIT | 0 | the op compiles
+RUN | $T/bin/selfplay_op.+x | $HOUSE | wu | session | $T/b1 | neutral | 11
+EXPECT_EXIT | 0 | a session plays through the rules op to the end
+EXPECT_HAS | $T/b1/sessions.txt | SESSION\pneutral-11\p | and writes its SESSION row
+EXPECT_HAS | $T/b1/sessions.txt | \pok | and the session finished (16 quarters, status ok)
+RUN | grep | -o | RESULT,[0-9,-]* | $T/b1/sessions.txt
+CAPTURE | r1
+RUN | $T/bin/selfplay_op.+x | $HOUSE | wu | session | $T/b2 | neutral | 11
+RUN | grep | -o | RESULT,[0-9,-]* | $T/b2/sessions.txt
+CAPTURE | r2
+EXPECT_EQ | $r1 | $r2 | the same seed and personality give the same final result row (deterministic)
+RUN | $T/bin/selfplay_op.+x | $HOUSE | wu | session | $T/b3 | neutral | 12
+RUN | grep | -o | RESULT,[0-9,-]* | $T/b3/sessions.txt
+CAPTURE | r3
+EXPECT_NE | $r1 | $r3 | CONTROL: a different seed gives a different session
+RUN | $T/bin/selfplay_op.+x | $HOUSE | wu | regen | $T/b1 | neutral-11
+EXPECT_EXIT | 0 | a stored session regenerates from its row
+EXPECT_OUT | MATCH | and the regenerated final row equals the stored one
+RUN | sed | -i | s/RESULT,/RESULT,9/ | $T/b1/sessions.txt
+RUN | $T/bin/selfplay_op.+x | $HOUSE | wu | regen | $T/b1 | neutral-11
+EXPECT_EXIT | 3 | NEGATIVE-a tampered stored row no longer matches its regeneration
+EXPECT_OUT | MISMATCH | and the op says so
+RUN | $T/bin/selfplay_op.+x | $HOUSE | wu | report | $T/b3
+EXPECT_EXIT | 0 | the report is written from the rows
+EXPECT_HAS | $T/b3/report.md | Sessions: 1 | and states the session count it read
+RUN | $T/bin/selfplay_op.+x | $HOUSE | nogame | session | $T/b4 | neutral | 1
+EXPECT_EXIT | 2 | NEGATIVE-a game with no data in the concept bank is refused

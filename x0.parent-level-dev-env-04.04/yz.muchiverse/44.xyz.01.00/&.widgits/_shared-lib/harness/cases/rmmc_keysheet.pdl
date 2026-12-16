@@ -1,0 +1,42 @@
+# rmmc_keysheet (2026-12-08, D236): the KEY CHEAT SHEET (key ?) is generated from the key data. HAND counts: rmmc keybinds has 31 GAMEKEY rows; keylabels.pdl hides 17 of them with `-` (left right up, place, panel, release, machinenext, page, slot2 to slot9) so 15 rows remain, plus 3 KEYTEXT rows for the engine camera keys = 18 sheet rows. Codes are shown as names (69 = Shift+E, 1003 = Down, 63 = ?). The sheet is a view: not one byte is appended to the ledger.
+RESULTS | ../results/rmmc_keysheet.txt
+
+CASE | the-sheet-the-player-sees
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_pick_op.c
+EXPECT_EXIT | 0 | the-picker-compiles
+COPY | @.apps/rmmc/hotbar.pdl | h/@.apps/rmmc/hotbar.pdl
+COPY | @.apps/rmmc/keylabels.pdl | h/@.apps/rmmc/keylabels.pdl
+WRITE | relay_none.txt | 65 1\n
+WRITE | relay_q.txt | 63 10\n
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | seat | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | human
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | wc | -c | $T/led.txt
+CAPTURE | led0
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_none.txt | --from-start | --once | --feed | $T/feed_a.txt
+EXPECT_LACKS | feed_a.txt | gm_title=Keys | NEGATIVE-no-sheet-before-the-key
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_q.txt | --from-start | --once | --feed | $T/feed_b.txt
+EXPECT_HAS | h/@.apps/rmmc/play/keys_panel.txt | open | the-question-mark-key-opened-the-sheet
+EXPECT_HAS | feed_b.txt | gm_title=Keys | the-popup-is-the-key-sheet
+EXPECT_HAS | feed_b.txt | Shift+E: Inventory | HAND-code-69-is-shown-as-Shift+E
+EXPECT_HAS | feed_b.txt | Shift+F: Hit/call animal | HAND-code-70
+EXPECT_HAS | feed_b.txt | M / K: Craft / craft list | HAND-two-keys-share-one-row-(the-shown-key-override)
+EXPECT_HAS | feed_b.txt | Enter: Take or leave helm | HAND-code-13-is-Enter
+EXPECT_HAS | feed_b.txt | ?: This list | the-sheet-lists-its-own-key
+EXPECT_HAS | feed_b.txt | Y U I O P: Camera view | the-engine-camera-keys-are-text-rows
+EXPECT_HAS | feed_b.txt | press ? to close | the-header-is-short-while-the-sheet-is-open
+EXPECT_HAS | feed_b.txt | 1-9: Hotbar slot | HAND-the-nine-slot-keys-share-one-row
+EXPECT_LACKS | feed_b.txt | G: Place | NEGATIVE-the-merged-place-key-has-no-row-of-its-own
+EXPECT_LACKS | feed_b.txt | key 1003 | NEGATIVE-no-unnamed-code-leaks-out
+RUN | sh | -c | grep -c '^gmt_[0-9]*_text=' $T/feed_b.txt \p tr -d ' '
+EXPECT_OUT_IS | 21 | HAND-18-sheet-rows-(15-game-rows-Arrows-Space-B/G-M/K-Enter-J-H/N-Shift+F-E-T-R-Q-?-1-9-Home-plus-3-camera-rows)-plus-the-3-header-rows-gmt-0-to-2
+RUN | wc | -c | $T/led.txt
+CAPTURE | led1
+EXPECT_EQ | $led0 | $led1 | the-sheet-is-a-view-not-one-byte-in-the-ledger
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_q.txt | --from-start | --once | --feed | $T/feed_c.txt
+EXPECT_NOFILE | h/@.apps/rmmc/play/keys_panel.txt | the-second-press-closes-it
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __keys_open
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_pick_op.+x | __inv_open
+EXPECT_NOFILE | h/@.apps/rmmc/play/keys_panel.txt | opening-the-inventory-closes-the-sheet-(one-popup-at-a-time)
+EXPECT_HAS | h/@.apps/rmmc/play/inv_panel.txt | open | and-the-inventory-is-open

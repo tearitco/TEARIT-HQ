@@ -1,0 +1,4 @@
+# lot_dims.pdl - hand values for the CAR LOT cars: (name, major m, minor m, height m, cx, cy, min, max shapes); the lot's cars are 2 axle boxes + body + cab, the dims are the BODY (the wheels stick out 0.24 cells each side)
+DESIGN | sedan | 6.0 | 3.4 | 3.5 | 15 | 6 | 3 | 5
+DESIGN | pickup | 6.4 | 3.4 | 3.7 | 35 | 6 | 3 | 6
+DESIGN | bus | 12.0 | 3.8 | 5.0 | 18 | 14 | 3 | 5

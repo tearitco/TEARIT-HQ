@@ -1,0 +1,8 @@
+BLUEPRINT | thin | Thin | misc | 2
+NEED | thin | hammer | 1 | a
+NEED | thin | hammer | 2 | b
+NEED | ghost | hammer | 1 | c
+NEED | thin | unicorn | 1 | d
+NEED | thin | hammer | 0 | e
+NEED| thin | hammer | 1 | f
+BLUEPRINT | shelf | S | misc | 9

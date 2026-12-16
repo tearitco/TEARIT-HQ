@@ -1,0 +1,34 @@
+# gamekeys.pdl (rpg-edit-hq, 2026-12-08, D235): ALL the game keys of the books played in this editor (rmmc) that the engine must forward to the game: the arrows, jump, mine, place, craft, the hotbar digits, page, reset (these 19 were only in the local runtime copy before D235: the shared seed template has no GAMEKEY rows) and the letter keys. The engine forwards a key ONLY when its code is a GAMEKEY row of the editor's pchq keybinds.pdl while a game-driven token is possessed, and a forwarded key is consumed (it is not also a camera key). That file is a git-ignored runtime copy, so board/open_board.sh appends every row below that is missing, by code, at each launch (idempotent). Enter is listed (the helm); Esc is not (the editor window handles it). REMOVE when a book can bring its own keybinds.pdl (the stopgap named in the engine file). Case rmmc_keys_clash checks every rmmc GAMEKEY is listed here or in the editor file.
+# the original rows (2026-11-25 stopgap, see the engine file)
+GAMEKEY      | left   | 1000
+GAMEKEY      | right  | 1001
+GAMEKEY      | up     | 1002
+GAMEKEY      | down   | 1003
+GAMEKEY      | jump   | 32
+GAMEKEY      | mine   | 98
+GAMEKEY      | place  | 103
+GAMEKEY      | craft | 109   # m: craft (it was c, which is the engine camera key: c/v lower and raise the camera)
+GAMEKEY      | slot1  | 49
+GAMEKEY      | slot2  | 50
+GAMEKEY      | slot3  | 51
+GAMEKEY      | slot4  | 52
+GAMEKEY      | slot5  | 53
+GAMEKEY      | slot6  | 54
+GAMEKEY      | slot7  | 55
+GAMEKEY      | slot8  | 56
+GAMEKEY      | slot9  | 57
+GAMEKEY      | page  | 48
+GAMEKEY      | reset | 65360   # Home: back to the spawn point (press twice; X key number of Home, the renderer forwards a key without a house code as its raw number)
+# Enter: the vehicle helm popup and release (D208). Esc is NOT listed: the editor window itself handles Esc (release the possession first, then leave the interact mode), so it never reaches the engine; the helm releases on Enter too
+GAMEKEY      | helm | 13   # Enter: beside a car or rocket asks Take the helm; while seated, releases it (replaces the engine possess-commit while a game token is held; [ and ] still switch character)
+# the letter keys added 2026-12-08 (D235). The five camera-letter actions are SHIFT+letter (uppercase codes): the engine binds only lowercase, so the camera keys q e r t f keep working while she is possessed (a first version used the lowercase codes and silently disabled them)
+GAMEKEY      | panel | 107   # k: the CRAFT panel
+GAMEKEY      | refuel | 106   # j: put one fuel item into the car
+GAMEKEY      | lever | 104   # h: the lever gym, the next step
+GAMEKEY      | machinenext | 110   # n: choose the next simple machine
+GAMEKEY      | animal | 70   # Shift+F: hit the animal next to her, else call one (D233; lowercase f stays the camera reset)
+GAMEKEY      | inventory | 69   # Shift+E: the INVENTORY popup (D234; lowercase e stays the camera turn)
+GAMEKEY      | survival | 84   # Shift+T: survival on or off (D232; lowercase t stays the camera tilt)
+GAMEKEY      | eat | 82   # Shift+R: eat the first food in the bag (D233; lowercase r stays the camera tilt)
+GAMEKEY      | sleep | 81   # Shift+Q: sleep in a bed at night (D233; lowercase q stays the camera turn)
+GAMEKEY      | keys | 63   # ?: the KEY CHEAT SHEET (D236)

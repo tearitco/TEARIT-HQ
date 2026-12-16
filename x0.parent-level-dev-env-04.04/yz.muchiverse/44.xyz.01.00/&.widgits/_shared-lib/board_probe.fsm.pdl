@@ -1,0 +1,11 @@
+# board_probe.fsm.pdl - the step list of board_probe_op as DATA (2026-12-07). The ORDER is the sequence; on_fail stop = the probe fails at that step; `restore` always runs once `inject` ran.
+# Reuse: any book's probes.pdl is judged by this same list. Remove or reorder a step and the harness case board_probe shows the verdict change (sabotage control).
+# Why this order: shoot the BASE first (the picture without the row), then inject the row into the PROJECTION, shoot the VARIANT, restore the file BEFORE any judging (a failed judge must never leave the file changed), then locate the screen rectangle, count pixels in it, judge.
+STEP | 1 | shot_base    | stop
+STEP | 2 | budget       | stop
+STEP | 3 | inject       | stop
+STEP | 4 | shot_variant | stop
+STEP | 5 | restore      | stop
+STEP | 6 | locate       | stop
+STEP | 7 | measure      | stop
+STEP | 8 | judge        | stop

@@ -1,0 +1,6 @@
+# CONCEPT_MASTER - exchange.pdl (2026-12-14, claude): one party gives value to get value back. Used by the fx spokes.
+NODE | exchange
+KIND | master
+N_SLOTS | 0
+DOC | giving one thing to get another at an agreed rate
+SOURCE | hand-authored 2026-12-14 (claude); no weights yet

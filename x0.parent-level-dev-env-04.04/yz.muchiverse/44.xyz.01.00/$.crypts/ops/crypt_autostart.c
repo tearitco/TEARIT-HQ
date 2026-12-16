@@ -64,7 +64,7 @@ static void path_norm_slashes(char *s) {
 }
 
 #ifdef _WIN32
-/* Linux dir names "*.monads" are "_.monads" on this Windows checkout
+/* Linux dir names "_.monads" are "_.monads" on this Windows checkout
  * (* is illegal in an NTFS component). Alias at resolve time so PDL
  * keeps the Linux spelling. Do not call this on Linux. */
 static void win_star_alias(char *path) {
@@ -197,7 +197,7 @@ static void make_rel_to_house(const char *house_root, const char *in, char *out,
         snprintf(out, out_sz, "%s", rest[0] ? rest : ".");
         goto done;
     }
-    /* After yz.muchiverse/<house-folder>/ keep the rest (xyzfs/..., *.monads/...). */
+    /* After yz.muchiverse/<house-folder>/ keep the rest (xyzfs/..., _.monads/...). */
     {
         const char *yz = strstr(in, "/yz.muchiverse/");
         if (!yz) yz = strstr(in, "\\yz.muchiverse\\");
@@ -219,7 +219,7 @@ static void make_rel_to_house(const char *house_root, const char *in, char *out,
         "/@.apps/", "\\@.apps\\",
         "/$.crypts/", "\\$.crypts\\",
         "/xyzfs/", "\\xyzfs\\",
-        "/*.monads/", "\\*.monads\\",
+        "/_.monads/", "\\_.monads\\",
         "/_.monads/", "\\_.monads\\",
         "/101.", "\\101.",
         NULL
@@ -391,53 +391,6 @@ static int pid_alive(pid_t pid) {
 #endif
 
 #ifdef _WIN32
-static int pid_alive_win(DWORD pid) {
-    if (pid <= 0) return 0;
-    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    if (!h) return 0;
-    DWORD code = 0;
-    int alive = GetExitCodeProcess(h, &code) && code == STILL_ACTIVE;
-    CloseHandle(h);
-    return alive;
-}
-
-static void kill_pid_win(DWORD pid) {
-    if (pid <= 0) return;
-    HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, pid);
-    if (!h) return;
-    TerminateProcess(h, 1);
-    CloseHandle(h);
-}
-
-/* Kill by image name via Toolhelp — never system(taskkill) (console flash)
- * and never enumerate Process.Path (hang risk). */
-static int exe_name_match(const char *exe, const char *want) {
-    if (!exe || !want || !want[0]) return 0;
-    size_t wl = strlen(want);
-    if (_stricmp(exe, want) == 0) return 1;
-    if (wl > 4 && _stricmp(want + wl - 4, ".exe") == 0)
-        return _stricmp(exe, want) == 0;
-    char with[160];
-    snprintf(with, sizeof(with), "%s.exe", want);
-    return _stricmp(exe, with) == 0;
-}
-
-static void kill_by_name_win(const char *name) {
-    DWORD self = GetCurrentProcessId();
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == INVALID_HANDLE_VALUE) return;
-    PROCESSENTRY32 pe;
-    pe.dwSize = sizeof(pe);
-    if (Process32First(snap, &pe)) {
-        do {
-            if (pe.th32ProcessID == self) continue;
-            if (!exe_name_match(pe.szExeFile, name)) continue;
-            kill_pid_win(pe.th32ProcessID);
-        } while (Process32Next(snap, &pe));
-    }
-    CloseHandle(snap);
-}
-
 /* Match PowerShell Start-Process: no DETACHED, no CREATE_NO_WINDOW, no
  * SW_HIDE. DETACHED+parent-exit was dropping rgb while strip survived. */
 #define SPAWN_GUI (CREATE_BREAKAWAY_FROM_JOB | CREATE_UNICODE_ENVIRONMENT)
@@ -548,6 +501,7 @@ static int launch_detached_win(const char *exe, char args[][PATH_BUF], int nargs
 }
 #endif
 
+#ifndef _WIN32
 static void quit_current_livedesk(const char *house_root) {
     char open_path[PATH_BUF];
     char claims_path[PATH_BUF];
@@ -559,7 +513,7 @@ static void quit_current_livedesk(const char *house_root) {
     path_norm_slashes(claims_path);
     path_norm_slashes(tbar_pid_path);
 
-    printf("crypt_autostart: quitting current livedesk before re-launch\n");
+    printf("crypt_autostart: quitting current LyfeDesk before re-launch\n");
 
     /* 1) Graceful CLOSE to every registered entity package. */
     FILE *of = fopen(open_path, "r");
@@ -714,8 +668,38 @@ static void quit_current_livedesk(const char *house_root) {
         unlink(tbar_pid_path);
 #endif
     }
-    printf("crypt_autostart: livedesk quit complete\n");
+    printf("crypt_autostart: LyfeDesk quit complete\n");
 }
+#endif
+
+#ifdef _WIN32
+/* Registry hygiene only - deliberately NOT the full quit_current_livedesk().
+ * That routine emits entity CLOSE records under #.desktop/, and the live
+ * manager matches them by entity NAME, so it reaped the very instances
+ * win-start-livedesk.ps1 had just launched (pals flickering 1 -> 0 -> 1
+ * -> 0 and settling at 0). Its step 5 is still required, though:
+ * #.desktop/livedesk_open.txt is append-only, so without a truncate it
+ * grows every boot - 160 stale PID entries after 10 boots - until a
+ * recycled stale PID collides with a freshly spawned pal and the manager's
+ * duplicate handler SIGTERMs a live one. And the process teardown here
+ * would be redundant anyway: win-start-livedesk.ps1 already force-kills
+ * the runtime processes by name before it reads the pdl. */
+static void clear_livedesk_registries(const char *house_root) {
+    char open_path[PATH_BUF], claims_path[PATH_BUF], tbar_pid_path[PATH_BUF];
+    FILE *wf;
+    join_path(open_path, sizeof(open_path), house_root, "#.desktop/livedesk_open.txt");
+    join_path(claims_path, sizeof(claims_path), house_root,
+              "#.desktop/livedesk-nav-claims/livedesk_nav_claims.txt");
+    join_path(tbar_pid_path, sizeof(tbar_pid_path), house_root, "#.desktop/livedesk_taskbar.pid");
+    path_norm_slashes(open_path);
+    path_norm_slashes(claims_path);
+    path_norm_slashes(tbar_pid_path);
+    wf = fopen(open_path, "w"); if (wf) fclose(wf);
+    wf = fopen(claims_path, "w"); if (wf) fclose(wf);
+    remove(tbar_pid_path);
+    printf("crypt_autostart: cleared LyfeDesk PID registries (win)\n");
+}
+#endif
 
 static int launch_one(const char *house_root, const char *label, const char *cmd_raw) {
     char args[MAX_ARGS][PATH_BUF];
@@ -756,7 +740,14 @@ static int launch_one(const char *house_root, const char *label, const char *cmd
             pos += (size_t)snprintf(cmd + pos, sizeof(cmd) - pos, "'%s'", resolved[i]);
         }
         char full[MAX_LINE * 2 + 64];
-        snprintf(full, sizeof(full), "setsid nohup %s >/dev/null 2>&1 &", cmd);
+#ifdef __APPLE__
+        /* 2026-10-07: macOS has no setsid binary, so "setsid nohup ..." ran as a backgrounded `command not found` (exit 127) while system()
+         * still returned 0: autostart reported success and started nothing. Same fix run_khtpm_strip.sh made on 2026-08-23. */
+        const char *detach = "nohup";
+#else
+        const char *detach = "setsid nohup";
+#endif
+        snprintf(full, sizeof(full), "%s %s >/dev/null 2>&1 &", detach, cmd);
         int rc = system(full);
         return rc;
     }
@@ -867,7 +858,11 @@ int main(int argc, char **argv) {
     }
     printf("crypt_autostart: house_root=%s pdl=%s\n", house_root, pdl_path);
 
+#ifdef _WIN32
+    if (house_root[0]) clear_livedesk_registries(house_root);
+#else
     if (house_root[0]) quit_current_livedesk(house_root);
+#endif
 
 #ifdef _WIN32
     {

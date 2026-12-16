@@ -3,7 +3,7 @@
 *Condensed from `SKILLS.md` §1-2 and `!.HOUSE_STDS.md` §A, 2026-09-02.*
 
 TEARIT-HQ ("the house") is a file-backed desktop OS project: a
-"livedesk" taskbar spawns entities (apps/games/tools, each its own
+"LyfeDesk" (formerly livedesk) taskbar spawns entities (apps/games/tools, each its own
 process) onto a virtual desktop, and every one of them communicates
 through plain files, never shared memory or synthetic input events.
 
@@ -18,6 +18,10 @@ synthetic X11 events, state is republished on every real change
 instead of computed on demand, PDL (`SECTION | KEY | VALUE`) is
 everywhere, and "just keep it in a global for now" is the wrong
 instinct even when it would technically work.
+
+## The soul of the ecosystem
+
+The house is meant to run itself with or without human users. AI entities (the pets, the WSR governments and companies) live in it as real actors: they hold chain wallets, mine, grow food that is an NFT, and trade on the exchange and auction **by driving the same input relay a human uses**. They learn by reinforcement with the house's own models and harnesses, may modify their own harnesses (never the grader that scores them, always through the validator), and watch real human input as demonstrations. Their trading is for real needs, which keeps the chain live and honest. Plan: `44.xyz.01.00/@.apps/pet-trainer/CHAIN-ECONOMY-DESIGN.md`.
 
 ## The basic project shape (PIECE/MODULE/OS)
 

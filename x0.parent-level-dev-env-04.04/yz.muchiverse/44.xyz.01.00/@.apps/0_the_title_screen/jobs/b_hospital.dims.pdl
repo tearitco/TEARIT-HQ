@@ -1,0 +1,2 @@
+# b_hospital.dims.pdl - a HOSPITAL (public: a district hospital block is about 80 x 30 m, 6 storeys = 22 m, a helipad on the roof, an ambulance bay). cx,cy in cells in the file's own page (48 x 24 cells).
+DESIGN | hospital | 80.0 | 30.0 | 22.0 | 26 | 12 | 20 | 90

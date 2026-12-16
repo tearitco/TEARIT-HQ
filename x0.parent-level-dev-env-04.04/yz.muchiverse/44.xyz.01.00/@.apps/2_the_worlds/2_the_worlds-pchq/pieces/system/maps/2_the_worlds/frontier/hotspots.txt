@@ -1,0 +1,10 @@
+12	112	BACK TO BASE (TELEPORT)	goto	mothra_base
+19	116	WELCOME TO TOWN (SIGN)	stub	town_sign
+41	74	TEST DRIVE: PICKUP TRUCK (12 tears)	stub	drive_pickup_1
+44	74	SALES DESK: BUY THE PICKUP (12 tears)	stub	buyveh_pickup_1
+128	420	MINING EQUIPMENT: PICKAXES, DRILL, CART (STUB)	stub	mining_equipment
+150	396	DIAMOND MINE OFFICE (STUB)	stub	mine_office
+80	458	WARNING SIGN: SARLACC PIT (STUB)	stub	sarlacc_sign
+300	400	SUMMIT FLAG (STUB)	stub	summit_flag
+16	258	WILD LAND SIGN: MOUNTAINS, LAKES, A PIT AND A WORM (STUB)	stub	frontier_sign
+spawn 16 114

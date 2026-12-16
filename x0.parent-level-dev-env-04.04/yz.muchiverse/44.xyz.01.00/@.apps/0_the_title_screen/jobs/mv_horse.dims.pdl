@@ -1,0 +1,2 @@
+# mv_horse.dims.pdl - a HORSE dissection model drawn 10 TIMES LIFE SIZE so organs have room (1 cell = 2 m on the page, so a real 2.4 m long, 1.6 m high, 0.6 m wide horse is 24 m x 6 m x 16 m here). Names are horse_<layer>_<part>. cx,cy in cells in a 64 x 32 page.
+DESIGN | horse | 24 | 6 | 16 | 32 | 16 | 150 | 700

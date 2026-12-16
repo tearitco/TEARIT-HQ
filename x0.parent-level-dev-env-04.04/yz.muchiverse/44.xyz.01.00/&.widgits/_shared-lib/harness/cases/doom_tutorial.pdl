@@ -1,0 +1,23 @@
+# doom_tutorial: lesson progress is derived from a play ledger. The start file stores only an offset.
+# SAVE | slot is a fixture string. The hangar op does not write that line yet.
+# Verb order matches the op: doom_tutorial_op <verb> <book> [ledger] [lesson]
+RESULTS | ../results/doom_tutorial.txt
+ENV | LC_ALL | C
+CASE | lesson
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/dt.+x | $HOUSE/@.apps/doom/ops/doom_tutorial_op.c
+EXPECT_EXIT | 0 | tutorial-op-compiles
+COPY | @.apps/doom/tutorial.pdl | book/tutorial.pdl
+RUN | $T/dt.+x | check | $T/book
+EXPECT_OUT_IS | ok: 10 steps fit | goals-fit-two-lines
+RUN | $T/dt.+x | start | $T/book | $T/book/missing.txt | lesson1
+EXPECT_OUT_IS | started lesson1 | lesson-starts
+WRITE | book/play.txt | IN \p turn \p L\nMOVE \p player \p 1 \p 1\nMOVE \p player \p 2 \p 1\nMOVE \p player \p 3 \p 1\nMOVE \p player \p 4 \p 1\nMOVE \p player \p 5 \p 1\nSHOT \p player \p E \p 49 \p wall \p 0\nGOT \p key \p red \p 0\nOPEN \p red1\nOPEN \p lift1\nFOUND \p alcove\nBOOM \p drum \p 4 \p 64\nSAVE \p slot \p 1\nIN \p restart \p 0\n
+EXPECT_HAS | book/play/tutorial.txt | offset=0 | start-offset-is-zero
+RUN | $T/dt.+x | status | $T/book | $T/book/play.txt
+EXPECT_OUT_IS | done=10/10 lesson=lesson1 | a-full-ledger-finishes-the-lesson
+WRITE | book/half.txt | IN \p turn \p L\nMOVE \p player \p 1 \p 1\nMOVE \p player \p 2 \p 1\nMOVE \p player \p 3 \p 1\nMOVE \p player \p 4 \p 1\nMOVE \p player \p 5 \p 1\n
+RUN | $T/dt.+x | start | $T/book | $T/book/missing.txt | lesson1
+RUN | $T/dt.+x | status | $T/book | $T/book/half.txt
+EXPECT_OUT_IS | step=3/10 id=shoot short=N: shoot have=0 need=1 goal=Press N to shoot. | five-walks-leave-the-shot-step
+CLEAN |

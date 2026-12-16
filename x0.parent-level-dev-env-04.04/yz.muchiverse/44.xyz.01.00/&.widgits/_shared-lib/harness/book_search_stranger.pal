@@ -1,0 +1,4 @@
+# book_search_stranger.pal - pal harness for cases/book_search_stranger.pdl (stranger proof of the BOOK dropdown search and the Save row, 2026-11-28). Read results/book_search_stranger.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/book_search_stranger.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/book_search_stranger.pdl
+halt

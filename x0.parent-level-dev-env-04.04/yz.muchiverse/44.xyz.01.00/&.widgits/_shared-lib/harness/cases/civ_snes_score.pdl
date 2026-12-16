@@ -1,0 +1,371 @@
+# civ_snes_score - STAGE D of the real Civilization 1 rules in civ-snes (decision D175, BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md section 1): the terminal year by difficulty and the victory by score.
+# HYPOTHESIS: at the endturn whose year reaches the difficulty's terminal year (easy 2100, normal 2060, hard 2020) every civ gets a derived SCORE row (1 per citizen + 3 per turn of peace; a battle resets the peace) and the highest score wins with a VICTORY row of kind score; a tie goes to the lowest civ number; after that every verb is refused.
+# CRITERION (measured, every number by hand): real rules: terminal turns 305, 303, 301 (the stopgap calendar -4000 + 20 a turn); fixture fd (year0 2090, step 5): easy ends on TURN 2 with SCORE civ1 7 (1 citizen + 3 x 2 peace) and civ2 6 (no city, 3 x 2), a tie 7/7 goes to civ1; fixture fe (year0 2040, step 10): easy ends on TURN 6, normal on TURN 2, hard on TURN 1; a battle resets the peace to 0; forged SCORE / VICTORY rows and a row after the victory are refused with 14; 13 mutants each turn a check red.
+# Fixture: sea 0 and 60 move points (the stage A fixture), seed 4 small; civ1 settler u1 5,7 (grass), warrior u2 6,7; civ2 settler u3 15,7, warrior u4 16,7.
+RESULTS | ../results/civ_snes_score.txt
+CASE | score
+SCRATCH
+MKDIR | app/ops/+x
+MKDIR | fd/ops/+x
+MKDIR | fe/ops/+x
+COPY | @.apps/civ-snes/rules.pdl | app/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | app/text.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/civ_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | the op compiles with -Wall -Wextra -Werror
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/fd/ops/+x/civ_op.+x
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/fe/ops/+x/civ_op.+x
+RUN | cp | $T/app/text.pdl | $T/fd/text.pdl
+RUN | cp | $T/app/text.pdl | $T/fe/text.pdl
+RUN | cp | $T/app/rules.pdl | $T/fd/rules.pdl
+RUN | cp | $T/app/rules.pdl | $T/fe/rules.pdl
+RUN | sed | -i | s/^RULE \p sea \p 42/RULE \p sea \p 0/ | $T/fd/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_warrior \p 2/RULE \p mp_warrior \p 60/ | $T/fd/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/fd/rules.pdl
+RUN | sed | -i | s/^RULE \p year0 \p -4000/RULE \p year0 \p 2090/ | $T/fd/rules.pdl
+RUN | sed | -i | s/^RULE \p year_step \p 20/RULE \p year_step \p 5/ | $T/fd/rules.pdl
+RUN | cp | $T/fd/rules.pdl | $T/fe/rules.pdl
+RUN | sed | -i | s/^RULE \p year0 \p 2090/RULE \p year0 \p 2040/ | $T/fe/rules.pdl
+RUN | sed | -i | s/^RULE \p year_step \p 5/RULE \p year_step \p 10/ | $T/fe/rules.pdl
+# ================= (1) THE DATA and the terminal turn on the REAL calendar (year0 -4000, 20 a turn)
+EXPECT_HAS | app/rules.pdl | RULE \p diff_easy_term_year \p 2100\n | PC-MAN: Chieftain ends in 2100 AD
+EXPECT_HAS | app/rules.pdl | RULE \p diff_normal_term_year \p 2060\n | PC-MAN: Prince 2060
+EXPECT_HAS | app/rules.pdl | RULE \p diff_hard_term_year \p 2020\n | PC-MAN: Emperor 2020
+EXPECT_HAS | app/rules.pdl | RULE \p score_content \p 1\n | PC-MAN: 1 point per content citizen
+EXPECT_HAS | app/rules.pdl | RULE \p score_peace \p 3\n | PC-MAN: 3 points per turn of peace
+RUN | $T/app/ops/+x/civ_op.+x | $T/reasy.txt | new | 4 | small | easy | 1 | random
+RUN | $T/app/ops/+x/civ_op.+x | $T/reasy.txt | terminal
+EXPECT_OUT | term_year=2100 term_turn=305 | HAND: (2100 + 4000) / 20 = 305 exactly (year of turn 305 = -4000 + 20 x 305 = 2100)
+RUN | $T/app/ops/+x/civ_op.+x | $T/rnormal.txt | new | 4 | small | normal | 1 | random
+RUN | $T/app/ops/+x/civ_op.+x | $T/rnormal.txt | terminal
+EXPECT_OUT | term_year=2060 term_turn=303 | HAND: (2060 + 4000) / 20 = 303 exactly (year of turn 303 = -4000 + 20 x 303 = 2060)
+RUN | $T/app/ops/+x/civ_op.+x | $T/rhard.txt | new | 4 | small | hard | 1 | random
+RUN | $T/app/ops/+x/civ_op.+x | $T/rhard.txt | terminal
+EXPECT_OUT | term_year=2020 term_turn=301 | HAND: (2020 + 4000) / 20 = 301 exactly (year of turn 301 = -4000 + 20 x 301 = 2020)
+# ================= (2) THE TERMINAL TURN ROUNDS UP (a step that does not divide the span): fixture fq year_step 7, normal
+MKDIR | fq/ops/+x
+RUN | cp | $T/app/ops/+x/civ_op.+x | $T/fq/ops/+x/civ_op.+x
+RUN | cp | $T/app/text.pdl | $T/fq/text.pdl
+RUN | cp | $T/app/rules.pdl | $T/fq/rules.pdl
+RUN | sed | -i | s/^RULE \p year_step \p 20/RULE \p year_step \p 7/ | $T/fq/rules.pdl
+RUN | $T/fq/ops/+x/civ_op.+x | $T/q.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fq/ops/+x/civ_op.+x | $T/q.txt | terminal
+EXPECT_OUT | term_year=2060 term_turn=866 | HAND: (2060 + 4000) / 7 = 865.7: turn 865 is year 2055 (below), turn 866 is 2062: the terminal turn is 866 (rounded up)
+# ================= (3) THE SCENE fd (easy, civ2 on a human seat so it has no city): the score and the victory
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | new | 4 | small | easy | 1 | random
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | terminal
+EXPECT_OUT | term_year=2100 term_turn=2 | HAND: year0 2090 + 5 a turn: 2095 on turn 1, 2100 on turn 2
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | found | u1
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | seat | civ2 | human
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | score | civ1
+EXPECT_OUT | content=1 peace=0 total=1 | HAND: one city of size 1 = 1 content citizen, no turn of peace yet
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | endturn
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | score | civ1
+EXPECT_OUT | peace=1 total=4 | HAND: after one turn without a battle: 1 + 3 x 1 = 4
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | endturn
+EXPECT_OUT | SCORE\pciv1\p7 ; SCORE\pciv2\p6 ; VICTORY\pciv1\pscore\p2 | HAND: civ1 = 1 citizen + 3 x 2 turns of peace = 7; civ2 has no city: 0 + 6 = 6; the highest wins on TURN 2
+EXPECT_OUT | say=Game over: Romans win | the bar says who won in plain words
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | victory
+EXPECT_OUT | winner=civ1 kind=score turn=2 | the victory query names the kind
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | move | u2 | w
+EXPECT_OUT | refused: Game over: Romans win | STRANGER: after the end every verb is refused in plain words
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | endturn
+EXPECT_EXIT | 4 | and so is another turn
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | ui | civ1
+EXPECT_OUT | score_line=Score 7  ends 2100 AD | the bar shows the score and the end year
+RUN | $T/fd/ops/+x/civ_op.+x | $T/d.txt | verify
+EXPECT_EXIT | 0 | the ledger of the finished game replays
+RUN | cp | $T/d.txt | $T/f1.txt
+RUN | sed | -i | s/SCORE\pciv1\p7/SCORE\pciv1\p9/ | $T/f1.txt
+RUN | $T/fd/ops/+x/civ_op.+x | $T/f1.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a hand-edited SCORE row is refused
+RUN | cp | $T/d.txt | $T/f2.txt
+RUN | sed | -i | /^VICTORY/d | $T/f2.txt
+RUN | $T/fd/ops/+x/civ_op.+x | $T/f2.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a deleted VICTORY row (a game that never ended) is refused
+RUN | cp | $T/d.txt | $T/f3.txt
+RUN | sed | -i | $ a TURN\p3 | $T/f3.txt
+RUN | $T/fd/ops/+x/civ_op.+x | $T/f3.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a row after the victory is refused
+RUN | cp | $T/d.txt | $T/f5.txt
+RUN | sed | -i | $ a FORTIFY\pu2 | $T/f5.txt
+RUN | $T/fd/ops/+x/civ_op.+x | $T/f5.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a FORTIFY after the victory is refused (the game is over)
+RUN | cp | $T/d.txt | $T/f4.txt
+RUN | sed | -i | s/VICTORY\pciv1\pscore\p2/VICTORY\pciv2\pscore\p2/ | $T/f4.txt
+RUN | $T/fd/ops/+x/civ_op.+x | $T/f4.txt | verify
+EXPECT_EXIT | 14 | NEGATIVE: a forged winner is refused
+# a tie goes to the lowest civ number: civ2 on its agent seat founds a city on turn 1, so both score 1 + 6 = 7
+RUN | $T/fd/ops/+x/civ_op.+x | $T/t.txt | new | 4 | small | easy | 1 | random
+RUN | $T/fd/ops/+x/civ_op.+x | $T/t.txt | found | u1
+RUN | $T/fd/ops/+x/civ_op.+x | $T/t.txt | endturn
+RUN | $T/fd/ops/+x/civ_op.+x | $T/t.txt | endturn
+EXPECT_OUT | SCORE\pciv1\p7 ; SCORE\pciv2\p7 ; VICTORY\pciv1\pscore\p2 | HAND: both civs have one size-1 city and two turns of peace: 7 and 7; the lowest civ number (civ1) wins the tie
+# ================= (4) THE TERMINAL TURN BY DIFFICULTY on fixture fe (year0 2040, 10 a turn): easy 2100 = turn 6, normal 2060 = turn 2, hard 2020 = turn 1
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | new | 4 | small | easy | 1 | random
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | found | u1
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | seat | civ2 | human
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | victory
+EXPECT_OUT | winner=civ1 kind=score turn=6 | HAND: easy: year(turn) = 2040 + 10 x turn reaches the terminal year first on TURN 6
+RUN | $T/fe/ops/+x/civ_op.+x | $T/enormal.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fe/ops/+x/civ_op.+x | $T/enormal.txt | found | u1
+RUN | $T/fe/ops/+x/civ_op.+x | $T/enormal.txt | seat | civ2 | human
+RUN | $T/fe/ops/+x/civ_op.+x | $T/enormal.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/enormal.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/enormal.txt | victory
+EXPECT_OUT | winner=civ1 kind=score turn=2 | HAND: normal: year(turn) = 2040 + 10 x turn reaches the terminal year first on TURN 2
+RUN | $T/fe/ops/+x/civ_op.+x | $T/ehard.txt | new | 4 | small | hard | 1 | random
+RUN | $T/fe/ops/+x/civ_op.+x | $T/ehard.txt | found | u1
+RUN | $T/fe/ops/+x/civ_op.+x | $T/ehard.txt | seat | civ2 | human
+RUN | $T/fe/ops/+x/civ_op.+x | $T/ehard.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/ehard.txt | victory
+EXPECT_OUT | winner=civ1 kind=score turn=1 | HAND: hard: year(turn) = 2040 + 10 x turn reaches the terminal year first on TURN 1
+RUN | $T/fe/ops/+x/civ_op.+x | $T/eeasy.txt | verify
+# CONTROL: one turn BEFORE the end there is no victory (easy, 5 turns on fe)
+RUN | $T/fe/ops/+x/civ_op.+x | $T/e5.txt | new | 4 | small | easy | 1 | random
+RUN | $T/fe/ops/+x/civ_op.+x | $T/e5.txt | found | u1
+RUN | $T/fe/ops/+x/civ_op.+x | $T/e5.txt | seat | civ2 | human
+RUN | $T/fe/ops/+x/civ_op.+x | $T/e5.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/e5.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/e5.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/e5.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/e5.txt | endturn
+RUN | $T/fe/ops/+x/civ_op.+x | $T/e5.txt | victory
+EXPECT_OUT | winner=none | CONTROL: on TURN 5 (year 2090) an easy game is still running
+# ================= (5) A BATTLE RESETS THE PEACE (SNES-MAN: even one battle resets the accumulated points)
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | new | 4 | small | easy | 1 | random
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | seat | civ2 | human
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | endturn
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | score | civ1
+EXPECT_OUT | peace=1 | one turn of peace
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | move | u2 | e
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | move | u2 | e
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | move | u2 | e
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | move | u2 | e
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | move | u2 | e
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | move | u2 | e
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | move | u2 | e
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | move | u2 | e
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | attack | u2 | e
+EXPECT_OUT | COMBAT\pu2\pu4 | the warrior attacks the rival settler on 15,7 (u4: easy gives civ1 an extra warrior u3): a battle
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | score | civ1
+EXPECT_OUT | peace=0 | HAND: the battle reset the peace to 0
+RUN | $T/fd/ops/+x/civ_op.+x | $T/b.txt | verify
+EXPECT_EXIT | 0 | the ledger replays (the reset is re-derived from the ATTACK row)
+# ================= (6) SABOTAGE: 13 mutants of the source (scene fd: found, civ2 human, two turns); each CAUGHT row asserts the WRONG behaviour; the real answer is pinned above
+# ---- M1
+MKDIR | m1/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m1/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m1/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m1/civ_op.c
+RUN | sed | -i | s/civ_content(W, civ) \* rule("score_content")/0/ | $T/m1/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m1: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1/ops/+x/civ_op.+x | $T/m1/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m1: the mutant compiles
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | new | 4 | small | easy | 1 | random
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | found | u1
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | seat | civ2 | human
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | endturn
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | endturn
+EXPECT_OUT_LACKS | SCORE\pciv1\p7 | SABOTAGE m1 CAUGHT: citizens do not count (the real op: 7)
+# ---- M2
+MKDIR | m2/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m2/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m2/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m2/civ_op.c
+RUN | sed | -i | s/ + W->peace \* rule("score_peace")// | $T/m2/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m2: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m2/ops/+x/civ_op.+x | $T/m2/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m2: the mutant compiles
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | new | 4 | small | easy | 1 | random
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | found | u1
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | seat | civ2 | human
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
+EXPECT_OUT_LACKS | SCORE\pciv1\p7 | SABOTAGE m2 CAUGHT: turns of peace do not count
+# ---- M3
+MKDIR | m3/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m3/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m3/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m3/civ_op.c
+RUN | sed | -i | s/W->peace = 0;      /;      / | $T/m3/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m3: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m3/ops/+x/civ_op.+x | $T/m3/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m3: the mutant compiles
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | new | 4 | small | easy | 1 | random
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | seat | civ2 | human
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | endturn
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | move | u2 | e
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | move | u2 | e
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | move | u2 | e
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | move | u2 | e
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | move | u2 | e
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | move | u2 | e
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | move | u2 | e
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | move | u2 | e
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | attack | u2 | e
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | score | civ1
+EXPECT_OUT_LACKS | peace=0 | SABOTAGE m3 CAUGHT: a battle does not reset the peace
+# ---- M4
+MKDIR | m4/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m4/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m4/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m4/civ_op.c
+RUN | sed | -i | s/\* W->turn >= rule_diff(W->diff, "term_year")/* W->turn > rule_diff(W->diff, "term_year")/ | $T/m4/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m4: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m4/ops/+x/civ_op.+x | $T/m4/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m4: the mutant compiles
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | new | 4 | small | easy | 1 | random
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | found | u1
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | seat | civ2 | human
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+EXPECT_OUT_LACKS | VICTORY | SABOTAGE m4 CAUGHT: the year 2100 itself does not end the game (the real op: TURN 2)
+# ---- M5
+MKDIR | m5/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m5/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m5/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m5/civ_op.c
+RUN | sed | -i | s/if (s > best) { best = s; win = civ; }/if (s >= best) { best = s; win = civ; }/ | $T/m5/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m5: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m5/ops/+x/civ_op.+x | $T/m5/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m5: the mutant compiles
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | new | 4 | small | easy | 1 | random
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | found | u1
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
+EXPECT_OUT_LACKS | VICTORY\pciv1 | SABOTAGE m5 CAUGHT: a tie goes to the HIGHEST civ number (the real op: civ1)
+# ---- M6
+MKDIR | m6/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m6/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m6/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m6/civ_op.c
+RUN | sed | -i | s/W->turn >= rule_diff(W->diff, "term_year")/W->turn >= rule("diff_easy_term_year")/ | $T/m6/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m6/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m6: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m6/ops/+x/civ_op.+x | $T/m6/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m6: the mutant compiles
+RUN | cp | $T/fe/rules.pdl | $T/m6/rules.pdl
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | found | u1
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | seat | civ2 | human
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | endturn
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | endturn
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | victory
+EXPECT_OUT_LACKS | winner=civ1 | SABOTAGE m6 CAUGHT: every difficulty ends in the easy year (the real op: normal ends on TURN 2)
+# ---- M7
+MKDIR | m7/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m7/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m7/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m7/civ_op.c
+RUN | sed | -i | s/rowf(R, "VICTORY\pciv%d\pscore\p%d", win, W->turn);/;/ | $T/m7/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m7: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7/ops/+x/civ_op.+x | $T/m7/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m7: the mutant compiles
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | new | 4 | small | easy | 1 | random
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | found | u1
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | seat | civ2 | human
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | endturn
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | endturn
+EXPECT_OUT_LACKS | VICTORY | SABOTAGE m7 CAUGHT: the victory row is not written
+# ---- M8
+MKDIR | m8/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m8/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m8/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m8/civ_op.c
+RUN | sed | -i | s/if (W->victory) return bad(at, "a row after the victory: the game is over");// | $T/m8/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m8/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m8: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m8/ops/+x/civ_op.+x | $T/m8/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m8: the mutant compiles
+RUN | cp | $T/f5.txt | $T/m8/l.txt
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | verify
+EXPECT_EXIT | 0 | SABOTAGE m8 CAUGHT: a row after the victory replays (the real op: 14)
+# ---- M9
+MKDIR | m9/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m9/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m9/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m9/civ_op.c
+RUN | sed | -i | s/if (strcmp(g_lines\[at + i - from\], R->r\[i\])) {/if (0) {/ | $T/m9/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m9/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m9: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m9/ops/+x/civ_op.+x | $T/m9/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m9: the mutant compiles
+RUN | cp | $T/f1.txt | $T/m9/l.txt
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | verify
+EXPECT_EXIT | 0 | SABOTAGE m9 CAUGHT: without the derived-row compare a forged SCORE row replays (the real op: 14)
+# ---- M10
+MKDIR | m10/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m10/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m10/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m10/civ_op.c
+RUN | sed | -i | s/if (W->c\[i\].civ == civ) { int h\[3\]/if (1) { int h[3]/ | $T/m10/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m10/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m10: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m10/ops/+x/civ_op.+x | $T/m10/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m10: the mutant compiles
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | new | 4 | small | easy | 1 | random
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | found | u1
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | seat | civ2 | human
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | endturn
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | endturn
+EXPECT_OUT_LACKS | SCORE\pciv2\p6 | SABOTAGE m10 CAUGHT: a civ is credited with the cities of every civ (the real op: civ2 scores 6)
+# ---- M11
+MKDIR | m11/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m11/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m11/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m11/civ_op.c
+RUN | sed | -i | s/W->turn++; W->peace++;/W->turn++;/ | $T/m11/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m11/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m11: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m11/ops/+x/civ_op.+x | $T/m11/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m11: the mutant compiles
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | new | 4 | small | easy | 1 | random
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | found | u1
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | seat | civ2 | human
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | endturn
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | endturn
+EXPECT_OUT_LACKS | SCORE\pciv1\p7 | SABOTAGE m11 CAUGHT: turns of peace never accumulate
+# ---- M12
+MKDIR | m12/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m12/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m12/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m12/civ_op.c
+RUN | sed | -i | s/W.vkind ? "score" : "conquest"/"conquest"/ | $T/m12/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m12/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m12: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m12/ops/+x/civ_op.+x | $T/m12/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m12: the mutant compiles
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | new | 4 | small | easy | 1 | random
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | found | u1
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | seat | civ2 | human
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | victory
+EXPECT_OUT_LACKS | kind=score | SABOTAGE m12 CAUGHT: the victory kind is always conquest
+# ---- M13
+MKDIR | m13/ops/+x
+RUN | cp | $T/fd/rules.pdl | $T/m13/rules.pdl
+RUN | cp | $T/fd/text.pdl | $T/m13/text.pdl
+COPY | @.apps/civ-snes/ops/civ_op.c | m13/civ_op.c
+RUN | sed | -i | s/(ty - rule("year0") + st - 1) \/ st/(ty - rule("year0")) \/ st/ | $T/m13/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m13/civ_op.c
+EXPECT_EXIT | 1 | SABOTAGE m13: the mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m13/ops/+x/civ_op.+x | $T/m13/civ_op.c
+EXPECT_EXIT | 0 | SABOTAGE m13: the mutant compiles
+RUN | cp | $T/fq/rules.pdl | $T/m13/rules.pdl
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m13/ops/+x/civ_op.+x | $T/m13/l.txt | terminal
+EXPECT_OUT_LACKS | term_turn=866 | SABOTAGE m13 CAUGHT: the terminal turn is rounded down (865)
+CLEAN |

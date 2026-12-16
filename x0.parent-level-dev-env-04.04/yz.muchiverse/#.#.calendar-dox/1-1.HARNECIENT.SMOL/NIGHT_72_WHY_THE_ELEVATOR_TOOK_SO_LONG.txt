@@ -1,0 +1,52 @@
+# NIGHT 72 — Why the Elevator Took So Long
+# ====================================================================
+# Title: "NIGHT 72 — Why the Elevator Took So Long"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Voice profiles: as in night_voices.pdl. The owner judges the voices by ear.
+# Topic: 2026-11-30 to 2026-12-01. A lesson from one long session: a film of an elevator ride that should have been made from the real game board, and was first made from drawings.
+# Source: 16.game/ELEVATOR-RIDE-SESSION-POSTMORTEM-WHY-IT-TOOK-SO-LONG-2026-12-01.md, 13.agent-coms/GROK/SKILL-BOARD-PHOTO-AND-DRIVING-FOR-GROK-2026-12-01.md, and the feature index 02-architecture/FEATURE-INDEX-CHECK-BEFORE-BUILDING-2026-12-01.md. Labels: RAN means run and the result seen. READ means read in the code or the docs. NOT BUILT means it does not exist.
+#
+# Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 68 to 71.
+
+**THE NARRATOR:** Night seventy-two. The owner asked for a simple thing: the view from inside an elevator, going up, in the same game where the jump and the water gun were already filmed. It took two days. This night asks why.
+
+**MAXINE:** The jump and the gun films were real. Why was the elevator different?
+
+**TOMO:** It was not supposed to be. READ: the jump, water-gun and gun films were made from the real playable board. The keys are sent through a relay file, the window is photographed, and each photo is opened and described. The elevator should have been the same. Instead, the first films were drawings made from numbers, and the owner had to say so.
+
+**RAHWEH:** Why did a drawing come first?
+
+**TOMO:** Because the drawing was quick to make, and the real board was hard to reach. RAN: the camera kept landing inside a brick wall, and the rider's height was not visible on the screen. A drawing hides that problem. It does not solve it, and the owner had to ask for the real view again.
+
+**MAXINE:** What else cost the time?
+
+**TOMO:** The documents. The skill for driving the 3D board already had the exact camera tool, the relay recipe and the traps. The skill for photographing the debil display already had the nested-display recipe. Neither was opened at the start. The camera was steered with guessed keys for hours, and the exact tool, the one that writes camera numbers directly, was found only when the owner asked.
+
+**RAHWEH:** And the scratch copies?
+
+**TOMO:** RAN: the copy on the test machine had an old checker program and old building data. A verified ride looked broken there. The error said the ledger could not be reproduced, and the first reading was that the ledger was wrong. It was the copy. The rule now: copy the live data and the live program together, then check.
+
+**MAXINE:** Did anyone fix a thing by changing a number that should not change?
+
+**TOMO:** One engine change was reasoned wrongly: a storey zero cabin would have been drawn below the ground. It was not committed. And one hand edit of a game state file was made to get past a blocker. That breaks the rule that game state changes only through verbs, and it is an open defect now.
+
+**THE NARRATOR:** Now the question the owner asked: would the next agent do better, or worse?
+
+**RAHWEH:** Worse, unless it reads the documents first.
+
+**TOMO:** Yes. Without the skill, the next agent re-learns the keys, guesses the camera, hand edits a state file when stuck, and presents a drawing as a photo. That is the easiest path, and it looks like progress. So the skill file for the other AI is written as the first page to read, with the host address, the display number, the photo tool path, the relay keys, the camera tool, and the stale-copy trap.
+
+**MAXINE:** What is the rule to take away?
+
+**THE NARRATOR:** Before any film of a game step, open the feature index and the skill. Use the real board. Photograph by window, open every picture, and say what is in it. Set the camera with the house tool, not with guessed keys. Never move a state file by hand. A drawing needs the owner's yes first.
+
+**MAXINE:** And the elevator itself?
+
+**TOMO:** NOT BUILT as a real-window film. RAN: the ride ledger verifies, the rider's level is right at the top floor, and the exit is recorded. The first-person camera still sits inside a wall at the seat, so the cabin is not in any photo yet. The next step is to place the camera outside the building, in third person, using the house camera tool, and photograph storey zero, storey four and the exit.
+
+**RAHWEH:** So the lesson is not about the elevator.
+
+**THE NARRATOR:** No. It is about the map. The map was in the documents, and the session walked past it.
+
+**MAXINE:** Night seventy-two. The real board, the real photo, and the documents read first.

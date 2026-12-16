@@ -1,0 +1,34 @@
+# room_op (2026-12-13, drafted by opencode/muse-ember-1.1-free via oc_job_op, read line by line by me): builds a PAGE (desk) of a book from rows (@.apps/0_the_title_screen/ops/room_op.c, rooms.pdl). Scratch only. Checks the title room: size, six hotspots, a spawn, deterministic bytes, and the refusals. NOT proven here: that the 3D board draws it (needs the page switch, roadmap R3).
+RESULTS | ../results/room_op.txt
+CASE    | room
+SCRATCH |
+MKDIR | d
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/cells.txt | d/cells.txt
+COPY | @.apps/0_the_title_screen/rooms.pdl | rooms.pdl
+WRITE | dup.pdl | ROOM \p t \p 5 \p 5 \p 3\nCELL \p t \p 1 \p 1 \p spawn \p s\nCELL \p t \p 1 \p 1 \p hotspot \p h \p v \p -\n
+WRITE | nospawn.pdl | ROOM \p t \p 5 \p 5 \p 3\nCELL \p t \p 1 \p 1 \p hotspot \p h \p v \p -\n
+WRITE | outside.pdl | ROOM \p t \p 5 \p 5 \p 3\nCELL \p t \p 9 \p 1 \p spawn \p s\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/room_op | $HOUSE/@.apps/0_the_title_screen/ops/room_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/room_op | build | $T/rooms.pdl | title | $T/d
+EXPECT_OUT | room=title w=13 d=8 hotspots=6 | title-room-built
+EXPECT_HAS | d/cells.txt | width=13 | width-written
+EXPECT_HAS | d/hotspots.txt | spawn 6 6 | spawn-listed
+EXPECT_HAS | d/map.txt | 3333333333333 | floor-glyphs
+RUN | $T/room_op | build | $T/dup.pdl | t | $T/d
+EXPECT_EXIT | 2 | NEGATIVE-two-cells-on-one-spot-refused
+RUN | $T/room_op | build | $T/nospawn.pdl | t | $T/d
+EXPECT_EXIT | 2 | NEGATIVE-no-spawn-refused
+RUN | $T/room_op | build | $T/outside.pdl | t | $T/d
+EXPECT_EXIT | 2 | NEGATIVE-cell-outside-the-room-refused
+RUN | $T/room_op | build | $T/rooms.pdl | nopage | $T/d
+EXPECT_EXIT | 2 | NEGATIVE-unknown-page-refused
+WRITE | big.pdl | ROOM \p t \p 512 \p 512 \p 3\nCELL \p t \p 511 \p 511 \p spawn \p s\nCELL \p t \p 500 \p 510 \p hotspot \p h \p goto \p x\n
+WRITE | toobig.pdl | ROOM \p t \p 513 \p 5 \p 3\nCELL \p t \p 1 \p 1 \p spawn \p s\n
+RUN | $T/room_op | build | $T/big.pdl | t | $T/d
+EXPECT_OUT | room=t w=512 d=512 hotspots=1 | a-512-by-512-room-builds-the-cap-raised-from-40-to-96-to-256-to-512-in-2026-12-14
+EXPECT_HAS | d/cells.txt | width=512 | the-wide-width-is-written
+EXPECT_HAS | d/hotspots.txt | spawn 511 511 | the-far-corner-spawn-is-listed
+RUN | $T/room_op | build | $T/toobig.pdl | t | $T/d
+EXPECT_EXIT | 2 | NEGATIVE-a-room-wider-than-512-is-refused
+CLEAN |

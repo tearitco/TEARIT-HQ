@@ -1,0 +1,143 @@
+# book_search: the BOOK dropdown search (D163): rpg-edit board (pchq-board.xhtpm cli_io bk-search + pchq_board_projector narrowing) and the LyfeDesk top bar (the renderer's generic dock dd-search, WIRING rows only here).
+# Hypotheses (written before building): H1 text "rm" narrows the book rows from 6 to the 2 whose label contains it (case-insensitive) and the fixed head/tail rows drop out; H2 empty text restores 6 and publishes NO first id (a stray Enter opens nothing);
+# H3 book_first_id = the first match; H4 no match = book_none "no books match" and 0 rows; H5 the Desk search (tb-desk) still narrows and the two keys do not touch each other; H6 CONTROL: a stale tb-book value DOES narrow the projector output (the owner's stuck bug),
+# so the reset on open/close is the renderer's job: wiring rows below, the live proof is the debil run recorded in D163. Every mutant of the projector must FAIL one of these rows.
+# Method: the projector is compiled from source into $T and run as a short-lived daemon (timeout 2) on a scratch house with three books and a scratch package folder; the answer is read from <pkg>/state/ui.txt.
+RESULTS | ../results/book_search.txt
+ENV | LC_ALL | C
+SCRATCH |
+MKDIR | b
+MKDIR | h/@.apps/pc/pc-pchq/pieces/system/maps/rmmc
+MKDIR | h/@.apps/pc/pc-pchq/pieces/system/maps/rm-tutorial
+MKDIR | h/@.apps/pc/pc-pchq/pieces/system/maps/teario
+MKDIR | h/@.apps/piececraft-hq/pieces/system/maps
+WRITE | h/@.apps/pc/pc-pchq/pieces/system/maps/rmmc/game.pdl | GAME   \p label   \p RM sandbox\n
+WRITE | h/@.apps/pc/pc-pchq/pieces/system/maps/rm-tutorial/game.pdl | GAME   \p driver   \p x\n
+WRITE | h/@.apps/pc/pc-pchq/pieces/system/maps/teario/game.pdl | GAME   \p label   \p Teario\n
+MKDIR | p0/state
+MKDIR | p1/state
+MKDIR | p2/state
+MKDIR | p3/state
+MKDIR | p4/state
+WRITE | p1/cli_io_state.txt | tb-book=RM\n
+WRITE | p2/cli_io_state.txt | tb-book=zzz\n
+WRITE | p3/cli_io_state.txt | tb-desk=zzz\n
+WRITE | p4/cli_io_state.txt | tb-book=rm\ntb-desk=page\n
+
+CASE | build
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/b/real.+x | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c
+EXPECT_EXIT | 0 | projector-compiles
+
+CASE | narrow
+RUN | timeout | 2 | $T/b/real.+x | $T/h | $T/p0 | pc
+EXPECT_HAS | $T/p0/state/ui.txt | n_file_opts=006 | H2-empty-text-full-list-6-rows
+EXPECT_HAS | $T/p0/state/ui.txt | book_first_id=\nbook_none=\n | H2-empty-text-no-first-id-and-no-none-row
+RUN | timeout | 2 | $T/b/real.+x | $T/h | $T/p1 | pc
+EXPECT_HAS | $T/p1/state/ui.txt | n_file_opts=002 | H1-RM-narrows-6-to-2-case-insensitive
+EXPECT_HAS | $T/p1/state/ui.txt | f_0_label=rm-tutorial | H1-first-row
+EXPECT_HAS | $T/p1/state/ui.txt | f_1_label=RM sandbox | H1-second-row
+EXPECT_LACKS | $T/p1/state/ui.txt | default-legacy | H1-fixed-tail-row-dropped
+EXPECT_HAS | $T/p1/state/ui.txt | book_first_id=rm-tutorial | H3-first-match-id
+RUN | timeout | 2 | $T/b/real.+x | $T/h | $T/p2 | pc
+EXPECT_HAS | $T/p2/state/ui.txt | n_file_opts=000 | H4-no-match-0-rows
+EXPECT_HAS | $T/p2/state/ui.txt | book_none=no books match | H4-no-match-row-text
+EXPECT_HAS | $T/p2/state/ui.txt | book_first_id=\n | H4-no-match-first-id-empty-so-Enter-opens-nothing
+RUN | timeout | 2 | $T/b/real.+x | $T/h | $T/p3 | pc
+EXPECT_HAS | $T/p3/state/ui.txt | n_file_opts=006 | H5-desk-key-does-not-narrow-books
+EXPECT_HAS | $T/p3/state/ui.txt | n_desk_opts=000 | H5-desk-search-still-narrows-desks-to-0
+RUN | timeout | 2 | $T/b/real.+x | $T/h | $T/p4 | pc
+EXPECT_HAS | $T/p4/state/ui.txt | n_file_opts=002 | H5-both-keys-set-books-narrow
+EXPECT_HAS | $T/p4/state/ui.txt | n_desk_opts=001 | H5-both-keys-set-desk-page-matches-the-one-desk
+CASE | stale-control
+EXPECT_HAS | $T/p2/state/ui.txt | n_file_opts=000 | H6-CONTROL-a-stale-value-narrows-the-list-to-0-(why-the-renderer-reset-matters)
+
+CASE | wiring
+EXPECT_HAS | $HOUSE/@.apps/rpg-edit-hq/board/pchq-board.xhtpm | <cli_io id="bk-search" target_id="tb-book" | board-book-dropdown-has-the-search-field
+EXPECT_HAS | $HOUSE/@.apps/rpg-edit-hq/board/pchq-board.xhtpm | label="search: " | field-is-labelled-search
+EXPECT_HAS | $HOUSE/@.apps/rpg-edit-hq/board/pchq-board.xhtpm | show="${book_none}" | no-match-row-wired
+RUN | grep | -qF | -e | kh_dd_search_reset(dd_search_el) | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_core_render.c
+EXPECT_EXIT | 0 | renderer-resets-a-dropdown-search-on-open-and-close
+RUN | grep | -qF | -e | snprintf(s->id, sizeof(s->id), "dd-search") | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_core_render.c
+EXPECT_EXIT | 0 | top-bar-generic-dock-search-exists
+EXPECT_HAS | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_action.sh | [ -n "$ARG" ] | load-map-ignores-an-empty-arg
+
+CASE | mutant-1
+RUN | cp | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m1.c
+RUN | sed | -i | s@return strstr(lc, q_lc) != NULL;@return 1;@ | $T/b/m1.c
+RUN | cmp | -s | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m1.c
+EXPECT_EXIT | 1 | mutant-1-source-really-differs-(vacuity-guard)
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/piececraft-hq/ops | -o | $T/b/m1.+x | $T/b/m1.c
+EXPECT_EXIT | 0 | mutant-1-compiles
+MKDIR | m1/state
+WRITE | m1/cli_io_state.txt | tb-book=RM\n
+RUN | timeout | 2 | $T/b/m1.+x | $T/h | $T/m1 | pc
+EXPECT_HAS | $T/m1/state/ui.txt | n_file_opts= | mutant-1-runs-(a-crash-would-fake-a-catch)
+EXPECT_LACKS | $T/m1/state/ui.txt | n_file_opts=002 | SABOTAGE-1-no-filter-keeps-all-3-books-(real-gives-2)
+EXPECT_HAS | $T/m1/state/ui.txt | n_file_opts=003 | SABOTAGE-1-caught-(mutant-shows-3-not-2)
+
+CASE | mutant-2
+RUN | cp | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m2.c
+RUN | sed | -i | s@(char)(raw\[i\] + 32)@raw[i]@ | $T/b/m2.c
+RUN | cmp | -s | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m2.c
+EXPECT_EXIT | 1 | mutant-2-source-really-differs-(vacuity-guard)
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/piececraft-hq/ops | -o | $T/b/m2.+x | $T/b/m2.c
+EXPECT_EXIT | 0 | mutant-2-compiles
+MKDIR | m2/state
+WRITE | m2/cli_io_state.txt | tb-book=RM\n
+RUN | timeout | 2 | $T/b/m2.+x | $T/h | $T/m2 | pc
+EXPECT_HAS | $T/m2/state/ui.txt | n_file_opts= | mutant-2-runs-(a-crash-would-fake-a-catch)
+EXPECT_HAS | $T/m2/state/ui.txt | n_file_opts=000 | SABOTAGE-2-case-sensitive-query-matches-nothing-(real-gives-2)
+
+CASE | mutant-3
+RUN | cp | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m3.c
+RUN | sed | -i | s@search_query(pkg, "tb-book"@search_query(pkg, "tb-bookx"@ | $T/b/m3.c
+RUN | cmp | -s | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m3.c
+EXPECT_EXIT | 1 | mutant-3-source-really-differs-(vacuity-guard)
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/piececraft-hq/ops | -o | $T/b/m3.+x | $T/b/m3.c
+EXPECT_EXIT | 0 | mutant-3-compiles
+MKDIR | m3/state
+WRITE | m3/cli_io_state.txt | tb-book=RM\n
+RUN | timeout | 2 | $T/b/m3.+x | $T/h | $T/m3 | pc
+EXPECT_HAS | $T/m3/state/ui.txt | n_file_opts= | mutant-3-runs-(a-crash-would-fake-a-catch)
+EXPECT_HAS | $T/m3/state/ui.txt | n_file_opts=006 | SABOTAGE-3-wrong-state-key-never-narrows-(real-gives-2)
+
+CASE | mutant-4
+RUN | cp | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m4.c
+RUN | sed | -i | s@"no books match"@""@ | $T/b/m4.c
+RUN | cmp | -s | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m4.c
+EXPECT_EXIT | 1 | mutant-4-source-really-differs-(vacuity-guard)
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/piececraft-hq/ops | -o | $T/b/m4.+x | $T/b/m4.c
+EXPECT_EXIT | 0 | mutant-4-compiles
+MKDIR | m4/state
+WRITE | m4/cli_io_state.txt | tb-book=zzz\n
+RUN | timeout | 2 | $T/b/m4.+x | $T/h | $T/m4 | pc
+EXPECT_HAS | $T/m4/state/ui.txt | n_file_opts= | mutant-4-runs-(a-crash-would-fake-a-catch)
+EXPECT_LACKS | $T/m4/state/ui.txt | no books match | SABOTAGE-4-no-none-row-(real-prints-it)
+
+CASE | mutant-5
+RUN | cp | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m5.c
+RUN | sed | -i | s@ \&\& book_q_lc\[0\]) snprintf(book_first_id@) snprintf(book_first_id@ | $T/b/m5.c
+RUN | cmp | -s | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m5.c
+EXPECT_EXIT | 1 | mutant-5-source-really-differs-(vacuity-guard)
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/piececraft-hq/ops | -o | $T/b/m5.+x | $T/b/m5.c
+EXPECT_EXIT | 0 | mutant-5-compiles
+MKDIR | m5/state
+WRITE | m5/cli_io_state.txt | 
+RUN | timeout | 2 | $T/b/m5.+x | $T/h | $T/m5 | pc
+EXPECT_HAS | $T/m5/state/ui.txt | n_file_opts= | mutant-5-runs-(a-crash-would-fake-a-catch)
+EXPECT_LACKS | $T/m5/state/ui.txt | book_first_id=\n | SABOTAGE-5-empty-text-would-publish-a-first-id-(real-publishes-none)
+
+CASE | mutant-6
+RUN | cp | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m6.c
+RUN | sed | -i | s@if (!search_hit(full, book_q_lc)) continue;@@ | $T/b/m6.c
+RUN | cmp | -s | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c | $T/b/m6.c
+EXPECT_EXIT | 1 | mutant-6-source-really-differs-(vacuity-guard)
+RUN | gcc | -std=gnu11 | -w | -O2 | -I | $HOUSE/@.apps/piececraft-hq/ops | -o | $T/b/m6.+x | $T/b/m6.c
+EXPECT_EXIT | 0 | mutant-6-compiles
+MKDIR | m6/state
+WRITE | m6/cli_io_state.txt | tb-book=RM\n
+RUN | timeout | 2 | $T/b/m6.+x | $T/h | $T/m6 | pc
+EXPECT_HAS | $T/m6/state/ui.txt | n_file_opts= | mutant-6-runs-(a-crash-would-fake-a-catch)
+EXPECT_HAS | $T/m6/state/ui.txt | n_file_opts=003 | SABOTAGE-6-no-book-row-filter-shows-3-(real-gives-2)
+
+CLEAN |

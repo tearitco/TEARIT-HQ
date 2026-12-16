@@ -1,0 +1,7 @@
+# Lesson fx_first_trade (2026-12-11). Every step is a real photograph of the live +fx app, taken by a relayed click. The rates are placeholders, not market quotes.
+LESSON | fx_first_trade | Your first paper trade
+NOTE | The start money is 100.00 USD. Start money can be changed only before the first trade. Rates and facts are placeholders.
+STEP | 1 | Open the pairs | Tap the Pairs tab. Each pair shows a bid and an ask. | -
+STEP | 2 | Open a pair | Tap EUR/USD. The ticket shows your balances, the facts and the Buy and Sell buttons. | -
+STEP | 3 | Sell and read the account | Tap Sell 10 EUR, then open the Account tab. The sale and your balances are listed. | -
+STEP | 4 | Start money is locked | Tap Start with 500.00 USD. It is refused, because start money can change only before the first trade. | -

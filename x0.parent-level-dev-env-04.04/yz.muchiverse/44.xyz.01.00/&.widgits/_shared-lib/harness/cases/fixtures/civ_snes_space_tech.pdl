@@ -1,0 +1,9 @@
+# fixture: four advances (alphabet, space_flight, plastics, robotics) and the stage E unlocks
+TECH | alphabet | - | -
+TECH | space_flight | alphabet | -
+TECH | plastics | alphabet | -
+TECH | robotics | alphabet | -
+UNLOCK | apollo | space_flight
+UNLOCK | structure | space_flight
+UNLOCK | component | plastics
+UNLOCK | module | robotics

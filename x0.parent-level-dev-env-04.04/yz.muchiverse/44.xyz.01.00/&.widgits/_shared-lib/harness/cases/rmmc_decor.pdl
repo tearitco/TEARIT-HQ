@@ -1,0 +1,68 @@
+# rmmc_decor (2026-12-09): grass and flowers as DATA (@.apps/rmmc/decor.pdl) placed by ONE deterministic op (rmmc_decor_op). Scratch only; the op is compiled from source.
+# HAND numbers: tiny map z=0: x0..3 grass_top gy4, x4..5 sand gy4, x6..7 stone gy8, x8..9 sand gy2 water_level 3 (water). With density 1000 every grass cell gets a plant and nothing else does.
+# Real map, centre (120,110) radius 31 (63 x 63 = 3969 cells): measured 359 plants on seed 7; the band 250..450 plants (63..113 per 1000 cells) is a wide hand estimate (about 2300 grass cells x 0.12..0.15).
+RESULTS | ../results/rmmc_decor.txt
+
+CASE | real-map-deterministic-density-and-ground
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/op | $HOUSE/@.apps/rmmc/ops/rmmc_decor_op.c
+EXPECT_EXIT | 0 | op-compiles-with-zero-warnings
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -DDECOR_MUT_NO_GROUND | -o | $T/op_bad | $HOUSE/@.apps/rmmc/ops/rmmc_decor_op.c
+EXPECT_EXIT | 0 | sabotaged-build-compiles
+WRITE | ground.awk | BEGIN{FS="[ ]*[\p][ ]*\p[ ]+"}\n$1=="RUN"{for(x=$3;x<$3+$4;x++){k[x","$2]=$6;g[x","$2]=$5;w[x","$2]=$8}next}\n$1=="META"{next}\nNF==3{n++;key=$1","$2;if(!(key in k))nomap++;else{if(k[key]!="grass_top")bad++;if(w[key]+0>g[key]+0)water++;if(k[key]=="stone")stone++}if(seen[key]++)dup++}\nEND{print "n="n+0" nomap="nomap+0" ground="bad+0" water="water+0" stone="stone+0" dup="dup+0}\n
+RUN | sh | -c | $T/op $HOUSE/@.apps/rmmc/decor.pdl $HOUSE/@.apps/rmmc/vox/terrain.heightmap $HOUSE/@.apps/rmmc/biomes.pdl list 120 110 31 7 > $T/a.txt
+EXPECT_EXIT | 0 | list-runs
+RUN | sh | -c | $T/op $HOUSE/@.apps/rmmc/decor.pdl $HOUSE/@.apps/rmmc/vox/terrain.heightmap $HOUSE/@.apps/rmmc/biomes.pdl list 120 110 31 7 > $T/b.txt
+RUN | cmp | $T/a.txt | $T/b.txt
+EXPECT_EXIT | 0 | DETERMINISM-same-input-same-bytes
+RUN | sh | -c | $T/op $HOUSE/@.apps/rmmc/decor.pdl $HOUSE/@.apps/rmmc/vox/terrain.heightmap $HOUSE/@.apps/rmmc/biomes.pdl list 120 110 31 8 > $T/c.txt
+RUN | cmp | -s | $T/a.txt | $T/c.txt
+EXPECT_EXIT | 1 | NEGATIVE-another-seed-gives-other-bytes
+RUN | sh | -c | wc -l < $T/a.txt
+CAPTURE | n
+EXPECT_GE | $n | 250 | density-lower-band-250-plants-in-3969-cells
+EXPECT_LE | $n | 450 | density-upper-band-450-plants-in-3969-cells
+RUN | sh | -c | awk -f $T/ground.awk $HOUSE/@.apps/rmmc/vox/terrain.heightmap $T/a.txt
+EXPECT_OUT_IS | n=$n nomap=0 ground=0 water=0 stone=0 dup=0 | ground-only-grass-top-no-water-no-stone-never-two-per-cell-all-on-the-map
+RUN | sh | -c | $T/op_bad $HOUSE/@.apps/rmmc/decor.pdl $HOUSE/@.apps/rmmc/vox/terrain.heightmap $HOUSE/@.apps/rmmc/biomes.pdl list 120 110 31 7 > $T/bad.txt
+RUN | sh | -c | awk -f $T/ground.awk $HOUSE/@.apps/rmmc/vox/terrain.heightmap $T/bad.txt \p grep -c 'ground=0'
+EXPECT_OUT_IS | 0 | NEGATIVE-CONTROL-sabotaged-build-ignoring-the-ground-rule-FAILS-the-ground-check
+RUN | sh | -c | grep -c 'tall_grass' $T/a.txt
+CAPTURE | tg
+EXPECT_GE | $tg | 1 | tall-grass-is-placed
+RUN | sh | -c | awk '{print $3}' $T/a.txt \p sort -u \p paste -sd' '
+EXPECT_OUT_IS | blue_orchid dandelion poppy tall_grass | all-four-kinds-appear-in-the-region
+
+CASE | at-agrees-with-list-and-bad-usage-is-refused
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/op | $HOUSE/@.apps/rmmc/ops/rmmc_decor_op.c
+RUN | sh | -c | set -- $($T/op $HOUSE/@.apps/rmmc/decor.pdl $HOUSE/@.apps/rmmc/vox/terrain.heightmap - list 120 110 5 7 \p head -1); test -n "$3" && test "$($T/op $HOUSE/@.apps/rmmc/decor.pdl $HOUSE/@.apps/rmmc/vox/terrain.heightmap - at $1 $2 7)" = "$3" && echo same
+EXPECT_OUT_IS | same | at-names-the-same-kind-as-the-first-list-row
+RUN | $T/op | $HOUSE/@.apps/rmmc/decor.pdl | $HOUSE/@.apps/rmmc/vox/terrain.heightmap | - | at | 0 | 0 | 7
+EXPECT_OUT_IS | none | HAND-cell-0-0-is-sand-so-none
+RUN | $T/op | $HOUSE/@.apps/rmmc/decor.pdl | $HOUSE/@.apps/rmmc/vox/terrain.heightmap | - | at | 900 | 900 | 7
+EXPECT_OUT_IS | none | NEGATIVE-a-cell-off-the-map-has-no-plant
+RUN | $T/op | $T/no_such.pdl | $HOUSE/@.apps/rmmc/vox/terrain.heightmap | - | at | 1 | 1 | 7
+EXPECT_EXIT | 2 | NEGATIVE-a-missing-decor-file-is-refused
+RUN | $T/op | $HOUSE/@.apps/rmmc/decor.pdl | $HOUSE/@.apps/rmmc/vox/terrain.heightmap | - | list | 1 | 1
+EXPECT_EXIT | 2 | NEGATIVE-list-without-radius-and-seed-is-refused
+
+CASE | tiny-hand-map-ground-water-stone-trunk-and-one-per-cell
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/op | $HOUSE/@.apps/rmmc/ops/rmmc_decor_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -DDECOR_MUT_NO_GROUND | -o | $T/op_bad | $HOUSE/@.apps/rmmc/ops/rmmc_decor_op.c
+WRITE | t.hm | META\p width\p 16\nMETA\p height\p 4\nRUN\p 0\p 0\p 4\p 4\p grass_top\p grass_side\p -1\nRUN\p 0\p 4\p 2\p 4\p sand\p sand\p -1\nRUN\p 0\p 6\p 2\p 8\p stone\p stone\p -1\nRUN\p 0\p 8\p 2\p 2\p sand\p sand\p 3\n
+WRITE | full.pdl | DECOR\p tall_grass\p grass_top\p any\p 1000\p 3\p 5d9a3a\p x\n
+WRITE | two.pdl | DECOR\p tall_grass\p grass_top\p any\p 600\p 3\p 5d9a3a\p x\nDECOR\p poppy\p grass_top\p any\p 400\p 3\p d62828\p x\n
+WRITE | high.pdl | DECOR\p tall_grass\p grass_top\p any\p 1000\p 5\p 5d9a3a\p x\n
+WRITE | trees.pdl | TREE\p t\p 2\p 0\p 6\p 2\p 4\n
+RUN | sh | -c | $T/op $T/full.pdl $T/t.hm - list 8 0 8 1 \p tr '\n' ';'
+EXPECT_OUT_IS | 0 0 tall_grass;1 0 tall_grass;2 0 tall_grass;3 0 tall_grass; | HAND-density-1000-fills-the-4-grass-cells-and-nothing-on-sand-stone-or-water
+RUN | sh | -c | $T/op $T/two.pdl $T/t.hm - list 8 0 8 1 \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 4 | HAND-two-kinds-sharing-one-roll-still-give-exactly-one-plant-per-grass-cell
+RUN | sh | -c | $T/op $T/full.pdl $T/t.hm $T/trees.pdl list 8 0 8 1 \p tr '\n' ';'
+EXPECT_OUT_IS | 0 0 tall_grass;1 0 tall_grass;3 0 tall_grass; | HAND-the-tree-trunk-cell-2-0-holds-no-plant
+RUN | sh | -c | $T/op $T/high.pdl $T/t.hm - list 8 0 8 1 \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 0 | HAND-min-level-5-excludes-ground-4
+RUN | sh | -c | $T/op_bad $T/full.pdl $T/t.hm - list 8 0 8 1 \p tr '\n' ';'
+EXPECT_OUT_IS | 0 0 tall_grass;1 0 tall_grass;2 0 tall_grass;3 0 tall_grass;4 0 tall_grass;5 0 tall_grass; | NEGATIVE-CONTROL-sabotage-puts-plants-on-sand-(ground-rule-ignored)-but-still-never-on-stone-or-water

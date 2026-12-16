@@ -1,0 +1,6 @@
+# event.pal - COMPILED from event.ir.pdl by hai_op (the h-ai apply step); wrappers cmd_<id>.sh
+exec cmd_1.sh
+exec cmd_2.sh
+exec cmd_3.sh
+exec cmd_4.sh
+halt

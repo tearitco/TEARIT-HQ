@@ -1,0 +1,33 @@
+/* nb_worker_microtask_raf.c - microtask queue and rAF bindings (mechanical extract, single-TU include) */
+/* A queueMicrotask() callback, executed by the QuickJS native job queue
+ * (JS_EnqueueJob) inside run_event_loop's drain; `this` = globalThis. */
+static JSValue microtask_job(JSContext *ctx, int argc, JSValueConst *argv) {
+    JSValue g = JS_GetGlobalObject(ctx);
+    JSValue r = JS_Call(ctx, argv[0], g, 0, NULL);
+    JS_FreeValue(ctx, g);
+    if (JS_IsException(r)) {
+        nb_report_cb_error(ctx, "queueMicrotask");
+        JS_FreeValue(ctx, r);
+    } else {
+        JS_FreeValue(ctx, r);
+    }
+    return JS_UNDEFINED;
+}
+static JSValue nb_queueMicrotask(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc < 1 || !JS_IsFunction(ctx, argv[0])) {
+        JS_ThrowTypeError(ctx, "queueMicrotask requires a function argument");
+        return JS_EXCEPTION;
+    }
+    if (JS_EnqueueJob(ctx, microtask_job, 1, argv) < 0) {
+        JS_ThrowOutOfMemory(ctx);
+        return JS_EXCEPTION;
+    }
+    return JS_UNDEFINED;
+}
+static JSValue nb_raf(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    if (argc > 0 && JS_IsFunction(ctx, argv[0]) && g_raf_fires < MAX_RAF_FRAMES) {
+        g_raf_fires++;
+        timer_schedule(ctx, argv[0], RAF_MS, 0, 0, NULL);
+    }
+    return JS_UNDEFINED;
+}

@@ -1,0 +1,8 @@
+# manifest.pdl - Dope Wars, the classic and sim phone game (2026-12-01). Design: 16.game/DOPE-WARS-PHONE-APP-DESIGN-AND-QUESTIONS-2026-12-01.md. Rules: rules.pdl (every number). State: state.pdl (the ledger).
+APP | id | dope-wars
+TITLE | dope wars
+ICON | icon
+ORDER | 3
+ORIENT | portrait
+PLATFORM | 1
+SCREEN | home | screens/game.xhtpm

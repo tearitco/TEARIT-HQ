@@ -1,0 +1,6 @@
+# yard_air.dims.pdl - REAL dimensions (public specifications) of the AIR page designs. DESIGN | name | major m | minor m | height m | cx | cy | min shapes | max shapes. major = the longer side of the bounding box (an aircraft: the larger of length and wingspan), minor = the shorter, height above the ground.
+DESIGN | fighter  | 15.0 | 10.0 | 4.9  | 10 | 10 | 5 | 24
+DESIGN | trainer  | 14.1 | 7.7  | 3.9  | 10 | 22 | 5 | 24
+DESIGN | airliner | 37.6 | 35.8 | 11.8 | 40 | 12 | 8 | 40
+DESIGN | v2       | 3.6  | 3.6  | 14.0 | 10 | 33 | 3 | 16
+DESIGN | falcon   | 72.0 | 4.5  | 5.5  | 36 | 38 | 6 | 30

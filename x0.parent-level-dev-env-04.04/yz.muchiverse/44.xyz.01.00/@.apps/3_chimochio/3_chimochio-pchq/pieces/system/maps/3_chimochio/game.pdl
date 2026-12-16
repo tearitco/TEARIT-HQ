@@ -1,0 +1,11 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+# 3_chimochio (2026-12-15): the classic 4-player board map071 (42x52, RPG Maker tiles and sprites) as its own editor book. Art = #.NNEST_ASSETS (rmmv-www-img, tsots-parallax, tsots-characters) via assets.pdl pointers; map.painted.png is the board picture.
+GAME         | type               | board-game
+GAME         | icon               | 
+GAME         | label              | Chimochio
+GAME         | chunk_0_x          | 0
+GAME         | chunk_0_y          | 0
+GAME         | n_desks            | 1
+GAME         | desk_1_id         | map071
+GAME         | desk_1_label      | map071 chimochio 4x4

@@ -1,0 +1,5 @@
+IMPACT | generic | 37500 | 75
+IMPACT | steel | 37500 | 46
+IMPACT | glass | 37500 | 375
+IMPACT | generic | 50000 | 100
+IMPACT | generic | 0 | 0

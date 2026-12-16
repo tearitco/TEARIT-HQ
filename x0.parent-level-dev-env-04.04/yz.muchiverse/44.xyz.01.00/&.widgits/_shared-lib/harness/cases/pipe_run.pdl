@@ -1,0 +1,67 @@
+# pipe_run (2026-12-09, D241 step 2): pipe_op RUNS stages. HAND facts: a stage whose needed stage is not proven is refused (5); an op runs as a child with no shell, its artifact is hashed after it, then ITS checks run and write CHECK rows; an op that exits non-zero is `failed`;
+# an op that exits 0 but did not make its artifact is failed (3); an op past PIPE_LIMIT is killed by alarm (exit 99 recorded); a gate=cpu stage with no PIPE_CPU_GATE is refused (6); an unset ${NAME} refuses the op (recorded as exit 2);
+# resume runs forward and STOPS at a picture that nobody has looked at (7); a second writer is refused by the lock (8). Scratch dir only; stage ops are tiny sh and sleep commands.
+RESULTS | ../results/pipe_run.txt
+ENV | LC_ALL | C
+ENV | PIPE_TS | 1000
+ENV | PIPE_ACTOR | agent:test
+ENV | PIPE_LIMIT | 2
+CASE | run
+SCRATCH |
+ENV | PIPE_DIR | $T
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/po.+x | $HOUSE/&.widgits/_shared-lib/ops/pipe_op.c
+EXPECT_EXIT | 0 | pipe_op-compiles
+COPY | &.widgits/_shared-lib/harness/fixtures/pipe_run.pipe.pdl | run.pipe.pdl
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 2
+EXPECT_EXIT | 5 | NEGATIVE-use_a-needs-make_a-which-has-never-run
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | check | 1
+EXPECT_EXIT | 5 | NEGATIVE-nothing-to-check-before-a-successful-run
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 1
+EXPECT_EXIT | 0 | the-stage-runs-and-its-check-passes
+EXPECT_HAS | a.txt | built | the-op-really-made-its-artifact
+EXPECT_HAS | led.txt | file_has_built \p PASS | the-check-wrote-a-CHECK-PASS-row
+RUN | sh | -c | $T/po.+x $T/run.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 1 make_a proven | derived-state-says-proven
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 2
+EXPECT_EXIT | 0 | the-second-stage-runs-because-the-first-is-proven
+EXPECT_HAS | led.txt | b_says_built \p PASS | its-check-matched-the-output-text
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 3
+EXPECT_EXIT | 1 | a-stage-that-exits-3-is-not-proven
+RUN | sh | -c | $T/po.+x $T/run.pipe.pdl $T/led.txt why 3 > $T/why3.txt
+EXPECT_HAS | why3.txt | the last EXIT code is 3 | why-names-the-exit-code
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 4
+EXPECT_EXIT | 1 | NEGATIVE-exit-0-without-the-promised-artifact-is-a-lie
+RUN | sh | -c | $T/po.+x $T/run.pipe.pdl $T/led.txt why 4 > $T/why4.txt
+EXPECT_HAS | why4.txt | the last EXIT code is 3 | the-liar-is-recorded-as-exit-3
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 5
+EXPECT_EXIT | 1 | the-slow-stage-is-killed-after-2-seconds
+RUN | sh | -c | $T/po.+x $T/run.pipe.pdl $T/led.txt why 5 > $T/why5.txt
+EXPECT_HAS | why5.txt | the last EXIT code is 99 | killed-by-alarm-is-exit-99
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 6
+EXPECT_EXIT | 6 | NEGATIVE-gate-cpu-with-no-cpu_gate-configured-is-refused
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 8
+EXPECT_EXIT | 1 | an-unset-name-in-the-op-fails-the-stage
+RUN | sh | -c | $T/po.+x $T/run.pipe.pdl $T/led.txt why 8 > $T/why8.txt
+EXPECT_HAS | why8.txt | the last EXIT code is 2 | recorded-as-exit-2-not-run-with-an-empty-argument
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 7
+EXPECT_EXIT | 1 | the-picture-stage-ran-but-is-not-proven-without-a-LOOK
+RUN | sh | -c | $T/po.+x $T/run.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 7 photo look-pending | HONESTY-run-does-not-look-at-pictures
+RUN | sh | -c | : > $T/led.txt.lock
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | run | 1
+EXPECT_EXIT | 8 | NEGATIVE-a-second-writer-is-refused-by-the-lock
+RUN | rm | -f | $T/led.txt.lock
+RUN | $T/po.+x | $T/run.pipe.pdl | $T/led.txt | verify
+EXPECT_EXIT | 0 | the-chain-is-whole-after-all-of-it
+COPY | &.widgits/_shared-lib/harness/fixtures/pipe_resume.pipe.pdl | resume.pipe.pdl
+RUN | $T/po.+x | $T/resume.pipe.pdl | $T/rled.txt | resume
+EXPECT_EXIT | 7 | resume-stops-at-the-picture-nobody-has-looked-at
+RUN | sh | -c | $T/po.+x $T/resume.pipe.pdl $T/rled.txt show > $T/rshow.txt
+EXPECT_HAS | rshow.txt | 1 make proven | resume-ran-stage-1
+EXPECT_HAS | rshow.txt | 2 picture look-pending | and-stage-2-and-stopped
+EXPECT_HAS | rshow.txt | 3 final blocked | HAND-stage-3-did-not-run-it-is-blocked-behind-the-unlooked-picture
+RUN | $T/po.+x | $T/resume.pipe.pdl | $T/rled.txt | add | look | 2 | $T/pic.png | human:lead | a-picture-of-pic
+RUN | $T/po.+x | $T/resume.pipe.pdl | $T/rled.txt | resume
+EXPECT_EXIT | 0 | after-the-LOOK-resume-finishes-the-pipeline
+RUN | sh | -c | $T/po.+x $T/resume.pipe.pdl $T/rled.txt show > $T/rshow.txt
+EXPECT_HAS | rshow.txt | 3 final proven | stage-3-ran-after-the-look

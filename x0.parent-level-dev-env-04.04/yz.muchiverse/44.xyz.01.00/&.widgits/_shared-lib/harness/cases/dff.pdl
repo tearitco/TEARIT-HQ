@@ -1,0 +1,22 @@
+# dff (2026-12-01): the D flip-flop of @.apps/nand-logic/netlists/dff.pdl, two gated latches on one clock, checked over the four half-cycles of a clock. Each RUN is one half-cycle: the stored master (mq) and slave (q) are fed in as @mq and @q, the way a clocked circuit keeps state.
+RESULTS | ../results/dff.txt
+CASE | dff-changes-only-when-the-clock-falls
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | nets
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | fixture: nand_sim compiles
+RUN | $T/nand_sim.+x | $T/nets/dff.pdl | clk=1 | d=1 | @mq=0 | @q=0
+EXPECT_OUT | mq 1 | clk high: the master takes D=1
+EXPECT_OUT | q 0 | clk high: the slave is closed, Q holds 0
+RUN | $T/nand_sim.+x | $T/nets/dff.pdl | clk=0 | d=0 | @mq=1 | @q=0
+EXPECT_OUT | q 1 | clk falls: the slave takes the master's 1 (D has since gone to 0)
+EXPECT_OUT | mq 1 | clk low: the master is closed and holds 1
+RUN | $T/nand_sim.+x | $T/nets/dff.pdl | clk=1 | d=0 | @mq=1 | @q=1
+EXPECT_OUT | q 1 | clk high: Q holds 1 while the master follows D=0
+EXPECT_OUT | mq 0 | clk high: the master now takes D=0
+RUN | $T/nand_sim.+x | $T/nets/dff.pdl | clk=0 | d=1 | @mq=0 | @q=1
+EXPECT_OUT | q 0 | clk falls: Q takes the master's 0 (not the D=1 present now)
+RUN | sed | -i | /GATE \p sqg/d | $T/nets/dff.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the slave's output gate
+RUN | $T/nand_sim.+x | $T/nets/dff.pdl | clk=0 | d=0 | @mq=1 | @q=0
+EXPECT_OUT | q 0 | without the output gate Q never takes the master: sabotage shows

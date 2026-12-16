@@ -1,0 +1,2 @@
+HEALTH | car_1 | body | 200 | 100
+STATUS | car_1 | ok

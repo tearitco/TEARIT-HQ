@@ -1,0 +1,6 @@
+6	8	JEEP (RECOVER)	stub	fulton_car_1
+16	8	SEDAN (RECOVER)	stub	fulton_car_2
+26	8	ARMORED CAR (RECOVER)	stub	fulton_car_3
+16	18	BACK TO BASE (TELEPORT)	goto	mothra_base
+24	18	TOWN (OPEN WORLD)	goto	town
+spawn 16 14

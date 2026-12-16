@@ -1,0 +1,16 @@
+# door_interlock (2026-12-01, NAND plan section 2, the cabin doors): door_open = at_floor AND NOT moving, built from NAND gates by tt_to_nand (netlists/door_interlock.pdl) and evaluated by nand_sim. The four truth-table rows must hold. NEGATIVE CONTROL: the sabotaged netlist (moving ignored) must open the door while moving, so a reader that trusts it would fail.
+RESULTS | ../results/door_interlock.txt
+CASE | truth-table-of-the-interlock
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | fixture: nand_sim compiles
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/door_interlock.pdl | at_floor=0 | moving=0
+EXPECT_OUT | door_open 0 | not at a floor: the doors stay shut
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/door_interlock.pdl | at_floor=0 | moving=1
+EXPECT_OUT | door_open 0 | not at a floor and moving: shut
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/door_interlock.pdl | at_floor=1 | moving=0
+EXPECT_OUT | door_open 1 | at a floor and still: the doors open
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/door_interlock.pdl | at_floor=1 | moving=1
+EXPECT_OUT | door_open 0 | at a floor but MOVING: the interlock keeps the doors shut
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/door_interlock_sabotaged.pdl | at_floor=1 | moving=1
+EXPECT_OUT | door_open 1 | NEGATIVE CONTROL: the sabotaged netlist opens the door while moving (the check above would catch it)

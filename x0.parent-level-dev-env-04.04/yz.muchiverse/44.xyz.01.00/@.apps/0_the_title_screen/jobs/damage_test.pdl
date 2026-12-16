@@ -1,0 +1,7 @@
+# damage_test.pdl - DAMAGE | vehicle | part | material | amount (hp) | cause | tick
+DAMAGE | car_1 | body | generic | 30 | collision | 100
+DAMAGE | car_1 | engine | generic | 20 | collision | 100
+DAMAGE | car_1 | body | generic | 25 | shot | 5000
+DAMAGE | car_2 | tyres | generic | 50 | shot | 100
+DAMAGE | car_1 | glass | generic | 10 | collision | 7000
+DAMAGE | car_3 | body | generic | 150 | collision | 1

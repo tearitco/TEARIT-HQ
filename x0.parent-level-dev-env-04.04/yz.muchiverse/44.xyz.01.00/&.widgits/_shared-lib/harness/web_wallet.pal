@@ -1,0 +1,4 @@
+# web_wallet.pal - LOCKED acceptance harness for the tearit-web wallet, sync and ownership flow. Read results/web_wallet.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/web_wallet.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/web_wallet.pdl
+halt

@@ -1,0 +1,53 @@
+# buildings_geometry.pdl - the BUILDING LOT page: ten designs (house, shop, apartment, warehouse, tower, church, gas_station, bank, hospital, jail). DRAFTED by a free worker on the Mac (opencode subq-savant-1.4-free, first model), judged by geom_op (exit 0, every design 2 to 14 shapes, 32 shapes), every line read by claude, no change. Colours: lot_tiles.pdl.
+
+# --- house (x 5, y 8): a wide low body with a smaller box on top for the pitched look
+BOX | house_body  | 3.0 | 4.0 | 0 | cwhite | rust   | 5 | 8 | 3.0 | 2.5
+BOX | house_roof  | 4.0 | 5.0 | 0 | cred   | cred   | 5 | 8 | 2.0 | 1.6
+
+# --- shop (x 13, y 8): low and wide, a glass front strip at the bottom of the front
+BOX | shop_body   | 3.0 | 4.5 | 0 | cwhite | cwhite | 13 | 8 | 3.2 | 2.2
+BOX | shop_glass  | 3.0 | 3.6 | 0 | cglass | cglass | 13 | 10.5 | 3.0 | 0.3
+
+# --- apartment (x 21, y 8): tall, three stacked boxes each a bit narrower upward
+BOX | apartment_base  | 3.0 | 5.0 | 0 | brown | brown | 21 | 8 | 3.0 | 2.5
+BOX | apartment_mid   | 5.0 | 7.0 | 0 | brown | brown | 21 | 8 | 2.5 | 2.1
+BOX | apartment_top   | 7.0 | 9.0 | 0 | brown | brown | 21 | 8 | 2.0 | 1.7
+
+# --- warehouse (x 29, y 8): long and low
+BOX | warehouse_body | 3.0 | 5.0 | 0 | csilver | csilver | 29 | 8 | 3.2 | 2.4
+BOX | warehouse_door | 3.0 | 4.2 | 0 | cglass  | cglass  | 29 | 10.6 | 1.4 | 0.2
+
+# --- tower (x 37, y 8): very tall slim box, top about z 12
+BOX | tower_main | 3.0 | 12.0 | 0 | cblue  | cblue  | 37 | 8 | 1.6 | 1.6
+BOX | tower_cap  | 12.0 | 12.6 | 0 | csilver | csilver | 37 | 8 | 1.2 | 1.2
+
+# --- church (x 5, y 21): a box nave with a tall thin tower box beside it
+BOX | church_nave  | 3.0 | 6.0 | 0 | cwhite | cwhite | 5 | 21 | 2.5 | 2.0
+BOX | church_tower | 3.0 | 9.0 | 0 | cwhite | cwhite | 7.6 | 21 | 0.8 | 0.8
+BOX | church_spire | 9.0 | 10.0 | 0 | cred  | cred   | 7.6 | 21 | 0.5 | 0.5
+
+# --- gas_station (x 13, y 21): a flat canopy box on four thin CYL pillars plus a small shop box
+CYL | gas_station_pillar1 | 3.0 | 5.0 | csilver | csilver | 11 | 19.5 | 0.25
+CYL | gas_station_pillar2 | 3.0 | 5.0 | csilver | csilver | 15 | 19.5 | 0.25
+CYL | gas_station_pillar3 | 3.0 | 5.0 | csilver | csilver | 11 | 22.5 | 0.25
+CYL | gas_station_pillar4 | 3.0 | 5.0 | csilver | csilver | 15 | 22.5 | 0.25
+BOX | gas_station_canopy  | 5.0 | 5.6 | 0 | cwhite | cwhite | 13 | 21 | 2.8 | 2.0
+BOX | gas_station_shop    | 3.0 | 4.5 | 0 | cred   | cglass | 13 | 24 | 1.5 | 1.0
+
+# --- bank (x 21, y 21): a wide box with four CYL columns in front
+BOX | bank_body      | 3.0 | 7.0 | 0 | cwhite | cwhite | 21 | 21 | 3.0 | 2.0
+CYL | bank_column1   | 3.0 | 6.0 | csilver | csilver | 19 | 23.5 | 0.3
+CYL | bank_column2   | 3.0 | 6.0 | csilver | csilver | 20.3 | 23.5 | 0.3
+CYL | bank_column3   | 3.0 | 6.0 | csilver | csilver | 21.7 | 23.5 | 0.3
+CYL | bank_column4   | 3.0 | 6.0 | csilver | csilver | 23 | 23.5 | 0.3
+
+# --- hospital (x 29, y 21): an L-shape from two overlapping boxes plus a red cross of two thin boxes
+BOX | hospital_main  | 3.0 | 6.0 | 0 | cwhite | cwhite | 29 | 21 | 2.5 | 2.0
+BOX | hospital_wing  | 3.0 | 6.0 | 0 | cwhite | cwhite | 27.5 | 22.5 | 1.0 | 1.5
+BOX | hospital_cross_v | 6.0 | 6.3 | 0 | cred | cred | 29 | 21 | 0.4 | 1.2
+BOX | hospital_cross_h | 6.0 | 6.3 | 0 | cred | cred | 29 | 21 | 1.2 | 0.4
+
+# --- jail (x 37, y 21): a low box with a darker wall box around it and a thin tall watchtower box
+BOX | jail_wall      | 3.0 | 4.5 | 0 | black  | black  | 37 | 21 | 2.6 | 2.8
+BOX | jail_cell      | 3.0 | 5.5 | 0 | csilver | csilver | 37 | 21 | 1.8 | 1.6
+BOX | jail_watchtower | 5.5 | 10.0 | 0 | black | cglass | 38.8 | 18.8 | 0.7 | 0.7

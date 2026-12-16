@@ -1,0 +1,4 @@
+# flex_footer.pal - pal harness for cases/flex_footer.pdl: a footer in a flex-row page must take no row space, so the centre panel keeps its width on every relayout (the hai blank-centre bug). Read results/flex_footer.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/flex_footer.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/flex_footer.pdl
+halt

@@ -1,0 +1,139 @@
+# vox_drops (2026-12-06, D222 slice H2): a death drops a share of the bag as a PILE where the body fell; the pickup verb takes it back. Piles are FOLDED from the ledger (nothing stored); pickup writes ONE intent row
+# (PICKUP) and derived TAKE rows (regenerated on replay; a forged one is refused 14). Reuses the rpg-space design (drop_pct, take_range, anyone can take), NOT its mutable drops.txt (ghost data).
+# Scratch house only ($T); the op is built from source. Every expected number is HAND-COMPUTED:
+#   rules: hunger_per_turn 0 (so nobody starves), hp_max 20, death_drop_pct 50, pickup_reach 2, stack_max 64.
+#   joe gives apple 10 and bread 7, moves 3,3,3 then 3,3,4 (spawn stays 3,3,3), then a lethal hurt: drop = floor(10 x 50 / 100) = 5 apples, floor(7 x 50 / 100) = 3 bread; the bag keeps apple 5, bread 4;
+#   the pile lies at 3,3,4 (where he fell), joe is back on 3,3,3: distance 1, within reach 2, so pickup returns both piles: apple 10, bread 7.
+#   ann standing at 3,3,5 (distance 1) can take the pile too (anyone can take); ann at 12,3,12 is out of reach (exit 38); ann already holding 64 apples (stack_max 64) takes the bread (3) but NOT the apples (room 0).
+# Sabotage: (1) the drop share ignored, (2) the reach check removed, (3) a taken pile does not fill the bag; each vacuity-guarded.
+RESULTS | ../results/vox_drops.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+COPYDIR | @.apps/vox | data
+COPYDIR | @.apps/vox | data_keep
+COPYDIR | @.apps/vox | data_off
+RUN | sed | -i | s/\(hunger_per_turn[^0-9]*\)1$/\10/ | $T/data/rules.pdl
+RUN | sed | -i | s/\(hunger_per_turn[^0-9]*\)1$/\10/ | $T/data_keep/rules.pdl
+APPEND | data/rules.pdl | RULE \p hp_max \p 20\nRULE \p starve_dmg \p 2\nRULE \p regen_hunger_max \p 10\nRULE \p regen_turns \p 3\nRULE \p starve_floor \p 0\nRULE \p death_drop_pct \p 50\nRULE \p pickup_reach \p 2\n
+APPEND | data_keep/rules.pdl | RULE \p hp_max \p 20\nRULE \p starve_dmg \p 2\nRULE \p regen_hunger_max \p 10\nRULE \p regen_turns \p 3\nRULE \p starve_floor \p 0\nRULE \p pickup_reach \p 2\n
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture-vox_op-builds-from-source
+
+CASE | death-drops-a-pile
+RUN | $T/vox_op.+x | give | $T/data | $T/l | joe | apple | 10 | seed
+RUN | $T/vox_op.+x | give | $T/data | $T/l | joe | bread | 7 | seed
+RUN | $T/vox_op.+x | move | $T/data | $T/l | joe | 3 | 3 | 3
+RUN | $T/vox_op.+x | move | $T/data | $T/l | joe | 3 | 3 | 4
+RUN | $T/vox_op.+x | piles | $T/data | $T/l
+EXPECT_OUT_IS | piles=0 | CONTROL-no-pile-before-the-death
+RUN | $T/vox_op.+x | hurt | $T/data | $T/l | joe | 25 | fall
+RUN | $T/vox_op.+x | piles | $T/data | $T/l
+EXPECT_OUT | piles=2 | HAND-two-item-kinds-two-piles
+EXPECT_OUT | 3,3,4 apple 5 | HAND-floor-10-x-50-percent-is-5-apples-where-he-fell
+EXPECT_OUT | 3,3,4 bread 3 | HAND-floor-7-x-50-percent-is-3-bread-the-odd-one-stays-with-him
+RUN | $T/vox_op.+x | bag | $T/data | $T/l | joe
+EXPECT_OUT_IS | bag=apple:5,bread:4 | HAND-what-he-keeps-is-the-rest
+RUN | $T/vox_op.+x | where | $T/data | $T/l | joe
+EXPECT_OUT | at=3,3,3 | the-body-respawns-on-the-spawn-point-the-pile-stays-behind
+RUN | $T/vox_op.+x | verify | $T/data | $T/l
+EXPECT_OUT_IS | verified | the-ledger-with-a-death-drop-replays-byte-for-byte
+
+CASE | pickup
+RUN | $T/vox_op.+x | pickup | $T/data | $T/l | joe
+EXPECT_OUT_IS | took=2 | HAND-both-piles-are-at-distance-1-within-reach-2
+RUN | $T/vox_op.+x | bag | $T/data | $T/l | joe
+EXPECT_OUT_IS | bag=apple:10,bread:7 | HAND-5-plus-5-apples-4-plus-3-bread-everything-is-back
+RUN | $T/vox_op.+x | piles | $T/data | $T/l
+EXPECT_OUT_IS | piles=0 | the-piles-are-gone-once-taken
+SUMTREE | sa | l
+RUN | $T/vox_op.+x | pickup | $T/data | $T/l | joe
+EXPECT_EXIT | 38 | nothing-left-to-take-refuses-exit-38
+SUMTREE | sb | l
+EXPECT_EQ | $sa | $sb | the-refused-pickup-wrote-NOTHING
+RUN | $T/vox_op.+x | verify | $T/data | $T/l
+EXPECT_OUT_IS | verified | the-pickup-ledger-replays-identically
+RUN | cp | $T/l | $T/lf
+APPEND | lf | TAKE \p joe \p apple \p 1 \p 3 \p 3 \p 4\n
+RUN | $T/vox_op.+x | verify | $T/data | $T/lf
+EXPECT_EXIT | 14 | a-forged-TAKE-row-is-refused-exit-14-takes-are-derived
+
+CASE | anyone-can-take-and-limits
+RUN | $T/vox_op.+x | give | $T/data | $T/l2 | joe | apple | 10 | seed
+RUN | $T/vox_op.+x | give | $T/data | $T/l2 | joe | bread | 7 | seed
+RUN | $T/vox_op.+x | move | $T/data | $T/l2 | joe | 3 | 3 | 3
+RUN | $T/vox_op.+x | move | $T/data | $T/l2 | joe | 3 | 3 | 4
+RUN | $T/vox_op.+x | hurt | $T/data | $T/l2 | joe | 25 | fall
+RUN | $T/vox_op.+x | move | $T/data | $T/l2 | far | 12 | 3 | 12
+RUN | $T/vox_op.+x | pickup | $T/data | $T/l2 | far
+EXPECT_EXIT | 38 | an-actor-out-of-reach-takes-nothing-exit-38
+RUN | $T/vox_op.+x | give | $T/data | $T/l2 | ann | apple | 64 | full
+RUN | $T/vox_op.+x | move | $T/data | $T/l2 | ann | 3 | 3 | 5
+RUN | $T/vox_op.+x | pickup | $T/data | $T/l2 | ann
+EXPECT_OUT_IS | took=1 | HAND-ann-has-64-apples-no-room-so-only-the-bread-pile-is-taken
+RUN | $T/vox_op.+x | bag | $T/data | $T/l2 | ann
+EXPECT_OUT_IS | bag=apple:64,bread:3 | HAND-anyone-can-take-another-actors-pile
+RUN | $T/vox_op.+x | piles | $T/data | $T/l2
+EXPECT_OUT | 3,3,4 apple 5 | the-apples-that-did-not-fit-stay-on-the-ground
+RUN | $T/vox_op.+x | bag | $T/data | $T/l2 | joe
+EXPECT_OUT_IS | bag=apple:5,bread:4 | joes-bag-is-unchanged-by-someone-elses-pickup
+RUN | $T/vox_op.+x | verify | $T/data | $T/l2
+EXPECT_OUT_IS | verified | the-multi-actor-ledger-replays-identically
+
+CASE | defaults-change-nothing
+RUN | $T/vox_op.+x | give | $T/data_keep | $T/l3 | joe | apple | 10 | seed
+RUN | $T/vox_op.+x | move | $T/data_keep | $T/l3 | joe | 3 | 3 | 3
+RUN | $T/vox_op.+x | move | $T/data_keep | $T/l3 | joe | 3 | 3 | 4
+RUN | $T/vox_op.+x | hurt | $T/data_keep | $T/l3 | joe | 25 | fall
+RUN | $T/vox_op.+x | piles | $T/data_keep | $T/l3
+EXPECT_OUT_IS | piles=0 | no-death-drop-pct-rule-means-keep-everything-the-H1-behaviour
+RUN | $T/vox_op.+x | bag | $T/data_keep | $T/l3 | joe
+EXPECT_OUT_IS | bag=apple:10 | the-bag-is-kept
+RUN | $T/vox_op.+x | give | $T/data_off | $T/l4 | joe | apple | 1 | seed
+RUN | $T/vox_op.+x | move | $T/data_off | $T/l4 | joe | 3 | 3 | 3
+RUN | $T/vox_op.+x | pickup | $T/data_off | $T/l4 | joe
+EXPECT_EXIT | 37 | pickup-with-no-pickup_reach-rule-is-off-exit-37
+
+CASE | sabotage-drop-share-ignored
+RUN | cp | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m1.c
+RUN | sed | -i | s#int d = a->cnt\[i\] \* pct / 100;#int d = 0;# | $T/m1.c
+RUN | cmp | -s | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m1.c
+EXPECT_EXIT | 1 | vacuity-guard-mutant-1-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m1.+x | $T/m1.c | -lm
+EXPECT_EXIT | 0 | mutant-1-builds
+RUN | $T/m1.+x | give | $T/data | $T/m1l | joe | apple | 10 | seed
+RUN | $T/m1.+x | move | $T/data | $T/m1l | joe | 3 | 3 | 3
+RUN | $T/m1.+x | hurt | $T/data | $T/m1l | joe | 25 | fall
+RUN | $T/m1.+x | piles | $T/data | $T/m1l
+EXPECT_OUT_LACKS | piles=1 | SABOTAGE-1-is-caught-the-real-op-leaves-a-pile-here-the-mutant-leaves-none
+
+CASE | sabotage-reach-check-removed
+RUN | cp | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m2.c
+RUN | sed | -i | -e | s#abs(p->x - a->x) > reach#0# | -e | s#abs(p->y - a->y) > reach#0# | -e | s#abs(p->z - a->z) > reach#0# | $T/m2.c
+RUN | cmp | -s | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m2.c
+EXPECT_EXIT | 1 | vacuity-guard-mutant-2-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m2.+x | $T/m2.c | -lm
+EXPECT_EXIT | 0 | mutant-2-builds
+RUN | $T/m2.+x | give | $T/data | $T/m2l | joe | apple | 10 | seed
+RUN | $T/m2.+x | move | $T/data | $T/m2l | joe | 3 | 3 | 3
+RUN | $T/m2.+x | move | $T/data | $T/m2l | joe | 3 | 3 | 4
+RUN | $T/m2.+x | hurt | $T/data | $T/m2l | joe | 25 | fall
+RUN | $T/m2.+x | move | $T/data | $T/m2l | far | 12 | 3 | 12
+RUN | $T/m2.+x | pickup | $T/data | $T/m2l | far
+EXPECT_OUT | took= | SABOTAGE-2-is-caught-without-the-reach-check-the-far-actor-takes-the-pile-while-the-real-op-refuses-it-exit-38-pinned-above
+
+CASE | sabotage-take-does-not-fill-the-bag
+RUN | cp | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m3.c
+RUN | sed | -i | s#int \*c = a ? bag(a, f\[2\], 1) : NULL; if (c) \*c += q; }#int *c = a ? bag(a, f[2], 1) : NULL; if (c) *c += 0; }#g | $T/m3.c
+RUN | cmp | -s | $HOUSE/@.apps/vox/ops/vox_op.c | $T/m3.c
+EXPECT_EXIT | 1 | vacuity-guard-mutant-3-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m3.+x | $T/m3.c | -lm
+EXPECT_EXIT | 0 | mutant-3-builds
+RUN | $T/m3.+x | give | $T/data | $T/m3l | joe | apple | 10 | seed
+RUN | $T/m3.+x | move | $T/data | $T/m3l | joe | 3 | 3 | 3
+RUN | $T/m3.+x | move | $T/data | $T/m3l | joe | 3 | 3 | 4
+RUN | $T/m3.+x | hurt | $T/data | $T/m3l | joe | 25 | fall
+RUN | $T/m3.+x | pickup | $T/data | $T/m3l | joe
+RUN | $T/m3.+x | bag | $T/data | $T/m3l | joe
+EXPECT_OUT_LACKS | apple:10 | SABOTAGE-3-is-caught-the-real-op-returns-the-apples-the-mutant-does-not

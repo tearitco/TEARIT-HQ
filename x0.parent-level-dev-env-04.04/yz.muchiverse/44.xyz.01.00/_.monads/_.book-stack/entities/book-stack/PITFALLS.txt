@@ -1,0 +1,148 @@
+================================================================================
+BOOK-STACK — LOCAL PITFALLS (this entity's own action= / METHOD strings)
+================================================================================
+Read before editing meta.pdl, menu.chtpm, or any downstream dispatch.sh/run.sh
+in this entity. Real, confirmed bugs found+fixed 2026-08-18 — see
+bookstack-path-bug.txt (house root, 44.xyz❤️‍🔥️00.17/) for the original
+investigation report this superseded.
+
+--------------------------------------------------------------------------------
+PITFALL 1 — khtpm_core_render.c's decode_entities() does NOT handle
+&gt;/&lt;, only &quot;/&amp;. FIXED 2026-08-18, but any FUTURE action= string
+in menu.chtpm (or any other entity's menu.chtpm) that embeds a shell redirect
+(`>`, `<`) inside its HTML-attribute-encoded value will hit this same bug again
+if decode_entities() is ever reverted or copied to a project WITHOUT this fix.
+--------------------------------------------------------------------------------
+Real root cause: menu.chtpm's own "Read" action= string embeds real shell
+redirects (`2>/dev/null`, from nested `$(find ... 2>/dev/null)` command
+substitutions) INSIDE an XML/HTML attribute value, so they get entity-encoded
+as `2&gt;/dev/null` in the source .chtpm file (correct, required XML encoding
+for a literal `>` inside an attribute). The RENDERER's own decode_entities()
+(&.widgits/_.livedesk-taskbar/ops/khtpm_core_render.c) only decoded
+`&quot;` and `&amp;` — `&gt;` fell through UNCHANGED, so the REAL command
+dispatch() ran contained the literal 4-character text `&gt;` where a real `>`
+was needed. `/bin/sh` parses `find ... -type d 2&gt;/dev/null` as: `find`
+with an extra bogus literal arg `2`, backgrounded (`&`), followed by a
+nonexistent command `gt` given `/dev/null` as its own argument — a genuinely
+broken pipeline. Both `$(find "$H" ...)` substitutions in the Read action came
+back empty, so `MUTA_ROOT`/`READER_PATH` were both empty strings, and the
+final `exec ""` (or `exec "/system/prisc+x"` with a blank prefix) failed
+completely silently — dispatch()'s own wrapper backgrounds the command AND
+redirects stdout/stderr to /dev/null (`%s '%s' '%s' >/dev/null 2>&1 &`), so
+there was never any visible error, matching the exact reported symptom
+("nothing happens, no error message visible").
+
+Confirmed via direct reproduction: manually building the EXACT command
+dispatch() constructs (correctly-typed, not entity-encoded) worked and showed
+a real menu; only the REAL entity-decoded version (going through the actual
+broken decode_entities()) failed. This is why a prior investigation's own
+manual path-verification (bookstack-path-bug.txt) found every individual path
+"correct" — it was testing hand-typed strings, never the real, entity-decoded
+runtime string the live UI actually produces.
+
+Fix applied: decode_entities() (khtpm_core_render.c, ~line 141) now
+also handles &gt; -> '>' and &lt; -> '<', in addition to the original
+&quot;/&amp;. Rebuilt via ops/build_core_render.sh. This is a SHARED, HOUSE-WIDE
+fix (that file is not book-stack-specific) — any OTHER entity's menu.chtpm
+using a shell redirect inside action= now benefits too, not just book-stack.
+
+LESSON for whoever edits action= strings in ANY entity's menu.chtpm: if your
+embedded shell command needs `>`, `<`, `2>&1`, etc., remember these get
+XML-entity-encoded in the .chtpm source (`&gt;`/`&lt;`) — confirm the CURRENT
+decode_entities() in khtpm_core_render.c actually decodes whatever
+entities your command needs before assuming a "correct-looking" encoded string
+will work at runtime. Test via the REAL UI trigger (actual menu click), not
+just by manually re-typing the decoded command by hand — a hand-typed test
+only proves the LOGIC is right, not that the REAL encode/decode round-trip
+preserves it.
+
+--------------------------------------------------------------------------------
+PITFALL 2 — prisc+x needs default_op.txt relative to its OWN cwd at exec time,
+not relative to the caller's cwd or the binary's own directory.
+--------------------------------------------------------------------------------
+prisc+x's own real path resolution (system/prisc+x.c, shared across all
+chtpm/PAL-VM projects) tries `fopen("default_op.txt", "r")` relative to
+whatever process cwd it inherits, and if that fails, falls back to resolving
+relative to ITS OWN BINARY location via /proc/self/exe (i.e. looks for
+`system/default_op.txt`, since prisc+x itself lives at `<project>/system/
+prisc+x`). But the REAL default_op.txt for mutaclysm (and every other real
+chtpm project checked this session) lives at the PROJECT ROOT
+(`<project>/default_op.txt`), ONE LEVEL ABOVE `system/` — NOT inside
+`system/` itself. So the binary-relative fallback path is ALWAYS wrong.
+
+Every OTHER real invocation of prisc+x in this house goes through that
+project's own button.sh, which ALWAYS `cd`s to the project root FIRST (see
+button.sh's own `SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"; cd
+"$SCRIPT_DIR"` pattern) — so the "local cwd" check always succeeds for real
+button.sh-launched sessions, and the broken binary-relative fallback never
+actually gets exercised in practice. book-stack's own meta.pdl Read action was
+the ONLY place found this session invoking prisc+x directly, without first
+cd'ing into its own project root - so it was the one real place this
+otherwise-dormant fallback bug actually got hit.
+
+Fix applied (meta.pdl's Read METHOD, and its menu.chtpm HTML-encoded twin):
+compute MUTA_ROOT once via the existing find command, `cd "$MUTA_ROOT"` BEFORE
+the final `exec "$MUTA_ROOT/system/prisc+x" ...` call, matching button.sh's
+own real, working convention exactly. Do NOT invoke ANY project's own prisc+x
+binary directly from an action= string (or any other context) without first
+cd'ing into that project's own real root — this is a real, general rule for
+this house's own prisc+x/chtpm-family binaries, not a book-stack-specific
+quirk.
+
+--------------------------------------------------------------------------------
+KEEP meta.pdl AND menu.chtpm IN SYNC
+--------------------------------------------------------------------------------
+menu.chtpm's own action= values are meant to be a 1:1 mechanical, HTML-entity-
+encoded copy of meta.pdl's own METHOD values (per menu.chtpm's own header
+comment, "same action strings verbatim... via the same real mechanical
+conversion rule"). Both files were updated together for both pitfalls above -
+if you fix one, fix the other the same way, or they'll silently drift and only
+ONE of the two real trigger paths (depending on which UI surface is used) will
+actually work.
+================================================================================
+
+--------------------------------------------------------------------------------
+PITFALL 3 — the Read menu cell is too narrow for the Tao row (found 2026-11-19, FIXED BY THE LABEL; the renderer cause is still open)
+Symptom: the picker from Read ("Choose") is a 264 px window. The row
+"Tao Te Ching (random chapter)" wraps to two lines; "chapter)" falls below its
+row bar, so the text looks like it escapes the cell.
+Cause (read, not guessed): the picker sets no width. The renderer's window
+width defaults to g_win_w = 260 (khtpm_core_render.c, ~line 5712 region), and the
+generic chtpm layout wraps a label that is wider than the item. The
+context-menu draw path (draw_context_menu) does not wrap, so this is a different path.
+Measured: picker window appears in 160 ms and is painted by ~0.7 s on a nested
+display (Xephyr :98), so the picker is not the slow part.
+Options (not chosen yet): (A) size the picker cell to its labels in the shared
+renderer (needs rebuild + bar relaunch); (B) shorten the label in
+data/sources.pdl to "Tao Te Ching" (data only, a workaround).
+A window size file (.hq_manager/win_size.txt) is NOT the fix: it stores a menu
+size in the entity folder, which is ghost data.
+
+--------------------------------------------------------------------------------
+PITFALL 4 — Read searched the WHOLE HOUSE for a file at a fixed path (FOUND + FIXED 2026-11-19)
+Symptom: clicking Read on the book-stack tile was slow before the menu appeared.
+Cause (measured): the live entity (xyzfs/users/<uid>/home/livedesk/pals/book-stack/meta.pdl and its
+menu.chtpm) found the reader event with
+  READER_PATH=$(find "$H" -path "*monads/*book-stack/.../event.pal" | head -1)
+with no -maxdepth: 48,138 directories, 2.7 s wall on every click, warm cache. The file is always at
+  $H/_.monads/_.book-stack/pieces/reader/event_pkg/pages/page_1/event.pal
+Fix: try that real path first; the find stays ONLY as a fallback when the file is not there:
+  READER_PATH="$H/_.monads/_.book-stack/.../event.pal"; [ -f "$READER_PATH" ] || READER_PATH=$(find ...)
+Both files carry the same string (see PITFALL 2): change both together. Verified: the fast path
+resolves in 0.01 s; a control with the file only under a different folder name still found it by the fallback.
+Not the cause (all measured fast): the picker window (160 ms), asset_root_op (0.00 s), the Bible tool
+(0.15 s), the pc-hq book list and the projector (30 ms CPU in 12 s). LESSON: never `find` the house root
+for a file whose location is known; a fixed path first, a search only as a fallback.
+The live copy is user data (never committed): a fresh install copies the house template, so check
+that template's Read line too if the pals copy is ever regenerated.
+
+PITFALL 3 follow-up (2026-11-19): fixed with data. data/sources.pdl row 1 is now "Tao Te Ching (random)"
+(21 columns); the picture after the change shows one line inside its row bar (the old label wrapped).
+Verified on a nested display (Xephyr) through the real Read chain; the control is the picture taken with
+the old label. What the trace showed about the real cause: this menu is the context-menu popup, so its
+width comes from measure_context_popup_w(), which measures labels with popup_text_px(); the rows are
+drawn wider than that measure (the 264 px cell held ~20 columns of the drawn text). The renderer reads a
+.css next to the generated menu (strace showed it opened) but a `window { width: ..ui }` rule does NOT
+change this popup's width, so a per-menu css is not a fix. The real fix, if a longer label is ever needed,
+is making measure_context_popup_w() measure what draw_context_menu() draws (a shared-renderer change).
+Rule of thumb until then: keep Read menu labels at or under ~22 columns.

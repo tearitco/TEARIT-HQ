@@ -1,0 +1,10 @@
+# yard_land.dims.pdl - REAL dimensions (public specifications) of the LAND page designs (tanks and heavy machinery). Same columns as yard_air.dims.pdl.
+DESIGN | abrams    | 9.8  | 3.7 | 2.4 | 8  | 8  | 6 | 24
+DESIGN | t34       | 8.2  | 3.0 | 2.4 | 22 | 8  | 6 | 24
+DESIGN | apc       | 4.9  | 2.7 | 2.2 | 34 | 8  | 4 | 16
+DESIGN | excavator | 11.1 | 3.2 | 3.4 | 10 | 20 | 6 | 28
+DESIGN | dozer     | 9.0  | 4.6 | 4.0 | 26 | 20 | 6 | 28
+DESIGN | loader    | 10.2 | 3.7 | 4.1 | 42 | 20 | 6 | 28
+DESIGN | haul      | 14.5 | 9.5 | 7.7 | 52 | 8  | 6 | 30
+DESIGN | dumper    | 10.4 | 3.4 | 3.7 | 12 | 34 | 6 | 28
+DESIGN | crane     | 12.0 | 2.6 | 3.9 | 32 | 34 | 6 | 28

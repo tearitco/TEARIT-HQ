@@ -1,0 +1,1 @@
+EMITTER | smoke_car_7_engine | smoke_white | 10.000 | 20.000 | 3.800 | 6 | 30362

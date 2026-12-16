@@ -1,0 +1,2 @@
+240	480	SHUTTLE PAD: TO ORBIT	goto	orbit
+spawn 256 480

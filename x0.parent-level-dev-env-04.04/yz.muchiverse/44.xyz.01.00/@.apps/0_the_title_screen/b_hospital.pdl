@@ -1,0 +1,88 @@
+# b_hospital.pdl - a HOSPITAL (white six-storey block with grey floor bands, red cross on the front, glass reception wing with a blue canopy, rooftop helipad with a red helicopter, ambulance bay with two ambulances, roof units). DRAFTED by a free worker on the Mac (opencode iceman-free, the SECOND model: subq-savant wrote nothing), judged by geom_op + geom_check_op against 80 x 30 m, 22 m (OK, 61 shapes), every line read by claude, no change. The worker did NOT browse the web.
+# b_hospital.pdl - HOSPITAL, one design 'hospital' from b_hospital.dims.pdl (48 x 24 cells, 1 cell = 2 m).
+# Real dimensions: 80 x 30 x 22 m => 40 x 15 x 11 cells, centred at cx 26 cy 12, z 3.0..14.0.
+# Major axis along x. Front faces -y (small y). Hollow main block with thin walls (0.15 cell), door gap in front reception wall.
+# Colours from lot_tiles.pdl only.
+
+# --- main block (six storeys, hollow shell) x 6..46 y 7.5..19.5 z 3..14 ---
+BOX | hospital_wall_back | 3.0 | 14.0 | 0 | cwhite | cwhite | 26 | 19.35 | 20.0 | 0.15
+BOX | hospital_wall_left | 3.0 | 14.0 | 0 | cwhite | cwhite | 6.15 | 13.5 | 0.15 | 6.0
+BOX | hospital_wall_right | 3.0 | 14.0 | 0 | cwhite | cwhite | 45.85 | 13.5 | 0.15 | 6.0
+BOX | hospital_wall_front_l | 3.0 | 14.0 | 0 | cwhite | cwhite | 14.0 | 7.65 | 8.0 | 0.15
+BOX | hospital_wall_front_r | 3.0 | 14.0 | 0 | cwhite | cwhite | 38.0 | 7.65 | 8.0 | 0.15
+BOX | hospital_wall_front_top | 5.0 | 14.0 | 0 | cwhite | cwhite | 26.0 | 7.65 | 4.0 | 0.15
+BOX | hospital_floor | 3.0 | 3.2 | 0 | cgrey | cgrey | 26 | 13.5 | 20.0 | 6.0
+BOX | hospital_roof | 13.8 | 14.0 | 0 | cwhite | cwhite | 26 | 13.5 | 20.0 | 6.0
+
+# floor marker bands on exterior (thin cgrey)
+BOX | hospital_band_1 | 4.8 | 4.95 | 0 | cgrey | cgrey | 26 | 13.5 | 20.1 | 6.1
+BOX | hospital_band_2 | 6.6 | 6.75 | 0 | cgrey | cgrey | 26 | 13.5 | 20.1 | 6.1
+BOX | hospital_band_3 | 8.4 | 8.55 | 0 | cgrey | cgrey | 26 | 13.5 | 20.1 | 6.1
+BOX | hospital_band_4 | 10.2 | 10.35 | 0 | cgrey | cgrey | 26 | 13.5 | 20.1 | 6.1
+BOX | hospital_band_5 | 12.0 | 12.15 | 0 | cgrey | cgrey | 26 | 13.5 | 20.1 | 6.1
+
+# red cross on the front (two thin cred BOXes crossing)
+BOX | hospital_cross_v | 8.5 | 12.0 | 0 | cred | cred | 26 | 7.4 | 0.6 | 0.1
+BOX | hospital_cross_h | 9.9 | 10.9 | 0 | cred | cred | 26 | 7.4 | 1.8 | 0.1
+
+# --- lower reception wing in front (one storey, cglass band), y 4.5..7.5 ---
+BOX | hospital_reception_floor | 3.0 | 3.2 | 0 | cgrey | cgrey | 26 | 6.0 | 12.0 | 1.5
+BOX | hospital_reception_back | 3.0 | 5.0 | 0 | cwhite | cwhite | 26 | 7.35 | 12.0 | 0.15
+BOX | hospital_reception_left | 3.0 | 5.0 | 0 | cwhite | cwhite | 14.15 | 6.0 | 0.15 | 1.5
+BOX | hospital_reception_right | 3.0 | 5.0 | 0 | cwhite | cwhite | 37.85 | 6.0 | 0.15 | 1.5
+BOX | hospital_reception_front_l | 3.0 | 5.0 | 0 | cglass | cglass | 18.0 | 4.65 | 4.0 | 0.15
+BOX | hospital_reception_front_r | 3.0 | 5.0 | 0 | cglass | cglass | 34.0 | 4.65 | 4.0 | 0.15
+BOX | hospital_reception_front_top | 4.5 | 5.0 | 0 | cglass | cglass | 26.0 | 4.65 | 4.0 | 0.15
+BOX | hospital_reception_roof | 5.0 | 5.2 | 0 | cwhite | cwhite | 26 | 6.0 | 12.0 | 1.5
+BOX | hospital_reception_glass_band | 3.4 | 4.3 | 0 | cglass | cglass | 26 | 4.55 | 11.8 | 0.05
+
+# blue glass entrance canopy (cblue, cglass)
+BOX | hospital_canopy | 4.8 | 5.0 | 0 | cblue | cblue | 26 | 4.8 | 4.5 | 1.0
+CYL | hospital_canopy_p1 | 3.0 | 4.8 | cblue | cblue | 22.5 | 4.2 | 0.15
+CYL | hospital_canopy_p2 | 3.0 | 4.8 | cblue | cblue | 29.5 | 4.2 | 0.15
+BOX | hospital_canopy_glass | 4.7 | 4.8 | 0 | cglass | cglass | 26 | 4.8 | 4.3 | 0.9
+
+# --- rooftop helipad (flat cgrey BOX with white H of three thin cwhite BOXes) ---
+BOX | hospital_helipad | 14.0 | 14.2 | 0 | cgrey | cgrey | 34 | 14.5 | 4.5 | 4.0
+BOX | hospital_helipad_h_left | 14.2 | 14.3 | 0 | cwhite | cwhite | 32.3 | 14.5 | 0.3 | 2.2
+BOX | hospital_helipad_h_right | 14.2 | 14.3 | 0 | cwhite | cwhite | 35.7 | 14.5 | 0.3 | 2.2
+BOX | hospital_helipad_h_mid | 14.2 | 14.3 | 0 | cwhite | cwhite | 34.0 | 14.5 | 1.7 | 0.35
+
+# small cred helicopter body on helipad
+BOX | hospital_helo_body | 14.3 | 15.2 | 0 | cred | cred | 34 | 14.5 | 1.8 | 0.7
+BOX | hospital_helo_tail | 14.5 | 14.9 | 0 | cred | cred | 36.2 | 14.5 | 1.0 | 0.25
+BOX | hospital_helo_tailfin | 14.8 | 15.6 | 0 | cred | cred | 37.0 | 14.5 | 0.2 | 0.1
+BOX | hospital_helo_skid_l | 14.1 | 14.3 | 0 | cgrey | cgrey | 34 | 13.7 | 1.6 | 0.1
+BOX | hospital_helo_skid_r | 14.1 | 14.3 | 0 | cgrey | cgrey | 34 | 15.3 | 1.6 | 0.1
+BOX | hospital_helo_rotor | 15.6 | 15.7 | 0 | cgrey | cgrey | 34 | 14.5 | 2.8 | 0.2
+
+# roof units (cgrey boxes)
+BOX | hospital_roof_unit1 | 14.0 | 14.8 | 0 | cgrey | cgrey | 12 | 11 | 1.5 | 1.0
+BOX | hospital_roof_unit2 | 14.0 | 14.6 | 0 | cgrey | cgrey | 16 | 11 | 1.2 | 0.8
+BOX | hospital_roof_unit3 | 14.0 | 14.7 | 0 | cgrey | cgrey | 12 | 15 | 1.0 | 1.2
+
+# --- ambulance bay on one side (lower box, two ambulances: cwhite bodies with cred stripe) ---
+BOX | hospital_bay_floor | 3.0 | 3.2 | 0 | cgrey | cgrey | 43 | 6.0 | 3.0 | 2.5
+BOX | hospital_bay_back | 3.0 | 5.5 | 0 | cwhite | cwhite | 43 | 8.35 | 3.0 | 0.15
+BOX | hospital_bay_right | 3.0 | 5.5 | 0 | cwhite | cwhite | 45.85 | 6.0 | 0.15 | 2.5
+BOX | hospital_bay_roof | 5.5 | 5.8 | 0 | csilver | csilver | 43 | 6.0 | 3.0 | 2.5
+BOX | hospital_bay_post1 | 3.0 | 5.5 | 0 | csilver | csilver | 40.15 | 3.65 | 0.15 | 0.15
+BOX | hospital_bay_post2 | 3.0 | 5.5 | 0 | csilver | csilver | 45.85 | 3.65 | 0.15 | 0.15
+
+# ambulance 1 (inside bay)
+BOX | hospital_amb1_body | 3.2 | 4.5 | 0 | cwhite | cwhite | 42.0 | 5.5 | 1.5 | 0.8
+BOX | hospital_amb1_stripe | 3.7 | 4.0 | 0 | cred | cred | 42.0 | 5.5 | 1.55 | 0.82
+BOX | hospital_amb1_cab | 3.2 | 4.1 | 0 | cwhite | cwhite | 43.8 | 5.5 | 0.5 | 0.75
+CYL | hospital_amb1_w1 | 3.0 | 3.35 | black | black | 41.0 | 4.6 | 0.35
+CYL | hospital_amb1_w2 | 3.0 | 3.35 | black | black | 41.0 | 6.4 | 0.35
+CYL | hospital_amb1_w3 | 3.0 | 3.35 | black | black | 43.6 | 4.6 | 0.35
+CYL | hospital_amb1_w4 | 3.0 | 3.35 | black | black | 43.6 | 6.4 | 0.35
+
+# ambulance 2 (outside bay, front)
+BOX | hospital_amb2_body | 3.2 | 4.5 | 0 | cwhite | cwhite | 42.0 | 4.0 | 1.5 | 0.8
+BOX | hospital_amb2_stripe | 3.7 | 4.0 | 0 | cred | cred | 42.0 | 4.0 | 1.55 | 0.82
+BOX | hospital_amb2_cab | 3.2 | 4.1 | 0 | cwhite | cwhite | 43.8 | 4.0 | 0.5 | 0.75
+CYL | hospital_amb2_w1 | 3.0 | 3.35 | black | black | 41.0 | 3.1 | 0.35
+CYL | hospital_amb2_w2 | 3.0 | 3.35 | black | black | 41.0 | 4.9 | 0.35
+CYL | hospital_amb2_w3 | 3.0 | 3.35 | black | black | 43.6 | 3.1 | 0.35
+CYL | hospital_amb2_w4 | 3.0 | 3.35 | black | black | 43.6 | 4.9 | 0.35

@@ -1,0 +1,6 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 118
+STATE        | source               | events-hq
+NODE         | id=1 type=comment | text=mv 355 Mine. Invisible once placed. till steppe
+NODE         | id=2 type=control_self_switch | letter=A|value=1

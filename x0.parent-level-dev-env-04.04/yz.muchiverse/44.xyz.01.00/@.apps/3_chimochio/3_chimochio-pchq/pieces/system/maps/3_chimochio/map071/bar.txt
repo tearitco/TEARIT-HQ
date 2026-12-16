@@ -1,0 +1,184 @@
+1	Trade stachs	30	37	on-click
+2	Mech	29	28	on-click
+3	Race car	35	22	on-click
+4	Mech	29	29	on-click
+5	EV005	32	21	on-click
+6	AI Games brain disk	18	13	on-click
+7	EV007	30	18	on-click
+8	lawyer lawren	30	29	on-click
+9	lead programer tony stark	30	27	on-click
+10	judge justice	30	28	on-click
+11	Ceo-software merchant	30	30	on-click
+12	End turn switch	1	27	on-click
+13	sword location	3	28	parallel
+14	stop clock timer digit.	4	39	on-click
+15	stop clock timer digit.	5	39	on-click
+16	move cells	18	23	on-click
+17	stop clock timer digit.	6	39	on-click
+18	NOTHING NIHILATOR BOMB	34	38	on-click
+19	martian vampire bat	33	37	on-click
+20	EV020	32	22	on-click
+21	sol blast	32	35	on-click
+22	snowbll	32	38	on-click
+23	Sniper clone 001	29	23	on-click
+24	Sniper clone 001 3mvs	29	34	on-click
+25	EV025	29	38	on-click
+26	spiritual practice	32	37	on-click
+27	Clown	30	34	on-click
+28	TEacher	30	32	on-click
+29	Clown 3mv	30	23	on-click
+30	clone 001	29	33	on-touch
+31	clone 001 3 moves	29	24	on-touch
+32	clone 001 3moves	29	25	on-touch
+33	Robotmobile	35	35	on-click
+34	clone 001	29	32	on-touch
+35	Alien guest	33	38	on-click
+36	TEacher	30	25	on-click
+37	God Delusion	34	18	on-click
+38	Idol	34	36	on-click
+39	AI hacker sis ROCK	29	26	on-click
+40	alpha dog	33	35	on-click
+41	Graven Statue	34	21	on-click
+42	Alpha Male Sinder	30	38	on-click
+43	hel.	30	19	on-click
+44	smokeyshady illuminati fem	30	39	on-click
+45	Death shady assasin fem killer	29	19	on-click
+46	cpt america	29	20	on-click
+47	cpt edge dangerman navy seal copypasta	29	37	on-click
+48	AI	30	31	on-click
+49	sleeping mutant	30	33	on-click
+50	yogi das alami 1mvHEAVY	29	27	on-click
+51	Calif mohammed bin lauden	29	30	on-click
+52	Air ship	29	21	on-click
+53	Air ship 20 mvs 4 storppl	29	36	on-click
+54	regulation gate	20	28	on-click
+55	Key box	11	30	on-click
+56	EV056	34	20	on-click
+57	event 57	29	31	on-click
+58	ATMAN SOL	29	18	on-click
+59	sleeping mutant 4mv	30	24	on-click
+60	diplomat cat	33	22	on-click
+61	Fairy tinkerbell	33	20	on-click
+62	chef qwizine	30	22	on-click
+63	chef qwizine	30	35	on-click
+64	maid- cleans poop-	30	36	on-click
+65	maid- cleans poop-	30	21	on-click
+66	LILLY GREAT ANGELLLLLLLLLLLLLLLLLLLL	32	39	on-click
+67	Seeds	32	23	on-click
+68	The beast 666	34	19	on-click
+69	dragon	33	39	on-click
+70	snowbll	33	19	on-click
+71	EV071	32	36	on-click
+72	event 72	33	18	on-click
+73	Lucky	29	39	on-click
+74	Peice box.	1	31	on-click
+75	EV075	33	36	on-click
+76	healing mana bowl	34	35	on-click
+77	Wall	32	19	on-click
+78	EV078	34	22	on-click
+79	EV079	0	11	on-click
+80	Seeds	32	34	on-click
+81	EV081	33	21	on-click
+82	God Delusion	34	39	on-click
+83	Key box lever	19	23	on-click
+84	Key box	19	34	on-click
+85	Key box	11	27	on-click
+86	AI	30	26	on-click
+87	stop clock timer digit.	4	18	on-click
+88	stop clock timer digit.	5	18	on-click
+89	stop clock timer digit.	6	18	on-click
+90	RANDOM PRIZE STAR WARS	7	23	on-click
+91	RANDOM PRIZE STAR WARS	18	34	on-click
+92	RANDOM PRIZE STAR WARS	7	34	on-click
+93	End turn switch	1	30	on-click
+94	4 sided Die	3	29	on-click
+95	Trade stachs	30	20	on-click
+96	player 2 waste	40	14	on-click
+97	rule database	16	13	on-click
+98	stop clock timer digit.	3	18	on-click
+99	stop clock timer digit.	3	39	on-click
+100	regulation gate	21	28	on-click
+101	regulation gate	22	28	on-click
+102	regulation gate	23	28	on-click
+103	regulation gate	24	28	on-click
+104	regulation gate	25	28	on-click
+105	regulation gate	26	28	on-click
+106	regulation gate	27	28	on-click
+107	regulation gate	28	28	on-click
+108	regulation gate	19	28	on-click
+109	regulation gate	18	28	on-click
+110	regulation gate	28	29	on-click
+111	Wall	34	37	on-click
+112	Peice box.	1	26	on-click
+113	regulation gate	33	32	on-click
+114	box 2	1	32	on-click
+115	box 2	1	25	on-click
+116	TSOTS	19	10	on-click
+117	Turret	34	34	on-click
+118	Mine craft	33	34	on-click
+119	Mine craft	33	23	on-click
+120	Turret	34	23	on-click
+121	Nihilator	32	18	on-click
+122	EV122	40	35	on-click
+123	Player 1 waste	7	43	on-click
+124	Love spirit	32	20	on-click
+125	EV125	0	13	on-click
+126	EV126	9	19	on-click
+127	tear-it mage	29	35	on-click
+128	tear-it magemerchant	29	22	on-click
+129	chimo var	4	21	on-click
+130	EV130	21	24	on-click
+131	EV131	15	26	on-click
+132	regulation gate	18	29	on-click
+133	regulation gate	19	29	on-click
+134	regulation gate	20	29	on-click
+135	regulation gate	21	29	on-click
+136	regulation gate	22	29	on-click
+137	regulation gate	23	29	on-click
+138	regulation gate	24	29	on-click
+139	regulation gate	25	29	on-click
+140	regulation gate	26	29	on-click
+141	regulation gate	27	29	on-click
+142	EV142	7	19	on-click
+143	EV143	8	19	on-click
+144	Clown 3mv	8	38	on-click
+145	Alpha Male Sinder	7	38	on-click
+146	shemale	7	39	on-click
+147	EV147	9	38	on-click
+148	EV148	10	38	on-click
+149	EV149	11	38	on-click
+150	EV150	12	38	on-click
+151	AI	13	38	on-click
+152	AI	14	38	on-click
+153	AI	13	39	on-click
+154	AI	14	39	on-click
+155	AI	15	38	on-click
+156	AI	15	39	on-click
+157	Calif mohammed bin lauden	12	39	on-click
+158	Mech	17	38	on-click
+159	Mech	17	39	on-click
+162	rainbowdash	16	39	on-click
+163	clown hippie mother	11	39	on-click
+164	kaile	16	38	on-click
+165	EV165	10	39	on-click
+166	EV166	9	39	on-click
+167	EV167	8	39	on-click
+168	EV168	10	19	on-click
+169	EV169	12	19	on-click
+170	EV170	10	18	on-click
+171	EV171	13	18	on-click
+172	EV172	13	19	on-click
+173	rooneys bodyguard driver	11	18	on-click
+174	EV174	12	18	on-click
+175	EV175	11	19	on-click
+176	EV176	14	18	on-click
+177	EV177	8	18	on-click
+178	EV178	14	19	on-click
+179	EV179	9	18	on-click
+180	prince ino	7	18	on-click
+181	gabriel legal mech lol	16	19	on-click
+182	gabriel legal mech lol	16	18	on-click
+183	gabriel legal mech lol	17	19	on-click
+184	gabriel legal mech lol	17	18	on-click
+185	EV185	15	19	on-click
+186	brave night	15	18	on-click

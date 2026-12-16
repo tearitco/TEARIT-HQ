@@ -1,0 +1,9 @@
+# Lesson g4 (rmmc, 2026-12-08, D229): the WHEEL gym, a simple machine of the series "gyms". Pictures are photographs of the real wheel made when the film is made (g4_wheel.scenes.pdl). The numbers are the ones of case gym_op / rmmc_wheel (from FACTS.txt).
+LESSON | g4 | The wheel gym
+NOTE | A PICTURE and the numbers only: machine_op solve gives the numbers and the engine draws the machine: event. NOT BUILT for this machine: a game verb, a key, a ledger, Asa operating it, a load placed by hand. Only the lever gym is playable today.
+STEP | 1 | A wheel and an axle | A wheel and axle is a big wheel fixed to a small axle. The wheel radius is 2000 millimetres and the axle radius is 500 millimetres. | -
+STEP | 2 | A load on the axle rope | A rope winds on the axle and holds the load. Its weight is the load, measured in newtons. | -
+STEP | 3 | Asa pushes the wheel rim | She is the effort. She pushes the rim with ten newtons, stepping on the plate. | -
+STEP | 4 | The load rises | The wheel turns the axle, and her ten newtons become forty newtons pulling the rope. The load goes up. | -
+STEP | 5 | The numbers | 10 newtons times 4 is 40 newtons: the heaviest load the axle can pull. A 40 newton load rises; anything heavier stays put. The rim moves four times as far as the rope on the axle. You gain force and pay in distance. 95 percent of the work reaches the load; the rest is friction. | -
+STEP | 6 | Change one dimension | Imagine a wheel of radius 2000 millimetres on an axle of radius 500 millimetres, hang a load, turn the rim. Make the wheel bigger and the same ten newtons pull more, but the rim moves farther for the same rope length. Only the lever has a game verb so far; this gym is shown from the physics numbers. | -

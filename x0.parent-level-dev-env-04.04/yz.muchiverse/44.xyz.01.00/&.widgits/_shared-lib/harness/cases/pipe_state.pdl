@@ -1,0 +1,71 @@
+# pipe_state (2026-12-09, D241 step 1): the DERIVED state of an indexed pipeline from a hash-chained run ledger (ops/pipe_op.c). HAND facts: a stage is proven only when it ran, exited 0, every listed check has a PASS row after the last EXIT,
+# a look=1 stage has a LOOK row bound to the picture's CURRENT content hash, and no stage it needs was re-run after it; a stage whose needed stage is not proven is blocked; an edited ledger row breaks the chain (exit 40).
+# Scratch dir only. The artifacts are tiny text files: the op hashes bytes, it does not care that a "picture" is text.
+RESULTS | ../results/pipe_state.txt
+ENV | LC_ALL | C
+ENV | PIPE_TS | 1000
+CASE | state
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/po.+x | $HOUSE/&.widgits/_shared-lib/ops/pipe_op.c
+EXPECT_EXIT | 0 | pipe_op-compiles
+COPY | &.widgits/_shared-lib/harness/fixtures/pipe_demo.pipe.pdl | demo.pipe.pdl
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 1 build never | HAND-nothing-has-run
+EXPECT_HAS | show.txt | 2 photos blocked | HAND-photos-needs-build-which-is-not-proven
+EXPECT_HAS | show.txt | 3 film blocked | HAND-film-needs-photos
+RUN | sh | -c | echo v1 > $T/art1.txt; echo png1 > $T/shot.png; echo film1 > $T/film.txt
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | run | 1 | agent:claude | auto
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 1 build running | a-RUN-with-no-EXIT-is-running
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | exit | 1 | 0 | file:$T/art1.txt
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 1 build checks-pending | exit-0-is-not-proof-a-check-is-pending
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt why 1 > $T/why.txt
+EXPECT_HAS | why.txt | check case:a has no PASS row | why-names-the-missing-check
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | check | 1 | case:zz | PASS | made-up
+EXPECT_EXIT | 2 | NEGATIVE-a-check-the-stage-does-not-list-is-refused
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | check | 1 | case:a | PASS | VERDICT-line
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 1 build proven | the-passed-check-proves-the-build
+EXPECT_HAS | show.txt | 2 photos never | photos-is-now-unblocked-and-never-run
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | run | 2 | agent:claude | auto
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | exit | 2 | 0 | file:$T/shot.png
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 2 photos look-pending | HONESTY-a-picture-stage-is-not-proven-until-somebody-looked
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt why 2 > $T/why.txt
+EXPECT_HAS | why.txt | nobody has opened the picture | why-says-so
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | look | 2 | $T/missing.png | human:owner | nothing
+EXPECT_EXIT | 3 | NEGATIVE-nobody-can-look-at-a-file-that-is-not-there
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | look | 2 | $T/shot.png | human:owner | small | red | plate
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 2 photos proven | a-LOOK-row-bound-to-the-picture-proves-it
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | run | 3 | agent:claude | auto
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | exit | 3 | 0 | file:$T/film.txt
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | check | 3 | film_ok | PASS | length-and-level-read
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 3 film proven | the-whole-chain-is-proven
+RUN | sh | -c | echo png2 > $T/shot.png
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 2 photos look-stale | NEGATIVE-the-picture-changed-after-it-was-looked-at
+EXPECT_HAS | show.txt | 3 film blocked | and-the-film-built-on-it-is-blocked
+RUN | sh | -c | echo png1 > $T/shot.png
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 2 photos proven | CONTROL-the-same-bytes-restored-are-proven-again
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | run | 1 | agent:claude | auto
+RUN | sh | -c | echo v2 > $T/art1.txt
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | exit | 1 | 0 | file:$T/art1.txt
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | check | 1 | case:a | PASS | rerun
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 1 build proven | the-rebuilt-stage-is-proven
+EXPECT_HAS | show.txt | 2 photos stale | NEGATIVE-photos-was-taken-from-the-OLD-build-so-it-is-stale
+EXPECT_HAS | show.txt | 3 film blocked | film-is-blocked-by-the-stale-photos
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | add | check | 1 | case:a | FAIL | later-run
+RUN | sh | -c | $T/po.+x $T/demo.pipe.pdl $T/led.txt show > $T/show.txt
+EXPECT_HAS | show.txt | 1 build failed | a-FAIL-row-after-the-last-EXIT-fails-the-stage
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | verify
+EXPECT_OUT_IS | ok rows=13 | the-chain-is-whole-HAND-13-rows-run1-exit1-check1-run2-exit2-look2-run3-exit3-check3-run1-exit1-check1-fail1-and-the-two-refused-writes-add-none
+RUN | sh | -c | cp $T/led.txt $T/led_bad.txt; sed -i '1s/RUN/RAN/' $T/led_bad.txt
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led_bad.txt | verify
+EXPECT_EXIT | 40 | NEGATIVE-an-edited-ledger-row-breaks-the-chain
+RUN | $T/po.+x | $T/demo.pipe.pdl | $T/led.txt | why | 9
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-stage-is-refused

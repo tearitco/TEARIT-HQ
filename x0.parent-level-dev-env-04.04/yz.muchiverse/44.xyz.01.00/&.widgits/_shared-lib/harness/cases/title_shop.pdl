@@ -1,0 +1,51 @@
+# title_shop (2026-12-14): BUYING (roadmap W2 of BOOK 16.game/ITEM-CATALOG-WALMART-...): the ledger row BUY | clone | item | qty | unit_price (the price is IN the row), the bag DERIVED from it, the department page GENERATED from store/stock.pdl. Scratch app, start 20 tears (19 after the clone). HAND VALUES: hammer 4 -> 15 left, a second hammer -> 11, nails 2 -> 9: bag = hammer x2, nails_box x1, replay tears=9; the generator costs 500: NOT ENOUGH TEARS and NO row; an unknown item is not in stock; changing the stock prices afterwards does NOT change the replayed tears (the price is in the row); a hand-edited BUY row breaks the hash chain (exit 3). The hardware page has 3 item hotspots buy_hammer, buy_nails_box, buy_generator and a BACK to the store.
+RESULTS | ../results/title_shop.txt
+CASE    | shop
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+MKDIR | app/store
+COPY | @.apps/0_the_title_screen/jobs/options_start20.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/jobs/store_stock_fixture.pdl | app/store/stock.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Shopper
+EXPECT_EXIT | 0 | a-clone-is-made
+RUN | $T/app/ops/+x/title_op.+x | $T/app | shop | hardware
+EXPECT_OUT | hammer Claw hammer 4 | the-hardware-list-names-the-hammer-and-its-price
+RUN | grep | -c | -e buy_ | $T/app/state/shop_hardware.pdl
+EXPECT_OUT | 3 | three-item-hotspots-on-the-hardware-page
+RUN | grep | -c | -e BACK TO THE STORE | $T/app/state/shop_hardware.pdl
+EXPECT_OUT | 1 | and-a-way-back
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_hammer
+EXPECT_OUT | BOUGHT Claw hammer x1 -4 tears (15 left) | the-first-hammer-costs-4
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_hammer
+EXPECT_OUT | (11 left) | the-second-hammer-leaves-11
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_nails_box
+EXPECT_OUT | (9 left) | nails-leave-9
+RUN | $T/app/ops/+x/title_op.+x | $T/app | inventory | c1
+EXPECT_OUT | hammer Claw hammer x2 | the-bag-holds-two-hammers
+EXPECT_OUT | nails_box Box of nails x1 | and-one-box-of-nails
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=9 | the-replayed-ledger-says-9-tears
+RUN | grep | -c | ^BUY | $T/app/state/clones.ledger
+EXPECT_OUT | 3 | three-BUY-rows
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_generator
+EXPECT_OUT | NOT ENOUGH TEARS | NEGATIVE-the-generator-is-too-dear
+RUN | grep | -c | ^BUY | $T/app/state/clones.ledger
+EXPECT_OUT | 3 | NEGATIVE-and-no-row-was-written
+RUN | $T/app/ops/+x/title_op.+x | $T/app | act | c1 | buy_unicorn
+EXPECT_OUT | not in stock | NEGATIVE-an-unknown-item-is-not-in-stock
+WRITE | app/store/stock.pdl | STOCK \p hardware \p hammer \p Claw hammer \p tool \p 99 \p each \p generic\nSTOCK \p hardware \p nails_box \p Box of nails \p material \p 77 \p box \p generic\n
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=9 | the-price-is-IN-the-row-so-new-prices-change-nothing-in-the-past
+RUN | sh | -c | sed -i s/nails_box/nails_boy/ $T/app/state/clones.ledger
+RUN | grep | -c | nails_boy | $T/app/state/clones.ledger
+EXPECT_OUT | 1 | CONTROL-the-hand-edit-really-changed-the-ledger
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_EXIT | 3 | NEGATIVE-a-hand-edited-BUY-row-breaks-the-hash-chain
+EXPECT_OUT | LEDGER TAMPERED | and-says-so
+CLEAN |

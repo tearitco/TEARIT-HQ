@@ -1,3 +1,8 @@
+> **NO PYTHON (owner rule, 2026-11-04):** a harness is **pal + a case file (.pdl) + compiled C ops**: `&.widgits/_shared-lib/harness/` (read its README first), game verb scripts as
+> `harness/play/phases/*.phases.pdl`, always in a scratch house, never the live house. Need a step that does not exist (ssh, an image check)? Add a C op or a verb to `harness_case_op.c`
+> (`NEEDENV` and `RUN | ssh ...` already cover cross-machine checks). Python and new `.sh` are not allowed; `harness/py_lint.pal` fails on a tracked `*.py` outside `harness/py_baseline.txt`
+> (the list only shrinks). A day of Python harnesses on 2026-11-04 was written without reading this guide and had to be redone: read it, then the harness README, *then* write.
+
 > **PATH NOTE (added 2026-08-29, doc-audit pass):** the §4 table's flat
 > per-mode history file paths (`db_hq_history.txt`, `events_hq_history.txt`,
 > `chat_hai_history.txt`) are superseded as of 2026-08-29 — relay input
@@ -29,7 +34,7 @@ real POV/camera.
   self-contained script per feature, copy-paste-and-adapt from the
   closest existing one, not a `source`d shared library.
 - Real, working examples to copy from: `cursword/harnesses/
-  events_hq_task3_test_harness.sh`, `*.monads/*.muchi-pet/harnesses/
+  events_hq_task3_test_harness.sh`, `_.monads/_.muchi-pet/harnesses/
   common_events_manager_test_harness.sh`,
   `cursword/harnesses/bookmark_badge_contrast_fix_harness.sh`.
 - Order of preference for driving/verifying a khtpm-family window: (1)
@@ -322,7 +327,7 @@ harness's own header comment.
 | Feature | Launch | Input relay | Capture |
 |---|---|---|---|
 | Taskbar HQ menu | already running (real desktop) | `#.desktop/livedesk_agent_relay.txt`, bare-decimal ASCII | `#.desktop/livedesk_open.txt` registry; live desktop, no dump needed |
-| db-hq (+ Task 5 view-tabs) | `*.monads/*.muchi-pet/ops/open_db_hq.sh <house_root>` | `#.desktop/db_hq_history.txt`, bare-decimal ASCII | `dbhq_dump_debug_state()` (code 210) + `dump_frame_png()` (112, forced-redraw-fixed) + `db_hq_frame_history.txt` |
+| db-hq (+ Task 5 view-tabs) | `_.monads/_.muchi-pet/ops/open_db_hq.sh <house_root>` | `#.desktop/db_hq_history.txt`, bare-decimal ASCII | `dbhq_dump_debug_state()` (code 210) + `dump_frame_png()` (112, forced-redraw-fixed) + `db_hq_frame_history.txt` |
 | events-hq | see `cursword/harnesses/events_hq_task3_test_harness.sh` for the exact launch line | `#.desktop/events_hq_history.txt` | same pattern + `events_hq_frame_history.txt` |
 | Palettes (incl. chemistry) | runs inside db-hq mode, `livedesk:open-palette:<category>` | `db_hq_history.txt` | same as db-hq |
 | Bookmarks | runs inside db-hq mode | `db_hq_history.txt` | same as db-hq |

@@ -1,0 +1,14 @@
+# doom_hangar_house: a scratch house with the E1M1 hangar book, the doom_start op and the hangar op, both compiled from
+# source into $T. Nothing here touches the live house: every path is under $T (the case copies from $HOUSE).
+# The hangar map is read from the book folder as it is in the tree (the committed map has 55 rows; the spawn row y=66 needs
+# the 108-row map of the owner's book, see the handoff).
+MKDIR     | house/#.desktop
+MKDIR     | house/@.apps/piececraft-hq/pieces/world_01
+MKDIR     | house/@.apps/piececraft-hq/pieces/system/widget_cmds
+WRITE     | house/@.apps/piececraft-hq/pieces/world_01/state.txt | map_id=doom
+COPYDIR   | @.apps/doom | house/@.apps/doom
+COPYDIR   | @.apps/piececraft-hq/pieces/system/maps/doom | house/@.apps/piececraft-hq/pieces/system/maps/doom | ev,cells.rgba,automap,hud,title,e1m2_nukage,e1m3_toxin,e1m4_command,e1m5_lab,e1m6_central,e1m7_computer,e1m8_anomaly,e1m9_base
+RUN       | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/dh.+x | $HOUSE/@.apps/doom/ops/doom_hangar_op.c
+EXPECT_EXIT | 0 | hangar-op-compiles
+RUN       | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/dstart.+x | $HOUSE/@.apps/doom/ops/doom_start_op.c
+EXPECT_EXIT | 0 | start-op-compiles

@@ -1,0 +1,16 @@
+4	4	GROCERY	goto	shop_grocery
+14	4	HOUSEHOLD	goto	shop_household
+24	4	HEALTH	goto	shop_health
+34	4	HARDWARE	goto	shop_hardware
+4	10	TOOLS	goto	shop_tools
+14	10	GARDEN	goto	shop_garden
+24	10	AUTO	goto	shop_auto
+34	17	BACK TO TOWN	goto	town
+4	17	TAKE A BUGGY (carry 40)	stub	buggy_take
+12	17	RETURN THE BUGGY	stub	buggy_return
+3	13	ELECTRONICS	goto	shop_electronics
+11	13	TOYS	goto	shop_toys
+19	13	SPORTING	goto	shop_sporting
+27	13	CLOTHING	goto	shop_clothing
+35	13	FURNITURE	goto	shop_furniture
+spawn 20 16

@@ -1,0 +1,128 @@
+# mv_station_geometry.pdl - a SPACE STATION in the manner of the International Space Station.
+# 1 cell = 2 m, 64 x 48 cells, centred at (32,24): main truss about 109 m along x,
+# solar array span about 73 m along y, whole station about 20 m high (top z 13.0 above the 3.0 floor top).
+# Rows: BOX | name | z0 | z1 | yaw | top | side | cx | cy | hx | hy
+#       CYL | name | z0 | z1 | top | side | cx | cy | r
+#       SEG | name | z | radius | top | x1,y1 | x2,y2
+#       PRISM | name | z0 | z1 | top | side | x,y x,y x,y ...
+# Colours are the city_tiles.pdl names only.
+
+# --- central truss along x (9 segments, 54 cells = 108 m, plus end caps) ---
+BOX | station_truss_seg_1 | 10.20 | 10.80 | 0 | csilver | cgrey | 8.00 | 24.00 | 3.00 | 0.60
+BOX | station_truss_seg_2 | 10.20 | 10.80 | 0 | csilver | cgrey | 14.00 | 24.00 | 3.00 | 0.60
+BOX | station_truss_seg_3 | 10.20 | 10.80 | 0 | csilver | cgrey | 20.00 | 24.00 | 3.00 | 0.60
+BOX | station_truss_seg_4 | 10.20 | 10.80 | 0 | csilver | cgrey | 26.00 | 24.00 | 3.00 | 0.60
+BOX | station_truss_seg_5 | 10.20 | 10.80 | 0 | csilver | cgrey | 32.00 | 24.00 | 3.00 | 0.60
+BOX | station_truss_seg_6 | 10.20 | 10.80 | 0 | csilver | cgrey | 38.00 | 24.00 | 3.00 | 0.60
+BOX | station_truss_seg_7 | 10.20 | 10.80 | 0 | csilver | cgrey | 44.00 | 24.00 | 3.00 | 0.60
+BOX | station_truss_seg_8 | 10.20 | 10.80 | 0 | csilver | cgrey | 50.00 | 24.00 | 3.00 | 0.60
+BOX | station_truss_seg_9 | 10.20 | 10.80 | 0 | csilver | cgrey | 56.00 | 24.00 | 3.00 | 0.60
+BOX | station_truss_end_port | 9.80 | 11.00 | 0 | cgrey | csilver | 5.00 | 24.00 | 0.60 | 0.90
+BOX | station_truss_end_starboard | 9.80 | 11.00 | 0 | cgrey | csilver | 59.00 | 24.00 | 0.60 | 0.90
+BOX | station_truss_strut_1 | 9.70 | 10.30 | 0 | cgrey | cgrey | 11.00 | 24.00 | 0.20 | 0.30
+BOX | station_truss_strut_2 | 9.70 | 10.30 | 0 | cgrey | cgrey | 17.00 | 24.00 | 0.20 | 0.30
+BOX | station_truss_strut_3 | 9.70 | 10.30 | 0 | cgrey | cgrey | 23.00 | 24.00 | 0.20 | 0.30
+BOX | station_truss_strut_4 | 9.70 | 10.30 | 0 | cgrey | cgrey | 29.00 | 24.00 | 0.20 | 0.30
+BOX | station_truss_strut_5 | 9.70 | 10.30 | 0 | cgrey | cgrey | 35.00 | 24.00 | 0.20 | 0.30
+BOX | station_truss_strut_6 | 9.70 | 10.30 | 0 | cgrey | cgrey | 41.00 | 24.00 | 0.20 | 0.30
+BOX | station_truss_strut_7 | 9.70 | 10.30 | 0 | cgrey | cgrey | 47.00 | 24.00 | 0.20 | 0.30
+BOX | station_truss_strut_8 | 9.70 | 10.30 | 0 | cgrey | cgrey | 53.00 | 24.00 | 0.20 | 0.30
+BOX | station_truss_equip_1 | 10.80 | 11.40 | 0 | cwhite | cgrey | 20.00 | 24.00 | 1.00 | 0.50
+BOX | station_truss_equip_2 | 10.80 | 11.40 | 0 | cwhite | cgrey | 44.00 | 24.00 | 1.00 | 0.50
+BOX | station_truss_battery_port | 10.60 | 11.20 | 0 | cwhite | cgrey | 8.00 | 24.00 | 1.20 | 0.70
+BOX | station_truss_battery_starboard | 10.60 | 11.20 | 0 | cwhite | cgrey | 56.00 | 24.00 | 1.20 | 0.70
+
+# --- four pairs of thin solar array wings (cblue blankets, black strips, some cgrey frames) on masts along y ---
+SEG | station_solar_n1_mast | 10.20 | 0.45 | cgrey | 14,24 | 14,33
+SEG | station_solar_s1_mast | 10.20 | 0.45 | cgrey | 14,24 | 14,15
+BOX | station_solar_n1_frame | 10.25 | 10.40 | 0 | cgrey | cgrey | 14.00 | 37.50 | 2.60 | 4.60
+BOX | station_solar_s1_frame | 10.25 | 10.40 | 0 | cgrey | cgrey | 14.00 | 10.50 | 2.60 | 4.60
+BOX | station_solar_n1_panel_a | 10.40 | 10.55 | 0 | cblue | cblue | 14.00 | 35.80 | 2.30 | 1.70
+BOX | station_solar_n1_panel_b | 10.40 | 10.55 | 0 | cblue | cblue | 14.00 | 39.20 | 2.30 | 1.70
+BOX | station_solar_s1_panel_a | 10.40 | 10.55 | 0 | cblue | cblue | 14.00 | 12.20 | 2.30 | 1.70
+BOX | station_solar_s1_panel_b | 10.40 | 10.55 | 0 | cblue | cblue | 14.00 | 8.80 | 2.30 | 1.70
+BOX | station_solar_n1_strip | 10.55 | 10.62 | 0 | black | black | 14.00 | 37.50 | 2.30 | 0.25
+BOX | station_solar_s1_strip | 10.55 | 10.62 | 0 | black | black | 14.00 | 10.50 | 2.30 | 0.25
+BOX | station_solar_n1_tip | 10.30 | 10.50 | 0 | cwhite | cgrey | 14.00 | 33.00 | 0.50 | 0.50
+BOX | station_solar_s1_tip | 10.30 | 10.50 | 0 | cwhite | cgrey | 14.00 | 15.00 | 0.50 | 0.50
+SEG | station_solar_n2_mast | 10.20 | 0.45 | cgrey | 26,24 | 26,33
+SEG | station_solar_s2_mast | 10.20 | 0.45 | cgrey | 26,24 | 26,15
+BOX | station_solar_n2_panel_a | 10.40 | 10.55 | 0 | cblue | cblue | 26.00 | 35.80 | 2.30 | 1.70
+BOX | station_solar_n2_panel_b | 10.40 | 10.55 | 0 | cblue | cblue | 26.00 | 39.20 | 2.30 | 1.70
+BOX | station_solar_s2_panel_a | 10.40 | 10.55 | 0 | cblue | cblue | 26.00 | 12.20 | 2.30 | 1.70
+BOX | station_solar_s2_panel_b | 10.40 | 10.55 | 0 | cblue | cblue | 26.00 | 8.80 | 2.30 | 1.70
+BOX | station_solar_n2_strip | 10.55 | 10.62 | 0 | black | black | 26.00 | 37.50 | 2.30 | 0.25
+BOX | station_solar_s2_strip | 10.55 | 10.62 | 0 | black | black | 26.00 | 10.50 | 2.30 | 0.25
+BOX | station_solar_n2_tip | 10.30 | 10.50 | 0 | cwhite | cgrey | 26.00 | 33.00 | 0.50 | 0.50
+BOX | station_solar_s2_tip | 10.30 | 10.50 | 0 | cwhite | cgrey | 26.00 | 15.00 | 0.50 | 0.50
+SEG | station_solar_n3_mast | 10.20 | 0.45 | cgrey | 38,24 | 38,33
+SEG | station_solar_s3_mast | 10.20 | 0.45 | cgrey | 38,24 | 38,15
+BOX | station_solar_n3_panel_a | 10.40 | 10.55 | 0 | cblue | cblue | 38.00 | 35.80 | 2.30 | 1.70
+BOX | station_solar_n3_panel_b | 10.40 | 10.55 | 0 | cblue | cblue | 38.00 | 39.20 | 2.30 | 1.70
+BOX | station_solar_s3_panel_a | 10.40 | 10.55 | 0 | cblue | cblue | 38.00 | 12.20 | 2.30 | 1.70
+BOX | station_solar_s3_panel_b | 10.40 | 10.55 | 0 | cblue | cblue | 38.00 | 8.80 | 2.30 | 1.70
+BOX | station_solar_n3_strip | 10.55 | 10.62 | 0 | black | black | 38.00 | 37.50 | 2.30 | 0.25
+BOX | station_solar_s3_strip | 10.55 | 10.62 | 0 | black | black | 38.00 | 10.50 | 2.30 | 0.25
+BOX | station_solar_n3_tip | 10.30 | 10.50 | 0 | cwhite | cgrey | 38.00 | 33.00 | 0.50 | 0.50
+BOX | station_solar_s3_tip | 10.30 | 10.50 | 0 | cwhite | cgrey | 38.00 | 15.00 | 0.50 | 0.50
+SEG | station_solar_n4_mast | 10.20 | 0.45 | cgrey | 50,24 | 50,33
+SEG | station_solar_s4_mast | 10.20 | 0.45 | cgrey | 50,24 | 50,15
+BOX | station_solar_n4_frame | 10.25 | 10.40 | 0 | cgrey | cgrey | 50.00 | 37.50 | 2.60 | 4.60
+BOX | station_solar_s4_frame | 10.25 | 10.40 | 0 | cgrey | cgrey | 50.00 | 10.50 | 2.60 | 4.60
+BOX | station_solar_n4_panel_a | 10.40 | 10.55 | 0 | cblue | cblue | 50.00 | 35.80 | 2.30 | 1.70
+BOX | station_solar_n4_panel_b | 10.40 | 10.55 | 0 | cblue | cblue | 50.00 | 39.20 | 2.30 | 1.70
+BOX | station_solar_s4_panel_a | 10.40 | 10.55 | 0 | cblue | cblue | 50.00 | 12.20 | 2.30 | 1.70
+BOX | station_solar_s4_panel_b | 10.40 | 10.55 | 0 | cblue | cblue | 50.00 | 8.80 | 2.30 | 1.70
+BOX | station_solar_n4_strip | 10.55 | 10.62 | 0 | black | black | 50.00 | 37.50 | 2.30 | 0.25
+BOX | station_solar_s4_strip | 10.55 | 10.62 | 0 | black | black | 50.00 | 10.50 | 2.30 | 0.25
+BOX | station_solar_n4_tip | 10.30 | 10.50 | 0 | cwhite | cgrey | 50.00 | 33.00 | 0.50 | 0.50
+BOX | station_solar_s4_tip | 10.30 | 10.50 | 0 | cwhite | cgrey | 50.00 | 15.00 | 0.50 | 0.50
+
+# --- heat radiators: thin cwhite panels on cgrey mounts, held off the truss along y ---
+BOX | station_radiator_1 | 10.05 | 10.20 | 0 | cwhite | cwhite | 20.00 | 28.50 | 1.40 | 2.20
+BOX | station_radiator_2 | 10.05 | 10.20 | 0 | cwhite | cwhite | 32.00 | 28.50 | 1.40 | 2.20
+BOX | station_radiator_3 | 10.05 | 10.20 | 0 | cwhite | cwhite | 44.00 | 28.50 | 1.40 | 2.20
+BOX | station_radiator_4 | 10.05 | 10.20 | 0 | cwhite | cwhite | 32.00 | 19.50 | 1.40 | 2.20
+BOX | station_radiator_mount_1 | 9.90 | 10.10 | 0 | cgrey | cgrey | 20.00 | 25.40 | 0.25 | 0.80
+BOX | station_radiator_mount_2 | 9.90 | 10.10 | 0 | cgrey | cgrey | 32.00 | 25.40 | 0.25 | 0.80
+BOX | station_radiator_mount_3 | 9.90 | 10.10 | 0 | cgrey | cgrey | 44.00 | 25.40 | 0.25 | 0.80
+BOX | station_radiator_mount_4 | 9.90 | 10.10 | 0 | cgrey | cgrey | 32.00 | 22.60 | 0.25 | 0.80
+
+# --- pressurised modules and nodes (SEG capsules, BOX hubs, about 1 cell radius) in cwhite and csilver ---
+SEG | station_module_zvezda | 4.00 | 1.00 | cwhite | 14,24 | 19,24
+BOX | station_node_zvezda | 3.50 | 5.10 | 0 | csilver | cgrey | 19.80 | 24.00 | 1.20 | 1.30
+SEG | station_module_zarya | 4.00 | 1.00 | cwhite | 21,24 | 27,24
+BOX | station_node_unity | 3.50 | 5.20 | 0 | csilver | cgrey | 28.20 | 24.00 | 1.30 | 1.40
+SEG | station_module_destiny | 4.00 | 1.00 | cwhite | 29.5,24 | 36,24
+BOX | station_node_harmony | 3.50 | 5.20 | 0 | csilver | cgrey | 37.20 | 24.00 | 1.20 | 1.30
+SEG | station_module_columbus | 4.00 | 0.90 | cwhite | 38.5,24 | 42.5,24
+SEG | station_module_kibo | 4.00 | 0.90 | cwhite | 43.5,24 | 46.5,24
+BOX | station_module_kibo_box | 3.80 | 5.30 | 0 | cwhite | csilver | 47.60 | 24.00 | 1.40 | 1.20
+BOX | station_node_zenith | 3.60 | 5.20 | 0 | csilver | cgrey | 28.20 | 27.20 | 1.10 | 1.10
+SEG | station_module_beam | 4.20 | 0.80 | cwhite | 28.2,28.5 | 28.2,30.5
+CYL | station_port_zenith | 4.60 | 5.60 | cwhite | csilver | 28.20 | 31.50 | 0.70
+
+# --- robotic arm: SEG booms and BOX joints ---
+BOX | station_arm_base | 10.90 | 11.50 | 0 | cwhite | cgrey | 40.00 | 24.00 | 0.70 | 0.70
+BOX | station_arm_joint_1 | 11.10 | 11.70 | 0 | corange | cgrey | 41.00 | 25.00 | 0.45 | 0.45
+SEG | station_arm_boom_1 | 11.30 | 0.35 | cwhite | 41,25 | 44,28
+BOX | station_arm_joint_2 | 11.30 | 11.90 | 0 | corange | cgrey | 44.30 | 28.30 | 0.45 | 0.45
+SEG | station_arm_boom_2 | 11.40 | 0.35 | cwhite | 44.5,28.5 | 47.5,31
+BOX | station_arm_joint_3 | 11.40 | 12.00 | 0 | corange | cgrey | 47.80 | 31.30 | 0.40 | 0.40
+BOX | station_arm_latch | 11.30 | 11.70 | 0 | cgrey | cgrey | 48.50 | 32.10 | 0.30 | 0.30
+
+# --- docking ports at the ends ---
+CYL | station_port_port | 3.80 | 5.00 | csilver | cgrey | 13.00 | 24.00 | 0.80
+CYL | station_port_starboard | 3.80 | 5.00 | csilver | cgrey | 49.60 | 24.00 | 0.80
+
+# --- small visiting capsule docked on the port: PRISM cone plus a BOX ---
+BOX | station_soyuz_body | 3.60 | 4.90 | 0 | cwhite | csilver | 10.90 | 24.00 | 1.40 | 1.10
+PRISM | station_soyuz_cone | 3.60 | 4.90 | cwhite | csilver | 6,23 6,25 10,24
+BOX | station_soyuz_panel_port | 3.80 | 4.00 | 0 | cblue | cblue | 10.90 | 26.20 | 1.20 | 0.60
+BOX | station_soyuz_panel_starboard | 3.80 | 4.00 | 0 | cblue | cblue | 10.90 | 21.80 | 1.20 | 0.60
+
+# --- antenna dishes (CYL) ---
+CYL | station_dish_main | 11.20 | 13.00 | cwhite | cgrey | 32.00 | 24.00 | 1.20
+CYL | station_dish_secondary | 11.00 | 12.40 | cwhite | cgrey | 24.00 | 26.00 | 0.90
+CYL | station_dish_tertiary | 11.00 | 12.20 | cwhite | cgrey | 42.00 | 22.00 | 0.70
+CYL | station_dish_aft | 10.90 | 11.90 | csilver | cgrey | 56.00 | 24.00 | 0.60

@@ -1,0 +1,4 @@
+# title_menu.pal - pal harness for cases/title_menu.pdl. Read results/title_menu.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/title_menu.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/title_menu.pdl
+halt

@@ -1,0 +1,3 @@
+# swarm_op hand file: school A has spread 0 (all fish on the centre), ax=10, ay=5, speed pi (period 20 s in x)
+SCHOOL | A | fish | 100,50 | 10,5 | 2 | 3.14159265358979 | 0 | 10,20,30 | 90
+SCHOOL | B | koi | 300,80 | 20,10 | 5 | 2 | 4 | 255,120,0 | 0

@@ -1,0 +1,128 @@
+# worldgen (2026-12-14): ops/worldgen_op.c, the reusable seeded world generator (presets are rows in worldgen_presets.pdl). Lattice noise values were worked out BEFORE running with bash 64-bit arithmetic: lat = ((ix*73856093 ^ iy*19349663 ^ seed*83492791) mod 2^32 >> 11 & 1023) / 1023.
+RESULTS | ../results/worldgen.txt
+CASE | noise-lattice-by-hand
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/wg.+x | $HOUSE/@.apps/0_the_title_screen/ops/worldgen_op.c | -lm
+EXPECT_EXIT | 0 | the op compiles
+RUN | $T/wg.+x | noise | 0 | 0 | 0
+EXPECT_OUT_IS | 0.0000 | lattice (0,0) seed 0: 0 / 1023
+RUN | $T/wg.+x | noise | 0 | 1 | 0
+EXPECT_OUT_IS | 0.2170 | lattice (1,0): 222 / 1023
+RUN | $T/wg.+x | noise | 0 | 2 | 0
+EXPECT_OUT_IS | 0.4350 | lattice (2,0): 445 / 1023
+RUN | $T/wg.+x | noise | 0 | 3 | 1
+EXPECT_OUT_IS | 0.6129 | lattice (3,1)
+RUN | $T/wg.+x | noise | 0 | 2 | 2
+EXPECT_OUT_IS | 0.1065 | lattice (2,2)
+RUN | $T/wg.+x | noise | 0 | 3 | 3
+EXPECT_OUT_IS | 0.0342 | lattice (3,3)
+RUN | $T/wg.+x | noise | 7 | 1 | 1
+EXPECT_OUT_IS | 0.6344 | lattice (1,1) with seed 7
+RUN | $T/wg.+x | noise | 7 | 0 | 3
+EXPECT_OUT_IS | 0.0068 | lattice (0,3) with seed 7
+RUN | $T/wg.+x | noise | 0 | 0.5 | 0.5
+EXPECT_OUT_IS | 0.1241 | the middle of a cell is the mean of the four corners (0+222+232+54)/4/1023 because the fade is 0.5 at 0.5
+CLEAN |
+CASE | flat-worlds-by-hand
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/wg.+x | $HOUSE/@.apps/0_the_title_screen/ops/worldgen_op.c | -lm
+EXPECT_EXIT | 0 | the op compiles
+WRITE | p.pdl | PRESET | dry | 8 | 8 | 3 | 20 | 1\nLAYER | dry | BASE | 5\nPRESET | wet | 8 | 8 | 3 | 20 | 1\nLAYER | wet | BASE | 2\nPRESET | bad | 8 | 8 | 3 | 20 | 1\nLAYER | bad | NOPE | 2\n
+RUN | $T/wg.+x | gen | $T/p.pdl | dry | $T/dry
+EXPECT_HAS | dry/terrain.heightmap | RUN \p 0 \p 0 \p 8 \p 5 \p sand \p sandstone \p -1 | level 5 (sea 3 + beach band 3) is a dry beach column, one run of 8 per row
+EXPECT_HAS | dry/terrain.heightmap | META \p width \p 8 | width 8
+RUN | grep | -c | ^RUN | $T/dry/terrain.heightmap
+EXPECT_OUT | 8 | eight rows, eight runs
+RUN | $T/wg.+x | gen | $T/p.pdl | wet | $T/wet
+EXPECT_HAS | wet/terrain.heightmap | RUN \p 7 \p 0 \p 8 \p 2 \p sand \p sand \p 3 | level 2 below sea 3: a bed at 2, water to 3
+EXPECT_HAS | wet/class.txt | wwwwwwww | the class map says shallow water
+RUN | $T/wg.+x | gen | $T/p.pdl | bad | $T/bad
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-LAYER-kind-is-refused
+RUN | $T/wg.+x | gen | $T/p.pdl | nothing | $T/n
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-preset-is-refused
+CLEAN |
+CASE | presets-determinism-and-control
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/wg.+x | $HOUSE/@.apps/0_the_title_screen/ops/worldgen_op.c | -lm
+EXPECT_EXIT | 0 | the op compiles
+COPY | @.apps/0_the_title_screen/worldgen_presets.pdl | p.pdl
+RUN | $T/wg.+x | gen | $T/p.pdl | archipelago | $T/a | crop=0,0,256,256
+EXPECT_OUT | islands=6 | six islands from the archipelago preset
+EXPECT_HAS | a/features.pdl | ISLAND \p 5 \p | the sixth island row exists
+EXPECT_HAS | a/features.pdl | HARBOUR \p 0 \p | a harbour site exists
+EXPECT_HAS | a/features.pdl | LEVEL \p 3 \p level_3.txt | three stacked underground levels
+EXPECT_HAS | a/features.pdl | STAIR \p 1 \p | a stair joins level 1 to 2
+EXPECT_FILE | a/level_2.txt | the level rasters exist
+RUN | $T/wg.+x | gen | $T/p.pdl | archipelago | $T/b | crop=0,0,256,256
+RUN | cmp | $T/a/terrain.heightmap | $T/b/terrain.heightmap
+EXPECT_EXIT | 0 | same seed, same heightmap bytes
+RUN | cmp | $T/a/features.pdl | $T/b/features.pdl
+EXPECT_EXIT | 0 | same seed, same feature bytes
+RUN | cmp | $T/a/class.txt | $T/b/class.txt
+EXPECT_EXIT | 0 | same seed, same class map
+RUN | cmp | $T/a/level_1.txt | $T/b/level_1.txt
+EXPECT_EXIT | 0 | same seed, same cave
+RUN | $T/wg.+x | gen | $T/p.pdl | archipelago | $T/c | crop=0,0,256,256 | seed=999
+RUN | cmp | $T/a/height.pgm | $T/c/height.pgm
+EXPECT_EXIT | 1 | CONTROL-a-different-seed-gives-a-different-world
+RUN | cmp | $T/a/level_1.txt | $T/c/level_1.txt
+EXPECT_EXIT | 1 | CONTROL-a-different-seed-gives-a-different-cave
+RUN | grep | -c | ^RUN | $T/a/terrain.heightmap
+CAPTURE | n
+EXPECT_GE | $n | 1000 | the archipelago heightmap has real relief (many runs)
+RUN | $T/wg.+x | gen | $T/p.pdl | highland_valley | $T/h
+EXPECT_OUT | rivers= | the highland valley carves rivers
+RUN | $T/wg.+x | gen | $T/p.pdl | alpine_range | $T/m
+EXPECT_EXIT | 0 | alpine range
+RUN | $T/wg.+x | gen | $T/p.pdl | coastal_city_plateau | $T/k
+EXPECT_HAS | k/features.pdl | SITE \p 0 \p | the plateau has flat building sites
+EXPECT_HAS | k/features.pdl | ROAD \p 0 \p | and a road between sites
+RUN | $T/wg.+x | gen | $T/p.pdl | flat_golf_meadow | $T/g
+EXPECT_HAS | g/features.pdl | SITE \p 0 \p | the meadow has flat sites
+CLEAN |
+CASE | mutation-roughness-changes-the-world
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/wg.+x | $HOUSE/@.apps/0_the_title_screen/ops/worldgen_op.c | -lm
+EXPECT_EXIT | 0 | the op compiles
+WRITE | p.pdl | PRESET | m | 32 | 32 | 3 | 60 | 4\nLAYER | m | BASE | 10\nLAYER | m | FBM | 20 | 12 | 3 | 0.5\nPRESET | n | 32 | 32 | 3 | 60 | 4\nLAYER | n | BASE | 10\nLAYER | n | FBM | 40 | 12 | 3 | 0.5\n
+RUN | $T/wg.+x | gen | $T/p.pdl | m | $T/m
+RUN | $T/wg.+x | gen | $T/p.pdl | n | $T/n
+RUN | cmp | $T/m/height.pgm | $T/n/height.pgm
+EXPECT_EXIT | 1 | MUTATION-doubling-the-amplitude-changes-the-bytes
+CLEAN |
+CASE | globe-seam
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/wg.+x | $HOUSE/@.apps/0_the_title_screen/ops/worldgen_op.c | -lm
+EXPECT_EXIT | 0 | the op compiles
+RUN | $T/wg.+x | globe | $T/g1 | width=1024 | patch=256 | seed=3
+EXPECT_OUT | seam=OK | the left and right edges of the 2:1 equirectangular heightmap match (3D noise on the sphere)
+EXPECT_OUT | patches=8 | 1024x512 in 256 patches is 4 x 2 = 8
+EXPECT_FILE | g1/p_N45_E045.pgm | a patch is named by its centre lat/long (north 45, east 45)
+EXPECT_FILE | g1/p_S45_W135.pgm | the south-west patch
+RUN | $T/wg.+x | globe | $T/g2 | width=1024 | patch=256 | seed=3
+RUN | cmp | $T/g1/globe.pgm | $T/g2/globe.pgm
+EXPECT_EXIT | 0 | same seed, same globe bytes
+RUN | $T/wg.+x | globe | $T/g3 | width=1024 | patch=256 | seed=4
+RUN | cmp | $T/g1/globe.pgm | $T/g3/globe.pgm
+EXPECT_EXIT | 1 | CONTROL-a-different-seed-is-a-different-globe
+RUN | $T/wg.+x | globe | $T/g4 | width=1024 | patch=256 | seed=3 | wrap=0
+EXPECT_OUT | seam=BROKEN | MUTATION-planar-noise-instead-of-sphere-noise-shows-a-seam-so-the-test-can-fail
+RUN | $T/wg.+x | globe | $T/g5 | width=1024 | patch=256 | radius=1000000
+EXPECT_OUT | R=1000000 | the radius parameter is used
+CLEAN |
+CASE | size-2048-time-and-memory
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/wg.+x | $HOUSE/@.apps/0_the_title_screen/ops/worldgen_op.c | -lm
+EXPECT_EXIT | 0 | the op compiles
+WRITE | p.pdl | PRESET | big | 2048 | 2048 | 10 | 90 | 1\nLAYER | big | BASE | 10\nLAYER | big | WARP | 40 | 150\nLAYER | big | ISLANDS | 8 | 0.1 | 0.4 | 0.2 | 44 | 38\nLAYER | big | FBM | 10 | 80 | 4 | 0.5\nLAYER | big | RIDGED | 24 | 150 | 4 | 0.5\nLAYER | big | VALLEY | 6 | 3 | 2.5\nLAYER | big | COAST | 3 | 0.6\nFEATURES | big | 10 | 10 | 2 | 30 | 20 | 3 | 12 | 3\n
+RUN | /usr/bin/time | -f | %e %M | -o | $T/t.txt | nice | -n | 15 | $T/wg.+x | gen | $T/p.pdl | big | $T/big | hm=0
+EXPECT_OUT | W=2048 H=2048 | a 2048 x 2048 world generated
+RUN | cat | $T/t.txt
+CAPTURE | tm
+RUN | awk | {print $1} | $T/t.txt
+CAPTURE | sec
+EXPECT_LE | $sec | 60 | MEASURED-2048x2048-with-rivers-features-and-roads-under-60-seconds
+RUN | awk | {print $2} | $T/t.txt
+CAPTURE | kb
+EXPECT_LE | $kb | 300000 | MEASURED-peak-memory-under-300-MB
+CLEAN |

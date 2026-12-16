@@ -1,0 +1,387 @@
+# NIGHT 66 — The Actor That Learns the Ledger, and the Air That Runs Out
+# ====================================================================
+# Title: "NIGHT 66 — The Actor That Learns the Ledger, and the Air That Runs Out"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Voice profiles: as in night_voices.pdl. The owner judges the voices by ear.
+# Topic: 2026-11-26, the long class the owner asked for ("usually the classes are too short"). How the Asa tutorial, the harness and the ledger connect to the AI pipeline: reinforcement learning on itself, a vocabulary and a bank of beneficial actions that grow, more NPCs, which of the house's words (attrition, TEARIT, Harnecient, tomom, hai) does which job, and how the physical testing fits. Then advanced mechanics: where the cdda ideas and the oxygen mechanic of rpg-space fit, what Asa could and could not do in the rpg-space level, what would be needed (ops, rows, plugs), and how a developer and a user would each go about it. The last part is a debate: six open decisions (the name Harnecient, router confidence, promotion, NPC banks, where oxygen lives, when a learned layer goes live), each with options, pros, cons and a proposal; the owner decides.
+# Long-form: RAN means run and the result seen, with the harness name or the session where it ran. DESIGN means written down, nothing runs. NOT PROVEN means nobody has shown it. READ means a file was opened and read. No unpublished lore is used.
+# Companion documents: NIGHT 30 (the attrition model), NIGHT 63 (Tearitization and the agent that learns your words), NIGHT 65; BOOK 17.ai META-STRATEGY-ATTRITION-HARNESS-TOOL-USE-AND-CHEAP-BUILDING-2026-11-22, HARNESS-AS-GAME-BRAIN, AI-ROADMAP-MICRO-AI-AND-IN-HOUSE-MODELS-2026-11-05; BOOK 16.game RMMC-TUTORIAL-FIRST-PERSON-DRIVE-HANDOFF-AND-ROADMAP-2026-11-26, PLUGS-AND-HARNZ-SPEC-2026-11-14, MINECRAFT-EVENTS-HANDOFF-FARMING-WATER-MOBS-DAYNIGHT-2026-11-22; decision log D92, D140 to D142.
+
+**THE NARRATOR:** Welcome to night sixty-six. The owner said the classes are too short, so tonight is long, and it has nine parts. The ninth is a debate: the open decisions, each argued from both sides with its options, pros and cons. One: the words, because this house has too many of them. Two: what the tutorial work added to the picture. Three: how the house would learn by itself, and how little of that exists. Four: more characters. Five: the physical testing. Six: advanced mechanics, with the oxygen of rpg-space as the worked example. Seven: how a developer and a user would each add one. Eight: what we would build first, and what the owner has to decide.
+
+**MAXINE:** And I want the two hard questions answered at the end, not dodged. Could Asa stand in the rpg-space level? And do we really learn by ourselves, or is that a story?
+
+**RAHWEH:** House rule for the whole night. Every claim carries a label. RAN, DESIGN, NOT PROVEN, or READ. If a line has no label, challenge it.
+
+**TOMO:** Hai. And one honest warning first. Today the house has a judge, a ledger, a bank and a router. It does not have a single actor that learns anything by playing. We will say that again at the end.
+
+---
+
+**THE NARRATOR:** Part one. The words. Maxine, the first one is the one in everybody's mouth.
+
+**MAXINE:** Attrition. It is a strategy name, not a product. A war of attrition against needing an outside model for everything. Spend a big model's effort on architecture and review. Let cheap, deterministic machinery do the repeatable work. Over time the house's own banks, weights and small models take over, one narrow task at a time, until the expensive tier is retired for that task. READ, from the meta strategy page.
+
+**TOMO:** TEARIT is the learning loop inside it. Watch what happened. A small model DESCRIBES it in one fixed line. Real code turns that line into a candidate edit. A validator checks it. A human reviews it. Only then does the house believe it. NIGHT thirty, READ.
+
+**RAHWEH:** The law of that loop is two words: describe, never classify. The model never picks a number, never flips a switch. A fixed table maps its strength word to a weight change. That law was measured against the real model, not assumed. Free text invented a fact that was not in the input. One fixed line did not.
+
+**MAXINE:** Tearitization is a different word. NIGHT sixty-three. It means rebuilding a known game shape the house way. Five parts. A ledger row is the only authority. One op per rule, with a describe flag. An event page that calls it. The numbers in rule rows. And a harness case with a sabotage that must turn it red.
+
+**TOMO:** So TEARIT is how the house learns, and Tearitization is how the house builds a game. Different jobs, similar spirit.
+
+**RAHWEH:** Harnecient. This one is honestly unsettled. The folder these classes live in is named for it, and the lab notebook lives under that name in the owner's folder. But the roadmap's own open question is still open: is Harnecient the name of the router and judge layer, or only the hai relay? Nobody has answered. NOT DECIDED. Tonight we use it for the folder and the lab, and we say router and judge for the layers.
+
+**MAXINE:** Tomom is the hand-built local model. READ: real, substantial, dormant. It is waiting for something worth learning from. Hai is the small chat that learns your words. Define rows, alias rows, say rows, in packs. The shipped pack is called lyfedesk. And the harness is the judge. Pal, a case file, and compiled ops. It must be able to fail.
+
+**TOMO:** So what will we be using? Not one thing. The judge is the harness. The memory is the ledger, plus the bank. The chooser, today, is a router over a fixed set of routes. The describer is a small model on the owner's Mac. The decision layer is a state machine for what is known and a planner for what is new. Tomom is a candidate for later.
+
+**RAHWEH:** And the thing that answers "what is the AI" is: all of that, in a line. Rules first, a small model only where rules cannot decide, a human at the promotion gate.
+
+---
+
+**THE NARRATOR:** Part two. What did the tutorial work add? Tomo, start with the action space.
+
+**TOMO:** The game has a closed set of verbs. READ in vox op: give, move, mine, place, wait, sleep, eat, craft, walk, face, jump, seat, reset. Each either appends all its rows in one write or refuses and writes nothing. That is a small, enumerated action space, and every refusal has an exit code. Reach, no ground, hunger, no item. The refusals are the guardrails.
+
+**MAXINE:** Why does that matter for learning?
+
+**TOMO:** Because an actor cannot invent a move. It can only call a verb the game already knows. It cannot write a ledger row by hand. A hand-edited ledger is detected and refused. RAN: the verify step is built into every mutating verb.
+
+**RAHWEH:** Second addition. The seat row. Who drives an actor is a row, human or harness. RAN, built into the voxel game. So the slot where an AI actor would sit already exists. A learning actor is a caller with the seat set to harness, using the same verbs a human uses with the keyboard.
+
+**MAXINE:** Third. The tutorial itself. The lesson is data. The checker is an op that reads the ledger from the point where the lesson started and says step three of seven, have two, need five. It stores no progress. RAN, nineteen checks.
+
+**TOMO:** And that is exactly the shape of a reward signal. A deterministic function from ledger rows to progress. It is cheap, it can fail, and it is not a language model's opinion. A curriculum and a reward in one data file.
+
+**RAHWEH:** NOT PROVEN, and say it loudly. Nobody has run an AI actor through lesson one. Only a human and a recording script have. The shape fits. The fit has not been shown.
+
+**MAXINE:** Fourth, and this is the one I did not expect. Today the proof of a place was weak, and the reason was a rule.
+
+**TOMO:** The game wrote a free give row before every place and every swing. A creative hotbar. So the count never went down. A learner rewarded for placing blocks would have learned to place forever, for nothing.
+
+**RAHWEH:** That is reward hacking, at home, in miniature. A reward is only as honest as the rule under it. RAN: the owner ruled creative off by default, a menu toggle, and today's take shows dirt twelve, thirteen after the mine, twelve after the place. Decision one-forty-two.
+
+**MAXINE:** And the lesson inside the lesson. I first called it a double credit bug, and I was wrong. Replaying the ledger row by row showed the design. Before you say a rule is broken, replay it.
+
+**TOMO:** Fifth. The grade is derived, never stored. So any actor, human, scripted or learned, can be graded after the fact by replaying. That is what makes a trace a verified row: the rows plus a verdict from a locked judge. Only verified rows may ever become training data. READ, the standing rule.
+
+---
+
+**THE NARRATOR:** Part three. How the house would learn by itself. Rahwey, begin with the honest limit.
+
+**RAHWEH:** Training here is counting. Reward and punish counts per context and per op, and a weight, reward plus one over reward plus punish plus two. No gradient descent. No graphics card. Neural training on this machine is explicitly out of scope. READ. And hand-tuned weights choose among an enumerated set in a closed domain. They do not write novel code.
+
+**MAXINE:** So what does reinforcement learning on itself mean, here?
+
+**TOMO:** DESIGN, in steps. One. An actor proposes a phase table, a story of verbs with a stated expectation. Two. The harness runs it on a scratch copy of the game, not the live one. Three. The verdict, pass or fail with counts, is the reward. Four. The weight for that phase moves. Five. Next time the planner prefers the phases with the better weight, and sometimes tries a new one to explore.
+
+**RAHWEH:** The pieces that exist, RAN: the runner that plays a phase table in a scratch copy, the bank that updates weights, the search that ranks phases by words times weight, the decision ledger in three games, one choice that reads a weight back, the log and the with-and-without control. The caller does not exist. The planner that reads weights does not exist. The exploration rule does not exist.
+
+**MAXINE:** Say the control again, because it is the part people skip.
+
+**TOMO:** Toolformer's test, house version. Keep a tool call only if the case passes more checks with the call than without it. RAN, one route: committing with the scoped commit tool beat a plain commit in a scratch repo, three checks against one. A control where the two were equal came out useless, so the test can fail.
+
+**RAHWEH:** Nineteen of twenty routes have no such test yet. Most need real work with a pass or fail attached.
+
+**MAXINE:** And the three published techniques, mapped?
+
+**TOMO:** Toolformer is the with-and-without credit. ToolkenGPT, tools as tokens, is the concept bank: each op is a node, the attention score is the bank ranking, fire above a threshold rule row. And synthetic data from a big model becomes: generate scenarios ourselves from seeds, solve them with a planner, keep only traces the harness passed.
+
+**RAHWEH:** Attention, since the owner asked. Today attention is a sparse, inspectable score over a fixed list of routes. It is hand-tunable. The meta page says a learned layer is only worth building when a logged failure needs it, and gives a table of failures and the smallest piece for each. RAN analysis: the router's problem was a threshold problem, and softmax did no better than a plain gap on forty goals. So adding attention first would have been building for its own sake.
+
+**MAXINE:** What did the lab measure about the router?
+
+**TOMO:** RAN, the lab. Ninety percent on the forty goals the author wrote. About fifty-three percent on phrasings written by two other models. The router is bound to wording. In-sample fixes looked big and did not transfer.
+
+**RAHWEH:** And the router's confidence, a softmax over the scores at a low temperature, was close to calibrated on three datasets, a candidate to replace the gap rule. It needs an owner yes. Open.
+
+---
+
+**THE NARRATOR:** Now the vocabulary the owner asked about. How does the house build its own words?
+
+**MAXINE:** Three different things share that name. First, words to ops: the router and the concept bank. A goal is split into words, a keyword scores only on a whole word, so entries use single words. The growth path: log real goals with verdicts, then learn word weights from the log, then cosine over the concept bank, then a small network, in that order, each only if it beats the hand seeds on goals it has not seen.
+
+**TOMO:** Second, glyph senses. The owner's own idea: symbols learned as we go, with several meanings. It was named the best first real family for the attrition model: input a glyph and a context row, output one fixed line, a candidate sense, judged by a shape check, a dictionary check and a human. DESIGN.
+
+**RAHWEH:** Third, hai's packs. A pack is a text file of define, alias and say rows. The lyfedesk pack has nine definitions. RAN, shipped. A new word is a row, not a retraining.
+
+**MAXINE:** And a bank of beneficial actions?
+
+**TOMO:** That is the behavior bank plus the decision ledger. Every choice an actor makes is a row: which verb, at what, with which belief. Later the harness result says whether it worked. The gap between what the actor believed and what was measured is the signal. READ as design. One choice reads its weight today, a pet picking a new target. Per-actor weights are not built.
+
+**RAHWEH:** The rules around it. Promotion is human-reviewed, never automatic. Only harness-generated rows are training data. Private things, wallets, chats, user desks, are never data. Verified rows never leave the house: only signed receipts and hashes may. Free models only, the owner's Mac for the small one, never a loop to a rate limit, and a harness case never touches the network.
+
+**MAXINE:** Say what the tokens look like.
+
+**RAHWEH:** NOT MEASURED. The log has a tokens column and it holds zero, meaning unknown. The ratio the notes quote is an estimate from stated assumptions. A saving is a hypothesis until a number arrives from outside the model.
+
+---
+
+**THE NARRATOR:** Part four. More characters. What changes when there are many NPCs?
+
+**TOMO:** An NPC is an actor row, a seat, and a policy. The policy has two layers. A state machine for what is already known, a planner for what must be figured out. Neither writes the ledger directly. They call verbs, and the verbs refuse what is not allowed.
+
+**MAXINE:** So ten NPCs are ten seats and ten callers. What does that cost?
+
+**RAHWEH:** CPU, on a weak machine next to the owner's browser. The ticks must be cheap, idle cost near zero, and heavy work niced, gated, one at a time, and offloaded to another machine. Today's own compose run proved it: ffmpeg took the machine over because niceness does not cap threads.
+
+**TOMO:** Per-actor memory is the open piece. The weights today belong to a phase or a route, not to a character. Two NPCs would share one bank. Whether they should is a design choice, with the five questions, not a default.
+
+**MAXINE:** And talking?
+
+**RAHWEH:** The entity chat endpoints exist, READ, on the owner's Mac. The model describes in a fixed shape. It does not decide. An NPC's words never become a ledger row without a verb.
+
+**TOMO:** The party order, who is in the party and in what sequence, is already a ledger row, not a second file. One authority per fact, even for friends.
+
+---
+
+**THE NARRATOR:** Part five. The physical testing. Rahwey, the nuance that gets forgotten.
+
+**RAHWEH:** There are three kinds of truth, and a claim needs the right one. The ledger and the harness say the rules held. The screen says a human can see it. The human's own hands say it feels right. A case that passes on ledgers while the screen is empty is a failed test. That was a Teropoly lesson and it came back today.
+
+**MAXINE:** Today's example?
+
+**TOMO:** The relay. All the driving today went through relay files, never the synthetic input tool. It passes, and it is reproducible, and a real keyboard can still differ. A focus bug once passed three relay runs and failed on real hardware. So the tutorial is RAN on a relay and NOT PROVEN on a keyboard. The owner will check.
+
+**RAHWEH:** Second. Observe before you report. A count on a missing file reads as zero. A bar that says the lesson is done can lag the ledger. I composed two videos from the wrong folder and the length gave it away. Check a number against what you recorded.
+
+**MAXINE:** Third, the learning angle. Where does an AI actor play?
+
+**TOMO:** On a scratch copy of the game, with its own house, its own ledger and a stand-in window. It cannot reach the live game, the user's data, or another agent's checkout. What it changes is a weight and a row. Adopting a plan in the live game is a separate act, by the normal route, with the owner's gate.
+
+**RAHWEH:** And the live editor is the owner's. Record its state. Never press play over a game they are running without a yes. A guard kill is a finding in our own footprint, never the browser.
+
+**MAXINE:** So physical testing is for humans, regression and presentations. Learning happens in the scratch copy.
+
+**TOMO:** Yes, and the bridge between them is the verified row: the same verbs, the same rules, a ledger you can replay anywhere.
+
+---
+
+**THE NARRATOR:** Part six. Advanced mechanics. The owner named two sources: the survival-game ideas of the cdda family, and the oxygen of rpg-space. Maxine, what is the oxygen mechanic, exactly?
+
+**MAXINE:** READ, the data file. Air and heat per room. Constants: oxygen below sixteen percent and a character chokes. Thirty per-mille of maximum health lost per tick while choking. A recycler gives back one percent a tick in a sealed room. A hole in the hull leaks twelve percent of the gap to the outside each tick. A collision at speed punctures a chosen room. Cold below five degrees, heat above forty-five. The outside is no air at minus a hundred and fifty. The constants are re-read every two seconds, no rebuild.
+
+**TOMO:** And the state is one row per room, in a state file: room, oxygen, temperature, breach.
+
+**RAHWEH:** Two honest observations, both READ. One: the logic itself is native C inside the rpg-space program, a function that ticks the air. It predates decision ninety-two, which says every rule is an op. Two: the air lives in a mutable state file, not a ledger. It predates the no-ghost-data rule. So it is a good source of constants and design, and a bad precedent for how to build.
+
+**MAXINE:** It also reaches damage through a shared sink that hunger and cold use. And there is a reactions file, hydrogen and methane and rusting, that no game reads. Paper data.
+
+**TOMO:** Now Asa. Could Asa stand in that level?
+
+**RAHWEH:** Not by walking in. Two different engines. Asa lives in the voxel ledger: terrain columns, a bag, verbs of the vox op. Rpg-space is a pets-style board with rooms, its own life verbs and its own state. They share no ledger and no actor table. To put Asa there you would carry her rig, her colours, her possession and her driver into another engine. Expensive, and it duplicates a driver.
+
+**MAXINE:** So the other direction. Bring the oxygen to Asa's world.
+
+**TOMO:** DESIGN, in pieces. The voxel game already has the right model, in miniature. Hunger rises on every turn row, eating is a row, and at a starving threshold mining and placing refuse. All data in the rules file. Note that hunger per turn is set to zero in rmmc, so it exists and is switched off.
+
+**RAHWEH:** And here is the gap. The voxel game has no health. I searched the op: no health, no damage to an actor. Oxygen needs it. So the first missing piece is a small health fold and a hurt row.
+
+**MAXINE:** And rooms?
+
+**TOMO:** In a voxel world a room is not drawn, it emerges. A sealed volume is air cells with no path to the outside. Mining a wall opens it. Placing a block closes it. That is a derived fold over the ledger, the same way the world itself is derived. Oxygen then comes from geometry, which is better than a flag called breach.
+
+**RAHWEH:** And that is where the two games meet in a way that is actually Minecraft. You dig the wall, the air goes, you choke, you place a block, you recover. Every one of those is a row the existing verbs already write, except hurt.
+
+**MAXINE:** What could Asa do then, and what could she not?
+
+**TOMO:** She could mine, place, craft and eat as before, and she would also choke, freeze or scorch, by the rule rows. She could not fly a ship, because there is no ship in the voxel game. She could not use the rpg-space rooms, hold or bridge, because those are that board's data. Each of those is a separate feature, not a side effect.
+
+---
+
+**THE NARRATOR:** And the other source. The cdda ideas.
+
+**RAHWEH:** What exists, READ: a copy of the dsr engine renamed cdda-hq, a scaffold, nothing specific to the real game yet. And a played phase table with thirty-nine checks that includes crafting a bandage. So the shape is proven on a scaffold, and the content is not there.
+
+**MAXINE:** What are those ideas, as rows?
+
+**TOMO:** Body parts as sub-state of an actor, a hurt row naming the part. Treatment as a craft or use row. Temperature, wetness, noise, light as per-turn folds. Weather as a seeded fold. Factions as a table. Every one has the same five parts, and none is built here. DESIGN.
+
+**RAHWEH:** The rule that keeps it honest: the quick version in engine C needs a removal condition in writing, or it is not allowed. D ninety-two.
+
+---
+
+**THE NARRATOR:** Part seven. How would a developer, and how would a user, actually do this? Start with the user, because the user is the point.
+
+**MAXINE:** The house has a word for the optional kind of mechanic: a plug. An optional, project-wide behaviour with parameters and an on-off switch. The judge is: if RPG Maker has an event for it, it is an event. Otherwise it is a plug. Day and night is a plug, because a game need not have it. Oxygen would be a plug for the same reason.
+
+**TOMO:** What is built, RAN: the plug file with an enabled row, the Tools menu entry, and the plugs window where a click flips the switch and writes a toggle row. The first real plug is day and night, with a harness case. The maker, the form that builds a new plug, and the parameter editor are DESIGN. NOT PROVEN beyond what is written.
+
+**RAHWEH:** So a user with no code would open Tools, plugs, switch oxygen on, and later change a number in a visible file. They would not touch C.
+
+**MAXINE:** And the developer?
+
+**TOMO:** The recipe. One. Answer the five design-choice questions and write the decision row before building. Two. Write the spec and a locked case, and make the case fail against a stub. Three. Generate the skeleton. The mechanic generator is built, RAN, forty-three checks: a verb row, an event page skeleton, rule rows, a case that can fail, and a concept-bank proposal row.
+
+**RAHWEH:** Four. Fill in only what the generator cannot: a small pure module for the rule, an op with a describe flag. Five. Put the numbers in rule rows. Six. The case goes green, then one sabotage turns it red. Seven. Photograph the screen and open the picture. Eight. Declare any new file in the state declaration, cap it, and commit only your own paths.
+
+**MAXINE:** Show the oxygen as that recipe.
+
+**TOMO:** DESIGN. The ledger rows: an air row per sealed region per turn, derived, and a hurt row. The op: air, with a describe flag, folding regions and levels. The rules: the sixteen, the thirty, the leak percent, as rule rows, copied from the environment file. The event page: on each turn, call the air op, then hurt for each actor below the threshold. The projection: oxygen in the left bar, a short line. The case: dig the wall, oxygen falls, health falls, place a block, oxygen recovers, and a sabotage that removes the leak must fail.
+
+**RAHWEH:** The thing that would make it a plug and not engine code is that last point: it is switchable, parameterised, and the game still plays without it.
+
+---
+
+**THE NARRATOR:** Part eight. What would we build first, and what must the owner decide? Rahwey.
+
+**RAHWEH:** In order, each with a gate. One. A first caller. Run lesson one with a scripted state machine in a scratch copy, graded by the tutorial op. That is a rule-based tier zero actor, and the baseline any learner must beat.
+
+**MAXINE:** Two. Log every attempt as a row with the harness verdict, by the harness only. Three. A planner over the voxel verbs that uses the tutorial's step as its goal and the bank's weights to choose. Four. The with-and-without control for the planner, so a planner that does not help is not credited.
+
+**TOMO:** Five. The describe loop on real watch records from rmmc, one fixed line, validator, human review. Six. Oxygen as a plug on the voxel ledger, health first. Seven. Per-actor weights, once there are several NPCs to need them.
+
+**RAHWEH:** Six decisions are open, and they belong to the owner. A house rule for a debate: each side must say what it costs. So for each topic we give the question, the options, the best case for each, the price of each, and then a PROPOSAL, which is only a recommendation. The owner decides, and a decision becomes a row in the decision log.
+
+---
+
+**THE NARRATOR:** Part nine. The debates. But a debate is no use if the listener does not know what the argument is about. So before each topic, Maxine tells the story and Tomo says it in plain words. First, seven words that every topic uses.
+
+**TOMO:** One. The ledger. Think of a notebook where you may only add lines at the bottom and never erase. The state of the game is rebuilt by reading it from the top. Two. A verb, or an op. A button the game offers, backed by a small program. It either does its whole job or refuses and writes nothing.
+
+**MAXINE:** Three. The harness. A referee. A case file lists steps and what should be true afterwards, and the referee says pass or fail. A referee that can never say fail is useless, so every case is tested with a deliberate sabotage. Four. A scratch copy. A throwaway copy of the game where experiments run, so the real game, and the owner's own desk, are never touched.
+
+**TOMO:** Five. A route. A known good way to do a recurring job, with the name of the tool or the document that does it. The house has about twenty, such as: commit only my own files. The router is the part that reads a goal written in ordinary words and picks the route. Six. A bank and a weight. A scoreboard of wins and losses per route. The weight is wins plus one, over wins plus losses plus two. With no data it is one half. After three wins and one loss it is four sixths, about zero point six seven.
+
+**RAHWEH:** Seven. A verified row. A record of one attempt, together with the referee's pass or fail. Only verified rows are ever allowed to teach the system anything. And a reminder of the labels: RAN, DESIGN, NOT PROVEN, READ.
+
+---
+
+**MAXINE:** Topic one, the background. Harnecient. In August, the owner and the agents wrote a plan for a company and a technique with that name, and the plan calls itself load-bearing for the company and its customers. READ.
+
+**TOMO:** The problem it solved: big models can use tools by emitting structured calls. Small local models, the ones that run free on the owner's machines, cannot do that reliably. So the technique flips it. The program does the deciding. The prompt is short and plain. A persona tells the model not to produce structure. The answer is read tolerantly. And the program, not the model, dispatches the action. The plan says the tools field is never sent. There was a nine for nine proof of the pattern.
+
+**RAHWEH:** Then the word spread, and this is the nuance. It is now also a folder of state machines that delegate multi-step read-only work to such models, called harnecient-fsm. It is the name of the folder these night classes live in, with SMOL, for small, on the end. It is the name of the owner's lab notebook folder. And the hai relay plan carries it. So today it names a company, a technique, and several folders.
+
+**MAXINE:** So why is it a question at all?
+
+**TOMO:** Because the house also has a layer made of the referee, the scoreboard, the router and the verdicts, and that layer has no single name. The question is whether this existing word should become that name too. A name decides how future agents search and which document they open first. When the name is ambiguous, an agent opens the wrong document, and that costs tokens, which is the one thing the whole strategy is trying to save.
+
+---
+
+**THE NARRATOR:** And the debate. Topic one: what does the name Harnecient mean?
+
+**MAXINE:** Option A. Harnecient names the router and judge layer: the harness, the bank, the router, the verdicts. The case for it: the house has no single name for that layer, and the doc that routes agents would finally have one word. The price: it is a folder name and a relay name already, so two meanings share one word, and old docs would need to be read with care.
+
+**TOMO:** Option B. Harnecient stays the name of the hai relay and the lab, nothing more. The case: it is what the words already mean in the files, so nothing has to change. The price: the router and judge layer keeps being called by a list of parts, which is exactly the confusion the owner's own question shows.
+
+**RAHWEH:** Option C. Keep it as the folder and lab name, and give the layer a plain new name, such as router and judge. The case: no overloaded word, and it is searchable. The price: one more name to teach. PROPOSAL: option C, because a product word should be chosen on purpose, not inherited by accident. OWNER DECIDES.
+
+---
+
+**MAXINE:** Topic two, the background. The router reads a goal in plain words and scores each of the twenty routes. It matches whole words only, so a keyword counts only when it is exactly a word in the goal. Then it must answer a second question: do I trust this enough to act, or do I say I am not sure and fall back to the written table?
+
+**TOMO:** There are two ways to say how sure it is. The gap is the lead of the winner over the runner-up, like a race: if the winner leads by a lot, fire. Softmax is different. It turns all the scores into percentages that add to one hundred, and a setting called the temperature decides how decisive that is. A low temperature makes the favourite look much more likely than the rest.
+
+**RAHWEH:** And calibration. If a system says it is eighty percent sure, is it right eighty percent of the time? The lab measured the gap between claimed and actual. The measure is called the expected calibration error, and a small number means the confidence is honest.
+
+**MAXINE:** The story is from November twenty-second and twenty-third. The router scored ninety percent on forty goals the author wrote. Then two other models were asked to phrase the same jobs in their own words, two hundred and eighty-six phrasings, and the router dropped to about fifty-three percent. The gap threshold, zero point four five, had been chosen after seeing four wrong answers. So it was graded on the exam it was tuned on.
+
+**TOMO:** The softmax confidence was close to honest on three separate datasets, with an error of about five to eight percent, one of them never used for tuning. Answers it rated at eighty percent or more were right nine times in ten.
+
+**RAHWEH:** The nuance. Every set here is small, and written by the people who built the router. So the real test is the goals that actually arrive. And the decision needs the owner's yes, because it changes when the system acts on its own.
+
+---
+
+**THE NARRATOR:** Topic two: how should the router decide when to fire a route, and how confident is it?
+
+**MAXINE:** Option A, keep the gap rule: fire only when the best score beats the second by a margin, now zero point four five. The case: it is simple, inspectable, one number in a rule row, and it blocked every wrong route on forty test goals in both weight lanes. The price: that number was fitted to four wrong routes, it falls apart at a different scale, and about a fifth of the right routes were pushed to a fallback.
+
+**TOMO:** Option B, replace it with softmax confidence at a low temperature. The case, RAN in the lab: it was close to calibrated on three datasets, two fitted and one never fitted, with an error of about five to eight percent, and answers above zero point eight were right nine times in ten. A calibrated confidence is something a human can read and a threshold can use. The price: it adds a temperature to fit, it was measured on a small, authored set, and it needs the owner's yes.
+
+**RAHWEH:** Option C, both: softmax as the confidence, the gap as a veto for close races. The case: two independent checks agree before anything fires. The price: two rules to maintain and a worse chance of silence. PROPOSAL: B first in shadow, logging what it would have done next to the gap rule, then decide on real goals. NOT PROVEN on goals nobody wrote. OWNER DECIDES.
+
+---
+
+**MAXINE:** Topic three, the background. Remember the learning loop from night thirty. Something happens, a small model describes it in one fixed line, real code turns that line into a candidate change, and a validator checks it. What happens to a change that passes?
+
+**TOMO:** Nothing, yet. It lands in a review file, like a suggestion box. Promotion is the moment the house starts acting on a suggestion: a weight really changes, a new concept really exists. Four kinds of change were named in the design: nudge the weight of something that exists, invent a new concept, describe a new state-machine step, describe a new planner action. Only the first has a validator today.
+
+**RAHWEH:** The owner's standing rule, READ: auto-promotion is never built. Promotion is a human-reviewed batch. That means the speed at which the house can learn is the speed at which a person reads the box. That is the real ceiling, more than the model or the validator.
+
+**MAXINE:** So the question is whether the box may ever sign the small slips by itself.
+
+**TOMO:** And the nuance is that there is almost no data yet. Only one kind of change exists, and few review entries. Rules written now would be guesses about a pile that has not formed.
+
+---
+
+**THE NARRATOR:** Topic three: when does a learned edit become something the house believes?
+
+**MAXINE:** Option A, a human reviews every edit, forever. The case: it is the standing rule, nothing the model suggests can change behaviour without a person, and it cannot be gamed. The price: it is the real ceiling on how fast the house learns, and review is slow.
+
+**TOMO:** Option B, thresholds after enough evidence: a weight nudge inside a safe range is applied after, say, a set number of verified rows agree, and a human audits a sample. The case: it removes the bottleneck for the one kind of edit that has a validator. The price: the rule says auto-promotion is never built, so this means the owner overruling their own rule. And only one of the four edit types can even be validated today.
+
+**RAHWEH:** Option C, wait. Build the other three edit types and their validators first, let real review entries pile up, and design promotion rules from what that pile looks like. The case: promotion rules written now would be guesses. The price: nothing speeds up meanwhile. PROPOSAL: C, with A staying in force. The class said it in night thirty and it is still true. OWNER DECIDES.
+
+---
+
+**MAXINE:** Topic four, the background. An NPC is a character the player does not control. Earlier we said a bank is a scoreboard of what worked. With one character that is simple. With twenty, whose scoreboard is it?
+
+**TOMO:** The house met this problem before, with something unrelated: the address book of the texting app, on November sixteenth. The answer became a standard called trunk and branch. Keep one shared trunk, once. Give each owner a branch that stores only its own changes. Read it as trunk plus mine, and where both have the same key, mine wins. Think of a family recipe book where each cook writes notes in the margin, and nobody copies the whole book.
+
+**RAHWEH:** The standard has three levels and eleven rules, and a shared operation was built the same day with fifty-nine passing checks. No existing data has been moved onto it. READ. The existing precedent is the per-book database layers.
+
+**MAXINE:** The nuances are two. Which layer wins when they disagree. And that one bad row in the trunk reaches every character.
+
+---
+
+**THE NARRATOR:** Topic four: do all the NPCs share one bank of learned actions, or does each have its own?
+
+**MAXINE:** Option A, one shared bank. The case: every NPC benefits from every verified row, learning is faster, and there is one authority. The price: characters become identical in behaviour, and one bad row spoils all of them.
+
+**TOMO:** Option B, a bank per actor. The case: personalities, and a mistake stays local. The price: each actor learns from far fewer rows, storage and checking multiply, and there is no shared knowledge.
+
+**RAHWEH:** Option C, layered: a shared base with a small set of per-actor changes on top. The house already has this shape, trunk and branch for shared data, decision eighty-seven, and the shared operation that builds it was written on November sixteenth with fifty-nine passing checks, though no data has been moved onto it yet. The case: shared learning with room for character, and one authority per fact. The price: nobody has used it on learning data, and a rule is needed for which layer wins. PROPOSAL: C, and do not build per-actor weights until at least two NPCs actually need them. OWNER DECIDES.
+
+---
+
+**MAXINE:** Topic five, the background. On October twenty-fifth the owner asked for oxygen, gas and temperature in the space game, with the words: fun first, realistic columns kept. Each room of the ship holds an oxygen level. A hole leaks it to space. Below sixteen percent a character chokes.
+
+**TOMO:** The house now has two different games. Rpg-space is a ship made of rooms. Asa's game is made of blocks, which are called voxels, like Minecraft. The question is which of them should own a rule like air, and whether a plug is the right form for it. A plug, remember, is an optional add-on with an on-off switch and settings, borrowed from RPG Maker's plugins. Day and night was the first one.
+
+**RAHWEH:** The nuance is the debt. The oxygen code was written before two house rules existed: every rule is an op, and only the ledger holds game state. So it breaks both, and the third option, one shared op, repays that debt but is the biggest job. And Asa's world has no health to lose, so air would need that first.
+
+**MAXINE:** The attraction is that in a block world the air can come from geometry. Dig a wall and a sealed room opens. Place a block and it closes. Nobody sets a breach flag.
+
+---
+
+**THE NARRATOR:** Topic five: where does oxygen live?
+
+**MAXINE:** Option A, in the voxel game, as a plug. The case: it makes Asa's world a survival world, the air comes from geometry, and every step is a row the verbs already write. The price: health must be built first, because the voxel game has none, and so must a fold that finds sealed rooms.
+
+**TOMO:** Option B, it stays in rpg-space. The case: it exists and works. The price: it is native C and a mutable state file, both against house rules, and Asa cannot use it without a second driver and a second engine.
+
+**RAHWEH:** Option C, one shared op that both games call. The case: one authority for the air rules, and it repays the old rpg-space debt. The price: the largest piece of work, and rpg-space would have to be changed to call it. PROPOSAL: A first, built as an op so that C stays possible, and rpg-space untouched until it matters. DESIGN, nothing built. OWNER DECIDES.
+
+---
+
+**MAXINE:** Topic six, the background. A learned layer is any part that improves from data: a set of weights, a better scorer, a small network. Going live means it stops only being measured and starts influencing real decisions.
+
+**TOMO:** The bar the house set is this. It must beat the hand-written rules on goals it has never seen, and a human reviews the promotion. Goals it has never seen is the hard part. The lab found a trap. Adding each route's plain-English description as extra text raised the score by six and a half points, but mostly because the test phrasings were written by models that had been shown those same descriptions. The gain was an echo. A fair test needs phrasings written by a person who never saw the answers.
+
+**RAHWEH:** Shadow mode is the third idea. Picture a trainee driver with a second steering wheel that is connected to a dummy car beside the real one. The trainee steers, the dummy car moves, and later you compare it with what the real driver did. No risk, and real data. It costs a little compute and shows nothing on screen.
+
+**MAXINE:** And the last nuance. Nobody has yet shown that any learned layer beats the hand-written rules here. So the honest state is not proven.
+
+---
+
+**THE NARRATOR:** Topic six: when may a learned layer go live?
+
+**MAXINE:** Option A, the current rule: only after it beats the hand seeds on goals it has not seen, and a human reviews the promotion. The case: it is a clear bar. The price: the held-out goals must come from people who never saw the answers, and today most do not.
+
+**TOMO:** Option B, shadow mode first. The layer runs beside the rules, logs what it would have done, and never acts. After a period the log shows whether it would have helped. The case: real evidence on real goals at no risk. The price: it needs the log to exist, and it costs a little compute for nothing visible.
+
+**RAHWEH:** Option C, never: rules only, and the model describes and nothing more. The case: simplest, fully predictable. The price: it gives up the attrition goal for that task, since the outside tier is never retired. PROPOSAL: B, then A as the gate to leave shadow mode. NOT PROVEN that any learned layer beats the seeds. OWNER DECIDES.
+
+---
+
+**THE NARRATOR:** That is six debates. The owner's answers go into the decision log, and the next class starts from them.
+
+**MAXINE:** And the thing to remember if you remember only one?
+
+**TOMO:** The harness verdict is the loss. Everything else is a way to get more verified rows.
+
+**RAHWEH:** The recap. RAN today: the tutorial with its checker, nineteen checks; the verb cases, one hundred eleven; creative mode off by default; the arm; the hotbar proof; the router at ninety percent on the author's goals and about fifty-three on others; the with-and-without control for one route. DESIGN: the caller, the planner, exploration, per-actor weights, promotion, glyph senses, health, air in the voxel world, the plug maker. NOT PROVEN: an actor learning anything by playing, any token saving, the tutorial on a real keyboard, any cdda mechanic.
+
+**THE NARRATOR:** That was night sixty-six. The next class starts from the first caller: a scripted actor, a scratch copy, and a judge that can say no.

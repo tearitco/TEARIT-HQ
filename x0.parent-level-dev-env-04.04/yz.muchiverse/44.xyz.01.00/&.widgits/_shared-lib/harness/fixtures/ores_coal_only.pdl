@@ -1,0 +1,2 @@
+# ores_coal_only: exactly the built-in coal rule of D239 as data; rmmc_ore_op gen with this file must reproduce the committed ore.gen.pdl byte for byte.
+ORE | coal_ore | 25 | 7 | 2 | 3

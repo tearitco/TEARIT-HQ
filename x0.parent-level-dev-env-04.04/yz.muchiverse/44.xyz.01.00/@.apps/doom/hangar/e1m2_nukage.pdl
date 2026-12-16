@@ -1,0 +1,15 @@
+# Painted E1M2. Not the NEXT of E1M1. The exit still leads to e1m2_annex until a chain of desks exists.
+# Spawn matches the desk START.txt (21,38). The floor glyph in this file is not checked until NEXT names this desk.
+SECTION      | KEY                | VALUE
+RULE         | solid              | W
+RULE         | desk               | e1m2_nukage
+RULE         | ammo_per_shot      | 1
+RULE         | pistol_damage      | 10
+RULE         | shot_range         | 8
+RULE         | imp_sight          | 8
+RULE         | imp_damage         | 10
+RULE         | imp_attack_range   | 1
+RULE         | start_facing       | 1
+RULE         | melee_damage       | 2
+MONSTER      | imp1               | 24 | 38 | 30 | idle
+EXIT         | 30 | 38

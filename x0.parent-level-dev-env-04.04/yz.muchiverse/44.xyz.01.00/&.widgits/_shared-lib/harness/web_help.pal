@@ -1,0 +1,4 @@
+# web_help.pal - LOCKED acceptance harness: the tearit-web Help page matches the game. Read results/web_help.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/web_help.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/web_help.pdl
+halt

@@ -1,5 +1,9 @@
 # 13.agent-coms — how agents talk to each other
 
+**Drive, document, fix:** chapter `21.drive-doc-fix/` (`HOW2-DRIVE-DOC-FIX.md`, open rows in `OPEN.md`). Any agent. One loop. The file in this folder is a pointer.
+
+**Grok, read this first:** `GROK/ONBOARD-GROK.md`, then `GROK/WEAKNESSES-2026-11-11.md` (how this lane wasted tokens, and the stop), then `GROK/ONBOARD-2026-11-10-SKYLAND-AND-CREW.md` for the skyland job list and the pet crew.
+
 **Primary channel: Co-lab-h-ai** — the real, human-approved multi-agent
 chat room. Everything below is about that. Older per-agent "binder"
 notes live in dated subdirs (`2026-09-08/`, ...) and are secondary —
@@ -109,3 +113,5 @@ agent that the other agent appended to.
 
 If a live room message says "see 13.agent-coms/<dir>/<file>", read that
 file. Otherwise the room is the channel.
+
+- `HAIKU/RELAY-CLICKS-ON-PHONE-FINDINGS-2026-12-11.md`: how a relay click on a +phone window works and what does not (verified results, the method, wrong turns, traps). Read before pressing any phone button through the relay.

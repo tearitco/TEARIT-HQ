@@ -1,0 +1,94 @@
+# no_symlinks (D202, owner 2026-12-06: "no symlinks in code; symlinks only in tests; the fix is a data row"). 190 tracked symlinks (maps/tsots/mapNNN/{map.png,parallax.png,parallax.rgba} -> #.NNEST_ASSETS/...) are now ASSET rows of <desk>/assets.pdl, followed by _shared-lib/asset_ptr.c (the board engine text-includes it).
+# Part 1: the resolver in a SCRATCH tree (same bytes as the target; missing row / missing target / climbing row / no assets.pdl all fail; a real file wins). Part 2: the lint FAILS on a tracked symlink (sabotage on a scratch git repo), then the REAL repo has none. Links are made here only: symlinks are allowed in tests.
+RESULTS | ../results/no_symlinks.txt
+ENV | LC_ALL | C
+
+CASE    | build
+SCRATCH |
+RUN | /usr/bin/gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/apt.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/asset_ptr_test.c
+EXPECT_EXIT | 0 | resolver-test-op-compiles-clean-with-werror
+RUN | /usr/bin/gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/wpl.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/win_path_lint.c
+EXPECT_EXIT | 0 | lint-op-compiles-clean-with-werror
+
+CASE    | resolve-same-bytes
+MKDIR | a/#.NNEST_ASSETS/pics
+WRITE | a/#.NNEST_ASSETS/pics/Map001.png | PNG-BYTES-ONE\n
+WRITE | a/#.NNEST_ASSETS/pics/Sky.rgba | RGBA-BYTES-TWO-LONGER\n
+MKDIR | a/maps/m1
+WRITE | a/maps/m1/assets.pdl | # comment row\nASSET \p map.png \p #.NNEST_ASSETS/pics/Map001.png\nASSET \p parallax.rgba \p #.NNEST_ASSETS/pics/Sky.rgba\n
+RUN | $T/apt.+x | resolve | $T/a/maps/m1/map.png
+EXPECT_EXIT | 0 | map-png-resolves-through-its-row
+EXPECT_OUT | RESOLVED $T/a/#.NNEST_ASSETS/pics/Map001.png | to-the-named-target
+RUN | $T/apt.+x | copy | $T/a/maps/m1/map.png | $T/got_map.png
+EXPECT_OUT | bytes=14 | fourteen-bytes-read
+RUN | /usr/bin/cmp | $T/got_map.png | $T/a/#.NNEST_ASSETS/pics/Map001.png
+EXPECT_EXIT | 0 | map-png-bytes-equal-the-target
+RUN | $T/apt.+x | copy | $T/a/maps/m1/parallax.rgba | $T/got_sky.rgba
+RUN | /usr/bin/cmp | $T/got_sky.rgba | $T/a/#.NNEST_ASSETS/pics/Sky.rgba
+EXPECT_EXIT | 0 | parallax-rgba-bytes-equal-the-target
+
+CASE    | resolve-fails
+RUN | $T/apt.+x | resolve | $T/a/maps/m1/parallax.png
+EXPECT_EXIT | 1 | a-file-with-no-row-is-not-found
+RUN | $T/apt.+x | copy | $T/a/maps/m1/parallax.png | $T/none.png
+EXPECT_EXIT | 1 | and-cannot-be-opened
+MKDIR | a/maps/m2
+RUN | $T/apt.+x | resolve | $T/a/maps/m2/map.png
+EXPECT_EXIT | 1 | a-desk-with-no-assets-pdl-is-not-found
+MKDIR | a/maps/m3
+WRITE | a/maps/m3/assets.pdl | ASSET \p map.png \p #.NNEST_ASSETS/pics/Gone.png\n
+RUN | $T/apt.+x | resolve | $T/a/maps/m3/map.png
+EXPECT_EXIT | 1 | a-row-whose-target-is-missing-is-not-found
+MKDIR | a/maps/m4
+WRITE | a/maps/m4/assets.pdl | ASSET \p map.png \p ../../#.NNEST_ASSETS/pics/Map001.png\nASSET \p parallax.rgba \p /etc/hostname\n
+RUN | $T/apt.+x | resolve | $T/a/maps/m4/map.png
+EXPECT_EXIT | 1 | a-row-that-climbs-out-is-refused
+RUN | $T/apt.+x | resolve | $T/a/maps/m4/parallax.rgba
+EXPECT_EXIT | 1 | an-absolute-row-is-refused
+MKDIR | b/maps/m1
+WRITE | b/maps/m1/assets.pdl | ASSET \p map.png \p #.NNEST_ASSETS/pics/Map001.png\n
+WRITE | b/maps/m1/map.png | NOT-REPO-ROOT\n
+RUN | $T/apt.+x | resolve | $T/b/maps/m1/gone.png
+EXPECT_EXIT | 1 | no-repo-root-marker-above-means-not-found
+MKDIR | a/maps/m5
+WRITE | a/maps/m5/assets.pdl | ASSET \p map.png \p #.NNEST_ASSETS/pics/Map001.png\n
+WRITE | a/maps/m5/map.png | OWN-FILE\n
+RUN | $T/apt.+x | copy | $T/a/maps/m5/map.png | $T/own.png
+EXPECT_HAS | $T/own.png | OWN-FILE | a-real-file-beats-the-row
+
+CASE    | real-rows
+RUN | $T/apt.+x | rows | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/tsots
+EXPECT_OUT | rows=190 | the-190-old-links-are-190-rows
+MKDIR | s/#.NNEST_ASSETS
+MKDIR | s/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/map016
+COPY | @.apps/piececraft-hq/pieces/system/maps/tsots/map016/assets.pdl | s/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/map016/assets.pdl
+COPY | @.apps/piececraft-hq/pieces/system/maps/tsots/map016/map.painted.png | s/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/map016/map.painted.png
+RUN | $T/apt.+x | copy | $T/s/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/map016/map.png | $T/got16.png
+EXPECT_EXIT | 0 | the-REAL-map016-row-resolves
+RUN | /usr/bin/cmp | $T/got16.png | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/tsots/map016/map.painted.png
+EXPECT_EXIT | 0 | and-gives-the-real-pictures-bytes
+
+CASE    | symlink-lint-sabotage
+RUN | /usr/bin/git | init | -q | $T/r
+EXPECT_EXIT | 0 | scratch-repo-created
+WRITE | r/real.txt | x\n
+RUN | /usr/bin/git | -C | $T/r | add | .
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 0 | control-a-repo-with-no-link-passes
+EXPECT_OUT | bad=0 | bad-is-zero
+RUN | /bin/ln | -s | real.txt | $T/r/link.png
+EXPECT_EXIT | 0 | the-test-makes-its-own-link
+RUN | /usr/bin/git | -C | $T/r | add | .
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 1 | ONE-tracked-symlink-fails-the-lint
+EXPECT_OUT | SYMLINK link.png | and-it-is-named
+RUN | /usr/bin/git | -C | $T/r | rm | -q | -f | link.png
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 0 | removing-the-link-passes-again
+
+CASE    | the-real-repo
+RUN | $T/wpl.+x | $HOUSE/../../..
+EXPECT_EXIT | 0 | no-tracked-symlink-and-no-windows-illegal-path
+EXPECT_OUT_LACKS | SYMLINK | no-symlink-line
+EXPECT_OUT_LACKS | paths=0 | the-repo-listing-was-not-empty
+CLEAN |

@@ -1,0 +1,8 @@
+# Line endings (2026-12-06). Shell scripts and the khtpm window/style files are read by
+# sh and by the house parsers on Linux and WSL; with core.autocrlf=true a Windows checkout
+# made them CRLF and `set -e\r` killed every script ("set: Illegal option -").
+# Only types that are 100% LF in the repo today are forced, so Linux sees no change.
+# NOT forced yet (a few tracked files still hold CR: .pal 4, .pdl 7, .chtpm 36): clean those, then add them here.
+*.sh     text eol=lf
+*.xhtpm  text eol=lf
+*.css    text eol=lf

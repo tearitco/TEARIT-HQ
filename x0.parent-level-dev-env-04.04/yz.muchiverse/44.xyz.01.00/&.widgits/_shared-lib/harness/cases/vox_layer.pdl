@@ -1,0 +1,92 @@
+# vox_layer (2026-12-07, D225 SPAWN-LAYER, the first general op of the cloud line): a LAYER row of blocks.pdl (a CONFIG row of the seed, not a ledger row) puts a named block at ONE altitude over chosen columns, deterministically.
+# The island data is the REAL @.apps/rmmc/vox/ copied into $T; the ledger is a scratch file. Hand-known: the shipped row is `cloud_sheet`, kind cloud, y 36 (above every cell the island has: world_y_max is 40, peaks are lower), 22 percent of 6x6 clumps, over any column.
+RESULTS | ../results/vox_layer.txt
+CASE | layer-exists-and-is-where-the-row-says
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c
+EXPECT_EXIT | 0 | vox_op compiles
+MKDIR | d
+COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d/blocks.pdl
+# 2026-12-08 (D227): the mechanism is tested on the PINNED historical row (hand-known numbers below); the shipped ten cloud kinds are tested by case cloud_kinds.
+RUN | sh | -c | sed -i '/^LAYER/d' $T/d/blocks.pdl && echo 'LAYER \p cloud_sheet \p cloud \p 36 \p 22 \p 20261207 \p 6 \p any' >> $T/d/blocks.pdl
+COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
+COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
+RUN | $T/vox_op.+x | layer | $T/d | $T/l.txt
+EXPECT_OUT | name=cloud_sheet y=36 | the layer is reported with its altitude
+RUN | sh | -c | $T/vox_op.+x layer $T/d $T/l.txt \p grep -c 'cells=0 '
+EXPECT_OUT_IS | 0 | NEGATIVE-the-layer-is-not-empty
+RUN | sh | -c | $T/vox_op.+x layer $T/d $T/l.txt \p sed 's/.*wet=\([0-9]*\) dry=\([0-9]*\)/\1 \2/'
+EXPECT_OUT | 103 6917 | clouds hang over both water (103 columns) and land (6917 columns): the owner asked for "land and water especially"
+RUN | $T/vox_op.+x | cell | $T/d | $T/l.txt | 140 | 35 | 100
+EXPECT_OUT_IS | air | NEGATIVE-one-block-below-the-altitude-is-air-(no-cloud-below-the-row)
+RUN | $T/vox_op.+x | verify | $T/d | $T/l.txt
+EXPECT_EXIT | 0 | the ledger still verifies with a layer present (the layer is seed, not rows)
+
+CASE | control-no-layer-row-means-zero-clouds
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c
+MKDIR | d
+COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
+COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
+COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
+RUN | sh | -c | sed '/^LAYER/d' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl
+RUN | sh | -c | grep -c '^LAYER' $T/d/blocks.pdl
+EXPECT_OUT_IS | 0 | CONTROL-the-sabotage-really-removed-the-row
+RUN | $T/vox_op.+x | layer | $T/d | $T/l.txt
+EXPECT_OUT_IS | layers=0 | with the LAYER row removed there are zero cloud cells
+
+CASE | over-water-only-and-same-seed-same-bytes
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c
+MKDIR | d
+COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
+COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
+COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
+RUN | sh | -c | sed '/^LAYER/d' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl && echo 'LAYER \p cloud_sheet \p cloud \p 36 \p 22 \p 20261207 \p 6 \p water' >> $T/d/blocks.pdl
+RUN | sh | -c | grep -c '\p water$' $T/d/blocks.pdl
+EXPECT_OUT_IS | 1 | CONTROL-the-over-column-really-changed-to-water
+RUN | sh | -c | $T/vox_op.+x layer $T/d $T/l.txt \p sed 's/.*dry=//'
+EXPECT_OUT_IS | 0 | over water only: no cloud over dry land
+RUN | sh | -c | $T/vox_op.+x layer $T/d $T/l.txt \p sed 's/.*cells=\([0-9]*\) wet.*/\1/'
+EXPECT_OUT | 103 | over water only: the water columns that hash into a cloud clump (same seed, the same 103 as the any-layer wet count)
+
+CASE | clouds-verb-lists-the-nearest-clumps-and-respects-the-cap
+# 2026-12-07 (D225): the engine holds 128 boxes, so the projection asks for only the n nearest clumps. Hand-known: the island has 195 clumps of 6x6; for the centre column (108,78) the nearest is the clump at x0 102, z0 78 whose midpoint is (105,81): dx -3, dz 3, dist2 18.
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c
+MKDIR | d
+COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d/blocks.pdl
+# 2026-12-08 (D227): the mechanism is tested on the PINNED historical row (hand-known numbers below); the shipped ten cloud kinds are tested by case cloud_kinds.
+RUN | sh | -c | sed -i '/^LAYER/d' $T/d/blocks.pdl && echo 'LAYER \p cloud_sheet \p cloud \p 36 \p 22 \p 20261207 \p 6 \p any' >> $T/d/blocks.pdl
+COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
+COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 1
+EXPECT_OUT_IS | CLOUD cloud_sheet 36 102 78 6 6 18 | the nearest clump is the hand-computed one
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 16 \p wc -l
+EXPECT_OUT_IS | 16 | the cap n=16 gives exactly 16 rows
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 100000 \p wc -l
+EXPECT_OUT_IS | 195 | with no real cap every clump of the island is listed (195)
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 100000 \p awk '{if ($8 < p) bad++; p = $8} END {print bad + 0}'
+EXPECT_OUT_IS | 0 | NEGATIVE-no-row-is-nearer-than-the-row-before-it-(sorted-nearest-first)
+RUN | sh | -c | sed '/^LAYER/d' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl
+RUN | sh | -c | $T/vox_op.+x clouds $T/d $T/l.txt 108 78 16 \p wc -l
+EXPECT_OUT_IS | 0 | CONTROL-with-the-LAYER-row-removed-there-are-zero-clump-rows
+
+CASE | skyrows-verb-gives-the-engine-its-parameters
+# 2026-12-07 (D226): the sky layer the shader draws is parameterised by ONE row per LAYER: the engine needs no per-cell data. Hand-known from the shipped row: level 36, 22 percent, seed 20261207, clump 6, over any, on the 216 x 156 island.
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c
+MKDIR | d
+COPY | @.apps/rmmc/vox/rules.pdl | d/rules.pdl
+COPY | @.apps/rmmc/vox/blocks.pdl | d/blocks.pdl
+# 2026-12-08 (D227): the mechanism is tested on the PINNED historical row (hand-known numbers below); the shipped ten cloud kinds are tested by case cloud_kinds.
+RUN | sh | -c | sed -i '/^LAYER/d' $T/d/blocks.pdl && echo 'LAYER \p cloud_sheet \p cloud \p 36 \p 22 \p 20261207 \p 6 \p any' >> $T/d/blocks.pdl
+COPY | @.apps/rmmc/vox/terrain.pdl | d/terrain.pdl
+COPY | @.apps/rmmc/vox/terrain.heightmap | d/terrain.heightmap
+RUN | $T/vox_op.+x | skyrows | $T/d | $T/l.txt
+EXPECT_OUT_IS | SKY 36 cloud_sheet cloud 22 20261207 6 any 216 156 1 0 | the parameters of the pinned LAYER row (D227: two more fields, thickness 1 and look puffy=0, for a short row)
+RUN | sh | -c | sed '/^LAYER/d' $HOUSE/@.apps/rmmc/vox/blocks.pdl > $T/d/blocks.pdl
+RUN | sh | -c | $T/vox_op.+x skyrows $T/d $T/l.txt \p wc -l
+EXPECT_OUT_IS | 0 | CONTROL-with-the-LAYER-row-removed-there-are-no-sky-rows

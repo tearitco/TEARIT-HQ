@@ -1,0 +1,4 @@
+# system_room.pdl (2026-12-14): the room rows of the many-planets page, built by room_op (kept apart from rooms.pdl on purpose; fold in when rooms.pdl is reviewed). Spawn at the south edge, one hotspot under the home planet that goes down to the planet page.
+ROOM | system | 512 | 256 | 3
+CELL | system | 256 | 250 | spawn | start | - | -
+CELL | system | 344 | 140 | hotspot | VISIT THE HOME PLANET | goto | planet

@@ -1,0 +1,32 @@
+# cabin_lift (2026-12-01, D216): the elevator RIDE in the vox ledger. Asa rides the cabin (VENTER); vlift <actor> <cabin> <storey> moves the cabin to storey x RULE veh_storey_h, writes VLIFT + VPOS, and a RIDE row for every rider (the rider follows). Checks: storey 2 gives y 8 and the rider's RIDE row y 8; back to storey 0 gives y 0; verify replays every lift. NEGATIVE CONTROLS: a storey above the top is refused (37), a cabin outside the shaft is refused (38), a person not riding is refused (36). REGRESSION: vstate of the cabin prints (the engine row is kept: the caps fix).
+RESULTS | ../results/cabin_lift.txt
+CASE | ride-the-cabin-up-and-down
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+COPY | &.widgits/_shared-lib/harness/cases/cabin_lift_rules.pdl | data/rules.pdl
+COPY | @.apps/rmmc/vox/vehicle_tiles.pdl | data/vehicle_tiles.pdl
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the rules load
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | cab1 | cabin | 7 | 4 | 18 | n
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | asa | 6 | 4 | 18
+RUN | $T/vox_op.+x | door | $T/data | $T/led.txt | asa | cab1 | door_l | open
+RUN | $T/vox_op.+x | enter | $T/data | $T/led.txt | asa | cab1 | passenger
+RUN | $T/vox_op.+x | vlift | $T/data | $T/led.txt | asa | cab1 | 2
+EXPECT_EXIT | 0 | the ride to storey 2 is accepted
+RUN | grep | -c | RIDE \p asa \p cab1 \p passenger \p 8 \p 8 | $T/led.txt
+EXPECT_OUT | 1 | the rider's RIDE row is at y 8 (the cabin rose with her)
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the ledger replays the lift
+RUN | $T/vox_op.+x | vlift | $T/data | $T/led.txt | asa | cab1 | 0
+EXPECT_EXIT | 0 | back down to storey 0
+RUN | grep | -c | RIDE \p asa \p cab1 \p passenger \p 8 \p 0 | $T/led.txt
+EXPECT_OUT | 1 | the rider is at y 0
+RUN | $T/vox_op.+x | vlift | $T/data | $T/led.txt | asa | cab1 | 9
+EXPECT_EXIT | 37 | NEGATIVE CONTROL: a storey above the top is refused
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | ava | 6 | 4 | 18
+RUN | $T/vox_op.+x | vlift | $T/data | $T/led.txt | ava | cab1 | 1
+EXPECT_EXIT | 36 | NEGATIVE CONTROL: a person not riding the cabin is refused
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | cab1
+EXPECT_OUT | model=cabin | REGRESSION: the cabin's rows are read (vstate prints its model)

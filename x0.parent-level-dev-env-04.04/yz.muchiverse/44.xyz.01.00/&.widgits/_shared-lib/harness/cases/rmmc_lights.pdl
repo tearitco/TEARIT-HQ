@@ -1,0 +1,39 @@
+# rmmc_lights (2026-12-09, D239): proves the read-only `lights` verb lists every PLACED light source that is still in the fold, one `<x> <y> <z> <level>` per line in changed-cell order, and writes nothing. HAND numbers: blocks.pdl gives torch light 14; with no torch `lights` prints nothing; after `give torch 2` and `place torch 142 6 99` / `place torch 143 6 99` it prints exactly `142 6 99 14` then `143 6 99 14`; hand mining the first torch (hardness 1, hand power 1, breaks in one swing) leaves exactly `143 6 99 14`; a placed planks block (light 0) never appears; `lights extra` exits 2; the ledger byte count is unchanged by the lights calls.
+RESULTS | ../results/rmmc_lights.txt
+
+CASE | lights-lists-only-the-sources-still-there
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 141 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | lights | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT_IS |  | HAND-1-with-no-torch-lights-prints-nothing
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch | 2 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch | 142 | 6 | 99
+EXPECT_OUT_IS | placed | 2-the-first-torch-was-placed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | torch | 143 | 6 | 99
+EXPECT_OUT_IS | placed | 3-the-second-torch-was-placed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | lights | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT | 142 6 99 14 | HAND-4a-the-first-torch-is-listed-first
+EXPECT_OUT | 143 6 99 14 | HAND-4b-the-second-torch-is-listed
+RUN | sh | -c | $T/h/@.apps/vox/ops/+x/vox_op.+x lights $T/h/@.apps/rmmc/vox $T/led.txt \p wc -l \p tr -d ' '
+EXPECT_OUT_IS | 2 | HAND-4c-exactly-two-lines
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | mine | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | hand | 142 | 6 | 99
+EXPECT_OUT | broken | 5-the-first-torch-broke-in-one-hand-swing
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | lights | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT_IS | 143 6 99 14 | HAND-6-the-mined-source-is-air-and-is-not-listed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks | 1 | test
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | place | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | planks | 144 | 6 | 99
+EXPECT_OUT_IS | placed | 7-the-planks-was-placed
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | lights | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT_IS | 143 6 99 14 | HAND-8-a-placed-block-with-light-0-never-appears
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | lights | $T/h/@.apps/rmmc/vox | $T/led.txt | extra
+EXPECT_EXIT | 2 | NEGATIVE-9-an-argument-is-refused-with-usage
+RUN | wc | -c | $T/led.txt
+CAPTURE | led_before
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | lights | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT_IS | 143 6 99 14 | HAND-10-the-lights-list-is-stable
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | lights | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT_IS | 143 6 99 14 | HAND-11-the-lights-list-is-stable-again
+RUN | wc | -c | $T/led.txt
+CAPTURE | led_after
+EXPECT_EQ | $led_before | $led_after | HAND-12-the-two-read-only-lights-calls-wrote-no-ledger-bytes

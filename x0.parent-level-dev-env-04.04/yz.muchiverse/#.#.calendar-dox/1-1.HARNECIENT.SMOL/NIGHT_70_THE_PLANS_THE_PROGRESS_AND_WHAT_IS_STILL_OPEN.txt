@@ -1,0 +1,112 @@
+# NIGHT 70 — The Plans, the Progress, and What Is Still Open
+# ====================================================================
+# Title: "NIGHT 70 — The Plans, the Progress, and What Is Still Open"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Voice profiles: as in night_voices.pdl. The owner judges the voices by ear.
+# Topic: 2026-11-30 and 2026-12-01. A recap of every plan written since night 69, what was built, what was tested, and what waits for the owner.
+# Source: the handoffs and plans in the book (16.game): DOGFIGHT-PLANE-AND-PRESENTATION-PLAN-2026-11-30, GLASS-WINDSHIELD-GLASS-BUILDING-AND-NAND-LOGIC-PLAN-2026-12-01, VEHICLES-SCALE-MATERIALS-AND-ENTRY-EXPECTATIONS-HANDOFF-2026-12-01, TEAR-IT-WEB-ECONOMY-MINING-FAUCET-COINFLIP-STORE-AUCTION-DESIGN-2026-11-30, and the decision log rows D211 and D212. Long-form labels: RAN means run and the result seen. READ means read in code. NOT BUILT means it does not exist.
+#
+# Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 68 and 69.
+
+**THE NARRATOR:** Night seventy. A long one, because a lot was written down this week and very little of it is finished. This night is the honest map: what was planned, what was built, what was run, and what is still waiting.
+
+**MAXINE:** Start with the thing that changed the most. The web wallet work, the store, and the auction.
+
+**TOMO:** The web chain got three new rules since night 69, and each one is the same kind of rule. A store page does not add a rule at all: it is a catalogue over the feeding and training rows that already existed. RAN: a store purchase went through the live bot in the two-player proof.
+
+**RAHWEH:** And the auction is new. Tell me how it settles.
+
+**TOMO:** Time is block height, not a clock. An auction is opened with a start price, a reserve and a number of blocks. A bid is taken from the bidding pet's coins at once, and handed back when someone outbids it. When the end block is verified, the top bid is paid, five percent goes to the house, and the pet changes owner. RAN: the C twin and the JavaScript agree on twenty-nine rule checks and twenty-one parity checks. RAN: the live proof settled a real auction between two players, forty-two checks passed.
+
+**MAXINE:** Why does the decision matter? You wrote it down as a row.
+
+**TOMO:** Decision D211. Every decision goes in the log with five answers: one authority per fact, modular, scalable, long term, and the house shapes. The auction answers all five in the log row. The number that some commit messages say, D201, was taken by a different row on the same day. So the log is the authority, not the commit message.
+
+**RAHWEH:** Then the faucet. The old one gave away a thousand coins, any amount, once an hour per wallet name. That sounds broken.
+
+**TOMO:** It was broken. A player could claim for every pet and every name. The new claim is a fixed hundred coins per signing key per hour, with a small proof of work on each claim, so scripted claiming costs real time. RAN: the claim tests pass nine checks in JavaScript and seventeen with the C twin, and the old faucet closes at block forty on a signed world. The live proof for the claim was run by the agent that finished the web work; its number is forty-three of forty-three in its own handoff, and I have not re-run that one myself.
+
+**MAXINE:** And what is not built from the economy?
+
+**TOMO:** Two things. Heads and tails, a stake on a coin flip that is decided by a later block's hash. And real mining, where a player mines a whole block in the page. Both are designed, with numbers to confirm, and neither is built. The design says one thing clearly: heads and tails can be ground by whoever mines the block that decides it, so a commit and reveal is needed before it is fair. That is written, not solved.
+
+**THE NARRATOR:** Now the vehicles, which is where most of the week went.
+
+**RAHWEH:** Start with what a person can do with a car today.
+
+**TOMO:** A car is a set of rows. RAN: the car spawns on a road of a new test map, a door without a car key is refused, and with the key the character enters, drives thirty ticks north, brakes, and gets out. RAN: fifteen of fifteen in the car case. The map is a new book, with an asphalt runway, a concrete pad, a road loop and a small lake, built for the rocket landing later.
+
+**MAXINE:** The roads are not roads yet, are they?
+
+**TOMO:** Correct, and that is stated in the case. READ: the car drives straight over grass. The road is paint, not a rule. Making the car follow the road is a separate rule, not built.
+
+**RAHWEH:** Then the plane. You said it was a physics step.
+
+**TOMO:** A plane flies on lift and drag. The rocket only has vertical thrust, so making a plane out of the rocket would fly it straight up. Decision D212 chose a hybrid: a simple lift and drag model now, with the numbers in rule rows, built so that a fuller simulation can replace the step later without changing the rows. RAN: the plane step passes ten checks, including the sabotage case: with lift set to zero, the plane sinks, so the climb tests really depend on lift.
+
+**MAXINE:** And the dogfight, the two planes shooting each other, is it built?
+
+**TOMO:** No. NOT BUILT: planes do not have hit points, guns hit blocks and not vehicles, there is no duel state, and there is no menu entry. Decision D212 also chose option A: Asa is the human pilot, Ava is the AI pilot, using the same pages as the AI mode. The round length is still not confirmed: the plan suggests six hundred ticks.
+
+**RAHWEH:** Now the events. The owner asked for reusable events, not Asa-only ones.
+
+**TOMO:** That is the rule from the owner, and it is the one we broke the most. Every rule should be an op called from an event page, and the pages should be reusable. The house finds pages through a manifest file, verbs dot p d l, and a generator called verbgen. RAN: the vox manifest lists all forty-one engine verbs and verbgen accepts it, with no pages yet. The honest list of where we did not follow the rule is written down in the dogfight plan, section seven. Ride, refuel and shoot have pages. Enter, exit, drive, the helm, and the rocket flight do not. The car logic lives in one large C file.
+
+**MAXINE:** Why not just write the pages now?
+
+**TOMO:** Because the generator allows one command per app, and the enter and exit pages need their own wrapper, so the tool needs a change, or the wrapper is folded into the one command. That is a decision for the owner, and it touches a shared tool. It is written as a blocker, not worked around.
+
+**THE NARRATOR:** Next, the physics engine's sanity: what was tested, and what was not.
+
+**TOMO:** The plane step: ten checks, RAN. The vehicle case: fifteen, RAN, on this laptop and on debil. The tutorial: twenty, RAN. The verb suite: one hundred and eleven, RAN on the laptop. On debil the same suite fails thirty-three checks, but those are missing programs, not wrong answers. The copy on debil does not have the editor's folder yet, so those commands return "not found", which is exit code one hundred and twenty-seven.
+
+**RAHWEH:** Let me ask about the glass, since the owner wants to see inside the car.
+
+**TOMO:** The car is drawn as solid body tiles, so a person inside is hidden. READ: the body top is about one metre and six centimetres. A seated person's head is higher than that, so the cab is too low. The fix is a higher roof, about one and a half metres, and glass cells for the windscreen. Whether the three-dimensional engine draws a figure behind glass is not known yet. The first test is on debil, using its offscreen renderer.
+
+**MAXINE:** And the glass elevator, which the owner asked for first?
+
+**TOMO:** It needs a NAND evaluator first. NAND is the one gate type that makes all the others, and an output fed back to its own input is a NOT, which is how redstone works. The evaluator is NOT BUILT. Once it exists, it gets truth-table tests, then the elevator controller, then the museum page. The plan is in the glass document, with a test for each step.
+
+**TOMO:** One more thing from the owner's question: can a player get the materials? READ: the glass, brick, steel and roof blocks have no recipe. Only planks, the craft table, the tools and the two guns can be made. Mineclonia appears in the repo only as texture names, not as crafting. So the answer is no, not yet, and the fix is recipe rows, which is a decision for the owner.
+
+**RAHWEH:** So what is waiting for the owner?
+
+**THE NARRATOR:** Six decisions. The roof height. The window tint, fully see-through or tinted. The material recipes, yes or no. The elevator, three floors with the nearest call. The NAND scope, the elevator first. And the order of work. Each one is written in the handoff with a recommendation, so a yes is enough to move.
+
+**MAXINE:** And the things that are simply finished?
+
+**THE NARRATOR:** The web wallet and its live proof, the store and the auction on the public site, the claim faucet, the vehicle map and its car case, the plane step, the vox manifest, and the handoff documents, which are in the book and in the XO folder for the owner to read.
+
+**TOMO:** One more honest note. Some of what was written in this week's commit messages was wrong, and the logs were corrected instead of rewritten. The decision numbers were corrected in the log. The wallet test count was corrected from forty-three to forty-seven. That is the habit to keep: when a number changes, the document changes, and the old number is not left behind.
+
+**RAHWEH:** So what happens next?
+
+**THE NARRATOR:** Next is the owner's six answers. Then the NAND evaluator with its truth tables, the glass elevator as a new museum page, the cab height and the windscreen, the material recipes, and the entry effects, each with a test and a photograph, and each one opened and looked at before it is called done.
+
+**MAXINE:** Night seventy. Plans, progress, and what still waits for a yes.
+
+**RAHWEH:** Before we close: the owner also wants quantum circuits, later, in the 2D and the 3D sim.
+
+**MAXINE:** Is that built?
+
+**TOMO:** NOT BUILT. Nothing quantum exists in the house, and this night does not claim otherwise. What is written down is the direction: a circuit is a netlist, the same as the NAND circuit, with gates that act on qubits instead of bits. The NAND evaluator is planned first, so the netlist format is the first shared piece. A quantum gate would be one more gate kind in that same netlist, with its own truth table, and the simulator would show the state in the 2D board and the 3D board.
+
+**MAXINE:** Why describe it now, if it is not started?
+
+**TOMO:** So the NAND design does not paint itself into a corner. If the netlist format can carry a gate that is not a plain on or off, the quantum step is a new op, not a rewrite. That is a design check, written in the glass and NAND plan, not a claim that it works.
+
+**RAHWEH:** And the sky. The owner mentioned black holes in the centre of galaxies, and far travel.
+
+**MAXINE:** What do the docs say?
+
+**TOMO:** READ, from the lore notes of the fifth of November: the Metal Sun is a Dyson-sphere style object, Planet X is a crash site, and the hydroverse is a larger setting. There is no document yet for a black hole at the centre of a galaxy, for Andromeda, or for a warp drive. Those are NOT BUILT and NOT WRITTEN, and this night only records them as wishes for later.
+
+**MAXINE:** Which of those would a simulation need first?
+
+**TOMO:** The order the owner gave: the Earth and Moon, then Mars, the Metal Sun, Venus and Planet X, then the centroid, Andromeda and the wider hydroverse. The idea of a warp drive in the simulation is to be realistic with distance: light takes years to cross the gaps, so a real trip is a matter of ships, fuel and time, not a jump. That is a design to write, not a result to show.
+
+**THE NARRATOR:** Far worlds and a black hole at the centre of a galaxy: later, and not written down yet. The lore is unpublished, so the names here come from the lore notes and are read, not shown.
+
+**THE NARRATOR:** Quantum circuits: later, and not started. The next night is written after the next thing is built, not before.

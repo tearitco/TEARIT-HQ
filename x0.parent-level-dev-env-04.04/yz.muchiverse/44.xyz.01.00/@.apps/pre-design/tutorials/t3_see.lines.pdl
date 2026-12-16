@@ -1,0 +1,6 @@
+# t3_see.lines.pdl - the words of the video of lesson t3 (D219, section 18.3). LINE | step number | english | japanese. One line per STEP; never the same language twice.
+LINE | 1 | First, list the windows. Windows are found by their size, not by their name. | まず、ウィンドウの一覧を出します。ウィンドウは名前ではなく大きさで探します。
+LINE | 2 | Photograph one window by its id, then open the picture and say what it shows. | ウィンドウを一つ、番号で撮影します。画像を開いて、何が映っているか確認します。
+LINE | 3 | A closed window can still exist, so check its map state, never just that it exists. | 閉じたウィンドウも残っていることがあります。存在ではなく、表示状態を確認します。
+LINE | 4 | The three-dimensional board keeps its camera and mode as plain text. That is the text version of the scene. | 三次元の盤面は、カメラと表示モードを文字で保存しています。これが場面の文字版です。
+LINE | 5 | Game facts are rows in a ledger. The last rows tell you what really happened. | ゲームの事実は台帳の行です。最後の行を見れば、実際に何が起きたか分かります。

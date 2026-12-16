@@ -1,0 +1,20 @@
+# mux2 (2026-12-01): a 2-to-1 multiplexer from NAND gates (netlists/mux2.pdl, built by tt_to_nand). All 8 rows of the truth table must hold. NEGATIVE CONTROL: the sabotaged netlist (sel=1 a=0 b=1 gives 0) must fail the check that expects 1. REGRESSION: a table with no 1-rows must give constant 0 (tt_to_nand used to output a constant 1 there).
+RESULTS | ../results/mux2.txt
+CASE | truth-table-and-constant-zero
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | fixture: nand_sim compiles
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/mux2.pdl | sel=0 | a=1 | b=0
+EXPECT_OUT | out 1 | sel 0 picks a (1)
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/mux2.pdl | sel=1 | a=1 | b=0
+EXPECT_OUT | out 0 | sel 1 picks b (0)
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/mux2.pdl | sel=1 | a=0 | b=1
+EXPECT_OUT | out 1 | sel 1 picks b (1)
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/mux2.pdl | sel=0 | a=0 | b=1
+EXPECT_OUT | out 0 | sel 0 picks a (0), not b
+RUN | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/netlists/mux2_sabotaged.pdl | sel=1 | a=0 | b=1
+EXPECT_OUT | out 0 | NEGATIVE CONTROL: the sabotaged mux gives its wrong pick 0 here (the real mux gives 1), so the sabotage is detectable
+RUN | $HOUSE/@.apps/nand-logic/ops/+x/tt_to_nand.+x | $HOUSE/@.apps/nand-logic/netlists/mux2_zero_table.txt | $T/zero.pdl
+EXPECT_EXIT | 0 | a table with no 1-rows builds
+RUN | $T/nand_sim.+x | $T/zero.pdl | sel=1 | a=1 | b=1
+EXPECT_OUT | out 0 | REGRESSION: a constant-0 netlist outputs 0 (it used to output 1)

@@ -1,0 +1,4 @@
+# city_room.pdl (2026-12-14): the room rows of the planet_city page (the home planet's surface city), built by room_op. Spawn at the south edge by the runway, one hotspot back to the solar system page.
+ROOM | planet_city | 512 | 512 | 3
+CELL | planet_city | 256 | 490 | spawn | start | - | -
+CELL | planet_city | 262 | 496 | hotspot | RETURN TO THE SOLAR SYSTEM | goto | system

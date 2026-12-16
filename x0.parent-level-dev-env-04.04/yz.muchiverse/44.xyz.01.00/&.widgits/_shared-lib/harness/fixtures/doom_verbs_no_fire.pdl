@@ -1,0 +1,6 @@
+# doom_verbs_no_fire: the Doom manifest with the fire row REMOVED, for the negative case doom_pages (the check must fail).
+GAME | doom | doom_verb | ops/+x/doom_page_op.+x | ops/doom_page_op.c
+VERB | move_n | yes | ui | - | step one cell north (doom_hangar_op move N)
+VERB | move_e | yes | ui | - | step one cell east (doom_hangar_op move E)
+VERB | move_s | yes | ui | - | step one cell south (doom_hangar_op move S)
+VERB | move_w | yes | ui | - | step one cell west (doom_hangar_op move W)

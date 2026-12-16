@@ -1,0 +1,6 @@
+# traffic_test.pdl - LOOP | id | x,y points (a CLOSED loop, last point joins the first) ; CAR | id | loop | speed (cells per second) | start offset (cells along the loop)
+LOOP | ring | 0,0 10,0 10,10 0,10
+CAR | t1 | ring | 2 | 0
+CAR | t2 | ring | 2 | 10
+CAR | t3 | ring | 2 | 20
+CAR | t4 | ring | 2 | 30

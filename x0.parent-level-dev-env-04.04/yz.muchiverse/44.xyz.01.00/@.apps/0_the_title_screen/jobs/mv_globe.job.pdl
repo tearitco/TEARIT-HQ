@@ -1,0 +1,6 @@
+# mv_globe.job.pdl (2026-12-15): the MONVERSE globe op drafted by a free worker ON DEBIL (code with a judge: a C program with hand values). Cities on a round planet, any body, any longitude.
+JOB | mv_globe | opencode/subq-savant-1.4-free,opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/big-pickle,opencode/deepseek-v4.1-flash-free,opencode/mimo-v2.6-flash-free | 900 | @.apps/0_the_title_screen/jobs/mv_globe.task.txt | monverse_globe_op.c
+INPUT | @.apps/0_the_title_screen/ops/globe_op.c
+INPUT | @.apps/0_the_title_screen/jobs/mv_globe_judge.c
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o g.bin monverse_globe_op.c -lm && gcc -std=gnu11 -O2 -o j.bin mv_globe_judge.c -lm && ./j.bin
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 debil@10.0.0.16 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' opencode run -m {model} --auto \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

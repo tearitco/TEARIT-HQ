@@ -1,0 +1,5 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+META         | map_id             | 2_the_worlds
+META         | desk_id            | mothra_base
+EXTRUDE      | 1                  | 1

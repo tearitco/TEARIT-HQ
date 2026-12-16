@@ -1,0 +1,111 @@
+# title_drive (2026-12-14): DRIVING in the town and the walking rule it stands on. The REAL town page files (map, hotspots, 87,517 geometry cells), the real options, vehicles and vehicle_data, the real vox_op for the speed, and the real driver.
+# HAND VALUES worked out BEFORE the run. The clone stands at (41,75), beside the TEST DRIVE hotspot (41,74). On foot a key is ONE cell. In the pickup a key is 7 cells (vox_op derive: top 26580999 um/s -> 26580 x 600 / 2000000 = 7). Row y=75 is clear of geometry from x=41 to x=80 (checked with awk on geom_cells.txt), so 4 right keys end at x = 41 + 28 = 69 and a fifth at 76. The sedan-lot's wall cells (31,72) are geometry: from (31,76) the pickup moves up through y=75, 74, 73 and the fourth cell (31,72) is height 4 against ground 3, so it stops at (31,73): 3 cells, not 7.
+# The walking rule had a list of 8192 geometry cells and dropped the rest silently; the town has 87,517. The wall cell (7,126) height 5 is on line 11194 of geom_cells.txt (grep -n), far past the old cap, with open ground at (6,126) beside it.
+RESULTS | ../results/title_drive.txt
+CASE    | drive
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+MKDIR | app/store
+MKDIR | app/vehicle_data
+MKDIR | maps
+MKDIR | maps/town
+MKDIR | maps/mothra_base
+MKDIR | vox
+MKDIR | vox/ops
+MKDIR | vox/ops/+x
+COPY | @.apps/0_the_title_screen/options.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/keys.pdl | app/keys.pdl
+COPY | @.apps/0_the_title_screen/store/stock.pdl | app/store/stock.pdl
+COPY | @.apps/0_the_title_screen/vehicle_data/rules.pdl | app/vehicle_data/rules.pdl
+COPY | @.apps/0_the_title_screen/vehicle_data/blocks.pdl | app/vehicle_data/blocks.pdl
+COPY | @.apps/0_the_title_screen/vehicle_data/terrain.pdl | app/vehicle_data/terrain.pdl
+COPY | @.apps/vox/ops/+x/vox_op.+x | vox/ops/+x/vox_op.+x
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/town/map.txt | maps/town/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/town/hotspots.txt | maps/town/hotspots.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/town/geom_cells.txt | maps/town/geom_cells.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/map.txt | maps/mothra_base/map.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/hotspots.txt | maps/mothra_base/hotspots.txt
+COPY | @.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/mothra_base/geom_cells.txt | maps/mothra_base/geom_cells.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_step.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_step.c
+EXPECT_EXIT | 0 | title_step-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_driver.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_driver.c
+EXPECT_EXIT | 0 | title_driver-builds-strict
+# --- the walking rule: the 8192-cell cap is gone ---
+RUN | grep | -n | ^7 126 5 | $T/maps/town/geom_cells.txt
+EXPECT_OUT | 11194:7 126 5 | CONTROL-the-wall-cell-is-on-line-11194-far-past-the-old-cap-of-8192
+RUN | $T/app/ops/+x/title_step.+x | $T/maps/town | 6 | 126 | right
+EXPECT_OUT | BLOCKED | the-far-wall-now-blocks-a-walk
+RUN | $T/app/ops/+x/title_step.+x | $T/maps/town | 5 | 126 | right
+EXPECT_OUT | POS 6 126 | CONTROL-open-ground-beside-it-is-still-walkable
+# --- reach: every hotspot of the two real pages can be walked to ---
+RUN | $T/app/ops/+x/title_step.+x | $T/maps/town | reach
+EXPECT_OUT | REACHABLE 5 of 5 hotspots | the-five-town-hotspots-are-all-reachable-on-foot
+EXPECT_OUT | REACH yes 89 WALMART: ENTER (SHOP) | the-Walmart-gate-is-89-steps-away
+RUN | $T/app/ops/+x/title_step.+x | $T/maps/mothra_base | reach
+EXPECT_OUT | REACHABLE 8 of 8 hotspots | the-eight-base-hotspots-are-all-reachable-on-foot
+EXPECT_OUT | MISSION BOARD | and-the-mission-board-is-one-of-them
+WRITE | sealed/map.txt | 3333333\n3333333\n3339333\n3393933\n3339333\n3333333\n3333333\n
+WRITE | sealed/hotspots.txt | 3\t3\tSEALED\tstub\tx\n5\t5\tOPEN\tstub\ty\nspawn 0 0\n
+RUN | $T/app/ops/+x/title_step.+x | $T/sealed | reach
+EXPECT_OUT | REACH NO - SEALED | NEGATIVE-a-hotspot-ringed-by-walls-is-reported-unreachable
+EXPECT_OUT | REACHABLE 1 of 2 hotspots | and-the-other-one-still-counts
+# --- the clone walks, then drives ---
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Driver
+RUN | $T/app/ops/+x/title_op.+x | $T/app | goto | c1 | town
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 41 | 75
+WRITE | r1.txt | 1001 1\n1000 2\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r1.txt | --maps | $T/maps | --once
+EXPECT_EXIT | 0 | on-foot-keys-are-handled
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 41 75 PAGE town | CONTROL-on-foot-one-key-is-one-cell-right-then-left-is-back-where-it-started
+WRITE | r2.txt | 13 3\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r2.txt | --maps | $T/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | MOUNT pickup_1 | Enter-beside-the-test-drive-hotspot-gets-the-clone-into-the-pickup
+EXPECT_HAS | app/state/driver_feed.txt | mount=pickup_1 | the-feed-says-it-is-driving
+EXPECT_HAS | app/state/driver_feed.txt | (test drive): 7 cells per key | and-how-fast
+WRITE | r3.txt | 1001 4\n1001 5\n1001 6\n1001 7\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r3.txt | --maps | $T/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 69 75 PAGE town MOUNT pickup_1 | four-keys-in-the-pickup-are-28-cells-not-4
+RUN | $T/app/ops/+x/title_op.+x | $T/app | drove | c1 | pickup_1
+EXPECT_OUT | DROVE c1 pickup_1 28 | and-the-ledger-counts-28-driven
+WRITE | r4.txt | 1001 8\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r4.txt | --maps | $T/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | drove | c1 | pickup_1
+EXPECT_OUT | DROVE c1 pickup_1 35 | a-fifth-key-makes-35
+RUN | grep | -c | ^POS | $T/app/state/clones.ledger
+EXPECT_OUT | 8 | one-POS-row-per-key-not-per-cell-(1-place-2-walks-4-drives-1-drive)
+# the wall stop
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 31 | 76
+WRITE | r5.txt | 1002 9\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r5.txt | --maps | $T/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 31 73 PAGE town MOUNT pickup_1 | the-pickup-stops-at-the-wall-after-3-cells-not-7
+EXPECT_HAS | app/state/driver_feed.txt | message=blocked | and-the-feed-says-blocked
+# the dealer through the real Enter path (2 tears only: the purchase must be refused)
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 44 | 75
+WRITE | r6.txt | 13 10\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r6.txt | --maps | $T/maps | --once
+EXPECT_HAS | app/state/driver_feed.txt | NOT ENOUGH TEARS for Pickup Truck (red): 12 needed, 2 left | NEGATIVE-the-sales-desk-refuses-a-clone-with-2-tears
+RUN | grep | -c | ^VEHICLE_BOUGHT | $T/app/state/clones.ledger
+EXPECT_OUT | 0 | and-nothing-was-sold
+# getting out: Enter with no hotspot beside
+RUN | $T/app/ops/+x/title_op.+x | $T/app | place | c1 | 60 | 85
+WRITE | r7.txt | 13 11\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r7.txt | --maps | $T/maps | --once
+EXPECT_HAS | app/state/driver_feed.txt | DISMOUNT c1 pickup_1 | Enter-away-from-a-hotspot-gets-the-clone-out
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT_LACKS | MOUNT | and-the-clone-is-on-foot
+EXPECT_HAS | app/state/driver_feed.txt | message=DISMOUNT | the-message-is-the-dismount
+WRITE | r8.txt | 1001 12\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/r8.txt | --maps | $T/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 61 85 PAGE town | CONTROL-back-on-foot-a-key-is-one-cell-again
+CLEAN |

@@ -1,0 +1,69 @@
+# tread_turns (2026-12-01, D213): the wheel TREAD follows the distance. The projection reads the car's VODO distance and its wheel radius, counts quarter turns (odo x 4 / circumference) and shows tread A on an even count, tread B on an odd one. A car that has not driven keeps the old parity pattern. Checks: 30 ticks (7 m, 13 quarter turns, odd) show tread B on all 8 wheel cells; a car that has not moved shows the parity tile; the negative control removes the distance rows and the tread falls back to parity (tile A at that position).
+RESULTS | ../results/tread_turns.txt
+CASE | tread-follows-the-quarter-turns
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+COPY | @.apps/rmmc/vox/vehicle_tiles.pdl | data/vehicle_tiles.pdl
+COPY | @.apps/rmmc/vox/building_tiles.pdl | data/building_tiles.pdl
+COPY | @.apps/rmmc/vox/tex_car_body.rgba | data/tex_car_body.rgba
+COPY | @.apps/rmmc/vox/tex_car_top.rgba | data/tex_car_top.rgba
+COPY | @.apps/rmmc/vox/tex_car_wheel_a.rgba | data/tex_car_wheel_a.rgba
+COPY | @.apps/rmmc/vox/tex_car_wheel_b.rgba | data/tex_car_wheel_b.rgba
+COPY | @.apps/rmmc/vox/tex_car_glass.rgba | data/tex_car_glass.rgba
+COPY | @.apps/rmmc/vox/tex_car_panel.rgba | data/tex_car_panel.rgba
+COPY | @.apps/rmmc/vox/tex_brick.rgba | data/tex_brick.rgba
+COPY | @.apps/rmmc/vox/tex_glass.rgba | data/tex_glass.rgba
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/proj.+x | $HOUSE/@.apps/rmmc/ops/rmmc_project_op.c | -lm
+EXPECT_EXIT | 0 | fixture: rmmc_project_op compiles
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | rules load
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | cz1 | car | 7 | 4 | 18 | n
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | cz2 | car | 9 | 4 | 18 | n
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | asa | 6 | 4 | 18
+RUN | $T/vox_op.+x | give | $T/data | $T/led.txt | asa | car_key | 1 | hotbar
+RUN | $T/vox_op.+x | door | $T/data | $T/led.txt | asa | cz1 | door_l | open
+RUN | $T/vox_op.+x | enter | $T/data | $T/led.txt | asa | cz1 | driver
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out | $T/led.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the projection runs on the driven car
+RUN | awk | BEGIN{n=0} ($4==22 && $2<=11 && ($1==6\p\p$1==10)){n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 8 | the moving car (z 11 after 30 ticks, 13 quarter turns, odd): all 8 wheel cells show tread B (22)
+RUN | awk | BEGIN{n=0} ($4==22 && $2>=15 && ($1==8\p\p$1==12)){n++} END{print n} | $T/out/voxedit.txt
+EXPECT_OUT | 8 | the parked car (position 9,18: odd, no drive): the parity pattern, tread B
+RUN | sed | -i | /VODO/d | $T/led.txt
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the distance rows from the ledger
+RUN | $T/proj.+x | project | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/seed | $T/out2 | $T/led.txt | $HOUSE/@.apps/rmmc/pose.pdl | $T/data/terrain.heightmap | --no-marker
+EXPECT_EXIT | 0 | the projection still runs without the distance
+RUN | awk | BEGIN{n=0} ($4==21){n++} END{print n} | $T/out2/voxedit.txt
+EXPECT_OUT | 8 | NEGATIVE CONTROL: without the distance the moving car falls back to parity: its position z 11 is even, so tile A (8 cells)

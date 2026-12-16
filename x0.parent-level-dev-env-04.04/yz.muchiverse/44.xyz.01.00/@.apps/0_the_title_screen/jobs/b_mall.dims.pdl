@@ -1,0 +1,2 @@
+# b_mall.dims.pdl - a SHOPPING MALL (public: a regional two-storey mall is about 200 x 90 m, 12 m high, three anchor department stores, parking all round). cx,cy in cells in the file page (112 x 56 cells).
+DESIGN | mall | 200.0 | 90.0 | 15.0 | 56 | 28 | 40 | 150

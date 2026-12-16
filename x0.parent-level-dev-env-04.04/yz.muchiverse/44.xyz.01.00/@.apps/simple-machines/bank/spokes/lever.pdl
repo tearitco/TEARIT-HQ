@@ -1,0 +1,8 @@
+NODE | lever
+KIND | spoke
+N_SLOTS | 8
+SLOT | 0 | POINTS_TO=force | WEIGHT=1.0000
+SLOT | 1 | POINTS_TO=motion | WEIGHT=1.0000
+SLOT | 2 | POINTS_TO=energy | WEIGHT=0.0740
+GRADE | 1
+# derived by lever_op measure from rules.pdl; a case fails if this file differs

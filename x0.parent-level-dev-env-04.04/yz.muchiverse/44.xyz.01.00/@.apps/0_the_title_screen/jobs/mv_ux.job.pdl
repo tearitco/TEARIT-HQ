@@ -1,0 +1,18 @@
+# mv_ux.job.pdl (2026-12-15): UX framework drafted by a free worker ON DEBIL from house precedent, every claim cited; judge = mv_ux_judge.awk (each quote must exist verbatim in its file).
+JOB | mv_ux | opencode/subq-savant-1.4-free,opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/big-pickle,opencode/deepseek-v4.1-flash-free | 900 | @.apps/0_the_title_screen/jobs/mv_ux.task.txt | UX-FRAMEWORK-draft.md
+INPUT | @.apps/rpg-edit-hq/gamekeys.pdl
+INPUT | @.apps/rmmc/keys.pdl
+INPUT | @.apps/rmmc/ops/rmmc_driver.c
+INPUT | @.apps/0_the_title_screen/ops/title_driver.c
+INPUT | @.apps/rmmc/vox/rules.pdl
+INPUT | @.apps/rmmc/game.pdl
+INPUT | @.apps/rmmc/state.pdl
+INPUT | @.apps/rmmc/tutorial.pdl
+INPUT | @.apps/rmmc/keylabels.pdl
+INPUT | @.apps/rmmc/hotbar.pdl
+INPUT | @.apps/rmmc/helm.pdl
+INPUT | @.apps/rmmc/pose.pdl
+INPUT | @.apps/rmmc/desks.pdl
+INPUT | @.apps/0_the_title_screen/jobs/mv_ux_judge.awk
+JUDGE | awk -v FILES="gamekeys.pdl keys.pdl rmmc_driver.c title_driver.c rules.pdl game.pdl state.pdl tutorial.pdl keylabels.pdl hotbar.pdl helm.pdl pose.pdl desks.pdl" -f mv_ux_judge.awk UX-FRAMEWORK-draft.md
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 debil@10.0.0.16 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' opencode run -m {model} --auto \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

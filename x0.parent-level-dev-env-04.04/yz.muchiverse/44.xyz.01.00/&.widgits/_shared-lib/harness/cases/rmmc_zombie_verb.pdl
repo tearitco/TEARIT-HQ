@@ -1,0 +1,41 @@
+# rmmc_zombie_verb (2026-12-09): the PLAYER side of zombies and the spawner, through the real event page `animal` and the projection (rmmc_zombie is the rule layer).
+# HAND facts: a new game is at turn 0 = minute 420 = DAY, so night spawning and a zombie spawn are refused; a spawner needs creative mode (default OFF, Minecraft survival cannot get one);
+# a placed spawner is one cell east of Asa (140,100 -> 141,100) and the projection draws it as a `spawner` row; `hit` with no animal near mines a spawner within one cell, and it is gone from the ledger rows and the picture.
+RESULTS | ../results/rmmc_zombie_verb.txt
+CASE | hit-nothing-spawn-hit-hit-drop-auto
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/rmmc/ops/+x/animal_op.+x | $HOUSE/@.apps/rmmc/ops/animal_op.c
+EXPECT_EXIT | 0 | animal_op-compiles
+COPY | @.apps/rmmc/animals.pdl | h/@.apps/rmmc/animals.pdl
+ENV | MUCHI_TARGET_ENT | $T/h/@.apps/rmmc/play/world
+ENV | RMMC_ANIMAL_LEDGER | $T/animal_ledger.txt
+ENV | GAME_ARG | 140 100
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/spawn | $T/h | ui
+EXPECT_HAS | led.txt | MOVE \p asa \p 140 \p 6 \p 100 | Asa-stands-at-140-100
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+ENV | GAME_ARG | night
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | it is day | HAND-day-turn-0-no-zombie-from-the-dark
+ENV | GAME_ARG | spawn zombie
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | exit 16 | NEGATIVE-a-zombie-cannot-be-called-in-daylight
+RUN | rm | -f | $T/h/@.apps/rmmc/play/creative.txt
+ENV | GAME_ARG | spawner
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | creative mode | NEGATIVE-a-spawner-needs-creative-mode-which-is-off
+EXPECT_LACKS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | spawner 0 0 0 | NEGATIVE-nothing-drawn-yet
+RUN | sh | -c | echo creative=1 > $T/h/@.apps/rmmc/play/creative.txt
+ENV | GAME_ARG | spawner
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | animal_ledger.txt | spawner \p 141 \p 100 | HAND-the-spawner-stands-one-cell-east-of-Asa
+EXPECT_HAS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | 141 100 70 70 84 spawner 0 0 0 | the-projection-draws-the-spawner-where-it-stands
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | animal_ledger.txt | unspawner \p 141 \p 100 | mining-it-with-hit-writes-the-unspawner-row
+EXPECT_LACKS | h/@.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0001/events.txt | spawner 0 0 0 | the-destroyed-spawner-is-gone-from-the-picture
+ENV | GAME_ARG | hit
+RUN | /bin/bash | $HOUSE/&.widgits/events-hq/ops/play_event.sh | $T/h/@.apps/rmmc/events/animal | $T/h | ui
+EXPECT_HAS | h/@.apps/rmmc/play/result.txt | no animal within one cell and no spawner | NEGATIVE-it-cannot-be-mined-twice

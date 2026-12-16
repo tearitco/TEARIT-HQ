@@ -27,4 +27,10 @@ MOUNT        | mountpoint           | /media/no/b7ced73c-5231-4462-b98d-64e38fe2
 # own real startup path now owns spawning every desk entity, cursword
 # included (see livedesk_ensure_cursword()'s own real dedup, unaffected
 # by this change).
-LAUNCH       | tool-bar             | '*.monads/*.livedesk-taskbar/ops/run_khtpm_strip.sh' 'boot'
+LAUNCH       | tool-bar             | '_.monads/_.livedesk-taskbar/ops/run_khtpm_strip.sh' 'boot'
+LAUNCH       | world-manager        | '&.hq-apps/world-manager/button.sh' 'boot'
+LAUNCH       | hotbar-desk          | '@.apps/hotbar-hq/boot.sh'
+LAUNCH       | ui-sounds            | '&.widgits/ui-sounds/start_player.sh' 'boot'
+# CPU guard (2026-10-26): always on, survives quit/reset on purpose. Ends the house's own processes and asks before killing an outside program when the machine runs hot.
+LAUNCH       | cpu-guard            | '&.hq-apps/proc-mon/guard.sh' 'boot'
+LAUNCH       | rpg-edit-hq          | '@.apps/rpg-edit-hq/button.sh' 'run'

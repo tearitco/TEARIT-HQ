@@ -1,0 +1,49 @@
+# concepts.pdl (2026-12-01): a BASIC concept bank for the vehicles, the parts and the logic. One row per concept. Columns: CONCEPT | id | parent | realized by (the row, op or case that makes it real) | status (BUILT, PARTIAL, PLAN). Later the weights and biases learn from these rows; for now they are plain facts a learner can read.
+# id | parent | realized by | status
+CONCEPT | vehicle | - | the vox ledger: VSPAWN, VPOS, enter/drive/exit verbs (@.apps/vox/ops/vox_op.c) | BUILT
+CONCEPT | car | vehicle | MODEL car + PART/AXLE/ENGINE/SEAT/DOOR rows (rmmc-vehicles rules), case rmmc_vehicles | BUILT
+CONCEPT | motorcycle | vehicle | MODEL moto rows, case rmmc_moto | BUILT
+CONCEPT | plane | vehicle | MODEL plane rows (gear only; flight is plane_phys), case wheel_rule | PARTIAL
+CONCEPT | wheel | part | any VBODY wheel_* row drawn at ground (rmmc_project_op, D209), case wheel_rule | BUILT
+CONCEPT | round wheel | wheel | a sub-cell disc drawn by the engine (NOT in the one-metre grid) | PLAN
+CONCEPT | wheel radius | wheel | WHEELR rows (rmmc-vehicles rules, D211w); not yet read by the drive | PARTIAL
+CONCEPT | glass | material | BLOCK glass + car_glass tile (D206, D207), case rmmc_wheels | PARTIAL (the see-through effect is a photo check)
+CONCEPT | rubber | material | RECIPE rubber (stand-in from leaves) | PARTIAL
+CONCEPT | steel | material | none yet (stand-in: stone and charcoal for engine parts) | PLAN
+CONCEPT | recipe | craft | RECIPE rows, the craft verb (rmmc_verb.c) | BUILT
+CONCEPT | NAND | logic | nand_sim (@.apps/nand-logic) | BUILT
+CONCEPT | latch | logic | netlists/dlatch.pdl, case nand_latch | BUILT
+CONCEPT | flip-flop | logic | netlists/dff.pdl, case dff | BUILT
+CONCEPT | elevator | logic | elevator3 table + elev_op ledger + text page, cases elevator3 and elev_ledger | PARTIAL (no window yet)
+CONCEPT | ledger | rule | every fact an appended row (NO-GHOST-DATA), elev_ledger | BUILT
+CONCEPT | weight | learning | a number per concept DERIVED from harness SCORE rows: (prior*2 + 100*passes) / (2 + passes + fails) (Laplace when prior is 50); built for the TUTORIAL concepts only (harness_menu_op tutorials concepts, section 17 of the tutorial plan), not yet for vehicles or materials | PARTIAL
+CONCEPT | bias | learning | a learned offset per concept (not built; later) | PLAN
+# --- 2026-12-06 (D220, owner rule: verbs follow real physical / anatomical / chemical logic, STANDARD-RULES-AS-OPS section 17). The physiology tree of the survival loop. Real mechanism first; a GAME CONVENTION is labelled as such.
+CONCEPT | metabolism | - | the body turns food into energy and spends it: RULE hunger_per_turn, food_<item> (@.apps/vox/rules.pdl), case vox | BUILT
+CONCEPT | energy deficit | metabolism | hunger = how far the energy reserve is below full: the folded `hunger` of an actor, rises each TURN, lowered by EAT | BUILT
+CONCEPT | digestion | metabolism | real digestion takes hours; here EAT lowers hunger at once (GAME CONVENTION: instant) | PARTIAL
+CONCEPT | starvation | energy deficit | with the reserve empty the body breaks down its own tissue: RULE starve_dmg, one hurt per turn at hunger_max, case vox_health | BUILT
+CONCEPT | starvation floor | starvation | real starvation does not stop; RULE starve_floor stops the damage at an hp (GAME CONVENTION: Minecraft Normal difficulty keeps 1 hp) | BUILT
+CONCEPT | injury | body | tissue damage: HURT rows (source), hurt folded per actor; hp = RULE hp_max - hurt (a capacity, not a stored number), case vox_health | BUILT
+CONCEPT | tissue repair | metabolism | a nourished body heals: hurt falls by 1 every RULE regen_turns turns while hunger is at most RULE regen_hunger_max (needs nourishment), case vox_health | BUILT
+CONCEPT | death | injury | loss of vital function when capacity reaches 0: counted by the fold (deaths, last_death_turn), no stored row | BUILT
+CONCEPT | respawn | death | real death is final; the actor stands on its spawn point with full capacity (GAME CONVENTION: Minecraft respawn, owner 2026-12-06) | BUILT
+CONCEPT | dropped belongings | death | at death the carried items stay where the body fell (real, and Minecraft): RULE death_drop_pct percent of each stack becomes a PILE at the death cell, folded from the ledger; anyone can take it with the pickup verb within RULE pickup_reach (D222, case vox_drops; GAME CONVENTION: the pile rests on its cell, no falling and no despawn yet; not enabled in the shipped rmmc rules yet) | BUILT
+CONCEPT | sleep | metabolism | rest restores; here it advances the clock to the wake minute and sets the spawn at the bed (rmmc sleep verb); real sleep also affects hunger and repair | PARTIAL
+CONCEPT | body | - | an actor of the vox ledger (a spawned name with a position, a bag, hunger and hurt) | BUILT
+# 2026-12-07 owner: white/clear voxel clouds in the sky, above land and water especially; "ultimately the clouds will evolve to be real", so they hang on the concept bank, not on a decoration row. Each is PLAN (nothing built); the first build is a static layer of white voxels (GAME CONVENTION, labelled), then each step below replaces a convention with its process.
+CONCEPT | water vapor | gas | none yet (a number per cell: how much water is in the air) | PLAN
+CONCEPT | evaporation | process | none yet: water cells and warm land feed vapor into the air above them (why clouds start over lakes and sea) | PLAN
+CONCEPT | condensation | process | none yet: vapor above its saturation point becomes cloud droplets (the cloud forms where air is cool enough, usually high) | PLAN
+CONCEPT | cloud | weather | none yet; first cut = a static white voxel layer at one altitude, drawn by the shared 3D engine for 2D and 3D parity (see decision log, owner clouds row) | PLAN
+CONCEPT | wind | process | none yet: drifts clouds sideways, one cell per N ticks | PLAN
+CONCEPT | precipitation | process | none yet: a cloud heavy enough drops rain on the ground below (links to water and fire) | PLAN
+# 2026-12-08 owner: "clouds can be entities with condensation, cumulus and other pre-weighted concept banks". A cloud becomes an ENTITY (a row with a kind, a vapor mass, a position and a drift) instead of a static layer; its KIND is a concept below. All PLAN: nothing reads these rows yet. A prior weight per concept (the tutorial-concept Laplace weight, prior + harness evidence) is NOT BUILT for this bank; the first consumer would be the cloud entity op.
+CONCEPT | cloud entity | cloud | PLAN: one ledger row per cloud (kind, cell, altitude, vapor mass, drift); the sky layer (D226) is its first static stand-in and is replaced by it, not kept beside it | PLAN
+CONCEPT | cumulus | cloud | PLAN: puffy, flat-bottomed, fair weather; forms where warm moist air rises and its vapor condenses at the cooling level (the convection that lifts it is the process) | PLAN
+CONCEPT | stratus | cloud | PLAN: a low flat grey layer, forms when a damp air mass cools evenly; drizzle at most | PLAN
+CONCEPT | cirrus | cloud | PLAN: high, thin, made of ice crystals; no rain | PLAN
+CONCEPT | cumulonimbus | cloud | PLAN: a tall storm cloud grown from a cumulus; carries rain and lightning (links to precipitation, fire) | PLAN
+CONCEPT | fog | cloud | PLAN: a cloud at ground level, condensation over cool water or land at night | PLAN
+CONCEPT | saturation | gas | PLAN: the vapor amount above which condensation starts; warmer air holds more (the number the condensation rule compares against) | PLAN
+CONCEPT | convection | process | PLAN: warm air rises, cools and its vapor condenses: why cumulus forms over warm land and lakes | PLAN

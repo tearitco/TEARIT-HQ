@@ -1,0 +1,7 @@
+# mv_fall.job.pdl (2026-12-15): the title walking rule gets an optional fall_max.txt (precedent: rmmc rules.pdl fall_max), drafted by a free worker ON DEBIL; judge = a C program with hand values (mv_fall_judge.c); the original op must fail it (checked).
+JOB | mv_fall | opencode/subq-savant-1.4-free,opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/big-pickle,opencode/deepseek-v4.1-flash-free | 900 | @.apps/0_the_title_screen/jobs/mv_fall.task.txt | title_step_new.c
+INPUT | @.apps/0_the_title_screen/ops/title_step.c
+INPUT | @.apps/rmmc/vox/rules.pdl
+INPUT | @.apps/0_the_title_screen/jobs/mv_fall_judge.c
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o g.bin title_step_new.c && gcc -std=gnu11 -O2 -o o.bin title_step.c && gcc -std=gnu11 -O2 -o j.bin mv_fall_judge.c && ./j.bin
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 debil@10.0.0.16 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' opencode run -m {model} --auto \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

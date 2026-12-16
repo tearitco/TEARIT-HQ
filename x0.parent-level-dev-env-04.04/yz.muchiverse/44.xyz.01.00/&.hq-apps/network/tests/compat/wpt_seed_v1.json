@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "name": "browser-wpt-seed-v1",
+  "description": "Seed WPT subset for capability-aligned compatibility signal. Uses wpt-import/wpt as untracked test source served locally over HTTP. Focuses on small, plain .html tests with minimal infrastructure; many WPT areas remain out of scope.",
+  "wpt_root_hint": "wpt-import/wpt",
+  "notes": [
+    "Results depend on local serving of wpt-import/wpt (untracked) and the live browser's current capabilities.",
+    "Pass/fail detection is heuristic (console/page-state signals); unknown means no clear harness result signal was observed.",
+    "Skip entries are recorded intentionally and excluded from pass-rate denominator unless otherwise noted."
+  ],
+  "tests": [
+    { "id": "dom-element-tagname", "path": "dom/nodes/Element-tagName.html", "area": "dom", "expect": "basic Element.tagName behavior", "skip": false },
+    { "id": "dom-node-nodename", "path": "dom/nodes/Node-nodeName.html", "area": "dom", "expect": "basic Node.nodeName behavior", "skip": false },
+    { "id": "dom-comment-constructor", "path": "dom/nodes/Comment-constructor.html", "area": "dom", "expect": "Comment constructor basics", "skip": false },
+    { "id": "dom-text-constructor", "path": "dom/nodes/Text-constructor.html", "area": "dom", "expect": "Text constructor basics", "skip": false },
+    { "id": "dom-document-createcomment", "path": "dom/nodes/Document-createComment.html", "area": "dom", "expect": "Document.createComment basics", "skip": false },
+    { "id": "dom-document-createtextnode", "path": "dom/nodes/Document-createTextNode.html", "area": "dom", "expect": "Document.createTextNode basics", "skip": false },
+    { "id": "dom-node-textcontent", "path": "dom/nodes/Node-textContent.html", "area": "dom", "expect": "Node.textContent getter/setter behavior", "skip": false },
+    { "id": "url-a-element", "path": "url/a-element.html", "area": "url", "expect": "URL parsing via <a> element", "skip": false },
+    { "id": "url-a-element-origin", "path": "url/a-element-origin.html", "area": "url", "expect": "origin parsing via <a> element", "skip": false },
+    { "id": "console-timing-logging", "path": "console/console-timing-logging.html", "area": "console", "expect": "console timing methods (capability signal)", "skip": true, "skip_reason": "requires WebDriver BiDi/testdriver not available in this harness environment" },
+    { "id": "console-count-logging", "path": "console/console-count-logging.html", "area": "console", "expect": "console count methods (capability signal)", "skip": true, "skip_reason": "requires WebDriver BiDi/testdriver not available in this harness environment" },
+    { "id": "encoding-bom-handling", "path": "encoding/bom-handling.html", "area": "encoding", "expect": "BOM handling", "skip": false }
+  ]
+}

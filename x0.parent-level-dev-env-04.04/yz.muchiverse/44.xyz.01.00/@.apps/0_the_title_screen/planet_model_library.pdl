@@ -1,0 +1,184 @@
+# PLANET MOCK-UP MODEL LIBRARY — PDL v1
+# Units: 1 cell = 2 m. z values are 2 m levels; ground baseline z=3.0.
+# Local origin is model centre (0,0); +x is forward for vehicles; -y is street/front.
+# BOX | name | z0 | z1 | rotation_deg | top_material | side_material | x | y | half_x | half_y
+# SEG | name | z0 | z1 | radius_cells | material | x1,y1 | x2,y2
+# PRISM | name | z0 | z1 | top_material | side_material | x1,y1 x2,y2 ...
+# CYL | name | z0 | z1 | top_material | side_material | x | y | radius_cells
+# DESIGN | name | width_m | depth_m | height_m | pivot_x | pivot_y | lod_near | lod_far
+# The planet renderer places these metre-scale assets on a spherical surface. At latitude φ,
+# local east-west metres per longitude degree shrink by cos(φ); orientation is tangent to sphere.
+# Vehicle/aircraft movement is evaluated on great-circle/spherical spline paths, not flat XY.
+
+# FILE: sedan.pdl
+# sedan 4.6 x 1.8 x 1.45 m; nose toward +x
+BOX | body | 3.15 | 3.5 | 0 | cred | cred | 0 | 0 | 1.15 | 0.45
+BOX | body_cabin | 3.5 | 3.72 | 0 | cred | cred | -0.1 | 0 | 0.55 | 0.4
+BOX | glass_band | 3.55 | 3.68 | 0 | cglass | cglass | -0.1 | 0 | 0.56 | 0.41
+BOX | wheel_fl | 3.0 | 3.3 | 0 | black | black | 0.7 | -0.4 | 0.15 | 0.09
+BOX | wheel_fr | 3.0 | 3.3 | 0 | black | black | 0.7 | 0.4 | 0.15 | 0.09
+BOX | wheel_rl | 3.0 | 3.3 | 0 | black | black | -0.7 | -0.4 | 0.15 | 0.09
+BOX | wheel_rr | 3.0 | 3.3 | 0 | black | black | -0.7 | 0.4 | 0.15 | 0.09
+BOX | grille | 3.2 | 3.4 | 0 | black | black | 1.14 | 0 | 0.03 | 0.4
+BOX | taillight | 3.35 | 3.45 | 0 | cred | cred | -1.14 | 0 | 0.03 | 0.4
+# FILE: bus.pdl
+# city bus 12 x 2.6 x 3.2 m; nose toward +x
+BOX | body | 3.2 | 4.5 | 0 | corange | corange | 0 | 0 | 3.0 | 0.64
+BOX | roof_unit | 4.5 | 4.6 | 0 | cgrey | cgrey | 0 | 0 | 2.6 | 0.5
+BOX | glass_band | 3.9 | 4.35 | 0 | cglass | cglass | 0 | 0 | 2.95 | 0.655
+BOX | stripe | 3.55 | 3.8 | 0 | cwhite | cwhite | 0 | 0 | 2.98 | 0.65
+BOX | wheel_fl | 3.0 | 3.5 | 0 | black | black | 2.0 | -0.55 | 0.25 | 0.1
+BOX | wheel_fr | 3.0 | 3.5 | 0 | black | black | 2.0 | 0.55 | 0.25 | 0.1
+BOX | wheel_rl | 3.0 | 3.5 | 0 | black | black | -2.0 | -0.55 | 0.25 | 0.1
+BOX | wheel_rr | 3.0 | 3.5 | 0 | black | black | -2.0 | 0.55 | 0.25 | 0.1
+# FILE: truck.pdl
+# delivery truck 7.5 x 2.4 x 3.3 m; cab toward +x
+BOX | chassis | 3.1 | 3.3 | 0 | black | black | 0 | 0 | 1.85 | 0.45
+BOX | cargo | 3.3 | 4.65 | 0 | cwhite | cwhite | -0.8 | 0 | 1.05 | 0.6
+BOX | body_cab | 3.15 | 4.2 | 0 | cblue | cblue | 1.3 | 0 | 0.57 | 0.6
+BOX | glass_band | 3.75 | 4.05 | 0 | cglass | cglass | 1.4 | 0 | 0.58 | 0.61
+BOX | wheel_fl | 3.0 | 3.5 | 0 | black | black | 1.2 | -0.5 | 0.25 | 0.12
+BOX | wheel_fr | 3.0 | 3.5 | 0 | black | black | 1.2 | 0.5 | 0.25 | 0.12
+BOX | wheel_rl | 3.0 | 3.5 | 0 | black | black | -1.0 | -0.5 | 0.25 | 0.12
+BOX | wheel_rr | 3.0 | 3.5 | 0 | black | black | -1.0 | 0.5 | 0.25 | 0.12
+# FILE: airliner.pdl
+# narrow-body airliner 37.6 x 36 x 11.8 m; nose toward +x
+SEG | fuselage | 4.75 | 1.0 | cwhite | -8.5,0 | 8.5,0
+SEG | nose | 4.75 | 0.7 | cglass | 8.5,0 | 9.4,0
+SEG | tailcone | 4.75 | 0.6 | cwhite | -8.5,0 | -9.4,0
+PRISM | wing_l | 4.2 | 4.4 | csilver | csilver | 3,1 -1,1 -5,9 -3,9
+PRISM | wing_r | 4.2 | 4.4 | csilver | csilver | 3,-1 -1,-1 -5,-9 -3,-9
+PRISM | tailplane_l | 4.9 | 5.0 | csilver | csilver | -7,1 -9,1 -9,4 -8,4
+PRISM | tailplane_r | 4.9 | 5.0 | csilver | csilver | -7,-1 -9,-1 -9,-4 -8,-4
+BOX | fin | 5.5 | 8.9 | 0 | cblue | cblue | -8.2 | 0 | 1.0 | 0.15
+SEG | engine_l | 3.9 | 0.65 | cgrey | 2.4,3.6 | -0.4,3.6
+SEG | engine_r | 3.9 | 0.65 | cgrey | 2.4,-3.6 | -0.4,-3.6
+# FILE: house.pdl
+# detached house 10.8 x 8.8 x 6 m; hollow walls, front door gap on -y side
+BOX | wall_front_l | 3.0 | 4.6 | 0 | cwhite | cwhite | -1.45 | -1.85 | 1.05 | 0.15
+BOX | wall_front_r | 3.0 | 4.6 | 0 | cwhite | cwhite | 1.45 | -1.85 | 1.05 | 0.15
+BOX | wall_lintel | 4.0 | 4.6 | 0 | cwhite | cwhite | 0 | -1.85 | 0.4 | 0.15
+BOX | wall_back | 3.0 | 4.6 | 0 | cwhite | cwhite | 0 | 1.85 | 2.5 | 0.15
+BOX | wall_west | 3.0 | 4.6 | 0 | cwhite | cwhite | -2.35 | 0 | 0.15 | 1.7
+BOX | wall_east | 3.0 | 4.6 | 0 | cwhite | cwhite | 2.35 | 0 | 0.15 | 1.7
+BOX | window_l | 3.5 | 4.2 | 0 | cglass | cglass | -1.45 | -1.88 | 0.55 | 0.15
+BOX | window_r | 3.5 | 4.2 | 0 | cglass | cglass | 1.45 | -1.88 | 0.55 | 0.15
+BOX | roof_1 | 4.6 | 4.9 | 0 | rust | rust | 0 | 0 | 2.7 | 2.2
+BOX | roof_2 | 4.9 | 5.2 | 0 | rust | rust | 0 | 0 | 2.7 | 1.5
+BOX | roof_3 | 5.2 | 5.5 | 0 | rust | rust | 0 | 0 | 2.7 | 0.8
+BOX | chimney | 5.0 | 6.0 | 0 | brown | brown | 1.5 | 0.6 | 0.3 | 0.3
+# FILE: shop.pdl
+# street shop 20 x 17.6 x 8 m including canopy; front on -y
+BOX | wall_main | 3.0 | 6.0 | 0 | cgrey | cwhite | 0 | 0 | 5.0 | 3.5
+BOX | roof_slab | 6.0 | 6.3 | 0 | cgrey | cgrey | 0 | 0 | 5.1 | 3.6
+BOX | roof_unit | 6.3 | 7.0 | 0 | csilver | csilver | 2.0 | 0 | 1.2 | 1.0
+BOX | sign | 5.0 | 5.8 | 0 | yellow | yellow | 0 | -3.55 | 4.5 | 0.1
+BOX | glass_front | 3.2 | 4.6 | 0 | cglass | cglass | 0 | -3.55 | 4.3 | 0.08
+BOX | canopy | 4.8 | 4.9 | 0 | cred | cred | 0 | -4.4 | 4.6 | 0.9
+CYL | post_l | 3.0 | 4.8 | cgrey | cgrey | -4.2 | -5.1 | 0.2
+CYL | post_r | 3.0 | 4.8 | cgrey | cgrey | 4.2 | -5.1 | 0.2
+# FILE: midrise.pdl
+# apartment block 24 x 20 x 27 m; six storeys, front on -y
+BOX | wall_main | 3.0 | 15.0 | 0 | cgrey | cwhite | 0 | 0 | 6.0 | 4.0
+BOX | win_f0 | 3.7 | 4.5 | 0 | cglass | cglass | 0 | -4.05 | 5.4 | 0.1
+BOX | win_f1 | 5.7 | 6.5 | 0 | cglass | cglass | 0 | -4.05 | 5.4 | 0.1
+BOX | win_f2 | 7.7 | 8.5 | 0 | cglass | cglass | 0 | -4.05 | 5.4 | 0.1
+BOX | win_f3 | 9.7 | 10.5 | 0 | cglass | cglass | 0 | -4.05 | 5.4 | 0.1
+BOX | win_f4 | 11.7 | 12.5 | 0 | cglass | cglass | 0 | -4.05 | 5.4 | 0.1
+BOX | win_f5 | 13.7 | 14.5 | 0 | cglass | cglass | 0 | -4.05 | 5.4 | 0.1
+BOX | win_b0 | 3.7 | 4.5 | 0 | cglass | cglass | 0 | 4.05 | 5.4 | 0.1
+BOX | win_b1 | 5.7 | 6.5 | 0 | cglass | cglass | 0 | 4.05 | 5.4 | 0.1
+BOX | win_b2 | 7.7 | 8.5 | 0 | cglass | cglass | 0 | 4.05 | 5.4 | 0.1
+BOX | win_b3 | 9.7 | 10.5 | 0 | cglass | cglass | 0 | 4.05 | 5.4 | 0.1
+BOX | win_b4 | 11.7 | 12.5 | 0 | cglass | cglass | 0 | 4.05 | 5.4 | 0.1
+BOX | win_b5 | 13.7 | 14.5 | 0 | cglass | cglass | 0 | 4.05 | 5.4 | 0.1
+BOX | win_w0 | 3.7 | 4.5 | 0 | cglass | cglass | -6.05 | 0 | 0.1 | 3.4
+BOX | win_w1 | 7.7 | 8.5 | 0 | cglass | cglass | -6.05 | 0 | 0.1 | 3.4
+BOX | win_w2 | 11.7 | 12.5 | 0 | cglass | cglass | -6.05 | 0 | 0.1 | 3.4
+BOX | win_e0 | 3.7 | 4.5 | 0 | cglass | cglass | 6.05 | 0 | 0.1 | 3.4
+BOX | win_e1 | 7.7 | 8.5 | 0 | cglass | cglass | 6.05 | 0 | 0.1 | 3.4
+BOX | win_e2 | 11.7 | 12.5 | 0 | cglass | cglass | 6.05 | 0 | 0.1 | 3.4
+BOX | roof_slab | 15.0 | 15.3 | 0 | cgrey | cgrey | 0 | 0 | 6.1 | 4.1
+BOX | roof_unit | 15.3 | 16.5 | 0 | csilver | csilver | -3 | 1 | 1.5 | 1.2
+BOX | canopy | 4.0 | 4.15 | 0 | cblue | cblue | 0 | -4.9 | 1.6 | 0.9
+BOX | entrance | 3.0 | 3.9 | 0 | cglass | cglass | 0 | -4.05 | 1.4 | 0.1
+# FILE: tower.pdl
+# office tower 40 x 36 x 110 m; three setback tiers and roof mast
+BOX | podium | 3.0 | 7.0 | 0 | cgrey | cwhite | 0 | 0 | 9.0 | 9.0
+BOX | tier_1 | 7.0 | 28.0 | 0 | csilver | cglass | 0 | 0 | 7.5 | 7.5
+BOX | tier_2 | 28.0 | 44.0 | 0 | csilver | cglass | 0 | 0 | 6.5 | 6.5
+BOX | tier_3 | 44.0 | 54.0 | 0 | csilver | cglass | 0 | 0 | 5.0 | 5.0
+CYL | mast | 54.0 | 58.0 | cgrey | cgrey | 0 | 0 | 0.5
+BOX | band_a | 10.0 | 10.4 | 0 | cwhite | cwhite | 0 | 0 | 7.6 | 7.6
+BOX | band_b | 14.0 | 14.4 | 0 | cwhite | cwhite | 0 | 0 | 7.6 | 7.6
+BOX | band_c | 18.0 | 18.4 | 0 | cwhite | cwhite | 0 | 0 | 7.6 | 7.6
+BOX | band_d | 22.0 | 22.4 | 0 | cwhite | cwhite | 0 | 0 | 7.6 | 7.6
+BOX | band_e | 26.0 | 26.4 | 0 | cwhite | cwhite | 0 | 0 | 7.6 | 7.6
+BOX | band_f | 31.0 | 31.4 | 0 | cwhite | cwhite | 0 | 0 | 6.6 | 6.6
+BOX | band_g | 35.0 | 35.4 | 0 | cwhite | cwhite | 0 | 0 | 6.6 | 6.6
+BOX | band_h | 39.0 | 39.4 | 0 | cwhite | cwhite | 0 | 0 | 6.6 | 6.6
+BOX | band_i | 43.0 | 43.4 | 0 | cwhite | cwhite | 0 | 0 | 6.6 | 6.6
+BOX | band_j | 47.0 | 47.4 | 0 | cwhite | cwhite | 0 | 0 | 5.1 | 5.1
+BOX | band_k | 51.0 | 51.4 | 0 | cwhite | cwhite | 0 | 0 | 5.1 | 5.1
+BOX | canopy | 4.2 | 4.4 | 0 | cteal | cteal | 0 | -9.8 | 3.0 | 1.2
+# FILE: tree_oak.pdl
+# broadleaf tree 5.6 x 5.6 x 9.2 m
+CYL | trunk | 3.0 | 4.6 | brown | brown | 0 | 0 | 0.3
+BOX | crown_1 | 4.4 | 6.4 | 0 | cgreen | cgreen | 0 | 0 | 1.4 | 1.4
+BOX | crown_2 | 6.2 | 7.6 | 20 | cgreen | cgreen | 0 | 0 | 1.0 | 1.0
+# FILE: tree_pine.pdl
+# conifer 5.2 x 5.2 x 12.4 m
+CYL | trunk | 3.0 | 4.2 | brown | brown | 0 | 0 | 0.25
+BOX | tier_a | 3.8 | 5.8 | 0 | colive | colive | 0 | 0 | 1.3 | 1.3
+BOX | tier_b | 5.8 | 7.6 | 0 | colive | colive | 0 | 0 | 0.95 | 0.95
+BOX | tier_c | 7.6 | 9.2 | 0 | colive | colive | 0 | 0 | 0.6 | 0.6
+# FILE: cactus.pdl
+# saguaro-style cactus 6 x 1.8 x 6.4 m
+CYL | cactus_main | 3.0 | 6.2 | cgreen | cgreen | 0 | 0 | 0.45
+BOX | arm_link_l | 4.2 | 4.7 | 0 | cgreen | cgreen | -0.7 | 0 | 0.7 | 0.3
+BOX | arm_up_l | 4.2 | 5.8 | 0 | cgreen | cgreen | -1.2 | 0 | 0.3 | 0.3
+BOX | arm_link_r | 4.4 | 4.9 | 0 | cgreen | cgreen | 0.7 | 0 | 0.7 | 0.3
+BOX | arm_up_r | 4.4 | 5.4 | 0 | cgreen | cgreen | 1.2 | 0 | 0.3 | 0.3
+# FILE: rock.pdl
+# boulder pair 5.9 x 5.3 x 2.8 m
+BOX | rock_a | 3.0 | 4.0 | 25 | cgrey | cgrey | 0 | 0 | 1.2 | 0.9
+BOX | rock_b | 3.8 | 4.4 | 55 | csand | cgrey | 0.2 | 0 | 0.7 | 0.6
+
+# FILE: models.dims.pdl
+# DESIGN dimensions are metres. LOD thresholds are renderer-defined distances.
+DESIGN | sedan | 4.6 | 1.8 | 1.45 | 0 | 0 | 6 | 12
+DESIGN | bus | 12 | 2.6 | 3.2 | 0 | 0 | 6 | 14
+DESIGN | truck | 7.5 | 2.4 | 3.3 | 0 | 0 | 6 | 12
+DESIGN | airliner | 37.6 | 36 | 11.8 | 0 | 0 | 8 | 20
+DESIGN | house | 10.8 | 8.8 | 6 | 0 | 0 | 8 | 16
+DESIGN | shop | 20 | 17.6 | 8 | 0 | -0.9 | 6 | 14
+DESIGN | midrise | 24 | 19.9 | 27 | 0 | -0.8 | 8 | 30
+DESIGN | tower | 40 | 36 | 110 | 0 | -1 | 8 | 30
+DESIGN | tree_oak | 5.6 | 5.6 | 9.2 | 0 | 0 | 2 | 5
+DESIGN | tree_pine | 5.2 | 5.2 | 12.4 | 0 | 0 | 3 | 6
+DESIGN | cactus | 6 | 1.8 | 6.4 | 0 | 0 | 4 | 7
+DESIGN | rock | 5.9 | 5.3 | 2.8 | 0 | 0 | 2 | 4
+
+# FILE: roads_and_spherical_motion.pdl
+# Logical world-system schema (renderer/runtime contract; not a mesh)
+# A road segment is stored by endpoint latitude/longitude and sampled as a great-circle arc.
+# ROAD | id | class | from_city_id | to_city_id | lanes | speed_kph | surface
+ROAD | arterial_example | arterial | city_001 | city_002 | 4 | 90 | asphalt
+ROAD | local_example | local | city_001 | city_003 | 2 | 45 | asphalt
+# ROUTE | id | mode | from_node | to_node | interpolation | altitude_m
+ROUTE | flight_example | aircraft | airport_001 | airport_002 | great_circle | 9500
+ROUTE | vehicle_example | road_vehicle | city_001 | city_002 | road_graph | 0
+# INSTANCE | asset | latitude_deg | longitude_deg | heading_deg | scale | ground_offset_m
+INSTANCE | tower | 34.05 | -118.25 | 90 | 1.0 | 0
+INSTANCE | sedan | 34.051 | -118.249 | 0 | 1.0 | 0
+# SPHERICAL RULES:
+# 1. Convert geodetic latitude φ, longitude λ to unit vector (cosφ sinλ, sinφ, cosφ cosλ).
+# 2. World position = (planet_radius_m + ground_offset_m + asset_local_height_m) * unit_vector.
+# 3. Local up = unit_vector; local east = normalize(cross(global_up, local_up)); north = cross(local_up,east).
+# 4. Align asset local +z (or documented forward axis) to tangent heading in east/north plane.
+# 5. Sample roads on great-circle arcs; offset road lanes in local tangent plane.
+# 6. Vehicles interpolate distance along road graph, then reproject to sphere every update.
+# 7. Aircraft follow spherical great-circle or spline paths and remain at radius + altitude.
+# 8. Never interpolate latitude/longitude linearly across the dateline or near poles.
+# 9. For planet-scale rendering, use hierarchical LOD: planet tiles → regions → cities → blocks → individual PDL assets.
+# 10. Physical curvature remains enabled at all scales; visual exaggeration is a presentation layer only.

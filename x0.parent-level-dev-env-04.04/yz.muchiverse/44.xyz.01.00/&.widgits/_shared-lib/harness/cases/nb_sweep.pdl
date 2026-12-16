@@ -1,0 +1,203 @@
+# nb_sweep (2026-12-09): yardstick first slice - top-sites sweep through the
+# chrome worker (live nav via nb_probe --shot-less LOAD + title probe).
+# Opt-in: NEEDENV NB_SWEEP_OK (live network + node/puppeteer/chromium).
+# Without it: SKIP. Each CASE is one site's verdict line in the results -
+# the sweep score is those lines, not just the overall verdict. A FAIL is
+# a measurement (bot-wall / layout / title change), not a harness bug:
+# record evidence before adjusting an expectation. WPT import is a later
+# slice (no WPT corpus in the repo yet).
+RESULTS | ../results/nb_sweep.txt
+ENV     | LC_ALL | C
+NEEDENV | NB_SWEEP_OK
+CASE    | google
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.google.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | google-loaded-and-probed
+RUN | grep | -qF | Google | console.txt
+EXPECT_EXIT | 0 | google-title-seen
+EXPECT_LACKS | console.txt | Just a moment | google-not-cf-walled
+CLEAN   |
+CASE    | youtube
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.youtube.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | youtube-loaded-and-probed
+RUN | grep | -qF | YouTube | console.txt
+EXPECT_EXIT | 0 | youtube-title-seen
+EXPECT_LACKS | console.txt | Just a moment | youtube-not-cf-walled
+CLEAN   |
+CASE    | wikipedia
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.wikipedia.org/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | wikipedia-loaded-and-probed
+RUN | grep | -qF | Wikipedia | console.txt
+EXPECT_EXIT | 0 | wikipedia-title-seen
+EXPECT_LACKS | console.txt | Just a moment | wikipedia-not-cf-walled
+CLEAN   |
+CASE    | amazon
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.amazon.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | amazon-loaded-and-probed
+RUN | grep | -qF | Amazon | console.txt
+EXPECT_EXIT | 0 | amazon-title-seen
+EXPECT_LACKS | console.txt | Just a moment | amazon-not-cf-walled
+CLEAN   |
+CASE    | github
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://github.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | github-loaded-and-probed
+RUN | grep | -qF | GitHub | console.txt
+EXPECT_EXIT | 0 | github-title-seen
+EXPECT_LACKS | console.txt | Just a moment | github-not-cf-walled
+CLEAN   |
+CASE    | bbc
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.bbc.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | bbc-loaded-and-probed
+RUN | grep | -qF | BBC | console.txt
+EXPECT_EXIT | 0 | bbc-title-seen
+EXPECT_LACKS | console.txt | Just a moment | bbc-not-cf-walled
+CLEAN   |
+CASE    | reddit
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.reddit.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | reddit-loaded-and-probed
+RUN | grep | -qF | Reddit | console.txt
+EXPECT_EXIT | 0 | reddit-title-seen
+EXPECT_LACKS | console.txt | Just a moment | reddit-not-cf-walled
+CLEAN   |
+CASE    | hackernews
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://news.ycombinator.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | hackernews-loaded-and-probed
+RUN | grep | -qF | Hacker News | console.txt
+EXPECT_EXIT | 0 | hackernews-title-seen
+EXPECT_LACKS | console.txt | Just a moment | hackernews-not-cf-walled
+CLEAN   |
+CASE    | instagram
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.instagram.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | instagram-loaded-and-probed
+RUN | grep | -qF | Instagram | console.txt
+EXPECT_EXIT | 0 | instagram-title-seen
+EXPECT_LACKS | console.txt | Just a moment | instagram-not-cf-walled
+CLEAN   |
+CASE    | example-control
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://example.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | example-control-loaded-and-probed
+RUN | grep | -qF | Example Domain | console.txt
+EXPECT_EXIT | 0 | example-control-title-seen
+EXPECT_LACKS | console.txt | Just a moment | example-control-not-cf-walled
+CLEAN   |
+CASE    | pexels
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.pexels.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | pexels-loaded-and-probed
+RUN | grep | -qF | Pexels | console.txt
+EXPECT_EXIT | 0 | pexels-title-seen
+EXPECT_LACKS | console.txt | Just a moment | pexels-not-cf-walled
+CLEAN   |
+CASE    | glassdoor
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.glassdoor.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | glassdoor-loaded-and-probed
+RUN | grep | -qF | Glassdoor | console.txt
+EXPECT_EXIT | 0 | glassdoor-title-seen
+EXPECT_LACKS | console.txt | Just a moment | glassdoor-not-cf-walled
+CLEAN   |
+CASE    | stackoverflow
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://stackoverflow.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | stackoverflow-loaded-and-probed
+RUN | grep | -qF | Stack Overflow | console.txt
+EXPECT_EXIT | 0 | stackoverflow-title-seen
+EXPECT_LACKS | console.txt | Just a moment | stackoverflow-not-cf-walled
+CLEAN   |
+CASE    | cnn
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.cnn.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | cnn-loaded-and-probed
+RUN | grep | -qF | CNN | console.txt
+EXPECT_EXIT | 0 | cnn-title-seen
+EXPECT_LACKS | console.txt | Just a moment | cnn-not-cf-walled
+CLEAN   |
+CASE    | spotify
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.spotify.com/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | spotify-loaded-and-probed
+RUN | grep | -qF | Spotify | console.txt
+EXPECT_EXIT | 0 | spotify-title-seen
+EXPECT_LACKS | console.txt | Just a moment | spotify-not-cf-walled
+CLEAN   |
+CASE    | twitch
+SCRATCH |
+COPY    | &.hq-apps/network/ops/+x/nb_probe.+x | np.+x
+WRITE   | page.js | \n
+WRITE   | dom.txt | N\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE   | probe.js | document.title\n
+RUN | $T/np.+x | --worker | $HOUSE/&.hq-apps/network/ops/+x/nb_js_worker_chrome.+x | --page | $T/page.js | --dom | $T/dom.txt | --probe | $T/probe.js | --console | $T/console.txt | --href | https://www.twitch.tv/ | --load-timeout | 75 | --eval-timeout | 30
+EXPECT_EXIT | 0 | twitch-loaded-and-probed
+RUN | grep | -qF | Twitch | console.txt
+EXPECT_EXIT | 0 | twitch-title-seen
+EXPECT_LACKS | console.txt | Just a moment | twitch-not-cf-walled
+CLEAN   |

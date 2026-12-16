@@ -1,0 +1,49 @@
+# rmmc_rocket_phys (2026-11-30, D207): the flight physics of the rocket, ALONE (the read-only verb `flight` of vox_op: n steps at a constant thrust and mass, no ledger rows, no fuel). The platformer law (velocity += acceleration x dt, position += velocity x dt) on a round planet with real gravity g(r) = g0 (R/r)^2 and thrust split by the pitch. Expected numbers are worked out BY HAND (or from the vis-viva equation) unless a row says OBSERVED. Args: R_m g0_mms2 dt_ms land_mms orbit_alt_m alt_um vr vt pitch thrust_uN mass_g steps. Scratch only.
+RESULTS | ../results/rmmc_rocket_phys.txt
+ENV | LC_ALL | C
+CASE | free-fall-hop-ground-landing-and-orbits
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 1000000000 | 9810 | 100 | 3000 | 20000 | 100000000 | 0 | 0 | 0 | 0 | 1000000 | 10
+EXPECT_OUT | alt_um=94604500 vr=-9810 vt=0 | HAND: free fall from 100 m, 10 steps of 0.1 s with a flat planet (R 1e9 m): v = g t = 9810 mm/s down; height lost = 981 mm/s x 100 ms x (1+2+...+10) = 5395500 um
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 1000000000 | 9810 | 100 | 3000 | 20000 | 0 | 0 | 0 | 0 | 30000000000 | 2200000 | 1
+EXPECT_OUT | alt_um=38300 vr=383 vt=0 | HAND: 30 kN on 2200 kg: 30000000000 uN / 2200000 g = 13636 mm/s2, minus g 9810 = 3826 mm/s2; x 0.1 s = 382.6 -> 383 mm/s; x 100 ms = 38300 um
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 1000000000 | 9810 | 100 | 3000 | 20000 | 0 | 0 | 0 | 0 | 20000000000 | 2200000 | 50
+EXPECT_OUT | alt_um=0 vr=0 vt=0 down_um=0 st=0 | HAND: 20 kN on 2200 kg is 9090 mm/s2 < g 9810: the rocket does NOT lift off, the pad holds it (no sinking)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 1000000000 | 9810 | 100 | 3000 | 20000 | 200000 | 0 | 0 | 0 | 0 | 1000000 | 20
+EXPECT_OUT | st=0 | HAND: dropped from 0.2 m it arrives at sqrt(2 g h) = 1.98 m/s, under the 3 m/s limit: LANDED (status 0)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 1000000000 | 9810 | 100 | 3000 | 20000 | 1000000 | 0 | 0 | 0 | 0 | 1000000 | 20
+EXPECT_OUT | st=2 | HAND: dropped from 1 m it arrives at 4.43 m/s, over 3 m/s: WRECKED (status 2)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 600000 | 9810 | 100 | 3000 | 20000 | 100000000000 | 0 | 2246062 | 0 | 0 | 1000000 | 60000
+EXPECT_OUT | alt_um=100000000000 vr=0 vt=2246062 | HAND: the circular speed at r = 700 km is sqrt(g0 R^2 / r) = sqrt(9.81 x 3.6e11 / 7e5) = 2246.06 m/s; 60000 steps (6000 s, about 3.5 revolutions) later the altitude is still exactly 100 km (the integer rounding keeps a circular orbit circular)
+EXPECT_OUT | st=3 | and the status is ORBIT
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 600000 | 9810 | 100 | 3000 | 20000 | 100000000000 | 0 | 1500000 | 0 | 0 | 1000000 | 4000
+EXPECT_OUT | st=2 | HAND (vis-viva): 1500 m/s at 700 km is below circular; the lowest point is about 0.29 x 700 = 200 km from the CENTRE, inside the 600 km planet: it falls back and is WRECKED
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 600000 | 9810 | 100 | 3000 | 20000 | 100000000000 | 0 | 2600000 | 0 | 0 | 1000000 | 20000
+EXPECT_OUT | st=3 | HAND: 2600 m/s at 700 km is above circular and below escape (3176): a bound ellipse, ORBIT
+EXPECT_OUT | alt_um=810234024500 | OBSERVED pin: 2000 s later it is at 810 km, near the hand-computed highest point of the ellipse (apoapsis 1421 km from the centre = 821 km altitude)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 600000 | 9810 | 100 | 3000 | 20000 | 100000000000 | 0 | 3400000 | 0 | 0 | 1000000 | 20000
+EXPECT_OUT | st=1 | HAND: 3400 m/s is above the escape speed sqrt(2) x 2246 = 3176 m/s: it leaves, NOT orbit (status 1, in flight)
+EXPECT_OUT | alt_um=3505415841700 | OBSERVED pin: 3505 km altitude after 2000 s and still climbing at 1.69 km/s
+CASE | sabotage
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+COPY | @.apps/vox/ops/vox_op.c | m/vox_op.c
+RUN | cp | $T/m/vox_op.c | $T/m/orig.c
+RUN | sed | -i | s/ - g + rk_div/ - 0 + rk_div/ | $T/m/vox_op.c
+RUN | cmp | -s | $T/m/vox_op.c | $T/m/orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(gravity-removed)-really-changed-the-source
+RUN | /usr/bin/gcc | -std=gnu11 | -w | -O2 | -o | $T/m/rk1 | $T/m/vox_op.c
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | $T/m/rk1 | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 1000000000 | 9810 | 100 | 3000 | 20000 | 100000000 | 0 | 0 | 0 | 0 | 1000000 | 10
+EXPECT_OUT | vr=0 | SABOTAGE-caught: with gravity removed nothing falls (vr 0), where the real physics gives -9810
+COPY | @.apps/vox/ops/vox_op.c | m/vox_op.c
+RUN | sed | -i | s/ + rk_div(s->vt \* s->vt, r_mm)// | $T/m/vox_op.c
+RUN | cmp | -s | $T/m/vox_op.c | $T/m/orig.c
+EXPECT_EXIT | 1 | VACUITY-mutant-2-(the-centrifugal-term-removed)-really-changed-the-source
+RUN | /usr/bin/gcc | -std=gnu11 | -w | -O2 | -o | $T/m/rk2 | $T/m/vox_op.c
+EXPECT_EXIT | 0 | mutant 2 compiles
+RUN | $T/m/rk2 | flight | $T/h/@.apps/rmmc/vox | $T/led.txt | 600000 | 9810 | 100 | 3000 | 20000 | 100000000000 | 0 | 2246062 | 0 | 0 | 1000000 | 6000
+EXPECT_OUT | st=2 | SABOTAGE-caught: without the v_t^2 / r term the circular-speed body falls straight down and is wrecked, where the real physics holds the orbit

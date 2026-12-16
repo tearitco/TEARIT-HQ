@@ -1,0 +1,12 @@
+# light.job.pdl - hand-off recipe (2026-12-14): light_op.c, a GAME MECHANIC as a pure op (D92). Run on the MAC (WORKER row), judged here.
+JOB | light | opencode/subq-savant-1.4-free,opencode/iceman-free,opencode/big-pickle,opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free,opencode/mimo-v2.6-flash-free,opencode/nemotron-3.5-lightning-free | 400 | @.apps/0_the_title_screen/jobs/light.task.txt | light_op.c
+INPUT | @.apps/0_the_title_screen/ops/title_step.c
+INPUT | @.apps/0_the_title_screen/jobs/light_test.pdl
+INPUT | @.apps/0_the_title_screen/jobs/light_bad.pdl
+INPUT | @.apps/0_the_title_screen/jobs/light_s0.txt
+INPUT | @.apps/0_the_title_screen/jobs/light_s26000.txt
+INPUT | @.apps/0_the_title_screen/jobs/light_s59999.txt
+INPUT | @.apps/0_the_title_screen/jobs/light_safe.txt
+INPUT | @.apps/0_the_title_screen/jobs/light_conf.txt
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o l.bin light_op.c && for t in 0 26000 59999; do ./l.bin state light_test.pdl $t > o.txt || exit 1; cmp o.txt light_s$t.txt || exit 1; done && ./l.bin conflict light_test.pdl 0 120000 1000 ns ew > c1.txt && cmp c1.txt light_safe.txt && ./l.bin conflict light_test.pdl 0 120000 1000 ns ew_bad > c2.txt; [ $? = 1 ] && cmp c2.txt light_conf.txt && ./l.bin state light_bad.pdl 0 2>/dev/null; [ $? = 3 ] && ./l.bin conflict light_test.pdl 0 10 1 ns nope 2>/dev/null; [ $? = 3 ] && ./l.bin state 2>/dev/null; [ $? = 2 ]
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

@@ -1,0 +1,67 @@
+# doom_hurt (2026-12-01, feel of a shot, step 2c): the HIT MARK. A fire that hits a monster writes ONE `hurt:<id>` row on that monster's
+# cell (hangar_events_op, from the projection's last_hit, derived by the replay); bv_render_3d recolours the rig on that cell red while
+# the row exists. A move clears it (one action). Scratch dir only.
+# Sequence (the fire case's sequence): start, move E, move E, fire E (a miss), move S, fire S = HIT imp1 at 11,68.
+# Controls: each sabotaged build below must show the mark gone (-DDH_MUT_NO_HIT_MARK) or kept after a move (-DDH_MUT_STICKY_HIT).
+RESULTS | ../results/doom_hurt.txt
+ENV | LC_ALL | C
+CASE | hurt
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | events-op-compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -DDH_MUT_NO_HIT_MARK | -o | $T/dhn.+x | $HOUSE/@.apps/doom/ops/doom_hangar_op.c
+EXPECT_EXIT | 0 | no-hit-mark-sabotage-compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -DDH_MUT_STICKY_HIT | -o | $T/dhs.+x | $HOUSE/@.apps/doom/ops/doom_hangar_op.c
+EXPECT_EXIT | 0 | sticky-hit-sabotage-compiles
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-hurt
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_EXIT | 0 | fire-east-is-a-miss
+RUN | $T/dh.+x | $T/house | move | S
+EXPECT_EXIT | 0 | step-south
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_OUT_IS | ok fire S status=alive pos_x=11 pos_y=67 hp=80 ammo=48 | the-fire-hits-the-imp
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EXIT | 0 | events-after-the-hit
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | last_hit=imp1 | projection-says-the-hit
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 255 32 32 hurt:imp1 0 0 0 | hurt-row-on-the-hit-imp-cell
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 200 40 40 rig:imp1 | the-rig-row-on-the-same-cell-is-what-turns-red
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_EXIT | 0 | one-action-later-move-west
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EXIT | 0 | events-after-the-move
+RUN | test | -f | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_EXIT | 0 | events-file-exists-so-the-absence-check-is-not-vacuous
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | hurt:imp1 | hurt-gone-after-one-action
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | last_hit=none | projection-clears-the-hit
+RUN | rm | -f | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_EXIT | 0 | control-a-fresh-play-ledger
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | control-start-again
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | fire
+RUN | $T/dh.+x | $T/house | move | S
+RUN | $T/dhn.+x | $T/house | fire
+EXPECT_OUT_IS | ok fire S status=alive pos_x=11 pos_y=67 hp=80 ammo=48 | sabotaged-op-still-hits-the-imp-so-only-the-mark-differs
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -qF | hurt:imp1 | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_EXIT | 1 | negative-control-no-hit-mark-writes-no-hurt-row-so-the-presence-check-would-fail
+RUN | rm | -f | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_EXIT | 0 | control-b-a-fresh-play-ledger
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | fire
+RUN | $T/dh.+x | $T/house | move | S
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_OUT_IS | ok fire S status=alive pos_x=11 pos_y=67 hp=80 ammo=48 | normal-hit-again
+RUN | $T/dhs.+x | $T/house | move | W
+EXPECT_EXIT | 0 | sabotaged-sticky-op-moves-west
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -qF | hurt:imp1 | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_EXIT | 0 | negative-control-sticky-hit-keeps-the-mark-after-a-move-so-the-absence-check-would-fail
+CLEAN |

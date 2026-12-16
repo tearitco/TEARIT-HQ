@@ -1,0 +1,31 @@
+# geom_load (2026-12-13): the pure loader of a desk's geom3d.txt and its placement in world space (&.widgits/board-viewer/ops/bv_geom_load.inc, test op bv_geom_load_test.c). HAND VALUES worked out before the run, with view offset vox 4, voy 2 and floor offset zoff 5 (lift = zoff + 1 = 6): a prism corner x 10 becomes 6, z 10 becomes 8, heights 0..3 become 6..9; a rail at cell (20,20) height 3.5 becomes (16.5, 9.5, 18.5), its colour #d4a017 = 0.831,0.627,0.090; a cylinder at cell (40,40) becomes centre (36.5, 38.5) and heights 0..7 become 6..13; a box turned 90 degrees at cell (50,50) with half sizes 2 and 1 becomes the corners (47.5,46.5) (47.5,50.5) (45.5,50.5) (45.5,46.5) ... Controls: a prism with 2 corners is skipped, offsets 0 0 0 leave the cell values alone, a missing file gives COUNT 0. Scratch only.
+RESULTS | ../results/geom_load.txt
+CASE    | load
+SCRATCH |
+WRITE | g.txt | GEO \p PRISM \p sq \p 0 \p 3 \p rust \p brown \p 10,10 14,10 14,14 10,14 \p #c45c26\nGEO \p SEG \p rail \p 3.5 \p 0.3 \p yellow \p yellow \p 20,20 \p 28,20 \p #d4a017\nGEO \p CYL \p pole \p 0 \p 7 \p rust \p brown \p 40 \p 40 \p 2 \p #8b4513\nGEO \p BOX \p bx \p 0 \p 2 \p 90 \p rust \p brown \p 50 \p 50 \p 2 \p 1 \p #5a5a5a\nGEO \p PRISM \p bad \p 0 \p 3 \p a \p b \p 1,1 2,2 \p #ffffff\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I | $HOUSE/&.widgits/board-viewer/ops | -o | $T/gl | $HOUSE/&.widgits/board-viewer/ops/bv_geom_load_test.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/gl | $T/g.txt | 4 | 2 | 5
+EXPECT_OUT | PRISM n=4 y=6.00..9.00 rgb=0.769,0.361,0.149 v=6.00,8.00;10.00,8.00;10.00,12.00;6.00,12.00 | prism-placed
+EXPECT_OUT | SEG a=16.50,9.50,18.50 b=24.50,9.50,18.50 r=0.30 rgb=0.831,0.627,0.090 | rail-placed
+EXPECT_OUT | CYL c=36.50,38.50 r=2.00 y=6.00..13.00 rgb=0.545,0.271,0.075 | cylinder-placed
+EXPECT_OUT | PRISM n=4 y=6.00..8.00 rgb=0.353,0.353,0.353 v=47.50,46.50;47.50,50.50;45.50,50.50;45.50,46.50 | box-turned-90-became-a-prism
+EXPECT_OUT | COUNT 4 | NEGATIVE-the-two-corner-prism-was-skipped
+RUN | $T/gl | $T/g.txt | 0 | 0 | 0
+EXPECT_OUT | PRISM n=4 y=1.00..4.00 rgb=0.769,0.361,0.149 v=10.00,10.00;14.00,10.00;14.00,14.00;10.00,14.00 | offsets-zero-keep-the-corners-and-lift-heights-by-one-floor-top
+RUN | $T/gl | $T/none.txt | 0 | 0 | 0
+EXPECT_OUT | COUNT 0 | NEGATIVE-missing-file-gives-nothing
+# --- 2026-12-13 MOTION: a SPIN row turns the named shape about a pivot (cell index, +0.5) at degrees per second; bvg_spin is pure in t. HAND VALUES: rail ends (20.5,20.5)-(28.5,20.5), pivot cell (24,20) = (24.5,20.5), 90 deg per second: t=0 unchanged, t=1 a=(24.5,16.5) b=(24.5,24.5) (x' = px + dx cos - dz sin, z' = pz + dx sin + dz cos), t=0.5 (45 deg) a=(21.67,17.67), t=4 (a full turn) unchanged; the cylinder has no SPIN and a SPIN row naming a missing shape changes nothing.
+WRITE | s.txt | GEO \p SEG \p rail \p 3.5 \p 0.3 \p yellow \p yellow \p 20,20 \p 28,20 \p #d4a017\nGEO \p CYL \p pole \p 0 \p 7 \p rust \p brown \p 40 \p 40 \p 2 \p #8b4513\nSPIN \p rail \p 24 \p 20 \p 90\nSPIN \p ghost \p 0 \p 0 \p 500\n
+RUN | $T/gl | $T/s.txt | 0 | 0 | 0 | 0
+EXPECT_OUT | SEG a=20.50,4.50,20.50 b=28.50,4.50,20.50 r=0.30 rgb=0.831,0.627,0.090 | spin-t0-unchanged
+RUN | $T/gl | $T/s.txt | 0 | 0 | 0 | 1
+EXPECT_OUT | SEG a=24.50,4.50,16.50 b=24.50,4.50,24.50 r=0.30 rgb=0.831,0.627,0.090 | spin-t1-is-a-quarter-turn
+RUN | $T/gl | $T/s.txt | 0 | 0 | 0 | 0.5
+EXPECT_OUT | SEG a=21.67,4.50,17.67 b=27.33,4.50,23.33 r=0.30 rgb=0.831,0.627,0.090 | spin-t05-is-45-degrees
+RUN | $T/gl | $T/s.txt | 0 | 0 | 0 | 4
+EXPECT_OUT | SEG a=20.50,4.50,20.50 b=28.50,4.50,20.50 r=0.30 rgb=0.831,0.627,0.090 | spin-t4-is-a-full-turn
+EXPECT_OUT | CYL c=40.50,40.50 r=2.00 y=1.00..8.00 rgb=0.545,0.271,0.075 | NEGATIVE-a-shape-without-spin-does-not-move
+RUN | $T/gl | $T/s.txt | 0 | 0 | 0
+EXPECT_OUT | SEG a=20.50,4.50,20.50 b=28.50,4.50,20.50 r=0.30 rgb=0.831,0.627,0.090 | NEGATIVE-without-a-time-argument-nothing-spins
+CLEAN |

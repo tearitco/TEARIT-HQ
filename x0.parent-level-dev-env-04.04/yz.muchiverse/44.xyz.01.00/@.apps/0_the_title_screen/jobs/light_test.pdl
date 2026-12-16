@@ -1,0 +1,4 @@
+# light_test.pdl - LIGHT | id | period_ms | green_ms | yellow_ms | offset_ms (red = period - green - yellow)
+LIGHT | ns | 60000 | 25000 | 5000 | 0
+LIGHT | ew | 60000 | 25000 | 5000 | 30000
+LIGHT | ew_bad | 60000 | 25000 | 5000 | 20000

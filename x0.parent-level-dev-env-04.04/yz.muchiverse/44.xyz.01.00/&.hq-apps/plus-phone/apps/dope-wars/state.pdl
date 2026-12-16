@@ -1,0 +1,3 @@
+# state.pdl - Dope Wars declares every file of its state (NO-GHOST-DATA standard). kind: LEDGER = the one authority; CONFIG = an input the game never writes; PROJECTION = safe to delete, rebuilt by a named verb.
+FILE | state/ledger.txt | LEDGER | ops/+x/dw_op.+x act | none (the ledger is the authority; delete it and the game starts again)
+FILE | rules.pdl | CONFIG | (hand-written, never written by the game) | none

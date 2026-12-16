@@ -1,0 +1,9 @@
+# verbs.pdl - the manifest of wu_op (usage: wu_op <ledger> <verb> [args]; env WU_RULES overrides the rules path for a harness copy)
+VERB | new | wu_op <ledger> new new|q6 | start a company from quarter 1, or continue the finished O-Qarbon game at quarter 7 (writes the NEW row)
+VERB | decide | wu_op <ledger> decide <key> <value> | set one decision for the coming quarter (writes a DECIDE row; the last one wins)
+VERB | submit | wu_op <ledger> submit | run the quarter (writes SUBMIT and the derived RESULT row); refused if a must-fix item remains
+VERB | status | wu_op <ledger> status | the state of the company and the current draft
+VERB | proforma | wu_op <ledger> proforma | what the current draft would do, nothing written (the yellow bar)
+VERB | score | wu_op <ledger> score | the ten indicators and Total Performance of the current draft
+VERB | verify | wu_op <ledger> verify | replay the whole ledger from the rules; exit 14 if a row was forged or a rule number changed
+VERB | rescue | wu_op <ledger> rescue <hold|pm|size|grow|big> <quarters> | run a named rescue plan (the web page strategies A, B, C, D, F) as ordinary DECIDE / SUBMIT / RESULT rows; stops at a must-fix item

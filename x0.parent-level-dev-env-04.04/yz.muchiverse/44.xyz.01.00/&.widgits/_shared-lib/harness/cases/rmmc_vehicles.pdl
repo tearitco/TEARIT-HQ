@@ -1,0 +1,74 @@
+# rmmc_vehicles (2026-11-30, owner: "new map ... dedicated strip and pad ... roads for the cars", then the car tutorial): the new vehicle test map @.apps/rmmc-vehicles/vox (asphalt runway, concrete pad, road loop, lake; terrain.heightmap is CONFIG generated for it) drives through vox_op from SOURCE (compiled here, never the installed binary).
+# The car: spawn on the road, Asa walks to the driver door, a door without a car_key is REFUSED (exit 27, negative control), the key is given, the door opens, Asa seats, 30 drive ticks move the car north, brake, exit. Clean-run values were recorded 2026-11-30; a drive is ONE tick per call (rows must be 1).
+RESULTS | ../results/rmmc_vehicles.txt
+CASE | car-drives-on-the-vehicle-test-map
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles from source
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the new map's rules and terrain load (empty ledger)
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | cz1 | car | 7 | 4 | 18 | n
+EXPECT_OUT | vehicle=cz1 at=7,4,18 | the car is spawned on the road
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | asa | 6 | 4 | 18
+EXPECT_OUT | at=6,4,18 | Asa walks to the driver door
+RUN | $T/vox_op.+x | door | $T/data | $T/led.txt | asa | cz1 | door_l | open
+EXPECT_EXIT | 27 | NEGATIVE CONTROL: without a car_key the door is refused
+RUN | $T/vox_op.+x | give | $T/data | $T/led.txt | asa | car_key | 1 | hotbar
+EXPECT_OUT | ok | Asa takes the key
+RUN | $T/vox_op.+x | door | $T/data | $T/led.txt | asa | cz1 | door_l | open
+EXPECT_OUT | door=door_l open | with the key the door opens
+RUN | $T/vox_op.+x | enter | $T/data | $T/led.txt | asa | cz1 | driver
+EXPECT_OUT | seated=driver | Asa is in the driver seat
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | cz1
+EXPECT_OUT | at=7,4,11 | 30 ticks at throttle 60 move the car north from z 18 to z 11
+EXPECT_OUT | speed_um=4917860 | and it is moving at 4.9 m/s
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | cz1
+EXPECT_OUT | at=7,4,9 | braking: the car is at z 9
+EXPECT_OUT | speed_um=0 | and stopped
+RUN | $T/vox_op.+x | exit | $T/data | $T/led.txt | asa
+EXPECT_OUT | landed=6,4,8 | Asa gets out at the side of the road
+RUN | $T/vox_op.+x | exit | $T/data | $T/led.txt | asa
+EXPECT_EXIT | 30 | out of the car, a second exit is refused
+EXPECT_HAS | led.txt | VDRIVE | the drive is a ledger row
+CLEAN

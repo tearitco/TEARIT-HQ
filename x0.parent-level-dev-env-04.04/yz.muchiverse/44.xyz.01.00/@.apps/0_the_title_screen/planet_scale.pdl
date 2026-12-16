@@ -1,0 +1,20 @@
+# planet_scale.pdl (2026-12-14): THE ONE SCALE of the globe, the ground, the planes and the spaceships. CONFIG, hand-written. EVERY op (gravity_op, globe_op) READS this file and holds NO constant of its own; a harness case (planet_gravity) fails when an op disagrees or a source file carries a literal.
+# Units: 1 cell = SCALE cell_m metres, 1 z level = SCALE z_m metres (the house). Everything else is DERIVED, never stored:
+#   circumference = patches_equator x patch_cells x cell_m = 512 x 512 x 2 = 524288 m;  R = circumference / 2 pi = 83443.4 m (41721.7 cells);  GM = g R^2.
+# WHY this size (a SMALL game planet, scale 1 : 76.35 on Earth's radius): g is the real 9.81 so vehicle_data veh_g_mms2 9810, planes and ships share one law; the low orbit is v = sqrt(g R) = 904.7 m/s, period 579.5 s (9.7 minutes), escape 1279.4 m/s. Earth itself (7.9 km/s, 84 min) is not playable; the numbers above are consistent with ONE R.
+# SCALE | key | value
+SCALE | cell_m | 2
+SCALE | z_m | 2
+SCALE | patch_cells | 512
+SCALE | patches_equator | 512
+SCALE | g_mms2 | 9810
+SCALE | atmo_m | 5000
+SCALE | relief_ppm | 1500
+SCALE | sea_level_z | 8
+SCALE | ascent_loss_mps | 150
+SCALE | land_dv_pct | 100
+SCALE | orbit_min_alt_m | 2000
+# atmo_m: where the air ends (GAME CONVENTION: Earth's 100 km at 1:76 is 1.3 km, rounded up so a plane can fly in it); relief_ppm: the highest peak is 1500 ppm of R = 125 m = 62 z levels (Earth's Everest is 1380 ppm); ascent_loss_mps: gravity and drag loss of a climb to orbit (GAME CONVENTION, a real Earth launch loses 1500 to 2000 m/s of 9400); land_dv_pct: the share of the circular speed a landing must burn off (GAME CONVENTION: the air helps).
+# DISPLAY (the picture of the whole globe): one PATCH is drawn as DISPLAY cells so the whole planet (R 81.4 display cells) fits a 4096 page; ships are drawn ship_scale times larger than life (said on the page).
+SCALE | disp_cells_per_patch | 1
+SCALE | ship_marker_cells | 6

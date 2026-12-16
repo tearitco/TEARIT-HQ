@@ -1,0 +1,62 @@
+# rocket_grid (2026-12-01, D207 grid step): a rocket's VPOS cell follows its heading. The flight in v_fly moves the cell one cell per whole metre of ground distance (down_um) along the facing (dir e = +x); the VPOS row carries the new cell and the fold reads it back, so the replay reproduces it. Case 1 flies a rocket facing east with a pitch steer and checks the cell moved by the ground distance the drive row printed (down_m=91). HAND: the horizontal speed grows about linearly from 0 to 22.8 m/s over 8 s, so the ground distance is about 22.8 / 2 x 8 = 91 m; the cell is 143 + 91 = 234. Case 2 is the NEGATIVE CONTROL: the movement line removed by sed, the same flight must leave the cell at 143. Case 3 is the heading-none control: a rocket that never steers (pitch 0, straight up, no ground distance) keeps its cell.
+RESULTS | ../results/rocket_grid.txt
+CASE | heading-east-moves-the-cell
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | r1 | rocket | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 143 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | fuel | 10 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 10
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | r | 0 | 20
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 20
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 20
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 20
+EXPECT_OUT | down_m=91 | OBSERVED: the last drive row printed 91 m of ground distance (the same run shows the cell below)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vstate | $T/h/@.apps/rmmc/vox | $T/led.txt | r1
+EXPECT_OUT | at=234,6,100 | the cell moved from 143 to 234 = 143 + 91 (one cell per metre along dir e)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | verify | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT | verified | the ledger with the moved cells replays (the fold reads VPOS back)
+CASE | negative-control-movement-removed
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/vox/ops/vox_op.c | m/m1.c
+RUN | sed | -i | s/if (c1 != c0 && dvec/if (0 \&\& dvec/ | $T/m/m1.c
+RUN | sh | -c | grep -c "if (0 && dvec" $T/m/m1.c
+EXPECT_OUT | 1 | VACUITY-the-movement-line-was-really-removed (one line changed)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v1.+x | $T/m/m1.c | -lm
+EXPECT_EXIT | 0 | mutant compiles
+RUN | touch | $T/led.txt
+RUN | $T/m/v1.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/m/v1.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | r1 | rocket | 143 | 6 | 100 | e
+RUN | $T/m/v1.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/m/v1.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 143 | 6 | 99
+RUN | $T/m/v1.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/m/v1.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | fuel | 10 | bag
+RUN | $T/m/v1.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 10
+RUN | $T/m/v1.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | r | 0 | 20
+RUN | $T/m/v1.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 20
+RUN | $T/m/v1.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 20
+RUN | $T/m/v1.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 20
+EXPECT_OUT | down_m=91 | VACUITY-the mutant flew the same ground distance (91 m)
+RUN | $T/m/v1.+x | vstate | $T/h/@.apps/rmmc/vox | $T/led.txt | r1
+EXPECT_OUT | at=143,6,100 | NEGATIVE CONTROL: without the movement line the cell stays at 143 while the rocket flew 91 m east (this row FAILS if the movement is still there)
+CASE | heading-none-keeps-the-cell
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | r1 | rocket | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 143 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | fuel | 10 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 10
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 20
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 20
+EXPECT_OUT | down_m=0 | HEADING NONE: pitch 0 is straight up, no ground distance (the rocket climbs, the cell stays)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vstate | $T/h/@.apps/rmmc/vox | $T/led.txt | r1
+EXPECT_OUT | at=143,6,100 | the cell did not move: no heading, no ground distance

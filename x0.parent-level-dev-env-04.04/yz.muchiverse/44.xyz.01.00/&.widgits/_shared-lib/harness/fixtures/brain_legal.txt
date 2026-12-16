@@ -1,0 +1,5 @@
+PLAYER 1
+ACT move 0 0 0 1 ; dmg=0 ; kill=0 ; queen_kill=0 ; cost=0 ; advance=1
+ACT attack 0 0 0 2 ; dmg=2 ; kill=0 ; queen_kill=0 ; cost=0 ; advance=0
+ACT buy bullets 1 ; dmg=0 ; kill=0 ; queen_kill=0 ; cost=2 ; advance=0
+ACT end_turn ; dmg=0 ; kill=0 ; queen_kill=0 ; cost=0 ; advance=0

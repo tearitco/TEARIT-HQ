@@ -1,0 +1,72 @@
+# yard_sea.pdl - the SEA page: boats and a submarine ON TRAILERS (above water), a lowboy with an excavator, a car carrier with six cars, a tank trailer. DRAFTED by a free worker on the desktop (kilo, nvidia nemotron-3-ultra; the first model, kilo-auto, wrote nothing), judged by geom_op + geom_check_op against REAL dimensions (jobs/yard_sea.dims.pdl, all 6 OK). CHANGES BY CLAUDE: the worker used metres as cells for the lowboy and the tank trailer (both about 1.7x too long, caught by the judge): both were rewritten in cells and given detail shapes (marked in the file). The worker did NOT browse the web.
+# yard_sea.pdl - the SEA and CARRIER page (a 64 x 44 cell page). SIX designs from yard_sea.dims.pdl. ABOVE WATER ONLY: boats and a submarine sit ON TRAILERS on the ground. 1 cell = 2 m, floor top z = 3.0, every shape starts at z0 >= 3.0. Orient length along x, nose/cab towards +x. Colours from lot_tiles.pdl.
+# fishboat (9.5 x 2.8 x 3.6) at cx=10, cy=8: hull PRISM, cabin BOX, mast SEG, trailer frame BOX, two wheels BOX
+PRISM | fishboat_hull   | 3.0 | 4.3 | cwhite | cwhite | 8,7 12,7 12,8 8,8
+BOX   | fishboat_cabin  | 4.3 | 5.2 | 0 | cbrown | cbrown | 10 | 8 | 1.0 | 0.5
+SEG   | fishboat_mast   | 4.3 | 0.08 | csilver | 10,8 | 10,8
+BOX   | fishboat_trailer| 3.0 | 3.3 | 0 | csilver | csilver | 10 | 8 | 2.5 | 1.0
+BOX   | fishboat_wheel1 | 3.0 | 3.3 | 0 | black | black | 8.5 | 8 | 0.35 | 0.35
+BOX   | fishboat_wheel2 | 3.0 | 3.3 | 0 | black | black | 11.5 | 8 | 0.35 | 0.35
+# speedboat (7.5 x 2.5 x 2.4) at cx=10, cy=18: pointed PRISM hull, glass windscreen BOX, seat BOX, trailer BOX, two wheels BOX
+PRISM | speedboat_hull  | 3.0 | 4.2 | cblue | cblue | 8,17 11,18 8,19
+BOX   | speedboat_wscreen| 4.2 | 4.6 | 0 | cglass | cglass | 9.5 | 18 | 0.6 | 0.4
+BOX   | speedboat_seat  | 3.5 | 3.9 | 0 | cwhite | cwhite | 10.5 | 18 | 0.7 | 0.5
+BOX   | speedboat_trailer| 3.0 | 3.3 | 0 | csilver | csilver | 10 | 18 | 2.0 | 0.9
+BOX   | speedboat_wheel1| 3.0 | 3.3 | 0 | black | black | 8.5 | 18 | 0.3 | 0.3
+BOX   | speedboat_wheel2| 3.0 | 3.3 | 0 | black | black | 11.5 | 18 | 0.3 | 0.3
+# minisub (12.0 x 2.8 x 3.8) at cx=10, cy=28: capsule SEG hull, conning tower BOX, propeller SEG, trailer cradle BOX, two wheels BOX
+SEG   | minisub_hull    | 3.9 | 0.7 | cwhite | 7,28 | 13,28
+BOX   | minisub_conning | 3.9 | 4.9 | 0 | csilver | csilver | 10 | 28 | 0.6 | 0.6
+SEG   | minisub_prop    | 3.5 | 0.15 | black | 13.5,28 | 13.5,28
+BOX   | minisub_trailer | 3.0 | 3.3 | 0 | csilver | csilver | 10 | 28 | 3.2 | 1.0
+BOX   | minisub_wheel1  | 3.0 | 3.3 | 0 | black | black | 7.5 | 28 | 0.35 | 0.35
+BOX   | minisub_wheel2  | 3.0 | 3.3 | 0 | black | black | 12.5 | 28 | 0.35 | 0.35
+# lowboy (14.0 x 3.2 x 4.4) at cx=36, cy=8: tractor cab BOX, long low deck BOX, wheel boxes BOX, excavator (lowboy_...) on top
+# carrier (22.0 x 2.6 x 4.2) at cx=40, cy=20: tractor cab BOX, two-level frame BOX+SEG, wheel boxes BOX, six cars (body+glass cab) 3 per level
+BOX   | carrier_cab     | 3.0 | 5.0 | 0 | cblue | cblue | 35.5 | 20 | 1.5 | 0.9
+BOX   | carrier_frame_l | 3.5 | 4.0 | 0 | csilver | csilver | 40 | 20 | 7.0 | 0.1
+BOX   | carrier_frame_u | 4.5 | 5.0 | 0 | csilver | csilver | 40 | 20 | 7.0 | 0.1
+SEG   | carrier_rail_l1 | 3.5 | 0.08 | csilver | 33,20 | 47,20
+SEG   | carrier_rail_l2 | 3.5 | 0.08 | csilver | 33,20.8 | 47,20.8
+SEG   | carrier_rail_u1 | 4.5 | 0.08 | csilver | 33,20 | 47,20
+SEG   | carrier_rail_u2 | 4.5 | 0.08 | csilver | 33,20.8 | 47,20.8
+BOX   | carrier_wbox1   | 3.0 | 3.5 | 0 | black | black | 36 | 20 | 1.0 | 0.7
+BOX   | carrier_wbox2   | 3.0 | 3.5 | 0 | black | black | 44 | 20 | 1.0 | 0.7
+# lower deck cars (z0=3.5)
+BOX   | carrier_car1_body| 3.5 | 4.2 | 0 | cred | cred | 35 | 20 | 1.2 | 0.6
+BOX   | carrier_car1_cab | 4.2 | 4.5 | 0 | cred | cglass | 35.2 | 20 | 0.5 | 0.5
+BOX   | carrier_car2_body| 3.5 | 4.2 | 0 | cblue | cblue | 40 | 20 | 1.2 | 0.6
+BOX   | carrier_car2_cab | 4.2 | 4.5 | 0 | cblue | cglass | 40.2 | 20 | 0.5 | 0.5
+BOX   | carrier_car3_body| 3.5 | 4.2 | 0 | cgreen | cgreen | 45 | 20 | 1.2 | 0.6
+BOX   | carrier_car3_cab | 4.2 | 4.5 | 0 | cgreen | cglass | 45.2 | 20 | 0.5 | 0.5
+# upper deck cars (z0=4.5)
+BOX   | carrier_car4_body| 4.5 | 5.2 | 0 | yellow | yellow | 35 | 20.8 | 1.2 | 0.6
+BOX   | carrier_car4_cab | 5.2 | 5.5 | 0 | yellow | cglass | 35.2 | 20.8 | 0.5 | 0.5
+BOX   | carrier_car5_body| 4.5 | 5.2 | 0 | cwhite | cwhite | 40 | 20.8 | 1.2 | 0.6
+BOX   | carrier_car5_cab | 5.2 | 5.5 | 0 | cwhite | cglass | 40.2 | 20.8 | 0.5 | 0.5
+BOX   | carrier_car6_body| 4.5 | 5.2 | 0 | corange | corange | 45 | 20.8 | 1.2 | 0.6
+BOX   | carrier_car6_cab | 5.2 | 5.5 | 0 | corange | cglass | 45.2 | 20.8 | 0.5 | 0.5
+# --- lowboy and tanktrailer REWRITTEN BY CLAUDE (the worker used metres as cells: both were about 1.7x too long and had too few shapes; the judge caught it). 1 cell = 2 m. ---
+# lowboy (14.0 x 3.2 x 4.4) at cx=36, cy=8: 7 cells long, 1.6 wide, top 5.2
+BOX   | lowboy_cab      | 3.0 | 4.4 | 0 | cblue   | cblue   | 33.25 | 8 | 0.75 | 0.8
+BOX   | lowboy_deck     | 3.0 | 3.4 | 0 | csilver | csilver | 36.75 | 8 | 2.75 | 0.75
+BOX   | lowboy_wbox1    | 3.0 | 3.4 | 0 | black   | black   | 38.6  | 8 | 0.6  | 0.8
+BOX   | lowboy_wbox2    | 3.0 | 3.4 | 0 | black   | black   | 37.3  | 8 | 0.6  | 0.8
+BOX   | lowboy_excav_base| 3.4 | 3.9 | 0 | yellow | yellow  | 36.5  | 8 | 1.3  | 0.6
+BOX   | lowboy_excav_arm| 3.9 | 4.8 | 0 | yellow  | yellow  | 36.0  | 8 | 1.0  | 0.25
+BOX   | lowboy_excav_bucket| 4.8 | 5.2 | 0 | brown | brown   | 34.8  | 8 | 0.4  | 0.4
+# tanktrailer (12.5 x 3.7 x 3.9) at cx=36, cy=32: 6.25 cells long, 1.85 wide
+BOX   | tanktrailer_tractor| 3.0 | 4.6 | 0 | colive | colive | 33.65 | 32 | 0.75 | 0.8
+BOX   | tanktrailer_bed   | 3.0 | 3.55 | 0 | csilver | csilver | 36.8 | 32 | 2.3 | 0.9
+BOX   | tanktrailer_wbox1 | 3.0 | 3.3 | 0 | black  | black   | 38.5  | 32 | 0.5  | 0.92
+BOX   | tanktrailer_wbox2 | 3.0 | 3.3 | 0 | black  | black   | 37.4  | 32 | 0.5  | 0.92
+BOX   | tanktrailer_tank_hull| 3.55 | 4.15 | 0 | colive | colive | 36.8 | 32 | 1.7 | 0.6
+BOX   | tanktrailer_tank_turret| 4.15 | 4.6 | 0 | colive | colive | 36.6 | 32 | 0.5 | 0.45
+SEG   | tanktrailer_tank_gun | 4.4 | 0.08 | colive | 36.9,32 | 38.9,32
+# detail shapes added by claude to reach the shape-count range of the design table
+BOX   | lowboy_wbox3      | 3.0 | 3.4 | 0 | black  | black  | 36.0  | 8 | 0.6 | 0.8
+BOX   | lowboy_ramp       | 3.0 | 3.25| 0 | csilver| csilver| 39.35 | 8 | 0.15| 0.7
+BOX   | lowboy_cab_glass  | 3.9 | 4.3 | 0 | cglass | cglass | 33.7  | 8 | 0.2 | 0.7
+BOX   | tanktrailer_wbox3 | 3.0 | 3.3 | 0 | black  | black  | 35.9  | 32| 0.5 | 0.92
+BOX   | tanktrailer_cab_glass| 3.9| 4.4| 0 | cglass | cglass | 34.0  | 32| 0.2 | 0.7
+BOX   | tanktrailer_strap | 4.15| 4.2 | 0 | black  | black  | 35.4  | 32| 0.05| 0.75

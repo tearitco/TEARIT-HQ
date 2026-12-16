@@ -1,0 +1,32 @@
+# doom_hangar_walk (item 1): the possessed piece walks the real hangar map, one cell per verb; walls block with nothing written.
+# Plus one W shot from (1,66) that stops on the wall cell (0,66) (the ray uses the real map). Scratch dir only.
+RESULTS | ../results/doom_hangar_walk.txt
+ENV | LC_ALL | C
+CASE | walk
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-walk
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_OUT_IS | ok move W status=alive pos_x=8 pos_y=66 hp=100 ammo=50 | one-cell-west-from-spawn
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_OUT_IS | ok move W status=alive pos_x=7 pos_y=66 hp=100 ammo=50 | second-cell-west
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_OUT_IS | ok move W status=alive pos_x=2 pos_y=66 hp=100 ammo=50 | walk-to-x2-no-hp-lost
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_EXIT | 0 | open-cell-x1-reached
+SUMTREE | before | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | $T/dh.+x | $T/house | move | W
+EXPECT_EXIT | 3 | wall-cell-x0-refused-by-rule
+SUMTREE | after | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EQ | $before | $after | wall-refusal-writes-nothing
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MOVE \p player \p 1 \p 66 | walked-onto-x1
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MOVE \p player \p 0 \p 66 | never-entered-the-wall
+RUN | $T/dh.+x | $T/house | shoot | W
+EXPECT_OUT_IS | ok shoot W status=alive pos_x=1 pos_y=66 hp=100 ammo=49 | ray-spends-one-round
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | SHOT \p player \p W \p 49 \p wall \p 0 | ray-stops-on-the-wall-cell
+CLEAN |

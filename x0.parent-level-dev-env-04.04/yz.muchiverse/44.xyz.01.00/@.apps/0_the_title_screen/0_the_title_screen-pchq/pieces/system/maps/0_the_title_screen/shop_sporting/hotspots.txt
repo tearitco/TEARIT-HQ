@@ -1,0 +1,26 @@
+2	2	Baseball  3 tears	stub	buy_baseball
+19	2	Basketball  12 tears	stub	buy_basketball
+2	4	Football  10 tears	stub	buy_football
+19	4	Bowling ball  25 tears	stub	buy_bowling_ball
+2	6	Frisbee  5 tears	stub	buy_frisbee
+19	6	Golf balls  3 tears	stub	buy_golf_ball
+2	8	Golf club  20 tears	stub	buy_golf_club
+19	8	Golf bag  18 tears	stub	buy_golf_bag
+2	10	Boxing gloves  16 tears	stub	buy_boxing_gloves
+19	10	Football helmet  25 tears	stub	buy_helmet_football
+2	12	Bike helmet  18 tears	stub	buy_helmet_bike
+19	12	Rollerblades  35 tears	stub	buy_rollerblades
+2	14	Fishing rod  12 tears	stub	buy_fishing_rod_basic
+19	14	Pro fishing rod  45 tears	stub	buy_fishing_rod_professional
+2	16	Fishing hooks  2 tears	stub	buy_fishing_hook_basic
+19	16	Hiking backpack  28 tears	stub	buy_backpack_hiking
+2	18	Disc golf disc  6 tears	stub	buy_disc_golf
+19	18	Tent kit  60 tears	stub	buy_tent_kit
+2	20	Archery target  40 tears	stub	buy_archery_target_box
+19	20	Beach volleyball  8 tears	stub	buy_beach_volleyball
+2	22	Golf glove  7 tears	stub	buy_gloves_golf
+19	22	Jump rope  4 tears	stub	buy_jump_rope
+2	24	Dumbbells  20 tears	stub	buy_dumbbell_pair
+19	24	Yoga mat  12 tears	stub	buy_yoga_mat
+17	28	BACK TO THE STORE	goto	walmart
+spawn 17 27

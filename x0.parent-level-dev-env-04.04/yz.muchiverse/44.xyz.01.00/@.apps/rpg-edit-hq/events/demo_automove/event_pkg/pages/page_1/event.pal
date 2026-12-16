@@ -1,0 +1,4 @@
+# event.pal - written by the presentation harness (one goto node); edit event.ir.pdl
+# pkg=demo_automove page=page_1
+exec cmd_1.sh
+halt

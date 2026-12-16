@@ -1,0 +1,2 @@
+HEALTH | car_2 | engine | 20 | 0
+STATUS | car_2 | damaged

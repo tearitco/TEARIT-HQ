@@ -1,0 +1,9 @@
+# Door interlock for the 3-floor cabin (2026-12-01, the NAND plan section 2): the doors may open only at a floor and while the cabin is NOT moving.
+# at_floor = 1 when the cabin stands at floor 0, 1 or 2. moving = 1 while a drive step is running.
+# door_open = at_floor AND NOT moving. Every other combination reads 0 (listed below for the four cases).
+IN at_floor moving
+OUT door_open
+0 0 | 0
+0 1 | 0
+1 0 | 1
+1 1 | 0

@@ -1,0 +1,7 @@
+# instance_demo (2026-12-09, D241 step 3): the smallest own-instance recipe. dest is under /tmp/inst_ (the only place instance_op will copy to).
+INSTANCE | case1 | dest=/tmp/inst_pipecase
+INCLUDE | app
+INCLUDE | xyzfs
+ENV | LAB | yes
+PROC | sleeper | sleep;300
+PROC | maker | sh;-c;echo up > ready.txt && exec sleep 301 | wait=ready.txt

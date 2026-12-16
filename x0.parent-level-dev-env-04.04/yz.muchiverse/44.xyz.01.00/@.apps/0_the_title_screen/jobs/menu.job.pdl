@@ -1,0 +1,6 @@
+# menu.job.pdl - hand-off recipe: the START SCREEN as a nav-numbered choice popup (owner 2026-12-13: nothing on the title screen but a layout with nav-choosable options). title_menu builds the choices for the house popup khtpm_show_choices and runs the picked verb through title_op. The judge uses a stub picker so no window opens.
+JOB | menu | opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free | 280 | @.apps/0_the_title_screen/jobs/menu.task.txt | title_menu.c
+INPUT | @.apps/0_the_title_screen/ops/title_op.c
+INPUT | @.apps/0_the_title_screen/options.pdl
+INPUT | @.apps/0_the_title_screen/jobs/stub_picker.c
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o m.bin title_menu.c && gcc -O2 -o stub.bin stub_picker.c && mkdir -p app/ops/+x && cp options.pdl app/ && gcc -O2 -o app/ops/+x/title_op.+x title_op.c && ./m.bin app choices c.txt | grep -q choices=6 && test $(grep -c "^OBJECT" c.txt) -eq 6 && grep -q "action=stub:options" c.txt && PICK=2 TITLE_PICKER=./stub.bin ./m.bin app show | grep -q "PICKED load -" && PICK=1 TITLE_PICKER=./stub.bin ./m.bin app show | grep -q "CLONE c1 Clone" && PICK=3 TITLE_PICKER=./stub.bin ./m.bin app show | grep -q "PICKED centroid -"

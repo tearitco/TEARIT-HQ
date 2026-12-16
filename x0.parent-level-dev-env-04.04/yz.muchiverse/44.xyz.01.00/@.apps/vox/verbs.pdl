@@ -1,0 +1,46 @@
+# verbs.pdl - the vox manifest: which vox_op verbs are EVENT PAGES (BOOK 16.game/EVENT-VERB-PAGES-DESIGN.md; the same grammar as @.apps/rmmc/verbs.pdl).
+# Read by &.widgits/events-hq/ops/+x/verbgen.+x. verbgen check @.apps/vox: the engine source <-> this file <-> events/ must agree.
+# Every verb is page=no for now (2026-11-30): the vehicle verbs become REUSABLE pages (any book can call them) in a later step, after their wrapper exists; nothing here changes play.
+GAME | vox | vox_op | ops/+x/vox_op.+x | ops/vox_op.c
+#   VERB | name | page | trigger | args | what it does
+VERB | act | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | bag | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | bdoor | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | cell | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | craft | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | derive | no | engine | | read-only: the numbers of a model (mass, force, top speed)
+VERB | desk | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | door | no | engine | | open or close a vehicle door (VDOOR row); needs the car key
+VERB | drive | no | engine | | one tick of the car: throttle, steer, brake (VDRIVE row, rows must be 1 for cars)
+VERB | eat | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | enter | no | engine | | get a seat in a car (VENTER row): the actor must be next to a driver door with the car key
+VERB | exit | no | engine | | get out of the car (VEXIT row)
+VERB | face | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | feed | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | fire | no | engine | | fire a vehicle weapon
+VERB | flight | no | engine | | fly a rocket (VFLY/THRUSTER rows)
+VERB | give | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | ground | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | hunger | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | inv | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | jump | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | layer | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | mine | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | move | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | place | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | recipes | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | refuel | no | engine | | put fuel into a vehicle
+VERB | replay | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | reset | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | ride | no | engine | | get into the nearest car in reach (page: ride)
+VERB | seat | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | shoot | no | engine | | fire a gun (SHOT row)
+VERB | sleep | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | status | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | verify | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | vnear | no | engine | | read-only: the vehicle a ride would take
+VERB | vspawn | no | engine | | place a vehicle of a model on the map (VSPAWN row)
+VERB | vstate | no | engine | | read-only: a vehicle position, speed and seats
+VERB | wait | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | walk | no | engine | | engine verb of vox_op (see vox_op.c header)
+VERB | where | no | engine | | engine verb of vox_op (see vox_op.c header)

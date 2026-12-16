@@ -1,0 +1,3 @@
+# Book museum. One ROOM per page (the page folders are under museum-pchq/pieces/system/maps/museum/).
+ROOM | m_car    | m_car    | 1 | 4 | over | 24 | 17 | 24 | interior
+ROOM | m_rocket | m_rocket | 1 | 4 | over | 24 | 17 | 24 | interior

@@ -1,0 +1,27 @@
+# doom_start: the Doom start verb as an op (@.apps/doom/ops/doom_start_op.c).
+# Scratch dir only: the selftest builds its own tree under $T and never reads
+# the live house. Checks: start writes ledger rows, state.pdl is a projection
+# that regenerates identical bytes, window files point at the desk, an unknown
+# desk and a bad ledger are refused with nothing written.
+RESULTS | ../results/doom_start.txt
+ENV | LC_ALL | C
+ENV | HOUSE | $HOUSE
+
+CASE | selftest
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/doom_start_op.+x | $HOUSE/@.apps/doom/ops/doom_start_op.c
+EXPECT_EXIT | 0 | op-compiles
+RUN | $T/doom_start_op.+x | selftest | $T
+EXPECT_EXIT | 0 | selftest-runs
+EXPECT_OUT | VERDICT PASS | start-ok
+EXPECT_OUT | VERDICT PASS | state-projection
+EXPECT_OUT | VERDICT PASS | inbox-set-desk
+EXPECT_OUT | VERDICT PASS | mode-on
+EXPECT_OUT | VERDICT PASS | world-desk
+EXPECT_OUT | VERDICT PASS | ledger-rows-start-plus-five-resets
+EXPECT_OUT | VERDICT PASS | project-regenerates-identical-bytes
+EXPECT_OUT | VERDICT PASS | unknown-desk-refused
+EXPECT_OUT | VERDICT PASS | refused-start-appends-nothing
+EXPECT_OUT | VERDICT PASS | bad-ledger-refused
+EXPECT_OUT | VERDICT PASS | bad-ledger-not-grown
+EXPECT_OUT | VERDICT PASS | summary fails=0

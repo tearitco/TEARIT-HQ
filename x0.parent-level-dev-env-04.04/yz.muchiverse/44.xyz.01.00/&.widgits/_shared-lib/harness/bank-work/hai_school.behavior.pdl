@@ -1,0 +1,13 @@
+# Work-intent entry (2026-12-13, claude): the hai school pilot. Seeds are hand-authored; only WEIGHT is measured (COUNTS start at zero).
+BEHAVIOR | work.hai_school
+KIND | spoke
+KEYWORDS | school, grade, curriculum, quiz, quizzes, retake, gate, report, card, course, final, lesson
+SYNONYM | class | 0.6
+SYNONYM | exam | 0.7
+SYNONYM | test | 0.4
+SYNONYM | grades | 0.6
+SENTENCE | Run a grade for hai: lessons load the meanings, unit quizzes and course tests score hai's own answers, a final and a gate decide the grade, and the report card reads only the ledger.
+SEQUENCE | 1 | exec _shared-lib/harness/ops/+x/harness_case_op.+x /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/hai_school.pdl
+SOURCE | hand-authored 2026-12-13 (claude); keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

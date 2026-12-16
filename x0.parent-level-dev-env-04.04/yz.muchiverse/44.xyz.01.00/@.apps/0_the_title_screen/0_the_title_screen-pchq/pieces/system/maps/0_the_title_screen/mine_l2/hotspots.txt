@@ -1,0 +1,8 @@
+4	6	UP SHAFT TO LEVEL 1	goto	mine_l1
+10	6	DOWN SHAFT TO THE DUNGEON	goto	mine_l3
+30	5	MONSTER MUSEUM: EXHIBIT A (STUB)	stub	museum_a
+44	5	MONSTER MUSEUM: EXHIBIT B (STUB)	stub	museum_b
+26	4	MUSEUM DESK (STUB)	stub	museum_desk
+33	32	JAIL CELL 1 (STUB)	stub	jail_1
+46	36	JAIL CELL 2 (STUB)	stub	jail_2
+spawn 6 6

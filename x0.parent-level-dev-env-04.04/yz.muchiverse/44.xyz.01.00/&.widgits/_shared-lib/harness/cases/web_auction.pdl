@@ -1,0 +1,33 @@
+# web_auction (2026-11-30): the AUCTION rows of tearit-web chain.js (AUCTION|id|pet|start|reserve|blocks|payee|owner|ts, BID|id|amount|pet|owner|ts; time is block height, a bid is escrowed, the pet changes owner when the end block is verified)
+# and their C twin tear_chain_op (same checks, same reasons, same arithmetic). fixtures/web_auction_test.js runs under node: the rules (29 checks), then 21 parity checks against the compiled op (same tip and balances, and 14 refused rows give the
+# same block and reason on both sides). SABOTAGE cases: a changed rake in the JS only (the C balance check must fail), and a C binary from before the auction existed (every parity check must fail).
+RESULTS | ../results/web_auction.txt
+CASE    | auction-rules-and-c-parity
+SCRATCH |
+COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
+COPY    | &.hq-apps/tear-offline/ops/+x/tear_chain_op.+x | t.+x
+COPY    | &.widgits/_shared-lib/harness/fixtures/web_auction_test.js | t.js
+RUN | node | $T/t.js | $T/docs | $T/t.+x
+EXPECT_EXIT | 0 | the-test-ran
+EXPECT_OUT | AUCTION_RESULT 50/50 | all-50-checks-held
+EXPECT_OUT_LACKS | AUCTION_FAIL | no-check-named-a-failure
+CLEAN   |
+CASE    | sabotage-rake-changed-in-js-only
+SCRATCH |
+COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
+COPY    | &.hq-apps/tear-offline/ops/+x/tear_chain_op.+x | t.+x
+COPY    | &.widgits/_shared-lib/harness/fixtures/web_auction_test.js | t.js
+APPEND  | docs/chain.js | \n;TearChain.RANCH.auction.rake=50;\n
+RUN | node | $T/t.js | $T/docs | $T/t.+x
+EXPECT_OUT | AUCTION_FAIL C-balance-of-pa | a-rule-changed-on-one-side-only-is-caught-by-the-parity-check
+EXPECT_OUT_LACKS | AUCTION_RESULT 50/50 | the-sabotaged-run-does-not-pass-everything
+CLEAN   |
+CASE    | sabotage-old-c-binary-without-auctions
+SCRATCH |
+COPYDIR | &.hq-apps/tearit-web/docs | docs | img,chain
+COPY    | &.widgits/_shared-lib/harness/fixtures/web_auction_test.js | t.js
+RUN | cp | /home/no/tearit-scratch/tco.prev.bin | $T/old.+x
+RUN | node | $T/t.js | $T/docs | $T/old.+x
+EXPECT_OUT | AUCTION_FAIL C-verifies-the-same-tip | a-binary-without-the-auction-rules-is-caught
+EXPECT_OUT_LACKS | AUCTION_RESULT 50/50 | the-old-binary-does-not-pass
+CLEAN   |

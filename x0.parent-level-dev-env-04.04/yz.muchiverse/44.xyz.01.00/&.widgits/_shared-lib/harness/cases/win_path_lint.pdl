@@ -1,0 +1,87 @@
+# win_path_lint: every TRACKED path must check out on Windows (owner 2026-12-06). A scratch git repo under $T proves the linter can FAIL for each rule (sabotage), then the REAL repo must pass.
+# Legal on NTFS and never flagged: $ & @ # + ~ ! % and non-ASCII. Illegal: < > : " | ? * \ control chars, trailing dot/space, con prn aux nul com1-9 lpt1-9, case-only twins, length over the limit.
+RESULTS | ../results/win_path_lint.txt
+ENV | LC_ALL | C
+
+CASE    | build
+SCRATCH |
+RUN | /usr/bin/gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/wpl.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/win_path_lint.c
+EXPECT_EXIT | 0 | compiles-clean-with-werror
+
+CASE    | scratch-repo-clean-control
+RUN | /usr/bin/git | init | -q | $T/r
+EXPECT_EXIT | 0 | scratch-repo-created
+MKDIR | r/$.crypts
+MKDIR | r/&.widgits
+MKDIR | r/@.apps
+MKDIR | r/#.desktop
+WRITE | r/$.crypts/a.txt | x\n
+WRITE | r/&.widgits/b.txt | x\n
+WRITE | r/@.apps/c.txt | x\n
+WRITE | r/#.desktop/d.txt | x\n
+WRITE | r/_.monads.txt | x\n
+RUN | /usr/bin/git | -C | $T/r | add | .
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 0 | the-house-folder-names-are-legal
+EXPECT_OUT | paths=5 bad=0 | five-paths-none-bad
+EXPECT_OUT_LACKS | BAD_CHAR | no-bad-char-yet
+
+CASE    | star-fails
+MKDIR | r/star
+WRITE | r/star/*.gitkeep | x\n
+RUN | /usr/bin/git | -C | $T/r | add | .
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 1 | a-star-in-a-name-fails
+EXPECT_OUT | BAD_CHAR star/*.gitkeep | and-it-is-named
+RUN | /usr/bin/git | -C | $T/r | rm | -q | -f | star/*.gitkeep
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 0 | removing-it-passes-again-control
+
+CASE    | colon-fails
+WRITE | r/a:b.txt | x\n
+RUN | /usr/bin/git | -C | $T/r | add | .
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 1 | a-colon-fails
+EXPECT_OUT | BAD_CHAR a:b.txt | named
+RUN | /usr/bin/git | -C | $T/r | rm | -q | -f | a:b.txt
+
+CASE    | trailing-dot-fails
+MKDIR | r/dir.
+WRITE | r/dir./f.txt | x\n
+RUN | /usr/bin/git | -C | $T/r | add | .
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 1 | a-trailing-dot-folder-fails
+EXPECT_OUT | TRAIL dir./f.txt | named
+RUN | /usr/bin/git | -C | $T/r | rm | -q | -f | dir./f.txt
+
+CASE    | reserved-fails
+MKDIR | r/lib
+WRITE | r/lib/NUL.txt | x\n
+RUN | /usr/bin/git | -C | $T/r | add | .
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 1 | a-reserved-device-name-fails
+EXPECT_OUT | RESERVED lib/NUL.txt | named
+RUN | /usr/bin/git | -C | $T/r | rm | -q | -f | lib/NUL.txt
+
+CASE    | case-collision-fails
+WRITE | r/Readme.md | x\n
+WRITE | r/README.md | y\n
+RUN | /usr/bin/git | -C | $T/r | add | .
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 1 | a-case-only-twin-fails
+EXPECT_OUT | COLLIDE | named
+RUN | /usr/bin/git | -C | $T/r | rm | -q | -f | Readme.md
+RUN | $T/wpl.+x | $T/r
+EXPECT_EXIT | 0 | one-of-the-pair-removed-passes
+
+CASE    | too-long-fails
+RUN | $T/wpl.+x | $T/r | 10
+EXPECT_EXIT | 1 | a-path-over-the-limit-fails
+EXPECT_OUT | TOO_LONG | named
+
+CASE    | the-real-repo
+RUN | $T/wpl.+x | $HOUSE/../../..
+EXPECT_EXIT | 0 | no-tracked-path-is-windows-illegal
+EXPECT_OUT | bad=0 | bad-is-zero
+EXPECT_OUT_LACKS | paths=0 | the-repo-listing-was-not-empty
+CLEAN |

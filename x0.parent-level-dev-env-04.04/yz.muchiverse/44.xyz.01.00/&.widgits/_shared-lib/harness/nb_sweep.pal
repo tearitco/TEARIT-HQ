@@ -1,0 +1,4 @@
+# nb_sweep.pal - pal harness for cases/nb_sweep.pdl (top-sites yardstick slice through the chrome worker, live network). Opt-in: NB_SWEEP_OK=1. Read results/nb_sweep.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/nb_sweep.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/nb_sweep.pdl
+halt

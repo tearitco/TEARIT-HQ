@@ -1,0 +1,32 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 33
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=Botmobile . Nullifes land mines. 1fuel cost per tile. Can carry 4. 30hp. 1 attack.|speaker=
+NODE         | id=2 type=show_choices | choices=Ai|Remote |Cancel|default=0
+NODE         | id=3 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=3
+NODE         | id=4 type=if | switch_name=choice_0|compare=on
+NODE         | id=5 type=show_choices | choices=Move|Attack|Defend|Deliver|Clean|Cancel|default=0
+NODE         | id=6 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=6
+NODE         | id=7 type=end | 
+NODE         | id=8 type=if | switch_name=choice_0|compare=on
+NODE         | id=9 type=control_self_switch | letter=A|value=1
+NODE         | id=10 type=end | 
+NODE         | id=11 type=if | switch_name=choice_1|compare=on
+NODE         | id=12 type=end | 
+NODE         | id=13 type=if | switch_name=choice_2|compare=on
+NODE         | id=14 type=end | 
+NODE         | id=15 type=if | switch_name=choice_3|compare=on
+NODE         | id=16 type=comment | text=mv 135 0
+NODE         | id=17 type=show_text | text=Take (items)food/potion 2 someone on battle feild. Can deliver fuel. Can hold 40 barrels of fuel. (otherwise cook/merchant  has 2 hand deliver to everyone)|speaker=
+NODE         | id=18 type=comment | text=mv 355 opens menu 2 deposit ppl or items.
+NODE         | id=19 type=end | 
+NODE         | id=20 type=if | switch_name=choice_4|compare=on
+NODE         | id=21 type=show_text | text=Cleans rubbish. (or) Will also peacefull dispose of any mine if it one is present on adjacent tile.|speaker=
+NODE         | id=22 type=end | 
+NODE         | id=23 type=if | switch_name=choice_5|compare=on
+NODE         | id=24 type=end | 
+NODE         | id=25 type=if | switch_name=choice_1|compare=on
+NODE         | id=26 type=end | 
+NODE         | id=27 type=if | switch_name=choice_2|compare=on
+NODE         | id=28 type=end | 

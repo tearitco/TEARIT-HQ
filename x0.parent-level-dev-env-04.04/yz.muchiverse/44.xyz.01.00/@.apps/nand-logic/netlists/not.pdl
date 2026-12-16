@@ -1,0 +1,4 @@
+# NOT from one NAND: a NAND with both inputs tied to the same net is an inverter (the redstone torch)
+INPUT | a | 0
+GATE | g1 | a | a | y
+OUTPUT | y | y

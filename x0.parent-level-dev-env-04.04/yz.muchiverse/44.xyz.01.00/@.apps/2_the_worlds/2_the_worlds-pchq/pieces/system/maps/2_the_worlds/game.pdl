@@ -1,0 +1,49 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+# 2_the_worlds (2026-12-15): the important maps in one book. One id + label row per page; a page that is not listed here does NOT show in the editor page list (the page list is these rows, not the folders).
+GAME         | type               | board-game
+GAME         | icon               | 
+GAME         | label              | The Worlds
+GAME         | chunk_0_x          | 0
+GAME         | chunk_0_y          | 0
+GAME         | n_desks            | 20
+GAME         | desk_1_id         | title
+GAME         | desk_1_label      | title
+GAME         | desk_2_id         | mothra_base
+GAME         | desk_2_label      | mothra base
+GAME         | desk_3_id         | menu_base
+GAME         | desk_3_label      | menu base
+GAME         | desk_4_id         | planet
+GAME         | desk_4_label      | planet
+GAME         | desk_5_id         | planet_192_189
+GAME         | desk_5_label      | planet 192 189
+GAME         | desk_6_id         | planet_city
+GAME         | desk_6_label      | planet city
+GAME         | desk_7_id         | orbit
+GAME         | desk_7_label      | orbit
+GAME         | desk_8_id         | frontier
+GAME         | desk_8_label      | frontier
+GAME         | desk_9_id         | gen_alpine_range
+GAME         | desk_9_label      | gen alpine range
+GAME         | desk_10_id         | gen_archipelago
+GAME         | desk_10_label      | gen archipelago
+GAME         | desk_11_id         | gen_coastal_city_plateau
+GAME         | desk_11_label      | gen coastal city plateau
+GAME         | desk_12_id         | gen_flat_golf_meadow
+GAME         | desk_12_label      | gen flat golf meadow
+GAME         | desk_13_id         | gen_highland_valley
+GAME         | desk_13_label      | gen highland valley
+GAME         | desk_14_id         | town
+GAME         | desk_14_label      | town
+GAME         | desk_15_id         | lot
+GAME         | desk_15_label      | lot
+GAME         | desk_16_id         | buildings
+GAME         | desk_16_label      | buildings
+GAME         | desk_17_id         | yard_air
+GAME         | desk_17_label      | yard air
+GAME         | desk_18_id         | yard_land
+GAME         | desk_18_label      | yard land
+GAME         | desk_19_id         | yard_sea
+GAME         | desk_19_label      | yard sea
+GAME         | desk_20_id         | system
+GAME         | desk_20_label      | system

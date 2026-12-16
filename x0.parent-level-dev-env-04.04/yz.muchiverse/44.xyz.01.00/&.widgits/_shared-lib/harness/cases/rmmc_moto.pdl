@@ -1,0 +1,60 @@
+# rmmc_moto (2026-12-01, D208): the motorcycle on the vehicle test map. Spawn, Asa walks to the open left side (no key), swings on as the rider (the seat is named rider and has the driver role), drives 30 ticks north, brakes 5 ticks, gets off. The difference from the car: no key, one seat, no door to close, a smaller engine in its rows (4000 against 14000), so it goes 5 cells in the ticks the car went 7.
+RESULTS | ../results/rmmc_moto.txt
+CASE | motorcycle-mounts-drives-and-dismounts
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles from source
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the rules load with the motorcycle rows
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | mc1 | moto | 7 | 4 | 18 | n
+EXPECT_OUT | vehicle=mc1 at=7,4,18 | the motorcycle is spawned on the road
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | asa | 6 | 4 | 18
+EXPECT_OUT | at=6,4,18 | Asa walks to the open left side
+RUN | $T/vox_op.+x | door | $T/data | $T/led.txt | asa | mc1 | door_l | open
+EXPECT_OUT | door=door_l open | no key needed: the side is open
+RUN | $T/vox_op.+x | enter | $T/data | $T/led.txt | asa | mc1 | rider
+EXPECT_OUT | seated=rider | Asa is on the bike
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | mc1
+EXPECT_OUT | at=7,4,13 | 30 ticks at throttle 60 move the bike north from z 18 to z 13 (5 cells)
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 0 | - | 1 | 1
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | mc1
+EXPECT_OUT | speed_um=0 | the brake stops the bike
+RUN | $T/vox_op.+x | exit | $T/data | $T/led.txt | asa
+EXPECT_EXIT | 0 | the rider gets off the bike (no door to close first)
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | mc1
+EXPECT_OUT | seats=rider:- | the seat is empty again

@@ -1,0 +1,12 @@
+# pipe_run (2026-12-09, D241 step 2): stages that really run. ${PIPE_DIR} comes from the environment. Argument lists are ';' separated, no shell unless the op names one.
+PIPE | run | Runnable demo
+STAGE | 1 | make_a | op=sh;-c;echo built > ${PIPE_DIR}/a.txt | makes=${PIPE_DIR}/a.txt | check=file_has_built
+STAGE | 2 | use_a | needs=1 | op=sh;-c;cat ${PIPE_DIR}/a.txt > ${PIPE_DIR}/b.txt | makes=${PIPE_DIR}/b.txt | check=b_says_built
+STAGE | 3 | bad | needs=2 | op=sh;-c;exit 3
+STAGE | 4 | liar | op=true | makes=${PIPE_DIR}/never_written.txt
+STAGE | 5 | slow | op=sleep;5
+STAGE | 6 | gated | op=true | gate=cpu
+STAGE | 7 | photo | needs=2 | op=sh;-c;echo png > ${PIPE_DIR}/p.png | makes=${PIPE_DIR}/p.png | look=1
+STAGE | 8 | unset_name | op=echo;${NOT_SET_ANYWHERE}
+CHECKDEF | file_has_built | grep;-q;built;${PIPE_DIR}/a.txt | exit0
+CHECKDEF | b_says_built | cat;${PIPE_DIR}/b.txt | out=built

@@ -1,0 +1,7 @@
+# CONCEPT_SPOKE - wu_sales_force (self-play, game wu): a decision family and the master concepts it serves
+NODE | wu_sales_force
+KIND | spoke
+N_SLOTS | 3
+SLOT | 0 | POINTS_TO=hiring | WEIGHT=0.9
+SLOT | 1 | POINTS_TO=growth | WEIGHT=0.6
+SLOT | 2 | POINTS_TO=thrift | WEIGHT=-0.4

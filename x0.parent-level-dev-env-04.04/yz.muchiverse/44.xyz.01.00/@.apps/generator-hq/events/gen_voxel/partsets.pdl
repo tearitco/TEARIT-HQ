@@ -1,0 +1,90 @@
+# PARTSET: the humanoid body as DATA (D30). PS and PP rows; the output for the default knobs is pinned byte-identical by the harness (sha256).
+# PS | set | part | x | y | z | w | d | h | colour | when      (a solid box in the 24 grid; x right, y depth (0 = front), z up)
+# PP | set | pose | part | dx | dy | dz                       (moves one named part for that pose)
+# x y z w d h are integers or sums of integers and these variables (the knobs, D30 step 2):
+#   tx  left edge of the torso     bw  torso width (build 0, 1, 2 = 6, 8, 10)
+#   lh  leg height (knob legs 3..7, default 5)     hx  left edge of the head     hw  head width (knob head 0, 1, 2 = 6, 8, 10)     hc  half the head width
+# colour is #rrggbb or one of $skin $hair $gar $trim.
+# when is optional, comma separated, all must hold:  mark=1   face=1 (knob face)   style=X   style!=X   (styles: short long mohawk masked clown none). Rows are emitted in file order: a later part draws over an earlier one.
+PS | humanoid | legl  | tx+1    | 10 | 0     | 3    | 3 | lh | #15161a
+PS | humanoid | legr  | tx+bw-4 | 10 | 0     | 3    | 3 | lh | #15161a
+PS | humanoid | torso | tx      | 9  | lh    | bw   | 5 | 6 | $gar
+PS | humanoid | chain | 10      | 8  | lh+3  | 4    | 1 | 1 | $trim | mark=1
+PS | humanoid | head  | hx      | 9  | lh+6  | hw   | 5 | 6 | $hair | style=masked
+PS | humanoid | head  | hx      | 9  | lh+6  | hw   | 5 | 6 | #f4f0e8 | style=clown
+PS | humanoid | head  | hx      | 9  | lh+6  | hw   | 5 | 6 | $skin | style!=masked,style!=clown
+PS | humanoid | eyel  | hx+2    | 8  | lh+9  | 1    | 1 | 1 | $trim | style=masked
+PS | humanoid | eyel  | hx+2    | 8  | lh+9  | 1    | 1 | 1 | #15161a | style!=masked
+PS | humanoid | eyer  | hx+5    | 8  | lh+9  | 1    | 1 | 1 | $trim | style=masked
+PS | humanoid | eyer  | hx+5    | 8  | lh+9  | 1    | 1 | 1 | #15161a | style!=masked
+PS | humanoid | mouth  | hx+hc-1 | 8  | lh+7  | 2    | 1 | 1 | #7a2a2a | face=1,style!=masked
+PS | humanoid | blushl | hx+1    | 8  | lh+8  | 1    | 1 | 1 | #e08a7a | face=1,style!=masked
+PS | humanoid | blushr | hx+hw-2 | 8  | lh+8  | 1    | 1 | 1 | #e08a7a | face=1,style!=masked
+PS | humanoid | nose  | hx+4    | 8  | lh+8  | 1    | 1 | 1 | #d62828 | style=clown
+PS | humanoid | wigl  | hx-1    | 9  | lh+7  | 1    | 5 | 5 | $hair | style=clown
+PS | humanoid | wigr  | hx+hw   | 9  | lh+7  | 1    | 5 | 5 | $hair | style=clown
+PS | humanoid | wigt  | hx      | 9  | lh+12 | hw   | 5 | 2 | $hair | style=clown
+PS | humanoid | hairt | hx      | 9  | lh+12 | hw   | 5 | 1 | $hair | style=short
+PS | humanoid | hairb | hx      | 13 | lh+7  | hw   | 1 | 5 | $hair | style=short
+PS | humanoid | hairt | hx      | 9  | lh+12 | hw   | 5 | 1 | $hair | style=long
+PS | humanoid | hairb | hx-1    | 13 | lh+1  | hw+2 | 2 | 11 | $hair | style=long
+PS | humanoid | hairl | hx-1    | 9  | lh+7  | 1    | 4 | 5 | $hair | style=long
+PS | humanoid | hairr | hx+hw   | 9  | lh+7  | 1    | 4 | 5 | $hair | style=long
+PS | humanoid | hairt | hx+3    | 9  | lh+12 | 2    | 5 | 3 | $hair | style=mohawk
+PS | humanoid | armr  | tx+bw   | 10 | lh+2  | 2    | 3 | 4 | $gar
+PS | humanoid | handr | tx+bw   | 10 | lh+1  | 2    | 3 | 1 | $skin
+PS | humanoid | arml  | tx-2    | 10 | lh+2  | 2    | 3 | 4 | $gar
+PS | humanoid | handl | tx-2    | 10 | lh+1  | 2    | 3 | 1 | $skin
+PP | humanoid | attack | armr  | -1 | -6 | 2
+PP | humanoid | attack | handr | -1 | -6 | 2
+PP | humanoid | mine | armr  | -2 | -5 | 3
+PP | humanoid | mine | handr | -2 | -5 | 3
+PP | humanoid | mine | arml  | 2  | -5 | 3
+PP | humanoid | mine | handl | 2  | -5 | 3
+PP | humanoid | w1 | legl  | 0 | -2 | 1
+PP | humanoid | w1 | legr  | 0 | 2  | 0
+PP | humanoid | w1 | armr  | 0 | 2  | 0
+PP | humanoid | w1 | handr | 0 | 2  | 0
+PP | humanoid | w1 | arml  | 0 | -2 | 0
+PP | humanoid | w1 | handl | 0 | -2 | 0
+PP | humanoid | w2 | legr  | 0 | -2 | 1
+PP | humanoid | w2 | legl  | 0 | 2  | 0
+PP | humanoid | w2 | arml  | 0 | 2  | 0
+PP | humanoid | w2 | handl | 0 | 2  | 0
+PP | humanoid | w2 | armr  | 0 | -2 | 0
+PP | humanoid | w2 | handr | 0 | -2 | 0
+
+# EQUIPMENT (D30 step 3): visuals only. Stats stay in db-hq (armors.pdl, weapons.pdl): one authority per fact.
+# EQ | id | slot | item | part | x | y | z | w | d | h | colour | follow
+#   slot: weapon shield head body accessory (the house equipment types).   item: the db-hq name (checked by `check-equip`), or - when no database row exists yet.
+#   follow: a body part whose pose offsets this part copies (a weapon follows handr, a shield handl), or -.   Expressions use the same variables as PS (tx bw lh hx hw).
+#   Used by the knob  equip=id,id,...  (one item per slot).
+EQ | leather_cap   | head      | Leather Cap   | cap    | hx      | 9  | lh+10 | hw   | 5 | 2 | #8a5a3a | -
+EQ | leather_cap   | head      | Leather Cap   | brim   | hx      | 8  | lh+10 | hw   | 1 | 1 | #6a4228 | -
+EQ | iron_helm     | head      | -             | dome   | hx-1    | 8  | lh+10 | hw+2 | 7 | 3 | #c9ced6 | -
+EQ | iron_helm     | head      | -             | guardl | hx-1    | 9  | lh+6  | 1    | 5 | 4 | #aab0ba | -
+EQ | iron_helm     | head      | -             | guardr | hx+hw   | 9  | lh+6  | 1    | 5 | 4 | #aab0ba | -
+EQ | iron_helm     | head      | -             | crest  | hx+3    | 9  | lh+13 | 2    | 5 | 2 | #c0392b | -
+EQ | leather_armor | body      | Leather Armor | chest  | tx      | 8  | lh    | bw   | 1 | 5 | #8a5a3a | -
+EQ | leather_armor | body      | Leather Armor | belt   | tx      | 8  | lh    | bw   | 1 | 1 | #5a3a24 | -
+EQ | plate_body    | body      | -             | plate  | tx-1    | 8  | lh    | bw+2 | 6 | 6 | #aab0ba | -
+EQ | plate_body    | body      | -             | trim   | tx-1    | 8  | lh+5  | bw+2 | 6 | 1 | #ffd24a | -
+EQ | plate_body    | body      | -             | padl   | tx-2    | 9  | lh+4  | 2    | 4 | 2 | #c9ced6 | -
+EQ | plate_body    | body      | -             | padr   | tx+bw   | 9  | lh+4  | 2    | 4 | 2 | #c9ced6 | -
+EQ | wooden_shield | shield    | Wooden Shield | board  | tx-3    | 8  | lh    | 1    | 6 | 6 | #8a5a3a | handl
+EQ | wooden_shield | shield    | Wooden Shield | boss   | tx-4    | 10 | lh+2  | 1    | 2 | 2 | #ffd24a | handl
+EQ | amulet        | accessory | Amulet        | cord   | 10      | 8  | lh+4  | 4    | 1 | 1 | #5a3a24 | -
+EQ | amulet        | accessory | Amulet        | gem    | 11      | 8  | lh+3  | 2    | 1 | 1 | #7ad0ff | -
+EQ | bronze_sword  | weapon    | Bronze Sword  | grip   | tx+bw+2 | 11 | lh+1  | 1    | 1 | 2 | #5a3a24 | handr
+EQ | bronze_sword  | weapon    | Bronze Sword  | guard  | tx+bw+1 | 11 | lh+3  | 3    | 1 | 1 | #ffd24a | handr
+EQ | bronze_sword  | weapon    | Bronze Sword  | blade  | tx+bw+2 | 11 | lh+4  | 1    | 1 | 9 | #c9ced6 | handr
+EQ | dagger        | weapon    | Dagger        | grip   | tx+bw+2 | 11 | lh+1  | 1    | 1 | 2 | #5a3a24 | handr
+EQ | dagger        | weapon    | Dagger        | blade  | tx+bw+2 | 11 | lh+3  | 1    | 1 | 5 | #c9ced6 | handr
+EQ | short_bow     | weapon    | Short Bow     | wood   | tx+bw+2 | 11 | lh    | 1    | 1 | 9 | #8a5a3a | handr
+EQ | short_bow     | weapon    | Short Bow     | string | tx+bw+3 | 11 | lh+1  | 1    | 1 | 7 | #f4ecd8 | handr
+EQ | staff         | weapon    | Staff         | pole   | tx+bw+2 | 11 | lh    | 1    | 1 | 13 | #8a5a3a | handr
+EQ | staff         | weapon    | Staff         | orb    | tx+bw+2 | 11 | lh+13 | 1    | 1 | 2 | #7ad0ff | handr
+EQ | pickaxe       | weapon    | -             | shaft  | tx+bw+2 | 11 | lh    | 1    | 1 | 11 | #8a5a3a | handr
+EQ | pickaxe       | weapon    | -             | head   | tx+bw   | 11 | lh+10 | 5    | 1 | 1 | #c9ced6 | handr
+EQ | pickaxe       | weapon    | -             | tipl   | tx+bw-1 | 11 | lh+9  | 1    | 1 | 2 | #c9ced6 | handr
+EQ | pickaxe       | weapon    | -             | tipr   | tx+bw+4 | 11 | lh+9  | 1    | 1 | 2 | #c9ced6 | handr

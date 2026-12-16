@@ -1,0 +1,17 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+STATE        | hp                 | 50
+STATE        | str                | 16
+STATE        | max_hp             | 50
+STATE        | xp                 | 50
+STATE        | hunger             | 0
+STATE        | name               | Hero
+STATE        | x                  | 5
+STATE        | y                  | 5
+STATE        | z                  | 0
+METHOD       | move               | projects/cataclysm-hq/scripts/move.asm
+METHOD       | combat            | projects/cataclysm-hq/scripts/combat.asm
+METHOD       | rest               | projects/cataclysm-hq/scripts/rest.asm
+METHOD       | look              | projects/cataclysm-hq/scripts/look.asm
+METHOD       | die               | projects/cataclysm-hq/scripts/death.asm
+METHOD       | descend           | projects/cataclysm-hq/scripts/descent.asm

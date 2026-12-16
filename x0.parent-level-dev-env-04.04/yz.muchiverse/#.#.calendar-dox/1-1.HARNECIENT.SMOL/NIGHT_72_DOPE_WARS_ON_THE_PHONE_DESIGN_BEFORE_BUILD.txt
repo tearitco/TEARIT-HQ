@@ -1,0 +1,42 @@
+# NIGHT 72 — Dope Wars on the Phone: Design Before Build
+# ====================================================================
+# Title: "NIGHT 72 — Dope Wars on the Phone: Design Before Build"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Voice profiles: as in night_voices.pdl. The owner judges the voices by ear.
+# Topic: 2026-12-01. The owner's pivot to a Dope Wars app for the +phone, and why it is designed and questioned before it is built.
+# Source: DOPE-WARS-PHONE-APP-DESIGN-AND-QUESTIONS-2026-12-01.md (book 16.game). Long-form labels: RAN means run and the result seen. READ means read in code. NOT BUILT means it does not exist.
+#
+# Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 68 to 71.
+
+**THE NARRATOR:** Night seventy-two. The owner changed direction: a quick Dope Wars for the phone, a text game first, with the door left open for maps, avatars and cities later. Before anything is built, this night asks the questions.
+
+**MAXINE:** Is there any Dope Wars code in the house already?
+
+**TOMO:** READ: no. We searched the apps and the house applications, and found no game, no data and no doc. The closest thing is stock plus x, the paper-broker app on the phone. It has a manifest, screens and ops over a ledger, so the shape of a phone app is already known.
+
+**RAHWEH:** What would the game actually do?
+
+**TOMO:** The classic loop: a fixed number of days, travel between cities, buy and sell goods whose prices move by city and by day, debt to a lender, random events like police, and a score at the end. Our version adds a fare and a hotel for every trip, until you buy realty in that city. That rule is the owner's, and it is the first thing we would test.
+
+**MAXINE:** How do the rules stay honest, if the game can grow this much?
+
+**TOMO:** The house rule: every rule is an op, called from an event page, with its numbers in rule rows. The game state is an append-only ledger. Cash, stock, debt and location are never stored; they are read back from the rows. A hand-edited ledger must be refused, and a stray file must be found by the audit. Those four tests are written before the first screen.
+
+**RAHWEH:** The owner also named cities, and the lore worlds, Mars and the Moon.
+
+**THE NARRATOR:** Yes, and those are questions, not decisions. SF Dogpatch, Texas, New York, Chicago, Los Angeles, Japan, Korea, China, the European cities, and Russia, each with a start label. The space worlds, Mars, the Moon, Venus, Planet X, the Metal Sun and Eden, come from the unpublished lore, so the game text would mark them as lore.
+
+**MAXINE:** What is in the first version?
+
+**TOMO:** Proposed, not agreed: three cities, thirty days, three goods, cash and debt, one hotel and fare rule, cops on some days. No avatars, no 2D or 3D views, no moon, no stocks. Those come after, each with its own design step, and each one reads the same ledger instead of copying it.
+
+**MAXINE:** And the merge with the business sim?
+
+**TOMO:** One authority per fact. A price in a city is owned by one op. The business sim reads it; it does not keep its own copy.
+
+**THE NARRATOR:** Six questions for the owner: the scope of the first version, the order with the Minecraft-like game, what the scene labels mean, fictional or real goods, turns or real time, and whether the lore worlds come in now. Until those are answered, nothing gets built.
+
+**MAXINE:** Night seventy-two. A design, six questions, and no code yet.
+
+**THE NARRATOR:** That is the map. The next night is written after the next thing is built, not before.

@@ -1,0 +1,4 @@
+# oc_job.pal - pal harness for cases/oc_job.pdl. Read results/oc_job.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/oc_job.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/oc_job.pdl
+halt

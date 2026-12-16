@@ -1,0 +1,46 @@
+# title_arrest (2026-12-14): JAIL and HOSPITAL, GTA style (owner: "you will go to the jail, or the hospital if killed by a cop, and lose some money / items"). The ledger rows BUSTED and KO move the clone to the jail or hospital PAGE (teleports, separate pages like the garage) and take busted_pct (20) or ko_pct (30) percent of the tears (GAME CONVENTION, RULE rows), at least 1 when any; the items column is reserved (0, no bag yet). HAND VALUES: start_tears 20 (fixture), a clone costs 1 -> 19; BUSTED: 19*20/100 = 3 (integer) -> 16; KO: 16*30/100 = 4 -> 12; with 0 tears nothing is lost. The jail spawn is (6,5); 4 right + 1 down reach (10,6) beside RELEASE (11,6): Enter teleports to the base spawn (96,85). A tampered ledger row is refused.
+RESULTS | ../results/title_arrest.txt
+CASE    | arrest
+SCRATCH |
+MKDIR | app
+MKDIR | app/ops
+MKDIR | app/ops/+x
+COPY | @.apps/0_the_title_screen/jobs/options_start20.pdl | app/options.pdl
+COPY | @.apps/0_the_title_screen/missions.pdl | app/missions.pdl
+COPY | @.apps/0_the_title_screen/vehicles.pdl | app/vehicles.pdl
+COPY | @.apps/0_the_title_screen/keys.pdl | app/keys.pdl
+RUN | cp | -r | $HOUSE/@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen | $T/app/maps
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_op.c
+EXPECT_EXIT | 0 | title_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_step.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_step.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/title_driver.+x | $HOUSE/@.apps/0_the_title_screen/ops/title_driver.c
+EXPECT_EXIT | 0 | title_driver-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/app/ops/+x/room_op.+x | $HOUSE/@.apps/0_the_title_screen/ops/room_op.c
+RUN | $T/app/ops/+x/title_op.+x | $T/app | new_clone | Tester
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=19 | start-20-minus-1-for-the-clone
+RUN | $T/app/ops/+x/title_op.+x | $T/app | arrest | c1 | busted
+EXPECT_OUT | lost 3 tears -> jail | busted-loses-19-times-20-percent-which-is-3
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=16 | 19-minus-3
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE jail | the-busted-clone-is-on-the-jail-page
+WRITE | rJ.txt | 1001 1\n1001 1\n1001 1\n1001 1\n1003 1\n13 1\n
+RUN | $T/app/ops/+x/title_driver.+x | $T/app | $T/rJ.txt | --maps | $T/app/maps | --once
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | c1 POS 96 85 PAGE mothra_base | RELEASE-teleports-the-clone-to-the-base-spawn
+RUN | $T/app/ops/+x/title_op.+x | $T/app | arrest | c1 | ko
+EXPECT_OUT | lost 4 tears -> hospital | killed-by-a-cop-loses-16-times-30-percent-which-is-4
+RUN | $T/app/ops/+x/title_op.+x | $T/app | replay
+EXPECT_OUT | tears=12 | 16-minus-4
+RUN | $T/app/ops/+x/title_op.+x | $T/app | where
+EXPECT_OUT | PAGE hospital | the-killed-clone-is-on-the-hospital-page
+RUN | $T/app/ops/+x/title_op.+x | $T/app | arrest | c1 | nope
+EXPECT_EXIT | 2 | NEGATIVE-a-bad-kind-is-refused
+RUN | $T/app/ops/+x/title_op.+x | $T/app | arrest | c9 | ko
+EXPECT_EXIT | 5 | NEGATIVE-an-unknown-clone-is-refused
+RUN | grep | -c | ^BUSTED | $T/app/state/clones.ledger
+EXPECT_OUT | 1 | one-BUSTED-row
+RUN | sh | -c | sed -i "s/^BUSTED.*3/BUSTED_X/" app/state/clones.ledger; ./app/ops/+x/title_op.+x app replay > tam.txt; true
+EXPECT_HAS | tam.txt | TAMPERED | NEGATIVE-an-edited-BUSTED-row-breaks-the-hash-chain-and-the-ledger-is-refused
+CLEAN |

@@ -1,0 +1,7 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 3
+STATE        | source               | events-hq
+NODE         | id=1 type=comment | text=mv 355 // this is a new thing.
+NODE         | id=2 type=comment | text=mv 355 //can imagine, in a gta like mission gam
+NODE         | id=3 type=comment | text=mv 355 // also reflected in character personali

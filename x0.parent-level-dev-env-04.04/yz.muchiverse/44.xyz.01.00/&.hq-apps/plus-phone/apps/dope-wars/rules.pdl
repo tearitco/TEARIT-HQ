@@ -1,0 +1,37 @@
+# rules.pdl - Dope Wars (classic MVP, 2026-12-01). CONFIG: every number of the game is a row here; the op reads it, never a constant in C.
+# Design: 16.game/DOPE-WARS-PHONE-APP-DESIGN-AND-QUESTIONS-2026-12-01.md
+# Rows: RULE | name | value ; CITY | id | label | focus | price_pct (the city's resource economy: 100 = normal) ; GOOD | id | label | base_price
+# Money is whole dollars. Percent rules are integers.
+
+RULE | seed | 20261201
+RULE | days | 30
+RULE | start_cash | 1000
+RULE | start_debt | 5000
+RULE | debt_interest_pct | 2
+RULE | fare | 200
+RULE | hotel | 50
+RULE | cop_odds_pct | 15
+RULE | fine_pct_of_cash | 20
+RULE | price_swing_pct | 30
+RULE | max_stock | 100
+RULE | mode | classic
+RULE | realty_cost | 2000
+RULE | realty_rent | 40
+RULE | shock_odds_pct | 20
+RULE | shock_up_pct | 150
+RULE | shock_down_pct | 60
+
+# Scene label (the owner's list, 2026-12-01): focus = what the city trades in; price_pct = its resource economy.
+CITY | sf_dogpatch | SF Dogpatch | soft | 90
+CITY | new_york | New York | fin | 115
+CITY | tokyo | Tokyo | int | 105
+
+GOOD | weed | Weed | 40
+GOOD | coke | Coke | 150
+GOOD | heroin | Heroin | 400
+GOOD | pills | Pills | 120
+GOOD | tabs | Tabs | 300
+
+# RECIPE | out | good a | good b | lab cost (sim mode only): two goods brewed into one
+RECIPE | pills | weed | coke | 60
+RECIPE | tabs | coke | heroin | 90

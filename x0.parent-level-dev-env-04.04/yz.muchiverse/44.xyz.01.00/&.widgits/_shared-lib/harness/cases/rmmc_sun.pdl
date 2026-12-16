@@ -1,0 +1,35 @@
+# rmmc_sun (2026-12-08, D237): the 3D sun and moon follow the GAME's day, the same vox clock that sleep reads. HAND: rmmc start_minute 420 (07:00) and day_minutes 1440, so a fresh game puts the sun at angle 420/1440*2pi - pi/2 = 0.2618 rad: pos_y = 20 + 30*sin = 27.76 (the engine's own orbit: centre y 20, height 30). Noon (720) is the top, pos_y 50; midnight (0) is below the horizon, pos_y -10; the moon is half a cycle opposite. A projection: the ledger is not touched, and a missing root fails the op, not the verb.
+RESULTS | ../results/rmmc_sun.txt
+
+CASE | the-sun-follows-the-game-minute
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | h/@.apps/rmmc/play/world
+MKDIR | pc/pieces/world_01
+WRITE | pc/pieces/world_01/state.txt | name=World 01\ngame_time_epoch_sec=1767268800\nautotick_enabled=0\ngame_time_epoch_ms=1767268800000\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_sun_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_sun_op.c | -lm
+EXPECT_EXIT | 0 | the-sun-op-compiles
+EXPECT_NOFILE | pc/pieces/sun_01/state.txt | NEGATIVE-no-sun-file-before-the-op-runs
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_sun_op.+x | $T/pc | 420 | 1440
+EXPECT_HAS | pc/pieces/sun_01/state.txt | pos_y=27.76 | HAND-07:00-sun-just-above-the-horizon
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_sun_op.+x | $T/pc | 720 | 1440
+EXPECT_HAS | pc/pieces/sun_01/state.txt | pos_y=50.00 | HAND-noon-is-the-top
+EXPECT_HAS | pc/pieces/moon_01/state.txt | pos_y=-10.00 | HAND-the-moon-is-opposite
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_sun_op.+x | $T/pc | 0 | 1440
+EXPECT_HAS | pc/pieces/sun_01/state.txt | pos_y=-10.00 | HAND-midnight-sun-below-the-horizon
+EXPECT_HAS | pc/pieces/moon_01/state.txt | pos_y=50.00 | HAND-midnight-moon-at-the-top
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_sun_op.+x | $T/nowhere | 720 | 1440
+EXPECT_EXIT | 6 | NEGATIVE-a-missing-root-is-refused
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_sun_op.+x | $T/pc | 720 | 0
+EXPECT_EXIT | 2 | NEGATIVE-a-zero-day-length-is-refused
+
+CASE | the-sky-clock-follows-too
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+MKDIR | pc/pieces/world_01
+WRITE | pc/pieces/world_01/state.txt | name=World 01\ngame_time_epoch_sec=1767268800\nautotick_enabled=0\ngame_time_epoch_ms=1767268800000\n
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_sun_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_sun_op.c | -lm
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_sun_op.+x | $T/pc | 200 | 1440
+EXPECT_HAS | pc/pieces/world_01/state.txt | game_time_epoch_sec=1767237600 | HAND-the-date-is-kept:-midnight-1767225600-plus-200-min-(12000-s)
+EXPECT_HAS | pc/pieces/world_01/state.txt | autotick_enabled=0 | other-lines-are-kept
+EXPECT_HAS | pc/pieces/world_01/state.txt | game_time_epoch_ms=1767237600000 | the-ms-line-follows

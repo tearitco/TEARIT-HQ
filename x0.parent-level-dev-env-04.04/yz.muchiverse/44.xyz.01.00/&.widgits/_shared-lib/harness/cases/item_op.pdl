@@ -1,0 +1,56 @@
+# item_op (2026-12-14): the ITEM CATALOG tool (@.apps/0_the_title_screen/ops/item_op.c, taxonomy catalog/item_types.pdl). HAND VALUES: from a tile fixture of 8 ids the item-like ones are pistol_9mm (its _m variant collapses into it), chair_wood, calcium_tablet and bread_loaf; t_grass (terrain), mon_zombie (monster) and wall_corner (a connection piece) are NOT items; sort: pistol_9mm weapon, chair_wood furniture, bread_loaf food, calcium_tablet misc (the whole-word rule: "tablet" is not "table"). check: a good stock list exits 0; a bad one reports FIVE kinds (a made-up cdda id, a duplicate id, an unknown department, a price of 0, a missing field) and exits 1; unreadable file exit 3; no arguments exit 2.
+RESULTS | ../results/item_op.txt
+CASE    | item
+SCRATCH |
+COPY | @.apps/0_the_title_screen/catalog/item_types.pdl | types.pdl
+COPY | @.apps/0_the_title_screen/jobs/item_tiles_fixture.pdl | tiles.pdl
+COPY | @.apps/0_the_title_screen/jobs/item_stock_good.pdl | good.pdl
+COPY | @.apps/0_the_title_screen/jobs/item_stock_bad.pdl | bad.pdl
+COPY | @.apps/0_the_title_screen/jobs/item_ids_fixture.txt | idsfix.txt
+COPY | @.apps/0_the_title_screen/jobs/item_stock_sep.pdl | sep.pdl
+COPY | @.apps/0_the_title_screen/jobs/bom_good.pdl | bomgood.pdl
+COPY | @.apps/0_the_title_screen/jobs/bom_bad.pdl | bombad.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/i | $HOUSE/@.apps/0_the_title_screen/ops/item_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | $T/i ids tiles.pdl types.pdl > ids.txt
+RUN | grep | -c | ITEMID | $T/ids.txt
+EXPECT_OUT | 4 | four-item-like-ids-out-of-eight-tiles
+RUN | grep | -c | -e | t_grass | -e | mon_zombie | -e | wall_corner | -e | pistol_9mm_m | $T/ids.txt
+EXPECT_OUT | 0 | NEGATIVE-terrain-monster-connection-piece-and-the-variant-are-not-listed
+RUN | sh | -c | $T/i sort types.pdl ids.txt > sorted.txt
+RUN | grep | -c | -e pistol_9mm.*weapon | $T/sorted.txt
+EXPECT_OUT | 1 | pistol-is-a-weapon
+RUN | grep | -c | -e chair_wood.*furniture | $T/sorted.txt
+EXPECT_OUT | 1 | a-chair-is-furniture
+RUN | grep | -c | -e bread_loaf.*food | $T/sorted.txt
+EXPECT_OUT | 1 | bread-is-food
+RUN | grep | -c | -e calcium_tablet.*misc | $T/sorted.txt
+EXPECT_OUT | 1 | NEGATIVE-calcium-tablet-is-not-furniture-the-whole-word-rule
+RUN | $T/i | check | types.pdl | good.pdl | idsfix.txt
+EXPECT_EXIT | 0 | a-good-stock-list-passes
+RUN | $T/i | check | types.pdl | bad.pdl | idsfix.txt
+EXPECT_EXIT | 1 | NEGATIVE-a-bad-stock-list-fails
+EXPECT_OUT | duplicate id hammer | the-duplicate-is-named
+EXPECT_OUT | unknown dept pets | the-unknown-department-is-named
+EXPECT_OUT | not in the cdda id list | a-made-up-cdda-id-is-caught
+EXPECT_OUT | price 0 not an integer | the-zero-price-is-caught
+EXPECT_OUT | needs 8 fields, has 7 | the-missing-field-is-caught
+RUN | $T/i | check | types.pdl | $T/nofile.pdl
+EXPECT_EXIT | 3 | NEGATIVE-an-unreadable-stock-file-is-exit-3
+RUN | $T/i
+EXPECT_EXIT | 2 | NEGATIVE-no-arguments-is-exit-2
+RUN | $T/i | check | types.pdl | sep.pdl | idsfix.txt
+EXPECT_EXIT | 1 | NEGATIVE-a-pipe-without-the-spaces-is-refused-title_op-would-skip-that-row
+EXPECT_OUT | separator must be space-pipe-space | and-says-why
+RUN | $T/i | bom | good.pdl | bomgood.pdl
+EXPECT_EXIT | 0 | a-blueprint-with-three-stocked-needs-passes
+EXPECT_OUT | needs 3 | the-need-count-of-shelf-is-printed
+RUN | $T/i | bom | good.pdl | bombad.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-bad-bill-of-materials-fails
+EXPECT_OUT | NEED for unknown blueprint ghost | an-unknown-blueprint-is-named
+EXPECT_OUT | item unicorn is not in the stock | an-item-outside-the-stock-is-named
+EXPECT_OUT | qty 0 not 1..500 | a-zero-quantity-is-caught
+EXPECT_OUT | needs 5 fields | a-bare-pipe-row-is-caught
+EXPECT_OUT | difficulty 9 not 1..5 | a-bad-difficulty-is-caught
+EXPECT_OUT | fewer than 3 NEED rows | a-thin-blueprint-is-caught
+CLEAN |

@@ -1,0 +1,21 @@
+# exchange_offers (2026-12-13): the +phone Exchange shows OPEN OFFERS from the verified chain (read-only).
+# Scratch chain: offer o1 by maker (100 TSOTS for 50 COIN), built by tests/offer_chain_make.js (signed, scratch). The view (verify_chain.js) and the phone module (exchange_phone_op --once) must both show it.
+# Controls: the live-copy fixture has no offer, so the check must FAIL there. The live chain is never written.
+# Hand values: offer o1, maker, 100 TSOTS for 50 COIN, expires block 204 (height 5 + offerTTL 200 - 1).
+CASE    | exchange_offers
+SCRATCH |
+MKDIR | inst/.hq_manager
+RUN | node | $HOUSE/&.hq-apps/app-edit/projects/exchange/tests/offer_chain_make.js | $T/chain.txt
+EXPECT_EXIT | 0 | scratch-chain-written
+RUN | node | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/verify_chain.js | $T/chain.txt | $HOUSE/&.hq-apps/app-edit/projects/exchange/data/rates.txt | $T/view.txt
+EXPECT_EXIT | 0 | view-written
+EXPECT_HAS | $T/view.txt | offer\po1\pmaker\pTSOTS\p100\pCOIN\p50 | view-lists-offer-o1
+RUN | node | $HOUSE/&.hq-apps/app-edit/projects/exchange/tests/offer_view_check.js | $T/view.txt
+EXPECT_EXIT | 0 | offer-row-check-passes
+RUN | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/+x/exchange_phone_op.+x | $HOUSE | $HOUSE/&.hq-apps/app-edit/projects/exchange | --once | $T/inst | $T/chain.txt
+EXPECT_EXIT | 0 | phone-module-once-exits-0
+EXPECT_HAS | $T/inst/.hq_manager/ui.txt | Offer o1 by maker: 100 TSOTS for 50 COIN (open until block 204) | phone-window-shows-offer
+RUN | node | $HOUSE/&.hq-apps/app-edit/projects/exchange/ops/verify_chain.js | $HOUSE/&.widgits/_shared-lib/harness/fixtures/exchange/chain_live.txt | $HOUSE/&.hq-apps/app-edit/projects/exchange/data/rates.txt | $T/view-live.txt
+EXPECT_EXIT | 0 | live-copy-view-written
+RUN | node | $HOUSE/&.hq-apps/app-edit/projects/exchange/tests/offer_view_check.js | $T/view-live.txt
+EXPECT_EXIT | 1 | negative-control-no-offer-fails

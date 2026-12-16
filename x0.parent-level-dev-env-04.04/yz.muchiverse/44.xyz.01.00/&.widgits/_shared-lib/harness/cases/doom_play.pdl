@@ -1,0 +1,19 @@
+# doom_play: ledger projection, a cardinal shot that stops on W, a dry gun,
+# and one monster tick. Scratch dir only. The live window is a later slice.
+RESULTS | ../results/doom_play.txt
+ENV | LC_ALL | C
+ENV | HOUSE | $HOUSE
+
+CASE | selftest
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/doom_play_op.+x | $HOUSE/@.apps/doom/ops/doom_play_op.c
+EXPECT_EXIT | 0 | op-compiles
+RUN | $T/doom_play_op.+x | selftest | $T
+EXPECT_EXIT | 0 | selftest-runs
+EXPECT_OUT | VERDICT project-match | projection-matches
+EXPECT_OUT | VERDICT shoot-hit | first-monster-hit
+EXPECT_OUT | VERDICT shoot-wall | wall-stops-the-ray
+EXPECT_OUT | VERDICT shoot-dry | empty-gun-writes-nothing
+EXPECT_OUT | VERDICT ai-quiet | range-zero-writes-nothing
+EXPECT_OUT | VERDICT ai-hit | monster-damages-the-player
+EXPECT_OUT | VERDICT bad-ledger | bad-line-refused

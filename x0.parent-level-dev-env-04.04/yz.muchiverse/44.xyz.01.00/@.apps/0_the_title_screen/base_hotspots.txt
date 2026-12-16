@@ -1,0 +1,9 @@
+92	84	OFFICER BRIEFING	stub	briefing
+100	84	MESS (EAT)	stub	eat
+104	78	KITCHEN (COOK)	stub	cook
+88	78	BUNK (SLEEP)	stub	sleep
+92	68	SHOWER	stub	shower
+106	71	HELIPAD	stub	helipad
+90	88	GARAGE (TELEPORT)	goto	garage
+95	83	MISSION BOARD	stub	board
+spawn 96 85

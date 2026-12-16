@@ -1,0 +1,9 @@
+# Lesson g2 (rmmc, 2026-12-08, D229): the PULLEY gym, a simple machine of the series "gyms". Pictures are photographs of the real rig made when the film is made (g2_pulley.scenes.pdl). The numbers are the ones of case gym_op / rmmc_pulley (from FACTS.txt).
+LESSON | g2 | The pulley gym
+NOTE | A PICTURE and the numbers only: machine_op solve gives the numbers and the engine draws the machine: event. NOT BUILT for this machine: a game verb, a key, a ledger, Asa operating it, a load placed by hand. Only the lever gym is playable today.
+STEP | 1 | A rope over a pulley | A pulley is a wheel with a rope over it. Four rope strands hold the load block, and one strand is the free end. | -
+STEP | 2 | A load on the block | A load hangs from the block. Its weight is the load, measured in newtons. | -
+STEP | 3 | Asa pulls the free end | She is the effort. She pulls the free end with ten newtons, braced on the plate. | -
+STEP | 4 | The load rises | Four supporting strands turn her ten newtons into forty newtons on the load. The block goes up and the free end comes down. | -
+STEP | 5 | The numbers | 10 newtons times 4 is 40 newtons: the heaviest load she can lift. A 40 newton load rises; anything heavier stays put. She pulls four times as far as the load rises. You gain force and pay in distance. 92 percent of the work reaches the load; the rest is friction. | -
+STEP | 6 | Change one dimension | Imagine a pulley with four strands, hang a load on the block, pull the free end. Add strands and the same ten newtons lift more, but you pull more rope for the same rise. Only the lever has a game verb so far; this gym is shown from the physics numbers. | -

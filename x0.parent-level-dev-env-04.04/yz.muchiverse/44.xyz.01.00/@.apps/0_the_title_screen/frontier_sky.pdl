@@ -1,0 +1,21 @@
+# frontier_sky.pdl (2026-12-14): clouds and grass/flowers for the frontier desk, ported from rmmc as DATA the engine already reads.
+# Source: @.apps/rmmc/rmmc-pchq/pieces/system/maps/rmmc/rmmc-0000/events.txt rows 8-18 (written by rmmc_project_op from vox/blocks.pdl LAYER rows and decor.pdl PLANTS row).
+# Format = one desk event row each: x y r g b name a b c ; the engine (bv_render_3d.c, GPU path only) parses
+#   skylayer:<level>:<thick>:<clump>:<pct>:<seed>:<width>:<depth>:<look 0 puffy|1 flat|2 thin|3 dark>   (ten cloud genera, shader slab, no boxes)
+#   plants:<per mille>:<seed>   (shader crossed grass + flower sprites on empty cells over solid ground; not DECOR-row driven)
+# Only change from rmmc: width/depth 216:156 -> 256:256 (the frontier map size). Levels are rmmc's (33..46), above the town roofs.
+# MERGE (idempotent, never overwrites; run from the 44.xyz.01.00 folder):
+#   E=@.apps/0_the_title_screen/0_the_title_screen-pchq/pieces/system/maps/0_the_title_screen/frontier/events.txt
+#   grep -v '^#' @.apps/0_the_title_screen/frontier_sky.pdl | while IFS= read -r l; do [ -n "$l" ] && { grep -qxF "$l" "$E" || printf '%s\n' "$l" >> "$E"; }; done
+# REMOVE: grep -v -e ' skylayer:' -e ' plants:' "$E" > "$E.new" && mv "$E.new" "$E"
+0 0 255 255 255 skylayer:45:1:6:2:20261301:256:256:2 0 0 0
+0 0 255 255 255 skylayer:44:2:4:2:20261302:256:256:0 0 0 0
+0 0 255 255 255 skylayer:46:2:8:4:20261303:256:256:2 0 0 0
+0 0 255 255 255 skylayer:39:3:5:7:20261304:256:256:0 0 0 0
+0 0 255 255 255 skylayer:38:4:10:8:20261305:256:256:1 0 0 0
+0 0 255 255 255 skylayer:37:6:12:3:20261306:256:256:3 0 0 0
+0 0 255 255 255 skylayer:33:3:7:19:20261307:256:256:0 0 0 0
+0 0 255 255 255 skylayer:32:2:8:12:20261308:256:256:1 0 0 0
+0 0 255 255 255 skylayer:33:3:6:13:20261207:256:256:0 0 0 0
+0 0 255 255 255 skylayer:35:6:6:2:20261310:256:256:3 0 0 0
+0 0 90 150 60 plants:150:7 0 0 0

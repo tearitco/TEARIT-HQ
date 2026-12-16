@@ -1,0 +1,10 @@
+# mv_horse.job.pdl (2026-12-15): a horse dissection model (skin, muscle, bone, organs, circulatory vessels) drafted by a free worker ON THE MAC, judged by geom_op + geom_check_op plus a layer count.
+JOB | mv_horse | opencode/subq-savant-1.4-free,opencode/hy4-flash-free,opencode/seaglass-alpha-free,opencode/big-pickle,opencode/deepseek-v4.1-flash-free | 900 | @.apps/0_the_title_screen/jobs/mv_horse.task.txt | mv_horse_geometry.pdl
+INPUT | @.apps/0_the_title_screen/ops/geom_op.c
+INPUT | @.apps/0_the_title_screen/ops/geom_check_op.c
+INPUT | @.apps/0_the_title_screen/city_tiles.pdl
+INPUT | @.apps/0_the_title_screen/arch_mall_geometry.pdl
+INPUT | @.apps/0_the_title_screen/jobs/mv_horse.dims.pdl
+INPUT | @.apps/0_the_title_screen/jobs/mv_layers_judge.awk
+JUDGE | gcc -std=gnu11 -O2 -o g.bin geom_op.c -lm && gcc -std=gnu11 -O2 -o c.bin geom_check_op.c -lm && ./g.bin mv_horse_geometry.pdl b.pdl b3.txt city_tiles.pdl bc.txt && ./c.bin b3.txt mv_horse.dims.pdl && awk -v P=horse -f mv_layers_judge.awk mv_horse_geometry.pdl
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

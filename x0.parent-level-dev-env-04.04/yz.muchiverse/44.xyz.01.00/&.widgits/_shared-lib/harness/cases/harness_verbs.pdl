@@ -1,0 +1,40 @@
+# harness_verbs (2026-12-08): the case runner silently ignores a row whose first word is not a verb it knows (EXPECT_HAS_OUT never ran; 7 EXPECT_OUT_HAS checks are vacuous). `harness_case_op --lint <case>` names such rows (read-only, exit 6). This case proves the lint can fail (typo verb), passes on a clean case, and refuses NEW unknown verbs against harness/verbs_baseline.txt (`<file> <verb> <count>`; counts may only shrink; "(empty)" = a row starting with a bar). The data files cabin_lift_rules, elevator_ride_building, vpath_building, wu_coverage.spec sit in cases/ but are not cases; they are in the baseline.
+RESULTS | ../results/harness_verbs.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -Wno-misleading-indentation | -Wno-format-truncation | -o | $T/hco.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/harness_case_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source
+
+CASE | lint-names-a-typo-verb
+WRITE | bad.pdl | RESULTS \p r.txt\n# a comment\n\nCASE \p x\nEXPECT_HAS_OUT \p a \p b \p c\nEXPECT_EXIT \p 0 \p ok\n
+RUN | $T/hco.+x | --lint | $T/bad.pdl
+EXPECT_EXIT | 6 | NEGATIVE-a-typo-verb-exits-6
+EXPECT_OUT | UNKNOWN \p bad.pdl \p line 5 \p EXPECT_HAS_OUT | names-the-file-the-line-and-the-verb
+EXPECT_OUT | LINT \p 1 unknown | counts-one
+
+CASE | lint-passes-a-clean-case
+WRITE | good.pdl | RESULTS \p r.txt\nCASE \p x\nRUN \p true\nEXPECT_EXIT \p 0 \p ok\n
+RUN | $T/hco.+x | --lint | $T/good.pdl
+EXPECT_EXIT | 0 | a-clean-case-exits-0
+EXPECT_OUT | LINT \p 0 unknown | counts-zero
+
+CASE | lint-does-not-run-the-case
+RUN | $T/hco.+x | --lint | $T/good.pdl
+EXPECT_NOFILE | r.txt | lint-wrote-no-results-file
+
+CASE | baseline-refuses-new-unknown-verbs
+MKDIR | newcases
+WRITE | newcases/bad.pdl | RESULTS \p r.txt\nEXPECT_HAS_OUT \p a \p b \p c\n
+RUN | sh | -c | find '$T/newcases' -maxdepth 1 -name '*.pdl' -exec '$T/hco.+x' --lint {} \; \p awk -F ' [\p] ' -v base='$HOUSE/&.widgits/_shared-lib/harness/verbs_baseline.txt' 'BEGIN{while((getline l < base)>0){n=split(l,a," ");b[a[1]" "a[2]]=a[3]}} /^UNKNOWN/{v=$ 4;if(v=="")v="(empty)";c[$ 2" "v]++} END{bad=0;for(k in c)if(c[k]>b[k]+0){print "NEW "k" "c[k];bad=1}; exit bad}'
+EXPECT_EXIT | 1 | NEGATIVE-a-new-unknown-verb-is-refused
+EXPECT_OUT | NEW bad.pdl EXPECT_HAS_OUT 1 | and-named
+
+CASE | baseline-holds-for-the-real-cases
+RUN | sh | -c | find '$HOUSE/&.widgits/_shared-lib/harness/cases' -maxdepth 1 -name '*.pdl' -exec '$T/hco.+x' --lint {} \; \p awk -F ' [\p] ' -v base='$HOUSE/&.widgits/_shared-lib/harness/verbs_baseline.txt' 'BEGIN{while((getline l < base)>0){n=split(l,a," ");b[a[1]" "a[2]]=a[3]}} /^UNKNOWN/{v=$ 4;if(v=="")v="(empty)";c[$ 2" "v]++} END{bad=0;for(k in c)if(c[k]>b[k]+0){print "NEW "k" "c[k];bad=1}; exit bad}'
+EXPECT_EXIT | 0 | no-case-has-more-unknown-verbs-than-the-baseline
+RUN | /usr/bin/grep | -c | EXPECT_OUT_HAS | $HOUSE/&.widgits/_shared-lib/harness/verbs_baseline.txt
+EXPECT_OUT | 2 | the-baseline-lists-the-known-vacuous-verb-files
+
+CLEAN |

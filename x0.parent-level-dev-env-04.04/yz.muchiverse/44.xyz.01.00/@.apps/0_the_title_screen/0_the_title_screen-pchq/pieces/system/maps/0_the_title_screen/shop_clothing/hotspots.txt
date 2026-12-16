@@ -1,0 +1,31 @@
+2	2	Dress shirt  15 tears	stub	buy_dress_shirt
+19	2	Dress  18 tears	stub	buy_dress
+2	4	Dress shoes  20 tears	stub	buy_dress_shoes
+19	4	Boots  22 tears	stub	buy_boots
+2	6	Hiking boots  30 tears	stub	buy_boots_hiking
+19	6	Winter boots  28 tears	stub	buy_boots_winter
+2	8	Rubber boots  14 tears	stub	buy_boots_rubber
+19	8	Raincoat  16 tears	stub	buy_coat_rain
+2	10	Winter coat  35 tears	stub	buy_coat_winter
+19	10	Cowboy hat  12 tears	stub	buy_cowboy_hat
+2	12	Cotton hat  6 tears	stub	buy_hat_cotton
+19	12	Wool socks  4 tears	stub	buy_wool_socks
+2	14	Wool gloves  5 tears	stub	buy_gloves_wool
+19	14	Leather gloves  10 tears	stub	buy_gloves_leather
+2	16	Leather jacket  40 tears	stub	buy_leather_jacket
+19	16	Leather belt  8 tears	stub	buy_leather_belt
+2	18	Leather sandals  10 tears	stub	buy_leather_sandals
+19	18	Trench coat  45 tears	stub	buy_trenchcoat_leather
+2	20	Leather pants  25 tears	stub	buy_pants_leather
+19	20	Leather skirt  18 tears	stub	buy_skirt_leather
+2	22	Cotton apron  6 tears	stub	buy_apron_cotton
+19	22	Boxer shorts  5 tears	stub	buy_boxer_shorts
+2	24	Wool suit  55 tears	stub	buy_wool_suit
+19	24	Sewing kit  12 tears	stub	buy_sewing_kit
+2	26	Thread spool  2 tears	stub	buy_thread
+19	26	Plastic buttons  1 tears	stub	buy_button_plastic
+2	28	Knitting needles  4 tears	stub	buy_knitting_needles
+19	28	Robe  20 tears	stub	buy_robe
+2	30	Hood  8 tears	stub	buy_hood
+17	34	BACK TO THE STORE	goto	walmart
+spawn 17 33

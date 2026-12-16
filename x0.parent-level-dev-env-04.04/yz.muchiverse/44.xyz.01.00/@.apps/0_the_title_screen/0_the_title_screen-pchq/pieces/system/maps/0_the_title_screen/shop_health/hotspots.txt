@@ -1,0 +1,25 @@
+2	2	Bandages  3 tears	stub	buy_bandages
+19	2	Adhesive bandages  2 tears	stub	buy_adhesive_bandages
+2	4	Gauze  2 tears	stub	buy_medical_gauze
+19	4	Antibiotics  12 tears	stub	buy_antibiotics
+2	6	Aspirin  4 tears	stub	buy_aspirin
+19	6	Vitamins  6 tears	stub	buy_vitamins
+2	8	Gummy vitamins  5 tears	stub	buy_gummy_vitamins
+19	8	Syringe  2 tears	stub	buy_syringe
+2	10	Thermometer  7 tears	stub	buy_thermometer
+19	10	Inhaler  9 tears	stub	buy_inhaler
+2	12	Dust mask  4 tears	stub	buy_mask_dust
+19	12	Gas mask  20 tears	stub	buy_mask_gas
+2	14	Medical scissors  8 tears	stub	buy_scissors_medical
+19	14	Scalpel  10 tears	stub	buy_scalpel
+2	16	Stethoscope  18 tears	stub	buy_stethoscope
+19	16	Water purifier  90 tears	stub	buy_water_purifier
+2	18	Strong antibiotic  25 tears	stub	buy_strong_antibiotic
+19	18	Iodine  5 tears	stub	buy_iodine
+2	20	Eyedrops  4 tears	stub	buy_eyedrops
+19	20	Alcohol wipes  1 tears	stub	buy_alcohol_wipes
+2	22	Tourniquet  7 tears	stub	buy_tourniquet_upper
+19	22	Potion  10 tears	stub	buy_potion
+2	24	Antidote  12 tears	stub	buy_antidote
+17	28	BACK TO THE STORE	goto	walmart
+spawn 17 27

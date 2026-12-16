@@ -1,0 +1,19 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+STATE        | hp                 | 50
+STATE        | str                | 18
+STATE        | max_hp             | 50
+STATE        | xp                 | 0
+STATE        | skill_mining       | 10
+STATE        | skill_crafting     | 10
+STATE        | hunger             | 0
+STATE        | thirst             | 0
+STATE        | name               | Durin
+STATE        | x                  | 5
+STATE        | y                  | 5
+STATE        | z                  | 0
+METHOD       | on_move            | projects/dwarf-fortress/scripts/move.asm
+METHOD       | on_mining          | projects/dwarf-fortress/scripts/mine.asm
+METHOD       | on_attack          | projects/dwarf-fortress/scripts/combat.asm
+METHOD       | on_rest            | projects/dwarf-fortress/scripts/rest.asm
+METHOD       | on_look            | projects/dwarf-fortress/scripts/look.asm

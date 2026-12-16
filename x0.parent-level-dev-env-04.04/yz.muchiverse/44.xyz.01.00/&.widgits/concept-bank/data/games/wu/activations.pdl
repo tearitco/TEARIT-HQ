@@ -1,0 +1,14 @@
+# activations.pdl - how a candidate's projected quarter lights each master concept (a field of `wu_op proforma`, divided by a scale; rows with the same concept add up)
+# ACT | concept | field | scale | sign
+ACT | caution | cash | 1000000 | 1
+ACT | liquidity | cd | 1000000 | 1
+ACT | liquidity | cash | 3000000 | 1
+ACT | growth | revenue | 1000000 | 1
+ACT | growth | share | 0.05 | 1
+ACT | thrift | ni | 200000 | 1
+ACT | marketing | marketing | 1 | 1
+ACT | quality | reputation | 1 | 1
+ACT | hiring | hr | 1 | 1
+ACT | expansion | store | 100000 | 1
+ACT | price | tp | 0.01 | 1
+ACT | patience | future | 2000000 | 1

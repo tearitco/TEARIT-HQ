@@ -1,0 +1,39 @@
+# world_op (2026-12-14): the OPEN WORLD composer (@.apps/0_the_title_screen/ops/world_op.c). HAND VALUES with PLACE a.pdl 10 20 as x: BOX cx 5,6 -> 15,26; CYL 8,9 -> 18,29; SEG 1,2 3,4 -> 11,22 13,24; PRISM 0,0 4,0 4,4 -> 10,20 14,20 14,24; names get the prefix x_; a bare pipe row (BOX| bare) is accepted like geom_op; a RAW road row is copied as it is. A POLY row cannot be moved: exit 4 and NO output file; a missing file is exit 3; wrong arguments exit 2.
+RESULTS | ../results/world_op.txt
+CASE    | world
+SCRATCH |
+COPY | @.apps/0_the_title_screen/jobs/world_fixture_a.pdl | a.pdl
+COPY | @.apps/0_the_title_screen/jobs/world_fixture.pdl | w.pdl
+COPY | @.apps/0_the_title_screen/jobs/world_fixture_poly.pdl | poly.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/w | $HOUSE/@.apps/0_the_title_screen/ops/world_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/w | w.pdl | out.pdl
+EXPECT_EXIT | 0 | composes
+RUN | grep | -c | -e BOX | x_b1 | 3.0 | 4.0 | 0 | t | t | 15 | 26 | 1 | 1 | $T/out.pdl
+EXPECT_OUT | 1 | the-box-moved-by-10-and-20
+RUN | grep | -c | -e CYL | x_c1 | 3.0 | 4.0 | t | t | 18 | 29 | 1 | $T/out.pdl
+EXPECT_OUT | 1 | the-cylinder-moved
+RUN | grep | -c | -e SEG | x_s1 | 3.5 | 0.1 | t | 11,22 | 13,24 | $T/out.pdl
+EXPECT_OUT | 1 | the-capsule-end-points-moved
+RUN | grep | -c | -e PRISM | x_p1 | 3.0 | 4.0 | t | t | 10,20 14,20 14,24 | $T/out.pdl
+EXPECT_OUT | 1 | the-prism-corners-moved-and-stay-integers
+RUN | grep | -c | x_bare | $T/out.pdl
+EXPECT_OUT | 1 | the-bare-pipe-row-was-accepted-and-prefixed
+RUN | grep | -c | -e road | -e 50 | -e 40 | $T/out.pdl
+EXPECT_OUT | 1 | the-RAW-road-is-copied-unmoved
+RUN | grep | -c | -e BOX | x_b1 | -e 5 | -e 6 | $T/out.pdl
+EXPECT_OUT | 1 | CONTROL-the-moved-row-is-not-the-original-position
+RUN | $T/w | w.pdl
+EXPECT_EXIT | 2 | NEGATIVE-wrong-arguments-exit-2
+WRITE | w2.pdl | PLACE \p poly.pdl \p 0 \p 0 \p p\n
+RUN | $T/w | w2.pdl | out2.pdl
+EXPECT_EXIT | 4 | NEGATIVE-a-POLY-row-cannot-be-moved
+EXPECT_OUT | cannot be moved | and-says-why
+RUN | ls | $T/out2.pdl
+EXPECT_EXIT | 2 | and-no-half-written-output-file-ls-finds-nothing
+RUN | ls | $T/out.pdl
+EXPECT_EXIT | 0 | CONTROL-ls-does-find-the-good-output-file
+WRITE | w3.pdl | PLACE \p nofile.pdl \p 0 \p 0 \p q\n
+RUN | $T/w | w3.pdl | out3.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-missing-geometry-file-is-exit-3
+CLEAN |

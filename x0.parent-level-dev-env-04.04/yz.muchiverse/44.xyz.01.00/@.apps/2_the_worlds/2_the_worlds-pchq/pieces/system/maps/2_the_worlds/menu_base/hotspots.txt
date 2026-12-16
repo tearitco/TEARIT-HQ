@@ -1,0 +1,8 @@
+1	2	MISSIONS	goto	menu_missions
+3	2	VEHICLES	goto	menu_vehicles
+5	2	CLONES	goto	load_clone
+7	2	OPTIONS	stub	options
+9	2	TITLE	goto	title
+11	2	BACK TO BASE	goto	mothra_base
+1	4	GARAGE	goto	garage
+spawn 6 6

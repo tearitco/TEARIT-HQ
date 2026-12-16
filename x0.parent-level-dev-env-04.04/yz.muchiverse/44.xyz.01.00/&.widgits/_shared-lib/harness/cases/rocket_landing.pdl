@@ -1,0 +1,47 @@
+# rocket_landing (2026-12-01, rocket track, the landing step): the rocket's LANDING is decided by the physics rows, not by a script. Case 1: the tank runs dry in the middle of a full-thrust row (19 full steps, then the 20th step coasts), the flight has no fuel left to brake with, and the rocket falls back and touches down far over RULE rocket_land_mms (3000 mm/s): WRECKED (status 2), the status is derived from the rows, and a throttle with less fuel than one step is refused (32), a flight can not be left by the door (28), a wrecked rocket refuses (34). The soft landing (status 0) is proven by rmmc_rocket case soft-hop-and-lift-off. Case 2 is the NEGATIVE CONTROL: the fuel-out gate removed by sed (the engine burns what it does not have) and the fuel assertion must fail.
+RESULTS | ../results/rocket_landing.txt
+CASE | burn-out-mid-row-then-coast-into-the-ground
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | r1 | rocket | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 143 | 6 | 99
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | fuel | 1 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 1
+EXPECT_OUT | tank=20000 | HAND: one FUEL item = 20000 g in the tank
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 30
+EXPECT_OUT | fuel=639 rows=30 | HAND: one full step burns 3e10 uN x 100 ms / (isp 300 x g0 9810 x 1000) = 1019 g; 19 steps burn 19351 g (19 x 1019 = 19361), the 20th step finds 639 g left, less than one step, so it COASTS: 20000 - 19 x 1019 = 639 g left
+EXPECT_OUT | st=1 | the rocket is still in the air when the tank is dry: status 1 (flight), alt about 114.6 m, rising at about 43.9 m/s
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 1
+EXPECT_EXIT | 32 | a throttle with 639 g left (less than one step of 1019 g) is refused: out of fuel (32), nothing written
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | exit | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_EXIT | 28 | a rocket in the air can not be left by the door (28): the landing comes first
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 0 | - | 0 | 600
+EXPECT_OUT | st=2 | HAND: coasting from 43.9 m/s up under g = 9.81 it rises about 0.2 km more and falls back at about the speed it left with (far over 3000 mm/s): touched down WRECKED (status 2)
+EXPECT_OUT | alt_m=0.000 vr_mms=0 vt_mms=0 down_m=0 pitch=0 st=2 fuel=639 rows=600 | the touchdown zeroes the velocities and the fuel is not burned while coasting
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | verify | $T/h/@.apps/rmmc/vox | $T/led.txt
+EXPECT_OUT | verified | the ledger with the fuel-out and the landing replays
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 1
+EXPECT_EXIT | 34 | a wrecked rocket refuses every drive row (34)
+CASE | negative-control-fuel-out-gate-removed
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/vox/ops/vox_op.c | m/m1.c
+RUN | sed | -i | s/units <= fuel) {/1) {/ | $T/m/m1.c
+RUN | sh | -c | grep -c "1) { F = Fmax" $T/m/m1.c
+EXPECT_OUT | 1 | VACUITY-the-fuel-out-gate-was-really-removed (one line changed)
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v1.+x | $T/m/m1.c | -lm
+EXPECT_EXIT | 0 | mutant compiles
+RUN | touch | $T/led.txt
+RUN | $T/m/v1.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/m/v1.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | r1 | rocket | 143 | 6 | 100 | e
+RUN | $T/m/v1.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/m/v1.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 143 | 6 | 99
+RUN | $T/m/v1.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+RUN | $T/m/v1.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | fuel | 1 | bag
+RUN | $T/m/v1.+x | refuel | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 1
+RUN | $T/m/v1.+x | drive | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 100 | - | 0 | 30
+EXPECT_OUT | fuel=-10570 rows=30 | SABOTAGE-caught: with the gate removed the engine burns 30 full steps (30 x 1019 = 30570 g) out of 20000 g and the tank goes negative (fuel=-10570), where the honest op stops at 639: the fuel assertion in case 1 can fail (this row pins the mutant value, as rmmc_rocket does)

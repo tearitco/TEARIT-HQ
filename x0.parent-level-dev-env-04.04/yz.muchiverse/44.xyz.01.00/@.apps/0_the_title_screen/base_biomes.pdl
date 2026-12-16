@@ -1,0 +1,27 @@
+# NOTE 2026-12-13: only the TERRAIN layer lives here (tiles, sea). The buildings, hotspot markers and vehicles are separate layer files switched in base_layers.pdl (op layers_op merges the enabled ones).
+# base_biomes.pdl - the Mothra Base page as BIOME rows for ops rmmc_biome_op (CONFIG, hand-written, 2026-12-13). Source of the shape: the owner's base blueprint file ("Command Platform": irregular octagon deck about 70 x 65 m, central command tower, helipad, hangar, silo cluster, stacked containers, crane; look: rust orange, dark metal deck, yellow accents, green helipad, surrounded by sea). SCALE 1 cell = 2 m, so the deck is 34 x 30 cells. NOT 1:1 and not copied art: an original stand-in in that spirit.
+# Heights: sea surface 1, deck 3, buildings 4 to 8 (digits only on purpose: ops/title_step.c compares map characters).
+# The ten hotspot cells (yellow marker blocks, height 4) must match hotspots.txt beside the desk; a harness case checks both lists.
+RULE  | seed         | 20261213
+RULE  | noise_scale  | 7
+RULE  | snow_line    | 99
+RULE  | tile_px      | 16
+RULE  | rock_tile    | deck
+RULE  | tree_trunk   | rust
+RULE  | tree_leaves  | rust
+RULE  | tree_mode    | events
+TILE  | water        | 8  | ITEMS/mcl_core/textures/default_water_source_animated.png | 3f6fd0 | -      | -
+TILE  | water_deep   | 9  | ITEMS/mcl_core/textures/default_water_source_animated.png | 2a4ea0 | a0a8d8 | -
+TILE  | deck         | 1  | ITEMS/mcl_wool/textures/wool_dark_grey.png                | 5a5a5a | -      | -
+TILE  | deckedge     | 2  | ITEMS/mcl_wool/textures/wool_grey.png                     | 8a8a8a | -      | -
+TILE  | rust         | 3  | ITEMS/mcl_wool/textures/wool_orange.png                   | c45c26 | -      | -
+TILE  | brown        | 4  | ITEMS/mcl_wool/textures/wool_brown.png                    | 8b4513 | -      | -
+TILE  | yellow       | 5  | ITEMS/mcl_wool/textures/wool_yellow.png                   | d4a017 | -      | -
+TILE  | pad          | 6  | ITEMS/mcl_wool/textures/wool_dark_green.png               | 2e5a1c | -      | -
+TILE  | cred         | 7  | ITEMS/mcl_wool/textures/wool_red.png                      | b03030 | -      | -
+TILE  | cblue        | 10 | ITEMS/mcl_wool/textures/wool_blue.png                     | 304fb0 | -      | -
+TILE  | black        | 11 | ITEMS/mcl_wool/textures/wool_black.png                    | 202020 | -      | -
+# the sea
+BIOME | sea          | all     | 0  | 0  | 0  | 0  | flat | 1 | -  | water | water_deep | - | - | 0
+# platform, bridges, rails, helipad, crane boom and pipes are GEOMETRY (base_geometry.pdl -> geom_op -> this include)
+INCLUDE | base_biomes_geom.pdl

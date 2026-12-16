@@ -1,0 +1,5 @@
+# pipe_demo (2026-12-09, D241): the smallest pipeline that has every kind of stage: one with a check, one with a LOOK gate (a picture) that needs it, one that needs the picture.
+PIPE | demo | Demo pipeline
+STAGE | 1 | build | check=case:a
+STAGE | 2 | photos | needs=1 | look=1
+STAGE | 3 | film | needs=2 | check=film_ok

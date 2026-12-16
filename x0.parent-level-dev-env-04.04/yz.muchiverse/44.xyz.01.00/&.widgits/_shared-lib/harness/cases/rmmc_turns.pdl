@@ -1,0 +1,57 @@
+# rmmc_turns (2026-12-01, D212w): the wheel turns are wired. The drive counts the distance driven (a derived VODO row, one metre per cell) and vstate reads the wheel radius (RULE veh_wheel_r_<model>): turns = distance over 2 pi r. Checks: 30 ticks at throttle move the car 7 m, that is 3.376 turns on a 0.33 m wheel; the ledger replays and verifies with the new rows; a stray state file changes nothing. Negative control: a ledger with the VODO rows removed is refused as hand-edited (the ledger is the authority, not a file that can be trimmed).
+RESULTS | ../results/rmmc_turns.txt
+CASE | car-turns-from-the-distance-driven
+SCRATCH
+COPYDIR | @.apps/rmmc-vehicles/vox | data
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | fixture: vox_op compiles from source
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the rules load with the wheel radius rules
+RUN | $T/vox_op.+x | vspawn | $T/data | $T/led.txt | cz1 | car | 7 | 4 | 18 | n
+RUN | $T/vox_op.+x | move | $T/data | $T/led.txt | asa | 6 | 4 | 18
+RUN | $T/vox_op.+x | give | $T/data | $T/led.txt | asa | car_key | 1 | hotbar
+RUN | $T/vox_op.+x | door | $T/data | $T/led.txt | asa | cz1 | door_l | open
+RUN | $T/vox_op.+x | enter | $T/data | $T/led.txt | asa | cz1 | driver
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | drive | $T/data | $T/led.txt | asa | 60 | - | 0 | 1
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | cz1
+EXPECT_OUT | odo_um=7000000 | 30 ticks move the car 7 m (one metre per cell)
+EXPECT_OUT | turns_milli=3376 | 7 m over the 2.07 m circumference of a 0.33 m wheel is 3.376 turns
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | verified | the ledger with the VODO rows replays and verifies
+RUN | sh | -c | exit 0
+WRITE | $T/stray.txt | odo_um=0 turns_milli=0
+RUN | $T/vox_op.+x | vstate | $T/data | $T/led.txt | cz1
+EXPECT_OUT | turns_milli=3376 | a stray file beside the ledger changes nothing
+RUN | sed | -i | /^VODO/d | $T/led.txt
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the VODO rows
+RUN | $T/vox_op.+x | verify | $T/data | $T/led.txt
+EXPECT_OUT | not reproducible | the ledger refuses: removing derived rows is a hand edit (the replay does not rebuild them silently)

@@ -1,0 +1,24 @@
+2	2	Battery  3 tears	stub	buy_battery
+19	2	Heavy flashlight  15 tears	stub	buy_heavy_flashlight
+2	4	Light bulb  4 tears	stub	buy_light_bulb
+19	4	Cell phone  40 tears	stub	buy_cell_phone
+2	6	Smart phone  120 tears	stub	buy_smart_phone
+19	6	Laptop  300 tears	stub	buy_laptop
+2	8	E-ink tablet  90 tears	stub	buy_eink_tablet_pc
+19	8	Radio  30 tears	stub	buy_radio
+2	10	Two-way radio  45 tears	stub	buy_two_way_radio
+19	10	Television  180 tears	stub	buy_television
+2	12	Camera  60 tears	stub	buy_camera
+19	12	Headphones  20 tears	stub	buy_headphones_circumaural
+2	14	Microphone  35 tears	stub	buy_microphone_xlr_generic
+19	14	Soldering iron  25 tears	stub	buy_soldering_iron
+2	16	Solder wire  6 tears	stub	buy_solder_wire
+19	16	Multimeter  30 tears	stub	buy_multimeter
+2	18	Heavy cable  12 tears	stub	buy_hc_wire
+19	18	Antenna  10 tears	stub	buy_antenna
+2	20	USB drive  9 tears	stub	buy_usb_drive
+19	20	Hair dryer  22 tears	stub	buy_hair_dryer
+2	22	Toaster  45 tears	stub	buy_toaster
+19	22	Speaker cable  8 tears	stub	buy_cable_speaker
+17	26	BACK TO THE STORE	goto	walmart
+spawn 17 25

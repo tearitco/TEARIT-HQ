@@ -1,0 +1,4 @@
+# smoke_rules.pdl - which particle kind a damaged part makes (2026-12-14). SMOKE | part | below_pct | kind | rate per second | dz (cells above the vehicle point). A rule holds when the part's health percent is STRICTLY below below_pct; of the rules that hold for a part the one with the SMALLEST below_pct (the most severe) is used. GENERIC V1: looks only, the same for every material.
+SMOKE | engine | 50 | smoke_white | 6 | 0.8
+SMOKE | engine | 25 | smoke_black | 8 | 0.8
+SMOKE | body | 1 | fire | 10 | 0.5

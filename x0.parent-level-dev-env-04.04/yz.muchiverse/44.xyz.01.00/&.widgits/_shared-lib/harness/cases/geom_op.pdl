@@ -1,0 +1,69 @@
+# geom_op (2026-12-13): GEOMETRY rows -> BIOME span rows (2D) + geom3d.txt (3D primitives) (@.apps/0_the_title_screen/ops/geom_op.c). HAND VALUES worked out before the run: a 4x4 prism covers x10..13 y10..13; a radius 0.5 rail from (20,20) to (28,20) covers ONE row x20..28 at height (int)(4+0.5+0.999)=5; a radius 2 cylinder at (40,40) covers x38..42 on row 40 and only x40 on row 38; a box hx2 hy1 at (50,50) covers x48..52 y49..51, turned 90 degrees x49..51 y48..52. Scratch only.
+RESULTS | ../results/geom_op.txt
+CASE    | geom
+SCRATCH |
+WRITE | ok.pdl | PRISM \p sq \p 3 \p 6 \p rust \p brown \p 10,10 14,10 14,14 10,14\nSEG \p rail \p 4 \p 0.5 \p yellow \p 20,20 \p 28,20\nCYL \p pole \p 0 \p 7 \p rust \p brown \p 40 \p 40 \p 2\nBOX \p bx \p 0 \p 2 \p 0 \p rust \p brown \p 50 \p 50 \p 2 \p 1\nBOX \p by \p 0 \p 2 \p 90 \p rust \p brown \p 70 \p 50 \p 2 \p 1\nPOLY \p old \p 3 \p deck \p rust \p 1,1 5,1 5,5 1,5\n
+WRITE | concave.pdl | PRISM \p arrow \p 0 \p 4 \p rust \p brown \p 10,10 20,10 15,15 20,20 10,20\n
+WRITE | flat.pdl | PRISM \p line \p 0 \p 4 \p rust \p brown \p 1,1 5,5 9,9\n
+WRITE | noradius.pdl | SEG \p r0 \p 4 \p 0 \p yellow \p 20,20 \p 28,20\n
+WRITE | nothick.pdl | CYL \p c \p 5 \p 5 \p rust \p brown \p 40 \p 40 \p 2\n
+WRITE | unknown.pdl | BLOB \p b \p 1 \p 2 \p rust \p brown \p 1,1 2,2 3,1\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/geom_op | $HOUSE/@.apps/0_the_title_screen/ops/geom_op.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/geom_op | $T/ok.pdl | $T/ok.biomes.pdl | $T/ok.geom3d.txt
+EXPECT_EXIT | 0 | builds-the-rows
+EXPECT_HAS | ok.biomes.pdl | span \p 10 \p 10 \p 13 \p 0 \p flat \p 6 \p - \p rust \p brown | prism-row-10
+EXPECT_HAS | ok.biomes.pdl | span \p 10 \p 13 \p 13 \p 0 \p flat \p 6 \p - \p rust \p brown | prism-row-13
+EXPECT_HAS | ok.biomes.pdl | span \p 20 \p 20 \p 28 \p 0 \p flat \p 5 \p - \p yellow \p yellow | rail-one-row-height-5
+EXPECT_HAS | ok.biomes.pdl | span \p 38 \p 40 \p 42 \p 0 \p flat \p 7 | cylinder-middle-row
+EXPECT_HAS | ok.biomes.pdl | span \p 40 \p 38 \p 40 \p 0 \p flat \p 7 | cylinder-top-row-one-cell
+EXPECT_HAS | ok.biomes.pdl | span \p 48 \p 49 \p 52 \p 0 \p flat \p 2 | box-yaw-0
+EXPECT_HAS | ok.biomes.pdl | span \p 69 \p 48 \p 71 \p 0 \p flat \p 2 | box-yaw-90
+EXPECT_HAS | ok.biomes.pdl | flat \p 3 \p - \p deck \p rust | old-shorthand-row-unchanged
+EXPECT_HAS | ok.geom3d.txt | GEO \p PRISM \p sq \p 3 \p 6 \p rust \p brown \p 10,10 14,10 14,14 10,14 | prism-3d-row
+EXPECT_HAS | ok.geom3d.txt | GEO \p SEG \p rail \p 4 \p 0.5 \p yellow \p yellow \p 20,20 \p 28,20 | seg-3d-row
+EXPECT_HAS | ok.geom3d.txt | GEO \p CYL \p pole \p 0 \p 7 \p rust \p brown \p 40 \p 40 \p 2 | cyl-3d-row
+EXPECT_HAS | ok.geom3d.txt | GEO \p BOX \p by \p 0 \p 2 \p 90 \p rust \p brown \p 70 \p 50 \p 2 \p 1 | box-3d-row
+RUN | $T/geom_op | $T/ok.pdl | $T/again.biomes.pdl | $T/again.geom3d.txt
+EXPECT_EXIT | 0 | second-run
+RUN | cmp | $T/ok.geom3d.txt | $T/again.geom3d.txt
+EXPECT_EXIT | 0 | deterministic-geom3d
+RUN | cmp | $T/ok.biomes.pdl | $T/again.biomes.pdl
+EXPECT_EXIT | 0 | deterministic-biomes
+RUN | $T/geom_op | $T/concave.pdl | $T/c.biomes.pdl | $T/c.geom3d.txt
+EXPECT_EXIT | 4 | NEGATIVE-concave-prism-refused
+RUN | $T/geom_op | $T/flat.pdl | $T/f.biomes.pdl | $T/f.geom3d.txt
+EXPECT_EXIT | 4 | NEGATIVE-degenerate-prism-refused
+RUN | $T/geom_op | $T/noradius.pdl | $T/r.biomes.pdl | $T/r.geom3d.txt
+EXPECT_EXIT | 4 | NEGATIVE-radius-zero-refused
+RUN | $T/geom_op | $T/nothick.pdl | $T/t.biomes.pdl | $T/t.geom3d.txt
+EXPECT_EXIT | 4 | NEGATIVE-zero-height-cylinder-refused
+RUN | $T/geom_op | $T/unknown.pdl | $T/u.biomes.pdl | $T/u.geom3d.txt
+EXPECT_EXIT | 4 | NEGATIVE-unknown-kind-refused
+RUN | test | -e | $T/c.biomes.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-refused-run-leaves-no-partial-file
+# --- 2026-12-13 Option A: true shapes write COLLISION CELLS (geom_cells.txt) instead of terrain rows when a 5th argument is given; heights may be decimals (2D height = the top rounded up). HAND VALUES: the 4x4 prism (x10..13, y10..13, top 6, tile rust = c45c26) gives "10 10 6 #c45c26" and "13 13 6 #c45c26"; a disc r1 at (20,20) with heights 2.9..3.0 gives 2D height 3 (ceil of 3.0) and a prism 0..2.95 gives 3.
+WRITE | tiles.pdl | TILE \p rust \p 3 \p x.png \p c45c26 \p - \p -\nTILE \p pad \p 6 \p x.png \p 2e5a1c \p - \p -\n
+WRITE | dec.pdl | CYL \p disc \p 2.9 \p 3.0 \p pad \p rust \p 20 \p 20 \p 1\nPRISM \p slab \p 0 \p 2.95 \p rust \p rust \p 30,30 33,30 33,33 30,33\nPOLY \p shorty \p 3 \p rust \p rust \p 1,1 3,1 3,3 1,3\n
+RUN | $T/geom_op | $T/ok.pdl | $T/c.biomes.pdl | $T/c.geom3d.txt | $T/tiles.pdl | $T/c.cells.txt
+EXPECT_EXIT | 0 | cells-output-builds
+EXPECT_HAS | c.cells.txt | 10 10 6 #c45c26 | prism-cell-with-tile-colour
+EXPECT_HAS | c.cells.txt | 13 13 6 #c45c26 | prism-last-cell
+RUN | grep | -q | sq_0 | $T/c.biomes.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-true-shape-is-NOT-a-terrain-row-when-cells-are-requested
+RUN | grep | -q | old_0 | $T/c.biomes.pdl
+EXPECT_EXIT | 0 | the-cell-shorthand-row-still-is-a-terrain-row
+RUN | $T/geom_op | $T/dec.pdl | $T/d.biomes.pdl | $T/d.geom3d.txt | $T/tiles.pdl | $T/d.cells.txt
+EXPECT_EXIT | 0 | decimal-heights-build
+EXPECT_HAS | d.cells.txt | 20 20 3 #2e5a1c | disc-2.9-to-3.0-is-2d-height-3
+EXPECT_HAS | d.cells.txt | 31 31 3 #c45c26 | slab-2.95-is-2d-height-3
+EXPECT_HAS | d.geom3d.txt | GEO \p CYL \p disc \p 2.9 \p 3.0 \p pad | decimals-kept-for-the-3d-view
+# --- 2026-12-13 MOTION rows: SPIN | name | pivot x | pivot y | degrees per second goes to geom3d.txt unchanged and adds NO terrain row and NO collision cell; a SPIN row with too few fields is refused.
+WRITE | sp.pdl | SEG \p blade \p 4 \p 0.3 \p yellow \p 10,10 \p 20,10\nSPIN \p blade \p 15 \p 10 \p 360\n
+WRITE | spbad.pdl | SEG \p blade \p 4 \p 0.3 \p yellow \p 10,10 \p 20,10\nSPIN \p blade \p 15\n
+RUN | $T/geom_op | $T/sp.pdl | $T/s.biomes.pdl | $T/s.geom3d.txt | $T/tiles.pdl | $T/s.cells.txt
+EXPECT_EXIT | 0 | spin-row-accepted
+EXPECT_HAS | s.geom3d.txt | SPIN \p blade \p 15 \p 10 \p 360 | spin-row-reaches-geom3d
+RUN | $T/geom_op | $T/spbad.pdl | $T/b.biomes.pdl | $T/b.geom3d.txt | $T/tiles.pdl | $T/b.cells.txt
+EXPECT_EXIT | 4 | NEGATIVE-a-short-spin-row-is-refused
+CLEAN |

@@ -1,0 +1,24 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 10
+STATE        | source               | events-hq
+NODE         | id=1 type=show_text | text=Judge Justice   Lawyer  Cost 2 use 1000$ -1 crime just for hiring.|speaker=
+NODE         | id=2 type=show_choices | choices=Move|Attack|Defend|Diplomacy|Litigate|Cancel|default=0
+NODE         | id=3 type=choice_to_switch | switches_file=/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots/state/switches.txt|n=6
+NODE         | id=4 type=if | switch_name=choice_0|compare=on
+NODE         | id=5 type=control_self_switch | letter=A|value=1
+NODE         | id=6 type=end | 
+NODE         | id=7 type=if | switch_name=choice_1|compare=on
+NODE         | id=8 type=end | 
+NODE         | id=9 type=if | switch_name=choice_2|compare=on
+NODE         | id=10 type=show_text | text=50% chance to evade attack Otherwise take half damage|speaker=
+NODE         | id=11 type=end | 
+NODE         | id=12 type=if | switch_name=choice_3|compare=on
+NODE         | id=13 type=show_text | text=Debate opponent on the ethics of war. - 2 loyalty|speaker=
+NODE         | id=14 type=end | 
+NODE         | id=15 type=if | switch_name=choice_4|compare=on
+NODE         | id=16 type=show_text | text=Cost 10000 g Opponent must pay 5000$ for every crime point they have.|speaker=
+NODE         | id=17 type=show_text | text=If oppenents lawyer is alive they can defend. There is 50% chance of success for either. They must pay 10,000 to use legal defense.(court cost) Whoever wins case takes court costs of other player.|speaker=
+NODE         | id=18 type=end | 
+NODE         | id=19 type=if | switch_name=choice_5|compare=on
+NODE         | id=20 type=end | 

@@ -1,0 +1,36 @@
+# geom_check_op (2026-12-14): the DIMENSION JUDGE for worker-drafted designs: do the shapes of a geom3d.txt match a table of real dimensions? POSITIVE: the friend's Museum of Pals page (museum_cars_geometry.pdl, built by geom_op, 167 shapes: 3 cars as 41/62/40 voxel boxes and 3 as 10/7/7 smooth boxes) matches his real dimensions (4.5 x 1.8 x 1.5 m, 4.85 x 2 x 2.05, 3.55 x 1.67 x 1.44) within the tolerances: 6 OK lines, exit 0. NEGATIVE: a table that asks for a 15 m long Ember FAILS on major; a table naming a design that does not exist FAILS; a table whose centre is 12 cells off FAILS; a missing file is exit 3; no arguments exit 2.
+RESULTS | ../results/geom_check_op.txt
+CASE    | check
+SCRATCH |
+COPY | @.apps/0_the_title_screen/museum_cars_geometry.pdl | m.pdl
+COPY | @.apps/0_the_title_screen/museum_tiles.pdl | t.pdl
+COPY | @.apps/0_the_title_screen/jobs/museum_cars.dims.pdl | dims.pdl
+WRITE | long.pdl | DESIGN \p vember \p 15.0 \p 1.8 \p 1.5 \p 8 \p 8 \p 20 \p 80\n
+WRITE | ghost.pdl | DESIGN \p ghost \p 4 \p 2 \p 2 \p 1 \p 1 \p 1 \p 9\n
+WRITE | off.pdl | DESIGN \p vember \p 4.5 \p 1.8 \p 1.5 \p 20 \p 8 \p 20 \p 80\n
+WRITE | few.pdl | DESIGN \p sember \p 4.5 \p 2.0 \p 1.5 \p 8 \p 18 \p 11 \p 14\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/geom_op | $HOUSE/@.apps/0_the_title_screen/ops/geom_op.c | -lm
+EXPECT_EXIT | 0 | geom_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/chk | $HOUSE/@.apps/0_the_title_screen/ops/geom_check_op.c | -lm
+EXPECT_EXIT | 0 | geom_check_op-builds-strict
+RUN | $T/geom_op | $T/m.pdl | $T/b.pdl | $T/m3.txt | $T/t.pdl | $T/mc.txt
+EXPECT_EXIT | 0 | the-museum-page-builds
+RUN | grep | -c | ^GEO | $T/m3.txt
+EXPECT_OUT | 167 | 167-shapes-41-plus-62-plus-40-voxel-and-24-smooth
+RUN | $T/chk | $T/m3.txt | $T/dims.pdl
+EXPECT_EXIT | 0 | all-six-designs-match-the-real-dimensions
+EXPECT_OUT | shapes 62 | the-van-has-62-boxes
+RUN | $T/chk | $T/m3.txt | $T/long.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-15-m-long-Ember-fails
+EXPECT_OUT | major 4.5 m vs 15.0 | the-reason-names-the-major-side
+RUN | $T/chk | $T/m3.txt | $T/ghost.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-design-with-no-shapes-fails
+RUN | $T/chk | $T/m3.txt | $T/off.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-centre-12-cells-off-fails
+RUN | $T/chk | $T/m3.txt | $T/few.pdl
+EXPECT_EXIT | 1 | NEGATIVE-too-few-shapes-fails
+RUN | $T/chk | $T/nofile.txt | $T/dims.pdl
+EXPECT_EXIT | 3 | NEGATIVE-an-unreadable-geometry-file-is-exit-3
+RUN | $T/chk
+EXPECT_EXIT | 2 | NEGATIVE-no-arguments-is-exit-2
+CLEAN |

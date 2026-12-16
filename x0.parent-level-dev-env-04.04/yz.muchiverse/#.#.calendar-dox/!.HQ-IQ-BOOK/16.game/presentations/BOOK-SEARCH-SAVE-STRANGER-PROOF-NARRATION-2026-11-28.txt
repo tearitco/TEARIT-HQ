@@ -1,0 +1,19 @@
+# NIGHT 68 - the Book dropdown search and Save proof (tutorial)
+# Characters: THE NARRATOR
+# Voices: THE NARRATOR (en-GB-ThomasNeural)
+
+**THE NARRATOR:** This is the proof and the tutorial for the Book dropdown search in the rpg-edit board, and for the Save row. Every photograph is the real window, driven through the relay on the debil machine. Here is the closed top bar. The second cell reads book, Teropoly. That is the word a stranger looks for.
+
+**THE NARRATOR:** Step one. Click the book cell. A list of forty three books opens, and the last row is a field labelled search. It already holds the focus, six opens out of six. But typing now does nothing: the field is not armed. Press Enter on it, or click it once, and it is armed. Keyboard only, that worked thirteen times out of fourteen.
+
+**THE NARRATOR:** Step two. Read a word off the list, for example snes from Civ SNES, and type it. The list narrows from forty three rows to one: Civ SNES. The part you typed sits in the middle of the name, so it is a real search, not a prefix match. Typing civ leaves two rows. Three passes gave the same counts.
+
+**THE NARRATOR:** Step three. Type letters that match nothing, and the list says no books match, with zero rows, so Enter can open nothing. Enter on a real match opens the first book: Civ SNES, then Teropoly, six opens out of six. One thing looks wrong: after Enter the list stays open and resets to all forty three. Escape closes it.
+
+**THE NARRATOR:** Step four. Open the Player menu and click Save, slot one. The first click only moves the focus; the second click runs it. It copies twenty five game state files into a slot. It does not save placed pieces of the map. Edit, save, edit again without saving, then load: the saved edit comes back and the unsaved one is gone. That held three times out of three.
+
+**THE NARRATOR:** Two findings. First, Backspace through the relay loses presses: sixteen of sixty five were dropped, and nine of fourteen sequences lost at least one. Typed letters never were. Second, and worse: Load on a slot that was never saved reports zero files, and deletes the saved files. Save once before you load. There is no event page here, so there is nothing to show in Blueprintz.
+
+**THE NARRATOR:** The same steps are a harness case, book search stranger. It reads only the screen words and boxes, and the click points it derives are the ones used live. Forty four checks pass, none fail. Six mutants were run and six were caught. Four controls can fail. It ran here in twenty eight seconds and on debil in twenty six, and the older book search case still passes forty seven of forty seven there.
+
+**THE NARRATOR:** Meta report. Concept weight of the case, from the bank operation: reward forty four, punish zero, weight zero point nine seven eight. The routing entry has one logged pass, weight zero point five five, from the tool log with prior five. Route score: search the book dropdown ranks this entry first at one point four two five, fire threshold zero point three, and it fires. Three goals that should not route here went elsewhere. Estimated tokens, an estimate not a measurement: about twenty six hundred with the route, seventy eight hundred without. Not covered: the pixels, the relay itself, and real keyboard Backspace. A human reviews any promotion.

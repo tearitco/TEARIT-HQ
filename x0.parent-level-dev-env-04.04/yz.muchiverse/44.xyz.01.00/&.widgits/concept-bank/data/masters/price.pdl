@@ -1,0 +1,6 @@
+# CONCEPT_MASTER - price.pdl (2026-12-14, claude): the value of one thing expressed in units of another. Used by the fx spokes.
+NODE | price
+KIND | master
+N_SLOTS | 0
+DOC | the amount of one currency, or other good, that buys one unit of another
+SOURCE | hand-authored 2026-12-14 (claude); no weights yet

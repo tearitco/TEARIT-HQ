@@ -1,0 +1,18 @@
+# smoke.job.pdl - hand-off recipe (2026-12-14): smoke_op.c, run by KILO (free Nemotron) on the DESKTOP jb@10.0.0.187 (WORKER row), judged here. Standard for kilo: skill cline-free-worker, section RUN THE WORKERS ON THE DESKTOP WITH KILO.
+JOB | smoke | kilo/nvidia/nemotron-3-ultra-550b-a55b:free,kilo/nvidia/nemotron-3.5-lightning:free,kilo/kilo-auto/free | 600 | @.apps/0_the_title_screen/jobs/smoke.task.txt | smoke_op.c
+INPUT | @.apps/0_the_title_screen/ops/title_step.c
+INPUT | @.apps/0_the_title_screen/jobs/smoke_rules.pdl
+INPUT | @.apps/0_the_title_screen/jobs/smoke_in_a.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_in_b.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_in_c.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_in_d.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_in_e.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_in_f.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_exp_a.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_exp_b.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_exp_c.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_exp_d.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_exp_e.txt
+INPUT | @.apps/0_the_title_screen/jobs/smoke_exp_f.txt
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o s.bin smoke_op.c && for k in a b c d e f; do ./s.bin smoke_rules.pdl smoke_in_$k.txt 10 20 3 > o_$k.txt || exit 1; cmp o_$k.txt smoke_exp_$k.txt || exit 1; done && ./s.bin smoke_rules.pdl nofile.txt 1 2 3 2>/dev/null; [ $? = 3 ] && ./s.bin smoke_rules.pdl smoke_in_a.txt 1 2 2>/dev/null; [ $? = 2 ] && ./s.bin smoke_rules.pdl smoke_rules.pdl 1 2 3 2>/dev/null; [ $? = 0 ]
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 jb@10.0.0.187 "R=/tmp/kjob_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; PATH=\$HOME/.kilo/bin:\$PATH timeout -k 5 {timeout} kilo run --auto -m {model} \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

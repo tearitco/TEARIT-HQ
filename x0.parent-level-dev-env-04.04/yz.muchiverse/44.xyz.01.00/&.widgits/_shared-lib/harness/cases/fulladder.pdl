@@ -1,0 +1,44 @@
+# fulladder (2026-12-01): a 1-bit full adder built from NAND gates only (@.apps/nand-logic/netlists/fulladd.pdl), checked on all 8 rows of the HDL0 truth table (0.hdl0+prisc-bootstrap rv1/full_adder/full_adder_TT.txt). Also: the HDL0 XOR tape is converted by tape_to_netlist and matches our XOR on all four rows.
+RESULTS | ../results/fulladder.txt
+CASE | full-adder-matches-the-hdl0-table
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | nets
+COPYDIR | @.apps/nand-logic/netlists/tapes | tapes
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | fixture: nand_sim compiles
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/tape.+x | $HOUSE/@.apps/nand-logic/ops/tape_to_netlist.c
+EXPECT_EXIT | 0 | fixture: tape_to_netlist compiles
+RUN | $T/nand_sim.+x | $T/nets/fulladd.pdl | a=0 | b=0 | cin=0
+EXPECT_OUT | sum 0 | HDL0 row 000: sum 0
+EXPECT_OUT | cout 0 | HDL0 row 000: carry 0
+RUN | $T/nand_sim.+x | $T/nets/fulladd.pdl | a=0 | b=0 | cin=1
+EXPECT_OUT | sum 1 | HDL0 row 001: sum 1
+EXPECT_OUT | cout 0 | HDL0 row 001: carry 0
+RUN | $T/nand_sim.+x | $T/nets/fulladd.pdl | a=0 | b=1 | cin=0
+EXPECT_OUT | sum 1 | HDL0 row 010: sum 1
+EXPECT_OUT | cout 0 | HDL0 row 010: carry 0
+RUN | $T/nand_sim.+x | $T/nets/fulladd.pdl | a=0 | b=1 | cin=1
+EXPECT_OUT | sum 0 | HDL0 row 011: sum 0
+EXPECT_OUT | cout 1 | HDL0 row 011: carry 1
+RUN | $T/nand_sim.+x | $T/nets/fulladd.pdl | a=1 | b=0 | cin=0
+EXPECT_OUT | sum 1 | HDL0 row 100: sum 1
+EXPECT_OUT | cout 0 | HDL0 row 100: carry 0
+RUN | $T/nand_sim.+x | $T/nets/fulladd.pdl | a=1 | b=0 | cin=1
+EXPECT_OUT | sum 0 | HDL0 row 101: sum 0
+EXPECT_OUT | cout 1 | HDL0 row 101: carry 1
+RUN | $T/nand_sim.+x | $T/nets/fulladd.pdl | a=1 | b=1 | cin=0
+EXPECT_OUT | sum 0 | HDL0 row 110: sum 0
+EXPECT_OUT | cout 1 | HDL0 row 110: carry 1
+RUN | $T/nand_sim.+x | $T/nets/fulladd.pdl | a=1 | b=1 | cin=1
+EXPECT_OUT | sum 1 | HDL0 row 111: sum 1
+EXPECT_OUT | cout 1 | HDL0 row 111: carry 1
+RUN | $T/tape.+x | $T/tapes/xor_hdl0_tape.txt | $T/xor_tape.pdl
+EXPECT_EXIT | 0 | the HDL0 XOR tape converts
+RUN | $T/nand_sim.+x | $T/xor_tape.pdl | r5=0 | r6=1
+EXPECT_OUT | out_r19 1 | the converted HDL0 tape gives XOR(0,1)=1
+RUN | $T/nand_sim.+x | $T/xor_tape.pdl | r5=1 | r6=1
+EXPECT_OUT | out_r19 0 | the converted HDL0 tape gives XOR(1,1)=0
+RUN | sed | -i | /GATE \p x4/d | $T/nets/fulladd.pdl
+EXPECT_EXIT | 0 | NEGATIVE CONTROL: remove the final XOR gate of the sum
+RUN | $T/nand_sim.+x | $T/nets/fulladd.pdl | a=1 | b=0 | cin=0
+EXPECT_OUT | sum 0 | with the gate gone the sum is wrong (it should be 1): sabotage shows

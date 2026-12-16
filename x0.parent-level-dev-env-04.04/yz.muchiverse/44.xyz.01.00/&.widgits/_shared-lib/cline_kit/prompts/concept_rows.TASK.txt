@@ -1,0 +1,8 @@
+Write the file new_concepts.pdl with EXACTLY 7 new concept rows, one per line, nothing else (no comments, no blank lines, no code fence).
+Row format (fields separated by " | "):  CONCEPT | id | parent | realized by | status
+Read concepts.pdl first: copy its style. Rules:
+- the 7 ids: wedge, screw, effort arm, load arm, supporting rope strand, ramp angle, thread pitch. None may already exist in concepts.pdl.
+- parent must be an id that exists in concepts.pdl (for example "simple machine", "lever", "pulley", "inclined plane") or one of the other 6 new ids. wedge and screw have parent "simple machine"; effort arm and load arm have parent "lever"; supporting rope strand has parent "pulley"; ramp angle has parent "inclined plane"; thread pitch has parent "screw".
+- status is PLAN for all 7 (none is built).
+- realized by: one short TRUE sentence of physics (what the thing is and what it trades: force, distance), then "; PLAN: a gym page, one op". Do not invent file names. Keep each row under 300 characters.
+- Real science only: a wedge is two inclined planes back to back that splits or lifts; a screw is an inclined plane wrapped around a shaft; the effort arm is the distance from the pivot to where the push is applied; the load arm is the distance from the pivot to the load; each rope strand that supports the load carries an equal share; the ramp angle sets how much of the weight must be pushed; the thread pitch is the distance the screw advances in one turn.

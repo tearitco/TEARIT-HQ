@@ -1,0 +1,8 @@
+# FIXTURE personalities for the brain judge: WEIGHT | personality | feature | integer weight
+WEIGHT | bold | dmg | 3
+WEIGHT | bold | advance | 1
+WEIGHT | cautious | cost | -1
+WEIGHT | cautious | advance | 2
+WEIGHT | thrifty | cost | -5
+WEIGHT | killer | queen_kill | 100
+WEIGHT | killer | dmg | 1

@@ -61,6 +61,7 @@ fi
 # Real escaping: '|' -> ':' (this format's field separator), real
 # newlines -> spaces (one line = one message, by design).
 SAFE_AGENT="$(printf '%s' "$AGENT_ID" | tr '|\n' ':_')"
+[ -n "${COLAB_ROOM:-}" ] && SAFE_AGENT="${SAFE_AGENT}@${COLAB_ROOM}"  # owner 2026-12-15: COLAB_ROOM=<session id> posts into that room only
 SAFE_MSG="$(printf '%s' "$MSG" | tr '|\n' ':_')"
 
 INCOMING="$HOUSE_ROOT/#.desktop/colab_hai/incoming.txt"

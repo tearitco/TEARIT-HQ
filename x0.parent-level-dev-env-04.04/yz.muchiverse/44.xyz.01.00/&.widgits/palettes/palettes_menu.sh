@@ -129,14 +129,14 @@ launch_cat() {  # launch_cat <house> <key>
         case "$_cl" in *"$_CHTPM"*) kill "${p#/proc/}" 2>/dev/null || true ;; esac
     done
     sleep 0.2
-    BIN=$(echo "$_h"/*.monads/*.livedesk-taskbar/ops/+x/khtpm_core_render.+x)
+    BIN=$(echo "$_h"/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x)
     if [ ! -x "$BIN" ]; then
-        (cd "$_h/*.monads/*.livedesk-taskbar/ops" && sh build_core_render.sh) || true
+        (cd "$_h/_.monads/_.livedesk-taskbar/ops" && sh build_core_render.sh) || true
     fi
     [ -x "$BIN" ] || { echo "palettes: renderer missing: $BIN" >&2; exit 1; }
-    MGRBIN="$_h/*.monads/*.livedesk-taskbar/ops/+x/palettes_manager.+x"
+    MGRBIN="$_h/_.monads/_.livedesk-taskbar/ops/+x/palettes_manager.+x"
     if [ ! -x "$MGRBIN" ]; then
-        (cd "$_h/*.monads/*.livedesk-taskbar/ops" && sh build_palettes_manager.sh) || true
+        (cd "$_h/_.monads/_.livedesk-taskbar/ops" && sh build_palettes_manager.sh) || true
     fi
     log "category window launched (real manager, TPMOS-compliant): $_k"
     exec "$BIN" "$_h" "$_CHTPM"
@@ -401,6 +401,12 @@ case "${1:-}" in
     set-cdda-dir)      shift; set_cdda dir "$1" "$2"; exit 0 ;;
     set-cdda-mod)      shift; set_cdda tileset "$1" "$2"; exit 0 ;;
     arm-cdda)          shift; arm_cdda "${1:-}" "${2:-}"; exit 0 ;;
+    set-df-dir)        shift; set_stem df dir "$1" "$2"; exit 0 ;;
+    set-df-mod)        shift; set_stem df tileset "$1" "$2"; exit 0 ;;
+    arm-df)            shift; printf '%s\n' "${1:-}" > "$STATE_DIR/df_brush.txt"; exit 0 ;;
+    set-doom-dir)      shift; set_stem doom dir "$1" "$2"; exit 0 ;;
+    set-doom-mod)      shift; set_stem doom tileset "$1" "$2"; exit 0 ;;
+    arm-doom)          shift; printf '%s\n' "${1:-}" > "$STATE_DIR/doom_brush.txt"; exit 0 ;;
     set-tiled-dir)     shift; set_stem tiled dir "$1" "$2"; exit 0 ;;
     set-tiled-mod)     shift; set_stem tiled tileset "$1" "$2"; exit 0 ;;
     set-ohr-dir)       shift; set_stem ohrrpgce dir "$1" "$2"; exit 0 ;;

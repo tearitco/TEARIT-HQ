@@ -1,0 +1,79 @@
+# b_supermarket.pdl - a WALMART-STYLE SUPERMARKET (white box, blue facade band, yellow sign, glass entrance with canopy, blue-and-yellow sign tower, back dock, roof units, aisle shelves inside, cart corrals, parking stripes and three cars). DRAFTED by a free worker on the Mac (opencode subq-savant), judged by geom_op + geom_check_op against the real size 110 x 64 m, 12 m (b_supermarket.dims.pdl: OK, 50 shapes), every line read by claude, no change. The worker did NOT browse the web.
+# b_supermarket.pdl - the SUPERMARKET page: ONE design 'supermarket', a WALMART-style big-box store seen from outside.
+# Real size (b_supermarket.dims.pdl): 110 x 64 m = 55 x 32 cells at 1 cell = 2 m, sign tower top 12 m, centred at (32, 20) on the 64 x 44 page.
+# The site IS the design: the store sits at the back (y 16..36) and the parking lot in front (y 4..16), so the bounding box of every
+# supermarket_* shape is exactly 55 x 32 cells; the cars, stripes and corrals stay inside it and never stretch it.
+# Ground is the floor top z = 3.0, heights are levels above it (2 m per level), so every shape starts at z0 >= 3.0.
+# The store is HOLLOW: thin walls (0.3 m = 0.15 cell half thickness) with a 6 m door gap at x 30.5..33.5, a roof slab on top and
+# three aisle shelf rows inside. Colours: tile names from lot_tiles.pdl.
+
+# --- shell: front wall split by the entrance gap, back wall, two side walls (all cwhite)
+BOX | supermarket_wall_front_l | 3.0 | 7.0 | 0 | cwhite | cwhite | 17.5 | 16.15 | 13.0 | 0.15
+BOX | supermarket_wall_front_r | 3.0 | 7.0 | 0 | cwhite | cwhite | 46.5 | 16.15 | 13.0 | 0.15
+BOX | supermarket_wall_back    | 3.0 | 7.0 | 0 | cwhite | cwhite | 32.0 | 35.85 | 27.5 | 0.15
+BOX | supermarket_wall_left    | 3.0 | 7.0 | 0 | cwhite | cwhite |  4.65 | 26.0 | 0.15 | 10.0
+BOX | supermarket_wall_right   | 3.0 | 7.0 | 0 | cwhite | cwhite | 59.35 | 26.0 | 0.15 | 10.0
+
+# --- flat grey roof slab closing the shell (sits on the wall tops, same footprint so the bbox stays exact)
+BOX | supermarket_roof | 7.0 | 7.4 | 0 | cgrey | cgrey | 32.0 | 26.0 | 27.5 | 10.0
+
+# --- front look: blue facade band along the whole front (split at the door), glass entrance filling the gap,
+#     big yellow sign band above it, projecting canopy on two thin posts
+BOX | supermarket_facade_l | 3.4 | 5.6 | 0 | cblue  | cblue  | 17.5 | 15.9 | 13.0 | 0.12
+BOX | supermarket_facade_r | 3.4 | 5.6 | 0 | cblue  | cblue  | 46.5 | 15.9 | 13.0 | 0.12
+BOX | supermarket_entrance | 3.0 | 5.6 | 0 | cglass | cglass | 32.0 | 16.15 | 1.5 | 0.12
+BOX | supermarket_sign     | 5.7 | 6.9 | 0 | yellow | yellow | 32.0 | 15.8 | 4.0 | 0.2
+BOX | supermarket_canopy   | 4.7 | 5.1 | 0 | cwhite | cgrey  | 32.0 | 14.9 | 3.0 | 1.2
+CYL | supermarket_post_l   | 3.0 | 4.7 | cgrey | cgrey | 29.3 | 14.0 | 0.12
+CYL | supermarket_post_r   | 3.0 | 4.7 | cgrey | cgrey | 34.7 | 14.0 | 0.12
+
+# --- tall sign tower beside the entrance: blue shaft, yellow cap; its top z 9.0 is the 12 m of the table
+BOX | supermarket_tower     | 3.0 | 8.0 | 0 | cblue  | cblue  | 37.0 | 15.2 | 0.8 | 0.5
+BOX | supermarket_tower_top | 8.0 | 9.0 | 0 | yellow | yellow | 37.0 | 15.2 | 0.9 | 0.6
+
+# --- back loading dock: three grey dock doors on the rear wall
+BOX | supermarket_dock_1 | 3.0 | 5.4 | 0 | cgrey | cgrey | 12.0 | 36.0 | 1.6 | 0.12
+BOX | supermarket_dock_2 | 3.0 | 5.4 | 0 | cgrey | cgrey | 24.0 | 36.0 | 1.6 | 0.12
+BOX | supermarket_dock_3 | 3.0 | 5.4 | 0 | cgrey | cgrey | 48.0 | 36.0 | 1.6 | 0.12
+
+# --- roof units: grey boxes standing on the roof slab (air handling and skylights read from outside)
+BOX | supermarket_roof_unit_1 | 7.4 | 8.2 | 0 | cgrey | cgrey | 14.0 | 23.0 | 1.4 | 1.0
+BOX | supermarket_roof_unit_2 | 7.4 | 8.2 | 0 | cgrey | cgrey | 22.0 | 30.0 | 1.4 | 1.0
+BOX | supermarket_roof_unit_3 | 7.4 | 8.2 | 0 | cgrey | cgrey | 42.0 | 21.0 | 1.4 | 1.0
+BOX | supermarket_roof_unit_4 | 7.4 | 8.2 | 0 | cgrey | cgrey | 50.0 | 31.0 | 1.4 | 1.0
+
+# --- inside: three low aisle shelf rows (red, orange, green) so the hollow shell reads as a supermarket
+BOX | supermarket_shelf_1 | 3.0 | 4.3 | 0 | cred   | cred   | 32.0 | 20.5 | 9.0 | 0.35
+BOX | supermarket_shelf_2 | 3.0 | 4.3 | 0 | corange | corange | 32.0 | 24.5 | 9.0 | 0.35
+BOX | supermarket_shelf_3 | 3.0 | 4.3 | 0 | cgreen | cgreen | 32.0 | 28.5 | 9.0 | 0.35
+
+# --- parking lot in front (y 4..16): thin white stripe lines on the ground, two rows of stalls either side of the walkway
+BOX | supermarket_stripe_01 | 3.0 | 3.1 | 0 | cwhite | cwhite |  8.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_02 | 3.0 | 3.1 | 0 | cwhite | cwhite | 11.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_03 | 3.0 | 3.1 | 0 | cwhite | cwhite | 14.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_04 | 3.0 | 3.1 | 0 | cwhite | cwhite | 17.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_05 | 3.0 | 3.1 | 0 | cwhite | cwhite | 20.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_06 | 3.0 | 3.1 | 0 | cwhite | cwhite | 23.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_07 | 3.0 | 3.1 | 0 | cwhite | cwhite | 26.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_08 | 3.0 | 3.1 | 0 | cwhite | cwhite | 38.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_09 | 3.0 | 3.1 | 0 | cwhite | cwhite | 41.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_10 | 3.0 | 3.1 | 0 | cwhite | cwhite | 44.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_11 | 3.0 | 3.1 | 0 | cwhite | cwhite | 47.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_12 | 3.0 | 3.1 | 0 | cwhite | cwhite | 50.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_13 | 3.0 | 3.1 | 0 | cwhite | cwhite | 53.0 | 5.75 | 0.04 | 1.75
+BOX | supermarket_stripe_14 | 3.0 | 3.1 | 0 | cwhite | cwhite | 56.0 | 5.75 | 0.04 | 1.75
+
+# --- row of shopping-cart corrals between the stalls and the store (small grey boxes, kept clear of the walkway)
+BOX | supermarket_corral_1 | 3.0 | 3.6 | 0 | cgrey | cgrey | 15.0 | 10.5 | 0.7 | 0.3
+BOX | supermarket_corral_2 | 3.0 | 3.6 | 0 | cgrey | cgrey | 20.0 | 10.5 | 0.7 | 0.3
+BOX | supermarket_corral_3 | 3.0 | 3.6 | 0 | cgrey | cgrey | 25.0 | 10.5 | 0.7 | 0.3
+BOX | supermarket_corral_4 | 3.0 | 3.6 | 0 | cgrey | cgrey | 40.0 | 10.5 | 0.7 | 0.3
+BOX | supermarket_corral_5 | 3.0 | 3.6 | 0 | cgrey | cgrey | 45.0 | 10.5 | 0.7 | 0.3
+
+# --- a few parked cars nose-in between the stripes: a body BOX and a smaller cab BOX, red / green / blue
+BOX | supermarket_car_1_body | 3.0  | 3.5  | 0 | cred   | cred   |  9.5 | 5.6 | 0.45 | 1.05
+BOX | supermarket_car_1_cab  | 3.5  | 3.95 | 0 | cred   | cred   |  9.5 | 6.2 | 0.38 | 0.45
+BOX | supermarket_car_2_body | 3.0  | 3.5  | 0 | cgreen | cgreen | 15.5 | 5.6 | 0.45 | 1.05
+BOX | supermarket_car_2_cab  | 3.5  | 3.95 | 0 | cgreen | cgreen | 15.5 | 6.2 | 0.38 | 0.45
+BOX | supermarket_car_3_body | 3.0  | 3.5  | 0 | cblue  | cblue  | 45.5 | 5.6 | 0.45 | 1.05
+BOX | supermarket_car_3_cab  | 3.5  | 3.95 | 0 | cblue  | cblue  | 45.5 | 6.2 | 0.38 | 0.45

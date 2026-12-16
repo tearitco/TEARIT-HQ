@@ -1,0 +1,78 @@
+# rmmc_ride (2026-11-30, D201, roadmap Track C step C1): the car gets USE KEYS. ONE new rule op verb, vox_op ride (get in: nearest car whose driver door cell is within RULE veh_enter_reach, opens the door, locked needs car_key; get out when seated), the verb page `ride` (key h) and the arrows on the walk page DRIVE while seated (rmmc_verb maps them to vox_op drive). The car itself is the D161/D178 row set (case rmmc_car). Scratch house and ledger only.
+# Geometry by hand: a car spawned at 143,6,100 facing east has its rear-left origin there; the driver seat is at local f=1,r=0 = cell 144,100; the left door cell is r=-1 = 144,99 (north of the seat).
+RESULTS | ../results/rmmc_ride.txt
+CASE | ride-gets-in-drives-with-the-arrows-and-gets-out
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | touch | $T/led.txt
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | c1 | car | 143 | 6 | 100 | e
+EXPECT_EXIT | 0 | a car stands on the grass at 143,100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_EXIT | 13 | NEGATIVE CONTROL: from 140,100 the door cell 144,99 is 4 cells away (17 > reach squared 4): no car within reach
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 144 | 6 | 99
+EXPECT_EXIT | 0 | two short hops to the left door cell 144,99 (one MOVE row may only go so far)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_EXIT | 27 | NEGATIVE CONTROL: at the door with no key the locked door refuses (27)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | car_key | 1 | bag
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_EXIT | 0 | with the key ride opens the door and sits down
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | car=c1 | where says she is in car c1
+RUN | grep | -c | VDOOR | $T/led.txt
+EXPECT_OUT_IS | 1 | HAND: exactly one VDOOR row (open) and
+RUN | grep | -c | VENTER | $T/led.txt
+EXPECT_OUT_IS | 1 | exactly one VENTER row: ride is door + enter, no new row kind
+ENV | GAME_ARG | n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_verb.+x | walk
+EXPECT_EXIT | 0 | the up arrow while seated is a drive row, not the refused walk (29)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vstate | $T/h/@.apps/rmmc/vox | $T/led.txt | c1
+EXPECT_OUT | speed_um=289897 | OBSERVED pin (not by hand): one throttle 100 step gives 289897 micrometres per second
+RUN | grep | -c | VDRIVE | $T/led.txt
+EXPECT_OUT_IS | 1 | one VDRIVE row for one key
+ENV | GAME_ARG | s
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_verb.+x | walk
+EXPECT_EXIT | 0 | the down arrow is throttle -100: it slows the car
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vstate | $T/h/@.apps/rmmc/vox | $T/led.txt | c1
+EXPECT_OUT | speed_um=153329 | OBSERVED pin (not by hand): -100 after one +100 step leaves 153329, less than the 289897 before: the down arrow slows the car (a harder stop is the brake flag, not mapped yet)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_EXIT | 0 | the same ride verb gets her out when seated and slow
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT_IS | at=144,6,99 spawn=140,6,100 face=- | HAND: landed on the left door cell 144,99, no car= suffix any more
+ENV | GAME_ARG | e
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_verb.+x | walk
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | where | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_OUT | at=145,6,99 | CONTROL: on foot the east arrow is the ordinary walk (144 to 145)
+CASE | sabotage
+SCRATCH
+INCLUDE | ../fixtures/rmmc_house.pdl
+COPY | @.apps/vox/ops/vox_op.c | m/m1.c
+RUN | touch | $T/led.txt
+RUN | cp | $T/m/m1.c | $T/m/o1.c
+RUN | sed | -i | s/if (!in_reach(a, dx, v->y, dz, R("veh_enter_reach"))) continue; int d =/if (0) continue; int d =/ | $T/m/m1.c
+RUN | cmp | -s | $T/m/m1.c | $T/m/o1.c
+EXPECT_EXIT | 1 | VACUITY-mutant-1-(ride-ignores-the-reach)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m/v1.+x | $T/m/m1.c
+EXPECT_EXIT | 0 | mutant 1 compiles
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 140 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | vspawn | $T/h/@.apps/rmmc/vox | $T/led.txt | c1 | car | 143 | 6 | 100 | e
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | give | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | car_key | 1 | bag
+RUN | $T/m/v1.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_EXIT | 12 | TWO-GUARDS (not a caught mutant): with the reach test removed from the nearest-car loop, the door test inside door still refuses (12 out of reach)
+COPY | @.apps/rmmc/ops/rmmc_verb.c | m/rv.c
+RUN | cp | $T/m/rv.c | $T/m/orv.c
+RUN | sed | -i | s/strstr(o2, " car=") != NULL/0/ | $T/m/rv.c
+RUN | cmp | -s | $T/m/rv.c | $T/m/orv.c
+EXPECT_EXIT | 1 | VACUITY-mutant-2-(the-arrows-never-drive)-really-changed-the-source
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rv_mut.+x | $T/m/rv.c
+EXPECT_EXIT | 0 | mutant 2 compiles
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 142 | 6 | 100
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | move | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 144 | 6 | 99
+EXPECT_EXIT | 0 | two short hops to the left door cell 144,99 (one MOVE row may only go so far)
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | ride | $T/h/@.apps/rmmc/vox | $T/led.txt | asa
+EXPECT_EXIT | 0 | (setup) seated in the scratch house
+ENV | GAME_ARG | n
+RUN | $T/h/@.apps/rmmc/ops/+x/rv_mut.+x | walk
+RUN | grep | -c | VDRIVE | $T/led.txt
+EXPECT_OUT_IS | 0 | SABOTAGE-caught: with the in-car detection removed the arrow is a plain walk, which the car refuses (29): no VDRIVE row, where the real op writes one

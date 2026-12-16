@@ -1,0 +1,7 @@
+# SR latch from two cross-coupled NANDs, active-low inputs: sn=0 sets q=1, rn=0 resets q=0 (both 1 = hold, which needs a clocked run; see the case)
+INPUT | sn | 1
+INPUT | rn | 1
+GATE | g1 | sn | qn | q
+GATE | g2 | rn | q | qn
+OUTPUT | q | q
+OUTPUT | qn | qn

@@ -1,0 +1,46 @@
+# Centroid parts. One file is the blueprint. centroid_parts_op stamps the island and the room onto a desk cells.txt.
+# A part shows under My Palettes / centroid. Terumon thumbs are not these parts.
+PART | centroid.island | 32 | 24 | taper
+PART | centroid.room | 5 | 5 | wall
+PART | centroid.wall | 1 | 1 | wall
+PART | centroid.door | 2 | 1 | door
+PART | centroid.roof | 5 | 5 | roof
+PART | centroid.bridge | 2 | 3 | bridge
+PART | centroid.isle | 8 | 6 | taper
+# A window box is in the cell's own space. 0,0,0 is the cell's minimum corner. y is up. dir is the face the pane looks out of.
+# The wall is three cubes: y 1-2 and 2-3 are the door, y 3-4 is the window. Same band as the door transom (3.05-3.90). y 2 is one voxel too low.
+# FACE | dir | x0 | y0 | z0 | x1 | y1 | z1
+FACE | north | 0.08 | 3.05 | -0.10 | 0.92 | 3.90 | 0.00
+FACE | east | 1.00 | 3.05 | 0.08 | 1.10 | 3.90 | 0.92
+FACE | south | 0.08 | 3.05 | 1.00 | 0.92 | 3.90 | 1.10
+FACE | west | -0.10 | 3.05 | 0.08 | 0.00 | 3.90 | 0.92
+# WIN | ox | oy | dir    ox,oy are cells from the room origin, which is 0,0 of the room.
+WIN | 0 | 0 | north
+WIN | 1 | 0 | north
+WIN | 2 | 0 | north
+WIN | 3 | 0 | north
+WIN | 4 | 0 | north
+WIN | 0 | 4 | south
+WIN | 1 | 4 | south
+WIN | 3 | 4 | south
+WIN | 4 | 4 | south
+WIN | 0 | 1 | west
+WIN | 0 | 2 | west
+WIN | 0 | 3 | west
+WIN | 4 | 1 | east
+WIN | 4 | 2 | east
+WIN | 4 | 3 | east
+NEED | centroid.island | stone | 1
+NEED | centroid.room | wood | 15
+NEED | centroid.room | stone | 15
+NEED | centroid.wall | stone | 1
+NEED | centroid.door | wood | 2
+NEED | centroid.roof | stone | 25
+NEED | centroid.bridge | wood | 6
+NEED | centroid.isle | stone | 1
+CONCEPT | centroid.island | centroid | centroid | tapered flying island; stone under the grass
+CONCEPT | centroid.room | centroid | centroid | grass room of wall columns; wood and stone
+CONCEPT | centroid.wall | centroid | centroid | one column, wall slot 36; stone
+CONCEPT | centroid.roof | centroid | centroid | one cap on the room, on the wall tops; stone
+CONCEPT | centroid.bridge | centroid | centroid | a span with sky under it; the islands do not touch
+CONCEPT | centroid.isle | centroid | centroid | the smaller island past the bridge; stone under the grass

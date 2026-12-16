@@ -1,0 +1,33 @@
+# blocks.pdl (rmmc skin of vox, D137) - block kinds = the tile names of the island legend (rmmc-0001/seed/legend.txt SLOT rows), so the heightmap kinds are those names.
+# BLOCK | kind | hardness | tool_best | min_power | drops | count | solid | opaque | light | gravity | flammable   (break and place are NOT VERIFIED on the island yet: these rows only make the walk rules see solid or not)
+BLOCK | grass_top  | 2 | shovel | 0 | dirt    | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | grass_side | 2 | shovel | 0 | dirt    | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | dirt       | 2 | shovel | 0 | dirt    | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | stone      | 6 | pick   | 2 | stone   | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | sand       | 2 | shovel | 0 | sand    | 1 | 1 | 1 | 0 | 1 | 0
+BLOCK | snow       | 1 | shovel | 0 | snow    | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | snow_side  | 2 | shovel | 0 | dirt    | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | wood_side  | 4 | axe    | 0 | wood_side | 1 | 1 | 1 | 0 | 0 | 1
+BLOCK | wood_top   | 4 | axe    | 0 | wood_side | 1 | 1 | 1 | 0 | 0 | 1
+BLOCK | leaves     | 1 | shears | 0 | leaves  | 1 | 1 | 0 | 0 | 0 | 1
+BLOCK | gravel     | 2 | shovel | 0 | gravel  | 1 | 1 | 1 | 0 | 1 | 0
+BLOCK | water      | 0 | -      | 0 | -       | 0 | 0 | 0 | 0 | 0 | 0
+# new blocks (2026-11-25): sandstone is the side of the sand terraces (a distinct tile), planks are the hotbar/crafted wood, craft_table is the crafting table (single tile, all faces)
+BLOCK | sandstone   | 3 | pick   | 0 | sandstone | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | planks      | 3 | axe    | 0 | planks  | 1 | 1 | 1 | 0 | 0 | 1
+BLOCK | craft_table | 3 | axe    | 0 | craft_table | 1 | 1 | 1 | 0 | 0 | 1
+# D158 / D159: charcoal is what burnt wood becomes; water_f1..3 are flowing water (level = how many cells it may still spread sideways; the name starts with water so wading rules treat it as water); bedrock never breaks (hardness above RULE indestructible_hardness)
+BLOCK | charcoal | 2 | shovel | 0 | charcoal | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | water_f1 | 0 | - | 0 | - | 0 | 0 | 0 | 0 | 0 | 0
+BLOCK | water_f2 | 0 | - | 0 | - | 0 | 0 | 0 | 0 | 0 | 0
+BLOCK | water_f3 | 0 | - | 0 | - | 0 | 0 | 0 | 0 | 0 | 0
+BLOCK | bedrock | 99 | pick | 99 | - | 0 | 1 | 1 | 0 | 0 | 0
+# D180 (2026-11-29): the multi-storey building (bld_op gen writes these kinds). A stair is a full solid block one level above the last, so the vox climb rule (step_up 1) walks it; the closed door is a wooden block you mine open (the real door is another book's, MVP).
+BLOCK | brick       | 3 | pick   | 0 | brick   | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | roof        | 3 | pick   | 0 | roof    | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | stair       | 3 | pick   | 0 | stair   | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | glass       | 1 | -      | 0 | -       | 0 | 1 | 0 | 0 | 0 | 0
+BLOCK | door_closed | 2 | axe    | 0 | planks  | 1 | 1 | 1 | 0 | 0 | 1
+# vehicle test map (2026-11-30, owner: "new map ... dedicated strip and pad ... roads for the cars"): asphalt runway, a concrete landing pad, a two-lane road loop and a small lake (rocket landing later). Same rules as rmmc; only the terrain differs.
+BLOCK | asphalt  | 3 | pick   | 0 | asphalt | 1 | 1 | 1 | 0 | 0 | 0
+BLOCK | concrete | 4 | pick   | 0 | concrete | 1 | 1 | 1 | 0 | 0 | 0

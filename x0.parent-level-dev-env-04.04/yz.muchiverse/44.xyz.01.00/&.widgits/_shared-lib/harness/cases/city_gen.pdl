@@ -1,0 +1,45 @@
+# city_gen (2026-12-14): the deterministic city chunk generator. HAND VALUES come from an INDEPENDENT oracle (a node script, not the C code) kept as data in @.apps/0_the_title_screen/jobs/: city_42_0_0.txt (the chunk shown to the worker), city_expected.txt (12 chunks, seeds 1 and 42) and city_holdout.txt (8 chunks never shown to the worker: seeds 7 and 2147483647, negative chunks, chunk 100 -100). The layout rule: global cell gx = cx*16+lx; road '=' where gx or gz is a multiple of 8, pavement '.' next to it, inside a block a hashed park 'p' or a height digit 1 to 9; floor modulo so negative chunks work. Nothing is stored; any chunk is made alone.
+RESULTS | ../results/city_gen.txt
+CASE    | chunks
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/city_gen_op.c | city_gen_op.c
+COPY | @.apps/0_the_title_screen/jobs/city_42_0_0.txt | city_42_0_0.txt
+COPY | @.apps/0_the_title_screen/jobs/city_expected.txt | city_expected.txt
+COPY | @.apps/0_the_title_screen/jobs/city_holdout.txt | city_holdout.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | c.bin | city_gen_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | ./c.bin 42 0 0 > a.txt
+RUN | cmp | a.txt | city_42_0_0.txt
+EXPECT_EXIT | 0 | chunk-42-0-0-is-byte-identical-to-the-oracle
+RUN | sh | -c | ./c.bin 1 0 0 > b1.txt; sed -n 1,17p city_expected.txt > e1.txt
+RUN | cmp | b1.txt | e1.txt
+EXPECT_EXIT | 0 | seed-1-chunk-0-0-matches-the-oracle
+RUN | sh | -c | ./c.bin 7 -3 4 > b2.txt; sed -n 18,34p city_holdout.txt > e2.txt
+RUN | cmp | b2.txt | e2.txt
+EXPECT_EXIT | 0 | HELD-OUT-a-negative-chunk-x-matches-the-oracle-floor-modulo
+RUN | sh | -c | ./c.bin 7 -1 -1 > b3.txt; sed -n 52,68p city_holdout.txt > e3.txt
+RUN | cmp | b3.txt | e3.txt
+EXPECT_EXIT | 0 | HELD-OUT-both-coordinates-negative-match-the-oracle
+RUN | sh | -c | ./c.bin 2147483647 100 -100 > b4.txt; sed -n 103,119p city_holdout.txt > e4.txt
+RUN | cmp | b4.txt | e4.txt
+EXPECT_EXIT | 0 | HELD-OUT-the-largest-seed-and-a-far-chunk-match-the-oracle
+RUN | grep | -c | ^================$ | a.txt
+EXPECT_OUT | 2 | rows-0-and-8-of-chunk-0-0-are-solid-roads-no-seam-at-the-chunk-edge
+RUN | sh | -c | ./c.bin 42 1 0 > r.txt; ./c.bin 42 0 0 > l.txt
+EXPECT_HAS | r.txt | CHUNK 42 1 0 | the-neighbour-chunk-says-who-it-is
+EXPECT_HAS | l.txt | =.......=....... | the-block-row-pattern-repeats-every-8-cells-pavement-both-sides
+RUN | sh | -c | ./c.bin 5 0 0 > s5.txt; ./c.bin 6 0 0 > s6.txt
+RUN | cmp | -s | s5.txt | s6.txt
+EXPECT_EXIT | 1 | NEGATIVE-a-different-seed-gives-a-different-city
+RUN | sh | -c | ./c.bin 42 0 0 > again.txt
+RUN | cmp | a.txt | again.txt
+EXPECT_EXIT | 0 | the-same-input-gives-the-same-bytes
+RUN | ./c.bin | 1 | 2
+EXPECT_EXIT | 2 | a-missing-argument-is-refused
+RUN | ./c.bin | x | 0 | 0
+EXPECT_EXIT | 2 | a-non-number-is-refused
+RUN | ./c.bin | -1 | 0 | 0
+EXPECT_EXIT | 2 | a-negative-seed-is-refused
+RUN | ./c.bin | 1 | 0 | 0 | 9
+EXPECT_EXIT | 2 | an-extra-argument-is-refused
+CLEAN |

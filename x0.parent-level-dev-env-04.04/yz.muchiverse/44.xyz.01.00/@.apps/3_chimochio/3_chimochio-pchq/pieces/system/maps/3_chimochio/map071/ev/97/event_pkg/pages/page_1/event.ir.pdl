@@ -1,0 +1,15 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | 97
+STATE        | source               | events-hq
+NODE         | id=1 type=comment | text=mv 355 Player gets 2 actions per turn.
+NODE         | id=2 type=comment | text=mv 355 GLOBAL RULES
+NODE         | id=3 type=show_text | text=Each player starts with 1 million dollars.|speaker=
+NODE         | id=4 type=comment | text=mv 355 // each human unit may move 3 spaces per
+NODE         | id=5 type=comment | text=mv 355 //Merchant may only move 1 square per tu
+NODE         | id=6 type=comment | text=mv 355 Defend last entirety of opponents turn.
+NODE         | id=7 type=comment | text=mv 355 Peices will hold their own money
+NODE         | id=8 type=comment | text=mv 355 Money is paid to ceo or hacker in even o
+NODE         | id=9 type=comment | text=mv 355 Each peice may pay for items it buys
+NODE         | id=10 type=comment | text=mv 355 in inventory each peice holds its own it
+NODE         | id=11 type=comment | text=mv 355 this maximizes logistics fun
