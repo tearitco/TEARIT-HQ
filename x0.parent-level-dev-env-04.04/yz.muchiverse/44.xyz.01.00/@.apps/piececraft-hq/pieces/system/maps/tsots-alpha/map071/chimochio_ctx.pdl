@@ -1,0 +1,28 @@
+# chimochio_ctx.pdl -- INSTALLED 2026-12-15 (chim-build20 proposal, lead-reviewed). Presence of this file in a desk dir switches pc_entity_ctx.sh mapev menus to chim direct-action rows; the row commands below are the declaration (generator branch implements them).
+# No existing reader parses this file today: pc_entity_ctx.sh hardcodes its verb
+# list per KIND (ops/pc_entity_ctx.sh:185-195) and labels in label_for
+# (pc_entity_ctx.sh:202-228). This file is the data a human would lift into
+# those two places (or into a future data-driven reader). Row shape follows
+# the house pipe idiom | field | field | (cf. keybinds.pdl VERB rows).
+#
+# Placeholders are bound at menu-generation time from the click that opened
+# the menu (pc_entity_ctx.sh:48-65 / 240-275):
+#   {x} {y} {z}     clicked / selector cell (pick.txt sel_x/sel_y/sel_z)
+#   {kind} {id}     picked kind + id (pick.txt kind=/id=, or footer ent_* row)
+#   {unit}          ledger unit derived at ({x},{y})   <-- NO existing binder:
+#                   chim ops address units by ledger id (Actor1-2), pick.txt
+#                   carries only the sheet name (Actor1). See md section 3.
+#   {target}        ledger unit derived at ({x},{y}) for capture/skill rows
+#   {sel_x} {sel_y} xelector selector cell (for "Move here...")
+#
+# CTXROW | <verb> | <label> | <route: inbox|direct> | <command template>
+CTXROW | MOVEHERE | Move here... | direct | sh -c 'exec "$HOUSE/@.apps/chimochio/ops/+x/chim_play_op.+x" "$HOUSE/@.apps/chimochio" "$MAPDIR" "$LEDGER" move {unit} {sel_x} {sel_y}'
+CTXROW | CAPTURE  | Capture      | direct | sh -c 'exec "$HOUSE/@.apps/chimochio/ops/+x/chim_play_op.+x" "$HOUSE/@.apps/chimochio" "$MAPDIR" "$LEDGER" capture {unit} {target}'
+CTXROW | CAPTURE2 | Capture (validate) | direct | sh -c 'exec "$HOUSE/@.apps/chimochio/ops/+x/chim_capture2_op.+x" "$HOUSE/@.apps/chimochio/rules.pdl" "$LEDGER" {unit} {target} loyalty'
+CTXROW | SKILL    | Skill...     | direct | sh -c 'exec "$HOUSE/@.apps/chimochio/ops/+x/chim_skill_op.+x" "$HOUSE/@.apps/chimochio/rules.pdl" "$LEDGER" {unit} bolt {x} {y}'
+CTXROW | TRADE    | Trade...     | direct | sh -c 'exec "$HOUSE/@.apps/chimochio/ops/+x/chim_trade_op.+x" "$HOUSE/@.apps/chimochio/rules.pdl" "$LEDGER" holdings {seat}'
+CTXROW | INFO     | Info         | inbox  | CTX_INSPECT {x} {y} {z} {id} {kind} _ _
+# route=inbox rows need a new CTX_<VERB> branch in pc_menu_input.c (today:
+# INSPECT/DELETE/COPY/PASTE/PLACE/STOP/EVENTS/INVENTORY/DIR only, else
+# "not implemented yet", pc_menu_input.c:1401-1488). route=direct rows are
+# the ACT precedent (pc_entity_ctx.sh:267-272) and need no inbox branch.
