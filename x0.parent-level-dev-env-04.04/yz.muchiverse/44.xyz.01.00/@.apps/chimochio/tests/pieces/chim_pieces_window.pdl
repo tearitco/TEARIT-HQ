@@ -1,0 +1,91 @@
+# chim_pieces_window.pdl - piece-browser / trainer window declared as DATA
+# (scratch sketch, 2026-12-15, NOT installed in the live house, NOT compiled).
+# Row shapes follow ONLY the proven dialect:
+#   &.widgits/_shared-lib/ops/layout_window_op.c header (row list + field counts)
+#   /tmp/opencode/chim-build25/jobs_windows.pdl (SOURCE/WINDOW/COLUMN/LIST/
+#     TEXT/BUTTON idioms, incl. the BUTTON-pair stepper idiom of chim-time)
+# The faithful core: a LIST of pieces bound to a SOURCE, TEXT detail fields
+# for the selected piece, and BUTTON rows that name chim_pieces_op verbs.
+# UNPROVEN constructs (marked UNKNOWN; the compiler would emit skeletons for
+# the ${...} feed keys but no manager verb fills them yet):
+#   UNKNOWN-1  SOURCE feed verbs `list-classes` / `list-skills` do not exist
+#              in chim_pieces_op (its verbs are gen/list/show/mod/apply);
+#              a lead patch must add feed verbs or feed classes.pdl /
+#              RULE | skill rows some other way.
+#   UNKNOWN-2  ${sel_*} detail fields: layout_window_op emits empty feed
+#              keys; filling them from the SELECTed piece row is manager
+#              work no existing layout demonstrates.
+#   UNKNOWN-3  stepper semantics: the dialect has no text field, so numeric
+#              fields are moved by BUTTON pairs. jobs_windows.pdl proves
+#              the BUTTON-pair shape (`ev_target_step west`), but a
+#              `STEP <unit> <field> -1|+1` verb does not exist in
+#              chim_pieces_op - the real verb is `mod <unit> <field>=<value>`,
+#              which needs the CURRENT value (${sel_atk} etc.), so the
+#              manager must compute the new value or a STEP verb must wrap
+#              mod. Either way: unproven, do not assume.
+#   UNKNOWN-4  'chim_pieces_op.sh' action wrapper: jobs_windows.pdl uses
+#              '<op>.sh' '<verb> ...' actions; whether chim_pieces_op gets
+#              such a wrapper (and how its fixed <mapdir> <rules> <classes>
+#              <pieces> prefix args are supplied) is undecided.
+#   UNKNOWN-5  LIST action SELECT / TOGGLE-SKILL verbs on the wrapper.
+# Module is '-' (no module shipped), as in jobs_windows.pdl.
+RULE   | max_depth | 3
+# SOURCE | id | command (the op's verb, NOT run by the compiler) | bind | fields | count_key
+SOURCE | pieces  | chim_pieces_op list          | pc | unit,sheet,class,atk,def,move,range,hp,skills | n_pieces
+SOURCE | classes | chim_pieces_op list-classes  | cl | slug | n_classes
+SOURCE | skills  | chim_pieces_op list-skills   | sk | name | n_skills
+# WINDOW | id | title | class | size | vars | module | key | modes
+WINDOW | chim-pieces | Piece Browser | database-window | 1040x640 | chim_pieces_ui.txt | - | - | -
+COLUMN | chim-pieces | pieces | 260px  | pieces | sidebar | chim-nav
+COLUMN | chim-pieces | detail | grow=2 | -      | panel   | chim-main
+COLUMN | chim-pieces | mods   | grow=1 | -      | panel   | chim-modpanel
+# --- left sidebar: pick a piece (the registry row to inspect / mod) ---
+TEXT   | chim-pieces.pieces | side-hdr | Pieces | - | chim-side-hdr
+# LIST | window.column | source | label | action | scroll | class | empty_id | empty_label | empty_show | empty_class
+LIST   | chim-pieces.pieces | pieces | ${pc.unit}  ${pc.sheet}  ${pc.class} | 'chim_pieces_op.sh' 'SELECT ${pc.unit}' | yes | chim-piece | pieces-empty | No pieces. | ${pieces_empty} | chim-quiet
+TEXT   | chim-pieces.pieces | sel-unit | ${sel_unit} | ${sel_show} | chim-sel-name
+TEXT   | chim-pieces.pieces | sel-hint | Mods apply to the selected piece. | ${sel_show} | chim-quiet
+# --- centre panel: detail fields of the selected piece (read-only TEXTs;
+#     editing is by the stepper BUTTONs in the right panel, since the
+#     dialect has no text field - jobs_windows.pdl target-stepper idiom) ---
+TEXT   | chim-pieces.detail | detail-hdr | Selected piece | ${sel_show} | chim-side-hdr
+TEXT   | chim-pieces.detail | f-unit   | Unit ${sel_unit} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-sheet  | Sheet ${sel_sheet} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-char   | Char ${sel_char} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-pos    | At ${sel_x},${sel_y} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-class  | Class ${sel_class} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-atk    | Attack ${sel_atk} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-def    | Defence ${sel_def} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-move   | Move ${sel_move} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-range  | Range ${sel_range} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-hp     | HP ${sel_hp} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | f-skills | Skills ${sel_skills} | ${sel_show} | chim-field
+TEXT   | chim-pieces.detail | classlv  | ${sel_classlv} | ${sel_show} | chim-quiet
+TEXT   | chim-pieces.detail | detail-msg | ${msg} | ${msg} | chim-quiet
+# --- right panel: mod steppers (BUTTON pairs; UNKNOWN-3 above) ---
+TEXT   | chim-pieces.mods | mods-hdr | Mod selected piece | ${sel_show} | chim-side-hdr
+TEXT   | chim-pieces.mods | atk-now    | Attack ${sel_atk} | ${sel_show} | chim-sel-sub
+BUTTON | chim-pieces.mods | atk-minus  | Attack - | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} atk -1' | chim-step
+BUTTON | chim-pieces.mods | atk-plus   | Attack + | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} atk +1' | chim-step
+TEXT   | chim-pieces.mods | def-now    | Defence ${sel_def} | ${sel_show} | chim-sel-sub
+BUTTON | chim-pieces.mods | def-minus  | Defence - | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} def -1' | chim-step
+BUTTON | chim-pieces.mods | def-plus   | Defence + | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} def +1' | chim-step
+TEXT   | chim-pieces.mods | move-now   | Move ${sel_move} | ${sel_show} | chim-sel-sub
+BUTTON | chim-pieces.mods | move-minus | Move - | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} move -1' | chim-step
+BUTTON | chim-pieces.mods | move-plus  | Move + | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} move +1' | chim-step
+TEXT   | chim-pieces.mods | range-now  | Range ${sel_range} | ${sel_show} | chim-sel-sub
+BUTTON | chim-pieces.mods | range-minus | Range - | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} range -1' | chim-step
+BUTTON | chim-pieces.mods | range-plus  | Range + | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} range +1' | chim-step
+TEXT   | chim-pieces.mods | hp-now     | HP ${sel_hp} | ${sel_show} | chim-sel-sub
+BUTTON | chim-pieces.mods | hp-minus   | HP - | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} hp -1' | chim-step
+BUTTON | chim-pieces.mods | hp-plus    | HP + | ${sel_show} | 'chim_pieces_op.sh' 'STEP ${sel_unit} hp +1' | chim-step
+# class cycle (UNKNOWN-1 classes source; UNKNOWN-3 cycling semantics)
+BUTTON | chim-pieces.mods | class-next | Next class | ${sel_show} | 'chim_pieces_op.sh' 'STEP-CLASS ${sel_unit} next' | chim-step
+# skills toggle list (UNKNOWN-1 skills source; UNKNOWN-5 TOGGLE-SKILL verb)
+TEXT   | chim-pieces.mods | skills-hdr | Skills | ${sel_show} | chim-side-hdr
+LIST   | chim-pieces.mods | skills | ${sk.name} | 'chim_pieces_op.sh' 'TOGGLE-SKILL ${sel_unit} ${sk.name}' | yes | chim-skill | skills-empty | No skills. | ${skills_empty} | chim-quiet
+# apply: emit the shadow rules file (range_lim rows go live; the rest is
+# TRAINING-DATA-ONLY - see chim_pieces_op.c apply header)
+BUTTON | chim-pieces.mods | apply-btn | APPLY | - | 'chim_pieces_op.sh' 'APPLY' | chim-play
+TEXT   | chim-pieces.mods | mods-msg | ${mod_msg} | ${mod_msg} | chim-quiet
+BUTTON | chim-pieces.mods | back-btn | BACK | - | 'chim_pieces_op.sh' 'BACK' | chim-step
