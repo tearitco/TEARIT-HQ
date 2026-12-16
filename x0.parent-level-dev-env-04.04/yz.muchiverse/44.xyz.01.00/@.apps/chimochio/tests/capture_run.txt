@@ -1,0 +1,12 @@
+OK | u1 takes u2 | atk=3 | def=1
+exit=0
+REFUSE | FRIENDLY
+exit=3
+REFUSE | NORANGE
+exit=3
+REFUSE | WEAK
+exit=3
+REFUSE | DEAD
+exit=3
+REFUSE | NORANGE
+exit=3

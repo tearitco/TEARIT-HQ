@@ -11,8 +11,6 @@ RULE | move_points | Actor2  | 4
 RULE | move_points | Actor3  | 5
 RULE | move_points | Monster | 4
 RULE | move_points | Evil    | 4
-RULE | attack      | People1 | 2
-RULE | attack      | Monster | 3
 RULE | defence     | People1 | 2
 RULE | defence     | Monster | 3
 RULE | flag_fall   | lose_seat
@@ -30,14 +28,12 @@ RULE | attack  | Evil    | 4
 RULE | attack  | $BigMonster1 | 6
 RULE | attack  | $BigMonster2 | 6
 RULE | attack  | Vehicle | 1
-RULE | defence | People1 | 2
 RULE | defence | People2 | 2
 RULE | defence | People3 | 2
 RULE | defence | People4 | 2
 RULE | defence | Actor1  | 2
 RULE | defence | Actor2  | 3
 RULE | defence | Actor3  | 3
-RULE | defence | Monster | 3
 RULE | defence | Evil    | 3
 RULE | defence | $BigMonster1 | 5
 RULE | defence | $BigMonster2 | 5
