@@ -1,5 +1,7 @@
 # MONVERSE: one continuous map, the real solar system, Mario Galaxy gravity (design + first pieces, 2026-12-15)
 
+Owner, 2026-12-16: the Minecraft-style play world is a planet you can walk around, Mario Galaxy style, not a flat map with a teleport to a globe. Scale is a display scale, not real kilometres. The ground must use the ETOPO hills we already have. Recommendation, and what was started: a new PAGE `planet` on the existing book `earth-moth`, not a new book. Page `earth` stays the reference ball. Page `planet` is a copy of that desk (same cells, same heights). Walking off one side and coming out the other, and "down" toward the centre, are not built yet. They are the next play rules, as ops, on this page.
+
 Owner, 2026-12-15: "you used a round planet + teleport to flat land; I wished both could be on the same solar system map, that is the ultimate goal. Use Mario Galaxy as inspiration. /Downloads/hlorenzi.github.io.html: it is easy. Make a model of OUR solar system, with the height-accurate Earth we have in the house, the Moon, Mars, a space station, and show a black hole (Sagittarius A*) and our Sun with accurate orbit physics. NO TELEPORTS. Everything on ONE map. A new map if you need: MONVERSE. Swarm it on debil with free workers." Status: design plus first verified pieces; the continuous renderer is NOT built.
 
 ## 1. What the Mario Galaxy demo does (READ from the owner's download, hlorenzi: gravityMesh.js, objPlayer.js, objLaunchStar.js, objCamera.js)
