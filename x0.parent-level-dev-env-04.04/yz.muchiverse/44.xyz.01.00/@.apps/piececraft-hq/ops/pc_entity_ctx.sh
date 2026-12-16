@@ -198,32 +198,39 @@ esac
 # instead of the generic mapev verbs. Direct-action rows (ACT precedent):
 # the clicked cell names the unit via chim_unit_at_op over the chim ledger;
 # the xelector cell (xelector_01/state.txt) is the move/capture target cell.
+# Desk resolution tries candidate roots in order: selev spawns this script
+# with ROOT=piececraft-hq (whose world_01 state is its own default desk),
+# while the board being viewed may be another package (rpg-edit-hq-pchq);
+# the first candidate whose desk carries chimochio_ctx.pdl wins.
 CHIMUNIT=""; CHIMTGT=""; CHIMSEAT=""; CHIMSELX=0; CHIMSELY=0; CHIMDIR=""; CHIMMAP=""; CHIMLED=""
 if [ "$KIND" = mapev ]; then
-    _W="$ROOT/pieces/world_01/state.txt"
-    _MAP=$(sed -n 's/^map_id=//p' "$_W" 2>/dev/null | head -1)
-    _DESK=$(sed -n 's/^desk_id=//p' "$_W" 2>/dev/null | head -1)
-    if [ -n "${_MAP:-}" ] && [ -n "${_DESK:-}" ]; then
-        _MDIR="$(bkd "$_MAP")/$_DESK"
-        if [ -f "$_MDIR/chimochio_ctx.pdl" ]; then
-            CHIMDIR="$HOUSE/@.apps/chimochio"; CHIMMAP="$_MDIR"; CHIMLED="$CHIMDIR/state/ledger.pdl"
-            if [ -x "$CHIMDIR/ops/+x/chim_unit_at_op.+x" ] && [ -f "$CHIMLED" ]; then
-                CHIMUNIT=$("$CHIMDIR/ops/+x/chim_unit_at_op.+x" "$CHIMLED" unit "$SX" "$SY" 2>/dev/null)
-                case "$CHIMUNIT" in REFUSE*|"") CHIMUNIT="";; esac
-                CHIMSEAT=$("$CHIMDIR/ops/+x/chim_unit_at_op.+x" "$CHIMLED" seat "$SX" "$SY" 2>/dev/null)
-                case "$CHIMSEAT" in REFUSE*|"") CHIMSEAT="P1";; esac
-            fi
-            CHIMSELX=$(sed -n 's/^pos_x=//p' "$ROOT/pieces/xelector_01/state.txt" 2>/dev/null | head -1)
-            CHIMSELY=$(sed -n 's/^pos_y=//p' "$ROOT/pieces/xelector_01/state.txt" 2>/dev/null | head -1)
-            : "${CHIMSELX:=0}"; : "${CHIMSELY:=0}"
-            if [ -n "$CHIMUNIT" ]; then
-                CHIMTGT=$("$CHIMDIR/ops/+x/chim_unit_at_op.+x" "$CHIMLED" unit "$CHIMSELX" "$CHIMSELY" 2>/dev/null)
-                case "$CHIMTGT" in REFUSE*|"") CHIMTGT="";; esac
-            fi
-            HEADER="chimochio: ${CHIMUNIT:-event $ID} @ $SX,$SY"
-            VERBS="INSPECT MOVEHERE CAPTURE CAPTURE2 SKILL TRADE EXIT"
+    for _ROOT in "$ROOT" "$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq"; do
+        _W="$_ROOT/pieces/world_01/state.txt"; [ -f "$_W" ] || continue
+        _MAP=$(sed -n 's/^map_id=//p' "$_W" 2>/dev/null | head -1)
+        _DESK=$(sed -n 's/^desk_id=//p' "$_W" 2>/dev/null | head -1)
+        [ -n "${_MAP:-}" ] && [ -n "${_DESK:-}" ] || continue
+        _BOOK=$("$HOUSE/&.widgits/_shared-lib/ops/+x/book_path_op.+x" "$_ROOT" "$HOUSE" "$_MAP" 2>/dev/null)
+        [ -n "${_BOOK:-}" ] || continue
+        _MDIR="$_BOOK/$_DESK"
+        [ -f "$_MDIR/chimochio_ctx.pdl" ] || continue
+        CHIMDIR="$HOUSE/@.apps/chimochio"; CHIMMAP="$_MDIR"; CHIMLED="$CHIMDIR/state/ledger.pdl"
+        if [ -x "$CHIMDIR/ops/+x/chim_unit_at_op.+x" ] && [ -f "$CHIMLED" ]; then
+            CHIMUNIT=$("$CHIMDIR/ops/+x/chim_unit_at_op.+x" "$CHIMLED" unit "$SX" "$SY" 2>/dev/null)
+            case "$CHIMUNIT" in REFUSE*|"") CHIMUNIT="";; esac
+            CHIMSEAT=$("$CHIMDIR/ops/+x/chim_unit_at_op.+x" "$CHIMLED" seat "$SX" "$SY" 2>/dev/null)
+            case "$CHIMSEAT" in REFUSE*|"") CHIMSEAT="P1";; esac
         fi
-    fi
+        CHIMSELX=$(sed -n 's/^pos_x=//p' "$_ROOT/pieces/xelector_01/state.txt" 2>/dev/null | head -1)
+        CHIMSELY=$(sed -n 's/^pos_y=//p' "$_ROOT/pieces/xelector_01/state.txt" 2>/dev/null | head -1)
+        : "${CHIMSELX:=0}"; : "${CHIMSELY:=0}"
+        if [ -n "$CHIMUNIT" ]; then
+            CHIMTGT=$("$CHIMDIR/ops/+x/chim_unit_at_op.+x" "$CHIMLED" unit "$CHIMSELX" "$CHIMSELY" 2>/dev/null)
+            case "$CHIMTGT" in REFUSE*|"") CHIMTGT="";; esac
+        fi
+        HEADER="chimochio: ${CHIMUNIT:-event $ID} @ $SX,$SY"
+        VERBS="INSPECT MOVEHERE CAPTURE CAPTURE2 SKILL TRADE EXIT"
+        break
+    done
 fi
 
 PKG="$ROOT/pieces/display/ctx_menu"
