@@ -54,3 +54,34 @@ RULE | unit_sheet | Evil | 1
 RULE | unit_sheet | $BigMonster1 | 1
 RULE | unit_sheet | $BigMonster2 | 1
 RULE | unit_sheet | Vehicle | 1
+# skills (TO-TEST proposals 2026-12-15 from catalogue s.2; chim_skill_op)
+RULE | skill | bolt | cost_mp=3 | cd=2 | range=3 | power=2 | kind=damage
+RULE | skill | mend | cost_mp=2 | cd=1 | range=2 | power=2 | kind=heal
+RULE | mp_regen | 1
+RULE | trade_fee | all | 0
+RULE | mp_max | People1 | 10
+RULE | hp_max | People1 | 10
+RULE | mp_max | People2 | 10
+RULE | hp_max | People2 | 10
+RULE | mp_max | People3 | 10
+RULE | hp_max | People3 | 10
+RULE | mp_max | People4 | 10
+RULE | hp_max | People4 | 10
+RULE | mp_max | Actor1 | 10
+RULE | hp_max | Actor1 | 10
+RULE | mp_max | Actor2 | 10
+RULE | hp_max | Actor2 | 10
+RULE | mp_max | Actor3 | 10
+RULE | hp_max | Actor3 | 10
+RULE | mp_max | Monster | 10
+RULE | hp_max | Monster | 10
+RULE | mp_max | Evil | 10
+RULE | hp_max | Evil | 10
+RULE | mp_max | $BigMonster1 | 10
+RULE | hp_max | $BigMonster1 | 10
+RULE | mp_max | $BigMonster2 | 10
+RULE | hp_max | $BigMonster2 | 10
+RULE | mp_max | Vehicle | 10
+RULE | hp_max | Vehicle | 10
+RULE | mp_start | People1 | 5
+RULE | mp_start | Actor3 | 5
