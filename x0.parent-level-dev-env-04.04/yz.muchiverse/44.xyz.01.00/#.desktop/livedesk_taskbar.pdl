@@ -190,6 +190,11 @@ SECTION      | network_menu_11_label | cancel
 # strip_user_cmd runs when the user/guest button is clicked (a no-op until
 # wired to a user-switcher - DIRECT INSTRUCTION 2026-08-08).
 SECTION      | strip_x_offset         | 200
+# Top bar only. Smaller than strip_x_offset widens the bar to the left.
+# The right edge stays strip_x_offset in from the screen's right, so the
+# pid and % cells gain room without the bar growing further right.
+# The bottom bar still uses strip_x_offset on both sides.
+SECTION      | header_x_offset        | 140
 SECTION      | strip_y_offset         | 50
 # header_snap_px: the top bar can be dragged by its left margin (where the focus marker "." / "^" is), within the top half of the screen. When it is
 # let go this close (pixels, straight-line distance) to the home position above, it snaps back; further away it stays, and the offset is saved in
