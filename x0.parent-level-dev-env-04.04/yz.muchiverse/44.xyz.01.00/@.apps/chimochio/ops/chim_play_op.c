@@ -1,0 +1,861 @@
+/*
+ * chim_play_op -- Chimochio turn driver: the only writer of the game ledger.
+ *
+ * Usage: chim_play_op <appdir> <mapdir> <ledger.pdl> <verb> [args]
+ *   <appdir> holds rules.pdl and modes.pdl; <mapdir> holds cells.txt,
+ *   map.txt and events.txt (the board, read by the sibling validators).
+ *
+ * Verbs:
+ *   start <mode-id>
+ *     Refusals (stdout "REFUSE | <CODE>", exit 3, nothing appended):
+ *       EXISTS   ledger file exists and is non-empty
+ *       NOMODE   no MODE row with that id in modes.pdl
+ *       BADMODE  bank_s == 0 and id != custom (or malformed mode row /
+ *                players not 2 or 4)
+ *     Else appends, one single-line write per row (open "a", write, close):
+ *       INIT   | game | chim-<mode-id> | seed | 1 | rules_hash | none
+ *       CLOCK  | <mode-id> | <bank_s> | <inc_s>
+ *       SEAT   | P1 | NW | human | P1            (2-player: P1 NW, P2 SE;
+ *       SEAT   | P2 | SE | human | P2             4-player adds P2 NE,
+ *                                                P3 SW, P4 SE in that order)
+ *       SPAWN  | <sheet>-<n> | P<q> | <sheet> | <charIndex> | <x> | <y>
+ *              one per events.txt row whose sheet has a
+ *              RULE | unit_sheet | <sheet> | 1 row; n counts per sheet in
+ *              file order; P<q> is the spawn quadrant's seat
+ *              (NW=P1 NE=P2 SW=P3 SE=P4, split at width/2, height/2);
+ *              the quadrant name itself is not stored in the row.
+ *       TURN   | 1 | P1 | <t_ms>
+ *     Prints "STARTED | <mode-id> | seats=<n> | spawns=<n>", exit 0.
+ *   move <unit> <tx> <ty>
+ *     Runs sibling chim_move_op.+x <mapdir> <rules.pdl> <ledger> <unit>
+ *     <tx> <ty> and relays its stdout. On its OK, appends
+ *       MOVE | <unit> | <x0>,<y0> | <tx>,<ty> | cost | <n> | path | <path> | t_ms | <now_ms>
+ *     (x0,y0 = unit's derived position before the move, replayed locally
+ *     from SPAWN/MOVE rows, last wins; cost/path from the validator's
+ *     "OK | <unit> | cost=<n> | path=<...>" line) and prints
+ *     "MOVED | <unit> -> <tx>,<ty>". On its REFUSE appends nothing and
+ *     exits 3; other sibling exit codes (2) are propagated.
+ *   capture <attacker> <target>
+ *     Runs sibling chim_capture_op.+x <rules.pdl> <ledger> <attacker>
+ *     <target>, relays stdout. On OK appends
+ *       CAPTURE | <attacker> | takes | <target> | <tx>,<ty>
+ *     (target's derived position) and prints
+ *     "CAPTURED | <attacker> takes <target>". REFUSE: append nothing, exit 3.
+ *   pass
+ *     Current seat = seat of the last TURN row. Appends
+ *       PASS | <seat> | t_ms | <now_ms>
+ *       TURN | <prev_n+1> | <nextseat> | <now_ms>
+ *     (nextseat cycles through the SEAT rows in file order) and prints
+ *     "TURN | <n> | <nextseat>".
+ *   resign <seat>
+ *     Appends "OUT | <seat> | resigned", prints "OUT | <seat> resigned".
+ *   clock | win
+ *     Runs the sibling chim_clock_op.+x / chim_win_op.+x <ledger>,
+ *     relays its stdout and exit code; appends nothing.
+ *
+ * Sibling binaries are resolved next to this binary: the directory part
+ * of argv[0] ("." when argv[0] has no slash) + "/chim_<verb>_op.+x".
+ * t_ms values are CLOCK_MONOTONIC milliseconds.
+ * File / usage errors: message to stderr, exit 2.
+ * Refusals: "REFUSE | <CODE>" on stdout, exit 3.
+ *
+ * Ledger rows are the only state (house no-ghost-data standard); this
+ * op derives positions/seats by replaying the ledger, never stores them.
+ */
+#define _POSIX_C_SOURCE 200809L
+
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <limits.h>
+#include <time.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+#define LINE_CAP 8192
+#define NAME_CAP 128
+#define MAX_FIELDS 16
+
+static void die2(const char *path, const char *msg)
+{
+    fprintf(stderr, "chim_play_op: %s: %s\n", path, msg);
+    exit(2);
+}
+
+static void *xrealloc(void *p, size_t n, const char *what)
+{
+    void *q = realloc(p, n);
+    if (!q)
+        die2(what, "out of memory");
+    return q;
+}
+
+static char *trim(char *s)
+{
+    while (*s && isspace((unsigned char)*s))
+        s++;
+    size_t len = strlen(s);
+    while (len > 0 && isspace((unsigned char)s[len - 1]))
+        s[--len] = '\0';
+    return s;
+}
+
+/* Split a line on '|' in place; trim each field. Returns field count. */
+static int split_fields(char *line, char *fields[], int maxf)
+{
+    int n = 0;
+    char *p = line;
+    for (;;) {
+        char *bar = strchr(p, '|');
+        if (bar)
+            *bar = '\0';
+        if (n < maxf)
+            fields[n] = trim(p);
+        n++;
+        if (!bar)
+            break;
+        p = bar + 1;
+    }
+    return n;
+}
+
+/* Strict whole-string integer parse. Returns 1 on success. */
+static int parse_ll(const char *s, long long *out)
+{
+    char *end = NULL;
+    long long v;
+    if (!s || !*s)
+        return 0;
+    errno = 0;
+    v = strtoll(s, &end, 10);
+    if (errno == ERANGE || end == s || *end != '\0')
+        return 0;
+    *out = v;
+    return 1;
+}
+
+static int parse_int_strict(const char *s, int *out)
+{
+    long long v;
+    if (!parse_ll(s, &v) || v < INT_MIN || v > INT_MAX)
+        return 0;
+    *out = (int)v;
+    return 1;
+}
+
+/* Parse "<x>,<y>". Returns 1 on success. */
+static int parse_pair(const char *s, int *x, int *y)
+{
+    const char *comma = strchr(s, ',');
+    if (!comma)
+        return 0;
+    char left[32];
+    size_t llen = (size_t)(comma - s);
+    if (llen == 0 || llen >= sizeof left)
+        return 0;
+    memcpy(left, s, llen);
+    left[llen] = '\0';
+    return parse_int_strict(trim(left), x) &&
+           parse_int_strict(trim((char *)comma + 1), y);
+}
+
+static long long now_ms(void)
+{
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
+        die2("clock_gettime", strerror(errno));
+    return (long long)ts.tv_sec * 1000LL + ts.tv_nsec / 1000000LL;
+}
+
+static int refuse(const char *code)
+{
+    printf("REFUSE | %s\n", code);
+    return 3;
+}
+
+/* Join dir + "/" + name into buf (dir may or may not end in '/'). */
+static void join_path(char *buf, size_t cap, const char *dir, const char *name)
+{
+    size_t dlen = strlen(dir);
+    int need_slash = (dlen > 0 && dir[dlen - 1] != '/');
+    int n = snprintf(buf, cap, "%s%s%s", dir, need_slash ? "/" : "", name);
+    if (n < 0 || (size_t)n >= cap) {
+        fprintf(stderr, "chim_play_op: path too long: %s/%s\n", dir, name);
+        exit(2);
+    }
+}
+
+/* Append one line as a single write: open append, write, close. */
+static void append_line(const char *ledger_path, const char *line)
+{
+    FILE *f = fopen(ledger_path, "a");
+    if (!f)
+        die2(ledger_path, strerror(errno));
+    size_t len = strlen(line);
+    if (fwrite(line, 1, len, f) != len) {
+        int e = errno;
+        fclose(f);
+        die2(ledger_path, strerror(e));
+    }
+    if (fclose(f) != 0)
+        die2(ledger_path, strerror(errno));
+}
+
+static FILE *open_read(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (!f)
+        die2(path, strerror(errno));
+    return f;
+}
+
+/*
+ * Run a sibling op (path + args, argv NULL-terminated), capturing its
+ * stdout into a NUL-terminated buffer (*out, caller frees). Its stderr
+ * is inherited. Returns the child exit code (2 when killed / spawn
+ * fails, with a message on stderr).
+ */
+static int run_sibling(const char *path, char *const args[], char **out)
+{
+    int pipefd[2];
+    if (pipe(pipefd) != 0)
+        die2(path, strerror(errno));
+    pid_t pid = fork();
+    if (pid < 0)
+        die2(path, strerror(errno));
+    if (pid == 0) {
+        close(pipefd[0]);
+        if (dup2(pipefd[1], STDOUT_FILENO) < 0)
+            _exit(127);
+        close(pipefd[1]);
+        execv(path, args);
+        _exit(127);
+    }
+    close(pipefd[1]);
+    size_t cap = 4096, len = 0;
+    char *buf = xrealloc(NULL, cap, "run_sibling");
+    char chunk[4096];
+    ssize_t r;
+    while ((r = read(pipefd[0], chunk, sizeof chunk)) > 0) {
+        if (len + (size_t)r + 1 > cap) {
+            while (len + (size_t)r + 1 > cap)
+                cap *= 2;
+            buf = xrealloc(buf, cap, "run_sibling");
+        }
+        memcpy(buf + len, chunk, (size_t)r);
+        len += (size_t)r;
+    }
+    close(pipefd[0]);
+    buf[len] = '\0';
+    *out = buf;
+
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR)
+            die2(path, strerror(errno));
+    }
+    if (WIFEXITED(status)) {
+        int code = WEXITSTATUS(status);
+        if (code == 127) {
+            fprintf(stderr, "chim_play_op: cannot run sibling %s\n", path);
+            return 2;
+        }
+        return code;
+    }
+    fprintf(stderr, "chim_play_op: sibling %s did not exit normally\n", path);
+    return 2;
+}
+
+/* "<dir of argv[0]>/<name>" into buf. Dir is "." when argv[0] has no '/'. */
+static void sibling_path(char *buf, size_t cap, const char *argv0,
+                         const char *name)
+{
+    const char *slash = strrchr(argv0, '/');
+    char dirbuf[LINE_CAP];
+    const char *dir;
+    if (!slash) {
+        dir = ".";
+    } else if (slash == argv0) {
+        dir = "/";
+    } else {
+        size_t dlen = (size_t)(slash - argv0);
+        if (dlen >= sizeof dirbuf) {
+            fprintf(stderr, "chim_play_op: argv[0] dir too long\n");
+            exit(2);
+        }
+        memcpy(dirbuf, argv0, dlen);
+        dirbuf[dlen] = '\0';
+        dir = dirbuf;
+    }
+    join_path(buf, cap, dir, name);
+}
+
+/*
+ * Derived position of a unit: last MOVE target, else its SPAWN (x,y);
+ * replay in file order, last wins. Returns 1 found, 0 not found,
+ * -1 malformed row for this unit (message already on stderr).
+ */
+static int derive_pos(const char *ledger_path, const char *unit, int *ox, int *oy)
+{
+    char line[LINE_CAP];
+    FILE *f = open_read(ledger_path);
+    long lineno = 0;
+    int found = 0, x = 0, y = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 2 || strcmp(fields[1], unit) != 0)
+            continue;
+        if (strcmp(fields[0], "SPAWN") == 0) {
+            int sx, sy;
+            if (nf < 7 || !parse_int_strict(fields[5], &sx) ||
+                !parse_int_strict(fields[6], &sy)) {
+                fprintf(stderr, "%s:%ld: bad SPAWN row\n", ledger_path, lineno);
+                fclose(f);
+                return -1;
+            }
+            x = sx; y = sy; found = 1;
+        } else if (strcmp(fields[0], "MOVE") == 0) {
+            int x1, y1;
+            if (nf < 4 || !parse_pair(fields[3], &x1, &y1)) {
+                fprintf(stderr, "%s:%ld: bad MOVE row\n", ledger_path, lineno);
+                fclose(f);
+                return -1;
+            }
+            x = x1; y = y1; found = 1;
+        }
+    }
+    fclose(f);
+    if (found) {
+        *ox = x;
+        *oy = y;
+    }
+    return found;
+}
+
+/* ---------------- start ---------------- */
+
+typedef struct {
+    char id[NAME_CAP];
+    long long bank_s, inc_s, players;
+} Mode;
+
+typedef struct {
+    char sheet[NAME_CAP];
+    int is_unit;   /* first RULE | unit_sheet | <sheet> row decides */
+    long counter;  /* spawn numbering for this sheet */
+} UnitSheet;
+
+typedef struct {
+    int x, y;
+    char sheet[NAME_CAP];
+    char charindex[32];
+} EventRow;
+
+static const char *seat_of(int x, int y, int w, int h, long long players)
+{
+    int east = x >= w / 2;
+    int south = y >= h / 2;
+    if (players == 2) return east ? "P2" : "P1"; /* lead fix 2026-12-15: 2p west=P1 east=P2 (worker mapped SE->P4, a seat that does not exist in 2p) */
+    if (!east && !south) return "P1";
+    if (east && !south) return "P2";
+    if (!east && south) return "P3";
+    return "P4";
+}
+
+static int verb_start(const char *appdir, const char *mapdir,
+                      const char *ledger_path, const char *mode_id)
+{
+    char line[LINE_CAP];
+
+    /* Refusal order per spec listing: EXISTS, then NOMODE, then BADMODE. */
+    struct stat st;
+    if (stat(ledger_path, &st) == 0) {
+        if (st.st_size > 0)
+            return refuse("EXISTS");
+    } else if (errno != ENOENT) {
+        die2(ledger_path, strerror(errno));
+    }
+
+    /* --- modes.pdl: find the MODE row --- */
+    char modes_path[LINE_CAP];
+    join_path(modes_path, sizeof modes_path, appdir, "modes.pdl");
+    Mode mode;
+    memset(&mode, 0, sizeof mode);
+    int have_mode = 0, mode_bad = 0;
+    FILE *f = open_read(modes_path);
+    long lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 2 || strcmp(fields[0], "MODE") != 0)
+            continue;
+        if (strcmp(fields[1], mode_id) != 0)
+            continue;
+        have_mode = 1;
+        snprintf(mode.id, sizeof mode.id, "%s", fields[1]);
+        if (nf != 7 || !parse_ll(fields[3], &mode.bank_s) ||
+            !parse_ll(fields[4], &mode.inc_s) ||
+            !parse_ll(fields[5], &mode.players))
+            mode_bad = 1;
+        break;
+    }
+    fclose(f);
+    if (!have_mode)
+        return refuse("NOMODE");
+    if (mode_bad)
+        return refuse("BADMODE");
+    if (mode.bank_s == 0 && strcmp(mode_id, "custom") != 0)
+        return refuse("BADMODE");
+    if (mode.players != 2 && mode.players != 4)
+        return refuse("BADMODE");
+
+    /* --- rules.pdl: unit_sheet classification (first match decides) --- */
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    UnitSheet *sheets = NULL;
+    size_t nsheets = 0, sheetcap = 0;
+    f = open_read(rules_path);
+    lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 4 || strcmp(fields[0], "RULE") != 0 ||
+            strcmp(fields[1], "unit_sheet") != 0)
+            continue;
+        long long v;
+        if (!parse_ll(fields[3], &v))
+            continue; /* unusable row: sheet simply not classified unit */
+        size_t i;
+        for (i = 0; i < nsheets; i++)
+            if (strcmp(sheets[i].sheet, fields[2]) == 0)
+                break;
+        if (i < nsheets)
+            continue; /* first row for this sheet already decided */
+        if (nsheets == sheetcap) {
+            sheetcap = sheetcap ? sheetcap * 2 : 16;
+            sheets = xrealloc(sheets, sheetcap * sizeof *sheets, rules_path);
+        }
+        memset(&sheets[nsheets], 0, sizeof sheets[nsheets]);
+        snprintf(sheets[nsheets].sheet, sizeof sheets[nsheets].sheet,
+                 "%s", fields[2]);
+        sheets[nsheets].is_unit = (v == 1);
+        nsheets++;
+    }
+    fclose(f);
+
+    /* --- cells.txt: board width/height for the quadrant split --- */
+    int w = -1, h = -1;
+    char cells_path[LINE_CAP];
+    join_path(cells_path, sizeof cells_path, mapdir, "cells.txt");
+    f = open_read(cells_path);
+    while (fgets(line, sizeof line, f)) {
+        if (w < 0 && strncmp(line, "width=", 6) == 0)
+            w = atoi(line + 6);
+        else if (h < 0 && strncmp(line, "height=", 7) == 0)
+            h = atoi(line + 7);
+        if (w > 0 && h > 0)
+            break;
+    }
+    fclose(f);
+    if (w <= 0 || h <= 0)
+        die2(cells_path, "missing/bad width=/height= header");
+
+    /* --- events.txt: collect unit spawns before appending anything --- */
+    char events_path[LINE_CAP];
+    join_path(events_path, sizeof events_path, mapdir, "events.txt");
+    EventRow *events = NULL;
+    size_t nevents = 0, eventcap = 0;
+    f = open_read(events_path);
+    lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        int x, y, r, g, b, dir, frame;
+        char sheet[NAME_CAP], ci[32];
+        int got = sscanf(t, "%d %d %d %d %d %127s %31s %d %d",
+                         &x, &y, &r, &g, &b, sheet, ci, &dir, &frame);
+        (void)r; (void)g; (void)b; (void)dir; (void)frame;
+        if (got < 7) {
+            fprintf(stderr, "%s:%ld: bad events row\n", events_path, lineno);
+            exit(2);
+        }
+        /* charIndex (field 7) is kept verbatim as a token; validators
+         * parse it as an integer, so a non-integer here is a file error. */
+        int ci_int;
+        if (!parse_int_strict(ci, &ci_int)) {
+            fprintf(stderr, "%s:%ld: bad charIndex '%s'\n",
+                    events_path, lineno, ci);
+            exit(2);
+        }
+        size_t i;
+        int is_unit = 0;
+        for (i = 0; i < nsheets; i++)
+            if (strcmp(sheets[i].sheet, sheet) == 0) {
+                is_unit = sheets[i].is_unit;
+                break;
+            }
+        if (!is_unit)
+            continue;
+        if (nevents == eventcap) {
+            eventcap = eventcap ? eventcap * 2 : 64;
+            events = xrealloc(events, eventcap * sizeof *events, events_path);
+        }
+        memset(&events[nevents], 0, sizeof events[nevents]);
+        events[nevents].x = x;
+        events[nevents].y = y;
+        snprintf(events[nevents].sheet, sizeof events[nevents].sheet,
+                 "%s", sheet);
+        snprintf(events[nevents].charindex,
+                 sizeof events[nevents].charindex, "%s", ci);
+        nevents++;
+    }
+    fclose(f);
+
+    /* --- all inputs validated; append the ledger rows --- */
+    char row[LINE_CAP];
+    snprintf(row, sizeof row, "INIT | game | chim-%s | seed | 1 | rules_hash | none\n",
+             mode_id);
+    append_line(ledger_path, row);
+
+    snprintf(row, sizeof row, "CLOCK | %s | %lld | %lld\n",
+             mode_id, mode.bank_s, mode.inc_s);
+    append_line(ledger_path, row);
+
+    static const char *const quad4[4] = {"NW", "NE", "SW", "SE"};
+    int nseats;
+    if (mode.players == 2) {
+        append_line(ledger_path, "SEAT | P1 | NW | human | P1\n");
+        append_line(ledger_path, "SEAT | P2 | SE | human | P2\n");
+        nseats = 2;
+    } else {
+        for (int i = 0; i < 4; i++) {
+            snprintf(row, sizeof row, "SEAT | P%d | %s | human | P%d\n",
+                     i + 1, quad4[i], i + 1);
+            append_line(ledger_path, row);
+        }
+        nseats = 4;
+    }
+
+    for (size_t i = 0; i < nevents; i++) {
+        size_t s;
+        for (s = 0; s < nsheets; s++)
+            if (strcmp(sheets[s].sheet, events[i].sheet) == 0)
+                break;
+        /* s < nsheets is guaranteed: only unit sheets were collected. */
+        sheets[s].counter++;
+        snprintf(row, sizeof row, "SPAWN | %s-%ld | %s | %s | %s | %d | %d\n",
+                 events[i].sheet, sheets[s].counter,
+                 seat_of(events[i].x, events[i].y, w, h, mode.players),
+                 events[i].sheet, events[i].charindex,
+                 events[i].x, events[i].y);
+        append_line(ledger_path, row);
+    }
+
+    snprintf(row, sizeof row, "TURN | 1 | P1 | %lld\n", now_ms());
+    append_line(ledger_path, row);
+
+    printf("STARTED | %s | seats=%d | spawns=%zu\n", mode_id, nseats, nevents);
+    free(events);
+    free(sheets);
+    return 0;
+}
+
+/* ---------------- move / capture ---------------- */
+
+static int verb_move(const char *argv0, const char *appdir, const char *mapdir,
+                     const char *ledger_path, const char *unit,
+                     const char *tx_s, const char *ty_s)
+{
+    int tx, ty;
+    if (!parse_int_strict(tx_s, &tx) || !parse_int_strict(ty_s, &ty)) {
+        fprintf(stderr, "chim_play_op: move target must be integers, got '%s' '%s'\n",
+                tx_s, ty_s);
+        return 2;
+    }
+    int x0, y0;
+    int have = derive_pos(ledger_path, unit, &x0, &y0);
+    if (have < 0)
+        return 2;
+    /* have == 0 (unknown unit): the validator will REFUSE NOUNIT; there
+     * is no position to record, and we append nothing either way. */
+
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_move_op.+x");
+    char *const args[] = {(char *)sib, (char *)mapdir, rules_path,
+                          (char *)ledger_path, (char *)unit,
+                          (char *)tx_s, (char *)ty_s, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    fputs(out, stdout);
+    if (code != 0) {
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+
+    /* Parse "OK | <unit> | cost=<n> | path=<x>,<y>;..." */
+    const char *cpos = strstr(out, "cost=");
+    const char *ppos = strstr(out, "path=");
+    long long cost;
+    char *cend = NULL;
+    if (!cpos || !ppos || ppos < cpos) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_move_op output: %s", out);
+        free(out);
+        return 2;
+    }
+    errno = 0;
+    cost = strtoll(cpos + 5, &cend, 10);
+    if (errno == ERANGE || cend == cpos + 5 || cost < 0) {
+        fprintf(stderr, "chim_play_op: cannot parse cost in: %s", out);
+        free(out);
+        return 2;
+    }
+    const char *pstart = ppos + 5;
+    char pathbuf[LINE_CAP];
+    {
+        const char *eol = pstart;
+        while (*eol && *eol != '\n' && *eol != '\r')
+            eol++;
+        size_t plen = (size_t)(eol - pstart);
+        while (plen > 0 && isspace((unsigned char)pstart[plen - 1]))
+            plen--;
+        if (plen == 0 || plen >= sizeof pathbuf) {
+            fprintf(stderr, "chim_play_op: bad path in chim_move_op output\n");
+            free(out);
+            return 2;
+        }
+        memcpy(pathbuf, pstart, plen);
+        pathbuf[plen] = '\0';
+    }
+    free(out);
+    if (!have) {
+        fprintf(stderr, "chim_play_op: validator said OK but unit %s has no position\n",
+                unit);
+        return 2;
+    }
+
+    char row[LINE_CAP];
+    int rn = snprintf(row, sizeof row,
+             "MOVE | %s | %d,%d | %d,%d | cost | %lld | path | %s | t_ms | %lld\n",
+             unit, x0, y0, tx, ty, cost, pathbuf, now_ms());
+    if (rn < 0 || (size_t)rn >= sizeof row)
+        die2(ledger_path, "MOVE row too long");
+    append_line(ledger_path, row);
+    printf("MOVED | %s -> %d,%d\n", unit, tx, ty);
+    return 0;
+}
+
+static int verb_capture(const char *argv0, const char *appdir,
+                        const char *ledger_path, const char *attacker,
+                        const char *target)
+{
+    int tx, ty;
+    int have = derive_pos(ledger_path, target, &tx, &ty);
+    if (have < 0)
+        return 2;
+
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_capture_op.+x");
+    char *const args[] = {(char *)sib, rules_path, (char *)ledger_path,
+                          (char *)attacker, (char *)target, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    fputs(out, stdout);
+    free(out);
+    if (code != 0)
+        return code == 3 ? 3 : code;
+    if (!have) {
+        fprintf(stderr, "chim_play_op: validator said OK but target %s has no position\n",
+                target);
+        return 2;
+    }
+
+    char row[LINE_CAP];
+    snprintf(row, sizeof row, "CAPTURE | %s | takes | %s | %d,%d\n",
+             attacker, target, tx, ty);
+    append_line(ledger_path, row);
+    printf("CAPTURED | %s takes %s\n", attacker, target);
+    return 0;
+}
+
+/* ---------------- pass / resign ---------------- */
+
+static int verb_pass(const char *ledger_path)
+{
+    char line[LINE_CAP];
+    char seats[256][NAME_CAP];
+    size_t nseats = 0;
+    char cur_seat[NAME_CAP] = "";
+    long long turn_n = 0;
+    int have_turn = 0;
+    FILE *f = open_read(ledger_path);
+    long lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 1)
+            continue;
+        if (strcmp(fields[0], "SEAT") == 0) {
+            if (nf < 2) {
+                fprintf(stderr, "%s:%ld: bad SEAT row\n", ledger_path, lineno);
+                fclose(f);
+                return 2;
+            }
+            size_t i;
+            for (i = 0; i < nseats; i++)
+                if (strcmp(seats[i], fields[1]) == 0)
+                    break;
+            if (i == nseats && nseats < 256) {
+                snprintf(seats[nseats], NAME_CAP, "%s", fields[1]);
+                nseats++;
+            }
+        } else if (strcmp(fields[0], "TURN") == 0) {
+            long long n;
+            if (nf < 3 || !parse_ll(fields[1], &n)) {
+                fprintf(stderr, "%s:%ld: bad TURN row\n", ledger_path, lineno);
+                fclose(f);
+                return 2;
+            }
+            turn_n = n;
+            snprintf(cur_seat, sizeof cur_seat, "%s", fields[2]);
+            have_turn = 1;
+        }
+    }
+    fclose(f);
+    if (!have_turn) {
+        fprintf(stderr, "chim_play_op: %s: no TURN row\n", ledger_path);
+        return 2;
+    }
+    if (nseats == 0) {
+        fprintf(stderr, "chim_play_op: %s: no SEAT rows\n", ledger_path);
+        return 2;
+    }
+    size_t idx = 0;
+    int found = 0;
+    for (size_t i = 0; i < nseats; i++)
+        if (strcmp(seats[i], cur_seat) == 0) {
+            idx = i;
+            found = 1;
+            break;
+        }
+    if (!found) {
+        fprintf(stderr, "chim_play_op: %s: current seat %s not in SEAT rows\n",
+                ledger_path, cur_seat);
+        return 2;
+    }
+    const char *next = seats[(idx + 1) % nseats];
+    long long t = now_ms();
+    char row[LINE_CAP];
+    snprintf(row, sizeof row, "PASS | %s | t_ms | %lld\n", cur_seat, t);
+    append_line(ledger_path, row);
+    snprintf(row, sizeof row, "TURN | %lld | %s | %lld\n", turn_n + 1, next, t);
+    append_line(ledger_path, row);
+    printf("TURN | %lld | %s\n", turn_n + 1, next);
+    return 0;
+}
+
+static int verb_resign(const char *ledger_path, const char *seat)
+{
+    char row[LINE_CAP];
+    snprintf(row, sizeof row, "OUT | %s | resigned\n", seat);
+    append_line(ledger_path, row);
+    printf("OUT | %s resigned\n", seat);
+    return 0;
+}
+
+/* ---------------- clock / win relay ---------------- */
+
+static int verb_relay(const char *argv0, const char *ledger_path,
+                      const char *sibname)
+{
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, sibname);
+    char *const args[] = {sib, (char *)ledger_path, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    fputs(out, stdout);
+    free(out);
+    return code;
+}
+
+/* ---------------- main ---------------- */
+
+static void usage(void)
+{
+    fprintf(stderr,
+            "usage: chim_play_op <appdir> <mapdir> <ledger.pdl> <verb> [args]\n"
+            "  verbs: start <mode-id> | move <unit> <tx> <ty> |\n"
+            "         capture <attacker> <target> | pass | resign <seat> |\n"
+            "         clock | win\n");
+}
+
+int main(int argc, char **argv)
+{
+    if (argc < 5) {
+        usage();
+        return 2;
+    }
+    const char *appdir = argv[1];
+    const char *mapdir = argv[2];
+    const char *ledger_path = argv[3];
+    const char *verb = argv[4];
+
+    if (strcmp(verb, "start") == 0) {
+        if (argc != 6) { usage(); return 2; }
+        return verb_start(appdir, mapdir, ledger_path, argv[5]);
+    }
+    if (strcmp(verb, "move") == 0) {
+        if (argc != 8) { usage(); return 2; }
+        return verb_move(argv[0], appdir, mapdir, ledger_path,
+                         argv[5], argv[6], argv[7]);
+    }
+    if (strcmp(verb, "capture") == 0) {
+        if (argc != 7) { usage(); return 2; }
+        return verb_capture(argv[0], appdir, ledger_path, argv[5], argv[6]);
+    }
+    if (strcmp(verb, "pass") == 0) {
+        if (argc != 5) { usage(); return 2; }
+        return verb_pass(ledger_path);
+    }
+    if (strcmp(verb, "resign") == 0) {
+        if (argc != 6) { usage(); return 2; }
+        return verb_resign(ledger_path, argv[5]);
+    }
+    if (strcmp(verb, "clock") == 0) {
+        if (argc != 5) { usage(); return 2; }
+        return verb_relay(argv[0], ledger_path, "chim_clock_op.+x");
+    }
+    if (strcmp(verb, "win") == 0) {
+        if (argc != 5) { usage(); return 2; }
+        return verb_relay(argv[0], ledger_path, "chim_win_op.+x");
+    }
+    fprintf(stderr, "chim_play_op: unknown verb '%s'\n", verb);
+    usage();
+    return 2;
+}

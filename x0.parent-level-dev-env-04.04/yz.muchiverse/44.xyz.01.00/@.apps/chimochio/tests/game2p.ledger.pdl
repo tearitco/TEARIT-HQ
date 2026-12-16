@@ -1,0 +1,84 @@
+INIT | game | chim-blitz_3_2 | seed | 1 | rules_hash | none
+CLOCK | blitz_3_2 | 180 | 2
+SEAT | P1 | NW | human | P1
+SEAT | P2 | SE | human | P2
+SPAWN | People1-1 | P2 | People1 | 6 | 30 | 37
+SPAWN | Vehicle-1 | P2 | Vehicle | 5 | 35 | 22
+SPAWN | People3-1 | P2 | People3 | 3 | 30 | 18
+SPAWN | Monster-1 | P2 | Monster | 5 | 30 | 27
+SPAWN | People1-2 | P2 | People1 | 2 | 30 | 28
+SPAWN | People3-2 | P2 | People3 | 5 | 30 | 30
+SPAWN | $BigMonster1-1 | P2 | $BigMonster1 | 0 | 33 | 37
+SPAWN | Actor3-1 | P2 | Actor3 | 4 | 29 | 34
+SPAWN | People3-3 | P2 | People3 | 1 | 29 | 38
+SPAWN | People2-1 | P2 | People2 | 5 | 30 | 32
+SPAWN | People2-2 | P2 | People2 | 6 | 30 | 23
+SPAWN | Actor1-1 | P2 | Actor1 | 2 | 29 | 33
+SPAWN | Actor1-2 | P2 | Actor1 | 2 | 29 | 24
+SPAWN | Actor1-3 | P2 | Actor1 | 2 | 29 | 25
+SPAWN | Actor1-4 | P2 | Actor1 | 2 | 29 | 32
+SPAWN | People2-3 | P2 | People2 | 5 | 30 | 25
+SPAWN | $BigMonster2-1 | P2 | $BigMonster2 | 0 | 34 | 18
+SPAWN | People1-3 | P2 | People1 | 3 | 29 | 26
+SPAWN | Monster-2 | P2 | Monster | 1 | 33 | 35
+SPAWN | Actor3-2 | P2 | Actor3 | 0 | 30 | 38
+SPAWN | Actor3-3 | P2 | Actor3 | 5 | 30 | 19
+SPAWN | People4-1 | P2 | People4 | 0 | 30 | 39
+SPAWN | Actor3-4 | P2 | Actor3 | 6 | 29 | 19
+SPAWN | People2-4 | P2 | People2 | 3 | 29 | 20
+SPAWN | Monster-3 | P2 | Monster | 3 | 30 | 33
+SPAWN | Evil-1 | P2 | Evil | 7 | 29 | 27
+SPAWN | People4-2 | P2 | People4 | 6 | 29 | 30
+SPAWN | Vehicle-2 | P2 | Vehicle | 3 | 29 | 21
+SPAWN | Monster-4 | P2 | Monster | 7 | 34 | 20
+SPAWN | Monster-5 | P2 | Monster | 3 | 30 | 24
+SPAWN | People1-4 | P2 | People1 | 5 | 30 | 22
+SPAWN | People1-5 | P2 | People1 | 5 | 30 | 35
+SPAWN | People2-5 | P2 | People2 | 2 | 30 | 36
+SPAWN | People2-6 | P2 | People2 | 2 | 30 | 21
+SPAWN | Actor3-5 | P2 | Actor3 | 3 | 32 | 39
+SPAWN | $BigMonster2-2 | P2 | $BigMonster2 | 0 | 34 | 19
+SPAWN | $BigMonster2-3 | P2 | $BigMonster2 | 0 | 33 | 39
+SPAWN | Evil-2 | P2 | Evil | 3 | 29 | 39
+SPAWN | $BigMonster2-4 | P2 | $BigMonster2 | 0 | 34 | 39
+SPAWN | People1-6 | P2 | People1 | 6 | 30 | 20
+SPAWN | Evil-3 | P2 | Evil | 5 | 32 | 18
+SPAWN | Monster-6 | P2 | Monster | 5 | 32 | 20
+SPAWN | People3-4 | P1 | People3 | 0 | 7 | 19
+SPAWN | People3-5 | P1 | People3 | 2 | 8 | 19
+SPAWN | People2-7 | P1 | People2 | 6 | 8 | 38
+SPAWN | Actor3-6 | P1 | Actor3 | 0 | 7 | 38
+SPAWN | People2-8 | P1 | People2 | 0 | 7 | 39
+SPAWN | People2-9 | P1 | People2 | 6 | 9 | 38
+SPAWN | People2-10 | P1 | People2 | 6 | 10 | 38
+SPAWN | People2-11 | P1 | People2 | 6 | 11 | 38
+SPAWN | People2-12 | P1 | People2 | 6 | 12 | 38
+SPAWN | People4-3 | P1 | People4 | 6 | 12 | 39
+SPAWN | Actor2-1 | P1 | Actor2 | 7 | 16 | 39
+SPAWN | People4-4 | P1 | People4 | 1 | 16 | 38
+SPAWN | Monster-7 | P1 | Monster | 0 | 10 | 39
+SPAWN | Monster-8 | P1 | Monster | 5 | 9 | 39
+SPAWN | Monster-9 | P1 | Monster | 7 | 8 | 39
+SPAWN | Actor3-7 | P1 | Actor3 | 3 | 10 | 19
+SPAWN | People2-13 | P1 | People2 | 2 | 12 | 19
+SPAWN | Evil-4 | P1 | Evil | 2 | 10 | 18
+SPAWN | Evil-5 | P1 | Evil | 6 | 13 | 18
+SPAWN | Evil-6 | P1 | Evil | 7 | 13 | 19
+SPAWN | Evil-7 | P1 | Evil | 0 | 11 | 18
+SPAWN | Monster-10 | P1 | Monster | 4 | 12 | 18
+SPAWN | People2-14 | P1 | People2 | 1 | 11 | 19
+SPAWN | People4-5 | P1 | People4 | 5 | 14 | 18
+SPAWN | Actor2-2 | P1 | Actor2 | 4 | 8 | 18
+SPAWN | Actor3-8 | P1 | Actor3 | 7 | 14 | 19
+SPAWN | Actor2-3 | P1 | Actor2 | 5 | 9 | 18
+SPAWN | People1-7 | P1 | People1 | 0 | 7 | 18
+SPAWN | Actor3-9 | P1 | Actor3 | 3 | 16 | 19
+SPAWN | Actor3-10 | P1 | Actor3 | 3 | 16 | 18
+SPAWN | Actor3-11 | P1 | Actor3 | 3 | 17 | 19
+SPAWN | Actor3-12 | P1 | Actor3 | 3 | 17 | 18
+SPAWN | People3-6 | P1 | People3 | 7 | 15 | 19
+SPAWN | People3-7 | P1 | People3 | 6 | 15 | 18
+TURN | 1 | P1 | 58002161
+MOVE | People3-4 | 7,19 | 6,19 | cost | 1 | path | 7,19;6,19 | t_ms | 58002167
+PASS | P1 | t_ms | 58002171
+TURN | 2 | P2 | 58002171

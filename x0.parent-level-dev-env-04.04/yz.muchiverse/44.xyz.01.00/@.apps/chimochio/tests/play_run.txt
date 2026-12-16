@@ -1,0 +1,17 @@
+STARTED | blitz_3_2 | seats=2 | spawns=76
+exit=0
+76
+P1 34
+P2 42
+OK | People3-4 | cost=1 | path=7,19;6,19
+MOVED | People3-4 -> 6,19
+exit=0
+REFUSE | NORANGE
+exit=3
+TURN | 2 | P2
+exit=0
+SEAT | P1 | remaining_ms=181994
+SEAT | P2 | remaining_ms=180000
+ONGOING | alive=P1,P2 | captures | P1=0,P2=0
+REFUSE | EXISTS
+exit=3
