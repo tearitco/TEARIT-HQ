@@ -1,0 +1,23 @@
+PAL | S | 120 | 72 | 44
+PAL | B | 168 | 112 | 72
+PAL | E | 255 | 210 | 40
+PAL | M | 50 | 20 | 16
+PAL | D | 40 | 28 | 24
+PAL | O | 225 | 215 | 190
+SPRITE | imp
+ROW | ..O..........O..
+ROW | ..OO........OO..
+ROW | ..OOO......OOO..
+ROW | ...SSSSSSSSSS...
+ROW | ..SSSSSSSSSSSS..
+ROW | ..SSSEESSSSEES..
+ROW | ..SSSEESSSSEES..
+ROW | ..SSSSSSSSSSSS..
+ROW | ..SSSSMMMMMMSS..
+ROW | ...SSSSMMMMSSS..
+ROW | ...SSSSSSSSSS...
+ROW | ...SBBBBBBSDDD..
+ROW | ...BBBBBBBBSDDD.
+ROW | ...BBBBBBBBB....
+ROW | ...SSSSSSSSS....
+ROW | ...DD....DD.....
