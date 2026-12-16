@@ -67,9 +67,21 @@
  * [surv patch] no hp_max row, life_op heal_capped form). ACT texts:
  * [surv patch]   eat <u> <item>    hunger>=hunger_line, first inventory
  * [surv patch]                     item (insertion order) with qty>0;
- * [surv patch]                     ; hunger_relief=<hunger> ; heal=<n>
- * [surv patch]   drink <u>         thirst>=thirst_line; ; thirst_relief=<t>
- * [surv patch]   sleep <u>         fatigue>=tired_line; ; energy_relief=<f>
+ * [surv cap]                       ; hunger_relief=min(hunger,10) ; heal=min(heal,10)
+ * [surv patch]   drink <u>         thirst>=thirst_line AND no DRINK row since
+ * [surv cap]                       the unit's last own-seat TURN;
+ * [surv patch]                     ; thirst_relief=<t>
+ * [surv cap]                       thirst_relief=min(thirst,10)
+ * [surv patch]   sleep <u>         fatigue>=tired_line AND no SLEEP row since
+ * [surv cap]                       the unit's last own-seat TURN;
+ * [surv patch]                     ; energy_relief=<f>
+ * [surv cap]                       energy_relief=min(fatigue,10)
+ * [surv cap] Why: needs are unbounded counters and brain_op scores
+ * [surv cap] feature*weight, so an uncapped sleep ACT outscored every
+ * [surv cap] capture past fatigue ~40 and the AI spammed sleep. The cap
+ * [surv cap] keeps the signal ("need is pressing") without swamping the
+ * [surv cap] board; the since-turn gate suppresses a repeat ACT within one
+ * [surv cap] turn (pass_penalty is unchanged). Nothing else changes.
  * [surv patch]   defend <u>        not defended AND (adjacent living enemy
  * [surv patch]                     beating it (enemy atk>unit def) OR
  * [surv patch]                     derived clamped HP <= hp_max/2);
@@ -275,7 +287,10 @@ typedef struct {
     int mp;                   /* skill_op MP replay */
     int own_turns_seen;
     int defended;
-    /* surv patch start */ int hunger, thirst, fatigue; /* life_op needs */ /* surv patch end */
+    /* surv patch start */ int hunger, thirst, fatigue; /* life_op needs */
+    /* [surv cap patch] 1 = a SLEEP/DRINK row landed after this unit's last
+     * own-seat TURN, so the ACT would be spam this turn (see header). */
+    int slept_since_turn, drank_since_turn; /* surv patch end */
     /* lv patch start */ int level; /* derived level, default 1 */ /* lv patch end */
     /* waitcast ai3 patch start */ long soul_delta_sum; /* SOUL rows */ /* waitcast ai3 patch end */
     /* evo patch start */ long xp_balance; /* XP gains - legacy EVOLVE xp_spent */ /* evo patch end */
@@ -1107,6 +1122,16 @@ static void codes_push(int **codes, size_t *ncodes, size_t *cap, int code)
 /* surv patch start: inventory/zone/occupancy helpers + cursor relay.
  * These use only globals/files/flow already present (bfs_run, path_codes,
  * codes_push, units passed in); no existing helper is modified. */
+/* [surv cap patch 2026-12-16] Survival feature cap. Needs are raw unbounded
+ * counters (fatigue/hunger/thirst grow one per own turn, no ceiling), and
+ * brain_op scores feature*weight, so one sleep ACT outscored every capture
+ * once fatigue passed ~40. Cap each survival feature at 10: the value still
+ * says "this need is pressing" without letting one ACT swamp the board. */
+#define SURV_FEATURE_CAP 10
+static int surv_feature(int raw)
+{
+    return raw > SURV_FEATURE_CAP ? SURV_FEATURE_CAP : raw;
+}
 static void surv_inv_add(SurvInv **arr, size_t *n, size_t *cap,
                          const char *seat, const char *item, long long delta)
 {
@@ -1725,6 +1750,8 @@ int main(int argc, char **argv)
             u->spawn_x = sx;
             u->spawn_y = sy;
             u->own_turns_seen = 0;
+            /* [surv cap patch] a new own turn re-arms sleep/drink ACTs */
+            u->slept_since_turn = u->drank_since_turn = 0;
             /* surv patch start */ u->hunger = u->thirst = u->fatigue = 0; /* surv patch end */
             int hpmax, mpmax, mpstart;
             u->hp_skill = rule_lookup(rules, nrules, RK_HP_MAX, u->sheet,
@@ -1916,8 +1943,10 @@ int main(int argc, char **argv)
                 return 2;
             }
             int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
-            if (units[idx].has_spawn)
+            if (units[idx].has_spawn) {
                 units[idx].thirst = 0;
+                units[idx].drank_since_turn = 1; /* [surv cap patch] */
+            }
         } else if (strcmp(fields[0], "SLEEP") == 0) {
             if (nf < 2) {
                 fprintf(stderr, "%s:%ld: bad SLEEP row\n",
@@ -1925,8 +1954,10 @@ int main(int argc, char **argv)
                 return 2;
             }
             int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
-            if (units[idx].has_spawn)
+            if (units[idx].has_spawn) {
                 units[idx].fatigue = 0;
+                units[idx].slept_since_turn = 1; /* [surv cap patch] */
+            }
         } else if (strcmp(fields[0], "CHEST") == 0) {
             SurvChestRow cr;
             int cx2, cy2;
@@ -2265,30 +2296,35 @@ int main(int argc, char **argv)
                     heal = missing;
             }
             fprintf(legal, "ACT eat %s %s ; hunger_relief=%d ; heal=%d\n",
-                    u->name, item, u->hunger, heal);
+                    u->name, item, surv_feature(u->hunger),
+                    surv_feature(heal));
             nacts++;
         }
         /* drink: thirst>=thirst_line (hunger_line value if no
-         * thirst_line row -- documented analogy). */
+         * thirst_line row -- documented analogy) AND no DRINK since this
+         * unit's last own turn ([surv cap patch]: no spam). */
         for (size_t oi = 0; oi < norder; oi++) {
             Unit *u = order[oi];
             if (!living(u) || strcmp(u->seat, current_seat) != 0)
                 continue;
-            if (u->thirst < thirst_line || nacts >= NONPASS_CAP)
+            if (u->thirst < thirst_line || u->drank_since_turn ||
+                nacts >= NONPASS_CAP)
                 continue;
             fprintf(legal, "ACT drink %s ; thirst_relief=%d\n",
-                    u->name, u->thirst);
+                    u->name, surv_feature(u->thirst));
             nacts++;
         }
-        /* sleep: fatigue>=tired_line. */
+        /* sleep: fatigue>=tired_line AND no SLEEP since this unit's last
+         * own turn ([surv cap patch]: no spam). */
         for (size_t oi = 0; oi < norder; oi++) {
             Unit *u = order[oi];
             if (!living(u) || strcmp(u->seat, current_seat) != 0)
                 continue;
-            if (u->fatigue < g_surv_tired_line || nacts >= NONPASS_CAP)
+            if (u->fatigue < g_surv_tired_line || u->slept_since_turn ||
+                nacts >= NONPASS_CAP)
                 continue;
             fprintf(legal, "ACT sleep %s ; energy_relief=%d\n",
-                    u->name, u->fatigue);
+                    u->name, surv_feature(u->fatigue));
             nacts++;
         }
         /* defend: not defended AND (adjacent living enemy beating it
