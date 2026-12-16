@@ -25,11 +25,15 @@
  *   NORULE   no RULE | move_points | <unit sheet> | <n> row
  *   BOUNDS   target outside board
  *   WALL     target map.txt cell is W
+ *   WALLSLOT target cells.txt WALL slot > 0 (a 3D dimension wall tile:
+ *            drawn as building/roof in the third dimension, unmovable
+ *            in the square 2D board; owner 2026-12-15)
  *   VOID     target cells.txt token is "0,0" (no floor and no wall tile
  *            exists there: painted black void / off the playing floor;
  *            units may not land or pass through such tiles. The mover's
  *            own start tile is exempt so a unit spawned on a floorless
  *            tile can walk off it.)
+ *   A tile is enterable iff floor slot > 0 AND wall slot == 0 AND not W.
  *   OCCUPIED target holds any unit (derived positions, incl. the mover)
  *   BLOCKED  no 4-neighbour BFS path over non-W, unoccupied cells
  *   BUDGET   shortest path cost (steps) > move_points
@@ -230,7 +234,8 @@ int main(int argc, char **argv)
     /* cells.txt floor slots: "<floor>,<wall>" tokens after the "cells" line.
      * Slot 0 = no floor tile (painted void). Parsed here because movement
      * legality needs floor existence, not just the W walls of map.txt. */
-    unsigned char *exists = xrealloc(NULL, (size_t)w * (size_t)h, "cells.txt"); /* 1 = token != "0,0" */
+    unsigned char *exists = xrealloc(NULL, (size_t)w * (size_t)h, "cells.txt"); /* 1 = enterable floor (floor>0 && wall==0) */
+    unsigned char *wallslot = xrealloc(NULL, (size_t)w * (size_t)h, "cells.txt"); /* 1 = wall slot > 0 */
     {
         long crow = 0; int in_cells = 0;
         FILE *cf = open_in(mapdir, "cells.txt", path, sizeof path);
@@ -245,7 +250,8 @@ int main(int argc, char **argv)
                 char *e; long fl = strtol(q, &e, 10);
                 if (e == q || *e != ',') { fprintf(stderr, "%s: bad cells row %ld\n", path, crow + 1); return 2; }
                 long wl = strtol(e + 1, &e, 10);
-                exists[(size_t)crow * (size_t)w + (size_t)cx2] = (fl != 0 || wl != 0);
+                exists[(size_t)crow * (size_t)w + (size_t)cx2] = (fl != 0 && wl == 0);
+                wallslot[(size_t)crow * (size_t)w + (size_t)cx2] = (wl != 0);
                 while (*e && *e != ' ' && *e != '\t' && *e != '\n' && *e != '\r') e++;
                 q = e;
             }
@@ -396,6 +402,9 @@ int main(int argc, char **argv)
     if (grid[(size_t)ty * (size_t)w + (size_t)tx] == 'W')
         return refuse("WALL");
 
+    if (wallslot[(size_t)ty * (size_t)w + (size_t)tx])
+        return refuse("WALLSLOT");
+
     if (!exists[(size_t)ty * (size_t)w + (size_t)tx])
         return refuse("VOID");
 
@@ -479,5 +488,6 @@ int main(int argc, char **argv)
     free(rules);
     free(grid);
     free(exists);
+    free(wallslot);
     return 0;
 }

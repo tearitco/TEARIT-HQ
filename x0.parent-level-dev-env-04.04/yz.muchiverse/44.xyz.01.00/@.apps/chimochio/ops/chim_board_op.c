@@ -21,6 +21,7 @@
  *   SEAT | SE | < quadrant count >
  *   WALKABLE | <count of non-W cells>
  *   FLOORLESS | <count of cells.txt tokens "0,0" (no floor tile)>
+ *   WALLTILES | <count of cells.txt tokens with wall slot > 0 (3D dimension walls)>
  *
  * Exit 0 on parse ok; 2 (message to stderr) on missing/bad file,
  * wrong argument count, or a dimension mismatch.
@@ -94,7 +95,7 @@ int main(int argc, char **argv)
         die2(path, "cells.txt: missing/bad width=/height= header");
 
     /* --- cells.txt rows: count "0,0" (floorless) tokens --- */
-    long floorless = 0;
+    long floorless = 0, walltiles = 0;
     {
         int in_cells = 0; long crow2 = 0;
         FILE *cf = open_in(dir, "cells.txt", path, sizeof path);
@@ -107,6 +108,8 @@ int main(int argc, char **argv)
                 const char *tok = q;
                 while (*q && *q != ' ' && *q != '\t' && *q != '\n' && *q != '\r') q++;
                 if ((size_t)(q - tok) == 3 && tok[0] == '0' && tok[1] == ',' && tok[2] == '0') floorless++;
+                { const char *comma = memchr(tok, ',', (size_t)(q - tok));
+                  if (comma && comma + 1 < q && !(comma + 1 == q - 1 && comma[1] == '0')) walltiles++; }
             }
             crow2++;
         }
@@ -237,6 +240,7 @@ int main(int argc, char **argv)
     printf("SEAT | SE | %ld\n", se);
     printf("WALKABLE | %ld\n", walkable);
     printf("FLOORLESS | %ld\n", floorless);
+    printf("WALLTILES | %ld\n", walltiles);
 
     free(ev);
     free(sheets);

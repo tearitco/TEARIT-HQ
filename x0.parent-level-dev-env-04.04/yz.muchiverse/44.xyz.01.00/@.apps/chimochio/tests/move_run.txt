@@ -19,3 +19,9 @@ exit=3
 VOID u1 -> 6,20 (token 0,0):
 REFUSE | VOID
 exit=3
+OK | u1 | cost=1 | path=7,19;6,19
+exit=0 (legal)
+REFUSE | WALLSLOT
+exit=3 (wallslot 59,60)
+REFUSE | VOID
+exit=3 (void)
