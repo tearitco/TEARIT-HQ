@@ -424,6 +424,7 @@ typedef struct {
     int rock;               /* cells.txt rock_slot=: atlas slot painted on the hung (negative z) blocks; 0 = the cell floor tile. */
     int nocard;             /* cells.txt furniture_cards=0: this desk is TERRAIN, a glyph of height 2 is a 2-high column, never a table card (the editor view.pdl event_draw=billboard turned every height-2 glyph of the rmmc island into a tile-less card over a black fill, seen 2026-11-25). */
     int evlift;             /* cells.txt event_lift=1 (D114, the voxel desk): a map event stands ON TOP of its column (the extrusion height of its map.txt glyph minus the floor level) instead of inside it. */
+    int globe;              /* cells.txt globe=1: draw one smooth sphere (sea level = radius 92) and skip the voxel columns. Other desks stay voxels. */
     int side;               /* cells.txt axis=side: a row is the game's up. 3D draws that row as height over the column's ground, not as the next floor cell. */
     unsigned char depth[128]; /* DEPTH row: blocks hung BELOW the floor (negative z levels), the float depth of an island. */
     int zoff;               /* the deepest DEPTH in use: every grid level and every box is lifted by this so levels below the floor have a place. With DEPTH in use a cell with no floor and no wall tile has no block (the sky shows), so there is no separate hole key. */
@@ -608,6 +609,7 @@ static int maker_load_base(const char *root) {
             else if (strncmp(line, "rock_slot=", 10) == 0) g_mk.rock = atoi(line + 10);
             else if (strncmp(line, "axis=side", 9) == 0) g_mk.side = 1;
             else if (strncmp(line, "event_lift=1", 12) == 0) g_mk.evlift = 1;
+            else if (strncmp(line, "globe=1", 7) == 0) g_mk.globe = 1;
             else if (strncmp(line, "furniture_cards=0", 17) == 0) g_mk.nocard = 1;
             else if (strncmp(line, "cells", 5) == 0) {
                 if (g_mk.w < 1 || g_mk.h < 1 || g_mk.w > 512 || g_mk.h > 512 || g_mk.cols < 1 || g_mk.tile_px < 1) { fclose(f); return 0; }
@@ -4596,6 +4598,19 @@ static int render_one_frame(void) {
             sc.legend_rgb[0][0] = sc.legend_rgb[0][1] = sc.legend_rgb[0][2] = 0.5f;
             sc.legend_has_tex[0] = 0;
             sc.maker = 1; sc.maker_id = g_mk.id + (card_furn ? 100000 : 0) + (g_bspr_any ? 200000 : 0); sc.zoff = g_mk.zoff; sc.rock = g_mk.rock;
+            if (g_mk.globe) {
+                /* Mothrabase: the desk is a ball. The stored follow camera sits inside that ball (it was built for the column heights), so this frame puts the eye a few cells above the surface and looks along it. cam.* is not written; the next non-globe desk uses the owner's camera as stored. */
+                float cx = (g_mk.w - 1) * 0.5f - (float)vox, cz = (g_mk.h - 1) * 0.5f - (float)voy, R = 92.f;
+                /* Whole ball in frame, three-quarter, the same read as a small planet. The follow camera stays in cam.*; only this frame's eye moves. */
+                sc.globe = 1; sc.globe_c[0] = cx; sc.globe_c[1] = 0.f; sc.globe_c[2] = cz; sc.globe_c[3] = R;
+                sc.eye[0] = cx + 0.55f * R; sc.eye[1] = 0.72f * R; sc.eye[2] = cz + 1.65f * R;
+                Vec3 look = v3_norm((Vec3){ cx - sc.eye[0], 0.15f * R - sc.eye[1], cz - sc.eye[2] });
+                Vec3 wu = { 0, 1, 0 };
+                sc.fwd[0] = (float)look.x; sc.fwd[1] = (float)look.y; sc.fwd[2] = (float)look.z;
+                Vec3 right = v3_norm(v3_cross(wu, look)), upv = v3_norm(v3_cross(look, right));
+                sc.right[0] = (float)right.x; sc.right[1] = (float)right.y; sc.right[2] = (float)right.z;
+                sc.up[0] = (float)upv.x; sc.up[1] = (float)upv.y; sc.up[2] = (float)upv.z;
+            }
             sc.atlas = g_mk.atlas; sc.atlas_w = g_mk.aw; sc.atlas_h = g_mk.ah; sc.atlas_cols = g_mk.cols; sc.tile_px = g_mk.tile_px;
             sc.cells = (cropped || card_furn || g_bspr_any) ? view_cells : g_mk.cells;
             sc.cells_w = vww; sc.cells_h = vwh; sc.under = g_mk.under_any ? view_under : NULL;      /* the under-run tile slots of this view (BvGpuScene.under) */
@@ -4649,6 +4664,7 @@ static int render_one_frame(void) {
         if (ll < 0.15) ll = 0.15;
         sc.light_level = (float)ll;
         sc.fog_start = (float)fog_start; sc.fog_end = (float)fog_end;
+        if (sc.globe) { sc.fog_start = 40.f; sc.fog_end = 220.f; }   /* the house fog is sized for a flat island; a short end paints the limb as sky */
         /* pieces/system/view.pdl see_through=1: no sky, no parallax.
          * Missed pixels are alpha 0. 0 brings the sky back. Read every
          * frame so editing the file does not need a rebuild. */
@@ -5328,6 +5344,7 @@ static int render_one_frame(void) {
                 fprintf(rf, "gpu_geo=%d\ngpu_geo_loaded=%d\ngpu_geo_dropped=%d\ngpu_geo_culled=%d\ngpu_geo_cap=%d\ngpu_part=%d\ngpu_part_emitters=%d\ngpu_part_cap=%d\n", sc.geo_n, g_geo_n, g_geo_dropped, g_geo_culled, BV_GPU_MAX_GEO, sc.part_n, g_part_n, BV_GPU_MAX_PART);   /* TRUE GEOMETRY: shapes handed to the GPU this frame / loaded from the desk geom3d.txt */
                 for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
                 fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\nsky_layers=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct, sc.cl_n);
+                fprintf(rf, "globe=%d\nglobe_r=%g\n", sc.globe, sc.globe_c[3]);
                 fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
         if (bv_gpu_raymarch(&sc, g_fbuf) == 0) gpu_done = 1;
         else fprintf(stderr, "bv_render_3d: GPU backend failed, using CPU\n");

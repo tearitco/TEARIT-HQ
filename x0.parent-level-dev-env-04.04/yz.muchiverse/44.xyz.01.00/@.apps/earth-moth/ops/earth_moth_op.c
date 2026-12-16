@@ -339,7 +339,7 @@ static int desk(const char *etopo, const char *mine, const char *ledger, const c
     snprintf(path, sizeof path, "%s/cells.txt", dir);
     f = fopen(path, "w");
     if (!f) { free(e); return 5; }
-    fprintf(f, "width=%d\nheight=%d\ntile_px=16\natlas_cols=8\natlas_tiles=8\nevent_lift=1\ncells\n", N, N);
+    fprintf(f, "width=%d\nheight=%d\ntile_px=16\natlas_cols=8\natlas_tiles=8\nevent_lift=1\nglobe=1\ncells\n", N, N);
     for (y = 0; y < N; y++) {
         for (x = 0; x < N; x++) {
             int h, dep = 0, tile = cell_of(e, x, y, NULL, NULL, &h, &dep);

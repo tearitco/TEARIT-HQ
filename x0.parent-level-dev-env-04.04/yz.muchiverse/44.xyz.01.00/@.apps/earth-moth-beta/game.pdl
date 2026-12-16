@@ -3,3 +3,8 @@ GAME   | name        | earth-moth-beta
 GAME   | title       | Sphere beta
 GAME   | driver      | {book}/ops/+x/earth_moth_driver.+x {house} {book} {editor}
 GAME   | clock       | pause
+GAME   | n_desks     | 2
+GAME   | desk_1_id   | planet alpha
+GAME   | desk_1_label| planet alpha
+GAME   | desk_2_id   | planet beta
+GAME   | desk_2_label| planet beta
