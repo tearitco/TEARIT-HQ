@@ -240,3 +240,11 @@ RULE | wait_per_lv | 1
 RULE | wait_late_window | 1
 # Banker tax (2026-12-16, SECRETS EV1 'Pays 15,000 tax').
 RULE | banker_tax | 15000
+# Memory cap (2026-12-16, vision sections 9-10; TO-TEST).
+RULE | mem_cap | 50
+# Market (2026-12-16, SECRETS shipment/gasoline; TO-TEST numbers).
+RULE | price | wheat | base=10 | gas_permille=50 | decay_permille=20
+RULE | price | food | base=12 | gas_permille=40 | decay_permille=25
+RULE | ship_delay_max | 3
+RULE | ship_cost | 250
+RULE | gas_per_turn | 1

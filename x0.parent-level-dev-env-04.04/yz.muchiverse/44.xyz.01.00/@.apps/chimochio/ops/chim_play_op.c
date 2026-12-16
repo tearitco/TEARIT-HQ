@@ -112,6 +112,20 @@
  *     and prints NEEDDRAINED lines, before chat_tick. A drain sibling
  *     failure is stderr-only (the TURN row already stands).
  *   [life patch end]
+ *   [chatback patch] talk <unit> <text...>
+ *     Joins the text argv words with single spaces (each word and the unit
+ *     must be a token: no '|', newline or CR), appends
+ *       CHAT | <unit> | from=user | <text>
+ *     then runs sibling chim_chat_op.+x reply <unit> and relays its
+ *     stdout. The chat context (chatfile|preffile|audiofile|editorstate)
+ *     comes from CHIM_CHAT_TICK exactly as chat_tick reads it; without it
+ *     only the from= row is written and the reply is skipped (stderr
+ *     note). If the sibling prints
+ *       CHATBACK | <unit> | <reply>
+ *     this verb appends CHAT | <unit> | to=user | <reply> too. A NOUNIT
+ *     refusal is relayed and nothing is written. Prints
+ *       TALKED | <unit> | <text>
+ *   [chatback patch end]
  *   pass
  *     Current seat = seat of the last TURN row. Appends
  *       PASS | <seat> | t_ms | <now_ms>
@@ -2164,6 +2178,142 @@ static void life_drain_pass(const char *argv0, const char *appdir,
 }
 /* life patch end */
 
+/* ---------------- chatback patch: talk ---------------- */
+
+/* Validate a token for a CHAT row (no '|', newline or CR). */
+static int chat_token_ok(const char *s, int allow_space)
+{
+    if (!s || !*s)
+        return 0;
+    for (const char *p = s; *p; p++) {
+        if (*p == '|' || *p == '\n' || *p == '\r')
+            return 0;
+        if (!allow_space && isspace((unsigned char)*p))
+            return 0;
+    }
+    return 1;
+}
+
+/*
+ * talk <unit> <text...>: append the from=user CHAT row, run the sibling
+ * chim_chat_op.+x reply <unit>, and append the to=user row when it
+ * answers. The chat context comes from CHIM_CHAT_TICK (chat|pref|audio|
+ * editorstate), the same env chat_tick reads. See the header.
+ */
+static int verb_talk(const char *argv0, const char *appdir,
+                     const char *ledger_path, const char *unit,
+                     int nwords, char **words)
+{
+    if (!chat_token_ok(unit, 0)) {
+        fprintf(stderr, "chim_play_op: bad talk unit '%s'\n", unit);
+        return 2;
+    }
+    char text[LINE_CAP];
+    size_t used = 0;
+    for (int i = 0; i < nwords; i++) {
+        if (!chat_token_ok(words[i], 1)) {
+            fprintf(stderr, "chim_play_op: bad talk word '%s'\n", words[i]);
+            return 2;
+        }
+        int n = snprintf(text + used, sizeof text - used, "%s%s",
+                         i ? " " : "", words[i]);
+        if (n < 0 || (size_t)n >= sizeof text - used) {
+            fprintf(stderr, "chim_play_op: talk text too long\n");
+            return 2;
+        }
+        used += (size_t)n;
+    }
+    if (used == 0) {
+        fprintf(stderr, "chim_play_op: talk needs text\n");
+        return 2;
+    }
+
+    char rules_path[LINE_CAP], voices_path[LINE_CAP], sib[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    join_path(voices_path, sizeof voices_path, appdir, "voices.pdl");
+    sibling_path(sib, sizeof sib, argv0, "chim_chat_op.+x");
+
+    /* parse CHIM_CHAT_TICK exactly like chat_tick */
+    char *fields[4]; int nf = 0;
+    const char *env = getenv("CHIM_CHAT_TICK");
+    char spec[LINE_CAP];
+    if (env && *env && snprintf(spec, sizeof spec, "%s", env) < (int)sizeof spec) {
+        char *save = NULL;
+        for (char *tok = strtok_r(spec, "|", &save); tok && nf < 4;
+             tok = strtok_r(NULL, "|", &save))
+            fields[nf++] = tok;
+    }
+    int can_reply = (nf == 4);
+
+    int ux, uy;
+    int found = derive_pos(ledger_path, unit, &ux, &uy);
+    if (found < 0)
+        return 2;
+    if (found == 0) {
+        /* The reply sibling is the NOUNIT authority: relay its refusal
+         * and write nothing. Without a chat context, refuse directly. */
+        if (!can_reply) {
+            printf("REFUSE | NOUNIT\n");
+            return 3;
+        }
+        char *const args[] = {sib, rules_path, (char *)ledger_path, fields[0],
+                              fields[1], fields[2], voices_path, fields[3],
+                              (char *)"reply", (char *)unit, NULL};
+        char *out = NULL;
+        int code = run_sibling(sib, args, &out);
+        if (out) { fputs(out, stdout); free(out); }
+        return code ? code : 3;
+    }
+
+    char row[LINE_CAP];
+    int rn = snprintf(row, sizeof row, "CHAT | %s | from=user | %s\n", unit, text);
+    if (rn < 0 || (size_t)rn >= sizeof row) {
+        fprintf(stderr, "chim_play_op: talk row too long\n");
+        return 2;
+    }
+    append_line(ledger_path, row);
+
+    if (!can_reply) {
+        fprintf(stderr, "chim_play_op: CHIM_CHAT_TICK not set, reply skipped\n");
+        printf("TALKED | %s | %s\n", unit, text);
+        return 0;
+    }
+
+    char *const args[] = {sib, rules_path, (char *)ledger_path, fields[0],
+                          fields[1], fields[2], voices_path, fields[3],
+                          (char *)"reply", (char *)unit, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    if (out) { fputs(out, stdout); }
+    if (code != 0) {
+        free(out);
+        return code;
+    }
+    if (out && strncmp(out, "CHATBACK | ", 11) == 0) {
+        const char *bar = strchr(out + 11, '|');
+        if (bar) {
+            const char *reply = bar + 1;
+            while (*reply == ' ') reply++;
+            char rtext[LINE_CAP];
+            snprintf(rtext, sizeof rtext, "%s", reply);
+            char *nl = strchr(rtext, '\n');
+            if (nl) *nl = '\0';
+            int n2 = snprintf(row, sizeof row,
+                              "CHAT | %s | to=user | %s\n", unit, rtext);
+            if (n2 < 0 || (size_t)n2 >= sizeof row) {
+                fprintf(stderr, "chim_play_op: talk reply row too long\n");
+                free(out);
+                return 2;
+            }
+            append_line(ledger_path, row);
+        }
+    }
+    free(out);
+    printf("TALKED | %s | %s\n", unit, text);
+    return 0;
+}
+/* chatback patch end */
+
 /* ---------------- pass / resign ---------------- */
 
 static int verb_pass(const char *argv0, const char *appdir,
@@ -2375,8 +2525,11 @@ static void usage(void)
             "         summon-chance <unit> <name> <x> <y> |\n"
             /* evo patch end */
             /* life patch */
-            "         eat <unit> <item> | drink <unit> | sleep <unit>\n");
+            "         eat <unit> <item> | drink <unit> | sleep <unit>\n"
             /* life patch end */
+            /* chatback patch */
+            "         talk <unit> <text...>\n");
+            /* chatback patch end */
 }
 
 int main(int argc, char **argv)
@@ -2460,6 +2613,13 @@ int main(int argc, char **argv)
         return verb_life(argv[0], appdir, ledger_path, verb, argv[5], NULL);
     }
     /* life patch end */
+    /* chatback patch start */
+    if (strcmp(verb, "talk") == 0) {
+        if (argc < 7) { usage(); return 2; }
+        return verb_talk(argv[0], appdir, ledger_path, argv[5],
+                         argc - 6, &argv[6]);
+    }
+    /* chatback patch end */
     if (strcmp(verb, "pass") == 0) {
         if (argc != 5) { usage(); return 2; }
         return verb_pass(argv[0], appdir, ledger_path);

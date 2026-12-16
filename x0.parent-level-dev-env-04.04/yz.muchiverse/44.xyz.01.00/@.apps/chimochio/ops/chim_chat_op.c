@@ -189,6 +189,34 @@
  * from RULE | crop | <name> | grow_turns=<n> | yield_item=<item> |
  * yield_qty=<n> rows (chim_yield_op shape, malformed => exit 2); a
  * crop with no such row never becomes ready here (documented).
+ *
+ * chatback patch (vision 2026-12-16 sections 9-10; MEMORY + CHATBACK):
+ *   Ledger rows read in addition (pipe-separated, trimmed):
+ *     MEM | <unit> | <kind> | <subject> | <value> | <turn>
+ *         counted only here (the chim_memory_op validates it); the last
+ *         captured_by subject is kept for the reply template.
+ *     CHAT | <unit> | from=<user|agent> | <text...>
+ *     CHAT | <unit> | to=<user> | <text...>
+ *         nf < 4 or an unknown direction token => exit 2. <text> is the
+ *         REMAINDER of the line after the fourth bar: it MAY contain
+ *         '|' and is stored verbatim (fields[3..] re-joined with '|').
+ *         A to= row marks that unit's latest unanswered from= row answered.
+ *   New verb (same 9 arguments plus the unit; read-only, writes nothing):
+ *     reply <unit>
+ *         NOUNIT when the unit has no SPAWN row: REFUSE | NOUNIT, exit 3.
+ *         No unanswered from= row: NOCHATBACK | <unit>, exit 0.
+ *         Else a deterministic template reply (no LLM) from derived
+ *         needs + memory, printed as CHATBACK | <unit> | <text> and
+ *         spoken through say_voice() for the unit's sheet exactly like an
+ *         emitted chat line (same gates, no new ones):
+ *           1 hungry/thirsty/tired (any need at its line):
+ *                                   "I could eat, do you have food?"
+ *           2 sad (latest from= text contains sad/lost/miss/sorry,
+ *             case-insensitive):    "That sounds hard. I am sorry."
+ *           3 captured_by memory:   "<subject> took me once..."
+ *           4 otherwise:            "Hi! I am <unit>."
+ *         The caller appends the to= row. reply never saves the pref.
+ * chatback patch end
  */
 #define _POSIX_C_SOURCE 200809L
 #define _DEFAULT_SOURCE 1
@@ -197,6 +225,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <ctype.h>
 #include <limits.h>
 #include <unistd.h>
@@ -261,6 +290,12 @@ typedef struct { int pri; long long offset; char speaker[NAME_CAP];
                  char sheet[NAME_CAP]; char text[TEXT_CAP]; } QEnt;
 /* sleep patch */ typedef struct { char name[NAME_CAP]; int hband, tband, fband; } Band;
 typedef struct { long long offset; int announced; } CropFlag;
+/* chatback patch: replayed CHAT rows and MEM summary */
+typedef struct { char unit[NAME_CAP]; int is_from; int answered;
+                 char text[TEXT_CAP]; } ChatRow;
+static ChatRow *g_chatrows; static size_t g_nchatrows, g_chatrowcap;
+static long g_mem_count;
+static char g_mem_captured_by[NAME_CAP];
 
 static void die2(const char *path, const char *msg)
 {
@@ -1067,6 +1102,36 @@ static void crop_edges(long long offset)
     }
 }
 
+/* chatback patch: record a CHAT row; a to= row answers that unit's
+ * latest unanswered from= row. */
+static void chat_row_add(const char *unit, int is_from, const char *text)
+{
+    if (g_nchatrows == g_chatrowcap) {
+        g_chatrowcap = g_chatrowcap ? g_chatrowcap * 2 : 16;
+        g_chatrows = xrealloc(g_chatrows, g_chatrowcap * sizeof *g_chatrows,
+                              "ledger");
+    }
+    ChatRow *r = &g_chatrows[g_nchatrows++];
+    memset(r, 0, sizeof *r);
+    snprintf(r->unit, sizeof r->unit, "%s", unit);
+    r->is_from = is_from;
+    snprintf(r->text, sizeof r->text, "%s", text);
+    if (!is_from) {
+        for (size_t i = g_nchatrows - 1; i-- > 0; ) {
+            if (g_chatrows[i].is_from && !g_chatrows[i].answered &&
+                strcmp(g_chatrows[i].unit, unit) == 0) {
+                g_chatrows[i].answered = 1;
+                break;
+            }
+        }
+    }
+}
+static int unit_spawned(const char *name)
+{
+    int i = unit_find(name);
+    return i >= 0 && g_units[i].has_spawn;
+}
+
 static long long replay(const char *ledger_path, int generate)
 {
     FILE *f = fopen(ledger_path, "r");
@@ -1081,6 +1146,34 @@ static long long replay(const char *ledger_path, int generate)
         int gen = generate && offset >= g_cursor;
         char *t = trim(line);
         if (*t == '\0' || *t == '#') continue;
+        /* chatback patch: CHAT's text is the REMAINDER of the line, so it
+         * is parsed before split_fields (text may contain '|'). */
+        if (strncmp(t, "CHAT", 4) == 0 && (t[4] == '\0' || t[4] == '|' ||
+                                          isspace((unsigned char)t[4]))) {
+            char *p1 = strchr(t, '|');
+            char *p2 = p1 ? strchr(p1 + 1, '|') : NULL;
+            char *p3 = p2 ? strchr(p2 + 1, '|') : NULL;
+            if (!p1 || !p2 || !p3) bad_row(ledger_path, lineno, "CHAT");
+            *p2 = *p3 = '\0';
+            char *unit = trim(p1 + 1);
+            char *dir = trim(p2 + 1);
+            int is_from;
+            if (strncmp(dir, "from=", 5) == 0) {
+                const char *who = dir + 5;
+                if (strcmp(who, "user") != 0 && strcmp(who, "agent") != 0)
+                    bad_row(ledger_path, lineno, "CHAT");
+                is_from = 1;
+            } else if (strncmp(dir, "to=", 3) == 0) {
+                if (strcmp(dir + 3, "user") != 0)
+                    bad_row(ledger_path, lineno, "CHAT");
+                is_from = 0;
+            } else {
+                bad_row(ledger_path, lineno, "CHAT");
+            }
+            if (!*unit) bad_row(ledger_path, lineno, "CHAT");
+            chat_row_add(unit, is_from, trim(p3 + 1));
+            continue;
+        }
         char *fields[MAX_FIELDS];
         int nf = split_fields(t, fields, MAX_FIELDS);
         if (nf < 1) continue;
@@ -1305,6 +1398,14 @@ static long long replay(const char *ledger_path, int generate)
                  * band snapshot taken at the cursor; mirror EAT/DRINK) */
                 if (gen) band_get(fields[1])->fband = 0;
             }
+        /* chatback patch: MEM rows are counted only (chim_memory_op is
+         * the validator); the last captured_by subject feeds the reply. */
+        } else if (strcmp(fields[0], "MEM") == 0) {
+            g_mem_count++;
+            if (nf >= 5 && strcmp(fields[2], "captured_by") == 0 &&
+                fields[3][0])
+                snprintf(g_mem_captured_by, sizeof g_mem_captured_by, "%s",
+                         fields[3]);
         }
         /* ACCEPT/PASS/INCOME/TILE/TEND/PETCARE etc: no chat state */
     }
@@ -1317,11 +1418,63 @@ static void usage(void)
 {
     fprintf(stderr,
             "usage: chim_chat_op <rules.pdl> <ledger.pdl> <chatfile> <preffile>\n"
-            "                    <audiofile> <voicefile> <editorstatedir> tick|status\n");
+            "                    <audiofile> <voicefile> <editorstatedir> tick|status\n"
+            "                    ... reply <unit>\n");
 }
+
+/* chatback patch: case-insensitive substring. */
+static int str_has_ci(const char *hay, const char *needle)
+{
+    size_t n = strlen(needle);
+    for (const char *p = hay; *p; p++)
+        if (strncasecmp(p, needle, n) == 0) return 1;
+    return 0;
+}
+
+/*
+ * chatback patch: reply <unit> -- derive the last unanswered from= CHAT
+ * row and build a deterministic template reply (needs > sad > memory >
+ * greeting; see the header). Prints CHATBACK | <unit> | <text>, speaks it
+ * through say_voice() exactly like an emitted line, and appends nothing
+ * (the caller appends the to= row). Never writes the pref.
+ */
+static int verb_reply(const char *ledger_path, const char *unit)
+{
+    replay(ledger_path, 0);
+    if (!unit_spawned(unit)) { printf("REFUSE | NOUNIT\n"); return 3; }
+    const ChatRow *last = NULL;
+    for (size_t i = 0; i < g_nchatrows; i++)
+        if (g_chatrows[i].is_from && !g_chatrows[i].answered &&
+            strcmp(g_chatrows[i].unit, unit) == 0)
+            last = &g_chatrows[i];
+    if (!last) {
+        printf("NOCHATBACK | %s\n", unit);
+        return 0;
+    }
+    Unit *u = &g_units[unit_find(unit)];
+    char reply[TEXT_CAP];
+    if (u->hunger >= g_hunger_line || u->thirst >= g_hunger_line ||
+        u->fatigue >= g_tired_line)
+        snprintf(reply, sizeof reply, "I could eat, do you have food?");
+    else if (str_has_ci(last->text, "sad") || str_has_ci(last->text, "lost") ||
+             str_has_ci(last->text, "miss") || str_has_ci(last->text, "sorry"))
+        snprintf(reply, sizeof reply, "That sounds hard. I am sorry.");
+    else if (g_mem_captured_by[0])
+        snprintf(reply, sizeof reply, "%s took me once...", g_mem_captured_by);
+    else
+        snprintf(reply, sizeof reply, "Hi! I am %s.", unit);
+    printf("CHATBACK | %s | %s\n", unit, reply);
+    fflush(stdout);
+    say_voice(unit_sheet(unit), reply);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 9) { usage(); return 2; }
+    if (argc != 9 && !(argc == 10 && strcmp(argv[8], "reply") == 0)) {
+        usage();
+        return 2;
+    }
     const char *rules = argv[1], *ledger = argv[2];
     g_chatfile = argv[3];
     const char *pref = argv[4];
@@ -1329,13 +1482,16 @@ int main(int argc, char **argv)
     g_voicefile = argv[6];
     g_editorstatedir = argv[7];
     const char *verb = argv[8];
-    if (strcmp(verb, "tick") != 0 && strcmp(verb, "status") != 0) {
+    if (strcmp(verb, "tick") != 0 && strcmp(verb, "status") != 0 &&
+        strcmp(verb, "reply") != 0) {
         fprintf(stderr, "chim_chat_op: unknown verb '%s'\n", verb);
         usage();
         return 2;
     }
     load_rules(rules);
     pref_load(pref);
+    if (strcmp(verb, "reply") == 0)
+        return verb_reply(ledger, argv[9]);
 
     struct stat st;
     if (stat(ledger, &st) != 0) die2(ledger, "cannot stat ledger");

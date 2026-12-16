@@ -1,0 +1,75 @@
+chim-build63 run record -- memory + chatback (vision 2026-12-16 sections 9-10)
+scratch only: live repo /home/debil/Desktop/github/TEARIT-HQ/... NOT edited.
+
+=== BUILD (gcc) ===
+chim_memory_op (new, plain C11, zero warnings):
+  gcc -std=c11  -Wall -Wextra -O2 -o bin/chim_memory_op.+x ops/chim_memory_op.c
+chim_chat_op (patched, house gnu11, zero warnings):
+  gcc -std=gnu11 -Wall -Wextra -O2 -o bin/chim_chat_op.+x ops/chim_chat_op.c
+chim_play_op (patched, gnu11, only the 2 pre-existing verb_start
+snprintf-truncation warnings that the unpatched file has too):
+  gcc -std=gnu11 -Wall -Wextra -O2 -o bin/chim_play_op.+x ops/chim_play_op.c
+
+=== MEMORY (fixtures/mem_rules.pdl mem_cap=3, fixtures/mem_ledger.pdl) ===
+chim_memory_op.+x mem_rules.pdl mem_ledger.pdl list u1
+  MEMORY | u1 | rows=3 | cap=3
+  MEMROW | 1 | met | u2 | friend
+  MEMROW | 2 | captured_by | u2 | trap
+  MEMROW | 3 | bonded | u2 | pal                       exit=0
+chim_memory_op.+x mem_rules.pdl mem_ledger.pdl of u1 captured_by
+  MEMORY | u1 | kind=captured_by | rows=1
+  MEMROW | 2 | captured_by | u2 | trap                 exit=0
+chim_memory_op.+x mem_rules.pdl mem_ledger.pdl add u1 met u2 again
+  REFUSE | MEMFULL | cap=3                              exit=3
+chim_memory_op.+x mem_rules.pdl mem_ledger.pdl add u2 met u1 again
+  OK | u2 remembers met u1 again | total_after=2        exit=0
+chim_memory_op.+x mem_rules.pdl mem_ledger.pdl list ghost
+  REFUSE | NOUNIT                                       exit=3
+chim_memory_op.+x mem_rules.pdl mem_bad.pdl list u1
+  chim_memory_op: mem_bad.pdl:2: bad MEM row             exit=2
+
+=== CHATBACK (chim_chat_op.+x app/rules.pdl chat/<c>.pdl CHAT PREF AUDIO app/voices.pdl state0 reply u1) ===
+hungry   (3 TURN rows -> hunger 3 >= hunger_line 3)
+  CHATBACK | u1 | I could eat, do you have food?         exit=0
+captured (MEM | u1 | captured_by | u2 | trap | 4)
+  CHATBACK | u1 | u2 took me once...                     exit=0
+greeting (no needs, no memory)
+  CHATBACK | u1 | Hi! I am u1.                            exit=0
+sad      (from text "I am sad today")
+  CHATBACK | u1 | That sounds hard. I am sorry.           exit=0
+noanswer (from= then to= -> answered)
+  NOCHATBACK | u1                                       exit=0
+twofrom  (two unanswered from=; replies to the last)
+  CHATBACK | u1 | Hi! I am u1.                            exit=0
+pipes    (from text "a|b|c text": remainder kept, no error)
+  CHATBACK | u1 | Hi! I am u1.                            exit=0
+badchat  (CHAT | u1 | sideways | hello)
+  chim_chat_op: chat/badchat.pdl:2: bad CHAT row          exit=2
+reply ghost
+  REFUSE | NOUNIT                                       exit=3
+voice    (no gate file, CHIM_TTS_SCRIPT=/bin/true)
+  CHATBACK | u1 | u2 took me once...                     exit=0 (no hang)
+
+=== PLAY TALK end to end (CHIM_CHAT_TICK="pwork/chat.txt|pwork/pref.txt|pwork/audio|pwork/state") ===
+chim_play_op.+x . . pwork/hungry.pdl talk u1 hello there
+  CHATBACK | u1 | I could eat, do you have food?
+  TALKED | u1 | hello there                              exit=0
+  ledger tail:  CHAT | u1 | from=user | hello there
+                CHAT | u1 | to=user | I could eat, do you have food?
+chim_play_op.+x . . pwork/greeting.pdl talk u1 hello there
+  CHATBACK | u1 | Hi! I am u1.
+  TALKED | u1 | hello there                              exit=0
+  ledger tail:  CHAT | u1 | from=user | hello there
+                CHAT | u1 | to=user | Hi! I am u1.
+chim_play_op.+x . . pwork/ghost.pdl talk ghost boo
+  REFUSE | NOUNIT                                       exit=3 (nothing written)
+
+=== LEGACY: unpatched vs patched chim_chat_op on fixtures/legacy.pdl (no CHAT/MEM rows) ===
+tick, status, tick: stdout SAME, stderr SAME, exit 0 vs 0 each;
+chat.txt SAME; pref.txt SAME.
+chim_play_op pass: unpatched vs patched stdout/stderr/ledger SAME.
+
+=== DIFF ===
+chim_chat_op.c  orig 1368 -> 1524 lines (added 159, removed 3)
+chim_play_op.c  orig 2487 -> 2647 lines (added 161, removed 1)
+chim_memory_op.c new 309 lines

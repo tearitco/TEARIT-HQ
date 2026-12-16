@@ -1,0 +1,118 @@
+#!/bin/sh
+# chim_market_op fixture run. Build first:
+#   gcc -std=c11 -Wall -Wextra -O2 -o chim_market_op chim_market_op.c
+# Run from this folder: sh run.txt
+#
+# HAND-COMPUTED NOTES (the asserted numbers)
+# ledgerA: counter = 2 TURN rows; current seat P1.
+#   stock P1 apple = BUY 30 + ARRIVE 10 - SELL 5       = 35
+#   stock P1 mango = BUY 2                             = 2
+#   stock P2 apple = -SELL 7                           = -7
+#   stock P2 pear  = BUY 1                             = 1
+#   sold(apple)    = SELL 5 + SELL 7                   = 12
+#   gas turn 2     = GAS 4 + GAS 2 (all seats)         = 6
+#   gas P1 = 4, gas P2 = 2
+# price apple: g = 100*(1000+6*50)/1000 = 130;
+#   d = min(900,12*100) = 900; now = 130*100/1000 = 13
+# price pear:  g = 7*(1000+6*10)/1000 = 7420/1000 = 7;
+#   d = 0; now = 7
+# ship cost:   10*250*(3+1-delay)/100: delay 2 -> 50, delay 1 -> 75
+# ship arrives: counter 2 + delay
+# ledgerB = ledgerA + "TURN | 3 | P2": gas_now = 0 (GAS rows are turn 2);
+# price apple: g = 100; d = 900; now = 10.
+# tick P1: pending SHIPs due (arrives<=2): apple 3, mango 2;
+#   the apple 10 was consumed by its ARRIVE; pear 4 arrives at 9.
+set -u
+cd "$(dirname "$0")" || exit 2
+B=./chim_market_op
+T=./t
+mkdir -p "$T"
+cp ledgerA.pdl "$T/ledgerB.pdl"
+echo 'TURN | 3 | P2' >> "$T/ledgerB.pdl"
+
+pass=0
+fail=0
+check() { # <name> <want_rc> <want_stdout> <cmd...>
+    name=$1
+    want_rc=$2
+    want_out=$3
+    shift 3
+    out=$("$@" 2>/dev/null)
+    rc=$?
+    if [ "$rc" -eq "$want_rc" ] && [ "$out" = "$want_out" ]; then
+        pass=$((pass + 1))
+        echo "PASS $name"
+    else
+        fail=$((fail + 1))
+        echo "FAIL $name: rc=$rc (want $want_rc)"
+        echo "  got:  [$out]"
+        echo "  want: [$want_out]"
+    fi
+}
+
+sha_before=$(sha256sum ledgerA.pdl | cut -d' ' -f1)
+
+check price-apple  0 'PRICE | apple | base=100 | now=13 | gas=6 | sold=12' \
+    "$B" rulesA.pdl ledgerA.pdl price apple
+check price-pear   0 'PRICE | pear | base=7 | now=7 | gas=6 | sold=0' \
+    "$B" rulesA.pdl ledgerA.pdl price pear
+check price-noprice 3 'REFUSE | NOPRICE' \
+    "$B" rulesA.pdl ledgerA.pdl price plum
+check ship-delay2  0 'OK | P1 ships 10 apple | arrives_turn=4 | cost=50 | stock_after=45' \
+    "$B" rulesA.pdl ledgerA.pdl ship P1 apple 10 2
+check ship-delay1  0 'OK | P1 ships 10 apple | arrives_turn=3 | cost=75 | stock_after=45' \
+    "$B" rulesA.pdl ledgerA.pdl ship P1 apple 10 1
+check ship-baddelay-high 3 'REFUSE | BADDELAY' \
+    "$B" rulesA.pdl ledgerA.pdl ship P1 apple 10 4
+check ship-baddelay-low  3 'REFUSE | BADDELAY' \
+    "$B" rulesA.pdl ledgerA.pdl ship P1 apple 10 0
+check gas-p1       0 'OK | P1 gas +5 | gas_after=9' \
+    "$B" rulesA.pdl ledgerA.pdl gas P1 5
+check holdings-p1  0 'HOLDINGS | P1 | apple=35 mango=2 | gas=4' \
+    "$B" rulesA.pdl ledgerA.pdl holdings P1
+check holdings-p2  0 'HOLDINGS | P2 | apple=-7 pear=1 | gas=2' \
+    "$B" rulesA.pdl ledgerA.pdl holdings P2
+check holdings-none 0 'HOLDINGS | P9 | - | gas=0' \
+    "$B" rulesA.pdl ledgerA.pdl holdings P9
+check tick-p1      0 'TICK | P1 | gas_grant=2 | arrivals=apple:3,mango:2' \
+    "$B" rulesA.pdl ledgerA.pdl tick
+check tick-next-turn 0 'TICK | P2 | gas_grant=2 | arrivals=-' \
+    "$B" rulesA.pdl "$T/ledgerB.pdl" tick
+check price-next-turn 0 'PRICE | apple | base=100 | now=10 | gas=0 | sold=12' \
+    "$B" rulesA.pdl "$T/ledgerB.pdl" price apple
+check tick-noturn  3 'REFUSE | NOTURN' \
+    "$B" rulesA.pdl ledgerNoTurn.pdl tick
+check defaults-ship 0 'OK | P1 ships 5 nut | arrives_turn=4 | cost=0 | stock_after=5' \
+    "$B" rulesDef.pdl ledgerDef.pdl ship P1 nut 5 3
+check defaults-tick 0 'TICK | P1 | gas_grant=1 | arrivals=-' \
+    "$B" rulesDef.pdl ledgerDef.pdl tick
+check defaults-price 0 'PRICE | nut | base=10 | now=10 | gas=0 | sold=0' \
+    "$B" rulesDef.pdl ledgerDef.pdl price nut
+
+# malformed rows / files: exit 2, nothing on stdout
+check bad-ship-row  2 '' "$B" rulesA.pdl bad_ship.pdl holdings P1
+check bad-gas-row   2 '' "$B" rulesA.pdl bad_gas.pdl price apple
+check bad-rule-row  2 '' "$B" bad_rule.pdl ledgerA.pdl price apple
+check bad-buy-qty   2 '' "$B" rulesA.pdl bad_buy.pdl holdings P1
+check bad-turn-row  2 '' "$B" rulesA.pdl bad_turn.pdl tick
+check missing-file  2 '' "$B" nofile.pdl ledgerA.pdl price apple
+
+# usage errors: exit 2, nothing on stdout
+check usage-none    2 '' "$B"
+check usage-no-verb 2 '' "$B" rulesA.pdl ledgerA.pdl
+check usage-ship-qty 2 '' "$B" rulesA.pdl ledgerA.pdl ship P1 apple 0 1
+check usage-ship-delay 2 '' "$B" rulesA.pdl ledgerA.pdl ship P1 apple 1 x
+check usage-gas-qty 2 '' "$B" rulesA.pdl ledgerA.pdl gas P1 0
+check usage-bad-verb 2 '' "$B" rulesA.pdl ledgerA.pdl bogus
+
+sha_after=$(sha256sum ledgerA.pdl | cut -d' ' -f1)
+if [ "$sha_before" = "$sha_after" ]; then
+    pass=$((pass + 1))
+    echo "PASS sha256-unchanged"
+else
+    fail=$((fail + 1))
+    echo "FAIL sha256-unchanged: $sha_before -> $sha_after"
+fi
+
+echo "== $pass passed, $fail failed =="
+[ "$fail" -eq 0 ]
