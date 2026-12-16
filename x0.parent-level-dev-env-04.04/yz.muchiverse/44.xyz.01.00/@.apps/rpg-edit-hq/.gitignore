@@ -3,3 +3,4 @@ audit/
 ops/+x/
 events/*/master_ledger.txt
 rpg-edit-hq-pchq/
+instances/
