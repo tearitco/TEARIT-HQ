@@ -32,10 +32,12 @@
 # USAGE:
 #   sh rezip-house.sh                full copy (DEFAULT, owner 2026-10-05): the whole
 #                                    working tree INCLUDING compiled programs (*.+x
-#                                    *.exe *.o *.a *.so) and *.mp3, so a restore
-#                                    needs no rebuild. Still excludes .git (GitHub /
-#                                    a `git bundle` is the history backup) and the
-#                                    vendored #.NNEST_ASSETS.
+#                                    *.exe *.o *.a *.so), so a restore needs no rebuild.
+#                                    Still excludes .git, #.NNEST_ASSETS, and generated
+#                                    media that is not source: *.wav *.mp3 *.fst *.rgba
+#                                    (2026-12-16: a full run had grown to 265M because
+#                                    app-state wav, reference mp3, STT graphs and sprite
+#                                    rgba were packed in).
 #   sh rezip-house.sh --source-only  the old policy above: no compiled programs.
 # SAFETY: refuses to run if more than 100 tracked files are missing from the
 # working tree (it would archive a wipe), and refuses to replace the previous
@@ -83,7 +85,8 @@ zip_once() {
     $LOW 7z a -t7z -mx=5 -mmt="$THREADS" "$OUTP" "$SRC" "$@" \
         -xr'!.git' \
         -xr'!#.NNEST_ASSETS' \
-        -xr'!*.raw' -xr'!*.rgba32' \
+        -xr'!*.raw' -xr'!*.rgba32' -xr'!*.rgba' \
+        -xr'!*.wav' -xr'!*.mp3' -xr'!*.fst' \
         -xr'!ascii_frames' \
         -xr'!*.log' -xr'!*frame_history.txt' -xr'!gl_cli_out.txt' \
         -xr'!node_modules' \
