@@ -1,0 +1,64 @@
+# modes.pdl - Chimochio platform DATA (DRAFT in scratch, 2026-12-15). NOT built, NOT live.
+# Source design: !.HQ-IQ-BOOK/16.game/CHIMOCHIO-PLAYABILITY-DESIGN-DRAFT-2026-12-15.md
+#   (4 seats P1..P4 by quadrant, s.2; one TURN row at a time, s.3; win order in s.5;
+#    ledger rows INIT/SEAT/SPAWN/TURN/MOVE/CAPTURE/PASS/OUT/RESULT/ELO in s.6).
+# Format (house .pdl, pipe-separated, '-' = empty):
+#   MODE | id | label | bank_s | increment_s | players | win_kind
+#   OPP  | id | label | kind | level
+# bank_s = the seat clock at game start, increment_s = seconds added after the seat's own
+#   move (Fischer-style) - BOTH ARE PROPOSALS (PLAT-OD-2, below). bank_s=-1 means NO CLOCK
+#   (friendly/unlimited); bank_s=0 is reserved for the custom row, which is refused until
+#   the player steps bank/increment on Screen 2. players = seats at the table (2 or 4;
+#   a 2-seat seat pairing is PLAT-OD-3, the draft only defines the 4 quadrants, OD-1).
+# win_kind - only draft s.5 values: last_seat_standing (rule 1), objective_hold (rule 2,
+#   default OFF in the draft - the row below is an opt-in variant, PLAT-OD-4).
+# EVERY number below is TO-TEST: chess.com's bullet/blitz/rapid/classical bands are borrowed
+#   as LABELS only. A 42x52 squad game (114 spawns, draft s.1) may be unplayable at bullet
+#   pace - that is a playtest question (PLAT-OD-2), not an assertion. Untested rows must be
+#   refused by the future harness case chim_platform until an owner playtest confirms them.
+# PLAT-OD-1 clock authority: draft has NO clocks. Proposal: INIT gains a CLOCK row
+#   (CLOCK | mode_id | bank_s | increment_s) and each TURN/MOVE row gains the manager's
+#   monotonic t_ms; remaining time is DERIVED by replay (active seat only runs down,
+#   own move adds increment), never stored. Timeout handling is PLAT-OD-5.
+# PLAT-OD-2 all bank/increment numbers below. PLAT-OD-3 2-seat pairing (NW vs SE proposed
+#   in draft s.2 quadrant logic, unconfirmed). PLAT-OD-4 objective_hold rows/default.
+# PLAT-OD-5 flag-fall = loss? = draw? (with >2 seats alive). PLAT-OD-6 CPU levels are
+#   RULE rows per draft OD-11 (search depth / randomness), values TO-TEST.
+#
+# ---- MODE rows: chess.com-style time-control picker (Screen 2), 2-seat duel -------
+MODE | bullet_1_0       | Bullet 1+0 TO-TEST          | 60   | 0  | 2 | last_seat_standing
+MODE | bullet_2_1       | Bullet 2+1 TO-TEST          | 120  | 1  | 2 | last_seat_standing
+MODE | blitz_3_2        | Blitz 3+2 TO-TEST           | 180  | 2  | 2 | last_seat_standing
+MODE | blitz_5_0        | Blitz 5+0 TO-TEST           | 300  | 0  | 2 | last_seat_standing
+MODE | rapid_10_0       | Rapid 10+0 TO-TEST          | 600  | 0  | 2 | last_seat_standing
+MODE | rapid_15_10      | Rapid 15+10 TO-TEST         | 900  | 10 | 2 | last_seat_standing
+MODE | classical_30_0   | Classical 30+0 TO-TEST      | 1800 | 0  | 2 | last_seat_standing
+MODE | classical_45_45  | Classical 45+45 TO-TEST     | 2700 | 45 | 2 | last_seat_standing
+# ---- MODE rows: 4-seat free-for-all on the draft's quadrant table -------------------
+MODE | ffa_blitz_5_3    | FFA Blitz 5+3 TO-TEST       | 300  | 3  | 4 | last_seat_standing
+MODE | ffa_rapid_10_5   | FFA Rapid 10+5 TO-TEST      | 600  | 5  | 4 | last_seat_standing
+MODE | ffa_classical_30 | FFA Classical 30+0 TO-TEST  | 1800 | 0  | 4 | last_seat_standing
+MODE | ffa_objective    | FFA Objective hold TO-TEST  | 900  | 5  | 4 | objective_hold
+# ---- MODE rows: no-clock and custom --------------------------------------------------
+MODE | friendly_none    | Friendly, no clock TO-TEST  | -1   | 0  | 4 | last_seat_standing
+MODE | friendly_none_2p | Friendly 2P, no clock       | -1   | 0  | 2 | last_seat_standing
+MODE | custom           | Custom bank+increment       | 0    | 0  | 4 | last_seat_standing
+#
+# ---- OPP rows: opponent picker (Screen 3). level = CPU tier for kind=cpu (draft OD-11,
+#      TO-TEST), seat count for kind=hotseat, '-' otherwise. --------------------------------
+OPP | cpu_tier1       | vs Computer - beginner TO-TEST | cpu           | 1
+OPP | cpu_tier2       | vs Computer - casual TO-TEST   | cpu           | 2
+OPP | cpu_tier3       | vs Computer - club TO-TEST     | cpu           | 3
+OPP | cpu_tier4       | vs Computer - strong TO-TEST   | cpu           | 4
+OPP | cpu_tier5       | vs Computer - master TO-TEST   | cpu           | 5
+OPP | hotseat_2p      | Pass-and-play, 2 seats         | hotseat       | 2
+OPP | hotseat_4p      | Pass-and-play, 4 seats         | hotseat       | 4
+OPP | human_queue     | vs Human - open queue (stub)   | human_queue   | -
+OPP | elo_matched     | vs Human - ELO matched (stub)  | elo_queue     | -
+OPP | elo_matched_ffa | vs Human - ELO matched FFA     | elo_queue     | -
+# kind=human_queue / elo_queue are STUBS in v1: the button must say not-yet out loud
+# (house precedent: title_op stub verb, @.apps/0_the_title_screen/verbs.pdl: 'Options,
+# Admin, Help: says not yet'). Queue/ELO need identity + the draft's OD-12/OD-13 first.
+# CPU rows write kind=ai seats into the draft SEAT row (s.6: SEAT | P<n> | NW | human|ai |
+# <name-or-ai-level>); hotseat rows write kind=human seats and the screen shows a
+# 'pass the device to P<n>' line on handover (Screen 5, key handover_label).

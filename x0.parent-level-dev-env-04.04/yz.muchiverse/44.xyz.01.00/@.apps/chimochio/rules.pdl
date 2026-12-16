@@ -1,13 +1,6 @@
+# Modes/time controls live in modes.pdl (single authority, TO-TEST rows). This file holds per-type RULE numbers only.
 # Chimochio RULE rows. TO-TEST proposals 2026-12-15 (owner tunes by playing).
 # Modes: MODE | id | label | bank_s | increment_s | players | win_kind
-MODE | bullet     | Bullet 1+0        | 60    | 0 | 4 | last-standing
-MODE | blitz      | Blitz 3+2         | 180   | 2 | 4 | last-standing
-MODE | rapid      | Rapid 10+5        | 600   | 5 | 4 | last-standing
-MODE | classical  | Classical 30+0    | 1800  | 0 | 4 | last-standing
-MODE | skate2     | Trade & Skills    | 600   | 5 | 4 | trade-score
-MODE | ctf        | Capture the Crystal| 600  | 5 | 4 | crystal-home
-MODE | ffa        | Free For All      | 300   | 2 | 4 | last-standing
-MODE | wager      | Points Wager (heads-up staged) | 300 | 2 | 2 | pot
 # Per-type numbers (TO-TEST defaults; chim_setup must refuse if a row is missing)
 RULE | move_points | People1 | 3
 RULE | move_points | People2 | 3
