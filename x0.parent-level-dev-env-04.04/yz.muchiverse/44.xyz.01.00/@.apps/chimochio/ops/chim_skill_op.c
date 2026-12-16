@@ -17,6 +17,9 @@
  * Rules file rows:
  *   RULE | skill   | <name> | cost_mp=<n> | cd=<n> | range=<n> |
  *        power=<n> | kind=<damage|heal>     (fields exactly in this order)
+ * xp patch: optional field 8 (fields[8], nf=9): | lv=<n> (1..99). Absent
+ *   (legacy nf=8 rows, e.g. live bolt/mend) means lv=1 (no gate). Field 8
+ *   present but not lv=<int in 1..99> is a malformed row: stderr, exit 2.
  *   RULE | mp_max  | <sheet> | <n>
  *   RULE | hp_max  | <sheet> | <n>
  *   RULE | mp_start| <sheet> | <n>          (optional; default mp_max)
@@ -32,6 +35,7 @@
  *           cd_until | <turn>
  *   EFFECT  | <unit> | <kind> | <hp_delta> | <mp_delta> | <buff> |
  *           <turns_left>                            (buff ignored in v1)
+ * xp patch: LEVEL | <unit> | <lv>  (lv 1..99; malformed row: exit 2)
  *   PASS    | P<n>
  *
  * Derivation (replay in file order):
@@ -53,12 +57,19 @@
  *   On an EFFECT row: add hp_delta/mp_delta (upper-clamped to maxes).
  *   Target unit = spawned, non-dead unit whose derived position is
  *     exactly (tx,ty). v1 skills (damage/heal) REQUIRE a unit there.
+ * xp patch: caster level = last LEVEL row for the unit in file order,
+ *   default 1 when no LEVEL row exists.
  *
  * Checks, in order (first failure wins; prints "REFUSE | <CODE>", exit 3):
  *   NOUNIT    caster has no SPAWN row
  *   DEAD      caster is a CAPTURE target
  *   NOTURN    caster seat != last TURN seat (incl. no TURN row at all)
  *   NOSKILL   no RULE | skill | <skill> | ... row
+ * xp patch: LEVEL   derived caster level < skill lv= gate; prints
+ *   "REFUSE | LEVEL | need=<lv> have=<derived>", exit 3. Placed right
+ *   after NOSKILL (before NORULE): the skill exists but has not been
+ *   learned yet at this level -- a skill-availability failure, like
+ *   NOSKILL, not a sheet/range/mana failure.
  *   NORULE    caster sheet lacks mp_max or hp_max RULE row
  *   NORANGE   Manhattan(caster -> (tx,ty)) > skill range
  *   NOUNITAT  no spawned, living unit at (tx,ty)
@@ -91,12 +102,14 @@ typedef struct {
     int dead;
     int hp, mp;
     int own_turns_seen;    /* TURN rows of own seat since SPAWN */
+    /* xp patch start */ int level; /* derived level, default 1 */ /* xp patch end */
 } Unit;
 
 typedef struct {
     char name[NAME_CAP];
     int cost_mp, cd, range, power;
     int is_heal;           /* 0 = damage, 1 = heal */
+    /* xp patch start */ int req_level; /* lv= gate, default 1 */ /* xp patch end */
 } Skill;
 
 typedef struct {
@@ -214,6 +227,7 @@ static int unit_find_or_add(Unit **arr, size_t *n, size_t *cap, const char *name
     Unit *u = &(*arr)[*n];
     memset(u, 0, sizeof *u);
     snprintf(u->name, sizeof u->name, "%s", name);
+    /* xp patch start */ u->level = 1; /* xp patch end */
     return (int)(*n)++;
 }
 
@@ -339,7 +353,13 @@ int main(int argc, char **argv)
         if (strcmp(fields[1], "skill") == 0) {
             Skill sk;
             memset(&sk, 0, sizeof sk);
-            if (nf != 8 ||
+            /* xp patch start: optional field 8 lv=<1..99>; absent (nf=8) = lv 1 */
+            sk.req_level = 1;
+            int lv_ok = (nf == 8) ||
+                (nf == 9 && parse_kv_int(fields[8], "lv=", &sk.req_level) &&
+                 sk.req_level >= 1 && sk.req_level <= 99);
+            /* xp patch end */
+            if ((nf != 8 && nf != 9) || !lv_ok ||
                 !parse_kv_int(fields[3], "cost_mp=", &sk.cost_mp) ||
                 !parse_kv_int(fields[4], "cd=", &sk.cd) ||
                 !parse_kv_int(fields[5], "range=", &sk.range) ||
@@ -460,6 +480,17 @@ int main(int argc, char **argv)
             (void)cx; (void)cy;
             int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[3]);
             units[idx].dead = 1;
+        /* xp patch start: LEVEL | <unit> | <lv>, last wins, default 1 */
+        } else if (strcmp(fields[0], "LEVEL") == 0) {
+            int lv;
+            if (nf != 3 || !parse_int(fields[2], &lv) || lv < 1 || lv > 99) {
+                fprintf(stderr, "%s:%ld: bad LEVEL row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            units[idx].level = lv;
+        /* xp patch end */
         } else if (strcmp(fields[0], "TURN") == 0) {
             int turn_no;
             if (nf < 3 || !parse_int(fields[1], &turn_no)) {
@@ -545,6 +576,14 @@ int main(int argc, char **argv)
     const Skill *skill = skill_find(skills, nskills, skill_name);
     if (!skill)
         return refuse("NOSKILL");
+
+    /* xp patch start: LEVEL gate right after NOSKILL (see header) */
+    if (me->level < skill->req_level) {
+        printf("REFUSE | LEVEL | need=%d have=%d\n",
+               skill->req_level, me->level);
+        return 3;
+    }
+    /* xp patch end */
 
     const SheetRule *sr = sheet_find(sheets, nsheets, me->sheet);
     if (!sr || !sr->has_mp_max || !sr->has_hp_max)

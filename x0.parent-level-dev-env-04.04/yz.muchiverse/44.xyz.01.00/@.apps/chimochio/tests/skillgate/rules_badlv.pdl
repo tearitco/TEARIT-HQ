@@ -1,0 +1,6 @@
+RULE | skill | bolt | cost_mp=3 | cd=2 | range=3 | power=2 | kind=damage | lv=x
+RULE | mp_max | People1 | 10
+RULE | hp_max | People1 | 10
+RULE | mp_max | People2 | 8
+RULE | hp_max | People2 | 10
+RULE | mp_start | People1 | 5
