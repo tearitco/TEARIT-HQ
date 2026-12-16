@@ -243,6 +243,7 @@ typedef struct {
     int defended;
     /* surv patch start */ int hunger, thirst, fatigue; /* life_op needs */ /* surv patch end */
     /* lv patch start */ int level; /* derived level, default 1 */ /* lv patch end */
+    /* waitcast ai3 patch start */ long soul_delta_sum; /* SOUL rows */ /* waitcast ai3 patch end */
 } Unit;
 
 typedef struct {
@@ -261,6 +262,7 @@ typedef struct {
     int cost_mp, cd, range, power;
     int is_heal;
     /* lv patch start */ int req_level; /* lv= gate, default 1 */ /* lv patch end */
+    /* waitcast ai3 patch start */ int soul_cost, crime_pts, wait_base; /* trailing soul=/crime=/wait= (skill grammar) */ /* waitcast ai3 patch end */
 } Skill;
 
 typedef struct {
@@ -660,6 +662,35 @@ static int g_surv_thirst_line = 3, g_surv_have_thirst = 0;
 static int g_surv_tired_line = 4, g_surv_have_tired = 0;
 static int g_surv_eat_heal = 2, g_surv_have_eat_heal = 0;
 /* surv patch end */
+/* waitcast ai3 patch start: soul_start rows + wait knobs + pending casts
+ * (CASTSTART pending until CAST/CASTSCRAP; skill_op semantics). */
+typedef struct { char sheet[NAME_CAP]; int value; } WcSoulStart;
+typedef struct { char unit[NAME_CAP]; char skill[NAME_CAP]; int start_turn; } WcPending;
+static WcSoulStart *g_wc_soul_starts;
+static size_t g_nwc_soul_starts, g_wc_soul_cap;
+static int g_wc_wait_per_lv, g_wc_have_wpl;
+static int g_wc_wait_late, g_wc_have_wlw;
+static WcPending *g_wc_pends;
+static size_t g_nwc_pends, g_wc_pendcap;
+static int wc_soul_start_for(const char *sheet)
+{
+    for (size_t i = 0; i < g_nwc_soul_starts; i++)
+        if (strcmp(g_wc_soul_starts[i].sheet, sheet) == 0)
+            return g_wc_soul_starts[i].value;
+    for (size_t i = 0; i < g_nwc_soul_starts; i++)
+        if (strcmp(g_wc_soul_starts[i].sheet, "all") == 0)
+            return g_wc_soul_starts[i].value;
+    return 0;
+}
+static int wc_pending_find(const char *unit, const char *skill)
+{
+    for (size_t i = 0; i < g_nwc_pends; i++)
+        if (strcmp(g_wc_pends[i].unit, unit) == 0 &&
+            strcmp(g_wc_pends[i].skill, skill) == 0)
+            return (int)i;
+    return -1;
+}
+/* waitcast ai3 patch end */
 
 static int living(const Unit *u)
 {
@@ -1064,11 +1095,36 @@ int main(int argc, char **argv)
             memset(&sk, 0, sizeof sk);
             /* lv patch start: optional field 8 lv=<1..99>; absent (nf=8) = lv 1 */
             sk.req_level = 1;
-            int lv_ok = (nf == 8) ||
-                (nf == 9 && parse_kv_int(fields[8], "lv=", &sk.req_level) &&
-                 sk.req_level >= 1 && sk.req_level <= 99);
+            /* waitcast ai3 patch start: trailing soul=/crime=/wait= after
+             * optional lv=, in order, any subset (skill_op grammar). */
+            sk.soul_cost = 0; sk.crime_pts = 0; sk.wait_base = 0;
+            int lv_ok = 0;
+            if (nf >= 8) {
+                int idx = 8, stage = 0;
+                lv_ok = 1;
+                if (idx < nf && strncmp(fields[idx], "lv=", 3) == 0) {
+                    if (!parse_kv_int(fields[idx], "lv=", &sk.req_level) ||
+                        sk.req_level < 1 || sk.req_level > 99)
+                        lv_ok = 0;
+                    idx++;
+                }
+                while (lv_ok && idx < nf) {
+                    if (stage == 0 && strncmp(fields[idx], "soul=", 5) == 0) {
+                        if (!parse_kv_int(fields[idx], "soul=", &sk.soul_cost) || sk.soul_cost < 0) lv_ok = 0;
+                        stage = 1;
+                    } else if (stage <= 1 && strncmp(fields[idx], "crime=", 6) == 0) {
+                        if (!parse_kv_int(fields[idx], "crime=", &sk.crime_pts) || sk.crime_pts < 0) lv_ok = 0;
+                        stage = 2;
+                    } else if (stage <= 2 && strncmp(fields[idx], "wait=", 5) == 0) {
+                        if (!parse_kv_int(fields[idx], "wait=", &sk.wait_base) || sk.wait_base < 0) lv_ok = 0;
+                        stage = 3;
+                    } else lv_ok = 0;
+                    idx++;
+                }
+            }
+            /* waitcast ai3 patch end */
             /* lv patch end */
-            if ((nf != 8 && nf != 9) || !lv_ok ||
+            if (!lv_ok ||
                 !parse_kv_int(fields[3], "cost_mp=", &sk.cost_mp) ||
                 !parse_kv_int(fields[4], "cd=", &sk.cd) ||
                 !parse_kv_int(fields[5], "range=", &sk.range) ||
@@ -1088,6 +1144,39 @@ int main(int argc, char **argv)
                                   rules_path);
             }
             skills[nskills++] = sk;
+        /* waitcast ai3 patch start: soul_start / wait knobs */
+        } else if (strcmp(fields[1], "soul_start") == 0) {
+            int v;
+            if (nf != 4 || !*fields[2] || !parse_int(fields[3], &v) || v < 0) {
+                fprintf(stderr, "%s:%ld: bad soul_start value '%s'\n",
+                        rules_path, lineno, nf >= 4 ? fields[3] : "");
+                return 2;
+            }
+            if (g_nwc_soul_starts == g_wc_soul_cap) {
+                g_wc_soul_cap = g_wc_soul_cap ? g_wc_soul_cap * 2 : 16;
+                g_wc_soul_starts = xrealloc(g_wc_soul_starts,
+                                            g_wc_soul_cap * sizeof *g_wc_soul_starts,
+                                            rules_path);
+            }
+            snprintf(g_wc_soul_starts[g_nwc_soul_starts].sheet,
+                     sizeof g_wc_soul_starts[g_nwc_soul_starts].sheet, "%s", fields[2]);
+            g_wc_soul_starts[g_nwc_soul_starts].value = v;
+            g_nwc_soul_starts++;
+        } else if (strcmp(fields[1], "wait_per_lv") == 0 ||
+                   strcmp(fields[1], "wait_late_window") == 0) {
+            int v;
+            if (nf != 3 || !parse_int(fields[2], &v) || v < 0) {
+                fprintf(stderr, "%s:%ld: bad %s value '%s'\n",
+                        rules_path, lineno, fields[1],
+                        nf >= 3 ? fields[2] : "");
+                return 2;
+            }
+            if (strcmp(fields[1], "wait_per_lv") == 0) {
+                if (!g_wc_have_wpl) { g_wc_wait_per_lv = v; g_wc_have_wpl = 1; }
+            } else {
+                if (!g_wc_have_wlw) { g_wc_wait_late = v; g_wc_have_wlw = 1; }
+            }
+        /* waitcast ai3 patch end */
         } else if (strcmp(fields[1], "capture_loyalty_max") == 0) {
             int v;
             if (nf != 3 || !parse_int(fields[2], &v)) {
@@ -1524,6 +1613,60 @@ int main(int argc, char **argv)
             surv_summonrows[n_surv_summonrows++] = sr;
         }
         /* surv patch end */
+        /* waitcast ai3 patch start: SOUL / CASTSTART / CAST / CASTSCRAP
+         * replay (skill_op waitcast semantics; malformed exit 2). */
+        else if (strcmp(fields[0], "SOUL") == 0) {
+            int delta;
+            if (nf != 4 || !*fields[1] || !parse_int(fields[2], &delta) || !*fields[3]) {
+                fprintf(stderr, "%s:%ld: bad SOUL row\n", ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            units[idx].soul_delta_sum += delta;
+        } else if (strcmp(fields[0], "CASTSTART") == 0 ||
+                   strcmp(fields[0], "CAST") == 0 ||
+                   strcmp(fields[0], "CASTSCRAP") == 0) {
+            int is_start = strcmp(fields[0], "CASTSTART") == 0;
+            int is_cast = strcmp(fields[0], "CAST") == 0;
+            int turn_no = 0, tok_ok = 1;
+            if (is_start || is_cast) {
+                if (nf != 4 || !*fields[1] || !*fields[2]) tok_ok = 0;
+                else if (strncmp(fields[3], "turn=", 5) == 0)
+                    tok_ok = parse_kv_int(fields[3], "turn=", &turn_no);
+                else tok_ok = parse_int(fields[3], &turn_no);
+            } else {
+                if (nf < 3 || nf > 4 || !*fields[1] || !*fields[2]) tok_ok = 0;
+                else if (nf == 4) {
+                    if (strncmp(fields[3], "turn=", 5) == 0)
+                        tok_ok = parse_kv_int(fields[3], "turn=", &turn_no);
+                    else tok_ok = parse_int(fields[3], &turn_no);
+                }
+            }
+            if (!tok_ok) {
+                fprintf(stderr, "%s:%ld: bad %s row\n", ledger_path, lineno, fields[0]);
+                return 2;
+            }
+            int pi = wc_pending_find(fields[1], fields[2]);
+            if (is_start) {
+                if (pi >= 0) {
+                    g_wc_pends[pi].start_turn = turn_no;
+                } else {
+                    if (g_nwc_pends == g_wc_pendcap) {
+                        g_wc_pendcap = g_wc_pendcap ? g_wc_pendcap * 2 : 16;
+                        g_wc_pends = xrealloc(g_wc_pends,
+                                              g_wc_pendcap * sizeof *g_wc_pends,
+                                              ledger_path);
+                    }
+                    snprintf(g_wc_pends[g_nwc_pends].unit, sizeof g_wc_pends[g_nwc_pends].unit, "%s", fields[1]);
+                    snprintf(g_wc_pends[g_nwc_pends].skill, sizeof g_wc_pends[g_nwc_pends].skill, "%s", fields[2]);
+                    g_wc_pends[g_nwc_pends].start_turn = turn_no;
+                    g_nwc_pends++;
+                }
+            } else if (pi >= 0) {
+                g_wc_pends[pi].unit[0] = '\0'; /* CAST/CASTSCRAP clears */
+            }
+        }
+        /* waitcast ai3 patch end */
         /* PASS rows carry no state needed here. */
     }
     fclose(f);
@@ -1627,8 +1770,27 @@ int main(int argc, char **argv)
             /* lv patch start: LEVEL gate (right after NOSKILL in
              * skill_op); excluded silently like other illegal
              * candidates -- no ACT line. */
-            if (u->level < sk->req_level)
+            /* waitcast ai3 patch: LEVEL waived for wait>0 skills (gap
+             * priced as wait, skill_op semantics); soul gate next. */
+            if (sk->wait_base == 0 && u->level < sk->req_level)
                 continue;
+            if (sk->soul_cost > 0) {
+                long bal = (long)wc_soul_start_for(u->sheet) + u->soul_delta_sum;
+                if (bal < sk->soul_cost)
+                    continue;
+            }
+            if (sk->wait_base > 0) {
+                long gap = (long)sk->req_level - (long)u->level;
+                long eff = (long)sk->wait_base +
+                           (gap > 0 ? gap * (long)g_wc_wait_per_lv : 0);
+                int pi = wc_pending_find(u->name, sk->name);
+                if (pi >= 0) {
+                    long ready = (long)g_wc_pends[pi].start_turn + eff;
+                    if ((long)current_turn < ready ||
+                        (long)current_turn > ready + (long)g_wc_wait_late)
+                        continue; /* NOTREADY/STALE: no candidate */
+                }
+            }
             /* lv patch end */
             if (u->mp < sk->cost_mp)
                 continue;

@@ -1,0 +1,7 @@
+RULE | skill | onlycrime | cost_mp=0 | cd=0 | range=3 | power=1 | kind=damage | crime=7
+RULE | skill | lvcrime | cost_mp=0 | cd=0 | range=3 | power=1 | kind=damage | lv=1 | crime=3
+RULE | skill | onlywait0 | cost_mp=0 | cd=0 | range=3 | power=1 | kind=damage | wait=0
+RULE | mp_max | People1 | 10
+RULE | hp_max | People1 | 10
+RULE | mp_max | People2 | 10
+RULE | hp_max | People2 | 10

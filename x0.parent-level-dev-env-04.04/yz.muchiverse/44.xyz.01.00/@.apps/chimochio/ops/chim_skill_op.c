@@ -25,6 +25,37 @@
  *   RULE | mp_start| <sheet> | <n>          (optional; default mp_max)
  *   RULE | mp_regen| <n>                    (global; default 0, first wins)
  *
+ * waitcast patch (SECRETS-BACKLOG-V2 items 4+6, validator-only; play
+ *   wiring -- appending the caller rows below -- is lead phase-2):
+ *   Optional trailing skill RULE fields, any subset, in this EXACT order
+ *   after kind= (field 7). Field order is therefore:
+ *     ... | kind=<damage|heal> | lv=<n> (optional, field 8) |
+ *         soul=<n> | crime=<n> | wait=<n>
+ *   lv= may be absent while soul=/crime=/wait= follow kind= directly
+ *   (parsers shift accordingly: after kind=, an optional lv= field is
+ *   consumed first iff it starts "lv=", then soul=, then crime=, then
+ *   wait=, each at most once and never out of order). Absent = 0.
+ *     soul=<n>   soul cost, n>=0 (gate below; caller debits on cast)
+ *     crime=<n>  crime points the caller records on cast, n>=0
+ *     wait=<n>   charge turns, n>=0; absent/0 = instant, as before
+ *   A trailing field that is unknown, duplicated, out of order, or whose
+ *   value is not an int >=0 (lv=: not an int in 1..99) is a malformed
+ *   RULE row: stderr, exit 2. Legacy nf=8 rows and nf=9 lv-only rows
+ *   parse exactly as before.
+ *   RULE | soul_start    | <sheet|all> | <n>=0..  first per-sheet match,
+ *                                     else first `all`, else 0 (minimal
+ *                                     chim_soul_op semantics; nf!=4, bad
+ *                                     int, n<0 or empty sheet = exit 2)
+ *   RULE | wait_per_lv   | <n>=0..     (global; default 0, first wins;
+ *                                     nf!=3/bad/negative = exit 2)
+ *   RULE | wait_late_window | <n>=0..  (global; default 0, first wins;
+ *                                     nf!=3/bad/negative = exit 2)
+ *   EV58 presets are just RULE data (no row added to live rules here):
+ *     sword:   ... | power=5 | kind=damage | soul=1 | crime=10
+ *     nothing: ... | power=10 | range=3 | kind=damage | wait=2
+ *     (nothing's other fields/cost are the lead's data choice; 10dmg/
+ *     3range are the EV58 numbers from chim_soul_op's header.)
+ *
  * Ledger rows (pipe-separated, fields trimmed):
  *   SEAT    | P<n> | <quadrant> | <kind> | <name>
  *   SPAWN   | <unit> | P<n> | <sheet> | <charIndex> | <x> | <y>
@@ -37,6 +68,59 @@
  *           <turns_left>                            (buff ignored in v1)
  * xp patch: LEVEL | <unit> | <lv>  (lv 1..99; malformed row: exit 2)
  *   PASS    | P<n>
+ *
+ * waitcast patch ledger rows (all derived only; this op appends none):
+ *   SOUL      | <unit> | <delta> | <source>  signed int delta; nf!=4,
+ *             bad int, or empty unit/source = malformed, exit 2
+ *             (chim_soul_op SOUL form).
+ *   CASTSTART | <unit> | <skill> | <turn>    nf!=4/non-empty/bad turn
+ *             = exit 2. <turn> is a bare int counter; the alias form
+ *             turn=<n> is also accepted (parsed, then ignored as text).
+ *   CAST      | <unit> | <skill> | <turn>    completion marker; same
+ *             validation as CASTSTART. Completion still appends the
+ *             normal SKILL row -- CAST only marks completion for the
+ *             pending derivation below; it carries no MP/cooldown.
+ *   CASTSCRAP | <unit> | <skill>             nf==3 (an optional 4th
+ *             field, bare int or turn=<n>, is accepted and ignored;
+ *             anything else = exit 2). Clears that pair's pending.
+ *   CRIME rows are NOT replayed by this op; crime= below is a printed
+ *   token for the caller, who appends the CRIME row (see caller rows).
+ *
+ * waitcast patch derivation (replay in file order):
+ *   soul balance = soul_start(caster sheet) + sum of SOUL delta for the
+ *     unit (no clamp, as chim_soul_op; a negative balance is derivable).
+ *   pending(unit,skill) = the last CASTSTART for the pair with no later
+ *     CAST for that pair and no later CASTSCRAP for that pair; a later
+ *     CASTSTART for the pair supersedes an earlier pending one, and a
+ *     STALE pending stays pending until CAST/CASTSCRAP (never auto-
+ *     cleared here: a PASS row does NOT scrap in this validator).
+ *   effective wait = wait + max(0, skill_lv - caster_lv) * wait_per_lv
+ *     (skill_lv from lv=, default 1; caster_lv from LEVEL rows,
+ *     default 1; recomputed deterministically at each validation from
+ *     the derived caster level and both RULEs).
+ *   ready_turn = pending CASTSTART turn + effective wait.
+ *
+ * waitcast patch caller rows (phase-2 play wiring appends these; this
+ *   op appends nothing and deducts nothing):
+ *   Instant cast (wait absent/0), on OK: the existing SKILL row, an
+ *     EFFECT row via the effect op/event page, then SOUL | <unit> |
+ *     -<soul> | <skill> iff soul>0, then CRIME | <unit> | <crime> |
+ *     <skill> iff crime>0.
+ *   Charged cast, first cast (CASTSTART printed): ONLY
+ *     CASTSTART | <unit> | <skill> | <current_turn>. No SKILL, EFFECT,
+ *     SOUL debit or CRIME row yet: MP is NOT deducted at start (the
+ *     completion SKILL row's mp_after deducts cost_mp in replay, as
+ *     today), soul is not debited (the NOSOUL gate is re-checked at
+ *     completion, so soul spent elsewhere mid-charge refuses then),
+ *     and cooldown applies only at completion (set by that SKILL row's
+ *     cd_until, as today). All other checks (range/target/friendly/
+ *     mana/cooldown) still run at start, before CASTSTART prints.
+ *   Charged cast, completion (OK with charged=1): SKILL row, then
+ *     CAST | <unit> | <skill> | <current_turn>, then SOUL/CRIME rows
+ *     as for an instant cast, plus EFFECT via the effect op/event page.
+ *   Scrap: on pass/cancel the play wiring (phase-2) appends
+ *     CASTSCRAP | <unit> | <skill> before/with the PASS; this op never
+ *     auto-scraps on PASS.
  *
  * Derivation (replay in file order):
  *   unit position = target of last MOVE row, else its SPAWN
@@ -70,15 +154,52 @@
  *   after NOSKILL (before NORULE): the skill exists but has not been
  *   learned yet at this level -- a skill-availability failure, like
  *   NOSKILL, not a sheet/range/mana failure.
+ * waitcast patch: LEVEL is waived when the skill's base wait>0. The
+ *   effective-wait gap term max(0, skill_lv-caster_lv)*wait_per_lv is
+ *   otherwise dead code (no under-level caster could ever start), so
+ *   for a charging skill the level gap is priced as extra wait turns
+ *   instead of a refusal; instant skills (wait absent/0) keep the
+ *   hard LEVEL gate exactly as before. (Lead/owner to confirm.)
+ * waitcast patch: NOSOUL  soul cost >0 and derived soul balance <
+ *   soul cost; prints "REFUSE | NOSOUL | need=<n> have=<n>", exit 3.
+ *   Placed right after LEVEL (and before NORULE): NOSOUL/NOSKILL/LEVEL
+ *   are one resource-availability family -- "the caster cannot use
+ *   this skill at all right now" -- decided from the skill RULE plus
+ *   derived pools, before sheet/range/target geometry (NORULE..).
+ *   soul=0/absent never gates (need=0 is not a refusal, even if a
+ *   handedited ledger drove the balance negative). Re-checked on every
+ *   attempt, including charged completion.
  *   NORULE    caster sheet lacks mp_max or hp_max RULE row
  *   NORANGE   Manhattan(caster -> (tx,ty)) > skill range
  *   NOUNITAT  no spawned, living unit at (tx,ty)
  *   FRIENDLY  heal on an enemy seat, or damage on caster's own seat
  *   NOMANA    derived MP < cost_mp
  *   COOLDOWN  current turn number < cd_until for this unit+skill
+ * waitcast patch, after COOLDOWN (wait gate last, by design: it is a
+ *   timing state on top of an otherwise-legal cast, like COOLDOWN, and
+ *   keeping it last leaves every legacy refusal order untouched):
+ *   NOTREADY  wait>0 and pending exists and current_turn < ready_turn;
+ *             prints "REFUSE | NOTREADY | ready=<n>", exit 3
+ *   STALE     wait>0 and pending exists and
+ *             current_turn > ready_turn + wait_late_window; prints
+ *             "REFUSE | STALE | ready=<n>", exit 3 (caller may scrap
+ *             with CASTSCRAP and start fresh)
+ *   (wait>0 and no pending is not a refusal: see CASTSTART success.)
+ *   (wait absent/0 is instant as before and ignores any pending pair.)
  *
  * Success: prints "OK | <unit> casts <skill> on <target-unit> |
  * power=<n> | mp_after=<mp-cost>", exit 0.
+ * waitcast patch success forms (exact):
+ *   Charged completion appends the token " | charged=1" immediately
+ *   after mp_after=<n>; crime>0 then appends " | crime=<n>" after any
+ *   charged token:
+ *     OK | <unit> casts <skill> on <target> | power=<n> |
+ *        mp_after=<n>[ | charged=1][ | crime=<n>]
+ *   Charged start (wait>0, no pending, all checks above passed) prints
+ *   instead, exit 0, with no OK/REFUSE prefix and no crime token (crime
+ *   is recorded by the caller only at completion):
+ *     CASTSTART | <unit> | <skill> | wait=<effective_wait> |
+ *               ready_turn=<current_turn+effective_wait>
  * Usage / file / malformed-row errors: message to stderr, exit 2.
  */
 #include <stdio.h>
@@ -103,6 +224,7 @@ typedef struct {
     int hp, mp;
     int own_turns_seen;    /* TURN rows of own seat since SPAWN */
     /* xp patch start */ int level; /* derived level, default 1 */ /* xp patch end */
+    /* waitcast patch start */ long soul_delta_sum; /* sum of SOUL delta */ /* waitcast patch end */
 } Unit;
 
 typedef struct {
@@ -110,7 +232,21 @@ typedef struct {
     int cost_mp, cd, range, power;
     int is_heal;           /* 0 = damage, 1 = heal */
     /* xp patch start */ int req_level; /* lv= gate, default 1 */ /* xp patch end */
+    /* waitcast patch start */ int soul_cost, crime_pts, wait_base; /* trailing soul=/crime=/wait=, default 0 */ /* waitcast patch end */
 } Skill;
+
+/* waitcast patch start */
+typedef struct {
+    char sheet[NAME_CAP];   /* soul_start sheet key, or "all" */
+    int value;
+} SoulStart;
+
+typedef struct {
+    char unit[NAME_CAP];
+    char skill[NAME_CAP];
+    int start_turn;         /* CASTSTART turn; pending until CAST/CASTSCRAP */
+} Pending;
+/* waitcast patch end */
 
 typedef struct {
     char sheet[NAME_CAP];
@@ -306,6 +442,65 @@ static int cooldown_until(const Cooldown *arr, size_t n,
     return 0;
 }
 
+/* waitcast patch start */
+/* Parse a CASTSTART/CAST turn field: bare "<n>" or the "turn=<n>" alias. */
+static int parse_turn_field(const char *s, int *out)
+{
+    if (strncmp(s, "turn=", 5) == 0)
+        return parse_kv_int(s, "turn=", out);
+    return parse_int(s, out);
+}
+
+/* First soul_start value for <sheet>, else first for "all", else 0. */
+static int soul_start_for(const SoulStart *arr, size_t n, const char *sheet)
+{
+    for (size_t i = 0; i < n; i++)
+        if (strcmp(arr[i].sheet, sheet) == 0)
+            return arr[i].value;
+    for (size_t i = 0; i < n; i++)
+        if (strcmp(arr[i].sheet, "all") == 0)
+            return arr[i].value;
+    return 0;
+}
+
+/* Index of pending (unit,skill), or -1. Set replaces (last CASTSTART). */
+static int pending_find(const Pending *arr, size_t n,
+                        const char *unit, const char *skill)
+{
+    for (size_t i = 0; i < n; i++)
+        if (strcmp(arr[i].unit, unit) == 0 &&
+            strcmp(arr[i].skill, skill) == 0)
+            return (int)i;
+    return -1;
+}
+
+static void pending_set(Pending **arr, size_t *n, size_t *cap,
+                        const char *unit, const char *skill, int start_turn)
+{
+    int i = pending_find(*arr, *n, unit, skill);
+    if (i >= 0) {
+        (*arr)[i].start_turn = start_turn;
+        return;
+    }
+    if (*n == *cap) {
+        *cap = *cap ? *cap * 2 : 16;
+        *arr = xrealloc(*arr, *cap * sizeof **arr, "ledger");
+    }
+    snprintf((*arr)[*n].unit, sizeof (*arr)[*n].unit, "%s", unit);
+    snprintf((*arr)[*n].skill, sizeof (*arr)[*n].skill, "%s", skill);
+    (*arr)[*n].start_turn = start_turn;
+    (*n)++;
+}
+
+static void pending_clear(Pending *arr, size_t n,
+                          const char *unit, const char *skill)
+{
+    int i = pending_find(arr, n, unit, skill);
+    if (i >= 0)
+        arr[i].unit[0] = '\0';   /* tombstone: name can never match again */
+}
+/* waitcast patch end */
+
 static int refuse(const char *code)
 {
     printf("REFUSE | %s\n", code);
@@ -339,6 +534,12 @@ int main(int argc, char **argv)
     SheetRule *sheets = NULL;
     size_t nsheets = 0, sheetcap = 0;
     int mp_regen = 0, have_regen = 0;
+    /* waitcast patch start */
+    SoulStart *soul_starts = NULL;
+    size_t nsoul_starts = 0, soul_startcap = 0;
+    int wait_per_lv = 0, have_wpl = 0;
+    int wait_late_window = 0, have_wlw = 0;
+    /* waitcast patch end */
     FILE *f = open_path(rules_path);
     long lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -355,11 +556,50 @@ int main(int argc, char **argv)
             memset(&sk, 0, sizeof sk);
             /* xp patch start: optional field 8 lv=<1..99>; absent (nf=8) = lv 1 */
             sk.req_level = 1;
-            int lv_ok = (nf == 8) ||
-                (nf == 9 && parse_kv_int(fields[8], "lv=", &sk.req_level) &&
-                 sk.req_level >= 1 && sk.req_level <= 99);
+            /* waitcast patch start: trailing soul=/crime=/wait= grammar.
+               Optional lv= (field 8) first, then soul=, crime=, wait=,
+               each at most once, in that order; any subset. Defaults 0. */
+            sk.soul_cost = 0;
+            sk.crime_pts = 0;
+            sk.wait_base = 0;
+            int lv_ok = 0;
+            if (nf >= 8) {
+                int idx = 8, stage = 0;
+                lv_ok = 1;
+                if (idx < nf && strncmp(fields[idx], "lv=", 3) == 0) {
+                    if (!parse_kv_int(fields[idx], "lv=", &sk.req_level) ||
+                        sk.req_level < 1 || sk.req_level > 99)
+                        lv_ok = 0;
+                    idx++;
+                }
+                while (lv_ok && idx < nf) {
+                    if (stage == 0 &&
+                        strncmp(fields[idx], "soul=", 5) == 0) {
+                        if (!parse_kv_int(fields[idx], "soul=", &sk.soul_cost) ||
+                            sk.soul_cost < 0)
+                            lv_ok = 0;
+                        stage = 1;
+                    } else if (stage <= 1 &&
+                               strncmp(fields[idx], "crime=", 6) == 0) {
+                        if (!parse_kv_int(fields[idx], "crime=", &sk.crime_pts) ||
+                            sk.crime_pts < 0)
+                            lv_ok = 0;
+                        stage = 2;
+                    } else if (stage <= 2 &&
+                               strncmp(fields[idx], "wait=", 5) == 0) {
+                        if (!parse_kv_int(fields[idx], "wait=", &sk.wait_base) ||
+                            sk.wait_base < 0)
+                            lv_ok = 0;
+                        stage = 3;
+                    } else {
+                        lv_ok = 0;
+                    }
+                    idx++;
+                }
+            }
+            /* waitcast patch end */
             /* xp patch end */
-            if ((nf != 8 && nf != 9) || !lv_ok ||
+            if (!lv_ok ||
                 !parse_kv_int(fields[3], "cost_mp=", &sk.cost_mp) ||
                 !parse_kv_int(fields[4], "cd=", &sk.cd) ||
                 !parse_kv_int(fields[5], "range=", &sk.range) ||
@@ -401,6 +641,39 @@ int main(int argc, char **argv)
                 r->mp_start = v;
                 r->has_mp_start = 1;
             }
+        /* waitcast patch start: soul_start / wait_per_lv / wait_late_window */
+        } else if (strcmp(fields[1], "soul_start") == 0) {
+            int v;
+            if (nf != 4 || !*fields[2] || !parse_int(fields[3], &v) || v < 0) {
+                fprintf(stderr, "%s:%ld: bad soul_start value '%s'\n",
+                        rules_path, lineno, nf >= 4 ? fields[3] : "");
+                return 2;
+            }
+            if (nsoul_starts == soul_startcap) {
+                soul_startcap = soul_startcap ? soul_startcap * 2 : 16;
+                soul_starts = xrealloc(soul_starts,
+                                       soul_startcap * sizeof *soul_starts,
+                                       rules_path);
+            }
+            snprintf(soul_starts[nsoul_starts].sheet,
+                     sizeof soul_starts[nsoul_starts].sheet, "%s", fields[2]);
+            soul_starts[nsoul_starts].value = v;
+            nsoul_starts++;
+        } else if (strcmp(fields[1], "wait_per_lv") == 0 ||
+                   strcmp(fields[1], "wait_late_window") == 0) {
+            int v;
+            if (nf != 3 || !parse_int(fields[2], &v) || v < 0) {
+                fprintf(stderr, "%s:%ld: bad %s value '%s'\n",
+                        rules_path, lineno, fields[1],
+                        nf >= 3 ? fields[2] : "");
+                return 2;
+            }
+            if (strcmp(fields[1], "wait_per_lv") == 0) {
+                if (!have_wpl) { wait_per_lv = v; have_wpl = 1; }
+            } else {
+                if (!have_wlw) { wait_late_window = v; have_wlw = 1; }
+            }
+        /* waitcast patch end */
         } else if (strcmp(fields[1], "mp_regen") == 0) {
             int v;
             if (nf != 3 || !parse_int(fields[2], &v)) {
@@ -422,6 +695,10 @@ int main(int argc, char **argv)
     size_t nunits = 0, unitcap = 0;
     Cooldown *cds = NULL;
     size_t ncds = 0, cdcap = 0;
+    /* waitcast patch start */
+    Pending *pends = NULL;
+    size_t npends = 0, pendcap = 0;
+    /* waitcast patch end */
     char current_seat[NAME_CAP] = "";
     int current_turn = 0, have_turn = 0;
     f = open_path(ledger_path);
@@ -537,6 +814,41 @@ int main(int argc, char **argv)
                 units[idx].mp = mp_after;
             cooldown_set(&cds, &ncds, &cdcap, fields[1], fields[2],
                          cd_until);
+        /* waitcast patch start: SOUL / CASTSTART / CAST / CASTSCRAP */
+        } else if (strcmp(fields[0], "SOUL") == 0) {
+            int delta;
+            if (nf != 4 || !*fields[1] || !parse_int(fields[2], &delta) ||
+                !*fields[3]) {
+                fprintf(stderr, "%s:%ld: bad SOUL row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            units[idx].soul_delta_sum += delta;
+        } else if (strcmp(fields[0], "CASTSTART") == 0 ||
+                   strcmp(fields[0], "CAST") == 0) {
+            int turn_no;
+            if (nf != 4 || !*fields[1] || !*fields[2] ||
+                !parse_turn_field(fields[3], &turn_no)) {
+                fprintf(stderr, "%s:%ld: bad %s row\n",
+                        ledger_path, lineno, fields[0]);
+                return 2;
+            }
+            if (strcmp(fields[0], "CASTSTART") == 0)
+                pending_set(&pends, &npends, &pendcap,
+                            fields[1], fields[2], turn_no);
+            else
+                pending_clear(pends, npends, fields[1], fields[2]);
+        } else if (strcmp(fields[0], "CASTSCRAP") == 0) {
+            int turn_no;
+            if (nf < 3 || nf > 4 || !*fields[1] || !*fields[2] ||
+                (nf == 4 && !parse_turn_field(fields[3], &turn_no))) {
+                fprintf(stderr, "%s:%ld: bad CASTSCRAP row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            pending_clear(pends, npends, fields[1], fields[2]);
+        /* waitcast patch end */
         } else if (strcmp(fields[0], "EFFECT") == 0) {
             int hp_delta, mp_delta, turns_left;
             if (nf < 7 || !parse_int(fields[3], &hp_delta) ||
@@ -578,12 +890,29 @@ int main(int argc, char **argv)
         return refuse("NOSKILL");
 
     /* xp patch start: LEVEL gate right after NOSKILL (see header) */
-    if (me->level < skill->req_level) {
+    /* waitcast patch start: LEVEL waived for wait>0 skills -- the level
+       gap is priced into the effective wait instead (see header). */
+    if (skill->wait_base == 0 && me->level < skill->req_level) {
         printf("REFUSE | LEVEL | need=%d have=%d\n",
                skill->req_level, me->level);
         return 3;
     }
+    /* waitcast patch end */
     /* xp patch end */
+
+    /* waitcast patch start: NOSOUL gate right after LEVEL, before
+       NORULE (resource-availability family; see header). */
+    if (skill->soul_cost > 0) {
+        long balance = (long)soul_start_for(soul_starts, nsoul_starts,
+                                            me->sheet)
+                     + me->soul_delta_sum;
+        if (balance < skill->soul_cost) {
+            printf("REFUSE | NOSOUL | need=%d have=%ld\n",
+                   skill->soul_cost, balance);
+            return 3;
+        }
+    }
+    /* waitcast patch end */
 
     const SheetRule *sr = sheet_find(sheets, nsheets, me->sheet);
     if (!sr || !sr->has_mp_max || !sr->has_hp_max)
@@ -619,10 +948,51 @@ int main(int argc, char **argv)
     if (have_cd && current_turn < cd_until)
         return refuse("COOLDOWN");
 
-    printf("OK | %s casts %s on %s | power=%d | mp_after=%d\n",
+    /* waitcast patch start: wait gate last, after COOLDOWN (see header) */
+    int charged = 0;
+    if (skill->wait_base > 0) {
+        long gap = (long)skill->req_level - (long)me->level;
+        long eff_wait = (long)skill->wait_base +
+                        (gap > 0 ? gap * (long)wait_per_lv : 0);
+        int pi = pending_find(pends, npends, unit_name, skill_name);
+        if (pi < 0) {
+            printf("CASTSTART | %s | %s | wait=%ld | ready_turn=%ld\n",
+                   unit_name, skill_name, eff_wait,
+                   (long)current_turn + eff_wait);
+            free(cds);
+            free(pends);
+            free(soul_starts);
+            free(units);
+            free(sheets);
+            free(skills);
+            return 0;
+        }
+        long ready = (long)pends[pi].start_turn + eff_wait;
+        if ((long)current_turn < ready) {
+            printf("REFUSE | NOTREADY | ready=%ld\n", ready);
+            return 3;
+        }
+        if ((long)current_turn > ready + (long)wait_late_window) {
+            printf("REFUSE | STALE | ready=%ld\n", ready);
+            return 3;
+        }
+        charged = 1;
+    }
+    /* waitcast patch end */
+
+    printf("OK | %s casts %s on %s | power=%d | mp_after=%d",
            unit_name, skill_name, tgt->name, skill->power,
            me->mp - skill->cost_mp);
+    /* waitcast patch start: exact suffixes -- charged, then crime */
+    if (charged)
+        printf(" | charged=1");
+    if (skill->crime_pts > 0)
+        printf(" | crime=%d", skill->crime_pts);
+    /* waitcast patch end */
+    printf("\n");
 
+    free(pends);
+    free(soul_starts);
     free(cds);
     free(units);
     free(sheets);

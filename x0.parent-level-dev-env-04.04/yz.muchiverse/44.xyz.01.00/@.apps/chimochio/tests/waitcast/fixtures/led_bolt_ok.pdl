@@ -1,0 +1,5 @@
+SEAT | P1 | NE | human | Ann
+SEAT | P2 | SW | human | Ben
+SPAWN | Alice | P1 | People1 | 0 | 0 | 0
+SPAWN | Bob | P2 | People2 | 0 | 1 | 0
+TURN | 1 | P1 | 0

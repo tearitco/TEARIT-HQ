@@ -1,0 +1,58 @@
+== gcc == 
+gcc exit=0 (no diagnostics above = clean)
+
+== negative control: patched vs unpatched on LEGACY rules (byte-identical stdout+exit) ==
+IDENTICAL | bolt OK | exit=0 | OK | Alice casts bolt on Bob | power=2 | mp_after=7
+IDENTICAL | mend on enemy FRIENDLY | exit=3 | REFUSE | FRIENDLY
+IDENTICAL | mend OK own seat | exit=0 | OK | Alice casts mend on Carol | power=2 | mp_after=8
+IDENTICAL | bolt FRIENDLY own seat | exit=3 | REFUSE | FRIENDLY
+IDENTICAL | NOMANA | exit=3 | REFUSE | NOMANA
+IDENTICAL | NORANGE | exit=3 | REFUSE | NORANGE
+IDENTICAL | COOLDOWN | exit=3 | REFUSE | COOLDOWN
+IDENTICAL | LEVEL instant lv2 | exit=3 | REFUSE | LEVEL | need=2 have=1
+IDENTICAL | NOSKILL | exit=3 | REFUSE | NOSKILL
+IDENTICAL | NOUNIT | exit=3 | REFUSE | NOUNIT
+IDENTICAL | NOUNITAT-in-range? (range3 so NORANGE first) | exit=3 | REFUSE | NORANGE
+
+== waitcast: sword soul/crime ==
+PASS | sword soul0 NOSOUL | exit=3 | REFUSE | NOSOUL | need=1 have=0
+PASS | sword funded OK crime=10 | exit=0 | OK | Alice casts sword on Bob | power=5 | mp_after=10 | crime=10
+
+== waitcast: nothing wait=2 lv=3 casterLv1 wait_per_lv=1 -> eff wait 4 ==
+PASS | nothing fresh CASTSTART wait4 ready5 | exit=0 | CASTSTART | Alice | nothing | wait=4 | ready_turn=5
+PASS | nothing immediate NOTREADY | exit=3 | REFUSE | NOTREADY | ready=5
+PASS | nothing at ready+1 (late_window=1) OK charged | exit=0 | OK | Alice casts nothing on Bob | power=10 | mp_after=7 | charged=1
+PASS | nothing past late window STALE | exit=3 | REFUSE | STALE | ready=5
+PASS | CASTSCRAP then fresh CASTSTART | exit=0 | CASTSTART | Alice | nothing | wait=4 | ready_turn=5
+PASS | CAST clears pending -> fresh CASTSTART ready10 | exit=0 | CASTSTART | Alice | nothing | wait=4 | ready_turn=10
+PASS | nothing start still runs range check | exit=3 | REFUSE | NORANGE
+PASS | instant zap unaffected by nothing pending | exit=0 | OK | Alice casts zap on Bob | power=1 | mp_after=9
+PASS | instant fire LEVEL gate kept (waiver is wait-only) | exit=3 | REFUSE | LEVEL | need=2 have=1
+
+== waitcast: soul_start per-sheet beats all ==
+PASS | per-sheet soul_start 0 beats all=5 -> NOSOUL | exit=3 | REFUSE | NOSOUL | need=1 have=0
+PASS | all=5 fallback funds sword | exit=0 | OK | Alice casts sword on Bob | power=5 | mp_after=10 | crime=10
+
+== waitcast: trailing subset grammar (lv absent/present, skipped fields) ==
+PASS | crime-only (no lv, no soul) subset | exit=0 | OK | Alice casts onlycrime on Bob | power=1 | mp_after=10 | crime=7
+PASS | lv+crime (soul skipped) subset | exit=0 | OK | Alice casts lvcrime on Bob | power=1 | mp_after=10 | crime=3
+PASS | wait=0 subset is instant | exit=0 | OK | Alice casts onlywait0 on Bob | power=1 | mp_after=10
+IDENTICAL | live rules.pdl bolt | exit=0 | OK | Alice casts bolt on Bob | power=2 | mp_after=2
+
+== waitcast: malformed trailing RULE fields exit2 ==
+PASS | malformed RULE soul negative | exit=2 | stderr: fixtures/rules_bad.pdl:14: bad skill RULE row
+PASS | malformed RULE crime bad int | exit=2 | stderr: fixtures/rules_bad.pdl:14: bad skill RULE row
+PASS | malformed RULE out of order crime,soul | exit=2 | stderr: fixtures/rules_bad.pdl:14: bad skill RULE row
+PASS | malformed RULE duplicate wait | exit=2 | stderr: fixtures/rules_bad.pdl:14: bad skill RULE row
+PASS | malformed RULE unknown key | exit=2 | stderr: fixtures/rules_bad.pdl:14: bad skill RULE row
+PASS | malformed RULE lv=0 with trailing | exit=2 | stderr: fixtures/rules_bad.pdl:14: bad skill RULE row
+PASS | malformed RULE wait negative | exit=2 | stderr: fixtures/rules_bad.pdl:14: bad skill RULE row
+PASS | malformed RULE soul after wait | exit=2 | stderr: fixtures/rules_bad.pdl:14: bad skill RULE row
+
+== waitcast: malformed ledger rows exit2 ==
+PASS | malformed ledger SOUL-bad-int | exit=2 | stderr: fixtures/led_bad_soul.pdl:3: bad SOUL row
+PASS | malformed ledger CASTSTART-missing-turn | exit=2 | stderr: fixtures/led_bad_caststart.pdl:3: bad CASTSTART row
+PASS | malformed ledger CAST-bad-turn | exit=2 | stderr: fixtures/led_bad_cast.pdl:3: bad CAST row
+PASS | malformed ledger CASTSCRAP-extra-field | exit=2 | stderr: fixtures/led_bad_castscrap.pdl:3: bad CASTSCRAP row
+
+RESULT: ALL PASS

@@ -1050,7 +1050,8 @@ static int extract_token(const char *out, const char *key, char *buf, size_t cap
  * Field order cost_mp/cd/range/power/kind (fields 3..7). Returns 1 ok,
  * 0 missing/malformed (kind must be damage|heal, cd an integer >= 0). */
 static int lookup_skill_rule(const char *rules_path, const char *skill,
-                             long long *cd_out, char *kind_buf, size_t kindcap)
+                             long long *cd_out, char *kind_buf, size_t kindcap,
+                             long long *soul_out, long long *crime_out)
 {
     char line[LINE_CAP];
     FILE *f = open_read(rules_path);
@@ -1075,6 +1076,19 @@ static int lookup_skill_rule(const char *rules_path, const char *skill,
                 strlen(fields[7] + 5) < kindcap) {
                 *cd_out = cd;
                 snprintf(kind_buf, kindcap, "%s", fields[7] + 5);
+                /* waitcast play patch: trailing soul=/crime= (validator
+                 * already grammar-checked them; absent = 0). */
+                if (soul_out) *soul_out = 0;
+                if (crime_out) *crime_out = 0;
+                for (int fi = 8; fi < nf; fi++) {
+                    long long v;
+                    if (strncmp(fields[fi], "soul=", 5) == 0 &&
+                        parse_ll(fields[fi] + 5, &v) && soul_out)
+                        *soul_out = v;
+                    else if (strncmp(fields[fi], "crime=", 6) == 0 &&
+                             parse_ll(fields[fi] + 6, &v) && crime_out)
+                        *crime_out = v;
+                }
                 fclose(f);
                 return 1;
             }
@@ -1204,6 +1218,29 @@ static void xp_award(const char *argv0, const char *appdir,
     free(out);
 }
 
+/* waitcast play patch: last TURN row's number field (skill_op's
+ * current_turn), for CASTSTART/CAST rows. 0 when no TURN row. */
+static long long last_turn_n(const char *ledger_path)
+{
+    char line[LINE_CAP];
+    long long n = 0;
+    FILE *f = open_read(ledger_path);
+    while (fgets(line, sizeof line, f)) {
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf >= 2 && strcmp(fields[0], "TURN") == 0) {
+            long long v;
+            if (parse_ll(fields[1], &v))
+                n = v;
+        }
+    }
+    fclose(f);
+    return n;
+}
+
 static int verb_skill(const char *argv0, const char *appdir,
                       const char *ledger_path, const char *unit,
                       const char *skill, const char *tx_s, const char *ty_s)
@@ -1227,6 +1264,20 @@ static int verb_skill(const char *argv0, const char *appdir,
         free(out);
         return code == 3 ? 3 : code;
     }
+    /* waitcast play patch: charged start -- validator printed
+     * CASTSTART (no OK/power tokens). Append CASTSTART row only
+     * (no SKILL/EFFECT/XP yet; completion appends those + CAST). */
+    if (strncmp(out, "CASTSTART |", 11) == 0) {
+        char row[LINE_CAP];
+        snprintf(row, sizeof row, "CASTSTART | %s | %s | %lld\n",
+                 unit, skill, last_turn_n(ledger_path));
+        append_line(ledger_path, row);
+        printf("CASTSTARTED | %s begins %s\n", unit, skill);
+        free(out);
+        chat_tick(argv0, appdir, ledger_path);
+        return 0;
+    }
+    int charged = strstr(out, "charged=1") != NULL;
     /* Parse "OK | <unit> casts <skill> on <target> | power=<n> | mp_after=<n>" */
     char power_s[64], mp_s[64], target[NAME_CAP];
     const char *on = strstr(out, " on ");
@@ -1258,8 +1309,9 @@ static int verb_skill(const char *argv0, const char *appdir,
     }
     free(out);
     char kind[32];
-    long long cd;
-    if (!lookup_skill_rule(rules_path, skill, &cd, kind, sizeof kind)) {
+    long long cd, soul_cost = 0, crime_pts = 0;
+    if (!lookup_skill_rule(rules_path, skill, &cd, kind, sizeof kind,
+                           &soul_cost, &crime_pts)) {
         fprintf(stderr, "chim_play_op: missing/malformed RULE | skill | %s row in %s\n",
                 skill, rules_path);
         return 2;
@@ -1274,6 +1326,24 @@ static int verb_skill(const char *argv0, const char *appdir,
     snprintf(row, sizeof row, "EFFECT | %s | %s | %lld | 0 | - | 0\n",
              target, kind, hpdelta);
     append_line(ledger_path, row);
+    /* waitcast play patch: completion extras -- CAST marker, soul
+     * debit, crime record (amounts from the same RULE row the
+     * validator gated on). */
+    if (charged) {
+        snprintf(row, sizeof row, "CAST | %s | %s | %lld\n",
+                 unit, skill, last_turn_n(ledger_path));
+        append_line(ledger_path, row);
+    }
+    if (soul_cost > 0) {
+        snprintf(row, sizeof row, "SOUL | %s | %lld | %s\n",
+                 unit, -soul_cost, skill);
+        append_line(ledger_path, row);
+    }
+    if (crime_pts > 0) {
+        snprintf(row, sizeof row, "CRIME | %s | %lld | %s\n",
+                 unit, crime_pts, skill);
+        append_line(ledger_path, row);
+    }
     printf("SKILLED | %s casts %s on %s\n", unit, skill, target);
     xp_award(argv0, appdir, ledger_path, unit, "skill");
     chat_tick(argv0, appdir, ledger_path);
