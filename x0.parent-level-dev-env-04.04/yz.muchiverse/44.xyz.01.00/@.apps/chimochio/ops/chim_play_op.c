@@ -112,6 +112,24 @@
  *     and prints NEEDDRAINED lines, before chat_tick. A drain sibling
  *     failure is stderr-only (the TURN row already stands).
  *   [life patch end]
+ *   [farm patch]
+ *   plant <unit> <x> <y> <crop> | tend <unit> <x> <y> |
+ *   harvest <unit> <x> <y> | build <unit> <x> <y> <structure>
+ *     Tile legality (WALL/WALLSLOT/VOID, chim_move_op order, from
+ *     <mapdir>) is checked by THIS op. The rest is validated by sibling
+ *     chim_yield_op.+x, which takes no mapdir and reads board legality
+ *     from ledger TILE rows. BRIDGE (documented limitation): this op
+ *     writes a TEMP copy of the ledger (mkstemp in the ledger's
+ *     directory, unlinked on every path) with ONE TILE row for the
+ *     target tile, runs yield on that temp file, and appends to the
+ *     real ledger only on OK. On OK appends (yield_op header forms)
+ *       FARM    | <unit> | <x>,<y> | <crop> | plant_turn | <n>
+ *       TEND    | <unit> | <x>,<y>
+ *       HARVEST | <unit> | <x>,<y> | <item> | <qty>
+ *       BUILD   | <unit> | <x>,<y> | <structure> | cost | <n>
+ *     and prints PLANTED|/TENDED|/HARVESTED|/BUILT|; harvest also runs
+ *     xp_award "harvest". REFUSE relays and appends nothing (exit 3).
+ *     chat_tick after appends. [farm patch end]
  *   pass
  *     Current seat = seat of the last TURN row. Appends
  *       PASS | <seat> | t_ms | <now_ms>
@@ -1694,6 +1712,300 @@ static void life_drain_pass(const char *argv0, const char *appdir,
 }
 /* life patch end */
 
+/* farm patch start
+ *
+ * farm_tile_probe(): tile legality from <mapdir>, in chim_move_op's
+ * order (WALL then WALLSLOT then VOID). It also hands back the raw
+ * floor/wall values and the map glyph so the temp-ledger TILE row can
+ * describe the very tile that was checked. Out-of-board = VOID
+ * (there is no floor there), same as a missing TILE row in yield.
+ */
+static const char *farm_tile_probe(const char *mapdir, int tx, int ty,
+                                   int *floor_out, int *wall_out,
+                                   char *glyph_out)
+{
+    char path[LINE_CAP], line[LINE_CAP];
+    int w = -1, h = -1;
+    *floor_out = 0;
+    *wall_out = 0;
+    *glyph_out = '.';
+
+    join_path(path, sizeof path, mapdir, "cells.txt");
+    FILE *f = open_read(path);
+    while (fgets(line, sizeof line, f)) {
+        if (w < 0 && strncmp(line, "width=", 6) == 0)
+            w = atoi(line + 6);
+        else if (h < 0 && strncmp(line, "height=", 7) == 0)
+            h = atoi(line + 7);
+        if (w > 0 && h > 0)
+            break;
+    }
+    fclose(f);
+    if (w <= 0 || h <= 0)
+        die2(path, "cells.txt: missing/bad width=/height= header");
+    if (tx < 0 || tx >= w || ty < 0 || ty >= h)
+        return "VOID";
+
+    {
+        int crow = 0, in_cells = 0, cx;
+        f = open_read(path);
+        while (fgets(line, sizeof line, f)) {
+            if (!in_cells) {
+                if (strncmp(line, "cells", 5) == 0)
+                    in_cells = 1;
+                continue;
+            }
+            if (crow == ty) {
+                const char *q = line;
+                for (cx = 0; cx < w; cx++) {
+                    char *e;
+                    long fl = strtol(q, &e, 10);
+                    if (e == q || *e != ',') {
+                        fclose(f);
+                        die2(path, "bad cells row");
+                    }
+                    long wl = strtol(e + 1, &e, 10);
+                    if (cx == tx) {
+                        *floor_out = (fl != 0);
+                        *wall_out = (int)(wl != 0);
+                    }
+                    while (*e && *e != ' ' && *e != '\t' &&
+                           *e != '\n' && *e != '\r')
+                        e++;
+                    q = e;
+                }
+                break;
+            }
+            crow++;
+        }
+        fclose(f);
+        if (crow != ty)
+            return "VOID";
+    }
+
+    join_path(path, sizeof path, mapdir, "map.txt");
+    f = open_read(path);
+    {
+        int row = 0;
+        while (fgets(line, sizeof line, f)) {
+            size_t len = strlen(line);
+            while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r'))
+                line[--len] = '\0';
+            if (len == 0)
+                continue;
+            if (row == ty) {
+                if ((size_t)tx < len)
+                    *glyph_out = line[tx];
+                break;
+            }
+            row++;
+        }
+    }
+    fclose(f);
+
+    if (*glyph_out == 'W')
+        return "WALL";
+    if (*wall_out != 0)
+        return "WALLSLOT";
+    if (*floor_out == 0)
+        return "VOID";
+    return NULL;
+}
+
+/*
+ * farm_yield_bridge(): copy <ledger> to a mkstemp temp file in the same
+ * directory, append one TILE row for (tx,ty), run chim_yield_op on the
+ * temp copy, unlink the temp file on EVERY path, and return the sibling
+ * exit code with its stdout in *out (caller frees). The real ledger is
+ * never written here; the caller appends only after an OK.
+ */
+static int farm_yield_bridge(const char *argv0, const char *rules_path,
+                             const char *ledger_path, int tx, int ty,
+                             int floor_v, int wall_v, char glyph,
+                             const char *verbword, const char *unit,
+                             const char *x_s, const char *y_s,
+                             const char *word1, char **out)
+{
+    char dir[LINE_CAP], tmp[LINE_CAP + 32];
+    const char *slash = strrchr(ledger_path, '/');
+    if (slash == ledger_path)
+        snprintf(dir, sizeof dir, "/");
+    else if (slash)
+        snprintf(dir, sizeof dir, "%.*s", (int)(slash - ledger_path),
+                 ledger_path);
+    else
+        snprintf(dir, sizeof dir, ".");
+    if (snprintf(tmp, sizeof tmp, "%s/.chim_farm_XXXXXX", dir) >=
+        (int)sizeof tmp)
+        die2(ledger_path, "temp ledger path too long");
+
+    /* Open the source first: a missing ledger must not leave a temp file. */
+    FILE *src = open_read(ledger_path);
+    int fd = mkstemp(tmp);
+    if (fd < 0)
+        die2(ledger_path, strerror(errno));
+    FILE *dst = fdopen(fd, "w");
+    if (!dst) {
+        int e = errno;
+        close(fd);
+        unlink(tmp);
+        die2(ledger_path, strerror(e));
+    }
+    char line[LINE_CAP];
+    int last_nl = 1;
+    while (fgets(line, sizeof line, src)) {
+        size_t len = strlen(line);
+        if (len > 0)
+            last_nl = (line[len - 1] == '\n');
+        if (fputs(line, dst) == EOF) {
+            int e = errno;
+            fclose(src);
+            fclose(dst);
+            unlink(tmp);
+            die2(ledger_path, strerror(e));
+        }
+    }
+    fclose(src);
+    if (!last_nl)
+        fputc('\n', dst);
+    if (glyph == 'W')
+        fprintf(dst, "TILE | %d,%d | floor=%d | wall=%d | glyph=%c\n",
+                tx, ty, floor_v, wall_v, glyph);
+    else
+        fprintf(dst, "TILE | %d,%d | floor=%d | wall=%d\n",
+                tx, ty, floor_v, wall_v);
+    if (fclose(dst) != 0) {
+        int e = errno;
+        unlink(tmp);
+        die2(ledger_path, strerror(e));
+    }
+
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_yield_op.+x");
+    char *const args_word[] = {sib, (char *)rules_path, tmp,
+                               (char *)verbword, (char *)unit,
+                               (char *)x_s, (char *)y_s, (char *)word1, NULL};
+    char *const args_plain[] = {sib, (char *)rules_path, tmp,
+                                (char *)verbword, (char *)unit,
+                                (char *)x_s, (char *)y_s, NULL};
+    int code = run_sibling(sib, word1 ? args_word : args_plain, out);
+    unlink(tmp);
+    return code;
+}
+
+/* farm patch: plant/tend/harvest/build driver. Validates the tile from
+ * mapdir, bridges the rest to sibling chim_yield_op on a temp ledger
+ * copy, and appends the yield row form on OK. */
+static int verb_farm(const char *argv0, const char *appdir,
+                     const char *mapdir, const char *ledger_path,
+                     const char *verbword, const char *unit,
+                     const char *x_s, const char *y_s, const char *word1)
+{
+    int tx, ty;
+    if (!parse_int_strict(x_s, &tx) || !parse_int_strict(y_s, &ty)) {
+        fprintf(stderr, "chim_play_op: %s target must be integers, got '%s' '%s'\n",
+                verbword, x_s, y_s);
+        return 2;
+    }
+    int floor_v, wall_v;
+    char glyph;
+    const char *tc = farm_tile_probe(mapdir, tx, ty, &floor_v, &wall_v,
+                                    &glyph);
+    if (tc)
+        return refuse(tc);
+
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char *out = NULL;
+    int code = farm_yield_bridge(argv0, rules_path, ledger_path, tx, ty,
+                                 floor_v, wall_v, glyph, verbword, unit,
+                                 x_s, y_s, word1, &out);
+    fputs(out, stdout);
+    if (code != 0) {
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+    if (strncmp(out, "OK", 2) != 0) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_yield_op output: %s",
+                out);
+        free(out);
+        return 2;
+    }
+
+    char row[LINE_CAP];
+    if (strcmp(verbword, "plant") == 0) {
+        char pt_s[64];
+        long long plant_turn;
+        if (!extract_token(out, "plant_turn=", pt_s, sizeof pt_s) ||
+            !parse_ll(pt_s, &plant_turn)) {
+            fprintf(stderr, "chim_play_op: bad plant_turn in chim_yield_op output: %s", out);
+            free(out);
+            return 2;
+        }
+        free(out);
+        snprintf(row, sizeof row, "FARM | %s | %d,%d | %s | plant_turn | %lld\n",
+                 unit, tx, ty, word1, plant_turn);
+        append_line(ledger_path, row);
+        printf("PLANTED | %s plants %s at %d,%d\n", unit, word1, tx, ty);
+    } else if (strcmp(verbword, "tend") == 0) {
+        free(out);
+        snprintf(row, sizeof row, "TEND | %s | %d,%d\n", unit, tx, ty);
+        append_line(ledger_path, row);
+        printf("TENDED | %s tends at %d,%d\n", unit, tx, ty);
+    } else if (strcmp(verbword, "harvest") == 0) {
+        const char *hs = strstr(out, " harvests ");
+        const char *at = hs ? strstr(hs + 10, " at ") : NULL;
+        const char *xsep = NULL;
+        for (const char *q = hs ? hs + 10 : NULL; at && q < at; q++)
+            if (*q == 'x')
+                xsep = q;
+        long long qty;
+        char item[NAME_CAP];
+        char qty_s[32];
+        size_t ilen = (hs && xsep) ? (size_t)(xsep - (hs + 10)) : 0;
+        size_t qlen = (hs && xsep) ? (size_t)(at - (xsep + 1)) : 0;
+        if (!hs || !at || !xsep || ilen == 0 || ilen >= sizeof item ||
+            qlen == 0 || qlen >= sizeof qty_s) {
+            fprintf(stderr, "chim_play_op: cannot parse harvest yield in: %s", out);
+            free(out);
+            return 2;
+        }
+        memcpy(item, hs + 10, ilen);
+        item[ilen] = '\0';
+        memcpy(qty_s, xsep + 1, qlen);
+        qty_s[qlen] = '\0';
+        if (!parse_ll(qty_s, &qty) || qty <= 0) {
+            fprintf(stderr, "chim_play_op: bad harvest qty in: %s", out);
+            free(out);
+            return 2;
+        }
+        free(out);
+        snprintf(row, sizeof row, "HARVEST | %s | %d,%d | %s | %lld\n",
+                 unit, tx, ty, item, qty);
+        append_line(ledger_path, row);
+        printf("HARVESTED | %s harvests %sx%lld at %d,%d\n",
+               unit, item, qty, tx, ty);
+        xp_award(argv0, appdir, ledger_path, unit, "harvest");
+    } else { /* build */
+        char cost_s[64];
+        long long cost;
+        if (!extract_token(out, "cost=", cost_s, sizeof cost_s) ||
+            !parse_ll(cost_s, &cost)) {
+            fprintf(stderr, "chim_play_op: bad cost in chim_yield_op output: %s", out);
+            free(out);
+            return 2;
+        }
+        free(out);
+        snprintf(row, sizeof row, "BUILD | %s | %d,%d | %s | cost | %lld\n",
+                 unit, tx, ty, word1, cost);
+        append_line(ledger_path, row);
+        printf("BUILT | %s builds %s at %d,%d\n", unit, word1, tx, ty);
+    }
+    chat_tick(argv0, appdir, ledger_path);
+    return 0;
+}
+/* farm patch end */
+
 /* ---------------- pass / resign ---------------- */
 
 static int verb_pass(const char *argv0, const char *appdir,
@@ -1820,7 +2132,11 @@ static void usage(void)
             "         defend <unit> | diplo <unit> <tx> <ty> <enemy|friend> |\n"
             /* act patch end */
             /* life patch */
-            "         eat <unit> <item> | drink <unit> | sleep <unit>\n");
+            "         eat <unit> <item> | drink <unit> | sleep <unit> |\n"
+            /* farm patch */
+            "         plant <unit> <x> <y> <crop> | tend <unit> <x> <y> |\n"
+            "         harvest <unit> <x> <y> | build <unit> <x> <y> <wall|ladder|well>\n");
+            /* farm patch end */
             /* life patch end */
 }
 
@@ -1890,6 +2206,18 @@ int main(int argc, char **argv)
         return verb_life(argv[0], appdir, ledger_path, verb, argv[5], NULL);
     }
     /* life patch end */
+    /* farm patch start */
+    if (strcmp(verb, "plant") == 0 || strcmp(verb, "build") == 0) {
+        if (argc != 9) { usage(); return 2; }
+        return verb_farm(argv[0], appdir, mapdir, ledger_path, verb,
+                         argv[5], argv[6], argv[7], argv[8]);
+    }
+    if (strcmp(verb, "tend") == 0 || strcmp(verb, "harvest") == 0) {
+        if (argc != 8) { usage(); return 2; }
+        return verb_farm(argv[0], appdir, mapdir, ledger_path, verb,
+                         argv[5], argv[6], argv[7], NULL);
+    }
+    /* farm patch end */
     if (strcmp(verb, "pass") == 0) {
         if (argc != 5) { usage(); return 2; }
         return verb_pass(argv[0], appdir, ledger_path);

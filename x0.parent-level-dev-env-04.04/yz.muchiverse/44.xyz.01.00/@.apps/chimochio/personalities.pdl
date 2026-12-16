@@ -79,3 +79,14 @@ WEIGHT | loyal | loyalty_drop | 2
 WEIGHT | loyal | cap_setup | 1
 WEIGHT | loyal | chest_open | 1
 WEIGHT | loyal | summon_value | 1
+# [farm patch 2026-12-16] WEIGHT rows for the chim_ai3_op farm features
+# (ACT plant/tend/harvest). farm_value = the ACT's farm action value
+# (plant 150, tend 80, harvest 250); eat_ready = 10 on a harvest ACT whose
+# crop is about to enter the seat inventory (eat becomes possible next).
+# TO-TEST: first spread (aggressive acts, greedy/cautious farm, loyal
+# modest), owner tunes by playing like the rows above.
+WEIGHT | aggressive | farm_value | 1
+WEIGHT | greedy | farm_value | 2
+WEIGHT | cautious | farm_value | 2
+WEIGHT | loyal | farm_value | 1
+WEIGHT | cautious | eat_ready | 2

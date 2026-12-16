@@ -117,6 +117,27 @@
  * [surv patch] verbs) is the v1 consumer -- same limitation class as the
  * [surv patch] skill relay note below. Seeded choice unchanged (brain_op).
  * [/surv patch]
+ * [farm patch] Farm ACT candidates (2026-12-16). Derivation: crop RULE rows
+ * [farm patch] (chim_yield_op form) are read (malformed = exit 2); FARM rows
+ * [farm patch] activate their tile (planter seat = seat of the FARM unit at
+ * [farm patch] replay time), a HARVEST row deactivates it; turn_rows counts
+ * [farm patch] TURN rows (yield_op turn_counter: first = 1, so readiness is
+ * [farm patch] turn_rows >= plant_turn + grow_turns, not the TURN number).
+ * [farm patch] Generated after surv, before moves, cap-gated:
+ * [farm patch]   plant <u> <x> <y> <crop>  nearest enterable floor tile in
+ * [farm patch]        rings 0..1 (row-major) with no ACTIVE farm and not
+ * [farm patch]        occupied by another living unit; crop = first crop
+ * [farm patch]        RULE in file order; ; farm_value=150. Replanting a
+ * [farm patch]        harvested tile is allowed (yield FARM LIFECYCLE).
+ * [farm patch]   tend <u> <x> <y>   own active farm (planter seat == unit
+ * [farm patch]        seat), Manhattan<=1; ; farm_value=80
+ * [farm patch]   harvest <u> <x> <y> active farm, crop ready, Manhattan<=1;
+ * [farm patch]        ; farm_value=250 ; eat_ready=10 (inventory grows on
+ * [farm patch]        HARVEST replay, so the next eat ACT sees the food)
+ * [farm patch] Relay: ENTER select, cursor to tile, ENTER confirm
+ * [farm patch] (surv_cursor_codes). The live-editor applier is PHASE-2 as
+ * [farm patch] for the other surv ACTs; headless chim_auto_op is the v1
+ * [farm patch] consumer. [/farm patch]
  * Step 1: if current seat kind != "ai": print `REFUSE | NOTAI`, exit 3,
  *         write NOTHING (no relay, no .legal file).
  * Step 2: candidate ACT lines (cap 249 non-pass + pass = 250 max, under
@@ -306,6 +327,23 @@ typedef struct {
     char name[NAME_CAP];
 } SurvSummonRow;
 /* surv patch end */
+/* farm patch start: farm/tend/harvest derivation types (chim_yield_op
+ * FARM row and crop RULE forms; see the [farm patch] header note). */
+typedef struct {
+    int x, y;
+    char crop[NAME_CAP];
+    int plant_turn;
+    char planter_seat[NAME_CAP];
+    int active;
+} FarmRow;
+
+typedef struct {
+    char name[NAME_CAP];
+    int grow_turns;
+    char yield_item[NAME_CAP];
+    int yield_qty;
+} CropRule;
+/* farm patch end */
 
 static void die2(const char *path, const char *msg)
 {
@@ -1079,6 +1117,11 @@ int main(int argc, char **argv)
     SurvSummonRule *surv_summons = NULL;
     size_t n_surv_summons = 0, surv_summoncap = 0;
     /* surv patch end */
+    /* farm patch start: crop RULE rows (rules are parsed before the
+     * ledger locals below, so these live here). */
+    CropRule *crop_rules = NULL;
+    size_t n_crop_rules = 0, crop_rulecap = 0;
+    /* farm patch end */
     f = open_path(rules_path);
     long lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -1288,6 +1331,32 @@ int main(int argc, char **argv)
             }
             surv_summons[n_surv_summons++] = sr;
         /* surv patch end */
+        /* farm patch start: RULE | crop | <name> | grow_turns=<n> |
+         * yield_item=<i> | yield_qty=<n> (chim_yield_op form; malformed
+         * row = exit 2, first row per name wins at lookup). */
+        } else if (strcmp(fields[1], "crop") == 0) {
+            CropRule cr;
+            memset(&cr, 0, sizeof cr);
+            if (nf != 6 ||
+                !parse_kv_int(fields[3], "grow_turns=", &cr.grow_turns) ||
+                strncmp(fields[4], "yield_item=", 11) != 0 ||
+                !fields[4][11] || strlen(fields[4] + 11) >= sizeof cr.yield_item ||
+                !parse_kv_int(fields[5], "yield_qty=", &cr.yield_qty) ||
+                cr.grow_turns < 0 || cr.yield_qty <= 0) {
+                fprintf(stderr, "%s:%ld: bad crop RULE row\n",
+                        rules_path, lineno);
+                return 2;
+            }
+            snprintf(cr.name, sizeof cr.name, "%s", fields[2]);
+            snprintf(cr.yield_item, sizeof cr.yield_item, "%s", fields[4] + 11);
+            if (n_crop_rules == crop_rulecap) {
+                crop_rulecap = crop_rulecap ? crop_rulecap * 2 : 16;
+                crop_rules = xrealloc(crop_rules,
+                                      crop_rulecap * sizeof *crop_rules,
+                                      rules_path);
+            }
+            crop_rules[n_crop_rules++] = cr;
+        /* farm patch end */
         } else if (strcmp(fields[1], "range_lim") == 0) {
             int v;
             if (nf != 4 || !parse_int(fields[3], &v)) {
@@ -1358,6 +1427,12 @@ int main(int argc, char **argv)
     SurvSummonRow *surv_summonrows = NULL;
     size_t n_surv_summonrows = 0, surv_summonrowcap = 0;
     /* surv patch end */
+    /* farm patch start: FARM rows + TURN-row counter (yield_op
+     * turn_counter semantics: count of TURN rows, first = 1). */
+    FarmRow *farm_rows = NULL;
+    size_t n_farm_rows = 0, farm_rowcap = 0;
+    long long turn_rows = 0;
+    /* farm patch end */
     char current_seat[NAME_CAP] = "";
     int current_turn = 0, have_turn = 0;
     int next_spawn_seq = 0;
@@ -1453,6 +1528,7 @@ int main(int argc, char **argv)
             snprintf(current_seat, sizeof current_seat, "%s", fields[2]);
             current_turn = turn_no;
             have_turn = 1;
+            /* farm patch */ turn_rows++;
             for (size_t i = 0; i < nunits; i++) {
                 Unit *u = &units[i];
                 if (!u->has_spawn || strcmp(u->seat, fields[2]) != 0)
@@ -1519,6 +1595,41 @@ int main(int argc, char **argv)
                 u->mp > lim)
                 u->mp = lim;
         }
+        /* farm patch start: FARM activates its tile (replacing any older
+         * entry, yield farm_set); malformed row = exit 2. */
+        else if (strcmp(fields[0], "FARM") == 0) {
+            int fx, fy, pt;
+            if (nf < 6 || !parse_pair(fields[2], &fx, &fy) ||
+                strcmp(fields[4], "plant_turn") != 0 ||
+                !parse_int(fields[5], &pt)) {
+                fprintf(stderr, "%s:%ld: bad FARM row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            FarmRow *fr = NULL;
+            for (size_t fi = 0; fi < n_farm_rows; fi++)
+                if (farm_rows[fi].x == fx && farm_rows[fi].y == fy)
+                    fr = &farm_rows[fi];
+            if (!fr) {
+                if (n_farm_rows == farm_rowcap) {
+                    farm_rowcap = farm_rowcap ? farm_rowcap * 2 : 16;
+                    farm_rows = xrealloc(farm_rows,
+                                         farm_rowcap * sizeof *farm_rows,
+                                         ledger_path);
+                }
+                fr = &farm_rows[n_farm_rows++];
+                memset(fr, 0, sizeof *fr);
+                fr->x = fx;
+                fr->y = fy;
+            }
+            snprintf(fr->crop, sizeof fr->crop, "%s", fields[3]);
+            fr->plant_turn = pt;
+            fr->active = 1;
+            int pi = unit_find(units, nunits, fields[1]);
+            snprintf(fr->planter_seat, sizeof fr->planter_seat, "%s",
+                     pi >= 0 && units[pi].has_spawn ? units[pi].seat : "");
+        }
+        /* farm patch end */
         /* surv patch start: needs/inventory/chest/summon replay
          * (life_op forms for HARVEST/EAT/DRINK/SLEEP, summon_op forms
          * for CHEST/SUMMON; malformed relevant rows exit 2) */
@@ -1531,6 +1642,11 @@ int main(int argc, char **argv)
                 return 2;
             }
             (void)fx; (void)fy;
+            /* farm patch: a harvest deactivates the farm at its tile
+             * (yield_op FARM LIFECYCLE), so the tile may be replanted. */
+            for (size_t fi = 0; fi < n_farm_rows; fi++)
+                if (farm_rows[fi].x == fx && farm_rows[fi].y == fy)
+                    farm_rows[fi].active = 0;
             int idx = unit_find(units, nunits, fields[1]);
             if (idx >= 0 && units[idx].has_spawn)
                 surv_inv_add(&surv_invs, &n_surv_invs, &surv_invcap,
@@ -2062,6 +2178,93 @@ int main(int argc, char **argv)
     }
     /* surv patch end */
 
+    /* farm patch start: farm candidates (plant, tend, harvest), after
+     * surv and before moves; every emit is cap-gated like surv, so moves
+     * (generated last) trim first. One plant candidate per unit (first
+     * legal ring-0/1 tile), all legal tend/harvest candidates. */
+    if (n_crop_rules > 0) {
+        for (size_t oi = 0; oi < norder; oi++) {
+            Unit *u = order[oi];
+            if (!living(u) || strcmp(u->seat, current_seat) != 0)
+                continue;
+            /* plant: nearest enterable floor tile (rings 0..1, row-major
+             * within a ring) with no ACTIVE farm and not occupied by
+             * another living unit; crop = first crop RULE in file order. */
+            int px = -1, py = -1;
+            for (int ring = 0; ring <= 1 && px < 0; ring++)
+                for (int ty2 = u->y - ring;
+                     ty2 <= u->y + ring && px < 0; ty2++)
+                    for (int tx2 = u->x - ring; tx2 <= u->x + ring; tx2++) {
+                        if (manhattan(u->x, u->y, tx2, ty2) != ring)
+                            continue;
+                        if (tx2 < 0 || tx2 >= w || ty2 < 0 || ty2 >= h)
+                            continue;
+                        size_t tidx = (size_t)ty2 * (size_t)w + (size_t)tx2;
+                        if (!g_enterable[tidx] || g_grid[tidx] == 'W')
+                            continue;
+                        int farmed = 0;
+                        for (size_t fi = 0; fi < n_farm_rows; fi++)
+                            if (farm_rows[fi].active &&
+                                farm_rows[fi].x == tx2 &&
+                                farm_rows[fi].y == ty2)
+                                farmed = 1;
+                        if (farmed)
+                            continue;
+                        int occ = 0;
+                        for (size_t ui = 0; ui < nunits; ui++)
+                            if (&units[ui] != u && living(&units[ui]) &&
+                                units[ui].x == tx2 && units[ui].y == ty2)
+                                occ = 1;
+                        if (occ)
+                            continue;
+                        px = tx2;
+                        py = ty2;
+                        break;
+                    }
+            if (px >= 0 && nacts < NONPASS_CAP) {
+                fprintf(legal,
+                        "ACT plant %s %d %d %s ; farm_value=150\n",
+                        u->name, px, py, crop_rules[0].name);
+                nacts++;
+            }
+            /* tend: own ACTIVE farm (planter seat == unit seat) within
+             * Manhattan <= 1. */
+            for (size_t fi = 0; fi < n_farm_rows && nacts < NONPASS_CAP; fi++) {
+                FarmRow *fr = &farm_rows[fi];
+                if (!fr->active ||
+                    strcmp(fr->planter_seat, u->seat) != 0 ||
+                    manhattan(u->x, u->y, fr->x, fr->y) > 1)
+                    continue;
+                fprintf(legal, "ACT tend %s %d %d ; farm_value=80\n",
+                        u->name, fr->x, fr->y);
+                nacts++;
+            }
+            /* harvest: ACTIVE farm whose crop is ready (turn_rows >=
+             * plant_turn + grow_turns) within Manhattan <= 1. */
+            for (size_t fi = 0; fi < n_farm_rows && nacts < NONPASS_CAP; fi++) {
+                FarmRow *fr = &farm_rows[fi];
+                if (!fr->active ||
+                    manhattan(u->x, u->y, fr->x, fr->y) > 1)
+                    continue;
+                const CropRule *cr = NULL;
+                for (size_t ci = 0; ci < n_crop_rules; ci++)
+                    if (strcmp(crop_rules[ci].name, fr->crop) == 0) {
+                        cr = &crop_rules[ci];
+                        break;
+                    }
+                if (!cr)
+                    continue;
+                if (turn_rows < (long long)fr->plant_turn + cr->grow_turns)
+                    continue;
+                fprintf(legal,
+                        "ACT harvest %s %d %d ; farm_value=250 ; eat_ready=10\n",
+                        u->name, fr->x, fr->y);
+                nacts++;
+            }
+        }
+    }
+    /* farm patch end */
+
     /* moves */
     int have_enemy = 0;
     for (size_t oi = 0; oi < norder; oi++)
@@ -2330,6 +2533,24 @@ int main(int argc, char **argv)
                                          &codes, &ncodes, &codecap);
     }
     /* surv patch end */
+    /* farm patch start: plant/tend/harvest relay = ENTER select actor,
+     * cursor to tile, ENTER confirm (skill-shaped, surv_cursor_codes).
+     * HONESTY: the live-editor applier for these is PHASE-2, like the
+     * other surv ACTs; headless chim_auto_op is the v1 consumer. */
+    else if (!relay_ok && nwords == 5 && strcmp(words[0], "plant") == 0) {
+        int tx, ty;
+        if (parse_int(words[2], &tx) && parse_int(words[3], &ty))
+            relay_ok = surv_cursor_codes(units, nunits, words[1], tx, ty,
+                                         &codes, &ncodes, &codecap);
+    } else if (!relay_ok && nwords == 4 &&
+               (strcmp(words[0], "tend") == 0 ||
+                strcmp(words[0], "harvest") == 0)) {
+        int tx, ty;
+        if (parse_int(words[2], &tx) && parse_int(words[3], &ty))
+            relay_ok = surv_cursor_codes(units, nunits, words[1], tx, ty,
+                                         &codes, &ncodes, &codecap);
+    }
+    /* farm patch end */
     if (!relay_ok) {
         printf("REFUSE | BRAINACT | %s\n", action);
         free(codes);

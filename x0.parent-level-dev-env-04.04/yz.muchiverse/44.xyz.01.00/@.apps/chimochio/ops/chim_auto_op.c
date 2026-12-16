@@ -79,6 +79,11 @@
  *      [surv patch] defend/diplo via chim_act_op, chest/summon/lever via
  *      [surv patch] chim_summon_op, all through chim_play_op). Anything
  *      [surv patch] else still AUTOREFUSEs as before. [/surv patch];
+ *      [farm patch] plus "plant <u> <x> <y> <crop>", "tend <u> <x> <y>",
+ *      [farm patch] "harvest <u> <x> <y>", "build <u> <x> <y> <structure>"
+ *      [farm patch] -> the chim_play_op farm verbs of the same name (a
+ *      [farm patch] refused play verb is an AUTORE, as for the others).
+ *      [farm patch] [/farm patch]
  *      anything else, an absent/malformed AI3 line, a seat mismatch
  *      with the replayed current seat, or a bad acts= field is also
  *      AUTOREFUSE + force-pass, with the ai3 line (or "(empty)") as
@@ -837,6 +842,41 @@ int main(int argc, char **argv)
                 verb_args[nverb++] = xbuf;
                 verb_args[nverb++] = ybuf;
             /* surv patch end */
+            /* farm patch start: farm ACT texts -> play verbs of the same
+             * name (chim_play_op farm patch: plant/tend/harvest/build).
+             * Coordinates are integer-validated exactly like move/skill. */
+            } else if (ntok == 5 && strcmp(toks[0], "plant") == 0 &&
+                       parse_int_strict(toks[2], &cx) &&
+                       parse_int_strict(toks[3], &cy)) {
+                snprintf(xbuf, sizeof xbuf, "%d", cx);
+                snprintf(ybuf, sizeof ybuf, "%d", cy);
+                verb_args[nverb++] = (char *)"plant";
+                verb_args[nverb++] = toks[1];
+                verb_args[nverb++] = xbuf;
+                verb_args[nverb++] = ybuf;
+                verb_args[nverb++] = toks[4];
+            } else if (ntok == 4 &&
+                       (strcmp(toks[0], "tend") == 0 ||
+                        strcmp(toks[0], "harvest") == 0) &&
+                       parse_int_strict(toks[2], &cx) &&
+                       parse_int_strict(toks[3], &cy)) {
+                snprintf(xbuf, sizeof xbuf, "%d", cx);
+                snprintf(ybuf, sizeof ybuf, "%d", cy);
+                verb_args[nverb++] = toks[0];
+                verb_args[nverb++] = toks[1];
+                verb_args[nverb++] = xbuf;
+                verb_args[nverb++] = ybuf;
+            } else if (ntok == 5 && strcmp(toks[0], "build") == 0 &&
+                       parse_int_strict(toks[2], &cx) &&
+                       parse_int_strict(toks[3], &cy)) {
+                snprintf(xbuf, sizeof xbuf, "%d", cx);
+                snprintf(ybuf, sizeof ybuf, "%d", cy);
+                verb_args[nverb++] = (char *)"build";
+                verb_args[nverb++] = toks[1];
+                verb_args[nverb++] = xbuf;
+                verb_args[nverb++] = ybuf;
+                verb_args[nverb++] = toks[4];
+            /* farm patch end */
             } else {
                 verb_args[0] = NULL;
             }

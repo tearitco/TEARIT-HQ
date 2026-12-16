@@ -1,0 +1,21 @@
+SEAT | P1 | NW | ai | Alice
+SEAT | P2 | SE | ai | Bob
+SPAWN | a1 | P1 | Actor1 | 0 | 18 | 22
+SPAWN | e1 | P2 | People2 | 0 | 30 | 30
+TURN | 1 | P1 | 0
+FARM | a1 | 19,22 | wheat | plant_turn | 1
+PASS | P1 | t_ms | 112261813
+TURN | 2 | P2 | 112261813
+PASS | P2 | t_ms | 112261816
+TURN | 3 | P1 | 112261816
+PASS | P1 | t_ms | 112261819
+TURN | 4 | P2 | 112261819
+PASS | P2 | t_ms | 112261822
+TURN | 5 | P1 | 112261822
+PASS | P1 | t_ms | 112261825
+TURN | 6 | P2 | 112261825
+PASS | P2 | t_ms | 112261828
+TURN | 7 | P1 | 112261828
+HARVEST | a1 | 19,22 | wheat | 1
+XP | a1 | 5 | harvest
+EAT | a1 | wheat
