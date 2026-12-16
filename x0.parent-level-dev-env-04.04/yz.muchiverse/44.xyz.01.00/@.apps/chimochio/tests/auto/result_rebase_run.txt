@@ -1,0 +1,16 @@
+chim-build59 REBASE (2026-12-16) onto current live sources
+Live: 44.xyz.01.00/@.apps/chimochio/ops/{chim_play_op,chim_auto_op,chim_ladder_op}.c
+Rebased copies: /tmp/opencode/chim-build59/rebase/ (live repo untouched)
+Diff vs current live (orig_live/ = pristine copies):
+  chim_play_op.c  +103/-1
+  chim_auto_op.c  +28/-5
+  chim_ladder_op.c unchanged (0/0, identical to snapshot)
+gcc c11 -Wall -Wextra -O2: win/auto/ladder 0 warnings;
+  play 2 warnings, both pre-existing verb_start -Wformat-truncation
+  (identical text in pristine live play: lines 863/873 there, 883/893 rebased).
+Cases (work/): (a) pts_30 40 turns -> AUTOWIN WINNER P1 / AUTORESULT RESULTED P1 turns=1,
+  ledger `RESULT | winner | P1 | turns | 1 | captures | P1=0,P2=0`;
+  (b) LADDER P1 1216 / P2 1184 (hand-checked equal-1200 +-16);
+  (c) ONGOING exit3, sha unchanged;
+  (d) RESULT-OK exit0, sha unchanged, 1 RESULT row;
+  (e) legacy auto vs pristine live binary: stdout byte-identical.

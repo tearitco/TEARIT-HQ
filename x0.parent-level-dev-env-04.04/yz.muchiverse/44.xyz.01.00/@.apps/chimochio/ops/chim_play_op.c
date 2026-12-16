@@ -123,6 +123,26 @@
  *   clock | win
  *     Runs the sibling chim_clock_op.+x / chim_win_op.+x <ledger>,
  *     relays its stdout and exit code; appends nothing.
+ *   [result patch]
+ *   result
+ *     Runs sibling chim_win_op.+x <ledger> (env CHIM_WIN_KIND and ledger
+ *     WIN_KIND/CLOCK/MODE tokens reach it unchanged) and reads its FIRST
+ *     stdout line:
+ *       RESULT-OK | ...   a RESULT row already exists and is consistent:
+ *                         print that line, exit 0, append nothing.
+ *       WINNER | <P<n>|draw> | captures | <text>
+ *                         parse winner and captures text (everything after
+ *                         "captures | "), count TURN rows for turns, append
+ *                         exactly
+ *                           RESULT | winner | <seat|draw> | turns | <n> | captures | <text>
+ *                         (the chim_ladder_op/chim_stats_op-accepted form),
+ *                         print "RESULTED | <winner> | turns=<n>", exit 0.
+ *       ONGOING | ...     print that line, exit 3 (refusal: nothing
+ *                         appended).
+ *       win exit != 0     print its first line and propagate its exit code
+ *                         (a REFUSE | RESULT-MISMATCH ledger exits 3;
+ *                         nothing appended).
+ *     Any other win output with exit 0: stderr, exit 2.
  *
  * Sibling binaries are resolved next to this binary: the directory part
  * of argv[0] ("." when argv[0] has no slash) + "/chim_<verb>_op.+x".
@@ -2253,6 +2273,87 @@ static int verb_relay(const char *argv0, const char *ledger_path,
     return code;
 }
 
+/* ---------------- result patch ---------------- */
+
+/* Copy the first line of s into buf, trimmed of trailing blanks/CR. */
+static void first_line(const char *s, char *buf, size_t cap)
+{
+    size_t i = 0;
+    if (!s)
+        s = "";
+    while (s[i] && s[i] != '\n' && i + 1 < cap) {
+        buf[i] = s[i];
+        i++;
+    }
+    buf[i] = '\0';
+    while (i > 0 && isspace((unsigned char)buf[i - 1]))
+        buf[--i] = '\0';
+}
+
+/* result: derive the winner with chim_win_op and, when the game is over
+ * and no RESULT row exists yet, append the one canonical RESULT row (see
+ * header). The win sibling is the only judge; this verb never re-derives. */
+static int verb_result(const char *argv0, const char *ledger_path)
+{
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_win_op.+x");
+    char *const args[] = {sib, (char *)ledger_path, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    char first[LINE_CAP];
+    first_line(out, first, sizeof first);
+
+    if (strncmp(first, "RESULT-OK |", 11) == 0) {
+        printf("%s\n", first);
+        free(out);
+        return 0;
+    }
+    if (strncmp(first, "WINNER |", 8) == 0) {
+        /* fields: WINNER | <P<n>|draw> | captures | <text> */
+        char copy[LINE_CAP];
+        snprintf(copy, sizeof copy, "%s", first);
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(copy, fields, MAX_FIELDS);
+        const char *cap = strstr(first, "captures | ");
+        if (nf < 4 || strcmp(fields[0], "WINNER") != 0 ||
+            !*fields[1] || strcmp(fields[2], "captures") != 0 || !cap) {
+            fprintf(stderr, "chim_play_op: cannot parse chim_win_op output: %s\n",
+                    first);
+            free(out);
+            return 2;
+        }
+        cap += strlen("captures | ");
+        long long turns = count_turns(ledger_path);
+        char row[LINE_CAP];
+        int rn = snprintf(row, sizeof row,
+                 "RESULT | winner | %s | turns | %lld | captures | %s\n",
+                 fields[1], turns, cap);
+        if (rn < 0 || (size_t)rn >= sizeof row) {
+            free(out);
+            die2(ledger_path, "RESULT row too long");
+        }
+        append_line(ledger_path, row);
+        printf("RESULTED | %s | turns=%lld\n", fields[1], turns);
+        free(out);
+        return 0;
+    }
+    if (strncmp(first, "ONGOING |", 9) == 0) {
+        printf("%s\n", first);
+        free(out);
+        return 3;
+    }
+    if (code != 0) {
+        if (*first)
+            printf("%s\n", first); /* relay REFUSE | ... and propagate */
+        free(out);
+        return code;
+    }
+    fprintf(stderr, "chim_play_op: unexpected chim_win_op output: %s\n", first);
+    free(out);
+    return 2;
+}
+/* result patch end */
+
 /* ---------------- main ---------------- */
 
 static void usage(void)
@@ -2261,7 +2362,7 @@ static void usage(void)
             "usage: chim_play_op <appdir> <mapdir> <ledger.pdl> <verb> [args]\n"
             "  verbs: start <mode-id> | move <unit> <tx> <ty> |\n"
             "         capture <attacker> <target> | pass | resign <seat> |\n"
-            "         clock | win |\n"
+            "         clock | win | result |\n"
             /* summon/auto patch */
             "         skill <unit> <skill> <tx> <ty> |\n"
             "         chest <unit> <x> <y> | summon <unit> <name> <x> <y> |\n"
@@ -2374,6 +2475,11 @@ int main(int argc, char **argv)
     if (strcmp(verb, "win") == 0) {
         if (argc != 5) { usage(); return 2; }
         return verb_relay(argv[0], ledger_path, "chim_win_op.+x");
+    }
+    /* result patch */
+    if (strcmp(verb, "result") == 0) {
+        if (argc != 5) { usage(); return 2; }
+        return verb_result(argv[0], ledger_path);
     }
     fprintf(stderr, "chim_play_op: unknown verb '%s'\n", verb);
     usage();

@@ -57,9 +57,13 @@
  *      TURN row: print "REFUSE | NOTURN", exit 3.
  *   2. Run chim_win_op once at start and after EVERY pass (normal or
  *      forced). Game over per the match rule above: print
- *      "AUTOWIN | <win first line>", exit 0. (Win beats AUTOSTOP when
- *      both trigger on the same pass.) max_turns==0 therefore prints
- *      AUTOSTOP after the initial win check.
+ *      "AUTOWIN | <win first line>", then [result patch] run the play
+ *      `result` verb (the only RESULT-row writer) and print
+ *      "AUTORESULT | <play first line>", exit 0. If that record fails,
+ *      print "AUTOREFUSE | <play first line>" and exit 2 (the game
+ *      ended but the record did not -- honest failure). (Win beats
+ *      AUTOSTOP when both trigger on the same pass.) max_turns==0
+ *      therefore prints AUTOSTOP after the initial win check.
  *   3. Per seat turn, up to cap ACTs (pace patch: env
  *      CHIM_ACTS_PER_TURN, default 8; see env note at file end). Each ACT runs
  *        chim_ai3_op <mapdir> <appdir>/rules.pdl <pers.pdl>
@@ -578,6 +582,26 @@ static int run_play(const char *argv0, const char *appdir, const char *mapdir,
     return code;
 }
 
+/* result patch: a win was detected -- record it with the play `result`
+ * verb (the only RESULT-row writer) before the driver exits.
+ * Returns 0 recorded, 2 failed (AUTOREFUSE printed: the game ended but
+ * the record did not, an honest failure; max_turns stops are untouched). */
+static int auto_result(const char *argv0, const char *appdir,
+                       const char *mapdir, const char *ledger_path)
+{
+    char first[LINE_CAP];
+    char *args_result[] = {(char *)"result", NULL};
+    int pcode = run_play(argv0, appdir, mapdir, ledger_path,
+                         args_result, first, sizeof first);
+    if (pcode != 0) {
+        printf("AUTOREFUSE | %s\n", line_or_empty(first));
+        return 2;
+    }
+    printf("AUTORESULT | %s\n", line_or_empty(first));
+    return 0;
+}
+/* result patch end */
+
 /* Parse an AI3 line into seat/action buffers. 1 ok, 0 malformed. */
 static int parse_ai3_line(const char *line, char *seat, size_t seat_cap,
                           char *action, size_t action_cap)
@@ -686,7 +710,7 @@ int main(int argc, char **argv)
 
     int wr = check_win(argv[0], ledger_path);
     if (wr == 1)
-        return 0;
+        return auto_result(argv[0], appdir, mapdir, ledger_path);
     if (wr == 2)
         return 2;
 
@@ -897,7 +921,7 @@ int main(int argc, char **argv)
 
         wr = check_win(argv[0], ledger_path);
         if (wr == 1)
-            return 0;
+            return auto_result(argv[0], appdir, mapdir, ledger_path);
         if (wr == 2)
             return 2;
         if (processed >= max_turns) {

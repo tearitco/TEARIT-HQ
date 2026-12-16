@@ -1,0 +1,81 @@
+chim-build59 -- result patch scratch build (2026-12-16)
+Scratch root: /tmp/opencode/chim-build59/
+Sources (copies; live house untouched):
+  chim_play_op.c  from 44.xyz.01.00/@.apps/chimochio/ops/chim_play_op.c  (now 2018 lines)
+  chim_auto_op.c  from .../ops/chim_auto_op.c                          (now 931 lines)
+  chim_win_op.c   unchanged sibling, only built
+  chim_ladder_op.c unchanged, only built (case b)
+Diff vs orig/ (frozen originals): play +103/-1 lines, auto +28/-5 lines.
+Markers: play "result patch" (header verb doc + verb_result + dispatch/usage);
+auto "result patch" (header step 2 note + auto_result() + 2 call sites).
+
+Build (gcc, all exit 0):
+  gcc -std=c11 -Wall -Wextra -O2 -o bin/chim_win_op.+x    chim_win_op.c
+  gcc -std=c11 -Wall -Wextra -O2 -o bin/chim_play_op.+x   chim_play_op.c
+  gcc -std=c11 -Wall -Wextra -O2 -o bin/chim_auto_op.+x   chim_auto_op.c
+  gcc -std=c11 -Wall -Wextra -O2 -o bin/chim_ladder_op.+x chim_ladder_op.c -lm
+  win/auto/ladder: zero warnings. play: 2 warnings, both the pre-existing
+  -Wformat-truncation in verb_start (unit_id snprintf, lines 827/837); the patch
+  adds none.
+Original binaries for case (e): bin_orig/ built from orig/*.c, same flags
+(play 2 pre-existing warnings, suppressed).
+
+CASES (actual outputs verbatim):
+(a) end-to-end finished match:
+  CHIM_WIN_KIND=pts_30 ./bin/chim_auto_op.+x fixtures/appdir fixtures/mapdir \
+    fixtures/a_pts.pdl fixtures/pers.pdl /nonexistent/brain fixtures/pers.csv 40 42
+  exit=0
+  AUTOWIN | WINNER | P1 | captures | P1=0,P2=0
+  AUTORESULT | RESULTED | P1 | turns=1
+  ledger gained exactly:
+  RESULT | winner | P1 | turns | 1 | captures | P1=0,P2=0
+  NOTE: the ledger already crosses pts_30 (INCOME P1 total 40) before auto
+  starts, so the win is found by the INITIAL check_win (0 turns played, 40 is
+  only max_turns). The after-pass check shares the same auto_result() helper.
+(a2) idempotence on the finished ledger (same command, again):
+  exit=0
+  AUTOWIN | RESULT-OK | winner | P1 | captures | P1=0,P2=0
+  AUTORESULT | RESULT-OK | winner | P1 | captures | P1=0,P2=0
+  RESULT rows in ledger: 1 (no duplicate).
+
+(b) ladder rates our exact appended RESULT row:
+  ./bin/chim_ladder_op.+x fixtures/ladder_rules.pdl table fixtures/ladder_finished.pdl
+  exit=0
+  LADDER | P1 | rating=1216 | played=1 | wins=1 | draws=0
+  LADDER | P2 | rating=1184 | played=1 | wins=0 | draws=0
+  Hand check (rules elo_start=1200, elo_k=32, 2p, equal ratings):
+  Ea=1/(1+10^0)=0.5; P1 wins: +32*(1-0.5)=+16 -> 1216; P2 1200-16=1184.
+
+(c) ONGOING ledger, result refuses, nothing appended:
+  ./bin/chim_play_op.+x fixtures/appdir fixtures/mapdir fixtures/c_ongoing.pdl result
+  exit=3
+  ONGOING | alive=P1,P2 | captures | P1=0,P2=0
+  sha256 before == after (ledger UNCHANGED).
+
+(d) existing consistent RESULT row, no duplicate:
+  ./bin/chim_play_op.+x fixtures/appdir fixtures/mapdir fixtures/d_have_result.pdl result
+  exit=0
+  RESULT-OK | winner | P1 | captures | P1=1,P2=0
+  sha256 before == after; RESULT rows: 1.
+
+(e) legacy auto run without early win, byte-compare vs original binary:
+  new: ./bin/chim_auto_op.+x      fixtures/appdir fixtures/mapdir e_new.pdl \
+         fixtures/pers.pdl /nonexistent/brain fixtures/pers.csv 2 42   exit=0
+  old: ./bin_orig/chim_auto_op.+x fixtures/appdir fixtures/mapdir e_old.pdl \
+         fixtures/pers.pdl /nonexistent/brain fixtures/pers.csv 2 42   exit=0
+  cmp e_new.out e_old.out -> IDENTICAL (byte)
+  AUTOREFUSE | (empty)
+  AUTOFORCEPASS | turn=1 | P1
+  AUTOREFUSE | (empty)
+  AUTOFORCEPASS | turn=2 | P2
+  AUTOSTOP | turns=2
+  (ai3 sibling deliberately absent; both binaries behave the same. max_turns
+  stop still appends no RESULT row.)
+
+(extra) RESULT-MISMATCH propagation (win exit != 0):
+  ./bin/chim_play_op.+x fixtures/appdir fixtures/mapdir fixtures/f_mismatch.pdl result
+  REFUSE | RESULT-MISMATCH   exit=3, nothing appended.
+
+NOT DONE / for lead: no live-repo file touched; install = copy the two patched
+.c files to @.apps/chimochio/ops/, rebuild the +x siblings, add harness cases
+(recipe above; ladder fixture fixtures/ladder_finished.pdl rates correctly).
